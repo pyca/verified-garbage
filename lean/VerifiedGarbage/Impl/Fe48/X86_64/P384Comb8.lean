@@ -68,11 +68,15 @@ def toR (M : Mod) : Prog isa :=
       pack M 2 Comb.RZ ++ setConst 6 Comb.DX (2 ^ 768 % Spec.P384.p)))
     (fprogB M [.mul Comb.RX Comb.RX Comb.DX, .mul Comb.RY Comb.RY Comb.DX, .mul Comb.RZ Comb.RZ Comb.DX])
 
+/-- Two products at once, their factors loaded from and their results stored to the slots (`SlotProg.pairBody`), as
+a function of its own. -/
+def pair8 : Prog isa := .call "vg_p384_pair8_ifma" (.block (SlotProg.pairBody (car2Z ++ mulZ)))
+
 /-- `[k]G` into `R`, in projective coordinates, for the `k` at `KS`, below the order and not zero. Nothing
 before `toR` writes `rsi`, where the caller keeps `out` (`Fe48.X86_64.vzOut`). -/
 def comb (M : Mod) : Prog isa :=
   .seq (.block init) <|
-  .seq (P384Tree.itemsCodeP 0 32 sqr4 mul4 Comb.mul8 P384Tree.slotItems.1) <|
+  .seq (P384Tree.itemsCodeP 0 32 sqr4 mul4 pair8 P384Tree.slotItems.1) <|
   .seq (.block fin) (toR M)
 
 end VG.Impl.Fe48.X86_64.P384.Comb8

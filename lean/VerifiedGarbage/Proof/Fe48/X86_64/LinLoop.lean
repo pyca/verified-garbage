@@ -879,7 +879,7 @@ noncomputable instance POk.dec (P : Par) (yb S : Nat) (zs : List (Nat × Nat)) :
   | U, c :: l => by unfold POk; haveI := POk.dec P yb S zs (c.slots U) l; infer_instance
 
 /-- The registers a program writes: the pointers, the sums' output pointer and their count. -/
-def pClob : List Reg := [.rbx, .rdx, .rcx, .r8, .rax]
+def pClob : List Reg := [.rbx, .rdx, .rcx, .r8, .rax, .r12]
 
 theorem PStep.slots_len (U : List (Option (List Nat))) : ∀ c : PStep, (c.slots U).length = U.length
   | .mul .. => RS.slots_len'
@@ -924,7 +924,9 @@ theorem pprog_ok (hP : Prods P m 8 yb zs sq ml) (hal : P.al < 32) (hz : P.zs = z
     cases c with
     | mul => exact rtCall_ok hP hal hz hS hlim hcb hcs hc hU h
     | sqr => exact rtCall_ok hP hal hz hS hlim hcb hcs hc hU h
-    | sum c => exact sumCall_ok hS hlim (fun r hr => hr) (by decide) hcb hcs hc hU h
+    | sum c => exact sumCall_ok hS hlim (fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide) (by decide) hcb hcs hc hU h
   intro l
   induction l with
   | nil => intro U x t _ _ h; exact WP.block_nil h

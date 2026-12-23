@@ -464,14 +464,14 @@ each half of the `zmm` registers. -/
 def Item.code (al pS : Nat) (sq ml mz : List Instr) : Item → Prog isa
   | .sel v s => .block (P384.CombSel.selItem al pS v s)
   | .step st => st.code al pS sq ml
-  | .two x y => pairCode al pS (.block mz) x y
+  | .two x y => pairCode al pS (.block (pairBody mz)) x y
 
 def itemsCode (al pS : Nat) (sq ml mz : List Instr) : List Item → Prog isa
   | [] => .block []
   | [c] => c.code al pS sq ml mz
   | c :: l => .seq (c.code al pS sq ml mz) (itemsCode al pS sq ml mz l)
 
-/-- `Item.code`, with the squares and the products as programs. -/
+/-- `Item.code`, with the squares and the products as programs (`mzP`: `pairBody`'s). -/
 def Item.codeP (al pS : Nat) (sqP mlP mzP : Prog isa) : Item → Prog isa
   | .sel v s => .block (P384.CombSel.selItem al pS v s)
   | .step st => st.codeP al pS sqP mlP

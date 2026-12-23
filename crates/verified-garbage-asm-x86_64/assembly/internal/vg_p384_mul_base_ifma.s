@@ -1281,59 +1281,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 3328
 	mov r8, rdi
 	add r8, 3072
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 3328
-	mov rdx, rdi
-	add rdx, 1280
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 3328
+	mov r12, rdi
+	add r12, 1280
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 2048
 	mov rdx, rdi
@@ -1342,59 +1294,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 3072
 	mov r8, rdi
 	add r8, 3328
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 3328
-	mov rdx, rdi
-	add rdx, 3072
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 3328
+	mov r12, rdi
+	add r12, 3072
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 2816
 	mov rdx, rdi
@@ -1403,59 +1307,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 3584
 	mov r8, rdi
 	add r8, 3328
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 3328
-	mov rdx, rdi
-	add rdx, 3584
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 3328
+	mov r12, rdi
+	add r12, 3584
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 3328
 	mov rdx, rdi
@@ -1464,59 +1320,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 3584
 	mov r8, rdi
 	add r8, 3584
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 2816
-	mov rdx, rdi
-	add rdx, 2048
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 2816
+	mov r12, rdi
+	add r12, 2048
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 2816
 	mov rdx, rdi
@@ -1525,59 +1333,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 2304
 	mov r8, rdi
 	add r8, 2816
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 2304
-	mov rdx, rdi
-	add rdx, 3840
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 2304
+	mov r12, rdi
+	add r12, 3840
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 3840
 	mov rdx, rdi
@@ -1622,59 +1382,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 2560
 	mov r8, rdi
 	add r8, 2304
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 2560
-	mov rdx, rdi
-	add rdx, 3840
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 2560
+	mov r12, rdi
+	add r12, 3840
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 3840
 	mov rdx, rdi
@@ -1979,59 +1691,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 3584
 	mov r8, rdi
 	add r8, 3072
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 3072
-	mov rdx, rdi
-	add rdx, 3584
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 3072
+	mov r12, rdi
+	add r12, 3584
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 3840
 	mov rdx, rdi
@@ -2058,59 +1722,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 1792
 	mov r8, rdi
 	add r8, 2304
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 1792
-	mov rdx, rdi
-	add rdx, 3840
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 1792
+	mov r12, rdi
+	add r12, 3840
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 3072
 	mov rdx, rdi
@@ -2155,59 +1771,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 1280
 	mov r8, rdi
 	add r8, 512
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 512
-	mov rdx, rdi
-	add rdx, 3072
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 512
+	mov r12, rdi
+	add r12, 3072
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 3840
 	mov rdx, rdi
@@ -2270,59 +1838,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 768
 	mov r8, rdi
 	add r8, 2816
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 768
-	mov rdx, rdi
-	add rdx, 1280
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 768
+	mov r12, rdi
+	add r12, 1280
+	call {vg_p384_pair8_ifma}
 	mov r8, r9
 	add r8, 32768
 	mov rdx, r9
@@ -2609,59 +2129,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 3840
 	mov r8, rdi
 	add r8, 2304
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 3840
-	mov rdx, rdi
-	add rdx, 3072
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 3840
+	mov r12, rdi
+	add r12, 3072
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 256
 	mov rdx, rdi
@@ -2688,59 +2160,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 0
 	mov r8, rdi
 	add r8, 2816
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 2816
-	mov rdx, rdi
-	add rdx, 0
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 2816
+	mov r12, rdi
+	add r12, 0
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 1280
 	mov rdx, rdi
@@ -3045,59 +2469,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 1024
 	mov r8, rdi
 	add r8, 768
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 768
-	mov rdx, rdi
-	add rdx, 1024
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 768
+	mov r12, rdi
+	add r12, 1024
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 3072
 	mov rdx, rdi
@@ -3142,59 +2518,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 256
 	mov r8, rdi
 	add r8, 2304
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 2304
-	mov rdx, rdi
-	add rdx, 256
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 2304
+	mov r12, rdi
+	add r12, 256
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 0
 	mov rdx, rdi
@@ -3275,59 +2603,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 3072
 	mov r8, rdi
 	add r8, 3584
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 3072
-	mov rdx, rdi
-	add rdx, 0
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 3072
+	mov r12, rdi
+	add r12, 0
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 256
 	mov rdx, rdi
@@ -3421,59 +2701,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 2048
 	mov r8, rdi
 	add r8, 3584
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 3584
-	mov rdx, rdi
-	add rdx, 2048
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 3584
+	mov r12, rdi
+	add r12, 2048
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 3584
 	mov rdx, rdi
@@ -3482,59 +2714,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 1792
 	mov r8, rdi
 	add r8, 3584
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 1792
-	mov rdx, rdi
-	add rdx, 256
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 1792
+	mov r12, rdi
+	add r12, 256
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
@@ -3561,59 +2745,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 512
 	mov r8, rdi
 	add r8, 1792
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 512
-	mov rdx, rdi
-	add rdx, 2560
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 512
+	mov r12, rdi
+	add r12, 2560
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 256
 	mov rdx, rdi
@@ -3676,59 +2812,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 2304
 	mov r8, rdi
 	add r8, 3584
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 3584
-	mov rdx, rdi
-	add rdx, 2304
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 3584
+	mov r12, rdi
+	add r12, 2304
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
@@ -3791,59 +2879,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 3072
 	mov r8, rdi
 	add r8, 1792
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 1792
-	mov rdx, rdi
-	add rdx, 3072
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 1792
+	mov r12, rdi
+	add r12, 3072
+	call {vg_p384_pair8_ifma}
 	mov r8, r9
 	add r8, 32768
 	mov rdx, r9
@@ -4276,59 +3316,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 2816
 	mov r8, rdi
 	add r8, 768
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 2816
-	mov rdx, rdi
-	add rdx, 1280
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 2816
+	mov r12, rdi
+	add r12, 1280
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 2304
 	mov rdx, rdi
@@ -4585,59 +3577,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 4096
 	mov r8, rdi
 	add r8, 1280
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 4096
-	mov rdx, rdi
-	add rdx, 2304
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 4096
+	mov r12, rdi
+	add r12, 2304
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 3072
 	mov rdx, rdi
@@ -5172,59 +4116,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 5120
 	mov r8, rdi
 	add r8, 2304
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 2304
-	mov rdx, rdi
-	add rdx, 5120
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 2304
+	mov r12, rdi
+	add r12, 5120
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 2304
 	mov rdx, rdi
@@ -5233,59 +4129,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 5120
 	mov r8, rdi
 	add r8, 5120
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 4352
-	mov rdx, rdi
-	add rdx, 5376
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 4352
+	mov r12, rdi
+	add r12, 5376
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 4352
 	mov rdx, rdi
@@ -5294,59 +4142,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 3072
 	mov r8, rdi
 	add r8, 4352
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 3072
-	mov rdx, rdi
-	add rdx, 5632
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 3072
+	mov r12, rdi
+	add r12, 5632
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 5632
 	mov rdx, rdi
@@ -5409,59 +4209,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 1792
 	mov r8, rdi
 	add r8, 3072
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 1792
-	mov rdx, rdi
-	add rdx, 5632
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 1792
+	mov r12, rdi
+	add r12, 5632
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 5632
 	mov rdx, rdi
@@ -5506,59 +4258,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 5632
 	mov r8, rdi
 	add r8, 4608
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 4608
-	mov rdx, rdi
-	add rdx, 5632
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 4608
+	mov r12, rdi
+	add r12, 5632
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 1536
 	mov rdx, rdi
@@ -5845,59 +4549,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 5120
 	mov r8, rdi
 	add r8, 4608
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 4608
-	mov rdx, rdi
-	add rdx, 5120
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 4608
+	mov r12, rdi
+	add r12, 5120
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 1280
 	mov rdx, rdi
@@ -5924,59 +4580,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 1536
 	mov r8, rdi
 	add r8, 3072
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 1536
-	mov rdx, rdi
-	add rdx, 1280
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 1536
+	mov r12, rdi
+	add r12, 1280
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 4608
 	mov rdx, rdi
@@ -6021,59 +4629,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 5632
 	mov r8, rdi
 	add r8, 768
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 768
-	mov rdx, rdi
-	add rdx, 4608
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 768
+	mov r12, rdi
+	add r12, 4608
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 1280
 	mov rdx, rdi
@@ -6136,59 +4696,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 256
 	mov r8, rdi
 	add r8, 4352
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 256
-	mov rdx, rdi
-	add rdx, 5632
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 256
+	mov r12, rdi
+	add r12, 5632
+	call {vg_p384_pair8_ifma}
 	mov r8, r9
 	add r8, 32768
 	mov rdx, r9
@@ -6475,59 +4987,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 1280
 	mov r8, rdi
 	add r8, 3072
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 1280
-	mov rdx, rdi
-	add rdx, 4608
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 1280
+	mov r12, rdi
+	add r12, 4608
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
@@ -6554,59 +5018,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 1024
 	mov r8, rdi
 	add r8, 4352
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 4352
-	mov rdx, rdi
-	add rdx, 1024
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 4352
+	mov r12, rdi
+	add r12, 1024
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 5632
 	mov rdx, rdi
@@ -6911,59 +5327,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 2048
 	mov r8, rdi
 	add r8, 256
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 256
-	mov rdx, rdi
-	add rdx, 2048
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 256
+	mov r12, rdi
+	add r12, 2048
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 4608
 	mov rdx, rdi
@@ -7008,59 +5376,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 2560
 	mov r8, rdi
 	add r8, 3072
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 3072
-	mov rdx, rdi
-	add rdx, 2560
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 3072
+	mov r12, rdi
+	add r12, 2560
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi
@@ -7141,59 +5461,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 5120
 	mov r8, rdi
 	add r8, 4608
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 4608
-	mov rdx, rdi
-	add rdx, 5120
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 4608
+	mov r12, rdi
+	add r12, 5120
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
@@ -7305,59 +5577,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 3328
 	mov r8, rdi
 	add r8, 0
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 0
-	mov rdx, rdi
-	add rdx, 3328
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 0
+	mov r12, rdi
+	add r12, 3328
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
@@ -7366,59 +5590,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 2048
 	mov r8, rdi
 	add r8, 0
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 0
-	mov rdx, rdi
-	add rdx, 2048
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 0
+	mov r12, rdi
+	add r12, 2048
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 0
 	mov r8, rdi
@@ -7440,59 +5616,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 2048
 	mov r8, rdi
 	add r8, 2048
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 2560
-	mov rdx, rdi
-	add rdx, 5120
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 2560
+	mov r12, rdi
+	add r12, 5120
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
@@ -7501,59 +5629,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 1024
 	mov r8, rdi
 	add r8, 2560
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 2560
-	mov rdx, rdi
-	add rdx, 1024
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 2560
+	mov r12, rdi
+	add r12, 1024
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi
@@ -7598,59 +5678,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 4096
 	mov r8, rdi
 	add r8, 2560
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 2560
-	mov rdx, rdi
-	add rdx, 4096
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 2560
+	mov r12, rdi
+	add r12, 4096
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 4096
 	mov rdx, rdi
@@ -7888,59 +5920,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 1024
 	mov r8, rdi
 	add r8, 3328
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 3328
-	mov rdx, rdi
-	add rdx, 1024
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 3328
+	mov r12, rdi
+	add r12, 1024
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 4096
 	mov rdx, rdi
@@ -7949,59 +5933,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 5376
 	mov r8, rdi
 	add r8, 3328
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 3328
-	mov rdx, rdi
-	add rdx, 5376
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 3328
+	mov r12, rdi
+	add r12, 5376
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 3328
 	mov r8, rdi
@@ -8023,59 +5959,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 5376
 	mov r8, rdi
 	add r8, 5376
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 4096
-	mov rdx, rdi
-	add rdx, 2816
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 4096
+	mov r12, rdi
+	add r12, 2816
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 4096
 	mov rdx, rdi
@@ -8084,59 +5972,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 1536
 	mov r8, rdi
 	add r8, 4096
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 1536
-	mov rdx, rdi
-	add rdx, 512
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 1536
+	mov r12, rdi
+	add r12, 512
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 512
 	mov rdx, rdi
@@ -8181,59 +6021,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 768
 	mov r8, rdi
 	add r8, 1536
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 768
-	mov rdx, rdi
-	add rdx, 512
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 768
+	mov r12, rdi
+	add r12, 512
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 512
 	mov rdx, rdi
@@ -8260,59 +6052,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 4352
 	mov r8, rdi
 	add r8, 1024
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 1024
-	mov rdx, rdi
-	add rdx, 4352
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 1024
+	mov r12, rdi
+	add r12, 4352
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 4352
 	mov rdx, rdi
@@ -8321,59 +6065,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 4608
 	mov r8, rdi
 	add r8, 1536
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 1536
-	mov rdx, rdi
-	add rdx, 4608
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 1536
+	mov r12, rdi
+	add r12, 4608
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi
@@ -8454,59 +6150,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 3072
 	mov r8, rdi
 	add r8, 4096
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 3072
-	mov rdx, rdi
-	add rdx, 1024
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 3072
+	mov r12, rdi
+	add r12, 1024
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 4608
 	mov rdx, rdi
@@ -8600,59 +6248,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 512
 	mov r8, rdi
 	add r8, 4096
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 4096
-	mov rdx, rdi
-	add rdx, 512
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 4096
+	mov r12, rdi
+	add r12, 512
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 4096
 	mov rdx, rdi
@@ -8661,59 +6261,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 2816
 	mov r8, rdi
 	add r8, 4096
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 2816
-	mov rdx, rdi
-	add rdx, 4608
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 2816
+	mov r12, rdi
+	add r12, 4608
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 768
 	mov rdx, rdi
@@ -8740,59 +6292,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 768
 	mov r8, rdi
 	add r8, 2816
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 768
-	mov rdx, rdi
-	add rdx, 5376
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 768
+	mov r12, rdi
+	add r12, 5376
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 4608
 	mov rdx, rdi
@@ -8855,59 +6359,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 5120
 	mov r8, rdi
 	add r8, 4096
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 4096
-	mov rdx, rdi
-	add rdx, 5120
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 4096
+	mov r12, rdi
+	add r12, 5120
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 5376
 	mov rdx, rdi
@@ -8970,59 +6426,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 2560
 	mov r8, rdi
 	add r8, 2816
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 2816
-	mov rdx, rdi
-	add rdx, 2560
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 2816
+	mov r12, rdi
+	add r12, 2560
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 3328
 	mov r8, rdi
@@ -9044,59 +6452,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 2304
 	mov r8, rdi
 	add r8, 3328
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 3328
-	mov rdx, rdi
-	add rdx, 2304
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 3328
+	mov r12, rdi
+	add r12, 2304
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
@@ -9154,59 +6514,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 2304
 	mov r8, rdi
 	add r8, 1024
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 1024
-	mov rdx, rdi
-	add rdx, 2304
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 1024
+	mov r12, rdi
+	add r12, 2304
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
@@ -9455,59 +6767,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 5120
 	mov r8, rdi
 	add r8, 2560
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 5120
-	mov rdx, rdi
-	add rdx, 2304
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 5120
+	mov r12, rdi
+	add r12, 2304
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 2304
 	mov r8, rdi
@@ -9529,59 +6793,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 768
 	mov r8, rdi
 	add r8, 2560
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 2560
-	mov rdx, rdi
-	add rdx, 768
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 2560
+	mov r12, rdi
+	add r12, 768
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
@@ -9590,59 +6806,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 3328
 	mov r8, rdi
 	add r8, 2560
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 2560
-	mov rdx, rdi
-	add rdx, 3328
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 2560
+	mov r12, rdi
+	add r12, 3328
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 768
 	mov rdx, rdi
@@ -9651,59 +6819,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 1024
 	mov r8, rdi
 	add r8, 2560
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 2560
-	mov rdx, rdi
-	add rdx, 1024
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 2560
+	mov r12, rdi
+	add r12, 1024
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 3328
 	mov rdx, rdi
@@ -9761,59 +6881,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 2304
 	mov r8, rdi
 	add r8, 2304
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 2304
-	mov rdx, rdi
-	add rdx, 3328
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 2304
+	mov r12, rdi
+	add r12, 3328
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi
@@ -9902,59 +6974,11 @@ vg_p384_mul_base_ifma:
 	add rcx, 1024
 	mov r8, rdi
 	add r8, 768
-	vmovdqu64 ymm0, YMMWORD PTR [rbx]
-	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
-	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
-	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
-	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
-	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
-	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
-	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
-	vmovdqu64 ymm8, YMMWORD PTR [rdx]
-	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
-	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
-	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
-	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
-	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
-	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
-	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
-	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
-	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
-	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
-	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
-	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
-	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
-	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
-	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
-	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
-	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
-	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
-	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
-	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
-	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
-	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
-	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
-	call {vg_p384_mul8_ifma}
-	mov rbx, rdi
-	add rbx, 768
-	mov rdx, rdi
-	add rdx, 1024
-	vextracti64x4 YMMWORD PTR [rdx], zmm0, 1
-	vextracti64x4 YMMWORD PTR [rdx+32], zmm1, 1
-	vextracti64x4 YMMWORD PTR [rdx+64], zmm2, 1
-	vextracti64x4 YMMWORD PTR [rdx+96], zmm3, 1
-	vextracti64x4 YMMWORD PTR [rdx+128], zmm4, 1
-	vextracti64x4 YMMWORD PTR [rdx+160], zmm5, 1
-	vextracti64x4 YMMWORD PTR [rdx+192], zmm6, 1
-	vextracti64x4 YMMWORD PTR [rdx+224], zmm7, 1
-	vmovdqu64 YMMWORD PTR [rbx], ymm0
-	vmovdqu64 YMMWORD PTR [rbx+32], ymm1
-	vmovdqu64 YMMWORD PTR [rbx+64], ymm2
-	vmovdqu64 YMMWORD PTR [rbx+96], ymm3
-	vmovdqu64 YMMWORD PTR [rbx+128], ymm4
-	vmovdqu64 YMMWORD PTR [rbx+160], ymm5
-	vmovdqu64 YMMWORD PTR [rbx+192], ymm6
-	vmovdqu64 YMMWORD PTR [rbx+224], ymm7
+	mov rax, rdi
+	add rax, 768
+	mov r12, rdi
+	add r12, 1024
+	call {vg_p384_pair8_ifma}
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi

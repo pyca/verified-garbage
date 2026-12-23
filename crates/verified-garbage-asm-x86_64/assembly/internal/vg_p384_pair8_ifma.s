@@ -1,10 +1,42 @@
-// The functions of `src/internal/vg_p384_mul8_ifma.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_p384_pair8_ifma.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_p384_mul8_ifma:
+vg_p384_pair8_ifma:
+	vmovdqu64 ymm0, YMMWORD PTR [rbx]
+	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
+	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
+	vmovdqu64 ymm3, YMMWORD PTR [rbx+96]
+	vmovdqu64 ymm4, YMMWORD PTR [rbx+128]
+	vmovdqu64 ymm5, YMMWORD PTR [rbx+160]
+	vmovdqu64 ymm6, YMMWORD PTR [rbx+192]
+	vmovdqu64 ymm7, YMMWORD PTR [rbx+224]
+	vmovdqu64 ymm8, YMMWORD PTR [rdx]
+	vmovdqu64 ymm9, YMMWORD PTR [rdx+32]
+	vmovdqu64 ymm10, YMMWORD PTR [rdx+64]
+	vmovdqu64 ymm11, YMMWORD PTR [rdx+96]
+	vmovdqu64 ymm12, YMMWORD PTR [rdx+128]
+	vmovdqu64 ymm13, YMMWORD PTR [rdx+160]
+	vmovdqu64 ymm14, YMMWORD PTR [rdx+192]
+	vmovdqu64 ymm15, YMMWORD PTR [rdx+224]
+	vinserti64x4 zmm0, zmm0, YMMWORD PTR [rcx], 1
+	vinserti64x4 zmm1, zmm1, YMMWORD PTR [rcx+32], 1
+	vinserti64x4 zmm2, zmm2, YMMWORD PTR [rcx+64], 1
+	vinserti64x4 zmm3, zmm3, YMMWORD PTR [rcx+96], 1
+	vinserti64x4 zmm4, zmm4, YMMWORD PTR [rcx+128], 1
+	vinserti64x4 zmm5, zmm5, YMMWORD PTR [rcx+160], 1
+	vinserti64x4 zmm6, zmm6, YMMWORD PTR [rcx+192], 1
+	vinserti64x4 zmm7, zmm7, YMMWORD PTR [rcx+224], 1
+	vinserti64x4 zmm8, zmm8, YMMWORD PTR [r8], 1
+	vinserti64x4 zmm9, zmm9, YMMWORD PTR [r8+32], 1
+	vinserti64x4 zmm10, zmm10, YMMWORD PTR [r8+64], 1
+	vinserti64x4 zmm11, zmm11, YMMWORD PTR [r8+96], 1
+	vinserti64x4 zmm12, zmm12, YMMWORD PTR [r8+128], 1
+	vinserti64x4 zmm13, zmm13, YMMWORD PTR [r8+160], 1
+	vinserti64x4 zmm14, zmm14, YMMWORD PTR [r8+192], 1
+	vinserti64x4 zmm15, zmm15, YMMWORD PTR [r8+224], 1
 	vbroadcasti64x4 zmm31, YMMWORD PTR [r10]
 	vpaddq zmm31, zmm0, zmm31
 	vbroadcasti64x4 zmm30, YMMWORD PTR [r10+32]
@@ -361,5 +393,21 @@ vg_p384_mul8_ifma:
 	vpsllq zmm31, zmm18, 4
 	vpaddq zmm31, zmm26, zmm31
 	vpaddq zmm4, zmm31, zmm30
+	vextracti64x4 YMMWORD PTR [r12], zmm0, 1
+	vextracti64x4 YMMWORD PTR [r12+32], zmm1, 1
+	vextracti64x4 YMMWORD PTR [r12+64], zmm2, 1
+	vextracti64x4 YMMWORD PTR [r12+96], zmm3, 1
+	vextracti64x4 YMMWORD PTR [r12+128], zmm4, 1
+	vextracti64x4 YMMWORD PTR [r12+160], zmm5, 1
+	vextracti64x4 YMMWORD PTR [r12+192], zmm6, 1
+	vextracti64x4 YMMWORD PTR [r12+224], zmm7, 1
+	vmovdqu64 YMMWORD PTR [rax], ymm0
+	vmovdqu64 YMMWORD PTR [rax+32], ymm1
+	vmovdqu64 YMMWORD PTR [rax+64], ymm2
+	vmovdqu64 YMMWORD PTR [rax+96], ymm3
+	vmovdqu64 YMMWORD PTR [rax+128], ymm4
+	vmovdqu64 YMMWORD PTR [rax+160], ymm5
+	vmovdqu64 YMMWORD PTR [rax+192], ymm6
+	vmovdqu64 YMMWORD PTR [rax+224], ymm7
 	ret
 	.p2align 6

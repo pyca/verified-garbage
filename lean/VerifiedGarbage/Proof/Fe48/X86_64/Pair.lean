@@ -427,7 +427,7 @@ theorem ins_hd {al pS bb a : Nat} {U : List (Option (List Nat))} {x : Nat → Na
 /-- What two products at once do to the slots: slot `o` holds the products of slots `a` and `b`'s elements, and `o'`
 those of `a'` and `b'`. -/
 theorem pair_ok (hP : Prods P m 8 8 zs sq ml) (hmz : narR mz = some ml) (hS : SlotsOk P 8 pS S zs) (hlim : ∀ b, P.lim b = 0)
-    {ps : List Reg} (hps : ∀ r ∈ [Reg.rbx, .rdx, .rcx, .r8], r ∈ ps) (hrdi : Reg.rdi ∉ ps) (hcb : P.cb ∉ ps) {s₀ : State}
+    {ps : List Reg} (hps : ∀ r ∈ [Reg.rbx, .rdx, .rcx, .r8, .rax, .r12], r ∈ ps) (hrdi : Reg.rdi ∉ ps) (hcb : P.cb ∉ ps) {s₀ : State}
     (hcs : ∀ o < S, ∀ i < P.cst.length, Mem.Sep (s₀.gpr P.cb + BitVec.ofNat 64 (8 * i)) 8
       (s₀.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + 8 * o))) (32 * 8))
     {U : List (Option (List Nat))} {x : Nat → Nat → Fin m} {t : State} {a b o a' b' o' : Nat} {ua ub ua' ub' : List Nat}
@@ -435,7 +435,8 @@ theorem pair_ok (hP : Prods P m 8 8 zs sq ml) (hmz : narR mz = some ml) (hS : Sl
     (hua : ∀ k < 4, ua.getD k 0 ≤ ux 8) (hub : ∀ k < 4, ub.getD k 0 ≤ ux 8)
     (hua' : ∀ k < 4, ua'.getD k 0 ≤ ux 8) (hub' : ∀ k < 4, ub'.getD k 0 ≤ ux 8)
     (ho : o < U.length) (ho' : o' < U.length) (hoo : o ≠ o') (hU : U.length ≤ S) (h : PInv P 8 pS ps s₀ t U x) :
-    WP isa (VG.Impl.Fe48.X86_64.SlotProg.pairC P.al pS (.block mz) a b o a' b' o') t fun t' =>
+    WP isa (VG.Impl.Fe48.X86_64.SlotProg.pairC P.al pS (.block (VG.Impl.Fe48.X86_64.SlotProg.pairBody mz)) a b o a' b' o') t
+      fun t' =>
       PInv P 8 pS ps s₀ t' ((U.set o' (some [1, 1, 1, 1])).set o (some [1, 1, 1, 1]))
         fun q k => if q = o' then x a' k * x b' k else if q = o then x a k * x b k else x q k := by
   have hlt : ∀ {i us}, U[i]? = some (some us) → i < S := fun hi => by
@@ -443,28 +444,30 @@ theorem pair_ok (hP : Prods P m 8 8 zs sq ml) (hmz : narR mz = some ml) (hS : Sl
   have hpo : ∀ (o : Nat), o < S → poff P.al (pS + 8 * o) < 2 ^ 31 := fun o h => by
     have := hS.small; have : 8 * o ≤ 8 * S := Nat.mul_le_mul_left 8 (Nat.le_of_lt h); unfold poff; omega
   let l1 : List (Reg × Nat) := [(.rbx, poff P.al (pS + 8 * a)), (.rdx, poff P.al (pS + 8 * b)), (.rcx, poff P.al (pS + 8 * a')),
-    (.r8, poff P.al (pS + 8 * b'))]
-  let l2 : List (Reg × Nat) := [(.rbx, poff P.al (pS + 8 * o)), (.rdx, poff P.al (pS + 8 * o'))]
-  show WP isa (.seq (.block (ptrs l1 ++ ldV .rbx 0 8 ++ ldV .rdx 8 8 ++ insV .rcx 0 8 ++ insV .r8 8 8))
-    (.seq (.block mz) (.block (ptrs l2 ++ extV .rdx 0 8 ++ stV .rbx 0 8)))) t _
-  rw [WP.seq_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
+    (.r8, poff P.al (pS + 8 * b')), (.rax, poff P.al (pS + 8 * o)), (.r12, poff P.al (pS + 8 * o'))]
+  show WP isa (.seq (.block (ptrs l1))
+    (.block (ldV .rbx 0 8 ++ ldV .rdx 8 8 ++ insV .rcx 0 8 ++ insV .r8 8 8 ++ mz ++ extV .r12 0 8 ++ stV .rax 0 8))) t _
+  rw [WP.seq_iff]
   have hl1 : ∀ e ∈ l1, e.1 ≠ .rdi ∧ e.2 < 2 ^ 31 := by
     simp only [l1, List.mem_cons, List.not_mem_nil, or_false]
-    rintro e (rfl | rfl | rfl | rfl) <;> exact ⟨by simp, hpo _ (hlt ‹_›)⟩
+    rintro e (rfl | rfl | rfl | rfl | rfl | rfl) <;> exact ⟨by simp, hpo _ (by first | exact hlt ‹_› | omega)⟩
   refine WP.mono (ptrs_ok l1 hl1) fun t1 p1 => ?_
+  rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff,
+    WP.block_append_iff]
   -- the registers but the pointers, and the pointers
   have g1 : ∀ r, r ∉ ps → t1.gpr r = s₀.gpr r := fun r hr => by
     refine (p1.other r fun e he h' => hr ?_).trans (h.gpr r hr)
     simp only [l1, List.mem_cons, List.not_mem_nil, or_false] at he
-    rcases he with rfl | rfl | rfl | rfl <;> (rw [← h']; exact hps _ (by simp))
+    rcases he with rfl | rfl | rfl | rfl | rfl | rfl <;> (rw [← h']; exact hps _ (by simp))
   have grdi : t1.gpr .rdi = t.gpr .rdi := p1.other _ (by simp [l1])
   have gcb : t1.gpr P.cb = t.gpr P.cb := p1.other _ fun e he h' => hcb (by
     simp only [l1, List.mem_cons, List.not_mem_nil, or_false] at he
-    rcases he with rfl | rfl | rfl | rfl <;> (rw [← h']; exact hps _ (by simp)))
+    rcases he with rfl | rfl | rfl | rfl | rfl | rfl <;> (rw [← h']; exact hps _ (by simp)))
   have pset : ∀ r d, (r, d) ∈ l1 → t1.gpr r = t1.gpr .rdi + BitVec.ofNat 64 d := fun r d he => by
     rw [p1.set _ he fun e' he' h' => by
       simp only [l1, List.mem_cons, List.not_mem_nil, or_false] at he he'
-      rcases he with he | he | he | he <;> cases he <;> rcases he' with rfl | rfl | rfl | rfl <;> first | rfl | simp at h', grdi]
+      rcases he with he | he | he | he | he | he <;> cases he <;>
+        rcases he' with rfl | rfl | rfl | rfl | rfl | rfl <;> first | rfl | simp at h', grdi]
   have i0 : RInv P 8 pS t1 t1 U x [] (fun _ => 0) := by
     refine ⟨ctx_of_ptrs hlim h.ctx grdi gcb p1.rd p1.wr p1.mem, rfl, rfl, rfl, ?_,
       fun i hi => absurd hi (Nat.not_lt_zero _), fun e he => absurd he List.not_mem_nil⟩
@@ -515,8 +518,9 @@ theorem pair_ok (hP : Prods P m 8 8 zs sq ml) (hmz : narR mz = some ml) (hS : Sl
     · simp only [h4, ite_false]
       rw [show i % 4 = i - 4 by omega]
       exact hB (i - 4) (by omega)
+  have hr5 := pset _ _ (by simp [l1] : (Reg.rax, poff P.al (pS + 8 * o)) ∈ l1)
+  have hr6 := pset _ _ (by simp [l1] : (Reg.r12, poff P.al (pS + 8 * o')) ∈ l1)
   -- the products
-  rw [WP.seq_iff]
   refine WP.mono (simR hmz (s := t5) (Q := fun h u => Holds P.al 8 u one4 fun i => if h = 0 then x a i * x b i else x a' i * x b' i)
     fun h hh => ?_) fun t6 ⟨vm6, m6, q6⟩ => ?_
   · have hd8 : ∀ (u v : List Nat), (entV 0 u ++ entV 8 v).drop 8 = [] := fun _ _ => rfl
@@ -535,44 +539,28 @@ theorem pair_ok (hP : Prods P m 8 8 zs sq ml) (hmz : narR mz = some ml) (hS : Sl
   have rw6 : t6.rd = t5.rd ∧ t6.wr = t5.wr := by rw [← vm6]; exact ⟨rfl, rfl⟩
   have c6 : Ctx P t6 := ctx_of_eq c5 g6 rw6.1 rw6.2 m6
   -- the results stored
-  rw [WP.block_append_iff, WP.block_append_iff]
-  have hl2 : ∀ e ∈ l2, e.1 ≠ .rdi ∧ e.2 < 2 ^ 31 := by
-    simp only [l2, List.mem_cons, List.not_mem_nil, or_false]
-    rintro e (rfl | rfl) <;> exact ⟨by simp, hpo _ (by omega)⟩
-  refine WP.mono (wp_and (ptrs_ok l2 hl2) (ptrs_vz l2)) fun t7 ⟨p2, v7⟩ => ?_
-  have grdi7 : t7.gpr .rdi = t6.gpr .rdi := p2.other _ (by simp [l2])
-  have hnot2 : ∀ r, r ∉ ps → ∀ e ∈ l2, e.1 ≠ r := fun r hr e he h' => hr (by
-    simp only [l2, List.mem_cons, List.not_mem_nil, or_false] at he
-    rcases he with rfl | rfl <;> (rw [← h']; exact hps _ (by simp)))
-  have gcb7 : t7.gpr P.cb = t6.gpr P.cb := p2.other _ (hnot2 _ hcb)
-  have pset2 : ∀ r d, (r, d) ∈ l2 → t7.gpr r = t7.gpr .rdi + BitVec.ofNat 64 d := fun r d he => by
-    rw [p2.set _ he fun e' he' h' => by
-      simp only [l2, List.mem_cons, List.not_mem_nil, or_false] at he he'
-      rcases he with he | he <;> cases he <;> rcases he' with rfl | rfl <;> first | rfl | simp at h', grdi7]
-  have hro := pset2 _ _ (by simp [l2] : (Reg.rbx, poff P.al (pS + 8 * o)) ∈ l2)
-  have hro' := pset2 _ _ (by simp [l2] : (Reg.rdx, poff P.al (pS + 8 * o')) ∈ l2)
-  have g7 : ∀ r, r ∉ ps → t7.gpr r = s₀.gpr r := fun r hr => by
-    rw [p2.other r (hnot2 r hr), g6, g5, r3.gpr]; exact g1 r hr
-  have pl7 : ∀ p k, pl P.al t7 p k = pl P.al t6 p k := fun p k => by
-    by_cases hp : p < 32
-    · rw [pl_reg' _ _ hp, pl_reg' _ _ hp]; unfold qv; rw [p2.vy]
-    · rw [pl_slotA _ _ (by omega), pl_slotA _ _ (by omega), p2.mem, grdi7]
+  have hro : t6.gpr .rax = t6.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + 8 * o)) := by
+    rw [g6, g5, r3.gpr]; exact hr5
+  have hro' : t6.gpr .r12 = t6.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + 8 * o')) := by
+    rw [g6, g5, r3.gpr]; exact hr6
+  have g7 : ∀ r, r ∉ ps → t6.gpr r = s₀.gpr r := fun r hr => by
+    rw [g6, g5, r3.gpr]; exact g1 r hr
   have pl6 : ∀ p, 32 ≤ p → ∀ k, pl P.al t6 p k = pl P.al t3 p k := fun p hp k => by
     rw [pl_slotA _ _ hp, pl_slotA _ _ hp, m6, m5, g6, g5]
-  have c7 : Ctx P t7 := ctx_of_ptrs hlim c6 grdi7 gcb7 p2.rd p2.wr p2.mem
-  have sl7 : SHolds P.al 8 t7 pS U x := r3.sl.congr fun i _ _ j _ k _ => by rw [pl7, pl6 _ (by have := hS.p; omega)]
-  have hcs7 : ∀ o < S, ∀ i < P.cst.length, Mem.Sep (t7.gpr P.cb + BitVec.ofNat 64 (8 * i)) 8
-      (t7.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + 8 * o))) (32 * 8) := by
-    rw [gcb7, grdi7, g6, g5, r3.gpr, g1 _ hcb, g1 _ hrdi]; exact hcs
+  have c7 : Ctx P t6 := c6
+  have sl7 : SHolds P.al 8 t6 pS U x := r3.sl.congr fun i _ _ j _ k _ => by rw [pl6 _ (by have := hS.p; omega)]
+  have hcs7 : ∀ o < S, ∀ i < P.cst.length, Mem.Sep (t6.gpr P.cb + BitVec.ofNat 64 (8 * i)) 8
+      (t6.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + 8 * o))) (32 * 8) := by
+    rw [g6, g5, r3.gpr, g1 _ hcb, g1 _ hrdi]; exact hcs
   have hol' : o' < S := by omega
   -- the second product, from the high halves
-  refine WP.mono (extV_ok (W := t7.gpr .rdi) (o := poff P.al (pS + 8 * o')) (b := 0) hro' 8
+  refine WP.mono (extV_ok (W := t6.gpr .rdi) (o := poff P.al (pS + 8 * o')) (b := 0) hro' 8
     (by have := (hS.ofs hol').1; have := c7.small; omega)
     (fun j hj => by
       obtain ⟨g, hg, h'⟩ := c7.win (poff P.al (pS + 8 * o') + 32 * j) (by have := (hS.ofs hol').1; omega)
       exact ⟨g, hg, h'⟩)) fun t8 q8 => ?_
-  have g8 : t8.gpr = t7.gpr := by rw [q8.eq]
-  have rr8 : t8.rd = t7.rd ∧ t8.wr = t7.wr := by rw [q8.eq]; exact ⟨rfl, rfl⟩
+  have g8 : t8.gpr = t6.gpr := by rw [q8.eq]
+  have rr8 : t8.rd = t6.rd ∧ t8.wr = t6.wr := by rw [q8.eq]; exact ⟨rfl, rfl⟩
   have c8 : Ctx P t8 := by
     refine ⟨?_, c7.small, ?_, ?_, ?_, ?_, ?_, c7.cb⟩
     · intro d hd; rw [rr8.2, g8]; exact c7.win d hd
@@ -584,7 +572,7 @@ theorem pair_ok (hP : Prods P m 8 8 zs sq ml) (hmz : narR mz = some ml) (hS : Sl
       rw [← c7.cst i hi, g8]
       refine Mem.readW_congr fun j hj => q8.unch _ fun w hw => ?_
       rw [List.mem_singleton.1 hw]
-      have hs := hcs7 o' hol' i hi (t7.gpr P.cb + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 j)
+      have hs := hcs7 o' hol' i hi (t6.gpr P.cb + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 j)
         (by rw [Mem.sub_ofNat_toNat _ (by omega)]; omega)
       rw [VG.Offset.lt_iff _ _ (by have := (hS.ofs hol').1; have := c7.small; omega)] at hs
       simp only [VG.Proof.Mont.ofs]
@@ -601,11 +589,7 @@ theorem pair_ok (hP : Prods P m 8 8 zs sq ml) (hmz : narR mz = some ml) (hS : Sl
       rw [one4_getD hk] at h1
       simp only [Nat.one_ne_zero, ite_false] at h1
       refine extV_hd (e := ⟨0, k, ([1, 1, 1, 1] : List Nat).getD k 0⟩) hS.p rfl (by show 0 + 8 ≤ 32; decide) hk q8 ?_
-      refine Hd.congr rfl (fun j hj => ?_) h1
-      show pl P.al (hv 1 t7) (0 + j) k = pl P.al (hv 1 t6) (0 + j) k
-      rw [pl_reg' _ _ (by omega), pl_reg' _ _ (by omega)]
-      unfold qv
-      rw [hv_vy, hv_vy, v7, v7]
+      exact h1
     · rw [ite_eq_right e] at hi
       rw [ite_eq_right (Ne.symm e)]
       have hil : i < S := by have := (List.getElem?_eq_some_iff.1 hi).1; omega
@@ -625,18 +609,17 @@ theorem pair_ok (hP : Prods P m 8 8 zs sq ml) (hmz : narR mz = some ml) (hS : Sl
       rw [pl_reg' _ _ (by omega), pl_reg' _ _ (by omega)]
       unfold qv
       rw [q8.eq]
-      show (qword256 (t7.vy (vreg (0 + j))) i).toInt = _
-      rw [p2.vy]
+      rfl
     · intro e he
       simp only [one4, List.mem_cons, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl | rfl | rfl <;> decide
-  have hro8 : t8.gpr .rbx = t8.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + 8 * o)) := by rw [g8]; exact hro
+  have hro8 : t8.gpr .rax = t8.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + 8 * o)) := by rw [g8]; exact hro
   refine WP.mono (RInv.st hS (by rw [List.length_set]; exact hU) i8 (us := [1, 1, 1, 1]) (j := 0) (b := 0)
     (fun k hk => by rw [Nat.zero_add]; exact one4_getD hk) (by decide) (by decide) (by rw [List.length_set]; exact ho) hro8
     (by rw [g8]; exact hcs7 o (by omega))) fun t9 r9 => ?_
   refine ⟨r9.ctx, fun r hr => by rw [r9.gpr, g8]; exact g7 r hr, ?_, ?_, ?_⟩
-  · rw [r9.rd, rr8.1, p2.rd, rw6.1, rw5.1, r3.rd, p1.rd, h.rd]
-  · rw [r9.wr, rr8.2, p2.wr, rw6.2, rw5.2, r3.wr, p1.wr, h.wr]
+  · rw [r9.rd, rr8.1, rw6.1, rw5.1, r3.rd, p1.rd, h.rd]
+  · rw [r9.wr, rr8.2, rw6.2, rw5.2, r3.wr, p1.wr, h.wr]
   · refine ⟨fun i us hi k hk => ?_⟩
     have := r9.sl.hd i us hi k hk
     by_cases e : i = o

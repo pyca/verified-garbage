@@ -114,14 +114,22 @@ def Step.ops : Step → Nat × Nat × Nat
   | .sqr a o => (a, a, o)
   | .sum c => (0, 0, c.out)
 
-/-- Two products at once, one in each half of the `zmm` registers, with the code `mz` of a product in each half: the
-factors loaded (the first product's, of slots `a` and `b`, into the low halves, the second's, of `a'` and `b'`, into the
-high ones), then the products, then the results stored to `o` and `o'`. -/
-def pairC (al pS : Nat) (mz : Prog isa) (a b o a' b' o' : Nat) : Prog isa :=
-  .seq (.block (ptrs ([Reg.rbx, .rdx, .rcx, .r8].zip ([a, b, a', b'].map fun a => poff al (pS + 8 * a))) ++
-      ldV .rbx 0 8 ++ ldV .rdx 8 8 ++ insV .rcx 0 8 ++ insV .r8 8 8))
-    (.seq mz (.block (ptrs ([Reg.rbx, .rdx].zip ([o, o'].map fun a => poff al (pS + 8 * a))) ++ extV .rdx 0 8 ++
-      stV .rbx 0 8)))
+/-- Two products at once, one in each half of the `zmm` registers, with the code `mz` of a product in each half,
+given the pointers to their factors (`rbx`, `rdx` for the first, `rcx`, `r8` for the second) and to their results
+(`rax`, `r12`): the factors loaded (the first product's into the low halves, the second's into the high ones), then the
+products, then the results stored. The comb calls it as a function of its own. -/
+def pairBody (mz : List Instr) : List Instr :=
+  ldV .rbx 0 8 ++ ldV .rdx 8 8 ++ insV .rcx 0 8 ++ insV .r8 8 8 ++ mz ++ extV .r12 0 8 ++ stV .rax 0 8
+
+/-- The pointers of `pairBody` to the slots: the first product's factors `a` and `b` and result `o`, the second's `a'`,
+`b'` and `o'`. -/
+def pairPtrs (al pS : Nat) (a b o a' b' o' : Nat) : List (Reg × Nat) :=
+  [Reg.rbx, .rdx, .rcx, .r8, .rax, .r12].zip ([a, b, a', b', o, o'].map fun a => poff al (pS + 8 * a))
+
+/-- Two products at once, of slots `a` and `b` into `o` and of `a'` and `b'` into `o'`, by the code `pz` of
+`pairBody` (inline, or a call of it). -/
+def pairC (al pS : Nat) (pz : Prog isa) (a b o a' b' o' : Nat) : Prog isa :=
+  .seq (.block (ptrs (pairPtrs al pS a b o a' b' o'))) pz
 
 /-- `pairC` of two steps, each a product or a square. -/
 def pairCode (al pS : Nat) (mz : Prog isa) (x y : Step) : Prog isa :=

@@ -296,8 +296,8 @@ theorem sel_item_ok {P : Par} {pS S : Nat} {zs : List (Nat × Nat)} (hS : SlotsO
     rw [cst_unch hc (by omega) hcs' hu i hi, hc.cst i hi]
   refine ⟨⟨hctx, fun r hr => ?_, hp.rd.trans h.1.rd, hp.wr.trans h.1.wr, ⟨fun i us hi k hk => ?_⟩⟩, ?_⟩
   · simp only [pClob, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    obtain ⟨h1, h2, h3, h4, h5⟩ := hr
-    exact (hp.gpr r h1 h2 h3 h4).trans (h.1.gpr r (by simp [pClob, h1, h2, h3, h4, h5]))
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hr
+    exact (hp.gpr r h1 h2 h3 h4).trans (h.1.gpr r (by simp [pClob, h1, h2, h3, h4, h5, h6]))
   · rw [List.getElem?_set] at hi
     by_cases e : sl = i
     · subst e
@@ -437,7 +437,7 @@ theorem step_ok {s : State} {bOff : Nat} {T K A : Addr} {tbl : List (List (Nat �
     hbo (by decide) rfl hdx hK0 rfl hA hKr hC hT hW hTF hKF hAF) fun t hP => ?_)
   refine comb_code hcs _ ⟨ctx_sel hP rfl hc hcs, fun r hr => ?_, hP.rd, hP.wr, ⟨fun i us hi k hk => ?_⟩⟩
   · simp only [pClob, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    obtain ⟨h1, h2, h3, h4, h5⟩ := hr
+    obtain ⟨h1, h2, h3, h4, h5, -⟩ := hr
     exact hP.gpr r h1 h2 h3 h5 h4
   · obtain ⟨hi', rfl⟩ := U0_get hi
     have : [1, 1, 1, 1].getD k 0 = 1 := by
