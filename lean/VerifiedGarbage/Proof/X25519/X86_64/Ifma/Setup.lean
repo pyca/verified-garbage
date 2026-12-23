@@ -184,12 +184,12 @@ open VG.Proof.Poly1305.X86_64.Avx2 (xr qw pick2)
 /-! ## The constants into registers -/
 
 /-- The registers `consts` writes. -/
-def cregs : List Reg := [.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12]
+def cregs : List Reg := [.rax, .rcx, .rdx, .r13, .r8, .r9, .r10, .r11, .r12]
 
 theorem consts_wp (s : State) :
     WP isa (.block consts) s fun s' =>
       s'.gpr .rax = 0x7ffffffffffff ∧ s'.gpr .rcx = 19 ∧ s'.gpr .rdx = 0x4000000000000000 - 38912 ∧
-      s'.gpr .rbp = 0x4000000000000000 - 2048 ∧ s'.gpr .r8 = 0x1fff ∧ s'.gpr .r9 = 0x3ffffff ∧
+      s'.gpr .r13 = 0x4000000000000000 - 2048 ∧ s'.gpr .r8 = 0x1fff ∧ s'.gpr .r9 = 0x3ffffff ∧
       s'.gpr .r10 = 0x7fffffffff ∧ s'.gpr .r11 = 1 ∧ s'.gpr .r12 = 121665 ∧
       (∀ r, r ∉ cregs → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.xmm = s.xmm ∧ s'.ymmHi = s.ymmHi ∧ s'.mxcsr = s.mxcsr := by
@@ -281,7 +281,7 @@ theorem initT_a24 (E : Env) : ∀ j < 5, ∀ l < 4, (initT (KA24 + 32 * j)).nat 
   rcases (by omega_using [hj] : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4) with rfl | rfl | rfl | rfl | rfl <;>
     rcases VG.X86_64.cases4 hl with rfl | rfl | rfl | rfl <;> rfl
 
-theorem initT_const : ∀ x ∈ [(KM, Reg.rax), (K19, .rcx), (KB0, .rdx), (KB1, .rbp), (K13, .r8), (K26, .r9),
+theorem initT_const : ∀ x ∈ [(KM, Reg.rax), (K19, .rcx), (KB0, .rdx), (KB1, .r13), (K13, .r8), (K26, .r9),
     (K39, .r10)], initT x.1 = .bc (.lane0 (.gpr x.2)) := by decide +kernel
 
 theorem initS_small : ∀ x ∈ initS.st, x.1 < 2 ^ 62 := by decide +kernel
@@ -362,7 +362,7 @@ theorem vinit_wp {s : State} {base : Addr} (hs : Scr s base)
   have hxl : (fun k => (envOf s₁).m X1 k) = fun k => (word s.mem base (X1 + 8 * k)).toNat :=
     funext hX
   have hg : ∀ r, (envOf s₁).g r = (s₁.gpr r).toNat := fun _ => rfl
-  have cst : ∀ d r l, (d, r) ∈ [(KM, Reg.rax), (K19, .rcx), (KB0, .rdx), (KB1, .rbp), (K13, .r8), (K26, .r9),
+  have cst : ∀ d r l, (d, r) ∈ [(KM, Reg.rax), (K19, .rcx), (KB0, .rdx), (KB1, .r13), (K13, .r8), (K26, .r9),
       (K39, .r10)] → l < 4 → (mq s₂.mem base (d + 8 * l)).toNat = (s₁.gpr r).toNat := fun d r l hd hl => by
     have t := initT_const _ hd
     have hm := initT_mem d (by simp only [List.mem_cons] at hd ⊢; rcases hd with h | h | h | h | h | h | h | h <;>
@@ -404,7 +404,7 @@ theorem vinit_wp {s : State} {base : Addr} (hs : Scr s base)
   · rw [cst KM .rax l (by decide) hl, ha]; rfl
   · rw [cst K19 .rcx l (by decide) hl, hc]; rfl
   · rw [cst KB0 .rdx l (by decide) hl, hd]; rfl
-  · rw [cst KB1 .rbp l (by decide) hl, hb]; rfl
+  · rw [cst KB1 .r13 l (by decide) hl, hb]; rfl
   · have := (initS_ok i hi 2 (by decide)).2
     have e := (h.out hE (by omega_using [hi]) (show 2 < 4 by decide) (initS_ok i hi 2 (by decide)).1)
     have l2 := lan 2 (by decide) i hi

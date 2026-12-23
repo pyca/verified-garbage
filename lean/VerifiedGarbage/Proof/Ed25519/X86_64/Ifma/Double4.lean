@@ -47,7 +47,7 @@ def loadT (d : Nat) : T := ((loadS.st.find? fun x => x.1 == d).getD (0, .zero)).
 theorem loadT_mem : ∀ d ∈ [KM, K19, KB0, KB1, EK13, EK26, EK39], (d, loadT d) ∈ loadS.st := by
   decide +kernel
 
-theorem loadT_const : ∀ x ∈ [(KM, Reg.rax), (K19, .rcx), (KB0, .rdx), (KB1, .rbp), (EK13, .r8),
+theorem loadT_const : ∀ x ∈ [(KM, Reg.rax), (K19, .rcx), (KB0, .rdx), (KB1, .r13), (EK13, .r8),
     (EK26, .r9), (EK39, .r10)], loadT x.1 = .bc (.lane0 (.gpr x.2)) := by decide +kernel
 
 theorem loadS_small : ∀ x ∈ loadS.st, x.1 < 2 ^ 62 := by decide +kernel
@@ -222,7 +222,7 @@ theorem stores_const {s₀ : State} {base : Addr} {m : Mem} {st : List (Nat × T
 /-- `vload`: the constants, and the limbs of slots 0–3 in the lanes. -/
 theorem vload_wp {s : State} {base : Addr} (hs : s.gpr .rdi = base) (hc : VG.Proof.X25519.X86_64.Ifma.Ctx s)
     (ha : s.gpr .rax = 0x7ffffffffffff) (hcx : s.gpr .rcx = 19)
-    (hd : s.gpr .rdx = 0x4000000000000000 - 38912) (hb : s.gpr .rbp = 0x4000000000000000 - 2048)
+    (hd : s.gpr .rdx = 0x4000000000000000 - 38912) (hb : s.gpr .r13 = 0x4000000000000000 - 2048)
     (h8 : s.gpr .r8 = 0x1fff) (h9 : s.gpr .r9 = 0x3ffffff) (h10 : s.gpr .r10 = 0x7fffffffff) :
     WP isa (.block vload) s fun s' => s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       Outside base 1664 224 s.mem s'.mem ∧ EConsts s'.mem base ∧
@@ -233,7 +233,7 @@ theorem vload_wp {s : State} {base : Addr} (hs : s.gpr .rdi = base) (hc : VG.Pro
   obtain e : Sym.init.run vload = some loadS := symOf_eq _ _
   refine WP.mono (run_ok hc e) fun s' h => ?_
   obtain hmem : s'.mem = stores s base loadS.st s.mem := by rw [h.mem, hs]
-  obtain cst : ∀ d r l, (d, r) ∈ [(KM, Reg.rax), (K19, .rcx), (KB0, .rdx), (KB1, .rbp), (EK13, .r8),
+  obtain cst : ∀ d r l, (d, r) ∈ [(KM, Reg.rax), (K19, .rcx), (KB0, .rdx), (KB1, .r13), (EK13, .r8),
       (EK26, .r9), (EK39, .r10)] → l < 4 → (mq s'.mem base (d + 8 * l)).toNat = (s.gpr r).toNat :=
     fun d r l hd hl => by
       obtain t := loadT_const _ hd
@@ -248,7 +248,7 @@ theorem vload_wp {s : State} {base : Addr} (hs : s.gpr .rdi = base) (hc : VG.Pro
   · rw [cst KM .rax l (by decide) hl, ha]; rfl
   · rw [cst K19 .rcx l (by decide) hl, hcx]; rfl
   · rw [cst KB0 .rdx l (by decide) hl, hd]; rfl
-  · rw [cst KB1 .rbp l (by decide) hl, hb]; rfl
+  · rw [cst KB1 .r13 l (by decide) hl, hb]; rfl
   · rw [cst EK13 .r8 l (by decide) hl, h8]; rfl
   · rw [cst EK26 .r9 l (by decide) hl, h9]; rfl
   · rw [cst EK39 .r10 l (by decide) hl, h10]; rfl
