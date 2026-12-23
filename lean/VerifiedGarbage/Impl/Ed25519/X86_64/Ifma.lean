@@ -52,7 +52,7 @@ sets, and the limbs of slots 0–3 (words `w₀–w₃` of each) into the lanes 
 `ymm0–ymm4`: `w₀ mod 2⁵¹`, `w₀ >> 51 | (w₁ mod 2³⁸) << 13`, …, `w₃ >> 12`. -/
 def vload : List Instr :=
   bcast 9 .rax ++ [st KM 9] ++ bcast 10 .rcx ++ [st K19 10] ++ bcast 10 .rdx ++ [st KB0 10] ++
-  bcast 10 .rbp ++ [st KB1 10] ++ bcast 10 .r8 ++ [st EK13 10] ++ bcast 10 .r9 ++ [st EK26 10] ++
+  bcast 10 .r13 ++ [st KB1 10] ++ bcast 10 .r8 ++ [st EK13 10] ++ bcast 10 .r9 ++ [st EK26 10] ++
   bcast 10 .r10 ++ [st EK39 10] ++
   [ld 11 64, ld 12 96, ld 13 128, ld 14 160,
     v .vpunpcklqdq 0 11 12, v .vpunpckhqdq 1 11 12, v .vpunpcklqdq 2 13 14, v .vpunpckhqdq 3 13 14,

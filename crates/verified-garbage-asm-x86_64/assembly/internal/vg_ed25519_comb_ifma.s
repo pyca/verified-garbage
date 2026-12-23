@@ -72,7 +72,7 @@ vg_ed25519_comb_ifma:
 	movabs rax, 2251799813685247
 	mov ecx, 19
 	movabs rdx, 4611686018427348992
-	movabs rbp, 4611686018427385856
+	movabs r13, 4611686018427385856
 	mov r8d, 8191
 	mov r9d, 67108863
 	movabs r10, 549755813887
@@ -87,7 +87,7 @@ vg_ed25519_comb_ifma:
 	vmovq xmm10, rdx
 	vpbroadcastq ymm10, xmm10
 	vmovdqu YMMWORD PTR [rdi+1728], ymm10
-	vmovq xmm10, rbp
+	vmovq xmm10, r13
 	vpbroadcastq ymm10, xmm10
 	vmovdqu YMMWORD PTR [rdi+1760], ymm10
 	vmovq xmm10, r8

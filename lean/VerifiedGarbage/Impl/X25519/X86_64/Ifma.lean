@@ -303,7 +303,7 @@ def bcast (d : Nat) (r : Reg) : List Instr :=
 limbs, `2¹³ - 1`, `2²⁶ - 1`, `2³⁹ - 1`, 1 and `a24`. -/
 def consts : List Instr :=
   [.movImm64 .rax 0x7ffffffffffff, .mov32 .rcx (.imm 19),
-    .movImm64 .rdx (0x4000000000000000 - 38912), .movImm64 .rbp (0x4000000000000000 - 2048),
+    .movImm64 .rdx (0x4000000000000000 - 38912), .movImm64 .r13 (0x4000000000000000 - 2048),
     .mov32 .r8 (.imm 0x1fff), .mov32 .r9 (.imm 0x3ffffff), .movImm64 .r10 0x7fffffffff,
     .mov32 .r11 (.imm 1), .mov32 .r12 (.imm 121665)]
 
@@ -315,7 +315,7 @@ limbs of `x₁`, from its words `w₀–w₃` at `X1` (`x₁₀ = w₀ mod 2⁵�
 quadword of `ymm0–ymm4`, then blended with the constants. -/
 def vinit : List Instr :=
   bcast 9 .rax ++ [st KM 9] ++ bcast 10 .rcx ++ [st K19 10] ++ bcast 10 .rdx ++ [st KB0 10] ++
-  bcast 10 .rbp ++ [st KB1 10] ++ bcast 10 .r8 ++ [st K13 10] ++ bcast 10 .r9 ++ [st K26 10] ++
+  bcast 10 .r13 ++ [st KB1 10] ++ bcast 10 .r8 ++ [st K13 10] ++ bcast 10 .r9 ++ [st K26 10] ++
   bcast 10 .r10 ++ [st K39 10] ++
   [.vop (.vmovq (y 10) .r11), perm 13 10 (ord 0 1 1 0), perm 14 10 (ord 0 1 0 1),
     .vop (.vmovq (y 10) .r12), perm 15 10 (ord 1 0 1 1), zero 12,
