@@ -6,29 +6,20 @@ unsafe extern "C" {
     static mb_fwd: i32;
     static mb_inv: i32;
     fn mb_outer_cur(d: *mut i32, s: *const i32, z: usize, t: *const i32);
-    fn mb_outer_hoist(d: *mut i32, s: *const i32, z: usize, t: *const i32);
-    fn mb_outer_hoist_sched(d: *mut i32, s: *const i32, z: usize, t: *const i32);
-    fn mb_outer_load(d: *mut i32, s: *const i32, z: usize, t: *const i32);
-    fn mb_outer_load_sched(d: *mut i32, s: *const i32, z: usize, t: *const i32);
     fn mb_outer_w2(d: *mut i32, s: *const i32, z: usize, t: *const i32);
     fn mb_outer_w2_sched(d: *mut i32, s: *const i32, z: usize, t: *const i32);
     fn mb_inner_cur(d: *mut i32, s: *const i32, z: usize, t: *const i32);
-    fn mb_inner_both(d: *mut i32, s: *const i32, z: usize, t: *const i32);
-    fn mb_inner_both_sched(d: *mut i32, s: *const i32, z: usize, t: *const i32);
-    fn mb_inner_1reg(d: *mut i32, s: *const i32, z: usize, t: *const i32);
     fn mb_inner_w2(d: *mut i32, s: *const i32, z: usize, t: *const i32);
     fn mb_inner_w2_sched(d: *mut i32, s: *const i32, z: usize, t: *const i32);
     fn mb_inner_w2_v15_sched(d: *mut i32, s: *const i32, z: usize, t: *const i32);
     fn mb_invA_cur(d: *mut i32, s: *const i32, z: usize, t: *const i32);
-    fn mb_invA_1reg(d: *mut i32, s: *const i32, z: usize, t: *const i32);
-    fn mb_invA_1reg_sched(d: *mut i32, s: *const i32, z: usize, t: *const i32);
-    fn mb_invA_w2(d: *mut i32, s: *const i32, z: usize, t: *const i32);
-    fn mb_invA_w2_sched(d: *mut i32, s: *const i32, z: usize, t: *const i32);
     fn mb_invB_cur(d: *mut i32, s: *const i32, z: usize, t: *const i32);
-    fn mb_invB_1reg(d: *mut i32, s: *const i32, z: usize, t: *const i32);
-    fn mb_invB_1reg_sched(d: *mut i32, s: *const i32, z: usize, t: *const i32);
-    fn mb_invB_w2(d: *mut i32, s: *const i32, z: usize, t: *const i32);
-    fn mb_invB_w2_sched(d: *mut i32, s: *const i32, z: usize, t: *const i32);
+    fn mb_outer_new(d: *mut i32, s: *const i32, z: usize, t: *const i32);
+    fn mb_inner_new_j3(d: *mut i32, s: *const i32, z: usize, t: *const i32);
+    fn mb_inner_new_l3(d: *mut i32, s: *const i32, z: usize, t: *const i32);
+    fn mb_inner_new_j1(d: *mut i32, s: *const i32, z: usize, t: *const i32);
+    fn mb_inner_new_l1(d: *mut i32, s: *const i32, z: usize, t: *const i32);
+    fn mb_inner_new_l3_stp(d: *mut i32, s: *const i32, z: usize, t: *const i32);
     fn mb_parse_cur(d: *mut i32, s: *const i32, z: usize, t: *const i32);
     fn mb_parse_new(d: *mut i32, s: *const i32, z: usize, t: *const i32);
     fn mb_sumwin_cur(d: *mut i32, s: *const i32, z: usize, t: *const i32);
@@ -55,29 +46,20 @@ pub fn run() {
     let s = Box::new(A([0x1234567; 8192]));
     let v: &[(&str, F, *const i32)] = unsafe { &[
         ("outer_cur", mb_outer_cur, (&raw const mb_fwd).byte_add(0)),
-        ("outer_hoist", mb_outer_hoist, (&raw const mb_fwd).byte_add(0)),
-        ("outer_hoist_sched", mb_outer_hoist_sched, (&raw const mb_fwd).byte_add(0)),
-        ("outer_load", mb_outer_load, (&raw const mb_fwd).byte_add(0)),
-        ("outer_load_sched", mb_outer_load_sched, (&raw const mb_fwd).byte_add(0)),
         ("outer_w2", mb_outer_w2, (&raw const mb_fwd).byte_add(0)),
         ("outer_w2_sched", mb_outer_w2_sched, (&raw const mb_fwd).byte_add(0)),
         ("inner_cur", mb_inner_cur, (&raw const mb_fwd).byte_add(0)),
-        ("inner_both", mb_inner_both, (&raw const mb_fwd).byte_add(0)),
-        ("inner_both_sched", mb_inner_both_sched, (&raw const mb_fwd).byte_add(0)),
-        ("inner_1reg", mb_inner_1reg, (&raw const mb_fwd).byte_add(0)),
         ("inner_w2", mb_inner_w2, (&raw const mb_fwd).byte_add(0)),
         ("inner_w2_sched", mb_inner_w2_sched, (&raw const mb_fwd).byte_add(0)),
         ("inner_w2_v15_sched", mb_inner_w2_v15_sched, (&raw const mb_fwd).byte_add(0)),
         ("invA_cur", mb_invA_cur, (&raw const mb_inv).byte_add(0)),
-        ("invA_1reg", mb_invA_1reg, (&raw const mb_inv).byte_add(0)),
-        ("invA_1reg_sched", mb_invA_1reg_sched, (&raw const mb_inv).byte_add(0)),
-        ("invA_w2", mb_invA_w2, (&raw const mb_inv).byte_add(0)),
-        ("invA_w2_sched", mb_invA_w2_sched, (&raw const mb_inv).byte_add(0)),
         ("invB_cur", mb_invB_cur, (&raw const mb_inv).byte_add(3840)),
-        ("invB_1reg", mb_invB_1reg, (&raw const mb_inv).byte_add(3920)),
-        ("invB_1reg_sched", mb_invB_1reg_sched, (&raw const mb_inv).byte_add(3920)),
-        ("invB_w2", mb_invB_w2, (&raw const mb_inv).byte_add(3920)),
-        ("invB_w2_sched", mb_invB_w2_sched, (&raw const mb_inv).byte_add(3920)),
+        ("outer_new", mb_outer_new, (&raw const mb_fwd).byte_add(0)),
+        ("inner_new_j3", mb_inner_new_j3, (&raw const mb_fwd).byte_add(0)),
+        ("inner_new_l3", mb_inner_new_l3, (&raw const mb_fwd).byte_add(0)),
+        ("inner_new_j1", mb_inner_new_j1, (&raw const mb_fwd).byte_add(0)),
+        ("inner_new_l1", mb_inner_new_l1, (&raw const mb_fwd).byte_add(0)),
+        ("inner_new_l3_stp", mb_inner_new_l3_stp, (&raw const mb_fwd).byte_add(0)),
         ("parse_cur", mb_parse_cur, (&raw const mb_fwd).byte_add(0)),
         ("parse_new", mb_parse_new, (&raw const mb_fwd).byte_add(0)),
         ("sumwin_cur", mb_sumwin_cur, (&raw const mb_fwd).byte_add(0)),
