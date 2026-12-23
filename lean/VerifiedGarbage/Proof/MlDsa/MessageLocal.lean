@@ -8,7 +8,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 # ML-DSA's message signing: where its contract reads the memory
 
 The contracts of the hedged message signing (`signMessageContract`,
-`preparedSignMessageContract`) read the memory on entry only within the
+`matrixSignMessageContract`) read the memory on entry only within the
 buffers, and on return only within the signature: a wrapper that calls it
 from a frame of its own, whose bytes the callee's contract reads on entry
 and the wrapper's pop loses, meets the same contract (`post_entry`,

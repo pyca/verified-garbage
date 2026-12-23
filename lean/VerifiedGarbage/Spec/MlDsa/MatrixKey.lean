@@ -1,22 +1,23 @@
 module
 
-public import VerifiedGarbage.Spec.MlDsa.PreparedKey
+public import VerifiedGarbage.Spec.MlDsa.CachedVerify
 public import VerifiedGarbage.Spec.MlDsa.Deterministic
 
 /-!
 # ML-DSA with prepared keys that keep the matrix `Â`
 
-**Trusted** (as every file in `Spec/`). The functions of `PreparedKey.lean`,
-and `vg_mldsa*_sign_message_prepared_deterministic` (`Deterministic.lean`),
-with prepared keys that may also hold the matrix `Â = ExpandA(ρ)`, which
-signing (FIPS 204 Algorithm 7, line 5) and verification (Algorithm 8, line 5)
-otherwise sample again on every call: most of the time of a verification. `Â`
-depends on the public seed `ρ` alone.
+**Trusted** (as every file in `Spec/`). For keys that sign or verify many
+messages: the functions of `Contract.lean`, `CachedVerify.lean` and
+`Deterministic.lean` with a prepared key in place of the encoded key, which
+may also hold what they otherwise compute from the key on every call: the
+matrix `Â = ExpandA(ρ)` (FIPS 204 Algorithm 7, line 5, and Algorithm 8, line
+5), which is most of the time of a verification and depends on the public seed
+`ρ` alone, and polynomials of the key in NTT form.
 
 A matrix key (`MatrixKey`) is the encoded key, 8 bytes of flag, and room for
-`k` rows, each of `ℓ + 1` polynomials: polynomial `r` of the key in NTT form,
-as `PreparedKey.lean` has it (`NTT(t₁[r] · 2^d)` for a public key, `NTT(t₀[r])`
-for a private key), then row `r` of `Â`. The flag is 1 if the rows are there,
+`k` rows, each of `ℓ + 1` polynomials: polynomial `r` of the key in NTT form
+(`NTT(t₁[r] · 2^d)` for a public key, `preparedPublicPolys`; `NTT(t₀[r])` for a
+private key, `secretT0Polys`), then row `r` of `Â`. The flag is 1 if the rows are there,
 and 0 if they are not: their bytes are then unspecified. The rows begin at the
 first multiple of 64 bytes after the flag (`matrixKeyRows`), so that in a key
 aligned to 64 bytes each polynomial is too.
@@ -56,6 +57,12 @@ native (little-endian) `u64` after the encoded key. -/
 def matrixKeyFlag (len : Nat) (m : Mem) (key : Addr) : BitVec 64 :=
   m.readW (key + BitVec.ofNat 64 len) 64
 
+/-- The polynomial `f` of `T_q` is stored at `p` as `[u32; 256]`:
+coefficient `i` is the native (little-endian) `u32` at `p + 4i`, its
+representative in `[0, q)`. -/
+def PolyStored (m : Mem) (p : Addr) (f : Poly) : Prop :=
+  ∀ i (h : i < n), (m.readW (p + BitVec.ofNat 64 (4 * i)) 32).toNat = (f[i]'h).val
+
 /-- The rows at `rows` hold the polynomials `ts` (`k` of them) and the matrix `Â`
 of the seed `ρ`: row `r` is `ts[r]`, then `Â[r, 0], …, Â[r, ℓ - 1]`. `RejNTTPoly`'s
 loops finish within `maxBounds`, the bounds that the leakage of signing is stated
@@ -77,6 +84,11 @@ def matrixPublicKeyBytes (p : Params) : Nat := matrixKeyBytes p p.pkLen
 
 /-- The size of a private matrix key, in bytes. -/
 def matrixSecretKeyBytes (p : Params) : Nat := matrixKeyBytes p p.skLen
+
+/-- The polynomials a public matrix key holds: `NTT(t₁ · 2^d)` (FIPS 204
+Algorithm 8, line 9), for the `k` polynomials `t₁` of the public key `pk`. -/
+def preparedPublicPolys (p : Params) (pk : List Byte) : List Poly :=
+  (pkDecode p pk).2.map fun t => ntt (t.map fun c => ofInt (c * 2 ^ d : Nat))
 
 /-- The `matrixPublicKeyBytes p` bytes at `key` are a public matrix key: the
 encoded public key `pk`, then the flag and rows of its `ρ` (FIPS 204 Algorithm

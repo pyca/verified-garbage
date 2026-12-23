@@ -8,7 +8,7 @@ public import VerifiedGarbage.Proof.MlDsa.Verify.Final
 public import VerifiedGarbage.Proof.MlDsa.Verify.Bounds
 public import VerifiedGarbage.Proof.MlDsa.Verify.Norm
 public import VerifiedGarbage.Spec.MlDsa.Contract
-public import VerifiedGarbage.Spec.MlDsa.PreparedKey
+public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 public import VerifiedGarbage.Proof.MlDsa.KeyGen.Leak
 import VerifiedGarbage.Proof.MlKem.Encode
 public import VerifiedGarbage.Proof.MlDsa.X86.KeyGen.Seeds

@@ -10,7 +10,7 @@ public import VerifiedGarbageTest.Sha256
 public meta import VerifiedGarbageTest.Sha256
 public import VerifiedGarbage.Spec.MlDsa.Contract
 public meta import VerifiedGarbage.Spec.MlDsa.Contract
-public import VerifiedGarbage.Spec.MlDsa.PreparedKey
+public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 
 /-!
 # Known-answer tests for the ML-DSA specification: the checks
@@ -75,13 +75,13 @@ theorem signMessage_rejects (p : Params) {M : ISA} (A : Abi M) (stack : Nat) {s 
   rw [formatMessage_too_long (by simpa only [Spec.Sha3.bytesAt, List.length_map, List.length_range] using h)] at hq
   exact hq.2
 
-theorem preparedSignMessage_rejects (p : Params) {M : ISA} (A : Abi M) (stack : Nat) {s s' : M.State}
+theorem matrixSignMessage_rejects (p : Params) {M : ISA} (A : Abi M) (stack : Nat) {s s' : M.State}
     {vals : M.State → List (BitVec 64)} {sk msg ml ctx cl rnd sig scr : BitVec 64}
-    (ha : A.args (((preparedSignMessageSig p).words A.ptrBits).map (·.bits A.ptrBits)) = some vals)
+    (ha : A.args (((matrixSignMessageSig p).words A.ptrBits).map (·.bits A.ptrBits)) = some vals)
     (hv : vals s = [sk, msg, ml, ctx, cl, rnd, sig, scr]) (h : 255 < (cl.setWidth A.ptrBits).toNat)
-    (hq : (preparedSignMessageContract p A stack).post s s') :
+    (hq : (matrixSignMessageContract p A stack).post s s') :
     Spec.Sha3.bytesAt (A.mem s') sig p.sigLen = Spec.Sha3.bytesAt (A.mem s) sig p.sigLen := by
-  simp only [preparedSignMessageContract, Sig.contract] at hq
+  simp only [matrixSignMessageContract, Sig.contract] at hq
   rw [ha] at hq
   dsimp only at hq
   rw [hv] at hq
