@@ -417,7 +417,8 @@ theorem partLoop_ok {j : Nat} (ok : PartOk j (preK j)) {S : PS Spec.P384.p} {s�
 /-- The plane's phase, from `x R`, `y R`, `R⁻¹` and 1 in the slot at `pC`, and the bias: the states of `P_j` and `4 P_j`, and
 `e` of `2 P_j`, of the entry's state's `96 j`-fold doubles. -/
 theorem plane_ok {X Y Ri : Fin Spec.P384.p} {s₀ : State} (hc : Ctx parQ s₀) (hE : HoldsS U 0 8 s₀ entK (entV X Y Ri)) :
-    WP isa plane.inlineAll s₀ fun s => LoopK s₀ s ∧ HoldsS U 0 8 s (preK 4) (preV (entPS (X * Ri) (Y * Ri)) 4) := by
+    WP isa plane.inlineAll s₀ fun s => LoopK s₀ s ∧ HoldsS U 0 8 s ptK (psV ((entPS (X * Ri) (Y * Ri)).dbls 290)) ∧
+      HoldsS U 0 8 s (preK 4) (preV (entPS (X * Ri) (Y * Ri)) 4) := by
   show WP isa (.seq entCode.inlineAll (.seq (part 0).inlineAll (.seq (dblLoop 94).inlineAll (.seq (part 1).inlineAll
     (.seq (dblLoop 94).inlineAll (.seq (part 2).inlineAll (.seq (dblLoop 94).inlineAll (part 3).inlineAll))))))) s₀ _
   rw [entCode_eq]
@@ -429,8 +430,10 @@ theorem plane_ok {X Y Ri : Fin Spec.P384.p} {s₀ : State} (hc : Ctx parQ s₀) 
   refine partLoop_ok part0_ok c₁ H₁ holdsS_nil fun s₂ L₂ H₂ P₂ => ?_
   refine partLoop_ok part1_ok L₂.ctx H₂ P₂ fun s₃ L₃ H₃ P₃ => ?_
   refine partLoop_ok part2_ok L₃.ctx H₃ P₃ fun s₄ L₄ H₄ P₄ => ?_
-  refine WP.mono (part_ok part3_ok L₄.ctx H₄ P₄) fun s ⟨v, c, _, P⟩ =>
-    ⟨L₁.trans (L₂.trans (L₃.trans (L₄.trans (LoopK.of_vs c v)))), P⟩
+  refine WP.mono (part_ok part3_ok L₄.ctx H₄ P₄) fun s ⟨v, c, H, P⟩ =>
+    ⟨L₁.trans (L₂.trans (L₃.trans (L₄.trans (LoopK.of_vs c v)))), ?_, P⟩
+  rw [PS.dbls_add] at H
+  exact H
 
 end Parts
 
