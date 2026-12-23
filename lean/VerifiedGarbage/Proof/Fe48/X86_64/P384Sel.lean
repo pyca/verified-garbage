@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.Joint
 import VerifiedGarbage.Proof.Framework.X86_64.Avx512
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.MlKem.X86_64.Wp
+import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldS
 
 /-!
@@ -381,5 +383,307 @@ theorem sign_hd {U : Nat} (hU : U < 2 ^ 58) {pB mk : Nat} (hpB : 32 ≤ pB) {s�
       grind
 
 end Hd
+
+/-! ## The digits' masks -/
+
+section Dig
+
+/-- The entry of a column whose four bits are `b0 … b3`. -/
+def dIxB (b0 b1 b2 b3 : Bool) : Nat := (b0.toNat + 2 * b1.toNat + 4 * b2.toNat) ^^^ (if b3 then 0 else 7)
+
+theorem ea_bAt (s : State) (d : Nat) : s.ea (bAt d) = s.gpr .rdi + s.gpr .rbx + BitVec.ofNat 64 d := by
+  simp only [State.ea, bAt, BitVec.mul_one, BitVec.ofInt_natCast]
+
+theorem ea_idx (s : State) (b i : Reg) (k : Nat) :
+    s.ea { base := b, index := some i, scale := k } = s.gpr b + s.gpr i * BitVec.ofNat 64 k := by
+  simp only [State.ea, BitVec.ofInt_ofNat, BitVec.add_zero]
+
+theorem ea_m1 (s : State) (b : Reg) : s.ea { base := b, disp := -1 } = s.gpr b + BitVec.ofInt 64 (-1) := rfl
+
+/-- One lane: bit `8 e + l` of `rax` and the sign at bit `56 + l` of `r11`. -/
+theorem digLane_ok {s : State} {d l : Nat} (hl : l < 4) {B : Nat → Bool}
+    (hR : ∀ k < 4, InRegions (s.rd ++ s.wr) (s.gpr .rdi + s.gpr .rbx + BitVec.ofNat 64 (d + k)) 1)
+    (hM : ∀ k < 4, s.mem (s.gpr .rdi + s.gpr .rbx + BitVec.ofNat 64 (d + k)) = if B k then 1 else 0)
+    (h10 : s.gpr .r10 = 1) :
+    WP isa (.block (digLane d l)) s fun t =>
+      t.gpr .rax = s.gpr .rax ||| (1 : BitVec 64) <<< (8 * dIxB (B 0) (B 1) (B 2) (B 3) + l) ∧
+      t.gpr .r11 = s.gpr .r11 ||| (if B 3 then 1 else 0 : BitVec 64) <<< (56 + l) ∧ t.mem = s.mem := by
+  have r0 := hR 0 (by decide); have r1 := hR 1 (by decide); have r2 := hR 2 (by decide); have r3 := hR 3 (by decide)
+  have m0 := hM 0 (by decide); have m1 := hM 1 (by decide); have m2 := hM 2 (by decide); have m3 := hM 3 (by decide)
+  simp only [Nat.add_zero] at r0 m0
+  have hs : 1 ≤ 56 + l ∧ 56 + l ≤ 63 := by omega
+  unfold digLane
+  xrun [ea_bAt, ea_idx, ea_m1, hs, r0, r1, r2, r3, m0, m1, m2, m3, execShiftx, h10]
+  refine ⟨congrArg (s.gpr .rax ||| ·) ?_, congrArg (s.gpr .r11 ||| ·) ?_⟩
+  · generalize B 0 = b0; generalize B 1 = b1; generalize B 2 = b2; generalize B 3 = b3
+    obtain rfl | rfl | rfl | rfl : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := (by omega)
+    all_goals cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide
+  · cases B 3 <;> rfl
+
+/-- The entries' bits of a part's first `n` lanes. -/
+def accA (E : Nat → Nat) (n : Nat) : BitVec 64 := (List.range n).foldl (fun a l => a ||| (1 : BitVec 64) <<< (8 * E l + l)) 0
+
+/-- The signs of a part's first `n` lanes. -/
+def accS (S : Nat → Bool) (n : Nat) : BitVec 64 :=
+  (List.range n).foldl (fun a l => a ||| (if S l then 1 else 0 : BitVec 64) <<< (56 + l)) 0
+
+/-- The entry of lane `l` of a part whose bits are `B l k`. -/
+def eOf (B : Nat → Nat → Bool) (l : Nat) : Nat := dIxB (B l 0) (B l 1) (B l 2) (B l 3)
+
+/-- A part's lanes, from `rax = r11 = 0`. -/
+theorem digLanes_ok {d : Nat} {B : Nat → Nat → Bool} : ∀ n ≤ 4, ∀ s : State,
+    (∀ l < 4, ∀ k < 4, InRegions (s.rd ++ s.wr) (s.gpr .rdi + s.gpr .rbx + BitVec.ofNat 64 (d + 4 * l + k)) 1) →
+    (∀ l < 4, ∀ k < 4, s.mem (s.gpr .rdi + s.gpr .rbx + BitVec.ofNat 64 (d + 4 * l + k)) = if B l k then 1 else 0) →
+    s.gpr .r10 = 1 → s.gpr .rax = 0 → s.gpr .r11 = 0 →
+    WP isa (.block ((List.range n).flatMap fun l => digLane (d + 4 * l) l)) s fun t =>
+      t.gpr .rax = accA (eOf B) n ∧ t.gpr .r11 = accS (fun l => B l 3) n ∧ t.mem = s.mem ∧
+      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx, .r8, .r9, .r11] s t
+  | 0, _, s, _, _, _, ha, h11 => by
+    apply WP.of_runBlock
+    exact ⟨_, rfl, ha, h11, rfl, VG.Proof.MlKem.X86_64.Keep.refl _ _⟩
+  | n + 1, hn, s, hR, hM, h10, ha, h11 => by
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
+    refine WP.mono (digLanes_ok n (by omega) s hR hM h10 ha h11) fun t ⟨ta, t11, tm, tk⟩ => ?_
+    have k1 := tk.1 .rdi (by decide); have k2 := tk.1 .rbx (by decide); have k3 := tk.1 .r10 (by decide)
+    refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rax, .rcx, .rdx, .r8, .r9, .r11]
+      (digLane_ok (s := t) (d := d + 4 * n) (l := n) (B := B n) (by omega)
+        (fun k hk => by rw [k1, k2, tk.2.1, tk.2.2]; exact hR n (by omega) k hk)
+        (fun k hk => by rw [k1, k2, tm]; exact hM n (by omega) k hk) (by rw [k3, h10])) rfl)
+      fun u ⟨⟨ua, u11, um⟩, uk⟩ => ?_
+    refine ⟨?_, ?_, um.trans tm, ?_⟩
+    · rw [ua, ta, accA, accA, List.range_succ, List.foldl_append]; rfl
+    · rw [u11, t11, accS, accS, List.range_succ, List.foldl_append]; rfl
+    · have := tk.trans uk
+      exact this.mono (by decide)
+
+theorem z0bit (k : Nat) : (0 : BitVec 64).getLsbD k = false := BitVec.getLsbD_zero
+
+theorem one_shl_bit (n i : Nat) : ((1 : BitVec 64) <<< n).getLsbD i = (decide (i < 64) && decide (i = n)) := by
+  rw [BitVec.getLsbD_shiftLeft]
+  by_cases h : i < 64 <;> by_cases h' : i < n <;> simp [h, h', BitVec.getLsbD_one] <;> omega
+
+theorem b_shl_bit (b : Bool) (n i : Nat) :
+    ((if b then 1 else 0 : BitVec 64) <<< n).getLsbD i = (b && decide (i < 64) && decide (i = n)) := by
+  cases b
+  · simp
+  · exact (one_shl_bit n i).trans (by simp)
+
+/-- The masks of a part's word: entry `i`'s in byte `i - 1`, the signs in byte 7. -/
+theorem word_mask {E : Nat → Nat} (hE : ∀ l < 4, E l < 8) (S : Nat → Bool) {i l : Nat} (hi : 1 ≤ i) (hi' : i < 8)
+    (hl : l < 4) : (accA E 4 >>> 8 ||| accS S 4).getLsbD (8 * (i - 1) + l) = decide (E l = i) := by
+  have h0 := hE 0 (by decide); have h1 := hE 1 (by decide); have h2 := hE 2 (by decide); have h3 := hE 3 (by decide)
+  simp only [accA, accS, List.range_succ, List.range_zero, List.nil_append, List.foldl_append, List.foldl_cons,
+    List.foldl_nil, BitVec.getLsbD_or, BitVec.getLsbD_ushiftRight, one_shl_bit, b_shl_bit, z0bit]
+  obtain rfl | rfl | rfl | rfl : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := (by omega)
+  all_goals
+    apply Bool.eq_iff_iff.mpr
+    simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, Bool.false_eq_true, false_or]
+    constructor <;> intro h <;> omega
+
+theorem word_sign (E : Nat → Nat) (S : Nat → Bool) {l : Nat} (hl : l < 4) :
+    (accA E 4 >>> 8 ||| accS S 4).getLsbD (56 + l) = S l := by
+  simp only [accA, accS, List.range_succ, List.range_zero, List.nil_append, List.foldl_append, List.foldl_cons,
+    List.foldl_nil, BitVec.getLsbD_or, BitVec.getLsbD_ushiftRight, one_shl_bit, b_shl_bit, z0bit]
+  obtain rfl | rfl | rfl | rfl : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := (by omega)
+  all_goals cases S 0 <;> cases S 1 <;> cases S 2 <;> cases S 3 <;> simp
+
+theorem ea_st (s : State) (d : Nat) :
+    s.ea { base := .rdi, index := some .rbx, scale := 2, disp := (d : Int) } =
+      s.gpr .rdi + s.gpr .rbx * BitVec.ofNat 64 2 + BitVec.ofNat 64 d := by
+  simp only [State.ea, BitVec.ofInt_natCast]
+
+/-- Part `j`'s word of the group at `rbx`. -/
+theorem digPart_ok {s : State} {wb mk j : Nat} {B : Nat → Nat → Bool}
+    (hR : ∀ l < 4, ∀ k < 4,
+      InRegions (s.rd ++ s.wr) (s.gpr .rdi + s.gpr .rbx + BitVec.ofNat 64 (wb + 1 + 96 * j + 4 * l + k)) 1)
+    (hM : ∀ l < 4, ∀ k < 4,
+      s.mem (s.gpr .rdi + s.gpr .rbx + BitVec.ofNat 64 (wb + 1 + 96 * j + 4 * l + k)) = if B l k then 1 else 0)
+    (h10 : s.gpr .r10 = 1)
+    (hW : InRegions s.wr (s.gpr .rdi + s.gpr .rbx * BitVec.ofNat 64 2 + BitVec.ofNat 64 (mk + 8 * j)) 8) :
+    WP isa (.block (digPart wb mk j)) s fun t =>
+      t.mem = s.mem.writeW (s.gpr .rdi + s.gpr .rbx * BitVec.ofNat 64 2 + BitVec.ofNat 64 (mk + 8 * j))
+        (accA (eOf B) 4 >>> 8 ||| accS (fun l => B l 3) 4) ∧
+      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx, .r8, .r9, .r11] s t := by
+  unfold digPart
+  rw [List.append_assoc, WP.block_append_iff]
+  refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rax, .r11]
+    (show WP isa (.block [.alu32 .xor .rax (.reg .rax), .alu32 .xor .r11 (.reg .r11)]) s
+      (fun t => t.gpr .rax = 0 ∧ t.gpr .r11 = 0 ∧ t.mem = s.mem) by xrun) rfl) fun t ⟨⟨ta, t11, tm⟩, tk⟩ => ?_
+  have k1 := tk.1 .rdi (by decide); have k2 := tk.1 .rbx (by decide); have k3 := tk.1 .r10 (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (digLanes_ok (d := wb + 1 + 96 * j) (B := B) 4 (Nat.le_refl _) t
+    (fun l hl k hk => by rw [k1, k2, tk.2.1, tk.2.2]; exact hR l hl k hk)
+    (fun l hl k hk => by rw [k1, k2, tm]; exact hM l hl k hk) (by rw [k3, h10]) ta t11) fun u ⟨ua, u11, um, uk⟩ => ?_
+  have j1 := uk.1 .rdi (by decide); have j2 := uk.1 .rbx (by decide)
+  have hW' : InRegions u.wr (u.gpr .rdi + u.gpr .rbx * BitVec.ofNat 64 2 + BitVec.ofNat 64 (mk + 8 * j)) 8 := by
+    rw [j1, j2, k1, k2, uk.2.2, tk.2.2]; exact hW
+  refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rax]
+    (show WP isa (.block [.shift .shr .rax 8, .alu .or .rax (.reg .r11),
+      .store { base := .rdi, index := some .rbx, scale := 2, disp := ((mk + 8 * j : Nat) : Int) } .rax]) u
+      (fun w => w.mem = u.mem.writeW (u.gpr .rdi + u.gpr .rbx * BitVec.ofNat 64 2 + BitVec.ofNat 64 (mk + 8 * j))
+        (u.gpr .rax >>> 8 ||| u.gpr .r11)) by xrun [ea_st, hW']) rfl) fun w ⟨wm, wk⟩ => ⟨?_, ?_⟩
+  · rw [wm, ua, u11, um, tm, j1, j2, k1, k2]
+  · exact (tk.trans (uk.trans wk)).mono (by decide)
+
+theorem adr1 (B : Addr) (a x : Nat) : B + BitVec.ofNat 64 a + BitVec.ofNat 64 x = B + BitVec.ofNat 64 (a + x) := by
+  rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+
+theorem adr2 (B : Addr) (v x : Nat) :
+    B + BitVec.ofNat 64 (16 * v) * BitVec.ofNat 64 2 + BitVec.ofNat 64 x = B + BitVec.ofNat 64 (32 * v + x) := by
+  rw [BitVec.add_assoc, ← BitVec.ofNat_mul, ← BitVec.ofNat_add, show 16 * v * 2 = 32 * v by omega]
+
+/-- A byte after a word's write, offsets below `2^62`. -/
+theorem wbyte (m : Mem) (B : Addr) (w : BitVec 64) {d d' : Nat} (hd : d < 2 ^ 62) (hd' : d' < 2 ^ 62) :
+    (m.writeW (B + BitVec.ofNat 64 d) w) (B + BitVec.ofNat 64 d') =
+      if d ≤ d' ∧ d' < d + 8 then w.extractLsb' (8 * (d' - d)) 8 else m (B + BitVec.ofNat 64 d') := by
+  have e : (B + BitVec.ofNat 64 d' - (B + BitVec.ofNat 64 d)).toNat = (2 ^ 64 - d + d') % 2 ^ 64 := by
+    rw [Offset.add_sub_add_left, BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt (by omega : d < 2 ^ 64), Nat.mod_eq_of_lt (by omega : d' < 2 ^ 64)]
+  simp only [Mem.writeW, Mem.write, e]
+  by_cases h : d ≤ d' ∧ d' < d + 8
+  · rw [ite_eq_left_of_eq_true _ _ (eq_true (by omega)), ite_eq_left_of_eq_true _ _ (eq_true h),
+      show (2 ^ 64 - d + d') % 2 ^ 64 = d' - d by omega]
+    rfl
+  · rw [ite_eq_right_of_eq_false _ _ (eq_false (by omega)), ite_eq_right_of_eq_false _ _ (eq_false h)]
+
+/-- Bit `k` of lane `l` of part `j` in group `v`. -/
+def Bg (b : Nat → Bool) (v j l k : Nat) : Bool := b (1 + 96 * j + 16 * v + 4 * l + k)
+
+/-- The masks' word of part `j` in group `v`. -/
+def mw (b : Nat → Bool) (v j : Nat) : BitVec 64 := accA (eOf (Bg b v j)) 4 >>> 8 ||| accS (fun l => Bg b v j l 3) 4
+
+theorem wbOff {wb v j l k : Nat} (hv : v < 6) (hj : j < 4) (hl : l < 4) (hk : k < 4) :
+    16 * v + (wb + 1 + 96 * j + 4 * l + k) = wb + (1 + 96 * j + 16 * v + 4 * l + k) ∧
+      1 + 96 * j + 16 * v + 4 * l + k < 385 := by omega
+
+/-- A group's first `n` parts. -/
+theorem digParts_ok {wb mk v : Nat} {b : Nat → Bool} {B0 : Addr} (hv : v < 6) (hwb : wb + 385 < 2 ^ 62)
+    (hmk : mk + 192 < 2 ^ 62) (hsep : wb + 385 ≤ mk ∨ mk + 192 ≤ wb) : ∀ n ≤ 4, ∀ s : State,
+    s.gpr .rdi = B0 → s.gpr .rbx = BitVec.ofNat 64 (16 * v) → s.gpr .r10 = 1 →
+    (∀ t < 385, InRegions (s.rd ++ s.wr) (B0 + BitVec.ofNat 64 (wb + t)) 1) →
+    (∀ t < 385, s.mem (B0 + BitVec.ofNat 64 (wb + t)) = if b t then 1 else 0) →
+    (∀ j < 4, InRegions s.wr (B0 + BitVec.ofNat 64 (32 * v + (mk + 8 * j))) 8) →
+    WP isa (.block ((List.range n).flatMap fun j => digPart wb mk j)) s fun t =>
+      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx, .r8, .r9, .r11] s t ∧
+      (∀ d < 2 ^ 62, (d < mk + 32 * v ∨ mk + 32 * v + 8 * n ≤ d) →
+        t.mem (B0 + BitVec.ofNat 64 d) = s.mem (B0 + BitVec.ofNat 64 d)) ∧
+      ∀ j < n, ∀ k < 8, t.mem (B0 + BitVec.ofNat 64 (32 * v + (mk + 8 * j) + k)) = (mw b v j).extractLsb' (8 * k) 8
+  | 0, _, s, _, _, _, _, _, _ => by
+    apply WP.of_runBlock
+    exact ⟨_, rfl, VG.Proof.MlKem.X86_64.Keep.refl _ _, fun _ _ _ => rfl, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  | n + 1, hn, s, hd, hx, h10, hR, hM, hW => by
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
+    refine WP.mono (digParts_ok hv hwb hmk hsep n (by omega) s hd hx h10 hR hM hW) fun t ⟨tk, tu, tw⟩ => ?_
+    have k1 := tk.1 .rdi (by decide); have k2 := tk.1 .rbx (by decide); have k3 := tk.1 .r10 (by decide)
+    have ad : ∀ l < 4, ∀ k < 4, t.gpr .rdi + t.gpr .rbx + BitVec.ofNat 64 (wb + 1 + 96 * n + 4 * l + k) =
+        B0 + BitVec.ofNat 64 (wb + (1 + 96 * n + 16 * v + 4 * l + k)) := fun l hl k hk => by
+      rw [k1, k2, hd, hx, adr1, (wbOff hv (by omega) hl hk).1]
+    refine WP.mono (digPart_ok (s := t) (wb := wb) (mk := mk) (j := n) (B := Bg b v n)
+      (fun l hl k hk => by rw [ad l hl k hk, tk.2.1, tk.2.2]; exact hR _ (wbOff (wb := wb) hv (by omega) hl hk).2)
+      (fun l hl k hk => by
+        rw [ad l hl k hk, tu _ (by omega) (by omega), hM _ (wbOff (wb := wb) hv (by omega) hl hk).2]; rfl)
+      (by rw [k3, h10])
+      (by rw [k1, k2, hd, hx, adr2, tk.2.2]; exact hW n (by omega))) fun u ⟨um, uk⟩ => ?_
+    rw [k1, k2, hd, hx, adr2] at um
+    refine ⟨(tk.trans uk).mono (by decide), fun d hd' hout => ?_, fun j hj k hk => ?_⟩
+    · rw [um, wbyte _ _ _ (by omega) hd', ite_eq_right_of_eq_false _ _ (eq_false (by omega)), tu d hd' (by omega)]
+    · rw [um, wbyte _ _ _ (by omega) (by omega)]
+      rcases Nat.lt_or_ge j n with h | h
+      · rw [ite_eq_right_of_eq_false _ _ (eq_false (by omega)), tw j h k hk]
+      · obtain rfl : j = n := by omega
+        rw [ite_eq_left_of_eq_true _ _ (eq_true (by omega)), show 32 * v + (mk + 8 * j) + k - (32 * v + (mk + 8 * j)) = k by omega]
+        rfl
+
+/-- The loop's invariant after `v` groups. -/
+structure DInv (wb mk : Nat) (b : Nat → Bool) (B0 : Addr) (s₀ s : State) (v : Nat) : Prop where
+  rdi : s.gpr .rdi = B0
+  rbx : s.gpr .rbx = BitVec.ofNat 64 (16 * v)
+  r10 : s.gpr .r10 = 1
+  keep : VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx, .r8, .r9, .r11, .rbx, .r10] s₀ s
+  unch : ∀ d < 2 ^ 62, (d < mk ∨ mk + 32 * v ≤ d) → s.mem (B0 + BitVec.ofNat 64 d) = s₀.mem (B0 + BitVec.ofNat 64 d)
+  done : ∀ v' < v, ∀ j < 4, ∀ k < 8,
+    s.mem (B0 + BitVec.ofNat 64 (32 * v' + (mk + 8 * j) + k)) = (mw b v' j).extractLsb' (8 * k) 8
+
+theorem zf96 : ∀ v < 6, BitVec.ofNat 64 (16 * v) + 16 = BitVec.ofNat 64 (16 * (v + 1)) ∧
+    (BitVec.ofNat 64 (16 * v) + 16 - BitVec.signExtend 64 (96 : BitVec 32) == 0) = decide (v + 1 = 6) := by decide
+
+/-- One group: its masks, then `rbx` to the next and `zf` for the last. -/
+theorem digBody_ok {wb mk v : Nat} {b : Nat → Bool} {B0 : Addr} {s₀ s : State} (hv : v < 6) (hwb : wb + 385 < 2 ^ 62)
+    (hmk : mk + 192 < 2 ^ 62) (hsep : wb + 385 ≤ mk ∨ mk + 192 ≤ wb)
+    (hR : ∀ t < 385, InRegions (s₀.rd ++ s₀.wr) (B0 + BitVec.ofNat 64 (wb + t)) 1)
+    (hM : ∀ t < 385, s₀.mem (B0 + BitVec.ofNat 64 (wb + t)) = if b t then 1 else 0)
+    (hW : ∀ v < 6, ∀ j < 4, InRegions s₀.wr (B0 + BitVec.ofNat 64 (32 * v + (mk + 8 * j))) 8)
+    (h : DInv wb mk b B0 s₀ s v) :
+    WP isa (.block (digBody wb mk)) s fun t => DInv wb mk b B0 s₀ t (v + 1) ∧ t.zf = some (decide (v + 1 = 6)) := by
+  unfold digBody
+  rw [WP.block_append_iff]
+  have rd := h.keep.2.1; have wr := h.keep.2.2
+  refine WP.mono (digParts_ok (b := b) hv hwb hmk hsep 4 (Nat.le_refl _) s h.rdi h.rbx h.r10
+    (fun t ht => by rw [rd, wr]; exact hR t ht)
+    (fun t ht => by rw [h.unch _ (by omega) (by omega)]; exact hM t ht)
+    (fun j hj => by rw [wr]; exact hW v hv j hj)) fun t ⟨tk, tu, tw⟩ => ?_
+  have k1 := tk.1 .rdi (by decide); have k2 := tk.1 .rbx (by decide); have k3 := tk.1 .r10 (by decide)
+  have z := zf96 v hv
+  refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rbx]
+    (show WP isa (.block [.alu .add .rbx (.imm 16), .alu .cmp .rbx (.imm 96)]) t
+      (fun u => u.gpr .rbx = BitVec.ofNat 64 (16 * (v + 1)) ∧ u.zf = some (decide (v + 1 = 6)) ∧ u.mem = t.mem) by
+      xrun [k2, h.rbx]; exact z) rfl) fun u ⟨⟨ux, uz, um⟩, uk⟩ => ⟨⟨?_, ux, ?_, ?_, ?_, ?_⟩, uz⟩
+  · rw [uk.1 .rdi (by decide), k1, h.rdi]
+  · rw [uk.1 .r10 (by decide), k3, h.r10]
+  · exact (h.keep.trans (tk.trans uk)).mono (by decide)
+  · intro d hd hout
+    rw [um, tu d hd (by omega), h.unch d hd (by omega)]
+  · intro v' hv' j hj k hk
+    rw [um]
+    rcases Nat.lt_or_ge v' v with hlt | hge
+    · rw [tu _ (by omega) (by omega), h.done v' hlt j hj k hk]
+    · obtain rfl : v' = v := by omega
+      exact tw j hj k hk
+
+/-- Every group's masks: the word of part `j` in group `v` at `mk + 32 v + 8 j` is `mw b v j`. -/
+theorem digits_ok {wb mk : Nat} {b : Nat → Bool} {s₀ : State} (hwb : wb + 385 < 2 ^ 62)
+    (hmk : mk + 192 < 2 ^ 62) (hsep : wb + 385 ≤ mk ∨ mk + 192 ≤ wb)
+    (hR : ∀ t < 385, InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rdi + BitVec.ofNat 64 (wb + t)) 1)
+    (hM : ∀ t < 385, s₀.mem (s₀.gpr .rdi + BitVec.ofNat 64 (wb + t)) = if b t then 1 else 0)
+    (hW : ∀ v < 6, ∀ j < 4, InRegions s₀.wr (s₀.gpr .rdi + BitVec.ofNat 64 (32 * v + (mk + 8 * j))) 8) :
+    WP isa (digits wb mk) s₀ fun s => DInv wb mk b (s₀.gpr .rdi) s₀ s 6 := by
+  unfold digits
+  refine WP.seq (WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rbx, .r10]
+    (show WP isa (.block [.alu32 .xor .rbx (.reg .rbx), .mov32 .r10 (.imm 1)]) s₀
+      (fun u => u.gpr .rbx = 0 ∧ u.gpr .r10 = 1 ∧ u.mem = s₀.mem) by xrun) rfl)
+    fun s₁ ⟨⟨h1, h2, h3⟩, k⟩ => ?_)
+  have h₁ : DInv wb mk b (s₀.gpr .rdi) s₀ s₁ 0 := ⟨k.1 .rdi (by decide), h1, h2, k.mono (by decide),
+    fun d _ _ => by rw [h3], fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  refine WP.loop (M := isa) (body := .block (digBody wb mk)) (c := .ne)
+    (Q := fun s => DInv wb mk b (s₀.gpr .rdi) s₀ s 6)
+    (fun m (s : State) => ∃ v, m = 6 - v ∧ v < 6 ∧ DInv wb mk b (s₀.gpr .rdi) s₀ s v) ?_ 6 s₁ ⟨0, rfl, by decide, h₁⟩
+  rintro m s ⟨v, rfl, hv, hb⟩
+  refine WP.mono (digBody_ok hv hwb hmk hsep hR hM hW hb) fun t ⟨ti, tz⟩ => ?_
+  simp only [eval, tz, Option.map_some]
+  rcases Nat.lt_or_ge (v + 1) 6 with h | h
+  · exact .inr ⟨by simp only [decide_eq_false (by omega : ¬v + 1 = 6), Bool.not_false],
+      6 - (v + 1), by omega, v + 1, rfl, h, ti⟩
+  · have h' : v + 1 = 6 := by omega
+    exact .inl ⟨by simp only [h', decide_true, Bool.not_true], h' ▸ ti⟩
+
+theorem dIxB_lt (b0 b1 b2 b3 : Bool) : dIxB b0 b1 b2 b3 < 8 := by
+  cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide
+
+/-- The masks that `selCode` and `selSign` read, after the digits: part `j` of group `v`. -/
+theorem DInv.mask {wb mk : Nat} {b : Nat → Bool} {s₀ s : State} (h : DInv wb mk b (s₀.gpr .rdi) s₀ s 6)
+    (hmk : mk + 192 < 2 ^ 62) {v j : Nat} (hv : v < 6) (hj : j < 4) :
+    MaskOk s (32 * v + (mk + 8 * j)) (eOf (Bg b v j)) ∧
+      ∀ l < 4, (s.mem (s.gpr .rdi + BitVec.ofNat 64 (32 * v + (mk + 8 * j) + 7))).getLsbD l = Bg b v j l 3 := by
+  have byte : ∀ k < 8, ∀ l < 8, (s.mem (s.gpr .rdi + BitVec.ofNat 64 (32 * v + (mk + 8 * j) + k))).getLsbD l =
+      (mw b v j).getLsbD (8 * k + l) := fun k hk l hl => by
+    rw [h.rdi, h.done v hv j hj k hk, BitVec.getLsbD_extractLsb']
+    simp only [hl, decide_true, Bool.true_and]
+  refine ⟨fun i hi hi' l hl => ?_, fun l hl => ?_⟩
+  · rw [show 32 * v + (mk + 8 * j) + i - 1 = 32 * v + (mk + 8 * j) + (i - 1) by omega, byte _ (by omega) _ (by omega)]
+    exact word_mask (fun l _ => dIxB_lt _ _ _ _) _ hi hi' hl
+  · rw [byte 7 (by decide) l (by omega), show 8 * 7 + l = 56 + l by omega]
+    exact word_sign _ _ hl
+
+end Dig
 
 end VG.Proof.Fe48.X86_64.P384Sel
