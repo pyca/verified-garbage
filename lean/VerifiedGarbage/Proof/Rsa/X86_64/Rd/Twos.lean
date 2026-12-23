@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 /-!
 # `vg_rsa_recover_primes_det` on x86-64: the halvings
 
-The masks that a block leaves in `rbp` (`MaskPre`), a selection over an
+The masks that a block leaves in `r15` (`MaskPre`), a selection over an
 array by one (`selPre_ok`), a halving into another array (`shrTo_ok`) and the
 count in the header (`countNext_ok`).
 -/
@@ -65,19 +65,19 @@ theorem countNext_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {c : Na
     h.scr.st (d := 8 * sCt) (by simp only [sCt, sFn]; omega_arith), hc, sub_one_ofNat h1 hc', sub_one_ofNat' h1 hc', beq_zero_sub1 h1 hc',
     show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, ofNat_sub_beq hc' (show 1 < 2 ^ 64 by decide)]
 
-/-- A block that leaves the mask of `keep` in `rbp`, reading only the header. -/
+/-- A block that leaves the mask of `keep` in `r15`, reading only the header. -/
 def MaskPre (B : Addr) (Z : Nat) (m : Mem) (pre : List Instr) (keep : Bool) : Prop :=
   ∀ t : State, Scr t B Z → t.gpr .rdi = B → (∀ i < 32, word t.mem B (8 * i) = word m B (8 * i)) →
-    WP isa (.block pre) t fun t' => (t'.gpr .rbp = mask keep ∧ t'.mem = t.mem) ∧ Keep [.rbp] t t'
+    WP isa (.block pre) t fun t' => (t'.gpr .r15 = mask keep ∧ t'.mem = t.mem) ∧ Keep [.r15] t t'
 
-/-- `rbp := ` a header slot holding a mask. -/
+/-- `r15 := ` a header slot holding a mask. -/
 theorem maskLd {B : Addr} {Z : Nat} {m : Mem} {sl : Nat} {c : Bool} (hsl : sl < 32) (hZ : 8 * 32 ≤ Z)
-    (hm : word m B (8 * sl) = mask c) : MaskPre B Z m [.mov .rbp (.mem (hdr sl))] c := fun t ht hdi hh =>
-  WP.keep [.rbp] (Q := fun t' => t'.gpr .rbp = mask c ∧ t'.mem = t.mem) (by xrun [State.ea, hdr, hdi, hdrOff, ht.ld (d := 8 * sl) (by omega_arith), hh sl hsl, hm]) rfl
+    (hm : word m B (8 * sl) = mask c) : MaskPre B Z m [.mov .r15 (.mem (hdr sl))] c := fun t ht hdi hh =>
+  WP.keep [.r15] (Q := fun t' => t'.gpr .r15 = mask c ∧ t'.mem = t.mem) (by xrun [State.ea, hdr, hdi, hdrOff, ht.ld (d := 8 * sl) (by omega_arith), hh sl hsl, hm]) rfl
 
-/-- `rbp := 0`. -/
-theorem maskZero {B : Addr} {Z : Nat} {m : Mem} : MaskPre B Z m [.alu32 .xor .rbp (.reg .rbp)] false := fun t _ _ _ =>
-  WP.keep [.rbp] (Q := fun t' => t'.gpr .rbp = mask false ∧ t'.mem = t.mem) (by xrun) rfl
+/-- `r15 := 0`. -/
+theorem maskZero {B : Addr} {Z : Nat} {m : Mem} : MaskPre B Z m [.alu32 .xor .r15 (.reg .r15)] false := fun t _ _ _ =>
+  WP.keep [.r15] (Q := fun t' => t'.gpr .r15 = mask false ∧ t'.mem = t.mem) (by xrun) rfl
 
 /-- `[o] := [j] / 2`, for a `[j]` whose word `w` is zero. -/
 theorem shrTo_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {j o : Nat} (hj : j < 16) (ho : o < 16)
@@ -116,7 +116,7 @@ theorem selPre_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) (wide : Bo
       wv s'.mem B (slot w j) (shlN wide w) =
         (if keep then wv s.mem B (slot w j) (shlN wide w) else wv s.mem B (slot w o) (shlN wide w)) ∧
       Outside B (slot w j) (8 * shlN wide w) s.mem s'.mem ∧
-      Keep [.r12, .r9, .r8, .rsi, .rbp, .rax, .rdx, .r14] s s' := by
+      Keep [.r12, .r9, .r8, .rsi, .r15, .rax, .rdx, .r14] s s' := by
   have hn := h.scr.nowrap
   have hZ := h.hZ
   have hw1 := h.w1
@@ -158,8 +158,8 @@ theorem dbl_val {X X' c₀ P : Nat} {c : Bool} (h : X' + P * c.toNat = 2 * X + c
 /-- The carry in of a doubling, from a mask in a header slot. -/
 theorem shlPre_mask {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {pre : List Instr} {c : Bool}
     (hm : MaskPre B Z s.mem pre c) :
-    ∀ t : State, t.mem = s.mem → t.gpr .rbp = s.gpr .rbp → t.gpr .rdi = s.gpr .rdi → t.rd = s.rd → t.wr = s.wr →
-      WP isa (.block pre) t fun t' => (t'.gpr .rbp = mask c ∧ t'.mem = t.mem) ∧ Keep [.rbp] t t' :=
+    ∀ t : State, t.mem = s.mem → t.gpr .r15 = s.gpr .r15 → t.gpr .rdi = s.gpr .rdi → t.rd = s.rd → t.wr = s.wr →
+      WP isa (.block pre) t fun t' => (t'.gpr .r15 = mask c ∧ t'.mem = t.mem) ∧ Keep [.r15] t t' :=
   fun t hm' _ hdi _ hw => hm t (h.scr.congr hw) (hdi.trans h.rdi) fun i _ => by rw [hm']
 
 end VG.Proof.Rsa.X86_64.Rd

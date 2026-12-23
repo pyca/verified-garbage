@@ -65,19 +65,19 @@ theorem ltMask_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : Go
   have hS : 8 * sMask + 8 ≤ Z := by have := hdr_lt_slot w 8 (show sMask < 32 by decide); omega_arith
   have h8 := hdr_lt_slot w 8 (show 31 < 32 by decide)
   simp only [ltMask, seqs]
-  refine WP.seq (WP.mono (WP.keep [.r12, .rbx, .r10, .rbp] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 w ∧
-      t.gpr .rbx = off B (slot w a) ∧ t.gpr .r10 = off B (slot w b) ∧ t.gpr .rbp = mask false ∧ t.mem = s.mem)
+  refine WP.seq (WP.mono (WP.keep [.r12, .rbx, .r10, .r15] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 w ∧
+      t.gpr .rbx = off B (slot w a) ∧ t.gpr .r10 = off B (slot w b) ∧ t.gpr .r15 = mask false ∧ t.mem = s.mem)
     (by xrun [State.ea, hdr, hg.rdi, hdrOff, hl sW (by decide), hl (sArr a) (by unfold sArr; omega_arith),
       hl (sArr b) (by unfold sArr; omega_arith), hg.hdr.hw, hg.hdr.harr a ha, hg.hdr.harr b hb]) rfl)
     fun s₁ ⟨⟨h12, hbx, h10, hbp, hm₁⟩, k₁⟩ => ?_)
-  refine WP.seq (WP.mono (cmpLoopBp_ok (hg.scr.congr k₁.2.2) hbx h10 h12 hbp hw (by omega_arith) (by omega_arith) (by omega_arith))
+  refine WP.seq (WP.mono (cmpLoop_ok (hg.scr.congr k₁.2.2) hbx h10 h12 hbp hw (by omega_arith) (by omega_arith) (by omega_arith))
     fun s₂ ⟨hbp₂, hm₂, k₂⟩ => ?_)
   rw [hm₁] at hbp₂
   have k12 := k₁.trans k₂
   have hdi₂ : s₂.gpr .rdi = B := (k12.gpr (by decide)).trans hg.rdi
   have hs₂ := hg.scr.congr k12.2.2
-  refine WP.mono (WP.keep [.rbp] (Q := fun t =>
-      t.mem = s₂.mem.writeW (off B (8 * sMask)) (s₂.gpr .rbp &&& word s₂.mem B (8 * sMask)))
+  refine WP.mono (WP.keep [.r15] (Q := fun t =>
+      t.mem = s₂.mem.writeW (off B (8 * sMask)) (s₂.gpr .r15 &&& word s₂.mem B (8 * sMask)))
     (by xrun [State.ea, hdr, hdi₂, hdrOff, hs₂.ld (show 8 * sMask + 8 ≤ Z by omega_arith),
       hs₂.st (show 8 * sMask + 8 ≤ Z by omega_arith)]) rfl) fun t ⟨hm, k₃⟩ => ?_
   refine ⟨?_, ?_, (k12.trans k₃).mono (by decide)⟩
@@ -98,22 +98,22 @@ theorem eqOne_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : Goo
   have hS : 8 * sMask + 8 ≤ Z := by have := hdr_lt_slot w 8 (show sMask < 32 by decide); omega_arith
   have h8 := hdr_lt_slot w 8 (show 31 < 32 by decide)
   simp only [eqOne, seqs]
-  refine WP.seq (WP.mono (WP.keep [.r12, .rbx, .r10, .rbp] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 w ∧
-      t.gpr .rbx = off B (slot w aR) ∧ t.gpr .r10 = off B (slot w aOne) ∧ t.gpr .rbp = 0 ∧ t.mem = s.mem)
+  refine WP.seq (WP.mono (WP.keep [.r12, .rbx, .r10, .r15] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 w ∧
+      t.gpr .rbx = off B (slot w aR) ∧ t.gpr .r10 = off B (slot w aOne) ∧ t.gpr .r15 = 0 ∧ t.mem = s.mem)
     (by xrun [State.ea, hdr, hg.rdi, hdrOff, hl sW (by decide), hl (sArr aR) (by decide),
       hl (sArr aOne) (by decide), hg.hdr.hw, hg.hdr.harr aR (by decide), hg.hdr.harr aOne (by decide)]) rfl)
     fun s₁ ⟨⟨h12, hbx, h10, hbp, hm₁⟩, k₁⟩ => ?_)
   have hs₁ := hg.scr.congr k₁.2.2
   have h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s₁.mem → Keep [.r14] s₁ t →
-      OrInvBp s₁ B Z (fun j => ∀ i < j, word s₁.mem B (slot w aR + 8 * i) = word s₁.mem B (slot w aOne + 8 * i))
+      OrInv s₁ B Z (fun j => ∀ i < j, word s₁.mem B (slot w aR + 8 * i) = word s₁.mem B (slot w aOne + 8 * i))
         0 t := fun t h14 hm k =>
     ⟨hs₁.congr k.2.2, k.mono (by decide), hm, h14, by
-      rw [(k.gpr (by decide) : t.gpr .rbp = s₁.gpr .rbp), hbp]
+      rw [(k.gpr (by decide) : t.gpr .r15 = s₁.gpr .r15), hbp]
       exact ⟨fun _ i hi => absurd hi (Nat.not_lt_zero _), fun _ => rfl⟩⟩
   refine WP.seq (WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_arith) (by omega_arith) _ h0
-    (fun j _ hj t hI => xorStepBp_ok hbx h10 h12 (by omega_arith) (by omega_arith) (by omega_arith) hj hI)) fun s₂ hI => ?_)
+    (fun j _ hj t hI => xorStep_ok hbx h10 h12 (by omega_arith) (by omega_arith) (by omega_arith) hj hI)) fun s₂ hI => ?_)
   have hdi₂ : s₂.gpr .rdi = B := ((k₁.trans hI.keep).gpr (by decide)).trans hg.rdi
-  refine WP.mono (WP.keep [.rbp] (Q := fun t => ∃ b : Bool, b = decide (s₂.gpr .rbp = 0) ∧
+  refine WP.mono (WP.keep [.r15] (Q := fun t => ∃ b : Bool, b = decide (s₂.gpr .r15 = 0) ∧
       t.mem = s₂.mem.writeW (off B (8 * sMask)) (mask b &&& word s₂.mem B (8 * sMask)))
     (by
       xrun [State.ea, hdr, hdi₂, hdrOff, hI.scr.ld (show 8 * sMask + 8 ≤ Z by omega_arith),
@@ -133,29 +133,29 @@ theorem eqOne_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : Goo
 /-- After `j` words of `decM`'s loop: `M'_j + 1 = M_j + 2^(64 j) c`. -/
 structure DecInv (s₀ : State) (B : Addr) (Z eM : Nat) (j : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rbp, .r14] s₀ t
+  keep : Keep [.rax, .r15, .r14] s₀ t
   r14 : t.gpr .r14 = BitVec.ofNat 64 j
   out : Outside B eM (8 * j) s₀.mem t.mem
-  val : ∃ c : Bool, t.gpr .rbp = mask c ∧
+  val : ∃ c : Bool, t.gpr .r15 = mask c ∧
     wv t.mem B eM j + 1 = wv s₀.mem B eM j + 2 ^ (64 * j) * c.toNat
 
 theorem decStep_ok {s₀ : State} {B : Addr} {Z w eM : Nat}
     (hbx : s₀.gpr .rbx = off B eM) (h12 : s₀.gpr .r12 = BitVec.ofNat 64 w)
     (hw : w < 2 ^ 32) (hM : eM + 8 * w ≤ Z) {j : Nat} (hj : j < w) {t : State}
     (hI : DecInv s₀ B Z eM j t) :
-    WP isa (.block ([cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.imm 0),
-        .store (ix .rbx .r14) .rax, cfToRbp] ++ ([.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)] : List Instr))) t
+    WP isa (.block ([cfFrom .r15, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.imm 0),
+        .store (ix .rbx .r14) .rax, cfTo .r15] ++ ([.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)] : List Instr))) t
       fun t' => t'.zf = some (decide (j + 1 = w)) ∧ DecInv s₀ B Z eM (j + 1) t' := by
   have hn := hI.scr.nowrap
   have tbx : t.gpr .rbx = off B eM := (hI.keep.gpr (by decide)).trans hbx
   have t12 : t.gpr .r12 = BitVec.ofNat 64 w := (hI.keep.gpr (by decide)).trans h12
   obtain ⟨c, hbp, hval⟩ := hI.val
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t₁ =>
-      ∃ c' : Bool, t₁.gpr .rbp = mask c' ∧ ∃ r : BitVec 64, t₁.mem = t.mem.writeW (off B (eM + 8 * j)) r ∧
+  refine WP.mono (WP.keep [.rax, .r15] (Q := fun t₁ =>
+      ∃ c' : Bool, t₁.gpr .r15 = mask c' ∧ ∃ r : BitVec 64, t₁.mem = t.mem.writeW (off B (eM + 8 * j)) r ∧
         r.toNat + c.toNat = (word t.mem B (eM + 8 * j)).toNat + 2 ^ 64 * c'.toNat) ?_ rfl)
     fun t₁ ⟨⟨c', h₁, r, hm, hr⟩, k₁⟩ => ?_
-  · unfold cfFromRbp cfToRbp
+  · unfold cfFrom cfTo
     xrun [State.ea, ix, addr0 tbx hI.r14, hbp, cf_mask, sx0,
       hI.scr.ld (show eM + 8 * j + 8 ≤ Z by omega_arith), hI.scr.st (show eM + 8 * j + 8 ≤ Z by omega_arith)]
     refine ⟨_, rfl, _, rfl, ?_⟩
@@ -190,8 +190,8 @@ theorem decM_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : Good
   have hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi => hdrLd hg.scr hZ hi
   have hA := Nat.le_trans (slot_le (w := w) (show aM < 8 by decide)) hZ
   simp only [decM, seqs]
-  refine WP.seq (WP.mono (WP.keep [.r12, .rbx, .rbp] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 w ∧
-      t.gpr .rbx = off B (slot w aM) ∧ t.gpr .rbp = mask true ∧ t.mem = s.mem)
+  refine WP.seq (WP.mono (WP.keep [.r12, .rbx, .r15] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 w ∧
+      t.gpr .rbx = off B (slot w aM) ∧ t.gpr .r15 = mask true ∧ t.mem = s.mem)
     (by
       xrun [State.ea, hdr, hg.rdi, hdrOff, hl sW (by decide), hl (sArr aM) (by decide), hg.hdr.hw,
         hg.hdr.harr aM (by decide)]) rfl)

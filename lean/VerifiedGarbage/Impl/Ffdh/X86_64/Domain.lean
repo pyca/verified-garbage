@@ -67,25 +67,25 @@ def pow (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Pro
 /-- The array pointers and public word count for a comparison. -/
 def ptrs (a b : Nat) : List Instr :=
   [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr a))), .mov .r10 (.mem (hdr (sArr b))),
-    .alu32 .xor .rbp (.reg .rbp)]
+    .alu32 .xor .r15 (.reg .r15)]
 
-/-- The borrow mask of `[a] - [b]` in `rbp`, without storing the difference. -/
+/-- The borrow mask of `[a] - [b]` in `r15`, without storing the difference. -/
 def cmpArr (a b : Nat) : List (Prog isa) :=
   [.block (ptrs a b), wordLoop 0
-    [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp]]
+    [cfFrom .r15, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfTo .r15]]
 
 /-- `rax := [a] < [b]`. -/
 def ltArr (a b : Nat) : List (Prog isa) :=
-  cmpArr a b ++ [.block [.mov .rax (.reg .rbp), .alu .and .rax (.imm 1)]]
+  cmpArr a b ++ [.block [.mov .rax (.reg .r15), .alu .and .rax (.imm 1)]]
 
 /-- `rax := [a] >= [b]`. -/
 def geArr (a b : Nat) : List (Prog isa) :=
-  cmpArr a b ++ [.block [.mov .rax (.reg .rbp), .alu .and .rax (.imm 1), .alu .xor .rax (.imm 1)]]
+  cmpArr a b ++ [.block [.mov .rax (.reg .r15), .alu .and .rax (.imm 1), .alu .xor .rax (.imm 1)]]
 
 /-- `rax := [a] = [b]`, from the OR of all wordwise XORs. -/
 def eqArr (a b : Nat) : List (Prog isa) :=
   [.block (ptrs a b), wordLoop 0 Keys.xorBody,
-    .block [.alu .cmp .rbp (.imm 1), .alu .sbb .rax (.reg .rax), .alu .and .rax (.imm 1)]]
+    .block [.alu .cmp .r15 (.imm 1), .alu .sbb .rax (.reg .rax), .alu .and .rax (.imm 1)]]
 
 def gt1 (a : Nat) : List (Prog isa) := ltArr aOne a
 def isOne (a : Nat) : List (Prog isa) := eqArr a aOne

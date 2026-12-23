@@ -1295,7 +1295,7 @@ include hws
 
 theorem doubleArray_ct (dst : Nat) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rdi, .r12, .r9])
-      (.seq (.block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base dst .rbx)) (wordLoop 0 shlBody)) hc).isSome = true)
+      (.seq (.block (([.alu32 .xor .r15 (.reg .r15)] : List Instr) ++ base dst .rbx)) (wordLoop 0 shlBody)) hc).isSome = true)
     (hw : ∀ a s, Φ a s → WP isa (doubleArray dst) s (Ψ a)) :
     RelCT isa (Two Φ) (doubleArray dst) (Two Ψ) := by
   unfold doubleArray at *
@@ -1304,7 +1304,7 @@ theorem doubleArray_ct (dst : Nat) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
 
 theorem subtractRemainder_ct (dst x rem : Nat) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rdi, .r12, .r9])
-      (.seq (.block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ (base x .r8 ++ (base rem .r10 ++ base dst .rsi))))
+      (.seq (.block (([.alu32 .xor .r15 (.reg .r15)] : List Instr) ++ (base x .r8 ++ (base rem .r10 ++ base dst .rsi))))
         (wordLoop 0 subBody)) hc).isSome = true)
     (hw : ∀ a s, Φ a s → WP isa (subtractRemainder dst x rem) s (Ψ a)) :
     RelCT isa (Two Φ) (subtractRemainder dst x rem) (Two Ψ) := by

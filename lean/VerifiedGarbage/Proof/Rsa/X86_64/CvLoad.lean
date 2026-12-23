@@ -75,11 +75,11 @@ theorem CvS.arr {I : CvIn} {m₀ : Mem} {s t : State} (h : CvS I m₀ s) {j n : 
 
 /-! ## Masks -/
 
-/-- `eqA a b`: `rbp = 0` iff `[a] = [b]` over `w` words. -/
+/-- `eqA a b`: `r15 = 0` iff `[a] = [b]` over `w` words. -/
 theorem eqA_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {a b : Nat} (ha : a < 16) (hb : b < 16) :
     WP isa (seqs (eqA a b)) s fun t =>
-      (t.gpr .rbp = 0 ↔ wv s.mem B (slot w a) w = wv s.mem B (slot w b) w) ∧ t.mem = s.mem ∧
-        Keep [.r12, .r9, .rbx, .r10, .rbp, .rax, .r14] s t := by
+      (t.gpr .r15 = 0 ↔ wv s.mem B (slot w a) w = wv s.mem B (slot w b) w) ∧ t.mem = s.mem ∧
+        Keep [.r12, .r9, .rbx, .r10, .r15, .rax, .r14] s t := by
   have hn := h.scr.nowrap
   have sa := h.sl ha
   have sb := h.sl hb
@@ -87,7 +87,7 @@ theorem eqA_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {a b : Nat} (
   refine WP.seq (WP.block_append_iff.mpr (WP.mono (Q := fun (t : State) => t.gpr .r12 = BitVec.ofNat 64 w ∧
       t.gpr .rbx = off B (slot w a) ∧ t.gpr .r10 = off B (slot w b) ∧ t.mem = s.mem ∧
       Keep [.r12, .r9, .rbx, .r10] s t) ?_ fun s₁ ⟨h12, hbx, h10, m₁, k₁⟩ =>
-    WP.mono (WP.keep [.rbp] (Q := fun t => t.gpr .rbp = 0 ∧ t.mem = s₁.mem) (by xrun) rfl)
+    WP.mono (WP.keep [.r15] (Q := fun t => t.gpr .r15 = 0 ∧ t.mem = s₁.mem) (by xrun) rfl)
       fun s₂ ⟨⟨hbp, m₂⟩, k₂⟩ => ?_))
   · rw [List.append_assoc, WP.block_append_iff]
     refine WP.mono h.ws_ok fun t₁ ⟨e12, e9, n₁, j₁⟩ => ?_
@@ -97,13 +97,13 @@ theorem eqA_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {a b : Nat} (
   have k12 := k₁.trans k₂
   have hs₂ := h.scr.congr k12.2.2
   have h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s₂.mem → Keep [.r14] s₂ t →
-      OrInvBp s₂ B Z (fun j => ∀ i < j, word s₂.mem B (slot w a + 8 * i) = word s₂.mem B (slot w b + 8 * i))
+      OrInv s₂ B Z (fun j => ∀ i < j, word s₂.mem B (slot w a + 8 * i) = word s₂.mem B (slot w b + 8 * i))
         0 t := fun t h14 hm k =>
     ⟨hs₂.congr k.2.2, k.mono (by decide), hm, h14, by
-      rw [(k.gpr (by decide) : t.gpr .rbp = s₂.gpr .rbp), hbp]
+      rw [(k.gpr (by decide) : t.gpr .r15 = s₂.gpr .r15), hbp]
       exact ⟨fun _ i hi => absurd hi (Nat.not_lt_zero _), fun _ => rfl⟩⟩
   refine WP.mono (wordLoop_ok (start := 0) (N := w) (by have := h.w1; omega_using [this]) (by have := h.w2; omega_using [this]) _ h0
-    (fun j _ hj t hI => xorStepBp_ok ((k₂.gpr (by decide)).trans hbx) ((k₂.gpr (by decide)).trans h10)
+    (fun j _ hj t hI => xorStep_ok ((k₂.gpr (by decide)).trans hbx) ((k₂.gpr (by decide)).trans h10)
       ((k₂.gpr (by decide)).trans h12) (by have := h.w2; omega_using [this]) (by omega_using [sa]) (by omega_using [sb]) hj hI)) fun t hI => ?_
   rw [m₂, m₁] at hI
   refine ⟨?_, by rw [hI.mem, m₂, m₁], (k12.trans hI.keep).mono (by decide)⟩
@@ -115,19 +115,19 @@ theorem decide_lt_one' (x : BitVec 64) : decide (x.toNat < (1 : BitVec 64).toNat
     show (1 : BitVec 64).toNat = 1 from rfl, show (0 : BitVec 64).toNat = 0 from rfl]
   constructor <;> intro h <;> omega_using [h]
 
-/-- `andZero`: the mask of `rbp = 0` and'ed into `sMask`. -/
+/-- `andZero`: the mask of `r15 = 0` and'ed into `sMask`. -/
 theorem andZero_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {c : Bool}
     (hm : word s.mem B (8 * Impl.Bignum.X86_64.Public.sMask) = mask c) {z : Prop} [Decidable z]
-    (hz : s.gpr .rbp = 0 ↔ z) :
+    (hz : s.gpr .r15 = 0 ↔ z) :
     WP isa (.block andZero) s fun t =>
-      t.mem = s.mem.writeW (off B (8 * Impl.Bignum.X86_64.Public.sMask)) (mask (c && decide z)) ∧ Keep [.rbp] s t := by
+      t.mem = s.mem.writeW (off B (8 * Impl.Bignum.X86_64.Public.sMask)) (mask (c && decide z)) ∧ Keep [.r15] s t := by
   have hl := h.scr.ld (d := 8 * Impl.Bignum.X86_64.Public.sMask) (by have := h.h256; unfold Impl.Bignum.X86_64.Public.sMask sFn; omega_using [this])
   have hst := h.scr.st (d := 8 * Impl.Bignum.X86_64.Public.sMask) (by have := h.h256; unfold Impl.Bignum.X86_64.Public.sMask sFn; omega_using [this])
-  have e : decide (s.gpr .rbp = 0) = decide z := by
+  have e : decide (s.gpr .r15 = 0) = decide z := by
     by_cases hz' : z
     · rw [decide_eq_true hz', decide_eq_true (hz.mpr hz')]
     · rw [decide_eq_false hz', decide_eq_false (fun h => hz' (hz.mp h))]
-  refine WP.keep [.rbp] (Q := fun t => t.mem = s.mem.writeW (off B (8 * Impl.Bignum.X86_64.Public.sMask))
+  refine WP.keep [.r15] (Q := fun t => t.mem = s.mem.writeW (off B (8 * Impl.Bignum.X86_64.Public.sMask))
     (mask (c && decide z))) ?_ rfl
   unfold andZero
   xrun [State.ea, hdr, h.rdi, hdrOff, hl, hst, hm, decide_lt_one', e]

@@ -793,7 +793,7 @@ theorem finishX_ok {t₀ t : State} {B : Addr} {Z W h X C z : Nat} {c b : Bool} 
   refine WP.mono (or1_ok (hw.scr.congr k₁.2.2) hbx h12 (by omega_arith) (by omega_arith) (by omega_arith))
     fun t₁ ⟨hz₁, m₁', k₁'⟩ => ?_
   obtain mm₁ : t₁.mem = t.mem := by rw [m₁', m₁]
-  obtain hz' : t₁.gpr .rbp = 0 ↔ X - s * s = 0 := by rw [hz₁, hbp, m₁, hz]; simp
+  obtain hz' : t₁.gpr .r15 = 0 ↔ X - s * s = 0 := by rw [hz₁, hbp, m₁, hz]; simp
   obtain h₁ : Ws t₁ B Z W :=
     hw.congrP (P := fun _ => False) (fun _ _ => by rw [mm₁]) (fun _ f => f.elim) (k₁.trans k₁') (by simp)
   -- The mask.

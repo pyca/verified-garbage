@@ -180,10 +180,10 @@ theorem pins_GA : Pins GA [.rdi] := fun _ _ _ h₁ h₂ r hr => by
 
 theorem eqA_ct {a b : Nat} (ha : a < 16) (hb : b < 16) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base a .rbx ++ (base b .r10 ++
-      ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)))) (wordLoop 0 xorBody)) hc).isSome = true) :
+      ([.alu32 .xor .r15 (.reg .r15)] : List Instr)))) (wordLoop 0 xorBody)) hc).isSome = true) :
     RelCT isa (Two GA) (seqs (eqA a b)) (Two GA) := by
   have e : seqs (eqA a b) = .seq (.block (ws ++ (base a .rbx ++ (base b .r10 ++
-      ([.alu32 .xor .rbp (.reg .rbp)] : List Instr))))) (wordLoop 0 xorBody) := by
+      ([.alu32 .xor .r15 (.reg .r15)] : List Instr))))) (wordLoop 0 xorBody) := by
     simp only [eqA, seqs, List.append_assoc]
   rw [e]
   exact ws_ct CvP.B CvP.Z (fun p => wk p.k) (fun _ _ h => h.ws) ht fun _ _ h => by
@@ -193,7 +193,7 @@ theorem eqA_ct {a b : Nat} (ha : a < 16) (hb : b < 16) {hc : VG.Taint.Hint VG.X8
 theorem andZero_ct : RelCT isa (Two GA) (.block andZero) (Two GA) :=
   two_piece [.rdi] pins_GA (by taint_decide) fun _ s h => by
     obtain ⟨I, m₀, c, rfl, h', L, O, hmw⟩ := id h
-    exact WP.mono (andZero_ok (z := s.gpr .rbp = 0) h'.ws hmw Iff.rfl) fun _ ⟨hm, k⟩ =>
+    exact WP.mono (andZero_ok (z := s.gpr .r15 = 0) h'.ws hmw Iff.rfl) fun _ ⟨hm, k⟩ =>
       h.mask rfl hm k (by decide)
 
 /-- `GA` after a store of a word to array `j`. -/

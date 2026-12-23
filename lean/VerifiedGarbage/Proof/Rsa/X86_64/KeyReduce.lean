@@ -18,7 +18,7 @@ section
 /-!
 # `vg_rsa_check_key` on x86-64: doubling with a carry in
 
-`dblIn`: `[o] := 2 [o] + c mod m` for `[o] < m` and the carry `c` in `rbp`
+`dblIn`: `[o] := 2 [o] + c mod m` for `[o] < m` and the carry `c` in `rcx`
 (`dblIn_ok`), as `double_ok` proves `vg_rsa_public`'s doubling from no
 carry: the double into the accumulator (`w + 1` words) and its difference
 from the modulus share a limb scan, then `selectRem` chooses the result.
@@ -35,7 +35,7 @@ open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 
 theorem selectRem_ok {s : State} {B : Addr} {Z w eA eT eo : Nat} (hs : Scr s B Z)
     (h8 : s.gpr .r8 = off B eA) (hsi : s.gpr .rsi = off B eT) (hbx : s.gpr .rbx = off B eo)
-    (h12 : s.gpr .r12 = BitVec.ofNat 64 w) {lt : Bool} (hbp : s.gpr .rbp = mask lt)
+    (h12 : s.gpr .r12 = BitVec.ofNat 64 w) {lt : Bool} (hbp : s.gpr .rcx = mask lt)
     (hw : 1 ≤ w) (hw' : w < 2 ^ 31) (hA : eA + 8 * w ≤ Z) (hT : eT + 8 * w ≤ Z) (ho : eo + 8 * w ≤ Z)
     (sA : eo + 8 * w ≤ eA ∨ eA + 8 * w ≤ eo) (sT : eo + 8 * w ≤ eT ∨ eT + 8 * w ≤ eo) :
     WP isa selectRem s fun t =>
@@ -54,20 +54,20 @@ theorem selectRem_ok {s : State} {B : Addr} {Z w eA eT eo : Nat} (hs : Scr s B Z
   obtain tsi : t.gpr .rsi = off B eT := (hI.keep.gpr (by decide)).trans hsi
   obtain tbx : t.gpr .rbx = off B eo := (hI.keep.gpr (by decide)).trans hbx
   obtain t12 : t.gpr .r12 = BitVec.ofNat 64 w := (hI.keep.gpr (by decide)).trans h12
-  obtain tbp : t.gpr .rbp = mask lt := (hI.keep.gpr (by decide)).trans hbp
+  obtain tbp : t.gpr .rcx = mask lt := (hI.keep.gpr (by decide)).trans hbp
   obtain hx : word t.mem B (eA + 8 * j) = word s.mem B (eA + 8 * j) := hI.out.word (by omega_arith) (by omega_arith)
   obtain hy : word t.mem B (eT + 8 * j) = word s.mem B (eT + 8 * j) := hI.out.word (by omega_arith) (by omega_arith)
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .rdx, .rbp] (Q := fun t₁ => t₁.mem = t.mem.writeW (off B (eo + 8 * j))
+  refine WP.mono (WP.keep [.rax, .rdx, .rcx] (Q := fun t₁ => t₁.mem = t.mem.writeW (off B (eo + 8 * j))
       (if lt then word s.mem B (eA + 8 * j) else word s.mem B (eT + 8 * j)) ∧
-      t₁.gpr .rbp = t.gpr .rbp) (by
+      t₁.gpr .rcx = t.gpr .rcx) (by
       cases lt <;> xrun [mask, State.ea, ix, addr0 t8 hI.r14, addr0 tsi hI.r14, addr0 tbx hI.r14, tbp,
         hI.scr.ld (show eA + 8 * j + 8 ≤ Z by omega_arith), hI.scr.ld (show eT + 8 * j + 8 ≤ Z by omega_arith),
         hI.scr.st (show eo + 8 * j + 8 ≤ Z by omega_arith), hx, hy, execCmov, eval]) rfl)
     fun t₁ ⟨⟨hm, hbp₁⟩, k₁'⟩ => ?_
   -- TEST updates flags but preserves the mask register.
   obtain k₁ : Keep [.rax, .rdx] t t₁ := ⟨fun r hr => by
-    by_cases he : r = .rbp
+    by_cases he : r = .rcx
     · subst r; exact hbp₁
     · exact k₁'.gpr (by simpa only [List.mem_cons, List.not_mem_nil, or_false, not_or, and_assoc] using And.intro hr he), k₁'.2⟩
   obtain t₁14 : t₁.gpr .r14 = BitVec.ofNat 64 j := (k₁.gpr (by decide)).trans hI.r14
@@ -86,10 +86,10 @@ theorem selectRem_ok {s : State} {B : Addr} {Z w eA eT eo : Nat} (hs : Scr s B Z
 structure DblSubInv (s₀ : State) (B : Addr) (Z eA eT eo em : Nat) (c₀ : Bool)
     (j : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rbp, .rdx, .r14] s₀ t
+  keep : Keep [.rax, .rcx, .rdx, .r14] s₀ t
   r14 : t.gpr .r14 = BitVec.ofNat 64 j
   frm : Frm B [(eA, 8 * j), (eT, 8 * j)] s₀.mem t.mem
-  val : ∃ c b : Bool, t.gpr .rbp = mask c ∧ t.gpr .rdx = mask b ∧
+  val : ∃ c b : Bool, t.gpr .rcx = mask c ∧ t.gpr .rdx = mask b ∧
     wv t.mem B eA j + 2 ^ (64 * j) * c.toNat = 2 * wv s₀.mem B eo j + c₀.toNat ∧
     wv t.mem B eT j + wv s₀.mem B em j = wv t.mem B eA j + 2 ^ (64 * j) * b.toNat
 
@@ -125,13 +125,13 @@ theorem dblSubStep_ok {s₀ : State} {B : Addr} {Z w eA eT eo em : Nat} {c₀ : 
     (writeW_outside t.mem B v (by omega_arith)).word (by omega_arith) (by omega_arith)
   obtain ⟨c, b, hbp, hdx, hD, hS⟩ := hI.val
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .rbp, .rdx] (Q := fun t₁ =>
+  refine WP.mono (WP.keep [.rax, .rcx, .rdx] (Q := fun t₁ =>
       ∃ c' b' : Bool, ∃ a d : BitVec 64,
-        t₁.gpr .rbp = mask c' ∧ t₁.gpr .rdx = mask b' ∧
+        t₁.gpr .rcx = mask c' ∧ t₁.gpr .rdx = mask b' ∧
         t₁.mem = (t.mem.writeW (off B (eA + 8 * j)) a).writeW (off B (eT + 8 * j)) d ∧
         a.toNat + 2 ^ 64 * c'.toNat = 2 * (word s₀.mem B (eo + 8 * j)).toNat + c.toNat ∧
         d.toNat + (word s₀.mem B (em + 8 * j)).toNat + b.toNat = a.toNat + 2 ^ 64 * b'.toNat) (by
-      unfold dblSubWord cfFromRbp cfToRbp
+      unfold dblSubWord cfFrom cfTo
       xrun [State.ea, ix, addr0 t8 hI.r14, addr0 tbx hI.r14, addr0 t10 hI.r14, addr0 tsi hI.r14,
         hbp, hdx, cf_mask, hI.scr.ld (show eo + 8 * j + 8 ≤ Z by omega_arith),
         hI.scr.ld (show em + 8 * j + 8 ≤ Z by omega_arith), hI.scr.st (show eA + 8 * j + 8 ≤ Z by omega_arith),
@@ -166,11 +166,11 @@ theorem dblSubStep_ok {s₀ : State} {B : Addr} {Z w eA eT eo em : Nat} {c₀ : 
     simp only [wv]
     grind
 
-/-- `[o] := 2 [o] + c mod m`, for `[o] < m` and the carry `c` in `rbp`;
+/-- `[o] := 2 [o] + c mod m`, for `[o] < m` and the carry `c` in `rcx`;
 the accumulator at `eA` (`w + 1` words) and the temporary at `eT`. -/
 theorem dblIn_ok {s : State} {B : Addr} {Z w eo em eA eT : Nat} {c₀ : Bool} (hs : Scr s B Z)
     (hbx : s.gpr .rbx = off B eo) (h10 : s.gpr .r10 = off B em) (h8 : s.gpr .r8 = off B eA)
-    (h12 : s.gpr .r12 = BitVec.ofNat 64 w) (hsi : s.gpr .rsi = off B eT) (hbp : s.gpr .rbp = mask c₀)
+    (h12 : s.gpr .r12 = BitVec.ofNat 64 w) (hsi : s.gpr .rsi = off B eT) (hbp : s.gpr .rcx = mask c₀)
     (hw : 1 ≤ w) (hw' : w < 2 ^ 31)
     (ho : eo + 8 * w ≤ Z) (hm : em + 8 * w ≤ Z) (hA : eA + 8 * (w + 1) ≤ Z) (hT : eT + 8 * w ≤ Z)
     (sAo : eo + 8 * w ≤ eA ∨ eA + 8 * (w + 1) ≤ eo) (sAm : em + 8 * w ≤ eA ∨ eA + 8 * (w + 1) ≤ em)
@@ -180,7 +180,7 @@ theorem dblIn_ok {s : State} {B : Addr} {Z w eo em eA eT : Nat} {c₀ : Bool} (h
       (wv s.mem B eo w < wv s.mem B em w →
         wv t.mem B eo w = (2 * wv s.mem B eo w + c₀.toNat) % wv s.mem B em w) ∧
       Frm B [(eA, 8 * (w + 1)), (eT, 8 * w), (eo, 8 * w)] s.mem t.mem ∧
-      Keep [.rax, .rbp, .r14, .rdx] s t := by
+      Keep [.rax, .rcx, .r14, .rdx] s t := by
   have hn := hs.nowrap
   unfold dblIn
   refine WP.seq (WP.mono (WP.keep [.rdx] (Q := fun t => t.mem = s.mem ∧ t.gpr .rdx = mask false)
@@ -190,7 +190,7 @@ theorem dblIn_ok {s : State} {B : Addr} {Z w eo em eA eT : Nat} {c₀ : Bool} (h
   obtain h10₁ : s₁.gpr .r10 = off B em := (k₁.gpr (by decide)).trans h10
   obtain hsi₁ : s₁.gpr .rsi = off B eT := (k₁.gpr (by decide)).trans hsi
   obtain h12₁ : s₁.gpr .r12 = BitVec.ofNat 64 w := (k₁.gpr (by decide)).trans h12
-  obtain hbp₁ : s₁.gpr .rbp = mask c₀ := (k₁.gpr (by decide)).trans hbp
+  obtain hbp₁ : s₁.gpr .rcx = mask c₀ := (k₁.gpr (by decide)).trans hbp
   obtain h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s₁.mem → Keep [.r14] s₁ t →
       DblSubInv s₁ B Z eA eT eo em c₀ 0 t := fun t h14 hm k =>
     ⟨hs.congr (k.2.2.trans k₁.2.2), k.mono (by decide), h14, by rw [hm]; exact Frm.refl _ _ _,
@@ -206,10 +206,10 @@ theorem dblIn_ok {s : State} {B : Addr} {Z w eo em eA eT : Nat} {c₀ : Bool} (h
   obtain k12 := k₁.trans hI.keep
   obtain h8₂ : s₂.gpr .r8 = off B eA := (k12.gpr (by decide)).trans h8
   obtain h12₂ : s₂.gpr .r12 = BitVec.ofNat 64 w := (k12.gpr (by decide)).trans h12
-  refine WP.seq (WP.mono (WP.keep [.rax, .rbp, .rdx] (Q := fun t => ∃ v : BitVec 64,
+  refine WP.seq (WP.mono (WP.keep [.rax, .rcx, .rdx] (Q := fun t => ∃ v : BitVec 64,
       t.mem = s₂.mem.writeW (off B (eA + 8 * w)) v ∧ v.toNat = c.toNat ∧
-      t.gpr .rbp = mask (decide (c.toNat < b.toNat))) (by
-      unfold cfFromRbp cfToRbp
+      t.gpr .rcx = mask (decide (c.toNat < b.toNat))) (by
+      unfold cfFrom cfTo
       xrun [State.ea, ix, addr0 h8₂ h12₂, hc, hb, cf_mask,
         hI.scr.st (show eA + 8 * w + 8 ≤ Z by omega_arith), sx0]
       refine ⟨_, rfl, ?_, ?_⟩ <;> cases c <;> cases b <;> rfl) rfl)
@@ -361,7 +361,7 @@ structure BitInv (Q : Prop) (s₁ : State) (B : Addr) (Z w eo em eA eT eS : Nat)
     (t : State) : Prop where
   scr : Scr t B Z
   regs : RedRegs B w eo em eA eT eS t
-  keep : Keep [.rax, .rbp, .r14, .rdx, .r11, .r15] s₁ t
+  keep : Keep [.rax, .rcx, .r14, .rdx, .r11, .r15] s₁ t
   r15 : t.gpr .r15 = V <<< b
   r11 : t.gpr .r11 = BitVec.ofNat 64 (64 - b)
   frm : Frm B (redRs eA eT eo w) s₁.mem t.mem
@@ -380,8 +380,8 @@ theorem bitStep_ok {Q : Prop} {s₁ : State} {B : Addr} {Z w eo em eA eT eS cnt 
       simp only [redRs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl <;> dsimp only <;> omega_using [sAm, sTm, som]) (by omega_using [hn, hm])
   unfold bitStep
-  refine WP.seq (WP.mono (WP.keep [.rax, .r15, .rbp] (Q := fun t₁ =>
-      t₁.gpr .r15 = V <<< (b + 1) ∧ t₁.gpr .rbp = mask (decide (V.toNat / 2 ^ (63 - b) % 2 = 1)) ∧
+  refine WP.seq (WP.mono (WP.keep [.rax, .r15, .rcx] (Q := fun t₁ =>
+      t₁.gpr .r15 = V <<< (b + 1) ∧ t₁.gpr .rcx = mask (decide (V.toNat / 2 ^ (63 - b) % 2 = 1)) ∧
       t₁.mem = t.mem) (by
     xrun [hI.r15, shl_add_self]
     rw [cf_shl V hb]; rfl) rfl) fun t₁ ⟨⟨h15, hbp, hm₁⟩, k₁⟩ => ?_)
@@ -423,7 +423,7 @@ modulo `M`. -/
 structure WInv (Q : Prop) (s₀ : State) (B : Addr) (Z w eo em eA eT eS cnt : Nat) (i : Nat) (t : State) : Prop where
   scr : Scr t B Z
   regs : RedRegs B w eo em eA eT eS t
-  keep : Keep [.rax, .rbp, .r14, .rdx, .r11, .r15, .r13] s₀ t
+  keep : Keep [.rax, .rcx, .r14, .rdx, .r11, .r15, .r13] s₀ t
   r13 : t.gpr .r13 = BitVec.ofNat 64 (cnt - i)
   frm : Frm B (redRs eA eT eo w) s₀.mem t.mem
   val : Q → 0 < wv s₀.mem B em w →

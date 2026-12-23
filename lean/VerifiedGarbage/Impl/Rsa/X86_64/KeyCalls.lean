@@ -155,7 +155,7 @@ def divBC : List (Prog isa) :=
 def prodBC : List (Prog isa) := [zeroA aM .call, zeroA (aM + 1) .call] ++ prodB.drop 2
 
 def minus4nC : List (Prog isa) := [copyA 8 4 .call, copyA 9 4 .call] ++ prodBC ++
-  [shlA false 0 [.alu32 .xor .rbp (.reg .rbp)], shlA false 0 [.alu32 .xor .rbp (.reg .rbp)],
+  [shlA false 0 [.alu32 .xor .r15 (.reg .r15)], shlA false 0 [.alu32 .xor .r15 (.reg .r15)],
     subAC 12 10 0, .block CrtValues.andZero, subAC 13 12 1, .block CrtValues.andZero, copyA 7 12 .call]
 
 def firstXC : List (Prog isa) := [zeroA sqD .call, zeroA sqS .call, zeroA sqU .call] ++ (firstX .call).drop 3

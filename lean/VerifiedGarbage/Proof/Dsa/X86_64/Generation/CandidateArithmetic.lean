@@ -72,15 +72,15 @@ theorem subtractRemainder_ok {s : State} {B : Addr} {Z w dst x rem : Nat}
     WP isa (Impl.Dsa.X86_64.Generation.subtractRemainder dst x rem) s fun t =>
       wv t.mem B (slot w dst) w = wv s.mem B (slot w x) w - wv s.mem B (slot w rem) w ∧
       Outside B (slot w dst) (8 * w) s.mem t.mem ∧
-      Keep [.r12, .r9, .rbp, .r8, .r10, .rsi, .rax, .r14] s t := by
+      Keep [.r12, .r9, .r15, .r8, .r10, .rsi, .rax, .r14] s t := by
   have sd := h.sl hd
   have sx := h.sl hx
   have sr := h.sl hr
   unfold Impl.Dsa.X86_64.Generation.subtractRemainder
   simp only [List.append_assoc]
   refine WP.seq (WP.block_append_iff.mpr (WP.mono h.ws_ok fun s₁ ⟨h12, h9, hm, k₁⟩ => ?_))
-  refine WP.block_append_iff.mpr (WP.mono (WP.keep [.rbp]
-      (Q := fun t => t.gpr .rbp = mask false ∧ t.mem = s₁.mem)
+  refine WP.block_append_iff.mpr (WP.mono (WP.keep [.r15]
+      (Q := fun t => t.gpr .r15 = mask false ∧ t.mem = s₁.mem)
       (by xrun) rfl) fun s₂ ⟨⟨hbp, hm₂⟩, k₂⟩ => ?_)
   refine WP.mono (base3_ok x rem dst (r₁ := .r8) (r₂ := .r10) (r₃ := .rsi)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -182,13 +182,13 @@ theorem doubleArray_ok {s : State} {B : Addr} {Z w dst : Nat}
     WP isa (Impl.Dsa.X86_64.Generation.doubleArray dst) s fun t =>
       wv t.mem B (slot w dst) w = 2 * wv s.mem B (slot w dst) w ∧
       Outside B (slot w dst) (8 * w) s.mem t.mem ∧
-      Keep [.r12, .r9, .rbp, .rbx, .rax, .r14] s t := by
+      Keep [.r12, .r9, .r15, .rbx, .rax, .r14] s t := by
   have sd := h.sl hd
   unfold Impl.Dsa.X86_64.Generation.doubleArray
   simp only [List.append_assoc]
   refine WP.seq (WP.block_append_iff.mpr (WP.mono h.ws_ok fun s₁ ⟨h12, h9, hm, k₁⟩ => ?_))
-  refine WP.block_append_iff.mpr (WP.mono (WP.keep [.rbp]
-      (Q := fun t => t.gpr .rbp = mask false ∧ t.mem = s₁.mem) (by xrun) rfl)
+  refine WP.block_append_iff.mpr (WP.mono (WP.keep [.r15]
+      (Q := fun t => t.gpr .r15 = mask false ∧ t.mem = s₁.mem) (by xrun) rfl)
       fun s₂ ⟨⟨hbp, hm₂⟩, k₂⟩ => ?_)
   refine WP.mono (base_ok dst (r := .rbx) (by decide)
     (((k₁.trans k₂).gpr (by decide)).trans h.rdi)
@@ -231,7 +231,7 @@ theorem reduceRemainder_ok {s : State} {B : Addr} {Z w dst src rem x q : Nat}
       (.block (Impl.Dsa.X86_64.Generation.incrementEven dst))) s fun t =>
       wv t.mem B (slot w dst) w = x + 1 - x % (2 * q) ∧
       Outside B (slot w dst) (8 * w) s.mem t.mem ∧
-      Keep [.r12, .r9, .rbp, .r8, .r10, .rsi, .rax, .r14, .rbx] s t := by
+      Keep [.r12, .r9, .r15, .r8, .r10, .rsi, .rax, .r14, .rbx] s t := by
   have hmod := Nat.mod_le x (2 * q)
   have hbound : x < 2 ^ (64 * w) := hval ▸ wv_lt s.mem B (slot w src) w
   have hrem' : wv s.mem B (slot w rem) w = x % (2 * q) := by

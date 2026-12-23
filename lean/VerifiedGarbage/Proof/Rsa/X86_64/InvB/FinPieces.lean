@@ -51,14 +51,14 @@ theorem FS.of_mem {B : Addr} {Z w n : Nat} {s t : State} (h : FS B Z w n s) (m :
 theorem FS.sl {B : Addr} {Z w n : Nat} {s : State} (h : FS B Z w n s) {j : Nat} (hj : j < 26) :
     slot w j + 8 * (w + 2) ≤ Z := Nat.le_trans (slot_lt hj) h.z
 
-/-- `mov32 rbp, 0` and three bases. -/
+/-- `mov32 r15, 0` and three bases. -/
 theorem bases3_ok {s : State} {B : Addr} {Z w n : Nat} (h : FS B Z w n s) (a b c : Nat) :
-    WP isa (.block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base a .r8 ++ base b .r10 ++ base c .rsi)) s
-      fun t => t.gpr .rbp = mask false ∧ t.gpr .r8 = off B (slot w a) ∧ t.gpr .r10 = off B (slot w b) ∧
-        t.gpr .rsi = off B (slot w c) ∧ t.mem = s.mem ∧ Keep [.rbp, .r8, .r10, .rsi] s t := by
+    WP isa (.block (([.alu32 .xor .r15 (.reg .r15)] : List Instr) ++ base a .r8 ++ base b .r10 ++ base c .rsi)) s
+      fun t => t.gpr .r15 = mask false ∧ t.gpr .r8 = off B (slot w a) ∧ t.gpr .r10 = off B (slot w b) ∧
+        t.gpr .rsi = off B (slot w c) ∧ t.mem = s.mem ∧ Keep [.r15, .r8, .r10, .rsi] s t := by
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rbp] (Q := fun t => t.gpr .rbp = mask false ∧ t.mem = s.mem) (by xrun) rfl)
+  refine WP.mono (WP.keep [.r15] (Q := fun t => t.gpr .r15 = mask false ∧ t.mem = s.mem) (by xrun) rfl)
     fun s₁ ⟨⟨bp₁, m₁⟩, k₁⟩ => ?_
   have di₁ : s₁.gpr .rdi = B := (k₁.gpr (by decide)).trans h.ws.rdi
   have r9₁ : s₁.gpr .r9 = BitVec.ofNat 64 (8 * (w + 2)) := (k₁.gpr (by decide)).trans h.r9
@@ -69,15 +69,15 @@ theorem bases3_ok {s : State} {B : Addr} {Z w n : Nat} (h : FS B Z w n s) (a b c
     fun t ⟨h10, hsi, mt, kt⟩ => ⟨(kt.gpr (by decide)).trans ((k₂.gpr (by decide)).trans bp₁),
       (kt.gpr (by decide)).trans h8, h10, hsi, by rw [mt, m₂, m₁], ((k₁.trans k₂).trans kt).mono (by decide)⟩
 
-/-- `[c] := [a] - [b]` over `N` words, the borrow in `rbp`. -/
+/-- `[c] := [a] - [b]` over `N` words, the borrow in `r15`. -/
 theorem subN_ok {s : State} {B : Addr} {Z w n N : Nat} (h : FS B Z w n s) {a b c : Nat} (ha : a < 26)
     (hb : b < 26) (hc : c < 26) (hac : a ≠ c) (hbc : b ≠ c) (h12 : s.gpr .r12 = BitVec.ofNat 64 N)
     (hN : 1 ≤ N) (hNw : N ≤ w + 2) :
-    WP isa (seqs [.block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base a .r8 ++ base b .r10 ++ base c .rsi),
-      wordLoop 0 subBody]) s fun t => ∃ cb : Bool, t.gpr .rbp = mask cb ∧
+    WP isa (seqs [.block (([.alu32 .xor .r15 (.reg .r15)] : List Instr) ++ base a .r8 ++ base b .r10 ++ base c .rsi),
+      wordLoop 0 subBody]) s fun t => ∃ cb : Bool, t.gpr .r15 = mask cb ∧
         wv t.mem B (slot w c) N + wv s.mem B (slot w b) N = wv s.mem B (slot w a) N + 2 ^ (64 * N) * cb.toNat ∧
         t.gpr .r8 = off B (slot w a) ∧ t.gpr .rsi = off B (slot w c) ∧
-        Outside B (slot w c) (8 * N) s.mem t.mem ∧ Keep [.rax, .rbp, .r14, .r8, .r10, .rsi] s t := by
+        Outside B (slot w c) (8 * N) s.mem t.mem ∧ Keep [.rax, .r15, .r14, .r8, .r10, .rsi] s t := by
   have hn := h.ws.scr.nowrap
   have sa := slot_far (w := w) hac; have sb := slot_far (w := w) hbc
   have za := h.sl ha; have zb := h.sl hb; have zc := h.sl hc
@@ -146,12 +146,12 @@ theorem top_bit {m : Mem} {B : Addr} {e n : Nat} {x : Int}
       exact hge (by exact_mod_cast this)
     exact ⟨fun h => absurd h ht, fun h => absurd h hx⟩
 
-/-- `isNeg j`: `rbp` the mask of `x < 0`, `[j]` holding `x` in `n + 1` words. -/
+/-- `isNeg j`: `r15` the mask of `x < 0`, `[j]` holding `x` in `n + 1` words. -/
 theorem isNeg_ok {s : State} {B : Addr} {Z w n : Nat} (h : FS B Z w n s) {j : Nat} (hj : j < 26) {x : Int}
     (hc : (wv s.mem B (slot w j) (n + 1) : Int) % 2 ^ (64 * (n + 1)) = x % 2 ^ (64 * (n + 1)))
     (hx1 : -(2 ^ (64 * n) * 2 ^ 63 : Int) ≤ x) (hx2 : x < 2 ^ (64 * n) * 2 ^ 63) :
-    WP isa (.block (isNeg j)) s fun t => t.gpr .rbp = mask (decide (x < 0)) ∧ t.mem = s.mem ∧
-      Keep [.rbx, .rax, .rbp] s t := by
+    WP isa (.block (isNeg j)) s fun t => t.gpr .r15 = mask (decide (x < 0)) ∧ t.mem = s.mem ∧
+      Keep [.rbx, .rax, .r15] s t := by
   have hn := h.ws.scr.nowrap
   have zj := h.sl hj
   have hnw := h.nw
@@ -159,18 +159,18 @@ theorem isNeg_ok {s : State} {B : Addr} {Z w n : Nat} (h : FS B Z w n s) {j : Na
   rw [WP.block_append_iff]
   refine WP.mono (base_ok j (r := .rbx) (by decide) h.ws.rdi h.r9) fun s₁ ⟨bx, m₁, k₁⟩ => ?_
   have hs₁ := h.ws.scr.congr k₁.2.2
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t => t.gpr .rbp = mask (decide (x < 0)) ∧ t.mem = s.mem) (by
+  refine WP.mono (WP.keep [.rax, .r15] (Q := fun t => t.gpr .r15 = mask (decide (x < 0)) ∧ t.mem = s.mem) (by
     xrun [State.ea, ix, addr0 bx ((k₁.gpr (by decide)).trans h.r13),
       hs₁.ld (d := slot w j + 8 * n) (by omega_using [zj, hnw]), m₁, isNeg_mask]
     exact congrArg mask (decide_eq_decide.mpr (top_bit hc hx1 hx2)))
     rfl) fun t ⟨⟨bp, mt⟩, kt⟩ => ⟨bp, by rw [mt], (k₁.trans kt).mono (by decide)⟩
 
-/-- `nonNeg j`: `rbp` the mask of `0 ≤ x`, `[j]` holding `x` in `n + 1` words. -/
+/-- `nonNeg j`: `r15` the mask of `0 ≤ x`, `[j]` holding `x` in `n + 1` words. -/
 theorem nonNeg_ok {s : State} {B : Addr} {Z w n : Nat} (h : FS B Z w n s) {j : Nat} (hj : j < 26) {x : Int}
     (hc : (wv s.mem B (slot w j) (n + 1) : Int) % 2 ^ (64 * (n + 1)) = x % 2 ^ (64 * (n + 1)))
     (hx1 : -(2 ^ (64 * n) * 2 ^ 63 : Int) ≤ x) (hx2 : x < 2 ^ (64 * n) * 2 ^ 63) :
-    WP isa (.block (nonNeg j)) s fun t => t.gpr .rbp = mask (decide (0 ≤ x)) ∧ t.mem = s.mem ∧
-      Keep [.rbx, .rax, .rbp] s t := by
+    WP isa (.block (nonNeg j)) s fun t => t.gpr .r15 = mask (decide (0 ≤ x)) ∧ t.mem = s.mem ∧
+      Keep [.rbx, .rax, .r15] s t := by
   have hn := h.ws.scr.nowrap
   have zj := h.sl hj
   have hnw := h.nw
@@ -178,7 +178,7 @@ theorem nonNeg_ok {s : State} {B : Addr} {Z w n : Nat} (h : FS B Z w n s) {j : N
   rw [WP.block_append_iff]
   refine WP.mono (base_ok j (r := .rbx) (by decide) h.ws.rdi h.r9) fun s₁ ⟨bx, m₁, k₁⟩ => ?_
   have hs₁ := h.ws.scr.congr k₁.2.2
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t => t.gpr .rbp = mask (decide (0 ≤ x)) ∧ t.mem = s.mem) (by
+  refine WP.mono (WP.keep [.rax, .r15] (Q := fun t => t.gpr .r15 = mask (decide (0 ≤ x)) ∧ t.mem = s.mem) (by
     xrun [State.ea, ix, addr0 bx ((k₁.gpr (by decide)).trans h.r13),
       hs₁.ld (d := slot w j + 8 * n) (by omega_using [zj, hnw]), m₁, nonNeg_mask]
     have := top_bit hc hx1 hx2
@@ -187,14 +187,14 @@ theorem nonNeg_ok {s : State} {B : Addr} {Z w n : Nat} (h : FS B Z w n s) {j : N
     rfl) fun t ⟨⟨bp, mt⟩, kt⟩ => ⟨bp, by rw [mt], (k₁.trans kt).mono (by decide)⟩
 
 /-- A selection of `[a] := lt ? [a] : [c]` over `N` words after a block that sets
-the mask (`mk`, writing only `rbx`, `rax`, `rbp`) and the bases. -/
+the mask (`mk`, writing only `rbx`, `rax`, `r15`) and the bases. -/
 theorem selN_ok {s : State} {B : Addr} {Z w n N : Nat} (h : FS B Z w n s) {mk : List Instr} {lt : Bool}
-    (hmk : WP isa (.block mk) s fun t => t.gpr .rbp = mask lt ∧ t.mem = s.mem ∧ Keep [.rbx, .rax, .rbp] s t)
+    (hmk : WP isa (.block mk) s fun t => t.gpr .r15 = mask lt ∧ t.mem = s.mem ∧ Keep [.rbx, .rax, .r15] s t)
     {a c : Nat} (ha : a < 26) (hc : c < 26) (hac : a ≠ c) (h12 : s.gpr .r12 = BitVec.ofNat 64 N)
     (hN : 1 ≤ N) (hNw : N ≤ w + 2) :
     WP isa (seqs [.block (mk ++ base a .r8 ++ base c .rsi), wordLoop 0 selBody]) s fun t =>
       wv t.mem B (slot w a) N = (if lt then wv s.mem B (slot w a) N else wv s.mem B (slot w c) N) ∧
-      Outside B (slot w a) (8 * N) s.mem t.mem ∧ Keep [.rbx, .rax, .rbp, .rdx, .r14, .r8, .rsi] s t := by
+      Outside B (slot w a) (8 * N) s.mem t.mem ∧ Keep [.rbx, .rax, .r15, .rdx, .r14, .r8, .rsi] s t := by
   have hn := h.ws.scr.nowrap
   have sa := slot_far (w := w) hac
   have za := h.sl ha; have zc := h.sl hc
@@ -229,13 +229,13 @@ theorem csubT_ok {s : State} {B : Addr} {Z w n N : Nat} (h : FS B Z w n s) (h12 
       wv u.mem B (slot w aT) N = (if t < p then t else t - p) ∧
       Frm B [(slot w aT, 8 * N), (slot w aS, 8 * N)] s.mem u.mem ∧
       Frm B [(slot w 16, 80 * (w + 2))] s.mem u.mem ∧
-      Keep [.rax, .rbp, .r14, .r8, .r10, .rsi, .rdx] s u := by
+      Keep [.rax, .r15, .r14, .r8, .r10, .rsi, .rdx] s u := by
   have hn := h.ws.scr.nowrap
   have zT := h.sl (show aT < 26 by decide); have zS := h.sl (show aS < 26 by decide)
   have eT : slot w aT = 256 + 23 * (8 * (w + 2)) := slot_eq w 23
   have eS : slot w aS = 256 + 24 * (8 * (w + 2)) := slot_eq w 24
   have hw := h.ws.w2
-  rw [show csubT = [.block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aT .r8 ++ base aP .r10 ++ base aS .rsi),
+  rw [show csubT = [.block (([.alu32 .xor .r15 (.reg .r15)] : List Instr) ++ base aT .r8 ++ base aP .r10 ++ base aS .rsi),
     wordLoop 0 subBody] ++ [wordLoop 0 selBody] from rfl, seqs_append_iff _ _ (by simp) (by simp)]
   refine WP.mono (subN_ok h (a := aT) (b := aP) (c := aS) (by decide) (by decide) (by decide) (by decide)
     (by decide) h12 hN hNw) fun s₁ ⟨cb, bp₁, hv, h8, hsi, o₁, k₁⟩ => ?_
@@ -279,7 +279,7 @@ theorem dbl_ok {s : State} {B : Addr} {Z w n N : Nat} (h : FS B Z w n s) (h12 : 
       u.gpr .r11 = BitVec.ofNat 64 (c - 1) ∧ u.zf = some (decide (c - 1 = 0)) ∧
       Frm B [(slot w aT, 8 * N), (slot w aS, 8 * N)] s.mem u.mem ∧
       Frm B [(slot w 16, 80 * (w + 2))] s.mem u.mem ∧
-      Keep [.rax, .rbp, .r14, .r8, .r10, .rsi, .rdx, .rbx, .r11] s u := by
+      Keep [.rax, .r15, .r14, .r8, .r10, .rsi, .rdx, .rbx, .r11] s u := by
   have hn := h.ws.scr.nowrap
   have zT := h.sl (show aT < 26 by decide)
   have eT : slot w aT = 256 + 23 * (8 * (w + 2)) := slot_eq w 23
@@ -288,7 +288,7 @@ theorem dbl_ok {s : State} {B : Addr} {Z w n N : Nat} (h : FS B Z w n s) (h12 : 
   unfold dbl
   rw [seqs_append_iff _ _ (by simp) (by simp), seqs_append_iff _ _ (by simp) (by simp [csubT])]
   simp only [seqs]
-  refine WP.seq (WP.block_append_iff.mpr (WP.mono (WP.keep [.rbp] (Q := fun t => t.gpr .rbp = mask false ∧
+  refine WP.seq (WP.block_append_iff.mpr (WP.mono (WP.keep [.r15] (Q := fun t => t.gpr .r15 = mask false ∧
     t.mem = s.mem) (by xrun) rfl) fun s₁ ⟨⟨bp₁, m₁⟩, k₁⟩ =>
     WP.mono (base_ok aT (r := .rbx) (by decide) ((k₁.gpr (by decide)).trans h.ws.rdi)
       ((k₁.gpr (by decide)).trans h.r9)) fun s₂ ⟨bx, m₂, k₂⟩ => ?_))
@@ -327,7 +327,7 @@ theorem dblLoop_ok {s : State} {B : Addr} {Z w n : Nat} (h : FS B Z w n s)
       (wv u.mem B (slot w aT) (n + 1) : Int) ≡ t₀ * 2 ^ K [ZMOD p] ∧
       Frm B [(slot w aT, 8 * (n + 1)), (slot w aS, 8 * (n + 1))] s.mem u.mem ∧
       Frm B [(slot w 16, 80 * (w + 2))] s.mem u.mem ∧
-      Keep [.rax, .rbp, .r14, .r8, .r10, .rsi, .rdx, .rbx, .r11] s u := by
+      Keep [.rax, .r15, .r14, .r8, .r10, .rsi, .rdx, .rbx, .r11] s u := by
   have hn := h.ws.scr.nowrap
   have hnw := h.nw
   have eT : slot w aT = 256 + 23 * (8 * (w + 2)) := slot_eq w 23
@@ -346,7 +346,7 @@ theorem dblLoop_ok {s : State} {B : Addr} {Z w n : Nat} (h : FS B Z w n s)
       wv u.mem B (slot w aP) (n + 1) = p ∧
       Frm B [(slot w aT, 8 * (n + 1)), (slot w aS, 8 * (n + 1))] s.mem u.mem ∧
       Frm B [(slot w 16, 80 * (w + 2))] s.mem u.mem ∧
-      Keep [.rax, .rbp, .r14, .r8, .r10, .rsi, .rdx, .rbx, .r11] s u)
+      Keep [.rax, .r15, .r14, .r8, .r10, .rsi, .rdx, .rbx, .r11] s u)
     (fun j u hj1 hjK ⟨hu, u12, u11, tle, tc, up, f₁, F₁, ku⟩ => ?_)
     (fun u ⟨hu, u12, _, tle, tc, _, f₁, F₁, ku⟩ => ⟨hu, u12, tle, by simpa using tc, f₁, F₁, ku⟩) hK
     ⟨h, h12, h11, by rw [ht]; exact htp, by rw [ht, Nat.sub_self, pow_zero, Int.mul_one], hp,

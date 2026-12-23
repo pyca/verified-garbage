@@ -104,30 +104,30 @@ def copyA (o a : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : 
 
 /-! ## Loops over the words -/
 
-/-- `[rbx] := 2 [rbx] + c` with the carry chain in `rbp`. -/
+/-- `[rbx] := 2 [rbx] + c` with the carry chain in `r15`. -/
 def shlBody : List Instr :=
-  [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .adc .rax (.reg .rax), .store (ix .rbx .r14) .rax, cfToRbp]
+  [cfFrom .r15, .mov .rax (.mem (ix .rbx .r14)), .alu .adc .rax (.reg .rax), .store (ix .rbx .r14) .rax, cfTo .r15]
 
-/-- `[rsi] := [r8] - [r10]` with the borrow chain in `rbp` (`subMod`'s). -/
+/-- `[rsi] := [r8] - [r10]` with the borrow chain in `r15` (`subMod`'s). -/
 def subBody : List Instr :=
-  [cfFromRbp, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), .store (ix .rsi .r14) .rax,
-    cfToRbp]
+  [cfFrom .r15, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), .store (ix .rsi .r14) .rax,
+    cfTo .r15]
 
-/-- `[r8] := rbp ? [r8] : [rsi]`. -/
+/-- `[r8] := r15 ? [r8] : [rsi]`. -/
 def selBody : List Instr :=
   [.mov .rax (.mem (ix .r8 .r14)), .mov .rdx (.mem (ix .rsi .r14)), .alu .xor .rax (.reg .rdx),
-    .alu .and .rax (.reg .rbp), .alu .xor .rax (.reg .rdx), .store (ix .r8 .r14) .rax]
+    .alu .and .rax (.reg .r15), .alu .xor .rax (.reg .rdx), .store (ix .r8 .r14) .rax]
 
-/-- `[rsi] := [r8] - ([r10] & r15)` with the borrow chain in `rbp`. -/
+/-- `[rsi] := [r8] - ([r10] & r15)` with the borrow chain in `rcx`. -/
 def subMBody : List Instr :=
-  [.mov .rax (.mem (ix .r10 .r14)), .alu .and .rax (.reg .r15), .mov .rdx (.mem (ix .r8 .r14)), cfFromRbp,
-    .alu .sbb .rdx (.reg .rax), .store (ix .rsi .r14) .rdx, cfToRbp]
+  [.mov .rax (.mem (ix .r10 .r14)), .alu .and .rax (.reg .r15), .mov .rdx (.mem (ix .r8 .r14)), cfFrom .rcx,
+    .alu .sbb .rdx (.reg .rax), .store (ix .rsi .r14) .rdx, cfTo .rcx]
 
-/-- `[rbx] := ([r10] & r15) + [r8]` with the carry chain in `rbp`
+/-- `[rbx] := ([r10] & r15) + [r8]` with the carry chain in `rcx`
 (`subModArr`'s second loop). -/
 def addMBody : List Instr :=
-  [.mov .rax (.mem (ix .r10 .r14)), .alu .and .rax (.reg .r15), cfFromRbp, .alu .adc .rax (.mem (ix .r8 .r14)),
-    .store (ix .rbx .r14) .rax, cfToRbp]
+  [.mov .rax (.mem (ix .r10 .r14)), .alu .and .rax (.reg .r15), cfFrom .rcx, .alu .adc .rax (.mem (ix .r8 .r14)),
+    .store (ix .rbx .r14) .rax, cfTo .rcx]
 
 /-- `[rsi] := [r8] / 2`, word `i` from words `i` and `i + 1` of `[r8]` (the
 low bit of word `i + 1` added as the top bit of word `i`). -/
@@ -142,33 +142,33 @@ def cswapBody : List Instr :=
     .store (ix .rbx .r14) .rdx, .mov .rdx (.mem (ix .r10 .r14)), .alu .xor .rdx (.reg .rax),
     .store (ix .r10 .r14) .rdx]
 
-/-- `rbp |= [rbx] ^ [r10]`. -/
+/-- `r15 |= [rbx] ^ [r10]`. -/
 def xorBody : List Instr :=
-  [.mov .rax (.mem (ix .rbx .r14)), .alu .xor .rax (.mem (ix .r10 .r14)), .alu .or .rbp (.reg .rax)]
+  [.mov .rax (.mem (ix .rbx .r14)), .alu .xor .rax (.mem (ix .r10 .r14)), .alu .or .r15 (.reg .rax)]
 
 /-! ## Division -/
 
 /-- `([r], [q]) := 2 ([r], [q])`, `[r]` over `w + 1` words (`r12` left at
 `w + 1`). -/
 def divShiftP (iQ iR : Nat) : List (Prog isa) := [
-  .block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base iQ .rbx),
+  .block (([.alu32 .xor .r15 (.reg .r15)] : List Instr) ++ base iQ .rbx),
   wordLoop 0 shlBody,
   .block (base iR .rbx ++ ([.alu .add .r12 (.imm 1)] : List Instr)),
   wordLoop 0 shlBody]
 
 /-- `[t] := [r] - [d]` over `w + 1` words, then `[r] := [t]` if it does not
-borrow, `rbp` the mask of the borrow. -/
+borrow, `r15` the mask of the borrow. -/
 def divSubP (iR iD iT : Nat) : List (Prog isa) := [
-  .block (([.alu .sub .r12 (.imm 1), .alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base iR .r8 ++ base iD .r10 ++ base iT .rsi),
+  .block (([.alu .sub .r12 (.imm 1), .alu32 .xor .r15 (.reg .r15)] : List Instr) ++ base iR .r8 ++ base iD .r10 ++ base iT .rsi),
   wordLoop 0 subBody,
-  .block [.mov .rax (.mem (ix .r8 .r12)), cfFromRbp, .alu .sbb .rax (.imm 0), .store (ix .rsi .r12) .rax, cfToRbp,
+  .block [.mov .rax (.mem (ix .r8 .r12)), cfFrom .r15, .alu .sbb .rax (.imm 0), .store (ix .rsi .r12) .rax, cfTo .r15,
     .alu .add .r12 (.imm 1)],
   wordLoop 0 selBody]
 
 /-- `[q] += 1` if it did not borrow, `r12 := w`, and the step counter `r13`
 against `r11`. -/
 def divBitP (iQ : Nat) : List Instr :=
-  ([.alu .sub .r12 (.imm 1), .mov .rax (.reg .rbp), .alu .add .rax (.imm 1)] : List Instr) ++ base iQ .rbx ++
+  ([.alu .sub .r12 (.imm 1), .mov .rax (.reg .r15), .alu .add .rax (.imm 1)] : List Instr) ++ base iQ .rbx ++
     ([.mov .rdx (.mem (at0 .rbx)), .alu .add .rdx (.reg .rax), .store (at0 .rbx) .rdx,
       .alu .add .r13 (.imm 1), .alu .cmp .r13 (.reg .r11)] : List Instr)
 
@@ -191,9 +191,9 @@ def countP : List Instr := [.alu .add .r13 (.imm 1), .alu .cmp .r13 (.reg .r11)]
 
 /-! ## Masks -/
 
-/-- `rbp = 0` iff `[a] = [b]` over `w` words. -/
+/-- `r15 = 0` iff `[a] = [b]` over `w` words. -/
 def eqA (a b : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
-  [.block (ws ++ base a .rbx ++ base b .r10 ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)), sh "vg_rsa_xor_words" (wordLoop 0 xorBody)]
+  [.block (ws ++ base a .rbx ++ base b .r10 ++ ([.alu32 .xor .r15 (.reg .r15)] : List Instr)), sh "vg_rsa_xor_words" (wordLoop 0 xorBody)]
 
 /-- `[j] := 1`, for `[j] = 0`. -/
 def setOneA (j : Nat) : List Instr := ws ++ base j .rbx ++ ([.mov32 .rax (.imm 1), .store (at0 .rbx) .rax] : List Instr)
@@ -289,7 +289,7 @@ def wa (k : Nat) (r : Reg) : List Instr :=
 /-- `g := a + (m if a is even)` over `w + 1` words, from `a` in `aT` and `m` in `aP`. -/
 def gInit (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) := [
   .block (wsR ++ base aT .r8 ++ ([.mov .rax (.mem (at0 .r8)), .alu .and .rax (.imm 1), .alu .sub .rax (.imm 1),
-    .mov .r15 (.reg .rax), .alu .add .r12 (.imm 1), .alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aG .rbx ++
+    .mov .r15 (.reg .rax), .alu .add .r12 (.imm 1), .alu32 .xor .rcx (.reg .rcx)] : List Instr) ++ base aG .rbx ++
     base aP .r10),
   sh "vg_rsa_addm_words" (wordLoop 0 addMBody)]
 
@@ -480,24 +480,24 @@ def unwin : List Instr :=
 /-- `r12 := n + 1`. -/
 def countN : List Instr := [.mov .r12 (.reg .r13), .alu .add .r12 (.imm 1)]
 
-/-- `rbp` the mask of `[j] ≥ 0` (its word `n`'s top bit clear). -/
+/-- `r15` the mask of `[j] ≥ 0` (its word `n`'s top bit clear). -/
 def nonNeg (j : Nat) : List Instr :=
   base j .rbx ++ ([.mov .rax (.mem (ix .rbx .r13)), .shift .shr .rax 63, .alu .sub .rax (.imm 1),
-    .mov .rbp (.reg .rax)] : List Instr)
+    .mov .r15 (.reg .rax)] : List Instr)
 
-/-- `rbp` the mask of `[j] < 0` (its word `n`'s top bit set). -/
+/-- `r15` the mask of `[j] < 0` (its word `n`'s top bit set). -/
 def isNeg (j : Nat) : List Instr :=
-  base j .rbx ++ ([.mov .rax (.mem (ix .rbx .r13)), .shift .shr .rax 63, .alu32 .xor .rbp (.reg .rbp),
-    .alu .sub .rbp (.reg .rax)] : List Instr)
+  base j .rbx ++ ([.mov .rax (.mem (ix .rbx .r13)), .shift .shr .rax 63, .alu32 .xor .r15 (.reg .r15),
+    .alu .sub .r15 (.reg .rax)] : List Instr)
 
 /-- `[t] := [t] - m` if that does not borrow (`n + 1` words). -/
 def csubT (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
-  [.block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aT .r8 ++ base aP .r10 ++ base aS .rsi), sh "vg_rsa_sub_words" (wordLoop 0 subBody),
+  [.block (([.alu32 .xor .r15 (.reg .r15)] : List Instr) ++ base aT .r8 ++ base aP .r10 ++ base aS .rsi), sh "vg_rsa_sub_words" (wordLoop 0 subBody),
     sh "vg_rsa_select_words" (wordLoop 0 selBody)]
 
 /-- `[t] := 2 [t] mod m`. -/
 def dbl : Prog isa :=
-  seqs ([.block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aT .rbx), wordLoop 0 shlBody] ++ csubT ++
+  seqs ([.block (([.alu32 .xor .r15 (.reg .r15)] : List Instr) ++ base aT .rbx), wordLoop 0 shlBody] ++ csubT ++
     [.block [.alu .sub .r11 (.imm 1)]])
 
 /-- The end: `t := a mod m` (`a + m` if `a < 0`, less `m` if not below
@@ -508,14 +508,14 @@ it), `t := m - t` if `f < 0`, `5 B` doublings and a last subtraction, so
 def finish (iV iX₂ : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) := [
   .block unwin, zeroI aT sh,
   .block (countN ++ base aA .r8 ++ ([.mov .rax (.mem (ix .r8 .r13)), .shift .shr .rax 63, .alu32 .xor .r15 (.reg .r15),
-    .alu .sub .r15 (.reg .rax), .alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aT .rbx ++ base aP .r10),
+    .alu .sub .r15 (.reg .rax), .alu32 .xor .rcx (.reg .rcx)] : List Instr) ++ base aT .rbx ++ base aP .r10),
   sh "vg_rsa_addm_words" (wordLoop 0 addMBody)] ++ csubT sh ++ [
-  .block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aP .r8 ++ base aT .r10 ++ base aS .rsi), sh "vg_rsa_sub_words" (wordLoop 0 subBody),
+  .block (([.alu32 .xor .r15 (.reg .r15)] : List Instr) ++ base aP .r8 ++ base aT .r10 ++ base aS .rsi), sh "vg_rsa_sub_words" (wordLoop 0 subBody),
   .block (nonNeg aF ++ base aT .r8 ++ base aS .rsi), sh "vg_rsa_select_words" (wordLoop 0 selBody),
   .block [.mov .r11 (.reg .r13), .shift .shl .r11 4, .alu .sub .r11 (.reg .r13), .alu .add .r11 (.imm 10)],
   .loop dbl .ne] ++ csubT sh ++ [
   zeroI aA sh,
-  .block (countN ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aA .r8 ++ base aF .r10 ++ base aS .rsi),
+  .block (countN ++ ([.alu32 .xor .r15 (.reg .r15)] : List Instr) ++ base aA .r8 ++ base aF .r10 ++ base aS .rsi),
   sh "vg_rsa_sub_words" (wordLoop 0 subBody),
   .block (isNeg aF ++ base aA .r8 ++ base aF .rsi), sh "vg_rsa_select_words" (wordLoop 0 selBody),
   .block (nonNeg aF ++ base aA .r8 ++ base aS .rsi), sh "vg_rsa_select_words" (wordLoop 0 selBody),
@@ -527,12 +527,12 @@ for a caller that scales `t` by `2^(5 B)` itself. -/
 def finishS (iV iX₂ : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) := [
   .block unwin, zeroI aT sh,
   .block (countN ++ base aA .r8 ++ ([.mov .rax (.mem (ix .r8 .r13)), .shift .shr .rax 63, .alu32 .xor .r15 (.reg .r15),
-    .alu .sub .r15 (.reg .rax), .alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aT .rbx ++ base aP .r10),
+    .alu .sub .r15 (.reg .rax), .alu32 .xor .rcx (.reg .rcx)] : List Instr) ++ base aT .rbx ++ base aP .r10),
   sh "vg_rsa_addm_words" (wordLoop 0 addMBody)] ++ csubT sh ++ [
-  .block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aP .r8 ++ base aT .r10 ++ base aS .rsi), sh "vg_rsa_sub_words" (wordLoop 0 subBody),
+  .block (([.alu32 .xor .r15 (.reg .r15)] : List Instr) ++ base aP .r8 ++ base aT .r10 ++ base aS .rsi), sh "vg_rsa_sub_words" (wordLoop 0 subBody),
   .block (nonNeg aF ++ base aT .r8 ++ base aS .rsi), sh "vg_rsa_select_words" (wordLoop 0 selBody)] ++ csubT sh ++ [
   zeroI aA sh,
-  .block (countN ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aA .r8 ++ base aF .r10 ++ base aS .rsi),
+  .block (countN ++ ([.alu32 .xor .r15 (.reg .r15)] : List Instr) ++ base aA .r8 ++ base aF .r10 ++ base aS .rsi),
   sh "vg_rsa_sub_words" (wordLoop 0 subBody),
   .block (isNeg aF ++ base aA .r8 ++ base aF .rsi), sh "vg_rsa_select_words" (wordLoop 0 selBody),
   .block (nonNeg aF ++ base aA .r8 ++ base aS .rsi), sh "vg_rsa_select_words" (wordLoop 0 selBody),
@@ -541,7 +541,7 @@ def finishS (iV iX₂ : Nat) (sh : String → Prog isa → Prog isa := fun _ c =
 /-- The end of the GCD alone: `[v] = |f|`. -/
 def finishG (iV : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) := [
   .block unwin, zeroI aA sh,
-  .block (countN ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aA .r8 ++ base aF .r10 ++ base aS .rsi),
+  .block (countN ++ ([.alu32 .xor .r15 (.reg .r15)] : List Instr) ++ base aA .r8 ++ base aF .r10 ++ base aS .rsi),
   sh "vg_rsa_sub_words" (wordLoop 0 subBody),
   .block (isNeg aF ++ base aA .r8 ++ base aF .rsi), sh "vg_rsa_select_words" (wordLoop 0 selBody),
   .block (nonNeg aF ++ base aA .r8 ++ base aS .rsi), sh "vg_rsa_select_words" (wordLoop 0 selBody),
@@ -791,9 +791,9 @@ def head : List Instr :=
 /-- The constant array `aC` (9): zero, or one. -/
 def aC : Nat := 9
 
-/-- The mask of `rbp = 0` and'ed into `sMask`. -/
+/-- The mask of `r15 = 0` and'ed into `sMask`. -/
 def andZero : List Instr :=
-  [.alu .cmp .rbp (.imm 1), .alu .sbb .rbp (.reg .rbp), .alu .and .rbp (.mem (hdr sMask)), .store (hdr sMask) .rbp]
+  [.alu .cmp .r15 (.imm 1), .alu .sbb .r15 (.reg .r15), .alu .and .r15 (.mem (hdr sMask)), .store (hdr sMask) .r15]
 
 /-- The factors' bases and widths for `mulRows`, `⌈p_len / 8⌉` rows of `⌈q_len / 8⌉`
 words, and the product's base. The product occupies arrays 2 and 3, leaving the factors

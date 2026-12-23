@@ -132,30 +132,30 @@ def zeros (st : Nat) : Prog isa := seqs [zeroOut kNo kNl, zeroOut kDo kNl, zeroO
 
 /-! ## Masks -/
 
-/-- `rbp := ` the mask of `[a] < [b]` over `W` words (the borrow of
+/-- `r15 := ` the mask of `[a] < [b]` over `W` words (the borrow of
 `[a] - [b]`). -/
 def ltA (a b : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
-  [.block (ws ++ base a .rbx ++ base b .r10 ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)),
-    sh "vg_rsa_lt_words" (wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp])]
+  [.block (ws ++ base a .rbx ++ base b .r10 ++ ([.alu32 .xor .r15 (.reg .r15)] : List Instr)),
+    sh "vg_rsa_lt_words" (wordLoop 0 [cfFrom .r15, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfTo .r15])]
 
-/-- `rbp := ` the mask of `rbp = 0`. -/
-def isZero : List Instr := [.alu .cmp .rbp (.imm 1), .alu .sbb .rbp (.reg .rbp)]
+/-- `r15 := ` the mask of `r15 = 0`. -/
+def isZero : List Instr := [.alu .cmp .r15 (.imm 1), .alu .sbb .r15 (.reg .r15)]
 
-/-- `rbp := ` the mask of `[a] = [b]` over `W` words. -/
+/-- `r15 := ` the mask of `[a] = [b]` over `W` words. -/
 def eqMask (a b : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) := eqA a b sh ++ ([.block isZero] : List (Prog isa))
 
 /-- `[aC] := x`, a word, over `W + 2` words. -/
 def constA (x : BitVec 32) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
   [zeroA aC sh, sh ("vg_rsa_key_const_" ++ num x.toNat) (.block (ws ++ base aC .rbx ++ ([.mov32 .rax (.imm x), .store (at0 .rbx) .rax] : List Instr)))]
 
-/-- `[j] := rbp ? [j] : [aC]` over `W` words. -/
+/-- `[j] := r15 ? [j] : [aC]` over `W` words. -/
 def selC (j : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
   [.block (ws ++ base j .r8 ++ base aC .rsi), sh "vg_rsa_select_words" (wordLoop 0 selBody)]
 
 /-- `[o] := [a] - ([aC] & r15)` over `W` words (no borrow out, for `r15` 0
 or `[aC] ≤ [a]`). -/
 def subC (o a : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
-  [.block (ws ++ base a .r8 ++ base aC .r10 ++ base o .rsi ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)),
+  [.block (ws ++ base a .r8 ++ base aC .r10 ++ base o .rsi ++ ([.alu32 .xor .rcx (.reg .rcx)] : List Instr)),
       sh "vg_rsa_subm_words" (wordLoop 0 subMBody)]
 
 /-- `rax := ` the mask of `[j]` odd. -/
@@ -167,14 +167,14 @@ def oddMask (j : Nat) : List Instr :=
 
 /-- `p` and `q` swapped under the mask of `p < q`. -/
 def order (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
-  ltA aPa aQa sh ++ ([.block [.mov .r15 (.reg .rbp)], sh "vg_rsa_cswap_words" (wordLoop 0 cswapBody)] : List (Prog isa))
+  ltA aPa aQa sh ++ ([sh "vg_rsa_cswap_words" (wordLoop 0 cswapBody)] : List (Prog isa))
 
 /-- `[o] := [j] - 1`, or 0 for `[j] = 0`: `[j]` minus the mask of
 `[j] ≠ 0` and'ed with `[aC] = 1`. -/
 def decTo (o j : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
   [zeroA o sh, copyA o j sh] ++ constA 0 sh ++ eqMask j aC sh ++
-    ([.block [.mov .r15 (.reg .rbp), .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa)) ++ constA 1 sh ++
-    ([.block (ws ++ base o .r8 ++ base aC .r10 ++ base o .rsi ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)),
+    ([.block [.alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa)) ++ constA 1 sh ++
+    ([.block (ws ++ base o .r8 ++ base aC .r10 ++ base o .rsi ++ ([.alu32 .xor .rcx (.reg .rcx)] : List Instr)),
         sh "vg_rsa_subm_words" (wordLoop 0 subMBody)] : List (Prog isa))
 
 /-! ## `lcm(p − 1, q − 1)` -/
@@ -189,7 +189,7 @@ def phi (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa
 space). -/
 def halfIf (j : Nat) : List (Prog isa) :=
   [.block (ws ++ base j .r8 ++ base aT .rsi), wordLoop 0 shrBody,
-    .block (([.mov .rbp (.mem (hdr sMo)), .alu .xor .rbp (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++ base j .r8 ++
+    .block (([.mov .r15 (.mem (hdr sMo)), .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++ base j .r8 ++
       base aT .rsi),
     wordLoop 0 selBody]
 
@@ -211,12 +211,12 @@ def gcdUV (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) (sh : Str
     base aU .rbx ++
       base aV .r10),
     sh "vg_rsa_cswap_words" (wordLoop 0 cswapBody)] : List (Prog isa)) ++
-  constA 2 sh ++ ltA aV aC sh ++ ([.block [.store (hdr kOk) .rbp,
-      .alu .xor .rbp (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa)) ++
+  constA 2 sh ++ ltA aV aC sh ++ ([.block [.store (hdr kOk) .r15,
+      .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa)) ++
   constA 3 sh ++ selC aV sh ++
   [zeroA aM sh, copyA aM aV sh, inverseK kHalf aU aV aX₂ aM inv] ++
-  constA 1 sh ++ ([.block [.mov .rbp (.mem (hdr kOk)),
-      .alu .xor .rbp (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa)) ++ selC aV sh
+  constA 1 sh ++ ([.block [.mov .r15 (.mem (hdr kOk)),
+      .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa)) ++ selC aV sh
 
 /-- `[aL] := lcm(p − 1, q − 1)`. -/
 def lcmPart (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
@@ -230,20 +230,20 @@ def loadEv (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog 
 
 /-- `kOk := ` the mask of `L ≥ 2`. -/
 def lGe2 (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
-  constA 2 sh ++ ltA aL aC sh ++ ([.block [.alu .xor .rbp (.imm (BitVec.ofInt 32 (-1))),
-      .store (hdr kOk) .rbp]] : List (Prog isa))
+  constA 2 sh ++ ltA aL aC sh ++ ([.block [.alu .xor .r15 (.imm (BitVec.ofInt 32 (-1))),
+      .store (hdr kOk) .r15]] : List (Prog isa))
 
 /-- `e = 0`: no inverse. -/
 def dZero : List Instr := [.alu32 .xor .rax (.reg .rax), .store (hdr kOk) .rax]
 
 /-- `e = 1`: `d = 1`, for `L ≠ 1`. -/
 def dOne (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
-  constA 1 sh ++ eqMask aL aC sh ++ ([.block [.alu .xor .rbp (.imm (BitVec.ofInt 32 (-1))), .store (hdr kOk) .rbp],
+  constA 1 sh ++ eqMask aL aC sh ++ ([.block [.alu .xor .r15 (.imm (BitVec.ofInt 32 (-1))), .store (hdr kOk) .r15],
     zeroA aDd sh, .block (setOneA aDd)] : List (Prog isa))
 
 /-- `kOk &= ` the mask of `[aV] = 1`. -/
 def gcdIsOne (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
-  constA 1 sh ++ eqMask aV aC sh ++ ([.block [.alu .and .rbp (.mem (hdr kOk)), .store (hdr kOk) .rbp]] : List (Prog isa))
+  constA 1 sh ++ eqMask aV aC sh ++ ([.block [.alu .and .r15 (.mem (hdr kOk)), .store (hdr kOk) .r15]] : List (Prog isa))
 
 /-- `e` odd, at least 3: `L = e Q + R`, `x = R⁻¹ mod e`, `t = e − x`, then
 `d = Q t + c` with `c = (1 + R t) e⁻¹ mod 2⁶⁴`. -/
@@ -263,15 +263,15 @@ def dOdd (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) (sh : Stri
 def dEven (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
   loadEv sh ++
   -- `[aM] := L`, or 1 for `L = 0`.
-  [zeroA aM sh, copyA aM aL sh] ++ constA 0 sh ++ eqMask aL aC sh ++ ([.block [.mov .r15 (.reg .rbp)]] : List (Prog isa)) ++
+  [zeroA aM sh, copyA aM aL sh] ++ constA 0 sh ++ eqMask aL aC sh ++
     constA 1 sh ++
   ([.block (ws ++ base aM .rbx ++ base aC .r10 ++ ([.mov .rax (.mem (at0 .rbx)), .mov .rdx (.reg .r15),
       .alu .and .rdx (.imm 1), .alu .or .rax (.reg .rdx), .store (at0 .rbx) .rax] : List Instr)),
     zeroA aQt sh, copyA aQt aE sh, divmod aQt aR aM aT, zeroA aU sh, copyA aU aR sh] : List (Prog isa)) ++
   -- `kOk := ` the mask of `L` odd and at least 3; `[aM] := L`, or 3.
   constA 3 sh ++ ltA aL aC sh ++
-  ([.block (([.mov .rcx (.reg .rbp), .alu .xor .rcx (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++ oddMask aL ++
-      ([.alu .and .rax (.reg .rcx), .store (hdr kOk) .rax, .mov .rbp (.reg .rax)] : List Instr)),
+  ([.block (([.mov .rcx (.reg .r15), .alu .xor .rcx (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++ oddMask aL ++
+      ([.alu .and .rax (.reg .rcx), .store (hdr kOk) .rax, .mov .r15 (.reg .rax)] : List Instr)),
     zeroA aM sh, copyA aM aL sh] : List (Prog isa)) ++ selC aM sh ++
   [inverse aU aV aX₂ aM inv] ++ gcdIsOne sh ++
   [zeroA aDd sh, copyA aDd aX₂ sh]
@@ -286,26 +286,26 @@ def dPart (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) (sh : Str
 
 /-! ## The key -/
 
-/-- `rbp := kOk & ` the mask of `d ≤ 2^(64 w)` (`d < 2^(64 w) + 1`). -/
+/-- `r15 := kOk & ` the mask of `d ≤ 2^(64 w)` (`d < 2^(64 w) + 1`). -/
 def smallMask (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
   constA 1 sh ++
   ([.block (ws ++ base aC .rbx ++ ([.mov .rax (.reg .r12), .shift .shr .rax 1, .mov32 .rdx (.imm 1),
       .store (ix .rbx .rax) .rdx] : List Instr))] : List (Prog isa)) ++
-  ltA aDd aC sh ++ ([.block [.alu .and .rbp (.mem (hdr kOk)), .alu .test .rbp (.reg .rbp)]] : List (Prog isa))
+  ltA aDd aC sh ++ ([.block [.alu .and .r15 (.mem (hdr kOk)), .alu .test .r15 (.reg .r15)]] : List (Prog isa))
 
 /-- `qInv` into `aX₂` (modulo `p`, or 3 for a `p` not odd and at least 3)
 and `kOk &= ` the mask of `gcd(q, p) = 1`. -/
 def qinvPart (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
   [zeroA aU sh, copyA aU aQa sh] ++ constA 3 sh ++ ltA aPa aC sh ++
-  ([.block (([.mov .rcx (.reg .rbp), .alu .xor .rcx (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++ oddMask aPa ++
-      ([.alu .and .rax (.reg .rcx), .mov .rbp (.reg .rax)] : List Instr)),
+  ([.block (([.mov .rcx (.reg .r15), .alu .xor .rcx (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++ oddMask aPa ++
+      ([.alu .and .rax (.reg .rcx), .mov .r15 (.reg .rax)] : List Instr)),
     zeroA aM sh, copyA aM aPa sh] : List (Prog isa)) ++ selC aM sh ++ [inverseK kHalf aU aV aX₂ aM inv] ++
-  constA 1 sh ++ eqMask aV aC sh ++ ([.block [.alu .and .rbp (.mem (hdr kOk)), .store (hdr kOk) .rbp]] : List (Prog isa))
+  constA 1 sh ++ eqMask aV aC sh ++ ([.block [.alu .and .r15 (.mem (hdr kOk)), .store (hdr kOk) .r15]] : List (Prog isa))
 
 /-- `[aM] := [j]`, or 1 for `[j] = 0`. -/
 def divisorOf (j : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
   [zeroA aM sh, copyA aM j sh] ++ constA 0 sh ++ eqMask j aC sh ++
-  ([.block (ws ++ base aM .rbx ++ ([.mov .rax (.mem (at0 .rbx)), .alu .and .rbp (.imm 1), .alu .or .rax (.reg .rbp),
+  ([.block (ws ++ base aM .rbx ++ ([.mov .rax (.mem (at0 .rbx)), .alu .and .r15 (.imm 1), .alu .or .rax (.reg .r15),
       .store (at0 .rbx) .rax] : List Instr))] : List (Prog isa))
 
 /-- `dP` into `aX₁` and `dQ` into `aV`. -/

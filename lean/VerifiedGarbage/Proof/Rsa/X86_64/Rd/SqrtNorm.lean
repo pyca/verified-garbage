@@ -31,21 +31,21 @@ open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X
 
 /-! ## A stage -/
 
-/-- `testX`'s setup: the base of `X`'s top `c` of `2 h` words, `rbp := 0`, `r12 := c`. -/
+/-- `testX`'s setup: the base of `X`'s top `c` of `2 h` words, `r15 := 0`, `r12 := c`. -/
 theorem testXHd_ok {s : State} {B : Addr} {Z W h : Nat} (hw : Ws s B Z W) (hwh : W = 2 * h + 4) {c : Nat}
     (hc : c ≤ 2 * h) (hc128 : c ≤ 128) :
     WP isa (.block (ws ++ base sqZ .rbx ++ ([.mov .rax (.reg .r12), .alu .sub .rax (.imm (BitVec.ofNat 32 (c + 4))),
-      .shift .shl .rax 3, .alu .add .rbx (.reg .rax), .alu32 .xor .rbp (.reg .rbp),
+      .shift .shl .rax 3, .alu .add .rbx (.reg .rax), .alu32 .xor .r15 (.reg .r15),
       .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr))) s
-      fun t => t.gpr .rbx = off B (slot W sqZ + 8 * (2 * h - c)) ∧ t.gpr .rbp = 0 ∧ t.gpr .r12 = BitVec.ofNat 64 c ∧
-        t.mem = s.mem ∧ Keep [.r12, .r9, .rbx, .rbp, .rax] s t := by
+      fun t => t.gpr .rbx = off B (slot W sqZ + 8 * (2 * h - c)) ∧ t.gpr .r15 = 0 ∧ t.gpr .r12 = BitVec.ofNat 64 c ∧
+        t.mem = s.mem ∧ Keep [.r12, .r9, .rbx, .r15, .rax] s t := by
   have hw2 := hw.w2
   rw [List.append_assoc, WP.block_append_iff]
   refine WP.mono hw.ws_ok fun s₁ ⟨h12, h9, m₁, k₁⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (base_ok sqZ (r := .rbx) (by decide) ((k₁.gpr (by decide)).trans hw.rdi) h9) fun s₂ ⟨hbx, m₂, k₂⟩ => ?_
-  refine WP.mono (WP.keep [.r12, .rbx, .rbp, .rax] (Q := fun t => t.gpr .rbx = off B (slot W sqZ + 8 * (2 * h - c)) ∧
-      t.gpr .rbp = 0 ∧ t.gpr .r12 = BitVec.ofNat 64 c ∧ t.mem = s₂.mem) (by
+  refine WP.mono (WP.keep [.r12, .rbx, .r15, .rax] (Q := fun t => t.gpr .rbx = off B (slot W sqZ + 8 * (2 * h - c)) ∧
+      t.gpr .r15 = 0 ∧ t.gpr .r12 = BitVec.ofNat 64 c ∧ t.mem = s₂.mem) (by
     obtain shv : (1 ≤ 3 ∧ 3 ≤ 63) = True := eq_true ⟨by decide, by decide⟩
     xrun [(k₂.gpr (by decide) : s₂.gpr .r12 = _), h12, sx_ofNat (show c + 4 < 2 ^ 31 by omega_arith), hbx, shv,
       setW32 (show c < 2 ^ 32 by omega_arith), ofNat_sub64 (show c + 4 ≤ W by omega_arith) (by omega_arith),
@@ -58,7 +58,7 @@ theorem testX_ok {s : State} {B : Addr} {Z W h : Nat} (hw : Ws s B Z W) (hwh : W
     (hc1 : 1 ≤ c) (hc : c ≤ 2 * h) (hc128 : c ≤ 128) :
     WP isa (seqs (testX c)) s fun t =>
       t.mem = s.mem.writeW (off B (8 * sB2)) (mask (!decide (wv s.mem B (slot W sqZ + 8 * (2 * h - c)) c = 0))) ∧
-      Keep [.r12, .r9, .rbx, .rbp, .rax, .r14] s t := by
+      Keep [.r12, .r9, .rbx, .r15, .rax, .r14] s t := by
   have hn := hw.scr.nowrap
   obtain sj := hw.sl (j := sqZ) (by decide)
   have hw2 := hw.w2
@@ -302,33 +302,33 @@ theorem topX_ok {s : State} {B : Addr} {Z W h : Nat} (hw : Ws s B Z W) (hwh : W 
     rfl) rfl) fun t ⟨m₃, k₃⟩ => ?_
   exact ⟨by rw [m₃, m₂, m₁], ((k₁.trans k₂).trans k₃).mono (by simp)⟩
 
-/-- The zero test's setup: `rbx := [sqZ]`, `rbp := 0`, `r12 := W`. -/
+/-- The zero test's setup: `rbx := [sqZ]`, `r15 := 0`, `r12 := W`. -/
 theorem orXHd_ok {s : State} {B : Addr} {Z W : Nat} (hw : Ws s B Z W) :
-    WP isa (.block (ws ++ base sqZ .rbx ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr))) s fun t =>
-      t.gpr .rbx = off B (slot W sqZ) ∧ t.gpr .rbp = 0 ∧ t.gpr .r12 = BitVec.ofNat 64 W ∧ t.mem = s.mem ∧
-        Keep [.r12, .r9, .rbx, .rbp] s t := by
+    WP isa (.block (ws ++ base sqZ .rbx ++ ([.alu32 .xor .r15 (.reg .r15)] : List Instr))) s fun t =>
+      t.gpr .rbx = off B (slot W sqZ) ∧ t.gpr .r15 = 0 ∧ t.gpr .r12 = BitVec.ofNat 64 W ∧ t.mem = s.mem ∧
+        Keep [.r12, .r9, .rbx, .r15] s t := by
   rw [List.append_assoc, WP.block_append_iff]
   refine WP.mono hw.ws_ok fun s₁ ⟨h12, h9, m₁, k₁⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (base_ok sqZ (r := .rbx) (by decide) ((k₁.gpr (by decide)).trans hw.rdi) h9) fun s₂ ⟨hbx, m₂, k₂⟩ => ?_
-  refine WP.mono (WP.keep [.rbp] (Q := fun t => t.gpr .rbp = 0 ∧ t.mem = s₂.mem) (by xrun) rfl)
+  refine WP.mono (WP.keep [.r15] (Q := fun t => t.gpr .r15 = 0 ∧ t.mem = s₂.mem) (by xrun) rfl)
     fun t ⟨⟨a1, m₃⟩, k₃⟩ => ?_
   exact ⟨(k₃.gpr (by decide)).trans hbx, a1, (k₃.gpr (by decide)).trans ((k₂.gpr (by decide)).trans h12),
     by rw [m₃, m₂, m₁], ((k₁.trans k₂).trans k₃).mono (by simp)⟩
 
 /-- `zeroX`: `sZ := [z]` (`z ↔ rbp = 0`), `X[0] := X[0] | z`, `K := 0`. -/
 theorem zeroX_ok {s : State} {B : Addr} {Z W : Nat} (hw : Ws s B Z W) {z : Prop} [Decidable z]
-    (hz : s.gpr .rbp = 0 ↔ z) :
+    (hz : s.gpr .r15 = 0 ↔ z) :
     WP isa (.block zeroX) s fun t =>
       t.mem = ((s.mem.writeW (off B (8 * sZ)) (mask (decide z))).writeW (off B (slot W sqZ))
         (word s.mem B (slot W sqZ) ||| (mask (decide z) &&& 1))).writeW (off B (8 * sK2)) (0 : BitVec 64) ∧
-      Keep [.r12, .r9, .rbx, .rbp, .rax] s t := by
+      Keep [.r12, .r9, .rbx, .r15, .rax] s t := by
   have hn := hw.scr.nowrap
   have h256 := hw.h256
   have hZ := hw.hZ
   rw [slotE] at hZ
   have slZ : slot W sqZ = 256 + 7 * (8 * (W + 2)) := rfl
-  obtain e : decide (s.gpr .rbp = 0) = decide z := by
+  obtain e : decide (s.gpr .r15 = 0) = decide z := by
     by_cases hz' : z
     · rw [decide_eq_true hz', decide_eq_true (hz.mpr hz')]
     · rw [decide_eq_false hz', decide_eq_false (fun h => hz' (hz.mp h))]
@@ -339,8 +339,8 @@ theorem zeroX_ok {s : State} {B : Addr} {Z W : Nat} (hw : Ws s B Z W) {z : Prop}
   refine WP.mono (base_ok sqZ (r := .rbx) (by decide) ((k₁.gpr (by decide)).trans hw.rdi) h9) fun s₂ ⟨hbx, m₂, k₂⟩ => ?_
   obtain k12 := k₁.trans k₂
   obtain hs₂ := hw.scr.congr k12.2.2
-  obtain hbp : s₂.gpr .rbp = s.gpr .rbp := k12.gpr (by decide)
-  refine WP.mono (WP.keep [.rbp, .rax] (Q := fun t => t.mem = ((s.mem.writeW (off B (8 * sZ)) (mask (decide z))).writeW
+  obtain hbp : s₂.gpr .r15 = s.gpr .r15 := k12.gpr (by decide)
+  refine WP.mono (WP.keep [.r15, .rax] (Q := fun t => t.mem = ((s.mem.writeW (off B (8 * sZ)) (mask (decide z))).writeW
       (off B (slot W sqZ)) (word s.mem B (slot W sqZ) ||| (mask (decide z) &&& 1))).writeW (off B (8 * sK2))
         (0 : BitVec 64)) (by
     obtain hdi : s₂.gpr .rdi = B := (k12.gpr (by decide)).trans hw.rdi
@@ -519,7 +519,7 @@ theorem normX_ok {s : State} {B : Addr} {Z W h X : Nat} (hw : Ws s B Z W) (hwh :
   refine WP.mono (or1_ok (h₁.scr.congr k₂.2.2) hbx h12 (by omega_using [hwh]) (by omega_using [hw2]) (by omega_using [hZ, slZ]))
     fun t₂ ⟨hz, m₂', k₂'⟩ => ?_
   obtain mm₂ : t₂.mem = t₁.mem := by rw [m₂', m₂]
-  obtain hz' : t₂.gpr .rbp = 0 ↔ X % 2 ^ (64 * (2 * h)) = 0 := by rw [hz, hbp, m₂, X₁]; simp
+  obtain hz' : t₂.gpr .r15 = 0 ↔ X % 2 ^ (64 * (2 * h)) = 0 := by rw [hz, hbp, m₂, X₁]; simp
   obtain h₂ : Ws t₂ B Z W :=
     h₁.congrP (P := fun _ => False) (fun _ _ => by rw [mm₂]) (fun _ f => f.elim) (k₂.trans k₂') (by simp)
   -- `sZ`, `X := X | z`, `K := 0`.

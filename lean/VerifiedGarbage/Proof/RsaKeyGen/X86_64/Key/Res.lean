@@ -102,7 +102,7 @@ theorem lGe2_k {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) :
   rw [vL, c2] at hbp
   simp only [seqs]
   obtain hst := h₂.ws.scr.st (d := 8 * kOk) (by have := h.ws.h256; unfold kOk sFn; omega_using [this])
-  refine WP.mono (WP.keep [.rbp] (Q := fun t => t.mem = s₂.mem.writeW (off I.B (8 * kOk))
+  refine WP.mono (WP.keep [.r15] (Q := fun t => t.mem = s₂.mem.writeW (off I.B (8 * kOk))
     (mask (!decide (av I s.mem aL < 2)))) (by xrun [State.ea, hdr, h₂.ws.rdi, hdrOff, hst, hbp, sxM1, maskNot]) rfl)
     fun t ⟨hm, k₃⟩ => ?_
   obtain ⟨ht, f₃, hw⟩ := h₂.hdrW (i := kOk) (by unfold kOk sFn; omega_using []) hm k₃ (by decide)
@@ -127,7 +127,7 @@ theorem gcdIsOne_k {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {c : Boo
   obtain hst := h₂.ws.scr.st (d := 8 * kOk) (by have := h.ws.h256; unfold kOk sFn; omega_using [this])
   obtain hld := h₂.ws.scr.ld (d := 8 * kOk) (by have := h.ws.h256; unfold kOk sFn; omega_using [this])
   obtain hok₂ : word s₂.mem I.B (8 * kOk) = mask c := by rw [m₂, hok₁]
-  refine WP.mono (WP.keep [.rbp] (Q := fun t => t.mem = s₂.mem.writeW (off I.B (8 * kOk))
+  refine WP.mono (WP.keep [.r15] (Q := fun t => t.mem = s₂.mem.writeW (off I.B (8 * kOk))
     (mask (decide (av I s.mem aV = 1) && c))) (by
       xrun [State.ea, hdr, h₂.ws.rdi, hdrOff, hst, hld, hbp, hok₂, mask_and']) rfl)
     fun t ⟨hm, k₃⟩ => ?_
@@ -450,14 +450,14 @@ open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Rsa.X86_64.Keys VG.Impl.RsaKeyGe
 open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64
 
 theorem dEven_eq : dEven = loadEv ++ ([zeroA aM, copyA aM aL] ++ (constA 0 ++ (eqMask aL aC ++
-    (([.block [.mov .r15 (.reg .rbp)]] : List (Prog isa)) ++ (constA 1 ++
+    (constA 1 ++
     (([.block (ws ++ base aM .rbx ++ base aC .r10 ++ ([.mov .rax (.mem (at0 .rbx)), .mov .rdx (.reg .r15),
         .alu .and .rdx (.imm 1), .alu .or .rax (.reg .rdx), .store (at0 .rbx) .rax] : List Instr)),
       zeroA aQt, copyA aQt aE, divmod aQt aR aM aT, zeroA aU, copyA aU aR] : List (Prog isa)) ++ (constA 3 ++ (ltA aL aC ++
-    (([.block (([.mov .rcx (.reg .rbp), .alu .xor .rcx (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++ oddMask aL ++
-        ([.alu .and .rax (.reg .rcx), .store (hdr kOk) .rax, .mov .rbp (.reg .rax)] : List Instr)),
+    (([.block (([.mov .rcx (.reg .r15), .alu .xor .rcx (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++ oddMask aL ++
+        ([.alu .and .rax (.reg .rcx), .store (hdr kOk) .rax, .mov .r15 (.reg .rax)] : List Instr)),
       zeroA aM, copyA aM aL] : List (Prog isa)) ++ (selC aM ++ ([inverse aU aV aX₂ aM] ++ (gcdIsOne ++
-    [zeroA aDd, copyA aDd aX₂])))))))))))) := by
+    [zeroA aDd, copyA aDd aX₂]))))))))))) := by
   simp only [dEven, List.append_assoc]
 
 theorem or_and1_mask (x : BitVec 64) (c : Bool) :
@@ -514,19 +514,14 @@ theorem dEven_k [InvLaw] {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {e
   refine wp_seqs_append (by simp [eqMask, eqA]) (by simp) (WP.mono (eqMask_k h₃ (a := aL) (b := aC) (by decide)
     (by decide)) fun s₄ ⟨h₄, m₄, hbp₄, k₄⟩ => ?_)
   rw [vL₃, c0] at hbp₄
-  refine wp_seqs_append (by simp) (by simp [constA]) ?_
-  simp only [seqs]
-  refine WP.mono (WP.keep [.r15] (Q := fun t => t.gpr .r15 = mask (decide (L = 0)) ∧ t.mem = s₄.mem)
-    (by xrun [hbp₄]) rfl) fun s₅ ⟨⟨h15₅, m₅⟩, k₅⟩ => ?_
-  obtain h₅ := h₄.step (cs := []) (by rw [m₅]; exact KF.refl _ _ _) rfl k₅ (by decide)
-  refine wp_seqs_append (by simp [constA]) (by simp) (WP.mono (constA_k h₅ 1) fun s₆ ⟨h₆, f₆, _, k₆⟩ => ?_)
-  obtain h15₆ : s₆.gpr .r15 = mask (decide (L = 0)) := by rw [k₆.gpr (by decide), h15₅]
+  refine wp_seqs_append (by simp [constA]) (by simp) (WP.mono (constA_k h₄ 1) fun s₆ ⟨h₆, f₆, _, k₆⟩ => ?_)
+  obtain h15₆ : s₆.gpr .r15 = mask (decide (L = 0)) := by rw [k₆.gpr (by decide), hbp₄]
   obtain vM₆ : av I s₆.mem aM = L := by
-    rw [f₆.av (by decide) (by decide) (by decide) hZ, m₅, m₄, f₃.av (by decide) (by decide) (by decide) hZ, v₂]
+    rw [f₆.av (by decide) (by decide) (by decide) hZ, m₄, f₃.av (by decide) (by decide) (by decide) hZ, v₂]
   obtain vE₆ : av I s₆.mem aE = e := by
-    rw [f₆.av (by decide) (by decide) (by decide) hZ, m₅, m₄, f₃.av (by decide) (by decide) (by decide) hZ,
+    rw [f₆.av (by decide) (by decide) (by decide) hZ, m₄, f₃.av (by decide) (by decide) (by decide) hZ,
       f₂.av (by decide) (by decide) (by decide) hZ, vE₁]
-  obtain vL₆ : av I s₆.mem aL = L := by rw [f₆.av (by decide) (by decide) (by decide) hZ, m₅, m₄, vL₃]
+  obtain vL₆ : av I s₆.mem aL = L := by rw [f₆.av (by decide) (by decide) (by decide) hZ, m₄, vL₃]
   -- `[aM] := L`, or 1 for `L = 0`.
   obtain sM := h.ws.sl (j := aM) (by decide)
   refine wp_seqs_append (by simp) (by simp [constA]) ?_
@@ -609,8 +604,8 @@ theorem dEven_k [InvLaw] {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {e
   rw [m₁₅, m₁₄, vL₁₃] at hax
   obtain hcx₁₆ : s₁₆.gpr .rcx = mask (!decide (L < 3)) := by rw [k₁₆.gpr (by decide), hcx₁₅]
   obtain hdi₁₆ : s₁₆.gpr .rdi = I.B := ((k₁₅.trans k₁₆).gpr (by decide)).trans h₁₄.ws.rdi
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t => t.mem = s₁₆.mem.writeW (off I.B (8 * kOk)) (mask ok0) ∧
-    t.gpr .rbp = mask ok0) (by
+  refine WP.mono (WP.keep [.rax, .r15] (Q := fun t => t.mem = s₁₆.mem.writeW (off I.B (8 * kOk)) (mask ok0) ∧
+    t.gpr .r15 = mask ok0) (by
       obtain hst₁₆ := (h₁₄.ws.scr.congr (k₁₅.trans k₁₆).2.2).st (d := 8 * kOk)
         (by have := h.ws.h256; unfold kOk sFn; omega_arith)
       xrun [State.ea, hdr, hdi₁₆, hdrOff, hax, hcx₁₆, mask_and', hst₁₆]
@@ -674,7 +669,7 @@ theorem dEven_k [InvLaw] {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {e
     rw [vD, f₂₃.av (by decide) (by decide) (by decide) hZ, hx]
   obtain f₁₄₁₆ : KF I.B I.W [] s₁₃.mem s₁₆.mem := by rw [hm₁₆]; exact KF.refl _ _ _
   refine ⟨ht, ?_, ⟨_, okt, ?_, ?_⟩⟩
-  · have f₆' : KF I.B I.W [.arr aC] s₃.mem s₆.mem := by rw [← m₄, ← m₅]; exact f₆
+  · have f₆' : KF I.B I.W [.arr aC] s₃.mem s₆.mem := by rw [← m₄]; exact f₆
     exact ((((((((((((((((((f₁.trans f₂).trans f₃).trans f₆').trans f₇).trans f₈).trans
       f₉).trans f₁₀).trans f₁₁).trans f₁₂).trans f₁₃).trans f₁₄₁₆).trans f₁₇).trans f₁₈).trans f₁₉).trans f₂₀).trans
       f₂₂).trans f₂₃).trans f₂₄).mono (by decide)
@@ -748,7 +743,7 @@ theorem dOne_k {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {L : Nat} (h
   rw [vL, c1] at hbp
   simp only [seqs]
   obtain hst := h₂.ws.scr.st (d := 8 * kOk) (by have := h.ws.h256; unfold kOk sFn; omega_arith)
-  refine WP.seq (WP.mono (WP.keep [.rbp] (Q := fun t => t.mem = s₂.mem.writeW (off I.B (8 * kOk))
+  refine WP.seq (WP.mono (WP.keep [.r15] (Q := fun t => t.mem = s₂.mem.writeW (off I.B (8 * kOk))
     (mask (!decide (L = 1)))) (by xrun [State.ea, hdr, h₂.ws.rdi, hdrOff, hst, hbp, sxM1, maskNot]) rfl)
     fun s₃ ⟨m₃, k₃⟩ => ?_)
   obtain ⟨h₃, f₃, ok₃⟩ := h₂.hdrW (i := kOk) (by unfold kOk sFn; omega_arith) m₃ k₃ (by decide)
@@ -918,7 +913,7 @@ theorem smallMask_k {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {w : Na
   obtain hok₃ : word s₃.mem I.B (8 * kOk) = mask ok := by
     rw [m₃, f₂.word (by decide) (by decide) (by decide), f₁.word (by decide) (by decide) (by decide), hok]
   obtain hld := h₃.ws.scr.ld (d := 8 * kOk) (by have := h.ws.h256; unfold kOk sFn; omega_arith)
-  refine WP.mono (WP.keep [.rbp] (Q := fun t => t.zf = some (!(decide (av I s.mem aDd ≤ 2 ^ (64 * w)) && ok)) ∧
+  refine WP.mono (WP.keep [.r15] (Q := fun t => t.zf = some (!(decide (av I s.mem aDd ≤ 2 ^ (64 * w)) && ok)) ∧
     t.mem = s₃.mem) (by
       xrun [State.ea, hdr, h₃.ws.rdi, hdrOff, hld, hbp, hok₃, mask_and']
       obtain hd : decide (av I s.mem aDd < 2 ^ (64 * w) + 1) = decide (av I s.mem aDd ≤ 2 ^ (64 * w)) :=
@@ -949,8 +944,8 @@ open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Rsa.X86_64.Keys VG.Impl.RsaKeyGe
 open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64
 
 theorem qinvPart_eq : qinvPart = [zeroA aU, copyA aU aQa] ++ (constA 3 ++ (ltA aPa aC ++
-    (([.block (([.mov .rcx (.reg .rbp), .alu .xor .rcx (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++ oddMask aPa ++
-        ([.alu .and .rax (.reg .rcx), .mov .rbp (.reg .rax)] : List Instr)), zeroA aM, copyA aM aPa] : List (Prog isa)) ++
+    (([.block (([.mov .rcx (.reg .r15), .alu .xor .rcx (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++ oddMask aPa ++
+        ([.alu .and .rax (.reg .rcx), .mov .r15 (.reg .rax)] : List Instr)), zeroA aM, copyA aM aPa] : List (Prog isa)) ++
     (selC aM ++ ([inverseK kHalf aU aV aX₂ aM] ++ gcdIsOne))))) := by
   simp only [qinvPart, gcdIsOne, List.append_assoc]
 
@@ -982,7 +977,7 @@ theorem qinvPart_k [InvLaw] {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s)
     fun s₃ ⟨h₃, m₃, hbp₃, _, _, _, k₃⟩ => ?_)
   rw [vP₂, c3] at hbp₃
   generalize hpv : (decide (P % 2 = 1) && !decide (P < 3)) = pv
-  -- `rbp := ` the mask of `p` odd and at least 3; `[aM] := p`.
+  -- `r15 := ` the mask of `p` odd and at least 3; `[aM] := p`.
   refine wp_seqs_append (by simp) (by simp [selC]) ?_
   simp only [seqs]
   refine WP.seq (WP.block_append_iff.mpr (WP.block_append_iff.mpr (WP.mono (WP.keep [.rcx]
@@ -992,7 +987,7 @@ theorem qinvPart_k [InvLaw] {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s)
   refine WP.mono (oddMask_k h₄ (j := aPa) (by decide)) fun s₅ ⟨m₅, hax, _, _, k₅⟩ => ?_
   rw [m₄, m₃, vP₂] at hax
   obtain hcx₅ : s₅.gpr .rcx = mask (!decide (P < 3)) := by rw [k₅.gpr (by decide), hcx₄]
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t => t.gpr .rbp = mask pv ∧ t.mem = s₅.mem) (by
+  refine WP.mono (WP.keep [.rax, .r15] (Q := fun t => t.gpr .r15 = mask pv ∧ t.mem = s₅.mem) (by
     xrun [hax, hcx₅, mask_and']; rw [hpv]) rfl) fun s₆ ⟨⟨hbp₆, m₆⟩, k₆⟩ => ?_
   obtain h₆ := h₄.step (cs := []) (by rw [m₆, m₅]; exact KF.refl _ _ _) rfl (k₅.trans k₆) (by decide)
   obtain hm₆ : s₆.mem = s₂.mem := by rw [m₆, m₅, m₄, m₃]
@@ -1069,7 +1064,7 @@ open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X
 abbrev dv (x : Nat) : Nat := if x = 0 then 1 else x
 
 theorem divisorOf_eq (j : Nat) : divisorOf j = [zeroA aM, copyA aM j] ++ (constA 0 ++ (eqMask j aC ++
-    ([.block (ws ++ base aM .rbx ++ ([.mov .rax (.mem (at0 .rbx)), .alu .and .rbp (.imm 1), .alu .or .rax (.reg .rbp),
+    ([.block (ws ++ base aM .rbx ++ ([.mov .rax (.mem (at0 .rbx)), .alu .and .r15 (.imm 1), .alu .or .rax (.reg .r15),
       .store (at0 .rbx) .rax] : List Instr))] : List (Prog isa)))) := by
   simp only [divisorOf, List.append_assoc]
 
@@ -1096,15 +1091,15 @@ theorem divisorOf_k {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {j : Na
   simp only [seqs]
   refine WP.mono (Q := fun (t : State) => t.mem = s₃.mem.writeW (off I.B (slot I.W aM))
       (if decide (av I s.mem j = 0) then word s₃.mem I.B (slot I.W aM) ||| 1 else word s₃.mem I.B (slot I.W aM)) ∧
-      Keep [.r12, .r9, .rbx, .rax, .rbp] s₃ t) ?_ fun (t : State) ⟨m₄, k₄⟩ => ?_
+      Keep [.r12, .r9, .rbx, .rax, .r15] s₃ t) ?_ fun (t : State) ⟨m₄, k₄⟩ => ?_
   · rw [List.append_assoc, WP.block_append_iff]
     refine WP.mono h₃.ws.ws_ok fun u₁ ⟨_, h9, mu₁, ku₁⟩ => WP.block_append_iff.mpr ?_
     refine WP.mono (base_ok aM (r := .rbx) (by decide) ((ku₁.gpr (by decide)).trans h₃.ws.rdi) h9)
       fun u₂ ⟨hbx, mu₂, ku₂⟩ => ?_
     obtain hs₂ := h₃.ws.scr.congr (ku₁.trans ku₂).2.2
-    obtain hbp : u₂.gpr .rbp = mask (decide (av I s.mem j = 0)) := by rw [(ku₁.trans ku₂).gpr (by decide), hbp₃]
+    obtain hbp : u₂.gpr .r15 = mask (decide (av I s.mem j = 0)) := by rw [(ku₁.trans ku₂).gpr (by decide), hbp₃]
     obtain hmu : u₂.mem = s₃.mem := by rw [mu₂, mu₁]
-    refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t => t.mem = s₃.mem.writeW (off I.B (slot I.W aM))
+    refine WP.mono (WP.keep [.rax, .r15] (Q := fun t => t.mem = s₃.mem.writeW (off I.B (slot I.W aM))
       (if decide (av I s.mem j = 0) then word s₃.mem I.B (slot I.W aM) ||| 1 else word s₃.mem I.B (slot I.W aM))) (by
         xrun [State.ea, at0, hbx, show BitVec.ofInt 64 0 = 0#64 from rfl, BitVec.add_zero,
           hs₂.ld (d := slot I.W aM) (by omega_arith), hs₂.st (d := slot I.W aM) (by omega_arith), hbp, hmu]

@@ -435,8 +435,8 @@ theorem fixX_ok {s : State} {B : Addr} {Z W h c : Nat} (hw : Ws s B Z W) (hwh : 
   generalize hneg : decide (2 ^ 63 ≤ (word s.mem B (slot W sqZ + 16 * (c - 1) + 8 * (h - (c - 1) + 2 - 1))).toNat) = neg
   unfold fixX
   refine WP.seq (WP.seq (WP.block_append_iff.mpr (WP.mono (winPtrs_ok hw hwh hc hc1 hch)
-    fun s₁ ⟨hbx, h8, h10, h12, h9, m₁, k₁⟩ => WP.mono (WP.keep [.rax, .r15, .rbp] (Q := fun t =>
-      t.gpr .r15 = mask neg ∧ t.gpr .rbp = mask false ∧ t.mem = s.mem) (by
+    fun s₁ ⟨hbx, h8, h10, h12, h9, m₁, k₁⟩ => WP.mono (WP.keep [.rax, .r15, .rcx] (Q := fun t =>
+      t.gpr .r15 = mask neg ∧ t.gpr .rcx = mask false ∧ t.mem = s.mem) (by
       obtain ea : s₁.gpr .rbx + s₁.gpr .r12 * BitVec.ofNat 64 8 + BitVec.ofInt 64 (-8) =
           off B (slot W sqZ + 16 * (c - 1) + 8 * (h - (c - 1) + 2 - 1)) :=
         addrm8 hbx h12 (by omega_arith)

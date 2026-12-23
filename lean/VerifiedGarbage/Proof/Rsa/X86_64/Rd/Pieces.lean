@@ -38,20 +38,20 @@ theorem slot_room {w j c : Nat} (h : j + c ≤ 16) : slot w j + c * (8 * (w + 2)
   have := Nat.mul_le_mul_right (8 * (w + 2)) (show c ≤ 16 - j by omega_arith)
   omega_arith
 
-/-- `ws`, then `rbp := 0` and three bases. -/
+/-- `ws`, then `r15 := 0` and three bases. -/
 theorem wsBase3_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) (i j k : Nat) {r₁ r₂ r₃ : Reg}
     (h₁ : r₁ ≠ .r9) (h₂ : r₂ ≠ .r9) (h₃ : r₃ ≠ .r9) (h₁₂ : r₂ ≠ r₁) (h₁₃ : r₃ ≠ r₁) (h₂₃ : r₃ ≠ r₂)
     (hr1 : r₁ ≠ .rdi) (hr2 : r₂ ≠ .rdi) (n1 : r₁ ≠ .r12) (n2 : r₂ ≠ .r12) (n3 : r₃ ≠ .r12)
-    (b1 : r₁ ≠ .rbp) (b2 : r₂ ≠ .rbp) (b3 : r₃ ≠ .rbp) :
-    WP isa (.block (ws ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base i r₁ ++ base j r₂ ++ base k r₃)) s fun t =>
-      t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .r9 = BitVec.ofNat 64 (8 * (w + 2)) ∧ t.gpr .rbp = mask false ∧
+    (b1 : r₁ ≠ .r15) (b2 : r₂ ≠ .r15) (b3 : r₃ ≠ .r15) :
+    WP isa (.block (ws ++ ([.alu32 .xor .r15 (.reg .r15)] : List Instr) ++ base i r₁ ++ base j r₂ ++ base k r₃)) s fun t =>
+      t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .r9 = BitVec.ofNat 64 (8 * (w + 2)) ∧ t.gpr .r15 = mask false ∧
       t.gpr r₁ = off B (slot w i) ∧ t.gpr r₂ = off B (slot w j) ∧ t.gpr r₃ = off B (slot w k) ∧ t.mem = s.mem ∧
-      Keep [.r12, .r9, .rbp, r₁, r₂, r₃] s t := by
+      Keep [.r12, .r9, .r15, r₁, r₂, r₃] s t := by
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono h.ws_ok fun s₁ ⟨h12, h9, m₁, k₁⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rbp] (Q := fun t => t.gpr .rbp = mask false ∧ t.mem = s₁.mem) (by xrun) rfl)
+  refine WP.mono (WP.keep [.r15] (Q := fun t => t.gpr .r15 = mask false ∧ t.mem = s₁.mem) (by xrun) rfl)
     fun s₂ ⟨⟨hbp, m₂⟩, k₂⟩ => ?_
   refine WP.mono (base3_ok i j k h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ (w := w) (((k₁.trans k₂).gpr (by decide)).trans h.rdi)
     ((k₂.gpr (by decide)).trans h9) hr1 hr2) fun t ⟨e₁, e₂, e₃, m₃, k₃⟩ => ?_
@@ -60,15 +60,15 @@ theorem wsBase3_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) (i j k : 
     (k₃.gpr (by simp [b1.symm, b2.symm, b3.symm])).trans hbp, e₁, e₂, e₃, by rw [m₃, m₂, m₁],
     ((k₁.trans k₂).trans k₃).mono (by simp)⟩
 
-/-- `subA t a b`: `[t] := [a] - [b]` over `w` words, `rbp` the mask of its
+/-- `subA t a b`: `[t] := [a] - [b]` over `w` words, `r15` the mask of its
 borrow. -/
 theorem subA_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {t a b : Nat} (ht : t < 16) (ha : a < 16)
     (hb : b < 16) (hta : t ≠ a) (htb : t ≠ b) :
     WP isa (subA t a b) s fun s' =>
-      s'.gpr .rbp = mask (decide (wv s.mem B (slot w a) w < wv s.mem B (slot w b) w)) ∧
+      s'.gpr .r15 = mask (decide (wv s.mem B (slot w a) w < wv s.mem B (slot w b) w)) ∧
       wv s'.mem B (slot w t) w + wv s.mem B (slot w b) w = wv s.mem B (slot w a) w +
         2 ^ (64 * w) * (decide (wv s.mem B (slot w a) w < wv s.mem B (slot w b) w)).toNat ∧
-      Outside B (slot w t) (8 * w) s.mem s'.mem ∧ Keep [.r12, .r9, .rbp, .r8, .r10, .rsi, .rax, .r14] s s' := by
+      Outside B (slot w t) (8 * w) s.mem s'.mem ∧ Keep [.r12, .r9, .r15, .r8, .r10, .rsi, .rax, .r14] s s' := by
   have hn := h.scr.nowrap
   obtain st := h.sl ht
   obtain sa := h.sl ha
@@ -95,7 +95,7 @@ theorem addA_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {o a b : Nat
     WP isa (addA o a b) s fun s' =>
       wv s'.mem B (slot w o) w = (wv s.mem B (slot w a) w + wv s.mem B (slot w b) w) % 2 ^ (64 * w) ∧
       Outside B (slot w o) (8 * w) s.mem s'.mem ∧
-      Keep [.r12, .r9, .r15, .rbp, .r10, .r8, .rbx, .rax, .r14] s s' := by
+      Keep [.r12, .r9, .r15, .rcx, .r10, .r8, .rbx, .rax, .r14] s s' := by
   have hn := h.scr.nowrap
   obtain so := h.sl ho
   obtain sa := h.sl ha
@@ -107,8 +107,8 @@ theorem addA_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {o a b : Nat
   unfold addA
   simp only [List.append_assoc]
   refine WP.seq (WP.block_append_iff.mpr (WP.mono h.ws_ok fun s₁ ⟨h12, h9, m₁, k₁⟩ =>
-    WP.block_append_iff.mpr (WP.mono (WP.keep [.r15, .rbp] (Q := fun t => t.gpr .r15 = mask true ∧
-      t.gpr .rbp = mask false ∧ t.mem = s₁.mem) (by xrun) rfl) fun s₂ ⟨⟨h15, hbp, m₂⟩, k₂⟩ =>
+    WP.block_append_iff.mpr (WP.mono (WP.keep [.r15, .rcx] (Q := fun t => t.gpr .r15 = mask true ∧
+      t.gpr .rcx = mask false ∧ t.mem = s₁.mem) (by xrun) rfl) fun s₂ ⟨⟨h15, hbp, m₂⟩, k₂⟩ =>
     WP.mono (base3_ok b a o (r₁ := .r10) (r₂ := .r8) (r₃ := .rbx) (w := w) (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide) (((k₁.trans k₂).gpr (by decide)).trans h.rdi)
       ((k₂.gpr (by decide)).trans h9) (by decide) (by decide)) fun s₃ ⟨h10, h8, hbx, m₃, k₃⟩ => ?_)))
@@ -166,15 +166,15 @@ theorem wideIf_ok (wide : Bool) {w : Nat} {t₀ : State} (h12₀ : t₀.gpr .r12
   · exact WP.keep [.r12] (by unfold wideR; xrun [h12₀, ofNat_dbl, ofNat_add2]; rfl) rfl
 
 /-- `shlA wide j pre`: `[j] := 2 [j] + c₀` over `w` words, or `2 w + 2` if
-`wide`, for the carry `c₀` into `rbp` that `pre` leaves; `rbp` the carry out. -/
+`wide`, for the carry `c₀` into `r15` that `pre` leaves; `r15` the carry out. -/
 theorem shlA_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) (wide : Bool) {j : Nat} {pre : List Instr}
     {c₀ : Bool} (hj : j + (if wide then 2 else 1) ≤ 16)
-    (hpre : ∀ t : State, t.mem = s.mem → t.gpr .rbp = s.gpr .rbp → t.gpr .rdi = s.gpr .rdi → t.rd = s.rd →
-      t.wr = s.wr → WP isa (.block pre) t fun t' => (t'.gpr .rbp = mask c₀ ∧ t'.mem = t.mem) ∧ Keep [.rbp] t t') :
-    WP isa (shlA wide j pre) s fun s' => ∃ c : Bool, s'.gpr .rbp = mask c ∧
+    (hpre : ∀ t : State, t.mem = s.mem → t.gpr .r15 = s.gpr .r15 → t.gpr .rdi = s.gpr .rdi → t.rd = s.rd →
+      t.wr = s.wr → WP isa (.block pre) t fun t' => (t'.gpr .r15 = mask c₀ ∧ t'.mem = t.mem) ∧ Keep [.r15] t t') :
+    WP isa (shlA wide j pre) s fun s' => ∃ c : Bool, s'.gpr .r15 = mask c ∧
       wv s'.mem B (slot w j) (shlN wide w) + 2 ^ (64 * shlN wide w) * c.toNat =
         2 * wv s.mem B (slot w j) (shlN wide w) + c₀.toNat ∧
-      Outside B (slot w j) (8 * shlN wide w) s.mem s'.mem ∧ Keep [.r12, .r9, .rbx, .rbp, .rax, .r14] s s' := by
+      Outside B (slot w j) (8 * shlN wide w) s.mem s'.mem ∧ Keep [.r12, .r9, .rbx, .r15, .rax, .r14] s s' := by
   have hn := h.scr.nowrap
   have hZ := h.hZ
   have hw1 := h.w1

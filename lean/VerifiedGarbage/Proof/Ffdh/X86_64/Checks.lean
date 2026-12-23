@@ -25,13 +25,13 @@ theorem ptrs_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64}
     (hg : Good s B Z w mi) (hZ : slot w 8 ≤ Z) {a b : Nat} (ha : a < 8) (hb : b < 8) :
     WP isa (.block (ptrs a b)) s fun t =>
       t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .rbx = off B (slot w a) ∧
-      t.gpr .r10 = off B (slot w b) ∧ t.gpr .rbp = mask false ∧ t.mem = s.mem ∧
-      Keep [.r12, .rbx, .r10, .rbp] s t := by
+      t.gpr .r10 = off B (slot w b) ∧ t.gpr .r15 = mask false ∧ t.mem = s.mem ∧
+      Keep [.r12, .rbx, .r10, .r15] s t := by
   obtain hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi =>
     hg.scr.ld (by have := hdr_lt_slot w 8 hi; omega_arith)
-  refine WP.mono (WP.keep [.r12, .rbx, .r10, .rbp] (Q := fun t =>
+  refine WP.mono (WP.keep [.r12, .rbx, .r10, .r15] (Q := fun t =>
       t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .rbx = off B (slot w a) ∧
-      t.gpr .r10 = off B (slot w b) ∧ t.gpr .rbp = mask false ∧ t.mem = s.mem)
+      t.gpr .r10 = off B (slot w b) ∧ t.gpr .r15 = mask false ∧ t.mem = s.mem)
     (by unfold ptrs; xrun [State.ea, hdr, hg.rdi, hdrOff, hl sW (by decide),
       hl (sArr a) (by unfold sArr; omega_arith), hl (sArr b) (by unfold sArr; omega_arith),
       hg.hdr.hw, hg.hdr.harr a ha, hg.hdr.harr b hb, mask]) rfl)
@@ -42,14 +42,14 @@ theorem cmpArr_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64}
     (hg : Good s B Z w mi) (hZ : slot w 8 ≤ Z) (hw : 1 ≤ w) (hw' : w < 2 ^ 31)
     {a b : Nat} (ha : a < 8) (hb : b < 8) :
     WP isa (seqs (cmpArr a b)) s fun t =>
-      t.gpr .rbp = mask (decide (wv s.mem B (slot w a) w < wv s.mem B (slot w b) w)) ∧
+      t.gpr .r15 = mask (decide (wv s.mem B (slot w a) w < wv s.mem B (slot w b) w)) ∧
       t.mem = s.mem ∧ Keep mmRegs s t := by
   obtain sa := Nat.le_trans (slot_le (w := w) ha) hZ
   obtain sb := Nat.le_trans (slot_le (w := w) hb) hZ
   unfold cmpArr
   simp only [seqs]
   refine WP.seq (WP.mono (ptrs_ok hg hZ ha hb) fun s₁ ⟨h12, hbx, h10, hbp, hm, k₁⟩ => ?_)
-  refine WP.mono (cmpLoopBp_ok (hg.scr.congr k₁.2.2) hbx h10 h12 hbp hw hw' (by omega_arith) (by omega_arith))
+  refine WP.mono (cmpLoop_ok (hg.scr.congr k₁.2.2) hbx h10 h12 hbp hw hw' (by omega_arith) (by omega_arith))
     fun t ⟨hbp', hm', k'⟩ => ⟨by rw [hbp', hm], hm'.trans hm, (k₁.trans k').mono (by decide)⟩
 
 private theorem mask_and_one (b : Bool) : mask b &&& (1 : BitVec 64) = (if b then 1 else 0) := by
@@ -66,7 +66,7 @@ theorem ltArr_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64}
   refine wp_seqs_append (by simp [cmpArr]) (by simp)
     (WP.mono (cmpArr_ok hg hZ hw hw' ha hb) fun s₁ ⟨hbp, hm, k₁⟩ => ?_)
   simp only [seqs]
-  refine WP.mono (WP.keep [.rax] (Q := fun t => t.gpr .rax = s₁.gpr .rbp &&& 1 ∧ t.mem = s₁.mem)
+  refine WP.mono (WP.keep [.rax] (Q := fun t => t.gpr .rax = s₁.gpr .r15 &&& 1 ∧ t.mem = s₁.mem)
     (by xrun) rfl) fun t ⟨⟨hax, hm'⟩, k'⟩ => ⟨?_, hm'.trans hm, (k₁.trans k').mono (by decide)⟩
   rw [hax, hbp, mask_and_one]
   by_cases h : wv s.mem B (slot w a) w < wv s.mem B (slot w b) w <;> simp [bit, h]
@@ -82,7 +82,7 @@ theorem geArr_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64}
   refine wp_seqs_append (by simp [cmpArr]) (by simp)
     (WP.mono (cmpArr_ok hg hZ hw hw' ha hb) fun s₁ ⟨hbp, hm, k₁⟩ => ?_)
   simp only [seqs]
-  refine WP.mono (WP.keep [.rax] (Q := fun t => t.gpr .rax = (s₁.gpr .rbp &&& 1) ^^^ 1 ∧ t.mem = s₁.mem)
+  refine WP.mono (WP.keep [.rax] (Q := fun t => t.gpr .rax = (s₁.gpr .r15 &&& 1) ^^^ 1 ∧ t.mem = s₁.mem)
     (by xrun) rfl) fun t ⟨⟨hax, hm'⟩, k'⟩ => ⟨?_, hm'.trans hm, (k₁.trans k').mono (by decide)⟩
   rw [hax, hbp, mask_and_one]
   by_cases h : wv s.mem B (slot w a) w < wv s.mem B (slot w b) w <;> simp [bit, h]
@@ -108,23 +108,23 @@ theorem eqArr_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64}
   refine WP.seq (WP.mono (ptrs_ok hg hZ ha hb) fun s₁ ⟨h12, hbx, h10, hbp, hm₁, k₁⟩ => ?_)
   obtain hs₁ := hg.scr.congr k₁.2.2
   obtain h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s₁.mem → Keep [.r14] s₁ t →
-      OrInvBp s₁ B Z (fun j => ∀ i < j, word s₁.mem B (slot w a + 8 * i) = word s₁.mem B (slot w b + 8 * i)) 0 t :=
+      OrInv s₁ B Z (fun j => ∀ i < j, word s₁.mem B (slot w a + 8 * i) = word s₁.mem B (slot w b + 8 * i)) 0 t :=
     fun t h14 hm k => ⟨hs₁.congr k.2.2, k.mono (by decide), hm, h14, by
-      rw [(k.gpr (by decide) : t.gpr .rbp = s₁.gpr .rbp), hbp]
+      rw [(k.gpr (by decide) : t.gpr .r15 = s₁.gpr .r15), hbp]
       exact ⟨fun _ i hi => absurd hi (Nat.not_lt_zero _), fun _ => rfl⟩⟩
   refine WP.seq (WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_arith) hw' _ h0
-    (fun j _ hj t hI => xorStepBp_ok hbx h10 h12 (by omega_arith) (by omega_arith) (by omega_arith) hj hI)) fun s₂ hI => ?_)
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t =>
-      t.gpr .rax = mask (decide (s₂.gpr .rbp = 0)) &&& 1 ∧ t.mem = s₂.mem)
+    (fun j _ hj t hI => xorStep_ok hbx h10 h12 (by omega_arith) (by omega_arith) (by omega_arith) hj hI)) fun s₂ hI => ?_)
+  refine WP.mono (WP.keep [.rax, .r15] (Q := fun t =>
+      t.gpr .rax = mask (decide (s₂.gpr .r15 = 0)) &&& 1 ∧ t.mem = s₂.mem)
     (by xrun [decide_lt_one]; rfl) rfl) fun t ⟨⟨hax, hm'⟩, k'⟩ => ⟨?_, by rw [hm', hI.mem, hm₁],
       ((k₁.trans hI.keep).trans k').mono (by decide)⟩
-  obtain heq : s₂.gpr .rbp = 0 ↔ wv s.mem B (slot w a) w = wv s.mem B (slot w b) w := by
+  obtain heq : s₂.gpr .r15 = 0 ↔ wv s.mem B (slot w a) w = wv s.mem B (slot w b) w := by
     rw [hI.val, hm₁]
     exact ⟨fun h => wv_congr2 h, fun h => wv_inj w h⟩
   rw [hax, mask_and_one]
   by_cases h : wv s.mem B (slot w a) w = wv s.mem B (slot w b) w
   · simp [bit, h, heq.mpr h]
-  · have hz : s₂.gpr .rbp ≠ 0 := fun hz => h (heq.mp hz)
+  · have hz : s₂.gpr .r15 ≠ 0 := fun hz => h (heq.mp hz)
     simp only [hz, decide_false, Bool.false_eq_true, ↓reduceIte, bit, h]
 
 /-- Preserve the Montgomery header after a change past it. -/
