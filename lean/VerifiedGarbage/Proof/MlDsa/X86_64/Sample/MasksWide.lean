@@ -206,12 +206,21 @@ theorem ce_frame {s : State} (h : Mid σ s) : Frame [oR σ, sR σ, cR σ, kR σ]
     (below_call _ (by omega_using []) (by omega_using []))).sub fun r hr => ⟨kR σ, by simp, by
       rw [List.mem_singleton.mp hr, h.same .rsp (by simp)]; exact sub_b8 _⟩)
 
-theorem pre1 (hH : 5 ≤ H) {s : State} (h : Arg1 σ s) : aheadK.pre (s.callEntry.withRegions (rd1 σ) (wr1 σ)) ∧
+theorem pre1 (hH : 5 ≤ H) {s : State} (h : Arg1 σ s) : aheadK.clear.pre (s.callEntry.withRegions (rd1 σ) (wr1 σ)) ∧
     kapOf (s.callEntry.withRegions (rd1 σ) (wr1 σ)) = kapOf σ := by
   have hk : kapOf (s.callEntry.withRegions (rd1 σ) (wr1 σ)) = kapOf σ := by
     simp only [kapOf, State.withRegions_gpr, State.withRegions_mem, ce_gpr s (by decide : Reg.rdi ≠ .rsp), h.arg .rdi (by simp)]
     rw [(rho_eq hp (ce_frame h.mid)).2]
-  refine ⟨?_, hk⟩
+  have hr' : ∀ r ∈ rd1 σ ++ wr1 σ, (below (s.gpr .rsp) 16).Disjoint r := fun r hr => by
+    rw [h.mid.same .rsp (by simp)]
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl
+    · exact hp.2.2.2.2.1.symm
+    · exact (hp.2.2.2.2.2.1.sub_left (Region.sub_prefix (by omega_using [hH]))).symm
+    · exact (dis hp (r := oR σ) (by simp)).2.2.2.sub_right (Region.sub_prefix (by decide))
+    · exact (dis hp (r := sR σ) (by simp)).2.2.2
+    · exact (dis hp (r := cR σ) (by simp)).2.2.2.sub_right (Region.sub_prefix (by decide))
+  refine ⟨⟨?_, VG.Proof.MlKem.X86_64.clear_callee16 s hr'⟩, hk⟩
   have so : Region.Sub ⟨σ.gpr .rdx, 5440⟩ (oR σ) := Region.sub_prefix (by decide)
   have ss : Region.Sub ⟨σ.gpr .r8, 2368⟩ (cR σ) := Region.sub_prefix (by decide)
   have sm : Region.Sub ⟨σ.gpr .rsi, 680⟩ (msgR σ H) := Region.sub_prefix (by omega_using [hH])
@@ -239,7 +248,7 @@ theorem pre1 (hH : 5 ≤ H) {s : State} (h : Arg1 σ s) : aheadK.pre (s.callEntr
 omit hp in
 theorem nosp1 : NoSp Impl.MlDsa.X86_64.Sample.Ahead.masksAhead := nosp_of (by lit_decide)
 omit hp in
-theorem depth1 : Impl.MlDsa.X86_64.Sample.Ahead.masksAhead.depth = 0 := by lit_decide
+theorem depth1 : Impl.MlDsa.X86_64.Sample.Ahead.masksAhead.depth = 1 := by lit_decide
 
 /-- After the first call. -/
 structure Mid1 (σ s : State) : Prop where
@@ -251,7 +260,7 @@ theorem call1_ok (hH : 5 ≤ H) (hH' : H ≤ 16) {f : String} {s : State} (h : A
     WP isa (.call f Impl.MlDsa.X86_64.Sample.Ahead.masksAhead) s (Mid1 σ) := by
   have hcv := cov1 hp hH h.mid
   obtain ⟨hpre, hk⟩ := pre1 hp hH h
-  refine WP.call (k := aheadK) VG.Proof.MlDsa.X86_64.Sample.Ahead.verified.1 nosp1 (by rw [depth1]; decide) hpre hcv.1 hcv.2
+  refine WP.call (k := aheadK.clear) VG.Proof.MlDsa.X86_64.Sample.Ahead.verified.1 nosp1 (by rw [depth1]; decide) hpre hcv.1 hcv.2
     fun s₃ hrd hwr hcs hf _ ⟨s₃', hm₃, _, hpost, hst⟩ => ?_
   rw [depth1, h.mid.same .rsp (by simp)] at hf
   refine ⟨h.mid.call hp hrd hwr hcs (hf.sub fun r hr => ?_), ?_, ?_⟩
@@ -260,7 +269,7 @@ theorem call1_ok (hH : 5 ≤ H) (hH' : H ≤ 16) {f : String} {s : State} (h : A
     · exact ⟨oR σ, by simp, Region.sub_prefix (by decide)⟩
     · exact ⟨sR σ, by simp, fun _ h => h⟩
     · exact ⟨⟨sc σ 0, 2368⟩, by simp, by rw [sc, BitVec.add_zero]; exact fun _ h => h⟩
-    · exact ⟨kR σ, by simp, sub_b8 _⟩
+    · exact ⟨kR σ, by simp, fun _ h => h⟩
   · intro k hk' p hp'
     have := hpost k hk' p hp'
     rw [hk] at this
@@ -429,7 +438,7 @@ theorem ct (P : Proof.Sha3.X86_64.Permutation) {m : Nat} (hH : 5 ≤ H) (hH' : H
   · have hsp : s₁.gpr .rsp = s₂.gpr .rsp := by rw [h₁.mid.same .rsp (by simp), h₂.mid.same .rsp (by simp)]; exact hq.2.2.2.2.2
     refine ⟨_, _, _, _, (pre1 p₁ hH h₁).1, (pre1 p₂ hH h₂).1, ?_, (cov1 p₁ hH h₁.mid).1, (cov1 p₁ hH h₁.mid).2,
       (cov1 p₂ hH h₂.mid).1, (cov1 p₂ hH h₂.mid).2, hsp⟩
-    simp only [aheadK, VG.Proof.MlDsa.X86_64.Sample.Ahead.aheadC, State.withRegions_gpr, State.callEntry_rsp,
+    simp only [Contract.clear, aheadK, VG.Proof.MlDsa.X86_64.Sample.Ahead.aheadC, State.withRegions_gpr, State.callEntry_rsp,
       ce_gpr _ (by decide : Reg.rdi ≠ .rsp), ce_gpr _ (by decide : Reg.rsi ≠ .rsp), ce_gpr _ (by decide : Reg.rdx ≠ .rsp),
       ce_gpr _ (by decide : Reg.rcx ≠ .rsp), ce_gpr _ (by decide : Reg.r8 ≠ .rsp), hsp,
       h₁.arg .rdi (by simp), h₂.arg .rdi (by simp), h₁.arg .rsi (by simp), h₂.arg .rsi (by simp), h₁.arg .rdx (by simp), h₂.arg .rdx (by simp),

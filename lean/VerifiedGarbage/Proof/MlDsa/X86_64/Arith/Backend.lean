@@ -504,7 +504,7 @@ theorem iter_ok {fast : Bool} (hp : (s4K v).pre σ) {n : Nat} (hn : n < 2) {s : 
       exact h.out j hj i hi k hk
     · rw [hc.done i hi k hk trivial, src, ← la_at', hl i (by omega_using [hi]) k hk, iterF_succ]
 
-theorem start_ok (hp : (s4K v).pre σ) {s : State} (h : SI σ (fun i _ => 50 ≤ i ∨ i < 25) s) {fast : Bool} : WP isa (squeeze2 fast) s (SQ σ 2) := by
+theorem start_ok (hp : (s4K v).pre σ) {s : State} (h : SI σ (fun i _ => 50 ≤ i ∨ i < 25) s) {fast : Bool} : WP isa (squeeze2 (permute4 fast)) s (SQ σ 2) := by
   refine WP.seq (WP.mono (WP.keep [.r8, .r9] (Q := fun t => t.mem = s.mem ∧ t.gpr .r8 = at' σ 840 ∧ t.gpr .r9 = BitVec.ofNat 64 2)
     (by xrun [h.e.r11]; rfl) (by rfl)) fun s₁ ⟨⟨hm, h8, h9⟩, hk⟩ => ?_)
   refine wp_countdown (N := 2) (cnt := .r9) (by decide) (by decide) (SQ σ) (fun n hn t ht _ => iter_ok hp hn ht) (fun _ h => h)
@@ -551,8 +551,8 @@ theorem started {s s' : State} (h : SQ σ 2 s) (hc : CI σ s 0 25 (fun _ _ => Tr
 theorem end_ok {s : State} : WP isa (.block [.vop .vzeroupper, .mov32 .rax (.imm 1)]) s fun t => (t.mem = s.mem ∧ t.gpr .rax = 1) ∧ Keep [.rax] s t :=
   WP.keep _ (by xrun; rfl) (by rfl)
 
-theorem correct {fast : Bool} (σ : State) (hp : (s4K true).pre σ) :
-    ∃ t s', Exec isa (streams4Avx2 fast) σ t s' ∧ abiPreserved σ s' ∧ (s4K true).post σ s' := by
+theorem correctI {fast : Bool} (σ : State) (hp : (s4K true).pre σ) :
+    ∃ t s', Exec isa (streams4I fast) σ t s' ∧ abiPreserved σ s' ∧ (s4K true).post σ s' := by
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (setup_ok hp) fun s₁ h₁ => WP.seq (WP.mono (start_ok (fast := fast) hp h₁) fun s₂ h₂ =>
     WP.seq (WP.mono (copy_ok hp (by decide) (e := 0) (n := 25) (by decide) (by decide) (by decide) h₂.e (by rw [h₂.e.r11, at', BitVec.add_zero]))
       fun s₃ h₃ => WP.mono end_ok
@@ -574,11 +574,27 @@ theorem agree {v : Bool} (s₁ s₂ : State) (_ : (s4K v).pre s₁) (_ : (s4K v)
     rcases hr with rfl | rfl
     exacts [hq.1, hq.2.2.1]
 
-theorem ct {fast v : Bool} : ConstantTime isa (s4K v).pre (s4K v).pub (streams4Avx2 fast) := by
+theorem ctI {fast v : Bool} : ConstantTime isa (s4K v).pre (s4K v).pub (streams4I fast) := by
   cases fast <;> exact VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide)
 
 theorem ct_base {v : Bool} : ConstantTime isa (s4K v).pre (s4K v).pub streams4 :=
   VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide)
+
+theorem inline_eq (fast : Bool) : (streams4Avx2 fast).inline = streams4I fast := rfl
+
+theorem inlineOk (fast : Bool) : (streams4Avx2 fast).InlineOk = true := by cases fast <;> decide +kernel
+
+theorem correct {fast : Bool} : ∀ σ, (s4K true).clear.pre σ → ∃ t s', Exec isa (streams4Avx2 fast) σ t s' ∧ abiPreserved σ s' ∧ (s4K true).post σ s' :=
+  ok_of_inline (inlineOk fast) (by rw [inline_eq]; exact correctI) fun σ b hv u hp hc h => ⟨h.1, fun ht k hk => (h.2 ht k hk).congr fun q hq => by
+    rw [at'_add]
+    exact State.patch_mem fun hx => hc (outR σ) (by rw [hp.2.1]; simp) _
+      (Offset.contains_base _ (by omega_using [hk, hq]) (by omega_using [hk, hq])) hx⟩
+
+theorem ct {fast : Bool} : ConstantTime isa (s4K true).clear.pre (s4K true).pub (streams4Avx2 fast) :=
+  ct_of_inline (inlineOk fast) (fun s hs => by
+    rw [inline_eq]
+    obtain ⟨t, s', he, _⟩ := correctI (fast := fast) s hs
+    exact ⟨t, s', he⟩) (fun _ _ h => h.2.2.2) (by rw [inline_eq]; exact ctI)
 
 /-- A state satisfying the precondition. -/
 def sat4 : State where
@@ -592,14 +608,15 @@ def sat4 : State where
   rd := [⟨0x1000, 64⟩]
   wr := [⟨0x4000, 10560⟩]
 
-theorem verified_of {v : Bool} {c : Prog isa} (hc : ∀ σ, (s4K v).pre σ → ∃ t s', Exec isa c σ t s' ∧ abiPreserved σ s' ∧ (s4K v).post σ s')
-    (ht : ConstantTime isa (s4K v).pre (s4K v).pub c) : Verified X86_64.target c (streams4Contract v X86_64.abi) :=
-  Verified.of_correct hc ht
+theorem verified_of {v : Bool} {c : Prog isa} (hc : ∀ σ, (s4K v).clear.pre σ → ∃ t s', Exec isa c σ t s' ∧ abiPreserved σ s' ∧ (s4K v).post σ s')
+    (ht : ConstantTime isa (s4K v).clear.pre (s4K v).pub c) : Verified X86_64.target c (streams4Contract v X86_64.abi 8) :=
+  Verified.of_correct (k := (s4K v).clear) hc ht
     { pre := by
         intro s h
+        refine ⟨?_, Sig.clear_of_pre h⟩
         sig_pre [streams4Contract, streams4Sig, s4K, X86_64.abi, X86_64.argRegs] at h
         sig_split h
-        rename_i h1 h2 h3 _ h5 _ h7
+        rename_i h1 h2 h3 _ h5 _ _ _ h7
         exact ⟨h1, h2, h3, h5, h7, Nat.add_le_add_right h 4⟩
       post := by
         intro s s' _ h
@@ -612,11 +629,11 @@ theorem verified_of {v : Bool} {c : Prog isa} (hc : ∀ σ, (s4K v).pre σ → �
         exact ⟨hdi, hsi, hdx, hsp⟩
       sat := by sig_implies_sat [streams4Contract, streams4Sig, s4K, X86_64.abi, X86_64.argRegs] [sat4] using sat4 }
 
-theorem streams4Avx2_verified {fast : Bool} : Verified X86_64.target (streams4Avx2 fast) (streams4Contract true X86_64.abi) :=
+theorem streams4Avx2_verified {fast : Bool} : Verified X86_64.target (streams4Avx2 fast) (streams4Contract true X86_64.abi 8) :=
   verified_of correct ct
 
-theorem streams4_verified : Verified X86_64.target streams4 (streams4Contract false X86_64.abi) :=
-  verified_of (fun σ _ => correct_base σ) ct_base
+theorem streams4_verified : Verified X86_64.target streams4 (streams4Contract false X86_64.abi 8) :=
+  verified_of (fun σ _ => correct_base σ) (fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ => ct_base s₁ s₂ t₁ t₂ s₁' s₂' h₁.1 h₂.1)
 
 end VG.Proof.MlDsa.X86_64.Streams4
 
@@ -1283,7 +1300,7 @@ structure BackendOk (B : Backend) : Prop where
   useHintPack : FnOk (fun S => Proof.MlDsa.w1HintContract X86_64.abi S) B.useHintPack
   rej8 : Rej8Ok B.rej8
   expandMask4 : Mask4Ok B.expandMask4
-  streams4 : ∃ v, FnOk (fun S => Proof.MlDsa.X86_64.Sample.streams4Contract v X86_64.abi S) B.streams4
+  streams4 : ∃ v, FnOk (fun _ => Proof.MlDsa.X86_64.Sample.streams4Contract v X86_64.abi 8) B.streams4
   dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 →
     FnOk (fun S => Proof.MlDsa.Arith.Representation.dotContract c B.montgomery X86_64.abi S) (B.dot c)
   dotV : ∀ c, c = 5 ∨ c = 6 ∨ c = 8 →

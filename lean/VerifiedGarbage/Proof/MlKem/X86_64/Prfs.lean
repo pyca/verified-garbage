@@ -24,6 +24,7 @@ import VerifiedGarbage.Proof.MlKem.X86_64.S4Squeeze
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86_64.CallBody
+import VerifiedGarbage.Proof.Framework.X86_64.CallInlineIn
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.MlKem.X86_64.KCall
 meta import VerifiedGarbage.Impl.MlKem.X86_64.Frag
@@ -700,7 +701,7 @@ theorem extract_ok {b : Addr} {wl o m : Nat} {s₀ : State} (hp : BPre b wl o m 
 to `scratch + o + 128 k` for each `k < m`. -/
 theorem batch_ok {fast : Bool} {b : Addr} {wl o m : Nat} {s₀ : State} (hp : BPre b wl o m s₀) {N₀ : Nat} (hN : N₀ + 4 ≤ 256)
     (h8 : s₀.gpr .r8 = b + BitVec.ofNat 64 o) (h9 : s₀.gpr .r9 = BitVec.ofNat 64 N₀) :
-    WP isa (batch m wl fast) s₀ fun s => BEnv b wl o m s₀ s ∧
+    WP isa (batch m wl (Impl.Sha3.X86_64.X4.permute4 fast)) s₀ fun s => BEnv b wl o m s₀ s ∧
       ∀ k < m, bytesAt s.mem (b + BitVec.ofNat 64 (o + 128 * k)) 128 = prf 2 (sig b s₀) (BitVec.ofNat 8 (N₀ + k)) := by
   unfold batch
   refine WP.seq (WP.mono (setup_ok hp hN h9) fun s₁ h₁ => ?_)
@@ -718,24 +719,24 @@ theorem batch_ok {fast : Bool} {b : Addr} {wl o m : Nat} {s₀ : State} (hp : BP
 
 /-! ## Constant time -/
 
-/-- `batch` leaks only the addresses in `rbx` and `r8`: the immediates (the
+/-- `batch` leaks only the addresses in `rbx`, `r8` and `rsp`: the immediates (the
 offsets) are the same in every run, and no address or branch depends on the
 data. -/
 theorem batch_tr {fast : Bool} {P : State → State → Prop}
-    (hP : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r8, .r9], x.gpr r = y.gpr r) (wl : Nat)
-    {m : Nat} (hm : m ≤ 4) : RelCT isa P (batch m wl fast) fun x y => ∀ r ∈ [Reg.rbx, .r8, .r9], x.gpr r = y.gpr r := by
+    (hP : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r8, .r9, .rsp], x.gpr r = y.gpr r) (wl : Nat)
+    {m : Nat} (hm : m ≤ 4) : RelCT isa P (batch m wl (Impl.Sha3.X86_64.X4.permute4C fast)) fun x y => ∀ r ∈ [Reg.rbx, .r8, .r9, .rsp], x.gpr r = y.gpr r := by
   cases fast <;> (
-    have hx : ((taint.check (X86_64.Taint.ofRegs [.rbx, .r8, .r9]) (.block (extract m wl ++ ([.vop .vzeroupper] : List Instr)))
-        (.block [])).map fun τ' => (RegSet.ofList [Reg.rbx, .r8, .r9]).subset τ'.regs) = some true := by
+    have hx : ((taint.check (X86_64.Taint.ofRegs [.rbx, .r8, .r9, .rsp]) (.block (extract m wl ++ ([.vop .vzeroupper] : List Instr)))
+        (.block [])).map fun τ' => (RegSet.ofList [Reg.rbx, .r8, .r9, .rsp]).subset τ'.regs) = some true := by
       rcases (by bdd_omega : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4) with rfl | rfl | rfl | rfl | rfl <;> kernel_rfl
     unfold batch
-    refine RelCT.seq (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .r8, .r9])
-      (fun x y h => X86_64.Taint.agree_ofRegs (hP x y h)) [.rbx, .r8, .r9, .rdi, .rsi, .rdx, .rcx]
+    refine RelCT.seq (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .r8, .r9, .rsp])
+      (fun x y h => X86_64.Taint.agree_ofRegs (hP x y h)) [.rbx, .r8, .r9, .rsp, .rdi, .rsi, .rdx, .rcx]
       (hc := .block []) (by kernel_rfl)) ?_
-    refine RelCT.seq (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .r8, .r9, .rdi, .rsi, .rdx, .rcx])
-      (fun x y h => X86_64.Taint.agree_ofRegs h) [.rbx, .r8, .r9] (by taint_decide)) ?_
-    exact RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .r8, .r9]) (fun x y h => X86_64.Taint.agree_ofRegs h)
-      [.rbx, .r8, .r9] hx
+    refine RelCT.seq (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .r8, .r9, .rsp, .rdi, .rsi, .rdx, .rcx])
+      (fun x y h => X86_64.Taint.agree_ofRegs h) [.rbx, .r8, .r9, .rsp] (by taint_decide)) ?_
+    exact RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .r8, .r9, .rsp]) (fun x y h => X86_64.Taint.agree_ofRegs h)
+      [.rbx, .r8, .r9, .rsp] hx
   )
 
 end VG.Proof.MlKem.X86_64.Prf4
@@ -1162,7 +1163,7 @@ structure QInv (b : Addr) (wl N₀ q o : Nat) (s₀ : State) (i : Nat) (s : Stat
 
 theorem quads_ok {fast : Bool} {b : Addr} {wl N₀ q o : Nat} {s : State} (h : RawPre b (4 * q) o wl s)
     (hq : 0 < q) (hN : N₀ + 4 * q + 4 ≤ 256) :
-    WP isa (quads N₀ q o wl fast) s fun s' => XEnv b wl o (4 * q) s s' ∧
+    WP isa (quads N₀ q o wl (Impl.Sha3.X86_64.X4.permute4 fast)) s fun s' => XEnv b wl o (4 * q) s s' ∧
       ∀ k < 4 * q, bytesAt s'.mem (b + BitVec.ofNat 64 (o + 128 * k)) 128 =
         prf 2 (sig b s) (BitVec.ofNat 8 (N₀ + k)) := by
   have so := h.so
@@ -1210,18 +1211,18 @@ theorem quads_ok {fast : Bool} {b : Addr} {wl N₀ q o : Nat} {s : State} (h : R
 /-- `prfsX4 N₀ n o wl`: `PRF₂(σ, N₀ + k)` to `scratch + o + 128 k` for each `k < n`. -/
 theorem prfsX4_ok {fast : Bool} {b : Addr} {wl N₀ n o : Nat} {s : State} (h : RawPre b n o wl s)
     (hN : N₀ + n + 8 ≤ 256) :
-    WP isa (prfsX4 fast N₀ n o wl) s fun s' => XEnv b wl o n s s' ∧
+    WP isa (prfsX4I fast N₀ n o wl) s fun s' => XEnv b wl o n s s' ∧
       ∀ k < n, bytesAt s'.mem (b + BitVec.ofNat 64 (o + 128 * k)) 128 =
         prf 2 (sig b s) (BitVec.ofNat 8 (N₀ + k)) := by
   have so := h.so
   have hn := Nat.div_add_mod n 4
   have hr := Nat.mod_lt n (show 0 < 4 by decide)
-  unfold prfsX4
+  unfold prfsX4I prfsX4With
   generalize n / 4 = q at hn ⊢
   generalize n % 4 = r at hn hr ⊢
   subst hn
   -- The batches of four.
-  refine WP.seq (WP.mono (show WP isa (if q = 0 then .block [] else quads N₀ q o wl fast) s (fun s₁ =>
+  refine WP.seq (WP.mono (show WP isa (if q = 0 then .block [] else quads N₀ q o wl (Impl.Sha3.X86_64.X4.permute4 fast)) s (fun s₁ =>
       XEnv b wl o (4 * q + r) s s₁ ∧ ∀ k < 4 * q, bytesAt s₁.mem (b + BitVec.ofNat 64 (o + 128 * k)) 128 =
         prf 2 (sig b s) (BitVec.ofNat 8 (N₀ + k))) from ?_) fun s₁ ⟨e₁, o₁⟩ => ?_)
   · split
@@ -1240,7 +1241,7 @@ theorem prfsX4_ok {fast : Bool} {b : Addr} {wl N₀ n o : Nat} {s : State} (h : 
   · exact WP.block_nil ⟨e₁, fun k hk => o₁ k (by omega_arith)⟩
   · have raw := h.shift e₁ (d := 4 * q) (m := r) (by omega_arith)
     refine WP.seq (WP.mono (regs_ok raw.rbx (N₀ := N₀ + 4 * q) (o := o + 512 * q) (by omega_arith) (by omega_arith))
-      fun s₂ ⟨⟨h8, h9, hm₂⟩, k₂⟩ => show WP isa (batch r wl fast) s₂ _ from ?_)
+      fun s₂ ⟨⟨h8, h9, hm₂⟩, k₂⟩ => show WP isa (batch r wl (Impl.Sha3.X86_64.X4.permute4 fast)) s₂ _ from ?_)
     · have raw₂ : RawPre b r (o + 128 * (4 * q)) wl s₂ := raw.shift (XEnv.refl.keep hm₂ k₂ (by decide)) (d := 0) (m := r)
         (by omega_arith) |> fun h => by rwa [Nat.mul_zero, Nat.add_zero] at h
       refine WP.mono (batch_ok (fast := fast) (raw₂.bpre (by omega_arith) (Nat.le_refl _)) (N₀ := N₀ + 4 * q) (by omega_arith)
@@ -1254,84 +1255,99 @@ theorem prfsX4_ok {fast : Bool} {b : Addr} {wl N₀ n o : Nat} {s : State} (h : 
           show o + 128 * (4 * q) + 128 * (k - 4 * q) = o + 128 * k by omega_arith,
           show N₀ + 4 * q + (k - 4 * q) = N₀ + k by omega_arith] at this
 
-theorem quads_tr {fast : Bool} (N₀ q o wl : Nat) :
-    RelCT isa (fun x y => x.gpr .rbx = y.gpr .rbx) (quads N₀ q o wl fast) fun x y => x.gpr .rbx = y.gpr .rbx := by
-  cases fast
-  · exact RelCT.mono (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx])
-      (fun x y h => X86_64.Taint.agree_ofRegs fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact h) [.rbx]
-      (hc := taint.hintOfSize Taint.chunk (X86_64.Taint.ofRegs [.rbx]) (quads 0 1 0 0 false)) (by kernel_rfl))
-      (fun _ _ h => h) fun _ _ h => h _ (List.mem_singleton_self _)
-  · exact RelCT.mono (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx])
-      (fun x y h => X86_64.Taint.agree_ofRegs fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact h) [.rbx]
-      (hc := taint.hintOfSize Taint.chunk (X86_64.Taint.ofRegs [.rbx]) (quads 0 1 0 0 true)) (by kernel_rfl))
-      (fun _ _ h => h) fun _ _ h => h _ (List.mem_singleton_self _)
+/-- What `prfsX4` leaks: the addresses in `rbx` and `rsp`. -/
+def XRel (x y : State) : Prop := ∀ r ∈ [Reg.rbx, .rsp], x.gpr r = y.gpr r
 
-theorem prfsX4_rtr {fast : Bool} {wl : Nat} (n N₀ o : Nat) :
-    RelCT isa (fun x y => x.gpr .rbx = y.gpr .rbx) (prfsX4 fast N₀ n o wl) fun x y => x.gpr .rbx = y.gpr .rbx := by
-  unfold prfsX4
+theorem quads_tr {fast : Bool} (N₀ q o wl : Nat) :
+    RelCT isa XRel (quads N₀ q o wl (Impl.Sha3.X86_64.X4.permute4C fast)) XRel := by
+  cases fast
+  · exact RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .rsp]) (fun x y h => X86_64.Taint.agree_ofRegs h) [.rbx, .rsp]
+      (hc := taint.hintOfSize Taint.chunk (X86_64.Taint.ofRegs [.rbx, .rsp]) (quads 0 1 0 0 (Impl.Sha3.X86_64.X4.permute4C false))) (by kernel_rfl)
+  · exact RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .rsp]) (fun x y h => X86_64.Taint.agree_ofRegs h) [.rbx, .rsp]
+      (hc := taint.hintOfSize Taint.chunk (X86_64.Taint.ofRegs [.rbx, .rsp]) (quads 0 1 0 0 (Impl.Sha3.X86_64.X4.permute4C true))) (by kernel_rfl)
+
+theorem prfsX4_rtr {fast : Bool} {wl : Nat} (n N₀ o : Nat) : RelCT isa XRel (prfsX4 fast N₀ n o wl) XRel := by
+  unfold prfsX4 prfsX4With
   refine RelCT.seq (by split; exacts [nil_tr, quads_tr _ _ _ _]) ?_
   split
   · exact nil_tr
-  · refine RelCT.seq (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx])
-      (fun x y h => X86_64.Taint.agree_ofRegs fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact h) [.rbx, .r8, .r9] (hc := .block []) (by kernel_rfl)) ?_
+  · refine RelCT.seq (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .rsp])
+      (fun x y h => X86_64.Taint.agree_ofRegs h) [.rbx, .r8, .r9, .rsp] (hc := .block []) (by kernel_rfl)) ?_
     exact RelCT.mono (batch_tr (fun _ _ h => h) wl (Nat.le_of_lt (Nat.mod_lt n (by decide)))) (fun _ _ h => h)
-      fun _ _ h => h _ (List.mem_cons_self ..)
+      fun _ _ h r hr => h r (by revert r; decide)
 
 /-- The permutation never loads MXCSR: evaluated once for each implementation. -/
-theorem permute4_ctl (fast : Bool) : ctlOk (Impl.Sha3.X86_64.X4.permute4 fast) = true := by
+theorem permute4_ctl (fast : Bool) : ctlOk (Impl.Sha3.X86_64.X4.permute4C fast) = true := by
   cases fast <;> kernel_rfl
 
 /-- The permutation never writes the stack pointer: evaluated once for each implementation. -/
-theorem permute4_sp (fast : Bool) : (Impl.Sha3.X86_64.X4.permute4 fast).all (fun i => !isa.writesSp i) = true := by
+theorem permute4_sp (fast : Bool) : (Impl.Sha3.X86_64.X4.permute4C fast).all (fun i => !isa.writesSp i) = true := by
   cases fast <;> kernel_rfl
 
-theorem permute4_xd (fast : Bool) : (Impl.Sha3.X86_64.X4.permute4 fast).x86_64Depth = 0 := by
+theorem permute4_xd (fast : Bool) : (Impl.Sha3.X86_64.X4.permute4C fast).x86_64Depth = 8 := by
   cases fast <;> kernel_rfl
 
-theorem batch_xd {fast : Bool} (m wl : Nat) : (batch m wl fast).x86_64Depth = 0 := by
+theorem batch_xd {fast : Bool} (m wl : Nat) : (batch m wl (Impl.Sha3.X86_64.X4.permute4C fast)).x86_64Depth = 8 := by
   simp only [batch, Code.x86_64Depth, permute4_xd]; rfl
 
-theorem batch_ctl {fast : Bool} {m : Nat} (wl : Nat) (hm : m < 5) : ctlOk (batch m wl fast) = true :=
+theorem batch_ctl {fast : Bool} {m : Nat} (wl : Nat) (hm : m < 5) : ctlOk (batch m wl (Impl.Sha3.X86_64.X4.permute4C fast)) = true :=
   ctlOk_seq (by kernel_rfl) (ctlOk_seq (permute4_ctl fast) (by
     rcases (by omega_arith : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4) with rfl | rfl | rfl | rfl | rfl <;> kernel_rfl))
 
 theorem batch_sp {fast : Bool} {m : Nat} (wl : Nat) (hm : m < 5) :
-    (batch m wl fast).all (fun i => !isa.writesSp i) = true :=
+    (batch m wl (Impl.Sha3.X86_64.X4.permute4C fast)).all (fun i => !isa.writesSp i) = true :=
   all_seq (by kernel_rfl) (all_seq (permute4_sp fast) (by
     rcases (by omega_arith : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4) with rfl | rfl | rfl | rfl | rfl <;> kernel_rfl))
 
-theorem quads_ctl {fast : Bool} (N₀ q o wl : Nat) : ctlOk (quads N₀ q o wl fast) = true := by
+theorem quads_ctl {fast : Bool} (N₀ q o wl : Nat) : ctlOk (quads N₀ q o wl (Impl.Sha3.X86_64.X4.permute4C fast)) = true := by
   unfold quads
   exact ctlOk_seq (by kernel_rfl) (ctlOk_loop (ctlOk_seq (batch_ctl wl (by decide)) (by kernel_rfl)))
 
-theorem quads_sp {fast : Bool} (N₀ q o wl : Nat) : (quads N₀ q o wl fast).all (fun i => !isa.writesSp i) = true := by
+theorem quads_sp {fast : Bool} (N₀ q o wl : Nat) : (quads N₀ q o wl (Impl.Sha3.X86_64.X4.permute4C fast)).all (fun i => !isa.writesSp i) = true := by
   unfold quads
   exact all_seq (by kernel_rfl) (all_loop (all_seq (batch_sp wl (by decide)) (by kernel_rfl)))
 
-theorem quads_xd {fast : Bool} (N₀ q o wl : Nat) : (quads N₀ q o wl fast).x86_64Depth = 0 := by
+theorem quads_xd {fast : Bool} (N₀ q o wl : Nat) : (quads N₀ q o wl (Impl.Sha3.X86_64.X4.permute4C fast)).x86_64Depth = 8 := by
   simp only [quads, Code.x86_64Depth, batch_xd]; rfl
 
-theorem prfsX4_xd {fast : Bool} {wl : Nat} (n N₀ o : Nat) : (prfsX4 fast N₀ n o wl).x86_64Depth = 0 := by
-  unfold prfsX4
+theorem prfsX4_xd {fast : Bool} {wl : Nat} (n N₀ o : Nat) : (prfsX4 fast N₀ n o wl).x86_64Depth ≤ 8 := by
+  unfold prfsX4 prfsX4With
   simp only [Code.x86_64Depth]
-  split <;> split <;> simp only [Code.x86_64Depth, quads_xd, batch_xd] <;> rfl
+  split <;> split <;> simp only [Code.x86_64Depth, quads_xd, batch_xd] <;> decide
 
 theorem prfsX4_ctl {fast : Bool} {wl : Nat} (n N₀ o : Nat) : ctlOk (prfsX4 fast N₀ n o wl) = true := by
-  unfold prfsX4
+  unfold prfsX4 prfsX4With
   refine ctlOk_seq (by split; exacts [rfl, quads_ctl _ _ _ _]) ?_
   split
   · rfl
   · exact ctlOk_seq (by kernel_rfl) (batch_ctl wl (by have := Nat.mod_lt n (show 0 < 4 by decide); omega_arith))
 
 theorem prfsX4_sp {fast : Bool} {wl : Nat} (n N₀ o : Nat) : (prfsX4 fast N₀ n o wl).all (fun i => !isa.writesSp i) = true := by
-  unfold prfsX4
+  unfold prfsX4 prfsX4With
   refine all_seq (by split; exacts [rfl, quads_sp _ _ _ _]) ?_
   split
   · rfl
   · exact all_seq (by kernel_rfl) (batch_sp wl (by have := Nat.mod_lt n (show 0 < 4 by decide); omega_arith))
+
+/-- The instructions outside the permutation never write the stack pointer. -/
+theorem prfsX4_inlineOk {fast : Bool} {wl : Nat} (n N₀ o : Nat) : (prfsX4 fast N₀ n o wl).InlineOk = true := by
+  have hb (m : Nat) (hm : m < 5) : (batch m wl (Impl.Sha3.X86_64.X4.permute4C fast)).InlineOk = true :=
+    Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, Bool.and_eq_true_iff.mpr ⟨by cases fast <;> kernel_rfl, by
+      rcases (by omega_arith : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4) with rfl | rfl | rfl | rfl | rfl <;> kernel_rfl⟩⟩
+  unfold prfsX4 prfsX4With
+  refine Bool.and_eq_true_iff.mpr ⟨?_, ?_⟩
+  · split
+    · rfl
+    · exact Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, Bool.and_eq_true_iff.mpr ⟨hb 4 (by decide), by kernel_rfl⟩⟩
+  · split
+    · rfl
+    · exact Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, hb _ (by have := Nat.mod_lt n (show 0 < 4 by decide); omega_arith)⟩
+
+theorem prfsX4_inline {fast : Bool} {wl : Nat} (n N₀ o : Nat) :
+    (prfsX4 fast N₀ n o wl).inline = prfsX4I fast N₀ n o wl := by
+  have hp : (Impl.Sha3.X86_64.X4.permute4C fast).inline = Impl.Sha3.X86_64.X4.permute4 fast := by cases fast <;> rfl
+  unfold prfsX4 prfsX4I prfsX4With
+  simp only [Code.inline, apply_ite Code.inline, quads, batch, hp]
 
 end Prf4
 
@@ -1341,80 +1357,7 @@ theorem cover_in {X : List Region} {a : Addr} {n : Nat} (h : Covers [⟨a, n⟩]
 theorem prfsLead_le (n : Nat) : prfsLead n ≤ n := by
   unfold prfsLead; split <;> omega_arith
 
-theorem prfsAvx2_ok {fast : Bool} {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N₀ n o wl : Nat}
-    (hN : N₀ + n + 8 ≤ 256) (hc : prfsChk (rbs ++ wbs) wbs n o wl = true) :
-    WP isa (prfsAvx2 (fast := fast) N₀ n o wl) s (PrfsPost s N₀ n o wl) := by
-  obtain ⟨hs, hw, ho, hsg, dwo, dws, dos, hsm, hso⟩ := prfsChk_spec hc
-  have hw' : inB wbs (sc (32 * wl)) 2368 = true := ((Bool.and_eq_true _ _).mp hw).2
-  have ho' : inB wbs (sc o) (128 * n) = true := ((Bool.and_eq_true _ _).mp ho).2
-  obtain ⟨n₀, hn₀, hl⟩ := inB_spec (rdOk_in ((Bool.and_eq_true _ _).mp ho).1)
-  have := L.small _ hn₀
-  have hb : o + 128 * n < 2 ^ 32 := Nat.lt_of_le_of_lt (show o + 128 * n ≤ n₀ from hl) this
-  have i1 := cover_in (L.cW hw')
-  have i2 := cover_in (L.cW ho')
-  have i3 := cover_in (L.cR (rdOk_in hsg))
-  have d1 := L.disj dwo
-  have d2 := L.disj dws
-  have d3 := L.disj dos
-  have hr := prfsLead_le n
-  unfold prfsAvx2
-  generalize prfsLead n = r at hr ⊢
-  refine WP.seq (WP.mono (prfsScalar_lead .scalar L hcs (by omega_arith) hr fun i hi => hs i (by omega_arith)) fun s₁ h₁ => ?_)
-  have e₁ : s₁.gpr .rbx = s.gpr .rbx := h₁.post.cs .rbx (by decide)
-  have hsub : Region.Sub (Prf4.oR (s.gpr .rbx) (o + 128 * r) (n - r)) (Prf4.oR (s.gpr .rbx) o n) :=
-    Offset.sub _ (by omega_arith) (by omega_arith)
-  have raw : Prf4.RawPre (s.gpr .rbx) (n - r) (o + 128 * r) wl s₁ := by
-    refine ⟨e₁, by rw [h₁.post.wr]; exact i1, ?_, by rw [h₁.post.rd, h₁.post.wr]; exact i3, d1.sub_right hsub, d2,
-      d3.sub_left hsub, hsm, by omega_arith⟩
-    have := inRegions_sub i2 (off := 128 * r) (l := 128 * (n - r)) (by omega_arith) (Prf4.lt64 hb)
-    rw [h₁.post.wr, ← Offset.add_add]; exact this
-  have hsig : Prf4.sig (s.gpr .rbx) s₁ = bytesAt s.mem (pa s sigP) 32 := by
-    rw [← h₁.sig]; simp only [Prf4.sig, Prf4.sS, pa, e₁]
-  refine WP.mono (Prf4.prfsX4_ok (fast := fast) raw (by omega_arith)) fun s' ⟨e, out⟩ =>
-    ⟨PPost.trans h₁.post ⟨e.rd, e.wr, e.cs, e.frame.sub fun r' hr' => ?_⟩ (fun w hw => by
-      simp only [prfsW, List.mem_cons, List.not_mem_nil, or_false] at hw
-      rcases hw with rfl | rfl | rfl | rfl | rfl <;> exact rbx_cs) (fun w hw => hw) (fun w hw => hw), fun i hi => ?_⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
-    rcases hr' with rfl | rfl
-    · refine ⟨toR s₁ (sc (32 * wl), 2368), List.mem_append_left _ (List.mem_map_of_mem
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))), ?_⟩
-      simp only [toR, pa, e₁]; exact fun _ h => h
-    · refine ⟨toR s₁ (sc o, 128 * n), List.mem_append_left _ (List.mem_map_of_mem
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_singleton_self _)))))), ?_⟩
-      simp only [toR, pa, e₁]; exact hsub
-  · rcases (by omega_arith : i < r ∨ r ≤ i) with hi' | hi'
-    · rw [bytesAt_frame e.frame (by
-        have hk : Region.Sub ⟨s.gpr .rbx + BitVec.ofNat 64 (o + 128 * i), 128⟩ (Prf4.oR (s.gpr .rbx) o n) :=
-          Offset.sub _ (by omega_arith) (by omega_arith)
-        have hd : Region.Disjoint ⟨s.gpr .rbx + BitVec.ofNat 64 (o + 128 * i), 128⟩
-            (Prf4.oR (s.gpr .rbx) (o + 128 * r) (n - r)) := Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
-        simpa using ⟨(d1.sub_right hk).symm, hd⟩) (by decide)]
-      exact h₁.outs i hi'
-    · have := out (i - r) (by omega_arith)
-      rwa [hsig, show o + 128 * r + 128 * (i - r) = o + 128 * i by omega_arith,
-        show N₀ + r + (i - r) = N₀ + i by omega_arith] at this
-
-theorem prfsAvx2_tr {fast : Bool} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N₀ n o wl : Nat} (hN : N₀ + n + 8 ≤ 256)
-    (hc : prfsChk (rbs ++ wbs) wbs n o wl = true) :
-    RelCT isa (LRel rbs wbs) (prfsAvx2 (fast := fast) N₀ n o wl) fun _ _ => True := by
-  obtain ⟨hs, -, -, hsg, -⟩ := prfsChk_spec hc
-  have hr := prfsLead_le n
-  unfold prfsAvx2
-  generalize prfsLead n = r at hr ⊢
-  exact RelCT.seq (prfsScalar_trL .scalar hcs (by omega_arith) fun i hi => (hs i (by omega_arith)).1)
-    (RelCT.mono (Prf4.prfsX4_rtr _ _ _) (fun _ _ h => h.eq (rdOk_in hsg)) fun _ _ _ => trivial)
-
-theorem prfsAvx2_ctl {fast : Bool} (N₀ n o wl : Nat) : ctlOk (prfsAvx2 (fast := fast) N₀ n o wl) = true :=
-  ctlOk_seq (prfsScalar_ctl (.inl rfl) _ _ _ _) (Prf4.prfsX4_ctl _ _ _)
-
-theorem prfsAvx2_sp {fast : Bool} (N₀ n o wl : Nat) : (prfsAvx2 (fast := fast) N₀ n o wl).all (fun i => !isa.writesSp i) = true :=
-  all_seq (prfsScalar_sp (.inl rfl) _ _ _ _) (Prf4.prfsX4_sp _ _ _)
-
-theorem prfsAvx2_xd {fast : Bool} (N₀ n o wl : Nat) : (prfsAvx2 (fast := fast) N₀ n o wl).x86_64Depth ≤ 16 :=
-  xd_seq (prfsScalar_xd (.inl rfl) _ _ _ _) (by rw [Prf4.prfsX4_xd]; decide)
-
-/-! ## Four at a time, in a function of their own (`prfsAvx2C`) -/
+/-! ## Four at a time, in a function of their own (`prfsAvx2`) -/
 
 /-- A call of `prfsX4`: what it does, and the return address the call stores
 below `rsp`. -/
@@ -1424,25 +1367,29 @@ theorem Prf4.prfsX4C_ok {fast : Bool} {nm : String} {b : Addr} {wl N₀ n o : Na
     WP isa (.call nm (prfsX4 fast N₀ n o wl)) s fun s' => Post s s' [Prf4.wR b wl, Prf4.oR b o n] ∧
       ∀ k < n, bytesAt s'.mem (b + BitVec.ofNat 64 (o + 128 * k)) 128 =
         prf 2 (Prf4.sig b s) (BitVec.ofNat 8 (N₀ + k)) := by
-  have raw : Prf4.RawPre b n o wl s.callEntry :=
-    ⟨(State.callEntry_gpr s (by decide)).trans h.rbx, h.w, h.out, h.sig, h.dWO, h.dWS, h.dOS, h.small, h.so⟩
   have hsig : Prf4.sig b s.callEntry = Prf4.sig b s := callEntry_bytesAt s (by decide) dS
-  apply WP.callBody
-  refine WP.mono (Prf4.prfsX4_ok raw hN) fun u ⟨e, out⟩ => ?_
-  have hsp : u.gpr .rsp = s.gpr .rsp - 8 := (e.cs .rsp (by decide)).trans (State.callEntry_rsp s)
-  refine ⟨hsp, ?_, ⟨(RegUpd.rd_setReg u _ _).trans e.rd, (RegUpd.wr_setReg u _ _).trans e.wr, fun r hr => ?_, ?_⟩,
-    fun k hk => by rw [RegUpd.mem_setReg, out k hk, hsig]⟩
-  · rw [e.frame.readW (r := ⟨s.gpr .rsp - 8, 8⟩) (Region.contains_self _ _)
-      (by simpa using ⟨dW.sub_left (sub_ret _), dO.sub_left (sub_ret _)⟩) (by decide),
-      State.callEntry_mem, Mem.readW_writeW_self64]
+  have cw : Covers [Prf4.wR b wl, Prf4.oR b o n] s.wr := covers_cons (covers_one h.w) (covers_one h.out)
+  have raw : Prf4.RawPre b n o wl (s.callEntry.withRegions [Prf4.sR b] [Prf4.wR b wl, Prf4.oR b o n]) :=
+    ⟨(State.callEntry_gpr s (by decide)).trans h.rbx, ⟨_, List.mem_cons_self .., Region.contains_self _ _⟩,
+      ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), Region.contains_self _ _⟩,
+      ⟨_, List.mem_cons_self .., Region.contains_self _ _⟩, h.dWO, h.dWS, h.dOS, h.small, h.so⟩
+  refine WP.mono (WP.call_inline_in (rd := [Prf4.sR b]) (wr := [Prf4.wR b wl, Prf4.oR b o n]) (Prf4.prfsX4_inlineOk n N₀ o)
+    (covers_append (covers_one h.sig) fun x k hk => (cw x k hk).imp fun _ h => ⟨List.mem_append_right _ h.1, h.2⟩) cw
+    (by simpa using ⟨dS, dW, dO⟩) (Q := fun u => Prf4.XEnv b wl o n (s.callEntry.withRegions [Prf4.sR b] [Prf4.wR b wl, Prf4.oR b o n]) u ∧
+      ∀ k < n, bytesAt u.mem (b + BitVec.ofNat 64 (o + 128 * k)) 128 = prf 2 (Prf4.sig b s) (BitVec.ofNat 8 (N₀ + k))) ?_)
+    fun t ⟨u, ⟨e, out⟩, g, hsp, hrd, hwr, hm⟩ => ?_
+  · rw [Prf4.prfsX4_inline]
+    refine WP.mono (Prf4.prfsX4_ok raw hN) fun u ⟨e, out⟩ => ⟨⟨e, fun k hk => (out k hk).trans (congrArg (fun x => prf 2 x (BitVec.ofNat 8 (N₀ + k))) hsig)⟩, fun x hx => ?_⟩
+    exact e.frame x (by simpa using ⟨fun h => dW x hx h, fun h => dO x hx h⟩)
+  have ft : Frame [below (s.gpr .rsp) 16] u.mem t.mem := fun x hx => hm x (hx _ (List.mem_singleton_self _))
+  refine ⟨⟨hrd, hwr, fun r hr => ?_, ?_⟩, fun k hk => ?_⟩
   · by_cases e' : r = .rsp
-    · subst e'; exact RegUpd.gpr_setReg_self u _ _
-    · rw [RegUpd.gpr_setReg_of_ne u _ e', e.cs r hr, State.callEntry_gpr s e']
-  · rw [RegUpd.mem_setReg]
-    have f₀ : Frame [below (s.gpr .rsp) 8] s.mem s.callEntry.mem := by
+    · subst e'; exact hsp
+    · exact (g r e').trans ((e.cs r hr).trans (State.callEntry_gpr s e'))
+  · have f₀ : Frame [below (s.gpr .rsp) 8] s.mem s.callEntry.mem := by
       rw [State.callEntry_mem]
       exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (below_call _ (by decide) (by decide))
-    refine (f₀.sub fun r hr => ?_).trans (e.frame.sub fun r hr => ?_)
+    refine ((f₀.sub fun r hr => ?_).trans (e.frame.sub fun r hr => ?_)).trans (ft.sub fun r hr => ?_)
     · simp only [List.mem_singleton] at hr
       subst hr
       exact ⟨below (s.gpr .rsp) 32, List.mem_append_right _ (List.mem_singleton_self _), below_sub (by decide) (by decide)⟩
@@ -1450,10 +1397,16 @@ theorem Prf4.prfsX4C_ok {fast : Bool} {nm : String} {b : Addr} {wl N₀ n o : Na
       rcases hr with rfl | rfl
       · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), fun _ h => h⟩
+    · simp only [List.mem_singleton] at hr
+      subst hr
+      exact ⟨below (s.gpr .rsp) 32, List.mem_append_right _ (List.mem_singleton_self _), below_sub (by decide) (by decide)⟩
+  · have so := h.so
+    rw [bytesAt_frame ft (by simpa using (dO.sub_right (Offset.sub _ (by omega_arith) (by omega_arith))).symm) (by decide)]
+    exact out k hk
 
-theorem prfsAvx2C_ok {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N₀ n o wl : Nat}
+theorem prfsAvx2_ok {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {fast : Bool} {N₀ n o wl : Nat}
     (hN : N₀ + n + 8 ≤ 256) (hc : prfsChk (rbs ++ wbs) wbs n o wl = true) :
-    WP isa (prfsAvx2C N₀ n o wl) s (PrfsPost s N₀ n o wl) := by
+    WP isa (prfsAvx2 fast N₀ n o wl) s (PrfsPost s N₀ n o wl) := by
   obtain ⟨hs, hw, ho, hsg, dwo, dws, dos, hsm, hso⟩ := prfsChk_spec hc
   have hw' : inB wbs (sc (32 * wl)) 2368 = true := ((Bool.and_eq_true _ _).mp hw).2
   have ho' : inB wbs (sc o) (128 * n) = true := ((Bool.and_eq_true _ _).mp ho).2
@@ -1470,7 +1423,7 @@ theorem prfsAvx2C_ok {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs
   have k2 := L.stkD (rdOk_in ((Bool.and_eq_true _ _).mp ho).1)
   have k3 := L.stkD (rdOk_in hsg)
   have hr := prfsLead_le n
-  unfold prfsAvx2C
+  unfold prfsAvx2
   generalize prfsLead n = r at hr ⊢
   refine WP.seq (WP.mono (prfsScalar_lead .scalar L hcs (by omega_arith) hr fun i hi => hs i (by omega_arith)) fun s₁ h₁ => ?_)
   have e₁ : s₁.gpr .rbx = s.gpr .rbx := h₁.post.cs .rbx (by decide)
@@ -1485,7 +1438,7 @@ theorem prfsAvx2C_ok {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs
     rw [← h₁.sig]; simp only [Prf4.sig, Prf4.sS, pa, e₁]
   have k16 : Region.Sub (below (s₁.gpr .rsp) 16) (below (s.gpr .rsp) 32) := by
     rw [h₁.post.rsp]; exact below_sub (by decide) (by decide)
-  refine WP.mono (Prf4.prfsX4C_ok (fast := false) raw (by omega_arith) (k1.sub_left k16)
+  refine WP.mono (Prf4.prfsX4C_ok (fast := fast) raw (by omega_arith) (k1.sub_left k16)
     ((k2.sub_right hsub).sub_left k16) (k3.sub_left k16)) fun s' ⟨e, out⟩ =>
     ⟨PPost.trans h₁.post ⟨e.rd, e.wr, e.cs, e.frame.sub fun r' hr' => ?_⟩ (fun w hw => by
       simp only [prfsW, List.mem_cons, List.not_mem_nil, or_false] at hw
@@ -1514,25 +1467,28 @@ theorem prfsAvx2C_ok {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs
       rwa [hsig, show o + 128 * r + 128 * (i - r) = o + 128 * i by omega_arith,
         show N₀ + r + (i - r) = N₀ + i by omega_arith] at this
 
-theorem prfsAvx2C_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N₀ n o wl : Nat} (hN : N₀ + n + 8 ≤ 256)
+theorem prfsAvx2_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {fast : Bool} {N₀ n o wl : Nat} (hN : N₀ + n + 8 ≤ 256)
     (hc : prfsChk (rbs ++ wbs) wbs n o wl = true) :
-    RelCT isa (LRel rbs wbs) (prfsAvx2C N₀ n o wl) fun _ _ => True := by
+    RelCT isa (LRel rbs wbs) (prfsAvx2 fast N₀ n o wl) fun _ _ => True := by
   obtain ⟨hs, -, -, hsg, -⟩ := prfsChk_spec hc
   have hr := prfsLead_le n
-  unfold prfsAvx2C
+  unfold prfsAvx2
   generalize prfsLead n = r at hr ⊢
   exact RelCT.seq (prfsScalar_trL .scalar hcs (by omega_arith) fun i hi => (hs i (by omega_arith)).1)
     (RelCT.callBody (RelCT.mono (Prf4.prfsX4_rtr _ _ _) (fun _ _ h => h) fun _ _ _ => trivial)
-      (fun x y h => by rw [State.callEntry_gpr x (by decide), State.callEntry_gpr y (by decide)]; exact h.eq (rdOk_in hsg))
+      (fun x y h => by
+        simp only [Prf4.XRel, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, State.callEntry_rsp]
+        rw [State.callEntry_gpr x (by decide), State.callEntry_gpr y (by decide), h.2.2.2]
+        exact ⟨h.eq (rdOk_in hsg), rfl⟩)
       fun _ _ h => h.2.2.2)
 
-theorem prfsAvx2C_ctl (N₀ n o wl : Nat) : ctlOk (prfsAvx2C N₀ n o wl) = true :=
+theorem prfsAvx2_ctl (fast : Bool) (N₀ n o wl : Nat) : ctlOk (prfsAvx2 fast N₀ n o wl) = true :=
   ctlOk_seq (prfsScalar_ctl (.inl rfl) _ _ _ _) (ctlOk_call (Prf4.prfsX4_ctl _ _ _))
 
-theorem prfsAvx2C_sp (N₀ n o wl : Nat) : (prfsAvx2C N₀ n o wl).all (fun i => !isa.writesSp i) = true :=
+theorem prfsAvx2_sp (fast : Bool) (N₀ n o wl : Nat) : (prfsAvx2 fast N₀ n o wl).all (fun i => !isa.writesSp i) = true :=
   all_seq (prfsScalar_sp (.inl rfl) _ _ _ _) (all_call (Prf4.prfsX4_sp _ _ _))
 
-theorem prfsAvx2C_xd (N₀ n o wl : Nat) : (prfsAvx2C N₀ n o wl).x86_64Depth ≤ 16 :=
-  xd_seq (prfsScalar_xd (.inl rfl) _ _ _ _) (by simp only [Code.x86_64Depth, Prf4.prfsX4_xd]; decide)
+theorem prfsAvx2_xd (fast : Bool) (N₀ n o wl : Nat) : (prfsAvx2 fast N₀ n o wl).x86_64Depth ≤ 16 :=
+  xd_seq (prfsScalar_xd (.inl rfl) _ _ _ _) (Nat.add_le_add_right (Prf4.prfsX4_xd _ _ _) 8)
 
 end VG.Proof.MlKem.X86_64

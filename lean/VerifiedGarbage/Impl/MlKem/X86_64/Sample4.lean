@@ -131,7 +131,7 @@ def absorb4 : List Instr :=
     .mov32 .rax (.imm 0x1f) :: (List.range 4).flatMap (fun k => [.store8 (at_ .rbx (128 + 8 * k + 2)) .rax]) ++
     .mov32 .rax (.imm 0x80) :: (List.range 4).flatMap fun k => [.store8 (at_ .rbx (640 + 8 * k + 7)) .rax]
 
-/-- The arguments of `permute4`. -/
+/-- The arguments of the permutation. -/
 def permArgs : List Instr :=
   [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 oTmp)),
     .mov .rdx (.reg .rbx), .alu .add .rdx (.imm (BitVec.ofNat 32 oRc)), .mov .rcx (.reg .rbx),
@@ -148,13 +148,16 @@ def blocks (start step n : Nat) (body : Prog isa) : Prog isa :=
       .mov32 .r10 (.imm (BitVec.ofNat 32 n))])
     (.loop (.seq body (.block [.alu .add .r15 (.imm (BitVec.ofNat 32 step)), .alu .sub .r10 (.imm 1)])) .ne)
 
-/-- Permute the states and squeeze a block to `r15`. -/
-def squeeze (fast : Bool := false) : Prog isa :=
-  .seq (.block permArgs) (.seq (permute4 fast) (.block extract))
+/-- Permute the states by `perm` and squeeze a block to `r15`. -/
+def squeezeWith (perm : Prog isa) : Prog isa :=
+  .seq (.block permArgs) (.seq perm (.block extract))
 
-/-- `squeeze` as a call of a function, which every sampler shares. -/
+/-- `squeezeWith`, with the permutation inlined, which the proofs are about. -/
+def squeeze (fast : Bool := false) : Prog isa := squeezeWith (permute4 fast)
+
+/-- `squeeze`, calling the permutation, as a call of a function, which every sampler shares. -/
 def squeezeCall (fast : Bool) : Prog isa :=
-  .call (bif fast then "vg_mlkem16_squeeze4_avx512" else "vg_mlkem16_squeeze4_avx2") (squeeze fast)
+  .call (bif fast then "vg_mlkem16_squeeze4_avx512" else "vg_mlkem16_squeeze4_avx2") (squeezeWith (Impl.Sha3.X86_64.X4.permute4C fast))
 
 /-- Squeeze blocks `b` to `b + n - 1`, with `sq` for `squeeze`. -/
 def squeezes (b n : Nat) (fast : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=

@@ -17,7 +17,7 @@ message is read before any output is written.
 
 The four Keccak states run at once in the four 64-bit elements of `ymm`
 registers (`permute4`, `Impl/Sha3/X86_64/X4.lean`; with `fast`, AVX-512VL's
-`permute4R`), interleaved in `work[0..800)`: lane `j` of state `k` at byte
+`permute4R`; one function, which the code calls), interleaved in `work[0..800)`: lane `j` of state `k` at byte
 `32 j + 8 k`. `work[800..1600)` is the permutation's second buffer, and
 `work[1600..2368)` holds the table of its round constants, which the caller
 writes (`rcTable`) and the code only reads.
@@ -50,7 +50,7 @@ namespace VG.Impl.SlhDsa.X86_64.Thash4
 
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
-open VG.Impl.Sha3.X86_64.X4 (vb st permute4)
+open VG.Impl.Sha3.X86_64.X4 (vb st permute4 permute4C)
 
 /-- The offsets in `work`: the second buffer of the permutation, the table
 of the round constants, and the slots of `rdi`, the bytes left and the
@@ -145,6 +145,10 @@ def thash4With (zero : List Instr) (perm : Prog isa) (n : Nat) (tail : List Inst
 
 /-- `thash4` for outputs of `n` bytes, with AVX2 (or, with `fast`, AVX-512VL). -/
 def thash4 (n : Nat) (fast : Bool := false) : Prog isa :=
+  thash4With zeroV (permute4C fast) n [.vop .vzeroupper]
+
+/-- `thash4` with the permutation inlined, which its proofs are about. -/
+def thash4I (n : Nat) (fast : Bool := false) : Prog isa :=
   thash4With zeroV (permute4 fast) n [.vop .vzeroupper]
 
 end VG.Impl.SlhDsa.X86_64.Thash4

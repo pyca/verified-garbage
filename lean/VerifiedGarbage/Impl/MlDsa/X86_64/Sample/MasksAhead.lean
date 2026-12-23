@@ -65,19 +65,25 @@ def xorBlock : List Instr :=
 def extract : List Instr :=
   (List.range 2).flatMap fun g => Impl.Sha3.X86_64.X4.unzip4 .rdi .r8 (800 * g) (2720 * g) 680 4
 
-/-- Absorb a block, permute the states, and write a block of each output. -/
-def block : Prog isa :=
+/-- Absorb a block, permute the states with `perm`, and write a block of each output. -/
+def block (perm : Prog isa) : Prog isa :=
   .seq (.block (xorBlock ++ ([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm 1600)] : List Instr)))
-    (.seq Impl.Sha3.X86_64.X4R.permute8R
+    (.seq perm
       (.block (extract ++ ([.alu .add .r8 (.imm 136), .alu .add .r11 (.imm 136), .alu .sub .r10 (.imm 1)] : List Instr))))
 
 /-- The first state to `st`. -/
 def result : List Instr :=
   (List.range 25).flatMap fun i => [.mov .rax (.mem (at_ .rdi (sOff 0 i))), .store (at_ .r9 (8 * i)) .rax]
 
-/-- `vg_mldsa_masks_ahead`. -/
-def masksAhead : Prog isa :=
+/-- `vg_mldsa_masks_ahead`, with the states permuted by `perm`. -/
+def masksAheadWith (perm : Prog isa) : Prog isa :=
   .seq (.block (args ++ rcTable .rdi 50 ++ absorb ++ ([.mov32 .r10 (.imm 5)] : List Instr)))
-    (.seq (.loop block .ne) (.block (result ++ ([.vop .vzeroupper] : List Instr))))
+    (.seq (.loop (block perm) .ne) (.block (result ++ ([.vop .vzeroupper] : List Instr))))
+
+/-- `vg_mldsa_masks_ahead`. -/
+def masksAhead : Prog isa := masksAheadWith Impl.Sha3.X86_64.X4.permute8C
+
+/-- `masksAhead` with the permutation inlined, which its proofs are about. -/
+def masksAheadI : Prog isa := masksAheadWith Impl.Sha3.X86_64.X4R.permute8R
 
 end VG.Impl.MlDsa.X86_64.Sample.Ahead

@@ -352,18 +352,18 @@ def squeeze8K (BA BB : Nat → List Byte) : Contract isa where
   pre s :=
     s.rd = [] ∧ s.wr = [⟨s.gpr .rdi, 4384⟩, ⟨s.gpr .rsi, 4384⟩] ∧ Region.Disjoint ⟨s.gpr .rdi, 4384⟩ ⟨s.gpr .rsi, 4384⟩ ∧
     ((retR s).Disjoint ⟨s.gpr .rdi, 4384⟩ ∧ (retR s).Disjoint ⟨s.gpr .rsi, 4384⟩ ∧
-      (below (s.gpr .rsp) 8).Disjoint ⟨s.gpr .rdi, 4384⟩ ∧ (below (s.gpr .rsp) 8).Disjoint ⟨s.gpr .rsi, 4384⟩) ∧
+      (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rdi, 4384⟩ ∧ (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rsi, 4384⟩) ∧
     SqM s.mem (s.gpr .rdi) BA 0 ∧ SqM s.mem (s.gpr .rsi) BB 0
   post s s' := SqM s'.mem (s.gpr .rdi) BA 3 ∧ SqM s'.mem (s.gpr .rsi) BB 3
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rsp = s₂.gpr .rsp
 
 /-- The bytes below `rsp` that a call's return address takes are apart from the states. -/
-theorem below8 {sp : Addr} {p : Addr} (h : (below sp 8).Disjoint ⟨p, 4384⟩) : ∀ r ∈ [holeN sp 1], Region.Disjoint ⟨p, oSave⟩ r := fun r hr => by
+theorem below16 {sp : Addr} {p : Addr} (h : (below sp 16).Disjoint ⟨p, 4384⟩) : ∀ r ∈ [holeN sp 2], Region.Disjoint ⟨p, oSave⟩ r := fun r hr => by
   rw [List.mem_singleton.mp hr]
   exact (h.sub_right (Region.sub_prefix (by decide))).symm
 
-theorem below8' {sp : Addr} {p : Addr} (h : (below sp 8).Disjoint ⟨p, 4384⟩) :
-    ∀ r ∈ [holeN sp 1], Region.Disjoint ⟨p + BitVec.ofNat 64 1600, 2784⟩ r := fun r hr => by
+theorem below16' {sp : Addr} {p : Addr} (h : (below sp 16).Disjoint ⟨p, 4384⟩) :
+    ∀ r ∈ [holeN sp 2], Region.Disjoint ⟨p + BitVec.ofNat 64 1600, 2784⟩ r := fun r hr => by
   rw [List.mem_singleton.mp hr]
   exact (h.sub_right (Offset.sub_base _ (by decide))).symm
 
@@ -560,8 +560,8 @@ def squeezeG8K (BA BB : Nat → List Byte) : Contract isa where
   pre s :=
     s.rd = [⟨s.gpr .rdx, 64⟩] ∧ s.wr = [⟨s.gpr .rdi, 4384⟩, ⟨s.gpr .rsi, 4384⟩] ∧ Region.Disjoint ⟨s.gpr .rdi, 4384⟩ ⟨s.gpr .rsi, 4384⟩ ∧
     ((retR s).Disjoint ⟨s.gpr .rdi, 4384⟩ ∧ (retR s).Disjoint ⟨s.gpr .rsi, 4384⟩ ∧
-      (below (s.gpr .rsp) 8).Disjoint ⟨s.gpr .rdi, 4384⟩ ∧ (below (s.gpr .rsp) 8).Disjoint ⟨s.gpr .rsi, 4384⟩) ∧
-    ((below (s.gpr .rsp) 8).Disjoint ⟨s.gpr .rdx, 64⟩ ∧ Region.Disjoint ⟨s.gpr .rdx, 64⟩ ⟨s.gpr .rdi, 4384⟩ ∧
+      (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rdi, 4384⟩ ∧ (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rsi, 4384⟩) ∧
+    ((below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rdx, 64⟩ ∧ Region.Disjoint ⟨s.gpr .rdx, 64⟩ ⟨s.gpr .rdi, 4384⟩ ∧
       Region.Disjoint ⟨s.gpr .rdx, 64⟩ ⟨s.gpr .rsi, 4384⟩) ∧
     Sq3 s.mem (s.gpr .rdi) BA 0 ∧ Sq3 s.mem (s.gpr .rsi) BB 0
   post s s' := (Sq3 s'.mem (s.gpr .rdi) BA 3 ∧ Sq3 s'.mem (s.gpr .rsi) BB 3) ∧ KO s'.mem (s.gpr .rdi) (bytesAt s.mem (s.gpr .rdx) 64) ∧
@@ -811,8 +811,8 @@ def squeezeJ8K (K : Nat) (BA BB : Nat → List Byte) : Contract isa where
   pre s :=
     s.rd = [] ∧ s.wr = [⟨s.gpr .rdi, 4384⟩, ⟨s.gpr .rsi, 4384⟩, ⟨s.gpr .rdx, 608⟩] ∧ Region.Disjoint ⟨s.gpr .rdi, 4384⟩ ⟨s.gpr .rsi, 4384⟩ ∧
     ((retR s).Disjoint ⟨s.gpr .rdi, 4384⟩ ∧ (retR s).Disjoint ⟨s.gpr .rsi, 4384⟩ ∧ (retR s).Disjoint ⟨s.gpr .rdx, 608⟩ ∧
-      (below (s.gpr .rsp) 8).Disjoint ⟨s.gpr .rdi, 4384⟩ ∧ (below (s.gpr .rsp) 8).Disjoint ⟨s.gpr .rsi, 4384⟩ ∧
-      (below (s.gpr .rsp) 8).Disjoint ⟨s.gpr .rdx, 608⟩) ∧
+      (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rdi, 4384⟩ ∧ (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rsi, 4384⟩ ∧
+      (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rdx, 608⟩) ∧
     (Region.Disjoint ⟨s.gpr .rdx, 608⟩ ⟨s.gpr .rdi, 4384⟩ ∧ Region.Disjoint ⟨s.gpr .rdx, 608⟩ ⟨s.gpr .rsi, 4384⟩) ∧
     SqX K s.mem (s.gpr .rdi) BA 0 0 ∧ Sq3 s.mem (s.gpr .rsi) BB 0
   post s s' := (SqX K s'.mem (s.gpr .rdi) BA 3 3 ∧ Sq3 s'.mem (s.gpr .rsi) BB 3) ∧
@@ -1045,12 +1045,12 @@ structure FnOk (K : Contract isa) (c : Prog isa) : Prop where
   depth_le : c.depth ≤ 3
 
 /-- The checks of the functions' instructions, at once. -/
-theorem checks8 (c : Bool) : Sample4Impl.codeChecks start = true ∧ (Sample4Impl.codeChecks squeeze8 = true ∧ squeeze8.InlineOkN 1 = true) ∧
-    (Sample4Impl.codeChecks (fin c) = true ∧ (fin c).InlineOkN 2 = true) ∧ (Sample4Impl.codeChecks squeezeG8 = true ∧ squeezeG8.InlineOkN 1 = true) ∧
-    (Sample4Impl.codeChecks (fin3 c) = true ∧ (fin3 c).InlineOkN 2 = true) ∧ Sample4Impl.codeChecks squeezeJ8 = true ∧ squeezeJ8.InlineOkN 1 = true := by
-  have h : ([false, true].all fun c => Sample4Impl.codeChecksB start && ((Sample4Impl.codeChecksB squeeze8 && squeeze8.InlineOkN 1) &&
-      ((Sample4Impl.codeChecksB (fin c) && (fin c).InlineOkN 2) && ((Sample4Impl.codeChecksB squeezeG8 && squeezeG8.InlineOkN 1) &&
-      ((Sample4Impl.codeChecksB (fin3 c) && (fin3 c).InlineOkN 2) && (Sample4Impl.codeChecksB squeezeJ8 && squeezeJ8.InlineOkN 1)))))) = true := by
+theorem checks8 (c : Bool) : Sample4Impl.codeChecks start = true ∧ (Sample4Impl.codeChecks squeeze8 = true ∧ squeeze8.InlineOkN 2 = true) ∧
+    (Sample4Impl.codeChecks (fin c) = true ∧ (fin c).InlineOkN 3 = true) ∧ (Sample4Impl.codeChecks squeezeG8 = true ∧ squeezeG8.InlineOkN 2 = true) ∧
+    (Sample4Impl.codeChecks (fin3 c) = true ∧ (fin3 c).InlineOkN 3 = true) ∧ Sample4Impl.codeChecks squeezeJ8 = true ∧ squeezeJ8.InlineOkN 2 = true := by
+  have h : ([false, true].all fun c => Sample4Impl.codeChecksB start && ((Sample4Impl.codeChecksB squeeze8 && squeeze8.InlineOkN 2) &&
+      ((Sample4Impl.codeChecksB (fin c) && (fin c).InlineOkN 3) && ((Sample4Impl.codeChecksB squeezeG8 && squeezeG8.InlineOkN 2) &&
+      ((Sample4Impl.codeChecksB (fin3 c) && (fin3 c).InlineOkN 3) && (Sample4Impl.codeChecksB squeezeJ8 && squeezeJ8.InlineOkN 2)))))) = true := by
     decide +kernel
   have h := List.all_eq_true.mp h c (by cases c <;> decide)
   simp only [Bool.and_eq_true] at h
@@ -1064,11 +1064,11 @@ theorem FnOk.of {K : Contract isa} {c : Prog isa} (hc : Sample4Impl.codeChecks c
 
 theorem start_fn : FnOk startK start := .of (checks8 false).1 start_correct start_ct
 
-/-- A function that calls one that calls none: it meets `K` if its code with the call inlined does,
-and `K` reads only buffers apart from the return address. -/
-theorem FnOk.ofCall {K : Contract isa} {c ci : Prog isa} (hc : Sample4Impl.codeChecks c = true) (hi : c.InlineOkN 1 = true) (e : c.inlineAll = ci)
-    (clear : ∀ s, K.pre s → Clear (holeN (s.gpr .rsp) 1) s) (rsp : ∀ s₁ s₂, K.pub s₁ s₂ → s₁.gpr .rsp = s₂.gpr .rsp)
-    (post : ∀ s (b b' : State), K.pre s → Frame [holeN (s.gpr .rsp) 1] b.mem b'.mem → K.post s b → K.post s b')
+/-- A function whose calls are at most two deep: it meets `K` if its code with the calls inlined does,
+and `K` reads only buffers apart from the return addresses. -/
+theorem FnOk.ofCall {K : Contract isa} {c ci : Prog isa} (hc : Sample4Impl.codeChecks c = true) (hi : c.InlineOkN 2 = true) (e : c.inlineAll = ci)
+    (clear : ∀ s, K.pre s → Clear (holeN (s.gpr .rsp) 2) s) (rsp : ∀ s₁ s₂, K.pub s₁ s₂ → s₁.gpr .rsp = s₂.gpr .rsp)
+    (post : ∀ s (b b' : State), K.pre s → Frame [holeN (s.gpr .rsp) 2] b.mem b'.mem → K.post s b → K.post s b')
     (ok : ∀ s, K.pre s → ∃ t s', Exec isa ci s t s' ∧ abiPreserved s s' ∧ K.post s s') (ct : ConstantTime isa K.pre K.pub ci) : FnOk K c := by
   subst e
   exact .of hc (fun s hs => ok_of_inlineAll hi (by decide) ok (fun s b hv u hs _ hp => post s b _ hs (patch_frame _ b hv u) hp) s ⟨hs, clear s hs⟩)
@@ -1078,7 +1078,7 @@ theorem FnOk.ofCall {K : Contract isa} {c ci : Prog isa} (hc : Sample4Impl.codeC
 theorem squeeze8_fn {BA BB : Nat → List Byte} (hA : ∀ k, (BA k).length = 34) (hB : ∀ k, (BB k).length = 34) :
     FnOk (squeeze8K BA BB) squeeze8 := by
   refine .ofCall (checks8 false).2.1.1 (checks8 false).2.1.2 (by kernel_rfl) (fun s ⟨hr, hw, _, ⟨_, _, ha, hb⟩, _⟩ r h => ?_) (fun _ _ h => h.2.2)
-    (fun s b b' ⟨_, _, _, ⟨_, _, ha, hb⟩, _⟩ f ⟨pa, pb⟩ => ⟨pa.frame (by decide) (by decide) f (below8 ha), pb.frame (by decide) (by decide) f (below8 hb)⟩)
+    (fun s b b' ⟨_, _, _, ⟨_, _, ha, hb⟩, _⟩ f ⟨pa, pb⟩ => ⟨pa.frame (by decide) (by decide) f (below16 ha), pb.frame (by decide) (by decide) f (below16 hb)⟩)
     (squeeze8_correct hA hB) squeeze8_ct
   rw [hr, hw] at h
   simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at h
@@ -1089,8 +1089,8 @@ theorem squeezeG8_fn {BA BB : Nat → List Byte} (hA : ∀ k, (BA k).length = 34
     FnOk (squeezeG8K BA BB) squeezeG8 := by
   refine .ofCall (checks8 false).2.2.2.1.1 (checks8 false).2.2.2.1.2 (by kernel_rfl) (fun s ⟨hr, hw, _, ⟨_, _, ha, hb⟩, ⟨hs, _⟩, _⟩ r h => ?_) (fun _ _ h => h.2)
     (fun s b b' ⟨_, _, _, ⟨_, _, ha, hb⟩, _⟩ f ⟨⟨pa, pb⟩, ka, oa, ob⟩ =>
-      ⟨⟨pa.frame (by decide) (by decide) f (below8 ha), pb.frame (by decide) (by decide) f (below8 hb)⟩, ka.frame f (below8' ha),
-        oa.frame (by decide) f (below8' ha), ob.frame (by decide) f (below8' hb)⟩)
+      ⟨⟨pa.frame (by decide) (by decide) f (below16 ha), pb.frame (by decide) (by decide) f (below16 hb)⟩, ka.frame f (below16' ha),
+        oa.frame (by decide) f (below16' ha), ob.frame (by decide) f (below16' hb)⟩)
     (squeezeG8_correct hA hB) squeezeG8_ct
   rw [hr, hw] at h
   simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at h
@@ -1101,7 +1101,7 @@ theorem squeezeJ8_fn {K : Nat} (hK : K ≤ 4) {BA BB : Nat → List Byte} (hA : 
     FnOk (squeezeJ8K K BA BB) squeezeJ8 := by
   refine .ofCall (checks8 false).2.2.2.2.2.1 (checks8 false).2.2.2.2.2.2 (by kernel_rfl) (fun s ⟨hr, hw, _, ⟨_, _, _, ha, hb, hm⟩, _⟩ r h => ?_) (fun _ _ h => h.2)
     (fun s b b' ⟨_, _, _, ⟨_, _, _, ha, hb, hm⟩, _⟩ f ⟨⟨pa, pb⟩, oa, os⟩ =>
-      ⟨⟨pa.frame hK (by decide) f (below8 ha), pb.frame (by decide) (by decide) f (below8 hb)⟩, oa.frame f (below8' ha), ?_⟩)
+      ⟨⟨pa.frame hK (by decide) f (below16 ha), pb.frame (by decide) (by decide) f (below16 hb)⟩, oa.frame f (below16' ha), ?_⟩)
     (squeezeJ8_correct hK hA hB) squeezeJ8_ct
   · rw [hr, hw] at h
     simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at h

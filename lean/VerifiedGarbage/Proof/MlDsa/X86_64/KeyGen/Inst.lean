@@ -268,7 +268,7 @@ theorem prims_okWith (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation := .scal
   bitPack := calleeOf v.ok.bitPack
   rej8 := ⟨v.ok.rej8.ver, v.ok.rej8.nosp, v.ok.rej8.mx, v.ok.rej8.depth⟩
   rej8Ret := v.ok.rej8.retPub
-  streams4 := v.ok.streams4.imp fun _ h => calleeOf h
+  streams4 := v.ok.streams4.imp fun _ h => ⟨⟨8, by decide, h.ver⟩, h.nosp, h.mx, h.depth⟩
   dot := fun c hc => calleeOf (v.ok.dot c hc)
   invNtt := calleeOf v.ok.invNtt
   keccak := .of_permutation Q rfl rfl rfl

@@ -53,7 +53,7 @@ def jgFill : List Instr :=
   ((List.range 4).flatMap fun i => word (.rsi, 8 * i) i 0) ++ ((List.range 4).flatMap fun i => word (.rdx, 8 * i) (4 + i) 0) ++
     ((List.range 4).flatMap fun i => word (.rdx, 32 + 8 * i) i 1) ++ (List.range 13).flatMap fun i => word (.rcx, 8 * i) (4 + i) 1
 
-/-- The arguments of `permute4R`. -/
+/-- The arguments of the permutation. -/
 def jgArgs : List Instr :=
   [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm 1600), .mov .rcx (.reg .rdi), .alu .add .rcx (.imm 2368)]
 
@@ -64,10 +64,16 @@ def unword (p : Ptr) (j k : Nat) : List Instr := [.mov .rax (.mem (at_ .rdi (32 
 def jgOut : List Instr :=
   ((List.range 8).flatMap fun i => unword (.r8, 8 * i) i 0) ++ (List.range 25).flatMap fun i => unword (.r9, 8 * i) i 1
 
-/-- `vg_mlkem_jg_avx512`: see above. -/
-def jg : Prog isa :=
-  .seq (.block (rcTable .rdi 50 ++ jgZero ++ jgFill ++ jgArgs)) (.seq Impl.Sha3.X86_64.X4R.permute4R
+/-- `vg_mlkem_jg_avx512`, with the states permuted by `perm`: see above. -/
+def jgWith (perm : Prog isa) : Prog isa :=
+  .seq (.block (rcTable .rdi 50 ++ jgZero ++ jgFill ++ jgArgs)) (.seq perm
     (.block (jgOut ++ [.vop .vzeroupper])))
+
+/-- `vg_mlkem_jg_avx512`. -/
+def jg : Prog isa := jgWith (Impl.Sha3.X86_64.X4.permute4C true)
+
+/-- `jg` with the permutation inlined, which its proofs are about. -/
+def jgI : Prog isa := jgWith Impl.Sha3.X86_64.X4R.permute4R
 
 /-! ## `PRF₂` and another block of `J`
 
@@ -79,16 +85,22 @@ def lane (i : Nat) : List Instr :=
   .mov .rax (.mem (at_ .r11 (8 * i))) :: (if i < 17 then [.alu .xor .rax (.mem (at_ .rcx (8 * i)))] else []) ++
     [.store (at_ .rdi (824 + 32 * i)) .rax]
 
-/-- The last state to `r11`: `rcx` is the end of the working space, as `permute8R` leaves it. -/
+/-- The last state to `r11`: `rcx` is the end of the working space, as the permutation leaves it. -/
 def back : List Instr :=
   .alu .sub .rcx (.imm 1544) :: (List.range 25).flatMap fun i =>
     [.mov .rax (.mem (at_ .rcx (32 * i))), .store (at_ .r11 (8 * i)) .rax]
 
 open Prf8 in
-/-- `vg_mlkem_prf7j_avx512`: see above. -/
-def prf7j : Prog isa :=
-  .seq (.block (.mov .r11 (.reg .rax) :: (rcTable .rdi 50 ++ fill ++ ((List.range 25).flatMap lane ++ args)))) (.seq Impl.Sha3.X86_64.X4R.permute8R
+/-- `vg_mlkem_prf7j_avx512`, with the states permuted by `perm`: see above. -/
+def prf7jWith (perm : Prog isa) : Prog isa :=
+  .seq (.block (.mov .r11 (.reg .rax) :: (rcTable .rdi 50 ++ fill ++ ((List.range 25).flatMap lane ++ args)))) (.seq perm
     (.seq (.loop (.block (out ++ next)) .ne) (.block (back ++ [.vop .vzeroupper]))))
+
+/-- `vg_mlkem_prf7j_avx512`. -/
+def prf7j : Prog isa := prf7jWith Impl.Sha3.X86_64.X4.permute8C
+
+/-- `prf7j` with the permutation inlined, which its proofs are about. -/
+def prf7jI : Prog isa := prf7jWith Impl.Sha3.X86_64.X4R.permute8R
 
 /-! ## The callers -/
 

@@ -284,7 +284,7 @@ def prfsScalar (N₀ n o _wl : Nat) (c : Impl.Sha3.X86_64.Stream.Callee := .scal
 
 namespace Prf4
 
-open VG.Impl.Sha3.X86_64.X4 (vb st permute4 rcTable)
+open VG.Impl.Sha3.X86_64.X4 (vb st rcTable)
 
 /-! Four instances of `PRF₂` at once, in the four 64-bit elements of `ymm`
 registers (`Impl/Sha3/X86_64/X4.lean`), in 2368 bytes of working space
@@ -331,11 +331,11 @@ def setup (wl : Nat) : List Instr :=
   rcTable .rbx (wl + 50) ++ zero wl ++ sigLanes wl ++ nonces wl ++ pads wl ++ args wl
 
 /-- `PRF₂(σ, N₀ + k)` to `r8 + 128 k` for each `k < m` (at most four), at
-once, for `N₀` in `r9` (the permutation keeps `r8`–`r10`). After the
+once, for `N₀` in `r9`, with the states permuted by `perm` (which keeps `r8`–`r10`). After the
 copies, `vzeroupper` clears the upper halves of the vector registers, so
 that the SSE code that runs next does not pay for mixing them. -/
-def batch (m wl : Nat) (fast : Bool := false) : Prog isa :=
-  .seq (.block (setup wl)) (.seq (permute4 fast) (.block (extract m wl ++ [.vop .vzeroupper])))
+def batch (m wl : Nat) (perm : Prog isa) : Prog isa :=
+  .seq (.block (setup wl)) (.seq perm (.block (extract m wl ++ [.vop .vzeroupper])))
 
 /-- `r8 := scratch + o` and `r9 := N₀`. -/
 def regs (N₀ o : Nat) : List Instr :=
@@ -346,19 +346,25 @@ def next : List Instr := [.alu .add .r8 (.imm 512), .alu .add .r9 (.imm 4), .alu
 
 /-- `q` batches of four from `N₀` (`q ≥ 1`), to `scratch + o + 512 i`, in a
 loop, which leaves `r8` and `r9` at the next. -/
-def quads (N₀ q o wl : Nat) (fast : Bool := false) : Prog isa :=
+def quads (N₀ q o wl : Nat) (perm : Prog isa) : Prog isa :=
   .seq (.block (regs N₀ o ++ [.mov32 .r10 (.imm (BitVec.ofNat 32 q))]))
-    (.loop (.seq (batch 4 wl fast) (.block next)) .ne)
+    (.loop (.seq (batch 4 wl perm) (.block next)) .ne)
 
 end Prf4
 
 /-- `PRF₂(σ, N₀ + i)` to `scratch + o + 128 i` for each `i < n`, four at a
 time: the batches of four in a loop (`quads`), then the last `n mod 4`
-with lanes whose outputs are not copied. -/
-def prfsX4 (fast : Bool := false) (N₀ n o wl : Nat) : Prog isa :=
-  .seq (if n / 4 = 0 then .block [] else Prf4.quads N₀ (n / 4) o wl fast)
+with lanes whose outputs are not copied. The states are permuted by `perm`. -/
+def prfsX4With (perm : Prog isa) (N₀ n o wl : Nat) : Prog isa :=
+  .seq (if n / 4 = 0 then .block [] else Prf4.quads N₀ (n / 4) o wl perm)
     (if n % 4 = 0 then .block []
-      else .seq (.block (Prf4.regs (N₀ + 4 * (n / 4)) (o + 512 * (n / 4)))) (Prf4.batch (n % 4) wl fast))
+      else .seq (.block (Prf4.regs (N₀ + 4 * (n / 4)) (o + 512 * (n / 4)))) (Prf4.batch (n % 4) wl perm))
+
+/-- `prfsX4With` that calls the permutation. -/
+def prfsX4 (fast : Bool) : Nat → Nat → Nat → Nat → Prog isa := prfsX4With (Impl.Sha3.X86_64.X4.permute4C fast)
+
+/-- `prfsX4` with the permutation inlined, which its proofs are about. -/
+def prfsX4I (fast : Bool) : Nat → Nat → Nat → Nat → Prog isa := prfsX4With (Impl.Sha3.X86_64.X4.permute4 fast)
 
 /-- How many of `n` outputs `prfsAvx2` computes one at a time, first:
 `n mod 4` when it is 1 or 2. (Four instances at once cost about as much as
@@ -366,29 +372,26 @@ two on their own, so this is as fast as running them with lanes whose
 outputs are not copied, and the code is shorter; three are four at a time.) -/
 def prfsLead (n : Nat) : Nat := if n % 4 = 1 ∨ n % 4 = 2 then n % 4 else 0
 
-/-- `PRF₂(σ, N₀ + i)` to `scratch + o + 128 i` for each `i < n`, with AVX2:
-the first `prfsLead n` one at a time, and the others four at a time. -/
-def prfsAvx2 (N₀ n o wl : Nat) (fast : Bool := false) : Prog isa :=
-  .seq (prfsScalar N₀ (prfsLead n) o wl) (prfsX4 fast (N₀ + prfsLead n) (n - prfsLead n) (o + 128 * prfsLead n) wl)
+/-- The symbol of `prfsX4 fast N₀ n o wl` as a function of its own. -/
+def prf4Name (N₀ n o wl : Nat) (fast : Bool) : String :=
+  s!"vg_mlkem16_prf4_{N₀}_{n}_{o}_{wl}_" ++ bif fast then "avx512" else "avx2"
 
-/-- The symbol of `prfsX4 false N₀ n o wl` as a function of its own. -/
-def prf4Name (N₀ n o wl : Nat) : String := s!"vg_mlkem16_prf4_{N₀}_{n}_{o}_{wl}_avx2"
-
-/-- `prfsAvx2`, with the outputs four at a time in a function of their own
-(`prf4Name`), which every caller with the same outputs and working space
-calls: the decapsulation with `Â` given and the one sampling it, and
-encapsulation, share it. -/
-def prfsAvx2C (N₀ n o wl : Nat) : Prog isa :=
+/-- `PRF₂(σ, N₀ + i)` to `scratch + o + 128 i` for each `i < n`, with AVX2
+(and with `fast` AVX-512VL): the first `prfsLead n` one at a time, and the
+others four at a time in a function of their own (`prf4Name`), which every
+caller with the same outputs and working space calls: the decapsulation with
+`Â` given and the one sampling it, and encapsulation, share it. -/
+def prfsAvx2 (fast : Bool) (N₀ n o wl : Nat) : Prog isa :=
   .seq (prfsScalar N₀ (prfsLead n) o wl)
-    (.call (prf4Name (N₀ + prfsLead n) (n - prfsLead n) (o + 128 * prfsLead n) wl)
-      (prfsX4 false (N₀ + prfsLead n) (n - prfsLead n) (o + 128 * prfsLead n) wl))
+    (.call (prf4Name (N₀ + prfsLead n) (n - prfsLead n) (o + 128 * prfsLead n) wl fast)
+      (prfsX4 fast (N₀ + prfsLead n) (n - prfsLead n) (o + 128 * prfsLead n) wl))
 
 namespace Prf8
 
 open VG.Impl.Sha3.X86_64.X4 (vb st rcTable)
 
 /-! Up to eight instances of `PRF₂` at once, in the eight 64-bit elements of `zmm`
-registers (`X4R.permute8R`): `prf8(w = rdi, σ = rsi, n = rdx, out = r8, v = r9)`
+registers (`X4.permute8C`): `prf8(w = rdi, σ = rsi, n = rdx, out = r8, v = r9)`
 writes `PRF₂(σ, N)`, `PRF₂(σ, N + 1)`, … (`n` of them, at most eight) to `out`,
 for `v = 0x1f00 + N`. The 2368 bytes at `w` are working space: four states, the four
 others, and the round constants. Output `i` is of the state at `8 (i / 2)` into the first
@@ -411,7 +414,7 @@ def fill : List Instr :=
     (List.range 4).flatMap fun k => [.store (at_ .rdi (128 + 8 * k)) .r9, .alu .add .r9 (.imm 1),
       .store (at_ .rdi (928 + 8 * k)) .r9, .alu .add .r9 (.imm 1)]
 
-/-- The arguments of `permute8R`, and `n` in `r10`. -/
+/-- The arguments of the permutation, and `n` in `r10`. -/
 def args : List Instr :=
   [.mov .r10 (.reg .rdx), .mov .rsi (.reg .rdi), .alu .add .rsi (.imm 800), .mov .rdx (.reg .rdi),
     .alu .add .rdx (.imm 1600), .mov .rcx (.reg .rdi), .alu .add .rcx (.imm 2368)]
@@ -428,10 +431,16 @@ def next : List Instr :=
 end Prf8
 
 open Prf8 in
-/-- `vg_mlkem_prf8_avx512`: see above. -/
-def prf8 : Prog isa :=
-  .seq (.block (Impl.Sha3.X86_64.X4.rcTable .rdi 50 ++ fill ++ args)) (.seq Impl.Sha3.X86_64.X4R.permute8R
+/-- `vg_mlkem_prf8_avx512`, with the states permuted by `perm`: see above. -/
+def prf8With (perm : Prog isa) : Prog isa :=
+  .seq (.block (Impl.Sha3.X86_64.X4.rcTable .rdi 50 ++ fill ++ args)) (.seq perm
     (.seq (.loop (.block (out ++ next)) .ne) (.block [.vop .vzeroupper])))
+
+/-- `vg_mlkem_prf8_avx512`. -/
+def prf8 : Prog isa := prf8With Impl.Sha3.X86_64.X4.permute8C
+
+/-- `prf8` with the permutation inlined, which its proofs are about. -/
+def prf8I : Prog isa := prf8With Impl.Sha3.X86_64.X4R.permute8R
 
 /-- `PRF₂(σ, N₀ + i)` to `scratch + o + 128 i` for each `i < n`, `n ≤ 8`, with `prf8`. -/
 def prf8At (N₀ n o wl : Nat) : Prog isa :=
@@ -451,7 +460,7 @@ def prfCallee : Impl.Sha3.X86_64.Stream.Callee where
 /-- `PRF₂(σ, N₀ + i)` to `scratch + o + 128 i` for each `i < n`, with AVX-512: up to four
 as `prfsAvx2` does, and of more the last eight at once and any others one at a time (`prfCallee`). -/
 def prfsAvx512 (N₀ n o wl : Nat) : Prog isa :=
-  if n ≤ 4 then prfsAvx2 N₀ n o wl true
+  if n ≤ 4 then prfsAvx2 true N₀ n o wl
   else .seq (prfsScalar N₀ (n - 8) o wl prfCallee) (prf8At (N₀ + (n - 8)) (n - (n - 8)) (o + 128 * (n - 8)) wl)
 
 /-- An implementation of the products of K-PKE (`Kpke16.lean`). -/
@@ -538,7 +547,7 @@ def Callee4.scalar : Callee4 := ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, p
 /-- Four-way sampling with AVX2, with 16-bit coefficients; the functions of
 `u32`s, which callers run only without `s16`, are the baseline's sampler. -/
 def Callee4.avx2 : Callee4 :=
-  ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, prfsAvx2C, .sse16,
+  ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, prfsAvx2 false, .sse16,
     some ("vg_mlkem16_sample_ntt4_avx2", Sample4.ntt4C false),
     some (Sample4.sampleHC false), some (Sample4.sampleHMC false), some (Sample4.samplePC false),
     some (Sample4.sampleGC false), .avx2, false, false, .scalar⟩

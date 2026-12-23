@@ -38,14 +38,14 @@ theorem base_keeps16 : ((instrs (Thash4Base.thash4 16)).all fun i => !Taint.clob
   rw [← Code.allInstrs_eq]; decide +kernel
 theorem base_keeps32 : ((instrs (Thash4Base.thash4 32)).all fun i => !Taint.clobbers i .rsp) = true := by
   rw [← Code.allInstrs_eq]; decide +kernel
-theorem avx_keeps (n : Nat) (fast : Bool) (hn : n = 16 ∨ n = 24 ∨ n = 32) :
+theorem avx_keeps (n : Nat) (fast : Bool) (hn : n = 16 ∨ n = 32) :
     ((instrs (Thash4.thash4 n fast)).all fun i => !Taint.clobbers i .rsp) = true := by
-  rcases hn with rfl | rfl | rfl <;> cases fast <;> (rw [← Code.allInstrs_eq]; decide +kernel)
+  rcases hn with rfl | rfl <;> cases fast <;> (rw [← Code.allInstrs_eq]; decide +kernel)
 
 theorem base_depth16 : (Thash4Base.thash4 16).depth = 1 := by decide +kernel
 theorem base_depth32 : (Thash4Base.thash4 32).depth = 1 := by decide +kernel
-theorem avx_depth16 : (Thash4.thash4 16 false).depth = 0 ∧ (Thash4.thash4 16 true).depth = 0 := by decide +kernel
-theorem avx_depth32 : (Thash4.thash4 32 false).depth = 0 ∧ (Thash4.thash4 32 true).depth = 0 := by decide +kernel
+theorem avx_depth16 : (Thash4.thash4 16 false).depth = 1 ∧ (Thash4.thash4 16 true).depth = 1 := by decide +kernel
+theorem avx_depth32 : (Thash4.thash4 32 false).depth = 1 ∧ (Thash4.thash4 32 true).depth = 1 := by decide +kernel
 
 end
 
@@ -63,25 +63,25 @@ def base32 : Thash4Impl .shake 32 :=
 
 /-- `thash4` with AVX2 for outputs of `n` bytes. -/
 def avx2_16 : Thash4Impl .shake 16 :=
-  ⟨"_avx2", Impl.SlhDsa.X86_64.Thash4.thash4 16 false, 0, Thash4Avx.thash4_verified16,
-    nosp_of (avx_keeps 16 false (by decide)), by rw [avx_depth16.1]; decide, by decide, Thash4Avx.mx16, .avx,
+  ⟨"_avx2", Impl.SlhDsa.X86_64.Thash4.thash4 16 false, 8, Thash4Avx.thash4_verified16,
+    nosp_of (avx_keeps 16 false (by decide)), by rw [avx_depth16.1], by decide, Thash4Avx.mx16, .avx,
     by exact (show X86_64.Scrub.calleeSide Thash4Lit.avx2_16
       (Impl.Scrub.X86_64.VecLevel.avx).level 16 = true by lit_decide)⟩
 def avx2_32 : Thash4Impl .shake 32 :=
-  ⟨"_avx2", Impl.SlhDsa.X86_64.Thash4.thash4 32 false, 0, Thash4Avx.thash4_verified32,
-    nosp_of (avx_keeps 32 false (by decide)), by rw [avx_depth32.1]; decide, by decide, Thash4Avx.mx32, .avx,
+  ⟨"_avx2", Impl.SlhDsa.X86_64.Thash4.thash4 32 false, 8, Thash4Avx.thash4_verified32,
+    nosp_of (avx_keeps 32 false (by decide)), by rw [avx_depth32.1], by decide, Thash4Avx.mx32, .avx,
     by exact (show X86_64.Scrub.calleeSide Thash4Lit.avx2_32
       (Impl.Scrub.X86_64.VecLevel.avx).level 16 = true by lit_decide)⟩
 
 /-- `thash4` with AVX-512VL for outputs of `n` bytes. -/
 def avx512vl_16 : Thash4Impl .shake 16 :=
-  ⟨"_avx512vl", Impl.SlhDsa.X86_64.Thash4.thash4 16 true, 0, Thash4Avx.thash4_verified16f,
-    nosp_of (avx_keeps 16 true (by decide)), by rw [avx_depth16.2]; decide, by decide, Thash4Avx.mx16f, .evex,
+  ⟨"_avx512vl", Impl.SlhDsa.X86_64.Thash4.thash4 16 true, 8, Thash4Avx.thash4_verified16f,
+    nosp_of (avx_keeps 16 true (by decide)), by rw [avx_depth16.2], by decide, Thash4Avx.mx16f, .evex,
     by exact (show X86_64.Scrub.calleeSide Thash4Lit.avx512vl_16
       (Impl.Scrub.X86_64.VecLevel.evex).level 16 = true by lit_decide)⟩
 def avx512vl_32 : Thash4Impl .shake 32 :=
-  ⟨"_avx512vl", Impl.SlhDsa.X86_64.Thash4.thash4 32 true, 0, Thash4Avx.thash4_verified32f,
-    nosp_of (avx_keeps 32 true (by decide)), by rw [avx_depth32.2]; decide, by decide, Thash4Avx.mx32f, .evex,
+  ⟨"_avx512vl", Impl.SlhDsa.X86_64.Thash4.thash4 32 true, 8, Thash4Avx.thash4_verified32f,
+    nosp_of (avx_keeps 32 true (by decide)), by rw [avx_depth32.2], by decide, Thash4Avx.mx32f, .evex,
     by exact (show X86_64.Scrub.calleeSide Thash4Lit.avx512vl_32
       (Impl.Scrub.X86_64.VecLevel.evex).level 16 = true by lit_decide)⟩
 

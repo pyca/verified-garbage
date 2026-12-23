@@ -13,6 +13,7 @@ import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.Sha3.Arith
 public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
@@ -428,10 +429,10 @@ theorem loop_ok (hn0 : 0 < n) (hn : n ≤ 8) (h : Ou σ S n 0 0 s) (hc : s.gpr .
   · rw [m, show 16 * (i + 1) = 16 * i + 16 by omega_arith]; exact h₁.done
 
 omit hp in
-theorem prf8_ok {N : Nat} (hp : (prf8K N n).pre σ) (hN : N + 8 ≤ 256) (hn0 : 0 < n) (hn : n ≤ 8) : ∃ t s', Exec isa prf8 σ t s' ∧ abiPreserved σ s' ∧ (prf8K N n).post σ s' := by
+theorem prf8I_ok {N : Nat} (hp : (prf8K N n).pre σ) (hN : N + 8 ≤ 256) (hn0 : 0 < n) (hn : n ≤ 8) : ∃ t s', Exec isa prf8I σ t s' ∧ abiPreserved σ s' ∧ (prf8K N n).post σ s' := by
   obtain ⟨-, -, ⟨-, h9⟩, -, -, hR, hR'⟩ := id hp
   have E := Env.of hp
-  have h : WP isa prf8 σ fun s' => gprPreserved σ s' ∧ (prf8K N n).post σ s' := by
+  have h : WP isa prf8I σ fun s' => gprPreserved σ s' ∧ (prf8K N n).post σ s' := by
     refine WP.seq ?_
     rw [WP.block_append_iff]
     refine WP.mono (fill_ok E h9) fun s₀ ⟨v, f⟩ => ?_
@@ -449,11 +450,31 @@ theorem prf8_ok {N : Nat} (hp : (prf8K N n).pre σ) (hN : N + 8 ≤ 256) (hn0 : 
 
 end
 
-theorem prf8_ct (N n : Nat) : ConstantTime isa (prf8K N n).pre (prf8K N n).pub prf8 :=
+theorem prf8I_ct (N n : Nat) : ConstantTime isa (prf8K N n).pre (prf8K N n).pub prf8I :=
   VG.Taint.constantTime (A := X86_64.taint) (X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .r8, .r9]) (fun s₁ s₂ p₁ p₂ hq => X86_64.Taint.agree_ofRegs fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     exacts [hq.1, hq.2.1, p₁.2.2.1.1.trans p₂.2.2.1.1.symm, hq.2.2.1, p₁.2.2.1.2.trans p₂.2.2.1.2.symm]) (by taint_decide)
+
+theorem inline_eq : prf8.inline = prf8I := rfl
+
+theorem inlineOk : prf8.InlineOk = true := by decide +kernel
+
+/-- `prf8`, whose call stores its return address below the stack pointer, apart from the buffers. -/
+theorem prf8_ok {σ : State} {N n : Nat} (hp : (prf8K N n).clear.pre σ) (hN : N + 8 ≤ 256) (hn0 : 0 < n) (hn : n ≤ 8) :
+    ∃ t s', Exec isa prf8 σ t s' ∧ abiPreserved σ s' ∧ (prf8K N n).post σ s' := by
+  refine ok_of_inline inlineOk (fun s h => by rw [inline_eq]; exact prf8I_ok h hN hn0 hn) (fun s b hv u h hc hq i hi => ?_) σ hp
+  have f : Frame [X86_64.hole (s.gpr .rsp)] b.mem (b.patch (X86_64.hole (s.gpr .rsp)) hv u).mem := fun x hx =>
+    State.patch_mem (u := u) (hx _ (List.mem_singleton_self _))
+  have d := hc ⟨s.gpr .r8, 128 * n⟩ (by rw [h.1, h.2.1]; simp)
+  exact (bytesAt_frame f (by simpa using d.sub_left (Offset.sub_base _ (by omega_arith))) (by decide)).trans (hq i hi)
+
+theorem prf8_ct {N n : Nat} (hN : N + 8 ≤ 256) (hn0 : 0 < n) (hn : n ≤ 8) :
+    ConstantTime isa (prf8K N n).clear.pre (prf8K N n).pub prf8 :=
+  ct_of_inline inlineOk (fun s h => by
+    rw [inline_eq]
+    obtain ⟨t, s', he, -⟩ := prf8I_ok h hN hn0 hn
+    exact ⟨t, s', he⟩) (fun _ _ h => h.2.2.2) (by rw [inline_eq]; exact prf8I_ct N n)
 
 theorem checks : prf8.allInstrs (hasBits (bMx + bSp + bNs)) = true := by decide +kernel
 
@@ -493,8 +514,9 @@ theorem glue_ok {N n o wl : Nat} (hw : 32 * wl < 2 ^ 31) (ho : o < 2 ^ 31) (hN :
 theorem At.pre {s s1 : State} {N n o wl : Nat} (h : At s n o wl)
     (hv : s1.gpr .rdi = pa s (sc (32 * wl)) ∧ s1.gpr .rsi = pa s sigP ∧ s1.gpr .r8 = pa s (sc o) ∧
       s1.gpr .rdx = BitVec.ofNat 64 n ∧ s1.gpr .r9 = BitVec.ofNat 64 (0x1f00 + N)) (k : Keep argRegs s s1) :
-    (prf8K N n).pre (s1.callEntry.withRegions [⟨pa s sigP, 32⟩] [⟨pa s (sc (32 * wl)), 2368⟩, ⟨pa s (sc o), 128 * n⟩]) := by
+    (prf8K N n).clear.pre (s1.callEntry.withRegions [⟨pa s sigP, 32⟩] [⟨pa s (sc (32 * wl)), 2368⟩, ⟨pa s (sc o), 128 * n⟩]) := by
   have hsp : s1.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
+  refine ⟨?_, clear_callee16 s1 (by rw [hsp]; simpa using ⟨k16 s h.kS, k16 s h.kW, k16 s h.kO⟩)⟩
   simp only [prf8K, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr,
     ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.r8 ≠ .rsp), ce_gpr' s1 (by decide : Reg.r9 ≠ .rsp), hv.1, hv.2.1, hv.2.2.1]
@@ -503,7 +525,7 @@ theorem At.pre {s s1 : State} {N n o wl : Nat} (h : At s n o wl)
 theorem prf8At_ok {s : State} {N n o wl : Nat} (h : At s n o wl) (hN : N + 8 ≤ 256) (hn0 : 0 < n) (hn : n ≤ 8) :
     WP isa (prf8At N n o wl) s fun s' => PPost s s' [(sc (32 * wl), 2368), (sc o, 128 * n)] ∧
       ∀ i < n, bytesAt s'.mem (pa s (sc (o + 128 * i))) 128 = prf 2 (bytesAt s.mem (pa s sigP) 32) (BitVec.ofNat 8 (N + i)) := by
-  refine WP.mono (glueCall_ok (k := prf8K N n) (fun s hp => prf8_ok hp hN hn0 hn) (nosp_of (Code.noRsp_of_bits rfl checks)) (by decide +kernel)
+  refine WP.mono (glueCall_ok (k := (prf8K N n).clear) (fun s hp => prf8_ok hp hN hn0 hn) (nosp_of (Code.noRsp_of_bits rfl checks)) (by decide +kernel)
     (glue_ok h.hw h.ho (by omega_arith) (by omega_arith) s) (fun s1 hv _ k => h.pre hv k)
     h.covers
     (covers_cons h.cW (covers_cons h.cO covers_nil))) fun s' ⟨hP, s1, hV, hm, k1, s₂, hm₂, _, hq⟩ => ⟨hP, fun i hi => ?_⟩
@@ -515,7 +537,7 @@ theorem prf8At_ok {s : State} {N n o wl : Nat} (h : At s n o wl) (hN : N + 8 ≤
 theorem prf8At_tr {N n o wl : Nat} {P : State → State → Prop} (hN : N + 8 ≤ 256) (hn0 : 0 < n) (hn : n ≤ 8)
     (h : ∀ x y, P x y → At x n o wl ∧ At y n o wl ∧ x.gpr .rbx = y.gpr .rbx ∧ x.gpr .rsp = y.gpr .rsp) :
     RelCT isa P (prf8At N n o wl) fun _ _ => True := by
-  refine glueCall_tr (k := prf8K N n) (fun s hp => prf8_ok hp hN hn0 hn) (prf8_ct N n)
+  refine glueCall_tr (k := (prf8K N n).clear) (fun s hp => prf8_ok hp hN hn0 hn) (prf8_ct hN hn0 hn)
     (block_nomem_tr (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _)) (lea_nomem _ _))
       (nomem_append (a := [_]) (mov32i_nomem _ _) (mov32i_nomem _ _))))
     (fun x y hp => ⟨glue_ok (h x y hp).1.hw (h x y hp).1.ho (by omega_arith) (by omega_arith) x,
@@ -529,7 +551,7 @@ theorem prf8At_tr {N n o wl : Nat} {P : State → State → Prop} (hN : N + 8 �
     by rw [k1.2.2]; exact covers_cons hx.cW (covers_cons hx.cO covers_nil),
     by rw [k2.2.1, k2.2.2]; exact hy.covers,
     by rw [k2.2.2]; exact covers_cons hy.cW (covers_cons hy.cO covers_nil), by rw [hs1, hs2, e']⟩
-  simp only [prf8K, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp), ce_gpr' _ (by decide : Reg.r8 ≠ .rsp),
+  simp only [Contract.clear, prf8K, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp), ce_gpr' _ (by decide : Reg.r8 ≠ .rsp),
     ce_gpr' _ (by decide : Reg.rsi ≠ .rsp), hv1.1, hv1.2.1, hv1.2.2.1, hv2.1, hv2.2.1, hv2.2.2.1, pa, e, hs1, hs2, e', and_self]
 
 end VG.Proof.MlKem.X86_64.Prf8
@@ -605,19 +627,19 @@ theorem prfsAvx512_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N₀ n o wl :
 theorem prfsAvx512_ctl (N₀ n o wl : Nat) : ctlOk (prfsAvx512 N₀ n o wl) = true := by
   unfold prfsAvx512
   split
-  · exact prfsAvx2_ctl _ _ _ _
+  · exact prfsAvx2_ctl _ _ _ _ _
   · exact ctlOk_seq (prfsScalar_ctl (.inr rfl) _ _ _ _) <| ctlOk_seq rfl (ctlOk_call (ctlOk_of_noLoad (Code.noMx_of_bits rfl Prf8.checks)))
 
 theorem prfsAvx512_sp (N₀ n o wl : Nat) : (prfsAvx512 N₀ n o wl).all (fun i => !isa.writesSp i) = true := by
   unfold prfsAvx512
   split
-  · exact prfsAvx2_sp _ _ _ _
+  · exact prfsAvx2_sp _ _ _ _ _
   · exact all_seq (prfsScalar_sp (.inr rfl) _ _ _ _) <| all_seq (by kernel_rfl) (all_call Prf8.sp)
 
 theorem prfsAvx512_xd (N₀ n o wl : Nat) : (prfsAvx512 N₀ n o wl).x86_64Depth ≤ 16 := by
   unfold prfsAvx512
   split
-  · exact prfsAvx2_xd _ _ _ _
+  · exact prfsAvx2_xd _ _ _ _ _
   · refine xd_seq (prfsScalar_xd (.inr rfl) _ _ _ _) ?_
     simp only [prf8At, Code.x86_64Depth]
     exact Nat.max_le.2 ⟨Nat.zero_le _, Nat.add_le_add_right Prf8.xd 8⟩

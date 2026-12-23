@@ -11,7 +11,7 @@ at `seeds + 34 k`, to `out + 840 k`. It is a leaf function that writes only
 caller-saved registers.
 
 With `w` (AVX-512) there are eight seeds, whose states are permuted together
-(`X4R.permute8R`), and otherwise (AVX2) four (`X4.permute4`). `scratch` is
+(`X4.permute8C`), and otherwise (AVX2) four (`X4.permute4C`). `scratch` is
 2368 bytes: the states of seeds 0 to 3, interleaved as in `X4.lean`, then
 those of seeds 4 to 7 (or the second buffer of `X4.permute4`), then the table
 of the round constants. The seeds are shorter than a block, so each padded
@@ -29,7 +29,7 @@ namespace VG.Impl.Sha3.X86_64.Shake34
 
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
-open VG.Impl.Sha3.X86_64.X4 (vb rcTable permute4)
+open VG.Impl.Sha3.X86_64.X4 (vb rcTable permuteN permuteNC)
 
 /-- The number of seeds. -/
 def nS (w : Bool) : Nat := bif w then 8 else 4
@@ -69,15 +69,21 @@ def absorb (w : Bool) : List Instr :=
 def extract (w : Bool) : List Instr :=
   (List.range (nG w)).flatMap fun g => X4.unzip4 .rdi .r8 (800 * g) (3360 * g) 840 5
 
-/-- Permute the states, and write a block of each output. -/
-def block (w : Bool) : Prog isa :=
+/-- Permute the states with `perm`, and write a block of each output. -/
+def block (w : Bool) (perm : Prog isa) : Prog isa :=
   .seq (.block [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm 1600)])
-    (.seq (bif w then X4R.permute8R else permute4)
+    (.seq perm
       (.block (extract w ++ ([.alu .add .r8 (.imm 168), .alu .sub .r10 (.imm 1)] : List Instr))))
 
-/-- SHAKE128 of the seeds. -/
-def shake34 (w : Bool) : Prog isa :=
+/-- SHAKE128 of the seeds, with the states permuted by `perm`. -/
+def shake34With (w : Bool) (perm : Prog isa) : Prog isa :=
   .seq (.block (args ++ rcTable .rdi 50 ++ absorb w ++ ([.mov32 .r10 (.imm 5)] : List Instr)))
-    (.seq (.loop (block w) .ne) (.block [.vop .vzeroupper]))
+    (.seq (.loop (block w perm) .ne) (.block [.vop .vzeroupper]))
+
+/-- SHAKE128 of the seeds. -/
+def shake34 (w : Bool) : Prog isa := shake34With w (permuteNC w)
+
+/-- `shake34` with the permutation inlined, which its proofs are about. -/
+def shake34I (w : Bool) : Prog isa := shake34With w (permuteN w)
 
 end VG.Impl.Sha3.X86_64.Shake34

@@ -1132,10 +1132,10 @@ open VG VG.X86_64
 /-! ## The samplers as emitted: the calls of the squeeze and of the tail -/
 
 /-- The bytes below `rsp` that the nested calls use are apart from the buffers. -/
-theorem s4_clear {s : State} (h : (sample4KW true).pre s) : Clear (holeN (s.gpr .rsp) 2) s := by
+theorem s4_clear {s : State} (h : (sample4KW true).pre s) : Clear (holeN (s.gpr .rsp) 3) s := by
   obtain ⟨hrd, hwr, _, _, _, _, _, _, k₁, k₂, k₃, _⟩ := h
-  have hs : Region.Sub (holeN (s.gpr .rsp) 2) (below (s.gpr .rsp) 24) :=
-    below_sub (a := 16) (by decide) (by decide)
+  have hs : Region.Sub (holeN (s.gpr .rsp) 3) (below (s.gpr .rsp) 24) :=
+    below_sub (a := 24) (by decide) (by decide)
   intro r hr
   rw [hrd, hwr] at hr
   simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1153,13 +1153,13 @@ theorem patch_frame (H : Region) (b : State) (hv : Mem) (u : Nat → BitVec 64) 
 structure S4Ctr (K : Contract isa) : Prop where
   pre : ∀ s, K.pre s → (sample4KW true).pre s
   rsp : ∀ s₁ s₂, K.pub s₁ s₂ → s₁.gpr .rsp = s₂.gpr .rsp
-  post : ∀ s (b b' : State), K.pre s → b'.gpr .rax = b.gpr .rax → Frame [holeN (s.gpr .rsp) 2] b.mem b'.mem →
+  post : ∀ s (b b' : State), K.pre s → b'.gpr .rax = b.gpr .rax → Frame [holeN (s.gpr .rsp) 3] b.mem b'.mem →
     K.post s b → K.post s b'
 
 /-- The regions a sampler's postcondition reads are apart from the return addresses. -/
 theorem s4_apart {s : State} (h : (sample4KW true).pre s) :
     (∀ p n, Region.Sub ⟨p, n⟩ ⟨s.gpr .rsi, 2048⟩ ∨ Region.Sub ⟨p, n⟩ ⟨s.gpr .rdx, 8192⟩ →
-      ∀ r ∈ [holeN (s.gpr .rsp) 2], Region.Disjoint ⟨p, n⟩ r) := by
+      ∀ r ∈ [holeN (s.gpr .rsp) 3], Region.Disjoint ⟨p, n⟩ r) := by
   have hc := s4_clear h
   obtain ⟨_, hwr, _⟩ := h
   intro p n hp r hr
@@ -1169,7 +1169,7 @@ theorem s4_apart {s : State} (h : (sample4KW true).pre s) :
   · exact (hc ⟨s.gpr .rdx, 8192⟩ (by rw [hwr]; simp)).sub_left hp
 
 /-- The polynomials a sampler leaves do not change with the return addresses. -/
-theorem s4_polys {s b b' : State} (h : (sample4KW true).pre s) (hf : Frame [holeN (s.gpr .rsp) 2] b.mem b'.mem)
+theorem s4_polys {s b b' : State} (h : (sample4KW true).pre s) (hf : Frame [holeN (s.gpr .rsp) 3] b.mem b'.mem)
     {k : Nat} (hk : k < 4) {f : Spec.MlKem.Poly} (hp : PolyIsW (cw true) b.mem (poly4W true (s.gpr .rsi) k) f) :
     PolyIsW (cw true) b'.mem (poly4W true (s.gpr .rsi) k) f :=
   polyIsW16_frame hf (s4_apart h _ _ (.inl (Offset.sub_base _ (by
@@ -1213,14 +1213,14 @@ theorem samplePCtr (N₀ : Nat) (g : Bool) : S4Ctr (samplePK N₀ g) where
         (.inr (Offset.sub_base _ (by simp only [Impl.MlKem.X86_64.Sample4.oPO]; omega_using [hd])))) (by omega_using [hd])⟩
 
 /-- The code as emitted is correct, if that of its calls inlined is. -/
-theorem S4Ctr.ok {K : Contract isa} (hK : S4Ctr K) {c : Prog isa} (hc : c.InlineOkN 2 = true)
+theorem S4Ctr.ok {K : Contract isa} (hK : S4Ctr K) {c : Prog isa} (hc : c.InlineOkN 3 = true)
     (h : ∀ s, K.pre s → ∃ t s', Exec isa c.inlineAll s t s' ∧ abiPreserved s s' ∧ K.post s s') (s : State) (hs : K.pre s) :
     ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ K.post s s' :=
-  ok_of_inlineAll hc (by decide) h (fun s b hv u hs _ hp => hK.post s b (b.patch (holeN (s.gpr .rsp) 2) hv u) hs rfl (patch_frame _ b hv u) hp) s
+  ok_of_inlineAll hc (by decide) h (fun s b hv u hs _ hp => hK.post s b (b.patch (holeN (s.gpr .rsp) 3) hv u) hs rfl (patch_frame _ b hv u) hp) s
     ⟨hs, s4_clear (hK.pre s hs)⟩
 
 /-- And constant time. -/
-theorem S4Ctr.ct {K : Contract isa} (hK : S4Ctr K) {c : Prog isa} (hc : c.InlineOkN 2 = true)
+theorem S4Ctr.ct {K : Contract isa} (hK : S4Ctr K) {c : Prog isa} (hc : c.InlineOkN 3 = true)
     (h : ∀ s, K.pre s → ∃ t s', Exec isa c.inlineAll s t s' ∧ abiPreserved s s' ∧ K.post s s')
     (hct : ConstantTime isa K.pre K.pub c.inlineAll) : ConstantTime isa K.pre K.pub c :=
   fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ => ct_of_inlineAll hc (by decide) (fun s hs => let ⟨t, s', e, _⟩ := h s hs; ⟨t, s', e⟩)
@@ -1235,7 +1235,7 @@ structure BatchHMOk16 (m : Nat) (b : Prog isa) : Prop where
   ctl : ctlOk b = true
   sp : b.all (fun i => !isa.writesSp i) = true
   /-- Its calls use at most 16 bytes of stack. -/
-  xd : b.x86_64Depth ≤ 16
+  xd : b.x86_64Depth ≤ 24
   /-- It never changes the stack pointer, including through a frame. -/
   nosp : NoSp b
 
@@ -1246,10 +1246,10 @@ abbrev BatchHOk16 (b : Prog isa) : Prop := BatchHMOk16 3 b
 in one match (`hasBits`, `Proof/Framework/X86_64/InstrBits.lean`): what the kernel evaluates,
 for every sampler of a kind in one declaration, so that it builds what they share once. -/
 noncomputable def batchChecks (b : Prog isa) : Bool :=
-  b.allInstrs (hasBits (bMx + bSp + bNs)) && decide (b.x86_64Depth ≤ 16) && b.InlineOkN 2
+  b.allInstrs (hasBits (bMx + bSp + bNs)) && decide (b.x86_64Depth ≤ 24) && b.InlineOkN 3
 
 theorem batchChecks_spec {b : Prog isa} (h : batchChecks b = true) :
-    ctlOk b = true ∧ b.all (fun i => !isa.writesSp i) = true ∧ b.x86_64Depth ≤ 16 ∧ NoSp b ∧ b.InlineOkN 2 = true := by
+    ctlOk b = true ∧ b.all (fun i => !isa.writesSp i) = true ∧ b.x86_64Depth ≤ 24 ∧ NoSp b ∧ b.InlineOkN 3 = true := by
   simp only [batchChecks, Bool.and_eq_true, decide_eq_true_eq] at h
   exact ⟨ctlOk_of_noLoad (Code.noMx_of_bits rfl h.1.1), Code.all_of_allInstrs (Code.sp_of_bits rfl h.1.1), h.1.2,
     nosp_of (Code.noRsp_of_bits rfl h.1.1), h.2⟩
@@ -1315,7 +1315,7 @@ structure BatchPOk16 (b : Prog isa) (g : Bool := false) : Prop where
   ctl : ctlOk b = true
   sp : b.all (fun i => !isa.writesSp i) = true
   /-- Its calls use at most 16 bytes of stack. -/
-  xd : b.x86_64Depth ≤ 16
+  xd : b.x86_64Depth ≤ 24
   nosp : NoSp b
 
 theorem sampleP_noMx {fast c : Bool} (hf : (fast, c) ∈ kinds) : (Impl.MlKem.X86_64.Sample4.sampleP fast (tl := Impl.MlKem.X86_64.Sample4.sampleTail fast true (c := c))).allInstrs (fun i => !loadsMxcsr i) = true ∧
@@ -1579,9 +1579,9 @@ def scalar : Sample4Impl where
 
 /-- The checks of the AVX2 and the AVX-512 code, which share most of it, at once. -/
 theorem avx_checks16 {fast c : Bool} (hf : (fast, c) ∈ kinds) : codeChecks (Impl.MlKem.X86_64.Sample4.ntt4C fast c) = true ∧
-    (Impl.MlKem.X86_64.Sample4.ntt4C fast c).InlineOkN 2 = true := by
+    (Impl.MlKem.X86_64.Sample4.ntt4C fast c).InlineOkN 3 = true := by
   have h : (kinds.all fun (fast, c) => codeChecksB (Impl.MlKem.X86_64.Sample4.ntt4C fast c) &&
-      (Impl.MlKem.X86_64.Sample4.ntt4C fast c).InlineOkN 2) = true := by decide +kernel
+      (Impl.MlKem.X86_64.Sample4.ntt4C fast c).InlineOkN 3) = true := by decide +kernel
   have h := List.all_eq_true.mp h _ hf
   rw [Bool.and_eq_true] at h
   exact ⟨codeChecks_of_B h.1, h.2⟩
@@ -1622,11 +1622,11 @@ def avx2 : Sample4Impl where
   mxcsr := (codeChecks_spec scalar_checks).2.2.1
   spSafe := (codeChecks_spec scalar_checks).2.2.2
   s16 := fun _ _ h => by injection h with h; cases h; exact ntt4C_s16 (fast := false) (c := false) (by decide)
-  prfs_ok := fun L hcs => prfsAvx2C_ok L hcs
-  prfs_tr := fun hcs => prfsAvx2C_tr hcs
-  prfs_ctl := prfsAvx2C_ctl
-  prfs_sp := prfsAvx2C_sp
-  prfs_xd := prfsAvx2C_xd
+  prfs_ok := fun L hcs => prfsAvx2_ok L hcs
+  prfs_tr := fun hcs => prfsAvx2_tr hcs
+  prfs_ctl := prfsAvx2_ctl false
+  prfs_sp := prfsAvx2_sp false
+  prfs_xd := prfsAvx2_xd false
   arith := ArithOk.sse16
   batchH16 := fun _ h => Option.some.inj h ▸ sampleH16_ok (fast := false) (c := false) (by decide)
   batchHM16 := fun _ h m hm => Option.some.inj h ▸ sampleHM16_ok (fast := false) (c := false) (by decide) hm

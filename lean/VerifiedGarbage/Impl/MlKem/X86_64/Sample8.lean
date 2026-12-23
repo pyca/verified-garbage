@@ -45,14 +45,17 @@ def start : Prog isa := .block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4 ++ epi
 /-- The first 168 bytes of each of the four states at `p`, to `d + 504 k` for state `k`. -/
 def ext (p d : Reg) : List Instr := Impl.Sha3.X86_64.X4.unzip4 p d 0 0 504 5
 
-/-- Permute the eight states of `rdi` and `rsi`, and squeeze a block of each to `r8` and `r9`. -/
-def step8 : Prog isa :=
+/-- Permute the eight states of `rdi` and `rsi` by `perm`, and squeeze a block of each to `r8` and `r9`. -/
+def step8With (perm : Prog isa) : Prog isa :=
   .seq (.block [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 oRc))])
-    (.seq Impl.Sha3.X86_64.X4R.permute8R (.block (ext .rdi .r8 ++ ext .rsi .r9 ++
+    (.seq perm (.block (ext .rdi .r8 ++ ext .rsi .r9 ++
       ([.alu .add .r8 (.imm 168), .alu .add .r9 (.imm 168)] : List Instr))))
 
-/-- `step8` as a call of a function, which `squeeze8` and `squeezeG8` share. -/
-def stepCall : Prog isa := .call "vg_mlkem16_sample8_step_avx512" step8
+/-- `step8With`, with the permutation inlined, which the proofs are about. -/
+def step8 : Prog isa := step8With Impl.Sha3.X86_64.X4R.permute8R
+
+/-- `step8`, calling the permutation, as a call of a function, which `squeeze8` and `squeezeG8` share. -/
+def stepCall : Prog isa := .call "vg_mlkem16_sample8_step_avx512" (step8With Impl.Sha3.X86_64.X4.permute8C)
 
 /-- The registers of `step8`, and the count of three squeezes in `r10`. -/
 def init8 : List Instr :=

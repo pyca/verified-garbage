@@ -312,8 +312,8 @@ theorem start16_ok {oa oz os : Nat} (ho : os < 2 ^ 31) {s : State} (h : S4H16 oa
     ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp), hV.1, hV.2.2, hm₂] at hq
   exact hq.congr (ce_seed4 h hm k1 hB)
 
-theorem stk_disj8 (s : State) {R : Region} (h : (below (s.gpr .rsp) 32).Disjoint R) :
-    (below (s.callEntry.gpr .rsp) 8).Disjoint R :=
+theorem stk_disj16 (s : State) {R : Region} (h : (below (s.gpr .rsp) 32).Disjoint R) :
+    (below (s.callEntry.gpr .rsp) 16).Disjoint R :=
   (stk_disj24 s h).sub_left (below_sub (by decide) (by decide))
 
 theorem sqPre {s s1 : State} (L : Lay rbs wbs s) {oz : Nat} (hz : wrOk (rbs ++ wbs) wbs (sc oz) 4384 = true)
@@ -328,7 +328,7 @@ theorem sqPre {s s1 : State} (L : Lay rbs wbs s) {oz : Nat} (hz : wrOk (rbs ++ w
   simp only [squeeze8K, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
     ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp), hv.1, hv.2]
   exact ⟨trivial, trivial, L.disj hd, ⟨ret_disj s1 (by rw [hsp]; exact d1), ret_disj s1 (by rw [hsp]; exact d2),
-    stk_disj8 s1 (by rw [hsp]; exact d1), stk_disj8 s1 (by rw [hsp]; exact d2)⟩,
+    stk_disj16 s1 (by rw [hsp]; exact d1), stk_disj16 s1 (by rw [hsp]; exact d2)⟩,
     ce_sq s1 (by decide) (by decide) (by rw [hsp]; exact d1) (by rw [hm]; exact qa), ce_sq s1 (by decide) (by decide) (by rw [hsp]; exact d2) (by rw [hm]; exact qb)⟩
 
 theorem squeeze16_ok {s : State} (L : Lay rbs wbs s) {oz : Nat} (hz : wrOk (rbs ++ wbs) wbs (sc oz) 4384 = true)
@@ -1473,7 +1473,7 @@ theorem sqPPre {oz os : Nat} {s s1 : State} (h : SqP oz os s) {BA BB : Nat → L
   simp only [squeezeG8K, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
     ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp),
     hv.1, hv.2.1, hv.2.2]
-  exact ⟨trivial, trivial, h.ab, ⟨ret_disj s1 d1, ret_disj s1 d2, stk_disj8 s1 d1, stk_disj8 s1 d2⟩, ⟨stk_disj8 s1 d3, h.sa, h.sb⟩,
+  exact ⟨trivial, trivial, h.ab, ⟨ret_disj s1 d1, ret_disj s1 d2, stk_disj16 s1 d1, stk_disj16 s1 d2⟩, ⟨stk_disj16 s1 d3, h.sa, h.sb⟩,
     ce_sq s1 (by decide) (by decide) d1 (by rw [hm]; exact qa), ce_sq s1 (by decide) (by decide) d2 (by rw [hm]; exact qb)⟩
 
 theorem squeezeG16_ok {oz os : Nat} {s : State} (h : SqP oz os s) {BA BB : Nat → List Byte} (hA : ∀ k, (BA k).length = 34)

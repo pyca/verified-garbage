@@ -851,7 +851,7 @@ on the seeds at `scratch`, to the polynomials from `sc oa`. -/
 theorem samplePAt_ok {n : String} {g : Bool} {N₀ : Nat} {b : Prog isa} (hb : BatchPOk16 b g) (hN : N₀ + 3 ≤ 256)
     {oa oz : Nat} {s : State} (h : SHH16 oa oz s) :
     WP isa (Encaps.samplePAt n b N₀ (sc oa) (sc oz)) s (SHPostP16 g N₀ oa oz s) := by
-  have hd : 8 * b.depth ≤ 16 := by
+  have hd : 8 * b.depth ≤ 24 := by
     rw [← x86_64Depth_noSp hb.nosp]; exact hb.xd
   refine WP.seq (WP.mono (spGlue_ok hN oa oz h.offA h.offZ s) fun s1 ⟨⟨hv, hm⟩, k, h9⟩ => ?_)
   have hsp : s1.gpr .rsp = s.gpr .rsp := k.gpr (by decide)

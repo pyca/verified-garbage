@@ -1052,7 +1052,7 @@ theorem unpack_ok {u : Unpacker} (hu : UnpackY.UnpackerOk u) {K : Nat} (hK : K <
 omit hp in
 theorem sh_nosp (fast : Bool) : NoSp (shake66 false fast) := nosp_of (by cases fast <;> decide +kernel)
 omit hp in
-theorem sh_depth (fast : Bool) : (shake66 false fast).depth = 0 := by cases fast <;> decide +kernel
+theorem sh_depth (fast : Bool) : (shake66 false fast).depth = 1 := by cases fast <;> decide +kernel
 
 /-- The arguments of `shake66 false fast`. -/
 structure ArgF (σ : State) (s : State) : Prop where
@@ -1086,11 +1086,14 @@ theorem fcov {s : State} (he : Env σ s) : Covers (fRd σ ++ fWr σ) (s.rd ++ s.
     · exact ⟨scrR σ, by simp, oBuf, rfl, by simp only [oBuf]; omega_using []⟩
     · exact ⟨scrR σ, by simp, 0, rfl, by simp only; omega_using []⟩
 
-theorem f_pre {s : State} (h : ArgF σ s) : (shK false).pre (s.callEntry.withRegions (fRd σ) (fWr σ)) := by
+theorem f_pre {s : State} (h : ArgF σ s) : (shK false).clear.pre (s.callEntry.withRegions (fRd σ) (fWr σ)) := by
   have kO : (below (s.gpr .rsp) 24).Disjoint ⟨at' σ oBuf, 2720⟩ := by
     rw [h.pc.env.rsp]; exact hp.stk_scr.sub_right (sub_scr (by decide))
   have kW : (below (s.gpr .rsp) 24).Disjoint ⟨at' σ 0, 2368⟩ := by
     rw [h.pc.env.rsp]; exact hp.stk_scr.sub_right (sub_scr (by decide))
+  have kS : (below (s.gpr .rsp) 24).Disjoint (sdR σ) := by
+    rw [h.pc.env.rsp]; exact hp.stk_sd
+  refine ⟨?_, VG.Proof.MlKem.X86_64.clear_callee s (by simpa using ⟨kS, kO, by simpa using kW⟩)⟩
   simp only [shK, nS, Bool.cond_false, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr,
     ce_gpr' s (by decide : Reg.rdi ≠ .rsp), ce_gpr' s (by decide : Reg.rsi ≠ .rsp),
     ce_gpr' s (by decide : Reg.rdx ≠ .rsp), h.rdi, h.rsi, h.rdx]
@@ -1110,7 +1113,7 @@ theorem fcall_ok {fast : Bool} {n : String} {s : State} (h : ArgF σ s) :
     · exact ⟨scrR σ, by simp, sub_scr (by decide)⟩
     · exact ⟨stkR σ, by simp, below_sub (by decide) (by decide)⟩
   have hd : ∀ a n, oBuf + 2720 ≤ a ∧ a + n ≤ 8192 →
-      ∀ r ∈ fWr σ ++ [below (σ.gpr .rsp) (8 * (0 + 1))], Region.Disjoint ⟨at' σ a, n⟩ r := by
+      ∀ r ∈ fWr σ ++ [below (σ.gpr .rsp) (8 * (1 + 1))], Region.Disjoint ⟨at' σ a, n⟩ r := by
     intro a n han r hr
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with (rfl | rfl) | rfl
@@ -1274,7 +1277,7 @@ theorem fill_ct {fast : Bool} :
   have hsp := env_rsp hq h₁.pc.env h₂.pc.env
   refine ⟨_, _, _, _, f_pre (pre_of p₁) h₁, f_pre (pre_of p₂) h₂, ?_, (fcov (pre_of p₁) h₁.pc.env).1, (fcov (pre_of p₁) h₁.pc.env).2,
     (fcov (pre_of p₂) h₂.pc.env).1, (fcov (pre_of p₂) h₂.pc.env).2, hsp⟩
-  simp only [shK, State.withRegions_gpr, State.callEntry_rsp,
+  simp only [Contract.clear, shK, State.withRegions_gpr, State.callEntry_rsp,
     ce_gpr' _ (by decide : Reg.rdi ≠ .rsp), ce_gpr' _ (by decide : Reg.rsi ≠ .rsp),
     ce_gpr' _ (by decide : Reg.rdx ≠ .rsp), h₁.rdi, h₂.rdi, h₁.rsi, h₂.rsi, h₁.rdx, h₂.rdx]
   simp only [hq.1, hq.2.2.2.1, sd, at', scr, hsp, and_self]
