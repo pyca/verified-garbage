@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+import VerifiedGarbage.Proof.Framework.X86_64.TaintXmm
 meta import VerifiedGarbage.Proof.ChaCha20.X86_64.Ssse3.Quad
 meta import VerifiedGarbage.Proof.ChaCha20.X86_64.Avx2.Xor
 meta import VerifiedGarbage.Proof.ChaCha20.X86_64.XorBuf
@@ -17,6 +18,7 @@ meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Framework.X86_64.Exec
+meta import VerifiedGarbage.Proof.Framework.X86_64.TaintXmm
 
 /-!
 # `vg_chacha20_xor_ssse3` verified
@@ -802,6 +804,7 @@ theorem xor_to (s : State) (hs : (xorTo 16).pre s) :
   exact ⟨t, s', he, abiPreserved_of_exec (by lit_decide) he h, hpost⟩
 
 theorem xor_ctTo : ConstantTime isa (xorTo 16).pre (xorTo 16).pub Impl.ChaCha20.X86_64.Ssse3.xor :=
-  VG.Taint.constantTime (A := taint) Xor.τ₀ (fun _ _ h₁ h₂ hp => Xor.agree₀ h₁ h₂ hp) (by taint_decide)
+  VG.Taint.constantTime (A := taintX) (Xor.τ₀, []) (fun _ _ h₁ h₂ hp => (Xor.agree₀ h₁ h₂ hp).toX)
+    (by taint_decide)
 
 end VG.Proof.ChaCha20.X86_64.Ssse3

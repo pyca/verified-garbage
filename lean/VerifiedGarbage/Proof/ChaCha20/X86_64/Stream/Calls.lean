@@ -50,13 +50,13 @@ theorem block_call {s : State} {S B : Addr} (hrdi : s.gpr .rdi = S) (hrsi : s.gp
       State.withRegions_wr, State.callEntry_rsp, callEntry_gpr' s (by decide : Reg.rdi ≠ .rsp),
       callEntry_gpr' s (by decide : Reg.rsi ≠ .rsp), hrdi, hrsi]
     exact ⟨trivial, trivial, hdj, hsB⟩
-  · intro s' hrd hwr hcs hf hkeep ⟨s₂, hm₂, _, hpost⟩
+  · intro s' hrd hwr hcs hf _ ⟨s₂, hm₂, hg₂, hpost⟩
     rw [Proof.ChaCha20.X86_64.Xor.block_depth] at hf
-    refine hQ s' hrd hwr hcs hf (by rw [hkeep .rsi (Proof.ChaCha20.X86_64.Xor.block_keeps_reg
-      (by simp [Proof.ChaCha20.X86_64.Xor.kept])), hrsi]) ?_
     simp only [Proof.ChaCha20.blockX86_64, State.withRegions_gpr, State.withRegions_mem,
       callEntry_gpr' s (by decide : Reg.rdi ≠ .rsp), callEntry_gpr' s (by decide : Reg.rsi ≠ .rsp), hrdi,
       hrsi, hm₂] at hpost
+    obtain ⟨hpost, hpsi⟩ := hpost
+    refine hQ s' hrd hwr hcs hf (by rw [← hg₂ .rsi (by decide), hpsi]) ?_
     rwa [stateAt_frame (callEntry_frame s) (by simpa using hsS.symm)] at hpost
 
 theorem below8_24 (s : State) : Region.Sub (below (s.gpr .rsp) 8) (below (s.gpr .rsp) 24) :=

@@ -11,31 +11,31 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_xor() {
     core::arch::naked_asm!(
-        r#".base64 "SImZAAEAAEiJqQgBAABMiaEQAQAATImpGAEAAEiJ+0iJ9UmJ1E2JxUiJzk2F5A=="
+        r#".base64 "SImZAAEAAEyJoRABAABMiakYAQAASIn7ZkgPbsZJidRNicVIic5NheQ="
 je 20f
 21:
 .base64 "SInf"
 call {vg_chacha20_block}
-.base64 "TIniSYP8QA=="
+.base64 "ZkkPfsFMieJJg/xA"
 jb 22f
 .base64 "ukAAAAA="
 22:
 .base64 "uQAAAABIidBIwegD"
 je 23f
 24:
-.base64 "TItEDQBMMwQOTYlEDQBIg8EISIPoAQ=="
+.base64 "TYsECUwzBA5NiUQNAEiDwQhIg+gB"
 jne 24b
 23:
 .base64 "SDnR"
 je 25f
 26:
-.base64 "D7ZEDQBED7YEDkwxwEGIRA0ASIPBAUg50Q=="
+.base64 "QQ+2BAlED7YEDkwxwEGIRA0ASIPBAUg50Q=="
 jne 26b
 25:
-.base64 "i0Mwg8ABiUMwSAHVSQHVSSnU"
+.base64 "i0Mwg8ABiUMwSQHRZkkPbsFJAdVJKdQ="
 jne 21b
 20:
-.base64 "SIueAAEAAEiLrggBAABMi6YQAQAATIuuGAEAAMM="
+.base64 "SIueAAEAAEyLphABAABMi64YAQAAww=="
 .p2align 6"#,
         vg_chacha20_block = sym crate::chacha20::vg_chacha20_block::vg_chacha20_block,
     )

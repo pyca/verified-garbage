@@ -17,6 +17,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.ChaCha20.X86_64.Avx2Tail.Last3
 public import VerifiedGarbage.Proof.ChaCha20.X86_64.Avx2Tail.Out
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+import VerifiedGarbage.Proof.Framework.X86_64.TaintXmm
 meta import VerifiedGarbage.Proof.ChaCha20.X86_64.Avx2.Xor
 meta import VerifiedGarbage.Proof.ChaCha20.X86_64.Avx512Tail.Tail
 meta import VerifiedGarbage.Proof.ChaCha20.X86_64.Avx2Tail.FromBuf
@@ -26,6 +27,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 meta import VerifiedGarbage.Proof.ChaCha20.X86_64.Avx2Tail.Last3
 meta import VerifiedGarbage.Proof.ChaCha20.X86_64.Avx2Tail.Out
 meta import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+meta import VerifiedGarbage.Proof.Framework.X86_64.TaintXmm
 
 /-! ### `ChaCha20.X86_64.Avx2.Last8`, which this module and modules that import it used -/
 
@@ -1083,7 +1085,8 @@ theorem xor_to (s : State) (hs : (xorTo 16).pre s) :
   xorWith_to false (by lit_decide) s hs
 
 theorem xor_ctTo : ConstantTime isa (xorTo 16).pre (xorTo 16).pub Impl.ChaCha20.X86_64.Avx2.xor :=
-  VG.Taint.constantTime (A := taint) Xor.τ₀ (fun _ _ h₁ h₂ hp => Xor.agree₀ h₁ h₂ hp) (by taint_decide)
+  VG.Taint.constantTime (A := taintX) (Xor.τ₀, []) (fun _ _ h₁ h₂ hp => (Xor.agree₀ h₁ h₂ hp).toX)
+    (by taint_decide)
 
 
 end VG.Proof.ChaCha20.X86_64.Avx2
