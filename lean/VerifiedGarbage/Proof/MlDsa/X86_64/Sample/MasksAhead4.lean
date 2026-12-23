@@ -669,15 +669,15 @@ theorem xor_ok (hp : ahead4K.pre σ) {n : Nat} (hn : n < 7) {c d : BitVec 64} {s
 
 /-! ## The permutation and the outputs -/
 
-theorem perm_ok (hp : ahead4K.pre σ) {S : Nat → Spec.Sha3.State} {s : State} (h : SQ σ (lns S) P D s) (hdx : s.gpr .rdx = at' σ 1600) :
-    WP isa (permute4 true) s fun s' => SQ σ (lns fun k => keccakF (S k)) P D s' ∧ Keep [.rax, .rdx] s s' := by
+theorem perm_ok {fast : Bool} (hp : ahead4K.pre σ) {S : Nat → Spec.Sha3.State} {s : State} (h : SQ σ (lns S) P D s) (hdx : s.gpr .rdx = at' σ 1600) :
+    WP isa (permute4 fast) s fun s' => SQ σ (lns fun k => keccakF (S k)) P D s' ∧ Keep [.rax, .rdx] s s' := by
   have hw := h.e.keep.2.2
   have hpre : Pre4 s (σ.gpr .r8) (at' σ 800) (at' σ 1600) :=
     ⟨fun i _ => in_scr hp hw (by omega_arith), fun i _ => by rw [at'_add]; exact in_scr hp hw (by omega_arith),
       fun r _ => by rw [at'_add]; exact in_scr' hp hw (by omega_arith),
       Offset.base_disjoint _ (by decide) (by decide), Offset.base_disjoint _ (by decide) (by decide),
       Offset.disjoint _ (by decide) (by decide) (by decide), fun r hr k hk => by rw [la_at']; exact h.m.rc r hr k hk⟩
-  refine WP.mono (permute4_ok hpre h.e.rdi h.e.rsi hdx (by rw [h.e.rcx, at'_add]) (A := S) (fun i hi k hk => h.m.lanes k hk i hi) true)
+  refine WP.mono (permute4_ok hpre h.e.rdi h.e.rsi hdx (by rw [h.e.rcx, at'_add]) (A := S) (fun i hi k hk => h.m.lanes k hk i hi) fast)
     fun s' ⟨hl, hf, hrd, hwr, _, hg⟩ => ?_
   have hk : Keep [.rax, .rdx] s s' := ⟨fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr; exact hg r hr.1 hr.2, hrd, hwr⟩
@@ -783,8 +783,8 @@ theorem ext_ok (hp : ahead4K.pre σ) {n : Nat} (hn : n < 7) {s : State} (h : SQ 
 def IB (σ : State) (n : Nat) (s : State) : Prop :=
   SQ σ (lns (W σ n)) (lns (W σ n) 4) (Dn n 0) s ∧ s.gpr .r8 = oB σ (136 * n) ∧ s.gpr .r11 = σ.gpr .rsi + BitVec.ofNat 64 (136 * n)
 
-theorem block_ok (hp : ahead4K.pre σ) {n : Nat} (hn : n < 7) {s : State} (h : IB σ n s) (h10 : s.gpr .r10 = BitVec.ofNat 64 (7 - n)) :
-    WP isa Impl.MlDsa.X86_64.Sample.Ahead4.block s fun s' => IB σ (n + 1) s' ∧ s'.gpr .r10 = s.gpr .r10 - 1 ∧ s'.zf = some (s.gpr .r10 - 1 == 0) := by
+theorem block_ok {fast : Bool} (hp : ahead4K.pre σ) {n : Nat} (hn : n < 7) {s : State} (h : IB σ n s) (h10 : s.gpr .r10 = BitVec.ofNat 64 (7 - n)) :
+    WP isa (Impl.MlDsa.X86_64.Sample.Ahead4.block fast) s fun s' => IB σ (n + 1) s' ∧ s'.gpr .r10 = s.gpr .r10 - 1 ∧ s'.zf = some (s.gpr .r10 - 1 == 0) := by
   obtain ⟨h, h8, h11⟩ := h
   unfold Impl.MlDsa.X86_64.Sample.Ahead4.block
   refine WP.assoc (WP.seq (WP.mono (maybe_ok hp hn h h10) fun s₁ ⟨h₁, k₁⟩ => ?_))
@@ -963,7 +963,7 @@ theorem zero_ok (hp : ahead4K.pre σ) {s : State} (h : Sd σ F P s) (h0 : ∀ k 
     · rw [ifp e', ifp (by omega_using [e'])]
     · rw [ifn e', ifn (by omega_using [e', e])]
 
-theorem masksAhead4_ok (hp : ahead4K.pre σ) : WP isa masksAhead4 σ fun s' =>
+theorem masksAhead4_ok (fast : Bool) (hp : ahead4K.pre σ) : WP isa (masksAhead4 fast) σ fun s' =>
     ahead4K.post σ s' ∧ Keep vol σ s' ∧ Frame [outR σ, stR σ, scrR σ] σ.mem s'.mem := by
   refine WP.seq (WP.mono (setup_ok hp) fun s₀ ⟨h₀, z₀⟩ => WP.seq (WP.mono (zero_ok hp h₀ z₀) fun s₁ ⟨h₁, z₁⟩ => WP.seq ?_))
   rw [WP.block_append_iff]
@@ -995,19 +995,21 @@ theorem masksAhead4_ok (hp : ahead4K.pre σ) : WP isa masksAhead4 σ fun s' =>
   · rw [u₃.other _ (by decide), h₂.2.2.2]; exact (BitVec.add_zero _).symm
   · rw [u₃.other _ (by decide), h₂.2.2.1]; exact (BitVec.add_zero _).symm
 
-theorem correct (σ : State) (hp : ahead4K.pre σ) :
-    ∃ t s', Exec isa masksAhead4 σ t s' ∧ abiPreserved σ s' ∧ ahead4K.post σ s' := by
-  obtain ⟨t, s', he, h, hk, hf⟩ := masksAhead4_ok hp
-  exact ⟨t, s', he, abiPreserved_of_exec (by lit_decide) he
+theorem correct (fast : Bool) (σ : State) (hp : ahead4K.pre σ) :
+    ∃ t s', Exec isa (masksAhead4 fast) σ t s' ∧ abiPreserved σ s' ∧ ahead4K.post σ s' := by
+  obtain ⟨t, s', he, h, hk, hf⟩ := masksAhead4_ok fast hp
+  exact ⟨t, s', he, abiPreserved_of_exec (by cases fast <;> lit_decide) he
     (gprPreserved_of hk (by decide) hf fun r hr => (hp.2.2.2.1 r (by simpa using hr)).2.2), h⟩
 
-theorem ct : ConstantTime isa ahead4K.pre ahead4K.pub masksAhead4 := by
+theorem ct (fast : Bool) : ConstantTime isa ahead4K.pre ahead4K.pub (masksAhead4 fast) := by
   have ha : ∀ s₁ s₂, ahead4K.pre s₁ → ahead4K.pre s₂ → ahead4K.pub s₁ s₂ → X86_64.Taint.Agree (X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8]) s₁ s₂ :=
     fun s₁ s₂ _ _ hq => X86_64.Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl
       exacts [hq.1, hq.2.1, hq.2.2.1, hq.2.2.2.1, hq.2.2.2.2.1]
-  exact VG.Taint.constantTime (A := X86_64.taint) _ ha (by taint_decide)
+  cases fast
+  · exact VG.Taint.constantTime (A := X86_64.taint) _ ha (by taint_decide)
+  · exact VG.Taint.constantTime (A := X86_64.taint) _ ha (by taint_decide)
 
 /-- A state satisfying the precondition. -/
 def ahead4Sat : State where
@@ -1021,8 +1023,8 @@ def ahead4Sat : State where
   rd := [⟨0x1000, 72⟩, ⟨0x2000, 952⟩]
   wr := [⟨0x4000, 5440⟩, ⟨0x8000, 200⟩, ⟨0x9000, 2368⟩]
 
-theorem verified : Verified X86_64.target masksAhead4 ahead4K := by
-  refine ⟨correct, ct, ahead4Sat, rfl, rfl, by decide, fun r hr => ?_, ?_, ?_, ?_⟩
+theorem verified (fast : Bool) : Verified X86_64.target (masksAhead4 fast) ahead4K := by
+  refine ⟨correct fast, ct fast, ahead4Sat, rfl, rfl, by decide, fun r hr => ?_, ?_, ?_, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     all_goals exact ⟨Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide)⟩

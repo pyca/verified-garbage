@@ -2060,9 +2060,17 @@ pub(crate) mod vg_mldsa_dot6_avx2;
 pub(crate) mod vg_mldsa_dot6_avx512;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_expand_mask_poly4_avx2.rs"]
+pub(crate) mod vg_mldsa_expand_mask_poly4_avx2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_masks_ahead_avx512.rs"]
 pub(crate) mod vg_mldsa_masks_ahead_avx512;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_small_table4.rs"]
 pub(crate) mod vg_mldsa_small_table4;
+
+#[rustfmt::skip]
+#[path = "internal/vg_shake256_66x4_avx2.rs"]
+pub(crate) mod vg_shake256_66x4_avx2;

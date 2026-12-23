@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Impl.Sha3.X86_64.Shake34
 
 /-!
-# ML-DSA on x86-64: `vg_mldsa_masks_ahead4`, with AVX-512
+# ML-DSA on x86-64: `vg_mldsa_masks_ahead4`, with AVX2 or AVX-512
 
 `masksAhead4(rho = rdi, msg = rsi, out = rdx, st = rcx, scratch = r8)` permutes
 four Keccak states seven times. State 0 absorbs the 952 bytes at `msg` (seven
@@ -26,7 +26,8 @@ of seed `r` is at `out + off r`. What else it writes to the first 3808 bytes
 at `out` means nothing.
 
 The states, the round constants and the pointers are those of `Shake34`, with
-the padded seeds of `MasksAhead`.
+the padded seeds of `MasksAhead`. `fast` is for the AVX-512VL permutation of the
+four states, the only difference between the two.
 
 Every address is a pointer plus a constant, and the only branches are on the
 number of permutations left, so only the pointers can affect timing.
@@ -97,10 +98,10 @@ def extract : Prog isa :=
 
 /-- Swap states if an even number of permutations is left, absorb a block, permute the states, and write a block
 of each output. -/
-def block : Prog isa :=
+def block (fast : Bool) : Prog isa :=
   .seq (.block [.alu32 .test .r10 (.imm 1)]) (.seq (.ite .ne (.block []) swap)
     (.seq xorBlock (.seq (.block ([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm 1600)] : List Instr))
-      (.seq (permute4 true) (.seq extract (.block ([.alu .add .r8 (.imm 8), .alu .sub .r10 (.imm 1)] : List Instr)))))))
+      (.seq (permute4 fast) (.seq extract (.block ([.alu .add .r8 (.imm 8), .alu .sub .r10 (.imm 1)] : List Instr)))))))
 
 /-- State 0 to `st`, which moves `r9`. -/
 def result : Prog isa :=
@@ -115,11 +116,11 @@ before its blocks 1 to 4, each with some bytes around it that mean nothing or ar
 def join : Prog isa := .seq (copy 0 1904 13) (.seq (copy 408 1632 9) (copy 2152 2832 5))
 
 /-- `vg_mldsa_masks_ahead4`. -/
-def masksAhead4 : Prog isa :=
+def masksAhead4 (fast : Bool) : Prog isa :=
   .seq (.block (args ++ rcTable .rdi 50 ++ ([vb .vpxor .xmm0 .xmm0 .xmm0] : List Instr)))
     (.seq (loopN 25 32 .rdi [st .rdx 0 .xmm0])
       (.seq (.block (seeds ++ ([.mov32 .r10 (.imm 7)] : List Instr)))
-        (.seq (.loop block .ne)
+        (.seq (.loop (block fast) .ne)
           (.seq result (.seq (.block ([.alu .sub .r8 (.imm 952)] : List Instr))
             (.seq join (.block ([.vop .vzeroupper] : List Instr))))))))
 

@@ -724,7 +724,13 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Arith
 
 /-- The AVX2 code. -/
 theorem avx2_sides : ArithSides .avx2Combined Impl.Scrub.X86_64.VecLevel.avx.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, fun _ _ h => nomatch h⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide,
+    fun ℓ c h => by
+      have h' : (if ℓ = 4 then some (Impl.MlDsa.X86_64.Sample.Ahead4.masksAhead4 false) else none) = some c := h
+      split at h'
+      · cases h'
+        lit_decide
+      · cases h'⟩
 
 def ArithImpl.avx2 : ArithImpl where
   code := .avx2Combined
@@ -778,7 +784,14 @@ def ArithImpl.avx2 : ArithImpl where
       expandMask8 :=
         have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.avx2Combined.expandMask8) (by lit_decide)
         ⟨Mask8.expandMask8_verified Pack.UnpackY.unpackerOk (by lit_decide), h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
-      ahead := fun _ _ h => nomatch h }
+      ahead := fun ℓ c h => by
+        have h' : (if ℓ = 4 then some (Impl.MlDsa.X86_64.Sample.Ahead4.masksAhead4 false) else none) = some c := h
+        split at h'
+        · cases h'
+          rename_i h4
+          subst h4
+          exact FnOk.of (Sample.Ahead4.verified false) (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+        · cases h' }
   features := ["avx", "avx2"]
   level := .avx
   sides := avx2_sides
@@ -802,14 +815,14 @@ abbrev avx512Backend : Backend := { Backend.avx2Combined with
     makeHint := Impl.MlDsa.X86_64.Round.Avx512.makeHintZ
     bitUnpack := Impl.MlDsa.X86_64.Pack.Avx512.bitUnpackZ
     addWin := Impl.MlDsa.X86_64.Arith.WindowsZ.addWindows
-    ahead := fun ℓ => some (if ℓ = 4 then Impl.MlDsa.X86_64.Sample.Ahead4.masksAhead4 else Impl.MlDsa.X86_64.Sample.Ahead.masksAhead)
+    ahead := fun ℓ => some (if ℓ = 4 then Impl.MlDsa.X86_64.Sample.Ahead4.masksAhead4 true else Impl.MlDsa.X86_64.Sample.Ahead.masksAhead)
     sfx := "_avx512"
     nsfx := "_avx512" }
 
 theorem avx512_sides : ArithSides avx512Backend Impl.Scrub.X86_64.VecLevel.evex.level :=
   ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide,
     fun ℓ c h => by
-      have h' : (some (if ℓ = 4 then Impl.MlDsa.X86_64.Sample.Ahead4.masksAhead4 else Impl.MlDsa.X86_64.Sample.Ahead.masksAhead)) = some c := h
+      have h' : (some (if ℓ = 4 then Impl.MlDsa.X86_64.Sample.Ahead4.masksAhead4 true else Impl.MlDsa.X86_64.Sample.Ahead.masksAhead)) = some c := h
       cases h'
       split
       · lit_decide
@@ -848,12 +861,12 @@ def ArithImpl.avx512 : ArithImpl where
     bitUnpack := FnOk.of UnpackZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     addWin := FnOk.of Arith.WindowsZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     ahead := fun ℓ c h => by
-      have h' : (some (if ℓ = 4 then Impl.MlDsa.X86_64.Sample.Ahead4.masksAhead4 else Impl.MlDsa.X86_64.Sample.Ahead.masksAhead)) = some c := h
+      have h' : (some (if ℓ = 4 then Impl.MlDsa.X86_64.Sample.Ahead4.masksAhead4 true else Impl.MlDsa.X86_64.Sample.Ahead.masksAhead)) = some c := h
       cases h'
       split
       · rename_i h4
         subst h4
-        exact FnOk.of Sample.Ahead4.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+        exact FnOk.of (Sample.Ahead4.verified true) (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
       · rename_i h4
         rw [Sample.Ahead4.aheadKOf_ne h4]
         exact FnOk.of Sample.Ahead.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide) }

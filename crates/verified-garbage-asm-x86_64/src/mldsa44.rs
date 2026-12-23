@@ -2144,10 +2144,6 @@ pub(crate) mod vg_mldsa_expand_mask_poly;
 pub(crate) mod vg_mldsa_expand_mask_poly4;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_expand_mask_poly4_avx2.rs"]
-pub(crate) mod vg_mldsa_expand_mask_poly4_avx2;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mldsa_high_pack.rs"]
 pub(crate) mod vg_mldsa_high_pack;
 
@@ -2194,6 +2190,10 @@ pub(crate) mod vg_mldsa_make_hint_avx512;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_mask.rs"]
 pub(crate) mod vg_mldsa_mask;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_masks_ahead4_avx2.rs"]
+pub(crate) mod vg_mldsa_masks_ahead4_avx2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_masks_ahead4_avx512.rs"]
@@ -2334,7 +2334,3 @@ pub(crate) mod vg_shake128_34x4_avx2;
 #[rustfmt::skip]
 #[path = "internal/vg_shake128_34x8_avx512.rs"]
 pub(crate) mod vg_shake128_34x8_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_shake256_66x4_avx2.rs"]
-pub(crate) mod vg_shake256_66x4_avx2;

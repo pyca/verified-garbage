@@ -23,7 +23,7 @@ call {vg_mldsa_bit_unpack_avx2}
 call {vg_mldsa_bit_unpack_avx2}
 .base64 "TIuzABQAAEyLq/gTAABMi6PwEwAATIu76BMAAEiLm+ATAADD"
 .p2align 6"#,
-        vg_shake256_66x4_avx2 = sym crate::mldsa44::vg_shake256_66x4_avx2::vg_shake256_66x4_avx2,
+        vg_shake256_66x4_avx2 = sym crate::mldsa65::vg_shake256_66x4_avx2::vg_shake256_66x4_avx2,
         vg_mldsa_bit_unpack_avx2 = sym crate::mldsa44::vg_mldsa_bit_unpack_avx2::vg_mldsa_bit_unpack_avx2,
     )
 }
