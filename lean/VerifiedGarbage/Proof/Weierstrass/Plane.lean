@@ -335,4 +335,231 @@ theorem PlaneSt.entry (hC : Law C) (ha : AM3 C) {c : Chain C} (hc : c.Ok) (hx : 
   · exact scale_e (entry_e T1 hE2) (entry_s T1)
   · rw [hsig]; exact entry_eta T1
 
+/-! ## Points at a scale, and the points a plane state gives -/
+
+/-- `(X, Y)` is the affine point `Q` at the scale `z`: `X = x z²`, `Y = y z³`. -/
+def Sc (z X Y : Fe C) (Q : Point C) : Prop :=
+  z ≠ 0 ∧ ∃ x y, Q = .affine x y ∧ X = x * (z * z) ∧ Y = y * (z * z * z)
+
+theorem Sc.neg {z X Y : Fe C} {Q : Point C} (h : Sc z X Y Q) : Sc z X (-Y) (negPt Q) := by
+  obtain ⟨hz, x, y, rfl, hX, hY⟩ := h
+  exact ⟨hz, x, -y, rfl, hX, by rw [hY]; grind⟩
+
+/-- The specification's sum of two affine points of distinct `x`, by their chord. -/
+theorem chord_affine (hC : Law C) {x0 y0 x1 y1 : Fe C} (hx : x0 ≠ x1) :
+    ∃ m, m * (x1 - x0) = y1 - y0 ∧ Spec.Weierstrass.add (.affine x0 y0) (.affine x1 y1) =
+      .affine (m * m - x0 - x1) (m * (x0 - (m * m - x0 - x1)) - y0) := by
+  refine ⟨(y1 - y0) * inv (x1 - x0), ?_, ?_⟩
+  · have h := mul_inv_self hC (sub_ne (Ne.symm hx))
+    grind
+  · simp only [Spec.Weierstrass.add, hx, false_and, ite_false, ne_eq, not_false_eq_true, ite_true]
+
+section Alg
+variable {F : Type _} [Lean.Grind.CommRing F]
+
+theorem chord_x {m x0 x1 z f s X0 X1 : F} (hm : s = m * (z * f)) (hX0 : X0 = x0 * (z * z))
+    (hX1 : X1 = x1 * (z * z)) :
+    s * s - X0 * (f * f) - X1 * (f * f) = (m * m - x0 - x1) * (z * f * (z * f)) := by
+  subst hm hX0 hX1; grind
+
+theorem chord_y {m x0 y0 x3 z f s X0 X3 Y0 : F} (hm : s = m * (z * f)) (hX0 : X0 = x0 * (z * z))
+    (hX3 : X3 = x3 * (z * f * (z * f))) (hY0 : Y0 = y0 * (z * z * z)) :
+    s * (X0 * (f * f) - X3) - Y0 * (f * f * f) = (m * (x0 - x3) - y0) * (z * f * (z * f) * (z * f)) := by
+  subst hm hX0 hX3 hY0; grind
+
+theorem chord_m {m x0 y0 x1 y1 z f s : F} (hm : m * (x1 - x0) = y1 - y0)
+    (hs : s * (x1 * (z * z) - x0 * (z * z)) = (y1 * (z * z * z) - y0 * (z * z * z)) * f) :
+    (s - m * (z * f)) * ((x1 - x0) * (z * z)) = 0 := by
+  have : (s - m * (z * f)) * ((x1 - x0) * (z * z)) =
+      s * (x1 * (z * z) - x0 * (z * z)) - (m * (x1 - x0)) * (z * z * z) * f := by grind
+  rw [this, hs, hm]; grind
+
+end Alg
+
+/-- A chord at a common scale: with `s (X₁ - X₀) = (Y₁ - Y₀) f`, the sum at the scale `z f`. -/
+theorem Sc.chord (hC : Law C) {z X0 Y0 X1 Y1 f s : Fe C} {A B : Point C} (hA : Sc z X0 Y0 A) (hB : Sc z X1 Y1 B)
+    (hX : X0 ≠ X1) (hf : f ≠ 0) (hs : s * (X1 - X0) = (Y1 - Y0) * f) :
+    Sc (z * f) (s * s - X0 * (f * f) - X1 * (f * f))
+      (s * (X0 * (f * f) - (s * s - X0 * (f * f) - X1 * (f * f))) - Y0 * (f * f * f))
+      (Spec.Weierstrass.add A B) := by
+  obtain ⟨hz, x0, y0, rfl, hX0, hY0⟩ := hA
+  obtain ⟨-, x1, y1, rfl, hX1, hY1⟩ := hB
+  have hx : x0 ≠ x1 := fun h => hX (by rw [hX0, hX1, h])
+  obtain ⟨m, hm, hadd⟩ := chord_affine hC (y0 := y0) (y1 := y1) hx
+  have hzz : z * z ≠ 0 := sq_ne hC hz
+  have hsm : s = m * (z * f) := by
+    have h0 := chord_m (z := z) (s := s) (f := f) hm (by rw [← hX0, ← hX1, ← hY0, ← hY1]; exact hs)
+    have hd : (x1 - x0) * (z * z) ≠ 0 := hC.mul_ne_zero (sub_ne (Ne.symm hx)) hzz
+    have := cancel_right hC hd (h0.trans (Lean.Grind.Semiring.zero_mul _).symm)
+    grind
+  refine ⟨hC.mul_ne_zero hz hf, _, _, hadd, chord_x hsm hX0 hX1, chord_y hsm hX0 (chord_x hsm hX0 hX1) hY0⟩
+
+/-- The points `Q` and `3Q` off the plane state of `Q`, scaled by `b`: `(X₁, Y₁, X₃, Y₃)`, which are `Q` and `3Q`
+as `(x · 12K², y · 24K³)` with `K = k b` (`PlaneSt.thirds`). -/
+def thirdsF (s t H b : Fe C) : Fe C × Fe C × Fe C × Fe C :=
+  let w := (H - s) * b
+  let t := t * b
+  let s := s * b
+  let B := 4 * t * (w + s)
+  let Cc := 4 * t * w
+  let l := w + s + t
+  let X3 := l * l - 2 * B - Cc
+  (X3 + 3 * B, 3 * B * s, X3, 3 * B * (w - t))
+
+section Alg
+variable {F : Type _} [Lean.Grind.CommRing F]
+
+theorem th_lam {l0 l1 S T E : F} (hS : l0 + l1 = S) (L1 : 2 * l1 * S = S * S - E - 2 * T) :
+    2 * l0 * S = S * S + E + 2 * T := by
+  have : l1 = S - l0 := by rw [← hS]; grind
+  subst this; grind
+
+theorem th_y0 {l0 y0 y1 x0 x1 S T E : F} (hT : x0 - x1 = T) (hY1 : y1 = l0 * (x0 - x1) - y0)
+    (T1 : S * (2 * y1) = T * T) (hl : 2 * l0 * S = S * S + E + 2 * T) :
+    2 * y0 * S = T * (S * S + E + T) := by
+  rw [hT] at hY1; subst hY1
+  have : 2 * y0 * S = 2 * l0 * S * T - S * (2 * (l0 * T - y0)) := by grind
+  rw [this, T1, hl]; grind
+
+theorem th_X1 {ss tt ww K S T E l0 x0 x1 : F} (hs : ss = K * S) (ht : tt * S = K * T) (hw : ww * S = K * (E + T))
+    (hl : 2 * l0 * S = S * S + E + 2 * T) (hX1 : x1 = l0 * l0 - 2 * x0) (hT : x0 - x1 = T) :
+    ((ww + ss + tt) * (ww + ss + tt) + 4 * tt * ss) * (S * S) = x0 * (12 * (K * K)) * (S * S) := by
+  subst hs
+  have h1 : ((ww + K * S + tt) * (ww + K * S + tt) + 4 * tt * (K * S)) * (S * S) =
+      (ww * S + K * S * S + tt * S) * (ww * S + K * S * S + tt * S) + 4 * (tt * S) * (K * S) * S := by grind
+  rw [h1, ht, hw]
+  have h2 : (K * (E + T) + K * S * S + K * T) * (K * (E + T) + K * S * S + K * T) + 4 * (K * T) * (K * S) * S =
+      K * K * ((2 * l0 * S) * (2 * l0 * S) + 4 * T * (S * S)) := by grind
+  rw [h2, hl, ← hT, hX1]; grind
+
+theorem th_Y1 {ss tt ww K S T E y0 : F} (hs : ss = K * S) (ht : tt * S = K * T) (hw : ww * S = K * (E + T))
+    (hy : 2 * y0 * S = T * (S * S + E + T)) :
+    12 * tt * (ww + ss) * ss * (S * S) = y0 * (24 * (K * K * K)) * (S * S) := by
+  subst hs
+  have h1 : 12 * tt * (ww + K * S) * (K * S) * (S * S) = 12 * (tt * S) * (ww * S + K * S * S) * K * S := by grind
+  rw [h1, ht, hw]
+  have h2 : y0 * (24 * (K * K * K)) * (S * S) = 12 * K * K * K * S * (2 * y0 * S) := by grind
+  rw [h2, hy]; grind
+
+theorem th_mu {m y0 y1 x0 x1 S T E : F} (hm : m * (x1 - x0) = y1 - y0) (hT : x0 - x1 = T)
+    (T1 : S * (2 * y1) = T * T) (hy : 2 * y0 * S = T * (S * S + E + T)) :
+    (2 * S * m) * T = (S * S + E) * T := by
+  have h1 : (2 * S * m) * T = -(S * (2 * (m * (x1 - x0)))) := by rw [← hT]; grind
+  rw [h1, hm]
+  have h2 : -(S * (2 * (y1 - y0))) = 2 * y0 * S - S * (2 * y1) := by grind
+  rw [h2, T1, hy]; grind
+
+theorem th_X3 {ss tt ww K S T E l0 x0 x1 m : F} (hs : ss = K * S) (ht : tt * S = K * T) (hw : ww * S = K * (E + T))
+    (hl : 2 * l0 * S = S * S + E + 2 * T) (hX1 : x1 = l0 * l0 - 2 * x0) (hT : x0 - x1 = T)
+    (hmu : 2 * S * m = S * S + E) :
+    ((ww + ss + tt) * (ww + ss + tt) - 8 * tt * (ww + ss) - 4 * tt * ww) * (4 * (S * S)) =
+      (m * m - x0 - x1) * (12 * (K * K)) * (4 * (S * S)) := by
+  have hX := th_X1 hs ht hw hl hX1 hT
+  subst hs
+  have h1 : ((ww + K * S + tt) * (ww + K * S + tt) - 8 * tt * (ww + K * S) - 4 * tt * ww) * (4 * (S * S)) =
+      4 * (((ww + K * S + tt) * (ww + K * S + tt) + 4 * tt * (K * S)) * (S * S))
+        - 48 * (tt * S) * (ww * S + K * S * S) := by grind
+  rw [h1, hX, ht, hw]
+  have h2 : (m * m - x0 - x1) * (12 * (K * K)) * (4 * (S * S)) =
+      12 * (K * K) * ((2 * S * m) * (2 * S * m) - 4 * (S * S) * (x0 + x1)) := by grind
+  rw [h2, hmu]
+  have key : 4 * (S * S) * (2 * x0 + x1) = (S * S + E + 2 * T) * (S * S + E + 2 * T) := by
+    rw [← hl, hX1]; grind
+  exact eq_of_diff (c := 12 * (K * K)) (by grind) key
+
+theorem th_Y3 {ss tt ww K S T E y0 m x0 x3 : F} (hs : ss = K * S) (ht : tt * S = K * T) (hw : ww * S = K * (E + T))
+    (hy : 2 * y0 * S = T * (S * S + E + T)) (hmu : 2 * S * m = S * S + E)
+    (hx3 : (x0 - x3) * (4 * (S * S)) = 4 * T * (S * S + E + T)) :
+    12 * tt * (ww + ss) * (ww - tt) * (8 * (S * S * S)) =
+      (m * (x0 - x3) - y0) * (24 * (K * K * K)) * (8 * (S * S * S)) := by
+  subst hs
+  have h1 : 12 * tt * (ww + K * S) * (ww - tt) * (8 * (S * S * S)) =
+      96 * (tt * S) * (ww * S + K * S * S) * (ww * S - tt * S) := by grind
+  rw [h1, ht, hw]
+  have h2 : (m * (x0 - x3) - y0) * (24 * (K * K * K)) * (8 * (S * S * S)) =
+      24 * (K * K * K) * ((2 * S * m) * ((x0 - x3) * (4 * (S * S))) - 4 * (S * S) * (2 * y0 * S)) := by grind
+  rw [h2, hmu, hx3, hy]; grind
+
+theorem th_x3 {S T E l0 x0 x1 m : F} (hl : 2 * l0 * S = S * S + E + 2 * T) (hX1 : x1 = l0 * l0 - 2 * x0)
+    (hmu : 2 * S * m = S * S + E) :
+    (x0 - (m * m - x0 - x1)) * (4 * (S * S)) = 4 * T * (S * S + E + T) := by
+  have key : 4 * (S * S) * (2 * x0 + x1) = (S * S + E + 2 * T) * (S * S + E + 2 * T) := by
+    rw [← hl, hX1]; grind
+  have h1 : (x0 - (m * m - x0 - x1)) * (4 * (S * S)) = 4 * (S * S) * (2 * x0 + x1) - (2 * S * m) * (2 * S * m) := by
+    grind
+  rw [h1, key, hmu]; grind
+
+theorem th_code (ss tt ww : F) :
+    let B := 4 * tt * (ww + ss)
+    let l := ww + ss + tt
+    (l * l - 2 * B - 4 * tt * ww + 3 * B = (ww + ss + tt) * (ww + ss + tt) + 4 * tt * ss) ∧
+    (3 * B * ss = 12 * tt * (ww + ss) * ss) ∧
+    (l * l - 2 * B - 4 * tt * ww = (ww + ss + tt) * (ww + ss + tt) - 8 * tt * (ww + ss) - 4 * tt * ww) ∧
+    (3 * B * (ww - tt) = 12 * tt * (ww + ss) * (ww - tt)) := by
+  intro B l
+  exact ⟨by grind, by grind, by grind, by grind⟩
+
+end Alg
+
+/-- `Q` and `3Q = Q + 2Q` off the plane state of `Q`: as `(x · 12K², y · 24K³)`, with `K = k b`. -/
+theorem PlaneSt.thirds (hC : Law C) {c : Chain C} (hc : c.Ok) {s eta t H k : Fe C} (h : PlaneSt c s eta t H k)
+    (b : Fe C) :
+    (thirdsF s t H b).1 = c.x0 * (12 * (k * b * (k * b))) ∧
+    (thirdsF s t H b).2.1 = c.y0 * (24 * (k * b * (k * b) * (k * b))) ∧
+    ∃ m, Spec.Weierstrass.add (.affine c.x0 c.y0) (.affine c.x1 c.y1) =
+        .affine (m * m - c.x0 - c.x1) (m * (c.x0 - (m * m - c.x0 - c.x1)) - c.y0) ∧
+      (thirdsF s t H b).2.2.1 = (m * m - c.x0 - c.x1) * (12 * (k * b * (k * b))) ∧
+      (thirdsF s t H b).2.2.2 = (m * (c.x0 - (m * m - c.x0 - c.x1)) - c.y0) * (24 * (k * b * (k * b) * (k * b))) := by
+  obtain ⟨hk, hx0, hs, ht, he, heta⟩ := h
+  obtain ⟨hy0, hy1, hX1, hY1, hX2, _⟩ := hc
+  obtain ⟨m, hm, hadd⟩ := chord_affine hC (y0 := c.y0) (y1 := c.y1) hx0
+  generalize hl0 : slope C c.x0 c.y0 = l0 at hX1 hY1
+  generalize hl1 : slope C c.x1 c.y1 = l1 at hX2
+  have A0 : l0 * (2 * c.y0) = 3 * c.x0 * c.x0 + Fin.ofNat C.p C.a := hl0 ▸ slope_mul hC hy0
+  have A1 : l1 * (2 * c.y1) = 3 * c.x1 * c.x1 + Fin.ofNat C.p C.a := hl1 ▸ slope_mul hC hy1
+  have T1 := tangent_id A0 A1 hX1 hY1
+  have L1 := plane_L1 hX1 hX2
+  have hsig : c.sig = l0 + l1 := by rw [Chain.sig, hl0, hl1]
+  rw [hsig] at hs heta
+  have hTn : c.x0 - c.x1 ≠ 0 := sub_ne hx0
+  have hSn : l0 + l1 ≠ 0 := fun h0 => sq_ne hC hTn (by rw [← T1, h0, Lean.Grind.Semiring.zero_mul])
+  have hl := th_lam rfl L1
+  have hy := th_y0 rfl hY1 T1 hl
+  have hmu : 2 * (l0 + l1) * m = (l0 + l1) * (l0 + l1) + (c.x1 - c.x2) :=
+    cancel_right hC hTn (th_mu hm rfl T1 hy)
+  have tS : t * (l0 + l1) = k * (c.x0 - c.x1) := cancel_right hC hk (plane_cancel_form hs ht)
+  have eS : (H - s - t) * (l0 + l1) = k * (c.x1 - c.x2) := cancel_right hC hk (plane_cancel_form hs he)
+  have wS : (H - s) * (l0 + l1) = k * (c.x1 - c.x2 + (c.x0 - c.x1)) := by
+    have : (H - s) * (l0 + l1) = (H - s - t) * (l0 + l1) + t * (l0 + l1) := by grind
+    rw [this, eS, tS]; grind
+  have ss : s * b = k * b * (l0 + l1) := by rw [hs]; grind
+  have tt : t * b * (l0 + l1) = k * b * (c.x0 - c.x1) := by
+    have : t * b * (l0 + l1) = b * (t * (l0 + l1)) := by grind
+    rw [this, tS]; grind
+  have ww : (H - s) * b * (l0 + l1) = k * b * (c.x1 - c.x2 + (c.x0 - c.x1)) := by
+    have : (H - s) * b * (l0 + l1) = b * ((H - s) * (l0 + l1)) := by grind
+    rw [this, wS]; grind
+  have hSS : (l0 + l1) * (l0 + l1) ≠ 0 := sq_ne hC hSn
+  have hS4 : 4 * ((l0 + l1) * (l0 + l1)) ≠ 0 := by
+    intro h0
+    have h4 : (4 : Fe C) ≠ 0 := by
+      have h2 : (2 : Fe C) ≠ 0 := fun h0 => hy0 (by rw [h0, Lean.Grind.Semiring.zero_mul])
+      have : (4 : Fe C) = 2 * 2 := by grind
+      rw [this]; exact hC.mul_ne_zero h2 h2
+    exact hC.mul_ne_zero h4 hSS h0
+  have hS8 : 8 * ((l0 + l1) * (l0 + l1) * (l0 + l1)) ≠ 0 := by
+    have h2 : (2 : Fe C) ≠ 0 := fun h0 => hy0 (by rw [h0, Lean.Grind.Semiring.zero_mul])
+    have : 8 * ((l0 + l1) * (l0 + l1) * (l0 + l1)) = 2 * (4 * ((l0 + l1) * (l0 + l1))) * (l0 + l1) := by grind
+    rw [this]; exact hC.mul_ne_zero (hC.mul_ne_zero h2 hS4) hSn
+  obtain ⟨c1, c2, c3, c4⟩ := th_code (s * b) (t * b) ((H - s) * b)
+  refine ⟨?_, ?_, m, hadd, ?_, ?_⟩
+  · show _ + _ = _; rw [c1]
+    exact cancel_right hC hSS (th_X1 ss tt ww hl hX1 rfl)
+  · show _ * _ = _; rw [c2]
+    exact cancel_right hC hSS (th_Y1 ss tt ww hy)
+  · show _ - _ - _ = _; rw [c3]
+    exact cancel_right hC hS4 (th_X3 ss tt ww hl hX1 rfl hmu)
+  · show _ * _ = _; rw [c4]
+    exact cancel_right hC hS8 (th_Y3 ss tt ww hy hmu (th_x3 hl hX1 hmu))
+
 end VG.Proof.Weierstrass
