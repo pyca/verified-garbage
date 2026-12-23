@@ -144,4 +144,37 @@ def entCode : Prog isa :=
   .seq (.block (Lanes.genLin mb entIn2 entOut2)) <| .seq mulP <| .seq (.block (Lanes.genLin mb entIn3 entOut3)) <| .seq mulP <|
   .seq (.block (Lanes.genLin mb entIn4 entOut4)) mulP
 
+/-! ## The states the tables are made from
+
+From each part's point `P_j = 2^(96 j) P` the state is stored at `pA j`, `e = H - s - t` of `2 P_j`'s state in lane
+`j` of the slot at `pE`, and `4 P_j`'s state at `pQ j`; 94 more doublings give `P_(j+1)`.
+-/
+
+/-- The slots of the states of `P_j` and `4 P_j` (the working space's bytes from 4096), and of the `e`s (byte 2240). -/
+def pA (j : Nat) : Nat := 160 + 16 * j
+def pQ (j : Nat) : Nat := 168 + 16 * j
+def pE : Nat := 102
+
+/-- The four lanes of input `v`, unchanged. -/
+def idLanes (v : Nat) : List (List Lanes.LT) := (List.range 4).map fun k => [⟨v, k, 1, false⟩]
+
+/-- The state into the slot at `p`. -/
+def saveSt (p : Nat) : List Instr := Lanes.genLin mb [0] [⟨p, idLanes 0⟩]
+
+/-- Lane `j` of the slot at `pE`: `H - s - t + B`, the lanes below kept. -/
+def eLanes (j : Nat) : List (List Lanes.LT) :=
+  (List.range 4).map fun k => if k < j then [⟨2, k, 1, false⟩] else if k = j then
+    [⟨0, 3, 1, false⟩, ⟨0, 0, 1, true⟩, ⟨0, 2, 1, true⟩, ⟨1, 0, 1, false⟩] else []
+
+def saveE (j : Nat) : List Instr := Lanes.genLin mb (if j = 0 then [0, pB] else [0, pB, pE]) [⟨pE, eLanes j⟩]
+
+/-- Part `j`'s states. -/
+def part (j : Nat) : Prog isa :=
+  .seq (.block (saveSt (pA j))) <| .seq dblP <| .seq (.block (saveE j)) <| .seq dblP (.block (saveSt (pQ j)))
+
+/-- The plane's phase: entry, then the parts' states, 96 doublings apart. -/
+def plane : Prog isa :=
+  .seq entCode <| .seq (part 0) <| .seq (dblLoop 94) <| .seq (part 1) <| .seq (dblLoop 94) <| .seq (part 2) <|
+  .seq (dblLoop 94) (part 3)
+
 end VG.Impl.Fe48.X86_64.P384Plane
