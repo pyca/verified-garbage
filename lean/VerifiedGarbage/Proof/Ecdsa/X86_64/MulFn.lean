@@ -926,7 +926,7 @@ theorem mulBody_ok (hc : BaseCfgOk c) (hC : Law c.C) {base : Addr} {s : State} (
 
 /-- A `vg_<curve>_mul` that calls nothing multiplies by the ladder: by windows
 (`mulWin`), its products are calls. -/
-theorem mulFn_eq_of_noCalls (h : c.mulFn.noCalls = true) : c.mulFn = Cfg.invFnX c.mulBody := by
+theorem mulFn_eq_of_noCalls (h : c.mulFn.noCalls = true) : c.mulFn = Cfg.mulFnX c.mulBody := by
   obtain e : ∀ p : Prog isa, Cfg.callsNothing p = p.noCalls := fun p => by
     induction p with
     | seq a b iha ihb => simp only [Cfg.callsNothing, Code.noCalls, iha, ihb]
@@ -944,7 +944,7 @@ theorem mulFn_eq_of_noCalls (h : c.mulFn.noCalls = true) : c.mulFn = Cfg.invFnX 
 (`mulBody_ok`); the registers it copies to `xmm` registers and back are
 among those its body changes (`powClob`). -/
 theorem mulFn_ok (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.n = 5) (hC : Law c.C)
-    (hw : c.mulFn = Cfg.invFnX c.mulBody) {base : Addr} {s : State}
+    (hw : c.mulFn = Cfg.mulFnX c.mulBody) {base : Addr} {s : State}
     (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) (hz : sv c base s ZERO = 0)
     (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
@@ -956,11 +956,11 @@ theorem mulFn_ok (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
       Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
         (tmv c.C c.n base s' (c.sl RZ)) (mul (sv c base s K) (ptQ c base s)) := by
-  obtain hkept : ∀ r ∈ Cfg.invKeptX.map Prod.fst, r ∈ powClob c.n := by
+  obtain hkept : ∀ r ∈ Cfg.mulKeptX.map Prod.fst, r ∈ powClob c.n := by
     rcases h4 with h | h | h | h <;> rw [h] <;> decide
   rw [hw]
   show WP isa (.seq (.block _) (.seq c.mulBody.inline (.block _))) s _
-  refine WP.seq (WP.mono (savesX_ok s) fun s₁ ⟨g₁, m₁, rd₁, wr₁⟩ => ?_)
+  refine WP.seq (WP.mono (savesXM_ok s) fun s₁ ⟨g₁, m₁, rd₁, wr₁⟩ => ?_)
   obtain hs₁ : Scr s₁ base size := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hs.nowrap⟩
   obtain ev : ∀ i, sv c base s₁ i = sv c base s i := fun i => by
     show wordsVal s₁.mem _ _ _ = wordsVal s.mem _ _ _; rw [m₁]
@@ -971,7 +971,7 @@ theorem mulFn_ok (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.
     ((ev _).trans hone) ((ev _).trans hap) ((ev _).trans hb3) (by rw [ev]; exact hqx)
     (by rw [ev]; exact hqy) (by rw [eQ]; exact hQ)) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ => ?_)
   rw [ev, eQ] at R₂
-  refine WP.mono (restoresX_ok s₂) fun s' ⟨g', m', rd', wr'⟩ => ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+  refine WP.mono (restoresXM_ok s₂) fun s' ⟨g', m', rd', wr'⟩ => ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · rw [g' r (fun h => hr (hkept r h)), K₂.gpr r hr, g₁]
   · rw [rd', K₂.rd, rd₁]
   · rw [wr', K₂.wr, wr₁]
@@ -1625,10 +1625,10 @@ theorem mulFnA_ok (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
       Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
         (tmv c.C c.n base s' (c.sl RZ)) (mul (sv c base s K) (ptQ c base s)) := by
-  obtain hkept : ∀ r ∈ Cfg.invKeptX.map Prod.fst, r ∈ powClob c.n := by
+  obtain hkept : ∀ r ∈ Cfg.mulKeptX.map Prod.fst, r ∈ powClob c.n := by
     rcases h4 with h | h | h | h <;> rw [h] <;> decide
   show WP isa (.seq (.block _) (.seq c.mulBodyA.inline (.block _))) s _
-  refine WP.seq (WP.mono (savesX_ok s) fun s₁ ⟨g₁, m₁, rd₁, wr₁⟩ => ?_)
+  refine WP.seq (WP.mono (savesXM_ok s) fun s₁ ⟨g₁, m₁, rd₁, wr₁⟩ => ?_)
   obtain hs₁ : Scr s₁ base size := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hs.nowrap⟩
   obtain ev : ∀ i, sv c base s₁ i = sv c base s i := fun i => by
     show wordsVal s₁.mem _ _ _ = wordsVal s.mem _ _ _; rw [m₁]
@@ -1639,7 +1639,7 @@ theorem mulFnA_ok (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c
     ((ev _).trans hone) ((ev _).trans hap) (by rw [ev]; exact hqx)
     (by rw [ev]; exact hqy) (by rw [eQ]; exact hQ)) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ => ?_)
   rw [ev, eQ] at R₂
-  refine WP.mono (restoresX_ok s₂) fun s' ⟨g', m', rd', wr'⟩ => ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+  refine WP.mono (restoresXM_ok s₂) fun s' ⟨g', m', rd', wr'⟩ => ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · rw [g' r (fun h => hr (hkept r h)), K₂.gpr r hr, g₁]
   · rw [rd', K₂.rd, rd₁]
   · rw [wr', K₂.wr, wr₁]

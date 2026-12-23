@@ -23,7 +23,7 @@ entries are plain.
 namespace VG.Impl.P384.X86_64.Pairs
 
 open VG.X86_64 VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64
-open VG.Impl.Mont.X86_64 (low top csub p384Mask p384Add)
+open VG.Impl.Mont.X86_64 (low top csub p384MaskR p384AddR)
 
 /-- A step of the formulas: a field operation, or two products in one call. -/
 inductive PStep
@@ -33,13 +33,13 @@ inductive PStep
 
 /-- The offsets of `vg_p384_mul2`'s operands into its registers. -/
 def mul2Args (o1 a1 b1 o2 a2 b2 : Nat) : List Instr :=
-  [.mov32 .rsi (.imm (BitVec.ofNat 32 a1)), .mov32 .rbp (.imm (BitVec.ofNat 32 b1)),
+  [.mov32 .rsi (.imm (BitVec.ofNat 32 a1)), .mov32 .r12 (.imm (BitVec.ofNat 32 b1)),
     .mov32 .rbx (.imm (BitVec.ofNat 32 o1)), .mov32 .r14 (.imm (BitVec.ofNat 32 a2)),
     .mov32 .r15 (.imm (BitVec.ofNat 32 b2)), .mov32 .r13 (.imm (BitVec.ofNat 32 o2))]
 
 /-- The offsets of `vg_p384_sqr2`'s operands into its registers. -/
 def sqr2Args (o1 a1 o2 a2 : Nat) : List Instr :=
-  [.mov32 .rsi (.imm (BitVec.ofNat 32 a1)), .mov32 .rbp (.imm (BitVec.ofNat 32 0)),
+  [.mov32 .rsi (.imm (BitVec.ofNat 32 a1)), .mov32 .r12 (.imm (BitVec.ofNat 32 0)),
     .mov32 .rbx (.imm (BitVec.ofNat 32 o1)),
     .mov32 .r14 (.imm (BitVec.ofNat 32 a2)), .mov32 .r13 (.imm (BitVec.ofNat 32 o2))]
 
@@ -71,7 +71,7 @@ def addBody (M : Mod) : Prog isa :=
 /-- `vg_p384_sub`: `[r15] = [rsi] - [rbx] mod p`, the offsets in `rsi`, `rbx` and `r15` (`Mont.X86_64.sub384`). -/
 def subBody : Prog isa :=
   .block (loadsI .rsi (low 6) 0 ++ chainI .rbx .sub .sbb (low 6) 0 ++ ([.alu .sbb .rax (.reg .rax)] : List Instr) ++
-    p384Mask ++ p384Add (low 6) ++ storesI .r15 (low 6) 0)
+    p384MaskR .r14 ++ p384AddR .r14 (low 6) ++ storesI .r15 (low 6) 0)
 
 /-- The offsets of a sum's or difference's operands into the registers `vg_p384_add` and `vg_p384_sub` take. -/
 def opArgs (o a b : Nat) : List Instr :=

@@ -128,7 +128,6 @@ vg_ecdsa_brainpoolp320r1_sign_k:
 	mov rdx, QWORD PTR [rdi+1376]
 	sbb rdx, QWORD PTR [rdi+136]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+1344]
 	or rdx, QWORD PTR [rdi+1352]
 	or rdx, QWORD PTR [rdi+1360]
@@ -137,7 +136,7 @@ vg_ecdsa_brainpoolp320r1_sign_k:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+1824]
 	and rax, rdx
 	mov QWORD PTR [rdi+1824], rax
@@ -152,7 +151,6 @@ vg_ecdsa_brainpoolp320r1_sign_k:
 	mov rdx, QWORD PTR [rdi+1336]
 	sbb rdx, QWORD PTR [rdi+136]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+1304]
 	or rdx, QWORD PTR [rdi+1312]
 	or rdx, QWORD PTR [rdi+1320]
@@ -161,7 +159,7 @@ vg_ecdsa_brainpoolp320r1_sign_k:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+1824]
 	and rax, rdx
 	mov QWORD PTR [rdi+1824], rax
@@ -269,6 +267,7 @@ vg_ecdsa_brainpoolp320r1_sign_k:
 	mov rax, QWORD PTR [rdi+1824]
 	and rax, rdx
 	mov QWORD PTR [rdi+1824], rax
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+1824]
 	mov rax, QWORD PTR [rdi+1504]
 	and rax, rcx

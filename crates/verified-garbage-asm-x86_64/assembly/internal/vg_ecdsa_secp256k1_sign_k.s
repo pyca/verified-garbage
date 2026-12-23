@@ -67,13 +67,13 @@ vg_ecdsa_secp256k1_sign_k:
 	sbb rcx, QWORD PTR [rdi+104]
 	mov rdx, r10
 	sbb rdx, QWORD PTR [rdi+112]
-	mov rbp, r11
-	sbb rbp, QWORD PTR [rdi+120]
+	mov rsi, r11
+	sbb rsi, QWORD PTR [rdi+120]
 	sbb r12, 0
 	cmovae r8, rax
 	cmovae r9, rcx
 	cmovae r10, rdx
-	cmovae r11, rbp
+	cmovae r11, rsi
 	mov QWORD PTR [rdi+1216], r8
 	mov QWORD PTR [rdi+1224], r9
 	mov QWORD PTR [rdi+1232], r10
@@ -94,7 +94,6 @@ vg_ecdsa_secp256k1_sign_k:
 	mov rdx, QWORD PTR [rdi+1112]
 	sbb rdx, QWORD PTR [rdi+120]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+1088]
 	or rdx, QWORD PTR [rdi+1096]
 	or rdx, QWORD PTR [rdi+1104]
@@ -102,7 +101,7 @@ vg_ecdsa_secp256k1_sign_k:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+1472]
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
@@ -115,7 +114,6 @@ vg_ecdsa_secp256k1_sign_k:
 	mov rdx, QWORD PTR [rdi+1080]
 	sbb rdx, QWORD PTR [rdi+120]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+1056]
 	or rdx, QWORD PTR [rdi+1064]
 	or rdx, QWORD PTR [rdi+1072]
@@ -123,7 +121,7 @@ vg_ecdsa_secp256k1_sign_k:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+1472]
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
@@ -208,13 +206,13 @@ vg_ecdsa_secp256k1_sign_k:
 	sbb rcx, QWORD PTR [rdi+104]
 	mov rdx, r10
 	sbb rdx, QWORD PTR [rdi+112]
-	mov rbp, r11
-	sbb rbp, QWORD PTR [rdi+120]
+	mov rsi, r11
+	sbb rsi, QWORD PTR [rdi+120]
 	sbb r12, 0
 	cmovae r8, rax
 	cmovae r9, rcx
 	cmovae r10, rdx
-	cmovae r11, rbp
+	cmovae r11, rsi
 	mov QWORD PTR [rdi+1376], r8
 	mov QWORD PTR [rdi+1384], r9
 	mov QWORD PTR [rdi+1392], r10
@@ -243,6 +241,7 @@ vg_ecdsa_secp256k1_sign_k:
 	mov rax, QWORD PTR [rdi+1472]
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+1472]
 	mov rax, QWORD PTR [rdi+1216]
 	and rax, rcx

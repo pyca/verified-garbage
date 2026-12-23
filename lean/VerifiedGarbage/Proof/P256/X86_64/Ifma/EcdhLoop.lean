@@ -502,7 +502,7 @@ structure EInv (K : JacWinCfg) (base : Addr) (size : Nat) (P : Point Cv) (k : Na
   env : EnvOK t stB
   rdi : t.gpr .rdi = base + BitVec.ofNat 64 EO
   rbx : t.gpr .rbx = BitVec.ofNat 64 j
-  keep : ∀ r ∈ [Reg.rsi, .rsp, .r12], t.gpr r = s₀.gpr r
+  keep : ∀ r ∈ [Reg.rbp, .rsp, .r12], t.gpr r = s₀.gpr r
   rd : t.rd = s₀.rd
   wr : t.wr = s₀.wr
   unch : Unch base (jwW K ++ eV) s₀.mem t.mem
@@ -556,7 +556,7 @@ theorem vstepO_ok {K : JacWinCfg} {size : Nat} (hV : EVLay K size) (hC : Law Cv)
   obtain rsd : d.rd = s.rd := by rw [kd.2.2.1, kc.rd, kb.rd, ka.rd]
   obtain md : EMem K base size P k d := hI.mem.vec hV wsd (lo := eS.1) (n := eS.2) (by decide) (by decide) Usd
   obtain hsd : Scr d base size := ⟨ddi, md.wr, hnw⟩
-  obtain gsd : ∀ r, r ∉ [Reg.rax, .rcx, .rdx, .rbp, .r8, .r9, .r11, .rbx, .rdi] → d.gpr r = s.gpr r := by
+  obtain gsd : ∀ r, r ∉ [Reg.rax, .rcx, .rdx, .r14, .r8, .r9, .r11, .rbx, .rdi] → d.gpr r = s.gpr r := by
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     rw [kd.1 r (by simp [hr]), kc.gpr, kb.gpr r (by simp [hr]), ka.gpr r (by simp [hr])]
@@ -569,7 +569,7 @@ theorem vstepO_ok {K : JacWinCfg} {size : Nat} (hV : EVLay K size) (hC : Law Cv)
   apply WP.seq
   refine WP.mono (WP.gpr he h12b) fun f ⟨ent, f12⟩ => ?_
   have hsf := ent.fr.scr
-  obtain ncl : ∀ r ∈ [Reg.rsi, .rsp, .rdi, .rbx], r ∉ clob K.M.n := by rw [hn4]; decide
+  obtain ncl : ∀ r ∈ [Reg.rbp, .rsp, .rdi, .rbx], r ∉ clob K.M.n := by rw [hn4]; decide
   obtain fbx : f.gpr .rbx = BitVec.ofNat 64 (j - 1) := (ent.keep.gpr .rbx (ncl _ (by decide))).trans dbx
   have below : ∀ w ∈ jwW K, w.1 + w.2 ≤ 5472 := hV.below
   obtain mf : EMem K base size P k f := by
@@ -654,7 +654,7 @@ theorem vstepO_ok {K : JacWinCfg} {size : Nat} (hV : EVLay K size) (hC : Law Cv)
   · intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
-    · rw [gft .rsi (by decide), ent.keep.gpr .rsi (ncl _ (by decide)), gsd .rsi (by decide)]
+    · rw [gft .rbp (by decide), ent.keep.gpr .rbp (ncl _ (by decide)), gsd .rbp (by decide)]
       exact hI.keep _ (by decide)
     · rw [gft .rsp (by decide), ent.keep.gpr .rsp (ncl _ (by decide)), gsd .rsp (by decide)]
       exact hI.keep _ (by decide)
@@ -829,13 +829,48 @@ theorem vinitO_ok {K : JacWinCfg} {size : Nat} (hV : EVLay K size) (hC : Law Cv)
     rcases hr with rfl | rfl | rfl <;> exact gst _ (by decide)
   · rw [(OddWin.oe_top hv.1 (by omega_using [hJ]) hkJ).2, mul_one_pt]
 
+/-- The invariant from a state `s₁` that agrees with `s₀` on what it keeps. -/
+theorem EInv.base {K : JacWinCfg} {base : Addr} {size : Nat} {P : Point Cv} {k j : Nat} {s₀ s₁ t : State}
+    (h : EInv K base size P k s₁ j t) (hk : ∀ r ∈ [Reg.rbp, .rsp, .r12], s₁.gpr r = s₀.gpr r)
+    (hrd : s₁.rd = s₀.rd) (hwr : s₁.wr = s₀.wr) (hm : s₁.mem = s₀.mem) : EInv K base size P k s₀ j t :=
+  { h with keep := fun r hr => (h.keep r hr).trans (hk r hr), rd := h.rd.trans hrd, wr := h.wr.trans hwr,
+           unch := hm ▸ h.unch }
+
+/-- `vinitO_ok`, after `out` is copied from `xmm10` to `rsi`. -/
+theorem vinitP_ok {K : JacWinCfg} {size : Nat} (hV : EVLay K size) (hC : Law Cv) {P : Point Cv}
+    (hP : onCurve Cv P = true) {base : Addr} {k : Nat} (hkJ : k ≤ 2 * 32 ^ (K.J - 1)) {s : State}
+    (hs : Scr s base size) (hM : ModOkW K.M size Cv.p s.mem base) (hF : JacWinFixedO K Cv base s P k)
+    (hT : JTblOkO K Cv base P 16 s) :
+    WP isa (.block (.movqR .rsi .xmm10 :: (fill kwords EKB ++ (ptrs K.tbl (K.tbl + 24 * K.M.n) ++
+      (([.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J - 1)))] : List Instr) ++ (adjUp ++ (zeroAcc ++
+        (convQPieces.flatten ++ setPieces.flatten)))))))) s fun t => EInv K base size P k s (K.J - 1) t := by
+  rw [WP.block_cons_iff]
+  refine ⟨_, rfl, ?_⟩
+  have k₁ : KeepRegs [.rsi] s (s.setReg .rsi ((s.xmm .xmm10).extractLsb' 0 64)) :=
+    ⟨fun q h => RegUpd.gpr_setReg_of_ne _ _ (fun e => h (e ▸ List.mem_singleton_self _)), rfl, rfl⟩
+  have hm : (s.setReg .rsi ((s.xmm .xmm10).extractLsb' 0 64)).mem = s.mem := rfl
+  obtain ⟨M₁, F₁, T₁⟩ := pre_unch hV hM hF hT hs.nowrap (lo := 5472) (n := 0) (Nat.le_refl _)
+    (by rw [hm]; exact Unch.refl _ _ _)
+  exact WP.mono (vinitO_ok hV hC hP hkJ (hs.of_keepRegs k₁ (by decide)) M₁ F₁ T₁) fun t h =>
+    h.base (fun r hr => k₁.gpr r (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl <;> decide)) k₁.rd k₁.wr hm
+
+theorem vzuOut_ok (s : State) :
+    WP isa (.block [.vop .vzeroupper, .xop (.movq .xmm10 .rsi)]) s fun t =>
+      t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  rw [WP.block_cons_iff]
+  refine ⟨_, rfl, ?_⟩
+  rw [WP.block_cons_iff]
+  exact ⟨_, rfl, WP.block_nil ⟨rfl, rfl, rfl, rfl⟩⟩
+
 /-- What the loop leaves, `rdi` back at the working space: the rows of the accumulator's triple in the
 vectors' first five slots, carried, as a state `r` with `rdi` at the slots reads them. -/
 structure EOut (K : JacWinCfg) (base : Addr) (size : Nat) (P : Point Cv) (k : Nat) (s t : State) : Prop where
   scr : Scr t base size
   mem : EMem K base size P k t
   rbx : t.gpr .rbx = BitVec.ofNat 64 0
-  keep : ∀ r ∈ [Reg.rsi, .rsp, .r12], t.gpr r = s.gpr r
+  keep : ∀ r ∈ [Reg.rbp, .rsp, .r12], t.gpr r = s.gpr r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   unch : Unch base (jwW K ++ eV) s.mem t.mem
@@ -856,7 +891,7 @@ theorem vloopO_ok {K : JacWinCfg} {size : Nat} (hV : EVLay K size) (hC : Law Cv)
   have hJ := hV.lay.J
   rw [vloopO]
   apply WP.seq
-  refine WP.mono (vinitO_ok hV hC hP hkJ hs hM hF hT) fun a ia => ?_
+  refine WP.mono (vinitP_ok hV hC hP hkJ hs hM hF hT) fun a ia => ?_
   apply WP.seq
   refine WP.mono (countLoop_ok (Q := fun t => EInv K base size P k s 0 t)
     (Inv := fun j t => EInv K base size P k s j t) (n := K.J - 1)
@@ -871,7 +906,7 @@ theorem vloopO_ok {K : JacWinCfg} {size : Nat} (hV : EVLay K size) (hC : Law Cv)
   obtain ddi : d.gpr .rdi = base + BitVec.ofNat 64 EO := by rw [kd.gpr]; exact cdi
   rw [WP.block_append_iff]
   refine WP.mono (adjDn_ok d ddi) fun e ⟨edi, ke⟩ => ?_
-  refine WP.mono (vzu_ok e) fun t ⟨tg, tm, trd, twr⟩ => ?_
+  refine WP.mono (vzuOut_ok e) fun t ⟨tg, tm, trd, twr⟩ => ?_
   obtain Ubt : Unch base [eS] b.mem t.mem := by
     rw [tm, ke.2.1]
     exact ((kept_unch ib.rdi kc.mem).trans (kept_unch cdi kd.mem)).mono (by decide)
@@ -897,7 +932,7 @@ theorem elane_ok {M : Mod} {s r : State} {base : Addr} {size m : Nat} (hs : Scr 
       Mont.word r.mem base (SL + EO + 32 * i + 8 * l)) {x : Fin pN} (hc : Car (envOf r) l sl5 x) :
     WP isa (.block (packLaneAt (SL + EO) M l dst)) s fun t =>
       wordsVal t.mem base dst 4 = (vI (envOf r) l sl5).toNat % m ∧
-      KeepRegs [.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12] s t ∧ Outside base dst 32 s.mem t.mem := by
+      KeepRegs [.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12] s t ∧ Outside base dst 32 s.mem t.mem := by
   have key (i : Nat) (hi : i < 5) :
       (0 ≤ (s.mem.readW (base + BitVec.ofNat 64 (SL + EO + 32 * i + 8 * l)) 64).toInt ∧
         (s.mem.readW (base + BitVec.ofNat 64 (SL + EO + 32 * i + 8 * l)) 64).toInt < 2 ^ 52) ∧
@@ -925,7 +960,7 @@ theorem elane_ok {M : Mod} {s r : State} {base : Addr} {size m : Nat} (hs : Scr 
 
 theorem vloopO_inline (K : JacWinCfg) : (vloopO K).inline = vloopO K := rfl
 
-theorem notPow4 : ∀ r : Reg, r ∉ powClob 4 → r = .rsi ∨ r = .rdi ∨ r = .rsp := by
+theorem notPow4 : ∀ r : Reg, r ∉ powClob 4 → r = .rbp ∨ r = .rdi ∨ r = .rsp := by
   intro r; cases r <;> decide
 
 /-- `[k]P` into `R`, in projective coordinates, as `windowO` (`winJacO_ok`), with the loop in vectors:
@@ -984,7 +1019,7 @@ theorem vwindowO_ok {K : JacWinCfg} {size : Nat} (hV : EVLay K size) (hp : UnitM
   obtain toL : ∀ {a b : Mem} {x : Nat}, x ∈ [K.R.x, K.R.y, K.R.z] → Outside base x 32 a b →
       Unch base (jwLoopW K) a b := fun hx O => O.unch.mono fun w hw => by
     rw [List.mem_singleton.mp hw, show (32 : Nat) = 8 * K.M.n by rw [hn4]]; exact lw _ hx
-  obtain kP : ∀ {a b : State}, KeepRegs [.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12] a b →
+  obtain kP : ∀ {a b : State}, KeepRegs [.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12] a b →
       KeepRegs (powClob K.M.n) a b := fun k => (k.mono (pk_regs hn4)).mono fun _ h => mem_powClob_of_clob h
   obtain F₅ : JFrame K Cv base size s₅ s₅ := JFrame.refl hs₅ e₅.mod
   apply WP.seq
@@ -1050,8 +1085,8 @@ theorem vwindowO_ok {K : JacWinCfg} {size : Nat} (hV : EVLay K size) (hp : UnitM
   · rw [K₉.gpr x hx, F₈.keep.gpr x hx]
     rw [hn4] at hx
     rcases notPow4 x hx with rfl | rfl | rfl
-    · rw [o₄.keep .rsi (by decide)]
-      exact F₁.keep.gpr .rsi (by rw [hn4]; exact hx)
+    · rw [o₄.keep .rbp (by decide)]
+      exact F₁.keep.gpr .rbp (by rw [hn4]; exact hx)
     · rw [o₄.scr.rdi, hs.rdi]
     · rw [o₄.keep .rsp (by decide)]
       exact F₁.keep.gpr .rsp (by rw [hn4]; exact hx)

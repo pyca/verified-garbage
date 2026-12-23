@@ -5,7 +5,6 @@
 // gives.
 
 vg_p224_jac_double:
-	movq xmm8, rbp
 	movq xmm9, r12
 	movq xmm10, r13
 	movq xmm11, r14
@@ -35,7 +34,6 @@ vg_p224_jac_double:
 	mov QWORD PTR [rdi+592], rax
 	mov rax, QWORD PTR [rdi+696]
 	mov QWORD PTR [rdi+600], rax
-	movq rbp, xmm8
 	movq r12, xmm9
 	movq r13, xmm10
 	movq r14, xmm11

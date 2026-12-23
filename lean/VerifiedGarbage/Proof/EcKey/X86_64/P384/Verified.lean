@@ -346,13 +346,16 @@ theorem pk_inlineOk : publicKeyP384.InlineOkN 2 = true := by lit_decide
 /-- The public key inlined at every depth is the code the proofs run. -/
 theorem pk_inlineAll : (publicKeyP384.joinCallsTo "vg_divsteps14").inlineAll = publicKeyI p384s := by kernel_rfl
 
+/-- The code after the setup keeps `xmm10`, where it keeps `out` (`pkTailX`). -/
+private theorem pk_tailX : pkTailX (publicKeyP384.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
 theorem pk_x86 (hL : Weierstrass.Law Spec.P384.curve)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds)
     (s : State) (hs : pkX86_64S.pre s) :
     ∃ t s', Exec isa publicKeyP384.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64S.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okI (c := p384s) (p384s_ok hI).toBaseCfgOk hL
-    (p384s_tbls hL hO) (pre_ofS hs) (p384s_mulBase hL hO hI)
+    (p384s_tbls hL hO) (pre_ofS hs) (p384s_mulBase hL hO hI) (pk_inlineAll ▸ pk_tailX)
   replace he := SameRuns.of_joinCallsTo pk_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk)).2.2

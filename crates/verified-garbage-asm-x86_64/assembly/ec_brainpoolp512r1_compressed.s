@@ -14,6 +14,7 @@ vg_ec_brainpoolp512r1_compress_public_key:
 	call {vg_brainpoolp512r1_setup}
 	call {vg_brainpoolp512r1_peer}
 	call {vg_brainpoolp512r1_check_point}
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+2880]
 	mov rdx, QWORD PTR [rdi+2368]
 	and rdx, 1
@@ -1497,6 +1498,7 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	mov rax, QWORD PTR [rdi+2880]
 	and rax, rdx
 	mov QWORD PTR [rdi+2880], rax
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+2880]
 	mov eax, 4
 	and rax, rcx

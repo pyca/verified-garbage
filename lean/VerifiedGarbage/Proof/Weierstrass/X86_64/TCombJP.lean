@@ -79,7 +79,7 @@ theorem selSetupNext_ok (K : TCombCfg) (s : State) {j : Nat} {T : Addr} (hb : s.
 /-- Entries `lo + 1 … lo + h` of the table at `rdx = X` kept in the
 accumulators (holding entries `1 … lo`) under the masks of `a`, the counter
 from `lo + 1`. -/
-theorem selEntriesFromY_ok {st np : Nat} {q : Nat → Nat} {X : Addr} {a lo : Nat} (hn : np ≤ 11)
+theorem selEntriesFromY_ok {st np : Nat} {q : Nat → Nat} {X : Addr} {a lo : Nat} (hn : np ≤ 10)
     (ha : a < 2 ^ 31) :
     ∀ h, lo + h < 2 ^ 31 → ∀ (s : State), s.gpr .rdx = X →
     (∀ l < 2, s.lane .xmm13 l = bcast32 (BitVec.ofNat 32 a)) →
@@ -197,7 +197,7 @@ theorem selChunk_ok (K : TCombCfg) {base : Addr} {size : Nat} {T : Addr} {j a : 
   obtain hhi : K.chunkLo (i + 1) ≤ K.H := by
     unfold TCombCfg.chunkLo
     exact Nat.div_le_of_le_mul (by rw [Nat.mul_comm K.nOps]; exact Nat.mul_le_mul_left _ (by omega_arith))
-  obtain hnp : (K.M.n + 1) / 2 ≤ 11 := by omega_arith
+  obtain hnp : (K.M.n + 1) / 2 ≤ 10 := by omega_arith
   unfold TCombCfg.selChunk
   split
   · next he => exact WP.block_nil ⟨by rw [he]; exact h, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩⟩
@@ -331,7 +331,7 @@ theorem prepNext_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T :
   obtain hHle : K.H ≤ 128 := by
     unfold TCombCfg.H; exact Nat.le_trans (Nat.pow_le_pow_right (by decide) (show K.w - 1 ≤ 7 by omega_using [hw]))
       (by decide)
-  obtain hnp : (K.M.n + 1) / 2 ≤ 11 := by omega_using [hnn]
+  obtain hnp : (K.M.n + 1) / 2 ≤ 10 := by omega_using [hnn]
   unfold TCombCfg.prepNext
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
@@ -433,7 +433,7 @@ theorem finNext_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : 
   obtain hHle : K.H ≤ 128 := by
     unfold TCombCfg.H; exact Nat.le_trans (Nat.pow_le_pow_right (by decide) (show K.w - 1 ≤ 7 by omega_using [hw]))
       (by decide)
-  obtain hnp : (K.M.n + 1) / 2 ≤ 11 := by omega_using [hnn]
+  obtain hnp : (K.M.n + 1) / 2 ≤ 10 := by omega_using [hnn]
   obtain hwi : K.w * (j + 1) + K.w ≤ K.w * K.J := by
     have := Nat.mul_le_mul_left K.w (show j + 1 + 1 ≤ K.J by omega_using [hjn]); rwa [Nat.mul_succ] at this
   obtain hxz : K.E.x + 16 * K.M.n ≤ K.E.z ∨ K.E.z + 8 * K.M.n ≤ K.E.x := by

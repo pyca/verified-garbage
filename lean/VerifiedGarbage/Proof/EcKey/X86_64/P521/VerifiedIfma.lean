@@ -61,6 +61,10 @@ theorem pk_inlineOk_ifma : publicKeyP521Ifma.InlineOkN 2 = true := by lit_decide
 
 theorem pk_inlineAll_ifma : (publicKeyP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = publicKeyP p521xs mulBaseP521Ifma.inline := by kernel_rfl
 
+private theorem pk_parkP_ifma : pkParkP (publicKeyP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
+private theorem pk_tailXP_ifma : pkTailXP (publicKeyP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
 theorem pre_ofXS {s : State} (h : pkX86_64S.pre s) : PkPre p521xs s := by
   obtain ⟨h1, h2, h3, h4, h5, -, -, h8, h9, held, fit, hdw⟩ := h
   refine ⟨by rw [h1, p521xs_combConsts, p521s_constRegions, show p521xs.C.len = 66 from rfl]; simp only [
@@ -85,7 +89,9 @@ theorem post_ofXS {s s' : State} (h : PkPost p521xs s s') : pkX86_64S.post s s' 
 theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64S.pre s) :
     ∃ t s', Exec isa publicKeyP521Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64S.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (p521xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hO) (pre_ofXS hs)
+  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okV (p521xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hO)
+    (by have h := pk_parkP_ifma; rw [pk_inlineAll_ifma] at h; exact h)
+    (by have h := pk_tailXP_ifma; rw [pk_inlineAll_ifma] at h; exact h) (pre_ofXS hs)
   replace he := SameRuns.of_joinCallsTo pk_inlineAll_ifma _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk_ifma
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk_ifma)).2.2

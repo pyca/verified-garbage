@@ -67,13 +67,14 @@ def vstepO (K : JacWinCfg) : Prog isa :=
     [.alu .test .rbx (.reg .rbx)])))))
 
 /-- The loop, from the table: the constants, `R = P` (the table's first entry) as the accumulator, the
-iterations, and the accumulator's rows of `(Y, Z, _, X)` in the first five slots. -/
+iterations, and the accumulator's rows of `(Y, Z, _, X)` in the first five slots. `out` is copied from
+`xmm10`, which the vector code writes, to `rsi`, which it does not, and back after it. -/
 def vloopO (K : JacWinCfg) : Prog isa :=
-  .seq (.block (fill kwords EKB ++ (ptrs K.tbl (K.tbl + 24 * K.M.n) ++
+  .seq (.block (.movqR .rsi .xmm10 :: fill kwords EKB ++ (ptrs K.tbl (K.tbl + 24 * K.M.n) ++
     ([.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J - 1)))] ++ (adjUp ++ (zeroAcc ++ (convQPieces.flatten ++
       setPieces.flatten))))))) <|
   .seq (.loop (vstepO K) .ne) <|
-  .block (outPieces.flatten ++ (storeOut ++ (adjDn ++ [.vop .vzeroupper])))
+  .block (outPieces.flatten ++ (storeOut ++ (adjDn ++ [.vop .vzeroupper, .xop (.movq .xmm10 .rsi)])))
 
 /-- `[k]P` into `R`, in projective coordinates, as `windowO`, with the loop in vectors. -/
 def vwindowO (K : JacWinCfg) : Prog isa :=

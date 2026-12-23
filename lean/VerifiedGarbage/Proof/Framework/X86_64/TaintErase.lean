@@ -201,11 +201,12 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | movdquLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact h
   | movdquStore m _ => exact storeStepKD_nil h hs
   | xop op => cases op <;> (cases hs; exact h)
-  | vop _ => cases hs; exact nx
-  | vmovdquLoad _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
-  | vmovdquTbl _ m _ _ | vmovdqu32Tbl _ m _ _ | movdquTbl _ m _ _ => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
-  | vbroadcasti128 _ m | vmovqLoad _ m | vpbroadcastqLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
-  | vbinLoad _ _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
+  | vop o => cases hs; exact (vopT_bases τ o).trans h
+  | vmovdquLoad _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact h
+  | vmovdquTbl _ m _ _ | movdquTbl _ m _ _ => obtain ⟨-, rfl⟩ := some_cond hs; exact h
+  | vmovdqu32Tbl _ m _ _ => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
+  | vbroadcasti128 _ m | vmovqLoad _ m | vpbroadcastqLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact h
+  | vbinLoad _ _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact h
   | vmovdquStore l m _ => cases l <;> exact storeStepKD_nil h hs
   | zop _ => cases hs; exact nx
   | vmovdqu32Load _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx

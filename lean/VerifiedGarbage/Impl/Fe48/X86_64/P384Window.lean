@@ -133,13 +133,15 @@ def pack (M : Mod) (l o : Nat) : List Instr :=
 /-- `R` from the accumulator, `(4 X, 8 Y, 2 Z)` in Montgomery's form (`r2 = 2 R² mod p`). -/
 def outR (K : JacWinCfg) (r2 : Nat) (a : Vec := .ifma)
     (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
-  .seq (f "result" (.block (out1 8 SLOTS a ++ carE a ++ save ST a ++ [.vop .vzeroupper] ++ pack K.M 0 K.R.x ++ pack K.M 1 K.R.y ++
+  .seq (f "result" (.block (out1 8 SLOTS a ++ carE a ++ save ST a ++ vzOut ++ pack K.M 0 K.R.x ++ pack K.M 1 K.R.y ++
     pack K.M 2 K.R.z ++ setConst K.M.n K.D.y r2)))
     (fprogB K.M [.mul K.R.x K.R.x K.D.y, .mul K.R.y K.R.y K.D.y, .mul K.R.z K.R.z K.D.y])
 
-/-- The blocks' constants. -/
+/-- The blocks' constants, after `out` is copied from `xmm10` to `rsi`, where the vector code that
+follows keeps it (`vzOut` brings it back). -/
 def consts : Prog isa :=
-  .call (match a with | .ifma => "vg_p384_consts_ifma" | .avx2 => "vg_p384_consts_avx2") (.block (setConst (kw a).length KB (knum a)))
+  .call (match a with | .ifma => "vg_p384_consts_ifma" | .avx2 => "vg_p384_consts_avx2")
+    (.block (.movqR .rsi .xmm10 :: setConst (kw a).length KB (knum a)))
 
 /-- `rdx` at byte `o + 256 rbx` of the working space. -/
 def tptr (o : Nat) : List Instr :=
@@ -188,7 +190,7 @@ def vtab (K : JacWinCfg) (n : Nat) (inv : Prog isa) (ri : Nat) (a : Vec := .ifma
   .seq (.block (setConst K.M.n K.D.y 1)) <|
   .seq (fprogB K.M [.mul K.R.x K.P.x K.D.y, .mul K.R.y K.P.y K.D.y]) <| .seq (consts a) <|
   .seq (.block (ptr ++ zeroE a ++ entry K.R.x ++ [.mov32 .rax (.imm 1), .store (sc (la SE 3 0)) .rax])) <| .seq (tfwd K n a f) <|
-  .seq (f "table_z" (.block (tz 8 SLOTS a ++ carE a ++ save ST a ++ [.vop .vzeroupper] ++ pack K.M 0 K.R.z))) <|
+  .seq (f "table_z" (.block (tz 8 SLOTS a ++ carE a ++ save ST a ++ vzOut ++ pack K.M 0 K.R.z))) <|
   .seq inv <| .seq (.block (setConst K.M.n K.D.y ri)) <| .seq (fprogB K.M [.mul K.E.x K.E.x K.D.y]) <| .seq (consts a) <|
   .seq (.block (limbs6 K.E.x 0)) <| .seq (tback K n a f) (.block (copy 12 (K.ent 1 0) K.R.x))
 

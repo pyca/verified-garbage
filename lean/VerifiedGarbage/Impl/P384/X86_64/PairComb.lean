@@ -51,11 +51,11 @@ for the entry's `y`. -/
 def sd : PSl := { sm K oneS with ys := oneS, one := K.E.y }
 
 /-- The selection's start: the column pointer `rdx` to `COLP`, the counter `[1, 1, 2, 2]` to
-`CTR`, its step `[2, 2, 2, 2]` in `xmm14`, the index `r8` in every doubleword of `xmm15`, and the
-accumulators cleared if `clr`, through `rax`, `xmm12` and `xmm13`. -/
+`CTR`, the index `r8` in every doubleword of `xmm15`, and the accumulators cleared if `clr`,
+through `rax`, `xmm12` and `xmm13`. -/
 def selSet (clr : Bool) : List Instr :=
   [.store (sc COLP) .rdx, .mov32 .rax (.imm 1), .xop (.movq .xmm12 .rax), .mov32 .rax (.imm 2),
-    .xop (.movq .xmm13 .rax), .xop (.pshufd .xmm14 .xmm13 0), .xop (.bin .punpckldq .xmm12 .xmm13),
+    .xop (.movq .xmm13 .rax), .xop (.bin .punpckldq .xmm12 .xmm13),
     .xop (.pshufd .xmm12 .xmm12 0x50), .movdquStore (sc CTR) .xmm12, .xop (.movq .xmm15 .r8),
     .xop (.pshufd .xmm15 .xmm15 0)] ++
   if clr then (List.range 12).map fun q => .xop (.bin .pxor (selX q) (selX q)) else []

@@ -21,11 +21,11 @@ vg_p384_comb_negy:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax

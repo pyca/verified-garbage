@@ -206,6 +206,6 @@ vg_p384_setup:
 	mov QWORD PTR [rdi+872], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+2176], rax
-	mov rsi, r14
+	movq xmm10, r14
 	ret
 	.p2align 6

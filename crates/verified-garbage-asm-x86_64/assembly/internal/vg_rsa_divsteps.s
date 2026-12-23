@@ -21,6 +21,7 @@ vg_rsa_divsteps:
 	mov rbx, QWORD PTR [rdi+24]
 	xor rbx, -1
 	mov r14, r9
+	movq xmm0, rsi
 	mov r8, QWORD PTR [rdi]
 	and r8, 32767
 	movabs rax, 2147483648
@@ -36,10 +37,10 @@ vg_rsa_divsteps:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 49
+	mov rsi, r13
+	shl rsi, 49
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -55,9 +56,9 @@ vg_rsa_divsteps:
 	shl r8, 17
 	shr r8, 48
 	sub r8, 16384
-	mov rbp, r13
-	shr rbp, 47
-	sub rbp, 16384
+	mov rsi, r13
+	shr rsi, 47
+	sub rsi, 16384
 	shl r13, 17
 	shr r13, 48
 	sub r13, 16384
@@ -73,7 +74,7 @@ vg_rsa_divsteps:
 	mul r13
 	mov QWORD PTR [rdi], rax
 	mov rax, QWORD PTR [rdi+8]
-	mul rbp
+	mul rsi
 	add rax, QWORD PTR [rdi]
 	shr rax, 15
 	mov QWORD PTR [rdi+8], rax
@@ -82,7 +83,7 @@ vg_rsa_divsteps:
 	mov r9, r8
 	mov r10, rcx
 	mov r11, r13
-	mov r12, rbp
+	mov r12, rsi
 	mov r8, QWORD PTR [rdi]
 	and r8, 32767
 	movabs rax, 2147483648
@@ -98,10 +99,10 @@ vg_rsa_divsteps:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 49
+	mov rsi, r13
+	shl rsi, 49
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -117,9 +118,9 @@ vg_rsa_divsteps:
 	shl r8, 17
 	shr r8, 48
 	sub r8, 16384
-	mov rbp, r13
-	shr rbp, 47
-	sub rbp, 16384
+	mov rsi, r13
+	shr rsi, 47
+	sub rsi, 16384
 	shl r13, 17
 	shr r13, 48
 	sub r13, 16384
@@ -135,7 +136,7 @@ vg_rsa_divsteps:
 	mul r13
 	mov QWORD PTR [rdi], rax
 	mov rax, QWORD PTR [rdi+8]
-	mul rbp
+	mul rsi
 	add rax, QWORD PTR [rdi]
 	shr rax, 15
 	mov QWORD PTR [rdi+8], rax
@@ -150,7 +151,7 @@ vg_rsa_divsteps:
 	mov rax, rcx
 	mul r11
 	add r9, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r11
 	add rax, QWORD PTR [rdi+16]
 	mov r11, rax
@@ -163,7 +164,7 @@ vg_rsa_divsteps:
 	mov rax, rcx
 	mul r12
 	add r10, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r12
 	add rax, QWORD PTR [rdi+16]
 	mov r12, rax
@@ -182,10 +183,10 @@ vg_rsa_divsteps:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 49
+	mov rsi, r13
+	shl rsi, 49
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -201,9 +202,9 @@ vg_rsa_divsteps:
 	shl r8, 17
 	shr r8, 48
 	sub r8, 16384
-	mov rbp, r13
-	shr rbp, 47
-	sub rbp, 16384
+	mov rsi, r13
+	shr rsi, 47
+	sub rsi, 16384
 	shl r13, 17
 	shr r13, 48
 	sub r13, 16384
@@ -219,7 +220,7 @@ vg_rsa_divsteps:
 	mul r13
 	mov QWORD PTR [rdi], rax
 	mov rax, QWORD PTR [rdi+8]
-	mul rbp
+	mul rsi
 	add rax, QWORD PTR [rdi]
 	shr rax, 15
 	mov QWORD PTR [rdi+8], rax
@@ -234,7 +235,7 @@ vg_rsa_divsteps:
 	mov rax, rcx
 	mul r11
 	add r9, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r11
 	add rax, QWORD PTR [rdi+16]
 	mov r11, rax
@@ -247,7 +248,7 @@ vg_rsa_divsteps:
 	mov rax, rcx
 	mul r12
 	add r10, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r12
 	add rax, QWORD PTR [rdi+16]
 	mov r12, rax
@@ -269,9 +270,9 @@ vg_rsa_divsteps:
 	shl r8, 17
 	shr r8, 48
 	sub r8, 16384
-	mov rbp, r13
-	shr rbp, 47
-	sub rbp, 16384
+	mov rsi, r13
+	shr rsi, 47
+	sub rsi, 16384
 	shl r13, 17
 	shr r13, 48
 	sub r13, 16384
@@ -284,7 +285,7 @@ vg_rsa_divsteps:
 	mov rax, rcx
 	mul r11
 	add r9, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r11
 	add rax, QWORD PTR [rdi+16]
 	mov r11, rax
@@ -297,11 +298,12 @@ vg_rsa_divsteps:
 	mov rax, rcx
 	mul r12
 	add r10, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r12
 	add rax, QWORD PTR [rdi+16]
 	mov r12, rax
 	xor rbx, -1
+	movq rsi, xmm0
 	mov QWORD PTR [rdi+24], rbx
 	mov QWORD PTR [rdi+32], r9
 	mov QWORD PTR [rdi+40], r10

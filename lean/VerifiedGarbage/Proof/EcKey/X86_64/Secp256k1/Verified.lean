@@ -172,9 +172,12 @@ theorem pk_inlineOk : publicKeySecp256k1.InlineOkN 3 = true := by lit_decide
 /-- The public key inlined at every depth is the code the proofs run. -/
 theorem pk_inlineAll : publicKeySecp256k1.inlineAll = publicKeyP secp256k1 (gMulW secp256k1) := by kernel_rfl
 
+/-- The code after the setup keeps `xmm10`, where it keeps `out` (`pkTailX`). -/
+private theorem pk_tailX : pkTailX publicKeySecp256k1.inlineAll = true := by lit_decide
+
 theorem pk_x86 (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64.pre s) :
     ∃ t s', Exec isa publicKeySecp256k1.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (secp256k1_ok hI) hL (secp256k1_gMul hL hI) (pre_of hs)
+  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (secp256k1_ok hI) hL (secp256k1_gMul hL hI) (pk_inlineAll ▸ pk_tailX) (pre_of hs)
   rw [← pk_inlineAll] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk)).2.2

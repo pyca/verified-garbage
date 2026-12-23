@@ -5,6 +5,7 @@
 // gives.
 
 vg_p521_limbs_avx2:
+	movq rsi, xmm10
 	mov r10, rdi
 	add r10, 2440
 	mov rcx, rdi

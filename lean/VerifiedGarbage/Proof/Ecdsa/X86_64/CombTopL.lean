@@ -19,8 +19,8 @@ import VerifiedGarbage.Proof.Weierstrass.WinJacMath
 
 `Cfg.gMulGTL` (`Impl/Ecdsa/X86_64/CombGeneral.lean`, `TCombCfg.combHJTL`) meets what `Cfg.gMulGT`
 does (`gMulGTL_okG`, `gMulGTL_ok`, `gMulHTL_src`, as `CombTop.lean`'s `gMulGT_okG`, `gMulGT_ok`
-and `gMulHT_src`), for a curve whose comb's code between the save of `rsi` in `xmm8` and its
-restore writes no `xmm8` (`hx8`, which each curve's proof decides).
+and `gMulHT_src`), for a curve whose comb's rounds write no `xmm8`, where they count, but where
+they count it down (`hx8`, which each curve's proof decides).
 -/
 
 -- separate module: only the curves whose `vg_<curve>_comb_g` is `gMulGTC` use it.
@@ -39,9 +39,7 @@ variable {c : Cfg}
 theorem gMulGTL_okG (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat} {tsT : String}
     {rowT : List (Nat × Nat)} {P : Point c.C} (hd : HCombTBase c d st t rowT P) {ap : Nat} {fn : Option String}
     (hapS : ap = AP ∨ ap = EM)
-    (hx8 : keepsXCode .xmm8 (.seq (.loop ((c.combCfgGT d st ap fn).roundHJL ((c.combCfgGT d st ap fn).topCfg st t tsT) st).inline .ae)
-      (.seq (fprogB (c.combCfgGT d st ap fn).cold (c.combCfgGT d st ap fn).outOpsZ).inline
-        (.block ((c.combCfgGT d st ap fn).outFix ++ ([.movqR .rsi .xmm8] : List Instr))))) = true)
+    (hx8 : roundsKeep8 (c.combCfgGT d st ap fn) ((c.combCfgGT d st ap fn).topCfg st t tsT) st = true)
     {base : Addr} {s : State}
     (hs : Scr s base size) (hmp : wordsVal s.mem base (c.sl MP) c.n = c.C.p)
     (hz : wordsVal s.mem base (c.sl ZERO) c.n = 0) (hap : wordsVal s.mem base (c.sl ap) c.n = c.mont c.C.a)
@@ -165,9 +163,7 @@ addition never fails (`HCombTOk.safe`). -/
 theorem gMulGTL_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat} {tsT : String}
     {rowT : List (Nat × Nat)} {P : Point c.C} (hd : HCombTOk c d st t rowT P) {ap : Nat} {fn : Option String}
     (hapS : ap = AP ∨ ap = EM)
-    (hx8 : keepsXCode .xmm8 (.seq (.loop ((c.combCfgGT d st ap fn).roundHJL ((c.combCfgGT d st ap fn).topCfg st t tsT) st).inline .ae)
-      (.seq (fprogB (c.combCfgGT d st ap fn).cold (c.combCfgGT d st ap fn).outOpsZ).inline
-        (.block ((c.combCfgGT d st ap fn).outFix ++ ([.movqR .rsi .xmm8] : List Instr))))) = true)
+    (hx8 : roundsKeep8 (c.combCfgGT d st ap fn) ((c.combCfgGT d st ap fn).topCfg st t tsT) st = true)
     {base : Addr} {s : State}
     (hs : Scr s base size) (hmp : wordsVal s.mem base (c.sl MP) c.n = c.C.p)
     (hz : wordsVal s.mem base (c.sl ZERO) c.n = 0) (hap : wordsVal s.mem base (c.sl ap) c.n = c.mont c.C.a)
@@ -195,9 +191,7 @@ bits (`hPrepT`), then the comb (`gMulGTL`), its tables the configuration's `gtab
 theorem gMulHTL_src (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat} {tsT : String}
     {rowT : List (Nat × Nat)} {P : Point c.C} (hd : HCombTOk c d st t rowT P) (hcd : c.gtab = some d)
     (hct : c.gtop = some (tsT, rowT))
-    (hx8 : keepsXCode .xmm8 (.seq (.loop ((c.combCfgGT d st AP none).roundHJL ((c.combCfgGT d st AP none).topCfg st t tsT) st).inline .ae)
-      (.seq (fprogB (c.combCfgGT d st AP none).cold (c.combCfgGT d st AP none).outOpsZ).inline
-        (.block ((c.combCfgGT d st AP none).outFix ++ ([.movqR .rsi .xmm8] : List Instr))))) = true)
+    (hx8 : roundsKeep8 (c.combCfgGT d st AP none) ((c.combCfgGT d st AP none).topCfg st t tsT) st = true)
     {src : Nat} (hsrc : src < 45) (hsT : src ≠ TMP) (hcw : c.colsH = false := by decide) :
     GMulSrc c (.seq (c.hPrepT d st t (c.sl src)) (c.gMulGTL d st t tsT)) src := by
   intro s₀ base g s hs F htb hsc hrd hsy hu

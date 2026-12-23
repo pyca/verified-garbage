@@ -212,7 +212,7 @@ space (`setupSaves_ok`), moves `out` to `r14` and the working space's
 base to `rdi` (`setupMovs_ok`), reads `k`, `d` and the hash big-endian into
 their slots (`setupLoad_ok`, once each), stores the constants
 (`setupConsts_ok`, by induction on the list), sets the flag to all ones and
-keeps `out` in `rsi` (`setupOut_ok`): `setup_ok`, the state `SetupPost`
+keeps `out` in `xmm10` (`setupOut_ok`): `setup_ok`, the state `SetupPost`
 describes.
 -/
 
@@ -258,17 +258,13 @@ theorem setupMovs_ok (s : State) :
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   simp only [RegUpd.gpr_setReg, hr.1, hr.2, ite_false]
 
-/-! ## `out` to `rsi` -/
+/-! ## `out` to `xmm10` -/
 
 theorem setupOut_ok (s : State) :
-    WP isa (.block ([.mov .rsi (.reg .r14)] : List Instr)) s fun s' =>
-      s'.gpr .rsi = s.gpr .r14 ∧ KeepRegs [.rsi] s s' ∧ s'.mem = s.mem := by
-  apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, RegUpd.gpr_setReg,
-    ite_true, Option.map_some, Option.some.injEq, exists_eq_left']
-  refine ⟨trivial, ⟨fun r hr => ?_, rfl, rfl⟩, rfl⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  simp only [RegUpd.gpr_setReg, hr, ite_false]
+    WP isa (.block ([.xop (.movq .xmm10 .r14)] : List Instr)) s fun s' =>
+      (s'.xmm .xmm10).extractLsb' 0 64 = s.gpr .r14 ∧ KeepRegs [.rsi] s s' ∧ s'.mem = s.mem :=
+  WP.of_runBlock ⟨s.setXmm .xmm10 ((0 : BitVec 64) ++ s.gpr .r14), rfl,
+    by rw [RegUpd.xmm_setXmm_self, BitVec.extractLsb'_append_eq_right], ⟨fun _ _ => rfl, rfl, rfl⟩, rfl⟩
 
 /-! ## Reading `k`, `d` and the hash -/
 
@@ -426,7 +422,7 @@ theorem setup_eq (c : Cfg) (hs : Option Nat) : c.setupWith hs = Spill.saveCode .
     (loadBytes c.C.len c.n (c.sl K) .rcx ++ (loadBytes c.C.len c.n (c.sl D) .rsi ++
     (loadBytes c.C.len c.n (c.sl E) .rdx ++ (c.shiftCode hs ++
     (c.consts.flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
-    (setConst 1 (c.sl FLAG) (2 ^ 64 - 1) ++ ([.mov .rsi (.reg .r14)] : List Instr)))))))) := by
+    (setConst 1 (c.sl FLAG) (2 ^ 64 - 1) ++ ([.xop (.movq .xmm10 .r14)] : List Instr)))))))) := by
   simp only [Cfg.setupWith, List.append_assoc]; rfl
 
 theorem setup_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
@@ -492,7 +488,7 @@ theorem setup_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk h
   -- the flag
   rw [WP.block_append_iff]
   refine WP.mono (setupFlag_ok hc hs₆) fun s₇ ⟨f₇, k₇, O'⟩ => ?_
-  -- `out` to `rsi`
+  -- `out` to `xmm10`
   refine WP.mono (setupOut_ok s₇) fun s' ⟨rsi', k', m'⟩ => ?_
   obtain K₃ : KeepRegs [.rax, .rdx] s₂ s₇ :=
     ((((((k₃.trans k₄).trans k₅).mono (by decide)).trans kS).trans (k₆.mono (by decide))).trans
@@ -710,21 +706,5 @@ theorem modN_of (hc : BaseCfgOk c) {base : Addr} {m : Mem} (h : wordsVal m base 
     ModOkW c.MN' size c.C.n m base :=
   ⟨hc.n0, sl_le c hc.n10 (by decide), sl_le c hc.n10 (by decide), sl_apart c (by decide), h,
     hc.minv_n, hc.red_n⟩
-
-theorem rsi_not_clob (n : Nat) : Reg.rsi ∉ clob n := by
-  intro h
-  rcases List.mem_append.mp h with h | h
-  swap
-  · split at h <;> simp at h
-  simp only [List.mem_cons] at h
-  rcases h with h | h | h | h | h
-  · exact absurd h (by decide)
-  · exact absurd h (by decide)
-  · exact absurd h (by decide)
-  · exact absurd h (by decide)
-  · exact absurd (List.mem_of_mem_take h) (by decide)
-
-theorem rsi_not_powClob (n : Nat) : Reg.rsi ∉ powClob n :=
-  not_powClob (by decide) (by decide) (rsi_not_clob n)
 
 end VG.Proof.Ecdsa.X86_64

@@ -19,7 +19,7 @@ def mulBaseSavedP384Avx2 : List (Reg × Nat) := Cfg.saved.map fun (r, d) => (r, 
 BMI2 and ADX), then the results for the scalars its last addition fails for
 (`hfixOne` of `Fe48.X86_64.P384.HComb.fix`). -/
 def mulBaseP384Avx2NoAdx : Prog isa :=
-  .seq (.block (mulBaseSavedP384Avx2.map fun p => .store { base := .rdi, disp := p.2 } p.1)) <|
+  .seq (.block (mulBaseSavedP384Avx2.map (fun p => .store { base := .rdi, disp := p.2 } p.1) ++ [.movqR .rsi .xmm10])) <|
   .seq (Impl.Fe48.X86_64.P384.Avx2.HComb4.comb p384s.MP') <|
   .block (Impl.Fe48.X86_64.P384.HComb.fix.flatMap p384s.hfixOne ++
     mulBaseSavedP384Avx2.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))

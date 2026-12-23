@@ -9,8 +9,9 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Taint
 A function that needs every general-purpose register saves the callee-saved
 ones in SSE registers (`movq xmm, r64`) and restores them (`movq r64, xmm`):
 the analysis keeps a public register public through that round trip, through
-SSE code that writes other SSE registers, and forgets it if anything writes
-its SSE register or the vector registers by an AVX instruction in between.
+SSE or AVX code that writes other vector registers and `vzeroupper`, which
+keeps every register's low 128 bits, and forgets it if anything writes its
+SSE register in between.
 -/
 
 namespace VG.Test.X86_64TaintXmm
@@ -43,8 +44,16 @@ example : (after [.xop (.movq .xmm8 .rbx), .xop (.bin .pand .xmm0 .xmm1), .movqR
 example : (after [.xop (.movq .xmm8 .rbx), .xop (.bin .pand .xmm8 .xmm1), .movqR .rbx .xmm8]).map
     (X86_64.Taint.pub · .rbx) = some false := by decide
 
--- An AVX instruction in between makes every SSE register secret.
+-- `vzeroupper` keeps it: it clears only the upper halves.
 example : (after [.xop (.movq .xmm8 .rbx), .vop .vzeroupper, .movqR .rbx .xmm8]).map
+    (X86_64.Taint.pub · .rbx) = some true := by decide
+
+-- An AVX instruction that writes another register keeps it.
+example : (after [.xop (.movq .xmm8 .rbx), .vop (.vmovq .xmm0 .rcx), .movqR .rbx .xmm8]).map
+    (X86_64.Taint.pub · .rbx) = some true := by decide
+
+-- One that writes the same register makes it secret.
+example : (after [.xop (.movq .xmm8 .rbx), .vop (.vmovq .xmm8 .rcx), .movqR .rbx .xmm8]).map
     (X86_64.Taint.pub · .rbx) = some false := by decide
 
 -- So does saving a secret register in the same SSE register.

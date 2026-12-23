@@ -318,7 +318,7 @@ theorem csubC_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
     (hV : regsVal s ts + 2 ^ (64 * M.n) * (s.gpr top).toNat < 2 * m) :
     WP isa (.block (csubC M ts top)) s fun s' =>
       regsVal s' ts = (regsVal s ts + 2 ^ (64 * M.n) * (s.gpr top).toNat) % m ∧
-      Keeps (.rax :: .rcx :: .rdx :: .rbp :: top :: ts) s s' := by
+      Keeps (.rax :: .rcx :: .rdx :: .rsi :: top :: ts) s s' := by
   obtain ⟨t, ts', rfl⟩ : ∃ t ts', ts = t :: ts' := by
     cases ts with
     | nil => simp at hlen; omega_arith
@@ -327,7 +327,7 @@ theorem csubC_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
   have htop := hf.head
   have hmX : m < 2 ^ (64 * M.n) := hm ▸ wordsVal_lt _ _ _ _
   -- The registers of the difference, as many as the words.
-  have hcr : ∀ q ∈ cregs.take (t :: ts').length, q = .rax ∨ q = .rcx ∨ q = .rdx ∨ q = .rbp := by
+  have hcr : ∀ q ∈ cregs.take (t :: ts').length, q = .rax ∨ q = .rcx ∨ q = .rdx ∨ q = .rsi := by
     intro q hq
     have := List.mem_of_mem_take hq
     simp only [cregs, List.mem_cons, List.not_mem_nil, or_false] at this

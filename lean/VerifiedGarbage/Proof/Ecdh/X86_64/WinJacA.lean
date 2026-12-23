@@ -438,16 +438,15 @@ theorem mulQJA_ok (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (hO 
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · simp [invClob, powClob, clob]
-    · exact List.mem_cons_of_mem _ (mem_powClob_of_clob (r8_mem_clob _))
+    · exact mem_invClob_of_powClob (mem_powClob_of_clob (r8_mem_clob _))
   obtain c₃ : ∀ r ∈ [Reg.rax, .rdx, .rbx], r ∈ invClob c.n := by
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;> simp [invClob, powClob, clob]
   obtain c₁ : ∀ r ∈ [Reg.r8], r ∈ invClob c.n := fun r hr => by
-    rw [List.mem_singleton.mp hr]; exact List.mem_cons_of_mem _ (mem_powClob_of_clob (r8_mem_clob _))
+    rw [List.mem_singleton.mp hr]; exact mem_invClob_of_powClob (mem_powClob_of_clob (r8_mem_clob _))
   obtain KK : KeepRegs (invClob c.n) s s₄ :=
     (((k₁.mono c₁).trans (k₂.mono c₂)).trans (k₃.mono c₃)).trans K₄
-  refine ⟨hs₄.of_keepRegs K₅ (rdi_not_invClob _), by
-      rw [K₅.gpr _ (rsi_not_invClob _), KK.gpr _ (rsi_not_invClob _)], by rw [K₅.rd, KK.rd],
+  refine ⟨hs₄.of_keepRegs K₅ (rdi_not_invClob _), by rw [K₅.rd, KK.rd],
     by rw [K₅.wr, KK.wr], ((U₁.trans U₃).trans (U₄.trans U₅)).mono ?_, fun _ hlt => ?_, lt₅, ?_, ?_⟩
   · intro w hw
     obtain m1 : ∀ w ∈ winXJ c, w ∈ mulQJAW c := fun w h => List.mem_append_left _ (List.mem_append_left _ h)

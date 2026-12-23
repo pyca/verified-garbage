@@ -152,6 +152,6 @@ vg_brainpoolp256r1_setup:
 	mov QWORD PTR [rdi+600], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+1472], rax
-	mov rsi, r14
+	movq xmm10, r14
 	ret
 	.p2align 6

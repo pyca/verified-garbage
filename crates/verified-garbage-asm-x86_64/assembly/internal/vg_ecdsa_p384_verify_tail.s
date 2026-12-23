@@ -54,50 +54,50 @@ vg_ecdsa_p384_verify_tail:
 	xor r14d, r14d
 	xor r15d, r15d
 	mov rcx, QWORD PTR [rdi+1552]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1696]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1704]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1712]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1720]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1728]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1736]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r14, rbp
+	mov rsi, rdx
+	add r14, rsi
 	adc r15, 0
 	mov rcx, r8
 	shl rcx, 32
@@ -105,13 +105,13 @@ vg_ecdsa_p384_verify_tail:
 	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r8, 0
-	sub r9, rbp
+	sub r9, rsi
 	sbb r10, rdx
 	sbb r11, r8
 	sbb r12, 0
@@ -121,50 +121,50 @@ vg_ecdsa_p384_verify_tail:
 	adc r15, 0
 	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1560]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1696]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1704]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1712]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1720]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1728]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1736]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r15, rbp
+	mov rsi, rdx
+	add r15, rsi
 	adc r8, 0
 	mov rcx, r9
 	shl rcx, 32
@@ -172,13 +172,13 @@ vg_ecdsa_p384_verify_tail:
 	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r9, 0
-	sub r10, rbp
+	sub r10, rsi
 	sbb r11, rdx
 	sbb r12, r9
 	sbb r13, 0
@@ -188,50 +188,50 @@ vg_ecdsa_p384_verify_tail:
 	adc r8, 0
 	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1568]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1696]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1704]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1712]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1720]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1728]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1736]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, r10
 	shl rcx, 32
@@ -239,13 +239,13 @@ vg_ecdsa_p384_verify_tail:
 	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r10, 0
-	sub r11, rbp
+	sub r11, rsi
 	sbb r12, rdx
 	sbb r13, r10
 	sbb r14, 0
@@ -255,50 +255,50 @@ vg_ecdsa_p384_verify_tail:
 	adc r9, 0
 	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1576]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1696]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1704]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1712]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1720]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1728]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1736]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rcx, r11
 	shl rcx, 32
@@ -306,13 +306,13 @@ vg_ecdsa_p384_verify_tail:
 	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r11, 0
-	sub r12, rbp
+	sub r12, rsi
 	sbb r13, rdx
 	sbb r14, r11
 	sbb r15, 0
@@ -322,50 +322,50 @@ vg_ecdsa_p384_verify_tail:
 	adc r10, 0
 	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+1584]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1696]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1704]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1712]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1720]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1728]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1736]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r10, rbp
+	mov rsi, rdx
+	add r10, rsi
 	adc r11, 0
 	mov rcx, r12
 	shl rcx, 32
@@ -373,13 +373,13 @@ vg_ecdsa_p384_verify_tail:
 	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r12, 0
-	sub r13, rbp
+	sub r13, rsi
 	sbb r14, rdx
 	sbb r15, r12
 	sbb r8, 0
@@ -389,50 +389,50 @@ vg_ecdsa_p384_verify_tail:
 	adc r11, 0
 	xor r12d, r12d
 	mov rcx, QWORD PTR [rdi+1592]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1696]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1704]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1712]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1720]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1728]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1736]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r11, rbp
+	mov rsi, rdx
+	add r11, rsi
 	adc r12, 0
 	mov rcx, r13
 	shl rcx, 32
@@ -440,13 +440,13 @@ vg_ecdsa_p384_verify_tail:
 	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r13, 0
-	sub r14, rbp
+	sub r14, rsi
 	sbb r15, rdx
 	sbb r8, r13
 	sbb r9, 0
@@ -466,11 +466,11 @@ vg_ecdsa_p384_verify_tail:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r12, rax
+	shl r12, 1
 	add r14, rcx
 	adc r15, rdx
-	adc r8, rbp
+	adc r8, r12
 	adc r9, rax
 	adc r10, rax
 	adc r11, rax
@@ -502,11 +502,11 @@ vg_ecdsa_p384_verify_tail:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax
@@ -541,11 +541,11 @@ vg_ecdsa_p384_verify_tail:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax
@@ -577,11 +577,11 @@ vg_ecdsa_p384_verify_tail:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax
@@ -599,7 +599,7 @@ vg_ecdsa_p384_verify_tail:
 	or rdx, QWORD PTR [rdi+2024]
 	cmp rdx, 1
 	sbb rdx, rdx
-	mov rbp, rdx
+	mov rcx, rdx
 	mov rdx, QWORD PTR [rdi+1552]
 	sub rdx, QWORD PTR [rdi+112]
 	mov rdx, QWORD PTR [rdi+1560]
@@ -623,7 +623,7 @@ vg_ecdsa_p384_verify_tail:
 	cmp rdx, 1
 	sbb rdx, rdx
 	and rdx, r12
-	or rdx, rbp
+	or rdx, rcx
 	mov rax, QWORD PTR [rdi+2176]
 	and rax, rdx
 	mov QWORD PTR [rdi+2176], rax

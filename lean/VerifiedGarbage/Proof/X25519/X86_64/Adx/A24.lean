@@ -47,7 +47,7 @@ theorem reduceLo_ok (s : State) :
         val4 (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11) +
           38 * val4 (s.gpr .r12) (s.gpr .r13) (s.gpr .r14) (s.gpr .r15) ∧
       (s'.gpr .r12).toNat < 39 ∧ (s'.gpr .rdx).toNat = 38 ∧
-      Keeps [.r8, .r9, .r10, .r11, .r12, .rax, .rcx, .rdx, .rbp] s s' := by
+      Keeps [.r8, .r9, .r10, .r11, .r12, .rax, .rcx, .rdx, .rsi] s s' := by
   rw [reduceLo_eq, WP.block_append_iff]
   refine WP.mono (movRdxImm_ok s 38) fun s1 ⟨d1, _, _, k1⟩ => ?_
   rw [WP.block_append_iff]
@@ -61,7 +61,7 @@ theorem reduceLo_ok (s : State) :
   rw [WP.block_append_iff]
   refine WP.mono (madd_ok s4 rfl (noImm_reg _) hc4 ho4 (by decide) (by decide) (by decide)
     (by decide) (by decide)) fun s5 ⟨c5, o5, hc5, ho5, e5, k5⟩ => ?_
-  have z5 : s5.gpr .rbp = 0 := by
+  have z5 : s5.gpr .rsi = 0 := by
     rw [k5.1 _ (by decide), k4.1 _ (by decide), k3.1 _ (by decide), z2]
   refine WP.mono (maddLast_ok s5 rfl (noImm_reg _) hc5 ho5 z5 (by decide) (by decide) (by decide)
     (by decide) (by decide)) fun s6 ⟨c6, o6, _, _, e6, k6⟩ => ?_
@@ -136,7 +136,7 @@ theorem reduceX_ok (s : State) :
         (val4 (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11) +
           2 ^ 256 * val4 (s.gpr .r12) (s.gpr .r13) (s.gpr .r14) (s.gpr .r15)) % P ∧
       val4 (s'.gpr .r8) (s'.gpr .r9) (s'.gpr .r10) (s'.gpr .r11) ≤ 2 * P ∧
-      Keeps [.r8, .r9, .r10, .r11, .r12, .rax, .rcx, .rdx, .rbp] s s' := by
+      Keeps [.r8, .r9, .r10, .r11, .r12, .rax, .rcx, .rdx, .rsi] s s' := by
   rw [reduceX_eq, WP.block_append_iff]
   refine WP.mono (reduceLo_ok s) fun s6 ⟨hv, h12, hd, k6⟩ => ?_
   refine WP.mono (fold19X_ok s6 (by omega_using [h12])) fun s8 ⟨e8, b8, k8⟩ => ?_
@@ -154,7 +154,7 @@ theorem reduceX2_ok (s : State) :
       val4 (s'.gpr .r8) (s'.gpr .r9) (s'.gpr .r10) (s'.gpr .r11) % P =
         (2 * (val4 (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11) +
           2 ^ 256 * val4 (s.gpr .r12) (s.gpr .r13) (s.gpr .r14) (s.gpr .r15))) % P ∧
-      Keeps [.r8, .r9, .r10, .r11, .r12, .rax, .rcx, .rdx, .rbp] s s' := by
+      Keeps [.r8, .r9, .r10, .r11, .r12, .rax, .rcx, .rdx, .rsi] s s' := by
   rw [reduceX2_eq, WP.block_append_iff]
   refine WP.mono (reduceLo_ok s) fun s6 ⟨hv, h12, hd, k6⟩ => ?_
   rw [WP.block_append_iff]
@@ -382,7 +382,7 @@ theorem a24addX_ok {s : State} {base : Addr} (hs : Scr s base) {o b a : Nat} (ho
   refine WP.mono (carry38_ok s5 (by omega_using [hax, h12])) fun s6 ⟨e6, k6⟩ => ?_
   have hs6 := hs5.of_keeps k6 (by decide)
   refine WP.mono (store4_ok hs6 ho) fun s7 ⟨m7, g7, rd7, wr7⟩ => ?_
-  have K : Keeps [.r8, .r9, .r10, .r11, .r12, .rax, .rcx, .rdx, .rbp] s s6 :=
+  have K : Keeps [.r8, .r9, .r10, .r11, .r12, .rax, .rcx, .rdx, .rsi] s s6 :=
     (((((k1.mono (by decide)).trans (k2.mono (by decide))).trans (k3.mono (by decide))).trans
       (k4.mono (by decide))).trans (k5.mono (by decide))).trans (k6.mono (by decide))
   refine ⟨⟨fun r hr => ?_, ?_, ?_, ?_⟩, ?_⟩

@@ -108,7 +108,7 @@ abbrev tqE (c : Joint.Cfg) (E : Nat → Fe Cv) : Nat → Fin pN × Fin pN × Fin
 
 /-- What the loop keeps: the registers but its own, and memory but the vectors' slots. -/
 structure VKeep (s t : State) : Prop where
-  gpr : ∀ r, r ∉ [Reg.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .rbx] → t.gpr r = s.gpr r
+  gpr : ∀ r, r ∉ [Reg.rax, .rcx, .rdx, .r14, .r8, .r9, .r10, .r11, .rbx] → t.gpr r = s.gpr r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   mem : Unch (s.gpr .rdi) [(cfg.sbase, slotsLen)] s.mem t.mem
@@ -127,7 +127,7 @@ theorem VKeep.of_lkeep {s t : State} (h : LKeep s t) : VKeep s t :=
     rcases h' with h' | h' | h' | h' | h' | h' | h' <;> simp [h']), h.rd, h.wr, h.mem⟩
 
 theorem VKeep.of_skeep {rs : List Reg} {s t : State} (h : SKeep rs s t)
-    (hr : (rs.all fun r => [Reg.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .rbx].contains r) = true := by decide) :
+    (hr : (rs.all fun r => [Reg.rax, .rcx, .rdx, .r14, .r8, .r9, .r10, .r11, .rbx].contains r) = true := by decide) :
     VKeep s t :=
   ⟨fun r h' => h.gpr r fun hin => h' (List.contains_iff_mem.mp (List.all_eq_true.mp hr r hin)), h.rd, h.wr,
     by rw [h.mem]; exact Unch.refl _ _ _⟩
@@ -488,11 +488,11 @@ theorem VInv.skeep {c : Joint.Cfg} {base T K : Addr} {size u v j : Nat} {G Q : P
     {row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)} {E : Nat → Fe Cv}
     {acc : Option (Fin pN × Fin pN × Fin pN)} {s t : State} (hV : VLay c size)
     (h : VInv c base T K size u v Q row E j acc s) {rs : List Reg} (k : SKeep rs s t) (hs : t.syms = s.syms)
-    (hr : (rs.all fun r => [Reg.rax, .rbp, .r8].contains r) = true := by decide) :
+    (hr : (rs.all fun r => [Reg.rax, .r14, .r8].contains r) = true := by decide) :
     VInv c base T K size u v Q row E j acc t := by
-  have hin : ∀ r ∈ rs, r ∈ [Reg.rax, .rbp, .r8] := fun r hr' =>
+  have hin : ∀ r ∈ rs, r ∈ [Reg.rax, .r14, .r8] := fun r hr' =>
     List.contains_iff_mem.mp (List.all_eq_true.mp hr r hr')
-  have hno : ∀ r, r ∉ [Reg.rax, .rbp, .r8] → r ∉ rs := fun r h' h'' => h' (hin r h'')
+  have hno : ∀ r, r ∉ [Reg.rax, .r14, .r8] → r ∉ rs := fun r h' h'' => h' (hin r h'')
   have k' := k.mono hin
   refine h.vkeep hV (.of_skeep k') hs (ctx_skeep h.ctx k (hno _ (by decide)) (hno _ (by decide))
     (fun r d hr' hd => ?_)) (envOK_skeep k (hno _ (by decide)) h.env) (accSt_skeep k (hno _ (by decide)) h.acc)

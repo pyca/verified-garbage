@@ -303,7 +303,7 @@ def init : Prog isa :=
 
 /-- `R` from the sum: its coordinates carried and packed, and `Z` reduced. -/
 def toR (M : Mod) : Prog isa :=
-  .seq (.block (carE .avx2 ++ save Fe48.X86_64.ST .avx2 ++ ([.vop .vzeroupper] : List Instr) ++ pack M 0 RX ++ pack M 1 RY ++ pack M 2 RZ ++
+  .seq (.block (carE .avx2 ++ save Fe48.X86_64.ST .avx2 ++ vzOut ++ pack M 0 RX ++ pack M 1 RY ++ pack M 2 RZ ++
     setConst 6 DX (2 ^ 384 % Spec.P384.p)))
     (fprogB M [.mul RZ RZ DX])
 

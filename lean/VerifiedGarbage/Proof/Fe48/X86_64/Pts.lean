@@ -893,6 +893,12 @@ theorem vz_ok (s : State) : WP isa (.block [.vop .vzeroupper]) s fun t => t.mem 
   rw [WP.block_cons_iff]
   exact ⟨_, rfl, WP.block_nil ⟨rfl, fun _ _ => rfl, rfl, rfl⟩⟩
 
+theorem vzOut_ok (s : State) : WP isa (.block vzOut) s fun t => t.mem = s.mem ∧ KeepRegs [] s t := by
+  rw [vzOut, WP.block_cons_iff]
+  refine ⟨_, rfl, ?_⟩
+  rw [WP.block_cons_iff]
+  exact ⟨_, rfl, WP.block_nil ⟨rfl, fun _ _ => rfl, rfl, rfl⟩⟩
+
 theorem holds_nil {m : Nat} [NeZero m] {n : Nat} (s : State) (x : Nat → Fin m) : Holds 0 n s [] x := fun i hi => absurd hi (Nat.not_lt_zero i)
 
 /-- The same point. -/

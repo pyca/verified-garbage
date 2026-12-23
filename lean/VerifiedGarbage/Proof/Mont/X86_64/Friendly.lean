@@ -243,14 +243,14 @@ theorem shl_shr_split (t : BitVec 64) {k : Nat} (hk : 0 < k ∧ k < 64) :
   rw [hd] at this
   omega_using [this]
 
-/-- `rdx:rax = t₀ 2ᵏ` and `rbp:rcx = t₀ (2⁶⁴ + 1) − t₀ 2ᵏ`, without `mul`. -/
+/-- `rdx:rax = t₀ 2ᵏ` and `rsi:rcx = t₀ (2⁶⁴ + 1) − t₀ 2ᵏ`, without `mul`. -/
 theorem shiftProdS_ok (s : State) {t0 : Reg} {k : Nat} (hk : 0 < k ∧ k < 64)
-    (h0 : t0 ≠ .rax ∧ t0 ≠ .rcx ∧ t0 ≠ .rdx ∧ t0 ≠ .rbp) :
+    (h0 : t0 ≠ .rax ∧ t0 ≠ .rcx ∧ t0 ≠ .rdx ∧ t0 ≠ .rsi) :
     WP isa (.block (shiftProd false t0 k)) s fun s' =>
       (s'.gpr .rax).toNat + 2 ^ 64 * (s'.gpr .rdx).toNat = (s.gpr t0).toNat * 2 ^ k ∧
-      (s'.gpr .rcx).toNat + 2 ^ 64 * (s'.gpr .rbp).toNat + (s.gpr t0).toNat * 2 ^ k =
+      (s'.gpr .rcx).toNat + 2 ^ 64 * (s'.gpr .rsi).toNat + (s.gpr t0).toNat * 2 ^ k =
         (s.gpr t0).toNat * (2 ^ 64 + 1) ∧
-      Keeps [.rax, .rdx, .rcx, .rbp] s s' := by
+      Keeps [.rax, .rdx, .rcx, .rsi] s s' := by
   obtain ⟨ha, hc, hd, -⟩ := h0
   have hs1 : 1 ≤ k ∧ k ≤ 63 := ⟨hk.1, by omega_using [hk]⟩
   have hs2 : 1 ≤ 64 - k ∧ 64 - k ≤ 63 := ⟨by omega_using [hs1], by omega_using [hs1]⟩
@@ -280,12 +280,12 @@ theorem shiftProdS_ok (s : State) {t0 : Reg} {k : Nat} (hk : 0 < k ∧ k < 64)
 
 /-- `shiftProd` with `mulx`: the same words. -/
 theorem shiftProdX_ok (s : State) {t0 : Reg} {k : Nat} (hk : 0 < k ∧ k < 64)
-    (h0 : t0 ≠ .rax ∧ t0 ≠ .rcx ∧ t0 ≠ .rdx ∧ t0 ≠ .rbp) :
+    (h0 : t0 ≠ .rax ∧ t0 ≠ .rcx ∧ t0 ≠ .rdx ∧ t0 ≠ .rsi) :
     WP isa (.block (shiftProd true t0 k)) s fun s' =>
       (s'.gpr .rax).toNat + 2 ^ 64 * (s'.gpr .rdx).toNat = (s.gpr t0).toNat * 2 ^ k ∧
-      (s'.gpr .rcx).toNat + 2 ^ 64 * (s'.gpr .rbp).toNat + (s.gpr t0).toNat * 2 ^ k =
+      (s'.gpr .rcx).toNat + 2 ^ 64 * (s'.gpr .rsi).toNat + (s.gpr t0).toNat * 2 ^ k =
         (s.gpr t0).toNat * (2 ^ 64 + 1) ∧
-      Keeps [.rax, .rdx, .rcx, .rbp] s s' := by
+      Keeps [.rax, .rdx, .rcx, .rsi] s s' := by
   obtain ⟨-, hc, hd, hb⟩ := h0
   have hs1 : 1 ≤ k ∧ k ≤ 63 := ⟨hk.1, by omega_arith⟩
   have hs2 : 1 ≤ 64 - k ∧ 64 - k ≤ 63 := ⟨by omega_using [hs1], by omega_using [hs1]⟩
@@ -316,23 +316,23 @@ theorem shiftProdX_ok (s : State) {t0 : Reg} {k : Nat} (hk : 0 < k ∧ k < 64)
     simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2, ite_false]
 
 theorem shiftProd_ok (x : Bool) (s : State) {t0 : Reg} {k : Nat} (hk : 0 < k ∧ k < 64)
-    (h0 : t0 ≠ .rax ∧ t0 ≠ .rcx ∧ t0 ≠ .rdx ∧ t0 ≠ .rbp) :
+    (h0 : t0 ≠ .rax ∧ t0 ≠ .rcx ∧ t0 ≠ .rdx ∧ t0 ≠ .rsi) :
     WP isa (.block (shiftProd x t0 k)) s fun s' =>
       (s'.gpr .rax).toNat + 2 ^ 64 * (s'.gpr .rdx).toNat = (s.gpr t0).toNat * 2 ^ k ∧
-      (s'.gpr .rcx).toNat + 2 ^ 64 * (s'.gpr .rbp).toNat + (s.gpr t0).toNat * 2 ^ k =
+      (s'.gpr .rcx).toNat + 2 ^ 64 * (s'.gpr .rsi).toNat + (s.gpr t0).toNat * 2 ^ k =
         (s.gpr t0).toNat * (2 ^ 64 + 1) ∧
-      Keeps [.rax, .rdx, .rcx, .rbp] s s' := by
+      Keeps [.rax, .rdx, .rcx, .rsi] s s' := by
   cases x
   · exact shiftProdS_ok s hk h0
   · exact shiftProdX_ok s hk h0
 
-/-- `w₁ w₂ w₃ w₄ += rax rdx rcx rbp`, the carry out in `CF`. -/
+/-- `w₁ w₂ w₃ w₄ += rax rdx rcx rsi`, the carry out in `CF`. -/
 theorem add4_ok (s : State) {w1 w2 w3 w4 : Reg} (hf : Fresh [w1, w2, w3, w4]) :
     WP isa (.block [.alu .add w1 (.reg .rax), .alu .adc w2 (.reg .rdx), .alu .adc w3 (.reg .rcx),
-      .alu .adc w4 (.reg .rbp)]) s fun s' => ∃ c, s'.cf = some c ∧
+      .alu .adc w4 (.reg .rsi)]) s fun s' => ∃ c, s'.cf = some c ∧
       regsVal s' [w1, w2, w3, w4] + 2 ^ 256 * c.toNat = regsVal s [w1, w2, w3, w4] +
         ((s.gpr .rax).toNat + 2 ^ 64 * (s.gpr .rdx).toNat + 2 ^ 128 * (s.gpr .rcx).toNat +
-          2 ^ 192 * (s.gpr .rbp).toNat) ∧ Keeps [w1, w2, w3, w4] s s' := by
+          2 ^ 192 * (s.gpr .rsi).toNat) ∧ Keeps [w1, w2, w3, w4] s s' := by
   obtain ⟨h1, -, c1, d1, b1, -⟩ := hf.head
   obtain ⟨h2, -, c2, -, b2, -⟩ := hf.tail.head
   obtain ⟨h3, -, -, -, b3, -⟩ := hf.tail.tail.head
@@ -349,7 +349,7 @@ theorem add4_ok (s : State) {w1 w2 w3 w4 : Reg} (hf : Fresh [w1, w2, w3, w4]) :
     generalize decide (2 ^ 64 ≤ (s.gpr w1).toNat + (s.gpr .rax).toNat) = c₁ at e1 e2 ⊢
     have e3 := adc_carry (s.gpr w3) (s.gpr .rcx) (decide (2 ^ 64 ≤ (s.gpr w2).toNat + (s.gpr .rdx).toNat + c₁.toNat))
     generalize decide (2 ^ 64 ≤ (s.gpr w2).toNat + (s.gpr .rdx).toNat + c₁.toNat) = c₂ at e2 e3 ⊢
-    have e4 := adc_carry (s.gpr w4) (s.gpr .rbp) (decide (2 ^ 64 ≤ (s.gpr w3).toNat + (s.gpr .rcx).toNat + c₂.toNat))
+    have e4 := adc_carry (s.gpr w4) (s.gpr .rsi) (decide (2 ^ 64 ≤ (s.gpr w3).toNat + (s.gpr .rcx).toNat + c₂.toNat))
     generalize decide (2 ^ 64 ≤ (s.gpr w3).toNat + (s.gpr .rcx).toNat + c₂.toNat) = c₃ at e3 e4 ⊢
     omega_using [e1, e2, e3, e4]
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
@@ -358,12 +358,12 @@ theorem add4_ok (s : State) {w1 w2 w3 w4 : Reg} (hf : Fresh [w1, w2, w3, w4]) :
 /-- `ts += t₀ (2ᵏ + 2¹²⁸ (2⁶⁴ − 2ᵏ + 1))`, if it does not overflow. -/
 theorem shiftRed_ok (x : Bool) (s : State) {t0 : Reg} {k : Nat} (hk : 0 < k ∧ k < 64) {ts : List Reg}
     (hl : 4 ≤ ts.length) (hf : Fresh ts) (ht0 : t0 ∉ ts)
-    (h0 : t0 ≠ .rax ∧ t0 ≠ .rcx ∧ t0 ≠ .rdx ∧ t0 ≠ .rbp)
+    (h0 : t0 ≠ .rax ∧ t0 ≠ .rcx ∧ t0 ≠ .rdx ∧ t0 ≠ .rsi)
     (hb : regsVal s ts + (s.gpr t0).toNat * (2 ^ k + 2 ^ 128 * (2 ^ 64 - 2 ^ k + 1)) <
       2 ^ (64 * ts.length)) :
     WP isa (.block (shiftRed x t0 k ts)) s fun s' =>
       regsVal s' ts = regsVal s ts + (s.gpr t0).toNat * (2 ^ k + 2 ^ 128 * (2 ^ 64 - 2 ^ k + 1)) ∧
-        Keeps (.rax :: .rcx :: .rdx :: .rbp :: ts) s s' := by
+        Keeps (.rax :: .rcx :: .rdx :: .rsi :: ts) s s' := by
   obtain ⟨w1, w2, w3, w4, rest, rfl⟩ : ∃ w1 w2 w3 w4 rest, ts = w1 :: w2 :: w3 :: w4 :: rest := by
     match ts, hl with
     | w1 :: w2 :: w3 :: w4 :: rest, _ => exact ⟨w1, w2, w3, w4, rest, rfl⟩
@@ -382,7 +382,7 @@ theorem shiftRed_ok (x : Bool) (s : State) {t0 : Reg} {k : Nat} (hk : 0 < k ∧ 
   rw [shiftRed, WP.block_append_iff, WP.block_append_iff]
   refine WP.mono (shiftProd_ok x s hk h0) fun s₁ ⟨e₁, f₁, k₁⟩ => ?_
   refine WP.mono (add4_ok s₁ hf4) fun s₂ ⟨c, cf₂, e₂, k₂⟩ => ?_
-  have g₁ : ∀ q, q ≠ .rax → q ≠ .rdx → q ≠ .rcx → q ≠ .rbp → s₁.gpr q = s.gpr q :=
+  have g₁ : ∀ q, q ≠ .rax → q ≠ .rdx → q ≠ .rcx → q ≠ .rsi → s₁.gpr q = s.gpr q :=
     fun q h1 h2 h3 h4 => k₁.1 q (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h1, h2, h3, h4⟩)
   have hW : regsVal s₁ [w1, w2, w3, w4] = regsVal s [w1, w2, w3, w4] := regsVal_congr fun q hq => by
     have := hf4.2 q hq; exact g₁ q this.1 this.2.2.1 this.2.1 this.2.2.2.1
@@ -444,11 +444,11 @@ theorem shiftK?_some {ws : List MWord} {k : Nat} (h : shiftK? ws = some k) :
 (`redFriendly`), if it does not overflow. -/
 theorem redFriendly_ok (x : Bool) (t0 : Reg) (ws : List MWord) {s : State} {ts : List Reg}
     (hl : ws.length + 1 ≤ ts.length) (hf : Fresh ts) (ht0 : t0 ∉ ts)
-    (h0 : t0 ≠ .rax ∧ t0 ≠ .rcx ∧ t0 ≠ .rdx ∧ t0 ≠ .rbp) (hok : ws.all MWord.ok = true)
+    (h0 : t0 ≠ .rax ∧ t0 ≠ .rcx ∧ t0 ≠ .rdx ∧ t0 ≠ .rsi) (hok : ws.all MWord.ok = true)
     (hb : regsVal s ts + (s.gpr t0).toNat * mwVal ws < 2 ^ (64 * ts.length)) :
     WP isa (.block (redFriendly x t0 ws ts)) s fun s' =>
       regsVal s' ts = regsVal s ts + (s.gpr t0).toNat * mwVal ws ∧
-        Keeps (.rax :: .rcx :: .rdx :: .rbp :: ts) s s' := by
+        Keeps (.rax :: .rcx :: .rdx :: .rsi :: ts) s s' := by
   unfold redFriendly
   split
   · rename_i k hk
@@ -469,7 +469,7 @@ theorem redF_ok (xm : Bool) {s : State} {n i m : Nat} (hn : n < 7) {ws : List MW
     WP isa (.block (redFriendly xm (win n i 0) ws (wins n i).tail ++
       ([.alu32 .xor (win n i 0) (.reg (win n i 0))] : List Instr))) s
       fun s' => 2 ^ 64 * regsVal s' (wins n (i + 1)) = regsVal s (wins n i) + (s.gpr (win n i 0)).toNat * m ∧
-        Keeps (.rax :: .rcx :: .rdx :: .rbp :: wins n i) s s' := by
+        Keeps (.rax :: .rcx :: .rdx :: .rsi :: wins n i) s s' := by
   simp only [Red.ok, Bool.and_eq_true, beq_iff_eq] at hr
   obtain ⟨⟨⟨hlen, hm1⟩, hmv⟩, hok⟩ := hr
   have hf := fresh_wins hn i

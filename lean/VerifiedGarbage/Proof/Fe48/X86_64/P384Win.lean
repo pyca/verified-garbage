@@ -190,7 +190,7 @@ theorem pack_ok {M : Mod} {m : Nat} (hs : Scr s base size) (hz : 3536 ≤ size) 
     (ht : M.tmp + 48 ≤ 2240 ∨ 3536 ≤ M.tmp) {l o : Nat} (hl : l < 4) (ho : o + 48 ≤ size) (ho' : o + 48 ≤ 2240 ∨ 3536 ≤ o)
     (hmo : M.mo + 48 ≤ o ∨ o + 48 ≤ M.mo) (hb : ln base s.mem l < 2 * m) :
     WP isa (.block (pack M l o)) s fun t => wordsVal t.mem base o 6 = ln base s.mem l % m ∧
-      KeepRegs [.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t ∧ Unch base [(o, 48), (M.tmp, 48)] s.mem t.mem := by
+      KeepRegs [.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t ∧ Unch base [(o, 48), (M.tmp, 48)] s.mem t.mem := by
   have hn := hs.nowrap
   simp only [pack, List.append_assoc]
   rw [WP.block_append_iff]
@@ -1090,6 +1090,18 @@ theorem aW_r {K : JacWinCfg} {size : Nat} (hL : VLay K size A) {base : Addr} {in
     · exact rx
     · exact ry
 
+/-- `out` copied from `xmm10` to `rsi`, then `[o] = x`. -/
+private theorem parkConst_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {n o x : Nat}
+    (ho : o + 8 * n ≤ size) (hx : x < 2 ^ (64 * n)) :
+    WP isa (.block (.movqR .rsi .xmm10 :: setConst n o x)) s fun s' =>
+      wordsVal s'.mem base o n = x ∧ KeepRegs [.rsi, .rax] s s' ∧ Outside base o (8 * n) s.mem s'.mem := by
+  rw [WP.block_cons_iff]
+  refine ⟨_, rfl, ?_⟩
+  have k₁ : KeepRegs [.rsi] s (s.setReg .rsi ((s.xmm .xmm10).extractLsb' 0 64)) :=
+    ⟨fun q h => RegUpd.gpr_setReg_of_ne _ _ (fun e => h (e ▸ List.mem_singleton_self _)), rfl, rfl⟩
+  exact WP.mono (setConst_ok (hs.of_keepRegs k₁ (by decide)) ho hx) fun t ⟨e, k, O⟩ =>
+    ⟨e, (k₁.mono (by decide)).trans (k.mono (by decide)), O⟩
+
 section
 variable {K : JacWinCfg} {size : Nat} {V IW : List (Nat × Nat)} (hL : VLay K size A) (hV : VW K V IW A) (hp : UnitMod Cv.p (2 ^ (64 * K.M.n))) (hC : Law Cv)
   {base : Addr}
@@ -1204,7 +1216,7 @@ theorem tinv_ok {inv : Prog isa} (hI : InvSpecJ K Cv base size inv IW) (hinv : i
     (hZ : z.Z ≠ 0) {ri : Nat} (hri : ri < Cv.p) (hri' : toM Cv.p (2 ^ (64 * K.M.n)) ri = toM Cv.p (2 ^ (64 * K.M.n)) 1 * toM Cv.p (2 ^ (64 * K.M.n)) 1)
     {rest : Prog isa} {Q : State → Prop}
     (hr : ∀ t, Fr base size (iW K IW A) s t → KOk base t.mem A → (∃ w : Fin p, Hd 0 8 t ⟨102, 0, 1⟩ w ∧ w * z.Z = 1) → WP isa rest.inlineAll t Q) :
-    WP isa (Code.seq (.block (tz 8 SLOTS A ++ carE A ++ save Impl.Fe48.X86_64.ST A ++ ([.vop .vzeroupper] : List Instr) ++ pack K.M 0 K.R.z)) <|
+    WP isa (Code.seq (.block (tz 8 SLOTS A ++ carE A ++ save Impl.Fe48.X86_64.ST A ++ vzOut ++ pack K.M 0 K.R.z)) <|
       .seq inv <| .seq (.block (setConst K.M.n K.D.y ri)) <| .seq (fprogB K.M [.mul K.E.x K.E.x K.D.y]) <| .seq (consts A) <|
       .seq (.block (limbs6 K.E.x 0)) rest).inlineAll s Q := by
   have hJ := hL.lay
@@ -1245,7 +1257,7 @@ theorem tinv_ok {inv : Prog isa} (hI : InvSpecJ K Cv base size inv IW) (hinv : i
   refine WP.mono (ln_ok (ctx_ok Fa.scr hL.wz (by rw [va.gpr]; exact h10) (hk.unch Ua (k_xz (L := [(2496, 800)]) (by simp)))) Fa.scr.rdi (by cases A <;> decide) ha) fun b ⟨vb, hb⟩ => ?_
   have Fb := Fa.vs vb (mem_xz' (by simp))
   rw [WP.block_append_iff]
-  refine WP.mono (vz_ok b) fun c ⟨cm, kc⟩ => ?_
+  refine WP.mono (vzOut_ok b) fun c ⟨cm, kc⟩ => ?_
   have Fc := Fb.regs kc (by simp) cm
   rw [← cm] at hb
   refine WP.mono (pack_ok (M := K.M) (m := p) Fc.scr hz h6 (hm Fc) ht (l := 0) (o := K.R.z) (by decide) (by omega) (by omega) (by omega) (hb 0 (by decide)).1)
@@ -1276,7 +1288,7 @@ theorem tinv_ok {inv : Prog isa} (hI : InvSpecJ K Cv base size inv IW) (hinv : i
   have Fg := Ff.next kg (by decide) Ug (by simp [iW])
   apply WP.seq
   simp only [consts, Code.inlineAll]
-  refine WP.mono (setConst_ok Fg.scr (n := (kw A).length) (o := KB) (x := knum A) (by have := kw_len A; unfold KB; omega) (by cases A <;> decide +kernel))
+  refine WP.mono (parkConst_ok Fg.scr (n := (kw A).length) (o := KB) (x := knum A) (by have := kw_len A; unfold KB; omega) (by cases A <;> decide +kernel))
     fun i ⟨i1, ki, Oi⟩ => ?_
   have hi : KOk base i.mem A := kok_of i1
   have Ui : Unch base [(3296, 240)] g.mem i.mem := Oi.unch.cover (by have := kw_len A; unfold KB; simp; omega)
@@ -1320,7 +1332,7 @@ theorem vtab_ok (hO : PrimeOrder Cv) (hM3 : AM3 Cv) {P : Point Cv} (hP : onCurve
   have hcz := cz_ok hC hO hM3 (by decide +kernel) hP hP0 J
   simp only [consts, Code.inlineAll]
   apply WP.seq
-  refine WP.mono (setConst_ok sc (n := (kw A).length) (o := KB) (x := knum A) (by have := kw_len A; unfold KB; omega) (by cases A <;> decide +kernel))
+  refine WP.mono (parkConst_ok sc (n := (kw A).length) (o := KB) (x := knum A) (by have := kw_len A; unfold KB; omega) (by cases A <;> decide +kernel))
     fun d ⟨d1, kd, Od⟩ => ?_
   have hkd : KOk base d.mem A := kok_of d1
   have Ud : Unch base [(3296, 240)] c.mem d.mem := Od.unch.cover (by have := kw_len A; unfold KB; simp; omega)
@@ -1531,7 +1543,7 @@ theorem outR_core {K : JacWinCfg} {base : Addr} {size : Nat} (hL : VLay K size A
   have hJ := hL.lay
   have hz := hL.sz
   have hn := hs.nowrap
-  have e0 : (outR K (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p) A).inlineAll = .seq (.block (out1 8 SLOTS A ++ (carE A ++ save Impl.Fe48.X86_64.ST A) ++ ([.vop .vzeroupper] ++ (pack K.M 0 K.R.x ++ (pack K.M 1 K.R.y ++
+  have e0 : (outR K (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p) A).inlineAll = .seq (.block (out1 8 SLOTS A ++ (carE A ++ save Impl.Fe48.X86_64.ST A) ++ (vzOut ++ (pack K.M 0 K.R.x ++ (pack K.M 1 K.R.y ++
       (pack K.M 2 K.R.z ++ setConst K.M.n K.D.y (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p)))))))
       (fprogB K.M [.mul K.R.x K.R.x K.D.y, .mul K.R.y K.R.y K.D.y, .mul K.R.z K.R.z K.D.y]).inlineAll := by
     simp only [outR, Code.inlineAll, List.append_assoc]
@@ -1577,7 +1589,7 @@ theorem outR_core {K : JacWinCfg} {base : Addr} {size : Nat} (hL : VLay K size A
   refine WP.mono (out_ok (ctx_ok hs hL.wz h10 hk) hs.rdi hX) fun a ⟨va, ab, ax, ay, az⟩ => ?_
   have Fa := (Fr.refl (W := oW K A) hs).vs va (mem_xz (by simp))
   rw [WP.block_append_iff]
-  refine WP.mono (vz_ok a) fun b ⟨bm, kb⟩ => ?_
+  refine WP.mono (vzOut_ok a) fun b ⟨bm, kb⟩ => ?_
   have Fb := Fa.regs kb (by simp) bm
   rw [← bm] at ab ax ay az
   have pk {t : State} (Ft : Fr base size (oW K A) s t) {x : Nat} (hx : x ∈ jwOther K) {l : Nat} (hl : l < 4) (hb : ln base t.mem l < 2 * p) :=
@@ -1595,8 +1607,8 @@ theorem outR_core {K : JacWinCfg} {base : Addr} {size : Nat} (hL : VLay K size A
     rcases hw with rfl | rfl
     · have := ap hy hx hxy.symm; rw [h6] at this ⊢; exact this
     · have := hJ.lay.tmp y (other_mem hy); rw [h6] at this ⊢; exact this) (by have := hJ.le (other_mem hy); omega)
-  have kc : (∀ r ∈ [Reg.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14], r ∈ powClob 6) ∧
-    .rdi ∉ [Reg.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14] := by decide
+  have kc : (∀ r ∈ [Reg.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14], r ∈ powClob 6) ∧
+    .rdi ∉ [Reg.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14] := by decide
   rw [WP.block_append_iff]
   refine WP.mono (pk Fb Rx (by decide) (ab 0 (by decide))) fun c ⟨c1, kc', Uc⟩ => ?_
   have Fc := Fb.next kc' kc Uc (w1 (by simp))

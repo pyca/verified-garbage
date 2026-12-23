@@ -26,19 +26,19 @@ local macro "nd" : tactic => `(tactic| decide)
 
 theorem sqrA_eq (a : Nat) : sqrA a = ([.mov .rdx (.mem (sc a))] : List Instr) ++ (([clear] : List Instr) ++
     (([.mulx .r10 .r9 (.mem (sc (a + 8)))] : List Instr) ++ (mulAcc .r10 .r11 (.mem (sc (a + 16))) ++
-      (mulAcc .r11 .r12 (.mem (sc (a + 24))) ++ ([.adcx .r12 (.reg .rbp)] : List Instr))))) := rfl
+      (mulAcc .r11 .r12 (.mem (sc (a + 24))) ++ ([.adcx .r12 (.reg .rsi)] : List Instr))))) := rfl
 
 theorem sqrB_eq (a : Nat) : sqrB a = ([.mov .rdx (.mem (sc (a + 8)))] : List Instr) ++ (([clear] : List Instr) ++
     (madd .r11 .r12 (.mem (sc (a + 16))) ++ maddLast .r12 .r13 (.mem (sc (a + 24))))) := rfl
 
 theorem sqrC_eq (a : Nat) : sqrC a = ([.mov .rdx (.mem (sc (a + 16)))] : List Instr) ++ (([clear] : List Instr) ++
-    (mulAcc .r13 .r14 (.mem (sc (a + 24))) ++ ([.adcx .r14 (.reg .rbp)] : List Instr))) := rfl
+    (mulAcc .r13 .r14 (.mem (sc (a + 24))) ++ ([.adcx .r14 (.reg .rsi)] : List Instr))) := rfl
 
 theorem sqrD_eq (a : Nat) : sqrD a = ([clear] : List Instr) ++ (sqWord a .rax .r8 ++ (dblAdd .r9 .rax ++
     (sqWord (a + 8) .rcx .rax ++ (dblAdd .r10 .rax ++ (dblAdd .r11 .rcx ++
       (sqWord (a + 16) .rcx .rax ++ (dblAdd .r12 .rax ++ (dblAdd .r13 .rcx ++
         (sqWord (a + 24) .r15 .rax ++ (dblAdd .r14 .rax ++
-          ([.adcx .r15 (.reg .rbp), .adox .r15 (.reg .rbp)] : List Instr))))))))))) := by
+          ([.adcx .r15 (.reg .rsi), .adox .r15 (.reg .rsi)] : List Instr))))))))))) := by
   simp only [sqrD, List.append_assoc]
 
 /-- `r9–r12 = a₀ · (a₁, a₂, a₃)`. -/
@@ -50,7 +50,7 @@ theorem sqrA_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a
         (word s.mem base a).toNat * (word s.mem base (a + 8)).toNat +
           2 ^ 64 * ((word s.mem base a).toNat * (word s.mem base (a + 16)).toNat) +
           2 ^ 128 * ((word s.mem base a).toNat * (word s.mem base (a + 24)).toNat) ∧
-      Keeps [.r9, .r10, .r11, .r12, .rax, .rdx, .rbp] s s' := by
+      Keeps [.r9, .r10, .r11, .r12, .rax, .rdx, .rsi] s s' := by
   rw [sqrA_eq, WP.block_append_iff]
   refine WP.mono (movRdx_ok s (readSrc_sc hs (d := a) (by omega_arith))) fun s1 ⟨d1, _, _, k1⟩ => ?_
   obtain hs1 := hs.of_keeps k1 (by nd)
@@ -68,7 +68,7 @@ theorem sqrA_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a
   rw [WP.block_append_iff]
   refine WP.mono (mulAcc_ok s4 (readSrc_sc hs4 (by omega_arith)) (noImm_mem _) hc4
     (by nd) (by nd) (by nd)) fun s5 ⟨c5, hc5, _, e5, k5⟩ => ?_
-  obtain z5 : s5.gpr .rbp = 0 := by
+  obtain z5 : s5.gpr .rsi = 0 := by
     rw [k5.1 _ (by nd), k4.1 _ (by nd), k3.1 _ (by nd), z2]
   refine WP.mono (carryC_ok s5 hc5 z5) fun s6 ⟨c6, _, _, e6, k6⟩ => ?_
   refine ⟨?_, (((((k1.mono (by nd)).trans (k2.mono (by nd))).trans (k3.mono (by nd))).trans
@@ -103,7 +103,7 @@ theorem sqrB_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a
         (s.gpr .r11).toNat + 2 ^ 64 * (s.gpr .r12).toNat +
           (word s.mem base (a + 8)).toNat * (word s.mem base (a + 16)).toNat +
           2 ^ 64 * ((word s.mem base (a + 8)).toNat * (word s.mem base (a + 24)).toNat) ∧
-      Keeps [.r11, .r12, .r13, .rax, .rcx, .rdx, .rbp] s s' := by
+      Keeps [.r11, .r12, .r13, .rax, .rcx, .rdx, .rsi] s s' := by
   rw [sqrB_eq, WP.block_append_iff]
   refine WP.mono (movRdx_ok s (readSrc_sc hs (d := a + 8) (by omega_arith))) fun s1 ⟨d1, _, _, k1⟩ => ?_
   obtain hs1 := hs.of_keeps k1 (by nd)
@@ -114,7 +114,7 @@ theorem sqrB_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a
   refine WP.mono (madd_ok s2 (readSrc_sc hs2 (by omega_arith)) (noImm_mem _) c2 o2 (by nd) (by nd)
     (by nd) (by nd) (by nd)) fun s3 ⟨c3, o3, hc3, ho3, e3, k3⟩ => ?_
   obtain hs3 := hs2.of_keeps k3 (by nd)
-  obtain z3 : s3.gpr .rbp = 0 := by rw [k3.1 _ (by nd), z2]
+  obtain z3 : s3.gpr .rsi = 0 := by rw [k3.1 _ (by nd), z2]
   refine WP.mono (maddLast_ok s3 (readSrc_sc hs3 (by omega_arith)) (noImm_mem _) hc3 ho3 z3 (by nd)
     (by nd) (by nd) (by nd) (by nd)) fun s4 ⟨c4, o4, _, _, e4, k4⟩ => ?_
   refine ⟨?_, (((k1.mono (by nd)).trans (k2.mono (by nd))).trans (k3.mono (by nd))).trans
@@ -143,7 +143,7 @@ theorem sqrC_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a
     WP isa (.block (sqrC a)) s fun s' =>
       (s'.gpr .r13).toNat + 2 ^ 64 * (s'.gpr .r14).toNat =
         (s.gpr .r13).toNat + (word s.mem base (a + 16)).toNat * (word s.mem base (a + 24)).toNat ∧
-      Keeps [.r13, .r14, .rax, .rdx, .rbp] s s' := by
+      Keeps [.r13, .r14, .rax, .rdx, .rsi] s s' := by
   rw [sqrC_eq, WP.block_append_iff]
   refine WP.mono (movRdx_ok s (readSrc_sc hs (d := a + 16) (by omega_arith))) fun s1 ⟨d1, _, _, k1⟩ => ?_
   obtain hs1 := hs.of_keeps k1 (by nd)
@@ -153,7 +153,7 @@ theorem sqrC_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a
   rw [WP.block_append_iff]
   refine WP.mono (mulAcc_ok s2 (readSrc_sc hs2 (by omega_arith)) (noImm_mem _) c2 (by nd) (by nd)
     (by nd)) fun s3 ⟨c3, hc3, _, e3, k3⟩ => ?_
-  obtain z3 : s3.gpr .rbp = 0 := by rw [k3.1 _ (by nd), z2]
+  obtain z3 : s3.gpr .rsi = 0 := by rw [k3.1 _ (by nd), z2]
   refine WP.mono (carryC_ok s3 hc3 z3) fun s4 ⟨c4, _, _, e4, k4⟩ => ?_
   refine ⟨?_, (((k1.mono (by nd)).trans (k2.mono (by nd))).trans (k3.mono (by nd))).trans
     (k4.mono (by nd))⟩
@@ -197,7 +197,7 @@ theorem sqrD_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a
         2 ^ 128 * ((word s.mem base (a + 8)).toNat * (word s.mem base (a + 8)).toNat) +
         2 ^ 256 * ((word s.mem base (a + 16)).toNat * (word s.mem base (a + 16)).toNat) +
         2 ^ 256 * (2 ^ 128 * ((word s.mem base (a + 24)).toNat * (word s.mem base (a + 24)).toNat)) ∧
-      Keeps [.r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15, .rax, .rcx, .rdx, .rbp] s s' := by
+      Keeps [.r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15, .rax, .rcx, .rdx, .rsi] s s' := by
   rw [sqrD_eq, WP.block_append_iff]
   refine WP.mono (clear_ok s) fun s1 ⟨z1, c1, o1, k1⟩ => ?_
   obtain hs1 := hs.of_keeps k1 (by nd)
@@ -231,7 +231,7 @@ theorem sqrD_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a
   rw [WP.block_append_iff]
   refine WP.mono (dblAdd_ok s10 (c10.trans hc9) (o10.trans ho9) (by nd))
     fun s11 ⟨c11, o11, hc11, ho11, e11, k11⟩ => ?_
-  obtain z11 : s11.gpr .rbp = 0 := by
+  obtain z11 : s11.gpr .rsi = 0 := by
     rw [k11.1 _ (by nd), k10.1 _ (by nd), k9.1 _ (by nd), k8.1 _ (by nd), k7.1 _ (by nd),
       k6.1 _ (by nd), k5.1 _ (by nd), k4.1 _ (by nd), k3.1 _ (by nd), k2.1 _ (by nd), z1]
   refine WP.mono (carries_ok s11 hc11 ho11 z11 (by nd)) fun s12 ⟨c12, o12, _, _, e12, k12⟩ => ?_
@@ -285,7 +285,7 @@ theorem sqr4_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a
       val4 (s'.gpr .r8) (s'.gpr .r9) (s'.gpr .r10) (s'.gpr .r11) +
           2 ^ 256 * val4 (s'.gpr .r12) (s'.gpr .r13) (s'.gpr .r14) (s'.gpr .r15) =
         fe s.mem base a * fe s.mem base a ∧
-      Keeps [.r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15, .rax, .rcx, .rdx, .rbp] s s' := by
+      Keeps [.r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15, .rax, .rcx, .rdx, .rsi] s s' := by
   rw [WP.block_append_iff]
   refine WP.mono (sqrA_ok hs ha) fun s₁ ⟨e1, k1⟩ => ?_
   obtain hs₁ := hs.of_keeps k1 (by nd)

@@ -978,7 +978,7 @@ theorem windowJ_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : W
       rw [Spec.Weierstrass.mul]; simp
     have := hO.zmul_eq hC hP hP0 (by omega_arith) h0
     omega_arith
-  obtain pc : ∀ r ∈ powClob K.M.n, r ∈ invClob K.M.n := fun r h => List.mem_cons_of_mem _ h
+  obtain pc : ∀ r ∈ powClob K.M.n, r ∈ invClob K.M.n := fun r h => mem_invClob_of_powClob h
   rw [WinCfg.windowJ]
   simp only [Code.inline]
   refine WP.seq (WP.mono (build_ok hL hX hp hC hM3 hP hs hM hF₀) fun sb B => ?_)

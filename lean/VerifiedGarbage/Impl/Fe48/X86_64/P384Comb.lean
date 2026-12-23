@@ -86,7 +86,7 @@ def init : List Instr :=
 
 /-- `R` from the sum, which has `Z⁵`, `1 / R` of it, as its last coordinate. -/
 def toR (M : Mod) : Prog isa :=
-  .seq (.block (carI ++ save ST ++ ([.vop .vzeroupper] : List Instr) ++ pack M 0 RX ++ pack M 1 RY ++ pack M 2 RZ ++ setConst 6 DX (2 ^ 768 % Spec.P384.p)))
+  .seq (.block (carI ++ save ST ++ vzOut ++ pack M 0 RX ++ pack M 1 RY ++ pack M 2 RZ ++ setConst 6 DX (2 ^ 768 % Spec.P384.p)))
     (fprogB M [.mul RZ RZ DX])
 
 /-- `[k]G` into `R`, in projective coordinates, for the `k` at `KS`, below the order and not zero. -/

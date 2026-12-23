@@ -6,7 +6,6 @@
 
 vg_brainpoolp320r1_inv_mod_p:
 	movq xmm0, rbx
-	movq xmm1, rbp
 	movq xmm2, r12
 	movq xmm3, r13
 	movq xmm4, r14
@@ -74,10 +73,10 @@ vg_brainpoolp320r1_inv_mod_p:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 49
+	mov rsi, r13
+	shl rsi, 49
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -93,9 +92,9 @@ vg_brainpoolp320r1_inv_mod_p:
 	shl r8, 17
 	shr r8, 48
 	sub r8, 16384
-	mov rbp, r13
-	shr rbp, 47
-	sub rbp, 16384
+	mov rsi, r13
+	shr rsi, 47
+	sub rsi, 16384
 	shl r13, 17
 	shr r13, 48
 	sub r13, 16384
@@ -111,7 +110,7 @@ vg_brainpoolp320r1_inv_mod_p:
 	mul r13
 	mov QWORD PTR [rdi+3136], rax
 	mov rax, QWORD PTR [rdi+3144]
-	mul rbp
+	mul rsi
 	add rax, QWORD PTR [rdi+3136]
 	shr rax, 15
 	mov QWORD PTR [rdi+3144], rax
@@ -120,7 +119,7 @@ vg_brainpoolp320r1_inv_mod_p:
 	mov r9, r8
 	mov r10, rcx
 	mov r11, r13
-	mov r12, rbp
+	mov r12, rsi
 	mov r8, QWORD PTR [rdi+3136]
 	and r8, 32767
 	movabs rax, 2147483648
@@ -136,10 +135,10 @@ vg_brainpoolp320r1_inv_mod_p:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 49
+	mov rsi, r13
+	shl rsi, 49
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -155,9 +154,9 @@ vg_brainpoolp320r1_inv_mod_p:
 	shl r8, 17
 	shr r8, 48
 	sub r8, 16384
-	mov rbp, r13
-	shr rbp, 47
-	sub rbp, 16384
+	mov rsi, r13
+	shr rsi, 47
+	sub rsi, 16384
 	shl r13, 17
 	shr r13, 48
 	sub r13, 16384
@@ -173,7 +172,7 @@ vg_brainpoolp320r1_inv_mod_p:
 	mul r13
 	mov QWORD PTR [rdi+3136], rax
 	mov rax, QWORD PTR [rdi+3144]
-	mul rbp
+	mul rsi
 	add rax, QWORD PTR [rdi+3136]
 	shr rax, 15
 	mov QWORD PTR [rdi+3144], rax
@@ -188,7 +187,7 @@ vg_brainpoolp320r1_inv_mod_p:
 	mov rax, rcx
 	mul r11
 	add r9, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r11
 	add rax, QWORD PTR [rdi+3152]
 	mov r11, rax
@@ -201,7 +200,7 @@ vg_brainpoolp320r1_inv_mod_p:
 	mov rax, rcx
 	mul r12
 	add r10, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r12
 	add rax, QWORD PTR [rdi+3152]
 	mov r12, rax
@@ -220,10 +219,10 @@ vg_brainpoolp320r1_inv_mod_p:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 49
+	mov rsi, r13
+	shl rsi, 49
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -239,9 +238,9 @@ vg_brainpoolp320r1_inv_mod_p:
 	shl r8, 17
 	shr r8, 48
 	sub r8, 16384
-	mov rbp, r13
-	shr rbp, 47
-	sub rbp, 16384
+	mov rsi, r13
+	shr rsi, 47
+	sub rsi, 16384
 	shl r13, 17
 	shr r13, 48
 	sub r13, 16384
@@ -257,7 +256,7 @@ vg_brainpoolp320r1_inv_mod_p:
 	mul r13
 	mov QWORD PTR [rdi+3136], rax
 	mov rax, QWORD PTR [rdi+3144]
-	mul rbp
+	mul rsi
 	add rax, QWORD PTR [rdi+3136]
 	shr rax, 15
 	mov QWORD PTR [rdi+3144], rax
@@ -272,7 +271,7 @@ vg_brainpoolp320r1_inv_mod_p:
 	mov rax, rcx
 	mul r11
 	add r9, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r11
 	add rax, QWORD PTR [rdi+3152]
 	mov r11, rax
@@ -285,7 +284,7 @@ vg_brainpoolp320r1_inv_mod_p:
 	mov rax, rcx
 	mul r12
 	add r10, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r12
 	add rax, QWORD PTR [rdi+3152]
 	mov r12, rax
@@ -307,9 +306,9 @@ vg_brainpoolp320r1_inv_mod_p:
 	shl r8, 17
 	shr r8, 48
 	sub r8, 16384
-	mov rbp, r13
-	shr rbp, 47
-	sub rbp, 16384
+	mov rsi, r13
+	shr rsi, 47
+	sub rsi, 16384
 	shl r13, 17
 	shr r13, 48
 	sub r13, 16384
@@ -322,7 +321,7 @@ vg_brainpoolp320r1_inv_mod_p:
 	mov rax, rcx
 	mul r11
 	add r9, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r11
 	add rax, QWORD PTR [rdi+3152]
 	mov r11, rax
@@ -335,7 +334,7 @@ vg_brainpoolp320r1_inv_mod_p:
 	mov rax, rcx
 	mul r12
 	add r10, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r12
 	add rax, QWORD PTR [rdi+3152]
 	mov r12, rax
@@ -352,54 +351,54 @@ vg_brainpoolp320r1_inv_mod_p:
 	sub rax, r8
 	mov r8, rax
 	mov QWORD PTR [rdi+3184], r8
-	xor ebp, ebp
+	xor esi, esi
 	mov r8, QWORD PTR [rdi+3136]
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+3136], r8
 	mov r8, QWORD PTR [rdi+3144]
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+3144], r8
 	mov r8, QWORD PTR [rdi+3152]
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+3152], r8
 	mov r8, QWORD PTR [rdi+3160]
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+3160], r8
 	mov r8, QWORD PTR [rdi+3168]
 	mov rax, QWORD PTR [rdi+96]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+3168], r8
 	mov r8, QWORD PTR [rdi+3176]
-	add r8, rbp
+	add r8, rsi
 	mov QWORD PTR [rdi+3176], r8
 	mov r8, QWORD PTR [rdi+3184]
 	adc r8, 0
@@ -428,54 +427,54 @@ vg_brainpoolp320r1_inv_mod_p:
 	sub rax, r8
 	mov r8, rax
 	mov QWORD PTR [rdi+3184], r8
-	xor ebp, ebp
+	xor esi, esi
 	mov r8, QWORD PTR [rdi+3136]
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+3136], r8
 	mov r8, QWORD PTR [rdi+3144]
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+3144], r8
 	mov r8, QWORD PTR [rdi+3152]
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+3152], r8
 	mov r8, QWORD PTR [rdi+3160]
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+3160], r8
 	mov r8, QWORD PTR [rdi+3168]
 	mov rax, QWORD PTR [rdi+96]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+3168], r8
 	mov r8, QWORD PTR [rdi+3176]
-	add r8, rbp
+	add r8, rsi
 	mov QWORD PTR [rdi+3176], r8
 	mov r8, QWORD PTR [rdi+3184]
 	adc r8, 0
@@ -665,7 +664,6 @@ vg_brainpoolp320r1_inv_mod_p:
 	mov QWORD PTR [rdi+1248], r9
 	mov QWORD PTR [rdi+1256], r10
 	movq rbx, xmm0
-	movq rbp, xmm1
 	movq r12, xmm2
 	movq r13, xmm3
 	movq r14, xmm4

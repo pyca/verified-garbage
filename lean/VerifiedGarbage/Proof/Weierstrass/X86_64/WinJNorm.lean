@@ -825,7 +825,7 @@ theorem normTbl_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : Win
   obtain c1 : ∀ r ∈ [Reg.rax], r ∈ invClob K.M.n := by
     intro r hr; simp only [List.mem_singleton] at hr; subst hr; simp [invClob, powClob, clob]
   obtain c2 : ∀ r ∈ clob K.M.n, r ∈ invClob K.M.n := fun r h =>
-    List.mem_cons_of_mem _ (mem_powClob_of_clob h)
+    mem_invClob_of_powClob (mem_powClob_of_clob h)
   obtain U : Unch base (winW K ++ IW) s.mem w.mem :=
     (I₇.unch.trans (Uu.trans (Uv.trans Uw))).mono fun x hx => by
       simp only [List.mem_append] at hx ⊢; rcases hx with hx | hx | hx | hx <;> simp [hx]

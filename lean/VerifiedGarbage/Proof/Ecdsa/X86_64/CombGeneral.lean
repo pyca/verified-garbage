@@ -1256,13 +1256,21 @@ theorem signG_inline (c : Cfg) (gm : Prog isa) : (c.signGW gm).inline = .seq (.b
   rw [kBitsIf_inline]
   rfl
 
+/-- `tailX` of the signature with `[k]G` by `gm` is `signTail`'s check. -/
+theorem signTail_of_tailX {c : Cfg} {gm : Prog isa} (h : tailX (c.signGW gm).inline = true) :
+    keepsXCode .xmm10 (signTail c gm.inline) = true := by
+  rw [signG_inline] at h; exact h
+
 /-- `sign_ok` for `signGW gm`, its `[k]G` from `K` by `gm`. -/
-theorem signGM_ok (hc : BaseCfgOk c) (hC : Law c.C) {gm : Prog isa} (hgm : GMulSrc c gm K) {s₀ : State}
-    (hp : Pre c s₀) :
+theorem signGM_ok (hc : BaseCfgOk c) (hC : Law c.C) {gm : Prog isa} (hgm : GMulSrc c gm K)
+    (hx : keepsXCode .xmm10 (signTail c gm.inline) = true) {s₀ : State} (hp : Pre c s₀) :
     WP isa (c.signGW gm).inline s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ SignPost c s₀ s' := by
   rw [signG_inline]
-  exact stage₁ hc (Or.inr (Or.inr rfl)) hp.setup fun _ S₁ => stage₂ hc hgm.gMul hp rfl S₁ fun _ S₂ =>
-    stage₃ hc S₂ fun _ S₃ => stage₄ hc hC hp rfl S₃
+  have h := hx
+  rw [signTail_eq] at h
+  simp only [keepsXCode, Bool.and_eq_true] at h
+  exact stage₁ hc (Or.inr (Or.inr rfl)) hp.setup fun _ S₁ => stage₂ hc hgm.gMul (hgm.gMul.keepsOut h.1) (signRest_x h.2).1 hp rfl S₁
+    fun _ S₂ => stage₃ hc S₂ (signRest_x h.2).2.1 fun _ S₃ => stage₄ hc hC hp rfl S₃ (signRest_x h.2).2.2
 
 end VG.Proof.Ecdsa.X86_64

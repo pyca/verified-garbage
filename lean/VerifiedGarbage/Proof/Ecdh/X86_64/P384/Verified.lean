@@ -100,6 +100,9 @@ theorem exchangeP384_inlineAll : (exchangeP384.joinCallsTo "vg_divsteps14").inli
     (Impl.Ecdh.X86_64.Cfg.exchangeWith p384 (Impl.Ecdh.X86_64.Cfg.mulQJA p384
       (Impl.Weierstrass.X86_64.doubleIn p384.MH p384.rcbSlots)) true).inline := by kernel_rfl
 
+/-- The code after the setup keeps `xmm10`, where it keeps `out` (`exchangeTailX`). -/
+private theorem ecdh_tailX : exchangeTailX (exchangeP384.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
 /-- Calls two deep: the check of the point, and its products. -/
 theorem ecdh_inlineOk : exchangeP384.InlineOkN 2 = true := by lit_decide
 
@@ -147,7 +150,8 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64
     (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk) (Code.noCalls_inlineAll ecdh_inlineOk)
     (Code.allInstrs_inlineAll (by lit_decide)) hs
   exact WP.same (SameRuns.of_joinCallsTo exchangeP384_inlineAll)
-    (exchangeWith_ok hc hL (mulQJP384_ok hc rfl rfl hL hO) (mulQJA_w hc) (pre_of hs) true)
+    (exchangeWith_ok hc hL (mulQJP384_ok hc rfl rfl hL hO) (mulQJA_w hc) (pre_of hs) true
+      (exchangeP384_inlineAll ▸ ecdh_tailX))
 
 /-- Constant time by the analysis of the code without its displacements
 (`exchangeErased`, `LitErase.lean`), from a taint that knows no region bases. -/

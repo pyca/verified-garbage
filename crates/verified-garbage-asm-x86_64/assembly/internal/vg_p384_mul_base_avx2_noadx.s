@@ -11,6 +11,7 @@ vg_p384_mul_base_avx2_noadx:
 	mov QWORD PTR [rdi+6104], r13
 	mov QWORD PTR [rdi+6112], r14
 	mov QWORD PTR [rdi+6120], r15
+	movq rsi, xmm10
 	movabs rax, -8536024116973704378
 	mov QWORD PTR [rdi+3776], rax
 	movabs rax, 6049171194801269826
@@ -911,6 +912,7 @@ vg_p384_mul_base_avx2_noadx:
 	vmovdqu YMMWORD PTR [rdi+3200], ymm6
 	vmovdqu YMMWORD PTR [rdi+3232], ymm7
 	vzeroupper
+	movq xmm10, rsi
 	mov rax, QWORD PTR [rdi+3040]
 	mov rcx, QWORD PTR [rdi+3104]
 	mov rdx, QWORD PTR [rdi+3168]
@@ -962,11 +964,11 @@ vg_p384_mul_base_avx2_noadx:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax
@@ -1027,11 +1029,11 @@ vg_p384_mul_base_avx2_noadx:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax
@@ -1092,11 +1094,11 @@ vg_p384_mul_base_avx2_noadx:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax

@@ -925,7 +925,7 @@ theorem toR4_ok {M : Impl.Mont.Mod} (h : MP M) (hI : (fprogB M [.mul 832 832 880
       (∀ a ∈ [736, 784, 832], wordsVal t.mem base a 6 < p) ∧ tm base t.mem 736 = x 0 * rho ∧ tm base t.mem 784 = x 1 * rho ∧
       tm base t.mem 832 = x 2 * rho := by
   have e0 : (Impl.Fe48.X86_64.P384.Avx2.HComb4.toR M).inlineAll = .seq (.block ((carE .avx2 ++ save Impl.Fe48.X86_64.ST .avx2) ++
-      (([.vop .vzeroupper] : List Instr) ++ (pack M 0 736 ++ (pack M 1 784 ++ (pack M 2 832 ++ setConst 6 880 (2 ^ 384 % Spec.P384.p)))))))
+      (vzOut ++ (pack M 0 736 ++ (pack M 1 784 ++ (pack M 2 832 ++ setConst 6 880 (2 ^ 384 % Spec.P384.p)))))))
       (fprogB M [.mul 832 832 880]).inline := by
     rw [← (Code.inlineOkN_of_inlineOk hI).2]
     simp only [Impl.Fe48.X86_64.P384.Avx2.HComb4.toR, Code.inlineAll, List.append_assoc]; rfl
@@ -937,7 +937,7 @@ theorem toR4_ok {M : Impl.Mont.Mod} (h : MP M) (hI : (fprogB M [.mul 832 832 880
   refine WP.mono (ln_ok (A := .avx2) hc.ctxp hc.scr.rdi (by decide) hH) fun a ⟨va, ha⟩ => ?_
   have Fa : Fr base 8192 VG.Proof.Fe48.X86_64.P384.Avx2.Comb.oW s a := (Fr.refl hc.scr).vs va (mem_xz (by simp))
   rw [WP.block_append_iff]
-  refine WP.mono (vz_ok a) fun b ⟨bm, kb⟩ => ?_
+  refine WP.mono (vzOut_ok a) fun b ⟨bm, kb⟩ => ?_
   have Fb := Fa.regs kb (by decide) bm
   rw [← bm] at ha
   rw [WP.block_append_iff]

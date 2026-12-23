@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Ecdh.X86_64.Check
 public import VerifiedGarbage.Proof.Ecdh.X86_64.MulOk
 public import VerifiedGarbage.Proof.Ecdh.Exchange
 public import VerifiedGarbage.Proof.Ecdh.X86_64.Validate
+public import VerifiedGarbage.Proof.Framework.X86_64.XmmKeep
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Scalar
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Stages
 import VerifiedGarbage.Proof.Ecdh.X86_64.Peer
@@ -36,14 +37,14 @@ open VG.Proof.X25519.X86_64 (Keeps)
 variable {c : Cfg}
 
 theorem finish_eq (c : Cfg) : Impl.Ecdh.X86_64.Cfg.finish c =
-    ([.mov .rcx (.mem (sc (c.sl FLAG)))] : List Instr) ++ (storeBytes c.C.len c.n .rsi 0 (c.sl X) ++
+    ([.movqR .rsi .xmm10, .mov .rcx (.mem (sc (c.sl FLAG)))] : List Instr) ++ (storeBytes c.C.len c.n .rsi 0 (c.sl X) ++
     (([.mov .rax (.reg .rcx), .alu .and .rax (.imm 1)] : List Instr) ++
     Spill.restoreCode .rdi Cfg.saved)) := by
   simp only [Impl.Ecdh.X86_64.Cfg.finish, List.append_assoc]; rfl
 
 /-- `x` or zeros, the return value and the callee-saved registers. -/
 theorem ecFinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {out : Addr}
-    (hrsi : s.gpr .rsi = out) (hw : (⟨out, c.C.len⟩ : Region) ∈ s.wr)
+    (hrsi : (s.xmm .xmm10).extractLsb' 0 64 = out) (hw : (⟨out, c.C.len⟩ : Region) ∈ s.wr)
     (hd : Region.Disjoint ⟨out, c.C.len⟩ ⟨base, size⟩) (hfit : out.toNat + c.C.len ≤ 2 ^ 64)
     {g : Reg → BitVec 64} (hsv : Spill.Saved s.mem base g Cfg.saved) (b : Bool)
     (hf : word s.mem base (c.sl FLAG) = if b then BitVec.allOnes 64 else 0) :
@@ -61,10 +62,10 @@ theorem ecFinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s bas
   obtain h0 : ∀ e, out + BitVec.ofNat 64 0 + BitVec.ofNat 64 e = out + BitVec.ofNat 64 e := fun e =>
     congrArg (· + BitVec.ofNat 64 e) (BitVec.add_zero out)
   rw [finish_eq, WP.block_append_iff]
-  refine WP.mono (movRcx_mem_ok hs (d := c.sl FLAG) (by omega_arith)) fun s₁ ⟨e₁, k₁⟩ => ?_
+  refine WP.mono (finishHead_ok hs (d := c.sl FLAG) (by omega_arith)) fun s₁ ⟨e₁, r₁, k₁⟩ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
   have hm₁ : s₁.mem = s.mem := k₁.2.1
-  obtain hrsi₁ : s₁.gpr .rsi = out := by rw [k₁.1 _ (by decide), hrsi]
+  obtain hrsi₁ : s₁.gpr .rsi = out := by rw [r₁, hrsi]
   rw [WP.block_append_iff]
   refine WP.mono (storeBytes_ok hs₁ (dst := .rsi) (d := 0) (a := c.sl X) (by decide) (by decide) b
     (by rw [e₁, hf]) hX (by omega_arith) hc.len_lo hc.len_hi (by rw [hrsi₁, BitVec.add_zero]; exact hfit)
@@ -116,7 +117,10 @@ abbrev ok (c : Cfg) (base : Addr) (s : State) (V : Prop) [Decidable V] : Bool :=
 theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) (hacc : sv c base s ACC < c.C.p)
     {V : Prop} [Decidable V] (hflag : word s.mem base (c.sl FLAG) = mask V) {out : Addr}
-    (hrsi : s.gpr .rsi = out) (hw : (⟨out, c.C.len⟩ : Region) ∈ s.wr)
+    (hrsi : (s.xmm .xmm10).extractLsb' 0 64 = out)
+    (hkx : keepsXCode .xmm10 (.seq (opProg c.MP' (.mul (c.sl XM) (c.sl RX) (c.sl ACC))).inline
+      (.seq (opProg c.MP' (.mul (c.sl X) (c.sl XM) (c.sl ONE))).inline
+      (.block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ))))) = true) (hw : (⟨out, c.C.len⟩ : Region) ∈ s.wr)
     (hd : Region.Disjoint ⟨out, c.C.len⟩ ⟨base, size⟩) (hfit : out.toNat + c.C.len ≤ 2 ^ 64) :
     WP isa (Impl.Ecdh.X86_64.Cfg.middle c).inline s fun s' => ∃ xv, xv < c.C.p ∧
       Fin.ofNat c.C.p xv =
@@ -134,17 +138,18 @@ theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
   rw [middle_eq hc]
   obtain hM := modP_of hc F.mp
   have hone : sv c base s ONE = 1 := F.one
+  simp only [keepsXCode, Bool.and_eq_true, List.all_append] at hkx
   -- `XM = X · ACC`.
-  refine WP.seq (WP.mono (slMulP_ok h7 hs hM (o := XM) (a := RX) (b := ACC) (by decide)
-    (by decide) (by decide) (by decide) hacc) fun s₁ ⟨k₁, _, e₁⟩ => ?_)
+  refine WP.seq (WP.mono (WP.xKeep hkx.1 (slMulP_ok h7 hs hM (o := XM) (a := RX) (b := ACC) (by decide)
+    (by decide) (by decide) (by decide) hacc)) fun s₁ ⟨⟨k₁, _, e₁⟩, x₁⟩ => ?_)
   obtain hs₁ := k₁.scr hs
   obtain kP₁ := hM.keep (j := MP) (by decide) rfl rfl rfl rfl h7 hn k₁ (by decide) (by decide)
   obtain v₁ : ∀ {i}, i < 45 → i ≠ XM → i ≠ TMP → sv c base s₁ i = sv c base s i := fun hi h₁ h₂ =>
     sv_keep (MP'_n c) rfl h7 hn k₁ hi h₁ h₂
   -- `X = XM · 1`.
-  refine WP.seq (WP.mono (slMulP_ok h7 hs₁ kP₁ (o := X) (a := XM) (b := ONE) (by decide)
-    (by decide) (by decide) (by decide) (by rw [v₁ (by decide) (by decide) (by decide), hone]; omega_arith))
-    fun s₂ ⟨k₂, lt₂, e₂⟩ => ?_)
+  refine WP.seq (WP.mono (WP.xKeep hkx.2.1 (slMulP_ok h7 hs₁ kP₁ (o := X) (a := XM) (b := ONE) (by decide)
+    (by decide) (by decide) (by decide) (by rw [v₁ (by decide) (by decide) (by decide), hone]; omega_arith)))
+    fun s₂ ⟨⟨k₂, lt₂, e₂⟩, x₂'⟩ => ?_)
   obtain hs₂ := k₂.scr hs₁
   obtain v₂ : ∀ {i}, i < 45 → i ≠ XM → i ≠ X → i ≠ TMP → sv c base s₂ i = sv c base s i := fun hi h₁ h₂ h₃ =>
     (sv_keep (MP'_n c) rfl h7 hn k₂ hi h₂ h₃).trans (v₁ hi h₁ h₃)
@@ -158,11 +163,12 @@ theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
       fun w hw => by simp only [List.mem_append, or_self] at hw; exact hw
   obtain F₂ := F.unch h7 hn (fixedOk_slW (l := [XM, X, TMP]) (by decide)) U₂
   rw [List.append_assoc, WP.block_append_iff]
-  refine WP.mono (checkRange_ok c hs₂ h0 (sl_le c h7 (i := D) (by decide)) (sl_le c h7 (i := MN) (by decide))
-    hf) fun s₅ ⟨f₅, k₅, O₅⟩ => ?_
+  refine WP.mono (WP.xKeep (c := .block _) hkx.2.2.1 (checkRange_ok c hs₂ h0 (sl_le c h7 (i := D) (by decide))
+    (sl_le c h7 (i := MN) (by decide)) hf)) fun s₅ ⟨⟨f₅, k₅, O₅⟩, x₅⟩ => ?_
   obtain hs₅ := hs₂.of_keepRegs k₅ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (checkNonzero_ok c hs₅ h0 (sl_le c h7 (i := RZ) (by decide)) hf) fun s₆ ⟨f₆, k₆, O₆⟩ => ?_
+  refine WP.mono (WP.xKeep (c := .block _) hkx.2.2.2 (checkNonzero_ok c hs₅ h0 (sl_le c h7 (i := RZ) (by decide)) hf))
+    fun s₆ ⟨⟨f₆, k₆, O₆⟩, x₆'⟩ => ?_
   obtain hs₆ := hs₅.of_keepRegs k₆ (by decide)
   obtain F₆ := (F₂.unch h7 hn fixedOk_flag O₅.unch).unch h7 hn fixedOk_flag O₆.unch
   obtain hflag₆ : word s₆.mem base (c.sl FLAG) = if ok c base s V then BitVec.allOnes 64 else 0 := by
@@ -172,9 +178,8 @@ theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
     rw [f₆, f₅, flag_unch U₂ h7 h0 hn (by decide), hflag, sv_flag O₅ h0 h7 hn (i := RZ) (by decide)
       (by decide), hMN, z₂, d₂, mask_and, mask_and]
     simp only [mask, decide_eq_true_eq, and_assoc]
-  obtain hrsi₆ : s₆.gpr .rsi = out := by
-    rw [k₆.gpr _ (by decide), k₅.gpr _ (by decide), k₂.gpr _ (rsi_not_clob _),
-      k₁.gpr _ (rsi_not_clob _), hrsi]
+  obtain hrsi₆ : (s₆.xmm .xmm10).extractLsb' 0 64 = out := by
+    rw [x₆', x₅, x₂', x₁, hrsi]
   obtain hw₆ : (⟨out, c.C.len⟩ : Region) ∈ s₆.wr := by rw [k₆.wr, k₅.wr, k₂.wr, k₁.wr]; exact hw
   refine WP.mono (ecFinish_ok hc hs₆ hrsi₆ hw₆ hd hfit F₆.saved _ hflag₆) fun s' ⟨bytes, rax, saved⟩ =>
     ⟨_, lt₂, x₂, ?_, rax, saved⟩
@@ -322,11 +327,49 @@ theorem exchangeWith_inline (c : Cfg) (mq : Prog isa) (flat : Bool) : (Impl.Ecdh
     (Code.seq _ (Code.seq c.pPow.inline (Impl.Ecdh.X86_64.Cfg.middle c).inline))))) = _
   rfl
 
+/-- Whether the code after the exchange's arguments and setup writes no `xmm10`, where
+the setup keeps `out`. -/
+def exchangeTailX : Prog isa → Bool
+  | .seq _ (.seq _ t) => keepsXCode .xmm10 t
+  | _ => false
+
+/-- `exchangeTailX`, but for the scalar multiplication, the code's fifth part, which
+`KeepsLow` covers instead. -/
+def exchangeTailK : Prog isa → Bool
+  | .seq _ (.seq _ (.seq p (.seq ch (.seq _ t)))) => keepsXCode .xmm10 p && keepsXCode .xmm10 ch && keepsXCode .xmm10 t
+  | _ => false
+
+/-- Whether the scalar multiplication, the code's fifth part, keeps `out`, which it may copy
+to `rsi` and back (`parkCode`). -/
+def exchangeParkM : Prog isa → Bool
+  | .seq _ (.seq _ (.seq _ (.seq _ (.seq m _)))) => (parkCode .xmm10 .rsi m (true, false)).1
+  | _ => false
+
+/-- `middle`'s products and checks keep `xmm10` if `middle` does. -/
+theorem middle_x (hc : BaseCfgOk c) (h : keepsXCode .xmm10 (Impl.Ecdh.X86_64.Cfg.middle c).inline = true) :
+    keepsXCode .xmm10 (.seq (opProg c.MP' (.mul (c.sl XM) (c.sl RX) (c.sl ACC))).inline
+      (.seq (opProg c.MP' (.mul (c.sl X) (c.sl XM) (c.sl ONE))).inline
+      (.block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ))))) = true := by
+  unfold Impl.Ecdh.X86_64.Cfg.middle at h
+  split at h
+  · next ha =>
+    have e : ∀ o a b, opProg c.MP' (.mul o a b) = c.mulPF o a b := fun o a b => by
+      simp only [Cfg.mulPF]
+    rw [e, e]
+    simp only [progs, Code.inline, Cfg.affineX, mulPF_of_affineOn hc ha, keepsXCode, Bool.and_eq_true,
+      List.all_append] at h ⊢
+    exact ⟨h.1.1, h.1.2, h.2.1.1, h.2.1.2⟩
+  · simp only [progs, Code.inline, keepsXCode, Bool.and_eq_true, List.all_append] at h ⊢
+    exact ⟨h.1, h.2.1, h.2.2.1.1, h.2.2.1.2⟩
+
 /-- `vg_ecdh_<curve>`, with a scalar multiplication `mq` computing `[d]P`
 (`MulOkX`) and writing only `W` (`MulW`), computes the specification's shared
 secret and restores the callee-saved registers. -/
-theorem exchangeWithX_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : List (Nat × Nat)} {Z : List Nat}
-    (hmq : MulOkX c mq W Z) (hW : MulW c W) {s₀ : State} (hp : EPreX c Z s₀) (flat : Bool := false) (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
+theorem exchangeWithK_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : List (Nat × Nat)} {Z : List Nat}
+    (hmq : MulOkX c mq W Z) (hW : MulW c W) {s₀ : State} (hp : EPreX c Z s₀) (flat : Bool := false)
+    (hk : KeepsLow .xmm10 mq.inline)
+    (hx : exchangeTailK (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq flat).inline = true)
+    (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
     WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq flat).inline s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost c s₀ s' := by
   have h0 := hc.n0
@@ -335,7 +378,9 @@ theorem exchangeWithX_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : 
   have hsz : size = 8192 := rfl
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
-  rw [exchangeWith_inline]
+  rw [exchangeWith_inline] at hx ⊢
+  simp only [exchangeTailK, keepsXCode, Bool.and_eq_true] at hx
+  obtain ⟨⟨xp, xc⟩, xw, xmid⟩ := hx
   refine WP.seq (WP.mono (args_ok s₀) fun s₁ ⟨r8₁, r9₁, rcx₁, rdx₁, k₁⟩ => ?_)
   obtain rsi₁ : s₁.gpr .rsi = s₀.gpr .rsi := k₁.1 _ (by decide)
   obtain rdi₁ : s₁.gpr .rdi = s₀.gpr .rdi := k₁.1 _ (by decide)
@@ -361,8 +406,8 @@ theorem exchangeWithX_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : 
   obtain hq₂ : s₂.gpr .r9 = s₀.gpr .rdx := by rw [S₂.gpr _ (by decide), r9₁]
   obtain hrw₂ : s₂.rd ++ s₂.wr = s₀.rd ++ s₀.wr := by rw [S₂.rd, S₂.wr, hrd₁]
   -- The peer's key.
-  refine WP.seq (WP.mono (peer_ok hc S₂.scr hq₂ (by rw [hrw₂, hp.rd]; simp) hp.peer_sc)
-    fun s₃ ⟨hs₃, k₃, U₃, r2₃, bp₃, y₃, f₃⟩ => ?_)
+  refine WP.seq (WP.mono (WP.xKeep (c := .block _) xp (peer_ok hc S₂.scr hq₂ (by rw [hrw₂, hp.rd]; simp) hp.peer_sc))
+    fun s₃ ⟨⟨hs₃, k₃, U₃, r2₃, bp₃, y₃, f₃⟩, x₃'⟩ => ?_)
   obtain F₃ := S₂.fixed.unch h7 hn ((fixedOk_slW (l := [R2P, BP, QY]) (by decide)).append fixedOk_flag) U₃
   obtain e₃ : ∀ {i}, i < 45 → i ∉ [R2P, BP, QY] → i ≠ FLAG →
       sv c (s₀.gpr .rcx) s₃ i = sv c (s₀.gpr .rcx) s₂ i := fun hi hl hf =>
@@ -377,7 +422,7 @@ theorem exchangeWithX_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : 
   -- What the code checks of the peer's key so far.
   obtain hf₃ : word s₃.mem (s₀.gpr .rcx) (c.sl FLAG) = mask (s₀.mem (s₀.gpr .rdx) = 4) := by
     rw [f₃, S₂.flag, BitVec.allOnes_and, hq0]
-  refine WP.seq (WP.mono (check_ok hc hs₃ F₃.mp F₃.ap r2₃ bp₃ hf₃ hci) fun s₄ C₄ => ?_)
+  refine WP.seq (WP.mono (WP.xKeep xc (check_ok hc hs₃ F₃.mp F₃.ap r2₃ bp₃ hf₃ hci)) fun s₄ ⟨C₄, x₄'⟩ => ?_)
   obtain ⟨px_lt, py_lt, px, py⟩ := C₄.point hc F₃
   have hs₄ := C₄.scr
   have g₄ := C₄.gpr
@@ -401,7 +446,8 @@ theorem exchangeWithX_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : 
   obtain hk₄ : sv c (s₀.gpr .rcx) s₄ K = sv c (s₀.gpr .rcx) s₂ K := by
     rw [e₄ (by decide) (by decide) (by decide), e₃ (by decide) (by decide) (by decide)]
   -- `[d]P`, then `Z^(p-2)`.
-  refine hmq hs₄ (fun z hz => ⟨hs₄.rdi, by
+  refine WP.seqsX_keepLow' (x := .xmm10) mq.inline [c.pPow.inline] hk (by simp only [List.all_cons, List.all_nil, xw, Bool.and_self])
+    (hmq hs₄ (fun z hz => ⟨hs₄.rdi, by
       rw [wr₄, k₃.wr, S₂.wr, k₁.2.2.2, hp.wr]; exact List.mem_append_right _ (List.mem_map.mpr ⟨z, hz, rfl⟩),
       hp.z_fit z hz⟩) F₄
     (by rw [e₄ (by decide) (by decide) (by decide)]; exact bp₃)
@@ -416,18 +462,18 @@ theorem exchangeWithX_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : 
     (by rw [e₄ (by decide) (by decide) (by decide), e₃ (by decide) (by decide) (by decide)]; exact S₂.rz)
     hk₄
     (by rw [S₂.k]; exact ofBytes_bytesAt_lt _ _ _)
-    (fun t ht => by rw [t₄ t ht, S₂.t₀ rfl t ht, S₂.k]) fun s₅ L => ?_
+    (fun t ht => by rw [t₄ t ht, S₂.t₀ rfl t ht, S₂.k])) fun s₅ L x₅' => ?_
   have hs₅ := L.scr
   obtain F₅ := F₄.unch h7 hn hW.fixed L.unch
   obtain d₅ : sv c (s₀.gpr .rcx) s₅ D = sv c (s₀.gpr .rcx) s₄ D := sv_unch L.unch h7 hn (by decide) hW.d
   have hflag₅ := f₄
   obtain hF := sl_le c h7 (i := FLAG) (by decide)
   rw [← L.unch.word hW.flag (by omega_arith)] at hflag₅
-  obtain hrsi₅ : s₅.gpr .rsi = s₀.gpr .rdi := by
-    rw [L.rsi, g₄ _ (rsi_not_checkClob _), k₃.gpr _ (by decide), S₂.rsi, rdi₁]
+  obtain hrsi₅ : (s₅.xmm .xmm10).extractLsb' 0 64 = s₀.gpr .rdi := by
+    rw [x₅', x₄', x₃', S₂.out, rdi₁]
   obtain hw₅ : (⟨s₀.gpr .rdi, c.C.len⟩ : Region) ∈ s₅.wr := by
     rw [L.wr, wr₄, k₃.wr, S₂.wr, k₁.2.2.2, hp.wr]; simp
-  refine WP.mono (middle_ok hc hs₅ F₅ L.acc_lt hflag₅ hrsi₅ hw₅ hp.out_sc hp.out_fit)
+  refine WP.mono (middle_ok hc hs₅ F₅ L.acc_lt hflag₅ hrsi₅ (middle_x hc xmid) hw₅ hp.out_sc hp.out_fit)
     fun s' ⟨xv, hxl, hxv, bytes, rax, saved⟩ => ⟨fun r hr => ?_, ?_⟩
   · have hsv : ∀ r ∈ Cfg.saved.map Prod.fst, r ∉ [Reg.r8, .r9, .rcx, .rdx] := by decide
     rw [saved r hr, k₁.1 r (hsv r hr)]
@@ -482,21 +528,51 @@ theorem exchangeWithX_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : 
     rw [ite_eq_right hcond]
     exact ⟨by rw [rax, hok]; rfl, by rw [bytes, hok]; rfl⟩
 
+/-- `exchangeWithK_ok`, for a multiplication that writes no `xmm10`. -/
+theorem exchangeWithX_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : List (Nat × Nat)} {Z : List Nat}
+    (hmq : MulOkX c mq W Z) (hW : MulW c W) {s₀ : State} (hp : EPreX c Z s₀) (flat : Bool := false)
+    (hx : exchangeTailX (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq flat).inline = true)
+    (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
+    WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq flat).inline s₀ fun s' =>
+      (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost c s₀ s' := by
+  have h := hx
+  rw [exchangeWith_inline] at h
+  simp only [exchangeTailX, keepsXCode, Bool.and_eq_true] at h
+  refine exchangeWithK_ok hc hC hmq hW hp flat (KeepsLow.of_keepsX h.2.2.1) ?_ hci
+  rw [exchangeWith_inline]
+  simp only [exchangeTailK, keepsXCode, Bool.and_eq_true]
+  exact ⟨⟨h.1, h.2.1⟩, h.2.2.2⟩
+
+/-- `exchangeWithK_ok`, with both checks on the exchange's code (`exchangeParkM`,
+`exchangeTailK`), which a registration evaluates on its literal. -/
+theorem exchangeWithV_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : List (Nat × Nat)}
+    (hmq : MulOk c mq W) (hW : MulW c W) {s₀ : State} (hp : EPre c s₀) (flat : Bool := false)
+    (hk : exchangeParkM (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq flat).inline = true)
+    (hx : exchangeTailK (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq flat).inline = true)
+    (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
+    WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq flat).inline s₀ fun s' =>
+      (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost c s₀ s' := by
+  have h := hk
+  rw [exchangeWith_inline] at h
+  exact exchangeWithK_ok hc hC (hmq.x []) hW hp.toX flat (KeepsLow.of_park (by decide) h) hx hci
+
 /-- `exchangeWithX_ok`, for a multiplication that writes only within `size`. -/
 theorem exchangeWith_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : List (Nat × Nat)}
-    (hmq : MulOk c mq W) (hW : MulW c W) {s₀ : State} (hp : EPre c s₀) (flat : Bool := false) (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
+    (hmq : MulOk c mq W) (hW : MulW c W) {s₀ : State} (hp : EPre c s₀) (flat : Bool := false)
+    (hx : exchangeTailX (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq flat).inline = true) (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
     WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq flat).inline s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost c s₀ s' :=
-  exchangeWithX_ok hc hC (hmq.x []) hW hp.toX flat hci
+  exchangeWithX_ok hc hC (hmq.x []) hW hp.toX flat hx hci
 
 /-- `vg_ecdh_<curve>`, by the window method or the ladder (`mulQ_ok`), given
 that a curve calling `vg_<curve>_mul` has four words and that function no calls. -/
 theorem exchange_ok (hc : BaseCfgOk c) (hC : Law c.C) {s₀ : State} (hp : EPre c s₀)
     (hm : c.mul.isSome = true → (c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.n = 5) ∧
       (c.mulAdd = false → c.mulFn.noCalls = true) ∧ (c.mulAdd = true → Mont.callOf c.MP' = none) := by exact fun h => absurd h (by decide))
+    (hx : exchangeTailX (Impl.Ecdh.X86_64.Cfg.exchange c).inline = true)
     (hci : CheckInl c false := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
     WP isa (Impl.Ecdh.X86_64.Cfg.exchange c).inline s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost c s₀ s' :=
-  exchangeWith_ok hc hC (mulQ_ok hc hC hm) (mulQ_w hc) hp false hci
+  exchangeWith_ok hc hC (mulQ_ok hc hC hm) (mulQ_w hc) hp false hx hci
 
 end VG.Proof.Ecdh.X86_64

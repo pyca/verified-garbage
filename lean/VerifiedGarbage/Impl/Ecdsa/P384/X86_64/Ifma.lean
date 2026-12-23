@@ -18,9 +18,9 @@ def p384xs : Cfg := { p384 with comb := none, gtab := some p384h4.d, hcomb := so
 /-- `vg_p384_mul_base_ifma`: the signed comb of 16 combs of 6 teeth in 4 rounds in vectors
 (`Fe48.X86_64.P384.HComb4`), then the results
 for the scalars its last addition fails for (`hfixOne`), between saving
-the callee-saved registers in `ACC`'s slot and restoring them. -/
+the callee-saved registers in `ACC`'s slot, and `out` in `rsi` (`Fe48.X86_64.vzOut`), and restoring them. -/
 def mulBaseP384Ifma : Prog isa :=
-  .seq (.block (p384xs.mulBaseSaved.map fun p => .store { base := .rdi, disp := p.2 } p.1)) <|
+  .seq (.block (p384xs.mulBaseSaved.map (fun p => .store { base := .rdi, disp := p.2 } p.1) ++ [.movqR .rsi .xmm10])) <|
   .seq (Impl.Fe48.X86_64.P384.HComb4.comb4 p384xs.MP') <|
   .block (Impl.Fe48.X86_64.P384.HComb.fix.flatMap p384xs.hfixOne ++
     p384xs.mulBaseSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))

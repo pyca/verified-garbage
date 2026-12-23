@@ -83,6 +83,7 @@ vg_p521_words_ifma:
 	vmovdqu64 YMMWORD PTR [rdi+4672], ymm9
 	vmovdqu64 YMMWORD PTR [rdi+4704], ymm10
 	vzeroupper
+	movq xmm10, rsi
 	mov r8, QWORD PTR [rdi+4384]
 	mov r9, QWORD PTR [rdi+4448]
 	mov r10, r9
@@ -102,11 +103,11 @@ vg_p521_words_ifma:
 	shl rax, 59
 	shr r14, 5
 	add r13, rax
-	mov rbp, QWORD PTR [rdi+4704]
-	shl rbp, 17
-	shr rbp, 17
-	mov rbx, rbp
-	shl rbp, 26
+	mov rcx, QWORD PTR [rdi+4704]
+	shl rcx, 17
+	shr rcx, 17
+	mov rbx, rcx
+	shl rcx, 26
 	shr rbx, 38
 	mov QWORD PTR [rdi+1072], r8
 	mov QWORD PTR [rdi+1080], r9
@@ -115,7 +116,7 @@ vg_p521_words_ifma:
 	mov QWORD PTR [rdi+1104], r12
 	mov QWORD PTR [rdi+1112], r13
 	mov QWORD PTR [rdi+1120], r14
-	mov QWORD PTR [rdi+1128], rbp
+	mov QWORD PTR [rdi+1128], rcx
 	mov QWORD PTR [rdi+1136], rbx
 	mov r8, QWORD PTR [rdi+4416]
 	mov r9, r8
@@ -133,9 +134,9 @@ vg_p521_words_ifma:
 	mov r13, QWORD PTR [rdi+4608]
 	shl r13, 12
 	mov r14, QWORD PTR [rdi+4672]
-	mov rbp, r14
+	mov rcx, r14
 	shl r14, 43
-	shr rbp, 21
+	shr rcx, 21
 	xor ebx, ebx
 	mov QWORD PTR [rdi+1992], r8
 	mov QWORD PTR [rdi+2000], r9
@@ -144,7 +145,7 @@ vg_p521_words_ifma:
 	mov QWORD PTR [rdi+2024], r12
 	mov QWORD PTR [rdi+2032], r13
 	mov QWORD PTR [rdi+2040], r14
-	mov QWORD PTR [rdi+2048], rbp
+	mov QWORD PTR [rdi+2048], rcx
 	mov QWORD PTR [rdi+2056], rbx
 	mov r8, QWORD PTR [rdi+4392]
 	mov r9, QWORD PTR [rdi+4456]
@@ -165,11 +166,11 @@ vg_p521_words_ifma:
 	shl rax, 59
 	shr r14, 5
 	add r13, rax
-	mov rbp, QWORD PTR [rdi+4712]
-	shl rbp, 17
-	shr rbp, 17
-	mov rbx, rbp
-	shl rbp, 26
+	mov rcx, QWORD PTR [rdi+4712]
+	shl rcx, 17
+	shr rcx, 17
+	mov rbx, rcx
+	shl rcx, 26
 	shr rbx, 38
 	mov QWORD PTR [rdi+1144], r8
 	mov QWORD PTR [rdi+1152], r9
@@ -178,7 +179,7 @@ vg_p521_words_ifma:
 	mov QWORD PTR [rdi+1176], r12
 	mov QWORD PTR [rdi+1184], r13
 	mov QWORD PTR [rdi+1192], r14
-	mov QWORD PTR [rdi+1200], rbp
+	mov QWORD PTR [rdi+1200], rcx
 	mov QWORD PTR [rdi+1208], rbx
 	mov r8, QWORD PTR [rdi+4424]
 	mov r9, r8
@@ -196,9 +197,9 @@ vg_p521_words_ifma:
 	mov r13, QWORD PTR [rdi+4616]
 	shl r13, 12
 	mov r14, QWORD PTR [rdi+4680]
-	mov rbp, r14
+	mov rcx, r14
 	shl r14, 43
-	shr rbp, 21
+	shr rcx, 21
 	xor ebx, ebx
 	mov QWORD PTR [rdi+2064], r8
 	mov QWORD PTR [rdi+2072], r9
@@ -207,7 +208,7 @@ vg_p521_words_ifma:
 	mov QWORD PTR [rdi+2096], r12
 	mov QWORD PTR [rdi+2104], r13
 	mov QWORD PTR [rdi+2112], r14
-	mov QWORD PTR [rdi+2120], rbp
+	mov QWORD PTR [rdi+2120], rcx
 	mov QWORD PTR [rdi+2128], rbx
 	mov r8, QWORD PTR [rdi+4400]
 	mov r9, QWORD PTR [rdi+4464]
@@ -228,11 +229,11 @@ vg_p521_words_ifma:
 	shl rax, 59
 	shr r14, 5
 	add r13, rax
-	mov rbp, QWORD PTR [rdi+4720]
-	shl rbp, 17
-	shr rbp, 17
-	mov rbx, rbp
-	shl rbp, 26
+	mov rcx, QWORD PTR [rdi+4720]
+	shl rcx, 17
+	shr rcx, 17
+	mov rbx, rcx
+	shl rcx, 26
 	shr rbx, 38
 	mov QWORD PTR [rdi+1216], r8
 	mov QWORD PTR [rdi+1224], r9
@@ -241,7 +242,7 @@ vg_p521_words_ifma:
 	mov QWORD PTR [rdi+1248], r12
 	mov QWORD PTR [rdi+1256], r13
 	mov QWORD PTR [rdi+1264], r14
-	mov QWORD PTR [rdi+1272], rbp
+	mov QWORD PTR [rdi+1272], rcx
 	mov QWORD PTR [rdi+1280], rbx
 	mov r8, QWORD PTR [rdi+4432]
 	mov r9, r8
@@ -259,9 +260,9 @@ vg_p521_words_ifma:
 	mov r13, QWORD PTR [rdi+4624]
 	shl r13, 12
 	mov r14, QWORD PTR [rdi+4688]
-	mov rbp, r14
+	mov rcx, r14
 	shl r14, 43
-	shr rbp, 21
+	shr rcx, 21
 	xor ebx, ebx
 	mov QWORD PTR [rdi+1288], r8
 	mov QWORD PTR [rdi+1296], r9
@@ -270,7 +271,7 @@ vg_p521_words_ifma:
 	mov QWORD PTR [rdi+1320], r12
 	mov QWORD PTR [rdi+1328], r13
 	mov QWORD PTR [rdi+1336], r14
-	mov QWORD PTR [rdi+1344], rbp
+	mov QWORD PTR [rdi+1344], rcx
 	mov QWORD PTR [rdi+1352], rbx
 	xor eax, eax
 	mov QWORD PTR [rdi+2224], rax

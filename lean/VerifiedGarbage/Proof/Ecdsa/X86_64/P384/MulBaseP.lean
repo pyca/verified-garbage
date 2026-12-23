@@ -55,10 +55,10 @@ private theorem scal_p384s (o a b : Nat) :
   constructor
   · cases hs : M.sparse <;>
     simp [scalCode, opCode, VG.Impl.Mont.X86_64.add, addR, csub, csubS, csubM, selects, loads, chain, stores, low,
-      acc, top, scalarI, e1, hs, p384Mask, p384Add]
+      acc, top, scalarI, e1, hs, p384MaskR, p384AddR]
   · cases hs : M.sparse <;>
-    simp [scalCode, opCode, VG.Impl.Mont.X86_64.sub, sub384, subR, masked, loads, chain, stores, low, acc, p384Mask,
-      p384Add, scalarI, e1, e2, hs]
+    simp [scalCode, opCode, VG.Impl.Mont.X86_64.sub, sub384, subR, masked, loads, chain, stores, low, acc, p384MaskR,
+      p384AddR, scalarI, e1, e2, hs]
 
 private theorem cSl_list {x : Nat} (h : cSl x) :
     x ∈ [736, 784, 832, 1408, 1024, 1072, 1120, 1168, 1216, 1264, 1312, 1360, 1504, 256, 208] := h

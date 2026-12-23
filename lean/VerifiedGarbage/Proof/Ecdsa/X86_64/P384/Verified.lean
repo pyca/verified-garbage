@@ -447,12 +447,16 @@ theorem sign_inlineOk : signP384.InlineOkN 2 = true := by lit_decide
 /-- The signature inlined at every depth is the code the proofs run. -/
 theorem sign_inlineAll : (signP384.joinCallsTo "vg_divsteps14").inlineAll = signI p384s := by kernel_rfl
 
+/-- The code after the setup keeps `xmm10`, where it keeps `out` (`tailX`). -/
+private theorem sign_tailX : tailX (signP384.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
 theorem sign_x86 (hL : Law Spec.P384.curve)
     (hO : PrimeOrder Spec.P384.curve) (hI : InvSounds) (s : State)
     (hs : signX86_64S.pre s) :
     ∃ t s', Exec isa signP384.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := sign_okI (c := p384s) (p384s_ok hI).toBaseCfgOk hL
     (p384s_tbls hL hO) (preS_of hs) (p384s_mulBase hL hO hI)
+    (by have hx := sign_tailX; rw [sign_inlineAll] at hx; exact hx)
   replace he := SameRuns.of_joinCallsTo sign_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signP384.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by

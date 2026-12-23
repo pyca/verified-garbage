@@ -43,7 +43,7 @@ def accW (s : State) (base : Addr) (M : Mod) : Nat :=
   wordsVal s.mem base M.tmp M.n + 2 ^ (64 * M.n) * ((s.gpr .r9).toNat + 2 ^ 64 * (s.gpr .r10).toNat)
 
 /-- The registers a round changes. -/
-abbrev roundRegs : List Reg := [.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10]
+abbrev roundRegs : List Reg := [.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10]
 
 /-- A row of `rcx · [d]` into the accumulator, and its carry into `r9` and
 `r10`, if the sum fits. -/
@@ -53,7 +53,7 @@ theorem memRowCarry_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base s
     (hb : accW s base M + (s.gpr .rcx).toNat * wordsVal s.mem base d M.n < 2 ^ (64 * M.n) * 2 ^ 128) :
     WP isa (.block (memRow M.n M.tmp d ++ carryUp .r9 .r10)) s fun s' =>
       accW s' base M = accW s base M + (s.gpr .rcx).toNat * wordsVal s.mem base d M.n ∧
-      KeepRegs [.r8, .rbp, .rax, .rdx, .r9, .r10] s s' ∧ Outside base M.tmp (8 * M.n) s.mem s'.mem := by
+      KeepRegs [.r8, .rsi, .rax, .rdx, .r9, .r10] s s' ∧ Outside base M.tmp (8 * M.n) s.mem s'.mem := by
   rw [WP.block_append_iff]
   refine WP.mono (memRow_ok hs htmp hd hsep) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_
   obtain g9 : s₁.gpr .r9 = s.gpr .r9 := k₁.gpr .r9 (by decide)
@@ -61,16 +61,16 @@ theorem memRowCarry_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base s
   simp only [accW] at hb ⊢
   generalize hP : 2 ^ (64 * M.n) = P at hb e₁ ⊢
   obtain hP0 : 0 < P := hP ▸ Nat.two_pow_pos _
-  obtain hc : (s₁.gpr .r9).toNat + 2 ^ 64 * (s₁.gpr .r10).toNat + (s₁.gpr .rbp).toNat < 2 ^ 128 := by
+  obtain hc : (s₁.gpr .r9).toNat + 2 ^ 64 * (s₁.gpr .r10).toNat + (s₁.gpr .rsi).toNat < 2 ^ 128 := by
     rw [g9, g10]
-    obtain h' : P * (((s.gpr .r9).toNat + 2 ^ 64 * (s.gpr .r10).toNat) + (s₁.gpr .rbp).toNat) <
+    obtain h' : P * (((s.gpr .r9).toNat + 2 ^ 64 * (s.gpr .r10).toNat) + (s₁.gpr .rsi).toNat) <
         P * 2 ^ 128 := by
       rw [Nat.mul_add]; omega_arith
     exact Nat.lt_of_mul_lt_mul_left h'
   refine WP.mono (carryUp_ok s₁ (by decide) hc) fun s₂ ⟨e₂, k₂⟩ => ?_
   refine ⟨?_, (k₁.mono (by sub_regs')).trans ((Keeps.regs k₂).mono (by sub_regs')),
     fun x hx => by rw [k₂.2.1, O₁ x hx]⟩
-  rw [k₂.2.1, e₂, g9, g10, Nat.mul_add P _ (s₁.gpr .rbp).toNat]
+  rw [k₂.2.1, e₂, g9, g10, Nat.mul_add P _ (s₁.gpr .rsi).toNat]
   omega_arith
 
 /-- Round `i` of `mulW`: `2⁶⁴ T' = T + a_i B + u m`, and `T' < 2m` if `T < 2m`. -/
@@ -386,17 +386,17 @@ macro "rows_sub" : tactic => `(tactic| plain_simp_names (
                    all_goals first | decide | exact mem_rowRegs_x (xAcc_ne _).2.2.2.2))
 
 /-- The memory `⟨base, size⟩`, readable (within a readable or writable
-region), while the register `r` (`rdi`, `rsi` or `rbx`) is `c` bytes past its
+region), while the register `r` (`rdi` or `rbx`) is `c` bytes past its
 base. -/
 structure PtrC (s : State) (r : Reg) (base : Addr) (size c : Nat) : Prop where
   gpr : s.gpr r = off base c
   rd : ∃ R ∈ s.rd ++ s.wr, ∀ d, d + 8 ≤ size → R.Contains (off base d) 8
   nowrap : base.toNat + size ≤ 2 ^ 64
-  reg : r = .rdi ∨ r = .rsi ∨ r = .rbx
+  reg : r = .rdi ∨ r = .rbx
 
 theorem PtrC.not_mem {s : State} {r : Reg} {base : Addr} {size c : Nat} (hp : PtrC s r base size c)
     {t : Reg} (ht : t ∈ rowRegs) : t ≠ r := by
-  rcases hp.reg with rfl | rfl | rfl <;> revert t <;> decide
+  rcases hp.reg with rfl | rfl <;> revert t <;> decide
 
 theorem PtrC.of_keeps {rs : List Reg} {s s' : State} {r : Reg} {base : Addr} {size c : Nat}
     (hp : PtrC s r base size c) (h : Keeps rs s s') (hr : ∀ t ∈ rs, t ∈ rowRegs) :

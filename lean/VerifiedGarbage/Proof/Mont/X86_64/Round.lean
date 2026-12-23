@@ -57,7 +57,7 @@ theorem nodup_wins_lt : ∀ n < 7, ∀ i < n + 2, (wins n i).Nodup := by decide 
 theorem regs_wins_lt : ∀ n < 7, ∀ i < n + 2, ∀ t ∈ wins n i, t ≠ .rax ∧ t ≠ .rcx ∧ t ≠ .rdx := by
   decide +kernel
 
-theorem regs_wins_lt' : ∀ n < 7, ∀ i < n + 2, ∀ t ∈ wins n i, t ≠ .rbp ∧ t ≠ .rdi := by decide +kernel
+theorem regs_wins_lt' : ∀ n < 7, ∀ i < n + 2, ∀ t ∈ wins n i, t ≠ .rsi ∧ t ≠ .rdi := by decide +kernel
 
 theorem fresh_wins_lt (n : Nat) (hn : n < 7) (i : Nat) (hi : i < n + 2) : Fresh (wins n i) :=
   ⟨nodup_wins_lt n hn i hi, fun t ht =>
@@ -80,7 +80,7 @@ theorem rowCarry_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
     WP isa (.block (mulRowB late low d ++ carryUp tn tn1)) s fun s' =>
       regsVal s' (low ++ [tn, tn1]) =
         regsVal s (low ++ [tn, tn1]) + (s.gpr .rcx).toNat * wordsVal s.mem base d low.length ∧
-      Keeps (.rbp :: .rax :: .rdx :: (low ++ [tn, tn1])) s s' := by
+      Keeps (.rsi :: .rax :: .rdx :: (low ++ [tn, tn1])) s s' := by
   have hfl : Fresh low := ⟨(List.nodup_append.mp hf.1).1, fun q hq => hf.2 q (by simp [hq])⟩
   have hn : tn ∉ low ∧ tn1 ∉ low ∧ tn ≠ tn1 := by
     have h := hf.1
@@ -96,10 +96,10 @@ theorem rowCarry_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
   have hX := regsVal_lt s₁ low
   simp only [regsVal_append, regsVal, Nat.mul_zero, Nat.add_zero] at hb ⊢
   -- The carry fits.
-  have hc : (s₁.gpr tn).toNat + 2 ^ 64 * (s₁.gpr tn1).toNat + (s₁.gpr .rbp).toNat < 2 ^ 128 := by
+  have hc : (s₁.gpr tn).toNat + 2 ^ 64 * (s₁.gpr tn1).toNat + (s₁.gpr .rsi).toNat < 2 ^ 128 := by
     rw [gtn, gtn1]
     have h' : 2 ^ (64 * low.length) * ((s.gpr tn).toNat + 2 ^ 64 * (s.gpr tn1).toNat +
-        (s₁.gpr .rbp).toNat) < 2 ^ (64 * low.length) * 2 ^ 128 := by
+        (s₁.gpr .rsi).toNat) < 2 ^ (64 * low.length) * 2 ^ 128 := by
       rw [Nat.mul_add]; omega_arith
     exact Nat.lt_of_mul_lt_mul_left h'
   refine WP.mono (carryUp_ok s₁ hn.2.2 hc) fun s₂ ⟨e₂, k₂⟩ => ?_
@@ -109,8 +109,8 @@ theorem rowCarry_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
   refine ⟨?_, (k₁.mono (by sub_regs)).trans (k₂.mono (by sub_regs))⟩
   rw [hl, e₂, gtn, gtn1]
   have : 2 ^ (64 * low.length) * ((s.gpr tn).toNat + 2 ^ 64 * (s.gpr tn1).toNat +
-      (s₁.gpr .rbp).toNat) = 2 ^ (64 * low.length) * ((s.gpr tn).toNat + 2 ^ 64 * (s.gpr tn1).toNat) +
-      2 ^ (64 * low.length) * (s₁.gpr .rbp).toNat := Nat.mul_add _ _ _
+      (s₁.gpr .rsi).toNat) = 2 ^ (64 * low.length) * ((s.gpr tn).toNat + 2 ^ 64 * (s.gpr tn1).toNat) +
+      2 ^ (64 * low.length) * (s₁.gpr .rsi).toNat := Nat.mul_add _ _ _
   rw [this]
   omega_arith
 
@@ -124,7 +124,7 @@ theorem prod_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (l
         (mulRowB late ((List.range n).map (win n i)) b ++ carryUp (win n i n) (win n i (n + 1))))) s fun s' =>
       regsVal s' (wins n i) = regsVal s (wins n i) +
         (word s.mem base (a + 8 * i)).toNat * wordsVal s.mem base b n ∧
-      Scr s' base size ∧ Keeps (.rax :: .rcx :: .rdx :: .rbp :: wins n i) s s' := by
+      Scr s' base size ∧ Keeps (.rax :: .rcx :: .rdx :: .rsi :: wins n i) s s' := by
   have hW := wins_split n i
   have hf : Fresh ((List.range n).map (win n i) ++ [win n i n, win n i (n + 1)]) :=
     hW ▸ fresh_wins hn i
@@ -165,7 +165,7 @@ theorem redGen_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
           (mulRowB (lateRow M) ((List.range M.n).map (win M.n i)) M.mo ++
             carryUp (win M.n i M.n) (win M.n i (M.n + 1))))) s fun s' =>
       (∃ u, u < 2 ^ 64 ∧ 2 ^ 64 * regsVal s' (wins M.n (i + 1)) = regsVal s (wins M.n i) + u * m) ∧
-      Keeps (.rax :: .rcx :: .rdx :: .rbp :: wins M.n i) s s' := by
+      Keeps (.rax :: .rcx :: .rdx :: .rsi :: wins M.n i) s s' := by
   have hW := wins_split M.n i
   have hf : Fresh ((List.range M.n).map (win M.n i) ++ [win M.n i M.n, win M.n i (M.n + 1)]) :=
     hW ▸ fresh_wins hn i

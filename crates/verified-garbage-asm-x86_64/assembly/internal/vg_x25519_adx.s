@@ -194,7 +194,7 @@ vg_x25519_adx:
 	mov QWORD PTR [rdi+400], r14
 	mov QWORD PTR [rdi+408], r15
 	mov rdx, QWORD PTR [rdi+224]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r9, r8, QWORD PTR [rdi+320]
 	mulx r10, rax, QWORD PTR [rdi+328]
 	adcx r9, rax
@@ -202,9 +202,9 @@ vg_x25519_adx:
 	adcx r10, rax
 	mulx r12, rax, QWORD PTR [rdi+344]
 	adcx r11, rax
-	adcx r12, rbp
+	adcx r12, rsi
 	mov rdx, QWORD PTR [rdi+232]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+320]
 	adox r9, rax
 	adcx r10, rcx
@@ -216,10 +216,10 @@ vg_x25519_adx:
 	adcx r12, rcx
 	mulx r13, rax, QWORD PTR [rdi+344]
 	adox r12, rax
-	adcx r13, rbp
-	adox r13, rbp
+	adcx r13, rsi
+	adox r13, rsi
 	mov rdx, QWORD PTR [rdi+240]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+320]
 	adox r10, rax
 	adcx r11, rcx
@@ -231,10 +231,10 @@ vg_x25519_adx:
 	adcx r13, rcx
 	mulx r14, rax, QWORD PTR [rdi+344]
 	adox r13, rax
-	adcx r14, rbp
-	adox r14, rbp
+	adcx r14, rsi
+	adox r14, rsi
 	mov rdx, QWORD PTR [rdi+248]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+320]
 	adox r11, rax
 	adcx r12, rcx
@@ -246,10 +246,10 @@ vg_x25519_adx:
 	adcx r14, rcx
 	mulx r15, rax, QWORD PTR [rdi+344]
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov edx, 38
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, r12
 	adox r8, rax
 	adcx r9, rcx
@@ -261,8 +261,8 @@ vg_x25519_adx:
 	adcx r11, rcx
 	mulx r12, rax, r15
 	adox r11, rax
-	adcx r12, rbp
-	adox r12, rbp
+	adcx r12, rsi
+	adox r12, rsi
 	shl r11, 1
 	adc r12, r12
 	shr r11, 1
@@ -276,28 +276,28 @@ vg_x25519_adx:
 	mov QWORD PTR [rdi+336], r10
 	mov QWORD PTR [rdi+344], r11
 	mov rdx, QWORD PTR [rdi+384]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r10, r9, QWORD PTR [rdi+392]
 	mulx r11, rax, QWORD PTR [rdi+400]
 	adcx r10, rax
 	mulx r12, rax, QWORD PTR [rdi+408]
 	adcx r11, rax
-	adcx r12, rbp
+	adcx r12, rsi
 	mov rdx, QWORD PTR [rdi+392]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+400]
 	adox r11, rax
 	adcx r12, rcx
 	mulx r13, rax, QWORD PTR [rdi+408]
 	adox r12, rax
-	adcx r13, rbp
-	adox r13, rbp
+	adcx r13, rsi
+	adox r13, rsi
 	mov rdx, QWORD PTR [rdi+400]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r14, rax, QWORD PTR [rdi+408]
 	adcx r13, rax
-	adcx r14, rbp
-	xor ebp, ebp
+	adcx r14, rsi
+	xor esi, esi
 	mov rdx, QWORD PTR [rdi+384]
 	mulx rax, r8, rdx
 	adcx r9, r9
@@ -318,10 +318,10 @@ vg_x25519_adx:
 	mulx r15, rax, rdx
 	adcx r14, r14
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov edx, 38
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, r12
 	adox r8, rax
 	adcx r9, rcx
@@ -333,8 +333,8 @@ vg_x25519_adx:
 	adcx r11, rcx
 	mulx r12, rax, r15
 	adox r11, rax
-	adcx r12, rbp
-	adox r12, rbp
+	adcx r12, rsi
+	adox r12, rsi
 	shl r11, 1
 	adc r12, r12
 	shr r11, 1
@@ -348,28 +348,28 @@ vg_x25519_adx:
 	mov QWORD PTR [rdi+400], r10
 	mov QWORD PTR [rdi+408], r11
 	mov rdx, QWORD PTR [rdi+352]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r10, r9, QWORD PTR [rdi+360]
 	mulx r11, rax, QWORD PTR [rdi+368]
 	adcx r10, rax
 	mulx r12, rax, QWORD PTR [rdi+376]
 	adcx r11, rax
-	adcx r12, rbp
+	adcx r12, rsi
 	mov rdx, QWORD PTR [rdi+360]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+368]
 	adox r11, rax
 	adcx r12, rcx
 	mulx r13, rax, QWORD PTR [rdi+376]
 	adox r12, rax
-	adcx r13, rbp
-	adox r13, rbp
+	adcx r13, rsi
+	adox r13, rsi
 	mov rdx, QWORD PTR [rdi+368]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r14, rax, QWORD PTR [rdi+376]
 	adcx r13, rax
-	adcx r14, rbp
-	xor ebp, ebp
+	adcx r14, rsi
+	xor esi, esi
 	mov rdx, QWORD PTR [rdi+352]
 	mulx rax, r8, rdx
 	adcx r9, r9
@@ -390,10 +390,10 @@ vg_x25519_adx:
 	mulx r15, rax, rdx
 	adcx r14, r14
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov edx, 38
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, r12
 	adox r8, rax
 	adcx r9, rcx
@@ -405,8 +405,8 @@ vg_x25519_adx:
 	adcx r11, rcx
 	mulx r12, rax, r15
 	adox r11, rax
-	adcx r12, rbp
-	adox r12, rbp
+	adcx r12, rsi
+	adox r12, rsi
 	shl r11, 1
 	adc r12, r12
 	shr r11, 1
@@ -439,7 +439,7 @@ vg_x25519_adx:
 	mov QWORD PTR [rdi+240], r10
 	mov QWORD PTR [rdi+248], r11
 	mov rdx, QWORD PTR [rdi+256]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r9, r8, QWORD PTR [rdi+288]
 	mulx r10, rax, QWORD PTR [rdi+296]
 	adcx r9, rax
@@ -447,9 +447,9 @@ vg_x25519_adx:
 	adcx r10, rax
 	mulx r12, rax, QWORD PTR [rdi+312]
 	adcx r11, rax
-	adcx r12, rbp
+	adcx r12, rsi
 	mov rdx, QWORD PTR [rdi+264]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+288]
 	adox r9, rax
 	adcx r10, rcx
@@ -461,10 +461,10 @@ vg_x25519_adx:
 	adcx r12, rcx
 	mulx r13, rax, QWORD PTR [rdi+312]
 	adox r12, rax
-	adcx r13, rbp
-	adox r13, rbp
+	adcx r13, rsi
+	adox r13, rsi
 	mov rdx, QWORD PTR [rdi+272]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+288]
 	adox r10, rax
 	adcx r11, rcx
@@ -476,10 +476,10 @@ vg_x25519_adx:
 	adcx r13, rcx
 	mulx r14, rax, QWORD PTR [rdi+312]
 	adox r13, rax
-	adcx r14, rbp
-	adox r14, rbp
+	adcx r14, rsi
+	adox r14, rsi
 	mov rdx, QWORD PTR [rdi+280]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+288]
 	adox r11, rax
 	adcx r12, rcx
@@ -491,10 +491,10 @@ vg_x25519_adx:
 	adcx r14, rcx
 	mulx r15, rax, QWORD PTR [rdi+312]
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov edx, 38
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, r12
 	adox r8, rax
 	adcx r9, rcx
@@ -506,8 +506,8 @@ vg_x25519_adx:
 	adcx r11, rcx
 	mulx r12, rax, r15
 	adox r11, rax
-	adcx r12, rbp
-	adox r12, rbp
+	adcx r12, rsi
+	adox r12, rsi
 	shl r11, 1
 	adc r12, r12
 	shr r11, 1
@@ -525,7 +525,7 @@ vg_x25519_adx:
 	mov r9, QWORD PTR [rdi+360]
 	mov r10, QWORD PTR [rdi+368]
 	mov r11, QWORD PTR [rdi+376]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+224]
 	adox r8, rax
 	adcx r9, rcx
@@ -537,8 +537,8 @@ vg_x25519_adx:
 	adcx r11, rcx
 	mulx r12, rax, QWORD PTR [rdi+248]
 	adox r11, rax
-	adcx r12, rbp
-	adox r12, rbp
+	adcx r12, rsi
+	adox r12, rsi
 	mov edx, 38
 	mulx rcx, rax, r12
 	add r8, rax
@@ -572,7 +572,7 @@ vg_x25519_adx:
 	mov QWORD PTR [rdi+208], r10
 	mov QWORD PTR [rdi+216], r11
 	mov rdx, QWORD PTR [rdi+384]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r9, r8, QWORD PTR [rdi+352]
 	mulx r10, rax, QWORD PTR [rdi+360]
 	adcx r9, rax
@@ -580,9 +580,9 @@ vg_x25519_adx:
 	adcx r10, rax
 	mulx r12, rax, QWORD PTR [rdi+376]
 	adcx r11, rax
-	adcx r12, rbp
+	adcx r12, rsi
 	mov rdx, QWORD PTR [rdi+392]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+352]
 	adox r9, rax
 	adcx r10, rcx
@@ -594,10 +594,10 @@ vg_x25519_adx:
 	adcx r12, rcx
 	mulx r13, rax, QWORD PTR [rdi+376]
 	adox r12, rax
-	adcx r13, rbp
-	adox r13, rbp
+	adcx r13, rsi
+	adox r13, rsi
 	mov rdx, QWORD PTR [rdi+400]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+352]
 	adox r10, rax
 	adcx r11, rcx
@@ -609,10 +609,10 @@ vg_x25519_adx:
 	adcx r13, rcx
 	mulx r14, rax, QWORD PTR [rdi+376]
 	adox r13, rax
-	adcx r14, rbp
-	adox r14, rbp
+	adcx r14, rsi
+	adox r14, rsi
 	mov rdx, QWORD PTR [rdi+408]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+352]
 	adox r11, rax
 	adcx r12, rcx
@@ -624,10 +624,10 @@ vg_x25519_adx:
 	adcx r14, rcx
 	mulx r15, rax, QWORD PTR [rdi+376]
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov edx, 38
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, r12
 	adox r8, rax
 	adcx r9, rcx
@@ -639,8 +639,8 @@ vg_x25519_adx:
 	adcx r11, rcx
 	mulx r12, rax, r15
 	adox r11, rax
-	adcx r12, rbp
-	adox r12, rbp
+	adcx r12, rsi
+	adox r12, rsi
 	shl r11, 1
 	adc r12, r12
 	shr r11, 1
@@ -673,28 +673,28 @@ vg_x25519_adx:
 	mov QWORD PTR [rdi+336], r10
 	mov QWORD PTR [rdi+344], r11
 	mov rdx, QWORD PTR [rdi+192]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r10, r9, QWORD PTR [rdi+200]
 	mulx r11, rax, QWORD PTR [rdi+208]
 	adcx r10, rax
 	mulx r12, rax, QWORD PTR [rdi+216]
 	adcx r11, rax
-	adcx r12, rbp
+	adcx r12, rsi
 	mov rdx, QWORD PTR [rdi+200]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+208]
 	adox r11, rax
 	adcx r12, rcx
 	mulx r13, rax, QWORD PTR [rdi+216]
 	adox r12, rax
-	adcx r13, rbp
-	adox r13, rbp
+	adcx r13, rsi
+	adox r13, rsi
 	mov rdx, QWORD PTR [rdi+208]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r14, rax, QWORD PTR [rdi+216]
 	adcx r13, rax
-	adcx r14, rbp
-	xor ebp, ebp
+	adcx r14, rsi
+	xor esi, esi
 	mov rdx, QWORD PTR [rdi+192]
 	mulx rax, r8, rdx
 	adcx r9, r9
@@ -715,10 +715,10 @@ vg_x25519_adx:
 	mulx r15, rax, rdx
 	adcx r14, r14
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov edx, 38
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, r12
 	adox r8, rax
 	adcx r9, rcx
@@ -730,8 +730,8 @@ vg_x25519_adx:
 	adcx r11, rcx
 	mulx r12, rax, r15
 	adox r11, rax
-	adcx r12, rbp
-	adox r12, rbp
+	adcx r12, rsi
+	adox r12, rsi
 	shl r11, 1
 	adc r12, r12
 	shr r11, 1
@@ -745,7 +745,7 @@ vg_x25519_adx:
 	mov QWORD PTR [rdi+208], r10
 	mov QWORD PTR [rdi+216], r11
 	mov rdx, QWORD PTR [rdi+256]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r9, r8, QWORD PTR [rdi+224]
 	mulx r10, rax, QWORD PTR [rdi+232]
 	adcx r9, rax
@@ -753,9 +753,9 @@ vg_x25519_adx:
 	adcx r10, rax
 	mulx r12, rax, QWORD PTR [rdi+248]
 	adcx r11, rax
-	adcx r12, rbp
+	adcx r12, rsi
 	mov rdx, QWORD PTR [rdi+264]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+224]
 	adox r9, rax
 	adcx r10, rcx
@@ -767,10 +767,10 @@ vg_x25519_adx:
 	adcx r12, rcx
 	mulx r13, rax, QWORD PTR [rdi+248]
 	adox r12, rax
-	adcx r13, rbp
-	adox r13, rbp
+	adcx r13, rsi
+	adox r13, rsi
 	mov rdx, QWORD PTR [rdi+272]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+224]
 	adox r10, rax
 	adcx r11, rcx
@@ -782,10 +782,10 @@ vg_x25519_adx:
 	adcx r13, rcx
 	mulx r14, rax, QWORD PTR [rdi+248]
 	adox r13, rax
-	adcx r14, rbp
-	adox r14, rbp
+	adcx r14, rsi
+	adox r14, rsi
 	mov rdx, QWORD PTR [rdi+280]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+224]
 	adox r11, rax
 	adcx r12, rcx
@@ -797,10 +797,10 @@ vg_x25519_adx:
 	adcx r14, rcx
 	mulx r15, rax, QWORD PTR [rdi+248]
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov edx, 38
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, r12
 	adox r8, rax
 	adcx r9, rcx
@@ -812,8 +812,8 @@ vg_x25519_adx:
 	adcx r11, rcx
 	mulx r12, rax, r15
 	adox r11, rax
-	adcx r12, rbp
-	adox r12, rbp
+	adcx r12, rsi
+	adox r12, rsi
 	shl r11, 1
 	adc r12, r12
 	shr r11, 1
@@ -827,28 +827,28 @@ vg_x25519_adx:
 	mov QWORD PTR [rdi+144], r10
 	mov QWORD PTR [rdi+152], r11
 	mov rdx, QWORD PTR [rdi+320]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r10, r9, QWORD PTR [rdi+328]
 	mulx r11, rax, QWORD PTR [rdi+336]
 	adcx r10, rax
 	mulx r12, rax, QWORD PTR [rdi+344]
 	adcx r11, rax
-	adcx r12, rbp
+	adcx r12, rsi
 	mov rdx, QWORD PTR [rdi+328]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+336]
 	adox r11, rax
 	adcx r12, rcx
 	mulx r13, rax, QWORD PTR [rdi+344]
 	adox r12, rax
-	adcx r13, rbp
-	adox r13, rbp
+	adcx r13, rsi
+	adox r13, rsi
 	mov rdx, QWORD PTR [rdi+336]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r14, rax, QWORD PTR [rdi+344]
 	adcx r13, rax
-	adcx r14, rbp
-	xor ebp, ebp
+	adcx r14, rsi
+	xor esi, esi
 	mov rdx, QWORD PTR [rdi+320]
 	mulx rax, r8, rdx
 	adcx r9, r9
@@ -869,10 +869,10 @@ vg_x25519_adx:
 	mulx r15, rax, rdx
 	adcx r14, r14
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov edx, 38
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, r12
 	adox r8, rax
 	adcx r9, rcx
@@ -884,8 +884,8 @@ vg_x25519_adx:
 	adcx r11, rcx
 	mulx r12, rax, r15
 	adox r11, rax
-	adcx r12, rbp
-	adox r12, rbp
+	adcx r12, rsi
+	adox r12, rsi
 	shl r11, 1
 	adc r12, r12
 	shr r11, 1
@@ -899,7 +899,7 @@ vg_x25519_adx:
 	mov QWORD PTR [rdi+176], r10
 	mov QWORD PTR [rdi+184], r11
 	mov rdx, QWORD PTR [rdi+192]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r9, r8, QWORD PTR [rdi+64]
 	mulx r10, rax, QWORD PTR [rdi+72]
 	adcx r9, rax
@@ -907,9 +907,9 @@ vg_x25519_adx:
 	adcx r10, rax
 	mulx r12, rax, QWORD PTR [rdi+88]
 	adcx r11, rax
-	adcx r12, rbp
+	adcx r12, rsi
 	mov rdx, QWORD PTR [rdi+200]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+64]
 	adox r9, rax
 	adcx r10, rcx
@@ -921,10 +921,10 @@ vg_x25519_adx:
 	adcx r12, rcx
 	mulx r13, rax, QWORD PTR [rdi+88]
 	adox r12, rax
-	adcx r13, rbp
-	adox r13, rbp
+	adcx r13, rsi
+	adox r13, rsi
 	mov rdx, QWORD PTR [rdi+208]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+64]
 	adox r10, rax
 	adcx r11, rcx
@@ -936,10 +936,10 @@ vg_x25519_adx:
 	adcx r13, rcx
 	mulx r14, rax, QWORD PTR [rdi+88]
 	adox r13, rax
-	adcx r14, rbp
-	adox r14, rbp
+	adcx r14, rsi
+	adox r14, rsi
 	mov rdx, QWORD PTR [rdi+216]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+64]
 	adox r11, rax
 	adcx r12, rcx
@@ -951,10 +951,10 @@ vg_x25519_adx:
 	adcx r14, rcx
 	mulx r15, rax, QWORD PTR [rdi+88]
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov edx, 38
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, r12
 	adox r8, rax
 	adcx r9, rcx
@@ -966,8 +966,8 @@ vg_x25519_adx:
 	adcx r11, rcx
 	mulx r12, rax, r15
 	adox r11, rax
-	adcx r12, rbp
-	adox r12, rbp
+	adcx r12, rsi
+	adox r12, rsi
 	shl r11, 1
 	adc r12, r12
 	shr r11, 1
@@ -1049,28 +1049,28 @@ vg_x25519_adx:
 	mov QWORD PTR [rdi+272], r10
 	mov QWORD PTR [rdi+280], r11
 	mov rdx, QWORD PTR [rdi+224]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r10, r9, QWORD PTR [rdi+232]
 	mulx r11, rax, QWORD PTR [rdi+240]
 	adcx r10, rax
 	mulx r12, rax, QWORD PTR [rdi+248]
 	adcx r11, rax
-	adcx r12, rbp
+	adcx r12, rsi
 	mov rdx, QWORD PTR [rdi+232]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+240]
 	adox r11, rax
 	adcx r12, rcx
 	mulx r13, rax, QWORD PTR [rdi+248]
 	adox r12, rax
-	adcx r13, rbp
-	adox r13, rbp
+	adcx r13, rsi
+	adox r13, rsi
 	mov rdx, QWORD PTR [rdi+240]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r14, rax, QWORD PTR [rdi+248]
 	adcx r13, rax
-	adcx r14, rbp
-	xor ebp, ebp
+	adcx r14, rsi
+	xor esi, esi
 	mov rdx, QWORD PTR [rdi+224]
 	mulx rax, r8, rdx
 	adcx r9, r9
@@ -1091,10 +1091,10 @@ vg_x25519_adx:
 	mulx r15, rax, rdx
 	adcx r14, r14
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov edx, 38
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, r12
 	adox r8, rax
 	adcx r9, rcx
@@ -1106,8 +1106,8 @@ vg_x25519_adx:
 	adcx r11, rcx
 	mulx r12, rax, r15
 	adox r11, rax
-	adcx r12, rbp
-	adox r12, rbp
+	adcx r12, rsi
+	adox r12, rsi
 	shl r11, 1
 	adc r12, r12
 	shr r11, 1
@@ -1121,28 +1121,28 @@ vg_x25519_adx:
 	mov QWORD PTR [rdi+240], r10
 	mov QWORD PTR [rdi+248], r11
 	mov rdx, QWORD PTR [rdi+256]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r10, r9, QWORD PTR [rdi+264]
 	mulx r11, rax, QWORD PTR [rdi+272]
 	adcx r10, rax
 	mulx r12, rax, QWORD PTR [rdi+280]
 	adcx r11, rax
-	adcx r12, rbp
+	adcx r12, rsi
 	mov rdx, QWORD PTR [rdi+264]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+272]
 	adox r11, rax
 	adcx r12, rcx
 	mulx r13, rax, QWORD PTR [rdi+280]
 	adox r12, rax
-	adcx r13, rbp
-	adox r13, rbp
+	adcx r13, rsi
+	adox r13, rsi
 	mov rdx, QWORD PTR [rdi+272]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r14, rax, QWORD PTR [rdi+280]
 	adcx r13, rax
-	adcx r14, rbp
-	xor ebp, ebp
+	adcx r14, rsi
+	xor esi, esi
 	mov rdx, QWORD PTR [rdi+256]
 	mulx rax, r8, rdx
 	adcx r9, r9
@@ -1163,10 +1163,10 @@ vg_x25519_adx:
 	mulx r15, rax, rdx
 	adcx r14, r14
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov edx, 38
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, r12
 	adox r8, rax
 	adcx r9, rcx
@@ -1178,8 +1178,8 @@ vg_x25519_adx:
 	adcx r11, rcx
 	mulx r12, rax, r15
 	adox r11, rax
-	adcx r12, rbp
-	adox r12, rbp
+	adcx r12, rsi
+	adox r12, rsi
 	shl r11, 1
 	adc r12, r12
 	shr r11, 1
@@ -1212,7 +1212,7 @@ vg_x25519_adx:
 	mov QWORD PTR [rdi+304], r10
 	mov QWORD PTR [rdi+312], r11
 	mov rdx, QWORD PTR [rdi+256]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r9, r8, QWORD PTR [rdi+224]
 	mulx r10, rax, QWORD PTR [rdi+232]
 	adcx r9, rax
@@ -1220,9 +1220,9 @@ vg_x25519_adx:
 	adcx r10, rax
 	mulx r12, rax, QWORD PTR [rdi+248]
 	adcx r11, rax
-	adcx r12, rbp
+	adcx r12, rsi
 	mov rdx, QWORD PTR [rdi+264]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+224]
 	adox r9, rax
 	adcx r10, rcx
@@ -1234,10 +1234,10 @@ vg_x25519_adx:
 	adcx r12, rcx
 	mulx r13, rax, QWORD PTR [rdi+248]
 	adox r12, rax
-	adcx r13, rbp
-	adox r13, rbp
+	adcx r13, rsi
+	adox r13, rsi
 	mov rdx, QWORD PTR [rdi+272]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+224]
 	adox r10, rax
 	adcx r11, rcx
@@ -1249,10 +1249,10 @@ vg_x25519_adx:
 	adcx r13, rcx
 	mulx r14, rax, QWORD PTR [rdi+248]
 	adox r13, rax
-	adcx r14, rbp
-	adox r14, rbp
+	adcx r14, rsi
+	adox r14, rsi
 	mov rdx, QWORD PTR [rdi+280]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+224]
 	adox r11, rax
 	adcx r12, rcx
@@ -1264,10 +1264,10 @@ vg_x25519_adx:
 	adcx r14, rcx
 	mulx r15, rax, QWORD PTR [rdi+248]
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov edx, 38
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, r12
 	adox r8, rax
 	adcx r9, rcx
@@ -1279,8 +1279,8 @@ vg_x25519_adx:
 	adcx r11, rcx
 	mulx r12, rax, r15
 	adox r11, rax
-	adcx r12, rbp
-	adox r12, rbp
+	adcx r12, rsi
+	adox r12, rsi
 	shl r11, 1
 	adc r12, r12
 	shr r11, 1
@@ -1298,7 +1298,7 @@ vg_x25519_adx:
 	mov r9, QWORD PTR [rdi+232]
 	mov r10, QWORD PTR [rdi+240]
 	mov r11, QWORD PTR [rdi+248]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+288]
 	adox r8, rax
 	adcx r9, rcx
@@ -1310,8 +1310,8 @@ vg_x25519_adx:
 	adcx r11, rcx
 	mulx r12, rax, QWORD PTR [rdi+312]
 	adox r11, rax
-	adcx r12, rbp
-	adox r12, rbp
+	adcx r12, rsi
+	adox r12, rsi
 	mov edx, 38
 	mulx rcx, rax, r12
 	add r8, rax
@@ -1326,7 +1326,7 @@ vg_x25519_adx:
 	mov QWORD PTR [rdi+240], r10
 	mov QWORD PTR [rdi+248], r11
 	mov rdx, QWORD PTR [rdi+224]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r9, r8, QWORD PTR [rdi+288]
 	mulx r10, rax, QWORD PTR [rdi+296]
 	adcx r9, rax
@@ -1334,9 +1334,9 @@ vg_x25519_adx:
 	adcx r10, rax
 	mulx r12, rax, QWORD PTR [rdi+312]
 	adcx r11, rax
-	adcx r12, rbp
+	adcx r12, rsi
 	mov rdx, QWORD PTR [rdi+232]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+288]
 	adox r9, rax
 	adcx r10, rcx
@@ -1348,10 +1348,10 @@ vg_x25519_adx:
 	adcx r12, rcx
 	mulx r13, rax, QWORD PTR [rdi+312]
 	adox r12, rax
-	adcx r13, rbp
-	adox r13, rbp
+	adcx r13, rsi
+	adox r13, rsi
 	mov rdx, QWORD PTR [rdi+240]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+288]
 	adox r10, rax
 	adcx r11, rcx
@@ -1363,10 +1363,10 @@ vg_x25519_adx:
 	adcx r13, rcx
 	mulx r14, rax, QWORD PTR [rdi+312]
 	adox r13, rax
-	adcx r14, rbp
-	adox r14, rbp
+	adcx r14, rsi
+	adox r14, rsi
 	mov rdx, QWORD PTR [rdi+248]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+288]
 	adox r11, rax
 	adcx r12, rcx
@@ -1378,10 +1378,10 @@ vg_x25519_adx:
 	adcx r14, rcx
 	mulx r15, rax, QWORD PTR [rdi+312]
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov edx, 38
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, r12
 	adox r8, rax
 	adcx r9, rcx
@@ -1393,8 +1393,8 @@ vg_x25519_adx:
 	adcx r11, rcx
 	mulx r12, rax, r15
 	adox r11, rax
-	adcx r12, rbp
-	adox r12, rbp
+	adcx r12, rsi
+	adox r12, rsi
 	shl r11, 1
 	adc r12, r12
 	shr r11, 1
@@ -1487,7 +1487,7 @@ vg_x25519_adx:
 	mov rbx, QWORD PTR [rdi+48]
 	call {vg_gf25519_r64_invert}
 	mov rdx, QWORD PTR [rdi+544]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r9, r8, QWORD PTR [rdi+96]
 	mulx r10, rax, QWORD PTR [rdi+104]
 	adcx r9, rax
@@ -1495,9 +1495,9 @@ vg_x25519_adx:
 	adcx r10, rax
 	mulx r12, rax, QWORD PTR [rdi+120]
 	adcx r11, rax
-	adcx r12, rbp
+	adcx r12, rsi
 	mov rdx, QWORD PTR [rdi+552]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+96]
 	adox r9, rax
 	adcx r10, rcx
@@ -1509,10 +1509,10 @@ vg_x25519_adx:
 	adcx r12, rcx
 	mulx r13, rax, QWORD PTR [rdi+120]
 	adox r12, rax
-	adcx r13, rbp
-	adox r13, rbp
+	adcx r13, rsi
+	adox r13, rsi
 	mov rdx, QWORD PTR [rdi+560]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+96]
 	adox r10, rax
 	adcx r11, rcx
@@ -1524,10 +1524,10 @@ vg_x25519_adx:
 	adcx r13, rcx
 	mulx r14, rax, QWORD PTR [rdi+120]
 	adox r13, rax
-	adcx r14, rbp
-	adox r14, rbp
+	adcx r14, rsi
+	adox r14, rsi
 	mov rdx, QWORD PTR [rdi+568]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+96]
 	adox r11, rax
 	adcx r12, rcx
@@ -1539,10 +1539,10 @@ vg_x25519_adx:
 	adcx r14, rcx
 	mulx r15, rax, QWORD PTR [rdi+120]
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov edx, 38
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, r12
 	adox r8, rax
 	adcx r9, rcx
@@ -1554,8 +1554,8 @@ vg_x25519_adx:
 	adcx r11, rcx
 	mulx r12, rax, r15
 	adox r11, rax
-	adcx r12, rbp
-	adox r12, rbp
+	adcx r12, rsi
+	adox r12, rsi
 	shl r11, 1
 	adc r12, r12
 	shr r11, 1

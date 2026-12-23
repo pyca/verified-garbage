@@ -226,7 +226,6 @@ vg_ec_p521_public_key_avx2:
 	mov rdx, QWORD PTR [rdi+2432]
 	sbb rdx, QWORD PTR [rdi+200]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+2368]
 	or rdx, QWORD PTR [rdi+2376]
 	or rdx, QWORD PTR [rdi+2384]
@@ -239,7 +238,7 @@ vg_ec_p521_public_key_avx2:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+3232]
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
@@ -258,6 +257,7 @@ vg_ec_p521_public_key_avx2:
 	mov rax, QWORD PTR [rdi+3232]
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+3232]
 	mov eax, 4
 	and rax, rcx
@@ -490,7 +490,6 @@ vg_ec_p521_public_key:
 	mov rdx, QWORD PTR [rdi+2432]
 	sbb rdx, QWORD PTR [rdi+200]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+2368]
 	or rdx, QWORD PTR [rdi+2376]
 	or rdx, QWORD PTR [rdi+2384]
@@ -503,7 +502,7 @@ vg_ec_p521_public_key:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+3232]
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
@@ -522,6 +521,7 @@ vg_ec_p521_public_key:
 	mov rax, QWORD PTR [rdi+3232]
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+3232]
 	mov eax, 4
 	and rax, rcx

@@ -90,10 +90,11 @@ structure TCombCfg where
   xyzzSfx : String := ""
 
 /-- The accumulators of the selection: `xmm0`, `xmm1`, …, sixteen bytes of the
-entry each. -/
+entry each, `xmm10` last: the curve functions keep their output's address there
+(`setupWith`), so a selection of at most 13 pieces leaves it alone. -/
 def selAcc (c : Nat) : XReg :=
-  [XReg.xmm0, .xmm1, .xmm2, .xmm3, .xmm4, .xmm5, .xmm6, .xmm7, .xmm8, .xmm9, .xmm10, .xmm11,
-    .xmm12, .xmm13].getD c .xmm0
+  [XReg.xmm0, .xmm1, .xmm2, .xmm3, .xmm4, .xmm5, .xmm6, .xmm7, .xmm8, .xmm9, .xmm11, .xmm12,
+    .xmm13, .xmm10].getD c .xmm0
 
 /-- `rcx = w (rbx)`, through `rax` and `rdx`. -/
 def winIndex (w : Nat) : List Instr :=

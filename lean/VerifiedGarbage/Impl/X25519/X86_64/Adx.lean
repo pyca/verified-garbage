@@ -23,7 +23,7 @@ halves through CF.
   folded, which costs five instructions rather than an addition's
   twenty-one.
 
-Both use the registers `rax`, `rcx`, `rdx`, `rbp` (zero, for the chains'
+Both use the registers `rax`, `rcx`, `rdx`, `rsi` (zero, for the chains'
 last carries) and `r8–r15`, and address memory only as `vg_x25519` does.
 -/
 
@@ -33,8 +33,8 @@ namespace VG.Impl.X25519.X86_64
 
 open VG.X86_64
 
-/-- `xor ebp, ebp`: `rbp = 0`, CF and OF clear. -/
-def clear : Instr := .alu32 .xor .rbp (.reg .rbp)
+/-- `xor esi, esi`: `rsi = 0`, CF and OF clear. -/
+def clear : Instr := .alu32 .xor .rsi (.reg .rsi)
 
 /-- `mulx y, rax, src`, `adcx x, rax`: `rdx · src` added at `x` through CF,
 its high half into `y`. -/
@@ -49,7 +49,7 @@ def madd (x y : Reg) (src : Src) : List Instr :=
 /-- `mulx y, rax, src`, `adox x, rax`, then both carries into `y`: `rdx · src`
 added at `x`, its high half and the carries into `y`. -/
 def maddLast (x y : Reg) (src : Src) : List Instr :=
-  [.mulx y .rax src, .adox x (.reg .rax), .adcx y (.reg .rbp), .adox y (.reg .rbp)]
+  [.mulx y .rax src, .adox x (.reg .rax), .adcx y (.reg .rsi), .adox y (.reg .rsi)]
 
 /-- `adcx x, x`, `adox x, s`: `x` doubled through CF, and `s` added through OF. -/
 def dblAdd (x s : Reg) : List Instr := [.adcx x (.reg x), .adox x (.reg s)]
@@ -58,7 +58,7 @@ def dblAdd (x s : Reg) : List Instr := [.adcx x (.reg x), .adox x (.reg s)]
 def rowX0 (a b : Nat) : List Instr :=
   [.mov .rdx (.mem (sc b)), clear, .mulx .r9 .r8 (.mem (sc a))] ++
     mulAcc .r9 .r10 (.mem (sc (a + 8))) ++ mulAcc .r10 .r11 (.mem (sc (a + 16))) ++
-    mulAcc .r11 .r12 (.mem (sc (a + 24))) ++ [.adcx .r12 (.reg .rbp)]
+    mulAcc .r11 .r12 (.mem (sc (a + 24))) ++ [.adcx .r12 (.reg .rsi)]
 
 /-- Row `i ≥ 1` of a product: `t[i..i+4] += a · b_i` (`t[i+4]` fresh), the
 low halves through OF and the high halves through CF. -/
@@ -87,7 +87,7 @@ def mulX (o a b : Nat) : List Instr :=
 def sqrA (a : Nat) : List Instr :=
   [.mov .rdx (.mem (sc a)), clear, .mulx .r10 .r9 (.mem (sc (a + 8)))] ++
     mulAcc .r10 .r11 (.mem (sc (a + 16))) ++ mulAcc .r11 .r12 (.mem (sc (a + 24))) ++
-    [.adcx .r12 (.reg .rbp)]
+    [.adcx .r12 (.reg .rsi)]
 
 /-- The products `a₁ a₂` and `a₁ a₃` added into `r11–r13`. -/
 def sqrB (a : Nat) : List Instr :=
@@ -97,7 +97,7 @@ def sqrB (a : Nat) : List Instr :=
 /-- The product `a₂ a₃` added into `r13–r14`. -/
 def sqrC (a : Nat) : List Instr :=
   [.mov .rdx (.mem (sc (a + 16))), clear] ++ mulAcc .r13 .r14 (.mem (sc (a + 24))) ++
-    [.adcx .r14 (.reg .rbp)]
+    [.adcx .r14 (.reg .rsi)]
 
 /-- The square of the word at `d` into `hi:lo`. -/
 def sqWord (d : Nat) (hi lo : Reg) : List Instr := [.mov .rdx (.mem (sc d)), .mulx hi lo (.reg .rdx)]
@@ -108,7 +108,7 @@ def sqrD (a : Nat) : List Instr :=
   [clear] ++ sqWord a .rax .r8 ++ dblAdd .r9 .rax ++
     sqWord (a + 8) .rcx .rax ++ dblAdd .r10 .rax ++ dblAdd .r11 .rcx ++
     sqWord (a + 16) .rcx .rax ++ dblAdd .r12 .rax ++ dblAdd .r13 .rcx ++
-    sqWord (a + 24) .r15 .rax ++ dblAdd .r14 .rax ++ [.adcx .r15 (.reg .rbp), .adox .r15 (.reg .rbp)]
+    sqWord (a + 24) .r15 .rax ++ dblAdd .r14 .rax ++ [.adcx .r15 (.reg .rsi), .adox .r15 (.reg .rsi)]
 
 /-- `[o] = [a]²`: the products `a_i a_j` (`i < j`) into `r9–r14`, then
 doubled while the squares are added, and reduced. -/

@@ -187,9 +187,9 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
   have hs := hS.scr
   have hn := hs.nowrap
   have hsz : size = 8192 := rfl
-  show WP isa (.seq (.block (Spill.saveCode .rdi mulBaseSavedP384Avx2)) (.seq (Impl.Fe48.X86_64.P384.Avx2.HComb4.comb p384s.MP').inlineAll
+  show WP isa (.seq (.block (Spill.saveCode .rdi mulBaseSavedP384Avx2 ++ [.movqR .rsi .xmm10])) (.seq (Impl.Fe48.X86_64.P384.Avx2.HComb4.comb p384s.MP').inlineAll
     (.block (Impl.Fe48.X86_64.P384.HComb.fix.flatMap p384s.hfixOne ++ Spill.restoreCode .rdi mulBaseSavedP384Avx2)))) s _
-  refine WP.seq (WP.mono_syms (Spill.save_ok .rdi mulBaseSavedP384Avx2 s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
+  refine WP.seq (WP.mono_syms (Spill.save_park_ok .rdi mulBaseSavedP384Avx2 .rsi .xmm10 s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
   · rw [hs.rdi]
     have := saved_atA q hq
     exact ⟨_, hs.wr, Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this])⟩
@@ -198,7 +198,7 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
     have := saved_atA q hq
     exact ⟨_, List.mem_singleton_self _, this.1, by dsimp only; omega_using [this], by dsimp only; omega_using []⟩
   have sv₁ : Spill.Saved s₁.mem base s.gpr mulBaseSavedP384Avx2 := m₁ ▸ Spill.saveMem_saved _ _ _ _ slotsA
-  have hs₁ : Scr s₁ base size := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
+  have hs₁ : Scr s₁ base size := ⟨by rw [g₁ _ (by decide)]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
   have F₁ := hS.fixed.unch hc.n10 hn (by unfold FixedOk; decide) U₁
   have hTM₁ := hTM.of_unch (s' := s₁) (by rw [rd₁, wr₁]) U₁ (by decide) hout
   have hlen : (tcombWordsCols 6 Impl.P384.hcomb64).length = 6144 := by decide +kernel
@@ -226,7 +226,7 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
     · have ap : 6128 ≤ w.1 ∨ w.1 + w.2 ≤ 6080 := (by decide : ∀ w ∈ fW4, 6128 ≤ w.1 ∨ w.1 + w.2 ≤ 6080) w hw
       omega_using [ap, this]
   have K₂₃ : KeepRegs (powClob 6) s₁ s₃ := K₂.trans (K₃.mono (by decide))
-  have rdi₃ : s₃.gpr .rdi = base := by rw [K₂₃.gpr _ (by decide), g₁, hs.rdi]
+  have rdi₃ : s₃.gpr .rdi = base := by rw [K₂₃.gpr _ (by decide), g₁ _ (by decide), hs.rdi]
   refine WP.mono_syms (Spill.restore_ok .rdi mulBaseSavedP384Avx2 s.gpr s₃ (by decide) (fun q hq => ?_) (by rw [rdi₃]; exact sv₃))
     fun s' ⟨gs, go, ms, rds, wrs⟩ sy' => ?_
   · rw [rdi₃, K₂₃.wr, wr₁]
@@ -236,7 +236,7 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
     by rw [ms]; exact M₂.unch U₃ (by decide) hn, by rw [ms]; exact L₃, fun h h' => ?_⟩
   · by_cases h : r ∈ mulBaseSavedP384Avx2.map Prod.fst
     · exact gs r h
-    · rw [go r h, K₂₃.gpr r hr, g₁]
+    · rw [go r h, K₂₃.gpr r hr, g₁ r (by rintro rfl; exact hr (by decide))]
   · have := R₃ h' (by
       by_cases e1 : kv p384s s₀ = Impl.Fe48.X86_64.P384.HComb.k1
       · exact .inr ⟨_, List.mem_cons_self .., e1.symm⟩
@@ -252,11 +252,17 @@ theorem sign_inlineOk_avx2 : signP384Avx2NoAdx.InlineOkN 4 = true := by lit_deci
 
 theorem sign_inlineAll_avx2 : (signP384Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = signP p384s mulBaseP384Avx2NoAdx.inlineAll := by kernel_rfl
 
+private theorem sign_parkP_avx2 : parkP (signP384Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
+private theorem sign_tailXP_avx2 : tailXP (signP384Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
 theorem sign_x86_avx2 (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
     (hI : InvSounds) (s : State)
     (hs : signX86_64S.pre s) :
     ∃ t s', Exec isa signP384Avx2NoAdx.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okP (p384s_ok hI).toBaseCfgOk hL (mulBaseAvx2_gMul hI hL hO) (preS_of hs)
+  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okV (p384s_ok hI).toBaseCfgOk hL (mulBaseAvx2_gMul hI hL hO)
+    (by have h := sign_parkP_avx2; rw [sign_inlineAll_avx2] at h; exact h)
+    (by have h := sign_tailXP_avx2; rw [sign_inlineAll_avx2] at h; exact h) (preS_of hs)
   replace he := SameRuns.of_joinCallsTo sign_inlineAll_avx2 _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_avx2
   have hmx : signP384Avx2NoAdx.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by

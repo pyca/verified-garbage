@@ -30,9 +30,19 @@ instructions from a few taints, whose steps the kernel evaluates once:
 namespace VG.X86_64
 
 /-- `Instr.norm`, as a `match`. -/
+def VOp.normF (o : VOp) : Instr :=
+  match o with
+  | .vzeroupper => .vop .vzeroupper
+  | o => match o.dst? with
+    | some d => .vop (.vmovdqa .l256 d .xmm0)
+    | none => .eop (.vpbroadcastq (.lo .xmm0) (.lo .xmm0))
+
 def Instr.normF : Instr → Instr
-  | .vop _ | .zop _ | .eop _ | .e5op _ => .eop (.vpbroadcastq (.lo .xmm0) (.lo .xmm0))
-  | .vmovdquLoad _ _ m | .vbroadcasti128 _ m | .vmovqLoad _ m | .vpbroadcastqLoad _ m | .vbinLoad _ _ _ _ m | .vmovdqu32Load _ m
+  | .vop o => o.normF
+  | .zop _ | .eop _ | .e5op _ => .eop (.vpbroadcastq (.lo .xmm0) (.lo .xmm0))
+  | .vmovdquLoad _ d m | .vbroadcasti128 d m | .vmovqLoad d m | .vpbroadcastqLoad d m | .vbinLoad _ _ d _ m =>
+    .vmovdquLoad .l256 d m.erase
+  | .vmovdqu32Load _ m
   | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .zbcst _ _ _ m | .vpbroadcastdZ _ m | .vmovshdupLoad _ m | .zbcstd _ _ _ m
   | .vpmadd52Load _ _ _ m | .evLoad _ m | .evMadd52Load _ _ _ m | .evBroadcastLoad _ m
   | .e5InsertLoad _ _ m _ | .e5Load _ m | .e5Broadcast _ m => .evLoad (.lo .xmm0) m.erase
@@ -43,7 +53,9 @@ def Instr.normF : Instr → Instr
 /-- An instruction on which `taint` makes the same step, from a taint that
 knows no region bases and no public slots, with nothing left of what the
 step does not read: one instruction for those that only write vector
-registers, a load with its displacement zeroed for the vector loads,
+registers (one that writes the same register for an AVX operation that writes
+one), a load with its displacement zeroed for the vector loads (into the same
+register for the AVX loads),
 `ldmxcsr` at the address with its displacement zeroed for the stores,
 `Instr.erase` of the others. Its cases are closed (`inline_match%`), for the
 kernel, which evaluates it at every instruction of the code. -/
@@ -85,6 +97,7 @@ theorem stepKD_normF (h : Plain τ) (i : Instr) : stepKD τ i.normF = stepKD τ 
   have key : i.normF = i.erase ∨ stepKD τ i.normF = stepKD τ i := by
     cases i with
     | vmovdquStore l m r => cases l <;> exact .inr (st _ _ _)
+    | vop o => exact .inr (by cases o <;> rfl)
     | _ => first
       | exact .inl rfl
       | exact .inr rfl
@@ -113,6 +126,7 @@ theorem stepKD_slots_nil (h : Plain τ) {i : Instr} {τ' : T} (e : stepKD τ i =
     · cases e
     · exact st' (σ := { τ with kregs := τ.kregs.insert .k1 }) h e
   | xop op => cases op <;> (cases e; exact hs)
+  | vop o => cases e; rw [vopT_slots]; exact hs
   | push _ | callr _ | callm _ | pop _ _ | subRsp _ | addRsp _ | allocDyn _ _ _ | freeDyn
   | vpcompressw _ _ _ => cases e
   | _ => first

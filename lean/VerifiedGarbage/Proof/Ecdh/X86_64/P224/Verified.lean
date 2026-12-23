@@ -168,10 +168,13 @@ theorem post_of {s s' : State} (h : EPost p224 s s') : ecdhX86_64.post s s' := b
 
 theorem ecdh_inlineOk : exchangeP224.InlineOk = true := by lit_decide
 
+/-- The code after the setup keeps `xmm10`, where it keeps `out` (`exchangeTailX`). -/
+private theorem ecdh_tailX : exchangeTailX exchangeP224.inline = true := by lit_decide
+
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds)
     (s : State) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa exchangeP224.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := exchange_ok (p224_ok hI) hL (pre_of hs)
+  obtain ⟨t, s', he, hsv, hpost⟩ := exchange_ok (p224_ok hI) hL (pre_of hs) (hx := ecdh_tailX)
   have hsp := Code.clobbers_rsp_of_inlineOk ecdh_inlineOk
   have F := (Exec.regions he (Code.noCalls_inline ecdh_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, hro, hrs, -, -⟩ := hs

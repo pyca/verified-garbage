@@ -53,11 +53,11 @@ theorem xorzero_ok (s : State) (t : Reg) :
 theorem mulRow_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {ts : List Reg}
     {d : Nat} (hd : d + 8 * ts.length ≤ size) (hf : Fresh ts) :
     WP isa (.block (mulRow ts d)) s fun s' =>
-      regsVal s' ts + 2 ^ (64 * ts.length) * (s'.gpr .rbp).toNat =
+      regsVal s' ts + 2 ^ (64 * ts.length) * (s'.gpr .rsi).toNat =
         regsVal s ts + (s.gpr .rcx).toNat * wordsVal s.mem base d ts.length ∧
-      Keeps (.rbp :: .rax :: .rdx :: ts) s s' := by
+      Keeps (.rsi :: .rax :: .rdx :: ts) s s' := by
   rw [mulRow, ← List.singleton_append, WP.block_append_iff]
-  refine WP.mono (xorzero_ok s .rbp) fun s₁ ⟨b₁, k₁⟩ => ?_
+  refine WP.mono (xorzero_ok s .rsi) fun s₁ ⟨b₁, k₁⟩ => ?_
   refine WP.mono (mulSteps_ok ts (hs.of_keeps k₁ (by decide)) hd hf) fun s₂ ⟨e₂, k₂⟩ => ?_
   have hR : regsVal s₁ ts = regsVal s ts := regsVal_congr fun q hq => k₁.1 q (by
     simp only [List.mem_cons, List.not_mem_nil, or_false]; exact (hf.2 q hq).2.2.2.1)
@@ -68,9 +68,9 @@ theorem mulRow_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
 theorem mulRowL_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {ts : List Reg}
     {d : Nat} (hd : d + 8 * ts.length ≤ size) (hf : Fresh ts) :
     WP isa (.block (mulRowL ts d)) s fun s' =>
-      regsVal s' ts + 2 ^ (64 * ts.length) * (s'.gpr .rbp).toNat =
+      regsVal s' ts + 2 ^ (64 * ts.length) * (s'.gpr .rsi).toNat =
         regsVal s ts + (s.gpr .rcx).toNat * wordsVal s.mem base d ts.length ∧
-      Keeps (.rbp :: .rax :: .rdx :: ts) s s' := by
+      Keeps (.rsi :: .rax :: .rdx :: ts) s s' := by
   match ts, hd, hf with
   | [], _, _ =>
     apply WP.of_runBlock
@@ -96,28 +96,28 @@ theorem mulRowL_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     rw [show (s.gpr .rcx).toNat * ((word s.mem base d).toNat + 2 ^ 64 * wordsVal s.mem base (d + 8) ts.length) =
         (s.gpr .rcx).toNat * (word s.mem base d).toNat +
           2 ^ 64 * ((s.gpr .rcx).toNat * wordsVal s.mem base (d + 8) ts.length) by
-      rw [Nat.mul_add, Nat.mul_left_comm], show 2 ^ 64 * 2 ^ (64 * ts.length) * (s₂.gpr .rbp).toNat =
-        2 ^ 64 * (2 ^ (64 * ts.length) * (s₂.gpr .rbp).toNat) from Nat.mul_assoc _ _ _]
+      rw [Nat.mul_add, Nat.mul_left_comm], show 2 ^ 64 * 2 ^ (64 * ts.length) * (s₂.gpr .rsi).toNat =
+        2 ^ 64 * (2 ^ (64 * ts.length) * (s₂.gpr .rsi).toNat) from Nat.mul_assoc _ _ _]
     omega_arith
 
 /-- A row, by `mulRowL` or `mulRow`. -/
 theorem mulRowB_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {ts : List Reg}
     {d : Nat} (late : Bool) (hd : d + 8 * ts.length ≤ size) (hf : Fresh ts) :
     WP isa (.block (mulRowB late ts d)) s fun s' =>
-      regsVal s' ts + 2 ^ (64 * ts.length) * (s'.gpr .rbp).toNat =
+      regsVal s' ts + 2 ^ (64 * ts.length) * (s'.gpr .rsi).toNat =
         regsVal s ts + (s.gpr .rcx).toNat * wordsVal s.mem base d ts.length ∧
-      Keeps (.rbp :: .rax :: .rdx :: ts) s s' := by
+      Keeps (.rsi :: .rax :: .rdx :: ts) s s' := by
   cases late
   · exact mulRow_ok hs hd hf
   · exact mulRowL_ok hs hd hf
 
-/-- The carry word `rbp` into `tn` and its carry into `tn1`, if that does not
+/-- The carry word `rsi` into `tn` and its carry into `tn1`, if that does not
 overflow. -/
 theorem carryUp_ok (s : State) {tn tn1 : Reg} (h1 : tn ≠ tn1)
-    (hb : (s.gpr tn).toNat + 2 ^ 64 * (s.gpr tn1).toNat + (s.gpr .rbp).toNat < 2 ^ 128) :
+    (hb : (s.gpr tn).toNat + 2 ^ 64 * (s.gpr tn1).toNat + (s.gpr .rsi).toNat < 2 ^ 128) :
     WP isa (.block (carryUp tn tn1)) s fun s' =>
       (s'.gpr tn).toNat + 2 ^ 64 * (s'.gpr tn1).toNat =
-        (s.gpr tn).toNat + 2 ^ 64 * (s.gpr tn1).toNat + (s.gpr .rbp).toNat ∧
+        (s.gpr tn).toNat + 2 ^ 64 * (s.gpr tn1).toNat + (s.gpr .rsi).toNat ∧
       Keeps [tn, tn1] s s' := by
   apply WP.of_runBlock
   simp only [carryUp, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu,
@@ -125,17 +125,17 @@ theorem carryUp_ok (s : State) {tn tn1 : Reg} (h1 : tn ≠ tn1)
     RegUpd.cf_arithFlags, RegUpd.cf_setReg, ite_true, ite_false, h1, Ne.symm h1,
     Option.some.injEq, exists_eq_left', se0]
   refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
-  · have e0 := add_carry (s.gpr tn) (s.gpr .rbp)
-    have e1 := adc_carry (s.gpr tn1) 0 (decide (2 ^ 64 ≤ (s.gpr tn).toNat + (s.gpr .rbp).toNat))
+  · have e0 := add_carry (s.gpr tn) (s.gpr .rsi)
+    have e1 := adc_carry (s.gpr tn1) 0 (decide (2 ^ 64 ≤ (s.gpr tn).toNat + (s.gpr .rsi).toNat))
     have hz : (0 : BitVec 64).toNat = 0 := rfl
     rw [hz, Nat.add_zero] at e1
     have := (s.gpr tn1 + 0 + (BitVec.ofBool (decide (2 ^ 64 ≤ (s.gpr tn).toNat +
-      (s.gpr .rbp).toNat))).setWidth 64).isLt
+      (s.gpr .rsi).toNat))).setWidth 64).isLt
     have := Bool.toNat_le (decide (2 ^ 64 ≤ (s.gpr tn1).toNat +
-      (decide (2 ^ 64 ≤ (s.gpr tn).toNat + (s.gpr .rbp).toNat)).toNat))
+      (decide (2 ^ 64 ≤ (s.gpr tn).toNat + (s.gpr .rsi).toNat)).toNat))
     have hc : (decide (2 ^ 64 ≤ (s.gpr tn1).toNat +
-      (decide (2 ^ 64 ≤ (s.gpr tn).toNat + (s.gpr .rbp).toNat)).toNat)).toNat = 0 := by
-      have := Bool.toNat_le (decide (2 ^ 64 ≤ (s.gpr tn).toNat + (s.gpr .rbp).toNat))
+      (decide (2 ^ 64 ≤ (s.gpr tn).toNat + (s.gpr .rsi).toNat)).toNat)).toNat = 0 := by
+      have := Bool.toNat_le (decide (2 ^ 64 ≤ (s.gpr tn).toNat + (s.gpr .rsi).toNat))
       omega_using [hb, e0, e1]
     omega_using [hb, e0, e1]
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr

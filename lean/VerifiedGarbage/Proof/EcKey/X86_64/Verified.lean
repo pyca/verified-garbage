@@ -149,10 +149,10 @@ theorem pk_x86_of {c : Cfg} {code : Prog isa} (hc : CfgOk c) (hL : Weierstrass.L
     (hmb : MulBaseOkI c)
     (hpre : ∀ s, pkX86_64.pre s → PkPre c s) (hpost : ∀ s s', PkPost c s s' → pkX86_64.post s s')
     (hcode : code.inlineAll = publicKeyI c)
-    (hnc : code.InlineOkN 2 = true) (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true) (s : State)
-    (hs : pkX86_64.pre s) :
+    (hnc : code.InlineOkN 2 = true) (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true)
+    (hx : pkTailX code.inlineAll = true) (s : State) (hs : pkX86_64.pre s) :
     ∃ t s', Exec isa code.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost'⟩ := publicKey_okI hc.toBaseCfgOk hL hT (hpre s hs) hmb
+  obtain ⟨t, s', he, hsv, hpost'⟩ := publicKey_okI hc.toBaseCfgOk hL hT (hpre s hs) hmb (hcode ▸ hx)
   rw [← hcode] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN hnc
   have F := (Exec.regions he (Code.noCalls_inlineAll hnc)).2.2
@@ -197,7 +197,7 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.P256.curve)
     pk_inlineOk (by
       rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [loadsMxcsr_erase]]
       show publicKeyP256Erased.allInstrs _ = true
-      lit_decide) s hs
+      lit_decide) (by lit_decide) s hs
 
 
 theorem pk_ct : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyP256 :=

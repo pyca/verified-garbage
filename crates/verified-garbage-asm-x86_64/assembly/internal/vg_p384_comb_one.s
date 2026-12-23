@@ -20,7 +20,6 @@ vg_p384_comb_one:
 	movq xmm12, rax
 	mov eax, 2
 	movq xmm13, rax
-	pshufd xmm14, xmm13, 0
 	punpckldq xmm12, xmm13
 	pshufd xmm12, xmm12, 80
 	movdqu XMMWORD PTR [rdi+2008], xmm12

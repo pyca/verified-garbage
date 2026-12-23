@@ -19,7 +19,7 @@ section
 /-!
 # Montgomery arithmetic on x86-64: a round with BMI2 and ADX
 
-A row `ts += rdx · [d]` (`rowX`) is `xor ebp, ebp`, then for each word the
+A row `ts += rdx · [d]` (`rowX`) is `xor esi, esi`, then for each word the
 product's low half added through OF and its high half through CF (`madd`,
 X25519's step, `madd_ok`), then the carries left (`carriesX`). `maddSteps_ok`
 states what the products give, the two carries out pending, by induction
@@ -40,9 +40,9 @@ theorem madd_eq (x y : Reg) (src : Src) :
 
 theorem clearX_eq : clearX = Impl.X25519.X86_64.clear := rfl
 
-/-- `adox x, rbp` with `rbp = 0`: the carry OF added into `x`. -/
-theorem carryO_ok (s : State) {x : Reg} {o : Bool} (ho : s.of = some o) (hz : s.gpr .rbp = 0) :
-    WP isa (.block [.adox x (.reg .rbp)]) s fun s' =>
+/-- `adox x, rsi` with `rsi = 0`: the carry OF added into `x`. -/
+theorem carryO_ok (s : State) {x : Reg} {o : Bool} (ho : s.of = some o) (hz : s.gpr .rsi = 0) :
+    WP isa (.block [.adox x (.reg .rsi)]) s fun s' =>
       ∃ o', s'.of = some o' ∧ s'.cf = s.cf ∧
         (s'.gpr x).toNat + 2 ^ 64 * o'.toNat = (s.gpr x).toNat + o.toNat ∧ Keeps [x] s s' := by
   apply WP.of_runBlock
@@ -118,7 +118,7 @@ theorem rowX_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {L
     WP isa (.block (rowX L.length (L ++ [tn, tn1]) d)) s fun s' =>
       regsVal s' (L ++ [tn, tn1]) = regsVal s (L ++ [tn, tn1]) +
         (s.gpr .rdx).toNat * wordsVal s.mem base d L.length ∧
-      Keeps (.rbp :: .rcx :: .rax :: (L ++ [tn, tn1])) s s' := by
+      Keeps (.rsi :: .rcx :: .rax :: (L ++ [tn, tn1])) s s' := by
   have ht : (L ++ [tn, tn1]).take (L.length + 1) = L ++ [tn] := by
     clear hf hb hd
     induction L with
@@ -136,18 +136,18 @@ theorem rowX_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {L
   rw [rowX, hg0, hg1, ← List.singleton_append, WP.block_append_iff, WP.block_append_iff, clearX_eq]
   refine WP.mono (clear_ok s) fun s₁ ⟨z₁, cf₁, of₁, k₁⟩ => ?_
   have hs₁ := hs.of_keeps k₁ (by decide)
-  have g₁ : ∀ q, q ≠ .rbp → s₁.gpr q = s.gpr q := fun q h => k₁.1 q (by simpa using h)
+  have g₁ : ∀ q, q ≠ .rsi → s₁.gpr q = s.gpr q := fun q h => k₁.1 q (by simpa using h)
   refine WP.mono (maddSteps_ok L.length (L ++ [tn, tn1]) hs₁ hd (by simp) hf.toX cf₁ of₁)
     fun s₂ ⟨c', o', cf₂, of₂, e₂, k₂⟩ => ?_
   rw [ht] at e₂ k₂
   have g₂ : ∀ q, q ≠ .rcx → q ≠ .rax → q ∉ L → q ≠ tn → s₂.gpr q = s₁.gpr q := fun q h1 h2 h3 h4 =>
     k₂.1 q (by simp only [List.mem_cons, List.mem_append, List.not_mem_nil, or_false, not_or]; exact ⟨h1, h2, h3, h4⟩)
-  have z₂ : s₂.gpr .rbp = 0 := by
-    rw [g₂ .rbp (by decide) (by decide) (fun h => (hf.2 _ (List.mem_append_left _ h)).2.2.2.1 rfl)
+  have z₂ : s₂.gpr .rsi = 0 := by
+    rw [g₂ .rsi (by decide) (by decide) (fun h => (hf.2 _ (List.mem_append_left _ h)).2.2.2.1 rfl)
       (Ne.symm fn.2.2.2.1), z₁]
   rw [carriesX, ← List.singleton_append, WP.block_append_iff]
   refine WP.mono (carryO_ok s₂ of₂ z₂) fun s₃ ⟨o₃, of₃, cf₃, e₃, k₃⟩ => ?_
-  have z₃ : s₃.gpr .rbp = 0 := by rw [k₃.1 .rbp (by simpa using Ne.symm fn.2.2.2.1), z₂]
+  have z₃ : s₃.gpr .rsi = 0 := by rw [k₃.1 .rsi (by simpa using Ne.symm fn.2.2.2.1), z₂]
   refine WP.mono (carries_ok s₃ (cf₃.trans cf₂) of₃ z₃ fn1.2.2.2.1) fun s₄ ⟨c₄, o₄, cf₄, of₄, e₄, k₄⟩ => ⟨?_, ?_⟩
   · -- The words of `L`, `tn` and `tn1` through the steps.
     have hL : regsVal s₄ L = regsVal s₂ L := regsVal_congr fun q hq => by
@@ -204,7 +204,7 @@ theorem redGenX_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     (hT : regsVal s (wins M.n i) < 2 * m + (2 ^ 64 - 1) * m) :
     WP isa (.block (([.movImm64 .rdx M.minv, .imul .rdx (win M.n i 0)] : List Instr) ++ rowX M.n (wins M.n i) M.mo)) s fun s' =>
       (∃ u, u < 2 ^ 64 ∧ 2 ^ 64 * regsVal s' (wins M.n (i + 1)) = regsVal s (wins M.n i) + u * m) ∧
-      Keeps (.rax :: .rcx :: .rdx :: .rbp :: wins M.n i) s s' := by
+      Keeps (.rax :: .rcx :: .rdx :: .rsi :: wins M.n i) s s' := by
   have hW := wins_split M.n i
   have hf : Fresh ((List.range M.n).map (win M.n i) ++ [win M.n i M.n, win M.n i (M.n + 1)]) :=
     hW ▸ fresh_wins hn i
@@ -256,7 +256,7 @@ theorem roundX_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
       (∃ u, 2 ^ 64 * regsVal s' (wins M.n (i + 1)) = regsVal s (wins M.n i) +
         (word s.mem base (a + 8 * i)).toNat * wordsVal s.mem base b M.n + u * m) ∧
       regsVal s' (wins M.n (i + 1)) < 2 * m ∧
-      Keeps (.rax :: .rcx :: .rdx :: .rbp :: wins M.n i) s s' := by
+      Keeps (.rax :: .rcx :: .rdx :: .rsi :: wins M.n i) s s' := by
   have hW := wins_split M.n i
   have hf : Fresh ((List.range M.n).map (win M.n i) ++ [win M.n i M.n, win M.n i (M.n + 1)]) :=
     hW ▸ fresh_wins hn i
@@ -287,7 +287,7 @@ theorem roundX_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
     · exact absurd h (by decide)
     · exact (fresh_wins hn i).2 _ h |>.2.2.2.2 rfl)
   have hmem : s₂.mem = s.mem := by rw [k₂.2.1, k₁.2.1]
-  have k₁₂ : Keeps (.rax :: .rcx :: .rdx :: .rbp :: wins M.n i) s s₂ :=
+  have k₁₂ : Keeps (.rax :: .rcx :: .rdx :: .rsi :: wins M.n i) s s₂ :=
     (k₁.mono (by sub_regs)).trans (k₂.mono (by sub_regs))
   -- From `2⁶⁴ T' = T + a_i B + u m` for a word `u`.
   have fin : ∀ {s' : State} (u : Nat), u < 2 ^ 64 →
@@ -328,7 +328,7 @@ theorem round_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
       (∃ u, 2 ^ 64 * regsVal s' (wins M.n (i + 1)) = regsVal s (wins M.n i) +
         (word s.mem base (a + 8 * i)).toNat * wordsVal s.mem base b M.n + u * m) ∧
       regsVal s' (wins M.n (i + 1)) < 2 * m ∧
-      Keeps (.rax :: .rcx :: .rdx :: .rbp :: wins M.n i) s s' := by
+      Keeps (.rax :: .rcx :: .rdx :: .rsi :: wins M.n i) s s' := by
   unfold round; split
   · exact roundX_ok hs hn ha hb hmo hm hinv hok hB hT
   · exact roundM_ok hs hn ha hb hmo hm hinv hok hB hT
@@ -378,7 +378,7 @@ theorem wins_sub_acc_lt : ∀ n < 7, ∀ i < n + 2, ∀ r ∈ wins n i, r ∈ ac
 theorem wins_sub_acc {n : Nat} (hn : n < 7) (i : Nat) : ∀ r ∈ wins n i, r ∈ acc n := by
   rw [wins_mod]; exact wins_sub_acc_lt n hn _ (Nat.mod_lt _ (by omega_using []))
 
-theorem acc_regs_lt : ∀ n < 7, ∀ r ∈ acc n, r ≠ .rax ∧ r ≠ .rcx ∧ r ≠ .rdx ∧ r ≠ .rbp ∧ r ≠ .rdi := by
+theorem acc_regs_lt : ∀ n < 7, ∀ r ∈ acc n, r ≠ .rax ∧ r ≠ .rcx ∧ r ≠ .rdx ∧ r ≠ .rsi ∧ r ≠ .rdi := by
   decide +kernel
 
 /-- `k` rounds, from a cleared accumulator. -/
@@ -392,7 +392,7 @@ theorem rounds_ok {M : Mod} (hn : M.n < 7) {a b m size : Nat}
         (∃ U, 2 ^ (64 * k) * regsVal s' (wins M.n k) =
           wordsVal s.mem base a k * wordsVal s.mem base b M.n + U * m) ∧
         regsVal s' (wins M.n k) < 2 * m ∧
-        Keeps (.rax :: .rcx :: .rdx :: .rbp :: acc M.n) s s'
+        Keeps (.rax :: .rcx :: .rdx :: .rsi :: acc M.n) s s'
   | 0, _, s, _, _, _, hB, h0 => WP.block_nil ⟨⟨0, by simp [h0, wordsVal]⟩, by rw [h0]; omega_using [hB],
       fun _ _ => rfl, rfl, rfl, rfl⟩
   | k + 1, hk, s, base, hs, hm, hB, h0 => by

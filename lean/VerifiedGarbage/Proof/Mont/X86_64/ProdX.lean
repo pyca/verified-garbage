@@ -58,7 +58,7 @@ theorem redRoundX_ok (s : State) {t w1 w2 w3 : Reg} {k m : Nat} (hk : 0 < k ∧ 
     (hm : 2 ^ 64 * (2 ^ k + 2 ^ 128 * (2 ^ 64 - 2 ^ k + 1)) = m + 1) (hf : Fresh [t, w1, w2, w3]) :
     WP isa (.block (redRoundX k t w1 w2 w3)) s fun s' =>
       2 ^ 64 * regsVal s' [w1, w2, w3, t] = regsVal s [t, w1, w2, w3] + (s.gpr t).toNat * m ∧
-        Keeps [.rax, .rcx, .rdx, .rbp, t, w1, w2, w3] s s' := by
+        Keeps [.rax, .rcx, .rdx, .rsi, t, w1, w2, w3] s s' := by
   obtain ⟨ht, ta, tc, td, tb, -⟩ := hf.head
   obtain ⟨h1, a1, c1, d1, b1, -⟩ := hf.tail.head
   obtain ⟨h2, a2, c2, d2, b2, -⟩ := hf.tail.tail.head
@@ -171,7 +171,7 @@ theorem mulRX_eq (M : Mod) (k o a b : Nat) : mulRX M k o a b =
 
 /-- The registers `redRX`, `mulRX` and `sqrRX` change. -/
 abbrev sqrClob : List Reg :=
-  [.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
+  [.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
 
 /-- X25519's four words are `wordsVal`'s. -/
 theorem fe_wordsVal (m : Mem) (base : Addr) (a : Nat) :
@@ -224,7 +224,7 @@ theorem redRX_ok {s₁ : State} {base : Addr} {size : Nat} (hs₁ : Scr s₁ bas
   rw [WP.block_append_iff]
   refine WP.mono (redRoundX_ok s₄ ⟨hk1, hk2⟩ hW (t := .r11) (w1 := .r8) (w2 := .r9) (w3 := .r10)
     ⟨by decide, by decide⟩) fun s₅ ⟨e₅, k₅⟩ => ?_
-  have k₂₅ : Keeps [.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11] s₁ s₅ :=
+  have k₂₅ : Keeps [.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11] s₁ s₅ :=
     ((k₂.trans (k₃.mono (by sub_regs))).trans (k₄.mono (by sub_regs))).trans (k₅.mono (by sub_regs))
   have hs₅ := hs₁.of_keeps k₂₅ (by decide)
   -- The high half added.

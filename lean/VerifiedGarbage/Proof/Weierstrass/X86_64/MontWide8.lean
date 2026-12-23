@@ -26,7 +26,7 @@ section
 `mulFnN` (`Impl/Weierstrass/X86_64/Mont.lean`) keeps the words at `fnMoN` in
 `xmm6`–`xmm14` (`saveSteps_ok`), stores `n` there (`setConst`), then runs the
 inline product by columns `mulF` relocated: its operands at the markers read
-through `rbx = ws + a`, `rbp = ws + b` and `rsi = ws + o`. With those
+through `rbx = ws + a`, `r12 = ws + b` and `rsi = ws + o`. With those
 registers so (`PtrsAt`), the relocated code runs as the inline code at the
 offsets `a`, `b` and `o` (`wp_unptr`, `mulF_reloc`), whose proof then applies
 (`mulF_ok`), `n` now in memory. It puts the words back (`restoreSteps_ok`),
@@ -51,18 +51,18 @@ theorem n521_lt : n521 < 2 ^ (64 * 9) := by decide +kernel
 
 theorem mulF_reloc (o a b : Nat) :
     (mulF fnModN mO mA mB).map
-        (Instr.mapMem (unptr [(.rbx, a), (.rbp, b), (.rsi, o)] ∘ relocTo [(mA, .rbx), (mB, .rbp), (mO, .rsi)])) =
+        (Instr.mapMem (unptr [(.rbx, a), (.r12, b), (.rsi, o)] ∘ relocTo [(mA, .rbx), (mB, .r12), (mO, .rsi)])) =
       mulF fnModN o a b := by
   kernel_rfl
 
 theorem mulN_keeps :
-    (reloc [(mA, .rbx), (mB, .rbp), (mO, .rsi)] (mulF fnModN mO mA mB)).all
-      (keepsPtrs [.rbx, .rbp, .rsi]) = true := by
+    (reloc [(mA, .rbx), (mB, .r12), (mO, .rsi)] (mulF fnModN mO mA mB)).all
+      (keepsPtrs [.rbx, .r12, .rsi]) = true := by
   decide +kernel
 
 theorem storeN_scal : scalCode (.block storeN) = true := by decide +kernel
 
-theorem mulFR_scal : scalCode (.block (reloc [(mA, .rbx), (mB, .rbp), (mO, .rsi)] (mulF fnModN mO mA mB))) = true := by
+theorem mulFR_scal : scalCode (.block (reloc [(mA, .rbx), (mB, .r12), (mO, .rsi)] (mulF fnModN mO mA mB))) = true := by
   decide +kernel
 
 /-- The modulus of the product, as `mulF` takes it, once stored. -/
@@ -76,10 +76,10 @@ theorem modOkN {Z : Nat} (hZ : 4096 ≤ Z) {mem : Mem} {base : Addr} (hv : words
   inv := by decide +kernel
   red := by decide +kernel
 
-/-- `rbp = rcx`, `rsi += rdi`. -/
+/-- `r12 = rcx`, `rsi += rdi`. -/
 theorem ptrsN_ok (s : State) :
-    WP isa (.block [.mov .rbp (.reg .rcx), .alu .add .rsi (.reg .rdi)]) s fun s' =>
-      s'.gpr .rbp = s.gpr .rcx ∧ s'.gpr .rsi = s.gpr .rdi + s.gpr .rsi ∧ Keeps [.rbp, .rsi] s s' ∧
+    WP isa (.block [.mov .r12 (.reg .rcx), .alu .add .rsi (.reg .rdi)]) s fun s' =>
+      s'.gpr .r12 = s.gpr .rcx ∧ s'.gpr .rsi = s.gpr .rdi + s.gpr .rsi ∧ Keeps [.r12, .rsi] s s' ∧
         s'.xmm = s.xmm := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu, Option.bind_some,
@@ -180,7 +180,7 @@ theorem mulN_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) (hZ : 40
     (hsi : s.gpr .rsi = BitVec.ofNat 64 o)
     (ho : Arg9 Z o) (ha : Arg9 Z a) (hb : Arg9 Z b) (hB : wordsVal s.mem base b 9 < n521) :
     WP isa (.block mulN) s fun s' =>
-      KeepRegs (.rbp :: .rsi :: clob 9) s s' ∧
+      KeepRegs (.r12 :: .rsi :: clob 9) s s' ∧
       (∀ x, (ofs base x < o ∨ o + 72 ≤ ofs base x) → (ofs base x < fnTmp ∨ 4096 ≤ ofs base x) →
         s'.mem x = s.mem x) ∧
       (∀ x, (∀ i < 9, x ≠ keepX i) → s'.xmm x = s.xmm x) ∧
@@ -210,7 +210,7 @@ theorem mulN_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) (hZ : 40
       rw [List.mem_singleton.mp hw]; dsimp only; rw [fnMoN_eq]; omega_using [hx]) (by omega_using [hz, hnw]), m₁', hm₁]
   have g₂ : ∀ r, r ≠ .rax → s₂.gpr r = s₁.gpr r := fun r hr => by
     rw [k₂.gpr r (by simpa using hr), k₁'.gpr r (by simpa using hr)]
-  have hp₂ : PtrsAt [(.rbx, a), (.rbp, b), (.rsi, o)] s₂ := .three
+  have hp₂ : PtrsAt [(.rbx, a), (.r12, b), (.rsi, o)] s₂ := .three
     (by rw [g₂ _ (by decide), k₁.1 _ (by decide), hbx, hs₂.rdi])
     (by rw [g₂ _ (by decide), bp₁, hcx, hs₂.rdi])
     (by rw [g₂ _ (by decide), si₁, hsi, hs.rdi, hs₂.rdi])
@@ -221,7 +221,7 @@ theorem mulN_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) (hZ : 40
     (by simp only [fnModN]; rw [far b hb]; exact hB)
   rw [← mulF_reloc, ← reloc_unptr] at w₃
   rw [WP.block_append_iff]
-  refine WP.mono (WP.vecKeep mulFR_scal (wp_unptr (rs := [.rbx, .rbp, .rsi]) (by simp) _ mulN_keeps hp₂ w₃))
+  refine WP.mono (WP.vecKeep mulFR_scal (wp_unptr (rs := [.rbx, .r12, .rsi]) (by simp) _ mulN_keeps hp₂ w₃))
     fun s₃ ⟨⟨k₃, lt₃, e₃⟩, x₃, _⟩ => ?_
   simp only [show fnModN.n = 9 from rfl] at k₃ lt₃ e₃
   have hs₃ : Scr s₃ base Z := ⟨(k₃.gpr _ (by decide)).trans hs₂.rdi, k₃.wr ▸ hs₂.wr, hnw⟩
@@ -276,22 +276,22 @@ theorem mulFnN_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) (hZ : 
   have hQ : (2 : Nat) ^ (64 * 9) = (2 ^ 64) ^ 9 := Nat.pow_mul 2 64 9
   refine WP.seq (WP.mono (mulN_ok hs₁ hZ bx₁ cx₁ si₁ ho ha hb (by rw [m₁]; exact hB))
     fun s₂ ⟨k₂, O₂, xm₂, lt₂, e₂⟩ => ?_)
-  have xk : ∀ x, x ∈ [XReg.xmm0, .xmm1, .xmm2, .xmm3, .xmm4, .xmm5] → s₂.xmm x = s₁.xmm x := fun x hx =>
+  have xk : ∀ x, x ∈ [XReg.xmm0, .xmm1, .xmm2, .xmm3, .xmm4] → s₂.xmm x = s₁.xmm x := fun x hx =>
     xm₂ x (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-              rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-  refine WP.mono (restores_ok s₂) fun s₃ ⟨b₃, p₃, r12₃, r13₃, r14₃, r15₃, k₃⟩ => ?_
+              rcases hx with rfl | rfl | rfl | rfl | rfl <;> decide)
+  refine WP.mono (restores_ok s₂) fun s₃ ⟨b₃, r12₃, r13₃, r14₃, r15₃, k₃⟩ => ?_
   rw [m₁] at e₂ O₂
   refine ⟨by rw [k₃.2.1]; exact lt₂, by rw [k₃.2.1, ← hQ]; exact e₂,
     ⟨fun r hr => ?_, by rw [k₃.2.2.1, k₂.rd, k₁.rd], by rw [k₃.2.2.2, k₂.wr, k₁.wr]⟩, fun x hx hx' => ?_⟩
-  · rcases not_clob_cases r hr with hsv | rfl | rfl
+  · rcases not_clob_cases r hr with hsv | rfl | rfl | rfl
     · simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hsv
-      rcases hsv with rfl | rfl | rfl | rfl | rfl | rfl
+      rcases hsv with rfl | rfl | rfl | rfl | rfl
       · rw [b₃, xk _ (by simp), x0, qword_lo]
-      · rw [p₃, xk _ (by simp), x1, qword_lo]
-      · rw [r12₃, xk _ (by simp), x2, qword_lo]
-      · rw [r13₃, xk _ (by simp), x3, qword_lo]
-      · rw [r14₃, xk _ (by simp), x4, qword_lo]
-      · rw [r15₃, xk _ (by simp), x5, qword_lo]
+      · rw [r12₃, xk _ (by simp), x1, qword_lo]
+      · rw [r13₃, xk _ (by simp), x2, qword_lo]
+      · rw [r14₃, xk _ (by simp), x3, qword_lo]
+      · rw [r15₃, xk _ (by simp), x4, qword_lo]
+    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.gpr _ (by decide)]
     · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.gpr _ (by decide)]
     · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.gpr _ (by decide)]
   · rw [k₃.2.1, O₂ x hx hx']

@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.Rsa.X86_64.Keys
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvBatch
 import VerifiedGarbage.Proof.Divstep.Packed
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
+public import VerifiedGarbage.Proof.Framework.X86_64.XmmKeep
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -14,7 +15,8 @@ import Mathlib.Tactic.NormNum
 
 `bWords`, 59 divsteps in four packed chunks on the window (`Chunk.pchunkC_ok`),
 from `~d` in `rbx` and the low words of `f` and `g` at the window's words 0
-and 8, leaves `d` and the matrix of `msteps 59` in `rbx`, `r9`–`r12`.
+and 8, leaves `d` and the matrix of `msteps 59` in `rbx`, `r9`–`r12`, and `xmm0`
+(where the caller keeps the count of batches) as it was.
 -/
 
 @[expose] public section
@@ -25,7 +27,7 @@ open VG VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont VG.Impl.Weierstrass.X86_64
 open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Rsa.X86_64.Chunk
 open VG.Proof.X25519.X86_64 (Keeps Keeps.trans Keeps.mono)
 
-theorem bWords_ok {s : State} {W : Addr} {size : Nat} (hs : CScr s W size) (h24 : 24 ≤ size)
+theorem bWords_core {s : State} {W : Addr} {size : Nat} (hs : CScr s W size) (h24 : 24 ≤ size)
     {T0 : Divstep.MSt} (f0 : T0.f % 2 = 1) (hd : |T0.d| ≤ 2 ^ 30) (c₁ : ChunkAt W 0 64 true T0 s) :
     WP isa (.block VG.Impl.Rsa.X86_64.Keys.Inv.bWords) s fun t =>
       t.gpr .rbx = BitVec.ofInt 64 (Divstep.msteps 59 T0).d ∧
@@ -34,7 +36,7 @@ theorem bWords_ok {s : State} {W : Addr} {size : Nat} (hs : CScr s W size) (h24 
       t.gpr .r11 = BitVec.ofInt 64 (Divstep.msteps 59 T0).q ∧
       t.gpr .r12 = BitVec.ofInt 64 (Divstep.msteps 59 T0).r ∧
       Outside W 0 24 s.mem t.mem ∧
-      KeepRegs [.rax, .rbx, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13] s t := by
+      KeepRegs [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13] s t := by
   have odd : ∀ k, (Divstep.msteps k T0).f % 2 = 1 := Divstep.msteps_f_odd f0
   have dd : ∀ k, |(Divstep.msteps k T0).d| ≤ 2 ^ 30 + 2 * k := fun k => by
     have := Divstep.msteps_d T0 k
@@ -79,5 +81,24 @@ theorem bWords_ok {s : State} {W : Addr} {size : Nat} (hs : CScr s W size) (h24 
   · rw [k.2.1]
     exact ((o₂.trans o₃).trans o₄).trans o₅
   · exact (((k₂.trans k₃).trans k₄).trans k₅).trans ((Keeps.regs k).mono (by decide))
+
+/-- `bWords` keeps `xmm0`. -/
+theorem bWords_keepsX : keepsXCode .xmm0 (.block VG.Impl.Rsa.X86_64.Keys.Inv.bWords) = true := by
+  simp only [keepsXCode, VG.Impl.Rsa.X86_64.Keys.Inv.bWords, pchunk, pset, psetRow, pstepsCode, pstepCode, pext, plow,
+    ldMul, addShrSt, pfirst, pcomp, pcol, List.all_append, List.all_flatMap, List.all_cons, List.all_nil, keepsXI, scalarI,
+    Bool.and_true, Bool.true_and, Bool.false_eq_true, ↓reduceIte]
+  decide
+
+theorem bWords_ok {s : State} {W : Addr} {size : Nat} (hs : CScr s W size) (h24 : 24 ≤ size)
+    {T0 : Divstep.MSt} (f0 : T0.f % 2 = 1) (hd : |T0.d| ≤ 2 ^ 30) (c₁ : ChunkAt W 0 64 true T0 s) :
+    WP isa (.block VG.Impl.Rsa.X86_64.Keys.Inv.bWords) s fun t =>
+      (t.gpr .rbx = BitVec.ofInt 64 (Divstep.msteps 59 T0).d ∧
+      t.gpr .r9 = BitVec.ofInt 64 (Divstep.msteps 59 T0).u ∧
+      t.gpr .r10 = BitVec.ofInt 64 (Divstep.msteps 59 T0).v ∧
+      t.gpr .r11 = BitVec.ofInt 64 (Divstep.msteps 59 T0).q ∧
+      t.gpr .r12 = BitVec.ofInt 64 (Divstep.msteps 59 T0).r ∧
+      Outside W 0 24 s.mem t.mem ∧
+      KeepRegs [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13] s t) ∧ t.xmm .xmm0 = s.xmm .xmm0 :=
+  WP.xKeep bWords_keepsX (bWords_core hs h24 f0 hd c₁)
 
 end VG.Proof.Rsa.X86_64.InvB

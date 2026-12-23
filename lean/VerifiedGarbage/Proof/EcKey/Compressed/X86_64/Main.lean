@@ -149,7 +149,7 @@ open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Wei
 open Spec.Weierstrass
 
 theorem finish_eq (c : Cfg) : Impl.EcKey.Compressed.X86_64.compressFinish c =
-    ([.mov .rcx (.mem (sc (c.sl FLAG)))] : List Instr) ++
+    ([.movqR .rsi .xmm10, .mov .rcx (.mem (sc (c.sl FLAG)))] : List Instr) ++
     (Impl.EcKey.Compressed.X86_64.compressTag c ++
     (storeBytes c.C.len c.n .rsi 1 (c.sl E) ++
     (([.mov .rax (.reg .rcx), .alu .and .rax (.imm 1)] : List Instr) ++ Spill.restoreCode .rdi Cfg.saved))) := by
@@ -157,7 +157,7 @@ theorem finish_eq (c : Cfg) : Impl.EcKey.Compressed.X86_64.compressFinish c =
   rfl
 
 theorem finish_ok {c : Cfg} (hc : BaseCfgOk c) {base out : Addr} {s : State}
-    (hs : Scr s base size) (hrsi : s.gpr .rsi = out)
+    (hs : Scr s base size) (hrsi : (s.xmm .xmm10).extractLsb' 0 64 = out)
     (hw : (⟨out, c.C.len + 1⟩ : Region) ∈ s.wr)
     (hd : Region.Disjoint ⟨out, c.C.len + 1⟩ ⟨base, size⟩)
     (hfit : out.toNat + c.C.len + 1 ≤ 2 ^ 64)
@@ -180,9 +180,9 @@ theorem finish_ok {c : Cfg} (hc : BaseCfgOk c) {base out : Addr} {s : State}
   obtain hxd : Region.Disjoint ⟨base, size⟩ ⟨out + 1, c.C.len⟩ := by
     exact hd.symm.sub_right (Offset.sub_base out (d := 1) (by omega_using []))
   rw [finish_eq, WP.block_append_iff]
-  refine WP.mono (movRcx_mem_ok hs (d := c.sl FLAG) (by omega_arith)) fun s₁ ⟨e₁, k₁⟩ => ?_
+  refine WP.mono (finishHead_ok hs (d := c.sl FLAG) (by omega_arith)) fun s₁ ⟨e₁, r₁, k₁⟩ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
-  obtain hrsi₁ : s₁.gpr .rsi = out := (k₁.1 _ (by decide)).trans hrsi
+  obtain hrsi₁ : s₁.gpr .rsi = out := r₁.trans hrsi
   rw [WP.block_append_iff]
   refine WP.mono (tag_ok (c := c) hs₁ (by omega_arith) (by
     rw [hrsi₁, k₁.2.2.2]
@@ -298,9 +298,16 @@ theorem compress_key (c : Cfg) (s : State) :
   rw [show 2 * c.C.len + 1 = 1 + 2 * c.C.len by omega_using [], compress_eq hlen hhead hx hy]
   simp only [hv]
 
+/-- Whether the point check of the compression, after its arguments and setup, writes no
+`xmm10`, where the setup keeps `out`. -/
+def compressTailX : Prog isa → Bool
+  | .seq _ (.seq _ (.seq p (.seq q _))) => keepsXCode .xmm10 p && keepsXCode .xmm10 q
+  | _ => false
+
 theorem compress_correct (c : Cfg) (hc : BaseCfgOk c) {flat : Bool}
     (hi : (Impl.EcKey.Compressed.X86_64.compress c flat).InlineOk = true)
     (hmx : (Impl.EcKey.Compressed.X86_64.compress c flat).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hx : compressTailX (Impl.EcKey.Compressed.X86_64.compress c flat).inline = true)
     (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide))
     (s : State) (hs : (compressContract c.C).pre s) :
     ∃ t s', Exec isa (Impl.EcKey.Compressed.X86_64.compress c flat).inline s t s' ∧
@@ -311,7 +318,12 @@ theorem compress_correct (c : Cfg) (hc : BaseCfgOk c) {flat : Bool}
       by rw [hwr]; simp, by simpa only [Nat.add_comm] using hpw, hwfit⟩
   obtain hrun : WP isa (Impl.EcKey.Compressed.X86_64.compress c flat).inline s fun s' =>
       (compressContract c.C).post s s' ∧ ∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r := by
-    refine front_ok hc hp ?_ hci
+    have hx' : compressTailX (.seq (.block Impl.EcKey.Compressed.X86_64.args)
+        (.seq (.block (c.setupWith none)) (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c))
+        (.seq (Impl.Ecdh.X86_64.Cfg.check c flat).inline
+        (.block (Impl.EcKey.Compressed.X86_64.compressFinish c)))))) = true := hx
+    obtain ⟨hxp, hxc⟩ : _ ∧ _ := by simpa only [compressTailX, Bool.and_eq_true] using hx'
+    refine front_ok hc hp ?_ hci hxp hxc
     intro g t F
     refine WP.mono (finish_ok hc F.scr F.out (by rw [F.wr, hwr]; simp) how hfit F.saved
       (decide (KeyOk c s)) (by simp only [F.flag, mask, decide_eq_true_eq])) fun s' ⟨hout, hret, hsave⟩ => ?_

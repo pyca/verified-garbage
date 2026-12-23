@@ -19,8 +19,8 @@ open VG.Proof.X25519.X86_64 (Keeps Keeps.trans Keeps.mono)
 variable {c : VG.Impl.Ecdsa.X86_64.Cfg}
 
 theorem projectiveMerge_ok (s : State) :
-    WP isa (.block [.alu .and .rdx (.reg .r12), .alu .or .rdx (.reg .rbp)]) s fun t =>
-      t.gpr .rdx = (s.gpr .rdx &&& s.gpr .r12) ||| s.gpr .rbp ∧ Keeps [.rdx] s t := by
+    WP isa (.block [.alu .and .rdx (.reg .r12), .alu .or .rdx (.reg .rcx)]) s fun t =>
+      t.gpr .rdx = (s.gpr .rdx &&& s.gpr .r12) ||| s.gpr .rcx ∧ Keeps [.rdx] s t := by
   crun
   refine ⟨fun r hr => ?_, rfl, rfl, rfl⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -38,13 +38,13 @@ theorem projectiveMatch_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Sc
     WP isa (.block (Impl.Ecdsa.Verify.X86_64.Cfg.projectiveMatch c)) s fun t =>
       t.gpr .rdx = mask (sv c base s W = 0 ∨
         (sv c base s K < sv c base s MN ∧ sv c base s XN = 0)) ∧
-      Keeps [.rax,.rdx,.rbp,.r12] s t := by
+      Keeps [.rax,.rdx,.rcx,.r12] s t := by
   rw [Impl.Ecdsa.Verify.X86_64.Cfg.projectiveMatch]
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (zero_ok c hs hc.n0 (sl_le c hc.n10 (i := W) (by decide))) fun s₁ ⟨w₁,k₁⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (saveMask_ok s₁ .rbp .rdx) fun s₂ ⟨w₂,k₂⟩ => ?_
+  refine WP.mono (saveMask_ok s₁ .rcx .rdx) fun s₂ ⟨w₂,k₂⟩ => ?_
   have hs₂ := (hs.of_keeps k₁ (by decide)).of_keeps k₂ (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (ltN_ok c hs₂ hc.n0 (sl_le c hc.n10 (i := K) (by decide))
@@ -59,7 +59,7 @@ theorem projectiveMatch_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Sc
     (k₃.mono (by decide))).trans (k₄.mono (by decide))).trans (k₅.mono (by decide))).trans
     (k₆.mono (by decide))⟩
   rw [m₆, xn₅, k₅.1 .r12 (by decide), lt₄, lt₃,
-    k₅.1 .rbp (by decide), k₄.1 .rbp (by decide), k₃.1 .rbp (by decide), w₂, w₁,
+    k₅.1 .rcx (by decide), k₄.1 .rcx (by decide), k₃.1 .rcx (by decide), w₂, w₁,
     k₄.2.1,k₃.2.1,k₂.2.1,k₁.2.1]
   change (mask (sv c base s XN = 0) &&& mask (sv c base s K < sv c base s MN)) |||
     mask (sv c base s W = 0) = _

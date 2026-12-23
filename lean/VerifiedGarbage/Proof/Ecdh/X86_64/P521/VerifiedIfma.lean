@@ -241,7 +241,7 @@ theorem mulQP521Vec_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Law Spec.P521.c
   have xd : wordsVal d.mem base 1072 9 = wordsVal c.mem base 1072 9 := Ud.wordsVal (by decide) (by decide)
   have yd : wordsVal d.mem base 1144 9 = wordsVal c.mem base 1144 9 := Ud.wordsVal (by decide) (by decide)
   have zd : wordsVal d.mem base 1216 9 = wordsVal c.mem base 1216 9 := Ud.wordsVal (by decide) (by decide)
-  refine ⟨sc.of_keepRegs kd (by decide), kk.gpr _ (by decide), kk.rd, kk.wr, ((Ua.trans fb.unch).trans (Uc.trans Ud)).cover (by decide), fun h1 hn => ?_, ld, ?_, ?_⟩
+  refine ⟨sc.of_keepRegs kd (by decide), kk.rd, kk.wr, ((Ua.trans fb.unch).trans (Uc.trans Ud)).cover (by decide), fun h1 hn => ?_, ld, ?_, ?_⟩
   · have e := ea hn
     have q := rb (by rw [e]; exact ⟨OddWin.oddK_odd (by decide +kernel) (Nat.le_of_lt hn), (OddWin.oddK_lt h1 hn).2⟩)
     rw [e, ← tm9 (s := b) n9, ← tm9 (s := b) n9, ← tm9 (s := b) n9] at q
@@ -258,6 +258,8 @@ structure VecCode (A : Impl.Fe48.X86_64.Vec) (code : Prog isa) : Prop where
   all : (code.joinCallsTo "vg_divsteps14").inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p521x (mulQP521Vec A) true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   ct : ConstantTime isa ecdhX86_64W.pre ecdhX86_64W.pub code
+  park : exchangeParkM (code.joinCallsTo "vg_divsteps14").inlineAll = true
+  tail : exchangeTailK (code.joinCallsTo "vg_divsteps14").inlineAll = true
 
 theorem ecdh_ct_ifma : ConstantTime isa ecdhX86_64W.pre ecdhX86_64W.pub exchangeP521Ifma := by
   refine VG.Taint.constantTime_mapBlocks (c' := exchangeErasedIfma) taintS_eraseInv
@@ -277,6 +279,8 @@ theorem vecCode_ifma : VecCode .ifma exchangeP521Ifma where
   all := by kernel_rfl
   mxcsr := by lit_decide
   ct := ecdh_ct_ifma
+  park := by lit_decide
+  tail := by lit_decide
 
 theorem implies16 : ecdhX86_64W.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16
     Spec.Ecdh.P521.scratchWords) :=
@@ -332,7 +336,8 @@ theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstra
       Spec.Ecdh.P521.scratchWords) :=
   Verified.of_inlineAll_ct h.ok (by decide)
     (fun s hs => ecdh_abi_ofW
-      (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithX_ok (p521x_ok hI).toBaseCfgOk hL (mulQP521Vec_ok hI hL hO hK) mulW (preX_of hs) true))
+      (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithK_ok (p521x_ok hI).toBaseCfgOk hL (mulQP521Vec_ok hI hL hO hK) mulW (preX_of hs) true
+        (KeepsLow.of_park (by decide) (by have k := h.all ▸ h.park; rw [exchangeWith_inline] at k; exact k)) (h.all ▸ h.tail)))
       (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
     h.ct implies16 (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch16
 
@@ -521,7 +526,7 @@ theorem mulQP521Vec_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Law Spec.P521.c
   have xd : wordsVal d.mem base 1072 9 = wordsVal c.mem base 1072 9 := Ud.wordsVal (by decide) (by decide)
   have yd : wordsVal d.mem base 1144 9 = wordsVal c.mem base 1144 9 := Ud.wordsVal (by decide) (by decide)
   have zd : wordsVal d.mem base 1216 9 = wordsVal c.mem base 1216 9 := Ud.wordsVal (by decide) (by decide)
-  refine ⟨sc.of_keepRegs kd (by decide), kk.gpr _ (by decide), kk.rd, kk.wr, ((Ua.trans fb.unch).trans (Uc.trans Ud)).cover (by decide), fun h1 hn => ?_, ld, ?_, ?_⟩
+  refine ⟨sc.of_keepRegs kd (by decide), kk.rd, kk.wr, ((Ua.trans fb.unch).trans (Uc.trans Ud)).cover (by decide), fun h1 hn => ?_, ld, ?_, ?_⟩
   · have e := ea hn
     have q := rb (by rw [e]; exact ⟨OddWin.oddK_odd (by decide +kernel) (Nat.le_of_lt hn), (OddWin.oddK_lt h1 hn).2⟩)
     rw [e, ← tm9 (s := b) n9, ← tm9 (s := b) n9, ← tm9 (s := b) n9] at q
@@ -536,6 +541,8 @@ structure VecCode (A : Impl.Fe48.X86_64.Vec) (code : Prog isa) : Prop where
   all : (code.joinCallsTo "vg_divsteps14").inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p521xNoAdx (mulQP521Vec A (fun _ c => c) p521xNoAdx) true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   ct : ConstantTime isa ecdhX86_64W.pre ecdhX86_64W.pub code
+  park : exchangeParkM (code.joinCallsTo "vg_divsteps14").inlineAll = true
+  tail : exchangeTailK (code.joinCallsTo "vg_divsteps14").inlineAll = true
 
 theorem ecdh_abi_ofW {code : Prog isa} {s : State}
     (h : WP isa code (nw s) fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = (nw s).gpr r) ∧ EPost p521xNoAdx (nw s) s')
@@ -576,7 +583,8 @@ theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstra
       Spec.Ecdh.P521.scratchWords) :=
   Verified.of_inlineAll_ct h.ok (by decide)
     (fun s hs => ecdh_abi_ofW
-      (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithX_ok (p521xNoAdx_ok hI).toBaseCfgOk hL (mulQP521Vec_ok hI hL hO hK) mulW (preX_of hs) true))
+      (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithK_ok (p521xNoAdx_ok hI).toBaseCfgOk hL (mulQP521Vec_ok hI hL hO hK) mulW (preX_of hs) true
+        (KeepsLow.of_park (by decide) (by have k := h.all ▸ h.park; rw [exchangeWith_inline] at k; exact k)) (h.all ▸ h.tail)))
       (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
     h.ct implies16 (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch16
 
@@ -598,6 +606,8 @@ theorem vecCode_avx2 : VecCode .avx2 exchangeP521Avx2NoAdx where
   all := by kernel_rfl
   mxcsr := by lit_decide
   ct := ecdh_ct_avx2
+  park := by lit_decide
+  tail := by lit_decide
 
 theorem exchangeAvx2_codeSp : exchangeP521Avx2NoAdx.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe

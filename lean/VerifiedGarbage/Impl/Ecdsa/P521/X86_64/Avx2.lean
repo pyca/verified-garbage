@@ -14,7 +14,7 @@ open VG.X86_64
 /-- `vg_p521_mul_base_avx2_noadx`: the signed comb in vectors (`Fe48.X86_64.P521.Avx2.HComb`),
 with the baseline's products (`p521s`, without BMI2 and ADX). -/
 def mulBaseP521Avx2NoAdx : Prog isa :=
-  .seq (.block (p521s.mulBaseSaved.map fun p => .store { base := .rdi, disp := p.2 } p.1)) <|
+  .seq (.block (p521s.mulBaseSaved.map (fun p => .store { base := .rdi, disp := p.2 } p.1) ++ [.movqR .rsi .xmm10])) <|
   .seq (Impl.Fe48.X86_64.P521.Avx2.HComb.comb p521s.MP') <|
   .block (p521s.mulBaseSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
 

@@ -68,22 +68,22 @@ def addOrSet : Prog isa :=
   .seq (.block [.alu .test .r11 (.reg .r11)])
     (.ite .e (.block (setPieces.flatten ++ [.mov32 .r11 (.imm 1)])) (.block addPieces.flatten))
 
-/-- An entry's seven vectors (`packT0Pieces`), from where `rbp` is: five of 32 bytes for `ta`, then one
+/-- An entry's seven vectors (`packT0Pieces`), from where `r14` is: five of 32 bytes for `ta`, then one
 for the first four limbs of `tb`'s first lane and one whose first lane is the fifth. That last one is
 192 bytes on, so the next entry, 200 bytes on, is written over its three other lanes. -/
 def storeEnt : List Instr :=
-  ((List.range 5).map fun k => Instr.evStore (at_ .rbp (32 * k)) (vreg k)) ++
-  [.evStore (at_ .rbp 160) (vreg 5), .evStore (at_ .rbp 192) (vreg 9)]
+  ((List.range 5).map fun k => Instr.evStore (at_ .r14 (32 * k)) (vreg k)) ++
+  [.evStore (at_ .r14 160) (vreg 5), .evStore (at_ .r14 192) (vreg 9)]
 
-/-- The entry in `ymm0`–`ymm9` stored where `rbp` is, and `rbp` at the next entry's place. -/
-def putEnt : List Instr := packT0Pieces.flatten ++ (storeEnt ++ [.alu .add .rbp (.imm 200)])
+/-- The entry in `ymm0`–`ymm9` stored where `r14` is, and `r14` at the next entry's place. -/
+def putEnt : List Instr := packT0Pieces.flatten ++ (storeEnt ++ [.alu .add .r14 (.imm 200)])
 
 /-- `Q`'s entry, from `Q`'s affine coordinates in `c.K.P` (`tabGPieces`), stored at `TOFF`, then `2 Q` and
 `Q` with one `Z` (`dbluPieces`), and the count of the entries left in `rax`. -/
 def vtabHead (c : Joint.Cfg) : List Instr :=
   [.mov .rcx (.reg .rdi), .alu .add .rcx (.imm (BitVec.ofNat 32 c.K.P.x)),
     .mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 c.K.P.y)),
-    .mov .rbp (.reg .rdi), .alu .add .rbp (.imm (BitVec.ofNat 32 TOFF))] ++
+    .mov .r14 (.reg .rdi), .alu .add .r14 (.imm (BitVec.ofNat 32 TOFF))] ++
   (tabGPieces.flatten ++ (putEnt ++ (dbluPieces.flatten ++ [.mov32 .rax (.imm 7)])))
 
 /-- The next odd multiple of `Q` (`zadduPieces`), stored. -/

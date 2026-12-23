@@ -159,10 +159,13 @@ private theorem pk_inlineAll : publicKeyBrainpoolP224r1.joinCalls.inlineAll =
     publicKeyP brainpoolp224r1S (Code.seq (brainpoolp224r1S.hPrepT brainpoolp224r1Comb 2 4 (brainpoolp224r1S.sl K))
       (brainpoolp224r1S.gMulGTL brainpoolp224r1Comb 2 4 brainpoolp224r1Top.1) : Prog isa).inline := by kernel_rfl
 
+/-- The code after the setup keeps `xmm10`, where it keeps `out` (`pkTailX`). -/
+private theorem pk_tailX : pkTailX publicKeyBrainpoolP224r1.joinCalls.inlineAll = true := by lit_decide
+
 theorem pk_x86 (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64.pre s) :
     ∃ t s', Exec isa publicKeyBrainpoolP224r1.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (brainpoolp224r1S_ok hI) hL
-    (GMulSrc.gMul (brainpoolp224r1S_src hI hL (by decide) (by decide))) (pre_of hs)
+    (GMulSrc.gMul (brainpoolp224r1S_src hI hL (by decide) (by decide))) (pk_inlineAll ▸ pk_tailX) (pre_of hs)
   replace he := SameRuns.of_joinCalls pk_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk)).2.2

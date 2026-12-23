@@ -68,11 +68,17 @@ theorem pk_inlineOk_avx2 : publicKeyP521Avx2NoAdx.InlineOkN 2 = true := by lit_d
 
 theorem pk_inlineAll_avx2 : (publicKeyP521Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = publicKeyP p521s mulBaseP521Avx2NoAdx.inline := by kernel_rfl
 
+private theorem pk_parkP_avx2 : pkParkP (publicKeyP521Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
+private theorem pk_tailXP_avx2 : pkTailXP (publicKeyP521Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
 theorem pk_x86_avx2 (hL : Weierstrass.Law Spec.P521.curve)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64S.pre s) :
     ∃ t s', Exec isa publicKeyP521Avx2NoAdx.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64S.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (Proof.Ecdsa.X86_64.P521.p521s_ok hI).toBaseCfgOk hL (Proof.Ecdsa.X86_64.P521.NoAdx.mulBaseAvx2_gMul hI hL hO) (VG.Proof.EcKey.X86_64.P521.pre_ofS hs)
+  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okV (Proof.Ecdsa.X86_64.P521.p521s_ok hI).toBaseCfgOk hL (Proof.Ecdsa.X86_64.P521.NoAdx.mulBaseAvx2_gMul hI hL hO)
+    (by have h := pk_parkP_avx2; rw [pk_inlineAll_avx2] at h; exact h)
+    (by have h := pk_tailXP_avx2; rw [pk_inlineAll_avx2] at h; exact h) (VG.Proof.EcKey.X86_64.P521.pre_ofS hs)
   replace he := SameRuns.of_joinCallsTo pk_inlineAll_avx2 _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk_avx2
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk_avx2)).2.2

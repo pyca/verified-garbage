@@ -121,9 +121,9 @@ theorem ecdh_x86_ifma (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) (s : State)
     (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa exchangeP256Ifma.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
-  ecdh_x86_of_ctl (p256x_ok hI) hL (mulQP256Ifma_ok hI hL hO hK) (mulQP256Ifma_w hI)
+  ecdh_x86_of_ctlV (p256x_ok hI) hL (mulQP256Ifma_ok hI hL hO hK) (mulQP256Ifma_w hI)
     (fun _ h => { pre_of h with }) (fun _ _ => post_of) rfl (by lit_decide) (by lit_decide)
-    exchangeP256Ifma_ctl s hs
+    exchangeP256Ifma_ctl (by lit_decide) (by lit_decide) s hs
 
 /-- `exchangeP256Ifma` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses

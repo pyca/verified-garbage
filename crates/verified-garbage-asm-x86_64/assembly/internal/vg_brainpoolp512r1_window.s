@@ -2219,8 +2219,8 @@ vg_brainpoolp512r1_window:
 	pxor xmm7, xmm7
 	pxor xmm8, xmm8
 	pxor xmm9, xmm9
-	pxor xmm10, xmm10
 	pxor xmm11, xmm11
+	pxor xmm12, xmm12
 	mov ecx, 1
 	xor rcx, r8
 	cmp rcx, 1
@@ -2259,10 +2259,10 @@ vg_brainpoolp512r1_window:
 	por xmm9, xmm14
 	movdqu xmm14, XMMWORD PTR [rdx+160]
 	pand xmm14, xmm15
-	por xmm10, xmm14
+	por xmm11, xmm14
 	movdqu xmm14, XMMWORD PTR [rdx+176]
 	pand xmm14, xmm15
-	por xmm11, xmm14
+	por xmm12, xmm14
 	mov ecx, 2
 	xor rcx, r8
 	cmp rcx, 1
@@ -2301,10 +2301,10 @@ vg_brainpoolp512r1_window:
 	por xmm9, xmm14
 	movdqu xmm14, XMMWORD PTR [rdx+352]
 	pand xmm14, xmm15
-	por xmm10, xmm14
+	por xmm11, xmm14
 	movdqu xmm14, XMMWORD PTR [rdx+368]
 	pand xmm14, xmm15
-	por xmm11, xmm14
+	por xmm12, xmm14
 	mov ecx, 3
 	xor rcx, r8
 	cmp rcx, 1
@@ -2343,10 +2343,10 @@ vg_brainpoolp512r1_window:
 	por xmm9, xmm14
 	movdqu xmm14, XMMWORD PTR [rdx+544]
 	pand xmm14, xmm15
-	por xmm10, xmm14
+	por xmm11, xmm14
 	movdqu xmm14, XMMWORD PTR [rdx+560]
 	pand xmm14, xmm15
-	por xmm11, xmm14
+	por xmm12, xmm14
 	mov ecx, 4
 	xor rcx, r8
 	cmp rcx, 1
@@ -2385,10 +2385,10 @@ vg_brainpoolp512r1_window:
 	por xmm9, xmm14
 	movdqu xmm14, XMMWORD PTR [rdx+736]
 	pand xmm14, xmm15
-	por xmm10, xmm14
+	por xmm11, xmm14
 	movdqu xmm14, XMMWORD PTR [rdx+752]
 	pand xmm14, xmm15
-	por xmm11, xmm14
+	por xmm12, xmm14
 	mov ecx, 5
 	xor rcx, r8
 	cmp rcx, 1
@@ -2427,10 +2427,10 @@ vg_brainpoolp512r1_window:
 	por xmm9, xmm14
 	movdqu xmm14, XMMWORD PTR [rdx+928]
 	pand xmm14, xmm15
-	por xmm10, xmm14
+	por xmm11, xmm14
 	movdqu xmm14, XMMWORD PTR [rdx+944]
 	pand xmm14, xmm15
-	por xmm11, xmm14
+	por xmm12, xmm14
 	mov ecx, 6
 	xor rcx, r8
 	cmp rcx, 1
@@ -2469,10 +2469,10 @@ vg_brainpoolp512r1_window:
 	por xmm9, xmm14
 	movdqu xmm14, XMMWORD PTR [rdx+1120]
 	pand xmm14, xmm15
-	por xmm10, xmm14
+	por xmm11, xmm14
 	movdqu xmm14, XMMWORD PTR [rdx+1136]
 	pand xmm14, xmm15
-	por xmm11, xmm14
+	por xmm12, xmm14
 	mov ecx, 7
 	xor rcx, r8
 	cmp rcx, 1
@@ -2511,10 +2511,10 @@ vg_brainpoolp512r1_window:
 	por xmm9, xmm14
 	movdqu xmm14, XMMWORD PTR [rdx+1312]
 	pand xmm14, xmm15
-	por xmm10, xmm14
+	por xmm11, xmm14
 	movdqu xmm14, XMMWORD PTR [rdx+1328]
 	pand xmm14, xmm15
-	por xmm11, xmm14
+	por xmm12, xmm14
 	mov ecx, 8
 	xor rcx, r8
 	cmp rcx, 1
@@ -2553,10 +2553,10 @@ vg_brainpoolp512r1_window:
 	por xmm9, xmm14
 	movdqu xmm14, XMMWORD PTR [rdx+1504]
 	pand xmm14, xmm15
-	por xmm10, xmm14
+	por xmm11, xmm14
 	movdqu xmm14, XMMWORD PTR [rdx+1520]
 	pand xmm14, xmm15
-	por xmm11, xmm14
+	por xmm12, xmm14
 	movdqu XMMWORD PTR [rdi+1344], xmm0
 	movdqu XMMWORD PTR [rdi+1360], xmm1
 	movdqu XMMWORD PTR [rdi+1376], xmm2
@@ -2567,8 +2567,8 @@ vg_brainpoolp512r1_window:
 	movdqu XMMWORD PTR [rdi+1456], xmm7
 	movdqu XMMWORD PTR [rdi+1472], xmm8
 	movdqu XMMWORD PTR [rdi+1488], xmm9
-	movdqu XMMWORD PTR [rdi+1504], xmm10
-	movdqu XMMWORD PTR [rdi+1520], xmm11
+	movdqu XMMWORD PTR [rdi+1504], xmm11
+	movdqu XMMWORD PTR [rdi+1520], xmm12
 	mov rcx, r8
 	cmp rcx, 1
 	sbb rcx, rcx

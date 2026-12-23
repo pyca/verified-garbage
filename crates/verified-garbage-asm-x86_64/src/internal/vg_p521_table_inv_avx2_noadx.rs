@@ -13,7 +13,7 @@ pub(crate) unsafe extern "sysv64" fn vg_p521_table_inv_avx2_noadx() {
     core::arch::naked_asm!(
         r#".base64 "SYn0vqgGAAC6aAgAALmABwAA"
 call {vg_p521_mul_mod_p}
-.base64 "TInmSIHHqAYAAEiLL0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASAHtTRHATRHJTRHSTRHbTRHkTRHtTRH2TRH/TIn4SMHoCUgBxUmB5/8BAABIg8cASIkvTIlHCEyJTxBMiVcYTIlfIEyJZyhMiW8wTIl3OEyJf0BIge+oBgAAww=="
+.base64 "TInmSIHHqAYAAEiLN0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASAH2TRHATRHJTRHSTRHbTRHkTRHtTRH2TRH/TIn4SMHoCUgBxkmB5/8BAABIg8cASIk3TIlHCEyJTxBMiVcYTIlfIEyJZyhMiW8wTIl3OEyJf0BIge+oBgAAww=="
 .p2align 6"#,
         vg_p521_mul_mod_p = sym crate::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
     )

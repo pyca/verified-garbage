@@ -126,7 +126,6 @@ vg_p384_mul_base:
 	movq xmm12, rax
 	mov eax, 2
 	movq xmm13, rax
-	pshufd xmm14, xmm13, 0
 	punpckldq xmm12, xmm13
 	pshufd xmm12, xmm12, 80
 	movdqu XMMWORD PTR [rdi+2008], xmm12
@@ -142,8 +141,8 @@ vg_p384_mul_base:
 	pxor xmm7, xmm7
 	pxor xmm8, xmm8
 	pxor xmm9, xmm9
-	pxor xmm10, xmm10
 	pxor xmm11, xmm11
+	pxor xmm14, xmm14
 	call {vg_p384_comb_sel}
 	call {vg_p384_comb_fold}
 	call {vg_p384_comb_negy}
@@ -178,14 +177,13 @@ vg_p384_mul_base:
 	movq xmm12, rax
 	mov eax, 2
 	movq xmm13, rax
-	pshufd xmm14, xmm13, 0
 	punpckldq xmm12, xmm13
 	pshufd xmm12, xmm12, 80
 	movdqu XMMWORD PTR [rdi+2008], xmm12
 	movq xmm15, r8
 	pshufd xmm15, xmm15, 0
 	mov esi, 1024
-	mov ebp, 832
+	mov r12d, 832
 	mov ebx, 736
 	mov r14d, 1072
 	mov r15d, 832
@@ -200,7 +198,7 @@ vg_p384_mul_base:
 	call {vg_p384_comb_negy}
 	call {vg_p384_comb_next}
 	mov esi, 1024
-	mov ebp, 832
+	mov r12d, 832
 	mov ebx, 1120
 	mov r14d, 1072
 	mov r15d, 1408
@@ -215,20 +213,20 @@ vg_p384_mul_base:
 	mov r15d, 1168
 	call {vg_p384_sub}
 	mov esi, 1120
-	mov ebp, 0
+	mov r12d, 0
 	mov ebx, 1216
 	mov r14d, 1168
 	mov r13d, 1264
 	call {vg_p384_mul2}
 	mov esi, 1120
-	mov ebp, 1216
+	mov r12d, 1216
 	mov ebx, 1312
 	mov r14d, 736
 	mov r15d, 1216
 	mov r13d, 1360
 	call {vg_p384_mul2}
 	mov esi, 1408
-	mov ebp, 1312
+	mov r12d, 1312
 	mov ebx, 1408
 	mov r14d, 784
 	mov r15d, 1312
@@ -251,7 +249,7 @@ vg_p384_mul_base:
 	mov r15d, 1264
 	call {vg_p384_sub}
 	mov esi, 832
-	mov ebp, 1216
+	mov r12d, 1216
 	mov ebx, 832
 	mov r14d, 1168
 	mov r15d, 1264
@@ -281,7 +279,7 @@ vg_p384_mul_base:
 	mov r15d, 1120
 	call {vg_p384_add}
 	mov esi, 832
-	mov ebp, 1072
+	mov r12d, 1072
 	mov ebx, 1216
 	mov r14d, 1120
 	mov r15d, 1120
@@ -296,14 +294,14 @@ vg_p384_mul_base:
 	mov r15d, 1312
 	call {vg_p384_add}
 	mov esi, 1120
-	mov ebp, 1168
+	mov r12d, 1168
 	mov ebx, 1360
 	mov r14d, 736
 	mov r15d, 1168
 	mov r13d, 1504
 	call {vg_p384_mul2}
 	mov esi, 1264
-	mov ebp, 1312
+	mov r12d, 1312
 	mov ebx, 1024
 	mov r14d, 1168
 	mov r15d, 832
@@ -318,14 +316,14 @@ vg_p384_mul_base:
 	mov r15d, 1264
 	call {vg_p384_add}
 	mov esi, 1360
-	mov ebp, 1408
+	mov r12d, 1408
 	mov ebx, 1408
 	mov r14d, 1360
 	mov r15d, 784
 	mov r13d, 1312
 	call {vg_p384_mul2}
 	mov esi, 1264
-	mov ebp, 0
+	mov r12d, 0
 	mov ebx, 1024
 	mov r14d, 208
 	mov r13d, 1120
@@ -343,7 +341,7 @@ vg_p384_mul_base:
 	mov r15d, 1504
 	call {vg_p384_sub}
 	mov esi, 1264
-	mov ebp, 1504
+	mov r12d, 1504
 	mov ebx, 1024
 	mov r14d, 208
 	mov r15d, 208
@@ -363,21 +361,21 @@ vg_p384_mul_base:
 	jne 21b
 	call {vg_p384_comb_one}
 	mov esi, 832
-	mov ebp, 1072
+	mov r12d, 1072
 	mov ebx, 832
 	mov r14d, 1408
 	mov r15d, 1072
 	mov r13d, 1408
 	call {vg_p384_mul2}
 	mov esi, 736
-	mov ebp, 1408
+	mov r12d, 1408
 	mov ebx, 736
 	mov r14d, 784
 	mov r15d, 832
 	mov r13d, 784
 	call {vg_p384_mul2}
 	mov esi, 832
-	mov ebp, 1408
+	mov r12d, 1408
 	mov ebx, 832
 	mov r14d, 208
 	mov r15d, 208

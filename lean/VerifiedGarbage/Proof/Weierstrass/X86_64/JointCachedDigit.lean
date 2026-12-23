@@ -72,8 +72,8 @@ section
 /-!
 # Point operations as functions on x86-64: the registers they keep
 
-A function's body runs between `saves`, which copies `rbp` and `r12`–`r15`
-into `xmm0`–`xmm4` and changes nothing else that the proofs follow
+A function's body runs between `saves`, which copies `r12`–`r15`
+into `xmm9`–`xmm12` and changes nothing else that the proofs follow
 (`saves_ok`), and `restores`, which copies them back and changes only them
 (`restores_ok`): a run of `wrap d` is a run of `d` from a state that keeps
 every register and the memory (`wrap_ok`).
@@ -109,8 +109,7 @@ theorem restores_ok (s : State) : WP isa (.block restores) s fun t => Keeps kept
   simp only [keptRegs, kept, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false,
     not_or] at hr
   simp only [RegUpd.gpr_setReg_of_ne _ _ hr.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.1,
-    RegUpd.gpr_setReg_of_ne _ _ hr.2.2.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.1,
-    RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.2]
+    RegUpd.gpr_setReg_of_ne _ _ hr.2.2.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2]
 
 /-- A run of `wrap d`: `d` from a state keeping every register and the
 memory, then `restores`, which keeps all but `keptRegs`. -/

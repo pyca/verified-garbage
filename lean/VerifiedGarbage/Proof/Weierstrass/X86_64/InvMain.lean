@@ -599,7 +599,7 @@ theorem invPow_ok {P : InvCfg} {base : Addr} {size m : Nat} [NeZero m] (hpr : Is
     exact (((K₁.mono fun r h => hsub r (by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢
         rcases h with h | h | h | h <;> simp [h])).trans (K₂.mono hsub)).trans
-      (K₃.mono fun r h => List.mem_cons_of_mem _ h))
+      (K₃.mono fun _ h => mem_invClob_of_powClob h))
   · intro x hx
     rw [U₃ x hx, U₁₂ x fun w hw => by
       simp only [batchW, List.mem_cons, List.not_mem_nil, or_false] at hw
@@ -711,7 +711,7 @@ theorem invPowS_ok {P : InvCfg} {base : Addr} {size m : Nat} [NeZero m] (hpr : I
     fun t ⟨A, hA, hacc, K₃, U₃⟩ => ⟨?_, ?_, ?_⟩
   · have hsub := invClob_sub n4 n7
     exact ((K₁.mono (initSRegs_sub n4 n7)).trans (K₂.mono hsub)).trans
-      (K₃.mono fun r h => List.mem_cons_of_mem _ h)
+      (K₃.mono fun _ h => mem_invClob_of_powClob h)
   · intro x hx
     rw [U₃ x hx, U₁₂ x fun w hw => by
       simp only [batchW, List.mem_cons, List.not_mem_nil, or_false] at hw

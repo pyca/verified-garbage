@@ -44,7 +44,7 @@ working space too, at `M.mo`; `M.minv` is `-m⁻¹ mod 2⁶⁴`. With
 * `csub`: a number below `2m` in `n` registers and a top word (0 or 1)
   reduced below `m`: the difference with `m` is computed, and taken if it
   did not borrow. For at most four words it is computed in `rax`, `rcx`,
-  `rdx` and `rbp` and taken by `cmovae` (`csubC`); for P-384's `p`, in place,
+  `rdx` and `rsi` and taken by `cmovae` (`csubC`); for P-384's `p`, in place,
   with `p` added back under the mask of the borrow, its words `rax`'s low
   half, `rax ≪ 32`, `rax ≪ 1` and `rax` (`csubS`, and `sub384` for the
   subtraction); for more, into the temporary area `[M.tmp]`, and selected by
@@ -83,7 +83,7 @@ its `n` low words in the temporary area `[M.tmp]` and its two top words in
 it squares). Every multiplication is `mul` or `mulx`, every
 selection a mask or conditional move, and every address `rdi` plus a constant: nothing but `rdi`
 may affect timing. The operations use the registers `rax`, `rcx`, `rdx`,
-`rbp` and `acc n` (`r8`–`r13` for `n = 4`, and `r14`, `r15` for `mulRX` and `sqrRX`;
+`rsi` and `acc n` (`r8`–`r13` for `n = 4`, and `r14`, `r15` for `mulRX` and `sqrRX`;
 `r8`–`r15` from `n = 6`), and
 write only `[o]` and `[M.tmp]`.
 -/
@@ -121,14 +121,14 @@ def mulStep (t c ai : Reg) (src : Src) : List Instr :=
   [.mov .rax src, .mul ai, .alu .add .rax (.reg c), .alu .adc .rdx (.imm 0),
     .alu .add t (.reg .rax), .alu .adc .rdx (.imm 0), .mov c (.reg .rdx)]
 
-/-- `ts, carry rbp += rcx · [d], …`: a multiply-accumulate step for each of
+/-- `ts, carry rsi += rcx · [d], …`: a multiply-accumulate step for each of
 the words `ts` and the words at `d`, `d + 8`, …. -/
 def mulSteps : List Reg → Nat → List Instr
   | [], _ => []
-  | t :: ts, d => mulStep t .rbp .rcx (.mem (sc d)) ++ mulSteps ts (d + 8)
+  | t :: ts, d => mulStep t .rsi .rcx (.mem (sc d)) ++ mulSteps ts (d + 8)
 
-/-- `ts += rcx · [d]`, its carry word in `rbp`. -/
-def mulRow (ts : List Reg) (d : Nat) : List Instr := .alu32 .xor .rbp (.reg .rbp) :: mulSteps ts d
+/-- `ts += rcx · [d]`, its carry word in `rsi`. -/
+def mulRow (ts : List Reg) (d : Nat) : List Instr := .alu32 .xor .rsi (.reg .rsi) :: mulSteps ts d
 
 /-- `mulStep` with the carry word added last: `t += lo`, then `t += c`, so
 that the carry from one step to the next passes through one addition (`add`,
@@ -140,7 +140,7 @@ def mulStepL (t c ai : Reg) (src : Src) : List Instr :=
 /-- `mulSteps` by `mulStepL`. -/
 def mulStepsL : List Reg → Nat → List Instr
   | [], _ => []
-  | t :: ts, d => mulStepL t .rbp .rcx (.mem (sc d)) ++ mulStepsL ts (d + 8)
+  | t :: ts, d => mulStepL t .rsi .rcx (.mem (sc d)) ++ mulStepsL ts (d + 8)
 
 /-- `mulStepL` without a carry word to add: the first of a row. -/
 def mulStepL0 (t c ai : Reg) (src : Src) : List Instr :=
@@ -148,8 +148,8 @@ def mulStepL0 (t c ai : Reg) (src : Src) : List Instr :=
 
 /-- `mulRow` by `mulStepL`, the first word's by `mulStepL0`. -/
 def mulRowL : List Reg → Nat → List Instr
-  | [], _ => [.mov32 .rbp (.imm 0)]
-  | t :: ts, d => mulStepL0 t .rbp .rcx (.mem (sc d)) ++ mulStepsL ts (d + 8)
+  | [], _ => [.mov32 .rsi (.imm 0)]
+  | t :: ts, d => mulStepL0 t .rsi .rcx (.mem (sc d)) ++ mulStepsL ts (d + 8)
 
 /-- `mulRowL` if `late`, else `mulRow`. -/
 def mulRowB (late : Bool) (ts : List Reg) (d : Nat) : List Instr := if late then mulRowL ts d else mulRow ts d
@@ -159,8 +159,8 @@ or friendly modulus (`p` of P-384, P-256, P-521, …) keeps `mulRow`, whose
 order measured faster there. -/
 def lateRow (M : Mod) : Bool := decide (M.red = .general) && !M.sparse
 
-/-- The carry word `rbp` added into `t_n` and its carry into `t_{n+1}`. -/
-def carryUp (tn tn1 : Reg) : List Instr := [.alu .add tn (.reg .rbp), .alu .adc tn1 (.imm 0)]
+/-- The carry word `rsi` added into `t_n` and its carry into `t_{n+1}`. -/
+def carryUp (tn tn1 : Reg) : List Instr := [.alu .add tn (.reg .rsi), .alu .adc tn1 (.imm 0)]
 
 /-- The words of round `i`'s accumulator, low to high. -/
 def wins (n i : Nat) : List Reg := (List.range (n + 2)).map (win n i)
@@ -184,16 +184,16 @@ def shiftK? : List MWord → Option Nat
   | [.pow2 k, .zero, .gen v, .zero] => if 0 < k ∧ k < 64 ∧ v = 2 ^ 64 - 2 ^ k + 1 then some k else none
   | _ => none
 
-/-- `rdx:rax = t₀ 2ᵏ` (`t₀ << k`, `t₀ >> (64 − k)`) and `rbp:rcx = t₀ (2⁶⁴ − 2ᵏ + 1)`:
+/-- `rdx:rax = t₀ 2ᵏ` (`t₀ << k`, `t₀ >> (64 − k)`) and `rsi:rcx = t₀ (2⁶⁴ − 2ᵏ + 1)`:
 without BMI2, as `2⁶⁴ t₀ + t₀ − t₀ 2ᵏ` (`t₀ − rax`, then `t₀ − rdx` less
 the borrow); with it (`x`), by `mulx`, which waits on no borrow. -/
 def shiftProd (x : Bool) (t0 : Reg) (k : Nat) : List Instr :=
   if x then
-    [.mov .rdx (.reg t0), .movImm64 .rcx (BitVec.ofNat 64 (2 ^ 64 - 2 ^ k + 1)), .mulx .rbp .rcx (.reg .rcx),
+    [.mov .rdx (.reg t0), .movImm64 .rcx (BitVec.ofNat 64 (2 ^ 64 - 2 ^ k + 1)), .mulx .rsi .rcx (.reg .rcx),
       .mov .rax (.reg t0), .shift .shl .rax k, .shift .shr .rdx (64 - k)]
   else
     [.mov .rax (.reg t0), .shift .shl .rax k, .mov .rdx (.reg t0), .shift .shr .rdx (64 - k),
-      .mov .rcx (.reg t0), .alu .sub .rcx (.reg .rax), .mov .rbp (.reg t0), .alu .sbb .rbp (.reg .rdx)]
+      .mov .rcx (.reg t0), .alu .sub .rcx (.reg .rax), .mov .rsi (.reg t0), .alu .sbb .rsi (.reg .rdx)]
 
 /-- `ts += t₀ m'` for `m' = 2ᵏ + 2¹²⁸ (2⁶⁴ − 2ᵏ + 1)`, without `mul`
 (`shiftProd`); the four words are added to the first four of `ts` in one
@@ -201,7 +201,7 @@ carry chain, its carry up the others. -/
 def shiftRed (x : Bool) (t0 : Reg) (k : Nat) : List Reg → List Instr
   | w1 :: w2 :: w3 :: w4 :: rest =>
     shiftProd x t0 k ++ ([.alu .add w1 (.reg .rax), .alu .adc w2 (.reg .rdx), .alu .adc w3 (.reg .rcx),
-      .alu .adc w4 (.reg .rbp)] : List Instr) ++ rest.map fun r => .alu .adc r (.imm 0)
+      .alu .adc w4 (.reg .rsi)] : List Instr) ++ rest.map fun r => .alu .adc r (.imm 0)
   | _ => []
 
 /-- `ts += t₀ m'` for the words `ws` of `m'`: by `shiftRed` if it applies, else
@@ -219,16 +219,16 @@ def sparseC1 : BitVec 32 := BitVec.ofNat 32 0xffffffff
 /-- `rcx = u = t₀ (2³² + 1) mod 2⁶⁴`, P-384's `t₀ m' mod 2⁶⁴`. -/
 def uSparse (t0 : Reg) : List Instr := [.mov .rcx (.reg t0), .shift .shl .rcx 32, .alu .add .rcx (.reg t0)]
 
-/-- `rbp + 2⁶⁴ rdx + 2¹²⁸ t₀ = ⌊u c / 2⁶⁴⌋` for `u` in `rcx` (kept), whose low
+/-- `rsi + 2⁶⁴ rdx + 2¹²⁸ t₀ = ⌊u c / 2⁶⁴⌋` for `u` in `rcx` (kept), whose low
 word the reduction does not need. -/
 def prodSparse (t0 : Reg) : List Instr :=
-  [.alu32 .xor t0 (.reg t0), .movImm64 .rax sparseC0, .mul .rcx, .mov .rbp (.reg .rdx), .mov32 .rax (.imm sparseC1),
-    .mul .rcx, .alu .add .rbp (.reg .rax), .alu .adc .rdx (.reg .rcx), .alu .adc t0 (.imm 0)]
+  [.alu32 .xor t0 (.reg t0), .movImm64 .rax sparseC0, .mul .rcx, .mov .rsi (.reg .rdx), .mov32 .rax (.imm sparseC1),
+    .mul .rcx, .alu .add .rsi (.reg .rax), .alu .adc .rdx (.reg .rcx), .alu .adc t0 (.imm 0)]
 
-/-- `t₁ … t₇ += 2³²⁰ u - (rbp + 2⁶⁴ rdx + 2¹²⁸ t₀)`: the subtraction from
+/-- `t₁ … t₇ += 2³²⁰ u - (rsi + 2⁶⁴ rdx + 2¹²⁸ t₀)`: the subtraction from
 `t₁ … t₅`, its borrow taken from `u`, which is added at `t₆`. -/
 def subSparse (t0 t1 t2 t3 t4 t5 t6 t7 : Reg) : List Instr :=
-  [.alu .sub t1 (.reg .rbp), .alu .sbb t2 (.reg .rdx), .alu .sbb t3 (.reg t0), .alu .sbb t4 (.imm 0),
+  [.alu .sub t1 (.reg .rsi), .alu .sbb t2 (.reg .rdx), .alu .sbb t3 (.reg t0), .alu .sbb t4 (.imm 0),
     .alu .sbb t5 (.imm 0), .alu .sbb .rcx (.imm 0), .alu .add t6 (.reg .rcx), .alu .adc t7 (.imm 0)]
 
 /-- The reduction of P-384's round on the window `ts`: `t += u p` for
@@ -250,17 +250,17 @@ rather than a shift and an addition on the ports that the carry chains need;
 unlike `mulx`, it computes no high half, which this does not need. -/
 def uSparseX (t0 : Reg) : List Instr := [.movImm64 .rdx sparseK, .imul .rdx t0]
 
-/-- `rax + 2⁶⁴ rcx + 2¹²⁸ rbp = ⌊u c / 2⁶⁴⌋` for `u` in `rdx` (kept), by
+/-- `rax + 2⁶⁴ rcx + 2¹²⁸ rsi = ⌊u c / 2⁶⁴⌋` for `u` in `rdx` (kept), by
 `mulx`, through `t₀`: the two products' halves added in one carry chain. -/
 def prodSparseX (t0 : Reg) : List Instr :=
   [.movImm64 .rax sparseC0, .mulx .rax .rcx (.reg .rax), .mov32 .rcx (.imm sparseC1), .mulx .rcx t0 (.reg .rcx),
-    .alu32 .xor .rbp (.reg .rbp), .alu .add .rax (.reg t0), .alu .adc .rcx (.reg .rdx), .alu .adc .rbp (.reg .rbp)]
+    .alu32 .xor .rsi (.reg .rsi), .alu .add .rax (.reg t0), .alu .adc .rcx (.reg .rdx), .alu .adc .rsi (.reg .rsi)]
 
-/-- `t₁ … t₇ += 2³²⁰ u - C` for `C = rax + 2⁶⁴ rcx + 2¹²⁸ rbp` and `u` in
+/-- `t₁ … t₇ += 2³²⁰ u - C` for `C = rax + 2⁶⁴ rcx + 2¹²⁸ rsi` and `u` in
 `rdx`: the subtraction from `t₁ … t₅`, its borrow taken from `u`, which is
 added at `t₆`. -/
 def subSparseX (t1 t2 t3 t4 t5 t6 t7 : Reg) : List Instr :=
-  [.alu .sub t1 (.reg .rax), .alu .sbb t2 (.reg .rcx), .alu .sbb t3 (.reg .rbp), .alu .sbb t4 (.imm 0),
+  [.alu .sub t1 (.reg .rax), .alu .sbb t2 (.reg .rcx), .alu .sbb t3 (.reg .rsi), .alu .sbb t4 (.imm 0),
     .alu .sbb t5 (.imm 0), .alu .sbb .rdx (.imm 0), .alu .add t6 (.reg .rdx), .alu .adc t7 (.imm 0)]
 
 /-- `redSparse` with BMI2: `u` and its products by `mulx` (`uSparseX`,
@@ -276,7 +276,7 @@ its top word is `u` less the borrow of the subtraction (no seventh word). -/
 def redShortX : List Reg → List Instr
   | [d0, d1, d2, d3, d4, d5] =>
     uSparseX d0 ++ prodSparseX d0 ++
-    ([.alu .sub d1 (.reg .rax), .alu .sbb d2 (.reg .rcx), .alu .sbb d3 (.reg .rbp), .alu .sbb d4 (.imm 0),
+    ([.alu .sub d1 (.reg .rax), .alu .sbb d2 (.reg .rcx), .alu .sbb d3 (.reg .rsi), .alu .sbb d4 (.imm 0),
       .alu .sbb d5 (.imm 0), .mov d0 (.reg .rdx), .alu .sbb d0 (.imm 0)] : List Instr)
   | _ => []
 
@@ -285,7 +285,7 @@ def redShortX : List Reg → List Instr
 def redShortM : List Reg → List Instr
   | [d0, d1, d2, d3, d4, d5] =>
     uSparse d0 ++ prodSparse d0 ++
-    ([.alu .sub d1 (.reg .rbp), .alu .sbb d2 (.reg .rdx), .alu .sbb d3 (.reg d0), .alu .sbb d4 (.imm 0),
+    ([.alu .sub d1 (.reg .rsi), .alu .sbb d2 (.reg .rdx), .alu .sbb d3 (.reg d0), .alu .sbb d4 (.imm 0),
       .alu .sbb d5 (.imm 0), .mov d0 (.reg .rcx), .alu .sbb d0 (.imm 0)] : List Instr)
   | _ => []
 
@@ -313,8 +313,8 @@ def roundM (M : Mod) (a b i : Nat) : List Instr :=
 
 /-! ### With BMI2 and ADX -/
 
-/-- `xor ebp, ebp`: `rbp = 0`, and both carries (CF and OF) clear. -/
-def clearX : Instr := .alu32 .xor .rbp (.reg .rbp)
+/-- `xor esi, esi`: `rsi = 0`, and both carries (CF and OF) clear. -/
+def clearX : Instr := .alu32 .xor .rsi (.reg .rsi)
 
 /-- `mulx rcx, rax, src`, `adox x, rax`, `adcx y, rcx`: `rdx · src` added at
 `x` and `y` (the next word), the low half through OF and the high half
@@ -327,10 +327,10 @@ def maddSteps : Nat → List Reg → Nat → List Instr
   | k + 1, x :: y :: rest, d => madd x y (.mem (sc d)) ++ maddSteps k (y :: rest) (d + 8)
   | _, _, _ => []
 
-/-- The carries left by `maddSteps` (`rbp = 0`): OF into `tn`, then CF and
+/-- The carries left by `maddSteps` (`rsi = 0`): OF into `tn`, then CF and
 OF into `tn1`. -/
 def carriesX (tn tn1 : Reg) : List Instr :=
-  [.adox tn (.reg .rbp), .adcx tn1 (.reg .rbp), .adox tn1 (.reg .rbp)]
+  [.adox tn (.reg .rsi), .adcx tn1 (.reg .rsi), .adox tn1 (.reg .rsi)]
 
 /-- `ts += rdx · [d]`, `n` words, for `n + 2` words `ts`. -/
 def rowX (n : Nat) (ts : List Reg) (d : Nat) : List Instr :=
@@ -374,7 +374,7 @@ def csubM (M : Mod) (ts : List Reg) (top : Reg) : List Instr :=
   stores ts M.tmp ++ chain .sub .sbb ts M.mo ++ ([.alu .sbb top (.imm 0)] : List Instr) ++ selects ts M.tmp
 
 /-- The registers `csubC` computes the difference in. -/
-def cregs : List Reg := [.rax, .rcx, .rdx, .rbp]
+def cregs : List Reg := [.rax, .rcx, .rdx, .rsi]
 
 /-- `ds = ts - [mo]`, word by word, with `op` (`sub`, then `sbb`) on the
 first word: its borrow is in CF. -/
@@ -395,26 +395,33 @@ def csubC (M : Mod) (ts : List Reg) (top : Reg) : List Instr :=
 
 /-- P-384's `p` masked by `rax` (all ones or zero): its words but the three
 all-ones ones, which are `rax`, in `rcx` (`2³² - 1`), `rdx` (`2⁶⁴ - 2³²`) and
-`rbp` (`2⁶⁴ - 2`). -/
-def p384Mask : List Instr :=
-  [.mov32 .rcx (.reg .rax), .mov .rdx (.reg .rax), .shift .shl .rdx 32, .mov .rbp (.reg .rax),
-    .shift .shl .rbp 1]
+`r` (`2⁶⁴ - 2`). -/
+def p384MaskR (r : Reg) : List Instr :=
+  [.mov32 .rcx (.reg .rax), .mov .rdx (.reg .rax), .shift .shl .rdx 32, .mov r (.reg .rax),
+    .shift .shl r 1]
 
-/-- `ts += ` the masked P-384 `p` of `p384Mask`. -/
-def p384Add : List Reg → List Instr
-  | [t0, t1, t2, t3, t4, t5] => [.alu .add t0 (.reg .rcx), .alu .adc t1 (.reg .rdx), .alu .adc t2 (.reg .rbp),
+/-- `ts += ` the masked P-384 `p` of `p384MaskR r`. -/
+def p384AddR (r : Reg) : List Reg → List Instr
+  | [t0, t1, t2, t3, t4, t5] => [.alu .add t0 (.reg .rcx), .alu .adc t1 (.reg .rdx), .alu .adc t2 (.reg r),
       .alu .adc t3 (.reg .rax), .alu .adc t4 (.reg .rax), .alu .adc t5 (.reg .rax)]
   | _ => []
 
+/-- `p384MaskR` with its third word in `rsi`. -/
+abbrev p384Mask : List Instr := p384MaskR .rsi
+
+/-- `p384AddR` of `p384Mask`. -/
+abbrev p384Add : List Reg → List Instr := p384AddR .rsi
+
 /-- `csub` for P-384's `p`, in registers: `ts - p`, and `p` added back under
-the mask of its borrow. -/
+the mask of its borrow, its third word in `top`, which is free once its borrow is in `rax`. -/
 def csubS (M : Mod) (ts : List Reg) (top : Reg) : List Instr :=
-  chain .sub .sbb ts M.mo ++ ([.alu .sbb top (.imm 0), .alu .sbb .rax (.reg .rax)] : List Instr) ++ p384Mask ++ p384Add ts
+  chain .sub .sbb ts M.mo ++ ([.alu .sbb top (.imm 0), .alu .sbb .rax (.reg .rax)] : List Instr) ++ p384MaskR top ++
+    p384AddR top ts
 
 /-- `ts -= ` P-384's `p` as `p384Mask` leaves it in registers (for `rax`
 all ones). -/
 def p384Sub : List Reg → List Instr
-  | [t0, t1, t2, t3, t4, t5] => [.alu .sub t0 (.reg .rcx), .alu .sbb t1 (.reg .rdx), .alu .sbb t2 (.reg .rbp),
+  | [t0, t1, t2, t3, t4, t5] => [.alu .sub t0 (.reg .rcx), .alu .sbb t1 (.reg .rdx), .alu .sbb t2 (.reg .rsi),
       .alu .sbb t3 (.reg .rax), .alu .sbb t4 (.reg .rax), .alu .sbb t5 (.reg .rax)]
   | _ => []
 
@@ -444,13 +451,13 @@ def sqLow : List Reg := [.r12, .r13, .r14, .r15]
 /-- A round of `redRX`'s reduction, in the window `t, w₁, w₂, w₃` of four
 words `W`, for `m + 1 = 2⁶⁴ m'` and `m' = 2ᵏ + 2¹²⁸ (2⁶⁴ − 2ᵏ + 1)`: the
 window becomes `w₁, w₂, w₃, t` with the value `(W + t m) / 2⁶⁴`, as
-`W + t m = W − t + 2⁶⁴ t m'`. `t 2ᵏ` (`rbp:rax`) by two shifts (cheaper than
+`W + t m = W − t + 2⁶⁴ t m'`. `t 2ᵏ` (`rsi:rax`) by two shifts (cheaper than
 a `mulx` on AMD's Zen cores) and `t (2⁶⁴ − 2ᵏ + 1)` (`t:rcx`) by `mulx`, and
 added in one carry chain, which ends in the new top word `t`. -/
 def redRoundX (k : Nat) (t w1 w2 w3 : Reg) : List Instr :=
-  [.mov .rdx (.reg t), .mov .rax (.reg t), .shift .shl .rax k, .mov .rbp (.reg t), .shift .shr .rbp (64 - k),
+  [.mov .rdx (.reg t), .mov .rax (.reg t), .shift .shl .rax k, .mov .rsi (.reg t), .shift .shr .rsi (64 - k),
     .movImm64 .rcx (BitVec.ofNat 64 (2 ^ 64 - 2 ^ k + 1)), .mulx t .rcx (.reg .rcx),
-    .alu .add w1 (.reg .rax), .alu .adc w2 (.reg .rbp), .alu .adc w3 (.reg .rcx), .alu .adc t (.imm 0)]
+    .alu .add w1 (.reg .rax), .alu .adc w2 (.reg .rsi), .alu .adc w3 (.reg .rcx), .alu .adc t (.imm 0)]
 
 /-- `[o] = t R⁻¹ mod m` for the product `t = L + 2²⁵⁶ H` in `r8`–`r15` (below
 `2²⁵⁶ m`), four words and `m' = 2ᵏ + 2¹²⁸ (2⁶⁴ − 2ᵏ + 1)` (P-256's `p`): four
@@ -515,13 +522,13 @@ def maddRow : List Reg → Nat → List Instr
 /-- Row 0 of the cross products of `[a]`: `r8–r13 = a₀ (a₁, …, a₅)`. -/
 def sqrRow0 (a : Nat) : List Instr :=
   ([.mov .rdx (.mem (sc a)), Impl.X25519.X86_64.clear, .mulx .r9 .r8 (.mem (sc (a + 8)))] : List Instr) ++
-    accRow [.r9, .r10, .r11, .r12, .r13] (a + 16) ++ ([.adcx .r13 (.reg .rbp)] : List Instr)
+    accRow [.r9, .r10, .r11, .r12, .r13] (a + 16) ++ ([.adcx .r13 (.reg .rsi)] : List Instr)
 
 /-- `sqrRow0` without BMI2 and ADX: `r8–r12` cleared and `a₀ (a₁, …, a₅)`
 added by `mulRow`, its carry word into `r13`. -/
 def sqrRow0M (a : Nat) : List Instr :=
   ([.mov .rcx (.mem (sc a))] : List Instr) ++ zeros [.r8, .r9, .r10, .r11, .r12] ++ mulRow [.r8, .r9, .r10, .r11, .r12] (a + 8) ++
-    ([.mov .r13 (.reg .rbp)] : List Instr)
+    ([.mov .r13 (.reg .rsi)] : List Instr)
 
 /-- Row 0 of the cross products: `sqrRow0` with BMI2 and ADX (`x`), else
 `sqrRow0M`. -/
@@ -532,7 +539,7 @@ register `y` fresh; with BMI2 and ADX (`x`) by `maddRow`, else by `mulRow`,
 its carry word into `y`. -/
 def crossRow (x : Bool) (d₀ : Nat) (ts : List Reg) (y : Reg) (d : Nat) : List Instr :=
   if x then ([.mov .rdx (.mem (sc d₀)), Impl.X25519.X86_64.clear] : List Instr) ++ maddRow (ts ++ [y]) d
-  else ([.mov .rcx (.mem (sc d₀))] : List Instr) ++ mulRow ts d ++ ([.mov y (.reg .rbp)] : List Instr)
+  else ([.mov .rcx (.mem (sc d₀))] : List Instr) ++ mulRow ts d ++ ([.mov y (.reg .rsi)] : List Instr)
 
 /-- Rows 1 to 4 of the cross products of `[a]`: row `i` adds `a_i (a_{i+1}, …)`
 at the words `2i + 1` to `i + 6`, the last fresh (words 3 to 10 in `r10–r15`,
@@ -554,12 +561,12 @@ def sqrDiags : List (Reg × Reg) → Nat → List Instr
   | (x, y) :: ps, d => sqrDiag d x y ++ sqrDiags ps (d + 8)
 
 /-- The cross products doubled and the squares added, words 0 to 2 (`[tmp + 8]`
-and `[tmp + 16]` doubled, through `rdx`) into `[tmp]`: `w₀` (`rbp`) is cleared
+and `[tmp + 16]` doubled, through `rdx`) into `[tmp]`: `w₀` (`rsi`) is cleared
 with the flags, and the last high half and carries make `w₁₁` (`rcx`). -/
 def sqrDbl (t a : Nat) : List Instr :=
   [Impl.X25519.X86_64.clear, .mov .rdx (.mem (sc a)), .mulx .rcx .rax (.reg .rdx)] ++
-    Impl.X25519.X86_64.dblAdd .rbp .rax ++
-    ([.store (sc t) .rbp, .mov .rdx (.mem (sc (t + 8)))] : List Instr) ++ Impl.X25519.X86_64.dblAdd .rdx .rcx ++
+    Impl.X25519.X86_64.dblAdd .rsi .rax ++
+    ([.store (sc t) .rsi, .mov .rdx (.mem (sc (t + 8)))] : List Instr) ++ Impl.X25519.X86_64.dblAdd .rdx .rcx ++
     ([.store (sc (t + 8)) .rdx, .mov .rdx (.mem (sc (a + 8))), .mulx .rcx .rax (.reg .rdx),
       .mov .rdx (.mem (sc (t + 16)))] : List Instr) ++ Impl.X25519.X86_64.dblAdd .rdx .rax ++
     ([.store (sc (t + 16)) .rdx] : List Instr) ++ Impl.X25519.X86_64.dblAdd .r10 .rcx ++
@@ -575,11 +582,11 @@ def dblChain (op : AluOp) : List Reg → List Instr
   | t :: ts => .alu op t (.reg t) :: dblChain .adc ts
 
 /-- A square added at two words without BMI2 and ADX: `[d]²` plus the
-carry word `rbp` (which never overflows its high half) added at `lo`, `hi`,
-the carry out into `rbp`. -/
+carry word `rsi` (which never overflows its high half) added at `lo`, `hi`,
+the carry out into `rsi`. -/
 def sqStepM (d : Nat) (lo hi : Reg) : List Instr :=
-  [.mov .rax (.mem (sc d)), .mul .rax, .alu .add .rax (.reg .rbp), .alu .adc .rdx (.imm 0),
-    .alu .add lo (.reg .rax), .alu .adc hi (.reg .rdx), .mov32 .rbp (.imm 0), .alu .adc .rbp (.imm 0)]
+  [.mov .rax (.mem (sc d)), .mul .rax, .alu .add .rax (.reg .rsi), .alu .adc .rdx (.imm 0),
+    .alu .add lo (.reg .rax), .alu .adc hi (.reg .rdx), .mov32 .rsi (.imm 0), .alu .adc .rsi (.imm 0)]
 
 /-- The cross products doubled in one carry chain without BMI2 and ADX: words 1
 and 2 at `[t + 8]` through `rax`, words 3 to 10 in registers, the carry out
@@ -590,13 +597,13 @@ def dblHalfM (t : Nat) : List Instr :=
   dblChain .adc [.r10, .r11, .r12, .r13, .r14, .r15, .r8, .r9] ++ ([.mov32 .rcx (.imm 0), .alu .adc .rcx (.reg .rcx)] : List Instr)
 
 /-- `a₀²` and `a₁²` added at words 0 to 3 (words 0 to 2 at `[t]`, word 3 in
-`r10`) without BMI2 and ADX, the carry word out in `rbp`. -/
+`r10`) without BMI2 and ADX, the carry word out in `rsi`. -/
 def sq01M (t a : Nat) : List Instr :=
   [.mov .rax (.mem (sc a)), .mul .rax, .store (sc t) .rax, .alu .add .rdx (.mem (sc (t + 8))),
-    .store (sc (t + 8)) .rdx, .mov32 .rbp (.imm 0), .alu .adc .rbp (.imm 0),
-    .mov .rax (.mem (sc (a + 8))), .mul .rax, .alu .add .rax (.reg .rbp), .alu .adc .rdx (.imm 0),
+    .store (sc (t + 8)) .rdx, .mov32 .rsi (.imm 0), .alu .adc .rsi (.imm 0),
+    .mov .rax (.mem (sc (a + 8))), .mul .rax, .alu .add .rax (.reg .rsi), .alu .adc .rdx (.imm 0),
     .alu .add .rax (.mem (sc (t + 16))), .store (sc (t + 16)) .rax, .alu .adc .r10 (.reg .rdx),
-    .mov32 .rbp (.imm 0), .alu .adc .rbp (.imm 0)]
+    .mov32 .rsi (.imm 0), .alu .adc .rsi (.imm 0)]
 
 /-- `a₂²` to `a₅²` added at words 4 to 11 by `sqStepM`. -/
 def sqStepsM (a : Nat) : List Instr :=
@@ -650,7 +657,7 @@ def sqrS (M : Mod) (o a : Nat) : List Instr :=
 accumulator to clear or add to. -/
 def rowS0 (b : Nat) : List Instr :=
   [Impl.X25519.X86_64.clear, .mulx .r9 .r8 (.mem (sc b))] ++
-    accRow [.r9, .r10, .r11, .r12, .r13, .r14] (b + 8) ++ ([.adcx .r14 (.reg .rbp), .alu32 .xor .r15 (.reg .r15)] : List Instr)
+    accRow [.r9, .r10, .r11, .r12, .r13, .r14] (b + 8) ++ ([.adcx .r14 (.reg .rsi), .alu32 .xor .r15 (.reg .r15)] : List Instr)
 
 /-- Row 0 of P-384's multiplication with BMI2 and ADX: `r8 … r14 = a₀ [b]`
 by `rowS0`. -/
@@ -723,17 +730,17 @@ def sub256 (o a b : Nat) : List Instr :=
 
 /-! ## More than six words: the accumulator in the temporary area -/
 
-/-- `[t] = [t] + rcx · src + rbp` and its carry word in `rbp`, through `r8`. -/
+/-- `[t] = [t] + rcx · src + rsi` and its carry word in `rsi`, through `r8`. -/
 def memStep (t : Nat) (src : Src) : List Instr :=
-  .mov .r8 (.mem (sc t)) :: mulStep .r8 .rbp .rcx src ++ ([.store (sc t) .r8] : List Instr)
+  .mov .r8 (.mem (sc t)) :: mulStep .r8 .rsi .rcx src ++ ([.store (sc t) .r8] : List Instr)
 
-/-- `k` words at `t`, `t + 8`, … `+= rcx · [d]`, …, the carry word in `rbp`. -/
+/-- `k` words at `t`, `t + 8`, … `+= rcx · [d]`, …, the carry word in `rsi`. -/
 def memSteps : Nat → Nat → Nat → List Instr
   | 0, _, _ => []
   | k + 1, t, d => memStep t (.mem (sc d)) ++ memSteps k (t + 8) (d + 8)
 
-/-- `[t] += rcx · [d]` (`k` words), its carry word in `rbp`. -/
-def memRow (k t d : Nat) : List Instr := .alu32 .xor .rbp (.reg .rbp) :: memSteps k t d
+/-- `[t] += rcx · [d]` (`k` words), its carry word in `rsi`. -/
+def memRow (k t d : Nat) : List Instr := .alu32 .xor .rsi (.reg .rsi) :: memSteps k t d
 
 /-- `[t] = [t + 8]`, …: `k` words moved down by one word, through `r8`. -/
 def moveDown : Nat → Nat → List Instr
@@ -916,12 +923,12 @@ def chainC (c : Nat) (op op' : AluOp) : List Reg → Nat → List Instr
   | t :: ts, b => .alu op t (.mem (rc c b)) :: chainC c op' op' ts (b + 8)
 
 /-- The registers of `mulPX`'s accumulator. -/
-def xRegs : List Reg := [.rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
+def xRegs : List Reg := [.rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
 
 /-- The register of word `k` of `mulPX`'s accumulator: the nine words of a
 row's accumulator are in distinct registers, word `k + 9` taking the
 register of word `k` once that is stored. -/
-def xAcc (k : Nat) : Reg := xRegs.getD (k % 9) .rbp
+def xAcc (k : Nat) : Reg := xRegs.getD (k % 9) .rsi
 
 /-- The nine registers of words `k` to `k + 8`. -/
 def xWin (k : Nat) : List Reg := (List.range 9).map fun j => xAcc (k + j)
@@ -1180,9 +1187,10 @@ code that does not depend on them (`ptrBody`), so that it can be a function
 (`Mod.fn`): the inline code, made at the markers `mA`, `mB` and `mO`,
 with the operands at a marker indexed by a register that the arithmetic does
 not use (`relocIdx`). For eight words they are `r12`–`r14`. For four, `a`'s
-and `b`'s are in `r14` and `r15`; for five and six, which leave only `rbx`,
-`rsi`, `rdi` and `rsp`, in `rbx` and `rsi`, kept in `xmm6` and `xmm7`; and
-the result, in registers, is stored after (`mulPtr`). The first row of these
+and `b`'s are in `r14` and `r15`. Five and six words leave only `rbx`, `rdi`
+and `rsp`: `a`'s offset is in `rbx`, kept in `xmm6`, and `[b]` is copied into
+the temporary area first, which the product writes only after its last read
+of `[b]` (`ptrIn6`). The result, in registers, is stored after (`mulPtr`). The first row of these
 adds to nothing (`round0`), where an inline product's adds to a cleared
 accumulator. -/
 
@@ -1196,26 +1204,26 @@ def relocIdxTo (ps : List (Nat × Reg)) (m : MemOp) : MemOp :=
 /-- Code with its operands at the markers `ps` indexed. -/
 def relocIdx (ps : List (Nat × Reg)) (is : List Instr) : List Instr := is.map (Instr.mapMem (relocIdxTo ps))
 
-/-- `t = rbp + rcx · [d]`, its carry word in `rbp`. -/
+/-- `t = rsi + rcx · [d]`, its carry word in `rsi`. -/
 def row0Step (t : Reg) (d : Nat) : List Instr :=
-  [.mov .rax (.mem (sc d)), .mul .rcx, .alu .add .rax (.reg .rbp), .alu .adc .rdx (.imm 0), .mov t (.reg .rax),
-    .mov .rbp (.reg .rdx)]
+  [.mov .rax (.mem (sc d)), .mul .rcx, .alu .add .rax (.reg .rsi), .alu .adc .rdx (.imm 0), .mov t (.reg .rax),
+    .mov .rsi (.reg .rdx)]
 
-/-- `ts = rbp + rcx · [d]`, its carry word in `rbp`. -/
+/-- `ts = rsi + rcx · [d]`, its carry word in `rsi`. -/
 def row0Steps : List Reg → Nat → List Instr
   | [], _ => []
   | t :: ts, d => row0Step t d ++ row0Steps ts (d + 8)
 
-/-- `ts = rcx · [d]`, its carry word in `rbp`. -/
+/-- `ts = rcx · [d]`, its carry word in `rsi`. -/
 def row0 : List Reg → Nat → List Instr
-  | [], _ => [.mov32 .rbp (.imm 0)]
-  | t :: ts, d => [.mov .rax (.mem (sc d)), .mul .rcx, .mov t (.reg .rax), .mov .rbp (.reg .rdx)] ++
+  | [], _ => [.mov32 .rsi (.imm 0)]
+  | t :: ts, d => [.mov .rax (.mem (sc d)), .mul .rcx, .mov t (.reg .rax), .mov .rsi (.reg .rdx)] ++
       row0Steps ts (d + 8)
 
 /-- The first round of a product by a general modulus, from any accumulator. -/
 def round0 (M : Mod) (a b : Nat) : List Instr :=
   [.mov .rcx (.mem (sc a))] ++ row0 ((List.range M.n).map (win M.n 0)) b ++
-    [.mov (win M.n 0 M.n) (.reg .rbp), .alu32 .xor (win M.n 0 (M.n + 1)) (.reg (win M.n 0 (M.n + 1)))] ++ redRound M 0
+    [.mov (win M.n 0 M.n) (.reg .rsi), .alu32 .xor (win M.n 0 (M.n + 1)) (.reg (win M.n 0 (M.n + 1)))] ++ redRound M 0
 
 /-- The product of up to six words, in registers: as `mulG` without its
 stores, but for the first row. -/
@@ -1237,13 +1245,20 @@ def ptrBody8 (M : Mod) : List Instr := relocIdx [(mA, .r12), (mB, .r13), (mO, .r
 /-- The product of four words, in registers. -/
 def ptrBody4 (M : Mod) : List Instr := relocIdx [(mA, .r14), (mB, .r15)] (mulCore M mA mB)
 
-/-- The offsets of five or six words in `rbx` and `rsi`, which are kept. -/
-def ptrIn6 : List Instr :=
-  [.xop (.movq .xmm6 .rbx), .xop (.movq .xmm7 .rsi), .mov .rbx (.reg .r8), .mov .rsi (.reg .r9)]
+/-- `[o] = [a]`, `n` words, through `rax`. -/
+def copyWords : Nat → Nat → Nat → List Instr
+  | 0, _, _ => []
+  | k + 1, o, a => [.mov .rax (.mem (sc a)), .store (sc o) .rax] ++ copyWords k (o + 8) (a + 8)
 
-/-- The product of five or six words, in registers. -/
+/-- `rbx` kept in `xmm6`, and the offset of `[a]` into it. -/
+def ptrIn6 : List Instr := [.xop (.movq .xmm6 .rbx), .mov .rbx (.reg .r8)]
+
+/-- The product of five or six words, in registers: `[b]` (offset in `r9`)
+copied into the temporary area, then the product of `[a]` (offset in `rbx`)
+and that copy. -/
 def ptrBody6 (M : Mod) : List Instr :=
-  ptrIn6 ++ relocIdx [(mA, .rbx), (mB, .rsi)] (mulCore M mA mB) ++ [.movqR .rbx .xmm6, .movqR .rsi .xmm7]
+  ptrIn6 ++ relocIdx [(mB, .r9)] (copyWords M.n M.tmp mB) ++ relocIdx [(mA, .rbx)] (mulCore M mA M.tmp) ++
+    [.movqR .rbx .xmm6]
 
 /-- The code of a product that does not depend on its operands. -/
 def ptrBody (M : Mod) : List Instr := if M.n = 8 then ptrBody8 M else if M.n = 4 then ptrBody4 M else ptrBody6 M
@@ -1305,10 +1320,10 @@ def add (M : Mod) (o a b : Nat) : List Instr :=
   else if M.red = .friendly p521Ws then (if a = b then dblMer o a else addMer o a b)
   else addW M o a b
 
-/-- `[o] = [a] - [b] mod p` for P-384, the masked `p` in registers. -/
+/-- `[o] = [a] - [b] mod p` for P-384, the masked `p` in registers (its third word in `r14`). -/
 def sub384 (o a b : Nat) : List Instr :=
-  loads (low 6) a ++ chain .sub .sbb (low 6) b ++ ([.alu .sbb .rax (.reg .rax)] : List Instr) ++ p384Mask ++
-    p384Add (low 6) ++ stores (low 6) o
+  loads (low 6) a ++ chain .sub .sbb (low 6) b ++ ([.alu .sbb .rax (.reg .rax)] : List Instr) ++ p384MaskR .r14 ++
+    p384AddR .r14 (low 6) ++ stores (low 6) o
 
 /-- `[o] = [a] - [b] mod m`. The BMI2/ADX P-256 backend and P-384 use the
 register-only masked modulus; other backends retain their existing subtraction. -/

@@ -11,7 +11,7 @@ public import VerifiedGarbage.Impl.Weierstrass.Layout.PointOps
 `vg_<curve>_jac_add_affine` (`Proof/Weierstrass/PointOpsContract.lean`), and their
 `_adx` forms for products with BMI2 and ADX: `ws` in `rdi`, where the
 curve's code keeps it. Each keeps the callee-saved registers the field
-arithmetic writes (`rbp`, `r12`–`r15`) in `xmm8`–`xmm12`, which are
+arithmetic writes (`r12`–`r15`) in `xmm9`–`xmm12`, which are
 caller-saved and which P-384's product functions do not use, runs the code the joint verifier inlined, into `D` and copied
 back to `R` (`R = P`, `E = Q`, `D = O` of the specification), and restores
 them. It never writes `rdi`, and every address is `rdi` plus a constant.
@@ -33,7 +33,7 @@ open VG.X86_64 VG.Impl.Weierstrass
 /-- The callee-saved registers the field arithmetic writes, and the `xmm`
 register each is kept in. -/
 def kept : List (Reg × XReg) :=
-  [(.rbp, .xmm8), (.r12, .xmm9), (.r13, .xmm10), (.r14, .xmm11), (.r15, .xmm12)]
+  [(.r12, .xmm9), (.r13, .xmm10), (.r14, .xmm11), (.r15, .xmm12)]
 
 def saves : List Instr := kept.map fun (r, x) => .xop (.movq x r)
 

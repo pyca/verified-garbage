@@ -96,7 +96,6 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov rdx, QWORD PTR [rdi+2104]
 	sbb rdx, QWORD PTR [rdi+184]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+2048]
 	or rdx, QWORD PTR [rdi+2056]
 	or rdx, QWORD PTR [rdi+2064]
@@ -108,7 +107,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+2880]
 	and rax, rdx
 	mov QWORD PTR [rdi+2880], rax
@@ -129,7 +128,6 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov rdx, QWORD PTR [rdi+2040]
 	sbb rdx, QWORD PTR [rdi+184]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+1984]
 	or rdx, QWORD PTR [rdi+1992]
 	or rdx, QWORD PTR [rdi+2000]
@@ -141,7 +139,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+2880]
 	and rax, rdx
 	mov QWORD PTR [rdi+2880], rax

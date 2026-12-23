@@ -40,11 +40,11 @@ theorem slot_eq (w j : Nat) : slot w j = 256 + j * (8 * (w + 2)) := by unfold sl
 theorem xor_m1' (x : BitVec 64) : x ^^^ (-1 : BitVec 32).signExtend 64 = ~~~x := by
   rw [show (-1 : BitVec 32).signExtend 64 = BitVec.allOnes 64 by decide, BitVec.xor_allOnes]
 
-/-- `bStart`: the low words of `f` and `g` into the window, `~d` into `rbx`, the stride into `r14`. -/
-theorem bStart_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
+/-- `bLow`: the low words of `f` and `g` into the window, `~d` into `rbx`, the stride into `r14`. -/
+theorem bLow_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     (hdi : s.gpr .rdi = off B (slot w 16)) (h9 : s.gpr .r9 = BitVec.ofNat 64 (8 * (w + 2)))
     (hw1 : 2 ≤ w) (hZ : slot w 26 ≤ Z) :
-    WP isa (.block bStart) s fun t =>
+    WP isa (.block bLow) s fun t =>
       t.mem = (s.mem.writeW (off B (slot w 16)) (word s.mem B (slot w 19))).writeW (off B (slot w 16 + 8))
         (word s.mem B (slot w 20)) ∧
       t.gpr .rbx = ~~~word s.mem B (slot w 16 + oD) ∧ t.gpr .r14 = BitVec.ofNat 64 (8 * (w + 2)) ∧
@@ -53,7 +53,7 @@ theorem bStart_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
   obtain e16 := slot_eq w 16; have e19 := slot_eq w 19; have e20 := slot_eq w 20; have e26 := slot_eq w 26
   obtain e0 : ∀ x : Addr, x + BitVec.ofInt 64 0 = x := fun x => by
     rw [show BitVec.ofInt 64 0 = 0#64 from rfl, BitVec.add_zero]
-  unfold bStart
+  unfold bLow
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (wa_ok 3 (r := .rax) (by decide) hdi h9) fun s₁ ⟨a₁, m₁, k₁⟩ => ?_
@@ -91,11 +91,11 @@ theorem bStart_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
   · rw [mt, m₃, o₂.word (d := slot w 20) (by omega_arith) (by omega_arith), m₂, m₁]
   · rw [bx, m₃, o₂.word (by unfold oD; omega_arith) (by unfold oD; omega_arith)]
 
-/-- `bSave`: `d` and the matrix into the window, the stride back to `r9`, `r12 := n + 1`. -/
-theorem bSave_ok {s : State} {B : Addr} {Z w n : Nat} (hs : Scr s B Z)
+/-- `bStore`: `d` and the matrix into the window, the stride back to `r9`, `r12 := n + 1`. -/
+theorem bStore_ok {s : State} {B : Addr} {Z w n : Nat} (hs : Scr s B Z)
     (hdi : s.gpr .rdi = off B (slot w 16)) (h14 : s.gpr .r14 = BitVec.ofNat 64 (8 * (w + 2)))
     (h15 : s.gpr .r15 = BitVec.ofNat 64 n) (hZ : slot w 16 + 64 ≤ Z) :
-    WP isa (.block bSave) s fun t =>
+    WP isa (.block bStore) s fun t =>
       t.mem = ((((s.mem.writeW (off B (slot w 16 + oD)) (s.gpr .rbx)).writeW (off B (slot w 16 + oU)) (s.gpr .r9)).writeW
         (off B (slot w 16 + oV)) (s.gpr .r10)).writeW (off B (slot w 16 + oQ)) (s.gpr .r11)).writeW
         (off B (slot w 16 + oR)) (s.gpr .r12) ∧
@@ -107,11 +107,55 @@ theorem bSave_ok {s : State} {B : Addr} {Z w n : Nat} (hs : Scr s B Z)
         (off B (slot w 16 + oR)) (s.gpr .r12) ∧
       t.gpr .r9 = BitVec.ofNat 64 (8 * (w + 2)) ∧ t.gpr .r12 = BitVec.ofNat 64 (n + 1)) ?_ rfl)
     fun t ⟨⟨a, b, c⟩, k⟩ => ⟨a, b, c, k⟩
-  unfold bSave wm
+  unfold bStore wm
   xrun [State.ea, hdi, offD, h14, h15, hs.st (show slot w 16 + oD + 8 ≤ Z by unfold oD; omega_arith),
     hs.st (show slot w 16 + oU + 8 ≤ Z by unfold oU; omega_arith), hs.st (show slot w 16 + oV + 8 ≤ Z by unfold oV; omega_arith),
     hs.st (show slot w 16 + oQ + 8 ≤ Z by unfold oQ; omega_arith), hs.st (show slot w 16 + oR + 8 ≤ Z by unfold oR; omega_arith)]
   rw [show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, BitVec.ofNat_add_ofNat]
+
+/-- `bStart`: `bLow`, and the count of batches in `rsi` into `xmm0`. -/
+theorem bStart_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
+    (hdi : s.gpr .rdi = off B (slot w 16)) (h9 : s.gpr .r9 = BitVec.ofNat 64 (8 * (w + 2)))
+    (hw1 : 2 ≤ w) (hZ : slot w 26 ≤ Z) :
+    WP isa (.block bStart) s fun t =>
+      t.mem = (s.mem.writeW (off B (slot w 16)) (word s.mem B (slot w 19))).writeW (off B (slot w 16 + 8))
+        (word s.mem B (slot w 20)) ∧
+      t.gpr .rbx = ~~~word s.mem B (slot w 16 + oD) ∧ t.gpr .r14 = BitVec.ofNat 64 (8 * (w + 2)) ∧
+      (t.xmm .xmm0).extractLsb' 0 64 = s.gpr .rsi ∧ Keep [.rax, .rbx, .r14] s t := by
+  unfold bStart
+  rw [WP.block_append_iff]
+  refine WP.mono (bLow_ok hs hdi h9 hw1 hZ) fun u ⟨m, b, r, k⟩ => ?_
+  refine WP.of_runBlock ⟨u.setXmm .xmm0 ((0 : BitVec 64) ++ u.gpr .rsi), rfl, ?_⟩
+  refine ⟨by rw [RegUpd.mem_setXmm]; exact m, by rw [RegUpd.gpr_setXmm]; exact b, by rw [RegUpd.gpr_setXmm]; exact r, ?_,
+    ⟨fun r' hr' => by rw [RegUpd.gpr_setXmm]; exact k.1 r' hr', by rw [RegUpd.rd_setXmm]; exact k.2.1,
+      by rw [RegUpd.wr_setXmm]; exact k.2.2⟩⟩
+  rw [RegUpd.xmm_setXmm_self, BitVec.extractLsb'_append_eq_right]
+  exact k.1 .rsi (by decide)
+
+/-- `bSave`: the count of batches back into `rsi` from `xmm0`, then `bStore`. -/
+theorem bSave_ok {s : State} {B : Addr} {Z w n : Nat} (hs : Scr s B Z)
+    (hdi : s.gpr .rdi = off B (slot w 16)) (h14 : s.gpr .r14 = BitVec.ofNat 64 (8 * (w + 2)))
+    (h15 : s.gpr .r15 = BitVec.ofNat 64 n) (hZ : slot w 16 + 64 ≤ Z) {c : BitVec 64}
+    (hx : (s.xmm .xmm0).extractLsb' 0 64 = c) :
+    WP isa (.block bSave) s fun t =>
+      t.mem = ((((s.mem.writeW (off B (slot w 16 + oD)) (s.gpr .rbx)).writeW (off B (slot w 16 + oU)) (s.gpr .r9)).writeW
+        (off B (slot w 16 + oV)) (s.gpr .r10)).writeW (off B (slot w 16 + oQ)) (s.gpr .r11)).writeW
+        (off B (slot w 16 + oR)) (s.gpr .r12) ∧
+      t.gpr .r9 = BitVec.ofNat 64 (8 * (w + 2)) ∧ t.gpr .r12 = BitVec.ofNat 64 (n + 1) ∧
+      t.gpr .rsi = c ∧ Keep [.rsi, .r9, .r12] s t := by
+  unfold bSave
+  rw [WP.block_append_iff]
+  refine WP.of_runBlock ⟨s.setReg .rsi ((s.xmm .xmm0).extractLsb' 0 64), rfl, ?_⟩
+  obtain g : ∀ r, r ≠ .rsi → (s.setReg .rsi ((s.xmm .xmm0).extractLsb' 0 64)).gpr r = s.gpr r :=
+    fun r h => RegUpd.gpr_setReg_of_ne _ _ h
+  refine WP.mono (bStore_ok (hs.congr (RegUpd.wr_setReg _ _ _))
+    ((g _ (by decide)).trans hdi) ((g _ (by decide)).trans h14) ((g _ (by decide)).trans h15) hZ)
+    fun t ⟨mt, r9t, r12t, kt⟩ => ?_
+  refine ⟨?_, r9t, r12t, ?_, ⟨fun r hr => ?_, kt.2.1.trans (RegUpd.rd_setReg _ _ _), kt.2.2.trans (RegUpd.wr_setReg _ _ _)⟩⟩
+  · rw [mt, RegUpd.mem_setReg, g _ (by decide), g _ (by decide), g _ (by decide), g _ (by decide), g _ (by decide)]
+  · rw [kt.1 .rsi (by decide), RegUpd.gpr_setReg_self, hx]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    rw [kt.1 r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨hr.2.1, hr.2.2⟩), g r hr.1]
 
 /-! ## The arithmetic of the updates -/
 
@@ -470,7 +514,7 @@ theorem dsteps_ok {s : State} {B : Addr} {Z w n p mi : Nat} (L : Lay B Z w n) {I
   obtain e16 := slot_eq w 16; have e19 := slot_eq w 19; have e20 := slot_eq w 20; have e26 := slot_eq w 26
   set T0 := Divstep.MSt.init I.d I.f I.g with hT0
   rw [WP.block_append_iff, WP.block_append_iff]
-  refine WP.mono (bStart_ok h.scr h.rdi h.r9 hw2' hZ) fun s₁ ⟨m₁, bx₁, r14₁, k₁⟩ => ?_
+  refine WP.mono (bStart_ok h.scr h.rdi h.r9 hw2' hZ) fun s₁ ⟨m₁, bx₁, r14₁, x₁, k₁⟩ => ?_
   obtain hs₁ := h.scr.congr k₁.2.2
   obtain di₁ : s₁.gpr .rdi = off B (slot w 16) := (k₁.gpr (by decide)).trans h.rdi
   obtain oS0 := writeW_outside s.mem B (word s.mem B (slot w 19)) (d := slot w 16) (by omega_arith)
@@ -486,18 +530,22 @@ theorem dsteps_ok {s : State} {B : Addr} {Z w n p mi : Nat} (L : Lay B Z w n) {I
     ⟨by rw [bx₁, h.d]; rfl, by rw [mw, Nat.add_zero, w0']; exact low_cong' h.f,
       by rw [mw, Nat.zero_add, w8']; exact low_cong' h.g, fun _ => ⟨rfl, rfl, rfl, rfl⟩,
       fun h => absurd h (by decide)⟩
-  refine WP.mono (bWords_ok c₁ (by decide) hodd hd ch) fun s₂ ⟨d₂, u₂, v₂, q₂, r₂, o₂, k₂⟩ => ?_
+  refine WP.mono (bWords_ok c₁ (by decide) hodd hd ch) fun s₂ ⟨⟨d₂, u₂, v₂, q₂, r₂, o₂, k₂⟩, x₂⟩ => ?_
   obtain hs₂ := hs₁.congr k₂.wr
   obtain di₂ : s₂.gpr .rdi = off B (slot w 16) := (k₂.gpr _ (by decide)).trans di₁
   refine WP.mono (bSave_ok hs₂ di₂ ((k₂.gpr _ (by decide)).trans r14₁)
-    ((k₂.gpr _ (by decide)).trans ((k₁.gpr (by decide)).trans h.r15)) (by omega_arith))
-    fun t ⟨mt, r9t, r12t, kt⟩ => ?_
+    ((k₂.gpr _ (by decide)).trans ((k₁.gpr (by decide)).trans h.r15)) (by omega_arith) (c := s.gpr .rsi) (by rw [x₂]; exact x₁))
+    fun t ⟨mt, r9t, r12t, rsit, kt⟩ => ?_
   obtain ap : ∀ (m : Mem) (e d : Nat) (v : BitVec 64), d + 8 ≤ e ∨ e + 8 ≤ d → e + 8 ≤ Z → d + 8 ≤ Z →
       word (m.writeW (off B e) v) B d = word m B d := fun m e d v h1 h2 h3 =>
     (writeW_outside m B v (by omega_arith)).word h1 (by omega_arith)
-  obtain hk2 : Keep [.rax, .rbx, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13] s₁ s₂ := ⟨k₂.gpr, k₂.rd, k₂.wr⟩
+  obtain hk2 : Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13] s₁ s₂ := ⟨k₂.gpr, k₂.rd, k₂.wr⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, (kt.gpr (by decide)).trans di₂, r9t, r12t,
-    ((k₁.trans hk2).trans kt).mono (by decide)⟩
+    ⟨fun r hr => by
+      by_cases hrs : r = .rsi
+      · subst hrs; exact rsit
+      · exact ((k₁.trans hk2).trans kt).1 r (by cases r <;> simp_all),
+      ((k₁.trans hk2).trans kt).2⟩⟩
   · rw [mt, ap _ _ _ _ (by unfold oD oR; omega_arith) (by unfold oR; omega_arith) (by unfold oD; omega_arith),
       ap _ _ _ _ (by unfold oD oQ; omega_arith) (by unfold oQ; omega_arith) (by unfold oD; omega_arith),
       ap _ _ _ _ (by unfold oD oV; omega_arith) (by unfold oV; omega_arith) (by unfold oD; omega_arith),

@@ -228,8 +228,8 @@ coefficients' signs and `-m⁻¹ mod 2^64`; the other arrays' bases are `rdi`
 plus multiples of the stride in `r9`. A batch updates `(f, g)` and then
 `(a, b)` a word at a time, each pair in place in one pass (`fgRow`,
 `abRow`). `n` is in `r15` (the end of a row while it runs), the count of
-batches in `rsi`, and the stride in `r14` across the divsteps, which write
-`r9`–`r13`. Every branch and address depends only on `rdi`, the stride, `n`
+batches in `rsi` (in `xmm0` across the divsteps), and the stride in `r14`
+across the divsteps, which write `rsi` and `r9`–`r13`. Every branch and address depends only on `rdi`, the stride, `n`
 and the counts, all in registers. -/
 
 namespace Inv
@@ -317,10 +317,13 @@ def start (iU iM : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) 
 /-! ### A batch (`rdi` the window, `r9` the stride, `r15` `n`) -/
 
 /-- The low words of `f` and `g` into the window, `~d` into `rbx`, the stride into `r14`. -/
-def bStart : List Instr :=
+def bLow : List Instr :=
   wa 3 .rax ++ ([.mov .rax (.mem (at0 .rax)), .store (wm 0) .rax] : List Instr) ++ wa 4 .rax ++
   ([.mov .rax (.mem (at0 .rax)), .store (wm 8) .rax, .mov .rbx (.mem (wm oD)), .alu .xor .rbx (.imm (-1)),
     .mov .r14 (.reg .r9)] : List Instr)
+
+/-- `bLow`, and the count of batches into `xmm0`, since the divsteps write `rsi`. -/
+def bStart : List Instr := bLow ++ [.xop (.movq .xmm0 .rsi)]
 
 /-- 59 divsteps: `d` and the matrix in `rbx`, `r9`–`r12`. -/
 def bWords : List Instr :=
@@ -328,9 +331,12 @@ def bWords : List Instr :=
     ([.alu .xor .rbx (.imm (-1))] : List Instr)
 
 /-- `d` and the matrix into the window, the stride back into `r9`, `r12 := n + 1`. -/
-def bSave : List Instr :=
+def bStore : List Instr :=
   [.store (wm oD) .rbx, .store (wm oU) .r9, .store (wm oV) .r10, .store (wm oQ) .r11, .store (wm oR) .r12,
     .mov .r9 (.reg .r14), .mov .r12 (.reg .r15), .alu .add .r12 (.imm 1)]
+
+/-- The count of batches back into `rsi`, then `bStore`. -/
+def bSave : List Instr := [.movqR .rsi .xmm0] ++ bStore
 
 /-- The slots of `q`'s and `r`'s masks and of the factors `k` of `m` (the chunks' temporary words
 and a free word, which the updates use after the divsteps). -/

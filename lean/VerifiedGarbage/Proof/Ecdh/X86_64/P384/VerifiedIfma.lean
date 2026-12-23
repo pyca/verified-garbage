@@ -167,6 +167,8 @@ structure VecCode (A : Impl.Fe48.X86_64.Vec) (code : Prog isa) : Prop where
   all : (code.joinCallsTo "vg_divsteps14").inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p384x (mulQV A) true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub code
+  park : exchangeParkM (code.joinCallsTo "vg_divsteps14").inlineAll = true
+  tail : exchangeTailK (code.joinCallsTo "vg_divsteps14").inlineAll = true
 
 theorem ecdh_ct_ifma : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP384Ifma := by
   refine VG.Taint.constantTime_mapBlocks (c' := exchangeErasedIfma) taintS_eraseInv
@@ -186,6 +188,8 @@ theorem vecCode_ifma : VecCode .ifma exchangeP384Ifma where
   all := by kernel_rfl
   mxcsr := by lit_decide
   ct := ecdh_ct_ifma
+  park := by lit_decide
+  tail := by lit_decide
 
 theorem implies16 :
     ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16) :=
@@ -208,7 +212,7 @@ theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstra
     Verified X86_64.target code (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16) :=
   Verified.of_inlineAll_ct h.ok (by decide)
     (fun s hs => ecdh_abi_of
-      (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWith_ok (p384x_ok hI) hL (mulQP384Vec_ok hI hL hO hK) (mulQP384Vec_w hI) (pre_of_x hs) true))
+      (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithV_ok (p384x_ok hI) hL (mulQP384Vec_ok hI hL hO hK) (mulQP384Vec_w hI) (pre_of_x hs) true (h.all ▸ h.park) (h.all ▸ h.tail)))
       (fun _ _ => post_of_x) (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
     h.ct implies16 (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch16
 
@@ -377,6 +381,8 @@ structure VecCode (A : Impl.Fe48.X86_64.Vec) (code : Prog isa) : Prop where
   all : (code.joinCallsTo "vg_divsteps14").inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xNoAdx (mulQV A) true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub code
+  park : exchangeParkM (code.joinCallsTo "vg_divsteps14").inlineAll = true
+  tail : exchangeTailK (code.joinCallsTo "vg_divsteps14").inlineAll = true
 
 theorem ecdh_ct_avx2 : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP384Avx2NoAdx := by
   refine VG.Taint.constantTime_mapBlocks (c' := exchangeErasedAvx2NoAdx) taintS_eraseInv
@@ -396,6 +402,8 @@ theorem vecCode_avx2 : VecCode .avx2 exchangeP384Avx2NoAdx where
   all := by kernel_rfl
   mxcsr := by lit_decide
   ct := ecdh_ct_avx2
+  park := by lit_decide
+  tail := by lit_decide
 
 theorem implies24 :
     ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 24) :=
@@ -418,7 +426,7 @@ theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstra
     Verified X86_64.target code (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 24) :=
   Verified.of_inlineAll_ct h.ok (by decide)
     (fun s hs => ecdh_abi_of
-      (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWith_ok (p384xNoAdx_ok hI) hL (mulQP384Vec_ok hI hL hO hK) (mulQP384Vec_w hI) (pre_of_x hs) true))
+      (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithV_ok (p384xNoAdx_ok hI) hL (mulQP384Vec_ok hI hL hO hK) (mulQP384Vec_w hI) (pre_of_x hs) true (h.all ▸ h.park) (h.all ▸ h.tail)))
       (fun _ _ => post_of_x) (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
     h.ct implies24 (fun _ h => Sig.clearN_of_pre (d := 2) h) ecdh_patch24
 

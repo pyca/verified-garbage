@@ -15,12 +15,12 @@ namespace Half
 def mask : List Instr :=
   [.mov .rax (.reg .r8), .alu .and .rax (.imm 1), .alu32 .xor .rcx (.reg .rcx),
    .alu .sub .rcx (.reg .rax), .mov .rdx (.reg .rcx), .shift .shr .rdx 32,
-   .movImm64 .rbp 0xffffffff00000001, .alu .and .rbp (.reg .rcx), .alu32 .xor .r12 (.reg .r12)]
+   .movImm64 .rsi 0xffffffff00000001, .alu .and .rsi (.reg .rcx), .alu32 .xor .r12 (.reg .r12)]
 
 /-- Add the masked prime, keeping the carry in a fifth limb. -/
 def add : List Instr :=
   [.alu .add .r8 (.reg .rcx), .alu .adc .r9 (.reg .rdx), .alu .adc .r10 (.imm 0),
-   .alu .adc .r11 (.reg .rbp), .alu .adc .r12 (.imm 0)]
+   .alu .adc .r11 (.reg .rsi), .alu .adc .r12 (.imm 0)]
 
 /-- Shift the 257-bit sum right by one, returning four limbs. -/
 def shift : List Instr :=

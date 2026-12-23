@@ -70,7 +70,7 @@ theorem ecdh_x86_adx (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X8
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) (s : State) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa exchangeP256Adx.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
   ecdh_x86_of (p256x_ok hI) hL (mulQJP256x_ok hI hL hO hK) (mulQJ_w (p256x_ok hI))
-    (fun _ h => { pre_of h with }) (fun _ _ => post_of) rfl (by lit_decide) (by lit_decide) (by lit_decide) s hs
+    (fun _ h => { pre_of h with }) (fun _ _ => post_of) rfl (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide) s hs
 
 /-- `exchangeP256Adx` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses

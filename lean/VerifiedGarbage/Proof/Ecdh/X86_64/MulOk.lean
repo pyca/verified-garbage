@@ -36,7 +36,6 @@ represents `[k]P` for `k` in `[1, n-1]`, and `ACC` holds `Z^(p-2)`. -/
 structure MulPostW (c : Cfg) (W : List (Nat × Nat)) (base : Addr) (P : Point c.C) (k : Nat)
     (s s' : State) : Prop where
   scr : Scr s' base size
-  rsi : s'.gpr .rsi = s.gpr .rsi
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   unch : Unch base W s.mem s'.mem
@@ -94,7 +93,7 @@ theorem mulQ_ok (hc : BaseCfgOk c) (hC : Law c.C) (hm : c.mul.isSome = true → 
     MulOk c (Impl.Ecdh.X86_64.Cfg.mulQ c) (mulQW c) :=
   fun hs _ F hbp _ hP hpx hpy hrep hrx hry hrz _ hk hk8 ht₀ _ _ h =>
     mulPow_ok hc hC hs F hbp hP hpx hpy hrep hrx hry hrz hk hk8 ht₀ hm fun s' L =>
-      h s' ⟨L.scr, L.gpr _ (rsi_not_invClob _), L.rd, L.wr, L.unch,
+      h s' ⟨L.scr, L.rd, L.wr, L.unch,
         fun _ hn => L.q (Nat.lt_of_lt_of_le hn hc.n_bits), L.acc_lt, L.acc, L.rz_lt⟩
 
 theorem mulQ_w (hc : BaseCfgOk c) : MulW c (mulQW c) where

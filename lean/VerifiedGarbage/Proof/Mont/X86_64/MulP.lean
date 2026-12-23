@@ -49,10 +49,10 @@ theorem pow64x5 : (2 : Nat) ^ (64 * 5) = 2 ^ 64 * (2 ^ 64 * (2 ^ 64 * (2 ^ 64 * 
   rw [pow_split 2 64 (64 * 4) (64 * 5) rfl, pow_split 2 64 (64 * 3) (64 * 4) rfl,
     pow_split 2 64 (64 * 2) (64 * 3) rfl, pow_split 2 64 64 (64 * 2) rfl]
 
-theorem keeps_rowS0 {s s₁ s₂ s₃ s₄ s₅ : State} (k₁ : Keeps [.rbp] s s₁) (k₂ : Keeps [.r9, .r8] s₁ s₂)
+theorem keeps_rowS0 {s s₁ s₂ s₃ s₄ s₅ : State} (k₁ : Keeps [.rsi] s s₁) (k₂ : Keeps [.r9, .r8] s₁ s₂)
     (k₃ : Keeps (.rax :: .r9 :: [.r10, .r11, .r12, .r13, .r14]) s₂ s₃) (k₄ : Keeps [.r14] s₃ s₄)
     (k₅ : Keeps [.r15] s₄ s₅) :
-    Keeps [.rbp, .rax, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s s₅ :=
+    Keeps [.rsi, .rax, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s s₅ :=
   ((((k₁.mono (by sub_regs)).trans (k₂.mono (by sub_regs))).trans (k₃.mono (by sub_regs))).trans
     (k₄.mono (by sub_regs))).trans (k₅.mono (by sub_regs))
 
@@ -61,7 +61,7 @@ theorem rowS0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
     (hb : b + 48 ≤ size) :
     WP isa (.block (rowS0 b)) s fun s' => regsVal s' (wins 6 0) =
           (s.gpr .rdx).toNat * wordsVal s.mem base b 6 ∧
-        Keeps [.rbp, .rax, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s s' := by
+        Keeps [.rsi, .rax, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s s' := by
   rw [rowS0, show ([Impl.X25519.X86_64.clear, .mulx .r9 .r8 (.mem (sc b))] : List Instr) =
     [Impl.X25519.X86_64.clear] ++ [.mulx .r9 .r8 (.mem (sc b))] from rfl, List.append_assoc,
     List.append_assoc, WP.block_append_iff]
@@ -77,9 +77,9 @@ theorem rowS0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
   refine WP.mono (accRowS_ok 5 .r9 [.r10, .r11, .r12, .r13, .r14] hs₂ (d := b + 8) (by omega_arith) rfl
     ⟨by decide, by decide⟩ (cf₂.trans cf₁)) fun s₃ h₃ => ?_
   obtain ⟨c₃, cf₃, -, e₃, k₃⟩ := h₃
-  have z₃ : s₃.gpr .rbp = 0 := by rw [k₃.1 _ (by decide), k₂.1 _ (by decide), z₁]
-  rw [show ([.adcx .r14 (.reg .rbp), .alu32 .xor .r15 (.reg .r15)] : List Instr) =
-    [.adcx .r14 (.reg .rbp)] ++ [.alu32 .xor .r15 (.reg .r15)] from rfl, WP.block_append_iff]
+  have z₃ : s₃.gpr .rsi = 0 := by rw [k₃.1 _ (by decide), k₂.1 _ (by decide), z₁]
+  rw [show ([.adcx .r14 (.reg .rsi), .alu32 .xor .r15 (.reg .r15)] : List Instr) =
+    [.adcx .r14 (.reg .rsi)] ++ [.alu32 .xor .r15 (.reg .r15)] from rfl, WP.block_append_iff]
   refine WP.mono (carryC_ok s₃ cf₃ z₃) fun s₄ h₄ => ?_
   obtain ⟨c₄, -, -, e₄, k₄⟩ := h₄
   refine WP.mono (xorzero_ok s₄ .r15) fun s₅ h₅ => ?_
@@ -119,7 +119,7 @@ theorem mulRow0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     (ha : a + 8 ≤ size) (hb : b + 48 ≤ size) :
     WP isa (.block (mulRowS0 a b)) s fun s' => regsVal s' (wins 6 0) =
           (word s.mem base a).toNat * wordsVal s.mem base b 6 ∧
-        Keeps [.rdx, .rbp, .rax, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s s' := by
+        Keeps [.rdx, .rsi, .rax, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s s' := by
   rw [mulRowS0, ← List.singleton_append, WP.block_append_iff]
   refine WP.mono (movRdx_ok s (readSrc_sc hs ha)) fun s₁ ⟨d₁, _, _, k₁⟩ => ?_
   refine WP.mono (rowS0_ok (hs.of_keeps k₁ (by decide)) hb) fun s₂ ⟨e₂, k₂⟩ =>
@@ -138,7 +138,7 @@ theorem rounds1_ok {M : Mod} (hn : M.n < 7) {a b m size : Nat}
         (∃ U, 2 ^ (64 * (k + 1)) * regsVal s' (wins M.n (k + 1)) =
           wordsVal s.mem base a (k + 1) * wordsVal s.mem base b M.n + U * m) ∧
         regsVal s' (wins M.n (k + 1)) < 2 * m ∧
-        Keeps (.rax :: .rcx :: .rdx :: .rbp :: acc M.n) s s'
+        Keeps (.rax :: .rcx :: .rdx :: .rsi :: acc M.n) s s'
   | 0, _, s, _, _, _, _, h1, hT1 => WP.block_nil ⟨by simpa using h1, hT1, fun _ _ => rfl, rfl, rfl, rfl⟩
   | k + 1, hk, s, base, hs, hm, hB, h1, hT1 => by
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
@@ -177,10 +177,10 @@ theorem rounds1_ok {M : Mod} (hn : M.n < 7) {a b m size : Nat}
       · exact Or.inr (Or.inr (Or.inr (Or.inr (wins_sub_acc hn (k + 1) q h))))
 
 theorem keeps_mulS {s s₁ s₂ s₃ : State}
-    (k₁ : Keeps [.rdx, .rbp, .rax, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s s₁)
-    (k₂ : Keeps (.rax :: .rcx :: .rdx :: .rbp :: wins 6 0) s₁ s₂)
-    (k₃ : Keeps (.rax :: .rcx :: .rdx :: .rbp :: acc 6) s₂ s₃) :
-    Keeps (.rax :: .rcx :: .rdx :: .rbp :: acc 6) s s₃ :=
+    (k₁ : Keeps [.rdx, .rsi, .rax, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s s₁)
+    (k₂ : Keeps (.rax :: .rcx :: .rdx :: .rsi :: wins 6 0) s₁ s₂)
+    (k₃ : Keeps (.rax :: .rcx :: .rdx :: .rsi :: acc 6) s₂ s₃) :
+    Keeps (.rax :: .rcx :: .rdx :: .rsi :: acc 6) s s₃ :=
   ((k₁.mono (by decide)).trans (k₂.mono (by decide))).trans k₃
 
 /-- The rounds of the multiplication: `2^(64n) T = A B + U m`, `T < 2m`. -/
@@ -191,7 +191,7 @@ theorem mulRounds_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base siz
       (∃ U, 2 ^ (64 * M.n) * regsVal s' (wins M.n M.n) =
         wordsVal s.mem base a M.n * wordsVal s.mem base b M.n + U * m) ∧
       regsVal s' (wins M.n M.n) < 2 * m ∧
-      Keeps (.rax :: .rcx :: .rdx :: .rbp :: acc M.n) s s' := by
+      Keeps (.rax :: .rcx :: .rdx :: .rsi :: acc M.n) s s' := by
   unfold mulRounds
   split
   · rename_i hc
@@ -263,9 +263,9 @@ open VG.Proof.X25519.X86_64 (Keeps Keeps.trans Keeps.mono)
 
 /-- The registers the operations change: for four words, also `r14` and `r15`
 (`sqrRX`'s). -/
-def clob (n : Nat) : List Reg := .rax :: .rcx :: .rdx :: .rbp :: acc n ++ if n = 4 then [.r14, .r15] else []
+def clob (n : Nat) : List Reg := .rax :: .rcx :: .rdx :: .rsi :: acc n ++ if n = 4 then [.r14, .r15] else []
 
-theorem mem_clob {n : Nat} {r : Reg} (h : r ∈ .rax :: .rcx :: .rdx :: .rbp :: acc n) : r ∈ clob n :=
+theorem mem_clob {n : Nat} {r : Reg} (h : r ∈ .rax :: .rcx :: .rdx :: .rsi :: acc n) : r ∈ clob n :=
   List.mem_append_left _ h
 
 /-- What an operation writing `[o]` keeps: the registers but `clob`, the
@@ -310,7 +310,7 @@ theorem core_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M
     (hM : ModOk M size m s.mem base) {a b : Nat} (hB : wordsVal s.mem base b M.n < m) {rs : List Instr}
     (hrs : WP isa (.block rs) s fun s' => (∃ U, 2 ^ (64 * M.n) * regsVal s' (wins M.n M.n) =
         wordsVal s.mem base a M.n * wordsVal s.mem base b M.n + U * m) ∧
-      regsVal s' (wins M.n M.n) < 2 * m ∧ Keeps (.rax :: .rcx :: .rdx :: .rbp :: acc M.n) s s') :
+      regsVal s' (wins M.n M.n) < 2 * m ∧ Keeps (.rax :: .rcx :: .rdx :: .rsi :: acc M.n) s s') :
     WP isa (.block (rs ++ csub M ((List.range M.n).map (win M.n M.n)) (win M.n M.n M.n))) s fun s' =>
       regsVal s' ((List.range M.n).map (win M.n M.n)) < m ∧
       regsVal s' ((List.range M.n).map (win M.n M.n)) * 2 ^ (64 * M.n) % m =
@@ -378,7 +378,7 @@ theorem round0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
     WP isa (.block (round0 M a b)) s fun s' =>
       (∃ U, 2 ^ 64 * regsVal s' (wins M.n 1) =
         wordsVal s.mem base a 1 * wordsVal s.mem base b M.n + U * m) ∧
-      regsVal s' (wins M.n 1) < 2 * m ∧ Keeps (.rax :: .rcx :: .rdx :: .rbp :: acc M.n) s s' := by
+      regsVal s' (wins M.n 1) < 2 * m ∧ Keeps (.rax :: .rcx :: .rdx :: .rsi :: acc M.n) s s' := by
   have hn0 := hM.n0
   have hW := wins_split M.n 0
   have hf := hW ▸ fresh_wins hM.n7 0
@@ -409,9 +409,9 @@ theorem round0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
     · exact absurd h (by decide)
     · exact (hfl.2 _ h).2.2.2.2 rfl)
   rw [WP.block_append_iff]
-  refine WP.mono (show WP isa (.block [.mov (win M.n 0 M.n) (.reg .rbp),
+  refine WP.mono (show WP isa (.block [.mov (win M.n 0 M.n) (.reg .rsi),
       .alu32 .xor (win M.n 0 (M.n + 1)) (.reg (win M.n 0 (M.n + 1)))]) s₂
-      (fun s₃ => s₃.gpr (win M.n 0 M.n) = s₂.gpr .rbp ∧ s₃.gpr (win M.n 0 (M.n + 1)) = 0 ∧
+      (fun s₃ => s₃.gpr (win M.n 0 M.n) = s₂.gpr .rsi ∧ s₃.gpr (win M.n 0 (M.n + 1)) = 0 ∧
         Keeps [win M.n 0 M.n, win M.n 0 (M.n + 1)] s₂ s₃) by
     apply WP.of_runBlock
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu32_xor_self, readSrc, Option.map_some,
@@ -567,7 +567,7 @@ theorem low_nodup_lt : ∀ n < 7, (top n :: low n).Nodup := by decide
 
 theorem low_regs_lt : ∀ n < 7, ∀ t ∈ top n :: low n, t ≠ .rax ∧ t ≠ .rcx ∧ t ≠ .rdx := by decide
 
-theorem low_regs_lt' : ∀ n < 7, ∀ t ∈ top n :: low n, t ≠ .rbp ∧ t ≠ .rdi := by decide
+theorem low_regs_lt' : ∀ n < 7, ∀ t ∈ top n :: low n, t ≠ .rsi ∧ t ≠ .rdi := by decide
 
 theorem low_sub_acc_lt : ∀ n < 7, ∀ t ∈ top n :: low n, t ∈ acc n := by decide
 
@@ -581,7 +581,7 @@ theorem low_len : ∀ n ≤ 8, (low n).length = n := by decide
 
 theorem top_not_low : ∀ n ≤ 8, top n ∉ low n ∧ top n ≠ .rdi := by decide
 
-theorem low_regs : ∀ n ≤ 8, (low n).Nodup ∧ ∀ t ∈ low n, t ≠ .rax ∧ t ≠ .rcx ∧ t ≠ .rdx ∧ t ≠ .rbp ∧ t ≠ .rdi := by
+theorem low_regs : ∀ n ≤ 8, (low n).Nodup ∧ ∀ t ∈ low n, t ≠ .rax ∧ t ≠ .rcx ∧ t ≠ .rdx ∧ t ≠ .rsi ∧ t ≠ .rdi := by
   decide
 
 theorem low_fresh {n : Nat} (hn : n ≤ 8) : Fresh (low n) := low_regs n hn

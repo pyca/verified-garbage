@@ -45,15 +45,15 @@ theorem uSparse_ok (s : State) {t0 : Reg} (h0 : t0 ≠ .rcx) :
   · simp only [List.mem_singleton] at hr
     simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_arithFlags, hr, ite_false]
 
-/-- `rbp + 2⁶⁴ rdx + 2¹²⁸ t₀` is `⌊u c / 2⁶⁴⌋` for `u` in `rcx` (kept), with
+/-- `rsi + 2⁶⁴ rdx + 2¹²⁸ t₀` is `⌊u c / 2⁶⁴⌋` for `u` in `rcx` (kept), with
 `u c mod 2⁶⁴` below. -/
-theorem prodSparse_ok (s : State) {t0 : Reg} (h0 : t0 ≠ .rax ∧ t0 ≠ .rcx ∧ t0 ≠ .rdx ∧ t0 ≠ .rbp) :
+theorem prodSparse_ok (s : State) {t0 : Reg} (h0 : t0 ≠ .rax ∧ t0 ≠ .rcx ∧ t0 ≠ .rdx ∧ t0 ≠ .rsi) :
     WP isa (.block (prodSparse t0)) s fun s' =>
-      2 ^ 64 * ((s'.gpr .rbp).toNat + 2 ^ 64 * (s'.gpr .rdx).toNat + 2 ^ 128 * (s'.gpr t0).toNat) +
+      2 ^ 64 * ((s'.gpr .rsi).toNat + 2 ^ 64 * (s'.gpr .rdx).toNat + 2 ^ 128 * (s'.gpr t0).toNat) +
           (s.gpr .rcx).toNat * 0xffffffff00000001 % 2 ^ 64 =
         (s.gpr .rcx).toNat * 0xffffffff00000001 + 2 ^ 64 * ((s.gpr .rcx).toNat * 0xffffffff) +
           2 ^ 128 * (s.gpr .rcx).toNat ∧
-      Keeps [.rax, .rdx, .rbp, t0] s s' := by
+      Keeps [.rax, .rdx, .rsi, t0] s s' := by
   obtain ⟨ha, hc, hd, hb⟩ := h0
   apply WP.of_runBlock
   simp only [prodSparse, runBlock_cons, runStep_some, runBlock_nil, exec, execMul, execAlu, execAlu32_xor_self, readSrc,
@@ -101,18 +101,18 @@ theorem pow128w : (2 : Nat) ^ 128 = 2 ^ 64 * 2 ^ 64 := Nat.pow_add 2 64 64
 
 theorem pow320w : (2 : Nat) ^ 320 = 2 ^ 64 * (2 ^ 64 * (2 ^ 64 * (2 ^ 64 * 2 ^ 64))) := by omega_using []
 
-/-- `t₁ … t₇ += 2³²⁰ u - C` for `C = rbp + 2⁶⁴ rdx + 2¹²⁸ t₀` and `u` in `rcx`,
+/-- `t₁ … t₇ += 2³²⁰ u - C` for `C = rsi + 2⁶⁴ rdx + 2¹²⁸ t₀` and `u` in `rcx`,
 if `C` is at most `2⁶⁶ u` (so `u = 0` gives `C = 0`, and the borrow out of
 `t₅` can be taken from `u`) and the result is below `2⁴⁴⁸`. -/
 theorem subSparse_ok (s : State) {t0 t1 t2 t3 t4 t5 t6 t7 : Reg}
     (hf : Fresh [t0, t1, t2, t3, t4, t5, t6, t7])
-    (hC : (s.gpr .rbp).toNat + 2 ^ 64 * (s.gpr .rdx).toNat + 2 ^ 128 * (s.gpr t0).toNat ≤
+    (hC : (s.gpr .rsi).toNat + 2 ^ 64 * (s.gpr .rdx).toNat + 2 ^ 128 * (s.gpr t0).toNat ≤
       2 ^ 66 * (s.gpr .rcx).toNat)
     (hlt : regsVal s [t1, t2, t3, t4, t5, t6, t7] + 2 ^ 320 * (s.gpr .rcx).toNat <
-      2 ^ 448 + ((s.gpr .rbp).toNat + 2 ^ 64 * (s.gpr .rdx).toNat + 2 ^ 128 * (s.gpr t0).toNat)) :
+      2 ^ 448 + ((s.gpr .rsi).toNat + 2 ^ 64 * (s.gpr .rdx).toNat + 2 ^ 128 * (s.gpr t0).toNat)) :
     WP isa (.block (subSparse t0 t1 t2 t3 t4 t5 t6 t7)) s fun s' =>
       regsVal s' [t1, t2, t3, t4, t5, t6, t7] +
-          ((s.gpr .rbp).toNat + 2 ^ 64 * (s.gpr .rdx).toNat + 2 ^ 128 * (s.gpr t0).toNat) =
+          ((s.gpr .rsi).toNat + 2 ^ 64 * (s.gpr .rdx).toNat + 2 ^ 128 * (s.gpr t0).toNat) =
         regsVal s [t1, t2, t3, t4, t5, t6, t7] + 2 ^ 320 * (s.gpr .rcx).toNat ∧
       Keeps [t1, t2, t3, t4, t5, t6, t7, .rcx] s s' := by
   obtain ⟨hnd, hr⟩ := hf
@@ -188,7 +188,7 @@ theorem subSparse_ok (s : State) {t0 t1 t2 t3 t4 t5 t6 t7 : Reg}
     generalize s.gpr t6 = x6 at *
     generalize s.gpr t7 = x7 at *
     generalize s.gpr t0 = y at *
-    generalize s.gpr .rbp = r at *
+    generalize s.gpr .rsi = r at *
     generalize s.gpr .rdx = d at *
     generalize s.gpr .rcx = u at *
     have e1 := sub_borrow x1 r
@@ -269,9 +269,9 @@ theorem wins6_succ (i : Nat) : wins 6 (i + 1) = [win 6 i 1, win 6 i 2, win 6 i 3
   rw [wins_succ]; rfl
 
 theorem keeps_sparse {s s₁ s₂ s₃ s₄ : State} {t0 t1 t2 t3 t4 t5 t6 t7 : Reg} (k₁ : Keeps [.rcx] s s₁)
-    (k₂ : Keeps [.rax, .rdx, .rbp, t0] s₁ s₂) (k₃ : Keeps [t1, t2, t3, t4, t5, t6, t7, .rcx] s₂ s₃)
+    (k₂ : Keeps [.rax, .rdx, .rsi, t0] s₁ s₂) (k₃ : Keeps [t1, t2, t3, t4, t5, t6, t7, .rcx] s₂ s₃)
     (k₄ : Keeps [t0] s₃ s₄) :
-    Keeps (.rax :: .rcx :: .rdx :: .rbp :: [t0, t1, t2, t3, t4, t5, t6, t7]) s s₄ :=
+    Keeps (.rax :: .rcx :: .rdx :: .rsi :: [t0, t1, t2, t3, t4, t5, t6, t7]) s s₄ :=
   (((k₁.mono (by sub_regs)).trans (k₂.mono (by sub_regs))).trans (k₃.mono (by sub_regs))).trans
     (k₄.mono (by sub_regs))
 
@@ -282,7 +282,7 @@ theorem redS_ok {s : State} {n i m : Nat} (hn : n = 6)
     (hT : regsVal s (wins n i) < 2 * m + (2 ^ 64 - 1) * m) :
     WP isa (.block (redSparse (wins n i))) s fun s' =>
       (∃ u, u < 2 ^ 64 ∧ 2 ^ 64 * regsVal s' (wins n (i + 1)) = regsVal s (wins n i) + u * m) ∧
-      Keeps (.rax :: .rcx :: .rdx :: .rbp :: wins n i) s s' := by
+      Keeps (.rax :: .rcx :: .rdx :: .rsi :: wins n i) s s' := by
   subst hn
   have hf := fresh_wins (by decide : 6 < 7) i
   rw [wins6_succ]
@@ -298,7 +298,7 @@ theorem redS_ok {s : State} {n i m : Nat} (hn : n = 6)
   have h0 := hf.head
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at h0
   obtain ⟨⟨n01, n02, n03, n04, n05, n06, n07⟩, ha0, hc0, hd0, hb0, -⟩ := h0
-  have hR : ∀ q ∈ [t1, t2, t3, t4, t5, t6, t7], q ≠ .rax ∧ q ≠ .rcx ∧ q ≠ .rdx ∧ q ≠ .rbp ∧ q ≠ t0 :=
+  have hR : ∀ q ∈ [t1, t2, t3, t4, t5, t6, t7], q ≠ .rax ∧ q ≠ .rcx ∧ q ≠ .rdx ∧ q ≠ .rsi ∧ q ≠ t0 :=
     fun q hq => by
       have := hf.2 q (List.mem_cons_of_mem _ hq)
       refine ⟨this.1, this.2.1, this.2.2.1, this.2.2.2.1, fun h => ?_⟩
@@ -325,7 +325,7 @@ theorem redS_ok {s : State} {n i m : Nat} (hn : n = 6)
   have hx64 : x < 2 ^ 64 := hx ▸ (s.gpr t0).isLt
   have hlow : U * 0xffffffff00000001 % 2 ^ 64 = x := by omega_using [e₁, hx64]
   rw [hlow] at e₂
-  generalize hC : (s₂.gpr .rbp).toNat + 2 ^ 64 * (s₂.gpr .rdx).toNat + 2 ^ 128 * (s₂.gpr t0).toNat = C at e₂
+  generalize hC : (s₂.gpr .rsi).toNat + 2 ^ 64 * (s₂.gpr .rdx).toNat + 2 ^ 128 * (s₂.gpr t0).toNat = C at e₂
   have hTv : regsVal s [t0, t1, t2, t3, t4, t5, t6, t7] = x + 2 ^ 64 * regsVal s [t1, t2, t3, t4, t5, t6, t7] := by
     rw [regsVal, hx]
   rw [hTv] at hT
@@ -357,7 +357,7 @@ theorem roundM_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
       (∃ u, 2 ^ 64 * regsVal s' (wins M.n (i + 1)) = regsVal s (wins M.n i) +
         (word s.mem base (a + 8 * i)).toNat * wordsVal s.mem base b M.n + u * m) ∧
       regsVal s' (wins M.n (i + 1)) < 2 * m ∧
-      Keeps (.rax :: .rcx :: .rdx :: .rbp :: wins M.n i) s s' := by
+      Keeps (.rax :: .rcx :: .rdx :: .rsi :: wins M.n i) s s' := by
   have hm' : m < 2 ^ (64 * M.n) := hm.lt hok
   have hA := (word s.mem base (a + 8 * i)).isLt
   have hAB : (word s.mem base (a + 8 * i)).toNat * wordsVal s.mem base b M.n ≤ (2 ^ 64 - 1) * m :=

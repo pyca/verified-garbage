@@ -43,9 +43,6 @@ abbrev pwW (c : Cfg) : List (Nat × Nat) :=
 theorem rdi_not_invClob (n : Nat) : Reg.rdi ∉ invClob n := fun h =>
   (List.mem_cons.mp h).elim (fun h => absurd h (by decide)) (rdi_not_powClob n)
 
-theorem rsi_not_invClob (n : Nat) : Reg.rsi ∉ invClob n := fun h =>
-  (List.mem_cons.mp h).elim (fun h => absurd h (by decide)) (rsi_not_powClob n)
-
 /-- Six words' temporary area, slot `83` (`Cfg.sl`), is past the inversions' working area. -/
 theorem tmp6_above (h : c.n = 6) : bitsAt c.n 3 + (64 * c.n + 64) ≤ c.sl TMP := by
   unfold Cfg.sl bitsAt slot; rw [h]; decide
@@ -335,7 +332,7 @@ theorem restoresX_ok (s : State) :
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   simp only [RegUpd.gpr_setReg_of_ne _ _ hr.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.1,
     RegUpd.gpr_setReg_of_ne _ _ hr.2.2.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.1,
-    RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.2.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.2.2]
+    RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.2]
 
 /-- The inversion of four to nine words may write every callee-saved
 register. -/
@@ -343,6 +340,18 @@ theorem invKeptX_clob {n : Nat} (h4 : 4 ≤ n) (h9 : n ≤ 9) :
     ∀ r ∈ Cfg.invKeptX.map Prod.fst, r ∈ invClob n := by
   have h : ∀ n < 10, 4 ≤ n → ∀ r ∈ Cfg.invKeptX.map Prod.fst, r ∈ invClob n := by decide
   exact h n (by omega_arith) h4
+
+theorem savesXM_ok (s : State) :
+    WP isa (.block (Cfg.mulKeptX.map fun (r, x) => Instr.xop (.movq x r))) s fun t =>
+      t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr :=
+  savesX_ok s
+
+/-- Copying them back writes only them. -/
+theorem restoresXM_ok (s : State) :
+    WP isa (.block (Cfg.mulKeptX.map fun (r, x) => Instr.movqR r x)) s fun t =>
+      (∀ r, r ∉ Cfg.mulKeptX.map Prod.fst → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧
+        t.wr = s.wr :=
+  restoresX_ok s
 
 /-- A function keeping the callee-saved registers in `xmm` registers (`Cfg.invFnX`), for four to
 nine words: its body from a state of the same memory and registers, the callee-saved registers

@@ -176,10 +176,14 @@ theorem ecdh_inlineOk : exchangeP192.InlineOkN 3 = true := by lit_decide
 theorem ecdh_inlineAll : exchangeP192.inlineAll =
     (Impl.Ecdh.X86_64.Cfg.exchangeWith p192 (mulQW0 p192)).inline := by kernel_rfl
 
+/-- The code after the setup keeps `xmm10`, where it keeps `out` (`exchangeTailX`). -/
+private theorem ecdh_tailX : exchangeTailX exchangeP192.inlineAll = true := by lit_decide
+
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa exchangeP192.inlineAll s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := exchangeWith_ok (p192_ok hI) hL
     (mulQW0_ok (p192_ok hI) rfl hL (.inr ⟨by decide, p192_am3⟩) (by decide)) (mulQ_w (p192_ok hI)) (pre_of hs)
+    (hx := ecdh_inlineAll ▸ ecdh_tailX)
   rw [← ecdh_inlineAll] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll ecdh_inlineOk)).2.2

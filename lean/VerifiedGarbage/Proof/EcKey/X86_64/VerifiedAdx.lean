@@ -78,7 +78,7 @@ theorem pk_x86_adx (hL : Weierstrass.Law Spec.P256.curve)
     pk_inlineOk_adx (by
       rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [loadsMxcsr_erase]]
       show publicKeyP256AdxErased.allInstrs _ = true
-      lit_decide) s hs
+      lit_decide) (by lit_decide) s hs
 
 
 theorem pk_ct_adx : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyP256Adx :=

@@ -175,7 +175,7 @@ theorem out_sXk (hC : Law Cv) {A : J3 p} {Q : Spec.Weierstrass.Point Cv} (hJ : I
 
 /-- The comb, as code: its output represents what the sum of the accumulators does. -/
 theorem comb4_out {M : Impl.Mont.Mod} (h : P384.Comb.MP M) {s : State} (hs : Scr s base 8192) (hM : ModOkW M 8192 p s.mem base) (hT : HTab4 base T s) :
-    WP isa (comb4 M).inline s fun t => KeepRegs (powClob 6) s t ∧ Unch base fW4 s.mem t.mem ∧ ModOkW M 8192 p t.mem base ∧
+    WP isa (comb4 M).inline s fun t => KeepRegs (.rbp :: powClob 6) s t ∧ Unch base fW4 s.mem t.mem ∧ ModOkW M 8192 p t.mem base ∧
       (∀ a ∈ [736, 784, 832], wordsVal t.mem base a 6 < p) ∧
       (Law Cv → ∀ Q : Spec.Weierstrass.Point Cv,
         InvJ Cv ((accF s.mem T (Bk s.mem base) 0).add (accF s.mem T (Bk s.mem base) 1).dbl).X ((accF s.mem T (Bk s.mem base) 0).add (accF s.mem T (Bk s.mem base) 1).dbl).Y
@@ -368,7 +368,7 @@ theorem sum4_ok (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve C
 theorem comb4_ok {M : Impl.Mont.Mod} (h : P384.Comb.MP M) {s : State} (hs : Scr s base 8192) (hM : ModOkW M 8192 p s.mem base) (hT : HTab4 base T s)
     (hent : TabRep s.mem T P) (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity)
     (h2 : Spec.Weierstrass.add P P = Spec.Weierstrass.G Cv) (hn : Spec.Weierstrass.mul Cv.n P = .infinity) {k : Nat} (hk : wordsVal s.mem base 1552 6 = k) :
-    WP isa (comb4 M).inline s fun t => KeepRegs (powClob 6) s t ∧ Unch base fW4 s.mem t.mem ∧ ModOkW M 8192 p t.mem base ∧
+    WP isa (comb4 M).inline s fun t => KeepRegs (.rbp :: powClob 6) s t ∧ Unch base fW4 s.mem t.mem ∧ ModOkW M 8192 p t.mem base ∧
       (∀ a ∈ [736, 784, 832], wordsVal t.mem base a 6 < p) ∧
       (0 < k → k < Cv.n → k ≠ VG.Proof.P384.hk64 → k ≠ Cv.n - VG.Proof.P384.hk64 →
         Rep Cv (P384.Comb.tm base t.mem 736) (P384.Comb.tm base t.mem 784) (P384.Comb.tm base t.mem 832) (Spec.Weierstrass.mul k (Spec.Weierstrass.G Cv))) := by

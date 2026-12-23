@@ -158,6 +158,7 @@ theorem winXQ (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinX (winQ c) size where
     simp (disch := sl_ne) only [sl_eq]; unfold WT; have : 8 * c.n * 84 ≤ 8 * 9 * 84 := Nat.mul_le_mul_right _ (by omega_arith); omega_arith
   exy := by show c.sl TY = c.sl TX + 8 * c.n; simp (disch := sl_ne) only [sl_eq]; unfold TX TY; omega_arith
   exz := by show c.sl TZ = c.sl TX + 16 * c.n; simp (disch := sl_ne) only [sl_eq]; unfold TX TZ; omega_arith
+  etbl := by show c.sl TX + 24 * c.n ≤ c.sl WT; simp (disch := sl_ne) only [sl_eq]; unfold TX WT; omega_arith
 
 /-! ## The recoded scalar's areas -/
 
@@ -540,10 +541,10 @@ theorem mulPow_ok (hc : BaseCfgOk c) (hC : Law c.C) {base : Addr} {s : State} (h
       sv_unch U₄ h7 hn hi (apart_pwW hi h₁)
     refine ⟨W.scr.of_keepRegs K₄ (rdi_not_invClob _), fun r hr => ?_, by rw [K₄.rd, W.keep.rd, k₁.rd],
       by rw [K₄.wr, W.keep.wr, k₁.wr], ((U₁.trans W.unch).trans U₄).mono ?_, fun hlt => ?_, lt₄, ?_, ?_⟩
-    · rw [K₄.gpr r hr, W.keep.gpr r (fun h => hr (List.mem_cons_of_mem _ h)),
+    · rw [K₄.gpr r hr, W.keep.gpr r (fun h => hr (mem_invClob_of_powClob h)),
         k₁.gpr r (fun h => hr (by
           rw [List.mem_singleton.mp h]
-          exact List.mem_cons_of_mem _ (mem_powClob_of_clob (r8_mem_clob _))))]
+          exact mem_invClob_of_powClob (mem_powClob_of_clob (r8_mem_clob _))))]
     · intro w hw
       refine List.mem_append_left _ ?_
       rcases List.mem_append.mp hw with hw | hw
@@ -648,7 +649,7 @@ theorem mulPow_ok (hc : BaseCfgOk c) (hC : Law c.C) {base : Addr} {s : State} (h
         refine ⟨(hs₂.of_keepRegs K₃ (rdi_not_powClob _)).of_keepRegs K₄ (rdi_not_invClob _),
           fun r hr => ?_, by rw [K₄.rd, K₃'.rd], by rw [K₄.wr, K₃'.wr],
           (U₃'.trans U₄).cover (W' := mulQW' c) ?_, fun _ => ?_, lt₄, ?_, ?_⟩
-        · rw [K₄.gpr r hr, K₃'.gpr r (fun h => hr (List.mem_cons_of_mem _ h))]
+        · rw [K₄.gpr r hr, K₃'.gpr r (fun h => hr (mem_invClob_of_powClob h))]
         · intro w hw
           rcases List.mem_append.mp hw with hw | hw
           · exact hW w hw

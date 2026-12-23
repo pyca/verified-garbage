@@ -39,10 +39,10 @@ theorem execMulx_eq {s : State} {hi lo : Reg} {src : Src} {v : BitVec 64}
   | reg r => simp only [execMulx, hsrc, Option.map_some]
   | mem m => simp only [execMulx, hsrc, Option.map_some]
 
-/-- `xor ebp, ebp`. -/
+/-- `xor esi, esi`. -/
 theorem clear_ok (s : State) :
     WP isa (.block [clear]) s fun s' =>
-      s'.gpr .rbp = 0 ∧ s'.cf = some false ∧ s'.of = some false ∧ Keeps [.rbp] s s' := by
+      s'.gpr .rsi = 0 ∧ s'.cf = some false ∧ s'.of = some false ∧ Keeps [.rsi] s s' := by
   apply WP.of_runBlock
   simp only [clear, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu32, readSrc32,
     Option.bind_some, State.setReg32, RegUpd.gpr_setReg_self, BitVec.xor_self,
@@ -89,9 +89,9 @@ theorem mulx_ok (s : State) {hi lo : Reg} {src : Src} {v : BitVec 64}
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   simp only [RegUpd.gpr_setReg_of_ne _ _ hr.1, RegUpd.gpr_setReg_of_ne _ _ hr.2]
 
-/-- `adcx x, rbp` with `rbp = 0`: the carry CF added into `x`. -/
-theorem carryC_ok (s : State) {x : Reg} {c : Bool} (hc : s.cf = some c) (hz : s.gpr .rbp = 0) :
-    WP isa (.block [.adcx x (.reg .rbp)]) s fun s' =>
+/-- `adcx x, rsi` with `rsi = 0`: the carry CF added into `x`. -/
+theorem carryC_ok (s : State) {x : Reg} {c : Bool} (hc : s.cf = some c) (hz : s.gpr .rsi = 0) :
+    WP isa (.block [.adcx x (.reg .rsi)]) s fun s' =>
       ∃ c', s'.cf = some c' ∧ s'.of = s.of ∧
         (s'.gpr x).toNat + 2 ^ 64 * c'.toNat = (s.gpr x).toNat + c.toNat ∧ Keeps [x] s s' := by
   apply WP.of_runBlock
@@ -163,13 +163,13 @@ theorem madd_ok (s : State) {x y : Reg} {src : Src} {v : BitVec 64} {c o : Bool}
     simp only [RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2, RegUpd.gpr_setReg_of_ne _ _ hr.2.2.1,
       RegUpd.gpr_setFlags, RegUpd.gpr_setReg_of_ne _ _ hr.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.1]
 
-/-- `mulx y, rax, src`, `adox x, rax`, `adcx y, rbp`, `adox y, rbp`, with
-`rbp = 0`: the product added at `x` (with the carry OF), its high half into
+/-- `mulx y, rax, src`, `adox x, rax`, `adcx y, rsi`, `adox y, rsi`, with
+`rsi = 0`: the product added at `x` (with the carry OF), its high half into
 `y` (overwritten) with the carry CF, and the carry out of `x` into `y` too. -/
 theorem maddLast_ok (s : State) {x y : Reg} {src : Src} {v : BitVec 64} {c o : Bool}
     (hsrc : readSrc s src = some v) (himm : ∀ n, src ≠ .imm n) (hc : s.cf = some c)
-    (ho : s.of = some o) (hz : s.gpr .rbp = 0) (hxa : x ≠ .rax) (hya : y ≠ .rax)
-    (hxb : x ≠ .rbp) (hyb : y ≠ .rbp) (hxy : x ≠ y) :
+    (ho : s.of = some o) (hz : s.gpr .rsi = 0) (hxa : x ≠ .rax) (hya : y ≠ .rax)
+    (hxb : x ≠ .rsi) (hyb : y ≠ .rsi) (hxy : x ≠ y) :
     WP isa (.block (maddLast x y src)) s fun s' =>
       ∃ c' o', s'.cf = some c' ∧ s'.of = some o' ∧
         (s'.gpr x).toNat + 2 ^ 64 * (s'.gpr y).toNat + 2 ^ 128 * (c'.toNat + o'.toNat) =
@@ -181,7 +181,7 @@ theorem maddLast_ok (s : State) {x y : Reg} {src : Src} {v : BitVec 64} {c o : B
     Option.bind_some, Option.map_some, RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_of_ne _ _ hxy,
     RegUpd.gpr_setReg_of_ne _ _ hxa, RegUpd.gpr_setReg_of_ne _ _ (Ne.symm hya),
     RegUpd.gpr_setReg_of_ne _ _ (Ne.symm hxy), RegUpd.gpr_setReg_of_ne _ _ (Ne.symm hyb),
-    RegUpd.gpr_setReg_of_ne _ _ (Ne.symm hxb), RegUpd.gpr_setReg_of_ne _ _ (by decide : Reg.rbp ≠ .rax),
+    RegUpd.gpr_setReg_of_ne _ _ (Ne.symm hxb), RegUpd.gpr_setReg_of_ne _ _ (by decide : Reg.rsi ≠ .rax),
     hz, RegUpd.gpr_setFlags, of_setReg, of_setFlags, RegUpd.cf_setReg, RegUpd.cf_setFlags, ho, hc,
     Option.some.injEq, exists_eq_left']
   refine ⟨_, _, (by trivial), (by trivial), ?_, fun r hr => ?_, (by trivial), (by trivial), (by trivial)⟩
@@ -218,10 +218,10 @@ theorem dblAdd_ok (s : State) {x y : Reg} {c o : Bool} (hc : s.cf = some c) (ho 
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     simp only [RegUpd.gpr_setReg_of_ne _ _ hr, RegUpd.gpr_setFlags]
 
-/-- `adcx x, rbp`, `adox x, rbp` with `rbp = 0`: both carries added into `x`. -/
+/-- `adcx x, rsi`, `adox x, rsi` with `rsi = 0`: both carries added into `x`. -/
 theorem carries_ok (s : State) {x : Reg} {c o : Bool} (hc : s.cf = some c) (ho : s.of = some o)
-    (hz : s.gpr .rbp = 0) (hxb : x ≠ .rbp) :
-    WP isa (.block [.adcx x (.reg .rbp), .adox x (.reg .rbp)]) s fun s' =>
+    (hz : s.gpr .rsi = 0) (hxb : x ≠ .rsi) :
+    WP isa (.block [.adcx x (.reg .rsi), .adox x (.reg .rsi)]) s fun s' =>
       ∃ c' o', s'.cf = some c' ∧ s'.of = some o' ∧
         (s'.gpr x).toNat + 2 ^ 64 * (c'.toNat + o'.toNat) = (s.gpr x).toNat + c.toNat + o.toNat ∧
         Keeps [x] s s' := by

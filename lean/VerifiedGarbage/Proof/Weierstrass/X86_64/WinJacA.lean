@@ -873,8 +873,8 @@ theorem normXY_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) 
   obtain hev : tmv C K.M.n base u₀ K.E.x = cprod (tzJ K C base s) 16 ^ (C.p - 2) := by
     rw [vu]; exact congrArg (· ^ (C.p - 2)) (I.val 16 (by decide) (Nat.le_refl _))
   refine WP.seq (WP.mono (backJ_ok hL hp hC B hsu Mu lu hev) fun v ⟨sv, kv, Uv, Mv, dv⟩ => ?_)
-  refine hr v sv ((I.keep.mono fun r h => List.mem_cons_of_mem _ (mem_powClob_of_clob h)).trans (Ku.trans (kv.mono fun r h =>
-      List.mem_cons_of_mem _ (mem_powClob_of_clob h)))) ((I.unch.trans (Uu.trans Uv)).mono fun x hx => by
+  refine hr v sv ((I.keep.mono fun r h => mem_invClob_of_powClob (mem_powClob_of_clob h)).trans (Ku.trans (kv.mono fun r h =>
+      mem_invClob_of_powClob (mem_powClob_of_clob h)))) ((I.unch.trans (Uu.trans Uv)).mono fun x hx => by
       simp only [List.mem_append] at hx ⊢; rcases hx with hx | hx | hx <;> simp [hx]) Mv fun m h1 h16 => ?_
   obtain ⟨l0, l1, v0, v1⟩ := dv m h1 h16
   refine ⟨l0, l1, ?_⟩
@@ -1687,7 +1687,7 @@ theorem winJacA_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n)))
     have := hF₀.pt
     rw [h, hF₀.pz] at this
     exact hC.one_ne_zero this.2.2
-  obtain pc : ∀ r ∈ powClob K.M.n, r ∈ invClob K.M.n := fun r h => List.mem_cons_of_mem _ h
+  obtain pc : ∀ r ∈ powClob K.M.n, r ∈ invClob K.M.n := fun r h => mem_invClob_of_powClob h
   rw [JacWinCfg.windowA]
   simp only [Code.inline]
   refine WP.seq (WP.mono (jbuild_ok hL hp hC hM3 hO hP hP0 (by omega_arith) hs₀ hM₀ hF₀.toJacWinPt) fun s₁ ⟨F₁, T₁⟩ => ?_)

@@ -194,9 +194,9 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
   have hs := hS.scr
   have hn := hs.nowrap
   have hsz : size = 8192 := rfl
-  show WP isa (.seq (.block (Spill.saveCode .rdi p521xs.mulBaseSaved)) (.seq (Impl.Fe48.X86_64.P521.HComb.comb p521xs.MP').inline
+  show WP isa (.seq (.block (Spill.saveCode .rdi p521xs.mulBaseSaved ++ [.movqR .rsi .xmm10])) (.seq (Impl.Fe48.X86_64.P521.HComb.comb p521xs.MP').inline
     (.block (Spill.restoreCode .rdi p521xs.mulBaseSaved)))) s _
-  refine WP.seq (WP.mono_syms (Spill.save_ok .rdi p521xs.mulBaseSaved s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
+  refine WP.seq (WP.mono_syms (Spill.save_park_ok .rdi p521xs.mulBaseSaved .rsi .xmm10 s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
   · rw [hs.rdi]
     have := saved_atS q hq
     exact ⟨_, hs.wr, Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this])⟩
@@ -205,7 +205,7 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
     have := saved_atS q hq
     exact ⟨_, List.mem_singleton_self _, this.1, by dsimp only; omega_using [this], by dsimp only; omega_using []⟩
   have sv₁ : Spill.Saved s₁.mem base s.gpr p521xs.mulBaseSaved := m₁ ▸ Spill.saveMem_saved _ _ _ _ (mulBaseSaved_spill hc (by decide))
-  have hs₁ : Scr s₁ base size := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
+  have hs₁ : Scr s₁ base size := ⟨by rw [g₁ _ (by decide)]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
   have F₁ := hS.fixed.unch hc.n10 hn (by unfold FixedOk; decide) U₁
   have hTM₁ := hTM.of_unch (s' := s₁) (by rw [rd₁, wr₁]) U₁ (by decide) hout
   have hlen : (tcombWords 9 (2 ^ (64 * 9)) p p521h.d.tbl).length = 25344 := by
@@ -224,7 +224,7 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
     refine (U₂.word (d := q.2) (fun w hw => ?_) (by omega_using [hn, this])).trans (sv₁ q hq)
     have ap : 2224 ≤ w.1 ∨ w.1 + w.2 ≤ 2152 := (by decide : ∀ w ∈ VG.Proof.Fe48.X86_64.P521.Comb.fW, 2224 ≤ w.1 ∨ w.1 + w.2 ≤ 2152) w hw
     omega_using [ap, this]
-  have rdi₂ : s₂.gpr .rdi = base := by rw [K₂.gpr _ (by decide), g₁, hs.rdi]
+  have rdi₂ : s₂.gpr .rdi = base := by rw [K₂.gpr _ (by decide), g₁ _ (by decide), hs.rdi]
   refine WP.mono_syms (Spill.restore_ok .rdi p521xs.mulBaseSaved s.gpr s₂ (by decide) (fun q hq => ?_) (by rw [rdi₂]; exact sv₂))
     fun s' ⟨gs, go, ms, rds, wrs⟩ sy' => ?_
   · rw [rdi₂, K₂.wr, wr₁]
@@ -233,7 +233,7 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
   refine ⟨⟨fun r hr => ?_, by rw [rds, K₂.rd, rd₁], by rw [wrs, K₂.wr, wr₁]⟩, by rw [ms]; exact U₁.trans U₂, by rw [ms]; exact M₂, by rw [ms]; exact L₂, fun h h' => ?_⟩
   · by_cases h : r ∈ p521xs.mulBaseSaved.map Prod.fst
     · exact gs r h
-    · rw [go r h, K₂.gpr r hr, g₁]
+    · rw [go r h, K₂.gpr r hr, g₁ r (by rintro rfl; exact hr (by decide))]
   · have := R₂ h h'
     rw [← ms, ← tm9 (s := s') n9S, ← tm9 (s := s') n9S, ← tm9 (s := s') n9S] at this
     exact this
@@ -243,11 +243,17 @@ theorem sign_inlineOk_ifma : signP521Ifma.InlineOkN 3 = true := by lit_decide
 
 theorem sign_inlineAll_ifma : (signP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = signP p521xs mulBaseP521Ifma.inline := by kernel_rfl
 
+private theorem sign_parkP_ifma : parkP (signP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
+private theorem sign_tailXP_ifma : tailXP (signP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
 theorem sign_x86_ifma (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
     (hI : InvSounds) (s : State)
     (hs : signX86_64S.pre s) :
     ∃ t s', Exec isa signP521Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okP (p521xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hO) (preXS_of hs)
+  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okV (p521xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hO)
+    (by have h := sign_parkP_ifma; rw [sign_inlineAll_ifma] at h; exact h)
+    (by have h := sign_tailXP_ifma; rw [sign_inlineAll_ifma] at h; exact h) (preXS_of hs)
   replace he := SameRuns.of_joinCallsTo sign_inlineAll_ifma _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_ifma
   have hmx : signP521Ifma.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by

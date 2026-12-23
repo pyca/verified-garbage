@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_consts_avx2:
+	movq rsi, xmm10
 	movabs rax, 281474976710655
 	mov QWORD PTR [rdi+3296], rax
 	mov QWORD PTR [rdi+3304], rax

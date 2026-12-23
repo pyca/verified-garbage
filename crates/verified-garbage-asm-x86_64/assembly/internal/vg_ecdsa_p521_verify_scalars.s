@@ -24,7 +24,6 @@ vg_ecdsa_p521_verify_scalars:
 	mov rdx, QWORD PTR [rdi+2360]
 	sbb rdx, QWORD PTR [rdi+200]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+2296]
 	or rdx, QWORD PTR [rdi+2304]
 	or rdx, QWORD PTR [rdi+2312]
@@ -37,7 +36,7 @@ vg_ecdsa_p521_verify_scalars:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+3232]
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
@@ -60,7 +59,6 @@ vg_ecdsa_p521_verify_scalars:
 	mov rdx, QWORD PTR [rdi+2288]
 	sbb rdx, QWORD PTR [rdi+200]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+2224]
 	or rdx, QWORD PTR [rdi+2232]
 	or rdx, QWORD PTR [rdi+2240]
@@ -73,7 +71,7 @@ vg_ecdsa_p521_verify_scalars:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+3232]
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax

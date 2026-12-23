@@ -23,8 +23,8 @@ below byte 4096. -/
 def fnTmp : Nat := 4096 - 72
 
 /-- The callee-saved registers the function writes, which it keeps in
-`xmm0`–`xmm5`, in that order. -/
-def saved : List Reg := [.rbx, .rbp, .r12, .r13, .r14, .r15]
+`xmm0`–`xmm4`, in that order. -/
+def saved : List Reg := [.rbx, .r12, .r13, .r14, .r15]
 
 /-- P-521's `p` as the function takes it. -/
 def fnMod (adx : Bool) : Mod where
@@ -38,20 +38,19 @@ def fnMod (adx : Bool) : Mod where
 /-- The offsets zero-extended. -/
 def zext : List Instr := [.mov32 .rsi (.reg .rsi), .mov32 .rdx (.reg .rdx), .mov32 .rcx (.reg .rcx)]
 
-/-- The callee-saved registers into `xmm0`–`xmm5`. -/
+/-- The callee-saved registers into `xmm0`–`xmm4`. -/
 def saves : List Instr :=
-  [.xop (.movq .xmm0 .rbx), .xop (.movq .xmm1 .rbp), .xop (.movq .xmm2 .r12),
-    .xop (.movq .xmm3 .r13), .xop (.movq .xmm4 .r14), .xop (.movq .xmm5 .r15)]
+  [.xop (.movq .xmm0 .rbx), .xop (.movq .xmm1 .r12), .xop (.movq .xmm2 .r13),
+    .xop (.movq .xmm3 .r14), .xop (.movq .xmm4 .r15)]
 
-/-- The callee-saved registers back from `xmm0`–`xmm5`. -/
+/-- The callee-saved registers back from `xmm0`–`xmm4`. -/
 def restores : List Instr :=
-  [.movqR .rbx .xmm0, .movqR .rbp .xmm1, .movqR .r12 .xmm2, .movqR .r13 .xmm3, .movqR .r14 .xmm4,
-    .movqR .r15 .xmm5]
+  [.movqR .rbx .xmm0, .movqR .r12 .xmm1, .movqR .r13 .xmm2, .movqR .r14 .xmm3, .movqR .r15 .xmm4]
 
-/-- The registers saved, `rbx = ws + a`, `rcx = ws + b`, and ZF set iff
-`a = b`; `o` stays in `rsi` throughout. -/
+/-- The registers saved, `o` kept in `xmm5` too (the products of `p` use
+`rsi`), `rbx = ws + a`, `rcx = ws + b`, and ZF set iff `a = b`. -/
 def setup : List Instr :=
-  saves ++ [.mov .rbx (.reg .rdx), .alu .add .rbx (.reg .rdi), .alu .add .rcx (.reg .rdi),
+  saves ++ [.xop (.movq .xmm5 .rsi), .mov .rbx (.reg .rdx), .alu .add .rbx (.reg .rdi), .alu .add .rcx (.reg .rdi),
     .alu .cmp .rbx (.reg .rcx)]
 
 /-- Words `i … i + k - 1` of `[a]` (through `rbx`) into the temporary area,
@@ -75,10 +74,11 @@ def sqrCore : List Instr :=
 /-- The square. -/
 def sqrX : List Instr := sqrCore
 
-/-- From `o` in `rsi`: `rdi = ws + o`, the result reduced and stored there,
-`rdi = ws`, the registers restored from `xmm0`–`xmm5`. -/
+/-- From `o` in `xmm5`, through `rax`: `rdi = ws + o`, the result reduced and
+stored there, `rdi = ws`, the registers restored from `xmm0`–`xmm4`. -/
 def exit : List Instr :=
-  [.alu .add .rdi (.reg .rsi)] ++ xCanon 0 0 ++ [.alu .sub .rdi (.reg .rsi)] ++ restores
+  [.movqR .rax .xmm5, .alu .add .rdi (.reg .rax)] ++ xCanon 0 0 ++ [.movqR .rax .xmm5, .alu .sub .rdi (.reg .rax)] ++
+    restores
 
 /-- `vg_p521_mul_mod_p_adx`. -/
 def mulFnX : Prog isa :=
@@ -87,14 +87,14 @@ def mulFnX : Prog isa :=
 /-! ## Without BMI2 and ADX: the product by columns
 
 The columns of `mulP` and `sqrP` (`Impl/Mont/X86_64.lean`), their operands
-read through `rbx = ws + a` and `rbp = ws + b`; the result plus one then into
+read through `rbx = ws + a` and `r8 = ws + b`; the result plus one then into
 `xWin 9`, for `exit`. -/
 
 /-- `[a + 8 i]`, through `rbx`. -/
 def opA (i : Nat) : MemOp := rcR .rbx 0 (8 * i)
 
-/-- `[b + 8 j]`, through `rbp`. -/
-def opB (j : Nat) : MemOp := rcR .rbp 0 (8 * j)
+/-- `[b + 8 j]`, through `r8`. -/
+def opB (j : Nat) : MemOp := rcR .r8 0 (8 * j)
 
 /-- `mx · sy` added to the accumulator of column `c`, `sy` into `rcx` and
 `[mx]` into `rax` (`pTerm` with its operands given). -/
@@ -137,8 +137,8 @@ def plusOne : List Instr :=
   loads (xWin 9) fnTmp ++ [.alu .add (xAcc 9) (.imm 1)] ++
     (List.range 8).map (fun k => .alu .adc (xAcc (10 + k)) (.imm 0))
 
-/-- The columns, from `rbx = ws + a` and `rbp = ws + b`. -/
-def colsO (ts : Nat → List (MemOp × Src × Bool)) : List Instr := [.mov .rbp (.reg .rcx)] ++ colsR ts
+/-- The columns, from `rbx = ws + a` and `r8 = ws + b`. -/
+def colsO (ts : Nat → List (MemOp × Src × Bool)) : List Instr := [.mov .r8 (.reg .rcx)] ++ colsR ts
 
 /-- `vg_p521_mul_mod_p`. -/
 def mulFn : Prog isa :=
@@ -157,14 +157,17 @@ def mulCall (f : String) (body : Prog isa) (o a b : Nat) : Prog isa :=
 
 `vg_p384_mul_mod_p(ws, o, a, b)` and `vg_p384_mul_mod_p_adx` run the inline
 products of `Impl/Mont/X86_64.lean` for P-384's `p` (`mulRounds`, `sqrSA`),
-which use every register but `rbx`, `rsi`, `rdi` and `rsp`, with their
-operands read through registers: the inline code, made at the offsets `mA`,
-`mB` and `mO` (markers, which no operand may be at), with each operand at a
-marker moved to a register (`relocTo`), `[a]` through `rbx = ws + a`, `[b]`
-through `rsi = ws + b` and `[o]` through `rsi = ws + o` (`o` kept in `xmm6`
-meanwhile, for a product); the temporary area stays at `rdi = ws`. The
-final reduction is `csubR`, which builds `p` in registers, as the function
-has no modulus in memory. -/
+which use every register but `rbx`, `rbp`, `rdi` and `rsp`, so that one
+operand at most is read through a register: the inline code, made at the
+offsets `mA` and `mO` (markers, which no operand may be at), with each
+operand at a marker moved to `rbx` (`relocTo`). The square copies `[a]` to
+`[o]` (through six registers, so that the two may overlap) and squares `[o]`
+in place through `rbx = ws + o`; the product copies `[b]` into its temporary
+area, which `mulRounds` does not use, reads `[a]` through `rbx = ws + a`,
+then stores the result through `rbx = ws + o` (`o` kept in `xmm5` by
+`setup`). The temporary area stays at `rdi = ws`. The final reduction is
+`csubR`, which builds `p` in registers, as the function has no modulus in
+memory. -/
 
 /-- The temporary area of the function's products: the last six words below
 byte 4096. -/
@@ -183,18 +186,26 @@ def fnMod6 (adx : Bool) : Mod where
 def low6 : List Reg := (List.range 6).map (win 6 6)
 def top6 : Reg := win 6 6 6
 
-/-- The square: `rsi = ws + o`, `sqrSA` with `[a]` through `rbx` and `[o]`
-through `rsi`, `csubR`, and the result stored through `rsi`. -/
+/-- The square: `rsi = ws + o`, `[a]` (through `rbx`) copied to `[o]`
+(through `rsi`) by way of `sqWin6`, `rbx = rsi`, `sqrSA` of `[o]` into `[o]`
+through `rbx`, `csubR`, and the result stored through `rbx`. -/
 def sqr6 (adx : Bool) : List Instr :=
-  [.alu .add .rsi (.reg .rdi)] ++ reloc [(mA, .rbx), (mO, .rsi)] (sqrSA (fnMod6 adx) mO mA) ++
-    csubR sqWin6 .r8 ++ reloc [(mO, .rsi)] (stores sqWin6 mO)
+  [.alu .add .rsi (.reg .rdi)] ++ reloc [(mA, .rbx), (mO, .rsi)] (loads sqWin6 mA ++ stores sqWin6 mO) ++
+    [.mov .rbx (.reg .rsi)] ++ reloc [(mO, .rbx)] (sqrSA (fnMod6 adx) mO mO) ++
+    csubR sqWin6 .r8 ++ reloc [(mO, .rbx)] (stores sqWin6 mO)
 
-/-- The product: `o` into `xmm6` and `rsi = ws + b`, `mulRounds` with `[a]`
-through `rbx` and `[b]` through `rsi`, `csubR`, then `rsi = ws + o` and the
-result stored through it. -/
+/-- `[b]` (through `rcx`) into the temporary area `fnTmp6`, by way of `low6`. -/
+def copyB6 : List Instr := reloc [(mB, .rcx)] (loads low6 mB) ++ stores low6 fnTmp6
+
+/-- `rbx = ws + o`, from `xmm5`. -/
+def ptrO : List Instr := [.movqR .rbx .xmm5, .alu .add .rbx (.reg .rdi)]
+
+/-- The product: `[b]` copied into the temporary area, `mulRounds` with `[a]`
+through `rbx` and `[b]` there, `csubR`, then `rbx = ws + o` and the result
+stored through it. -/
 def mul6 (adx : Bool) : List Instr :=
-  [.xop (.movq .xmm6 .rsi), .mov .rsi (.reg .rcx)] ++ reloc [(mA, .rbx), (mB, .rsi)] (mulRounds (fnMod6 adx) mA mB) ++
-    csubR low6 top6 ++ [.movqR .rsi .xmm6, .alu .add .rsi (.reg .rdi)] ++ reloc [(mO, .rsi)] (stores low6 mO)
+  copyB6 ++ reloc [(mA, .rbx)] (mulRounds (fnMod6 adx) mA fnTmp6) ++
+    csubR low6 top6 ++ ptrO ++ reloc [(mO, .rbx)] (stores low6 mO)
 
 /-- `vg_p384_mul_mod_p` (`adx` false) and `vg_p384_mul_mod_p_adx`. -/
 def mulFn6 (adx : Bool) : Prog isa :=
@@ -206,8 +217,8 @@ def mulFn6 (adx : Bool) : Prog isa :=
 `Impl/Mont/X86_64.lean` (`mulF`), which reads the modulus from the working
 space: the function stores P-521's `n` in its own working space (`fnMoN`,
 below the temporary area `fnTmp`), the eighty bytes from `fnMoN - 8` kept in
-`xmm6`–`xmm10` meanwhile and restored after, and reads its operands through
-`rbx = ws + a`, `rbp = ws + b` and `rsi = ws + o` (`relocTo`). It changes
+`xmm6`–`xmm9` and `xmm15` meanwhile and restored after, and reads its operands through
+`rbx = ws + a`, `r12 = ws + b` and `rsi = ws + o` (`relocTo`). It changes
 `[o]` and its temporary area only, as the inline product does. -/
 
 /-- Where the function of P-521's `n` stores it: the nine words below its
@@ -233,9 +244,9 @@ def storeN : List Instr :=
 
 /-- Where the function keeps word `j` of the bytes it stores `n` over. -/
 def keepX (j : Nat) : XReg :=
-  [XReg.xmm6, .xmm7, .xmm8, .xmm9, .xmm10, .xmm11, .xmm12, .xmm13, .xmm14].getD j .xmm6
+  [XReg.xmm6, .xmm7, .xmm8, .xmm9, .xmm15, .xmm11, .xmm12, .xmm13, .xmm14].getD j .xmm6
 
-/-- The words at `fnMoN` into `xmm6`–`xmm14`, through `rax`: `movq` keeps
+/-- The words at `fnMoN` into `xmm6`–`xmm9` and `xmm11`–`xmm15`, through `rax`: `movq` keeps
 what the constant-time analysis knows public there public (the bits of
 `p - 2` that the inversions' callers keep there). -/
 def saveN : List Instr :=
@@ -245,11 +256,12 @@ def saveN : List Instr :=
 def restoreN : List Instr :=
   (List.range 9).flatMap fun j => [.movqR .rax (keepX j), .store (sc (fnMoN + 8 * j)) .rax]
 
-/-- `rbp = ws + b`, `rsi = ws + o`, the bytes kept and `n` stored, `mulF`
-with its operands through `rbx`, `rbp` and `rsi`, and the bytes restored. -/
+/-- `r12 = ws + b`, `rsi = ws + o`, the bytes kept and `n` stored, `mulF`
+with its operands through `rbx`, `r12` and `rsi`, which it leaves alone, and
+the bytes restored. -/
 def mulN : List Instr :=
-  [.mov .rbp (.reg .rcx), .alu .add .rsi (.reg .rdi)] ++ saveN ++ storeN ++
-    reloc [(mA, .rbx), (mB, .rbp), (mO, .rsi)] (mulF fnModN mO mA mB) ++ restoreN
+  [.mov .r12 (.reg .rcx), .alu .add .rsi (.reg .rdi)] ++ saveN ++ storeN ++
+    reloc [(mA, .rbx), (mB, .r12), (mO, .rsi)] (mulF fnModN mO mA mB) ++ restoreN
 
 /-- `vg_p521_mul_mod_n`. -/
 def mulFnN : Prog isa :=
@@ -260,12 +272,12 @@ def mulFnN : Prog isa :=
 `vg_p384_mul_mod_n(ws, o, a, b)` runs the inline product of
 `Impl/Mont/X86_64.lean` for a six-word modulus of general form (`mulG`:
 `mulRounds`, then `csub`), which reads the modulus from the working space
-and uses every register but `rbx`, `rsi`, `rdi` and `rsp`: the function
+and uses every register but `rbx`, `rbp`, `rdi` and `rsp`: the function
 stores P-384's `n` in its own working space (`fnMoN6`, below the temporary
-area `fnTmp6`), the forty-eight bytes there kept in `xmm7`–`xmm12`
-meanwhile and restored after, and reads `[a]` through `rbx = ws + a` and
-`[b]` through `rsi = ws + b`, then stores the result through
-`rsi = ws + o` (`o` kept in `xmm6` meanwhile), as `mul6` does. It changes
+area `fnTmp6`), the forty-eight bytes there kept in `xmm7`–`xmm9` and `xmm11`–`xmm13`
+meanwhile and restored after, copies `[b]` into the temporary area and reads
+`[a]` through `rbx = ws + a`, then stores the result through
+`rbx = ws + o` (`o` kept in `xmm5` by `setup`), as `mul6` does. It changes
 `[o]` and its temporary area only, as the inline product does. -/
 
 /-- Where the function of P-384's `n` stores it: the six words below its
@@ -292,9 +304,10 @@ def storeN6 : List Instr :=
 
 /-- Where the function keeps word `j` of the bytes it stores `n` over. -/
 def keepX6 (j : Nat) : XReg :=
-  [XReg.xmm7, .xmm8, .xmm9, .xmm10, .xmm11, .xmm12].getD j .xmm7
+  [XReg.xmm7, .xmm8, .xmm9, .xmm13, .xmm11, .xmm12].getD j .xmm7
 
-/-- The words at `fnMoN6` into `xmm7`–`xmm12`, through `rax`. -/
+/-- The words at `fnMoN6` into `xmm7`–`xmm9` and `xmm11`–`xmm13`, through `rax`: `xmm10`
+is left to the curve functions that call it. -/
 def saveN6 : List Instr :=
   (List.range 6).flatMap fun j => [.mov .rax (.mem (sc (fnMoN6 + 8 * j))), .xop (.movq (keepX6 j) .rax)]
 
@@ -302,13 +315,12 @@ def saveN6 : List Instr :=
 def restoreN6 : List Instr :=
   (List.range 6).flatMap fun j => [.movqR .rax (keepX6 j), .store (sc (fnMoN6 + 8 * j)) .rax]
 
-/-- `o` into `xmm6` and `rsi = ws + b`, the bytes kept and `n` stored,
-`mulRounds` with `[a]` through `rbx` and `[b]` through `rsi`, `csub`, then
-`rsi = ws + o`, the result stored through it, and the bytes restored. -/
+/-- The bytes kept and `n` stored, `[b]` copied into the temporary area,
+`mulRounds` with `[a]` through `rbx` and `[b]` there, `csub`, then
+`rbx = ws + o`, the result stored through it, and the bytes restored. -/
 def mulN6 (adx : Bool) : List Instr :=
-  [.xop (.movq .xmm6 .rsi), .mov .rsi (.reg .rcx)] ++ saveN6 ++ storeN6 ++
-    reloc [(mA, .rbx), (mB, .rsi)] (mulRounds (fnModN6 adx) mA mB) ++ csub (fnModN6 adx) low6 top6 ++
-    [.movqR .rsi .xmm6, .alu .add .rsi (.reg .rdi)] ++ reloc [(mO, .rsi)] (stores low6 mO) ++ restoreN6
+  saveN6 ++ storeN6 ++ copyB6 ++ reloc [(mA, .rbx)] (mulRounds (fnModN6 adx) mA fnTmp6) ++
+    csub (fnModN6 adx) low6 top6 ++ ptrO ++ reloc [(mO, .rbx)] (stores low6 mO) ++ restoreN6
 
 /-- `vg_p384_mul_mod_n` (`adx` false) and `vg_p384_mul_mod_n_adx`. -/
 def mulFnN6 (adx : Bool) : Prog isa :=

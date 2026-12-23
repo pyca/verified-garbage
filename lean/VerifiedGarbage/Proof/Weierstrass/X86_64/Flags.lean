@@ -217,26 +217,16 @@ theorem checkRange_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr
     WP isa (.block (c.checkRange a)) s fun s' =>
       word s'.mem base (c.sl FLAG) = word s.mem base (c.sl FLAG) &&&
         mask (0 < wordsVal s.mem base a c.n ∧ wordsVal s.mem base a c.n < wordsVal s.mem base (c.sl MN) c.n) ∧
-      KeepRegs [.rax, .rbp, .rcx, .rdx] s s' ∧ Outside base (c.sl FLAG) 8 s.mem s'.mem := by
-  rw [Cfg.checkRange, List.append_assoc, List.append_assoc, List.append_assoc, WP.block_append_iff]
+      KeepRegs [.rax, .rcx, .rdx] s s' ∧ Outside base (c.sl FLAG) 8 s.mem s'.mem := by
+  rw [Cfg.checkRange, List.append_assoc, List.append_assoc, WP.block_append_iff]
   refine WP.mono (ltN_ok c hs hn ha hm) fun s₁ ⟨e₁, k₁⟩ => ?_
   have hs₁ := hs.of_keeps k₁ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (show WP isa (.block [.mov .rbp (.reg .rax)]) s₁ (fun s₂ =>
-      s₂.gpr .rbp = s₁.gpr .rax ∧ Keeps [.rbp] s₁ s₂) by
-    apply WP.of_runBlock
-    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, Option.map_some,
-      RegUpd.gpr_setReg, ite_true, Option.some.injEq, exists_eq_left']
-    refine ⟨trivial, fun r hr => ?_, rfl, rfl, rfl⟩
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    simp only [RegUpd.gpr_setReg, hr, ite_false]) fun s₂ ⟨e₂, k₂⟩ => ?_
-  have hs₂ := hs₁.of_keeps k₂ (by decide)
+  refine WP.mono (nonzero_ok c hs₁ hn ha) fun s₃ ⟨e₃, k₃⟩ => ?_
+  have hs₃ := hs₁.of_keeps k₃ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (nonzero_ok c hs₂ hn ha) fun s₃ ⟨e₃, k₃⟩ => ?_
-  have hs₃ := hs₂.of_keeps k₃ (by decide)
-  rw [WP.block_append_iff]
-  refine WP.mono (show WP isa (.block [.alu .and .rdx (.reg .rbp)]) s₃ (fun s₄ =>
-      s₄.gpr .rdx = s₃.gpr .rdx &&& s₃.gpr .rbp ∧ Keeps [.rdx] s₃ s₄) by
+  refine WP.mono (show WP isa (.block [.alu .and .rdx (.reg .rax)]) s₃ (fun s₄ =>
+      s₄.gpr .rdx = s₃.gpr .rdx &&& s₃.gpr .rax ∧ Keeps [.rdx] s₃ s₄) by
     apply WP.of_runBlock
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu, Option.bind_some,
       RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, ite_true, Option.some.injEq, exists_eq_left']
@@ -245,14 +235,14 @@ theorem checkRange_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr
     simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]) fun s₄ ⟨e₄, k₄⟩ => ?_
   have hs₄ := hs₃.of_keeps k₄ (by decide)
   refine WP.mono (andFlag_ok' c hs₄ hf) fun s₅ ⟨e₅, k₅, O₅⟩ => ?_
-  have hm₄ : s₄.mem = s.mem := by rw [k₄.2.1, k₃.2.1, k₂.2.1, k₁.2.1]
-  have hrbp : s₃.gpr .rbp = s₁.gpr .rax := by rw [k₃.1 _ (by decide), e₂]
-  rw [k₂.2.1, k₁.2.1] at e₃
+  have hm₄ : s₄.mem = s.mem := by rw [k₄.2.1, k₃.2.1, k₁.2.1]
+  have hrax : s₃.gpr .rax = s₁.gpr .rax := k₃.1 _ (by decide)
+  rw [k₁.2.1] at e₃
   refine ⟨?_, ?_, by rw [← hm₄]; exact O₅⟩
-  · rw [e₅, hm₄, e₄, e₃, hrbp, e₁, mask_and]
+  · rw [e₅, hm₄, e₄, e₃, hrax, e₁, mask_and]
     simp only [Nat.pos_iff_ne_zero]
-  · exact ((((Keeps.regs k₁).mono (by sub_regs)).trans ((Keeps.regs k₂).mono (by sub_regs))).trans
-      ((Keeps.regs k₃).mono (by sub_regs))).trans (((Keeps.regs k₄).mono (by sub_regs)).trans (k₅.mono (by sub_regs)))
+  · exact (((Keeps.regs k₁).mono (by sub_regs)).trans ((Keeps.regs k₃).mono (by sub_regs))).trans
+      (((Keeps.regs k₄).mono (by sub_regs)).trans (k₅.mono (by sub_regs)))
 
 /-- `checkNonzero a`: the flag `&=` the mask of `[a] ≠ 0`. -/
 theorem checkNonzero_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a : Nat}

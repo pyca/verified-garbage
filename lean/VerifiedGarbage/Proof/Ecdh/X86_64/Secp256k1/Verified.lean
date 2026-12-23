@@ -176,10 +176,14 @@ theorem ecdh_inlineOk : exchangeSecp256k1.InlineOkN 3 = true := by lit_decide
 theorem ecdh_inlineAll : exchangeSecp256k1.inlineAll =
     (Impl.Ecdh.X86_64.Cfg.exchangeWith secp256k1 (mulQW0 secp256k1)).inline := by kernel_rfl
 
+/-- The code after the setup keeps `xmm10`, where it keeps `out` (`exchangeTailX`). -/
+private theorem ecdh_tailX : exchangeTailX exchangeSecp256k1.inlineAll = true := by lit_decide
+
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa exchangeSecp256k1.inlineAll s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := exchangeWith_ok (secp256k1_ok hI) hL
     (mulQW0_ok (secp256k1_ok hI) rfl hL (.inl ⟨rfl, secp256k1_a0⟩) (by decide)) (mulQ_w (secp256k1_ok hI)) (pre_of hs)
+    (hx := ecdh_inlineAll ▸ ecdh_tailX)
   rw [← ecdh_inlineAll] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll ecdh_inlineOk)).2.2

@@ -11,10 +11,10 @@ vg_divsteps14:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 63
+	mov rsi, r13
+	shl rsi, 63
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -26,10 +26,10 @@ vg_divsteps14:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 62
+	mov rsi, rax
+	shl rsi, 62
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -41,10 +41,10 @@ vg_divsteps14:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 61
+	mov rsi, r13
+	shl rsi, 61
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -56,10 +56,10 @@ vg_divsteps14:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 60
+	mov rsi, rax
+	shl rsi, 60
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -71,10 +71,10 @@ vg_divsteps14:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 59
+	mov rsi, r13
+	shl rsi, 59
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -86,10 +86,10 @@ vg_divsteps14:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 58
+	mov rsi, rax
+	shl rsi, 58
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -101,10 +101,10 @@ vg_divsteps14:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 57
+	mov rsi, r13
+	shl rsi, 57
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -116,10 +116,10 @@ vg_divsteps14:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 56
+	mov rsi, rax
+	shl rsi, 56
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -131,10 +131,10 @@ vg_divsteps14:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 55
+	mov rsi, r13
+	shl rsi, 55
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -146,10 +146,10 @@ vg_divsteps14:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 54
+	mov rsi, rax
+	shl rsi, 54
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -161,10 +161,10 @@ vg_divsteps14:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 53
+	mov rsi, r13
+	shl rsi, 53
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -176,10 +176,10 @@ vg_divsteps14:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 52
+	mov rsi, rax
+	shl rsi, 52
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -191,10 +191,10 @@ vg_divsteps14:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 51
+	mov rsi, r13
+	shl rsi, 51
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -206,10 +206,10 @@ vg_divsteps14:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 50
+	mov rsi, rax
+	shl rsi, 50
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx

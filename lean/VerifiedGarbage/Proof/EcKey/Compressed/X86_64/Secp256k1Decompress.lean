@@ -55,6 +55,10 @@ theorem hmx (adx : Bool) : (code adx).allInstrs (fun i => !loadsMxcsr i) = true 
   rw [show code adx = code false from rfl]
   lit_decide
 
+theorem tailX (adx : Bool) : decompressTailX (code adx).inline = true := by
+  rw [show code adx = code false from rfl]
+  lit_decide
+
 theorem ct (adx : Bool) : ConstantTime isa (decompressContract Spec.Secp256k1.curve Impl.EcKey.Compressed.rootThreeModFour).pre
     (decompressContract Spec.Secp256k1.curve Impl.EcKey.Compressed.rootThreeModFour).pub (code adx) := by
   rw [show code adx = code false from rfl]
@@ -86,8 +90,8 @@ theorem verified (hL : Law Spec.Secp256k1.curve) (hI : InvSounds) (adx : Bool) :
   refine Verified.of_inline_ct (inlineOk adx)
     (by
       cases adx
-      · exact decompress_correct _ hc _ (candidateThree_correct hc hp) (inlineOk false) (hmx false)
-      · exact decompress_correct _ hc _ (candidateThree_correct hc hp) (inlineOk true) (hmx true))
+      · exact decompress_correct _ hc _ (candidateThree_correct hc hp) (inlineOk false) (hmx false) (tailX false)
+      · exact decompress_correct _ hc _ (candidateThree_correct hc hp) (inlineOk true) (hmx true) (tailX true))
     (ct adx) himp (fun _ hs => Sig.clear_of_pre hs) ?_
   intro s b hv u hs hp
   exact decompress_post_patch _ _ s b hv u (himp.pre s hs) (Sig.clear_of_pre hs) hp

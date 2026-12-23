@@ -12,7 +12,7 @@ vg_p521_table_inv_avx2_noadx:
 	call {vg_p521_mul_mod_p}
 	mov rsi, r12
 	add rdi, 1704
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -21,7 +21,7 @@ vg_p521_table_inv_avx2_noadx:
 	mov r13, QWORD PTR [rdi+48]
 	mov r14, QWORD PTR [rdi+56]
 	mov r15, QWORD PTR [rdi+64]
-	add rbp, rbp
+	add rsi, rsi
 	adc r8, r8
 	adc r9, r9
 	adc r10, r10
@@ -32,10 +32,10 @@ vg_p521_table_inv_avx2_noadx:
 	adc r15, r15
 	mov rax, r15
 	shr rax, 9
-	add rbp, rax
+	add rsi, rax
 	and r15, 511
 	add rdi, 0
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10

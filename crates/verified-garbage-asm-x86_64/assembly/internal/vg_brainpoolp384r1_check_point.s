@@ -6,7 +6,6 @@
 
 vg_brainpoolp384r1_check_point:
 	movq xmm0, rbx
-	movq xmm1, rbp
 	movq xmm2, r12
 	movq xmm3, r13
 	movq xmm4, r14
@@ -305,7 +304,6 @@ vg_brainpoolp384r1_check_point:
 	xor rax, rdx
 	mov QWORD PTR [rdi+2168], rax
 	movq rbx, xmm0
-	movq rbp, xmm1
 	movq r12, xmm2
 	movq r13, xmm3
 	movq r14, xmm4

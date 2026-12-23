@@ -98,6 +98,7 @@ vg_p521_words_avx2:
 	vmovdqu YMMWORD PTR [rdi+4416], ymm7
 	vmovdqu YMMWORD PTR [rdi+4448], ymm8
 	vzeroupper
+	movq xmm10, rsi
 	mov r8, QWORD PTR [rdi+4192]
 	mov r9, QWORD PTR [rdi+4256]
 	mov r10, r9
@@ -111,11 +112,11 @@ vg_p521_words_avx2:
 	mov r14, r13
 	shl r13, 28
 	shr r14, 36
-	mov rbp, QWORD PTR [rdi+4448]
-	shl rbp, 7
-	shr rbp, 7
-	mov rbx, rbp
-	shl rbp, 16
+	mov rcx, QWORD PTR [rdi+4448]
+	shl rcx, 7
+	shr rcx, 7
+	mov rbx, rcx
+	shl rcx, 16
 	shr rbx, 48
 	mov QWORD PTR [rdi+1072], r8
 	mov QWORD PTR [rdi+1080], r9
@@ -124,7 +125,7 @@ vg_p521_words_avx2:
 	mov QWORD PTR [rdi+1104], r12
 	mov QWORD PTR [rdi+1112], r13
 	mov QWORD PTR [rdi+1120], r14
-	mov QWORD PTR [rdi+1128], rbp
+	mov QWORD PTR [rdi+1128], rcx
 	mov QWORD PTR [rdi+1136], rbx
 	mov r8, QWORD PTR [rdi+4224]
 	mov r9, r8
@@ -142,9 +143,9 @@ vg_p521_words_avx2:
 	shl r12, 34
 	shr r13, 30
 	mov r14, QWORD PTR [rdi+4416]
-	mov rbp, r14
+	mov rcx, r14
 	shl r14, 22
-	shr rbp, 42
+	shr rcx, 42
 	xor ebx, ebx
 	mov QWORD PTR [rdi+1992], r8
 	mov QWORD PTR [rdi+2000], r9
@@ -153,7 +154,7 @@ vg_p521_words_avx2:
 	mov QWORD PTR [rdi+2024], r12
 	mov QWORD PTR [rdi+2032], r13
 	mov QWORD PTR [rdi+2040], r14
-	mov QWORD PTR [rdi+2048], rbp
+	mov QWORD PTR [rdi+2048], rcx
 	mov QWORD PTR [rdi+2056], rbx
 	mov r8, QWORD PTR [rdi+4200]
 	mov r9, QWORD PTR [rdi+4264]
@@ -168,11 +169,11 @@ vg_p521_words_avx2:
 	mov r14, r13
 	shl r13, 28
 	shr r14, 36
-	mov rbp, QWORD PTR [rdi+4456]
-	shl rbp, 7
-	shr rbp, 7
-	mov rbx, rbp
-	shl rbp, 16
+	mov rcx, QWORD PTR [rdi+4456]
+	shl rcx, 7
+	shr rcx, 7
+	mov rbx, rcx
+	shl rcx, 16
 	shr rbx, 48
 	mov QWORD PTR [rdi+1144], r8
 	mov QWORD PTR [rdi+1152], r9
@@ -181,7 +182,7 @@ vg_p521_words_avx2:
 	mov QWORD PTR [rdi+1176], r12
 	mov QWORD PTR [rdi+1184], r13
 	mov QWORD PTR [rdi+1192], r14
-	mov QWORD PTR [rdi+1200], rbp
+	mov QWORD PTR [rdi+1200], rcx
 	mov QWORD PTR [rdi+1208], rbx
 	mov r8, QWORD PTR [rdi+4232]
 	mov r9, r8
@@ -199,9 +200,9 @@ vg_p521_words_avx2:
 	shl r12, 34
 	shr r13, 30
 	mov r14, QWORD PTR [rdi+4424]
-	mov rbp, r14
+	mov rcx, r14
 	shl r14, 22
-	shr rbp, 42
+	shr rcx, 42
 	xor ebx, ebx
 	mov QWORD PTR [rdi+2064], r8
 	mov QWORD PTR [rdi+2072], r9
@@ -210,7 +211,7 @@ vg_p521_words_avx2:
 	mov QWORD PTR [rdi+2096], r12
 	mov QWORD PTR [rdi+2104], r13
 	mov QWORD PTR [rdi+2112], r14
-	mov QWORD PTR [rdi+2120], rbp
+	mov QWORD PTR [rdi+2120], rcx
 	mov QWORD PTR [rdi+2128], rbx
 	mov r8, QWORD PTR [rdi+4208]
 	mov r9, QWORD PTR [rdi+4272]
@@ -225,11 +226,11 @@ vg_p521_words_avx2:
 	mov r14, r13
 	shl r13, 28
 	shr r14, 36
-	mov rbp, QWORD PTR [rdi+4464]
-	shl rbp, 7
-	shr rbp, 7
-	mov rbx, rbp
-	shl rbp, 16
+	mov rcx, QWORD PTR [rdi+4464]
+	shl rcx, 7
+	shr rcx, 7
+	mov rbx, rcx
+	shl rcx, 16
 	shr rbx, 48
 	mov QWORD PTR [rdi+1216], r8
 	mov QWORD PTR [rdi+1224], r9
@@ -238,7 +239,7 @@ vg_p521_words_avx2:
 	mov QWORD PTR [rdi+1248], r12
 	mov QWORD PTR [rdi+1256], r13
 	mov QWORD PTR [rdi+1264], r14
-	mov QWORD PTR [rdi+1272], rbp
+	mov QWORD PTR [rdi+1272], rcx
 	mov QWORD PTR [rdi+1280], rbx
 	mov r8, QWORD PTR [rdi+4240]
 	mov r9, r8
@@ -256,9 +257,9 @@ vg_p521_words_avx2:
 	shl r12, 34
 	shr r13, 30
 	mov r14, QWORD PTR [rdi+4432]
-	mov rbp, r14
+	mov rcx, r14
 	shl r14, 22
-	shr rbp, 42
+	shr rcx, 42
 	xor ebx, ebx
 	mov QWORD PTR [rdi+1288], r8
 	mov QWORD PTR [rdi+1296], r9
@@ -267,7 +268,7 @@ vg_p521_words_avx2:
 	mov QWORD PTR [rdi+1320], r12
 	mov QWORD PTR [rdi+1328], r13
 	mov QWORD PTR [rdi+1336], r14
-	mov QWORD PTR [rdi+1344], rbp
+	mov QWORD PTR [rdi+1344], rcx
 	mov QWORD PTR [rdi+1352], rbx
 	xor eax, eax
 	mov QWORD PTR [rdi+2224], rax

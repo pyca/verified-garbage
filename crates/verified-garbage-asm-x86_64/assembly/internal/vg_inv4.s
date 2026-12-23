@@ -6,7 +6,6 @@
 
 vg_inv4:
 	movq xmm0, rbx
-	movq xmm1, rbp
 	movq xmm2, r12
 	movq xmm3, r13
 	movq xmm4, r14
@@ -70,10 +69,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 63
+	mov rsi, r13
+	shl rsi, 63
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -85,10 +84,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 62
+	mov rsi, rax
+	shl rsi, 62
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -100,10 +99,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 61
+	mov rsi, r13
+	shl rsi, 61
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -115,10 +114,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 60
+	mov rsi, rax
+	shl rsi, 60
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -130,10 +129,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 59
+	mov rsi, r13
+	shl rsi, 59
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -145,10 +144,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 58
+	mov rsi, rax
+	shl rsi, 58
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -160,10 +159,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 57
+	mov rsi, r13
+	shl rsi, 57
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -175,10 +174,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 56
+	mov rsi, rax
+	shl rsi, 56
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -190,10 +189,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 55
+	mov rsi, r13
+	shl rsi, 55
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -205,10 +204,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 54
+	mov rsi, rax
+	shl rsi, 54
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -220,10 +219,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 53
+	mov rsi, r13
+	shl rsi, 53
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -235,10 +234,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 52
+	mov rsi, rax
+	shl rsi, 52
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -250,10 +249,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 51
+	mov rsi, r13
+	shl rsi, 51
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -265,10 +264,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 50
+	mov rsi, rax
+	shl rsi, 50
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -280,10 +279,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 49
+	mov rsi, r13
+	shl rsi, 49
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -299,9 +298,9 @@ vg_inv4:
 	shl r8, 17
 	shr r8, 48
 	sub r8, 16384
-	mov rbp, r13
-	shr rbp, 47
-	sub rbp, 16384
+	mov rsi, r13
+	shr rsi, 47
+	sub rsi, 16384
 	shl r13, 17
 	shr r13, 48
 	sub r13, 16384
@@ -317,7 +316,7 @@ vg_inv4:
 	mul r13
 	mov QWORD PTR [rdi+2536], rax
 	mov rax, QWORD PTR [rdi+2544]
-	mul rbp
+	mul rsi
 	add rax, QWORD PTR [rdi+2536]
 	shr rax, 15
 	mov QWORD PTR [rdi+2544], rax
@@ -326,7 +325,7 @@ vg_inv4:
 	mov r9, r8
 	mov r10, rcx
 	mov r11, r13
-	mov r12, rbp
+	mov r12, rsi
 	mov r8, QWORD PTR [rdi+2536]
 	and r8, 32767
 	movabs rax, 2147483648
@@ -341,10 +340,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 63
+	mov rsi, r13
+	shl rsi, 63
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -356,10 +355,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 62
+	mov rsi, rax
+	shl rsi, 62
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -371,10 +370,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 61
+	mov rsi, r13
+	shl rsi, 61
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -386,10 +385,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 60
+	mov rsi, rax
+	shl rsi, 60
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -401,10 +400,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 59
+	mov rsi, r13
+	shl rsi, 59
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -416,10 +415,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 58
+	mov rsi, rax
+	shl rsi, 58
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -431,10 +430,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 57
+	mov rsi, r13
+	shl rsi, 57
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -446,10 +445,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 56
+	mov rsi, rax
+	shl rsi, 56
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -461,10 +460,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 55
+	mov rsi, r13
+	shl rsi, 55
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -476,10 +475,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 54
+	mov rsi, rax
+	shl rsi, 54
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -491,10 +490,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 53
+	mov rsi, r13
+	shl rsi, 53
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -506,10 +505,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 52
+	mov rsi, rax
+	shl rsi, 52
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -521,10 +520,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 51
+	mov rsi, r13
+	shl rsi, 51
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -536,10 +535,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 50
+	mov rsi, rax
+	shl rsi, 50
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -551,10 +550,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 49
+	mov rsi, r13
+	shl rsi, 49
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -570,9 +569,9 @@ vg_inv4:
 	shl r8, 17
 	shr r8, 48
 	sub r8, 16384
-	mov rbp, r13
-	shr rbp, 47
-	sub rbp, 16384
+	mov rsi, r13
+	shr rsi, 47
+	sub rsi, 16384
 	shl r13, 17
 	shr r13, 48
 	sub r13, 16384
@@ -588,7 +587,7 @@ vg_inv4:
 	mul r13
 	mov QWORD PTR [rdi+2536], rax
 	mov rax, QWORD PTR [rdi+2544]
-	mul rbp
+	mul rsi
 	add rax, QWORD PTR [rdi+2536]
 	shr rax, 15
 	mov QWORD PTR [rdi+2544], rax
@@ -603,7 +602,7 @@ vg_inv4:
 	mov rax, rcx
 	mul r11
 	add r9, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r11
 	add rax, QWORD PTR [rdi+2552]
 	mov r11, rax
@@ -616,7 +615,7 @@ vg_inv4:
 	mov rax, rcx
 	mul r12
 	add r10, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r12
 	add rax, QWORD PTR [rdi+2552]
 	mov r12, rax
@@ -634,10 +633,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 63
+	mov rsi, r13
+	shl rsi, 63
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -649,10 +648,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 62
+	mov rsi, rax
+	shl rsi, 62
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -664,10 +663,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 61
+	mov rsi, r13
+	shl rsi, 61
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -679,10 +678,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 60
+	mov rsi, rax
+	shl rsi, 60
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -694,10 +693,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 59
+	mov rsi, r13
+	shl rsi, 59
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -709,10 +708,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 58
+	mov rsi, rax
+	shl rsi, 58
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -724,10 +723,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 57
+	mov rsi, r13
+	shl rsi, 57
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -739,10 +738,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 56
+	mov rsi, rax
+	shl rsi, 56
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -754,10 +753,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 55
+	mov rsi, r13
+	shl rsi, 55
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -769,10 +768,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 54
+	mov rsi, rax
+	shl rsi, 54
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -784,10 +783,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 53
+	mov rsi, r13
+	shl rsi, 53
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -799,10 +798,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 52
+	mov rsi, rax
+	shl rsi, 52
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -814,10 +813,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 51
+	mov rsi, r13
+	shl rsi, 51
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -829,10 +828,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 50
+	mov rsi, rax
+	shl rsi, 50
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -844,10 +843,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 49
+	mov rsi, r13
+	shl rsi, 49
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -863,9 +862,9 @@ vg_inv4:
 	shl r8, 17
 	shr r8, 48
 	sub r8, 16384
-	mov rbp, r13
-	shr rbp, 47
-	sub rbp, 16384
+	mov rsi, r13
+	shr rsi, 47
+	sub rsi, 16384
 	shl r13, 17
 	shr r13, 48
 	sub r13, 16384
@@ -881,7 +880,7 @@ vg_inv4:
 	mul r13
 	mov QWORD PTR [rdi+2536], rax
 	mov rax, QWORD PTR [rdi+2544]
-	mul rbp
+	mul rsi
 	add rax, QWORD PTR [rdi+2536]
 	shr rax, 15
 	mov QWORD PTR [rdi+2544], rax
@@ -896,7 +895,7 @@ vg_inv4:
 	mov rax, rcx
 	mul r11
 	add r9, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r11
 	add rax, QWORD PTR [rdi+2552]
 	mov r11, rax
@@ -909,7 +908,7 @@ vg_inv4:
 	mov rax, rcx
 	mul r12
 	add r10, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r12
 	add rax, QWORD PTR [rdi+2552]
 	mov r12, rax
@@ -927,10 +926,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 63
+	mov rsi, r13
+	shl rsi, 63
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -942,10 +941,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 62
+	mov rsi, rax
+	shl rsi, 62
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -957,10 +956,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 61
+	mov rsi, r13
+	shl rsi, 61
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -972,10 +971,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 60
+	mov rsi, rax
+	shl rsi, 60
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -987,10 +986,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 59
+	mov rsi, r13
+	shl rsi, 59
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -1002,10 +1001,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 58
+	mov rsi, rax
+	shl rsi, 58
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -1017,10 +1016,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 57
+	mov rsi, r13
+	shl rsi, 57
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -1032,10 +1031,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 56
+	mov rsi, rax
+	shl rsi, 56
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -1047,10 +1046,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 55
+	mov rsi, r13
+	shl rsi, 55
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -1062,10 +1061,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 54
+	mov rsi, rax
+	shl rsi, 54
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -1077,10 +1076,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 53
+	mov rsi, r13
+	shl rsi, 53
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -1092,10 +1091,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 52
+	mov rsi, rax
+	shl rsi, 52
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -1107,10 +1106,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 51
+	mov rsi, r13
+	shl rsi, 51
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -1122,10 +1121,10 @@ vg_inv4:
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, rax
-	shl rbp, 50
+	mov rsi, rax
+	shl rsi, 50
 	cmove r13, rax
-	add rbp, rbx
+	add rsi, rbx
 	cmovb r13, rdx
 	cmovb r8, rax
 	cmovb rbx, rcx
@@ -1140,9 +1139,9 @@ vg_inv4:
 	shl r8, 17
 	shr r8, 48
 	sub r8, 16384
-	mov rbp, r13
-	shr rbp, 47
-	sub rbp, 16384
+	mov rsi, r13
+	shr rsi, 47
+	sub rsi, 16384
 	shl r13, 17
 	shr r13, 48
 	sub r13, 16384
@@ -1155,7 +1154,7 @@ vg_inv4:
 	mov rax, rcx
 	mul r11
 	add r9, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r11
 	add rax, QWORD PTR [rdi+2552]
 	mov r11, rax
@@ -1168,7 +1167,7 @@ vg_inv4:
 	mov rax, rcx
 	mul r12
 	add r10, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r12
 	add rax, QWORD PTR [rdi+2552]
 	mov r12, rax
@@ -1186,12 +1185,12 @@ vg_inv4:
 	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [rdi+2592], rdx
-	mov rbp, r10
-	xor rbp, rdx
-	sub rbp, rdx
+	mov rsi, r10
+	xor rsi, rdx
+	sub rsi, rdx
 	mov r8, rcx
 	and r8, QWORD PTR [rdi+2584]
-	mov rax, rbp
+	mov rax, rsi
 	and rax, QWORD PTR [rdi+2592]
 	add r8, rax
 	xor r13d, r13d
@@ -1202,7 +1201,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2336]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2536], r8
@@ -1215,7 +1214,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2344]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2544], r8
@@ -1228,7 +1227,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2352]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2552], r8
@@ -1241,7 +1240,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2360]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2560], r8
@@ -1254,7 +1253,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2368]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2568], r8
@@ -1308,12 +1307,12 @@ vg_inv4:
 	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [rdi+2592], rdx
-	mov rbp, r12
-	xor rbp, rdx
-	sub rbp, rdx
+	mov rsi, r12
+	xor rsi, rdx
+	sub rsi, rdx
 	mov r8, rcx
 	and r8, QWORD PTR [rdi+2584]
-	mov rax, rbp
+	mov rax, rsi
 	and rax, QWORD PTR [rdi+2592]
 	add r8, rax
 	xor r13d, r13d
@@ -1324,7 +1323,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2336]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2536], r8
@@ -1337,7 +1336,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2344]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2544], r8
@@ -1350,7 +1349,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2352]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2552], r8
@@ -1363,7 +1362,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2360]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2560], r8
@@ -1376,7 +1375,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2368]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2568], r8
@@ -1450,12 +1449,12 @@ vg_inv4:
 	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [rdi+2592], rdx
-	mov rbp, r10
-	xor rbp, rdx
-	sub rbp, rdx
+	mov rsi, r10
+	xor rsi, rdx
+	sub rsi, rdx
 	mov r8, rcx
 	and r8, QWORD PTR [rdi+2584]
-	mov rax, rbp
+	mov rax, rsi
 	and rax, QWORD PTR [rdi+2592]
 	add r8, rax
 	xor r13d, r13d
@@ -1466,7 +1465,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2416]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2536], r8
@@ -1479,7 +1478,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2424]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2544], r8
@@ -1492,7 +1491,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2432]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2552], r8
@@ -1505,7 +1504,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2440]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2560], r8
@@ -1518,7 +1517,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2448]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2568], r8
@@ -1534,45 +1533,45 @@ vg_inv4:
 	sub rax, r8
 	mov r8, rax
 	mov QWORD PTR [rdi+2576], r8
-	xor ebp, ebp
+	xor esi, esi
 	mov r8, QWORD PTR [rdi+2536]
 	mov rax, QWORD PTR [rdi+608]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+2536], r8
 	mov r8, QWORD PTR [rdi+2544]
 	mov rax, QWORD PTR [rdi+616]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+2544], r8
 	mov r8, QWORD PTR [rdi+2552]
 	mov rax, QWORD PTR [rdi+624]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+2552], r8
 	mov r8, QWORD PTR [rdi+2560]
 	mov rax, QWORD PTR [rdi+632]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+2560], r8
 	mov r8, QWORD PTR [rdi+2568]
-	add r8, rbp
+	add r8, rsi
 	mov QWORD PTR [rdi+2568], r8
 	mov r8, QWORD PTR [rdi+2576]
 	adc r8, 0
@@ -1600,12 +1599,12 @@ vg_inv4:
 	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [rdi+2592], rdx
-	mov rbp, r12
-	xor rbp, rdx
-	sub rbp, rdx
+	mov rsi, r12
+	xor rsi, rdx
+	sub rsi, rdx
 	mov r8, rcx
 	and r8, QWORD PTR [rdi+2584]
-	mov rax, rbp
+	mov rax, rsi
 	and rax, QWORD PTR [rdi+2592]
 	add r8, rax
 	xor r13d, r13d
@@ -1616,7 +1615,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2416]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2536], r8
@@ -1629,7 +1628,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2424]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2544], r8
@@ -1642,7 +1641,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2432]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2552], r8
@@ -1655,7 +1654,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2440]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2560], r8
@@ -1668,7 +1667,7 @@ vg_inv4:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+2448]
 	xor rax, QWORD PTR [rdi+2592]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+2568], r8
@@ -1684,45 +1683,45 @@ vg_inv4:
 	sub rax, r8
 	mov r8, rax
 	mov QWORD PTR [rdi+2576], r8
-	xor ebp, ebp
+	xor esi, esi
 	mov r8, QWORD PTR [rdi+2536]
 	mov rax, QWORD PTR [rdi+608]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+2536], r8
 	mov r8, QWORD PTR [rdi+2544]
 	mov rax, QWORD PTR [rdi+616]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+2544], r8
 	mov r8, QWORD PTR [rdi+2552]
 	mov rax, QWORD PTR [rdi+624]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+2552], r8
 	mov r8, QWORD PTR [rdi+2560]
 	mov rax, QWORD PTR [rdi+632]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov QWORD PTR [rdi+2560], r8
 	mov r8, QWORD PTR [rdi+2568]
-	add r8, rbp
+	add r8, rsi
 	mov QWORD PTR [rdi+2568], r8
 	mov r8, QWORD PTR [rdi+2576]
 	adc r8, 0
@@ -1889,7 +1888,6 @@ vg_inv4:
 	xor rdx, r8
 	mov QWORD PTR [rdi+1016], rdx
 	movq rbx, xmm0
-	movq rbp, xmm1
 	movq r12, xmm2
 	movq r13, xmm3
 	movq r14, xmm4

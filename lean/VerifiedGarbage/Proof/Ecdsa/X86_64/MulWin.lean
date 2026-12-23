@@ -90,6 +90,7 @@ theorem winXM (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinX (winM c) size where
     simp (disch := sl_ne) only [sl_eq]; unfold WT; have : 8 * c.n * 84 ≤ 8 * 9 * 84 := Nat.mul_le_mul_right _ (by omega_arith); omega_arith
   exy := by show c.sl TY = c.sl TX + 8 * c.n; simp (disch := sl_ne) only [sl_eq]; unfold TX TY; omega_arith
   exz := by show c.sl TZ = c.sl TX + 16 * c.n; simp (disch := sl_ne) only [sl_eq]; unfold TX TZ; omega_arith
+  etbl := by show c.sl TX + 24 * c.n ≤ c.sl WT; simp (disch := sl_ne) only [sl_eq]; unfold TX WT; omega_arith
 
 /-! ## The window method on `Q` -/
 
@@ -449,7 +450,7 @@ theorem mulQW0_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.
     MulOk c (mulQW0 c) (mulQW c) := by
   intro base s hs g F _ P hP hpx hpy hrep _ _ _ k hk hkl _ rest R hpost
   have h : ∀ s', MulPost c base P k s s' → WP isa rest s' R := fun s' L =>
-    hpost s' ⟨L.scr, L.gpr _ (rsi_not_invClob _), L.rd, L.wr, L.unch,
+    hpost s' ⟨L.scr, L.rd, L.wr, L.unch,
       fun _ hn => L.q (Nat.lt_of_lt_of_le hn hc.n_bits), L.acc_lt, L.acc, L.rz_lt⟩
   have h0 := hc.n0
   have h7 := hc.n10
@@ -518,7 +519,7 @@ theorem mulQW0_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.
     refine ⟨(hs₂.of_keepRegs K₃ (rdi_not_powClob _)).of_keepRegs K₄ (rdi_not_invClob _),
       fun r hr => ?_, by rw [K₄.rd, K₃'.rd], by rw [K₄.wr, K₃'.wr],
       (U₃'.trans U₄).cover (W' := mulQW' c) ?_, fun _ => ?_, lt₄, ?_, ?_⟩
-    · rw [K₄.gpr r hr, K₃'.gpr r (fun h => hr (List.mem_cons_of_mem _ h))]
+    · rw [K₄.gpr r hr, K₃'.gpr r (fun h => hr (mem_invClob_of_powClob h))]
     · intro w hw
       rcases List.mem_append.mp hw with hw | hw
       · exact hW w hw

@@ -187,11 +187,6 @@ theorem check_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base s
       rw [← Code.inline_of_noCalls hnc]
       exact checkFnI_ok hc hs hmp hap hr2 hbp hf
 
-theorem rsi_not_checkClob (n : Nat) : Reg.rsi ∉ checkClob n := fun h => by
-  rcases List.mem_append.mp h with h | h
-  · exact rsi_not_clob n h
-  · revert h; decide
-
 /-- `CheckPost` with `G` where the caller keeps it (`Fixed`): the point for
 the scalar multiplication, below `p`, standing for the public point if it
 passes, else for `G`. -/

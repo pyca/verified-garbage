@@ -485,7 +485,7 @@ theorem winMulJ_ok (hc : CfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (hO : PrimeOrd
   have c₂ : ∀ r ∈ [Reg.rax, .rdx, .rbx], r ∈ powClob c.n := by
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;> simp [powClob, clob]
-  have pc : ∀ r ∈ powClob c.n, r ∈ invClob c.n := fun r h => List.mem_cons_of_mem _ h
+  have pc : ∀ r ∈ powClob c.n, r ∈ invClob c.n := fun r h => mem_invClob_of_powClob h
   exact ⟨hs₂.of_keepRegs K₃ (rdi_not_invClob _),
     (((k₁.mono c₁).trans (k₂.mono c₂)).mono pc).trans K₃,
     (U₂.trans U₃).cover fun w hw => by
@@ -526,10 +526,9 @@ theorem mulPowJ4_ok (hc : CfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (hO : PrimeOr
     refine WP.seq (WP.mono (pPow_ok hc W.scr W.mod rz₃) fun s₄ ⟨K₄, U₄, lt₄, v₄⟩ => h s₄ ?_)
     have r₄ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₄ i = sv c base s₃ i := fun hi h₁ =>
       sv_unch U₄ h7 hn hi (apart_pwW hi h₁)
-    refine ⟨W.scr.of_keepRegs K₄ (rdi_not_invClob _), ?_, by rw [K₄.rd, W.keep.rd, k₁.rd],
+    refine ⟨W.scr.of_keepRegs K₄ (rdi_not_invClob _), by rw [K₄.rd, W.keep.rd, k₁.rd],
       by rw [K₄.wr, W.keep.wr, k₁.wr], ((U₁.trans W.unch).trans U₄).mono ?_,
       fun _ hn' => ?_, lt₄, ?_, ?_⟩
-    · rw [K₄.gpr _ (rsi_not_invClob _), W.keep.gpr _ (rsi_not_invClob _), k₁.gpr _ (by decide)]
     · intro w hw
       rcases List.mem_append.mp hw with hw | hw
       · rcases List.mem_append.mp hw with hw | hw

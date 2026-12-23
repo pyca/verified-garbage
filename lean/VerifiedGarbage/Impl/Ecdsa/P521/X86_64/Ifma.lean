@@ -18,7 +18,7 @@ def p521xs : Cfg := { p521s with adx := true, avx2 := true, verifyShared := true
 /-- `vg_p521_mul_base_ifma`: the signed comb in vectors, between saving the
 callee-saved registers in `ACC`'s slot and restoring them. -/
 def mulBaseP521Ifma : Prog isa :=
-  .seq (.block (p521xs.mulBaseSaved.map fun p => .store { base := .rdi, disp := p.2 } p.1)) <|
+  .seq (.block (p521xs.mulBaseSaved.map (fun p => .store { base := .rdi, disp := p.2 } p.1) ++ [.movqR .rsi .xmm10])) <|
   .seq (Impl.Fe48.X86_64.P521.HComb.comb p521xs.MP') <|
   .block (p521xs.mulBaseSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
 

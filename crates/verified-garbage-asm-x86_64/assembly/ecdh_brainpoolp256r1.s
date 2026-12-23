@@ -146,7 +146,6 @@ vg_ecdh_brainpoolp256r1:
 	mov rdx, QWORD PTR [rdi+1112]
 	sbb rdx, QWORD PTR [rdi+120]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+1088]
 	or rdx, QWORD PTR [rdi+1096]
 	or rdx, QWORD PTR [rdi+1104]
@@ -154,7 +153,7 @@ vg_ecdh_brainpoolp256r1:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+1472]
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
@@ -168,6 +167,7 @@ vg_ecdh_brainpoolp256r1:
 	mov rax, QWORD PTR [rdi+1472]
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+1472]
 	mov rax, QWORD PTR [rdi+1184]
 	and rax, rcx

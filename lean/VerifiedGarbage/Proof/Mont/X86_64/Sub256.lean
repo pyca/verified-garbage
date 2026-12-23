@@ -302,7 +302,7 @@ with a carry of one in (`setCF_ok`, `chainAdcX_ok`), and `[a] - [b] + 2⁵²¹`
 (`chainSubX_ok`, `add512_ok`).
 
 The loads and the additions are `Chain.lean`'s for registers that may
-include `rbp` (`FreshX`).
+include `rsi` (`FreshX`).
 -/
 
 @[expose] public section
@@ -813,8 +813,8 @@ end
 # P-384 field subtraction on x86-64
 
 The difference of six words, and P-384's `p` masked by its borrow added back,
-the mask's words in `rcx`, `rdx`, `rbp` and `rax` (`p384Mask_ok`,
-`p384Add_ok`): no temporary memory is written. The inputs may alias the
+the mask's words in `rcx`, `rdx`, `r14` and `rax` (`p384MaskR_ok`,
+`p384AddR_ok`): no temporary memory is written. The inputs may alias the
 output.
 -/
 
@@ -852,9 +852,9 @@ theorem sub384_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
   rw [WP.block_append_iff]
   refine WP.mono (sbbMask_ok s₂ c₂) fun s₃ ⟨x₃, k₃⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (p384Mask_ok s₃ c x₃) fun s₄ ⟨e₄, k₄⟩ => ?_
+  refine WP.mono (p384MaskR_ok s₃ (r := .r14) (by decide) (by decide) (by decide) c x₃) fun s₄ ⟨e₄, k₄⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (p384Add_ok s₄ hl hf) fun s₅ ⟨c', _, e₅, k₅⟩ => ?_
+  refine WP.mono (p384AddR_ok s₄ hl hf (by decide)) fun s₅ ⟨c', _, e₅, k₅⟩ => ?_
   have hs₅ := ((hs₂.of_keeps k₃ (by decide)).of_keeps k₄ (by decide)).of_keeps k₅ (by decide)
   refine WP.mono (stores_ok (low 6) hs₅ (o := o) (by simpa only [hl] using ho) hf.1)
     fun s₆ ⟨e₆, k₆, O₆⟩ => ?_
@@ -868,9 +868,9 @@ theorem sub384_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
   rw [← hlow, hl, e₁, k₁.2.1, hW] at e₂
   refine ⟨⟨fun r hr => ?_, ?_, ?_, fun x hx _ => ?_⟩, ?_⟩
   · have hr' : r ∉ low 6 := fun h => hr (hsub r h)
-    have h4 : r ∉ [.rcx, .rdx, .rbp] := by
+    have h4 : r ∉ [.rcx, .rdx, .r14] := by
       intro h; apply hr; rw [hn6]
-      exact (by decide : ∀ r : Reg, r ∈ [.rcx, .rdx, .rbp] → r ∈ clob 6) r h
+      exact (by decide : ∀ r : Reg, r ∈ [.rcx, .rdx, .r14] → r ∈ clob 6) r h
     have h3 : r ∉ [.rax] := by
       intro h; apply hr; rw [hn6]
       exact (by decide : ∀ r : Reg, r ∈ [.rax] → r ∈ clob 6) r h

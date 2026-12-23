@@ -245,11 +245,8 @@ theorem brainpoolp512r1S_htop (hL : Law Spec.BrainpoolP512r1.curve) :
   npr := Proof.BrainpoolP512r1.n_prime
   safe := brainpoolp512r1S_safe
 
-/-- The comb's code between the save of `rsi` in `xmm8` and its restore writes no `xmm8`. -/
-theorem brainpoolp512r1S_x8 : keepsXCode .xmm8 (.seq (.loop ((brainpoolp512r1S.combCfgGT brainpoolp512r1Comb 2).roundHJL
-    ((brainpoolp512r1S.combCfgGT brainpoolp512r1Comb 2).topCfg 2 4 brainpoolp512r1Top.1) 2).inline .ae)
-    (.seq (fprogB (brainpoolp512r1S.combCfgGT brainpoolp512r1Comb 2).cold (brainpoolp512r1S.combCfgGT brainpoolp512r1Comb 2).outOpsZ).inline
-      (.block ((brainpoolp512r1S.combCfgGT brainpoolp512r1Comb 2).outFix ++ ([.movqR .rsi .xmm8] : List Instr))))) = true := by
+/-- The comb's rounds write no `xmm8`, where they count, but where they count it down. -/
+theorem brainpoolp512r1S_x8 : roundsKeep8 (brainpoolp512r1S.combCfgGT brainpoolp512r1Comb 2) ((brainpoolp512r1S.combCfgGT brainpoolp512r1Comb 2).topCfg 2 4 brainpoolp512r1Top.1) 2 = true := by
   lit_decide
 
 /-- `[k]G` from slot `src` by the comb with a top comb. -/
@@ -277,12 +274,16 @@ private theorem sign_inlineAll : signBrainpoolP512r1.joinCalls.inlineAll =
     (brainpoolp512r1S.signGW (.seq (brainpoolp512r1S.hPrepT brainpoolp512r1Comb 2 4 (brainpoolp512r1S.sl K))
       (brainpoolp512r1S.gMulGTL brainpoolp512r1Comb 2 4 brainpoolp512r1Top.1))).inline := by kernel_rfl
 
+/-- The code after the setup keeps `xmm10`, where it keeps `out` (`tailX`). -/
+private theorem sign_tailX : tailX signBrainpoolP512r1.joinCalls.inlineAll = true := by lit_decide
+
 theorem sign_x86 (hL : Law Spec.BrainpoolP512r1.curve)
     (hI : InvSounds) (s : State)
     (hs : signX86_64.pre s) :
     ∃ t s', Exec isa signBrainpoolP512r1.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := signGM_ok (brainpoolp512r1S_ok hI) hL
-    (brainpoolp512r1S_src hI hL (by decide) (by decide)) (pre_of hs)
+    (brainpoolp512r1S_src hI hL (by decide) (by decide))
+    (signTail_of_tailX (sign_inlineAll ▸ sign_tailX)) (pre_of hs)
   replace he := SameRuns.of_joinCalls sign_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signBrainpoolP512r1.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=

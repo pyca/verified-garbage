@@ -14,6 +14,7 @@ vg_ec_p384_compress_public_key:
 	call {vg_p384_setup}
 	call {vg_p384_peer}
 	call {vg_p384_check_point}
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+2176]
 	mov rdx, QWORD PTR [rdi+1792]
 	and rdx, 1
@@ -195,11 +196,11 @@ vg_ec_p384_decompress_public_key:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax
@@ -234,11 +235,11 @@ vg_ec_p384_decompress_public_key:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax
@@ -316,127 +317,127 @@ vg_ec_p384_decompress_public_key:
 	xor r10d, r10d
 	xor r11d, r11d
 	xor r12d, r12d
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1464]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1472]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1480]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1488]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1496]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
-	mov r13, rbp
+	mov rsi, rdx
+	mov r13, rsi
 	mov QWORD PTR [rdi+4056], r8
 	mov QWORD PTR [rdi+4064], r9
 	mov rcx, QWORD PTR [rdi+1464]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1472]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1480]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1488]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1496]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
-	mov r14, rbp
+	mov rsi, rdx
+	mov r14, rsi
 	mov rcx, QWORD PTR [rdi+1472]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1480]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1488]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1496]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
-	mov r15, rbp
+	mov rsi, rdx
+	mov r15, rsi
 	mov rcx, QWORD PTR [rdi+1480]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1488]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1496]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
-	mov r8, rbp
+	mov rsi, rdx
+	mov r8, rsi
 	mov rcx, QWORD PTR [rdi+1488]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1496]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
-	mov r9, rbp
+	mov rsi, rdx
+	mov r9, rsi
 	mov rax, QWORD PTR [rdi+4056]
 	add rax, rax
 	mov QWORD PTR [rdi+4056], rax
@@ -458,49 +459,49 @@ vg_ec_p384_decompress_public_key:
 	mov QWORD PTR [rdi+4048], rax
 	add rdx, QWORD PTR [rdi+4056]
 	mov QWORD PTR [rdi+4056], rdx
-	mov ebp, 0
-	adc rbp, 0
+	mov esi, 0
+	adc rsi, 0
 	mov rax, QWORD PTR [rdi+1464]
 	mul rax
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add rax, QWORD PTR [rdi+4064]
 	mov QWORD PTR [rdi+4064], rax
 	adc r10, rdx
-	mov ebp, 0
-	adc rbp, 0
+	mov esi, 0
+	adc rsi, 0
 	mov rax, QWORD PTR [rdi+1472]
 	mul rax
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc r12, rdx
-	mov ebp, 0
-	adc rbp, 0
+	mov esi, 0
+	adc rsi, 0
 	mov rax, QWORD PTR [rdi+1480]
 	mul rax
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc r14, rdx
-	mov ebp, 0
-	adc rbp, 0
+	mov esi, 0
+	adc rsi, 0
 	mov rax, QWORD PTR [rdi+1488]
 	mul rax
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc r8, rdx
-	mov ebp, 0
-	adc rbp, 0
+	mov esi, 0
+	adc rsi, 0
 	mov rax, QWORD PTR [rdi+1496]
 	mul rax
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rcx, rdx
-	mov ebp, 0
-	adc rbp, 0
+	mov esi, 0
+	adc rsi, 0
 	mov QWORD PTR [rdi+1456], r13
 	mov QWORD PTR [rdi+1464], r14
 	mov QWORD PTR [rdi+1472], r15
@@ -516,13 +517,13 @@ vg_ec_p384_decompress_public_key:
 	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r13, 0
-	sub r14, rbp
+	sub r14, rsi
 	sbb r15, rdx
 	sbb r10, r13
 	sbb r11, 0
@@ -535,13 +536,13 @@ vg_ec_p384_decompress_public_key:
 	xor r14d, r14d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r14, 0
-	sub r15, rbp
+	sub r15, rsi
 	sbb r10, rdx
 	sbb r11, r14
 	sbb r12, 0
@@ -554,13 +555,13 @@ vg_ec_p384_decompress_public_key:
 	xor r15d, r15d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r15, 0
-	sub r10, rbp
+	sub r10, rsi
 	sbb r11, rdx
 	sbb r12, r15
 	sbb r13, 0
@@ -573,13 +574,13 @@ vg_ec_p384_decompress_public_key:
 	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r10, 0
-	sub r11, rbp
+	sub r11, rsi
 	sbb r12, rdx
 	sbb r13, r10
 	sbb r14, 0
@@ -592,13 +593,13 @@ vg_ec_p384_decompress_public_key:
 	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r11, 0
-	sub r12, rbp
+	sub r12, rsi
 	sbb r13, rdx
 	sbb r14, r11
 	sbb r15, 0
@@ -611,13 +612,13 @@ vg_ec_p384_decompress_public_key:
 	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r12, 0
-	sub r13, rbp
+	sub r13, rsi
 	sbb r14, rdx
 	sbb r15, r12
 	sbb r10, 0
@@ -643,11 +644,11 @@ vg_ec_p384_decompress_public_key:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r8, rax
+	shl r8, 1
 	add r13, rcx
 	adc r14, rdx
-	adc r15, rbp
+	adc r15, r8
 	adc r10, rax
 	adc r11, rax
 	adc r12, rax
@@ -666,50 +667,50 @@ vg_ec_p384_decompress_public_key:
 	xor r14d, r14d
 	xor r15d, r15d
 	mov rcx, QWORD PTR [rdi+1456]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+2080]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2088]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2096]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2104]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2112]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2120]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r14, rbp
+	mov rsi, rdx
+	add r14, rsi
 	adc r15, 0
 	mov rcx, r8
 	shl rcx, 32
@@ -717,13 +718,13 @@ vg_ec_p384_decompress_public_key:
 	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r8, 0
-	sub r9, rbp
+	sub r9, rsi
 	sbb r10, rdx
 	sbb r11, r8
 	sbb r12, 0
@@ -733,50 +734,50 @@ vg_ec_p384_decompress_public_key:
 	adc r15, 0
 	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1464]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+2080]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2088]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2096]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2104]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2112]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2120]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r15, rbp
+	mov rsi, rdx
+	add r15, rsi
 	adc r8, 0
 	mov rcx, r9
 	shl rcx, 32
@@ -784,13 +785,13 @@ vg_ec_p384_decompress_public_key:
 	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r9, 0
-	sub r10, rbp
+	sub r10, rsi
 	sbb r11, rdx
 	sbb r12, r9
 	sbb r13, 0
@@ -800,50 +801,50 @@ vg_ec_p384_decompress_public_key:
 	adc r8, 0
 	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1472]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+2080]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2088]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2096]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2104]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2112]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2120]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, r10
 	shl rcx, 32
@@ -851,13 +852,13 @@ vg_ec_p384_decompress_public_key:
 	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r10, 0
-	sub r11, rbp
+	sub r11, rsi
 	sbb r12, rdx
 	sbb r13, r10
 	sbb r14, 0
@@ -867,50 +868,50 @@ vg_ec_p384_decompress_public_key:
 	adc r9, 0
 	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1480]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+2080]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2088]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2096]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2104]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2112]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2120]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rcx, r11
 	shl rcx, 32
@@ -918,13 +919,13 @@ vg_ec_p384_decompress_public_key:
 	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r11, 0
-	sub r12, rbp
+	sub r12, rsi
 	sbb r13, rdx
 	sbb r14, r11
 	sbb r15, 0
@@ -934,50 +935,50 @@ vg_ec_p384_decompress_public_key:
 	adc r10, 0
 	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+1488]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+2080]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2088]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2096]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2104]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2112]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2120]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r10, rbp
+	mov rsi, rdx
+	add r10, rsi
 	adc r11, 0
 	mov rcx, r12
 	shl rcx, 32
@@ -985,13 +986,13 @@ vg_ec_p384_decompress_public_key:
 	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r12, 0
-	sub r13, rbp
+	sub r13, rsi
 	sbb r14, rdx
 	sbb r15, r12
 	sbb r8, 0
@@ -1001,50 +1002,50 @@ vg_ec_p384_decompress_public_key:
 	adc r11, 0
 	xor r12d, r12d
 	mov rcx, QWORD PTR [rdi+1496]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+2080]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2088]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2096]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2104]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2112]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+2120]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r11, rbp
+	mov rsi, rdx
+	add r11, rsi
 	adc r12, 0
 	mov rcx, r13
 	shl rcx, 32
@@ -1052,13 +1053,13 @@ vg_ec_p384_decompress_public_key:
 	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r13, 0
-	sub r14, rbp
+	sub r14, rsi
 	sbb r15, rdx
 	sbb r8, r13
 	sbb r9, 0
@@ -1078,11 +1079,11 @@ vg_ec_p384_decompress_public_key:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r12, rax
+	shl r12, 1
 	add r14, rcx
 	adc r15, rdx
-	adc r8, rbp
+	adc r8, r12
 	adc r9, rax
 	adc r10, rax
 	adc r11, rax
@@ -1155,11 +1156,11 @@ vg_ec_p384_decompress_public_key:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax
@@ -1238,11 +1239,11 @@ vg_ec_p384_decompress_public_key:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax
@@ -1273,6 +1274,7 @@ vg_ec_p384_decompress_public_key:
 	mov rax, QWORD PTR [rdi+2176]
 	and rax, rdx
 	mov QWORD PTR [rdi+2176], rax
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+2176]
 	mov eax, 4
 	and rax, rcx
@@ -1375,6 +1377,7 @@ vg_ec_p384_compress_public_key_adx:
 	call {vg_p384_setup}
 	call {vg_p384_peer}
 	call {vg_p384_check_point_adx}
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+2176]
 	mov rdx, QWORD PTR [rdi+1792]
 	and rdx, 1
@@ -1556,11 +1559,11 @@ vg_ec_p384_decompress_public_key_adx:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax
@@ -1595,11 +1598,11 @@ vg_ec_p384_decompress_public_key_adx:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax
@@ -1672,7 +1675,7 @@ vg_ec_p384_decompress_public_key_adx:
 21:
 	sub rbx, 1
 	mov rdx, QWORD PTR [rdi+1456]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r9, r8, QWORD PTR [rdi+1464]
 	mulx r10, rax, QWORD PTR [rdi+1472]
 	adcx r9, rax
@@ -1682,11 +1685,11 @@ vg_ec_p384_decompress_public_key_adx:
 	adcx r11, rax
 	mulx r13, rax, QWORD PTR [rdi+1496]
 	adcx r12, rax
-	adcx r13, rbp
+	adcx r13, rsi
 	mov QWORD PTR [rdi+4056], r8
 	mov QWORD PTR [rdi+4064], r9
 	mov rdx, QWORD PTR [rdi+1464]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+1472]
 	adox r10, rax
 	adcx r11, rcx
@@ -1698,10 +1701,10 @@ vg_ec_p384_decompress_public_key_adx:
 	adcx r13, rcx
 	mulx r14, rax, QWORD PTR [rdi+1496]
 	adox r13, rax
-	adcx r14, rbp
-	adox r14, rbp
+	adcx r14, rsi
+	adox r14, rsi
 	mov rdx, QWORD PTR [rdi+1472]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+1480]
 	adox r12, rax
 	adcx r13, rcx
@@ -1710,29 +1713,29 @@ vg_ec_p384_decompress_public_key_adx:
 	adcx r14, rcx
 	mulx r15, rax, QWORD PTR [rdi+1496]
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov rdx, QWORD PTR [rdi+1480]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+1488]
 	adox r14, rax
 	adcx r15, rcx
 	mulx r8, rax, QWORD PTR [rdi+1496]
 	adox r15, rax
-	adcx r8, rbp
-	adox r8, rbp
+	adcx r8, rsi
+	adox r8, rsi
 	mov rdx, QWORD PTR [rdi+1488]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r9, rax, QWORD PTR [rdi+1496]
 	adox r8, rax
-	adcx r9, rbp
-	adox r9, rbp
-	xor ebp, ebp
+	adcx r9, rsi
+	adox r9, rsi
+	xor esi, esi
 	mov rdx, QWORD PTR [rdi+1456]
 	mulx rcx, rax, rdx
-	adcx rbp, rbp
-	adox rbp, rax
-	mov QWORD PTR [rdi+4048], rbp
+	adcx rsi, rsi
+	adox rsi, rax
+	mov QWORD PTR [rdi+4048], rsi
 	mov rdx, QWORD PTR [rdi+4056]
 	adcx rdx, rdx
 	adox rdx, rcx
@@ -1785,13 +1788,13 @@ vg_ec_p384_decompress_public_key_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
-	xor ebp, ebp
+	xor esi, esi
 	add rax, r13
 	adc rcx, rdx
-	adc rbp, rbp
+	adc rsi, rsi
 	sub r14, rax
 	sbb r15, rcx
-	sbb r10, rbp
+	sbb r10, rsi
 	sbb r11, 0
 	sbb r12, 0
 	mov r13, rdx
@@ -1802,13 +1805,13 @@ vg_ec_p384_decompress_public_key_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r14, rcx
-	xor ebp, ebp
+	xor esi, esi
 	add rax, r14
 	adc rcx, rdx
-	adc rbp, rbp
+	adc rsi, rsi
 	sub r15, rax
 	sbb r10, rcx
-	sbb r11, rbp
+	sbb r11, rsi
 	sbb r12, 0
 	sbb r13, 0
 	mov r14, rdx
@@ -1819,13 +1822,13 @@ vg_ec_p384_decompress_public_key_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r15, rcx
-	xor ebp, ebp
+	xor esi, esi
 	add rax, r15
 	adc rcx, rdx
-	adc rbp, rbp
+	adc rsi, rsi
 	sub r10, rax
 	sbb r11, rcx
-	sbb r12, rbp
+	sbb r12, rsi
 	sbb r13, 0
 	sbb r14, 0
 	mov r15, rdx
@@ -1836,13 +1839,13 @@ vg_ec_p384_decompress_public_key_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
-	xor ebp, ebp
+	xor esi, esi
 	add rax, r10
 	adc rcx, rdx
-	adc rbp, rbp
+	adc rsi, rsi
 	sub r11, rax
 	sbb r12, rcx
-	sbb r13, rbp
+	sbb r13, rsi
 	sbb r14, 0
 	sbb r15, 0
 	mov r10, rdx
@@ -1853,13 +1856,13 @@ vg_ec_p384_decompress_public_key_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
-	xor ebp, ebp
+	xor esi, esi
 	add rax, r11
 	adc rcx, rdx
-	adc rbp, rbp
+	adc rsi, rsi
 	sub r12, rax
 	sbb r13, rcx
-	sbb r14, rbp
+	sbb r14, rsi
 	sbb r15, 0
 	sbb r10, 0
 	mov r11, rdx
@@ -1870,13 +1873,13 @@ vg_ec_p384_decompress_public_key_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
-	xor ebp, ebp
+	xor esi, esi
 	add rax, r12
 	adc rcx, rdx
-	adc rbp, rbp
+	adc rsi, rsi
 	sub r13, rax
 	sbb r14, rcx
-	sbb r15, rbp
+	sbb r15, rsi
 	sbb r10, 0
 	sbb r11, 0
 	mov r12, rdx
@@ -1900,11 +1903,11 @@ vg_ec_p384_decompress_public_key_adx:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r8, rax
+	shl r8, 1
 	add r13, rcx
 	adc r14, rdx
-	adc r15, rbp
+	adc r15, r8
 	adc r10, rax
 	adc r11, rax
 	adc r12, rax
@@ -1915,7 +1918,7 @@ vg_ec_p384_decompress_public_key_adx:
 	mov QWORD PTR [rdi+1488], r11
 	mov QWORD PTR [rdi+1496], r12
 	mov rdx, QWORD PTR [rdi+1456]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r9, r8, QWORD PTR [rdi+2080]
 	mulx r10, rax, QWORD PTR [rdi+2088]
 	adcx r9, rax
@@ -1927,7 +1930,7 @@ vg_ec_p384_decompress_public_key_adx:
 	adcx r12, rax
 	mulx r14, rax, QWORD PTR [rdi+2120]
 	adcx r13, rax
-	adcx r14, rbp
+	adcx r14, rsi
 	xor r15d, r15d
 	movabs rdx, 4294967297
 	imul rdx, r8
@@ -1935,13 +1938,13 @@ vg_ec_p384_decompress_public_key_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r8, rcx
-	xor ebp, ebp
+	xor esi, esi
 	add rax, r8
 	adc rcx, rdx
-	adc rbp, rbp
+	adc rsi, rsi
 	sub r9, rax
 	sbb r10, rcx
-	sbb r11, rbp
+	sbb r11, rsi
 	sbb r12, 0
 	sbb r13, 0
 	sbb rdx, 0
@@ -1949,7 +1952,7 @@ vg_ec_p384_decompress_public_key_adx:
 	adc r15, 0
 	xor r8d, r8d
 	mov rdx, QWORD PTR [rdi+1464]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+2080]
 	adox r9, rax
 	adcx r10, rcx
@@ -1968,22 +1971,22 @@ vg_ec_p384_decompress_public_key_adx:
 	mulx rcx, rax, QWORD PTR [rdi+2120]
 	adox r14, rax
 	adcx r15, rcx
-	adox r15, rbp
-	adcx r8, rbp
-	adox r8, rbp
+	adox r15, rsi
+	adcx r8, rsi
+	adox r8, rsi
 	movabs rdx, 4294967297
 	imul rdx, r9
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r9, rcx
-	xor ebp, ebp
+	xor esi, esi
 	add rax, r9
 	adc rcx, rdx
-	adc rbp, rbp
+	adc rsi, rsi
 	sub r10, rax
 	sbb r11, rcx
-	sbb r12, rbp
+	sbb r12, rsi
 	sbb r13, 0
 	sbb r14, 0
 	sbb rdx, 0
@@ -1991,7 +1994,7 @@ vg_ec_p384_decompress_public_key_adx:
 	adc r8, 0
 	xor r9d, r9d
 	mov rdx, QWORD PTR [rdi+1472]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+2080]
 	adox r10, rax
 	adcx r11, rcx
@@ -2010,22 +2013,22 @@ vg_ec_p384_decompress_public_key_adx:
 	mulx rcx, rax, QWORD PTR [rdi+2120]
 	adox r15, rax
 	adcx r8, rcx
-	adox r8, rbp
-	adcx r9, rbp
-	adox r9, rbp
+	adox r8, rsi
+	adcx r9, rsi
+	adox r9, rsi
 	movabs rdx, 4294967297
 	imul rdx, r10
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
-	xor ebp, ebp
+	xor esi, esi
 	add rax, r10
 	adc rcx, rdx
-	adc rbp, rbp
+	adc rsi, rsi
 	sub r11, rax
 	sbb r12, rcx
-	sbb r13, rbp
+	sbb r13, rsi
 	sbb r14, 0
 	sbb r15, 0
 	sbb rdx, 0
@@ -2033,7 +2036,7 @@ vg_ec_p384_decompress_public_key_adx:
 	adc r9, 0
 	xor r10d, r10d
 	mov rdx, QWORD PTR [rdi+1480]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+2080]
 	adox r11, rax
 	adcx r12, rcx
@@ -2052,22 +2055,22 @@ vg_ec_p384_decompress_public_key_adx:
 	mulx rcx, rax, QWORD PTR [rdi+2120]
 	adox r8, rax
 	adcx r9, rcx
-	adox r9, rbp
-	adcx r10, rbp
-	adox r10, rbp
+	adox r9, rsi
+	adcx r10, rsi
+	adox r10, rsi
 	movabs rdx, 4294967297
 	imul rdx, r11
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
-	xor ebp, ebp
+	xor esi, esi
 	add rax, r11
 	adc rcx, rdx
-	adc rbp, rbp
+	adc rsi, rsi
 	sub r12, rax
 	sbb r13, rcx
-	sbb r14, rbp
+	sbb r14, rsi
 	sbb r15, 0
 	sbb r8, 0
 	sbb rdx, 0
@@ -2075,7 +2078,7 @@ vg_ec_p384_decompress_public_key_adx:
 	adc r10, 0
 	xor r11d, r11d
 	mov rdx, QWORD PTR [rdi+1488]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+2080]
 	adox r12, rax
 	adcx r13, rcx
@@ -2094,22 +2097,22 @@ vg_ec_p384_decompress_public_key_adx:
 	mulx rcx, rax, QWORD PTR [rdi+2120]
 	adox r9, rax
 	adcx r10, rcx
-	adox r10, rbp
-	adcx r11, rbp
-	adox r11, rbp
+	adox r10, rsi
+	adcx r11, rsi
+	adox r11, rsi
 	movabs rdx, 4294967297
 	imul rdx, r12
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
-	xor ebp, ebp
+	xor esi, esi
 	add rax, r12
 	adc rcx, rdx
-	adc rbp, rbp
+	adc rsi, rsi
 	sub r13, rax
 	sbb r14, rcx
-	sbb r15, rbp
+	sbb r15, rsi
 	sbb r8, 0
 	sbb r9, 0
 	sbb rdx, 0
@@ -2117,7 +2120,7 @@ vg_ec_p384_decompress_public_key_adx:
 	adc r11, 0
 	xor r12d, r12d
 	mov rdx, QWORD PTR [rdi+1496]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+2080]
 	adox r13, rax
 	adcx r14, rcx
@@ -2136,22 +2139,22 @@ vg_ec_p384_decompress_public_key_adx:
 	mulx rcx, rax, QWORD PTR [rdi+2120]
 	adox r10, rax
 	adcx r11, rcx
-	adox r11, rbp
-	adcx r12, rbp
-	adox r12, rbp
+	adox r11, rsi
+	adcx r12, rsi
+	adox r12, rsi
 	movabs rdx, 4294967297
 	imul rdx, r13
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
-	xor ebp, ebp
+	xor esi, esi
 	add rax, r13
 	adc rcx, rdx
-	adc rbp, rbp
+	adc rsi, rsi
 	sub r14, rax
 	sbb r15, rcx
-	sbb r8, rbp
+	sbb r8, rsi
 	sbb r9, 0
 	sbb r10, 0
 	sbb rdx, 0
@@ -2169,11 +2172,11 @@ vg_ec_p384_decompress_public_key_adx:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r12, rax
+	shl r12, 1
 	add r14, rcx
 	adc r15, rdx
-	adc r8, rbp
+	adc r8, r12
 	adc r9, rax
 	adc r10, rax
 	adc r11, rax
@@ -2246,11 +2249,11 @@ vg_ec_p384_decompress_public_key_adx:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax
@@ -2329,11 +2332,11 @@ vg_ec_p384_decompress_public_key_adx:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax
@@ -2364,6 +2367,7 @@ vg_ec_p384_decompress_public_key_adx:
 	mov rax, QWORD PTR [rdi+2176]
 	and rax, rdx
 	mov QWORD PTR [rdi+2176], rax
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+2176]
 	mov eax, 4
 	and rax, rcx

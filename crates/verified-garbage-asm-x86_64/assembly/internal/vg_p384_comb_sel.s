@@ -8,11 +8,8 @@ vg_p384_comb_sel:
 	mov ecx, 16
 20:
 	mov rax, QWORD PTR [rdi+2000]
-	movdqu xmm12, XMMWORD PTR [rdi+2008]
-	movdqa xmm13, xmm12
+	movdqu xmm13, XMMWORD PTR [rdi+2008]
 	pcmpeqd xmm13, xmm15
-	paddd xmm12, xmm14
-	movdqu XMMWORD PTR [rdi+2008], xmm12
 	movdqu xmm12, XMMWORD PTR [rax]
 	pand xmm12, xmm13
 	por xmm0, xmm12
@@ -45,10 +42,16 @@ vg_p384_comb_sel:
 	por xmm9, xmm12
 	movdqu xmm12, XMMWORD PTR [rax+2560]
 	pand xmm12, xmm13
-	por xmm10, xmm12
+	por xmm11, xmm12
 	movdqu xmm12, XMMWORD PTR [rax+2816]
 	pand xmm12, xmm13
-	por xmm11, xmm12
+	por xmm14, xmm12
+	movdqu xmm12, XMMWORD PTR [rdi+2008]
+	pcmpeqd xmm13, xmm13
+	psrld xmm13, 31
+	pslld xmm13, 1
+	paddd xmm12, xmm13
+	movdqu XMMWORD PTR [rdi+2008], xmm12
 	add rax, 16
 	mov QWORD PTR [rdi+2000], rax
 	sub rcx, 1

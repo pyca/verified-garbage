@@ -725,7 +725,7 @@ vg_ecdsa_p521_verify_tail:
 	call {vg_p521_mul_mod_p}
 	mov rsi, r12
 	add rdi, 1072
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -735,7 +735,7 @@ vg_ecdsa_p521_verify_tail:
 	mov r14, QWORD PTR [rdi+56]
 	mov r15, QWORD PTR [rdi+64]
 	add rdi, 1512
-	sub rbp, QWORD PTR [rdi]
+	sub rsi, QWORD PTR [rdi]
 	sbb r8, QWORD PTR [rdi+8]
 	sbb r9, QWORD PTR [rdi+16]
 	sbb r10, QWORD PTR [rdi+24]
@@ -749,7 +749,7 @@ vg_ecdsa_p521_verify_tail:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -759,7 +759,7 @@ vg_ecdsa_p521_verify_tail:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -770,7 +770,7 @@ vg_ecdsa_p521_verify_tail:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 2944
 	add rdi, 2512
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -782,7 +782,7 @@ vg_ecdsa_p521_verify_tail:
 	add rdi, -360
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -795,7 +795,7 @@ vg_ecdsa_p521_verify_tail:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -805,7 +805,7 @@ vg_ecdsa_p521_verify_tail:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -822,7 +822,7 @@ vg_ecdsa_p521_verify_tail:
 	call {vg_p521_mul_mod_p}
 	mov rsi, r12
 	add rdi, 1072
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -832,7 +832,7 @@ vg_ecdsa_p521_verify_tail:
 	mov r14, QWORD PTR [rdi+56]
 	mov r15, QWORD PTR [rdi+64]
 	add rdi, 1512
-	sub rbp, QWORD PTR [rdi]
+	sub rsi, QWORD PTR [rdi]
 	sbb r8, QWORD PTR [rdi+8]
 	sbb r9, QWORD PTR [rdi+16]
 	sbb r10, QWORD PTR [rdi+24]
@@ -846,7 +846,7 @@ vg_ecdsa_p521_verify_tail:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -856,7 +856,7 @@ vg_ecdsa_p521_verify_tail:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -877,7 +877,7 @@ vg_ecdsa_p521_verify_tail:
 	or rdx, QWORD PTR [rdi+3008]
 	cmp rdx, 1
 	sbb rdx, rdx
-	mov rbp, rdx
+	mov rcx, rdx
 	mov rdx, QWORD PTR [rdi+2296]
 	sub rdx, QWORD PTR [rdi+136]
 	mov rdx, QWORD PTR [rdi+2304]
@@ -910,7 +910,7 @@ vg_ecdsa_p521_verify_tail:
 	cmp rdx, 1
 	sbb rdx, rdx
 	and rdx, r12
-	or rdx, rbp
+	or rdx, rcx
 	mov rax, QWORD PTR [rdi+3232]
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax

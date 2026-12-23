@@ -81,12 +81,15 @@ theorem pk_inlineOk_adx : publicKeyP521Adx.InlineOkN 2 = true := by lit_decide
 
 theorem pk_inlineAll_adx : (publicKeyP521Adx.joinCallsTo "vg_divsteps14").inlineAll = publicKeyI p521x := by kernel_rfl
 
+/-- The code after the setup keeps `xmm10`, where it keeps `out` (`pkTailX`). -/
+private theorem pk_tailX_adx : pkTailX (publicKeyP521Adx.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
 theorem pk_x86_adx (hL : Weierstrass.Law Spec.P521.curve)
     (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64.pre s) :
     ∃ t s', Exec isa publicKeyP521Adx.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okI (c := p521x) (p521x_ok hI).toBaseCfgOk hL (p521x_tbls hL hT)
-    (pre_of_x hs) p521x_mulBase
+    (pre_of_x hs) p521x_mulBase (pk_inlineAll_adx ▸ pk_tailX_adx)
   replace he := SameRuns.of_joinCallsTo pk_inlineAll_adx _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk_adx
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk_adx)).2.2

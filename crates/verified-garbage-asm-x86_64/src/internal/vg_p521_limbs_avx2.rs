@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p521_limbs_avx2() {
     core::arch::naked_asm!(
-        r#".base64 "SYn6SYHCiAkAAEiJ+UiJ+kG4BAAAAA=="
+        r#".base64 "ZkwPftZJifpJgcKICQAASIn5SIn6QbgEAAAA"
 20:
 .base64 "SIuBqAYAAEjB4AZIwegGSImCAA0AAEiLga8GAABIweAESMHoBkiJgiANAABIi4G2BgAASMHgAkjB6AZIiYJADQAASIuBvQYAAEjB6AZIiYJgDQAASIuBxQYAAEjB4AZIwegGSImCgA0AAEiLgcwGAABIweAESMHoBkiJgqANAABIi4HTBgAASMHgAkjB6AZIiYLADQAASIuB2gYAAEjB6AZIiYLgDQAASIuB4gYAAEjB4AZIwegGSImCAA4AAEiDwUhIg8IISYPoAQ=="
 jne 20b

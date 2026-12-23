@@ -175,11 +175,15 @@ theorem sign_inlineOk : signP192.InlineOkN 3 = true := by lit_decide
 /-- The signature inlined at every depth is the code the proofs run. -/
 theorem sign_inlineAll : signP192.inlineAll = signP p192 (gMulW p192) := by kernel_rfl
 
+/-- The code after the setup keeps `xmm10`, where it keeps `out` (`tailX`). -/
+private theorem sign_tailX : tailX signP192.inlineAll = true := by lit_decide
+
 theorem sign_x86 (hL : Law Spec.P192.curve)
     (hI : InvSounds) (s : State)
     (hs : signX86_64.pre s) :
     ∃ t s', Exec isa signP192.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okP (p192_ok hI) hL (p192_gMul hL hI) (pre_of hs)
+  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okP (p192_ok hI) hL (p192_gMul hL hI)
+    (by have hx := sign_tailX; rw [sign_inlineAll] at hx; exact hx) (pre_of hs)
   rw [← sign_inlineAll] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signP192.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=

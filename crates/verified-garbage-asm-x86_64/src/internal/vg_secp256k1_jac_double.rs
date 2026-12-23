@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_secp256k1_jac_double() {
     core::arch::naked_asm!(
-        r#".base64 "ZkwPbsVmTQ9uzGZND27VZk0Pbt5mTQ9u5w=="
+        r#".base64 "Zk0PbsxmTQ9u1WZND27eZk0Pbuc="
 call {vg_secp256k1_jac_double_core}
-.base64 "SIuHYAIAAEiJhwACAABIi4doAgAASImHCAIAAEiLh3ACAABIiYcQAgAASIuHeAIAAEiJhxgCAABIi4eAAgAASImHIAIAAEiLh4gCAABIiYcoAgAASIuHkAIAAEiJhzACAABIi4eYAgAASImHOAIAAEiLh6ACAABIiYdAAgAASIuHqAIAAEiJh0gCAABIi4ewAgAASImHUAIAAEiLh7gCAABIiYdYAgAAZkwPfsVmTQ9+zGZND37VZk0Pft5mTQ9+58M="
+.base64 "SIuHYAIAAEiJhwACAABIi4doAgAASImHCAIAAEiLh3ACAABIiYcQAgAASIuHeAIAAEiJhxgCAABIi4eAAgAASImHIAIAAEiLh4gCAABIiYcoAgAASIuHkAIAAEiJhzACAABIi4eYAgAASImHOAIAAEiLh6ACAABIiYdAAgAASIuHqAIAAEiJh0gCAABIi4ewAgAASImHUAIAAEiLh7gCAABIiYdYAgAAZk0PfsxmTQ9+1WZND37eZk0PfufD"
 .p2align 6"#,
         vg_secp256k1_jac_double_core = sym crate::ecdsa_secp256k1::vg_secp256k1_jac_double_core::vg_secp256k1_jac_double_core,
     )

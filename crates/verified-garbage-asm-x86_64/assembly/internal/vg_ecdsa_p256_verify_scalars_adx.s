@@ -14,7 +14,6 @@ vg_ecdsa_p256_verify_scalars_adx:
 	mov rdx, QWORD PTR [rdi+1080]
 	sbb rdx, QWORD PTR [rdi+120]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+1056]
 	or rdx, QWORD PTR [rdi+1064]
 	or rdx, QWORD PTR [rdi+1072]
@@ -22,7 +21,7 @@ vg_ecdsa_p256_verify_scalars_adx:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+1472]
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
@@ -35,7 +34,6 @@ vg_ecdsa_p256_verify_scalars_adx:
 	mov rdx, QWORD PTR [rdi+1048]
 	sbb rdx, QWORD PTR [rdi+120]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+1024]
 	or rdx, QWORD PTR [rdi+1032]
 	or rdx, QWORD PTR [rdi+1040]
@@ -43,7 +41,7 @@ vg_ecdsa_p256_verify_scalars_adx:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+1472]
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax

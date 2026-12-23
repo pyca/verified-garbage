@@ -36,7 +36,7 @@ open VG.Proof.X25519.X86_64 (Keeps Keeps.trans Keeps.mono)
 instance : NeZero p384 := ⟨by decide⟩
 
 /-- The registers the steps may change: all but `rdi` and `rsp`. -/
-def pClob : List Reg := [.rax, .rdx, .rcx, .r8, .r9, .rbx, .rbp, .rsi, .r10, .r11, .r12, .r13, .r14, .r15]
+def pClob : List Reg := [.rax, .rdx, .rcx, .r8, .r9, .rbx, .rsi, .r10, .r11, .r12, .r13, .r14, .r15]
 
 /-- What steps writing the slots `os` may write: those and the temporaries. -/
 def PW (os : List Nat) (y : Nat) : Prop := Tmp y ∨ ∃ o ∈ os, o ≤ y ∧ y < o + 48
@@ -94,10 +94,10 @@ theorem movs_scal (l : List (Reg × Nat)) : scalCode (.block (movs l)) = true :=
   intro _ _; rfl
 
 theorem mul2Args_eq (o1 a1 b1 o2 a2 b2 : Nat) :
-    mul2Args o1 a1 b1 o2 a2 b2 = movs [(.rsi, a1), (.rbp, b1), (.rbx, o1), (.r14, a2), (.r15, b2), (.r13, o2)] := rfl
+    mul2Args o1 a1 b1 o2 a2 b2 = movs [(.rsi, a1), (.r12, b1), (.rbx, o1), (.r14, a2), (.r15, b2), (.r13, o2)] := rfl
 
 theorem sqr2Args_eq (o1 a1 o2 a2 : Nat) :
-    sqr2Args o1 a1 o2 a2 = movs [(.rsi, a1), (.rbp, 0), (.rbx, o1), (.r14, a2), (.r13, o2)] := rfl
+    sqr2Args o1 a1 o2 a2 = movs [(.rsi, a1), (.r12, 0), (.rbx, o1), (.r14, a2), (.r13, o2)] := rfl
 
 /-! ## The invariant after a call -/
 
@@ -342,13 +342,13 @@ theorem add_reloc {M : Mod} (h6 : M.n = 6) (o a b : Nat) :
 theorem sub_reloc (o a b : Nat) :
     Reloc [(.rsi, a), (.rbx, b), (.r15, o)] (VG.Impl.Mont.X86_64.sub384 o a b)
       (loadsI .rsi (low 6) 0 ++ chainI .rbx .sub .sbb (low 6) 0 ++ ([.alu .sbb .rax (.reg .rax)] : List Instr) ++
-        p384Mask ++ p384Add (low 6) ++ storesI .r15 (low 6) 0) := by
+        p384MaskR .r14 ++ p384AddR .r14 (low 6) ++ storesI .r15 (low 6) 0) := by
   unfold VG.Impl.Mont.X86_64.sub384
   exact ((((loads_reloc (a := a) (by simp) (low 6) 0 low6_apart).append
     (chain_reloc (a := b) (by simp) .sub .sbb (low 6) 0 low6_apart)).append
     (Reloc.refl _ (by simp [Taint.clobbers, Taint.dstOf]))).append
-    (Reloc.refl _ (by simp [p384Mask, Taint.clobbers, Taint.dstOf]))).append
-    (Reloc.refl _ (by simp [p384Add, low, acc, Taint.clobbers, Taint.dstOf])) |>.append
+    (Reloc.refl _ (by simp [p384MaskR, Taint.clobbers, Taint.dstOf]))).append
+    (Reloc.refl _ (by simp [p384AddR, low, acc, Taint.clobbers, Taint.dstOf])) |>.append
     (stores_reloc (a := o) (by simp) (low 6) 0)
 
 /-- A sum or difference by its call (`vg_p384_add`, `vg_p384_sub`): the offsets into `rsi`, `rbx`, `r15`, then
@@ -433,7 +433,7 @@ theorem pstep_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 *
       fun t ⟨⟨hg, hk⟩, hx, _⟩ => ?_)
     simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hg
     obtain ⟨g1, g2, g3, g4, g5, g6⟩ := hg
-    have ht : Fr [.rsi, .rbp, .rbx, .r14, .r15, .r13] base (fun _ => False) s t := Fr.of_keeps hk
+    have ht : Fr [.rsi, .r12, .rbx, .r14, .r15, .r13] base (fun _ => False) s t := Fr.of_keeps hk
     have hs := ht.scr hI.scr (by decide)
     have hσt := SelOk.of_fr hσ ht (fun _ h => h.elim) hn hsz fun x _ => by rw [hx]
     have hlt := hI.lt
@@ -481,7 +481,7 @@ theorem pstep_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 *
       fun t ⟨⟨hg, hk⟩, hx, _⟩ => ?_)
     simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hg
     obtain ⟨g1, g2, g3, g4, g6⟩ := hg
-    have ht : Fr [.rsi, .rbp, .rbx, .r14, .r13] base (fun _ => False) s t := Fr.of_keeps hk
+    have ht : Fr [.rsi, .r12, .rbx, .r14, .r13] base (fun _ => False) s t := Fr.of_keeps hk
     have hs := ht.scr hI.scr (by decide)
     have hσt := SelOk.of_fr hσ ht (fun _ h => h.elim) hn hsz fun x _ => by rw [hx]
     have hlt := hI.lt

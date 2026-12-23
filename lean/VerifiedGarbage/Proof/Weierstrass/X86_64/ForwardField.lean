@@ -73,14 +73,14 @@ theorem double4_ok {M : Mod} {s : State} {base : Addr} {size m a o : Nat}
     (by rw [kv.2.1,ku.2.1]; exact hM.val) (by rw [hn]; omega_using [hx, hv])) fun w ⟨hw,kw⟩ => ?_
   have hs₃ := hs₂.of_keeps kw (by decide)
   refine WP.mono (stores_ok [.r8,.r9,.r10,.r11] hs₃ ho (by decide)) fun t ⟨ht,kt,ot⟩ => ?_
-  have kk : KeepRegs [.rax,.rcx,.rdx,.rbp,.r8,.r9,.r10,.r11,.r12] s t :=
+  have kk : KeepRegs [.rax,.rcx,.rdx,.rsi,.r8,.r9,.r10,.r11,.r12] s t :=
     ((Keeps.regs ku).mono (by simp)).trans
       (((Keeps.regs kv).mono (by simp)).trans
         (((Keeps.regs kw).mono (by simp)).trans (kt.mono (by simp))))
   refine ⟨⟨fun r hr => kk.gpr r (fun h => hr ?_),kk.rd,kk.wr,?_⟩,?_⟩
   · rw [hn]
     apply List.mem_append_left
-    change r∈[.rax,.rcx,.rdx,.rbp,.r8,.r9,.r10,.r11,.r12,.r13]
+    change r∈[.rax,.rcx,.rdx,.rsi,.r8,.r9,.r10,.r11,.r12,.r13]
     simp only [List.mem_cons,List.not_mem_nil,or_false] at h ⊢
     rcases h with h|h|h|h|h|h|h|h|h <;> simp [h]
   · intro x hx _

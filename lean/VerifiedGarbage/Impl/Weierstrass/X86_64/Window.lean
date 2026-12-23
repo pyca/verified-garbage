@@ -133,8 +133,15 @@ def ySel0 : List Instr :=
     [Mont.X86_64.wordLoad (wordOf K.one i).toNat, .alu .and .rax (.reg .rcx), .alu .or .rax (.mem (sc (K.E.y + 8 * i))),
       .store (sc (K.E.y + 8 * i)) .rax]
 
+/-- The entry's pieces under the masks of the magnitude, into `E`: in one pass where they fit
+thirteen accumulators (`selAcc`, but `xmm10`, where the curve functions keep their output's
+address), else (nine words, fourteen pieces) in two, the first eight pieces, then the rest. -/
+def selPassW : List Instr :=
+  if np K ≤ 13 then selPassAt K.E.x 8 (24 * K.M.n) (np K) (po K)
+  else selPassAt K.E.x 8 (24 * K.M.n) 8 (po K) ++ selPassAt K.E.x 8 (24 * K.M.n) (np K - 8) (fun c => po K (8 + c))
+
 /-- The entry for the magnitude in `r8` into `E`: `(0 : 1 : 0)` for `0`. -/
-def select : List Instr := selSetup K ++ selPassAt K.E.x 8 (24 * K.M.n) (np K) (po K) ++ ySel0 K
+def select : List Instr := selSetup K ++ selPassW K ++ ySel0 K
 
 /-- The slots of zero, as a point (`toJ` and `fromJ` add zero to copy). -/
 def zeroPt : Pt := ⟨K.zero, K.zero, K.zero⟩

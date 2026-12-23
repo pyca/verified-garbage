@@ -93,9 +93,11 @@ def rot : List Instr :=
 /-! ## The products
 
 `vg_p521_win_sqr_adx` and `vg_p521_win_mul_adx` take pointers to the operands
-(`rbx`; `rsi` and `rbx`), read in place, and leave `(A B + U p) / 2⁵⁷⁶ < 2p` in
-the registers, which the call site stores, after one fold for a `weak` result.
-They save nothing: the call site keeps `rbx` in `xmm7` and `rsi` in `xmm6`. -/
+(`rbx`; `rbx` and `rcx`) and leave `(A B + U p) / 2⁵⁷⁶ < 2p` in the
+registers, which the call site stores, after one fold for a `weak` result.
+The square reads its operand in place; the product copies `[a]` into the
+temporary area first, as its rows use every other register (`Mont.mulX`).
+They save nothing: the call site keeps `rbx` in `xmm7`. -/
 
 /-- The reduction of the product whose low words are in the temporary area and
 whose high words are in `xWin 9`: `512 U` added at word 8, with no carry in. -/
@@ -108,9 +110,12 @@ def red : List Instr :=
 def sqrFn : Prog isa :=
   .block ((List.range 8).flatMap (sRowV (Mont.fnMod true) .rbx 0 0) ++ sDiag (Mont.fnMod true) .rbx 0 0 ++ red)
 
-/-- The product of the numbers `rsi` and `rbx` point to. -/
+/-- The product of the numbers `rbx` and `rcx` point to: `[a]` copied into the
+temporary area, where row `i` reads `a_i` before it stores its low word over
+it, then `rbx = rcx`. -/
 def mulFn : Prog isa :=
-  .block ((List.range 9).flatMap (xRowV (Mont.fnMod true) .rsi .rbx 0 0 0) ++ red)
+  .block (Mont.copyW 9 0 ++ [.mov .rbx (.reg .rcx)] ++
+    (List.range 9).flatMap (xRowV (Mont.fnMod true) .rdi .rbx 0 Mont.fnTmp 0) ++ red)
 
 /-- `r = rdi + a`. -/
 def ptr (r : Reg) (a : Nat) : List Instr := [.mov r (.reg .rdi), .alu .add r (.imm (BitVec.ofNat 32 a))]
@@ -125,9 +130,8 @@ def sqrCall (weak : Bool) (o a : Nat) : Prog isa :=
 
 /-- `[o] = [a] [b] 2⁻⁵⁷⁶ mod p`. -/
 def mulCall (weak : Bool) (o a b : Nat) : Prog isa :=
-  .seq (.block (([.xop (.movq .xmm7 .rbx), .xop (.movq .xmm6 .rsi)] : List Instr) ++ ptr .rsi a ++ ptr .rbx b)) <|
-  .seq (.call "vg_p521_win_mul_adx" mulFn)
-    (.block (tail weak o ++ ([.movqR .rbx .xmm7, .movqR .rsi .xmm6] : List Instr)))
+  .seq (.block (([.xop (.movq .xmm7 .rbx)] : List Instr) ++ ptr .rbx a ++ ptr .rcx b)) <|
+  .seq (.call "vg_p521_win_mul_adx" mulFn) (.block (tail weak o ++ ([.movqR .rbx .xmm7] : List Instr)))
 
 /-- The code of an operation. -/
 def code (M : Mod) : LOp → Prog isa

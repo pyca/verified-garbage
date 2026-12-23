@@ -59,6 +59,10 @@ theorem pk_inlineOk_ifma : publicKeyP384Ifma.InlineOkN 2 = true := by lit_decide
 
 theorem pk_inlineAll_ifma : (publicKeyP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = publicKeyP p384xs mulBaseP384Ifma.inline := by kernel_rfl
 
+private theorem pk_parkP_ifma : pkParkP (publicKeyP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
+private theorem pk_tailXP_ifma : pkTailXP (publicKeyP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
 theorem pre_of_xs {s : State} (h : pkX86_64S.pre s) : PkPre p384xs s := by
   obtain ⟨h1, h2, h3, h4, h5, -, -, h8, h9, held, fit, hdw⟩ := h
   refine ⟨by rw [h1, p384xs_combConsts, show p384xs.C.len = 48 from rfl]; simp only [Abi.constRegions_cons,
@@ -81,7 +85,9 @@ theorem post_of_xs {s s' : State} (h : PkPost p384xs s s') : pkX86_64S.post s s'
 theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64S.pre s) :
     ∃ t s', Exec isa publicKeyP384Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64S.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (p384xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hO) (pre_of_xs hs)
+  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okV (p384xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hO)
+    (by have h := pk_parkP_ifma; rw [pk_inlineAll_ifma] at h; exact h)
+    (by have h := pk_tailXP_ifma; rw [pk_inlineAll_ifma] at h; exact h) (pre_of_xs hs)
   replace he := SameRuns.of_joinCallsTo pk_inlineAll_ifma _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk_ifma
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk_ifma)).2.2

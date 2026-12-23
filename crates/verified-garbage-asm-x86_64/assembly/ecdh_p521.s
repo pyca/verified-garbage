@@ -364,6 +364,7 @@ vg_ecdh_p521_ifma:
 22:
 	call {vg_p521_table_entry_ifma}
 	jne 22b
+	movq xmm10, rsi
 	mov r12, rsi
 	mov esi, 1704
 	mov edx, 2800
@@ -732,7 +733,6 @@ vg_ecdh_p521_ifma:
 	vpxor ymm7, ymm7, ymm7
 	vpxor ymm8, ymm8, ymm8
 	vpxor ymm9, ymm9, ymm9
-	vpxor ymm10, ymm10, ymm10
 	vpcmpeqd ymm15, ymm14, ymm13
 	vpaddd ymm14, ymm14, ymm12
 	vpand ymm11, ymm15, YMMWORD PTR [rdx]
@@ -755,8 +755,6 @@ vg_ecdh_p521_ifma:
 	vpor ymm8, ymm8, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+288]
 	vpor ymm9, ymm9, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+320]
-	vpor ymm10, ymm10, ymm11
 	vpcmpeqd ymm15, ymm14, ymm13
 	vpaddd ymm14, ymm14, ymm12
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+352]
@@ -779,8 +777,6 @@ vg_ecdh_p521_ifma:
 	vpor ymm8, ymm8, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+640]
 	vpor ymm9, ymm9, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+672]
-	vpor ymm10, ymm10, ymm11
 	vpcmpeqd ymm15, ymm14, ymm13
 	vpaddd ymm14, ymm14, ymm12
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+704]
@@ -803,8 +799,6 @@ vg_ecdh_p521_ifma:
 	vpor ymm8, ymm8, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+992]
 	vpor ymm9, ymm9, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+1024]
-	vpor ymm10, ymm10, ymm11
 	vpcmpeqd ymm15, ymm14, ymm13
 	vpaddd ymm14, ymm14, ymm12
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+1056]
@@ -827,8 +821,6 @@ vg_ecdh_p521_ifma:
 	vpor ymm8, ymm8, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+1344]
 	vpor ymm9, ymm9, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+1376]
-	vpor ymm10, ymm10, ymm11
 	vpcmpeqd ymm15, ymm14, ymm13
 	vpaddd ymm14, ymm14, ymm12
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+1408]
@@ -851,8 +843,6 @@ vg_ecdh_p521_ifma:
 	vpor ymm8, ymm8, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+1696]
 	vpor ymm9, ymm9, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+1728]
-	vpor ymm10, ymm10, ymm11
 	vpcmpeqd ymm15, ymm14, ymm13
 	vpaddd ymm14, ymm14, ymm12
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+1760]
@@ -875,8 +865,6 @@ vg_ecdh_p521_ifma:
 	vpor ymm8, ymm8, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+2048]
 	vpor ymm9, ymm9, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+2080]
-	vpor ymm10, ymm10, ymm11
 	vpcmpeqd ymm15, ymm14, ymm13
 	vpaddd ymm14, ymm14, ymm12
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+2112]
@@ -899,8 +887,6 @@ vg_ecdh_p521_ifma:
 	vpor ymm8, ymm8, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+2400]
 	vpor ymm9, ymm9, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+2432]
-	vpor ymm10, ymm10, ymm11
 	vpcmpeqd ymm15, ymm14, ymm13
 	vpaddd ymm14, ymm14, ymm12
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+2464]
@@ -923,8 +909,6 @@ vg_ecdh_p521_ifma:
 	vpor ymm8, ymm8, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+2752]
 	vpor ymm9, ymm9, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+2784]
-	vpor ymm10, ymm10, ymm11
 	vpcmpeqd ymm15, ymm14, ymm13
 	vpaddd ymm14, ymm14, ymm12
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+2816]
@@ -947,8 +931,6 @@ vg_ecdh_p521_ifma:
 	vpor ymm8, ymm8, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+3104]
 	vpor ymm9, ymm9, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+3136]
-	vpor ymm10, ymm10, ymm11
 	vpcmpeqd ymm15, ymm14, ymm13
 	vpaddd ymm14, ymm14, ymm12
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+3168]
@@ -971,8 +953,6 @@ vg_ecdh_p521_ifma:
 	vpor ymm8, ymm8, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+3456]
 	vpor ymm9, ymm9, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+3488]
-	vpor ymm10, ymm10, ymm11
 	vpcmpeqd ymm15, ymm14, ymm13
 	vpaddd ymm14, ymm14, ymm12
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+3520]
@@ -995,8 +975,6 @@ vg_ecdh_p521_ifma:
 	vpor ymm8, ymm8, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+3808]
 	vpor ymm9, ymm9, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+3840]
-	vpor ymm10, ymm10, ymm11
 	vpcmpeqd ymm15, ymm14, ymm13
 	vpaddd ymm14, ymm14, ymm12
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+3872]
@@ -1019,8 +997,6 @@ vg_ecdh_p521_ifma:
 	vpor ymm8, ymm8, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+4160]
 	vpor ymm9, ymm9, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4192]
-	vpor ymm10, ymm10, ymm11
 	vpcmpeqd ymm15, ymm14, ymm13
 	vpaddd ymm14, ymm14, ymm12
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+4224]
@@ -1043,8 +1019,6 @@ vg_ecdh_p521_ifma:
 	vpor ymm8, ymm8, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+4512]
 	vpor ymm9, ymm9, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4544]
-	vpor ymm10, ymm10, ymm11
 	vpcmpeqd ymm15, ymm14, ymm13
 	vpaddd ymm14, ymm14, ymm12
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+4576]
@@ -1067,8 +1041,6 @@ vg_ecdh_p521_ifma:
 	vpor ymm8, ymm8, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+4864]
 	vpor ymm9, ymm9, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4896]
-	vpor ymm10, ymm10, ymm11
 	vpcmpeqd ymm15, ymm14, ymm13
 	vpaddd ymm14, ymm14, ymm12
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+4928]
@@ -1091,8 +1063,6 @@ vg_ecdh_p521_ifma:
 	vpor ymm8, ymm8, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+5216]
 	vpor ymm9, ymm9, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5248]
-	vpor ymm10, ymm10, ymm11
 	vpcmpeqd ymm15, ymm14, ymm13
 	vpaddd ymm14, ymm14, ymm12
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+5280]
@@ -1115,8 +1085,6 @@ vg_ecdh_p521_ifma:
 	vpor ymm8, ymm8, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+5568]
 	vpor ymm9, ymm9, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5600]
-	vpor ymm10, ymm10, ymm11
 	vmovdqu YMMWORD PTR [rdi+3328], ymm0
 	vmovdqu YMMWORD PTR [rdi+3360], ymm1
 	vmovdqu YMMWORD PTR [rdi+3392], ymm2
@@ -1127,8 +1095,82 @@ vg_ecdh_p521_ifma:
 	vmovdqu YMMWORD PTR [rdi+3552], ymm7
 	vmovdqu YMMWORD PTR [rdi+3584], ymm8
 	vmovdqu YMMWORD PTR [rdi+3616], ymm9
-	vmovdqu YMMWORD PTR [rdi+3648], ymm10
 	vzeroupper
+	add rdx, 320
+	vmovq xmm13, r8
+	vpbroadcastd ymm13, xmm13
+	mov ecx, 1
+	vmovq xmm12, rcx
+	vpbroadcastd ymm12, xmm12
+	vmovdqa ymm14, ymm12
+	vpxor ymm0, ymm0, ymm0
+	vpcmpeqd ymm15, ymm14, ymm13
+	vpaddd ymm14, ymm14, ymm12
+	vpand ymm11, ymm15, YMMWORD PTR [rdx]
+	vpor ymm0, ymm0, ymm11
+	vpcmpeqd ymm15, ymm14, ymm13
+	vpaddd ymm14, ymm14, ymm12
+	vpand ymm11, ymm15, YMMWORD PTR [rdx+352]
+	vpor ymm0, ymm0, ymm11
+	vpcmpeqd ymm15, ymm14, ymm13
+	vpaddd ymm14, ymm14, ymm12
+	vpand ymm11, ymm15, YMMWORD PTR [rdx+704]
+	vpor ymm0, ymm0, ymm11
+	vpcmpeqd ymm15, ymm14, ymm13
+	vpaddd ymm14, ymm14, ymm12
+	vpand ymm11, ymm15, YMMWORD PTR [rdx+1056]
+	vpor ymm0, ymm0, ymm11
+	vpcmpeqd ymm15, ymm14, ymm13
+	vpaddd ymm14, ymm14, ymm12
+	vpand ymm11, ymm15, YMMWORD PTR [rdx+1408]
+	vpor ymm0, ymm0, ymm11
+	vpcmpeqd ymm15, ymm14, ymm13
+	vpaddd ymm14, ymm14, ymm12
+	vpand ymm11, ymm15, YMMWORD PTR [rdx+1760]
+	vpor ymm0, ymm0, ymm11
+	vpcmpeqd ymm15, ymm14, ymm13
+	vpaddd ymm14, ymm14, ymm12
+	vpand ymm11, ymm15, YMMWORD PTR [rdx+2112]
+	vpor ymm0, ymm0, ymm11
+	vpcmpeqd ymm15, ymm14, ymm13
+	vpaddd ymm14, ymm14, ymm12
+	vpand ymm11, ymm15, YMMWORD PTR [rdx+2464]
+	vpor ymm0, ymm0, ymm11
+	vpcmpeqd ymm15, ymm14, ymm13
+	vpaddd ymm14, ymm14, ymm12
+	vpand ymm11, ymm15, YMMWORD PTR [rdx+2816]
+	vpor ymm0, ymm0, ymm11
+	vpcmpeqd ymm15, ymm14, ymm13
+	vpaddd ymm14, ymm14, ymm12
+	vpand ymm11, ymm15, YMMWORD PTR [rdx+3168]
+	vpor ymm0, ymm0, ymm11
+	vpcmpeqd ymm15, ymm14, ymm13
+	vpaddd ymm14, ymm14, ymm12
+	vpand ymm11, ymm15, YMMWORD PTR [rdx+3520]
+	vpor ymm0, ymm0, ymm11
+	vpcmpeqd ymm15, ymm14, ymm13
+	vpaddd ymm14, ymm14, ymm12
+	vpand ymm11, ymm15, YMMWORD PTR [rdx+3872]
+	vpor ymm0, ymm0, ymm11
+	vpcmpeqd ymm15, ymm14, ymm13
+	vpaddd ymm14, ymm14, ymm12
+	vpand ymm11, ymm15, YMMWORD PTR [rdx+4224]
+	vpor ymm0, ymm0, ymm11
+	vpcmpeqd ymm15, ymm14, ymm13
+	vpaddd ymm14, ymm14, ymm12
+	vpand ymm11, ymm15, YMMWORD PTR [rdx+4576]
+	vpor ymm0, ymm0, ymm11
+	vpcmpeqd ymm15, ymm14, ymm13
+	vpaddd ymm14, ymm14, ymm12
+	vpand ymm11, ymm15, YMMWORD PTR [rdx+4928]
+	vpor ymm0, ymm0, ymm11
+	vpcmpeqd ymm15, ymm14, ymm13
+	vpaddd ymm14, ymm14, ymm12
+	vpand ymm11, ymm15, YMMWORD PTR [rdx+5280]
+	vpor ymm0, ymm0, ymm11
+	vmovdqu YMMWORD PTR [rdi+3648], ymm0
+	vzeroupper
+	sub rdx, 320
 	vmovdqu64 ymm30, YMMWORD PTR [r10+240]
 	vmovdqu64 ymm16, YMMWORD PTR [rdi+3328]
 	vpxorq ymm17, ymm17, ymm17
@@ -1340,7 +1382,7 @@ vg_ecdh_p521_ifma:
 	vpternlogq ymm10, ymm24, ymm30, 216
 	call {vg_p521_words_ifma}
 	add rdi, 1072
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -1352,7 +1394,7 @@ vg_ecdh_p521_ifma:
 	add rdi, 920
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -1365,7 +1407,7 @@ vg_ecdh_p521_ifma:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -1375,7 +1417,7 @@ vg_ecdh_p521_ifma:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -1386,7 +1428,7 @@ vg_ecdh_p521_ifma:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1072
 	add rdi, 1144
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -1398,7 +1440,7 @@ vg_ecdh_p521_ifma:
 	add rdi, 920
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -1411,7 +1453,7 @@ vg_ecdh_p521_ifma:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -1421,7 +1463,7 @@ vg_ecdh_p521_ifma:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -1432,7 +1474,7 @@ vg_ecdh_p521_ifma:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1144
 	add rdi, 1216
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -1444,7 +1486,7 @@ vg_ecdh_p521_ifma:
 	add rdi, 72
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -1457,7 +1499,7 @@ vg_ecdh_p521_ifma:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -1467,7 +1509,7 @@ vg_ecdh_p521_ifma:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -1514,7 +1556,7 @@ vg_ecdh_p521_ifma:
 	call {vg_p521_mul_mod_p_adx}
 	mov rsi, r12
 	add rdi, 280
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -1524,7 +1566,7 @@ vg_ecdh_p521_ifma:
 	mov r14, QWORD PTR [rdi+56]
 	mov r15, QWORD PTR [rdi+64]
 	add rdi, 864
-	sub rbp, QWORD PTR [rdi]
+	sub rsi, QWORD PTR [rdi]
 	sbb r8, QWORD PTR [rdi+8]
 	sbb r9, QWORD PTR [rdi+16]
 	sbb r10, QWORD PTR [rdi+24]
@@ -1538,7 +1580,7 @@ vg_ecdh_p521_ifma:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -1548,7 +1590,7 @@ vg_ecdh_p521_ifma:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -1702,7 +1744,6 @@ vg_ecdh_p521_ifma:
 	mov rdx, QWORD PTR [rdi+2432]
 	sbb rdx, QWORD PTR [rdi+200]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+2368]
 	or rdx, QWORD PTR [rdi+2376]
 	or rdx, QWORD PTR [rdi+2384]
@@ -1715,7 +1756,7 @@ vg_ecdh_p521_ifma:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+3232]
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
@@ -1734,6 +1775,7 @@ vg_ecdh_p521_ifma:
 	mov rax, QWORD PTR [rdi+3232]
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+3232]
 	mov rax, QWORD PTR [rdi+2584]
 	and rax, rcx
@@ -2169,6 +2211,7 @@ vg_ecdh_p521_avx2:
 22:
 	call {vg_p521_table_entry_avx2}
 	jne 22b
+	movq xmm10, rsi
 	mov r12, rsi
 	mov esi, 1704
 	mov edx, 2800
@@ -2991,7 +3034,7 @@ vg_ecdh_p521_avx2:
 	vpblendd ymm8, ymm8, ymm12, 12
 	call {vg_p521_words_avx2}
 	add rdi, 1072
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -3003,7 +3046,7 @@ vg_ecdh_p521_avx2:
 	add rdi, 920
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -3016,7 +3059,7 @@ vg_ecdh_p521_avx2:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -3026,7 +3069,7 @@ vg_ecdh_p521_avx2:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -3037,7 +3080,7 @@ vg_ecdh_p521_avx2:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1072
 	add rdi, 1144
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -3049,7 +3092,7 @@ vg_ecdh_p521_avx2:
 	add rdi, 920
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -3062,7 +3105,7 @@ vg_ecdh_p521_avx2:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -3072,7 +3115,7 @@ vg_ecdh_p521_avx2:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -3083,7 +3126,7 @@ vg_ecdh_p521_avx2:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1144
 	add rdi, 1216
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -3095,7 +3138,7 @@ vg_ecdh_p521_avx2:
 	add rdi, 72
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -3108,7 +3151,7 @@ vg_ecdh_p521_avx2:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -3118,7 +3161,7 @@ vg_ecdh_p521_avx2:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -3165,7 +3208,7 @@ vg_ecdh_p521_avx2:
 	call {vg_p521_mul_mod_p}
 	mov rsi, r12
 	add rdi, 280
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -3175,7 +3218,7 @@ vg_ecdh_p521_avx2:
 	mov r14, QWORD PTR [rdi+56]
 	mov r15, QWORD PTR [rdi+64]
 	add rdi, 864
-	sub rbp, QWORD PTR [rdi]
+	sub rsi, QWORD PTR [rdi]
 	sbb r8, QWORD PTR [rdi+8]
 	sbb r9, QWORD PTR [rdi+16]
 	sbb r10, QWORD PTR [rdi+24]
@@ -3189,7 +3232,7 @@ vg_ecdh_p521_avx2:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -3199,7 +3242,7 @@ vg_ecdh_p521_avx2:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -3353,7 +3396,6 @@ vg_ecdh_p521_avx2:
 	mov rdx, QWORD PTR [rdi+2432]
 	sbb rdx, QWORD PTR [rdi+200]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+2368]
 	or rdx, QWORD PTR [rdi+2376]
 	or rdx, QWORD PTR [rdi+2384]
@@ -3366,7 +3408,7 @@ vg_ecdh_p521_avx2:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+3232]
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
@@ -3385,6 +3427,7 @@ vg_ecdh_p521_avx2:
 	mov rax, QWORD PTR [rdi+3232]
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+3232]
 	mov rax, QWORD PTR [rdi+2584]
 	and rax, rcx
@@ -3727,7 +3770,7 @@ vg_ecdh_p521:
 	call {vg_p521_mul_mod_p}
 	mov rsi, r12
 	add rdi, 1504
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -3739,7 +3782,7 @@ vg_ecdh_p521:
 	add rdi, 72
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -3752,7 +3795,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -3762,7 +3805,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -3773,7 +3816,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1936
 	add rdi, 2800
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -3785,7 +3828,7 @@ vg_ecdh_p521:
 	add rdi, 360
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -3798,7 +3841,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -3808,7 +3851,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -3825,7 +3868,7 @@ vg_ecdh_p521:
 	call {vg_p521_mul_mod_p}
 	mov rsi, r12
 	add rdi, 1720
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -3837,7 +3880,7 @@ vg_ecdh_p521:
 	add rdi, 72
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -3850,7 +3893,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -3860,7 +3903,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -3871,7 +3914,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 2008
 	add rdi, 1936
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -3881,7 +3924,7 @@ vg_ecdh_p521:
 	mov r14, QWORD PTR [rdi+56]
 	mov r15, QWORD PTR [rdi+64]
 	add rdi, 72
-	sub rbp, QWORD PTR [rdi]
+	sub rsi, QWORD PTR [rdi]
 	sbb r8, QWORD PTR [rdi+8]
 	sbb r9, QWORD PTR [rdi+16]
 	sbb r10, QWORD PTR [rdi+24]
@@ -3895,7 +3938,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -3905,7 +3948,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -3916,7 +3959,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1936
 	add rdi, 1576
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -3928,7 +3971,7 @@ vg_ecdh_p521:
 	add rdi, 72
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -3941,7 +3984,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -3951,7 +3994,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -3962,7 +4005,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 2008
 	add rdi, 3160
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -3974,7 +4017,7 @@ vg_ecdh_p521:
 	add rdi, -2736
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -3987,7 +4030,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -3997,7 +4040,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -4014,7 +4057,7 @@ vg_ecdh_p521:
 	call {vg_p521_mul_mod_p}
 	mov rsi, r12
 	add rdi, 1792
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -4026,7 +4069,7 @@ vg_ecdh_p521:
 	add rdi, 72
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -4039,7 +4082,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -4049,7 +4092,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -4060,7 +4103,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1288
 	add rdi, 2008
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -4070,7 +4113,7 @@ vg_ecdh_p521:
 	mov r14, QWORD PTR [rdi+56]
 	mov r15, QWORD PTR [rdi+64]
 	add rdi, -720
-	sub rbp, QWORD PTR [rdi]
+	sub rsi, QWORD PTR [rdi]
 	sbb r8, QWORD PTR [rdi+8]
 	sbb r9, QWORD PTR [rdi+16]
 	sbb r10, QWORD PTR [rdi+24]
@@ -4084,7 +4127,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -4094,7 +4137,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -4105,7 +4148,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 2008
 	add rdi, 1504
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -4117,7 +4160,7 @@ vg_ecdh_p521:
 	add rdi, 144
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -4130,7 +4173,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -4140,7 +4183,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -4151,7 +4194,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1288
 	add rdi, 2800
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -4163,7 +4206,7 @@ vg_ecdh_p521:
 	add rdi, -2376
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -4176,7 +4219,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -4186,7 +4229,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -5063,7 +5106,7 @@ vg_ecdh_p521:
 	call {vg_p521_mul_mod_p}
 	mov rsi, r12
 	add rdi, 1792
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -5073,7 +5116,7 @@ vg_ecdh_p521:
 	mov r14, QWORD PTR [rdi+56]
 	mov r15, QWORD PTR [rdi+64]
 	add rdi, -720
-	sub rbp, QWORD PTR [rdi]
+	sub rsi, QWORD PTR [rdi]
 	sbb r8, QWORD PTR [rdi+8]
 	sbb r9, QWORD PTR [rdi+16]
 	sbb r10, QWORD PTR [rdi+24]
@@ -5087,7 +5130,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -5097,7 +5140,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -5108,7 +5151,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1792
 	add rdi, 1864
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -5118,7 +5161,7 @@ vg_ecdh_p521:
 	mov r14, QWORD PTR [rdi+56]
 	mov r15, QWORD PTR [rdi+64]
 	add rdi, -720
-	sub rbp, QWORD PTR [rdi]
+	sub rsi, QWORD PTR [rdi]
 	sbb r8, QWORD PTR [rdi+8]
 	sbb r9, QWORD PTR [rdi+16]
 	sbb r10, QWORD PTR [rdi+24]
@@ -5132,7 +5175,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -5142,7 +5185,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -5177,7 +5220,7 @@ vg_ecdh_p521:
 	call {vg_p521_mul_mod_p}
 	mov rsi, r12
 	add rdi, 1288
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -5187,7 +5230,7 @@ vg_ecdh_p521:
 	mov r14, QWORD PTR [rdi+56]
 	mov r15, QWORD PTR [rdi+64]
 	add rdi, 720
-	sub rbp, QWORD PTR [rdi]
+	sub rsi, QWORD PTR [rdi]
 	sbb r8, QWORD PTR [rdi+8]
 	sbb r9, QWORD PTR [rdi+16]
 	sbb r10, QWORD PTR [rdi+24]
@@ -5201,7 +5244,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -5211,7 +5254,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -5222,7 +5265,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1288
 	add rdi, 1936
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -5231,7 +5274,7 @@ vg_ecdh_p521:
 	mov r13, QWORD PTR [rdi+48]
 	mov r14, QWORD PTR [rdi+56]
 	mov r15, QWORD PTR [rdi+64]
-	add rbp, rbp
+	add rsi, rsi
 	adc r8, r8
 	adc r9, r9
 	adc r10, r10
@@ -5242,10 +5285,10 @@ vg_ecdh_p521:
 	adc r15, r15
 	mov rax, r15
 	shr rax, 9
-	add rbp, rax
+	add rsi, rax
 	and r15, 511
 	add rdi, 144
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -5256,7 +5299,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 2080
 	add rdi, 1288
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -5266,7 +5309,7 @@ vg_ecdh_p521:
 	mov r14, QWORD PTR [rdi+56]
 	mov r15, QWORD PTR [rdi+64]
 	add rdi, 792
-	sub rbp, QWORD PTR [rdi]
+	sub rsi, QWORD PTR [rdi]
 	sbb r8, QWORD PTR [rdi+8]
 	sbb r9, QWORD PTR [rdi+16]
 	sbb r10, QWORD PTR [rdi+24]
@@ -5280,7 +5323,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -5290,7 +5333,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -5301,7 +5344,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1288
 	add rdi, 1936
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -5311,7 +5354,7 @@ vg_ecdh_p521:
 	mov r14, QWORD PTR [rdi+56]
 	mov r15, QWORD PTR [rdi+64]
 	add rdi, -648
-	sub rbp, QWORD PTR [rdi]
+	sub rsi, QWORD PTR [rdi]
 	sbb r8, QWORD PTR [rdi+8]
 	sbb r9, QWORD PTR [rdi+16]
 	sbb r10, QWORD PTR [rdi+24]
@@ -5325,7 +5368,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -5335,7 +5378,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -5358,7 +5401,7 @@ vg_ecdh_p521:
 	call {vg_p521_mul_mod_p}
 	mov rsi, r12
 	add rdi, 1936
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -5368,7 +5411,7 @@ vg_ecdh_p521:
 	mov r14, QWORD PTR [rdi+56]
 	mov r15, QWORD PTR [rdi+64]
 	add rdi, 72
-	sub rbp, QWORD PTR [rdi]
+	sub rsi, QWORD PTR [rdi]
 	sbb r8, QWORD PTR [rdi+8]
 	sbb r9, QWORD PTR [rdi+16]
 	sbb r10, QWORD PTR [rdi+24]
@@ -5382,7 +5425,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -5392,7 +5435,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -5778,7 +5821,7 @@ vg_ecdh_p521:
 	call {vg_p521_mul_mod_p}
 	mov rsi, r12
 	add rdi, 1144
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -5790,7 +5833,7 @@ vg_ecdh_p521:
 	add rdi, -864
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -5803,7 +5846,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -5813,7 +5856,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -5954,7 +5997,7 @@ vg_ecdh_p521:
 	call {vg_p521_mul_mod_p}
 	mov rsi, r12
 	add rdi, 1072
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -5966,7 +6009,7 @@ vg_ecdh_p521:
 	add rdi, 72
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -5979,7 +6022,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -5989,7 +6032,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -6000,7 +6043,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1936
 	add rdi, 1504
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -6012,7 +6055,7 @@ vg_ecdh_p521:
 	add rdi, 72
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -6025,7 +6068,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -6035,7 +6078,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -6052,7 +6095,7 @@ vg_ecdh_p521:
 	call {vg_p521_mul_mod_p}
 	mov rsi, r12
 	add rdi, 1720
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -6064,7 +6107,7 @@ vg_ecdh_p521:
 	add rdi, 72
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -6077,7 +6120,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -6087,7 +6130,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -6098,7 +6141,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 2008
 	add rdi, 1936
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -6108,7 +6151,7 @@ vg_ecdh_p521:
 	mov r14, QWORD PTR [rdi+56]
 	mov r15, QWORD PTR [rdi+64]
 	add rdi, 72
-	sub rbp, QWORD PTR [rdi]
+	sub rsi, QWORD PTR [rdi]
 	sbb r8, QWORD PTR [rdi+8]
 	sbb r9, QWORD PTR [rdi+16]
 	sbb r10, QWORD PTR [rdi+24]
@@ -6122,7 +6165,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -6132,7 +6175,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -6143,7 +6186,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1936
 	add rdi, 1144
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -6155,7 +6198,7 @@ vg_ecdh_p521:
 	add rdi, 72
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -6168,7 +6211,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -6178,7 +6221,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -6189,7 +6232,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 2008
 	add rdi, 1576
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -6201,7 +6244,7 @@ vg_ecdh_p521:
 	add rdi, 72
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -6214,7 +6257,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -6224,7 +6267,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -6241,7 +6284,7 @@ vg_ecdh_p521:
 	call {vg_p521_mul_mod_p}
 	mov rsi, r12
 	add rdi, 1792
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -6253,7 +6296,7 @@ vg_ecdh_p521:
 	add rdi, 72
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -6266,7 +6309,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -6276,7 +6319,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -6287,7 +6330,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1288
 	add rdi, 2008
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -6297,7 +6340,7 @@ vg_ecdh_p521:
 	mov r14, QWORD PTR [rdi+56]
 	mov r15, QWORD PTR [rdi+64]
 	add rdi, -720
-	sub rbp, QWORD PTR [rdi]
+	sub rsi, QWORD PTR [rdi]
 	sbb r8, QWORD PTR [rdi+8]
 	sbb r9, QWORD PTR [rdi+16]
 	sbb r10, QWORD PTR [rdi+24]
@@ -6311,7 +6354,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -6321,7 +6364,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -6332,7 +6375,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 2008
 	add rdi, 1072
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -6344,7 +6387,7 @@ vg_ecdh_p521:
 	add rdi, 144
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -6357,7 +6400,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -6367,7 +6410,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -6378,7 +6421,7 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1288
 	add rdi, 1504
-	mov rbp, QWORD PTR [rdi]
+	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
 	mov r9, QWORD PTR [rdi+16]
 	mov r10, QWORD PTR [rdi+24]
@@ -6390,7 +6433,7 @@ vg_ecdh_p521:
 	add rdi, 144
 	xor eax, eax
 	cmp rax, -1
-	adc rbp, QWORD PTR [rdi]
+	adc rsi, QWORD PTR [rdi]
 	adc r8, QWORD PTR [rdi+8]
 	adc r9, QWORD PTR [rdi+16]
 	adc r10, QWORD PTR [rdi+24]
@@ -6403,7 +6446,7 @@ vg_ecdh_p521:
 	mov rax, r15
 	shr rax, 9
 	xor rax, 1
-	sub rbp, rax
+	sub rsi, rax
 	sbb r8, 0
 	sbb r9, 0
 	sbb r10, 0
@@ -6413,7 +6456,7 @@ vg_ecdh_p521:
 	sbb r14, 0
 	sbb r15, 0
 	and r15, 511
-	mov QWORD PTR [rdi], rbp
+	mov QWORD PTR [rdi], rsi
 	mov QWORD PTR [rdi+8], r8
 	mov QWORD PTR [rdi+16], r9
 	mov QWORD PTR [rdi+24], r10
@@ -6566,7 +6609,6 @@ vg_ecdh_p521:
 	mov rdx, QWORD PTR [rdi+2432]
 	sbb rdx, QWORD PTR [rdi+200]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+2368]
 	or rdx, QWORD PTR [rdi+2376]
 	or rdx, QWORD PTR [rdi+2384]
@@ -6579,7 +6621,7 @@ vg_ecdh_p521:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+3232]
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
@@ -6598,6 +6640,7 @@ vg_ecdh_p521:
 	mov rax, QWORD PTR [rdi+3232]
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+3232]
 	mov rax, QWORD PTR [rdi+2584]
 	and rax, rcx

@@ -131,8 +131,10 @@ case, before any output is accepted. -/
 def checkRoot (c : Cfg) : Prog isa :=
   .seq (coldFB c.decFn c.MP' (checkRootOps c)) (.block (checkRootChecks c))
 
+/-- `out` back from `xmm10`, where the setup keeps it, then `04 ‖ x ‖ y` (or zeros) and the
+saved registers. -/
 def decompressFinish (c : Cfg) : List Instr :=
-  [.mov .rcx (.mem (sc (c.sl FLAG))), .mov32 .rax (.imm 4),
+  [.movqR .rsi .xmm10, .mov .rcx (.mem (sc (c.sl FLAG))), .mov32 .rax (.imm 4),
     .alu .and .rax (.reg .rcx), .store8 { base := .rsi } .rax] ++
   storeBytes c.C.len c.n .rsi 1 (c.sl E) ++
   storeBytes c.C.len c.n .rsi (1 + c.C.len) (c.sl QY) ++

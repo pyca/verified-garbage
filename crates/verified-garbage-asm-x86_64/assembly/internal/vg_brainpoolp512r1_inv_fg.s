@@ -18,12 +18,12 @@ vg_brainpoolp512r1_inv_fg:
 	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [rdi+5024], rdx
-	mov rbp, r10
-	xor rbp, rdx
-	sub rbp, rdx
+	mov rsi, r10
+	xor rsi, rdx
+	sub rsi, rdx
 	mov r8, rcx
 	and r8, QWORD PTR [rdi+5016]
-	mov rax, rbp
+	mov rax, rsi
 	and rax, QWORD PTR [rdi+5024]
 	add r8, rax
 	xor r13d, r13d
@@ -34,7 +34,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4576]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4936], r8
@@ -47,7 +47,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4584]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4944], r8
@@ -60,7 +60,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4592]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4952], r8
@@ -73,7 +73,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4600]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4960], r8
@@ -86,7 +86,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4608]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4968], r8
@@ -99,7 +99,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4616]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4976], r8
@@ -112,7 +112,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4624]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4984], r8
@@ -125,7 +125,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4632]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4992], r8
@@ -138,7 +138,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4640]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+5000], r8
@@ -216,12 +216,12 @@ vg_brainpoolp512r1_inv_fg:
 	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [rdi+5024], rdx
-	mov rbp, r12
-	xor rbp, rdx
-	sub rbp, rdx
+	mov rsi, r12
+	xor rsi, rdx
+	sub rsi, rdx
 	mov r8, rcx
 	and r8, QWORD PTR [rdi+5016]
-	mov rax, rbp
+	mov rax, rsi
 	and rax, QWORD PTR [rdi+5024]
 	add r8, rax
 	xor r13d, r13d
@@ -232,7 +232,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4576]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4936], r8
@@ -245,7 +245,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4584]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4944], r8
@@ -258,7 +258,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4592]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4952], r8
@@ -271,7 +271,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4600]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4960], r8
@@ -284,7 +284,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4608]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4968], r8
@@ -297,7 +297,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4616]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4976], r8
@@ -310,7 +310,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4624]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4984], r8
@@ -323,7 +323,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4632]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4992], r8
@@ -336,7 +336,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4640]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+5000], r8
@@ -450,12 +450,12 @@ vg_brainpoolp512r1_inv_fg:
 	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [rdi+5024], rdx
-	mov rbp, r10
-	xor rbp, rdx
-	sub rbp, rdx
+	mov rsi, r10
+	xor rsi, rdx
+	sub rsi, rdx
 	mov r8, rcx
 	and r8, QWORD PTR [rdi+5016]
-	mov rax, rbp
+	mov rax, rsi
 	and rax, QWORD PTR [rdi+5024]
 	add r8, rax
 	xor r13d, r13d
@@ -466,7 +466,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4720]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4936], r8
@@ -479,7 +479,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4728]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4944], r8
@@ -492,7 +492,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4736]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4952], r8
@@ -505,7 +505,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4744]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4960], r8
@@ -518,7 +518,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4752]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4968], r8
@@ -531,7 +531,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4760]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4976], r8
@@ -544,7 +544,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4768]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4984], r8
@@ -557,7 +557,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4776]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+4992], r8
@@ -570,7 +570,7 @@ vg_brainpoolp512r1_inv_fg:
 	adc r13, rdx
 	mov rax, QWORD PTR [rdi+4784]
 	xor rax, QWORD PTR [rdi+5024]
-	mul rbp
+	mul rsi
 	add r8, rax
 	adc r13, rdx
 	mov QWORD PTR [rdi+5000], r8

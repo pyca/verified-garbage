@@ -44,7 +44,7 @@ open VG.Proof.X25519.X86_64 (Keeps Keeps.trans Keeps.mono)
 
 /-- The registers the operations with the accumulator in memory use are
 among `clob n`. -/
-theorem wide_clob {n : Nat} (hn : 0 < n) : ∀ r ∈ [Reg.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10], r ∈ clob n := by
+theorem wide_clob {n : Nat} (hn : 0 < n) : ∀ r ∈ [Reg.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10], r ∈ clob n := by
   obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega_arith⟩
   intro r hr
   refine mem_clob ?_
@@ -53,8 +53,8 @@ theorem wide_clob {n : Nat} (hn : 0 < n) : ∀ r ∈ [Reg.rax, .rcx, .rdx, .rbp,
   simp only [List.take_succ_cons, List.mem_cons]
   rcases hr with h | h | h | h | h | h | h <;> simp [h]
 
-theorem in_wide {r : Reg} {l : List Reg} (hl : ∀ q ∈ l, q ∈ [Reg.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10])
-    (h : r ∈ l) : r ∈ [Reg.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10] := hl r h
+theorem in_wide {r : Reg} {l : List Reg} (hl : ∀ q ∈ l, q ∈ [Reg.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10])
+    (h : r ∈ l) : r ∈ [Reg.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10] := hl r h
 
 /-! ## The operations with the accumulator in memory -/
 
@@ -239,10 +239,14 @@ structure PtrOk (P : Mod) : Prop where
   four : P.n = 4 → (∀ a b, (mulCore P mA mB).map (Instr.mapMem
       (unidx [(.r14, a), (.r15, b)] ∘ relocIdxTo [(mA, .r14), (mB, .r15)])) = mulCore P a b) ∧
     (relocIdx [(mA, .r14), (mB, .r15)] (mulCore P mA mB)).all (keepsPtrs [.r14, .r15]) = true
-  core : P.n ≠ 8 → P.n ≠ 4 → (∀ a b, (mulCore P mA mB).map (Instr.mapMem
-      (unidx [(.rbx, a), (.rsi, b)] ∘ relocIdxTo [(mA, .rbx), (mB, .rsi)])) = mulCore P a b) ∧
-    (relocIdx [(mA, .rbx), (mB, .rsi)] (mulCore P mA mB)).all (keepsPtrs [.rbx, .rsi]) = true ∧
-    scalCode (.block (relocIdx [(mA, .rbx), (mB, .rsi)] (mulCore P mA mB))) = true
+  core : P.n ≠ 8 → P.n ≠ 4 → (∀ b, (copyWords P.n P.tmp mB).map (Instr.mapMem
+      (unidx [(.r9, b)] ∘ relocIdxTo [(mB, .r9)])) = copyWords P.n P.tmp b) ∧
+    (relocIdx [(mB, .r9)] (copyWords P.n P.tmp mB)).all (keepsPtrs [.r9]) = true ∧
+    scalCode (.block (relocIdx [(mB, .r9)] (copyWords P.n P.tmp mB))) = true ∧
+    (∀ a, (mulCore P mA P.tmp).map (Instr.mapMem
+      (unidx [(.rbx, a)] ∘ relocIdxTo [(mA, .rbx)])) = mulCore P a P.tmp) ∧
+    (relocIdx [(mA, .rbx)] (mulCore P mA P.tmp)).all (keepsPtrs [.rbx]) = true ∧
+    scalCode (.block (relocIdx [(mA, .rbx)] (mulCore P mA P.tmp))) = true
 
 /-- The eleven four-word products have two layouts. The inverse is
 an immediate operand and the inline flag does not affect the product. -/
@@ -264,7 +268,8 @@ theorem ptrMods_ok : ∀ P ∈ ptrMods, PtrOk P := by
     | exact absurd h (by decide)
     | exact absurd h' (by decide)
     | exact ⟨fun o a b => by kernel_rfl, by decide +kernel⟩
-    | exact ⟨fun a b => by kernel_rfl, by decide +kernel, by decide +kernel⟩
+    | exact ⟨fun b => by kernel_rfl, by decide +kernel, by decide +kernel, fun a => by kernel_rfl, by decide +kernel,
+        by decide +kernel⟩
 
 theorem ptrOf_some {M P : Mod} (h : ptrOf M = some P) :
     PtrOk P ∧ M.red = .general ∧ P.n = M.n ∧ P.mo = M.mo ∧ P.tmp = M.tmp ∧ P.minv = M.minv := by
@@ -293,11 +298,40 @@ theorem movqR_ok (s : State) (r : Reg) (x : XReg) :
   simp only [List.mem_singleton] at hq
   exact RegUpd.gpr_setReg_of_ne _ _ hq
 
-theorem rbx_rsi_not_low : ∀ n < 7, ∀ r ∈ [Reg.rbx, .rsi], r ∉ (List.range n).map (win n n) := by decide
+theorem rbx_not_low : ∀ n < 7, Reg.rbx ∉ (List.range n).map (win n n) := by decide
 
-theorem rbx_rsi_not_clob (n : Nat) (h : n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 8) : Reg.rbx ∉ clob n ∧ Reg.rsi ∉ clob n ∧
-    Reg.r8 ∈ clob n ∧ Reg.r9 ∈ clob n := by
+theorem rbx_not_clob (n : Nat) (h : n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 8) : Reg.rbx ∉ clob n ∧
+    Reg.r8 ∈ clob n ∧ Reg.r9 ∈ clob n ∧ Reg.rax ∈ clob n := by
   rcases h with rfl | rfl | rfl | rfl <;> decide
+
+/-- `[o] = [a]` by `copyWords`, for `o` at or below `a` or apart from it. -/
+theorem copyWords_ok {size : Nat} : ∀ (n : Nat) {s : State} {base : Addr} {o a : Nat},
+    Scr s base size → o + 8 * n ≤ size → a + 8 * n ≤ size → (o ≤ a ∨ a + 8 * n ≤ o) →
+    WP isa (.block (copyWords n o a)) s fun s' =>
+      wordsVal s'.mem base o n = wordsVal s.mem base a n ∧ KeepRegs [.rax] s s' ∧
+      Outside base o (8 * n) s.mem s'.mem
+  | 0, _, _, _, _, _, _, _, _ => WP.block_nil ⟨rfl, ⟨fun _ _ => rfl, rfl, rfl⟩, Outside.refl _ _ _ _⟩
+  | n + 1, s, base, o, a, hs, ho, ha, hsep => by
+    have hn := hs.nowrap
+    rw [copyWords, WP.block_append_iff]
+    refine WP.mono (show WP isa (.block [.mov .rax (.mem (sc a)), .store (sc o) .rax]) s
+        (fun s₁ => s₁.mem = s.mem.writeW (off base o) (word s.mem base a) ∧ KeepRegs [.rax] s s₁) by
+      apply WP.of_runBlock
+      simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, Option.map_some,
+        State.load64, State.store64, ea_sc, RegUpd.gpr_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg,
+        RegUpd.mem_setReg, reduceCtorEq, ite_true, ite_false, hs.rdi, ld_sc hs (d := a) (by omega_arith),
+        st_sc hs (d := o) (by omega_arith), Option.some.injEq, exists_eq_left']
+      refine ⟨trivial, ⟨fun r hr => ?_, rfl, rfl⟩⟩
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      simp only [RegUpd.gpr_setReg, hr, ite_false]) fun s₁ ⟨m₁, k₁⟩ => ?_
+    have hs₁ := hs.of_keepRegs k₁ (by decide)
+    have O₁ : Outside base o 8 s.mem s₁.mem := by rw [m₁]; exact writeW_outside _ _ _ (by omega_arith)
+    have e₁ : wordsVal s₁.mem base (a + 8) n = wordsVal s.mem base (a + 8) n :=
+      O₁.wordsVal (by omega_arith) (by omega_arith)
+    refine WP.mono (copyWords_ok n hs₁ (o := o + 8) (a := a + 8) (by omega_arith) (by omega_arith)
+      (by omega_arith)) fun s₂ ⟨e₂, k₂, O₂⟩ => ?_
+    refine ⟨?_, k₁.trans k₂, fun x hx => by rw [O₂ x (by omega_arith), O₁ x (by omega_arith)]⟩
+    rw [wordsVal, O₂.word (by omega_arith) (by omega_arith), m₁, word_writeW_self, e₂, e₁, wordsVal]
 
 /-- The offsets of eight words. -/
 theorem ptrArgs8_ok (s : State) (o a b : Nat) :
@@ -324,27 +358,29 @@ theorem ptrArgs4_ok (s : State) (o a b : Nat) :
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [RegUpd.gpr_setReg, hr.1, hr.2, ite_false]
 
-/-- The offsets of five or six words, and the registers kept in `xmm6` and `xmm7`. -/
+/-- The offsets of five or six words, `a`'s in `rbx`, which is kept in `xmm6`. -/
 theorem ptrIn6_ok (s : State) {n : Nat} (hn : n ≠ 8) (hn4 : n ≠ 4) (o a b : Nat) :
     WP isa (.block (ptrArgs n o a b ++ ptrIn6)) s fun s' =>
-      IdxAt [(.rbx, a), (.rsi, b)] s' ∧ qword (s'.xmm .xmm6) 0 = s.gpr .rbx ∧ qword (s'.xmm .xmm7) 0 = s.gpr .rsi ∧
-        Keeps [.r8, .r9, .rbx, .rsi] s s' := by
+      IdxAt [(.rbx, a)] s' ∧ IdxAt [(.r9, b)] s' ∧ qword (s'.xmm .xmm6) 0 = s.gpr .rbx ∧
+        Keeps [.r8, .r9, .rbx] s s' := by
   apply WP.of_runBlock
   simp only [ptrArgs, ptrIn6, hn, hn4, ite_false, List.cons_append, List.nil_append, runBlock_cons, runStep_some,
     runBlock_nil, exec, XOp.exec, readSrc, Option.map_some, RegUpd.gpr_setReg,
     RegUpd.gpr_setXmm, reduceCtorEq, ite_false, ite_true, Option.some.injEq, exists_eq_left']
   refine ⟨?_, ?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
-  · refine IdxAt.cons ?_ (IdxAt.cons ?_ (IdxAt.nil _)) <;>
-      simp only [RegUpd.gpr_setReg, RegUpd.gpr_setXmm, reduceCtorEq, ite_true, ite_false]
-  · simp only [RegUpd.xmm_setReg, xmm_setXmm', reduceCtorEq, ite_true, ite_false, qword_lo']
-  · simp only [RegUpd.xmm_setReg, xmm_setXmm', reduceCtorEq, ite_true, ite_false, qword_lo']
+  · refine IdxAt.cons ?_ (IdxAt.nil _)
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setXmm, reduceCtorEq, ite_true, ite_false]
+  · refine IdxAt.cons ?_ (IdxAt.nil _)
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setXmm, reduceCtorEq, ite_true, ite_false]
+  · simp only [RegUpd.xmm_setReg, xmm_setXmm', ite_true, qword_lo']
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setXmm, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2, ite_false]
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setXmm, hr.1, hr.2.1, hr.2.2, ite_false]
 
 /-- The product in registers of at most six words, its offsets in registers. -/
 theorem ptrCore_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat} (hP : PtrOk M)
     (h8 : M.n ≠ 8) (hM : ModOk M size m s.mem base) (o : Nat) {a b : Nat}
-    (ha : a + 8 * M.n ≤ size) (hb : b + 8 * M.n ≤ size) (hB : wordsVal s.mem base b M.n < m) :
+    (ha : a + 8 * M.n ≤ size) (hb : b + 8 * M.n ≤ size) (haT : a + 8 * M.n ≤ M.tmp ∨ M.tmp + 8 * M.n ≤ a)
+    (hbT : b + 8 * M.n ≤ M.tmp ∨ M.tmp + 8 * M.n ≤ b) (hB : wordsVal s.mem base b M.n < m) :
     WP isa (.block (ptrArgs M.n o a b ++ ptrBody M)) s fun s' =>
       regsVal s' ((List.range M.n).map (win M.n M.n)) < m ∧
       regsVal s' ((List.range M.n).map (win M.n M.n)) * 2 ^ (64 * M.n) % m =
@@ -364,39 +400,52 @@ theorem ptrCore_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     rw [hm₁] at e₂ O₂
     refine ⟨l₂, e₂, ⟨fun r hr => ?_, by rw [k₂.rd, k₁.2.2.1], by rw [k₂.wr, k₁.2.2.2]⟩, O₂⟩
     rw [k₂.gpr r hr, k₁.1 r (fun h => hr (h4 ▸ (by decide : ∀ q ∈ [Reg.r14, .r15], q ∈ clob 4) r h))]
-  · obtain ⟨hr, hk, hsc⟩ := hP.core h8 h4
+  · obtain ⟨hrc, hkc, hscc, hr, hk, hsc⟩ := hP.core h8 h4
+    have hn := hs.nowrap
+    have hT := hM.tmp
+    have hmo := hM.mo
     rw [ptrBody, ite_eq_right_of_eq_false _ _ (eq_false h8), ite_eq_right_of_eq_false _ _ (eq_false h4), ptrBody6]
     simp only [List.append_assoc]
     rw [← List.append_assoc (ptrArgs _ _ _ _), WP.block_append_iff]
-    refine WP.mono (ptrIn6_ok s h8 h4 o a b) fun s₁ ⟨p₁, x6, x7, k₁⟩ => ?_
+    refine WP.mono (ptrIn6_ok s h8 h4 o a b) fun s₁ ⟨pa₁, pb₁, x6, k₁⟩ => ?_
     have hs₁ := hs.of_keeps k₁ (by decide)
     have hm₁ : s₁.mem = s.mem := k₁.2.1
-    have w := mulCore_ok hs₁ (hm₁ ▸ hM) hP.red hP.sparse (a := a) (b := b) ha hb (hm₁ ▸ hB)
-    rw [← hr, ← relocIdx_unidx] at w
+    -- `[b]` into the temporary area
+    have wc := copyWords_ok M.n hs₁ (o := M.tmp) (a := b) hT hb (by omega_arith)
+    rw [← hrc b, ← relocIdx_unidx] at wc
     rw [WP.block_append_iff]
-    refine WP.mono (WP.vecKeep hsc (wp_unidx (rs := [.rbx, .rsi]) (by simp) _ hk p₁ w))
-      fun s₂ ⟨⟨l₂, e₂, k₂, O₂⟩, x₂, _⟩ => ?_
-    rw [show ([.movqR .rbx .xmm6, .movqR .rsi .xmm7] : List Instr) = [.movqR .rbx .xmm6] ++ [.movqR .rsi .xmm7] from rfl,
-      WP.block_append_iff]
-    refine WP.mono (movqR_ok s₂ .rbx .xmm6) fun s₃ ⟨g₃, x₃, k₃⟩ => ?_
-    refine WP.mono (movqR_ok s₃ .rsi .xmm7) fun s₄ ⟨g₄, _, k₄⟩ => ?_
-    have hreg : regsVal s₄ ((List.range M.n).map (win M.n M.n)) = regsVal s₂ ((List.range M.n).map (win M.n M.n)) :=
-      regsVal_congr fun q hq => by
-        have h := rbx_rsi_not_low M.n hn7
-        rw [k₄.1 q (by simp only [List.mem_singleton]; rintro rfl; exact h _ (by simp) hq),
-          k₃.1 q (by simp only [List.mem_singleton]; rintro rfl; exact h _ (by simp) hq)]
-    have hm₄ : s₄.mem = s₂.mem := by rw [k₄.2.1, k₃.2.1]
+    refine WP.mono (WP.vecKeep hscc (wp_unidx (rs := [.r9]) (by simp) _ hkc pb₁ wc))
+      fun s₂ ⟨⟨e₂, k₂, O₂⟩, x₂, _⟩ => ?_
+    have hs₂ := hs₁.of_keepRegs k₂ (by decide)
     rw [hm₁] at e₂ O₂
-    refine ⟨by rw [hreg]; exact l₂, by rw [hreg]; exact e₂, ⟨fun r hr => ?_,
-      by rw [k₄.2.2.1, k₃.2.2.1, k₂.rd, k₁.2.2.1], by rw [k₄.2.2.2, k₃.2.2.2, k₂.wr, k₁.2.2.2]⟩, by rw [hm₄]; exact O₂⟩
+    have pa₂ : IdxAt [(.rbx, a)] s₂ := IdxAt.cons (by rw [k₂.gpr _ (by decide)]; exact pa₁ _ _ (by simp)) (IdxAt.nil _)
+    have hM₂ : ModOk M size m s₂.mem base :=
+      ⟨hM.n0, hM.n7, hM.mo, hM.tmp, hM.sep, by rw [O₂.wordsVal hM.sep (by omega_arith)]; exact hM.val, hM.inv,
+        hM.red⟩
+    have ea₂ : wordsVal s₂.mem base a M.n = wordsVal s.mem base a M.n := O₂.wordsVal haT (by omega_arith)
+    -- the product of `[a]` and the copy
+    have w := mulCore_ok hs₂ hM₂ hP.red hP.sparse (a := a) (b := M.tmp) ha hT (by rw [e₂]; exact hB)
+    rw [← hr a, ← relocIdx_unidx] at w
+    rw [WP.block_append_iff]
+    refine WP.mono (WP.vecKeep hsc (wp_unidx (rs := [.rbx]) (by simp) _ hk pa₂ w))
+      fun s₃ ⟨⟨l₃, e₃, k₃, O₃⟩, x₃, _⟩ => ?_
+    refine WP.mono (movqR_ok s₃ .rbx .xmm6) fun s₄ ⟨g₄, _, k₄⟩ => ?_
+    have hreg : regsVal s₄ ((List.range M.n).map (win M.n M.n)) = regsVal s₃ ((List.range M.n).map (win M.n M.n)) :=
+      regsVal_congr fun q hq => by
+        have h := rbx_not_low M.n hn7
+        rw [k₄.1 q (by simp only [List.mem_singleton]; rintro rfl; exact h hq)]
+    have hm₄ : s₄.mem = s₃.mem := k₄.2.1
+    have hc := rbx_not_clob M.n hP.n
+    rw [e₂, ea₂] at e₃
+    refine ⟨by rw [hreg]; exact l₃, by rw [hreg]; exact e₃, ⟨fun r hr => ?_,
+      by rw [k₄.2.2.1, k₃.rd, k₂.rd, k₁.2.2.1], by rw [k₄.2.2.2, k₃.wr, k₂.wr, k₁.2.2.2]⟩,
+      by rw [hm₄]; exact O₂.trans O₃⟩
     by_cases hb : r = .rbx
-    · subst hb; rw [k₄.1 _ (by decide), g₃, x₂, x6]
-    by_cases hi : r = .rsi
-    · subst hi; rw [g₄, x₃, x₂, x7]
-    rw [k₄.1 r (by simpa using hi), k₃.1 r (by simpa using hb), k₂.gpr r hr, k₁.1 r (by
-        have := rbx_rsi_not_clob M.n hP.n
+    · subst hb; rw [g₄, x₃, x₂, x6]
+    rw [k₄.1 r (by simpa using hb), k₃.gpr r hr, k₂.gpr r (by simp only [List.mem_singleton]; rintro rfl; exact hr hc.2.2.2),
+      k₁.1 r (by
         simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-        exact ⟨fun h => hr (h ▸ this.2.2.1), fun h => hr (h ▸ this.2.2.2), hb, hi⟩)]
+        exact ⟨fun h => hr (h ▸ hc.2.1), fun h => hr (h ▸ hc.2.2.1), hb⟩)]
 
 /-- `[o] = [a] [b] R⁻¹ mod m` by `mulPtr`. -/
 theorem mulPtr_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat} (hP : PtrOk M)
@@ -427,7 +476,7 @@ theorem mulPtr_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
   · have hn7 : M.n < 7 := by have := hP.n; omega_arith
     have hl : ((List.range M.n).map (win M.n M.n)).length = M.n := by simp
     rw [mulPtr, ite_eq_right_of_eq_false _ _ (eq_false h8), WP.block_append_iff]
-    refine WP.mono (ptrCore_ok hs hP h8 (hM.toModOk hn7) o ha hb hB) fun s₂ ⟨l₂, e₂, k₂, O₂⟩ => ?_
+    refine WP.mono (ptrCore_ok hs hP h8 (hM.toModOk hn7) o ha hb haT hbT hB) fun s₂ ⟨l₂, e₂, k₂, O₂⟩ => ?_
     have hs₂ := hs.of_keepRegs k₂ (rdi_not_clob_of hn7)
     refine WP.mono (stores_ok ((List.range M.n).map (win M.n M.n)) hs₂ (o := o) (by rw [hl]; omega_arith)
       (fresh_low' M.n hn7).1) fun s₃ ⟨e₃, k₃, O₃⟩ => ?_

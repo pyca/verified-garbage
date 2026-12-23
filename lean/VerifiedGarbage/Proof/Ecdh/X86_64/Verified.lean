@@ -178,17 +178,18 @@ theorem post_of {s s' : State} (h : EPost p256 s s') : ecdhX86_64.post s s' := b
 that the proof supports, with a scalar multiplication `mq` that computes
 `[d]P` (`MulOk`, writing only `W`: `MulW`), whose precondition the
 contract's gives (`hpre`), never writing `rsp`, restoring MXCSR around every load of it
-(`ctlOk`), its calls inlined (which its literal decides). -/
-theorem ecdh_x86_of_ctl {c : Cfg} {mq code : Prog isa} {W : List (Nat × Nat)} (hc : CfgOk c)
-    (hL : Weierstrass.Law c.C) (hmq : MulOk c mq W) (hW : MulW c W)
+(`ctlOk`), its calls inlined (which its literal decides), given the exchange's correctness (`hwp`). -/
+theorem ecdh_x86_of_wp {c : Cfg} {mq code : Prog isa}
     (hpre : ∀ s, ecdhX86_64.pre s → EPre c s) (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s')
     (hcode : Impl.Ecdh.X86_64.Cfg.exchangeWith c mq = code)
     (hsp : code.allInstrs (fun i => !Taint.clobbers i .rsp) = true)
-    (hnc : code.InlineOk = true) (hctl : ctlOk code = true) (s : State)
-    (hs : ecdhX86_64.pre s) (hci : CheckInl c false := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
+    (hnc : code.InlineOk = true) (hctl : ctlOk code = true)
+    (hwp : ∀ {s₀ : State}, EPre c s₀ → WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq).inline s₀ fun s' =>
+      (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost c s₀ s') (s : State)
+    (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa code.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
   subst hcode
-  obtain ⟨t, s', he, hsv, hpost'⟩ := exchangeWith_ok hc hL hmq hW (hpre s hs) false hci
+  obtain ⟨t, s', he, hsv, hpost'⟩ := hwp (hpre s hs)
   have hsp : ∀ i ∈ instrs (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq).inline, Taint.clobbers i .rsp = false := by
     rw [← Code.allInstrs_inline, Code.allInstrs_eq, List.all_eq_true] at hsp
     intro i hi
@@ -213,16 +214,47 @@ theorem ecdh_x86_of_ctl {c : Cfg} {mq code : Prog isa} {W : List (Nat × Nat)} (
       · exact hro
       · exact hrs) (by decide)
 
+/-- The exchange `code` of a curve `c` (P-256, with either multiplication)
+that the proof supports, with a scalar multiplication `mq` that computes
+`[d]P` (`MulOk`, writing only `W`: `MulW`), whose precondition the
+contract's gives (`hpre`), never writing `rsp`, restoring MXCSR around every load of it
+(`ctlOk`), its calls inlined (which its literal decides). -/
+theorem ecdh_x86_of_ctl {c : Cfg} {mq code : Prog isa} {W : List (Nat × Nat)} (hc : CfgOk c)
+    (hL : Weierstrass.Law c.C) (hmq : MulOk c mq W) (hW : MulW c W)
+    (hpre : ∀ s, ecdhX86_64.pre s → EPre c s) (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s')
+    (hcode : Impl.Ecdh.X86_64.Cfg.exchangeWith c mq = code)
+    (hsp : code.allInstrs (fun i => !Taint.clobbers i .rsp) = true)
+    (hnc : code.InlineOk = true) (hctl : ctlOk code = true) (hx : exchangeTailX code.inline = true) (s : State)
+    (hs : ecdhX86_64.pre s) (hci : CheckInl c false := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
+    ∃ t s', Exec isa code.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
+  ecdh_x86_of_wp hpre hpost hcode hsp hnc hctl
+    (fun hp => exchangeWith_ok hc hL hmq hW hp false (hcode ▸ hx) hci) s hs
+
+/-- `ecdh_x86_of_ctl` for a multiplication that copies `out` from `xmm10` to `rsi` and back
+(`exchangeParkM`). -/
+theorem ecdh_x86_of_ctlV {c : Cfg} {mq code : Prog isa} {W : List (Nat × Nat)} (hc : CfgOk c)
+    (hL : Weierstrass.Law c.C) (hmq : MulOk c mq W) (hW : MulW c W)
+    (hpre : ∀ s, ecdhX86_64.pre s → EPre c s) (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s')
+    (hcode : Impl.Ecdh.X86_64.Cfg.exchangeWith c mq = code)
+    (hsp : code.allInstrs (fun i => !Taint.clobbers i .rsp) = true)
+    (hnc : code.InlineOk = true) (hctl : ctlOk code = true) (hk : exchangeParkM code.inline = true)
+    (hx : exchangeTailK code.inline = true) (s : State)
+    (hs : ecdhX86_64.pre s) (hci : CheckInl c false := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
+    ∃ t s', Exec isa code.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
+  ecdh_x86_of_wp hpre hpost hcode hsp hnc hctl
+    (fun hp => exchangeWithV_ok hc hL hmq hW hp false (hcode ▸ hk) (hcode ▸ hx) hci) s hs
+
 /-- `ecdh_x86_of_ctl` for code that never loads MXCSR. -/
 theorem ecdh_x86_of {c : Cfg} {mq code : Prog isa} {W : List (Nat × Nat)} (hc : CfgOk c)
     (hL : Weierstrass.Law c.C) (hmq : MulOk c mq W) (hW : MulW c W)
     (hpre : ∀ s, ecdhX86_64.pre s → EPre c s) (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s')
     (hcode : Impl.Ecdh.X86_64.Cfg.exchangeWith c mq = code)
     (hsp : code.allInstrs (fun i => !Taint.clobbers i .rsp) = true)
-    (hnc : code.InlineOk = true) (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true) (s : State)
+    (hnc : code.InlineOk = true) (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true)
+    (hx : exchangeTailX code.inline = true) (s : State)
     (hs : ecdhX86_64.pre s) (hci : CheckInl c false := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
     ∃ t s', Exec isa code.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
-  ecdh_x86_of_ctl hc hL hmq hW hpre hpost hcode hsp hnc (ctlOk_of_noLoad hmx) s hs hci
+  ecdh_x86_of_ctl hc hL hmq hW hpre hpost hcode hsp hnc (ctlOk_of_noLoad hmx) hx s hs hci
 
 /-- The Jacobian window method with the doubling by halving computes `[d]P`
 on P-256, which has prime order. -/
@@ -238,7 +270,7 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) (s : State) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa exchangeP256.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
   ecdh_x86_of (p256_ok hI) hL (mulQJP256_ok hI hL hO hK) (mulQJ_w (p256_ok hI))
-    (fun _ => pre_of) (fun _ _ => post_of) rfl (by lit_decide) (by lit_decide) (by lit_decide) s hs
+    (fun _ => pre_of) (fun _ _ => post_of) rfl (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide) s hs
 
 /-- `exchangeP256` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses

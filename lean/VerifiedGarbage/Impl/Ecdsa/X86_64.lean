@@ -23,8 +23,9 @@ scratch = r8) -> eax`, for a curve whose field elements and scalars are `n`
 `Impl/Weierstrass/X86_64.lean`:
 
 1. the callee-saved registers are saved in the working space, whose base is
-   then `rdi`, and `out` is kept in `rsi`, which the multiplications leave
-   (those of six words use every register from `r8` to `r15`); `k`, `d` and
+   then `rdi`, and `out` is kept in `xmm10`, which no function the
+   signature calls writes (the field code uses every general register but
+   `rdi`, `rsp` and `rbp`); `k`, `d` and
    the hash are read big-endian into slots,
    and the constants (the moduli, `a`, `3b`, `G` and Montgomery's ones in
    Montgomery form and `R² mod n`) are stored as immediates;
@@ -654,10 +655,10 @@ def invFnS (body : Prog isa) : Prog isa :=
   .seq body <|
   .block (c.invSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
 
-/-- The callee-saved registers, and the `xmm` register each is kept in by
-the functions of four words, which write no vector register. -/
+/-- The callee-saved registers but `rbp`, which the inversions do not write, and the `xmm`
+register each is kept in by the functions of four words, which write no vector register. -/
 def invKeptX : List (Reg × XReg) :=
-  [(.rbx, .xmm0), (.rbp, .xmm1), (.r12, .xmm2), (.r13, .xmm3), (.r14, .xmm4), (.r15, .xmm5)]
+  [(.rbx, .xmm0), (.r12, .xmm2), (.r13, .xmm3), (.r14, .xmm4), (.r15, .xmm5)]
 
 /-- A function's `body` between copying the callee-saved registers into
 `xmm0`–`xmm5` and back: for four words. -/
@@ -665,6 +666,15 @@ def invFnX (body : Prog isa) : Prog isa :=
   .seq (.block (invKeptX.map fun (r, x) => .xop (.movq x r))) <|
   .seq body <|
   .block (invKeptX.map fun (r, x) => .movqR r x)
+
+/-- `invKeptX`, for `vg_<curve>_mul`, whose body does not write `rbp` either. -/
+def mulKeptX : List (Reg × XReg) := invKeptX
+
+/-- `invFnX` with `mulKeptX`: for `vg_<curve>_mul`. -/
+def mulFnX (body : Prog isa) : Prog isa :=
+  .seq (.block (mulKeptX.map fun (r, x) => .xop (.movq x r))) <|
+  .seq body <|
+  .block (mulKeptX.map fun (r, x) => .movqR r x)
 
 /-- `vg_<curve>_inv_mod_p` or `_n` (`_adx` with BMI2 and ADX): the inversion
 `body`, keeping the callee-saved registers in `PT`'s slot (`invFnS`), or in
@@ -724,8 +734,10 @@ def shiftCode (hs : Option Nat) : List Instr :=
 (`out` going to `r14` meanwhile); reads `k`, `d` and the hash, and shifts
 the number in slot `hs`, if any, right by `sh`, the bits of a hash that are
 not `e`'s; stores the constants; sets `R = (0 : 1 : 0)` and the flag to all
-ones; and keeps `out` in `rsi`, which nothing after it writes (the
-multiplications of six words use `r14`). -/
+ones; and keeps `out` in `xmm10`, which nothing after it writes: every
+general register is some field product's or inversion's, and the vector
+registers that the curves' functions write are `xmm0`–`xmm5` and
+`xmm11`–`xmm15`, but P-384's and P-521's, which keep `xmm10` meanwhile. -/
 def setupWith (hs : Option Nat) : List Instr :=
   saved.map (fun (r, d) => .store { base := .r8, disp := (d : Int) } r) ++
   ([.mov .r14 (.reg .rdi), .mov .rdi (.reg .r8)] : List Instr) ++
@@ -733,7 +745,7 @@ def setupWith (hs : Option Nat) : List Instr :=
   loadBytes c.C.len c.n (c.sl E) .rdx ++
   c.shiftCode hs ++
   c.consts.flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
-  setConst 1 (c.sl FLAG) (2 ^ 64 - 1) ++ ([.mov .rsi (.reg .r14)] : List Instr)
+  setConst 1 (c.sl FLAG) (2 ^ 64 - 1) ++ ([.xop (.movq .xmm10 .r14)] : List Instr)
 
 /-- The signature's setup: the hash, `e`, in slot `E`. -/
 def setup : List Instr := c.setupWith (some E)
@@ -770,9 +782,9 @@ def ltN (a : Nat) : List Instr :=
 def andFlag : List Instr :=
   [.mov .rax (.mem (sc (c.sl FLAG))), .alu .and .rax (.reg .rdx), .store (sc (c.sl FLAG)) .rax]
 
-/-- `[a]` is in `[1, n-1]`: the flag `&=` both masks. -/
+/-- `[a]` is in `[1, n-1]`: the flag `&=` both masks (`nonzero` keeps `rax`). -/
 def checkRange (a : Nat) : List Instr :=
-  c.ltN a ++ ([.mov .rbp (.reg .rax)] : List Instr) ++ c.nonzero a ++ ([.alu .and .rdx (.reg .rbp)] : List Instr) ++ c.andFlag
+  c.ltN a ++ c.nonzero a ++ ([.alu .and .rdx (.reg .rax)] : List Instr) ++ c.andFlag
 
 /-- `[a] ≠ 0`: the flag `&=` its mask. -/
 def checkNonzero (a : Nat) : List Instr := c.nonzero a ++ c.andFlag
@@ -813,10 +825,10 @@ def middle : Prog isa :=
     opProgN c.MN' (.mul (c.sl KM) (c.sl K) (c.sl R2N)),
     .block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))]
 
-/-- `r ‖ s` (or zeros) to `out`, the flag's low bit to `rax`, and the
+/-- `r ‖ s` (or zeros) to `out` (from `xmm10`), the flag's low bit to `rax`, and the
 callee-saved registers restored. -/
 def finish : List Instr :=
-  ([.mov .rcx (.mem (sc (c.sl FLAG)))] : List Instr) ++
+  ([.movqR .rsi .xmm10, .mov .rcx (.mem (sc (c.sl FLAG)))] : List Instr) ++
   storeBytes c.C.len c.n .rsi 0 (c.sl RR) ++ storeBytes c.C.len c.n .rsi c.C.len (c.sl SS) ++
   ([.mov .rax (.reg .rcx), .alu .and .rax (.imm 1)] : List Instr) ++
   saved.map (fun (r, d) => .mov r (.mem (sc d)))
@@ -959,8 +971,8 @@ def callsNothing : Prog isa → Bool
 
 /-- `vg_<curve>_mul`: by windows (`mulFnW`, where its products are calls), or
 its ladder body, which writes no vector register, between copying the
-callee-saved registers to `xmm0`–`xmm5` and back (`invFnX`). -/
-def mulFn : Prog isa := if c.mulWin && !callsNothing c.mulFnW then c.mulFnW else Cfg.invFnX c.mulBody
+callee-saved registers but `rbp` to `xmm0`–`xmm5` and back (`mulFnX`). -/
+def mulFn : Prog isa := if c.mulWin && !callsNothing c.mulFnW then c.mulFnW else Cfg.mulFnX c.mulBody
 
 /-- The name of the complete addition's function, `vg_<curve>_add_complete`:
 `D = R + T` by `rcb` with `a R mod p` at `AP` and `3 b R mod p` at `PT`
@@ -1000,7 +1012,7 @@ def mulBodyA : Prog isa :=
 
 /-- `mulBodyA` between copying the callee-saved registers to `xmm0`–`xmm5`
 and back, as `mulFn`. -/
-def mulFnA : Prog isa := Cfg.invFnX c.mulBodyA
+def mulFnA : Prog isa := Cfg.mulFnX c.mulBodyA
 
 /-- `R = [k]Q` for `k` at `K` and `Q` in `R`'s first two slots, as the callers
 of `vg_<curve>_mul` run it: a call of it, or, for `mulAdd`, its code

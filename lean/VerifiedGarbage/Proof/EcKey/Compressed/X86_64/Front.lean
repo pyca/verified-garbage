@@ -5,6 +5,7 @@ import VerifiedGarbage.Proof.Ecdsa.X86_64.Fixed
 import VerifiedGarbage.Proof.Ecdh.X86_64.Peer
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Scalar
 import VerifiedGarbage.Proof.Framework.Offset
+public import VerifiedGarbage.Proof.Framework.X86_64.XmmKeep
 public import VerifiedGarbage.Impl.EcKey.Compressed.X86_64
 public import VerifiedGarbage.Proof.Ecdh.X86_64.Validate
 public import VerifiedGarbage.Proof.Ecdh.X86_64.Check
@@ -84,7 +85,7 @@ structure Front (c : Cfg) (s₀ : State) (g : Reg → BitVec 64) (s : State) : P
   scr : Scr s (s₀.gpr .rdx) size
   saved : Spill.Saved s.mem (s₀.gpr .rdx) g Cfg.saved
   original : ∀ r ∈ Cfg.saved.map Prod.fst, g r = s₀.gpr r
-  out : s.gpr .rsi = s₀.gpr .rdi
+  out : (s.xmm .xmm10).extractLsb' 0 64 = s₀.gpr .rdi
   x : sv c (s₀.gpr .rdx) s E = keyX c s₀
   y : sv c (s₀.gpr .rdx) s QY = keyY c s₀
   flag : word s.mem (s₀.gpr .rdx) (c.sl FLAG) = mask (KeyOk c s₀)
@@ -94,7 +95,9 @@ structure Front (c : Cfg) (s₀ : State) (g : Reg → BitVec 64) (s : State) : P
 /-- The wrapper's setup and check, followed by any continuation. -/
 theorem front_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Pre c s₀)
     {rest : Prog isa} {Q : State → Prop}
-    (h : ∀ g s, Front c s₀ g s → WP isa rest s Q) {flat : Bool} (hci : CheckInl c flat) :
+    (h : ∀ g s, Front c s₀ g s → WP isa rest s Q) {flat : Bool} (hci : CheckInl c flat)
+    (hxp : keepsXCode .xmm10 (.block (Impl.Ecdh.X86_64.Cfg.peer c)) = true)
+    (hxc : keepsXCode .xmm10 (Impl.Ecdh.X86_64.Cfg.check c flat).inline = true) :
     WP isa (.seq (.block Impl.EcKey.Compressed.X86_64.args)
       (.seq (.block (c.setupWith none))
       (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c))
@@ -121,15 +124,15 @@ theorem front_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Pre c s₀)
   rw [r8] at S
   have F₂ := VG.Proof.EcKey.Validate.X86_64.setup_fixed S
   have hn := S.scr.nowrap
-  have out₂ : s₂.gpr .rsi = s₀.gpr .rdi := S.rsi.trans (k₁.1 _ (by decide))
+  have out₂ : (s₂.xmm .xmm10).extractLsb' 0 64 = s₀.gpr .rdi := S.out.trans (k₁.1 _ (by decide))
   have hq₂ : s₂.gpr .r9 = s₀.gpr .rsi := (S.keep.gpr _ (by decide)).trans r9
   have rw₂ : s₂.rd ++ s₂.wr = s₀.rd ++ s₀.wr := by rw [S.keep.rd, S.keep.wr, rw₁]
   have W₂ : Outside (s₀.gpr .rdx) 0 size s₀.mem s₂.mem := by
     rw [← k₁.2.1]; exact S.unch.outside (by simp)
   have x₂ : sv c (s₀.gpr .rdx) s₂ E = keyX c s₀ := by
     rw [S.e, shAt_none, Nat.shiftRight_zero, rdx, k₁.2.1]
-  refine WP.seq (WP.mono (peer_ok hc S.scr hq₂ (by rw [rw₂]; exact hp.pk) hp.disjoint)
-    fun s₃ ⟨hs₃, k₃, U₃, r2₃, bp₃, y₃, f₃⟩ => ?_)
+  refine WP.seq (WP.mono (WP.xKeep hxp (peer_ok hc S.scr hq₂ (by rw [rw₂]; exact hp.pk) hp.disjoint))
+    fun s₃ ⟨⟨hs₃, k₃, U₃, r2₃, bp₃, y₃, f₃⟩, x₃'⟩ => ?_)
   have F₃ := F₂.unch h7 hn ((fixedOk_slW (l := [R2P, BP, QY]) (by decide)).append fixedOk_flag) U₃
   have e₃ : ∀ {i}, i < 45 → i ∉ [R2P, BP, QY] → i ≠ FLAG →
       sv c (s₀.gpr .rdx) s₃ i = sv c (s₀.gpr .rdx) s₂ i := fun hi hl hf =>
@@ -142,16 +145,13 @@ theorem front_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Pre c s₀)
     simpa only [BitVec.add_zero] using e
   have flag₃ : word s₃.mem (s₀.gpr .rdx) (c.sl FLAG) = mask (s₀.mem (s₀.gpr .rsi) = 4) := by
     rw [f₃, S.flag, BitVec.allOnes_and, lead₂]
-  refine WP.seq (WP.mono (check_ok hc hs₃ F₃.mp F₃.ap r2₃ bp₃ flag₃ hci) fun s₄ C₄ => ?_)
+  refine WP.seq (WP.mono (WP.xKeep hxc (check_ok hc hs₃ F₃.mp F₃.ap r2₃ bp₃ flag₃ hci)) fun s₄ ⟨C₄, x₄'⟩ => ?_)
   have F₄ := F₃.unch h7 hn ((fixedOk_slW (l := [QXM, QYM, TMP, W0, W1, W2, W3, PY])
     (by decide)).append fixedOk_flag) C₄.unch
   have e₄ : ∀ {i}, i < 45 → i ∉ [QXM, QYM, TMP, W0, W1, W2, W3, PY] → i ≠ FLAG →
       sv c (s₀.gpr .rdx) s₄ i = sv c (s₀.gpr .rdx) s₃ i := fun hi hl hf =>
     sv_unch C₄.unch h7 hn hi (apart_append (apart_slW hl) (apart_flag h0 hf))
-  have out₄ : s₄.gpr .rsi = s₀.gpr .rdi := by
-    rw [C₄.gpr _ (by
-      simp only [checkClob, List.mem_append, not_or]
-      exact ⟨rsi_not_clob _, by decide⟩), k₃.gpr _ (by decide), out₂]
+  have out₄ : (s₄.xmm .xmm10).extractLsb' 0 64 = s₀.gpr .rdi := by rw [x₄', x₃', out₂]
   exact h s₁.gpr s₄ ⟨C₄.scr, F₄.saved, fun r hr => k₁.1 r (by revert r; decide),
     out₄, (e₄ (by decide) (by decide) (by decide)).trans x₃,
     (e₄ (by decide) (by decide) (by decide)).trans y₃',

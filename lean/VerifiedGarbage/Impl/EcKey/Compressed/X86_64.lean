@@ -32,8 +32,9 @@ def compressTag (c : Cfg) : List Instr :=
     .alu .and .rdx (.imm 1), .alu .add .rdx (.imm 2),
     .alu .and .rdx (.reg .rcx), .store8 { base := .rsi } .rdx]
 
+/-- `out` back from `xmm10`, where the setup keeps it, then the tag, `x` and the saved registers. -/
 def compressFinish (c : Cfg) : List Instr :=
-  [.mov .rcx (.mem (sc (c.sl FLAG)))] ++ compressTag c ++
+  [.movqR .rsi .xmm10, .mov .rcx (.mem (sc (c.sl FLAG)))] ++ compressTag c ++
   storeBytes c.C.len c.n .rsi 1 (c.sl E) ++
   [.mov .rax (.reg .rcx), .alu .and .rax (.imm 1)] ++
   Cfg.saved.map (fun (r, d) => .mov r (.mem (sc d)))

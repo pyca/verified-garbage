@@ -440,6 +440,14 @@ theorem Le.erase_X (h : Le τ σ) (d : XReg) : Le (eraseX τ d) (eraseX σ d) :=
   rw [eraseX_eq, eraseX_eq]
   exact ⟨⟨h.regs, h.flags, h.lens, h.bases, h.slots, h.lo, RegSet.erase_mono h.xregs d, h.kregs⟩, h.fn⟩
 
+theorem Le.vopT (h : Le τ σ) (o : VOp) : Le (vopT τ o) (vopT σ o) := by
+  by_cases hz : o = .vzeroupper
+  · subst hz; exact h
+  rw [vopT_of_ne τ hz, vopT_of_ne σ hz]
+  cases o.dst? with
+  | some d => exact h.erase_X d
+  | none => exact h.clearX
+
 theorem Le.memSomeE (h : Le τ σ) {m : MemOp} {d : XReg} {τ' : T}
     (hs : (if memPub τ m = true then some (eraseX τ d) else none) = some τ') :
     ∃ σ', (if memPub σ m = true then some (eraseX σ d) else none) = some σ' ∧ Le τ' σ' := by
@@ -574,7 +582,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
       exact hw.pubM hm
     rw [ite_t hm']
     exact ⟨_, rfl, h.upd (set_mono hw d id) id (h.killM d) empty_subset'⟩
-  | vmovdquTbl _ m _ _ | vmovdqu32Tbl _ m _ _ | movdquTbl _ m _ _ =>
+  | vmovdqu32Tbl _ m _ _ =>
     simp only [reduceStep] at hs ⊢
     split at hs <;> [rename_i hm; cases hs]
     cases hs
@@ -583,6 +591,15 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
       exact hw.pubM hm
     rw [ite_t hm']
     exact ⟨_, rfl, h.clearX⟩
+  | vmovdquTbl d m _ _ | movdquTbl d m _ _ =>
+    simp only [reduceStep] at hs ⊢
+    split at hs <;> [rename_i hm; cases hs]
+    cases hs
+    have hm' : idxPub σ m = true := by
+      unfold idxPub at hm ⊢; split <;> rename_i heq <;> rw [heq] at hm <;> simp only at hm ⊢
+      exact hw.pubM hm
+    rw [ite_t hm']
+    exact ⟨_, rfl, h.erase_X d⟩
   | lea d m =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
@@ -609,8 +626,9 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.upd (set_mono hw d (RegSet.mem_of_subset hw.xregs)) h.flags (h.killM d) empty_subset'⟩
-  | movdquLoad _ m => exact h.memSomeE hs
-  | vmovdquLoad _ _ m | vbroadcasti128 _ m | vmovqLoad _ m | vpbroadcastqLoad _ m | vbinLoad _ _ _ _ m | vmovdqu32Load _ m
+  | movdquLoad _ m | vmovdquLoad _ _ m | vbroadcasti128 _ m | vmovqLoad _ m | vpbroadcastqLoad _ m
+  | vbinLoad _ _ _ _ m => exact h.memSomeE hs
+  | vmovdqu32Load _ m
   | vbroadcasti32x4 _ m | vbroadcasti32x4H _ m | zbcst _ _ _ m | vpbroadcastdZ _ m | vmovshdupLoad _ m | zbcstd _ _ _ m | vpmadd52Load _ _ _ m | evLoad _ m
   | evMadd52Load _ _ _ m | evBroadcastLoad _ m | e5InsertLoad _ _ m _ | e5Load _ m | e5Broadcast _ m =>
     exact h.memSomeX hs
@@ -643,7 +661,11 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
       simp only [reduceStep, Option.some.injEq] at hs ⊢
       cases hs
       exact ⟨_, rfl, h.erase_X _⟩
-  | vop _ | zop _ | eop _ | e5op _ | vpblendmq _ _ _ _ =>
+  | vop o =>
+    simp only [reduceStep, Option.some.injEq] at hs ⊢
+    cases hs
+    exact ⟨_, rfl, h.vopT o⟩
+  | zop _ | eop _ | e5op _ | vpblendmq _ _ _ _ =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.clearX⟩
@@ -964,7 +986,7 @@ theorem step_bits {σ σ' : T} {i : Instr} (hs : step σ i = some σ') {j : Nat}
   case push | pop | subRsp | addRsp | allocDyn | freeDyn | callr | callm =>
     simp only [reduceStep, reduceCtorEq] at hs
   case xop op =>
-    cases op <;> (simp only [reduceStep, Option.some.injEq] at hs; subst hs; first | exact hr | (rw [noX_regs]; exact hr) | (rw [eraseX_regs]; exact hr))
+    cases op <;> (simp only [reduceStep, Option.some.injEq] at hs; subst hs; first | exact hr | (rw [noX_regs]; exact hr) | (rw [eraseX_regs]; exact hr) | (rw [vopT_regs]; exact hr))
   case movqR d r =>
     simp only [reduceStep, Option.some.injEq] at hs; subst hs; exact bit_set (ne_of_dst rfl hc) hr _
   case mul q =>
@@ -1011,10 +1033,10 @@ theorem step_bits {σ σ' : T} {i : Instr} (hs : step σ i = some σ') {j : Nat}
     simp only [reduceStep] at hs
     first
     | (simp only [Option.some.injEq] at hs; subst hs
-       first | exact hr | (rw [noX_regs]; exact hr) | (rw [eraseX_regs]; exact hr) | exact bit_set (ne_of_dst rfl hc) hr _)
+       first | exact hr | (rw [noX_regs]; exact hr) | (rw [eraseX_regs]; exact hr) | (rw [vopT_regs]; exact hr) | exact bit_set (ne_of_dst rfl hc) hr _)
     | (split at hs <;> [skip; cases hs]
        simp only [Option.some.injEq] at hs; subst hs
-       first | exact hr | (rw [noX_regs]; exact hr) | (rw [eraseX_regs]; exact hr) | exact bit_set (ne_of_dst rfl hc) hr _)
+       first | exact hr | (rw [noX_regs]; exact hr) | (rw [eraseX_regs]; exact hr) | (rw [vopT_regs]; exact hr) | exact bit_set (ne_of_dst rfl hc) hr _)
 
 section
 variable {F Φ σ σ' : T}

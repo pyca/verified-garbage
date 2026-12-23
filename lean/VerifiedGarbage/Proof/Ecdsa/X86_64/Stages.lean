@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Fixed
+public import VerifiedGarbage.Proof.Framework.X86_64.XmmKeep
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 
 /-!
@@ -26,11 +27,11 @@ abbrev kv (c : Cfg) (s₀ : State) : Nat := ofBytes (Spec.Ecdsa.bytesAt s₀.mem
 abbrev dv (c : Cfg) (s₀ : State) : Nat := ofBytes (Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .rsi) c.C.len)
 abbrev ev (c : Cfg) (s₀ : State) : Nat := ofBytes (Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .rdx) c.C.len) >>> c.sh
 
-/-- What the stages keep: the working space, `out` in `rsi`, the regions,
+/-- What the stages keep: the working space, `out` in `xmm10`, the regions,
 the constants and the saved registers. -/
 structure Keep (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop where
   scr : Scr s base size
-  rsi : s.gpr .rsi = s₀.gpr .rdi
+  out : (s.xmm .xmm10).extractLsb' 0 64 = s₀.gpr .rdi
   wr : s.wr = s₀.wr
   fixed : Fixed c base s₀.gpr s.mem
 
@@ -62,6 +63,10 @@ theorem kBitsIf_ok (c : Cfg) (skip : Bool) {s : State} {base : Addr} (hs : Scr s
   · exact WP.mono (bits_ok hs hn0 hn hsrc hdst hsep) fun s' ⟨b, k, o⟩ => ⟨fun _ => b, k, o⟩
   · exact WP.block_nil ⟨fun h => absurd h (by decide), ⟨fun _ _ => rfl, rfl, rfl⟩, Outside.refl _ _ _ _⟩
 
+/-- The table of `k`'s bits writes no vector register. -/
+theorem keepsX_kBitsIf (c : Cfg) (skip : Bool) : keepsXCode .xmm10 (c.kBitsIf skip) = true := by
+  cases skip <;> rfl
+
 /-- The setup, then the table of `k`'s bits (unless `skip`). -/
 theorem stage₁ (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s₀ : State} (hp : SetupPre c s₀)
     {rest : Prog isa} {Q : State → Prop} {skip : Bool}
@@ -80,9 +85,9 @@ theorem stage₁ (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s₀ :
       hc' (GX, c.mont c.C.gx) (by simp [Cfg.consts]), hc' (GY, c.mont c.C.gy) (by simp [Cfg.consts]),
       hc' (R2N, c.R * c.R % c.C.n) (by simp [Cfg.consts]), hc' (ONEN, c.R % c.C.n) (by simp [Cfg.consts]),
       P.saved⟩
-  refine WP.seq (WP.mono_syms (kBitsIf_ok c skip P.scr h0 (by omega_arith) (sl_le c h7 (i := K) (by decide))
-    (bitsAt_le c h7 (j := 0) (by decide)) (Or.inl (by have := sl_below_bits c (i := K) (by decide) 0 0 (.inl (by decide)); omega_arith)))
-    fun s₂ ⟨b₂, k₂, O₂⟩ sy₂ => h s₂ ?_)
+  refine WP.seq (WP.mono_syms (WP.xKeep (keepsX_kBitsIf c skip) (kBitsIf_ok c skip P.scr h0 (by omega_arith) (sl_le c h7 (i := K) (by decide))
+    (bitsAt_le c h7 (j := 0) (by decide)) (Or.inl (by have := sl_below_bits c (i := K) (by decide) 0 0 (.inl (by decide)); omega_arith))))
+    fun s₂ ⟨⟨b₂, k₂, O₂⟩, x₂⟩ sy₂ => h s₂ ?_)
   have u₂ := O₂.unch
   obtain v₂ : ∀ {i}, i < 45 → i ≠ TMP → sv c (s₀.gpr .r8) s₂ i = sv c (s₀.gpr .r8) s₁ i := fun hi hit =>
     sv_unch u₂ h7 hn hi (apart_tbl hi 0 (.inl hit))
@@ -93,7 +98,7 @@ theorem stage₁ (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s₀ :
     by rw [v₂ (by decide) (by decide)]; exact hc' (RY, c.mont 1) (by simp [Cfg.consts]),
     by rw [v₂ (by decide) (by decide)]; exact hc' (RZ, 0) (by simp [Cfg.consts]), ?_, ?_, ?_, ?_,
     by rw [k₂.rd, P.keep.rd], by rw [sy₂, sy₁]⟩
-  · rw [k₂.gpr _ (by decide), P.rsi]
+  · rw [x₂, P.out]
   · have hF := sl_le c h7 (i := FLAG) (by decide)
     obtain ap : ∀ w ∈ [(bitsAt c.n 0, 64 * c.n)], c.sl FLAG + 8 ≤ w.1 ∨ w.1 + w.2 ≤ c.sl FLAG :=
       fun w hw => by

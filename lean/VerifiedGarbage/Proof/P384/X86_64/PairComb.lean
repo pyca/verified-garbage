@@ -63,11 +63,11 @@ theorem seqB {a b : List Instr} {c : Prog isa} {s : State} {Q : State → Prop} 
   rw [WP.seq_iff, WP.seq_iff, WP.block_append_iff]
   exact ⟨fun h => WP.mono h fun _ h' => WP.seq_iff.mp h', fun h => WP.mono h fun _ h' => WP.seq_iff.mpr h'⟩
 
-theorem sub1 : ∀ r ∈ ([.rax, .rdx] : List Reg), r ∈ ([.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13,
+theorem sub1 : ∀ r ∈ ([.rax, .rdx] : List Reg), r ∈ ([.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13,
   .r14, .r15] : List Reg) := by decide
-theorem sub2 : ∀ r ∈ ([.rax, .rcx, .rdx] : List Reg), r ∈ ([.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13,
+theorem sub2 : ∀ r ∈ ([.rax, .rcx, .rdx] : List Reg), r ∈ ([.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13,
   .r14, .r15] : List Reg) := by decide
-theorem sub3 : ∀ r ∈ clob 6, r ∈ ([.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] : List Reg) := by
+theorem sub3 : ∀ r ∈ clob 6, r ∈ ([.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] : List Reg) := by
   decide
 
 section
@@ -81,7 +81,7 @@ theorem negY_ok (hk : PK K oneS) {s : State} {base : Addr} {size : Nat} (hs : Sc
     WP isa (.block (K.hnegY 1 0)) s fun t =>
       wordsVal t.mem base 1072 6 = (if hTop B 6 1 x 0 then wordsVal s.mem base 1072 6
         else (0 + m - wordsVal s.mem base 1072 6) % m) ∧
-      Fr [.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] base
+      Fr [.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] base
         (fun y => (1504 ≤ y ∧ y < 1552) ∨ (1072 ≤ y ∧ y < 1120) ∨ (4048 ≤ y ∧ y < 4096)) s t := by
   have hn := hs.nowrap
   obtain ⟨hA, hE, -, -, -, -, -, -, hng, hzr, -, hn6, hmo, htm, hw, hb⟩ := hk
@@ -305,7 +305,7 @@ theorem negW_CW {y : Nat} (h : (1504 ≤ y ∧ y < 1552) ∨ (1072 ≤ y ∧ y <
   · exact .inl (.inr ⟨1072, by simp [cWr], h⟩)
   · exact .inl (.inl (.inr (.inr (by unfold P2H; omega))))
 
-theorem pClob_head : ∀ r ∈ ([.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] : List Reg),
+theorem pClob_head : ∀ r ∈ ([.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] : List Reg),
     r ∈ pClob := by decide
 
 section
@@ -395,7 +395,7 @@ theorem headP_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) 
     fun _ h => h
   have F₃ : Fr pClob base Wh t₂ t₃ := f₃.mono pClob_head W3
   have F₄ : Fr pClob base Wh t₃ t₄ := f₄.mono (fun r hr => by revert r; decide) W4
-  have F₂₄ : Fr [.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15, .rbx] base
+  have F₂₄ : Fr [.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15, .rbx] base
       (fun y => (1504 ≤ y ∧ y < 1552) ∨ (1072 ≤ y ∧ y < 1120) ∨ Tmp y ∨ (RBXW ≤ y ∧ y < RBXW + 8)) t₂ t₄ :=
     (f₃.mono (fun r hr => by revert r; decide) fun y h => by
       rcases h with h | h | h

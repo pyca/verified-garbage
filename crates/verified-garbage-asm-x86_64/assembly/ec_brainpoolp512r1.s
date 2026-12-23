@@ -119,7 +119,6 @@ vg_ec_brainpoolp512r1_public_key:
 	mov rdx, QWORD PTR [rdi+2168]
 	sbb rdx, QWORD PTR [rdi+184]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+2112]
 	or rdx, QWORD PTR [rdi+2120]
 	or rdx, QWORD PTR [rdi+2128]
@@ -131,7 +130,7 @@ vg_ec_brainpoolp512r1_public_key:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+2880]
 	and rax, rdx
 	mov QWORD PTR [rdi+2880], rax
@@ -149,6 +148,7 @@ vg_ec_brainpoolp512r1_public_key:
 	mov rax, QWORD PTR [rdi+2880]
 	and rax, rdx
 	mov QWORD PTR [rdi+2880], rax
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+2880]
 	mov eax, 4
 	and rax, rcx

@@ -35,12 +35,12 @@ vg_p384_comb_fold:
 	movdqa xmm12, xmm9
 	punpckhqdq xmm12, xmm12
 	por xmm9, xmm12
-	movdqa xmm12, xmm10
-	punpckhqdq xmm12, xmm12
-	por xmm10, xmm12
 	movdqa xmm12, xmm11
 	punpckhqdq xmm12, xmm12
 	por xmm11, xmm12
+	movdqa xmm12, xmm14
+	punpckhqdq xmm12, xmm12
+	por xmm14, xmm12
 	punpcklqdq xmm0, xmm1
 	movdqu XMMWORD PTR [rdi+1024], xmm0
 	punpcklqdq xmm2, xmm3
@@ -51,7 +51,7 @@ vg_p384_comb_fold:
 	movdqu XMMWORD PTR [rdi+1072], xmm6
 	punpcklqdq xmm8, xmm9
 	movdqu XMMWORD PTR [rdi+1088], xmm8
-	punpcklqdq xmm10, xmm11
-	movdqu XMMWORD PTR [rdi+1104], xmm10
+	punpcklqdq xmm11, xmm14
+	movdqu XMMWORD PTR [rdi+1104], xmm11
 	ret
 	.p2align 6

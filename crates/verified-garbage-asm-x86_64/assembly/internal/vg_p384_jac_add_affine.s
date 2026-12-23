@@ -5,7 +5,6 @@
 // gives.
 
 vg_p384_jac_add_affine:
-	movq xmm8, rbp
 	movq xmm9, r12
 	movq xmm10, r13
 	movq xmm11, r14
@@ -60,127 +59,127 @@ vg_p384_jac_add_affine:
 	xor r10d, r10d
 	xor r11d, r11d
 	xor r12d, r12d
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+840]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+848]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+856]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+872]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
-	mov r13, rbp
+	mov rsi, rdx
+	mov r13, rsi
 	mov QWORD PTR [rdi+4056], r8
 	mov QWORD PTR [rdi+4064], r9
 	mov rcx, QWORD PTR [rdi+840]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+848]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+856]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+872]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
-	mov r14, rbp
+	mov rsi, rdx
+	mov r14, rsi
 	mov rcx, QWORD PTR [rdi+848]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+856]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+872]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
-	mov r15, rbp
+	mov rsi, rdx
+	mov r15, rsi
 	mov rcx, QWORD PTR [rdi+856]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+872]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
-	mov r8, rbp
+	mov rsi, rdx
+	mov r8, rsi
 	mov rcx, QWORD PTR [rdi+864]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+872]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
-	mov r9, rbp
+	mov rsi, rdx
+	mov r9, rsi
 	mov rax, QWORD PTR [rdi+4056]
 	add rax, rax
 	mov QWORD PTR [rdi+4056], rax
@@ -202,49 +201,49 @@ vg_p384_jac_add_affine:
 	mov QWORD PTR [rdi+4048], rax
 	add rdx, QWORD PTR [rdi+4056]
 	mov QWORD PTR [rdi+4056], rdx
-	mov ebp, 0
-	adc rbp, 0
+	mov esi, 0
+	adc rsi, 0
 	mov rax, QWORD PTR [rdi+840]
 	mul rax
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add rax, QWORD PTR [rdi+4064]
 	mov QWORD PTR [rdi+4064], rax
 	adc r10, rdx
-	mov ebp, 0
-	adc rbp, 0
+	mov esi, 0
+	adc rsi, 0
 	mov rax, QWORD PTR [rdi+848]
 	mul rax
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc r12, rdx
-	mov ebp, 0
-	adc rbp, 0
+	mov esi, 0
+	adc rsi, 0
 	mov rax, QWORD PTR [rdi+856]
 	mul rax
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc r14, rdx
-	mov ebp, 0
-	adc rbp, 0
+	mov esi, 0
+	adc rsi, 0
 	mov rax, QWORD PTR [rdi+864]
 	mul rax
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc r8, rdx
-	mov ebp, 0
-	adc rbp, 0
+	mov esi, 0
+	adc rsi, 0
 	mov rax, QWORD PTR [rdi+872]
 	mul rax
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rcx, rdx
-	mov ebp, 0
-	adc rbp, 0
+	mov esi, 0
+	adc rsi, 0
 	mov QWORD PTR [rdi+1168], r13
 	mov QWORD PTR [rdi+1176], r14
 	mov QWORD PTR [rdi+1184], r15
@@ -260,13 +259,13 @@ vg_p384_jac_add_affine:
 	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r13, 0
-	sub r14, rbp
+	sub r14, rsi
 	sbb r15, rdx
 	sbb r10, r13
 	sbb r11, 0
@@ -279,13 +278,13 @@ vg_p384_jac_add_affine:
 	xor r14d, r14d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r14, 0
-	sub r15, rbp
+	sub r15, rsi
 	sbb r10, rdx
 	sbb r11, r14
 	sbb r12, 0
@@ -298,13 +297,13 @@ vg_p384_jac_add_affine:
 	xor r15d, r15d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r15, 0
-	sub r10, rbp
+	sub r10, rsi
 	sbb r11, rdx
 	sbb r12, r15
 	sbb r13, 0
@@ -317,13 +316,13 @@ vg_p384_jac_add_affine:
 	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r10, 0
-	sub r11, rbp
+	sub r11, rsi
 	sbb r12, rdx
 	sbb r13, r10
 	sbb r14, 0
@@ -336,13 +335,13 @@ vg_p384_jac_add_affine:
 	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r11, 0
-	sub r12, rbp
+	sub r12, rsi
 	sbb r13, rdx
 	sbb r14, r11
 	sbb r15, 0
@@ -355,13 +354,13 @@ vg_p384_jac_add_affine:
 	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r12, 0
-	sub r13, rbp
+	sub r13, rsi
 	sbb r14, rdx
 	sbb r15, r12
 	sbb r10, 0
@@ -387,11 +386,11 @@ vg_p384_jac_add_affine:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r8, rax
+	shl r8, 1
 	add r13, rcx
 	adc r14, rdx
-	adc r15, rbp
+	adc r15, r8
 	adc r10, rax
 	adc r11, rax
 	adc r12, rax
@@ -410,50 +409,50 @@ vg_p384_jac_add_affine:
 	xor r14d, r14d
 	xor r15d, r15d
 	mov rcx, QWORD PTR [rdi+1024]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1176]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1184]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1192]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1200]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1208]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r14, rbp
+	mov rsi, rdx
+	add r14, rsi
 	adc r15, 0
 	mov rcx, r8
 	shl rcx, 32
@@ -461,13 +460,13 @@ vg_p384_jac_add_affine:
 	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r8, 0
-	sub r9, rbp
+	sub r9, rsi
 	sbb r10, rdx
 	sbb r11, r8
 	sbb r12, 0
@@ -477,50 +476,50 @@ vg_p384_jac_add_affine:
 	adc r15, 0
 	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1032]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1176]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1184]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1192]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1200]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1208]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r15, rbp
+	mov rsi, rdx
+	add r15, rsi
 	adc r8, 0
 	mov rcx, r9
 	shl rcx, 32
@@ -528,13 +527,13 @@ vg_p384_jac_add_affine:
 	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r9, 0
-	sub r10, rbp
+	sub r10, rsi
 	sbb r11, rdx
 	sbb r12, r9
 	sbb r13, 0
@@ -544,50 +543,50 @@ vg_p384_jac_add_affine:
 	adc r8, 0
 	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1040]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1176]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1184]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1192]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1200]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1208]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, r10
 	shl rcx, 32
@@ -595,13 +594,13 @@ vg_p384_jac_add_affine:
 	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r10, 0
-	sub r11, rbp
+	sub r11, rsi
 	sbb r12, rdx
 	sbb r13, r10
 	sbb r14, 0
@@ -611,50 +610,50 @@ vg_p384_jac_add_affine:
 	adc r9, 0
 	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1048]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1176]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1184]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1192]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1200]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1208]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rcx, r11
 	shl rcx, 32
@@ -662,13 +661,13 @@ vg_p384_jac_add_affine:
 	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r11, 0
-	sub r12, rbp
+	sub r12, rsi
 	sbb r13, rdx
 	sbb r14, r11
 	sbb r15, 0
@@ -678,50 +677,50 @@ vg_p384_jac_add_affine:
 	adc r10, 0
 	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+1056]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1176]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1184]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1192]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1200]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1208]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r10, rbp
+	mov rsi, rdx
+	add r10, rsi
 	adc r11, 0
 	mov rcx, r12
 	shl rcx, 32
@@ -729,13 +728,13 @@ vg_p384_jac_add_affine:
 	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r12, 0
-	sub r13, rbp
+	sub r13, rsi
 	sbb r14, rdx
 	sbb r15, r12
 	sbb r8, 0
@@ -745,50 +744,50 @@ vg_p384_jac_add_affine:
 	adc r11, 0
 	xor r12d, r12d
 	mov rcx, QWORD PTR [rdi+1064]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1176]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1184]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1192]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1200]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1208]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r11, rbp
+	mov rsi, rdx
+	add r11, rsi
 	adc r12, 0
 	mov rcx, r13
 	shl rcx, 32
@@ -796,13 +795,13 @@ vg_p384_jac_add_affine:
 	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r13, 0
-	sub r14, rbp
+	sub r14, rsi
 	sbb r15, rdx
 	sbb r8, r13
 	sbb r9, 0
@@ -822,11 +821,11 @@ vg_p384_jac_add_affine:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r12, rax
+	shl r12, 1
 	add r14, rcx
 	adc r15, rdx
-	adc r8, rbp
+	adc r8, r12
 	adc r9, rax
 	adc r10, rax
 	adc r11, rax
@@ -845,50 +844,50 @@ vg_p384_jac_add_affine:
 	xor r14d, r14d
 	xor r15d, r15d
 	mov rcx, QWORD PTR [rdi+1072]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+840]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+848]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+856]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+872]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r14, rbp
+	mov rsi, rdx
+	add r14, rsi
 	adc r15, 0
 	mov rcx, r8
 	shl rcx, 32
@@ -896,13 +895,13 @@ vg_p384_jac_add_affine:
 	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r8, 0
-	sub r9, rbp
+	sub r9, rsi
 	sbb r10, rdx
 	sbb r11, r8
 	sbb r12, 0
@@ -912,50 +911,50 @@ vg_p384_jac_add_affine:
 	adc r15, 0
 	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1080]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+840]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+848]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+856]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+872]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r15, rbp
+	mov rsi, rdx
+	add r15, rsi
 	adc r8, 0
 	mov rcx, r9
 	shl rcx, 32
@@ -963,13 +962,13 @@ vg_p384_jac_add_affine:
 	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r9, 0
-	sub r10, rbp
+	sub r10, rsi
 	sbb r11, rdx
 	sbb r12, r9
 	sbb r13, 0
@@ -979,50 +978,50 @@ vg_p384_jac_add_affine:
 	adc r8, 0
 	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1088]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+840]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+848]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+856]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+872]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, r10
 	shl rcx, 32
@@ -1030,13 +1029,13 @@ vg_p384_jac_add_affine:
 	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r10, 0
-	sub r11, rbp
+	sub r11, rsi
 	sbb r12, rdx
 	sbb r13, r10
 	sbb r14, 0
@@ -1046,50 +1045,50 @@ vg_p384_jac_add_affine:
 	adc r9, 0
 	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1096]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+840]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+848]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+856]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+872]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rcx, r11
 	shl rcx, 32
@@ -1097,13 +1096,13 @@ vg_p384_jac_add_affine:
 	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r11, 0
-	sub r12, rbp
+	sub r12, rsi
 	sbb r13, rdx
 	sbb r14, r11
 	sbb r15, 0
@@ -1113,50 +1112,50 @@ vg_p384_jac_add_affine:
 	adc r10, 0
 	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+1104]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+840]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+848]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+856]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+872]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r10, rbp
+	mov rsi, rdx
+	add r10, rsi
 	adc r11, 0
 	mov rcx, r12
 	shl rcx, 32
@@ -1164,13 +1163,13 @@ vg_p384_jac_add_affine:
 	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r12, 0
-	sub r13, rbp
+	sub r13, rsi
 	sbb r14, rdx
 	sbb r15, r12
 	sbb r8, 0
@@ -1180,50 +1179,50 @@ vg_p384_jac_add_affine:
 	adc r11, 0
 	xor r12d, r12d
 	mov rcx, QWORD PTR [rdi+1112]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+840]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+848]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+856]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+872]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r11, rbp
+	mov rsi, rdx
+	add r11, rsi
 	adc r12, 0
 	mov rcx, r13
 	shl rcx, 32
@@ -1231,13 +1230,13 @@ vg_p384_jac_add_affine:
 	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r13, 0
-	sub r14, rbp
+	sub r14, rsi
 	sbb r15, rdx
 	sbb r8, r13
 	sbb r9, 0
@@ -1257,11 +1256,11 @@ vg_p384_jac_add_affine:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r12, rax
+	shl r12, 1
 	add r14, rcx
 	adc r15, rdx
-	adc r8, rbp
+	adc r8, r12
 	adc r9, rax
 	adc r10, rax
 	adc r11, rax
@@ -1280,50 +1279,50 @@ vg_p384_jac_add_affine:
 	xor r14d, r14d
 	xor r15d, r15d
 	mov rcx, QWORD PTR [rdi+1408]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1176]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1184]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1192]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1200]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1208]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r14, rbp
+	mov rsi, rdx
+	add r14, rsi
 	adc r15, 0
 	mov rcx, r8
 	shl rcx, 32
@@ -1331,13 +1330,13 @@ vg_p384_jac_add_affine:
 	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r8, 0
-	sub r9, rbp
+	sub r9, rsi
 	sbb r10, rdx
 	sbb r11, r8
 	sbb r12, 0
@@ -1347,50 +1346,50 @@ vg_p384_jac_add_affine:
 	adc r15, 0
 	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1416]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1176]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1184]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1192]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1200]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1208]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r15, rbp
+	mov rsi, rdx
+	add r15, rsi
 	adc r8, 0
 	mov rcx, r9
 	shl rcx, 32
@@ -1398,13 +1397,13 @@ vg_p384_jac_add_affine:
 	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r9, 0
-	sub r10, rbp
+	sub r10, rsi
 	sbb r11, rdx
 	sbb r12, r9
 	sbb r13, 0
@@ -1414,50 +1413,50 @@ vg_p384_jac_add_affine:
 	adc r8, 0
 	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1424]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1176]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1184]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1192]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1200]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1208]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, r10
 	shl rcx, 32
@@ -1465,13 +1464,13 @@ vg_p384_jac_add_affine:
 	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r10, 0
-	sub r11, rbp
+	sub r11, rsi
 	sbb r12, rdx
 	sbb r13, r10
 	sbb r14, 0
@@ -1481,50 +1480,50 @@ vg_p384_jac_add_affine:
 	adc r9, 0
 	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1432]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1176]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1184]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1192]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1200]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1208]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rcx, r11
 	shl rcx, 32
@@ -1532,13 +1531,13 @@ vg_p384_jac_add_affine:
 	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r11, 0
-	sub r12, rbp
+	sub r12, rsi
 	sbb r13, rdx
 	sbb r14, r11
 	sbb r15, 0
@@ -1548,50 +1547,50 @@ vg_p384_jac_add_affine:
 	adc r10, 0
 	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+1440]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1176]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1184]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1192]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1200]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1208]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r10, rbp
+	mov rsi, rdx
+	add r10, rsi
 	adc r11, 0
 	mov rcx, r12
 	shl rcx, 32
@@ -1599,13 +1598,13 @@ vg_p384_jac_add_affine:
 	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r12, 0
-	sub r13, rbp
+	sub r13, rsi
 	sbb r14, rdx
 	sbb r15, r12
 	sbb r8, 0
@@ -1615,50 +1614,50 @@ vg_p384_jac_add_affine:
 	adc r11, 0
 	xor r12d, r12d
 	mov rcx, QWORD PTR [rdi+1448]
-	xor ebp, ebp
+	xor esi, esi
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1176]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1184]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r15, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1192]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1200]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1208]
 	mul rcx
-	add rax, rbp
+	add rax, rsi
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r11, rbp
+	mov rsi, rdx
+	add r11, rsi
 	adc r12, 0
 	mov rcx, r13
 	shl rcx, 32
@@ -1666,13 +1665,13 @@ vg_p384_jac_add_affine:
 	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
-	mov rbp, rdx
+	mov rsi, rdx
 	mov eax, -1
 	mul rcx
-	add rbp, rax
+	add rsi, rax
 	adc rdx, rcx
 	adc r13, 0
-	sub r14, rbp
+	sub r14, rsi
 	sbb r15, rdx
 	sbb r8, r13
 	sbb r9, 0
@@ -1692,11 +1691,11 @@ vg_p384_jac_add_affine:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r12, rax
+	shl r12, 1
 	add r14, rcx
 	adc r15, rdx
-	adc r8, rbp
+	adc r8, r12
 	adc r9, rax
 	adc r10, rax
 	adc r11, rax
@@ -1722,11 +1721,11 @@ vg_p384_jac_add_affine:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax
@@ -1752,11 +1751,11 @@ vg_p384_jac_add_affine:
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	mov rbp, rax
-	shl rbp, 1
+	mov r14, rax
+	shl r14, 1
 	add r8, rcx
 	adc r9, rdx
-	adc r10, rbp
+	adc r10, r14
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax
@@ -1842,7 +1841,6 @@ vg_p384_jac_add_affine:
 	mov QWORD PTR [rdi+864], rax
 	mov rax, QWORD PTR [rdi+1016]
 	mov QWORD PTR [rdi+872], rax
-	movq rbp, xmm8
 	movq r12, xmm9
 	movq r13, xmm10
 	movq r14, xmm11

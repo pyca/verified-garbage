@@ -90,6 +90,18 @@ theorem save_ok (b : Reg) (l : List (Reg × Nat)) (s : State)
       s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = saveMem s.mem (s.gpr b) s.gpr l :=
   WP.of_runBlock ⟨_, save_run b l s hw, rfl, rfl, rfl, rfl⟩
 
+/-- The save, then a copy of `xmm` register `x`'s low quadword into `r` (`movq r, x`), which
+keeps it there while the code after it writes `x`. -/
+theorem save_park_ok (b : Reg) (l : List (Reg × Nat)) (r : Reg) (x : XReg) (s : State)
+    (hw : ∀ p ∈ l, InRegions s.wr (slot (s.gpr b) p.2) 8) :
+    WP isa (.block (saveCode b l ++ ([.movqR r x] : List Instr))) s fun s' =>
+      (∀ q, q ≠ r → s'.gpr q = s.gpr q) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+        s'.mem = saveMem s.mem (s.gpr b) s.gpr l := by
+  refine WP.block_append_iff.mpr (WP.mono (save_ok b l s hw) fun s₁ ⟨g, rd, wr, m⟩ => ?_)
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, reduceExec, Option.some.injEq, exists_eq_left']
+  exact ⟨fun q h => by rw [RegUpd.gpr_setReg_of_ne _ _ h, g], rd, wr, m⟩
+
 /-- The save, then `rest` from the state it leaves. -/
 theorem save_then (b : Reg) (l : List (Reg × Nat)) {s : State} {rest : List Instr}
     {Q : State → Prop} (hw : ∀ p ∈ l, InRegions s.wr (slot (s.gpr b) p.2) 8)

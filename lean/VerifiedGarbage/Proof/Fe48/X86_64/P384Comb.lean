@@ -472,7 +472,7 @@ theorem ops1 (E : Nat → Fin p) : runOps [.mul 832 832 880] E 736 = E 736 ∧ r
 theorem toR_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hc : CR base s) (hM : ModOkW M 8192 p s.mem base) {x : Nat → Fin p} (hH : Holds 0 8 s one4 x) :
     WP isa (toR M).inline s fun t => Fr base 8192 oW s t ∧ ModOkW M 8192 p t.mem base ∧ (∀ a ∈ [736, 784, 832], wordsVal t.mem base a 6 < p) ∧
       tm base t.mem 736 = x 0 * rho ∧ tm base t.mem 784 = x 1 * rho ∧ tm base t.mem 832 = x 2 := by
-  have e0 : (toR M).inline = .seq (.block ((carI ++ save Impl.Fe48.X86_64.ST) ++ (([.vop .vzeroupper] : List Instr) ++ (pack M 0 736 ++ (pack M 1 784 ++ (pack M 2 832 ++ setConst 6 880 (2 ^ 768 % Spec.P384.p)))))))
+  have e0 : (toR M).inline = .seq (.block ((carI ++ save Impl.Fe48.X86_64.ST) ++ (vzOut ++ (pack M 0 736 ++ (pack M 1 784 ++ (pack M 2 832 ++ setConst 6 880 (2 ^ 768 % Spec.P384.p)))))))
       (fprogB M [.mul 832 832 880]).inline := by
     simp only [toR, Code.inline, List.append_assoc]; rfl
   have hn := hc.scr.nowrap
@@ -484,7 +484,7 @@ theorem toR_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hc : CR base s) (hM :
   refine WP.mono (ln_ok Cs hc.scr.rdi (by decide) hH) fun a ⟨va, ha⟩ => ?_
   have Fa : Fr base 8192 oW s a := (Fr.refl hc.scr).vs va (by simp [oW, xz])
   rw [WP.block_append_iff]
-  refine WP.mono (vz_ok a) fun b ⟨bm, kb⟩ => ?_
+  refine WP.mono (vzOut_ok a) fun b ⟨bm, kb⟩ => ?_
   have Fb := Fa.regs kb (by decide) bm
   rw [← bm] at ha
   rw [WP.block_append_iff]

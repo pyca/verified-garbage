@@ -188,10 +188,10 @@ def mulQ : Prog isa :=
         (c.mulRun C)
     | none => ladder (ladderQ c)
 
-/-- `x` (or zeros) to `out`, the flag's low bit to `rax`, and the
+/-- `x` (or zeros) to `out` (kept in `xmm10` by the setup), the flag's low bit to `rax`, and the
 callee-saved registers restored. -/
 def finish : List Instr :=
-  ([.mov .rcx (.mem (sc (c.sl FLAG)))] : List Instr) ++ storeBytes c.C.len c.n .rsi 0 (c.sl X) ++
+  ([.movqR .rsi .xmm10, .mov .rcx (.mem (sc (c.sl FLAG)))] : List Instr) ++ storeBytes c.C.len c.n .rsi 0 (c.sl X) ++
   ([.mov .rax (.reg .rcx), .alu .and .rax (.imm 1)] : List Instr) ++
   Impl.Ecdsa.X86_64.Cfg.saved.map (fun (r, d) => .mov r (.mem (sc d)))
 

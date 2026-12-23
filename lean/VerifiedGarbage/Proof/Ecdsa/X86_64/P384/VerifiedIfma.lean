@@ -293,9 +293,9 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
   have hs := hS.scr
   have hn := hs.nowrap
   have hsz : size = 8192 := rfl
-  show WP isa (.seq (.block (Spill.saveCode .rdi p384xs.mulBaseSaved)) (.seq (Impl.Fe48.X86_64.P384.HComb4.comb4 p384xs.MP').inline
+  show WP isa (.seq (.block (Spill.saveCode .rdi p384xs.mulBaseSaved ++ [.movqR .rsi .xmm10])) (.seq (Impl.Fe48.X86_64.P384.HComb4.comb4 p384xs.MP').inline
     (.block (Impl.Fe48.X86_64.P384.HComb.fix.flatMap p384xs.hfixOne ++ Spill.restoreCode .rdi p384xs.mulBaseSaved)))) s _
-  refine WP.seq (WP.mono_syms (Spill.save_ok .rdi p384xs.mulBaseSaved s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
+  refine WP.seq (WP.mono_syms (Spill.save_park_ok .rdi p384xs.mulBaseSaved .rsi .xmm10 s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
   · rw [hs.rdi]
     have := saved_atS q hq
     exact ⟨_, hs.wr, Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this])⟩
@@ -304,7 +304,7 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
     have := saved_atS q hq
     exact ⟨_, List.mem_singleton_self _, this.1, by dsimp only; omega_using [this], by dsimp only; omega_using []⟩
   have sv₁ : Spill.Saved s₁.mem base s.gpr p384xs.mulBaseSaved := m₁ ▸ Spill.saveMem_saved _ _ _ _ (mulBaseSaved_spill hc (by decide))
-  have hs₁ : Scr s₁ base size := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
+  have hs₁ : Scr s₁ base size := ⟨by rw [g₁ _ (by decide)]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
   have F₁ := hS.fixed.unch hc.n10 hn (by unfold FixedOk; decide) U₁
   have hTM₁ := hTM.of_unch (s' := s₁) (by rw [rd₁, wr₁]) U₁ (by decide) hout
   have hlen : (tcombWordsCols 6 Impl.P384.hcomb64).length = 6144 := by decide +kernel
@@ -332,8 +332,8 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
       omega_using [ap, this]
     · have ap : 1504 ≤ w.1 ∨ w.1 + w.2 ≤ 1456 := (by decide : ∀ w ∈ VG.Proof.Fe48.X86_64.P384.HComb4.fW4, 1504 ≤ w.1 ∨ w.1 + w.2 ≤ 1456) w hw
       omega_using [ap, this]
-  have K₂₃ : KeepRegs (powClob 6) s₁ s₃ := K₂.trans (K₃.mono (by decide))
-  have rdi₃ : s₃.gpr .rdi = base := by rw [K₂₃.gpr _ (by decide), g₁, hs.rdi]
+  have K₂₃ : KeepRegs (.rbp :: powClob 6) s₁ s₃ := K₂.trans (K₃.mono (by decide))
+  have rdi₃ : s₃.gpr .rdi = base := by rw [K₂₃.gpr _ (by decide), g₁ _ (by decide), hs.rdi]
   refine WP.mono_syms (Spill.restore_ok .rdi p384xs.mulBaseSaved s.gpr s₃ (by decide) (fun q hq => ?_) (by rw [rdi₃]; exact sv₃))
     fun s' ⟨gs, go, ms, rds, wrs⟩ sy' => ?_
   · rw [rdi₃, K₂₃.wr, wr₁]
@@ -343,7 +343,8 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
     by rw [ms]; exact M₂.unch U₃ (by decide) hn, by rw [ms]; exact L₃, fun h h' => ?_⟩
   · by_cases h : r ∈ p384xs.mulBaseSaved.map Prod.fst
     · exact gs r h
-    · rw [go r h, K₂₃.gpr r hr, g₁]
+    · rw [go r h, K₂₃.gpr r (fun hm => (List.mem_cons.mp hm).elim (fun e => h (e ▸ by decide)) hr),
+        g₁ r (by rintro rfl; exact hr (by decide))]
   · have := R₃ h' (by
       by_cases e1 : kv p384xs s₀ = Impl.Fe48.X86_64.P384.HComb.k1
       · exact .inr ⟨_, List.mem_cons_self .., e1.symm⟩
@@ -358,11 +359,17 @@ theorem sign_inlineOk_ifma : signP384Ifma.InlineOkN 2 = true := by lit_decide
 
 theorem sign_inlineAll_ifma : (signP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = signP p384xs mulBaseP384Ifma.inline := by kernel_rfl
 
+private theorem sign_parkP_ifma : parkP (signP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
+private theorem sign_tailXP_ifma : tailXP (signP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
 theorem sign_x86_ifma (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
     (hI : InvSounds) (s : State)
     (hs : signX86_64S.pre s) :
     ∃ t s', Exec isa signP384Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okP (p384xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hO) (preXS_of hs)
+  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okV (p384xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hO)
+    (by have h := sign_parkP_ifma; rw [sign_inlineAll_ifma] at h; exact h)
+    (by have h := sign_tailXP_ifma; rw [sign_inlineAll_ifma] at h; exact h) (preXS_of hs)
   replace he := SameRuns.of_joinCallsTo sign_inlineAll_ifma _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_ifma
   have hmx : signP384Ifma.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by

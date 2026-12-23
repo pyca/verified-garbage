@@ -460,8 +460,7 @@ theorem mulQJE_with (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (h
   obtain KK : KeepRegs (powClob c.n) s s₇ :=
     ((((((k₁.mono c₁).trans (ko.mono c₄)).trans (k₂.mono c₂)).trans (k₃.mono c₃)).trans K₄).trans
       ((⟨k₅.gpr, k₅.rd, k₅.wr⟩ : KeepRegs (clob c.n) s₄ s₅).mono clob_powClob)).trans K67
-  refine ⟨hs₇.of_keepRegs K₈ (rdi_not_invClob _), by
-      rw [K₈.gpr _ (rsi_not_invClob _), KK.gpr _ (rsi_not_powClob _)], by rw [K₈.rd, KK.rd],
+  refine ⟨hs₇.of_keepRegs K₈ (rdi_not_invClob _), by rw [K₈.rd, KK.rd],
     by rw [K₈.wr, KK.wr], ((U₁.trans U₃).trans ((U₄.trans U47).trans U₈)).mono ?_, fun h1 hlt => ?_, lt₈, ?_, ?_⟩
   · intro w hw
     refine (?_ : w ∈ mulQJW c ∨ w ∈ V).elim (List.mem_append_left _) (List.mem_append_right _)

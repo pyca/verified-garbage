@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_consts_ifma:
+	movq rsi, xmm10
 	movabs rax, 4611756387171549184
 	mov QWORD PTR [rdi+3296], rax
 	mov QWORD PTR [rdi+3304], rax

@@ -27,6 +27,11 @@ open VG VG.X86_64
 open VG.Impl.P256.X86_64.Ifma
 open VG.Impl.Rsa.X86_64.CrtIfma (vreg at_)
 
+/-- `vzeroupper` after the vector code, then `out` back into `xmm10` from `rsi`: the functions of
+`[k]G` in vectors keep it in `rsi` while their vector code writes every vector register, and
+their scalar products after it write `rsi`. -/
+def vzOut : List Instr := [.vop .vzeroupper, .xop (.movq .xmm10 .rsi)]
+
 /-- The operations of a block, and the values it leaves. -/
 def blk (f : B (List Nat)) : List Op × List Nat := let r := f.run ⟨0, []⟩; (r.2.ops.reverse, r.1)
 

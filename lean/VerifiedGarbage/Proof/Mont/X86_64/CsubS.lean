@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.Mem
 
 P-384's `p` has the words `2³² - 1`, `2⁶⁴ - 2³²`, `2⁶⁴ - 2` and three of all
 ones, so `p` masked by `rax` (all ones or zero) is `rax`'s low half in `rcx`,
-`rax ≪ 32` in `rdx`, `rax ≪ 1` in `rbp`, and `rax` itself
+`rax ≪ 32` in `rdx`, `rax ≪ 1` in `rsi`, and `rax` itself
 (`p384Mask_ok`), which `p384Add` adds to six words (`p384Add_ok`). The
 conditional subtraction `csubS` subtracts `p` in place and adds it back under
 the mask of the borrow (`csubS_ok`), with no temporary memory; `csub_ok`
@@ -35,41 +35,56 @@ theorem sbbMask_ok (s : State) {c : Bool} (hc : s.cf = some c) :
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
 
-/-- P-384's `p` masked by `rax`, in `rcx`, `rdx`, `rbp` and `rax`. -/
-theorem p384Mask_ok (s : State) (c : Bool) (hx : s.gpr .rax = if c then BitVec.allOnes 64 else 0) :
-    WP isa (.block p384Mask) s fun s' =>
-      regsVal s' [.rcx, .rdx, .rbp, .rax, .rax, .rax] =
+/-- P-384's `p` masked by `rax`, in `rcx`, `rdx`, `r` and `rax`. -/
+theorem p384MaskR_ok (s : State) {r : Reg} (hra : r ≠ .rax) (hrc : r ≠ .rcx) (hrd : r ≠ .rdx) (c : Bool)
+    (hx : s.gpr .rax = if c then BitVec.allOnes 64 else 0) :
+    WP isa (.block (p384MaskR r)) s fun s' =>
+      regsVal s' [.rcx, .rdx, r, .rax, .rax, .rax] =
         (if c then
           39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319
         else 0) ∧
-      Keeps [.rcx, .rdx, .rbp] s s' := by
+      Keeps [.rcx, .rdx, r] s s' := by
   have hs : 1 ≤ 32 ∧ 32 ≤ 63 := by decide
   have hs1 : 1 ≤ 1 ∧ 1 ≤ 63 := by decide
+  have har := Ne.symm hra; have hcr := Ne.symm hrc; have hdr := Ne.symm hrd
   apply WP.of_runBlock
-  simp only [p384Mask, runBlock_cons, runStep_some, runBlock_nil, exec, execShift, readSrc, readSrc32,
+  simp only [p384MaskR, runBlock_cons, runStep_some, runBlock_nil, exec, execShift, readSrc, readSrc32,
     State.setReg32, hs, hs1, and_self, ↓reduceIte, Option.map_some, RegUpd.gpr_setReg, RegUpd.gpr_setFlags,
-    reduceCtorEq, Option.some.injEq, exists_eq_left', regsVal]
-  refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
+    reduceCtorEq, Option.some.injEq, exists_eq_left', regsVal, har, hcr, hdr]
+  refine ⟨?_, fun q hq => ?_, rfl, rfl, rfl⟩
   · rw [hx]
     cases c <;> rfl
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hr.1, hr.2.1, hr.2.2, ite_false]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hq.1, hq.2.1, hq.2.2, ite_false]
 
-/-- `ts += rcx + 2⁶⁴ rdx + 2¹²⁸ rbp + 2¹⁹² rax (1 + 2⁶⁴ + 2¹²⁸)`, six words, the
+/-- `p384MaskR_ok` for `rsi`. -/
+theorem p384Mask_ok (s : State) (c : Bool) (hx : s.gpr .rax = if c then BitVec.allOnes 64 else 0) :
+    WP isa (.block p384Mask) s fun s' =>
+      regsVal s' [.rcx, .rdx, .rsi, .rax, .rax, .rax] =
+        (if c then
+          39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319
+        else 0) ∧
+      Keeps [.rcx, .rdx, .rsi] s s' :=
+  p384MaskR_ok s (by decide) (by decide) (by decide) c hx
+
+/-- `ts += rcx + 2⁶⁴ rdx + 2¹²⁸ r + 2¹⁹² rax (1 + 2⁶⁴ + 2¹²⁸)`, six words, the
 carry out in `CF`. -/
-theorem p384Add_ok (s : State) {ts : List Reg} (hlen : ts.length = 6) (hf : Fresh ts) :
-    WP isa (.block (p384Add ts)) s fun s' => ∃ c : Bool, s'.cf = some c ∧
+theorem p384AddR_ok (s : State) {r : Reg} {ts : List Reg} (hlen : ts.length = 6) (hf : Fresh ts) (hr : r ∉ ts) :
+    WP isa (.block (p384AddR r ts)) s fun s' => ∃ c : Bool, s'.cf = some c ∧
       regsVal s' ts + 2 ^ 128 * (2 ^ 256 * c.toNat) =
-        regsVal s ts + regsVal s [.rcx, .rdx, .rbp, .rax, .rax, .rax] ∧ Keeps ts s s' := by
+        regsVal s ts + regsVal s [.rcx, .rdx, r, .rax, .rax, .rax] ∧ Keeps ts s s' := by
   obtain ⟨t0, t1, t2, t3, t4, t5, rfl⟩ : ∃ t0 t1 t2 t3 t4 t5, ts = [t0, t1, t2, t3, t4, t5] := by
     match ts, hlen with
     | [t0, t1, t2, t3, t4, t5], _ => exact ⟨t0, t1, t2, t3, t4, t5, rfl⟩
-  obtain ⟨hnd, hr⟩ := hf
+  obtain ⟨hnd, hr'⟩ := hf
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  obtain ⟨r0, r1, -, -, -, -⟩ := hr
+  have r0' := Ne.symm r0; have r1' := Ne.symm r1
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hnd
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hr'
   obtain ⟨⟨n01, n02, n03, n04, n05⟩, ⟨n12, n13, n14, n15⟩, ⟨n23, n24, n25⟩, ⟨n34, n35⟩, n45, -⟩ := hnd
-  obtain ⟨⟨a0, c0, d0, b0, -⟩, ⟨a1, c1, d1, b1, -⟩, ⟨a2, c2, d2, b2, -⟩, ⟨a3, c3, d3, b3, -⟩,
-    ⟨a4, c4, d4, b4, -⟩, ⟨a5, c5, d5, b5, -⟩⟩ := hr
+  obtain ⟨⟨a0, c0, d0, -, -⟩, ⟨a1, c1, d1, -, -⟩, ⟨a2, c2, d2, -, -⟩, ⟨a3, c3, d3, -, -⟩,
+    ⟨a4, c4, d4, -, -⟩, ⟨a5, c5, d5, -, -⟩⟩ := hr'
   have m01 := Ne.symm n01; have m02 := Ne.symm n02; have m03 := Ne.symm n03; have m04 := Ne.symm n04
   have m05 := Ne.symm n05; have m12 := Ne.symm n12; have m13 := Ne.symm n13; have m14 := Ne.symm n14
   have m15 := Ne.symm n15; have m23 := Ne.symm n23; have m24 := Ne.symm n24; have m25 := Ne.symm n25
@@ -78,17 +93,16 @@ theorem p384Add_ok (s : State) {ts : List Reg} (hlen : ts.length = 6) (hf : Fres
   have a4' := Ne.symm a4; have a5' := Ne.symm a5; have c0' := Ne.symm c0; have c1' := Ne.symm c1
   have c2' := Ne.symm c2; have c3' := Ne.symm c3; have c4' := Ne.symm c4; have c5' := Ne.symm c5
   have d0' := Ne.symm d0; have d1' := Ne.symm d1; have d2' := Ne.symm d2; have d3' := Ne.symm d3
-  have d4' := Ne.symm d4; have d5' := Ne.symm d5; have b0' := Ne.symm b0; have b1' := Ne.symm b1
-  have b2' := Ne.symm b2; have b3' := Ne.symm b3; have b4' := Ne.symm b4; have b5' := Ne.symm b5
+  have d4' := Ne.symm d4; have d5' := Ne.symm d5
   apply WP.of_runBlock
-  simp only [p384Add, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some,
+  simp only [p384AddR, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some,
     Option.map_some, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.cf_arithFlags, RegUpd.cf_setReg,
     ↓reduceIte, Option.some.injEq, exists_eq_left', *]
-  refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
+  refine ⟨?_, fun q hq => ?_, rfl, rfl, rfl⟩
   · simp only [regsVal, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, ↓reduceIte, *]
     generalize s.gpr .rcx = x at *
     generalize s.gpr .rdx = y at *
-    generalize s.gpr .rbp = z at *
+    generalize s.gpr r = z at *
     generalize s.gpr .rax = w at *
     have e1 := add_carry (s.gpr t0) x
     generalize decide (2 ^ 64 ≤ (s.gpr t0).toNat + x.toNat) = k₁ at e1 ⊢
@@ -103,9 +117,16 @@ theorem p384Add_ok (s : State) {ts : List Reg} (hlen : ts.length = 6) (hf : Fres
     have e6 := adc_carry (s.gpr t5) w k₅
     generalize decide (2 ^ 64 ≤ (s.gpr t5).toNat + w.toNat + k₅.toNat) = k₆ at e6 ⊢
     grind only
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1,
-      hr.2.2.2.2.2, ite_false]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hq.1, hq.2.1, hq.2.2.1, hq.2.2.2.1, hq.2.2.2.2.1,
+      hq.2.2.2.2.2, ite_false]
+
+/-- `p384AddR_ok` for `rsi`. -/
+theorem p384Add_ok (s : State) {ts : List Reg} (hlen : ts.length = 6) (hf : Fresh ts) :
+    WP isa (.block (p384Add ts)) s fun s' => ∃ c : Bool, s'.cf = some c ∧
+      regsVal s' ts + 2 ^ 128 * (2 ^ 256 * c.toNat) =
+        regsVal s ts + regsVal s [.rcx, .rdx, .rsi, .rax, .rax, .rax] ∧ Keeps ts s s' :=
+  p384AddR_ok s hlen hf fun h => (hf.2 _ h).2.2.2.1 rfl
 
 /-- `csubS`: `ts + 2³⁸⁴ top < 2p` reduced modulo P-384's `p`. -/
 theorem csubS_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod}
@@ -117,7 +138,7 @@ theorem csubS_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
     (hV : regsVal s ts + 2 ^ (64 * M.n) * (s.gpr top).toNat < 2 * m) :
     WP isa (.block (csubS M ts top)) s fun s' =>
       regsVal s' ts = (regsVal s ts + 2 ^ (64 * M.n) * (s.gpr top).toNat) % m ∧
-      Keeps (.rax :: .rcx :: .rdx :: .rbp :: top :: ts) s s' := by
+      Keeps (.rax :: .rcx :: .rdx :: .rsi :: top :: ts) s s' := by
   obtain ⟨t, ts', rfl⟩ : ∃ t ts', ts = t :: ts' := by
     cases ts with
     | nil => simp at hlen; omega_arith
@@ -131,18 +152,18 @@ theorem csubS_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
   rw [csubS, List.append_assoc, List.append_assoc, WP.block_append_iff]
   refine WP.mono (chainSub_ok hs (b := M.mo) (by omega_arith) hft) fun s₁ ⟨b₁, cf₁, e₁, k₁⟩ => ?_
   rw [show ([.alu .sbb top (.imm 0), .alu .sbb .rax (.reg .rax)] : List Instr) ++
-      (p384Mask ++ p384Add (t :: ts')) = [.alu .sbb top (.imm 0)] ++
-      ([.alu .sbb .rax (.reg .rax)] ++ (p384Mask ++ p384Add (t :: ts'))) from rfl, WP.block_append_iff]
+      (p384MaskR top ++ p384AddR top (t :: ts')) = [.alu .sbb top (.imm 0)] ++
+      ([.alu .sbb .rax (.reg .rax)] ++ (p384MaskR top ++ p384AddR top (t :: ts'))) from rfl, WP.block_append_iff]
   refine WP.mono (sbbTop_ok s₁ top cf₁) fun s₂ ⟨cf₂, k₂⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (sbbMask_ok s₂ cf₂) fun s₃ ⟨x₃, k₃⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (p384Mask_ok s₃ _ x₃) fun s₄ ⟨e₄, k₄⟩ => ?_
-  refine WP.mono (p384Add_ok s₄ (hlen.trans hn) hft) fun s₅ ⟨c₅, _, e₅, k₅⟩ => ⟨?_, ?_⟩
+  refine WP.mono (p384MaskR_ok s₃ htop.2.1 htop.2.2.1 htop.2.2.2.1 _ x₃) fun s₄ ⟨e₄, k₄⟩ => ?_
+  refine WP.mono (p384AddR_ok s₄ (hlen.trans hn) hft htop.1) fun s₅ ⟨c₅, _, e₅, k₅⟩ => ⟨?_, ?_⟩
   · have hR₄ : regsVal s₄ (t :: ts') = regsVal s₁ (t :: ts') := regsVal_congr fun q hq => by
-      obtain ⟨qa, qc, qd, qb, -⟩ := hft.2 q hq
+      obtain ⟨qa, qc, qd, -, -⟩ := hft.2 q hq
       have qt : q ≠ top := fun h => htop.1 (h ▸ hq)
-      rw [k₄.1 q (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨qc, qd, qb⟩),
+      rw [k₄.1 q (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨qc, qd, qt⟩),
         k₃.1 q (by simp only [List.mem_singleton]; exact qa), k₂.1 q (by simp only [List.mem_singleton]; exact qt)]
     have hT₁ : s₁.gpr top = s.gpr top := k₁.1 top htop.1
     rw [hR₄, e₄, hT₁] at e₅
@@ -172,7 +193,7 @@ theorem csub_ok' {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
     (hV : regsVal s ts + 2 ^ (64 * M.n) * (s.gpr top).toNat < 2 * m) :
     WP isa (.block (csub M ts top)) s fun s' =>
       regsVal s' ts = (regsVal s ts + 2 ^ (64 * M.n) * (s.gpr top).toNat) % m ∧
-      KeepRegs (.rax :: .rcx :: .rdx :: .rbp :: top :: ts) s s' ∧
+      KeepRegs (.rax :: .rcx :: .rdx :: .rsi :: top :: ts) s s' ∧
       Outside base M.tmp (8 * M.n) s.mem s'.mem := by
   unfold csub
   split
@@ -201,7 +222,7 @@ theorem csub_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M
     (hV : regsVal s ts + 2 ^ (64 * M.n) * (s.gpr top).toNat < 2 * m) :
     WP isa (.block (csub M ts top)) s fun s' =>
       regsVal s' ts = (regsVal s ts + 2 ^ (64 * M.n) * (s.gpr top).toNat) % m ∧
-      KeepRegs (.rax :: .rcx :: .rdx :: .rbp :: top :: ts) s s' ∧
+      KeepRegs (.rax :: .rcx :: .rdx :: .rsi :: top :: ts) s s' ∧
       Outside base M.tmp (8 * M.n) s.mem s'.mem :=
   csub_ok' hs hlen hn hf.tail hf.head.1 hf.head.2.2.2.2.2 (fun _ => hf) hmo htmp hsep hsp hm hV
 

@@ -102,7 +102,7 @@ overwritten, by `[d …]`: the low halves through OF and the high halves
 through CF, the carries out pending above the last register. -/
 theorem maddRow_ok {size : Nat} : ∀ (n : Nat) (x : Reg) (rs : List Reg) {s : State} {base : Addr}
     {d : Nat} {c o : Bool}, Scr s base size → d + 8 * (n + 1) ≤ size → rs.length = n + 1 →
-    Fresh (x :: rs) → s.gpr .rbp = 0 → s.cf = some c → s.of = some o →
+    Fresh (x :: rs) → s.gpr .rsi = 0 → s.cf = some c → s.of = some o →
     WP isa (.block (maddRow (x :: rs) d)) s fun s' => ∃ c' o' : Bool,
       regsVal s' (x :: rs) + 2 ^ (64 * (n + 2)) * (c'.toNat + o'.toNat) =
         regsVal s (x :: rs.take n) + o.toNat + 2 ^ 64 * c.toNat +
@@ -133,8 +133,8 @@ theorem maddRow_ok {size : Nat} : ∀ (n : Nat) (x : Reg) (rs : List Reg) {s : S
     obtain hs₁ := hs.of_keeps k₁ (by
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
       exact ⟨by decide, by decide, Ne.symm hxr, Ne.symm hyr⟩)
-    obtain hz₁ : s₁.gpr .rbp = 0 := by
-      rw [k₁.1 .rbp (by
+    obtain hz₁ : s₁.gpr .rsi = 0 := by
+      rw [k₁.1 .rsi (by
         simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
         exact ⟨by decide, by decide, Ne.symm hxb, Ne.symm hyb⟩), hz]
     refine WP.mono (maddRow_ok n y (z :: rs) hs₁ (d := d + 8) (by omega_arith)
@@ -332,12 +332,12 @@ theorem mul_word_le {v W Q : Nat} (hv : v < 2 ^ 64) (hW : W < Q) : v * W + Q ≤
       omega_arith
   omega_arith
 
-/-- `mov rdx, [d]`, `xor ebp, ebp`. -/
+/-- `mov rdx, [d]`, `xor esi, esi`. -/
 theorem rowStart_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d : Nat}
     (hd : d + 8 ≤ size) :
     WP isa (.block [.mov .rdx (.mem (sc d)), Impl.X25519.X86_64.clear]) s fun s' =>
-      s'.gpr .rdx = word s.mem base d ∧ s'.gpr .rbp = 0 ∧ s'.cf = some false ∧
-      s'.of = some false ∧ Keeps [.rdx, .rbp] s s' := by
+      s'.gpr .rdx = word s.mem base d ∧ s'.gpr .rsi = 0 ∧ s'.cf = some false ∧
+      s'.of = some false ∧ Keeps [.rdx, .rsi] s s' := by
   rw [show ([.mov .rdx (.mem (sc d)), Impl.X25519.X86_64.clear] : List Instr) =
     [.mov .rdx (.mem (sc d))] ++ [Impl.X25519.X86_64.clear] from rfl, WP.block_append_iff]
   refine WP.mono (movRdx_ok s (readSrc_sc hs hd)) fun s₁ h₁ => ?_
@@ -352,7 +352,7 @@ theorem row0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a
     (ha : a + 48 ≤ size) :
     WP isa (.block (sqrRow0 a)) s fun s' => regsVal s' [.r8, .r9, .r10, .r11, .r12, .r13] =
           (word s.mem base a).toNat * wordsVal s.mem base (a + 8) 5 ∧
-        Keeps [.rdx, .rbp, .rax, .r8, .r9, .r10, .r11, .r12, .r13] s s' := by
+        Keeps [.rdx, .rsi, .rax, .r8, .r9, .r10, .r11, .r12, .r13] s s' := by
   rw [sqrRow0, show ([.mov .rdx (.mem (sc a)), Impl.X25519.X86_64.clear, .mulx .r9 .r8 (.mem (sc (a + 8)))] :
     List Instr) = [.mov .rdx (.mem (sc a)), Impl.X25519.X86_64.clear] ++ [.mulx .r9 .r8 (.mem (sc (a + 8)))]
     from rfl, List.append_assoc, List.append_assoc, WP.block_append_iff]
@@ -368,7 +368,7 @@ theorem row0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a
   refine WP.mono (accRowS_ok 4 .r9 [.r10, .r11, .r12, .r13] hs₂ (d := a + 16) (by omega_arith) rfl
     ⟨by decide, by decide⟩ (cf₂.trans cf₁)) fun s₃ h₃ => ?_
   obtain ⟨c₃, cf₃, -, e₃, k₃⟩ := h₃
-  obtain z₃ : s₃.gpr .rbp = 0 := by rw [k₃.1 _ (by decide), k₂.1 _ (by decide), z₁]
+  obtain z₃ : s₃.gpr .rsi = 0 := by rw [k₃.1 _ (by decide), k₂.1 _ (by decide), z₁]
   refine WP.mono (carryC_ok s₃ cf₃ z₃) fun s₄ h₄ => ?_
   obtain ⟨c₄, -, -, e₄, k₄⟩ := h₄
   refine ⟨?_, (((k₁.mono (by sub_regs)).trans (k₂.mono (by sub_regs))).trans (k₃.mono (by sub_regs))).trans
@@ -402,7 +402,7 @@ theorem rowM_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {n
         maddRow (x :: rs) d)) s fun s' =>
       regsVal s' (x :: rs) = regsVal s (x :: rs.take n) +
         (word s.mem base d₀).toNat * wordsVal s.mem base d (n + 1) ∧
-      Keeps (.rdx :: .rbp :: .rcx :: .rax :: x :: rs) s s' := by
+      Keeps (.rdx :: .rsi :: .rcx :: .rax :: x :: rs) s s' := by
   rw [WP.block_append_iff]
   refine WP.mono (rowStart_ok hs hd₀) fun s₁ h₁ => ?_
   obtain ⟨d₁, z₁, cf₁, of₁, k₁⟩ := h₁
@@ -532,7 +532,7 @@ theorem st1_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d 
 
 theorem sqrDbl_eq (t a : Nat) : sqrDbl t a = [Impl.X25519.X86_64.clear] ++
     (([.mov .rdx (.mem (sc a)), .mulx .rcx .rax (.reg .rdx)] : List Instr) ++
-    (Impl.X25519.X86_64.dblAdd .rbp .rax ++ (([.store (sc t) .rbp] : List Instr) ++
+    (Impl.X25519.X86_64.dblAdd .rsi .rax ++ (([.store (sc t) .rsi] : List Instr) ++
     (([.mov .rdx (.mem (sc (t + 8)))] : List Instr) ++ (Impl.X25519.X86_64.dblAdd .rdx .rcx ++
     (([.store (sc (t + 8)) .rdx] : List Instr) ++
     (([.mov .rdx (.mem (sc (a + 8))), .mulx .rcx .rax (.reg .rdx)] : List Instr) ++
@@ -557,7 +557,7 @@ theorem sqrDbl_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
       wordsVal s'.mem base t 3 + 2 ^ (64 * 3) * regsVal s' [.r10, .r11, .r12, .r13, .r14, .r15, .r8, .r9, .rcx] =
         2 * 2 ^ 64 * (wordsVal s.mem base (t + 8) 2 +
           2 ^ 128 * regsVal s [.r10, .r11, .r12, .r13, .r14, .r15, .r8, .r9]) + sqSum s.mem base a 6 ∧
-      KeepRegs [.rdx, .rcx, .rax, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s s' ∧
+      KeepRegs [.rdx, .rcx, .rax, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s s' ∧
       Outside base t 24 s.mem s'.mem := by
   have hnw := hs.nowrap
   rw [pow64x12 2] at hC
@@ -570,12 +570,12 @@ theorem sqrDbl_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
   obtain ⟨E2, cf₂, of₂, k₂⟩ := h₂
   obtain hs₂ := hs₁.of_keeps k₂ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (dblAdd_ok s₂ (x := .rbp) (y := .rax) (cf₂.trans cf₁) (of₂.trans of₁) (by decide))
+  refine WP.mono (dblAdd_ok s₂ (x := .rsi) (y := .rax) (cf₂.trans cf₁) (of₂.trans of₁) (by decide))
     fun s₃ h₃ => ?_
   obtain ⟨c₃, o₃, cf₃, of₃, E3, k₃⟩ := h₃
   obtain hs₃ := hs₂.of_keeps k₃ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (st1_ok hs₃ (d := t) (by omega_arith) .rbp) fun s₄ h₄ => ?_
+  refine WP.mono (st1_ok hs₃ (d := t) (by omega_arith) .rsi) fun s₄ h₄ => ?_
   obtain ⟨M₄, G₄, cf₄, of₄, rd₄, wr₄⟩ := h₄
   obtain hs₄ : Scr s₄ base size := ⟨by rw [G₄]; exact hs₃.rdi, wr₄ ▸ hs₃.wr, hs₃.nowrap⟩
   rw [WP.block_append_iff]
@@ -661,23 +661,23 @@ theorem sqrDbl_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
   obtain hw1 : word s₁₇.mem base (t + 8) = s₆.gpr .rdx := by
     rw [hm₁₇, M₁₁, (writeW_outside s₁₀.mem base (d := t + 16) _ (by omega_arith)).word (by omega_arith) (by omega_arith),
       hm₁₀, M₇, word_writeW_self]
-  obtain hw0 : word s₁₇.mem base t = s₃.gpr .rbp := by
+  obtain hw0 : word s₁₇.mem base t = s₃.gpr .rsi := by
     rw [hm₁₇, M₁₁, (writeW_outside s₁₀.mem base (d := t + 16) _ (by omega_arith)).word (by omega_arith) (by omega_arith),
       hm₁₀, M₇, (writeW_outside s₆.mem base (d := t + 8) _ (by omega_arith)).word (by omega_arith) (by omega_arith),
       hm₆, M₄, word_writeW_self]
-  obtain st : wordsVal s₁₇.mem base t 3 = (s₃.gpr .rbp).toNat + 2 ^ 64 * ((s₆.gpr .rdx).toNat +
+  obtain st : wordsVal s₁₇.mem base t 3 = (s₃.gpr .rsi).toNat + 2 ^ 64 * ((s₆.gpr .rdx).toNat +
       2 ^ 64 * (s₁₀.gpr .rdx).toNat) := by
     simp only [wordsVal, Nat.mul_zero, Nat.add_zero]
     rw [hw0, hw1, show t + 8 + 8 = t + 16 from rfl, hw2]
   -- The registers along the way.
-  obtain g₁₁ : ∀ r, r ∉ ([.rdx, .rcx, .rax, .rbp] : List Reg) → s₁₁.gpr r = s.gpr r := fun r hr => by
+  obtain g₁₁ : ∀ r, r ∉ ([.rdx, .rcx, .rax, .rsi] : List Reg) → s₁₁.gpr r = s.gpr r := fun r hr => by
     rw [G₁₁, k₁₀.1 r (not_mem_of hr (by decide)), k₉.1 r (not_mem_of hr (by decide)),
       k₈.1 r (not_mem_of hr (by decide)), G₇, k₆.1 r (not_mem_of hr (by decide)),
       k₅.1 r (not_mem_of hr (by decide)), G₄, k₃.1 r (not_mem_of hr (by decide)),
       k₂.1 r (not_mem_of hr (by decide)), k₁.1 r (not_mem_of hr (by decide))]
   obtain hP : regsVal s₁₂ [.r11, .r12, .r13, .r14, .r15, .r8] = regsVal s [.r11, .r12, .r13, .r14, .r15, .r8] :=
     regsVal_congr fun q hq => by
-      obtain h₁ : q ∉ ([.rdx, .rcx, .rax, .rbp] : List Reg) := by
+      obtain h₁ : q ∉ ([.rdx, .rcx, .rax, .rsi] : List Reg) := by
         intro h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h hq
         rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rcases h with h | h | h | h <;> cases h
       obtain h₂ : q ∉ ([.r10] : List Reg) := by
@@ -691,7 +691,7 @@ theorem sqrDbl_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
         rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rcases h with h | h | h | h <;> cases h
       rw [k₁₇.1 q (not_mem_of h (by decide)), k₁₆.1 q (not_mem_of h (by decide)),
         k₁₅.1 q (not_mem_of h (by decide)), k₁₄.1 q (not_mem_of h (by decide))]
-  obtain z₂ : (s₂.gpr .rbp).toNat = 0 := by rw [k₂.1 _ (by decide), z₁]; rfl
+  obtain z₂ : (s₂.gpr .rsi).toNat = 0 := by rw [k₂.1 _ (by decide), z₁]; rfl
   rw [k₁.2.1] at E2
   rw [z₂] at E3
   rw [rd₅, k₅.1 .rcx (by decide), G₄, k₃.1 .rcx (by decide)] at E5
@@ -714,7 +714,7 @@ theorem sqrDbl_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
       2 ^ 128 * ((word s.mem base (a + 8)).toNat * (word s.mem base (a + 8)).toNat +
       2 ^ 128 * sqSum s.mem base (a + 16) (3 + 1)) := rfl
   rw [sqSum_snoc s.mem base (a + 16) 3, show a + 16 + 8 * 3 = a + 40 from rfl, pow128x3 2] at hsq
-  obtain K : KeepRegs [.rdx, .rcx, .rax, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s s₁₇ := by
+  obtain K : KeepRegs [.rdx, .rcx, .rax, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s s₁₇ := by
     refine ⟨fun r hr => ?_, ?_, ?_⟩
     · rw [k₁₇.1 r (not_mem_of hr (by decide)), k₁₆.1 r (not_mem_of hr (by decide)),
         k₁₅.1 r (not_mem_of hr (by decide)), k₁₄.1 r (not_mem_of hr (by decide)),

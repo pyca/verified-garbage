@@ -12,7 +12,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 # Montgomery arithmetic on x86-64: rows of multiply-accumulate steps
 
 `mulSteps ts d` adds `rcx · [d]` (as many words as `ts`) to the words `ts`,
-with the carry word `rbp` in and out (`mulSteps_ok`), by induction over the
+with the carry word `rsi` in and out (`mulSteps_ok`), by induction over the
 words, from X25519's multiply-accumulate step.
 -/
 
@@ -24,19 +24,19 @@ open VG VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont
 open VG.Proof.X25519.X86_64 (Keeps Keeps.trans Keeps.mono mulStep_ok se0 toNat_ofBool)
 
 /-- Registers the arithmetic can use for words: distinct, and none of `rax`,
-`rcx`, `rdx`, `rbp` and `rdi`. -/
+`rcx`, `rdx`, `rsi` and `rdi`. -/
 def Fresh (ts : List Reg) : Prop :=
-  ts.Nodup ∧ ∀ t ∈ ts, t ≠ .rax ∧ t ≠ .rcx ∧ t ≠ .rdx ∧ t ≠ .rbp ∧ t ≠ .rdi
+  ts.Nodup ∧ ∀ t ∈ ts, t ≠ .rax ∧ t ≠ .rcx ∧ t ≠ .rdx ∧ t ≠ .rsi ∧ t ≠ .rdi
 
 theorem Fresh.tail {t : Reg} {ts : List Reg} (h : Fresh (t :: ts)) : Fresh ts :=
   ⟨(List.nodup_cons.mp h.1).2, fun q hq => h.2 q (List.mem_cons_of_mem _ hq)⟩
 
 theorem Fresh.head {t : Reg} {ts : List Reg} (h : Fresh (t :: ts)) :
-    t ∉ ts ∧ t ≠ .rax ∧ t ≠ .rcx ∧ t ≠ .rdx ∧ t ≠ .rbp ∧ t ≠ .rdi :=
+    t ∉ ts ∧ t ≠ .rax ∧ t ≠ .rcx ∧ t ≠ .rdx ∧ t ≠ .rsi ∧ t ≠ .rdi :=
   ⟨(List.nodup_cons.mp h.1).1, h.2 t (List.mem_cons_self ..)⟩
 
 /-- Registers rows with BMI2 and ADX can use for words: distinct, and none of
-`rax`, `rcx`, `rdx` and `rdi` (`rbp` may be one). -/
+`rax`, `rcx`, `rdx` and `rdi` (`rsi` may be one). -/
 def FreshX (ts : List Reg) : Prop :=
   ts.Nodup ∧ ∀ t ∈ ts, t ≠ .rax ∧ t ≠ .rcx ∧ t ≠ .rdx ∧ t ≠ .rdi
 
@@ -65,13 +65,13 @@ tactic_template "sub_regs" : tactic => `(tactic| first
 theorem mulStep_eq (t c ai : Reg) (src : Src) :
     mulStep t c ai src = Impl.X25519.X86_64.mulStep t c ai src := rfl
 
-/-- A row: `ts + 2^(64 |ts|) rbp = ts + rbp + rcx · [d]`. -/
+/-- A row: `ts + 2^(64 |ts|) rsi = ts + rsi + rcx · [d]`. -/
 theorem mulSteps_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr} {d : Nat},
     Scr s base size → d + 8 * ts.length ≤ size → Fresh ts →
     WP isa (.block (mulSteps ts d)) s fun s' =>
-      regsVal s' ts + 2 ^ (64 * ts.length) * (s'.gpr .rbp).toNat =
-        regsVal s ts + (s.gpr .rbp).toNat + (s.gpr .rcx).toNat * wordsVal s.mem base d ts.length ∧
-      Keeps (.rbp :: .rax :: .rdx :: ts) s s'
+      regsVal s' ts + 2 ^ (64 * ts.length) * (s'.gpr .rsi).toNat =
+        regsVal s ts + (s.gpr .rsi).toNat + (s.gpr .rcx).toNat * wordsVal s.mem base d ts.length ∧
+      Keeps (.rsi :: .rax :: .rdx :: ts) s s'
   | [], s, _, _, _, _, _ => WP.block_nil ⟨by simp [regsVal, wordsVal],
       fun _ _ => rfl, rfl, rfl, rfl⟩
   | t :: ts, s, base, d, hs, hd, hf => by
@@ -82,8 +82,8 @@ theorem mulSteps_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr}
     have hs₁ := hs.of_keeps k₁ (by simp [Ne.symm hti])
     refine WP.mono (mulSteps_ok ts hs₁ (d := d + 8) (by simp at hd; omega_arith) hf.tail)
       fun s₂ ⟨e₂, k₂⟩ => ?_
-    have g₂ : ∀ r, r ∉ Reg.rbp :: Reg.rax :: Reg.rdx :: ts → s₂.gpr r = s₁.gpr r := k₂.1
-    have g₁ : ∀ r, r ∉ [t, Reg.rbp, Reg.rax, Reg.rdx] → s₁.gpr r = s.gpr r := k₁.1
+    have g₂ : ∀ r, r ∉ Reg.rsi :: Reg.rax :: Reg.rdx :: ts → s₂.gpr r = s₁.gpr r := k₂.1
+    have g₁ : ∀ r, r ∉ [t, Reg.rsi, Reg.rax, Reg.rdx] → s₁.gpr r = s.gpr r := k₁.1
     have ht₂ : s₂.gpr t = s₁.gpr t := g₂ t (by simp [htn, htb, hta, htd])
     have hc₁ : s₁.gpr .rcx = s.gpr .rcx := g₁ .rcx (by simp [Ne.symm htc])
     have hR₁ : regsVal s₁ ts = regsVal s ts := regsVal_congr fun q hq => g₁ q (by
@@ -98,8 +98,8 @@ theorem mulSteps_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr}
           ts.length) = (s.gpr .rcx).toNat * (word s.mem base d).toNat +
           2 ^ 64 * ((s.gpr .rcx).toNat * wordsVal s.mem base (d + 8) ts.length) := by
         rw [Nat.mul_add, Nat.mul_left_comm]
-      have h2 : 2 ^ 64 * 2 ^ (64 * ts.length) * (s₂.gpr .rbp).toNat =
-          2 ^ 64 * (2 ^ (64 * ts.length) * (s₂.gpr .rbp).toNat) := Nat.mul_assoc _ _ _
+      have h2 : 2 ^ 64 * 2 ^ (64 * ts.length) * (s₂.gpr .rsi).toNat =
+          2 ^ 64 * (2 ^ (64 * ts.length) * (s₂.gpr .rsi).toNat) := Nat.mul_assoc _ _ _
       rw [h1, h2]
       have := readSrc_sc hs (d := d) (by simp at hd; omega_arith)
       omega_arith
@@ -189,9 +189,9 @@ theorem mulStepL0_ok (s : State) {t c ai : Reg} {src : Src} {v : BitVec 64}
 theorem mulStepsL_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr} {d : Nat},
     Scr s base size → d + 8 * ts.length ≤ size → Fresh ts →
     WP isa (.block (mulStepsL ts d)) s fun s' =>
-      regsVal s' ts + 2 ^ (64 * ts.length) * (s'.gpr .rbp).toNat =
-        regsVal s ts + (s.gpr .rbp).toNat + (s.gpr .rcx).toNat * wordsVal s.mem base d ts.length ∧
-      Keeps (.rbp :: .rax :: .rdx :: ts) s s'
+      regsVal s' ts + 2 ^ (64 * ts.length) * (s'.gpr .rsi).toNat =
+        regsVal s ts + (s.gpr .rsi).toNat + (s.gpr .rcx).toNat * wordsVal s.mem base d ts.length ∧
+      Keeps (.rsi :: .rax :: .rdx :: ts) s s'
   | [], s, _, _, _, _, _ => WP.block_nil ⟨by simp [regsVal, wordsVal],
       fun _ _ => rfl, rfl, rfl, rfl⟩
   | t :: ts, s, base, d, hs, hd, hf => by
@@ -202,8 +202,8 @@ theorem mulStepsL_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr
     have hs₁ := hs.of_keeps k₁ (by simp [Ne.symm hti])
     refine WP.mono (mulStepsL_ok ts hs₁ (d := d + 8) (by simp at hd; omega_arith) hf.tail)
       fun s₂ ⟨e₂, k₂⟩ => ?_
-    have g₂ : ∀ r, r ∉ Reg.rbp :: Reg.rax :: Reg.rdx :: ts → s₂.gpr r = s₁.gpr r := k₂.1
-    have g₁ : ∀ r, r ∉ [t, Reg.rbp, Reg.rax, Reg.rdx] → s₁.gpr r = s.gpr r := k₁.1
+    have g₂ : ∀ r, r ∉ Reg.rsi :: Reg.rax :: Reg.rdx :: ts → s₂.gpr r = s₁.gpr r := k₂.1
+    have g₁ : ∀ r, r ∉ [t, Reg.rsi, Reg.rax, Reg.rdx] → s₁.gpr r = s.gpr r := k₁.1
     have ht₂ : s₂.gpr t = s₁.gpr t := g₂ t (by simp [htn, htb, hta, htd])
     have hc₁ : s₁.gpr .rcx = s.gpr .rcx := g₁ .rcx (by simp [Ne.symm htc])
     have hR₁ : regsVal s₁ ts = regsVal s ts := regsVal_congr fun q hq => g₁ q (by
@@ -218,20 +218,20 @@ theorem mulStepsL_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr
           ts.length) = (s.gpr .rcx).toNat * (word s.mem base d).toNat +
           2 ^ 64 * ((s.gpr .rcx).toNat * wordsVal s.mem base (d + 8) ts.length) := by
         rw [Nat.mul_add, Nat.mul_left_comm]
-      have h2 : 2 ^ 64 * 2 ^ (64 * ts.length) * (s₂.gpr .rbp).toNat =
-          2 ^ 64 * (2 ^ (64 * ts.length) * (s₂.gpr .rbp).toNat) := Nat.mul_assoc _ _ _
+      have h2 : 2 ^ 64 * 2 ^ (64 * ts.length) * (s₂.gpr .rsi).toNat =
+          2 ^ 64 * (2 ^ (64 * ts.length) * (s₂.gpr .rsi).toNat) := Nat.mul_assoc _ _ _
       rw [h1, h2]
       have := readSrc_sc hs (d := d) (by simp at hd; omega_arith)
       omega_arith
     · exact (k₁.mono (by sub_regs)).trans (k₂.mono (by sub_regs))
 
-/-- `row0Step`: `t:rbp = rbp + rcx · [d]`. -/
+/-- `row0Step`: `t:rsi = rsi + rcx · [d]`. -/
 theorem row0Step_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {t : Reg} {d : Nat}
-    (hd : d + 8 ≤ size) (ht' : t ≠ .rdx) (htc : t ≠ .rbp) :
+    (hd : d + 8 ≤ size) (ht' : t ≠ .rdx) (htc : t ≠ .rsi) :
     WP isa (.block (row0Step t d)) s fun s' =>
-      (s'.gpr t).toNat + 2 ^ 64 * (s'.gpr .rbp).toNat =
-        (s.gpr .rbp).toNat + (s.gpr .rcx).toNat * (word s.mem base d).toNat ∧
-      Keeps [t, .rbp, .rax, .rdx] s s' := by
+      (s'.gpr t).toNat + 2 ^ 64 * (s'.gpr .rsi).toNat =
+        (s.gpr .rsi).toNat + (s.gpr .rcx).toNat * (word s.mem base d).toNat ∧
+      Keeps [t, .rsi, .rax, .rdx] s s' := by
   have hsrc := readSrc_sc hs hd
   apply WP.of_runBlock
   simp only [row0Step, runBlock_cons, exec, hsrc, Option.map_some, runStep_some]
@@ -240,25 +240,25 @@ theorem row0Step_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
     RegUpd.gpr_arithFlags, RegUpd.cf_arithFlags, RegUpd.cf_setReg, ite_true, htc,
     Ne.symm ht', ite_false, reduceCtorEq, Option.some.injEq, exists_eq_left', se0]
   refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
-  · have e := stepL_arith (s.gpr .rcx) (word s.mem base d) 0 (s.gpr .rbp)
+  · have e := stepL_arith (s.gpr .rcx) (word s.mem base d) 0 (s.gpr .rsi)
     have hz : (0 : BitVec 64).toNat = 0 := rfl
     have hw : BitVec.setWidth 64 (0 : BitVec 1) = 0 := rfl
     have ha (x : BitVec 64) : x + 0 = x := BitVec.add_zero x
     simp only [hz, Nat.add_zero, Nat.not_le.mpr (BitVec.isLt _), decide_false, BitVec.ofBool_false, hw, ha] at e
     rw [ha, Nat.mul_comm (s.gpr .rcx).toNat] at *
-    rw [BitVec.add_comm, Nat.add_comm (BitVec.toNat _) (s.gpr .rbp).toNat]
+    rw [BitVec.add_comm, Nat.add_comm (BitVec.toNat _) (s.gpr .rsi).toNat]
     exact e
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.gpr_setFlags, hr.1, hr.2.1,
       hr.2.2.1, hr.2.2.2, ite_false]
 
-/-- `row0Steps`: `ts = rbp + rcx · [d]`, its carry word in `rbp`. -/
+/-- `row0Steps`: `ts = rsi + rcx · [d]`, its carry word in `rsi`. -/
 theorem row0Steps_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr} {d : Nat},
     Scr s base size → d + 8 * ts.length ≤ size → Fresh ts →
     WP isa (.block (row0Steps ts d)) s fun s' =>
-      regsVal s' ts + 2 ^ (64 * ts.length) * (s'.gpr .rbp).toNat =
-        (s.gpr .rbp).toNat + (s.gpr .rcx).toNat * wordsVal s.mem base d ts.length ∧
-      Keeps (.rbp :: .rax :: .rdx :: ts) s s'
+      regsVal s' ts + 2 ^ (64 * ts.length) * (s'.gpr .rsi).toNat =
+        (s.gpr .rsi).toNat + (s.gpr .rcx).toNat * wordsVal s.mem base d ts.length ∧
+      Keeps (.rsi :: .rax :: .rdx :: ts) s s'
   | [], s, _, _, _, _, _ => WP.block_nil ⟨by simp [regsVal, wordsVal], fun _ _ => rfl, rfl, rfl, rfl⟩
   | t :: ts, s, base, d, hs, hd, hf => by
     obtain ⟨htn, hta, htc, htd, htb, hti⟩ := hf.head
@@ -273,17 +273,17 @@ theorem row0Steps_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr
     rw [show (s.gpr .rcx).toNat * ((word s.mem base d).toNat + 2 ^ 64 * wordsVal s.mem base (d + 8) ts.length) =
         (s.gpr .rcx).toNat * (word s.mem base d).toNat +
           2 ^ 64 * ((s.gpr .rcx).toNat * wordsVal s.mem base (d + 8) ts.length) by
-      rw [Nat.mul_add, Nat.mul_left_comm], show 2 ^ 64 * 2 ^ (64 * ts.length) * (s₂.gpr .rbp).toNat =
-        2 ^ 64 * (2 ^ (64 * ts.length) * (s₂.gpr .rbp).toNat) from Nat.mul_assoc _ _ _]
+      rw [Nat.mul_add, Nat.mul_left_comm], show 2 ^ 64 * 2 ^ (64 * ts.length) * (s₂.gpr .rsi).toNat =
+        2 ^ 64 * (2 ^ (64 * ts.length) * (s₂.gpr .rsi).toNat) from Nat.mul_assoc _ _ _]
     omega_arith
 
-/-- `row0`: `ts = rcx · [d]`, its carry word in `rbp`. -/
+/-- `row0`: `ts = rcx · [d]`, its carry word in `rsi`. -/
 theorem rowZ_ok {size : Nat} {ts : List Reg} {s : State} {base : Addr} {d : Nat} (hs : Scr s base size)
     (hd : d + 8 * ts.length ≤ size) (hf : Fresh ts) :
     WP isa (.block (row0 ts d)) s fun s' =>
-      regsVal s' ts + 2 ^ (64 * ts.length) * (s'.gpr .rbp).toNat =
+      regsVal s' ts + 2 ^ (64 * ts.length) * (s'.gpr .rsi).toNat =
         (s.gpr .rcx).toNat * wordsVal s.mem base d ts.length ∧
-      Keeps (.rbp :: .rax :: .rdx :: ts) s s' := by
+      Keeps (.rsi :: .rax :: .rdx :: ts) s s' := by
   match ts, hd, hf with
   | [], _, _ =>
     apply WP.of_runBlock
@@ -296,9 +296,9 @@ theorem rowZ_ok {size : Nat} {ts : List Reg} {s : State} {base : Addr} {d : Nat}
     obtain ⟨htn, hta, htc, htd, htb, hti⟩ := hf.head
     have hsrc := readSrc_sc hs (d := d) (by simp at hd; omega_arith)
     rw [row0, WP.block_append_iff]
-    refine WP.mono (show WP isa (.block [.mov .rax (.mem (sc d)), .mul .rcx, .mov t (.reg .rax), .mov .rbp (.reg .rdx)]) s
-        (fun s₁ => (s₁.gpr t).toNat + 2 ^ 64 * (s₁.gpr .rbp).toNat = (s.gpr .rcx).toNat * (word s.mem base d).toNat ∧
-          Keeps [t, .rbp, .rax, .rdx] s s₁) by
+    refine WP.mono (show WP isa (.block [.mov .rax (.mem (sc d)), .mul .rcx, .mov t (.reg .rax), .mov .rsi (.reg .rdx)]) s
+        (fun s₁ => (s₁.gpr t).toNat + 2 ^ 64 * (s₁.gpr .rsi).toNat = (s.gpr .rcx).toNat * (word s.mem base d).toNat ∧
+          Keeps [t, .rsi, .rax, .rdx] s s₁) by
       apply WP.of_runBlock
       simp only [runBlock_cons, exec, hsrc, Option.map_some, runStep_some]
       simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execMul, Option.map_some,
@@ -325,8 +325,8 @@ theorem rowZ_ok {size : Nat} {ts : List Reg} {s : State} {base : Addr} {d : Nat}
     rw [show (s.gpr .rcx).toNat * ((word s.mem base d).toNat + 2 ^ 64 * wordsVal s.mem base (d + 8) ts.length) =
         (s.gpr .rcx).toNat * (word s.mem base d).toNat +
           2 ^ 64 * ((s.gpr .rcx).toNat * wordsVal s.mem base (d + 8) ts.length) by
-      rw [Nat.mul_add, Nat.mul_left_comm], show 2 ^ 64 * 2 ^ (64 * ts.length) * (s₂.gpr .rbp).toNat =
-        2 ^ 64 * (2 ^ (64 * ts.length) * (s₂.gpr .rbp).toNat) from Nat.mul_assoc _ _ _]
+      rw [Nat.mul_add, Nat.mul_left_comm], show 2 ^ 64 * 2 ^ (64 * ts.length) * (s₂.gpr .rsi).toNat =
+        2 ^ 64 * (2 ^ (64 * ts.length) * (s₂.gpr .rsi).toNat) from Nat.mul_assoc _ _ _]
     omega_arith
 
 end VG.Proof.Mont.X86_64

@@ -569,7 +569,7 @@ theorem qSign_ok (s : State) {b : BitVec 8} (h8 : s.gpr .r8 = b.setWidth 64) :
 
 /-- What a digit's code keeps: the registers but those it works with, the regions, and memory but the slots. -/
 structure LKeep (s t : State) : Prop where
-  gpr : ∀ r, r ∉ [Reg.rax, .rcx, .rdx, .rbp, .r8, .r9, .r11] → t.gpr r = s.gpr r
+  gpr : ∀ r, r ∉ [Reg.rax, .rcx, .rdx, .r14, .r8, .r9, .r11] → t.gpr r = s.gpr r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   mem : Unch (s.gpr .rdi) [(cfg.sbase, slotsLen)] s.mem t.mem
@@ -583,7 +583,7 @@ theorem LKeep.trans {s t u : State} (h₁ : LKeep s t) (h₂ : LKeep t u) : LKee
   exact (h₁.mem.trans this).mono (by decide)
 
 theorem LKeep.of_skeep {rs : List Reg} {s t : State} (h : SKeep rs s t)
-    (hr : (rs.all fun r => [Reg.rax, .rcx, .rdx, .rbp, .r8, .r9, .r11].contains r) = true := by decide) :
+    (hr : (rs.all fun r => [Reg.rax, .rcx, .rdx, .r14, .r8, .r9, .r11].contains r) = true := by decide) :
     LKeep s t :=
   ⟨fun r h' => h.gpr r fun hin => h' (List.contains_iff_mem.mp (List.all_eq_true.mp hr r hin)), h.rd, h.wr,
     by rw [h.mem]; exact Unch.refl _ _ _⟩
@@ -642,13 +642,13 @@ theorem SKeep.qv {rs : List Reg} {s t : State} (h : SKeep rs s t) (r k : Nat) :
   unfold VG.Proof.Bignum.X86_64.Ifma.qv
   rw [e]
 
-/-- `rcx`, `rdx` and `rbp` at offsets of the working space. -/
+/-- `rcx`, `rdx` and `r14` at offsets of the working space. -/
 theorem ptr3_ok (s : State) {e z p : Nat} (he : e < 2 ^ 31) (hz : z < 2 ^ 31) (hp : p < 2 ^ 31) :
     WP isa (.block [.mov .rcx (.reg .rdi), .alu .add .rcx (.imm (BitVec.ofNat 32 e)),
       .mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 z)),
-      .mov .rbp (.reg .rdi), .alu .add .rbp (.imm (BitVec.ofNat 32 p))]) s fun t =>
+      .mov .r14 (.reg .rdi), .alu .add .r14 (.imm (BitVec.ofNat 32 p))]) s fun t =>
       (t.gpr .rcx = s.gpr .rdi + BitVec.ofNat 64 e ∧ t.gpr .rdx = s.gpr .rdi + BitVec.ofNat 64 z ∧
-        t.gpr .rbp = s.gpr .rdi + BitVec.ofNat 64 p) ∧ Keeps [.rcx, .rdx, .rbp] s t := by
+        t.gpr .r14 = s.gpr .rdi + BitVec.ofNat 64 p) ∧ Keeps [.rcx, .rdx, .r14] s t := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu, imm32_sext he, imm32_sext hz,
     imm32_sext hp, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, Option.map_some, Option.bind_some, ite_true, ite_false,
@@ -657,10 +657,10 @@ theorem ptr3_ok (s : State) {e z p : Nat} (he : e < 2 ^ 31) (hz : z < 2 ^ 31) (h
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2.1, hr.2.2, ite_false]
 
-/-- `rbp` moved on to the next entry's place. -/
+/-- `r14` moved on to the next entry's place. -/
 theorem add200_ok (s : State) :
-    WP isa (.block [.alu .add .rbp (.imm 200)]) s fun t =>
-      t.gpr .rbp = s.gpr .rbp + BitVec.ofNat 64 200 ∧ Keeps [.rbp] s t := by
+    WP isa (.block [.alu .add .r14 (.imm 200)]) s fun t =>
+      t.gpr .r14 = s.gpr .r14 + BitVec.ofNat 64 200 ∧ Keeps [.r14] s t := by
   obtain e : (200 : BitVec 32).signExtend 64 = BitVec.ofNat 64 200 := by decide
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu, e, RegUpd.gpr_setReg,
@@ -700,7 +700,7 @@ theorem decRax_ok (s : State) {j : Nat} (hj : 1 ≤ j) (hj' : j ≤ 7) (h : s.gp
 /-- What the table's code keeps: the registers but those it reads through, stores through and counts
 in, and memory but the vectors' slots and the entries. -/
 structure TKeep (base : Addr) (s t : State) : Prop where
-  gpr : ∀ r, r ∉ [Reg.rax, .rcx, .rdx, .rbp] → t.gpr r = s.gpr r
+  gpr : ∀ r, r ∉ [Reg.rax, .rcx, .rdx, .r14] → t.gpr r = s.gpr r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   mem : Unch base [(cfg.sbase, slotsLen), (TOFF, 1624)] s.mem t.mem
@@ -718,7 +718,7 @@ theorem TKeep.of_kept {base : Addr} {s t : State} (hdi : s.gpr .rdi = base) (k :
     exact this.mono fun _ hw => by rw [List.mem_singleton.mp hw]; exact List.mem_cons_self⟩
 
 theorem TKeep.of_skeep {base : Addr} {rs : List Reg} {s t : State} (k : SKeep rs s t)
-    (hr : (rs.all fun r => [Reg.rax, .rcx, .rdx, .rbp].contains r) = true := by decide) : TKeep base s t :=
+    (hr : (rs.all fun r => [Reg.rax, .rcx, .rdx, .r14].contains r) = true := by decide) : TKeep base s t :=
   ⟨fun r h' => k.gpr r fun hin => h' (List.contains_iff_mem.mp (List.all_eq_true.mp hr r hin)), k.rd, k.wr,
     by rw [k.mem]; exact Unch.refl _ _ _⟩
 
@@ -814,9 +814,9 @@ theorem envOK_ent {s t : State} (hB : EnvOK s (bndsOf regs10 entBT)) (h : RKeep 
 def entRegs : List (Nat × VReg) :=
   [(0, vreg 0), (32, vreg 1), (64, vreg 2), (96, vreg 3), (128, vreg 4), (160, vreg 5), (192, vreg 9)]
 
-/-- An entry's seven vectors stored where `rbp` is, at `o` of the working space. -/
+/-- An entry's seven vectors stored where `r14` is, at `o` of the working space. -/
 theorem storeEnt_ok {s : State} {base : Addr} {size o : Nat} (hs : Scr s base size)
-    (hp : s.gpr .rbp = base + BitVec.ofNat 64 o) (ho : o + 224 ≤ 8192) (hsize : 8192 ≤ size) :
+    (hp : s.gpr .r14 = base + BitVec.ofNat 64 o) (ho : o + 224 ≤ 8192) (hsize : 8192 ≤ size) :
     WP isa (.block storeEnt) s fun t =>
       t = { s with mem := t.mem } ∧ Unch base [(o, 224)] s.mem t.mem ∧
         (∀ i, i < 5 → ∀ k, k < 4 →
@@ -830,7 +830,7 @@ theorem storeEnt_ok {s : State} {base : Addr} {size o : Nat} (hs : Scr s base si
       simp only [entRegs, List.mem_cons, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     exact ⟨_, hs.wr, hs.contains (by omega_using [ho, hsize, this]) (by decide)⟩
-  refine WP.mono (evStores_ok .rbp base o entRegs s hp hin) fun t ht => ?_
+  refine WP.mono (evStores_ok .r14 base o entRegs s hp hin) fun t ht => ?_
   subst ht
   obtain hal : ∀ e ∈ entRegs.map fun e => (o + e.1, s.vy e.2), e.1 % 32 = o % 32 ∧ e.1 < 2 ^ 62 := by
     intro e he
@@ -849,14 +849,14 @@ theorem storeEnt_ok {s : State} {base : Addr} {size o : Nat} (hs : Scr s base si
   · exact wr32_read base hk _ s.mem hal hpw _ _ (by simp [entRegs])
   · exact wr32_read base (by decide) _ s.mem hal hpw _ _ (by simp [entRegs])
 
-/-- The entry in `ymm0`–`ymm9` stored where `rbp` is, at `TOFF + 200 a` of the working space, and `rbp`
+/-- The entry in `ymm0`–`ymm9` stored where `r14` is, at `TOFF + 200 a` of the working space, and `r14`
 at the next entry's place. -/
 theorem putEnt_ok {s : State} {base : Addr} {size a : Nat} (ha : a < 8) (hs : Scr s base size) (hc : Ctx par s)
-    (h10 : s.gpr .r10 = off base KB) (hp : s.gpr .rbp = off base (TOFF + 200 * a)) (hsize : 8192 ≤ size)
+    (h10 : s.gpr .r10 = off base KB) (hp : s.gpr .r14 = off base (TOFF + 200 * a)) (hsize : 8192 ≤ size)
     {P : AP (Fin pN)} (hE : EntOk (envOf s) (t5 0) (t5 5) P) :
     WP isa (.block putEnt) s fun t =>
       Ctx par t ∧ RKeep s t ∧ LEnt t.mem (off base (TOFF + 200 * a)) P ∧
-        t.gpr .rbp = off base (TOFF + 200 * (a + 1)) ∧ (∀ r, r ≠ .rbp → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧
+        t.gpr .r14 = off base (TOFF + 200 * (a + 1)) ∧ (∀ r, r ≠ .r14 → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧
         t.wr = s.wr ∧ Unch base [(TOFF + 200 * a, 224)] s.mem t.mem := by
   have hnw := hs.nowrap
   have hto : TOFF = 2752 := rfl
@@ -958,19 +958,19 @@ theorem tabQ_pts (hC : Law Cv) (hO : PrimeOrder Cv) (ha : AM3 Cv) {Q : Spec.Weie
     obtain e3 : 2 * (chainZ X Y k).z3 * 1 = (chainZ X Y k).z3 * 2 := by grind
     exact js.rescale hC (l := 2) (m := 1) two_ne one_ne e1 e2 e3
 
-/-- After entry `k` of the table of the point `(X, Y)`: the entries so far are kept as limbs, `rbp` is at
+/-- After entry `k` of the table of the point `(X, Y)`: the entries so far are kept as limbs, `r14` is at
 the next one's place, and the registers hold `2 Q` and `[2 k + 1] Q` with one `Z`. -/
 structure TabInv (base : Addr) (size : Nat) (X Y : Fin pN) (s₀ : State) (k : Nat) (t : State) : Prop where
   scr : Scr t base size
   ctx : Ctx par t
   env : EnvOK t (bndsOf regs20 tabBT)
   r10 : t.gpr .r10 = off base KB
-  rbp : t.gpr .rbp = off base (TOFF + 200 * (k + 1))
+  r14 : t.gpr .r14 = off base (TOFF + 200 * (k + 1))
   keep : TKeep base s₀ t
   tab : LTabN (tabQ X Y) (k + 1) t.mem base
   chain : ChainOk (envOf t) (t5 10) (t5 15) (chainZ X Y k)
 
-theorem tkeep_store {base : Addr} {s t : State} {a : Nat} (ha : a < 8) (hg : ∀ r, r ≠ .rbp → t.gpr r = s.gpr r)
+theorem tkeep_store {base : Addr} {s t : State} {a : Nat} (ha : a < 8) (hg : ∀ r, r ≠ .r14 → t.gpr r = s.gpr r)
     (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) (hu : Unch base [(TOFF + 200 * a, 224)] s.mem t.mem) :
     TKeep base s t :=
   ⟨fun r hr => hg r fun e => hr (by rw [e]; decide), hrd, hwr, hu.cover fun w hw => by
@@ -997,7 +997,7 @@ theorem tabStep_ok {X Y : Fin pN} {s₀ s : State} {base : Addr} {size k j : Nat
     exact ⟨zo.ent.ezz, zo.ent.ex, zo.ent.ez, zo.ent.ey, zo.ent.ezzz⟩
   rw [WP.block_append_iff]
   refine WP.mono (putEnt_ok (a := k + 1) (by omega_using [hk]) hsv hcv (by rw [kv.gpr]; exact h.r10)
-    (by rw [kv.gpr]; exact h.rbp) hsize hE) fun w ⟨hcw, rk, le, wp, wg, wrd, wwr, uw⟩ => ?_
+    (by rw [kv.gpr]; exact h.r14) hsize hE) fun w ⟨hcw, rk, le, wp, wg, wrd, wwr, uw⟩ => ?_
   obtain kvm : Unch base [(cfg.sbase, slotsLen)] s.mem v.mem := by
     have := kv.mem; rw [h.scr.rdi] at this; exact this
   obtain ks : TKeep base s w := (TKeep.of_kept h.scr.rdi kv).trans (tkeep_store (by omega_using [hk]) wg wrd wwr uw)
@@ -1010,7 +1010,7 @@ theorem tabStep_ok {X Y : Fin pN} {s₀ s : State} {base : Addr} {size k j : Nat
       rw [lim_other (by decide) (by decide) (by decide)] at hd; omega),
     envOK_skeep kt (by decide) (envOK_tab hBv rk),
     by rw [kt.gpr .r10 (by decide), wg _ (by decide), kv.gpr]; exact h.r10,
-    by rw [kt.gpr .rbp (by decide)]; exact wp, (h.keep.trans ks).trans (TKeep.of_skeep kt), fun a ha' => ?_, ?_⟩,
+    by rw [kt.gpr .r14 (by decide)]; exact wp, (h.keep.trans ks).trans (TKeep.of_skeep kt), fun a ha' => ?_, ?_⟩,
     tax⟩, tz⟩
   · rw [kt.mem]
     by_cases e : a = k + 1
@@ -1091,7 +1091,7 @@ theorem vtab_ok {c : Joint.Cfg} {s : State} {base : Addr} {size : Nat} (hs : Scr
         rw [List.mem_singleton] at hr; subst hr
         rw [lim_other (by decide) (by decide) (by decide)] at hd; omega),
       envOK_skeep ky (by decide) hBx, by rw [ky.gpr .r10 (by decide), kx.gpr, tg _ (by decide)]; exact v10,
-      by rw [ky.gpr .rbp (by decide), kx.gpr]; exact tp,
+      by rw [ky.gpr .r14 (by decide), kx.gpr]; exact tp,
       (kst.trans (TKeep.of_kept hst.rdi kx)).trans (TKeep.of_skeep ky), fun a ha' => ?_, ?_⟩
     · have ea : a = 0 := by omega_using [ha']
       subst ea
@@ -1179,7 +1179,7 @@ theorem qEntry_ok {s : State} {base : Addr} {size : Nat} {b : BitVec 8}
   obtain kb : ∀ neg : Bool, 32 * poolLit.idxOf (K4.lanes (if neg = true then 3 else 0)) + 32 ≤ 8 * par.cst.length := by
     decide +kernel
   -- what the blocks read through `r9` after the sign
-  have h9 (e : State) (ke : SKeep [.rax, .rcx, .rdx, .rbp, .r8, .r9] s e)
+  have h9 (e : State) (ke : SKeep [.rax, .rcx, .rdx, .r14, .r8, .r9] s e)
       (e9 : e.gpr .r9 = s.gpr .r10 +
         BitVec.ofNat 64 (32 * poolLit.idxOf (K4.lanes (if (!decide (b.toNat < 128)) = true then 3 else 0)))) (d : Nat)
       (hd : d + 32 ≤ 32) : InRegions (s.rd ++ s.wr) (e.gpr .r9 + BitVec.ofNat 64 d) 32 ∧
@@ -1191,7 +1191,7 @@ theorem qEntry_ok {s : State} {base : Addr} {size : Nat} {b : BitVec 8}
   apply WP.seq
   rw [WP.block_append_iff]
   refine WP.mono (WP.skeep rfl (entryT_ok u udi u8 ha ha')) fun e ⟨⟨ecx, edx⟩, ke⟩ => ?_
-  obtain kse : SKeep [.rax, .rcx, .rdx, .rbp, .r8, .r9] s e := (ku.mono (by decide)).trans (ke.mono (by decide))
+  obtain kse : SKeep [.rax, .rcx, .rdx, .r14, .r8, .r9] s e := (ku.mono (by decide)).trans (ke.mono (by decide))
   obtain e9 := (ke.gpr .r9 (by decide)).trans u9
   obtain hce : Ctx par e := by
     refine ctx_skeep hc kse (by decide) (by decide) fun r d hr hd => ?_

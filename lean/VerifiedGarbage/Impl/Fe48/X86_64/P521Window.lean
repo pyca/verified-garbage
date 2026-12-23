@@ -92,9 +92,10 @@ def limb (i : Nat) : List Instr :=
   [.mov .rax (.mem (at_ .rcx (S1 + e i / 8))), .shift .shl .rax (64 - w i - e i % 8), .shift .shr .rax (64 - w i),
     .store (at_ .rdx (SLOTS + 32 * i)) .rax]
 
-/-- The numbers at `S1`, …, `S4` into slot `SE`, and `r10` at the constants. -/
+/-- The numbers at `S1`, …, `S4` into slot `SE`, and `r10` at the constants, after `out` is copied from `xmm10` to
+`rsi`, where the vector code that follows keeps it. -/
 def toV : Prog isa := .call "vg_p521_limbs_ifma" <|
-  .seq (.block [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KB)), .mov .rcx (.reg .rdi), .mov .rdx (.reg .rdi), .mov32 .r8 (.imm 4)]) <|
+  .seq (.block [.movqR .rsi .xmm10, .mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KB)), .mov .rcx (.reg .rdi), .mov .rdx (.reg .rdi), .mov32 .r8 (.imm 4)]) <|
   .loop (.block ((List.range 11).flatMap limb ++ [.alu .add .rcx (.imm 72), .alu .add .rdx (.imm 8), .alu .sub .r8 (.imm 1)])) .ne
 
 /-- Limb `i` of lane `l` of slot `ST`. -/
@@ -107,14 +108,14 @@ def packE (l : Nat) : List Instr :=
     .mov .r11 (lm l 4), .mov .rax (.reg .r11), .shift .shl .rax 62, .shift .shr .r11 2, .alu .add .r10 (.reg .rax),
     .mov .r12 (lm l 6), .mov .r13 (.reg .r12), .shift .shl .r12 29, .shift .shr .r13 35,
     .mov .r14 (lm l 8), .mov .rax (.reg .r14), .shift .shl .rax 59, .shift .shr .r14 5, .alu .add .r13 (.reg .rax),
-    .mov .rbp (lm l 10), .shift .shl .rbp 17, .shift .shr .rbp 17, .mov .rbx (.reg .rbp), .shift .shl .rbp 26, .shift .shr .rbx 38]
+    .mov .rcx (lm l 10), .shift .shl .rcx 17, .shift .shr .rcx 17, .mov .rbx (.reg .rcx), .shift .shl .rcx 26, .shift .shr .rbx 38]
 def packO (l : Nat) : List Instr :=
   [.mov .r8 (lm l 1), .mov .r9 (.reg .r8), .shift .shl .r8 48, .shift .shr .r9 16, .mov .rax (lm l 10), .shift .shr .rax 47,
     .alu .add .r8 (.reg .rax), .mov .r10 (lm l 3), .shift .shl .r10 15, .mov .r11 (lm l 5), .mov .r12 (.reg .r11), .shift .shl .r11 45,
-    .shift .shr .r12 19, .mov .r13 (lm l 7), .shift .shl .r13 12, .mov .r14 (lm l 9), .mov .rbp (.reg .r14), .shift .shl .r14 43,
-    .shift .shr .rbp 21, .alu32 .xor .rbx (.reg .rbx)]
+    .shift .shr .r12 19, .mov .r13 (lm l 7), .shift .shl .r13 12, .mov .r14 (lm l 9), .mov .rcx (.reg .r14), .shift .shl .r14 43,
+    .shift .shr .rcx 21, .alu32 .xor .rbx (.reg .rbx)]
 
-def words9 : List Reg := [.r8, .r9, .r10, .r11, .r12, .r13, .r14, .rbp, .rbx]
+def words9 : List Reg := [.r8, .r9, .r10, .r11, .r12, .r13, .r14, .rcx, .rbx]
 
 /-- Lane `l` of slot `ST`, whose limbs are little above their bits, as two numbers below `p`. -/
 def pack (l a b : Nat) : List Instr := packE l ++ stores words9 a ++ packO l ++ stores words9 b
@@ -123,7 +124,7 @@ def pack (l a b : Nat) : List Instr := packE l ++ stores words9 a ++ packO l ++ 
 def save : List Instr := (List.range 11).map fun i => sts 11 SLOTS ST i i
 
 /-- The elements in `ymm0`–`ymm10`, but the last, each as the sum of a number in `R` and another, and a constant. -/
-def words : Prog isa := .call "vg_p521_words_ifma" <| .block (carI ++ save ++ ([.vop .vzeroupper] : List Instr) ++
+def words : Prog isa := .call "vg_p521_words_ifma" <| .block (carI ++ save ++ vzOut ++
   pack 0 RX B1 ++ pack 1 RY B2 ++ pack 2 RZ B3 ++ setConst 9 C2 (2 ^ 111))
 
 /-- Twice the elements, in Montgomery's form. -/
@@ -191,16 +192,24 @@ def digit : List Instr :=
 def neg : List Instr := limbs 11 [.evLoad (v 30) (at_ .r10 240)] fun i =>
   [lds 11 SLOTS 16 SE i, pxr 17, psb 17 17 16, bl 16 17 30, sts 11 SLOTS SE i 16]
 
+/-- The entry for the digit from the table to `SLOTS`: its first 320 bytes in ten 32-byte
+accumulators, then its last 32 in one, so that `xmm10`, where the curve functions keep their
+output's address (`setupWith`), stays out of the accumulators (`selAcc`). -/
+def selW : List Instr :=
+  selPassY SLOTS 16 352 10 (qY 20) ++ [.alu .add .rdx (.imm 320)] ++ selPassY (SLOTS + 320) 16 352 1 (qY 2) ++
+    [.alu .sub .rdx (.imm 320)]
+
 /-- Iteration `j = rbx - 1`: `R = 32 R + [d_j]P`. -/
 def step (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
-  .seq (.block (([.alu .sub .rbx (.imm 1)] : List Instr) ++ digit ++ selPassY SLOTS 16 352 11 (qY 22) ++ neg ++ load 11 SLOTS ++
+  .seq (.block (([.alu .sub .rbx (.imm 1)] : List Instr) ++ digit ++ selW ++ neg ++ load 11 SLOTS ++
     ([.mov32 .r11 (.imm 5)] : List Instr))) <|
   .seq (.loop (.seq (f "double" dbl) (.block [.alu .sub .r11 (.imm 1)])) .ne) <|
   .seq (f "add" add) (.block [.alu .test .rbx (.reg .rbx)])
 
-/-- `[k]P` into `R`, in projective coordinates, for the odd `k` at `KS`. -/
+/-- `[k]P` into `R`, in projective coordinates, for the odd `k` at `KS`; `out` back into `xmm10` from `rsi` before the
+first entry's products, and after the last vector code (`words`). -/
 def vwindow (M : Mod) (inv : Prog isa) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
-  .seq (vtab M inv 15 f) <| .seq (first M) <| .seq (.block (WinCfg.addConst 9 KS DG (2 ^ 525 - 1) ++ ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KB))] : List Instr))) <|
+  .seq (vtab M inv 15 f) <| .seq (.block [.xop (.movq .xmm10 .rsi)]) <| .seq (first M) <| .seq (.block (WinCfg.addConst 9 KS DG (2 ^ 525 - 1) ++ ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KB))] : List Instr))) <|
   .seq (.loop (step f) .ne) <| .seq (.block (out1 11 SLOTS)) <| .seq (toW M) <|
   fprogB M [.mul RX RX RZ, .mul S1 RZ RZ, .mul RZ S1 RZ]
 

@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubChecks
+public import VerifiedGarbage.Proof.Framework.X86_64.VecDst
+import VerifiedGarbage.Proof.Framework.X86_64.ZFrameBlock
 public import VerifiedGarbage.Proof.Framework.Taint
 public import VerifiedGarbage.Proof.Framework.SpTest
 public import VerifiedGarbage.Proof.Framework.RegSet
@@ -131,6 +133,30 @@ theorem noX_regs (τ : T) : (noX τ).regs = τ.regs := rfl
 def eraseX (τ : T) (d : XReg) : T := match τ with | ⟨rg, f, l, b, sl, lo, x, k⟩ => ⟨rg, f, l, b, sl, lo, x.erase d, k⟩
 
 theorem eraseX_eq (τ : T) (d : XReg) : eraseX τ d = { τ with xregs := τ.xregs.erase d } := rfl
+
+/-- After the AVX operation `o`: `vzeroupper` keeps every `xmm` register, an operation that writes
+one register (`VOp.dst?`) makes only it secret, and any other all of them. -/
+def vopT (τ : T) : VOp → T
+  | .vzeroupper => τ
+  | o => match o.dst? with
+    | some d => eraseX τ d
+    | none => noX τ
+
+theorem vopT_regs (τ : T) (o : VOp) : (vopT τ o).regs = τ.regs := by cases o <;> rfl
+
+theorem vopT_bases (τ : T) (o : VOp) : (vopT τ o).bases = τ.bases := by cases o <;> rfl
+
+theorem vopT_lens (τ : T) (o : VOp) : (vopT τ o).lens = τ.lens := by cases o <;> rfl
+
+theorem vopT_flags (τ : T) (o : VOp) : (vopT τ o).flags = τ.flags := by cases o <;> rfl
+
+theorem vopT_slots (τ : T) (o : VOp) : (vopT τ o).slots = τ.slots := by cases o <;> rfl
+
+theorem vopT_lo (τ : T) (o : VOp) : (vopT τ o).lo = τ.lo := by cases o <;> rfl
+
+theorem vopT_of_ne (τ : T) {o : VOp} (h : o ≠ .vzeroupper) :
+    vopT τ o = match o.dst? with | some d => eraseX τ d | none => noX τ := by
+  cases o <;> first | exact absurd rfl h | rfl
 
 theorem eraseX_regs (τ : T) (d : XReg) : (eraseX τ d).regs = τ.regs := rfl
 
@@ -402,12 +428,13 @@ def step (τ : T) : Instr → Option T
   | .movdquStore m _ => storeStep τ m 16 false
   | .xop (.movq d r) => some { τ with xregs := setX τ d (pub τ r) }
   | .xop op => some (eraseX τ op.dst)
-  | .vop _ => some (noX τ)
-  | .vmovdquLoad _ _ m | .vbroadcasti128 _ m | .vmovqLoad _ m | .vpbroadcastqLoad _ m | .vbinLoad _ _ _ _ m => if memPub τ m then some (noX τ) else none
+  | .vop o => some (vopT τ o)
+  | .vmovdquLoad _ d m | .vbroadcasti128 d m | .vmovqLoad d m | .vpbroadcastqLoad d m | .vbinLoad _ _ d _ m => if memPub τ m then some (eraseX τ d) else none
   -- Words of a table of constants: secret, as every vector register the
   -- analysis does not track. Its offset in the table is observed.
-  | .vmovdquTbl _ m .. | .vmovdqu32Tbl _ m .. => if idxPub τ m then some (noX τ) else none
-  | .movdquTbl _ m .. => if idxPub τ m then some (noX τ) else none
+  | .vmovdquTbl d m .. => if idxPub τ m then some (eraseX τ d) else none
+  | .vmovdqu32Tbl _ m .. => if idxPub τ m then some (noX τ) else none
+  | .movdquTbl d m .. => if idxPub τ m then some (eraseX τ d) else none
   | .vmovdquStore .l128 m _ => storeStep τ m 16 false
   | .vmovdquStore .l256 m _ => storeStep τ m 32 false
   | .zop _ => some (noX τ)
@@ -1055,6 +1082,29 @@ theorem Agree.withVec {τ : T} {s₁ s₂ : State} (ha : Agree τ s₁ s₂) (x�
       { s₂ with xmm := x₂, ymmHi := y₂, zmmHi := z₂ } :=
   noX_eq τ ▸ ha.keep ha.rf rfl rfl rfl rfl rfl rfl ha.wf₁.2 ha.wf₂.2 ha.lo noXr ha.kr
 
+/-- Changing only the vector registers, `xmm` register `d` and the upper lanes: the other
+public `xmm` registers stay public. -/
+theorem Agree.withVecErase {τ : T} {s₁ s₂ : State} (ha : Agree τ s₁ s₂) (d : XReg) (x₁ x₂ y₁ y₂ : XReg → BitVec 128)
+    (z₁ z₂ : XReg → BitVec 256) (h₁ : ∀ r, r ≠ d → x₁ r = s₁.xmm r) (h₂ : ∀ r, r ≠ d → x₂ r = s₂.xmm r) :
+    Agree (eraseX τ d) { s₁ with xmm := x₁, ymmHi := y₁, zmmHi := z₁ }
+      { s₂ with xmm := x₂, ymmHi := y₂, zmmHi := z₂ } :=
+  eraseX_eq τ d ▸ ha.keep ha.rf rfl rfl rfl rfl rfl rfl ha.wf₁.2 ha.wf₂.2 ha.lo (fun r hr => by
+    obtain ⟨hne, hr⟩ := RegSet.mem_erase.mp hr
+    show x₁ r = x₂ r
+    rw [h₁ r hne, h₂ r hne]; exact ha.xr r hr) ha.kr
+
+/-- `setV` of `d` in both states. -/
+theorem Agree.setV {τ : T} {s₁ s₂ : State} (ha : Agree τ s₁ s₂) (d : XReg) (l₁ l₂ : VLen)
+    (a₁ b₁ a₂ b₂ : BitVec 128) : Agree (eraseX τ d) (s₁.setV l₁ d a₁ b₁) (s₂.setV l₂ d a₂ b₂) :=
+  ha.withVecErase d _ _ _ _ _ _ (fun r hr => by simp only [hr, ite_false])
+    (fun r hr => by simp only [hr, ite_false])
+
+/-- Changing only the upper lanes of the vector registers. -/
+theorem Agree.withUpper {τ : T} {s₁ s₂ : State} (ha : Agree τ s₁ s₂) (y₁ y₂ : XReg → BitVec 128)
+    (z₁ z₂ : XReg → BitVec 256) :
+    Agree τ { s₁ with ymmHi := y₁, zmmHi := z₁ } { s₂ with ymmHi := y₂, zmmHi := z₂ } :=
+  ha.keep (τ' := τ) ha.rf rfl rfl rfl rfl rfl rfl ha.wf₁.2 ha.wf₂.2 ha.lo ha.xr ha.kr
+
 /-- Changing only the vector registers, `ymm16`–`ymm31` too. -/
 theorem Agree.withVecH {τ : T} {s₁ s₂ : State} (ha : Agree τ s₁ s₂)
     (x₁ x₂ y₁ y₂ : XReg → BitVec 128) (z₁ z₂ : XReg → BitVec 256) (h₁ h₂ u₁ u₂ : HReg → BitVec 256) :
@@ -1621,16 +1671,42 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     subst hs
     simp only [reduceExec, Option.some.injEq] at e₁ e₂
     subst e₁ e₂
-    rw [VOp.exec_eq op s₁, VOp.exec_eq op s₂]
-    exact ⟨rfl, ha.withVec _ _ _ _ _ _⟩
+    refine ⟨rfl, ?_⟩
+    by_cases hz : op = .vzeroupper
+    · subst hz
+      exact ha.withUpper _ _ _ _
+    rw [vopT_of_ne τ hz]
+    cases hd : op.dst? with
+    | none => rw [VOp.exec_eq op s₁, VOp.exec_eq op s₂]; exact ha.withVec _ _ _ _ _ _
+    | some d =>
+      obtain ⟨t₁, e₁, -, k₁⟩ := vecDst_ok (i := .vop op) hd s₁
+      obtain ⟨t₂, e₂, -, k₂⟩ := vecDst_ok (i := .vop op) hd s₂
+      simp only [reduceExec, Option.some.injEq] at e₁ e₂
+      rw [VOp.exec_eq op s₁, VOp.exec_eq op s₂]
+      refine ha.withVecErase d _ _ _ _ _ _ (fun r hr => ?_) (fun r hr => ?_)
+      · have k := k₁ r hr 0 (by decide)
+        rw [← e₁] at k
+        simpa only [State.zlane, State.lane, Nat.zero_lt_two, ite_true] using k
+      · have k := k₂ r hr 0 (by decide)
+        rw [← e₂] at k
+        simpa only [State.zlane, State.lane, Nat.zero_lt_two, ite_true] using k
   | vmovdquLoad len d m | vbinLoad _ len d _ m =>
     simp only [reduceStep] at hs
     split at hs <;> [skip; cases hs]
     rename_i hok; cases hs
     cases len <;> simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂ <;>
       obtain ⟨v₁, -, rfl⟩ := e₁ <;> obtain ⟨v₂, -, rfl⟩ := e₂ <;>
-      exact ⟨congrArg (fun a => [a]) (ha.ea hok), ha.withVec _ _ _ _ _ _⟩
-  | vmovdquTbl d m n ws | vmovdqu32Tbl d m n ws =>
+      exact ⟨congrArg (fun a => [a]) (ha.ea hok), ha.setV _ _ _ _ _ _ _⟩
+  | vmovdquTbl d m n ws =>
+    simp only [reduceStep] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hok; cases hs
+    simp only [reduceExec] at e₁ e₂
+    split at e₁ <;> [skip; cases e₁]
+    split at e₂ <;> [skip; cases e₂]
+    cases e₁; cases e₂
+    exact ⟨congrArg (fun a => [a]) (ha.off hok), ha.setV _ _ _ _ _ _ _⟩
+  | vmovdqu32Tbl d m n ws =>
     simp only [reduceStep] at hs
     split at hs <;> [skip; cases hs]
     rename_i hok; cases hs
@@ -1647,14 +1723,16 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     split at e₁ <;> [skip; cases e₁]
     split at e₂ <;> [skip; cases e₂]
     cases e₁; cases e₂
-    exact ⟨congrArg (fun a => [a]) (ha.off hok), ha.withXmm _ _⟩
+    exact ⟨congrArg (fun a => [a]) (ha.off hok),
+      ha.withXmmErase d _ _ (fun r hr => by simp only [hr, ite_false])
+        (fun r hr => by simp only [hr, ite_false])⟩
   | vbroadcasti128 d m | vmovqLoad d m | vpbroadcastqLoad d m =>
     simp only [reduceStep] at hs
     split at hs <;> [skip; cases hs]
     rename_i hok; cases hs
     simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨v₁, -, rfl⟩ := e₁; obtain ⟨v₂, -, rfl⟩ := e₂
-    exact ⟨congrArg (fun a => [a]) (ha.ea hok), ha.withVec _ _ _ _ _ _⟩
+    exact ⟨congrArg (fun a => [a]) (ha.ea hok), ha.setV _ _ _ _ _ _ _⟩
   | zop op =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
@@ -2799,10 +2877,11 @@ def stepK (τ : T) : Instr → Option T
   | .movdquStore m _ => storeStepK τ m 16 false
   | .xop (.movq d r) => some { τ with xregs := setXK τ d (pub τ r) }
   | .xop op => some (eraseX τ op.dst)
-  | .vop _ => some (noX τ)
-  | .vmovdquLoad _ _ m | .vbroadcasti128 _ m | .vmovqLoad _ m | .vpbroadcastqLoad _ m | .vbinLoad _ _ _ _ m => bif memPub τ m then some (noX τ) else none
-  | .vmovdquTbl _ m .. | .vmovdqu32Tbl _ m .. => bif idxPub τ m then some (noX τ) else none
-  | .movdquTbl _ m .. => bif idxPub τ m then some (noX τ) else none
+  | .vop o => some (vopT τ o)
+  | .vmovdquLoad _ d m | .vbroadcasti128 d m | .vmovqLoad d m | .vpbroadcastqLoad d m | .vbinLoad _ _ d _ m => bif memPub τ m then some (eraseX τ d) else none
+  | .vmovdquTbl d m .. => bif idxPub τ m then some (eraseX τ d) else none
+  | .vmovdqu32Tbl _ m .. => bif idxPub τ m then some (noX τ) else none
+  | .movdquTbl d m .. => bif idxPub τ m then some (eraseX τ d) else none
   | .vmovdquStore .l128 m _ => storeStepK τ m 16 false
   | .vmovdquStore .l256 m _ => storeStepK τ m 32 false
   | .zop _ => some (noX τ)
@@ -3118,11 +3197,12 @@ def stepKDFn : Instr → Step
   | .movdquLoad d m => ⟨fun τ => bif memPub τ m then some (eraseX τ d) else none⟩
   | .movdquStore m _ => ⟨fun τ => storeStepKD τ m 16 false⟩
   | .xop op => xopStepFn op
-  | .vop _ => ⟨fun τ => some (noX τ)⟩
-  | .vmovdquLoad _ _ m | .vbroadcasti128 _ m | .vmovqLoad _ m | .vpbroadcastqLoad _ m | .vbinLoad _ _ _ _ m =>
-    ⟨fun τ => bif memPub τ m then some (noX τ) else none⟩
-  | .vmovdquTbl _ m .. | .vmovdqu32Tbl _ m .. => ⟨fun τ => bif idxPub τ m then some (noX τ) else none⟩
-  | .movdquTbl _ m .. => ⟨fun τ => bif idxPub τ m then some (noX τ) else none⟩
+  | .vop o => ⟨fun τ => some (vopT τ o)⟩
+  | .vmovdquLoad _ d m | .vbroadcasti128 d m | .vmovqLoad d m | .vpbroadcastqLoad d m | .vbinLoad _ _ d _ m =>
+    ⟨fun τ => bif memPub τ m then some (eraseX τ d) else none⟩
+  | .vmovdquTbl d m .. => ⟨fun τ => bif idxPub τ m then some (eraseX τ d) else none⟩
+  | .vmovdqu32Tbl _ m .. => ⟨fun τ => bif idxPub τ m then some (noX τ) else none⟩
+  | .movdquTbl d m .. => ⟨fun τ => bif idxPub τ m then some (eraseX τ d) else none⟩
   | .vmovdquStore .l128 m _ => ⟨fun τ => storeStepKD τ m 16 false⟩
   | .vmovdquStore .l256 m _ => ⟨fun τ => storeStepKD τ m 32 false⟩
   | .zop _ => ⟨fun τ => some (noX τ)⟩

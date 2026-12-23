@@ -153,7 +153,6 @@ vg_ec_brainpoolp384r1_public_key:
 	mov rdx, QWORD PTR [rdi+1640]
 	sbb rdx, QWORD PTR [rdi+152]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+1600]
 	or rdx, QWORD PTR [rdi+1608]
 	or rdx, QWORD PTR [rdi+1616]
@@ -163,7 +162,7 @@ vg_ec_brainpoolp384r1_public_key:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+2176]
 	and rax, rdx
 	mov QWORD PTR [rdi+2176], rax
@@ -179,6 +178,7 @@ vg_ec_brainpoolp384r1_public_key:
 	mov rax, QWORD PTR [rdi+2176]
 	and rax, rdx
 	mov QWORD PTR [rdi+2176], rax
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+2176]
 	mov eax, 4
 	and rax, rcx

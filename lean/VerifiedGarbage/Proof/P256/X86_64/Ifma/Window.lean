@@ -167,7 +167,7 @@ theorem VBase.unch {c : Joint.Cfg} {base T : Addr} {size u v : Nat} {G Q : Point
 /-- What the vectors' code keeps: the registers but its own, and memory but the vectors' part of the
 working space. -/
 structure WKeep (base : Addr) (s t : State) : Prop where
-  gpr : ∀ r, r ∉ [Reg.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .rbx] → t.gpr r = s.gpr r
+  gpr : ∀ r, r ∉ [Reg.rax, .rcx, .rdx, .r14, .r8, .r9, .r10, .r11, .r12, .rbx] → t.gpr r = s.gpr r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   mem : Unch base vW s.mem t.mem
@@ -513,7 +513,7 @@ theorem packLaneAt_ok {M : Mod} {s : State} {base : Addr} {size m sl : Nat} (hs 
         (s.mem.readW (base + BitVec.ofNat 64 (sl + 32 * 2 + 8 * l)) 64).toInt
         (s.mem.readW (base + BitVec.ofNat 64 (sl + 32 * 3 + 8 * l)) 64).toInt
         (s.mem.readW (base + BitVec.ofNat 64 (sl + 32 * 4 + 8 * l)) 64).toInt).toNat % m ∧
-      KeepRegs [.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12] s t ∧ Outside base dst 32 s.mem t.mem := by
+      KeepRegs [.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12] s t ∧ Outside base dst 32 s.mem t.mem := by
   have hdi := hs.rdi
   obtain ⟨c0, b0⟩ := toNat_of_toInt _ (hw 0 (by decide)).1 (hw 0 (by decide)).2
   obtain ⟨c1, b1⟩ := toNat_of_toInt _ (hw 1 (by decide)).1 (hw 1 (by decide)).2
@@ -565,7 +565,7 @@ theorem packLane_ok {M : Mod} {s : State} {base : Addr} {size m : Nat} (hs : Scr
     {l dst : Nat} (hl : l < 4) (hdst : dst + 32 ≤ size) {x : Fin pN} (hc : Car (envOf s) l sl5 x) :
     WP isa (.block (packLane M l dst)) s fun t =>
       wordsVal t.mem base dst 4 = (vI (envOf s) l sl5).toNat % m ∧
-      KeepRegs [.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12] s t ∧ Outside base dst 32 s.mem t.mem := by
+      KeepRegs [.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12] s t ∧ Outside base dst 32 s.mem t.mem := by
   have hdi := hs.rdi
   have key (i : Nat) (hi : i < 5) :
       (0 ≤ (s.mem.readW (base + BitVec.ofNat 64 (SL + 32 * i + 8 * l)) 64).toInt ∧
@@ -619,7 +619,7 @@ theorem toM_car {E : Env} {k : Nat} {v : F5 T} {x : Fin pN} (cc : Nat)
   grind
 
 theorem pk_regs {n : Nat} (hn : n = 4) :
-    ∀ r ∈ [Reg.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12], r ∈ clob n := by
+    ∀ r ∈ [Reg.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12], r ∈ clob n := by
   subst hn; decide
 
 theorem jointWork_R (c : Joint.Cfg) : ∀ x ∈ jacCoords c.K.R, x ∈ jointWork c := by
@@ -808,7 +808,7 @@ structure VFrame (c : Joint.Cfg) (base : Addr) (s w : State) : Prop where
   mem : Unch base (vW ++ ((jacCoords c.K.R).map (·, 8 * c.K.M.n) ++ [(c.K.M.tmp, 8 * c.K.M.n)])) s.mem w.mem
 
 theorem vk_regs {n : Nat} (hn : n = 4) :
-    ∀ r ∈ [Reg.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .rbx], r ∈ Reg.rbx :: clob n := by
+    ∀ r ∈ [Reg.rax, .rcx, .rdx, .r14, .r8, .r9, .r10, .r11, .r12, .rbx], r ∈ Reg.rbx :: clob n := by
   subst hn; decide
 
 theorem car3_congr {s t : State} (h : ∀ i, i < 5 → ∀ k, (envOf t).m .rdi (slotOff i) k = (envOf s).m .rdi (slotOff i) k)

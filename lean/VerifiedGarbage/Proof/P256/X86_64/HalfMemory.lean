@@ -63,9 +63,9 @@ theorem half_shift_value (a b c d e : BitVec 64) (he : e.toNat < 2) :
 
 theorem half_mask_ok (s : State) :
     WP isa (.block Half.mask) s fun t =>
-      val4 (t.gpr .rcx) (t.gpr .rdx) 0 (t.gpr .rbp) =
+      val4 (t.gpr .rcx) (t.gpr .rdx) 0 (t.gpr .rsi) =
         Spec.P256.p * ((s.gpr .r8).toNat%2) ∧ t.gpr .r12=0 ∧
-      Keeps [.rax,.rcx,.rdx,.rbp,.r12] s t := by
+      Keeps [.rax,.rcx,.rdx,.rsi,.r12] s t := by
   apply WP.of_runBlock
   simp only [Half.mask,runBlock_cons,runStep_some,runBlock_nil,exec,execAlu,execAlu32_xor_self,execShift,
     readSrc,Option.map_some,Option.bind_some,
@@ -104,10 +104,10 @@ theorem half_add_ok (s : State) (hz : s.gpr .r12=0) :
     WP isa (.block Half.add) s fun t =>
       nafVal5 (t.gpr .r8) (t.gpr .r9) (t.gpr .r10) (t.gpr .r11) (t.gpr .r12)=
         val4 (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11) +
-        val4 (s.gpr .rcx) (s.gpr .rdx) 0 (s.gpr .rbp) ∧
+        val4 (s.gpr .rcx) (s.gpr .rdx) 0 (s.gpr .rsi) ∧
       (t.gpr .r12).toNat<2 ∧ Keeps [.r8,.r9,.r10,.r11,.r12] s t := by
   have h := chain_add (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11)
-    (s.gpr .rcx) (s.gpr .rdx) 0 (s.gpr .rbp)
+    (s.gpr .rcx) (s.gpr .rdx) 0 (s.gpr .rsi)
   apply WP.of_runBlock
   simp only [Half.add,runBlock_cons,runStep_some,runBlock_nil,exec,execAlu,
     readSrc,Option.map_some,Option.bind_some,
@@ -129,7 +129,7 @@ theorem half_core_ok (s : State) :
     WP isa (.block (Half.mask ++ Half.add ++ Half.shift)) s fun t =>
       val4 (t.gpr .r8) (t.gpr .r9) (t.gpr .r10) (t.gpr .r11)=
         halfValue (val4 (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11)) ∧
-      Keeps [.rax,.rcx,.rdx,.rbp,.r8,.r9,.r10,.r11,.r12] s t := by
+      Keeps [.rax,.rcx,.rdx,.rsi,.r8,.r9,.r10,.r11,.r12] s t := by
   rw [List.append_assoc,WP.block_append_iff]
   refine WP.mono (half_mask_ok s) fun u ⟨hu,hz,ku⟩ => ?_
   rw [WP.block_append_iff]
@@ -137,7 +137,7 @@ theorem half_core_ok (s : State) :
   refine WP.mono (half_shift_ok v he) fun t ⟨ht,kt⟩ => ?_
   refine ⟨?_,(ku.mono (by regions_sub)).trans ((kv.mono (by regions_sub)).trans (kt.mono (by regions_sub)))⟩
   rw [ht,hv,hu]
-  have e (r : Reg) (hr : r∉[.rax,.rcx,.rdx,.rbp,.r12]) : u.gpr r=s.gpr r := ku.1 r hr
+  have e (r : Reg) (hr : r∉[.rax,.rcx,.rdx,.rsi,.r12]) : u.gpr r=s.gpr r := ku.1 r hr
   rw [e .r8 (by decide),e .r9 (by decide),e .r10 (by decide),e .r11 (by decide)]
   simp only [halfValue,half_lowbit]
 
@@ -169,7 +169,7 @@ theorem half_ok {s : State} {base : Addr} {size a o : Nat}
       wordsVal t.mem base o 4 = halfValue (wordsVal s.mem base a 4) ∧
       wordsVal t.mem base o 4 < Spec.P256.p ∧
       (2*wordsVal t.mem base o 4)%Spec.P256.p=wordsVal s.mem base a 4 ∧
-      KeepRegs [.rax,.rcx,.rdx,.rbp,.r8,.r9,.r10,.r11,.r12] s t ∧
+      KeepRegs [.rax,.rcx,.rdx,.rsi,.r8,.r9,.r10,.r11,.r12] s t ∧
       Outside base o 32 s.mem t.mem := by
   rw [half,show (loads [.r8,.r9,.r10,.r11] a ++ Half.mask ++ Half.add ++ Half.shift ++
       stores [.r8,.r9,.r10,.r11] o) = loads [.r8,.r9,.r10,.r11] a ++

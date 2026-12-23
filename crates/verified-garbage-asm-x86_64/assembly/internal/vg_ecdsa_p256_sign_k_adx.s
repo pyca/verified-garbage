@@ -35,7 +35,7 @@ vg_ecdsa_p256_sign_k_adx:
 	mov QWORD PTR [rdi+1048], rax
 	call {vg_inv4}
 	mov rdx, QWORD PTR [rdi+512]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r9, r8, QWORD PTR [rdi+992]
 	mulx r10, rax, QWORD PTR [rdi+1000]
 	adcx r9, rax
@@ -43,9 +43,9 @@ vg_ecdsa_p256_sign_k_adx:
 	adcx r10, rax
 	mulx r12, rax, QWORD PTR [rdi+1016]
 	adcx r11, rax
-	adcx r12, rbp
+	adcx r12, rsi
 	mov rdx, QWORD PTR [rdi+520]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+992]
 	adox r9, rax
 	adcx r10, rcx
@@ -57,10 +57,10 @@ vg_ecdsa_p256_sign_k_adx:
 	adcx r12, rcx
 	mulx r13, rax, QWORD PTR [rdi+1016]
 	adox r12, rax
-	adcx r13, rbp
-	adox r13, rbp
+	adcx r13, rsi
+	adox r13, rsi
 	mov rdx, QWORD PTR [rdi+528]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+992]
 	adox r10, rax
 	adcx r11, rcx
@@ -72,10 +72,10 @@ vg_ecdsa_p256_sign_k_adx:
 	adcx r13, rcx
 	mulx r14, rax, QWORD PTR [rdi+1016]
 	adox r13, rax
-	adcx r14, rbp
-	adox r14, rbp
+	adcx r14, rsi
+	adox r14, rsi
 	mov rdx, QWORD PTR [rdi+536]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+992]
 	adox r11, rax
 	adcx r12, rcx
@@ -87,50 +87,50 @@ vg_ecdsa_p256_sign_k_adx:
 	adcx r14, rcx
 	mulx r15, rax, QWORD PTR [rdi+1016]
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov rdx, r8
 	mov rax, r8
 	shl rax, 32
-	mov rbp, r8
-	shr rbp, 32
+	mov rsi, r8
+	shr rsi, 32
 	movabs rcx, -4294967295
 	mulx r8, rcx, rcx
 	add r9, rax
-	adc r10, rbp
+	adc r10, rsi
 	adc r11, rcx
 	adc r8, 0
 	mov rdx, r9
 	mov rax, r9
 	shl rax, 32
-	mov rbp, r9
-	shr rbp, 32
+	mov rsi, r9
+	shr rsi, 32
 	movabs rcx, -4294967295
 	mulx r9, rcx, rcx
 	add r10, rax
-	adc r11, rbp
+	adc r11, rsi
 	adc r8, rcx
 	adc r9, 0
 	mov rdx, r10
 	mov rax, r10
 	shl rax, 32
-	mov rbp, r10
-	shr rbp, 32
+	mov rsi, r10
+	shr rsi, 32
 	movabs rcx, -4294967295
 	mulx r10, rcx, rcx
 	add r11, rax
-	adc r8, rbp
+	adc r8, rsi
 	adc r9, rcx
 	adc r10, 0
 	mov rdx, r11
 	mov rax, r11
 	shl rax, 32
-	mov rbp, r11
-	shr rbp, 32
+	mov rsi, r11
+	shr rsi, 32
 	movabs rcx, -4294967295
 	mulx r11, rcx, rcx
 	add r8, rax
-	adc r9, rbp
+	adc r9, rsi
 	adc r10, rcx
 	adc r11, 0
 	add r12, r8
@@ -145,19 +145,19 @@ vg_ecdsa_p256_sign_k_adx:
 	sbb rcx, QWORD PTR [rdi+72]
 	mov rdx, r14
 	sbb rdx, QWORD PTR [rdi+80]
-	mov rbp, r15
-	sbb rbp, QWORD PTR [rdi+88]
+	mov rsi, r15
+	sbb rsi, QWORD PTR [rdi+88]
 	sbb r8, 0
 	cmovae r12, rax
 	cmovae r13, rcx
 	cmovae r14, rdx
-	cmovae r15, rbp
+	cmovae r15, rsi
 	mov QWORD PTR [rdi+1152], r12
 	mov QWORD PTR [rdi+1160], r13
 	mov QWORD PTR [rdi+1168], r14
 	mov QWORD PTR [rdi+1176], r15
 	mov rdx, QWORD PTR [rdi+1152]
-	xor ebp, ebp
+	xor esi, esi
 	mulx r9, r8, QWORD PTR [rdi+192]
 	mulx r10, rax, QWORD PTR [rdi+200]
 	adcx r9, rax
@@ -165,9 +165,9 @@ vg_ecdsa_p256_sign_k_adx:
 	adcx r10, rax
 	mulx r12, rax, QWORD PTR [rdi+216]
 	adcx r11, rax
-	adcx r12, rbp
+	adcx r12, rsi
 	mov rdx, QWORD PTR [rdi+1160]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+192]
 	adox r9, rax
 	adcx r10, rcx
@@ -179,10 +179,10 @@ vg_ecdsa_p256_sign_k_adx:
 	adcx r12, rcx
 	mulx r13, rax, QWORD PTR [rdi+216]
 	adox r12, rax
-	adcx r13, rbp
-	adox r13, rbp
+	adcx r13, rsi
+	adox r13, rsi
 	mov rdx, QWORD PTR [rdi+1168]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+192]
 	adox r10, rax
 	adcx r11, rcx
@@ -194,10 +194,10 @@ vg_ecdsa_p256_sign_k_adx:
 	adcx r13, rcx
 	mulx r14, rax, QWORD PTR [rdi+216]
 	adox r13, rax
-	adcx r14, rbp
-	adox r14, rbp
+	adcx r14, rsi
+	adox r14, rsi
 	mov rdx, QWORD PTR [rdi+1176]
-	xor ebp, ebp
+	xor esi, esi
 	mulx rcx, rax, QWORD PTR [rdi+192]
 	adox r11, rax
 	adcx r12, rcx
@@ -209,50 +209,50 @@ vg_ecdsa_p256_sign_k_adx:
 	adcx r14, rcx
 	mulx r15, rax, QWORD PTR [rdi+216]
 	adox r14, rax
-	adcx r15, rbp
-	adox r15, rbp
+	adcx r15, rsi
+	adox r15, rsi
 	mov rdx, r8
 	mov rax, r8
 	shl rax, 32
-	mov rbp, r8
-	shr rbp, 32
+	mov rsi, r8
+	shr rsi, 32
 	movabs rcx, -4294967295
 	mulx r8, rcx, rcx
 	add r9, rax
-	adc r10, rbp
+	adc r10, rsi
 	adc r11, rcx
 	adc r8, 0
 	mov rdx, r9
 	mov rax, r9
 	shl rax, 32
-	mov rbp, r9
-	shr rbp, 32
+	mov rsi, r9
+	shr rsi, 32
 	movabs rcx, -4294967295
 	mulx r9, rcx, rcx
 	add r10, rax
-	adc r11, rbp
+	adc r11, rsi
 	adc r8, rcx
 	adc r9, 0
 	mov rdx, r10
 	mov rax, r10
 	shl rax, 32
-	mov rbp, r10
-	shr rbp, 32
+	mov rsi, r10
+	shr rsi, 32
 	movabs rcx, -4294967295
 	mulx r10, rcx, rcx
 	add r11, rax
-	adc r8, rbp
+	adc r8, rsi
 	adc r9, rcx
 	adc r10, 0
 	mov rdx, r11
 	mov rax, r11
 	shl rax, 32
-	mov rbp, r11
-	shr rbp, 32
+	mov rsi, r11
+	shr rsi, 32
 	movabs rcx, -4294967295
 	mulx r11, rcx, rcx
 	add r8, rax
-	adc r9, rbp
+	adc r9, rsi
 	adc r10, rcx
 	adc r11, 0
 	add r12, r8
@@ -267,13 +267,13 @@ vg_ecdsa_p256_sign_k_adx:
 	sbb rcx, QWORD PTR [rdi+72]
 	mov rdx, r14
 	sbb rdx, QWORD PTR [rdi+80]
-	mov rbp, r15
-	sbb rbp, QWORD PTR [rdi+88]
+	mov rsi, r15
+	sbb rsi, QWORD PTR [rdi+88]
 	sbb r8, 0
 	cmovae r12, rax
 	cmovae r13, rcx
 	cmovae r14, rdx
-	cmovae r15, rbp
+	cmovae r15, rsi
 	mov QWORD PTR [rdi+1184], r12
 	mov QWORD PTR [rdi+1192], r13
 	mov QWORD PTR [rdi+1200], r14
@@ -294,13 +294,13 @@ vg_ecdsa_p256_sign_k_adx:
 	sbb rcx, QWORD PTR [rdi+104]
 	mov rdx, r10
 	sbb rdx, QWORD PTR [rdi+112]
-	mov rbp, r11
-	sbb rbp, QWORD PTR [rdi+120]
+	mov rsi, r11
+	sbb rsi, QWORD PTR [rdi+120]
 	sbb r12, 0
 	cmovae r8, rax
 	cmovae r9, rcx
 	cmovae r10, rdx
-	cmovae r11, rbp
+	cmovae r11, rsi
 	mov QWORD PTR [rdi+1216], r8
 	mov QWORD PTR [rdi+1224], r9
 	mov QWORD PTR [rdi+1232], r10
@@ -321,7 +321,6 @@ vg_ecdsa_p256_sign_k_adx:
 	mov rdx, QWORD PTR [rdi+1112]
 	sbb rdx, QWORD PTR [rdi+120]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+1088]
 	or rdx, QWORD PTR [rdi+1096]
 	or rdx, QWORD PTR [rdi+1104]
@@ -329,7 +328,7 @@ vg_ecdsa_p256_sign_k_adx:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+1472]
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
@@ -342,7 +341,6 @@ vg_ecdsa_p256_sign_k_adx:
 	mov rdx, QWORD PTR [rdi+1080]
 	sbb rdx, QWORD PTR [rdi+120]
 	sbb rax, rax
-	mov rbp, rax
 	mov rdx, QWORD PTR [rdi+1056]
 	or rdx, QWORD PTR [rdi+1064]
 	or rdx, QWORD PTR [rdi+1072]
@@ -350,7 +348,7 @@ vg_ecdsa_p256_sign_k_adx:
 	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
-	and rdx, rbp
+	and rdx, rax
 	mov rax, QWORD PTR [rdi+1472]
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
@@ -435,13 +433,13 @@ vg_ecdsa_p256_sign_k_adx:
 	sbb rcx, QWORD PTR [rdi+104]
 	mov rdx, r10
 	sbb rdx, QWORD PTR [rdi+112]
-	mov rbp, r11
-	sbb rbp, QWORD PTR [rdi+120]
+	mov rsi, r11
+	sbb rsi, QWORD PTR [rdi+120]
 	sbb r12, 0
 	cmovae r8, rax
 	cmovae r9, rcx
 	cmovae r10, rdx
-	cmovae r11, rbp
+	cmovae r11, rsi
 	mov QWORD PTR [rdi+1376], r8
 	mov QWORD PTR [rdi+1384], r9
 	mov QWORD PTR [rdi+1392], r10
@@ -470,6 +468,7 @@ vg_ecdsa_p256_sign_k_adx:
 	mov rax, QWORD PTR [rdi+1472]
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+1472]
 	mov rax, QWORD PTR [rdi+1216]
 	and rax, rcx

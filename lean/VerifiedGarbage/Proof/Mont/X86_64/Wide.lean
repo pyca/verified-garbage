@@ -54,38 +54,38 @@ theorem storeReg_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
 
 /-! ## Multiply-accumulate into memory -/
 
-/-- `[t] + 2⁶⁴ rbp' = [t] + rbp + rcx · [d]`, through `r8`. -/
+/-- `[t] + 2⁶⁴ rsi' = [t] + rsi + rcx · [d]`, through `r8`. -/
 theorem memStep_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {t d : Nat}
     (ht : t + 8 ≤ size) (hd : d + 8 ≤ size) :
     WP isa (.block (memStep t (.mem (sc d)))) s fun s' =>
-      (word s'.mem base t).toNat + 2 ^ 64 * (s'.gpr .rbp).toNat =
-        (word s.mem base t).toNat + (s.gpr .rbp).toNat + (s.gpr .rcx).toNat * (word s.mem base d).toNat ∧
+      (word s'.mem base t).toNat + 2 ^ 64 * (s'.gpr .rsi).toNat =
+        (word s.mem base t).toNat + (s.gpr .rsi).toNat + (s.gpr .rcx).toNat * (word s.mem base d).toNat ∧
       s'.mem = s.mem.writeW (off base t) (word s'.mem base t) ∧
-      KeepRegs [.r8, .rbp, .rax, .rdx] s s' := by
+      KeepRegs [.r8, .rsi, .rax, .rdx] s s' := by
   rw [memStep, List.cons_append, ← List.singleton_append, WP.block_append_iff]
   refine WP.mono (movMem_ok hs .r8 ht) fun s₁ ⟨l₁, _, k₁⟩ => ?_
   have hs₁ := hs.of_keeps k₁ (by decide)
   rw [WP.block_append_iff]
   have hsrc : readSrc s₁ (.mem (sc d)) = some (word s.mem base d) := by
     rw [readSrc_sc hs₁ hd, k₁.2.1]
-  refine WP.mono (mulStep_ok s₁ hsrc (t := .r8) (c := .rbp) (ai := .rcx) (by decide) (by decide)
+  refine WP.mono (mulStep_ok s₁ hsrc (t := .r8) (c := .rsi) (ai := .rcx) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide)) fun s₂ ⟨e₂, k₂⟩ => ?_
   have hs₂ := hs₁.of_keeps k₂ (by decide)
   refine WP.mono (storeReg_ok hs₂ .r8 ht) fun s₃ ⟨m₃, g₃, _, k₃⟩ => ?_
   have hw : word s₃.mem base t = s₂.gpr .r8 := by rw [m₃, word_writeW_self]
   have hm₂ : s₂.mem = s.mem := by rw [k₂.2.1, k₁.2.1]
   refine ⟨?_, by rw [hw, m₃, hm₂], ?_⟩
-  · rw [hw, g₃, e₂, l₁, k₁.1 .rbp (by decide), k₁.1 .rcx (by decide)]
+  · rw [hw, g₃, e₂, l₁, k₁.1 .rsi (by decide), k₁.1 .rcx (by decide)]
   · exact (((Keeps.regs k₁).mono (by sub_regs')).trans ((Keeps.regs k₂).mono (by sub_regs'))).trans
       (k₃.mono (by sub_regs'))
 
-/-- `k` words at `t` `+= rcx · [d]` with the carry word `rbp` in and out. -/
+/-- `k` words at `t` `+= rcx · [d]` with the carry word `rsi` in and out. -/
 theorem memSteps_ok {size : Nat} : ∀ (k : Nat) {s : State} {base : Addr} {t d : Nat},
     Scr s base size → t + 8 * k ≤ size → d + 8 * k ≤ size → (d + 8 * k ≤ t ∨ t + 8 * k ≤ d) →
     WP isa (.block (memSteps k t d)) s fun s' =>
-      wordsVal s'.mem base t k + 2 ^ (64 * k) * (s'.gpr .rbp).toNat =
-        wordsVal s.mem base t k + (s.gpr .rbp).toNat + (s.gpr .rcx).toNat * wordsVal s.mem base d k ∧
-      KeepRegs [.r8, .rbp, .rax, .rdx] s s' ∧ Outside base t (8 * k) s.mem s'.mem
+      wordsVal s'.mem base t k + 2 ^ (64 * k) * (s'.gpr .rsi).toNat =
+        wordsVal s.mem base t k + (s.gpr .rsi).toNat + (s.gpr .rcx).toNat * wordsVal s.mem base d k ∧
+      KeepRegs [.r8, .rsi, .rax, .rdx] s s' ∧ Outside base t (8 * k) s.mem s'.mem
   | 0, s, _, _, _, _, _, _, _ => WP.block_nil ⟨by simp [wordsVal], ⟨fun _ _ => rfl, rfl, rfl⟩,
       Outside.refl _ _ _ _⟩
   | k + 1, s, base, t, d, hs, ht, hd, hsep => by
@@ -110,8 +110,8 @@ theorem memSteps_ok {size : Nat} : ∀ (k : Nat) {s : State} {base : Addr} {t d 
         (s.gpr .rcx).toNat * (word s.mem base d).toNat +
           2 ^ 64 * ((s.gpr .rcx).toNat * wordsVal s.mem base (d + 8) k) := by
       rw [Nat.mul_add, Nat.mul_left_comm]
-    have h2 : 2 ^ 64 * 2 ^ (64 * k) * (s₂.gpr .rbp).toNat =
-        2 ^ 64 * (2 ^ (64 * k) * (s₂.gpr .rbp).toNat) := Nat.mul_assoc _ _ _
+    have h2 : 2 ^ 64 * 2 ^ (64 * k) * (s₂.gpr .rsi).toNat =
+        2 ^ 64 * (2 ^ (64 * k) * (s₂.gpr .rsi).toNat) := Nat.mul_assoc _ _ _
     rw [h1, h2]
     omega_arith
 
@@ -119,13 +119,13 @@ theorem memSteps_ok {size : Nat} : ∀ (k : Nat) {s : State} {base : Addr} {t d 
 theorem memRow_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {k t d : Nat}
     (ht : t + 8 * k ≤ size) (hd : d + 8 * k ≤ size) (hsep : d + 8 * k ≤ t ∨ t + 8 * k ≤ d) :
     WP isa (.block (memRow k t d)) s fun s' =>
-      wordsVal s'.mem base t k + 2 ^ (64 * k) * (s'.gpr .rbp).toNat =
+      wordsVal s'.mem base t k + 2 ^ (64 * k) * (s'.gpr .rsi).toNat =
         wordsVal s.mem base t k + (s.gpr .rcx).toNat * wordsVal s.mem base d k ∧
-      KeepRegs [.r8, .rbp, .rax, .rdx] s s' ∧ Outside base t (8 * k) s.mem s'.mem := by
+      KeepRegs [.r8, .rsi, .rax, .rdx] s s' ∧ Outside base t (8 * k) s.mem s'.mem := by
   rw [memRow, ← List.singleton_append, WP.block_append_iff]
-  refine WP.mono (zeros_ok s [.rbp]) fun s₁ ⟨z₁, k₁⟩ => ?_
+  refine WP.mono (zeros_ok s [.rsi]) fun s₁ ⟨z₁, k₁⟩ => ?_
   refine WP.mono (memSteps_ok k (hs.of_keeps k₁ (by decide)) ht hd hsep) fun s₂ ⟨e₂, k₂, O₂⟩ => ?_
-  rw [z₁ .rbp (by simp), k₁.2.1, k₁.1 .rcx (by decide)] at e₂
+  rw [z₁ .rsi (by simp), k₁.2.1, k₁.1 .rcx (by decide)] at e₂
   exact ⟨by simpa using e₂, ((Keeps.regs k₁).mono (by sub_regs')).trans k₂, k₁.2.1 ▸ O₂⟩
 
 /-! ## Moving the words down -/

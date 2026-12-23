@@ -213,7 +213,7 @@ theorem selChunkZ_ok (K : TCombCfg) {base : Addr} {size : Nat} {T : Addr} {c a :
   obtain hhi : K.chunkLoZ (i + 1) ≤ K.H := by
     unfold TCombCfg.chunkLoZ
     exact Nat.div_le_of_le_mul (by rw [Nat.mul_comm K.nOpsZ]; exact Nat.mul_le_mul_left _ (by omega_arith))
-  obtain hnp : (K.M.n + 1) / 2 ≤ 11 := by omega_arith
+  obtain hnp : (K.M.n + 1) / 2 ≤ 10 := by omega_arith
   unfold TCombCfg.selChunkZ
   split
   · next he => exact WP.block_nil ⟨by rw [he]; exact h, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩⟩
@@ -352,7 +352,7 @@ theorem prepNextZ_ok {K : TCombCfg} {base : Addr} {size B nc st i : Nat} {T : Ad
   obtain hHle : K.H ≤ 128 := by
     unfold TCombCfg.H; exact Nat.le_trans (Nat.pow_le_pow_right (by decide) (show K.w - 1 ≤ 7 by omega_using [hw]))
       (by decide)
-  obtain hnp : (K.M.n + 1) / 2 ≤ 11 := by omega_using [hnn]
+  obtain hnp : (K.M.n + 1) / 2 ≤ 10 := by omega_using [hnn]
   unfold TCombCfg.prepNextZ
   simp only [List.append_assoc]
   rw [WP.block_append_iff]

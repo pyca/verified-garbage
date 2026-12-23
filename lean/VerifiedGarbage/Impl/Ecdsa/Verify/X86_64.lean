@@ -157,10 +157,10 @@ def projectiveOps (sl : Nat → Nat) : List FOp :=
 
 /-- Match `X = r Z`, or `X = (r+n) Z` with `r+n < p`. -/
 def projectiveMatch : List Instr :=
-  Impl.Ecdh.X86_64.Cfg.zero c (c.sl W) ++ ([.mov .rbp (.reg .rdx)] : List Instr) ++
+  Impl.Ecdh.X86_64.Cfg.zero c (c.sl W) ++ ([.mov .rcx (.reg .rdx)] : List Instr) ++
   c.ltN (c.sl K) ++ ([.mov .r12 (.reg .rax)] : List Instr) ++
   Impl.Ecdh.X86_64.Cfg.zero c (c.sl XN) ++
-  ([.alu .and .rdx (.reg .r12), .alu .or .rdx (.reg .rbp)] : List Instr)
+  ([.alu .and .rdx (.reg .r12), .alu .or .rdx (.reg .rcx)] : List Instr)
 
 /-- Reject infinity and combine the match with the preceding input checks. -/
 def projectiveChecks : List Instr :=

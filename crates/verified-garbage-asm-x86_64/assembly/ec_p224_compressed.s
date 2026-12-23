@@ -14,6 +14,7 @@ vg_ec_p224_compress_public_key:
 	call {vg_p224_setup}
 	call {vg_p224_peer}
 	call {vg_p224_check_point}
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+1472]
 	mov rdx, QWORD PTR [rdi+1216]
 	and rdx, 1
@@ -175,13 +176,13 @@ vg_ec_p224_decompress_public_key:
 	sbb rcx, QWORD PTR [rdi+72]
 	mov rdx, r10
 	sbb rdx, QWORD PTR [rdi+80]
-	mov rbp, r11
-	sbb rbp, QWORD PTR [rdi+88]
+	mov rsi, r11
+	sbb rsi, QWORD PTR [rdi+88]
 	sbb r12, 0
 	cmovae r8, rax
 	cmovae r9, rcx
 	cmovae r10, rdx
-	cmovae r11, rbp
+	cmovae r11, rsi
 	mov QWORD PTR [rdi+1280], r8
 	mov QWORD PTR [rdi+1288], r9
 	mov QWORD PTR [rdi+1296], r10
@@ -202,13 +203,13 @@ vg_ec_p224_decompress_public_key:
 	sbb rcx, QWORD PTR [rdi+72]
 	mov rdx, r10
 	sbb rdx, QWORD PTR [rdi+80]
-	mov rbp, r11
-	sbb rbp, QWORD PTR [rdi+88]
+	mov rsi, r11
+	sbb rsi, QWORD PTR [rdi+88]
 	sbb r12, 0
 	cmovae r8, rax
 	cmovae r9, rcx
 	cmovae r10, rdx
-	cmovae r11, rbp
+	cmovae r11, rsi
 	mov QWORD PTR [rdi+1408], r8
 	mov QWORD PTR [rdi+1416], r9
 	mov QWORD PTR [rdi+1424], r10
@@ -279,29 +280,29 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1000]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	add r9, rbp
+	add r9, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1008]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1016]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov rsi, rdx
+	add r12, rsi
 	adc r13, 0
 	mov rcx, -1
 	imul rcx, r8
@@ -309,58 +310,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	add r9, rbp
+	add r9, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov rsi, rdx
+	add r12, rsi
 	adc r13, 0
 	mov rcx, QWORD PTR [rdi+1000]
 	mov rax, QWORD PTR [rdi+992]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1000]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1008]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1016]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r13, rbp
+	mov rsi, rdx
+	add r13, rsi
 	adc r8, 0
 	mov rcx, -1
 	imul rcx, r9
@@ -368,58 +369,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r13, rbp
+	mov rsi, rdx
+	add r13, rsi
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+1008]
 	mov rax, QWORD PTR [rdi+992]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1000]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1008]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1016]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, -1
 	imul rcx, r10
@@ -427,58 +428,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+1016]
 	mov rax, QWORD PTR [rdi+992]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1000]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1008]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1016]
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	add r8, rbp
+	add r8, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rcx, -1
 	imul rcx, r11
@@ -486,29 +487,29 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	add r8, rbp
+	add r8, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
@@ -516,13 +517,13 @@ vg_ec_p224_decompress_public_key:
 	sbb rcx, QWORD PTR [rdi+72]
 	mov rdx, r8
 	sbb rdx, QWORD PTR [rdi+80]
-	mov rbp, r9
-	sbb rbp, QWORD PTR [rdi+88]
+	mov rsi, r9
+	sbb rsi, QWORD PTR [rdi+88]
 	sbb r10, 0
 	cmovae r12, rax
 	cmovae r13, rcx
 	cmovae r8, rdx
-	cmovae r9, rbp
+	cmovae r9, rsi
 	mov QWORD PTR [rdi+992], r12
 	mov QWORD PTR [rdi+1000], r13
 	mov QWORD PTR [rdi+1008], r8
@@ -538,29 +539,29 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1416]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	add r9, rbp
+	add r9, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1424]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1432]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov rsi, rdx
+	add r12, rsi
 	adc r13, 0
 	mov rcx, -1
 	imul rcx, r8
@@ -568,58 +569,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	add r9, rbp
+	add r9, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov rsi, rdx
+	add r12, rsi
 	adc r13, 0
 	mov rcx, QWORD PTR [rdi+1000]
 	mov rax, QWORD PTR [rdi+1408]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1416]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1424]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1432]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r13, rbp
+	mov rsi, rdx
+	add r13, rsi
 	adc r8, 0
 	mov rcx, -1
 	imul rcx, r9
@@ -627,58 +628,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r13, rbp
+	mov rsi, rdx
+	add r13, rsi
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+1008]
 	mov rax, QWORD PTR [rdi+1408]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1416]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1424]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1432]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, -1
 	imul rcx, r10
@@ -686,58 +687,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+1016]
 	mov rax, QWORD PTR [rdi+1408]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1416]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1424]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+1432]
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	add r8, rbp
+	add r8, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rcx, -1
 	imul rcx, r11
@@ -745,29 +746,29 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	add r8, rbp
+	add r8, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
@@ -775,13 +776,13 @@ vg_ec_p224_decompress_public_key:
 	sbb rcx, QWORD PTR [rdi+72]
 	mov rdx, r8
 	sbb rdx, QWORD PTR [rdi+80]
-	mov rbp, r9
-	sbb rbp, QWORD PTR [rdi+88]
+	mov rsi, r9
+	sbb rsi, QWORD PTR [rdi+88]
 	sbb r10, 0
 	cmovae r12, rax
 	cmovae r13, rcx
 	cmovae r8, rdx
-	cmovae r9, rbp
+	cmovae r9, rsi
 	mov QWORD PTR [rdi+1024], r12
 	mov QWORD PTR [rdi+1032], r13
 	mov QWORD PTR [rdi+1040], r8
@@ -880,29 +881,29 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+904]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	add r9, rbp
+	add r9, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+912]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+920]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov rsi, rdx
+	add r12, rsi
 	adc r13, 0
 	mov rcx, -1
 	imul rcx, r8
@@ -910,58 +911,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	add r9, rbp
+	add r9, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov rsi, rdx
+	add r12, rsi
 	adc r13, 0
 	mov rcx, QWORD PTR [rdi+904]
 	mov rax, QWORD PTR [rdi+896]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+904]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+912]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+920]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r13, rbp
+	mov rsi, rdx
+	add r13, rsi
 	adc r8, 0
 	mov rcx, -1
 	imul rcx, r9
@@ -969,58 +970,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r13, rbp
+	mov rsi, rdx
+	add r13, rsi
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+912]
 	mov rax, QWORD PTR [rdi+896]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+904]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+912]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+920]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, -1
 	imul rcx, r10
@@ -1028,58 +1029,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+920]
 	mov rax, QWORD PTR [rdi+896]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+904]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+912]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+920]
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	add r8, rbp
+	add r8, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rcx, -1
 	imul rcx, r11
@@ -1087,29 +1088,29 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	add r8, rbp
+	add r8, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
@@ -1117,13 +1118,13 @@ vg_ec_p224_decompress_public_key:
 	sbb rcx, QWORD PTR [rdi+72]
 	mov rdx, r8
 	sbb rdx, QWORD PTR [rdi+80]
-	mov rbp, r9
-	sbb rbp, QWORD PTR [rdi+88]
+	mov rsi, r9
+	sbb rsi, QWORD PTR [rdi+88]
 	sbb r10, 0
 	cmovae r12, rax
 	cmovae r13, rcx
 	cmovae r8, rdx
-	cmovae r9, rbp
+	cmovae r9, rsi
 	mov QWORD PTR [rdi+896], r12
 	mov QWORD PTR [rdi+904], r13
 	mov QWORD PTR [rdi+912], r8
@@ -1203,29 +1204,29 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+936]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	add r9, rbp
+	add r9, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+944]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+952]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov rsi, rdx
+	add r12, rsi
 	adc r13, 0
 	mov rcx, -1
 	imul rcx, r8
@@ -1233,58 +1234,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	add r9, rbp
+	add r9, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov rsi, rdx
+	add r12, rsi
 	adc r13, 0
 	mov rcx, QWORD PTR [rdi+1000]
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+936]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+944]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+952]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r13, rbp
+	mov rsi, rdx
+	add r13, rsi
 	adc r8, 0
 	mov rcx, -1
 	imul rcx, r9
@@ -1292,58 +1293,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r13, rbp
+	mov rsi, rdx
+	add r13, rsi
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+1008]
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+936]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+944]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+952]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, -1
 	imul rcx, r10
@@ -1351,58 +1352,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+1016]
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+936]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+944]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+952]
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	add r8, rbp
+	add r8, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rcx, -1
 	imul rcx, r11
@@ -1410,29 +1411,29 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	add r8, rbp
+	add r8, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
@@ -1440,13 +1441,13 @@ vg_ec_p224_decompress_public_key:
 	sbb rcx, QWORD PTR [rdi+72]
 	mov rdx, r8
 	sbb rdx, QWORD PTR [rdi+80]
-	mov rbp, r9
-	sbb rbp, QWORD PTR [rdi+88]
+	mov rsi, r9
+	sbb rsi, QWORD PTR [rdi+88]
 	sbb r10, 0
 	cmovae r12, rax
 	cmovae r13, rcx
 	cmovae r8, rdx
-	cmovae r9, rbp
+	cmovae r9, rsi
 	mov QWORD PTR [rdi+992], r12
 	mov QWORD PTR [rdi+1000], r13
 	mov QWORD PTR [rdi+1008], r8
@@ -1462,29 +1463,29 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+936]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	add r9, rbp
+	add r9, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+944]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+952]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov rsi, rdx
+	add r12, rsi
 	adc r13, 0
 	mov rcx, -1
 	imul rcx, r8
@@ -1492,58 +1493,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	add r9, rbp
+	add r9, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov rsi, rdx
+	add r12, rsi
 	adc r13, 0
 	mov rcx, QWORD PTR [rdi+936]
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+936]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+944]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+952]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r13, rbp
+	mov rsi, rdx
+	add r13, rsi
 	adc r8, 0
 	mov rcx, -1
 	imul rcx, r9
@@ -1551,58 +1552,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r13, rbp
+	mov rsi, rdx
+	add r13, rsi
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+944]
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+936]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+944]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+952]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, -1
 	imul rcx, r10
@@ -1610,58 +1611,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+952]
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+936]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+944]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+952]
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	add r8, rbp
+	add r8, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rcx, -1
 	imul rcx, r11
@@ -1669,29 +1670,29 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	add r8, rbp
+	add r8, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
@@ -1699,13 +1700,13 @@ vg_ec_p224_decompress_public_key:
 	sbb rcx, QWORD PTR [rdi+72]
 	mov rdx, r8
 	sbb rdx, QWORD PTR [rdi+80]
-	mov rbp, r9
-	sbb rbp, QWORD PTR [rdi+88]
+	mov rsi, r9
+	sbb rsi, QWORD PTR [rdi+88]
 	sbb r10, 0
 	cmovae r12, rax
 	cmovae r13, rcx
 	cmovae r8, rdx
-	cmovae r9, rbp
+	cmovae r9, rsi
 	mov QWORD PTR [rdi+928], r12
 	mov QWORD PTR [rdi+936], r13
 	mov QWORD PTR [rdi+944], r8
@@ -1721,29 +1722,29 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+936]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	add r9, rbp
+	add r9, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+944]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+952]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov rsi, rdx
+	add r12, rsi
 	adc r13, 0
 	mov rcx, -1
 	imul rcx, r8
@@ -1751,58 +1752,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	add r9, rbp
+	add r9, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov rsi, rdx
+	add r12, rsi
 	adc r13, 0
 	mov rcx, QWORD PTR [rdi+808]
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+936]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+944]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+952]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r13, rbp
+	mov rsi, rdx
+	add r13, rsi
 	adc r8, 0
 	mov rcx, -1
 	imul rcx, r9
@@ -1810,58 +1811,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r13, rbp
+	mov rsi, rdx
+	add r13, rsi
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+816]
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+936]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+944]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+952]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, -1
 	imul rcx, r10
@@ -1869,58 +1870,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+824]
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+936]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+944]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+952]
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	add r8, rbp
+	add r8, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rcx, -1
 	imul rcx, r11
@@ -1928,29 +1929,29 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	add r8, rbp
+	add r8, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
@@ -1958,13 +1959,13 @@ vg_ec_p224_decompress_public_key:
 	sbb rcx, QWORD PTR [rdi+72]
 	mov rdx, r8
 	sbb rdx, QWORD PTR [rdi+80]
-	mov rbp, r9
-	sbb rbp, QWORD PTR [rdi+88]
+	mov rsi, r9
+	sbb rsi, QWORD PTR [rdi+88]
 	sbb r10, 0
 	cmovae r12, rax
 	cmovae r13, rcx
 	cmovae r8, rdx
-	cmovae r9, rbp
+	cmovae r9, rsi
 	mov QWORD PTR [rdi+800], r12
 	mov QWORD PTR [rdi+808], r13
 	mov QWORD PTR [rdi+816], r8
@@ -1980,29 +1981,29 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+840]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	add r9, rbp
+	add r9, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+848]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+856]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov rsi, rdx
+	add r12, rsi
 	adc r13, 0
 	mov rcx, -1
 	imul rcx, r8
@@ -2010,58 +2011,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	add r9, rbp
+	add r9, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov rsi, rdx
+	add r12, rsi
 	adc r13, 0
 	mov rcx, QWORD PTR [rdi+840]
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+840]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+848]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+856]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r13, rbp
+	mov rsi, rdx
+	add r13, rsi
 	adc r8, 0
 	mov rcx, -1
 	imul rcx, r9
@@ -2069,58 +2070,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	add r10, rbp
+	add r10, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r13, rbp
+	mov rsi, rdx
+	add r13, rsi
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+848]
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+840]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+848]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+856]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, -1
 	imul rcx, r10
@@ -2128,58 +2129,58 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	add r11, rbp
+	add r11, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r8, rbp
+	mov rsi, rdx
+	add r8, rsi
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+856]
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+840]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+848]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+856]
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	add r8, rbp
+	add r8, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rcx, -1
 	imul rcx, r11
@@ -2187,29 +2188,29 @@ vg_ec_p224_decompress_public_key:
 	mul rcx
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+72]
 	mul rcx
 	add r12, rax
 	adc rdx, 0
-	add r12, rbp
+	add r12, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+80]
 	mul rcx
 	add r13, rax
 	adc rdx, 0
-	add r13, rbp
+	add r13, rsi
 	adc rdx, 0
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+88]
 	mul rcx
 	add r8, rax
 	adc rdx, 0
-	add r8, rbp
+	add r8, rsi
 	adc rdx, 0
-	mov rbp, rdx
-	add r9, rbp
+	mov rsi, rdx
+	add r9, rsi
 	adc r10, 0
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
@@ -2217,13 +2218,13 @@ vg_ec_p224_decompress_public_key:
 	sbb rcx, QWORD PTR [rdi+72]
 	mov rdx, r8
 	sbb rdx, QWORD PTR [rdi+80]
-	mov rbp, r9
-	sbb rbp, QWORD PTR [rdi+88]
+	mov rsi, r9
+	sbb rsi, QWORD PTR [rdi+88]
 	sbb r10, 0
 	cmovae r12, rax
 	cmovae r13, rcx
 	cmovae r8, rdx
-	cmovae r9, rbp
+	cmovae r9, rsi
 	mov QWORD PTR [rdi+832], r12
 	mov QWORD PTR [rdi+840], r13
 	mov QWORD PTR [rdi+848], r8
@@ -2360,6 +2361,7 @@ vg_ec_p224_decompress_public_key:
 	mov rax, QWORD PTR [rdi+1472]
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+1472]
 	mov eax, 4
 	and rax, rcx

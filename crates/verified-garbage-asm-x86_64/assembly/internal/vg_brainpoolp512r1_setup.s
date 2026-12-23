@@ -284,6 +284,6 @@ vg_brainpoolp512r1_setup:
 	mov QWORD PTR [rdi+1144], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+2880], rax
-	mov rsi, r14
+	movq xmm10, r14
 	ret
 	.p2align 6

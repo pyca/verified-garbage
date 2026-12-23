@@ -271,6 +271,7 @@ structure WinX (K : WinCfg) (size : Nat) : Prop where
   tbl : K.tbl < 2 ^ 31
   exy : K.E.y = K.E.x + 8 * K.M.n
   exz : K.E.z = K.E.x + 16 * K.M.n
+  etbl : K.E.x + 24 * K.M.n ≤ K.tbl
 
 /-- `rdx = base + tbl + 24 n (7 - i)`, the address of entry `8 - i`, for
 `rbx = i ≤ 7`. -/
@@ -1009,6 +1010,7 @@ theorem winSelect_ok (K : WinCfg) {s : State} {base : Addr} {size : Nat} (hs : S
     (hn : 1 ≤ K.M.n ∧ K.M.n ≤ 9) (ht : K.tbl < 2 ^ 31)
     (htb : K.tbl + 192 * K.M.n ≤ size) (hexy : K.E.y = K.E.x + 8 * K.M.n)
     (hexz : K.E.z = K.E.x + 16 * K.M.n) (hz : K.E.z + 8 * K.M.n ≤ size) (hone : K.one < 2 ^ (64 * K.M.n))
+    (hET : K.E.x + 24 * K.M.n ≤ K.tbl)
     {a : Nat} (h8 : s.gpr .r8 = BitVec.ofNat 64 a) (ha : a ≤ 8) :
     WP isa (.block (WinCfg.select K)) s (WinSelPost K base s a) := by
   have hnw := hs.nowrap
@@ -1022,7 +1024,7 @@ theorem winSelect_ok (K : WinCfg) {s : State} {base : Addr} {size : Nat} (hs : S
   refine WP.mono (winSelSetup_ok K s hs.rdi ht) fun s₁ ⟨x₁, k₁, _⟩ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
   obtain h8₁ : s₁.gpr .r8 = BitVec.ofNat 64 a := by rw [k₁.1 _ (by decide), h8]
-  rw [WP.block_append_iff, selPassAt, WP.block_append_iff]
+  rw [WP.block_append_iff]
   -- Every piece is within its entry, and the entries within the table.
   obtain hr : ∀ e < 8, ∀ c < WinCfg.np K, InRegions (s₁.rd ++ s₁.wr)
       (base + BitVec.ofNat 64 K.tbl + BitVec.ofNat 64 (24 * K.M.n * e + WinCfg.po K c)) 16 := by
@@ -1032,53 +1034,143 @@ theorem winSelect_ok (K : WinCfg) {s : State} {base : Addr} {size : Nat} (hs : S
     have := Nat.mul_le_mul_left (24 * K.M.n) (show e + 1 ≤ 8 by omega_using [he])
     rw [Nat.mul_succ] at this
     exact ⟨_, List.mem_append_right _ (k₁.2.2.2 ▸ hs.wr), hs.contains (by omega_arith) (by decide)⟩
-  refine WP.mono (selLoad_ok (st := 24 * K.M.n) (H := 8) (by rw [hnp]; omega_using [hn]) (by decide) (by omega_using [ha])
-    h8₁ x₁ hr) fun s₂l ⟨a₂, k₂l, m₂l⟩ => ?_
-  obtain hs₂l : Scr s₂l base size := hs₁.of_keepRegs k₂l (by decide)
-  -- The pieces but the last are `16` bytes apart; the last ends the entry.
-  rw [show WinCfg.np K = (WinCfg.np K - 1) + 1 by rw [hnp]; omega_using [hn], List.range_succ, List.map_append,
-    List.map_singleton, WP.block_append_iff,
-    List.map_congr_left (l := List.range (WinCfg.np K - 1))
-      (g := fun c => Instr.movdquStore (sc (K.E.x + 16 * c)) (selAcc c)) fun c hc => by
-        rw [List.mem_range] at hc; rw [hpo, ite_eq_left_of_eq_true _ _ (eq_true (by omega_using [hc]))]]
-  refine WP.mono (storeAcc_ok (o := K.E.x) (WinCfg.np K - 1) s₂l hs₂l (by rw [hnp]; omega_using [hexz, hz]))
-    fun s₂f ⟨a₃, O₃f, g₃, r₃, w₃, x₃⟩ => ?_
-  obtain hs₂f : Scr s₂f base size := ⟨by rw [g₃]; exact hs₂l.rdi, by rw [w₃]; exact hs₂l.wr, hnw⟩
-  refine WP.mono (store128_ok (d := K.E.x + WinCfg.po K (WinCfg.np K - 1)) s₂f hs₂f
-    (by rw [hlast]; omega_using [hn, hexz, hz]) _) fun s₂ ⟨a₄, O₄, g₄, r₄, w₄, x₄⟩ => ?_
-  obtain k₂ : KeepRegs [.rcx] s₁ s₂ :=
-    ⟨fun r hr => by rw [g₄, g₃, k₂l.gpr r hr], by rw [r₄, r₃, k₂l.rd], by rw [w₄, w₃, k₂l.wr]⟩
-  obtain O₂ : Outside base K.E.x (24 * K.M.n) s₁.mem s₂.mem := by
-    rw [← m₂l]
-    exact (O₃f.mono (Nat.le_refl _) (by rw [hnp]; omega_using [])).trans (O₄.mono (by omega_using []) (by rw [hlast]; omega_using [hn]))
+  obtain hX : ∀ d, word s.mem (base + BitVec.ofNat 64 K.tbl) d = word s.mem base (K.tbl + d) := fun d => by
+    rw [Mont.word, Mont.word, off, off, Offset.add_add]
+  obtain hpass : WP isa (.block (WinCfg.selPassW K)) s₁ fun s₂ =>
+      (∀ i < 3 * K.M.n, word s₂.mem base (K.E.x + 8 * i) =
+        if 1 ≤ a ∧ a ≤ 8 then word s.mem base (K.tbl + 24 * K.M.n * (a - 1) + 8 * i) else 0) ∧
+      KeepRegs [.rcx] s₁ s₂ ∧ Outside base K.E.x (24 * K.M.n) s₁.mem s₂.mem := by
+    unfold WinCfg.selPassW
+    split
+    · next h13 =>
+      rw [selPassAt, WP.block_append_iff]
+      refine WP.mono (selLoad_ok (st := 24 * K.M.n) (H := 8) (by rw [hnp]; omega_using [hn]) (by decide) (by omega_using [ha])
+        h8₁ x₁ hr) fun s₂l ⟨a₂, k₂l, m₂l⟩ => ?_
+      obtain hs₂l : Scr s₂l base size := hs₁.of_keepRegs k₂l (by decide)
+      -- The pieces but the last are `16` bytes apart; the last ends the entry.
+      rw [show WinCfg.np K = (WinCfg.np K - 1) + 1 by rw [hnp]; omega_using [hn], List.range_succ, List.map_append,
+        List.map_singleton, WP.block_append_iff,
+        List.map_congr_left (l := List.range (WinCfg.np K - 1))
+          (g := fun c => Instr.movdquStore (sc (K.E.x + 16 * c)) (selAcc c)) fun c hc => by
+            rw [List.mem_range] at hc; rw [hpo, ite_eq_left_of_eq_true _ _ (eq_true (by omega_using [hc]))]]
+      refine WP.mono (storeAcc_ok (o := K.E.x) (WinCfg.np K - 1) s₂l hs₂l (by rw [hnp]; omega_using [hexz, hz]))
+        fun s₂f ⟨a₃, O₃f, g₃, r₃, w₃, x₃⟩ => ?_
+      obtain hs₂f : Scr s₂f base size := ⟨by rw [g₃]; exact hs₂l.rdi, by rw [w₃]; exact hs₂l.wr, hnw⟩
+      refine WP.mono (store128_ok (d := K.E.x + WinCfg.po K (WinCfg.np K - 1)) s₂f hs₂f
+        (by rw [hlast]; omega_using [hn, hexz, hz]) _) fun s₂ ⟨a₄, O₄, g₄, r₄, w₄, x₄⟩ => ?_
+      obtain k₂ : KeepRegs [.rcx] s₁ s₂ :=
+        ⟨fun r hr => by rw [g₄, g₃, k₂l.gpr r hr], by rw [r₄, r₃, k₂l.rd], by rw [w₄, w₃, k₂l.wr]⟩
+      obtain O₂ : Outside base K.E.x (24 * K.M.n) s₁.mem s₂.mem := by
+        rw [← m₂l]
+        exact (O₃f.mono (Nat.le_refl _) (by rw [hnp]; omega_using [])).trans (O₄.mono (by omega_using []) (by rw [hlast]; omega_using [hn]))
+
+      -- The words of `E`, from the table at `s`.
+      obtain hW : ∀ i < 3 * K.M.n, word s₂.mem base (K.E.x + 8 * i) =
+          if 1 ≤ a ∧ a ≤ 8 then word s.mem base (K.tbl + 24 * K.M.n * (a - 1) + 8 * i) else 0 := by
+        intro i hi
+        obtain e₂ : ∀ c < WinCfg.np K, s₂l.xmm (selAcc c) =
+            accVal s.mem (base + BitVec.ofNat 64 K.tbl) (24 * K.M.n) (WinCfg.po K) a 8 c := fun c hc => by
+          rw [a₂ c hc, k₁.2.1]
+        by_cases hi2 : 3 * K.M.n - 2 ≤ i
+        · have h := a₄
+          rw [x₃, e₂ _ (by rw [hnp]; omega_using [hi])] at h
+          obtain w := accVal_word1 (q := i - (3 * K.M.n - 2)) h (by omega_using [hi])
+          rw [hlast, show K.E.x + (24 * K.M.n - 16) + 8 * (i - (3 * K.M.n - 2)) = K.E.x + 8 * i by omega_using [hi2],
+            hX] at w
+          rw [w, show K.tbl + (24 * K.M.n * (a - 1) + (24 * K.M.n - 16) + 8 * (i - (3 * K.M.n - 2))) =
+            K.tbl + 24 * K.M.n * (a - 1) + 8 * i by omega_using [hi2]]
+        · have hc : i / 2 + 1 < WinCfg.np K := by rw [hnp]; omega_using [hi2]
+          obtain h := a₃ (i / 2) (by omega_using [hc])
+          rw [e₂ _ (by omega_using [hc])] at h
+          obtain w := accVal_word1 (q := i % 2) h (Nat.mod_lt _ (by decide))
+          rw [hpo, ite_eq_left_of_eq_true _ _ (eq_true hc), show K.E.x + 16 * (i / 2) + 8 * (i % 2) = K.E.x + 8 * i by omega_using [], hX] at w
+          rw [O₄.word (by rw [hlast]; omega_using [hi2]) (by omega_using [hexz, hz, hnw, hi2]), w,
+            show K.tbl + (24 * K.M.n * (a - 1) + 16 * (i / 2) + 8 * (i % 2)) =
+              K.tbl + 24 * K.M.n * (a - 1) + 8 * i by omega_using []]
+      exact ⟨hW, k₂, O₂⟩
+    · next h13 =>
+      obtain h9 : K.M.n = 9 := by rw [hnp] at h13; omega_using [h13, hn]
+      obtain hnp14 : WinCfg.np K = 14 := by rw [hnp, h9]
+      obtain hpoA : ∀ c < 8, WinCfg.po K c = 0 + 16 * c := fun c hc => by
+        rw [hpo, ite_eq_left_of_eq_true _ _ (eq_true (by rw [hnp14]; omega_using [hc]))]; omega_using []
+      rw [WP.block_append_iff]
+      refine WP.mono (selPassAt_ok (X := base + BitVec.ofNat 64 K.tbl) (a := a) (d := 0) (np := 8) (H := 8)
+        (st := 24 * K.M.n) (o := K.E.x) (po := WinCfg.po K) hs₁ (by decide) (by decide) (by omega_using [ha]) h8₁ x₁
+        hpoA (fun e he c hc => hr e he c (by rw [hnp14]; omega_using [hc])) (by omega_using [hexz, hz, h9]))
+        fun s₃ ⟨a₃, O₃, k₃⟩ => ?_
+      obtain hs₃ : Scr s₃ base size := hs₁.of_keepRegs k₃ (by decide)
+      obtain h8₃ : s₃.gpr .r8 = BitVec.ofNat 64 a := by rw [k₃.gpr _ (by decide), h8₁]
+      obtain x₃ : s₃.gpr .rdx = base + BitVec.ofNat 64 K.tbl := by rw [k₃.gpr _ (by decide), x₁]
+      obtain hT₃ : ∀ c < 6, accVal s₃.mem (base + BitVec.ofNat 64 K.tbl) (24 * K.M.n) (fun c => WinCfg.po K (8 + c)) a 8 c =
+          accVal s.mem (base + BitVec.ofNat 64 K.tbl) (24 * K.M.n) (fun c => WinCfg.po K (8 + c)) a 8 c := by
+        intro c hc
+        unfold accVal
+        dsimp only
+        split
+        · next h18 =>
+          have hp := hpo16 (8 + c) (by rw [hnp14]; omega_using [hc])
+          have hb : 24 * K.M.n * (a - 1) + 24 * K.M.n ≤ 192 * K.M.n := by rw [h9]; omega_using [h18]
+          rw [Offset.add_add, O₃.read128 (by omega_using [hET, hb, hp, h9]) (by omega_using [htb, hnw, hp, hb, h9]), k₁.2.1]
+        · rfl
+      rw [selPassAt, WP.block_append_iff]
+      refine WP.mono (selLoad_ok (st := 24 * K.M.n) (H := 8) (np := WinCfg.np K - 8) (po := fun c => WinCfg.po K (8 + c))
+        (by rw [hnp14]; decide) (by decide) (by omega_using [ha]) h8₃ x₃
+        (fun e he c hc => by rw [k₃.rd, k₃.wr]; exact hr e he (8 + c) (by omega_using [hc]))) fun s₄l ⟨a₄, k₄l, m₄l⟩ => ?_
+      obtain hs₄l : Scr s₄l base size := hs₃.of_keepRegs k₄l (by decide)
+      obtain hpo13 : WinCfg.po K (8 + 5) = 24 * K.M.n - 16 := by
+        rw [hpo, ite_eq_right_of_eq_false _ _ (eq_false (by rw [hnp14]; decide))]
+      rw [show WinCfg.np K - 8 = 5 + 1 by rw [hnp14], List.range_succ, List.map_append, List.map_singleton,
+        WP.block_append_iff,
+        List.map_congr_left (l := List.range 5)
+          (g := fun c => Instr.movdquStore (sc (K.E.x + 128 + 16 * c)) (selAcc c)) fun c hc => by
+            rw [List.mem_range] at hc
+            rw [hpo, ite_eq_left_of_eq_true _ _ (eq_true (by rw [hnp14]; omega_using [hc])),
+              show K.E.x + 16 * (8 + c) = K.E.x + 128 + 16 * c by omega_using []]]
+      refine WP.mono (storeAcc_ok (o := K.E.x + 128) 5 s₄l hs₄l (by omega_using [hexz, hz, h9]))
+        fun s₄f ⟨a₅, O₅f, g₅, r₅, w₅, x₅⟩ => ?_
+      obtain hs₄f : Scr s₄f base size := ⟨by rw [g₅]; exact hs₄l.rdi, by rw [w₅]; exact hs₄l.wr, hnw⟩
+      refine WP.mono (store128_ok (d := K.E.x + WinCfg.po K (8 + 5)) s₄f hs₄f
+        (by rw [hpo13]; omega_using [hn, hexz, hz, h9]) _) fun s₂ ⟨a₆, O₆, g₆, r₆, w₆, x₆⟩ => ?_
+      obtain k₂ : KeepRegs [.rcx] s₁ s₂ :=
+        ⟨fun r hr => by rw [g₆, g₅, k₄l.gpr r hr, k₃.gpr r hr], by rw [r₆, r₅, k₄l.rd, k₃.rd],
+          by rw [w₆, w₅, k₄l.wr, k₃.wr]⟩
+      obtain O₂ : Outside base K.E.x (24 * K.M.n) s₁.mem s₂.mem := by
+        rw [m₄l] at O₅f
+        exact ((O₃.mono (by omega_using []) (by omega_using [h9])).trans
+          (O₅f.mono (by omega_using []) (by omega_using [h9]))).trans
+          (O₆.mono (by omega_using []) (by rw [hpo13]; omega_using [h9]))
+      refine ⟨fun i hi => ?_, k₂, O₂⟩
+      by_cases hiA : i < 16
+      · have h := a₃ (i / 2) (by omega_using [hiA])
+        obtain w := accVal_word1 (q := i % 2) h (Nat.mod_lt _ (by decide))
+        rw [show K.E.x + 0 + 16 * (i / 2) + 8 * (i % 2) = K.E.x + 8 * i by omega_using [], k₁.2.1, hX,
+          hpoA _ (by omega_using [hiA]), show K.tbl + (24 * K.M.n * (a - 1) + (0 + 16 * (i / 2)) + 8 * (i % 2)) =
+            K.tbl + 24 * K.M.n * (a - 1) + 8 * i by omega_using []] at w
+        rw [O₆.word (by rw [hpo13]; omega_using [hiA, h9]) (by omega_using [hexz, hz, hnw, hiA, h9]),
+          O₅f.word (by omega_using [hiA]) (by omega_using [hexz, hz, hnw, hiA, h9]), m₄l, w]
+      by_cases hiB : i < 3 * K.M.n - 2
+      · have hc : i / 2 - 8 < 5 := by omega_using [hiB, h9]
+        have h := a₅ (i / 2 - 8) hc
+        rw [a₄ _ (by rw [hnp14]; omega_using [hc]), hT₃ _ (by omega_using [hc])] at h
+        obtain w := accVal_word1 (q := i % 2) h (Nat.mod_lt _ (by decide))
+        rw [show K.E.x + 128 + 16 * (i / 2 - 8) + 8 * (i % 2) = K.E.x + 8 * i by omega_using [hiA], hX] at w
+        have hpoc : WinCfg.po K (8 + (i / 2 - 8)) = 16 * (8 + (i / 2 - 8)) := by
+          rw [hpo, ite_eq_left_of_eq_true _ _ (eq_true (by rw [hnp14]; omega_using [hc]))]
+        rw [hpoc,
+          show K.tbl + (24 * K.M.n * (a - 1) + 16 * (8 + (i / 2 - 8)) + 8 * (i % 2)) =
+            K.tbl + 24 * K.M.n * (a - 1) + 8 * i by omega_using [hiA]] at w
+        rw [O₆.word (by rw [hpo13]; omega_using [hiB, h9]) (by omega_using [hexz, hz, hnw, hiB, h9]), w]
+      · have h := a₆
+        rw [x₅, a₄ 5 (by rw [hnp14]; decide), hT₃ 5 (by decide)] at h
+        obtain w := accVal_word1 (q := i - (3 * K.M.n - 2)) h (by omega_using [hi])
+        rw [hpo13, show K.E.x + (24 * K.M.n - 16) + 8 * (i - (3 * K.M.n - 2)) = K.E.x + 8 * i by omega_using [hiB, h9],
+          hX, show K.tbl + (24 * K.M.n * (a - 1) + (24 * K.M.n - 16) + 8 * (i - (3 * K.M.n - 2))) =
+            K.tbl + 24 * K.M.n * (a - 1) + 8 * i by omega_using [hiB, h9]] at w
+        exact w
+  refine WP.mono hpass fun s₂ ⟨hW, k₂, O₂⟩ => ?_
   obtain hs₂ : Scr s₂ base size := hs₁.of_keepRegs k₂ (by decide)
   obtain h8₂ : s₂.gpr .r8 = BitVec.ofNat 64 a := by rw [k₂.gpr _ (by decide), h8₁]
   refine WP.mono (ySel0_ok K hs₂ (by omega_using [ha]) h8₂ (by omega_using [hexy, hexz, hz])) fun t ⟨ey, k₃, O₃⟩ => ?_
-  obtain hX : ∀ d, word s.mem (base + BitVec.ofNat 64 K.tbl) d = word s.mem base (K.tbl + d) := fun d => by
-    rw [Mont.word, Mont.word, off, off, Offset.add_add]
-  -- The words of `E`, from the table at `s`.
-  obtain hW : ∀ i < 3 * K.M.n, word s₂.mem base (K.E.x + 8 * i) =
-      if 1 ≤ a ∧ a ≤ 8 then word s.mem base (K.tbl + 24 * K.M.n * (a - 1) + 8 * i) else 0 := by
-    intro i hi
-    obtain e₂ : ∀ c < WinCfg.np K, s₂l.xmm (selAcc c) =
-        accVal s.mem (base + BitVec.ofNat 64 K.tbl) (24 * K.M.n) (WinCfg.po K) a 8 c := fun c hc => by
-      rw [a₂ c hc, k₁.2.1]
-    by_cases hi2 : 3 * K.M.n - 2 ≤ i
-    · have h := a₄
-      rw [x₃, e₂ _ (by rw [hnp]; omega_using [hi])] at h
-      obtain w := accVal_word1 (q := i - (3 * K.M.n - 2)) h (by omega_using [hi])
-      rw [hlast, show K.E.x + (24 * K.M.n - 16) + 8 * (i - (3 * K.M.n - 2)) = K.E.x + 8 * i by omega_using [hi2],
-        hX] at w
-      rw [w, show K.tbl + (24 * K.M.n * (a - 1) + (24 * K.M.n - 16) + 8 * (i - (3 * K.M.n - 2))) =
-        K.tbl + 24 * K.M.n * (a - 1) + 8 * i by omega_using [hi2]]
-    · have hc : i / 2 + 1 < WinCfg.np K := by rw [hnp]; omega_using [hi2]
-      obtain h := a₃ (i / 2) (by omega_using [hc])
-      rw [e₂ _ (by omega_using [hc])] at h
-      obtain w := accVal_word1 (q := i % 2) h (Nat.mod_lt _ (by decide))
-      rw [hpo, ite_eq_left_of_eq_true _ _ (eq_true hc), show K.E.x + 16 * (i / 2) + 8 * (i % 2) = K.E.x + 8 * i by omega_using [], hX] at w
-      rw [O₄.word (by rw [hlast]; omega_using [hi2]) (by omega_using [hexz, hz, hnw, hi2]), w,
-        show K.tbl + (24 * K.M.n * (a - 1) + 16 * (i / 2) + 8 * (i % 2)) =
-          K.tbl + 24 * K.M.n * (a - 1) + 8 * i by omega_using []]
   obtain hxw : ∀ i < K.M.n, word t.mem base (K.E.x + 8 * i) = word s₂.mem base (K.E.x + 8 * i) := fun i hi =>
     O₃.word (by omega_using [hexy, hi]) (by omega_using [hexz, hz, hnw, hi])
   obtain hzw : ∀ i < K.M.n, word t.mem base (K.E.z + 8 * i) = word s₂.mem base (K.E.z + 8 * i) := fun i hi =>
@@ -1215,7 +1307,7 @@ theorem winEntryR_ok {K : WinCfg} {C : Curve} {base : Addr} {size k i : Nat} (hL
   obtain hmag : magH 8 (nib k i) ≤ 8 := magH_le (by have := nib_lt k i; omega_using [this])
   obtain m₁' : s₁.gpr .r8 = BitVec.ofNat 64 (magH 8 (nib k i)) := by
     rw [m₁, show (WinCfg.tc K).H = 8 from rfl, show (WinCfg.tc K).w = 4 from rfl, hw4]
-  refine WP.mono (winSelect_ok K hs₁ hX.n hX.tbl htb hX.exy hX.exz hEz (Nat.lt_trans hone_lt hpn) m₁' hmag)
+  refine WP.mono (winSelect_ok K hs₁ hX.n hX.tbl htb hX.exy hX.exz hEz (Nat.lt_trans hone_lt hpn) hX.etbl m₁' hmag)
     fun s₂ S₂ => ?_
   obtain ⟨ex₂, ey₂, ez₂, k₂, U₂⟩ := S₂
   rw [k₁.2.1] at ex₂ ey₂ ez₂ U₂

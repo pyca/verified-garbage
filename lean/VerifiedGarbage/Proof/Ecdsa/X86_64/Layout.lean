@@ -243,14 +243,14 @@ theorem shAt_self (c : Cfg) (i : Nat) : shAt c (some i) i = c.sh := ite_eq_left_
 theorem shAt_E_D (c : Cfg) : shAt c (some E) D = 0 := rfl
 theorem shAt_D_E (c : Cfg) : shAt c (some D) E = 0 := rfl
 /-- What `setupWith hs` leaves, from the state `s₀` at entry, with the
-working space at `base = r8`: `rdi = base`, `out` in `rsi`, the callee-saved
+working space at `base = r8`: `rdi = base`, `out` in `xmm10`, the callee-saved
 registers in `[0, 48)`, `k`, `d` and the hash in their slots (the one in
 slot `hs` shifted right by `sh`), the constants in theirs, and the flag all
 ones; only `rax`, `rdi`, `r14`, `rsi` and `rdx` and the working space
 changed. -/
 structure SetupPost (c : Cfg) (hs : Option Nat) (s₀ : State) (base : Addr) (s : State) : Prop where
   scr : Scr s base size
-  rsi : s.gpr .rsi = s₀.gpr .rdi
+  out : (s.xmm .xmm10).extractLsb' 0 64 = s₀.gpr .rdi
   keep : KeepRegs [.rax, .rdi, .r14, .rsi, .rdx] s₀ s
   unch : Unch base [(0, size)] s₀.mem s.mem
   saved : Spill.Saved s.mem base s₀.gpr Cfg.saved

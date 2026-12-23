@@ -110,6 +110,7 @@ theorem winXQA (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinX (winQA c) size where
     simp (disch := sl_ne) only [sl_eq]; unfold WT; have : 8 * c.n * 84 ≤ 8 * 9 * 84 := Nat.mul_le_mul_right _ (by omega_arith); omega_arith
   exy := by show c.sl TY = c.sl TX + 8 * c.n; simp (disch := sl_ne) only [sl_eq]; unfold TX TY; omega_arith
   exz := by show c.sl TZ = c.sl TX + 16 * c.n; simp (disch := sl_ne) only [sl_eq]; unfold TX TZ; omega_arith
+  etbl := by show c.sl TX + 24 * c.n ≤ c.sl WT; simp (disch := sl_ne) only [sl_eq]; unfold TX WT; omega_arith
 
 theorem winMulA_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) {base : Addr} {s : State}
     (hs : Scr s base size) {g : Reg → BitVec 64} (F : Fixed c base g s.mem)
@@ -237,10 +238,10 @@ theorem mulPowA_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9 : c.n ≤ 9) (hnc : Mon
     sv_unch U₄ h7 hn hi (apart_pwW hi h₁)
   refine ⟨W.scr.of_keepRegs K₄ (rdi_not_invClob _), fun r hr => ?_, by rw [K₄.rd, W.keep.rd, k₁.rd],
     by rw [K₄.wr, W.keep.wr, k₁.wr], ((U₁.trans W.unch).trans U₄).mono ?_, fun hlt => ?_, lt₄, ?_, ?_⟩
-  · rw [K₄.gpr r hr, W.keep.gpr r (fun h => hr (List.mem_cons_of_mem _ h)),
+  · rw [K₄.gpr r hr, W.keep.gpr r (fun h => hr (mem_invClob_of_powClob h)),
       k₁.gpr r (fun h => hr (by
         rw [List.mem_singleton.mp h]
-        exact List.mem_cons_of_mem _ (mem_powClob_of_clob (r8_mem_clob _))))]
+        exact mem_invClob_of_powClob (mem_powClob_of_clob (r8_mem_clob _))))]
   · intro w hw
     refine List.mem_append_left _ ?_
     rcases List.mem_append.mp hw with hw | hw
@@ -265,15 +266,16 @@ theorem mulQA_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9 : c.n ≤ 9) (hnc : Mont.
     (hf : c.fns = none) : MulOk c (Impl.Ecdh.X86_64.Cfg.mulQA c) (mulQW c) :=
   fun hs _ F _ _ hP hpx hpy hrep _ _ _ _ hk hk8 _ _ _ h =>
     mulPowA_ok hc hC h9 hnc hf hs F hP hpx hpy hrep hk hk8 fun s' L =>
-      h s' ⟨L.scr, L.gpr _ (rsi_not_invClob _), L.rd, L.wr, L.unch,
+      h s' ⟨L.scr, L.rd, L.wr, L.unch,
         fun _ hn => L.q (Nat.lt_of_lt_of_le hn hc.n_bits), L.acc_lt, L.acc, L.rz_lt⟩
 
 /-- `vg_ecdh_<curve>` by the window method for any `a` (`mulQA_ok`). -/
 theorem exchangeA_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9 : c.n ≤ 9) (hnc : Mont.callOf c.MH = none)
     (hf : c.fns = none) {s₀ : State} (hp : EPre c s₀)
+    (hx : exchangeTailX (Impl.Ecdh.X86_64.Cfg.exchangeA c).inline = true)
     (hci : CheckInl c false := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
     WP isa (Impl.Ecdh.X86_64.Cfg.exchangeA c).inline s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost c s₀ s' :=
-  exchangeWith_ok hc hC (mulQA_ok hc hC h9 hnc hf) (mulQ_w hc) hp false hci
+  exchangeWith_ok hc hC (mulQA_ok hc hC h9 hnc hf) (mulQ_w hc) hp false hx hci
 
 end VG.Proof.Ecdh.X86_64

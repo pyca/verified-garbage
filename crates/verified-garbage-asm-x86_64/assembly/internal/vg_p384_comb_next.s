@@ -54,7 +54,6 @@ vg_p384_comb_next:
 	movq xmm12, rax
 	mov eax, 2
 	movq xmm13, rax
-	pshufd xmm14, xmm13, 0
 	punpckldq xmm12, xmm13
 	pshufd xmm12, xmm12, 80
 	movdqu XMMWORD PTR [rdi+2008], xmm12
@@ -70,8 +69,8 @@ vg_p384_comb_next:
 	pxor xmm7, xmm7
 	pxor xmm8, xmm8
 	pxor xmm9, xmm9
-	pxor xmm10, xmm10
 	pxor xmm11, xmm11
+	pxor xmm14, xmm14
 	mov rbx, QWORD PTR [rdi+2024]
 	ret
 	.p2align 6

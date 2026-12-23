@@ -85,9 +85,13 @@ theorem ecdh_inlineOk : exchangeBrainpoolP512r1.InlineOkN 3 = true := by lit_dec
 private theorem ecdh_inlineAll : (Impl.Ecdh.X86_64.Cfg.exchangeA brainpoolp512r1F).joinCalls.inlineAll =
     (Impl.Ecdh.X86_64.Cfg.exchangeA brainpoolp512r1).inline := by kernel_rfl
 
+/-- The code after the setup keeps `xmm10`, where it keeps `out` (`exchangeTailX`). -/
+private theorem ecdh_tailX : exchangeTailX exchangeBrainpoolP512r1.joinCalls.inlineAll = true := by lit_decide
+
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa exchangeBrainpoolP512r1.inlineAll s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := exchangeA_ok (brainpoolp512r1_ok hI) hL (by decide) (by decide) rfl (pre_of hs)
+    (ecdh_inlineAll ▸ ecdh_tailX)
   change Exec isa (Impl.Ecdh.X86_64.Cfg.exchangeA brainpoolp512r1).inline s t s' at he
   replace he := SameRuns.of_joinCalls ecdh_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk

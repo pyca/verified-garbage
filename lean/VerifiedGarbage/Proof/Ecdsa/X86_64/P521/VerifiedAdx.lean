@@ -124,13 +124,15 @@ theorem p521x_mulBase : MulBaseOkI p521x :=
 
 theorem sign_inlineAll_adx : (signP521Adx.joinCallsTo "vg_divsteps14").inlineAll = signI p521x := by kernel_rfl
 
+private theorem sign_tailX_adx : tailX (signP521Adx.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+
 theorem sign_x86_adx (hL : Law Spec.P521.curve)
     (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (hI : InvSounds) (s : State)
     (hs : signX86_64.pre s) :
     ∃ t s', Exec isa signP521Adx.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := sign_okI (c := p521x) (p521x_ok hI).toBaseCfgOk hL (p521x_tbls hL hT)
-    (pre_of_x hs) p521x_mulBase
+    (pre_of_x hs) p521x_mulBase (by have hx := sign_tailX_adx; rw [sign_inlineAll_adx] at hx; exact hx)
   replace he := SameRuns.of_joinCallsTo sign_inlineAll_adx _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_adx
   have hmx : signP521Adx.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by

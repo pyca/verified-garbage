@@ -227,6 +227,7 @@ vg_ecdsa_p521_sign_scalar:
 	mov rax, QWORD PTR [rdi+3232]
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
+	movq rsi, xmm10
 	mov rcx, QWORD PTR [rdi+3232]
 	mov rax, QWORD PTR [rdi+2656]
 	and rax, rcx

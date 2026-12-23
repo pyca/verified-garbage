@@ -61,11 +61,26 @@ theorem raxBit_ok (s : State) :
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
 
+/-- `out` back to `rsi` from `xmm10`, then the flag to `rcx`. -/
+theorem finishHead_ok {s : State} {base : Addr} (hs : Scr s base size) {d : Nat} (hd : d + 8 ≤ size) :
+    WP isa (.block [.movqR .rsi .xmm10, .mov .rcx (.mem (sc d))]) s fun s' =>
+      s'.gpr .rcx = word s.mem base d ∧ s'.gpr .rsi = (s.xmm .xmm10).extractLsb' 0 64 ∧
+        Keeps [.rcx, .rsi] s s' := by
+  refine WP.block_cons_iff.mpr ⟨s.setReg .rsi ((s.xmm .xmm10).extractLsb' 0 64), rfl, ?_⟩
+  have hs' : Scr (s.setReg .rsi ((s.xmm .xmm10).extractLsb' 0 64)) base size :=
+    hs.of_keepRegs (rs := [.rsi]) ⟨fun r hr => by
+      simp only [RegUpd.gpr_setReg, show r ≠ .rsi by simpa only [List.mem_singleton] using hr, ite_false], rfl, rfl⟩
+      (by decide)
+  refine WP.mono (movRcx_mem_ok hs' hd) fun s' ⟨e, k⟩ => ⟨by rw [e]; rfl, ?_, fun r hr => ?_, k.2.1, k.2.2.1, k.2.2.2⟩
+  · rw [k.1 _ (by decide)]; simp only [RegUpd.gpr_setReg, ↓reduceIte]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    rw [k.1 r (by simp [hr.1])]; simp only [RegUpd.gpr_setReg, hr.2, ite_false]
+
 theorem mask_bit (b : Bool) :
     ((if b then BitVec.allOnes 64 else 0) &&& 1 : BitVec 64).setWidth 32 = if b then 1 else 0 := by
   cases b <;> decide
 
-theorem finish_eq (c : Cfg) : c.finish = ([.mov .rcx (.mem (sc (c.sl FLAG)))] : List Instr) ++
+theorem finish_eq (c : Cfg) : c.finish = ([.movqR .rsi .xmm10, .mov .rcx (.mem (sc (c.sl FLAG)))] : List Instr) ++
     (storeBytes c.C.len c.n .rsi 0 (c.sl RR) ++ (storeBytes c.C.len c.n .rsi c.C.len (c.sl SS) ++
     (([.mov .rax (.reg .rcx), .alu .and .rax (.imm 1)] : List Instr) ++
     Spill.restoreCode .rdi Cfg.saved))) := by
@@ -81,7 +96,7 @@ theorem Saved.unch {base : Addr} {g : Reg → BitVec 64} {m m' : Mem}
 
 /-- The result, the return value and the callee-saved registers. -/
 theorem finish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {out : Addr}
-    (hrsi : s.gpr .rsi = out) (hw : (⟨out, 2 * c.C.len⟩ : Region) ∈ s.wr)
+    (hrsi : (s.xmm .xmm10).extractLsb' 0 64 = out) (hw : (⟨out, 2 * c.C.len⟩ : Region) ∈ s.wr)
     (hd : Region.Disjoint ⟨out, 2 * c.C.len⟩ ⟨base, size⟩) (hfit : out.toNat + 2 * c.C.len ≤ 2 ^ 64)
     {g : Reg → BitVec 64} (hsv : Spill.Saved s.mem base g Cfg.saved) (b : Bool)
     (hf : word s.mem base (c.sl FLAG) = if b then BitVec.allOnes 64 else 0) :
@@ -91,7 +106,7 @@ theorem finish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
           else List.replicate (2 * c.C.len) 0) ∧
       (s'.gpr .rax).setWidth 32 = (if b then 1 else 0) ∧
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = g r) ∧
-      (∀ r, r ∉ [.rax, .rcx, .rdx, .rbx, .rbp, .r12, .r13, .r14, .r15] → s'.gpr r = s.gpr r) := by
+      (∀ r, r ∉ [.rax, .rcx, .rdx, .rsi, .rbx, .rbp, .r12, .r13, .r14, .r15] → s'.gpr r = s.gpr r) := by
   have h7 := hc.n10
   have hn0 := hc.n0
   have := hc.len8; have := hc.len_lo; have := hc.len_hi
@@ -114,10 +129,10 @@ theorem finish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
       Region.Disjoint ⟨base, size⟩ ⟨out + BitVec.ofNat 64 d, c.C.len⟩ := fun hd' =>
     hd.symm.sub_right (Offset.sub_base out hd')
   rw [finish_eq, WP.block_append_iff]
-  refine WP.mono (movRcx_mem_ok hs (d := c.sl FLAG) (by omega_using [hn0, hF])) fun s₁ ⟨e₁, k₁⟩ => ?_
+  refine WP.mono (finishHead_ok hs (d := c.sl FLAG) (by omega_using [hn0, hF])) fun s₁ ⟨e₁, r₁, k₁⟩ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
   have hm₁ : s₁.mem = s.mem := k₁.2.1
-  obtain hrsi₁ : s₁.gpr .rsi = out := by rw [k₁.1 _ (by decide), hrsi]
+  obtain hrsi₁ : s₁.gpr .rsi = out := by rw [r₁, hrsi]
   rw [WP.block_append_iff]
   refine WP.mono (storeBytes_ok hs₁ (dst := .rsi) (d := 0) (a := c.sl RR) (by decide) (by decide) b
     (by rw [e₁, hf]) hRR (by omega_arith) hc.len_lo hc.len_hi (by rw [hrsi₁]; exact hq 0 (by omega_using []))
@@ -167,10 +182,10 @@ theorem finish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
   · have hra : Reg.rax ∉ Cfg.saved.map Prod.fst := by decide
     rw [r₅ _ hra, e₄, hrcx₃, mask_bit]
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    rw [r₅ r (by simp [Cfg.saved, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2.1, hr.2.2.2.2.2.2.1,
-        hr.2.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.2]),
+    rw [r₅ r (by simp [Cfg.saved, hr.2.2.2.2.1, hr.2.2.2.2.2.1, hr.2.2.2.2.2.2.1,
+        hr.2.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.2.2]),
       k₄.1 r (by simp [hr.1]), k₃.gpr r (by simp [hr.1, hr.2.2.1]), k₂.gpr r (by simp [hr.1, hr.2.2.1]),
-      k₁.1 r (by simp [hr.2.1])]
+      k₁.1 r (by simp [hr.2.1, hr.2.2.2.1])]
 
 end VG.Proof.Ecdsa.X86_64
 
@@ -367,7 +382,7 @@ theorem checks_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
       fun s' => word s'.mem base (c.sl FLAG) = word s.mem base (c.sl FLAG) &&&
           mask (0 < sv c base s D ∧ sv c base s D < c.C.n) &&&
           mask (0 < sv c base s K ∧ sv c base s K < c.C.n) &&& mask (sv c base s RR ≠ 0) ∧
-        KeepRegs [.rax, .rbp, .rcx, .rdx] s s' ∧ Outside base (c.sl FLAG) 8 s.mem s'.mem := by
+        KeepRegs [.rax, .rcx, .rdx] s s' ∧ Outside base (c.sl FLAG) 8 s.mem s'.mem := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap

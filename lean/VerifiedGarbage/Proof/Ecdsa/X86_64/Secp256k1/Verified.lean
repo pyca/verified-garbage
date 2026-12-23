@@ -173,11 +173,15 @@ theorem sign_inlineOk : signSecp256k1.InlineOkN 3 = true := by lit_decide
 /-- The signature inlined at every depth is the code the proofs run. -/
 theorem sign_inlineAll : signSecp256k1.inlineAll = signP secp256k1 (gMulW secp256k1) := by kernel_rfl
 
+/-- The code after the setup keeps `xmm10`, where it keeps `out` (`tailX`). -/
+private theorem sign_tailX : tailX signSecp256k1.inlineAll = true := by lit_decide
+
 theorem sign_x86 (hL : Law Spec.Secp256k1.curve)
     (hI : InvSounds) (s : State)
     (hs : signX86_64.pre s) :
     ∃ t s', Exec isa signSecp256k1.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okP (secp256k1_ok hI) hL (secp256k1_gMul hL hI) (pre_of hs)
+  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okP (secp256k1_ok hI) hL (secp256k1_gMul hL hI)
+    (by have hx := sign_tailX; rw [sign_inlineAll] at hx; exact hx) (pre_of hs)
   rw [← sign_inlineAll] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signSecp256k1.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=

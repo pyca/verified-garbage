@@ -33,7 +33,7 @@ carry flag, the masked operands of a carry chain are copied out first
 (`maskCopy`). The multi-word sums are the wide Montgomery
 multiplication's rows (`memRow`, `chainW`). The registers are those of
 `pow` (`rbx` and the multiplication's for 4 words: `rax`, `rcx`, `rdx`,
-`rbp`, `r8`–`r13`), and the batches' count in `r14`, which the callers free
+`rsi`, `r8`–`r13`), and the batches' count in `r14`, which the callers free
 (the multiplications of six words use it too).
 -/
 
@@ -65,8 +65,8 @@ zero flag), and adding `~d` carries if `g` is odd and `d ≥ 0` (the swap):
 doubled, and `~d` becomes `~(2 - d)` on a swap and `~(d + 2)` if not. -/
 def pstepCode (j : Nat) (g t : Reg) : List Instr :=
   [.mov t (.reg g), .alu .add t (.reg .r8), .mov .rdx (.reg g), .alu .sub .rdx (.reg .r8),
-    .mov .rcx (.imm (-2)), .alu .sub .rcx (.reg .rbx), .mov .rbp (.reg g), .shift .shl .rbp (63 - j),
-    .cmov .e t (.reg g), .alu .add .rbp (.reg .rbx), .cmov .b t (.reg .rdx), .cmov .b .r8 (.reg g),
+    .mov .rcx (.imm (-2)), .alu .sub .rcx (.reg .rbx), .mov .rsi (.reg g), .shift .shl .rsi (63 - j),
+    .cmov .e t (.reg g), .alu .add .rsi (.reg .rbx), .cmov .b t (.reg .rdx), .cmov .b .r8 (.reg g),
     .cmov .b .rbx (.reg .rcx), .alu .add .r8 (.reg .r8), .alu .sub .rbx (.imm 2)]
 
 /-- The `g` row's register before step `j`: `r13` and `rax` in turn. -/
@@ -87,12 +87,12 @@ def pset (t : Nat) : List Instr := psetRow .r8 t (2 ^ 31) ++ psetRow .r13 (t + 8
 /-- What makes the rows' fields nonnegative: `2^30` below bit 31, `2^14` at bits 31 and 47. -/
 def pextC : BitVec 64 := 2 ^ 30 + 2 ^ 45 + 2 ^ 61
 
-/-- The matrix `u, v, q, r` into `r8`, `rcx`, `r13`, `rbp`, from the rows in `r8`, `r13`. -/
+/-- The matrix `u, v, q, r` into `r8`, `rcx`, `r13`, `rsi`, from the rows in `r8`, `r13`. -/
 def pext : List Instr :=
   [.movImm64 .rcx pextC, .alu .add .r8 (.reg .rcx), .alu .add .r13 (.reg .rcx),
     .mov .rcx (.reg .r8), .shift .shr .rcx 47, .alu .sub .rcx (.imm 16384),
     .shift .shl .r8 17, .shift .shr .r8 48, .alu .sub .r8 (.imm 16384),
-    .mov .rbp (.reg .r13), .shift .shr .rbp 47, .alu .sub .rbp (.imm 16384),
+    .mov .rsi (.reg .r13), .shift .shr .rsi 47, .alu .sub .rsi (.imm 16384),
     .shift .shl .r13 17, .shift .shr .r13 48, .alu .sub .r13 (.imm 16384)]
 
 /-- `rax = [d] r` (the low word of the product), through `rdx`. -/
@@ -106,19 +106,19 @@ def addShrSt (d n e : Nat) : List Instr :=
 (modulo `2^64`), through `rax`, `rdx` and `[t + 16]`. -/
 def plow (n t : Nat) : List Instr :=
   ldMul t .r8 ++ [.store (sc (t + 16)) .rax] ++ ldMul (t + 8) .rcx ++ addShrSt (t + 16) n (t + 16) ++
-    ldMul t .r13 ++ [.store (sc t) .rax] ++ ldMul (t + 8) .rbp ++ addShrSt t n (t + 8) ++
+    ldMul t .r13 ++ [.store (sc t) .rax] ++ ldMul (t + 8) .rsi ++ addShrSt t n (t + 8) ++
     [.mov .rax (.mem (sc (t + 16))), .store (sc t) .rax]
 
 /-- The first chunk's matrix is the batch's so far. -/
 def pfirst : List Instr :=
-  [.mov .r9 (.reg .r8), .mov .r10 (.reg .rcx), .mov .r11 (.reg .r13), .mov .r12 (.reg .rbp)]
+  [.mov .r9 (.reg .r8), .mov .r10 (.reg .rcx), .mov .r11 (.reg .r13), .mov .r12 (.reg .rsi)]
 
 /-- A column `(x, y)` of the batch's matrix, times the chunk's: `x = u x + v y`
 and `y = q x + r y`, through `rax`, `rdx` and `[t]`. -/
 def pcol (x y : Reg) (t : Nat) : List Instr :=
   ([.mov .rax (.reg .r13), .mul x, .store (sc t) .rax] : List Instr) ++
     ([.mov .rax (.reg .r8), .mul x, .mov x (.reg .rax), .mov .rax (.reg .rcx), .mul y, .alu .add x (.reg .rax),
-      .mov .rax (.reg .rbp), .mul y] : List Instr) ++
+      .mov .rax (.reg .rsi), .mul y] : List Instr) ++
     ([.alu .add .rax (.mem (sc t)), .mov y (.reg .rax)] : List Instr)
 
 /-- The batch's matrix times the chunk's. -/
@@ -146,7 +146,7 @@ def maskCopy (m : Reg) (dst src : Nat) : Nat → List Instr
 
 `[t] = w [x] + w' [y]`, signed, modulo `2^(64 K)` (`K` is `k` or `k + 1`),
 column by column (`linR`): with `|w|` in `rcx`,
-`|w'|` in `rbp` and their signs' masks at `[U]`, `[U + 8]`, `w x ≡ |w| (x ⊕ mask) +
+`|w'|` in `rsi` and their signs' masks at `[U]`, `[U + 8]`, `w x ≡ |w| (x ⊕ mask) +
 (|w| & mask)` modulo `2^(64 K)` (`x ⊕ mask` word by word, `x`'s words past `k`
 zero); each column's two products are added to the accumulator `r8`, `r13`,
 whose low word is the column's. -/
@@ -158,7 +158,7 @@ def absMask (w a : Reg) (sl : Nat) : List Instr :=
 
 /-- The accumulator's start: `r8 = (|w| & [U]) + (|w'| & [U + 8])`, `r13 = 0`. -/
 def linInit (U : Nat) : List Instr :=
-  [.mov .r8 (.reg .rcx), .alu .and .r8 (.mem (sc U)), .mov .rax (.reg .rbp), .alu .and .rax (.mem (sc (U + 8))),
+  [.mov .r8 (.reg .rcx), .alu .and .r8 (.mem (sc U)), .mov .rax (.reg .rsi), .alu .and .rax (.mem (sc (U + 8))),
     .alu .add .r8 (.reg .rax), .alu32 .xor .r13 (.reg .r13)]
 
 /-- `r8, r13 += m · ([x] ⊕ [sl])`. -/
@@ -175,11 +175,11 @@ def linOut (T : Nat) : List Instr := [.store (sc T) .r8, .mov .r8 (.reg .r13), .
 
 /-- Column `i`. -/
 def linCol (T x y U i : Nat) : List Instr :=
-  linTerm .rcx (x + 8 * i) U ++ linTerm .rbp (y + 8 * i) (U + 8) ++ linOut (T + 8 * i)
+  linTerm .rcx (x + 8 * i) U ++ linTerm .rsi (y + 8 * i) (U + 8) ++ linOut (T + 8 * i)
 
 /-- Column `k`, past the numbers' words. -/
 def linColTop (T U k : Nat) : List Instr :=
-  linTermTop .rcx U ++ linTermTop .rbp (U + 8) ++ linOut (T + 8 * k)
+  linTermTop .rcx U ++ linTermTop .rsi (U + 8) ++ linOut (T + 8 * k)
 
 /-- Columns `0 … i - 1`. -/
 def linCols (T x y U : Nat) : Nat → List Instr
@@ -187,9 +187,9 @@ def linCols (T x y U : Nat) : Nat → List Instr
   | i + 1 => linCols T x y U i ++ linCol T x y U i
 
 /-- `[T] = w [x] + w' [y]`, signed, modulo `2^(64 K)` (`k ≤ K ≤ k + 1`, `3 ≤ K`), through `rax`, `rcx`,
-`rdx`, `rbp`, `r8`, `r13` and `[U]`, `[U + 8]`. -/
+`rdx`, `rsi`, `r8`, `r13` and `[U]`, `[U + 8]`. -/
 def linR (w w' : Reg) (T x y U k K : Nat) : List Instr :=
-  absMask w .rcx U ++ absMask w' .rbp (U + 8) ++ linInit U ++ linCols T x y U k ++
+  absMask w .rcx U ++ absMask w' .rsi (U + 8) ++ linInit U ++ linCols T x y U k ++
     (if k < K then linColTop T U k else [])
 
 /-- `r8 *= 32`, by a left shift. -/
@@ -221,9 +221,9 @@ def kOf (M : Mod) (t : Nat) (r : Bool := false) : List Instr :=
 def sextTop (M : Mod) (t : Nat) : List Instr :=
   [.mov .rdx (.mem (sc (t + 8 * M.n)))] ++ maskOf .r8 .rdx ++ [.store (sc (t + 8 * (M.n + 1))) .r8]
 
-/-- The two words at `d` plus `rbp`, through `r8`. -/
+/-- The two words at `d` plus `rsi`, through `r8`. -/
 def carry2 (d : Nat) : List Instr :=
-  [.mov .r8 (.mem (sc d)), .alu .add .r8 (.reg .rbp), .store (sc d) .r8,
+  [.mov .r8 (.mem (sc d)), .alu .add .r8 (.reg .rsi), .store (sc d) .r8,
     .mov .r8 (.mem (sc (d + 8))), .alu .adc .r8 (.imm 0), .store (sc (d + 8)) .r8]
 
 /-- `[U + 8 n] = 0`, through `r8`. -/

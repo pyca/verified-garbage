@@ -65,7 +65,7 @@ theorem lane_load256 (m : Mem) (a : Addr) {l : Nat} (hl : l < 2) :
   · exact readW_extract m a (k := 0) (n := 16) (by decide)
   · exact readW_extract m a (k := 16) (n := 16) (by decide)
 
-theorem selAcc_neY : ∀ c < 11, selAcc c ≠ .xmm11 ∧ selAcc c ≠ .xmm12 ∧ selAcc c ≠ .xmm13 ∧
+theorem selAcc_neY : ∀ c < 10, selAcc c ≠ .xmm11 ∧ selAcc c ≠ .xmm12 ∧ selAcc c ≠ .xmm13 ∧
     selAcc c ≠ .xmm14 ∧ selAcc c ≠ .xmm15 := by decide
 
 /-- What the pass leaves of the other registers: the general-purpose
@@ -93,7 +93,7 @@ theorem YKeep.mono {rs rs' : List Reg} {xs xs' : XReg → Prop} {s t : State} (h
 
 /-- Piece `c` (32 bytes) of an entry of the table at `rdx = X`, at `d`, kept
 under the mask `ymm15` in accumulator `c`. -/
-theorem selStepY_ok (s : State) {X : Addr} (hx : s.gpr .rdx = X) {d c : Nat} (hc : c < 11)
+theorem selStepY_ok (s : State) {X : Addr} (hx : s.gpr .rdx = X) {d c : Nat} (hc : c < 10)
     (hr : InRegions (s.rd ++ s.wr) (X + BitVec.ofNat 64 d) 32) :
     WP isa (.block [.vbinLoad .vpand .l256 .xmm11 .xmm15 (tblAt d),
         .vop (.vbin .vpor .l256 (selAcc c) (selAcc c) .xmm11)]) s fun t =>
@@ -121,13 +121,13 @@ theorem selStepY_ok (s : State) {X : Addr} (hx : s.gpr .rdx = X) {d c : Nat} (hc
 /-- The pieces `c < k` of entry `m` of the table at `rdx = X` (entries `st`
 bytes apart) kept under the mask `ymm15` in their accumulators: lane `l` of
 accumulator `c`, piece `q c + l`. -/
-theorem selStepsY_ok {np st m : Nat} {q : Nat → Nat} (hn : np ≤ 11) {X : Addr} :
+theorem selStepsY_ok {np st m : Nat} {q : Nat → Nat} (hn : np ≤ 10) {X : Addr} :
     ∀ k ≤ np, ∀ (s : State), s.gpr .rdx = X →
     (∀ c < np, InRegions (s.rd ++ s.wr) (X + BitVec.ofNat 64 (st * (m - 1) + 16 * q c)) 32) →
     WP isa (.block ((List.range k).flatMap fun c =>
         [.vbinLoad .vpand .l256 .xmm11 .xmm15 (tblAt (st * (m - 1) + 16 * q c)),
           .vop (.vbin .vpor .l256 (selAcc c) (selAcc c) .xmm11)])) s fun t =>
-      (∀ c < 11, ∀ l < 2, t.lane (selAcc c) l = if c < k then s.lane (selAcc c) l |||
+      (∀ c < 10, ∀ l < 2, t.lane (selAcc c) l = if c < k then s.lane (selAcc c) l |||
           (s.mem.readW (X + BitVec.ofNat 64 (st * (m - 1) + 16 * (q c + l))) 128 &&& s.lane .xmm15 l)
         else s.lane (selAcc c) l) ∧
       YKeep [] (fun r => (∃ c < np, r = selAcc c) ∨ r = .xmm11) s t
@@ -193,7 +193,7 @@ def AccY (t : State) (mem : Mem) (X : Addr) (st a m np : Nat) (q : Nat → Nat) 
 
 /-- Entry `m` of the table at `rdx = X` kept in the accumulators under the
 mask of `a = m`, and the counter incremented. -/
-theorem selEntryY_ok {st np : Nat} {q : Nat → Nat} {s : State} {X : Addr} {a m : Nat} (hn : np ≤ 11)
+theorem selEntryY_ok {st np : Nat} {q : Nat → Nat} {s : State} {X : Addr} {a m : Nat} (hn : np ≤ 10)
     (hm1 : 1 ≤ m) (hm : m < 2 ^ 31) (ha : a < 2 ^ 31) (hx : s.gpr .rdx = X)
     (h13 : ∀ l < 2, s.lane .xmm13 l = bcast32 (BitVec.ofNat 32 a))
     (h12 : ∀ l < 2, s.lane .xmm12 l = bcast32 (BitVec.ofNat 32 1))
@@ -225,7 +225,7 @@ theorem selEntryY_ok {st np : Nat} {q : Nat → Nat} {s : State} {X : Addr} {a m
 
 /-- The entries `1 … h` of the table at `rdx = X` kept in the cleared
 accumulators under the masks of `a`, the counter from 1. -/
-theorem selEntriesY_ok {st np : Nat} {q : Nat → Nat} {X : Addr} {a : Nat} (hn : np ≤ 11) (ha : a < 2 ^ 31) :
+theorem selEntriesY_ok {st np : Nat} {q : Nat → Nat} {X : Addr} {a : Nat} (hn : np ≤ 10) (ha : a < 2 ^ 31) :
     ∀ h, h < 2 ^ 31 → ∀ (s : State), s.gpr .rdx = X →
     (∀ l < 2, s.lane .xmm13 l = bcast32 (BitVec.ofNat 32 a)) →
     (∀ l < 2, s.lane .xmm12 l = bcast32 (BitVec.ofNat 32 1)) →
@@ -338,7 +338,7 @@ theorem selSetY_ok (s : State) {a : Nat} (ha : a < 2 ^ 31) (h8 : s.gpr .r8 = Bit
     rw [lane_vmovdqa256, ifF hx.2.2, k₃.lane _ hx.1 l, k₂.lane _ id l, k₁.lane _ hx.2.1 l]
 
 /-- The 256-bit accumulators `c < k` cleared. -/
-theorem clearAccY_ok : ∀ k ≤ 11, ∀ (s : State),
+theorem clearAccY_ok : ∀ k ≤ 10, ∀ (s : State),
     WP isa (.block ((List.range k).map fun c => .vop (.vbin .vpxor .l256 (selAcc c) (selAcc c) (selAcc c)))) s
       fun t => (∀ c < k, ∀ l < 2, t.lane (selAcc c) l = 0) ∧ YKeep [] (fun r => ∃ c < k, r = selAcc c) s t
   | 0, _, s => WP.block_nil ⟨fun _ h => absurd h (Nat.not_lt_zero _), YKeep.refl _ _ _⟩
@@ -452,13 +452,13 @@ theorem qY_cover {n j : Nat} (hn : 2 ≤ n) (hj : j < n) : ∃ c < (n + 1) / 2, 
 `selPassAt_ok`'s postcondition, 32 bytes at a time, from a table in one
 region. -/
 theorem selPassYSt_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
-    {X : Addr} {a o n st H : Nat} (hn : n ≤ 22) (h2 : 2 ≤ n) (hH : H < 2 ^ 31) (ha : a < 2 ^ 31)
+    {X : Addr} {a o n st H : Nat} (hn : n ≤ 20) (h2 : 2 ≤ n) (hH : H < 2 ^ 31) (ha : a < 2 ^ 31)
     (hst : 16 * n ≤ st) (htb : st * H < 2 ^ 31) (h8 : s.gpr .r8 = BitVec.ofNat 64 a) (hx : s.gpr .rdx = X)
     (hreg : InRegions (s.rd ++ s.wr) X (st * H)) (hE : o + 16 * n ≤ size) :
     WP isa (.block (selPassY o H st ((n + 1) / 2) (qY n))) s fun t =>
       (∀ c < n, t.mem.readW (off base (o + 16 * c)) 128 = accVal s.mem X st (16 * ·) a H c) ∧
       Outside base o (16 * n) s.mem t.mem ∧ KeepRegs [.rcx] s t := by
-  have hnp : (n + 1) / 2 ≤ 11 := by omega_arith
+  have hnp : (n + 1) / 2 ≤ 10 := by omega_arith
   unfold selPassY
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
@@ -507,7 +507,7 @@ theorem selPassYSt_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base si
 /-- `selPassY`: `selPass_ok`'s postcondition, 32 bytes at a time, from a
 table in one region. -/
 theorem selPassY_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
-    {X : Addr} {a : Nat} (hn : K.M.n ≤ 22) (h2 : 2 ≤ K.M.n) (hH : K.H < 2 ^ 31) (ha : a < 2 ^ 31)
+    {X : Addr} {a : Nat} (hn : K.M.n ≤ 20) (h2 : 2 ≤ K.M.n) (hH : K.H < 2 ^ 31) (ha : a < 2 ^ 31)
     (htb : 16 * K.M.n * K.H < 2 ^ 31) (h8 : s.gpr .r8 = BitVec.ofNat 64 a) (hx : s.gpr .rdx = X)
     (hreg : InRegions (s.rd ++ s.wr) X (16 * K.M.n * K.H)) (hE : K.E.x + 16 * K.M.n ≤ size) :
     WP isa (.block (selPassY K.E.x K.H (16 * K.M.n) ((K.M.n + 1) / 2) (qY K.M.n))) s fun t =>

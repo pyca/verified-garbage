@@ -53,10 +53,10 @@ def upToPow (P : Prog isa) : Prog isa :=
   .seq P <|
   .seq c.pPow (.block [])
 
-/-- `04 ‖ x ‖ y` (or zeros) to `out`, the flag's low bit to `rax`, and the
-callee-saved registers restored. -/
+/-- `04 ‖ x ‖ y` (or zeros) to `out` (kept in `xmm10` by the setup), the flag's low bit to
+`rax`, and the callee-saved registers restored. -/
 def finish : List Instr :=
-  ([.mov .rcx (.mem (sc (c.sl FLAG))), .mov32 .rax (.imm 4), .alu .and .rax (.reg .rcx),
+  ([.movqR .rsi .xmm10, .mov .rcx (.mem (sc (c.sl FLAG))), .mov32 .rax (.imm 4), .alu .and .rax (.reg .rcx),
     .store8 { base := .rsi, disp := 0 } .rax] : List Instr) ++
   storeBytes c.C.len c.n .rsi 1 (c.sl X) ++ storeBytes c.C.len c.n .rsi (1 + c.C.len) (c.sl Y) ++
   ([.mov .rax (.reg .rcx), .alu .and .rax (.imm 1)] : List Instr) ++

@@ -145,12 +145,15 @@ theorem pk_inlineOk : publicKeyP224.InlineOkN 2 = true := by lit_decide
 /-- The public key inlined at every depth is the code the proofs run. -/
 theorem pk_inlineAll : publicKeyP224.inlineAll = publicKeyI p224 := by kernel_rfl
 
+/-- The code after the setup keeps `xmm10`, where it keeps `out` (`pkTailX`). -/
+private theorem pk_tailX : pkTailX publicKeyP224.inlineAll = true := by lit_decide
+
 theorem pk_x86 (hL : Weierstrass.Law Spec.P224.curve)
     (hI : Weierstrass.X86_64.InvSounds)
     (s : State) (hs : pkX86_64.pre s) :
     ∃ t s', Exec isa publicKeyP224.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okI (p224_ok hI).toBaseCfgOk hL p224_tbls (pre_of hs)
-    (p224_mulBase hL hI)
+    (p224_mulBase hL hI) (pk_inlineAll ▸ pk_tailX)
   rw [← pk_inlineAll] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk)).2.2

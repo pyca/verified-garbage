@@ -336,10 +336,14 @@ theorem sign_inlineOk : signP224.InlineOkN 2 = true := by lit_decide
 /-- The signature inlined at every depth is the code the proofs run. -/
 theorem sign_inlineAll : signP224.inlineAll = signI p224 := by kernel_rfl
 
+/-- The code after the setup keeps `xmm10`, where it keeps `out` (`tailX`). -/
+private theorem sign_tailX : tailX signP224.inlineAll = true := by lit_decide
+
 theorem sign_x86 (hL : Law Spec.P224.curve) (hI : InvSounds) (s : State)
     (hs : signX86_64.pre s) :
     ∃ t s', Exec isa signP224.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := sign_okI (p224_ok hI).toBaseCfgOk hL p224_tbls (pre_of hs) (p224_mulBase hL hI)
+    (by have hx := sign_tailX; rw [sign_inlineAll] at hx; exact hx)
   rw [← sign_inlineAll] at he
   have hok := sign_inlineOk
   have hsp := Code.clobbers_rsp_of_inlineOkN hok

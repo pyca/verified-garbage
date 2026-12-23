@@ -48,8 +48,11 @@ structure InvLay (P : InvCfg) (size : Nat) : Prop where
   mo_tbl : P.M.mo + 8 * P.M.n ≤ P.tbl ∨ P.tbl + invTbl P.M.n ≤ P.M.mo
   mo_tmp : P.M.mo + 8 * P.M.n ≤ P.M.tmp ∨ P.M.tmp + 8 * P.M.n ≤ P.M.mo
 
-/-- The registers the inversion changes: a power's, and the count of batches in `r14`. -/
+/-- The registers the inversion changes: a power's and the count of batches in `r14`. -/
 def invClob (n : Nat) : List Reg := .r14 :: powClob n
+
+theorem mem_invClob_of_powClob {n : Nat} {r : Reg} (h : r ∈ powClob n) : r ∈ invClob n :=
+  List.mem_cons_of_mem _ h
 
 /-- What the inversion writes: the result, the working area and the modulus's temporary area. -/
 def invW (P : InvCfg) : List (Nat × Nat) :=

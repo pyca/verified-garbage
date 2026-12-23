@@ -180,19 +180,18 @@ theorem ctr0_eq :
     shufDwords (XBinOp.eval .punpckldq ((0 : BitVec 64) ++ BitVec.ofNat 64 1) ((0 : BitVec 64) ++ BitVec.ofNat 64 2))
       0x50 = ctrv 0 := by decide
 
-theorem inc_eq : shufDwords ((0 : BitVec 64) ++ BitVec.ofNat 64 2) 0 = bc32 (BitVec.ofNat 32 2) := by decide
 
 /-- The fixed part of `selSet`: the column pointer, the counter, its step and the index. -/
 theorem selSetHead_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
     {i : Nat} (h8 : s.gpr .r8 = BitVec.ofNat 64 i) (hi : i < 2 ^ 32) :
     WP isa (.block [.store (sc COLP) .rdx, .mov32 .rax (.imm 1), .xop (.movq .xmm12 .rax), .mov32 .rax (.imm 2),
-        .xop (.movq .xmm13 .rax), .xop (.pshufd .xmm14 .xmm13 0), .xop (.bin .punpckldq .xmm12 .xmm13),
+        .xop (.movq .xmm13 .rax), .xop (.bin .punpckldq .xmm12 .xmm13),
         .xop (.pshufd .xmm12 .xmm12 0x50), .movdquStore (sc CTR) .xmm12, .xop (.movq .xmm15 .r8),
         .xop (.pshufd .xmm15 .xmm15 0)]) s fun t =>
       word t.mem base COLP = s.gpr .rdx ∧ t.mem.readW (off base CTR) 128 = ctrv 0 ∧
-      t.xmm .xmm14 = bc32 (BitVec.ofNat 32 2) ∧ t.xmm .xmm15 = bc32 (BitVec.ofNat 32 i) ∧
+      t.xmm .xmm15 = bc32 (BitVec.ofNat 32 i) ∧
       Fr [.rax] base selW s t ∧
-      (∀ x, x ≠ .xmm12 → x ≠ .xmm13 → x ≠ .xmm14 → x ≠ .xmm15 → t.xmm x = s.xmm x) := by
+      (∀ x, x ≠ .xmm12 → x ≠ .xmm13 → x ≠ .xmm15 → t.xmm x = s.xmm x) := by
   have hn := hs.nowrap
   rw [selW_sz] at hsz
   have hctrw : InRegions s.wr (off base CTR) 16 :=
@@ -209,7 +208,7 @@ theorem selSetHead_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base si
     writeW_outside _ _ _ (by unfold COLP; omega_using [hsz, hn])
   have O₂ : ∀ (m : Mem) (v : BitVec 128), Outside base CTR 16 m (m.writeW (off base CTR) v) := fun m v =>
     writeW128_outside m base (d := CTR) v (by unfold CTR; omega_using [hsz, hn])
-  refine ⟨?_, ?_, ?_, ?_, ⟨fun r hr => ?_, fun x hx => ?_, rfl, rfl⟩, fun x h12 h13 h14 h15 => ?_⟩
+  refine ⟨?_, ?_, ?_, ⟨fun r hr => ?_, fun x hx => ?_, rfl, rfl⟩, fun x h12 h13 h15 => ?_⟩
   · show Mem.readW _ (off base COLP) 64 = _
     try dsimp only
     try simp only [RegUpd.mem_setReg, RegUpd.mem_setXmm]
@@ -217,7 +216,6 @@ theorem selSetHead_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base si
       unfold COLP CTR; rw [ofs_off base (by omega_using [hsz, hn, hk])]; omega_using [hk])]
     exact word_writeW_self ..
   · rw [Mem.readW_writeW_self _ _ 16 _ (by decide)]; decide
-  · decide
   · rw [shuf0, h8, dword_movq hi]
   · simp only [List.mem_singleton] at hr
     try dsimp only
@@ -226,7 +224,7 @@ theorem selSetHead_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base si
     try dsimp only
     try simp only [RegUpd.mem_setXmm]
     rw [O₂ _ _ x (by simp only [COLP, CTR] at hx ⊢; omega_using [hx]), O₁ x (by simp only [COLP, CTR] at hx ⊢; omega_using [hx])]
-  · simp [h12, h13, h14, h15]
+  · simp [h12, h13, h15]
 
 /-- What a block of vector instructions keeps: the general-purpose registers, the memory and the
 regions. -/
@@ -264,7 +262,7 @@ theorem foldQ_ok (s : State) {q : Nat} (hq : q < 12) :
     WP isa (.block (foldQ q)) s fun t =>
       qword (t.xmm (selX q)) 0 = qword (s.xmm (selX q)) 0 ||| qword (s.xmm (selX q)) 1 ∧
       (∀ x, x ≠ selX q → x ≠ .xmm12 → t.xmm x = s.xmm x) ∧ VK s t := by
-  obtain ⟨n12, -, -, -⟩ := selX_ne q hq
+  obtain ⟨n12, -, -⟩ := selX_ne q hq
   rw [foldQ, show ([.xop (.bin .movdqa .xmm12 (selX q)), .xop (.bin .punpckhqdq .xmm12 .xmm12),
     .xop (.bin .por (selX q) .xmm12)] : List Instr) = [.xop (.bin .movdqa .xmm12 (selX q))] ++
     ([.xop (.bin .punpckhqdq .xmm12 .xmm12)] ++ [.xop (.bin .por (selX q) .xmm12)]) from rfl,
@@ -289,7 +287,7 @@ theorem foldAll_ok : ∀ (k : Nat) (s : State), k ≤ 12 →
     rw [List.range_succ, List.flatMap_append, WP.block_append_iff]
     refine WP.mono (foldAll_ok k s (by omega)) fun t ⟨a, b, c⟩ => ?_
     rw [List.flatMap_singleton]
-    obtain ⟨n12, -, -, -⟩ := selX_ne k (by omega)
+    obtain ⟨n12, -, -⟩ := selX_ne k (by omega)
     refine WP.mono (foldQ_ok t (q := k) (by omega)) fun u ⟨a', b', c'⟩ => ⟨fun q hq => ?_, fun x hx h12 => ?_, c.trans c'⟩
     · by_cases e : q = k
       · subst e; rw [a', b _ (fun q' hq' h => by
@@ -444,23 +442,23 @@ theorem selSet_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
       Fr [.rax] base selW s t ∧ (∀ x, (∀ q < 12, x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 → x ≠ .xmm14 → x ≠ .xmm15 →
         t.xmm x = s.xmm x) ∧ t.syms = s.syms := by
   rw [selSet, WP.block_append_iff]
-  refine WP.mono_syms (selSetHead_ok hs hsz h8 hi) fun t ⟨c₁, k₁, x14, x15, f₁, x₁⟩ sy₁ => ?_
+  refine WP.mono_syms (selSetHead_ok hs hsz h8 hi) fun t ⟨c₁, k₁, x15, f₁, x₁⟩ sy₁ => ?_
   cases clr with
   | false =>
-    refine WP.block_nil ⟨⟨fun q hq => ?_, k₁, c₁, x15, x14⟩, f₁, fun x _ h12 h13 h14 h15 => x₁ x h12 h13 h14 h15, sy₁⟩
-    obtain ⟨n12, n13, n14, n15⟩ := selX_ne q hq
-    simp [sel0, x₁ _ n12 n13 n14 n15]
+    refine WP.block_nil ⟨⟨fun q hq => ?_, k₁, c₁, x15, rfl⟩, f₁, fun x _ h12 h13 _ h15 => x₁ x h12 h13 h15, sy₁⟩
+    obtain ⟨n12, n13, n15⟩ := selX_ne q hq
+    simp [sel0, x₁ _ n12 n13 n15]
   | true =>
     simp only [↓reduceIte]
     refine WP.mono_syms (clr_ok 12 t (Nat.le_refl _)) fun u ⟨a, b, c⟩ sy₂ => ⟨⟨fun q hq => ?_, ?_, ?_, ?_, ?_⟩,
-      ?_, fun x hx h12 h13 h14 h15 => ?_, sy₂.trans sy₁⟩
+      ?_, fun x hx h12 h13 _ h15 => ?_, sy₂.trans sy₁⟩
     · simp [sel0, a q hq]
     · rw [c.2.1]; exact k₁
     · rw [c.2.1]; exact c₁
-    · rw [b _ fun q hq => (selX_ne q hq).2.2.2.symm]; exact x15
-    · rw [b _ fun q hq => (selX_ne q hq).2.2.1.symm]; exact x14
+    · rw [b _ fun q hq => (selX_ne q hq).2.2.symm]; exact x15
+    · rfl
     · exact f₁.trans (Fr.of_keeps (rs := [.rax]) (W := selW) (base := base) (c.mono fun _ h => absurd h List.not_mem_nil))
-    · rw [b x fun q hq h => hx q hq h, x₁ x h12 h13 h14 h15]
+    · rw [b x fun q hq h => hx q hq h, x₁ x h12 h13 h15]
 
 section
 variable (K : TCombCfg) (tsym : String)
