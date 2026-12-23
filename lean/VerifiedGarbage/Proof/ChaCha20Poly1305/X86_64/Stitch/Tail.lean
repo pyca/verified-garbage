@@ -547,8 +547,8 @@ theorem ctx0 {s : State} (hrdi : s.gpr .rdi = stA c) (hr9 : s.gpr .r9 = bfA c) (
     · exact absurd rfl ne
 
 theorem movs_ok {s : State} :
-    WP isa (.block [.mov .r12 (.reg .r9), .mov .r9 (.reg .rcx)]) s fun s' =>
-      s'.gpr .r12 = s.gpr .r9 ∧ s'.gpr .r9 = s.gpr .rcx ∧ (∀ r, r ≠ .r12 → r ≠ .r9 → s'.gpr r = s.gpr r) ∧
+    WP isa (.block [.mov .r13 (.reg .r9), .mov .r9 (.reg .rcx)]) s fun s' =>
+      s'.gpr .r13 = s.gpr .r9 ∧ s'.gpr .r9 = s.gpr .rcx ∧ (∀ r, r ≠ .r13 → r ≠ .r9 → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.xmm = s.xmm ∧ s'.ymmHi = s.ymmHi := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, RegUpd.gpr_setReg, RegUpd.mem_setReg,
@@ -557,8 +557,8 @@ theorem movs_ok {s : State} :
   refine ⟨trivial, trivial, fun r h₁ h₂ => by simp [h₁, h₂], trivial, trivial, trivial, rfl, rfl⟩
 
 theorem mov9_ok {s : State} :
-    WP isa (.block [.mov .r9 (.reg .r12)]) s fun s' =>
-      s'.gpr .r9 = s.gpr .r12 ∧ (∀ r, r ≠ .r9 → s'.gpr r = s.gpr r) ∧
+    WP isa (.block [.mov .r9 (.reg .r13)]) s fun s' =>
+      s'.gpr .r9 = s.gpr .r13 ∧ (∀ r, r ≠ .r9 → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.xmm = s.xmm ∧ s'.ymmHi = s.ymmHi := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, RegUpd.gpr_setReg, RegUpd.mem_setReg,
@@ -573,9 +573,9 @@ theorem tMem_frame (m : Mem) : Frame [bufR (bfA c)] m (tMem c m) :=
     (storeAll_frame (List.mem_singleton_self _) _ constPairs_le _)
 
 theorem tailA_eq (two : Bool) : tailA two = pairsCode tPairs ++ (pairsCode constPairs ++
-    (([.mov .r12 (.reg .r9), .mov .r9 (.reg .rcx)] : List Instr) ++
+    (([.mov .r13 (.reg .r9), .mov .r9 (.reg .rcx)] : List Instr) ++
     ((if two then Impl.ChaCha20.X86_64.Avx2Tail.setup else Impl.ChaCha20.X86_64.Avx2Tail.setup1) ++
-    ([.mov .r9 (.reg .r12)] : List Instr)))) := by
+    ([.mov .r9 (.reg .r13)] : List Instr)))) := by
   simp only [tailA, tconsts_eq, consts_eq, List.append_assoc]
 
 /-- `tailA`: the constants stored, and the input states of the blocks after
@@ -585,13 +585,13 @@ theorem tailA_ok (two : Bool) {S : Nat} (hS : S = if two then 2 else 1) {s : Sta
     (hb : bufR (bfA c) ∈ s.wr) :
     WP isa (.block (tailA two)) s fun s' =>
       HB S (fun j => ctr (stateAt s.mem (stA c)) j) s' ∧ YM s' ∧ s'.mem = tMem c s.mem ∧
-      (∀ r, r ≠ .rax → r ≠ .r12 → s'.gpr r = s.gpr r) ∧ s'.gpr .r12 = s.gpr .r9 ∧
+      (∀ r, r ≠ .rax → r ≠ .r13 → s'.gpr r = s.gpr r) ∧ s'.gpr .r13 = s.gpr .r9 ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   rw [tailA_eq]
   refine WP.block_append (WP.mono (pairs_ok tPairs tPairs_le hrcx hb) fun s₁ ⟨m₁, g₁, rd₁, wr₁⟩ => ?_)
   refine WP.block_append (WP.mono (pairs_ok (buf := bfA c) constPairs constPairs_le (s := s₁)
     (by rw [g₁ _ (by decide), hrcx]) (by rw [wr₁]; exact hb)) fun s₂ ⟨m₂, g₂, rd₂, wr₂⟩ => ?_)
-  refine WP.block_append (WP.mono movs_ok fun s₃ ⟨r12₃, r9₃, g₃, m₃, rd₃, wr₃, _, _⟩ => ?_)
+  refine WP.block_append (WP.mono movs_ok fun s₃ ⟨r13₃, r9₃, g₃, m₃, rd₃, wr₃, _, _⟩ => ?_)
   obtain mm : s₃.mem = tMem c s.mem := by rw [m₃, m₂, m₁]
   obtain rdi₃ : s₃.gpr .rdi = stA c := by
     rw [g₃ _ (by decide) (by decide), g₂ _ (by decide), g₁ _ (by decide), hrdi]
@@ -604,20 +604,20 @@ theorem tailA_ok (two : Bool) {S : Nat} (hS : S = if two then 2 else 1) {s : Sta
     simp only [S0, rdi₃, mm]
     exact Proof.ChaCha20.X86_64.Xor.stateAt_frame (tMem_frame _) (by simpa using st_bf)
   obtain fin : ∀ {s₄ : State}, HB S (fun j => ctr (S0 s₃) j) s₄ → YM s₄ → s₄.mem = s₃.mem → s₄.gpr = s₃.gpr →
-      s₄.rd = s₃.rd → s₄.wr = s₃.wr → WP isa (.block [.mov .r9 (.reg .r12)]) s₄ fun s' =>
+      s₄.rd = s₃.rd → s₄.wr = s₃.wr → WP isa (.block [.mov .r9 (.reg .r13)]) s₄ fun s' =>
         HB S (fun j => ctr (stateAt s.mem (stA c)) j) s' ∧ YM s' ∧ s'.mem = tMem c s.mem ∧
-        (∀ r, r ≠ .rax → r ≠ .r12 → s'.gpr r = s.gpr r) ∧ s'.gpr .r12 = s.gpr .r9 ∧
+        (∀ r, r ≠ .rax → r ≠ .r13 → s'.gpr r = s.gpr r) ∧ s'.gpr .r13 = s.gpr .r9 ∧
         s'.rd = s.rd ∧ s'.wr = s.wr := by
     intro s₄ hz ym m₄ g₄ rd₄ wr₄
     refine WP.mono mov9_ok fun s₅ ⟨r9₅, g₅, m₅, rd₅, wr₅, x₅, y₅⟩ => ⟨?_, ?_, by rw [m₅, m₄, mm], fun r h₁ h₂ => ?_,
-      by rw [g₅ _ (by decide), g₄, r12₃, g₂ _ (by decide), g₁ _ (by decide)], by rw [rd₅, rd₄, rd₃, rd₂, rd₁],
+      by rw [g₅ _ (by decide), g₄, r13₃, g₂ _ (by decide), g₁ _ (by decide)], by rw [rd₅, rd₄, rd₃, rd₂, rd₁],
       by rw [wr₅, wr₄, wr₃']⟩
     · intro k hk l hl i hi
       simp only [State.lane, x₅, y₅]
       rw [← S₃]; exact hz k hk l hl i hi
     · intro l; simp only [State.lane, x₅, y₅]; exact ym l
     · by_cases h9 : r = .r9
-      · subst h9; rw [r9₅, g₄, r12₃, g₂ _ (by decide), g₁ _ (by decide)]
+      · subst h9; rw [r9₅, g₄, r13₃, g₂ _ (by decide), g₁ _ (by decide)]
       · rw [g₅ r h9, g₄, g₃ r h₂ h9, g₂ r h₁, g₁ r h₁]
   cases two
   · simp only [Bool.false_eq_true, ite_false] at hS ⊢
@@ -640,7 +640,7 @@ open VG.Spec.ChaCha20 (serialize)
 /-- The stores and moves of `leaveT`. -/
 def storeTL (pre : Bool) : List Instr :=
   [.store (at_ .rcx accOff) .r11, .store (at_ .rcx (accOff + 8)) .rbx,
-   .store (at_ .rcx (accOff + 16)) .rbp,
+   .store (at_ .rcx (accOff + 16)) .r12,
    .mov .rbx (.reg .rsi), .alu .add .rbx (.imm (BitVec.ofNat 32 (16 * total pre))),
    .mov .rbp (.mem (at_ .rcx lenOff)),
    .mov .r12 (.mem (at_ .rcx r12Off)), .mov .r13 (.mem (at_ .rcx r13Off)),
@@ -650,7 +650,7 @@ theorem leaveT_eq (pre : Bool) : leaveT pre = Impl.Poly1305.X86_64.reduce ++ sto
 
 theorem storeT_ok (pre : Bool) {c : Addr} {s : State} (hrcx : s.gpr .rcx = bfA c) (hw : psR c ∈ s.wr) :
     WP isa (.block (storeTL pre)) s fun s' =>
-      s'.mem = accMem s.mem c (s.gpr .r11) (s.gpr .rbx) (s.gpr .rbp) ∧
+      s'.mem = accMem s.mem c (s.gpr .r11) (s.gpr .rbx) (s.gpr .r12) ∧
       s'.gpr .rbx = s.gpr .rsi + tot pre ∧ s'.gpr .rbp = s.mem.readW (c + BitVec.ofNat 64 544) 64 ∧
       s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 520) 64 ∧
       s'.gpr .r13 = s.mem.readW (c + BitVec.ofNat 64 528) 64 ∧
@@ -725,7 +725,7 @@ the keystream of the `S` sets into `buf`, with `rsi` at it and `rdx` the
 bytes left. -/
 theorem tailB_ok (two pre : Bool) {S : Nat} (hS : S = if two then 2 else 1) {vs : Nat → CState} {s : State}
     (hz : HB S vs s) (hrcx : s.gpr .rcx = bfA c) (hrdi : s.gpr .rdi = stA c) (hst : stR (stA c) ∈ s.wr)
-    (hb : bufR (bfA c) ∈ s.wr) (hps : psR c ∈ s.wr) (hi : Incs s.mem (bfA c)) (h2 : (s.gpr .rbp).toNat ≤ 4) :
+    (hb : bufR (bfA c) ∈ s.wr) (hps : psR c ∈ s.wr) (hi : Incs s.mem (bfA c)) (h2 : (s.gpr .r12).toNat ≤ 4) :
     WP isa (.block (tailB two pre)) s fun s' =>
       (∀ k < 128 * S, s'.mem (bfA c + BitVec.ofNat 64 k) =
         (serialize (Proof.ChaCha20.X86_64.Avx2.plus vs (stateAt s.mem (stA c)) (k / 64))).getD (k % 64) 0) ∧
@@ -753,7 +753,7 @@ theorem tailB_ok (two pre : Bool) {S : Nat} (hS : S = if two then 2 else 1) {vs 
   obtain r9₃' : s₃.gpr .r9 = bfA c := by rw [r9₃, k12 _ (.inr (.inl rfl)), hrcx]
   obtain wr₃' : s₃.wr = s.wr := by rw [wr₃, wr₂, k₁.2.2.2]
   obtain rd₃' : s₃.rd = s.rd := by rw [rd₃, rd₂, k₁.2.2.1]
-  obtain m₃' : s₃.mem = accMem s.mem c (s₁.gpr .r11) (s₁.gpr .rbx) (s₁.gpr .rbp) := by rw [m₃, m₂, k₁.2.1]
+  obtain m₃' : s₃.mem = accMem s.mem c (s₁.gpr .r11) (s₁.gpr .rbx) (s₁.gpr .r12) := by rw [m₃, m₂, k₁.2.1]
   obtain fa : Frame [accR c] s.mem s₃.mem := by rw [m₃']; exact accMem_frame _ _ _ _ _
   obtain hc : Ctx 0 s₃ := ctx0 rdi₃ r9₃' (by rw [wr₃']; exact hst) (by rw [wr₃']; exact hb)
   obtain hi₃ : Incs s₃.mem (s₃.gpr .r9) := by
@@ -930,7 +930,7 @@ theorem tailABg_ok {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 : BitVec 64}
     exact ⟨by rw [gk₁ _ (by decide) (by decide)]; exact a.r8, by rw [gk₁ _ (by decide) (by decide)]; exact a.r9,
       by rw [gk₁ _ (by decide) (by decide)]; exact a.r10, by rw [gk₁ _ (by decide) (by decide)]; exact a.h2,
       by simp only [hval, gk₁ (Reg.r11) (by decide) (by decide), gk₁ (Reg.rbx) (by decide) (by decide),
-        gk₁ (Reg.rbp) (by decide) (by decide)]; exact a.val⟩
+        gk₁ (Reg.r12) (by decide) (by decide)]; exact a.val⟩
   obtain hrsi₁ : s₁.gpr .rsi = dp + BitVec.ofNat 64 o := by rw [gk₁ _ (by decide) (by decide), h.rsi]
   obtain hin : ∀ off n', off + n' ≤ N →
       InRegions (s₁.rd ++ s₁.wr) (dp + BitVec.ofNat 64 o + BitVec.ofNat 64 off) n' := by
@@ -1183,7 +1183,7 @@ theorem tailKABg_ok (vl pre : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R
   obtain rsp₃ : s₃.gpr .rsp = sp := by
     rw [g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), k₂.gpr', g₁ _ (by decide),
       h.rsp]
-  obtain mA : s₃.mem = accMem s₁.mem c (s₂.gpr .r11) (s₂.gpr .rbx) (s₂.gpr .rbp) := by rw [m₃, k₂.2.1]
+  obtain mA : s₃.mem = accMem s₁.mem c (s₂.gpr .r11) (s₂.gpr .rbx) (s₂.gpr .r12) := by rw [m₃, k₂.2.1]
   obtain fa : Frame [accR c] s₁.mem s₃.mem := by rw [mA]; exact accMem_frame _ _ _ _ _
   obtain F₃ : Frame [slotsR (bfA c), kR (bfA c), accR c] s.mem s₃.mem := (f₁.mono (by simp)).trans (fa.mono (by simp))
   obtain nst : ∀ d, 520 ≤ d → d + 8 ≤ 552 → ∀ r ∈ [slotsR (bfA c), kR (bfA c), accR c],
@@ -1377,7 +1377,7 @@ theorem LI.of_rdx {c dp : Addr} {L : Nat} {R0 R1 : BitVec 64} {A : Nat} {m₀ : 
     by rw [hm, h.cnt], fun k hk => by rw [hm, h.data k hk], by rw [hm]; exact h.consts,
     ⟨by rw [hg _ (by decide)]; exact h.acc.r8, by rw [hg _ (by decide)]; exact h.acc.r9,
       by rw [hg _ (by decide)]; exact h.acc.r10, by rw [hg _ (by decide)]; exact h.acc.h2,
-      by simp only [hval, hg Reg.r11 (by decide), hg Reg.rbx (by decide), hg Reg.rbp (by decide)]
+      by simp only [hval, hg Reg.r11 (by decide), hg Reg.rbx (by decide), hg Reg.r12 (by decide)]
          rw [hm]; exact h.acc.val⟩,
     by rw [hm]; exact h.fr⟩
 
@@ -1391,7 +1391,7 @@ theorem LI.of_rax {c dp : Addr} {L : Nat} {R0 R1 : BitVec 64} {A : Nat} {m₀ : 
     by rw [hm, h.cnt], fun k hk => by rw [hm, h.data k hk], by rw [hm]; exact h.consts,
     ⟨by rw [hg _ (by decide)]; exact h.acc.r8, by rw [hg _ (by decide)]; exact h.acc.r9,
       by rw [hg _ (by decide)]; exact h.acc.r10, by rw [hg _ (by decide)]; exact h.acc.h2,
-      by simp only [hval, hg Reg.r11 (by decide), hg Reg.rbx (by decide), hg Reg.rbp (by decide)]
+      by simp only [hval, hg Reg.r11 (by decide), hg Reg.rbx (by decide), hg Reg.r12 (by decide)]
          rw [hm]; exact h.acc.val⟩,
     by rw [hm]; exact h.fr⟩
 

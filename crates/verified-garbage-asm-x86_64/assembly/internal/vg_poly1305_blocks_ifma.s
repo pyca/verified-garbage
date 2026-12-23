@@ -628,7 +628,6 @@ vg_poly1305_blocks_ifma:
 	vpaddq zmm1, zmm1, zmm14
 	vzeroupper
 	mov QWORD PTR [rdi+72], rbx
-	mov QWORD PTR [rdi+80], rbp
 	mov QWORD PTR [rdi+88], r12
 	mov QWORD PTR [rdi+96], r13
 	mov QWORD PTR [rdi+104], r14
@@ -639,47 +638,46 @@ vg_poly1305_blocks_ifma:
 	mov rbx, rax
 	shl rax, 44
 	shr rbx, 20
-	mov rbp, rcx
+	mov r12, rcx
 	shl rcx, 24
-	shr rbp, 40
+	shr r12, 40
 	add r11, rax
 	adc rbx, rcx
-	adc rbp, 0
-	mov rax, rbp
-	and rbp, 3
+	adc r12, 0
+	mov rax, r12
+	and r12, 3
 	shr rax, 2
 	mov rcx, rax
 	shl rcx, 2
 	add rax, rcx
 	add r11, rax
 	adc rbx, 0
-	adc rbp, 0
+	adc r12, 0
 	mov r9, rdx
 	mov rax, r11
 	add rax, 5
 	mov rdx, rbx
 	adc rdx, 0
-	mov r12, rbp
-	adc r12, 0
-	mov r13, r12
+	mov r15, r12
+	adc r15, 0
+	mov r13, r15
 	shr r13, 2
 	mov r14d, 0
 	sub r14, r13
-	and r12, 3
+	and r15, 3
 	xor rax, r11
 	and rax, r14
 	xor r11, rax
 	xor rdx, rbx
 	and rdx, r14
 	xor rbx, rdx
-	xor r12, rbp
-	and r12, r14
-	xor rbp, r12
+	xor r15, r12
+	and r15, r14
+	xor r12, r15
 	mov QWORD PTR [rdi], r11
 	mov QWORD PTR [rdi+8], rbx
-	mov QWORD PTR [rdi+16], rbp
+	mov QWORD PTR [rdi+16], r12
 	mov rbx, QWORD PTR [rdi+72]
-	mov rbp, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+88]
 	mov r13, QWORD PTR [rdi+96]
 	mov r14, QWORD PTR [rdi+104]

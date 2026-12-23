@@ -42,28 +42,28 @@ vg_chacha20_poly1305_rounds3_avx2:
 	vpor ymm5, ymm5, ymm14
 	add r11, QWORD PTR [rsi]
 	adc rbx, QWORD PTR [rsi+8]
-	adc rbp, 1
-	mov rax, r11
-	mul r8
-	mov r12, rax
-	mov r13, rdx
-	mov rax, rbx
-	mul r10
-	add r12, rax
-	adc r13, rdx
+	adc r12, 1
 	mov rax, r11
 	mul r9
 	mov r14, rax
 	mov r15, rdx
+	mov rax, r11
+	mul r8
+	mov r11, rax
+	mov r13, rdx
+	mov rax, rbx
+	mul r10
+	add r11, rax
+	adc r13, rdx
 	mov rax, rbx
 	mul r8
 	add r14, rax
 	adc r15, rdx
-	mov rax, rbp
+	mov rax, r12
 	mul r10
 	add r14, rax
 	adc r15, rdx
-	mov rax, rbp
+	mov rax, r12
 	mul r8
 	vmovdqu YMMWORD PTR [rcx], ymm12
 	vmovdqu YMMWORD PTR [rcx+32], ymm13
@@ -88,17 +88,16 @@ vg_chacha20_poly1305_rounds3_avx2:
 	vpor ymm6, ymm6, ymm14
 	add r14, r13
 	adc r15, rax
-	mov r11, r12
 	mov rbx, r14
-	mov rbp, r15
-	and rbp, 3
+	mov r12, r15
+	and r12, 3
 	mov rax, r15
-	sub rax, rbp
+	sub rax, r12
 	shr r15, 2
 	add rax, r15
 	add r11, rax
 	adc rbx, 0
-	adc rbp, 0
+	adc r12, 0
 	vpaddd ymm3, ymm3, ymm7
 	vpxor ymm11, ymm11, ymm3
 	vpshufb ymm11, ymm11, ymm15
@@ -118,28 +117,28 @@ vg_chacha20_poly1305_rounds3_avx2:
 	vpor ymm7, ymm7, ymm14
 	add r11, QWORD PTR [rsi+16]
 	adc rbx, QWORD PTR [rsi+24]
-	adc rbp, 1
-	mov rax, r11
-	mul r8
-	mov r12, rax
-	mov r13, rdx
-	mov rax, rbx
-	mul r10
-	add r12, rax
-	adc r13, rdx
+	adc r12, 1
 	mov rax, r11
 	mul r9
 	mov r14, rax
 	mov r15, rdx
+	mov rax, r11
+	mul r8
+	mov r11, rax
+	mov r13, rdx
+	mov rax, rbx
+	mul r10
+	add r11, rax
+	adc r13, rdx
 	mov rax, rbx
 	mul r8
 	add r14, rax
 	adc r15, rdx
-	mov rax, rbp
+	mov rax, r12
 	mul r10
 	add r14, rax
 	adc r15, rdx
-	mov rax, rbp
+	mov rax, r12
 	mul r8
 	vpaddd ymm0, ymm0, ymm5
 	vpxor ymm11, ymm11, ymm0
@@ -177,17 +176,16 @@ vg_chacha20_poly1305_rounds3_avx2:
 	vpor ymm6, ymm6, ymm14
 	add r14, r13
 	adc r15, rax
-	mov r11, r12
 	mov rbx, r14
-	mov rbp, r15
-	and rbp, 3
+	mov r12, r15
+	and r12, 3
 	mov rax, r15
-	sub rax, rbp
+	sub rax, r12
 	shr r15, 2
 	add rax, r15
 	add r11, rax
 	adc rbx, 0
-	adc rbp, 0
+	adc r12, 0
 	vmovdqu YMMWORD PTR [rcx+64], ymm12
 	vmovdqu YMMWORD PTR [rcx+96], ymm13
 	vmovdqu ymm12, YMMWORD PTR [rcx]
@@ -211,28 +209,28 @@ vg_chacha20_poly1305_rounds3_avx2:
 	vpor ymm7, ymm7, ymm14
 	add r11, QWORD PTR [rsi+32]
 	adc rbx, QWORD PTR [rsi+40]
-	adc rbp, 1
-	mov rax, r11
-	mul r8
-	mov r12, rax
-	mov r13, rdx
-	mov rax, rbx
-	mul r10
-	add r12, rax
-	adc r13, rdx
+	adc r12, 1
 	mov rax, r11
 	mul r9
 	mov r14, rax
 	mov r15, rdx
+	mov rax, r11
+	mul r8
+	mov r11, rax
+	mov r13, rdx
+	mov rax, rbx
+	mul r10
+	add r11, rax
+	adc r13, rdx
 	mov rax, rbx
 	mul r8
 	add r14, rax
 	adc r15, rdx
-	mov rax, rbp
+	mov rax, r12
 	mul r10
 	add r14, rax
 	adc r15, rdx
-	mov rax, rbp
+	mov rax, r12
 	mul r8
 	vpaddd ymm3, ymm3, ymm4
 	vpxor ymm10, ymm10, ymm3
@@ -253,17 +251,16 @@ vg_chacha20_poly1305_rounds3_avx2:
 	vpor ymm4, ymm4, ymm14
 	add r14, r13
 	adc r15, rax
-	mov r11, r12
 	mov rbx, r14
-	mov rbp, r15
-	and rbp, 3
+	mov r12, r15
+	and r12, 3
 	mov rax, r15
-	sub rax, rbp
+	sub rax, r12
 	shr r15, 2
 	add rax, r15
 	add r11, rax
 	adc rbx, 0
-	adc rbp, 0
+	adc r12, 0
 	add rsi, 48
 	sub rdi, 1
 	jne 20b

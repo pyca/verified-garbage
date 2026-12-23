@@ -145,7 +145,7 @@ vg_chacha20_poly1305_finish_open:
 	vextracti128 xmm13, ymm3, 1
 	vpxor xmm12, xmm13, XMMWORD PTR [rsi+480]
 	vmovdqu XMMWORD PTR [rsi+r11*1+480], xmm12
-	mov r11, r12
+	mov r11, r13
 	add rsi, 512
 	mov eax, DWORD PTR [rdi+48]
 	add eax, 8

@@ -27,9 +27,9 @@ the other's units idle for longer than the out-of-order window can cover.
 chunk being encrypted just before the kernel's `finish` XORs the keystream
 into it.
 
-Every register but `rsp` is busy during a chunk: `rdi`, `rsi` and `rcx` are
-the kernel's (the ChaCha20 state, the data and `buf`), and the other twelve
-are Poly1305's (`r8`–`r10` for the key, `r11`, `rbx`, `rbp` for the
+Every register but `rsp` and `rbp` is busy during a chunk: `rdi`, `rsi` and
+`rcx` are the kernel's (the ChaCha20 state, the data and `buf`), and the
+other eleven are Poly1305's (`r8`–`r10` for the key, `r11`, `rbx`, `r12` for the
 accumulator, the rest for the products). So the number of bytes left lives
 in the Poly1305 state's working space (`lenOff`), which `vg_poly1305_blocks`
 uses only while it runs, and `r12`–`r14` (`tag`, the length and the data,
@@ -225,7 +225,7 @@ data not yet encrypted. -/
 def leave : List Instr :=
   Poly1305.X86_64.reduce ++
   ([.store (at_ .rcx accOff) .r11, .store (at_ .rcx (accOff + 8)) .rbx,
-   .store (at_ .rcx (accOff + 16)) .rbp,
+   .store (at_ .rcx (accOff + 16)) .r12,
    .mov .rbx (.reg .rsi), .mov .rbp (.mem (at_ .rcx lenOff)), .alu .add .rbp (.imm 512),
    .mov .rdx (.mem (at_ .rcx lenOff)), .alu .add .rsi (.imm 512),
    .mov .r12 (.mem (at_ .rcx r12Off)), .mov .r13 (.mem (at_ .rcx r13Off)),
@@ -239,7 +239,7 @@ or two sets (up to 256), whose double rounds absorb the 32 blocks of the
 last chunk at `rsi`, one after each half of a round (`tround`, as many in
 each double round as `chunk`'s); the rounds are bound by their latency, which
 the blocks of Poly1305 fill. Its setup reads `buf` through `r9`, which holds
-part of the key: `r12`, free until the first block, keeps it meanwhile.
+part of the key: `r13`, free until the first block, keeps it meanwhile.
 Then `leaveT` stores the accumulator and restores the registers, as `leave`
 does, with `rbx`, `rbp` the bytes left (the ciphertext not yet absorbed),
 and the keystream, computed into `buf`, is XORed into them. -/
@@ -270,16 +270,16 @@ def trounds (two pre : Bool) (k : Bool := false) : Prog isa :=
 `vg_chacha20_xor_avx2` does), and its setup, with `buf` in `r9` meanwhile. -/
 def tailA (two : Bool) : List Instr :=
   ChaCha20.X86_64.Avx2Tail.consts ++ ChaCha20.X86_64.Avx2.consts ++
-    ([.mov .r12 (.reg .r9), .mov .r9 (.reg .rcx)] : List Instr) ++
+    ([.mov .r13 (.reg .r9), .mov .r9 (.reg .rcx)] : List Instr) ++
     (if two then ChaCha20.X86_64.Avx2Tail.setup else ChaCha20.X86_64.Avx2Tail.setup1) ++
-    ([.mov .r9 (.reg .r12)] : List Instr)
+    ([.mov .r9 (.reg .r13)] : List Instr)
 
 /-- As `leave`, with `rbx`, `rbp` the bytes left after the last chunk (or,
 `pre`, after the 448 bytes before the first). -/
 def leaveT (pre : Bool) : List Instr :=
   Poly1305.X86_64.reduce ++
   ([.store (at_ .rcx accOff) .r11, .store (at_ .rcx (accOff + 8)) .rbx,
-   .store (at_ .rcx (accOff + 16)) .rbp,
+   .store (at_ .rcx (accOff + 16)) .r12,
    .mov .rbx (.reg .rsi), .alu .add .rbx (.imm (BitVec.ofNat 32 (16 * total pre))),
    .mov .rbp (.mem (at_ .rcx lenOff)),
    .mov .r12 (.mem (at_ .rcx r12Off)), .mov .r13 (.mem (at_ .rcx r13Off)),
@@ -645,11 +645,11 @@ which `cryptO` absorbs (with the lengths block) before the call of
 the keystream of all of them at `ctx + 736`. -/
 
 /-- The destination's distance from the source (`r12`, `r14` as `enter`
-stashed them) in `r11`, whose part of the accumulator `r12` keeps meanwhile:
-after the rounds, `rax`, `rdx` and `r12`–`r15` hold only Poly1305's
+stashed them) in `r11`, whose part of the accumulator `r13` keeps meanwhile:
+after the rounds, `rax`, `rdx` and `r13`–`r15` hold only Poly1305's
 products. -/
 def toDst : List Instr :=
-  [.mov .r12 (.reg .r11), .mov .r11 (.mem (at_ .rcx r14Off)), .alu .sub .r11 (.mem (at_ .rcx r12Off))]
+  [.mov .r13 (.reg .r11), .mov .r11 (.mem (at_ .rcx r14Off)), .alu .sub .r11 (.mem (at_ .rcx r12Off))]
 
 /-- A chunk of `open` up to its keystream: the 512 bytes of ciphertext at
 `rsi` absorbed during the rounds, then `toDst`. -/
@@ -660,7 +660,7 @@ def chunkAO (vl : Bool) (k : Bool := false) : Prog isa :=
 at `rsi` into the destination (`rsi + r11`), the accumulator restored, `rsi`
 advanced past the chunk, and `next`. -/
 def chunkBO : List Instr :=
-  ChaCha20.X86_64.Avx2.finishTo true ++ ([.mov .r11 (.reg .r12), .alu .add .rsi (.imm 512)] : List Instr) ++ next
+  ChaCha20.X86_64.Avx2.finishTo true ++ ([.mov .r11 (.reg .r13), .alu .add .rsi (.imm 512)] : List Instr) ++ next
 
 def chunkO (vl : Bool) (k : Bool := false) : Prog isa := .seq (chunkAO vl k) (lf k "finish_open" (.block chunkBO))
 
@@ -669,7 +669,7 @@ absorbed (`rbx`, `rbp`) and the data not yet decrypted (`rsi`, `rdx`). -/
 def leaveO : List Instr :=
   Poly1305.X86_64.reduce ++
   [.store (at_ .rcx accOff) .r11, .store (at_ .rcx (accOff + 8)) .rbx,
-   .store (at_ .rcx (accOff + 16)) .rbp,
+   .store (at_ .rcx (accOff + 16)) .r12,
    .mov .rbx (.reg .rsi), .mov .rbp (.mem (at_ .rcx lenOff)), .mov .rdx (.mem (at_ .rcx lenOff)),
    .mov .r12 (.mem (at_ .rcx r12Off)), .mov .r13 (.mem (at_ .rcx r13Off)),
    .mov .r14 (.mem (at_ .rcx r14Off)), .mov .r15 (.reg .rcx), .alu .sub .r15 (.imm 128)]
@@ -689,7 +689,7 @@ of the `[lenOff]` bytes at `rsi`. -/
 def leaveTO (k : Nat) : List Instr :=
   Poly1305.X86_64.reduce ++
   [.store (at_ .rcx accOff) .r11, .store (at_ .rcx (accOff + 8)) .rbx,
-   .store (at_ .rcx (accOff + 16)) .rbp,
+   .store (at_ .rcx (accOff + 16)) .r12,
    .mov .rbx (.reg .rsi), .alu .add .rbx (.imm (BitVec.ofNat 32 (16 * k))),
    .mov .rbp (.mem (at_ .rcx lenOff)), .alu .sub .rbp (.imm (BitVec.ofNat 32 (16 * k))),
    .mov .r12 (.mem (at_ .rcx r12Off)), .mov .r13 (.mem (at_ .rcx r13Off)),
@@ -751,8 +751,8 @@ def tround3 (b : Nat) : List Instr :=
 /-- As `tailA`, with `Avx2Tail`'s setup of three sets. -/
 def tailA3 : List Instr :=
   ChaCha20.X86_64.Avx2Tail.consts ++ ChaCha20.X86_64.Avx2.consts ++
-    ([.mov .r12 (.reg .r9), .mov .r9 (.reg .rcx)] : List Instr) ++ ChaCha20.X86_64.Avx2Tail.setup3 ++
-    ([.mov .r9 (.reg .r12)] : List Instr)
+    ([.mov .r13 (.reg .r9), .mov .r9 (.reg .rcx)] : List Instr) ++ ChaCha20.X86_64.Avx2Tail.setup3 ++
+    ([.mov .r9 (.reg .r13)] : List Instr)
 
 /-- `Avx2Tail.storeSetT` to `rsi + off`. -/
 def storeSetS (a b c d : XReg) (off : Nat) : List Instr :=

@@ -1496,14 +1496,14 @@ theorem storeH_ok (s : State) (d : Nat) (w : ∀ i < 3, InRegions s.wr (off (s.g
 def twA : List Instr := [
   .movqR .r11 (hreg 0), .movqR .rax (hreg 1), .movqR .rcx (hreg 2),
   .mov .rbx (.reg .rax), .shift .shl .rax 44, .shift .shr .rbx 20,
-  .mov .rbp (.reg .rcx), .shift .shl .rcx 24, .shift .shr .rbp 40]
-def twB : List Instr := [.alu .add .r11 (.reg .rax), .alu .adc .rbx (.reg .rcx), .alu .adc .rbp (.imm 0)]
+  .mov .r12 (.reg .rcx), .shift .shl .rcx 24, .shift .shr .r12 40]
+def twB : List Instr := [.alu .add .r11 (.reg .rax), .alu .adc .rbx (.reg .rcx), .alu .adc .r12 (.imm 0)]
 def twC : List Instr := [
-  .mov .rax (.reg .rbp), .alu .and .rbp (.imm 3), .shift .shr .rax 2,
+  .mov .rax (.reg .r12), .alu .and .r12 (.imm 3), .shift .shr .rax 2,
   .mov .rcx (.reg .rax), .shift .shl .rcx 2, .alu .add .rax (.reg .rcx)]
 
 theorem toWords_eq : toWords = twA ++ (twB ++ (twC ++
-    ([.alu .add .r11 (.reg .rax), .alu .adc .rbx (.imm 0), .alu .adc .rbp (.imm 0)] : List Instr))) := rfl
+    ([.alu .add .r11 (.reg .rax), .alu .adc .rbx (.imm 0), .alu .adc .r12 (.imm 0)] : List Instr))) := rfl
 
 /-- Limb `i` in quadword 0 of `H`. -/
 abbrev h0w (s : State) (i : Nat) : BitVec 64 := (s.xmm (hreg i)).extractLsb' 0 64
@@ -1522,13 +1522,13 @@ theorem GKeep.trans {rs : List Reg} {s₁ s₂ s₃ : State} (h₁ : GKeep rs s�
   ⟨fun r hr => by rw [h₂.gpr r hr, h₁.gpr r hr], h₂.mem.trans h₁.mem, h₂.xmm.trans h₁.xmm,
     h₂.mxcsr.trans h₁.mxcsr, h₂.rd.trans h₁.rd, h₂.wr.trans h₁.wr⟩
 
-abbrev twRegs : List Reg := [.r11, .rax, .rbx, .rcx, .rbp]
+abbrev twRegs : List Reg := [.r11, .rax, .rbx, .rcx, .r12]
 
 set_option simprocs false in
 theorem twA_ok (s : State) :
     WP isa (.block twA) s fun s' =>
       s'.gpr .r11 = h0w s 0 ∧ s'.gpr .rax = h0w s 1 <<< 44 ∧ s'.gpr .rbx = h0w s 1 >>> 20 ∧
-      s'.gpr .rcx = h0w s 2 <<< 24 ∧ s'.gpr .rbp = h0w s 2 >>> 40 ∧ GKeep twRegs s s' := by
+      s'.gpr .rcx = h0w s 2 <<< 24 ∧ s'.gpr .r12 = h0w s 2 >>> 40 ∧ GKeep twRegs s s' := by
   apply WP.of_runBlock
   simp (config := {decide := true}) only [twA, runBlock_cons, runStep_some, runBlock_nil, exec,
     readSrc, execShift, State.setReg, State.setFlags, ite_true, ite_false, Option.map_some,
@@ -1540,10 +1540,10 @@ theorem twA_ok (s : State) :
 theorem twB_ok (s : State) :
     WP isa (.block twB) s fun s' =>
       ((s.gpr .r11).toNat + (s.gpr .rax).toNat + 2 ^ 64 * ((s.gpr .rbx).toNat + (s.gpr .rcx).toNat) +
-          2 ^ 128 * (s.gpr .rbp).toNat < 2 ^ 192 →
-        (s'.gpr .r11).toNat + 2 ^ 64 * (s'.gpr .rbx).toNat + 2 ^ 128 * (s'.gpr .rbp).toNat =
+          2 ^ 128 * (s.gpr .r12).toNat < 2 ^ 192 →
+        (s'.gpr .r11).toNat + 2 ^ 64 * (s'.gpr .rbx).toNat + 2 ^ 128 * (s'.gpr .r12).toNat =
           (s.gpr .r11).toNat + (s.gpr .rax).toNat + 2 ^ 64 * ((s.gpr .rbx).toNat + (s.gpr .rcx).toNat) +
-            2 ^ 128 * (s.gpr .rbp).toNat) ∧ GKeep twRegs s s' := by
+            2 ^ 128 * (s.gpr .r12).toNat) ∧ GKeep twRegs s s' := by
   apply WP.of_runBlock
   simp only [reduceCtorEq, ↓reduceIte, twB, runBlock_cons, runStep_some, runBlock_nil, exec,
     readSrc, execAlu, arithFlags, State.setReg, State.setFlags, Option.map_some,
@@ -1558,7 +1558,7 @@ theorem twB_ok (s : State) :
 set_option simprocs false in
 theorem twC_ok (s : State) :
     WP isa (.block twC) s fun s' =>
-      s'.gpr .rbp = s.gpr .rbp &&& 3 ∧ s'.gpr .rax = (s.gpr .rbp >>> 2) + (s.gpr .rbp >>> 2) <<< 2 ∧
+      s'.gpr .r12 = s.gpr .r12 &&& 3 ∧ s'.gpr .rax = (s.gpr .r12 >>> 2) + (s.gpr .r12 >>> 2) <<< 2 ∧
       s'.gpr .r11 = s.gpr .r11 ∧ s'.gpr .rbx = s.gpr .rbx ∧ GKeep twRegs s s' := by
   apply WP.of_runBlock
   simp (config := {decide := true}) only [twC, runBlock_cons, runStep_some, runBlock_nil, exec,
@@ -1568,16 +1568,16 @@ theorem twC_ok (s : State) :
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   simp only [hr.2.1, hr.2.2.2.1, hr.2.2.2.2, ite_false]
 
-/-- Adding `rax` into `r11, rbx, rbp`, with carries (`addLow_ok`, keeping
+/-- Adding `rax` into `r11, rbx, r12`, with carries (`addLow_ok`, keeping
 the vector registers). -/
 theorem twD_ok (s : State) :
-    WP isa (.block [.alu .add .r11 (.reg .rax), .alu .adc .rbx (.imm 0), .alu .adc .rbp (.imm 0)]) s
+    WP isa (.block [.alu .add .r11 (.reg .rax), .alu .adc .rbx (.imm 0), .alu .adc .r12 (.imm 0)]) s
       fun s' =>
       ((s.gpr .r11).toNat + (s.gpr .rax).toNat + 2 ^ 64 * (s.gpr .rbx).toNat +
-          2 ^ 128 * (s.gpr .rbp).toNat < 2 ^ 192 →
-        (s'.gpr .r11).toNat + 2 ^ 64 * (s'.gpr .rbx).toNat + 2 ^ 128 * (s'.gpr .rbp).toNat =
+          2 ^ 128 * (s.gpr .r12).toNat < 2 ^ 192 →
+        (s'.gpr .r11).toNat + 2 ^ 64 * (s'.gpr .rbx).toNat + 2 ^ 128 * (s'.gpr .r12).toNat =
           (s.gpr .r11).toNat + (s.gpr .rax).toNat + 2 ^ 64 * (s.gpr .rbx).toNat +
-            2 ^ 128 * (s.gpr .rbp).toNat) ∧ GKeep twRegs s s' := by
+            2 ^ 128 * (s.gpr .r12).toNat) ∧ GKeep twRegs s s' := by
   apply WP.of_runBlock
   simp only [reduceCtorEq, ↓reduceIte, runBlock_cons, runStep_some, runBlock_nil, exec,
     readSrc, execAlu, arithFlags, State.setReg, State.setFlags, Option.map_some,
@@ -1593,13 +1593,13 @@ theorem twD_ok (s : State) :
 /-- The value of quadword 0 of `H`, from its limbs. -/
 def h0val (s : State) : Nat := (h0w s 0).toNat + 2 ^ 44 * (h0w s 1).toNat + 2 ^ 88 * (h0w s 2).toNat
 
-/-- `toWords`: the accumulator, below `2¹³⁴`, as words `r11, rbx, rbp` with
-the same value modulo `p` and `rbp ≤ 4`. -/
+/-- `toWords`: the accumulator, below `2¹³⁴`, as words `r11, rbx, r12` with
+the same value modulo `p` and `r12 ≤ 4`. -/
 theorem toWords_ok (s : State) :
     WP isa (.block toWords) s fun s' =>
       ((∀ i < 3, (h0w s i).toNat ≤ 2 ^ 45) →
         VG.Proof.Poly1305.X86_64.hval s' % Spec.Poly1305.P = h0val s % Spec.Poly1305.P ∧
-        (s'.gpr .rbp).toNat ≤ 4) ∧ GKeep twRegs s s' := by
+        (s'.gpr .r12).toNat ≤ 4) ∧ GKeep twRegs s s' := by
   rw [toWords_eq]
   refine WP.block_append (WP.mono (twA_ok s) fun s₁ ⟨a1, a2, a3, a4, a5, k₁⟩ => ?_)
   refine WP.block_append (WP.mono (twB_ok s₁) fun s₂ ⟨b, k₂⟩ => ?_)
@@ -1615,16 +1615,16 @@ theorem toWords_ok (s : State) :
       rw [a3, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
     have e3 : (s₁.gpr .rcx).toNat = (h0w s 2).toNat * 2 ^ 24 % 2 ^ 64 := by
       rw [a4, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
-    have e4 : (s₁.gpr .rbp).toNat = (h0w s 2).toNat / 2 ^ 40 := by
+    have e4 : (s₁.gpr .r12).toNat = (h0w s 2).toNat / 2 ^ 40 := by
       rw [a5, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
     have e0 : (s₁.gpr .r11).toNat = (h0w s 0).toNat := by rw [a1]
     have W := b (by rw [e0, e1, e2, e3, e4]; omega_using [])
     rw [e0, e1, e2, e3, e4] at W
     -- The fold.
-    have t3 : (s₃.gpr .rbp).toNat = (s₂.gpr .rbp).toNat % 4 := by
+    have t3 : (s₃.gpr .r12).toNat = (s₂.gpr .r12).toNat % 4 := by
       rw [c1, VG.Proof.Poly1305.Limbs64.and3_toNat]
-    have t2 : (s₃.gpr .rax).toNat = 5 * ((s₂.gpr .rbp).toNat / 4) := by
-      have hl := (s₂.gpr .rbp).isLt
+    have t2 : (s₃.gpr .rax).toNat = 5 * ((s₂.gpr .r12).toNat / 4) := by
+      have hl := (s₂.gpr .r12).isLt
       rw [c2, BitVec.toNat_add, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_ushiftRight,
         Nat.shiftRight_eq_div_pow]
       omega_using [W]
@@ -1633,7 +1633,7 @@ theorem toWords_ok (s : State) :
     have D := d (by rw [t2, t3, r11₃, rbx₃]; omega_using [])
     rw [t2, t3, r11₃, rbx₃] at D
     have hP : Spec.Poly1305.P = 2 ^ 130 - 5 := rfl
-    have key : VG.Proof.Poly1305.X86_64.hval s₄ + Spec.Poly1305.P * ((s₂.gpr .rbp).toNat / 4) = h0val s := by
+    have key : VG.Proof.Poly1305.X86_64.hval s₄ + Spec.Poly1305.P * ((s₂.gpr .r12).toNat / 4) = h0val s := by
       simp only [VG.Proof.Poly1305.X86_64.hval, h0val]
       rw [D, hP]
       omega_using [b, b0, b1, b2, e1, e2, e3, e4, e0, W, t3, t2, g0, g1, D]

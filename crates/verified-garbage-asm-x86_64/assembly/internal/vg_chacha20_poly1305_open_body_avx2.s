@@ -447,7 +447,7 @@ vg_chacha20_poly1305_open_body_avx2:
 	sub rsi, 512
 	mov rdi, rcx
 	sub rdi, 64
-	mov r12, r11
+	mov r13, r11
 	mov r11, QWORD PTR [rcx+408]
 	sub r11, QWORD PTR [rcx+392]
 	call {vg_chacha20_poly1305_finish_open}
@@ -471,25 +471,25 @@ vg_chacha20_poly1305_open_body_avx2:
 	add rax, 5
 	mov rdx, rbx
 	adc rdx, 0
-	mov r12, rbp
-	adc r12, 0
-	mov r13, r12
+	mov r15, r12
+	adc r15, 0
+	mov r13, r15
 	shr r13, 2
 	mov r14d, 0
 	sub r14, r13
-	and r12, 3
+	and r15, 3
 	xor rax, r11
 	and rax, r14
 	xor r11, rax
 	xor rdx, rbx
 	and rdx, r14
 	xor rbx, rdx
-	xor r12, rbp
-	and r12, r14
-	xor rbp, r12
+	xor r15, r12
+	and r15, r14
+	xor r12, r15
 	mov QWORD PTR [rcx+320], r11
 	mov QWORD PTR [rcx+328], rbx
-	mov QWORD PTR [rcx+336], rbp
+	mov QWORD PTR [rcx+336], r12
 	mov rbx, rsi
 	mov rbp, QWORD PTR [rcx+416]
 	mov rdx, QWORD PTR [rcx+416]
@@ -517,25 +517,25 @@ vg_chacha20_poly1305_open_body_avx2:
 	add rax, 5
 	mov rdx, rbx
 	adc rdx, 0
-	mov r12, rbp
-	adc r12, 0
-	mov r13, r12
+	mov r15, r12
+	adc r15, 0
+	mov r13, r15
 	shr r13, 2
 	mov r14d, 0
 	sub r14, r13
-	and r12, 3
+	and r15, 3
 	xor rax, r11
 	and rax, r14
 	xor r11, rax
 	xor rdx, rbx
 	and rdx, r14
 	xor rbx, rdx
-	xor r12, rbp
-	and r12, r14
-	xor rbp, r12
+	xor r15, r12
+	and r15, r14
+	xor r12, r15
 	mov QWORD PTR [rcx+320], r11
 	mov QWORD PTR [rcx+328], rbx
-	mov QWORD PTR [rcx+336], rbp
+	mov QWORD PTR [rcx+336], r12
 	mov rbx, rsi
 	add rbx, 384
 	mov rbp, QWORD PTR [rcx+416]
@@ -736,25 +736,25 @@ vg_chacha20_poly1305_open_body_avx2:
 	add rax, 5
 	mov rdx, rbx
 	adc rdx, 0
-	mov r12, rbp
-	adc r12, 0
-	mov r13, r12
+	mov r15, r12
+	adc r15, 0
+	mov r13, r15
 	shr r13, 2
 	mov r14d, 0
 	sub r14, r13
-	and r12, 3
+	and r15, 3
 	xor rax, r11
 	and rax, r14
 	xor r11, rax
 	xor rdx, rbx
 	and rdx, r14
 	xor rbx, rdx
-	xor r12, rbp
-	and r12, r14
-	xor rbp, r12
+	xor r15, r12
+	and r15, r14
+	xor r12, r15
 	mov QWORD PTR [rcx+320], r11
 	mov QWORD PTR [rcx+328], rbx
-	mov QWORD PTR [rcx+336], rbp
+	mov QWORD PTR [rcx+336], r12
 	mov rbx, rsi
 	add rbx, 448
 	mov rbp, QWORD PTR [rcx+416]

@@ -2211,12 +2211,12 @@ theorem LayO.src_out {c sa dp : Addr} {L : Nat} (hl : LayO c sa dp L) {a n j : N
       (Offset.contains_base sa (d := j) (n := 1) (k := L) (by omega_arith) (by omega_arith))
 
 /-- `toDst`: the destination's distance from the ciphertext, as `enter`
-stashed them, in `r11`, and `r11` in `r12`. -/
+stashed them, in `r11`, and `r11` in `r13`. -/
 theorem toDst_ok {c : Addr} {s : State} (hrcx : s.gpr .rcx = bfA c) (hw : psR c ∈ s.wr) :
     WP isa (.block toDst) s fun s' =>
-      s'.gpr .r12 = s.gpr .r11 ∧
+      s'.gpr .r13 = s.gpr .r11 ∧
       s'.gpr .r11 = s.mem.readW (c + BitVec.ofNat 64 536) 64 - s.mem.readW (c + BitVec.ofNat 64 520) 64 ∧
-      (∀ r, r ≠ .r11 → r ≠ .r12 → s'.gpr r = s.gpr r) ∧
+      (∀ r, r ≠ .r11 → r ≠ .r13 → s'.gpr r = s.gpr r) ∧
       s'.xmm = s.xmm ∧ s'.ymmHi = s.ymmHi ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain i : ∀ d, 448 ≤ d → d + 8 ≤ 576 → InRegions (s.rd ++ s.wr) (c + BitVec.ofNat 64 d) 8 := fun d h₁ h₂ =>
     ⟨_, List.mem_append_right _ hw, Offset.contains c (by omega_arith) (by omega_arith) (by decide)⟩
@@ -2233,8 +2233,8 @@ theorem toDst_ok {c : Addr} {s : State} (hrcx : s.gpr .rcx = bfA c) (hw : psR c 
 
 set_option simprocs false in
 theorem movAdd_ok (s : State) :
-    WP isa (.block [.mov .r11 (.reg .r12), .alu .add .rsi (.imm 512)]) s fun s' =>
-      s'.gpr .r11 = s.gpr .r12 ∧ s'.gpr .rsi = s.gpr .rsi + 512 ∧ (∀ r, r ≠ .r11 → r ≠ .rsi → s'.gpr r = s.gpr r) ∧
+    WP isa (.block [.mov .r11 (.reg .r13), .alu .add .rsi (.imm 512)]) s fun s' =>
+      s'.gpr .r11 = s.gpr .r13 ∧ s'.gpr .rsi = s.gpr .rsi + 512 ∧ (∀ r, r ≠ .r11 → r ≠ .rsi → s'.gpr r = s.gpr r) ∧
       s'.xmm = s.xmm ∧ s'.ymmHi = s.ymmHi ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu, RegUpd.gpr_setReg,
@@ -2496,7 +2496,7 @@ theorem chunkO_okA (vl : Bool) {c sa dp : Addr} {L : Nat} (hl : LayO c sa dp L) 
     rw [total_false, q₁, ← ea, h.chunk_bytes hw,
       ← VG.Proof.Poly1305.absorbAll_append (by rw [VG.Proof.Poly1305.length_bytesAt]; omega_arith),
       ← VG.Proof.Poly1305.bytesAt_add, show 512 * t + 512 = 512 * (t + 1) by omega_arith] at a₂
-    obtain e : ∀ r, r = .r8 ∨ r = .r9 ∨ r = .r10 ∨ r = .rbx ∨ r = .rbp → s₆.gpr r = s₂.gpr r := by
+    obtain e : ∀ r, r = .r8 ∨ r = .r9 ∨ r = .r10 ∨ r = .rbx ∨ r = .r12 → s₆.gpr r = s₂.gpr r := by
       intro r hr
       rw [g₆ r (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)
           (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide),
@@ -2562,18 +2562,18 @@ open VG.Spec.Poly1305 (P bytesAt leNum clamp accumulate Repr)
 open VG.Proof.Poly1305 (absorbAll)
 
 theorem leaveO_eq : leaveO = Impl.Poly1305.X86_64.reduce ++ ([.store (at_ .rcx accOff) .r11,
-    .store (at_ .rcx (accOff + 8)) .rbx, .store (at_ .rcx (accOff + 16)) .rbp,
+    .store (at_ .rcx (accOff + 8)) .rbx, .store (at_ .rcx (accOff + 16)) .r12,
     .mov .rbx (.reg .rsi), .mov .rbp (.mem (at_ .rcx lenOff)), .mov .rdx (.mem (at_ .rcx lenOff)),
     .mov .r12 (.mem (at_ .rcx r12Off)), .mov .r13 (.mem (at_ .rcx r13Off)),
     .mov .r14 (.mem (at_ .rcx r14Off)), .mov .r15 (.reg .rcx), .alu .sub .r15 (.imm 128)] : List Instr) := rfl
 
 theorem storeO_ok {c : Addr} {s : State} (hrcx : s.gpr .rcx = bfA c) (hw : psR c ∈ s.wr) :
     WP isa (.block [.store (at_ .rcx accOff) .r11,
-    .store (at_ .rcx (accOff + 8)) .rbx, .store (at_ .rcx (accOff + 16)) .rbp,
+    .store (at_ .rcx (accOff + 8)) .rbx, .store (at_ .rcx (accOff + 16)) .r12,
     .mov .rbx (.reg .rsi), .mov .rbp (.mem (at_ .rcx lenOff)), .mov .rdx (.mem (at_ .rcx lenOff)),
     .mov .r12 (.mem (at_ .rcx r12Off)), .mov .r13 (.mem (at_ .rcx r13Off)),
     .mov .r14 (.mem (at_ .rcx r14Off)), .mov .r15 (.reg .rcx), .alu .sub .r15 (.imm 128)]) s fun s' =>
-      s'.mem = accMem s.mem c (s.gpr .r11) (s.gpr .rbx) (s.gpr .rbp) ∧
+      s'.mem = accMem s.mem c (s.gpr .r11) (s.gpr .rbx) (s.gpr .r12) ∧
       s'.gpr .rbx = s.gpr .rsi ∧ s'.gpr .rbp = s.mem.readW (c + BitVec.ofNat 64 544) 64 ∧
       s'.gpr .rdx = s.mem.readW (c + BitVec.ofNat 64 544) 64 ∧
       s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 520) 64 ∧
@@ -2611,7 +2611,7 @@ theorem LO.of_rdx {c sa dp : Addr} {L : Nat} {R0 R1 : BitVec 64} {A : Nat} {m₀
     by rw [hm]; exact h.consts,
     ⟨by rw [hg _ (by decide)]; exact h.acc.r8, by rw [hg _ (by decide)]; exact h.acc.r9,
       by rw [hg _ (by decide)]; exact h.acc.r10, by rw [hg _ (by decide)]; exact h.acc.h2,
-      by simp only [hval, hg Reg.r11 (by decide), hg Reg.rbx (by decide), hg Reg.rbp (by decide)]
+      by simp only [hval, hg Reg.r11 (by decide), hg Reg.rbx (by decide), hg Reg.r12 (by decide)]
          exact h.acc.val⟩,
     by rw [hm]; exact h.fr, by rw [hm]; exact h.p12, by rw [hm]; exact h.p14⟩
 
@@ -3191,7 +3191,7 @@ theorem wholeO_ok (vl : Bool) {c sa dp : Addr} {L : Nat} (hl : LayO c sa dp L) (
     fun s₄ ⟨m₄, rbx₄, rbp₄, r12₄, r13₄, r14₄, r15₄, g₄, rd₄, wr₄⟩ => ?_)
   refine WP.mono (vzuO_ok s₄) fun s₅ ⟨g₅, m₅, rd₅, wr₅⟩ => ?_
   have m₃ : s₃.mem = s₂.mem := k₃.2.1
-  obtain mA : s₅.mem = accMem s₂.mem c (s₃.gpr .r11) (s₃.gpr .rbx) (s₃.gpr .rbp) := by rw [m₅, m₄, m₃]
+  obtain mA : s₅.mem = accMem s₂.mem c (s₃.gpr .r11) (s₃.gpr .rbx) (s₃.gpr .r12) := by rw [m₅, m₄, m₃]
   obtain fa : Frame [accR c] s₂.mem s₅.mem := by rw [mA]; exact accMem_frame _ _ _ _ _
   obtain F : Frame [Proof.ChaCha20.X86_64.Avx2.slotsR (bfA c), kR (bfA c), accR c] s₁.mem s₅.mem := (f₂.mono (by frame_regions)).trans (fa.mono (by frame_regions))
   obtain nst : ∀ d, 520 ≤ d → d + 8 ≤ 552 → ∀ r ∈ [Proof.ChaCha20.X86_64.Avx2.slotsR (bfA c), kR (bfA c)],

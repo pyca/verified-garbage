@@ -16,42 +16,41 @@ vg_chacha20_poly1305_rounds4_one:
 	vpor ymm1, ymm1, ymm10
 	add r11, QWORD PTR [rsi]
 	adc rbx, QWORD PTR [rsi+8]
-	adc rbp, 1
-	mov rax, r11
-	mul r8
-	mov r12, rax
-	mov r13, rdx
-	mov rax, rbx
-	mul r10
-	add r12, rax
-	adc r13, rdx
+	adc r12, 1
 	mov rax, r11
 	mul r9
 	mov r14, rax
 	mov r15, rdx
+	mov rax, r11
+	mul r8
+	mov r11, rax
+	mov r13, rdx
+	mov rax, rbx
+	mul r10
+	add r11, rax
+	adc r13, rdx
 	mov rax, rbx
 	mul r8
 	add r14, rax
 	adc r15, rdx
-	mov rax, rbp
+	mov rax, r12
 	mul r10
 	add r14, rax
 	adc r15, rdx
-	mov rax, rbp
+	mov rax, r12
 	mul r8
 	add r14, r13
 	adc r15, rax
-	mov r11, r12
 	mov rbx, r14
-	mov rbp, r15
-	and rbp, 3
+	mov r12, r15
+	and r12, 3
 	mov rax, r15
-	sub rax, rbp
+	sub rax, r12
 	shr r15, 2
 	add rax, r15
 	add r11, rax
 	adc rbx, 0
-	adc rbp, 0
+	adc r12, 0
 	vpaddd ymm0, ymm0, ymm1
 	vpxor ymm3, ymm3, ymm0
 	vpshufb ymm3, ymm3, ymm9
@@ -62,42 +61,41 @@ vg_chacha20_poly1305_rounds4_one:
 	vpor ymm1, ymm1, ymm10
 	add r11, QWORD PTR [rsi+16]
 	adc rbx, QWORD PTR [rsi+24]
-	adc rbp, 1
-	mov rax, r11
-	mul r8
-	mov r12, rax
-	mov r13, rdx
-	mov rax, rbx
-	mul r10
-	add r12, rax
-	adc r13, rdx
+	adc r12, 1
 	mov rax, r11
 	mul r9
 	mov r14, rax
 	mov r15, rdx
+	mov rax, r11
+	mul r8
+	mov r11, rax
+	mov r13, rdx
+	mov rax, rbx
+	mul r10
+	add r11, rax
+	adc r13, rdx
 	mov rax, rbx
 	mul r8
 	add r14, rax
 	adc r15, rdx
-	mov rax, rbp
+	mov rax, r12
 	mul r10
 	add r14, rax
 	adc r15, rdx
-	mov rax, rbp
+	mov rax, r12
 	mul r8
 	add r14, r13
 	adc r15, rax
-	mov r11, r12
 	mov rbx, r14
-	mov rbp, r15
-	and rbp, 3
+	mov r12, r15
+	and r12, 3
 	mov rax, r15
-	sub rax, rbp
+	sub rax, r12
 	shr r15, 2
 	add rax, r15
 	add r11, rax
 	adc rbx, 0
-	adc rbp, 0
+	adc r12, 0
 	vpshufd ymm1, ymm1, 57
 	vpshufd ymm2, ymm2, 78
 	vpshufd ymm3, ymm3, 147
@@ -111,42 +109,41 @@ vg_chacha20_poly1305_rounds4_one:
 	vpor ymm1, ymm1, ymm10
 	add r11, QWORD PTR [rsi+32]
 	adc rbx, QWORD PTR [rsi+40]
-	adc rbp, 1
-	mov rax, r11
-	mul r8
-	mov r12, rax
-	mov r13, rdx
-	mov rax, rbx
-	mul r10
-	add r12, rax
-	adc r13, rdx
+	adc r12, 1
 	mov rax, r11
 	mul r9
 	mov r14, rax
 	mov r15, rdx
+	mov rax, r11
+	mul r8
+	mov r11, rax
+	mov r13, rdx
+	mov rax, rbx
+	mul r10
+	add r11, rax
+	adc r13, rdx
 	mov rax, rbx
 	mul r8
 	add r14, rax
 	adc r15, rdx
-	mov rax, rbp
+	mov rax, r12
 	mul r10
 	add r14, rax
 	adc r15, rdx
-	mov rax, rbp
+	mov rax, r12
 	mul r8
 	add r14, r13
 	adc r15, rax
-	mov r11, r12
 	mov rbx, r14
-	mov rbp, r15
-	and rbp, 3
+	mov r12, r15
+	and r12, 3
 	mov rax, r15
-	sub rax, rbp
+	sub rax, r12
 	shr r15, 2
 	add rax, r15
 	add r11, rax
 	adc rbx, 0
-	adc rbp, 0
+	adc r12, 0
 	vpaddd ymm0, ymm0, ymm1
 	vpxor ymm3, ymm3, ymm0
 	vpshufb ymm3, ymm3, ymm9
@@ -157,42 +154,41 @@ vg_chacha20_poly1305_rounds4_one:
 	vpor ymm1, ymm1, ymm10
 	add r11, QWORD PTR [rsi+48]
 	adc rbx, QWORD PTR [rsi+56]
-	adc rbp, 1
-	mov rax, r11
-	mul r8
-	mov r12, rax
-	mov r13, rdx
-	mov rax, rbx
-	mul r10
-	add r12, rax
-	adc r13, rdx
+	adc r12, 1
 	mov rax, r11
 	mul r9
 	mov r14, rax
 	mov r15, rdx
+	mov rax, r11
+	mul r8
+	mov r11, rax
+	mov r13, rdx
+	mov rax, rbx
+	mul r10
+	add r11, rax
+	adc r13, rdx
 	mov rax, rbx
 	mul r8
 	add r14, rax
 	adc r15, rdx
-	mov rax, rbp
+	mov rax, r12
 	mul r10
 	add r14, rax
 	adc r15, rdx
-	mov rax, rbp
+	mov rax, r12
 	mul r8
 	add r14, r13
 	adc r15, rax
-	mov r11, r12
 	mov rbx, r14
-	mov rbp, r15
-	and rbp, 3
+	mov r12, r15
+	and r12, 3
 	mov rax, r15
-	sub rax, rbp
+	sub rax, r12
 	shr r15, 2
 	add rax, r15
 	add r11, rax
 	adc rbx, 0
-	adc rbp, 0
+	adc r12, 0
 	vpshufd ymm1, ymm1, 147
 	vpshufd ymm2, ymm2, 78
 	vpshufd ymm3, ymm3, 57

@@ -466,15 +466,15 @@ theorem stash_buf (m : Mem) (st : Addr) (a b c : BitVec 64) :
 set_option simprocs false in
 /-- Storing `h` and loading back `rsi`, `rcx` and `r8`. -/
 theorem storeReload_ok (s : State) (hw : sR (s.gpr .rdi) ∈ s.wr) :
-    WP isa (.block [.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx, .store (at_ .rdi 16) .rbp,
+    WP isa (.block [.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx, .store (at_ .rdi 16) .r12,
       .mov .rsi (.mem (at_ .rdi 72)), .mov .rcx (.mem (at_ .rdi 80)), .mov .r8 (.mem (at_ .rdi 88))]) s
       fun s' =>
-      s'.mem = storeH s.mem (s.gpr .rdi) (s.gpr .r11) (s.gpr .rbx) (s.gpr .rbp) ∧
-      s'.gpr .rsi = (storeH s.mem (s.gpr .rdi) (s.gpr .r11) (s.gpr .rbx) (s.gpr .rbp)).readW
+      s'.mem = storeH s.mem (s.gpr .rdi) (s.gpr .r11) (s.gpr .rbx) (s.gpr .r12) ∧
+      s'.gpr .rsi = (storeH s.mem (s.gpr .rdi) (s.gpr .r11) (s.gpr .rbx) (s.gpr .r12)).readW
         (off (s.gpr .rdi) 72) 64 ∧
-      s'.gpr .rcx = (storeH s.mem (s.gpr .rdi) (s.gpr .r11) (s.gpr .rbx) (s.gpr .rbp)).readW
+      s'.gpr .rcx = (storeH s.mem (s.gpr .rdi) (s.gpr .r11) (s.gpr .rbx) (s.gpr .r12)).readW
         (off (s.gpr .rdi) 80) 64 ∧
-      s'.gpr .r8 = (storeH s.mem (s.gpr .rdi) (s.gpr .r11) (s.gpr .rbx) (s.gpr .rbp)).readW
+      s'.gpr .r8 = (storeH s.mem (s.gpr .rdi) (s.gpr .r11) (s.gpr .rbx) (s.gpr .r12)).readW
         (off (s.gpr .rdi) 88) 64 ∧
       (∀ r, r ≠ .rsi → r ≠ .rcx → r ≠ .r8 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain o : ∀ d, d + 8 ≤ 128 → InRegions s.wr (off (s.gpr .rdi) d) 8 :=
@@ -495,7 +495,7 @@ theorem storeReload_ok (s : State) (hw : sR (s.gpr .rdi) ∈ s.wr) :
 theorem absorbBuf_eq : absorbBuf =
     ([.store (at_ .rdi 72) .rsi, .store (at_ .rdi 80) .rcx, .store (at_ .rdi 88) .r8] : List Instr) ++
     (setup ++ (absorbAt .rdi 56 1 ++ (reduce ++
-    ([.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx, .store (at_ .rdi 16) .rbp,
+    ([.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx, .store (at_ .rdi 16) .r12,
       .mov .rsi (.mem (at_ .rdi 72)), .mov .rcx (.mem (at_ .rdi 80)), .mov .r8 (.mem (at_ .rdi 88))] :
       List Instr)))) := by
   simp only [absorbBuf, List.append_assoc, List.cons_append, List.nil_append]
@@ -611,7 +611,7 @@ theorem absorbFull_ok {s₀ : State} (hp : UPre s₀) {s : State} {n : Nat} (h :
   -- The accumulator.
   obtain ⟨hlen, hkey, hacc⟩ := hrep
   obtain hH2 := H2_le ⟨hlen, hkey, hacc⟩
-  obtain hb₂ : (s₂.gpr .rbp).toNat ≤ 4 := by rw [e13]; exact hH2
+  obtain hb₂ : (s₂.gpr .r12).toNat ≤ 4 := by rw [e13]; exact hH2
   obtain ⟨hv₃, hb₃⟩ := ha hb₂
   obtain hR4 := hr hb₃
   obtain hbuf : bytesAt s₂.mem (off (s₂.gpr .rdi) 56) 16 = Bf s₀ ++ Dt s₀ n := by
@@ -698,7 +698,7 @@ structure Ready (s₀ : State) (c : Nat) (s : State) : Prop where
   rdi : s.gpr .rdi = st s₀
   rbx : s.gpr .rbx = st s₀
   rsi : s.gpr .rsi = dp s₀ + BitVec.ofNat 64 c
-  rbp : s.gpr .rbp = dp s₀ + BitVec.ofNat 64 c
+  r14 : s.gpr .r14 = dp s₀ + BitVec.ofNat 64 c
   r12 : s.gpr .r12 = BitVec.ofNat 64 (dl s₀ - c)
   rdx : s.gpr .rdx = BitVec.ofNat 64 ((dl s₀ - c) / 16)
   r15 : s.gpr .r15 = scr s₀
@@ -717,7 +717,7 @@ theorem callArgs_ok {s₀ : State} {c : Nat} {s : State} (h : AfterFill s₀ c s
   unfold callArgs
   refine wp_mov fun s₁ u₁ => wp_mov fun s₂ u₂ => wp_mov fun s₃ u₃ => wp_mov fun s₄ u₄ =>
     wp_mov fun s₅ u₅ => wp_shr4 fun s₆ u₆ => wp_cmpi fun s₇ g₇ m₇ rd₇ wr₇ cf₇ _ => WP.block_nil ?_
-  obtain g : ∀ r, r ≠ .r15 → r ≠ .rbx → r ≠ .rbp → r ≠ .r12 → r ≠ .rdx → s₇.gpr r = s.gpr r :=
+  obtain g : ∀ r, r ≠ .r15 → r ≠ .rbx → r ≠ .r14 → r ≠ .r12 → r ≠ .rdx → s₇.gpr r = s.gpr r :=
     fun r h1 h2 h3 h4 h5 => by
       rw [g₇, u₆.other r h5, u₅.other r h5, u₄.other r h4, u₃.other r h3, u₂.other r h2, u₁.other r h1]
   obtain rcx₅ : s₅.gpr .rcx = s.gpr .rcx := by
@@ -730,7 +730,7 @@ theorem callArgs_ok {s₀ : State} {c : Nat} {s : State} (h : AfterFill s₀ c s
       rw [g₇, u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
         u₂.gpr, u₁.other _ (by decide)]; exact h.rdi
     rsi := by rw [g _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h.rsi
-    rbp := by
+    r14 := by
       rw [g₇, u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr,
         u₂.other _ (by decide), u₁.other _ (by decide)]; exact h.rsi
     r12 := by

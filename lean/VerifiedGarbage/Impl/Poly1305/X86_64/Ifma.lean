@@ -235,17 +235,17 @@ def step3 : List Instr :=
   ([0, 1, 2].flatMap fun i => [shuf t0 (hreg i) (hreg i) 0xEE, z .vpaddq (hreg i) (hreg i) t0]) ++
   splitRg ++ twenty ++ mul
 
-/-- The accumulator (quadword 0 of `H`) as the words `r11`, `rbx`, `rbp`
+/-- The accumulator (quadword 0 of `H`) as the words `r11`, `rbx`, `r12`
 of `vg_poly1305_blocks`: `w = h₀ + 2⁴⁴ h₁ + 2⁸⁸ h₂`, then its bits from
-`2¹³⁰` on times 5 added back (`rbp` its top word, below 5 after). -/
+`2¹³⁰` on times 5 added back (`r12` its top word, below 5 after). -/
 def toWords : List Instr := [
   .movqR .r11 (hreg 0), .movqR .rax (hreg 1), .movqR .rcx (hreg 2),
   .mov .rbx (.reg .rax), .shift .shl .rax 44, .shift .shr .rbx 20,
-  .mov .rbp (.reg .rcx), .shift .shl .rcx 24, .shift .shr .rbp 40,
-  .alu .add .r11 (.reg .rax), .alu .adc .rbx (.reg .rcx), .alu .adc .rbp (.imm 0),
-  .mov .rax (.reg .rbp), .alu .and .rbp (.imm 3), .shift .shr .rax 2,
+  .mov .r12 (.reg .rcx), .shift .shl .rcx 24, .shift .shr .r12 40,
+  .alu .add .r11 (.reg .rax), .alu .adc .rbx (.reg .rcx), .alu .adc .r12 (.imm 0),
+  .mov .rax (.reg .r12), .alu .and .r12 (.imm 3), .shift .shr .rax 2,
   .mov .rcx (.reg .rax), .shift .shl .rcx 2, .alu .add .rax (.reg .rcx),
-  .alu .add .r11 (.reg .rax), .alu .adc .rbx (.imm 0), .alu .adc .rbp (.imm 0)]
+  .alu .add .r11 (.reg .rax), .alu .adc .rbx (.imm 0), .alu .adc .r12 (.imm 0)]
 
 /-- The first `8 ⌊n / 8⌋` blocks absorbed; `rsi` advanced past them,
 `rdx = n mod 8`. The groups before the last are counted down in `rcx`;
@@ -256,7 +256,7 @@ def body : Prog isa :=
   (.seq (.loop groupBody .ne)
     (.block (addGroup ++ step1 ++ step2 ++ step3 ++ [.vop .vzeroupper] ++
       save ++ toWords ++ ([.mov .r9 (.reg .rdx)] : List Instr) ++ reduce ++
-      ([.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx, .store (at_ .rdi 16) .rbp] : List Instr) ++
+      ([.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx, .store (at_ .rdi 16) .r12] : List Instr) ++
       restore ++
       ([.mov .rdx (.reg .r9), .alu .add .rsi (.imm 128), .alu .and .rdx (.imm 7)] : List Instr))))
 
