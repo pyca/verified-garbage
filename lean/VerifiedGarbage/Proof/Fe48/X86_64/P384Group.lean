@@ -24,7 +24,7 @@ open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384N
 open VG.Impl.Fe48.X86_64.P384Group VG.Impl.Fe48.X86_64.P384Plane VG.Impl.Fe48.X86_64.P384N VG.Impl.Fe48.X86_64
 
 /-- What a group writes: its working slots, below the masks and from 1664 to the products' spill. -/
-def zG : List (Nat × Nat) := [(1152, 256), (1664, 512), (2240, 1024)]
+def zG : List (Nat × Nat) := [(1152, 256), (1664, 512), (2240, 1056)]
 
 def parG : Par := { parC with zs := zG }
 
