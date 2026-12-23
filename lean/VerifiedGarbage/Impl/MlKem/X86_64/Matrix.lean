@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlKem.X86_64.DecapsJ8
+public import VerifiedGarbage.Impl.MlKem.X86_64.DecapsLanes
 public import VerifiedGarbage.Impl.MlKem.X86_64.KeyGenH16
 public import VerifiedGarbage.Impl.MlKem1024.X86_64.Kem
 
@@ -17,8 +18,8 @@ where every `SampleNTT` succeeded, it copies `Â` from `scratch` after the
 key and sets the flag (`keepMat`), whichever way it computes the keys
 (`kemKeyGen16M`, and ML-KEM-768's `kemKeyGenH16M`, which hashes `ek` in the
 rows). Decapsulation reads the flag (`onWord`): where it is 1, `Â` is there,
-as 16-bit polynomials, and decapsulation reads it (`kemDecapsMat`,
-`Kem16.lean`) rather than sample it; where it is 0, it is decapsulation's
+as 16-bit polynomials, and decapsulation reads it (`kemDecapsMatSel`,
+`DecapsLanes.lean`) rather than sample it; where it is 0, it is decapsulation's
 code. Implementations without 16-bit polynomials keep no matrix and read
 none: their functions are `keygen`'s and `decaps`'s.
 -/
@@ -99,7 +100,7 @@ implementation with 16-bit polynomials (`Callee4.s16`), with `Â` from `dk`
 where the flag after it is set, and as `decaps`, `d`, where it is not; for
 any other, `d`, which never reads the matrix. -/
 def decapsMWith (K : Kem16) (c : Callee4) (d : Prog isa) : Prog isa :=
-  if c.s16.isSome then onWord K.flagAt 1 (kemDecapsMat K c) d else d
+  if c.s16.isSome then onWord K.flagAt 1 (kemDecapsMatSel K c) d else d
 
 /-- `vg_mlkem768_decaps_matrix`'s body. -/
 abbrev decapsM (c : Callee4) : Prog isa := decapsMWith kem768w c (decaps c)

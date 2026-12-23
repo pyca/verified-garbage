@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Proof.MlKem.X86_64.DcMat16
+public import VerifiedGarbage.Proof.MlKem.X86_64.DecapsLanes
 public import VerifiedGarbage.Proof.MlKem.MatrixWiden
 public import VerifiedGarbage.Proof.MlKem.X86_64.Sample4Impl
 public import VerifiedGarbage.Impl.MlKem.X86_64.Matrix
@@ -28,7 +28,7 @@ meta import VerifiedGarbage.Proof.MlKem.X86_64.Narrow
 
 `decapsMWith K c d` (`Impl/MlKem/X86_64/Matrix.lean`) reads the flag after
 the matrix in `dk` (`testWord`) and, where it is set, decapsulates with the
-`Â` it finds there (`kemDecapsMat`, `DcMat16.lean`), and otherwise as
+`Â` it finds there (`kemDecapsMatSel`, `DecapsLanes.lean`), and otherwise as
 `decaps`, `d`. `MatrixGiven` says that the flag is 0 or that `Â` is there
 with the flag 1 (`MatrixOf`): so where the word is at least 1, `Â` is there.
 The flag is part of what the contract leaks, so two runs with the same
@@ -203,7 +203,7 @@ key that decapsulation may read. -/
 def kem768m : Kem16 := { kem768w with L := { kem768w.L with dkX := 4616 } }
 
 /-- The code does not depend on the bytes after the key. -/
-theorem kemDecapsMat_m (c : Callee4) : kemDecapsMat kem768m c = kemDecapsMat kem768w c := rfl
+theorem kemDecapsMat_m (c : Callee4) : kemDecapsMatSel kem768m c = kemDecapsMatSel kem768w c := rfl
 
 theorem kpke768m {M : KMul} : KpkeOk kem768m.L M :=
   ⟨KpkeOk.k768.kg, KpkeOk.k768.enc, KpkeOk.k768.dec⟩
@@ -211,6 +211,8 @@ theorem kpke768m {M : KMul} : KpkeOk kem768m.L M :=
 theorem kemWf768m : KemWf kem768m.L := by kem_wf
 
 theorem dm768 : DcMat.DmWf kem768m := by kem_wf kemWf768m
+
+theorem ln768 : Lanes.LnWf kem768m := by kem_wf
 
 /-- The body's contract, with `P` of `ρ` and the bytes after the key. -/
 abbrev bodyK (P : List Byte → List Byte → Prop) : Contract isa :=
@@ -241,16 +243,16 @@ theorem matPub : ∀ s₁ s₂, (bodyK (MatrixOf mlKem768)).pre s₁ → (bodyK 
 /-- The code that reads `Â` meets the body's contract for `Â` given, in
 constant time: its precondition need not be shown to hold of any state. -/
 theorem matC (v : Sample4Impl) :
-    (∀ s, (bodyK (MatrixOf mlKem768)).pre s → ∃ t s', Exec isa (kemDecapsMat kem768w v.callee) s t s' ∧
+    (∀ s, (bodyK (MatrixOf mlKem768)).pre s → ∃ t s', Exec isa (kemDecapsMatSel kem768w v.callee) s t s' ∧
       target.abiPreserved s s' ∧ (bodyK (MatrixOf mlKem768)).post s s') ∧
     ConstantTime isa (bodyK (MatrixOf mlKem768)).pre (bodyK (MatrixOf mlKem768)).pub
-      (kemDecapsMat kem768w v.callee) := by
+      (kemDecapsMatSel kem768w v.callee) := by
   rw [← kemDecapsMat_m]
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_⟩
-  · obtain ⟨t, s', e, a, q⟩ := kemDecapsMat_correct v kpke768m dm768
-      (by s4_ctl v <;> first | exact kpke768m.dec.ctl | exact kpke768m.enc.ctl) s (matPre s hs)
+  · obtain ⟨t, s', e, a, q⟩ := kemDecapsMatSel_correct v kpke768m dm768 ln768
+      (by unfold kemDecapsMatSel; split <;> s4_ctl v <;> first | exact kpke768m.dec.ctl | exact kpke768m.enc.ctl) s (matPre s hs)
     exact ⟨t, s', e, a, matPost s s' hs q⟩
-  · exact kemDecapsMat_ct v kpke768m dm768 s₁ s₂ t₁ t₂ s₁' s₂' (matPre _ h₁) (matPre _ h₂)
+  · exact kemDecapsMatSel_ct v kpke768m dm768 ln768 s₁ s₂ t₁ t₂ s₁' s₂' (matPre _ h₁) (matPre _ h₂)
       (matPub _ _ h₁ h₂ hp) e₁ e₂
 
 /-- `ρ` of the key at `rdi`. -/
@@ -300,8 +302,8 @@ theorem decapsM_spSafe (v : Sample4Impl) :
     (Impl.MlKem.X86_64.decapsM v.callee).all (fun i => !isa.writesSp i) = true := by
   unfold Impl.MlKem.X86_64.decapsM decapsMWith
   split
-  · have h₁ : (kemDecapsMat kem768w v.callee).all (fun i => !isa.writesSp i) = true := by
-      s4_sp v <;> first | exact kpke768.dec.sp | exact kpke768.enc.sp
+  · have h₁ : (kemDecapsMatSel kem768w v.callee).all (fun i => !isa.writesSp i) = true := by
+      unfold kemDecapsMatSel; split <;> s4_sp v <;> first | exact kpke768.dec.sp | exact kpke768.enc.sp
     simp only [onWord, Code.iteCold, Code.all, h₁, decaps_spSafe v, Bool.and_true]
     rfl
   · exact decaps_spSafe v
@@ -330,15 +332,17 @@ theorem kemWf1024mn : KemWf (narrowL kem1024m.L scr16) := by kem_wf
 /-- The code reading `Â` writes the first `scr16` bytes of `scratch`. -/
 theorem dm1024 : DcMat.DmWf (narrowK kem1024m scr16) := by kem_wf kemWf1024mn
 
-theorem kemDecapsMat_ctl1024 (v : Sample4Impl) : ctlOk (kemDecapsMat kem1024w v.callee) = true := by
-  s4_ctl v <;> first | exact kpke1024.dec.ctl | exact kpke1024.enc.ctl
+theorem ln1024 : Lanes.LnWf (narrowK kem1024m scr16) := by kem_wf
+
+theorem kemDecapsMat_ctl1024 (v : Sample4Impl) : ctlOk (kemDecapsMatSel kem1024w v.callee) = true := by
+  unfold kemDecapsMatSel; split <;> s4_ctl v <;> first | exact kpke1024.dec.ctl | exact kpke1024.enc.ctl
 
 /-- The code reading `Â`, against the contract of the first `scr16` bytes of `scratch`. -/
 theorem kemDecapsMat_narrow1024 (v : Sample4Impl) (hsat : ∃ s, (decapsKM kem1024m.L).pre s) :
-    Verified target (kemDecapsMat kem1024w v.callee) (decapsKM (narrowL kem1024m.L scr16)) :=
-  Verified.of_correct (kemDecapsMat_correct (K := narrowK kem1024m scr16) v (kpke1024m.narrow scr16) dm1024
+    Verified target (kemDecapsMatSel kem1024w v.callee) (decapsKM (narrowL kem1024m.L scr16)) :=
+  Verified.of_correct (kemDecapsMatSel_correct (K := narrowK kem1024m scr16) v (kpke1024m.narrow scr16) dm1024 ln1024
       (kemDecapsMat_ctl1024 v))
-    (kemDecapsMat_ct (K := narrowK kem1024m scr16) v (kpke1024m.narrow scr16) dm1024)
+    (kemDecapsMatSel_ct (K := narrowK kem1024m scr16) v (kpke1024m.narrow scr16) dm1024 ln1024)
     (.refl (hsat.elim fun _ hs => ⟨_, decapsKM_pre (by decide) hs⟩))
 
 /-- The body's contract, with `P` of `ρ` and the bytes after the key. -/
@@ -372,10 +376,10 @@ theorem matPub1024 : ∀ s₁ s₂, (bodyK1024 (MatrixOf mlKem1024)).pre s₁ �
 /-- The code that reads `Â` meets the body's contract for `Â` given, in
 constant time: its precondition need not be shown to hold of any state. -/
 theorem matC1024 (v : Sample4Impl) :
-    (∀ s, (bodyK1024 (MatrixOf mlKem1024)).pre s → ∃ t s', Exec isa (kemDecapsMat kem1024w v.callee) s t s' ∧
+    (∀ s, (bodyK1024 (MatrixOf mlKem1024)).pre s → ∃ t s', Exec isa (kemDecapsMatSel kem1024w v.callee) s t s' ∧
       target.abiPreserved s s' ∧ (bodyK1024 (MatrixOf mlKem1024)).post s s') ∧
     ConstantTime isa (bodyK1024 (MatrixOf mlKem1024)).pre (bodyK1024 (MatrixOf mlKem1024)).pub
-      (kemDecapsMat kem1024w v.callee) := by
+      (kemDecapsMatSel kem1024w v.callee) := by
   obtain ⟨ok, ct⟩ := pair_of fun hs => decapsKM_widen (by decide) (kemDecapsMat_narrow1024 v hs) hs
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_⟩
   · obtain ⟨t, s', e, a, q⟩ := ok s (matPre1024 s hs)
@@ -429,8 +433,8 @@ theorem decaps1024M_spSafe (v : Sample4Impl) :
     (Impl.MlKem.X86_64.decaps1024M v.callee).all (fun i => !isa.writesSp i) = true := by
   unfold Impl.MlKem.X86_64.decaps1024M decapsMWith
   split
-  · have h₁ : (kemDecapsMat kem1024w v.callee).all (fun i => !isa.writesSp i) = true := by
-      s4_sp v <;> first | exact kpke1024.dec.sp | exact kpke1024.enc.sp
+  · have h₁ : (kemDecapsMatSel kem1024w v.callee).all (fun i => !isa.writesSp i) = true := by
+      unfold kemDecapsMatSel; split <;> s4_sp v <;> first | exact kpke1024.dec.sp | exact kpke1024.enc.sp
     simp only [onWord, Code.iteCold, Code.all, h₁, decaps1024_spSafe v, Bool.and_true]
     rfl
   · exact decaps1024_spSafe v
