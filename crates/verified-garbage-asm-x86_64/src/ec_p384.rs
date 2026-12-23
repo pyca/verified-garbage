@@ -165,6 +165,22 @@ pub(crate) mod vg_p384_hcomb4_step_avx2;
 pub(crate) mod vg_p384_hcomb_point_avx2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_lin_add_ifma.rs"]
+pub(crate) mod vg_p384_lin_add_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_lin_dbl_ifma.rs"]
+pub(crate) mod vg_p384_lin_dbl_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_lin_dsub_ifma.rs"]
+pub(crate) mod vg_p384_lin_dsub_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_lin_sub_ifma.rs"]
+pub(crate) mod vg_p384_lin_sub_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_mul2.rs"]
 pub(crate) mod vg_p384_mul2;
 

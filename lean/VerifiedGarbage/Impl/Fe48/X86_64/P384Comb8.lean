@@ -26,6 +26,7 @@ namespace VG.Impl.Fe48.X86_64.P384.Comb8
 
 open VG VG.X86_64 VG.Impl.Mont VG.Impl.Mont.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64
 open VG.Impl.Fe48.X86_64.SlotProg (ldV)
+open VG.Impl.Rsa.X86_64.CrtIfma (at_ vreg)
 
 /-- Where `B` is (seven words), the products' constants (30 words), and the slots. -/
 def BOFF : Nat := 1696
@@ -76,11 +77,28 @@ def pair8 : Prog isa := .call "vg_p384_pair8_ifma" (.block (SlotProg.pairBody (c
 own. -/
 def sel8 (a h : Nat) : Prog isa := .call (CombSel.selName a h) (.block (CombSel.selBody a h))
 
+/-- The sums the comb runs most often, each a function of its own: limb by limb, from `a` at `rbx` and `b` at `rdx`,
+`b - a`, `a + b`, `2 b - a` and `2 a` (`SlotProg.Sum.body` of a sum of that many inputs, result register and
+instructions). -/
+def linFns : List (String × Nat × Nat × List Instr) :=
+  let la := Instr.evLoad (vreg 16) (at_ .rbx 0)
+  let lb := Instr.evLoad (vreg 17) (at_ .rdx 0)
+  [("vg_p384_lin_sub_ifma", 2, 18, [la, lb, .eop (.vmovdqa64 (vreg 18) (vreg 17)), .eop (.bin .vpsubq (vreg 18) (vreg 18) (vreg 16))]),
+    ("vg_p384_lin_add_ifma", 2, 18, [la, lb, .eop (.vmovdqa64 (vreg 18) (vreg 16)), .eop (.bin .vpaddq (vreg 18) (vreg 18) (vreg 17))]),
+    ("vg_p384_lin_dsub_ifma", 2, 18, [la, lb, .eop (.shift .vpsllq (vreg 18) (vreg 17) 1), .eop (.bin .vpsubq (vreg 18) (vreg 18) (vreg 16))]),
+    ("vg_p384_lin_dbl_ifma", 1, 17, [la, .eop (.shift .vpsllq (vreg 17) (vreg 16) 1)])]
+
+/-- A sum's loop: a call of its function when it is one of `linFns`, else inline. -/
+def sum8 (c : SlotProg.Sum) : Prog isa :=
+  match linFns.find? (fun f => f.2.1 == c.ins.length && f.2.2.1 == c.r && f.2.2.2 == c.is) with
+  | some f => .call f.1 c.body
+  | none => c.body
+
 /-- `[k]G` into `R`, in projective coordinates, for the `k` at `KS`, below the order and not zero. Nothing
 before `toR` writes `rsi`, where the caller keeps `out` (`Fe48.X86_64.vzOut`). -/
 def comb (M : Mod) : Prog isa :=
   .seq (.block init) <|
-  .seq (P384Tree.itemsCodeP 0 32 sqr4 mul4 pair8 sel8 P384Tree.slotItems.1) <|
+  .seq (P384Tree.itemsCodeP 0 32 sqr4 mul4 pair8 sel8 sum8 P384Tree.slotItems.1) <|
   .seq (.block fin) (toR M)
 
 end VG.Impl.Fe48.X86_64.P384.Comb8

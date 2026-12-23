@@ -78,8 +78,12 @@ def Sum.pi (c : Sum) : List Reg := sumPs.take c.ins.length
 def Sum.pts (al pS : Nat) (c : Sum) : List (Reg × Nat) :=
   (c.pi ++ [Reg.r8]).zip ((c.ins ++ [c.out]).map fun a => poff al (pS + 8 * a))
 
+/-- A sum's loop, its count set, from its pointers. -/
+def Sum.body (c : Sum) : Prog isa :=
+  .seq (.block [.mov32 .rax (.imm (BitVec.ofNat 32 8))]) (loopCode c.pi .r8 c.r c.is)
+
 def Sum.code (al pS : Nat) (c : Sum) : Prog isa :=
-  .seq (.block (ptrs (c.pts al pS))) (.seq (.block [.mov32 .rax (.imm (BitVec.ofNat 32 8))]) (loopCode c.pi .r8 c.r c.is))
+  .seq (.block (ptrs (c.pts al pS))) c.body
 
 /-- A step's code, with the squares' and the products' code `sq` and `ml`. -/
 def Step.code (al pS : Nat) (sq ml : List Instr) : Step → Prog isa
@@ -91,9 +95,10 @@ def Step.code (al pS : Nat) (sq ml : List Instr) : Step → Prog isa
     .seq (.block (ptrs (sumPs.zip ([a, o].map fun a => poff al (pS + 8 * a)))))
       (.seq (.block (ldV .rbx 0 8)) (.seq (.block sq) (.block (stV .rdx 0 8))))
 
-/-- `Step.code`, with the squares and the products as programs (calls of functions of their own). -/
-def Step.codeP (al pS : Nat) (sqP mlP : Prog isa) : Step → Prog isa
-  | .sum c => c.code al pS
+/-- `Step.code`, with the squares and the products as programs (calls of functions of their own), and each sum's
+loop as `sumP` makes it (`Sum.body`, or a call of it). -/
+def Step.codeP (al pS : Nat) (sqP mlP : Prog isa) (sumP : Sum → Prog isa) : Step → Prog isa
+  | .sum c => .seq (.block (ptrs (c.pts al pS))) (sumP c)
   | .mul a b o =>
     .seq (.block (ptrs (sumPs.zip ([a, b, o].map fun a => poff al (pS + 8 * a)))))
       (.seq (.block (ldV .rbx 0 8)) (.seq (.block (ldV .rdx 8 8)) (.seq mlP (.block (stV .rcx 0 8)))))

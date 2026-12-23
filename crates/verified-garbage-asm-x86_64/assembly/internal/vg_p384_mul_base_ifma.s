@@ -117,18 +117,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 256
 	mov r8, rdi
 	add r8, 512
-	mov eax, 8
-20:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 20b
+	call {vg_p384_lin_sub_ifma}
 	mov r8, r9
 	add r8, 32768
 	mov rdx, r9
@@ -153,18 +142,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 1024
 	mov r8, rdi
 	add r8, 1280
-	mov eax, 8
-21:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 21b
+	call {vg_p384_lin_sub_ifma}
 	mov r8, r9
 	add r8, 32768
 	mov rdx, r9
@@ -189,18 +167,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 1792
 	mov r8, rdi
 	add r8, 2048
-	mov eax, 8
-22:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 22b
+	call {vg_p384_lin_sub_ifma}
 	mov r8, r9
 	add r8, 32768
 	mov rdx, r9
@@ -225,54 +192,21 @@ vg_p384_mul_base_ifma:
 	add rdx, 2560
 	mov r8, rdi
 	add r8, 2816
-	mov eax, 8
-23:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 23b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 2304
 	mov rdx, rdi
 	add rdx, 2560
 	mov r8, rdi
 	add r8, 3072
-	mov eax, 8
-24:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 24b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
 	add rdx, 2304
 	mov r8, rdi
 	add r8, 2304
-	mov eax, 8
-25:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 25b
+	call {vg_p384_lin_add_ifma}
 	mov r8, r9
 	add r8, 32768
 	mov rdx, r9
@@ -297,54 +231,21 @@ vg_p384_mul_base_ifma:
 	add rdx, 3328
 	mov r8, rdi
 	add r8, 3584
-	mov eax, 8
-26:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 26b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 3328
 	mov rdx, rdi
 	add rdx, 2560
 	mov r8, rdi
 	add r8, 2560
-	mov eax, 8
-27:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 27b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 1536
 	mov rdx, rdi
 	add rdx, 1792
 	mov r8, rdi
 	add r8, 3328
-	mov eax, 8
-28:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 28b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1280
 	mov rdx, rdi
@@ -416,36 +317,14 @@ vg_p384_mul_base_ifma:
 	add rdx, 2048
 	mov r8, rdi
 	add r8, 2048
-	mov eax, 8
-29:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 29b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 3840
 	mov rdx, rdi
 	add rdx, 2048
 	mov r8, rdi
 	add r8, 3840
-	mov eax, 8
-210:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vpsllq ymm18, ymm17, 1
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 210b
+	call {vg_p384_lin_dsub_ifma}
 	mov rbx, rdi
 	add rbx, 3584
 	mov rdx, rdi
@@ -465,36 +344,14 @@ vg_p384_mul_base_ifma:
 	add rdx, 2560
 	mov r8, rdi
 	add r8, 2560
-	mov eax, 8
-211:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 211b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 1792
 	mov rdx, rdi
 	add rdx, 1536
 	mov r8, rdi
 	add r8, 1536
-	mov eax, 8
-212:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 212b
+	call {vg_p384_lin_add_ifma}
 	mov r8, r9
 	add r8, 32768
 	mov rdx, r9
@@ -519,18 +376,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 3840
 	mov r8, rdi
 	add r8, 3584
-	mov eax, 8
-213:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 213b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1536
 	mov rdx, rdi
@@ -550,18 +396,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 1792
 	mov r8, rdi
 	add r8, 1792
-	mov eax, 8
-214:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 214b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 3584
 	mov rdx, rdi
@@ -581,36 +416,14 @@ vg_p384_mul_base_ifma:
 	add rdx, 1792
 	mov r8, rdi
 	add r8, 1792
-	mov eax, 8
-215:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 215b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 3072
 	mov rdx, rdi
 	add rdx, 1792
 	mov r8, rdi
 	add r8, 3072
-	mov eax, 8
-216:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vpsllq ymm18, ymm17, 1
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 216b
+	call {vg_p384_lin_dsub_ifma}
 	mov rbx, rdi
 	add rbx, 3584
 	mov rdx, rdi
@@ -630,54 +443,21 @@ vg_p384_mul_base_ifma:
 	add rdx, 512
 	mov r8, rdi
 	add r8, 512
-	mov eax, 8
-217:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 217b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 768
 	mov rdx, rdi
 	add rdx, 1024
 	mov r8, rdi
 	add r8, 3840
-	mov eax, 8
-218:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 218b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi
 	add rdx, 768
 	mov r8, rdi
 	add r8, 768
-	mov eax, 8
-219:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 219b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 3840
 	mov rdx, rdi
@@ -715,36 +495,14 @@ vg_p384_mul_base_ifma:
 	add rdx, 1024
 	mov r8, rdi
 	add r8, 3584
-	mov eax, 8
-220:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 220b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi
 	add rdx, 3840
 	mov r8, rdi
 	add r8, 3840
-	mov eax, 8
-221:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 221b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 3584
 	mov rdx, rdi
@@ -764,18 +522,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 0
 	mov r8, rdi
 	add r8, 0
-	mov eax, 8
-222:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 222b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 3840
 	mov rdx, rdi
@@ -795,36 +542,14 @@ vg_p384_mul_base_ifma:
 	add rdx, 2816
 	mov r8, rdi
 	add r8, 2816
-	mov eax, 8
-223:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 223b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1280
 	mov rdx, rdi
 	add rdx, 2816
 	mov r8, rdi
 	add r8, 1280
-	mov eax, 8
-224:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vpsllq ymm18, ymm17, 1
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 224b
+	call {vg_p384_lin_dsub_ifma}
 	mov r8, r9
 	add r8, 32768
 	mov rdx, r9
@@ -849,18 +574,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 3584
 	mov r8, rdi
 	add r8, 1024
-	mov eax, 8
-225:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 225b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 3840
 	mov rdx, rdi
@@ -880,36 +594,14 @@ vg_p384_mul_base_ifma:
 	add rdx, 768
 	mov r8, rdi
 	add r8, 768
-	mov eax, 8
-226:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 226b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 3584
 	mov rdx, rdi
 	add rdx, 256
 	mov r8, rdi
 	add r8, 256
-	mov eax, 8
-227:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 227b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi
@@ -929,72 +621,28 @@ vg_p384_mul_base_ifma:
 	add rdx, 2304
 	mov r8, rdi
 	add r8, 2304
-	mov eax, 8
-228:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 228b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 0
 	mov rdx, rdi
 	add rdx, 2304
 	mov r8, rdi
 	add r8, 0
-	mov eax, 8
-229:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vpsllq ymm18, ymm17, 1
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 229b
+	call {vg_p384_lin_dsub_ifma}
 	mov rbx, rdi
 	add rbx, 2304
 	mov rdx, rdi
 	add rdx, 2816
 	mov r8, rdi
 	add r8, 3584
-	mov eax, 8
-230:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 230b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1792
 	mov rdx, rdi
 	add rdx, 2048
 	mov r8, rdi
 	add r8, 3072
-	mov eax, 8
-231:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 231b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi
@@ -1014,85 +662,33 @@ vg_p384_mul_base_ifma:
 	add rdx, 3072
 	mov r8, rdi
 	add r8, 3072
-	mov eax, 8
-232:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 232b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 0
 	mov r8, rdi
 	add r8, 256
-	mov eax, 8
-233:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vpsllq ymm17, ymm16, 1
-	vmovdqu64 YMMWORD PTR [r8], ymm17
-	add r8, 32
-	add rbx, 32
-	sub rax, 1
-	jne 233b
+	call {vg_p384_lin_dbl_ifma}
 	mov rbx, rdi
 	add rbx, 1792
 	mov rdx, rdi
 	add rdx, 2048
 	mov r8, rdi
 	add r8, 1024
-	mov eax, 8
-234:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 234b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 2048
 	mov rdx, rdi
 	add rdx, 1792
 	mov r8, rdi
 	add r8, 1792
-	mov eax, 8
-235:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 235b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 512
 	mov rdx, rdi
 	add rdx, 2560
 	mov r8, rdi
 	add r8, 2048
-	mov eax, 8
-236:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 236b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 256
 	mov rdx, rdi
@@ -1125,18 +721,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 512
 	mov r8, rdi
 	add r8, 512
-	mov eax, 8
-237:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 237b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 2048
 	mov rdx, rdi
@@ -1156,54 +741,21 @@ vg_p384_mul_base_ifma:
 	add rdx, 512
 	mov r8, rdi
 	add r8, 512
-	mov eax, 8
-238:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 238b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 256
 	mov rdx, rdi
 	add rdx, 512
 	mov r8, rdi
 	add r8, 256
-	mov eax, 8
-239:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vpsllq ymm18, ymm17, 1
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 239b
+	call {vg_p384_lin_dsub_ifma}
 	mov rbx, rdi
 	add rbx, 2816
 	mov rdx, rdi
 	add rdx, 2304
 	mov r8, rdi
 	add r8, 2304
-	mov eax, 8
-240:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 240b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 2048
 	mov rdx, rdi
@@ -1223,54 +775,21 @@ vg_p384_mul_base_ifma:
 	add rdx, 3584
 	mov r8, rdi
 	add r8, 3584
-	mov eax, 8
-241:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 241b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 3072
 	mov rdx, rdi
 	add rdx, 768
 	mov r8, rdi
 	add r8, 2560
-	mov eax, 8
-242:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 242b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 768
 	mov rdx, rdi
 	add rdx, 3072
 	mov r8, rdi
 	add r8, 3072
-	mov eax, 8
-243:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 243b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
@@ -1308,18 +827,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 2560
 	mov r8, rdi
 	add r8, 768
-	mov eax, 8
-244:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 244b
+	call {vg_p384_lin_sub_ifma}
 	mov r8, r9
 	add r8, 32768
 	mov rdx, r9
@@ -1344,18 +852,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 2048
 	mov r8, rdi
 	add r8, 2816
-	mov eax, 8
-245:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 245b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1792
 	mov rdx, rdi
@@ -1375,36 +872,14 @@ vg_p384_mul_base_ifma:
 	add rdx, 2816
 	mov r8, rdi
 	add r8, 2816
-	mov eax, 8
-246:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 246b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 2304
 	mov rdx, rdi
 	add rdx, 2816
 	mov r8, rdi
 	add r8, 2304
-	mov eax, 8
-247:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vpsllq ymm18, ymm17, 1
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 247b
+	call {vg_p384_lin_dsub_ifma}
 	mov r8, r9
 	add r8, 32768
 	mov rdx, r9
@@ -1429,18 +904,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 1536
 	mov r8, rdi
 	add r8, 4096
-	mov eax, 8
-248:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 248b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1792
 	mov rdx, rdi
@@ -1460,18 +924,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 4096
 	mov r8, rdi
 	add r8, 4096
-	mov eax, 8
-249:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 249b
+	call {vg_p384_lin_add_ifma}
 	mov r8, r9
 	add r8, 32768
 	mov rdx, r9
@@ -1496,54 +949,21 @@ vg_p384_mul_base_ifma:
 	add rdx, 1792
 	mov r8, rdi
 	add r8, 4352
-	mov eax, 8
-250:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 250b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 3072
 	mov rdx, rdi
 	add rdx, 1792
 	mov r8, rdi
 	add r8, 4608
-	mov eax, 8
-251:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 251b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1792
 	mov rdx, rdi
 	add rdx, 3072
 	mov r8, rdi
 	add r8, 3072
-	mov eax, 8
-252:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 252b
+	call {vg_p384_lin_add_ifma}
 	mov r8, r9
 	add r8, 32768
 	mov rdx, r9
@@ -1568,18 +988,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 4864
 	mov r8, rdi
 	add r8, 5120
-	mov eax, 8
-253:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 253b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 4352
 	mov rdx, rdi
@@ -1625,54 +1034,21 @@ vg_p384_mul_base_ifma:
 	add rdx, 5376
 	mov r8, rdi
 	add r8, 5376
-	mov eax, 8
-254:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 254b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 5632
 	mov rdx, rdi
 	add rdx, 5376
 	mov r8, rdi
 	add r8, 5632
-	mov eax, 8
-255:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vpsllq ymm18, ymm17, 1
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 255b
+	call {vg_p384_lin_dsub_ifma}
 	mov rbx, rdi
 	add rbx, 4864
 	mov rdx, rdi
 	add rdx, 1792
 	mov r8, rdi
 	add r8, 1792
-	mov eax, 8
-256:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 256b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
@@ -1692,36 +1068,14 @@ vg_p384_mul_base_ifma:
 	add rdx, 1792
 	mov r8, rdi
 	add r8, 1792
-	mov eax, 8
-257:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 257b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 3840
 	mov rdx, rdi
 	add rdx, 1536
 	mov r8, rdi
 	add r8, 5632
-	mov eax, 8
-258:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 258b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 4608
 	mov rdx, rdi
@@ -1741,18 +1095,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 3840
 	mov r8, rdi
 	add r8, 3840
-	mov eax, 8
-259:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 259b
+	call {vg_p384_lin_add_ifma}
 	mov r8, r9
 	add r8, 32768
 	mov rdx, r9
@@ -1777,18 +1120,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 1280
 	mov r8, rdi
 	add r8, 5120
-	mov eax, 8
-260:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 260b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 3840
 	mov rdx, rdi
@@ -1808,18 +1140,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 1536
 	mov r8, rdi
 	add r8, 1536
-	mov eax, 8
-261:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 261b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
@@ -1839,36 +1160,14 @@ vg_p384_mul_base_ifma:
 	add rdx, 1536
 	mov r8, rdi
 	add r8, 1536
-	mov eax, 8
-262:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 262b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 4608
 	mov rdx, rdi
 	add rdx, 1536
 	mov r8, rdi
 	add r8, 4608
-	mov eax, 8
-263:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vpsllq ymm18, ymm17, 1
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 263b
+	call {vg_p384_lin_dsub_ifma}
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
@@ -1888,54 +1187,21 @@ vg_p384_mul_base_ifma:
 	add rdx, 768
 	mov r8, rdi
 	add r8, 768
-	mov eax, 8
-264:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 264b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 256
 	mov rdx, rdi
 	add rdx, 2048
 	mov r8, rdi
 	add r8, 1280
-	mov eax, 8
-265:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 265b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 2048
 	mov rdx, rdi
 	add rdx, 256
 	mov r8, rdi
 	add r8, 256
-	mov eax, 8
-266:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 266b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 1280
 	mov rdx, rdi
@@ -1973,36 +1239,14 @@ vg_p384_mul_base_ifma:
 	add rdx, 2048
 	mov r8, rdi
 	add r8, 5120
-	mov eax, 8
-267:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 267b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 2048
 	mov rdx, rdi
 	add rdx, 1280
 	mov r8, rdi
 	add r8, 1280
-	mov eax, 8
-268:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 268b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
@@ -2022,18 +1266,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 1024
 	mov r8, rdi
 	add r8, 1024
-	mov eax, 8
-269:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 269b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 1280
 	mov rdx, rdi
@@ -2053,36 +1286,14 @@ vg_p384_mul_base_ifma:
 	add rdx, 4352
 	mov r8, rdi
 	add r8, 4352
-	mov eax, 8
-270:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 270b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 5632
 	mov rdx, rdi
 	add rdx, 4352
 	mov r8, rdi
 	add r8, 5632
-	mov eax, 8
-271:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vpsllq ymm18, ymm17, 1
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 271b
+	call {vg_p384_lin_dsub_ifma}
 	mov r8, r9
 	add r8, 32768
 	mov rdx, r9
@@ -2107,18 +1318,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 5120
 	mov r8, rdi
 	add r8, 2048
-	mov eax, 8
-272:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 272b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1280
 	mov rdx, rdi
@@ -2138,36 +1338,14 @@ vg_p384_mul_base_ifma:
 	add rdx, 256
 	mov r8, rdi
 	add r8, 256
-	mov eax, 8
-273:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 273b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
 	add rdx, 2560
 	mov r8, rdi
 	add r8, 2560
-	mov eax, 8
-274:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 274b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 2048
 	mov rdx, rdi
@@ -2187,72 +1365,28 @@ vg_p384_mul_base_ifma:
 	add rdx, 3072
 	mov r8, rdi
 	add r8, 3072
-	mov eax, 8
-275:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 275b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi
 	add rdx, 3072
 	mov r8, rdi
 	add r8, 1024
-	mov eax, 8
-276:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vpsllq ymm18, ymm17, 1
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 276b
+	call {vg_p384_lin_dsub_ifma}
 	mov rbx, rdi
 	add rbx, 3072
 	mov rdx, rdi
 	add rdx, 4352
 	mov r8, rdi
 	add r8, 5120
-	mov eax, 8
-277:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 277b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1536
 	mov rdx, rdi
 	add rdx, 5376
 	mov r8, rdi
 	add r8, 4608
-	mov eax, 8
-278:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 278b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 2048
 	mov rdx, rdi
@@ -2272,103 +1406,40 @@ vg_p384_mul_base_ifma:
 	add rdx, 4608
 	mov r8, rdi
 	add r8, 4608
-	mov eax, 8
-279:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 279b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 2816
 	mov rdx, rdi
 	add rdx, 512
 	mov r8, rdi
 	add r8, 2560
-	mov eax, 8
-280:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 280b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 512
 	mov rdx, rdi
 	add rdx, 2816
 	mov r8, rdi
 	add r8, 1024
-	mov eax, 8
-281:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 281b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 4096
 	mov rdx, rdi
 	add rdx, 3584
 	mov r8, rdi
 	add r8, 2048
-	mov eax, 8
-282:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 282b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 3584
 	mov rdx, rdi
 	add rdx, 4096
 	mov r8, rdi
 	add r8, 4096
-	mov eax, 8
-283:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 283b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 0
 	mov r8, rdi
 	add r8, 0
-	mov eax, 8
-284:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vpsllq ymm17, ymm16, 1
-	vmovdqu64 YMMWORD PTR [r8], ymm17
-	add r8, 32
-	add rbx, 32
-	sub rax, 1
-	jne 284b
+	call {vg_p384_lin_dbl_ifma}
 	mov rbx, rdi
 	add rbx, 2304
 	mov rdx, rdi
@@ -2399,15 +1470,7 @@ vg_p384_mul_base_ifma:
 	add rbx, 0
 	mov r8, rdi
 	add r8, 2560
-	mov eax, 8
-285:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vpsllq ymm17, ymm16, 1
-	vmovdqu64 YMMWORD PTR [r8], ymm17
-	add r8, 32
-	add rbx, 32
-	sub rax, 1
-	jne 285b
+	call {vg_p384_lin_dbl_ifma}
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
@@ -2440,36 +1503,14 @@ vg_p384_mul_base_ifma:
 	add rdx, 5120
 	mov r8, rdi
 	add r8, 5120
-	mov eax, 8
-286:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 286b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi
 	add rdx, 5120
 	mov r8, rdi
 	add r8, 1024
-	mov eax, 8
-287:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vpsllq ymm18, ymm17, 1
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 287b
+	call {vg_p384_lin_dsub_ifma}
 	mov rbx, rdi
 	add rbx, 2048
 	mov rdx, rdi
@@ -2489,198 +1530,77 @@ vg_p384_mul_base_ifma:
 	add rdx, 2560
 	mov r8, rdi
 	add r8, 2560
-	mov eax, 8
-288:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 288b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 2816
 	mov rdx, rdi
 	add rdx, 512
 	mov r8, rdi
 	add r8, 512
-	mov eax, 8
-289:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 289b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 3072
 	mov rdx, rdi
 	add rdx, 4352
 	mov r8, rdi
 	add r8, 2816
-	mov eax, 8
-290:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 290b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1536
 	mov rdx, rdi
 	add rdx, 5376
 	mov r8, rdi
 	add r8, 4096
-	mov eax, 8
-291:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 291b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1536
 	mov rdx, rdi
 	add rdx, 5376
 	mov r8, rdi
 	add r8, 1024
-	mov eax, 8
-292:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 292b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 5376
 	mov rdx, rdi
 	add rdx, 1536
 	mov r8, rdi
 	add r8, 1536
-	mov eax, 8
-293:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 293b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 768
 	mov rdx, rdi
 	add rdx, 1792
 	mov r8, rdi
 	add r8, 5376
-	mov eax, 8
-294:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 294b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1792
 	mov rdx, rdi
 	add rdx, 768
 	mov r8, rdi
 	add r8, 768
-	mov eax, 8
-295:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 295b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 4352
 	mov rdx, rdi
 	add rdx, 3072
 	mov r8, rdi
 	add r8, 3072
-	mov eax, 8
-296:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 296b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 4608
 	mov rdx, rdi
 	add rdx, 256
 	mov r8, rdi
 	add r8, 4352
-	mov eax, 8
-297:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 297b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 256
 	mov rdx, rdi
 	add rdx, 4608
 	mov r8, rdi
 	add r8, 4608
-	mov eax, 8
-298:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 298b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 512
 	mov rdx, rdi
@@ -2742,15 +1662,7 @@ vg_p384_mul_base_ifma:
 	add rbx, 3328
 	mov r8, rdi
 	add r8, 4096
-	mov eax, 8
-299:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vpsllq ymm17, ymm16, 1
-	vmovdqu64 YMMWORD PTR [r8], ymm17
-	add r8, 32
-	add rbx, 32
-	sub rax, 1
-	jne 299b
+	call {vg_p384_lin_dbl_ifma}
 	mov rbx, rdi
 	add rbx, 4096
 	mov rdx, rdi
@@ -2783,36 +1695,14 @@ vg_p384_mul_base_ifma:
 	add rdx, 2816
 	mov r8, rdi
 	add r8, 2816
-	mov eax, 8
-2100:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2100b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 512
 	mov rdx, rdi
 	add rdx, 2816
 	mov r8, rdi
 	add r8, 512
-	mov eax, 8
-2101:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vpsllq ymm18, ymm17, 1
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2101b
+	call {vg_p384_lin_dsub_ifma}
 	mov rbx, rdi
 	add rbx, 5376
 	mov rdx, rdi
@@ -2832,18 +1722,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 768
 	mov r8, rdi
 	add r8, 768
-	mov eax, 8
-2102:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2102b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 3072
 	mov rdx, rdi
@@ -2876,72 +1755,28 @@ vg_p384_mul_base_ifma:
 	add rdx, 1536
 	mov r8, rdi
 	add r8, 1536
-	mov eax, 8
-2103:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2103b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi
 	add rdx, 1536
 	mov r8, rdi
 	add r8, 1024
-	mov eax, 8
-2104:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vpsllq ymm18, ymm17, 1
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2104b
+	call {vg_p384_lin_dsub_ifma}
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
 	add rdx, 1536
 	mov r8, rdi
 	add r8, 4096
-	mov eax, 8
-2105:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2105b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
 	add rdx, 2816
 	mov r8, rdi
 	add r8, 3072
-	mov eax, 8
-2106:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2106b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 4352
 	mov rdx, rdi
@@ -2961,85 +1796,33 @@ vg_p384_mul_base_ifma:
 	add rdx, 3072
 	mov r8, rdi
 	add r8, 3072
-	mov eax, 8
-2107:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2107b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 1024
 	mov r8, rdi
 	add r8, 4608
-	mov eax, 8
-2108:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vpsllq ymm17, ymm16, 1
-	vmovdqu64 YMMWORD PTR [r8], ymm17
-	add r8, 32
-	add rbx, 32
-	sub rax, 1
-	jne 2108b
+	call {vg_p384_lin_dbl_ifma}
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
 	add rdx, 2816
 	mov r8, rdi
 	add r8, 4352
-	mov eax, 8
-2109:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2109b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 2816
 	mov rdx, rdi
 	add rdx, 5120
 	mov r8, rdi
 	add r8, 2816
-	mov eax, 8
-2110:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2110b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
 	add rdx, 768
 	mov r8, rdi
 	add r8, 512
-	mov eax, 8
-2111:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2111b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 4608
 	mov rdx, rdi
@@ -3072,18 +1855,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 2560
 	mov r8, rdi
 	add r8, 768
-	mov eax, 8
-2112:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2112b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 512
 	mov rdx, rdi
@@ -3103,54 +1875,21 @@ vg_p384_mul_base_ifma:
 	add rdx, 768
 	mov r8, rdi
 	add r8, 768
-	mov eax, 8
-2113:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2113b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 4608
 	mov rdx, rdi
 	add rdx, 768
 	mov r8, rdi
 	add r8, 4608
-	mov eax, 8
-2114:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vpsllq ymm18, ymm17, 1
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2114b
+	call {vg_p384_lin_dsub_ifma}
 	mov rbx, rdi
 	add rbx, 1536
 	mov rdx, rdi
 	add rdx, 5120
 	mov r8, rdi
 	add r8, 5120
-	mov eax, 8
-2115:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2115b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 512
 	mov rdx, rdi
@@ -3170,54 +1909,21 @@ vg_p384_mul_base_ifma:
 	add rdx, 4096
 	mov r8, rdi
 	add r8, 4096
-	mov eax, 8
-2116:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2116b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
 	add rdx, 3072
 	mov r8, rdi
 	add r8, 5376
-	mov eax, 8
-2117:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2117b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 3072
 	mov rdx, rdi
 	add rdx, 2560
 	mov r8, rdi
 	add r8, 2560
-	mov eax, 8
-2118:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2118b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 5376
 	mov rdx, rdi
@@ -3235,15 +1941,7 @@ vg_p384_mul_base_ifma:
 	add rbx, 3328
 	mov r8, rdi
 	add r8, 3328
-	mov eax, 8
-2119:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vpsllq ymm17, ymm16, 1
-	vmovdqu64 YMMWORD PTR [r8], ymm17
-	add r8, 32
-	add rbx, 32
-	sub rax, 1
-	jne 2119b
+	call {vg_p384_lin_dbl_ifma}
 	mov rbx, rdi
 	add rbx, 2816
 	mov rdx, rdi
@@ -3263,49 +1961,19 @@ vg_p384_mul_base_ifma:
 	add rdx, 3328
 	mov r8, rdi
 	add r8, 3328
-	mov eax, 8
-2120:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2120b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
 	add rdx, 3328
 	mov r8, rdi
 	add r8, 5120
-	mov eax, 8
-2121:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vpsllq ymm18, ymm17, 1
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2121b
+	call {vg_p384_lin_dsub_ifma}
 	mov rbx, rdi
 	add rbx, 1024
 	mov r8, rdi
 	add r8, 1024
-	mov eax, 8
-2122:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vpsllq ymm17, ymm16, 1
-	vmovdqu64 YMMWORD PTR [r8], ymm17
-	add r8, 32
-	add rbx, 32
-	sub rax, 1
-	jne 2122b
+	call {vg_p384_lin_dbl_ifma}
 	mov rbx, rdi
 	add rbx, 2816
 	mov rdx, rdi
@@ -3325,108 +1993,42 @@ vg_p384_mul_base_ifma:
 	add rdx, 1024
 	mov r8, rdi
 	add r8, 1024
-	mov eax, 8
-2123:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2123b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 3328
 	mov rdx, rdi
 	add rdx, 768
 	mov r8, rdi
 	add r8, 2560
-	mov eax, 8
-2124:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2124b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 3328
 	mov rdx, rdi
 	add rdx, 768
 	mov r8, rdi
 	add r8, 5120
-	mov eax, 8
-2125:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2125b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 768
 	mov rdx, rdi
 	add rdx, 3328
 	mov r8, rdi
 	add r8, 3328
-	mov eax, 8
-2126:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2126b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi
 	add rdx, 4096
 	mov r8, rdi
 	add r8, 768
-	mov eax, 8
-2127:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2127b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 4096
 	mov rdx, rdi
 	add rdx, 1024
 	mov r8, rdi
 	add r8, 1024
-	mov eax, 8
-2128:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2128b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
@@ -3463,27 +2065,27 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 2560
 	mov eax, 8
-2129:
+20:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vpermq ymm17, ymm16, 177
 	vmovdqu64 YMMWORD PTR [r8], ymm17
 	add r8, 32
 	add rbx, 32
 	sub rax, 1
-	jne 2129b
+	jne 20b
 	mov rbx, rdi
 	add rbx, 2304
 	mov r8, rdi
 	add r8, 4096
 	mov eax, 8
-2130:
+21:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vpermq ymm17, ymm16, 177
 	vmovdqu64 YMMWORD PTR [r8], ymm17
 	add r8, 32
 	add rbx, 32
 	sub rax, 1
-	jne 2130b
+	jne 21b
 	mov rbx, rdi
 	add rbx, 2304
 	mov rdx, rdi
@@ -3520,14 +2122,14 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 2560
 	mov eax, 8
-2131:
+22:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vpermq ymm17, ymm16, 78
 	vmovdqu64 YMMWORD PTR [r8], ymm17
 	add r8, 32
 	add rbx, 32
 	sub rax, 1
-	jne 2131b
+	jne 22b
 	mov rbx, rdi
 	add rbx, 4096
 	mov rdx, rdi
@@ -3576,15 +2178,7 @@ vg_p384_mul_base_ifma:
 	add rbx, 2304
 	mov r8, rdi
 	add r8, 4096
-	mov eax, 8
-2132:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vpsllq ymm17, ymm16, 1
-	vmovdqu64 YMMWORD PTR [r8], ymm17
-	add r8, 32
-	add rbx, 32
-	sub rax, 1
-	jne 2132b
+	call {vg_p384_lin_dbl_ifma}
 	mov rbx, rdi
 	add rbx, 4096
 	mov rdx, rdi
@@ -3630,49 +2224,19 @@ vg_p384_mul_base_ifma:
 	add rdx, 2560
 	mov r8, rdi
 	add r8, 2560
-	mov eax, 8
-2133:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm17
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2133b
+	call {vg_p384_lin_sub_ifma}
 	mov rbx, rdi
 	add rbx, 3328
 	mov rdx, rdi
 	add rdx, 2560
 	mov r8, rdi
 	add r8, 3328
-	mov eax, 8
-2134:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vpsllq ymm18, ymm17, 1
-	vpsubq ymm18, ymm18, ymm16
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2134b
+	call {vg_p384_lin_dsub_ifma}
 	mov rbx, rdi
 	add rbx, 5120
 	mov r8, rdi
 	add r8, 2304
-	mov eax, 8
-2135:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vpsllq ymm17, ymm16, 1
-	vmovdqu64 YMMWORD PTR [r8], ymm17
-	add r8, 32
-	add rbx, 32
-	sub rax, 1
-	jne 2135b
+	call {vg_p384_lin_dbl_ifma}
 	mov rbx, rdi
 	add rbx, 768
 	mov rdx, rdi
@@ -3692,18 +2256,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 2304
 	mov r8, rdi
 	add r8, 2304
-	mov eax, 8
-2136:
-	vmovdqu64 ymm16, YMMWORD PTR [rbx]
-	vmovdqu64 ymm17, YMMWORD PTR [rdx]
-	vmovdqa64 ymm18, ymm16
-	vpaddq ymm18, ymm18, ymm17
-	vmovdqu64 YMMWORD PTR [r8], ymm18
-	add r8, 32
-	add rbx, 32
-	add rdx, 32
-	sub rax, 1
-	jne 2136b
+	call {vg_p384_lin_add_ifma}
 	mov rbx, rdi
 	add rbx, 3328
 	mov rdx, rdi
@@ -3713,7 +2266,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 1024
 	mov eax, 8
-2137:
+23:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -3734,7 +2287,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2137b
+	jne 23b
 	mov rbx, rdi
 	add rbx, 3328
 	mov rdx, rdi
@@ -3744,7 +2297,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 768
 	mov eax, 8
-2138:
+24:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -3765,7 +2318,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2138b
+	jne 24b
 	mov rbx, rdi
 	add rbx, 3328
 	mov rdx, rdi
@@ -3788,7 +2341,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 5120
 	mov eax, 8
-2139:
+25:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -3817,13 +2370,13 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2139b
+	jne 25b
 	mov rbx, rdi
 	add rbx, 1024
 	mov r8, rdi
 	add r8, 4096
 	mov eax, 8
-2140:
+26:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vpxorq ymm17, ymm17, ymm17
 	vmovdqu64 ymm18, YMMWORD PTR [r10+144]
@@ -3842,7 +2395,7 @@ vg_p384_mul_base_ifma:
 	add r8, 32
 	add rbx, 32
 	sub rax, 1
-	jne 2140b
+	jne 26b
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
@@ -3881,7 +2434,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 5120
 	mov eax, 8
-2141:
+27:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vpxorq ymm18, ymm18, ymm18
@@ -3913,7 +2466,7 @@ vg_p384_mul_base_ifma:
 	add rbx, 32
 	add rdx, 32
 	sub rax, 1
-	jne 2141b
+	jne 27b
 	mov rbx, rdi
 	add rbx, 4096
 	mov rdx, rdi
@@ -3923,7 +2476,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 2816
 	mov eax, 8
-2142:
+28:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -3958,7 +2511,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2142b
+	jne 28b
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
@@ -3999,7 +2552,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 5120
 	mov eax, 8
-2143:
+29:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -4039,13 +2592,13 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2143b
+	jne 29b
 	mov rbx, rdi
 	add rbx, 2816
 	mov r8, rdi
 	add r8, 4352
 	mov eax, 8
-2144:
+210:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vpxorq ymm17, ymm17, ymm17
 	vpermq ymm18, ymm16, 231
@@ -4074,7 +2627,7 @@ vg_p384_mul_base_ifma:
 	add r8, 32
 	add rbx, 32
 	sub rax, 1
-	jne 2144b
+	jne 210b
 	mov rbx, rdi
 	add rbx, 2816
 	mov rdx, rdi
@@ -4082,7 +2635,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 5376
 	mov eax, 8
-2145:
+211:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vpxorq ymm18, ymm18, ymm18
@@ -4105,7 +2658,7 @@ vg_p384_mul_base_ifma:
 	add rbx, 32
 	add rdx, 32
 	sub rax, 1
-	jne 2145b
+	jne 211b
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
@@ -4142,7 +2695,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 5120
 	mov eax, 8
-2146:
+212:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vpermq ymm17, ymm16, 128
 	vpxorq ymm18, ymm18, ymm18
@@ -4156,7 +2709,7 @@ vg_p384_mul_base_ifma:
 	add r8, 32
 	add rbx, 32
 	sub rax, 1
-	jne 2146b
+	jne 212b
 	mov rbx, rdi
 	add rbx, 2816
 	mov rdx, rdi
@@ -4166,7 +2719,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 4096
 	mov eax, 8
-2147:
+213:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -4206,7 +2759,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2147b
+	jne 213b
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
@@ -4247,7 +2800,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 1024
 	mov eax, 8
-2148:
+214:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -4263,13 +2816,13 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2148b
+	jne 214b
 	mov rbx, rdi
 	add rbx, 4096
 	mov r8, rdi
 	add r8, 5376
 	mov eax, 8
-2149:
+215:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vpermq ymm17, ymm16, 87
 	vpxorq ymm18, ymm18, ymm18
@@ -4280,7 +2833,7 @@ vg_p384_mul_base_ifma:
 	add r8, 32
 	add rbx, 32
 	sub rax, 1
-	jne 2149b
+	jne 215b
 	mov rbx, rdi
 	add rbx, 4096
 	mov rdx, rdi
@@ -4290,7 +2843,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 5120
 	mov eax, 8
-2150:
+216:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -4312,7 +2865,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2150b
+	jne 216b
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi
@@ -4353,7 +2906,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 4352
 	mov eax, 8
-2151:
+217:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -4372,7 +2925,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2151b
+	jne 217b
 	mov rbx, rdi
 	add rbx, 4352
 	mov rdx, rdi
@@ -4413,7 +2966,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 4352
 	mov eax, 8
-2152:
+218:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -4440,7 +2993,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2152b
+	jne 218b
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
@@ -4448,7 +3001,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 4096
 	mov eax, 8
-2153:
+219:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vpermq ymm18, ymm16, 235
@@ -4469,7 +3022,7 @@ vg_p384_mul_base_ifma:
 	add rbx, 32
 	add rdx, 32
 	sub rax, 1
-	jne 2153b
+	jne 219b
 	mov rbx, rdi
 	add rbx, 4352
 	mov rdx, rdi
@@ -4510,7 +3063,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 5120
 	mov eax, 8
-2154:
+220:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -4538,13 +3091,13 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2154b
+	jne 220b
 	mov rbx, rdi
 	add rbx, 4096
 	mov r8, rdi
 	add r8, 4352
 	mov eax, 8
-2155:
+221:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vpxorq ymm17, ymm17, ymm17
 	vmovdqu64 ymm18, YMMWORD PTR [r10+144]
@@ -4563,7 +3116,7 @@ vg_p384_mul_base_ifma:
 	add r8, 32
 	add rbx, 32
 	sub rax, 1
-	jne 2155b
+	jne 221b
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
@@ -4602,7 +3155,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 5120
 	mov eax, 8
-2156:
+222:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vpxorq ymm18, ymm18, ymm18
@@ -4634,7 +3187,7 @@ vg_p384_mul_base_ifma:
 	add rbx, 32
 	add rdx, 32
 	sub rax, 1
-	jne 2156b
+	jne 222b
 	mov rbx, rdi
 	add rbx, 4352
 	mov rdx, rdi
@@ -4644,7 +3197,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 1024
 	mov eax, 8
-2157:
+223:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -4679,7 +3232,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2157b
+	jne 223b
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
@@ -4720,7 +3273,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 4096
 	mov eax, 8
-2158:
+224:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -4760,7 +3313,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2158b
+	jne 224b
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi
@@ -4768,7 +3321,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 5376
 	mov eax, 8
-2159:
+225:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vpxorq ymm18, ymm18, ymm18
@@ -4802,7 +3355,7 @@ vg_p384_mul_base_ifma:
 	add rbx, 32
 	add rdx, 32
 	sub rax, 1
-	jne 2159b
+	jne 225b
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi
@@ -4810,7 +3363,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 5120
 	mov eax, 8
-2160:
+226:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vpxorq ymm18, ymm18, ymm18
@@ -4833,7 +3386,7 @@ vg_p384_mul_base_ifma:
 	add rbx, 32
 	add rdx, 32
 	sub rax, 1
-	jne 2160b
+	jne 226b
 	mov rbx, rdi
 	add rbx, 4096
 	mov rdx, rdi
@@ -4870,7 +3423,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 4096
 	mov eax, 8
-2161:
+227:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vpermq ymm17, ymm16, 128
 	vpxorq ymm18, ymm18, ymm18
@@ -4884,7 +3437,7 @@ vg_p384_mul_base_ifma:
 	add r8, 32
 	add rbx, 32
 	sub rax, 1
-	jne 2161b
+	jne 227b
 	mov rbx, rdi
 	add rbx, 1024
 	mov rdx, rdi
@@ -4894,7 +3447,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 4352
 	mov eax, 8
-2162:
+228:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -4934,7 +3487,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2162b
+	jne 228b
 	mov rbx, rdi
 	add rbx, 4096
 	mov rdx, rdi
@@ -4975,7 +3528,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 5120
 	mov eax, 8
-2163:
+229:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -4991,13 +3544,13 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2163b
+	jne 229b
 	mov rbx, rdi
 	add rbx, 4352
 	mov r8, rdi
 	add r8, 4096
 	mov eax, 8
-2164:
+230:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vpermq ymm17, ymm16, 87
 	vpxorq ymm18, ymm18, ymm18
@@ -5008,7 +3561,7 @@ vg_p384_mul_base_ifma:
 	add r8, 32
 	add rbx, 32
 	sub rax, 1
-	jne 2164b
+	jne 230b
 	mov rbx, rdi
 	add rbx, 4352
 	mov rdx, rdi
@@ -5018,7 +3571,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 3328
 	mov eax, 8
-2165:
+231:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -5041,7 +3594,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2165b
+	jne 231b
 	mov rbx, rdi
 	add rbx, 5120
 	mov rdx, rdi
@@ -5082,7 +3635,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 5376
 	mov eax, 8
-2166:
+232:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -5101,7 +3654,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2166b
+	jne 232b
 	mov rbx, rdi
 	add rbx, 5376
 	mov rdx, rdi
@@ -5142,7 +3695,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 2560
 	mov eax, 8
-2167:
+233:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -5169,7 +3722,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2167b
+	jne 233b
 	mov rbx, rdi
 	add rbx, 3328
 	mov rdx, rdi
@@ -5177,7 +3730,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 5376
 	mov eax, 8
-2168:
+234:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vpermq ymm18, ymm16, 235
@@ -5198,7 +3751,7 @@ vg_p384_mul_base_ifma:
 	add rbx, 32
 	add rdx, 32
 	sub rax, 1
-	jne 2168b
+	jne 234b
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
@@ -5239,7 +3792,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 4096
 	mov eax, 8
-2169:
+235:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -5267,13 +3820,13 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2169b
+	jne 235b
 	mov rbx, rdi
 	add rbx, 5376
 	mov r8, rdi
 	add r8, 2560
 	mov eax, 8
-2170:
+236:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vpxorq ymm17, ymm17, ymm17
 	vmovdqu64 ymm18, YMMWORD PTR [r10+144]
@@ -5292,7 +3845,7 @@ vg_p384_mul_base_ifma:
 	add r8, 32
 	add rbx, 32
 	sub rax, 1
-	jne 2170b
+	jne 236b
 	mov rbx, rdi
 	add rbx, 4096
 	mov rdx, rdi
@@ -5331,7 +3884,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 4096
 	mov eax, 8
-2171:
+237:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vpxorq ymm18, ymm18, ymm18
@@ -5363,7 +3916,7 @@ vg_p384_mul_base_ifma:
 	add rbx, 32
 	add rdx, 32
 	sub rax, 1
-	jne 2171b
+	jne 237b
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
@@ -5373,7 +3926,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 4352
 	mov eax, 8
-2172:
+238:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -5408,7 +3961,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2172b
+	jne 238b
 	mov rbx, rdi
 	add rbx, 4096
 	mov rdx, rdi
@@ -5449,7 +4002,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 5376
 	mov eax, 8
-2173:
+239:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -5489,7 +4042,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2173b
+	jne 239b
 	mov rbx, rdi
 	add rbx, 4352
 	mov rdx, rdi
@@ -5497,7 +4050,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 3328
 	mov eax, 8
-2174:
+240:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vpxorq ymm18, ymm18, ymm18
@@ -5531,7 +4084,7 @@ vg_p384_mul_base_ifma:
 	add rbx, 32
 	add rdx, 32
 	sub rax, 1
-	jne 2174b
+	jne 240b
 	mov rbx, rdi
 	add rbx, 4352
 	mov rdx, rdi
@@ -5539,7 +4092,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 4096
 	mov eax, 8
-2175:
+241:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vpxorq ymm18, ymm18, ymm18
@@ -5562,7 +4115,7 @@ vg_p384_mul_base_ifma:
 	add rbx, 32
 	add rdx, 32
 	sub rax, 1
-	jne 2175b
+	jne 241b
 	mov rbx, rdi
 	add rbx, 5376
 	mov rdx, rdi
@@ -5599,7 +4152,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 5376
 	mov eax, 8
-2176:
+242:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vpermq ymm17, ymm16, 128
 	vpxorq ymm18, ymm18, ymm18
@@ -5613,7 +4166,7 @@ vg_p384_mul_base_ifma:
 	add r8, 32
 	add rbx, 32
 	sub rax, 1
-	jne 2176b
+	jne 242b
 	mov rbx, rdi
 	add rbx, 4352
 	mov rdx, rdi
@@ -5623,7 +4176,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 2560
 	mov eax, 8
-2177:
+243:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -5663,7 +4216,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2177b
+	jne 243b
 	mov rbx, rdi
 	add rbx, 5376
 	mov rdx, rdi
@@ -5704,7 +4257,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 4096
 	mov eax, 8
-2178:
+244:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -5720,13 +4273,13 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2178b
+	jne 244b
 	mov rbx, rdi
 	add rbx, 2560
 	mov r8, rdi
 	add r8, 5376
 	mov eax, 8
-2179:
+245:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vpermq ymm17, ymm16, 87
 	vpxorq ymm18, ymm18, ymm18
@@ -5737,7 +4290,7 @@ vg_p384_mul_base_ifma:
 	add r8, 32
 	add rbx, 32
 	sub rax, 1
-	jne 2179b
+	jne 245b
 	mov rbx, rdi
 	add rbx, 2560
 	mov rdx, rdi
@@ -5747,7 +4300,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 768
 	mov eax, 8
-2180:
+246:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -5770,7 +4323,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2180b
+	jne 246b
 	mov rbx, rdi
 	add rbx, 4096
 	mov rdx, rdi
@@ -5811,7 +4364,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 3328
 	mov eax, 8
-2181:
+247:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vmovdqu64 ymm18, YMMWORD PTR [rcx]
@@ -5830,7 +4383,7 @@ vg_p384_mul_base_ifma:
 	add rdx, 32
 	add rcx, 32
 	sub rax, 1
-	jne 2181b
+	jne 247b
 	mov rbx, rdi
 	add rbx, 3328
 	mov rdx, rdi
@@ -5869,7 +4422,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 3328
 	mov eax, 8
-2182:
+248:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vpxorq ymm18, ymm18, ymm18
@@ -5892,7 +4445,7 @@ vg_p384_mul_base_ifma:
 	add rbx, 32
 	add rdx, 32
 	sub rax, 1
-	jne 2182b
+	jne 248b
 	mov rbx, rdi
 	add rbx, 768
 	mov rdx, rdi
@@ -5900,7 +4453,7 @@ vg_p384_mul_base_ifma:
 	mov r8, rdi
 	add r8, 5376
 	mov eax, 8
-2183:
+249:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
 	vmovdqu64 ymm17, YMMWORD PTR [rdx]
 	vpxorq ymm18, ymm18, ymm18
@@ -5920,7 +4473,7 @@ vg_p384_mul_base_ifma:
 	add rbx, 32
 	add rdx, 32
 	sub rax, 1
-	jne 2183b
+	jne 249b
 	mov rbx, rdi
 	add rbx, 3328
 	mov rdx, rdi

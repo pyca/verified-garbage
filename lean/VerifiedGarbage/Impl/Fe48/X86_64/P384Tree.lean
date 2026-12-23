@@ -471,18 +471,20 @@ def itemsCode (al pS : Nat) (sq ml mz : List Instr) : List Item → Prog isa
   | [c] => c.code al pS sq ml mz
   | c :: l => .seq (c.code al pS sq ml mz) (itemsCode al pS sq ml mz l)
 
-/-- `Item.code`, with the squares, the products and the selections as programs (`mzP`: `pairBody`'s, `selP a h`:
+/-- `Item.code`, with the squares, the products, the selections and the sums' loops as programs (`mzP`: `pairBody`'s, `selP a h`:
 `selBody a h`'s). -/
-def Item.codeP (al pS : Nat) (sqP mlP mzP : Prog isa) (selP : Nat → Nat → Prog isa) : Item → Prog isa
+def Item.codeP (al pS : Nat) (sqP mlP mzP : Prog isa) (selP : Nat → Nat → Prog isa) (sumP : SlotProg.Sum → Prog isa) :
+    Item → Prog isa
   | .sel v s => P384.CombSel.selProg selP al pS v s
-  | .step st => st.codeP al pS sqP mlP
+  | .step st => st.codeP al pS sqP mlP sumP
   | .two x y => pairCode al pS mzP x y
 
 /-- `itemsCode`, with the squares and the products as programs. -/
-def itemsCodeP (al pS : Nat) (sqP mlP mzP : Prog isa) (selP : Nat → Nat → Prog isa) : List Item → Prog isa
+def itemsCodeP (al pS : Nat) (sqP mlP mzP : Prog isa) (selP : Nat → Nat → Prog isa) (sumP : SlotProg.Sum → Prog isa) :
+    List Item → Prog isa
   | [] => .block []
-  | [c] => c.codeP al pS sqP mlP mzP selP
-  | c :: l => .seq (c.codeP al pS sqP mlP mzP selP) (itemsCodeP al pS sqP mlP mzP selP l)
+  | [c] => c.codeP al pS sqP mlP mzP selP sumP
+  | c :: l => .seq (c.codeP al pS sqP mlP mzP selP sumP) (itemsCodeP al pS sqP mlP mzP selP sumP l)
 
 end Slots
 
