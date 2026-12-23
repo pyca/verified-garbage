@@ -8,12 +8,13 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
 Sixteen signed coefficients in each register, in `(-b q, b q)` for a `b` that
 grows with the layers, as in the AVX2 code (`Lazy.lean`, `Montgomery.lean`).
 
-A coefficient `x` is multiplied by `ζ` as a Montgomery product with
-`z = ζ · 2³² mod q`, and `z' = -z · q⁻¹ mod 2³²` from the table too: the low
-doubleword `m` of `x z'` makes `x z + m q` a multiple of `2³²`, whose high
-doubleword is the product, in `(-q, q)` (`zhalf`, for the even doublewords).
+A coefficient `x` is multiplied by `ζ` as Shoup does by a constant: with
+`z = ζ` in `(-q/2, q/2)`, and `z' = z · 2³² / q` rounded from the table too,
+the high doubleword `h` of `x z'` is about `x z / q`, so that `x z - h q`,
+of which the low doublewords suffice, is the product, in `(-q/4, 5q/4)` for any
+`x` (`zmul`). Only `h` needs the products of quadwords.
 
-The table (`zTab`) has 132 rows of 64 bytes, and `r9` its address. Its zetas
+The table (`zTab`) has 124 rows of 64 bytes, and `r9` its address. Its zetas
 are in the order `NTT` takes them, and `NTT⁻¹` reads them backwards.
 
 * `len ≥ 16`: two layers at once, on four registers of coefficients 64 (or
@@ -55,21 +56,27 @@ inductive Cst
   | ix (i : Nat)
   /-- The multiple of `q` subtracted from an `x` with `⌊x / 2²³⌋ = i` modulo 32: `i q`, or for a negative `x` `(i - 33) q`. -/
   | kq (i : Nat)
-  /-- `ζ · 2³² mod q` for the zeta `k`, or `k = 256` for zeta 1 times `2³²/256`, `k = 257` for `2³²/256`. -/
+  /-- The constant `zc k`, in `(-q/2, q/2)`. -/
   | z (k : Nat)
-  /-- `z k` times `-q⁻¹ mod 2³²`. -/
+  /-- `z k` times `2³² / q`, rounded. -/
   | zn (k : Nat)
   deriving DecidableEq, Inhabited
 
-/-- The zetas of `Cst.z`. -/
-def zc (k : Nat) : Nat := if k = 256 then 4404704 else if k = 257 then 41978 else zmTab k
+/-- The constants of `Cst.z`, in `[0, q)`: the zeta `k`, or for `k = 256` zeta 1 times `2³²/256`, and for `k = 257` `2³²/256`. -/
+def zc (k : Nat) : Nat := if k = 256 then 294725 else if k = 257 then 16382 else 1753 ^ Spec.MlDsa.bitRev8 k % 8380417
+
+/-- `c` in `[0, q)`, as a doubleword in `(-q/2, q/2)`. -/
+def centered (c : Nat) : Nat := if c ≤ 4190208 then c else 2 ^ 32 - (8380417 - c)
+
+/-- `centered c · 2³² / q`, rounded, as a doubleword. -/
+def quot (c : Nat) : Nat := (2 ^ 33 * c + 8380417) / 16760834 % 2 ^ 32
 
 def Cst.val : Cst → Nat
   | .q => 8380417
   | .ix i => i
   | .kq i => (if i < 16 then i * 8380417 else 2 ^ 32 - (33 - i) * 8380417)
-  | .z k => zc k
-  | .zn k => zc k * 4236238847 % 2 ^ 32
+  | .z k => centered (zc k)
+  | .zn k => quot (zc k)
 
 /-- Two rows for each `k` of `ks`, `z` and `zn`. -/
 def zrows (ks : List Nat) (f : Nat → Nat → Nat) : List (List Cst) :=
@@ -79,7 +86,11 @@ def zrows (ks : List Nat) (f : Nat → Nat → Nat) : List (List Cst) :=
 def ixrows (f : Nat → Nat) : List (List Cst) :=
   [(List.range 16).map fun e => .ix (f e), (List.range 16).map fun e => .ix (f (16 + e))]
 
-/-- The rows of the table. -/
+/-- The zeta of place `p` in group `j` of the last layer. -/
+def zlast (j p : Nat) : Nat := 128 + (32 * j + place 2 (swp p)) / 2
+
+/-- The rows of the table. In the last layer, whose zetas differ within a pair, `zn` has a row for the even
+places and one for the odd places, at the even ones. -/
 def rows : List (List Cst) :=
   [(List.range 16).map fun _ => .q, (List.range 16).map fun e => .ix (e / 2 * 2 + 1 + 16 * (e % 2)),
     (List.range 16).map fun e => .kq e, (List.range 16).map fun e => .kq (16 + e)] ++
@@ -89,7 +100,8 @@ def rows : List (List Cst) :=
   (List.range 3).flatMap (fun l =>
     zrows (List.range 8) (fun j p => 16 * 2 ^ l + (32 * j + place l p) / (16 / 2 ^ l)) ++
       ixrows (fun p => place 2 (if l = 0 then 31 - p else p))) ++
-  zrows (List.range 16) (fun j p => 128 + (32 * (j / 2) + place 2 (swp (p / 2 * 2 + j % 2))) / 2)
+  (List.range 8).flatMap fun j => [(List.range 16).map fun p => .z (zlast j p), (List.range 16).map fun p => .zn (zlast j (p / 2 * 2)),
+    (List.range 16).map fun p => .zn (zlast j (p / 2 * 2 + 1))]
 
 /-- The table, four coefficients in two words. -/
 def zTab : List (BitVec 64) :=
@@ -117,41 +129,32 @@ def zrow8 (d : XReg) (k : Nat) : Instr := .vmovdqu32Tbl d { base := .r9, index :
 def zload (d : XReg) (k : Nat) : Instr := .vmovdqu32Load d (at_ .rdx (64 * k))
 def zstore (k : Nat) (r : XReg) : Instr := .vmovdqu32Store (at_ .rdx (64 * k)) r
 
-/-- The odd doublewords of `x` ← the products of its even doublewords with the
-zetas `z` (and `zn`) at the same places. The even doublewords are then 0. -/
-def zhalf (x z zn t : XReg) : List Instr :=
-  [zb .vpmuldq t x zn, zb .vpmuldq x x z, zb .vpmuldq t t .xmm15, zb .vpaddq x x t]
-
-/-- The odd doublewords of `d` to their own places and the even ones of `u`,
-to the even and odd doublewords of `d` (`xmm9` has the indices). -/
-def zmerge (d u : XReg) : Instr := .zop (.vpermt2d d .xmm9 u)
-
-/-- The odd doublewords of `d` at the even places of `xmm4`. -/
-def zodd (d : XReg) : Instr := .zop (.vshift .vpsrlq .xmm4 d 32)
-
-/-- `d ← d · ζ`, for zetas that are the same at both places of a pair. -/
-def zmont (d z zn : XReg) : List Instr :=
-  zodd d :: (zhalf d z zn .xmm2 ++ zhalf .xmm4 z zn .xmm2 ++ [zmerge d .xmm4])
+/-- `d ← d · ζ`, with the zetas `z`. The even doublewords of `n0` and `n1` have the `zn` of the zetas at the
+even and at the odd places (`xmm9` has the indices of the high doublewords of the products). -/
+def zmul (d z n0 n1 : XReg) : List Instr :=
+  [.zop (.vshift .vpsrlq .xmm4 d 32), zb .vpmuldq .xmm2 d n0, zb .vpmuldq .xmm4 .xmm4 n1, .zop (.vpermt2d .xmm2 .xmm9 .xmm4),
+    zb .vpmulld d d z, zb .vpmulld .xmm2 .xmm2 .xmm15, zb .vpsubd d d .xmm2]
 
 /-- The butterflies of Algorithm 41, `a ← a + ζ b` and `o ← a - ζ b`. -/
-def zbf (a b o z zn : XReg) : List Instr := zmont b z zn ++ [zb .vpsubd o a b, zb .vpaddd a a b]
+def zbf (a b o z zn : XReg) : List Instr := zmul b z zn zn ++ [zb .vpsubd o a b, zb .vpaddd a a b]
 
 /-- Those of Algorithm 42, `a ← a + b` and `o ← ζ (b - a)`. -/
-def zibf (a b o z zn : XReg) : List Instr := [zb .vpsubd o b a, zb .vpaddd a a b] ++ zmont o z zn
+def zibf (a b o z zn : XReg) : List Instr := [zb .vpsubd o b a, zb .vpaddd a a b] ++ zmul o z zn zn
 
 /-- The doublewords of `xmm0` and `xmm3` that the indices `i` and `j` choose, to
 `xmm0` and `xmm1`. -/
 def zperm (i j : XReg) : List Instr :=
   [zmov .xmm1 .xmm0, .zop (.vpermt2d .xmm1 j .xmm3), .zop (.vpermt2d .xmm0 i .xmm3)]
 
-/-- `x ← x mod q` for `x` in `(-9q, 9q)`: a multiple of `q` that `⌊x / 2²³⌋`
+/-- `x ← x mod q` for `x` in `(-11q, 11q)`: a multiple of `q` that `⌊x / 2²³⌋`
 chooses leaves `[0, 2q)`. -/
 def zred (x : XReg) : List Instr :=
   [.zop (.vshift .vpsrlq .xmm4 x 23), zmov .xmm2 .xmm10, .zop (.vpermt2d .xmm2 .xmm4 .xmm11), zb .vpsubd x x .xmm2,
     zb .vpsubd .xmm2 x .xmm15, zb .vpminud x x .xmm2]
 
-/-- `x ← x mod q` for `x` in `(-q, q)`. -/
-def zcadd (x : XReg) : List Instr := [zb .vpaddd .xmm2 x .xmm15, zb .vpminud x x .xmm2]
+/-- `x ← x mod q` for `x` in `(-q, 2q)`. -/
+def zcadd (x : XReg) : List Instr :=
+  [zb .vpaddd .xmm2 x .xmm15, zb .vpminud x x .xmm2, zb .vpsubd .xmm2 x .xmm15, zb .vpminud x x .xmm2]
 
 /-- `rdx` at the first coefficient. -/
 def zfirst : Instr := .mov .rdx (.reg .rdi)
@@ -163,7 +166,7 @@ def zat (k : Nat) : Instr := .mov32 .r8 (.imm (BitVec.ofNat 32 (64 * k)))
 def zadd (r : Reg) (k : Nat) : Instr := .alu .add r (.imm (BitVec.ofNat 32 (64 * k)))
 def zsub (k : Nat) : Instr := .alu .sub .r8 (.imm (BitVec.ofNat 32 (64 * k)))
 
-/-- The address of the table, `q` and the indices of `zmerge`, the first coefficient and row `k`. -/
+/-- The address of the table, `q` and the indices of `zmul`, the first coefficient and row `k`. -/
 def zpro (k : Nat) : List Instr := [.leaSym .r9 zTbl, zrow .xmm15 0, zrow .xmm9 1, zfirst, zat k]
 
 /-- Three zetas, from row `r8`. -/
@@ -188,10 +191,9 @@ def zfwd : List Instr :=
 
 /-- A group of the last layer, whose zetas differ within a pair. -/
 def zfwd1 : List Instr :=
-  [zload .xmm0 0, zload .xmm3 1] ++ zperm .xmm5 .xmm6 ++ zodd .xmm1 :: ([zrow8 .xmm13 0, zrow8 .xmm12 1] ++
-    zhalf .xmm1 .xmm13 .xmm12 .xmm2 ++ [zrow8 .xmm13 2, zrow8 .xmm12 3] ++ zhalf .xmm4 .xmm13 .xmm12 .xmm2 ++
-    [zmerge .xmm1 .xmm4, zb .vpsubd .xmm3 .xmm0 .xmm1, zb .vpaddd .xmm0 .xmm0 .xmm1] ++ zred .xmm0 ++ zred .xmm3 ++
-    zperm .xmm7 .xmm8 ++ [zstore 0 .xmm0, zstore 1 .xmm1, zadd .rdx 2, zadd .r8 4])
+  [zload .xmm0 0, zload .xmm3 1] ++ zperm .xmm5 .xmm6 ++ [zrow8 .xmm13 0, zrow8 .xmm12 1, zrow8 .xmm14 2] ++
+    zmul .xmm1 .xmm13 .xmm12 .xmm14 ++ [zb .vpsubd .xmm3 .xmm0 .xmm1, zb .vpaddd .xmm0 .xmm0 .xmm1] ++
+    zred .xmm0 ++ zred .xmm3 ++ zperm .xmm7 .xmm8 ++ [zstore 0 .xmm0, zstore 1 .xmm1, zadd .rdx 2, zadd .r8 3]
 
 /-- A loop of three iterations, counted in `rax`. -/
 def rax3 (c : Prog isa) : Prog isa :=
@@ -218,26 +220,25 @@ def zstore4 (d : Nat) : List Instr :=
 /-- A group of 32 coefficients in the first layer. -/
 def zinv1 : List Instr :=
   [zload .xmm0 0, zload .xmm3 1] ++ zperm .xmm5 .xmm6 ++
-    [zb .vpaddd .xmm3 .xmm0 .xmm1, zb .vpsubd .xmm0 .xmm0 .xmm1, zodd .xmm0, zrow8 .xmm13 0, zrow8 .xmm12 1] ++
-    zhalf .xmm0 .xmm13 .xmm12 .xmm2 ++ [zrow8 .xmm13 2, zrow8 .xmm12 3] ++ zhalf .xmm4 .xmm13 .xmm12 .xmm2 ++
-    [zmerge .xmm0 .xmm4] ++ zperm .xmm7 .xmm8 ++ [zstore 0 .xmm0, zstore 1 .xmm1, zadd .rdx 2, zsub 4]
+    [zb .vpaddd .xmm3 .xmm0 .xmm1, zb .vpsubd .xmm0 .xmm0 .xmm1, zrow8 .xmm13 0, zrow8 .xmm12 1, zrow8 .xmm14 2] ++
+    zmul .xmm0 .xmm13 .xmm12 .xmm14 ++ zperm .xmm7 .xmm8 ++ [zstore 0 .xmm0, zstore 1 .xmm1, zadd .rdx 2, zsub 3]
 
 /-- A group in a layer with `len` of 2, 4 or 8. -/
 def zinv : List Instr :=
   [zload .xmm0 0, zload .xmm1 1, zrow8 .xmm13 0, zrow8 .xmm12 1, zb .vpaddd .xmm3 .xmm0 .xmm1,
-    zb .vpsubd .xmm0 .xmm0 .xmm1] ++ zmont .xmm0 .xmm13 .xmm12 ++ zperm .xmm5 .xmm6 ++
+    zb .vpsubd .xmm0 .xmm0 .xmm1] ++ zmul .xmm0 .xmm13 .xmm12 .xmm12 ++ zperm .xmm5 .xmm6 ++
     [zstore 0 .xmm0, zstore 1 .xmm1, zadd .rdx 2, zsub 2]
 
 def nttInv : Prog isa :=
-  .seq (.block (zpro 128 ++ [zrow .xmm5 10, zrow .xmm6 11, zrow .xmm7 6, zrow .xmm8 7])) <|
-  .seq (rcxLoop 8 zinv1) <| .seq (.block [zadd .r8 2]) <|
+  .seq (.block (zpro 121 ++ [zrow .xmm5 10, zrow .xmm6 11, zrow .xmm7 6, zrow .xmm8 7])) <|
+  .seq (rcxLoop 8 zinv1) <| .seq (.block [zadd .r8 1]) <|
   .seq (rax3 (.seq (.block [zrow8 .xmm5 0, zrow8 .xmm6 1, zsub 2, zfirst]) (rcxLoop 8 zinv))) <|
   .seq (.block [zfirst, zat 36]) <|
   .seq (rcxLoop 4 (zeta3 ++ zload4 1 ++ zinv4 .xmm7 .xmm8 ++ zstore4 1 ++ [zadd .rdx 4, zsub 6])) <|
   .seq (.block ([zfirst] ++ [zrow .xmm10 14, zrow .xmm11 15, zrow .xmm12 16, zrow .xmm13 17, zrow .xmm7 42,
     zrow .xmm8 43, zrow .xmm14 44])) <|
-  .seq (rcxLoop 4 (zload4 4 ++ zinv4 .xmm7 .xmm8 ++ [zrow .xmm1 45] ++ zmont .xmm0 .xmm14 .xmm1 ++
-    zmont .xmm3 .xmm14 .xmm1 ++ zcadd .xmm0 ++ zcadd .xmm3 ++ zcadd .xmm6 ++ zcadd .xmm5 ++ zstore4 4 ++ [zadd .rdx 1]))
+  .seq (rcxLoop 4 (zload4 4 ++ zinv4 .xmm7 .xmm8 ++ [zrow .xmm1 45] ++ zmul .xmm0 .xmm14 .xmm1 .xmm1 ++
+    zmul .xmm3 .xmm14 .xmm1 .xmm1 ++ zcadd .xmm0 ++ zcadd .xmm3 ++ zcadd .xmm6 ++ zcadd .xmm5 ++ zstore4 4 ++ [zadd .rdx 1]))
     (.block yepi)
 
 /-! ## A row's sum of products -/
