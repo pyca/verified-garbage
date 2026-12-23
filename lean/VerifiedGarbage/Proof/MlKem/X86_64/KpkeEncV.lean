@@ -68,23 +68,21 @@ theorem kpkeEnc_agree (L : Kem) (s₁ s₂ : State) (_ : (kpkeEncK L).pre s₁) 
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [hp.1, hp.2.1, hp.2.2.1, hp.2.2.2.1, hp.2.2.2.2.1, hp.2.2.2.2.2.1, hp.2.2.2.2.2.2]
 
-/-- Whatever the size of the working space. -/
-theorem kpkeEnc768_ct (z : Nat) (M : KMul) :
-    ConstantTime isa (kpkeEncK (kem768.withZl z)).pre (kpkeEncK (kem768.withZl z)).pub (M.enc kem768) := by
+theorem kpkeEnc768_ct (M : KMul) :
+    ConstantTime isa (kpkeEncK kem768).pre (kpkeEncK kem768).pub (M.enc kem768) := by
   cases M
-  all_goals exact VG.Taint.constantTime (A := taint) _ (kpkeEnc_agree (kem768.withZl z)) (by taint_decide)
+  all_goals exact VG.Taint.constantTime (A := taint) _ (kpkeEnc_agree kem768) (by taint_decide)
 
 theorem kpkeEnc768_ctl : ctlOk (KMul.avx2.enc kem768) = true ∧ ctlOk (KMul.avx512.enc kem768) = true := by lit_decide
 
-/-- Whatever the size of the working space, if it is long enough. -/
-theorem kpkeEnc768_correct {z : Nat} (hz : 9216 ≤ z) (M : KMul) (s : State) (hs : (kpkeEncK (kem768.withZl z)).pre s) :
-    ∃ t s', Exec isa (M.enc kem768) s t s' ∧ abiPreserved s s' ∧ (kpkeEncK (kem768.withZl z)).post s s' := by
+theorem kpkeEnc768_correct (M : KMul) (s : State) (hs : (kpkeEncK kem768).pre s) :
+    ∃ t s', Exec isa (M.enc kem768) s t s' ∧ abiPreserved s s' ∧ (kpkeEncK kem768).post s s' := by
   cases M with
   | avx2 =>
-    obtain ⟨t, s', he, hg, hq⟩ := Y.wp_enc (KpkeEnc.ep hs) ⟨.inl ⟨rfl, rfl, rfl⟩, hz⟩
+    obtain ⟨t, s', he, hg, hq⟩ := Y.wp_enc (KpkeEnc.ep hs) ⟨.inl ⟨rfl, rfl, rfl⟩, by decide⟩
     exact ⟨t, s', he, abiPreserved_of_ctl kpkeEnc768_ctl.1 he hg, hq⟩
   | avx512 =>
-    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_enc (KpkeEnc.ep hs) ⟨.inl ⟨rfl, rfl, rfl⟩, hz⟩
+    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_enc (KpkeEnc.ep hs) ⟨.inl ⟨rfl, rfl, rfl⟩, by decide⟩
     exact ⟨t, s', he, abiPreserved_of_ctl kpkeEnc768_ctl.2 he hg, hq⟩
 
 end VG.Proof.MlKem.X86_64

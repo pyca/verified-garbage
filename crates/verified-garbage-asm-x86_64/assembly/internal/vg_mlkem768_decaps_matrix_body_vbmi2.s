@@ -26,7 +26,7 @@ vg_mlkem768_decaps_matrix_body_vbmi2:
 	mov rdx, r14
 	add rdx, 0
 	mov rcx, rbx
-	add rcx, 12288
+	add rcx, 10240
 	call {vg_mlkem768_kpke_decrypt_avx512}
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
@@ -105,33 +105,33 @@ vg_mlkem768_decaps_matrix_body_vbmi2:
 	sub rcx, 1
 	jne 22b
 	xor eax, eax
-	mov QWORD PTR [rbx+19008], rax
-	mov QWORD PTR [rbx+19016], rax
-	mov QWORD PTR [rbx+19024], rax
-	mov QWORD PTR [rbx+19032], rax
-	mov QWORD PTR [rbx+19040], rax
-	mov QWORD PTR [rbx+19048], rax
-	mov QWORD PTR [rbx+19056], rax
-	mov QWORD PTR [rbx+19064], rax
-	mov QWORD PTR [rbx+19072], rax
-	mov QWORD PTR [rbx+19080], rax
-	mov QWORD PTR [rbx+19088], rax
-	mov QWORD PTR [rbx+19096], rax
-	mov QWORD PTR [rbx+19104], rax
-	mov QWORD PTR [rbx+19112], rax
-	mov QWORD PTR [rbx+19120], rax
-	mov QWORD PTR [rbx+19128], rax
-	mov QWORD PTR [rbx+19136], rax
-	mov QWORD PTR [rbx+19144], rax
-	mov QWORD PTR [rbx+19152], rax
-	mov QWORD PTR [rbx+19160], rax
-	mov QWORD PTR [rbx+19168], rax
-	mov QWORD PTR [rbx+19176], rax
-	mov QWORD PTR [rbx+19184], rax
-	mov QWORD PTR [rbx+19192], rax
-	mov QWORD PTR [rbx+19200], rax
+	mov QWORD PTR [rbx+16960], rax
+	mov QWORD PTR [rbx+16968], rax
+	mov QWORD PTR [rbx+16976], rax
+	mov QWORD PTR [rbx+16984], rax
+	mov QWORD PTR [rbx+16992], rax
+	mov QWORD PTR [rbx+17000], rax
+	mov QWORD PTR [rbx+17008], rax
+	mov QWORD PTR [rbx+17016], rax
+	mov QWORD PTR [rbx+17024], rax
+	mov QWORD PTR [rbx+17032], rax
+	mov QWORD PTR [rbx+17040], rax
+	mov QWORD PTR [rbx+17048], rax
+	mov QWORD PTR [rbx+17056], rax
+	mov QWORD PTR [rbx+17064], rax
+	mov QWORD PTR [rbx+17072], rax
+	mov QWORD PTR [rbx+17080], rax
+	mov QWORD PTR [rbx+17088], rax
+	mov QWORD PTR [rbx+17096], rax
+	mov QWORD PTR [rbx+17104], rax
+	mov QWORD PTR [rbx+17112], rax
+	mov QWORD PTR [rbx+17120], rax
+	mov QWORD PTR [rbx+17128], rax
+	mov QWORD PTR [rbx+17136], rax
+	mov QWORD PTR [rbx+17144], rax
+	mov QWORD PTR [rbx+17152], rax
 	mov rdi, rbx
-	add rdi, 19208
+	add rdi, 17160
 	mov rsi, rbp
 	add rsi, 2368
 	mov ecx, 4
@@ -143,7 +143,7 @@ vg_mlkem768_decaps_matrix_body_vbmi2:
 	sub rcx, 1
 	jne 23b
 	mov rdi, rbx
-	add rdi, 19240
+	add rdi, 17192
 	mov rsi, r14
 	add rsi, 0
 	mov ecx, 47
@@ -221,13 +221,13 @@ vg_mlkem768_decaps_matrix_body_vbmi2:
 	mov rdi, rbx
 	add rdi, 0
 	mov rsi, rbx
-	add rsi, 4096
+	add rsi, 2048
 	mov rdx, rbx
-	add rdx, 12288
+	add rdx, 10240
 	call {vg_mlkem16_sample_hash_vbmi2}
 	and r15d, eax
 	mov rdi, rbx
-	add rdi, 19208
+	add rdi, 17160
 	mov rsi, r14
 	add rsi, 376
 	mov ecx, 51
@@ -305,13 +305,13 @@ vg_mlkem768_decaps_matrix_body_vbmi2:
 	mov rdi, rbx
 	add rdi, 0
 	mov rsi, rbx
-	add rsi, 5632
+	add rsi, 3584
 	mov rdx, rbx
-	add rdx, 12288
+	add rdx, 10240
 	call {vg_mlkem16_sample_hash_vbmi2}
 	and r15d, eax
 	mov rdi, rbx
-	add rdi, 19208
+	add rdi, 17160
 	mov rsi, r14
 	add rsi, 784
 	mov ecx, 38
@@ -323,23 +323,23 @@ vg_mlkem768_decaps_matrix_body_vbmi2:
 	sub rcx, 1
 	jne 214b
 	xor eax, eax
-	mov QWORD PTR [rbx+19512], rax
-	mov QWORD PTR [rbx+19520], rax
-	mov QWORD PTR [rbx+19528], rax
-	mov QWORD PTR [rbx+19536], rax
-	mov QWORD PTR [rbx+19544], rax
-	mov QWORD PTR [rbx+19552], rax
-	mov QWORD PTR [rbx+19560], rax
-	mov QWORD PTR [rbx+19568], rax
-	mov QWORD PTR [rbx+19576], rax
-	mov QWORD PTR [rbx+19584], rax
-	mov QWORD PTR [rbx+19592], rax
-	mov QWORD PTR [rbx+19600], rax
-	mov QWORD PTR [rbx+19608], rax
+	mov QWORD PTR [rbx+17464], rax
+	mov QWORD PTR [rbx+17472], rax
+	mov QWORD PTR [rbx+17480], rax
+	mov QWORD PTR [rbx+17488], rax
+	mov QWORD PTR [rbx+17496], rax
+	mov QWORD PTR [rbx+17504], rax
+	mov QWORD PTR [rbx+17512], rax
+	mov QWORD PTR [rbx+17520], rax
+	mov QWORD PTR [rbx+17528], rax
+	mov QWORD PTR [rbx+17536], rax
+	mov QWORD PTR [rbx+17544], rax
+	mov QWORD PTR [rbx+17552], rax
+	mov QWORD PTR [rbx+17560], rax
 	mov eax, 31
-	mov BYTE PTR [rbx+19512], al
+	mov BYTE PTR [rbx+17464], al
 	mov eax, 128
-	mov BYTE PTR [rbx+19615], al
+	mov BYTE PTR [rbx+17567], al
 	mov rdi, rbx
 	add rdi, 0
 	mov rsi, rbx
@@ -407,15 +407,15 @@ vg_mlkem768_decaps_matrix_body_vbmi2:
 	mov rdi, rbx
 	add rdi, 0
 	mov rsi, rbx
-	add rsi, 7168
+	add rsi, 5120
 	mov rdx, rbx
-	add rdx, 12288
+	add rdx, 10240
 	call {vg_mlkem16_sample_hash_vbmi2}
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 1280
 	mov rsi, rbx
-	add rsi, 19008
+	add rsi, 16960
 	mov ecx, 4
 219:
 	mov rax, QWORD PTR [rsi]
@@ -429,66 +429,66 @@ vg_mlkem768_decaps_matrix_body_vbmi2:
 	jmp 221f
 220:
 	mov rdi, rbx
-	add rdi, 12288
+	add rdi, 10240
 	mov rsi, rbx
 	add rsi, 1056
 	mov r8, rbx
-	add r8, 20480
+	add r8, 18432
 	mov edx, 7
 	mov r9d, 7936
 	call {vg_mlkem_prf8_avx512}
 	mov rdi, rbx
-	add rdi, 20480
+	add rdi, 18432
+	mov rsi, rbx
+	add rsi, 6656
+	call {vg_mlkem16_cbd2_avx512}
+	mov rdi, rbx
+	add rdi, 18560
+	mov rsi, rbx
+	add rsi, 7168
+	call {vg_mlkem16_cbd2_avx512}
+	mov rdi, rbx
+	add rdi, 18688
+	mov rsi, rbx
+	add rsi, 7680
+	call {vg_mlkem16_cbd2_avx512}
+	mov rdi, rbx
+	add rdi, 18816
+	mov rsi, rbx
+	add rsi, 8192
+	call {vg_mlkem16_cbd2_avx512}
+	mov rdi, rbx
+	add rdi, 18944
 	mov rsi, rbx
 	add rsi, 8704
 	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
-	add rdi, 20608
+	add rdi, 19072
 	mov rsi, rbx
 	add rsi, 9216
 	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
-	add rdi, 20736
+	add rdi, 19200
 	mov rsi, rbx
 	add rsi, 9728
 	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
-	add rdi, 20864
+	add rdi, 19456
 	mov rsi, rbx
-	add rsi, 10240
-	call {vg_mlkem16_cbd2_avx512}
-	mov rdi, rbx
-	add rdi, 20992
-	mov rsi, rbx
-	add rsi, 10752
-	call {vg_mlkem16_cbd2_avx512}
-	mov rdi, rbx
-	add rdi, 21120
-	mov rsi, rbx
-	add rsi, 11264
-	call {vg_mlkem16_cbd2_avx512}
-	mov rdi, rbx
-	add rdi, 21248
-	mov rsi, rbx
-	add rsi, 11776
-	call {vg_mlkem16_cbd2_avx512}
-	mov rdi, rbx
-	add rdi, 2048
-	mov rsi, rbx
-	add rsi, 4096
+	add rsi, 2048
 	mov rdx, rbp
 	add rdx, 1152
 	mov rcx, rbx
-	add rcx, 8704
+	add rcx, 6656
 	mov r8, rbx
 	add r8, 1248
 	mov r9, rbx
-	add r9, 12288
+	add r9, 10240
 	call {vg_mlkem768_kpke_encrypt_avx512}
 221:
 	mov rsi, r14
 	mov rdi, rbx
-	add rdi, 2048
+	add rdi, 19456
 	mov ecx, 136
 	mov edx, 0
 222:
@@ -548,10 +548,10 @@ vg_mlkem768_decaps_matrix_body_vbmi2:
 	mov rdx, r14
 	add rdx, 0
 	mov rcx, rbx
-	add rcx, 12288
+	add rcx, 10240
 	call {vg_mlkem768_kpke_decrypt_avx512}
 	mov rdi, rbx
-	add rdi, 12288
+	add rdi, 10240
 	mov rsi, rbx
 	add rsi, 1248
 	mov rdx, rbp
@@ -564,11 +564,11 @@ vg_mlkem768_decaps_matrix_body_vbmi2:
 	add r9, 0
 	call {vg_mlkem_jg_avx512}
 	mov rdi, rbx
-	add rdi, 12288
+	add rdi, 10240
 	mov rsi, rbx
 	add rsi, 1056
 	mov r8, rbx
-	add r8, 20480
+	add r8, 18432
 	mov rcx, r14
 	add rcx, 104
 	mov rax, rbx
@@ -605,56 +605,56 @@ vg_mlkem768_decaps_matrix_body_vbmi2:
 	add r9, 200
 	call {vg_keccak_squeeze_scratch_avx512}
 	mov rdi, rbx
-	add rdi, 20480
+	add rdi, 18432
+	mov rsi, rbx
+	add rsi, 6656
+	call {vg_mlkem16_cbd2_avx512}
+	mov rdi, rbx
+	add rdi, 18560
+	mov rsi, rbx
+	add rsi, 7168
+	call {vg_mlkem16_cbd2_avx512}
+	mov rdi, rbx
+	add rdi, 18688
+	mov rsi, rbx
+	add rsi, 7680
+	call {vg_mlkem16_cbd2_avx512}
+	mov rdi, rbx
+	add rdi, 18816
+	mov rsi, rbx
+	add rsi, 8192
+	call {vg_mlkem16_cbd2_avx512}
+	mov rdi, rbx
+	add rdi, 18944
 	mov rsi, rbx
 	add rsi, 8704
 	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
-	add rdi, 20608
+	add rdi, 19072
 	mov rsi, rbx
 	add rsi, 9216
 	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
-	add rdi, 20736
+	add rdi, 19200
 	mov rsi, rbx
 	add rsi, 9728
 	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
-	add rdi, 20864
-	mov rsi, rbx
-	add rsi, 10240
-	call {vg_mlkem16_cbd2_avx512}
-	mov rdi, rbx
-	add rdi, 20992
-	mov rsi, rbx
-	add rsi, 10752
-	call {vg_mlkem16_cbd2_avx512}
-	mov rdi, rbx
-	add rdi, 21120
-	mov rsi, rbx
-	add rsi, 11264
-	call {vg_mlkem16_cbd2_avx512}
-	mov rdi, rbx
-	add rdi, 21248
-	mov rsi, rbx
-	add rsi, 11776
-	call {vg_mlkem16_cbd2_avx512}
-	mov rdi, rbx
-	add rdi, 2048
+	add rdi, 19456
 	mov rsi, rbp
 	add rsi, 2400
 	mov rdx, rbp
 	add rdx, 1152
 	mov rcx, rbx
-	add rcx, 8704
+	add rcx, 6656
 	mov r8, rbx
 	add r8, 1248
 	mov r9, rbx
-	add r9, 12288
+	add r9, 10240
 	call {vg_mlkem768_kpke_encrypt_avx512}
 	mov rsi, r14
 	mov rdi, rbx
-	add rdi, 2048
+	add rdi, 19456
 	mov ecx, 136
 	mov edx, 0
 224:

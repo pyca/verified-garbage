@@ -46,32 +46,37 @@ theorem callWipe_fillE {k : Nat} (r : Reg) {n m : Nat} (e : n = m) (name zname :
   subst e; exact callWipe_fill r n name zname hb hz
 
 theorem stub_rcx : stubSide (stub .rcx 32768) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
+theorem stub_rcxk : stubSide (stub .rcx 24576) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
 theorem stub_r9 : stubSide (stub .r9 32768) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
 theorem stub_r8 : stubSide (stub .r8 32768) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
-theorem stub_rcxz : stubSide (stub .rcx 21504) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
-theorem stub_r8z : stubSide (stub .r8 21504) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
-theorem stub_rcx16z : stubSide (stub .rcx 26240) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
-theorem stub_rcx16 : stubSide (stub .rcx 37376) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
-theorem stub_r916 : stubSide (stub .r9 37376) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
-theorem stub_r816 : stubSide (stub .r8 37376) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
+theorem stub_rcxz : stubSide (stub .rcx 20544) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
+theorem stub_r8z : stubSide (stub .r8 20544) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
+theorem stub_rcx16z : stubSide (stub .rcx 25632) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
+theorem stub_rcx16 : stubSide (stub .rcx 32704) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
+theorem stub_r916 : stubSide (stub .r9 32704) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
+theorem stub_r816 : stubSide (stub .r8 32704) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
 theorem stub_rcx32 : stubSide (stub .rcx 49152) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
 theorem stub_r932 : stubSide (stub .r9 49152) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
 theorem stub_r832 : stubSide (stub .r8 49152) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
 
 theorem wiped1024_cases (c : Impl.MlKem.X86_64.Callee4) :
-    Impl.MlKem.X86_64.wiped1024 c = 37376 ∨ Impl.MlKem.X86_64.wiped1024 c = 49152 := by
+    Impl.MlKem.X86_64.wiped1024 c = 32704 ∨ Impl.MlKem.X86_64.wiped1024 c = 49152 := by
   unfold Impl.MlKem.X86_64.wiped1024; split <;> simp
 
 theorem wipedEnc1024_cases (c : Impl.MlKem.X86_64.Callee4) :
-    Impl.MlKem.X86_64.wipedEnc1024 c = 37376 ∨ Impl.MlKem.X86_64.wipedEnc1024 c = 49152 := by
+    Impl.MlKem.X86_64.wipedEnc1024 c = 32704 ∨ Impl.MlKem.X86_64.wipedEnc1024 c = 49152 := by
   unfold Impl.MlKem.X86_64.wipedEnc1024; split <;> simp
 
 theorem wipedDec1024_cases (c : Impl.MlKem.X86_64.Callee4) :
-    Impl.MlKem.X86_64.wipedDec1024 c = 26240 ∨ Impl.MlKem.X86_64.wipedDec1024 c = 49152 := by
+    Impl.MlKem.X86_64.wipedDec1024 c = 25632 ∨ Impl.MlKem.X86_64.wipedDec1024 c = 49152 := by
   unfold Impl.MlKem.X86_64.wipedDec1024; split <;> simp
 
+theorem wipedKg768_cases (c : Impl.MlKem.X86_64.Callee4) :
+    Impl.MlKem.X86_64.wipedKg768 c = 24576 ∨ Impl.MlKem.X86_64.wipedKg768 c = 32768 := by
+  unfold Impl.MlKem.X86_64.wipedKg768; split <;> simp
+
 theorem wipedEnc768_cases (c : Impl.MlKem.X86_64.Callee4) :
-    Impl.MlKem.X86_64.wipedEnc768 c = 21504 ∨ Impl.MlKem.X86_64.wipedEnc768 c = 32768 := by
+    Impl.MlKem.X86_64.wipedEnc768 c = 20544 ∨ Impl.MlKem.X86_64.wipedEnc768 c = 32768 := by
   unfold Impl.MlKem.X86_64.wipedEnc768; split <;> simp
 
 /-- The level of the cleanup of the functions over `v` and `z`. -/

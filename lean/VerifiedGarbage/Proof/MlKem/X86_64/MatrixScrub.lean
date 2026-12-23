@@ -251,6 +251,25 @@ theorem keyGen16M_keep {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (v : Sample4Im
   · exact .inr d6
   · exact .inl rfl
 
+/-- `keyGen16M_keep`, for key generation hashing the key in the matrix's fragments. -/
+theorem keyGenH16M_keep {K : Kem16} {V : KgRep} {n : Nat} (hn : n ≤ K.L.scr) (v : Sample4Impl)
+    (hK : KgRowsOk V (narrowL K.L n) v.callee.mul) (W : KeyGenH.KgH16Wf (narrowK K n))
+    (WM : KeyGenM.KgMWf (narrowK K n) (KeyGenH.tailWs (narrowL K.L n))) (T : KeyGenH.KgH16T (narrowK K n))
+    {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b) {p : Prog isa} (hpb : v.callee.batchP16 = some p)
+    (hctl : ctlOk (kemKeyGenH16M K v.callee b p) = true) (hsp : SpSafe (kemKeyGenH16M K v.callee b p))
+    (hd : (kemKeyGenH16M K v.callee b p).x86_64Depth ≤ 32) {s : State} (hp : (keyGenKM K.L).pre s)
+    {t : List Leak} {s' : State} (he : Exec isa (kemKeyGenH16M K v.callee b p) s t s') {i : Nat} (hi : n ≤ i)
+    (hil : i < K.L.scr) : s'.mem (s.gpr .rcx + BitVec.ofNat 64 i) = s.mem (s.gpr .rcx + BitVec.ofNat 64 i) := by
+  obtain ⟨-, hwr, -, -, -, -, d5, d6, -, -, -, -, -, -, -, b4, -, -, -, o4⟩ := id hp
+  refine verified_keepTail (Verified.of_correct (kemKeyGenH16M_correct (K := narrowK K n) v hK W WM hb hpb hctl)
+      (kemKeyGenH16M_ct (K := narrowK K n) v hK W WM T hb hpb) (.refl ⟨_, keyGenKM_pre hn hp⟩))
+    hsp hd (keyGenKM_pre hn hp) (by rw [hwr]; exact prefix3 hn) he o4 (fun r hr => ?_) b4 hi hil
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
+  · exact .inr d5
+  · exact .inr d6
+  · exact .inl rfl
+
 /-! ## ML-KEM-768 -/
 
 /-- The body's contract, with the bytes after the key `F` of `ρ` and those
@@ -292,6 +311,35 @@ theorem kgH16T768m : KeyGenH.KgH16T kem768m where
   pT := kgH16T768.pT
 
 private theorem kgRows768m {M : KMul} : KgRowsOk Z.kgRep kem768m.L M := ⟨kgRows768.ntt, kgRows768.row⟩
+
+/-- The bytes of `scratch` that key generation with 16-bit polynomials writes. -/
+abbrev scrKg768 : Nat := 24576
+
+theorem kemWf768mn : KemWf (narrowL kem768m.L scrKg768) := by kem_wf
+
+theorem kgWf768mn : KeyGen.KgWfB (narrowL kem768m.L scrKg768) := by kem_wf kemWf768mn
+
+theorem kg16Wf768mn : KeyGen16.Kg16Wf (narrowK kem768m scrKg768) := by kem_wf kemWf768mn
+
+theorem kgH16Wf768mn : KeyGenH.KgH16Wf (narrowK kem768m scrKg768) :=
+  { kgWf768mn with
+    k3 := by decide, ek := by decide, pr := by decide +kernel, se := by decide +kernel, nt := by decide +kernel,
+    hz := by decide +kernel, c0 := by decide +kernel, sd0 := by decide +kernel, sm0 := by decide +kernel,
+    cP := by decide +kernel, cp := by decide +kernel, sd := by decide +kernel, sm := by decide +kernel,
+    rw := by decide +kernel, flg := by decide +kernel, tS := by decide +kernel, tC := by decide +kernel,
+    tH := by decide +kernel }
+
+theorem kgMWf768mn : KeyGenM.KgMWf (narrowK kem768m scrKg768) (KeyGenH.tailWs (narrowL kem768m.L scrKg768)) := by kem_wf
+
+theorem kgMWf768sn : KeyGenM.KgMWf (narrowK kem768m scrKg768) (KeyGen16.restWs (narrowK kem768m scrKg768)) := by kem_wf
+
+theorem kgH16T768mn : KeyGenH.KgH16T (narrowK kem768m scrKg768) where
+  zT := kgH16T768.zT
+  cT := kgH16T768.cT
+  sT := kgH16T768.sT
+  pT := kgH16T768.pT
+
+private theorem kgRows768mn {M : KMul} : KgRowsOk Z.kgRep (narrowL kem768m.L scrKg768) M := ⟨kgRows768.ntt, kgRows768.row⟩
 
 theorem keyGenImpM (hsat : ∃ s, (bodyKG (kgF 3)).pre s) : (keyGenKM kem768m.L).Implies (bodyKG (kgF 3)) where
   pre := by
@@ -338,6 +386,38 @@ theorem keyGenM_xd (v : Sample4Impl) : (Impl.MlKem.X86_64.keyGenM v.callee).x86_
   rw [X86_64.Scrub.calleeSide_eq] at h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
   exact h.1.1
+
+/-- Key generation keeping `Â` leaves `scratch` from its `scrKg768`-th byte on
+as it was. -/
+theorem keyGenM_keep (v : Sample4Impl) (hk : keyGenKeeps v.callee = true) {s : State}
+    (hp : (keyGenKM kem768m.L).pre s) {t : List Leak} {s' : State}
+    (he : Exec isa (Impl.MlKem.X86_64.keyGenM v.callee) s t s') {i : Nat} (hi : scrKg768 ≤ i) (hil : i < 32768) :
+    s'.mem (s.gpr .rcx + BitVec.ofNat 64 i) = s.mem (s.gpr .rcx + BitVec.ofNat 64 i) := by
+  have hsp := keyGenM_spSafe v
+  have hxd := keyGenM_xd v
+  unfold Impl.MlKem.X86_64.keyGenM at he hsp hxd
+  unfold keyGenKeeps at hk
+  revert he hsp hxd hk
+  match hb : v.callee.batchHM16, hpb : v.callee.batchP16 with
+  | some b, some p =>
+    intro _ he hsp hxd
+    dsimp only at he hsp hxd
+    have B := v.batchHM16 b hb
+    have P := v.batchP16 p hpb
+    have hctl : ctlOk (kemKeyGenH16M kem768w v.callee b p) = true := by kgh_ctl v b p B P kgRows768
+    rw [← kemKeyGenH16M_m] at he hsp hxd hctl
+    exact keyGenH16M_keep (K := kem768m) (by decide) v kgRows768mn kgH16Wf768mn kgMWf768mn kgH16T768mn hb hpb hctl
+      (SpSafe.of_all hsp) hxd hp he hi hil
+  | none, _ | some _, none =>
+    intro hk he hsp hxd
+    dsimp only at he hsp hxd hk
+    obtain ⟨⟨m, c⟩, hs⟩ := Option.isSome_iff_exists.mp hk
+    have S := v.s16 m c hs
+    have e : kemKeyGenSelM kem768w v.callee = kemKeyGen16M kem768m v.callee (m, c) := by
+      unfold kemKeyGenSelM; rw [hs, kemKeyGen16M_m]
+    rw [e] at hsp hxd
+    exact keyGen16M_keep (K := kem768m) (by decide) v kpke768m kg16Wf768mn kgMWf768sn hs
+      (by rw [kemKeyGen16M_m]; s16_ctl v c S kpke768) (SpSafe.of_all hsp) hxd hp he hi hil
 
 /-- `vg_mlkem768_keygen_matrix`'s body, for any implementation. -/
 theorem keyGenM_verified (v : Sample4Impl) (hsat : ∃ s, (bodyKG fun _ B => B).pre s) :
@@ -490,7 +570,7 @@ there (`DecapsMat.decapsM_verified`); each is its body, then a wipe of
 `vg_mlkem1024_decaps_matrix` are the same code for ML-KEM-1024
 (`KeyGenMat.keyGen1024M_verified`, `DecapsMat.decaps1024M_verified`). Where
 the code writes only the first bytes of `scratch` (`scr768`, `scr16`,
-26240), the wipe covers only those, as `encaps`'s does
+25632), the wipe covers only those, as `encaps`'s does
 (`CallWipe.lean`): the bytes after them are as they were (`decapsM_tail`,
 `keyGen1024M_tail`, `decaps1024M_tail`), the branch that reads `Â` writing
 only those (`kemDecapsMat_narrow768`, `kemDecapsMat_narrow1024`) and the
@@ -584,19 +664,61 @@ theorem decapsMatrixOut (stack w : Nat) :
 
 /-! ## ML-KEM-768 -/
 
-/-- `vg_mlkem768_keygen_matrix` before the cleanup of its registers and stack:
-its body (`KeyGenMat.keyGenM_verified`), then a wipe of `scratch`. -/
+/-- What key generation keeping `Â` with the implementation `v` writes of `scratch`. -/
+def writtenKg768 (v : Sample4Impl) : List (String × Nat) :=
+  if Impl.MlKem.X86_64.keyGenKeeps v.callee then [("scratch", KeyGenMat.scrKg768)] else []
+
+theorem keyGenM_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : State)
+    (hs : (KeyGenMat.bodyKG (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee))).pre s)
+    (he : Exec isa (Impl.MlKem.X86_64.keyGenM v.callee) s t s') :
+    Sig.writtenWithin (X86_64.abi.withConsts []) Spec.MlKem.keyGenMatrixSig (writtenKg768 v) s s' := by
+  have hp := (KeyGenMat.keyGenImpM ⟨s, hs⟩).pre s hs
+  unfold writtenKg768
+  by_cases hk : Impl.MlKem.X86_64.keyGenKeeps v.callee = true
+  · rw [ite_eq_left hk]
+    simp [Sig.writtenWithin, X86_64.abi, VG.X86_64.argRegs, Abi.withConsts, Spec.MlKem.keyGenMatrixSig,
+      Spec.MlKem.keyGenMatrixSigOf, Sig.words, Param.words, ArgWord.bits, Sig.arrays]
+    intro i h1 h2
+    exact KeyGenMat.keyGenM_keep v hk hp he h1 (by simp only [Elem.size] at h2; exact h2)
+  · rw [ite_eq_right hk]
+    simp [Sig.writtenWithin]
+
+theorem wipedKg768_le (c : Impl.MlKem.X86_64.Callee4) : Impl.MlKem.X86_64.wipedKg768 c ≤ 32768 := by
+  unfold Impl.MlKem.X86_64.wipedKg768; split <;> decide
+
+/-- `vg_mlkem768_keygen_matrix`'s body, with the bytes of `scratch` from
+`wipedKg768` on unchanged. -/
+theorem keyGenM_tail (v : Sample4Impl) (hsat : ∃ s, (KeyGenMat.bodyKG fun _ B => B).pre s) :
+    Verified X86_64.target (Impl.MlKem.X86_64.keyGenM v.callee) (Spec.MlKem.keyGenMatrixSig.contract abi
+      (pre := fun _seed _ek dk _scratch m => MatrixFlagZero mlKem768 (bytesAt m (dk + 2400) 4616))
+      (post := tail4 (Impl.MlKem.X86_64.wipedKg768 v.callee) 32768
+        (Scrubbed.keyGenMatrixWritePost (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee)) abi.ptrBits))
+      (writeArgs := true) (stack := 32)
+      (leak := some fun seed _ek dk _scratch m =>
+        leakRho (keyGenRho mlKem768 (bytesAt m seed 32)) ++ leakRho (bytesAt m (dk + 2400) 4616))) :=
+  Verified.tail_of_written (KeyGenMat.keyGenM_verified v hsat) (by decide) (keyGenM_written v)
+    (tail4_of _ (fun _ _ _ _ => by
+        simp [Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.arrays, Elem.size])
+      (by
+        by_cases hc : Impl.MlKem.X86_64.keyGenKeeps v.callee <;>
+          simp [Impl.MlKem.X86_64.wipedKg768, writtenKg768, hc]))
+
+/-- `vg_mlkem768_keygen_matrix` before the cleanup of its registers and
+stack: its body (`keyGenM_tail`), then a wipe of the part of `scratch` it
+writes. -/
 theorem keyGenMatrixWW (v : Sample4Impl) (z : ZeroizeImpl) :
     Verified X86_64.target (Impl.MlKem.X86_64.keyGenMW v.callee v.suffix z.name z.code)
-      (Scrubbed.keyGenMatrixWriteContract X86_64.abi 56 32768 (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee))) :=
-  Verified.callWipe' (ps₁ := Spec.MlKem.keyGenMatrixSig.params.dropLast) (ps₂ := []) (i := 3)
-    (KeyGenMat.keyGenM_verified v ⟨keyGenMatrixSat 1184 7016 32768, by
-      sig_pre [Scrubbed.keyGenMatrixWriteBodyContract, Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
-        Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
-        Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768, X86_64.abi, VG.X86_64.argRegs]
+      (Scrubbed.keyGenMatrixWriteContract X86_64.abi 56 (Impl.MlKem.X86_64.wipedKg768 v.callee)
+        (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee))) :=
+  Verified.callWipeTail' (ps₁ := Spec.MlKem.keyGenMatrixSig.params.dropLast) (ps₂ := []) (i := 3)
+    (keyGenM_tail v ⟨keyGenMatrixSat 1184 7016 32768, by
+      sig_pre [Scrubbed.keyGenMatrixWriteBodyContract, Spec.MlKem.keyGenMatrixSig,
+        Spec.MlKem.keyGenMatrixSigOf, Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen,
+        Spec.MlKem.Params.dkLen, Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768, X86_64.abi, VG.X86_64.argRegs]
       sig_and_intros
       all_goals first | exact Scrubbed.flagZero_zeros _ _ _ rfl | exact Region.disjoint_of_sep (by decide) | rfl | decide⟩)
-    z.verified (by decide) (by decide) rfl rfl (by decide) (by decide) (by decide) (KeyGenMat.keyGenM_spSafe v)
+    z.verified (by decide) (by decide) rfl rfl (by unfold Impl.MlKem.X86_64.wipedKg768; split <;> decide)
+    (by unfold Impl.MlKem.X86_64.wipedKg768; split <;> decide) (by decide) (KeyGenMat.keyGenM_spSafe v)
     (KeyGenMat.keyGenM_xd v) z.spSafe z.noMx (by rw [z.xd]) (by decide)
     (by
       intro vs m₁ m₂ hlen hb h
@@ -612,39 +734,45 @@ theorem keyGenMatrixWW (v : Sample4Impl) (z : ZeroizeImpl) :
         bytesAt_agree hb.2.2.1 (by decide) (o := 2400) (n := 4616) (by decide)
       rw [← e]
       exact h)
-    (by
-      intro vs m₁ m₂ m' x hlen hb h
-      obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
-        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
-        Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
-        Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768] at hb
-      change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₁ m' x at h
-      change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₂ m' x
-      dsimp only [Curry.apply, ArgWord.ofRaw, Scrubbed.keyGenMatrixWritePost, Scrubbed.keyGenPost] at h ⊢
-      have e : bytesAt m₁ (c + 2400) 4616 = bytesAt m₂ (c + 2400) 4616 :=
-        bytesAt_agree hb.2.2.1 (by decide) (o := 2400) (n := 4616) (by decide)
-      rw [← bytesAt_agree0 hb.1 (by decide) (n := 32) (by decide),
-        show a + 32 = a + BitVec.ofNat 64 32 from rfl,
-        ← bytesAt_agree hb.1 (by decide) (o := 32) (n := 32) (by decide), ← e]
-      exact h)
-    (by
-      intro vs m m₁ m₂ x hlen hpw hb h
-      obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
-        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
-        Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
-        Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768, List.getD_cons_succ, List.getD_cons_zero] at hb
-      change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₁ x at h
-      change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₂ x
-      dsimp only [Curry.apply, ArgWord.ofRaw, Scrubbed.keyGenMatrixWritePost, Scrubbed.keyGenPost] at h ⊢
-      have hdk := hb.2.2.1 (pw_disj hpw (i := 2) (j := 3) (by decide) (Nat.lt_succ_self _) rfl)
-      have e : bytesAt m₁ (c + 2400) 4616 = bytesAt m₂ (c + 2400) 4616 :=
-        bytesAt_agree hdk (by decide) (o := 2400) (n := 4616) (by decide)
-      rw [← bytesAt_agree0 (hb.2.1 (pw_disj hpw (i := 1) (j := 3) (by decide) (Nat.lt_succ_self _) rfl)) (by decide) (n := 1184) (by decide),
-        ← bytesAt_agree0 hdk (by decide) (n := 2400) (by decide), ← e]
-      exact h)
-    (Scrubbed.keyGenMatrixWrite_wiped _ _)
+    (tail4_local _ (fun _ _ _ _ => by
+        simp [Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil, Elem.size])
+      (by decide)
+      (by
+        intro vs m₁ m₂ m' x hlen hb h
+        obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
+        simp only [Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+          List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
+          Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
+          Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768] at hb
+        change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₁ m' x at h
+        change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₂ m' x
+        dsimp only [Curry.apply, ArgWord.ofRaw, Scrubbed.keyGenMatrixWritePost, Scrubbed.keyGenPost] at h ⊢
+        have e : bytesAt m₁ (c + 2400) 4616 = bytesAt m₂ (c + 2400) 4616 :=
+          bytesAt_agree hb.2.2.1 (by decide) (o := 2400) (n := 4616) (by decide)
+        rw [← bytesAt_agree0 hb.1 (by decide) (n := 32) (by decide),
+          show a + 32 = a + BitVec.ofNat 64 32 from rfl,
+          ← bytesAt_agree hb.1 (by decide) (o := 32) (n := 32) (by decide), ← e]
+        exact h))
+    (tail4_out _ (fun _ _ _ _ => by
+        simp [Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil, Elem.size])
+      (wipedKg768_le _) (by decide)
+      (by
+        intro vs m m₁ m₂ x hlen hpw hb h
+        obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
+        simp only [Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+          List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
+          Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
+          Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768, List.getD_cons_succ, List.getD_cons_zero] at hb
+        change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₁ x at h
+        change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₂ x
+        dsimp only [Curry.apply, ArgWord.ofRaw, Scrubbed.keyGenMatrixWritePost, Scrubbed.keyGenPost] at h ⊢
+        have hdk := hb.2.2.1 (pw_disj hpw (i := 2) (j := 3) (by decide) (Nat.lt_succ_self _) rfl)
+        have e : bytesAt m₁ (c + 2400) 4616 = bytesAt m₂ (c + 2400) 4616 :=
+          bytesAt_agree hdk (by decide) (o := 2400) (n := 4616) (by decide)
+        rw [← bytesAt_agree0 (hb.2.1 (pw_disj hpw (i := 1) (j := 3) (by decide) (Nat.lt_succ_self _) rfl)) (by decide) (n := 1184) (by decide),
+          ← bytesAt_agree0 hdk (by decide) (n := 2400) (by decide), ← e]
+        exact h))
+    (wipedTail4 _ _ _)
     ⟨keyGenMatrixSat 1184 7016 32768, by
       sig_pre [Scrubbed.keyGenMatrixWriteContract, Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
         Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
@@ -857,13 +985,23 @@ theorem decapsMatrix_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
 after the key. -/
 theorem keyGenMatrix_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.keyGenM (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.keyGenMatrixWriteContract X86_64.abi 56 32768 (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee))) 32 :=
-  verifiedScrubbedAllFill (api := Scrubbed.keyGenMatrixWriteApi 32768 (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee)))
-    { code := Impl.MlKem.X86_64.keyGenMW v.callee v.suffix z.name z.code
-      verified := keyGenMatrixWW v z
-      spSafe := keyGenMW_spSafe v z } _ (keyGenMatrixWriteOut _ _ _)
-    (by unfold Impl.MlKem.X86_64.keyGenMW; exact callWipe_fill _ _ _ _ (body_side z v.sides.keyGenM) (z_side v z))
-    (Nat.zero_le _) (Nat.le_refl _) (ha := stub_rcx)
+      (Scrubbed.keyGenMatrixWriteContract X86_64.abi 56 (Impl.MlKem.X86_64.wipedKg768 v.callee)
+        (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee))) 32 := by
+  rcases wipedKg768_cases v.callee with e | e
+  · exact verifiedScrubbedAllFill (api := Scrubbed.keyGenMatrixWriteApi (Impl.MlKem.X86_64.wipedKg768 v.callee)
+        (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee)))
+      { code := Impl.MlKem.X86_64.keyGenMW v.callee v.suffix z.name z.code
+        verified := keyGenMatrixWW v z
+        spSafe := keyGenMW_spSafe v z } _ (keyGenMatrixWriteOut _ _ _)
+      (by unfold Impl.MlKem.X86_64.keyGenMW; exact callWipe_fillE _ e _ _ (body_side z v.sides.keyGenM) (z_side v z))
+      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_rcxk)
+  · exact verifiedScrubbedAllFill (api := Scrubbed.keyGenMatrixWriteApi (Impl.MlKem.X86_64.wipedKg768 v.callee)
+        (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee)))
+      { code := Impl.MlKem.X86_64.keyGenMW v.callee v.suffix z.name z.code
+        verified := keyGenMatrixWW v z
+        spSafe := keyGenMW_spSafe v z } _ (keyGenMatrixWriteOut _ _ _)
+      (by unfold Impl.MlKem.X86_64.keyGenMW; exact callWipe_fillE _ e _ _ (body_side z v.sides.keyGenM) (z_side v z))
+      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_rcx)
 
 /-- `Spec.MlKem.keyGenMatrixApi`'s function as emitted over `v` and `z` meets its contract in
 constant time and returns without secret residue. -/
@@ -943,7 +1081,7 @@ theorem keyGen1024M_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : 
       (by rw [KeyGenMat.kemKeyGen16M_m1024]; exact hxd) hk he h1 (by simp only [Elem.size] at h2; exact h2)
 
 /-- Decapsulation reading `Â` where `dk` holds it writes `scratch` within
-`writtenDec`: where it reads `Â`, within the first 26240 bytes
+`writtenDec`: where it reads `Â`, within the first 25632 bytes
 (`kemDecapsMat_narrow1024`); where it samples it, as `decaps`, on `dk`
 narrowed to the key (`run_narrowArg`). -/
 theorem decaps1024M_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : State)

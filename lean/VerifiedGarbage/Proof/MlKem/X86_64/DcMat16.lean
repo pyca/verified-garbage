@@ -48,7 +48,7 @@ variable (K : Kem16)
 /-- What the decapsulation with the matrix given needs of the layout. -/
 structure DmWf : Prop extends Dc16Wf K where
   rest : Enc16.RestChks K (dcB K.L) (dcW K.L) (dckChk K.L) (.rbp, 384 * K.L.k) (.rbp, K.L.dkLen)
-  tlA : Enc16.tailChkA K (dcB K.L) (dcW K.L) (dckChk K.L) (.rbp, 384 * K.L.k) (sc oCT16) (.rbp, K.L.dkLen) = true
+  tlA : Enc16.tailChkA K (dcB K.L) (dcW K.L) (dckChk K.L) (.rbp, 384 * K.L.k) (sc K.oCT16) (.rbp, K.L.dkLen) = true
 
 variable {K}
 
@@ -87,15 +87,16 @@ structure DEndC (L : Kem) (σ : State) (a : Nat → Nat → Poly) (s : State) : 
     if dcC L σ = KPke.ct L.p a (dcEk L σ) (dcM' L σ) (dcG L σ).2 then (dcG L σ).1 else dcKb L σ
 
 /-- `SelC` and `DEndC` for a matrix sampled within some bound. -/
-abbrev SelM (L : Kem) (σ s : State) : Prop := ∃ iters a, AOf L σ iters a ∧ SelC L oCT16 σ a s
+abbrev SelM (K : Kem16) (σ s : State) : Prop := ∃ iters a, AOf K.L σ iters a ∧ SelC K.L K.oCT16 σ a s
 abbrev DEndM (L : Kem) (σ s : State) : Prop := ∃ iters a, AOf L σ iters a ∧ DEndC L σ a s
 
 theorem rest_okM (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : DmWf K) {σ : State} (hm : dcMat K.L σ) {s : State}
     (h : EncI F.toDcWfB σ s) :
-    WP isa (Top16.encRestA K v.callee (.rbp, 384 * K.L.k) (sc oCT16) (.rbp, K.L.dkLen)) s (SelM K.L σ) := by
+    WP isa (Top16.encRestA K v.callee (.rbp, 384 * K.L.k) (sc K.oCT16) (.rbp, K.L.dkLen)) s (SelM K σ) := by
   obtain ⟨iters, a, hs, h₀⟩ := ea0_of F hm h
   exact WP.mono (Enc16.rest_okA v hK (show Reg.rbp ∉ argRegs by decide) (show Reg.rbp ∉ argRegs by decide)
-    (by decide) F.k.2 F.rest F.tlA h₀) fun _ h' => ⟨iters, a, hs, h'.out.1, h'.out.2, h'.r15, h'.ct⟩
+    (show (sc K.oCT16).1 ∈ calleeSaved from (by decide : Reg.rbx ∈ calleeSaved))
+    F.k.2 F.rest F.tlA h₀) fun _ h' => ⟨iters, a, hs, h'.out.1, h'.out.2, h'.r15, h'.ct⟩
 
 theorem select_okC {oc : Nat} (W : DcWfB K.L oc) {σ : State} {a : Nat → Nat → Poly} {s : State}
     (h : SelC K.L oc σ a s) : WP isa (selectAt oc K.L.ctLen) s (DEndC K.L σ a) := by
@@ -141,8 +142,8 @@ abbrev RM (L : Kem) (I : State → State → Prop) : State → State → Prop :=
   Rel2 (decapsK L).pre (decapsK L).pub fun σ s => I σ s ∧ dcMat L σ
 
 theorem rest_trM (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : DmWf K) :
-    RelCT isa (RM K.L (EncI F.toDcWfB)) (Top16.encRestA K v.callee (.rbp, 384 * K.L.k) (sc oCT16) (.rbp, K.L.dkLen))
-      (RM K.L (SelM K.L)) :=
+    RelCT isa (RM K.L (EncI F.toDcWfB)) (Top16.encRestA K v.callee (.rbp, 384 * K.L.k) (sc K.oCT16) (.rbp, K.L.dkLen))
+      (RM K.L (SelM K)) :=
   relInv (fun σ s _ hs => WP.mono (rest_okM v hK F hs.2 hs.1) fun _ h => ⟨h, hs.2⟩)
     (RelCT.mono (Enc16.rest_trA v hK (C := dcXA F.toDcWfB) (show Reg.rbp ∉ argRegs by decide)
       (show Reg.rbp ∉ argRegs by decide) F.k.2 F.rest F.tlA)

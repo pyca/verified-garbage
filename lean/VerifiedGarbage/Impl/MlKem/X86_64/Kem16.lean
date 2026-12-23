@@ -11,7 +11,7 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.EncapsH
 
 With AVX2, key generation, encapsulation and decapsulation keep their
 polynomials as `u16`s and run K-PKE in one call (`Kpke16.lean`). They keep
-the layout of the first 4096 bytes of `scratch` (`Frag.lean`), and beyond
+the layout of the first 2048 bytes of `scratch` (`Frag.lean`), and beyond
 it (`Kem16`): the `k²` polynomials of `Â` from `oA` (512 bytes each), those
 sampled with `SamplePolyCBD` (`s ‖ e`, or `y ‖ e₁ ‖ e₂`) from `oR`, and the
 working space of the K-PKE function from `oZ`. While `Â` and the others are
@@ -35,9 +35,9 @@ structure Kem16 where
   oZ : Nat
   oW : Nat
   oPR : Nat
-
-/-- `c'` of decapsulation's re-encryption. -/
-def oCT16 : Nat := oSS
+  /-- `c'` of decapsulation's re-encryption: after the K-PKE functions'
+  working space. -/
+  oCT16 : Nat
 
 namespace Top16
 
@@ -115,8 +115,8 @@ the re-encryption with that `Â`, writing `c'` to `oCT16`, and the choice of
 the key. -/
 def kemDecapsMat (K : Kem16) (c : Callee4) : Prog isa :=
   .seq (.block pro) (.seq (K.L.kpkeDecAt c.mul (sc oM) (.rbp, 0) (.r14, 0) (sc K.oZ)) (.seq (hashesWith K.L c.keccak)
-    (.seq (Top16.encRestA K c (.rbp, 384 * K.L.k) (sc oCT16) (.rbp, K.L.dkLen))
-      (.seq (selectAt oCT16 K.L.ctLen) (.block topEpi)))))
+    (.seq (Top16.encRestA K c (.rbp, 384 * K.L.k) (sc K.oCT16) (.rbp, K.L.dkLen))
+      (.seq (selectAt K.oCT16 K.L.ctLen) (.block topEpi)))))
 
 /-! ## The top-level functions of each implementation
 
@@ -135,15 +135,16 @@ def kemEncapsHSel (K : Kem16) (c : Callee4) : Prog isa :=
   | none => kemEncapsH K.L c
 
 
-/-- ML-KEM-768's layout: `Â` 4608 bytes from 4096, the others (at most
-3584 bytes) from 8704, and the K-PKE functions' working space (20480 bytes)
-from 12288, the end of `scratch`. -/
+/-- ML-KEM-768's layout: `Â` 4608 bytes from 2048, the others (at most
+3584 bytes) from 6656, the K-PKE functions' working space (9216 bytes) from
+10240, and `c'` from 19456. -/
 def kem768w : Kem16 where
   L := kem768
-  oA := 4096
-  oR := 8704
-  oZ := 12288
-  oW := 12288
-  oPR := 20480
+  oA := 2048
+  oR := 6656
+  oZ := 10240
+  oW := 10240
+  oPR := 18432
+  oCT16 := 19456
 
 end VG.Impl.MlKem.X86_64

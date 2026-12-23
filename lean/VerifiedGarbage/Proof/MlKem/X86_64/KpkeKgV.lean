@@ -33,23 +33,21 @@ theorem kpkeKg_agree (L : Kem) (s₁ s₂ : State) (_ : (kpkeKgK L).pre s₁) (_
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
     exacts [hp.1, hp.2.1, hp.2.2.1, hp.2.2.2.1, hp.2.2.2.2.1, hp.2.2.2.2.2]
 
-/-- Whatever the size of the working space. -/
-theorem kpkeKg768_ct (z : Nat) (M : KMul) :
-    ConstantTime isa (kpkeKgK (kem768.withZl z)).pre (kpkeKgK (kem768.withZl z)).pub (M.kg kem768) := by
+theorem kpkeKg768_ct (M : KMul) :
+    ConstantTime isa (kpkeKgK kem768).pre (kpkeKgK kem768).pub (M.kg kem768) := by
   cases M
-  all_goals exact VG.Taint.constantTime (A := taint) _ (kpkeKg_agree (kem768.withZl z)) (by taint_decide)
+  all_goals exact VG.Taint.constantTime (A := taint) _ (kpkeKg_agree kem768) (by taint_decide)
 
 theorem kpkeKg768_ctl : ctlOk (KMul.avx2.kg kem768) = true ∧ ctlOk (KMul.avx512.kg kem768) = true := by lit_decide
 
-/-- Whatever the size of the working space, if it is long enough. -/
-theorem kpkeKg768_correct {z : Nat} (hz : 9216 ≤ z) (M : KMul) (s : State) (hs : (kpkeKgK (kem768.withZl z)).pre s) :
-    ∃ t s', Exec isa (M.kg kem768) s t s' ∧ abiPreserved s s' ∧ (kpkeKgK (kem768.withZl z)).post s s' := by
+theorem kpkeKg768_correct (M : KMul) (s : State) (hs : (kpkeKgK kem768).pre s) :
+    ∃ t s', Exec isa (M.kg kem768) s t s' ∧ abiPreserved s s' ∧ (kpkeKgK kem768).post s s' := by
   cases M with
   | avx2 =>
-    obtain ⟨t, s', he, hg, hq⟩ := Y.wp_keygen (KpkeKg.ep hs) (show 1 ≤ 3 by decide) ⟨show 3 ≤ 4 by decide, hz⟩
+    obtain ⟨t, s', he, hg, hq⟩ := Y.wp_keygen (KpkeKg.ep hs) (show 1 ≤ 3 by decide) ⟨show 3 ≤ 4 by decide, by decide⟩
     exact ⟨t, s', he, abiPreserved_of_ctl kpkeKg768_ctl.1 he hg, hq⟩
   | avx512 =>
-    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_keygen (KpkeKg.ep hs) (show 1 ≤ 3 by decide) ⟨show 3 ≤ 4 by decide, hz⟩
+    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_keygen (KpkeKg.ep hs) (show 1 ≤ 3 by decide) ⟨show 3 ≤ 4 by decide, by decide⟩
     exact ⟨t, s', he, abiPreserved_of_ctl kpkeKg768_ctl.2 he hg, hq⟩
 
 end VG.Proof.MlKem.X86_64

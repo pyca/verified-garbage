@@ -103,23 +103,21 @@ open VG.Proof.MlKem.X86_64
 open VG.Spec.MlKem
 open VG.Proof.MlKem
 
-/-- Whatever the size of the working space. -/
-theorem kpkeDec1024_ct (z : Nat) (M : KMul) :
-    ConstantTime isa (kpkeDecK (kem1024.withZl z)).pre (kpkeDecK (kem1024.withZl z)).pub (M.dec kem1024) := by
+theorem kpkeDec1024_ct (M : KMul) :
+    ConstantTime isa (kpkeDecK kem1024).pre (kpkeDecK kem1024).pub (M.dec kem1024) := by
   cases M
-  all_goals exact VG.Taint.constantTime (A := taint) _ (kpkeDec_agree (kem1024.withZl z)) (by taint_decide)
+  all_goals exact VG.Taint.constantTime (A := taint) _ (kpkeDec_agree kem1024) (by taint_decide)
 
 theorem kpkeDec1024_ctl : ctlOk (KMul.avx2.dec kem1024) = true ∧ ctlOk (KMul.avx512.dec kem1024) = true := by lit_decide
 
-/-- Whatever the size of the working space, if it is long enough. -/
-theorem kpkeDec1024_correct {z : Nat} (hz : 9216 ≤ z) (M : KMul) (s : State) (hs : (kpkeDecK (kem1024.withZl z)).pre s) :
-    ∃ t s', Exec isa (M.dec kem1024) s t s' ∧ abiPreserved s s' ∧ (kpkeDecK (kem1024.withZl z)).post s s' := by
+theorem kpkeDec1024_correct (M : KMul) (s : State) (hs : (kpkeDecK kem1024).pre s) :
+    ∃ t s', Exec isa (M.dec kem1024) s t s' ∧ abiPreserved s s' ∧ (kpkeDecK kem1024).post s s' := by
   cases M with
   | avx2 =>
-    obtain ⟨t, s', he, hg, hq⟩ := Y.wp_dec hs ⟨.inr ⟨rfl, rfl, rfl⟩, hz⟩
+    obtain ⟨t, s', he, hg, hq⟩ := Y.wp_dec hs ⟨.inr ⟨rfl, rfl, rfl⟩, by decide⟩
     exact ⟨t, s', he, abiPreserved_of_ctl kpkeDec1024_ctl.1 he hg, hq⟩
   | avx512 =>
-    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_dec hs ⟨.inr ⟨rfl, rfl, rfl⟩, hz⟩
+    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_dec hs ⟨.inr ⟨rfl, rfl, rfl⟩, by decide⟩
     exact ⟨t, s', he, abiPreserved_of_ctl kpkeDec1024_ctl.2 he hg, hq⟩
 
 end VG.Proof.MlKem1024.X86_64
@@ -143,23 +141,21 @@ open VG.Proof.MlKem.X86_64
 open VG.Spec.MlKem
 open VG.Proof.MlKem
 
-/-- Whatever the size of the working space. -/
-theorem kpkeKg1024_ct (z : Nat) (M : KMul) :
-    ConstantTime isa (kpkeKgK (kem1024.withZl z)).pre (kpkeKgK (kem1024.withZl z)).pub (M.kg kem1024) := by
+theorem kpkeKg1024_ct (M : KMul) :
+    ConstantTime isa (kpkeKgK kem1024).pre (kpkeKgK kem1024).pub (M.kg kem1024) := by
   cases M
-  all_goals exact VG.Taint.constantTime (A := taint) _ (kpkeKg_agree (kem1024.withZl z)) (by taint_decide)
+  all_goals exact VG.Taint.constantTime (A := taint) _ (kpkeKg_agree kem1024) (by taint_decide)
 
 theorem kpkeKg1024_ctl : ctlOk (KMul.avx2.kg kem1024) = true ∧ ctlOk (KMul.avx512.kg kem1024) = true := by lit_decide
 
-/-- Whatever the size of the working space, if it is long enough. -/
-theorem kpkeKg1024_correct {z : Nat} (hz : 9216 ≤ z) (M : KMul) (s : State) (hs : (kpkeKgK (kem1024.withZl z)).pre s) :
-    ∃ t s', Exec isa (M.kg kem1024) s t s' ∧ abiPreserved s s' ∧ (kpkeKgK (kem1024.withZl z)).post s s' := by
+theorem kpkeKg1024_correct (M : KMul) (s : State) (hs : (kpkeKgK kem1024).pre s) :
+    ∃ t s', Exec isa (M.kg kem1024) s t s' ∧ abiPreserved s s' ∧ (kpkeKgK kem1024).post s s' := by
   cases M with
   | avx2 =>
-    obtain ⟨t, s', he, hg, hq⟩ := Y.wp_keygen (KpkeKg.ep hs) (show 1 ≤ 4 by decide) ⟨show 4 ≤ 4 by decide, hz⟩
+    obtain ⟨t, s', he, hg, hq⟩ := Y.wp_keygen (KpkeKg.ep hs) (show 1 ≤ 4 by decide) ⟨show 4 ≤ 4 by decide, by decide⟩
     exact ⟨t, s', he, abiPreserved_of_ctl kpkeKg1024_ctl.1 he hg, hq⟩
   | avx512 =>
-    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_keygen (KpkeKg.ep hs) (show 1 ≤ 4 by decide) ⟨show 4 ≤ 4 by decide, hz⟩
+    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_keygen (KpkeKg.ep hs) (show 1 ≤ 4 by decide) ⟨show 4 ≤ 4 by decide, by decide⟩
     exact ⟨t, s', he, abiPreserved_of_ctl kpkeKg1024_ctl.2 he hg, hq⟩
 
 end VG.Proof.MlKem1024.X86_64
@@ -217,19 +213,16 @@ theorem kpke1024_checks :
       (KMul.avx512.dec kem1024).depth == 0 && ctlOk (KMul.avx512.dec kem1024)) = true := by
   lit_decide
 
-/-- With any working space that is long enough. -/
-theorem KpkeOk.k1024z {M : KMul} {z : Nat} (hz : 9216 ≤ z) : KpkeOk (kem1024.withZl z) M where
-  kg := calleeOk_of_bits (kpkeKg1024_correct hz M) (kpkeKg1024_ct z M) (match M with
+theorem KpkeOk.k1024 {M : KMul} : KpkeOk kem1024 M where
+  kg := calleeOk_of_bits (kpkeKg1024_correct M) (kpkeKg1024_ct M) (match M with
     | .avx2 => kpke1024_checks.1
     | .avx512 => kpke1024_checks.2.1)
-  enc := calleeOk_of_bits (kpkeEnc1024_correct hz M) (kpkeEnc1024_ct z M) (match M with
+  enc := calleeOk_of_bits (kpkeEnc1024_correct M) (kpkeEnc1024_ct M) (match M with
     | .avx2 => kpke1024_checks.2.2.1
     | .avx512 => kpke1024_checks.2.2.2.1)
-  dec := calleeOk_of_bits (kpkeDec1024_correct hz M) (kpkeDec1024_ct z M) (match M with
+  dec := calleeOk_of_bits (kpkeDec1024_correct M) (kpkeDec1024_ct M) (match M with
     | .avx2 => kpke1024_checks.2.2.2.2.1
     | .avx512 => kpke1024_checks.2.2.2.2.2)
-
-theorem KpkeOk.k1024 {M : KMul} : KpkeOk kem1024 M := KpkeOk.k1024z (z := 20480) (by decide)
 
 end VG.Proof.MlKem1024.X86_64
 
@@ -265,8 +258,8 @@ theorem ecWf1024 : Encaps.EcWf kem1024 := by kem_wf kemWf1024
 theorem dcWf1024 : Decaps.DcWf kem1024 := by kem_wf kemWf1024
 theorem kpke1024 {M : KMul} : KpkeOk kem1024w.L M := KpkeOk.k1024
 /-- What the functions with 16-bit polynomials write of `scratch`: its first
-37376 bytes (`kem1024w`'s K-PKE working space ends there). -/
-abbrev scr16 : Nat := 37376
+32704 bytes. -/
+abbrev scr16 : Nat := 32704
 
 theorem kemWf1024n : KemWf (narrowL kem1024 scr16) := by kem_wf
 theorem kg16Wf1024 : KeyGen16.Kg16Wf (narrowK kem1024w scr16) := by kem_wf kemWf1024n

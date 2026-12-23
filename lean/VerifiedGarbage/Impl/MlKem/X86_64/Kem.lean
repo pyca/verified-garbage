@@ -53,15 +53,12 @@ structure Kem where
   does not depend on it, only the contract its proofs are written against. -/
   dkX : Nat := 0
   /-- The bytes of the K-PKE functions' working space. The code does not depend
-  on it, only the contracts: the K-PKE functions need 9216. -/
-  zl : Nat := 20480
+  on it, only the contracts. -/
+  zl : Nat := 9216
 
 namespace Kem
 
 variable (L : Kem)
-
-/-- `L` with `z` bytes of working space of the K-PKE functions. -/
-abbrev withZl (z : Nat) : Kem := { L with zl := z }
 
 abbrev k : Nat := L.p.k
 abbrev du : Nat := L.p.du

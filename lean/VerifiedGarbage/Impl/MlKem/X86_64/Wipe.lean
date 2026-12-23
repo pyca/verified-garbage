@@ -14,8 +14,9 @@ Each function of ML-KEM-768 and ML-KEM-1024 taking `scratch` calls its code
 implementation of `vg_mlkem_sample_ntt4` it calls), then the zeroize function
 `zname`, whose code is `zcode`, on the bytes of `scratch` that code may write
 (`callWipe`): all of it, but with 16-bit polynomials, with which ML-KEM-1024's
-writes only its first 37376 bytes (decapsulation 26240), and ML-KEM-768's
-encapsulation hashing the key and decapsulation their first 21504.
+writes only its first 32704 bytes (decapsulation 25632), and ML-KEM-768's
+key generation its first 24576, encapsulation hashing the key and
+decapsulation their first 20544.
 -/
 
 @[expose] public section
@@ -26,21 +27,25 @@ open VG.X86_64 VG.Impl.CallWipe.X86_64 VG.Impl.MlKem1024.X86_64
 
 /-- The bytes of ML-KEM-1024's `scratch` that key generation and
 encapsulation with `H(ek)` given write with the implementation `c`. -/
-def wiped1024 (c : Callee4) : Nat := if c.s16.isSome then 37376 else 49152
+def wiped1024 (c : Callee4) : Nat := if c.s16.isSome then 32704 else 49152
 
 /-- The bytes of ML-KEM-1024's `scratch` that encapsulation hashing the key
 writes with the implementation `c`. -/
-def wipedEnc1024 (c : Callee4) : Nat := if c.s16.isSome && c.batchH16.isSome then 37376 else 49152
+def wipedEnc1024 (c : Callee4) : Nat := if c.s16.isSome && c.batchH16.isSome then 32704 else 49152
 
 /-- The bytes of ML-KEM-1024's `scratch` that decapsulation writes with the
 implementation `c`. -/
 def wipedDec1024 (c : Callee4) : Nat :=
-  if c.s16.isSome && c.batchH16.isSome then 26240 else 49152
+  if c.s16.isSome && c.batchH16.isSome then 25632 else 49152
 
 /-- The bytes of ML-KEM-768's `scratch` that encapsulation hashing the key
 and decapsulation write with the implementation `c`. -/
 def wipedEnc768 (c : Callee4) : Nat :=
-  if c.s16.isSome && c.batchH16.isSome then 21504 else 32768
+  if c.s16.isSome && c.batchH16.isSome then 20544 else 32768
+
+/-- The bytes of ML-KEM-768's `scratch` that key generation keeping `Â`
+writes with the implementation `c`. -/
+def wipedKg768 (c : Callee4) : Nat := if keyGenKeeps c then 24576 else 32768
 
 /-- `vg_mlkem768_keygen`. -/
 def keyGenW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
@@ -64,7 +69,7 @@ def decapsMW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
 
 /-- `vg_mlkem768_keygen_matrix`. -/
 def keyGenMW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  callWipe .rcx 32768 (matrixName 3 "keygen" (keyGenKeeps c) ++ sfx) (keyGenM c) zname zcode
+  callWipe .rcx (wipedKg768 c) (matrixName 3 "keygen" (keyGenKeeps c) ++ sfx) (keyGenM c) zname zcode
 
 /-- `vg_mlkem1024_keygen`. -/
 def keyGen1024W (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=

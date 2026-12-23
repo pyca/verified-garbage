@@ -27,10 +27,10 @@ as `ek` grows:
    504 bytes of `ek` absorbed, the padding, the squeeze) to `dk`, and `z`
    to `dk` (`tail`).
 
-The layout of `scratch` is `kem768w`'s, and `ŝ`, `ê` and the working space
-of the K-PKE functions in its last 12 KiB (`oSH`, `oEH`, `oZK`), after the
-samplers' working space; `PRF₂`'s outputs, which are there too, are read
-before `ŝ` is written.
+The layout of `scratch` is `kem768w`'s, with `ŝ` and `ê` (`oSH`, `oEH`) after
+the samplers' working space, where `PRF₂`'s outputs, read before `ŝ` is
+written, are too. The K-PKE functions' working space (`oZK`) is the
+samplers'.
 -/
 
 @[expose] public section
@@ -44,10 +44,11 @@ namespace KeyGenH16
 variable (K : Kem16)
 
 /-- `ŝ`, `ê` (`u32`s, 3072 bytes each) and the working space of the K-PKE
-functions (4096 bytes), in `scratch`. -/
-def oSH : Nat := 20480
-def oEH : Nat := 23552
-def oZK : Nat := 26624
+functions (4096 bytes), in `scratch`. The latter ends before the samplers' sponge state, which holds
+that of `H(ek)`. -/
+def oSH : Nat := 18432
+def oEH : Nat := 21504
+def oZK : Nat := 10240
 
 /-- `vg_mlkem768_kpke_keygen_ntt(dk, SH, EH, R, ZK)`. -/
 def nttAt (M : KMul) : Prog isa := K.L.kgNttAt M (.r13, 0) (sc oSH) (sc oEH) (sc K.oR) (sc oZK)

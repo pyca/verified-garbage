@@ -1311,19 +1311,16 @@ theorem kpke768_checks :
       (KMul.avx512.dec kem768).depth == 0 && ctlOk (KMul.avx512.dec kem768)) = true := by
   lit_decide
 
-/-- With any working space that is long enough. -/
-theorem KpkeOk.k768z {M : KMul} {z : Nat} (hz : 9216 ≤ z) : KpkeOk (kem768.withZl z) M where
-  kg := calleeOk_of (kpkeKg768_correct hz M) (kpkeKg768_ct z M) (match M with
+theorem KpkeOk.k768 {M : KMul} : KpkeOk kem768 M where
+  kg := calleeOk_of (kpkeKg768_correct M) (kpkeKg768_ct M) (match M with
     | .avx2 => kpke768_checks.1
     | .avx512 => kpke768_checks.2.1)
-  enc := calleeOk_of (kpkeEnc768_correct hz M) (kpkeEnc768_ct z M) (match M with
+  enc := calleeOk_of (kpkeEnc768_correct M) (kpkeEnc768_ct M) (match M with
     | .avx2 => kpke768_checks.2.2.1
     | .avx512 => kpke768_checks.2.2.2.1)
-  dec := calleeOk_of (kpkeDec768_correct hz M) (kpkeDec768_ct z M) (match M with
+  dec := calleeOk_of (kpkeDec768_correct M) (kpkeDec768_ct M) (match M with
     | .avx2 => kpke768_checks.2.2.2.2.1
     | .avx512 => kpke768_checks.2.2.2.2.2)
-
-theorem KpkeOk.k768 {M : KMul} : KpkeOk kem768 M := KpkeOk.k768z (z := 20480) (by decide)
 
 end VG.Proof.MlKem.X86_64
 

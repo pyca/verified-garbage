@@ -43,16 +43,17 @@ def kem1024 : Kem where
   ddN := "vg_mlkem1024_decode_decompress"
   dd := decodeDecompress1024
 
-/-- ML-KEM-1024's layout with 16-bit polynomials: `Â` 8192 bytes from 4096,
-the others (at most 4608 bytes) from 12288, and the K-PKE functions' working
-space (20480 bytes) from 16896. -/
+/-- ML-KEM-1024's layout with 16-bit polynomials: `Â` 8192 bytes from 2048,
+the others (at most 4608 bytes) from 10240, the K-PKE functions' working
+space (9216 bytes) from 14848, and `c'` from 24064. -/
 def kem1024w : Kem16 where
   L := kem1024
-  oA := 4096
-  oR := 12288
-  oZ := 16896
-  oW := 16896
-  oPR := 25088
+  oA := 2048
+  oR := 10240
+  oZ := 14848
+  oW := 14848
+  oPR := 23040
+  oCT16 := 24064
 
 abbrev keyGen1024 (c : Callee4) : Prog isa := kemKeyGenSel kem1024w c
 abbrev encapsH1024 (c : Callee4) : Prog isa := kemEncapsHSel kem1024w c

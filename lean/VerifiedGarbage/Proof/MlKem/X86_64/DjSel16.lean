@@ -515,11 +515,11 @@ variable (K : Kem16)
 abbrev kdW : List (Ptr × Nat) := [(sc oM, 32), (sc K.oZ, K.L.zl)]
 
 /-- What decapsulation with 16-bit polynomials needs of the layout, evaluated for each parameter set. -/
-structure Dc16Wf : Prop extends DcWfB K.L oCT16 where
+structure Dc16Wf : Prop extends DcWfB K.L K.oCT16 where
   kd : kdChk (dcB K.L) (dcW K.L) K.L (sc oM) (.rbp, 0) (.r14, 0) (sc K.oZ) = true
   kdK : dcChk K.L (kdW K) = true
   enc : Enc16.EncChks K (dcB K.L) (dcW K.L) (dckChk K.L) (.rbp, 384 * K.L.k)
-  tl : Enc16.tailChk K (dcB K.L) (dcW K.L) (dckChk K.L) (.rbp, 384 * K.L.k) (sc oCT16) = true
+  tl : Enc16.tailChk K (dcB K.L) (dcW K.L) (dckChk K.L) (.rbp, 384 * K.L.k) (sc K.oCT16) = true
 
 variable {K}
 
@@ -1368,7 +1368,7 @@ section
 # ML-KEM on x86-64: the end of decapsulation's re-encryption, with 16-bit polynomials
 
 The state after the re-encryption with 16-bit polynomials (`Enc16.lean`)
-writes `c'` to `oCT16` (`EncO16`), the input of the choice of the key
+writes `c'` to `K.oCT16` (`EncO16`), the input of the choice of the key
 (`EncO16.sel`), for `kemDecapsJ16_correct` (`DjFused16.lean`).
 -/
 
@@ -1386,9 +1386,9 @@ open Decaps
 
 /-- The end of the re-encryption. -/
 abbrev EncO16 {K : Kem16} (W : Dc16Wf K) (σ s : State) : Prop :=
-  Enc16.EOut16 K (dcX W.toDcWfB σ) (sc oCT16) (dcEk K.L σ) (dcM' K.L σ) (dcG K.L σ).2 s
+  Enc16.EOut16 K (dcX W.toDcWfB σ) (sc K.oCT16) (dcEk K.L σ) (dcM' K.L σ) (dcG K.L σ).2 s
 
-theorem EncO16.sel {K : Kem16} {W : Dc16Wf K} {σ s : State} (h : EncO16 W σ s) : SelIn K.L oCT16 σ s :=
+theorem EncO16.sel {K : Kem16} {W : Dc16Wf K} {σ s : State} (h : EncO16 W σ s) : SelIn K.L K.oCT16 σ s :=
   ⟨h.out.1, h.out.2, h.r15, h.ct⟩
 
 end Decaps16
@@ -1533,16 +1533,16 @@ theorem DjFWf.j (F : DjFWf K) : JbWf K :=
 variable {K}
 
 /-- The re-encryption's inputs in the context before `K̄`, with the first `e` entries of `Â`. -/
-abbrev EBG (W : DcWfB K.L oCT16) (σ : State) (e : Nat) (s : State) : Prop :=
+abbrev EBG (W : DcWfB K.L K.oCT16) (σ : State) (e : Nat) (s : State) : Prop :=
   Enc16.EB16 K (dcXG W σ) (.rbp, 384 * K.L.k) (dcEk K.L σ) (dcM' K.L σ) (dcG K.L σ).2 e s
 
 /-- Before fragment `i`. -/
-structure FJ (W : DcWfB K.L oCT16) (σ : State) (i : Nat) (s : State) : Prop where
+structure FJ (W : DcWfB K.L K.oCT16) (σ : State) (i : Nat) (s : State) : Prop where
   eb : EBG W σ (3 * i) s
   hs : stateAt s.mem (pa s (sc (oHS K))) = hstate (zcE K.L σ) (3 * i) (BitVec.ofNat 8 0x1f)
 
 /-- A piece that writes `ws` and keeps `r15` keeps `FJ`. -/
-theorem FJ.keep {W : DcWfB K.L oCT16} {σ : State} {i : Nat} {s s' : State} (h : FJ W σ i s)
+theorem FJ.keep {W : DcWfB K.L K.oCT16} {σ : State} {i : Nat} {s s' : State} (h : FJ W σ i s)
     {ws : List (Ptr × Nat)} (hP : PPostB s s' ws) (h15 : s'.gpr .r15 = s.gpr .r15)
     (hc : hkeep K ws (3 * i) = true) : FJ W σ i s' := by
   simp only [hkeep, fkeep, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
@@ -1648,7 +1648,7 @@ theorem jblk_ok (F : JbWf K) {σ : State} {i : Nat} (hi : i < nb K.L) {s : State
         List.take_of_length_le (by rw [List.length_drop, dcC, bytesAt_length]; omega_using [hcl])]
 
 /-- While the seeds of fragment `i` are written. -/
-structure SJ (W : DcWfB K.L oCT16) (σ : State) (i J : Nat) (s : State) : Prop where
+structure SJ (W : DcWfB K.L K.oCT16) (σ : State) (i J : Nat) (s : State) : Prop where
   fi : FJ W σ i s
   sd : SeedsIs (Enc.rhoE K.L (dcEk K.L σ)) K.L.k (3 * i) J s
   hb : bytesAt s.mem (pa s (sc (oHB K))) 408 = hbE (zcE K.L σ) i (BitVec.ofNat 8 0x1f)
@@ -1756,14 +1756,14 @@ structure DjHWf : Prop extends DjFWf K where
 variable {K}
 
 /-- After `G(m' ‖ h)`: the re-encryption's inputs in the context before `K̄`, and `r15 = 1`. -/
-abbrev GI (W : DcWfB K.L oCT16) (σ s : State) : Prop :=
+abbrev GI (W : DcWfB K.L K.oCT16) (σ s : State) : Prop :=
   Enc.EIn K.L (dcXG W σ) (.rbp, 384 * K.L.k) (dcEk K.L σ) (dcM' K.L σ) (dcG K.L σ).2 s ∧ s.gpr .r15 = 1
 
 /-- The re-encryption's inputs in its context, with the first `e` entries of `Â`. -/
-abbrev EBX (W : DcWfB K.L oCT16) (σ : State) (e : Nat) (s : State) : Prop :=
+abbrev EBX (W : DcWfB K.L K.oCT16) (σ : State) (e : Nat) (s : State) : Prop :=
   Enc16.EB16 K (dcX W σ) (.rbp, 384 * K.L.k) (dcEk K.L σ) (dcM' K.L σ) (dcG K.L σ).2 e s
 
-theorem hashG_ok (W : DcWfB K.L oCT16) {σ : State} (hp : (decapsK K.L).pre σ) {s : State} (h : DM K.L σ s) :
+theorem hashG_ok (W : DcWfB K.L K.oCT16) {σ : State} (hp : (decapsK K.L).pre σ) {s : State} (h : DM K.L σ s) :
     WP isa (hashG K) s (GI W σ) := by
   have L₀ := h.dc.lay W hp
   have hdk : 768 * K.L.k + 96 = K.L.dkLen := rfl
@@ -1849,8 +1849,8 @@ theorem matJ_ok {name : String} {n : String} {c : Prog isa} (v : S16Ok c) (F : D
 /-- The rest of the re-encryption, if every `SampleNTT` succeeded. -/
 theorem ifRestJ_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : DjHWf K) {σ s : State}
     (h : EBX F.toDcWfB σ (K.L.k * K.L.k) s) :
-    WP isa (ifOk (Top16.encRest K v.callee (.rbp, 384 * K.L.k) (sc oCT16))) s (Decaps16.EncO16 F.toDc16Wf σ) := by
-  refine ifOk_ok (fun s₁ hP hne => Enc16.rest_ok v hK (show Reg.rbp ∉ argRegs by decide) (by decide) F.k.2 F.enc F.tl
+    WP isa (ifOk (Top16.encRest K v.callee (.rbp, 384 * K.L.k) (sc K.oCT16))) s (Decaps16.EncO16 F.toDc16Wf σ) := by
+  refine ifOk_ok (fun s₁ hP hne => Enc16.rest_ok v hK (show Reg.rbp ∉ argRegs by decide) (show (sc K.oCT16).1 ∈ calleeSaved from (by decide : Reg.rbx ∈ calleeSaved)) F.k.2 F.enc F.tl
     (Enc16.ER0.start (h.flag hP F.enc) (KeyGen.r15_ne h.m.r15 hne))) fun s₁ hP he => ?_
   have h₁ := h.flag hP F.enc
   exact ⟨h₁.i.out, h₁.m.r15, fun ho => absurd ho (KeyGen.r15_eq h.m.r15 he)⟩
@@ -1953,14 +1953,14 @@ theorem kbJ_tr : RelCT isa (R K.L fun σ s => FJ F.toDcWfB σ (nb K.L) s) (copy 
 
 end
 
-theorem hashG_tr (W : DcWfB K.L oCT16) : RelCT isa (R K.L (DM K.L)) (hashG K) fun _ _ => True := by
+theorem hashG_tr (W : DcWfB K.L K.oCT16) : RelCT isa (R K.L (DM K.L)) (hashG K) fun _ _ => True := by
   unfold hashG
   exact rel2_of (hash_tr (dcB_bases K.L) (ps := [(sc oM, 32), ((.rbp, 768 * K.L.k + 32), 32)]) (rate := 72)
     (out := sc oG) (len := 64) W.h₁ (show 6 < 256 by decide)) fun _ _ _ _ p₁ p₂ pub h₁ h₂ =>
     dc_lrel W p₁ p₂ pub h₁.dc h₂.dc
 
 /-- Before fragment `i`, for the `ρ` of `dk`'s key. -/
-abbrev FJρ (W : DcWfB K.L oCT16) (ρ : List Byte) (i : Nat) (s : State) : Prop :=
+abbrev FJρ (W : DcWfB K.L K.oCT16) (ρ : List Byte) (i : Nat) (s : State) : Prop :=
   ∃ σ, (decapsK K.L).pre σ ∧ FJ W σ i s ∧ Enc.rhoE K.L (dcEk K.L σ) = ρ
 
 theorem fragJ_tr {name : String} (F : DjHWf K) (T : DjTWf K) {b : Prog isa} (hB : BatchHOk16 b) {i : Nat} (hi : i < nb K.L) :
@@ -2056,13 +2056,13 @@ theorem matJ_tr {name : String} {n : String} {c : Prog isa} (v : S16Ok c) (F : D
 /-- The rest of the re-encryption if every `SampleNTT` succeeded. -/
 theorem ifRestJ_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : DjHWf K) :
     RelCT isa (R K.L fun σ s => EBX F.toDcWfB σ (K.L.k * K.L.k) s)
-      (ifOk (Top16.encRest K v.callee (.rbp, 384 * K.L.k) (sc oCT16))) fun _ _ => True := by
+      (ifOk (Top16.encRest K v.callee (.rbp, 384 * K.L.k) (sc K.oCT16))) fun _ _ => True := by
   refine RelCT.mono (RelCT.exists_ (P := fun ρ x y => LRel (dcR K.L) (dcW K.L) x y ∧
       Enc16.EBρ K (dcXA F.toDcWfB) (.rbp, 384 * K.L.k) ρ (K.L.k * K.L.k) x ∧
       Enc16.EBρ K (dcXA F.toDcWfB) (.rbp, 384 * K.L.k) ρ (K.L.k * K.L.k) y)
     (Q := fun _ _ => True) fun ρ => ?_) ?_ fun _ _ _ => trivial
   · refine ifOk_tr (fun x y ⟨_, ⟨_, _, _, e₁, h₁⟩, ⟨_, _, _, e₂, h₂⟩⟩ => by rw [h₁.m.r15, h₂.m.r15, e₁, e₂])
-      (RelCT.mono (Enc16.rest_tr v hK (C := dcXA F.toDcWfB) (show Reg.rbp ∉ argRegs by decide) (by decide) F.k.2 F.enc F.tl
+      (RelCT.mono (Enc16.rest_tr v hK (C := dcXA F.toDcWfB) (show Reg.rbp ∉ argRegs by decide) (show (sc K.oCT16).1 ∈ calleeSaved from (by decide : Reg.rbx ∈ calleeSaved)) F.k.2 F.enc F.tl
         (ρ := ρ)) ?_
         fun _ _ _ => trivial) fun _ _ _ => trivial
     rintro x y ⟨x₀, y₀, ⟨hl, ⟨ek₁, m₁, r₁, e₁, h₁⟩, ⟨ek₂, m₂, r₂, e₂, h₂⟩⟩, hx, hy, hne⟩

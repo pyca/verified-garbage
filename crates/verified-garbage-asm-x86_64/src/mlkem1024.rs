@@ -32,7 +32,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_encaps_h_vbmi2(ek: *const [u8;
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABMiUwkCA=="
 call {vg_mlkem1024_encaps_h_body_vbmi2}
-.base64 "SIkEJEiLfCQIvgCSAAA="
+.base64 "SIkEJEiLfCQIvsB/AAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
@@ -68,7 +68,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_encaps_vbmi2(ek: *const [u8; 1
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABMiUQkCA=="
 call {vg_mlkem1024_encaps_body_vbmi2}
-.base64 "SIkEJEiLfCQIvgCSAAA="
+.base64 "SIkEJEiLfCQIvsB/AAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
@@ -103,7 +103,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_keygen_matrix_vbmi2(seed: *con
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABIiUwkCA=="
 call {vg_mlkem1024_keygen_matrix_body_vbmi2}
-.base64 "SIkEJEiLfCQIvgCSAAA="
+.base64 "SIkEJEiLfCQIvsB/AAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
@@ -137,7 +137,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_decaps_matrix_vbmi2(dk: *const
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABIiUwkCA=="
 call {vg_mlkem1024_decaps_matrix_body_vbmi2}
-.base64 "SIkEJEiLfCQIvoBmAAA="
+.base64 "SIkEJEiLfCQIviBkAAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
@@ -175,7 +175,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_encaps_h_avx512(ek: *const [u8
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABMiUwkCA=="
 call {vg_mlkem1024_encaps_h_body_avx512}
-.base64 "SIkEJEiLfCQIvgCSAAA="
+.base64 "SIkEJEiLfCQIvsB/AAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
@@ -211,7 +211,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_encaps_avx512(ek: *const [u8; 
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABMiUQkCA=="
 call {vg_mlkem1024_encaps_body_avx512}
-.base64 "SIkEJEiLfCQIvgCSAAA="
+.base64 "SIkEJEiLfCQIvsB/AAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
@@ -246,7 +246,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_keygen_matrix_avx512(seed: *co
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABIiUwkCA=="
 call {vg_mlkem1024_keygen_matrix_body_avx512}
-.base64 "SIkEJEiLfCQIvgCSAAA="
+.base64 "SIkEJEiLfCQIvsB/AAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
@@ -280,7 +280,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_decaps_matrix_avx512(dk: *cons
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABIiUwkCA=="
 call {vg_mlkem1024_decaps_matrix_body_avx512}
-.base64 "SIkEJEiLfCQIvoBmAAA="
+.base64 "SIkEJEiLfCQIviBkAAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
@@ -318,7 +318,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_encaps_h_avx2(ek: *const [u8; 
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABMiUwkCA=="
 call {vg_mlkem1024_encaps_h_body_avx2}
-.base64 "SIkEJEiLfCQIvgCSAAA="
+.base64 "SIkEJEiLfCQIvsB/AAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
@@ -354,7 +354,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_encaps_avx2(ek: *const [u8; 15
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABMiUQkCA=="
 call {vg_mlkem1024_encaps_body_avx2}
-.base64 "SIkEJEiLfCQIvgCSAAA="
+.base64 "SIkEJEiLfCQIvsB/AAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
@@ -389,7 +389,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_keygen_matrix_avx2(seed: *cons
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABIiUwkCA=="
 call {vg_mlkem1024_keygen_matrix_body_avx2}
-.base64 "SIkEJEiLfCQIvgCSAAA="
+.base64 "SIkEJEiLfCQIvsB/AAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
@@ -423,7 +423,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_decaps_matrix_avx2(dk: *const 
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABIiUwkCA=="
 call {vg_mlkem1024_decaps_matrix_body_avx2}
-.base64 "SIkEJEiLfCQIvoBmAAA="
+.base64 "SIkEJEiLfCQIviBkAAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
@@ -859,12 +859,12 @@ pub(crate) mod vg_mlkem16_cbd2_avx2;
 pub(crate) mod vg_mlkem16_cbd2_avx512;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem16_prf4_0_8_25088_528_avx2.rs"]
-pub(crate) mod vg_mlkem16_prf4_0_8_25088_528_avx2;
+#[path = "internal/vg_mlkem16_prf4_0_8_23040_464_avx2.rs"]
+pub(crate) mod vg_mlkem16_prf4_0_8_23040_464_avx2;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem16_prf4_1_8_25216_528_avx2.rs"]
-pub(crate) mod vg_mlkem16_prf4_1_8_25216_528_avx2;
+#[path = "internal/vg_mlkem16_prf4_1_8_23168_464_avx2.rs"]
+pub(crate) mod vg_mlkem16_prf4_1_8_23168_464_avx2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem16_sample8_fin3_avx512.rs"]

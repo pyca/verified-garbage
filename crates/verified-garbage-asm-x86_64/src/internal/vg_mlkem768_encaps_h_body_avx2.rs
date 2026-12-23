@@ -27,7 +27,7 @@ jne 22b
 23:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 23b
-.base64 "SInfSIHHCEsAAEiJ3kiBxgAEAAC5CAAAAA=="
+.base64 "SInfSIHHCEMAAEiJ3kiBxgAEAAC5CAAAAA=="
 24:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 24b
@@ -47,17 +47,17 @@ jne 27b
 28:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 28b
-.base64 "McCIg4YAAAC4AQAAAIiDhwAAAEiJ30iDxwBIid5IgcYAEAAASInaSIHCADAAAEG5Ah8AAA=="
+.base64 "McCIg4YAAAC4AQAAAIiDhwAAAEiJ30iDxwBIid5IgcYACAAASInaSIHCACgAAEG5Ah8AAA=="
 call {vg_mlkem16_sample_g_avx2}
-.base64 "QSHHSInfSIHHAAQAAEiJ3kiBxgBNAAC5CAAAAA=="
+.base64 "QSHHSInfSIHHAAQAAEiJ3kiBxgBFAAC5CAAAAA=="
 29:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 29b
-.base64 "SInfSIHHgE0AAEiJ3kiBxgAoAAA="
+.base64 "SInfSIHHgEUAAEiJ3kiBxgAgAAA="
 call {vg_mlkem16_cbd2_avx2}
-.base64 "SInfSIHHAE4AAEiJ3kiBxgAqAAA="
+.base64 "SInfSIHHAEYAAEiJ3kiBxgAiAAA="
 call {vg_mlkem16_cbd2_avx2}
-.base64 "SInfSIHHCEsAAEiJ3kiBxiAEAAC5BAAAAA=="
+.base64 "SInfSIHHCEMAAEiJ3kiBxiAEAAC5BAAAAA=="
 210:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 210b
@@ -77,13 +77,13 @@ jne 213b
 214:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 214b
-.base64 "McCIg4YAAAC4AgAAAIiDhwAAAEiJ30iDxwBIid5IgcYAFgAASInaSIHCADAAAEG5BR8AAA=="
+.base64 "McCIg4YAAAC4AgAAAIiDhwAAAEiJ30iDxwBIid5IgcYADgAASInaSIHCACgAAEG5BR8AAA=="
 call {vg_mlkem16_sample_prf_avx2}
-.base64 "QSHHSInfSIHHAE0AAEiJ3kiBxgAsAAA="
+.base64 "QSHHSInfSIHHAEUAAEiJ3kiBxgAkAAA="
 call {vg_mlkem16_cbd2_avx2}
-.base64 "SInfSIHHgE0AAEiJ3kiBxgAuAAA="
+.base64 "SInfSIHHgEUAAEiJ3kiBxgAmAAA="
 call {vg_mlkem16_cbd2_avx2}
-.base64 "SInfSIHHCEsAAEiJ3kiBxiAEAAC5BAAAAA=="
+.base64 "SInfSIHHCEMAAEiJ3kiBxiAEAAC5BAAAAA=="
 215:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 215b
@@ -103,19 +103,19 @@ jne 218b
 219:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 219b
-.base64 "McCIg4YAAAC4AwAAAIiDhwAAAEiJ30iDxwBIid5IgcYAHAAASInaSIHCADAAAEG5AB8AAA=="
+.base64 "McCIg4YAAAC4AwAAAIiDhwAAAEiJ30iDxwBIid5IgcYAFAAASInaSIHCACgAAEG5AB8AAA=="
 call {vg_mlkem16_sample_prf_avx2}
-.base64 "QSHHSInfSIHHAE0AAEiJ3kiBxgAiAAA="
+.base64 "QSHHSInfSIHHAEUAAEiJ3kiBxgAaAAA="
 call {vg_mlkem16_cbd2_avx2}
-.base64 "SInfSIHHgE0AAEiJ3kiBxgAkAAA="
+.base64 "SInfSIHHgEUAAEiJ3kiBxgAcAAA="
 call {vg_mlkem16_cbd2_avx2}
-.base64 "SInfSIHHAE4AAEiJ3kiBxgAmAAA="
+.base64 "SInfSIHHAEYAAEiJ3kiBxgAeAAA="
 call {vg_mlkem16_cbd2_avx2}
 .base64 "RYX/"
 jne 220f
 jmp 221f
 220:
-.base64 "TInvSIPHAEiJ3kiBxgAQAABMifJIg8IASInZSIHBACIAAEmJ2EmBwOAEAABJidlJgcEAMAAA"
+.base64 "TInvSIPHAEiJ3kiBxgAIAABMifJIg8IASInZSIHBABoAAEmJ2EmBwOAEAABJidlJgcEAKAAA"
 call {vg_mlkem768_kpke_encrypt}
 221:
 .base64 "TInnSIPHAEiJ3kiBxgAEAAC5BAAAAA=="

@@ -122,8 +122,8 @@ open Decaps in
 def kemDecapsMatL (K : Kem16) (c : Callee4) : Prog isa :=
   .seq (.block pro) (.seq (K.L.kpkeDecAt c.mul (sc oM) (.rbp, 0) (.r14, 0) (sc K.oZ)) (.seq (Lanes.hashes K c.keccak)
     (.seq (.seq (seqR (Top16.cbdN K c.arith) 0 (2 * K.L.k + 1))
-      (K.L.kpkeEncAt c.mul (sc oCT16) (.rbp, K.L.dkLen) (.rbp, 384 * K.L.k) (sc K.oR) (sc oM) (sc K.oZ)))
-      (.seq (selectAt oCT16 K.L.ctLen) (.block topEpi)))))
+      (K.L.kpkeEncAt c.mul (sc K.oCT16) (.rbp, K.L.dkLen) (.rbp, 384 * K.L.k) (sc K.oR) (sc oM) (sc K.oZ)))
+      (.seq (selectAt K.oCT16 K.L.ctLen) (.block topEpi)))))
 
 /-- Decapsulation with the matrix given, of an implementation `c` with 16-bit polynomials: with its hashes side by side with AVX-512. -/
 def kemDecapsMatSel (K : Kem16) (c : Callee4) : Prog isa :=

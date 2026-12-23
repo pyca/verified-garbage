@@ -877,7 +877,7 @@ theorem dkZ_length (L : Kem) (σ : State) : (KPke.dkZ L.p (dcDk L σ)).length = 
   rw [List.length_append, hc] at this
   omega_using [this]
 
-theorem jgAt_hi (W : DcWfB K.L oCT16) (F : LnWf K) {σ : State} (hp : (decapsK K.L).pre σ) {s : State} (h : DM K.L σ s) :
+theorem jgAt_hi (W : DcWfB K.L K.oCT16) (F : LnWf K) {σ : State} (hp : (decapsK K.L).pre σ) {s : State} (h : DM K.L σ s) :
     WP isa (jgAt K K.oW) s (HI K 0 104 σ) := by
   have L₀ := h.dc.lay W hp
   have hdk : 768 * K.L.k + 96 = K.L.dkLen := rfl
@@ -890,7 +890,7 @@ theorem jgAt_hi (W : DcWfB K.L oCT16) (F : LnWf K) {σ : State} (hp : (decapsK K
     rw [slice_of h.dc.dk (show 768 * K.L.k + 64 + 32 ≤ K.L.dkLen by omega_using [hdk])] at j
     exact j
 
-theorem prf7jAt_hi (W : DcWfB K.L oCT16) {σ : State} (hp : (decapsK K.L).pre σ) {N n a : Nat} (hc : pjStep K N n a = true) {s : State}
+theorem prf7jAt_hi (W : DcWfB K.L K.oCT16) {σ : State} (hp : (decapsK K.L).pre σ) {N n a : Nat} (hc : pjStep K N n a = true) {s : State}
     (h : HI K N a σ s) : WP isa (prf7jAt N n (K.oPR + 128 * N) K.oW a) s (HI K (N + n) (a + 136) σ) := by
   have L₀ := h.dc.lay W hp
   simp only [pjStep, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at hc
@@ -911,10 +911,10 @@ theorem prf7jAt_hi (W : DcWfB K.L oCT16) {σ : State} (hp : (decapsK K.L).pre σ
       rw [hP.pa rbx_cs]; exact e
 
 /-- After the hashes: the inputs of the re-encryption, and its outputs of `PRF₂`. -/
-abbrev HO (W : DcWfB K.L oCT16) (σ s : State) : Prop :=
+abbrev HO (W : DcWfB K.L K.oCT16) (σ s : State) : Prop :=
   EncI W σ s ∧ ∀ i < 2 * K.L.k + 1, bytesAt s.mem (pa s (prfO K i)) 128 = prf 2 (dcG K.L σ).2 (BitVec.ofNat 8 i)
 
-theorem jRest_ok (P : Proof.Sha3.X86_64.Permutation) (W : DcWfB K.L oCT16) {σ : State} (hp : (decapsK K.L).pre σ) {a : Nat}
+theorem jRest_ok (P : Proof.Sha3.X86_64.Permutation) (W : DcWfB K.L K.oCT16) {σ : State} (hp : (decapsK K.L).pre σ) {a : Nat}
     (hc : restChk K a = true) {s : State} (h : HI K (2 * K.L.k + 1) a σ s) : WP isa (jRest K a P.callee) s (HO W σ) := by
   have L₀ := h.dc.lay W hp
   have hdk : 768 * K.L.k + 96 = K.L.dkLen := rfl
@@ -957,7 +957,7 @@ theorem jRest_ok (P : Proof.Sha3.X86_64.Permutation) (W : DcWfB K.L oCT16) {σ :
   · rw [hP.cs .r15 (by decide), h.r15]
   · rw [L₀.keepBytes hP.b (cP i hi)]; exact h.prf i hi
 
-theorem hashes_ok (P : Proof.Sha3.X86_64.Permutation) (W : DcWfB K.L oCT16) (F : LnWf K) {σ : State} (hp : (decapsK K.L).pre σ)
+theorem hashes_ok (P : Proof.Sha3.X86_64.Permutation) (W : DcWfB K.L K.oCT16) (F : LnWf K) {σ : State} (hp : (decapsK K.L).pre σ)
     {s : State} (h : DM K.L σ s) : WP isa (Lanes.hashes K P.callee) s (HO W σ) := by
   have p₁ := F.p₁
   have r := F.rest
@@ -974,7 +974,7 @@ theorem hashes_ok (P : Proof.Sha3.X86_64.Permutation) (W : DcWfB K.L oCT16) (F :
 
 /-! ## Constant time -/
 
-theorem jRest_trL (P : Proof.Sha3.X86_64.Permutation) (W : DcWfB K.L oCT16) {a : Nat} (hc : restChk K a = true) :
+theorem jRest_trL (P : Proof.Sha3.X86_64.Permutation) (W : DcWfB K.L K.oCT16) {a : Nat} (hc : restChk K a = true) :
     RelCT isa (LRel (dcR K.L) (dcW K.L)) (jRest K a P.callee) fun _ _ => True := by
   simp only [restChk, Bool.and_eq_true] at hc
   obtain ⟨hrate, hk, -, hsq, hna, hocs⟩ := hashChk_spec W.h₂
@@ -996,7 +996,7 @@ theorem prf7jAt_trL {N n a : Nat} (hc : pjStep K N n a = true) : RelCT isa (LRel
   obtain ⟨⟨⟨⟨⟨c, -⟩, -⟩, -⟩, -⟩, -, -, hn0, hn, hN⟩ := hc
   exact LRel.step (dcB_bases K.L) (prf7jAt_tr c hN hn0 hn) fun x Lx => WP.mono (prf7jAt_ok Lx c hN hn0 hn) fun _ h => ⟨_, h.1⟩
 
-theorem hashes_trL (P : Proof.Sha3.X86_64.Permutation) (W : DcWfB K.L oCT16) (F : LnWf K) :
+theorem hashes_trL (P : Proof.Sha3.X86_64.Permutation) (W : DcWfB K.L K.oCT16) (F : LnWf K) :
     RelCT isa (LRel (dcR K.L) (dcW K.L)) (Lanes.hashes K P.callee) fun _ _ => True := by
   have p₁ := F.p₁
   have r := F.rest
@@ -1023,7 +1023,7 @@ variable {K : Kem16}
 /-- The re-encryption, after its outputs of `PRF₂`. -/
 abbrev encL (K : Kem16) (c : Callee4) : Prog isa :=
   .seq (seqR (cbdN K c.arith) 0 (2 * K.L.k + 1))
-    (K.L.kpkeEncAt c.mul (sc oCT16) (.rbp, K.L.dkLen) (.rbp, 384 * K.L.k) (sc K.oR) (sc oM) (sc K.oZ))
+    (K.L.kpkeEncAt c.mul (sc K.oCT16) (.rbp, K.L.dkLen) (.rbp, 384 * K.L.k) (sc K.oR) (sc oM) (sc K.oZ))
 
 theorem ea16_of (F : DmWf K) {σ : State} (hm : dcMat K.L σ) {s : State} (h : HO F.toDcWfB σ s) :
     ∃ iters a, AOf K.L σ iters a ∧ Enc16.EA16 K (dcX F.toDcWfB σ) (.rbp, 384 * K.L.k) (.rbp, K.L.dkLen) a
@@ -1032,13 +1032,13 @@ theorem ea16_of (F : DmWf K) {σ : State} (hm : dcMat K.L σ) {s : State} (h : H
   exact ⟨iters, a, hs, h₀.i, h₀.r15, h₀.mat, h.2, fun _ h => absurd h (Nat.not_lt_zero _)⟩
 
 theorem encL_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : DmWf K) {σ : State} (hm : dcMat K.L σ) {s : State}
-    (h : HO F.toDcWfB σ s) : WP isa (encL K v.callee) s (SelM K.L σ) := by
+    (h : HO F.toDcWfB σ s) : WP isa (encL K v.callee) s (SelM K σ) := by
   obtain ⟨iters, a, hs, h₀⟩ := ea16_of F hm h
   refine WP.seq (WP.mono (seqR_ok (I := fun k => Enc16.EA16 K (dcX F.toDcWfB σ) (.rbp, 384 * K.L.k) (.rbp, K.L.dkLen) a
       (dcEk K.L σ) (dcM' K.L σ) (dcG K.L σ).2 k) (2 * K.L.k + 1) 0
     (fun k _ hk' s hs => WP.mono (Enc16.y_okA v.arith F.rest (by omega_using [hk']) hs) fun _ h => h.2) s h₀) fun s₁ h₁ => ?_)
   rw [Nat.zero_add] at h₁
-  exact WP.mono (Enc16.tail_okA hK (show Reg.rbp ∉ argRegs by decide) (show Reg.rbp ∉ argRegs by decide) (by decide) F.tlA h₁.toT)
+  exact WP.mono (Enc16.tail_okA hK (show Reg.rbp ∉ argRegs by decide) (show Reg.rbp ∉ argRegs by decide) (show (sc K.oCT16).1 ∈ calleeSaved from (by decide : Reg.rbx ∈ calleeSaved)) F.tlA h₁.toT)
     fun _ ⟨_, ho, h15, hct⟩ => ⟨iters, a, hs, ho.1, ho.2, h15, hct⟩
 
 theorem EA16.any {oc : Nat} {W : DcWfB K.L oc} {σ : State} {E Ap : Ptr} {a : Nat → Nat → Poly} {ek m r : List Byte} {n : Nat}
@@ -1046,7 +1046,7 @@ theorem EA16.any {oc : Nat} {W : DcWfB K.L oc} {σ : State} {E Ap : Ptr} {a : Na
   ⟨EIn.any h.i, h.r15, h.mat, h.prf, h.rr⟩
 
 theorem encL_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : DmWf K) :
-    RelCT isa (RM K.L (HO F.toDcWfB)) (encL K v.callee) (RM K.L (SelM K.L)) := by
+    RelCT isa (RM K.L (HO F.toDcWfB)) (encL K v.callee) (RM K.L (SelM K)) := by
   refine relInv (fun σ s _ hs => WP.mono (encL_ok v hK F hs.2 hs.1) fun _ h => ⟨h, hs.2⟩) ?_
   have ht := F.tlA
   simp only [Enc16.tailChkA, Bool.and_eq_true] at ht

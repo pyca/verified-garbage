@@ -184,9 +184,9 @@ vg_mlkem1024_encaps_h_body_avx2:
 	mov rdi, rbx
 	add rdi, 0
 	mov rsi, rbx
-	add rsi, 4096
+	add rsi, 2048
 	mov rdx, rbx
-	add rdx, 16896
+	add rdx, 14848
 	call {vg_mlkem16_sample_ntt4_avx2}
 	and r15d, eax
 	mov rdi, rbx
@@ -256,9 +256,9 @@ vg_mlkem1024_encaps_h_body_avx2:
 	mov rdi, rbx
 	add rdi, 0
 	mov rsi, rbx
-	add rsi, 6144
+	add rsi, 4096
 	mov rdx, rbx
-	add rdx, 16896
+	add rdx, 14848
 	call {vg_mlkem16_sample_ntt4_avx2}
 	and r15d, eax
 	mov rdi, rbx
@@ -328,9 +328,9 @@ vg_mlkem1024_encaps_h_body_avx2:
 	mov rdi, rbx
 	add rdi, 0
 	mov rsi, rbx
-	add rsi, 8192
+	add rsi, 6144
 	mov rdx, rbx
-	add rdx, 16896
+	add rdx, 14848
 	call {vg_mlkem16_sample_ntt4_avx2}
 	and r15d, eax
 	mov rdi, rbx
@@ -400,9 +400,9 @@ vg_mlkem1024_encaps_h_body_avx2:
 	mov rdi, rbx
 	add rdi, 0
 	mov rsi, rbx
-	add rsi, 10240
+	add rsi, 8192
 	mov rdx, rbx
-	add rdx, 16896
+	add rdx, 14848
 	call {vg_mlkem16_sample_ntt4_avx2}
 	and r15d, eax
 	test r15d, r15d
@@ -470,69 +470,69 @@ vg_mlkem1024_encaps_h_body_avx2:
 	mov esi, 136
 	xor edx, edx
 	mov rcx, rbx
-	add rcx, 25088
+	add rcx, 23040
 	mov r8d, 128
 	mov r9, rbx
 	add r9, 200
 	call {vg_keccak_squeeze_scratch}
-	call {vg_mlkem16_prf4_1_8_25216_528_avx2}
+	call {vg_mlkem16_prf4_1_8_23168_464_avx2}
 	mov rdi, rbx
-	add rdi, 25088
+	add rdi, 23040
+	mov rsi, rbx
+	add rsi, 10240
+	call {vg_mlkem16_cbd2_avx2}
+	mov rdi, rbx
+	add rdi, 23168
+	mov rsi, rbx
+	add rsi, 10752
+	call {vg_mlkem16_cbd2_avx2}
+	mov rdi, rbx
+	add rdi, 23296
+	mov rsi, rbx
+	add rsi, 11264
+	call {vg_mlkem16_cbd2_avx2}
+	mov rdi, rbx
+	add rdi, 23424
+	mov rsi, rbx
+	add rsi, 11776
+	call {vg_mlkem16_cbd2_avx2}
+	mov rdi, rbx
+	add rdi, 23552
 	mov rsi, rbx
 	add rsi, 12288
 	call {vg_mlkem16_cbd2_avx2}
 	mov rdi, rbx
-	add rdi, 25216
+	add rdi, 23680
 	mov rsi, rbx
 	add rsi, 12800
 	call {vg_mlkem16_cbd2_avx2}
 	mov rdi, rbx
-	add rdi, 25344
+	add rdi, 23808
 	mov rsi, rbx
 	add rsi, 13312
 	call {vg_mlkem16_cbd2_avx2}
 	mov rdi, rbx
-	add rdi, 25472
+	add rdi, 23936
 	mov rsi, rbx
 	add rsi, 13824
 	call {vg_mlkem16_cbd2_avx2}
 	mov rdi, rbx
-	add rdi, 25600
+	add rdi, 24064
 	mov rsi, rbx
 	add rsi, 14336
-	call {vg_mlkem16_cbd2_avx2}
-	mov rdi, rbx
-	add rdi, 25728
-	mov rsi, rbx
-	add rsi, 14848
-	call {vg_mlkem16_cbd2_avx2}
-	mov rdi, rbx
-	add rdi, 25856
-	mov rsi, rbx
-	add rsi, 15360
-	call {vg_mlkem16_cbd2_avx2}
-	mov rdi, rbx
-	add rdi, 25984
-	mov rsi, rbx
-	add rsi, 15872
-	call {vg_mlkem16_cbd2_avx2}
-	mov rdi, rbx
-	add rdi, 26112
-	mov rsi, rbx
-	add rsi, 16384
 	call {vg_mlkem16_cbd2_avx2}
 	mov rdi, r13
 	add rdi, 0
 	mov rsi, rbx
-	add rsi, 4096
+	add rsi, 2048
 	mov rdx, r14
 	add rdx, 0
 	mov rcx, rbx
-	add rcx, 12288
+	add rcx, 10240
 	mov r8, rbx
 	add r8, 1248
 	mov r9, rbx
-	add r9, 16896
+	add r9, 14848
 	call {vg_mlkem1024_kpke_encrypt}
 220:
 	mov rdi, r12
