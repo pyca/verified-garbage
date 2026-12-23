@@ -176,7 +176,7 @@ open VG.Spec.Gcm (Block)
 theorem streamAadEntry_ok {N : Nat} {s : State} (hp : (Proof.AesGcm.streamAadX86_64 N).pre s)
     (hN : 176 ≤ N := by decide) :
     WP isa (.block (save .r9 ++ ([.mov .r15 (.reg .r9), .mov .r14 (.reg .rsi), .mov .r13 (.reg .rdi),
-        .mov .r12 (.reg .rcx), .mov .rbp (.reg .r8), .mov .rbx (.reg .rdx), .alu .and .rbx (imm 15)] : List Instr))) s
+        .mov .r12 (.reg .rcx), .mov .rbx (.reg .r8), .mov .r8 (.reg .rdx), .alu .and .r8 (imm 15)] : List Instr))) s
       fun s₂ => ∃ H, AbsIn (s.gpr .rdi) (s.gpr .rsi) (s.gpr .r9) (s.gpr .rsp) 16 H
         (List.replicate ((s.gpr .rdx).toNat % 16) 0) (s.gpr .rcx) (s.gpr .r8).toNat s₂ N := by
   simp only [Proof.AesGcm.streamAadX86_64, Proof.AesGcm.stk, Proof.AesGcm.ret] at hp
@@ -185,10 +185,10 @@ theorem streamAadEntry_ok {N : Nat} {s : State} (hp : (Proof.AesGcm.streamAadX86
   obtain ⟨s₁, run₁, hg₁, hrd₁, hwr₁, -, -⟩ := save_ok s .r9 rfl pW hN
   obtain ⟨s₂, run₂, h15, h14, h13, h12, hbp, hbx, hg₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa
       [.mov .r15 (.reg .r9), .mov .r14 (.reg .rsi), .mov .r13 (.reg .rdi), .mov .r12 (.reg .rcx),
-        .mov .rbp (.reg .r8), .mov .rbx (.reg .rdx), .alu .and .rbx (imm 15)] s₁ = some s₂ ∧
+        .mov .rbx (.reg .r8), .mov .r8 (.reg .rdx), .alu .and .r8 (imm 15)] s₁ = some s₂ ∧
       s₂.gpr .r15 = s.gpr .r9 ∧ s₂.gpr .r14 = s.gpr .rsi ∧ s₂.gpr .r13 = s.gpr .rdi ∧ s₂.gpr .r12 = s.gpr .rcx ∧
-      s₂.gpr .rbp = BitVec.ofNat 64 (s.gpr .r8).toNat ∧
-      s₂.gpr .rbx = BitVec.ofNat 64 ((List.replicate ((s.gpr .rdx).toNat % 16) (0 : Byte)).length % 16) ∧
+      s₂.gpr .rbx = BitVec.ofNat 64 (s.gpr .r8).toNat ∧
+      s₂.gpr .r8 = BitVec.ofNat 64 ((List.replicate ((s.gpr .rdx).toNat % 16) (0 : Byte)).length % 16) ∧
       s₂.gpr .rsp = s.gpr .rsp ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
     have hand := and15 (s.gpr .rdx)
     rw [imm_eq (by decide)] at hand
@@ -269,7 +269,7 @@ open VG.Spec.Gcm (Block)
 theorem streamInitEntry_ok {N : Nat} {s : State} (hp : (Proof.AesGcm.streamInitX86_64 N).pre s)
     (hN : 176 ≤ N := by decide) :
     WP isa (.block (save .r8 ++ ([.mov .r15 (.reg .r8), .mov .r14 (.reg .rcx), .mov .r13 (.reg .rdi),
-        .mov .r12 (.reg .rsi), .mov .rbp (.reg .rdx)] : List Instr))) s
+        .mov .r12 (.reg .rsi), .mov .rbx (.reg .rdx)] : List Instr))) s
       fun s₂ => ∃ H, J0In (s.gpr .rdi) (s.gpr .rcx) (s.gpr .r8) (s.gpr .rsp) H (s.gpr .rsi) (s.gpr .rdx).toNat s₂ N := by
   simp only [Proof.AesGcm.streamInitX86_64, Proof.AesGcm.stk, Proof.AesGcm.ret] at hp
   obtain ⟨hrd, hwr, -, -, d_ns, d_nw, -, -, -, -, k_n, -, -, -, wn, -, -⟩ := hp
@@ -277,9 +277,9 @@ theorem streamInitEntry_ok {N : Nat} {s : State} (hp : (Proof.AesGcm.streamInitX
   obtain ⟨s₁, run₁, hg₁, hrd₁, hwr₁, -, -⟩ := save_ok s .r8 rfl pW hN
   obtain ⟨s₂, run₂, h15, h14, h13, h12, hbp, hg₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa
       [.mov .r15 (.reg .r8), .mov .r14 (.reg .rcx), .mov .r13 (.reg .rdi), .mov .r12 (.reg .rsi),
-        .mov .rbp (.reg .rdx)] s₁ = some s₂ ∧
+        .mov .rbx (.reg .rdx)] s₁ = some s₂ ∧
       s₂.gpr .r15 = s.gpr .r8 ∧ s₂.gpr .r14 = s.gpr .rcx ∧ s₂.gpr .r13 = s.gpr .rdi ∧ s₂.gpr .r12 = s.gpr .rsi ∧
-      s₂.gpr .rbp = BitVec.ofNat 64 (s.gpr .rdx).toNat ∧ s₂.gpr .rsp = s.gpr .rsp ∧ s₂.rd = s₁.rd ∧
+      s₂.gpr .rbx = BitVec.ofNat 64 (s.gpr .rdx).toNat ∧ s₂.gpr .rsp = s.gpr .rsp ∧ s₂.rd = s₁.rd ∧
       s₂.wr = s₁.wr := by
     refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, hg₁]
@@ -590,9 +590,9 @@ theorem streamAad_run (v : GcmImpl) {N gs : Nat} [G : GhFits v N gs] {s : State}
   obtain ⟨s₁, run₁, hg₁, hrd₁, hwr₁, hsv₁, f₁⟩ := save_ok s .r9 hW pW (by omega_using [hN])
   obtain ⟨s₂, run₂, h15, h14, h13, h12, hbp, hbx, hg₂, hm₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa
       [.mov .r15 (.reg .r9), .mov .r14 (.reg .rsi), .mov .r13 (.reg .rdi), .mov .r12 (.reg .rcx),
-        .mov .rbp (.reg .r8), .mov .rbx (.reg .rdx), .alu .and .rbx (imm 15)] s₁ = some s₂ ∧
+        .mov .rbx (.reg .r8), .mov .r8 (.reg .rdx), .alu .and .r8 (imm 15)] s₁ = some s₂ ∧
       s₂.gpr .r15 = W ∧ s₂.gpr .r14 = St ∧ s₂.gpr .r13 = Ctx ∧ s₂.gpr .r12 = D ∧
-      s₂.gpr .rbp = BitVec.ofNat 64 n ∧ s₂.gpr .rbx = BitVec.ofNat 64 (x.length % 16) ∧
+      s₂.gpr .rbx = BitVec.ofNat 64 n ∧ s₂.gpr .r8 = BitVec.ofNat 64 (x.length % 16) ∧
       s₂.gpr .rsp = SP ∧ s₂.mem = s₁.mem ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
     have hand := and15 (s.gpr .rdx)
     rw [imm_eq (by decide)] at hand
@@ -743,9 +743,9 @@ theorem streamInit_wp (v : GcmImpl) {N gs : Nat} [G : GhFits v N gs] {s : State}
   obtain ⟨s₁, run₁, hg₁, hrd₁, hwr₁, hsv₁, f₁⟩ := save_ok s .r8 hW pW (by omega_using [hN])
   obtain ⟨s₂, run₂, h15, h14, h13, h12, hbp, hg₂, hm₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa
       [.mov .r15 (.reg .r8), .mov .r14 (.reg .rcx), .mov .r13 (.reg .rdi), .mov .r12 (.reg .rsi),
-        .mov .rbp (.reg .rdx)] s₁ = some s₂ ∧
+        .mov .rbx (.reg .rdx)] s₁ = some s₂ ∧
       s₂.gpr .r15 = W ∧ s₂.gpr .r14 = St ∧ s₂.gpr .r13 = Ctx ∧ s₂.gpr .r12 = Np ∧
-      s₂.gpr .rbp = BitVec.ofNat 64 n ∧ s₂.gpr .rsp = SP ∧ s₂.mem = s₁.mem ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
+      s₂.gpr .rbx = BitVec.ofNat 64 n ∧ s₂.gpr .rsp = SP ∧ s₂.mem = s₁.mem ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
     refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, hg₁, hW]
     · simp [gpr_setReg, hg₁, hSt]

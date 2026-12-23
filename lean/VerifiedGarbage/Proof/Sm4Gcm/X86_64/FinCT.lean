@@ -98,10 +98,10 @@ theorem finTag_ok {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env Ctx S
   have r₂ := he.perm.wR (show 184 + 8 ≤ 768 by decide)
   generalize hH : blockAt s.mem (Ctx + BitVec.ofNat 64 240) = H
   obtain ⟨s₁, run₁, hbx₁, hax₁, hzf₁, hg₁, hm₁, hrd₁, hwr₁⟩ : ∃ s₁, runBlock isa
-      [.mov .rbx (.mem (at_ .r15 tlenO)), .mov .rax (.mem (at_ .r15 alenO)), .alu .test .rbx (.reg .rbx)] s =
+      [.mov .r8 (.mem (at_ .r15 tlenO)), .mov .rax (.mem (at_ .r15 alenO)), .alu .test .r8 (.reg .r8)] s =
         some s₁ ∧
-      s₁.gpr .rbx = tL ∧ s₁.gpr .rax = aL ∧ s₁.zf = some (decide (tL.toNat = 0)) ∧
-      (∀ r, r ≠ .rbx → r ≠ .rax → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
+      s₁.gpr .r8 = tL ∧ s₁.gpr .rax = aL ∧ s₁.zf = some (decide (tL.toNat = 0)) ∧
+      (∀ r, r ≠ .r8 → r ≠ .rax → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by xrun [h15, r₁, r₂], ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, hT]
     · simp [gpr_setReg, hA]
@@ -116,12 +116,12 @@ theorem finTag_ok {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env Ctx S
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide)) hrd₁ hwr₁
   -- `rbx`: the length of the buffered input, modulo 16.
-  refine WP.seq (WP.mono (Q := fun (s₂ : State) => Env Ctx St W SP s₂ 768 ∧ s₂.gpr .rbx = (if tL = 0 then aL else tL) ∧
+  refine WP.seq (WP.mono (Q := fun (s₂ : State) => Env Ctx St W SP s₂ 768 ∧ s₂.gpr .r8 = (if tL = 0 then aL else tL) ∧
       s₂.mem = s.mem) (WP.ite (decide (tL.toNat = 0)) (eval_e hzf₁) (fun ht => ?_) (fun hf => ?_)) fun s₂ h₂ => ?_)
   · have h0 : tL = 0 := by
       have : tL.toNat = 0 := by simpa using ht
       exact BitVec.eq_of_toNat_eq (by simpa using this)
-    refine WP.run (Q := fun s₂ => s₂ = s₁.setReg .rbx (s₁.gpr .rax)) ⟨_, by xrun [], rfl⟩ fun s₂ e => ?_
+    refine WP.run (Q := fun s₂ => s₂ = s₁.setReg .r8 (s₁.gpr .rax)) ⟨_, by xrun [], rfl⟩ fun s₂ e => ?_
     subst e
     exact ⟨he₁.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -130,8 +130,8 @@ theorem finTag_ok {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env Ctx S
   · have h0 : tL ≠ 0 := fun e => by subst e; simp at hf
     exact WP.block_nil ⟨he₁, by simp only [hbx₁, h0, ↓reduceIte], hm₁⟩
   obtain ⟨he₂, hbx₂, hm₂⟩ := h₂
-  obtain ⟨s₃, run₃, hbx₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ s₃, runBlock isa [.alu .and .rbx (imm 15)] s₂ = some s₃ ∧
-      s₃.gpr .rbx = BitVec.ofNat 64 (x.length % 16) ∧ (∀ r, r ≠ .rbx → s₃.gpr r = s₂.gpr r) ∧
+  obtain ⟨s₃, run₃, hbx₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ s₃, runBlock isa [.alu .and .r8 (imm 15)] s₂ = some s₃ ∧
+      s₃.gpr .r8 = BitVec.ofNat 64 (x.length % 16) ∧ (∀ r, r ≠ .r8 → s₃.gpr r = s₂.gpr r) ∧
       s₃.mem = s₂.mem ∧ s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
     have hand := and15 (if tL = 0 then aL else tL)
     rw [imm_eq (by decide)] at hand
@@ -164,9 +164,9 @@ theorem finTag_ok {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env Ctx S
       (by decide), hT]
   have r₃ := he₄.perm.wR (show 184 + 8 ≤ 768 by decide)
   have r₄ := he₄.perm.wR (show 192 + 8 ≤ 768 by decide)
-  obtain ⟨s₅, run₅, hbx₅, hbp₅, hg₅, hm₅, hrd₅, hwr₅⟩ : ∃ s₅, runBlock isa [.mov .rbx (.mem (at_ .r15 alenO)),
+  obtain ⟨s₅, run₅, hbx₅, hbp₅, hg₅, hm₅, hrd₅, hwr₅⟩ : ∃ s₅, runBlock isa [.mov .r8 (.mem (at_ .r15 alenO)),
       .mov .r12 (.mem (at_ .r15 tlenO))] s₄ = some s₅ ∧
-      s₅.gpr .rbx = aL ∧ s₅.gpr .r12 = tL ∧ (∀ r, r ≠ .rbx → r ≠ .r12 → s₅.gpr r = s₄.gpr r) ∧
+      s₅.gpr .r8 = aL ∧ s₅.gpr .r12 = tL ∧ (∀ r, r ≠ .r8 → r ≠ .r12 → s₅.gpr r = s₄.gpr r) ∧
       s₅.mem = s₄.mem ∧ s₅.rd = s₄.rd ∧ s₅.wr = s₄.wr := by
     refine ⟨_, by xrun [he₄.r15, r₃, r₄], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, hA₄]
@@ -498,10 +498,10 @@ theorem verifyCheck_ok {t : Nat} {s : State} (he : Env Ctx St W SP s 768)
     {aL tL : BitVec 64} (hA : s.mem.readW (W + BitVec.ofNat 64 184) 64 = aL)
     (hT : s.mem.readW (W + BitVec.ofNat 64 192) 64 = tL)
     (htl : s.mem.readW (W + BitVec.ofNat 64 224) 64 = BitVec.ofNat 64 t)
-    (hbx : s.gpr .rbx = BitVec.ofNat 64 t) (h1 : 1 ≤ t) (h16 : t ≤ 16) {Tp : Addr} (hsi : s.gpr .rsi = Tp)
+    (hbx : s.gpr .r8 = BitVec.ofNat 64 t) (h1 : 1 ≤ t) (h16 : t ≤ 16) {Tp : Addr} (hsi : s.gpr .rsi = Tp)
     (hTr : Covers [⟨Tp, t⟩] (s.rd ++ s.wr)) (dTW : (⟨Tp, t⟩ : Region).Disjoint ⟨W, 768⟩) {x : List Byte}
     (hx : x.length % 16 = (if tL = 0 then aL.toNat else tL.toNat) % 16) :
-    WP isa (.seq recv (.seq (finTag v.callees 0) (.seq (.block [.mov .rbx (.mem (at_ .r15 tlO))]) (cmp 0)))) s
+    WP isa (.seq (recv .r8) (.seq (finTag v.callees 0) (.seq (.block [.mov .r8 (.mem (at_ .r15 tlO))]) (cmp 0 .r8)))) s
       fun s' => Env Ctx St W SP s' 768 ∧ Frame (verFrame St W SP) s.mem s'.mem ∧
         (Absorbed s.mem (St + BitVec.ofNat 64 16) (St + BitVec.ofNat 64 32) (blockAt s.mem (Ctx + BitVec.ofNat 64 240)) x →
           s'.gpr .rax = (if (tagOf s.mem Ctx St aL tL x).take t = bytesAt s.mem Tp t then 1 else 0)) := by
@@ -534,8 +534,8 @@ theorem verifyCheck_ok {t : Nat} {s : State} (he : Env Ctx St W SP s 768)
       s₂.mem.readW (W + BitVec.ofNat 64 d) 64 = s₁.mem.readW (W + BitVec.ofNat 64 d) 64 :=
     fun d h₁ h₂ => f₂.readW (r := ⟨W + BitVec.ofNat 64 d, 8⟩) (Region.contains_self _ _) (dT d 8 h₁ h₂) (by decide)
   obtain r₂ := he₂.perm.wR (show 224 + 8 ≤ 768 by decide)
-  obtain ⟨s₃, run₃, hbx₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ s₃, runBlock isa [.mov .rbx (.mem (at_ .r15 tlO))] s₂ = some s₃ ∧
-      s₃.gpr .rbx = BitVec.ofNat 64 t ∧ (∀ r, r ≠ .rbx → s₃.gpr r = s₂.gpr r) ∧ s₃.mem = s₂.mem ∧
+  obtain ⟨s₃, run₃, hbx₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ s₃, runBlock isa [.mov .r8 (.mem (at_ .r15 tlO))] s₂ = some s₃ ∧
+      s₃.gpr .r8 = BitVec.ofNat 64 t ∧ (∀ r, r ≠ .r8 → s₃.gpr r = s₂.gpr r) ∧ s₃.mem = s₂.mem ∧
       s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
     refine ⟨_, by xrun [he₂.r15, r₂], ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, rd₂ 224 (by decide) (by decide), rd₁ 224 (by decide), htl]
@@ -588,7 +588,7 @@ structure VerEntry (s₀ : State) (Ctx St W SP : Addr) (s : State) : Prop where
   alen : s.mem.readW (W + BitVec.ofNat 64 184) 64 = s₀.gpr .rdx
   tlen : s.mem.readW (W + BitVec.ofNat 64 192) 64 = s₀.gpr .rcx
   tl : s.mem.readW (W + BitVec.ofNat 64 224) 64 = s₀.gpr .r9
-  rbx : s.gpr .rbx = s₀.gpr .r9
+  rbx : s.gpr .r8 = s₀.gpr .r9
   rsi : s.gpr .rsi = s₀.gpr .r8
   saved : SavedAt s.mem W s₀
   frame : Frame [savedR W, slotsR W, ⟨W + BitVec.ofNat 64 224, 8⟩] s₀.mem s.mem
@@ -600,7 +600,7 @@ theorem verifyEntry_ok {s : State} {Ctx St W SP : Addr} (L : Lay4 Ctx St W SP 76
     (hSt : s.gpr .rsi = St) (hSP : s.gpr .rsp = SP) (hW : s.mem.readW (SP + BitVec.ofNat 64 8) 64 = W)
     (ha : InRegions (s.rd ++ s.wr) (SP + BitVec.ofNat 64 8) 8) (hperm : Perm Ctx St W s 768) :
     WP isa (.block (([.mov .rax (.mem (at_ .rsp 8))] : List Instr) ++ finEntry .rax ++
-      ([.mov .rbx (.reg .r9), .store (at_ .r15 tlO) .rbx, .mov .rsi (.reg .r8)] : List Instr))) s
+      ([.mov .rsi (.reg .r8), .mov .r8 (.reg .r9), .store (at_ .r15 tlO) .r8] : List Instr))) s
       (VerEntry s Ctx St W SP) := by
   obtain ⟨s₀, run₀, hax₀, hg₀, hm₀, hrd₀, hwr₀⟩ : ∃ s₀', runBlock isa [.mov .rax (.mem (at_ .rsp 8))] s = some s₀' ∧
       s₀'.gpr .rax = W ∧ (∀ r, r ≠ .rax → s₀'.gpr r = s.gpr r) ∧ s₀'.mem = s.mem ∧ s₀'.rd = s.rd ∧ s₀'.wr = s.wr := by
@@ -613,9 +613,9 @@ theorem verifyEntry_ok {s : State} {Ctx St W SP : Addr} (L : Lay4 Ctx St W SP 76
         simp only [VG.Impl.AesGcm.X86_64.saved, List.mem_cons, List.not_mem_nil, or_false] at hp
         rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact hg₀ _ (by decide)) fun s₁ he => ?_⟩))
   obtain w₁ := he.env.perm.wW (show 224 + 8 ≤ 768 by decide)
-  obtain ⟨s₂, run₂, hbx₂, hsi₂, hg₂, hm₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa [.mov .rbx (.reg .r9),
-      .store (at_ .r15 tlO) .rbx, .mov .rsi (.reg .r8)] s₁ = some s₂ ∧ s₂.gpr .rbx = s.gpr .r9 ∧
-      s₂.gpr .rsi = s.gpr .r8 ∧ (∀ r, r ≠ .rbx → r ≠ .rsi → s₂.gpr r = s₁.gpr r) ∧
+  obtain ⟨s₂, run₂, hbx₂, hsi₂, hg₂, hm₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa [.mov .rsi (.reg .r8),
+      .mov .r8 (.reg .r9), .store (at_ .r15 tlO) .r8] s₁ = some s₂ ∧ s₂.gpr .r8 = s.gpr .r9 ∧
+      s₂.gpr .rsi = s.gpr .r8 ∧ (∀ r, r ≠ .r8 → r ≠ .rsi → s₂.gpr r = s₁.gpr r) ∧
       s₂.mem = s₁.mem.writeW (W + BitVec.ofNat 64 224) (s.gpr .r9) ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
     refine ⟨_, by xrun [he.env.r15, w₁], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, he.r9]
@@ -700,7 +700,7 @@ theorem streamVerify_run (v : GcmImpl) {s : State} (hp : Proof.Sm4Gcm.streamVeri
   generalize ht : tl.toNat = t at *
   have htl₃ : s₃.mem.readW (W + BitVec.ofNat 64 224) 64 = BitVec.ofNat 64 t := by
     rw [k₃.mem, he.tl, htl, ← ht, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  have hbx₃ : s₃.gpr .rbx = BitVec.ofNat 64 t := by
+  have hbx₃ : s₃.gpr .r8 = BitVec.ofNat 64 t := by
     rw [k₃.gpr _ (by decide), he.rbx, htl, ← ht, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   have hsi₃ : s₃.gpr .rsi = Tp := by rw [k₃.gpr _ (by decide), he.rsi, hTp]
   have hA₃ : s₃.mem.readW (W + BitVec.ofNat 64 184) 64 = s.gpr .rdx := by rw [k₃.mem]; exact he.alen
@@ -913,7 +913,7 @@ include L
 
 /-- What `verify` has before checking a received tag of length `t` at `Tp`. -/
 def VerT (aL tL : BitVec 64) (t : Nat) (Tp : Addr) (s : State) : Prop :=
-  VerS Ctx St W SP aL tL (BitVec.ofNat 64 t) s ∧ s.gpr .rbx = BitVec.ofNat 64 t ∧ s.gpr .rsi = Tp ∧
+  VerS Ctx St W SP aL tL (BitVec.ofNat 64 t) s ∧ s.gpr .r8 = BitVec.ofNat 64 t ∧ s.gpr .rsi = Tp ∧
     Covers [⟨Tp, t⟩] (s.rd ++ s.wr)
 
 omit L in
@@ -930,12 +930,12 @@ theorem verifyCheck_rel {t : Nat} (h1 : 1 ≤ t) (h16 : t ≤ 16) {aL tL : BitVe
     (dTW : (⟨Tp, t⟩ : Region).Disjoint ⟨W, 768⟩) :
     RelCT isa (fun s₁ s₂ => VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) aL tL t Tp s₁ ∧
         VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) aL tL t Tp s₂)
-      (.seq recv (.seq (finTag v.callees 0) (.seq (.block [.mov .rbx (.mem (at_ .r15 tlO))]) (cmp 0))))
+      (.seq (recv .r8) (.seq (finTag v.callees 0) (.seq (.block [.mov .r8 (.mem (at_ .r15 tlO))]) (cmp 0 .r8))))
       fun _ _ => True := by
   have La := L.lay
   -- `recv` keeps the lengths.
   have hR : ∀ s, VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) aL tL t Tp s →
-      WP isa recv s (VerS Ctx St W SP aL tL (BitVec.ofNat 64 t)) := fun s ⟨⟨h, ht⟩, hbx, hsi, hTr⟩ =>
+      WP isa (recv .r8) s (VerS Ctx St W SP aL tL (BitVec.ofNat 64 t)) := fun s ⟨⟨h, ht⟩, hbx, hsi, hTr⟩ =>
     WP.mono (recv_ok h.1 hbx h1 h16 hsi hTr (dTW.sub_right (Lay.wSub (by decide)))) fun s' ⟨he', _, f, _⟩ => by
       have d : ∀ d, 176 ≤ d → d + 8 ≤ 256 → ∀ r ∈ [(⟨W + BitVec.ofNat 64 256, 16⟩ : Region)],
           (⟨W + BitVec.ofNat 64 d, 8⟩ : Region).Disjoint r := fun d h₁ h₂ r hr => by
@@ -945,7 +945,7 @@ theorem verifyCheck_rel {t : Nat} (h1 : 1 ≤ t) (h16 : t ≤ 16) {aL tL : BitVe
         by rw [f.readW (r := ⟨_, 8⟩) (Region.contains_self _ _) (d 192 (by decide) (by decide)) (by decide), h.2.2]⟩,
         by rw [f.readW (r := ⟨_, 8⟩) (Region.contains_self _ _) (d 224 (by decide) (by decide)) (by decide), ht]⟩
   have a := rel_wp (rel_taint (P := fun s₁ s₂ => VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) aL tL t Tp s₁ ∧
-      VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) aL tL t Tp s₂) ([.rbx, .rsi] ++ [.r13, .r14, .r15, .rsp])
+      VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) aL tL t Tp s₂) ([.r8, .rsi] ++ [.r13, .r14, .r15, .rsp])
       (fun _ _ h => EnvAgree.regs ⟨h.1.1.1.1, h.2.1.1.1, fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
@@ -972,11 +972,11 @@ theorem verifyCheck_rel {t : Nat} (h1 : 1 ≤ t) (h16 : t ≤ 16) {aL tL : BitVe
     (fun _ _ h => h.2) hT hT
   -- The tag length, and the comparison.
   have hL : ∀ s, (Env Ctx St W SP s 768 ∧ s.mem.readW (W + BitVec.ofNat 64 224) 64 = BitVec.ofNat 64 t) →
-      WP isa (.block [.mov .rbx (.mem (at_ .r15 tlO))]) s fun s' => Env Ctx St W SP s' 768 ∧
-        s'.gpr .rbx = BitVec.ofNat 64 t := fun s ⟨he, ht⟩ => by
+      WP isa (.block [.mov .r8 (.mem (at_ .r15 tlO))]) s fun s' => Env Ctx St W SP s' 768 ∧
+        s'.gpr .r8 = BitVec.ofNat 64 t := fun s ⟨he, ht⟩ => by
     have r₁ := he.perm.wR (show 224 + 8 ≤ 768 by decide)
-    obtain ⟨s₁, run₁, hbx, hg, hrd, hwr⟩ : ∃ s₁, runBlock isa [.mov .rbx (.mem (at_ .r15 tlO))] s = some s₁ ∧
-        s₁.gpr .rbx = BitVec.ofNat 64 t ∧ (∀ r, r ≠ .rbx → s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
+    obtain ⟨s₁, run₁, hbx, hg, hrd, hwr⟩ : ∃ s₁, runBlock isa [.mov .r8 (.mem (at_ .r15 tlO))] s = some s₁ ∧
+        s₁.gpr .r8 = BitVec.ofNat 64 t ∧ (∀ r, r ≠ .r8 → s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
       refine ⟨_, by xrun [he.r15, r₁], ?_, ?_, ?_, ?_⟩
       · simp [gpr_setReg, ht]
       · intro r a; simp [gpr_setReg, a]
@@ -988,8 +988,8 @@ theorem verifyCheck_rel {t : Nat} (h1 : 1 ≤ t) (h16 : t ≤ 16) {aL tL : BitVe
       s₁.mem.readW (W + BitVec.ofNat 64 224) 64 = BitVec.ofNat 64 t) ∧ (Env Ctx St W SP s₂ 768 ∧
       s₂.mem.readW (W + BitVec.ofNat 64 224) 64 = BitVec.ofNat 64 t)) [.r13, .r14, .r15, .rsp]
       (fun _ _ h => env_agree h.2.1.1 h.2.2.1) ⟨_, by taint_decide⟩) (fun _ _ h => h.2) hL hL
-  have d := rel_taint (P := fun s₁ s₂ => True ∧ (Env Ctx St W SP s₁ 768 ∧ s₁.gpr .rbx = BitVec.ofNat 64 t) ∧
-      (Env Ctx St W SP s₂ 768 ∧ s₂.gpr .rbx = BitVec.ofNat 64 t)) (c := cmp 0) ([.rbx] ++ [.r13, .r14, .r15, .rsp])
+  have d := rel_taint (P := fun s₁ s₂ => True ∧ (Env Ctx St W SP s₁ 768 ∧ s₁.gpr .r8 = BitVec.ofNat 64 t) ∧
+      (Env Ctx St W SP s₂ 768 ∧ s₂.gpr .r8 = BitVec.ofNat 64 t)) (c := cmp 0 .r8) ([.r8] ++ [.r13, .r14, .r15, .rsp])
     (fun _ _ h => EnvAgree.regs ⟨h.2.1.1, h.2.2.1, fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [h.2.1.2, h.2.2.2]⟩) ⟨_, by taint_decide⟩
   exact RelCT.seq a (RelCT.seq b (RelCT.seq c d))
@@ -1007,13 +1007,13 @@ theorem streamVerify_rel (v : GcmImpl) {s₀ s₀' : State} (hp : Proof.Sm4Gcm.s
       s₀'.mem.readW (s₀'.gpr .rsp + BitVec.ofNat 64 8) 64 := q₈
   -- What the entry leaves in each run.
   let I : State → State → Prop := fun s₀ s => VerS (s₀.gpr .rdi) (s₀.gpr .rsi) (stackArg s₀ 0) (s₀.gpr .rsp)
-      (s₀.gpr .rdx) (s₀.gpr .rcx) (s₀.gpr .r9) s ∧ s.gpr .rbx = s₀.gpr .r9 ∧
+      (s₀.gpr .rdx) (s₀.gpr .rcx) (s₀.gpr .r9) s ∧ s.gpr .r8 = s₀.gpr .r9 ∧
     s.gpr .rsi = s₀.gpr .r8 ∧ Covers [⟨s₀.gpr .r8, (s₀.gpr .r9).toNat⟩] (s.rd ++ s.wr)
   have hE : ∀ {s : State}, Lay4 (s.gpr .rdi) (s.gpr .rsi) (stackArg s 0) (s.gpr .rsp) 768 →
       Perm (s.gpr .rdi) (s.gpr .rsi) (stackArg s 0) s 768 → InRegions (s.rd ++ s.wr) (s.gpr .rsp + BitVec.ofNat 64 8) 8 →
       Covers [⟨s.gpr .r8, (s.gpr .r9).toNat⟩] (s.rd ++ s.wr) →
       WP isa (.block (([.mov .rax (.mem (at_ .rsp 8))] : List Instr) ++ (finEntry .rax ++
-        ([.mov .rbx (.reg .r9), .store (at_ .r15 tlO) .rbx, .mov .rsi (.reg .r8)] : List Instr)))) s (I s) :=
+        ([.mov .rsi (.reg .r8), .mov .r8 (.reg .r9), .store (at_ .r15 tlO) .r8] : List Instr)))) s (I s) :=
     fun L hperm ha hTr => by
       rw [← List.append_assoc]
       exact WP.mono (verifyEntry_ok L rfl rfl rfl rfl ha hperm) fun _ e =>
@@ -1047,7 +1047,7 @@ theorem streamVerify_rel (v : GcmImpl) {s₀ s₀' : State} (hp : Proof.Sm4Gcm.s
   have a := rel_wp (rel_regs (P := fun s₁ s₂ => True ∧
       VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) (s₀.gpr .rdx) (s₀.gpr .rcx) t Tp s₁ ∧
       VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) (s₀.gpr .rdx) (s₀.gpr .rcx) t Tp s₂)
-      ([.rbx] ++ [.r13, .r14, .r15, .rsp]) [] true (fun _ _ h => EnvAgree.regs ⟨h.2.1.1.1.1, h.2.2.1.1.1,
+      ([.r8] ++ [.r13, .r14, .r15, .rsp]) [] true (fun _ _ h => EnvAgree.regs ⟨h.2.1.1.1.1, h.2.2.1.1.1,
         fun r hr => by simp only [List.mem_singleton] at hr; subst hr; rw [h.2.1.2.1, h.2.2.2.1]⟩) ⟨_, by taint_decide⟩)
     (fun _ _ h => h.2) hK hK
   refine RelCT.seq a (rel_ite_e (fun _ _ h => (h.1.2 rfl).2.1) ?_ ?_)
@@ -1062,7 +1062,7 @@ theorem streamVerify_rel (v : GcmImpl) {s₀ s₀' : State} (hp : Proof.Sm4Gcm.s
       simp only [Spec.Gcm.tagLenOk, Bool.and_eq_true, decide_eq_true_eq] at hok
       omega_using [hok]
     have hc : ∀ s, VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) (s₀.gpr .rdx) (s₀.gpr .rcx) t Tp s →
-        WP isa (.seq recv (.seq (finTag v.callees 0) (.seq (.block [.mov .rbx (.mem (at_ .r15 tlO))]) (cmp 0)))) s
+        WP isa (.seq (recv .r8) (.seq (finTag v.callees 0) (.seq (.block [.mov .r8 (.mem (at_ .r15 tlO))]) (cmp 0 .r8)))) s
           (Env Ctx St W SP · 768) := fun s ⟨⟨h, hm⟩, hbx, hsi, hTr⟩ =>
       WP.mono (verifyCheck_ok v L h.1 h.2.1 h.2.2 hm hbx hb.1 hb.2 hsi hTr dTW
         (x := List.replicate ((if s₀.gpr .rcx = 0 then (s₀.gpr .rdx).toNat else (s₀.gpr .rcx).toNat) % 16) 0)

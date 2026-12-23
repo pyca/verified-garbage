@@ -56,10 +56,10 @@ theorem verifyCheck_ok (hN : 272 ≤ N) (T : TagCall v N) {R t : Nat} {s : State
     {aL tL : BitVec 64} (hA : s.mem.readW (W + BitVec.ofNat 64 184) 64 = aL)
     (hT : s.mem.readW (W + BitVec.ofNat 64 192) 64 = tL)
     (htl : s.mem.readW (W + BitVec.ofNat 64 224) 64 = BitVec.ofNat 64 t)
-    (hbx : s.gpr .rbx = BitVec.ofNat 64 t) (h1 : 1 ≤ t) (h16 : t ≤ 16) {Tp : Addr} (hsi : s.gpr .rsi = Tp)
+    (hbx : s.gpr .r8 = BitVec.ofNat 64 t) (h1 : 1 ≤ t) (h16 : t ≤ 16) {Tp : Addr} (hsi : s.gpr .rsi = Tp)
     (hTr : Covers [⟨Tp, t⟩] (s.rd ++ s.wr)) (dTW : (⟨Tp, t⟩ : Region).Disjoint ⟨W, N⟩) {x : List Byte}
     (hx : x.length % 16 = (if tL = 0 then aL.toNat else tL.toNat) % 16) :
-    WP isa (.seq recv (.seq (finTag v.callees 0) (.seq (.block [.mov .rbx (.mem (at_ .r15 tlO))]) (cmp 0)))) s
+    WP isa (.seq (recv .r8) (.seq (finTag v.callees 0) (.seq (.block [.mov .r8 (.mem (at_ .r15 tlO))]) (cmp 0 .r8)))) s
       fun s' => Env Ctx St W SP s' N ∧ Frame (verFrame St W SP N) s.mem s'.mem ∧
         (Absorbed s.mem (St + BitVec.ofNat 64 16) (St + BitVec.ofNat 64 32) (blockAt s.mem (Ctx + BitVec.ofNat 64 240)) x →
           s'.gpr .rax = (if (tagOf s.mem Ctx St R aL tL x).take t = bytesAt s.mem Tp t then 1 else 0)) := by
@@ -92,8 +92,8 @@ theorem verifyCheck_ok (hN : 272 ≤ N) (T : TagCall v N) {R t : Nat} {s : State
       s₂.mem.readW (W + BitVec.ofNat 64 d) 64 = s₁.mem.readW (W + BitVec.ofNat 64 d) 64 :=
     fun d h₁ h₂ => f₂.readW (r := ⟨W + BitVec.ofNat 64 d, 8⟩) (Region.contains_self _ _) (dT d 8 h₁ h₂) (by decide)
   obtain r₂ := he₂.perm.wR (show 224 + 8 ≤ N by omega_using [hN]) L.nlt
-  obtain ⟨s₃, run₃, hbx₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ s₃, runBlock isa [.mov .rbx (.mem (at_ .r15 tlO))] s₂ = some s₃ ∧
-      s₃.gpr .rbx = BitVec.ofNat 64 t ∧ (∀ r, r ≠ .rbx → s₃.gpr r = s₂.gpr r) ∧ s₃.mem = s₂.mem ∧
+  obtain ⟨s₃, run₃, hbx₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ s₃, runBlock isa [.mov .r8 (.mem (at_ .r15 tlO))] s₂ = some s₃ ∧
+      s₃.gpr .r8 = BitVec.ofNat 64 t ∧ (∀ r, r ≠ .r8 → s₃.gpr r = s₂.gpr r) ∧ s₃.mem = s₂.mem ∧
       s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
     refine ⟨_, by xrun [he₂.r15, r₂], ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, rd₂ 224 (by decide) (by decide), rd₁ 224 (by decide), htl]
@@ -147,7 +147,7 @@ structure VerEntry (s₀ : State) (Ctx St W SP : Addr) (N : Nat) (s : State) : P
   alen : s.mem.readW (W + BitVec.ofNat 64 184) 64 = s₀.gpr .rcx
   tlen : s.mem.readW (W + BitVec.ofNat 64 192) 64 = s₀.gpr .r8
   tl : s.mem.readW (W + BitVec.ofNat 64 224) 64 = stackArg s₀ 0
-  rbx : s.gpr .rbx = stackArg s₀ 0
+  rbx : s.gpr .r8 = stackArg s₀ 0
   rsi : s.gpr .rsi = s₀.gpr .r9
   saved : SavedAt s.mem W s₀
   frame : Frame [savedR W, slotsR W, ⟨W + BitVec.ofNat 64 224, 8⟩] s₀.mem s.mem
@@ -160,7 +160,7 @@ theorem verifyEntry_ok {s : State} {Ctx St W SP : Addr} {N : Nat} (L : Lay Ctx S
     (ha : InRegions (s.rd ++ s.wr) (SP + BitVec.ofNat 64 16) 8) (ht : InRegions (s.rd ++ s.wr) (SP + BitVec.ofNat 64 8) 8)
     (dA : (⟨SP + BitVec.ofNat 64 8, 8⟩ : Region).Disjoint ⟨W, N⟩) (hperm : Perm Ctx St W s N)
     (hR : (s.gpr .rsi).toNat = 10 ∨ (s.gpr .rsi).toNat = 12 ∨ (s.gpr .rsi).toNat = 14) :
-    WP isa (.block (finEntry 16 ++ ([.mov .rbx (.mem (at_ .rsp 8)), .store (at_ .r15 tlO) .rbx,
+    WP isa (.block (finEntry 16 ++ ([.mov .r8 (.mem (at_ .rsp 8)), .store (at_ .r15 tlO) .r8,
       .mov .rsi (.reg .r9)] : List Instr))) s (VerEntry s Ctx St W SP N) := by
   refine WP.block_append (WP.mono (finEntry_ok hCtx hSt hSP hW ha hperm L.ww hR (Lay.leN hN) L.nlt) fun s₁ he => ?_)
   obtain dA' : ∀ r ∈ [savedR W, slotsR W], (⟨SP + BitVec.ofNat 64 8, 8⟩ : Region).Disjoint r := by
@@ -171,9 +171,9 @@ theorem verifyEntry_ok {s : State} {Ctx St W SP : Addr} {N : Nat} (L : Lay Ctx S
     rw [he.frame.readW (r := ⟨SP + BitVec.ofNat 64 8, 8⟩) (Region.contains_self _ _) dA' (by decide), ← hSP]; rfl
   obtain r₁ : InRegions (s₁.rd ++ s₁.wr) (SP + BitVec.ofNat 64 8) 8 := by rw [he.rd, he.wr]; exact ht
   obtain w₁ := he.env.perm.wW (show 224 + 8 ≤ N from (Lay.leN hN)) L.nlt
-  obtain ⟨s₂, run₂, hbx₂, hsi₂, hg₂, hm₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa [.mov .rbx (.mem (at_ .rsp 8)),
-      .store (at_ .r15 tlO) .rbx, .mov .rsi (.reg .r9)] s₁ = some s₂ ∧ s₂.gpr .rbx = stackArg s 0 ∧
-      s₂.gpr .rsi = s.gpr .r9 ∧ (∀ r, r ≠ .rbx → r ≠ .rsi → s₂.gpr r = s₁.gpr r) ∧
+  obtain ⟨s₂, run₂, hbx₂, hsi₂, hg₂, hm₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa [.mov .r8 (.mem (at_ .rsp 8)),
+      .store (at_ .r15 tlO) .r8, .mov .rsi (.reg .r9)] s₁ = some s₂ ∧ s₂.gpr .r8 = stackArg s 0 ∧
+      s₂.gpr .rsi = s.gpr .r9 ∧ (∀ r, r ≠ .r8 → r ≠ .rsi → s₂.gpr r = s₁.gpr r) ∧
       s₂.mem = s₁.mem.writeW (W + BitVec.ofNat 64 224) (stackArg s 0) ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
     refine ⟨_, by xrun [he.env.rsp, he.env.r15, r₁, w₁], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, htl₁]
@@ -268,7 +268,7 @@ theorem streamVerify_run (v : GcmImpl) {N gs : Nat} [G : GhFits v N gs] (TC : Ta
   generalize ht : tl.toNat = t at *
   obtain htl₃ : s₃.mem.readW (W + BitVec.ofNat 64 224) 64 = BitVec.ofNat 64 t := by
     rw [k₃.mem, he.tl, htl, ← ht, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  obtain hbx₃ : s₃.gpr .rbx = BitVec.ofNat 64 t := by
+  obtain hbx₃ : s₃.gpr .r8 = BitVec.ofNat 64 t := by
     rw [k₃.gpr _ (by decide), he.rbx, htl, ← ht, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   obtain hsi₃ : s₃.gpr .rsi = Tp := by rw [k₃.gpr _ (by decide), he.rsi, hTp]
   obtain hR₃ : RoundsAt s₃.mem W (s.gpr .rsi).toNat := by rw [k₃.mem]; exact he.rounds

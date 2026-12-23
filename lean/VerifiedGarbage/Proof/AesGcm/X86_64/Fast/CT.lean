@@ -140,10 +140,10 @@ theorem cond_rel {W : Addr} {nl al n : Nat} {F₁ F₂ : State → Prop}
     (hnl : nl < 2 ^ 64) (hal : al < 2 ^ 64) (hn : n < 2 ^ 64) {any : Bool} :
     RelCT isa (fun s₁ s₂ => F₁ s₁ ∧ F₂ s₂) (cond any) fun _ _ => True := by
   have w₁ : ∀ {F : State → Prop}, (∀ s, F s → CondS W nl al n s) → ∀ s, F s →
-      WP isa (.block [.alu32 .xor .rax (.reg .rax), .alu .cmp .rbp (imm 12)]) s fun t =>
+      WP isa (.block [.alu32 .xor .rax (.reg .rax), .alu .cmp .rbx (imm 12)]) s fun t =>
         t.zf = some (decide (nl = 12)) ∧ CondS W nl al n t := fun hF s h =>
     WP.mono (condB1_ok (hF s h) hnl) fun _ ⟨z, _, k⟩ => ⟨z, (hF s h).keep k⟩
-  have b1 := rel_next (rel_taint (P := fun s₁ s₂ => F₁ s₁ ∧ F₂ s₂) [.rbp] (fun _ _ h r hr => by
+  have b1 := rel_next (rel_taint (P := fun s₁ s₂ => F₁ s₁ ∧ F₂ s₂) [.rbx] (fun _ _ h r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [(h₁ _ h.1).rbp, (h₂ _ h.2).rbp]) ⟨_, by taint_decide⟩)
     (w₁ h₁) (w₁ h₂)
   have last := rel_taint (P := fun _ _ => True) (c := .block [.alu .test .rax (.reg .rax)]) []
@@ -334,7 +334,7 @@ variable {any : Bool}
 /-- Before `aad`. -/
 def A0 (M : CtxMode) (Ctx W SP : Addr) (R : Nat) (A : Addr) (al : Nat) (D : Addr) (n : Nat) (Np : Addr)
     (s : State) : Prop :=
-  OneS M Ctx W SP R A al D n none s ∧ s.gpr .r12 = Np ∧ s.gpr .rbp = BitVec.ofNat 64 12 ∧
+  OneS M Ctx W SP R A al D n none s ∧ s.gpr .r12 = Np ∧ s.gpr .rbx = BitVec.ofNat 64 12 ∧
     DataOk (W + BitVec.ofNat 64 16) W SP s Np 12
 
 /-- After `j012`. -/

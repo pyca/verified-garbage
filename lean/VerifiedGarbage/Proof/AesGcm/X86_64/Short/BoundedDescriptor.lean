@@ -102,7 +102,7 @@ theorem secondWord (p : Layout M s) (e : Initial s u) (c : Cnt s = 2) :
   · rw [e.rd,e.wr,p.rd]; exact ⟨_,by simp,cont⟩
 
 abbrev HeadReady (s t : State) := Initial s t ∧ t.gpr .rax=Src s
-abbrev DataReady (s t : State) := HeadReady s t ∧ t.gpr .rbx=sb s 0 ∧ t.gpr .r10=BitVec.ofNat 64 (sl s 0) ∧
+abbrev DataReady (s t : State) := HeadReady s t ∧ t.gpr .rdi=sb s 0 ∧ t.gpr .r10=BitVec.ofNat 64 (sl s 0) ∧
   t.zf=some (decide (Cnt s=2))
 abbrev ArgsReady (s t : State) := Initial s t ∧ SpanEntryArgs (sb s 0) (secondSrc s) (sl s 0) t
 

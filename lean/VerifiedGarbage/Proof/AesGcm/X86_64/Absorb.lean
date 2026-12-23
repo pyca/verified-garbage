@@ -52,12 +52,12 @@ theorem WP.run {is : List Instr} {s : State} {Q R : State → Prop}
   obtain ⟨s', h₁, h₂⟩ := h; exact WP.of_runBlock ⟨s', h₁, hq _ h₂⟩
 
 /-- `rcx := min (16 - rbx, rbp)`. -/
-theorem minLen_ok (s : State) {o n : Nat} (hbx : s.gpr .rbx = BitVec.ofNat 64 o)
-    (hbp : s.gpr .rbp = BitVec.ofNat 64 n) (ho : o ≤ 16) (hn : n < 2 ^ 64) :
-    WP isa minLen s fun s' => s'.gpr .rcx = BitVec.ofNat 64 (min (16 - o) n) ∧
+theorem minLen_ok (s : State) {o n : Nat} (hbx : s.gpr .r8 = BitVec.ofNat 64 o)
+    (hbp : s.gpr .rbx = BitVec.ofNat 64 n) (ho : o ≤ 16) (hn : n < 2 ^ 64) :
+    WP isa (minLen .rbx .r8) s fun s' => s'.gpr .rcx = BitVec.ofNat 64 (min (16 - o) n) ∧
       (∀ r, r ≠ .rcx → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  obtain ⟨s₁, run₁, h₁⟩ : ∃ s₁, runBlock isa [.mov32 .rcx (imm 16), .alu .sub .rcx (.reg .rbx),
-      .alu .cmp .rbp (.reg .rcx)] s = some s₁ ∧
+  obtain ⟨s₁, run₁, h₁⟩ : ∃ s₁, runBlock isa [.mov32 .rcx (imm 16), .alu .sub .rcx (.reg .r8),
+      .alu .cmp .rbx (.reg .rcx)] s = some s₁ ∧
       s₁.gpr .rcx = BitVec.ofNat 64 (16 - o) ∧ s₁.cf = some (decide (n < 16 - o)) ∧
       (∀ r, r ≠ .rcx → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -70,10 +70,10 @@ theorem minLen_ok (s : State) {o n : Nat} (hbx : s.gpr .rbx = BitVec.ofNat 64 o)
   obtain ⟨hcx, hcf, hg, hm, hrd, hwr⟩ := h₁
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   refine WP.ite (decide (n < 16 - o)) (eval_b hcf) (fun ht => ?_) (fun hf => ?_)
-  · refine WP.run (Q := fun s' => s' = s₁.setReg .rcx (s₁.gpr .rbp)) ⟨_, by xrun [], rfl⟩ fun s' hs' => ?_
+  · refine WP.run (Q := fun s' => s' = s₁.setReg .rcx (s₁.gpr .rbx)) ⟨_, by xrun [], rfl⟩ fun s' hs' => ?_
     subst hs'
     refine ⟨?_, fun r hr => ?_, hm, hrd, hwr⟩
-    · simp only [gpr_setReg, ite_true, hg _ (by decide : Reg.rbp ≠ .rcx), hbp]
+    · simp only [gpr_setReg, ite_true, hg _ (by decide : Reg.rbx ≠ .rcx), hbp]
       simp at ht; rw [Nat.min_eq_right (by omega_using [ht])]
     · simp only [gpr_setReg, hr, ite_false]; exact hg r hr
   · refine WP.block_nil ⟨?_, hg, hm, hrd, hwr⟩
@@ -116,8 +116,8 @@ structure AbsIn (Ctx St W SP : Addr) (yo : Nat) (H : Block) (x : List Byte) (D :
     (s : State) (N : Nat := 2560) : Prop where
   env : Env Ctx St W SP s N
   r12 : s.gpr .r12 = D
-  rbp : s.gpr .rbp = BitVec.ofNat 64 n
-  rbx : s.gpr .rbx = BitVec.ofNat 64 (x.length % 16)
+  rbp : s.gpr .rbx = BitVec.ofNat 64 n
+  rbx : s.gpr .r8 = BitVec.ofNat 64 (x.length % 16)
   data : DataOk St W SP s D n N
   hH : blockAt s.mem (Ctx + BitVec.ofNat 64 240) = H
 
@@ -127,7 +127,7 @@ structure AbsMid (Ctx St W SP : Addr) (yo : Nat) (H : Block) (x : List Byte) (D 
   env : Env Ctx St W SP s N
   le : j ≤ n
   r12 : s.gpr .r12 = D + BitVec.ofNat 64 j
-  rbp : s.gpr .rbp = BitVec.ofNat 64 (n - j)
+  rbp : s.gpr .rbx = BitVec.ofNat 64 (n - j)
   data : DataOk St W SP s D n N
   hH : blockAt s.mem (Ctx + BitVec.ofNat 64 240) = H
   abs : Absorbed m₀ (St + BitVec.ofNat 64 yo) (St + BitVec.ofNat 64 32) H x →
@@ -211,13 +211,13 @@ theorem head_ok {H : Block} {x : List Byte} {D : Addr} {n : Nat} {s : State}
   obtain hk16 : x.length % 16 + k ≤ 16 := by omega_arith
   obtain hkn : k ≤ n := by omega_arith
   obtain ⟨s₂, run₂, hdi, hsi, hg₂, hm₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa [.mov .rdi (.reg .r14),
-      .alu .add .rdi (.reg .rbx), .alu .add .rdi (imm 32), .mov .rsi (.reg .r12)] s₁ = some s₂ ∧
+      .alu .add .rdi (.reg .r8), .alu .add .rdi (imm 32), .mov .rsi (.reg .r12)] s₁ = some s₂ ∧
       s₂.gpr .rdi = St + BitVec.ofNat 64 (32 + x.length % 16) ∧ s₂.gpr .rsi = D ∧
       (∀ r, r ≠ .rdi → r ≠ .rsi → s₂.gpr r = s₁.gpr r) ∧ s₂.mem = s₁.mem ∧ s₂.rd = s₁.rd ∧
       s₂.wr = s₁.wr := by
     refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq,
-        hg _ (by decide : Reg.r14 ≠ .rcx), hg _ (by decide : Reg.rbx ≠ .rcx), he.r14, h.rbx,
+        hg _ (by decide : Reg.r14 ≠ .rcx), hg _ (by decide : Reg.r8 ≠ .rcx), he.r14, h.rbx,
         add_ofNat_assoc, Nat.add_comm]
     · simp only [gpr_setReg, gpr_arithFlags, ite_true, hg _ (by decide : Reg.r12 ≠ .rcx), h.r12]
     · intro r h₁ h₂; simp [gpr_setReg, h₁, h₂]
@@ -255,16 +255,16 @@ theorem head_ok {H : Block} {x : List Byte} {D : Addr} {n : Nat} {s : State}
       simp only [List.mem_singleton] at hr; subst hr; exact L.ctx_st (by decide) (by omega_arith), h.hH]
   -- The block after the copy.
   obtain ⟨s₄, run₄, h12, hbp, hbx, hzf, hg₄, hm₄, hrd₄, hwr₄⟩ : ∃ s₄, runBlock isa
-      [.alu .add .r12 (.reg .rcx), .alu .sub .rbp (.reg .rcx), .alu .add .rbx (.reg .rcx),
-        .alu .cmp .rbx (imm 16)] s₃ = some s₄ ∧
-      s₄.gpr .r12 = D + BitVec.ofNat 64 k ∧ s₄.gpr .rbp = BitVec.ofNat 64 (n - k) ∧
-      s₄.gpr .rbx = BitVec.ofNat 64 (x.length % 16 + k) ∧
+      [.alu .add .r12 (.reg .rcx), .alu .sub .rbx (.reg .rcx), .alu .add .r8 (.reg .rcx),
+        .alu .cmp .r8 (imm 16)] s₃ = some s₄ ∧
+      s₄.gpr .r12 = D + BitVec.ofNat 64 k ∧ s₄.gpr .rbx = BitVec.ofNat 64 (n - k) ∧
+      s₄.gpr .r8 = BitVec.ofNat 64 (x.length % 16 + k) ∧
       s₄.zf = some (decide (x.length % 16 + k = 16)) ∧
-      (∀ r, r ≠ .r12 → r ≠ .rbp → r ≠ .rbx → s₄.gpr r = s₃.gpr r) ∧ s₄.mem = s₃.mem ∧
+      (∀ r, r ≠ .r12 → r ≠ .rbx → r ≠ .r8 → s₄.gpr r = s₃.gpr r) ∧ s₄.mem = s₃.mem ∧
       s₄.rd = s₃.rd ∧ s₄.wr = s₃.wr := by
     obtain e12 := hreg .r12 (by decide) (by decide) (by decide) (by decide) (by decide)
-    obtain ebp := hreg .rbp (by decide) (by decide) (by decide) (by decide) (by decide)
-    obtain ebx := hreg .rbx (by decide) (by decide) (by decide) (by decide) (by decide)
+    obtain ebp := hreg .rbx (by decide) (by decide) (by decide) (by decide) (by decide)
+    obtain ebx := hreg .r8 (by decide) (by decide) (by decide) (by decide) (by decide)
     refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, e12, h3rcx, h.r12]
     · simp [gpr_setReg, ebp, h3rcx, h.rbp, ofNat_sub hkn hn']
@@ -313,13 +313,13 @@ omit L hyo in
 /-- The whole blocks split off: `p` and `k` hold them, `r12` and `rbp` the rest. -/
 theorem wholeSplit_ok (p k : Reg) (hpk : (p = .rdx ∧ k = .rcx) ∨ (p = .rcx ∧ k = .r8)) {D : Addr} {n j : Nat}
     {s : State} (hn' : n < 2 ^ 64) (hj : j ≤ n)
-    (h12 : s.gpr .r12 = D + BitVec.ofNat 64 j) (h13 : s.gpr .rbp = BitVec.ofNat 64 (n - j)) :
+    (h12 : s.gpr .r12 = D + BitVec.ofNat 64 j) (h13 : s.gpr .rbx = BitVec.ofNat 64 (n - j)) :
     ∃ s₁, runBlock isa (splitWhole p k ++ ([.alu .test k (.reg k)] : List Instr)) s = some s₁ ∧
       s₁.gpr p = D + BitVec.ofNat 64 j ∧ s₁.gpr k = BitVec.ofNat 64 ((n - j) / 16) ∧
       s₁.gpr .r12 = D + BitVec.ofNat 64 (j + 16 * ((n - j) / 16)) ∧
-      s₁.gpr .rbp = BitVec.ofNat 64 (n - (j + 16 * ((n - j) / 16))) ∧
+      s₁.gpr .rbx = BitVec.ofNat 64 (n - (j + 16 * ((n - j) / 16))) ∧
       s₁.zf = some (decide ((n - j) / 16 = 0)) ∧
-      (∀ r, r ≠ p → r ≠ k → r ≠ .rax → r ≠ .r12 → r ≠ .rbp → s₁.gpr r = s.gpr r) ∧
+      (∀ r, r ≠ p → r ≠ k → r ≠ .rax → r ≠ .r12 → r ≠ .rbx → s₁.gpr r = s.gpr r) ∧
       s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
   generalize hnb : (n - j) / 16 = nb
   obtain h16 : 16 * nb ≤ n - j := by omega_arith
@@ -390,7 +390,7 @@ theorem whole_ok {H : Block} {x : List Byte} {D : Addr} {n : Nat} {m₀ : Mem} {
       (by rw [hg₂ _ (by decide) (by decide) (by decide), hcx]), h8, (by have := hdj.lt; omega_arith),
       (hdj.st.sub_right (Lay.stSub (by omega_arith))).symm, Lay.gh_of_w G.fit hdj.w, hdj.stk,
       (by rw [hrd₂, hwr₂, hrd₁, hwr₁]; exact hdj.rd)⟩) fun s₃ g => ?_
-    obtain hg₃ : ∀ r, r ≠ .rdx → r ≠ .rcx → r ≠ .rax → r ≠ .r12 → r ≠ .rbp → r ≠ .rdi → r ≠ .rsi → r ≠ .r8 →
+    obtain hg₃ : ∀ r, r ≠ .rdx → r ≠ .rcx → r ≠ .rax → r ≠ .r12 → r ≠ .rbx → r ≠ .rdi → r ≠ .rsi → r ≠ .r8 →
         r ∈ calleeSaved → s₃.gpr r = s.gpr r := fun r a b c d e f g' i hr => by
       rw [g.saved r hr, hg₂ r f g' i, hg₁ r a b c d e]
     refine ⟨g.env he₂, by omega_arith, ?_, ?_, hd₁.of_eq (g.rd.trans hrd₂) (g.wr.trans hwr₂), ?_, ?_,
@@ -432,7 +432,7 @@ theorem tail_ok {H : Block} {x : List Byte} {D : Addr} {n : Nat} {m₀ : Mem} {j
   have hn' := h.data.lt
   have he := h.env
   obtain ⟨s₁, run₁, hcx, hzf, hg₁, hm₁, hrd₁, hwr₁⟩ : ∃ s₁, runBlock isa
-      [.mov .rcx (.reg .rbp), .alu .test .rcx (.reg .rcx)] s = some s₁ ∧
+      [.mov .rcx (.reg .rbx), .alu .test .rcx (.reg .rcx)] s = some s₁ ∧
       s₁.gpr .rcx = BitVec.ofNat 64 (n - j) ∧ s₁.zf = some (decide (n - j = 0)) ∧
       (∀ r, r ≠ .rcx → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -517,7 +517,7 @@ theorem absorb_ok {H : Block} {x : List Byte} {D : Addr} {n : Nat} {s : State}
     (h : AbsIn Ctx St W SP yo H x D n s N) :
     WP isa (absorb v.callees yo) s (AbsOut Ctx St W SP yo H x (x ++ bytesAt s.mem D n) s.mem · N gs) := by
   have hn' := h.data.lt
-  obtain ⟨s₁, run₁, hzf, hg₁, hm₁, hrd₁, hwr₁⟩ := test_ok s .rbp h.rbp hn'
+  obtain ⟨s₁, run₁, hzf, hg₁, hm₁, hrd₁, hwr₁⟩ := test_ok s .rbx h.rbp hn'
   obtain h₁ := h.keep hg₁ hm₁ hrd₁ hwr₁
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   refine WP.ite (decide (n = 0)) (eval_e hzf) (fun ht => ?_) (fun hf => ?_)
@@ -525,7 +525,7 @@ theorem absorb_ok {H : Block} {x : List Byte} {D : Addr} {n : Nat} {s : State}
     subst h0
     refine WP.block_nil ⟨h₁.env, fun ha => by rw [hm₁]; simpa [bytesAt] using ha, by rw [hm₁]; exact Frame.refl _ _⟩
   · have h0 : n ≠ 0 := by simpa using hf
-    obtain ⟨s₂, run₂, hzf₂, hg₂, hm₂, hrd₂, hwr₂⟩ := test_ok s₁ .rbx h₁.rbx
+    obtain ⟨s₂, run₂, hzf₂, hg₂, hm₂, hrd₂, hwr₂⟩ := test_ok s₁ .r8 h₁.rbx
       (by have := Nat.mod_lt x.length (show 16 > 0 by decide); omega_arith)
     obtain h₂ := h₁.keep hg₂ hm₂ hrd₂ hwr₂
     obtain hm₀ : s₂.mem = s.mem := hm₂.trans hm₁

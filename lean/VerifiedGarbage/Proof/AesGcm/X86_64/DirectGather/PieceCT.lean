@@ -19,7 +19,7 @@ variable {Ctx St W SP Q D : Addr} {R n P : Nat} {s t : State}
 
 private theorem suffix_rel (a : PieceInput Ctx St W SP R Q D n s) (b : PieceInput Ctx St W SP R Q D n t)
     (off : s.gpr .rsi = t.gpr .rsi) : RelCT isa (Eq2 s t) suffix TT := by
-  apply rel_regs [.rsi, .rbx, .rbp, .r12, .r14] _ ⟨_, by taint_decide⟩
+  apply rel_regs [.rsi, .r8, .rbx, .r12, .r14] _ ⟨_, by taint_decide⟩
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl
@@ -29,12 +29,14 @@ private theorem suffix_rel (a : PieceInput Ctx St W SP R Q D n s) (b : PieceInpu
 private theorem whole_rel (c : Proof.Aes.X86_64.Ctr32ToImpl) (L : Lay Ctx St W SP)
     (a : PieceInput Ctx St W SP R Q D n s) (b : PieceInput Ctx St W SP R Q D n t) :
     RelCT isa (Eq2 s t) (whole ⟨c.callee.name,c.callee.code⟩) TT := by
-  apply rel_seq (rel_regs [.rbp] (fun _ hr => List.mem_singleton.mp hr ▸ a.rbp.trans b.rbp.symm)
+  apply rel_seq (rel_regs [.rbx] (fun _ hr => List.mem_singleton.mp hr ▸ a.rbp.trans b.rbp.symm)
     ⟨_, by taint_decide⟩) (whole_test a) (whole_test b)
   intro u v x y
-  refine rel_ite (b := decide (n/16 = 0)) x.zero y.zero (fun _ => rel_skip) fun _ => ?_
+  have zr : RelCT isa (Eq2 u v) (.block [store .r8 pieceSrcO]) TT := rel_regs [.r15]
+    (fun _ hr => List.mem_singleton.mp hr ▸ x.input.env.r15.trans y.input.env.r15.symm) ⟨_, by taint_decide⟩
+  refine rel_ite (b := decide (n/16 = 0)) x.zero y.zero (fun _ => zr) fun _ => ?_
   apply rel_seq (rel_regs [.r15] (fun _ hr => List.mem_singleton.mp hr ▸ x.input.env.r15.trans y.input.env.r15.symm)
-    ⟨_, by taint_decide⟩) (whole_args L x.input x.nb) (whole_args L y.input y.nb)
+    ⟨_, by taint_decide⟩) (whole_args L x.input) (whole_args L y.input)
   intro i j h k
   apply ctrTo_rel c
   rintro _ _ ⟨rfl, rfl⟩
@@ -45,7 +47,7 @@ theorem piece_rel (v : GcmImpl) (c : Proof.Aes.X86_64.Ctr32ToImpl) (L : Lay Ctx 
     (os : s.gpr .rsi=BitVec.ofNat 64 (P%16)) (ot : t.gpr .rsi=BitVec.ofNat 64 (P%16)) (hn : 0<n)
     {cs ct : Block} (cs0 : Ctr s.mem (St+48#64) (St+64#64) (ciphOf s.mem Ctx R) cs P)
     (ct0 : Ctr t.mem (St+48#64) (St+64#64) (ciphOf t.mem Ctx R) ct P) :
-    RelCT isa (Eq2 s t) (.seq suffix (.seq (whole ⟨c.callee.name,c.callee.code⟩) (cryptTailG v.callees true))) TT := by
+    RelCT isa (Eq2 s t) (.seq suffix (.seq (whole ⟨c.callee.name,c.callee.code⟩) (cryptTailG v.callees true pieceSrcO))) TT := by
   let k := suffixLen P n
   let m := n - k
   let j := 16 * (m / 16)
@@ -60,12 +62,12 @@ theorem piece_rel (v : GcmImpl) (c : Proof.Aes.X86_64.Ctr32ToImpl) (L : Lay Ctx 
   have py := sb.head.drop b kn rb wb sb.src sb.dst sb.left
   have cx := sa.head.ctr
   have cy := sb.head.ctr
-  rw [← ciph_frame sa.head.frame (ctx_crFrame L (a.dst.take kn)) a.rounds.2] at cx
-  rw [← ciph_frame sb.head.frame (ctx_crFrame L (b.dst.take kn)) b.rounds.2] at cy
+  rw [← ciph_frame sa.head.frame (ctx_pieceFrame L (a.dst.take kn)) a.rounds.2] at cx
+  rw [← ciph_frame sb.head.frame (ctx_pieceFrame L (b.dst.take kn)) b.rounds.2] at cy
   apply rel_seq (whole_rel c L px py) (WP.with_rdwr (whole_ok c L px al cx)) (WP.with_rdwr (whole_ok c L py al cy))
   rintro u z ⟨ua,ru,wu⟩ ⟨zb,rz,wz⟩
-  have pu := ua.head.drop px jm ru wu ua.src ua.dst ua.left
-  have pz := zb.head.drop py jm rz wz zb.src zb.dst zb.left
+  have pu := ua.head.dropTail px jm ru wu ua.src ua.dst ua.left
+  have pz := zb.head.dropTail py jm rz wz zb.src zb.dst zb.left
   rintro _ _ tr tr' a' b' ⟨rfl,rfl⟩ ea eb
   exact ⟨tail_rel v L pu pz finish tr a' ea tr' b' eb, trivial⟩
 

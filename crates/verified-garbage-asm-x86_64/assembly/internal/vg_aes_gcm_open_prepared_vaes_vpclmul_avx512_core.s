@@ -40,13 +40,13 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [r15+208], rax
 	mov r12, rdx
-	mov rbp, rcx
-	mov rbx, QWORD PTR [rsp+32]
-	mov QWORD PTR [r15+224], rbx
+	mov rbx, rcx
+	mov r8, QWORD PTR [rsp+32]
+	mov QWORD PTR [r15+224], r8
 	xor ecx, ecx
-	cmp rbx, 4
+	cmp r8, 4
 	jb 22f
-	cmp rbx, 17
+	cmp r8, 17
 	jb 23f
 	jmp 24f
 23:
@@ -56,7 +56,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	test rcx, rcx
 	je 25f
 	xor eax, eax
-	cmp rbp, 12
+	cmp rbx, 12
 	jne 27f
 	mov rcx, QWORD PTR [r15+184]
 	or rcx, QWORD PTR [r15+208]
@@ -556,14 +556,14 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	vpxor xmm2, xmm2, xmm3
 	vmovdqu XMMWORD PTR [r15+112], xmm2
 	vzeroupper
-	mov rbx, QWORD PTR [r15+224]
+	mov r8, QWORD PTR [r15+224]
 	mov rsi, QWORD PTR [rsp+24]
 	xor eax, eax
 	mov QWORD PTR [r15+256], rax
 	mov QWORD PTR [r15+264], rax
 	mov rdi, r15
 	add rdi, 256
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 234f
 	xor r10d, r10d
@@ -587,7 +587,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add rdi, 240
 	mov rsi, r15
 	add rsi, 112
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 237f
 	xor r10d, r10d
@@ -683,19 +683,19 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov rax, QWORD PTR [r15+216]
 	jmp 212f
 211:
-	cmp rbp, 12
+	cmp rbx, 12
 	je 251f
 	xor eax, eax
 	mov QWORD PTR [r14], rax
 	mov QWORD PTR [r14+8], rax
-	mov QWORD PTR [r15+216], rbp
-	xor ebx, ebx
+	mov QWORD PTR [r15+216], rbx
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 253f
@@ -707,7 +707,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 253:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 254f
 	xor eax, eax
@@ -734,15 +734,15 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 254:
-	xor ebx, ebx
-	mov rbp, QWORD PTR [r15+216]
-	mov rax, rbx
+	xor r8d, r8d
+	mov rbx, QWORD PTR [r15+216]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -784,14 +784,14 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov QWORD PTR [r14+16], rax
 	mov QWORD PTR [r14+24], rax
 	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+184]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+184]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 256f
@@ -803,7 +803,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 256:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 257f
 	xor eax, eax
@@ -857,14 +857,14 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov QWORD PTR [r15+200], rax
 259:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 260f
@@ -876,7 +876,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 260:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 261f
 	xor eax, eax
@@ -903,15 +903,15 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 261:
-	mov rbx, QWORD PTR [r15+184]
-	mov rbp, QWORD PTR [r15+192]
-	mov rax, rbx
+	mov r8, QWORD PTR [r15+184]
+	mov rbx, QWORD PTR [r15+192]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -940,14 +940,14 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov r9, r15
 	add r9, 512
 	call {vg_aes_ctr32_vaes}
-	mov rbx, QWORD PTR [r15+224]
+	mov r8, QWORD PTR [r15+224]
 	mov rsi, QWORD PTR [rsp+24]
 	xor eax, eax
 	mov QWORD PTR [r15+256], rax
 	mov QWORD PTR [r15+264], rax
 	mov rdi, r15
 	add rdi, 256
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 263f
 	xor r10d, r10d
@@ -971,7 +971,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add rdi, 240
 	mov rsi, r15
 	add rsi, 112
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 266f
 	xor r10d, r10d
@@ -1000,14 +1000,14 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	test rax, rax
 	je 269f
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rcx, r12
-	mov r8, rbp
+	mov r8, rbx
 	shr r8, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test r8, r8
 	je 271f
@@ -1019,7 +1019,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add r9, 512
 	call {vg_aes_ctr32_vaes}
 271:
-	test rbp, rbp
+	test rbx, rbx
 	je 272f
 	xor eax, eax
 	mov QWORD PTR [r14+64], rax
@@ -1037,7 +1037,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
-	mov rcx, rbp
+	mov rcx, rbx
 	xor r10d, r10d
 273:
 	movzx eax, BYTE PTR [rdi+r10*1]
@@ -1170,13 +1170,13 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [r15+208], rax
 	mov r12, rdx
-	mov rbp, rcx
-	mov rbx, QWORD PTR [rsp+32]
-	mov QWORD PTR [r15+224], rbx
+	mov rbx, rcx
+	mov r8, QWORD PTR [rsp+32]
+	mov QWORD PTR [r15+224], r8
 	xor ecx, ecx
-	cmp rbx, 4
+	cmp r8, 4
 	jb 275f
-	cmp rbx, 17
+	cmp r8, 17
 	jb 276f
 	jmp 277f
 276:
@@ -1186,7 +1186,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	test rcx, rcx
 	je 278f
 	xor eax, eax
-	cmp rbp, 12
+	cmp rbx, 12
 	jne 280f
 	mov rcx, QWORD PTR [r15+184]
 	or rcx, QWORD PTR [r15+208]
@@ -1469,14 +1469,14 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	vpxor xmm2, xmm2, xmm3
 	vmovdqu XMMWORD PTR [r15+112], xmm2
 	vzeroupper
-	mov rbx, QWORD PTR [r15+224]
+	mov r8, QWORD PTR [r15+224]
 	mov rsi, QWORD PTR [rsp+24]
 	xor eax, eax
 	mov QWORD PTR [r15+256], rax
 	mov QWORD PTR [r15+264], rax
 	mov rdi, r15
 	add rdi, 256
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 2104f
 	xor r10d, r10d
@@ -1500,7 +1500,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add rdi, 240
 	mov rsi, r15
 	add rsi, 112
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 2107f
 	xor r10d, r10d
@@ -1597,7 +1597,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	jmp 285f
 284:
 	xor eax, eax
-	cmp rbp, 12
+	cmp rbx, 12
 	jne 2121f
 	mov rcx, QWORD PTR [r15+184]
 	cmp rcx, 17
@@ -2006,14 +2006,14 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	vmovdqu XMMWORD PTR [r15+112], xmm2
 	vzeroupper
 2139:
-	mov rbx, QWORD PTR [r15+224]
+	mov r8, QWORD PTR [r15+224]
 	mov rsi, QWORD PTR [rsp+24]
 	xor eax, eax
 	mov QWORD PTR [r15+256], rax
 	mov QWORD PTR [r15+264], rax
 	mov rdi, r15
 	add rdi, 256
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 2140f
 	xor r10d, r10d
@@ -2037,7 +2037,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add rdi, 240
 	mov rsi, r15
 	add rsi, 112
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 2143f
 	xor r10d, r10d
@@ -2104,19 +2104,19 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov rax, QWORD PTR [r15+216]
 	jmp 2125f
 2124:
-	cmp rbp, 12
+	cmp rbx, 12
 	je 2151f
 	xor eax, eax
 	mov QWORD PTR [r14], rax
 	mov QWORD PTR [r14+8], rax
-	mov QWORD PTR [r15+216], rbp
-	xor ebx, ebx
+	mov QWORD PTR [r15+216], rbx
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 2153f
@@ -2128,7 +2128,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 2153:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 2154f
 	xor eax, eax
@@ -2155,15 +2155,15 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 2154:
-	xor ebx, ebx
-	mov rbp, QWORD PTR [r15+216]
-	mov rax, rbx
+	xor r8d, r8d
+	mov rbx, QWORD PTR [r15+216]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -2205,14 +2205,14 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov QWORD PTR [r14+16], rax
 	mov QWORD PTR [r14+24], rax
 	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+184]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+184]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 2156f
@@ -2224,7 +2224,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 2156:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 2157f
 	xor eax, eax
@@ -2278,14 +2278,14 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov QWORD PTR [r15+200], rax
 2159:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 2160f
@@ -2297,7 +2297,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 2160:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 2161f
 	xor eax, eax
@@ -2324,15 +2324,15 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 2161:
-	mov rbx, QWORD PTR [r15+184]
-	mov rbp, QWORD PTR [r15+192]
-	mov rax, rbx
+	mov r8, QWORD PTR [r15+184]
+	mov rbx, QWORD PTR [r15+192]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -2361,14 +2361,14 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov r9, r15
 	add r9, 512
 	call {vg_aes_ctr32_vaes}
-	mov rbx, QWORD PTR [r15+224]
+	mov r8, QWORD PTR [r15+224]
 	mov rsi, QWORD PTR [rsp+24]
 	xor eax, eax
 	mov QWORD PTR [r15+256], rax
 	mov QWORD PTR [r15+264], rax
 	mov rdi, r15
 	add rdi, 256
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 2163f
 	xor r10d, r10d
@@ -2392,7 +2392,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add rdi, 240
 	mov rsi, r15
 	add rsi, 112
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 2166f
 	xor r10d, r10d
@@ -2421,14 +2421,14 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	test rax, rax
 	je 2169f
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rcx, r12
-	mov r8, rbp
+	mov r8, rbx
 	shr r8, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test r8, r8
 	je 2171f
@@ -2440,7 +2440,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add r9, 512
 	call {vg_aes_ctr32_vaes}
 2171:
-	test rbp, rbp
+	test rbx, rbx
 	je 2172f
 	xor eax, eax
 	mov QWORD PTR [r14+64], rax
@@ -2458,7 +2458,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
-	mov rcx, rbp
+	mov rcx, rbx
 	xor r10d, r10d
 2173:
 	movzx eax, BYTE PTR [rdi+r10*1]

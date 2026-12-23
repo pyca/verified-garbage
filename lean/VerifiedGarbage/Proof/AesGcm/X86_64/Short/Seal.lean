@@ -1655,7 +1655,7 @@ theorem sealBack_parts (hF : ShortFacts) {gh : Prog isa} {tm : Mem → Mem} {k :
     (payload : Prog isa) (input : List Byte) (lengthInput : input.length = n)
     (F : Front tm s₀ Ctx W SP A D R al n J tl (bytesAt s₀.mem A al) s)
     (run : ∀ t, XorPre true t D (W + BitVec.ofNat 64 1040) (textSlot W al n) n →
-      t.mem = s.mem → (∀ r ∈ [Reg.rbx,.rbp,.r12], t.gpr r = s.gpr r) → t.rd = s.rd → t.wr = s.wr →
+      t.mem = s.mem → (∀ r ∈ [Reg.rbx,.r11,.r12], t.gpr r = s.gpr r) → t.rd = s.rd → t.wr = s.wr →
       WP isa payload t (TextDone t D (textSlot W al n) (gctr (ctxCiph s₀.mem Ctx R) (inc32 J) input))) :
     WP isa (.seq (.seq (.block textArgs) payload) (.seq (sealShort.ghash' gh) (.block (tagK 0)))) s
       (SealPostFrom s₀ Ctx W SP D n R al (ctxH s₀.mem Ctx) J (bytesAt s₀.mem A al) input) := by

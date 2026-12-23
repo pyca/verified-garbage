@@ -275,7 +275,7 @@ structure TailCursors (a : TailArgs) (s : State) : Prop where
   first : s.gpr .rbx=a.tail1
   count : s.gpr .rcx=BitVec.ofNat 64 (a.firstLen%16)
   out : s.gpr .rsi=a.output
-  rem : s.gpr .rbp=BitVec.ofNat 64 a.remaining
+  rem : s.gpr .r12=BitVec.ofNat 64 a.remaining
 
 theorem tailArgs_ok {a : TailArgs} {H : Block} {s : State} (p : TailPre a H s) :
     ∃ u, runBlock isa tailArgs s=some u ∧ TailPre a H u ∧ TailCursors a u ∧
@@ -417,7 +417,7 @@ theorem firstTail_ok {a : TailArgs} {H : Block} {orig s : State} (p : TailPre a 
 
 theorem cmpSecond_ok {a : TailArgs} {s u : State} (cur : TailCursors a s)
     (one : SpanAt a.span1 s (a.firstLen%16) u) (bound : a.remaining≤16) :
-    ∃ v, runBlock isa [.alu .cmp .r10 (.reg .rbp)] u=some v ∧ SpanAt a.span1 s (a.firstLen%16) v ∧
+    ∃ v, runBlock isa [.alu .cmp .r10 (.reg .r12)] u=some v ∧ SpanAt a.span1 s (a.firstLen%16) v ∧
       v.zf=some (decide (a.firstLen%16=a.remaining)) := by
   have ptr : u.gpr .r10=BitVec.ofNat 64 (a.firstLen%16) := by simpa using one.ptr
   have rb := (one.regs _ (by decide) (by decide) (by decide) (by decide)).trans cur.rem

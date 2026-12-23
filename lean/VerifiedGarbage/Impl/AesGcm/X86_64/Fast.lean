@@ -35,14 +35,14 @@ def condLen (any : Bool) : Prog isa :=
     .seq (.block [.mov .rcx (.mem (at_ .r15 lenO)), .alu .cmp .rcx (imm 256)])
       (.ite .b (.block []) (.block [.mov32 .rax (imm 1)]))
 
-/-- `rax = 1` if the path applies (a 12-byte nonce in `rbp`, at most 16
+/-- `rax = 1` if the path applies (a 12-byte nonce in `rbx`, at most 16
 bytes of additional data and the text `condLen any` takes), `0` otherwise;
 then `test rax, rax`. Each branch falls through while the path may still
 apply. On 512-bit registers the short path is faster for less text, and
 `any` is false; on 128- and 256-bit ones, which have no short path, the
 path is faster at every length, and `any` is true. -/
 def cond (any : Bool := false) : Prog isa :=
-  .seq (.block [.alu32 .xor .rax (.reg .rax), .alu .cmp .rbp (imm 12)])
+  .seq (.block [.alu32 .xor .rax (.reg .rax), .alu .cmp .rbx (imm 12)])
   (.seq (.ite .ne (.block [])
       (.seq (.block [.mov .rcx (.mem (at_ .r15 alenO)), .alu .cmp .rcx (imm 17)])
         (.ite .ae (.block []) (condLen any))))

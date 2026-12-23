@@ -125,20 +125,20 @@ vg_sm4_gcm_seal_vpclmul:
 	mov QWORD PTR [r15+208], rax
 	mov QWORD PTR [r15+192], rax
 	mov r12, rsi
-	mov rbp, rdx
-	cmp rbp, 12
+	mov rbx, rdx
+	cmp rbx, 12
 	je 20f
 	xor eax, eax
 	mov QWORD PTR [r14], rax
 	mov QWORD PTR [r14+8], rax
-	mov QWORD PTR [r15+216], rbp
-	xor ebx, ebx
+	mov QWORD PTR [r15+216], rbx
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 22f
@@ -150,7 +150,7 @@ vg_sm4_gcm_seal_vpclmul:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 22:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 23f
 	xor eax, eax
@@ -177,15 +177,15 @@ vg_sm4_gcm_seal_vpclmul:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 23:
-	xor ebx, ebx
-	mov rbp, QWORD PTR [r15+216]
-	mov rax, rbx
+	xor r8d, r8d
+	mov rbx, QWORD PTR [r15+216]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -227,14 +227,14 @@ vg_sm4_gcm_seal_vpclmul:
 	mov QWORD PTR [r14+16], rax
 	mov QWORD PTR [r14+24], rax
 	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+184]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+184]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 25f
@@ -246,7 +246,7 @@ vg_sm4_gcm_seal_vpclmul:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 25:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 26f
 	xor eax, eax
@@ -274,14 +274,14 @@ vg_sm4_gcm_seal_vpclmul:
 	call {vg_ghash_vpclmul}
 26:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 28f
@@ -290,7 +290,7 @@ vg_sm4_gcm_seal_vpclmul:
 	add rsi, 48
 	call {vg_sm4_ctr32}
 28:
-	test rbp, rbp
+	test rbx, rbx
 	je 29f
 	xor eax, eax
 	mov QWORD PTR [r14+64], rax
@@ -305,7 +305,7 @@ vg_sm4_gcm_seal_vpclmul:
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
-	mov rcx, rbp
+	mov rcx, rbx
 	xor r10d, r10d
 210:
 	movzx eax, BYTE PTR [rdi+r10*1]
@@ -317,14 +317,14 @@ vg_sm4_gcm_seal_vpclmul:
 	jne 210b
 29:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 211f
@@ -336,7 +336,7 @@ vg_sm4_gcm_seal_vpclmul:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 211:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 212f
 	xor eax, eax
@@ -363,15 +363,15 @@ vg_sm4_gcm_seal_vpclmul:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 212:
-	mov rbx, QWORD PTR [r15+184]
-	mov rbp, QWORD PTR [r15+192]
-	mov rax, rbx
+	mov r8, QWORD PTR [r15+184]
+	mov rbx, QWORD PTR [r15+192]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -500,13 +500,13 @@ vg_sm4_gcm_open_vpclmul:
 	mov QWORD PTR [r15+208], rax
 	mov QWORD PTR [r15+192], rax
 	mov r12, rsi
-	mov rbp, rdx
-	mov rbx, QWORD PTR [rsp+24]
-	mov QWORD PTR [r15+224], rbx
+	mov rbx, rdx
+	mov r8, QWORD PTR [rsp+24]
+	mov QWORD PTR [r15+224], r8
 	xor ecx, ecx
-	cmp rbx, 4
+	cmp r8, 4
 	jb 20f
-	cmp rbx, 17
+	cmp r8, 17
 	jb 21f
 	jmp 22f
 21:
@@ -515,19 +515,19 @@ vg_sm4_gcm_open_vpclmul:
 20:
 	test rcx, rcx
 	je 23f
-	cmp rbp, 12
+	cmp rbx, 12
 	je 25f
 	xor eax, eax
 	mov QWORD PTR [r14], rax
 	mov QWORD PTR [r14+8], rax
-	mov QWORD PTR [r15+216], rbp
-	xor ebx, ebx
+	mov QWORD PTR [r15+216], rbx
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 27f
@@ -539,7 +539,7 @@ vg_sm4_gcm_open_vpclmul:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 27:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 28f
 	xor eax, eax
@@ -566,15 +566,15 @@ vg_sm4_gcm_open_vpclmul:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 28:
-	xor ebx, ebx
-	mov rbp, QWORD PTR [r15+216]
-	mov rax, rbx
+	xor r8d, r8d
+	mov rbx, QWORD PTR [r15+216]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -616,14 +616,14 @@ vg_sm4_gcm_open_vpclmul:
 	mov QWORD PTR [r14+16], rax
 	mov QWORD PTR [r14+24], rax
 	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+184]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+184]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 210f
@@ -635,7 +635,7 @@ vg_sm4_gcm_open_vpclmul:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 210:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 211f
 	xor eax, eax
@@ -663,14 +663,14 @@ vg_sm4_gcm_open_vpclmul:
 	call {vg_ghash_vpclmul}
 211:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 213f
@@ -682,7 +682,7 @@ vg_sm4_gcm_open_vpclmul:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 213:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 214f
 	xor eax, eax
@@ -709,15 +709,15 @@ vg_sm4_gcm_open_vpclmul:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 214:
-	mov rbx, QWORD PTR [r15+184]
-	mov rbp, QWORD PTR [r15+192]
-	mov rax, rbx
+	mov r8, QWORD PTR [r15+184]
+	mov rbx, QWORD PTR [r15+192]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -743,14 +743,14 @@ vg_sm4_gcm_open_vpclmul:
 	add rdx, 112
 	mov ecx, 1
 	call {vg_sm4_ctr32}
-	mov rbx, QWORD PTR [r15+224]
+	mov r8, QWORD PTR [r15+224]
 	mov rsi, QWORD PTR [rsp+16]
 	xor eax, eax
 	mov QWORD PTR [r15+256], rax
 	mov QWORD PTR [r15+264], rax
 	mov rdi, r15
 	add rdi, 256
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 216f
 	xor r10d, r10d
@@ -774,7 +774,7 @@ vg_sm4_gcm_open_vpclmul:
 	add rdi, 240
 	mov rsi, r15
 	add rsi, 112
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 219f
 	xor r10d, r10d
@@ -803,14 +803,14 @@ vg_sm4_gcm_open_vpclmul:
 	test rax, rax
 	je 222f
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 223f
@@ -819,7 +819,7 @@ vg_sm4_gcm_open_vpclmul:
 	add rsi, 48
 	call {vg_sm4_ctr32}
 223:
-	test rbp, rbp
+	test rbx, rbx
 	je 224f
 	xor eax, eax
 	mov QWORD PTR [r14+64], rax
@@ -834,7 +834,7 @@ vg_sm4_gcm_open_vpclmul:
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
-	mov rcx, rbp
+	mov rcx, rbx
 	xor r10d, r10d
 225:
 	movzx eax, BYTE PTR [rdi+r10*1]
@@ -938,21 +938,21 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 	mov QWORD PTR [r15+184], rdx
 	mov QWORD PTR [r15+192], rcx
 	mov QWORD PTR [r15+200], r8
-	mov rbp, r9
-	mov QWORD PTR [r15+208], rbp
+	mov rbx, r9
+	mov QWORD PTR [r15+208], rbx
 	mov r12, r8
-	mov rbx, rcx
-	and rbx, 15
-	test rbp, rbp
+	mov r8, rcx
+	and r8, 15
+	test rbx, rbx
 	je 20f
 	mov rax, QWORD PTR [r15+192]
 	test rax, rax
 	je 21f
 	jmp 22f
 21:
-	mov rbx, QWORD PTR [r15+184]
-	and rbx, 15
-	test rbx, rbx
+	mov r8, QWORD PTR [r15+184]
+	and r8, 15
+	test r8, r8
 	je 23f
 	xor eax, eax
 	mov QWORD PTR [r15+96], rax
@@ -961,7 +961,7 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 	add rdi, 96
 	mov rsi, r14
 	add rsi, 32
-	mov rcx, rbx
+	mov rcx, r8
 	xor r10d, r10d
 24:
 	movzx eax, BYTE PTR [rsi+r10*1]
@@ -982,24 +982,24 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 23:
 22:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	mov rbx, QWORD PTR [r15+192]
-	and rbx, 15
-	test rbp, rbp
-	je 25f
+	mov rbx, QWORD PTR [r15+208]
+	mov r8, QWORD PTR [r15+192]
+	and r8, 15
 	test rbx, rbx
+	je 25f
+	test r8, r8
 	je 26f
 	mov ecx, 16
-	sub rcx, rbx
-	cmp rbp, rcx
+	sub rcx, r8
+	cmp rbx, rcx
 	jb 27f
 	jmp 28f
 27:
-	mov rcx, rbp
+	mov rcx, rbx
 28:
 	mov rdi, r12
 	mov rsi, r14
-	add rsi, rbx
+	add rsi, r8
 	add rsi, 64
 	xor r10d, r10d
 29:
@@ -1011,14 +1011,14 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 	cmp r10, rcx
 	jne 29b
 	add r12, rcx
-	sub rbp, rcx
+	sub rbx, rcx
 26:
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 210f
@@ -1027,7 +1027,7 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 	add rsi, 48
 	call {vg_sm4_ctr32}
 210:
-	test rbp, rbp
+	test rbx, rbx
 	je 211f
 	xor eax, eax
 	mov QWORD PTR [r14+64], rax
@@ -1042,7 +1042,7 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
-	mov rcx, rbp
+	mov rcx, rbx
 	xor r10d, r10d
 212:
 	movzx eax, BYTE PTR [rdi+r10*1]
@@ -1055,23 +1055,23 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 211:
 25:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	mov rbx, QWORD PTR [r15+192]
-	and rbx, 15
-	test rbp, rbp
-	je 213f
+	mov rbx, QWORD PTR [r15+208]
+	mov r8, QWORD PTR [r15+192]
+	and r8, 15
 	test rbx, rbx
+	je 213f
+	test r8, r8
 	je 214f
 	mov ecx, 16
-	sub rcx, rbx
-	cmp rbp, rcx
+	sub rcx, r8
+	cmp rbx, rcx
 	jb 215f
 	jmp 216f
 215:
-	mov rcx, rbp
+	mov rcx, rbx
 216:
 	mov rdi, r14
-	add rdi, rbx
+	add rdi, r8
 	add rdi, 32
 	mov rsi, r12
 	xor r10d, r10d
@@ -1082,9 +1082,9 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 	cmp r10, rcx
 	jne 217b
 	add r12, rcx
-	sub rbp, rcx
-	add rbx, rcx
-	cmp rbx, 16
+	sub rbx, rcx
+	add r8, rcx
+	cmp r8, 16
 	je 218f
 	jmp 219f
 218:
@@ -1101,11 +1101,11 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 219:
 214:
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 220f
@@ -1117,7 +1117,7 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 220:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 221f
 	mov rdi, r14
@@ -1204,21 +1204,21 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	mov QWORD PTR [r15+184], rdx
 	mov QWORD PTR [r15+192], rcx
 	mov QWORD PTR [r15+200], r8
-	mov rbp, r9
-	mov QWORD PTR [r15+208], rbp
+	mov rbx, r9
+	mov QWORD PTR [r15+208], rbx
 	mov r12, r8
-	mov rbx, rcx
-	and rbx, 15
-	test rbp, rbp
+	mov r8, rcx
+	and r8, 15
+	test rbx, rbx
 	je 20f
 	mov rax, QWORD PTR [r15+192]
 	test rax, rax
 	je 21f
 	jmp 22f
 21:
-	mov rbx, QWORD PTR [r15+184]
-	and rbx, 15
-	test rbx, rbx
+	mov r8, QWORD PTR [r15+184]
+	and r8, 15
+	test r8, r8
 	je 23f
 	xor eax, eax
 	mov QWORD PTR [r15+96], rax
@@ -1227,7 +1227,7 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	add rdi, 96
 	mov rsi, r14
 	add rsi, 32
-	mov rcx, rbx
+	mov rcx, r8
 	xor r10d, r10d
 24:
 	movzx eax, BYTE PTR [rsi+r10*1]
@@ -1248,23 +1248,23 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 23:
 22:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	mov rbx, QWORD PTR [r15+192]
-	and rbx, 15
-	test rbp, rbp
-	je 25f
+	mov rbx, QWORD PTR [r15+208]
+	mov r8, QWORD PTR [r15+192]
+	and r8, 15
 	test rbx, rbx
+	je 25f
+	test r8, r8
 	je 26f
 	mov ecx, 16
-	sub rcx, rbx
-	cmp rbp, rcx
+	sub rcx, r8
+	cmp rbx, rcx
 	jb 27f
 	jmp 28f
 27:
-	mov rcx, rbp
+	mov rcx, rbx
 28:
 	mov rdi, r14
-	add rdi, rbx
+	add rdi, r8
 	add rdi, 32
 	mov rsi, r12
 	xor r10d, r10d
@@ -1275,9 +1275,9 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	cmp r10, rcx
 	jne 29b
 	add r12, rcx
-	sub rbp, rcx
-	add rbx, rcx
-	cmp rbx, 16
+	sub rbx, rcx
+	add r8, rcx
+	cmp r8, 16
 	je 210f
 	jmp 211f
 210:
@@ -1294,11 +1294,11 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 211:
 26:
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 212f
@@ -1310,7 +1310,7 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 212:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 213f
 	mov rdi, r14
@@ -1326,24 +1326,24 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 213:
 25:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	mov rbx, QWORD PTR [r15+192]
-	and rbx, 15
-	test rbp, rbp
-	je 215f
+	mov rbx, QWORD PTR [r15+208]
+	mov r8, QWORD PTR [r15+192]
+	and r8, 15
 	test rbx, rbx
+	je 215f
+	test r8, r8
 	je 216f
 	mov ecx, 16
-	sub rcx, rbx
-	cmp rbp, rcx
+	sub rcx, r8
+	cmp rbx, rcx
 	jb 217f
 	jmp 218f
 217:
-	mov rcx, rbp
+	mov rcx, rbx
 218:
 	mov rdi, r12
 	mov rsi, r14
-	add rsi, rbx
+	add rsi, r8
 	add rsi, 64
 	xor r10d, r10d
 219:
@@ -1355,14 +1355,14 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	cmp r10, rcx
 	jne 219b
 	add r12, rcx
-	sub rbp, rcx
+	sub rbx, rcx
 216:
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 220f
@@ -1371,7 +1371,7 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	add rsi, 48
 	call {vg_sm4_ctr32}
 220:
-	test rbp, rbp
+	test rbx, rbx
 	je 221f
 	xor eax, eax
 	mov QWORD PTR [r14+64], rax
@@ -1386,7 +1386,7 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
-	mov rcx, rbp
+	mov rcx, rbx
 	xor r10d, r10d
 222:
 	movzx eax, BYTE PTR [rdi+r10*1]
@@ -1468,16 +1468,16 @@ vg_sm4_gcm_stream_finish_vpclmul:
 	mov QWORD PTR [r15+184], rdx
 	mov QWORD PTR [r15+192], rcx
 	mov QWORD PTR [r15+200], r8
-	mov rbx, QWORD PTR [r15+192]
+	mov r8, QWORD PTR [r15+192]
 	mov rax, QWORD PTR [r15+184]
-	test rbx, rbx
+	test r8, r8
 	je 20f
 	jmp 21f
 20:
-	mov rbx, rax
+	mov r8, rax
 21:
-	and rbx, 15
-	test rbx, rbx
+	and r8, 15
+	test r8, r8
 	je 22f
 	xor eax, eax
 	mov QWORD PTR [r15+96], rax
@@ -1486,7 +1486,7 @@ vg_sm4_gcm_stream_finish_vpclmul:
 	add rdi, 96
 	mov rsi, r14
 	add rsi, 32
-	mov rcx, rbx
+	mov rcx, r8
 	xor r10d, r10d
 23:
 	movzx eax, BYTE PTR [rsi+r10*1]
@@ -1505,9 +1505,9 @@ vg_sm4_gcm_stream_finish_vpclmul:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 22:
-	mov rbx, QWORD PTR [r15+184]
+	mov r8, QWORD PTR [r15+184]
 	mov r12, QWORD PTR [r15+192]
-	mov rax, rbx
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -1613,13 +1613,13 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	mov r13, rdi
 	mov QWORD PTR [r15+184], rdx
 	mov QWORD PTR [r15+192], rcx
-	mov rbx, r9
-	mov QWORD PTR [r15+224], rbx
 	mov rsi, r8
+	mov r8, r9
+	mov QWORD PTR [r15+224], r8
 	xor ecx, ecx
-	cmp rbx, 4
+	cmp r8, 4
 	jb 20f
-	cmp rbx, 17
+	cmp r8, 17
 	jb 21f
 	jmp 22f
 21:
@@ -1633,7 +1633,7 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	mov QWORD PTR [r15+264], rax
 	mov rdi, r15
 	add rdi, 256
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 25f
 	xor r10d, r10d
@@ -1650,16 +1650,16 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], r10
 26:
-	mov rbx, QWORD PTR [r15+192]
+	mov r8, QWORD PTR [r15+192]
 	mov rax, QWORD PTR [r15+184]
-	test rbx, rbx
+	test r8, r8
 	je 28f
 	jmp 29f
 28:
-	mov rbx, rax
+	mov r8, rax
 29:
-	and rbx, 15
-	test rbx, rbx
+	and r8, 15
+	test r8, r8
 	je 210f
 	xor eax, eax
 	mov QWORD PTR [r15+96], rax
@@ -1668,7 +1668,7 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	add rdi, 96
 	mov rsi, r14
 	add rsi, 32
-	mov rcx, rbx
+	mov rcx, r8
 	xor r10d, r10d
 211:
 	movzx eax, BYTE PTR [rsi+r10*1]
@@ -1687,9 +1687,9 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	add r8, 512
 	call {vg_ghash_vpclmul}
 210:
-	mov rbx, QWORD PTR [r15+184]
+	mov r8, QWORD PTR [r15+184]
 	mov r12, QWORD PTR [r15+192]
-	mov rax, rbx
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -1721,7 +1721,7 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	add rdx, 0
 	mov ecx, 1
 	call {vg_sm4_ctr32}
-	mov rbx, QWORD PTR [r15+224]
+	mov r8, QWORD PTR [r15+224]
 	xor eax, eax
 	mov QWORD PTR [r15+240], rax
 	mov QWORD PTR [r15+248], rax
@@ -1729,7 +1729,7 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	add rdi, 240
 	mov rsi, r15
 	add rsi, 0
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 212f
 	xor r10d, r10d
@@ -1838,20 +1838,20 @@ vg_sm4_gcm_seal_pclmul:
 	mov QWORD PTR [r15+208], rax
 	mov QWORD PTR [r15+192], rax
 	mov r12, rsi
-	mov rbp, rdx
-	cmp rbp, 12
+	mov rbx, rdx
+	cmp rbx, 12
 	je 20f
 	xor eax, eax
 	mov QWORD PTR [r14], rax
 	mov QWORD PTR [r14+8], rax
-	mov QWORD PTR [r15+216], rbp
-	xor ebx, ebx
+	mov QWORD PTR [r15+216], rbx
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 22f
@@ -1863,7 +1863,7 @@ vg_sm4_gcm_seal_pclmul:
 	add r8, 512
 	call {vg_ghash_pclmul}
 22:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 23f
 	xor eax, eax
@@ -1890,15 +1890,15 @@ vg_sm4_gcm_seal_pclmul:
 	add r8, 512
 	call {vg_ghash_pclmul}
 23:
-	xor ebx, ebx
-	mov rbp, QWORD PTR [r15+216]
-	mov rax, rbx
+	xor r8d, r8d
+	mov rbx, QWORD PTR [r15+216]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -1940,14 +1940,14 @@ vg_sm4_gcm_seal_pclmul:
 	mov QWORD PTR [r14+16], rax
 	mov QWORD PTR [r14+24], rax
 	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+184]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+184]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 25f
@@ -1959,7 +1959,7 @@ vg_sm4_gcm_seal_pclmul:
 	add r8, 512
 	call {vg_ghash_pclmul}
 25:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 26f
 	xor eax, eax
@@ -1987,14 +1987,14 @@ vg_sm4_gcm_seal_pclmul:
 	call {vg_ghash_pclmul}
 26:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 28f
@@ -2003,7 +2003,7 @@ vg_sm4_gcm_seal_pclmul:
 	add rsi, 48
 	call {vg_sm4_ctr32}
 28:
-	test rbp, rbp
+	test rbx, rbx
 	je 29f
 	xor eax, eax
 	mov QWORD PTR [r14+64], rax
@@ -2018,7 +2018,7 @@ vg_sm4_gcm_seal_pclmul:
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
-	mov rcx, rbp
+	mov rcx, rbx
 	xor r10d, r10d
 210:
 	movzx eax, BYTE PTR [rdi+r10*1]
@@ -2030,14 +2030,14 @@ vg_sm4_gcm_seal_pclmul:
 	jne 210b
 29:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 211f
@@ -2049,7 +2049,7 @@ vg_sm4_gcm_seal_pclmul:
 	add r8, 512
 	call {vg_ghash_pclmul}
 211:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 212f
 	xor eax, eax
@@ -2076,15 +2076,15 @@ vg_sm4_gcm_seal_pclmul:
 	add r8, 512
 	call {vg_ghash_pclmul}
 212:
-	mov rbx, QWORD PTR [r15+184]
-	mov rbp, QWORD PTR [r15+192]
-	mov rax, rbx
+	mov r8, QWORD PTR [r15+184]
+	mov rbx, QWORD PTR [r15+192]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -2210,13 +2210,13 @@ vg_sm4_gcm_open_pclmul:
 	mov QWORD PTR [r15+208], rax
 	mov QWORD PTR [r15+192], rax
 	mov r12, rsi
-	mov rbp, rdx
-	mov rbx, QWORD PTR [rsp+24]
-	mov QWORD PTR [r15+224], rbx
+	mov rbx, rdx
+	mov r8, QWORD PTR [rsp+24]
+	mov QWORD PTR [r15+224], r8
 	xor ecx, ecx
-	cmp rbx, 4
+	cmp r8, 4
 	jb 20f
-	cmp rbx, 17
+	cmp r8, 17
 	jb 21f
 	jmp 22f
 21:
@@ -2225,19 +2225,19 @@ vg_sm4_gcm_open_pclmul:
 20:
 	test rcx, rcx
 	je 23f
-	cmp rbp, 12
+	cmp rbx, 12
 	je 25f
 	xor eax, eax
 	mov QWORD PTR [r14], rax
 	mov QWORD PTR [r14+8], rax
-	mov QWORD PTR [r15+216], rbp
-	xor ebx, ebx
+	mov QWORD PTR [r15+216], rbx
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 27f
@@ -2249,7 +2249,7 @@ vg_sm4_gcm_open_pclmul:
 	add r8, 512
 	call {vg_ghash_pclmul}
 27:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 28f
 	xor eax, eax
@@ -2276,15 +2276,15 @@ vg_sm4_gcm_open_pclmul:
 	add r8, 512
 	call {vg_ghash_pclmul}
 28:
-	xor ebx, ebx
-	mov rbp, QWORD PTR [r15+216]
-	mov rax, rbx
+	xor r8d, r8d
+	mov rbx, QWORD PTR [r15+216]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -2326,14 +2326,14 @@ vg_sm4_gcm_open_pclmul:
 	mov QWORD PTR [r14+16], rax
 	mov QWORD PTR [r14+24], rax
 	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+184]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+184]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 210f
@@ -2345,7 +2345,7 @@ vg_sm4_gcm_open_pclmul:
 	add r8, 512
 	call {vg_ghash_pclmul}
 210:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 211f
 	xor eax, eax
@@ -2373,14 +2373,14 @@ vg_sm4_gcm_open_pclmul:
 	call {vg_ghash_pclmul}
 211:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 213f
@@ -2392,7 +2392,7 @@ vg_sm4_gcm_open_pclmul:
 	add r8, 512
 	call {vg_ghash_pclmul}
 213:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 214f
 	xor eax, eax
@@ -2419,15 +2419,15 @@ vg_sm4_gcm_open_pclmul:
 	add r8, 512
 	call {vg_ghash_pclmul}
 214:
-	mov rbx, QWORD PTR [r15+184]
-	mov rbp, QWORD PTR [r15+192]
-	mov rax, rbx
+	mov r8, QWORD PTR [r15+184]
+	mov rbx, QWORD PTR [r15+192]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -2453,14 +2453,14 @@ vg_sm4_gcm_open_pclmul:
 	add rdx, 112
 	mov ecx, 1
 	call {vg_sm4_ctr32}
-	mov rbx, QWORD PTR [r15+224]
+	mov r8, QWORD PTR [r15+224]
 	mov rsi, QWORD PTR [rsp+16]
 	xor eax, eax
 	mov QWORD PTR [r15+256], rax
 	mov QWORD PTR [r15+264], rax
 	mov rdi, r15
 	add rdi, 256
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 216f
 	xor r10d, r10d
@@ -2484,7 +2484,7 @@ vg_sm4_gcm_open_pclmul:
 	add rdi, 240
 	mov rsi, r15
 	add rsi, 112
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 219f
 	xor r10d, r10d
@@ -2513,14 +2513,14 @@ vg_sm4_gcm_open_pclmul:
 	test rax, rax
 	je 222f
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 223f
@@ -2529,7 +2529,7 @@ vg_sm4_gcm_open_pclmul:
 	add rsi, 48
 	call {vg_sm4_ctr32}
 223:
-	test rbp, rbp
+	test rbx, rbx
 	je 224f
 	xor eax, eax
 	mov QWORD PTR [r14+64], rax
@@ -2544,7 +2544,7 @@ vg_sm4_gcm_open_pclmul:
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
-	mov rcx, rbp
+	mov rcx, rbx
 	xor r10d, r10d
 225:
 	movzx eax, BYTE PTR [rdi+r10*1]
@@ -2645,21 +2645,21 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	mov QWORD PTR [r15+184], rdx
 	mov QWORD PTR [r15+192], rcx
 	mov QWORD PTR [r15+200], r8
-	mov rbp, r9
-	mov QWORD PTR [r15+208], rbp
+	mov rbx, r9
+	mov QWORD PTR [r15+208], rbx
 	mov r12, r8
-	mov rbx, rcx
-	and rbx, 15
-	test rbp, rbp
+	mov r8, rcx
+	and r8, 15
+	test rbx, rbx
 	je 20f
 	mov rax, QWORD PTR [r15+192]
 	test rax, rax
 	je 21f
 	jmp 22f
 21:
-	mov rbx, QWORD PTR [r15+184]
-	and rbx, 15
-	test rbx, rbx
+	mov r8, QWORD PTR [r15+184]
+	and r8, 15
+	test r8, r8
 	je 23f
 	xor eax, eax
 	mov QWORD PTR [r15+96], rax
@@ -2668,7 +2668,7 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	add rdi, 96
 	mov rsi, r14
 	add rsi, 32
-	mov rcx, rbx
+	mov rcx, r8
 	xor r10d, r10d
 24:
 	movzx eax, BYTE PTR [rsi+r10*1]
@@ -2689,24 +2689,24 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 23:
 22:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	mov rbx, QWORD PTR [r15+192]
-	and rbx, 15
-	test rbp, rbp
-	je 25f
+	mov rbx, QWORD PTR [r15+208]
+	mov r8, QWORD PTR [r15+192]
+	and r8, 15
 	test rbx, rbx
+	je 25f
+	test r8, r8
 	je 26f
 	mov ecx, 16
-	sub rcx, rbx
-	cmp rbp, rcx
+	sub rcx, r8
+	cmp rbx, rcx
 	jb 27f
 	jmp 28f
 27:
-	mov rcx, rbp
+	mov rcx, rbx
 28:
 	mov rdi, r12
 	mov rsi, r14
-	add rsi, rbx
+	add rsi, r8
 	add rsi, 64
 	xor r10d, r10d
 29:
@@ -2718,14 +2718,14 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	cmp r10, rcx
 	jne 29b
 	add r12, rcx
-	sub rbp, rcx
+	sub rbx, rcx
 26:
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 210f
@@ -2734,7 +2734,7 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	add rsi, 48
 	call {vg_sm4_ctr32}
 210:
-	test rbp, rbp
+	test rbx, rbx
 	je 211f
 	xor eax, eax
 	mov QWORD PTR [r14+64], rax
@@ -2749,7 +2749,7 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
-	mov rcx, rbp
+	mov rcx, rbx
 	xor r10d, r10d
 212:
 	movzx eax, BYTE PTR [rdi+r10*1]
@@ -2762,23 +2762,23 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 211:
 25:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	mov rbx, QWORD PTR [r15+192]
-	and rbx, 15
-	test rbp, rbp
-	je 213f
+	mov rbx, QWORD PTR [r15+208]
+	mov r8, QWORD PTR [r15+192]
+	and r8, 15
 	test rbx, rbx
+	je 213f
+	test r8, r8
 	je 214f
 	mov ecx, 16
-	sub rcx, rbx
-	cmp rbp, rcx
+	sub rcx, r8
+	cmp rbx, rcx
 	jb 215f
 	jmp 216f
 215:
-	mov rcx, rbp
+	mov rcx, rbx
 216:
 	mov rdi, r14
-	add rdi, rbx
+	add rdi, r8
 	add rdi, 32
 	mov rsi, r12
 	xor r10d, r10d
@@ -2789,9 +2789,9 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	cmp r10, rcx
 	jne 217b
 	add r12, rcx
-	sub rbp, rcx
-	add rbx, rcx
-	cmp rbx, 16
+	sub rbx, rcx
+	add r8, rcx
+	cmp r8, 16
 	je 218f
 	jmp 219f
 218:
@@ -2808,11 +2808,11 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 219:
 214:
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 220f
@@ -2824,7 +2824,7 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	add r8, 512
 	call {vg_ghash_pclmul}
 220:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 221f
 	mov rdi, r14
@@ -2912,21 +2912,21 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	mov QWORD PTR [r15+184], rdx
 	mov QWORD PTR [r15+192], rcx
 	mov QWORD PTR [r15+200], r8
-	mov rbp, r9
-	mov QWORD PTR [r15+208], rbp
+	mov rbx, r9
+	mov QWORD PTR [r15+208], rbx
 	mov r12, r8
-	mov rbx, rcx
-	and rbx, 15
-	test rbp, rbp
+	mov r8, rcx
+	and r8, 15
+	test rbx, rbx
 	je 20f
 	mov rax, QWORD PTR [r15+192]
 	test rax, rax
 	je 21f
 	jmp 22f
 21:
-	mov rbx, QWORD PTR [r15+184]
-	and rbx, 15
-	test rbx, rbx
+	mov r8, QWORD PTR [r15+184]
+	and r8, 15
+	test r8, r8
 	je 23f
 	xor eax, eax
 	mov QWORD PTR [r15+96], rax
@@ -2935,7 +2935,7 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	add rdi, 96
 	mov rsi, r14
 	add rsi, 32
-	mov rcx, rbx
+	mov rcx, r8
 	xor r10d, r10d
 24:
 	movzx eax, BYTE PTR [rsi+r10*1]
@@ -2956,23 +2956,23 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 23:
 22:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	mov rbx, QWORD PTR [r15+192]
-	and rbx, 15
-	test rbp, rbp
-	je 25f
+	mov rbx, QWORD PTR [r15+208]
+	mov r8, QWORD PTR [r15+192]
+	and r8, 15
 	test rbx, rbx
+	je 25f
+	test r8, r8
 	je 26f
 	mov ecx, 16
-	sub rcx, rbx
-	cmp rbp, rcx
+	sub rcx, r8
+	cmp rbx, rcx
 	jb 27f
 	jmp 28f
 27:
-	mov rcx, rbp
+	mov rcx, rbx
 28:
 	mov rdi, r14
-	add rdi, rbx
+	add rdi, r8
 	add rdi, 32
 	mov rsi, r12
 	xor r10d, r10d
@@ -2983,9 +2983,9 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	cmp r10, rcx
 	jne 29b
 	add r12, rcx
-	sub rbp, rcx
-	add rbx, rcx
-	cmp rbx, 16
+	sub rbx, rcx
+	add r8, rcx
+	cmp r8, 16
 	je 210f
 	jmp 211f
 210:
@@ -3002,11 +3002,11 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 211:
 26:
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 212f
@@ -3018,7 +3018,7 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	add r8, 512
 	call {vg_ghash_pclmul}
 212:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 213f
 	mov rdi, r14
@@ -3034,24 +3034,24 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 213:
 25:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	mov rbx, QWORD PTR [r15+192]
-	and rbx, 15
-	test rbp, rbp
-	je 215f
+	mov rbx, QWORD PTR [r15+208]
+	mov r8, QWORD PTR [r15+192]
+	and r8, 15
 	test rbx, rbx
+	je 215f
+	test r8, r8
 	je 216f
 	mov ecx, 16
-	sub rcx, rbx
-	cmp rbp, rcx
+	sub rcx, r8
+	cmp rbx, rcx
 	jb 217f
 	jmp 218f
 217:
-	mov rcx, rbp
+	mov rcx, rbx
 218:
 	mov rdi, r12
 	mov rsi, r14
-	add rsi, rbx
+	add rsi, r8
 	add rsi, 64
 	xor r10d, r10d
 219:
@@ -3063,14 +3063,14 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	cmp r10, rcx
 	jne 219b
 	add r12, rcx
-	sub rbp, rcx
+	sub rbx, rcx
 216:
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 220f
@@ -3079,7 +3079,7 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	add rsi, 48
 	call {vg_sm4_ctr32}
 220:
-	test rbp, rbp
+	test rbx, rbx
 	je 221f
 	xor eax, eax
 	mov QWORD PTR [r14+64], rax
@@ -3094,7 +3094,7 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
-	mov rcx, rbp
+	mov rcx, rbx
 	xor r10d, r10d
 222:
 	movzx eax, BYTE PTR [rdi+r10*1]
@@ -3177,16 +3177,16 @@ vg_sm4_gcm_stream_finish_pclmul:
 	mov QWORD PTR [r15+184], rdx
 	mov QWORD PTR [r15+192], rcx
 	mov QWORD PTR [r15+200], r8
-	mov rbx, QWORD PTR [r15+192]
+	mov r8, QWORD PTR [r15+192]
 	mov rax, QWORD PTR [r15+184]
-	test rbx, rbx
+	test r8, r8
 	je 20f
 	jmp 21f
 20:
-	mov rbx, rax
+	mov r8, rax
 21:
-	and rbx, 15
-	test rbx, rbx
+	and r8, 15
+	test r8, r8
 	je 22f
 	xor eax, eax
 	mov QWORD PTR [r15+96], rax
@@ -3195,7 +3195,7 @@ vg_sm4_gcm_stream_finish_pclmul:
 	add rdi, 96
 	mov rsi, r14
 	add rsi, 32
-	mov rcx, rbx
+	mov rcx, r8
 	xor r10d, r10d
 23:
 	movzx eax, BYTE PTR [rsi+r10*1]
@@ -3214,9 +3214,9 @@ vg_sm4_gcm_stream_finish_pclmul:
 	add r8, 512
 	call {vg_ghash_pclmul}
 22:
-	mov rbx, QWORD PTR [r15+184]
+	mov r8, QWORD PTR [r15+184]
 	mov r12, QWORD PTR [r15+192]
-	mov rax, rbx
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -3323,13 +3323,13 @@ vg_sm4_gcm_stream_verify_pclmul:
 	mov r13, rdi
 	mov QWORD PTR [r15+184], rdx
 	mov QWORD PTR [r15+192], rcx
-	mov rbx, r9
-	mov QWORD PTR [r15+224], rbx
 	mov rsi, r8
+	mov r8, r9
+	mov QWORD PTR [r15+224], r8
 	xor ecx, ecx
-	cmp rbx, 4
+	cmp r8, 4
 	jb 20f
-	cmp rbx, 17
+	cmp r8, 17
 	jb 21f
 	jmp 22f
 21:
@@ -3343,7 +3343,7 @@ vg_sm4_gcm_stream_verify_pclmul:
 	mov QWORD PTR [r15+264], rax
 	mov rdi, r15
 	add rdi, 256
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 25f
 	xor r10d, r10d
@@ -3360,16 +3360,16 @@ vg_sm4_gcm_stream_verify_pclmul:
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], r10
 26:
-	mov rbx, QWORD PTR [r15+192]
+	mov r8, QWORD PTR [r15+192]
 	mov rax, QWORD PTR [r15+184]
-	test rbx, rbx
+	test r8, r8
 	je 28f
 	jmp 29f
 28:
-	mov rbx, rax
+	mov r8, rax
 29:
-	and rbx, 15
-	test rbx, rbx
+	and r8, 15
+	test r8, r8
 	je 210f
 	xor eax, eax
 	mov QWORD PTR [r15+96], rax
@@ -3378,7 +3378,7 @@ vg_sm4_gcm_stream_verify_pclmul:
 	add rdi, 96
 	mov rsi, r14
 	add rsi, 32
-	mov rcx, rbx
+	mov rcx, r8
 	xor r10d, r10d
 211:
 	movzx eax, BYTE PTR [rsi+r10*1]
@@ -3397,9 +3397,9 @@ vg_sm4_gcm_stream_verify_pclmul:
 	add r8, 512
 	call {vg_ghash_pclmul}
 210:
-	mov rbx, QWORD PTR [r15+184]
+	mov r8, QWORD PTR [r15+184]
 	mov r12, QWORD PTR [r15+192]
-	mov rax, rbx
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -3431,7 +3431,7 @@ vg_sm4_gcm_stream_verify_pclmul:
 	add rdx, 0
 	mov ecx, 1
 	call {vg_sm4_ctr32}
-	mov rbx, QWORD PTR [r15+224]
+	mov r8, QWORD PTR [r15+224]
 	xor eax, eax
 	mov QWORD PTR [r15+240], rax
 	mov QWORD PTR [r15+248], rax
@@ -3439,7 +3439,7 @@ vg_sm4_gcm_stream_verify_pclmul:
 	add rdi, 240
 	mov rsi, r15
 	add rsi, 0
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 212f
 	xor r10d, r10d
@@ -3549,20 +3549,20 @@ vg_sm4_gcm_seal:
 	mov QWORD PTR [r15+208], rax
 	mov QWORD PTR [r15+192], rax
 	mov r12, rsi
-	mov rbp, rdx
-	cmp rbp, 12
+	mov rbx, rdx
+	cmp rbx, 12
 	je 20f
 	xor eax, eax
 	mov QWORD PTR [r14], rax
 	mov QWORD PTR [r14+8], rax
-	mov QWORD PTR [r15+216], rbp
-	xor ebx, ebx
+	mov QWORD PTR [r15+216], rbx
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 22f
@@ -3574,7 +3574,7 @@ vg_sm4_gcm_seal:
 	add r8, 512
 	call {vg_ghash}
 22:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 23f
 	xor eax, eax
@@ -3601,15 +3601,15 @@ vg_sm4_gcm_seal:
 	add r8, 512
 	call {vg_ghash}
 23:
-	xor ebx, ebx
-	mov rbp, QWORD PTR [r15+216]
-	mov rax, rbx
+	xor r8d, r8d
+	mov rbx, QWORD PTR [r15+216]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -3651,14 +3651,14 @@ vg_sm4_gcm_seal:
 	mov QWORD PTR [r14+16], rax
 	mov QWORD PTR [r14+24], rax
 	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+184]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+184]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 25f
@@ -3670,7 +3670,7 @@ vg_sm4_gcm_seal:
 	add r8, 512
 	call {vg_ghash}
 25:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 26f
 	xor eax, eax
@@ -3698,14 +3698,14 @@ vg_sm4_gcm_seal:
 	call {vg_ghash}
 26:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 28f
@@ -3714,7 +3714,7 @@ vg_sm4_gcm_seal:
 	add rsi, 48
 	call {vg_sm4_ctr32}
 28:
-	test rbp, rbp
+	test rbx, rbx
 	je 29f
 	xor eax, eax
 	mov QWORD PTR [r14+64], rax
@@ -3729,7 +3729,7 @@ vg_sm4_gcm_seal:
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
-	mov rcx, rbp
+	mov rcx, rbx
 	xor r10d, r10d
 210:
 	movzx eax, BYTE PTR [rdi+r10*1]
@@ -3741,14 +3741,14 @@ vg_sm4_gcm_seal:
 	jne 210b
 29:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 211f
@@ -3760,7 +3760,7 @@ vg_sm4_gcm_seal:
 	add r8, 512
 	call {vg_ghash}
 211:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 212f
 	xor eax, eax
@@ -3787,15 +3787,15 @@ vg_sm4_gcm_seal:
 	add r8, 512
 	call {vg_ghash}
 212:
-	mov rbx, QWORD PTR [r15+184]
-	mov rbp, QWORD PTR [r15+192]
-	mov rax, rbx
+	mov r8, QWORD PTR [r15+184]
+	mov rbx, QWORD PTR [r15+192]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -3921,13 +3921,13 @@ vg_sm4_gcm_open:
 	mov QWORD PTR [r15+208], rax
 	mov QWORD PTR [r15+192], rax
 	mov r12, rsi
-	mov rbp, rdx
-	mov rbx, QWORD PTR [rsp+24]
-	mov QWORD PTR [r15+224], rbx
+	mov rbx, rdx
+	mov r8, QWORD PTR [rsp+24]
+	mov QWORD PTR [r15+224], r8
 	xor ecx, ecx
-	cmp rbx, 4
+	cmp r8, 4
 	jb 20f
-	cmp rbx, 17
+	cmp r8, 17
 	jb 21f
 	jmp 22f
 21:
@@ -3936,19 +3936,19 @@ vg_sm4_gcm_open:
 20:
 	test rcx, rcx
 	je 23f
-	cmp rbp, 12
+	cmp rbx, 12
 	je 25f
 	xor eax, eax
 	mov QWORD PTR [r14], rax
 	mov QWORD PTR [r14+8], rax
-	mov QWORD PTR [r15+216], rbp
-	xor ebx, ebx
+	mov QWORD PTR [r15+216], rbx
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 27f
@@ -3960,7 +3960,7 @@ vg_sm4_gcm_open:
 	add r8, 512
 	call {vg_ghash}
 27:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 28f
 	xor eax, eax
@@ -3987,15 +3987,15 @@ vg_sm4_gcm_open:
 	add r8, 512
 	call {vg_ghash}
 28:
-	xor ebx, ebx
-	mov rbp, QWORD PTR [r15+216]
-	mov rax, rbx
+	xor r8d, r8d
+	mov rbx, QWORD PTR [r15+216]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -4037,14 +4037,14 @@ vg_sm4_gcm_open:
 	mov QWORD PTR [r14+16], rax
 	mov QWORD PTR [r14+24], rax
 	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+184]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+184]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 210f
@@ -4056,7 +4056,7 @@ vg_sm4_gcm_open:
 	add r8, 512
 	call {vg_ghash}
 210:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 211f
 	xor eax, eax
@@ -4084,14 +4084,14 @@ vg_sm4_gcm_open:
 	call {vg_ghash}
 211:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 213f
@@ -4103,7 +4103,7 @@ vg_sm4_gcm_open:
 	add r8, 512
 	call {vg_ghash}
 213:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 214f
 	xor eax, eax
@@ -4130,15 +4130,15 @@ vg_sm4_gcm_open:
 	add r8, 512
 	call {vg_ghash}
 214:
-	mov rbx, QWORD PTR [r15+184]
-	mov rbp, QWORD PTR [r15+192]
-	mov rax, rbx
+	mov r8, QWORD PTR [r15+184]
+	mov rbx, QWORD PTR [r15+192]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -4164,14 +4164,14 @@ vg_sm4_gcm_open:
 	add rdx, 112
 	mov ecx, 1
 	call {vg_sm4_ctr32}
-	mov rbx, QWORD PTR [r15+224]
+	mov r8, QWORD PTR [r15+224]
 	mov rsi, QWORD PTR [rsp+16]
 	xor eax, eax
 	mov QWORD PTR [r15+256], rax
 	mov QWORD PTR [r15+264], rax
 	mov rdi, r15
 	add rdi, 256
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 216f
 	xor r10d, r10d
@@ -4195,7 +4195,7 @@ vg_sm4_gcm_open:
 	add rdi, 240
 	mov rsi, r15
 	add rsi, 112
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 219f
 	xor r10d, r10d
@@ -4224,14 +4224,14 @@ vg_sm4_gcm_open:
 	test rax, rax
 	je 222f
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 223f
@@ -4240,7 +4240,7 @@ vg_sm4_gcm_open:
 	add rsi, 48
 	call {vg_sm4_ctr32}
 223:
-	test rbp, rbp
+	test rbx, rbx
 	je 224f
 	xor eax, eax
 	mov QWORD PTR [r14+64], rax
@@ -4255,7 +4255,7 @@ vg_sm4_gcm_open:
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
-	mov rcx, rbp
+	mov rcx, rbx
 	xor r10d, r10d
 225:
 	movzx eax, BYTE PTR [rdi+r10*1]
@@ -4356,21 +4356,21 @@ vg_sm4_gcm_stream_encrypt:
 	mov QWORD PTR [r15+184], rdx
 	mov QWORD PTR [r15+192], rcx
 	mov QWORD PTR [r15+200], r8
-	mov rbp, r9
-	mov QWORD PTR [r15+208], rbp
+	mov rbx, r9
+	mov QWORD PTR [r15+208], rbx
 	mov r12, r8
-	mov rbx, rcx
-	and rbx, 15
-	test rbp, rbp
+	mov r8, rcx
+	and r8, 15
+	test rbx, rbx
 	je 20f
 	mov rax, QWORD PTR [r15+192]
 	test rax, rax
 	je 21f
 	jmp 22f
 21:
-	mov rbx, QWORD PTR [r15+184]
-	and rbx, 15
-	test rbx, rbx
+	mov r8, QWORD PTR [r15+184]
+	and r8, 15
+	test r8, r8
 	je 23f
 	xor eax, eax
 	mov QWORD PTR [r15+96], rax
@@ -4379,7 +4379,7 @@ vg_sm4_gcm_stream_encrypt:
 	add rdi, 96
 	mov rsi, r14
 	add rsi, 32
-	mov rcx, rbx
+	mov rcx, r8
 	xor r10d, r10d
 24:
 	movzx eax, BYTE PTR [rsi+r10*1]
@@ -4400,24 +4400,24 @@ vg_sm4_gcm_stream_encrypt:
 23:
 22:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	mov rbx, QWORD PTR [r15+192]
-	and rbx, 15
-	test rbp, rbp
-	je 25f
+	mov rbx, QWORD PTR [r15+208]
+	mov r8, QWORD PTR [r15+192]
+	and r8, 15
 	test rbx, rbx
+	je 25f
+	test r8, r8
 	je 26f
 	mov ecx, 16
-	sub rcx, rbx
-	cmp rbp, rcx
+	sub rcx, r8
+	cmp rbx, rcx
 	jb 27f
 	jmp 28f
 27:
-	mov rcx, rbp
+	mov rcx, rbx
 28:
 	mov rdi, r12
 	mov rsi, r14
-	add rsi, rbx
+	add rsi, r8
 	add rsi, 64
 	xor r10d, r10d
 29:
@@ -4429,14 +4429,14 @@ vg_sm4_gcm_stream_encrypt:
 	cmp r10, rcx
 	jne 29b
 	add r12, rcx
-	sub rbp, rcx
+	sub rbx, rcx
 26:
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 210f
@@ -4445,7 +4445,7 @@ vg_sm4_gcm_stream_encrypt:
 	add rsi, 48
 	call {vg_sm4_ctr32}
 210:
-	test rbp, rbp
+	test rbx, rbx
 	je 211f
 	xor eax, eax
 	mov QWORD PTR [r14+64], rax
@@ -4460,7 +4460,7 @@ vg_sm4_gcm_stream_encrypt:
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
-	mov rcx, rbp
+	mov rcx, rbx
 	xor r10d, r10d
 212:
 	movzx eax, BYTE PTR [rdi+r10*1]
@@ -4473,23 +4473,23 @@ vg_sm4_gcm_stream_encrypt:
 211:
 25:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	mov rbx, QWORD PTR [r15+192]
-	and rbx, 15
-	test rbp, rbp
-	je 213f
+	mov rbx, QWORD PTR [r15+208]
+	mov r8, QWORD PTR [r15+192]
+	and r8, 15
 	test rbx, rbx
+	je 213f
+	test r8, r8
 	je 214f
 	mov ecx, 16
-	sub rcx, rbx
-	cmp rbp, rcx
+	sub rcx, r8
+	cmp rbx, rcx
 	jb 215f
 	jmp 216f
 215:
-	mov rcx, rbp
+	mov rcx, rbx
 216:
 	mov rdi, r14
-	add rdi, rbx
+	add rdi, r8
 	add rdi, 32
 	mov rsi, r12
 	xor r10d, r10d
@@ -4500,9 +4500,9 @@ vg_sm4_gcm_stream_encrypt:
 	cmp r10, rcx
 	jne 217b
 	add r12, rcx
-	sub rbp, rcx
-	add rbx, rcx
-	cmp rbx, 16
+	sub rbx, rcx
+	add r8, rcx
+	cmp r8, 16
 	je 218f
 	jmp 219f
 218:
@@ -4519,11 +4519,11 @@ vg_sm4_gcm_stream_encrypt:
 219:
 214:
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 220f
@@ -4535,7 +4535,7 @@ vg_sm4_gcm_stream_encrypt:
 	add r8, 512
 	call {vg_ghash}
 220:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 221f
 	mov rdi, r14
@@ -4623,21 +4623,21 @@ vg_sm4_gcm_stream_decrypt:
 	mov QWORD PTR [r15+184], rdx
 	mov QWORD PTR [r15+192], rcx
 	mov QWORD PTR [r15+200], r8
-	mov rbp, r9
-	mov QWORD PTR [r15+208], rbp
+	mov rbx, r9
+	mov QWORD PTR [r15+208], rbx
 	mov r12, r8
-	mov rbx, rcx
-	and rbx, 15
-	test rbp, rbp
+	mov r8, rcx
+	and r8, 15
+	test rbx, rbx
 	je 20f
 	mov rax, QWORD PTR [r15+192]
 	test rax, rax
 	je 21f
 	jmp 22f
 21:
-	mov rbx, QWORD PTR [r15+184]
-	and rbx, 15
-	test rbx, rbx
+	mov r8, QWORD PTR [r15+184]
+	and r8, 15
+	test r8, r8
 	je 23f
 	xor eax, eax
 	mov QWORD PTR [r15+96], rax
@@ -4646,7 +4646,7 @@ vg_sm4_gcm_stream_decrypt:
 	add rdi, 96
 	mov rsi, r14
 	add rsi, 32
-	mov rcx, rbx
+	mov rcx, r8
 	xor r10d, r10d
 24:
 	movzx eax, BYTE PTR [rsi+r10*1]
@@ -4667,23 +4667,23 @@ vg_sm4_gcm_stream_decrypt:
 23:
 22:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	mov rbx, QWORD PTR [r15+192]
-	and rbx, 15
-	test rbp, rbp
-	je 25f
+	mov rbx, QWORD PTR [r15+208]
+	mov r8, QWORD PTR [r15+192]
+	and r8, 15
 	test rbx, rbx
+	je 25f
+	test r8, r8
 	je 26f
 	mov ecx, 16
-	sub rcx, rbx
-	cmp rbp, rcx
+	sub rcx, r8
+	cmp rbx, rcx
 	jb 27f
 	jmp 28f
 27:
-	mov rcx, rbp
+	mov rcx, rbx
 28:
 	mov rdi, r14
-	add rdi, rbx
+	add rdi, r8
 	add rdi, 32
 	mov rsi, r12
 	xor r10d, r10d
@@ -4694,9 +4694,9 @@ vg_sm4_gcm_stream_decrypt:
 	cmp r10, rcx
 	jne 29b
 	add r12, rcx
-	sub rbp, rcx
-	add rbx, rcx
-	cmp rbx, 16
+	sub rbx, rcx
+	add r8, rcx
+	cmp r8, 16
 	je 210f
 	jmp 211f
 210:
@@ -4713,11 +4713,11 @@ vg_sm4_gcm_stream_decrypt:
 211:
 26:
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 212f
@@ -4729,7 +4729,7 @@ vg_sm4_gcm_stream_decrypt:
 	add r8, 512
 	call {vg_ghash}
 212:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 213f
 	mov rdi, r14
@@ -4745,24 +4745,24 @@ vg_sm4_gcm_stream_decrypt:
 213:
 25:
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	mov rbx, QWORD PTR [r15+192]
-	and rbx, 15
-	test rbp, rbp
-	je 215f
+	mov rbx, QWORD PTR [r15+208]
+	mov r8, QWORD PTR [r15+192]
+	and r8, 15
 	test rbx, rbx
+	je 215f
+	test r8, r8
 	je 216f
 	mov ecx, 16
-	sub rcx, rbx
-	cmp rbp, rcx
+	sub rcx, r8
+	cmp rbx, rcx
 	jb 217f
 	jmp 218f
 217:
-	mov rcx, rbp
+	mov rcx, rbx
 218:
 	mov rdi, r12
 	mov rsi, r14
-	add rsi, rbx
+	add rsi, r8
 	add rsi, 64
 	xor r10d, r10d
 219:
@@ -4774,14 +4774,14 @@ vg_sm4_gcm_stream_decrypt:
 	cmp r10, rcx
 	jne 219b
 	add r12, rcx
-	sub rbp, rcx
+	sub rbx, rcx
 216:
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 220f
@@ -4790,7 +4790,7 @@ vg_sm4_gcm_stream_decrypt:
 	add rsi, 48
 	call {vg_sm4_ctr32}
 220:
-	test rbp, rbp
+	test rbx, rbx
 	je 221f
 	xor eax, eax
 	mov QWORD PTR [r14+64], rax
@@ -4805,7 +4805,7 @@ vg_sm4_gcm_stream_decrypt:
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
-	mov rcx, rbp
+	mov rcx, rbx
 	xor r10d, r10d
 222:
 	movzx eax, BYTE PTR [rdi+r10*1]
@@ -4888,16 +4888,16 @@ vg_sm4_gcm_stream_finish:
 	mov QWORD PTR [r15+184], rdx
 	mov QWORD PTR [r15+192], rcx
 	mov QWORD PTR [r15+200], r8
-	mov rbx, QWORD PTR [r15+192]
+	mov r8, QWORD PTR [r15+192]
 	mov rax, QWORD PTR [r15+184]
-	test rbx, rbx
+	test r8, r8
 	je 20f
 	jmp 21f
 20:
-	mov rbx, rax
+	mov r8, rax
 21:
-	and rbx, 15
-	test rbx, rbx
+	and r8, 15
+	test r8, r8
 	je 22f
 	xor eax, eax
 	mov QWORD PTR [r15+96], rax
@@ -4906,7 +4906,7 @@ vg_sm4_gcm_stream_finish:
 	add rdi, 96
 	mov rsi, r14
 	add rsi, 32
-	mov rcx, rbx
+	mov rcx, r8
 	xor r10d, r10d
 23:
 	movzx eax, BYTE PTR [rsi+r10*1]
@@ -4925,9 +4925,9 @@ vg_sm4_gcm_stream_finish:
 	add r8, 512
 	call {vg_ghash}
 22:
-	mov rbx, QWORD PTR [r15+184]
+	mov r8, QWORD PTR [r15+184]
 	mov r12, QWORD PTR [r15+192]
-	mov rax, rbx
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -5034,13 +5034,13 @@ vg_sm4_gcm_stream_verify:
 	mov r13, rdi
 	mov QWORD PTR [r15+184], rdx
 	mov QWORD PTR [r15+192], rcx
-	mov rbx, r9
-	mov QWORD PTR [r15+224], rbx
 	mov rsi, r8
+	mov r8, r9
+	mov QWORD PTR [r15+224], r8
 	xor ecx, ecx
-	cmp rbx, 4
+	cmp r8, 4
 	jb 20f
-	cmp rbx, 17
+	cmp r8, 17
 	jb 21f
 	jmp 22f
 21:
@@ -5054,7 +5054,7 @@ vg_sm4_gcm_stream_verify:
 	mov QWORD PTR [r15+264], rax
 	mov rdi, r15
 	add rdi, 256
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 25f
 	xor r10d, r10d
@@ -5071,16 +5071,16 @@ vg_sm4_gcm_stream_verify:
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], r10
 26:
-	mov rbx, QWORD PTR [r15+192]
+	mov r8, QWORD PTR [r15+192]
 	mov rax, QWORD PTR [r15+184]
-	test rbx, rbx
+	test r8, r8
 	je 28f
 	jmp 29f
 28:
-	mov rbx, rax
+	mov r8, rax
 29:
-	and rbx, 15
-	test rbx, rbx
+	and r8, 15
+	test r8, r8
 	je 210f
 	xor eax, eax
 	mov QWORD PTR [r15+96], rax
@@ -5089,7 +5089,7 @@ vg_sm4_gcm_stream_verify:
 	add rdi, 96
 	mov rsi, r14
 	add rsi, 32
-	mov rcx, rbx
+	mov rcx, r8
 	xor r10d, r10d
 211:
 	movzx eax, BYTE PTR [rsi+r10*1]
@@ -5108,9 +5108,9 @@ vg_sm4_gcm_stream_verify:
 	add r8, 512
 	call {vg_ghash}
 210:
-	mov rbx, QWORD PTR [r15+184]
+	mov r8, QWORD PTR [r15+184]
 	mov r12, QWORD PTR [r15+192]
-	mov rax, rbx
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -5142,7 +5142,7 @@ vg_sm4_gcm_stream_verify:
 	add rdx, 0
 	mov ecx, 1
 	call {vg_sm4_ctr32}
-	mov rbx, QWORD PTR [r15+224]
+	mov r8, QWORD PTR [r15+224]
 	xor eax, eax
 	mov QWORD PTR [r15+240], rax
 	mov QWORD PTR [r15+248], rax
@@ -5150,7 +5150,7 @@ vg_sm4_gcm_stream_verify:
 	add rdi, 240
 	mov rsi, r15
 	add rsi, 0
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 212f
 	xor r10d, r10d

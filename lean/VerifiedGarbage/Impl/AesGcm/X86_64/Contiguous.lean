@@ -65,25 +65,32 @@ def makeMasks (enc : Fn) : Prog isa :=
   .seq (.block (copyMask 0 256 ++ copyMask 48 272 ++ maskArgs 2)) (call enc)
 
 def maskXor : Prog isa :=
-  .seq (.block [.alu .test .rbp (.reg .rbp)]) (.ite .e (.block [])
-    (.seq (.block ([.mov .rdi (.reg .r12), .mov .rcx (.reg .rbp)] ++ ptr .rsi .r15 272)) (xorLoopG true)))
+  .seq (.block [.alu .test .rbx (.reg .rbx)]) (.ite .e (.block [])
+    (.seq (.block ([.mov .rdi (.reg .r12), .mov .rcx (.reg .rbx)] ++ ptr .rsi .r15 272)) (xorLoopG true)))
+
+/-- The source of the bytes left, back from `auxO` after the masks' call. -/
+def maskSrc : List Instr := [.mov .r8 (.mem (at_ .r15 auxO))]
 
 def authReload : List Instr :=
-  [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .alu32 .xor .rbx (.reg .rbx)]
+  [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbx (.mem (at_ .r15 lenO)), .alu32 .xor .r8 (.reg .r8)]
 
 def authLens : List Instr :=
-  [.mov .rbx (.mem (at_ .r15 alenO)), .mov .rbp (.mem (at_ .r15 tlenO))]
+  [.mov .r8 (.mem (at_ .r15 alenO)), .mov .rbx (.mem (at_ .r15 tlenO))]
 
 def maskAuth (c : Callees) : Prog isa :=
   .seq (.block authReload) (.seq (absorbPad c 16) (.seq (.block authLens) (.seq (lens c 16) (.block mixMasks))))
 
+/-- The destination and length of the bytes left in `r12` and `rbx`, and their
+source at `auxO`, where `cryptTailG` (or `maskSrc`) reloads it after a call. -/
+def scalarArgs : List Instr :=
+  [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbx (.mem (at_ .r15 lenO))] ++ regs .r8 ++ [.store (at_ .r15 auxO) .r8]
+
 def finishMasks (c : Callees) (enc : Fn) : Prog isa :=
-  let args := regs .rbx ++ [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO))]
-  .seq (.block args) (.seq (makeMasks enc) (.seq maskXor (maskAuth c)))
+  .seq (.block scalarArgs) (.seq (makeMasks enc) (.seq (.block maskSrc) (.seq maskXor (maskAuth c))))
 
 def finishScalar (c : Callees) : Prog isa :=
- .seq (.block (regs .rbx ++ [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO))]))
-  (.seq (cryptTailG c true) (oneTag c 0))
+ .seq (.block (scalarArgs))
+  (.seq (cryptTailG c true auxO) (oneTag c 0))
 
 /-- The branch depends only on the number of bytes left after the bulk loop. -/
 def maskChoice (f g : Prog isa) : Prog isa :=
@@ -107,17 +114,17 @@ def maskIndex (base index : Reg) (disp : Nat := 0) : MemOp :=
 def startMasks : List Instr :=
   [.movdquLoad .xmm0 (at_ .r14 0), .movdquStore (at_ .r15 256) .xmm0,
    .mov32 .r11 (.mem (at_ .r14 12)), .bswap32 .r11, .alu32 .xor .r10 (.reg .r10),
-   .mov .rbp (.mem (at_ .r15 lenO)), .store (at_ .r15 tlenO) .rbp]
+   .mov .rbx (.mem (at_ .r15 lenO)), .store (at_ .r15 tlenO) .rbx]
 
 def packOne : List Instr :=
   [.movdquStore (maskIndex .r15 .r10 272) .xmm0, .alu32 .add .r11 (imm 1),
    .mov32 .rax (.reg .r11), .bswap32 .rax, .store32 (maskIndex .r15 .r10 284) .rax]
 
-def bumpMask : List Instr := [.alu .add .r10 (imm 16), .alu .cmp .r10 (.reg .rbp)]
+def bumpMask : List Instr := [.alu .add .r10 (imm 16), .alu .cmp .r10 (.reg .rbx)]
 
 def batchAESArgs : List Instr :=
   ([.mov .rdi (.reg .r13), .mov .rsi (.mem (at_ .r15 roundsO))] : List Instr) ++
-  ptr .rdx .r15 256 ++ [.mov .rcx (.reg .rbp),.shift .shr .rcx 4,.alu .add .rcx (imm 1)] ++ ptr .r8 .r15 scrO
+  ptr .rdx .r15 256 ++ [.mov .rcx (.reg .rbx),.shift .shr .rcx 4,.alu .add .rcx (imm 1)] ++ ptr .r8 .r15 scrO
 
 def maskPtrs : List Instr :=
   [.mov .rdi (.mem (at_ .rsp 8)), .mov .rsi (.mem (at_ .r15 dataO)), .alu32 .xor .r10 (.reg .r10)]
@@ -150,13 +157,13 @@ def softwareBody (c : Callees) (ctr enc : Fn) : Prog isa :=
 whole and partial blocks have reached their destination. -/
 def deferredBody (c : Callees) (ctr : Fn) : Prog isa :=
   let crypt := bulk (.seq (.block ctrArgs) (call ctr))
-  let tail := regs .rbx ++ [.mov .r12 (.mem (at_ .r15 dataO)),.mov .rbp (.mem (at_ .r15 lenO))]
-  let full := [.mov .r12 (.mem (at_ .rsp 16)),.mov .rbp (.mem (at_ .r15 tlenO)),.alu32 .xor .rbx (.reg .rbx)]
-  .seq (oneAad c) (.seq crypt (.seq (.block tail) (.seq (cryptTailG c true)
+  let tail := scalarArgs
+  let full := [.mov .r12 (.mem (at_ .rsp 16)),.mov .rbx (.mem (at_ .r15 tlenO)),.alu32 .xor .r8 (.reg .r8)]
+  .seq (oneAad c) (.seq crypt (.seq (.block tail) (.seq (cryptTailG c true auxO)
     (.seq (.block full) (tagCiphertext c 0)))))
 
 def boundedArgs : List Instr :=
-  [.mov .rbx (.mem src), .mov .r10 (.mem (at_ .r15 lenO)), .mov .r11 (.reg .rbx)]
+  [.mov .rdi (.mem src), .mov .r10 (.mem (at_ .r15 lenO)), .mov .r11 (.reg .rdi)]
 
 def bounded : Prog isa :=
   .seq (.block boundedArgs)

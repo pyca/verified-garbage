@@ -10,11 +10,11 @@ open VG.X86_64
 
 def descriptorHead : List Instr := [.mov .rax (.mem (at_ .rsp 8))]
 def descriptorData : List Instr :=
-  [.mov .rbx (.mem (at_ .rax 0)), .mov .r10 (.mem (at_ .rax 8)),
+  [.mov .rdi (.mem (at_ .rax 0)), .mov .r10 (.mem (at_ .rax 8)),
    .mov .rcx (.mem (at_ .rsp 16)),.alu .cmp .rcx (imm 2)]
 
 def gatherArgs : Prog isa := .seq (.block descriptorHead) (.seq (.block descriptorData)
-  (.ite .e (.block [.mov .r11 (.mem (at_ .rax 16))]) (.block [.mov .r11 (.reg .rbx)])))
+  (.ite .e (.block [.mov .r11 (.mem (at_ .rax 16))]) (.block [.mov .r11 (.reg .rdi)])))
 
 def boundedGather : Prog isa := .seq gatherArgs (.call Short.bounded.name Short.bounded.code)
 

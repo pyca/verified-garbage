@@ -26,20 +26,19 @@ open VG.Spec.Aes (bytesAt)
 open VG.Spec.Gcm (Block blockAt ghashFrom ghash blocks inc32 zeros padLen toBytes ofBytes)
 open VG.Proof.Gcm (Absorbed xorKs lensBlock padded)
 
-abbrev deferredSetup := [Instr.mov .r12 (.mem (at_ .rsp 16)),.mov .rbp (.mem (at_ .r15 tlenO)),.alu32 .xor .rbx (.reg .rbx)]
-abbrev tailSetup := Contiguous.regs .rbx ++ [Instr.mov .r12 (.mem (at_ .r15 dataO)),.mov .rbp (.mem (at_ .r15 lenO))]
-abbrev deferredFinish (v : GcmImpl) := Code.seq (.block tailSetup) (.seq (cryptTailG v.callees true)
+abbrev deferredSetup := [Instr.mov .r12 (.mem (at_ .rsp 16)),.mov .rbx (.mem (at_ .r15 tlenO)),.alu32 .xor .r8 (.reg .r8)]
+abbrev deferredFinish (v : GcmImpl) := Code.seq (.block Contiguous.scalarArgs) (.seq (cryptTailG v.callees true auxO)
     (.seq (.block deferredSetup) (tagCiphertext v.callees 0)))
 
 theorem deferredSetup_ok {Ctx W SP D : Addr} {n : Nat} {s : State} (e : Env Ctx (W+16#64) W SP s)
     (slot : InRegions (s.rd++s.wr) (SP+16#64) 8) (dst : s.mem.readW (SP+16#64) 64=D)
     (total : s.mem.readW (W+192#64) 64=BitVec.ofNat 64 n) :
     WP isa (.block deferredSetup) s fun t => Env Ctx (W+16#64) W SP t ∧ t.mem=s.mem ∧ t.rd=s.rd ∧ t.wr=s.wr ∧
-      t.gpr .r12=D ∧ t.gpr .rbp=BitVec.ofNat 64 n ∧ t.gpr .rbx=0 := by
+      t.gpr .r12=D ∧ t.gpr .rbx=BitVec.ofNat 64 n ∧ t.gpr .r8=0 := by
   have read := e.perm.wR (show 192+8≤2560 by decide)
   apply WP.of_runBlock
-  refine ⟨((arithFlags ((s.setReg .r12 D).setReg .rbp (BitVec.ofNat 64 n)) (0#32) false false).setReg .rbx 0),by xrun [e.rsp,e.r15,read,slot,dst,total],?_,rfl,rfl,rfl,?_,?_,?_⟩
-  · apply e.keep (s':=((arithFlags ((s.setReg .r12 D).setReg .rbp (BitVec.ofNat 64 n)) (0#32) false false).setReg .rbx 0)) _ rfl rfl
+  refine ⟨((arithFlags ((s.setReg .r12 D).setReg .rbx (BitVec.ofNat 64 n)) (0#32) false false).setReg .r8 0),by xrun [e.rsp,e.r15,read,slot,dst,total],?_,rfl,rfl,rfl,?_,?_,?_⟩
+  · apply e.keep (s':=((arithFlags ((s.setReg .r12 D).setReg .rbx (BitVec.ofNat 64 n)) (0#32) false false).setReg .r8 0)) _ rfl rfl
     intro z hz
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hz
     rcases hz with rfl|rfl|rfl|rfl <;> simp [gpr_setReg]
@@ -65,8 +64,20 @@ theorem deferredFinish_ok (v : GcmImpl) {M : CtxMode} : FinishOk M (deferredFini
   have tail := (reg.data.of_eq post.rd post.wr).drop le
   have cipher := scalarCipher_ok (icb:=icb) v reg post slot src rnds len tail
   apply WP.seq_assoc
-  refine WP.seq (cipher.mono fun z ⟨co,rd,wr⟩ => ?_)
-  have wf := crFrame_one co.frame
+  refine WP.seq (cipher.mono fun z ⟨sv,co,rd,wr⟩ => ?_)
+  generalize hm : u.mem.writeW (W+BitVec.ofNat 64 216) sv = m at co
+  have fm : Frame [⟨W+BitVec.ofNat 64 216,8⟩] u.mem m := by
+    rw [← hm]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) sv (Region.contains_self _ _)
+  have away : ∀ {p : Addr} {k : Nat}, (⟨p,k⟩ : Region).Disjoint ⟨W+BitVec.ofNat 64 216,8⟩ →
+      ∀ r ∈ [(⟨W+BitVec.ofNat 64 216,8⟩ : Region)], (⟨p,k⟩ : Region).Disjoint r :=
+    fun h r hr => by rw [List.mem_singleton.mp hr]; exact h
+  have stA : ∀ {d k : Nat}, d + k ≤ 80 →
+      (⟨W+16#64+BitVec.ofNat 64 d,k⟩ : Region).Disjoint ⟨W+BitVec.ofNat 64 216,8⟩ :=
+    fun h => reg.lay.st_w h (.inr ⟨by decide, by decide⟩)
+  have cm : ciphOf m Ctx R = ciphOf u.mem Ctx R :=
+    ciph_frame fm (away (reg.lay.cw'.sub_right (Lay.wSub (by decide)))) ob.rounds.2
+  have wf : Frame (oneFrame W (D+BitVec.ofNat 64 (16*(n/16))) SP (n-16*(n/16))) u.mem z.mem :=
+    (fm.mono fun _ h => by rw [List.mem_singleton.mp h]; simp).trans (crFrame_one co.frame)
   have keep (i) (lo : 128≤i) (hi : i+8≤216) := wf.readW (w:=64) (r:=⟨W+BitVec.ofNat 64 i,8⟩) (Region.contains_self _ _)
     (kept_oneFrame reg.lay tail.ok.w (.inl ⟨lo,hi⟩)) (by decide)
   have keepSP : z.mem.readW (SP+16#64) 64=D := by
@@ -81,16 +92,25 @@ theorem deferredFinish_ok (v : GcmImpl) {M : CtxMode} : FinishOk M (deferredFini
   have total := (keep 192 (by decide) (by decide)).trans post.tlen
   have aLen := (keep 184 (by decide) (by decide)).trans ((fr.readW (r:=⟨W+184#64,8⟩) (Region.contains_self _ _)
       (kept_oneFrameB reg.lay reg.data.ok.w ob.t_w (.inl ⟨by decide,by decide⟩)) (by decide)).trans hal)
-  have cHash := (blockAt_frame co.frame (fun b hb => (ctx_crFrame reg.lay tail b hb).sub_left (Lay.ctxSub (by decide)))).trans hash
-  have cKey := (ciph_frame co.frame (ctx_crFrame reg.lay tail) ob.rounds.2).trans key
+  have cHash := (blockAt_frame co.frame (fun b hb => (ctx_crFrame reg.lay tail b hb).sub_left (Lay.ctxSub (by decide)))).trans
+    ((blockAt_frame fm (away ((reg.lay.cw'.sub_left (Lay.ctxSub (by decide))).sub_right (Lay.wSub (by decide))))).trans hash)
+  have cKey := (ciph_frame co.frame (ctx_crFrame reg.lay tail) ob.rounds.2).trans (cm.trans key)
   have cJ : blockAt z.mem (W+16#64)=blockAt s.mem (W+16#64) := by
-    rw [← j]; simpa using blockAt_frame co.frame (st_crFrame reg.lay tail.ok (d:=0) (k:=16) (by decide))
+    rw [← j, ← blockAt_frame fm (away (by simpa using stA (d:=0) (k:=16) (by decide)))]
+    simpa using blockAt_frame co.frame (st_crFrame reg.lay tail.ok (d:=0) (k:=16) (by decide))
   have cAbs : Absorbed z.mem (yA W) (W+16#64+32#64) H x := abs.congr
-    (blockAt_frame co.frame (st_crFrame reg.lay tail.ok (d:=16) (k:=16) (by decide)))
-    (bytesAt_frame co.frame (st_crFrame reg.lay tail.ok (d:=32) (by have := Nat.mod_lt x.length (by decide : 0<16); omega_arith)) (by omega_arith))
-  have ct := co.out count
-  simp only [Nat.sub_zero,show bytesAt u.mem (D+BitVec.ofNat 64 (16*(n/16))) 0=[] from rfl,List.nil_append] at ct
-  have pre' := bytesAt_frame co.frame (pre_crFrame (reg.data.ok.of_eq post.rd post.wr) le) (by dsimp [off]; omega_arith)
+    ((blockAt_frame co.frame (st_crFrame reg.lay tail.ok (d:=16) (k:=16) (by decide))).trans
+      (blockAt_frame fm (away (stA (by decide)))))
+    ((bytesAt_frame co.frame (st_crFrame reg.lay tail.ok (d:=32) (by have := Nat.mod_lt x.length (by decide : 0<16); omega_arith)) (by omega_arith)).trans
+      (bytesAt_frame fm (away (stA (by have := Nat.mod_lt x.length (by decide : 0<16); omega_arith))) (by omega_arith)))
+  have ctm := count.congr (blockAt_frame fm (away (stA (by decide)))) (blockAt_frame fm (away (stA (by decide))))
+  rw [← cm] at ctm
+  have ct := co.out ctm
+  simp only [Nat.sub_zero,show bytesAt m (D+BitVec.ofNat 64 (16*(n/16))) 0=[] from rfl,List.nil_append] at ct
+  rw [cm,bytesAt_frame fm (away ((reg.sW.sub_left (Offset.sub_base S (by omega_using []))).sub_right
+    (Lay.wSub (by decide)))) (by omega_using [lt])] at ct
+  have pre' := (bytesAt_frame co.frame (pre_crFrame (reg.data.ok.of_eq post.rd post.wr) le) (by dsimp [off]; omega_arith)).trans
+    (bytesAt_frame fm (away (((reg.data.take le).ok.w).sub_right (Lay.wSub (by decide)))) (by dsimp [off]; omega_arith))
   have split (m : Mem) (addr : Addr) : bytesAt m addr n=bytesAt m addr off++bytesAt m (addr+BitVec.ofNat 64 off) rest := by
     rw [← bytesAt_add,Nat.add_sub_cancel' le]
   have ciphertext : bytesAt z.mem D n=xorKs (ciphOf s.mem Ctx R) icb 0 (bytesAt s.mem S n) := by
@@ -143,13 +163,14 @@ theorem deferredFinish_ct (v : GcmImpl) {M : CtxMode} : FinishCT M (deferredFini
   let G (s : State) := T s ∧ DataOk (W+16#64) W SP s D n ∧ InRegions (s.rd++s.wr) (SP+16#64) 8 ∧ s.mem.readW (SP+16#64) 64=D
   have dt : (⟨tail,n%16⟩ : Region).Disjoint ⟨W,2560⟩ :=
     dw.sub_left (Offset.sub_base _ (by omega_arith))
-  have wp (u : State) (h : AfterBulk M Ctx W SP S D R n al u) : WP isa (.seq (.block tailSetup) (cryptTailG v.callees true)) u G := by
+  have wp (u : State) (h : AfterBulk M Ctx W SP S D R n al u) : WP isa (.seq (.block Contiguous.scalarArgs) (cryptTailG v.callees true auxO)) u G := by
     obtain ⟨s,a,p⟩ := h.origin
     have re : n-16*(n/16)=n%16 := by omega_arith
     have t := h.scalar.tag
     have sc := scalarCipher_ok (icb:=0) v a.reg p a.read h.scalar.src t.rounds (re ▸ p.len) (re ▸ h.scalar.output)
-    refine sc.mono fun z ⟨co,rd,wr⟩ => ?_
-    have fr := crFrame_one co.frame
+    refine sc.mono fun z ⟨sv,co,rd,wr⟩ => ?_
+    have fr := (((Frame.refl _ _).writeW (List.mem_singleton_self _) sv (Region.contains_self _ _)).mono
+      fun _ h => by rw [List.mem_singleton.mp h]; simp).trans (crFrame_one co.frame)
     rw [re] at fr
     have read : InRegions (z.rd++z.wr) (SP+16#64) 8 := by rw [rd,wr,p.rd,p.wr]; exact a.slotRead
     have data := a.reg.data.ok.of_eq (rd.trans p.rd) (wr.trans p.wr)
@@ -163,7 +184,7 @@ theorem deferredFinish_ct (v : GcmImpl) {M : CtxMode} : FinishCT M (deferredFini
       · exact a.dstOut.sub_right (Offset.sub_base _ (by omega_arith))
       · exact Offset.disjoint_below _ (by decide)) (by decide)]
     exact (bulkSlot p a.dstWork a.dstOut (by decide)).trans a.dst
-  let P (s : State) := T s ∧ s.gpr .r12=D ∧ s.gpr .rbp=BitVec.ofNat 64 n ∧ s.gpr .rbx=0 ∧ DataOk (W+16#64) W SP s D n
+  let P (s : State) := T s ∧ s.gpr .r12=D ∧ s.gpr .rbx=BitVec.ofNat 64 n ∧ s.gpr .r8=0 ∧ DataOk (W+16#64) W SP s D n
   have setup (s) (g : G s) : WP isa (.block deferredSetup) s P := by
     refine (deferredSetup_ok g.1.env g.2.2.1 g.2.2.2 g.1.tlen).mono fun t ⟨env,m,rd,wr,ptr,len,z⟩ => ?_
     exact ⟨⟨env,m ▸ g.1.rounds,m ▸ g.1.alen,m ▸ g.1.dat,m ▸ g.1.len,g.1.dD.of_eq rd wr,m ▸ g.1.tlen⟩,ptr,len,z,g.2.1.of_eq rd wr⟩

@@ -56,14 +56,14 @@ theorem cryptHead_ok {icb : Block} {P : Nat} {D : Addr} {n : Nat} {s : State}
   obtain hk16 : P % 16 + k ≤ 16 := by omega_arith
   obtain hkn : k ≤ n := by omega_arith
   obtain ⟨s₂, run₂, hdi, hsi, hg₂, hm₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa [.mov .rdi (.reg .r12),
-      .mov .rsi (.reg .r14), .alu .add .rsi (.reg .rbx), .alu .add .rsi (imm 64)] s₁ = some s₂ ∧
+      .mov .rsi (.reg .r14), .alu .add .rsi (.reg .r8), .alu .add .rsi (imm 64)] s₁ = some s₂ ∧
       s₂.gpr .rdi = D ∧ s₂.gpr .rsi = St + BitVec.ofNat 64 (64 + P % 16) ∧
       (∀ r, r ≠ .rdi → r ≠ .rsi → s₂.gpr r = s₁.gpr r) ∧ s₂.mem = s₁.mem ∧ s₂.rd = s₁.rd ∧
       s₂.wr = s₁.wr := by
     refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, hg _ (by decide : Reg.r12 ≠ .rcx), h.r12]
     · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq,
-        hg _ (by decide : Reg.r14 ≠ .rcx), hg _ (by decide : Reg.rbx ≠ .rcx), he.r14, h.rbx,
+        hg _ (by decide : Reg.r14 ≠ .rcx), hg _ (by decide : Reg.r8 ≠ .rcx), he.r14, h.rbx,
         add_ofNat_assoc, Nat.add_comm]
     · intro r h₁ h₂; simp [gpr_setReg, h₁, h₂]
     all_goals rfl
@@ -89,12 +89,12 @@ theorem cryptHead_ok {icb : Block} {P : Nat} {D : Addr} {n : Nat} {s : State}
     exact ⟨((h.data.take hkn).dw.ok.st.sub_right (Lay.stSub (by decide))).symm,
       ((h.data.take hkn).dw.ok.st.sub_right (Lay.stSub (by decide))).symm⟩
   obtain ⟨s₄, run₄, h12, hbp, hg₄, hm₄, hrd₄, hwr₄⟩ : ∃ s₄, runBlock isa
-      [.alu .add .r12 (.reg .rcx), .alu .sub .rbp (.reg .rcx)] s₃ = some s₄ ∧
-      s₄.gpr .r12 = D + BitVec.ofNat 64 k ∧ s₄.gpr .rbp = BitVec.ofNat 64 (n - k) ∧
-      (∀ r, r ≠ .r12 → r ≠ .rbp → s₄.gpr r = s₃.gpr r) ∧ s₄.mem = s₃.mem ∧
+      [.alu .add .r12 (.reg .rcx), .alu .sub .rbx (.reg .rcx)] s₃ = some s₄ ∧
+      s₄.gpr .r12 = D + BitVec.ofNat 64 k ∧ s₄.gpr .rbx = BitVec.ofNat 64 (n - k) ∧
+      (∀ r, r ≠ .r12 → r ≠ .rbx → s₄.gpr r = s₃.gpr r) ∧ s₄.mem = s₃.mem ∧
       s₄.rd = s₃.rd ∧ s₄.wr = s₃.wr := by
     obtain e12 := hreg .r12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    obtain ebp := hreg .rbp (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    obtain ebp := hreg .rbx (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, e12, h3rcx, h.r12]
     · simp [gpr_setReg, ebp, h3rcx, h.rbp, ofNat_sub hkn hn']
@@ -261,7 +261,7 @@ theorem cryptTail_ok {icb : Block} {P : Nat} {D : Addr} {n : Nat} {m₀ : Mem} {
     WP isa cryptTail s (CrOut Ctx St W SP icb P D n m₀ · N) := by
   have hn' := h.data.dw.ok.lt
   have he := h.env
-  obtain ⟨s₁, run₁, hzf, hg₁, hm₁, hrd₁, hwr₁⟩ := test_ok s .rbp h.rbp (by omega_arith)
+  obtain ⟨s₁, run₁, hzf, hg₁, hm₁, hrd₁, hwr₁⟩ := test_ok s .rbx h.rbp (by omega_arith)
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   obtain he₁ : Env Ctx St W SP s₁ N := he.keep (fun r _ => by rw [hg₁]) hrd₁ hwr₁
   refine WP.ite (decide (n - j = 0)) (eval_e hzf) (fun ht => ?_) (fun hf => ?_)
@@ -334,14 +334,14 @@ theorem cryptTail_ok {icb : Block} {P : Nat} {D : Addr} {n : Nat} {m₀ : Mem} {
       rw [gctr, hCB]; rfl
     obtain he₃ : Env Ctx St W SP s₃ N := he₂.of_saved g.saved g.rd g.wr
     obtain ⟨s₄, run₄, hdi₄, hsi₄, hcx₄, hg₄, hm₄, hrd₄, hwr₄⟩ : ∃ s₄, runBlock isa
-        ([.mov .rdi (.reg .r12)] ++ ptr .rsi .r14 64 ++ [.mov .rcx (.reg .rbp)]) s₃ = some s₄ ∧
+        ([.mov .rdi (.reg .r12)] ++ ptr .rsi .r14 64 ++ [.mov .rcx (.reg .rbx)]) s₃ = some s₄ ∧
         s₄.gpr .rdi = D + BitVec.ofNat 64 j ∧ s₄.gpr .rsi = St + BitVec.ofNat 64 64 ∧
         s₄.gpr .rcx = BitVec.ofNat 64 (n - j) ∧
         (∀ r, r ≠ .rdi → r ≠ .rsi → r ≠ .rcx → s₄.gpr r = s₃.gpr r) ∧ s₄.mem = s₃.mem ∧ s₄.rd = s₃.rd ∧
         s₄.wr = s₃.wr := by
       obtain e12 : s₃.gpr .r12 = D + BitVec.ofNat 64 j := by
         rw [g.saved _ (by decide), hg₂ _ (by decide) (by decide) (by decide) (by decide) (by decide), h.r12]
-      obtain ebp : s₃.gpr .rbp = BitVec.ofNat 64 (n - j) := by
+      obtain ebp : s₃.gpr .rbx = BitVec.ofNat 64 (n - j) := by
         rw [g.saved _ (by decide), hg₂ _ (by decide) (by decide) (by decide) (by decide) (by decide), h.rbp]
       refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · simp [gpr_setReg, gpr_arithFlags, e12]
@@ -425,7 +425,7 @@ theorem crypt_ok {icb : Block} {P : Nat} {D : Addr} {n : Nat} {s : State}
     WP isa crypt s (CrOut Ctx St W SP icb P D n s.mem · N) := by
   have hn' := h.data.dw.ok.lt
   have he := h.env
-  obtain ⟨s₁, run₁, hzf, hg₁, hm₁, hrd₁, hwr₁⟩ := test_ok s .rbp h.rbp hn'
+  obtain ⟨s₁, run₁, hzf, hg₁, hm₁, hrd₁, hwr₁⟩ := test_ok s .rbx h.rbp hn'
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   obtain he₁ : Env Ctx St W SP s₁ N := he.keep (fun r _ => by rw [hg₁]) hrd₁ hwr₁
   refine WP.ite (decide (n = 0)) (eval_e hzf) (fun ht => ?_) (fun hf => ?_)
@@ -436,7 +436,7 @@ theorem crypt_ok {icb : Block} {P : Nat} {D : Addr} {n : Nat} {s : State}
   · have h0 : n ≠ 0 := by simpa using hf
     obtain h₁ : CrIn Ctx St W SP icb P D n s₁ N := ⟨he₁, by rw [hg₁]; exact h.r12, by rw [hg₁]; exact h.rbp,
       by rw [hg₁]; exact h.rbx, h.data.of_eq hrd₁ hwr₁⟩
-    obtain ⟨s₂, run₂, hzf₂, hg₂, hm₂, hrd₂, hwr₂⟩ := test_ok s₁ .rbx h₁.rbx
+    obtain ⟨s₂, run₂, hzf₂, hg₂, hm₂, hrd₂, hwr₂⟩ := test_ok s₁ .r8 h₁.rbx
       (by have := Nat.mod_lt P (show 16 > 0 by decide); omega_arith)
     obtain he₂ : Env Ctx St W SP s₂ N := he₁.keep (fun r _ => by rw [hg₂]) hrd₂ hwr₂
     obtain h₂ : CrIn Ctx St W SP icb P D n s₂ N := ⟨he₂, by rw [hg₂]; exact h₁.r12, by rw [hg₂]; exact h₁.rbp,

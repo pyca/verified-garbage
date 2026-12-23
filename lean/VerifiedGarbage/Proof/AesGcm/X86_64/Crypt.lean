@@ -69,8 +69,8 @@ structure CrIn (Ctx St W SP : Addr) (R : Nat) (icb : Block) (P : Nat) (D : Addr)
     Prop where
   env : Env Ctx St W SP s
   r12 : s.gpr .r12 = D
-  rbp : s.gpr .rbp = BitVec.ofNat 64 n
-  rbx : s.gpr .rbx = BitVec.ofNat 64 (P % 16)
+  rbp : s.gpr .rbx = BitVec.ofNat 64 n
+  rbx : s.gpr .r8 = BitVec.ofNat 64 (P % 16)
   data : DataW Ctx St W SP s D n
   rounds : RoundsAt s.mem W R
 
@@ -80,7 +80,7 @@ structure CrMid (Ctx St W SP : Addr) (R : Nat) (icb : Block) (P : Nat) (D : Addr
   env : Env Ctx St W SP s
   le : j ≤ n
   r12 : s.gpr .r12 = D + BitVec.ofNat 64 j
-  rbp : s.gpr .rbp = BitVec.ofNat 64 (n - j)
+  rbp : s.gpr .rbx = BitVec.ofNat 64 (n - j)
   data : DataW Ctx St W SP s D n
   rounds : RoundsAt s.mem W R
   ctr : Ctr m₀ (St + BitVec.ofNat 64 48) (St + BitVec.ofNat 64 64) (ciphOf m₀ Ctx R) icb P →
@@ -116,10 +116,11 @@ structure CrOutQ (Ctx St W SP : Addr) (R : Nat) (icb : Block) (P : Nat) (D : Add
   frame : Frame (crFrame St W SP D n) m₀ s.mem
 
 /-- Where `cryptTailG` reads the `n - j` bytes left after `j` at `D`: in
-place there (`Q = D + j`), out of place (`to`) at `Q`, in `rbx`, readable,
-apart from what is written and as they were in `m₀`. -/
-def TailSrc (to : Bool) (St W SP : Addr) (s : State) (m₀ : Mem) (D : Addr) (j n : Nat) (Q : Addr) : Prop :=
-  if to then s.gpr .rbx = Q ∧ DataOk St W SP s Q (n - j) ∧
+place there (`Q = D + j`), out of place (`to`) at `Q`, kept at `W + o` (a word
+of `W` below its scratch, apart from the state), readable, apart from what is
+written and as they were in `m₀`. -/
+def TailSrc (to : Bool) (o : Nat) (St W SP : Addr) (s : State) (m₀ : Mem) (D : Addr) (j n : Nat) (Q : Addr) : Prop :=
+  if to then (96 ≤ o ∧ o + 8 ≤ 512) ∧ s.mem.readW (W + BitVec.ofNat 64 o) 64 = Q ∧ DataOk St W SP s Q (n - j) ∧
     (Q = D + BitVec.ofNat 64 j ∨ (⟨Q, n - j⟩ : Region).Disjoint ⟨D + BitVec.ofNat 64 j, n - j⟩) ∧ bytesAt s.mem Q (n - j) = bytesAt m₀ Q (n - j)
   else Q = D + BitVec.ofNat 64 j
 

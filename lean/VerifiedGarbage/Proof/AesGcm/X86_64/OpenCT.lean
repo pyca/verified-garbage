@@ -64,7 +64,7 @@ theorem rel_reassoc7 {P Q : State → State → Prop} {a b c d e f g h : Prog is
 
 /-- What `open`'s entry leaves, for a tag length `t`. -/
 abbrev OpenIn (s₀ : State) (Ctx W SP A D : Addr) (n t : Nat) (s : State) : Prop :=
-  OneEntry s₀ Ctx W SP A D n s ∧ s.gpr .rbx = BitVec.ofNat 64 t ∧
+  OneEntry s₀ Ctx W SP A D n s ∧ s.gpr .r8 = BitVec.ofNat 64 t ∧
     s.mem.readW (W + BitVec.ofNat 64 224) 64 = BitVec.ofNat 64 t
 
 /-- The address `T` of the received tag, in the argument at `[SP + 24]`. -/
@@ -164,13 +164,13 @@ omit L in
 theorem loadTl_ok {R : Nat} {A : Addr} {al : Nat} {D : Addr} {n t : Nat} {T : Option Nat} {Tp : Addr} {s : State}
     (h : OneS M Ctx W SP R A al D n T s ∧ s.mem.readW (W + BitVec.ofNat 64 224) 64 = BitVec.ofNat 64 t ∧
       ArgR SP Tp s) :
-    WP isa (.block [.mov .rbx (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))]) s fun s' =>
-      OneS M Ctx W SP R A al D n T s' ∧ s'.gpr .rbx = BitVec.ofNat 64 t ∧ s'.gpr .rsi = Tp := by
+    WP isa (.block [.mov .r8 (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))]) s fun s' =>
+      OneS M Ctx W SP R A al D n T s' ∧ s'.gpr .r8 = BitVec.ofNat 64 t ∧ s'.gpr .rsi = Tp := by
   have r₁ := h.1.env.perm.wR (show 224 + 8 ≤ 2560 by decide)
   have r₂ := h.2.2.2
-  obtain ⟨s₁, run₁, hbx, hsi, hg, hm, hrd, hwr⟩ : ∃ s₁, runBlock isa [.mov .rbx (.mem (at_ .r15 tlO)),
-      .mov .rsi (.mem (at_ .rsp 24))] s = some s₁ ∧ s₁.gpr .rbx = BitVec.ofNat 64 t ∧ s₁.gpr .rsi = Tp ∧
-      (∀ r, r ≠ .rbx → r ≠ .rsi → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
+  obtain ⟨s₁, run₁, hbx, hsi, hg, hm, hrd, hwr⟩ : ∃ s₁, runBlock isa [.mov .r8 (.mem (at_ .r15 tlO)),
+      .mov .rsi (.mem (at_ .rsp 24))] s = some s₁ ∧ s₁.gpr .r8 = BitVec.ofNat 64 t ∧ s₁.gpr .rsi = Tp ∧
+      (∀ r, r ≠ .r8 → r ≠ .rsi → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by xrun [h.1.env.r15, h.1.env.rsp, r₁, r₂], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, h.2.1]
     · simp [gpr_setReg, h.2.2.1]
@@ -208,8 +208,8 @@ theorem openPre_ok {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) {aadP tg : Prog
     (ha : WP isa aadP s₁
       (OneMid s Ctx W SP D n (ctxH s.mem Ctx) (bytesAt s.mem Np nl) (bytesAt s.mem A al) s₁.mem)) :
     WP isa (.seq aadP (.seq (oneBlocks B.dec) (.seq tg
-      (.seq (.block [.mov .rbx (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))])
-      (.seq recv (.seq (cmp uO) (.block [.store (at_ .r15 auxO) .rax, .alu .test .rax (.reg .rax)]))))))) s₁
+      (.seq (.block [.mov .r8 (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))])
+      (.seq (recv .r8) (.seq (cmp uO .r8) (.block [.store (at_ .r15 auxO) .rax, .alu .test .rax (.reg .rax)]))))))) s₁
       fun s' => (OneS M Ctx W SP R A al (D + BitVec.ofNat 64 (16 * (n / 16))) (n - 16 * (n / 16)) (some n) s' ∧
         DataW Ctx (W + BitVec.ofNat 64 16) W SP s' D n) ∧
         s'.zf = some (!(Spec.Gcm.openResult (ctxCiph s.mem Ctx R) (ctxH s.mem Ctx) t
@@ -298,8 +298,8 @@ theorem openPreW_rel {aadP tg : Prog isa} (htr : TagRel M tg) (htg : TagOk M tg)
       (OneMid s₀' Ctx W SP D n (ctxH s₀'.mem Ctx) (bytesAt s₀'.mem Np nl) (bytesAt s₀'.mem A al) s.mem)) :
     RelCT isa (fun s₁ s₂ => OpenIn s₀ Ctx W SP A D n t s₁ ∧ OpenIn s₀' Ctx W SP A D n t s₂)
       (.seq aadP (.seq (oneBlocks B.dec) (.seq tg
-        (.seq (.block [.mov .rbx (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))])
-        (.seq recv (.seq (cmp uO) (.block [.store (at_ .r15 auxO) .rax, .alu .test .rax (.reg .rax)])))))))
+        (.seq (.block [.mov .r8 (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))])
+        (.seq (recv .r8) (.seq (cmp uO .r8) (.block [.store (at_ .r15 auxO) .rax, .alu .test .rax (.reg .rax)])))))))
       fun _ _ => True := by
   have hDW := C.dE
   have hlt := C.data.ok.lt
@@ -332,11 +332,11 @@ theorem openPreW_rel {aadP tg : Prog isa} (htr : TagRel M tg) (htg : TagOk M tg)
     (fun _ h => loadTl_ok h) (fun _ h => loadTl_ok h)
   have d := rel_taint (P := fun (s₁ s₂ : State) => True ∧
       (OneS M Ctx W SP R A al (D + BitVec.ofNat 64 (16 * (n / 16))) (n - 16 * (n / 16)) (some n) s₁ ∧
-        s₁.gpr .rbx = BitVec.ofNat 64 t ∧ s₁.gpr .rsi = Tp) ∧
+        s₁.gpr .r8 = BitVec.ofNat 64 t ∧ s₁.gpr .rsi = Tp) ∧
       (OneS M Ctx W SP R A al (D + BitVec.ofNat 64 (16 * (n / 16))) (n - 16 * (n / 16)) (some n) s₂ ∧
-        s₂.gpr .rbx = BitVec.ofNat 64 t ∧ s₂.gpr .rsi = Tp))
-    (c := .seq recv (.seq (cmp uO) (.block [.store (at_ .r15 auxO) .rax, .alu .test .rax (.reg .rax)])))
-    ([.rbx, .rsi] ++ [.r13, .r14, .r15, .rsp])
+        s₂.gpr .r8 = BitVec.ofNat 64 t ∧ s₂.gpr .rsi = Tp))
+    (c := .seq (recv .r8) (.seq (cmp uO .r8) (.block [.store (at_ .r15 auxO) .rax, .alu .test .rax (.reg .rax)])))
+    ([.r8, .rsi] ++ [.r13, .r14, .r15, .rsp])
     (fun _ _ h => EnvAgree.regs ⟨h.2.1.1.env, h.2.2.1.env, fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -447,7 +447,7 @@ theorem openBody_relOf {s₀ s₀' : State} {Ctx W SP A D : Addr} {n t : Nat} {m
           rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) k.rd k.wr
           (by rw [k.mem]; exact Frame.refl _ _), by rw [k.gpr _ (by decide), h.2.1], by rw [k.mem]; exact h.2.2⟩, hz⟩
   have a := rel_wp (rel_regs (P := fun (s₁ s₂ : State) => True ∧ OpenIn s₀ Ctx W SP A D n t s₁ ∧
-      OpenIn s₀' Ctx W SP A D n t s₂) ([.rbx] ++ [.r13, .r14, .r15, .rsp]) [] true
+      OpenIn s₀' Ctx W SP A D n t s₂) ([.r8] ++ [.r13, .r14, .r15, .rsp]) [] true
       (fun _ _ h => EnvAgree.regs ⟨h.2.1.1.env, h.2.2.1.env, fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; rw [h.2.1.2.1, h.2.2.2.1]⟩) ⟨_, by taint_decide⟩)
     (fun _ _ h => h.2) (fun _ h => hK h) (fun _ h => hK h)
@@ -490,9 +490,9 @@ theorem openOkW_rel (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) 
       (.seq aadP
         (.seq (oneBlocks B.dec)
         (.seq tg
-        (.seq (.block [.mov .rbx (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))])
-        (.seq recv
-        (.seq (cmp uO)
+        (.seq (.block [.mov .r8 (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))])
+        (.seq (recv .r8)
+        (.seq (cmp uO .r8)
         (.seq (.block [.store (at_ .r15 auxO) .rax, .alu .test .rax (.reg .rax)])
         (.seq (.ite .e (oneUndo v.callees) cr)
           (.block [.mov .rax (.mem (at_ .r15 auxO))])))))))))
@@ -527,9 +527,9 @@ theorem openOk_rel (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) {
       (.seq (oneAad v.callees)
         (.seq (oneBlocks B.dec)
         (.seq (oneTag v.callees uO)
-        (.seq (.block [.mov .rbx (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))])
-        (.seq recv
-        (.seq (cmp uO)
+        (.seq (.block [.mov .r8 (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))])
+        (.seq (recv .r8)
+        (.seq (cmp uO .r8)
         (.seq (.block [.store (at_ .r15 auxO) .rax, .alu .test .rax (.reg .rax)])
         (.seq (.ite .e (oneUndo v.callees) (oneCrypt v.callees))
           (.block [.mov .rax (.mem (at_ .r15 auxO))])))))))))
@@ -565,7 +565,7 @@ theorem openM_relOf {M : Gcm.X86_64.Stitch.CtxMode} {mid : Prog isa} {s₀ s₀'
       RelCT isa (fun s₁ s₂ => OpenIn s₀ Ctx W SP A D n t s₁ ∧ OpenIn s₀' Ctx W SP A D n t s₂) mid
         fun s₁ s₂ => Env Ctx (W + BitVec.ofNat 64 16) W SP s₁ ∧ Env Ctx (W + BitVec.ofNat 64 16) W SP s₂) :
     RelCT isa (fun s₁ s₂ => s₁ = s₀ ∧ s₂ = s₀')
-      (.seq (.block (oneEntry 40 ++ ([.mov .rbx (.mem (at_ .rsp 32)), .store (at_ .r15 tlO) .rbx] : List Instr)))
+      (.seq (.block (oneEntry 40 ++ ([.mov .r8 (.mem (at_ .rsp 32)), .store (at_ .r15 tlO) .r8] : List Instr)))
         (.seq tagLenOk (.seq (.ite .e (.block [.alu32 .xor .rax (.reg .rax)]) mid) (.block restore))))
       fun _ _ => True := by
   have X := CtxExt.ofOpen hp.1 hp.2
@@ -602,7 +602,7 @@ theorem openM_relOf {M : Gcm.X86_64.Stitch.CtxMode} {mid : Prog isa} {s₀ s₀'
       s.gpr .rdi = s₀.gpr .rdi → s.gpr .rsp = s₀.gpr .rsp → s.gpr .r8 = s₀.gpr .r8 →
       stackArg s 0 = stackArg s₀ 0 → (stackArg s 1).toNat = (stackArg s₀ 1).toNat →
       s.mem.readW (s₀.gpr .rsp + BitVec.ofNat 64 40) 64 = stackArg s₀ 4 → stackArg s 3 = stackArg s₀ 3 →
-      WP isa (.block (oneEntry 40 ++ [.mov .rbx (.mem (at_ .rsp 32)), .store (at_ .r15 tlO) .rbx])) s
+      WP isa (.block (oneEntry 40 ++ [.mov .r8 (.mem (at_ .rsp 32)), .store (at_ .r15 tlO) .r8])) s
         (OpenIn s (s₀.gpr .rdi) (stackArg s₀ 4) (s₀.gpr .rsp) (s₀.gpr .r8) (stackArg s₀ 0) (stackArg s₀ 1).toNat t) :=
     fun C h₁ h₂ h₃ h₄ h₅ h₆ h₇ => WP.mono (openEntry_ok C h₁ h₂ h₃ h₄ h₅ h₆) fun _ ⟨E, hbx, htl, _⟩ =>
       ⟨E, by rw [hbx, h₇, ← ht, BitVec.ofNat_toNat, BitVec.setWidth_eq],
