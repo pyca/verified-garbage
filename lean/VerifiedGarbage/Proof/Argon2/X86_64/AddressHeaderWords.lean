@@ -59,11 +59,11 @@ theorem registerWord_ok (s : State) (i : Nat) (r : Reg)
   exact ⟨trivial, trivial, trivial, trivial, trivial⟩
 
 theorem frameWord_ok (s : State) (i offset : Nat)
-    (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) offset) 8)
+    (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) offset) 8)
     (hw : InRegions s.wr (off (s.gpr .rdi) (8 * i)) 8) :
     WP isa (.block (frameWord i offset)) s fun t =>
       t.mem = s.mem.writeW (off (s.gpr .rdi) (8 * i))
-        (s.mem.readW (off (s.gpr .rbp) offset) 64) ∧
+        (s.mem.readW (off (s.gpr .rsp) offset) 64) ∧
       (∀ r, r ≠ .rax → t.gpr r = s.gpr r) ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧ t.mxcsr = s.mxcsr := by
   apply WP.of_runBlock

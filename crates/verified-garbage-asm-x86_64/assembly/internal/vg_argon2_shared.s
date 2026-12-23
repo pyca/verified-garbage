@@ -69,27 +69,26 @@ vg_argon2_shared:
 	mov QWORD PTR [rsp+256], rax
 	mov rax, QWORD PTR [rsp+416]
 	mov QWORD PTR [rsp+264], rax
-	mov rbp, rsp
 	mov edi, edi
 	mov r9d, r9d
-	mov QWORD PTR [rbp+72], r9
-	mov QWORD PTR [rbp+80], r8
-	mov QWORD PTR [rbp+88], rcx
-	mov QWORD PTR [rbp+96], rdx
-	mov QWORD PTR [rbp+104], rsi
-	mov QWORD PTR [rbp+112], rdi
-	mov rbx, QWORD PTR [rbp+248]
-	mov rax, QWORD PTR [rbp+176]
+	mov QWORD PTR [rsp+72], r9
+	mov QWORD PTR [rsp+80], r8
+	mov QWORD PTR [rsp+88], rcx
+	mov QWORD PTR [rsp+96], rdx
+	mov QWORD PTR [rsp+104], rsi
+	mov QWORD PTR [rsp+112], rdi
+	mov rbx, QWORD PTR [rsp+248]
+	mov rax, QWORD PTR [rsp+176]
 	mov eax, eax
-	mov QWORD PTR [rbp+176], rax
-	mov rax, QWORD PTR [rbp+184]
+	mov QWORD PTR [rsp+176], rax
+	mov rax, QWORD PTR [rsp+184]
 	mov eax, eax
-	mov QWORD PTR [rbp+184], rax
-	mov rax, QWORD PTR [rbp+192]
+	mov QWORD PTR [rsp+184], rax
+	mov rax, QWORD PTR [rsp+192]
 	mov eax, eax
-	mov QWORD PTR [rbp+192], rax
-	mov rdi, QWORD PTR [rbp+176]
-	mov rsi, QWORD PTR [rbp+184]
+	mov QWORD PTR [rsp+192], rax
+	mov rdi, QWORD PTR [rsp+176]
+	mov rsi, QWORD PTR [rsp+184]
 	add rsi, rsi
 	add rsi, rsi
 	xor r8d, r8d
@@ -489,17 +488,17 @@ vg_argon2_shared:
 	add rdx, 832
 	xor ecx, ecx
 	call {vg_blake2b_init_core}
-	mov rax, QWORD PTR [rbp+184]
+	mov rax, QWORD PTR [rsp+184]
 	mov DWORD PTR [rbx+768], eax
-	mov rax, QWORD PTR [rbp+264]
+	mov rax, QWORD PTR [rsp+264]
 	mov DWORD PTR [rbx+772], eax
-	mov rax, QWORD PTR [rbp+176]
+	mov rax, QWORD PTR [rsp+176]
 	mov DWORD PTR [rbx+776], eax
-	mov rax, QWORD PTR [rbp+72]
+	mov rax, QWORD PTR [rsp+72]
 	mov DWORD PTR [rbx+780], eax
 	mov eax, 19
 	mov DWORD PTR [rbx+784], eax
-	mov rax, QWORD PTR [rbp+112]
+	mov rax, QWORD PTR [rsp+112]
 	mov DWORD PTR [rbx+788], eax
 	xor esi, esi
 	mov rdx, rbx
@@ -510,7 +509,7 @@ vg_argon2_shared:
 	add r8, 192
 	call QWORD PTR [rsp+440]
 	mov r12d, 24
-	mov r14, QWORD PTR [rbp+96]
+	mov r14, QWORD PTR [rsp+96]
 	mov DWORD PTR [rbx+792], r14d
 	mov rsi, r12
 	mov rdx, rbx
@@ -522,14 +521,14 @@ vg_argon2_shared:
 	call QWORD PTR [rsp+440]
 	add r12, 4
 	mov rsi, r12
-	mov rdx, QWORD PTR [rbp+104]
+	mov rdx, QWORD PTR [rsp+104]
 	mov rcx, r14
 	mov rdi, rbx
 	mov r8, rbx
 	add r8, 192
 	call QWORD PTR [rsp+440]
 	add r12, r14
-	mov r14, QWORD PTR [rbp+80]
+	mov r14, QWORD PTR [rsp+80]
 	mov DWORD PTR [rbx+792], r14d
 	mov rsi, r12
 	mov rdx, rbx
@@ -541,14 +540,14 @@ vg_argon2_shared:
 	call QWORD PTR [rsp+440]
 	add r12, 4
 	mov rsi, r12
-	mov rdx, QWORD PTR [rbp+88]
+	mov rdx, QWORD PTR [rsp+88]
 	mov rcx, r14
 	mov rdi, rbx
 	mov r8, rbx
 	add r8, 192
 	call QWORD PTR [rsp+440]
 	add r12, r14
-	mov r14, QWORD PTR [rbp+208]
+	mov r14, QWORD PTR [rsp+208]
 	mov DWORD PTR [rbx+792], r14d
 	mov rsi, r12
 	mov rdx, rbx
@@ -560,14 +559,14 @@ vg_argon2_shared:
 	call QWORD PTR [rsp+440]
 	add r12, 4
 	mov rsi, r12
-	mov rdx, QWORD PTR [rbp+200]
+	mov rdx, QWORD PTR [rsp+200]
 	mov rcx, r14
 	mov rdi, rbx
 	mov r8, rbx
 	add r8, 192
 	call QWORD PTR [rsp+440]
 	add r12, r14
-	mov r14, QWORD PTR [rbp+224]
+	mov r14, QWORD PTR [rsp+224]
 	mov DWORD PTR [rbx+792], r14d
 	mov rsi, r12
 	mov rdx, rbx
@@ -579,7 +578,7 @@ vg_argon2_shared:
 	call QWORD PTR [rsp+440]
 	add r12, 4
 	mov rsi, r12
-	mov rdx, QWORD PTR [rbp+216]
+	mov rdx, QWORD PTR [rsp+216]
 	mov rcx, r14
 	mov rdi, rbx
 	mov r8, rbx
@@ -593,7 +592,7 @@ vg_argon2_shared:
 	mov rcx, rbx
 	add rcx, 192
 	call QWORD PTR [rsp+448]
-	mov r14, rbp
+	mov r14, rsp
 	mov eax, 64
 	mov rdx, rbx
 	add rdx, 768
@@ -604,8 +603,8 @@ vg_argon2_shared:
 	add r14, 1
 	sub rax, 1
 	jne 20b
-	mov r14, QWORD PTR [rbp+232]
-	mov rax, QWORD PTR [rbp+240]
+	mov r14, QWORD PTR [rsp+232]
+	mov rax, QWORD PTR [rsp+240]
 	xor ecx, ecx
 	add rax, rax
 	add rax, rax
@@ -619,9 +618,9 @@ vg_argon2_shared:
 	add r14, 8
 	sub rax, 1
 	jne 21b
-	mov r14, QWORD PTR [rbp+232]
+	mov r14, QWORD PTR [rsp+232]
 	xor r12d, r12d
-	mov r15, QWORD PTR [rbp+184]
+	mov r15, QWORD PTR [rsp+184]
 	add r13, r13
 	add r13, r13
 	add r13, r13
@@ -634,9 +633,9 @@ vg_argon2_shared:
 	add r13, r13
 22:
 	mov eax, 0
-	mov DWORD PTR [rbp+64], eax
-	mov DWORD PTR [rbp+68], r12d
-	mov rdi, rbp
+	mov DWORD PTR [rsp+64], eax
+	mov DWORD PTR [rsp+68], r12d
+	mov rdi, rsp
 	mov esi, 72
 	mov rdx, r14
 	mov ecx, 1024
@@ -644,9 +643,9 @@ vg_argon2_shared:
 	call QWORD PTR [rsp+432]
 	add r14, 1024
 	mov eax, 1
-	mov DWORD PTR [rbp+64], eax
-	mov DWORD PTR [rbp+68], r12d
-	mov rdi, rbp
+	mov DWORD PTR [rsp+64], eax
+	mov DWORD PTR [rsp+68], r12d
+	mov rdi, rsp
 	mov esi, 72
 	mov rdx, r14
 	mov ecx, 1024
@@ -661,7 +660,7 @@ vg_argon2_shared:
 	shr r12, 10
 	shr r13, 12
 	xor eax, eax
-	mov QWORD PTR [rbp], rax
+	mov QWORD PTR [rsp], rax
 	xor ebx, ebx
 	xor r14d, r14d
 23:
@@ -670,8 +669,8 @@ vg_argon2_shared:
 	xor ebx, ebx
 25:
 	xor eax, eax
-	mov QWORD PTR [rbp+8], rax
-	mov rcx, QWORD PTR [rbp]
+	mov QWORD PTR [rsp+8], rax
+	mov rcx, QWORD PTR [rsp]
 	or rcx, r14
 	cmp rcx, 0
 	je 26f
@@ -685,7 +684,7 @@ vg_argon2_shared:
 	jmp 29f
 28:
 210:
-	mov rax, QWORD PTR [rbp+112]
+	mov rax, QWORD PTR [rsp+112]
 	mov r10, rax
 	xor r10, 1
 	cmp r10, 1
@@ -694,7 +693,7 @@ vg_argon2_shared:
 	xor r8, 2
 	cmp r8, 1
 	sbb r8, r8
-	mov r9, QWORD PTR [rbp]
+	mov r9, QWORD PTR [rsp]
 	cmp r9, 1
 	sbb r9, r9
 	cmp r14, 2
@@ -708,10 +707,10 @@ vg_argon2_shared:
 	mov rax, r15
 	shr rax, 7
 	add rax, 1
-	cmp rax, QWORD PTR [rbp+8]
+	cmp rax, QWORD PTR [rsp+8]
 	je 213f
-	mov QWORD PTR [rbp+8], rax
-	mov rdi, QWORD PTR [rbp+248]
+	mov QWORD PTR [rsp+8], rax
+	mov rdi, QWORD PTR [rsp+248]
 	add rdi, 5120
 	pxor xmm0, xmm0
 	xor eax, eax
@@ -723,7 +722,7 @@ vg_argon2_shared:
 	add rax, 64
 	cmp rax, 1024
 	jne 214b
-	mov rdi, QWORD PTR [rbp+248]
+	mov rdi, QWORD PTR [rsp+248]
 	add rdi, 7168
 	pxor xmm0, xmm0
 	xor eax, eax
@@ -735,21 +734,21 @@ vg_argon2_shared:
 	add rax, 64
 	cmp rax, 1024
 	jne 215b
-	mov rdi, QWORD PTR [rbp+248]
+	mov rdi, QWORD PTR [rsp+248]
 	add rdi, 5120
-	mov rax, QWORD PTR [rbp]
+	mov rax, QWORD PTR [rsp]
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rbx
 	mov QWORD PTR [rdi+16], r14
-	mov rax, QWORD PTR [rbp+240]
+	mov rax, QWORD PTR [rsp+240]
 	mov QWORD PTR [rdi+24], rax
-	mov rax, QWORD PTR [rbp+72]
+	mov rax, QWORD PTR [rsp+72]
 	mov QWORD PTR [rdi+32], rax
-	mov rax, QWORD PTR [rbp+112]
+	mov rax, QWORD PTR [rsp+112]
 	mov QWORD PTR [rdi+40], rax
-	mov rax, QWORD PTR [rbp+8]
+	mov rax, QWORD PTR [rsp+8]
 	mov QWORD PTR [rdi+48], rax
-	mov rcx, QWORD PTR [rbp+248]
+	mov rcx, QWORD PTR [rsp+248]
 	mov rdi, rcx
 	add rdi, 7168
 	mov rsi, rcx
@@ -757,7 +756,7 @@ vg_argon2_shared:
 	mov rdx, rcx
 	add rdx, 4096
 	call QWORD PTR [rsp+424]
-	mov rcx, QWORD PTR [rbp+248]
+	mov rcx, QWORD PTR [rsp+248]
 	mov rdi, rcx
 	add rdi, 7168
 	mov rsi, rcx
@@ -766,13 +765,13 @@ vg_argon2_shared:
 	add rdx, 6144
 	call QWORD PTR [rsp+424]
 213:
-	mov rcx, QWORD PTR [rbp+248]
+	mov rcx, QWORD PTR [rsp+248]
 	mov rax, r15
 	and rax, 127
 	mov rdi, QWORD PTR [rcx+rax*8+6144]
 	jmp 212f
 211:
-	mov r8, QWORD PTR [rbp+232]
+	mov r8, QWORD PTR [rsp+232]
 	mov rax, r14
 	mul r13
 	mov rcx, rax
@@ -802,7 +801,7 @@ vg_argon2_shared:
 	add rax, r8
 	mov rdi, QWORD PTR [rax]
 212:
-	mov rsi, QWORD PTR [rbp+184]
+	mov rsi, QWORD PTR [rsp+184]
 	mov r11, rdi
 	shr rdi, 32
 	xor r8d, r8d
@@ -1193,7 +1192,7 @@ vg_argon2_shared:
 	add rax, 1
 	add r9, r9
 	add r9, rax
-	mov r9, QWORD PTR [rbp]
+	mov r9, QWORD PTR [rsp]
 	mov rax, r9
 	or rax, r14
 	je 218f
@@ -1269,7 +1268,7 @@ vg_argon2_shared:
 	xor r10, rdi
 	and r10, rax
 	xor rdi, r10
-	mov r8, QWORD PTR [rbp+232]
+	mov r8, QWORD PTR [rsp+232]
 	mov rsi, rdi
 	mov rax, r14
 	mul r13
@@ -1331,15 +1330,15 @@ vg_argon2_shared:
 	add rax, r8
 	mov rsi, rax
 	mov rdi, r11
-	mov QWORD PTR [rbp+16], r10
-	mov rcx, QWORD PTR [rbp+248]
+	mov QWORD PTR [rsp+16], r10
+	mov rcx, QWORD PTR [rsp+248]
 	mov rdx, rcx
 	add rdx, 4096
 	call QWORD PTR [rsp+424]
-	mov rdi, QWORD PTR [rbp+16]
-	mov rsi, QWORD PTR [rbp+248]
+	mov rdi, QWORD PTR [rsp+16]
+	mov rsi, QWORD PTR [rsp+248]
 	add rsi, 4096
-	mov r9, QWORD PTR [rbp]
+	mov r9, QWORD PTR [rsp]
 	cmp r9, 0
 	je 228f
 	xor eax, eax
@@ -1384,17 +1383,17 @@ vg_argon2_shared:
 	jb 210b
 29:
 	add rbx, 1
-	cmp rbx, QWORD PTR [rbp+184]
+	cmp rbx, QWORD PTR [rsp+184]
 	jb 25b
 	add r14, 1
 	cmp r14, 4
 	jb 24b
-	mov rax, QWORD PTR [rbp]
+	mov rax, QWORD PTR [rsp]
 	add rax, 1
-	mov QWORD PTR [rbp], rax
-	cmp rax, QWORD PTR [rbp+72]
+	mov QWORD PTR [rsp], rax
+	cmp rax, QWORD PTR [rsp+72]
 	jb 23b
-	mov rdi, QWORD PTR [rbp+232]
+	mov rdi, QWORD PTR [rsp+232]
 	xor ebx, ebx
 	pxor xmm0, xmm0
 	xor eax, eax
@@ -1407,7 +1406,7 @@ vg_argon2_shared:
 	cmp rax, 1024
 	jne 232b
 233:
-	mov r8, QWORD PTR [rbp+232]
+	mov r8, QWORD PTR [rsp+232]
 	mov rax, rbx
 	mov rcx, r12
 	sub rcx, 1
@@ -1448,13 +1447,13 @@ vg_argon2_shared:
 	cmp rax, 1024
 	jne 234b
 	add rbx, 1
-	cmp rbx, QWORD PTR [rbp+184]
+	cmp rbx, QWORD PTR [rsp+184]
 	jb 233b
-	mov rdi, QWORD PTR [rbp+232]
+	mov rdi, QWORD PTR [rsp+232]
 	mov rsi, 1024
-	mov rdx, QWORD PTR [rbp+256]
-	mov rcx, QWORD PTR [rbp+264]
-	mov r8, QWORD PTR [rbp+248]
+	mov rdx, QWORD PTR [rsp+256]
+	mov rcx, QWORD PTR [rsp+264]
+	mov r8, QWORD PTR [rsp+248]
 	call QWORD PTR [rsp+432]
 	pop rax
 	pop rax

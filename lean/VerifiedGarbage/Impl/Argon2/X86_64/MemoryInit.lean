@@ -5,7 +5,7 @@ public import VerifiedGarbage.Impl.Argon2.X86_64.Initial
 /-!
 # Argon2 memory initialization on x86-64
 
-`rbp` addresses the derivation frame containing H₀ and the public arguments;
+`rsp` addresses the derivation frame containing H₀ and the public arguments;
 `rbx` addresses hash scratch. `r13` holds the lane length in blocks, as
 computed by the parameter-setup layer. The complete matrix is cleared before
 H′ initializes columns zero and one of every lane. This establishes exactly
@@ -31,7 +31,7 @@ def clearWord : List Instr :=
   [.store (at_ .r14) .rcx, .alu .add .r14 (.imm 8), .alu .sub .rax (.imm 1)]
 
 def clearHeader : List Instr :=
-  [.mov .r14 (.mem (at_ .rbp memoryOffset)), .mov .rax (.mem (at_ .rbp blocksOffset)),
+  [.mov .r14 (.mem (at_ .rsp memoryOffset)), .mov .rax (.mem (at_ .rsp blocksOffset)),
     .alu32 .xor .rcx (.reg .rcx)]
 
 def clearSetup : List Instr := clearHeader ++ List.replicate 7 (.alu .add .rax (.reg .rax))
@@ -42,8 +42,8 @@ def clear : Prog isa := .seq clearSetupCode (.loop (.block clearWord) .ne)
 
 /-- Reset the matrix pointer and lane number, retaining the lane stride in bytes. -/
 def lanesHeader : List Instr :=
-  [.mov .r14 (.mem (at_ .rbp memoryOffset)), .alu32 .xor .r12 (.reg .r12),
-    .mov .r15 (.mem (at_ .rbp Initial.lanesOffset))]
+  [.mov .r14 (.mem (at_ .rsp memoryOffset)), .alu32 .xor .r12 (.reg .r12),
+    .mov .r15 (.mem (at_ .rsp Initial.lanesOffset))]
 
 def lanesSetup : List Instr := lanesHeader ++ List.replicate 10 (.alu .add .r13 (.reg .r13))
 
@@ -51,8 +51,8 @@ def lanesSetupCode : Prog isa := .block lanesSetup
 
 /-- H′(1024, H₀ || LE32(column) || LE32(lane)). -/
 def blockArgs (column : Nat) : List Instr :=
-  [.mov32 .rax (.imm (BitVec.ofNat 32 column)), .store32 (at_ .rbp 64) .rax,
-    .store32 (at_ .rbp 68) .r12, .mov .rdi (.reg .rbp), .mov32 .rsi (.imm 72),
+  [.mov32 .rax (.imm (BitVec.ofNat 32 column)), .store32 (at_ .rsp 64) .rax,
+    .store32 (at_ .rsp 68) .r12, .mov .rdi (.reg .rsp), .mov32 .rsi (.imm 72),
     .mov .rdx (.reg .r14), .mov32 .rcx (.imm 1024), .mov .r8 (.reg .rbx)]
 
 def block (name : String) (h : Hash) (column : Nat) : Prog isa :=

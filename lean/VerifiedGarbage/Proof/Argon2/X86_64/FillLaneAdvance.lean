@@ -13,9 +13,9 @@ namespace VG.Proof.Argon2.X86_64.FillLanes
 
 open VG VG.X86_64 VG.Spec.Argon2 VG.Impl.Argon2.X86_64.FillLanes
 
-theorem advance_ok (s : State) (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 184) 8) :
+theorem advance_ok (s : State) (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 184) 8) :
     WP isa (.block advance) s fun t => t.gpr .rbx = s.gpr .rbx + 1 ∧
-      t.cf = decide ((s.gpr .rbx + 1).toNat < (s.mem.readW (off (s.gpr .rbp) 184) 64).toNat) ∧
+      t.cf = decide ((s.gpr .rbx + 1).toNat < (s.mem.readW (off (s.gpr .rsp) 184) 64).toNat) ∧
       Divide.Keeps [.rbx] s t := by
   apply WP.of_runBlock
   simp only [advance, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu,
@@ -46,7 +46,7 @@ theorem change_lane_ready {p : Params} {pass lane slice newLane : Nat} {s t : St
     (h : SegmentSetup.Ready p pass lane slice s) (k : Divide.Keeps [.rbx] s t)
     (value : t.gpr .rbx = BitVec.ofNat 64 newLane) (active : newLane < p.lanes) :
     SegmentSetup.Ready p pass newLane slice t := by
-  have bp := k.regs .rbp (by decide)
+  have bp := k.regs .rsp (by decide)
   have sp := k.regs .rsp (by decide)
   have base : FillKernel.matrix t = FillKernel.matrix s := by unfold FillKernel.matrix; rw [k.mem, bp]
   have work : AddressCalls.work t = AddressCalls.work s := by unfold AddressCalls.work; rw [k.mem, bp]
@@ -57,7 +57,7 @@ theorem change_lane_ready {p : Params} {pass lane slice newLane : Nat} {s t : St
     · rw [k.rd, k.wr, bp]; exact h.addressLayout.frameRead
     · rw [k.wr, work]; exact h.addressLayout.workWrite
     · rw [bp, work]; exact h.addressLayout.frameWork
-    · rw [bp, sp]; exact h.addressLayout.frameStack
+    · rw [bp]; exact h.addressLayout.frameStack
     · rw [sp, work]; exact h.addressLayout.stackWork
   · rw [k.rd, k.wr, bp]; exact h.reads
   · rw [k.wr, bp]; exact h.write

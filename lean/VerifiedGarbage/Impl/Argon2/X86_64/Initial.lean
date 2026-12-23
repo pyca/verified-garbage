@@ -5,7 +5,7 @@ public import VerifiedGarbage.Impl.Argon2.X86_64.HPrime
 /-!
 # Argon2 H₀ initialization on x86-64
 
-The enclosing derivation preserves its arguments in a stack frame. `rbp`
+The enclosing derivation preserves its arguments in a stack frame. `rsp`
 points to that frame and `rbx` to the 16 KiB scratch allocation. H₀ is
 written to the first 64 frame bytes, followed by eight bytes reserved for
 the column and lane prefixes used during memory initialization. Keeping
@@ -40,7 +40,7 @@ def outLenOffset : Nat := 264
 
 /-- Copy a public parameter's low 32 bits into the H₀ header. -/
 def headerWord (source destination : Nat) : List Instr :=
-  [.mov .rax (.mem (at_ .rbp source)), .store32 (at_ .rbx destination) .rax]
+  [.mov .rax (.mem (at_ .rsp source)), .store32 (at_ .rbx destination) .rax]
 
 def headerSource (j : Nat) : Nat :=
   if j = 0 then lanesOffset else if j = 1 then outLenOffset else
@@ -69,13 +69,13 @@ def start (h : Hash) : Prog isa :=
 /-- Prefix the next input's length, with the running byte count in `r12`.
 The length stays in a callee-saved register across both update calls. -/
 def lengthArgs (offset : Nat) : List Instr :=
-  [.mov .r14 (.mem (at_ .rbp offset)), .store32 (at_ .rbx 792) .r14,
+  [.mov .r14 (.mem (at_ .rsp offset)), .store32 (at_ .rbx 792) .r14,
     .mov .rsi (.reg .r12), .mov .rdx (.reg .rbx), .alu .add .rdx (.imm 792),
     .mov32 .rcx (.imm 4)]
 
 def inputArgs (offset : Nat) : List Instr :=
   [.alu .add .r12 (.imm 4), .mov .rsi (.reg .r12),
-    .mov .rdx (.mem (at_ .rbp offset)), .mov .rcx (.reg .r14)]
+    .mov .rdx (.mem (at_ .rsp offset)), .mov .rcx (.reg .r14)]
 
 /-- Append LE32(length) and then the complete input, including empty inputs. -/
 def absorb (h : Hash) (pointerOffset lengthOffset : Nat) : Prog isa :=
@@ -89,7 +89,7 @@ def absorb (h : Hash) (pointerOffset lengthOffset : Nat) : Prog isa :=
 def finish (h : Hash) : Prog isa :=
   .seq (.block [.mov .rsi (.reg .r12)])
   (.seq (HPrime.finalize h)
-  (.seq (.block [.mov .r14 (.reg .rbp), .mov32 .rax (.imm 64)]) HPrime.copy))
+  (.seq (.block [.mov .r14 (.reg .rsp), .mov32 .rax (.imm 64)]) HPrime.copy))
 
 /-- H₀ of the four byte-string inputs and the public Argon2 parameters. -/
 def code (h : Hash) : Prog isa :=

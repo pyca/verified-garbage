@@ -19,14 +19,14 @@ open VG.Impl.Argon2.X86_64 (at_ Compressor Caller)
 
 variable [Compressor] [Caller]
 
-def saveCurrent : List Instr := [.store (at_ .rbp 16) .r10]
+def saveCurrent : List Instr := [.store (at_ .rsp 16) .r10]
 
 def compressArgs : List Instr := [
-  .mov .rcx (.mem (at_ .rbp 248)), .mov .rdx (.reg .rcx), .alu .add .rdx (.imm 4096)]
+  .mov .rcx (.mem (at_ .rsp 248)), .mov .rdx (.reg .rcx), .alu .add .rdx (.imm 4096)]
 
 def writeArgs : List Instr := [
-  .mov .rdi (.mem (at_ .rbp 16)), .mov .rsi (.mem (at_ .rbp 248)),
-  .alu .add .rsi (.imm 4096), .mov .r9 (.mem (at_ .rbp 0))]
+  .mov .rdi (.mem (at_ .rsp 16)), .mov .rsi (.mem (at_ .rsp 248)),
+  .alu .add .rsi (.imm 4096), .mov .r9 (.mem (at_ .rsp 0))]
 
 def operation : Prog isa :=
   .seq (Caller.call 0 Compressor.name Compressor.code)

@@ -30,12 +30,12 @@ namespace VG.Proof.Argon2.X86_64.AddressCalls
 
 open VG VG.X86_64 VG.Impl.Argon2.X86_64.AddressCalls
 
-def work (s : State) : Addr := s.mem.readW (off (s.gpr .rbp) 248) 64
+def work (s : State) : Addr := s.mem.readW (off (s.gpr .rsp) 248) 64
 
 def displacement (n : Nat) : Addr := BitVec.signExtend 64 (BitVec.ofNat 32 n)
 
 theorem pointer_ok (s : State) (offset : Nat)
-    (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 248) 8) :
+    (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 248) 8) :
     WP isa (.block (pointer offset)) s fun t =>
       t.gpr .rdi = work s + displacement offset ∧ Divide.Keeps [.rdi] s t := by
   apply WP.of_runBlock
@@ -51,7 +51,7 @@ theorem pointer_ok (s : State) (offset : Nat)
   all_goals rfl
 
 theorem args_ok (s : State) (x y out : Nat)
-    (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 248) 8) :
+    (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 248) 8) :
     WP isa (.block (args x y out)) s fun t =>
       t.gpr .rcx = work s ∧ t.gpr .rdi = work s + displacement x ∧
       t.gpr .rsi = work s + displacement y ∧ t.gpr .rdx = work s + displacement out ∧
@@ -79,10 +79,10 @@ namespace VG.Proof.Argon2.X86_64.AddressCalls
 open VG VG.X86_64
 
 structure Ready (s : State) : Prop where
-  frameRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 248) 8
+  frameRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 248) 8
   workWrite : Covers [⟨work s, 8192⟩] s.wr
-  frameWork : (⟨s.gpr .rbp, 272⟩ : Region).Disjoint ⟨work s, 8192⟩
-  frameStack : (⟨s.gpr .rbp, 272⟩ : Region).Disjoint (below (s.gpr .rsp) 8)
+  frameWork : (⟨s.gpr .rsp, 272⟩ : Region).Disjoint ⟨work s, 8192⟩
+  frameStack : (⟨s.gpr .rsp, 272⟩ : Region).Disjoint (below (s.gpr .rsp) 8)
   stackWork : (below (s.gpr .rsp) 8).Disjoint ⟨work s, 8192⟩
 
 theorem displacement_eq (n : Nat) (bound : n ≤ 8192) : displacement n = BitVec.ofNat 64 n := by
@@ -178,24 +178,24 @@ theorem Args.callee {s a : State} {x y out : Nat} (h : Args s a x y out)
 theorem ready_of_frame {s t : State} (h : Ready s) (out : Nat) (ho : out + 1024 ≤ 8192)
     (regs : ∀ r ∈ calleeSaved, t.gpr r = s.gpr r) (rd : t.rd = s.rd) (wr : t.wr = s.wr)
     (frame : Frame (stageWrites s out) s.mem t.mem) : Ready t ∧ work t = work s := by
-  have bp := regs .rbp (by simp [calleeSaved])
+  have bp := regs .rsp (by simp [calleeSaved])
   have sp := regs .rsp (by simp [calleeSaved])
-  have safe : ∀ r ∈ stageWrites s out, (⟨s.gpr .rbp, 272⟩ : Region).Disjoint r := by
+  have safe : ∀ r ∈ stageWrites s out, (⟨s.gpr .rsp, 272⟩ : Region).Disjoint r := by
     intro r hr
     simp only [stageWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact h.frameWork.sub_right (Offset.sub_base _ ho)
     · exact h.frameWork.sub_right (Region.sub_prefix (by decide))
     · exact h.frameStack
-  have read : t.mem.readW (off (s.gpr .rbp) 248) 64 = s.mem.readW (off (s.gpr .rbp) 248) 64 :=
-    frame.readW (r := ⟨s.gpr .rbp, 272⟩)
+  have read : t.mem.readW (off (s.gpr .rsp) 248) 64 = s.mem.readW (off (s.gpr .rsp) 248) 64 :=
+    frame.readW (r := ⟨s.gpr .rsp, 272⟩)
       (Offset.contains_base _ (by decide) (by decide)) safe (by decide)
   have work' : work t = work s := by unfold work; rw [bp, read]
   refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, work'⟩
   · rw [rd, wr, bp]; exact h.frameRead
   · rw [work', wr]; exact h.workWrite
   · rw [bp, work']; exact h.frameWork
-  · rw [bp, sp]; exact h.frameStack
+  · rw [sp]; exact h.frameStack
   · rw [sp, work']; exact h.stackWork
 
 theorem stage_ok [CompressImpl] (s : State) (h : Ready s) (x y out : Nat)
@@ -244,9 +244,9 @@ open VG VG.X86_64 VG.Impl.Argon2.X86_64.AddressCache
 def counter (index : Addr) : Addr := (index >>> 7) + 1
 
 theorem check_ok (s : State)
-    (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 8) 8) :
+    (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 8) 8) :
     WP isa (.block check) s fun t => t.gpr .rax = counter (s.gpr .r15) ∧
-      t.zf = decide (counter (s.gpr .r15) = s.mem.readW (off (s.gpr .rbp) 8) 64) ∧
+      t.zf = decide (counter (s.gpr .r15) = s.mem.readW (off (s.gpr .rsp) 8) 64) ∧
       Divide.Keeps [.rax] s t := by
   apply WP.of_runBlock
   simp only [check, counter, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
@@ -286,7 +286,7 @@ theorem counter_ne_zero (index : Addr) : counter index ≠ 0 := by
   omega_using [nat]
 
 theorem wordArgs_ok (s : State)
-    (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 248) 8) :
+    (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 248) 8) :
     WP isa (.block wordArgs) s fun t => t.gpr .rcx = AddressCalls.work s ∧
       t.gpr .rax = s.gpr .r15 &&& 127 ∧ Divide.Keeps [.rcx, .rax] s t := by
   apply WP.of_runBlock

@@ -11,7 +11,7 @@ public import VerifiedGarbage.Impl.Argon2.X86_64.Wrap
 
 `rdi` contains the random word and `rsi` the lane count. The current
 lane is in `rbx`, lane and segment lengths in `r12` and `r13`, slice and
-index in `r14` and `r15`. The pass counter is at the frame base `rbp`:
+index in `r14` and `r15`. The pass counter is at the frame base `rsp`:
 H₀'s first word is reused after memory initialization. `r9` and `rdi`
 receive the reference lane and column. The input word is retained in `r11`.
 -/
@@ -22,7 +22,7 @@ namespace VG.Impl.Argon2.X86_64.ReferenceMap
 
 open VG.X86_64
 
-def loadPass : List Instr := [.mov .r9 (.mem { base := .rbp })]
+def loadPass : List Instr := [.mov .r9 (.mem { base := .rsp })]
 
 def laneArgs : List Instr := [.mov .rdi (.reg .r8), .mov .rsi (.reg .rbx)]
 

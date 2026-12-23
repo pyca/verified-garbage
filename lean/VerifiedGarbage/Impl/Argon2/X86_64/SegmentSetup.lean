@@ -16,7 +16,7 @@ open VG.Impl.Argon2.X86_64 (at_)
 def reset : Prog isa := .seq (.block [.alu32 .xor .rax (.reg .rax)]) (.block AddressCache.save)
 
 def first : List Instr := [
-  .mov .rcx (.mem (at_ .rbp 0)), .alu .or .rcx (.reg .r14), .alu .cmp .rcx (.imm 0)]
+  .mov .rcx (.mem (at_ .rsp 0)), .alu .or .rcx (.reg .r14), .alu .cmp .rcx (.imm 0)]
 
 def index : Prog isa := .seq (.block first)
   (.ite .e (.block [.mov .r15 (.imm 2)]) (.block [.alu32 .xor .r15 (.reg .r15)]))

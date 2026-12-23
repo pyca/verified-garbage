@@ -40,9 +40,9 @@ open VG VG.X86_64 VG.Spec.Argon2 VG.Impl.Argon2.X86_64.ReducePointers
 
 def changed : List Reg := [.r8, .rax, .rcx, .rdx, .rsi, .rdi]
 
-theorem setup_ok (s : State) (read : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 232) 8) :
+theorem setup_ok (s : State) (read : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 232) 8) :
     WP isa (.block Impl.Argon2.X86_64.ReducePointers.setup) s fun t =>
-      t.gpr .r8 = s.mem.readW (off (s.gpr .rbp) 232) 64 ∧
+      t.gpr .r8 = s.mem.readW (off (s.gpr .rsp) 232) 64 ∧
       t.gpr .rax = s.gpr .rbx ∧ t.gpr .rcx = s.gpr .r12 - 1 ∧
       Divide.Keeps [.r8, .rax, .rcx] s t := by
   apply WP.of_runBlock
@@ -70,11 +70,11 @@ theorem finish_ok (s : State) : WP isa (.block Impl.Argon2.X86_64.ReducePointers
   all_goals rfl
 
 theorem code_ok (s : State) (lane q : Nat) (positive : 0 < q)
-    (read : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 232) 8)
+    (read : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 232) 8)
     (laneWord : s.gpr .rbx = BitVec.ofNat 64 lane) (lengthWord : s.gpr .r12 = BitVec.ofNat 64 q) :
     WP isa code s fun t =>
-      t.gpr .rdi = s.mem.readW (off (s.gpr .rbp) 232) 64 ∧
-      t.gpr .rsi = Proof.Argon2.matrixCell (s.mem.readW (off (s.gpr .rbp) 232) 64) ((lane + 1) * q - 1) ∧
+      t.gpr .rdi = s.mem.readW (off (s.gpr .rsp) 232) 64 ∧
+      t.gpr .rsi = Proof.Argon2.matrixCell (s.mem.readW (off (s.gpr .rsp) 232) 64) ((lane + 1) * q - 1) ∧
       Divide.Keeps changed s t := by
   unfold code
   refine WP.seq ((setup_ok s read).mono ?_)
@@ -147,15 +147,15 @@ namespace VG.Proof.Argon2.X86_64.ReductionState
 
 open VG VG.X86_64 VG.Spec.Argon2
 
-def matrix (s : State) : Addr := s.mem.readW (off (s.gpr .rbp) 232) 64
+def matrix (s : State) : Addr := s.mem.readW (off (s.gpr .rsp) 232) 64
 
 structure Ready (p : Params) (s : State) : Prop where
   positive : 0 < p.lanes
   minimum : 2 ≤ p.segmentLen
   bound : p.blocks * 1024 < 2 ^ 64
-  read : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 232) 8
+  read : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 232) 8
   write : Covers [⟨matrix s, p.blocks * 1024⟩] s.wr
-  frame : (⟨matrix s, p.blocks * 1024⟩ : Region).Disjoint ⟨s.gpr .rbp, 272⟩
+  frame : (⟨matrix s, p.blocks * 1024⟩ : Region).Disjoint ⟨s.gpr .rsp, 272⟩
   length : s.gpr .r12 = BitVec.ofNat 64 p.laneLen
 
 structure Represents (p : Params) (memory : Array Block) (acc : Block) (s : State) : Prop where
@@ -181,7 +181,7 @@ theorem Ready.accumulator_cover {p : Params} {s : State} (h : Ready p s) :
 
 theorem Ready.of_keeps {p : Params} {s t : State} (h : Ready p s)
     (k : Divide.Keeps ReducePointers.changed s t) : Ready p t := by
-  have bp := k.regs .rbp (by decide)
+  have bp := k.regs .rsp (by decide)
   have base : matrix t = matrix s := by unfold matrix; rw [k.mem, bp]
   refine ⟨h.positive, h.minimum, h.bound, ?_, ?_, ?_, (k.regs .r12 (by decide)).trans h.length⟩
   · rw [k.rd, k.wr, bp]; exact h.read
@@ -190,7 +190,7 @@ theorem Ready.of_keeps {p : Params} {s t : State} (h : Ready p s)
 
 theorem Represents.of_keeps {p : Params} {s t : State} {memory : Array Block} {acc : Block}
     (h : Represents p memory acc s) (k : Divide.Keeps ReducePointers.changed s t) : Represents p memory acc t := by
-  have base : matrix t = matrix s := by unfold matrix; rw [k.mem, k.regs .rbp (by decide)]
+  have base : matrix t = matrix s := by unfold matrix; rw [k.mem, k.regs .rsp (by decide)]
   constructor
   · rw [k.mem, base]; exact h.accumulator
   · rw [k.mem, base]; exact h.last
@@ -229,7 +229,7 @@ theorem code_ok (s : State) (p : Params) (lane : Nat) (h : Ready p s) (active : 
   rintro a ⟨dest, src, keeps⟩
   have ha := h.of_keeps keeps
   have rep := represented.of_keeps keeps
-  have base : matrix a = matrix s := by unfold matrix; rw [keeps.mem, keeps.regs .rbp (by decide)]
+  have base : matrix a = matrix s := by unfold matrix; rw [keeps.mem, keeps.regs .rsp (by decide)]
   have dest' : a.gpr .rdi = matrix a := dest.trans base.symm
   have src' : a.gpr .rsi = Proof.Argon2.matrixCell (matrix a) (Proof.Argon2.lastIndex p lane) := by rw [base]; exact src
   have sourceWrite : Covers [⟨a.gpr .rsi, 1024⟩] a.wr := by rw [src']; exact ha.block_cover _ lastBounds.2
@@ -246,11 +246,11 @@ theorem code_ok (s : State) (p : Params) (lane : Nat) (h : Ready p s) (active : 
   refine (ReduceBlock.code_ok a sourceRead destWrite sep).mono ?_
   rintro t ⟨written, frame, copied, mx⟩
   rw [dest'] at frame written
-  have bp : t.gpr .rbp = a.gpr .rbp := copied.1 .rbp (by decide)
+  have bp : t.gpr .rsp = a.gpr .rsp := copied.1 .rsp (by decide)
   have base' : matrix t = matrix a := by
     unfold matrix
     rw [bp]
-    exact frame.readW (r := ⟨a.gpr .rbp, 272⟩) (Offset.contains_base _ (by decide) (by decide))
+    exact frame.readW (r := ⟨a.gpr .rsp, 272⟩) (Offset.contains_base _ (by decide) (by decide))
       (by intro r hr; simp only [List.mem_singleton] at hr; subst r
           exact ha.frame.symm.sub_right (Region.sub_prefix (by omega_using [lastBounds]))) (by decide)
   refine ⟨?_, ?_, base'.trans base, ?_, copied.2.1.trans keeps.rd, copied.2.2.trans keeps.wr,
@@ -297,7 +297,7 @@ namespace VG.Proof.Argon2.X86_64.ReductionState
 open VG VG.X86_64 VG.Spec.Argon2
 
 theorem Ready.of_state {p : Params} {s t : State} (h : Ready p s)
-    (bp : t.gpr .rbp = s.gpr .rbp) (length : t.gpr .r12 = s.gpr .r12)
+    (bp : t.gpr .rsp = s.gpr .rsp) (length : t.gpr .r12 = s.gpr .r12)
     (mem : t.mem = s.mem) (rd : t.rd = s.rd) (wr : t.wr = s.wr) : Ready p t := by
   have base : matrix t = matrix s := by unfold matrix; rw [mem, bp]
   refine ⟨h.positive, h.minimum, h.bound, ?_, ?_, ?_, length.trans h.length⟩
@@ -306,7 +306,7 @@ theorem Ready.of_state {p : Params} {s t : State} (h : Ready p s)
   · rw [base, bp]; exact h.frame
 
 theorem Represents.of_state {p : Params} {s t : State} {memory : Array Block} {acc : Block}
-    (h : Represents p memory acc s) (bp : t.gpr .rbp = s.gpr .rbp) (mem : t.mem = s.mem) :
+    (h : Represents p memory acc s) (bp : t.gpr .rsp = s.gpr .rsp) (mem : t.mem = s.mem) :
     Represents p memory acc t := by
   have base : matrix t = matrix s := by unfold matrix; rw [mem, bp]
   constructor
@@ -315,9 +315,9 @@ theorem Represents.of_state {p : Params} {s t : State} {memory : Array Block} {a
 
 theorem frame_word {p : Params} {s t : State} {memory : Array Block} {acc : Block}
     (h : Ready p s) (done : ReduceLane.Done s t p memory acc) (d : Nat) (bound : d + 8 ≤ 272) :
-    t.mem.readW (off (t.gpr .rbp) d) 64 = s.mem.readW (off (s.gpr .rbp) d) 64 := by
-  rw [done.regs .rbp (by simp [calleeSaved])]
-  exact done.frame.readW (r := ⟨s.gpr .rbp, 272⟩) (Offset.contains_base _ bound (by omega_using [bound]))
+    t.mem.readW (off (t.gpr .rsp) d) 64 = s.mem.readW (off (s.gpr .rsp) d) 64 := by
+  rw [done.regs .rsp (by simp [calleeSaved])]
+  exact done.frame.readW (r := ⟨s.gpr .rsp, 272⟩) (Offset.contains_base _ bound (by omega_using [bound]))
     (by intro r hr; simp only [List.mem_singleton] at hr; subst r
         exact h.frame.symm.sub_right (Region.sub_prefix (by
           have nonempty := Proof.Argon2.lastIndex_bounds p h.positive h.minimum 0 h.positive

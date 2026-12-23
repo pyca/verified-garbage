@@ -32,16 +32,16 @@ open VG VG.X86_64
 open VG.Impl.Argon2.X86_64.Derive
 
 structure Normalized (s t : State) (d : Nat) : Prop where
-  mem : t.mem = s.mem.writeW (s.gpr .rbp + BitVec.ofNat 64 d)
-    (((s.mem.readW (s.gpr .rbp + BitVec.ofNat 64 d) 64).setWidth 32).setWidth 64)
+  mem : t.mem = s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 d)
+    (((s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 d) 64).setWidth 32).setWidth 64)
   regs : ∀ r, r ≠ .rax → t.gpr r = s.gpr r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   mxcsr : t.mxcsr = s.mxcsr
 
 theorem normalize_ok (s : State) (d : Nat)
-    (read : InRegions (s.rd ++ s.wr) (s.gpr .rbp + BitVec.ofNat 64 d) 8)
-    (write : InRegions s.wr (s.gpr .rbp + BitVec.ofNat 64 d) 8) :
+    (read : InRegions (s.rd ++ s.wr) (s.gpr .rsp + BitVec.ofNat 64 d) 8)
+    (write : InRegions s.wr (s.gpr .rsp + BitVec.ofNat 64 d) 8) :
     WP isa (.block (normalize d)) s (Normalized s · d) := by
   apply WP.of_runBlock
   simp only [normalize, runBlock_cons, runStep_some, runBlock_nil, reduceExec, readSrc,
@@ -53,19 +53,19 @@ theorem normalize_ok (s : State) (d : Nat)
   simp only [RegUpd.gpr_setReg, hr, ite_false]
 
 theorem Normalized.word {s t : State} {d : Nat} (h : Normalized s t d) :
-    t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 d) 64 =
-      (((s.mem.readW (s.gpr .rbp + BitVec.ofNat 64 d) 64).setWidth 32).setWidth 64) := by
-  rw [h.regs .rbp (by decide), h.mem, Mem.readW_writeW_self64]
+    t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 d) 64 =
+      (((s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 d) 64).setWidth 32).setWidth 64) := by
+  rw [h.regs .rsp (by decide), h.mem, Mem.readW_writeW_self64]
 
 theorem Normalized.frame {s t : State} {d : Nat} (h : Normalized s t d) :
-    Frame [⟨s.gpr .rbp + BitVec.ofNat 64 d, 8⟩] s.mem t.mem := by
+    Frame [⟨s.gpr .rsp + BitVec.ofNat 64 d, 8⟩] s.mem t.mem := by
   rw [h.mem]
   exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
 
 theorem Normalized.other_word {s t : State} {d : Nat} (h : Normalized s t d)
     (e : Nat) (separate : e + 8 ≤ d ∨ d + 8 ≤ e) (ed : e + 8 < 2 ^ 64) (dd : d + 8 < 2 ^ 64) :
-    t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 e) 64 = s.mem.readW (s.gpr .rbp + BitVec.ofNat 64 e) 64 := by
-  rw [h.regs .rbp (by decide), h.mem]
+    t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 e) 64 = s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 e) 64 := by
+  rw [h.regs .rsp (by decide), h.mem]
   exact Mem.readW_writeW_sep (Offset.sep _ separate (Nat.le_of_lt ed) (Nat.le_of_lt dd)) (by decide)
 
 end VG.Proof.Argon2.X86_64.Derive
@@ -377,11 +377,11 @@ namespace VG.Proof.Argon2.X86_64.Parameters
 open VG VG.X86_64
 
 theorem args_ok (s : State)
-    (memoryRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 176) 8)
-    (lanesRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 184) 8) :
+    (memoryRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 176) 8)
+    (lanesRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 184) 8) :
     WP isa (.block Impl.Argon2.X86_64.Parameters.args) s fun t =>
-      t.gpr .rdi = s.mem.readW (off (s.gpr .rbp) 176) 64 ∧
-      t.gpr .rsi = (s.mem.readW (off (s.gpr .rbp) 184) 64) * 4 ∧ Divide.Keeps [.rdi, .rsi] s t := by
+      t.gpr .rdi = s.mem.readW (off (s.gpr .rsp) 176) 64 ∧
+      t.gpr .rsi = (s.mem.readW (off (s.gpr .rsp) 184) 64) * 4 ∧ Divide.Keeps [.rdi, .rsi] s t := by
   apply WP.of_runBlock
   simp only [Impl.Argon2.X86_64.Parameters.args, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
     execAlu, State.load64, ea_at, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
@@ -419,10 +419,10 @@ namespace VG.Proof.Argon2.X86_64.Parameters
 open VG VG.X86_64 VG.Spec.Argon2
 
 structure Ready (p : Params) (s : State) : Prop where
-  memoryRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 176) 8
-  lanesRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 184) 8
-  memoryWord : s.mem.readW (off (s.gpr .rbp) 176) 64 = BitVec.ofNat 64 p.memory
-  lanesWord : s.mem.readW (off (s.gpr .rbp) 184) 64 = BitVec.ofNat 64 p.lanes
+  memoryRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 176) 8
+  lanesRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 184) 8
+  memoryWord : s.mem.readW (off (s.gpr .rsp) 176) 64 = BitVec.ofNat 64 p.memory
+  lanesWord : s.mem.readW (off (s.gpr .rsp) 184) 64 = BitVec.ofNat 64 p.lanes
   positive : 0 < p.lanes
   memoryBound : p.memory < 2 ^ 32
   lanesBound : p.lanes < 2 ^ 24
@@ -477,15 +477,15 @@ namespace VG.Proof.Argon2.X86_64.Derive
 open VG VG.X86_64
 
 structure Stored (s t : State) (d : Nat) (r : Reg) : Prop where
-  mem : t.mem = s.mem.writeW (s.gpr .rbp + BitVec.ofNat 64 d) (s.gpr r)
+  mem : t.mem = s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 d) (s.gpr r)
   regs : t.gpr = s.gpr
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   mxcsr : t.mxcsr = s.mxcsr
 
 theorem store_ok (s : State) (d : Nat) (r : Reg)
-    (write : InRegions s.wr (s.gpr .rbp + BitVec.ofNat 64 d) 8) :
-    WP isa (.block [.store (Impl.Argon2.X86_64.at_ .rbp d) r]) s (Stored s · d r) := by
+    (write : InRegions s.wr (s.gpr .rsp + BitVec.ofNat 64 d) 8) :
+    WP isa (.block [.store (Impl.Argon2.X86_64.at_ .rsp d) r]) s (Stored s · d r) := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.store64,
     State.ea, Impl.Argon2.X86_64.at_, BitVec.ofInt_natCast, write,
@@ -493,11 +493,11 @@ theorem store_ok (s : State) (d : Nat) (r : Reg)
   exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 theorem Stored.word {s t : State} {d : Nat} {r : Reg} (h : Stored s t d r) :
-    t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 d) 64 = s.gpr r := by
+    t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 d) 64 = s.gpr r := by
   rw [h.regs, h.mem, Mem.readW_writeW_self64]
 
 theorem Stored.frame {s t : State} {d : Nat} {r : Reg} (h : Stored s t d r) :
-    Frame [⟨s.gpr .rbp + BitVec.ofNat 64 d, 8⟩] s.mem t.mem := by
+    Frame [⟨s.gpr .rsp + BitVec.ofNat 64 d, 8⟩] s.mem t.mem := by
   rw [h.mem]
   exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
 
@@ -513,7 +513,7 @@ namespace VG.Proof.Argon2.X86_64.Derive
 open VG VG.X86_64
 
 def saveMemory (s : State) (args : List (Nat × Reg)) : Mem :=
-  args.foldl (fun m arg => m.writeW (s.gpr .rbp + BitVec.ofNat 64 arg.1) (s.gpr arg.2)) s.mem
+  args.foldl (fun m arg => m.writeW (s.gpr .rsp + BitVec.ofNat 64 arg.1) (s.gpr arg.2)) s.mem
 
 structure Saved (s t : State) (args : List (Nat × Reg)) : Prop where
   mem : t.mem = saveMemory s args
@@ -521,31 +521,31 @@ structure Saved (s t : State) (args : List (Nat × Reg)) : Prop where
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   mxcsr : t.mxcsr = s.mxcsr
-  frame : Frame (args.map fun arg => (⟨s.gpr .rbp + BitVec.ofNat 64 arg.1, 8⟩ : Region)) s.mem t.mem
+  frame : Frame (args.map fun arg => (⟨s.gpr .rsp + BitVec.ofNat 64 arg.1, 8⟩ : Region)) s.mem t.mem
 
 theorem Saved.other_word {s t : State} {args : List (Nat × Reg)} (h : Saved s t args)
     (e : Nat) (bound : e + 8 ≤ 2 ^ 64)
     (separate : ∀ arg ∈ args, e + 8 ≤ arg.1 ∨ arg.1 + 8 ≤ e)
     (bounds : ∀ arg ∈ args, arg.1 + 8 ≤ 2 ^ 64) :
-    t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 e) 64 = s.mem.readW (s.gpr .rbp + BitVec.ofNat 64 e) 64 := by
+    t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 e) 64 = s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 e) 64 := by
   rw [h.regs]
-  apply h.frame.readW (r := ⟨s.gpr .rbp + BitVec.ofNat 64 e, 8⟩) (Region.contains_self _ _) ?_ (by decide)
+  apply h.frame.readW (r := ⟨s.gpr .rsp + BitVec.ofNat 64 e, 8⟩) (Region.contains_self _ _) ?_ (by decide)
   intro region hr
   obtain ⟨arg, member, rfl⟩ := List.mem_map.mp hr
   exact Offset.disjoint _ (separate arg member) bound (bounds arg member)
 
 theorem stores_values_ok (args : List (Nat × Reg)) (s : State)
-    (write : ∀ arg ∈ args, InRegions s.wr (s.gpr .rbp + BitVec.ofNat 64 arg.1) 8)
+    (write : ∀ arg ∈ args, InRegions s.wr (s.gpr .rsp + BitVec.ofNat 64 arg.1) 8)
     (separate : args.Pairwise fun a b => a.1 + 8 ≤ b.1 ∨ b.1 + 8 ≤ a.1)
     (bounds : ∀ arg ∈ args, arg.1 + 8 ≤ 2 ^ 64) :
-    WP isa (.block (args.map fun arg => .store (Impl.Argon2.X86_64.at_ .rbp arg.1) arg.2)) s fun t =>
-      Saved s t args ∧ ∀ arg ∈ args, t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 arg.1) 64 = s.gpr arg.2 := by
+    WP isa (.block (args.map fun arg => .store (Impl.Argon2.X86_64.at_ .rsp arg.1) arg.2)) s fun t =>
+      Saved s t args ∧ ∀ arg ∈ args, t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 arg.1) 64 = s.gpr arg.2 := by
   induction args generalizing s with
   | nil => exact WP.block_nil ⟨⟨rfl, rfl, rfl, rfl, rfl, Frame.refl _ _⟩, by simp⟩
   | cons arg args ih =>
     obtain ⟨headSep, tailSep⟩ := List.pairwise_cons.mp separate
     rw [List.map_cons]
-    change WP isa (.block (([.store (Impl.Argon2.X86_64.at_ .rbp arg.1) arg.2] : List Instr) ++ _)) s _
+    change WP isa (.block (([.store (Impl.Argon2.X86_64.at_ .rsp arg.1) arg.2] : List Instr) ++ _)) s _
     rw [WP.block_append_iff]
     refine (store_ok s arg.1 arg.2 (write arg (List.mem_cons_self ..))).mono ?_
     intro t ht
@@ -584,16 +584,16 @@ namespace VG.Proof.Argon2.X86_64.Derive
 open VG VG.X86_64
 
 structure ScratchLoaded (s t : State) : Prop where
-  scratch : t.gpr .rbx = s.mem.readW (s.gpr .rbp + 248) 64
+  scratch : t.gpr .rbx = s.mem.readW (s.gpr .rsp + 248) 64
   regs : ∀ r, r ≠ .rbx → t.gpr r = s.gpr r
   mem : t.mem = s.mem
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   mxcsr : t.mxcsr = s.mxcsr
 
-theorem scratch_ok (s : State) (read : InRegions (s.rd ++ s.wr) (s.gpr .rbp + 248) 8) :
-    WP isa (.block [.mov .rbx (.mem (Impl.Argon2.X86_64.at_ .rbp 248))]) s (ScratchLoaded s) := by
-  have ea : s.ea (Impl.Argon2.X86_64.at_ .rbp 248) = s.gpr .rbp + 248 := rfl
+theorem scratch_ok (s : State) (read : InRegions (s.rd ++ s.wr) (s.gpr .rsp + 248) 8) :
+    WP isa (.block [.mov .rbx (.mem (Impl.Argon2.X86_64.at_ .rsp 248))]) s (ScratchLoaded s) := by
+  have ea : s.ea (Impl.Argon2.X86_64.at_ .rsp 248) = s.gpr .rsp + 248 := rfl
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, State.load64,
     ea, read,
@@ -615,24 +615,24 @@ namespace VG.Proof.Argon2.X86_64.Derive
 open VG VG.X86_64
 
 structure Entered (s t : State) : Prop where
-  bp : t.gpr .rbp = s.gpr .rsp
+  bp : t.gpr .rsp = s.gpr .rsp
   kind : t.gpr .rdi = ((s.gpr .rdi).setWidth 32).setWidth 64
   passes : t.gpr .r9 = ((s.gpr .r9).setWidth 32).setWidth 64
-  regs : ∀ r, r ≠ .rbp → r ≠ .rdi → r ≠ .r9 → t.gpr r = s.gpr r
+  regs : ∀ r, r ≠ .rsp → r ≠ .rdi → r ≠ .r9 → t.gpr r = s.gpr r
   mem : t.mem = s.mem
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   mxcsr : t.mxcsr = s.mxcsr
 
 theorem entry_ok (s : State) :
-    WP isa (.block [.mov .rbp (.reg .rsp), .mov32 .rdi (.reg .rdi), .mov32 .r9 (.reg .r9)]) s (Entered s) := by
+    WP isa (.block [.mov32 .rdi (.reg .rdi), .mov32 .r9 (.reg .r9)]) s (Entered s) := by
   apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32,
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32,
     State.setReg32, RegUpd.gpr_setReg, reduceCtorEq,
     ite_false, Option.map_some, Option.some.injEq, exists_eq_left']
   refine ⟨rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl⟩
   intro r hb hd h9
-  simp only [RegUpd.gpr_setReg, hb, hd, h9, ite_false]
+  simp only [RegUpd.gpr_setReg, hd, h9, ite_false]
 
 end VG.Proof.Argon2.X86_64.Derive
 end
@@ -649,7 +649,7 @@ def arguments : List (Nat × Reg) :=
 def argumentValue (s : State) (r : Reg) : Addr :=
   if r = .rdi ∨ r = .r9 then ((s.gpr r).setWidth 32).setWidth 64 else s.gpr r
 
-theorem Entered.argument {s t : State} (h : Entered s t) (r : Reg) (bp : r ≠ .rbp) :
+theorem Entered.argument {s t : State} (h : Entered s t) (r : Reg) (bp : r ≠ .rsp) :
     t.gpr r = argumentValue s r := by
   unfold argumentValue
   by_cases di : r = .rdi
@@ -660,11 +660,11 @@ theorem Entered.argument {s t : State} (h : Entered s t) (r : Reg) (bp : r ≠ .
       exact h.regs r bp di nine
 
 structure SetupDone (s t : State) : Prop where
-  bp : t.gpr .rbp = s.gpr .rsp
+  bp : t.gpr .rsp = s.gpr .rsp
   sp : t.gpr .rsp = s.gpr .rsp
   scratch : t.gpr .rbx = s.mem.readW (s.gpr .rsp + 248) 64
-  values : ∀ arg ∈ arguments, t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 arg.1) 64 = argumentValue s arg.2
-  regs : ∀ r ∈ calleeSaved, r ≠ .rbp → r ≠ .rbx → t.gpr r = s.gpr r
+  values : ∀ arg ∈ arguments, t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 arg.1) 64 = argumentValue s arg.2
+  regs : ∀ r ∈ calleeSaved, r ≠ .rsp → r ≠ .rbx → t.gpr r = s.gpr r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   mxcsr : t.mxcsr = s.mxcsr
@@ -673,14 +673,14 @@ structure SetupDone (s t : State) : Prop where
 theorem setup_ok (s : State) (frameWrite : Covers [⟨s.gpr .rsp, 120⟩] s.wr)
     (read : InRegions (s.rd ++ s.wr) (s.gpr .rsp + 248) 8) :
     WP isa (.block Impl.Argon2.X86_64.Derive.setup) s (SetupDone s) := by
-  change WP isa (.block (([.mov .rbp (.reg .rsp), .mov32 .rdi (.reg .rdi), .mov32 .r9 (.reg .r9)] : List Instr) ++
-    (arguments.map fun arg => .store (Impl.Argon2.X86_64.at_ .rbp arg.1) arg.2) ++
-    ([.mov .rbx (.mem (Impl.Argon2.X86_64.at_ .rbp 248))] : List Instr))) s _
+  change WP isa (.block (([.mov32 .rdi (.reg .rdi), .mov32 .r9 (.reg .r9)] : List Instr) ++
+    (arguments.map fun arg => .store (Impl.Argon2.X86_64.at_ .rsp arg.1) arg.2) ++
+    ([.mov .rbx (.mem (Impl.Argon2.X86_64.at_ .rsp 248))] : List Instr))) s _
   rw [List.append_assoc, WP.block_append_iff]
   refine (entry_ok s).mono ?_
   intro a entered
   rw [WP.block_append_iff]
-  have write : ∀ arg ∈ arguments, InRegions a.wr (a.gpr .rbp + BitVec.ofNat 64 arg.1) 8 := by
+  have write : ∀ arg ∈ arguments, InRegions a.wr (a.gpr .rsp + BitVec.ofNat 64 arg.1) 8 := by
     intro arg ha
     rw [entered.wr, entered.bp]
     apply frameWrite
@@ -688,21 +688,21 @@ theorem setup_ok (s : State) (frameWrite : Covers [⟨s.gpr .rsp, 120⟩] s.wr)
     exact ⟨_, List.mem_singleton_self _, Offset.contains_base _ (bounds arg ha) (by have := bounds arg ha; omega_using [this])⟩
   refine (stores_values_ok arguments a write (by decide) (by decide)).mono ?_
   rintro b ⟨saved, values⟩
-  have bp : b.gpr .rbp = s.gpr .rsp := by rw [saved.regs, entered.bp]
-  have scratchWord : b.mem.readW (b.gpr .rbp + 248) 64 = s.mem.readW (s.gpr .rsp + 248) 64 := by
+  have bp : b.gpr .rsp = s.gpr .rsp := by rw [saved.regs, entered.bp]
+  have scratchWord : b.mem.readW (b.gpr .rsp + 248) 64 = s.mem.readW (s.gpr .rsp + 248) 64 := by
     have kept := saved.other_word 248 (by decide) (by decide) (by decide)
-    change b.mem.readW (b.gpr .rbp + 248) 64 = a.mem.readW (a.gpr .rbp + 248) 64 at kept
+    change b.mem.readW (b.gpr .rsp + 248) 64 = a.mem.readW (a.gpr .rsp + 248) 64 at kept
     rw [kept, entered.bp, entered.mem]
   refine (scratch_ok b (by rw [saved.rd, saved.wr, bp, entered.rd, entered.wr]; exact read)).mono ?_
   intro t loaded
-  refine ⟨(loaded.regs .rbp (by decide)).trans bp, ?_, loaded.scratch.trans scratchWord, ?_, ?_,
+  refine ⟨(loaded.regs .rsp (by decide)).trans bp, ?_, loaded.scratch.trans scratchWord, ?_, ?_,
     loaded.rd.trans (saved.rd.trans entered.rd), loaded.wr.trans (saved.wr.trans entered.wr),
     loaded.mxcsr.trans (saved.mxcsr.trans entered.mxcsr), ?_⟩
   · rw [loaded.regs .rsp (by decide), saved.regs]
-    exact entered.regs .rsp (by decide) (by decide) (by decide)
+    exact entered.bp
   · intro arg ha
-    rw [loaded.mem, loaded.regs .rbp (by decide), values arg ha]
-    have notBp : ∀ arg ∈ arguments, arg.2 ≠ .rbp := by decide
+    rw [loaded.mem, loaded.regs .rsp (by decide), values arg ha]
+    have notBp : ∀ arg ∈ arguments, arg.2 ≠ .rsp := by decide
     exact entered.argument arg.2 (notBp arg ha)
   · intro r hr hb hx
     have other : ∀ r ∈ calleeSaved, r ≠ .rdi ∧ r ≠ .r9 := by decide
@@ -735,30 +735,30 @@ namespace VG.Proof.Argon2.X86_64.Derive
 open VG VG.X86_64
 
 def normalizedWord (s : State) (d : Nat) : Addr :=
-  (((s.mem.readW (s.gpr .rbp + BitVec.ofNat 64 d) 64).setWidth 32).setWidth 64)
+  (((s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 d) 64).setWidth 32).setWidth 64)
 
 structure NormalizedArgs (s t : State) (ds : List Nat) : Prop where
-  values : ∀ d ∈ ds, t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 d) 64 = normalizedWord s d
+  values : ∀ d ∈ ds, t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 d) 64 = normalizedWord s d
   regs : ∀ r, r ≠ .rax → t.gpr r = s.gpr r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   mxcsr : t.mxcsr = s.mxcsr
-  frame : Frame (ds.map fun d => (⟨s.gpr .rbp + BitVec.ofNat 64 d, 8⟩ : Region)) s.mem t.mem
+  frame : Frame (ds.map fun d => (⟨s.gpr .rsp + BitVec.ofNat 64 d, 8⟩ : Region)) s.mem t.mem
 
 theorem NormalizedArgs.other_word {s t : State} {ds : List Nat} (h : NormalizedArgs s t ds)
     (e : Nat) (bound : e + 8 < 2 ^ 64)
     (separate : ∀ d ∈ ds, e + 8 ≤ d ∨ d + 8 ≤ e)
     (bounds : ∀ d ∈ ds, d + 8 < 2 ^ 64) :
-    t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 e) 64 = s.mem.readW (s.gpr .rbp + BitVec.ofNat 64 e) 64 := by
-  rw [h.regs .rbp (by decide)]
-  apply h.frame.readW (r := ⟨s.gpr .rbp + BitVec.ofNat 64 e, 8⟩) (Region.contains_self _ _) ?_ (by decide)
+    t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 e) 64 = s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 e) 64 := by
+  rw [h.regs .rsp (by decide)]
+  apply h.frame.readW (r := ⟨s.gpr .rsp + BitVec.ofNat 64 e, 8⟩) (Region.contains_self _ _) ?_ (by decide)
   intro region hr
   obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hr
   exact Offset.disjoint _ (separate d hd) (Nat.le_of_lt bound) (Nat.le_of_lt (bounds d hd))
 
 theorem normalizeArgs_ok (ds : List Nat) (s : State)
-    (read : ∀ d ∈ ds, InRegions (s.rd ++ s.wr) (s.gpr .rbp + BitVec.ofNat 64 d) 8)
-    (write : ∀ d ∈ ds, InRegions s.wr (s.gpr .rbp + BitVec.ofNat 64 d) 8)
+    (read : ∀ d ∈ ds, InRegions (s.rd ++ s.wr) (s.gpr .rsp + BitVec.ofNat 64 d) 8)
+    (write : ∀ d ∈ ds, InRegions s.wr (s.gpr .rsp + BitVec.ofNat 64 d) 8)
     (separate : ds.Pairwise fun d e => d + 8 ≤ e ∨ e + 8 ≤ d)
     (bounds : ∀ d ∈ ds, d + 8 < 2 ^ 64) :
     WP isa (Impl.Argon2.X86_64.Derive.normalizeArgs ds) s (NormalizedArgs s · ds) := by
@@ -777,8 +777,8 @@ theorem normalizeArgs_ok (ds : List Nat) (s : State)
         (write d (List.mem_cons_self ..))).mono ?_)
       intro t ht
       refine (ih t
-        (fun x hx => by rw [ht.rd, ht.wr, ht.regs .rbp (by decide)]; exact read x (List.mem_cons_of_mem d hx))
-        (fun x hx => by rw [ht.wr, ht.regs .rbp (by decide)]; exact write x (List.mem_cons_of_mem d hx))
+        (fun x hx => by rw [ht.rd, ht.wr, ht.regs .rsp (by decide)]; exact read x (List.mem_cons_of_mem d hx))
+        (fun x hx => by rw [ht.wr, ht.regs .rsp (by decide)]; exact write x (List.mem_cons_of_mem d hx))
         tailSep (fun x hx => bounds x (List.mem_cons_of_mem d hx))).mono ?_
       intro u hu
       refine ⟨?_, fun r hr => (hu.regs r hr).trans (ht.regs r hr),
@@ -794,7 +794,7 @@ theorem normalizeArgs_ok (ds : List Nat) (s : State)
           rw [ht.other_word x sep (bounds x (List.mem_cons_of_mem d hx)) (bounds d (List.mem_cons_self ..))]
       · apply (ht.frame.mono ?_).trans
         · have frame := hu.frame
-          rw [ht.regs .rbp (by decide)] at frame
+          rw [ht.regs .rsp (by decide)] at frame
           exact frame.mono (fun _ h => List.mem_cons_of_mem _ h)
         · intro region hr
           simp only [List.mem_singleton] at hr; subst region
@@ -816,7 +816,7 @@ def prepareWrites (s : State) : List Region :=
 
 theorem SetupDone.other_word {s t : State} (h : SetupDone s t) (d : Nat)
     (afterFrame : 120 ≤ d) (bound : d + 8 < 2 ^ 64) :
-    t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 d) 64 = s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 d) 64 := by
+    t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 d) 64 = s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 d) 64 := by
   rw [h.bp]
   apply h.frame.readW (r := ⟨s.gpr .rsp + BitVec.ofNat 64 d, 8⟩) (Region.contains_self _ _) ?_ (by decide)
   intro region hr
@@ -825,13 +825,13 @@ theorem SetupDone.other_word {s t : State} (h : SetupDone s t) (d : Nat)
     (Or.inr afterFrame) (Nat.le_of_lt bound) (by decide)
 
 structure Prepared (s t : State) : Prop where
-  bp : t.gpr .rbp = s.gpr .rsp
+  bp : t.gpr .rsp = s.gpr .rsp
   sp : t.gpr .rsp = s.gpr .rsp
   scratch : t.gpr .rbx = s.mem.readW (s.gpr .rsp + 248) 64
-  values : ∀ arg ∈ arguments, t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 arg.1) 64 = argumentValue s arg.2
-  normalized : ∀ d ∈ normalizedOffsets, t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 d) 64 =
+  values : ∀ arg ∈ arguments, t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 arg.1) 64 = argumentValue s arg.2
+  normalized : ∀ d ∈ normalizedOffsets, t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 d) 64 =
     (((s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 d) 64).setWidth 32).setWidth 64)
-  regs : ∀ r ∈ calleeSaved, r ≠ .rbp → r ≠ .rbx → t.gpr r = s.gpr r
+  regs : ∀ r ∈ calleeSaved, r ≠ .rsp → r ≠ .rbx → t.gpr r = s.gpr r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   mxcsr : t.mxcsr = s.mxcsr
@@ -840,7 +840,7 @@ structure Prepared (s t : State) : Prop where
 theorem Prepared.other_word {s t : State} (h : Prepared s t) (d : Nat)
     (afterFrame : 120 ≤ d) (bound : d + 8 < 2 ^ 64)
     (separate : ∀ e ∈ normalizedOffsets, d + 8 ≤ e ∨ e + 8 ≤ d) :
-    t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 d) 64 =
+    t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 d) 64 =
       s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 d) 64 := by
   rw [h.bp]
   apply h.frame.readW (r := ⟨s.gpr .rsp + BitVec.ofNat 64 d, 8⟩) (Region.contains_self _ _) ?_ (by decide)
@@ -864,7 +864,7 @@ theorem prepareLocal_ok (s : State) (frameWrite : Covers [⟨s.gpr .rsp, 120⟩]
     (fun d hd => by rw [setup.rd, setup.wr, setup.bp]; exact read d (List.mem_cons_of_mem _ hd))
     (fun d hd => by rw [setup.wr, setup.bp]; exact write d hd) (by decide) (by decide)).mono ?_
   intro t normalized
-  refine ⟨(normalized.regs .rbp (by decide)).trans setup.bp,
+  refine ⟨(normalized.regs .rsp (by decide)).trans setup.bp,
     (normalized.regs .rsp (by decide)).trans setup.sp,
     (normalized.regs .rbx (by decide)).trans setup.scratch, ?_, ?_, ?_,
     normalized.rd.trans setup.rd, normalized.wr.trans setup.wr, normalized.mxcsr.trans setup.mxcsr, ?_⟩
@@ -1023,14 +1023,14 @@ open VG VG.X86_64
 def privateWrites (s : State) : List Region := [⟨s.gpr .rsp, 120⟩, ⟨s.gpr .rsp + 176, 96⟩]
 
 structure PrivatePrepared (s t : State) : Prop where
-  bp : t.gpr .rbp = s.gpr .rsp
+  bp : t.gpr .rsp = s.gpr .rsp
   sp : t.gpr .rsp = s.gpr .rsp
   scratch : t.gpr .rbx = s.mem.readW (s.gpr .rsp + 400) 64
-  values : ∀ arg ∈ arguments, t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 arg.1) 64 = argumentValue s arg.2
-  stackWords : ∀ j < 12, t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 (copyDestination j)) 64 =
+  values : ∀ arg ∈ arguments, t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 arg.1) 64 = argumentValue s arg.2
+  stackWords : ∀ j < 12, t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 (copyDestination j)) 64 =
     let w := s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 (copySource j)) 64
     if j < 3 then (w.setWidth 32).setWidth 64 else w
-  regs : ∀ r ∈ calleeSaved, r ≠ .rbp → r ≠ .rbx → t.gpr r = s.gpr r
+  regs : ∀ r ∈ calleeSaved, r ≠ .rsp → r ≠ .rbx → t.gpr r = s.gpr r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   frame : Frame (privateWrites s) s.mem t.mem
@@ -1185,14 +1185,14 @@ open VG VG.X86_64
 
 theorem private_stack_word {s t : State} (h : AbiEnvironment s)
     (prepared : PrivatePrepared (prologueState s) t) (j : Nat) (hj : j < 12) :
-    t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 (copyDestination j)) 64 =
+    t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 (copyDestination j)) 64 =
       let word := abiWord s (8 * (j + 1))
       if j < 3 then (word.setWidth 32).setWidth 64 else word := by
   rw [prepared.stackWords j hj, prologue_word h j hj]
 
 theorem private_argument_word {s t : State} (prepared : PrivatePrepared (prologueState s) t)
     (arg : Nat × Reg) (member : arg ∈ arguments) :
-    t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 arg.1) 64 = argumentValue s arg.2 := by
+    t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 arg.1) 64 = argumentValue s arg.2 := by
   rw [prepared.values arg member]
   unfold argumentValue
   have notSp : ∀ arg ∈ arguments, arg.2 ≠ .rsp := by decide
@@ -1200,14 +1200,14 @@ theorem private_argument_word {s t : State} (prepared : PrivatePrepared (prologu
   rw [frameStart_reg s _ arg.2 (notSp arg member)]
 
 theorem private_local_write {s t : State} (prepared : PrivatePrepared (prologueState s) t)
-    (d n : Nat) (bound : d + n ≤ 272) : InRegions t.wr (t.gpr .rbp + BitVec.ofNat 64 d) n := by
+    (d n : Nat) (bound : d + n ≤ 272) : InRegions t.wr (t.gpr .rsp + BitVec.ofNat 64 d) n := by
   rw [prepared.wr, prepared.bp]
   apply prologue_locals s
   exact ⟨_, List.mem_singleton_self _, Offset.contains_base _ bound (by omega_using [bound])⟩
 
 theorem private_local_read {s t : State} (prepared : PrivatePrepared (prologueState s) t)
     (d n : Nat) (bound : d + n ≤ 272) :
-    InRegions (t.rd ++ t.wr) (t.gpr .rbp + BitVec.ofNat 64 d) n := by
+    InRegions (t.rd ++ t.wr) (t.gpr .rsp + BitVec.ofNat 64 d) n := by
   obtain ⟨r, hr, hc⟩ := private_local_write prepared d n bound
   exact ⟨r, List.mem_append_right _ hr, hc⟩
 
@@ -1216,15 +1216,15 @@ theorem private_parameters {s t : State} (h : AbiEnvironment s)
   refine ⟨private_local_read prepared 176 8 (by decide), private_local_read prepared 184 8 (by decide),
     ?_, ?_, h.valid.1, h.valid.2.2.2.2.2.1, h.valid.2.1⟩
   · have word := private_stack_word h prepared 0 (by decide)
-    change t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 176) 64 =
+    change t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 176) 64 =
       (((abiWord s 8).setWidth 32).setWidth 64) at word
-    change t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 176) 64 =
+    change t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 176) 64 =
       BitVec.ofNat 64 ((abiWord s 8).setWidth 32).toNat
     rw [word, BitVec.ofNat_toNat]
   · have word := private_stack_word h prepared 1 (by decide)
-    change t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 184) 64 =
+    change t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 184) 64 =
       (((abiWord s 16).setWidth 32).setWidth 64) at word
-    change t.mem.readW (t.gpr .rbp + BitVec.ofNat 64 184) 64 =
+    change t.mem.readW (t.gpr .rsp + BitVec.ofNat 64 184) 64 =
       BitVec.ofNat 64 ((abiWord s 16).setWidth 32).toNat
     rw [word, BitVec.ofNat_toNat]
 
@@ -1249,13 +1249,13 @@ theorem private_wr_member {s t : State} (prepared : PrivatePrepared (prologueSta
   exact frameStart_wr_member s _ region member
 
 theorem private_bp {s t : State} (prepared : PrivatePrepared (prologueState s) t) :
-    t.gpr .rbp = s.gpr .rsp - BitVec.ofNat 64 320 := prepared.bp.trans (prologue_sp s)
+    t.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 320 := prepared.bp.trans (prologue_sp s)
 
 theorem private_sp {s t : State} (prepared : PrivatePrepared (prologueState s) t) :
     t.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 320 := prepared.sp.trans (prologue_sp s)
 
 theorem private_frame_sub {s t : State} (prepared : PrivatePrepared (prologueState s) t) :
-    Region.Sub ⟨t.gpr .rbp, 272⟩ (below (s.gpr .rsp) 344) := by
+    Region.Sub ⟨t.gpr .rsp, 272⟩ (below (s.gpr .rsp) 344) := by
   rw [private_bp prepared]
   exact Offset.sub_below _ (by decide) (by decide)
 
@@ -1269,7 +1269,7 @@ theorem private_stack_sub {s t : State} (prepared : PrivatePrepared (prologueSta
 theorem private_frame_disjoint {s t : State} (h : AbiEnvironment s)
     (prepared : PrivatePrepared (prologueState s) t) (buffer : Region × Bool)
     (member : buffer ∈ abiBuffers s ++ [(abiArguments s, false)]) :
-    (⟨t.gpr .rbp, 272⟩ : Region).Disjoint buffer.1 :=
+    (⟨t.gpr .rsp, 272⟩ : Region).Disjoint buffer.1 :=
   (h.reserved _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)) buffer member).sub_left
     (private_frame_sub prepared)
 
@@ -1281,8 +1281,8 @@ theorem private_stack_disjoint {s t : State} (h : AbiEnvironment s)
     (private_stack_sub prepared n bound)
 
 theorem private_frame_stack {s t : State} (prepared : PrivatePrepared (prologueState s) t)
-    (n : Nat) (bound : n ≤ 24) : (⟨t.gpr .rbp, 272⟩ : Region).Disjoint (below (t.gpr .rsp) n) := by
-  rw [prepared.bp, prepared.sp]
+    (n : Nat) (bound : n ≤ 24) : (⟨t.gpr .rsp, 272⟩ : Region).Disjoint (below (t.gpr .rsp) n) := by
+  rw [prepared.sp]
   exact Offset.base_disjoint_below _ (by omega_using [bound])
 
 theorem private_work_member {s t : State} (h : AbiEnvironment s)

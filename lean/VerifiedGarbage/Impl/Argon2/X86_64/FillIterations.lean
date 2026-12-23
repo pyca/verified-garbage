@@ -13,9 +13,9 @@ variable [Compressor] [Caller]
 open VG.X86_64
 open VG.Impl.Argon2.X86_64 (at_)
 
-def increment : List Instr := [.mov .rax (.mem (at_ .rbp 0)), .alu .add .rax (.imm 1)]
+def increment : List Instr := [.mov .rax (.mem (at_ .rsp 0)), .alu .add .rax (.imm 1)]
 
-def saveCheck : List Instr := [.store (at_ .rbp 0) .rax, .alu .cmp .rax (.mem (at_ .rbp 72))]
+def saveCheck : List Instr := [.store (at_ .rsp 0) .rax, .alu .cmp .rax (.mem (at_ .rsp 72))]
 
 def advance : Prog isa := .seq (.block increment) (.block saveCheck)
 

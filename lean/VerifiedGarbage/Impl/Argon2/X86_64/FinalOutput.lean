@@ -15,9 +15,9 @@ open VG.Impl.Argon2.X86_64 (at_)
 variable [Caller]
 
 def args : List Instr :=
-  [.mov .rdi (.mem (at_ .rbp 232)), .mov .rsi (.imm 1024),
-    .mov .rdx (.mem (at_ .rbp 256)), .mov .rcx (.mem (at_ .rbp 264)),
-    .mov .r8 (.mem (at_ .rbp 248))]
+  [.mov .rdi (.mem (at_ .rsp 232)), .mov .rsi (.imm 1024),
+    .mov .rdx (.mem (at_ .rsp 256)), .mov .rcx (.mem (at_ .rsp 264)),
+    .mov .r8 (.mem (at_ .rsp 248))]
 
 def code (name : String) (h : HPrime.Hash) : Prog isa :=
   .seq (.block args) (Caller.call 1 name (@HPrime.code .direct h))

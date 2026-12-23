@@ -46,8 +46,8 @@ theorem Ready.of_keeps {p : Spec.Argon2.Params} {pass lane slice index : Nat} {s
     (h : Ready p pass lane slice index s) (k : Divide.Keeps ReferenceMap.changed s t) :
     Ready p pass lane slice index t := by
   refine ⟨h.layout.of_keeps k, h.bounds, h.position.of_keeps k, ?_, ?_⟩
-  · rw [k.mem, k.regs .rbp (by decide)]; exact h.passWord
-  · rw [k.mem, k.regs .rbp (by decide)]; exact h.lanesWord
+  · rw [k.mem, k.regs .rsp (by decide)]; exact h.passWord
+  · rw [k.mem, k.regs .rsp (by decide)]; exact h.lanesWord
 
 end VG.Proof.Argon2.X86_64.FillKernel
 
@@ -275,14 +275,14 @@ open VG VG.X86_64 VG.Impl.Argon2.X86_64.AddressHeader
 
 def value (s : State) (i : Nat) : Addr :=
   if i = 1 then s.gpr .rbx else if i = 2 then s.gpr .r14
-  else s.mem.readW (off (s.gpr .rbp) (frameOffset i)) 64
+  else s.mem.readW (off (s.gpr .rsp) (frameOffset i)) 64
 
 def headerMem (s : State) (p : Addr) : Nat → Mem
   | 0 => s.mem
   | n + 1 => (headerMem s p n).writeW (off p (8 * n)) (value s n)
 
 theorem field_ok (s : State) (i : Nat)
-    (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) (frameOffset i)) 8)
+    (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) (frameOffset i)) 8)
     (hw : InRegions s.wr (off (s.gpr .rdi) (8 * i)) 8) :
     WP isa (.block (field i)) s fun t =>
       t.mem = s.mem.writeW (off (s.gpr .rdi) (8 * i)) (value s i) ∧
@@ -307,8 +307,8 @@ theorem field_ok (s : State) (i : Nat)
 theorem offset_bound : ∀ i < 7, frameOffset i + 8 ≤ 272 := by decide +kernel
 
 theorem offset_read (s : State) (i : Nat)
-    (reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) d) 8) :
-    InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) (frameOffset i)) 8 := by
+    (reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) d) 8) :
+    InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) (frameOffset i)) 8 := by
   apply reads
   unfold frameOffset
   split <;> [simp; skip]
@@ -318,22 +318,22 @@ theorem offset_read (s : State) (i : Nat)
 
 theorem value_kept {s t : State} (keeps : CopyKeeps s t)
     (hf : Frame [⟨s.gpr .rdi, 1024⟩] s.mem t.mem)
-    (sep : (⟨s.gpr .rbp, 272⟩ : Region).Disjoint ⟨s.gpr .rdi, 1024⟩)
+    (sep : (⟨s.gpr .rsp, 272⟩ : Region).Disjoint ⟨s.gpr .rdi, 1024⟩)
     (i : Nat) (hi : i < 7) : value t i = value s i := by
   unfold value
-  rw [keeps.1 .rbx (by decide), keeps.1 .r14 (by decide), keeps.1 .rbp (by decide)]
-  obtain read : t.mem.readW (off (s.gpr .rbp) (frameOffset i)) 64 =
-      s.mem.readW (off (s.gpr .rbp) (frameOffset i)) 64 :=
-    hf.readW (r := ⟨s.gpr .rbp, 272⟩)
+  rw [keeps.1 .rbx (by decide), keeps.1 .r14 (by decide), keeps.1 .rsp (by decide)]
+  obtain read : t.mem.readW (off (s.gpr .rsp) (frameOffset i)) 64 =
+      s.mem.readW (off (s.gpr .rsp) (frameOffset i)) 64 :=
+    hf.readW (r := ⟨s.gpr .rsp, 272⟩)
       (Offset.contains_base _ (offset_bound i hi)
         (Nat.lt_of_le_of_lt (Nat.le_trans (Nat.le_add_right _ _) (offset_bound i hi)) (by decide)))
       (by intro r hr; simp only [List.mem_singleton] at hr; subst r; exact sep) (by decide)
   rw [read]
 
 theorem prefix_ok (n : Nat) (hn : n ≤ 7) (s : State)
-    (reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) d) 8)
+    (reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) d) 8)
     (write : Covers [⟨s.gpr .rdi, 1024⟩] s.wr)
-    (sep : (⟨s.gpr .rbp, 272⟩ : Region).Disjoint ⟨s.gpr .rdi, 1024⟩) :
+    (sep : (⟨s.gpr .rsp, 272⟩ : Region).Disjoint ⟨s.gpr .rdi, 1024⟩) :
     WP isa (.block (fields n)) s fun t =>
       t.mem = headerMem s (s.gpr .rdi) n ∧
       Frame [⟨s.gpr .rdi, 1024⟩] s.mem t.mem ∧ CopyKeeps s t ∧ t.mxcsr = s.mxcsr := by
@@ -346,8 +346,8 @@ theorem prefix_ok (n : Nat) (hn : n ≤ 7) (s : State)
     refine (ih (by omega_using [hn])).mono ?_
     rintro a ⟨mem, frame, keeps, mx⟩
     obtain dest : a.gpr .rdi = s.gpr .rdi := keeps.1 .rdi (by decide)
-    obtain read : InRegions (a.rd ++ a.wr) (off (a.gpr .rbp) (frameOffset n)) 8 := by
-      rw [keeps.2.1, keeps.2.2, keeps.1 .rbp (by decide)]
+    obtain read : InRegions (a.rd ++ a.wr) (off (a.gpr .rsp) (frameOffset n)) 8 := by
+      rw [keeps.2.1, keeps.2.2, keeps.1 .rsp (by decide)]
       exact offset_read s n reads
     obtain writable : InRegions a.wr (off (a.gpr .rdi) (8 * n)) 8 := by
       rw [dest, keeps.2.2]
@@ -388,9 +388,9 @@ theorem headerMem_block (s : State) (p : Addr) (zero : blockAt s.mem p = zeroBlo
   rfl
 
 theorem code_ok (s : State)
-    (reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) d) 8)
+    (reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) d) 8)
     (write : Covers [⟨s.gpr .rdi, 1024⟩] s.wr)
-    (sep : (⟨s.gpr .rbp, 272⟩ : Region).Disjoint ⟨s.gpr .rdi, 1024⟩)
+    (sep : (⟨s.gpr .rsp, 272⟩ : Region).Disjoint ⟨s.gpr .rdi, 1024⟩)
     (zero : blockAt s.mem (s.gpr .rdi) = zeroBlock) :
     WP isa code s fun t => blockAt t.mem (s.gpr .rdi) = input s ∧
       Frame [⟨s.gpr .rdi, 1024⟩] s.mem t.mem ∧ CopyKeeps s t ∧ t.mxcsr = s.mxcsr := by
@@ -399,13 +399,13 @@ theorem code_ok (s : State)
   exact ⟨by rw [mem]; exact headerMem_block s _ zero, frame, keeps, mx⟩
 
 structure Words (p : Params) (pass lane slice counter : Nat) (s : State) : Prop where
-  passWord : s.mem.readW (off (s.gpr .rbp) 0) 64 = BitVec.ofNat 64 pass
+  passWord : s.mem.readW (off (s.gpr .rsp) 0) 64 = BitVec.ofNat 64 pass
   laneWord : s.gpr .rbx = BitVec.ofNat 64 lane
   sliceWord : s.gpr .r14 = BitVec.ofNat 64 slice
-  blocksWord : s.mem.readW (off (s.gpr .rbp) 240) 64 = BitVec.ofNat 64 p.blocks
-  passesWord : s.mem.readW (off (s.gpr .rbp) 72) 64 = BitVec.ofNat 64 p.passes
-  variantWord : s.mem.readW (off (s.gpr .rbp) 112) 64 = BitVec.ofNat 64 p.variant.code
-  counterWord : s.mem.readW (off (s.gpr .rbp) 8) 64 = BitVec.ofNat 64 counter
+  blocksWord : s.mem.readW (off (s.gpr .rsp) 240) 64 = BitVec.ofNat 64 p.blocks
+  passesWord : s.mem.readW (off (s.gpr .rsp) 72) 64 = BitVec.ofNat 64 p.passes
+  variantWord : s.mem.readW (off (s.gpr .rsp) 112) 64 = BitVec.ofNat 64 p.variant.code
+  counterWord : s.mem.readW (off (s.gpr .rsp) 8) 64 = BitVec.ofNat 64 counter
 
 theorem input_spec (p : Params) (pass lane slice counter : Nat) (s : State)
     (h : Words p pass lane slice counter s) :
@@ -475,8 +475,8 @@ theorem Cleared.full_frame {s t : State} {offset : Nat} (h : Cleared s t offset)
 
 theorem frame_word {s t : State} (h : Ready s) (frame : Frame [⟨work s, 8192⟩] s.mem t.mem)
     (d : Nat) (bound : d + 8 ≤ 272) :
-    t.mem.readW (off (s.gpr .rbp) d) 64 = s.mem.readW (off (s.gpr .rbp) d) 64 :=
-  frame.readW (r := ⟨s.gpr .rbp, 272⟩) (Offset.contains_base _ bound (by omega_using [bound]))
+    t.mem.readW (off (s.gpr .rsp) d) 64 = s.mem.readW (off (s.gpr .rsp) d) 64 :=
+  frame.readW (r := ⟨s.gpr .rsp, 272⟩) (Offset.contains_base _ bound (by omega_using [bound]))
     (by intro r hr; simp only [List.mem_singleton] at hr; subst r; exact h.frameWork) (by decide)
 
 end VG.Proof.Argon2.X86_64.AddressCalls
@@ -510,7 +510,7 @@ theorem Cleared.stable {s t : State} {offset : Nat} (h : Cleared s t offset)
 theorem stable_of_frame {s t : State} (h : Ready s)
     (regs : ∀ r ∈ calleeSaved, t.gpr r = s.gpr r) (rd : t.rd = s.rd) (wr : t.wr = s.wr)
     (frame : Frame [⟨work s, 8192⟩] s.mem t.mem) (mx : t.mxcsr = s.mxcsr) : Stable s t := by
-  obtain bp := regs .rbp (by simp [calleeSaved])
+  obtain bp := regs .rsp (by simp [calleeSaved])
   obtain sp := regs .rsp (by simp [calleeSaved])
   obtain work' : work t = work s := by
     unfold work
@@ -519,21 +519,21 @@ theorem stable_of_frame {s t : State} (h : Ready s)
   · rw [rd, wr, bp]; exact h.frameRead
   · rw [work', wr]; exact h.workWrite
   · rw [bp, work']; exact h.frameWork
-  · rw [bp, sp]; exact h.frameStack
+  · rw [bp]; exact h.frameStack
   · rw [sp, work']; exact h.stackWork
 
 theorem Stable.reads {s t : State} (h : Stable s t)
-    (reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) d) 8) :
-    ∀ d ∈ [0, 8, 72, 112, 240], InRegions (t.rd ++ t.wr) (off (t.gpr .rbp) d) 8 := by
-  rw [h.rd, h.wr, h.regs .rbp (by simp [calleeSaved])]
+    (reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) d) 8) :
+    ∀ d ∈ [0, 8, 72, 112, 240], InRegions (t.rd ++ t.wr) (off (t.gpr .rsp) d) 8 := by
+  rw [h.rd, h.wr, h.regs .rsp (by simp [calleeSaved])]
   exact reads
 
 theorem Stable.words {s t : State} {p : Params} {pass lane slice counter : Nat} (ready : Ready s) (h : Stable s t)
     (words : AddressHeader.Words p pass lane slice counter s) :
     AddressHeader.Words p pass lane slice counter t := by
-  obtain bp := h.regs .rbp (by simp [calleeSaved])
+  obtain bp := h.regs .rsp (by simp [calleeSaved])
   have read (d : Nat) (hd : d + 8 ≤ 272) :
-      t.mem.readW (off (t.gpr .rbp) d) 64 = s.mem.readW (off (s.gpr .rbp) d) 64 := by
+      t.mem.readW (off (t.gpr .rsp) d) 64 = s.mem.readW (off (s.gpr .rsp) d) 64 := by
     rw [bp]; exact frame_word ready h.frame d hd
   exact ⟨(read 0 (by decide)).trans words.passWord,
     (h.regs .rbx (by simp [calleeSaved])).trans words.laneWord,
@@ -557,7 +557,7 @@ theorem Stable.input {s t : State} (ready : Ready s) (h : Stable s t) :
   have value (i : Nat) (hi : i < 7) : AddressHeader.value t i = AddressHeader.value s i := by
     unfold AddressHeader.value
     rw [h.regs .rbx (by simp [calleeSaved]), h.regs .r14 (by simp [calleeSaved]),
-      h.regs .rbp (by simp [calleeSaved]),
+      h.regs .rsp (by simp [calleeSaved]),
       frame_word ready h.frame (Impl.Argon2.X86_64.AddressHeader.frameOffset i)
         (AddressHeader.offset_bound i hi)]
   unfold AddressHeader.input
@@ -575,7 +575,7 @@ structure Prepared (s t : State) (p : Params) (pass lane slice counter : Nat) : 
   input : blockAt t.mem (off (work s) 5120) = Proof.Argon2.addressInput p pass lane slice counter
 
 theorem prepare_layout_ok (s : State) (h : Ready s)
-    (reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) d) 8)
+    (reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) d) 8)
     : WP isa prepare s (PreparedInput s) := by
   unfold prepare
   refine WP.seq ((clearAt_ok s h 5120 (by decide)).mono ?_)
@@ -598,8 +598,8 @@ theorem prepare_layout_ok (s : State) (h : Ready s)
   obtain dest' : c.gpr .rdi = off (work s) 5120 := by rw [dest, stableB.work_eq]
   obtain write : Covers [⟨c.gpr .rdi, 1024⟩] c.wr := by
     rw [dest, keeps.wr]; exact work_cover b zeroClear.ready 5120 1024 (by decide)
-  obtain sep : (⟨c.gpr .rbp, 272⟩ : Region).Disjoint ⟨c.gpr .rdi, 1024⟩ := by
-    rw [dest', stableC.regs .rbp (by simp [calleeSaved])]
+  obtain sep : (⟨c.gpr .rsp, 272⟩ : Region).Disjoint ⟨c.gpr .rdi, 1024⟩ := by
+    rw [dest', stableC.regs .rsp (by simp [calleeSaved])]
     exact h.frameWork.sub_right (Offset.sub_base _ (by decide))
   obtain zero : blockAt c.mem (c.gpr .rdi) = zeroBlock := by rw [dest', keeps.mem]; exact inputZero
   refine (AddressHeader.code_ok c (stableC.reads reads) write sep zero).mono ?_
@@ -631,7 +631,7 @@ theorem prepare_layout_ok (s : State) (h : Ready s)
     exact input.trans (stableC.input h)
 
 theorem prepare_ok (p : Params) (pass lane slice counter : Nat) (s : State) (h : Ready s)
-    (reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) d) 8)
+    (reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) d) 8)
     (words : AddressHeader.Words p pass lane slice counter s) :
     WP isa prepare s (Prepared s · p pass lane slice counter) :=
   (prepare_layout_ok s h reads).mono (fun _ k =>
@@ -728,7 +728,7 @@ namespace VG.Proof.Argon2.X86_64.AddressCalls
 open VG VG.X86_64 VG.Spec.Argon2 VG.Impl.Argon2.X86_64.AddressCalls
 
 theorem code_ok [CompressImpl] (p : Params) (pass lane slice counter : Nat) (s : State) (h : Ready s)
-    (reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) d) 8)
+    (reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) d) 8)
     (words : AddressHeader.Words p pass lane slice counter s) :
     WP isa code s fun t => Generated s t p pass lane slice counter ∧ ctl t.mxcsr = ctl s.mxcsr := by
   unfold code
@@ -767,9 +767,9 @@ namespace VG.Proof.Argon2.X86_64.AddressCache
 
 open VG VG.X86_64 VG.Spec.Argon2 VG.Impl.Argon2.X86_64.AddressCache
 
-theorem save_ok (s : State) (hw : InRegions s.wr (off (s.gpr .rbp) 8) 8) :
+theorem save_ok (s : State) (hw : InRegions s.wr (off (s.gpr .rsp) 8) 8) :
     WP isa (.block save) s fun t =>
-      t.mem = s.mem.writeW (off (s.gpr .rbp) 8) (s.gpr .rax) ∧
+      t.mem = s.mem.writeW (off (s.gpr .rsp) 8) (s.gpr .rax) ∧
       t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.mxcsr = s.mxcsr := by
   apply WP.of_runBlock
   simp only [save, runBlock_cons, runStep_some, runBlock_nil, exec, State.store64,
@@ -777,17 +777,17 @@ theorem save_ok (s : State) (hw : InRegions s.wr (off (s.gpr .rbp) 8) 8) :
   exact ⟨trivial, trivial, trivial, trivial, trivial⟩
 
 structure Saved (s t : State) : Prop where
-  mem : t.mem = s.mem.writeW (off (s.gpr .rbp) 8) (s.gpr .rax)
+  mem : t.mem = s.mem.writeW (off (s.gpr .rsp) 8) (s.gpr .rax)
   regs : t.gpr = s.gpr
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   mxcsr : t.mxcsr = s.mxcsr
   ready : AddressCalls.Ready t
   work_eq : AddressCalls.work t = AddressCalls.work s
-  frame : Frame [⟨off (s.gpr .rbp) 8, 8⟩] s.mem t.mem
+  frame : Frame [⟨off (s.gpr .rsp) 8, 8⟩] s.mem t.mem
 
 theorem save_ready (s : State) (h : AddressCalls.Ready s)
-    (hw : InRegions s.wr (off (s.gpr .rbp) 8) 8) : WP isa (.block save) s (Saved s) := by
+    (hw : InRegions s.wr (off (s.gpr .rsp) 8) 8) : WP isa (.block save) s (Saved s) := by
   refine (save_ok s hw).mono ?_
   rintro t ⟨mem, regs, rd, wr, mx⟩
   obtain work' : AddressCalls.work t = AddressCalls.work s := by
@@ -802,12 +802,12 @@ theorem save_ready (s : State) (h : AddressCalls.Ready s)
     · rw [regs, work']; exact h.stackWork
   refine ⟨mem, regs, rd, wr, mx, ready, work', ?_⟩
   rw [mem]
-  exact (Frame.refl _ _).writeW (r := ⟨off (s.gpr .rbp) 8, 8⟩) (by simp) _
+  exact (Frame.refl _ _).writeW (r := ⟨off (s.gpr .rsp) 8, 8⟩) (by simp) _
     (Region.contains_self _ _)
 
 theorem Saved.read {s t : State} (h : Saved s t) (d : Nat)
     (hd : d + 8 ≤ 8 ∨ 16 ≤ d) (bound : d + 8 ≤ 272) :
-    t.mem.readW (off (t.gpr .rbp) d) 64 = s.mem.readW (off (s.gpr .rbp) d) 64 := by
+    t.mem.readW (off (t.gpr .rsp) d) 64 = s.mem.readW (off (s.gpr .rsp) d) 64 := by
   rw [h.regs, h.mem]
   exact Mem.readW_writeW_sep (Offset.sep _ hd (by omega_using [bound]) (by decide)) (by decide)
 
@@ -835,14 +835,14 @@ open VG VG.X86_64 VG.Spec.Argon2 VG.Impl.Argon2.X86_64.AddressCache
 def wanted (s : State) : Nat := (s.gpr .r15).toNat / 128 + 1
 
 def writes (s : State) : List Region :=
-  [⟨AddressCalls.work s, 8192⟩, below (s.gpr .rsp) 8, ⟨off (s.gpr .rbp) 8, 8⟩]
+  [⟨AddressCalls.work s, 8192⟩, below (s.gpr .rsp) 8, ⟨off (s.gpr .rsp) 8, 8⟩]
 
 structure Ready (p : Params) (pass lane slice old : Nat) (s : State) : Prop where
   layout : AddressCalls.Ready s
-  reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) d) 8
-  write : InRegions s.wr (off (s.gpr .rbp) 8) 8
+  reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) d) 8
+  write : InRegions s.wr (off (s.gpr .rsp) 8) 8
   words : AddressHeader.Words p pass lane slice old s
-  cached : counter (s.gpr .r15) = s.mem.readW (off (s.gpr .rbp) 8) 64 →
+  cached : counter (s.gpr .r15) = s.mem.readW (off (s.gpr .rsp) 8) 64 →
     blockAt s.mem (off (AddressCalls.work s) 6144) = addressBlock p pass lane slice (wanted s)
 
 structure Selected (s t : State) (p : Params) (pass lane slice : Nat) : Prop where
@@ -854,7 +854,7 @@ structure Selected (s t : State) (p : Params) (pass lane slice : Nat) : Prop whe
   wr : t.wr = s.wr
   frame : Frame (writes s) s.mem t.mem
   mxcsr : ctl t.mxcsr = ctl s.mxcsr
-  counterWord : t.mem.readW (off (t.gpr .rbp) 8) 64 = counter (s.gpr .r15)
+  counterWord : t.mem.readW (off (t.gpr .rsp) 8) 64 = counter (s.gpr .r15)
 
 theorem check_stable {s a : State} (h : AddressCalls.Ready s) (k : Divide.Keeps [.rax] s a) :
     AddressCalls.Stable s a := by
@@ -872,7 +872,7 @@ theorem selected_ok [CompressImpl] (p : Params) (pass lane slice old : Nat) (s :
   refine WP.seq ((check_ok s (h.reads 8 (by simp))).mono ?_)
   rintro a ⟨value, flag, keeps⟩
   obtain stableA := check_stable h.layout keeps
-  refine WP.ite (decide (counter (s.gpr .r15) = s.mem.readW (off (s.gpr .rbp) 8) 64))
+  refine WP.ite (decide (counter (s.gpr .r15) = s.mem.readW (off (s.gpr .rsp) 8) 64))
     (by simp only [eval, flag]) ?_ ?_
   · intro same
     obtain equal := of_decide_eq_true same
@@ -882,16 +882,16 @@ theorem selected_ok [CompressImpl] (p : Params) (pass lane slice old : Nat) (s :
       ?_, ctl_eq_of keeps.mxcsr, ?_⟩
     · rw [keeps.mem]; exact h.cached equal
     · rw [keeps.mem]; exact Frame.refl _ _
-    · rw [stableA.regs .rbp (by simp [calleeSaved]), keeps.mem]; exact equal.symm
+    · rw [stableA.regs .rsp (by simp [calleeSaved]), keeps.mem]; exact equal.symm
   · intro _
-    obtain write : InRegions a.wr (off (a.gpr .rbp) 8) 8 := by
-      rw [keeps.wr, stableA.regs .rbp (by simp [calleeSaved])]; exact h.write
+    obtain write : InRegions a.wr (off (a.gpr .rsp) 8) 8 := by
+      rw [keeps.wr, stableA.regs .rsp (by simp [calleeSaved])]; exact h.write
     refine WP.seq ((save_ready a stableA.ready write).mono ?_)
     intro b saved
     obtain words : AddressHeader.Words p pass lane slice (wanted s) b := by
       apply saved.words (stableA.words h.layout h.words)
       rw [value, counter_nat]; rfl
-    obtain reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (b.rd ++ b.wr) (off (b.gpr .rbp) d) 8 := by
+    obtain reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (b.rd ++ b.wr) (off (b.gpr .rsp) d) 8 := by
       rw [saved.rd, saved.wr, saved.regs]; exact stableA.reads h.reads
     refine (AddressCalls.code_ok p pass lane slice (wanted s) b saved.ready reads words).mono ?_
     rintro t ⟨generated, mx⟩
@@ -902,7 +902,7 @@ theorem selected_ok [CompressImpl] (p : Params) (pass lane slice old : Nat) (s :
       fun r hr => (generated.regs r hr).trans (regsB r hr)
     obtain firstFrame : Frame (writes s) s.mem b.mem := by
       have frame := saved.frame
-      rw [stableA.regs .rbp (by simp [calleeSaved]), keeps.mem] at frame
+      rw [stableA.regs .rsp (by simp [calleeSaved]), keeps.mem] at frame
       exact frame.mono (by intro r hr; simp only [List.mem_singleton] at hr; subst r; simp [writes])
     obtain finalFrame : Frame (writes s) b.mem t.mem := by
       have frame := generated.frame
@@ -917,15 +917,15 @@ theorem selected_ok [CompressImpl] (p : Params) (pass lane slice old : Nat) (s :
     · have block := generated.block
       rw [workB] at block
       exact block
-    · have preserved : t.mem.readW (off (b.gpr .rbp) 8) 64 = b.mem.readW (off (b.gpr .rbp) 8) 64 :=
-        generated.frame.readW (r := ⟨b.gpr .rbp, 272⟩)
+    · have preserved : t.mem.readW (off (b.gpr .rsp) 8) 64 = b.mem.readW (off (b.gpr .rsp) 8) 64 :=
+        generated.frame.readW (r := ⟨b.gpr .rsp, 272⟩)
           (Offset.contains_base _ (by decide) (by decide)) (by
             intro r hr
             simp only [AddressCalls.writes, List.mem_cons, List.not_mem_nil, or_false] at hr
             rcases hr with rfl | rfl
             · exact saved.ready.frameWork
             · exact saved.ready.frameStack) (by decide)
-      rw [generated.regs .rbp (by simp [calleeSaved]), preserved, saved.regs, saved.mem,
+      rw [generated.regs .rsp (by simp [calleeSaved]), preserved, saved.regs, saved.mem,
         Mem.readW_writeW_self64, value]
 
 end VG.Proof.Argon2.X86_64.AddressCache
@@ -949,13 +949,13 @@ open VG VG.X86_64 VG.Spec.Argon2
 theorem Done.frame_word {s t : State} {p : Params} {pass lane slice index : Nat}
     (h : Ready p pass lane slice index s) (done : Done s t p pass lane slice index)
     (d : Nat) (bound : d + 8 ≤ 272) (separate : d + 8 ≤ 16 ∨ 24 ≤ d) :
-    t.mem.readW (off (t.gpr .rbp) d) 64 = s.mem.readW (off (s.gpr .rbp) d) 64 := by
-  rw [done.regs .rbp (by simp [calleeSaved])]
-  obtain sub : Region.Sub ⟨off (s.gpr .rbp) d, 8⟩ ⟨s.gpr .rbp, 272⟩ := Offset.sub_base _ bound
+    t.mem.readW (off (t.gpr .rsp) d) 64 = s.mem.readW (off (s.gpr .rsp) d) 64 := by
+  rw [done.regs .rsp (by simp [calleeSaved])]
+  obtain sub : Region.Sub ⟨off (s.gpr .rsp) d, 8⟩ ⟨s.gpr .rsp, 272⟩ := Offset.sub_base _ bound
   obtain currentSub : Region.Sub ⟨current s p lane slice index, 1024⟩ ⟨matrix s, p.blocks * 1024⟩ :=
     cell_sub p _ h.bounds.lanesPositive h.bounds.laneBound
       (Proof.Argon2.column_lt p h.bounds.lanesPositive h.bounds.sliceBound h.bounds.indexBound)
-  exact done.frame.readW (r := ⟨off (s.gpr .rbp) d, 8⟩) (Region.contains_self _ _) (by
+  exact done.frame.readW (r := ⟨off (s.gpr .rsp) d, 8⟩) (Region.contains_self _ _) (by
     intro r hr
     simp only [writes, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
@@ -967,7 +967,7 @@ theorem Done.frame_word {s t : State} {p : Params} {pass lane slice index : Nat}
 theorem Done.retains {s t : State} {p : Params} {pass lane slice index : Nat}
     (h : Ready p pass lane slice index s) (done : Done s t p pass lane slice index) :
     Ready p pass lane slice index t := by
-  obtain bp := done.regs .rbp (by simp [calleeSaved])
+  obtain bp := done.regs .rsp (by simp [calleeSaved])
   obtain sp := done.regs .rsp (by simp [calleeSaved])
   obtain matrix' : matrix t = matrix s := done.frame_word h 232 (by decide) (by decide)
   obtain work' : work t = work s := done.frame_word h 248 (by decide) (by decide)
@@ -982,7 +982,7 @@ theorem Done.retains {s t : State} {p : Params} {pass lane slice index : Nat}
     · rw [matrix', bp]; exact h.layout.matrixFrame
     · rw [matrix', sp]; exact h.layout.matrixStack
     · rw [bp, work']; exact h.layout.frameWork
-    · rw [bp, sp]; exact h.layout.frameStack
+    · rw [bp]; exact h.layout.frameStack
     · rw [sp, work']; exact h.layout.stackWork
   · exact ⟨(done.regs .rbx (by simp [calleeSaved])).trans h.position.current,
       (done.regs .r12 (by simp [calleeSaved])).trans h.position.laneLength,
@@ -1009,10 +1009,10 @@ theorem zero_nat (x : Addr) : x.toNat < 1 ↔ x = 0#64 := by
 theorem xor_nat (x y : Addr) : (x ^^^ y).toNat < 1 ↔ x = y := by
   rw [zero_nat, BitVec.xor_eq_zero_iff]
 
-theorem kind_ok (s : State) (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 112) 8) :
+theorem kind_ok (s : State) (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 112) 8) :
     WP isa (.block kind) s fun t =>
-      t.gpr .r10 = Divide.mask (decide (s.mem.readW (off (s.gpr .rbp) 112) 64 = 1)) ∧
-      t.gpr .r8 = Divide.mask (decide (s.mem.readW (off (s.gpr .rbp) 112) 64 = 2)) ∧
+      t.gpr .r10 = Divide.mask (decide (s.mem.readW (off (s.gpr .rsp) 112) 64 = 1)) ∧
+      t.gpr .r8 = Divide.mask (decide (s.mem.readW (off (s.gpr .rsp) 112) 64 = 2)) ∧
       Divide.Keeps [.rax, .r10, .r8] s t := by
   apply WP.of_runBlock
   simp only [kind, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, State.load64,
@@ -1029,9 +1029,9 @@ theorem kind_ok (s : State) (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 112
     simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2.1, hr.2.2, ite_false]
   all_goals rfl
 
-theorem pass_ok (s : State) (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 0) 8) :
+theorem pass_ok (s : State) (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 0) 8) :
     WP isa (.block pass) s fun t =>
-      t.gpr .r9 = Divide.mask (decide (s.mem.readW (off (s.gpr .rbp) 0) 64 = 0#64)) ∧
+      t.gpr .r9 = Divide.mask (decide (s.mem.readW (off (s.gpr .rsp) 0) 64 = 0#64)) ∧
       Divide.Keeps [.r9] s t := by
   apply WP.of_runBlock
   simp only [pass, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, State.load64,
@@ -1078,29 +1078,29 @@ namespace VG.Proof.Argon2.X86_64.AddressMode
 open VG VG.X86_64 VG.Impl.Argon2.X86_64.AddressMode
 
 def value (s : State) : Addr :=
-  let kind := s.mem.readW (off (s.gpr .rbp) 112) 64
-  let pass := s.mem.readW (off (s.gpr .rbp) 0) 64
+  let kind := s.mem.readW (off (s.gpr .rsp) 112) 64
+  let pass := s.mem.readW (off (s.gpr .rsp) 0) 64
   (Divide.mask (decide (kind = 1)) ||| ((Divide.mask (decide (kind = 2)) &&&
     Divide.mask (decide (pass = 0#64))) &&& Divide.mask (decide ((s.gpr .r14).toNat < 2)))) &&& 1
 
 def changed : List Reg := [.rax, .r8, .r9, .r10, .r11]
 
 theorem code_ok (s : State)
-    (kindRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 112) 8)
-    (passRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 0) 8) :
+    (kindRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 112) 8)
+    (passRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 0) 8) :
     WP isa code s fun t => t.gpr .r10 = value s ∧ Divide.Keeps changed s t := by
   unfold code
   refine WP.seq ((kind_ok s kindRead).mono ?_)
   rintro a ⟨i, id, ka⟩
-  obtain read : InRegions (a.rd ++ a.wr) (off (a.gpr .rbp) 0) 8 := by
-    rw [ka.rd, ka.wr, ka.regs .rbp (by decide)]; exact passRead
+  obtain read : InRegions (a.rd ++ a.wr) (off (a.gpr .rsp) 0) 8 := by
+    rw [ka.rd, ka.wr, ka.regs .rsp (by decide)]; exact passRead
   refine WP.seq ((pass_ok a read).mono ?_)
   rintro b ⟨zero, kb⟩
   refine (slice_ok b).mono ?_
   rintro t ⟨result, kt⟩
   refine ⟨?_, ((ka.mono (by decide)).trans (kb.mono (by decide))).trans (kt.mono (by decide))⟩
   rw [result, kb.regs .r10 (by decide), i, kb.regs .r8 (by decide), id, zero,
-    ka.mem, ka.regs .rbp (by decide), kb.regs .r14 (by decide), ka.regs .r14 (by decide)]
+    ka.mem, ka.regs .rsp (by decide), kb.regs .r14 (by decide), ka.regs .r14 (by decide)]
   rfl
 
 theorem masks : ∀ a b c d : Bool,
@@ -1115,8 +1115,8 @@ theorem variants : ∀ v : Spec.Argon2.Variant, ∀ a b : Bool,
   cases v <;> decide +kernel
 
 theorem value_spec (s : State) (p : Spec.Argon2.Params) (pass slice : Nat)
-    (kindWord : s.mem.readW (off (s.gpr .rbp) 112) 64 = BitVec.ofNat 64 p.variant.code)
-    (passWord : s.mem.readW (off (s.gpr .rbp) 0) 64 = BitVec.ofNat 64 pass)
+    (kindWord : s.mem.readW (off (s.gpr .rsp) 112) 64 = BitVec.ofNat 64 p.variant.code)
+    (passWord : s.mem.readW (off (s.gpr .rsp) 0) 64 = BitVec.ofNat 64 pass)
     (sliceWord : s.gpr .r14 = BitVec.ofNat 64 slice)
     (passBound : pass < 2 ^ 64) (sliceBound : slice < 2 ^ 64) :
     value s = (BitVec.ofBool (Spec.Argon2.independent p pass slice)).setWidth 64 := by
@@ -1129,10 +1129,10 @@ theorem value_spec (s : State) (p : Spec.Argon2.Params) (pass slice : Nat)
   rw [variants, Bool.beq_eq_decide_eq pass 0]
 
 theorem code_spec_ok (s : State) (p : Spec.Argon2.Params) (pass slice : Nat)
-    (kindRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 112) 8)
-    (passRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 0) 8)
-    (kindWord : s.mem.readW (off (s.gpr .rbp) 112) 64 = BitVec.ofNat 64 p.variant.code)
-    (passWord : s.mem.readW (off (s.gpr .rbp) 0) 64 = BitVec.ofNat 64 pass)
+    (kindRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 112) 8)
+    (passRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 0) 8)
+    (kindWord : s.mem.readW (off (s.gpr .rsp) 112) 64 = BitVec.ofNat 64 p.variant.code)
+    (passWord : s.mem.readW (off (s.gpr .rsp) 0) 64 = BitVec.ofNat 64 pass)
     (sliceWord : s.gpr .r14 = BitVec.ofNat 64 slice)
     (passBound : pass < 2 ^ 64) (sliceBound : slice < 2 ^ 64) :
     WP isa code s fun t => t.gpr .r10 =
@@ -1172,7 +1172,7 @@ theorem code_ok [CompressImpl] (p : Params) (pass lane slice old : Nat) (s : Sta
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     exact (keeps.regs r ne).trans (selected.regs r hr)
-  obtain bp := keeps.regs .rbp (by decide)
+  obtain bp := keeps.regs .rsp (by decide)
   obtain sp := keeps.regs .rsp (by decide)
   obtain work' : AddressCalls.work t = AddressCalls.work a := by
     unfold AddressCalls.work; rw [bp, keeps.mem]
@@ -1181,7 +1181,7 @@ theorem code_ok [CompressImpl] (p : Params) (pass lane slice old : Nat) (s : Sta
     · rw [keeps.rd, keeps.wr, bp]; exact selected.layout.frameRead
     · rw [work', keeps.wr]; exact selected.layout.workWrite
     · rw [bp, work']; exact selected.layout.frameWork
-    · rw [bp, sp]; exact selected.layout.frameStack
+    · rw [bp]; exact selected.layout.frameStack
     · rw [sp, work']; exact selected.layout.stackWork
   refine ⟨⟨?_, layout, work'.trans selected.work_eq, regs,
     keeps.rd.trans selected.rd, keeps.wr.trans selected.wr, ?_,
@@ -1204,10 +1204,10 @@ open VG VG.X86_64 VG.Spec.Argon2
 theorem Selected.frame_word {s t : State} {p : Params} {pass lane slice : Nat}
     (layout : AddressCalls.Ready s) (h : Selected s t p pass lane slice)
     (d : Nat) (bound : d + 8 ≤ 272) (separate : d + 8 ≤ 8 ∨ 16 ≤ d) :
-    t.mem.readW (off (t.gpr .rbp) d) 64 = s.mem.readW (off (s.gpr .rbp) d) 64 := by
-  rw [h.regs .rbp (by simp [calleeSaved])]
-  obtain sub : Region.Sub ⟨off (s.gpr .rbp) d, 8⟩ ⟨s.gpr .rbp, 272⟩ := Offset.sub_base _ bound
-  exact h.frame.readW (r := ⟨off (s.gpr .rbp) d, 8⟩) (Region.contains_self _ _) (by
+    t.mem.readW (off (t.gpr .rsp) d) 64 = s.mem.readW (off (s.gpr .rsp) d) 64 := by
+  rw [h.regs .rsp (by simp [calleeSaved])]
+  obtain sub : Region.Sub ⟨off (s.gpr .rsp) d, 8⟩ ⟨s.gpr .rsp, 272⟩ := Offset.sub_base _ bound
+  exact h.frame.readW (r := ⟨off (s.gpr .rsp) d, 8⟩) (Region.contains_self _ _) (by
     intro r hr
     simp only [writes, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -1240,7 +1240,7 @@ open VG VG.X86_64 VG.Spec.Argon2
 theorem Selected.filling_ready {s t : State} {p : Params} {pass lane slice index : Nat}
     (cacheLayout : AddressCalls.Ready s) (h : FillKernel.Ready p pass lane slice index s)
     (done : Selected s t p pass lane slice) : FillKernel.Ready p pass lane slice index t := by
-  obtain bp := done.regs .rbp (by simp [calleeSaved])
+  obtain bp := done.regs .rsp (by simp [calleeSaved])
   obtain sp := done.regs .rsp (by simp [calleeSaved])
   obtain matrix' : FillKernel.matrix t = FillKernel.matrix s := done.frame_word cacheLayout 232 (by decide) (by decide)
   obtain work' : FillKernel.work t = FillKernel.work s := done.frame_word cacheLayout 248 (by decide) (by decide)
@@ -1255,7 +1255,7 @@ theorem Selected.filling_ready {s t : State} {p : Params} {pass lane slice index
     · rw [matrix', bp]; exact h.layout.matrixFrame
     · rw [matrix', sp]; exact h.layout.matrixStack
     · rw [bp, work']; exact h.layout.frameWork
-    · rw [bp, sp]; exact h.layout.frameStack
+    · rw [bp]; exact h.layout.frameStack
     · rw [sp, work']; exact h.layout.stackWork
   · exact ⟨(done.regs .rbx (by simp [calleeSaved])).trans h.position.current,
       (done.regs .r12 (by simp [calleeSaved])).trans h.position.laneLength,
@@ -1301,8 +1301,8 @@ open VG VG.X86_64 VG.Spec.Argon2
 
 structure Invariant (p : Params) (pass lane slice old : Nat) (s : State) : Prop where
   layout : AddressCalls.Ready s
-  reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) d) 8
-  write : InRegions s.wr (off (s.gpr .rbp) 8) 8
+  reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) d) 8
+  write : InRegions s.wr (off (s.gpr .rsp) 8) 8
   words : AddressHeader.Words p pass lane slice old s
   bound : old < 2 ^ 64
   cached : old = 0 ∨ blockAt s.mem (off (AddressCalls.work s) 6144) = addressBlock p pass lane slice old
@@ -1329,7 +1329,7 @@ theorem Invariant.ready {p : Params} {pass lane slice old : Nat} {s : State}
 theorem Selected.invariant {s t : State} {p : Params} {pass lane slice old : Nat}
     (ready : Ready p pass lane slice old s) (h : Selected s t p pass lane slice) :
     Invariant p pass lane slice (wanted s) t := by
-  obtain bp := h.regs .rbp (by simp [calleeSaved])
+  obtain bp := h.regs .rsp (by simp [calleeSaved])
   refine ⟨h.layout, ?_, ?_, h.words ready, wanted_bound s, Or.inr ?_⟩
   · rw [h.rd, h.wr, bp]; exact ready.reads
   · rw [h.wr, bp]; exact ready.write
@@ -1337,10 +1337,10 @@ theorem Selected.invariant {s t : State} {p : Params} {pass lane slice old : Nat
 
 theorem Invariant.of_state {p : Params} {pass lane slice old : Nat} {s t : State}
     (h : Invariant p pass lane slice old s)
-    (regs : ∀ r ∈ [Reg.rsp, .rbp, .rbx, .r14], t.gpr r = s.gpr r)
+    (regs : ∀ r ∈ [Reg.rsp, .rsp, .rbx, .r14], t.gpr r = s.gpr r)
     (mem : t.mem = s.mem) (rd : t.rd = s.rd) (wr : t.wr = s.wr) :
     Invariant p pass lane slice old t := by
-  obtain bp := regs .rbp (by simp)
+  obtain bp := regs .rsp (by simp)
   obtain sp := regs .rsp (by simp)
   obtain work : AddressCalls.work t = AddressCalls.work s := by
     unfold AddressCalls.work; rw [mem, bp]
@@ -1349,7 +1349,7 @@ theorem Invariant.of_state {p : Params} {pass lane slice old : Nat} {s t : State
     · rw [rd, wr, bp]; exact h.layout.frameRead
     · rw [wr, work]; exact h.layout.workWrite
     · rw [bp, work]; exact h.layout.frameWork
-    · rw [bp, sp]; exact h.layout.frameStack
+    · rw [bp]; exact h.layout.frameStack
     · rw [sp, work]; exact h.layout.stackWork
   · rw [rd, wr, bp]; exact h.reads
   · rw [wr, bp]; exact h.write
@@ -1389,9 +1389,9 @@ theorem Ready.of_keeps {p : Params} {pass lane slice index old : Nat} {s t : Sta
     Ready p pass lane slice index old t := by
   refine ⟨h.filling.of_keeps k, h.cache.of_keeps k, ?_⟩
   obtain matrix : FillKernel.matrix t = FillKernel.matrix s := by
-    unfold FillKernel.matrix; rw [k.mem, k.regs .rbp (by decide)]
+    unfold FillKernel.matrix; rw [k.mem, k.regs .rsp (by decide)]
   obtain work : AddressCalls.work t = AddressCalls.work s := by
-    unfold AddressCalls.work; rw [k.mem, k.regs .rbp (by decide)]
+    unfold AddressCalls.work; rw [k.mem, k.regs .rsp (by decide)]
   rw [matrix, work]; exact h.matrixWork
 
 theorem test_ok (s : State) : WP isa (.block test) s fun t =>
@@ -1457,7 +1457,7 @@ theorem state_ok (s : State) (p : Params) (pass lane slice index : Nat)
   rintro t ⟨random, keeps⟩
   refine ⟨random, h.of_keeps keeps, ?_, keeps⟩
   obtain base : FillKernel.matrix t = FillKernel.matrix s := by
-    unfold FillKernel.matrix; rw [keeps.mem, keeps.regs .rbp (by decide)]
+    unfold FillKernel.matrix; rw [keeps.mem, keeps.regs .rsp (by decide)]
   rw [keeps.mem, base]; exact represented
 
 end VG.Proof.Argon2.X86_64.DependentWord
@@ -1532,7 +1532,7 @@ theorem code_ok [CompressImpl] (s : State) (p : Params) (pass lane slice index o
   obtain next := h.of_keeps keeps
   obtain representedA : Proof.Argon2.Represents a.mem (FillKernel.matrix a) p.blocks state.memory := by
     obtain base : FillKernel.matrix a = FillKernel.matrix s := by
-      unfold FillKernel.matrix; rw [keeps.mem, keeps.regs .rbp (by decide)]
+      unfold FillKernel.matrix; rw [keeps.mem, keeps.regs .rsp (by decide)]
     rw [base, keeps.mem]; exact represented
   have finish {t : State} (done : Done a t p pass lane slice index state) :
       Done s t p pass lane slice index state := by
@@ -1545,7 +1545,7 @@ theorem code_ok [CompressImpl] (s : State) (p : Params) (pass lane slice index o
       exact (done.regs r hr).trans (keeps.regs r ne)
     · have frame := done.frame
       unfold writes AddressCache.writes AddressCalls.work at frame ⊢
-      rw [keeps.mem, keeps.regs .rbp (by decide), keeps.regs .rsp (by decide)] at frame
+      rw [keeps.mem, keeps.regs .rsp (by decide)] at frame
       exact frame
   refine WP.ite (!independent p pass slice) (by simp only [eval, flag]) ?_ ?_
   · intro mode
@@ -1580,10 +1580,10 @@ open VG VG.X86_64 VG.Spec.Argon2
 theorem Done.frame_word {s t : State} {p : Params} {pass lane slice index old : Nat} {state : FillState}
     (h : Ready p pass lane slice index old s) (done : Done s t p pass lane slice index state)
     (d : Nat) (bound : d + 8 ≤ 272) (separate : d + 8 ≤ 8 ∨ 16 ≤ d) :
-    t.mem.readW (off (t.gpr .rbp) d) 64 = s.mem.readW (off (s.gpr .rbp) d) 64 := by
-  rw [done.regs .rbp (by simp [calleeSaved])]
-  obtain sub : Region.Sub ⟨off (s.gpr .rbp) d, 8⟩ ⟨s.gpr .rbp, 272⟩ := Offset.sub_base _ bound
-  exact done.frame.readW (r := ⟨off (s.gpr .rbp) d, 8⟩) (Region.contains_self _ _) (by
+    t.mem.readW (off (t.gpr .rsp) d) 64 = s.mem.readW (off (s.gpr .rsp) d) 64 := by
+  rw [done.regs .rsp (by simp [calleeSaved])]
+  obtain sub : Region.Sub ⟨off (s.gpr .rsp) d, 8⟩ ⟨s.gpr .rsp, 272⟩ := Offset.sub_base _ bound
+  exact done.frame.readW (r := ⟨off (s.gpr .rsp) d, 8⟩) (Region.contains_self _ _) (by
     intro r hr
     simp only [writes, AddressCache.writes, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -1605,7 +1605,7 @@ open VG VG.X86_64 VG.Spec.Argon2
 theorem Ready.after_fill {p : Params} {pass lane slice index old : Nat} {s t : State}
     (h : Ready p pass lane slice index old s) (done : FillKernel.Done s t p pass lane slice index) :
     Ready p pass lane slice index old t := by
-  obtain bp := done.regs .rbp (by simp [calleeSaved])
+  obtain bp := done.regs .rsp (by simp [calleeSaved])
   obtain sp := done.regs .rsp (by simp [calleeSaved])
   obtain base : FillKernel.matrix t = FillKernel.matrix s := done.frame_word h.filling 232 (by decide) (by decide)
   obtain work : AddressCalls.work t = AddressCalls.work s := done.frame_word h.filling 248 (by decide) (by decide)
@@ -1615,7 +1615,7 @@ theorem Ready.after_fill {p : Params} {pass lane slice index old : Nat} {s t : S
       · rw [done.rd, done.wr, bp]; exact h.cache.layout.frameRead
       · rw [done.wr, work]; exact h.cache.layout.workWrite
       · rw [bp, work]; exact h.cache.layout.frameWork
-      · rw [bp, sp]; exact h.cache.layout.frameStack
+      · rw [bp]; exact h.cache.layout.frameStack
       · rw [sp, work]; exact h.cache.layout.stackWork
     · rw [done.rd, done.wr, bp]; exact h.cache.reads
     · rw [done.wr, bp]; exact h.cache.write
@@ -1663,7 +1663,7 @@ open VG VG.X86_64 VG.Spec.Argon2
 
 def writes (s : State) (p : Params) : List Region :=
   [⟨FillKernel.matrix s, p.blocks * 1024⟩, ⟨AddressCalls.work s, 8192⟩,
-    below (s.gpr .rsp) 8, ⟨off (s.gpr .rbp) 8, 16⟩]
+    below (s.gpr .rsp) 8, ⟨off (s.gpr .rsp) 8, 16⟩]
 
 theorem source_frame {s t : State} {p : Params} {pass lane slice index : Nat} {state : FillState}
     (done : RandomSource.Done s t p pass lane slice index state) : Frame (writes s p) s.mem t.mem := by
@@ -1673,7 +1673,7 @@ theorem source_frame {s t : State} {p : Params} {pass lane slice index : Nat} {s
   rcases hr with rfl | rfl | rfl
   · exact ⟨_, by simp [writes], fun _ h => h⟩
   · exact ⟨_, by simp [writes], fun _ h => h⟩
-  · exact ⟨⟨off (s.gpr .rbp) 8, 16⟩, by simp [writes], Region.sub_prefix (by decide)⟩
+  · exact ⟨⟨off (s.gpr .rsp) 8, 16⟩, by simp [writes], Region.sub_prefix (by decide)⟩
 
 theorem kernel_frame {s t : State} {p : Params} {pass lane slice index : Nat}
     (ready : FillKernel.Ready p pass lane slice index s) (done : FillKernel.Done s t p pass lane slice index) :
@@ -1729,8 +1729,7 @@ theorem code_ok [CompressImpl] (s : State) (p : Params) (pass lane slice index o
   · rw [baseT]; exact matrix
   · intro r hr; exact (done.regs r hr).trans (source.regs r hr)
   · have frame := kernel_frame ready.filling done
-    rw [writes, baseA, workA, source.regs .rsp (by simp [calleeSaved]),
-      source.regs .rbp (by simp [calleeSaved])] at frame
+    rw [writes, baseA, workA, source.regs .rsp (by simp [calleeSaved])] at frame
     exact (source_frame source).trans frame
 
 end VG.Proof.Argon2.X86_64.FillBlock
@@ -1786,7 +1785,7 @@ theorem next_ready {p : Params} {pass lane slice index old : Nat} {s t : State}
     (h : RandomSource.Ready p pass lane slice index old s)
     (k : Divide.Keeps [.r15] s t) (value : t.gpr .r15 = BitVec.ofNat 64 (index + 1))
     (active : index + 1 < p.segmentLen) : RandomSource.Ready p pass lane slice (index + 1) old t := by
-  obtain bp := k.regs .rbp (by decide)
+  obtain bp := k.regs .rsp (by decide)
   obtain sp := k.regs .rsp (by decide)
   obtain base : FillKernel.matrix t = FillKernel.matrix s := by unfold FillKernel.matrix; rw [k.mem, bp]
   obtain work : AddressCalls.work t = AddressCalls.work s := by unfold AddressCalls.work; rw [k.mem, bp]
@@ -1805,7 +1804,7 @@ theorem next_ready {p : Params} {pass lane slice index old : Nat} {s t : State}
       · rw [base, bp]; exact h.filling.layout.matrixFrame
       · rw [base, sp]; exact h.filling.layout.matrixStack
       · rw [bp, kernelWork]; exact h.filling.layout.frameWork
-      · rw [bp, sp]; exact h.filling.layout.frameStack
+      · rw [bp]; exact h.filling.layout.frameStack
       · rw [sp, kernelWork]; exact h.filling.layout.stackWork
     · have bounds := h.filling.bounds
       refine ⟨bounds.lanesPositive, bounds.lanesBound, bounds.memoryMinimum, bounds.memoryBound,
@@ -1834,7 +1833,7 @@ namespace VG.Proof.Argon2.X86_64.FillKernel
 open VG VG.X86_64 VG.Spec.Argon2
 
 theorem Layout.of_preserved {p : Params} {s t : State} (h : Layout p s)
-    (bp : t.gpr .rbp = s.gpr .rbp) (sp : t.gpr .rsp = s.gpr .rsp)
+    (bp : t.gpr .rsp = s.gpr .rsp) (sp : t.gpr .rsp = s.gpr .rsp)
     (base : matrix t = matrix s) (scratch : work t = work s)
     (rd : t.rd = s.rd) (wr : t.wr = s.wr) : Layout p t := by
   constructor
@@ -1846,7 +1845,7 @@ theorem Layout.of_preserved {p : Params} {s t : State} (h : Layout p s)
   · rw [base, bp]; exact h.matrixFrame
   · rw [base, sp]; exact h.matrixStack
   · rw [bp, scratch]; exact h.frameWork
-  · rw [bp, sp]; exact h.frameStack
+  · rw [bp]; exact h.frameStack
   · rw [sp, scratch]; exact h.stackWork
 
 end VG.Proof.Argon2.X86_64.FillKernel
@@ -1872,8 +1871,8 @@ structure Done (s t : State) (p : Params) (pass lane slice index : Nat) (state :
   layout : FillKernel.Layout p t
   cache : ∃ old, AddressCache.Invariant p pass lane slice old t
   matrixWork : (⟨FillKernel.matrix t, p.blocks * 1024⟩ : Region).Disjoint ⟨AddressCalls.work t, 8192⟩
-  passWord : t.mem.readW (off (t.gpr .rbp) 0) 64 = BitVec.ofNat 64 pass
-  lanesWord : t.mem.readW (off (t.gpr .rbp) 184) 64 = BitVec.ofNat 64 p.lanes
+  passWord : t.mem.readW (off (t.gpr .rsp) 0) 64 = BitVec.ofNat 64 pass
+  lanesWord : t.mem.readW (off (t.gpr .rsp) 184) 64 = BitVec.ofNat 64 p.lanes
   cf : t.cf = decide (index + 1 < p.segmentLen)
   next : index + 1 < p.segmentLen → ∃ old, RandomSource.Ready p pass lane slice (index + 1) old t
 
@@ -1887,7 +1886,7 @@ theorem body_ok [CompressImpl] (s : State) (p : Params) (pass lane slice index o
   obtain ⟨counter, ready⟩ := filled.ready
   refine (advance_nat_ok a p pass lane slice index ready.filling).mono ?_
   rintro t ⟨value, cf, keeps⟩
-  obtain bp := keeps.regs .rbp (by decide)
+  obtain bp := keeps.regs .rsp (by decide)
   obtain base : FillKernel.matrix t = FillKernel.matrix a := by unfold FillKernel.matrix; rw [keeps.mem, bp]
   obtain work : AddressCalls.work t = AddressCalls.work a := by unfold AddressCalls.work; rw [keeps.mem, bp]
   refine ⟨?_, base.trans filled.matrix, work.trans filled.work, ?_, keeps.rd.trans filled.rd,
@@ -1934,8 +1933,8 @@ structure Finished (s t : State) (p : Params) (pass lane slice : Nat) (state : F
   layout : FillKernel.Layout p t
   cache : ∃ old, AddressCache.Invariant p pass lane slice old t
   matrixWork : (⟨FillKernel.matrix t, p.blocks * 1024⟩ : Region).Disjoint ⟨AddressCalls.work t, 8192⟩
-  passWord : t.mem.readW (off (t.gpr .rbp) 0) 64 = BitVec.ofNat 64 pass
-  lanesWord : t.mem.readW (off (t.gpr .rbp) 184) 64 = BitVec.ofNat 64 p.lanes
+  passWord : t.mem.readW (off (t.gpr .rsp) 0) 64 = BitVec.ofNat 64 pass
+  lanesWord : t.mem.readW (off (t.gpr .rsp) 184) 64 = BitVec.ofNat 64 p.lanes
   regs : ∀ r ∈ calleeSaved, r ≠ .r15 → t.gpr r = s.gpr r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
@@ -1957,8 +1956,7 @@ theorem Finished.prepend {s a t : State} {p : Params} {pass lane slice index : N
   · intro r hr ne; exact (rest.regs r hr ne).trans (first.regs r hr ne)
   · have frame := rest.frame
     rw [FillBlock.writes, first.matrix, first.work,
-      first.regs .rsp (by simp [calleeSaved]) (by decide),
-      first.regs .rbp (by simp [calleeSaved]) (by decide)] at frame
+      first.regs .rsp (by simp [calleeSaved]) (by decide)] at frame
     exact first.frame.trans frame
 
 theorem loop_ok [CompressImpl] (count : Nat) (s : State) (p : Params) (pass lane slice index old : Nat)
@@ -2021,7 +2019,7 @@ structure Ready (p : Params) (pass lane slice index old : Nat) (s : State) : Pro
   cache : AddressCache.Invariant p pass lane slice old s
   matrixWork : (⟨FillKernel.matrix s, p.blocks * 1024⟩ : Region).Disjoint ⟨AddressCalls.work s, 8192⟩
   position : ReferenceMap.Position p lane slice index s
-  lanesWord : s.mem.readW (off (s.gpr .rbp) 184) 64 = BitVec.ofNat 64 p.lanes
+  lanesWord : s.mem.readW (off (s.gpr .rsp) 184) 64 = BitVec.ofNat 64 p.lanes
 
 theorem Ready.activate {p : Params} {pass lane slice index old : Nat} {s : State}
     (h : Ready p pass lane slice index old s) (bound : index < p.segmentLen)
@@ -2044,7 +2042,7 @@ theorem Parameters.segment_bound {p : Params} {pass lane slice : Nat} (h : Param
 theorem Ready.of_keeps {p : Params} {pass lane slice index old : Nat} {s t : State}
     (h : Ready p pass lane slice index old s) (k : Divide.Keeps ReferenceMap.changed s t) :
     Ready p pass lane slice index old t := by
-  obtain bp := k.regs .rbp (by decide)
+  obtain bp := k.regs .rsp (by decide)
   obtain base : FillKernel.matrix t = FillKernel.matrix s := by unfold FillKernel.matrix; rw [k.mem, bp]
   obtain work : AddressCalls.work t = AddressCalls.work s := by unfold AddressCalls.work; rw [k.mem, bp]
   refine ⟨h.parameters, h.layout.of_preserved bp (k.regs .rsp (by decide)) base work k.rd k.wr,
@@ -2075,9 +2073,9 @@ theorem start_active (pass slice : Nat) : pass ≠ 0 ∨ slice ≠ 0 ∨ 2 ≤ s
 theorem start_le (pass slice : Nat) (g : Nat) (minimum : 2 ≤ g) : start pass slice ≤ g := by
   unfold start; split <;> omega_arith
 
-theorem first_ok (s : State) (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 0) 8) :
+theorem first_ok (s : State) (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 0) 8) :
     WP isa (.block first) s fun t =>
-      t.zf = decide (s.mem.readW (off (s.gpr .rbp) 0) 64 = 0#64 ∧ s.gpr .r14 = 0#64) ∧
+      t.zf = decide (s.mem.readW (off (s.gpr .rsp) 0) 64 = 0#64 ∧ s.gpr .r14 = 0#64) ∧
       Divide.Keeps [.rcx] s t := by
   apply WP.of_runBlock
   simp only [first, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, State.load64,
@@ -2086,7 +2084,7 @@ theorem first_ok (s : State) (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 0)
     show BitVec.signExtend 64 (0 : BitVec 32) = (0 : Addr) from rfl,
     Option.map_some, Option.bind_some, Option.some.injEq, exists_eq_left']
   refine ⟨?_, ?_⟩
-  · change ((s.mem.readW (off (s.gpr .rbp) 0) 64 ||| s.gpr .r14) - 0#64 == 0#64) = _
+  · change ((s.mem.readW (off (s.gpr .rsp) 0) 64 ||| s.gpr .r14) - 0#64 == 0#64) = _
     rw [BitVec.sub_zero]
     apply Bool.eq_iff_iff.mpr
     simp only [beq_iff_eq, BitVec.or_eq_zero_iff, decide_eq_true_eq]
@@ -2123,8 +2121,8 @@ theorem register_zero (s : State) (register : Reg) :
   all_goals rfl
 
 theorem index_ok (s : State) (pass slice : Nat)
-    (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 0) 8)
-    (passWord : s.mem.readW (off (s.gpr .rbp) 0) 64 = BitVec.ofNat 64 pass)
+    (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 0) 8)
+    (passWord : s.mem.readW (off (s.gpr .rsp) 0) 64 = BitVec.ofNat 64 pass)
     (sliceWord : s.gpr .r14 = BitVec.ofNat 64 slice)
     (passBound : pass < 2 ^ 64) (sliceBound : slice < 2 ^ 64) : WP isa index s fun t =>
       t.gpr .r15 = BitVec.ofNat 64 (start pass slice) ∧ Divide.Keeps [.rcx, .r15] s t := by
@@ -2175,19 +2173,19 @@ structure Ready (p : Params) (pass lane slice : Nat) (s : State) : Prop where
   parameters : FillContext.Parameters p pass lane slice
   layout : FillKernel.Layout p s
   addressLayout : AddressCalls.Ready s
-  reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) d) 8
-  write : InRegions s.wr (off (s.gpr .rbp) 8) 8
+  reads : ∀ d ∈ [0, 8, 72, 112, 240], InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) d) 8
+  write : InRegions s.wr (off (s.gpr .rsp) 8) 8
   words : ∃ old, AddressHeader.Words p pass lane slice old s
   matrixWork : (⟨FillKernel.matrix s, p.blocks * 1024⟩ : Region).Disjoint ⟨AddressCalls.work s, 8192⟩
   laneLength : s.gpr .r12 = BitVec.ofNat 64 p.laneLen
   segmentLength : s.gpr .r13 = BitVec.ofNat 64 p.segmentLen
-  lanesWord : s.mem.readW (off (s.gpr .rbp) 184) 64 = BitVec.ofNat 64 p.lanes
+  lanesWord : s.mem.readW (off (s.gpr .rsp) 184) 64 = BitVec.ofNat 64 p.lanes
 
 theorem Ready.of_state {p : Params} {pass lane slice : Nat} {s t : State}
     (h : Ready p pass lane slice s)
-    (regs : ∀ r ∈ [Reg.rbp, .rsp, .rbx, .r12, .r13, .r14], t.gpr r = s.gpr r)
+    (regs : ∀ r ∈ [Reg.rsp, .rsp, .rbx, .r12, .r13, .r14], t.gpr r = s.gpr r)
     (mem : t.mem = s.mem) (rd : t.rd = s.rd) (wr : t.wr = s.wr) : Ready p pass lane slice t := by
-  obtain bp := regs .rbp (by simp)
+  obtain bp := regs .rsp (by simp)
   obtain sp := regs .rsp (by simp)
   obtain base : FillKernel.matrix t = FillKernel.matrix s := by unfold FillKernel.matrix; rw [mem, bp]
   obtain work : AddressCalls.work t = AddressCalls.work s := by unfold AddressCalls.work; rw [mem, bp]
@@ -2197,7 +2195,7 @@ theorem Ready.of_state {p : Params} {pass lane slice : Nat} {s t : State}
     · rw [rd, wr, bp]; exact h.addressLayout.frameRead
     · rw [wr, work]; exact h.addressLayout.workWrite
     · rw [bp, work]; exact h.addressLayout.frameWork
-    · rw [bp, sp]; exact h.addressLayout.frameStack
+    · rw [bp]; exact h.addressLayout.frameStack
     · rw [sp, work]; exact h.addressLayout.stackWork
   · rw [rd, wr, bp]; exact h.reads
   · rw [wr, bp]; exact h.write
@@ -2215,7 +2213,7 @@ theorem Ready.of_state {p : Params} {pass lane slice : Nat} {s t : State}
 
 theorem Ready.saved {p : Params} {pass lane slice : Nat} {s t : State}
     (h : Ready p pass lane slice s) (saved : AddressCache.Saved s t) : Ready p pass lane slice t := by
-  obtain bp := congrFun saved.regs Reg.rbp
+  obtain bp := congrFun saved.regs Reg.rsp
   obtain sp := congrFun saved.regs Reg.rsp
   obtain base : FillKernel.matrix t = FillKernel.matrix s := saved.read 232 (by decide) (by decide)
   refine ⟨h.parameters, h.layout.of_preserved bp sp base saved.work_eq saved.rd saved.wr,
@@ -2246,7 +2244,7 @@ structure Reset (s t : State) (p : Params) (pass lane slice : Nat) : Prop where
   regs : ∀ r ∈ calleeSaved, t.gpr r = s.gpr r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
-  frame : Frame [⟨off (s.gpr .rbp) 8, 8⟩] s.mem t.mem
+  frame : Frame [⟨off (s.gpr .rsp) 8, 8⟩] s.mem t.mem
   mxcsr : t.mxcsr = s.mxcsr
 
 theorem reset_ok (s : State) (p : Params) (pass lane slice : Nat) (h : Ready p pass lane slice s) :
@@ -2262,9 +2260,9 @@ theorem reset_ok (s : State) (p : Params) (pass lane slice : Nat) (h : Ready p p
   intro t saved
   obtain ⟨old, words⟩ := next.words
   obtain matrixA : FillKernel.matrix a = FillKernel.matrix s := by
-    unfold FillKernel.matrix; rw [keeps.mem, keeps.regs .rbp (by decide)]
+    unfold FillKernel.matrix; rw [keeps.mem, keeps.regs .rsp (by decide)]
   obtain workA : AddressCalls.work a = AddressCalls.work s := by
-    unfold AddressCalls.work; rw [keeps.mem, keeps.regs .rbp (by decide)]
+    unfold AddressCalls.work; rw [keeps.mem, keeps.regs .rsp (by decide)]
   refine ⟨next.saved saved, saved.words words value,
     (saved.read 232 (by decide) (by decide)).trans matrixA, saved.work_eq.trans workA,
     ?_, saved.rd.trans keeps.rd, saved.wr.trans keeps.wr, ?_, saved.mxcsr.trans keeps.mxcsr⟩
@@ -2274,7 +2272,7 @@ theorem reset_ok (s : State) (p : Params) (pass lane slice : Nat) (h : Ready p p
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     exact (congrFun saved.regs r).trans (keeps.regs r ne)
   · have frame := saved.frame
-    rw [keeps.mem, keeps.regs .rbp (by decide)] at frame
+    rw [keeps.mem, keeps.regs .rsp (by decide)] at frame
     exact frame
 
 end VG.Proof.Argon2.X86_64.SegmentSetup
@@ -2293,7 +2291,7 @@ structure Prepared (s t : State) (p : Params) (pass lane slice : Nat) : Prop whe
   regs : ∀ r ∈ calleeSaved, r ≠ .r15 → t.gpr r = s.gpr r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
-  frame : Frame [⟨off (s.gpr .rbp) 8, 8⟩] s.mem t.mem
+  frame : Frame [⟨off (s.gpr .rsp) 8, 8⟩] s.mem t.mem
   mxcsr : t.mxcsr = s.mxcsr
 
 theorem prepare_ok (s : State) (p : Params) (pass lane slice : Nat) (h : Ready p pass lane slice s) :
@@ -2316,9 +2314,9 @@ theorem prepare_ok (s : State) (p : Params) (pass lane slice : Nat) (h : Ready p
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl <;> exact keeps.regs _ (by decide)) keeps.mem keeps.rd keeps.wr
   obtain base : FillKernel.matrix t = FillKernel.matrix a := by
-    unfold FillKernel.matrix; rw [keeps.mem, keeps.regs .rbp (by decide)]
+    unfold FillKernel.matrix; rw [keeps.mem, keeps.regs .rsp (by decide)]
   obtain work : AddressCalls.work t = AddressCalls.work a := by
-    unfold AddressCalls.work; rw [keeps.mem, keeps.regs .rbp (by decide)]
+    unfold AddressCalls.work; rw [keeps.mem, keeps.regs .rsp (by decide)]
   refine ⟨⟨core.parameters, core.layout, cache, core.matrixWork,
     ⟨cache.words.laneWord, core.laneLength, core.segmentLength, cache.words.sliceWord, value⟩, core.lanesWord⟩,
     base.trans reset.matrix, work.trans reset.work, ?_, keeps.rd.trans reset.rd,

@@ -19,7 +19,7 @@ open VG.Impl.Argon2.X86_64 (at_)
 def registerWord (i : Nat) (r : Reg) : List Instr := [.store (at_ .rdi (8 * i)) r]
 
 def frameWord (i offset : Nat) : List Instr :=
-  [.mov .rax (.mem (at_ .rbp offset)), .store (at_ .rdi (8 * i)) .rax]
+  [.mov .rax (.mem (at_ .rsp offset)), .store (at_ .rdi (8 * i)) .rax]
 
 def frameOffset (i : Nat) : Nat :=
   if i = 0 then 0 else if i = 3 then 240 else if i = 4 then 72 else if i = 5 then 112 else 8

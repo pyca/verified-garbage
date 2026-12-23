@@ -19,8 +19,8 @@ variable [Compressor] [Caller]
 open VG.X86_64
 open VG.Impl.Argon2.X86_64 (at_)
 
-def lanes : List Instr := [.mov .rsi (.mem (at_ .rbp 184))]
-def matrix : List Instr := [.mov .r8 (.mem (at_ .rbp 232))]
+def lanes : List Instr := [.mov .rsi (.mem (at_ .rsp 184))]
+def matrix : List Instr := [.mov .r8 (.mem (at_ .rsp 232))]
 
 def mapping : Prog isa := .seq (.block lanes) ReferenceMap.code
 

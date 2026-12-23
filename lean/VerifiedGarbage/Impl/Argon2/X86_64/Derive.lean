@@ -17,14 +17,14 @@ open VG.Impl.Argon2.X86_64.HPrime (at_)
 def saved : List Reg := [.rbx, .rbp, .r12, .r13, .r14, .r15]
 
 def normalize (offset : Nat) : List Instr :=
-  [.mov .rax (.mem (at_ .rbp offset)), .mov32 .rax (.reg .rax), .store (at_ .rbp offset) .rax]
+  [.mov .rax (.mem (at_ .rsp offset)), .mov32 .rax (.reg .rax), .store (at_ .rsp offset) .rax]
 
 def setup : List Instr :=
-  [.mov .rbp (.reg .rsp), .mov32 .rdi (.reg .rdi), .mov32 .r9 (.reg .r9),
-    .store (at_ .rbp 72) .r9, .store (at_ .rbp 80) .r8,
-    .store (at_ .rbp 88) .rcx, .store (at_ .rbp 96) .rdx,
-    .store (at_ .rbp 104) .rsi, .store (at_ .rbp 112) .rdi,
-    .mov .rbx (.mem (at_ .rbp 248))]
+  [.mov32 .rdi (.reg .rdi), .mov32 .r9 (.reg .r9),
+    .store (at_ .rsp 72) .r9, .store (at_ .rsp 80) .r8,
+    .store (at_ .rsp 88) .rcx, .store (at_ .rsp 96) .rdx,
+    .store (at_ .rsp 104) .rsi, .store (at_ .rsp 112) .rdi,
+    .mov .rbx (.mem (at_ .rsp 248))]
 
 def normalizeArgs : List Nat → Prog isa
   | [] => .block []

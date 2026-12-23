@@ -20,10 +20,10 @@ open VG.Impl.Argon2.X86_64 (at_ Compressor Caller)
 variable [Compressor] [Caller]
 
 def pointer (offset : Nat) : List Instr := [
-  .mov .rdi (.mem (at_ .rbp 248)), .alu .add .rdi (.imm (BitVec.ofNat 32 offset))]
+  .mov .rdi (.mem (at_ .rsp 248)), .alu .add .rdi (.imm (BitVec.ofNat 32 offset))]
 
 def args (x y out : Nat) : List Instr := [
-  .mov .rcx (.mem (at_ .rbp 248)),
+  .mov .rcx (.mem (at_ .rsp 248)),
   .mov .rdi (.reg .rcx), .alu .add .rdi (.imm (BitVec.ofNat 32 x)),
   .mov .rsi (.reg .rcx), .alu .add .rsi (.imm (BitVec.ofNat 32 y)),
   .mov .rdx (.reg .rcx), .alu .add .rdx (.imm (BitVec.ofNat 32 out))]

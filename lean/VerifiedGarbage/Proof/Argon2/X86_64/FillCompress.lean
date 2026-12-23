@@ -16,7 +16,7 @@ open VG VG.X86_64 VG.Spec.Argon2 VG.Impl.Argon2.X86_64.FillCompress
 
 def writes (s : State) : List Region :=
   [⟨s.gpr .r10, 1024⟩, ⟨work s + 4096, 1024⟩, ⟨work s, 4096⟩,
-    below (s.gpr .rsp) 8, ⟨off (s.gpr .rbp) 16, 8⟩]
+    below (s.gpr .rsp) 8, ⟨off (s.gpr .rsp) 16, 8⟩]
 
 structure Done (s t : State) : Prop where
   block : blockAt t.mem (s.gpr .r10) =

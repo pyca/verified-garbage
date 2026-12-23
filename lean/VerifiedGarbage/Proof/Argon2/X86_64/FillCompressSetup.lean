@@ -129,9 +129,9 @@ namespace VG.Proof.Argon2.X86_64.FillCompress
 open VG VG.X86_64 VG.Impl.Argon2.X86_64.FillCompress
 
 theorem saveCurrent_ok (s : State)
-    (hw : InRegions s.wr (off (s.gpr .rbp) 16) 8) :
+    (hw : InRegions s.wr (off (s.gpr .rsp) 16) 8) :
     WP isa (.block saveCurrent) s fun t =>
-      t.mem = s.mem.writeW (off (s.gpr .rbp) 16) (s.gpr .r10) ∧
+      t.mem = s.mem.writeW (off (s.gpr .rsp) 16) (s.gpr .r10) ∧
       t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.mxcsr = s.mxcsr := by
   apply WP.of_runBlock
   simp only [saveCurrent, runBlock_cons, runStep_some, runBlock_nil, exec,
@@ -139,10 +139,10 @@ theorem saveCurrent_ok (s : State)
   exact ⟨trivial, trivial, trivial, trivial, trivial⟩
 
 theorem compressArgs_ok (s : State)
-    (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 248) 8) :
+    (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 248) 8) :
     WP isa (.block compressArgs) s fun t =>
-      t.gpr .rcx = s.mem.readW (off (s.gpr .rbp) 248) 64 ∧
-      t.gpr .rdx = s.mem.readW (off (s.gpr .rbp) 248) 64 + 4096 ∧
+      t.gpr .rcx = s.mem.readW (off (s.gpr .rsp) 248) 64 ∧
+      t.gpr .rdx = s.mem.readW (off (s.gpr .rsp) 248) 64 + 4096 ∧
       Divide.Keeps [.rcx, .rdx] s t := by
   apply WP.of_runBlock
   simp only [compressArgs, runBlock_cons, runStep_some, runBlock_nil, exec,
@@ -158,13 +158,13 @@ theorem compressArgs_ok (s : State)
   all_goals rfl
 
 theorem writeArgs_ok (s : State)
-    (destRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 16) 8)
-    (workRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 248) 8)
-    (passRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 0) 8) :
+    (destRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 16) 8)
+    (workRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 248) 8)
+    (passRead : InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) 0) 8) :
     WP isa (.block writeArgs) s fun t =>
-      t.gpr .rdi = s.mem.readW (off (s.gpr .rbp) 16) 64 ∧
-      t.gpr .rsi = s.mem.readW (off (s.gpr .rbp) 248) 64 + 4096 ∧
-      t.gpr .r9 = s.mem.readW (off (s.gpr .rbp) 0) 64 ∧
+      t.gpr .rdi = s.mem.readW (off (s.gpr .rsp) 16) 64 ∧
+      t.gpr .rsi = s.mem.readW (off (s.gpr .rsp) 248) 64 + 4096 ∧
+      t.gpr .r9 = s.mem.readW (off (s.gpr .rsp) 0) 64 ∧
       Divide.Keeps [.rdi, .rsi, .r9] s t := by
   apply WP.of_runBlock
   simp only [writeArgs, runBlock_cons, runStep_some, runBlock_nil, exec,
@@ -194,17 +194,17 @@ open VG VG.X86_64 VG.Spec.Argon2 VG.Impl.Argon2.X86_64.FillCompress
 def callWrites (s : State) : List Region :=
   [⟨s.gpr .rdx, 1024⟩, ⟨s.gpr .rcx, 4096⟩, below (s.gpr .rsp) 8]
 
-def destination (s : State) : Addr := s.mem.readW (off (s.gpr .rbp) 16) 64
+def destination (s : State) : Addr := s.mem.readW (off (s.gpr .rsp) 16) 64
 
-def pass (s : State) : Addr := s.mem.readW (off (s.gpr .rbp) 0) 64
+def pass (s : State) : Addr := s.mem.readW (off (s.gpr .rsp) 0) 64
 
 structure OperationReady (s : State) : Prop where
   call : CallReady s
-  frameRead : ∀ d ∈ [0, 16, 248], InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) d) 8
-  workWord : s.mem.readW (off (s.gpr .rbp) 248) 64 = s.gpr .rcx
+  frameRead : ∀ d ∈ [0, 16, 248], InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) d) 8
+  workWord : s.mem.readW (off (s.gpr .rsp) 248) 64 = s.gpr .rcx
   outputPointer : s.gpr .rcx + 4096 = s.gpr .rdx
   destinationWrite : Covers [⟨destination s, 1024⟩] s.wr
-  frameSafe : ∀ r ∈ callWrites s, (⟨s.gpr .rbp, 272⟩ : Region).Disjoint r
+  frameSafe : ∀ r ∈ callWrites s, (⟨s.gpr .rsp, 272⟩ : Region).Disjoint r
   destinationSafe : ∀ r ∈ callWrites s, (⟨destination s, 1024⟩ : Region).Disjoint r
 
 structure OperationDone (s t : State) : Prop where
@@ -218,8 +218,8 @@ structure OperationDone (s t : State) : Prop where
 
 theorem frame_word {s t : State} (h : OperationReady s) (called : Called s t)
     (d : Nat) (hd : d + 8 ≤ 272) :
-    t.mem.readW (off (s.gpr .rbp) d) 64 = s.mem.readW (off (s.gpr .rbp) d) 64 :=
-  called.frame.readW (r := ⟨s.gpr .rbp, 272⟩)
+    t.mem.readW (off (s.gpr .rsp) d) 64 = s.mem.readW (off (s.gpr .rsp) d) 64 :=
+  called.frame.readW (r := ⟨s.gpr .rsp, 272⟩)
     (Offset.contains_base _ hd (by omega_using [hd])) h.frameSafe (by decide)
 
 theorem destination_unchanged {s t : State} (h : OperationReady s) (called : Called s t) :
@@ -239,9 +239,9 @@ theorem operation_ok [CompressImpl] (s : State) (h : OperationReady s) :
   unfold operation
   refine WP.seq ((call_ok s h.call).mono ?_)
   rintro a ⟨called, mx1⟩
-  have bp : a.gpr .rbp = s.gpr .rbp := called.regs .rbp (by simp [calleeSaved])
+  have bp : a.gpr .rsp = s.gpr .rsp := called.regs .rsp (by simp [calleeSaved])
   have reads (d : Nat) (hd : d ∈ [0, 16, 248]) :
-      InRegions (a.rd ++ a.wr) (off (a.gpr .rbp) d) 8 := by
+      InRegions (a.rd ++ a.wr) (off (a.gpr .rsp) d) 8 := by
     rw [called.rd, called.wr, bp]; exact h.frameRead d hd
   refine WP.seq ((WP.with_mx (by lit_decide) (writeArgs_ok a (reads 16 (by simp))
     (reads 248 (by simp)) (reads 0 (by simp)))).mono ?_)
@@ -295,13 +295,13 @@ namespace VG.Proof.Argon2.X86_64.FillCompress
 
 open VG VG.X86_64 VG.Spec.Argon2 VG.Impl.Argon2.X86_64.FillCompress
 
-def work (s : State) : Addr := s.mem.readW (off (s.gpr .rbp) 248) 64
+def work (s : State) : Addr := s.mem.readW (off (s.gpr .rsp) 248) 64
 
-def prefixWrites (s : State) : List Region := [⟨off (s.gpr .rbp) 16, 8⟩]
+def prefixWrites (s : State) : List Region := [⟨off (s.gpr .rsp) 16, 8⟩]
 
 structure Ready (s : State) : Prop where
-  frameRead : ∀ d ∈ [0, 16, 248], InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) d) 8
-  frameWrite : InRegions s.wr (off (s.gpr .rbp) 16) 8
+  frameRead : ∀ d ∈ [0, 16, 248], InRegions (s.rd ++ s.wr) (off (s.gpr .rsp) d) 8
+  frameWrite : InRegions s.wr (off (s.gpr .rsp) 16) 8
   leftRead : Covers [⟨s.gpr .rdi, 1024⟩] (s.rd ++ s.wr)
   rightRead : Covers [⟨s.gpr .rsi, 1024⟩] (s.rd ++ s.wr)
   destinationWrite : Covers [⟨s.gpr .r10, 1024⟩] s.wr
@@ -309,15 +309,15 @@ structure Ready (s : State) : Prop where
   leftWork : (⟨s.gpr .rdi, 1024⟩ : Region).Disjoint ⟨work s, 5120⟩
   rightWork : (⟨s.gpr .rsi, 1024⟩ : Region).Disjoint ⟨work s, 5120⟩
   destinationWork : (⟨s.gpr .r10, 1024⟩ : Region).Disjoint ⟨work s, 5120⟩
-  frameWork : (⟨s.gpr .rbp, 272⟩ : Region).Disjoint ⟨work s, 5120⟩
-  leftFrame : (⟨s.gpr .rdi, 1024⟩ : Region).Disjoint ⟨s.gpr .rbp, 272⟩
-  rightFrame : (⟨s.gpr .rsi, 1024⟩ : Region).Disjoint ⟨s.gpr .rbp, 272⟩
-  destinationFrame : (⟨s.gpr .r10, 1024⟩ : Region).Disjoint ⟨s.gpr .rbp, 272⟩
+  frameWork : (⟨s.gpr .rsp, 272⟩ : Region).Disjoint ⟨work s, 5120⟩
+  leftFrame : (⟨s.gpr .rdi, 1024⟩ : Region).Disjoint ⟨s.gpr .rsp, 272⟩
+  rightFrame : (⟨s.gpr .rsi, 1024⟩ : Region).Disjoint ⟨s.gpr .rsp, 272⟩
+  destinationFrame : (⟨s.gpr .r10, 1024⟩ : Region).Disjoint ⟨s.gpr .rsp, 272⟩
   stackLeft : (below (s.gpr .rsp) 8).Disjoint ⟨s.gpr .rdi, 1024⟩
   stackRight : (below (s.gpr .rsp) 8).Disjoint ⟨s.gpr .rsi, 1024⟩
   stackWork : (below (s.gpr .rsp) 8).Disjoint ⟨work s, 5120⟩
   destinationStack : (⟨s.gpr .r10, 1024⟩ : Region).Disjoint (below (s.gpr .rsp) 8)
-  frameStack : (⟨s.gpr .rbp, 272⟩ : Region).Disjoint (below (s.gpr .rsp) 8)
+  frameStack : (⟨s.gpr .rsp, 272⟩ : Region).Disjoint (below (s.gpr .rsp) 8)
 
 structure Prepared (s t : State) : Prop where
   ready : OperationReady t
@@ -356,19 +356,19 @@ theorem work_cover (s : State) (h : Ready s) (d n : Nat) (hd : d + n ≤ 5120) :
   exact fun p n hp => h.workWrite p n (sub p n hp)
 
 theorem prepared_of_setup (s a b : State) (h : Ready s)
-    (mem : a.mem = s.mem.writeW (off (s.gpr .rbp) 16) (s.gpr .r10))
+    (mem : a.mem = s.mem.writeW (off (s.gpr .rsp) 16) (s.gpr .r10))
     (regs : a.gpr = s.gpr) (rd : a.rd = s.rd) (wr : a.wr = s.wr)
-    (scratch : b.gpr .rcx = a.mem.readW (off (a.gpr .rbp) 248) 64)
-    (output : b.gpr .rdx = a.mem.readW (off (a.gpr .rbp) 248) 64 + 4096)
+    (scratch : b.gpr .rcx = a.mem.readW (off (a.gpr .rsp) 248) 64)
+    (output : b.gpr .rdx = a.mem.readW (off (a.gpr .rsp) 248) 64 + 4096)
     (keeps : Divide.Keeps [.rcx, .rdx] a b) : Prepared s b := by
   have g (r : Reg) (hr : r ∉ [Reg.rcx, .rdx]) : b.gpr r = s.gpr r :=
     (keeps.regs r hr).trans (congrFun regs r)
   have brd : b.rd = s.rd := keeps.rd.trans rd
   have bwr : b.wr = s.wr := keeps.wr.trans wr
-  have bm : b.mem = s.mem.writeW (off (s.gpr .rbp) 16) (s.gpr .r10) := keeps.mem.trans mem
+  have bm : b.mem = s.mem.writeW (off (s.gpr .rsp) 16) (s.gpr .r10) := keeps.mem.trans mem
   have unchanged (d : Nat) (sep : d + 8 ≤ 16 ∨ 24 ≤ d) (bound : d + 8 ≤ 272) :
-      b.mem.readW (off (b.gpr .rbp) d) 64 = s.mem.readW (off (s.gpr .rbp) d) 64 := by
-    rw [bm, g .rbp (by decide)]
+      b.mem.readW (off (b.gpr .rsp) d) 64 = s.mem.readW (off (s.gpr .rsp) d) 64 := by
+    rw [bm, g .rsp (by decide)]
     exact Mem.readW_writeW_sep (Offset.sep _ sep (by omega_using [bound]) (by decide)) (by decide)
   have work' : b.gpr .rcx = work s := by
     rw [scratch, regs, mem]
@@ -378,13 +378,13 @@ theorem prepared_of_setup (s a b : State) (h : Ready s)
       Mem.readW_writeW_sep (Offset.sep _ (by decide) (by decide) (by decide)) (by decide), work]
   have dest : destination b = s.gpr .r10 := by
     unfold destination
-    rw [bm, g .rbp (by decide), Mem.readW_writeW_self64]
+    rw [bm, g .rsp (by decide), Mem.readW_writeW_self64]
   have counter : pass b = pass s := unchanged 0 (by decide) (by decide)
   have frame : Frame (prefixWrites s) s.mem b.mem := by
     rw [bm]
-    exact (Frame.refl _ _).writeW (r := ⟨off (s.gpr .rbp) 16, 8⟩) (by simp [prefixWrites]) _
+    exact (Frame.refl _ _).writeW (r := ⟨off (s.gpr .rsp) 16, 8⟩) (by simp [prefixWrites]) _
       (Region.contains_self _ _)
-  have cellFrame (p : Addr) (sep : (⟨p, 1024⟩ : Region).Disjoint ⟨s.gpr .rbp, 272⟩) :
+  have cellFrame (p : Addr) (sep : (⟨p, 1024⟩ : Region).Disjoint ⟨s.gpr .rsp, 272⟩) :
       blockAt b.mem p = blockAt s.mem p :=
     block_frame frame p (by
       intro r hr
@@ -412,16 +412,16 @@ theorem prepared_of_setup (s a b : State) (h : Ready s)
       · rw [g .rsp (by decide), out']; exact h.stackWork.sub_right tempSub
       · rw [g .rsp (by decide), work']; exact h.stackWork.sub_right scratchSub
     · intro d hd
-      rw [brd, bwr, g .rbp (by decide)]; exact h.frameRead d hd
+      rw [brd, bwr, g .rsp (by decide)]; exact h.frameRead d hd
     · rw [unchanged 248 (by decide) (by decide), work']; rfl
     · rw [work', out']
     · rw [dest, bwr]; exact h.destinationWrite
     · intro r hr
       simp only [callWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
-      · rw [g .rbp (by decide), out']; exact h.frameWork.sub_right tempSub
-      · rw [g .rbp (by decide), work']; exact h.frameWork.sub_right scratchSub
-      · rw [g .rbp (by decide), g .rsp (by decide)]; exact h.frameStack
+      · rw [g .rsp (by decide), out']; exact h.frameWork.sub_right tempSub
+      · rw [g .rsp (by decide), work']; exact h.frameWork.sub_right scratchSub
+      · rw [g .rsp (by decide)]; exact h.frameStack
     · intro r hr
       rw [dest]
       simp only [callWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -442,7 +442,7 @@ theorem setup_ok (s : State) (h : Ready s) :
   unfold setup
   refine WP.seq ((saveCurrent_ok s h.frameWrite).mono ?_)
   rintro a ⟨mem, regs, rd, wr, _⟩
-  have read : InRegions (a.rd ++ a.wr) (off (a.gpr .rbp) 248) 8 := by
+  have read : InRegions (a.rd ++ a.wr) (off (a.gpr .rsp) 248) 8 := by
     rw [rd, wr, regs]; exact h.frameRead 248 (by simp)
   refine (compressArgs_ok a read).mono ?_
   rintro b ⟨scratch, output, keeps⟩

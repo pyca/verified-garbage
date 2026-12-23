@@ -218,9 +218,9 @@ namespace VG.Proof.Argon2.X86_64.Parameters
 
 open VG VG.X86_64
 
-theorem code_rel : RelCT isa (fun s t => s.gpr .rbp = t.gpr .rbp)
+theorem code_rel : RelCT isa (fun s t => s.gpr .rsp = t.gpr .rsp)
     Impl.Argon2.X86_64.Parameters.code (fun _ _ => True) :=
-  RelCT.taint (A := taint) (Taint.ofRegs [.rbp])
+  RelCT.taint (A := taint) (Taint.ofRegs [.rsp])
     (fun _ _ h => Taint.agree_ofRegs (by
       intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst r; exact h)) (by taint_decide)
 
@@ -367,7 +367,7 @@ theorem parameters_frame {s t : State} (p : Params)
   have frame := dimension_frame s p
   refine ⟨?_, ?_, ?_, keeps.mem.trans frame.mem.symm,
     keeps.rd.trans frame.rd.symm, keeps.wr.trans frame.wr.symm⟩
-  · exact (keeps.regs .rbp (by decide)).trans frame.bp.symm
+  · exact (keeps.regs .rsp (by decide)).trans frame.bp.symm
   · exact (keeps.regs .rbx (by decide)).trans frame.bx.symm
   · exact (keeps.regs .rsp (by decide)).trans frame.sp.symm
 
@@ -386,7 +386,7 @@ theorem parameters_body_ok [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (nam
   rintro a ⟨length, keeps⟩
   refine (InitialBody.code_ok v name a p (parameters_ready body length keeps)).mono ?_
   intro t done
-  have bp := keeps.regs .rbp (by decide)
+  have bp := keeps.regs .rsp (by decide)
   have sp := keeps.regs .rsp (by decide)
   have base : FillKernel.matrix a = FillKernel.matrix s := by
     unfold FillKernel.matrix; rw [keeps.mem, bp]
@@ -507,10 +507,10 @@ theorem private_matrix_region {s t : State} (h : AbiEnvironment s)
   rw [words.matrix, ← h.blocks]; rfl
 
 theorem private_local_cover {s t : State} (prepared : PrivatePrepared (prologueState s) t)
-    (n : Nat) (bound : n ≤ 272) : Covers [⟨t.gpr .rbp, n⟩] t.wr := by
+    (n : Nat) (bound : n ≤ 272) : Covers [⟨t.gpr .rsp, n⟩] t.wr := by
   intro p k ⟨region, hr, hc⟩
   simp only [List.mem_singleton] at hr; subst region
-  refine ⟨⟨t.gpr .rbp, 272⟩, ?_, ?_⟩
+  refine ⟨⟨t.gpr .rsp, 272⟩, ?_, ?_⟩
   · rw [prepared.wr, prepared.bp]
     exact frameStart_locals s _
   · unfold Region.Contains at hc ⊢
@@ -992,7 +992,7 @@ theorem private_body_frame {s t u : State} (h : AbiEnvironment s)
     change (⟨Initial.wordAt t 256, (abiParams s).tagLen⟩ : Region) = abiOutput s
     rw [words.output]; rfl
   have body := done.frame
-  rw [InitFill.writes, matrix, work, output, prepared.sp, prepared.bp] at body
+  rw [InitFill.writes, matrix, work, output, prepared.sp] at body
   apply ((private_prepare_frame prepared).mono ?_).trans (body.sub ?_)
   · intro r hr
     simp only [List.mem_singleton] at hr; subst r
@@ -1301,7 +1301,7 @@ theorem private_parameters_related {s₁ s₂ t₁ t₂ : State}
   have words₁ := (private_words left prepared₁).of_state keeps₁
   have words₂ := (private_words right prepared₂).of_state keeps₂
   have sp : t₁.gpr .rsp = t₂.gpr .rsp := by rw [prepared₁.sp, prepared₂.sp, prologue_sp, prologue_sp, h.sp]
-  have bp : t₁.gpr .rbp = t₂.gpr .rbp := by rw [prepared₁.bp, prepared₂.bp, prologue_sp, prologue_sp, h.sp]
+  have bp : t₁.gpr .rsp = t₂.gpr .rsp := by rw [prepared₁.bp, prepared₂.bp, prologue_sp, prologue_sp, h.sp]
   have bx : t₁.gpr .rbx = t₂.gpr .rbx := by
     rw [private_scratch left prepared₁, private_scratch right prepared₂]
     exact h.words 80 (by simp)

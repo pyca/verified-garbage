@@ -16,7 +16,7 @@ open VG VG.X86_64 VG.Spec.Argon2 VG.Impl.Argon2.X86_64.SegmentSetup
 
 theorem Prepared.of_keeps {p : Params} {pass lane slice : Nat} {s a t : State}
     (h : Prepared s a p pass lane slice) (k : Divide.Keeps [] a t) : Prepared s t p pass lane slice := by
-  have bp := k.regs .rbp (by decide)
+  have bp := k.regs .rsp (by decide)
   have base : FillKernel.matrix t = FillKernel.matrix a := by unfold FillKernel.matrix; rw [k.mem, bp]
   have work : AddressCalls.work t = AddressCalls.work a := by unfold AddressCalls.work; rw [k.mem, bp]
   refine ⟨h.context.of_keeps (k.mono (by decide)), base.trans h.matrix, work.trans h.work,
@@ -47,11 +47,10 @@ theorem finished_prepared {p : Params} {pass lane slice : Nat} {s a t : State} {
       intro r hr
       simp only [List.mem_singleton] at hr
       subst r
-      exact ⟨⟨off (s.gpr .rbp) 8, 16⟩, by simp [FillBlock.writes], Region.sub_prefix (by decide)⟩
+      exact ⟨⟨off (s.gpr .rsp) 8, 16⟩, by simp [FillBlock.writes], Region.sub_prefix (by decide)⟩
     have rest := finished.frame
     rw [FillBlock.writes, prepared.matrix, prepared.work,
-      prepared.regs .rsp (by simp [calleeSaved]) (by decide),
-      prepared.regs .rbp (by simp [calleeSaved]) (by decide)] at rest
+      prepared.regs .rsp (by simp [calleeSaved]) (by decide)] at rest
     exact firstFrame.trans rest
 
 end VG.Proof.Argon2.X86_64.SegmentSetup

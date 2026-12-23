@@ -13,7 +13,7 @@ open VG.X86_64
 open VG.Impl.Argon2.X86_64 (at_)
 
 def args : List Instr :=
-  [.mov .rdi (.mem (at_ .rbp 176)), .mov .rsi (.mem (at_ .rbp 184)),
+  [.mov .rdi (.mem (at_ .rsp 176)), .mov .rsi (.mem (at_ .rsp 184)),
     .alu .add .rsi (.reg .rsi), .alu .add .rsi (.reg .rsi)]
 
 def finish : List Instr := [.mov .r13 (.reg .r9), .alu .add .r13 (.reg .r13), .alu .add .r13 (.reg .r13)]

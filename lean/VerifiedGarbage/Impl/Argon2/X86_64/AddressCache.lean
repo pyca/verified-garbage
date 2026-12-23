@@ -18,15 +18,15 @@ open VG.Impl.Argon2.X86_64 (at_)
 
 def check : List Instr := [
   .mov .rax (.reg .r15), .shift .shr .rax 7, .alu .add .rax (.imm 1),
-  .alu .cmp .rax (.mem (at_ .rbp 8))]
+  .alu .cmp .rax (.mem (at_ .rsp 8))]
 
-def save : List Instr := [.store (at_ .rbp 8) .rax]
+def save : List Instr := [.store (at_ .rsp 8) .rax]
 
 def select : Prog isa := .seq (.block check)
   (.ite .e (.block []) (.seq (.block save) AddressCalls.code))
 
 def wordArgs : List Instr := [
-  .mov .rcx (.mem (at_ .rbp 248)), .mov .rax (.reg .r15), .alu .and .rax (.imm 127)]
+  .mov .rcx (.mem (at_ .rsp 248)), .mov .rax (.reg .r15), .alu .and .rax (.imm 127)]
 
 def wordRead : List Instr := [
   .mov .rdi (.mem { base := .rcx, index := some .rax, scale := 8, disp := 6144 })]
