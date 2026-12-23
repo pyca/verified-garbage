@@ -5,27 +5,45 @@ public import VerifiedGarbage.Spec.MlKem.EncapsH
 public import VerifiedGarbage.Proof.MlKem.X86_64.DjP16
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.MlKem.X86_64.NttR.RunA16
+import VerifiedGarbage.Proof.MlKem.X86_64.NttR.Sound
+import VerifiedGarbage.Impl.MlKem.X86_64.Ntt
+import VerifiedGarbage.Impl.MlKem.X86_64.Avx
+meta import VerifiedGarbage.Impl.MlKem.X86_64.Ntt
+meta import VerifiedGarbage.Impl.MlKem.X86_64.Avx
+import VerifiedGarbage.Impl.MlKem.X86_64.NttAvx2
+import VerifiedGarbage.Impl.MlKem.X86_64.Mul
+import VerifiedGarbage.Impl.MlKem.X86_64.Arith
+import VerifiedGarbage.Proof.Framework.PowLit
+meta import VerifiedGarbage.Impl.MlKem.X86_64.NttAvx2
+meta import VerifiedGarbage.Impl.MlKem.X86_64.Mul
+meta import VerifiedGarbage.Impl.MlKem.X86_64.Arith
+meta import VerifiedGarbage.Proof.Framework.PowLit
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.MlKem.X86_64.Wp
+meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.MlKem.X86_64.Wp
+import VerifiedGarbage.Proof.Framework.GetElem
+import VerifiedGarbage.Proof.Framework.Mem
+meta import VerifiedGarbage.Proof.Framework.GetElem
+meta import VerifiedGarbage.Proof.Framework.Mem
+meta import VerifiedGarbage.Proof.MlKem.X86_64.NttR.Sound
 import VerifiedGarbage.Proof.MlKem.X86_64.Lit
 meta import VerifiedGarbage.Spec.MlKem.EncapsH
 public meta import VerifiedGarbage.Proof.MlKem.X86_64.DjP16
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.MlKem.X86_64.NttR.RunA16
 public meta import VerifiedGarbage.Proof.MlKem.X86_64.KgH16CT
 public import VerifiedGarbage.Proof.MlKem.X86_64.FragKpke
 import VerifiedGarbage.Proof.MlKem.X86_64.KpkeKgV
 import VerifiedGarbage.Proof.MlKem.X86_64.KpkeEncV
 import VerifiedGarbage.Proof.MlKem.X86_64.KpkeDecV
-import VerifiedGarbage.Proof.MlKem.X86_64.NttR.RunA
-import VerifiedGarbage.Proof.MlKem.X86_64.NttR.StLit
 public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 meta import VerifiedGarbage.Proof.MlKem.X86_64.FragKpke
 meta import VerifiedGarbage.Proof.MlKem.X86_64.KpkeKgV
 meta import VerifiedGarbage.Proof.MlKem.X86_64.KpkeEncV
 meta import VerifiedGarbage.Proof.MlKem.X86_64.KpkeDecV
-meta import VerifiedGarbage.Proof.MlKem.X86_64.NttR.RunA
-meta import VerifiedGarbage.Proof.MlKem.X86_64.NttR.StLit
 meta import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.MlKem.X86_64.KgH16CT
 public import VerifiedGarbage.Impl.MlKem.X86_64.EncapsHP16
@@ -36,15 +54,21 @@ meta import VerifiedGarbage.Proof.MlKem.X86_64.EkFused16
 meta import VerifiedGarbage.Proof.MlKem.X86_64.EncTop
 public import VerifiedGarbage.Proof.MlKem.X86_64.Kg16
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Kg16
-import VerifiedGarbage.Proof.MlKem.X86_64.NttR.Lit
-meta import VerifiedGarbage.Proof.MlKem.X86_64.NttR.Lit
+import VerifiedGarbage.Proof.Framework.Taint
+meta import VerifiedGarbage.Proof.Framework.Taint
+import VerifiedGarbage.Proof.Framework.X86_64.Lit
+meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
+import VerifiedGarbage.Proof.MlKem.X86_64.NttR.ZmLit
+meta import VerifiedGarbage.Proof.MlKem.X86_64.NttR.ZmLit
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 meta import VerifiedGarbage.Proof.MlKem.X86_64.DecMulV
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Contracts
 meta import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 public import VerifiedGarbage.Proof.MlKem.X86_64.KgRow
 public import VerifiedGarbage.Proof.MlKem.X86_64.Kg512
+import VerifiedGarbage.Proof.MlKem.X86_64.KgAvx2
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Kg512
+meta import VerifiedGarbage.Proof.MlKem.X86_64.KgAvx2
 import VerifiedGarbage.Proof.MlKem.X86_64.DecMulV
 meta import VerifiedGarbage.Proof.MlKem.X86_64.KgRow
 
@@ -55,9 +79,9 @@ section
 /-!
 # ML-KEM on x86-64: `vg_mlkem768_kpke_keygen_row`, verified
 
-The proof of `KgRow.lean` with AVX2, its constant time (every address is
-the entry's pointers plus constants), and its contract implying the shared
-one of `Proof/MlKem/KpkeKgRowsContract.lean`.
+The proofs of `KgAvx2.lean` and `Kg512.lean` for ML-KEM-768, with either
+backend, and its constant time (every address is the entry's pointers plus
+constants).
 -/
 
 @[expose] public section
@@ -67,13 +91,8 @@ namespace VG.Proof.MlKem.X86_64
 open VG VG.X86_64 VG.Impl.MlKem.X86_64
 open VG.Spec.MlKem
 
-/-- How `M`'s halves of K-PKE key generation keep `ŝ` and `ê`. -/
-def kgRep : KMul → KgRep
-  | .avx2 => .u32
-  | .avx512 => Z.kgRep
-
 theorem kgRow768_ct (M : KMul) :
-    ConstantTime isa (kgRowK (kgRep M) 3).pre (kgRowK (kgRep M) 3).pub (M.kgRow kem768) := by
+    ConstantTime isa (kgRowK Z.kgRep 3).pre (kgRowK Z.kgRep 3).pub (M.kgRow kem768) := by
   cases M
   all_goals exact RelCT.constantTime (Q := fun _ _ => True) (RelCT.mono
     (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp])
@@ -83,11 +102,11 @@ theorem kgRow768_ct (M : KMul) :
         exacts [h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2])
       [] (by taint_decide)) (fun _ _ h => h) fun _ _ _ => trivial)
 
-theorem kgRow768_correct (M : KMul) (s : State) (hp : (kgRowK (kgRep M) 3).pre s) :
-    ∃ t s', Exec isa (M.kgRow kem768) s t s' ∧ abiPreserved s s' ∧ (kgRowK (kgRep M) 3).post s s' := by
-  have h : WP isa (M.kgRow kem768) s fun s' => gprPreserved s s' ∧ (kgRowK (kgRep M) 3).post s s' := by
+theorem kgRow768_correct (M : KMul) (s : State) (hp : (kgRowK Z.kgRep 3).pre s) :
+    ∃ t s', Exec isa (M.kgRow kem768) s t s' ∧ abiPreserved s s' ∧ (kgRowK Z.kgRep 3).post s s' := by
+  have h : WP isa (M.kgRow kem768) s fun s' => gprPreserved s s' ∧ (kgRowK Z.kgRep 3).post s s' := by
     cases M with
-    | avx2 => exact KgRow.kgRow_wp PrimsOk.avx2 (by lit_decide) (L := kem768) (.inl rfl) hp
+    | avx2 => exact Y.wp_kgRow (by decide) (by decide) hp
     | avx512 => exact Z.wp_kgRow (by decide) (by decide) hp
   obtain ⟨t, s', he, hg, hq⟩ := h
   exact ⟨t, s', he, abiPreserved_of_ctl (by cases M <;> lit_decide) he hg, hq⟩
@@ -105,9 +124,9 @@ section
 /-!
 # ML-KEM on x86-64: `vg_mlkem768_kpke_keygen_ntt`, verified
 
-The proof of `KgNtt.lean` with AVX2, its constant time (every address is
-the entry's pointers plus constants), and its contract implying the shared
-one of `Proof/MlKem/KpkeKgRowsContract.lean`.
+The proofs of `KgAvx2.lean` and `Kg512.lean` for ML-KEM-768, with either
+backend, and its constant time (every address is the entry's pointers plus
+constants).
 -/
 
 @[expose] public section
@@ -118,7 +137,7 @@ open VG VG.X86_64 VG.Impl.MlKem.X86_64
 open VG.Spec.MlKem
 
 theorem kgNtt768_ct (M : KMul) :
-    ConstantTime isa (kgNttK (kgRep M) 3).pre (kgNttK (kgRep M) 3).pub (M.kgNtt kem768) := by
+    ConstantTime isa (kgNttK Z.kgRep 3).pre (kgNttK Z.kgRep 3).pub (M.kgNtt kem768) := by
   cases M
   all_goals exact RelCT.constantTime (Q := fun _ _ => True) (RelCT.mono
     (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp])
@@ -128,11 +147,11 @@ theorem kgNtt768_ct (M : KMul) :
         exacts [h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2])
       [] (by taint_decide)) (fun _ _ h => h) fun _ _ _ => trivial)
 
-theorem kgNtt768_correct (M : KMul) (s : State) (hp : (kgNttK (kgRep M) 3).pre s) :
-    ∃ t s', Exec isa (M.kgNtt kem768) s t s' ∧ abiPreserved s s' ∧ (kgNttK (kgRep M) 3).post s s' := by
-  have h : WP isa (M.kgNtt kem768) s fun s' => gprPreserved s s' ∧ (kgNttK (kgRep M) 3).post s s' := by
+theorem kgNtt768_correct (M : KMul) (s : State) (hp : (kgNttK Z.kgRep 3).pre s) :
+    ∃ t s', Exec isa (M.kgNtt kem768) s t s' ∧ abiPreserved s s' ∧ (kgNttK Z.kgRep 3).post s s' := by
+  have h : WP isa (M.kgNtt kem768) s fun s' => gprPreserved s s' ∧ (kgNttK Z.kgRep 3).post s s' := by
     cases M with
-    | avx2 => exact KgNtt.kgNtt_wp PrimsOk.avx2 (by lit_decide) (L := kem768) (.inl rfl) hp
+    | avx2 => exact Y.wp_kgNtt (by decide) (by decide) hp
     | avx512 => exact Z.wp_kgNtt (by decide) (by decide) hp
   obtain ⟨t, s', he, hg, hq⟩ := h
   exact ⟨t, s', he, abiPreserved_of_ctl (by cases M <;> lit_decide) he hg, hq⟩
@@ -177,7 +196,6 @@ elab "closedH_in " v:ident b:ident p:ident : tactic => withMainContext do
     ``Impl.MlKem.X86_64.KeyGenH16.rows, ``Impl.MlKem.X86_64.KeyGenH16.rowsThen,
     ``Impl.MlKem.X86_64.KeyGenH16.nttAt, ``Impl.MlKem.X86_64.KeyGenH16.rowAt,
     ``Impl.MlKem.X86_64.Kem.kgNttAt, ``Impl.MlKem.X86_64.Kem.kgRowAt,
-    ``Impl.MlKem.X86_64.KpkeKgRows.kgNtt, ``Impl.MlKem.X86_64.KpkeKgRows.kgRow,
     ``Impl.MlKem.X86_64.KMul.kgNtt, ``Impl.MlKem.X86_64.KMul.kgRow]
   if (g.find? fun e => e.isConst && calls.contains e.constName!).isSome then
     throwError "the goal calls the halves of K-PKE key generation"
@@ -1174,7 +1192,7 @@ elab "closedP_in " v:ident g:ident p:ident : tactic => withMainContext do
     let e ← elabTerm x none
     if t.containsFVar e.fvarId! then throwError "the goal mentions {e}"
   let calls := [``Impl.MlKem.X86_64.kemEncapsHP16, ``Impl.MlKem.X86_64.EncapsHP16.encrypt,
-    ``Impl.MlKem.X86_64.Kem.kpkeEncAt, ``Impl.MlKem.X86_64.kpkeEnc, ``Impl.MlKem.X86_64.KMul.enc]
+    ``Impl.MlKem.X86_64.Kem.kpkeEncAt, ``Impl.MlKem.X86_64.KMul.enc]
   if (t.find? fun e => e.isConst && calls.contains e.constName!).isSome then
     throwError "the goal calls the K-PKE functions"
 
@@ -1293,22 +1311,19 @@ theorem kpke768_checks :
       (KMul.avx512.dec kem768).depth == 0 && ctlOk (KMul.avx512.dec kem768)) = true := by
   lit_decide
 
-theorem KpkeOk.k768 {M : KMul} : KpkeOk kem768 M where
-  kg := calleeOk_of (kpkeKg768_correct M) (kpkeKg768_ct M) (match M with
+/-- With any working space that is long enough. -/
+theorem KpkeOk.k768z {M : KMul} {z : Nat} (hz : 9216 ≤ z) : KpkeOk (kem768.withZl z) M where
+  kg := calleeOk_of (kpkeKg768_correct hz M) (kpkeKg768_ct z M) (match M with
     | .avx2 => kpke768_checks.1
     | .avx512 => kpke768_checks.2.1)
-  enc := calleeOk_of (kpkeEnc768_correct M) (kpkeEnc768_ct M) (match M with
+  enc := calleeOk_of (kpkeEnc768_correct hz M) (kpkeEnc768_ct z M) (match M with
     | .avx2 => kpke768_checks.2.2.1
     | .avx512 => kpke768_checks.2.2.2.1)
-  dec := calleeOk_of (kpkeDec768_correct M) (kpkeDec768_ct M) (match M with
+  dec := calleeOk_of (kpkeDec768_correct hz M) (kpkeDec768_ct z M) (match M with
     | .avx2 => kpke768_checks.2.2.2.2.1
     | .avx512 => kpke768_checks.2.2.2.2.2)
 
-/-- The functions with AVX-512, with any working space that is long enough. -/
-theorem KpkeOk.k768z {z : Nat} (hz : 9216 ≤ z) : KpkeOk (kem768.withZl z) .avx512 where
-  kg := calleeOk_of (kpkeKg768z_correct hz) (kpkeKg768z_ct z) kpke768_checks.2.1
-  enc := calleeOk_of (kpkeEnc768z_correct hz) (kpkeEnc768z_ct z) kpke768_checks.2.2.2.1
-  dec := calleeOk_of (kpkeDec768z_correct hz) (kpkeDec768z_ct z) kpke768_checks.2.2.2.2.2
+theorem KpkeOk.k768 {M : KMul} : KpkeOk kem768 M := KpkeOk.k768z (z := 20480) (by decide)
 
 end VG.Proof.MlKem.X86_64
 
@@ -1373,7 +1388,7 @@ theorem ekt16Wf768 : EkF16.EkT16Wf kem768w where
   ij := by decide +kernel
 
 /-- The compressions it calls. -/
-theorem calls768 : KemCalls kem768 compressWidths compressWidths := ⟨Codecs.ceI, Codecs.ddI, by decide, by decide⟩
+theorem calls768 : KemCalls kem768 compressWidths compressWidths := ⟨ceImpl, ddImpl, by decide, by decide⟩
 
 /-- States satisfying the shared contracts' preconditions. -/
 def keyGenSat : State where
@@ -1411,7 +1426,7 @@ theorem keyGenImp768 : (keyGenK kem768).Implies (Proof.MlKem.Scrubbed.keyGenBody
         using keyGenSat }
 
 /-- The halves of K-PKE key generation of ML-KEM-768, safe to call. -/
-theorem kgRows768 {M : KMul} : KgRowsOk (kgRep M) kem768w.L M where
+theorem kgRows768 {M : KMul} : KgRowsOk Z.kgRep kem768w.L M where
   ntt := calleeOk_of (kgNtt768_correct M) (kgNtt768_ct M) (by cases M <;> lit_decide)
   row := calleeOk_of (kgRow768_correct M) (kgRow768_ct M) (by cases M <;> lit_decide)
 

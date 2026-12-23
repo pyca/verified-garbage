@@ -6,7 +6,6 @@ import VerifiedGarbage.Proof.MlKem.X86_64.Rel
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
-import VerifiedGarbage.Impl.MlKem.X86_64.NttRegs
 
 /-!
 # ML-DSA signing on x86-64: blocks that leak only their pointers

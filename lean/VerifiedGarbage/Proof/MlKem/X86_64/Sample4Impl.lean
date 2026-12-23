@@ -15,7 +15,48 @@ public import VerifiedGarbage.Proof.MlKem.X86_64.Decode12
 public import VerifiedGarbage.Proof.MlKem.X86_64.Decode12Avx2
 public import VerifiedGarbage.Proof.MlKem.X86_64.DecodeDecompress
 public import VerifiedGarbage.Proof.MlKem.X86_64.Encode12
-public import VerifiedGarbage.Proof.MlKem.X86_64.FinY
+public import VerifiedGarbage.Proof.MlKem.X86_64.AddSub
+public import VerifiedGarbage.Proof.Framework.X86_64.LaneSse
+public import VerifiedGarbage.Proof.MlKem.X86_64.VLanes
+meta import VerifiedGarbage.Proof.MlKem.X86_64.AddSub
+meta import VerifiedGarbage.Proof.Framework.X86_64.LaneSse
+meta import VerifiedGarbage.Proof.MlKem.X86_64.VLanes
+meta import VerifiedGarbage.Proof.MlKem.X86_64.Mul
+meta import VerifiedGarbage.Impl.MlKem.X86_64.Mul
+meta import VerifiedGarbage.Proof.MlKem.X86_64.VPack
+import VerifiedGarbage.Proof.MlKem.X86_64.Lit
+import VerifiedGarbage.Proof.MlKem.X86_64.Wp
+meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.MlKem.X86_64.Wp
+import VerifiedGarbage.Impl.MlKem.X86_64.Ntt
+import VerifiedGarbage.Impl.MlKem.X86_64.Avx
+import VerifiedGarbage.Proof.Framework.PowLit
+meta import VerifiedGarbage.Impl.MlKem.X86_64.Ntt
+meta import VerifiedGarbage.Impl.MlKem.X86_64.Avx
+meta import VerifiedGarbage.Proof.Framework.PowLit
+import VerifiedGarbage.Proof.Framework.GetElem
+import VerifiedGarbage.Proof.Framework.Mem
+meta import VerifiedGarbage.Proof.Framework.GetElem
+meta import VerifiedGarbage.Proof.Framework.Mem
+public import VerifiedGarbage.Impl.MlKem.X86_64.Ntt
+public import VerifiedGarbage.Impl.MlKem.X86_64.Avx
+public import VerifiedGarbage.Proof.Framework.PowLit
+import VerifiedGarbage.Proof.MlKem.X86_64.NttR.ZmLit
+meta import VerifiedGarbage.Proof.MlKem.X86_64.NttR.ZmLit
+public import VerifiedGarbage.Impl.MlKem.X86_64.NttAvx2
+public import VerifiedGarbage.Impl.MlKem.X86_64.Mul
+public import VerifiedGarbage.Impl.MlKem.X86_64.Arith
+meta import VerifiedGarbage.Impl.MlKem.X86_64.NttAvx2
+meta import VerifiedGarbage.Impl.MlKem.X86_64.Arith
+import VerifiedGarbage.Proof.Framework.Taint
+meta import VerifiedGarbage.Proof.Framework.Taint
+public import VerifiedGarbage.Proof.Framework.X86_64.Lit
+public meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
+public import VerifiedGarbage.Proof.MlKem.X86_64.NttR.Sound
+import VerifiedGarbage.Proof.MlKem.X86_64.KpkeAcc
+import VerifiedGarbage.Proof.MlKem.X86_64.YNtt
+import VerifiedGarbage.Impl.MlKem.X86_64.NttAvx2
+import VerifiedGarbage.Impl.MlKem.X86_64.Arith
 public import VerifiedGarbage.Proof.MlKem.X86_64.FragPrim
 public import VerifiedGarbage.Proof.MlKem.X86_64.KpkeAcc
 public import VerifiedGarbage.Proof.MlKem.X86_64.Lit
@@ -26,7 +67,13 @@ public import VerifiedGarbage.Proof.MlKem.X86_64.S4Base
 public import VerifiedGarbage.Proof.MlKem.X86_64.S4CT
 public import VerifiedGarbage.Proof.MlKem.X86_64.SHCT
 public import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
-public import VerifiedGarbage.Proof.MlKem.X86_64.YNttPack
+public import VerifiedGarbage.Proof.MlKem.Mem
+public import VerifiedGarbage.Proof.MlKem.X86_64.YNtt
+import VerifiedGarbage.Proof.MlKem.X86_64.VLay42
+import VerifiedGarbage.Proof.MlKem.X86_64.Mul
+import VerifiedGarbage.Impl.MlKem.X86_64.Mul
+import VerifiedGarbage.Proof.MlKem.X86_64.VPack
+import VerifiedGarbage.Proof.MlKem.X86_64.VMxcsr
 public import VerifiedGarbage.Proof.MlKem.X86_64.Zero
 public import VerifiedGarbage.Proof.Poly1305.Limbs64
 public import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
@@ -1767,7 +1814,7 @@ tactic_template "s4_ctl " v:ident : tactic =>
     | with_reducible exact ($v).arith.em_ctl | with_reducible exact ($v).arith.km_ctl | apply ctlOk_seq | apply ctlOk_ite
     | (apply ctlOk_call; exact ($v).mxcsr) | exact ($v).prfs_ctl _ _ _ _
     | exact ($v).arith.nttInv.ctl | exact ($v).arith.add.ctl | exact ($v).arith.sub.ctl
-    | exact ($v).arith.cbd.ctl | exact ($v).arith.cbd16.ctl | exact ($v).arith.dec12.ctl | exact ($v).arith.enc12.ctl | exact Codecs.ce_ctl _ | exact Codecs.dd_ctl _
+    | exact ($v).arith.cbd.ctl | exact ($v).arith.cbd16.ctl | exact ($v).arith.dec12.ctl | exact ($v).arith.enc12.ctl | exact compressEncode_ctl | exact decodeDecompress_ctl
     | rfl))
 
 /-- Code that does not call the implementation `v` never writes the stack pointer: by evaluation. -/
@@ -1783,7 +1830,7 @@ tactic_template "s4_sp " v:ident : tactic =>
     | apply all_seq | apply all_ite
     | (apply all_call; exact ($v).spSafe) | exact ($v).prfs_sp _ _ _ _
     | exact ($v).arith.nttInv.sp | exact ($v).arith.add.sp | exact ($v).arith.sub.sp
-    | exact ($v).arith.cbd.sp | exact ($v).arith.cbd16.sp | exact ($v).arith.dec12.sp | exact ($v).arith.enc12.sp | exact Codecs.ce_sp _ | exact Codecs.dd_sp _
+    | exact ($v).arith.cbd.sp | exact ($v).arith.cbd16.sp | exact ($v).arith.dec12.sp | exact ($v).arith.enc12.sp | exact compressEncode_sp | exact decodeDecompress_sp
     | rfl))
 
 end VG.Proof.MlKem.X86_64

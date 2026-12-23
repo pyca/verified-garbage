@@ -2,10 +2,10 @@ module
 
 public import VerifiedGarbage.Impl.MlKem.X86_64.KpkeMul
 public import VerifiedGarbage.Impl.MlKem.X86_64.Encode12
-public import VerifiedGarbage.Impl.MlKem.X86_64.Encode12Avx2
+public import VerifiedGarbage.Impl.MlKem.X86_64.Decode12Avx2
 public import VerifiedGarbage.Impl.MlKem.X86_64.Cbd16Avx2
 public import VerifiedGarbage.Impl.MlKem.X86_64.Cbd512
-public import VerifiedGarbage.Impl.MlKem.X86_64.CompressAvx2
+public import VerifiedGarbage.Impl.MlKem.X86_64.Compress
 public import VerifiedGarbage.Impl.MlKem.X86_64.SampleH
 public import VerifiedGarbage.Impl.MlKem.X86_64.Cbd16
 public import VerifiedGarbage.Impl.Sha3.X86_64.Zmm
@@ -153,27 +153,6 @@ end
 
 /-! ## The polynomial primitives -/
 
-/-- Which implementations of `vg_mlkem_compress_encode` and
-`vg_mlkem_decode_decompress` a function calls: the baseline ones, or those
-with AVX2. -/
-inductive Codecs | base | avx2
-
-def Codecs.ceN : Codecs → String
-  | .base => "vg_mlkem_compress_encode"
-  | .avx2 => "vg_mlkem_compress_encode_avx2"
-
-def Codecs.ce : Codecs → Prog isa
-  | .base => compressEncode
-  | .avx2 => compressEncodeAvx2
-
-def Codecs.ddN : Codecs → String
-  | .base => "vg_mlkem_decode_decompress"
-  | .avx2 => "vg_mlkem_decode_decompress_avx2"
-
-def Codecs.dd : Codecs → Prog isa
-  | .base => decodeDecompress
-  | .avx2 => decodeDecompressAvx2
-
 /-- The implementations (symbols and code) of the polynomial primitives that
 both the top-level functions and the K-PKE functions use: `vg_mlkem_add`,
 `vg_mlkem_sub`, `vg_mlkem_decode12` and `vg_mlkem_encode12`, and the
@@ -188,15 +167,10 @@ structure Prims where
   dec12 : Prog isa
   enc12N : String
   enc12 : Prog isa
-  codecs : Codecs
 
 def Prims.sse : Prims :=
   ⟨"vg_mlkem_add", X86_64.add, "vg_mlkem_sub", X86_64.sub, "vg_mlkem_decode12", decode12,
-    "vg_mlkem_encode12", encode12, .base⟩
-
-def Prims.avx2 : Prims :=
-  ⟨"vg_mlkem_add_avx2", addAvx2, "vg_mlkem_sub_avx2", subAvx2, "vg_mlkem_decode12_avx2", decode12Avx2,
-    "vg_mlkem_encode12_avx2", encode12Avx2, .avx2⟩
+    "vg_mlkem_encode12", encode12⟩
 
 /-- The polynomial arithmetic a top-level function with polynomials of `u32`s
 calls: its primitives, `vg_mlkem_inv_ntt`, `vg_mlkem_cbd2`, the code the
@@ -265,11 +239,11 @@ def ddCall (n : String) (c : Prog isa) (b : Ptr) (d : Nat) (f : Ptr) : Prog isa 
       lea .rcx f))
     (.call n c)
 
-/-- A call of the compression of `cs`. -/
-abbrev ceAt (cs : Codecs) : Ptr → Nat → Ptr → Prog isa := ceCall cs.ceN cs.ce
+/-- A call of `vg_mlkem_compress_encode`. -/
+abbrev ceAt : Ptr → Nat → Ptr → Prog isa := ceCall "vg_mlkem_compress_encode" compressEncode
 
-/-- A call of the decompression of `cs`. -/
-abbrev ddAt (cs : Codecs) : Ptr → Nat → Ptr → Prog isa := ddCall cs.ddN cs.dd
+/-- A call of `vg_mlkem_decode_decompress`. -/
+abbrev ddAt : Ptr → Nat → Ptr → Prog isa := ddCall "vg_mlkem_decode_decompress" decodeDecompress
 
 /-- `SampleNTT` of the seed at `SB` to `a`, and `r15 ← r15 ∧ result`. -/
 def sampleAt (a : Ptr) : Prog isa :=

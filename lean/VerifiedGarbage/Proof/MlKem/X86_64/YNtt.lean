@@ -101,20 +101,6 @@ theorem permD8_hi (a b : BitVec 128) :
     (permQwords (b ++ a) 0xD8).extractLsb' 128 128 = XBinOp.eval .punpckhqdq a b := by
   rw [permD8, q256hi, q256hi, q256lo _ _ (by decide), q256lo _ _ (by decide), hi4]; rfl
 
-/-- `vpermq d, r, 0xD8`. -/
-theorem ypermq_ok {d r : XReg} (s : State) :
-    WP isa (.block [.vop (.vpermq d r 0xD8)]) s fun s' =>
-      s'.lane d 0 = XBinOp.eval .punpcklqdq (s.lane r 0) (s.lane r 1) ∧
-      s'.lane d 1 = XBinOp.eval .punpckhqdq (s.lane r 0) (s.lane r 1) ∧ YOnly [d] s s' := by
-  apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, VOp.exec, Option.some.injEq, exists_eq_left']
-  refine ⟨?_, ?_, ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, fun r' hr l hl => ?_⟩⟩
-  · rw [State.lane_setV256, ifp rfl, ifp rfl, State.ymm_eq, permD8_lo]
-  · rw [State.lane_setV256, ifp rfl, ifn (by decide), State.ymm_eq, permD8_hi]
-  · rw [State.lane_setV256, ifn (by simpa using hr)]
-
-/-! ## The zetas -/
-
 theorem wp_cons_iff {i : Instr} {l : List Instr} {s : State} {Q : State → Prop} :
     WP isa (.block (i :: l)) s Q ↔ WP isa (.block [i]) s fun s1 => WP isa (.block l) s1 Q := by
   rw [← WP.block_append_iff]; rfl

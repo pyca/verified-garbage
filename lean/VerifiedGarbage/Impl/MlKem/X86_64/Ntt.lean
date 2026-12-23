@@ -46,9 +46,6 @@ def zmTab (k : Nat) : Nat := 17 ^ Spec.MlKem.bitRev7 k * 2 ^ 16 % 3329
 /-- The offset of the polynomial's words in `scratch`. -/
 def oS : Nat := 256
 
-/-- The offset of MXCSR's words in `scratch`. -/
-def oMx : Nat := 768
-
 /-- `d ← r + off`. -/
 def leaR (d r : Reg) (off : Nat) : List Instr := [.mov d (.reg r), .alu .add d (.imm (BitVec.ofNat 32 off))]
 

@@ -43,7 +43,8 @@ meta import VerifiedGarbage.Proof.MlKem.X86_64.DecMulV
 meta import VerifiedGarbage.Proof.MlKem.X86_64.EncMulV
 meta import VerifiedGarbage.Proof.MlKem.X86_64.FragC
 meta import VerifiedGarbage.Proof.MlKem.X86_64.KgMulV
-meta import VerifiedGarbage.Proof.MlKem.X86_64.MulAvx2
+meta import VerifiedGarbage.Proof.MlKem.X86_64.Mul
+meta import VerifiedGarbage.Impl.MlKem.X86_64.Mul
 meta import VerifiedGarbage.Proof.MlKem.X86_64.S4Tab
 meta import VerifiedGarbage.Proof.MlKem.X86_64.S4Top
 meta import VerifiedGarbage.Proof.MlKem.X86_64.VLay42
@@ -315,26 +316,6 @@ structure EncMulH (k : Nat) (u a t y z : Ptr) (st : State) : Prop where
   c : Covers ([vR (pa st a) (k * k), vR (pa st t) k, vR (pa st y) k] ++ [vR (pa st u) (k + 1), cR (pa st z)])
     (st.rd ++ st.wr)
   wc : Covers [vR (pa st u) (k + 1), cR (pa st z)] st.wr
-
-theorem emGlue_ok (u a t y z : Ptr) (ho : u.2 < 2 ^ 31 ∧ a.2 < 2 ^ 31 ∧ t.2 < 2 ^ 31 ∧ y.2 < 2 ^ 31 ∧ z.2 < 2 ^ 31)
-    (ha : NA a) (ht : NA t) (hy : NA y) (hz : NA z) (st : State) :
-    WP isa (.block (lea .rdi u ++ lea .rsi a ++ lea .rdx t ++ lea .rcx y ++ lea .r8 z)) st fun s1 =>
-      ((s1.gpr .rdi = pa st u ∧ s1.gpr .rsi = pa st a ∧ s1.gpr .rdx = pa st t ∧ s1.gpr .rcx = pa st y ∧
-        s1.gpr .r8 = pa st z) ∧ s1.mem = st.mem) ∧ Keep argRegs st s1 := by
-  have a1 : a.1 ≠ .rdi := fun e => ha (by rw [e]; decide)
-  have t1 : t.1 ≠ .rdi := fun e => ht (by rw [e]; decide)
-  have t2 : t.1 ≠ .rsi := fun e => ht (by rw [e]; decide)
-  have y1 : y.1 ≠ .rdi := fun e => hy (by rw [e]; decide)
-  have y2 : y.1 ≠ .rsi := fun e => hy (by rw [e]; decide)
-  have y3 : y.1 ≠ .rdx := fun e => hy (by rw [e]; decide)
-  have z1 : z.1 ≠ .rdi := fun e => hz (by rw [e]; decide)
-  have z2 : z.1 ≠ .rsi := fun e => hz (by rw [e]; decide)
-  have z3 : z.1 ≠ .rdx := fun e => hz (by rw [e]; decide)
-  have z4 : z.1 ≠ .rcx := fun e => hz (by rw [e]; decide)
-  refine WP.keep _ ?_ (by rfl)
-  unfold lea
-  xrun [sx_ofNat ho.1, sx_ofNat ho.2.1, sx_ofNat ho.2.2.1, sx_ofNat ho.2.2.2.1, sx_ofNat ho.2.2.2.2, a1, t1, t2,
-    y1, y2, y3, z1, z2, z3, z4, List.cons_append, List.nil_append]
 
 /-- `emGlue_ok`, and `k` to `r9`: the arguments of `vg_mlkem_encrypt_mul`. -/
 theorem emGlueK_ok (u a t y z : Ptr) {k : Nat} (hk : k < 2 ^ 32)
@@ -1421,8 +1402,8 @@ theorem RelCT.stepL {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b
 /-- The compression and decompression the parameter set `L` calls, verified
 for widths `wc` and `wd` that include `d_u` and `d_v`. -/
 structure KemCalls (L : Kem) (wc wd : List Nat) : Prop where
-  ce : ∀ cs, CEImpl (L.ceN cs) (L.ce cs) wc
-  dd : ∀ cs, DDImpl (L.ddN cs) (L.dd cs) wd
+  ce : CEImpl L.ceN L.ce wc
+  dd : DDImpl L.ddN L.dd wd
   du : L.du ∈ wc ∧ L.du ∈ wd
   dv : L.dv ∈ wc ∧ L.dv ∈ wd
 

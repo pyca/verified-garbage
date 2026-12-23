@@ -1,8 +1,6 @@
 module
 
 public import VerifiedGarbage.Proof.MlKem.X86_64.YNtt
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.MlKem.X86_64.VLay42
 
 /-!
 # ML-KEM on x86-64: AVX2 registers, more pieces

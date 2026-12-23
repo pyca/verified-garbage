@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.MlKem1024.X86_64.CompressEncode
+import VerifiedGarbage.Proof.MlKem1024.X86_64.DecodeDecompress
 public import VerifiedGarbage.Proof.MlKem.X86_64.Top768
 public import VerifiedGarbage.Proof.MlKem1024.X86_64.Top
 public import VerifiedGarbage.Proof.MlKem.X86_64.Instances
@@ -31,7 +33,7 @@ section
 
 An implementation with 16-bit polynomials (`Callee4.s16`, and for
 encapsulation hashing the key and decapsulation `Callee4.batchH16` too) writes only the first
-`scr16` bytes of `scratch`, decapsulation with the K-PKE functions of AVX-512 only 26240
+`scr16` bytes of `scratch`, decapsulation only 26240
 (`Artifact.written`), whose callers wipe only those; the baseline writes all of it.
 -/
 
@@ -55,13 +57,12 @@ def writtenEnc (v : Sample4Impl) : List (String × Nat) :=
 /-- What decapsulation (hashing `z ‖ c`) with the implementation `v` writes
 of `scratch`. -/
 def writtenDec (v : Sample4Impl) : List (String × Nat) :=
-  if v.callee.s16.isSome && v.callee.batchH16.isSome then [("scratch", scrDec1024 v.callee.mul)] else []
+  if v.callee.s16.isSome && v.callee.batchH16.isSome then [("scratch", 26240)] else []
 
-/-- ML-KEM-1024's layout with the K-PKE functions' working space that those
-with AVX-512 need. -/
+/-- ML-KEM-1024's layout with the working space that the K-PKE functions need. -/
 abbrev kem1024z : Kem16 := { kem1024w with L := kem1024w.L.withZl 9216 }
 
-theorem kpke1024z : KpkeOk kem1024z.L .avx512 := KpkeOk.k1024z (by decide)
+theorem kpke1024z {M : KMul} : KpkeOk kem1024z.L M := KpkeOk.k1024z (by decide)
 
 theorem kemWf1024z : KemWf (narrowL kem1024z.L 26240) := by kem_wf
 theorem dc16Wf1024z : Decaps16.Dc16Wf (narrowK kem1024z 26240) := by kem_wf kemWf1024z
@@ -138,20 +139,10 @@ theorem decaps1024_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : S
     simp [Sig.writtenWithin, X86_64.abi, VG.X86_64.argRegs, Abi.withConsts, Proof.MlKem1024.decapsSig, Sig.words,
       Param.words, ArgWord.bits, Sig.arrays]
     intro i h1 h2
-    match hM : v.callee.mul with
-    | .avx2 =>
-      rw [hM] at h1
-      exact decapsSel_keep (K := kem1024w) (n := scr16) (by decide) v kpke1024 djHWf1024 djtWf1024 hm hb
-        (decaps16_1024_ctl v m hS hB) (SpSafe.of_all (decaps16_1024_sp v m hS hB))
-        (xdLe_spec (by ek16_xd v c b hS hB kpke1024)) (decapsImp1024.pre s hs) he h1
-        (by simp only [Elem.size] at h2; exact h2)
-    | .avx512 =>
-      rw [hM] at h1
-      have hK : KpkeOk kem1024z.L v.callee.mul := hM ▸ kpke1024z
-      exact decapsSel_keep (K := kem1024z) (n := 26240) (by decide) v hK djHWf1024z djtWf1024z hm hb
-        (decaps16_1024_ctl v m hS hB) (SpSafe.of_all (decaps16_1024_sp v m hS hB))
-        (xdLe_spec (by ek16_xd v c b hS hB hK)) (decapsImp1024.pre s hs) he h1
-        (by simp only [Elem.size] at h2; exact h2)
+    exact decapsSel_keep (K := kem1024z) (n := 26240) (by decide) v kpke1024z djHWf1024z djtWf1024z hm hb
+      (decaps16_1024_ctl v m hS hB) (SpSafe.of_all (decaps16_1024_sp v m hS hB))
+      (xdLe_spec (by ek16_xd v c b hS hB kpke1024z)) (decapsImp1024.pre s hs) he h1
+      (by simp only [Elem.size] at h2; exact h2)
 
 end VG.Proof.MlKem1024.X86_64
 
@@ -170,7 +161,7 @@ of `scratch` that code may write once it returns, with an implementation of
 contracts of `Proof/MlKem/Scrubbed.lean`): each zeroes all of it
 (`Verified.callWipe'`, `Scrubbed.keyGen_wiped`, …) or, with 16-bit
 polynomials, ML-KEM-1024's its first `scr16` bytes and ML-KEM-768's
-encapsulation with AVX-512 its first `scr768`, the others of which
+encapsulation and decapsulation their first `scr768`, the others of which
 its code leaves unchanged (`Verified.callWipeTail'`, `keyGen1024_tail`, …).
 -/
 
@@ -185,11 +176,11 @@ open VG VG.X86_64 VG.Impl.MlKem.X86_64 VG.Impl.MlKem1024.X86_64
 theorem xdLe_s4 (v : Sample4Impl) {k : Nat} (hk : 24 ≤ k) : xdLe k v.callee.code = true :=
   xdLe_of_le (by rw [x86_64Depth_noSp v.nosp]; have := v.depth_le; omega_using [hk, this])
 
-theorem Codecs.ce_xd {k : Nat} (cs : Codecs) : xdLe k cs.ce = true :=
-  xdLe_of_le (by rw [x86_64Depth_zero (Codecs.ceI cs).nosp (Codecs.ceI cs).depth]; exact Nat.zero_le _)
+theorem compressEncode_xd {k : Nat} : xdLe k compressEncode = true :=
+  xdLe_of_le (by rw [x86_64Depth_zero ceImpl.nosp ceImpl.depth]; exact Nat.zero_le _)
 
-theorem Codecs.dd_xd {k : Nat} (cs : Codecs) : xdLe k cs.dd = true :=
-  xdLe_of_le (by rw [x86_64Depth_zero (Codecs.ddI cs).nosp (Codecs.ddI cs).depth]; exact Nat.zero_le _)
+theorem decodeDecompress_xd {k : Nat} : xdLe k decodeDecompress = true :=
+  xdLe_of_le (by rw [x86_64Depth_zero ddImpl.nosp ddImpl.depth]; exact Nat.zero_le _)
 
 theorem xdLe_seqR_zero {k : Nat} (f : Nat → Prog isa) (a : Nat) : xdLe k (seqR f a 0) = true := rfl
 
@@ -197,16 +188,11 @@ theorem xdLe_seqR_succ {k : Nat} {f : Nat → Prog isa} {a n : Nat} (h₁ : xdLe
     (h₂ : xdLe k (seqR f (a + 1) n) = true) : xdLe k (seqR f a (n + 1)) = true :=
   xdLe_seq h₁ h₂
 
-theorem ce768_xd {k : Nat} (cs : Codecs) : xdLe k (kem768w.L.ce cs) = true := Codecs.ce_xd cs
-theorem dd768_xd {k : Nat} (cs : Codecs) : xdLe k (kem768w.L.dd cs) = true := Codecs.dd_xd cs
+theorem ce1024_xd {k : Nat} : xdLe k compressEncode1024 = true :=
+  xdLe_of_le (by rw [x86_64Depth_zero VG.Proof.MlKem1024.X86_64.ceImpl1024.nosp VG.Proof.MlKem1024.X86_64.ceImpl1024.depth]; exact Nat.zero_le _)
 
-theorem ce1024_xd {k : Nat} : ∀ cs : Codecs, xdLe k (kem1024w.L.ce cs) = true
-  | .base => xdLe_of_le (by rw [show (kem1024w.L.ce .base).x86_64Depth = 0 by decide +kernel]; exact Nat.zero_le _)
-  | .avx2 => xdLe_of_le (by rw [show (kem1024w.L.ce .avx2).x86_64Depth = 0 by decide +kernel]; exact Nat.zero_le _)
-
-theorem dd1024_xd {k : Nat} : ∀ cs : Codecs, xdLe k (kem1024w.L.dd cs) = true
-  | .base => xdLe_of_le (by rw [show (kem1024w.L.dd .base).x86_64Depth = 0 by decide +kernel]; exact Nat.zero_le _)
-  | .avx2 => xdLe_of_le (by rw [show (kem1024w.L.dd .avx2).x86_64Depth = 0 by decide +kernel]; exact Nat.zero_le _)
+theorem dd1024_xd {k : Nat} : xdLe k decodeDecompress1024 = true :=
+  xdLe_of_le (by rw [x86_64Depth_zero VG.Proof.MlKem1024.X86_64.ddImpl1024.nosp VG.Proof.MlKem1024.X86_64.ddImpl1024.depth]; exact Nat.zero_le _)
 
 theorem xdLe_block {k : Nat} (l : List Instr) : xdLe k (.block l) = true := rfl
 
@@ -231,9 +217,8 @@ tactic_template "s4_xd " v:ident : tactic =>
     | with_reducible apply xdLe_callee ($v).arith.sub | with_reducible apply xdLe_callee ($v).arith.cbd
     | with_reducible apply xdLe_callee ($v).arith.cbd16 | with_reducible apply xdLe_callee ($v).arith.dec12
     | with_reducible apply xdLe_callee ($v).arith.enc12
-    | with_reducible apply Codecs.ce_xd _ | with_reducible apply Codecs.dd_xd _
-    | with_reducible apply ce768_xd _ | with_reducible apply dd768_xd _
-    | with_reducible apply ce1024_xd _ | with_reducible apply dd1024_xd _
+    | with_reducible apply compressEncode_xd | with_reducible apply decodeDecompress_xd
+    | with_reducible apply ce1024_xd | with_reducible apply dd1024_xd
     | with_reducible exact xdLe_seqR_zero _ _ | with_reducible apply xdLe_seqR_succ
     | (code_whnf; with_reducible apply xdLe_seq) | (code_whnf; with_reducible apply xdLe_ite)
     | (code_whnf; with_reducible apply xdLe_call) | (code_whnf; with_reducible exact xdLe_block _)))
@@ -618,32 +603,25 @@ theorem wipedTail6 (w len : Nat) (P : Post6) : ∀ vs m m' x, vs.length = 6 →
 
 theorem wiped1024_le (c : Callee4) : wiped1024 c ≤ 49152 := by unfold wiped1024; split <;> decide
 
-theorem scrDec1024_le (M : KMul) : scrDec1024 M ≤ 49152 := by cases M <;> decide
-
-theorem wipedDec1024_le (c : Callee4) : wipedDec1024 c ≤ 49152 := by
-  unfold wipedDec1024; split
-  · exact scrDec1024_le _
-  · decide
+theorem wipedDec1024_le (c : Callee4) : wipedDec1024 c ≤ 49152 := by unfold wipedDec1024; split <;> decide
 
 theorem wipedEnc1024_le (c : Callee4) : wipedEnc1024 c ≤ 49152 := by unfold wipedEnc1024; split <;> decide
 
-/-! ### ML-KEM-768 with the K-PKE functions of AVX-512: what it writes of `scratch` -/
+/-! ### ML-KEM-768: what it writes of `scratch` -/
 
 /-- The bytes of `scratch` that ML-KEM-768's encapsulation and decapsulation
-write with the K-PKE functions of AVX-512. -/
+write with 16-bit polynomials. -/
 abbrev scr768 : Nat := 21504
 
-/-- ML-KEM-768's layout with the K-PKE functions' working space that those
-with AVX-512 need. -/
+/-- ML-KEM-768's layout with the working space that the K-PKE functions need. -/
 abbrev kem768z : Kem16 := { kem768w with L := kem768w.L.withZl 9216 }
 
-theorem kpke768z : KpkeOk kem768z.L .avx512 := KpkeOk.k768z (by decide)
+theorem kpke768z {M : KMul} : KpkeOk kem768z.L M := KpkeOk.k768z (by decide)
 
 theorem kemWf768z : KemWf (narrowL kem768z.L scr768) := by kem_wf
 theorem ec16Wf768z : Encaps16.Ec16Wf (narrowK kem768z scr768) := by kem_wf kemWf768z
 theorem ek16FWf768z : EkF16.Ek16FWf (narrowK kem768z scr768) := by kem_wf ec16Wf768z.toEcWfB
 theorem ek16HWf768z : EkF16.Ek16HWf (narrowK kem768z scr768) := by kem_wf ek16FWf768z
-
 
 theorem ekt16Wf768z : EkF16.EkT16Wf (narrowK kem768z scr768) where
   rT := ekt16Wf768.rT
@@ -666,50 +644,46 @@ theorem djtWf768z : DjF16.DjTWf (narrowK kem768z scr768) where
 /-- What encapsulation hashing the key and decapsulation with the
 implementation `v` write of `scratch`. -/
 def writtenEnc768 (v : Sample4Impl) : List (String × Nat) :=
-  if v.callee.s16.isSome && v.callee.batchH16.isSome && decide (v.callee.mul = .avx512) then [("scratch", scr768)] else []
+  if v.callee.s16.isSome && v.callee.batchH16.isSome then [("scratch", scr768)] else []
 
 theorem encaps_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : State)
     (hs : (Scrubbed.encapsBodyContract X86_64.abi 32).pre s) (he : Exec isa (encaps v.callee) s t s') :
     Sig.writtenWithin (X86_64.abi.withConsts []) Spec.MlKem.encapsSig (writtenEnc768 v) s s' := by
   unfold writtenEnc768
-  match hm : v.callee.s16, hb : v.callee.batchH16, hM : v.callee.mul with
-  | none, _, _ => simp [Sig.writtenWithin]
-  | some _, none, _ => simp [Sig.writtenWithin]
-  | some _, some _, .avx2 => simp [Sig.writtenWithin]
-  | some (m, c), some b, .avx512 =>
+  match hm : v.callee.s16, hb : v.callee.batchH16 with
+  | none, _ => simp [Sig.writtenWithin]
+  | some _, none => simp [Sig.writtenWithin]
+  | some (m, c), some b =>
     have hS := v.s16 m c hm
     have hB := v.batchH16 b hb
-    have hK : KpkeOk kem768z.L v.callee.mul := hM ▸ kpke768z
     simp [Sig.writtenWithin, X86_64.abi, VG.X86_64.argRegs, Abi.withConsts, Spec.MlKem.encapsSig, Sig.words,
       Param.words, ArgWord.bits, Sig.arrays]
     intro i h1 h2
-    exact encapsSel_keep (K := kem768z) (n := scr768) (by decide) v hK ek16HWf768z ekt16Wf768z
+    exact encapsSel_keep (K := kem768z) (n := scr768) (by decide) v kpke768z ek16HWf768z ekt16Wf768z
       (fun h => absurd h (by decide)) hm hb
-      (encapsE_of (P := fun c => ctlOk c = true) (fun h => absurd h (by decide)) (by ek16_ctl v c b hS hB hK))
+      (encapsE_of (P := fun c => ctlOk c = true) (fun h => absurd h (by decide)) (by ek16_ctl v c b hS hB kpke768z))
       (SpSafe.of_all (encapsE_of (P := fun c => c.all (fun i => !isa.writesSp i) = true) (fun h => absurd h (by decide))
-        (by ek16_sp v c b hS hB hK)))
+        (by ek16_sp v c b hS hB kpke768z)))
       (xdLe_spec (encapsE_of (P := fun c => xdLe 32 c = true) (fun h => absurd h (by decide))
-        (by ek16_xd v c b hS hB hK))) (encapsImp768.pre s hs) he h1
+        (by ek16_xd v c b hS hB kpke768z))) (encapsImp768.pre s hs) he h1
       (by simp only [Elem.size] at h2; exact h2)
 
 theorem decaps_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : State)
     (hs : (Scrubbed.decapsBodyContract X86_64.abi 32).pre s) (he : Exec isa (decaps v.callee) s t s') :
     Sig.writtenWithin (X86_64.abi.withConsts []) Proof.MlKem.decapsSig (writtenEnc768 v) s s' := by
   unfold writtenEnc768
-  match hm : v.callee.s16, hb : v.callee.batchH16, hM : v.callee.mul with
-  | none, _, _ => simp [Sig.writtenWithin]
-  | some _, none, _ => simp [Sig.writtenWithin]
-  | some _, some _, .avx2 => simp [Sig.writtenWithin]
-  | some (m, c), some b, .avx512 =>
+  match hm : v.callee.s16, hb : v.callee.batchH16 with
+  | none, _ => simp [Sig.writtenWithin]
+  | some _, none => simp [Sig.writtenWithin]
+  | some (m, c), some b =>
     have hS := v.s16 m c hm
     have hB := v.batchH16 b hb
-    have hK : KpkeOk kem768z.L v.callee.mul := hM ▸ kpke768z
     simp [Sig.writtenWithin, X86_64.abi, VG.X86_64.argRegs, Abi.withConsts, Proof.MlKem.decapsSig, Sig.words,
       Param.words, ArgWord.bits, Sig.arrays]
     intro i h1 h2
-    exact decapsSel_keep (K := kem768z) (n := scr768) (by decide) v hK djHWf768z djtWf768z hm hb
-      (by ek16_ctl v c b hS hB hK) (SpSafe.of_all (by ek16_sp v c b hS hB hK))
-      (xdLe_spec (by ek16_xd v c b hS hB hK)) (decapsImp768.pre s hs) he h1
+    exact decapsSel_keep (K := kem768z) (n := scr768) (by decide) v kpke768z djHWf768z djtWf768z hm hb
+      (by ek16_ctl v c b hS hB kpke768z) (SpSafe.of_all (by ek16_sp v c b hS hB kpke768z))
+      (xdLe_spec (by ek16_xd v c b hS hB kpke768z)) (decapsImp768.pre s hs) he h1
       (by simp only [Elem.size] at h2; exact h2)
 
 theorem wipedEnc768_le (c : Callee4) : wipedEnc768 c ≤ 32768 := by unfold wipedEnc768; split <;> decide
@@ -723,7 +697,7 @@ theorem encaps_tail (v : Sample4Impl) :
     (encaps_written v)
     (tail5_of _ (fun _ _ _ _ _ => by simp [Spec.MlKem.encapsSig, Sig.arrays, Elem.size])
       (by
-        by_cases hc : (v.callee.s16.isSome && v.callee.batchH16.isSome && decide (v.callee.mul = .avx512)) = true <;>
+        by_cases hc : (v.callee.s16.isSome && v.callee.batchH16.isSome) = true <;>
           simp only [wipedEnc768, writtenEnc768, hc, ite_true, ite_false,
             List.mem_singleton, List.not_mem_nil, or_true, or_false, Bool.false_eq_true]))
 

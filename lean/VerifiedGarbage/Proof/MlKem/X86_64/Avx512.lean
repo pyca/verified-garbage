@@ -20,7 +20,7 @@ public import VerifiedGarbage.Proof.MlKem.X86_64.RowY
 public import VerifiedGarbage.Proof.MlKem.X86_64.KgMul16
 import VerifiedGarbage.Proof.MlKem.X86_64.VLay
 import VerifiedGarbage.Proof.MlKem.PolyW
-import VerifiedGarbage.Proof.MlKem.X86_64.AccY
+import VerifiedGarbage.Proof.MlKem.X86_64.KpkeAcc
 import VerifiedGarbage.Proof.MlKem.X86_64.AddSub
 
 -- separate module: a change to the proofs of K-PKE, which import it, does not check the transforms again

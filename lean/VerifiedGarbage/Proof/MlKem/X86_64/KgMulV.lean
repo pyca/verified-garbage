@@ -1,55 +1,19 @@
 module
 
 public import VerifiedGarbage.Proof.MlKem.X86_64.KpkeBodiesY
-meta import VerifiedGarbage.Proof.MlKem.X86_64.KpkeBodiesY
 import VerifiedGarbage.Proof.MlKem.X86_64.Lit
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
-meta import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Lit
-import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
-meta import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
-import VerifiedGarbage.Proof.MlKem.X86_64.DecMulV
-meta import VerifiedGarbage.Proof.MlKem.X86_64.DecMulV
-import VerifiedGarbage.Impl.MlKem.X86_64.Frag
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Framework.CallLay
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.RegSetOrder
-import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.Framework.WriteBytes
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
-import VerifiedGarbage.Proof.Framework.X86_64.Masked
-import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
-import VerifiedGarbage.Proof.Framework.X86_64.Sse
-import VerifiedGarbage.Proof.Framework.X86_64.Words
-import VerifiedGarbage.Proof.MlKem.PolyW
-import VerifiedGarbage.Proof.MlKem.X86_64.FinY
-import VerifiedGarbage.Proof.MlKem.X86_64.EncMulV
-import VerifiedGarbage.Proof.MlKem.X86_64.KpkeAcc
-import VerifiedGarbage.Proof.MlKem.X86_64.RowY
-import VerifiedGarbage.Proof.MlKem.X86_64.VLay42
-import VerifiedGarbage.Proof.MlKem.X86_64.VMxcsr
-import VerifiedGarbage.Proof.MlKem.X86_64.VPack
-import VerifiedGarbage.Proof.MlKem.X86_64.YNttPack
-meta import VerifiedGarbage.Impl.MlKem.X86_64.Frag
-meta import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.PowLit
+meta import VerifiedGarbage.Proof.Framework.PowLit
+import VerifiedGarbage.Proof.MlKem.X86_64.NttR.ZmLit
+meta import VerifiedGarbage.Proof.MlKem.X86_64.NttR.ZmLit
 meta import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Framework.RegSetOrder
-meta import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.Framework.WriteBytes
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
-meta import VerifiedGarbage.Proof.Framework.X86_64.Masked
-meta import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
-meta import VerifiedGarbage.Proof.Framework.X86_64.Sse
-meta import VerifiedGarbage.Proof.Framework.X86_64.Words
-meta import VerifiedGarbage.Proof.MlKem.PolyW
-meta import VerifiedGarbage.Proof.MlKem.X86_64.FinY
-meta import VerifiedGarbage.Proof.MlKem.X86_64.EncMulV
-meta import VerifiedGarbage.Proof.MlKem.X86_64.KpkeAcc
-meta import VerifiedGarbage.Proof.MlKem.X86_64.VLay42
 meta import VerifiedGarbage.Proof.MlKem.X86_64.VMxcsr
-meta import VerifiedGarbage.Proof.MlKem.X86_64.VPack
-meta import VerifiedGarbage.Proof.MlKem.X86_64.YNttPack
 
 /-!
 # ML-KEM on x86-64: `vg_mlkem_keygen_mul`, verified
@@ -69,7 +33,7 @@ namespace KgMul
 
 open EncMul (r14v r14v_shr r14v_sub1 r14v_test r14v_add r14v_sub256 r14v_cmp k_shl10 r14v_init loop_until sx255
   sx256 hiR hi_dis_c hi_dis_c0 hi_dis_tab sub_hi in_vec)
-open DecMul (sub_c sub_c0 sub_v in_c in_c0 in_v dis_cc cov_one sx1024 sx2048)
+open DecMul (sub_c sub_c0 sub_v in_c in_c0 in_v cov_one sx1024)
 
 /-- After the products `0, …, j - 1` of row `i` of `vg_mlkem_keygen_mul`, accumulated, with `r13` and
 `r12` at `Â[i, j]` and `ŝ[j]`. -/
@@ -467,7 +431,6 @@ theorem wp_allS (hk0 : 2 ≤ k) (h9 : s₀.gpr .r9 = BitVec.ofNat 64 k) :
     · simp [addVec, mulMatVec, hM, hEl]
     · rw [hm', tgt_eqG _ hi hM _ _ (by rw [List.length_map, hEl]), hrA i hi]
       exact polyIs_frame hf5 (hmxv (dTC hp :) hi) (ht4 i hi)
-
 
 end
 

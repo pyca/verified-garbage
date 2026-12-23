@@ -43,24 +43,17 @@ structure Kem where
   `pZ`). -/
   pU : Nat
   pZ : Nat
-  /-- The compression and decompression to `d_u` and `d_v`, for the
-  implementations `cs` of `vg_mlkem_compress_encode` and
-  `vg_mlkem_decode_decompress`. -/
-  ceN : Codecs → String
-  ce : Codecs → Prog isa
-  ddN : Codecs → String
-  dd : Codecs → Prog isa
-  /-- The compressions to `d_u` and to `d_v` of `vg_mlkem*_kpke_encrypt`, which
-  runs them in an MXCSR region. -/
-  ceU : Prog isa
-  ceV : Prog isa
+  /-- The compression and decompression to `d_u` and `d_v`: symbols and code. -/
+  ceN : String
+  ce : Prog isa
+  ddN : String
+  dd : Prog isa
   /-- The bytes of `dk` after the key that decapsulation may read: none, or
   the matrix `Â` and its flag (`Spec.MlKem.Params.dkMatrixLen`). The code
   does not depend on it, only the contract its proofs are written against. -/
   dkX : Nat := 0
   /-- The bytes of the K-PKE functions' working space. The code does not depend
-  on it, only the contracts: all of it for the functions with AVX2, of which
-  those with AVX-512 need no more than 9216. -/
+  on it, only the contracts: the K-PKE functions need 9216. -/
   zl : Nat := 20480
 
 namespace Kem
@@ -90,7 +83,7 @@ def oCT : Nat := oP L.pCT
 abbrev aS (i j : Nat) : Ptr := pS (L.pA + L.k * i + j)
 
 /-- `ByteEncode_d(Compress_d(f))` to `out`, for `d = d_u` or `d_v`. -/
-def ceAt (cs : Codecs) (f : Ptr) (d : Nat) (out : Ptr) : Prog isa := ceCall (L.ceN cs) (L.ce cs) f d out
+def ceAt (f : Ptr) (d : Nat) (out : Ptr) : Prog isa := ceCall L.ceN L.ce f d out
 
 /-- `NTT⁻¹(ŝ^⊺ ∘ NTT(u'))` to `w`, for the `k` polynomials `ŝ` from `s` and
 `u'` from `u`, with the working space `z` (4096 bytes):
@@ -118,7 +111,7 @@ def kgMulAt (A : Arith) (t s a e z : Ptr) : Prog isa :=
     (.call ("vg_mlkem_keygen_mul" ++ A.sfx) (keygenMulS A.bodies))
 
 /-- `Decompress_d(ByteDecode_d(b))` to `f`, for `d = d_u` or `d_v`. -/
-def ddAt (cs : Codecs) (b : Ptr) (d : Nat) (f : Ptr) : Prog isa := ddCall (L.ddN cs) (L.dd cs) b d f
+def ddAt (b : Ptr) (d : Nat) (f : Ptr) : Prog isa := ddCall L.ddN L.dd b d f
 
 /-- Entries `e, …, e + n - 1` of `Â` (entry `e = k i + j`), four at a time
 (with `pW` as the working space) and the last `n mod 4` one at a time. -/
@@ -147,11 +140,9 @@ def kem768 : Kem where
   pCT := 26
   pU := 16
   pZ := 21
-  ceN := Codecs.ceN
-  ce := Codecs.ce
-  ddN := Codecs.ddN
-  dd := Codecs.dd
-  ceU := cm10
-  ceV := cm4
+  ceN := "vg_mlkem_compress_encode"
+  ce := compressEncode
+  ddN := "vg_mlkem_decode_decompress"
+  dd := decodeDecompress
 
 end VG.Impl.MlKem.X86_64

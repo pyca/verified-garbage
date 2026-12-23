@@ -108,11 +108,6 @@ theorem in_v (p : Addr) {k j : Nat} (hk : k ≤ 4) (hj : j < k) :
   Offset.contains_base p (by have := Nat.mul_le_mul_left 1024 (show j + 1 ≤ k by omega_using [hj]); rw [Nat.mul_succ] at this; omega_using [hj])
     (by omega_using [hk, hj])
 
-/-- Two of the polynomials at `C`, `C + 1024` and `C + 2048` are disjoint. -/
-theorem dis_cc {C : Addr} {o e : Nat} (h : o + 1024 ≤ e ∨ e + 1024 ≤ o) (ho : o ≤ 2048) (he : e ≤ 2048) :
-    (pR (C + BitVec.ofNat 64 o)).Disjoint (pR (C + BitVec.ofNat 64 e)) :=
-  Offset.disjoint C h (by omega_using [ho]) (by omega_using [he])
-
 /-! ## The loop -/
 
 section
@@ -196,8 +191,6 @@ theorem u_frame {m : Mem} (hf : Frame [pR (wP s₀), cR (cP s₀)] s₀.mem m) {
 end
 
 theorem sx1024 : BitVec.signExtend 64 (1024 : BitVec 32) = BitVec.ofNat 64 1024 := by decide
-theorem sx2048 : BitVec.signExtend 64 (2048 : BitVec 32) = BitVec.ofNat 64 2048 := by decide
-
 theorem slots_bound : ∀ p ∈ KpkeMul.slots, 3072 ≤ p.2 ∧ p.2 + 8 ≤ 3120 := by decide
 
 /-- The saved registers stay in their slots across writes that miss them. -/
@@ -218,10 +211,6 @@ theorem slot_dis_c0 {C : Addr} {d : Nat} (h3 : 3072 ≤ d) (h8 : d + 8 ≤ 3120)
 /-- Covering the regions a piece of code is given. -/
 theorem cov_one {rs : List Region} {R : Region} (hR : R ∈ rs) {a : Addr} {n : Nat} (hc : R.Contains a n) :
     Covers [⟨a, n⟩] rs := Covers.one ⟨R, hR, hc⟩
-
-/-- The code inside the MXCSR region. -/
-abbrev inner (B : Bodies) : Prog isa :=
-  .seq (KpkeMul.start B) (.seq (.loop (KpkeMul.term B) .ne) (.seq (.block [.mov .rdi (.reg .rbp), .mov .rsi (.reg .rbx)]) B.inv))
 
 theorem save_eq : KpkeMul.save = Spill.saveCode .rcx KpkeMul.slots := rfl
 

@@ -629,6 +629,11 @@ theorem mulB_set (s : State) (hs : (mulSetK accSse tabSse).pre s) :
   exact ⟨t, s', he, abiPreserved_of_exec (by rfl) he (gprPreserved_of hk (by decide) hf
     (by simpa using ⟨rA, rC⟩)), hP⟩
 
+/-- Words of the 1024 bytes at `p`, in memory that writes elsewhere kept. -/
+theorem wordAt_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr}
+    (hd : ∀ r ∈ rs, (pR p).Disjoint r) {w : Nat} (hw : w < 512) : wordAt m' p w = wordAt m p w :=
+  hf.readW (r := pR p) (Offset.contains_base p (by omega_arith) (by omega_arith)) hd (by decide)
+
 theorem BodiesOk.sse : BodiesOk .sse accSse tabSse :=
   ⟨nttOB_correct, nttInvB_acc, zeroB_correct, mulAccB_correct,
     fun _ _ => WP.block_nil_iff.mpr ⟨trivial, Frame.refl _ _, Keep.refl _ _⟩,

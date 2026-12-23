@@ -158,29 +158,30 @@ theorem quot_eq {D E r v Q : Nat} (hD : D * E = 65536) (h : D * v + 1664 = 3329 
     · exact ⟨3160 * Q + 62209, by omega⟩
   rw [Nat.mod_mod_of_dvd _ ⟨E, hD.symm⟩, ← Nat.add_mul_mod_self_left _ D (62209 * v), Nat.mul_left_comm, hW, ← hD, Nat.mul_assoc, Nat.add_mul_mod_self_left]
 
-theorem compW_eq {d : Nat} (hd : DS d) {x : BitVec 16} {v : Zq} (hx : x.toNat % 3329 = v.val) (hb : x.toNat < 10000) :
+theorem compW_int {d : Nat} (hd : DS d) {x : BitVec 16} {v : Zq} (hx : x.toInt % 3329 = v.val) (hb : -20000 ≤ x.toInt ∧ x.toInt ≤ 20000) :
     (compW d x).toNat = Spec.MlKem.compress d v := by
   obtain ⟨K, hK, hK', hz⟩ : ∃ K, K = 1664 * 1665 ^ d % 3329 ∧ K ≤ 1250 ∧ BitVec.ofNat 16 (2 ^ d * R % 3329) = zw (Spec.MlKem.ofNat (2 ^ d)) := by
     rcases hd with rfl | rfl | rfl | rfl <;> exact ⟨_, rfl, by decide, by decide⟩
-  have hn : (x + BitVec.ofNat 16 K).toNat = x.toNat + K := by
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
-  have hi : (x + BitVec.ofNat 16 K).toInt = x.toNat + K := by
-    rw [BitVec.toInt_eq_toNat_of_lt (by omega), hn]; rfl
-  have m := mont_rep (y := Spec.MlKem.ofNat (x.toNat + K)) (Spec.MlKem.ofNat (2 ^ d)) (d := x + BitVec.ofNat 16 K) (by
-    rw [hi, show (Spec.MlKem.ofNat (x.toNat + K)).val = (x.toNat + K) % 3329 from rfl]; omega)
+  have hk : (BitVec.ofNat 16 K).toInt = K := by
+    rw [BitVec.toInt_eq_toNat_of_lt (by rw [BitVec.toNat_ofNat]; omega), BitVec.toNat_ofNat]; omega
+  have hi : (x + BitVec.ofNat 16 K).toInt = x.toInt + K := by
+    rw [W.toInt_add16 (by rw [hk]; omega) (by rw [hk]; omega), hk]
+  have m := mont_rep (y := Spec.MlKem.ofNat (v.val + K)) (Spec.MlKem.ofNat (2 ^ d)) (d := x + BitVec.ofNat 16 K) (by
+    rw [hi, show (Spec.MlKem.ofNat (v.val + K)).val = (v.val + K) % 3329 from rfl]; omega)
   have c := cadd_rep m
-  rw [← hz, val_mul, show (Spec.MlKem.ofNat (x.toNat + K)).val = (x.toNat + K) % 3329 from rfl,
-    show (Spec.MlKem.ofNat (2 ^ d)).val = 2 ^ d % 3329 from rfl, show Spec.MlKem.q = 3329 from rfl] at c
+  rw [← hz, val_mul, show (Spec.MlKem.ofNat (v.val + K)).val = (v.val + K) % 3329 from rfl,
+    show (Spec.MlKem.ofNat (2 ^ d)).val = 2 ^ d % 3329 from rfl] at c
+  replace c : _ = 2 ^ d % 3329 * ((v.val + K) % 3329) % 3329 := c
   have hv : Spec.MlKem.compress d v = (2 * (2 ^ d * v.val) + 3329) / (2 * 3329) % 2 ^ d := rfl
   have hl := VG.Proof.MlKem.val_lt v
   rw [hv, compW, ← hK, BitVec.toNat_and]
-  clear hv hz hn hi m
+  clear hv hz hk hi m
   generalize W.caddW _ = y at c ⊢
   have hy : y.toNat < 3329 := by rw [c]; exact Nat.mod_lt _ (by decide)
   rw [BitVec.toNat_mul, BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   generalize y.toNat = r at c hy ⊢
-  generalize v.val = v at hx hl ⊢
-  generalize x.toNat = x at hx c hb
+  clear hx hb
+  generalize v.val = v at c hl ⊢
   rcases hd with rfl | rfl | rfl | rfl
   all_goals
     simp only [Nat.reducePow, Nat.reduceMod, Nat.reduceMul, Nat.reduceSub] at c hK ⊢
@@ -190,11 +191,16 @@ theorem compW_eq {d : Nat} (hd : DS d) {x : BitVec 16} {v : Zq} (hx : x.toNat % 
           | obtain e : r = (2048 * v + 1664) % 3329 := by omega
           | obtain e : r = (16 * v + 1664) % 3329 := by omega
           | obtain e : r = (32 * v + 1664) % 3329 := by omega
-    clear c hx hb
+    clear c
     first | refine (quot_eq (E := 64) (v := v) (Q := (1024 * v + 1664) / 3329) rfl (by omega) hy).trans (congrArg (· % 1024) (by omega))
           | refine (quot_eq (E := 32) (v := v) (Q := (2048 * v + 1664) / 3329) rfl (by omega) hy).trans (congrArg (· % 2048) (by omega))
           | refine (quot_eq (E := 4096) (v := v) (Q := (16 * v + 1664) / 3329) rfl (by omega) hy).trans (congrArg (· % 16) (by omega))
           | refine (quot_eq (E := 2048) (v := v) (Q := (32 * v + 1664) / 3329) rfl (by omega) hy).trans (congrArg (· % 32) (by omega))
+
+theorem compW_eq {d : Nat} (hd : DS d) {x : BitVec 16} {v : Zq} (hx : x.toNat % 3329 = v.val) (hb : x.toNat < 10000) :
+    (compW d x).toNat = Spec.MlKem.compress d v := by
+  have h : x.toInt = x.toNat := BitVec.toInt_eq_toNat_of_lt (by omega)
+  exact compW_int hd (by rw [h]; omega) (by rw [h]; omega)
 
 /-- The rows of `crows`. -/
 abbrev CR (d o : Nat) : Prop := ∀ e < 32, (rowW o e = BitVec.ofNat 16 (1664 * 1665 ^ d % 3329) ∧

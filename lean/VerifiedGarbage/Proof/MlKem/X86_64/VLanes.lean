@@ -335,9 +335,6 @@ def Lanes (x : BitVec 128) (f : Nat → Zq) : Prop := ∀ i < 8, (word x i).toNa
 def LanesR {α : Type} (R : BitVec 16 → α → Prop) (x : BitVec 128) (f : Nat → α) : Prop :=
   ∀ i < 8, R (word x i) (f i)
 
-/-- Transports a relation along an equality of its second argument. -/
-theorem rel_of_eq {α β : Type} {R : α → β → Prop} {a : α} {u v : β} (h : R a u) (e : u = v) : R a v := e ▸ h
-
 /-- The word holds the canonical value of the coefficient. -/
 def canW (w : BitVec 16) (v : Zq) : Prop := w.toNat = v.val
 

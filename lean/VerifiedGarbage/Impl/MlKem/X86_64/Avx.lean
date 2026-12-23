@@ -1,7 +1,6 @@
 module
 public import VerifiedGarbage.TCB.X86_64.Isa
 
-
 /-!
 # ML-KEM on x86-64: SSE2 code as AVX2 code
 
@@ -73,8 +72,5 @@ def toY (is : List Instr) : List Instr := toYAux none is
 /-- Each doubleword of `ymm r` set to `v`, through `rax`. -/
 def yconst (r : XReg) (v : BitVec 32) : List Instr :=
   [.mov32 .rax (.imm v), .vop (.vmovq r .rax), .vop (.vpbroadcastd .l256 r r)]
-
-/-- `q` in the words of `ymm15` and `q⁻¹ mod 2¹⁶` in those of `ymm14`. -/
-def yconsts : List Instr := yconst .xmm15 0x0D010D01 ++ yconst .xmm14 0xF301F301
 
 end VG.Impl.MlKem.X86_64

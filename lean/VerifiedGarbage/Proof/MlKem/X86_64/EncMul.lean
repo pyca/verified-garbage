@@ -27,7 +27,7 @@ namespace VG.Proof.MlKem.X86_64
 
 open VG VG.X86_64 VG.Impl.MlKem.X86_64
 open VG.Spec.MlKem
-open DecMul (sub_c sub_c0 sub_v in_c in_c0 in_v dis_cc cov_one sx1024 sx2048)
+open DecMul (sub_c sub_c0 sub_v in_c in_c0 in_v cov_one sx1024)
 
 /-- `vg_mlkem*_encrypt_mul(u = rdi, a = rsi, t = rdx, y = rcx, scratch = r8)` of rank `k`, with
 `Â` stored at `a` in the region `aR a`, reduced as `aRed` says, as the matrix `aMat`, and `y`
@@ -69,11 +69,6 @@ def encMulRK (k : Nat) : Contract isa where
   pre s := (encMulK k).pre s ∧ s.gpr .r9 = BitVec.ofNat 64 k
   post := (encMulK k).post
   pub := (encMulK k).pub
-
-/-- `encMulKG` with `Â` as `k²` polynomials of `u16`s and `y` as `k`. -/
-abbrev encMulK16 (k : Nat) : Contract isa :=
-  encMulKG k (fun p => ⟨p, 512 * (k * k)⟩) (fun m p => VecReducedW 16 m p (k * k)) (fun m p => matAtW 16 m p k)
-    (fun p => ⟨p, 512 * k⟩) (fun m p => VecReducedW 16 m p k) (fun m p => vecAtW 16 m p k)
 
 namespace EncMul
 
@@ -281,7 +276,6 @@ theorem r14v_cmp {k c : Nat} (hk : k ≤ 4) (hc : c < 256) :
     have := congrArg BitVec.toNat h'
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hc]), show (0 : BitVec 64).toNat = 0 from rfl] at this
     exact h (by omega_using [this])
-
 
 /-! ## The loops -/
 
@@ -905,12 +899,6 @@ theorem invStep_ok {i : Nat} (hi : i < k + 1) {s : State} (hV : VInv R k s₀ i 
     exact R.frame hf2 (fo hi2 (by omega_using [hi1])) (hV.acc i' (by omega_using [hi1]) hi2)
 
 end
-
-/-- The code inside the MXCSR region. -/
-abbrev innerE (B : Bodies) : Prog isa :=
-  .seq (KpkeMul.startE B) (.seq (.loop (KpkeMul.termE B) .ne)
-    (.seq (.block [.mov .r15 (.reg .r14), .shift .shr .r15 16, .alu .add .r15 (.imm 1)])
-      (.loop (KpkeMul.invE B) .ne)))
 
 theorem saveE_eq : KpkeMul.saveE = Spill.saveCode .r8 KpkeMul.slots := rfl
 

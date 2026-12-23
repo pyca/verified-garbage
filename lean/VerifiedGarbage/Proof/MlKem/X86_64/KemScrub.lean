@@ -67,11 +67,8 @@ theorem wipedEnc1024_cases (c : Impl.MlKem.X86_64.Callee4) :
   unfold Impl.MlKem.X86_64.wipedEnc1024; split <;> simp
 
 theorem wipedDec1024_cases (c : Impl.MlKem.X86_64.Callee4) :
-    Impl.MlKem.X86_64.wipedDec1024 c = 26240 ∨ Impl.MlKem.X86_64.wipedDec1024 c = 37376 ∨
-      Impl.MlKem.X86_64.wipedDec1024 c = 49152 := by
-  unfold Impl.MlKem.X86_64.wipedDec1024; split
-  · cases c.mul <;> simp [Impl.MlKem.X86_64.scrDec1024]
-  · simp
+    Impl.MlKem.X86_64.wipedDec1024 c = 26240 ∨ Impl.MlKem.X86_64.wipedDec1024 c = 49152 := by
+  unfold Impl.MlKem.X86_64.wipedDec1024; split <;> simp
 
 theorem wipedEnc768_cases (c : Impl.MlKem.X86_64.Callee4) :
     Impl.MlKem.X86_64.wipedEnc768 c = 21504 ∨ Impl.MlKem.X86_64.wipedEnc768 c = 32768 := by
