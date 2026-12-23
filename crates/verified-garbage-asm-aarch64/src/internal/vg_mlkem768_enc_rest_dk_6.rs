@@ -11,190 +11,668 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_enc_rest_dk_6() {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xf92a877e,0xf92a8b78,0xf92a8f73,0x91000013,0x91000038,0xd2889300
-.inst 0x8b000360,0xd2869301,0x8b010361
-bl {vg_mlkem16_cbd2}
-.inst 0xd2869300,0x8b000360
-bl {vg_mlkem16_ntt}
-.inst 0xd288a800,0x8b000360,0xd2871301,0x8b010361
-bl {vg_mlkem16_cbd2}
-.inst 0xd2871300,0x8b000360
-bl {vg_mlkem16_ntt}
-.inst 0xd288bd00,0x8b000360,0xd2879301,0x8b010361
-bl {vg_mlkem16_cbd2}
-.inst 0xd2879300,0x8b000360
-bl {vg_mlkem16_ntt}
-.inst 0xd288d200,0x8b000360,0xd28e8001,0x8b010361
-bl {vg_mlkem16_cbd2}
-.inst 0xd288e700,0x8b000360,0xd28f0001,0x8b010361
-bl {vg_mlkem16_cbd2}
-.inst 0xd288fc00,0x8b000360,0xd28f8001,0x8b010361
-bl {vg_mlkem16_cbd2}
-.inst 0xd2889300,0x8b000360,0xd281a029,0xd29afb6a,0xf2a0012a,0x4e040d30,0x4e040d51",
-        concat!("adrp x3, ", vg_sym_page!("{VG_MLKEM_GAMMA}")),
-        concat!("add x3, x3, ", vg_sym_pageoff!("{VG_MLKEM_GAMMA}")),
-        r".inst 0xd280020b,0xd280000c
+r#"	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	str x30, [x27, #21768]
+	str x24, [x27, #21776]
+	str x19, [x27, #21784]
+	add x19, x0, #0
+	add x24, x1, #0
+	movz x0, #17560, lsl #0
+	add x0, x27, x0
+	movz x1, #13464, lsl #0
+	add x1, x27, x1
+	bl {vg_mlkem16_cbd2}
+	movz x0, #13464, lsl #0
+	add x0, x27, x0
+	bl {vg_mlkem16_ntt}
+	movz x0, #17728, lsl #0
+	add x0, x27, x0
+	movz x1, #14488, lsl #0
+	add x1, x27, x1
+	bl {vg_mlkem16_cbd2}
+	movz x0, #14488, lsl #0
+	add x0, x27, x0
+	bl {vg_mlkem16_ntt}
+	movz x0, #17896, lsl #0
+	add x0, x27, x0
+	movz x1, #15512, lsl #0
+	add x1, x27, x1
+	bl {vg_mlkem16_cbd2}
+	movz x0, #15512, lsl #0
+	add x0, x27, x0
+	bl {vg_mlkem16_ntt}
+	movz x0, #18064, lsl #0
+	add x0, x27, x0
+	movz x1, #29696, lsl #0
+	add x1, x27, x1
+	bl {vg_mlkem16_cbd2}
+	movz x0, #18232, lsl #0
+	add x0, x27, x0
+	movz x1, #30720, lsl #0
+	add x1, x27, x1
+	bl {vg_mlkem16_cbd2}
+	movz x0, #18400, lsl #0
+	add x0, x27, x0
+	movz x1, #31744, lsl #0
+	add x1, x27, x1
+	bl {vg_mlkem16_cbd2}
+	movz x0, #17560, lsl #0
+	add x0, x27, x0
+	movz x9, #3329, lsl #0
+	movz x10, #55259, lsl #0
+	movk x10, #9, lsl #16
+	dup v16.4s, w9
+	dup v17.4s, w10
+	adrp x3, {VG_MLKEM_GAMMA}
+	add x3, x3, :lo12:{VG_MLKEM_GAMMA}
+	movz x11, #16, lsl #0
+	movz x12, #0, lsl #0
 20:
-.inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e419,0x6f00e41a,0x6f00e41b,0x91138261,0xd2869302
-.inst 0x8b020362,0x8b0c0021,0x8b0c0042,0x3dc00020,0x3dc00421,0x3dc00044,0x3dc00445,0x4e411806
-.inst 0x4e415807,0x4e451893,0x4e455894,0x2e7380d5,0x6e7380d9,0x2e7480f6,0x6e7480fa,0x2e7480d7
-.inst 0x6e7480db,0x2e7380f7,0x6e7380fb,0x912b8261,0xd2871302,0x8b020362,0x8b0c0021,0x8b0c0042
-.inst 0x3dc00020,0x3dc00421,0x3dc00044,0x3dc00445,0x4e411806,0x4e415807,0x4e451893,0x4e455894
-.inst 0x2e7380d5,0x6e7380d9,0x2e7480f6,0x6e7480fa,0x2e7480d7,0x6e7480db,0x2e7380f7,0x6e7380fb
-.inst 0xd2821c01,0x8b010261,0xd2879302,0x8b020362,0x8b0c0021,0x8b0c0042,0x3dc00020,0x3dc00421
-.inst 0x3dc00044,0x3dc00445,0x4e411806,0x4e415807,0x4e451893,0x4e455894,0x2e7380d5,0x6e7380d9
-.inst 0x2e7480f6,0x6e7480fa,0x2e7480d7,0x6e7480db,0x2e7380f7,0x6e7380fb,0x3dc00072,0x3dc0047c
-.inst 0x4eb1b6d8,0x6eb09716,0x4eb296d5,0x4eb1b6b8,0x6eb09715,0x6eb086b8,0x6eb86eb5,0x4eb1b6f8
-.inst 0x6eb09717,0x6eb086f8,0x6eb86ef7,0x4eb1b758,0x6eb0971a,0x4ebc9759,0x4eb1b738,0x6eb09719
-.inst 0x6eb08738,0x6eb86f39,0x4eb1b778,0x6eb0971b,0x6eb08778,0x6eb86f7b,0x4e591aa0,0x4e5b1ae1
-.inst 0x4e413802,0x4e417803,0x3d800002,0x3d800403,0x91008000,0x91008063,0x9100818c,0xd100056b
-cbnz x11, 20b
-.inst 0xd2889300,0x8b000360
-bl {vg_mlkem16_inv_ntt}
-.inst 0xd2889300,0x8b000360,0xd28e8001,0x8b010361,0xd281a029,0x4e020d30,0xd280040b
-21:
-.inst 0x3dc00000,0x3dc00021,0x4e618402,0x6e703c43,0x4e301c63,0x6e638442,0x3d800002,0x91004000
-.inst 0x91004021,0xd100056b
-cbnz x11, 21b
-.inst 0xd2889300,0x8b000360,0xd2891301,0x8b010361,0xd280040a,0x6f00e41d
-22:
-.inst 0x3dc00000,0x4e5d3801,0x4e5d7802,0x3d800021,0x3d800422,0x91004000,0x91008021,0xd100054a
-cbnz x10, 22b
-.inst 0xd2891300,0x8b000360,0xd2800141,0x91000302,0xd2802803
-bl {vg_mlkem_compress_encode}
-.inst 0xd2889300,0x8b000360,0xd281a029,0xd29afb6a,0xf2a0012a,0x4e040d30,0x4e040d51",
-        concat!("adrp x3, ", vg_sym_page!("{VG_MLKEM_GAMMA}")),
-        concat!("add x3, x3, ", vg_sym_pageoff!("{VG_MLKEM_GAMMA}")),
-        r".inst 0xd280020b,0xd280000c
+	movi v21.2d, #0
+	movi v22.2d, #0
+	movi v23.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	add x1, x19, #1248
+	movz x2, #13464, lsl #0
+	add x2, x27, x2
+	add x1, x1, x12
+	add x2, x2, x12
+	ldr q0, [x1, #0]
+	ldr q1, [x1, #16]
+	ldr q4, [x2, #0]
+	ldr q5, [x2, #16]
+	uzp1 v6.8h, v0.8h, v1.8h
+	uzp2 v7.8h, v0.8h, v1.8h
+	uzp1 v19.8h, v4.8h, v5.8h
+	uzp2 v20.8h, v4.8h, v5.8h
+	umlal v21.4s, v6.4h, v19.4h
+	umlal2 v25.4s, v6.8h, v19.8h
+	umlal v22.4s, v7.4h, v20.4h
+	umlal2 v26.4s, v7.8h, v20.8h
+	umlal v23.4s, v6.4h, v20.4h
+	umlal2 v27.4s, v6.8h, v20.8h
+	umlal v23.4s, v7.4h, v19.4h
+	umlal2 v27.4s, v7.8h, v19.8h
+	add x1, x19, #2784
+	movz x2, #14488, lsl #0
+	add x2, x27, x2
+	add x1, x1, x12
+	add x2, x2, x12
+	ldr q0, [x1, #0]
+	ldr q1, [x1, #16]
+	ldr q4, [x2, #0]
+	ldr q5, [x2, #16]
+	uzp1 v6.8h, v0.8h, v1.8h
+	uzp2 v7.8h, v0.8h, v1.8h
+	uzp1 v19.8h, v4.8h, v5.8h
+	uzp2 v20.8h, v4.8h, v5.8h
+	umlal v21.4s, v6.4h, v19.4h
+	umlal2 v25.4s, v6.8h, v19.8h
+	umlal v22.4s, v7.4h, v20.4h
+	umlal2 v26.4s, v7.8h, v20.8h
+	umlal v23.4s, v6.4h, v20.4h
+	umlal2 v27.4s, v6.8h, v20.8h
+	umlal v23.4s, v7.4h, v19.4h
+	umlal2 v27.4s, v7.8h, v19.8h
+	movz x1, #4320, lsl #0
+	add x1, x19, x1
+	movz x2, #15512, lsl #0
+	add x2, x27, x2
+	add x1, x1, x12
+	add x2, x2, x12
+	ldr q0, [x1, #0]
+	ldr q1, [x1, #16]
+	ldr q4, [x2, #0]
+	ldr q5, [x2, #16]
+	uzp1 v6.8h, v0.8h, v1.8h
+	uzp2 v7.8h, v0.8h, v1.8h
+	uzp1 v19.8h, v4.8h, v5.8h
+	uzp2 v20.8h, v4.8h, v5.8h
+	umlal v21.4s, v6.4h, v19.4h
+	umlal2 v25.4s, v6.8h, v19.8h
+	umlal v22.4s, v7.4h, v20.4h
+	umlal2 v26.4s, v7.8h, v20.8h
+	umlal v23.4s, v6.4h, v20.4h
+	umlal2 v27.4s, v6.8h, v20.8h
+	umlal v23.4s, v7.4h, v19.4h
+	umlal2 v27.4s, v7.8h, v19.8h
+	ldr q18, [x3, #0]
+	ldr q28, [x3, #16]
+	sqdmulh v24.4s, v22.4s, v17.4s
+	mls v22.4s, v24.4s, v16.4s
+	mla v21.4s, v22.4s, v18.4s
+	sqdmulh v24.4s, v21.4s, v17.4s
+	mls v21.4s, v24.4s, v16.4s
+	sub v24.4s, v21.4s, v16.4s
+	umin v21.4s, v21.4s, v24.4s
+	sqdmulh v24.4s, v23.4s, v17.4s
+	mls v23.4s, v24.4s, v16.4s
+	sub v24.4s, v23.4s, v16.4s
+	umin v23.4s, v23.4s, v24.4s
+	sqdmulh v24.4s, v26.4s, v17.4s
+	mls v26.4s, v24.4s, v16.4s
+	mla v25.4s, v26.4s, v28.4s
+	sqdmulh v24.4s, v25.4s, v17.4s
+	mls v25.4s, v24.4s, v16.4s
+	sub v24.4s, v25.4s, v16.4s
+	umin v25.4s, v25.4s, v24.4s
+	sqdmulh v24.4s, v27.4s, v17.4s
+	mls v27.4s, v24.4s, v16.4s
+	sub v24.4s, v27.4s, v16.4s
+	umin v27.4s, v27.4s, v24.4s
+	uzp1 v0.8h, v21.8h, v25.8h
+	uzp1 v1.8h, v23.8h, v27.8h
+	zip1 v2.8h, v0.8h, v1.8h
+	zip2 v3.8h, v0.8h, v1.8h
+	str q2, [x0, #0]
+	str q3, [x0, #16]
+	add x0, x0, #32
+	add x3, x3, #32
+	add x12, x12, #32
+	sub x11, x11, #1
+	cbnz x11, 20b
+	movz x0, #17560, lsl #0
+	add x0, x27, x0
+	bl {vg_mlkem16_inv_ntt}
+	movz x0, #17560, lsl #0
+	add x0, x27, x0
+	movz x1, #29696, lsl #0
+	add x1, x27, x1
+	movz x9, #3329, lsl #0
+	dup v16.8h, w9
+	movz x11, #32, lsl #0
+	add x2, x24, #0
+	bl vgp_ce10
+	movz x0, #17560, lsl #0
+	add x0, x27, x0
+	movz x9, #3329, lsl #0
+	movz x10, #55259, lsl #0
+	movk x10, #9, lsl #16
+	dup v16.4s, w9
+	dup v17.4s, w10
+	adrp x3, {VG_MLKEM_GAMMA}
+	add x3, x3, :lo12:{VG_MLKEM_GAMMA}
+	movz x11, #16, lsl #0
+	movz x12, #0, lsl #0
 23:
-.inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e419,0x6f00e41a,0x6f00e41b,0x911b8261,0xd2869302
-.inst 0x8b020362,0x8b0c0021,0x8b0c0042,0x3dc00020,0x3dc00421,0x3dc00044,0x3dc00445,0x4e411806
-.inst 0x4e415807,0x4e451893,0x4e455894,0x2e7380d5,0x6e7380d9,0x2e7480f6,0x6e7480fa,0x2e7480d7
-.inst 0x6e7480db,0x2e7380f7,0x6e7380fb,0x91338261,0xd2871302,0x8b020362,0x8b0c0021,0x8b0c0042
-.inst 0x3dc00020,0x3dc00421,0x3dc00044,0x3dc00445,0x4e411806,0x4e415807,0x4e451893,0x4e455894
-.inst 0x2e7380d5,0x6e7380d9,0x2e7480f6,0x6e7480fa,0x2e7480d7,0x6e7480db,0x2e7380f7,0x6e7380fb
-.inst 0xd2825c01,0x8b010261,0xd2879302,0x8b020362,0x8b0c0021,0x8b0c0042,0x3dc00020,0x3dc00421
-.inst 0x3dc00044,0x3dc00445,0x4e411806,0x4e415807,0x4e451893,0x4e455894,0x2e7380d5,0x6e7380d9
-.inst 0x2e7480f6,0x6e7480fa,0x2e7480d7,0x6e7480db,0x2e7380f7,0x6e7380fb,0x3dc00072,0x3dc0047c
-.inst 0x4eb1b6d8,0x6eb09716,0x4eb296d5,0x4eb1b6b8,0x6eb09715,0x6eb086b8,0x6eb86eb5,0x4eb1b6f8
-.inst 0x6eb09717,0x6eb086f8,0x6eb86ef7,0x4eb1b758,0x6eb0971a,0x4ebc9759,0x4eb1b738,0x6eb09719
-.inst 0x6eb08738,0x6eb86f39,0x4eb1b778,0x6eb0971b,0x6eb08778,0x6eb86f7b,0x4e591aa0,0x4e5b1ae1
-.inst 0x4e413802,0x4e417803,0x3d800002,0x3d800403,0x91008000,0x91008063,0x9100818c,0xd100056b
-cbnz x11, 23b
-.inst 0xd2889300,0x8b000360
-bl {vg_mlkem16_inv_ntt}
-.inst 0xd2889300,0x8b000360,0xd28f0001,0x8b010361,0xd281a029,0x4e020d30,0xd280040b
-24:
-.inst 0x3dc00000,0x3dc00021,0x4e618402,0x6e703c43,0x4e301c63,0x6e638442,0x3d800002,0x91004000
-.inst 0x91004021,0xd100056b
-cbnz x11, 24b
-.inst 0xd2889300,0x8b000360,0xd2891301,0x8b010361,0xd280040a,0x6f00e41d
-25:
-.inst 0x3dc00000,0x4e5d3801,0x4e5d7802,0x3d800021,0x3d800422,0x91004000,0x91008021,0xd100054a
-cbnz x10, 25b
-.inst 0xd2891300,0x8b000360,0xd2800141,0x91050302,0xd2802803
-bl {vg_mlkem_compress_encode}
-.inst 0xd2889300,0x8b000360,0xd281a029,0xd29afb6a,0xf2a0012a,0x4e040d30,0x4e040d51",
-        concat!("adrp x3, ", vg_sym_page!("{VG_MLKEM_GAMMA}")),
-        concat!("add x3, x3, ", vg_sym_pageoff!("{VG_MLKEM_GAMMA}")),
-        r".inst 0xd280020b,0xd280000c
+	movi v21.2d, #0
+	movi v22.2d, #0
+	movi v23.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	add x1, x19, #1760
+	movz x2, #13464, lsl #0
+	add x2, x27, x2
+	add x1, x1, x12
+	add x2, x2, x12
+	ldr q0, [x1, #0]
+	ldr q1, [x1, #16]
+	ldr q4, [x2, #0]
+	ldr q5, [x2, #16]
+	uzp1 v6.8h, v0.8h, v1.8h
+	uzp2 v7.8h, v0.8h, v1.8h
+	uzp1 v19.8h, v4.8h, v5.8h
+	uzp2 v20.8h, v4.8h, v5.8h
+	umlal v21.4s, v6.4h, v19.4h
+	umlal2 v25.4s, v6.8h, v19.8h
+	umlal v22.4s, v7.4h, v20.4h
+	umlal2 v26.4s, v7.8h, v20.8h
+	umlal v23.4s, v6.4h, v20.4h
+	umlal2 v27.4s, v6.8h, v20.8h
+	umlal v23.4s, v7.4h, v19.4h
+	umlal2 v27.4s, v7.8h, v19.8h
+	add x1, x19, #3296
+	movz x2, #14488, lsl #0
+	add x2, x27, x2
+	add x1, x1, x12
+	add x2, x2, x12
+	ldr q0, [x1, #0]
+	ldr q1, [x1, #16]
+	ldr q4, [x2, #0]
+	ldr q5, [x2, #16]
+	uzp1 v6.8h, v0.8h, v1.8h
+	uzp2 v7.8h, v0.8h, v1.8h
+	uzp1 v19.8h, v4.8h, v5.8h
+	uzp2 v20.8h, v4.8h, v5.8h
+	umlal v21.4s, v6.4h, v19.4h
+	umlal2 v25.4s, v6.8h, v19.8h
+	umlal v22.4s, v7.4h, v20.4h
+	umlal2 v26.4s, v7.8h, v20.8h
+	umlal v23.4s, v6.4h, v20.4h
+	umlal2 v27.4s, v6.8h, v20.8h
+	umlal v23.4s, v7.4h, v19.4h
+	umlal2 v27.4s, v7.8h, v19.8h
+	movz x1, #4832, lsl #0
+	add x1, x19, x1
+	movz x2, #15512, lsl #0
+	add x2, x27, x2
+	add x1, x1, x12
+	add x2, x2, x12
+	ldr q0, [x1, #0]
+	ldr q1, [x1, #16]
+	ldr q4, [x2, #0]
+	ldr q5, [x2, #16]
+	uzp1 v6.8h, v0.8h, v1.8h
+	uzp2 v7.8h, v0.8h, v1.8h
+	uzp1 v19.8h, v4.8h, v5.8h
+	uzp2 v20.8h, v4.8h, v5.8h
+	umlal v21.4s, v6.4h, v19.4h
+	umlal2 v25.4s, v6.8h, v19.8h
+	umlal v22.4s, v7.4h, v20.4h
+	umlal2 v26.4s, v7.8h, v20.8h
+	umlal v23.4s, v6.4h, v20.4h
+	umlal2 v27.4s, v6.8h, v20.8h
+	umlal v23.4s, v7.4h, v19.4h
+	umlal2 v27.4s, v7.8h, v19.8h
+	ldr q18, [x3, #0]
+	ldr q28, [x3, #16]
+	sqdmulh v24.4s, v22.4s, v17.4s
+	mls v22.4s, v24.4s, v16.4s
+	mla v21.4s, v22.4s, v18.4s
+	sqdmulh v24.4s, v21.4s, v17.4s
+	mls v21.4s, v24.4s, v16.4s
+	sub v24.4s, v21.4s, v16.4s
+	umin v21.4s, v21.4s, v24.4s
+	sqdmulh v24.4s, v23.4s, v17.4s
+	mls v23.4s, v24.4s, v16.4s
+	sub v24.4s, v23.4s, v16.4s
+	umin v23.4s, v23.4s, v24.4s
+	sqdmulh v24.4s, v26.4s, v17.4s
+	mls v26.4s, v24.4s, v16.4s
+	mla v25.4s, v26.4s, v28.4s
+	sqdmulh v24.4s, v25.4s, v17.4s
+	mls v25.4s, v24.4s, v16.4s
+	sub v24.4s, v25.4s, v16.4s
+	umin v25.4s, v25.4s, v24.4s
+	sqdmulh v24.4s, v27.4s, v17.4s
+	mls v27.4s, v24.4s, v16.4s
+	sub v24.4s, v27.4s, v16.4s
+	umin v27.4s, v27.4s, v24.4s
+	uzp1 v0.8h, v21.8h, v25.8h
+	uzp1 v1.8h, v23.8h, v27.8h
+	zip1 v2.8h, v0.8h, v1.8h
+	zip2 v3.8h, v0.8h, v1.8h
+	str q2, [x0, #0]
+	str q3, [x0, #16]
+	add x0, x0, #32
+	add x3, x3, #32
+	add x12, x12, #32
+	sub x11, x11, #1
+	cbnz x11, 23b
+	movz x0, #17560, lsl #0
+	add x0, x27, x0
+	bl {vg_mlkem16_inv_ntt}
+	movz x0, #17560, lsl #0
+	add x0, x27, x0
+	movz x1, #30720, lsl #0
+	add x1, x27, x1
+	movz x9, #3329, lsl #0
+	dup v16.8h, w9
+	movz x11, #32, lsl #0
+	add x2, x24, #320
+	bl vgp_ce10
+	movz x0, #17560, lsl #0
+	add x0, x27, x0
+	movz x9, #3329, lsl #0
+	movz x10, #55259, lsl #0
+	movk x10, #9, lsl #16
+	dup v16.4s, w9
+	dup v17.4s, w10
+	adrp x3, {VG_MLKEM_GAMMA}
+	add x3, x3, :lo12:{VG_MLKEM_GAMMA}
+	movz x11, #16, lsl #0
+	movz x12, #0, lsl #0
 26:
-.inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e419,0x6f00e41a,0x6f00e41b,0x91238261,0xd2869302
-.inst 0x8b020362,0x8b0c0021,0x8b0c0042,0x3dc00020,0x3dc00421,0x3dc00044,0x3dc00445,0x4e411806
-.inst 0x4e415807,0x4e451893,0x4e455894,0x2e7380d5,0x6e7380d9,0x2e7480f6,0x6e7480fa,0x2e7480d7
-.inst 0x6e7480db,0x2e7380f7,0x6e7380fb,0x913b8261,0xd2871302,0x8b020362,0x8b0c0021,0x8b0c0042
-.inst 0x3dc00020,0x3dc00421,0x3dc00044,0x3dc00445,0x4e411806,0x4e415807,0x4e451893,0x4e455894
-.inst 0x2e7380d5,0x6e7380d9,0x2e7480f6,0x6e7480fa,0x2e7480d7,0x6e7480db,0x2e7380f7,0x6e7380fb
-.inst 0xd2829c01,0x8b010261,0xd2879302,0x8b020362,0x8b0c0021,0x8b0c0042,0x3dc00020,0x3dc00421
-.inst 0x3dc00044,0x3dc00445,0x4e411806,0x4e415807,0x4e451893,0x4e455894,0x2e7380d5,0x6e7380d9
-.inst 0x2e7480f6,0x6e7480fa,0x2e7480d7,0x6e7480db,0x2e7380f7,0x6e7380fb,0x3dc00072,0x3dc0047c
-.inst 0x4eb1b6d8,0x6eb09716,0x4eb296d5,0x4eb1b6b8,0x6eb09715,0x6eb086b8,0x6eb86eb5,0x4eb1b6f8
-.inst 0x6eb09717,0x6eb086f8,0x6eb86ef7,0x4eb1b758,0x6eb0971a,0x4ebc9759,0x4eb1b738,0x6eb09719
-.inst 0x6eb08738,0x6eb86f39,0x4eb1b778,0x6eb0971b,0x6eb08778,0x6eb86f7b,0x4e591aa0,0x4e5b1ae1
-.inst 0x4e413802,0x4e417803,0x3d800002,0x3d800403,0x91008000,0x91008063,0x9100818c,0xd100056b
-cbnz x11, 26b
-.inst 0xd2889300,0x8b000360
-bl {vg_mlkem16_inv_ntt}
-.inst 0xd2889300,0x8b000360,0xd28f8001,0x8b010361,0xd281a029,0x4e020d30,0xd280040b
-27:
-.inst 0x3dc00000,0x3dc00021,0x4e618402,0x6e703c43,0x4e301c63,0x6e638442,0x3d800002,0x91004000
-.inst 0x91004021,0xd100056b
-cbnz x11, 27b
-.inst 0xd2889300,0x8b000360,0xd2891301,0x8b010361,0xd280040a,0x6f00e41d
-28:
-.inst 0x3dc00000,0x4e5d3801,0x4e5d7802,0x3d800021,0x3d800422,0x91004000,0x91008021,0xd100054a
-cbnz x10, 28b
-.inst 0xd2891300,0x8b000360,0xd2800141,0x910a0302,0xd2802803
-bl {vg_mlkem_compress_encode}
-.inst 0x91000260,0xd2821301,0x8b010361,0xd2802009,0xf2bfe049,0xf2c08069,0xf2ffe0a9,0x4e080d30
-.inst 0xd280e0c9,0xf2bfe109,0xf2c14129,0xf2ffe169,0x4e181d30,0xd281ffe9,0x4e040d31,0xd281a029
-.inst 0x4e040d32,0xd280040b
-29:
-.inst 0xf9400009,0xb940080a,0x4e080d20,0x4e181d40,0x4e100001,0x4e311c22,0x6f340423,0x6eb28444
-.inst 0x6ea46c42,0x6eb28464,0x6ea46c63,0x4e833840,0x4e837841,0x4e411800,0x3d800020,0x91003000
-.inst 0x91004021,0xd100056b
-cbnz x11, 29b
-.inst 0x91060260,0xd2829301,0x8b010361,0xd2802009,0xf2bfe049,0xf2c08069,0xf2ffe0a9,0x4e080d30
-.inst 0xd280e0c9,0xf2bfe109,0xf2c14129,0xf2ffe169,0x4e181d30,0xd281ffe9,0x4e040d31,0xd281a029
-.inst 0x4e040d32,0xd280040b
-210:
-.inst 0xf9400009,0xb940080a,0x4e080d20,0x4e181d40,0x4e100001,0x4e311c22,0x6f340423,0x6eb28444
-.inst 0x6ea46c42,0x6eb28464,0x6ea46c63,0x4e833840,0x4e837841,0x4e411800,0x3d800020,0x91003000
-.inst 0x91004021,0xd100056b
-cbnz x11, 210b
-.inst 0x910c0260,0xd2831301,0x8b010361,0xd2802009,0xf2bfe049,0xf2c08069,0xf2ffe0a9,0x4e080d30
-.inst 0xd280e0c9,0xf2bfe109,0xf2c14129,0xf2ffe169,0x4e181d30,0xd281ffe9,0x4e040d31,0xd281a029
-.inst 0x4e040d32,0xd280040b
-211:
-.inst 0xf9400009,0xb940080a,0x4e080d20,0x4e181d40,0x4e100001,0x4e311c22,0x6f340423,0x6eb28444
-.inst 0x6ea46c42,0x6eb28464,0x6ea46c63,0x4e833840,0x4e837841,0x4e411800,0x3d800020,0x91003000
-.inst 0x91004021,0xd100056b
-cbnz x11, 211b
-.inst 0xd2889300,0x8b000360,0xd281a029,0xd29afb6a,0xf2a0012a,0x4e040d30,0x4e040d51",
-        concat!("adrp x3, ", vg_sym_page!("{VG_MLKEM_GAMMA}")),
-        concat!("add x3, x3, ", vg_sym_pageoff!("{VG_MLKEM_GAMMA}")),
-        r".inst 0xd280020b,0xd280000c
+	movi v21.2d, #0
+	movi v22.2d, #0
+	movi v23.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	add x1, x19, #2272
+	movz x2, #13464, lsl #0
+	add x2, x27, x2
+	add x1, x1, x12
+	add x2, x2, x12
+	ldr q0, [x1, #0]
+	ldr q1, [x1, #16]
+	ldr q4, [x2, #0]
+	ldr q5, [x2, #16]
+	uzp1 v6.8h, v0.8h, v1.8h
+	uzp2 v7.8h, v0.8h, v1.8h
+	uzp1 v19.8h, v4.8h, v5.8h
+	uzp2 v20.8h, v4.8h, v5.8h
+	umlal v21.4s, v6.4h, v19.4h
+	umlal2 v25.4s, v6.8h, v19.8h
+	umlal v22.4s, v7.4h, v20.4h
+	umlal2 v26.4s, v7.8h, v20.8h
+	umlal v23.4s, v6.4h, v20.4h
+	umlal2 v27.4s, v6.8h, v20.8h
+	umlal v23.4s, v7.4h, v19.4h
+	umlal2 v27.4s, v7.8h, v19.8h
+	add x1, x19, #3808
+	movz x2, #14488, lsl #0
+	add x2, x27, x2
+	add x1, x1, x12
+	add x2, x2, x12
+	ldr q0, [x1, #0]
+	ldr q1, [x1, #16]
+	ldr q4, [x2, #0]
+	ldr q5, [x2, #16]
+	uzp1 v6.8h, v0.8h, v1.8h
+	uzp2 v7.8h, v0.8h, v1.8h
+	uzp1 v19.8h, v4.8h, v5.8h
+	uzp2 v20.8h, v4.8h, v5.8h
+	umlal v21.4s, v6.4h, v19.4h
+	umlal2 v25.4s, v6.8h, v19.8h
+	umlal v22.4s, v7.4h, v20.4h
+	umlal2 v26.4s, v7.8h, v20.8h
+	umlal v23.4s, v6.4h, v20.4h
+	umlal2 v27.4s, v6.8h, v20.8h
+	umlal v23.4s, v7.4h, v19.4h
+	umlal2 v27.4s, v7.8h, v19.8h
+	movz x1, #5344, lsl #0
+	add x1, x19, x1
+	movz x2, #15512, lsl #0
+	add x2, x27, x2
+	add x1, x1, x12
+	add x2, x2, x12
+	ldr q0, [x1, #0]
+	ldr q1, [x1, #16]
+	ldr q4, [x2, #0]
+	ldr q5, [x2, #16]
+	uzp1 v6.8h, v0.8h, v1.8h
+	uzp2 v7.8h, v0.8h, v1.8h
+	uzp1 v19.8h, v4.8h, v5.8h
+	uzp2 v20.8h, v4.8h, v5.8h
+	umlal v21.4s, v6.4h, v19.4h
+	umlal2 v25.4s, v6.8h, v19.8h
+	umlal v22.4s, v7.4h, v20.4h
+	umlal2 v26.4s, v7.8h, v20.8h
+	umlal v23.4s, v6.4h, v20.4h
+	umlal2 v27.4s, v6.8h, v20.8h
+	umlal v23.4s, v7.4h, v19.4h
+	umlal2 v27.4s, v7.8h, v19.8h
+	ldr q18, [x3, #0]
+	ldr q28, [x3, #16]
+	sqdmulh v24.4s, v22.4s, v17.4s
+	mls v22.4s, v24.4s, v16.4s
+	mla v21.4s, v22.4s, v18.4s
+	sqdmulh v24.4s, v21.4s, v17.4s
+	mls v21.4s, v24.4s, v16.4s
+	sub v24.4s, v21.4s, v16.4s
+	umin v21.4s, v21.4s, v24.4s
+	sqdmulh v24.4s, v23.4s, v17.4s
+	mls v23.4s, v24.4s, v16.4s
+	sub v24.4s, v23.4s, v16.4s
+	umin v23.4s, v23.4s, v24.4s
+	sqdmulh v24.4s, v26.4s, v17.4s
+	mls v26.4s, v24.4s, v16.4s
+	mla v25.4s, v26.4s, v28.4s
+	sqdmulh v24.4s, v25.4s, v17.4s
+	mls v25.4s, v24.4s, v16.4s
+	sub v24.4s, v25.4s, v16.4s
+	umin v25.4s, v25.4s, v24.4s
+	sqdmulh v24.4s, v27.4s, v17.4s
+	mls v27.4s, v24.4s, v16.4s
+	sub v24.4s, v27.4s, v16.4s
+	umin v27.4s, v27.4s, v24.4s
+	uzp1 v0.8h, v21.8h, v25.8h
+	uzp1 v1.8h, v23.8h, v27.8h
+	zip1 v2.8h, v0.8h, v1.8h
+	zip2 v3.8h, v0.8h, v1.8h
+	str q2, [x0, #0]
+	str q3, [x0, #16]
+	add x0, x0, #32
+	add x3, x3, #32
+	add x12, x12, #32
+	sub x11, x11, #1
+	cbnz x11, 26b
+	movz x0, #17560, lsl #0
+	add x0, x27, x0
+	bl {vg_mlkem16_inv_ntt}
+	movz x0, #17560, lsl #0
+	add x0, x27, x0
+	movz x1, #31744, lsl #0
+	add x1, x27, x1
+	movz x9, #3329, lsl #0
+	dup v16.8h, w9
+	movz x11, #32, lsl #0
+	add x2, x24, #640
+	bl vgp_ce10
+	add x0, x19, #0
+	movz x1, #4248, lsl #0
+	add x1, x27, x1
+	movz x9, #256, lsl #0
+	movk x9, #65282, lsl #16
+	movk x9, #1027, lsl #32
+	movk x9, #65285, lsl #48
+	dup v16.2d, x9
+	movz x9, #1798, lsl #0
+	movk x9, #65288, lsl #16
+	movk x9, #2569, lsl #32
+	movk x9, #65291, lsl #48
+	mov v16.d[1], x9
+	movz x9, #4095, lsl #0
+	dup v17.4s, w9
+	movz x9, #3329, lsl #0
+	dup v18.4s, w9
+	movz x11, #32, lsl #0
+	bl vgp_dec12
+	add x0, x19, #384
+	movz x1, #5272, lsl #0
+	add x1, x27, x1
+	movz x9, #256, lsl #0
+	movk x9, #65282, lsl #16
+	movk x9, #1027, lsl #32
+	movk x9, #65285, lsl #48
+	dup v16.2d, x9
+	movz x9, #1798, lsl #0
+	movk x9, #65288, lsl #16
+	movk x9, #2569, lsl #32
+	movk x9, #65291, lsl #48
+	mov v16.d[1], x9
+	movz x9, #4095, lsl #0
+	dup v17.4s, w9
+	movz x9, #3329, lsl #0
+	dup v18.4s, w9
+	movz x11, #32, lsl #0
+	bl vgp_dec12
+	add x0, x19, #768
+	movz x1, #6296, lsl #0
+	add x1, x27, x1
+	movz x9, #256, lsl #0
+	movk x9, #65282, lsl #16
+	movk x9, #1027, lsl #32
+	movk x9, #65285, lsl #48
+	dup v16.2d, x9
+	movz x9, #1798, lsl #0
+	movk x9, #65288, lsl #16
+	movk x9, #2569, lsl #32
+	movk x9, #65291, lsl #48
+	mov v16.d[1], x9
+	movz x9, #4095, lsl #0
+	dup v17.4s, w9
+	movz x9, #3329, lsl #0
+	dup v18.4s, w9
+	movz x11, #32, lsl #0
+	bl vgp_dec12
+	movz x0, #17560, lsl #0
+	add x0, x27, x0
+	movz x9, #3329, lsl #0
+	movz x10, #55259, lsl #0
+	movk x10, #9, lsl #16
+	dup v16.4s, w9
+	dup v17.4s, w10
+	adrp x3, {VG_MLKEM_GAMMA}
+	add x3, x3, :lo12:{VG_MLKEM_GAMMA}
+	movz x11, #16, lsl #0
+	movz x12, #0, lsl #0
 212:
-.inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e419,0x6f00e41a,0x6f00e41b,0xd2821301,0x8b010361
-.inst 0xd2869302,0x8b020362,0x8b0c0021,0x8b0c0042,0x3dc00020,0x3dc00421,0x3dc00044,0x3dc00445
-.inst 0x4e411806,0x4e415807,0x4e451893,0x4e455894,0x2e7380d5,0x6e7380d9,0x2e7480f6,0x6e7480fa
-.inst 0x2e7480d7,0x6e7480db,0x2e7380f7,0x6e7380fb,0xd2829301,0x8b010361,0xd2871302,0x8b020362
-.inst 0x8b0c0021,0x8b0c0042,0x3dc00020,0x3dc00421,0x3dc00044,0x3dc00445,0x4e411806,0x4e415807
-.inst 0x4e451893,0x4e455894,0x2e7380d5,0x6e7380d9,0x2e7480f6,0x6e7480fa,0x2e7480d7,0x6e7480db
-.inst 0x2e7380f7,0x6e7380fb,0xd2831301,0x8b010361,0xd2879302,0x8b020362,0x8b0c0021,0x8b0c0042
-.inst 0x3dc00020,0x3dc00421,0x3dc00044,0x3dc00445,0x4e411806,0x4e415807,0x4e451893,0x4e455894
-.inst 0x2e7380d5,0x6e7380d9,0x2e7480f6,0x6e7480fa,0x2e7480d7,0x6e7480db,0x2e7380f7,0x6e7380fb
-.inst 0x3dc00072,0x3dc0047c,0x4eb1b6d8,0x6eb09716,0x4eb296d5,0x4eb1b6b8,0x6eb09715,0x6eb086b8
-.inst 0x6eb86eb5,0x4eb1b6f8,0x6eb09717,0x6eb086f8,0x6eb86ef7,0x4eb1b758,0x6eb0971a,0x4ebc9759
-.inst 0x4eb1b738,0x6eb09719,0x6eb08738,0x6eb86f39,0x4eb1b778,0x6eb0971b,0x6eb08778,0x6eb86f7b
-.inst 0x4e591aa0,0x4e5b1ae1,0x4e413802,0x4e417803,0x3d800002,0x3d800403,0x91008000,0x91008063
-.inst 0x9100818c,0xd100056b
-cbnz x11, 212b
-.inst 0xd2889300,0x8b000360
-bl {vg_mlkem16_inv_ntt}
-.inst 0xd2889300,0x8b000360,0xd2881301,0x8b010361,0xd281a029,0x4e020d30,0xd280040b
+	movi v21.2d, #0
+	movi v22.2d, #0
+	movi v23.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	movz x1, #4248, lsl #0
+	add x1, x27, x1
+	movz x2, #13464, lsl #0
+	add x2, x27, x2
+	add x1, x1, x12
+	add x2, x2, x12
+	ldr q0, [x1, #0]
+	ldr q1, [x1, #16]
+	ldr q4, [x2, #0]
+	ldr q5, [x2, #16]
+	uzp1 v6.8h, v0.8h, v1.8h
+	uzp2 v7.8h, v0.8h, v1.8h
+	uzp1 v19.8h, v4.8h, v5.8h
+	uzp2 v20.8h, v4.8h, v5.8h
+	umlal v21.4s, v6.4h, v19.4h
+	umlal2 v25.4s, v6.8h, v19.8h
+	umlal v22.4s, v7.4h, v20.4h
+	umlal2 v26.4s, v7.8h, v20.8h
+	umlal v23.4s, v6.4h, v20.4h
+	umlal2 v27.4s, v6.8h, v20.8h
+	umlal v23.4s, v7.4h, v19.4h
+	umlal2 v27.4s, v7.8h, v19.8h
+	movz x1, #5272, lsl #0
+	add x1, x27, x1
+	movz x2, #14488, lsl #0
+	add x2, x27, x2
+	add x1, x1, x12
+	add x2, x2, x12
+	ldr q0, [x1, #0]
+	ldr q1, [x1, #16]
+	ldr q4, [x2, #0]
+	ldr q5, [x2, #16]
+	uzp1 v6.8h, v0.8h, v1.8h
+	uzp2 v7.8h, v0.8h, v1.8h
+	uzp1 v19.8h, v4.8h, v5.8h
+	uzp2 v20.8h, v4.8h, v5.8h
+	umlal v21.4s, v6.4h, v19.4h
+	umlal2 v25.4s, v6.8h, v19.8h
+	umlal v22.4s, v7.4h, v20.4h
+	umlal2 v26.4s, v7.8h, v20.8h
+	umlal v23.4s, v6.4h, v20.4h
+	umlal2 v27.4s, v6.8h, v20.8h
+	umlal v23.4s, v7.4h, v19.4h
+	umlal2 v27.4s, v7.8h, v19.8h
+	movz x1, #6296, lsl #0
+	add x1, x27, x1
+	movz x2, #15512, lsl #0
+	add x2, x27, x2
+	add x1, x1, x12
+	add x2, x2, x12
+	ldr q0, [x1, #0]
+	ldr q1, [x1, #16]
+	ldr q4, [x2, #0]
+	ldr q5, [x2, #16]
+	uzp1 v6.8h, v0.8h, v1.8h
+	uzp2 v7.8h, v0.8h, v1.8h
+	uzp1 v19.8h, v4.8h, v5.8h
+	uzp2 v20.8h, v4.8h, v5.8h
+	umlal v21.4s, v6.4h, v19.4h
+	umlal2 v25.4s, v6.8h, v19.8h
+	umlal v22.4s, v7.4h, v20.4h
+	umlal2 v26.4s, v7.8h, v20.8h
+	umlal v23.4s, v6.4h, v20.4h
+	umlal2 v27.4s, v6.8h, v20.8h
+	umlal v23.4s, v7.4h, v19.4h
+	umlal2 v27.4s, v7.8h, v19.8h
+	ldr q18, [x3, #0]
+	ldr q28, [x3, #16]
+	sqdmulh v24.4s, v22.4s, v17.4s
+	mls v22.4s, v24.4s, v16.4s
+	mla v21.4s, v22.4s, v18.4s
+	sqdmulh v24.4s, v21.4s, v17.4s
+	mls v21.4s, v24.4s, v16.4s
+	sub v24.4s, v21.4s, v16.4s
+	umin v21.4s, v21.4s, v24.4s
+	sqdmulh v24.4s, v23.4s, v17.4s
+	mls v23.4s, v24.4s, v16.4s
+	sub v24.4s, v23.4s, v16.4s
+	umin v23.4s, v23.4s, v24.4s
+	sqdmulh v24.4s, v26.4s, v17.4s
+	mls v26.4s, v24.4s, v16.4s
+	mla v25.4s, v26.4s, v28.4s
+	sqdmulh v24.4s, v25.4s, v17.4s
+	mls v25.4s, v24.4s, v16.4s
+	sub v24.4s, v25.4s, v16.4s
+	umin v25.4s, v25.4s, v24.4s
+	sqdmulh v24.4s, v27.4s, v17.4s
+	mls v27.4s, v24.4s, v16.4s
+	sub v24.4s, v27.4s, v16.4s
+	umin v27.4s, v27.4s, v24.4s
+	uzp1 v0.8h, v21.8h, v25.8h
+	uzp1 v1.8h, v23.8h, v27.8h
+	zip1 v2.8h, v0.8h, v1.8h
+	zip2 v3.8h, v0.8h, v1.8h
+	str q2, [x0, #0]
+	str q3, [x0, #16]
+	add x0, x0, #32
+	add x3, x3, #32
+	add x12, x12, #32
+	sub x11, x11, #1
+	cbnz x11, 212b
+	movz x0, #17560, lsl #0
+	add x0, x27, x0
+	bl {vg_mlkem16_inv_ntt}
+	movz x0, #17560, lsl #0
+	add x0, x27, x0
+	movz x1, #16536, lsl #0
+	add x1, x27, x1
+	movz x9, #3329, lsl #0
+	dup v16.8h, w9
+	movz x11, #32, lsl #0
 213:
-.inst 0x3dc00000,0x3dc00021,0x4e618402,0x6e703c43,0x4e301c63,0x6e638442,0x3d800002,0x91004000
-.inst 0x91004021,0xd100056b
-cbnz x11, 213b
-.inst 0xd2889300,0x8b000360,0xd2891301,0x8b010361,0xd280040a,0x6f00e41d
-214:
-.inst 0x3dc00000,0x4e5d3801,0x4e5d7802,0x3d800021,0x3d800422,0x91004000,0x91008021,0xd100054a
-cbnz x10, 214b
-.inst 0x910e4360,0xd2800401,0xd2800022,0xd2881303,0x8b030363
-bl {vg_mlkem_decode_decompress}
-.inst 0xd2891300,0x8b000360,0xd2881301,0x8b010361
-bl {vg_mlkem_add}
-.inst 0xd2891300,0x8b000360,0xd2800081,0x910f0302,0xd2801003
-bl {vg_mlkem_compress_encode}
-.inst 0xf96a877e,0xf96a8b78,0xf96a8f73,0xa8c17bfd,0xd65f03c0
-.p2align 6",
+	ldr q0, [x0, #0]
+	ldr q1, [x1, #0]
+	add v2.8h, v0.8h, v1.8h
+	cmhs v3.8h, v2.8h, v16.8h
+	and v3.16b, v3.16b, v16.16b
+	sub v2.8h, v2.8h, v3.8h
+	str q2, [x0, #0]
+	add x0, x0, #16
+	add x1, x1, #16
+	sub x11, x11, #1
+	cbnz x11, 213b
+	movz x0, #17560, lsl #0
+	add x0, x27, x0
+	movz x1, #18584, lsl #0
+	add x1, x27, x1
+	movz x10, #32, lsl #0
+	movi v29.2d, #0
+
+	add x0, x27, #912
+	movz x1, #32, lsl #0
+	movz x2, #1, lsl #0
+	movz x3, #16536, lsl #0
+	add x3, x27, x3
+	movz x1, #18584, lsl #0
+	add x1, x27, x1
+	bl vgp_dd1
+	movz x0, #17560, lsl #0
+	add x0, x27, x0
+	movz x1, #18584, lsl #0
+	add x1, x27, x1
+	add x2, x24, #960
+	bl vgp_ce4
+	ldr x30, [x27, #21768]
+	ldr x24, [x27, #21776]
+	ldr x19, [x27, #21784]
+	ldp x29, x30, [sp], #16
+	ret
+	.p2align 6
+"#,
         vg_mlkem16_cbd2 = sym crate::mlkem1024::vg_mlkem16_cbd2::vg_mlkem16_cbd2,
         vg_mlkem16_ntt = sym crate::mlkem1024::vg_mlkem16_ntt::vg_mlkem16_ntt,
         vg_mlkem16_inv_ntt = sym crate::mlkem1024::vg_mlkem16_inv_ntt::vg_mlkem16_inv_ntt,
-        vg_mlkem_compress_encode = sym crate::mlkem1024::vg_mlkem_compress_encode::vg_mlkem_compress_encode,
-        vg_mlkem_decode_decompress = sym crate::mlkem1024::vg_mlkem_decode_decompress::vg_mlkem_decode_decompress,
-        vg_mlkem_add = sym crate::mlkem1024::vg_mlkem_add::vg_mlkem_add,
         VG_MLKEM_GAMMA = sym crate::consts::VG_MLKEM_GAMMA,
-    )
+)
 }
