@@ -131,10 +131,10 @@ theorem hdS_ent {t : State} {base : Addr} (hdi : t.gpr .rdi = base) {q l : Nat} 
 def eWP : List (Nat × Nat) := w4 1152 ++ w4 1280 ++ w4 1160 ++ w4 1288
 
 /-- The entry: the words of `x` at `a` and `y` at `a + 48` as elements in lanes 0 and 1 of place 68. -/
-theorem entryP_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hz : 1408 ≤ size) {a : Nat}
-    (ha : a + 96 ≤ size) (ha' : a + 96 ≤ 1152 ∨ 1408 ≤ a) :
-    WP isa (.block (entryP a)) s fun t => (HdS U 0 8 t ⟨68, 0, 1, 0⟩ (Fin.ofNat Spec.P384.p (wordsVal s.mem base a 6)) ∧
-      HdS U 0 8 t ⟨68, 1, 1, 0⟩ (Fin.ofNat Spec.P384.p (wordsVal s.mem base (a + 48) 6)) ∧ Unch base eWP s.mem t.mem) ∧
+theorem entryP_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hz : 1408 ≤ size) {a b : Nat}
+    (ha : a + 48 ≤ size) (ha' : a + 48 ≤ 1152 ∨ 1408 ≤ a) (hb : b + 48 ≤ size) (hb' : b + 48 ≤ 1152 ∨ 1408 ≤ b) :
+    WP isa (.block (entryP a b)) s fun t => (HdS U 0 8 t ⟨68, 0, 1, 0⟩ (Fin.ofNat Spec.P384.p (wordsVal s.mem base a 6)) ∧
+      HdS U 0 8 t ⟨68, 1, 1, 0⟩ (Fin.ofNat Spec.P384.p (wordsVal s.mem base b 6)) ∧ Unch base eWP s.mem t.mem) ∧
       KeepRegs [.rax, .rcx, .rdx, .r8, .r9] s t := by
   have hn := hs.nowrap
   refine wpk _ ?_ rfl
@@ -144,12 +144,12 @@ theorem entryP_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
           Unch base (w4 o) t.mem u.mem ∧ u.gpr .r9 = BitVec.ofNat 64 (2 ^ 48 - 1) ∧ Scr u base size from
         ⟨h, hu, h9, ht.of_keepRegs k (by decide)⟩
   have kw {m m' : Mem} {W : List (Nat × Nat)} (h : Unch base W m m') (hW : ∀ w ∈ W, 1152 ≤ w.1 ∧ w.1 + w.2 ≤ 1408)
-      (d : Nat) (hd : a ≤ d ∧ d + 8 ≤ a + 96) :
+      (d : Nat) (hd : d + 8 ≤ size ∧ (d + 8 ≤ 1152 ∨ 1408 ≤ d)) :
       word m' base d = word m base d := h.word (fun w hw => by have := hW w hw; omega) (by omega)
   have kl {m m' : Mem} {o : Nat} (h : Unch base (w4 o) m m') (d : Nat) (hd : d + 8 ≤ size)
       (hW : ∀ w ∈ w4 o, d + 8 ≤ w.1 ∨ w.1 + w.2 ≤ d) : word m' base d = word m base d := h.word hW (by omega)
-  have e0 : entryP a = [.mov .r9 (.imm (-1)), .shift .shr .r9 16] ++ (VG.Impl.Fe48.X86_64.P384.split3 a 1152 ++
-      (VG.Impl.Fe48.X86_64.P384.split3 (a + 24) 1280 ++ (VG.Impl.Fe48.X86_64.P384.split3 (a + 48) 1160 ++ VG.Impl.Fe48.X86_64.P384.split3 (a + 72) 1288))) := by
+  have e0 : entryP a b = [.mov .r9 (.imm (-1)), .shift .shr .r9 16] ++ (VG.Impl.Fe48.X86_64.P384.split3 a 1152 ++
+      (VG.Impl.Fe48.X86_64.P384.split3 (a + 24) 1280 ++ (VG.Impl.Fe48.X86_64.P384.split3 b 1160 ++ VG.Impl.Fe48.X86_64.P384.split3 (b + 24) 1288))) := by
     simp only [entryP, List.append_assoc]
   rw [e0, WP.block_append_iff]
   have hd : WP isa (.block [.mov .r9 (.imm (-1)), .shift .shr .r9 16]) s fun t =>
@@ -163,8 +163,8 @@ theorem entryP_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
   rw [WP.block_append_iff]
   refine WP.mono (sp h1 h9 (a + 24) 1280 (by omega) (by omega)) fun t₂ ⟨l2, u2, h9, h2⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (sp h2 h9 (a + 48) 1160 (by omega) (by omega)) fun t₃ ⟨l3, u3, h9, h3⟩ => ?_
-  refine WP.mono (sp h3 h9 (a + 72) 1288 (by omega) (by omega)) fun t₄ ⟨l4, u4, h9, h4⟩ => ?_
+  refine WP.mono (sp h2 h9 b 1160 (by omega) (by omega)) fun t₃ ⟨l3, u3, h9, h3⟩ => ?_
+  refine WP.mono (sp h3 h9 (b + 24) 1288 (by omega) (by omega)) fun t₄ ⟨l4, u4, h9, h4⟩ => ?_
   have U1 := u1; have U2 := u1.trans u2; have U3 := U2.trans u3
   rw [hm] at U1 U2 U3 l1
   refine ⟨hdS_ent h4.rdi (q := 68) (l := 0) (by decide) (fun i hi => ?_) (fun i hi => ?_),

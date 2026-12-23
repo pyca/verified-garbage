@@ -63,9 +63,9 @@ def cHi : List Instr := setConst 64 3520 (wordsNum hiW 64)
 
 def cExit : List Instr := setConst 32 4096 (wordsNum exW 32)
 
-/-- The point's words `x` at `a` and `y` at `a + 48` as limbs into lanes 0 and 1 of place 68 (`r9 = 2^48 - 1`). -/
-def entryP (a : Nat) : List Instr :=
+/-- The point's words `x` at `a` and `y` at `b` as limbs into lanes 0 and 1 of place 68 (`r9 = 2^48 - 1`). -/
+def entryP (a b : Nat) : List Instr :=
   [.mov .r9 (.imm (-1)), .shift .shr .r9 16] ++ P384.split3 a 1152 ++ P384.split3 (a + 24) 1280 ++
-    P384.split3 (a + 48) 1160 ++ P384.split3 (a + 72) 1288
+    P384.split3 b 1160 ++ P384.split3 (b + 24) 1288
 
 end VG.Impl.Fe48.X86_64.P384Ecdh
