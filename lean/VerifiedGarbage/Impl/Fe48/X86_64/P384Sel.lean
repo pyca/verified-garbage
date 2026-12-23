@@ -41,3 +41,40 @@ def selSign (pb mk : Nat) : List Instr :=
   [.movzx8 .rax (at_ .rdi (mk + 7)), .kmovwK .k1 .rax] ++
   (List.range 8).map fun r => .vpblendmq (vreg r) .k1 (vreg (9 + r)) (vreg r)
 
+
+/-! ## The digits' masks
+
+Column `c < 24` of part `j < 4` has the four bits `w` of `W` at `1 + 96 j + 4 c` (`W = m + 2^384 - 1`, its bits one
+byte each in a table at `wb`): its sign is `w`'s top bit (set for a positive digit) and its entry
+`(w xor (sign ? 0 : 7)) & 7`. For column group `v < 6` (columns `4 v + l`, `l < 4`) and part `j`, the word at
+`mk + 32 v + 8 j` holds in byte `i - 1` (`1 ≤ i < 8`) the mask of the columns whose entry is `i` and in byte 7 that of
+the positive ones: lane `l`'s entry `e` sets bit `8 e + l` of a word, which shifted right by a byte leaves the masks. -/
+
+/-- `[rdi + rbx + d]`: a byte of the table of bits, `rbx = 16 v`. -/
+def bAt (d : Nat) : MemOp := { base := .rdi, index := some .rbx, disp := d }
+
+/-- Lane `l` of a part, its bits at `d` (`d + 16 v`): bit `8 e + l` into `rax`, the sign at bit `56 + l` of `r11`
+(`r10 = 1`). -/
+def digLane (d l : Nat) : List Instr :=
+  [.movzx8 .rcx (bAt (d + 3)), .movzx8 .rdx (bAt d), .movzx8 .r8 (bAt (d + 1)),
+   .lea .rdx { base := .rdx, index := some .r8, scale := 2 }, .movzx8 .r8 (bAt (d + 2)),
+   .lea .rdx { base := .rdx, index := some .r8, scale := 4 },
+   .lea .r8 { base := .rcx, disp := -1 }, .alu .and .r8 (.imm 7), .alu .xor .rdx (.reg .r8),
+   .shift .shl .rdx 3, .alu .or .rdx (.imm (BitVec.ofNat 32 l)),
+   .shiftx .shlx .r9 .r10 .rdx, .alu .or .rax (.reg .r9), .shift .shl .rcx (56 + l), .alu .or .r11 (.reg .rcx)]
+
+/-- Part `j`'s word of group `v` (`rbx = 16 v`): its four lanes, then the word to `mk + 32 v + 8 j`. -/
+def digPart (wb mk j : Nat) : List Instr :=
+  [.alu32 .xor .rax (.reg .rax), .alu32 .xor .r11 (.reg .r11)] ++
+  ((List.range 4).flatMap fun l => digLane (wb + 1 + 96 * j + 4 * l) l) ++
+  [.shift .shr .rax 8, .alu .or .rax (.reg .r11),
+   .store { base := .rdi, index := some .rbx, scale := 2, disp := mk + 8 * j } .rax]
+
+/-- One group: its four parts' words, then `rbx` to the next. -/
+def digBody (wb mk : Nat) : List Instr :=
+  ((List.range 4).flatMap fun j => digPart wb mk j) ++
+  [.alu .add .rbx (.imm 16), .alu .cmp .rbx (.imm 96)]
+
+/-- Every group's masks. -/
+def digits (wb mk : Nat) : Prog isa :=
+  .seq (.block [.alu32 .xor .rbx (.reg .rbx), .mov32 .r10 (.imm 1)]) (.loop (.block (digBody wb mk)) .ne)
