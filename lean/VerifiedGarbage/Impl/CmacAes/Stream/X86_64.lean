@@ -27,7 +27,7 @@ called, and `[2176, 2224)` our caller's callee-saved registers.
 * `init` expands the key into the state, derives the subkeys after it and
   zeroes the chaining value, keeping the state (`rbx`), the scratch buffer
   (`rbp`) and the rounds (`r12`) across the calls.
-* `absorb` keeps the state (`rbx`), the rounds (`rbp`), the data left
+* `absorb` keeps the state (`rbx`), the rounds (`r12`), the data left
   (`r13`, `r14` bytes) and the scratch buffer (`r15`) across the calls.
   With `h` bytes held back (`count` modulo 16, but 16 for a multiple of 16
   and 0 for the empty message), it copies `f = min(len, 16 - h)` bytes
@@ -72,27 +72,27 @@ def sOff : Nat := 2176
 
 /-! ## `vg_cmac_aes_init` -/
 
-def initSaved : List (Reg × Nat) := [(.rbx, sOff), (.rbp, sOff + 8), (.r12, sOff + 16)]
+def initSaved : List (Reg × Nat) := [(.rbx, sOff), (.r13, sOff + 8), (.r12, sOff + 16)]
 
 /-- Saves the registers, keeps the state in `rbx`, the scratch buffer in
-`rbp` and the rounds (`key_len / 4 + 6`) in `r12`, and sets up the arguments
+`r13` and the rounds (`key_len / 4 + 6`) in `r12`, and sets up the arguments
 of `vg_aes_expand_key_scratch(key = rdi, key_len = rsi, schedule = rdx, scratch = rcx)`
 (`ekCall` makes `rcx` its working space). -/
 def initPre : List Instr :=
   initSaved.map (fun (r, d) => .store (at_ .rcx d) r) ++
-  [.mov .rbx (.reg .rdi), .mov .rbp (.reg .rcx), .mov .r12 (.reg .rdx), .shift .shr .r12 2,
+  [.mov .rbx (.reg .rdi), .mov .r13 (.reg .rcx), .mov .r12 (.reg .rdx), .shift .shr .r12 2,
    .alu .add .r12 (.imm 6), .mov .rdi (.reg .rsi), .mov .rsi (.reg .rdx), .mov .rdx (.reg .rbx)]
 
 /-- The arguments of `vg_cmac_aes_subkeys(schedule = rdi, rounds = rsi, subkeys = rdx, scratch = rcx)`. -/
 def initMid : List Instr :=
   [.mov .rdi (.reg .rbx), .mov .rsi (.reg .r12), .mov .rdx (.reg .rbx), .alu .add .rdx (.imm 240),
-   .mov .rcx (.reg .rbp)]
+   .mov .rcx (.reg .r13)]
 
-/-- The chaining value zeroed, and the registers restored (`rbp` last). -/
+/-- The chaining value zeroed, and the registers restored (`r13` last). -/
 def initPost : List Instr :=
   [.alu32 .xor .rax (.reg .rax), .store (at_ .rbx 272) .rax, .store (at_ .rbx 280) .rax,
-   .mov .rbx (.mem (at_ .rbp sOff)), .mov .r12 (.mem (at_ .rbp (sOff + 16))),
-   .mov .rbp (.mem (at_ .rbp (sOff + 8)))]
+   .mov .rbx (.mem (at_ .r13 sOff)), .mov .r12 (.mem (at_ .r13 (sOff + 16))),
+   .mov .r13 (.mem (at_ .r13 (sOff + 8)))]
 
 /-- The call of `vg_aes_expand_key_scratch`, with its working space
 `c.scrOff` bytes into the scratch buffer in `rcx`, as `vg_aes_ctr32`'s is
@@ -145,7 +145,7 @@ def saved : List (Reg × Nat) :=
 /-- Saves the registers and keeps the arguments in them. -/
 def save : List Instr :=
   saved.map (fun (r, d) => .store (at_ .r9 d) r) ++
-  [.mov .rbx (.reg .rdi), .mov .rbp (.reg .rsi), .mov .r13 (.reg .rcx), .mov .r14 (.reg .r8),
+  [.mov .rbx (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rcx), .mov .r14 (.reg .r8),
    .mov .r15 (.reg .r9), .alu .test .rdx (.reg .rdx)]
 
 /-- The number of bytes held back for `count` (`rdx`, ZF set if it is 0), in `rax`. -/
@@ -167,26 +167,27 @@ for the block held back. -/
 def chain1 : Prog isa :=
   .seq (.block [.alu .add .r13 (.reg .rcx), .alu32 .xor .r8 (.reg .r8), .alu .sub .r14 (.reg .rcx)])
     (.seq (.ite .e (.block []) (.block [.mov32 .r8 (.imm 1)]))
-      (.block [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .rbx),
+      (.block [.mov .rdi (.reg .rbx), .mov .rsi (.reg .r12), .mov .rdx (.reg .rbx),
         .alu .add .rdx (.imm 272), .mov .rcx (.reg .rbx), .alu .add .rcx (.imm 288),
         .mov .r9 (.reg .r15)]))
 
-/-- `16 nb` in `r12` for the `nb` whole blocks of the data left but its last
-1 to 16 bytes (none if no data is left), and the arguments of
-`vg_cmac_aes_update` for them. -/
+/-- `16 nb` in `rax` for the `nb` whole blocks of the data left but its last
+1 to 16 bytes (none if no data is left), the arguments of
+`vg_cmac_aes_update` for them, and the data advanced past them (`r13` and
+`r14`, which the call keeps). -/
 def chain2 : Prog isa :=
-  .seq (.block [.alu32 .xor .r12 (.reg .r12), .alu .test .r14 (.reg .r14)])
+  .seq (.block [.alu32 .xor .rax (.reg .rax), .alu .test .r14 (.reg .r14)])
     (.seq (.ite .e (.block [])
-        (.block [.mov .r12 (.reg .r14), .alu .sub .r12 (.imm 1), .mov .rax (.reg .r12),
-          .alu .and .rax (.imm 15), .alu .sub .r12 (.reg .rax)]))
-      (.block [.mov .r8 (.reg .r12), .shift .shr .r8 4, .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp),
-        .mov .rdx (.reg .rbx), .alu .add .rdx (.imm 272), .mov .rcx (.reg .r13), .mov .r9 (.reg .r15)]))
+        (.block [.mov .rax (.reg .r14), .alu .sub .rax (.imm 1), .mov .r8 (.reg .rax),
+          .alu .and .r8 (.imm 15), .alu .sub .rax (.reg .r8)]))
+      (.block [.mov .r8 (.reg .rax), .shift .shr .r8 4, .mov .rdi (.reg .rbx), .mov .rsi (.reg .r12),
+        .mov .rdx (.reg .rbx), .alu .add .rdx (.imm 272), .mov .rcx (.reg .r13), .mov .r9 (.reg .r15),
+        .alu .add .r13 (.reg .rax), .alu .sub .r14 (.reg .rax)]))
 
-/-- The data advanced past the blocks chained, and the arguments of the
-copy of the rest to the start of the bytes held back. -/
+/-- The arguments of the copy of the rest to the start of the bytes held
+back. -/
 def rest : List Instr :=
-  [.alu .add .r13 (.reg .r12), .alu .sub .r14 (.reg .r12), .mov .rdx (.reg .rbx),
-   .alu .add .rdx (.imm 288), .mov .rcx (.reg .r14)]
+  [.mov .rdx (.reg .rbx), .alu .add .rdx (.imm 288), .mov .rcx (.reg .r14)]
 
 /-- Restores the registers, with `r15` (restored last) the scratch buffer. -/
 def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .r15 d))

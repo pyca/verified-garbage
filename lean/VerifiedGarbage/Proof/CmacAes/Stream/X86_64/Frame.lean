@@ -126,7 +126,7 @@ theorem absSavedMem_frame (s : State) (S : Addr) :
 theorem save_ok (s : State) {S : Addr} (hS : s.gpr .r9 = S)
     (hw : ∀ d, 2176 ≤ d → d + 8 ≤ 2224 → InRegions s.wr (S + BitVec.ofNat 64 d) 8) :
     ∃ s', runBlock isa save s = some s' ∧
-      s'.gpr .rbx = s.gpr .rdi ∧ s'.gpr .rbp = s.gpr .rsi ∧ s'.gpr .r13 = s.gpr .rcx ∧
+      s'.gpr .rbx = s.gpr .rdi ∧ s'.gpr .r12 = s.gpr .rsi ∧ s'.gpr .r13 = s.gpr .rcx ∧
       s'.gpr .r14 = s.gpr .r8 ∧ s'.gpr .r15 = S ∧ s'.gpr .rdx = s.gpr .rdx ∧
       s'.gpr .rsp = s.gpr .rsp ∧ s'.zf = some (s.gpr .rdx == 0) ∧
       s'.mem = absSavedMem s S ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -304,7 +304,7 @@ theorem chain1_wp {s : State} {St D S : Addr} {f L : Nat} (hf : f ≤ L) (hL : L
     (hbx : s.gpr .rbx = St) (h15 : s.gpr .r15 = S) :
     WP isa chain1 s fun s' => s'.gpr .r13 = D + BitVec.ofNat 64 f ∧ s'.gpr .r14 = BitVec.ofNat 64 (L - f) ∧
       s'.gpr .r8 = BitVec.ofNat 64 (if L - f = 0 then 0 else 1) ∧ s'.gpr .rdi = St ∧
-      s'.gpr .rsi = s.gpr .rbp ∧ s'.gpr .rdx = St + BitVec.ofNat 64 272 ∧
+      s'.gpr .rsi = s.gpr .r12 ∧ s'.gpr .rdx = St + BitVec.ofNat 64 272 ∧
       s'.gpr .rcx = St + BitVec.ofNat 64 288 ∧ s'.gpr .r9 = S ∧
       (∀ r ∈ calleeSaved, r ≠ .r13 → r ≠ .r14 → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -343,7 +343,7 @@ theorem chain1_wp {s : State} {St D S : Addr} {f L : Nat} (hf : f ≤ L) (hL : L
       rfl, ?_⟩
     simp only [gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags, wr_setReg,
       wr_arithFlags, ite_true, reduceCtorEq, ite_false, g _ (by decide : Reg.rbx ≠ .r13) (by decide) (by decide),
-      g _ (by decide : Reg.rbp ≠ .r13) (by decide) (by decide),
+      g _ (by decide : Reg.r12 ≠ .r13) (by decide) (by decide),
       g _ (by decide : Reg.r15 ≠ .r13) (by decide) (by decide), hbx, h15, sx272, sx288,
       g₂ _ (by decide : Reg.r13 ≠ .r8), g₂ _ (by decide : Reg.r14 ≠ .r8), r13₁, r14₁, r8₂]
     refine ⟨trivial, trivial, trivial, trivial, trivial, trivial, trivial, trivial, fun r hr a b => ?_,
@@ -355,15 +355,16 @@ theorem chain1_wp {s : State} {St D S : Addr} {f L : Nat} (hf : f ≤ L) (hL : L
 
 theorem chain2_wp {s : State} {x : Nat} (hx : x < 2 ^ 64) (h14 : s.gpr .r14 = BitVec.ofNat 64 x) :
     WP isa chain2 s fun s' =>
-      s'.gpr .r12 = BitVec.ofNat 64 (16 * (if x = 0 then 0 else (x - 1) / 16)) ∧
       s'.gpr .r8 = BitVec.ofNat 64 (if x = 0 then 0 else (x - 1) / 16) ∧ s'.gpr .rdi = s.gpr .rbx ∧
-      s'.gpr .rsi = s.gpr .rbp ∧ s'.gpr .rdx = s.gpr .rbx + BitVec.ofNat 64 272 ∧
+      s'.gpr .rsi = s.gpr .r12 ∧ s'.gpr .rdx = s.gpr .rbx + BitVec.ofNat 64 272 ∧
       s'.gpr .rcx = s.gpr .r13 ∧ s'.gpr .r9 = s.gpr .r15 ∧
-      (∀ r ∈ calleeSaved, r ≠ .r12 → s'.gpr r = s.gpr r) ∧
+      s'.gpr .r13 = s.gpr .r13 + BitVec.ofNat 64 (16 * (if x = 0 then 0 else (x - 1) / 16)) ∧
+      s'.gpr .r14 = BitVec.ofNat 64 (x - 16 * (if x = 0 then 0 else (x - 1) / 16)) ∧
+      (∀ r ∈ calleeSaved, r ≠ .r13 → r ≠ .r14 → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  obtain ⟨s₁, run₁, r12₁, zf₁, g₁, m₁, rd₁, wr₁⟩ : ∃ s₁, runBlock isa [.alu32 .xor .r12 (.reg .r12),
-      .alu .test .r14 (.reg .r14)] s = some s₁ ∧ s₁.gpr .r12 = BitVec.ofNat 64 0 ∧
-      s₁.zf = some (decide (x = 0)) ∧ (∀ r, r ≠ .r12 → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧
+  obtain ⟨s₁, run₁, rax₁, zf₁, g₁, m₁, rd₁, wr₁⟩ : ∃ s₁, runBlock isa [.alu32 .xor .rax (.reg .rax),
+      .alu .test .r14 (.reg .r14)] s = some s₁ ∧ s₁.gpr .rax = BitVec.ofNat 64 0 ∧
+      s₁.zf = some (decide (x = 0)) ∧ (∀ r, r ≠ .rax → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧
       s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by
       simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu32_xor_self, execAlu,
@@ -375,53 +376,50 @@ theorem chain2_wp {s : State} {x : Nat} (hx : x < 2 ^ 64) (h14 : s.gpr .r14 = Bi
     exact ⟨rfl, trivial, fun r h => by simp [h], trivial, trivial, trivial⟩
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   refine WP.seq (WP.mono (Q := fun (s₂ : State) =>
-    s₂.gpr .r12 = BitVec.ofNat 64 (16 * (if x = 0 then 0 else (x - 1) / 16)) ∧
-    (∀ r, r ≠ .r12 → r ≠ .rax → s₂.gpr r = s.gpr r) ∧ s₂.mem = s.mem ∧ s₂.rd = s.rd ∧ s₂.wr = s.wr) ?_
+    s₂.gpr .rax = BitVec.ofNat 64 (16 * (if x = 0 then 0 else (x - 1) / 16)) ∧
+    (∀ r, r ≠ .rax → r ≠ .r8 → s₂.gpr r = s.gpr r) ∧ s₂.mem = s.mem ∧ s₂.rd = s.rd ∧ s₂.wr = s.wr) ?_
     fun s₂ h₂ => ?_)
   · by_cases h0 : x = 0
     · refine WP.ite true (by show s₁.zf = _; rw [zf₁]; simp [h0]) (fun _ => WP.block_nil ?_) (fun h => by cases h)
-      exact ⟨by rw [r12₁]; simp [h0], fun r h _ => g₁ r h, m₁, rd₁, wr₁⟩
+      exact ⟨by rw [rax₁]; simp [h0], fun r h _ => g₁ r h, m₁, rd₁, wr₁⟩
     · refine WP.ite false (by show s₁.zf = _; rw [zf₁]; simp [h0]) (fun h => by cases h) fun _ => ?_
       refine WP.of_runBlock ⟨_, by
         simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu, Option.map_some,
           Option.bind_some]
         rfl, ?_⟩
       simp only [gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags, wr_setReg,
-        wr_arithFlags, reduceCtorEq, h0, ↓reduceIte, g₁ _ (by decide : Reg.r14 ≠ .r12), h14,
+        wr_arithFlags, reduceCtorEq, h0, ↓reduceIte, g₁ _ (by decide : Reg.r14 ≠ .rax), h14,
         sx1, sx15]
       exact ⟨nb16_bv (by omega_using [h0]) hx, fun r a b => by simp [a, b, g₁ r a], m₁, rd₁, wr₁⟩
-  · obtain ⟨r12₂, g₂, m₂, rd₂, wr₂⟩ := h₂
+  · obtain ⟨rax₂, g₂, m₂, rd₂, wr₂⟩ := h₂
+    obtain hle : 16 * (if x = 0 then 0 else (x - 1) / 16) ≤ x := by split <;> omega_arith
     refine WP.of_runBlock ⟨_, by
       simp only [↓reduceIte, Nat.reduceLeDiff, Nat.reduceEqDiff, Nat.reduceSub, Nat.reducePow, and_self, BitVec.reduceSignExtend, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
         execAlu, execShift, Option.map_some, Option.bind_some]
       rfl, ?_⟩
     simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, mem_setReg, mem_arithFlags, mem_setFlags, rd_setReg,
       rd_arithFlags, rd_setFlags, wr_setReg, wr_arithFlags, wr_setFlags, ite_true, reduceCtorEq, ite_false,
-      g₂ _ (by decide : Reg.rbx ≠ .r12) (by decide), g₂ _ (by decide : Reg.rbp ≠ .r12) (by decide),
-      g₂ _ (by decide : Reg.r13 ≠ .r12) (by decide), g₂ _ (by decide : Reg.r15 ≠ .r12) (by decide), r12₂]
-    refine ⟨trivial, shr4 (by split <;> omega_arith), trivial, trivial, trivial, trivial, trivial,
-      fun r hr a => ?_, m₂, rd₂, wr₂⟩
+      g₂ _ (by decide : Reg.rbx ≠ .rax) (by decide), g₂ _ (by decide : Reg.r12 ≠ .rax) (by decide),
+      g₂ _ (by decide : Reg.r13 ≠ .rax) (by decide), g₂ _ (by decide : Reg.r14 ≠ .rax) (by decide),
+      g₂ _ (by decide : Reg.r15 ≠ .rax) (by decide), rax₂, h14, Offset.ofNat_sub_ofNat hle]
+    refine ⟨shr4 (by split <;> omega_arith), trivial, trivial, trivial, trivial, trivial, trivial, trivial,
+      fun r hr a b => ?_, m₂, rd₂, wr₂⟩
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp_all
 
 /-! ## `rest`: the arguments of the last copy -/
 
-theorem rest_ok {s : State} {D : Addr} {a x n : Nat} (hn : 16 * n ≤ x)
-    (h13 : s.gpr .r13 = D + BitVec.ofNat 64 a) (h12 : s.gpr .r12 = BitVec.ofNat 64 (16 * n))
-    (h14 : s.gpr .r14 = BitVec.ofNat 64 x) :
-    ∃ s', runBlock isa rest s = some s' ∧ s'.gpr .r13 = D + BitVec.ofNat 64 (a + 16 * n) ∧
-      s'.gpr .r14 = BitVec.ofNat 64 (x - 16 * n) ∧ s'.gpr .rdx = s.gpr .rbx + BitVec.ofNat 64 288 ∧
-      s'.gpr .rcx = BitVec.ofNat 64 (x - 16 * n) ∧
-      (∀ r ∈ calleeSaved, r ≠ .r13 → r ≠ .r14 → s'.gpr r = s.gpr r) ∧
+theorem rest_ok (s : State) :
+    ∃ s', runBlock isa rest s = some s' ∧ s'.gpr .rdx = s.gpr .rbx + BitVec.ofNat 64 288 ∧
+      s'.gpr .rcx = s.gpr .r14 ∧ (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine ⟨_, by
     simp only [rest, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu, Option.map_some,
       Option.bind_some]
     rfl, ?_⟩
   simp only [gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags, wr_setReg,
-    wr_arithFlags, ite_true, reduceCtorEq, ite_false, h13, h12, h14, sx288, Offset.ofNat_sub_ofNat hn]
-  refine ⟨by rw [BitVec.add_assoc, ← BitVec.ofNat_add], trivial, trivial, trivial, fun r hr a b => ?_,
-    trivial, trivial, trivial⟩
+    wr_arithFlags, ite_true, reduceCtorEq, ite_false, sx288]
+  refine ⟨trivial, trivial, fun r hr => ?_, trivial, trivial, trivial⟩
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp_all
 
@@ -587,7 +585,7 @@ def m4 (s₀ : State) (St D S : Addr) (c L : Nat) : Mem :=
 structure AMid₁ (s₀ : State) (St D S : Addr) (Z : Region) (L R : Nat) (s : State) : Prop where
   args : UArgsZ s St (St + BitVec.ofNat 64 272) (St + BitVec.ofNat 64 288) S Z R (b1Of (s₀.gpr .rdx).toNat L)
   rbx : s.gpr .rbx = St
-  rbp : s.gpr .rbp = s₀.gpr .rsi
+  r12 : s.gpr .r12 = s₀.gpr .rsi
   r13 : s.gpr .r13 = D + BitVec.ofNat 64 (fOf (s₀.gpr .rdx).toNat L)
   r14 : s.gpr .r14 = BitVec.ofNat 64 (leftOf (s₀.gpr .rdx).toNat L)
   r15 : s.gpr .r15 = S
@@ -704,11 +702,12 @@ theorem absorb_wpG {u : Impl.CmacAes.X86_64.Update} {Zf Xf : Addr → Region} (h
   have k₆ (r : Reg) (hr : r ∈ calleeSaved) : s₆.gpr r = s₅.gpr r := h₆.saved r hr
   refine WP.seq (WP.mono (chain2_wp (x := leftOf c L) (by unfold leftOf; omega_using [hL])
     (by rw [k₆ _ (by simp [calleeSaved]), r14₅])) fun s₇ h₇ => ?_)
-  obtain ⟨r12₇, r8₇, rdi₇, rsi₇, rdx₇, rcx₇, r9₇, sv₇, m₇, rd₇, wr₇⟩ := h₇
+  obtain ⟨r8₇, rdi₇, rsi₇, rdx₇, rcx₇, r9₇, r13₇, r14₇, sv₇, m₇, rd₇, wr₇⟩ := h₇
   have hnb : (if leftOf c L = 0 then 0 else (leftOf c L - 1) / 16) = nbOf c L := rfl
-  rw [hnb] at r12₇ r8₇
-  have k₇ (r : Reg) (hr : r ∈ calleeSaved) (a : r ≠ .r12) : s₇.gpr r = s₅.gpr r := by rw [sv₇ r hr a, k₆ r hr]
-  obtain hsp₇ : s₇.gpr .rsp = s₀.gpr .rsp := by rw [k₇ _ (by simp [calleeSaved]) (by decide), rsp₅]
+  rw [hnb] at r8₇ r13₇ r14₇
+  have k₇ (r : Reg) (hr : r ∈ calleeSaved) (a : r ≠ .r13) (b : r ≠ .r14) : s₇.gpr r = s₅.gpr r := by
+    rw [sv₇ r hr a b, k₆ r hr]
+  obtain hsp₇ : s₇.gpr .rsp = s₀.gpr .rsp := by rw [k₇ _ (by simp [calleeSaved]) (by decide) (by decide), rsp₅]
   obtain dD : Region.Sub ⟨D + BitVec.ofNat 64 (fOf c L), 16 * nbOf c L⟩ ⟨D, L⟩ := Offset.sub_base D (by omega_using [hsum])
   obtain c272 : Region.Sub ⟨St + BitVec.ofNat 64 272, 16⟩ ⟨St, 304⟩ := Offset.sub_base St (by decide)
   obtain args₇ := hp.uargs (s := s₇) (Dd := D + BitVec.ofNat 64 (fOf c L)) (n := nbOf c L)
@@ -724,11 +723,12 @@ theorem absorb_wpG {u : Impl.CmacAes.X86_64.Update} {Zf Xf : Addr → Region} (h
     ⟨⟨D, L⟩, by simp, fOf c L, rfl, by simp; omega_using [hsum]⟩
   refine WP.seq (WP.mono (hcall.call args₇) fun s₈ h₈ => ?_)
   have k₈ (r : Reg) (hr : r ∈ calleeSaved) : s₈.gpr r = s₇.gpr r := h₈.saved r hr
-  obtain ⟨s₉, run₉, r13₉, r14₉, rdx₉, rcx₉, sv₉, m₉, rd₉, wr₉⟩ := rest_ok (s := s₈) (D := D) (a := fOf c L)
-    (x := leftOf c L) (n := nbOf c L) (by unfold leftOf; omega_using [hsum])
-    (by rw [k₈ _ (by simp [calleeSaved]), k₇ _ (by simp [calleeSaved]) (by decide), r13₅])
-    (by rw [k₈ _ (by simp [calleeSaved]), r12₇])
-    (by rw [k₈ _ (by simp [calleeSaved]), k₇ _ (by simp [calleeSaved]) (by decide), r14₅])
+  obtain ⟨s₉, run₉, rdx₉, rcx₉', sv₉, m₉, rd₉, wr₉⟩ := rest_ok s₈
+  obtain r13₉ : s₉.gpr .r13 = D + BitVec.ofNat 64 (fOf c L + 16 * nbOf c L) := by
+    rw [sv₉ _ (by simp [calleeSaved]), k₈ _ (by simp [calleeSaved]), r13₇, k₆ _ (by simp [calleeSaved]), r13₅,
+      BitVec.add_assoc, ← BitVec.ofNat_add]
+  obtain rcx₉ : s₉.gpr .rcx = BitVec.ofNat 64 (leftOf c L - 16 * nbOf c L) := by
+    rw [rcx₉', k₈ _ (by simp [calleeSaved]), r14₇]
   refine WP.seq (WP.of_runBlock ⟨s₉, run₉, ?_⟩)
   obtain rd₉' : s₉.rd = s₀.rd := by rw [rd₉, h₈.rd, rd₇, h₆.rd, rd₅]
   obtain wr₉' : s₉.wr = s₀.wr := by rw [wr₉, h₈.wr, wr₇, h₆.wr, wr₅]
@@ -737,13 +737,13 @@ theorem absorb_wpG {u : Impl.CmacAes.X86_64.Update} {Zf Xf : Addr → Region} (h
   obtain sR : Region.Sub ⟨St + BitVec.ofNat 64 288, restOf c L⟩ ⟨St, 304⟩ := Offset.sub_base St (by unfold restOf nbOf leftOf; split <;> omega_arith)
   refine WP.seq (WP.mono (copy_ok s₉ (P := D + BitVec.ofNat 64 (fOf c L + 16 * nbOf c L))
     (C := St + BitVec.ofNat 64 288) (L := restOf c L) (by omega_using [hL, hsum]) r13₉
-    (by rw [rdx₉, k₈ _ (by simp [calleeSaved]), k₇ _ (by simp [calleeSaved]) (by decide), rbx₅]) rcx₉
+    (by rw [rdx₉, k₈ _ (by simp [calleeSaved]), k₇ _ (by simp [calleeSaved]) (by decide) (by decide), rbx₅]) rcx₉
     (fun i hi => by rw [rd₉', wr₉', Offset.add_add]; exact hp.inD (by omega_using [hsum, hi]))
     (fun i hi => by rw [wr₉', Offset.add_add]; exact hp.inSt (by unfold restOf nbOf leftOf at hi; split at hi <;> omega_arith))
     ((hp.st_d.sub_left sR).symm.sub_left dR)) fun s₁₀ h₁₀ => ?_)
   obtain r15₁₀ : s₁₀.gpr .r15 = S := by
-    rw [h₁₀.other _ (by decide) (by decide), sv₉ _ (by simp [calleeSaved]) (by decide) (by decide),
-      k₈ _ (by simp [calleeSaved]), k₇ _ (by simp [calleeSaved]) (by decide), r15₅]
+    rw [h₁₀.other _ (by decide) (by decide), sv₉ _ (by simp [calleeSaved]),
+      k₈ _ (by simp [calleeSaved]), k₇ _ (by simp [calleeSaved]) (by decide) (by decide), r15₅]
   obtain ⟨s₁₁, run₁₁, rbx₁₁, rbp₁₁, r12₁₁, r13₁₁, r14₁₁, r15₁₁, rsp₁₁, m₁₁⟩ := restore_ok s₁₀ r15₁₀
     (fun d h₁ h => by
       rw [h₁₀.rd, h₁₀.wr, rd₉', wr₉']
@@ -825,7 +825,7 @@ theorem absorb_wpG {u : Impl.CmacAes.X86_64.Update} {Zf Xf : Addr → Region} (h
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · rw [rbx₁₁, slot 2176 (by decide) (by decide), a₁]
     · rw [rbp₁₁, slot 2184 (by decide) (by decide), a₂]
-    · rw [rsp₁₁, h₁₀.other _ (by decide) (by decide), sv₉ _ (by simp [calleeSaved]) (by decide) (by decide),
+    · rw [rsp₁₁, h₁₀.other _ (by decide) (by decide), sv₉ _ (by simp [calleeSaved]),
         k₈ _ (by simp [calleeSaved]), hsp₇]
     · rw [r12₁₁, slot 2192 (by decide) (by decide), a₃]
     · rw [r13₁₁, slot 2200 (by decide) (by decide), a₄]
@@ -1502,7 +1502,7 @@ open VG.Proof.CmacAes.X86_64 (UpdateImpl)
 /-- What the first call leaves, for `chain2`. -/
 structure AAfter₁ (s₀ : State) (St D S : Addr) (L : Nat) (s : State) : Prop where
   rbx : s.gpr .rbx = St
-  rbp : s.gpr .rbp = s₀.gpr .rsi
+  r12 : s.gpr .r12 = s₀.gpr .rsi
   r13 : s.gpr .r13 = D + BitVec.ofNat 64 (fOf (s₀.gpr .rdx).toNat L)
   r14 : s.gpr .r14 = BitVec.ofNat 64 (leftOf (s₀.gpr .rdx).toNat L)
   r15 : s.gpr .r15 = S
@@ -1516,7 +1516,7 @@ theorem call1_after {u : Impl.CmacAes.X86_64.Update} {Zf Xf : Addr → Region} (
     WP isa (.call u.name u.code) s
       (AAfter₁ s₀ St D S L) :=
   WP.mono (hcall.call h.args) fun _ h₆ =>
-    ⟨by rw [h₆.saved _ (by simp [calleeSaved]), h.rbx], by rw [h₆.saved _ (by simp [calleeSaved]), h.rbp],
+    ⟨by rw [h₆.saved _ (by simp [calleeSaved]), h.rbx], by rw [h₆.saved _ (by simp [calleeSaved]), h.r12],
       by rw [h₆.saved _ (by simp [calleeSaved]), h.r13], by rw [h₆.saved _ (by simp [calleeSaved]), h.r14],
       by rw [h₆.saved _ (by simp [calleeSaved]), h.r15], by rw [h₆.saved _ (by simp [calleeSaved]), h.rsp],
       by rw [h₆.rd, h.rd], by rw [h₆.wr, h.wr]⟩
@@ -1526,9 +1526,8 @@ structure AMid₂ (s₀ : State) (St D S : Addr) (Z : Region) (L R : Nat) (s : S
   args : UArgsZ s St (St + BitVec.ofNat 64 272) (D + BitVec.ofNat 64 (fOf (s₀.gpr .rdx).toNat L)) S Z R
     (nbOf (s₀.gpr .rdx).toNat L)
   rbx : s.gpr .rbx = St
-  r12 : s.gpr .r12 = BitVec.ofNat 64 (16 * nbOf (s₀.gpr .rdx).toNat L)
-  r13 : s.gpr .r13 = D + BitVec.ofNat 64 (fOf (s₀.gpr .rdx).toNat L)
-  r14 : s.gpr .r14 = BitVec.ofNat 64 (leftOf (s₀.gpr .rdx).toNat L)
+  r13 : s.gpr .r13 = D + BitVec.ofNat 64 (fOf (s₀.gpr .rdx).toNat L + 16 * nbOf (s₀.gpr .rdx).toNat L)
+  r14 : s.gpr .r14 = BitVec.ofNat 64 (leftOf (s₀.gpr .rdx).toNat L - 16 * nbOf (s₀.gpr .rdx).toNat L)
   r15 : s.gpr .r15 = S
   rsp : s.gpr .rsp = s₀.gpr .rsp
 
@@ -1541,17 +1540,17 @@ theorem chain2_mid {s₀ s : State} {St D S : Addr} {Z : Region} {L R : Nat} (hp
   obtain ⟨rbx₆, rbp₆, r13₆, r14₆, r15₆, rsp₆, rd₆, wr₆⟩ := h
   rw [hc] at r13₆ r14₆
   refine WP.mono (chain2_wp (x := leftOf c L) (by unfold leftOf; omega_arith) r14₆) fun s₇ h₇ => ?_
-  obtain ⟨r12₇, r8₇, rdi₇, rsi₇, rdx₇, rcx₇, r9₇, sv₇, -, rd₇, wr₇⟩ := h₇
+  obtain ⟨r8₇, rdi₇, rsi₇, rdx₇, rcx₇, r9₇, r13₇, r14₇, sv₇, -, rd₇, wr₇⟩ := h₇
   have hnb : (if leftOf c L = 0 then 0 else (leftOf c L - 1) / 16) = nbOf c L := rfl
-  rw [hnb] at r12₇ r8₇
-  have k₇ (r : Reg) (hr : r ∈ calleeSaved) (a : r ≠ .r12) : s₇.gpr r = s.gpr r := sv₇ r hr a
+  rw [hnb] at r8₇ r13₇ r14₇
+  have k₇ (r : Reg) (hr : r ∈ calleeSaved) (a : r ≠ .r13) (b : r ≠ .r14) : s₇.gpr r = s.gpr r := sv₇ r hr a b
   have c272 : Region.Sub ⟨St + BitVec.ofNat 64 272, 16⟩ ⟨St, 304⟩ := Offset.sub_base St (by decide)
   subst hc
   have dD : Region.Sub ⟨D + BitVec.ofNat 64 (fOf (s₀.gpr .rdx).toNat L), 16 * nbOf (s₀.gpr .rdx).toNat L⟩ ⟨D, L⟩ :=
     Offset.sub_base D (by omega_arith)
   refine ⟨hp.uargs (s := s₇) (Dd := D + BitVec.ofNat 64 (fOf (s₀.gpr .rdx).toNat L)) (n := nbOf (s₀.gpr .rdx).toNat L)
     (by rw [rdi₇, rbx₆]) (by rw [rsi₇, rbp₆]) (by rw [rdx₇, rbx₆]) (by rw [rcx₇, r13₆]) r8₇
-    (by rw [r9₇, r15₆]) (by rw [k₇ _ (by simp [calleeSaved]) (by decide), rsp₆]) (by rw [rd₇, rd₆])
+    (by rw [r9₇, r15₆]) (by rw [k₇ _ (by simp [calleeSaved]) (by decide) (by decide), rsp₆]) (by rw [rd₇, rd₆])
     (by rw [wr₇, wr₆]) (by omega_arith) ((hp.st_d.sub_left c272).symm.sub_left dD)
     (hp.d_s.sub_left dD) (hp.stk_d.sub_right dD)
     (by
@@ -1559,17 +1558,16 @@ theorem chain2_mid {s₀ s : State} {St D S : Addr} {Z : Region} {L R : Nat} (hp
       · rw [h0]; have := (D + BitVec.ofNat 64 (fOf (s₀.gpr .rdx).toNat L)).isLt; omega_arith
       · have := hp.wD; rw [toNat_add_lt D hp.wD (by omega_arith)]; omega_arith)
     ⟨⟨D, L⟩, by simp, fOf (s₀.gpr .rdx).toNat L, rfl, by simp; omega_arith⟩,
-    by rw [k₇ _ (by simp [calleeSaved]) (by decide), rbx₆], r12₇,
-    by rw [k₇ _ (by simp [calleeSaved]) (by decide), r13₆], by rw [k₇ _ (by simp [calleeSaved]) (by decide), r14₆],
-    by rw [k₇ _ (by simp [calleeSaved]) (by decide), r15₆],
-    by rw [k₇ _ (by simp [calleeSaved]) (by decide), rsp₆]⟩
+    by rw [k₇ _ (by simp [calleeSaved]) (by decide) (by decide), rbx₆],
+    by rw [r13₇, r13₆, BitVec.add_assoc, ← BitVec.ofNat_add], r14₇,
+    by rw [k₇ _ (by simp [calleeSaved]) (by decide) (by decide), r15₆],
+    by rw [k₇ _ (by simp [calleeSaved]) (by decide) (by decide), rsp₆]⟩
 
 /-- What the second call leaves, for `absorbPost`. -/
 structure AAfter₂ (s₀ : State) (St D S : Addr) (L : Nat) (s : State) : Prop where
   rbx : s.gpr .rbx = St
-  r12 : s.gpr .r12 = BitVec.ofNat 64 (16 * nbOf (s₀.gpr .rdx).toNat L)
-  r13 : s.gpr .r13 = D + BitVec.ofNat 64 (fOf (s₀.gpr .rdx).toNat L)
-  r14 : s.gpr .r14 = BitVec.ofNat 64 (leftOf (s₀.gpr .rdx).toNat L)
+  r13 : s.gpr .r13 = D + BitVec.ofNat 64 (fOf (s₀.gpr .rdx).toNat L + 16 * nbOf (s₀.gpr .rdx).toNat L)
+  r14 : s.gpr .r14 = BitVec.ofNat 64 (leftOf (s₀.gpr .rdx).toNat L - 16 * nbOf (s₀.gpr .rdx).toNat L)
   r15 : s.gpr .r15 = S
 
 theorem call2_after {u : Impl.CmacAes.X86_64.Update} {Zf Xf : Addr → Region} (hcall : ACall u Zf Xf)
@@ -1578,7 +1576,7 @@ theorem call2_after {u : Impl.CmacAes.X86_64.Update} {Zf Xf : Addr → Region} (
     WP isa (.call u.name u.code) s
       (AAfter₂ s₀ St D S L) :=
   WP.mono (hcall.call h.args) fun _ h₈ =>
-    ⟨by rw [h₈.saved _ (by simp [calleeSaved]), h.rbx], by rw [h₈.saved _ (by simp [calleeSaved]), h.r12],
+    ⟨by rw [h₈.saved _ (by simp [calleeSaved]), h.rbx],
       by rw [h₈.saved _ (by simp [calleeSaved]), h.r13], by rw [h₈.saved _ (by simp [calleeSaved]), h.r14],
       by rw [h₈.saved _ (by simp [calleeSaved]), h.r15]⟩
 
@@ -1591,9 +1589,9 @@ theorem absorb_relG {u : Impl.CmacAes.X86_64.Update} {Zf Xf : Addr → Region} (
     RelCT isa (fun a b => a = s₀ ∧ b = s₀') (absorb u) fun _ _ => True := by
   obtain ⟨_, hA⟩ : ∃ h, (taint.check (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .r9, .rsp]) absorbPre h).isSome =
       true := ⟨_, by taint_decide⟩
-  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r13, .r14, .r15, .rsp]) chain2 h).isSome =
+  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp]) chain2 h).isSome =
       true := ⟨_, by taint_decide⟩
-  obtain ⟨_, hC⟩ : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15]) absorbPost h).isSome =
+  obtain ⟨_, hC⟩ : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r13, .r14, .r15]) absorbPost h).isSome =
       true := ⟨_, by taint_decide⟩
   have a := (RelCT.taint (A := taint) (P := fun a b => a = s₀ ∧ b = s₀') _
     (fun a b h => by
@@ -1620,7 +1618,7 @@ theorem absorb_relG {u : Impl.CmacAes.X86_64.Update} {Zf Xf : Addr → Region} (
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
       · rw [h.1.rbx, h.2.rbx]
-      · rw [h.1.rbp, h.2.rbp, q3]
+      · rw [h.1.r12, h.2.r12, q3]
       · rw [h.1.r13, h.2.r13, q4]
       · rw [h.1.r14, h.2.r14, q4]
       · rw [h.1.r15, h.2.r15]
@@ -1635,9 +1633,8 @@ theorem absorb_relG {u : Impl.CmacAes.X86_64.Update} {Zf Xf : Addr → Region} (
     (fun a b h => by
       refine Taint.agree_ofRegs fun r hr => ?_
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl | rfl
       · rw [h.1.rbx, h.2.rbx]
-      · rw [h.1.r12, h.2.r12, q4]
       · rw [h.1.r13, h.2.r13, q4]
       · rw [h.1.r14, h.2.r14, q4]
       · rw [h.1.r15, h.2.r15]) hC
