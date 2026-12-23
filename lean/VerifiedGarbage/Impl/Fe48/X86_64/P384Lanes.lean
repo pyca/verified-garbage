@@ -78,20 +78,20 @@ def scale (r t c : Nat) : List Instr :=
   if c ≤ 1 then [] else if c &&& (c - 1) = 0 then [.eop (.shift .vpsllq (vreg r) (vreg r) (BitVec.ofNat 8 (Nat.log2 c)))]
   else mov t r :: scaleGo r t c (Nat.log2 c)
 
-/-- The registers of the masks: mask `ms[i]` in `ymm (26 + i)`. -/
-def maskReg (ms : List Nat) (m : Nat) : Nat := 26 + ms.idxOf m
+/-- The registers of the masks: mask `ms[i]` in `ymm (mbase + i)`. -/
+def maskReg (mbase : Nat) (ms : List Nat) (m : Nat) : Nat := mbase + ms.idxOf m
 
 /-- A group's value, into `d` if it is the output's first (`first`), else added to or taken from `d`, with input `v`'s
 limb in register `src v`. -/
-def grpCode (ms : List Nat) (src : Nat → Nat) (d : Nat) (first : Bool) (g : Grp) : List Instr :=
+def grpCode (mbase : Nat) (ms : List Nat) (src : Nat → Nat) (d : Nat) (first : Bool) (g : Grp) : List Instr :=
   let s := src g.v
-  let T := if first then d else 20
+  let T := if first then d else 30
   let plain := g.ident && g.mask == 15 && g.c == 1
   let val : List Instr × Nat :=
     if plain then ([], s) else
     let (c1, r) := if g.ident then ([], s) else ([.eop (.vpermq (vreg T) (vreg s) (BitVec.ofNat 8 g.imm))], T)
-    let (c2, r) := if g.mask == 15 then (c1, r) else (c1 ++ [.eop (.bin .vpandq (vreg T) (vreg r) (vreg (maskReg ms g.mask)))], T)
-    let (c3, r) := if g.c == 1 then (c2, r) else ((if r == T then c2 else c2 ++ [mov T r]) ++ scale T 21 g.c, T)
+    let (c2, r) := if g.mask == 15 then (c1, r) else (c1 ++ [.eop (.bin .vpandq (vreg T) (vreg r) (vreg (maskReg mbase ms g.mask)))], T)
+    let (c3, r) := if g.c == 1 then (c2, r) else ((if r == T then c2 else c2 ++ [mov T r]) ++ scale T 31 g.c, T)
     (c3, r)
   if first then
     if g.neg then [.eop (.bin .vpxorq (vreg d) (vreg d) (vreg d))] ++ (val.1.map fun i => i) ++ [sub d d val.2]
@@ -99,13 +99,13 @@ def grpCode (ms : List Nat) (src : Nat → Nat) (d : Nat) (first : Bool) (g : Gr
   else val.1 ++ [if g.neg then sub d d val.2 else add d d val.2]
 
 /-- The first group taken away needs its value apart from `d`: a first group that is taken away is computed as `0 - x`. -/
-def outCode (ms : List Nat) (src : Nat → Nat) (d : Nat) (o : OutV) : List Instr :=
+def outCode (mbase : Nat) (ms : List Nat) (src : Nat → Nat) (d : Nat) (o : OutV) : List Instr :=
   let gs := groups o.ls
   match gs with
   | [] => [.eop (.bin .vpxorq (vreg d) (vreg d) (vreg d))]
   | g :: rest =>
-    (if g.neg then [.eop (.bin .vpxorq (vreg d) (vreg d) (vreg d))] ++ grpCode ms src d false g else grpCode ms src d true g) ++
-      rest.flatMap (grpCode ms src d false)
+    (if g.neg then [.eop (.bin .vpxorq (vreg d) (vreg d) (vreg d))] ++ grpCode mbase ms src d false g else grpCode mbase ms src d true g) ++
+      rest.flatMap (grpCode mbase ms src d false)
 
 /-- The lane of `o'` that each lane of `o` is, if `o` is `o'` permuted. -/
 def permOf (o o' : List (List LT)) : Option Nat :=
@@ -116,14 +116,21 @@ def permOf (o o' : List (List LT)) : Option Nat :=
 def plainOf (ins : List Nat) (o : OutV) : Option Nat :=
   (List.range ins.length).find? fun v => (List.range 4).all fun k => o.ls.getD k [] == [⟨v, k, 1, false⟩]
 
+/-- The inputs in slots that the outputs other than kept ones read: only those are loaded. -/
+def slotUsed (ins : List Nat) (outs : List OutV) : List Nat :=
+  (List.range ins.length).filter fun v => decide (32 ≤ ins.getD v 0) &&
+    (outs.filter fun o => !o.kept ins).any fun o => o.ls.any fun l => l.any fun t => t.v == v
+
 /-- Limb `j` of the outputs. -/
 def limbCode (ins : List Nat) (outs : List OutV) (ms : List Nat) (j : Nat) : List Instr :=
-  let slotIns := (List.range ins.length).filter fun v => 32 ≤ ins.getD v 0
+  let nl := (slotUsed ins outs).length
+  let mbase := 16 + nl + (outs.filter fun o => !o.kept ins).length
+  let slotIns := slotUsed ins outs
   let loads := slotIns.zipIdx.map fun (v, i) => Instr.evLoad (vreg (16 + i)) (at_ .rdi (32 * (ins.getD v 0 - 32) + 32 * j))
   let src (v : Nat) : Nat := let b := ins.getD v 0; if b < 32 then b + j else 16 + slotIns.idxOf v
   let regIns := (ins.filter (· < 32))
   let todo := outs.filter fun o => !o.kept ins
-  let dest (i : Nat) (o : OutV) : Nat := if o.b < 32 ∧ !regIns.contains o.b then o.b + j else 22 + i
+  let dest (i : Nat) (o : OutV) : Nat := if o.b < 32 ∧ !regIns.contains o.b then o.b + j else 16 + nl + i
   -- each output: its code, and the register its value is in (none: stored straight from an input)
   let step (acc : List Instr × List (List (List LT) × Nat)) (oi : OutV × Nat) : List Instr × List (List (List LT) × Nat) :=
     let (o, i) := oi
@@ -133,11 +140,11 @@ def limbCode (ins : List Nat) (outs : List OutV) (ms : List Nat) (j : Nat) : Lis
     | _, _ =>
       match acc.2.findSome? fun (l, r) => (permOf o.ls l).map fun imm => (r, imm) with
       | some (r, imm) => (acc.1 ++ [.eop (.vpermq (vreg d) (vreg r) (BitVec.ofNat 8 imm))], acc.2 ++ [(o.ls, d)])
-      | none => (acc.1 ++ outCode ms src d o, acc.2 ++ [(o.ls, d)])
+      | none => (acc.1 ++ outCode mbase ms src d o, acc.2 ++ [(o.ls, d)])
   let (body, _) := todo.zipIdx.foldl step ([], [])
   let fin := todo.zipIdx.flatMap fun (o, i) =>
-    if dest i o == 22 + i && !(decide (32 ≤ o.b) && (plainOf ins o).isSome) then
-      (if o.b < 32 then [mov (o.b + j) (22 + i)] else [Instr.evStore (at_ .rdi (32 * (o.b - 32) + 32 * j)) (vreg (22 + i))])
+    if dest i o == 16 + nl + i && !(decide (32 ≤ o.b) && (plainOf ins o).isSome) then
+      (if o.b < 32 then [mov (o.b + j) (16 + nl + i)] else [Instr.evStore (at_ .rdi (32 * (o.b - 32) + 32 * j)) (vreg (16 + nl + i))])
     else []
   loads ++ body ++ fin
 
@@ -149,7 +156,8 @@ def masksOf (outs : List OutV) : List Nat :=
 `outs`, with the masks of lanes at byte `mb` of the table of constants (`maskWords`). -/
 def genLin (mb : Nat) (ins : List Nat) (outs : List OutV) : List Instr :=
   let ms := masksOf (outs.filter fun o => !o.kept ins)
-  ms.zipIdx.map (fun (m, i) => Instr.evLoad (vreg (26 + i)) (at_ .r10 (mb + 32 * m))) ++
+  let mbase := 16 + (slotUsed ins outs).length + (outs.filter fun o => !o.kept ins).length
+  ms.zipIdx.map (fun (m, i) => Instr.evLoad (vreg (mbase + i)) (at_ .r10 (mb + 32 * m))) ++
     (List.range 8).flatMap (limbCode ins outs ms)
 
 end VG.Impl.Fe48.X86_64.Lanes
