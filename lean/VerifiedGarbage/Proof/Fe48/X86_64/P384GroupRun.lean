@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Group
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Sel
+public import VerifiedGarbage.Proof.Weierstrass.Tree
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Fe48.X86_64.LinLoop
 
@@ -427,5 +428,161 @@ theorem grp_ok (I : GrpIn pp) {s₀ : State} {F : Nat → Nat → Nat} (G : GSel
   rw [gK8_eq, gS8_eq] at H
   rw [gC8_eq]
   exact chunk_okG (gEnv I) grp_run8 grp_num8 grp_sym8 grp_obl8 (grp_ok8 I) g c H
+
+/-! ## A column's sum -/
+
+section
+open VG.Proof.Weierstrass Spec.Weierstrass
+variable {C : Curve}
+
+/-- `Scl` at a scale written another way. -/
+theorem Scl.of_eqF {x n F G : Fe C} {Q : Point C} (h : Scl C x n F Q) (e : F = G) : Scl C x n G Q := e ▸ h
+
+/-- A point at minus the scale is the reflection. -/
+theorem Scl.neg {x n G : Fe C} {Q : Point C} (h : Scl C x n G (negPt Q)) : Scl C x n (-G) Q := by
+  obtain ⟨hG, a, b, e, hx, hn⟩ := h
+  cases Q with
+  | infinity => cases e
+  | affine x' y' =>
+    simp only [negPt, Point.affine.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact ⟨fun h0 => hG (by grind), x', y', rfl, by rw [hx]; grind, by rw [hn]; grind⟩
+
+/-- A pair's chord at the scale `F` from the leaves at `u`: minus their sum at `F = u q`, `q` the product of both
+pairs' differences of `x`, `l` the other pair's. -/
+theorem chord1_scl (hC : Law C) {xa ya xb yb u q l : Fe C} (hx : xa ≠ xb) (hq : u * q ≠ 0)
+    (hl : (xb * (u * u) - xa * (u * u)) * l = q) :
+    Scl C (chordF (xa * (u * u)) (ya * (u * u * u)) (xb * (u * u)) (yb * (u * u * u)) l (q * q) (q * q * q)).1
+      (chordF (xa * (u * u)) (ya * (u * u * u)) (xb * (u * u)) (yb * (u * u * u)) l (q * q) (q * q * q)).2 (u * q)
+      (negPt (Spec.Weierstrass.add (.affine xa ya) (.affine xb yb))) := by
+  have h := chordF_scl hC (ya := ya) (yb := yb) (μ := 1) (F := u) (G := u * q) (l := l) (q2 := q * q) (q3 := q * q * q) hx hq
+    (by grind) (by grind) (by rw [← hl]; grind)
+  have e1 : ∀ y : Fe C, 1 * y * (u * u * u) = y * (u * u * u) := fun y => by grind
+  rwa [e1, e1] at h
+
+/-- The chord of two pairs' sums, at the scale `F`, gives their sum at `2 (Xb - Xa) F`. -/
+theorem chord2_scl (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {Xa Na Xb Nb F : Fe C} {P0 P1 : Point C}
+    (hA : Scl C Xa Na F (negPt P0)) (hB : Scl C Xb Nb F (negPt P1)) (hx : afx P0 ≠ afx P1) :
+    Scl C (chordF Xa Na Xb Nb 1 (4 * ((Xb - Xa) * (Xb - Xa))) (4 * ((Xb - Xa) * (Xb - Xa)) * (Xb - Xa))).1
+      (chordF Xa Na Xb Nb 1 (4 * ((Xb - Xa) * (Xb - Xa))) (4 * ((Xb - Xa) * (Xb - Xa)) * (Xb - Xa))).2
+      (2 * (Xb - Xa) * F) (Spec.Weierstrass.add P0 P1) := by
+  obtain ⟨hF, a0, b0, e0, hXa, hNa⟩ := hA
+  obtain ⟨_, a1, b1, e1, hXb, hNb⟩ := hB
+  have p0 : P0 = .affine a0 (-b0) := by
+    cases P0 with
+    | infinity => cases e0
+    | affine x y => simp only [negPt, Point.affine.injEq] at e0; obtain ⟨rfl, rfl⟩ := e0; congr; grind
+  have p1 : P1 = .affine a1 (-b1) := by
+    cases P1 with
+    | infinity => cases e1
+    | affine x y => simp only [negPt, Point.affine.injEq] at e1; obtain ⟨rfl, rfl⟩ := e1; congr; grind
+  subst p0 p1
+  have hx' : a0 ≠ a1 := hx
+  have hd : a1 - a0 ≠ 0 := fun h0 => hx' (by grind)
+  have hh : a1 * (F * F) - a0 * (F * F) ≠ 0 := by
+    have := hC.mul_ne_zero hd (hC.mul_ne_zero hF hF)
+    intro h0; exact this (by grind)
+  have hG : -(2 * (a1 * (F * F) - a0 * (F * F)) * F) ≠ 0 := by
+    have := hC.mul_ne_zero (hC.mul_ne_zero h2 hh) hF
+    intro h0; exact this (by grind)
+  have na : ∀ b : Fe C, 2 * b * (F * F * F) = -2 * -b * (F * F * F) := fun b => by grind
+  rw [hXa, hNa, hXb, hNb, na b0, na b1]
+  have h := chordF_scl hC (xa := a0) (ya := -b0) (xb := a1) (yb := -b1) (μ := -2) (F := F) (l := 1)
+    (G := -(2 * (a1 * (F * F) - a0 * (F * F)) * F)) (q2 := 4 * ((a1 * (F * F) - a0 * (F * F)) * (a1 * (F * F) - a0 * (F * F))))
+    (q3 := 4 * ((a1 * (F * F) - a0 * (F * F)) * (a1 * (F * F) - a0 * (F * F))) * (a1 * (F * F) - a0 * (F * F)))
+    hx' hG (by grind) (by grind) (by grind)
+  exact Scl.of_eqF (Scl.neg h) (by grind)
+
+/-- A column: four leaves at the scale `u`, two chords at `u q` and the chord of their sums, which is the sum of
+the four at `Z`. -/
+theorem col_scl (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {x0 x1 x2 x3 y0 y1 y2 y3 u q Xa Na Xb Nb Xc Nc Z : Fe C}
+    (hu : u ≠ 0) (h01 : x0 ≠ x1) (h23 : x2 ≠ x3)
+    (hS : afx (Spec.Weierstrass.add (.affine x0 y0) (.affine x1 y1)) ≠ afx (Spec.Weierstrass.add (.affine x2 y2) (.affine x3 y3)))
+    (hq : q = (x1 * (u * u) - x0 * (u * u)) * (x3 * (u * u) - x2 * (u * u)))
+    (ha : chordF (x0 * (u * u)) (y0 * (u * u * u)) (x1 * (u * u)) (y1 * (u * u * u)) (x3 * (u * u) - x2 * (u * u))
+      (q * q) (q * q * q) = (Xa, Na))
+    (hb : chordF (x2 * (u * u)) (y2 * (u * u * u)) (x3 * (u * u)) (y3 * (u * u * u)) (x1 * (u * u) - x0 * (u * u))
+      (q * q) (q * q * q) = (Xb, Nb))
+    (hc : chordF Xa Na Xb Nb 1 (4 * ((Xb - Xa) * (Xb - Xa))) (4 * ((Xb - Xa) * (Xb - Xa)) * (Xb - Xa)) = (Xc, Nc))
+    (hz : Z = 2 * ((Xb - Xa) * q) * u) :
+    Scl C Xc Nc Z (Spec.Weierstrass.add (Spec.Weierstrass.add (.affine x0 y0) (.affine x1 y1))
+      (Spec.Weierstrass.add (.affine x2 y2) (.affine x3 y3))) := by
+  have d01 : x1 - x0 ≠ 0 := fun h0 => h01 (by grind)
+  have d23 : x3 - x2 ≠ 0 := fun h0 => h23 (by grind)
+  have huq : u * q ≠ 0 := by
+    have := hC.mul_ne_zero hu (hC.mul_ne_zero (hC.mul_ne_zero d01 (hC.mul_ne_zero hu hu))
+      (hC.mul_ne_zero d23 (hC.mul_ne_zero hu hu)))
+    rw [hq]; intro h0; exact this (by grind)
+  have A := chord1_scl hC h01 huq (ya := y0) (yb := y1) (l := x3 * (u * u) - x2 * (u * u)) (by rw [hq])
+  have B := chord1_scl hC h23 huq (ya := y2) (yb := y3) (l := x1 * (u * u) - x0 * (u * u)) (by rw [hq]; grind)
+  rw [ha] at A; rw [hb] at B
+  have Cc := chord2_scl hC h2 A B hS
+  rw [hc] at Cc
+  exact Scl.of_eqF Cc (by rw [hz]; grind)
+
+end
+
+/-! ## A group's columns are sums of four points -/
+
+theorem ofn1G {m : Nat} [NeZero m] : Fin.ofNat m 1 = 1 := rfl
+
+theorem gSe8_out : ∀ l < 4, gSe8.getD (80 + l) [] = [⟨4 * 48 + l, 1, false⟩, ⟨4 * 47 + l, 1, true⟩, ⟨4 * 1 + l, 1, false⟩] ∧
+    gSe8.getD (84 + l) [] = [⟨4 * 49 + l, 1, false⟩, ⟨4 * 50 + l, 1, false⟩] ∧
+    gSe8.getD (88 + l) [] = [⟨4 * 52 + l, 1, false⟩] := by decide +kernel
+
+/-- What the group leaves past its inputs: `X`, `N` and the scale of each column. -/
+theorem grp_out {m : Nat} [NeZero m] (I : GrpIn m) {l : Nat} (hl : l < 4) :
+    evF (gEnv I) (gSe8.getD (80 + l) []) = gL_Xc I l ∧ evF (gEnv I) (gSe8.getD (84 + l) []) = gL_Nc I l ∧
+      evF (gEnv I) (gSe8.getD (88 + l) []) = gP_Z I l := by
+  obtain ⟨e1, e2, e3⟩ := gSe8_out l hl
+  have v47 : gVal I 47 l = gP_w2 I l := rfl
+  have v48 : gVal I 48 l = gP_X2p I l := rfl
+  have v49 : gVal I 49 l = gP_sNc I l := rfl
+  have v50 : gVal I 50 l = gP_Nac I l := rfl
+  have v52 : gVal I 52 l = gP_Z I l := rfl
+  have v1 : gVal I 1 l = 0 := rfl
+  simp only [e1, e2, e3, evF, Bool.cond_true, Bool.cond_false, genv_at I _ hl, v47, v48, v49, v50, v52, v1, gL_Xc, gL_Nc, ofn1G]
+  refine ⟨?_, ?_, ?_⟩ <;> grind
+
+section
+open VG.Proof.Weierstrass Spec.Weierstrass
+variable {C : Curve}
+
+theorem ofn2G {m : Nat} [NeZero m] : Fin.ofNat m 2 = 2 := rfl
+theorem ofn3G {m : Nat} [NeZero m] : Fin.ofNat m 3 = 3 := rfl
+theorem ofn4G {m : Nat} [NeZero m] : Fin.ofNat m 4 = 4 := rfl
+
+/-- Column `l`: its four chosen entries are the points `(x j, y j)` at the scale `u`; what the group leaves is their
+sum at the scale it leaves, where the pairs and the pairs' sums have distinct abscissas. -/
+theorem grp_col (hC : Law C) (h2 : (2 : Fe C) ≠ 0) (I : GrpIn C.p) {l : Nat} (hl : l < 4) {x y : Nat → Fe C}
+    (hX : ∀ j < 4, I.sx j l = x j * (I.u l * I.u l)) (hY : ∀ j < 4, I.sy j l = y j * (I.u l * I.u l * I.u l))
+    (hu : I.u l ≠ 0) (h01 : x 0 ≠ x 1) (h23 : x 2 ≠ x 3)
+    (hS : afx (Spec.Weierstrass.add (.affine (x 0) (y 0)) (.affine (x 1) (y 1))) ≠
+      afx (Spec.Weierstrass.add (.affine (x 2) (y 2)) (.affine (x 3) (y 3)))) :
+    Scl C (evF (gEnv I) (gSe8.getD (80 + l) [])) (evF (gEnv I) (gSe8.getD (84 + l) []))
+      (evF (gEnv I) (gSe8.getD (88 + l) []))
+      (Spec.Weierstrass.add (Spec.Weierstrass.add (.affine (x 0) (y 0)) (.affine (x 1) (y 1)))
+        (Spec.Weierstrass.add (.affine (x 2) (y 2)) (.affine (x 3) (y 3)))) := by
+  obtain ⟨o1, o2, o3⟩ := grp_out I hl
+  rw [o1, o2, o3]
+  refine col_scl hC h2 hu h01 h23 hS (q := gP_q I l) (Xa := gL_Xa I l) (Na := gL_Na I l) (Xb := gL_Xb I l)
+    (Nb := gL_Nb I l) ?_ ?_ ?_ ?_ ?_
+  · rw [← hX 0 (by decide), ← hX 1 (by decide), ← hX 2 (by decide), ← hX 3 (by decide)]; rfl
+  · rw [← hX 0 (by decide), ← hX 1 (by decide), ← hX 3 (by decide), ← hX 2 (by decide), ← hY 0 (by decide),
+      ← hY 1 (by decide)]
+    simp only [chordF, gL_Xa, gP_X0p, gP_s0, gP_w0, gL_sA, gL_hB, gP_q2, gL_Na, gP_sN0, gP_Na0, gL_nA, gP_q3,
+      ofn2G, ofn3G, Prod.mk.injEq]
+    constructor <;> grind
+  · rw [← hX 0 (by decide), ← hX 1 (by decide), ← hX 3 (by decide), ← hX 2 (by decide), ← hY 2 (by decide),
+      ← hY 3 (by decide)]
+    simp only [chordF, gL_Xb, gP_X1p, gP_s1, gP_w1, gL_sB, gL_hA, gP_q2, gL_Nb, gP_sN1, gP_Na1, gL_nB, gP_q3,
+      ofn2G, ofn3G, Prod.mk.injEq]
+    constructor <;> grind
+  · simp only [chordF, gL_Xc, gP_X2p, gP_w2, gP_r2, gL_Nc, gP_sNc, gP_Nac, gP_r3, gL_h2, ofn2G, ofn3G, ofn4G,
+      Prod.mk.injEq]
+    constructor <;> grind
+  · simp only [gP_Z, gP_zq, gL_h2, ofn2G]
+
+end
 
 end VG.Proof.Fe48.X86_64.P384Group
