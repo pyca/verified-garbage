@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.Plane
 public import VerifiedGarbage.Proof.Weierstrass.Hamburg
+public import VerifiedGarbage.Proof.Weierstrass.WinJacMath
+import VerifiedGarbage.Proof.Framework.Omega
 
 /-!
 # Odd multiples off the slope plane
@@ -17,7 +19,7 @@ scale `z = D K₄ O` (`odd_lane`), where `O` is any nonzero factor. A caller tha
 
 namespace VG.Proof.Weierstrass
 
-open Spec.Weierstrass
+open Spec.Weierstrass Window5
 
 variable {C : Curve}
 
@@ -265,5 +267,205 @@ theorem odd_lane (hC : Law C) (ha : AM3 C) {c : Chain C} (hc : c.Ok) (hy2 : 2 * 
     rw [← P1, ← P12, hC.add_mul_mul hQ] at h; exact h
   · have h := Sc.chordN hC hz x3c (sl hX3 hX12 hY3 hY12 odd_D (odd_hA' rfl rfl)) (sx hX3) (sy hY3) (sx hX12)
     rw [← P3, ← P12, hC.add_mul_mul hQ] at h; exact h
+
+/-! ## Along the doublings of a point of prime order -/
+
+/-- The coordinates of a point (zero at infinity). -/
+def ptX : Point C → Fe C
+  | .affine x _ => x
+  | .infinity => 0
+
+def ptY : Point C → Fe C
+  | .affine _ y => y
+  | .infinity => 0
+
+/-- The chain of `2^a R`: `2^a R`, `2^(a+1) R`, `2^(a+2) R`. -/
+def chainAt (R : Point C) (a : Nat) : Chain C :=
+  ⟨ptX (mul (2 ^ a) R), ptY (mul (2 ^ a) R), ptX (mul (2 ^ a * 2) R), ptY (mul (2 ^ a * 2) R),
+    ptX (mul (2 ^ a * 4) R), ptY (mul (2 ^ a * 4) R)⟩
+
+/-- A point of prime order `n` that no small multiple of a power of two kills. -/
+structure Gen (R : Point C) : Prop where
+  on : onCurve C R = true
+  ne : R ≠ .infinity
+  ord : PrimeOrder C
+  small : ∀ a k : Nat, 0 < k → k ≤ 24 → ¬ C.n ∣ 2 ^ a * k
+
+theorem aff_of_ne {P : Point C} (h : P ≠ .infinity) : P = .affine (ptX P) (ptY P) := by
+  cases P with
+  | infinity => exact absurd rfl h
+  | affine x y => rfl
+
+theorem Gen.mul_ne {R : Point C} (hR : Gen R) (a k : Nat) (h0 : 0 < k) (hk : k ≤ 24) :
+    mul (2 ^ a * k) R ≠ .infinity := fun h => hR.small a k h0 hk (hR.ord R hR.on hR.ne _ h)
+
+theorem Gen.aff {R : Point C} (hR : Gen R) (a k : Nat) (h0 : 0 < k) (hk : k ≤ 24) :
+    mul (2 ^ a * k) R = .affine (ptX (mul (2 ^ a * k) R)) (ptY (mul (2 ^ a * k) R)) :=
+  aff_of_ne (hR.mul_ne a k h0 hk)
+
+theorem Gen.dbl {R : Point C} (hC : Law C) (hR : Gen R) (a k : Nat) :
+    Spec.Weierstrass.add (mul (2 ^ a * k) R) (mul (2 ^ a * k) R) = mul (2 ^ a * (2 * k)) R := by
+  rw [hC.add_mul_mul hR.on]; congr 1; rw [Nat.two_mul, Nat.mul_add]
+
+theorem two_y_ne_of {x y : Fe C} (h : Spec.Weierstrass.add (.affine x y) (.affine x y) ≠ .infinity) :
+    2 * y ≠ 0 := by
+  intro h2
+  have e : y = -y := by grind
+  exact h (by simp only [Spec.Weierstrass.add, eq_true e, and_self, ↓reduceIte])
+
+theorem Gen.y2 {R : Point C} (hC : Law C) (hR : Gen R) (a k : Nat) (h0 : 0 < k) (hk : k ≤ 12) :
+    2 * ptY (mul (2 ^ a * k) R) ≠ 0 := by
+  apply two_y_ne_of (x := ptX (mul (2 ^ a * k) R))
+  rw [← hR.aff a k h0 (by omega), hR.dbl hC]
+  exact hR.mul_ne a (2 * k) (by omega) (by omega)
+
+theorem y_sq {x y y' : Fe C} (hC : Law C) (h1 : onCurve C (.affine x y) = true)
+    (h2 : onCurve C (.affine x y') = true) : y' = y ∨ y' = -y := by
+  simp only [onCurve, decide_eq_true_eq] at h1 h2
+  have key : (y' - y) * (y' + y) = 0 := by grind
+  by_cases a : y' - y = 0
+  · exact .inl (by grind)
+  by_cases b : y' + y = 0
+  · exact .inr (by grind)
+  exact absurd key (hC.mul_ne_zero a b)
+
+theorem ndvd_sub {n M u v : Nat} (h : ¬ n ∣ M * (v - u)) (huv : u ≤ v) :
+    ¬ (n : Int) ∣ ((M * u : Nat) : Int) - ((M * v : Nat) : Int) := by
+  intro hd
+  apply h
+  have e : ((M * u : Nat) : Int) - ((M * v : Nat) : Int) = -((M * (v - u) : Nat) : Int) := by
+    have := Nat.mul_le_mul_left M huv
+    rw [Nat.mul_sub]; omega
+  rw [e, Int.dvd_neg] at hd
+  exact Int.natCast_dvd_natCast.mp hd
+
+theorem ndvd_add {n M u v : Nat} (h : ¬ n ∣ M * (u + v)) :
+    ¬ (n : Int) ∣ ((M * v : Nat) : Int) - -((M * u : Nat) : Int) := by
+  intro hd
+  apply h
+  have e : ((M * v : Nat) : Int) - -((M * u : Nat) : Int) = ((M * (u + v) : Nat) : Int) := by
+    rw [Nat.mul_add]; omega
+  rw [e] at hd
+  exact Int.natCast_dvd_natCast.mp hd
+
+/-- Small multiples of `2^a R` have different `x`. -/
+theorem Gen.xne {R : Point C} (hC : Law C) (hR : Gen R) (a u v : Nat) (hu : 0 < u) (huv : u < v)
+    (hs : u + v ≤ 24) : XNe (mul (2 ^ a * u) R) (mul (2 ^ a * v) R) := by
+  intro x y y' hA hB
+  have hA' := hC.onCurve_mul hR.on (2 ^ a * u)
+  have hB' := hC.onCurve_mul hR.on (2 ^ a * v)
+  rw [hA] at hA'; rw [hB] at hB'
+  rcases y_sq hC hA' hB' with e | e
+  · have h : zmul ((2 ^ a * u : Nat) : Int) R = zmul ((2 ^ a * v : Nat) : Int) R := by
+      rw [zmul_natCast, zmul_natCast, hA, hB, e]
+    exact ndvd_sub (hR.small a (v - u) (by omega) (by omega)) (Nat.le_of_lt huv) (zmul_dvd hC hR.ord hR.on hR.ne h)
+  · have h : zmul ((2 ^ a * v : Nat) : Int) R = zmul (-((2 ^ a * u : Nat) : Int)) R := by
+      rw [zmul_neg, zmul_natCast, zmul_natCast, hA, hB, e]; rfl
+    exact ndvd_add (hR.small a (u + v) (by omega) hs) (zmul_dvd hC hR.ord hR.on hR.ne h)
+
+theorem mul_pow_mul (a k : Nat) : 2 ^ a * k = 2 ^ a * k := rfl
+
+theorem Gen.chainOk {R : Point C} (hC : Law C) (hR : Gen R) (a : Nat) : (chainAt R a).Ok := by
+  have A1 := hR.aff a 1 (by decide) (by decide)
+  have A2 := hR.aff a 2 (by decide) (by decide)
+  have y1 := hR.y2 hC a 1 (by decide) (by decide)
+  have y2 := hR.y2 hC a 2 (by decide) (by decide)
+  have D1 := hR.dbl hC a 1
+  have D2 := hR.dbl hC a 2
+  rw [A1, dbl_affine y1, Nat.mul_one] at D1
+  rw [A2, dbl_affine y2] at D2
+  rw [Nat.mul_one] at A1 y1
+  have e1 : mul (2 ^ a * (2 * 1)) R = mul (2 ^ a * 2) R := rfl
+  have e2 : mul (2 ^ a * (2 * 2)) R = mul (2 ^ a * 4) R := rfl
+  rw [e1] at D1; rw [e2] at D2
+  refine ⟨y1, y2, ?_, ?_, ?_, ?_⟩
+  · show ptX (mul (2 ^ a * 2) R) = _; rw [← D1]; rfl
+  · show ptY (mul (2 ^ a * 2) R) = slope C (ptX (mul (2 ^ a) R)) (ptY (mul (2 ^ a) R)) *
+      (ptX (mul (2 ^ a) R) - ptX (mul (2 ^ a * 2) R)) - ptY (mul (2 ^ a) R)
+    rw [← D1]; rfl
+  · show ptX (mul (2 ^ a * 4) R) = _; rw [← D2]; rfl
+  · show ptY (mul (2 ^ a * 4) R) = slope C (ptX (mul (2 ^ a * 2) R)) (ptY (mul (2 ^ a * 2) R)) *
+      (ptX (mul (2 ^ a * 2) R) - ptX (mul (2 ^ a * 4) R)) - ptY (mul (2 ^ a * 2) R)
+    rw [← D2]; rfl
+
+theorem chainAt_next {R : Point C} (hC : Law C) (hR : Gen R) (a : Nat) :
+    (chainAt R a).next = chainAt R (a + 1) := by
+  have A4 := hR.aff a 4 (by decide) (by decide)
+  have y4 := hR.y2 hC a 4 (by decide) (by decide)
+  have D4 := hR.dbl hC a 4
+  rw [A4, dbl_affine y4] at D4
+  have p1 : 2 ^ (a + 1) = 2 ^ a * 2 := Nat.pow_succ 2 a
+  have p2 : 2 ^ (a + 1) * 2 = 2 ^ a * 4 := by rw [p1, Nat.mul_assoc]
+  have p4 : 2 ^ (a + 1) * 4 = 2 ^ a * (2 * 4) := by rw [p1, Nat.mul_assoc]
+  unfold chainAt Chain.next
+  rw [p2, p4, p1, ← D4]
+  rfl
+
+/-- `n` plane doublings from `S`. -/
+def planeIter : Nat → Fe C × Fe C × Fe C × Fe C → Fe C × Fe C × Fe C × Fe C
+  | 0, S => S
+  | n + 1, S => let T := planeIter n S; planeDbl T.1 T.2.1 T.2.2.1 T.2.2.2
+
+/-- A state of `2^a R` gives, after `n` doublings, a state of `2^(a+n) R`. -/
+theorem Gen.iter {R : Point C} (hC : Law C) (hR : Gen R) {a : Nat} {S : Fe C × Fe C × Fe C × Fe C} {k : Fe C}
+    (h : PlaneSt (chainAt R a) S.1 S.2.1 S.2.2.1 S.2.2.2 k) (n : Nat) :
+    ∃ k', PlaneSt (chainAt R (a + n)) (planeIter n S).1 (planeIter n S).2.1 (planeIter n S).2.2.1
+      (planeIter n S).2.2.2 k' := by
+  induction n with
+  | zero => exact ⟨k, h⟩
+  | succ n ih =>
+    obtain ⟨k', h'⟩ := ih
+    have hx : (chainAt R (a + n)).x1 ≠ (chainAt R (a + n)).x2 :=
+      (hR.xne hC (a + n) 2 4 (by decide) (by decide) (by decide)).ne (hR.aff _ 2 (by decide) (by decide))
+        (hR.aff _ 4 (by decide) (by decide))
+    have hy := hR.y2 hC (a + n) 4 (by decide) (by decide)
+    have := h'.dbl hC (hR.chainOk hC _) hx hy
+    rw [chainAt_next hC hR] at this
+    exact ⟨_, this⟩
+
+section Alg
+variable {F : Type _} [Lean.Grind.CommRing F]
+
+theorem odd_kk (k e0 F0 e1 F1 eta : F) :
+    k * (e0 * e1 * (eta * F0 * F1)) = k * e0 * F0 * e1 * F1 * eta := by grind
+
+end Alg
+
+/-- The odd table of `Q = 2^a R` from `Q`'s plane state `S` (and the states two doublings on): entry `i` is
+`(2i + 1) 2^a R`, at the scale `D K₄ O`. -/
+theorem Gen.odd {R : Point C} (hC : Law C) (ha : AM3 C) (hR : Gen R) (a : Nat) {S : Fe C × Fe C × Fe C × Fe C}
+    {k O : Fe C} (h : PlaneSt (chainAt R a) S.1 S.2.1 S.2.2.1 S.2.2.2 k) (h12 : (12 : Fe C) ≠ 0) (hO : O ≠ 0)
+    (i : Nat) (hi : i < 8) :
+    Sc ((oddPre S.1 S.2.2.1 S.2.2.2 S.2.1 ((planeIter 1 S).2.2.2 - (planeIter 1 S).1 - (planeIter 1 S).2.2.1)
+        (planeIter 2 S).1 (planeIter 2 S).2.1 (planeIter 2 S).2.2.1 (planeIter 2 S).2.2.2).DK * O)
+      (((oddPre S.1 S.2.2.1 S.2.2.2 S.2.1 ((planeIter 1 S).2.2.2 - (planeIter 1 S).1 - (planeIter 1 S).2.2.1)
+        (planeIter 2 S).1 (planeIter 2 S).2.1 (planeIter 2 S).2.2.1 (planeIter 2 S).2.2.2).table O).getD i (0, 0)).1
+      (((oddPre S.1 S.2.2.1 S.2.2.2 S.2.1 ((planeIter 1 S).2.2.2 - (planeIter 1 S).1 - (planeIter 1 S).2.2.1)
+        (planeIter 2 S).1 (planeIter 2 S).2.1 (planeIter 2 S).2.2.1 (planeIter 2 S).2.2.2).table O).getD i (0, 0)).2
+      (mul (2 ^ a * (2 * i + 1)) R) := by
+  have hc := hR.chainOk hC a
+  have xne : ∀ b, (chainAt R b).x1 ≠ (chainAt R b).x2 := fun b =>
+    (hR.xne hC b 2 4 (by decide) (by decide) (by decide)).ne (hR.aff _ 2 (by decide) (by decide))
+      (hR.aff _ 4 (by decide) (by decide))
+  have y4 : ∀ b, 2 * (chainAt R b).y2 ≠ 0 := fun b => hR.y2 hC b 4 (by decide) (by decide)
+  have e1 := chainAt_next hC hR a
+  have e2 := chainAt_next hC hR (a + 1)
+  have h1 := h.dbl hC hc (xne a) (y4 a)
+  rw [e1] at h1
+  have h2 := h1.dbl hC (hR.chainOk hC _) (xne _) (y4 _)
+  have hQ1 : (Point.affine (chainAt R a).x0 (chainAt R a).y0 : Point C) = mul (2 ^ a) R := by
+    have := hR.aff a 1 (by decide) (by decide); rw [Nat.mul_one] at this; exact this.symm
+  have hQk : ∀ j, mul j (Point.affine (chainAt R a).x0 (chainAt R a).y0) = mul (2 ^ a * j) R := fun j => by
+    rw [hQ1, mul_mul hC hR.on, Nat.mul_comm]
+  have hon : onCurve C (.affine (chainAt R a).x0 (chainAt R a).y0) = true := by
+    rw [hQ1]; exact hC.onCurve_mul hR.on _
+  have := odd_lane hC ha hc (y4 a) (by rw [e1]; exact y4 _) hon h (by rw [e1]; exact h2)
+    (odd_kk _ _ _ _ _ _) h12 hO
+    (by rw [hQk, hQk]; exact hR.xne hC a 1 4 (by decide) (by decide) (by decide))
+    (by rw [hQk, hQk]; exact hR.xne hC a 3 4 (by decide) (by decide) (by decide))
+    (by rw [hQk, hQk]; exact hR.xne hC a 1 12 (by decide) (by decide) (by decide))
+    (by rw [hQk, hQk]; exact hR.xne hC a 3 12 (by decide) (by decide) (by decide)) i hi
+  rw [hQk] at this
+  exact this
 
 end VG.Proof.Weierstrass
