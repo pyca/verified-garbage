@@ -652,6 +652,47 @@ theorem stores_ok {l : Nat} {B : Addr} {o : Nat} (ho : o + 4608 < 2 ^ 64) (hcx :
 
 theorem dst_lt (l : Nat) : dst l + 32 ≤ 512 ∨ 16 ≤ l := by unfold dst; split <;> omega
 
+/-- Column `l`'s choice, from the tables at `rdx = T`: quadword `q` of `zmm0` is its entry. -/
+theorem body_ok {l : Nat} (hl : l < 16) {T : Addr} (hdx : s.gpr .rdx = T)
+    (hT : InRegions (s.rd ++ s.wr) T 4096)
+    (h : RegsAre s E) {L : Nat → Nat} (hL : ∀ q < 8, L q < 16) (h4 : ∀ q < 8, E 4 q = qI (L q))
+    {H : Nat → Bool} (h16 : ∀ q < 8, E 16 q = mask (H q)) {N : Nat → Bool} (h17 : ∀ q < 8, E 17 q = mask (N q))
+    (k : ∀ t E', Same s t → RegsAre t E' → (∀ n, 4 ≤ n → E' n = E n) →
+      (∀ q < 8, E' 0 q = colV s.mem T l (L q + 16 * (H q).toNat) (N q) (E (18 + (l - 8)) q)) →
+      WP isa (.block is) t P) :
+    WP isa (.block (colBody l ++ is)) s P := by
+  have rT : ∀ c, c + 64 ≤ 256 → InRegions (s.rd ++ s.wr) (s.gpr .rdx + BitVec.ofNat 64 (256 * l + c)) 64 := fun c hc => by
+    rw [hdx]; exact sub_in hT (by omega)
+  have vT : ∀ c, ∀ q < 8, s.mem.readW (s.gpr .rdx + BitVec.ofNat 64 (256 * l + c) + BitVec.ofNat 64 (8 * q)) 64 =
+      s.mem.readW (T + BitVec.ofNat 64 (256 * l + c + 8 * q)) 64 := fun c q _ => by rw [hdx, VG.Offset.add_add]
+  have hk1 := vT 0; have hk2 := vT 64; have hk3 := vT 128; have hk4 := vT 192
+  simp only [Nat.add_zero] at hk1
+  have r1 := rT 0 (by decide); simp only [Nat.add_zero] at r1
+  unfold colBody
+  simp only [List.append_assoc]
+  refine load_ok (s₀ := s) (d := 0) (by decide) r1 hk1 (Same.refl s) h fun t1 h1 g1 => ?_
+  refine load_ok (d := 1) (by decide) (rT 64 (by decide)) hk2 h1 g1 fun t2 h2 g2 => ?_
+  refine load_ok (d := 2) (by decide) (rT 128 (by decide)) hk3 h2 g2 fun t3 h3 g3 => ?_
+  refine load_ok (d := 3) (by decide) (rT 192 (by decide)) hk4 h3 g3 fun t4 h4' g4 => ?_
+  refine perm_ok (d := 0) (b := 1) (by decide) (by decide) hL h4' g4 h4 fun t5 h5 g5 => ?_
+  refine perm_ok (d := 2) (b := 3) (by decide) (by decide) hL h5 g5 h4 fun t6 h6 g6 => ?_
+  refine tern_ok (d := 0) (a := 2) (b := 16) (by decide) (by decide) (by decide) _ h6 g6 fun t7 h7 g7 => ?_
+  by_cases hl8 : l < 8
+  · simp only [hl8, ite_true, List.nil_append]
+    refine k t7 _ h7 g7 (fun n hn => ?_) fun q hq => ?_
+    · simp (disch := omega) only [upd_ne]
+    · simp (disch := decide) only [upd_eq, upd_ne]
+      rw [perm_val _ _ _ (hL q hq), perm_val2 _ _ _ (hL q hq), h16 q hq, tern_sel, sel_val]
+      unfold colV; rw [ite_eq_left hl8]
+  · simp only [hl8, ite_false, List.cons_append, List.nil_append]
+    refine sub_ok (d := 1) (a := 18 + (l - 8)) (b := 0) (by decide) (by omega) (by decide) h7 g7 fun t8 h8 g8 => ?_
+    refine tern_ok (d := 0) (a := 1) (b := 17) (by decide) (by decide) (by decide) _ h8 g8 fun t9 h9 g9 => ?_
+    refine k t9 _ h9 g9 (fun n hn => ?_) fun q hq => ?_
+    · simp (disch := omega) only [upd_ne]
+    · simp (disch := omega) only [upd_eq, upd_ne]
+      rw [perm_val _ _ _ (hL q hq), perm_val2 _ _ _ (hL q hq), h16 q hq, tern_sel, sel_val, h17 q hq, tern_sel]
+      unfold colV; rw [ite_eq_right hl8]
+
 /-- Column `l`, from the tables at `rdx = T` to the slots at `rcx = B + o`. -/
 theorem col_ok {l : Nat} (hl : l < 16) {B T : Addr} {o : Nat} (ho : o + 4608 < 2 ^ 64)
     (hdx : s.gpr .rdx = T) (hcx : s.gpr .rcx = B + BitVec.ofNat 64 o)
@@ -663,50 +704,43 @@ theorem col_ok {l : Nat} (hl : l < 16) {B T : Addr} {o : Nat} (ho : o + 4608 < 2
       (∀ q < 8, word t.mem B (o + qOff l q) = colV s.mem T l (L q + 16 * (H q).toNat) (N q) (E (18 + (l - 8)) q)) →
       WP isa (.block is) t P) :
     WP isa (.block (column l ++ is)) s P := by
-  have hd := dst_lt l
-  have rT : ∀ c, c + 64 ≤ 256 → InRegions (s.rd ++ s.wr) (s.gpr .rdx + BitVec.ofNat 64 (256 * l + c)) 64 := fun c hc => by
-    rw [hdx]; exact sub_in hT (by omega)
-  have vT : ∀ c, ∀ q < 8, s.mem.readW (s.gpr .rdx + BitVec.ofNat 64 (256 * l + c) + BitVec.ofNat 64 (8 * q)) 64 =
-      s.mem.readW (T + BitVec.ofNat 64 (256 * l + c + 8 * q)) 64 := fun c q _ => by rw [hdx, VG.Offset.add_add]
-  have hk1 := vT 0; have hk2 := vT 64; have hk3 := vT 128; have hk4 := vT 192
-  simp only [Nat.add_zero] at hk1
-  have r1 := rT 0 (by decide); simp only [Nat.add_zero] at r1
-  unfold column
-  simp only [List.append_assoc, List.cons_append, List.nil_append]
-  refine load_ok (s₀ := s) (d := 0) (by decide) r1 hk1 (Same.refl s) h fun t1 h1 g1 => ?_
-  refine load_ok (d := 1) (by decide) (rT 64 (by decide)) hk2 h1 g1 fun t2 h2 g2 => ?_
-  refine load_ok (d := 2) (by decide) (rT 128 (by decide)) hk3 h2 g2 fun t3 h3 g3 => ?_
-  refine load_ok (d := 3) (by decide) (rT 192 (by decide)) hk4 h3 g3 fun t4 h4' g4 => ?_
-  refine perm_ok (d := 0) (b := 1) (by decide) (by decide) hL h4' g4 h4 fun t5 h5 g5 => ?_
-  refine perm_ok (d := 2) (b := 3) (by decide) (by decide) hL h5 g5 h4 fun t6 h6 g6 => ?_
-  refine tern_ok (d := 0) (a := 2) (b := 16) (by decide) (by decide) (by decide) _ h6 g6 fun t7 h7 g7 => ?_
-  -- the entry, and the other registers
-  have W7 : ∀ q < 8, Q t7 (vreg 0) q = s.mem.readW (T + BitVec.ofNat 64 (256 * l + 8 * (L q + 16 * (H q).toNat))) 64 :=
-    fun q hq => by
-      rw [g7 0 (by decide) q hq]
-      simp (disch := decide) only [upd_eq, upd_ne]
-      rw [perm_val _ _ _ (hL q hq), perm_val2 _ _ _ (hL q hq), h16 q hq, tern_sel, sel_val]
-  have O7 : ∀ n < 32, 4 ≤ n → ∀ q < 8, Q t7 (vreg n) q = E n q := fun n hn h4n q hq => by
-    rw [g7 n hn q hq]
-    simp (disch := omega) only [upd_ne]
   have hdl : dst l + 32 ≤ 512 := by unfold dst; split <;> omega
-  by_cases hl8 : l < 8
-  · simp only [hl8, ite_true, List.nil_append]
-    refine stores_ok ho (by rw [h7.gpr]; exact hcx) (by rw [h7.wr]; exact hW) hdl g7 fun t g rd wr ht u w => ?_
-    refine k t _ (g.trans h7.gpr) (rd.trans h7.rd) (wr.trans h7.wr) ht (fun n hn => ?_) (by rw [← h7.mem]; exact u) fun q hq => ?_
-    · simp (disch := omega) only [upd_ne]
-    · rw [w q hq, ← g7 0 (by decide) q hq, W7 q hq]
-      unfold colV; rw [ite_eq_left hl8]
-  · simp only [hl8, ite_false, List.cons_append, List.nil_append]
-    refine sub_ok (d := 1) (a := 18 + (l - 8)) (b := 0) (by decide) (by omega) (by decide) h7 g7 fun t8 h8 g8 => ?_
-    refine tern_ok (d := 0) (a := 1) (b := 17) (by decide) (by decide) (by decide) _ h8 g8 fun t9 h9 g9 => ?_
-    refine stores_ok ho (by rw [h9.gpr]; exact hcx) (by rw [h9.wr]; exact hW) hdl g9 fun t g rd wr ht u w => ?_
-    refine k t _ (g.trans h9.gpr) (rd.trans h9.rd) (wr.trans h9.wr) ht (fun n hn => ?_) (by rw [← h9.mem]; exact u) fun q hq => ?_
-    · simp (disch := omega) only [upd_ne]
-    · rw [w q hq]
-      simp (disch := omega) only [upd_eq, upd_ne]
-      rw [perm_val _ _ _ (hL q hq), perm_val2 _ _ _ (hL q hq), h16 q hq, tern_sel, sel_val, h17 q hq, tern_sel]
-      unfold colV; rw [ite_eq_right hl8]
+  unfold column
+  rw [List.append_assoc]
+  refine body_ok hl hdx hT h hL h4 h16 h17 fun t1 E1 s1 g1 e1 v1 => ?_
+  simp only [List.cons_append, List.nil_append]
+  refine stores_ok ho (by rw [s1.gpr]; exact hcx) (by rw [s1.wr]; exact hW) hdl g1 fun t g rd wr ht u w => ?_
+  refine k t E1 (g.trans s1.gpr) (rd.trans s1.rd) (wr.trans s1.wr) ht e1 (by rw [← s1.mem]; exact u) fun q hq => ?_
+  rw [w q hq, v1 q hq]
+
+/-- Column `l`, chosen, and the half of its quadwords that `h` names stored at `rcx = B + o`. -/
+theorem half_ok {h l : Nat} (hh : h < 2) (hl : l < 16) {B T : Addr} {o : Nat} (ho : o + 256 < 2 ^ 64)
+    (hdx : s.gpr .rdx = T) (hcx : s.gpr .rcx = B + BitVec.ofNat 64 o)
+    (hT : InRegions (s.rd ++ s.wr) T 4096) (hW : InRegions s.wr (B + BitVec.ofNat 64 (o + 32 * (l % 8))) 32)
+    (hE : RegsAre s E) {L : Nat → Nat} (hL : ∀ q < 8, L q < 16) (h4 : ∀ q < 8, E 4 q = qI (L q))
+    {H : Nat → Bool} (h16 : ∀ q < 8, E 16 q = mask (H q)) {N : Nat → Bool} (h17 : ∀ q < 8, E 17 q = mask (N q))
+    (k : ∀ t E', t.gpr = s.gpr → t.rd = s.rd → t.wr = s.wr → RegsAre t E' → (∀ n, 4 ≤ n → E' n = E n) →
+      Unch B [(o + 32 * (l % 8), 32)] s.mem t.mem →
+      (∀ j < 4, word t.mem B (o + 32 * (l % 8) + 8 * j) =
+        colV s.mem T l (L (4 * h + j) + 16 * (H (4 * h + j)).toNat) (N (4 * h + j)) (E (18 + (l - 8)) (4 * h + j))) →
+      WP isa (.block is) t P) :
+    WP isa (.block (colHalf h l ++ is)) s P := by
+  unfold colHalf
+  rw [List.append_assoc]
+  refine body_ok hl hdx hT hE hL h4 h16 h17 fun t1 E1 s1 g1 e1 v1 => ?_
+  have ea : t1.ea (at_ .rcx (32 * (l % 8))) = B + BitVec.ofNat 64 (o + 32 * (l % 8)) := by
+    rw [ea_at, s1.gpr, hcx, VG.Offset.add_add]
+  have hW1 : InRegions t1.wr (t1.ea (at_ .rcx (32 * (l % 8)))) 32 := by rw [ea, s1.wr]; exact hW
+  have hd : o + 32 * (l % 8) + 32 < 2 ^ 64 := by omega
+  rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl
+  · simp only [ite_true, List.cons_append, List.nil_append]
+    refine st_ok (v := t1.vy (vreg 0)) rfl hW1 ea hd g1 fun t g rd wr ht u w => ?_
+    refine k t E1 (g.trans s1.gpr) (rd.trans s1.rd) (wr.trans s1.wr) ht e1 (by rw [← s1.mem]; exact u) fun j hj => ?_
+    rw [w j hj, vy_ext _ _ hj, g1 0 (by decide) j (by omega), v1 j (by omega), Nat.mul_zero, Nat.zero_add]
+  · simp only [show (1 : Nat) ≠ 0 by decide, ite_false, List.cons_append, List.nil_append]
+    refine st_ok (v := t1.vz (vreg 0) 3 ++ t1.vz (vreg 0) 2) rfl hW1 ea hd g1 fun t g rd wr ht u w => ?_
+    refine k t E1 (g.trans s1.gpr) (rd.trans s1.rd) (wr.trans s1.wr) ht e1 (by rw [← s1.mem]; exact u) fun j hj => ?_
+    rw [w j hj, hi_ext _ _ hj, g1 0 (by decide) (4 + j) (by omega), v1 (4 + j) (by omega), Nat.mul_one]
 
 end
 
@@ -1103,5 +1137,168 @@ theorem sel_ok {s : State} {al pS bOff p : Nat} {D T K B : Addr} {o : Nat} (ho :
     refine congrArg (colV _ _ _ _ _) ?_
     have : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 := by omega
     rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+
+/-! ## One input of the comb step (`selItem`) -/
+
+theorem colV_lo {m : Mem} {T : Addr} {l e : Nat} (hl : l < 8) (n : Bool) (tp tp' : BitVec 64) :
+    colV m T l e n tp = colV m T l e n tp' := by
+  unfold colV; rw [ite_eq_left hl, ite_eq_left hl]
+
+/-- After the first `n` columns of coordinate `a` (`x` or `y`) of a leaf in half `h` of the quadwords, from `s`. -/
+structure CKH (s : State) (B T : Addr) (o p : Nat) (E : Nat → Nat → BitVec 64) (X : BitVec 64) (h a n : Nat) (t : State) :
+    Prop where
+  gpr : t.gpr = s.gpr
+  rd : t.rd = s.rd
+  wr : t.wr = s.wr
+  regs : ∃ E', RegsAre t E' ∧ ∀ m, 4 ≤ m → E' m = E m
+  unch : Unch B [(o, 256)] s.mem t.mem
+  w : ∀ j < n, ∀ k < 4, word t.mem B (o + 32 * j + 8 * k) =
+    colV s.mem T (8 * a + j) (colEnt X (4 * h + k)) (negB X (4 * h + k)) (tpv p j)
+
+set_option linter.unusedSimpArgs false in
+theorem halves_ok {s : State} {B T : Addr} {o p : Nat} {E : Nat → Nat → BitVec 64} {X : BitVec 64} {h a : Nat}
+    (hh : h < 2) (ha : a < 2) (ho : o + 256 < 2 ^ 64)
+    (hdx : s.gpr .rdx = T) (hcx : s.gpr .rcx = B + BitVec.ofNat 64 o)
+    (hT : InRegions (s.rd ++ s.wr) T 4096) (hW : InRegions s.wr (B + BitVec.ofNat 64 o) 256)
+    (hTF : ∀ i < 4096, ofs B (T + BitVec.ofNat 64 i) < o ∨ o + 256 ≤ ofs B (T + BitVec.ofNat 64 i))
+    (hE : RegsAre s E) (h4 : ∀ q < 8, E 4 q = qI (Ld X q)) (h16 : ∀ q < 8, E 16 q = mask (eb X q 4))
+    (h17 : ∀ q < 8, E 17 q = mask (negB X q)) (h18 : a = 1 → ∀ j < 8, ∀ q < 8, E (18 + j) q = tpv p j) :
+    ∀ n ≤ 8, WP isa (.block ((List.range n).flatMap fun j => colHalf h (8 * a + j))) s (CKH s B T o p E X h a n)
+  | 0, _ => WP.block_nil ⟨rfl, rfl, rfl, ⟨E, hE, fun _ _ => rfl⟩, VG.Proof.Weierstrass.Unch.refl _ _ _,
+      fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  | n + 1, hn => by
+    rw [List.range_succ, List.flatMap_append, WP.block_append_iff]
+    refine WP.mono (halves_ok hh ha ho hdx hcx hT hW hTF hE h4 h16 h17 h18 n (by omega)) fun t ck => ?_
+    obtain ⟨E', r', hE'⟩ := ck.regs
+    simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
+    rw [← List.append_nil (colHalf h (8 * a + n))]
+    have hm : (8 * a + n) % 8 = n := by omega
+    refine half_ok (s := t) (E := E') (h := h) (l := 8 * a + n) (B := B) (T := T) hh (by omega) ho
+      ((congrFun ck.gpr _).trans hdx) ((congrFun ck.gpr _).trans hcx) (by rw [ck.rd, ck.wr]; exact hT)
+      (by rw [ck.wr, hm, ← VG.Offset.add_add]; exact sub_in hW (by omega)) r' (fun q _ => Ld_lt X q)
+      (fun q hq => (congrFun (hE' 4 (by decide)) q).trans (h4 q hq))
+      (fun q hq => (congrFun (hE' 16 (by decide)) q).trans (h16 q hq))
+      (fun q hq => (congrFun (hE' 17 (by decide)) q).trans (h17 q hq)) fun u E'' g rd wr ru hE'' uu wu => WP.block_nil ?_
+    rw [hm] at uu wu
+    refine ⟨g.trans ck.gpr, rd.trans ck.rd, wr.trans ck.wr, ⟨E'', ru, fun m hm => (hE'' m hm).trans (hE' m hm)⟩,
+      (ck.unch.trans uu).cover fun w hw => ?_, fun j hj k hk => ?_⟩
+    · simp only [List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl
+      · exact ⟨_, List.mem_cons_self, Nat.le_refl _, Nat.le_refl _⟩
+      · exact ⟨(o, 256), List.mem_cons_self, by dsimp only; omega, by dsimp only; omega⟩
+    · by_cases e : j = n
+      · subst e
+        rw [wu k hk, hE' _ (by omega),
+          ← show colEnt X (4 * h + k) = Ld X (4 * h + k) + 16 * (eb X (4 * h + k) 4).toNat from rfl]
+        have hq : 4 * h + k < 8 := by omega
+        rw [colV_congr (m := s.mem) (m' := t.mem) (fun e he => Mem.readW_congr fun i hi => ?_) (colEnt_lt X _) _ _]
+        · rcases (by omega : a = 0 ∨ a = 1) with rfl | rfl
+          · exact colV_lo (by omega) _ _ _
+          · rw [show 8 * 1 + j - 8 = j by omega, h18 rfl j (by omega) _ hq]
+        · rw [VG.Offset.add_add]
+          refine ck.unch _ fun w hw => ?_
+          have := hTF (256 * (8 * a + j) + 8 * e + i) (by omega)
+          simp only [List.mem_singleton] at hw
+          subst hw; dsimp only; omega
+      · rw [uu.word (fun w hw => ?_) (by omega), ck.w j (by omega) k hk]
+        simp only [List.mem_singleton] at hw
+        subst hw; dsimp only; omega
+
+/-- What an input's selection from `s` leaves: words `4 h + k` of column `8 a + j` of its table, in its slot. -/
+structure ItemPost (s : State) (X : BitVec 64) (B T : Addr) (o p h a : Nat) (t : State) : Prop where
+  gpr : ∀ r, r ≠ .rsi → r ≠ .rdx → r ≠ .rcx → r ≠ .r8 → t.gpr r = s.gpr r
+  rd : t.rd = s.rd
+  wr : t.wr = s.wr
+  unch : Unch B [(o, 256)] s.mem t.mem
+  w : ∀ j < 8, ∀ k < 4, word t.mem B (o + 32 * j + 8 * k) =
+    colV s.mem T (8 * a + j) (colEnt X (4 * h + k)) (negB X (4 * h + k)) (tpv p j)
+
+theorem imm4096 : ∀ c < 8, (BitVec.ofNat 32 (4096 * c)).signExtend 64 = BitVec.ofNat 64 (4096 * c) := by decide
+
+set_option linter.unusedSimpArgs false in
+theorem item_ok {s : State} {al pS bOff p v sl c h a : Nat} {D T K B : Addr} {o : Nat} (ho : o + 256 < 2 ^ 64)
+    (hc : v / 2 % 8 = c) (hh : v / 2 / 8 = h) (ha : v % 2 = a) (hv : v < 32)
+    (hbo : (BitVec.ofNat 32 (bOff + 6 * c)).signExtend 64 = BitVec.ofNat 64 (bOff + 6 * c))
+    (hpo : (BitVec.ofNat 32 (poff al (pS + 8 * sl))).signExtend 64 = BitVec.ofNat 64 (poff al (pS + 8 * sl)))
+    (hdi : s.gpr .rdi = D) (h9 : s.gpr .r9 = T) (hK0 : T + BitVec.ofNat 64 tablesSize = K)
+    (hcx : D + BitVec.ofNat 64 (poff al (pS + 8 * sl)) = B + BitVec.ofNat 64 o)
+    (hA : InRegions (s.rd ++ s.wr) (D + BitVec.ofNat 64 (bOff + 6 * c)) 8) (hKr : InRegions (s.rd ++ s.wr) K 896)
+    (hC : ∀ i < 112, s.mem.readW (K + BitVec.ofNat 64 (8 * i)) 64 = BitVec.ofNat 64 ((consts p).getD i 0))
+    (hT : InRegions (s.rd ++ s.wr) (T + BitVec.ofNat 64 (4096 * c)) 4096) (hW : InRegions s.wr (B + BitVec.ofNat 64 o) 256)
+    (hTF : ∀ i < 4096, ofs B (T + BitVec.ofNat 64 (4096 * c) + BitVec.ofNat 64 i) < o ∨
+      o + 256 ≤ ofs B (T + BitVec.ofNat 64 (4096 * c) + BitVec.ofNat 64 i)) :
+    WP isa (.block (selItem al pS bOff v sl)) s
+      (ItemPost s (s.mem.readW (D + BitVec.ofNat 64 (bOff + 6 * c)) 64) B (T + BitVec.ofNat 64 (4096 * c)) o p h a) := by
+  have hE : RegsAre s (fun n q => Q s (vreg n) q) := fun _ _ _ _ => rfl
+  have hc8 : c < 8 := by omega
+  have hh2 : h < 2 := by omega
+  have ha2 : a < 2 := by omega
+  unfold selItem
+  simp only [hc, hh, ha]
+  simp only [List.cons_append, List.append_assoc]
+  refine mov_ok hE fun t1 g1 m1 rd1 wr1 r1 => ?_
+  refine addi_ok (c := tablesSize) (by decide) r1 fun t2 g2 m2 rd2 wr2 r2 => ?_
+  refine mov_ok r2 fun t3 g3 m3 rd3 wr3 r3 => ?_
+  refine addi_ok (imm4096 c hc8) r3 fun t4 g4 m4 rd4 wr4 r4 => ?_
+  refine mov_ok r4 fun t5 g5 m5 rd5 wr5 r5 => ?_
+  refine addi_ok hbo r5 fun t6 g6 m6 rd6 wr6 r6 => ?_
+  refine mov_ok r6 fun t7 g7 m7 rd7 wr7 r7 => ?_
+  refine addi_ok hpo r7 fun t8 g8 m8 rd8 wr8 r8 => ?_
+  have gx : ∀ r, t8.gpr r = if r = .rcx then B + BitVec.ofNat 64 o else if r = .rsi then D + BitVec.ofNat 64 (bOff + 6 * c)
+      else if r = .rdx then T + BitVec.ofNat 64 (4096 * c) else if r = .r8 then K else s.gpr r := by
+    intro r; simp only [g8, g7, g6, g5, g4, g3, g2, g1]
+    cases r <;> simp [hdi, h9, hK0, hcx]
+  have mt : t8.mem = s.mem := by rw [m8, m7, m6, m5, m4, m3, m2, m1]
+  have rdt : t8.rd = s.rd := by rw [rd8, rd7, rd6, rd5, rd4, rd3, rd2, rd1]
+  have wrt : t8.wr = s.wr := by rw [wr8, wr7, wr6, wr5, wr4, wr3, wr2, wr1]
+  have hKr' : InRegions (t8.rd ++ t8.wr) K 384 := by
+    have := sub_in (o := 0) (k := 384) hKr (by omega); rw [rdt, wrt]; simpa using this
+  refine digits_ok (s₀ := t8) (A := D + BitVec.ofNat 64 (bOff + 6 * c)) (K := K) (by rw [gx]; simp) (by rw [gx]; simp)
+    (by rw [rdt, wrt]; exact hA) hKr' (fun i hi => by rw [mt, hC i (by omega), consts_lo p hi]) (Same.refl t8) r8
+    fun t9 E9 s9 r9 hE9 h4 h16 h17 => ?_
+  rw [mt] at h4 h16 h17
+  -- the rest from `t10`, with `2p` in `zmm18`–`zmm25` for `y`
+  suffices H : ∀ t10 E10, Same t8 t10 → RegsAre t10 E10 → (∀ n, 4 ≤ n → n < 18 → E10 n = E9 n) →
+      (a = 1 → ∀ j < 8, ∀ q < 8, E10 (18 + j) q = tpv p j) →
+      WP isa (.block ((List.range 8).flatMap fun j => colHalf h (8 * a + j))) t10
+        (ItemPost s (s.mem.readW (D + BitVec.ofNat 64 (bOff + 6 * c)) 64) B (T + BitVec.ofNat 64 (4096 * c)) o p h a) by
+    rcases (by omega : a = 0 ∨ a = 1) with rfl | rfl
+    · simp only [ite_true, List.nil_append]
+      exact H t9 E9 s9 r9 (fun _ _ _ => rfl) (fun e => absurd e (by decide))
+    · simp only [show (1 : Nat) ≠ 0 by decide, ite_false, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
+        show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl]
+      have kK : t9.gpr .r8 = K := by rw [s9.gpr, gx]; simp
+      have hL : ∀ j < 8, InRegions (t9.rd ++ t9.wr) (t9.gpr .r8 + BitVec.ofNat 64 (TWOP j)) 64 ∧
+          ∀ q < 8, t9.mem.readW (t9.gpr .r8 + BitVec.ofNat 64 (TWOP j) + BitVec.ofNat 64 (8 * q)) 64 =
+            (fun _ => tpv p j) q := fun j hj =>
+        ⟨by rw [kK, s9.rd, s9.wr, rdt, wrt]; exact sub_in hKr (by unfold TWOP; omega), fun q hq => by
+          rw [kK, s9.mem, mt, ofNat_add_ofNat, show TWOP j + 8 * q = 8 * (48 + 8 * j + q) by unfold TWOP; omega,
+            hC _ (by omega), consts_hi p hj hq]; rfl⟩
+      refine load_ok (by decide) (hL 0 (by decide)).1 (hL 0 (by decide)).2 (Same.refl t9) r9 fun u1 k1 q1 => ?_
+      refine load_ok (by decide) (hL 1 (by decide)).1 (hL 1 (by decide)).2 k1 q1 fun u2 k2 q2 => ?_
+      refine load_ok (by decide) (hL 2 (by decide)).1 (hL 2 (by decide)).2 k2 q2 fun u3 k3 q3 => ?_
+      refine load_ok (by decide) (hL 3 (by decide)).1 (hL 3 (by decide)).2 k3 q3 fun u4 k4 q4 => ?_
+      refine load_ok (by decide) (hL 4 (by decide)).1 (hL 4 (by decide)).2 k4 q4 fun u5 k5 q5 => ?_
+      refine load_ok (by decide) (hL 5 (by decide)).1 (hL 5 (by decide)).2 k5 q5 fun u6 k6 q6 => ?_
+      refine load_ok (by decide) (hL 6 (by decide)).1 (hL 6 (by decide)).2 k6 q6 fun u7 k7 q7 => ?_
+      refine load_ok (by decide) (hL 7 (by decide)).1 (hL 7 (by decide)).2 k7 q7 fun u8 k8 q8 => ?_
+      refine H u8 _ ⟨k8.gpr.trans s9.gpr, k8.mem.trans s9.mem, k8.rd.trans s9.rd, k8.wr.trans s9.wr⟩ q8
+        (fun n h1 h2 => ?_) (fun _ j hj q hq => ?_)
+      · simp (disch := omega) only [upd_ne]
+      · have : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 := by omega
+        rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp (disch := decide) only [upd_eq, upd_ne]
+  intro t10 E10 s10 r10 e10 h18
+  refine WP.mono (halves_ok (s := t10) (B := B) (T := T + BitVec.ofNat 64 (4096 * c)) (o := o) (p := p) (X :=
+      s.mem.readW (D + BitVec.ofNat 64 (bOff + 6 * c)) 64) hh2 ha2 ho
+    (by rw [s10.gpr, gx]; simp) (by rw [s10.gpr, gx]; simp) (by rw [s10.rd, s10.wr, rdt, wrt]; exact hT)
+    (by rw [s10.wr, wrt]; exact hW) hTF r10 (fun q hq => (congrFun (e10 4 (by decide) (by decide)) q).trans (h4 q hq))
+    (fun q hq => (congrFun (e10 16 (by decide) (by decide)) q).trans (h16 q hq))
+    (fun q hq => (congrFun (e10 17 (by decide) (by decide)) q).trans (h17 q hq)) h18 8 (Nat.le_refl _)) fun u ck => ?_
+  refine ⟨fun r a1 a2 a3 a4 => ?_, ?_, ?_, ?_, fun j hj k hk => ?_⟩
+  · rw [congrFun ck.gpr r, congrFun s10.gpr r, gx]; simp [a1, a2, a3, a4]
+  · rw [ck.rd, s10.rd, rdt]
+  · rw [ck.wr, s10.wr, wrt]
+  · have := ck.unch; rwa [s10.mem, mt] at this
+  · rw [ck.w j hj k hk, s10.mem, mt]
 
 end VG.Proof.Fe48.X86_64.P384.CombSel

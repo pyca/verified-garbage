@@ -366,6 +366,34 @@ def slotProg : List Step × Nat × Nat :=
   | .ok g => (g.steps.reverse, g.ns, ((g.find prog.2).map (·.1)).getD 0)
   | .error _ => ([], 0, 0)
 
+/-- A step of the comb step's program: a leaf's coordinate (input `v`) selected from the tables into slot `s`, or a
+step of slots. -/
+inductive Item where
+  | sel (v s : Nat)
+  | step (st : Step)
+  deriving Inhabited
+
+/-- The generator's state, with the items, latest first. -/
+structure GI where
+  g : G := {}
+  items : List Item := []
+
+/-- The items of the statements, each input selected into a slot just before its first reader. -/
+def genItems : GI → List (CSt × List Nat) → Except String GI
+  | gi, [] => .ok gi
+  | gi, (st, d) :: l => do
+    let need := st.uses.filter fun v => v < 32 && (gi.g.find v).isNone
+    let gi := need.foldl (fun gi v => let (g, s) := gi.g.alloc v [1, 1, 1, 1]; ⟨g, .sel v s :: gi.items⟩) gi
+    let g' ← genStep gi.g st d
+    genItems ⟨g', (g'.steps.take 1).map .step ++ gi.items⟩ l
+
+/-- The comb step's program of items, the inputs selected as needed: its items, its number of slots, and the slot of
+its result. -/
+def slotItems : List Item × Nat × Nat :=
+  match genItems {} (prog.1.reverse.zip (deaths (1 <<< prog.2) prog.1).reverse) with
+  | .ok gi => (gi.items.reverse, gi.g.ns, ((gi.g.find prog.2).map (·.1)).getD 0)
+  | .error _ => ([], 0, 0)
+
 end Slots
 
 end VG.Impl.Fe48.X86_64.P384Tree

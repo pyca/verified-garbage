@@ -108,16 +108,34 @@ def digits : List Instr :=
 of variable `2 c + 1`. -/
 def dst (l : Nat) : Nat := if l < 8 then 32 * l else 256 + 32 * (l - 8)
 
-/-- Column `l` of the pass's table, chosen and stored. -/
-def column (l : Nat) : List Instr :=
+/-- Column `l` of the pass's table, chosen into `zmm0`. -/
+def colBody (l : Nat) : List Instr :=
   [.e5Load (vreg 0) (at_ .rdx (256 * l)), .e5Load (vreg 1) (at_ .rdx (256 * l + 64)),
     .e5Load (vreg 2) (at_ .rdx (256 * l + 128)), .e5Load (vreg 3) (at_ .rdx (256 * l + 192)),
     .zop (.vpermt2d .xmm0 .xmm4 .xmm1), .zop (.vpermt2d .xmm2 .xmm4 .xmm3),
     .e5op (.vpternlogq (vreg 0) (vreg 2) (vreg 16) (tl fun a b c => if c then b else a))] ++
   (if l < 8 then [] else
     [.e5op (.bin .vpsubq (vreg 1) (vreg (18 + (l - 8))) (vreg 0)),
-      .e5op (.vpternlogq (vreg 0) (vreg 1) (vreg 17) (tl fun a b c => if c then b else a))]) ++
-  [.evStore (at_ .rcx (dst l)) (vreg 0), .e5ExtractStore (at_ .rcx (4096 + dst l)) (vreg 0) 1]
+      .e5op (.vpternlogq (vreg 0) (vreg 1) (vreg 17) (tl fun a b c => if c then b else a))])
+
+/-- Column `l` of the pass's table, chosen and stored. -/
+def column (l : Nat) : List Instr :=
+  colBody l ++ [.evStore (at_ .rcx (dst l)) (vreg 0), .e5ExtractStore (at_ .rcx (4096 + dst l)) (vreg 0) 1]
+
+/-- Column `l`, chosen, and the half of leaf `c + 8 h` stored to `rcx + 32 (l % 8)`. -/
+def colHalf (h l : Nat) : List Instr :=
+  colBody l ++ [if h = 0 then .evStore (at_ .rcx (32 * (l % 8))) (vreg 0) else .e5ExtractStore (at_ .rcx (32 * (l % 8))) (vreg 0) 1]
+
+/-- Input `v` of the comb step (leaf `i = v / 2`'s `x`, or its `y` for odd `v`: table `i % 8`, leaf half `i / 8`)
+selected into slot `s` (place `pS + 8 s`), with the tables at `r9` and the scalar's buffer at `rdi + bOff`. -/
+def selItem (al pS bOff v s : Nat) : List Instr :=
+  let i := v / 2; let c := i % 8
+  [.mov .r8 (.reg .r9), .alu .add .r8 (.imm (BitVec.ofNat 32 tablesSize)),
+    .mov .rdx (.reg .r9), .alu .add .rdx (.imm (BitVec.ofNat 32 (4096 * c))),
+    .mov .rsi (.reg .rdi), .alu .add .rsi (.imm (BitVec.ofNat 32 (bOff + 6 * c))),
+    .mov .rcx (.reg .rdi), .alu .add .rcx (.imm (BitVec.ofNat 32 (poff al (pS + 8 * s))))] ++ digits ++
+  (if v % 2 = 0 then [] else (List.range 8).map (fun j => .e5Load (vreg (18 + j)) (at_ .r8 (TWOP j)))) ++
+  (List.range 8).flatMap (fun j => colHalf (i / 8) (8 * (v % 2) + j))
 
 /-- One pass: a table's digits, its 16 columns, and the pointers advanced. -/
 def pass : List Instr :=
