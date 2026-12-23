@@ -26,7 +26,7 @@ open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384N
 open VG.Impl.Fe48.X86_64.P384Odd VG.Impl.Fe48.X86_64.P384Plane VG.Impl.Fe48.X86_64.P384N VG.Impl.Fe48.X86_64
 
 /-- What the odd tables write: the working space but the bias, `D` (1600) and the flag (2176). -/
-def zO : List (Nat × Nat) := [(896, 704), (1664, 512), (2240, 5952)]
+def zO : List (Nat × Nat) := [(896, 512), (1664, 512), (2240, 5952)]
 
 def parO : Par := { parC with zs := zO }
 

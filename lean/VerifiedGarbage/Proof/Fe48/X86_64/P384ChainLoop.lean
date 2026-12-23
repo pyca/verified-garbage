@@ -66,7 +66,7 @@ theorem cp_wp {l : Nat} (hl : l < 3) {s₀ : State} (hc : Ctx parG s₀) {x : Na
 
 /-- What the chain writes: the scale's slot and the group's `x`, from the group's `n` to the masks' copy, and the
 chain's point. -/
-def zA : List (Nat × Nat) := [(896, 512), (1664, 1664), (3776, 256)]
+def zA : List (Nat × Nat) := [(896, 512), (1664, 512), (2240, 1088), (3776, 256)]
 
 def parA : Par := { parC with zs := zA }
 
