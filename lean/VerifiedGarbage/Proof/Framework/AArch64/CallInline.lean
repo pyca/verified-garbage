@@ -160,9 +160,10 @@ def link : List Instr → Option (Bool × Lane)
   | [.umov .x .x30 v l] => bif Nat.blt l 2 then some (false, v, l) else none
   | _ => none
 
-/-- The register a branch reads. -/
+/-- The register a branch reads, or the flags. -/
 def creg : Cond → Nat
   | .zero _ r | .nonzero _ r => gb r
+  | .eq | .ne | .hs | .lo | .hi | .ls => FL
 
 /-- Every bit of `a` is one of `b`. -/
 def sub (a b : Nat) : Bool := Nat.beq (Nat.land a b) a
@@ -1063,11 +1064,13 @@ theorem link_some {l : List Instr} {v : Lane} :
 
 theorem eval_sim {D : Nat} {r s : State} (h : Sim D r s) {c : Cond} (hc : Nat.beq (Nat.land D (creg c)) 0 = true) :
     isa.eval c r = isa.eval c s := by
-  have := h.g (q := match c with | .zero _ q | .nonzero _ q => q)
-    (by cases c <;> exact Nat.eq_of_beq_eq_true hc)
+  have hc := Nat.eq_of_beq_eq_true hc
   cases c with
-  | zero sz q => exact congrArg (fun x : BitVec 64 => some (x.setWidth sz.bits == 0)) this
-  | nonzero sz q => exact congrArg (fun x : BitVec 64 => some (x.setWidth sz.bits != 0)) this
+  | zero sz q => exact congrArg (fun x : BitVec 64 => some (x.setWidth sz.bits == 0)) (h.g hc)
+  | nonzero sz q => exact congrArg (fun x : BitVec 64 => some (x.setWidth sz.bits != 0)) (h.g hc)
+  | eq | ne | hs | lo | hi | ls =>
+    obtain ⟨c, -, z, -⟩ := h.f hc
+    simp only [eval, CondCode.holds, c, z]
 
 theorem sub_bit {a b : Nat} (h : sub a b = true) {k : Nat} (hk : a.testBit k = true) : b.testBit k = true := by
   have e : a &&& b = a := Nat.eq_of_beq_eq_true h

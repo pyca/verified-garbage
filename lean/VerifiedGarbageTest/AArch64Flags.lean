@@ -8,12 +8,13 @@ import VerifiedGarbage.Proof.Framework.AArch64.Inline
 meta import VerifiedGarbage.Proof.Framework.AArch64.Inline
 
 /-!
-# AArch64 condition flags: ADDS/SUBS, TST, CCMP, CSEL and CSNEG
+# AArch64 condition flags: ADDS/SUBS, TST, CCMP, CSEL, CSNEG and B.cond
 
 Expected results below were produced by the same instructions in a Clang
 inline-assembly probe on an Apple M1 Max (macOS 27), the flags set beforehand
 with `msr nzcv` and read back with `mrs`: NZCV is written as a nibble (N in
-bit 3, V in bit 0). These are instruction-semantic checks, not cryptographic
+bit 3, V in bit 0). Those of B.cond were produced the same way on an Arm
+Neoverse-N1 (Linux, in a virtual machine). These are instruction-semantic checks, not cryptographic
 known-answer vectors.
 -/
 
@@ -217,5 +218,24 @@ def flagsAfter (f : Nat) (a b : BitVec 64) (i : Instr) : Option Nat := (exec i (
   (.tst .x .x1 .x2)).map (AArch64.Taint.pub · .x1)) == some true
 #guard ((AArch64.Taint.step (AArch64.Taint.ofRegs [.x1, .x2])
   (.ccmp .x .x1 0 8 .ne)).map (AArch64.Taint.pub · .x1)) == some true
+
+/-- Whether `b.cond` is taken, with NZCV from 0 to 15. -/
+def taken (c : Cond) : String :=
+  String.join ((List.range 16).map fun f => match eval c (input f 0 0) with
+    | some true => "1" | some false => "0" | none => "?")
+
+#guard taken .eq == "0000111100001111"
+#guard taken .ne == "1111000011110000"
+#guard taken .hs == "0011001100110011"
+#guard taken .lo == "1100110011001100"
+#guard taken .hi == "0011000000110000"
+#guard taken .ls == "1100111111001111"
+
+-- They print as the condition's name.
+#guard [Cond.eq, .ne, .hs, .lo, .hi, .ls].map (printer.branch · "2b") ==
+  ["b.eq 2b", "b.ne 2b", "b.hs 2b", "b.lo 2b", "b.hi 2b", "b.ls 2b"].map ([.text ·])
+
+-- The flags are not tracked, so no branch on them is public.
+#guard [Cond.eq, .ne, .hs, .lo, .hi, .ls].all fun c => !AArch64.Taint.condPub (AArch64.Taint.ofRegs [.x0, .x1]) c
 
 end VG.Test.AArch64Flags

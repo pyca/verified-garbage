@@ -108,7 +108,9 @@ theorem addrs_tw {i : Instr} (h : plainI i = true) (s : State) : addrs i (s.tw a
        simp only [addrs, h, gpr_tw])
 
 theorem eval_tw {c : Cond} (h : plainC c = true) (s : State) : eval c (s.tw a f u) = eval c s := by
-  cases c <;> simp only [plainC, Bool.not_eq_true'] at h <;> simp only [eval, read_tw h]
+  cases c with
+  | zero _ _ | nonzero _ _ => simp only [plainC, Bool.not_eq_true'] at h; simp only [eval, read_tw h]
+  | _ => simp only [eval, holds_tw]
 
 /-- `s` with other unknowns. -/
 def State.unk (s : State) (u : Nat → BitVec 64) : State := { s with unknowns := u }
@@ -634,10 +636,13 @@ theorem eval_src {c : Cond} {τ : State} {p g : BitVec 64} {α : Ghost} {U : Nat
     (h : plainC c = true ∨ τ.gpr .x29 = g) : eval c (τ.src p g α U) = eval c τ := by
   rcases h with h | rfl
   · exact (eval_withMem c (τ.tw p g U) (ov α τ.mem)).trans (eval_tw h τ)
-  · cases c <;> simp only [eval, State.read, State.src, State.tw, State.gh]
-    all_goals congr 3
-    all_goals split
-    all_goals first | rfl | (rename_i h; rw [h])
+  · cases c with
+    | zero _ _ | nonzero _ _ =>
+      simp only [eval, State.read, State.src, State.tw, State.gh]
+      congr 3
+      split
+      all_goals first | rfl | (rename_i h; rw [h])
+    | _ => rfl
 
 /-- Every instruction leaves the frame pointer as it was, and no frame is
 Go's, but for frames that save a frame record around code of which `P` holds. -/

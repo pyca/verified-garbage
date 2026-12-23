@@ -9,7 +9,7 @@ public import VerifiedGarbage.TCB.AArch64.Isa
 model (`Instr`), and of the return: what the printer (`Print.lean`) emits,
 as `.inst <word>`, in place of the instruction's text, so that what runs is
 these words, not the assembler's reading of a mnemonic. Branches (`cbz`,
-`cbnz`, `b`), calls (`bl`), the address of a static (`adrp` and `add` of its
+`cbnz`, `b.cond`, `b`), calls (`bl`), the address of a static (`adrp` and `add` of its
 page offset, whose bytes the linker writes) and alignment (`.p2align`) are
 still printed as text for the assembler and linker to lay out.
 

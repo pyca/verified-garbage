@@ -66,9 +66,10 @@ def plainI : Instr → Bool
   | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn _
   | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp => false
 
-/-- Whether a branch's register is not the frame pointer. -/
+/-- Whether a branch's register, if it reads one, is not the frame pointer. -/
 def plainC : Cond → Bool
   | .zero _ r | .nonzero _ r => !r.isFp
+  | .eq | .ne | .hs | .lo | .hi | .ls => true
 
 /-- Whether an instruction loads an argument passed on the stack (or one the
 function's caller was passed), at an offset with room for 1023 frame records. -/

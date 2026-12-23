@@ -49,7 +49,8 @@ Modelling choices:
 * The condition flags PSTATE.N, Z, C and V: ADDS/ADCS/SUBS/SBCS, CMP, TST and
   CCMP write them; ADCS/SBCS/ADC/SBC and CSEL with the condition HS read C,
   and CCMP, CSEL and CSNEG with a condition code (`CondCode`) read all four.
-  Control flow uses `cbz`/`cbnz`, never the flags. A call makes NZCV
+  Control flow uses `cbz`/`cbnz`, and `b.cond` with the conditions of `Cond`,
+  which read Z and C. A call makes NZCV
   unknown, since it is undefined at a public interface (AAPCS64 §6.1.1).
 * Immediates that the instruction cannot encode make the instruction fault,
   so verified code only ever contains encodable instructions.
@@ -755,6 +756,18 @@ inductive Cond
   | zero (sz : Size) (r : Reg)
   /-- `cbnz r, …`: the register (of the given size) is not zero -/
   | nonzero (sz : Size) (r : Reg)
+  /-- `b.eq`: Z = 1 -/
+  | eq
+  /-- `b.ne`: Z = 0 -/
+  | ne
+  /-- `b.hs`: C = 1 (unsigned higher or same) -/
+  | hs
+  /-- `b.lo`: C = 0 (unsigned lower) -/
+  | lo
+  /-- `b.hi`: C = 1 and Z = 0 (unsigned higher) -/
+  | hi
+  /-- `b.ls`: C = 0 or Z = 1 (unsigned lower or same) -/
+  | ls
   deriving DecidableEq, Repr
 
 namespace State
@@ -1709,10 +1722,19 @@ def addrs : Instr → State → List Addr
   | .freeDyn _, s => [s.sp]
   | _, _ => []
 
-/-- DDI 0487 C6.2, "CBZ"/"CBNZ": the branch is taken iff the operand is (not) zero. -/
+/-- DDI 0487 C6.2, "CBZ"/"CBNZ": the branch is taken iff the operand is (not) zero.
+"B.cond": `if ConditionHolds(condition) then BranchTo{64}(PC64() + offset, …)`,
+with `condition = cond` (DDI 0602, A64 ISA XML 2026-09): it is taken iff
+`CondCode.holds`. Only the conditions of `Cond` are modelled. -/
 def eval : Cond → State → Option Bool
   | .zero sz r, s => some (s.read sz r == 0)
   | .nonzero sz r, s => some (s.read sz r != 0)
+  | .eq, s => some (CondCode.holds s .eq)
+  | .ne, s => some (CondCode.holds s .ne)
+  | .hs, s => some (CondCode.holds s .hs)
+  | .lo, s => some (CondCode.holds s .lo)
+  | .hi, s => some (CondCode.holds s .hi)
+  | .ls, s => some (CondCode.holds s .ls)
 
 /-- DDI 0487, C6.2 "BL": `X[30, 64] = PC64 + 4` (the address of the next
 instruction), then the branch, possibly through a linker veneer, which may

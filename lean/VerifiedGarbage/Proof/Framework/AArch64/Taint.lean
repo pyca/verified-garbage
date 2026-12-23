@@ -141,8 +141,10 @@ theorem stepK_eq : stepK = step := by
   show ((stepFn i).run τ).bind some = (stepFn i).run τ
   cases (stepFn i).run τ <;> rfl
 
+/-- The flags are not tracked, so a branch on them is on a secret. -/
 def condPub (τ : T) : Cond → Bool
   | .zero _ r | .nonzero _ r => pub τ r
+  | .eq | .ne | .hs | .lo | .hi | .ls => false
 
 theorem pub_iff {τ : T} {r : Reg} : pub τ r = true ↔ r ∈ τ := Iff.rfl
 
@@ -510,7 +512,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
 
 theorem cond_sound {τ : T} {c : Cond} {s₁ s₂ : State} (ha : Agree τ s₁ s₂)
     (hc : condPub τ c = true) : eval c s₁ = eval c s₂ := by
-  cases c <;> simp only [condPub] at hc <;> simp [eval, ha.read hc]
+  cases c <;> first | (cases hc; done) | simp [eval, ha.read hc]
 
 /-- A frame's push stores to memory, which is secret. -/
 def push (τ : T) : Instr → Option T

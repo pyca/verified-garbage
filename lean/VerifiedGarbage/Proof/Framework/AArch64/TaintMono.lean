@@ -57,7 +57,7 @@ theorem step_mono {τ σ τ' : T} (i : Instr) (h : τ.subset σ = true) (hs : st
 
 theorem condPub_mono {τ σ : T} (c : Cond) (h : τ.subset σ = true)
     (hc : AArch64.taint.condPub τ c = true) : AArch64.taint.condPub σ c = true := by
-  cases c <;> exact pub_mono h hc
+  cases c <;> first | exact pub_mono h hc | cases hc
 
 theorem call_mono {τ σ τ' : T} (h : τ.subset σ = true) (hs : AArch64.taint.call τ = some τ') :
     ∃ σ', AArch64.taint.call σ = some σ' ∧ τ'.subset σ' = true := by
