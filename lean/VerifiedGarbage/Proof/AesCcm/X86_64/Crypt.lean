@@ -530,7 +530,7 @@ theorem tailSetup_ok {K W SP : Addr} {t : State} (E : Env K W SP t) {R : Nat} {n
       bytesAt t'.mem (W + BitVec.ofNat 64 80) 16 = Spec.Ccm.zeros 16 ∧
       t'.gpr .rdi = K ∧ t'.gpr .rsi = BitVec.ofNat 64 R ∧ t'.gpr .rdx = W + BitVec.ofNat 64 64 ∧
       t'.gpr .rcx = W + BitVec.ofNat 64 80 ∧ t'.gpr .r8 = BitVec.ofNat 64 1 ∧ t'.gpr .r9 = W + BitVec.ofNat 64 384 ∧
-      (∀ r ∈ [Reg.r13, .r15, .rsp, .rbp, .r12], t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
+      (∀ r ∈ [Reg.r13, .r15, .rsp, .rbx, .r12], t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
   have h15 := E.r15
   obtain rR := E.perm.wR (show 232 + 8 ≤ 2560 by decide)
   obtain ⟨t₁, run₁, hm₁, hsi₁, hax₁, hg₁, hrd₁, hwr₁⟩ : ∃ t₁, runBlock isa
@@ -559,7 +559,7 @@ theorem tailSetup_ok {K W SP : Addr} {t : State} (E : Env K W SP t) {R : Nat} {n
       t₃.mem = (t₂.mem.writeW (W + BitVec.ofNat 64 80) (0 : BitVec 64)).writeW (W + BitVec.ofNat 64 88) (0 : BitVec 64) ∧
       t₃.gpr .rdi = K ∧ t₃.gpr .rsi = BitVec.ofNat 64 R ∧ t₃.gpr .rdx = W + BitVec.ofNat 64 64 ∧
       t₃.gpr .rcx = W + BitVec.ofNat 64 80 ∧ t₃.gpr .r8 = BitVec.ofNat 64 1 ∧ t₃.gpr .r9 = W + BitVec.ofNat 64 384 ∧
-      (∀ r ∈ [Reg.r13, .r15, .rsp, .rbp, .r12], t₃.gpr r = t.gpr r) ∧ t₃.rd = t.rd ∧ t₃.wr = t.wr := by
+      (∀ r ∈ [Reg.r13, .r15, .rsp, .rbx, .r12], t₃.gpr r = t.gpr r) ∧ t₃.rd = t.rd ∧ t₃.wr = t.wr := by
     refine ⟨_, by crun [zero16, h15₂, w₁, w₂], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rfl
     · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, E₂.r13]
@@ -600,16 +600,16 @@ theorem tailSetup_ok {K W SP : Addr} {t : State} (E : Env K W SP t) {R : Nat} {n
   · rw [hm₃, e88, Proof.Cmac.bytesAt_store2, Proof.Cmac.le8_zero]; rfl
 
 /-- The last `r = n mod 16` bytes, from `t` after the whole blocks, with `r`
-in `rbp`. -/
+in `rbx`. -/
 theorem tail_ok (v : Ctr32Impl) [CtrFits v] {K W SP : Addr} {s : State} {R : Nat} {nonce : List Byte} {D : Addr} {n : Nat}
     (C : CtrCtx K W SP s R nonce D n) {t t₀ : State} (I : CtrInv K W SP s R nonce D n (n / 16) t)
-    (hm₀ : t₀.mem = t.mem) (hg₀ : ∀ r, r ≠ .rbp → t₀.gpr r = t.gpr r)
-    (hbp : t₀.gpr .rbp = BitVec.ofNat 64 (n % 16)) (hrd₀ : t₀.rd = t.rd) (hwr₀ : t₀.wr = t.wr) (h0 : n % 16 ≠ 0) :
+    (hm₀ : t₀.mem = t.mem) (hg₀ : ∀ r, r ≠ .rbx → t₀.gpr r = t.gpr r)
+    (hbp : t₀.gpr .rbx = BitVec.ofNat 64 (n % 16)) (hrd₀ : t₀.rd = t.rd) (hwr₀ : t₀.wr = t.wr) (h0 : n % 16 ≠ 0) :
     WP isa (.seq (.block (([.mov .rsi (.mem (at_ .r15 roundsO)), .mov .rax (.reg .r14)] : List Instr) ++ ctrAt ++ zero16 ksO ++
           ([.mov .rdi (.reg .r13)] : List Instr) ++ ptr .rdx .r15 c1O ++ ptr .rcx .r15 ksO ++
           ([.mov32 .r8 (imm 1)] : List Instr) ++ ptr .r9 .r15 scrO))
       (.seq (callCtr v.callee)
-        (.seq (.block (([.mov .rdi (.reg .r12)] : List Instr) ++ ptr .rsi .r15 ksO ++ ([.mov .rcx (.reg .rbp)] : List Instr))) xorLoop))) t₀
+        (.seq (.block (([.mov .rdi (.reg .r12)] : List Instr) ++ ptr .rsi .r15 ksO ++ ([.mov .rcx (.reg .rbx)] : List Instr))) xorLoop))) t₀
       fun t' => Env K W SP t' ∧ t'.rd = s.rd ∧ t'.wr = s.wr ∧ Frame (ctrR W SP D n) s.mem t'.mem ∧
         bytesAt t'.mem D n = xorFrom (Spec.Ccm.ctxCiph s.mem K R) nonce 1 (bytesAt s.mem D n) := by
   have L := C.lay
@@ -633,11 +633,11 @@ theorem tail_ok (v : Ctr32Impl) [CtrFits v] {K W SP : Addr} {s : State} {R : Nat
     (E₁.perm.wC (d := 80) (n := 16 * 1) (by decide)) hdi hsi hdx hcx hr8 hr9)) fun t₂ h => ?_)
   obtain E₂ : Env K W SP t₂ := E₁.of_saved h.saved h.rd h.wr
   have h15₂ := E₂.r15
-  obtain hbp₂ : t₂.gpr .rbp = BitVec.ofNat 64 (n % 16) := by rw [h.saved _ (by decide), hg₁ _ (by simp), hbp]
+  obtain hbp₂ : t₂.gpr .rbx = BitVec.ofNat 64 (n % 16) := by rw [h.saved _ (by decide), hg₁ _ (by simp), hbp]
   obtain h12₂ : t₂.gpr .r12 = D + BitVec.ofNat 64 (16 * (n / 16)) := by
     rw [h.saved _ (by decide), hg₁ _ (by simp), hg₀ _ (by decide), I.r12]
   obtain ⟨t₃, run₃, hm₃, hdi₃, hsi₃, hcx₃, hg₃, hrd₃, hwr₃⟩ : ∃ t₃, runBlock isa
-      ([.mov .rdi (.reg .r12)] ++ ptr .rsi .r15 ksO ++ [.mov .rcx (.reg .rbp)]) t₂ = some t₃ ∧ t₃.mem = t₂.mem ∧
+      ([.mov .rdi (.reg .r12)] ++ ptr .rsi .r15 ksO ++ [.mov .rcx (.reg .rbx)]) t₂ = some t₃ ∧ t₃.mem = t₂.mem ∧
       t₃.gpr .rdi = D + BitVec.ofNat 64 (16 * (n / 16)) ∧ t₃.gpr .rsi = W + BitVec.ofNat 64 80 ∧
       t₃.gpr .rcx = BitVec.ofNat 64 (n % 16) ∧ (∀ r ∈ [Reg.r13, .r15, .rsp], t₃.gpr r = t₂.gpr r) ∧
       t₃.rd = t₂.rd ∧ t₃.wr = t₂.wr := by
@@ -730,12 +730,12 @@ theorem tail_ok (v : Ctr32Impl) [CtrFits v] {K W SP : Addr} {s : State} {R : Nat
     rw [Proof.Cmac.Stream.bytesAt_append, xorFrom_append _ _ _ (length_bytesAt _ _ _), Nat.add_comm 1 (n / 16)]
 
 omit fp in
-/-- `rbp = n mod 16`, and ZF set when there are no last bytes. -/
+/-- `rbx = n mod 16`, and ZF set when there are no last bytes. -/
 theorem ctrB3_ok {K W SP : Addr} {t : State} (E : Env K W SP t) {n : Nat}
     (hl : t.mem.readW (W + BitVec.ofNat 64 200) 64 = BitVec.ofNat 64 n) (hn64 : n < 2 ^ 64) :
-    WP isa (.block [.mov .rbp (.mem (at_ .r15 lenO)), .alu .and .rbp (imm 15), .alu .test .rbp (.reg .rbp)]) t
-      fun t₀ => t₀.mem = t.mem ∧ t₀.gpr .rbp = BitVec.ofNat 64 (n % 16) ∧ t₀.zf = some (decide (n % 16 = 0)) ∧
-        (∀ r, r ≠ .rbp → t₀.gpr r = t.gpr r) ∧ t₀.rd = t.rd ∧ t₀.wr = t.wr := by
+    WP isa (.block [.mov .rbx (.mem (at_ .r15 lenO)), .alu .and .rbx (imm 15), .alu .test .rbx (.reg .rbx)]) t
+      fun t₀ => t₀.mem = t.mem ∧ t₀.gpr .rbx = BitVec.ofNat 64 (n % 16) ∧ t₀.zf = some (decide (n % 16 = 0)) ∧
+        (∀ r, r ≠ .rbx → t₀.gpr r = t.gpr r) ∧ t₀.rd = t.rd ∧ t₀.wr = t.wr := by
   have h15 := E.r15
   obtain rl := E.perm.wR (show 200 + 8 ≤ 2560 by decide)
   refine WP.of_runBlock ⟨_, by crun [h15, rl], ?_, ?_, ?_, ?_, ?_, ?_⟩

@@ -206,8 +206,8 @@ theorem b0_rel (v : UpdateImpl) {K W SP : Addr} (L : Lay K W SP) {R : Nat} {N A 
 
 /-! ## `absorbPad` -/
 
-theorem absorbW1_ok {s : State} {len : Nat} (hbp : s.gpr .rbp = BitVec.ofNat 64 len) (hl : len < 2 ^ 64) :
-    WP isa (.block [.mov .r8 (.reg .rbp), .shift .shr .r8 4, .alu .test .r8 (.reg .r8)]) s fun s₁ =>
+theorem absorbW1_ok {s : State} {len : Nat} (hbp : s.gpr .r14 = BitVec.ofNat 64 len) (hl : len < 2 ^ 64) :
+    WP isa (.block [.mov .r8 (.reg .r14), .shift .shr .r8 4, .alu .test .r8 (.reg .r8)]) s fun s₁ =>
       s₁.mem = s.mem ∧ s₁.gpr .r8 = BitVec.ofNat 64 (len / 16) ∧ (∀ r, r ≠ .r8 → s₁.gpr r = s.gpr r) ∧
       s₁.rd = s.rd ∧ s₁.wr = s.wr := by
   refine WP.of_runBlock ⟨_, by crun [], ?_, ?_, ?_, ?_, ?_⟩
@@ -249,8 +249,8 @@ theorem absorbWArgs_ok {K W SP : Addr} (L : Lay K W SP) {s : State} (E : Env K W
     (hP.w.sub_left (Region.sub_prefix hb)).sub_right (Lay.wSub (by omega_arith))
   exact WP.of_runBlock ⟨s₂, run₂, uargs L E₂ hR (by omega_arith) hq hqy (by omega_arith) hdi hsi hdx hcx hr8₂ hr9, E₂.rsp⟩
 
-theorem absorbT1_ok {s : State} {len : Nat} (hbp : s.gpr .rbp = BitVec.ofNat 64 len) (hl : len < 2 ^ 64) :
-    WP isa (.block [.mov .rcx (.reg .rbp), .alu .and .rcx (imm 15), .alu .test .rcx (.reg .rcx)]) s fun s₁ =>
+theorem absorbT1_ok {s : State} {len : Nat} (hbp : s.gpr .r14 = BitVec.ofNat 64 len) (hl : len < 2 ^ 64) :
+    WP isa (.block [.mov .rcx (.reg .r14), .alu .and .rcx (imm 15), .alu .test .rcx (.reg .rcx)]) s fun s₁ =>
       s₁.mem = s.mem ∧ s₁.gpr .rcx = BitVec.ofNat 64 (len % 16) ∧ (∀ r, r ≠ .rcx → s₁.gpr r = s.gpr r) ∧
       s₁.rd = s.rd ∧ s₁.wr = s.wr ∧ s₁.zf = some (decide (len % 16 = 0)) := by
   refine WP.of_runBlock ⟨_, by crun [], ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -263,9 +263,9 @@ theorem absorbT1_ok {s : State} {len : Nat} (hbp : s.gpr .rbp = BitVec.ofNat 64 
       and_self_beq (show len % 16 < 2 ^ 64 by omega_arith)]
 
 theorem absorbT2_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {P : Addr} {len : Nat}
-    (hP : Buf K W SP s P len) (h12 : s.gpr .r12 = P) (hbp : s.gpr .rbp = BitVec.ofNat 64 len)
+    (hP : Buf K W SP s P len) (h12 : s.gpr .r12 = P) (hbp : s.gpr .r14 = BitVec.ofNat 64 len)
     (hcx : s.gpr .rcx = BitVec.ofNat 64 (len % 16)) (h0 : len % 16 ≠ 0) :
-    WP isa (.seq (.block (zero16 bO ++ ([.mov .rsi (.reg .rbp), .alu .sub .rsi (.reg .rcx), .alu .add .rsi (.reg .r12)] : List Instr) ++
+    WP isa (.seq (.block (zero16 bO ++ ([.mov .rsi (.reg .r14), .alu .sub .rsi (.reg .rcx), .alu .add .rsi (.reg .r12)] : List Instr) ++
         ptr .rdi .r15 bO)) copyLoop) s fun s' =>
       Env K W SP s' ∧ Frame [⟨W + BitVec.ofNat 64 32, 16⟩] s.mem s'.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   have hl := hP.lt
@@ -273,7 +273,7 @@ theorem absorbT2_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {P : Addr} {l
   have w₁ := E.perm.wW (show 32 + 8 ≤ 2560 by decide)
   have w₂ := E.perm.wW (show 40 + 8 ≤ 2560 by decide)
   obtain ⟨s₂, run₂, hm₂, hsi, hdi, hcx₂, hg₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa
-      (zero16 bO ++ [.mov .rsi (.reg .rbp), .alu .sub .rsi (.reg .rcx), .alu .add .rsi (.reg .r12)] ++
+      (zero16 bO ++ [.mov .rsi (.reg .r14), .alu .sub .rsi (.reg .rcx), .alu .add .rsi (.reg .r12)] ++
         ptr .rdi .r15 bO) s = some s₂ ∧
       s₂.mem = (s.mem.writeW (W + BitVec.ofNat 64 32) (0 : BitVec 64)).writeW (W + BitVec.ofNat 64 40)
         (0 : BitVec 64) ∧
@@ -311,14 +311,14 @@ theorem absorbT2_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {P : Addr} {l
     rw [length_bytesAt]
     exact Offset.contains W (d := 32) (n := len % 16) (e := 32) (k := 16) (by decide) (by omega_arith) (by decide))
 
-/-- What a run of `absorbPad` needs: the `len` bytes at `P` in `r12`, `rbp`. -/
+/-- What a run of `absorbPad` needs: the `len` bytes at `P` in `r12`, `r14`. -/
 structure AbsPre (K W SP : Addr) (P : Addr) (len : Nat) (s : State) : Prop where
   buf : Buf K W SP s P len
   r12 : s.gpr .r12 = P
-  rbp : s.gpr .rbp = BitVec.ofNat 64 len
+  r14 : s.gpr .r14 = BitVec.ofNat 64 len
 
-theorem absW1_check : ∃ hc, ((taint.check (ccmT [.r12, .rbp])
-    (.block [.mov .r8 (.reg .rbp), .shift .shr .r8 4, .alu .test .r8 (.reg .r8)]) hc).map (·.flags)) = some true :=
+theorem absW1_check : ∃ hc, ((taint.check (ccmT [.r12, .r14])
+    (.block [.mov .r8 (.reg .r14), .shift .shr .r8 4, .alu .test .r8 (.reg .r8)]) hc).map (·.flags)) = some true :=
   ⟨_, by taint_decide⟩
 
 theorem absWArgs_check {y : Nat} (hy : y = 0 ∨ y = 96) :
@@ -331,25 +331,25 @@ theorem absorbWhole_rel (v : UpdateImpl) {K W SP : Addr} (L : Lay K W SP) {R : N
     {y : Nat} (hy : y = 0 ∨ y = 96) {P : Addr} {len : Nat} {Q : State → State → Prop}
     (hQ : ∀ s₁ s₂, Q s₁ s₂ → One K W SP R N A D nl al n tl s₁ ∧ One K W SP R N A D nl al n tl s₂ ∧
       AbsPre K W SP P len s₁ ∧ AbsPre K W SP P len s₂) :
-    RelCT isa Q (.seq (.block [.mov .r8 (.reg .rbp), .shift .shr .r8 4, .alu .test .r8 (.reg .r8)])
+    RelCT isa Q (.seq (.block [.mov .r8 (.reg .r14), .shift .shr .r8 4, .alu .test .r8 (.reg .r8)])
       (.ite .e (.block []) (.seq (.block (updArgs y ++ ([.mov .rcx (.reg .r12)] : List Instr))) (callUpdate v.callee))))
       fun _ _ => True := by
-  have r₁ := (rel_flagsC [.r12, .rbp] hDW hn (fun s₁ s₂ (h : Q s₁ s₂) => by
+  have r₁ := (rel_flagsC [.r12, .r14] hDW hn (fun s₁ s₂ (h : Q s₁ s₂) => by
     obtain ⟨o₁, o₂, a₁, a₂⟩ := hQ _ _ h
-    exact Both.of o₁ o₂ (agree_of (l := [(.r12, P), (.rbp, BitVec.ofNat 64 len)])
+    exact Both.of o₁ o₂ (agree_of (l := [(.r12, P), (.r14, BitVec.ofNat 64 len)])
       (fun p hp => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl
                       · exact a₁.r12
-                      · exact a₁.rbp)
+                      · exact a₁.r14)
       (fun p hp => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl
                       · exact a₂.r12
-                      · exact a₂.rbp))) absW1_check).wpDep
+                      · exact a₂.r14))) absW1_check).wpDep
     (F := fun (σ s' : State) => One K W SP R N A D nl al n tl σ ∧ AbsPre K W SP P len σ ∧
       (s'.mem = σ.mem ∧ s'.gpr .r8 = BitVec.ofNat 64 (len / 16) ∧ (∀ r, r ≠ .r8 → s'.gpr r = σ.gpr r) ∧
         s'.rd = σ.rd ∧ s'.wr = σ.wr))
     fun s₁ s₂ (h : Q s₁ s₂) => by
       obtain ⟨o₁, o₂, a₁, a₂⟩ := hQ _ _ h
-      exact ⟨WP.mono (absorbW1_ok a₁.rbp a₁.buf.lt) fun _ q => ⟨o₁, a₁, q⟩,
-        WP.mono (absorbW1_ok a₂.rbp a₂.buf.lt) fun _ q => ⟨o₂, a₂, q⟩⟩
+      exact ⟨WP.mono (absorbW1_ok a₁.r14 a₁.buf.lt) fun _ q => ⟨o₁, a₁, q⟩,
+        WP.mono (absorbW1_ok a₂.r14 a₂.buf.lt) fun _ q => ⟨o₂, a₂, q⟩⟩
   -- After the first block, in each run.
   have after : ∀ σ s', One K W SP R N A D nl al n tl σ → AbsPre K W SP P len σ →
       (s'.mem = σ.mem ∧ s'.gpr .r8 = BitVec.ofNat 64 (len / 16) ∧ (∀ r, r ≠ .r8 → s'.gpr r = σ.gpr r) ∧
@@ -359,7 +359,7 @@ theorem absorbWhole_rel (v : UpdateImpl) {K W SP : Addr} (L : Lay K W SP) {R : N
       ⟨⟨o.env.keep (fun r hr => hg r (by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide))
           hrd hwr, hm ▸ o.sl, hwr.trans o.wr⟩,
-        ⟨a.buf.of_eq hrd hwr, by rw [hg _ (by decide), a.r12], by rw [hg _ (by decide), a.rbp]⟩, h8⟩
+        ⟨a.buf.of_eq hrd hwr, by rw [hg _ (by decide), a.r12], by rw [hg _ (by decide), a.r14]⟩, h8⟩
   refine RelCT.seq r₁ (RelCT.ite (fun s₁ s₂ h => eval_e_eq h.1.2) (RelCT.block_nil fun _ _ _ => trivial) ?_)
   have hA : ∀ s₁ s₂, ((s₁.cf = s₂.cf ∧ s₁.zf = s₂.zf) ∧ ∃ σ₁ σ₂, Q σ₁ σ₂ ∧
       (One K W SP R N A D nl al n tl σ₁ ∧ AbsPre K W SP P len σ₁ ∧ (s₁.mem = σ₁.mem ∧
@@ -390,12 +390,12 @@ theorem absorbWhole_rel (v : UpdateImpl) {K W SP : Addr} (L : Lay K W SP) {R : N
         absorbWArgs_ok L o₂.env hR o₂.sl.rounds hy a₂.buf a₂.r12 h₂⟩
   exact RelCT.seq r₂ (upd_rel v fun s₁ s₂ h => ⟨_, _, _, _, _, _, h.2.1.1, h.2.2.1, by rw [h.2.1.2, h.2.2.2]⟩)
 
-theorem absT1_check : ∃ hc, ((taint.check (ccmT [.r12, .rbp])
-    (.block [.mov .rcx (.reg .rbp), .alu .and .rcx (imm 15), .alu .test .rcx (.reg .rcx)]) hc).map (·.flags)) =
+theorem absT1_check : ∃ hc, ((taint.check (ccmT [.r12, .r14])
+    (.block [.mov .rcx (.reg .r14), .alu .and .rcx (imm 15), .alu .test .rcx (.reg .rcx)]) hc).map (·.flags)) =
       some true := ⟨_, by taint_decide⟩
 
-theorem absT2_check : ∃ hc, (taint.check (ccmT [.rcx, .r12, .rbp])
-    (.seq (.block (zero16 bO ++ ([.mov .rsi (.reg .rbp), .alu .sub .rsi (.reg .rcx), .alu .add .rsi (.reg .r12)] : List Instr) ++
+theorem absT2_check : ∃ hc, (taint.check (ccmT [.rcx, .r12, .r14])
+    (.seq (.block (zero16 bO ++ ([.mov .rsi (.reg .r14), .alu .sub .rsi (.reg .rcx), .alu .add .rsi (.reg .r12)] : List Instr) ++
       ptr .rdi .r15 bO)) copyLoop) hc).isSome = true := ⟨_, by taint_decide⟩
 
 /-- The last bytes, in two runs. -/
@@ -404,28 +404,28 @@ theorem absorbTail_rel (v : UpdateImpl) {K W SP : Addr} (L : Lay K W SP) {R : Na
     {y : Nat} (hy : y = 0 ∨ y = 96) {P : Addr} {len : Nat} {Q : State → State → Prop}
     (hQ : ∀ s₁ s₂, Q s₁ s₂ → One K W SP R N A D nl al n tl s₁ ∧ One K W SP R N A D nl al n tl s₂ ∧
       AbsPre K W SP P len s₁ ∧ AbsPre K W SP P len s₂) :
-    RelCT isa Q (.seq (.block [.mov .rcx (.reg .rbp), .alu .and .rcx (imm 15), .alu .test .rcx (.reg .rcx)])
+    RelCT isa Q (.seq (.block [.mov .rcx (.reg .r14), .alu .and .rcx (imm 15), .alu .test .rcx (.reg .rcx)])
         (.ite .e (.block [])
-          (.seq (.block (zero16 bO ++ ([.mov .rsi (.reg .rbp), .alu .sub .rsi (.reg .rcx), .alu .add .rsi (.reg .r12)] : List Instr) ++
+          (.seq (.block (zero16 bO ++ ([.mov .rsi (.reg .r14), .alu .sub .rsi (.reg .rcx), .alu .add .rsi (.reg .r12)] : List Instr) ++
               ptr .rdi .r15 bO))
             (.seq copyLoop (updBlock v.callee y)))))
       fun _ _ => True := by
-  have r₁ := (rel_flagsC [.r12, .rbp] hDW hn (fun s₁ s₂ (h : Q s₁ s₂) => by
+  have r₁ := (rel_flagsC [.r12, .r14] hDW hn (fun s₁ s₂ (h : Q s₁ s₂) => by
     obtain ⟨o₁, o₂, a₁, a₂⟩ := hQ _ _ h
-    exact Both.of o₁ o₂ (agree_of (l := [(.r12, P), (.rbp, BitVec.ofNat 64 len)])
+    exact Both.of o₁ o₂ (agree_of (l := [(.r12, P), (.r14, BitVec.ofNat 64 len)])
       (fun p hp => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl
                       · exact a₁.r12
-                      · exact a₁.rbp)
+                      · exact a₁.r14)
       (fun p hp => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl
                       · exact a₂.r12
-                      · exact a₂.rbp))) absT1_check).wpDep
+                      · exact a₂.r14))) absT1_check).wpDep
     (F := fun (σ s' : State) => One K W SP R N A D nl al n tl σ ∧ AbsPre K W SP P len σ ∧
       (s'.mem = σ.mem ∧ s'.gpr .rcx = BitVec.ofNat 64 (len % 16) ∧ (∀ r, r ≠ .rcx → s'.gpr r = σ.gpr r) ∧
         s'.rd = σ.rd ∧ s'.wr = σ.wr ∧ s'.zf = some (decide (len % 16 = 0))))
     fun s₁ s₂ (h : Q s₁ s₂) => by
       obtain ⟨o₁, o₂, a₁, a₂⟩ := hQ _ _ h
-      exact ⟨WP.mono (absorbT1_ok a₁.rbp a₁.buf.lt) fun _ q => ⟨o₁, a₁, q⟩,
-        WP.mono (absorbT1_ok a₂.rbp a₂.buf.lt) fun _ q => ⟨o₂, a₂, q⟩⟩
+      exact ⟨WP.mono (absorbT1_ok a₁.r14 a₁.buf.lt) fun _ q => ⟨o₁, a₁, q⟩,
+        WP.mono (absorbT1_ok a₂.r14 a₂.buf.lt) fun _ q => ⟨o₂, a₂, q⟩⟩
   have after : ∀ σ s', One K W SP R N A D nl al n tl σ → AbsPre K W SP P len σ →
       (s'.mem = σ.mem ∧ s'.gpr .rcx = BitVec.ofNat 64 (len % 16) ∧ (∀ r, r ≠ .rcx → s'.gpr r = σ.gpr r) ∧
         s'.rd = σ.rd ∧ s'.wr = σ.wr ∧ s'.zf = some (decide (len % 16 = 0))) →
@@ -434,7 +434,7 @@ theorem absorbTail_rel (v : UpdateImpl) {K W SP : Addr} (L : Lay K W SP) {R : Na
       ⟨⟨o.env.keep (fun r hr => hg r (by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide))
           hrd hwr, hm ▸ o.sl, hwr.trans o.wr⟩,
-        ⟨a.buf.of_eq hrd hwr, by rw [hg _ (by decide), a.r12], by rw [hg _ (by decide), a.rbp]⟩, hc⟩
+        ⟨a.buf.of_eq hrd hwr, by rw [hg _ (by decide), a.r12], by rw [hg _ (by decide), a.r14]⟩, hc⟩
   refine RelCT.seq r₁ (RelCT.ite (fun s₁ s₂ h => eval_e_eq h.1.2) (RelCT.block_nil fun _ _ _ => trivial) ?_)
   have hA : ∀ s₁ s₂, ((s₁.cf = s₂.cf ∧ s₁.zf = s₂.zf) ∧ ∃ σ₁ σ₂, Q σ₁ σ₂ ∧
       (One K W SP R N A D nl al n tl σ₁ ∧ AbsPre K W SP P len σ₁ ∧ (s₁.mem = σ₁.mem ∧
@@ -449,23 +449,23 @@ theorem absorbTail_rel (v : UpdateImpl) {K W SP : Addr} (L : Lay K W SP) {R : Na
     fun s₁ s₂ ⟨⟨_, σ₁, σ₂, _, ⟨o₁, a₁, q₁⟩, ⟨o₂, a₂, q₂⟩⟩, he⟩ => by
       refine ⟨after σ₁ s₁ o₁ a₁ q₁, after σ₂ s₂ o₂ a₂ q₂, fun h0 => ?_⟩
       rw [show isa.eval .e s₁ = s₁.zf from rfl, q₁.2.2.2.2.2, h0] at he; cases he
-  have r₂ := (rel_taintC [.rcx, .r12, .rbp] hDW hn (fun s₁ s₂ h => by
+  have r₂ := (rel_taintC [.rcx, .r12, .r14] hDW hn (fun s₁ s₂ h => by
     obtain ⟨⟨o₁, a₁, h₁⟩, ⟨o₂, a₂, h₂⟩, -⟩ := hA s₁ s₂ h
-    exact Both.of o₁ o₂ (agree_of (l := [(.rcx, BitVec.ofNat 64 (len % 16)), (.r12, P), (.rbp, BitVec.ofNat 64 len)])
+    exact Both.of o₁ o₂ (agree_of (l := [(.rcx, BitVec.ofNat 64 (len % 16)), (.r12, P), (.r14, BitVec.ofNat 64 len)])
       (fun p hp => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl | rfl
                       · exact h₁
                       · exact a₁.r12
-                      · exact a₁.rbp)
+                      · exact a₁.r14)
       (fun p hp => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl | rfl
                       · exact h₂
                       · exact a₂.r12
-                      · exact a₂.rbp))) absT2_check).wpDep
+                      · exact a₂.r14))) absT2_check).wpDep
     (F := fun (σ s' : State) => One K W SP R N A D nl al n tl σ ∧
       (Env K W SP s' ∧ Frame [⟨W + BitVec.ofNat 64 32, 16⟩] σ.mem s'.mem ∧ s'.rd = σ.rd ∧ s'.wr = σ.wr))
     fun s₁ s₂ h => by
       obtain ⟨⟨o₁, a₁, h₁⟩, ⟨o₂, a₂, h₂⟩, h0⟩ := hA s₁ s₂ h
-      exact ⟨WP.mono (absorbT2_ok o₁.env a₁.buf a₁.r12 a₁.rbp h₁ h0) fun _ q => ⟨o₁, q⟩,
-        WP.mono (absorbT2_ok o₂.env a₂.buf a₂.r12 a₂.rbp h₂ h0) fun _ q => ⟨o₂, q⟩⟩
+      exact ⟨WP.mono (absorbT2_ok o₁.env a₁.buf a₁.r12 a₁.r14 h₁ h0) fun _ q => ⟨o₁, q⟩,
+        WP.mono (absorbT2_ok o₂.env a₂.buf a₂.r12 a₂.r14 h₂ h0) fun _ q => ⟨o₂, q⟩⟩
   have hm : ∀ r ∈ [(⟨W + BitVec.ofNat 64 32, 16⟩ : Region)], ∃ r' ∈ mutR W SP D n, Region.Sub r r' := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; exact ⟨wA W, by simp, Offset.sub_base W (by decide)⟩
   refine rel_assoc (RelCT.seq r₂ (updBlock_rel v L hR hDW hn hy (N := N) (A := A) (nl := nl) (al := al) (tl := tl)
@@ -505,19 +505,19 @@ theorem absorbPad_rel (v : UpdateImpl) {K W SP : Addr} (L : Lay K W SP) {R : Nat
       ∃ Y, @Absorbed _ K W SP σ y P len Y s')
     fun s₁ s₂ h => by
       obtain ⟨o₁, o₂, a₁, a₂⟩ := hQ _ _ h
-      exact ⟨WP.mono (absorbWhole_ok v L o₁.env hR o₁.sl.rounds hy a₁.buf a₁.r12 a₁.rbp) fun _ q => ⟨o₁, a₁, _, q⟩,
-        WP.mono (absorbWhole_ok v L o₂.env hR o₂.sl.rounds hy a₂.buf a₂.r12 a₂.rbp) fun _ q => ⟨o₂, a₂, _, q⟩⟩
+      exact ⟨WP.mono (absorbWhole_ok v L o₁.env hR o₁.sl.rounds hy a₁.buf a₁.r12 a₁.r14) fun _ q => ⟨o₁, a₁, _, q⟩,
+        WP.mono (absorbWhole_ok v L o₂.env hR o₂.sl.rounds hy a₂.buf a₂.r12 a₂.r14) fun _ q => ⟨o₂, a₂, _, q⟩⟩
   refine rel_assoc (RelCT.seq r₁ (absorbTail_rel v L hR hDW hn hy (N := N) (A := A) (nl := nl) (al := al)
     (tl := tl) (P := P) (len := len) fun s₁ s₂ h => ?_))
   obtain ⟨-, σ₁, σ₂, -, ⟨o₁, a₁, _, A₁⟩, ⟨o₂, a₂, _, A₂⟩⟩ := h
   exact ⟨o₁.macR L hDW hy16 A₁.env A₁.frame A₁.wr, o₂.macR L hDW hy16 A₂.env A₂.frame A₂.wr,
-    ⟨a₁.buf.of_eq A₁.rd A₁.wr, A₁.r12, A₁.rbp⟩, ⟨a₂.buf.of_eq A₂.rd A₂.wr, A₂.r12, A₂.rbp⟩⟩
+    ⟨a₁.buf.of_eq A₁.rd A₁.wr, A₁.r12, A₁.r14⟩, ⟨a₂.buf.of_eq A₂.rd A₂.wr, A₂.r12, A₂.r14⟩⟩
 
 /-! ## `aad` -/
 
-theorem aadHeadPre_check : ∃ hc, (taint.check (ccmT [.r12, .rbp]) (.seq header (.seq minLen
+theorem aadHeadPre_check : ∃ hc, (taint.check (ccmT [.r12, .r14]) (.seq header (.seq (minLen .r14)
     (.seq (.block [.mov .rsi (.reg .r12), .mov .rdi (.reg .r15), .alu .add .rdi (.reg .rbx), .alu .add .rdi (imm bO),
-      .alu .add .r12 (.reg .rcx), .alu .sub .rbp (.reg .rcx)]) copyLoop))) hc).isSome = true := ⟨_, by taint_decide⟩
+      .alu .add .r12 (.reg .rcx), .alu .sub .r14 (.reg .rcx)]) copyLoop))) hc).isSome = true := ⟨_, by taint_decide⟩
 
 /-- The first block of the associated data, in two runs. -/
 theorem aadHead_rel (v : UpdateImpl) {K W SP : Addr} (L : Lay K W SP) {R : Nat} {N A D : Addr} {nl al n tl : Nat}
@@ -526,21 +526,21 @@ theorem aadHead_rel (v : UpdateImpl) {K W SP : Addr} (L : Lay K W SP) {R : Nat} 
     (hQ : ∀ s₁ s₂, Q s₁ s₂ → One K W SP R N A D nl al n tl s₁ ∧ One K W SP R N A D nl al n tl s₂ ∧
       AbsPre K W SP P a s₁ ∧ AbsPre K W SP P a s₂) :
     RelCT isa Q (aadHead v.callee y) fun _ _ => True := by
-  have r₁ := (rel_taintC [.r12, .rbp] hDW hn (fun s₁ s₂ (h : Q s₁ s₂) => by
+  have r₁ := (rel_taintC [.r12, .r14] hDW hn (fun s₁ s₂ (h : Q s₁ s₂) => by
     obtain ⟨o₁, o₂, a₁, a₂⟩ := hQ _ _ h
-    exact Both.of o₁ o₂ (agree_of (l := [(.r12, P), (.rbp, BitVec.ofNat 64 a)])
+    exact Both.of o₁ o₂ (agree_of (l := [(.r12, P), (.r14, BitVec.ofNat 64 a)])
       (fun p hp => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl
                       · exact a₁.r12
-                      · exact a₁.rbp)
+                      · exact a₁.r14)
       (fun p hp => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl
                       · exact a₂.r12
-                      · exact a₂.rbp))) aadHeadPre_check).wpDep
+                      · exact a₂.r14))) aadHeadPre_check).wpDep
     (F := fun (σ s' : State) => One K W SP R N A D nl al n tl σ ∧
       (Env K W SP s' ∧ s'.rd = σ.rd ∧ s'.wr = σ.wr ∧ Frame [⟨W + BitVec.ofNat 64 32, 16⟩] σ.mem s'.mem))
     fun s₁ s₂ h => by
       obtain ⟨o₁, o₂, a₁, a₂⟩ := hQ _ _ h
-      exact ⟨WP.mono (aadHeadPre_ok o₁.env a₁.buf ha0 a₁.r12 a₁.rbp) fun _ q => ⟨o₁, q.1, q.2.1, q.2.2.1, q.2.2.2.1⟩,
-        WP.mono (aadHeadPre_ok o₂.env a₂.buf ha0 a₂.r12 a₂.rbp) fun _ q => ⟨o₂, q.1, q.2.1, q.2.2.1, q.2.2.2.1⟩⟩
+      exact ⟨WP.mono (aadHeadPre_ok o₁.env a₁.buf ha0 a₁.r12 a₁.r14) fun _ q => ⟨o₁, q.1, q.2.1, q.2.2.1, q.2.2.2.1⟩,
+        WP.mono (aadHeadPre_ok o₂.env a₂.buf ha0 a₂.r12 a₂.r14) fun _ q => ⟨o₂, q.1, q.2.1, q.2.2.1, q.2.2.2.1⟩⟩
   have hm : ∀ r ∈ [(⟨W + BitVec.ofNat 64 32, 16⟩ : Region)], ∃ r' ∈ mutR W SP D n, Region.Sub r r' := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; exact ⟨wA W, by simp, Offset.sub_base W (by decide)⟩
   refine rel_assoc4 (RelCT.seq r₁ (updBlock_rel v L hR hDW hn hy (N := N) (A := A) (nl := nl) (al := al) (tl := tl)
@@ -551,8 +551,8 @@ theorem aadHead_rel (v : UpdateImpl) {K W SP : Addr} (L : Lay K W SP) {R : Nat} 
 
 theorem aadBlk_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {R : Nat} {N A D : Addr} {nl al n tl : Nat}
     (S : Slots W R N A D nl al n tl s.mem) (ha : al < 2 ^ 64) :
-    WP isa (.block [.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO)), .alu .test .rbp (.reg .rbp)])
-      s fun s₁ => s₁.mem = s.mem ∧ s₁.gpr .r12 = A ∧ s₁.gpr .rbp = BitVec.ofNat 64 al ∧
+    WP isa (.block [.mov .r12 (.mem (at_ .r15 aadO)), .mov .r14 (.mem (at_ .r15 alenO)), .alu .test .r14 (.reg .r14)])
+      s fun s₁ => s₁.mem = s.mem ∧ s₁.gpr .r12 = A ∧ s₁.gpr .r14 = BitVec.ofNat 64 al ∧
         s₁.zf = some (decide (al = 0)) ∧ (∀ r ∈ [Reg.r13, .r15, .rsp], s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧
         s₁.wr = s.wr := by
   have h15 := E.r15
@@ -570,7 +570,7 @@ theorem aadBlk_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {R : Nat} {N A 
   all_goals rfl
 
 theorem aadBlk_check : ∃ hc, ((taint.check (ccmT [])
-    (.block [.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO)), .alu .test .rbp (.reg .rbp)])
+    (.block [.mov .r12 (.mem (at_ .r15 aadO)), .mov .r14 (.mem (at_ .r15 alenO)), .alu .test .r14 (.reg .r14)])
     hc).map (·.flags)) = some true := ⟨_, by taint_decide⟩
 
 /-- The associated data, in two runs. -/
@@ -584,7 +584,7 @@ theorem aad_rel (v : UpdateImpl) {K W SP : Addr} (L : Lay K W SP) {R : Nat} {N A
   have r₁ := (rel_flagsC [] hDW hn (fun s₁ s₂ (h : Q s₁ s₂) => by
     obtain ⟨o₁, o₂, -, -⟩ := hQ _ _ h; exact Both.of o₁ o₂ fun _ h => nomatch h) aadBlk_check).wpDep
     (F := fun (σ s' : State) => One K W SP R N A D nl al n tl σ ∧ Buf K W SP σ A al ∧
-      (s'.mem = σ.mem ∧ s'.gpr .r12 = A ∧ s'.gpr .rbp = BitVec.ofNat 64 al ∧
+      (s'.mem = σ.mem ∧ s'.gpr .r12 = A ∧ s'.gpr .r14 = BitVec.ofNat 64 al ∧
         s'.zf = some (decide (al = 0)) ∧ (∀ r ∈ [Reg.r13, .r15, .rsp], s'.gpr r = σ.gpr r) ∧ s'.rd = σ.rd ∧
         s'.wr = σ.wr))
     fun s₁ s₂ h => by
@@ -595,10 +595,10 @@ theorem aad_rel (v : UpdateImpl) {K W SP : Addr} (L : Lay K W SP) {R : Nat} {N A
   -- The associated data is not empty.
   have hA : ∀ s₁ s₂, ((s₁.cf = s₂.cf ∧ s₁.zf = s₂.zf) ∧ ∃ σ₁ σ₂, Q σ₁ σ₂ ∧
       (One K W SP R N A D nl al n tl σ₁ ∧ Buf K W SP σ₁ A al ∧ (s₁.mem = σ₁.mem ∧ s₁.gpr .r12 = A ∧
-        s₁.gpr .rbp = BitVec.ofNat 64 al ∧ s₁.zf = some (decide (al = 0)) ∧
+        s₁.gpr .r14 = BitVec.ofNat 64 al ∧ s₁.zf = some (decide (al = 0)) ∧
         (∀ r ∈ [Reg.r13, .r15, .rsp], s₁.gpr r = σ₁.gpr r) ∧ s₁.rd = σ₁.rd ∧ s₁.wr = σ₁.wr)) ∧
       (One K W SP R N A D nl al n tl σ₂ ∧ Buf K W SP σ₂ A al ∧ (s₂.mem = σ₂.mem ∧ s₂.gpr .r12 = A ∧
-        s₂.gpr .rbp = BitVec.ofNat 64 al ∧ s₂.zf = some (decide (al = 0)) ∧
+        s₂.gpr .r14 = BitVec.ofNat 64 al ∧ s₂.zf = some (decide (al = 0)) ∧
         (∀ r ∈ [Reg.r13, .r15, .rsp], s₂.gpr r = σ₂.gpr r) ∧ s₂.rd = σ₂.rd ∧ s₂.wr = σ₂.wr))) ∧
       isa.eval .e s₁ = some false →
       (One K W SP R N A D nl al n tl s₁ ∧ AbsPre K W SP A al s₁) ∧
@@ -618,22 +618,22 @@ theorem aad_rel (v : UpdateImpl) {K W SP : Addr} (L : Lay K W SP) {R : Nat} {N A
       ∃ Y, @Absorbed _ K W SP σ y (A + BitVec.ofNat 64 (headLen al)) (al - headLen al) Y s')
     fun s₁ s₂ h => by
       obtain ⟨⟨o₁, a₁⟩, ⟨o₂, a₂⟩, -⟩ := hA s₁ s₂ h
-      exact ⟨WP.mono (aadHead_ok v L o₁.env hR o₁.sl.rounds hy a₁.buf h0 a₁.r12 a₁.rbp) fun _ q => ⟨o₁, a₁, _, q⟩,
-        WP.mono (aadHead_ok v L o₂.env hR o₂.sl.rounds hy a₂.buf h0 a₂.r12 a₂.rbp) fun _ q => ⟨o₂, a₂, _, q⟩⟩
+      exact ⟨WP.mono (aadHead_ok v L o₁.env hR o₁.sl.rounds hy a₁.buf h0 a₁.r12 a₁.r14) fun _ q => ⟨o₁, a₁, _, q⟩,
+        WP.mono (aadHead_ok v L o₂.env hR o₂.sl.rounds hy a₂.buf h0 a₂.r12 a₂.r14) fun _ q => ⟨o₂, a₂, _, q⟩⟩
   refine RelCT.seq r₂ (absorbPad_rel v L hR hDW hn hy (N := N) (A := A) (nl := nl) (al := al) (tl := tl)
     (P := A + BitVec.ofNat 64 (headLen al)) (len := al - headLen al)
     fun s₁ s₂ h => ?_)
   obtain ⟨-, σ₁, σ₂, -, ⟨o₁, a₁, _, A₁⟩, ⟨o₂, a₂, _, A₂⟩⟩ := h
   exact ⟨o₁.macR L hDW hy16 A₁.env A₁.frame A₁.wr, o₂.macR L hDW hy16 A₂.env A₂.frame A₂.wr,
-    ⟨(a₁.buf.drop hl).of_eq A₁.rd A₁.wr, A₁.r12, A₁.rbp⟩, ⟨(a₂.buf.drop hl).of_eq A₂.rd A₂.wr, A₂.r12, A₂.rbp⟩⟩
+    ⟨(a₁.buf.drop hl).of_eq A₁.rd A₁.wr, A₁.r12, A₁.r14⟩, ⟨(a₂.buf.drop hl).of_eq A₂.rd A₂.wr, A₂.r12, A₂.r14⟩⟩
 
 /-! ## `mac` and `tag` -/
 
 theorem macBlk_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {R : Nat} {N A D : Addr} {nl al n tl : Nat}
     (S : Slots W R N A D nl al n tl s.mem) :
-    WP isa (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO))]) s fun s₃ =>
-      s₃.mem = s.mem ∧ s₃.gpr .r12 = D ∧ s₃.gpr .rbp = BitVec.ofNat 64 n ∧
-      (∀ r, r ≠ .r12 → r ≠ .rbp → s₃.gpr r = s.gpr r) ∧ s₃.rd = s.rd ∧ s₃.wr = s.wr := by
+    WP isa (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .r14 (.mem (at_ .r15 lenO))]) s fun s₃ =>
+      s₃.mem = s.mem ∧ s₃.gpr .r12 = D ∧ s₃.gpr .r14 = BitVec.ofNat 64 n ∧
+      (∀ r, r ≠ .r12 → r ≠ .r14 → s₃.gpr r = s.gpr r) ∧ s₃.rd = s.rd ∧ s₃.wr = s.wr := by
   have h15 := E.r15
   have r₁ := E.perm.wR (show 192 + 8 ≤ 2560 by decide)
   have r₂ := E.perm.wR (show 200 + 8 ≤ 2560 by decide)
@@ -647,7 +647,7 @@ theorem macBlk_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {R : Nat} {N A 
   all_goals rfl
 
 theorem macBlk_check : ∃ hc, (taint.check (ccmT [])
-    (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO))]) hc).isSome = true :=
+    (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .r14 (.mem (at_ .r15 lenO))]) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
 /-- The MAC, in two runs. -/
@@ -698,8 +698,8 @@ theorem mac_rel (v : UpdateImpl) {K W SP : Addr} (L : Lay K W SP) {R : Nat} {N A
   refine RelCT.seq r₁ (RelCT.seq r₂ (RelCT.seq ((rel_taintC (K := K) (SP := SP) (R := R) (N := N) (A := A)
       (nl := nl) (al := al) (tl := tl) [] hDW hn ?hb macBlk_check).wpDep
     (F := fun (σ s' : State) => One K W SP R N A D nl al n tl σ ∧ Buf K W SP σ D n ∧
-      (s'.mem = σ.mem ∧ s'.gpr .r12 = D ∧ s'.gpr .rbp = BitVec.ofNat 64 n ∧
-        (∀ r, r ≠ .r12 → r ≠ .rbp → s'.gpr r = σ.gpr r) ∧ s'.rd = σ.rd ∧ s'.wr = σ.wr)) ?hw)
+      (s'.mem = σ.mem ∧ s'.gpr .r12 = D ∧ s'.gpr .r14 = BitVec.ofNat 64 n ∧
+        (∀ r, r ≠ .r12 → r ≠ .r14 → s'.gpr r = σ.gpr r) ∧ s'.rd = σ.rd ∧ s'.wr = σ.wr)) ?hw)
     (absorbPad_rel v L hR hDW hn hy (N := N) (A := A) (nl := nl) (al := al) (tl := tl) (P := D) (len := n) ?hq)))
   case hb =>
     intro s₁ s₂ h
@@ -712,7 +712,7 @@ theorem mac_rel (v : UpdateImpl) {K W SP : Addr} (L : Lay K W SP) {R : Nat} {N A
   intro s₁ s₂ h
   obtain ⟨_, σ₁, σ₂, _, ⟨o₁, d₁, m₁, h12₁, hbp₁, g₁, rd₁, wr₁⟩, ⟨o₂, d₂, m₂, h12₂, hbp₂, g₂, rd₂, wr₂⟩⟩ := h
   have keep : ∀ {σ s' : State}, One K W SP R N A D nl al n tl σ → s'.mem = σ.mem →
-      (∀ r, r ≠ .r12 → r ≠ .rbp → s'.gpr r = σ.gpr r) → s'.rd = σ.rd → s'.wr = σ.wr →
+      (∀ r, r ≠ .r12 → r ≠ .r14 → s'.gpr r = σ.gpr r) → s'.rd = σ.rd → s'.wr = σ.wr →
       One K W SP R N A D nl al n tl s' := fun o m g rd wr =>
     ⟨o.env.keep (fun r hr => g r (by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide)
@@ -1247,10 +1247,10 @@ theorem mask_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {R : Nat} {N A D 
   have hd := S.data
   have hl := S.len
   obtain ⟨s₁, run₁, m₁, h12₁, hbp₁, h11₁, r10₁, rcx₁, zf₁, g₁, rd₁, wr₁⟩ : ∃ s₁, runBlock isa
-      [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .alu32 .xor .r11 (.reg .r11),
-        .alu .sub .r11 (.mem (at_ .r15 okO)), .alu32 .xor .r10 (.reg .r10), .mov .rcx (.reg .rbp),
+      [.mov .r12 (.mem (at_ .r15 dataO)), .mov .r14 (.mem (at_ .r15 lenO)), .alu32 .xor .r11 (.reg .r11),
+        .alu .sub .r11 (.mem (at_ .r15 okO)), .alu32 .xor .r10 (.reg .r10), .mov .rcx (.reg .r14),
         .shift .shr .rcx 4, .alu .test .rcx (.reg .rcx)] s = some s₁ ∧
-      s₁.mem = s.mem ∧ s₁.gpr .r12 = D ∧ s₁.gpr .rbp = BitVec.ofNat 64 n ∧
+      s₁.mem = s.mem ∧ s₁.gpr .r12 = D ∧ s₁.gpr .r14 = BitVec.ofNat 64 n ∧
       s₁.gpr .r11 = 0 - (if c then 1 else 0) ∧ s₁.gpr .r10 = BitVec.ofNat 64 0 ∧
       s₁.gpr .rcx = BitVec.ofNat 64 (n / 16) ∧ s₁.zf = some (decide (n / 16 = 0)) ∧
       (∀ r ∈ [Reg.r13, .r15, .rsp], s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by

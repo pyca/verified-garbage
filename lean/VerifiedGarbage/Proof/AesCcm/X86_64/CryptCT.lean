@@ -229,20 +229,20 @@ theorem chunk_rel (v : Ctr32Impl) {K W SP : Addr} {R : Nat} {N A D : Addr} {nl a
 /-! ## The last bytes -/
 
 /-- Before the last bytes, in a run from `σ`: after the whole blocks, with
-`n mod 16` in `rbp`. -/
+`n mod 16` in `rbx`. -/
 def TailIn (K W SP : Addr) (R : Nat) (nonce : List Byte) (D : Addr) (n : Nat) (σ t₀ : State) : Prop :=
-  ∃ t, CtrInv K W SP σ R nonce D n (n / 16) t ∧ t₀.mem = t.mem ∧ (∀ r, r ≠ .rbp → t₀.gpr r = t.gpr r) ∧
-    t₀.gpr .rbp = BitVec.ofNat 64 (n % 16) ∧ t₀.rd = t.rd ∧ t₀.wr = t.wr
+  ∃ t, CtrInv K W SP σ R nonce D n (n / 16) t ∧ t₀.mem = t.mem ∧ (∀ r, r ≠ .rbx → t₀.gpr r = t.gpr r) ∧
+    t₀.gpr .rbx = BitVec.ofNat 64 (n % 16) ∧ t₀.rd = t.rd ∧ t₀.wr = t.wr
 
 /-- What the call for the last bytes is given. -/
 def TailArgs (K W SP : Addr) (R : Nat) (D : Addr) (n : Nat) (σ t : State) : Prop :=
   CtrCall t K (W + BitVec.ofNat 64 64) (W + BitVec.ofNat 64 80) (W + BitVec.ofNat 64 384) R 1 ∧ Env K W SP t ∧
-    t.gpr .r12 = D + BitVec.ofNat 64 (16 * (n / 16)) ∧ t.gpr .rbp = BitVec.ofNat 64 (n % 16) ∧ t.rd = σ.rd ∧
+    t.gpr .r12 = D + BitVec.ofNat 64 (16 * (n / 16)) ∧ t.gpr .rbx = BitVec.ofNat 64 (n % 16) ∧ t.rd = σ.rd ∧
     t.wr = σ.wr ∧ Frame (ctrR W SP D n) σ.mem t.mem
 
 /-- What the call for the last bytes leaves. -/
 def TailCalled (K W SP : Addr) (D : Addr) (n : Nat) (σ t : State) : Prop :=
-  Env K W SP t ∧ t.gpr .r12 = D + BitVec.ofNat 64 (16 * (n / 16)) ∧ t.gpr .rbp = BitVec.ofNat 64 (n % 16) ∧
+  Env K W SP t ∧ t.gpr .r12 = D + BitVec.ofNat 64 (16 * (n / 16)) ∧ t.gpr .rbx = BitVec.ofNat 64 (n % 16) ∧
     t.wr = σ.wr ∧ Frame (ctrR W SP D n) σ.mem t.mem
 
 theorem tailArgs_ok {K W SP : Addr} {σ : State} {R : Nat} {nonce : List Byte} {D : Addr} {n : Nat}
@@ -287,13 +287,13 @@ theorem tailCalled_ok (v : Ctr32Impl) {K W SP : Addr} {R : Nat} {D : Addr} {n : 
     · exact ⟨⟨W + BitVec.ofNat 64 384, 2176⟩, by simp, Region.sub_prefix (by decide)⟩
     · exact ⟨below SP 16, by simp, below8_sub SP⟩)
 
-theorem tailArgs_check : ∃ hc, (taint.check (ccmT [.r12, .r14, .rbp])
+theorem tailArgs_check : ∃ hc, (taint.check (ccmT [.r12, .r14, .rbx])
     (.block (([.mov .rsi (.mem (at_ .r15 roundsO)), .mov .rax (.reg .r14)] : List Instr) ++ ctrAt ++ zero16 ksO ++
       ([.mov .rdi (.reg .r13)] : List Instr) ++ ptr .rdx .r15 c1O ++ ptr .rcx .r15 ksO ++
       ([.mov32 .r8 (imm 1)] : List Instr) ++ ptr .r9 .r15 scrO)) hc).isSome = true := ⟨_, by taint_decide⟩
 
-theorem tailEnd_check : ∃ hc, (taint.check (ccmT [.r12, .rbp])
-    (.seq (.block (([.mov .rdi (.reg .r12)] : List Instr) ++ ptr .rsi .r15 ksO ++ ([.mov .rcx (.reg .rbp)] : List Instr))) xorLoop) hc).isSome =
+theorem tailEnd_check : ∃ hc, (taint.check (ccmT [.r12, .rbx])
+    (.seq (.block (([.mov .rdi (.reg .r12)] : List Instr) ++ ptr .rsi .r15 ksO ++ ([.mov .rcx (.reg .rbx)] : List Instr))) xorLoop) hc).isSome =
       true := ⟨_, by taint_decide⟩
 
 /-- The last bytes, in two runs. -/
@@ -305,7 +305,7 @@ theorem tail_rel (v : Ctr32Impl) {K W SP : Addr} {R : Nat} {N A D : Addr} {nl al
           ([.mov .rdi (.reg .r13)] : List Instr) ++ ptr .rdx .r15 c1O ++ ptr .rcx .r15 ksO ++
           ([.mov32 .r8 (imm 1)] : List Instr) ++ ptr .r9 .r15 scrO))
         (.seq (callCtr v.callee)
-          (.seq (.block (([.mov .rdi (.reg .r12)] : List Instr) ++ ptr .rsi .r15 ksO ++ ([.mov .rcx (.reg .rbp)] : List Instr))) xorLoop)))
+          (.seq (.block (([.mov .rdi (.reg .r12)] : List Instr) ++ ptr .rsi .r15 ksO ++ ([.mov .rcx (.reg .rbx)] : List Instr))) xorLoop)))
       fun _ _ => True := by
   have L := C₁.lay
   have hDW := C₁.buf.w
@@ -313,13 +313,13 @@ theorem tail_rel (v : Ctr32Impl) {K W SP : Addr} {R : Nat} {N A D : Addr} {nl al
   have oneIn : ∀ {σ t₀ : State} {nonce : List Byte}, CtrCtx K W SP σ R nonce D n →
       One K W SP R N A D nl al n tl σ → TailIn K W SP R nonce D n σ t₀ →
       One K W SP R N A D nl al n tl t₀ ∧ t₀.gpr .r12 = D + BitVec.ofNat 64 (16 * (n / 16)) ∧
-        t₀.gpr .r14 = BitVec.ofNat 64 (1 + n / 16) ∧ t₀.gpr .rbp = BitVec.ofNat 64 (n % 16) :=
+        t₀.gpr .r14 = BitVec.ofNat 64 (1 + n / 16) ∧ t₀.gpr .rbx = BitVec.ofNat 64 (n % 16) :=
     fun C O ⟨t, I, hm₀, hg₀, hbp, hrd₀, hwr₀⟩ =>
       ⟨⟨I.env.keep (fun r hr => hg₀ r (by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide))
           hrd₀ hwr₀, hm₀ ▸ (I.one C O).sl, hwr₀.trans (I.one C O).wr⟩,
         by rw [hg₀ _ (by decide), I.r12], by rw [hg₀ _ (by decide), I.r14], hbp⟩
-  have r₁ := (rel_taintC [.r12, .r14, .rbp] hDW hn (fun t₁ t₂ (h : TailIn K W SP R nonce₁ D n σ₁ t₁ ∧
+  have r₁ := (rel_taintC [.r12, .r14, .rbx] hDW hn (fun t₁ t₂ (h : TailIn K W SP R nonce₁ D n σ₁ t₁ ∧
       TailIn K W SP R nonce₂ D n σ₂ t₂) => by
     obtain ⟨o₁, a₁, b₁, c₁⟩ := oneIn C₁ O₁ h.1
     obtain ⟨o₂, a₂, b₂, c₂⟩ := oneIn C₂ O₂ h.2
@@ -336,7 +336,7 @@ theorem tail_rel (v : Ctr32Impl) {K W SP : Addr} {R : Nat} {N A D : Addr} {nl al
     fun t₁ t₂ h => ⟨tailCalled_ok v h.2.1, tailCalled_ok v h.2.2⟩
   have r₃ := rel_taintC (K := K) (SP := SP) (R := R) (N := N) (A := A) (nl := nl) (al := al) (tl := tl)
     (P := fun t₁ t₂ => True ∧ TailCalled K W SP D n σ₁ t₁ ∧ TailCalled K W SP D n σ₂ t₂)
-    [.r12, .rbp] hDW hn (fun t₁ t₂ ⟨_, ⟨E₁, a₁, b₁, w₁, f₁⟩, ⟨E₂, a₂, b₂, w₂, f₂⟩⟩ =>
+    [.r12, .rbx] hDW hn (fun t₁ t₂ ⟨_, ⟨E₁, a₁, b₁, w₁, f₁⟩, ⟨E₂, a₂, b₂, w₂, f₂⟩⟩ =>
       Both.of ⟨E₁, slots_mut L hDW (f₁.sub (ctrR_mut W SP D n)) O₁.sl, w₁.trans O₁.wr⟩
         ⟨E₂, slots_mut L hDW (f₂.sub (ctrR_mut W SP D n)) O₂.sl, w₂.trans O₂.wr⟩ fun r hr => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -352,7 +352,7 @@ theorem ctrHead_check : ∃ hc, ((taint.check (ccmT [])
       .mov32 .r14 (imm 1), .alu .test .rbx (.reg .rbx)]) hc).map (·.flags)) = some true := ⟨_, by taint_decide⟩
 
 theorem ctrB3_check : ∃ hc, ((taint.check (ccmT [])
-    (.block [.mov .rbp (.mem (at_ .r15 lenO)), .alu .and .rbp (imm 15), .alu .test .rbp (.reg .rbp)]) hc).map
+    (.block [.mov .rbx (.mem (at_ .r15 lenO)), .alu .and .rbx (imm 15), .alu .test .rbx (.reg .rbx)]) hc).map
       (·.flags)) = some true := ⟨_, by taint_decide⟩
 
 /-- The chunks, in two runs that have done the same blocks. -/
@@ -384,12 +384,12 @@ theorem chunks_rel (v : Ctr32Impl) {K W SP : Addr} {R : Nat} {N A D : Addr} {nl 
     have he : b + min (n / 16 - b) (2 ^ 32 - (1 + b) % 2 ^ 32) ≠ n / 16 := by simpa using ht
     exact ⟨n / 16 - (b + min (n / 16 - b) (2 ^ 32 - (1 + b) % 2 ^ 32)), by omega_arith, _, rfl, by omega_arith, I₁, I₂⟩
 
-/-- After the whole blocks: `n mod 16` in `rbp`, and ZF set when there are no
+/-- After the whole blocks: `n mod 16` in `rbx`, and ZF set when there are no
 last bytes. -/
 theorem tailIn_ok {K W SP : Addr} {R : Nat} {N A D : Addr} {nl al n tl : Nat} {σ t : State}
     {nonce : List Byte} (C : CtrCtx K W SP σ R nonce D n) (O : One K W SP R N A D nl al n tl σ)
     (I : CtrInv K W SP σ R nonce D n (n / 16) t) :
-    WP isa (.block [.mov .rbp (.mem (at_ .r15 lenO)), .alu .and .rbp (imm 15), .alu .test .rbp (.reg .rbp)]) t
+    WP isa (.block [.mov .rbx (.mem (at_ .r15 lenO)), .alu .and .rbx (imm 15), .alu .test .rbx (.reg .rbx)]) t
       fun t₀ => TailIn K W SP R nonce D n σ t₀ ∧ t₀.zf = some (decide (n % 16 = 0)) := by
   have hl : t.mem.readW (W + BitVec.ofNat 64 200) 64 = BitVec.ofNat 64 n := by
     rw [C.readW_kept I.frame (by omega_arith)]; exact O.sl.len

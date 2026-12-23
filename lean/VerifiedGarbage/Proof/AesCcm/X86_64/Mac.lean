@@ -301,7 +301,7 @@ structure Absorbed {K W SP : Addr} (s : State) (y : Nat) (P : Addr) (len : Nat) 
     Prop where
   env : Env K W SP s'
   r12 : s'.gpr .r12 = P
-  rbp : s'.gpr .rbp = BitVec.ofNat 64 len
+  r14 : s'.gpr .r14 = BitVec.ofNat 64 len
   frame : Frame (macR W SP y) s.mem s'.mem
   out : bytesAt s'.mem (W + BitVec.ofNat 64 y) 16 = Y
   rd : s'.rd = s.rd
@@ -311,15 +311,15 @@ structure Absorbed {K W SP : Addr} (s : State) (y : Nat) (P : Addr) (len : Nat) 
 theorem absorbWhole_ok (v : UpdateImpl) [UpdateFits v] {K W SP : Addr} {s : State} (L : Lay K W SP) (E : Env K W SP s) {R : Nat}
     (hR : R = 10 ∨ R = 12 ∨ R = 14) (hRo : s.mem.readW (W + BitVec.ofNat 64 232) 64 = BitVec.ofNat 64 R)
     {y : Nat} (hy : y = 0 ∨ y = 96) {P : Addr} {len : Nat} (hP : Buf K W SP s P len)
-    (h12 : s.gpr .r12 = P) (hbp : s.gpr .rbp = BitVec.ofNat 64 len) :
-    WP isa (.seq (.block [.mov .r8 (.reg .rbp), .shift .shr .r8 4, .alu .test .r8 (.reg .r8)])
+    (h12 : s.gpr .r12 = P) (hbp : s.gpr .r14 = BitVec.ofNat 64 len) :
+    WP isa (.seq (.block [.mov .r8 (.reg .r14), .shift .shr .r8 4, .alu .test .r8 (.reg .r8)])
         (.ite .e (.block []) (.seq (.block (updArgs y ++ ([.mov .rcx (.reg .r12)] : List Instr))) (callUpdate v.callee))))
       s (@Absorbed _ K W SP s y P len
         (Spec.Cmac.chain (Spec.Ccm.ctxCiph s.mem K R) (bytesAt s.mem (W + BitVec.ofNat 64 y) 16)
           (Spec.Cmac.blocks 16 ((bytesAt s.mem P len).take (16 * (len / 16)))))) := by
   have hl := hP.lt
   obtain ⟨s₁, run₁, hm₁, hr8, hzf, hg₁, hrd₁, hwr₁⟩ : ∃ s₁, runBlock isa
-      [.mov .r8 (.reg .rbp), .shift .shr .r8 4, .alu .test .r8 (.reg .r8)] s = some s₁ ∧ s₁.mem = s.mem ∧
+      [.mov .r8 (.reg .r14), .shift .shr .r8 4, .alu .test .r8 (.reg .r8)] s = some s₁ ∧ s₁.mem = s.mem ∧
       s₁.gpr .r8 = BitVec.ofNat 64 (len / 16) ∧ s₁.zf = some (decide (len / 16 = 0)) ∧
       (∀ r, r ≠ .r8 → s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by crun [], ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -347,7 +347,7 @@ theorem absorbWhole_ok (v : UpdateImpl) [UpdateFits v] {K W SP : Addr} {s : Stat
         (updArgs y ++ [.mov .rcx (.reg .r12)]) s₁ = some s₂ ∧ s₂.mem = s₁.mem ∧
         s₂.gpr .rdi = K ∧ s₂.gpr .rsi = BitVec.ofNat 64 R ∧ s₂.gpr .rdx = W + BitVec.ofNat 64 y ∧
         s₂.gpr .rcx = P ∧ s₂.gpr .r8 = BitVec.ofNat 64 (len / 16) ∧ s₂.gpr .r9 = W + BitVec.ofNat 64 384 ∧
-        (∀ r ∈ [Reg.r12, .rbp, .r13, .r15, .rsp], s₂.gpr r = s₁.gpr r) ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
+        (∀ r ∈ [Reg.r12, .r14, .r13, .r15, .rsp], s₂.gpr r = s₁.gpr r) ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
       refine ⟨_, by crun [updArgs, h15, r₁], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · rfl
       · simp [gpr_setReg, h13]
@@ -390,10 +390,10 @@ def tailBlocks (x : List Byte) : List (List Byte) :=
 theorem absorbTail_ok (v : UpdateImpl) [UpdateFits v] {K W SP : Addr} {s : State} (L : Lay K W SP) (E : Env K W SP s) {R : Nat}
     (hR : R = 10 ∨ R = 12 ∨ R = 14) (hRo : s.mem.readW (W + BitVec.ofNat 64 232) 64 = BitVec.ofNat 64 R)
     {y : Nat} (hy : y = 0 ∨ y = 96) {P : Addr} {len : Nat} (hP : Buf K W SP s P len)
-    (h12 : s.gpr .r12 = P) (hbp : s.gpr .rbp = BitVec.ofNat 64 len) :
-    WP isa (.seq (.block [.mov .rcx (.reg .rbp), .alu .and .rcx (imm 15), .alu .test .rcx (.reg .rcx)])
+    (h12 : s.gpr .r12 = P) (hbp : s.gpr .r14 = BitVec.ofNat 64 len) :
+    WP isa (.seq (.block [.mov .rcx (.reg .r14), .alu .and .rcx (imm 15), .alu .test .rcx (.reg .rcx)])
         (.ite .e (.block [])
-          (.seq (.block (zero16 bO ++ ([.mov .rsi (.reg .rbp), .alu .sub .rsi (.reg .rcx), .alu .add .rsi (.reg .r12)] : List Instr) ++
+          (.seq (.block (zero16 bO ++ ([.mov .rsi (.reg .r14), .alu .sub .rsi (.reg .rcx), .alu .add .rsi (.reg .r12)] : List Instr) ++
               ptr .rdi .r15 bO))
             (.seq copyLoop (updBlock v.callee y)))))
       s (@Absorbed _ K W SP s y P len
@@ -402,7 +402,7 @@ theorem absorbTail_ok (v : UpdateImpl) [UpdateFits v] {K W SP : Addr} {s : State
   have hl := hP.lt
   have hxl := length_bytesAt s.mem P len
   obtain ⟨s₁, run₁, hm₁, hcx, hzf, hg₁, hrd₁, hwr₁⟩ : ∃ s₁, runBlock isa
-      [.mov .rcx (.reg .rbp), .alu .and .rcx (imm 15), .alu .test .rcx (.reg .rcx)] s = some s₁ ∧ s₁.mem = s.mem ∧
+      [.mov .rcx (.reg .r14), .alu .and .rcx (imm 15), .alu .test .rcx (.reg .rcx)] s = some s₁ ∧ s₁.mem = s.mem ∧
       s₁.gpr .rcx = BitVec.ofNat 64 (len % 16) ∧ s₁.zf = some (decide (len % 16 = 0)) ∧
       (∀ r, r ≠ .rcx → s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by crun [], ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -426,7 +426,7 @@ theorem absorbTail_ok (v : UpdateImpl) [UpdateFits v] {K W SP : Addr} {s : State
     have w₁ := E₁.perm.wW (show 32 + 8 ≤ 2560 by decide)
     have w₂ := E₁.perm.wW (show 40 + 8 ≤ 2560 by decide)
     obtain ⟨s₂, run₂, hm₂, hsi, hdi, hcx₂, hg₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa
-        (zero16 bO ++ [.mov .rsi (.reg .rbp), .alu .sub .rsi (.reg .rcx), .alu .add .rsi (.reg .r12)] ++
+        (zero16 bO ++ [.mov .rsi (.reg .r14), .alu .sub .rsi (.reg .rcx), .alu .add .rsi (.reg .r12)] ++
           ptr .rdi .r15 bO) s₁ = some s₂ ∧
         s₂.mem = (s₁.mem.writeW (W + BitVec.ofNat 64 32) (0 : BitVec 64)).writeW (W + BitVec.ofNat 64 40)
           (0 : BitVec 64) ∧
@@ -435,7 +435,7 @@ theorem absorbTail_ok (v : UpdateImpl) [UpdateFits v] {K W SP : Addr} {s : State
         (∀ r, r ≠ .rax → r ≠ .rsi → r ≠ .rdi → s₂.gpr r = s₁.gpr r) ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
       refine ⟨_, by crun [zero16, h15, w₁, w₂, add_ofNat_assoc], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · simp only [mem_setReg, mem_arithFlags]; rfl
-      · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, hg₁ _ (by decide : Reg.rbp ≠ .rcx),
+      · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, hg₁ _ (by decide : Reg.r14 ≠ .rcx),
           hg₁ _ (by decide : Reg.r12 ≠ .rcx), hbp, h12, hcx]
         rw [ofNat_sub (by omega_arith) hl, BitVec.add_comm, show len - len % 16 = 16 * (len / 16) by omega_arith]
       · simp [gpr_setReg, h15]
@@ -554,15 +554,15 @@ the MAC state at `W + y`. -/
 theorem absorbPad_ok (v : UpdateImpl) [UpdateFits v] {K W SP : Addr} {s : State} (L : Lay K W SP) (E : Env K W SP s) {R : Nat}
     (hR : R = 10 ∨ R = 12 ∨ R = 14) (hRo : s.mem.readW (W + BitVec.ofNat 64 232) 64 = BitVec.ofNat 64 R)
     {y : Nat} (hy : y = 0 ∨ y = 96) {P : Addr} {len : Nat} (hP : Buf K W SP s P len)
-    (h12 : s.gpr .r12 = P) (hbp : s.gpr .rbp = BitVec.ofNat 64 len) :
+    (h12 : s.gpr .r12 = P) (hbp : s.gpr .r14 = BitVec.ofNat 64 len) :
     WP isa (absorbPad v.callee y) s (@Absorbed _ K W SP s y P len
       (Spec.Cmac.chain (Spec.Ccm.ctxCiph s.mem K R) (bytesAt s.mem (W + BitVec.ofNat 64 y) 16)
         (Spec.Cmac.blocks 16 (Spec.Ccm.pad16 (bytesAt s.mem P len))))) := by
   refine seq_assoc (WP.seq (WP.mono (absorbWhole_ok v L E hR hRo hy hP h12 hbp) fun s₁ A₁ => ?_))
   have hRo₁ : s₁.mem.readW (W + BitVec.ofNat 64 232) 64 = BitVec.ofNat 64 R := by rw [rounds_kept L hy A₁.frame, hRo]
   have hRb : 16 * (R + 1) ≤ 240 := by rcases hR with rfl | rfl | rfl <;> decide
-  refine WP.mono (absorbTail_ok v L A₁.env hR hRo₁ hy (hP.of_eq A₁.rd A₁.wr) A₁.r12 A₁.rbp) fun s₂ A₂ =>
-    ⟨A₂.env, A₂.r12, A₂.rbp, A₁.frame.trans A₂.frame, ?_, A₂.rd.trans A₁.rd, A₂.wr.trans A₁.wr⟩
+  refine WP.mono (absorbTail_ok v L A₁.env hR hRo₁ hy (hP.of_eq A₁.rd A₁.wr) A₁.r12 A₁.r14) fun s₂ A₂ =>
+    ⟨A₂.env, A₂.r12, A₂.r14, A₁.frame.trans A₂.frame, ?_, A₂.rd.trans A₁.rd, A₂.wr.trans A₁.wr⟩
   rw [A₂.out, A₁.out, buf_kept hP (by omega_arith) A₁.frame, ctxCiph_frame A₁.frame (k_macR L (by omega_arith)) hRb,
     ← Proof.Cmac.chain_append, Proof.AesCcm.blocks_pad16, length_bytesAt, tailBlocks, length_bytesAt]
 
@@ -603,19 +603,19 @@ omit fp in
 /-- The encoding of the length of the associated data and its first bytes in `B`. -/
 theorem aadHeadPre_ok {K W SP : Addr} {s : State} (E : Env K W SP s)
     {A : Addr} {a : Nat} (hA : Buf K W SP s A a) (ha0 : 0 < a)
-    (h12 : s.gpr .r12 = A) (hbp : s.gpr .rbp = BitVec.ofNat 64 a) :
-    WP isa (.seq header (.seq minLen (.seq (.block [.mov .rsi (.reg .r12), .mov .rdi (.reg .r15),
-        .alu .add .rdi (.reg .rbx), .alu .add .rdi (imm bO), .alu .add .r12 (.reg .rcx), .alu .sub .rbp (.reg .rcx)])
+    (h12 : s.gpr .r12 = A) (hbp : s.gpr .r14 = BitVec.ofNat 64 a) :
+    WP isa (.seq header (.seq (minLen .r14) (.seq (.block [.mov .rsi (.reg .r12), .mov .rdi (.reg .r15),
+        .alu .add .rdi (.reg .rbx), .alu .add .rdi (imm bO), .alu .add .r12 (.reg .rcx), .alu .sub .r14 (.reg .rcx)])
         copyLoop))) s fun s₄ =>
       Env K W SP s₄ ∧ s₄.rd = s.rd ∧ s₄.wr = s.wr ∧ Frame [⟨W + BitVec.ofNat 64 32, 16⟩] s.mem s₄.mem ∧
-      s₄.gpr .r12 = A + BitVec.ofNat 64 (headLen a) ∧ s₄.gpr .rbp = BitVec.ofNat 64 (a - headLen a) ∧
+      s₄.gpr .r12 = A + BitVec.ofNat 64 (headLen a) ∧ s₄.gpr .r14 = BitVec.ofNat 64 (a - headLen a) ∧
       bytesAt s₄.mem (W + BitVec.ofNat 64 32) 16 =
         Spec.Ccm.pad16 (Spec.Ccm.encodeLen a ++ (bytesAt s.mem A a).take (headLen a)) := by
   have ha := hA.lt
   have hh := Proof.AesCcm.hdrLen_le a
   have hh2 : 2 ≤ hdrLen a := by unfold hdrLen; split <;> [omega_arith; split <;> omega_arith]
   refine WP.seq (WP.mono (header_ok E ha0 ha hbp) fun s₁ ⟨E₁, hbx₁, hg₁, hrd₁, hwr₁, f₁, hB₁⟩ => ?_)
-  have hbp₁ : s₁.gpr .rbp = BitVec.ofNat 64 a := by rw [hg₁ _ (by simp), hbp]
+  have hbp₁ : s₁.gpr .r14 = BitVec.ofNat 64 a := by rw [hg₁ _ (by simp), hbp]
   refine WP.seq (WP.mono (minLen_ok s₁ hbx₁ hbp₁ (by omega_arith) ha) fun s₂ ⟨hcx₂, hg₂, hm₂, hrd₂, hwr₂⟩ => ?_)
   have hn1 : min (16 - hdrLen a) a = headLen a := by unfold headLen; omega_arith
   rw [hn1] at hcx₂
@@ -626,14 +626,14 @@ theorem aadHeadPre_ok {K W SP : Addr} {s : State} (E : Env K W SP s)
   have h15 := E₂.r15
   obtain ⟨s₃, run₃, hm₃, hsi, hdi, hcx₃, h12₃, hbp₃, hg₃, hrd₃, hwr₃⟩ : ∃ s₃, runBlock isa
       [.mov .rsi (.reg .r12), .mov .rdi (.reg .r15), .alu .add .rdi (.reg .rbx), .alu .add .rdi (imm bO),
-        .alu .add .r12 (.reg .rcx), .alu .sub .rbp (.reg .rcx)] s₂ = some s₃ ∧ s₃.mem = s₂.mem ∧
+        .alu .add .r12 (.reg .rcx), .alu .sub .r14 (.reg .rcx)] s₂ = some s₃ ∧ s₃.mem = s₂.mem ∧
       s₃.gpr .rsi = A ∧ s₃.gpr .rdi = W + BitVec.ofNat 64 (32 + hdrLen a) ∧
       s₃.gpr .rcx = BitVec.ofNat 64 (headLen a) ∧ s₃.gpr .r12 = A + BitVec.ofNat 64 (headLen a) ∧
-      s₃.gpr .rbp = BitVec.ofNat 64 (a - headLen a) ∧
-      (∀ r ∈ [Reg.r13, .r15, .rsp, .r14], s₃.gpr r = s₂.gpr r) ∧ s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
+      s₃.gpr .r14 = BitVec.ofNat 64 (a - headLen a) ∧
+      (∀ r ∈ [Reg.r13, .r15, .rsp, .rbp], s₃.gpr r = s₂.gpr r) ∧ s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
     have h12₂ : s₂.gpr .r12 = A := by rw [hg₂ _ (by decide), hg₁ _ (by simp), h12]
     have hbx₂ : s₂.gpr .rbx = BitVec.ofNat 64 (hdrLen a) := by rw [hg₂ _ (by decide), hbx₁]
-    have hbp₂ : s₂.gpr .rbp = BitVec.ofNat 64 a := by rw [hg₂ _ (by decide), hbp₁]
+    have hbp₂ : s₂.gpr .r14 = BitVec.ofNat 64 a := by rw [hg₂ _ (by decide), hbp₁]
     refine ⟨_, by crun [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rfl
     · simp [gpr_setReg, gpr_arithFlags, h12₂]
@@ -694,7 +694,7 @@ theorem aadHeadPre_ok {K W SP : Addr} {s : State} (E : Env K W SP s)
 theorem aadHead_ok (v : UpdateImpl) [UpdateFits v] {K W SP : Addr} {s : State} (L : Lay K W SP) (E : Env K W SP s) {R : Nat}
     (hR : R = 10 ∨ R = 12 ∨ R = 14) (hRo : s.mem.readW (W + BitVec.ofNat 64 232) 64 = BitVec.ofNat 64 R)
     {y : Nat} (hy : y = 0 ∨ y = 96) {A : Addr} {a : Nat} (hA : Buf K W SP s A a) (ha0 : 0 < a)
-    (h12 : s.gpr .r12 = A) (hbp : s.gpr .rbp = BitVec.ofNat 64 a) :
+    (h12 : s.gpr .r12 = A) (hbp : s.gpr .r14 = BitVec.ofNat 64 a) :
     WP isa (aadHead v.callee y) s (@Absorbed _ K W SP s y (A + BitVec.ofNat 64 (headLen a)) (a - headLen a)
       (Spec.Cmac.chain (Spec.Ccm.ctxCiph s.mem K R) (bytesAt s.mem (W + BitVec.ofNat 64 y) 16)
         [Spec.Ccm.pad16 (Spec.Ccm.encodeLen a ++ (bytesAt s.mem A a).take (headLen a))])) := by
@@ -748,8 +748,8 @@ theorem aad_ok (v : UpdateImpl) [UpdateFits v] {K W SP : Addr} {s : State} (L : 
   have hAp := S.aad
   have hal := S.alen
   obtain ⟨s₁, run₁, hm₁, h12, hbp, hzf, hg₁, hrd₁, hwr₁⟩ : ∃ s₁, runBlock isa
-      [.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO)), .alu .test .rbp (.reg .rbp)] s = some s₁ ∧
-      s₁.mem = s.mem ∧ s₁.gpr .r12 = A ∧ s₁.gpr .rbp = BitVec.ofNat 64 al ∧ s₁.zf = some (decide (al = 0)) ∧
+      [.mov .r12 (.mem (at_ .r15 aadO)), .mov .r14 (.mem (at_ .r15 alenO)), .alu .test .r14 (.reg .r14)] s = some s₁ ∧
+      s₁.mem = s.mem ∧ s₁.gpr .r12 = A ∧ s₁.gpr .r14 = BitVec.ofNat 64 al ∧ s₁.zf = some (decide (al = 0)) ∧
       (∀ r ∈ [Reg.r13, .r15, .rsp], s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by crun [h15, r₁, r₂], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rfl
@@ -774,7 +774,7 @@ theorem aad_ok (v : UpdateImpl) [UpdateFits v] {K W SP : Addr} {s : State} (L : 
     have hRo₂ : s₂.mem.readW (W + BitVec.ofNat 64 232) 64 = BitVec.ofNat 64 R := by
       rw [rounds_kept L hy A₂.frame, hRo₁]
     have hT := (hA.drop hn1).of_eq (s' := s₂) (by rw [A₂.rd, hrd₁]) (by rw [A₂.wr, hwr₁])
-    refine WP.mono (absorbPad_ok v L A₂.env hR hRo₂ hy hT A₂.r12 A₂.rbp) fun s₃ A₃ =>
+    refine WP.mono (absorbPad_ok v L A₂.env hR hRo₂ hy hT A₂.r12 A₂.r14) fun s₃ A₃ =>
       ⟨A₃.env, by rw [← hm₁]; exact A₂.frame.trans A₃.frame, ?_, by rw [A₃.rd, A₂.rd, hrd₁], by rw [A₃.wr, A₂.wr, hwr₁]⟩
     rw [A₃.out, A₂.out, buf_kept hT (by omega_arith) A₂.frame, ctxCiph_frame A₂.frame (k_macR L (by omega_arith)) hRb,
       bytesAt_suffix _ _ hn1, hm₁, ← Proof.Cmac.chain_append]
@@ -850,9 +850,9 @@ theorem mac_ok (v : UpdateImpl) [UpdateFits v] {K W SP : Addr} {s : State} (L : 
   have hd₂ := S₂.data
   have hl₂ := S₂.len
   obtain ⟨s₃, run₃, hm₃, h12, hbp, hg₃, hrd₃, hwr₃⟩ : ∃ s₃, runBlock isa
-      [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO))] s₂ = some s₃ ∧
-      s₃.mem = s₂.mem ∧ s₃.gpr .r12 = D ∧ s₃.gpr .rbp = BitVec.ofNat 64 n ∧
-      (∀ r, r ≠ .r12 → r ≠ .rbp → s₃.gpr r = s₂.gpr r) ∧ s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
+      [.mov .r12 (.mem (at_ .r15 dataO)), .mov .r14 (.mem (at_ .r15 lenO))] s₂ = some s₃ ∧
+      s₃.mem = s₂.mem ∧ s₃.gpr .r12 = D ∧ s₃.gpr .r14 = BitVec.ofNat 64 n ∧
+      (∀ r, r ≠ .r12 → r ≠ .r14 → s₃.gpr r = s₂.gpr r) ∧ s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
     refine ⟨_, by crun [h15, r₁, r₂], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rfl
     · simp [gpr_setReg, hd₂]

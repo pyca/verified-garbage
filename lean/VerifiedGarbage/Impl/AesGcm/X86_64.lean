@@ -205,10 +205,10 @@ def maskTail (L : Reg := .rbp) : Prog isa :=
   .seq (.ite .e (.block []) (.seq (.block maskX) maskBlocks))
     (.seq (.block [.alu .cmp .r10 (.reg L)]) (.ite .e (.block []) (maskBytes L)))
 
-/-- `rcx := min (16 - rbx, rbp)`. -/
-def minLen : Prog isa :=
-  .seq (.block [.mov32 .rcx (imm 16), .alu .sub .rcx (.reg .rbx), .alu .cmp .rbp (.reg .rcx)])
-    (.ite .b (.block [.mov .rcx (.reg .rbp)]) (.block []))
+/-- `rcx := min (16 - rbx, L)`, for `L` (`rbp` unless given). -/
+def minLen (L : Reg := .rbp) : Prog isa :=
+  .seq (.block [.mov32 .rcx (imm 16), .alu .sub .rcx (.reg .rbx), .alu .cmp L (.reg .rcx)])
+    (.ite .b (.block [.mov .rcx (.reg L)]) (.block []))
 
 /-- The `rbp` bytes at `r12` split into whole blocks and the rest: `p := r12`,
 `k :=` the number of whole blocks, and `r12`, `rbp` the rest. -/
