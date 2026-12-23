@@ -1673,11 +1673,11 @@ vg_rsa_mont_mul_adx:
 	add r8, 16
 	mov rbx, QWORD PTR [rdi+48]
 	mov r10, rbx
+	add r10, r10
 	xor r15d, r15d
-	xor ebp, ebp
 	xor r14d, r14d
 230:
-	mov rdx, QWORD PTR [r9+rbp*8]
+	mov rdx, QWORD PTR [r9+r14*4]
 	mov r11, QWORD PTR [r8+r14*8]
 	mov r12, QWORD PTR [r8+r14*8+8]
 	mulx rax, rcx, rdx
@@ -1690,7 +1690,7 @@ vg_rsa_mont_mul_adx:
 	adox r12, rax
 	mov QWORD PTR [r8+r14*8], r11
 	mov QWORD PTR [r8+r14*8+8], r12
-	mov rdx, QWORD PTR [r9+rbp*8+8]
+	mov rdx, QWORD PTR [r9+r14*4+8]
 	mov r11, QWORD PTR [r8+r14*8+16]
 	mov r12, QWORD PTR [r8+r14*8+24]
 	mulx rax, rcx, rdx
@@ -1700,7 +1700,7 @@ vg_rsa_mont_mul_adx:
 	adox r12, rax
 	mov QWORD PTR [r8+r14*8+16], r11
 	mov QWORD PTR [r8+r14*8+24], r12
-	mov rdx, QWORD PTR [r9+rbp*8+16]
+	mov rdx, QWORD PTR [r9+r14*4+16]
 	mov r11, QWORD PTR [r8+r14*8+32]
 	mov r12, QWORD PTR [r8+r14*8+40]
 	mulx rax, rcx, rdx
@@ -1710,7 +1710,7 @@ vg_rsa_mont_mul_adx:
 	adox r12, rax
 	mov QWORD PTR [r8+r14*8+32], r11
 	mov QWORD PTR [r8+r14*8+40], r12
-	mov rdx, QWORD PTR [r9+rbp*8+24]
+	mov rdx, QWORD PTR [r9+r14*4+24]
 	mov r11, QWORD PTR [r8+r14*8+48]
 	mov r12, QWORD PTR [r8+r14*8+56]
 	mulx rax, rcx, rdx
@@ -1720,7 +1720,7 @@ vg_rsa_mont_mul_adx:
 	adox r12, rax
 	mov QWORD PTR [r8+r14*8+48], r11
 	mov QWORD PTR [r8+r14*8+56], r12
-	mov rdx, QWORD PTR [r9+rbp*8+32]
+	mov rdx, QWORD PTR [r9+r14*4+32]
 	mov r11, QWORD PTR [r8+r14*8+64]
 	mov r12, QWORD PTR [r8+r14*8+72]
 	mulx rax, rcx, rdx
@@ -1730,7 +1730,7 @@ vg_rsa_mont_mul_adx:
 	adox r12, rax
 	mov QWORD PTR [r8+r14*8+64], r11
 	mov QWORD PTR [r8+r14*8+72], r12
-	mov rdx, QWORD PTR [r9+rbp*8+40]
+	mov rdx, QWORD PTR [r9+r14*4+40]
 	mov r11, QWORD PTR [r8+r14*8+80]
 	mov r12, QWORD PTR [r8+r14*8+88]
 	mulx rax, rcx, rdx
@@ -1740,7 +1740,7 @@ vg_rsa_mont_mul_adx:
 	adox r12, rax
 	mov QWORD PTR [r8+r14*8+80], r11
 	mov QWORD PTR [r8+r14*8+88], r12
-	mov rdx, QWORD PTR [r9+rbp*8+48]
+	mov rdx, QWORD PTR [r9+r14*4+48]
 	mov r11, QWORD PTR [r8+r14*8+96]
 	mov r12, QWORD PTR [r8+r14*8+104]
 	mulx rax, rcx, rdx
@@ -1750,7 +1750,7 @@ vg_rsa_mont_mul_adx:
 	adox r12, rax
 	mov QWORD PTR [r8+r14*8+96], r11
 	mov QWORD PTR [r8+r14*8+104], r12
-	mov rdx, QWORD PTR [r9+rbp*8+56]
+	mov rdx, QWORD PTR [r9+r14*4+56]
 	mov r11, QWORD PTR [r8+r14*8+112]
 	mov r12, QWORD PTR [r8+r14*8+120]
 	mulx rax, rcx, rdx
@@ -1763,9 +1763,8 @@ vg_rsa_mont_mul_adx:
 	mov r15d, 0
 	adcx r15, rsi
 	adox r15, rsi
-	add rbp, 8
 	add r14, 16
-	cmp rbp, r10
+	cmp r14, r10
 	jne 230b
 29:
 	mov rcx, QWORD PTR [rdi+80]
@@ -2344,11 +2343,11 @@ vg_rsa_mont_mul_adx:
 	cmp rcx, QWORD PTR [rdi+88]
 	jne 231b
 	mov r8, rcx
-	mov rbp, QWORD PTR [rdi+48]
 	mov r10, QWORD PTR [rcx-16]
-	mov QWORD PTR [r8+rbp*8], r10
+	mov rsi, QWORD PTR [rdi+48]
+	mov QWORD PTR [r8+rsi*8], r10
 	xor eax, eax
-	mov QWORD PTR [r8+rbp*8+8], rax
+	mov QWORD PTR [r8+rsi*8+8], rax
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+88]

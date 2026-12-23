@@ -59,7 +59,7 @@ def rawCrossBare (a : Nat) : Prog isa := .seq (.block (Adx.setup a))
 
 /-- The diagonal, in groups of eight: the tiles' sizes are multiples of 8. -/
 def diagonal (a : Nat) : Prog isa :=
-  .seq (.block (Adx.setup a)) (.seq (.block [.mov .r10 (.reg .rbx)]) AdxSquareGrouped.diagonal8)
+  .seq (.block (Adx.setup a)) (.seq (.block [.mov .r10 (.reg .rbx), .alu .add .r10 (.reg .r10)]) AdxSquareGrouped.diagonal8)
 
 def rawSquare (a : Nat) : Prog isa := .seq (rawCross a) (diagonal a)
 

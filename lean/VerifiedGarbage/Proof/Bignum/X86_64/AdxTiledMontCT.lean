@@ -304,16 +304,33 @@ def EndW (L : Ws) (s : State) : Prop := GoodW L s ∧ s.gpr .rcx = off L.B (slot
 theorem finish_ct : RelCT isa (Two EndW) (.block AdxRotate8.finish) (fun _ _ => True) := by
   unfold AdxRotate8.finish
   apply VG.RelCT.block_append
-  refine RelCT.seq (two_piece (Ψ := fun L s => s.gpr .r8 = off L.B (slot L.w aTmp) ∧
-    s.gpr .rbp = BitVec.ofNat 64 L.w) [.rdi, .rcx] ?_ (by taint_decide) ?_) ?_
+  refine RelCT.seq (two_piece (Ψ := fun L s => s.gpr .r8 = off L.B (slot L.w aTmp) ∧ GoodW L s) [.rdi, .rcx]
+    ?_ (by taint_decide) ?_) ?_
   · intro L s t hs ht r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact pins_goodW L s t hs.1 ht.1 .rdi (by simp)
     · rw [hs.2, ht.2]
   · intro L s ⟨⟨mi, hg, hZ⟩, hc⟩
-    exact WP.mono (finishSetup_ok hg.scr hg.rdi hg.hdr hZ hc) fun _ h => ⟨h.1, h.2.1⟩
-  · refine two_taint [.r8, .rbp] ?_ (by taint_decide)
+    exact WP.mono (finishSetup_ok hg.scr hZ hc) fun t ⟨h8, _, hm, k⟩ =>
+      ⟨h8, mi, ⟨hg.scr.congr k.2.2, (k.gpr (by decide)).trans hg.rdi, hm ▸ hg.hdr⟩, hZ⟩
+  rw [show ([.mov .rsi (.mem (hdr sW)), .store (ix .r8 .rsi) .r10, .alu32 .xor .rax (.reg .rax),
+      .store (ix .r8 .rsi 8) .rax] : List Instr) = [.mov .rsi (.mem (hdr sW))] ++
+      [.store (ix .r8 .rsi) .r10, .alu32 .xor .rax (.reg .rax), .store (ix .r8 .rsi 8) .rax] from rfl]
+  apply VG.RelCT.block_append
+  refine RelCT.seq (two_piece (Ψ := fun L s => s.gpr .r8 = off L.B (slot L.w aTmp) ∧
+    s.gpr .rsi = BitVec.ofNat 64 L.w) [.rdi, .r8] ?_ (by taint_decide) ?_) ?_
+  · intro L s t hs ht r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact pins_goodW L s t hs.2 ht.2 .rdi (by simp)
+    · rw [hs.1, ht.1]
+  · intro L s ⟨h8, mi, hg, hZ⟩
+    have hl : InRegions (s.rd ++ s.wr) (off L.B (8 * sW)) 8 :=
+      hg.scr.ld (by have := hdr_lt_slot L.w 8 (show sW < 32 by decide); omega_using [hZ, this])
+    refine WP.mono (WP.keep [.rsi] (Q := fun t => t.gpr .rsi = BitVec.ofNat 64 L.w) (by
+      xrun [State.ea, hdr, hg.rdi, hdrOff, hl, hg.hdr.hw]) rfl) fun t ⟨h, k⟩ => ⟨(k.gpr (by decide)).trans h8, h⟩
+  · refine two_taint [.r8, .rsi] ?_ (by taint_decide)
     intro L s t hs ht r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl

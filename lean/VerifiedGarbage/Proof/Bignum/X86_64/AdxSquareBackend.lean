@@ -93,7 +93,8 @@ theorem redcRow_frame {s : State} {B : Addr} {Z e w : Nat} {minv : BitVec 64}
   unfold AdxSquare.redcRow
   refine WP.seq (WP.mono (redcHead_ok hs hdi hH h8 (by omega_using [heZ]) hZ) fun s₁ ⟨_, hm₁, k₁⟩ => ?_)
   refine WP.seq (WP.mono (AdxSquareWide.row_ok (hs.congr k₁.2.2) ((k₁.gpr (by decide)).trans h8)
-    ((k₁.gpr (by decide)).trans h9) ((k₁.gpr (by decide)).trans hbp) (by omega_using [hw1]) (by omega_using [hw])
+    ((k₁.gpr (by decide)).trans h9) (LenAt.reg (by decide) ((k₁.gpr (by decide)).trans hbp))
+    (by omega_using [hw1]) (by omega_using [hw])
     (by omega_using [heZ]) (by omega_using [heZ, hsep]) (by omega_using [hsep])) fun s₂ ⟨_, ho, h14, k₂⟩ => ?_)
   rw [hm₁] at ho
   have k12 := k₁.trans k₂
@@ -173,7 +174,7 @@ theorem rawWith_ct {diag : Prog isa} {a : Nat} (ha : a < 8) (ha1 : a ≠ aAcc) (
     {hc hd : VG.Taint.Hint VG.X86_64.Taint.T}
     (hS : (taint.check (Taint.ofRegs [.rdi]) (.block (Adx.setup a)) hc).isSome = true)
     (hD : (taint.check (Taint.ofRegs [.rdi, .r8, .r9, .rbx])
-      (.seq (.block [.mov .r10 (.reg .rbx)]) diag) hd).isSome = true) :
+      (.seq (.block [.mov .r10 (.reg .rbx), .alu .add .r10 (.reg .r10)]) diag) hd).isSome = true) :
     RelCT isa (Two GW) (AdxSquare.rawSquareWith diag a) (fun _ _ => True) := by
   unfold AdxSquare.rawSquareWith
   refine RelCT.seq (two_piece [.rdi] pins_gw hS (setup_ready ha)) ?_
@@ -255,7 +256,8 @@ theorem redc_ct : RelCT isa (Two GW) AdxSquare.redc (Two GW) := by
   intro L s h
   obtain ⟨⟨⟨mi, hg, hZ⟩, hsz⟩, h8, _, hbp⟩ := h
   have hA := slot_le (w := L.w) (show aTmp < 8 by decide)
-  refine WP.mono (redcFinish_ok hg.scr h8 hbp (by unfold slot aAcc aTmp at *; omega_arith))
+  refine WP.mono (redcFinish_ok (w := L.w) hg.scr h8 (by simp only [readSrc]; rw [hbp])
+    (by unfold slot aAcc aTmp at *; omega_arith))
     fun t ⟨_, ho, k⟩ => ?_
   exact ⟨⟨mi, ⟨hg.scr.congr k.2.2, (k.gpr (by decide)).trans hg.rdi,
     hg.hdr.of_outside ho (by unfold slot; omega_arith)⟩, hZ⟩, hsz⟩
