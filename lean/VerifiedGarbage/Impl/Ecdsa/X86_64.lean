@@ -193,6 +193,9 @@ structure Cfg where
   (`Cfg.gMulGT`), if any: its static's name and its row of affine points, in the tables
   of constants (`combConsts`). -/
   gtop : Option (String × List (Nat × Nat)) := none
+  /-- A table of constants that a custom `vg_<curve>_mul_base` reads, if any: its static's
+  name and its words, in the tables of constants (`combConsts`). -/
+  xtab : Option (String × List (BitVec 64)) := none
   /-- Whether the joint verifier's loop, which runs the most products modulo
   `p` of verification, writes them out (`Mod.inl`, `MH`) where the others
   call the function computing them. (The comb calls it: written out, its
@@ -391,8 +394,11 @@ def combConsts : List (String × List (BitVec 64)) :=
   | none, none => []
   | some d, some g => [(d.tsym, c.combWords d), (g.tsym, c.combWords g)]
   | none, some g => [(g.tsym, c.combWords g)]) ++
-  match c.gtop with
+  (match c.gtop with
   | some (n, row) => [(n, tcombWords c.n c.R c.C.p [row])]
+  | none => []) ++
+  match c.xtab with
+  | some t => [t]
   | none => []
 
 /-- The combs of the signed comb of `d`'s `w` teeth and `s` rounds: enough

@@ -98,7 +98,7 @@ open VG.Proof.HmacTable.X86_64 (tables names)
 open VG.Proof.Variants.MdHash.X86_64 (variants)
 
 def artifacts : List (Artifact X86_64.target) :=
-  if hv : OK variants ∧ "VG_P384_HCOMB64" ∉ names variants then [
+  if hv : OK variants ∧ "VG_P384_HCOMB64" ∉ names variants ∧ "VG_P384_COMB8" ∉ names variants then [
     Spec.Ecdsa.Rfc6979.Curves.p384SignApi.artifact X86_64.target
       { suffix := "_ifma"
         tables := [("hmac", tables variants)]

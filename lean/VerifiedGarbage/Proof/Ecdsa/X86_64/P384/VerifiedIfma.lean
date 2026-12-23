@@ -5,8 +5,9 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64.Ifma
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Comb
-public import VerifiedGarbage.Proof.Fe48.X86_64.P384Comb4
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384Comb8
 import VerifiedGarbage.Proof.P384.HCombK1
+import VerifiedGarbage.Proof.Framework.ConstMem
 import VerifiedGarbage.Proof.P384.HComb64
 import VerifiedGarbage.Proof.Ecdsa.X86_64.MulBaseH
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.Verified
@@ -128,19 +129,53 @@ theorem tm6 {n : Nat} (hn : n = 6) {base : Addr} {s : State} {x : Nat} : tmv Cv 
 
 theorem saved_at : ∀ q ∈ p384x.mulBaseSaved, 1456 ≤ q.2 ∧ q.2 + 8 ≤ 1504 := by decide
 
-/-! ## The signed comb (`p384xs`) -/
+/-! ## The four-lane comb (`p384xs`) -/
 
-open VG.Proof.Fe48.X86_64.P384.HComb4 (HTab4 TabRep colsVal)
+open VG.Proof.Fe48.X86_64.P384.Comb8 (Tab8 fW8 comb8_ok)
 
 theorem p384xs_C : p384xs.C = p384.C := rfl
 theorem p384xs_n : p384xs.n = p384.n := rfl
 
-theorem p384xs_combConsts : p384xs.combConsts = [("VG_P384_HCOMB64", p384sW)] := by
-  have e := p384s_combConsts
-  unfold Cfg.combConsts Cfg.combWords Cfg.R at e ⊢
-  rw [show p384xs.comb = p384s.comb from rfl, show p384xs.gtab = p384s.gtab from rfl, show p384xs.C = p384s.C from rfl,
-    show p384xs.n = p384s.n from rfl]
-  exact e
+/-- The words of the comb's tables (`VG_P384_COMB8`). -/
+abbrev p384x8W : List (BitVec 64) := Impl.Fe48.X86_64.P384.Comb8.words
+
+theorem p384xs_combConsts : p384xs.combConsts = [("VG_P384_COMB8", p384x8W)] := rfl
+
+theorem p384x8W_length : p384x8W.length = 4208 := VG.Proof.Fe48.X86_64.P384.Comb8.words_len
+
+/-- The comb's tables at the static `VG_P384_COMB8`, held, not wrapping around, and apart from the regions `wr`. -/
+def TblHeld8 (s : State) (wr : List Region) : Prop :=
+  (∀ i < p384x8W.length, s.mem.readW (s.syms "VG_P384_COMB8" + BitVec.ofNat 64 (8 * i)) 64 = p384x8W.getD i 0) ∧
+  (s.syms "VG_P384_COMB8").toNat + 8 * p384x8W.length ≤ 2 ^ 64 ∧
+  ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P384_COMB8", 8 * p384x8W.length⟩ r
+
+/-- `signX86_64` with the four-lane comb's tables at the static `VG_P384_COMB8`: the contract of
+`vg_ecdsa_p384_sign_k_ifma` (`p384xs`). -/
+def signX86_64S8 : Contract X86_64.isa where
+  pre s :=
+    let out : Region := ⟨s.gpr .rdi, 96⟩
+    let d : Region := ⟨s.gpr .rsi, 48⟩
+    let digest : Region := ⟨s.gpr .rdx, 48⟩
+    let k : Region := ⟨s.gpr .rcx, 48⟩
+    let scratch : Region := ⟨s.gpr .r8, 8192⟩
+    let ret : Region := ⟨s.gpr .rsp, 8⟩
+    s.rd = [d, digest, k, ⟨s.syms "VG_P384_COMB8", 8 * p384x8W.length⟩] ∧ s.wr = [out, scratch] ∧
+      out.Disjoint scratch ∧ out.Disjoint d ∧ out.Disjoint digest ∧ out.Disjoint k ∧
+      d.Disjoint scratch ∧ digest.Disjoint scratch ∧ k.Disjoint scratch ∧
+      ret.Disjoint out ∧ ret.Disjoint scratch ∧
+      (s.gpr .rdi).toNat + 96 ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeld8 s [out, scratch, ret]
+  post := signX86_64.post
+  pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
+    s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧
+    s₁.syms "VG_P384_COMB8" = s₂.syms "VG_P384_COMB8"
+
+/-- The memory of the contracts' witnesses: the tables at `0x100000`. -/
+@[irreducible] def satMem8 : Mem := constMem 0x100000 p384x8W
+
+theorem satMem8_held : ∀ i < p384x8W.length,
+    satMem8.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = p384x8W.getD i 0 := by
+  unfold satMem8
+  exact constMem_held _ _ (by rw [p384x8W_length]; omega_using [])
 
 theorem p384xs_ok (hI : InvSounds) : CfgOk p384xs where
   n0 := by decide
@@ -179,7 +214,7 @@ theorem p384xs_ok (hI : InvSounds) : CfgOk p384xs where
   am3 := by unfold AM3; decide +kernel
   even _ := by decide
 
-theorem preXS_of {s : State} (h : signX86_64S.pre s) : Pre p384xs s := by
+theorem preXS_of {s : State} (h : signX86_64S8.pre s) : Pre p384xs s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit, hdw⟩ := h
   refine ⟨by rw [h1, p384xs_combConsts, show p384xs.C.len = 48 from rfl]; simp only [Abi.constRegions_cons,
     Abi.constRegions_nil, List.cons_append, List.nil_append], h2, h3, h4, h5, h6, h7, h8, h9, h12, h13, ?_⟩
@@ -190,111 +225,29 @@ theorem preXS_of {s : State} (h : signX86_64S.pre s) : Pre p384xs s := by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
     rcases hr with h | h <;> simp [h]
 
-private theorem colsVal_of_shifts (m : Mem) (T : Addr) : ∀ (d n x : Nat), x < 2 ^ (64 * n) →
-    (∀ j < n, m.readW (T + BitVec.ofNat 64 (d + 256 * j)) 64 = BitVec.ofNat 64 (x >>> (64 * j))) → colsVal m T d n = x
-  | _, 0, x, hx, _ => by simp only [Nat.mul_zero, Nat.pow_zero] at hx; simp only [colsVal]; omega
-  | d, n + 1, x, hx, h => by
-    have h0 := h 0 (by omega)
-    simp only [Nat.mul_zero, Nat.add_zero, Nat.shiftRight_zero] at h0
-    have hr := colsVal_of_shifts m T (d + 256) n (x >>> 64) (by
-        rw [Nat.shiftRight_eq_div_pow]
-        rw [show 64 * (n + 1) = 64 + 64 * n by omega, Nat.pow_add] at hx
-        exact Nat.div_lt_of_lt_mul hx) fun j hj => by
-      rw [show d + 256 + 256 * j = d + 256 * (j + 1) by omega, h (j + 1) (by omega), ← Nat.shiftRight_add,
-        show 64 + 64 * j = 64 * (j + 1) by omega]
-    rw [colsVal, hr, h0, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
-    have := Nat.mod_add_div x (2 ^ 64)
-    omega
+/-- What `vg_p384_mul_base_ifma` writes: the comb's, and where it keeps the callee-saved registers. -/
+abbrev mbW8 : List (Nat × Nat) := (1456, 48) :: fW8
 
-/-- Word `j` of column `c` of table `t`: word `c mod n` of the entry's `x` (`c < n`) or `y`. -/
-private theorem tcombWordsCols_getD {n H J : Nat} {tbl : List (List (Nat × Nat))} (hJ : tbl.length = J)
-    (hH : ∀ j < J, (tbl.getD j []).length = H) {j c m : Nat} (hj : j < J) (hc : c < 2 * n) (hm : m < H) :
-    (tcombWordsCols n tbl).getD (j * (2 * n * H) + (c * H + m)) 0 =
-      wordOf (if c < n then (combAt tbl j m).1 else (combAt tbl j m).2) (c % n) := by
-  unfold tcombWordsCols
-  have hl : ∀ t ∈ tbl, ((List.range (2 * n)).flatMap fun c => t.map fun e => wordOf (if c < n then e.1 else e.2) (c % n)).length =
-      2 * n * H := fun t ht => by
-    obtain ⟨j', hj', rfl⟩ := List.getElem_of_mem ht
-    have := hH j' (by omega)
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj'] at this
-    simp only [Option.getD_some] at this
-    rw [length_flatMap_uniform _ H _ fun c _ => by rw [List.length_map, this]]
-    simp
-  rw [getD_flatMap_uniform _ (2 * n * H) 0 tbl [] hl j (by omega) _ (by
-      have := Nat.mul_le_mul_right H (show c + 1 ≤ 2 * n from hc); rw [Nat.succ_mul] at this; omega)]
-  have hr : (List.range (2 * n)).getD c 0 = c := by rw [List.getD_eq_getElem?_getD, List.getElem?_range hc]; rfl
-  have hm' : m < (tbl.getD j []).length := by rw [hH j hj]; exact hm
-  rw [getD_flatMap_uniform _ H 0 _ 0 (fun c _ => by rw [List.length_map, hH j hj]) c (by simp; exact hc) m hm,
-    List.getD_eq_getElem?_getD, List.getElem?_map, hr, List.getElem?_eq_getElem hm']
-  simp only [Option.map_some, Option.getD_some, combAt]
-  rw [show (tbl.getD j []).getD m (0, 0) = (tbl.getD j [])[m] by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hm']; rfl]
-
-/-- The tables stored by columns, readable and away from the working space. -/
-theorem htab4_of {base T : Addr} {s : State} (hs : s.syms "VG_P384_HCOMB64" = T) (hT : TblMem s T (tcombWordsCols 6 Impl.P384.hcomb64))
-    (hlen : (tcombWordsCols 6 Impl.P384.hcomb64).length = 6144)
-    (hout : ∀ i < (tcombWordsCols 6 Impl.P384.hcomb64).length, ∀ b < 8, 8192 ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
-    HTab4 base T s := by
-  rw [hlen] at hout
-  refine ⟨hs, by have := hT.rd; rw [hlen] at this; exact this, fun i hi => ?_⟩
-  have := hout (i / 8) (by omega) (i % 8) (by omega)
-  rw [Offset.add_add, Nat.div_add_mod] at this
-  exact this
-
-/-- Their entries, plain: entry `e` of comb `c` is `[hVal 6 4 c e]P`. -/
-theorem tabRep_of (hL : Law Spec.P384.curve) {T : Addr} {s : State} (hT : TblMem s T (tcombWordsCols 6 Impl.P384.hcomb64))
-    (hlen : (tcombWordsCols 6 Impl.P384.hcomb64).length = 6144) : TabRep s.mem T (ptN Cv Proof.P384.hcomb64P) := fun c hc e he => by
-  have hok := Proof.P384.hcomb64Ok hL
-  have hp : p < 2 ^ (64 * 6) := by decide +kernel
-  have hlt := hok.lt c hc e (show e < 2 ^ (6 - 1) from he)
-  have wd : ∀ k < 12, s.mem.readW (T + BitVec.ofNat 64 (3072 * c + 8 * e + 256 * k)) 64 =
-      wordOf (if k < 6 then (combAt Impl.P384.hcomb64 c e).1 else (combAt Impl.P384.hcomb64 c e).2) (k % 6) := fun k hk => by
-    have := hT.val (c * (2 * 6 * 32) + (k * 32 + e)) (by rw [hlen]; omega)
-    rw [tcombWordsCols_getD hok.len (fun c hc => hok.lenH c hc) hc (by omega) he] at this
-    rw [← this]
-    exact congrArg (fun x => s.mem.readW (T + BitVec.ofNat 64 x) 64) (by omega)
-  have cx := colsVal_of_shifts s.mem T (3072 * c + 8 * e) 6 _ (Nat.lt_trans hlt.1 hp) fun k hk => by
-    rw [wd k (by omega), ite_eq_left hk, Nat.mod_eq_of_lt hk]; rfl
-  have cy := colsVal_of_shifts s.mem T (3072 * c + 8 * e + 1536) 6 _ (Nat.lt_trans hlt.2 hp) fun k hk => by
-    rw [show 3072 * c + 8 * e + 1536 + 256 * k = 3072 * c + 8 * e + 256 * (6 + k) by omega, wd (6 + k) (by omega),
-      ite_eq_right (by omega), show (6 + k) % 6 = k by omega]; rfl
-  rw [cx, cy, hok.entry c hc e (show e < 2 ^ (6 - 1) from he)]
-  exact rep_affine' hL _ _
-
-/-- The comb's tables at `VG_P384_HCOMB64`, by columns, plain. -/
-theorem wordsP : p384xs.combWords p384h4.d = tcombWordsCols 6 Impl.P384.hcomb64 := by
-  exact VG.Proof.Ecdsa.X86_64.combWords_cols (c := p384xs) rfl p384h4.d
-
-theorem k1_eq : VG.Proof.P384.hk64 = Impl.Fe48.X86_64.P384.HComb.k1 := by decide +kernel
-
-theorem fix_ok (hL : Law Spec.P384.curve) : ∀ f ∈ Impl.Fe48.X86_64.P384.HComb.fix,
-    f.1 < p384xs.C.n ∧ f.2.1 < p384xs.C.p ∧ f.2.2 < p384xs.C.p ∧ mul f.1 (G p384xs.C) = ptN p384xs.C f.2 := fun f hf => by
-  simp only [Impl.Fe48.X86_64.P384.HComb.fix, List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl
-  · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mulK1 hL⟩
-  · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mulNK1 hL⟩
-
-/-- What `vg_p384_mul_base_ifma` writes: the comb's, the slots of the
-results it sets after it, and where it keeps the callee-saved registers. -/
-abbrev mbWS : List (Nat × Nat) := (1456, 48) :: VG.Proof.Fe48.X86_64.P384.HComb4.fW4 ++ slW p384xs [DX, DY, TX, TY, TZ, RX, RY, RZ]
-
-theorem fixed_mbWS : FixedOk p384xs mbWS := by unfold FixedOk; decide
-
-theorem n6S : p384xs.n = 6 := rfl
+theorem fixed_mbW8 : FixedOk p384xs mbW8 := by unfold FixedOk; decide
 
 theorem saved_atS : ∀ q ∈ p384xs.mulBaseSaved, 1456 ≤ q.2 ∧ q.2 + 8 ≤ 1504 := by decide
 
-theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) :
-    GMul p384xs true mulBaseP384Ifma.inline mbWS := by
+theorem n6S : p384xs.n = 6 := rfl
+
+theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) :
+    GMul p384xs true mulBaseP384Ifma.inline mbW8 := by
   have hc := (p384xs_ok hI).toBaseCfgOk
-  refine ⟨fixed_mbWS, by decide, fun {hs s₀} hp {s} hS => ?_⟩
-  obtain ⟨hTM, hout⟩ := tbl_of_gtab (d := p384h4.d) rfl hp hS.rd hS.unch
+  refine ⟨fixed_mbW8, by decide, fun {hs s₀} hp {s} hS => ?_⟩
+  obtain ⟨hTM, hout⟩ := tbl_of_held_mem (c := p384xs) (sym := "VG_P384_COMB8") (ws := p384x8W)
+    (by rw [p384xs_combConsts]; exact List.mem_singleton_self _) hp.tbls (by rw [hp.wr]; simp)
+    (fun r hr => by rw [hS.rd, hp.rd]; simp [hr]) hS.unch
   rw [← hS.syms] at hTM hout
   generalize hb : s₀.gpr .r8 = base at *
   have hs := hS.scr
   have hn := hs.nowrap
   have hsz : size = 8192 := rfl
-  show WP isa (.seq (.block (Spill.saveCode .rdi p384xs.mulBaseSaved ++ [.movqR .rsi .xmm10])) (.seq (Impl.Fe48.X86_64.P384.HComb4.comb4 p384xs.MP').inline
-    (.block (Impl.Fe48.X86_64.P384.HComb.fix.flatMap p384xs.hfixOne ++ Spill.restoreCode .rdi p384xs.mulBaseSaved)))) s _
+  show WP isa (.seq (.block (Spill.saveCode .rdi p384xs.mulBaseSaved ++ [.movqR .rsi .xmm10])) (.seq (Impl.Fe48.X86_64.P384.Comb8.comb p384xs.MP').inline
+    (.block (Spill.restoreCode .rdi p384xs.mulBaseSaved)))) s _
   refine WP.seq (WP.mono_syms (Spill.save_park_ok .rdi p384xs.mulBaseSaved .rsi .xmm10 s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
   · rw [hs.rdi]
     have := saved_atS q hq
@@ -307,53 +260,39 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
   have hs₁ : Scr s₁ base size := ⟨by rw [g₁ _ (by decide)]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
   have F₁ := hS.fixed.unch hc.n10 hn (by unfold FixedOk; decide) U₁
   have hTM₁ := hTM.of_unch (s' := s₁) (by rw [rd₁, wr₁]) U₁ (by decide) hout
-  have hlen : (tcombWordsCols 6 Impl.P384.hcomb64).length = 6144 := by decide +kernel
-  rw [wordsP] at hTM₁ hout
   have hk : wordsVal s₁.mem base 1552 6 = kv p384xs s₀ := (U₁.wordsVal (by decide) (by decide)).trans hS.k
-  have hT6 := Proof.P384.hcomb64Ok hL
-  refine WP.seq (WP.mono_syms (VG.Proof.Fe48.X86_64.P384.HComb4.comb4_ok ⟨rfl, rfl, rfl⟩ hs₁ (modP_of hc F₁.mp)
-    (htab4_of (by rw [sy₁]; rfl) hTM₁ hlen hout) (tabRep_of hL hTM₁ hlen)
-    hL (p384xs_ok hI).am3 hO hT6.onP (fun h => by unfold ptN at h; cases h) hT6.dbl hT6.ord hk) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
-  rw [k1_eq] at R₂
+  refine WP.seq (WP.mono_syms (comb8_ok ⟨rfl, rfl, rfl⟩ hs₁ (modP_of hc F₁.mp) ⟨by rw [sy₁], hTM₁, hout⟩ hL hk)
+    fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
   have hs₂ : Scr s₂ base size := hs₁.of_keepRegs K₂ (by decide)
-  have hk₂ : wordsVal s₂.mem base (p384xs.sl K) p384xs.n = kv p384xs s₀ := (U₂.wordsVal (by decide) (by decide)).trans hk
-  rw [WP.block_append_iff]
-  refine WP.mono (hfixes_ok hc hL (Q := 0 < kv p384xs s₀ ∧ kv p384xs s₀ ≠ Impl.Fe48.X86_64.P384.HComb.k1 ∧
-      kv p384xs s₀ ≠ Spec.P384.curve.n - Impl.Fe48.X86_64.P384.HComb.k1) _ (fix_ok hL) hs₂ hk₂ L₂ fun hkn ⟨q0, q1, q2⟩ => by
-    have := R₂ q0 hkn q1 q2
-    rw [← tm6 (s := s₂) n6S, ← tm6 (s := s₂) n6S, ← tm6 (s := s₂) n6S] at this
-    exact this) fun s₃ ⟨K₃, U₃, L₃, R₃⟩ => ?_
-  have U₂₃ : Unch base mbWS s.mem s₃.mem := ((U₁.trans U₂).trans U₃).cover (by decide)
-  have sv₃ : Spill.Saved s₃.mem base s.gpr p384xs.mulBaseSaved := fun q hq => by
+  have U₁₂ : Unch base mbW8 s.mem s₂.mem := (U₁.trans U₂).cover (by decide)
+  have sv₂ : Spill.Saved s₂.mem base s.gpr p384xs.mulBaseSaved := fun q hq => by
     have := saved_atS q hq
-    refine (U₃.word (d := q.2) (fun w hw => ?_) (by omega_using [hn, this])).trans
-      ((U₂.word (d := q.2) (fun w hw => ?_) (by omega_using [hn, this])).trans (sv₁ q hq))
-    · have ap : 1504 ≤ w.1 ∨ w.1 + w.2 ≤ 1456 := (by decide : ∀ w ∈ slW p384xs [DX, DY, TX, TY, TZ, RX, RY, RZ], 1504 ≤ w.1 ∨ w.1 + w.2 ≤ 1456) w hw
-      omega_using [ap, this]
-    · have ap : 1504 ≤ w.1 ∨ w.1 + w.2 ≤ 1456 := (by decide : ∀ w ∈ VG.Proof.Fe48.X86_64.P384.HComb4.fW4, 1504 ≤ w.1 ∨ w.1 + w.2 ≤ 1456) w hw
-      omega_using [ap, this]
-  have K₂₃ : KeepRegs (.rbp :: powClob 6) s₁ s₃ := K₂.trans (K₃.mono (by decide))
-  have rdi₃ : s₃.gpr .rdi = base := by rw [K₂₃.gpr _ (by decide), g₁ _ (by decide), hs.rdi]
-  refine WP.mono_syms (Spill.restore_ok .rdi p384xs.mulBaseSaved s.gpr s₃ (by decide) (fun q hq => ?_) (by rw [rdi₃]; exact sv₃))
+    refine (U₂.word (d := q.2) (fun w hw => ?_) (by omega_using [hn, this])).trans (sv₁ q hq)
+    have ap : 1504 ≤ w.1 ∨ w.1 + w.2 ≤ 1456 := (by decide : ∀ w ∈ fW8, 1504 ≤ w.1 ∨ w.1 + w.2 ≤ 1456) w hw
+    omega_using [ap, this]
+  have rdi₂ : s₂.gpr .rdi = base := hs₂.rdi
+  refine WP.mono_syms (Spill.restore_ok .rdi p384xs.mulBaseSaved s.gpr s₂ (by decide) (fun q hq => ?_) (by rw [rdi₂]; exact sv₂))
     fun s' ⟨gs, go, ms, rds, wrs⟩ sy' => ?_
-  · rw [rdi₃, K₂₃.wr, wr₁]
+  · rw [rdi₂, K₂.wr, wr₁]
     have := saved_atS q hq
     exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this])⟩
-  refine ⟨⟨fun r hr => ?_, by rw [rds, K₂₃.rd, rd₁], by rw [wrs, K₂₃.wr, wr₁]⟩, by rw [ms]; exact U₂₃,
-    by rw [ms]; exact M₂.unch U₃ (by decide) hn, by rw [ms]; exact L₃, fun h h' => ?_⟩
+  refine ⟨⟨fun r hr => ?_, by rw [rds, K₂.rd, rd₁], by rw [wrs, K₂.wr, wr₁]⟩, by rw [ms]; exact U₁₂,
+    by rw [ms]; exact M₂, by rw [ms]; exact L₂, fun h h' => ?_⟩
   · by_cases h : r ∈ p384xs.mulBaseSaved.map Prod.fst
     · exact gs r h
-    · rw [go r h, K₂₃.gpr r (fun hm => (List.mem_cons.mp hm).elim (fun e => h (e ▸ by decide)) hr),
-        g₁ r (by rintro rfl; exact hr (by decide))]
-  · have := R₃ h' (by
-      by_cases e1 : kv p384xs s₀ = Impl.Fe48.X86_64.P384.HComb.k1
-      · exact .inr ⟨_, List.mem_cons_self .., e1.symm⟩
-      · by_cases e2 : kv p384xs s₀ = Spec.P384.curve.n - Impl.Fe48.X86_64.P384.HComb.k1
-        · exact .inr ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), e2.symm⟩
-        · exact .inl ⟨h, e1, e2⟩)
-    have e (x : Nat) : tmv p384xs.C p384xs.n base s' x = tmv p384xs.C p384xs.n base s₃ x := by unfold tmv; rw [ms]
+    · rw [go r h, K₂.gpr r hr, g₁ r (by rintro rfl; exact hr (by decide))]
+  · have e (x : Nat) : tmv p384xs.C p384xs.n base s' x = VG.Proof.Fe48.X86_64.P384.Comb.tm base s₂.mem x := by
+      exact (tm6 (s := s') n6S).trans (by unfold VG.Proof.Fe48.X86_64.P384.Comb.tm; rw [ms])
     rw [e, e, e]
-    exact this
+    exact R₂ h h'
+
+/-- The output is apart from the calls' return addresses. -/
+theorem post_patchS8 (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64S8.pre s)
+    (hc : Clear (holeN (s.gpr .rsp) 2) s) (hp : signX86_64S8.post s b) :
+    signX86_64S8.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+  have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 96) (by rw [hs.2.1]; simp) (by decide)
+  simpa only [signX86_64S8, signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
+
 /-- `InlineOk`, checked once for every theorem that needs it. -/
 theorem sign_inlineOk_ifma : signP384Ifma.InlineOkN 2 = true := by lit_decide
 
@@ -363,11 +302,11 @@ private theorem sign_parkP_ifma : parkP (signP384Ifma.joinCallsTo "vg_divsteps14
 
 private theorem sign_tailXP_ifma : tailXP (signP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
 
-theorem sign_x86_ifma (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
+theorem sign_x86_ifma (hL : Law Spec.P384.curve) (_hO : PrimeOrder Spec.P384.curve)
     (hI : InvSounds) (s : State)
-    (hs : signX86_64S.pre s) :
-    ∃ t s', Exec isa signP384Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okV (p384xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hO)
+    (hs : signX86_64S8.pre s) :
+    ∃ t s', Exec isa signP384Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S8.post s s' := by
+  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okV (p384xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL)
     (by have h := sign_parkP_ifma; rw [sign_inlineAll_ifma] at h; exact h)
     (by have h := sign_tailXP_ifma; rw [sign_inlineAll_ifma] at h; exact h) (preXS_of hs)
   replace he := SameRuns.of_joinCallsTo sign_inlineAll_ifma _ _ _ he
@@ -394,8 +333,8 @@ theorem sign_x86_ifma (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curv
       · exact hro
       · exact hrs) (by decide)
 
-theorem sign_ct_ifma : ConstantTime isa signX86_64S.pre signX86_64S.pub signP384Ifma := by
-  refine VG.Taint.constantTime (A := taintSym ["VG_P384_HCOMB64"])
+theorem sign_ct_ifma : ConstantTime isa signX86_64S8.pre signX86_64S8.pub signP384Ifma := by
+  refine VG.Taint.constantTime (A := taintSym ["VG_P384_COMB8"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) ?_ (by taint_decide)
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -409,10 +348,10 @@ theorem sign_ct_ifma : ConstantTime isa signX86_64S.pre signX86_64S.pub signP384
 
 /-- `sign_call_x86` with AVX512_IFMA. -/
 theorem sign_call_x86_ifma (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
-    (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
-    ∃ t s', Exec isa signP384Ifma s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
-  ok_of_inlineAll (k := signX86_64S) sign_inlineOk_ifma (by decide) (sign_x86_ifma hL hO hI)
-    (fun s b hv u hs hc hp => post_patchS s b hv u hs hc hp) s ⟨hs, hc⟩
+    (hI : InvSounds) (s : State) (hs : signX86_64S8.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
+    ∃ t s', Exec isa signP384Ifma s t s' ∧ abiPreserved s s' ∧ signX86_64S8.post s s' :=
+  ok_of_inlineAll (k := signX86_64S8) sign_inlineOk_ifma (by decide) (sign_x86_ifma hL hO hI)
+    (fun s b hv u hs hc hp => post_patchS8 s b hv u hs hc hp) s ⟨hs, hc⟩
 
 end VG.Proof.Ecdsa.X86_64.P384
 
