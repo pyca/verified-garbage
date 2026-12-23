@@ -103,7 +103,7 @@ structure E (w : Bool) (m : Nat) (σ s : State) : Prop where
   rcx : s.gpr .rcx = at' σ 2368
   r9 : s.gpr .r9 = σ.gpr .r9
 
-variable {σ : State} {w : Bool} {m : Nat}
+variable {σ : State} {w fast : Bool} {m : Nat}
 
 theorem nS_le (w : Bool) : nS w ≤ 8 := by cases w <;> decide
 
@@ -705,10 +705,10 @@ theorem la_lo {i k : Nat} (hk : k < 4) : la (σ.gpr .rdx) i k = at' σ (sOff k i
 theorem la_hi {i k : Nat} (hk : k < 4) : la (at' σ 800) i k = at' σ (sOff (k + 4) i) := by
   rw [la_at', show sOff (k + 4) i = 800 + (32 * i + 8 * k) by unfold sOff; omega_using [hk]]
 
-/-- `permute4`, or `permute8R`. -/
+/-- `permute4 fast`, or `permute8R`. -/
 theorem perm_ok (hp : (shK w m).pre σ) {S : Nat → Spec.Sha3.State} {s : State} (h : SQ w m σ (lns S) D L s) (hsi : s.gpr .rsi = at' σ 800)
     (hdx : s.gpr .rdx = at' σ 1600) :
-    WP isa (permuteN w) s fun s' => SQ w m σ (lns fun k => keccakF (S k)) D L s' ∧ Keep [.rdx] s s' := by
+    WP isa (permuteN w fast) s fun s' => SQ w m σ (lns fun k => keccakF (S k)) D L s' ∧ Keep [.rdx] s s' := by
   have hw := h.e.keep.2.2
   have hpre : Pre4 s (σ.gpr .rdx) (at' σ 800) (at' σ 1600) :=
     ⟨fun i _ => in_scr hp hw (by omega_arith), fun i _ => by rw [at'_add]; exact in_scr hp hw (by omega_arith),
@@ -721,14 +721,14 @@ theorem perm_ok (hp : (shK w m).pre σ) {S : Nat → Spec.Sha3.State} {s : State
       (∀ k < nS w, ∀ i < 25, s'.mem.readW (at' σ (sOff k i)) 64 = (keccakF (S k))[i]!) → SQ w m σ (lns fun k => keccakF (S k)) D L s' :=
     fun s' hf hk hl => h.scr hp hk (by decide) (ws := [(0, 800), (800, 800)]) (by simpa [at'] using hf) (by decide) hl
   cases w
-  · refine WP.mono (WP.keep [.rdx] (permute4_ok hpre h.e.rdi hsi hdx (by rw [h.e.rcx, at'_add]) hl0) (writesOnly_of (by lit_decide)))
+  · refine WP.mono (WP.keep [.rdx] (permute4_ok hpre h.e.rdi hsi hdx (by rw [h.e.rcx, at'_add]) hl0 fast) (writesOnly_of (by cases fast <;> lit_decide)))
       fun s' ⟨⟨hl, hf, _⟩, hk⟩ => ⟨fin s' hf hk fun k hk i hi => ?_, hk⟩
     have hk : k < 4 := hk
     rw [← la_lo hk]
     exact hl i hi k hk
   · have hl1 : Lanes4 s.mem (at' σ 800) fun k => S (k + 4) := fun i hi k hk => by
       rw [la_hi hk]; exact h.lanes (k + 4) (show k + 4 < 8 by omega_using [hk]) i hi
-    refine WP.mono (WP.keep [.rdx] (X4R.permute8R_ok hpre h.e.rdi hsi hdx (by rw [h.e.rcx, at'_add]) hl0 hl1) (writesOnly_of (by lit_decide)))
+    refine WP.mono (WP.keep [.rdx] (X4R.permute8R_ok hpre h.e.rdi hsi hdx (by rw [h.e.rcx, at'_add]) hl0 hl1) (writesOnly_of (by change (permuteN true).allInstrs (writesIn [.rdx]) = true; lit_decide)))
       fun s' ⟨⟨hl, hl', hf, _⟩, hk⟩ => ⟨fin s' hf hk fun k hk i hi => ?_, hk⟩
     have hk : k < 8 := hk
     by_cases h4 : k < 4
@@ -739,7 +739,7 @@ theorem perm_ok (hp : (shK w m).pre σ) {S : Nat → Spec.Sha3.State} {s : State
       exact hl' i hi j (by omega_using [hk])
 
 theorem perms_ok (hp : (shK w m).pre σ) {S : Nat → Spec.Sha3.State} {s : State} (h : SQ w m σ (lns S) D L s) :
-    WP isa (perms (permuteN w)) s fun s' => SQ w m σ (lns fun k => keccakF (S k)) D L s' ∧ Keep [.rax, .rdx] s s' := by
+    WP isa (perms (permuteN w fast)) s fun s' => SQ w m σ (lns fun k => keccakF (S k)) D L s' ∧ Keep [.rax, .rdx] s s' := by
   refine WP.seq (WP.mono (WP.keep [.rax, .rsi, .rdx] (Q := fun t => t.mem = s.mem ∧ t.gpr .rax = s.gpr .rsi ∧ t.gpr .rsi = s.gpr .rdi + BitVec.ofNat 64 800 ∧
       t.gpr .rdx = s.gpr .rdi + BitVec.ofNat 64 1600) (by xrun; exact ⟨rfl, rfl⟩) (writesOnly_of (by rfl))) fun s₁ ⟨⟨hm, hax, hsi, hdx⟩, hk⟩ => ?_)
   refine WP.seq (WP.mono (perm_ok hp (h.regs hm hk (by decide)) (by rw [hsi, h.e.rdi]) (by rw [hdx, h.e.rdi])) fun s₂ ⟨h₂, k₂⟩ => ?_)
@@ -842,7 +842,7 @@ theorem cmp_ok {is : List Instr} {Q : State → Prop} (hp : (shK w m).pre σ) {a
     exact z
 
 theorem block_ok (hp : (shK w m).pre σ) {n : Nat} (hn : n < 5) {s : State} (h : IB w m σ n s) (h10 : s.gpr .r10 = BitVec.ofNat 64 (5 - n)) :
-    WP isa (block w (permuteN w)) s fun s' => IB w m σ (n + 1) s' ∧ s'.gpr .r10 = s.gpr .r10 - 1 ∧ s'.zf = some (s.gpr .r10 - 1 == 0) := by
+    WP isa (block w (permuteN w fast)) s fun s' => IB w m σ (n + 1) s' ∧ s'.gpr .r10 = s.gpr .r10 - 1 ∧ s'.zf = some (s.gpr .r10 - 1 == 0) := by
   have hm5 := hp.2.2.2.2.2.2.2.2.1
   refine WP.seq (cmp_ok hp (a := 5 - n) (by omega_using []) h.sq.e.r9 h10 fun s₁ g₁ m₁ r₁ w₁ ea _ => wp_nil ?_)
   have k₁ : Keep [] s s₁ := ⟨fun _ _ => by rw [g₁], r₁, w₁⟩
@@ -936,7 +936,7 @@ theorem setup_ok (hp : (shK w m).pre σ) : WP isa (setup w) σ fun s => IB w m �
   · rw [u₂.other _ (by decide), k₁.gpr (by decide), h11, Nat.zero_min, Nat.mul_zero, BitVec.add_zero]
 
 /-- `shake34`: the first 840 bytes of each output and the sponge's state, and it writes only `vol` and its regions. -/
-theorem shake34_ok (hp : (shK w m).pre σ) : WP isa (shake34I w) σ fun s' =>
+theorem shake34_ok (hp : (shK w m).pre σ) : WP isa (shake34I w fast) σ fun s' =>
     (shK w m).post σ s' ∧ Keep vol σ s' ∧ Frame (wrs w m σ) σ.mem s'.mem := by
   refine WP.seq (WP.mono (setup_ok hp) fun s₀ ⟨h₀, h10⟩ => ?_)
   refine WP.seq (wp_countdown (N := 5) (cnt := .r10) (by decide) (by decide) (IB w m σ) (fun n hn s h hc => block_ok hp hn h hc) (fun s h => ?_)
@@ -948,26 +948,31 @@ theorem shake34_ok (hp : (shK w m).pre σ) : WP isa (shake34I w) σ fun s' =>
     rw [← getElem!_eq _ hi, ← getElem!_eq _ hi, stateAt_lane _ _ hi]
     exact h.sq.st h0 i hi hp.2.2.2.2.2.2.2.2.1
 
+/-- Eight seeds are permuted with `permute8R`, whatever `fast` is. -/
+theorem shake34_true (fast : Bool) : shake34I true fast = shake34I true := rfl
+
 theorem correctI (σ : State) (hp : (shK w m).pre σ) :
-    ∃ t s', Exec isa (shake34I w) σ t s' ∧ abiPreserved σ s' ∧ (shK w m).post σ s' := by
+    ∃ t s', Exec isa (shake34I w fast) σ t s' ∧ abiPreserved σ s' ∧ (shK w m).post σ s' := by
   obtain ⟨t, s', he, h, hk, hf⟩ := shake34_ok hp
-  exact ⟨t, s', he, abiPreserved_of_exec (by cases w <;> lit_decide) he (gprPreserved_of hk (by decide) hf
+  exact ⟨t, s', he, abiPreserved_of_exec (by cases w with | false => cases fast <;> lit_decide | true => rw [shake34_true]; lit_decide) he (gprPreserved_of hk (by decide) hf
     (wrs_all hp.2.2.2.2.2.1 hp.2.2.2.2.2.2.1 fun h0 => (hp.2.2.2.2.2.2.2.2.2 h0).1 _ (by simp))), h⟩
 
-theorem ctI : ConstantTime isa (shK w m).pre (shK w m).pub (shake34I w) := by
+theorem ctI : ConstantTime isa (shK w m).pre (shK w m).pub (shake34I w fast) := by
   have ha : ∀ s₁ s₂, (shK w m).pre s₁ → (shK w m).pre s₂ → (shK w m).pub s₁ s₂ →
       X86_64.Taint.Agree (X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .r9]) s₁ s₂ :=
     fun s₁ s₂ h₁ h₂ hq => X86_64.Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
       exacts [hq.1, hq.2.1, hq.2.2.1, hq.2.2.2.1, hq.2.2.2.2.1, h₁.2.2.2.2.2.2.2.1.trans h₂.2.2.2.2.2.2.2.1.symm]
-  cases w <;> exact VG.Taint.constantTime (A := X86_64.taint) _ ha (by taint_decide)
+  cases w
+  · cases fast <;> exact VG.Taint.constantTime (A := X86_64.taint) _ ha (by taint_decide)
+  · rw [shake34_true]; exact VG.Taint.constantTime (A := X86_64.taint) _ ha (by taint_decide)
 
 /-! ## With the permutation called -/
 
-theorem inline_eq : (shake34 w).inline = shake34I w := by cases w <;> rfl
+theorem inline_eq : (shake34 w fast).inline = shake34I w fast := by cases w <;> cases fast <;> rfl
 
-theorem inlineOk : (shake34 w).InlineOk = true := by cases w <;> decide +kernel
+theorem inlineOk : (shake34 w fast).InlineOk = true := by cases w <;> cases fast <;> decide +kernel
 
 /-- What it writes is apart from the 8 bytes below the stack pointer. -/
 theorem post_patch (σ b : State) (hv : Mem) (u : Nat → BitVec 64) (hp : (shK w m).pre σ) (hc : Clear (_root_.VG.X86_64.hole (σ.gpr .rsp)) σ)
@@ -986,13 +991,13 @@ theorem post_patch (σ b : State) (hv : Mem) (u : Nat → BitVec 64) (hp : (shK 
     exact hc (stR σ) (by rw [hp.2.1, mem_ahW h0]; simp) _ (Offset.contains_base _ (by omega_using [hi, hj]) (by omega_using [hi, hj])) hx
 
 theorem correct (σ : State) (hp : (shK w m).clear.pre σ) :
-    ∃ t s', Exec isa (shake34 w) σ t s' ∧ abiPreserved σ s' ∧ (shK w m).post σ s' :=
+    ∃ t s', Exec isa (shake34 w fast) σ t s' ∧ abiPreserved σ s' ∧ (shK w m).post σ s' :=
   ok_of_inline inlineOk (by rw [inline_eq]; exact correctI) (fun σ b hv u => post_patch σ b hv u) σ hp
 
-theorem ct : ConstantTime isa (shK w m).clear.pre (shK w m).pub (shake34 w) :=
+theorem ct : ConstantTime isa (shK w m).clear.pre (shK w m).pub (shake34 w fast) :=
   ct_of_inline inlineOk (fun s hs => by
     rw [inline_eq]
-    obtain ⟨t, s', he, _⟩ := correctI (w := w) (m := m) s hs
+    obtain ⟨t, s', he, _⟩ := correctI (w := w) (fast := fast) (m := m) s hs
     exact ⟨t, s', he⟩) (fun _ _ h => h.2.2.2.2.2) (by rw [inline_eq]; exact ctI)
 
 end VG.Proof.Sha3.X86_64.Shake34

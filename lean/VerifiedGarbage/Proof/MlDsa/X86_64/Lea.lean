@@ -92,12 +92,12 @@ theorem callee {n : String} {c : Prog isa} {k : Nat → Contract isa} (hk : ∀ 
 theorem callee8 {n : String} {c : Prog isa} (h : Callee8 c) : Callee8 (leaCall n c) :=
   ⟨VG.X86_64.Verified.leaCall h.verified (Insens.sig abiInsens), nosp h.nosp, allInstrs rfl h.mx, by rw [depth_eq]; exact h.depth⟩
 
-theorem rej7_insens (m : Nat) : Insens (Rej8.gK m) := by
+theorem rejh_insens (m : Nat) (N : Impl.MlDsa.X86_64.Sample.Rej8.Count) : Insens (Rej8.gK m N) := by
   have area : ∀ {s u}, Scr s u → Proof.Sha3.X86_64.Shake34.ahR m u = Proof.Sha3.X86_64.Shake34.ahR m s ∧
       Proof.Sha3.X86_64.Shake34.ahW m u = Proof.Sha3.X86_64.Shake34.ahW m s := fun h => by
     unfold Proof.Sha3.X86_64.Shake34.ahR Proof.Sha3.X86_64.Shake34.ahW
     simp (disch := decide) only [h.gpr, and_self]
-  have regs : ∀ {s u}, Scr s u → Rej8.sdR u = Rej8.sdR s ∧ Rej8.aR u m = Rej8.aR s m ∧ Rej8.scrR u = Rej8.scrR s ∧
+  have regs : ∀ {s u}, Scr s u → Rej8.sdR u = Rej8.sdR s ∧ Rej8.aR u m N = Rej8.aR s m N ∧ Rej8.scrR u = Rej8.scrR s ∧
       Rej8.stkR u = Rej8.stkR s ∧ MlKem.X86_64.retR u = MlKem.X86_64.retR s ∧ Rej8.stR u = Rej8.stR s ∧
       Rej8.datR u m = Rej8.datR s m := fun {s u} h => by
     have e : ∀ r, r ≠ .r10 → r ≠ .r11 → u.gpr r = s.gpr r := fun r h1 h2 => h.gpr h1 h2
@@ -151,8 +151,8 @@ theorem rej7_insens (m : Nat) : Insens (Rej8.gK m) := by
     · rw [e₁ _ (by decide) (by decide), e₂ _ (by decide) (by decide)]; exact (q6 h0).1
     · rw [e₁ _ (by decide) (by decide), e₂ _ (by decide) (by decide)]; exact (q6 h0).2
 
-theorem callee7 {n : String} {c : Prog isa} (h : Callee7 c) : Callee7 (leaCall n c) :=
-  ⟨fun m hm => correct_leaCall (rej7_insens m) (h.ok m hm), fun m hm => ct_leaCall (rej7_insens m) (h.ct m hm), nosp h.nosp,
+theorem calleeh {n : String} {N : Impl.MlDsa.X86_64.Sample.Rej8.Count} {c : Prog isa} (h : CalleeH N c) : CalleeH N (leaCall n c) :=
+  ⟨fun m hm => correct_leaCall (rejh_insens m N) (h.ok m hm), fun m hm => ct_leaCall (rejh_insens m N) (h.ct m hm), nosp h.nosp,
     by rw [depth_eq]; exact h.depth⟩
 
 theorem primsOk {P : Impl.MlDsa.X86_64.KeyGen.Prims} (h : PrimsOk P) : PrimsOk P.lea where
@@ -163,7 +163,9 @@ theorem primsOk {P : Impl.MlDsa.X86_64.KeyGen.Prims} (h : PrimsOk P) : PrimsOk P
   bitPack := callee (fun _ => Insens.sig abiInsens) h.bitPack
   rej8 := callee8 h.rej8
   rej8Ret := retPub (Insens.sig abiInsens) h.rej8Ret
-  rej7 := callee7 h.rej7
+  rejh := fun N => match N with
+    | .four => calleeh (h.rejh .four)
+    | .eight => calleeh (h.rejh .eight)
   streams4 := h.streams4.elim fun v h => ⟨v, callee (fun _ => Insens.sig abiInsens) h⟩
   dot c hc := by
     rcases hc with rfl | rfl | rfl

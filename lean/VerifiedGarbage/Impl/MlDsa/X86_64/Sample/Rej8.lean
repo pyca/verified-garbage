@@ -6,7 +6,7 @@ public import VerifiedGarbage.Impl.Sha3.X86_64.Shake34
 public import VerifiedGarbage.Impl.Sha3.X86_64.Stream
 
 /-!
-# ML-DSA on x86-64: `vg_mldsa_rej_ntt_poly8` and `vg_mldsa_rej_ntt_poly7_absorb`
+# ML-DSA on x86-64: `vg_mldsa_rej_ntt_poly8`, `vg_mldsa_rej_ntt_poly7_absorb` and `vg_mldsa_rej_ntt_poly3_absorb`
 
 `rej8 w(seeds = rdi, a = rsi, scratch = rdx) -> eax` samples `RejNTTPoly`
 (FIPS 204, Algorithm 30) from the eight seeds of 34 bytes at `seeds` to the
@@ -19,9 +19,9 @@ at a time (`parse`). A seed whose 840 bytes have fewer than 256 coefficients is
 sampled again, by `vg_mldsa_rej_ntt_poly`, which the baseline implementation
 calls for every seed.
 
-`rej7h w(seeds = rdi, a = rsi, scratch = rdx, st = rcx, data = r8, idle = r9) -> eax`
-does the same for all seeds but the first, whose polynomial it leaves as it
-is, and absorbs the `5 - idle` blocks (one to five) of 136 bytes at `data` into
+`rejh w n(seeds = rdi, a = rsi, scratch = rdx, st = rcx, data = r8, idle = r9) -> eax`
+does the same for the first four (`n = .four`) or eight seeds but the first,
+whose polynomial it leaves as it is, and absorbs the `5 - idle` blocks (one to five) of 136 bytes at `data` into
 the sponge at `st`. With AVX2 or AVX-512 it is the first of the states permuted
 together that does, so that the hash costs no permutations of its own. The
 baseline implementation calls `vg_keccak_absorb_scratch`.
@@ -114,6 +114,16 @@ def parse (z : Bool) : Prog isa :=
         (.seq (.ite .e (.block []) (.seq (.block [.mov32 .rcx (.imm 24)]) (.loop rnBody .ne)))
           (.block [.mov .rax (.reg .rdi), .shift .shr .rax 8, .mov .r15 (.reg .r9), .vop .vzeroupper]))))
 
+/-- How many seeds a call takes. -/
+inductive Count where
+  | four | eight
+  deriving DecidableEq
+
+/-- Their number. -/
+def Count.num : Count → Nat
+  | .four => 4
+  | .eight => 8
+
 /-- The working space of the calls, after the 6720 bytes of output. -/
 def oWork : Nat := 6720
 /-- Where the registers are saved. -/
@@ -132,13 +142,14 @@ def epi : List Instr :=
   .mov .rax (.reg .r14) :: .mov .rdx (.reg .rbx) ::
     (List.range 4).map (fun k => .mov (saved.getD k .rbx) (.mem (at_ .rdx (oSave + 8 * k))))
 
-/-- 840 bytes of output of the seeds from `4 g` on: of eight of them if `w`, and of four otherwise. If `h`, the
-first state absorbs the data instead, with the last three arguments of `shake34` as they are. -/
-def fill (w h : Bool) (g : Nat) : Prog isa :=
+/-- 840 bytes of output of the seeds from `4 g` on: of eight of them if `w`, and of four otherwise, with
+AVX-512VL's permutation if `fast`. If `h`, the first state absorbs the data instead, with the last three arguments of `shake34` as they are. -/
+def fill (w h : Bool) (g : Nat) (fast : Bool := false) : Prog isa :=
   .seq (.block ([.mov .rdi (.reg .r12), .alu .add .rdi (.imm (BitVec.ofNat 32 (136 * g))), .mov .rsi (.reg .rbx),
     .alu .add .rsi (.imm (BitVec.ofNat 32 (3360 * g))), .mov .rdx (.reg .rbx), .alu .add .rdx (.imm (BitVec.ofNat 32 oWork))] ++
     bif h then [] else [.mov .rcx (.reg .rbx), .mov .r8 (.reg .rbx), .mov32 .r9 (.imm 5)]))
-    (.call (bif w then "vg_shake128_34x8_avx512" else "vg_shake128_34x4_avx2") (shake34 w))
+    (.call (bif w then "vg_shake128_34x8_avx512" else bif fast then "vg_shake128_34x4_avx512vl" else "vg_shake128_34x4_avx2")
+      (shake34 w fast))
 
 /-- The arguments of `vg_keccak_absorb_scratch`: `r8` is 136 times the number of blocks. -/
 def absArgs : List Instr :=
@@ -149,11 +160,16 @@ def absArgs : List Instr :=
 /-- The data absorbed on its own. -/
 def absorbs : Prog isa := .seq (.block absArgs) (.call "vg_keccak_absorb_scratch" Impl.Sha3.X86_64.Stream.absorb)
 
-/-- The output of every seed, which the baseline implementation does not need, and the data absorbed if `h`. -/
-def fills (h : Bool) : Option Bool → Prog isa
+/-- The output of the first `n` seeds, which the baseline implementation does not need, and the data
+absorbed if `h`. -/
+def fills (h : Bool) (n : Count) : Option Bool → Prog isa
   | none => bif h then absorbs else .block []
-  | some false => .seq (fill false h 0) (fill false false 1)
-  | some true => fill true h 0
+  | some false => match n with
+    | .four => fill false h 0
+    | .eight => .seq (fill false h 0) (fill false false 1)
+  | some true => match n with
+    | .four => fill false h 0 true
+    | .eight => fill true h 0
 
 /-- `vg_mldsa_rej_ntt_poly` on seed `k`. -/
 def scalar (k : Nat) : Prog isa :=
@@ -181,15 +197,15 @@ def steps (w : Option Bool) (h : Bool) : Nat → Prog isa
   | 0 => .block []
   | n + 1 => if n < lo h then steps w h n else .seq (steps w h n) (step w n)
 
-/-- `rej8`, or `rej7h` if `h`. -/
-def rejs (w : Option Bool) (h : Bool) : Prog isa :=
-  .seq (.block pro) (.seq (fills h w) (.seq (steps w h 8) (.block epi)))
+/-- `rej8`, or `rejh` if `h`, for `n` seeds. -/
+def rejs (w : Option Bool) (h : Bool) (n : Count) : Prog isa :=
+  .seq (.block pro) (.seq (fills h n w) (.seq (steps w h n.num) (.block epi)))
 
 /-- `vg_mldsa_rej_ntt_poly8`: the baseline implementation for `none`, with AVX2 for `some false`
 and with AVX-512 for `some true`. -/
-def rej8 (w : Option Bool) : Prog isa := rejs w false
+def rej8 (w : Option Bool) : Prog isa := rejs w false .eight
 
-/-- `vg_mldsa_rej_ntt_poly7_absorb`, for the same variants. -/
-def rej7h (w : Option Bool) : Prog isa := rejs w true
+/-- `vg_mldsa_rej_ntt_poly3_absorb` (`n = .four`) and `vg_mldsa_rej_ntt_poly7_absorb`, for the same variants. -/
+def rejh (w : Option Bool) (n : Count) : Prog isa := rejs w true n
 
 end VG.Impl.MlDsa.X86_64.Sample.Rej8

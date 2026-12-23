@@ -550,6 +550,7 @@ namespace VG.Proof.MlDsa.X86_64.KeyGen
 
 open VG.Proof.MlDsa.Arith.Representation
 
+open VG.Impl.MlDsa.X86_64.Sample.Rej8 (Count)
 open VG VG.X86_64 VG.Proof.MlKem.X86_64
 open VG.Impl.MlKem.X86_64 (Ptr sc seqR)
 open VG.Impl.MlDsa.X86_64.KeyGen
@@ -822,30 +823,30 @@ theorem KRx.seedInv {p : Params} (hF : PFacts p) {np nj nr : Nat} (hnp : np ≤ 
   exact h.keep hF hp hP.b hx (hP.cs .r15 (by decide)) ((one 0 (by decide)).append (ws₁ := [_]) (one 1 (by decide)))
 
 section
-variable {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {e d m i : Nat} (hg : e + 8 ≤ p.k * p.ℓ)
+variable {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {N : Count} {e d m i : Nat} (hg : e + 8 ≤ p.k * p.ℓ)
   (hi : i ≤ p.k) (hℓ : p.ℓ * i ≤ e + 1) (hm0 : m ≠ 0) (hm5 : m ≤ 5) (hd : 136 * (d + m) ≤ 32 + 320 * i)
 include hP hF hg hi hℓ hm0 hm5 hd
 
-theorem call7_ok {σ : State} (hp : (kgK p).pre σ) {s : State}
+theorem callh_ok {σ : State} (hp : (kgK p).pre σ) {s : State}
     (h : GS (KRx p ⟨e + 1, some d⟩ (p.ℓ + p.k) p.ℓ i) p σ e 8 s) :
-    WP isa (.seq (rej7At P.rej7 P.sfx (aP e) (sc (oR8 p)) (.r12, 136 * d) m) (maskPub (aP (e + 1)) 1792)) s
-      (KRx p ⟨e + 8, some (d + m)⟩ (p.ℓ + p.k) p.ℓ i σ) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hpk := hF.pk
+    WP isa (.seq (rejhAt N (P.rejh N) P.sfx (aP e) (sc (oR8 p)) (.r12, 136 * d) m) (maskPub (aP (e + 1)) (256 * (N.num - 1)))) s
+      (KRx p ⟨e + N.num, some (d + m)⟩ (p.ℓ + p.k) p.ℓ i σ) := by
+  have h8 := N.num_le; have h4 := N.le_num; have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hpk := hF.pk
   obtain ⟨A, S', R, hR⟩ := h.ks
   have S := hR.kc.site hF hp
   have L := S.lay
-  refine WP.seq (WP.mono (rej7At_ok (p := p) (a := aP e) (w := sc (oR8 p)) (d := (.r12, 136 * d)) (m := m) hm0 hm5
+  refine WP.seq (WP.mono (rejhAt_ok (p := p) (a := aP e) (w := sc (oR8 p)) (d := (.r12, 136 * d)) (m := m) hm0 hm5
     (sc_ok _ (by simp only [oP]; omega_using [hg, hkl]))
     (sc_ok _ (by simp only [oR8, oP]; omega_using [hkl, hl, hk])) ⟨by omega_using [hd, hi, hk], show Reg.r12 ∉ MlKem.X86_64.argRegs by decide⟩
-    (by layd) (by layd) (by layd) (by layd) (by layd) (by layd)
-    (by layk [hpk]) (by layk [hpk]) (by layk [hpk]) (by layd) (by layd) (by layd) hP.rej7 S)
+    (by cases N <;> layd) (by layd) (by cases N <;> layd) (by layd) (by cases N <;> layd) (by layd)
+    (by layk [hpk]) (by layk [hpk]) (by layk [hpk]) (by cases N <;> layd) (by layd) (by layd) (hP.rejh N) S)
     fun s₂ ⟨hP₂, hx₂, hred, hout, hsp⟩ => ?_)
   have ea : (((aP e).1, (aP e).2 + 1024) : Ptr) = aP (e + 1) := by
     show sc (oP e + 1024) = sc (oP (e + 1))
     rw [show oP e + 1024 = oP (e + 1) by simp only [oP]; omega_using []]
-  have hP₂' : PPostB s s₂ [(aP (e + 1), 7168), (sc (oR8 p), 9216), (sc 0, 200)] := by
+  have hP₂' : PPostB s s₂ [(aP (e + 1), 1024 * (N.num - 1)), (sc (oR8 p), 9216), (sc 0, 200)] := by
     have h := hP₂.b
-    dsimp only [wr7] at h
+    dsimp only [wrh] at h
     rw [ea] at h
     exact h
   have L₂ := L.post hP₂' (kgB_bases p)
@@ -854,14 +855,17 @@ theorem call7_ok {σ : State} (hp : (kgK p).pre σ) {s : State}
     exacts [.inr h1, .inl h0]
   have hG := hR.good
   have h15₂ : s₂.gpr .r15 = R := (hP₂.cs .r15 (by decide)).trans hR.r15
-  refine WP.mono (maskPub_ok L₂ (a := aP (e + 1)) (N := 1792) (sc_ok _ (by simp only [oP]; omega_using [hg, hkl]))
-    (show Reg.rbx ≠ .r15 by decide) rbx_bases (by decide) (by decide)
-    (by decide) (by layd) hr01 (by rw [h15₂]; exact good_01 hG)) fun s₃ ⟨hP₃, hx₃, h15, hco⟩ => ?_
-  have hP₃' : PPostB s₂ s₃ [(aP (e + 1), 7168)] := hP₃
+  refine WP.mono (maskPub_ok L₂ (a := aP (e + 1)) (N := 256 * (N.num - 1)) (sc_ok _ (by simp only [oP]; omega_using [hg, hkl]))
+    (show Reg.rbx ≠ .r15 by decide) rbx_bases (by omega_using [h4]) (by omega_using [])
+    (by omega_using [h8]) (by cases N <;> layd) hr01 (by rw [h15₂]; exact good_01 hG)) fun s₃ ⟨hP₃, hx₃, h15, hco⟩ => ?_
+  have hP₃' : PPostB s₂ s₃ [(aP (e + 1), 1024 * (N.num - 1))] := by
+    have h := hP₃
+    rw [show 4 * (256 * (N.num - 1)) = 1024 * (N.num - 1) by omega_using []] at h
+    exact h
   have hP₁₃ := PPostB.app hP₂' hP₃' (sc1_bases _ _)
   have e₂ : pa s₂ (aP (e + 1)) = pa s (aP (e + 1)) := hP₂'.pa rbx_bases
   rw [e₂] at hco
-  have hco7 : ∀ k < 7, ∀ i < 256, coeffAt s₃.mem (poly4 (pa s (aP (e + 1))) k) i =
+  have hco7 : ∀ k < N.num - 1, ∀ i < 256, coeffAt s₃.mem (poly4 (pa s (aP (e + 1))) k) i =
       if (s₂.gpr .rax).setWidth 32 = 1 then coeffAt s₂.mem (poly4 (pa s (aP (e + 1))) k) i else 0 :=
     fun k hk i hi => by rw [coeffAt_poly4, coeffAt_poly4]; exact hco _ (by omega_using [hk, hi])
   -- Polynomial `k + 1` from entry `e` is polynomial `k` from entry `e + 1`.
@@ -871,9 +875,9 @@ theorem call7_ok {σ : State} (hp : (kgK p).pre σ) {s : State}
     rw [pa_poly4]; exact hP₁₃.pa rbx_bases
   rw [h15₂, r15_and (good_01 hG) hr01] at h15
   have R₁ := hR.drop
-  have ka : KRChk p ⟨e + 1, none⟩ (p.ℓ + p.k) p.ℓ i [(aP (e + 1), 7168)] := KRChk.rbx hF R₁.he (Nat.le_refl _) hi
-    (.inr (by simp only [oP, VG.Impl.MlKem.X86_64.oSV]; omega_using [])) (.inr (.inr ⟨Nat.le_refl _, by simp only [oP]; omega_using [hg]⟩))
-    (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords, oP]; omega_using [hg]) (.inr (by simp only [oP, oSA8]; omega_using [])) (.inl rfl)
+  have ka : KRChk p ⟨e + 1, none⟩ (p.ℓ + p.k) p.ℓ i [(aP (e + 1), 1024 * (N.num - 1))] := KRChk.rbx hF R₁.he (Nat.le_refl _) hi
+    (.inr (by simp only [oP, VG.Impl.MlKem.X86_64.oSV]; omega_using [])) (.inr (.inr ⟨Nat.le_refl _, by simp only [oP]; omega_using [hg, h8]⟩))
+    (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords, oP]; omega_using [hg, h8]) (.inr (by simp only [oP, oSA8]; omega_using [])) (.inl rfl)
   have kr : KRChk p ⟨e + 1, none⟩ (p.ℓ + p.k) p.ℓ i [(sc (oR8 p), 9216)] := KRChk.rbx hF R₁.he (Nat.le_refl _) hi
     (.inr (by simp only [oR8, oP, VG.Impl.MlKem.X86_64.oSV]; omega_using [])) (.inr (.inl (by simp only [oR8, oP]; omega_using [])))
     (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords, oR8, oP]; omega_using []) (.inr (by simp only [oR8, oP, oSA8]; omega_using [])) (.inl rfl)
@@ -883,7 +887,7 @@ theorem call7_ok {σ : State} (hp : (kgK p).pre σ) {s : State}
   have old : ∀ x < e + 1, A' x = A x := fun x hx => by rw [hA']; exact ifp hx _ _
   have new : ∀ k, A' (e + 1 + k) = polyAt s₃.mem (poly4 (pa s (aP (e + 1))) k) := fun k => by
     rw [hA', ← e₃]; exact ifn (by omega_using []) _ _
-  have G : Good p σ (e + 8) (p.ℓ + p.k) A' S' (s₃.gpr .r15) := by
+  have G : Good p σ (e + N.num) (p.ℓ + p.k) A' S' (s₃.gpr .r15) := by
     rw [h15]
     rcases hG with ⟨h1, b, hb, hbS⟩ | ⟨h0, hn⟩
     · rcases hout with ⟨ho, hb7⟩ | ⟨ho, k, hk, hk1, hn⟩
@@ -893,89 +897,90 @@ theorem call7_ok {σ : State} (hp : (kgK p).pre σ) {s : State}
         · rw [old x hlt]
           exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (Nat.le_max_left _ _) (hb x hlt)
         · obtain ⟨k, rfl⟩ : ∃ k, x = e + 1 + k := ⟨x - (e + 1), by omega_using [hlt]⟩
-          have hk : k < 7 := by omega_using [hx]
-          have hs := hb7 (k + 1) (by omega_using [hk]) (by omega_using [])
+          have hk : k < N.num - 1 := by omega_using [hx, h4]
+          have hs := hb7 (k + 1) (by omega_using [hk, h8, h4]) (by omega_using [])
           rw [new, (masked_one ho (hco7 k hk)).1, show e + 1 + k = e + (k + 1) by omega_using [],
-            ← seed_eq h (by omega_using [hk]), ← e₇]
+            ← seed_eq h (by omega_using [hk, h8, h4]), ← e₇]
           exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (Nat.le_max_right _ _) hs
       · rw [ifn (fun h => by rw [h.2] at ho; exact absurd ho (by decide))]
-        rw [seed_eq h hk] at hn
-        have hq : (e + k) / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm p.ℓ p.k]; omega_using [hg, hk])
+        rw [seed_eq h (Nat.lt_of_lt_of_le hk h8)] at hn
+        have hq : (e + k) / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm p.ℓ p.k]; omega_using [hg, hk, h8])
         exact .inr ⟨rfl, Proof.MlDsa.KeyGen.keyGenInternal_none_A hq (Nat.mod_lt _ (by omega_using [hl])) hn⟩
     · rw [ifn (fun h => by rw [h.1] at h0; exact absurd h0 (by decide))]
       exact .inr ⟨rfl, hn⟩
   have kn : KR p ⟨e + 1, none⟩ σ A S' (s₃.gpr .r15) (p.ℓ + p.k) p.ℓ i s₃ :=
     R₁.keepR hF hp hP₁₃ (hx₃.trans hx₂) rfl
       (G.imp_left fun ⟨h1, b, hb, hbS⟩ => ⟨h1, b, fun x hx => by
-        rw [← old x hx]; exact hb x (by omega_using [show x < e + 1 from hx]), hbS⟩)
+        rw [← old x hx]; exact hb x (by omega_using [show x < e + 1 from hx, h4]), hbS⟩)
       ((ka.append (ws₁ := [_]) (kr.append (ws₁ := [_]) kz)).append (ws₁ := [_, _, _]) ka)
   have pk₃ : ∀ l ≤ 32 + 320 * i, bytesAt s₃.mem (pa s₃ (.r12, 0)) l = bytesAt s.mem (pa s (.r12, 0)) l := fun l hl => by
     have := L.keepBytes hP₁₃ ((ka.append (ws₁ := [_]) (kr.append (ws₁ := [_]) kz)).append (ws₁ := [_, _, _]) ka).pks
     rw [← Proof.MlKem.bytesAt_take _ _ hl, this, Proof.MlKem.bytesAt_take _ _ hl]
   have t : ∀ r < i, tK p A' S' r = tK p A S' r := fun r hr => tK_congr fun j hj => old _ (idx_e
     (Nat.le_trans (Nat.mul_le_mul_left _ (show r + 1 ≤ i by omega_using [hr])) hℓ) hj)
-  refine ⟨A', S', s₃.gpr .r15, KR.withH ⟨kn.kc, rfl, hg, G, kn.small, fun x hx => ?_, kn.s2, kn.s1, kn.pk0, kn.sk0, kn.sk1,
+  refine ⟨A', S', s₃.gpr .r15, KR.withH ⟨kn.kc, rfl, Nat.le_trans (Nat.add_le_add_left h8 e) hg, G, kn.small, fun x hx => ?_, kn.s2, kn.s1, kn.pk0, kn.sk0, kn.sk1,
     kn.packs, fun r hr => ?_, kn.sa, fun _ h => nomatch h⟩ hd ?_⟩
   · by_cases hlt : x < e + 1
     · rw [old x hlt]; exact kn.aS x hlt
     · obtain ⟨k, rfl⟩ : ∃ k, x = e + 1 + k := ⟨x - (e + 1), by omega_using [hlt]⟩
-      have hk : k < 7 := by omega_using [show e + 1 + k < e + 8 from hx]
+      have hk : k < N.num - 1 := by omega_using [show e + 1 + k < e + N.num from hx, h4]
       rw [new, e₃]
       refine ⟨?_, rfl⟩
       by_cases h1 : (s₂.gpr .rax).setWidth 32 = 1
       · refine (masked_one h1 (hco7 k hk)).2 ?_
-        rw [← e₇]; exact hred h1 (k + 1) (by omega_using [hk]) (by omega_using [])
+        rw [← e₇]; exact hred h1 (k + 1) (by omega_using [hk, h8, h4]) (by omega_using [])
       · exact (masked_zero h1 (hco7 k hk)).1
   · have := kn.rows r hr
     unfold t1K t0K at this ⊢
     rw [t r hr]; exact this
   · obtain ⟨_, hr⟩ := hR.hs d rfl
     have h₂ := hsp _ hr (by rw [Proof.MlKem.bytesAt_length]; exact Nat.mul_mod_right _ _)
-    have h₃ := L₂.keepBytes hP₃' (p := sc 0) (l := 200) (by layd)
+    have h₃ := L₂.keepBytes hP₃' (p := sc 0) (l := 200) (by cases N <;> layd)
     rw [hP₃'.pa (p := sc 0) rbx_bases, hP₂'.pa (p := sc 0) rbx_bases] at h₃
     rw [pk₃ _ hd, hP₁₃.pa (p := sc 0) rbx_bases, Nat.mul_add, Proof.MlKem.bytesAt_add,
       show pa s (.r12, 0) + BitVec.ofNat 64 (136 * d) = pa s (.r12, 136 * d) by simp only [pa, add_ofNat_zero]]
     exact repr_congr h₃ h₂
-theorem call7_piece : Piece p (fun σ s => GS (KRx p ⟨e + 1, some d⟩ (p.ℓ + p.k) p.ℓ i) p σ e 8 s)
-    (KRx p ⟨e + 8, some (d + m)⟩ (p.ℓ + p.k) p.ℓ i)
-    (.seq (rej7At P.rej7 P.sfx (aP e) (sc (oR8 p)) (.r12, 136 * d) m) (maskPub (aP (e + 1)) 1792)) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hpk := hF.pk
+
+theorem callh_piece : Piece p (fun σ s => GS (KRx p ⟨e + 1, some d⟩ (p.ℓ + p.k) p.ℓ i) p σ e 8 s)
+    (KRx p ⟨e + N.num, some (d + m)⟩ (p.ℓ + p.k) p.ℓ i)
+    (.seq (rejhAt N (P.rejh N) P.sfx (aP e) (sc (oR8 p)) (.r12, 136 * d) m) (maskPub (aP (e + 1)) (256 * (N.num - 1)))) := by
+  have h8 := N.num_le; have h4 := N.le_num; have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hpk := hF.pk
   have kc : ∀ {σ s}, GS (KRx p ⟨e + 1, some d⟩ (p.ℓ + p.k) p.ℓ i) p σ e 8 s → KC p σ s := fun h => by
     obtain ⟨_, _, _, h⟩ := h.ks; exact h.kc
-  refine ⟨fun _ _ hp h => call7_ok hP hF hg hi hℓ hm0 hm5 hd hp h, rel_of (Q := fun x y => Two p x y ∧
+  refine ⟨fun _ _ hp h => callh_ok hP hF hg hi hℓ hm0 hm5 hd hp h, rel_of (Q := fun x y => Two p x y ∧
       bytesAt x.mem (pa x (sc oSA8)) 272 = bytesAt y.mem (pa y (sc oSA8)) 272) ?_
     fun _ _ _ _ p₁ p₂ pub h₁ h₂ => ⟨kc_two hF p₁ p₂ pub (kc h₁) (kc h₂), h₁.seeds h₂ (rho_pub pub)⟩⟩
   have ha : PtrOk (aP e) := sc_ok _ (by simp only [oP]; omega_using [hg, hkl])
   have hw : PtrOk (sc (oR8 p)) := sc_ok _ (by simp only [oR8, oP]; omega_using [hkl, hl, hk])
   have hb : PtrOk ((.r12, 136 * d) : Ptr) := ⟨by omega_using [hd, hi, hk], show Reg.r12 ∉ MlKem.X86_64.argRegs by decide⟩
-  have h1 : sepB (kgB p) (sc oSA8) 272 ((aP e).1, (aP e).2 + 1024) 7168 = true := by layd
+  have h1 : sepB (kgB p) (sc oSA8) 272 ((aP e).1, (aP e).2 + 1024) (1024 * (N.num - 1)) = true := by cases N <;> layd
   have h2 : sepB (kgB p) (sc oSA8) 272 (sc (oR8 p)) 9216 = true := by layd
-  have h3 : sepB (kgB p) ((aP e).1, (aP e).2 + 1024) 7168 (sc (oR8 p)) 9216 = true := by layd
+  have h3 : sepB (kgB p) ((aP e).1, (aP e).2 + 1024) (1024 * (N.num - 1)) (sc (oR8 p)) 9216 = true := by cases N <;> layd
   have z1 : sepB (kgB p) (sc oSA8) 272 (sc 0) 200 = true := by layd
-  have z2 : sepB (kgB p) ((aP e).1, (aP e).2 + 1024) 7168 (sc 0) 200 = true := by layd
+  have z2 : sepB (kgB p) ((aP e).1, (aP e).2 + 1024) (1024 * (N.num - 1)) (sc 0) 200 = true := by cases N <;> layd
   have z3 : sepB (kgB p) (sc (oR8 p)) 9216 (sc 0) 200 = true := by layd
   have z4 : sepB (kgB p) (.r12, 136 * d) (136 * m) (sc 0) 200 = true := by layk [hpk]
-  have d1 : sepB (kgB p) (.r12, 136 * d) (136 * m) ((aP e).1, (aP e).2 + 1024) 7168 = true := by layk [hpk]
+  have d1 : sepB (kgB p) (.r12, 136 * d) (136 * m) ((aP e).1, (aP e).2 + 1024) (1024 * (N.num - 1)) = true := by layk [hpk]
   have d2 : sepB (kgB p) (.r12, 136 * d) (136 * m) (sc (oR8 p)) 9216 = true := by layk [hpk]
-  have w1 : inB (kgW p) ((aP e).1, (aP e).2 + 1024) 7168 = true := by layd
+  have w1 : inB (kgW p) ((aP e).1, (aP e).2 + 1024) (1024 * (N.num - 1)) = true := by cases N <;> layd
   have w2 : inB (kgW p) (sc (oR8 p)) 9216 = true := by layd
   have w3 : inB (kgW p) (sc 0) 200 = true := by layd
-  have ok := fun x (S : Site p x) => WP.mono (rej7At_ok (sfx := P.sfx) hm0 hm5 ha hw hb h1 h2 h3 z1 z2 z3 z4 d1 d2 w1 w2 w3
-    hP.rej7 S) fun _ h => (⟨_, h.1.b⟩ : ∃ W, PostB x _ W)
-  exact RelCT.seq (RelCT.twoAnd (fun _ _ h => h.1) (rej7At_tr (sfx := P.sfx) hm0 hm5 ha hw hb h1 h2 h3 z1 z2 z3 z4 d1 d2 w1 w2 w3
-      hP.rej7 (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide) (show Reg.r12 ∈ kgRegs by decide))
+  have ok := fun x (S : Site p x) => WP.mono (rejhAt_ok (sfx := P.sfx) hm0 hm5 ha hw hb h1 h2 h3 z1 z2 z3 z4 d1 d2 w1 w2 w3
+    (hP.rejh N) S) fun _ h => (⟨_, h.1.b⟩ : ∃ W, PostB x _ W)
+  exact RelCT.seq (RelCT.twoAnd (fun _ _ h => h.1) (rejhAt_tr (sfx := P.sfx) hm0 hm5 ha hw hb h1 h2 h3 z1 z2 z3 z4 d1 d2 w1 w2 w3
+      (hP.rejh N) (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide) (show Reg.r12 ∈ kgRegs by decide))
       fun x y h => ⟨ok x h.1.sx, ok y h.1.sy⟩)
-    (maskPub_tr (a := aP (e + 1)) (N := 1792) (sc_ok _ (by simp only [oP]; omega_using [hg, hkl]))
-      (show Reg.rbx ≠ .r15 by decide) (show Reg.rbx ≠ .rax by decide) (by decide)
+    (maskPub_tr (a := aP (e + 1)) (N := 256 * (N.num - 1)) (sc_ok _ (by simp only [oP]; omega_using [hg, hkl]))
+      (show Reg.rbx ≠ .r15 by decide) (show Reg.rbx ≠ .rax by decide) (by omega_using [h8])
       fun x y h => ⟨h.1.pa (show Reg.rbx ∈ kgRegs by decide), h.1.rsp, h.2⟩)
 
-/-- Entries `e + 1, …, e + 7` of `Â`, where there were at least `e + 1`, and `m` blocks of `pk`, already written. -/
-theorem expA7_piece {e₀ : Nat} (he : e + 1 ≤ e₀) :
-    Piece p (KRx p ⟨e₀, some d⟩ (p.ℓ + p.k) p.ℓ i) (KRx p ⟨e + 8, some (d + m)⟩ (p.ℓ + p.k) p.ℓ i) (expA7 P p e d m) := by
-  unfold expA7
+/-- Entries `e + 1, …, e + N - 1` of `Â`, where there were at least `e + 1`, and `m` blocks of `pk`, already written. -/
+theorem expAh_piece {e₀ : Nat} (he : e + 1 ≤ e₀) :
+    Piece p (KRx p ⟨e₀, some d⟩ (p.ℓ + p.k) p.ℓ i) (KRx p ⟨e + N.num, some (d + m)⟩ (p.ℓ + p.k) p.ℓ i) (expAh P p N e d m) := by
+  unfold expAh
   exact Piece.mono ((Piece.seqR (I := fun j σ s => GS (KRx p ⟨e + 1, some d⟩ (p.ℓ + p.k) p.ℓ i) p σ e j s) 8 0
       fun j _ hj => slot_piece hF (KRx.seedInv hF (Nat.le_refl _) hi) hg (by omega_using [hj])).seq
-        (call7_piece hP hF hg hi hℓ hm0 hm5 hd))
+        (callh_piece hP hF hg hi hℓ hm0 hm5 hd))
     (fun _ _ _ ⟨A, S, R, h⟩ => ⟨⟨A, S, R, h.lower he⟩, fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun _ _ _ h => h
 
 end

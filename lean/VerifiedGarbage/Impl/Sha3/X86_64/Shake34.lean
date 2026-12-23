@@ -18,7 +18,8 @@ hash that the caller also needs costs no permutations of its own. With
 `idle = 5` neither `st` nor `data` is read.
 
 With `w` (AVX-512) there are eight seeds, whose states are permuted together
-(`X4.permute8C`), and otherwise (AVX2) four (`X4.permute4C`). `scratch` is
+(`X4.permute8C`), and otherwise four (`X4.permute4C`), by AVX2's code or, with `fast`,
+AVX-512VL's. `scratch` is
 2368 bytes: the states of seeds 0 to 3, interleaved as in `X4.lean`, then
 those of seeds 4 to 7 (or the second buffer of `X4.permute4`), then the table
 of the round constants. The seeds are shorter than a block, so each padded
@@ -115,9 +116,9 @@ def shake34With (w : Bool) (perm : Prog isa) : Prog isa :=
   .seq (setup w) (.seq (.loop (block w perm) .ne) (.block [.vop .vzeroupper]))
 
 /-- SHAKE128 of the seeds. -/
-def shake34 (w : Bool) : Prog isa := shake34With w (permuteNC w)
+def shake34 (w : Bool) (fast : Bool := false) : Prog isa := shake34With w (permuteNC w fast)
 
 /-- `shake34` with the permutation inlined, which its proofs are about. -/
-def shake34I (w : Bool) : Prog isa := shake34With w (permuteN w)
+def shake34I (w : Bool) (fast : Bool := false) : Prog isa := shake34With w (permuteN w fast)
 
 end VG.Impl.Sha3.X86_64.Shake34

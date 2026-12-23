@@ -1,7 +1,7 @@
 module
 public import VerifiedGarbage.TCB.X86_64.Isa
 public import VerifiedGarbage.Impl.Sha3.X86_64.Stream
-
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Rej8
 
 /-!
 # ML-DSA on x86-64: the primitives key generation calls
@@ -33,6 +33,8 @@ structure Prims where
   rej8 : Prog isa
   /-- `vg_mldsa_rej_ntt_poly7_absorb` -/
   rej7 : Prog isa
+  /-- `vg_mldsa_rej_ntt_poly3_absorb` -/
+  rej3 : Prog isa
   /-- `vg_mldsa_bounded_streams4` -/
   streams4 : Prog isa
   /-- `vg_mldsa_dot4`, `5` and `7`: a row's sum of products -/
@@ -60,5 +62,10 @@ structure Prims where
 /-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
 abbrev Prims.dot (P : Prims) (c : Nat) : Prog isa :=
   if c = 4 then P.dot4 else if c = 5 then P.dot5 else P.dot7
+
+/-- The sampler of the polynomials of `N` seeds but the first, which also absorbs blocks. -/
+abbrev Prims.rejh (P : Prims) : Sample.Rej8.Count → Prog isa
+  | .four => P.rej3
+  | .eight => P.rej7
 
 end VG.Impl.MlDsa.X86_64.KeyGen

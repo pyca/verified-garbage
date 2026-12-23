@@ -47,7 +47,7 @@ of four calls of `vg_mldsa_rej_bounded_poly` (2 KiB each, and what
 4. For each row `i` whose entries of `Â` are there: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, the sum in one
    call (`vg_mldsa_dot{ℓ}`), and the addition, `Power2Round` and the packing of
    `t₁` to `pk` and `t₀` to `sk` in another (`vg_mldsa_row_pack`); `ρ` to `pk`.
-5. The other entries of `Â`, seven at a time (`vg_mldsa_rej_ntt_poly7_absorb`), each time with some blocks of
+5. The other entries of `Â`, seven or three at a time (`vg_mldsa_rej_ntt_poly7_absorb`, `_poly3_absorb`), each time with some blocks of
    the public key, whose rows so far are done, absorbed into the state of `tr = H(pk, 64)`; and after
    each, the rows it completes (`batches`, by the plan of the parameter set, `plan`).
 6. The rest of the public key absorbed, and `tr` to `sk`; return `r15`.
@@ -61,6 +61,7 @@ samplers leak (`ρ` and which half-bytes `RejBoundedPoly` rejects).
 namespace VG.Impl.MlDsa.X86_64.KeyGen
 
 open VG.X86_64
+open VG.Impl.MlDsa.X86_64.Sample.Rej8 (Count)
 open VG.Impl.MlKem.X86_64 (Ptr sc lea setB copy kzero totLen loadImm seqR topPro topEpi at_ oSS)
 open VG.Spec.MlDsa (Params bitlen)
 
@@ -94,10 +95,11 @@ def oT0 (p : Params) : Nat := 128 + lenS p * (p.ℓ + p.k)
 def imm (r : Reg) (v : Nat) : List Instr := [.mov32 r (.imm (BitVec.ofNat 32 v))]
 
 /-- How the functions that differ between the variants are called: which of
-them (0–11: `vg_mldsa_ntt`, `vg_mldsa_dot*`, `vg_mldsa_row_pack`,
+them (0–12: `vg_mldsa_ntt`, `vg_mldsa_dot*`, `vg_mldsa_row_pack`,
 `vg_mldsa_rej_ntt_poly8`, `vg_mldsa_bounded_streams4`, the inverse NTT,
 `vg_mldsa_bit_pack`, `vg_mldsa_rej_bounded_poly`, and
-`vg_keccak_absorb_scratch`, `_pad_scratch`, `_squeeze_scratch`, and `vg_mldsa_rej_ntt_poly7_absorb`), its name and its code. -/
+`vg_keccak_absorb_scratch`, `_pad_scratch`, `_squeeze_scratch`, `vg_mldsa_rej_ntt_poly7_absorb`, and
+`_poly3_absorb`), its name and its code. -/
 abbrev Caller := Nat → String → Prog isa → Prog isa
 
 /-- Calls by name. -/
@@ -162,11 +164,20 @@ def rowPackAt (sfx : String) (c : Prog isa) (t s pk sk : Ptr) (cl : Caller := di
 def rej8At (c : Prog isa) (sfx : String) (a w : Ptr) (cl : Caller := direct) : Prog isa :=
   .seq (.block (lea .rdi (sc oSA8) ++ lea .rsi a ++ lea .rdx w)) (cl 3 ("vg_mldsa_rej_ntt_poly8" ++ sfx) c)
 
-/-- `vg_mldsa_rej_ntt_poly7_absorb`: the polynomials after that at `a`, and the `m` blocks at `d` absorbed into the
-Keccak state at 0. -/
-def rej7At (c : Prog isa) (sfx : String) (a w d : Ptr) (m : Nat) (cl : Caller := direct) : Prog isa :=
+/-- The name of the sampler of `N - 1` polynomials that also absorbs blocks. -/
+def rejName : Count → String
+  | .four => "vg_mldsa_rej_ntt_poly3_absorb"
+  | .eight => "vg_mldsa_rej_ntt_poly7_absorb"
+
+/-- Its slot. -/
+def rejSlot : Count → Nat
+  | .eight => 11
+  | .four => 12
+
+/-- `rejName N`: the polynomials after that at `a`, and the `m` blocks at `d` absorbed into the Keccak state at 0. -/
+def rejhAt (N : Count) (c : Prog isa) (sfx : String) (a w d : Ptr) (m : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (.block (lea .rdi (sc oSA8) ++ lea .rsi a ++ lea .rdx w ++ lea .rcx (sc 0) ++ lea .r8 d ++ imm .r9 (5 - m)))
-    (cl 11 ("vg_mldsa_rej_ntt_poly7_absorb" ++ sfx) c)
+    (cl (rejSlot N) (rejName N ++ sfx) c)
 
 def streams4At (c : Prog isa) (sfx : String) (seed : Ptr) (r : Nat) (w : Ptr) (cl : Caller := direct) : Prog isa :=
   .seq (.block (lea .rdi seed ++ imm .rsi r ++ lea .rdx w)) (cl 4 ("vg_mldsa_bounded_streams4" ++ sfx) c)
@@ -210,13 +221,14 @@ def expA8 (P : Prims) (p : Params) (e : Nat) (cl : Caller := direct) : Prog isa 
   .seq (seqR (fun j => .block (setSR p e j)) 0 8)
     (.seq (rej8At P.rej8 P.sfx (aP e) (sc (oR8 p)) cl) (maskPub (aP e) 2048))
 
-/-- Entries `e + 1, …, e + 7` of `Â`, and blocks `d, …, d + m - 1` of `pk` absorbed. -/
-def expA7 (P : Prims) (p : Params) (e d m : Nat) (cl : Caller := direct) : Prog isa :=
+/-- Entries `e + 1, …, e + N - 1` of `Â`, and blocks `d, …, d + m - 1` of `pk` absorbed. -/
+def expAh (P : Prims) (p : Params) (N : Count) (e d m : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (seqR (fun j => .block (setSR p e j)) 0 8)
-    (.seq (rej7At P.rej7 P.sfx (aP e) (sc (oR8 p)) (.r12, 136 * d) m cl) (maskPub (aP (e + 1)) 1792))
+    (.seq (rejhAt N (P.rejh N) P.sfx (aP e) (sc (oR8 p)) (.r12, 136 * d) m cl) (maskPub (aP (e + 1)) (256 * (N.num - 1))))
 
-/-- A step of the schedule: entries `e + 1, …, e + 7` of `Â`, with `m` blocks of `pk` absorbed, then `n` rows. -/
+/-- A step of the schedule: entries `e + 1, …, e + N - 1` of `Â`, with `m` blocks of `pk` absorbed, then `n` rows. -/
 structure Batch where
+  N : Count
   e : Nat
   m : Nat
   n : Nat
@@ -228,12 +240,17 @@ structure Plan where
   rows : Nat
   batches : List Batch
 
-/-- The schedule of a parameter set. The matrices of ML-DSA-44 and ML-DSA-87 leave no polynomials over from
-batches of eight, so that a hash beside them would cost a batch more. -/
+/-- The schedule of a parameter set. ML-DSA-65's matrix leaves two polynomials over from its last batch of eight, where
+the hash takes two seeds' places. ML-DSA-87's leaves none: the hash takes a batch of four more, which would be too much
+for the smaller key of ML-DSA-44. -/
 def plan (p : Params) : Plan :=
   if p.ℓ = 4 then ⟨2, 4, []⟩
-  else if p.ℓ = 5 then ⟨2, 3, [⟨15, 5, 1⟩, ⟨22, 4, 2⟩]⟩
-  else ⟨7, 8, []⟩
+  else if p.ℓ = 5 then ⟨2, 3, [⟨.eight, 15, 5, 1⟩, ⟨.eight, 22, 4, 2⟩]⟩
+  else ⟨4, 4, [⟨.eight, 31, 5, 1⟩, ⟨.four, 38, 5, 1⟩, ⟨.eight, 41, 4, 1⟩, ⟨.eight, 48, 2, 1⟩]⟩
+
+/-- Which samplers the schedule's batches call. -/
+def counts (p : Params) : List Count :=
+  [Count.eight, .four].filter fun N => (plan p).batches.any fun b => b.N = N
 
 /-- The working space of the sampler of entry `r` of `s₁ ‖ s₂`. -/
 abbrev wP (p : Params) (r : Nat) : Ptr := sc (oR8 p + 2048 * (r % 4))
@@ -276,7 +293,7 @@ def trHash (P : Prims) (p : Params) (d : Nat) (cl : Caller := direct) : Prog isa
 /-- The batches `l` and the rows after each, from row `r` and block `d` of `pk`, and `tr`. -/
 def batches (P : Prims) (p : Params) (cl : Caller := direct) : List Batch → Nat → Nat → Prog isa
   | [], _, d => trHash P p d cl
-  | b :: l, r, d => .seq (expA7 P p b.e d b.m cl) (.seq (seqR (row P p · cl) r b.n) (batches P p cl l (r + b.n) (d + b.m)))
+  | b :: l, r, d => .seq (expAh P p b.N b.e d b.m cl) (.seq (seqR (row P p · cl) r b.n) (batches P p cl l (r + b.n) (d + b.m)))
 
 /-- Everything after the samplers of the secrets. -/
 def rest (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
@@ -297,10 +314,10 @@ def slotNames (P : Prims) (p : Params) : List String :=
     ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) :: ("vg_mldsa_bounded_streams4" ++ P.sfx) :: P.invNttName ::
     ("vg_mldsa_bit_pack" ++ P.asfx) :: ("vg_mldsa_rej_bounded_poly" ++ P.asfx) ::
     ("vg_keccak_absorb_scratch" ++ P.ksfx) :: ("vg_keccak_pad_scratch" ++ P.ksfx) :: ("vg_keccak_squeeze_scratch" ++ P.ksfx) ::
-    if (plan p).batches.isEmpty then [] else ["vg_mldsa_rej_ntt_poly7_absorb" ++ P.sfx]
+    (counts p).map (rejName · ++ P.sfx)
 
 /-- The size of the slots, the frame of a variant's entry. -/
-def frame (p : Params) : Nat := if (plan p).batches.isEmpty then 88 else 96
+def frame (p : Params) : Nat := 88 + 8 * (counts p).length
 
 /-- Calls through the slots, which are above the return address: each loads
 its slot into `r11` and calls that, which Go's `-spectre=ret` can make a
@@ -323,6 +340,7 @@ def Prims.lea (P : Prims) : Prims :=
     bitPack := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_bit_pack" ++ P.asfx) P.bitPack
     rej8 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8
     rej7 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_ntt_poly7_absorb" ++ P.sfx) P.rej7
+    rej3 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_ntt_poly3_absorb" ++ P.sfx) P.rej3
     streams4 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_bounded_streams4" ++ P.sfx) P.streams4
     dot4 := VG.Impl.ForwardCall.X86_64.leaCall (Sign.dotName 4 ++ P.nsfx) P.dot4
     dot5 := VG.Impl.ForwardCall.X86_64.leaCall (Sign.dotName 5 ++ P.nsfx) P.dot5

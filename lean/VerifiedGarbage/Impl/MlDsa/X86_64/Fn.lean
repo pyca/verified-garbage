@@ -30,7 +30,7 @@ open VG.Impl.Scrub.X86_64 (VecLevel scrubAll loopMin loopMinCold)
 /-- `Spec.MlDsa.keyGenApi p`'s function as emitted, over the arithmetic `B`
 and the Keccak-f[1600] permutation `K`: it stores the addresses of their
 functions and calls the code every variant shares, `n`. Its frame, its
-call (8 bytes) and `n` (32) use 136 bytes of stack for ML-DSA-65 and 128 for the others. -/
+call (8 bytes) and `n` (32) use 128, 136 and 144 bytes of stack for ML-DSA-44, -65 and -87. -/
 def keyGen (n : String) (v : VecLevel) (B : Arith.Backend) (K : Impl.Sha3.X86_64.Stream.Callee)
     (p : Spec.MlDsa.Params) : Prog isa :=
   scrubAll v 32 (32 + KeyGen.frame p + 8) (KeyGen.entry n (KeyGen.primsWith B K) p)

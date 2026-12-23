@@ -61,6 +61,7 @@ def table (B : Impl.MlDsa.X86_64.Arith.Backend) : List (String × String × Prog
   ("vg_mldsa_use_hint_pack", "vg_mldsa_use_hint_pack" ++ B.asfx, B.useHintPack),
   ("vg_mldsa_rej_ntt_poly8", "vg_mldsa_rej_ntt_poly8" ++ B.sfx, B.rej8),
   ("vg_mldsa_rej_ntt_poly7_absorb", "vg_mldsa_rej_ntt_poly7_absorb" ++ B.sfx, B.rej7),
+  ("vg_mldsa_rej_ntt_poly3_absorb", "vg_mldsa_rej_ntt_poly3_absorb" ++ B.sfx, B.rej3),
   ("vg_mldsa_expand_mask_poly4", "vg_mldsa_expand_mask_poly4" ++ B.sfx, B.expandMask4),
   ("vg_mldsa_bounded_streams4", "vg_mldsa_bounded_streams4" ++ B.sfx, B.streams4),
   ("vg_mldsa_bit_unpack", "vg_mldsa_bit_unpack" ++ B.nsfx, B.bitUnpack),
@@ -91,7 +92,7 @@ theorem table_side (v : ArithImpl) :
   intro f g d hm
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, _, h20, h21, h22, h23, h24, h25⟩ := v.sides
   simp only [table, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm
-  rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+  rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     exact FillG.calleeSide_call _ (by assumption)
 
 theorem sigma_side (v : ArithImpl) :
@@ -192,7 +193,8 @@ end
 /-! ### Key generation, through slots -/
 
 section
-open VG.Impl.MlDsa.X86_64.KeyGen (Prims slots viaR slotNames shared entry primsWith frame plan)
+open VG.Impl.MlDsa.X86_64.KeyGen (Prims slots viaR slotNames shared entry primsWith frame plan counts
+  rejSlot rejName)
 open VG.Impl.ForwardCall.X86_64 (leaCall)
 
 theorem slotted_seqR {sl : List (Nat × String)} {f g : Nat → Prog isa} (h : ∀ i, Slotted sl 0 (f i) (g i)) :
@@ -231,6 +233,36 @@ theorem hashC_slotted (P : Prims) (p : Spec.MlDsa.Params) (ps : List (Impl.MlKem
   unfold Impl.MlDsa.X86_64.KeyGen.hashC Impl.MlDsa.X86_64.KeyGen.kpadC Impl.MlDsa.X86_64.KeyGen.ksqzC
   exact .seq (.refl _) (.seq (absAllC_slotted P p _ _ _) (.seq (.seq (.refl _) (h₉ _)) (.seq (.refl _) (h₁₀ _))))
 
+/-- The samplers a schedule calls, in the order of their slots. -/
+theorem counts_cases (p : Spec.MlDsa.Params) : counts p = [] ∨ counts p = [.eight] ∨ counts p = [.eight, .four] := by
+  unfold counts plan
+  split
+  · exact .inl (by decide)
+  · split
+    · exact .inr (.inl (by decide))
+    · exact .inr (.inr (by decide))
+
+theorem mem_counts (p : Spec.MlDsa.Params) : ∀ b ∈ (plan p).batches, b.N ∈ counts p := fun b h => by
+  unfold counts
+  rw [List.mem_filter, List.any_eq_true]
+  exact ⟨by cases b.N <;> decide, b, h, decide_eq_true rfl⟩
+
+/-- The slot of a sampler that also absorbs is there if a batch calls it. -/
+theorem rejh_slotted (P : Prims) (p : Spec.MlDsa.Params) {N : Impl.MlDsa.X86_64.Sample.Rej8.Count} (h : N ∈ counts p) (c : Prog isa) :
+    Slotted (slotOffs 0 (slotNames P p)) 0 (viaR (rejSlot N) (rejName N ++ P.sfx) c)
+      (slots (rejSlot N) (rejName N ++ P.sfx) c) := by
+  unfold slotNames
+  rcases counts_cases p with e | e | e <;> rw [e] at h ⊢
+  · exact nomatch h
+  · cases h with
+    | head => exact .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))))))))
+    | tail _ h => exact nomatch h
+  · cases h with
+    | head => exact .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))))))))
+    | tail _ h => cases h with
+      | head => exact .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))))))))
+      | tail _ h => exact nomatch h
+
 theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
     Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.keyGen P p viaR) (shared P p) := by
   have h₀ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (viaR 0 ("vg_mldsa_ntt" ++ P.nsfx) c)
@@ -262,8 +294,7 @@ theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
       (Impl.MlDsa.X86_64.KeyGen.trHash P p d slots) := fun d => by
     obtain ⟨h₈, h₉, h₁₀⟩ := keccak_slotted P p
     exact .seq (absAllC_slotted P p _ _ _) (.seq (.seq (.refl _) (h₉ _)) (.seq (.refl _) (h₁₀ _)))
-  -- The slot of `vg_mldsa_rej_ntt_poly7_absorb` is there if there is a batch.
-  have batches : ∀ l r d, ((plan p).batches.isEmpty = true → l = []) →
+  have batches : ∀ l r d, (∀ b ∈ l, b.N ∈ counts p) →
       Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.batches P p viaR l r d)
         (Impl.MlDsa.X86_64.KeyGen.batches P p slots l r d) := by
     intro l
@@ -271,32 +302,22 @@ theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
     | nil => exact fun _ d _ => tr d
     | cons b l ih =>
       intro r d hl
-      have hn : (plan p).batches.isEmpty = false := by
-        cases h : (plan p).batches.isEmpty
-        · rfl
-        · exact absurd (hl h) (List.cons_ne_nil _ _)
-      have h₁₁ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (viaR 11 ("vg_mldsa_rej_ntt_poly7_absorb" ++ P.sfx) c)
-          (slots 11 ("vg_mldsa_rej_ntt_poly7_absorb" ++ P.sfx) c) := fun c => by
-        unfold slotNames
-        rw [hn]
-        exact .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
-          (.head _))))))))))))
-      exact .seq (.seq (.refl _) (.seq (.seq (.refl _) (h₁₁ _)) (.refl _))) (.seq (slotted_seqR row _ _)
-        (ih _ _ fun h => by rw [hn] at h; exact Bool.noConfusion h))
+      exact .seq (.seq (.refl _) (.seq (.seq (.refl _) (rejh_slotted P p (hl b (.head _)) _)) (.refl _)))
+        (.seq (slotted_seqR row _ _) (ih _ _ fun b h => hl b (.tail _ h)))
   unfold shared Impl.MlDsa.X86_64.KeyGen.keyGen Impl.MlDsa.X86_64.KeyGen.rest Impl.MlDsa.X86_64.KeyGen.seeds
   exact .seq (.refl _) (.seq (.seq (.refl _) (.seq (hashC_slotted _ _ _ _ _ _ _) (.refl _))) (.seq (slotted_seqR (fun g => h _) _ _)
     (.seq (slotted_seqR (fun g => .seq (.seq (.seq (.refl _) (h₄ _)) (.refl _))
       (slotted_seqR (fun r => .seq (.refl _) (.seq (.seq (.refl _) (h₇ _)) (.refl _))) _ _)) _ _)
     (.seq (.seq (.refl _) (.seq (slotted_seqR (fun r => .seq (.refl _) (h₆ _)) _ _)
       (.seq (slotted_seqR (fun j => .seq (.refl _) (h₀ _)) _ _) (.seq (slotted_seqR row _ _)
-        (.seq (.refl _) (batches _ _ _ List.isEmpty_iff.mp)))))) (.refl _)))))
+        (.seq (.refl _) (batches _ _ _ (mem_counts p))))))) (.refl _)))))
 
 /-- `Same m` of key generation over any primitives `P` whose `mc` holds, and
 over empty ones. -/
 theorem keyGen_sameP {m mc : Prog isa → Bool} (hm : Comp m mc) {P : Prims} (h1 : mc P.ntt = true)
     (h5 : mc P.rowPack = true) (h6 : mc P.rej8 = true) (h7 : mc P.dot4 = true) (h8 : mc P.dot5 = true)
     (h9 : mc P.dot7 = true) (h10 : mc P.streams4 = true) (h11 : mc P.invNtt = true)
-    (h13 : mc P.bitPack = true) (h15 : mc P.rejBounded = true) (h14 : mc P.rej7 = true) (h16 : mc P.absorb = true)
+    (h13 : mc P.bitPack = true) (h15 : mc P.rejBounded = true) (h14 : mc P.rej7 = true) (h12 : mc P.rej3 = true) (h16 : mc P.absorb = true)
     (h17 : mc P.pad = true) (h18 : mc P.squeeze = true) (p : Spec.MlDsa.Params) :
     Same m (Impl.MlDsa.X86_64.KeyGen.keyGen P p) (Impl.MlDsa.X86_64.KeyGen.keyGen Proof.MlDsa.X86_64.KeyGen.primsEmpty p) := by
   have hd : mc (P.dot p.ℓ) = true := by
@@ -317,9 +338,11 @@ theorem keyGen_sameP {m mc : Prog isa → Bool} (hm : Comp m mc) {P : Prims} (h1
     | nil => intro r d; unfold Impl.MlDsa.X86_64.KeyGen.batches; same_tac hm
     | cons b l ih =>
       intro r d
+      obtain ⟨N, _, _, _⟩ := b
       unfold Impl.MlDsa.X86_64.KeyGen.batches
-      refine Same.seq hm ?_ (Same.seq hm ?_ (ih _ _)) <;> same_tac hm
-      all_goals rw [he]; exact Same.call hm hd _ _
+      cases N <;> (
+        refine Same.seq hm ?_ (Same.seq hm ?_ (ih _ _)) <;> same_tac hm
+        all_goals rw [he]; exact Same.call hm hd _ _)
   unfold Impl.MlDsa.X86_64.KeyGen.keyGen
   same_tac hm
   any_goals exact hb _ _ _
@@ -353,14 +376,15 @@ theorem keyGenR_spSafe (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) {p 
     (Lea.allInstrs rfl (Code.allInstrs_of_all (v.ok.dot 7 (.inr (.inr rfl))).sp))
     (v.ok.streams4.elim fun _ h => Lea.allInstrs rfl (Code.allInstrs_of_all h.sp))
     (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.invNtt.sp)) (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.bitPack.sp))
-    (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rejBounded.sp)) (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rej7.sp)) (Lea.allInstrs rfl hk.1) (Lea.allInstrs rfl hk.2.1)
+    (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rejBounded.sp)) (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rej7.sp))
+    (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rej3.sp)) (Lea.allInstrs rfl hk.1) (Lea.allInstrs rfl hk.2.1)
     (Lea.allInstrs rfl hk.2.2) p) (Proof.MlDsa.X86_64.KeyGen.keyGen0_sp hp))
 
 /-- The frame of a variant's entry holds the slots. -/
 theorem frame_ok (P : Prims) (p : Spec.MlDsa.Params) :
     8 * (0 + (slotNames P p).length) ≤ frame p ∧ frame p < 4096 ∧ frame p % 8 = 0 := by
   unfold slotNames frame
-  cases (plan p).batches.isEmpty <;> exact ⟨Nat.le_refl _, by decide, by decide⟩
+  rcases counts_cases p with e | e | e <;> rw [e] <;> exact ⟨Nat.le_refl _, by decide, by decide⟩
 
 theorem keyGen_sat {p : Spec.MlDsa.Params}
     (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
@@ -775,7 +799,7 @@ in constant time and returns without secret residue. -/
 theorem keyGen87_scrubbed (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa87_keygen_shared" (vlevel v V) v.code V.callee Spec.MlDsa.mlDsa87)
       (Spec.MlDsa.keyGen87Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.KeyGen.slotNames
-        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code V.callee) Spec.MlDsa.mlDsa87)) 128) 32 :=
+        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code V.callee) Spec.MlDsa.mlDsa87)) 144) 32 :=
   keyGen_scrubbed v V _ (.inr (.inr rfl)) (keyGen87_eq v V.callee) keyGen87_stub
 
 theorem keyGen87_spSafe (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :

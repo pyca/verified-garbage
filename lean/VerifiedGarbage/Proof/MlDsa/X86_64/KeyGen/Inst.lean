@@ -199,8 +199,8 @@ are there; and in the end there is everything. -/
 def batchesOk (p : Params) : List Batch → Nat → Nat → Nat → Bool
   | [], e, r, d => decide (p.k * p.ℓ ≤ e ∧ r = p.k ∧ 136 * d ≤ p.pkLen)
   | b :: l, e, r, d => decide (b.e + 1 ≤ e ∧ b.e + 8 ≤ p.k * p.ℓ ∧ r + b.n ≤ p.k ∧ p.ℓ * r ≤ b.e + 1 ∧
-      p.ℓ * (r + b.n) ≤ b.e + 8 ∧ b.m ≠ 0 ∧ b.m ≤ 5 ∧ 136 * (d + b.m) ≤ 32 + 320 * r) &&
-      batchesOk p l (b.e + 8) (r + b.n) (d + b.m)
+      p.ℓ * (r + b.n) ≤ b.e + b.N.num ∧ b.m ≠ 0 ∧ b.m ≤ 5 ∧ 136 * (d + b.m) ≤ 32 + 320 * r) &&
+      batchesOk p l (b.e + b.N.num) (r + b.n) (d + b.m)
 
 theorem batches_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) :
     ∀ (l : List Batch) {e r d : Nat}, batchesOk p l e r d = true →
@@ -211,7 +211,7 @@ theorem batches_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) 
   | b :: l, e, r, d, h => by
     rw [batchesOk, Bool.and_eq_true] at h
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := of_decide_eq_true h.1
-    exact (expA7_piece hP hF h2 (by omega_using [h3]) h4 h6 h7 h8 h1).seq
+    exact (expAh_piece hP hF h2 (by omega_using [h3]) h4 h6 h7 h8 h1).seq
       ((rows_piece hP hF h3 h5).seq (batches_piece hP hF l h.2))
 
 /-- The schedules are good. -/
@@ -333,7 +333,9 @@ theorem prims_okWith (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation := .scal
   bitPack := calleeOf v.ok.bitPack
   rej8 := ⟨v.ok.rej8.ver, v.ok.rej8.nosp, v.ok.rej8.mx, v.ok.rej8.depth⟩
   rej8Ret := v.ok.rej8.retPub
-  rej7 := ⟨v.ok.rej7.ok, v.ok.rej7.ct, v.ok.rej7.nosp, v.ok.rej7.depth⟩
+  rejh := fun N => match N with
+    | .four => ⟨v.ok.rej3.ok, v.ok.rej3.ct, v.ok.rej3.nosp, v.ok.rej3.depth⟩
+    | .eight => ⟨v.ok.rej7.ok, v.ok.rej7.ct, v.ok.rej7.nosp, v.ok.rej7.depth⟩
   streams4 := v.ok.streams4.imp fun _ h => ⟨⟨8, by decide, h.ver⟩, h.nosp, h.mx, h.depth⟩
   dot := fun c hc => calleeOf (v.ok.dot c hc)
   invNtt := calleeOf v.ok.invNtt
@@ -350,7 +352,7 @@ def primsEmpty : Prims :=
 theorem keyGen_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h1 : mc B.ntt = true)
     (h5 : mc B.rowPack = true) (h6 : mc B.rej8 = true) (h7 : mc B.dot4 = true) (h8 : mc B.dot5 = true)
     (h9 : mc B.dot7 = true) (h10 : mc B.streams4 = true) (h11 : mc B.invNtt = true)
-    (h13 : mc B.bitPack = true) (h15 : mc B.rejBounded = true) (h14 : mc B.rej7 = true) {K : Impl.Sha3.X86_64.Stream.Callee}
+    (h13 : mc B.bitPack = true) (h15 : mc B.rejBounded = true) (h14 : mc B.rej7 = true) (h12 : mc B.rej3 = true) {K : Impl.Sha3.X86_64.Stream.Callee}
     (h16 : mc (Impl.Sha3.X86_64.Stream.absorbWith K) = true) (h17 : mc (Impl.Sha3.X86_64.Stream.padWith K) = true)
     (h18 : mc (Impl.Sha3.X86_64.Stream.squeezeWith K) = true) (p : Spec.MlDsa.Params) :
     Same m (keyGen (primsWith B K) p) (keyGen primsEmpty p) := by
@@ -370,9 +372,11 @@ theorem keyGen_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h
     | nil => intro r d; unfold batches; same_tac hm
     | cons b l ih =>
       intro r d
+      obtain ⟨N, _, _, _⟩ := b
       unfold batches
-      refine Same.seq hm ?_ (Same.seq hm ?_ (ih _ _)) <;> same_tac hm
-      all_goals rw [he]; exact Same.call hm hd _ _
+      cases N <;> (
+        refine Same.seq hm ?_ (Same.seq hm ?_ (ih _ _)) <;> same_tac hm
+        all_goals rw [he]; exact Same.call hm hd _ _)
   unfold keyGen
   same_tac hm
   any_goals exact hb _ _ _
@@ -402,7 +406,8 @@ theorem keyGen_spSafe : (keyGen (primsWith v.code Q.callee) p).all (fun i => !is
     (Code.allInstrs_of_all (v.ok.dot 4 (.inl rfl)).sp) (Code.allInstrs_of_all (v.ok.dot 5 (.inr (.inl rfl))).sp)
     (Code.allInstrs_of_all (v.ok.dot 7 (.inr (.inr rfl))).sp) (v.ok.streams4.elim fun _ h => Code.allInstrs_of_all h.sp)
     (Code.allInstrs_of_all v.ok.invNtt.sp) (Code.allInstrs_of_all v.ok.bitPack.sp)
-    (Code.allInstrs_of_all v.ok.rejBounded.sp) (Code.allInstrs_of_all v.ok.rej7.sp) (keccak_sp Q).1 (keccak_sp Q).2.1 (keccak_sp Q).2.2 p) (keyGen0_sp hp))
+    (Code.allInstrs_of_all v.ok.rejBounded.sp) (Code.allInstrs_of_all v.ok.rej7.sp)
+    (Code.allInstrs_of_all v.ok.rej3.sp) (keccak_sp Q).1 (keccak_sp Q).2.1 (keccak_sp Q).2.2 p) (keyGen0_sp hp))
 
 theorem keyGen_verifiedWith :
     Verified X86_64.target (keyGen (primsWith v.code Q.callee) p) (Spec.MlDsa.keyGenContract p X86_64.abi 32) :=
