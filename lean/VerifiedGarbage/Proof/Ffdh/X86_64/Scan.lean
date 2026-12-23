@@ -19,7 +19,7 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Ffdh VG.Proof.MlKem.X86_64
 
 def ScanAt (s₀ : State) (p : Addr) (n j : Nat) (t : State) : Prop :=
   t.gpr .rsi = off p j ∧ t.gpr .rcx = BitVec.ofNat 64 (n - j) ∧ t.mem = s₀.mem ∧
-    Keep [.rsi, .rcx, .rax, .rbp, .rdx] s₀ t
+    Keep [.rsi, .rcx, .rax, .r8, .rdx] s₀ t
 
 private theorem mask_step (c d : Bool) :
     ((0#64 - (BitVec.ofBool c).setWidth 64) &&&
@@ -74,7 +74,7 @@ theorem scanStep_ok {s₀ : State} {p : Addr} {bs : List Byte} (hl : bs.length <
       ((0#64 - (BitVec.ofBool (decide (bs.length - j < 2))).setWidth 64) ^^^
         (BitVec.ofInt 32 (-1)).signExtend 64)) &&& 1 = BitVec.ofNat 64 c.toNat := by
     simpa only [hflag] using mask_step (decide (bs[j] = 0)) (decide (bs.length - j < 2))
-  refine WP.mono (WP.keep [.rsi, .rcx, .rax, .rbp, .rdx] (Q := fun t' =>
+  refine WP.mono (WP.keep [.rsi, .rcx, .rax, .r8, .rdx] (Q := fun t' =>
       t'.gpr .rsi = off p j + BitVec.ofNat 64 c.toNat ∧
       t'.gpr .rcx = BitVec.ofNat 64 (bs.length - j) - BitVec.ofNat 64 c.toNat ∧ t'.mem = t.mem ∧
       t'.zf = some (decide (c.toNat = 0)))
@@ -113,7 +113,7 @@ theorem scan_raw_ok {s : State} {B : Addr} {Z : Nat} (hs : Scr s B Z)
       word t.mem B (8 * el) = BitVec.ofNat 64 (bs.length - lead bs) ∧
       t.gpr .rax = (bs[lead bs]'(lead_lt hne)).setWidth 64 ∧
       Frm B [(8 * ep, 8), (8 * el, 8)] s.mem t.mem ∧
-      Keep [.rsi, .rcx, .rax, .rbp, .rdx] s t := by
+      Keep [.rsi, .rcx, .rax, .r8, .rdx] s t := by
   have hn := hs.nowrap
   have hL := lead_lt hne
   unfold scan
@@ -176,7 +176,7 @@ theorem scan_ok {s : State} {B : Addr} {Z w : Nat} (h : Outer s B Z w) {sp ep el
       word t.mem B (8 * el) = BitVec.ofNat 64 (bs.length - lead bs) ∧
       t.gpr .rax = (bs[lead bs]'(lead_lt hne)).setWidth 64 ∧
       Frm B [(8 * ep, 8), (8 * el, 8)] s.mem t.mem ∧
-      Keep [.rsi, .rcx, .rax, .rbp, .rdx] s t :=
+      Keep [.rsi, .rcx, .rax, .r8, .rdx] s t :=
   scan_raw_ok (B := B) (Z := Z) (sp := sp) (p := p) (bs := bs) h.scr h.rdi
     (by have hr := h.room; have hh := hdr_lt_slot w 8 (show 31 < 32 by decide); omega_using [hr, hh])
     hsp hp hk hne hl hsrc hep hel hd

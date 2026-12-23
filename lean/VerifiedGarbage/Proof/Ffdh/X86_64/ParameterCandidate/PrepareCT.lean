@@ -446,7 +446,7 @@ structure CutBefore (d : DrawPublic) (s : State) : Prop where
   len : word s.mem d.p.O (8 * oWitnessLen) = BitVec.ofNat 64 d.p.len
   rdi : s.gpr .rdi = d.p.op
   rsi : s.gpr .rsi = d.rp
-  rbp : s.gpr .rbp = d.p.I
+  rbx : s.gpr .rbx = d.p.I
   rcx : s.gpr .rcx = BitVec.ofNat 64 d.p.len
   rdx : s.gpr .rdx = BitVec.ofNat 64 d.p.bits
   src : Src s d.p.O d.p.Z d.rp (d.bs.take d.p.len)
@@ -514,7 +514,7 @@ open VG.Impl.Rsa.X86_64.Crt (sLink ws)
 open VG.Proof.MlKem.X86_64
 
 structure CutAfter (d : DrawPublic) (s : State) : Prop where
-  rbp : s.gpr .rbp = d.p.I
+  rbx : s.gpr .rbx = d.p.I
   link : word s.mem d.p.I (8 * sLink) = d.p.O
   wr : s.wr = d.wr
   kw : InnerKW d.p.O d.wr
@@ -552,13 +552,13 @@ private theorem cut_after (d : DrawPublic) (s : State) (h : CutBefore d s) :
     have hz64 := Nat.le_trans (Nat.le_add_left _ _) h.scr.nowrap
     unfold WitnessParams.IZ; omega_using [hz64]) hframe hfi.sep
     (h.room.root.sub_left (Offset.sub_base d.p.O (by omega_using [d.p.space_bounds.2.2])))
-  exact ⟨(k.gpr (by decide)).trans h.rbp,
+  exact ⟨(k.gpr (by decide)).trans h.rbx,
     (hw _ d.p.space_bounds.2.1).trans h.link, k.2.2.trans h.wr, h.kw⟩
 
 private theorem cutAfter_restore (d : DrawPublic) (s : State) (h : CutAfter d s) :
-    WP isa (.block [.mov .rdi (.reg .rbp)]) s (LinkHeader ⟨d.p.O, d.wr⟩) := by
+    WP isa (.block [.mov .rdi (.reg .rbx)]) s (LinkHeader ⟨d.p.O, d.wr⟩) := by
   refine WP.mono (WP.keep [.rdi] (Q := fun t => t.gpr .rdi = d.p.I ∧ t.mem = s.mem)
-    (by xrun [h.rbp]) rfl) fun t ⟨⟨hd, hm⟩, k⟩ => ?_
+    (by xrun [h.rbx]) rfl) fun t ⟨⟨hd, hm⟩, k⟩ => ?_
   refine ⟨h.kw, hd, k.2.2.trans h.wr, ?_⟩
   intro e he
   simp only [List.mem_singleton] at he; subst e
@@ -566,10 +566,10 @@ private theorem cutAfter_restore (d : DrawPublic) (s : State) (h : CutAfter d s)
 
 private theorem drawLoad_ct : RelCT isa (Two CutAfter) (.block drawLoad) fun _ _ => True := by
   unfold drawLoad
-  change RelCT isa (Two CutAfter) (.block ([.mov .rdi (.reg .rbp)] ++ _)) _
+  change RelCT isa (Two CutAfter) (.block ([.mov .rdi (.reg .rbx)] ++ _)) _
   refine RelCT.block_append (RelCT.seq
-    (two_piece [.rbp] (fun _ _ _ h₁ h₂ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact h₁.rbp.trans h₂.rbp.symm)
+    (two_piece [.rbx] (fun _ _ _ h₁ h₂ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact h₁.rbx.trans h₂.rbx.symm)
       (by taint_decide) cutAfter_restore) ?_)
   exact two_map (fun d : DrawPublic => (⟨d.p.O, d.wr⟩ : LinkPublic)) (fun _ _ h => h) drawLoadTail_ct
 
@@ -580,7 +580,7 @@ theorem cutRestore_ct : RelCT isa (Two CutBefore) cutRestore fun _ _ => True := 
 theorem cutRestore_inner (d : DrawPublic) (s : State) (h : CutBefore d s) :
     WP isa cutRestore s (InnerNumber d.inner) := by
   obtain ⟨s₀, hr, hwr, hw⟩ := h.retained
-  refine WP.mono (cutRestore_ok hr hwr hw h.scr h.link h.outPtr h.len h.rdi h.rsi h.rbp h.rcx h.rdx
+  refine WP.mono (cutRestore_ok hr hwr hw h.scr h.link h.outPtr h.len h.rdi h.rsi h.rbx h.rcx h.rdx
     h.src h.out h.apart (by rw [List.length_take, Nat.min_eq_left h.available]) h.room)
     fun t ⟨ht, hsi, hcx, _, _, _, _, k⟩ => ?_
   exact ⟨⟨h.kw, VG.Proof.RsaKeyGen.X86_64.good_hp ht.good (k.2.2.trans h.wr)⟩, hsi, hcx⟩

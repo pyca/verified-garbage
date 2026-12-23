@@ -136,10 +136,10 @@ def qTest : List Instr :=
 
 /-- Scan public domain bytes, retaining one byte when all are zero. -/
 def scanBody : List Instr :=
-  [.movzx8 .rax (at0 .rsi), .alu .cmp .rax (.imm 1), .alu .sbb .rbp (.reg .rbp),
+  [.movzx8 .rax (at0 .rsi), .alu .cmp .rax (.imm 1), .alu .sbb .r8 (.reg .r8),
     .mov .rdx (.reg .rcx), .alu .cmp .rdx (.imm 2), .alu .sbb .rdx (.reg .rdx),
-    .alu .xor .rdx (.imm (BitVec.ofInt 32 (-1))), .alu .and .rbp (.reg .rdx), .alu .and .rbp (.imm 1),
-    .alu .add .rsi (.reg .rbp), .alu .sub .rcx (.reg .rbp), .alu .test .rbp (.reg .rbp)]
+    .alu .xor .rdx (.imm (BitVec.ofInt 32 (-1))), .alu .and .r8 (.reg .rdx), .alu .and .r8 (.imm 1),
+    .alu .add .rsi (.reg .r8), .alu .sub .rcx (.reg .r8), .alu .test .r8 (.reg .r8)]
 
 /-- The significant bytes of the number whose pointer is in slot `sp`: their
 pointer and length into slots `ep` and `el`. -/

@@ -79,13 +79,13 @@ def innerStatus (n : Nat) : Prog isa := .seq (.block [leave]) (status n)
 
 /-- Reconstruct p without consuming any additional randomness. -/
 def shapeOriginal : Prog isa := seqs [
-  .block [.mov .rbp (.reg .rdi), .mov .rax (.mem (hdr oOut)), .mov .rsi (.mem (hdr oRandStart)),
+  .block [.mov .rbx (.reg .rdi), .mov .rax (.mem (hdr oOut)), .mov .rsi (.mem (hdr oRandStart)),
     .mov .rcx (.mem (hdr oLen)), .mov .rdx (.mem (hdr oBits)), .mov .rdi (.reg .rax)],
-  shape, .block [.mov .rdi (.reg .rbp)]]
+  shape, .block [.mov .rdi (.reg .rbx)]]
 
 def halveOutput : Prog isa := seqs [
-  .block [.mov .rbp (.reg .rdi), .mov .rax (.mem (hdr oOut)), .mov .rcx (.mem (hdr oLen)), .mov .rdi (.reg .rax)],
-  halve, .block [.mov .rdi (.reg .rbp)]]
+  .block [.mov .rbx (.reg .rdi), .mov .rax (.mem (hdr oOut)), .mov .rcx (.mem (hdr oLen)), .mov .rdi (.reg .rax)],
+  halve, .block [.mov .rdi (.reg .rbx)]]
 
 /-- Consume p's initial random prefix. -/
 def consumeCandidate : List Instr :=
@@ -141,11 +141,11 @@ def drawSetup : List Instr :=
    .mov .r8 (.reg .rsi), .alu .add .r8 (.reg .rcx), .store (ws .rax oRandPtr) .r8,
    .mov .r8 (.mem (ws .rax oRandLeft)), .alu .sub .r8 (.reg .rcx), .store (ws .rax oRandLeft) .r8,
    .mov .r8 (.mem (ws .rax oUsed)), .alu .add .r8 (.reg .rcx), .store (ws .rax oUsed) .r8,
-   .mov .rbp (.reg .rdi), .mov .rdi (.mem (ws .rax oOut))]
+   .mov .rbx (.reg .rdi), .mov .rdi (.mem (ws .rax oOut))]
 
 /-- Return to the modulus workspace and load the masked witness. -/
 def drawLoad : List Instr :=
-  [.mov .rdi (.reg .rbp), .mov .rax (.mem (hdr sLink)), .mov .rsi (.mem (ws .rax oOut)),
+  [.mov .rdi (.reg .rbx), .mov .rax (.mem (hdr sLink)), .mov .rsi (.mem (ws .rax oOut)),
    .mov .rcx (.mem (ws .rax oWitnessLen))]
 
 /-- MOV and STORE preserve the range check's ZF, which drives rejection. -/
