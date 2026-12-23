@@ -26,7 +26,7 @@ lea rax, [rip + {vg_mldsa_sub_avx2}]
 .base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx2}]
 .base64 "SIlEJDA="
-lea rax, [rip + {vg_mldsa_expand_mask_poly8_avx2}]
+lea rax, [rip + {vg_mldsa_masks_ahead7_avx2}]
 .base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_high_pack_avx2}]
 .base64 "SIlEJEA="
@@ -49,7 +49,7 @@ lea rax, [rip + {vg_keccak_pad_scratch}]
 lea rax, [rip + {vg_keccak_squeeze_scratch}]
 .base64 "SImEJIgAAAA="
 lea rax, [rip + {vg_mldsa_sample_in_ball}]
-.base64 "SImEJJAAAABBugAAAAA="
+.base64 "SImEJJAAAABBugEAAAA="
 call {vg_mldsa87_sign_with_cache_body}
 .base64 "SIHEmAAAAMM="
 .p2align 6"#,
@@ -61,7 +61,7 @@ call {vg_mldsa87_sign_with_cache_body}
         vg_mldsa_add_avx2 = sym crate::mldsa44::vg_mldsa_add_avx2::vg_mldsa_add_avx2,
         vg_mldsa_sub_avx2 = sym crate::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
         vg_mldsa_rej_ntt_poly8_avx2 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly8_avx2::vg_mldsa_rej_ntt_poly8_avx2,
-        vg_mldsa_expand_mask_poly8_avx2 = sym crate::mldsa87::vg_mldsa_expand_mask_poly8_avx2::vg_mldsa_expand_mask_poly8_avx2,
+        vg_mldsa_masks_ahead7_avx2 = sym crate::mldsa87::vg_mldsa_masks_ahead7_avx2::vg_mldsa_masks_ahead7_avx2,
         vg_mldsa_high_pack_avx2 = sym crate::mldsa44::vg_mldsa_high_pack_avx2::vg_mldsa_high_pack_avx2,
         vg_mldsa_low_bits_avx2 = sym crate::mldsa44::vg_mldsa_low_bits_avx2::vg_mldsa_low_bits_avx2,
         vg_mldsa_norm_lt_avx2 = sym crate::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,

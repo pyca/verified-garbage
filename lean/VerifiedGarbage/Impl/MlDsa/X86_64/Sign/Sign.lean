@@ -227,9 +227,8 @@ def maskY : Prog isa :=
   bif p.ℓ % 4 == 3 then mask8 P p else .seq (seqR (mask4 P p) 0 (p.ℓ / 4)) (maskRest P p)
 
 /-! Where a variant samples the masks of an attempt beside the commitment hash of the one before it
-(`withAhead`): `vg_mldsa_masks_ahead` absorbs the hash's first 680 bytes and writes the output of the
-seeds of the next attempt's masks to `r8P`, that of `y[r]` at byte `680 (r + 1)`; for ML-DSA-44's four masks
-`vg_mldsa_masks_ahead4` absorbs the whole message, which has its padding after it (`hashPad`). The masks of the first
+(`withAhead`): `aheadFn ℓ` absorbs the hash's whole message, which has its padding after it (`hashPad`), and writes the
+output of the seeds of the next attempt's masks to `r8P`, that of `y[r]` at byte `680 (r + 1)`. The masks of the first
 attempt come from a call before the loop, whose hash state is not used. The hash's message is `μ`, copied
 just before `W1`, and `w1Encode(w₁)`. -/
 
@@ -238,27 +237,31 @@ abbrev hMsg : Ptr := sc (oW1 - 64)
 
 /-- `y[r]`, from its output, and its `ŷ`. -/
 def aheadR (r : Nat) : Prog isa :=
-  .seq (bitUnpackAt P (.rbx, (r8P p).2 + Sample.Ahead4.offOf p.ℓ r) (zLen p) (p.γ₁ - 1) p.γ₁ (yP p r)) (yhR P p r)
+  .seq (bitUnpackAt P (.rbx, (r8P p).2 + 680 * (r + 1)) (zLen p) (p.γ₁ - 1) p.γ₁ (yP p r)) (yhR P p r)
 
 /-- `μ` to the message, and the masks of the first attempt. -/
 def aheadInit : Prog isa :=
   .seq (copy hMsg (.r12, 0) 64) (.seq (.block (setQ (sc oKN) 0)) (aheadAt P p.ℓ hMsg (r8P p)))
 
-/-- Where the message of ML-DSA-44's commitment hash, of 832 bytes, ends. -/
-abbrev padP (i : Nat) : Ptr := sc (oW1 + 768 + i)
+/-- The length of the commitment hash's message. -/
+abbrev hLen : Nat := 64 + p.k * w1Len p
 
-/-- SHAKE256's padding of that message, to seven blocks of 136 bytes. -/
+/-- How many bytes SHAKE256's padding adds to it. -/
+abbrev padLen : Nat := 136 - hLen p % 136
+
+/-- Where that message ends. -/
+abbrev padP (i : Nat) : Ptr := sc (oW1 + p.k * w1Len p + i)
+
+/-- SHAKE256's padding of that message. -/
 def hashPad : List Instr :=
-  setQ (padP 0) 0x1f ++ (Impl.MlKem.X86_64.loadImm .rax 0 ::
-    (List.range 14).flatMap fun r => ([.store (at_ .rbx (oW1 + 768 + 8 * (r + 1))) .rax] : List Instr)) ++ setB (padP 119) 0x80
+  setQ (padP p 0) 0x1f ++ (Impl.MlKem.X86_64.loadImm .rax 0 ::
+    (List.range (padLen p / 8 - 1)).flatMap fun r => ([.store (at_ .rbx (oW1 + p.k * w1Len p + 8 * (r + 1))) .rax] : List Instr)) ++
+    setB (padP p (padLen p - 1)) 0x80
 
 /-- `c̃`, and the output for the masks of the next attempt. -/
 def aheadHash : Prog isa :=
   .seq (.block [.mov .rax (.mem (at_ .rbx oKAP)), .alu .add .rax (.imm (BitVec.ofNat 32 p.ℓ)), .store (at_ .rbx oKN) .rax])
-    (bif p.ℓ == 4 then .seq (.block hashPad) (.seq (aheadAt P p.ℓ hMsg (r8P p)) (ksqz P 136 (sc oCT) (cLen p)))
-    else .seq (aheadAt P p.ℓ hMsg (r8P p))
-      (.seq (kabs P (sc (oW1 + 616)) (p.k * w1Len p - 616) 136 0)
-        (.seq (kpad P 136 ((64 + p.k * w1Len p) % 136) 0x1f) (ksqz P 136 (sc oCT) (cLen p)))))
+    (.seq (.block (hashPad p)) (.seq (aheadAt P p.ℓ hMsg (r8P p)) (ksqz P 136 (sc oCT) (cLen p))))
 
 /-- `y`, `ŷ`, `w`, `w₁` and `c̃ = H(μ ‖ w1Encode(w₁), λ/4)` to `CT`. -/
 def commit : Prog isa :=

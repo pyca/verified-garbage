@@ -520,7 +520,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov rcx, rbx
 	add rcx, 0
 	mov r8, rbx
-	add r8, 60736
+	add r8, 61824
 	mov r11, QWORD PTR [rsp+64]
 	call r11
 223:
@@ -680,7 +680,7 @@ vg_mldsa44_sign_with_cache_body:
 	jmp 227f
 226:
 	mov rdi, rbx
-	add rdi, 56248
+	add rdi, 55976
 	mov esi, 576
 	mov edx, 131071
 	mov ecx, 131072
@@ -707,7 +707,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+8]
 	call r11
 	mov rdi, rbx
-	add rdi, 55296
+	add rdi, 56656
 	mov esi, 576
 	mov edx, 131071
 	mov ecx, 131072
@@ -734,7 +734,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+8]
 	call r11
 	mov rdi, rbx
-	add rdi, 57472
+	add rdi, 57336
 	mov esi, 576
 	mov edx, 131071
 	mov ecx, 131072
@@ -761,7 +761,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+8]
 	call r11
 	mov rdi, rbx
-	add rdi, 58288
+	add rdi, 58016
 	mov esi, 576
 	mov edx, 131071
 	mov ecx, 131072
@@ -980,7 +980,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov rcx, rbx
 	add rcx, 0
 	mov r8, rbx
-	add r8, 60736
+	add r8, 61824
 	mov r11, QWORD PTR [rsp+64]
 	call r11
 	mov rdi, rbx

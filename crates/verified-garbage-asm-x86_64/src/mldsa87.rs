@@ -2056,5 +2056,9 @@ pub(crate) mod vg_mldsa_dot8_avx512;
 pub(crate) mod vg_mldsa_expand_mask_poly8;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_expand_mask_poly8_avx2.rs"]
-pub(crate) mod vg_mldsa_expand_mask_poly8_avx2;
+#[path = "internal/vg_mldsa_masks_ahead7_avx2.rs"]
+pub(crate) mod vg_mldsa_masks_ahead7_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_masks_ahead7_avx512.rs"]
+pub(crate) mod vg_mldsa_masks_ahead7_avx512;

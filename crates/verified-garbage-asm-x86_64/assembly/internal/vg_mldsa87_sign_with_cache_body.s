@@ -916,7 +916,7 @@ vg_mldsa87_sign_with_cache_body:
 	mov rcx, rbx
 	add rcx, 0
 	mov r8, rbx
-	add r8, 127296
+	add r8, 128384
 	mov r11, QWORD PTR [rsp+64]
 	call r11
 231:
@@ -1639,6 +1639,27 @@ vg_mldsa87_sign_with_cache_body:
 	mov rax, QWORD PTR [rbx+896]
 	add rax, 7
 	mov QWORD PTR [rbx+1024], rax
+	mov eax, 31
+	mov QWORD PTR [rbx+3072], rax
+	xor eax, eax
+	mov QWORD PTR [rbx+3080], rax
+	mov QWORD PTR [rbx+3088], rax
+	mov QWORD PTR [rbx+3096], rax
+	mov QWORD PTR [rbx+3104], rax
+	mov QWORD PTR [rbx+3112], rax
+	mov QWORD PTR [rbx+3120], rax
+	mov QWORD PTR [rbx+3128], rax
+	mov QWORD PTR [rbx+3136], rax
+	mov QWORD PTR [rbx+3144], rax
+	mov QWORD PTR [rbx+3152], rax
+	mov QWORD PTR [rbx+3160], rax
+	mov QWORD PTR [rbx+3168], rax
+	mov QWORD PTR [rbx+3176], rax
+	mov QWORD PTR [rbx+3184], rax
+	mov QWORD PTR [rbx+3192], rax
+	mov QWORD PTR [rbx+3200], rax
+	mov eax, 128
+	mov BYTE PTR [rbx+3207], al
 	mov rdi, rbx
 	add rdi, 960
 	mov rsi, rbx
@@ -1648,28 +1669,8 @@ vg_mldsa87_sign_with_cache_body:
 	mov rcx, rbx
 	add rcx, 0
 	mov r8, rbx
-	add r8, 127296
+	add r8, 128384
 	mov r11, QWORD PTR [rsp+64]
-	call r11
-	mov rdi, rbx
-	add rdi, 0
-	mov esi, 136
-	xor edx, edx
-	mov rcx, rbx
-	add rcx, 2664
-	mov r8d, 408
-	mov r9, rbx
-	add r9, 200
-	mov r11, QWORD PTR [rsp+128]
-	call r11
-	mov rdi, rbx
-	add rdi, 0
-	mov esi, 136
-	xor edx, edx
-	mov ecx, 31
-	mov r8, rbx
-	add r8, 200
-	mov r11, QWORD PTR [rsp+136]
 	call r11
 	mov rdi, rbx
 	add rdi, 0

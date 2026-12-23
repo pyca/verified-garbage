@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.PhaseDCT
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
-import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.BlockTr
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.BlockTr
 import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Blocks
 import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
@@ -42,6 +42,7 @@ open VG.Proof.MlKem.X86_64 (Keep Keep.gpr WP.keep)
 open VG.Proof.MlDsa.Sign
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
+open VG.Impl.MlDsa.X86_64.Sample.Lanes (schedOf)
 
 /-- `ExpandA` after `e` entries, with `ρ` in each seed of `RS8`. -/
 structure IA8 (p : Params) (D : Nat) (SL : List String) (σ : State) (e : Nat) (s : State) : Prop where
@@ -413,6 +414,7 @@ open VG.Proof.MlKem.X86_64 (Keep Keep.gpr WP.keep)
 open VG.Proof.MlDsa.Sign
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
+open VG.Impl.MlDsa.X86_64.Sample.Lanes (schedOf)
 
 section
 variable (p : Params)
@@ -459,7 +461,7 @@ structure IL0 (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (
   rej : RejT p σ t
 
 /-- The output that `aheadR` reads `y[r]` from. -/
-abbrev ahP (p : Params) (r : Nat) : Ptr := (.rbx, (r8P p).2 + Impl.MlDsa.X86_64.Sample.Ahead4.offOf p.ℓ r)
+abbrev ahP (p : Params) (r : Nat) : Ptr := (.rbx, (r8P p).2 + 680 * (r + 1))
 
 /-- The last polynomials of `y` of iteration `t` and the others `refill` samples with it. -/
 abbrev KpT (p : Params) (σ : State) (t : Nat) (s : State) : Prop :=
@@ -1142,15 +1144,15 @@ theorem aheadY_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ :
       rw [Nat.zero_add] at hs; exact ⟨hs.1.l, hs.1.y, hs.1.yh⟩
 
 /-- What the call writes. -/
-abbrev ahW (p : Params) : List (Ptr × Nat) := [(r8P p, 5440), (sc 0, 200), (((r8P p).1, (r8P p).2 + 5440), 2368)]
+abbrev ahW (p : Params) : List (Ptr × Nat) := [(r8P p, 6528), (sc 0, 200), (((r8P p).1, (r8P p).2 + 6528), 3968)]
 
 /-- What the call needs of the layout. -/
 def ahcChk (p : Params) : Bool :=
-  aheadChk (sgB p) (sgW p) (Impl.MlDsa.X86_64.Sample.Ahead4.lenOf p.ℓ) hMsg (r8P p) && keepB (sgB p) (ahW p) hMsg 64 && decide (p.ℓ ≤ Sample.Ahead4.cntOf p.ℓ) && decide (zLen p ≤ 680) &&
+  aheadChk (sgB p) (sgW p) (136 * (schedOf p.ℓ).blocks) hMsg (r8P p) && keepB (sgB p) (ahW p) hMsg 64 && decide (p.ℓ ≤ (schedOf p.ℓ).masks) && decide (zLen p ≤ 680) &&
     decide (p.ℓ * 814 + 7 ≤ 2 ^ 16)
 
 theorem ahcChk_spec {p : Params} (hc : ahcChk p = true) :
-    aheadChk (sgB p) (sgW p) (Impl.MlDsa.X86_64.Sample.Ahead4.lenOf p.ℓ) hMsg (r8P p) = true ∧ keepB (sgB p) (ahW p) hMsg 64 = true ∧ p.ℓ ≤ Sample.Ahead4.cntOf p.ℓ ∧ zLen p ≤ 680 ∧
+    aheadChk (sgB p) (sgW p) (136 * (schedOf p.ℓ).blocks) hMsg (r8P p) = true ∧ keepB (sgB p) (ahW p) hMsg 64 = true ∧ p.ℓ ≤ (schedOf p.ℓ).masks ∧ zLen p ≤ 680 ∧
       p.ℓ * 814 + 7 ≤ 2 ^ 16 := by
   simpa only [ahcChk, Bool.and_eq_true, decide_eq_true_eq, and_assoc] using hc
 
@@ -1161,20 +1163,20 @@ theorem ahKN {p : Params} (hc : ahcChk p = true) {t : Nat} (ht : t ≤ 814) {x :
   have : x.toNat = p.ℓ * t := by rw [h, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [h1, h2])]
   exact ⟨this, by omega_using [this, h1, h2]⟩
 
-/-- The call: the output for the masks of attempt `t`, whose `κ` is at `KN`, and the hash of the message's
-first `lenOf ℓ` bytes. -/
+/-- The call: the output for the masks of attempt `t`, whose `κ` is at `KN`, and the hash of the padded
+message. -/
 theorem ahead_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
     (ha : (P.ahead p.ℓ).isSome = true) (hc : ahcChk p = true) {σ s : State} {t : Nat} (ht : t ≤ 814)
     (L : Lay D SL (sgR p) (sgW p) s) (hr : bytesAt s.mem (pa s (sc oMS)) 64 = rppOf p σ)
     (hm : bytesAt s.mem (pa s hMsg) 64 = muOf σ) (hk : s.mem.readW (pa s (sc oKN)) 64 = BitVec.ofNat 64 (p.ℓ * t)) :
     WP isa (aheadAt P p.ℓ hMsg (r8P p)) s fun s' => PPostB D s s' (ahW p) ∧ AhT p σ t s' ∧
-      VG.Spec.Sha3.stateAt s'.mem (pa s (sc 0)) = VG.Spec.Sha3.absorb 136 (bytesAt s.mem (pa s hMsg) (Impl.MlDsa.X86_64.Sample.Ahead4.lenOf p.ℓ)) := by
+      VG.Spec.Sha3.stateAt s'.mem (pa s (sc 0)) = VG.Spec.Sha3.absorb 136 (bytesAt s.mem (pa s hMsg) (136 * (schedOf p.ℓ).blocks)) := by
   obtain ⟨c1, c2, h7, hz, _⟩ := ahcChk_spec hc
   obtain ⟨c, e⟩ := Option.isSome_iff_exists.mp ha
   obtain ⟨k1, k2⟩ := ahKN hc ht hk
   refine WP.mono (aheadCall_ok hP e (fun hv => (hd.1 hv).2) L c1 k2) fun s' ⟨hP1, _, ho, hS⟩ =>
     ⟨hP1, ⟨(L.keepBytes hP1 c2).trans hm, fun r hr' => ?_⟩, hS⟩
-  rw [hP1.pa (show Reg.rbx ∈ bases by decide), ← pa_sc_add s (oP _) (Impl.MlDsa.X86_64.Sample.Ahead4.offOf p.ℓ r)]
+  rw [hP1.pa (show Reg.rbx ∈ bases by decide), ← pa_sc_add s (oP _) (680 * (r + 1))]
   refine bytesAt_H fun q hq => ?_
   rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
   refine (ho r (by omega_using [hr', h7]) q (by omega_using [hq, hz])).trans ?_
@@ -1285,25 +1287,16 @@ structure IC (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s
   /-- The output for the masks of the next attempt. -/
   nx : aheadSL SL = true → AhT p σ (t + 1) s
 
-/-- The rest of the message of the commitment hash, after the 680 bytes that `vg_mldsa_masks_ahead` absorbs. -/
-abbrev hRest (p : Params) : Nat := p.k * w1Len p - 616
-
-/-- What the sponge's calls after `vg_mldsa_masks_ahead` write. -/
-abbrev kW : List (Ptr × Nat) := [(sc 0, 200), (sc 200, 640)]
+/-- What the last squeeze writes. -/
 abbrev kSW (p : Params) : List (Ptr × Nat) := [(sc 0, 200), (sc oCT, cLen p), (sc 200, 640)]
 
-/-! ### The padding of ML-DSA-44's message -/
+/-! ### The padding of the message -/
 
-/-- The bytes of `hashPad`. -/
-abbrev padB (j : Nat) : Byte := if j = 0 then 0x1f else if j = 119 then 0x80 else 0
-
-theorem padB_eq (m : List Byte) (h : m.length = 832) :
-    m ++ (List.range 120).map padB = VG.Spec.Sha3.pad 136 (BitVec.ofNat 8 0x1f) m := by
-  rw [VG.Spec.Sha3.pad, h]
-  exact congrArg _ (by decide)
+/-- The bytes of `hashPad`, `n` of them. -/
+abbrev padB (n j : Nat) : Byte := if j = 0 then 0x1f else if j = n - 1 then 0x80 else 0
 
 /-- An 8-byte store at `a + 8 r`. -/
-theorem store8r {m : Mem} {a : Addr} {r : Nat} (hr : r < 15) {v : BitVec 64} {f : Nat → Byte}
+theorem store8r {m : Mem} {a : Addr} {r : Nat} (hr : r < 17) {v : BitVec 64} {f : Nat → Byte}
     (h : ∀ j < 8 * r, m (a + BitVec.ofNat 64 j) = f j) (hv : ∀ k < 8, v.extractLsb' (8 * k) 8 = f (8 * r + k)) :
     ∀ j < 8 * (r + 1), (m.writeW (a + BitVec.ofNat 64 (8 * r)) v) (a + BitVec.ofNat 64 j) = f j := fun j hj => by
   by_cases hd : j < 8 * r
@@ -1328,82 +1321,98 @@ theorem zeroRax_ok (s : State) :
   exact WP.keep [.rax] (by xrun [BitVec.xor_self]) (by rfl)
 
 /-- After the first word and `r` zero words of `hashPad`. -/
-structure HP (s : State) (r : Nat) (s' : State) : Prop where
+structure HP (p : Params) (n : Nat) (s : State) (r : Nat) (s' : State) : Prop where
   k : Keep [.rax] s s'
-  f : Frame [⟨pa s (padP 0), 120⟩] s.mem s'.mem
-  b : ∀ j < 8 * (r + 1), s'.mem (pa s (padP 0) + BitVec.ofNat 64 j) = if j = 0 then 0x1f else 0
+  f : Frame [⟨pa s (padP p 0), n⟩] s.mem s'.mem
+  b : ∀ j < 8 * (r + 1), s'.mem (pa s (padP p 0) + BitVec.ofNat 64 j) = if j = 0 then 0x1f else 0
 
-theorem padP_pa {s s' : State} (h : s'.gpr .rbx = s.gpr .rbx) (o : Nat) :
-    pa s' (padP o) = pa s (padP 0) + BitVec.ofNat 64 o := by
+theorem padP_pa {p : Params} {s s' : State} (h : s'.gpr .rbx = s.gpr .rbx) (o : Nat) :
+    pa s' (padP p o) = pa s (padP p 0) + BitVec.ofNat 64 o := by
   rw [pa_sc_add]; exact congrArg (· + _) h
 
-theorem hashPad_ok {D : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay D SL rbs wbs s) (hc : inB wbs (padP 0) 120 = true) :
-    WP isa (.block hashPad) s fun s' => PPostB D s s' [(padP 0, 120)] ∧
-      bytesAt s'.mem (pa s (padP 0)) 120 = (List.range 120).map padB := by
+theorem hashPad_ok {p : Params} {D : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay D SL rbs wbs s)
+    (hc : inB wbs (padP p 0) (padLen p) = true) (h8 : padLen p % 8 = 0) (h16 : 16 ≤ padLen p) :
+    WP isa (.block (hashPad p)) s fun s' => PPostB D s s' [(padP p 0, padLen p)] ∧
+      bytesAt s'.mem (pa s (padP p 0)) (padLen p) = (List.range (padLen p)).map (padB (padLen p)) := by
   have hw := L.iW hc
-  have hin : ∀ {t : State} (o n : Nat), t.wr = s.wr → o + n ≤ 120 → InRegions t.wr (pa s (padP 0) + BitVec.ofNat 64 o) n :=
-    fun _ _ ht h => ht ▸ inRegions_off hw h (by decide)
-  have hct : ∀ (o n : Nat), o + n ≤ 120 → (⟨pa s (padP 0), 120⟩ : Region).Contains (pa s (padP 0) + BitVec.ofNat 64 o) n :=
-    fun _ _ h => contains_offset' h (by decide)
-  refine WP.mono_syms (Q := fun s' => Keep [.rax] s s' ∧ Frame [⟨pa s (padP 0), 120⟩] s.mem s'.mem ∧
-    ∀ j < 120, s'.mem (pa s (padP 0) + BitVec.ofNat 64 j) = padB j) ?_ fun s' ⟨k, hf, hb⟩ hy =>
-      ⟨(postB_of_keep (D := D) k (by decide) hf hy (L.cW hc)).1, List.map_congr_left fun j hj => hb j (List.mem_range.mp hj)⟩
+  have hn : padLen p ≤ 136 := Nat.sub_le _ _
   unfold hashPad
+  generalize padLen p = n at *
+  have hin : ∀ {t : State} (o l : Nat), t.wr = s.wr → o + l ≤ n → InRegions t.wr (pa s (padP p 0) + BitVec.ofNat 64 o) l :=
+    fun _ _ ht h => ht ▸ inRegions_off hw h (by omega_using [hn])
+  have hct : ∀ (o l : Nat), o + l ≤ n → (⟨pa s (padP p 0), n⟩ : Region).Contains (pa s (padP p 0) + BitVec.ofNat 64 o) l :=
+    fun _ _ h => contains_offset' h (by omega_using [hn])
+  refine WP.mono_syms (Q := fun s' => Keep [.rax] s s' ∧ Frame [⟨pa s (padP p 0), n⟩] s.mem s'.mem ∧
+    ∀ j < n, s'.mem (pa s (padP p 0) + BitVec.ofNat 64 j) = padB n j) ?_ fun s' ⟨k, hf, hb⟩ hy =>
+      ⟨(postB_of_keep (D := D) k (by decide) hf hy (L.cW hc)).1, List.map_congr_left fun j hj => hb j (List.mem_range.mp hj)⟩
   rw [WP.block_append_iff, WP.block_append_iff]
-  have e0 := padP_pa (s := s) (s' := s) rfl 0
-  refine WP.mono (setQ_ok (padP 0) 0x1f (by decide) (by decide) s (by rw [e0]; exact hin 0 8 rfl (by decide)))
+  have e0 := padP_pa (p := p) (s := s) (s' := s) rfl 0
+  refine WP.mono (setQ_ok (padP p 0) 0x1f (show Reg.rbx ≠ .rax by decide) (by decide) s (by rw [e0]; exact hin 0 8 rfl (by omega_using [h16])))
     fun s1 ⟨hm1, k1⟩ => ?_
   rw [e0] at hm1
-  have hb1 := store8r (m := s.mem) (a := pa s (padP 0)) (r := 0) (v := BitVec.ofNat 64 0x1f)
+  have hb1 := store8r (m := s.mem) (a := pa s (padP p 0)) (r := 0) (v := BitVec.ofNat 64 0x1f)
     (f := fun j => if j = 0 then (0x1f : Byte) else 0) (by decide) (fun _ h => absurd h (Nat.not_lt_zero _)) word0
-  have H1 : HP s 0 s1 := ⟨k1, by rw [hm1]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (hct 0 8 (by decide)),
+  have H1 : HP p n s 0 s1 := ⟨k1, by rw [hm1]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (hct 0 8 (by omega_using [h16])),
     by rw [hm1]; exact hb1⟩
   rw [← List.singleton_append, WP.block_append_iff]
   refine WP.mono (zeroRax_ok s1) fun s2 ⟨⟨hm2, h0⟩, k2⟩ => ?_
-  have H2 : HP s 0 s2 := ⟨(k1.trans k2).mono (by decide), hm2 ▸ H1.f, hm2 ▸ H1.b⟩
-  refine WP.mono (wp_range_flatMap (M := isa) (N := 14) (fun r t => HP s r t ∧ t.gpr .rax = 0) (fun r t hr ⟨H, hz⟩ => ?_)
-    14 (Nat.le_refl _) s2 ⟨H2, h0⟩) fun s3 ⟨H3, _⟩ => ?_
-  · have e := padP_pa (H.k.gpr (show Reg.rbx ∉ _ by decide)) (8 * (r + 1))
-    refine WP.mono (storeRax_ok (padP (8 * (r + 1))) t (by rw [e]; exact hin _ 8 H.k.2.2 (by omega_using [hr])))
+  have H2 : HP p n s 0 s2 := ⟨(k1.trans k2).mono (by decide), hm2 ▸ H1.f, hm2 ▸ H1.b⟩
+  refine WP.mono (wp_range_flatMap (M := isa) (N := n / 8 - 1) (fun r t => HP p n s r t ∧ t.gpr .rax = 0) (fun r t hr ⟨H, hz⟩ => ?_)
+    (n / 8 - 1) (Nat.le_refl _) s2 ⟨H2, h0⟩) fun s3 ⟨H3, _⟩ => ?_
+  · have e := padP_pa (p := p) (H.k.gpr (show Reg.rbx ∉ _ by decide)) (8 * (r + 1))
+    refine WP.mono (storeRax_ok (padP p (8 * (r + 1))) t (by rw [e]; exact hin _ 8 H.k.2.2 (by omega_using [hr, h8])))
       fun t' ⟨hm, k⟩ => ⟨⟨(H.k.trans k).mono (by decide), ?_, ?_⟩, (k.gpr (by decide)).trans hz⟩
-    · rw [hm, e]; exact H.f.writeW (List.mem_singleton_self _) _ (hct _ 8 (by omega_using [hr]))
+    · rw [hm, e]; exact H.f.writeW (List.mem_singleton_self _) _ (hct _ 8 (by omega_using [hr, h8]))
     · rw [hm, e, hz]
-      refine store8r (f := fun j => if j = 0 then (0x1f : Byte) else 0) (by omega_using [hr]) H.b fun k hk => ?_
+      refine store8r (f := fun j => if j = 0 then (0x1f : Byte) else 0) (by omega_using [hr, hn]) H.b fun k hk => ?_
       rw [ite_eq_right (by omega_using [])]
       exact BitVec.extractLsb'_zero
-  · have e := padP_pa (H3.k.gpr (show Reg.rbx ∉ _ by decide)) 119
-    refine WP.mono (VG.Proof.MlKem.X86_64.setB_ok (padP 119) 0x80 (by decide) (by decide) s3
-      (by show InRegions s3.wr (pa s3 (padP 119)) 1; rw [e]; exact hin 119 1 H3.k.2.2 (by decide)))
+  · have e := padP_pa (p := p) (H3.k.gpr (show Reg.rbx ∉ _ by decide)) (n - 1)
+    refine WP.mono (VG.Proof.MlKem.X86_64.setB_ok (padP p (n - 1)) 0x80 (show Reg.rbx ≠ .rax by decide) (by decide) s3
+      (by show InRegions s3.wr (pa s3 (padP p (n - 1))) 1; rw [e]; exact hin (n - 1) 1 H3.k.2.2 (by omega_using [h16])))
       fun s4 ⟨hm0, k⟩ => ?_
-    have hm : s4.mem = s3.mem.writeW (pa s3 (padP 119)) (BitVec.ofNat 8 0x80) := hm0
+    have hm : s4.mem = s3.mem.writeW (pa s3 (padP p (n - 1))) (BitVec.ofNat 8 0x80) := hm0
     refine ⟨(H3.k.trans k).mono (by decide), ?_, fun j hj => ?_⟩
-    · rw [hm, e]; exact H3.f.writeW (List.mem_singleton_self _) _ (hct _ 1 (by decide))
+    · rw [hm, e]; exact H3.f.writeW (List.mem_singleton_self _) _ (hct _ 1 (by omega_using [h16]))
     · rw [hm, e, VG.Proof.MlKem.writeW8_apply]
-      by_cases h119 : j = 119
-      · subst h119; rw [ite_eq_left rfl]; rfl
-      · rw [ite_eq_right (VG.Offset.add_ofNat_ne _ (by omega_using [hj]) (by decide) h119), H3.b j hj]
-        simp only [padB, ite_eq_right h119]
+      by_cases hl : j = n - 1
+      · subst hl; rw [ite_eq_left rfl, padB, ite_eq_right (by omega_using [h16]), ite_eq_left rfl]; rfl
+      · rw [ite_eq_right (VG.Offset.add_ofNat_ne _ (by omega_using [hj, hn]) (by omega_using [hn]) hl), H3.b j (by omega_using [hj, h8, h16])]
+        simp only [padB, ite_eq_right hl]
 
-/-- What `aheadHash` needs of the layout for ML-DSA-44, besides `ahhChk`. -/
-def ahpChk (p : Params) : Bool :=
-  inB (sgW p) (padP 0) 120 && icwChk p [(padP 0, 120)] p.k && keepB (sgB p) [(padP 0, 120)] hMsg 832 &&
-    keepB (sgB p) [(padP 0, 120)] (sc oKN) 8 && decide (680 + hRest p = 832)
+/-- A piece that writes `ws` keeps `ICw` in a variant that samples masks ahead, which keeps no polynomials of `y` for
+later iterations (`KpT`): the call writes over their place. -/
+def icwaChk (p : Params) (ws : List (Ptr × Nat)) (i : Nat) : Bool :=
+  il0Chk p ws && keepB (sgB p) ws hMsg 64 && famChk (sgB p) ws (yBase p) p.ℓ && famChk (sgB p) ws (yhBase p) p.ℓ &&
+    famChk (sgB p) ws (wBase p) i
+
+theorem ICw.stepA {p : Params} {D : Nat} {σ s s' : State} {t i : Nat} (hy : aheadSL SL = true) (h : ICw p D SL σ t i s)
+    {ws : List (Ptr × Nat)} (hP : PPostB D s s' ws) (hc : icwaChk p ws i = true) : ICw p D SL σ t i s' := by
+  simp only [icwaChk, Bool.and_eq_true] at hc
+  obtain ⟨⟨⟨⟨c1, c2⟩, c3⟩, c4⟩, c5⟩ := hc
+  have L := h.l.st.lay
+  exact ⟨⟨h.l.toIL0.step hP c1, fun hn => absurd (hy.symm.trans hn) (by decide), fun h' => (L.keepBytes hP c2).trans (h.l.mu h')⟩,
+    Fam.keep L hP c3 h.y, Fam.keep L hP c4 h.yh, Fam.keep L hP c5 h.w⟩
 
 /-- What `aheadHash` needs of the layout. -/
 def ahhChk (p : Params) : Bool :=
-  (p.ℓ != 4 || ahpChk p) && ahcChk p && inB (sgB p) (sc oKAP) 8 && inB (sgW p) (sc oKN) 8 && icwChk p [(sc oKN, 8)] p.k && icwChk p (ahW p) p.k &&
-    icwChk p kW p.k && icwChk p (kSW p) p.k && keepB (sgB p) [(sc oKN, 8)] hMsg (680 + hRest p) &&
-    keepB (sgB p) (ahW p) hMsg (680 + hRest p) && ahChk p kW && ahChk p (kSW p) && kChk (sgB p) (sgW p) &&
-    kabsChk (sgB p) (sc (oW1 + 616)) (hRest p) && ksqzChk (sgB p) (sgW p) (sc oCT) (cLen p) &&
-    decide (680 + hRest p = 64 + p.k * w1Len p) && decide (p.ℓ < 2 ^ 31)
+  ahcChk p && inB (sgB p) (sc oKAP) 8 && inB (sgW p) (sc oKN) 8 && icwChk p [(sc oKN, 8)] p.k && icwaChk p (ahW p) p.k &&
+    icwChk p (kSW p) p.k && keepB (sgB p) [(sc oKN, 8)] hMsg (hLen p) && ahChk p (kSW p) && kChk (sgB p) (sgW p) &&
+    ksqzChk (sgB p) (sgW p) (sc oCT) (cLen p) && decide (p.ℓ < 2 ^ 31) && inB (sgW p) (padP p 0) (padLen p) &&
+    icwChk p [(padP p 0, padLen p)] p.k && keepB (sgB p) [(padP p 0, padLen p)] hMsg (hLen p) &&
+    keepB (sgB p) [(padP p 0, padLen p)] (sc oKN) 8 && decide (136 * (schedOf p.ℓ).blocks = hLen p + padLen p) &&
+    decide (padLen p % 8 = 0) && decide (16 ≤ padLen p) &&
+    decide ((List.range (padLen p)).map (padB (padLen p)) = VG.Spec.Sha3.padding 136 (BitVec.ofNat 8 0x1f) (hLen p)) && blockOk [.rbx] (hashPad p)
 
 theorem ahhChk_spec {p : Params} (hc : ahhChk p = true) :
-    (p.ℓ != 4 || ahpChk p) = true ∧ ahcChk p = true ∧ inB (sgB p) (sc oKAP) 8 = true ∧ inB (sgW p) (sc oKN) 8 = true ∧
-      icwChk p [(sc oKN, 8)] p.k = true ∧ icwChk p (ahW p) p.k = true ∧ icwChk p kW p.k = true ∧
-      icwChk p (kSW p) p.k = true ∧ keepB (sgB p) [(sc oKN, 8)] hMsg (680 + hRest p) = true ∧
-      keepB (sgB p) (ahW p) hMsg (680 + hRest p) = true ∧ ahChk p kW = true ∧ ahChk p (kSW p) = true ∧
-      kChk (sgB p) (sgW p) = true ∧ kabsChk (sgB p) (sc (oW1 + 616)) (hRest p) = true ∧
-      ksqzChk (sgB p) (sgW p) (sc oCT) (cLen p) = true ∧ 680 + hRest p = 64 + p.k * w1Len p ∧ p.ℓ < 2 ^ 31 := by
+    ahcChk p = true ∧ inB (sgB p) (sc oKAP) 8 = true ∧ inB (sgW p) (sc oKN) 8 = true ∧
+      icwChk p [(sc oKN, 8)] p.k = true ∧ icwaChk p (ahW p) p.k = true ∧ icwChk p (kSW p) p.k = true ∧
+      keepB (sgB p) [(sc oKN, 8)] hMsg (hLen p) = true ∧ ahChk p (kSW p) = true ∧ kChk (sgB p) (sgW p) = true ∧
+      ksqzChk (sgB p) (sgW p) (sc oCT) (cLen p) = true ∧ p.ℓ < 2 ^ 31 ∧ inB (sgW p) (padP p 0) (padLen p) = true ∧
+      icwChk p [(padP p 0, padLen p)] p.k = true ∧ keepB (sgB p) [(padP p 0, padLen p)] hMsg (hLen p) = true ∧
+      keepB (sgB p) [(padP p 0, padLen p)] (sc oKN) 8 = true ∧ 136 * (schedOf p.ℓ).blocks = hLen p + padLen p ∧
+      padLen p % 8 = 0 ∧ 16 ≤ padLen p ∧
+      (List.range (padLen p)).map (padB (padLen p)) = VG.Spec.Sha3.padding 136 (BitVec.ofNat 8 0x1f) (hLen p) ∧ blockOk [.rbx] (hashPad p) = true := by
   simpa only [ahhChk, Bool.and_eq_true, decide_eq_true_eq, and_assoc] using hc
 
 /-- `KN ← κ + ℓ`. -/
@@ -1422,24 +1431,13 @@ theorem setKN_ok {p : Params} {D : Nat} (hl : p.ℓ < 2 ^ 31) (h1 : inB (sgB p) 
   have hP1 : PPostB D s s1 [(sc oKN, 8)] := (postB_of_keep (D := D) k (by decide) hf hy (L.cW h2)).1
   exact ⟨hP1, by rw [hP1.pa (sc_bases _), hm]; exact Mem.readW_writeW_self64 _ _ _⟩
 
-theorem ahpChk_spec {p : Params} (hc : (p.ℓ != 4 || ahpChk p) = true) (h4 : p.ℓ = 4) :
-    inB (sgW p) (padP 0) 120 = true ∧ icwChk p [(padP 0, 120)] p.k = true ∧ keepB (sgB p) [(padP 0, 120)] hMsg 832 = true ∧
-      keepB (sgB p) [(padP 0, 120)] (sc oKN) 8 = true ∧ 680 + hRest p = 832 := by
-  rw [h4] at hc
-  simpa only [bne_self_eq_false, Bool.false_or, ahpChk, Bool.and_eq_true, decide_eq_true_eq, and_assoc] using hc
-
-theorem hMsg_split (s : State) (m : Mem) (n : Nat) :
-    bytesAt m (pa s hMsg) (680 + n) = bytesAt m (pa s hMsg) 680 ++ bytesAt m (pa s (sc (oW1 + 616))) n := by
-  rw [VG.Proof.MlKem.bytesAt_add, pa_sc_add]; rfl
-
 theorem aheadHash_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
     (ha : (P.ahead p.ℓ).isSome = true) (hy : aheadSL SL = true) (hc : ahhChk p = true) {σ : State} {t : Nat} {s : State}
     (h : ICh p D SL σ t p.k s) : WP isa (aheadHash P p) s (IC p D SL σ t) := by
-  obtain ⟨c4, ca, i1, i2, w1, w2, w3, w4, k1, k2, a3, a4, ck, cs, cq, hn, hl⟩ := ahhChk_spec hc
-  have hrate : (136 : Nat) ∈ VG.Spec.Sha3.rates := by decide
+  obtain ⟨ca, i1, i2, w1, w2, w4, k1, a4, ck, cq, hl, d1, d2, d3, d4, d5, b2, b3, b4, b5⟩ := ahhChk_spec hc
   have L := h.c.l.st.lay
-  have hmsg : bytesAt s.mem (pa s hMsg) (680 + hRest p) = muOf σ ++ w1Enc p σ (p.ℓ * t) p.k := by
-    rw [hn, VG.Proof.MlKem.bytesAt_add, pa_sc_add, h.c.l.mu hy, Nat.mul_comm p.k]
+  have hmsg : bytesAt s.mem (pa s hMsg) (hLen p) = muOf σ ++ w1Enc p σ (p.ℓ * t) p.k := by
+    rw [VG.Proof.MlKem.bytesAt_add, pa_sc_add, h.c.l.mu hy, Nat.mul_comm p.k]
     exact congrArg _ h.w1
   unfold aheadHash
   refine WP.seq (WP.mono (setKN_ok hl i1 i2 L) fun s1 ⟨hP1, hk⟩ => ?_)
@@ -1447,63 +1445,24 @@ theorem aheadHash_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h
   have L1 := I1.l.st.lay
   have m1 := (L.keepBytes hP1 k1).trans hmsg
   rw [h.c.l.kap, ofNat64_add, ← Nat.mul_succ] at hk
-  have hlen : (muOf σ ++ w1Enc p σ (p.ℓ * t) p.k).length = 64 + p.k * w1Len p := by
-    rw [← hmsg, VG.Proof.MlKem.bytesAt_length, hn]
-  have hend : ∀ m : List Byte, m = muOf σ ++ w1Enc p σ (p.ℓ * t) p.k →
-      VG.Spec.Sha3.squeezeFrom 136 (VG.Spec.Sha3.absorb 136 (VG.Spec.Sha3.pad 136 (BitVec.ofNat 8 0x1f) m)) 0 (cLen p) = CTv p σ (p.ℓ * t) := by
-    rintro _ rfl
-    refine (H_eq _ _).symm.trans ?_
-    simp only [CTv, ctF, w1Encode, List.flatMap_map]
-  by_cases h4 : p.ℓ = 4
-  · obtain ⟨d1, d2, d3, d4, d5⟩ := ahpChk_spec c4 h4
-    rw [beq_iff_eq.mpr h4, Bool.cond_true]
-    refine WP.seq (WP.mono (hashPad_ok L1 d1) fun s2 ⟨hP2, hpad⟩ => ?_)
-    have I2 := I1.step hP2 d2
-    have L2 := I2.l.st.lay
-    rw [d5] at m1
-    have m2 := (L1.keepBytes hP2 d3).trans m1
-    refine WP.seq (WP.mono (ahead_ok hP hd ha ca (show t + 1 ≤ 814 from h.c.l.t_lt) L2 I2.l.k.rpp (I2.l.mu hy)
-      ((L1.keepW hP2 d4).trans hk)) fun s3 ⟨hP3, hA3, hS⟩ => ?_)
-    have I3 := I2.step hP3 w2
-    rw [Impl.MlDsa.X86_64.Sample.Ahead4.lenOf, ite_eq_left h4, show 952 = 832 + 120 from rfl, VG.Proof.MlKem.bytesAt_add, m2,
-      pa_sc_add] at hS
-    rw [← hP2.pa (show Reg.rbx ∈ bases by decide)] at hpad
-    rw [show bytesAt s2.mem (pa s2 (sc (oW1 - 64 + 832))) 120 = _ from hpad, padB_eq _ (by rw [hlen, ← hn, d5])] at hS
-    refine WP.mono (ksqz_ok hP.kok I3.l.st.lay hP.hD ck cq hrate) fun s5 ⟨hP5, _, hb⟩ => ⟨I3.step hP5 w4, ?_, fun _ =>
-      hA3.step I3.l.st.lay hP5 a4⟩
-    rw [hP5.pa (sc_bases _), hb, hP3.pa (show Reg.rbx ∈ bases by decide), hS]
-    exact hend _ rfl
-  rw [beq_eq_false_iff_ne.mpr h4, Bool.cond_false]
-  have h680 : Impl.MlDsa.X86_64.Sample.Ahead4.lenOf p.ℓ = 680 := ite_eq_right h4
-  refine WP.seq (WP.mono (ahead_ok hP hd ha ca (show t + 1 ≤ 814 from h.c.l.t_lt) L1 I1.l.k.rpp (I1.l.mu hy) hk)
-    fun s2 ⟨hP2, hA2, hS⟩ => ?_)
-  have I2 := I1.step hP2 w2
+  have hlen : (muOf σ ++ w1Enc p σ (p.ℓ * t) p.k).length = hLen p := by
+    rw [← hmsg, VG.Proof.MlKem.bytesAt_length]
+  refine WP.seq (WP.mono (hashPad_ok L1 d1 b2 b3) fun s2 ⟨hP2, hpad⟩ => ?_)
+  have I2 := I1.step hP2 d2
   have L2 := I2.l.st.lay
-  have m2 := (L1.keepBytes hP2 k2).trans m1
-  have e0 : pa s2 (sc 0) = pa s1 (sc 0) := hP2.pa (by decide)
-  have hR : VG.Spec.Sha3.Repr s2.mem (pa s2 (sc 0)) 136 (bytesAt s2.mem (pa s2 hMsg) 680) := by
-    have e : bytesAt s2.mem (pa s2 hMsg) 680 = bytesAt s1.mem (pa s1 hMsg) 680 := by
-      have := m2.trans m1.symm
-      rw [VG.Proof.MlKem.bytesAt_add, VG.Proof.MlKem.bytesAt_add] at this
-      exact (List.append_inj this (by rw [VG.Proof.MlKem.bytesAt_length, VG.Proof.MlKem.bytesAt_length])).1
-    refine VG.Proof.Sha3.repr_iff.mpr ?_
-    rw [h680] at hS
-    rw [e, e0, hS, VG.Proof.Sha3.Rep, VG.Proof.MlKem.bytesAt_length,
-      List.drop_eq_nil_of_le (by rw [VG.Proof.MlKem.bytesAt_length]), VG.Proof.Sha3.xorBytes_nil]
-  refine WP.seq (WP.mono (kabs_ok hP.kok L2 hP.hD ck cs hrate (by decide)) fun s3 ⟨hP3, _, hR3⟩ => ?_)
-  have I3 := I2.step hP3 w3
-  have L3 := I3.l.st.lay
-  have hR3 := hR3 _ hR (by rw [VG.Proof.MlKem.bytesAt_length])
-  rw [← hMsg_split, m2, ← hP3.pa (show Reg.rbx ∈ bases by decide)] at hR3
-  refine WP.seq (WP.mono (kpad_ok hP.kok L3 hP.hD ck hrate (pos := (64 + p.k * w1Len p) % 136) (Nat.mod_lt _ (by decide))
-    (show 0x1f < 256 by decide)) fun s4 ⟨hP4, _, hS4⟩ => ?_)
-  have I4 := I3.step hP4 w3
-  have L4 := I4.l.st.lay
-  have hS4 := hS4 _ hR3 (by rw [hlen])
-  refine WP.mono (ksqz_ok hP.kok L4 hP.hD ck cq hrate) fun s5 ⟨hP5, _, hb⟩ => ⟨I4.step hP5 w4, ?_, fun _ =>
-    ((hA2.step L2 hP3 a3).step L3 hP4 a3).step L4 hP5 a4⟩
-  rw [hP5.pa (sc_bases _), hb, hP4.pa (show Reg.rbx ∈ bases by decide), hS4]
-  exact hend _ rfl
+  have m2 := (L1.keepBytes hP2 d3).trans m1
+  refine WP.seq (WP.mono (ahead_ok hP hd ha ca (show t + 1 ≤ 814 from h.c.l.t_lt) L2 I2.l.k.rpp (I2.l.mu hy)
+    ((L1.keepW hP2 d4).trans hk)) fun s3 ⟨hP3, hA3, hS⟩ => ?_)
+  have I3 := I2.stepA hy hP3 w2
+  rw [← hP2.pa (show Reg.rbx ∈ bases by decide)] at hpad
+  have e : pa s2 hMsg + BitVec.ofNat 64 (hLen p) = pa s2 (padP p 0) := by
+    rw [pa_sc_add]; exact congrArg (fun n => pa s2 (sc n)) (show oW1 - 64 + (64 + p.k * w1Len p) = oW1 + p.k * w1Len p by unfold oW1; omega_arith)
+  rw [d5, VG.Proof.MlKem.bytesAt_add, m2, e, hpad, b4, ← hlen] at hS
+  refine WP.mono (ksqz_ok hP.kok I3.l.st.lay hP.hD ck cq (by decide)) fun s5 ⟨hP5, _, hb⟩ => ⟨I3.step hP5 w4, ?_, fun _ =>
+    hA3.step I3.l.st.lay hP5 a4⟩
+  rw [hP5.pa (sc_bases _), hb, hP3.pa (show Reg.rbx ∈ bases by decide), hS]
+  refine (H_eq _ _).symm.trans ?_
+  simp only [CTv, ctF, w1Encode, List.flatMap_map]
 
 /-- What the commitment needs of the layout. -/
 def cChk (p : Params) : Bool :=
@@ -1627,6 +1586,7 @@ open VG.Proof.MlKem.X86_64 (Keep Keep.gpr WP.keep)
 open VG.Proof.MlDsa.Sign
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
+open VG.Impl.MlDsa.X86_64.Sample.Lanes (schedOf)
 
 section
 variable {p : Params} {D : Nat} {SL : List String}
@@ -1933,8 +1893,7 @@ theorem ahead_okL {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd :
 theorem aheadHash_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
     (ha : (P.ahead p.ℓ).isSome = true) (hy : aheadSL SL = true) (hc : ahhChk p = true) {E : State → State → Prop} {t : Nat} :
     RelCT isa (RS p D SL E fun σ s => ICh p D SL σ t p.k s) (aheadHash P p) (RS p D SL E fun σ s => IC p D SL σ t s) := by
-  obtain ⟨c4, ca, i1, i2, w1, w2, w3, w4, k1, k2, a3, a4, ck, cs, cq, hn, hl⟩ := ahhChk_spec hc
-  have hrate : (136 : Nat) ∈ VG.Spec.Sha3.rates := by decide
+  obtain ⟨ca, i1, i2, w1, w2, w4, k1, a4, ck, cq, hl, d1, d2, d3, d4, d5, b2, b3, b4, b5⟩ := ahhChk_spec hc
   refine liftL (T := fun s => s.mem.readW (pa s (sc oKAP)) 64 = BitVec.ofNat 64 (p.ℓ * t) ∧ t < 814)
     (fun σ s h => ⟨h.c.l.st, h.c.l.kap, h.c.l.t_lt⟩) (fun _ _ _ h => aheadHash_ok hP hd ha hy hc h) ?_
   unfold aheadHash
@@ -1942,21 +1901,10 @@ theorem aheadHash_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h
     (block_tr rfl fun x y h => lrel_rbx h.1) (fun x L ⟨h1, h2⟩ => WP.mono (setKN_ok hl i1 i2 L) fun x' ⟨hP1, hk⟩ => ?_) ?_
   · rw [h1, ofNat64_add, ← Nat.mul_succ] at hk
     exact ⟨⟨_, hP1⟩, (ahKN ca (show t + 1 ≤ 814 from h2) hk).2⟩
-  by_cases h4 : p.ℓ = 4
-  · obtain ⟨d1, d2, d3, d4, d5⟩ := ahpChk_spec c4 h4
-    rw [beq_iff_eq.mpr h4, Bool.cond_true]
-    refine seqL (J := fun s => (s.mem.readW (pa s (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) (block_tr (by decide) fun x y h => lrel_rbx h.1)
-      (fun x L h => WP.mono (hashPad_ok L d1) fun x' ⟨hP1, _⟩ => ⟨⟨_, hP1⟩, by rw [L.keepW hP1 d4]; exact h⟩) ?_
-    refine seqL (J := fun _ => True) (ahead_tr hP hd ha ca) (fun x L h => ahead_okL hP hd ha ca L h) ?_
-    exact RelCT.mono (ksqz_tr hP.kok hP.hD ck cq hrate) (fun _ _ h => h.1) fun _ _ h => h
-  rw [beq_eq_false_iff_ne.mpr h4, Bool.cond_false]
+  refine seqL (J := fun s => (s.mem.readW (pa s (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) (block_tr b5 fun x y h => lrel_rbx h.1)
+    (fun x L h => WP.mono (hashPad_ok L d1 b2 b3) fun x' ⟨hP1, _⟩ => ⟨⟨_, hP1⟩, by rw [L.keepW hP1 d4]; exact h⟩) ?_
   refine seqL (J := fun _ => True) (ahead_tr hP hd ha ca) (fun x L h => ahead_okL hP hd ha ca L h) ?_
-  refine RelCT.mono (RelCT.seq (LRel.step (sgB_bases p) (kabs_tr hP.kok hP.hD ck cs hrate (by decide))
-      fun x Lx => WP.mono (kabs_ok hP.kok Lx hP.hD ck cs hrate (by decide)) fun _ h => ⟨_, h.1⟩)
-    (RelCT.seq (LRel.step (sgB_bases p) (kpad_tr hP.kok hP.hD ck hrate (Nat.mod_lt _ (by decide)) (show 0x1f < 256 by decide))
-      fun x Lx => WP.mono (kpad_ok hP.kok Lx hP.hD ck hrate (Nat.mod_lt _ (by decide)) (show 0x1f < 256 by decide))
-        fun _ h => ⟨_, h.1⟩)
-      (ksqz_tr hP.kok hP.hD ck cq hrate))) (fun _ _ h => h.1) fun _ _ h => h
+  exact RelCT.mono (ksqz_tr hP.kok hP.hD ck cq (by decide)) (fun _ _ h => h.1) fun _ _ h => h
 
 theorem aheadInit_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
     (ha : (P.ahead p.ℓ).isSome = true) (hc : ahiChk p = true) {E : State → State → Prop} :

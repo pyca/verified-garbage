@@ -21,7 +21,7 @@ vg_mldsa65_sign_with_cache_avx2:
 	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx2}
 	mov QWORD PTR [rsp+48], rax
-	lea rax, {vg_mldsa_expand_mask_poly4_avx2}
+	lea rax, {vg_mldsa_masks_ahead5_avx2}
 	mov QWORD PTR [rsp+56], rax
 	lea rax, {vg_mldsa_high_pack_avx2}
 	mov QWORD PTR [rsp+64], rax
@@ -45,7 +45,7 @@ vg_mldsa65_sign_with_cache_avx2:
 	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_sample_in_ball}
 	mov QWORD PTR [rsp+144], rax
-	mov r10d, 0
+	mov r10d, 1
 	call {vg_mldsa65_sign_with_cache_body}
 	add rsp, 152
 	ret

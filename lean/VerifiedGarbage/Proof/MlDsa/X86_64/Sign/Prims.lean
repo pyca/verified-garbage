@@ -6,7 +6,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Keccak
 public import VerifiedGarbage.Proof.MlDsa.FusedInverseContract
 public import VerifiedGarbage.Proof.MlDsa.W1Contract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8Contract
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.MasksAhead4
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.MasksLanes
 import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
 public import VerifiedGarbage.Proof.MlDsa.Sparse
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Sign
@@ -153,6 +153,8 @@ theorem aheadName_orAhead (P : Prims) (ℓ : Nat) :
     unfold aheadFn
     split
     · exact (aheadName_append _ (by decide)).trans (by decide)
+    split
+    · exact (aheadName_append _ (by decide)).trans (by decide)
     · exact (aheadName_append _ (by decide)).trans (by decide)
 
 /-- What the proofs need of the implementations `P` of the primitives, with
@@ -174,7 +176,7 @@ structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   rej8 : Callee (fun S => rejNTT8Contract X86_64.abi S) D P.rej8
   expandMask4 : Callee (fun S => expandMask4Contract X86_64.abi S) D P.expandMask4
   expandMask8 : Callee (fun S => expandMask8Contract X86_64.abi S) D P.expandMask8
-  ahead : ∀ ℓ c, P.ahead ℓ = some c → Callee (fun _ => Sample.Ahead4.aheadKOf ℓ) D c
+  ahead : ∀ ℓ c, P.ahead ℓ = some c → Callee (fun _ => Sample.Lanes.aheadKOf ℓ) D c
   dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 → Callee (fun S => dotContract c P.montgomery X86_64.abi S) D (P.dot c)
   addWin : Callee (fun S => addWindowsContract X86_64.abi S) D P.addWin
   windows : Callee (fun S => windowsContract X86_64.abi S) D P.windows

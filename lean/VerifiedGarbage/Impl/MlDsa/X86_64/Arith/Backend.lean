@@ -80,7 +80,7 @@ structure Backend where
   nsfx : String
   /-- `vg_mldsa_expand_mask_poly8`: eight polynomials of `ExpandMask` (named with `sfx`). -/
   expandMask8 : Prog isa
-  /-- `vg_mldsa_masks_ahead` (`vg_mldsa_masks_ahead4` for `ℓ = 4`), if signing with `ℓ` polynomials of `y` calls it (named with `sfx`). -/
+  /-- `vg_mldsa_masks_ahead4`, `5` or `7`, for `ℓ` masks, if signing with `ℓ` polynomials of `y` calls it (named with `sfx`). -/
   ahead : Nat → Option (Prog isa) := fun _ => none
 
 /-- The SSE2 code. -/

@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Lazy
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Dot
-public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.MasksAhead4
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.MasksLanes
 
 /-! # Montgomery-scaled AVX2 products for ML-DSA -/
 
@@ -100,6 +100,6 @@ def Backend.avx2Combined : Backend :=
     Sample.Mask4.expandMask4Avx2, Sample.Streams4.streams4Avx2, "_avx2", true, dotAvx2 4, dotAvx2 5, dotAvx2 6, dotAvx2 7,
     dotAvx2 8, Small.addWindows true, Pack.bitUnpackAvx2, Pack.unpackT1Avx2,
     Round.RowPack.rowPack true, Pack.bitPackAvx2, Sample.rejBoundedAvx2, "_avx2", "_avx2",
-    Sample.Mask8.expandMask8 (some false), fun ℓ => if ℓ = 4 then some (Sample.Ahead4.masksAhead4 false) else none⟩
+    Sample.Mask8.expandMask8 (some false), fun ℓ => some (Sample.Lanes.masksLanes false "_avx2" (Sample.Lanes.schedOf ℓ))⟩
 
 end VG.Impl.MlDsa.X86_64.Arith
