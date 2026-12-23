@@ -27,7 +27,7 @@ inductive VBinOp
   | vpsubq
   | vaesenc | vaesenclast | vaesdec | vaesdeclast
   | vpcmpeqd
-  | vpmuldq | vpminud | vpaddb
+  | vpmuldq | vpmulld | vpminud | vpaddb
   deriving DecidableEq, Repr
 
 /-- AVX2 shifts of each element by the count in the corresponding element
@@ -149,7 +149,7 @@ def VBinOp.sse : VBinOp → XBinOp
   | .vaesenc => .aesenc | .vaesenclast => .aesenclast | .vaesdec => .aesdec
   | .vaesdeclast => .aesdeclast | .vpcmpeqd => .pcmpeqd | .vpmaddwd => .pmaddwd
   | .vpmulhrsw => .pmulhrsw | .vpcmpgtw => .pcmpgtw | .vpacksswb => .packsswb
-  | .vpmuldq => .pmuldq | .vpminud => .pminud | .vpaddb => .paddb
+  | .vpmuldq => .pmuldq | .vpmulld => .pmulld | .vpminud => .pminud | .vpaddb => .paddb
 
 /-! ### Vector AES and carry-less multiplication
 

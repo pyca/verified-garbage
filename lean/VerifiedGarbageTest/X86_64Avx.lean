@@ -78,6 +78,8 @@ def bin (op : VBinOp) (len : VLen := .l256) : BitVec 256 := run (.vbin op len .x
 #guard bin .vpmulhrsw .l128 == 0x0000000000000000000000000000000000010000fedd0000fedc000110d421d2#256
 #guard bin .vpmuldq == 0xdd2b8afb6b058f080c75a3ae1acc1020ff6e5d4c80000000086a1c970b88d780#256
 #guard bin .vpmuldq .l128 == 0x00000000000000000000000000000000ff6e5d4c80000000086a1c970b88d780#256
+#guard bin .vpmulld == 0xa2895f246b058f0877444b0c1acc10207654321180000000012345680b88d780#256
+#guard bin .vpmulld .l128 == 0x000000000000000000000000000000007654321180000000012345680b88d780#256
 #guard bin .vpminud == 0x012345674b5a69788796a5b4c3d2e1f089abcdef012345677fffffff12345678#256
 #guard bin .vpminud .l128 == 0x0000000000000000000000000000000089abcdef012345677fffffff12345678#256
 #guard bin .vpcmpgtw == 0xffff0000ffffffff000000000000ffff00000000ffffffff00000000ffff0000#256
@@ -451,9 +453,13 @@ def madd (hi : Bool) (d a : XReg) (disp : Int := 0) : Option (BitVec 256) :=
 #guard Instr.asm (.vop (.vbin .vpmaddwd .l128 .xmm1 .xmm2 .xmm15)) == ["vpmaddwd xmm1, xmm2, xmm15"]
 #guard Instr.asm (.vop (.vbin .vpmulhrsw .l256 .xmm1 .xmm2 .xmm3)) == ["vpmulhrsw ymm1, ymm2, ymm3"]
 #guard Instr.asm (.vop (.vbin .vpmuldq .l256 .xmm1 .xmm2 .xmm15)) == ["vpmuldq ymm1, ymm2, ymm15"]
+#guard Instr.asm (.vop (.vbin .vpmulld .l256 .xmm1 .xmm2 .xmm15)) == ["vpmulld ymm1, ymm2, ymm15"]
 #guard Instr.asm (.vop (.vbin .vpminud .l128 .xmm1 .xmm2 .xmm3)) == ["vpminud xmm1, xmm2, xmm3"]
 #guard Instr.encode (.vop (.vbin .vpmuldq .l256 .xmm1 .xmm2 .xmm15)) == some [[0xc4, 0xc2, 0x6d, 0x28, 0xcf]]
 #guard Instr.encode (.vop (.vbin .vpmuldq .l256 .xmm9 .xmm10 .xmm3)) == some [[0xc4, 0x62, 0x2d, 0x28, 0xcb]]
+#guard Instr.encode (.vop (.vbin .vpmulld .l256 .xmm1 .xmm2 .xmm15)) == some [[0xc4, 0xc2, 0x6d, 0x40, 0xcf]]
+#guard Instr.encode (.vop (.vbin .vpmulld .l256 .xmm12 .xmm1 .xmm2)) == some [[0xc4, 0x62, 0x75, 0x40, 0xe2]]
+#guard Instr.encode (.vop (.vbin .vpmulld .l128 .xmm1 .xmm2 .xmm3)) == some [[0xc4, 0xe2, 0x69, 0x40, 0xcb]]
 #guard Instr.encode (.vop (.vbin .vpminud .l128 .xmm1 .xmm2 .xmm3)) == some [[0xc4, 0xe2, 0x69, 0x3b, 0xcb]]
 #guard Instr.encode (.vop (.vbin .vpminud .l256 .xmm12 .xmm1 .xmm2)) == some [[0xc4, 0x62, 0x75, 0x3b, 0xe2]]
 #guard Instr.asm (.vop (.vbin .vpcmpgtw .l128 .xmm1 .xmm2 .xmm3)) == ["vpcmpgtw xmm1, xmm2, xmm3"]
@@ -535,6 +541,9 @@ def madd (hi : Bool) (d a : XReg) (disp : Int := 0) : Option (BitVec 256) :=
 #guard isa.requires (.vop (.vbin .vpmulhrsw .l128 .xmm0 .xmm1 .xmm2)) == ["avx"]
 #guard isa.requires (.vop (.vbin .vpmuldq .l256 .xmm0 .xmm1 .xmm2)) == ["avx2"]
 #guard isa.requires (.vop (.vbin .vpmuldq .l128 .xmm0 .xmm1 .xmm2)) == ["avx"]
+#guard isa.requires (.vop (.vbin .vpmulld .l256 .xmm0 .xmm1 .xmm2)) == ["avx2"]
+#guard isa.requires (.vop (.vbin .vpmulld .l128 .xmm0 .xmm1 .xmm2)) == ["avx"]
+#guard Instr.mcdt (.vop (.vbin .vpmulld .l256 .xmm0 .xmm1 .xmm2))
 #guard isa.requires (.vop (.vbin .vpminud .l256 .xmm0 .xmm1 .xmm2)) == ["avx2"]
 #guard isa.requires (.vop (.vbin .vpminud .l128 .xmm0 .xmm1 .xmm2)) == ["avx"]
 #guard isa.requires (.vop (.vbin .vpcmpgtw .l256 .xmm0 .xmm1 .xmm2)) == ["avx2"]

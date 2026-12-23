@@ -338,8 +338,8 @@ def VBinOp.opc : VBinOp → Nat × Nat × Nat × Bool
   | .vpsubq => (1, 1, 0xFB, false) | .vaesenc => (1, 2, 0xDC, false)
   | .vaesenclast => (1, 2, 0xDD, false) | .vaesdec => (1, 2, 0xDE, false)
   | .vaesdeclast => (1, 2, 0xDF, false) | .vpcmpeqd => (1, 1, 0x76, true)
-  | .vpmuldq => (1, 2, 0x28, false) | .vpminud => (1, 2, 0x3B, false)
-  | .vpaddb => (1, 1, 0xFC, true)
+  | .vpmuldq => (1, 2, 0x28, false) | .vpmulld => (1, 2, 0x40, false)
+  | .vpminud => (1, 2, 0x3B, false) | .vpaddb => (1, 1, 0xFC, true)
 
 /-- `op dst, src1, src2` of a VEX instruction of `pp`, `map` and opcode `o`
 between registers 0–15, its sources swapped when it is commutative and that

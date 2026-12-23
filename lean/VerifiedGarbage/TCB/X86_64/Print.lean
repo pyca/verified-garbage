@@ -246,7 +246,7 @@ def VBinOp.name : VBinOp → String
   | .vaesenc => "vaesenc" | .vaesenclast => "vaesenclast" | .vaesdec => "vaesdec"
   | .vaesdeclast => "vaesdeclast" | .vpcmpeqd => "vpcmpeqd" | .vpmaddwd => "vpmaddwd"
   | .vpmulhrsw => "vpmulhrsw" | .vpcmpgtw => "vpcmpgtw" | .vpacksswb => "vpacksswb"
-  | .vpmuldq => "vpmuldq" | .vpminud => "vpminud" | .vpaddb => "vpaddb"
+  | .vpmuldq => "vpmuldq" | .vpmulld => "vpmulld" | .vpminud => "vpminud" | .vpaddb => "vpaddb"
 
 def VVarOp.name : VVarOp → String
   | .vpsllvd => "vpsllvd" | .vpsrlvd => "vpsrlvd" | .vpsllvq => "vpsllvq" | .vpsrlvq => "vpsrlvq"
