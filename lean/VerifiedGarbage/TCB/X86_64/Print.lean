@@ -510,6 +510,9 @@ def Instr.ins : Instr → List Ins
   | .imul3 d r v => [.gp 64 "imul" [r64 d, r64 r, .imm v.toInt]]
   | .shld d r n => [.gp 64 "shld" [r64 d, r64 r, .imm n]]
   | .popcnt d r => [.gp 64 "popcnt" [r64 d, r64 r]]
+  | .bitScan .bsf d r => [.gp 64 "bsf" [r64 d, r64 r]]
+  | .bitScan .bsr d r => [.gp 64 "bsr" [r64 d, r64 r]]
+  | .bitScan .tzcnt d r => [.gp 64 "tzcnt" [r64 d, r64 r]]
   | .btr d n => [.gp 64 "btr" [r64 d, .imm n]]
   | .bt32 r n => [.gp 32 "bt" [r32 r, .imm n]]
   | .bts32 d r => [.gp 32 "bts" [r32 d, r32 r]]
@@ -567,7 +570,7 @@ def Instr.memOps : Instr → List MemOp
   | .shift .. | .shiftCl .. | .shiftx .. | .movImm64 .. | .leaSym .. | .inc _ | .dec _ | .movqR .. | .xop _ | .vop _
   | .vpmovmskb .. | .zop _ | .eop _ | .e5op _ | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq .. | .evMaskAddQ ..
   | .kmovwK .. | .kmovwR .. | .kxorw .. | .vpblendmq ..
-  | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr .. | .popcnt ..
+  | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr .. | .popcnt .. | .bitScan ..
   | .movzx8r .. | .movzx16r .. | .movzx16rq .. | .cmp8 .. | .shl8 .. | .inc32 _ | .dec32 _ | .neg _
   | .imul32 .. | .bt32 .. | .bts32 .. | .cmov32 ..
   | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .callr _ => []

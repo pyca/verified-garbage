@@ -302,6 +302,9 @@ theorem exec_patch (hc : Clear H s) (i : Instr) :
   | shift32 op d n => simp only [reduceExec, execShift32]; split <;> [cases op <;> rfl; rfl]
   | shift op d n => simp only [reduceExec, execShift]; split <;> [cases op <;> rfl; rfl]
   | shld d r n => simp only [reduceExec, execShld]; split <;> rfl
+  | bitScan op d r =>
+    simp only [reduceExec, execBitScan, show (s.patch H hv u).gpr = s.gpr from rfl]
+    cases op <;> simp only <;> (try split) <;> rfl
   | btr d n => simp only [reduceExec, execBtr]; split <;> rfl
   | rorx32 d r n => simp only [reduceExec, execRorx32]; split <;> rfl
   | rorx d r n => simp only [reduceExec, execRorx]; split <;> rfl
@@ -478,7 +481,7 @@ def Instr.rspFree : Instr → Bool
   | .aluTbl _ d m .. => d != .rsp && m.noRsp
   | .vpcmpltuw d .. => d != .rsp
   | .vpcompressw _ k _ => k != .rsp
-  | .popcnt d r => d != .rsp && r != .rsp
+  | .popcnt d r | .bitScan _ d r => d != .rsp && r != .rsp
   | .movdquTbl _ m .. | .vmovdquLoad _ _ m | .vmovdqu32Load _ m | .vmovdqu32Store m _
     | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .vbroadcasti128 _ m | .vmovqLoad _ m | .vpbroadcastqLoad _ m | .vmovdquTbl _ m .. | .vmovdqu32Tbl _ m ..
     | .zbcst _ _ _ m | .zbcstd _ _ _ m | .vpbroadcastdZ _ m | .vmovshdupLoad _ m => m.noRsp
@@ -859,6 +862,11 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
   | popcnt d r =>
     simp only [reduceRspFree, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
     simp only [reduceExec, execPopcnt, Option.map_some, setRsp_gpr hi.2, arithFlags_setRsp, setReg_setRsp hi.1]
+  | bitScan op d r =>
+    simp only [reduceRspFree, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, execBitScan, setRsp_gpr hi.2]
+    cases op <;> simp only <;> (try split) <;>
+      simp only [Option.map_some, Option.map_none, setFlags_setRsp, setReg_setRsp hi.1]
   | vmovdquLoad len d m =>
     cases len <;> simp only [reduceExec,ea_setRsp hi,Option.map_map] <;> rfl
   | vmovdqu32Load d m | vmovshdupLoad d m | vbroadcasti32x4 d m | vbroadcasti32x4H d m | vbroadcasti128 d m | vmovqLoad d m | vpbroadcastqLoad d m | vpbroadcastdZ d m =>
@@ -898,7 +906,7 @@ theorem addrs_setRsp {i : Instr} (hi : i.rspFree = true) : addrs i (s.setReg .rs
   case vpcompressw =>
     simp only [reduceRspFree,bne_iff_ne,ne_eq] at hi
     simp only [addrs, setRsp_gpr hi]; rfl
-  case popcnt =>
+  case popcnt | bitScan =>
     simp only [reduceRspFree,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
     simp only [addrs, setRsp_gpr hi.2]
   case aluTbl =>

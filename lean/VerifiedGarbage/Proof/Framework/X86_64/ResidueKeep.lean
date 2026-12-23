@@ -80,7 +80,7 @@ theorem exec_pres (i : Instr) (s : State) (hi : i.vecLevel ≤ 1) :
   case cmpMem size _ _ => cases size <;> simp only [reduceExec] <;> pres_go
   all_goals simp only [reduceExec, execAlu, execAluW, execAlu32, execShift32, execShift, execRorx32,
       execRorx, execShld, execBtr, execMulx, execAdcx, execAdox, execCmov, execCmov32,
-      execBt32, execShl8, State.store64,
+      execBt32, execShl8, execBitScan, State.store64,
       State.store32, State.store8, State.store16, State.store128, State.store256, State.store512,
       State.storeMasked512, State.storeMasked512B]
   all_goals pres_go
@@ -297,7 +297,7 @@ theorem exec_presK (i : Instr) (s : State) (hi : writesK i = false) :
   case cmpMem size _ _ => cases size <;> simp only [reduceExec] <;> kr_go
   all_goals try simp only [reduceExec, execAlu, execAluW, execAlu32, execShift32, execShift, execRorx32,
       execRorx, execShld, execBtr, execMulx, execAdcx, execAdox, execCmov, execCmov32,
-      execBt32, execShl8, State.store64,
+      execBt32, execShl8, execBitScan, State.store64,
       State.store32, State.store8, State.store16, State.store128, State.store256, State.store512]
   all_goals first
     | kr_go

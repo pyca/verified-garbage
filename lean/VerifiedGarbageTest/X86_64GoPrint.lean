@@ -49,6 +49,8 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 #guard go (.lea .r12 { base := .rax, index := some .r14, disp := -32 }) = ["LEAQ -32(AX)(R14*1), R12"]
 #guard go (.inc .rsi) = ["INCQ SI"]
 #guard go (.dec .r9) = ["DECQ R9"]
+#guard [BitScan.bsf, .bsr, .tzcnt].map (fun op => go (.bitScan op .r11 .rcx)) =
+  [["BSFQ CX, R11"], ["BSRQ CX, R11"], ["TZCNTQ CX, R11"]]
 #guard go (.storeImm { base := .rsp, disp := 96 } (-1)) = ["MOVQ $-1, 96(SP)"]
 -- 8-, 16- and 32-bit forms: the size is in the mnemonic, and a byte register has a name of its own.
 #guard go (.storeImm8 { base := .rax } 255) = ["MOVB $-1, (AX)"]

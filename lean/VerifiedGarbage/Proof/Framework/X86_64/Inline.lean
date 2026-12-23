@@ -474,6 +474,14 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
   | imul d r => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | imul3 d r v => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | popcnt d r => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
+  | bitScan op d r =>
+    simp only [reduceExec, execBitScan] at h ⊢
+    cases op with
+    | tzcnt => cases h; rfl
+    | _ =>
+      obtain ⟨hn, h⟩ := Option.ite_none_left_eq_some.mp h
+      cases h
+      exact ite_eq_right hn
   | shld d r n =>
     simp only [reduceExec, execShld] at h ⊢
     split at h <;> [skip; cases h]
@@ -615,6 +623,9 @@ theorem exec_frame {i : Instr} (h : exec i s = some s') : Frame s.wr s.mem s'.me
   | imul d r => simp only [reduceExec, Option.some.injEq] at h; subst h; exact Frame.refl _ _
   | imul3 d r v => simp only [reduceExec, Option.some.injEq] at h; subst h; exact Frame.refl _ _
   | shld d r n => simp only [reduceExec, execShld] at h; split at h <;> cases h; exact Frame.refl _ _
+  | bitScan op d r =>
+    simp only [reduceExec, execBitScan] at h
+    cases op <;> simp only at h <;> (try split at h) <;> cases h <;> exact Frame.refl _ _
   | btr d n => simp only [reduceExec, execBtr] at h; split at h <;> cases h; exact Frame.refl _ _
   | mulx hi lo src =>
     simp only [reduceExec, execMulx] at h; split at h

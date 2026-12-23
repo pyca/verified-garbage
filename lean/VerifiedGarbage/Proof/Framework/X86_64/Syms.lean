@@ -65,6 +65,9 @@ theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
   | rorx32 _ _ _ | rorx _ _ _ =>
     simp only [reduceExec, execRorx32, execRorx] at h
     split at h <;> [(simp only [Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, rfl, rfl⟩); cases h]
+  | bitScan op _ _ =>
+    simp only [reduceExec, execBitScan] at h
+    cases op <;> simp only at h <;> (try split at h) <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl⟩
   | shld _ _ _ | btr _ _ | shl8 _ _ | bt32 _ _ =>
     simp only [reduceExec, execShld, execBtr, execShl8, execBt32] at h
     split at h <;> [(simp only [Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, rfl, rfl⟩); cases h]

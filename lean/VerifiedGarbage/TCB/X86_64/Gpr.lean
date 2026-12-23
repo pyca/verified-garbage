@@ -10,7 +10,7 @@ the x86-64 model in `TCB/X86_64/Isa.lean`: source operands, the ALU
 operations and their flags, shifts (by an immediate, by CL, and BMI2's
 `shlx` and `shrx`), rotates (including BMI2's `rorx`), BMI1's
 `andn`, byte swaps, `inc`, `dec`, `neg`, `mul`, `imul` (two- and three-operand),
-`shld`, `bt`, `bts`, `btr`, `popcnt`, comparisons of registers and memory of every size, BMI2's `mulx` and ADX's `adcx` and `adox`.
+`shld`, `bt`, `bts`, `btr`, `popcnt`, the bit scans `bsf`, `bsr` and `tzcnt`, comparisons of registers and memory of every size, BMI2's `mulx` and ADX's `adcx` and `adox`.
 (`cmovcc`, which reads the flags through a branch condition, is in
 `Isa.lean`, with the conditions.)
 -/
@@ -48,6 +48,11 @@ inductive ShiftxOp | shlx | shrx
 def ShiftxOp.var : ShiftxOp → VarShiftOp
   | .shlx => .shl
   | .shrx => .shr
+
+/-- The searches of a register for its lowest (`bsf`, BMI1's `tzcnt`) or
+highest (`bsr`) set bit. -/
+inductive BitScan | bsf | bsr | tzcnt
+  deriving DecidableEq, Repr
 
 /-- Read a source operand. Immediates are sign-extended from 32 bits. -/
 def readSrc (s : State) : Src → Option (BitVec 64)
@@ -284,6 +289,31 @@ modelled; the count is 0 only if the source is, and less than 2^63.) -/
 def execPopcnt (dst src : Reg) (s : State) : State :=
   let r := BitVec.ofNat 64 ((List.range 64).countP fun i => (s.gpr src).getLsbD i)
   (arithFlags s r false false).setReg dst r
+
+/-- For 64-bit operands, with `src` the source:
+
+* SDM Vol. 2, "BSF—Bit Scan Forward": "Searches the source operand (second
+  operand) for the least significant set bit (1 bit)", whose index is stored
+  in the destination. "BSR—Bit Scan Reverse": the same for the most
+  significant set bit; "The bit index is an unsigned offset from bit 0 of the
+  source operand." "The ZF flag is set to 1 if the source operand is 0;
+  otherwise, the ZF flag is cleared." A source of 0 faults here, though the
+  manual says that it leaves the destination unmodified. CF, OF and SF are
+  undefined here: the manual says that they are cleared, but "On some older
+  processors, the CF, OF, SF, AF, and PF flags are unmodified."
+* SDM Vol. 2, "TZCNT—Count the Number of Trailing Zero Bits": the number of
+  zero bits below the lowest set bit, or the operand size if the source is 0.
+  "ZF is set to 1 in case of zero output (least significant bit of the source
+  is set), and to 0 otherwise, CF is set to 1 if the input was zero and
+  cleared otherwise. OF, SF, PF, and AF flags are undefined."
+
+(AF and PF are not modelled.) -/
+def execBitScan (op : BitScan) (dst src : Reg) (s : State) : Option State :=
+  let a := s.gpr src
+  match op with
+  | .bsf => if a = 0 then none else some ((s.setFlags none none (some false) none).setReg dst a.ctz)
+  | .bsr => if a = 0 then none else some ((s.setFlags none none (some false) none).setReg dst (63 - a.clz))
+  | .tzcnt => some ((s.setFlags (some (a == 0)) none (some (a.getLsbD 0)) none).setReg dst a.ctz)
 
 /-- SDM Vol. 2, "BSWAP": `DEST[7:0] := TEMP[31:24]; DEST[15:8] := TEMP[23:16];
 DEST[23:16] := TEMP[15:8]; DEST[31:24] := TEMP[7:0]` for a 32-bit operand

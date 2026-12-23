@@ -806,6 +806,10 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .shld d r n => do return [← legacy [] true [0x0F, 0xA4] (reg r) (.reg (reg d)) (← ib n)]
   -- "POPCNT" (`F3 REX.W 0F B8 /r`).
   | .popcnt d r => (legacy [0xF3] true [0x0F, 0xB8] (reg d) (.reg (reg r))).map ([·])
+  -- "BSF" (`REX.W 0F BC /r`), "BSR" (`REX.W 0F BD /r`), "TZCNT" (`F3 REX.W 0F BC /r`).
+  | .bitScan .bsf d r => (legacy [] true [0x0F, 0xBC] (reg d) (.reg (reg r))).map ([·])
+  | .bitScan .bsr d r => (legacy [] true [0x0F, 0xBD] (reg d) (.reg (reg r))).map ([·])
+  | .bitScan .tzcnt d r => (legacy [0xF3] true [0x0F, 0xBC] (reg d) (.reg (reg r))).map ([·])
   | .btr d n => do return [← legacy [] true [0x0F, 0xBA] 6 (.reg (reg d)) (← ib n)]
   -- "BT" (`0F BA /4 ib`), "BTS" (`0F AB /r`, the destination in `r/m`).
   | .bt32 r n => do return [← legacy [] false [0x0F, 0xBA] 4 (.reg (reg r)) (← ib n)]

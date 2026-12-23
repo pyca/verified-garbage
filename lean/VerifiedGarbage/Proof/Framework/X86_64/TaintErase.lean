@@ -191,6 +191,7 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | shld d _ _ => cases hs; exact k d
   | btr d _ => cases hs; exact k d
   | popcnt d r => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
+  | bitScan _ d r => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
   | vpcompressw _ _ _ => cases hs
   | kBroadcastLoad _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | movImm64 d _ => cases hs; exact k d

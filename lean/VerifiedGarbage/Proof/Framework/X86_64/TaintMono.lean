@@ -553,7 +553,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     cases hs
     have hp : pub τ r = true → pub σ r = true := hw.pubM
     exact ⟨_, rfl, h.upd (set_mono hw d hp) hp (h.killM d) empty_subset'⟩
-  | popcnt d r =>
+  | popcnt d r | bitScan _ d r =>
     simp only [reduceStep] at hs ⊢
     split at hs <;> [rename_i hp; cases hs]
     cases hs

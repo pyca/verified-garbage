@@ -95,6 +95,7 @@ theorem exec_mxcsr {i : Instr} (hi : loadsMxcsr i = false) {s s' : State} (h : e
   | rorx32 => simp only [reduceExec, execRorx32] at h; split at h <;> cases h; rfl
   | rorx => simp only [reduceExec, execRorx] at h; split at h <;> cases h; rfl
   | shld => simp only [reduceExec, execShld] at h; split at h <;> cases h; rfl
+  | bitScan op => simp only [reduceExec, execBitScan] at h; cases op <;> simp only at h <;> (try split at h) <;> cases h <;> rfl
   | btr => simp only [reduceExec, execBtr] at h; split at h <;> cases h; rfl
   | shl8 => simp only [reduceExec, execShl8] at h; split at h <;> cases h; rfl
   | bt32 => simp only [reduceExec, execBt32] at h; split at h <;> cases h; rfl

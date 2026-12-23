@@ -59,8 +59,9 @@ Modelling choices:
   changes the destination, not which instructions run or for how long, so
   the model's leakage of it is only its memory source's address (`addrs`),
   which it reads whether or not the condition holds.
-  `popcnt` and `vpcompressw` may only take public data: Intel's guidance
-  lists neither `POPCNT` nor `VPCOMPRESSW`, so the model's leakage of them
+  `popcnt`, `bsf`, `bsr`, `tzcnt` and `vpcompressw` may only take public data:
+  Intel's guidance lists none of `POPCNT`, `BSF`, `BSR`, `TZCNT` and
+  `VPCOMPRESSW`, so the model's leakage of them
   is all their operands, not only addresses (`addrs`), and code that gives
   them secret data is not `ConstantTime`, which every function proves.
 * Assumed, not proven: the model's instructions take a time independent of
@@ -624,6 +625,12 @@ inductive Instr
   number of bits of `src` that are 1. It leaks `src` (`addrs`), so code that
   gives it secret data is not `ConstantTime`. -/
   | popcnt (dst src : Reg)
+  /-- `bsf r64, r64` (`REX.W 0F BC /r`), `bsr r64, r64` (`REX.W 0F BD /r`) and
+  `tzcnt r64, r64` (`F3 REX.W 0F BC /r`, BMI1) with a register source: the
+  index of the lowest (`bsf`, `tzcnt`) or highest (`bsr`) bit of `src` that is
+  1. If `src` is 0, `bsf` and `bsr` fault and `tzcnt` is 64. They leak `src`
+  (`addrs`), as `popcnt` does. -/
+  | bitScan (op : BitScan) (dst src : Reg)
   /-- `mulx hi, lo, src` (`VEX.LZ.F2.0F38.W1 F6 /r`, BMI2): the unsigned
   product `hi:lo := RDX * src`, without affecting the flags. `src` is a
   register or memory. -/
@@ -794,6 +801,8 @@ requires AVX512F. The EVEX.512 VPCOMPRESSW (`EVEX.512.66.0F38.W1 63 /r`)
 requires AVX512_VBMI2, and KMOVD k1, r32 (`VEX.L0.F2.0F.W0 92 /r`) AVX512BW,
 and so `vpcompressw` both, and AVX512F as above. POPCNT (`F3 REX.W 0F B8 /r`)
 raises #UD "If CPUID.01H:ECX.POPCNT [Bit 23] = 0".
+TZCNT (`F3 REX.W 0F BC /r`) requires BMI1: "On processors that do not support
+TZCNT, the instruction byte encoding is executed as BSF."
 AVX and AVX512F requirements also ensure the vector state is enabled,
 following the model's existing feature convention. -/
 def Instr.requires : Instr → List String
@@ -846,6 +855,7 @@ def Instr.requires : Instr → List String
   | .vpcmpltuw .. => ["avx512f", "avx512bw"]
   | .vpcompressw .. => ["avx512f", "avx512bw", "avx512vbmi2"]
   | .popcnt .. => ["popcnt"]
+  | .bitScan .tzcnt .. => ["bmi1"]
   | .evCmpUq .. | .evMaskAddQ .. => ["avx512f", "avx512vl"]
   | .kmovwK .. | .kmovwR .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad .. => ["avx512f"]
   | .vop (.vsha512rnds2 ..) | .vop (.vsha512msg1 ..) | .vop (.vsha512msg2 ..) => ["sha512"]
@@ -1289,6 +1299,7 @@ def exec : Instr → State → Option State
   | .bt32 r n, s => execBt32 r n s
   | .bts32 d r, s => some (execBts32 d r s)
   | .popcnt d r, s => some (execPopcnt d r s)
+  | .bitScan op d r, s => execBitScan op d r s
   | .mulx hi lo src, s => execMulx hi lo src s
   | .adcx d src, s => execAdcx d src s
   | .adox d src, s => execAdox d src s
@@ -1373,7 +1384,7 @@ def addrs : Instr → State → List Addr
   | .kLoad8 k _ m, s | .kStore8 m k _, s => [s.ea m, s.gpr k]
   -- All the operands, none of them an address (see `popcnt` above).
   | .vpcompressw _ k r, s => s.gpr k :: (List.range 8).map fun i => (s.zmm r).extractLsb' (64 * i) 64
-  | .popcnt _ r, s => [s.gpr r]
+  | .popcnt _ r, s | .bitScan _ _ r, s => [s.gpr r]
   | .vpcmpltuw .., _ | .evCmpUq .., _ | .evMaskAddQ .., _ => []
   -- Register-only opmask and masked instructions have data operand
   -- independent timing (see the opmask registers above); a masked load
@@ -1593,7 +1604,7 @@ def Instr.dst : Instr → Option Reg
   | .rorx32 d .. | .andn32 d .. | .rorx d .. | .andn d .. | .movzx8 d _ | .movzx16 d _ | .bswap d | .shift _ d _
   | .shiftCl _ d | .shiftx _ d .. | .movImm64 d _ | .leaSym d _ | .lea d _ | .inc d | .dec d | .aluTbl _ d .. | .adcx d _ | .adox d _
   | .cmov _ d _ | .pop d _ | .vpmovmskb _ d _ | .movqR d _ | .imul d _
-  | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .kmovwR d _
+  | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .bitScan _ d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .kmovwR d _
   | .movLow8 d _ | .movLow16 d _ | .movzx8r d _ | .movzx16r d _ | .movzx16rq d _ | .shl8 d _ | .lea32 d _
   | .inc32 d | .dec32 d | .neg d | .imul32 d _ | .bts32 d _ | .cmov32 _ d _ =>
     some d

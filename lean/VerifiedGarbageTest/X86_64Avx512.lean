@@ -604,6 +604,45 @@ example : ¬ ConstantTime (M := isa) (fun _ => True) (fun _ _ => True) (.block [
 #guard Instr.encode (.popcnt .rax .rcx) == some [[0xf3, 0x48, 0x0f, 0xb8, 0xc1]]
 #guard Instr.encode (.popcnt .r11 .r9) == some [[0xf3, 0x4d, 0x0f, 0xb8, 0xd9]]
 
+/-! ## BSF, BSR and TZCNT
+
+Each expected value was measured on an Intel Xeon (family 6, model 106,
+stepping 6) in C inline assembly, after `stc`, with the flags the instruction
+leaves (`none` for those the model leaves undefined), and the bytes of each
+encoding are LLVM's for the printed text, as above. -/
+
+/-- `rdx` and CF, ZF, SF and OF after `op rdx, rcx` with `rcx = x`. -/
+def scan (op : BitScan) (x : BitVec 64) : Option (BitVec 64 × List (Option Bool)) :=
+  (exec (.bitScan op .rdx .rcx) (sC.setReg .rcx x)).map fun t => (t.gpr .rdx, [t.cf, t.zf, t.sf, t.of])
+
+#guard scan .bsf 1 == some (0, [none, some false, none, none])
+#guard scan .bsf 0x8000000000000000 == some (63, [none, some false, none, none])
+#guard scan .bsf 0x00f0000000000000 == some (52, [none, some false, none, none])
+#guard scan .bsr 1 == some (0, [none, some false, none, none])
+#guard scan .bsr 0x8000000000000000 == some (63, [none, some false, none, none])
+#guard scan .bsr 0x00f0000000000000 == some (55, [none, some false, none, none])
+#guard scan .tzcnt 1 == some (0, [some false, some true, none, none])
+#guard scan .tzcnt 0x8000000000000000 == some (63, [some false, some false, none, none])
+#guard scan .tzcnt 0x00f0000000000000 == some (52, [some false, some false, none, none])
+#guard scan .tzcnt 0 == some (64, [some true, some false, none, none])
+-- The model does not say what `bsf` and `bsr` of 0 do.
+#guard scan .bsf 0 == none
+#guard scan .bsr 0 == none
+#guard [BitScan.bsf, .bsr, .tzcnt].all fun op => addrs (.bitScan op .rdx .rcx) (sC.setReg .rcx 7) == [7]
+
+-- None may take secret data.
+example (op : BitScan) : ¬ ConstantTime (M := isa) (fun _ => True) (fun _ _ => True)
+    (.block [.bitScan op .rdx .rcx]) := fun h => by
+  cases op <;> exact absurd (h (sC.setReg .rcx 1) (sC.setReg .rcx 2) _ _ _ _ trivial trivial trivial
+    (.block rfl) (.block rfl)) (by decide +kernel)
+
+-- Without BMI1 the bytes of `tzcnt` are a `bsf`.
+#guard [BitScan.bsf, .bsr, .tzcnt].map (fun op => isa.requires (.bitScan op .rdx .rcx)) == [[], [], ["bmi1"]]
+#guard [BitScan.bsf, .bsr, .tzcnt].map (fun op => Instr.asm (.bitScan op .r11 .rcx)) ==
+  [["bsf r11, rcx"], ["bsr r11, rcx"], ["tzcnt r11, rcx"]]
+#guard [BitScan.bsf, .bsr, .tzcnt].map (fun op => Instr.encode (.bitScan op .r11 .rcx)) ==
+  [some [[0x4c, 0x0f, 0xbc, 0xd9]], some [[0x4c, 0x0f, 0xbd, 0xd9]], some [[0xf3, 0x4c, 0x0f, 0xbc, 0xd9]]]
+
 -- From least to most significant: equal, greater, less, unsigned greater.
 def uqCompareState : State :=
   (sC.setVy (.lo .xmm3) ((0xffffffffffffffff#64) ++ (1#64) ++ (3#64) ++ (2#64))).setVy

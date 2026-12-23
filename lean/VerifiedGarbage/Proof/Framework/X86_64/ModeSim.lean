@@ -74,6 +74,9 @@ theorem exec_withMx {i : Instr} (hi : touchesMxcsr i = false) (s : State) (m : B
   case shift32 op _ _ | shift op _ _ =>
     cases op <;> simp only [reduceExec, execShift32, execShift, apply_ite (Option.map _), Option.map_none,
       Option.map_some] <;> rfl
+  case bitScan op _ _ =>
+    cases op <;> simp only [reduceExec, execBitScan, apply_ite (Option.map _), Option.map_none,
+      Option.map_some] <;> rfl
   case xop op | zop op => simp only [reduceExec, Option.map_some]; cases op <;> rfl
   case vop op =>
     simp only [reduceExec, Option.map_some]

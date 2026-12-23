@@ -75,7 +75,8 @@ theorem exec_mem_pres (i : Instr) (s : State) (h : writesMem i = false) :
   case e5InsertLoad d _ _ _ | e5Load d _ | e5Broadcast d _ =>
     simp only [reduceExec]; apply Pres.map'; intro _; rw [Taint.setVz_eq]
   all_goals simp only [reduceExec, execAlu, execAluW, execAlu32, execShift32, execShift, execRorx32,
-      execRorx, execShld, execBtr, execMulx, execAdcx, execAdox, execCmov, execCmov32, execBt32, execShl8]
+      execRorx, execShld, execBtr, execMulx, execAdcx, execAdox, execCmov, execCmov32, execBt32, execShl8,
+      execBitScan]
   all_goals uk_go
 
 theorem exec_mem {i : Instr} {s s' : State} (h : writesMem i = false) (e : exec i s = some s') :
