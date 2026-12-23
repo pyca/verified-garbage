@@ -15,9 +15,9 @@ pub(crate) unsafe extern "sysv64" fn vg_dsa_sign_prevalidated_shared() {
 call {vg_dsa_domain_shape}
 je 20f
 call {vg_dsa_workspaces}
-.base64 "SIn4SAVAOgAASImHoAAAAEiLh1ABAABIiYeoAAAASIHHADQAAEyLZzBIi3dASItfcEiLBkiD6AJIiQNIGe1BvgEAAAA="
+.base64 "SIn4SAVAOgAASImHoAAAAEiLh1ABAABIiYeoAAAASIHHADQAAEyLZzBIi3dASItfcEiLBkiD6AJIiQNNGdtBvgEAAAA="
 22:
-.base64 "SAHtSosE9kiD2ABKiQTzSBntSYPGAU055g=="
+.base64 "TQHbSosE9kiD2ABKiQTzTRnbSYPGAU055g=="
 jne 22b
 call {vg_dsa_store_6_20_21}
 .base64 "SIu/gAAAAEiLhzABAABIiYeAAAAASIuHUAEAAEiJh4gAAABIgccANAAA"

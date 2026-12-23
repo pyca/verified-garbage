@@ -106,14 +106,14 @@ def zero (a : Operand) (nonzero : Bool := false) : Prog isa := seqs [
 (or at least 2 for g and y). Return the mask in rax. -/
 def rangeMask (aboveOne : Bool) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := sh (if aboveOne then "vg_dsa_range_mask_above_one" else "vg_dsa_range_mask") (seqs [
   .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aX))),
-    .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .rbp (.reg .rbp)],
-  wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)),
-    .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp],
+    .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .r11 (.reg .r11)],
+  wordLoop 0 [cfFrom .r11, .mov .rax (.mem (ix .rbx .r14)),
+    .alu .sbb .rax (.mem (ix .r10 .r14)), cfTo .r11],
   .block (([.mov .r15 (.mem (at0 .rbx))] : List Instr) ++
     (if aboveOne then [.shift .shr .r15 1] else [])),
   wordLoop 1 [.mov .rax (.mem (ix .rbx .r14)), .alu .or .r15 (.reg .rax)],
   .block [.alu .cmp .r15 (.imm 1), .alu .sbb .rax (.reg .rax),
-    .alu .xor .rax (.imm (-1)), .alu .and .rax (.reg .rbp)]])
+    .alu .xor .rax (.imm (-1)), .alu .and .rax (.reg .r11)]])
 
 def range (ws : Nat) (a : Operand) (aboveOne : Bool := false) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
   .block (Core.operand arg argLen a ++ Core.enter ws), Arithmetic.load aX arg argLen sh,
@@ -126,9 +126,9 @@ def modulusMinus (ws : Nat) (amount : Nat) (output : Operand) (sh : String → P
   seqs ([.block (Core.operand result resultLen output ++ Core.enter ws ++
     ([.mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr aN))),
       .mov .rbx (.mem (hdr (sArr aY))), .mov .rax (.mem (at0 .rsi)),
-      .alu .sub .rax (.imm (BitVec.ofNat 32 amount)), .store (at0 .rbx) .rax, cfToRbp] : List Instr)),
-    wordLoop 1 [cfFromRbp, .mov .rax (.mem (ix .rsi .r14)), .alu .sbb .rax (.imm 0),
-      .store (ix .rbx .r14) .rax, cfToRbp]] ++ Core.finish sh)
+      .alu .sub .rax (.imm (BitVec.ofNat 32 amount)), .store (at0 .rbx) .rax, cfTo .r11] : List Instr)),
+    wordLoop 1 [cfFrom .r11, .mov .rax (.mem (ix .rsi .r14)), .alu .sbb .rax (.imm 0),
+      .store (ix .rbx .r14) .rax, cfTo .r11]] ++ Core.finish sh)
 
 /-- Compare a child result with the ordinary number 1, accumulating its
 mask after returning to the parent. -/

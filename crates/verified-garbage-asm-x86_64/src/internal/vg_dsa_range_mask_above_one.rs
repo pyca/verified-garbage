@@ -11,15 +11,15 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_range_mask_above_one() {
     core::arch::naked_asm!(
-        r#".base64 "TItnMEiLX0hMi1dAMe1FMfY="
+        r#".base64 "TItnMEiLX0hMi1dARTHbRTH2"
 20:
-.base64 "SAHtSosE80sbBPJIGe1Jg8YBTTnm"
+.base64 "TQHbSosE80sbBPJNGdtJg8YBTTnm"
 jne 20b
 .base64 "TIs7SdHvQb4BAAAA"
 21:
 .base64 "SosE80kJx0mDxgFNOeY="
 jne 21b
-.base64 "SYP/AUgZwEiD8P9IIejD"
+.base64 "SYP/AUgZwEiD8P9MIdjD"
 .p2align 6"#,
     )
 }

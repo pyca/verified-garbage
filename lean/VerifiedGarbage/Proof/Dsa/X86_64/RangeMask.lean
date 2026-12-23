@@ -91,15 +91,15 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 theorem rangeHead_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64}
     (hg : Good s B Z w minv) (hZ : slot w 8 ≤ Z) :
     WP isa (.block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aX))),
-      .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .rbp (.reg .rbp)]) s fun u =>
+      .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .r11 (.reg .r11)]) s fun u =>
       u.gpr .r12 = BitVec.ofNat 64 w ∧ u.gpr .rbx = off B (slot w aX) ∧
-      u.gpr .r10 = off B (slot w aN) ∧ u.gpr .rbp = mask false ∧ u.mem = s.mem ∧
-      Keep [.r12, .rbx, .r10, .rbp] s u := by
+      u.gpr .r10 = off B (slot w aN) ∧ u.gpr .r11 = mask false ∧ u.mem = s.mem ∧
+      Keep [.r12, .rbx, .r10, .r11] s u := by
   have hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi =>
     hg.scr.ld (Nat.le_trans (hdr_lt_slot w 8 hi) hZ)
-  refine WP.mono (WP.keep [.r12, .rbx, .r10, .rbp] (Q := fun u =>
+  refine WP.mono (WP.keep [.r12, .rbx, .r10, .r11] (Q := fun u =>
     u.gpr .r12 = BitVec.ofNat 64 w ∧ u.gpr .rbx = off B (slot w aX) ∧
-    u.gpr .r10 = off B (slot w aN) ∧ u.gpr .rbp = mask false ∧ u.mem = s.mem) ?_ rfl)
+    u.gpr .r10 = off B (slot w aN) ∧ u.gpr .r11 = mask false ∧ u.mem = s.mem) ?_ rfl)
     fun u ⟨⟨hw, hx, hn, hb, hm⟩, hk⟩ => ⟨hw, hx, hn, hb, hm, hk⟩
   xrun [State.ea, hdr, hg.rdi, hdrOff, hl sW (by decide), hl (sArr aX) (by decide),
     hl (sArr aN) (by decide), hg.hdr.hw, hg.hdr.harr aX (by decide), hg.hdr.harr aN (by decide)]
@@ -193,17 +193,17 @@ theorem rangeMask_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64}
     WP isa (Checks.rangeMask aboveOne) s fun t =>
       t.gpr .rax = mask (decide ((if aboveOne then 1 else 0) < wv s.mem B (slot w aX) w ∧
         wv s.mem B (slot w aX) w < wv s.mem B (slot w aN) w)) ∧
-      t.mem = s.mem ∧ Keep [.rax, .r12, .rbx, .r10, .rbp, .r14, .r15] s t := by
+      t.mem = s.mem ∧ Keep [.rax, .r12, .rbx, .r10, .r11, .r14, .r15] s t := by
   have hx := Nat.le_trans (slot_le (w := w) (show aX < 8 by decide)) hZ
   have hn := Nat.le_trans (slot_le (w := w) (show aN < 8 by decide)) hZ
   unfold Checks.rangeMask seqs
   refine WP.seq (WP.mono (rangeHead_ok hg hZ)
     fun u ⟨hu12, hubx, hu10, hubp, hum, hku⟩ => ?_)
-  refine WP.seq (WP.mono (cmpLoopBp_ok (hg.scr.congr hku.2.2) hubx hu10 hu12 hubp (by omega_using [hw])
+  refine WP.seq (WP.mono (cmpLoopR11_ok (hg.scr.congr hku.2.2) hubx hu10 hu12 hubp (by omega_using [hw])
     hw' (by omega_using [hx]) (by omega_using [hn])) fun v ⟨hvbp, hvm, hkv⟩ => ?_)
   have hkuv := hku.trans hkv
-  have hvbx := (hkv.gpr (show Reg.rbx ∉ [Reg.rax, Reg.rbp, Reg.r14] by decide)).trans hubx
-  have hv12 := (hkv.gpr (show Reg.r12 ∉ [Reg.rax, Reg.rbp, Reg.r14] by decide)).trans hu12
+  have hvbx := (hkv.gpr (show Reg.rbx ∉ [Reg.rax, Reg.r11, Reg.r14] by decide)).trans hubx
+  have hv12 := (hkv.gpr (show Reg.r12 ∉ [Reg.rax, Reg.r11, Reg.r14] by decide)).trans hu12
   rw [hum] at hvbp
   refine WP.seq (WP.mono (rangeLow_ok (hg.scr.congr hkuv.2.2) hvbx (by omega_using [hx]) aboveOne)
     fun z ⟨hz15, hzm, hkz⟩ => ?_)
@@ -213,8 +213,8 @@ theorem rangeMask_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64}
   refine WP.seq (WP.mono (orWords_ok (hg.scr.congr (hkuv.trans hkz).2.2) hzbx hz12 hlow hw hw'
     (by omega_using [hx])) fun f ⟨hf15, hfm, hkf⟩ => ?_)
   rw [rangeLow_words (by omega_using [hw]) aboveOne, hzm, hvm, hum] at hf15
-  have hfbp := (hkf.gpr (show Reg.rbp ∉ [Reg.rax, Reg.r15, Reg.r14] by decide)).trans
-    ((hkz.gpr (show Reg.rbp ∉ [Reg.r15] by decide)).trans hvbp)
+  have hfbp := (hkf.gpr (show Reg.r11 ∉ [Reg.rax, Reg.r15, Reg.r14] by decide)).trans
+    ((hkz.gpr (show Reg.r11 ∉ [Reg.r15] by decide)).trans hvbp)
   refine WP.mono (WP.keep [.rax, .r15] (Q := fun t =>
     t.gpr .rax = mask (decide ((if aboveOne then 1 else 0) < wv s.mem B (slot w aX) w ∧
       wv s.mem B (slot w aX) w < wv s.mem B (slot w aN) w)) ∧ t.mem = f.mem) ?_ rfl)

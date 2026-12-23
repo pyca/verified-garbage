@@ -986,13 +986,13 @@ vg_dsa_parameter_search_1024:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+72]
 	mov r10, QWORD PTR [rdi+64]
-	xor ebp, ebp
+	xor r11d, r11d
 	xor r14d, r14d
 258:
-	add rbp, rbp
+	add r11, r11
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r11, r11
 	add r14, 1
 	cmp r14, r12
 	jne 258b
@@ -1008,7 +1008,7 @@ vg_dsa_parameter_search_1024:
 	cmp r15, 1
 	sbb rax, rax
 	xor rax, -1
-	and rax, rbp
+	and rax, r11
 	test rax, rax
 	je 260f
 	mov rdi, QWORD PTR [rsp+40]
@@ -1288,13 +1288,13 @@ vg_dsa_parameter_search_1024:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+72]
 	mov r10, QWORD PTR [rdi+64]
-	xor ebp, ebp
+	xor r11d, r11d
 	xor r14d, r14d
 274:
-	add rbp, rbp
+	add r11, r11
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r11, r11
 	add r14, 1
 	cmp r14, r12
 	jne 274b
@@ -1310,7 +1310,7 @@ vg_dsa_parameter_search_1024:
 	cmp r15, 1
 	sbb rax, rax
 	xor rax, -1
-	and rax, rbp
+	and rax, r11
 	test rax, rax
 	je 276f
 	mov eax, 1
