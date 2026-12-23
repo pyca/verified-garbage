@@ -123,7 +123,7 @@ abbrev uv : List Poly := (vecAt s₀.mem (uP s₀) k).map ntt
 /-- After `j` terms, with the accumulator in the form `R` and the table `T`. -/
 structure DInv (R : AccRep) (T : TabRep) (j : Nat) (s : State) : Prop where
   rbx : s.gpr .rbx = cP s₀
-  rbp : s.gpr .rbp = wP s₀
+  r11 : s.gpr .r11 = wP s₀
   r12 : s.gpr .r12 = sP s₀ + BitVec.ofNat 64 (1024 * j)
   r13 : s.gpr .r13 = uP s₀ + BitVec.ofNat 64 (1024 * j)
   rsp : s.gpr .rsp = s₀.gpr .rsp
@@ -254,7 +254,7 @@ theorem term_ok {j : Nat} (hj : j < k) {s : State} (hI : DInv k s₀ R T j s) :
   obtain hsp1 : s1.gpr .rsp = s₀.gpr .rsp := by rw [k1.gpr (by decide), hI.rsp]
   refine WP.seq (WP.inline (k := nttOK) hB.nttO (rd := [pR (uP s₀ + BitVec.ofNat 64 (1024 * j))])
     (wr := [pR (cP s₀ + BitVec.ofNat 64 1024), pR (cP s₀)]) ?_ ?_ ?_
-    (fun s2 hrd2 hwr2 habi2 hf2 _ hpost2 => ?_) hB.nc.1)
+    (fun s2 hrd2 hwr2 habi2 hf2 hk2 hpost2 => ?_) hB.nc.1)
   · simp only [nttOK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
       h1di, h1si, h1r10, hsp1, hm1, retR]
     exact ⟨trivial, trivial, dis_uc0 hp hj, Offset.disjoint_base _ (by decide) (by decide),
@@ -269,6 +269,7 @@ theorem term_ok {j : Nat} (hj : j < k) {s : State} (hI : DInv k s₀ R T j s) :
       b.gpr r = a.gpr r := fun h _ _ kk r hr => kk.gpr (h r hr)
   obtain g2 : ∀ r ∈ calleeSaved, s2.gpr r = s.gpr r := fun r hr => by
     rw [habi2.1 r hr, cs (by decide) k1 r hr]
+  obtain e2 : s2.gpr .r11 = s.gpr .r11 := by rw [hk2 .r11 (keeps11 hB.k11.1), k1.gpr (by decide)]
   rw [hm1] at hf2
   obtain hf2' : Frame [pR (wP s₀), cR (cP s₀)] s₀.mem s2.mem := hI.frame.trans (by
     refine hf2.sub fun r hr => ⟨cR (cP s₀), by simp, ?_⟩
@@ -280,7 +281,7 @@ theorem term_ok {j : Nat} (hj : j < k) {s : State} (hI : DInv k s₀ R T j s) :
   refine WP.seq (WP.mono (Q := fun (s3 : State) => s3.gpr .rdi = wP s₀ ∧
       s3.gpr .rsi = sP s₀ + BitVec.ofNat 64 (1024 * j) ∧ s3.gpr .rdx = cP s₀ + BitVec.ofNat 64 1024 ∧
       s3.gpr .rcx = cP s₀ ∧ s3.mem = s2.mem ∧ Keep [.rdi, .rsi, .rdx, .rcx] s2 s3) (by
-        vrunm [g2 .rbx (by decide), g2 .r12 (by decide), g2 .rbp (by decide), hI.rbx, hI.r12, hI.rbp, sx1024]
+        vrunm [g2 .rbx (by decide), g2 .r12 (by decide), e2, hI.rbx, hI.r12, hI.r11, sx1024]
         refine ⟨fun r hr => ?_, rfl, rfl⟩
         simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
         simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hr, ite_false]) fun s3 ⟨h3di, h3si, h3dx, h3cx, hm3, k3⟩ => ?_)
@@ -303,11 +304,11 @@ theorem term_ok {j : Nat} (hj : j < k) {s : State} (hI : DInv k s₀ R T j s) :
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     exacts [dis_wc hp (by decide), dis_wc0 hp]
-  obtain hbp3 : s3.gpr .rbp = wP s₀ := by rw [g3 .rbp (by decide), hI.rbp]
+  obtain hbp3 : s3.gpr .r11 = wP s₀ := by rw [k3.gpr (by decide), e2, hI.r11]
   refine WP.seq (WP.inline (k := mulAccK R T 0) (hB.mulAcc 0 (by decide))
     (rd := [pR (sP s₀ + BitVec.ofNat 64 (1024 * j)), pR (cP s₀ + BitVec.ofNat 64 1024), tabR (cP s₀)])
     (wr := [pR (wP s₀), pR (cP s₀), tmpR (cP s₀)]) ?_ ?_ ?_
-    (fun s4 hrd4 hwr4 habi4 hf4 _ hpost4 => ?_) (hB.nc.2.2.2 0))
+    (fun s4 hrd4 hwr4 habi4 hf4 hk4 hpost4 => ?_) (hB.nc.2.2.2 0))
   · simp only [mulAccK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
       h3di, h3si, h3dx, h3cx, hsp3, hbx3, hbp3, retR]
     exact ⟨trivial, trivial, (dis_sw hp hj).symm, dis_wc hp (by decide), dis_wc0 hp, dis_wc hp (by decide),
@@ -326,6 +327,8 @@ theorem term_ok {j : Nat} (hj : j < k) {s : State} (hI : DInv k s₀ R T j s) :
   rw [hS3.2, hT3.2] at hpost4
   obtain hA4 := hpost4 _ hAcc3
   obtain g4 : ∀ r ∈ calleeSaved, s4.gpr r = s.gpr r := fun r hr => by rw [habi4.1 r hr, g3 r hr]
+  obtain e4 : s4.gpr .r11 = s.gpr .r11 := by
+    rw [hk4 .r11 (keeps11 (hB.k11.2.2.2.2.2 0)), k3.gpr (by decide), e2]
   rw [hm3] at hf4
   -- the next term
   vrunm [g4 .r12 (by decide), g4 .r13 (by decide), g4 .r14 (by decide), sx1024]
@@ -335,7 +338,7 @@ theorem term_ok {j : Nat} (hj : j < k) {s : State} (hI : DInv k s₀ R T j s) :
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]
     rw [g4 .rbx (by decide), hI.rbx]
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]
-    rw [g4 .rbp (by decide), hI.rbp]
+    rw [e4, hI.r11]
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true, ite_false, reduceCtorEq]
     rw [hI.r12, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.mul_succ]
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true, ite_false, reduceCtorEq]
@@ -370,13 +373,13 @@ theorem term_ok {j : Nat} (hj : j < k) {s : State} (hI : DInv k s₀ R T j s) :
 omit hk in
 /-- After the loop: `NTT⁻¹` of the sum to `w`. -/
 theorem fin_ok {s : State} (hI : DInv k s₀ R T k s) :
-    WP isa (.seq (.block [.mov .rdi (.reg .rbp), .mov .rsi (.reg .rbx)]) B.inv) s fun s' =>
+    WP isa (.seq (.block [.mov .rdi (.reg .r11), .mov .rsi (.reg .rbx)]) B.inv) s fun s' =>
       s'.gpr .rbx = cP s₀ ∧ s'.gpr .rsp = s₀.gpr .rsp ∧ s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧
       Frame [pR (wP s₀), cR (cP s₀)] s₀.mem s'.mem ∧ Spill.Saved s'.mem (cP s₀) s₀.gpr KpkeMul.slots ∧
       PolyIs s'.mem (wP s₀) (nttInv (dot (sv k s₀) (uv k s₀))) := by
   refine WP.seq (WP.mono (Q := fun (s1 : State) => s1.gpr .rdi = wP s₀ ∧ s1.gpr .rsi = cP s₀ ∧ s1.mem = s.mem ∧
       Keep [.rdi, .rsi] s s1) (by
-        vrunm [hI.rbx, hI.rbp]
+        vrunm [hI.rbx, hI.r11]
         refine ⟨fun r hr => ?_, rfl, rfl⟩
         simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
         simp only [RegUpd.gpr_setReg, hr, ite_false]) fun s1 ⟨h1di, h1si, hm1, k1⟩ => ?_)
@@ -410,9 +413,9 @@ theorem fin_ok {s : State} (hI : DInv k s₀ R T k s) :
 
 omit hk in
 /-- The table, and the accumulator of zero. -/
-theorem start_ok {s : State} (hbx : s.gpr .rbx = cP s₀) (hbp : s.gpr .rbp = wP s₀) (hsp : s.gpr .rsp = s₀.gpr .rsp)
+theorem start_ok {s : State} (hbx : s.gpr .rbx = cP s₀) (hbp : s.gpr .r11 = wP s₀) (hsp : s.gpr .rsp = s₀.gpr .rsp)
     (hwr : s.wr = s₀.wr) :
-    WP isa (KpkeMul.start B) s fun s' => (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧
+    WP isa (KpkeMul.start B) s fun s' => (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ s'.gpr .r11 = s.gpr .r11 ∧ s'.rd = s.rd ∧
       s'.wr = s.wr ∧ Frame [pR (wP s₀), tabR (cP s₀)] s.mem s'.mem ∧ T.is s'.mem (cP s₀) ∧
       R.is s'.mem (wP s₀) zero := by
   unfold KpkeMul.start
@@ -429,14 +432,14 @@ theorem start_ok {s : State} (hbx : s.gpr .rbx = cP s₀) (hbp : s.gpr .rbp = wP
   refine WP.mono (hB.tab s1 hin) fun s2 ⟨hT2, hf2, k2⟩ => ?_
   rw [h1cx] at hT2 hf2
   refine WP.mono (Q := fun (s3 : State) => s3.gpr .rdi = wP s₀ ∧ s3.mem = s2.mem ∧ Keep [.rdi] s2 s3) (by
-      vrunm [k2.gpr (by decide : Reg.rbp ∉ [Reg.r9, .r10]), k1.gpr (by decide : Reg.rbp ∉ [Reg.rcx]), hbp]
+      vrunm [k2.gpr (by decide : Reg.r11 ∉ [Reg.r9, .r10]), k1.gpr (by decide : Reg.r11 ∉ [Reg.rcx]), hbp]
       refine ⟨fun r hr => ?_, rfl, rfl⟩
       simp only [List.mem_singleton] at hr
       simp only [RegUpd.gpr_setReg, hr, ite_false]) fun s3 ⟨h3di, hm3, k3⟩ => ?_
   obtain k13 := (k1.trans k2).trans k3
   obtain hsp3 : s3.gpr .rsp = s₀.gpr .rsp := by rw [k13.gpr (by decide), hsp]
   refine WP.inline (k := zeroK R) hB.zero (rd := []) (wr := [pR (wP s₀)]) ?_ ?_ ?_
-    (fun s4 hrd4 hwr4 habi4 hf4 _ hpost4 => ?_) hB.nc.2.2.1
+    (fun s4 hrd4 hwr4 habi4 hf4 hk4 hpost4 => ?_) hB.nc.2.2.1
   · simp only [zeroK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, h3di, hsp3, retR]
     exact ⟨trivial, trivial, hp.2.2.2.2.2.2.2.1⟩
   · rw [k13.2.1, k13.2.2, hwr, hp.2.1]
@@ -446,7 +449,8 @@ theorem start_ok {s : State} (hbx : s.gpr .rbx = cP s₀) (hbp : s.gpr .rbp = wP
   simp only [zeroK, State.withRegions_gpr, State.withRegions_mem, h3di] at hpost4
   rw [hm3] at hf4
   refine ⟨fun r hr => by rw [habi4.1 r hr, k13.gpr (fun h => by simp at h; rcases h with rfl | rfl | rfl | rfl <;>
-      simp [calleeSaved] at hr)], by rw [hrd4, k13.2.1], by rw [hwr4, k13.2.2], ?_, ?_, hpost4⟩
+      simp [calleeSaved] at hr)], by rw [hk4 .r11 (keeps11 hB.k11.2.2.1), k13.gpr (by decide)],
+    by rw [hrd4, k13.2.1], by rw [hwr4, k13.2.2], ?_, ?_, hpost4⟩
   · rw [← hm1]
     exact (hf2.sub fun r hr => ⟨r, by simp at hr ⊢; exact .inr hr, fun _ h => h⟩).trans
       (hf4.sub fun r hr => ⟨r, by simp at hr ⊢; exact .inl hr, fun _ h => h⟩)
@@ -462,30 +466,30 @@ theorem wp_all (hk0 : 0 < k) (hr8 : s₀.gpr .r8 = BitVec.ofNat 64 k) :
   refine WP.seq ?_
   rw [save_eq]
   refine Spill.save_then .rcx KpkeMul.slots (fun p hp' => ⟨_, hcw, in_c (by have := slots_bound p hp'; omega_using [this])⟩) ?_
-  refine WP.mono (Q := fun (s1 : State) => s1.gpr .rbx = cP s₀ ∧ s1.gpr .rbp = wP s₀ ∧ s1.gpr .r12 = sP s₀ ∧
+  refine WP.mono (Q := fun (s1 : State) => s1.gpr .rbx = cP s₀ ∧ s1.gpr .r11 = wP s₀ ∧ s1.gpr .r12 = sP s₀ ∧
       s1.gpr .r13 = uP s₀ ∧ s1.gpr .r14 = BitVec.ofNat 64 k ∧ s1.gpr .rsp = s₀.gpr .rsp ∧ s1.rd = s₀.rd ∧
       s1.wr = s₀.wr ∧ s1.mem = Spill.saveMem s₀.mem (cP s₀) s₀.gpr KpkeMul.slots) (by
         vrunm
         apply BitVec.eq_of_toNat_eq
         rw [BitVec.toNat_setWidth, BitVec.toNat_setWidth, hr8, BitVec.toNat_ofNat]
         omega_using [hk]) fun s1 ⟨h1bx, h1bp, h112, h113, h114, h1sp, h1rd, h1wr, hm1⟩ => ?_
-  refine WP.seq (WP.mono (noMx_ok (sP := cP s₀)
+  refine WP.seq (WP.mono (noMx_keep (R := mxR (cP s₀))
     (Q := fun s' => s'.gpr .rbx = cP s₀ ∧ s'.gpr .rsp = s₀.gpr .rsp ∧ s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧
       Frame [pR (wP s₀), cR (cP s₀)] s₀.mem s'.mem ∧ Spill.Saved s'.mem (cP s₀) s₀.gpr KpkeMul.slots ∧
       PolyIs s'.mem (wP s₀) (nttInv (dot (sv k s₀) (uv k s₀))))
     (fun s2 k2 f2 => ?_)) fun s5 ⟨s4, hq4, hf5, k5⟩ => ?_)
   · -- the table and the accumulator of zero, the loop, `NTT⁻¹`
     refine WP.seq (WP.mono (start_ok hp hB (s := s2) (by rw [k2.gpr (by decide), h1bx])
-      (by rw [k2.gpr (by decide), h1bp]) (by rw [k2.gpr (by decide), h1sp]) (by rw [k2.2.2, h1wr])) fun s3 ⟨g3, hrd3, hwr3, hf3, hT3, hz⟩ => ?_)
+      (by rw [k2.gpr (by decide), h1bp]) (by rw [k2.gpr (by decide), h1sp]) (by rw [k2.2.2, h1wr])) fun s3 ⟨g3, e11, hrd3, hwr3, hf3, hT3, hz⟩ => ?_)
     obtain e3 : ∀ r ∈ calleeSaved, s3.gpr r = s1.gpr r := fun r hr => by
-      rw [g3 r hr]; exact k2.gpr (by simp [calleeSaved] at hr ⊢; rcases hr with h | h | h | h | h | h | h <;> simp [h])
+      rw [g3 r hr]; exact k2.gpr (List.not_mem_nil)
     refine WP.seq (wp_countdown (cnt := .r14) (N := k) (by omega_using [hk]) hk0 (DInv k s₀ R T)
       (fun j hj u hI _ => term_ok hp hk hB hj hI) (fun u hI => fin_ok hp hB hI) ?_
       (by rw [e3 .r14 (by decide), h114]))
     obtain hsv : Spill.Saved (Spill.saveMem s₀.mem (cP s₀) s₀.gpr KpkeMul.slots) (cP s₀) s₀.gpr KpkeMul.slots :=
       Spill.saveMem_saved _ _ _ _ (by decide)
     rw [← hm1] at hsv
-    refine ⟨by rw [e3 .rbx (by decide), h1bx], by rw [e3 .rbp (by decide), h1bp],
+    refine ⟨by rw [e3 .rbx (by decide), h1bx], by rw [e11, k2.gpr (by decide), h1bp],
       by rw [e3 .r12 (by decide), h112, Nat.mul_zero, add_ofNat_zero],
       by rw [e3 .r13 (by decide), h113, Nat.mul_zero, add_ofNat_zero], by rw [e3 .rsp (by decide), h1sp],
       by rw [hrd3, k2.2.1, h1rd], by rw [hwr3, k2.2.2, h1wr], ?_, ?_, hT3, by rw [dotP_zero]; exact hz⟩

@@ -13,7 +13,7 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.Avx
 (`Proof/MlKem/KpkeMulContract.lean`) computes `NTT⁻¹(ŝ^⊺ ∘ NTT(u'))` with the code
 of `vg_mlkem_ntt`, `vg_mlkem_multiply_ntts`, `vg_mlkem_add` and
 `vg_mlkem_inv_ntt` (`Bodies`) inlined, rather than called, which is most of the cost of a call. It keeps `scratch` in `rbx`, `w` in
-`rbp`, `ŝ[j]` in `r12`, `u'[j]` in `r13` and the count of the `k` terms
+`r11`, `ŝ[j]` in `r12`, `u'[j]` in `r13` and the count of the `k` terms
 left in `r14`, and saves its caller's values of them (and of `r15`) at
 `scratch + 3072`.
 It sums the products in an accumulator at `w`, in the backend's own form
@@ -30,9 +30,9 @@ computes `ŝ = NTT(s)`, in place, and `t̂ = Â ∘ ŝ + NTT(e)` the same way, i
 one MXCSR region. It keeps `scratch` in `rbx`, `ŝ` in `r12`, the row of `Â`
 in `r13` and its counts in `r14`, with `k` in its bits from 16 on. A first
 loop computes `NTT(s[j])` in place and `NTT(e[j])` to `t[j]` (`nttKS`, with
-`t[j]` in `rbp` and `e[j]` in `r15`); then, for each row `i` (`rowKS`, with
+`t[j]` in `r11` and `e[j]` in `r15`); then, for each row `i` (`rowKS`, with
 `t[i]` in `r15`), it sums the products `Â[i, j] ×_T ŝ[j]` in the
-accumulator at `scratch + 1024` (in `rbp`), the first stored there
+accumulator at `scratch + 1024` (in `r11`), the first stored there
 (`Bodies.mulSet`) and the others added by a loop (`innerStepK`,
 `Bodies.mulAcc`), and adds the sum to `t[i]` (`Bodies.fin`).
 
@@ -59,7 +59,7 @@ structure Bodies where
   zero : Prog isa
   /-- Whatever `mulAcc` reads from `scratch = rcx + 3328` (256 bytes). -/
   tab : List Instr
-  /-- The accumulator `o` at `rdi = rbp + 1024 o` plus `f = rsi ×_T g = rdx`,
+  /-- The accumulator `o` at `rdi = r11 + 1024 o` plus `f = rsi ×_T g = rdx`,
   with the working space at `rcx` (1024 bytes) and at `rcx + 2048` (1024
   bytes), what `tab` left at `rcx + 3328`, and `rbx` equal to `rcx`. -/
   mulAcc : Nat → Prog isa
@@ -88,12 +88,12 @@ def mulB : Prog isa := .seq (.block [.mov .r10 (.reg .rcx)]) (.seq (.block mulPr
 def zeroB : Prog isa :=
   .seq (.block [xb .pxor .xmm0 .xmm0]) (rcxLoop 64 [.movdquStore (at_ .rdi 0) .xmm0, .alu .add .rdi (.imm 16)])
 
-/-- `rdi += rsi ×_T rdx`, for `rdi = rbp + 1024 o`: the product to `rcx + 2048`,
-with `vg_mlkem_multiply_ntts`'s code, then added to `rdi` (from `rbp` again)
+/-- `rdi += rsi ×_T rdx`, for `rdi = r11 + 1024 o`: the product to `rcx + 2048`,
+with `vg_mlkem_multiply_ntts`'s code, then added to `rdi` (from `r11` again)
 with `vg_mlkem_add`'s; `rbx` is `rcx` (`scratch`). -/
 def mulAccB (o : Nat) : Prog isa :=
   .seq (.block (leaR .rdi .rcx 2048))
-    (.seq mulB (.seq (.block ([.mov .rdi (.reg .rbp), .alu .add .rdi (.imm (BitVec.ofNat 32 (1024 * o)))] ++
+    (.seq mulB (.seq (.block ([.mov .rdi (.reg .r11), .alu .add .rdi (.imm (BitVec.ofNat 32 (1024 * o)))] ++
       leaR .rsi .rbx 2048)) X86_64.add))
 
 def Bodies.sse : Bodies := ⟨nttOB, nttInvB, zeroB, [], mulAccB, X86_64.add, mulB⟩
@@ -110,15 +110,15 @@ def save : List Instr := slots.map fun p => .store (at_ .rcx p.2) p.1
 /-- Load them back through `rbx` (`scratch`). -/
 def restore : List Instr := slots.map fun p => .mov p.1 (.mem (at_ .rbx p.2))
 
-/-- The table of the products, and the accumulator at `rbp` zeroed. -/
+/-- The table of the products, and the accumulator at `r11` zeroed. -/
 def start (B : Bodies) : Prog isa :=
-  .seq (.block ([.mov .rcx (.reg .rbx)] ++ B.tab ++ [.mov .rdi (.reg .rbp)])) B.zero
+  .seq (.block ([.mov .rcx (.reg .rbx)] ++ B.tab ++ [.mov .rdi (.reg .r11)])) B.zero
 
 /-- A term of the sum: `NTT(u'[j])` to `scratch + 1024`, and its product with
 `ŝ[j]` added to the accumulator; then the next `j`. -/
 def term (B : Bodies) : Prog isa :=
   .seq (.block [.mov .rdi (.reg .r13), .mov .rsi (.reg .rbx), .mov .r10 (.reg .rbx), .alu .add .r10 (.imm 1024)])
-    (.seq B.nttO (.seq (.block [.mov .rdi (.reg .rbp), .mov .rsi (.reg .r12), .mov .rdx (.reg .rbx),
+    (.seq B.nttO (.seq (.block [.mov .rdi (.reg .r11), .mov .rsi (.reg .r12), .mov .rdx (.reg .rbx),
       .alu .add .rdx (.imm 1024), .mov .rcx (.reg .rbx)])
     (.seq (B.mulAcc 0) (.block [.alu .add .r12 (.imm 1024), .alu .add .r13 (.imm 1024), .alu .sub .r14 (.imm 1)]))))
 
@@ -126,17 +126,17 @@ def term (B : Bodies) : Prog isa :=
 
 /-- A term of sum `o`: `f ×_T ŷ[j]`, with `f` at `rsi` (set by `fs`) and
 `ŷ[j]` at `scratch + 1024`, added to the accumulator of `u[o]` (at
-`rbp + 1024 o`). -/
+`r11 + 1024 o`). -/
 def prodAcc (B : Bodies) (fs : List Instr) (o : Nat) : Prog isa :=
-  .seq (.block ([.mov .rdi (.reg .rbp), .alu .add .rdi (.imm (BitVec.ofNat 32 (1024 * o)))] ++ fs ++
+  .seq (.block ([.mov .rdi (.reg .r11), .alu .add .rdi (.imm (BitVec.ofNat 32 (1024 * o)))] ++ fs ++
       [.mov .rdx (.reg .rbx), .alu .add .rdx (.imm 1024), .mov .rcx (.reg .rbx)])) (B.mulAcc o)
 
 /-- A term `j` of a sum of `Â^⊺ ∘ ŷ`: `Â[j, i] ×_T ŷ[j]`, with `Â[j, i]` at `r12`,
-added to the accumulator at `rbp`; then the next `i`: `rbp` and `r12` past
+added to the accumulator at `r11`; then the next `i`: `r11` and `r12` past
 them, and the low byte of `r14` (the sums left) counting down. -/
 def innerStep (B : Bodies) : Prog isa :=
   .seq (prodAcc B [.mov .rsi (.reg .r12)] 0)
-    (.block [.alu .add .rbp (.imm 1024), .alu .add .r12 (.imm 1024), .alu .sub .r14 (.imm 1),
+    (.block [.alu .add .r11 (.imm 1024), .alu .add .r12 (.imm 1024), .alu .sub .r14 (.imm 1),
       .alu .test .r14 (.imm 255)])
 
 /-- `rax = k`, from the bits of `r14` from 16 on. -/
@@ -144,61 +144,61 @@ def kOf : List Instr := [.mov .rax (.reg .r14), .shift .shr .rax 16]
 
 /-- The terms `j`: `ŷ[j] = NTT(y[j])` to `scratch + 1024`, those of the `k`
 sums of `Â^⊺ ∘ ŷ`, counted in the low byte of `r14` (whose bits from 8 to 15
-count the outer loop, and from 16 on hold `k`), which leaves `rbp` at the
+count the outer loop, and from 16 on hold `k`), which leaves `r11` at the
 accumulator of the last sum and `r12` at the next row of `Â`, and that of
 `t̂^⊺ ∘ ŷ` (`t̂[j]` at `r15`); then the next `j`. -/
 def termE (B : Bodies) : Prog isa :=
   .seq (.block [.mov .rdi (.reg .r13), .mov .rsi (.reg .rbx), .mov .r10 (.reg .rbx), .alu .add .r10 (.imm 1024)])
     (.seq B.nttO (.seq (.block (kOf ++ [.alu .add .r14 (.reg .rax)]))
       (.seq (.loop (innerStep B) .ne) (.seq (prodAcc B [.mov .rsi (.reg .r15)] 0)
-      (.block (kOf ++ [.shift .shl .rax 10, .alu .sub .rbp (.reg .rax), .alu .add .r13 (.imm 1024),
+      (.block (kOf ++ [.shift .shl .rax 10, .alu .sub .r11 (.reg .rax), .alu .add .r13 (.imm 1024),
         .alu .add .r15 (.imm 1024), .alu .sub .r14 (.imm 256)] ++ kOf ++
         [.shift .shl .rax 16, .alu .cmp .r14 (.reg .rax)]))))))
 
 /-- `NTT⁻¹` of each of the `k + 1` sums. -/
 def invE (B : Bodies) : Prog isa :=
-  .seq (.block [.mov .rdi (.reg .rbp), .mov .rsi (.reg .rbx)])
-    (.seq B.inv (.block [.alu .add .rbp (.imm 1024), .alu .sub .r15 (.imm 1)]))
+  .seq (.block [.mov .rdi (.reg .r11), .mov .rsi (.reg .rbx)])
+    (.seq B.inv (.block [.alu .add .r11 (.imm 1024), .alu .sub .r15 (.imm 1)]))
 
 /-- Save the callee-saved registers through `r8` (`scratch`). -/
 def saveE : List Instr := slots.map fun p => .store (at_ .r8 p.2) p.1
 
-/-- An accumulator zeroed (at `rbp`), then the next: `rbp` past it, and the
+/-- An accumulator zeroed (at `r11`), then the next: `r11` past it, and the
 low byte of `r14` counting down. -/
 def zeroStep (B : Bodies) : Prog isa :=
-  .seq (.seq (.block [.mov .rdi (.reg .rbp)]) B.zero)
-    (.block [.alu .add .rbp (.imm 1024), .alu .sub .r14 (.imm 1), .alu .test .r14 (.imm 255)])
+  .seq (.seq (.block [.mov .rdi (.reg .r11)]) B.zero)
+    (.block [.alu .add .r11 (.imm 1024), .alu .sub .r14 (.imm 1), .alu .test .r14 (.imm 255)])
 
 /-- The table of the products, and the `k + 1` accumulators zeroed (`k` in
-the bits of `r14` from 16 on), `rbp` back at the first. -/
+the bits of `r14` from 16 on), `r11` back at the first. -/
 def startE (B : Bodies) : Prog isa :=
   .seq (.block ([.mov .rcx (.reg .rbx)] ++ B.tab ++ kOf ++ [.alu .add .rax (.imm 1), .alu .add .r14 (.reg .rax)]))
     (.seq (.loop (zeroStep B) .ne)
-      (.block (kOf ++ [.alu .add .rax (.imm 1), .shift .shl .rax 10, .alu .sub .rbp (.reg .rax)])))
+      (.block (kOf ++ [.alu .add .rax (.imm 1), .shift .shl .rax 10, .alu .sub .r11 (.reg .rax)])))
 
 /-! ### `vg_mlkem*_keygen_mul` -/
 
 /-- `NTT(s[j])` in place (at `r12`) and `NTT(e[j])` (at `r15`, by `nttE`,
-`se` bytes apart) to `t[j]` (at `rbp`); then the next `j`. -/
+`se` bytes apart) to `t[j]` (at `r11`); then the next `j`. -/
 def nttKg (B : Bodies) (nttE : Prog isa) (se : BitVec 32) : Prog isa :=
   .seq (.block [.mov .rdi (.reg .r12), .mov .rsi (.reg .rbx), .mov .r10 (.reg .r12)])
-    (.seq B.nttO (.seq (.block [.mov .rdi (.reg .r15), .mov .rsi (.reg .rbx), .mov .r10 (.reg .rbp)])
-      (.seq nttE (.block [.alu .add .r12 (.imm 1024), .alu .add .r15 (.imm se), .alu .add .rbp (.imm 1024),
+    (.seq B.nttO (.seq (.block [.mov .rdi (.reg .r15), .mov .rsi (.reg .rbx), .mov .r10 (.reg .r11)])
+      (.seq nttE (.block [.alu .add .r12 (.imm 1024), .alu .add .r15 (.imm se), .alu .add .r11 (.imm 1024),
         .alu .sub .r14 (.imm 1)]))))
 
 /-- `nttKg` of `e` as `u32`s. -/
 def nttK (B : Bodies) : Prog isa := nttKg B B.nttO 1024
 
 /-- Term `j` of row `i`: `Â[i, j] ×_T ŝ[j]`, with row `i` of `Â` at `r13` and
-`ŝ` at `r12`, added to the accumulator at `rbp`. -/
+`ŝ` at `r12`, added to the accumulator at `r11`. -/
 def prodK (B : Bodies) (j : Nat) : Prog isa :=
-  .seq (.block [.mov .rdi (.reg .rbp), .mov .rsi (.reg .r13), .alu .add .rsi (.imm (BitVec.ofNat 32 (1024 * j))),
+  .seq (.block [.mov .rdi (.reg .r11), .mov .rsi (.reg .r13), .alu .add .rsi (.imm (BitVec.ofNat 32 (1024 * j))),
       .mov .rdx (.reg .r12), .alu .add .rdx (.imm (BitVec.ofNat 32 (1024 * j))), .mov .rcx (.reg .rbx)])
     (B.mulAcc 0)
 
 /-- Term `0` of row `i`, stored to the accumulator. -/
 def prodSetK (B : Bodies) : Prog isa :=
-  .seq (.block [.mov .rdi (.reg .rbp), .mov .rsi (.reg .r13), .mov .rdx (.reg .r12), .mov .rcx (.reg .rbx)]) B.mulSet
+  .seq (.block [.mov .rdi (.reg .r11), .mov .rsi (.reg .r13), .mov .rdx (.reg .r12), .mov .rcx (.reg .rbx)]) B.mulSet
 
 end KpkeMul
 
@@ -206,17 +206,17 @@ open KpkeMul in
 /-- `vg_mlkem_decrypt_mul`, with the code of `B`: of every rank, which it
 reads from `r8`. -/
 def decryptMul (B : Bodies) : Prog isa :=
-  .seq (.block (save ++ [.mov .rbx (.reg .rcx), .mov .rbp (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx),
+  .seq (.block (save ++ [.mov .rbx (.reg .rcx), .mov .r11 (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx),
       .mov32 .r14 (.reg .r8)]))
     (.seq (.seq (start B) (.seq (.loop (term B) .ne)
-      (.seq (.block [.mov .rdi (.reg .rbp), .mov .rsi (.reg .rbx)]) B.inv)))
+      (.seq (.block [.mov .rdi (.reg .r11), .mov .rsi (.reg .rbx)]) B.inv)))
     (.block restore))
 
 open KpkeMul in
 /-- `vg_mlkem_encrypt_mul`, with the code of `B`, of the rank `k` in `r9`:
 `r14 = 65536 k + 256 k` counts the outer loop in its bits from 8 to 15. -/
 def encryptMul (B : Bodies) : Prog isa :=
-  .seq (.block (saveE ++ [.mov .rbx (.reg .r8), .mov .rbp (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rcx),
+  .seq (.block (saveE ++ [.mov .rbx (.reg .r8), .mov .r11 (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rcx),
       .mov .r15 (.reg .rdx), .mov .r14 (.reg .r9), .shift .shl .r14 8, .alu .add .r14 (.reg .r9),
       .shift .shl .r14 8]))
     (.seq (.seq (startE B) (.seq (.loop (termE B) .ne)
@@ -229,7 +229,7 @@ namespace KpkeMul
 def nttKS (B : Bodies) : Prog isa := .seq (nttK B) (.block [.alu .test .r14 (.imm 255)])
 
 /-- A term `j` of a row of `keygen_mul`: `Â[i, j] ×_T ŝ[j]`, with `Â[i, j]` at
-`r13` and `ŝ[j]` at `r12`, added to the accumulator at `rbp`; then the next
+`r13` and `ŝ[j]` at `r12`, added to the accumulator at `r11`; then the next
 `j`: `r13` and `r12` past them, and the low byte of `r14` counting down. -/
 def innerStepK (B : Bodies) : Prog isa :=
   .seq (prodK B 0) (.block [.alu .add .r13 (.imm 1024), .alu .add .r12 (.imm 1024), .alu .sub .r14 (.imm 1),
@@ -245,16 +245,16 @@ def rowKS (B : Bodies) : Prog isa :=
       .alu .add .r13 (.imm 1024), .alu .add .r12 (.imm 1024)]))
     (.seq (.loop (innerStepK B) .ne)
     (.seq (.block (kOf ++ [.shift .shl .rax 10, .alu .sub .r12 (.reg .rax)]))
-    (.seq (.seq (.block [.mov .rdi (.reg .r15), .mov .rsi (.reg .rbp)]) B.fin)
+    (.seq (.seq (.block [.mov .rdi (.reg .r15), .mov .rsi (.reg .r11)]) B.fin)
       (.block ([.alu .add .r15 (.imm 1024), .alu .sub .r14 (.imm 256)] ++ kOf ++
         [.shift .shl .rax 16, .alu .cmp .r14 (.reg .rax)]))))))
 
 /-- Between the loops of `vg_mlkem_keygen_mul`: `ŝ` at `r12` and `t` at `r15`
-again, the accumulator at `rbp = scratch + 1024`, and the table of the
+again, the accumulator at `r11 = scratch + 1024`, and the table of the
 products. -/
 def midKS (B : Bodies) : List Instr :=
-  kOf ++ [.shift .shl .rax 10, .alu .sub .r12 (.reg .rax), .mov .r15 (.reg .rbp), .alu .sub .r15 (.reg .rax),
-    .mov .rbp (.reg .rbx), .alu .add .rbp (.imm 1024), .mov .rcx (.reg .rbx)] ++ B.tab
+  kOf ++ [.shift .shl .rax 10, .alu .sub .r12 (.reg .rax), .mov .r15 (.reg .r11), .alu .sub .r15 (.reg .rax),
+    .mov .r11 (.reg .rbx), .alu .add .r11 (.imm 1024), .mov .rcx (.reg .rbx)] ++ B.tab
 
 end KpkeMul
 
@@ -263,7 +263,7 @@ open KpkeMul in
 `r14 = 65536 k + 256 k + k` counts the `NTT`s in its low byte, then the rows
 in its bits from 8 to 15. -/
 def keygenMulS (B : Bodies) : Prog isa :=
-  .seq (.block (saveE ++ [.mov .rbx (.reg .r8), .mov .rbp (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx),
+  .seq (.block (saveE ++ [.mov .rbx (.reg .r8), .mov .r11 (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx),
       .mov .r15 (.reg .rcx), .mov .r14 (.reg .r9), .shift .shl .r14 8, .alu .add .r14 (.reg .r9),
       .shift .shl .r14 8, .alu .add .r14 (.reg .r9)]))
     (.seq (.seq (.loop (nttKS B) .ne) (.seq (.block (midKS B)) (.loop (rowKS B) .ne))) (.block restore))

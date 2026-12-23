@@ -111,7 +111,7 @@ polynomials `se` bytes apart. -/
 structure NInv (Ev : List Poly) (se j : Nat) (s : State) : Prop extends Base k s₀ s where
   r12 : s.gpr .r12 = sP s₀ + BitVec.ofNat 64 (1024 * j)
   r15 : s.gpr .r15 = eP s₀ + BitVec.ofNat 64 (se * j)
-  rbp : s.gpr .rbp = tP s₀ + BitVec.ofNat 64 (1024 * j)
+  r11 : s.gpr .r11 = tP s₀ + BitVec.ofNat 64 (1024 * j)
   r13 : s.gpr .r13 = aP s₀
   sdone : ∀ j' < j, PolyIs s.mem (sP s₀ + BitVec.ofNat 64 (1024 * j')) ((sv k s₀)[j']!)
   srest : ∀ j', j ≤ j' → j' < k →
@@ -120,13 +120,13 @@ structure NInv (Ev : List Poly) (se j : Nat) (s : State) : Prop extends Base k s
 
 theorem NInv.setFlags {k : Nat} {s₀ : State} {Ev : List Poly} {se j : Nat} {s : State}
     (h : NInv k s₀ Ev se j s) (a b c d : Option Bool) : NInv k s₀ Ev se j (s.setFlags a b c d) :=
-  ⟨⟨h.rbx, h.rsp, h.rd, h.wr, h.frame, h.saved⟩, h.r12, h.r15, h.rbp, h.r13, h.sdone, h.srest, h.tdone⟩
+  ⟨⟨h.rbx, h.rsp, h.rd, h.wr, h.frame, h.saved⟩, h.r12, h.r15, h.r11, h.r13, h.sdone, h.srest, h.tdone⟩
 
 /-- After `i` iterations of the second loop, with `ê = Ev` and the rows `rA`
 of `Â`, `ra` bytes between their polynomials. -/
 structure RInvG (Ev : List Poly) (ra : Nat) (rA : Nat → List Poly) (R : AccRep) (T : TabRep) (i : Nat) (s : State) :
     Prop extends Base k s₀ s where
-  rbp : s.gpr .rbp = cP s₀ + BitVec.ofNat 64 1024
+  r11 : s.gpr .r11 = cP s₀ + BitVec.ofNat 64 1024
   r12 : s.gpr .r12 = sP s₀
   r13 : s.gpr .r13 = aP s₀ + BitVec.ofNat 64 (ra * (k * i))
   r15 : s.gpr .r15 = tP s₀ + BitVec.ofNat 64 (1024 * i)
@@ -268,7 +268,7 @@ theorem nttStep_ok {j : Nat} (hj : j < k) {s : State} (hI : NInv k s₀ (ev k s�
   obtain hsp1 : s1.gpr .rsp = s₀.gpr .rsp := by rw [k1.gpr (by decide), hI.rsp]
   refine WP.seq (WP.inline (k := nttOK) hB.nttO (rd := [pR (sP s₀ + BitVec.ofNat 64 (1024 * j))])
     (wr := [pR (sP s₀ + BitVec.ofNat 64 (1024 * j)), pR (cP s₀)]) ?_ ?_ ?_
-    (fun s2 hrd2 hwr2 habi2 hf2 _ hpost2 => ?_) hB.nc.1)
+    (fun s2 hrd2 hwr2 habi2 hf2 hk2 hpost2 => ?_) hB.nc.1)
   · simp only [nttOK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
       h1di, h1si, h1r10, hsp1, hm1, retR]
     exact ⟨trivial, trivial, vc0_dis (dSC hp :) hj, vc0_dis (dSC hp :) hj, (rS hp :).sub_right (sub_v _ hj),
@@ -282,6 +282,7 @@ theorem nttStep_ok {j : Nat} (hj : j < k) {s : State} (hI : NInv k s₀ (ev k s�
   rw [← vecAt_map_get _ _ hj] at hpost2
   rw [hm1] at hf2
   obtain g2 : ∀ r ∈ calleeSaved, s2.gpr r = s.gpr r := fun r hr => by rw [habi2.1 r hr, cs (by decide) k1 r hr]
+  obtain e2 : s2.gpr .r11 = s.gpr .r11 := by rw [hk2 .r11 (keeps11 hB.k11.1), k1.gpr (by decide)]
   obtain hb2 : Base k s₀ s2 := hI.toBase.step hf2 (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -294,7 +295,7 @@ theorem nttStep_ok {j : Nat} (hj : j < k) {s : State} (hI : NInv k s₀ (ev k s�
   refine WP.seq (WP.mono (Q := fun (s3 : State) => s3.gpr .rdi = eP s₀ + BitVec.ofNat 64 (1024 * j) ∧
       s3.gpr .rsi = cP s₀ ∧ s3.gpr .r10 = tP s₀ + BitVec.ofNat 64 (1024 * j) ∧ s3.mem = s2.mem ∧
       Keep [.rdi, .rsi, .r10] s2 s3) (by
-        vrunm [g2 .r15 (by decide), g2 .rbx (by decide), g2 .rbp (by decide), hI.r15, hI.rbx, hI.rbp]
+        vrunm [g2 .r15 (by decide), g2 .rbx (by decide), e2, hI.r15, hI.rbx, hI.r11]
         refine ⟨fun r hr => ?_, rfl, rfl⟩
         simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
         simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hr, ite_false]) fun s3 ⟨h3di, h3si, h3r10, hm3, k3⟩ => ?_)
@@ -303,7 +304,7 @@ theorem nttStep_ok {j : Nat} (hj : j < k) {s : State} (hI : NInv k s₀ (ev k s�
   obtain hsw2 : s3.wr = [vR (tP s₀) k, vR (sP s₀) k, cR (cP s₀)] := by rw [k3.2.2, hb2.wr, hp.2.1]
   refine WP.seq (WP.inline (k := nttOK) hB.nttO (rd := [pR (eP s₀ + BitVec.ofNat 64 (1024 * j))])
     (wr := [pR (tP s₀ + BitVec.ofNat 64 (1024 * j)), pR (cP s₀)]) ?_ ?_ ?_
-    (fun s4 hrd4 hwr4 habi4 hf4 _ hpost4 => ?_) hB.nc.1)
+    (fun s4 hrd4 hwr4 habi4 hf4 hk4 hpost4 => ?_) hB.nc.1)
   · simp only [nttOK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
       h3di, h3si, h3r10, hsp3, hm3, retR]
     exact ⟨trivial, trivial, vc0_dis (dEC hp :) hj, vc0_dis (dTC hp :) hj, (rT hp :).sub_right (sub_v _ hj),
@@ -318,6 +319,7 @@ theorem nttStep_ok {j : Nat} (hj : j < k) {s : State} (hI : NInv k s₀ (ev k s�
   rw [hm3] at hf4
   obtain g4 : ∀ r ∈ calleeSaved, s4.gpr r = s.gpr r := fun r hr => by
     rw [habi4.1 r hr, cs (by decide) k3 r hr, g2 r hr]
+  obtain e4 : s4.gpr .r11 = s.gpr .r11 := by rw [hk4 .r11 (keeps11 hB.k11.1), k3.gpr (by decide), e2]
   obtain hb4 : Base k s₀ s4 := hb2.step hf4 (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -348,8 +350,8 @@ theorem nttStep_ok {j : Nat} (hj : j < k) {s : State} (hI : NInv k s₀ (ev k s�
     rcases hr with rfl | rfl
     exacts [vv_dis _ (by omega_arith) hj' hj hne, vc0_dis (dTC hp :) hj']
   -- the next `j`
-  vrunm [g4 .r12 (by decide), g4 .r15 (by decide), g4 .rbp (by decide), g4 .r14 (by decide), hI.r12, hI.r15,
-    hI.rbp, sx1024]
+  vrunm [g4 .r12 (by decide), g4 .r15 (by decide), e4, g4 .r14 (by decide), hI.r12, hI.r15,
+    hI.r11, sx1024]
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, fun j' hj' => ?_, fun j' hj1 hj2 => ?_, fun j' hj' => ?_⟩
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]; exact hb4.rbx
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]; exact hb4.rsp
@@ -414,8 +416,8 @@ theorem rowA_get (m : Mem) (p : Addr) {k i j : Nat} (hj : j < k) :
 /-- `RInv`, after writes to `wrP`. -/
 theorem RInvG.step {k : Nat} {s₀ : State} (hp : (kgMulK k).pre s₀) {R : AccRep} {T : TabRep} {i : Nat}
     (hik : i ≤ k) {s s' : State} (hI : RInv k s₀ R T i s) (hf : Frame (wrP (cP s₀)) s.mem s'.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hcs : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) : RInv k s₀ R T i s' :=
-  ⟨hI.toBase.step hf wrP_sub (wrP_hi _) hrd hwr hcs, by rw [hcs .rbp (by decide), hI.rbp],
+    (hcs : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) (h11 : s'.gpr .r11 = s.gpr .r11) : RInv k s₀ R T i s' :=
+  ⟨hI.toBase.step hf wrP_sub (wrP_hi _) hrd hwr hcs, by rw [h11, hI.r11],
     by rw [hcs .r12 (by decide), hI.r12], by rw [hcs .r13 (by decide), hI.r13], by rw [hcs .r15 (by decide), hI.r15],
     T.frame hf (wrP_tab _) hI.tab, fun j hj => polyIs_frame hf (wrP_dis (dSC hp :) hj) (hI.shat j hj),
     fun i' hi' => polyIs_frame hf (wrP_dis (dTC hp :) (by omega_arith)) (hI.tdone i' hi'),
@@ -445,7 +447,7 @@ theorem setStep_ok {i : Nat} (hi : i < k) {s : State} (hI : RInv k s₀ R T i s)
       s1.gpr .rsi = aP s₀ + BitVec.ofNat 64 (1024 * (k * i + 0)) ∧
       s1.gpr .rdx = sP s₀ + BitVec.ofNat 64 (1024 * 0) ∧ s1.gpr .rcx = cP s₀ ∧ s1.mem = s.mem ∧
       Keep [.rdi, .rsi, .rdx, .rcx] s s1) (by
-        vrunm [hI.rbp, hI.r13, hI.r12, hI.rbx]
+        vrunm [hI.r11, hI.r13, hI.r12, hI.rbx]
         refine ⟨by rw [Nat.add_zero], by rw [Nat.mul_zero, add_ofNat_zero], fun r hr => ?_, rfl, rfl⟩
         simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
         simp only [RegUpd.gpr_setReg, hr, ite_false]) fun s1 ⟨h1di, h1si, h1dx, h1cx, hm1, k1⟩ => ?_)
@@ -454,7 +456,7 @@ theorem setStep_ok {i : Nat} (hi : i < k) {s : State} (hI : RInv k s₀ R T i s)
   refine WP.inline (k := mulSetK R T) hB.mulSet
     (rd := [pR (aP s₀ + BitVec.ofNat 64 (1024 * (k * i + 0))), pR (sP s₀ + BitVec.ofNat 64 (1024 * 0)),
       tabR (cP s₀)])
-    (wr := wrP (cP s₀)) ?_ ?_ ?_ (fun s2 hrd2 hwr2 habi2 hf2 _ hpost2 => ?_) hB.ncSet
+    (wr := wrP (cP s₀)) ?_ ?_ ?_ (fun s2 hrd2 hwr2 habi2 hf2 hk2 hpost2 => ?_) hB.ncSet
   · simp only [mulSetK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
       h1di, h1si, h1dx, h1cx, hsp1, hbx1, hm1, retR]
     exact ⟨trivial, trivial, (vc_dis (dAC hp :) e (by decide)).symm, (vc_dis (dSC hp :) h0 (by decide)).symm,
@@ -475,7 +477,8 @@ theorem setStep_ok {i : Nat} (hi : i < k) {s : State} (hI : RInv k s₀ R T i s)
   rw [hA.2, hS.2, ← rowA_get _ _ h0, ← zero_add_poly (multiplyNTTs _ _), ← dotP_zero (rowA k s₀ i) (sv k s₀),
     ← dotP_succ (by rw [vecAt_length]; exact h0) (by rw [List.length_map, vecAt_length]; exact h0)] at hpost2
   obtain g2 : ∀ r ∈ calleeSaved, s2.gpr r = s.gpr r := fun r hr => by rw [habi2.1 r hr, cs (by decide) k1 r hr]
-  exact ⟨hI.step hp (by omega_arith) hf2 (by rw [hrd2, k1.2.1]) (by rw [hwr2, k1.2.2]) g2,
+  exact ⟨hI.step hp (by omega_arith) hf2 (by rw [hrd2, k1.2.1]) (by rw [hwr2, k1.2.2]) g2
+    (by rw [hk2 .r11 (keeps11 hB.k11.2.2.2.2.1), k1.gpr (by decide)]),
     by rw [g2 .r14 (by decide)], hpost2⟩
 
 end

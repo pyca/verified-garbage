@@ -12,7 +12,7 @@ vg_mlkem_keygen_mul:
 	mov QWORD PTR [r8+3104], r15
 	mov QWORD PTR [r8+3112], rbx
 	mov rbx, r8
-	mov rbp, rdi
+	mov r11, rdi
 	mov r12, rsi
 	mov r13, rdx
 	mov r15, rcx
@@ -440,7 +440,7 @@ vg_mlkem_keygen_mul:
 	jne 214b
 	mov rdi, r15
 	mov rsi, rbx
-	mov r10, rbp
+	mov r10, r11
 	movabs r9, 510045414021073133
 	mov QWORD PTR [rsi], r9
 	movabs r9, 56859178044360149
@@ -856,7 +856,7 @@ vg_mlkem_keygen_mul:
 	jne 228b
 	add r12, 1024
 	add r15, 1024
-	add rbp, 1024
+	add r11, 1024
 	sub r14, 1
 	test r14, 255
 	jne 20b
@@ -864,13 +864,13 @@ vg_mlkem_keygen_mul:
 	shr rax, 16
 	shl rax, 10
 	sub r12, rax
-	mov r15, rbp
+	mov r15, r11
 	sub r15, rax
-	mov rbp, rbx
-	add rbp, 1024
+	mov r11, rbx
+	add r11, 1024
 	mov rcx, rbx
 229:
-	mov rdi, rbp
+	mov rdi, r11
 	mov rsi, r13
 	mov rdx, r12
 	mov rcx, rbx
@@ -1066,7 +1066,7 @@ vg_mlkem_keygen_mul:
 	add r13, 1024
 	add r12, 1024
 231:
-	mov rdi, rbp
+	mov rdi, r11
 	mov rsi, r13
 	add rsi, 0
 	mov rdx, r12
@@ -1259,7 +1259,7 @@ vg_mlkem_keygen_mul:
 	add r8, 16
 	sub rcx, 1
 	jne 232b
-	mov rdi, rbp
+	mov rdi, r11
 	add rdi, 0
 	mov rsi, rbx
 	add rsi, 2048
@@ -1291,7 +1291,7 @@ vg_mlkem_keygen_mul:
 	shl rax, 10
 	sub r12, rax
 	mov rdi, r15
-	mov rsi, rbp
+	mov rsi, r11
 	mov eax, 3329
 	movq xmm15, rax
 	pshufd xmm15, xmm15, 0

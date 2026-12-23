@@ -12,7 +12,7 @@ vg_mlkem_encrypt_mul:
 	mov QWORD PTR [r8+3104], r15
 	mov QWORD PTR [r8+3112], rbx
 	mov rbx, r8
-	mov rbp, rdi
+	mov r11, rdi
 	mov r12, rsi
 	mov r13, rcx
 	mov r15, rdx
@@ -26,7 +26,7 @@ vg_mlkem_encrypt_mul:
 	add rax, 1
 	add r14, rax
 20:
-	mov rdi, rbp
+	mov rdi, r11
 	pxor xmm0, xmm0
 	mov ecx, 64
 21:
@@ -34,7 +34,7 @@ vg_mlkem_encrypt_mul:
 	add rdi, 16
 	sub rcx, 1
 	jne 21b
-	add rbp, 1024
+	add r11, 1024
 	sub r14, 1
 	test r14, 255
 	jne 20b
@@ -42,7 +42,7 @@ vg_mlkem_encrypt_mul:
 	shr rax, 16
 	add rax, 1
 	shl rax, 10
-	sub rbp, rax
+	sub r11, rax
 22:
 	mov rdi, r13
 	mov rsi, rbx
@@ -465,7 +465,7 @@ vg_mlkem_encrypt_mul:
 	shr rax, 16
 	add r14, rax
 217:
-	mov rdi, rbp
+	mov rdi, r11
 	add rdi, 0
 	mov rsi, r12
 	mov rdx, rbx
@@ -658,7 +658,7 @@ vg_mlkem_encrypt_mul:
 	add r8, 16
 	sub rcx, 1
 	jne 218b
-	mov rdi, rbp
+	mov rdi, r11
 	add rdi, 0
 	mov rsi, rbx
 	add rsi, 2048
@@ -680,12 +680,12 @@ vg_mlkem_encrypt_mul:
 	add rsi, 16
 	sub rcx, 1
 	jne 219b
-	add rbp, 1024
+	add r11, 1024
 	add r12, 1024
 	sub r14, 1
 	test r14, 255
 	jne 217b
-	mov rdi, rbp
+	mov rdi, r11
 	add rdi, 0
 	mov rsi, r15
 	mov rdx, rbx
@@ -878,7 +878,7 @@ vg_mlkem_encrypt_mul:
 	add r8, 16
 	sub rcx, 1
 	jne 220b
-	mov rdi, rbp
+	mov rdi, r11
 	add rdi, 0
 	mov rsi, rbx
 	add rsi, 2048
@@ -903,7 +903,7 @@ vg_mlkem_encrypt_mul:
 	mov rax, r14
 	shr rax, 16
 	shl rax, 10
-	sub rbp, rax
+	sub r11, rax
 	add r13, 1024
 	add r15, 1024
 	sub r14, 256
@@ -916,7 +916,7 @@ vg_mlkem_encrypt_mul:
 	shr r15, 16
 	add r15, 1
 222:
-	mov rdi, rbp
+	mov rdi, r11
 	mov rsi, rbx
 	movabs r9, 510045414021073133
 	mov QWORD PTR [rsi], r9
@@ -1324,7 +1324,7 @@ vg_mlkem_encrypt_mul:
 	add rdx, 16
 	sub rcx, 1
 	jne 237b
-	add rbp, 1024
+	add r11, 1024
 	sub r15, 1
 	jne 222b
 	mov rbp, QWORD PTR [rbx+3072]

@@ -119,10 +119,10 @@ include hB
 
 set_option linter.unusedSimpArgs false in
 /-- `prodAcc B f o`: the product of the polynomial `f` points `rsi` at with
-the one at `scratch + 1024`, added to accumulator `o` at `rbp`. -/
+the one at `scratch + 1024`, added to accumulator `o` at `r11`. -/
 theorem prodAcc_ok {f : List Instr} {o : Nat} (ho : 1024 * o < 2 ^ 31) {s : State} {C F P : Addr} {A : Poly}
-    (hbx : s.gpr .rbx = C) (hbp : s.gpr .rbp + BitVec.ofNat 64 (1024 * o) = P)
-    (hset : WP isa (.block (([.mov .rdi (.reg .rbp), .alu .add .rdi (.imm (BitVec.ofNat 32 (1024 * o)))] : List Instr) ++
+    (hbx : s.gpr .rbx = C) (hbp : s.gpr .r11 + BitVec.ofNat 64 (1024 * o) = P)
+    (hset : WP isa (.block (([.mov .rdi (.reg .r11), .alu .add .rdi (.imm (BitVec.ofNat 32 (1024 * o)))] : List Instr) ++
       f ++ ([.mov .rdx (.reg .rbx), .alu .add .rdx (.imm 1024), .mov .rcx (.reg .rbx)] : List Instr))) s fun s1 =>
       s1.gpr .rdi = P ∧ s1.gpr .rsi = F ∧ s1.gpr .rdx = C + BitVec.ofNat 64 1024 ∧
         s1.gpr .rcx = C ∧ s1.mem = s.mem ∧ Keep [.rdi, .rsi, .rdx, .rcx] s s1)
@@ -135,7 +135,7 @@ theorem prodAcc_ok {f : List Instr} {o : Nat} (ho : 1024 * o < 2 ^ 31) {s : Stat
     WP isa (KpkeMul.prodAcc B f o) s fun s' =>
       R.is s'.mem P (add A (multiplyNTTs (polyAt s.mem F) (polyAt s.mem (C + BitVec.ofNat 64 1024)))) ∧
       Frame [pR P, pR C, tmpR C] s.mem s'.mem ∧ (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr := by
+      s'.gpr .r11 = s.gpr .r11 ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain cs : ∀ {rs : List Reg}, (∀ r ∈ calleeSaved, r ∉ rs) → ∀ {a b : State}, Keep rs a b → ∀ r ∈ calleeSaved,
       b.gpr r = a.gpr r := fun h _ _ kk r hr => kk.gpr (h r hr)
   obtain hcov' : ∀ Q ∈ [pR F, pR (C + BitVec.ofNat 64 1024), tabR C, pR P, pR C, tmpR C],
@@ -148,10 +148,10 @@ theorem prodAcc_ok {f : List Instr} {o : Nat} (ho : 1024 * o < 2 ^ 31) {s : Stat
   refine WP.seq (WP.mono hset fun s3 ⟨h3di, h3si, h3dx, h3cx, hm3, k3⟩ => ?_)
   obtain hsp3 : s3.gpr .rsp = s.gpr .rsp := cs (by decide) k3 .rsp (by decide)
   obtain hbx3 : s3.gpr .rbx = C := by rw [cs (by decide) k3 .rbx (by decide), hbx]
-  obtain hbp3 : s3.gpr .rbp + BitVec.ofNat 64 (1024 * o) = P := by rw [cs (by decide) k3 .rbp (by decide), hbp]
+  obtain hbp3 : s3.gpr .r11 + BitVec.ofNat 64 (1024 * o) = P := by rw [k3.gpr (by decide), hbp]
   refine WP.inline (k := mulAccK R T o) (hB.mulAcc o ho) (rd := [pR F, pR (C + BitVec.ofNat 64 1024), tabR C])
     (wr := [pR P, pR C, tmpR C]) ?_ ?_ ?_
-    (fun s4 hrd4 hwr4 habi4 hf4 _ hpost4 => ?_) (hB.nc.2.2.2 o)
+    (fun s4 hrd4 hwr4 habi4 hf4 hk4 hpost4 => ?_) (hB.nc.2.2.2 o)
   · simp only [mulAccK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
       h3di, h3si, h3dx, h3cx, hsp3, hbx3, hbp3, hm3, retR]
     exact ⟨trivial, trivial, hPF, hPC.sub_right (sub_c (by decide)), hPC.sub_right (sub_c0 _),
@@ -166,7 +166,8 @@ theorem prodAcc_ok {f : List Instr} {o : Nat} (ho : 1024 * o < 2 ^ 31) {s : Stat
     exact (hw' _ (by simp)).cons ((hw' _ (by simp)).cons ((hw' _ (by simp)).cons Covers.nil))
   simp only [mulAccK, State.withRegions_gpr, State.withRegions_mem, h3di, h3si, h3dx, hm3] at hpost4
   rw [hm3] at hf4
-  exact ⟨hpost4 A hA, hf4, fun r hr => by rw [habi4.1 r hr, cs (by decide) k3 r hr], by rw [hrd4, k3.2.1],
+  exact ⟨hpost4 A hA, hf4, fun r hr => by rw [habi4.1 r hr, cs (by decide) k3 r hr],
+    by rw [hk4 .r11 (keeps11 (hB.k11.2.2.2.2.2 o)), k3.gpr (by decide)], by rw [hrd4, k3.2.1],
     by rw [hwr4, k3.2.2]⟩
 
 end
@@ -305,18 +306,18 @@ structure Base (s : State) : Prop where
 
 /-- After `j` iterations of the outer loop. -/
 structure EInv (R : AccRep) (T : TabRep) (j : Nat) (s : State) : Prop extends Base k s₀ s where
-  rbp : s.gpr .rbp = uP s₀
+  r11 : s.gpr .r11 = uP s₀
   r12 : s.gpr .r12 = aP s₀ + BitVec.ofNat 64 (1024 * (k * j))
   r13 : s.gpr .r13 = yP s₀ + BitVec.ofNat 64 (1024 * j)
   r15 : s.gpr .r15 = tP s₀ + BitVec.ofNat 64 (1024 * j)
   tab : T.is s.mem (cP s₀)
   acc : ∀ i < k + 1, R.is s.mem (uP s₀ + BitVec.ofNat 64 (1024 * i)) (accE k s₀ j i)
 
-/-- After the terms `j` of the first `i` sums: `rbp` at accumulator `i`,
+/-- After the terms `j` of the first `i` sums: `r11` at accumulator `i`,
 `r12` at `Â[j, i]`, and `r14` counting both loops down. -/
 structure LInv (R : AccRep) (T : TabRep) (j i : Nat) (s : State) : Prop extends Base k s₀ s where
   r14 : s.gpr .r14 = r14v k (k - j) (k - i)
-  rbp : s.gpr .rbp = uP s₀ + BitVec.ofNat 64 (1024 * i)
+  r11 : s.gpr .r11 = uP s₀ + BitVec.ofNat 64 (1024 * i)
   r12 : s.gpr .r12 = aP s₀ + BitVec.ofNat 64 (1024 * (k * j + i))
   r13 : s.gpr .r13 = yP s₀ + BitVec.ofNat 64 (1024 * j)
   r15 : s.gpr .r15 = tP s₀ + BitVec.ofNat 64 (1024 * j)
@@ -329,7 +330,7 @@ end
 
 /-- After `NTT⁻¹` of the first `i` sums. -/
 structure VInv (R : AccRep) (k : Nat) (s₀ : State) (i : Nat) (s : State) : Prop extends Base k s₀ s where
-  rbp : s.gpr .rbp = uP s₀ + BitVec.ofNat 64 (1024 * i)
+  r11 : s.gpr .r11 = uP s₀ + BitVec.ofNat 64 (1024 * i)
   done : ∀ i' < i, PolyIs s.mem (uP s₀ + BitVec.ofNat 64 (1024 * i')) (nttInv (accE k s₀ k i'))
   acc : ∀ i', i ≤ i' → i' < k + 1 → R.is s.mem (uP s₀ + BitVec.ofNat 64 (1024 * i')) (accE k s₀ k i')
 
@@ -431,11 +432,11 @@ theorem Base.step {k : Nat} {s₀ s s' : State} (hb : Base k s₀ s) {rs : List 
 /-! ## The table and the accumulators of zero -/
 
 /-- After the accumulators of the first `i` sums are zeroed, with the
-callee-saved registers but `rbp` and `r14` as in `g`. -/
+callee-saved registers but `r11` and `r14` as in `g`. -/
 structure ZInv (k : Nat) (s₀ : State) (R : AccRep) (T : TabRep) (g : Reg → BitVec 64) (i : Nat) (s : State) : Prop
     extends Base k s₀ s where
-  cs : ∀ r ∈ calleeSaved, r ≠ .rbp → r ≠ .r14 → s.gpr r = g r
-  rbp : s.gpr .rbp = uP s₀ + BitVec.ofNat 64 (1024 * i)
+  cs : ∀ r ∈ calleeSaved, r ≠ .r11 → r ≠ .r14 → s.gpr r = g r
+  r11 : s.gpr .r11 = uP s₀ + BitVec.ofNat 64 (1024 * i)
   r14 : s.gpr .r14 = r14v k k (k + 1 - i)
   tab : T.is s.mem (cP s₀)
   acc : ∀ i' < i, R.is s.mem (uP s₀ + BitVec.ofNat 64 (1024 * i')) zero
@@ -446,12 +447,12 @@ variable {k : Nat} {s₀ : State} (hp : (encMulK k).pre s₀) (hk : k ≤ 4) {B 
 include hp hk hB
 
 set_option linter.unusedSimpArgs false in
-/-- Accumulator `i` (at `rbp`) zeroed. -/
+/-- Accumulator `i` (at `r11`) zeroed. -/
 theorem zeroAcc_ok {i : Nat} (hi : i < k + 1) {s : State} (hb : Base k s₀ s)
-    (hbp : s.gpr .rbp = uP s₀ + BitVec.ofNat 64 (1024 * i)) (htab : T.is s.mem (cP s₀))
+    (hbp : s.gpr .r11 = uP s₀ + BitVec.ofNat 64 (1024 * i)) (htab : T.is s.mem (cP s₀))
     (hacc : ∀ i' < i, R.is s.mem (uP s₀ + BitVec.ofNat 64 (1024 * i')) zero) :
-    WP isa (.seq (.block [.mov .rdi (.reg .rbp)]) B.zero) s fun s' => Base k s₀ s' ∧
-      (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ T.is s'.mem (cP s₀) ∧
+    WP isa (.seq (.block [.mov .rdi (.reg .r11)]) B.zero) s fun s' => Base k s₀ s' ∧
+      (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ s'.gpr .r11 = s.gpr .r11 ∧ T.is s'.mem (cP s₀) ∧
       ∀ i' < i + 1, R.is s'.mem (uP s₀ + BitVec.ofNat 64 (1024 * i')) zero := by
   obtain hsw : s.wr = [vR (uP s₀) (k + 1), cR (cP s₀)] := by rw [hb.wr, hp.2.1]
   refine WP.seq (WP.mono (Q := fun (s1 : State) => s1.gpr .rdi = uP s₀ + BitVec.ofNat 64 (1024 * i) ∧
@@ -462,7 +463,7 @@ theorem zeroAcc_ok {i : Nat} (hi : i < k + 1) {s : State} (hb : Base k s₀ s)
         simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hr, ite_false]) fun s1 ⟨h1di, hm1, k1⟩ => ?_)
   obtain hsp1 : s1.gpr .rsp = s₀.gpr .rsp := by rw [k1.gpr (by decide), hb.rsp]
   refine WP.inline (k := zeroK R) hB.zero (rd := []) (wr := [pR (uP s₀ + BitVec.ofNat 64 (1024 * i))]) ?_ ?_ ?_
-    (fun s2 hrd2 hwr2 habi2 hf2 _ hpost2 => ?_) hB.nc.2.2.1
+    (fun s2 hrd2 hwr2 habi2 hf2 hk2 hpost2 => ?_) hB.nc.2.2.1
   · simp only [zeroK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, h1di, hsp1, retR]
     exact ⟨trivial, trivial, (rU hp :).sub_right (sub_v _ hi)⟩
   · rw [k1.2.1, k1.2.2, hsw]
@@ -476,7 +477,8 @@ theorem zeroAcc_ok {i : Nat} (hi : i < k + 1) {s : State} (hb : Base k s₀ s)
   obtain hd := (dUC hp :).sub_left (sub_v (uP s₀) hi)
   refine ⟨hb.step hf2 (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact .inl (sub_v _ hi))
     (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact dUhi hp hi)
-    (by rw [hrd2, k1.2.1]) (by rw [hwr2, k1.2.2]) hcs2, hcs2, ?_, fun i' hi' => ?_⟩
+    (by rw [hrd2, k1.2.1]) (by rw [hwr2, k1.2.2]) hcs2, hcs2,
+    by rw [hk2 .r11 (keeps11 hB.k11.2.2.1), k1.gpr (by decide)], ?_, fun i' hi' => ?_⟩
   · refine T.frame hf2 (fun r hr => ?_) htab
     simp only [List.mem_singleton] at hr; subst hr
     exact (hd.sub_right (sub_c (o := 3328) (n := 256) (by decide))).symm
@@ -489,8 +491,8 @@ set_option linter.unusedSimpArgs false in
 theorem zeroStep_ok {g : Reg → BitVec 64} {i : Nat} (hi : i < k + 1) {s : State} (hI : ZInv k s₀ R T g i s) :
     WP isa (KpkeMul.zeroStep B) s fun s' => ZInv k s₀ R T g (i + 1) s' ∧ s'.zf = some (decide (i + 1 = k + 1)) := by
   unfold KpkeMul.zeroStep
-  refine WP.seq (WP.mono (zeroAcc_ok hp hk hB hi hI.toBase hI.rbp hI.tab hI.acc) fun s2 ⟨hb2, hcs2, htab2, hacc2⟩ => ?_)
-  vrunm [hcs2 .rbp (by decide), hcs2 .r14 (by decide), hI.rbp, hI.r14, sx1024, sx1, sx255]
+  refine WP.seq (WP.mono (zeroAcc_ok hp hk hB hi hI.toBase hI.r11 hI.tab hI.acc) fun s2 ⟨hb2, hcs2, e2, htab2, hacc2⟩ => ?_)
+  vrunm [e2, hcs2 .r14 (by decide), hI.r11, hI.r14, sx1024, sx1, sx255]
   refine ⟨⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, fun r hr h1 h2 => ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]; exact hb2.rbx
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]; exact hb2.rsp
@@ -512,10 +514,10 @@ theorem zeroStep_ok {g : Reg → BitVec 64} {i : Nat} (hi : i < k + 1) {s : Stat
     exact decide_eq_decide.mpr ⟨fun h => by omega_using [h, hi], fun h => by omega_using [h]⟩
 
 set_option linter.unusedSimpArgs false in
-/-- The table, and the `k + 1` accumulators of zero, `rbp` back at the first. -/
-theorem startE_ok {s : State} (hb : Base k s₀ s) (hbp : s.gpr .rbp = uP s₀) (h14 : s.gpr .r14 = r14v k k 0) :
+/-- The table, and the `k + 1` accumulators of zero, `r11` back at the first. -/
+theorem startE_ok {s : State} (hb : Base k s₀ s) (hbp : s.gpr .r11 = uP s₀) (h14 : s.gpr .r14 = r14v k k 0) :
     WP isa (KpkeMul.startE B) s fun s' => Base k s₀ s' ∧ (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
-      T.is s'.mem (cP s₀) ∧ ∀ i' < k + 1, R.is s'.mem (uP s₀ + BitVec.ofNat 64 (1024 * i')) zero := by
+      s'.gpr .r11 = s.gpr .r11 ∧ T.is s'.mem (cP s₀) ∧ ∀ i' < k + 1, R.is s'.mem (uP s₀ + BitVec.ofNat 64 (1024 * i')) zero := by
   unfold KpkeMul.startE
   refine WP.seq ?_
   rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
@@ -551,20 +553,17 @@ theorem startE_ok {s : State} (hb : Base k s₀ s) (hbp : s.gpr .rbp = uP s₀) 
     ⟨⟨by rw [k3.gpr (by decide)]; exact hb2.rbx, by rw [k3.gpr (by decide)]; exact hb2.rsp,
       by rw [k3.2.1]; exact hb2.rd, by rw [k3.2.2]; exact hb2.wr, by rw [hm3]; exact hb2.frame,
       by rw [hm3]; exact hb2.saved⟩, fun r hr _ h2 => g3 r hr h2,
-      by rw [g3 .rbp (by decide) (by decide), hbp, Nat.mul_zero, add_ofNat_zero], h314,
+      by rw [k3.gpr (by decide), k12.gpr (by decide), hbp, Nat.mul_zero, add_ofNat_zero], h314,
       by rw [hm3]; exact hT2, fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun u hZ => ?_)
-  vrunm [KpkeMul.kOf, execShift, hZ.r14, hZ.rbp, Nat.sub_self, r14v_shr hk (by omega_using [hk] : k < 256) (by decide : 0 < 256), sx1]
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, fun r hr => ?_, ?_, ?_⟩
+  vrunm [KpkeMul.kOf, execShift, hZ.r14, hZ.r11, Nat.sub_self, r14v_shr hk (by omega_using [hk] : k < 256) (by decide : 0 < 256), sx1]
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, fun r hr => ?_, ?_, ?_, ?_⟩
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]; exact hZ.rbx
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]; exact hZ.rsp
   · simp only [RegUpd.rd_setReg, RegUpd.rd_setFlags]; exact hZ.rd
   · simp only [RegUpd.wr_setReg, RegUpd.wr_setFlags]; exact hZ.wr
   · simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags]; exact hZ.frame
   · simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags]; exact hZ.saved
-  · by_cases h1 : r = .rbp
-    · subst h1
-      simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true, ite_false, reduceCtorEq]
-      rw [k1_shl10 hk, BitVec.add_sub_cancel, hbp]
+  · have h1 : r ≠ .r11 := by rintro rfl; simp [calleeSaved] at hr
     by_cases h2 : r = .r14
     · subst h2
       simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]
@@ -572,6 +571,8 @@ theorem startE_ok {s : State} (hb : Base k s₀ s) (hbp : s.gpr .rbp = uP s₀) 
     · obtain hrax : r ≠ .rax := by rintro rfl; simp [calleeSaved] at hr
       simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, h1, h2, hrax, ite_false]
       exact hZ.cs r hr h1 h2
+  · try simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true, ite_false, reduceCtorEq]
+    rw [k1_shl10 hk, BitVec.add_sub_cancel, hbp]
   · try simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags]
     exact hZ.tab
   · try simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags]
@@ -634,12 +635,12 @@ theorem innerStep_ok {j i : Nat} (hj : j < k) (hi : i < k) {s : State} (hI : LIn
   unfold KpkeMul.innerStep
   refine WP.seq (WP.mono (prodAcc_ok hB (o := 0) (by decide) (C := cP s₀)
     (F := aP s₀ + BitVec.ofNat 64 (1024 * (k * j + i))) (P := uP s₀ + BitVec.ofNat 64 (1024 * i))
-    hI.rbx (by rw [hI.rbp, Nat.mul_zero, add_ofNat_zero]) ?_ ?_ ?_
+    hI.rbx (by rw [hI.r11, Nat.mul_zero, add_ofNat_zero]) ?_ ?_ ?_
     ((dAC hp :).sub_left (sub_v _ e)) ((dUC hp :).sub_left (sub_v _ hiu))
     (((hp.2.2.1).sub_left (sub_v _ hiu)).sub_right (sub_v _ e))
     (by rw [hret]; exact (rA hp :).sub_right (sub_v _ e)) (by rw [hret]; exact (rU hp :).sub_right (sub_v _ hiu))
-    (by rw [hret]; exact rC hp) hA.1 hI.yh.1 hI.tab hX) fun s1 ⟨hP1, hf1, hcs1, hrd1, hwr1⟩ => ?_)
-  · vrunm [hI.rbx, hI.r12, hI.rbp, sx1024]
+    (by rw [hret]; exact rC hp) hA.1 hI.yh.1 hI.tab hX) fun s1 ⟨hP1, hf1, hcs1, e1, hrd1, hwr1⟩ => ?_)
+  · vrunm [hI.rbx, hI.r12, hI.r11, sx1024]
     refine ⟨?_, fun r hr => ?_, rfl, rfl⟩
     · rw [Nat.mul_zero, show BitVec.signExtend 64 (0#32) = 0#64 from rfl, BitVec.add_zero]
     · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
@@ -654,7 +655,7 @@ theorem innerStep_ok {j i : Nat} (hj : j < k) (hi : i < k) {s : State} (hI : LIn
   rw [hA.2, hI.yh.2, ← accE_succ hj hi] at hP1
   obtain ⟨fs, fhi, ftab, fy, fu⟩ := prod_frame hp hk hiu
   obtain hb1 : Base k s₀ s1 := hI.toBase.step hf1 fs fhi hrd1 hwr1 hcs1
-  vrunm [hcs1 .rbp (by decide), hcs1 .r12 (by decide), hcs1 .r14 (by decide), hI.rbp, hI.r12, hI.r14, sx1024]
+  vrunm [e1, hcs1 .r12 (by decide), hcs1 .r14 (by decide), hI.r11, hI.r12, hI.r14, sx1024]
   refine ⟨⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun i' hi' => ?_⟩, ?_⟩
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]; exact hb1.rbx
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]; exact hb1.rsp
@@ -711,7 +712,7 @@ theorem termE_ok {j : Nat} (hj : j < k) {s : State} (hE : EInv k s₀ R T j s)
   obtain hsp1 : s1.gpr .rsp = s₀.gpr .rsp := by rw [k1.gpr (by decide), hE.rsp]
   refine WP.seq (WP.inline (k := nttOK) hB.nttO (rd := [pR (yP s₀ + BitVec.ofNat 64 (1024 * j))])
     (wr := [pR (cP s₀ + BitVec.ofNat 64 1024), pR (cP s₀)]) ?_ ?_ ?_
-    (fun s2 hrd2 hwr2 habi2 hf2 _ hpost2 => ?_) hB.nc.1)
+    (fun s2 hrd2 hwr2 habi2 hf2 hk2 hpost2 => ?_) hB.nc.1)
   · simp only [nttOK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
       h1di, h1si, h1r10, hsp1, hm1, retR]
     exact ⟨trivial, trivial, (dYC hp :).sub_left (sub_v _ hj) |>.sub_right (sub_c0 _),
@@ -735,6 +736,7 @@ theorem termE_ok {j : Nat} (hj : j < k) {s : State} (hE : EInv k s₀ R T j s)
       exacts [.inr (sub_c (by decide)), .inr (sub_c0 _)]) hhi2
     (by rw [hrd2, k1.2.1]) (by rw [hwr2, k1.2.2]) (fun r hr => by rw [habi2.1 r hr, cs (by decide) k1 r hr])
   obtain g2 : ∀ r ∈ calleeSaved, s2.gpr r = s.gpr r := fun r hr => by rw [habi2.1 r hr, cs (by decide) k1 r hr]
+  obtain e2 : s2.gpr .r11 = s.gpr .r11 := by rw [hk2 .r11 (keeps11 hB.k11.1), k1.gpr (by decide)]
   obtain hacc2 : ∀ i < k + 1, R.is s2.mem (uP s₀ + BitVec.ofNat 64 (1024 * i)) (accE k s₀ j i) := fun i hi =>
     R.frame hf2 (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -763,7 +765,7 @@ theorem termE_ok {j : Nat} (hj : j < k) {s : State} (hE : EInv k s₀ R T j s)
     ⟨⟨by rw [k3.gpr (by decide)]; exact hb2.rbx, by rw [k3.gpr (by decide)]; exact hb2.rsp,
       by rw [k3.2.1]; exact hb2.rd, by rw [k3.2.2]; exact hb2.wr, by rw [hm3]; exact hb2.frame,
       by rw [hm3]; exact hb2.saved⟩, h314,
-      by rw [g3 .rbp (by decide) (by decide), hE.rbp, Nat.mul_zero, add_ofNat_zero],
+      by rw [k3.gpr (by decide), e2, hE.r11, Nat.mul_zero, add_ofNat_zero],
       by rw [g3 .r12 (by decide) (by decide), hE.r12, Nat.add_zero],
       by rw [g3 .r13 (by decide) (by decide), hE.r13], by rw [g3 .r15 (by decide) (by decide), hE.r15],
       by rw [hm3]; exact hpost2, by rw [hm3]; exact htab2,
@@ -779,12 +781,12 @@ theorem termE_ok {j : Nat} (hj : j < k) {s : State} (hE : EInv k s₀ R T j s)
   obtain hku : k < k + 1 := by omega_using []
   refine WP.seq (WP.mono (prodAcc_ok hB (o := 0) (by decide) (f := [.mov .rsi (.reg .r15)]) (C := cP s₀)
     (F := tP s₀ + BitVec.ofNat 64 (1024 * j)) (P := uP s₀ + BitVec.ofNat 64 (1024 * k)) hI.rbx
-    (by rw [hI.rbp, Nat.mul_zero, add_ofNat_zero]) ?_ ?_ ?_
+    (by rw [hI.r11, Nat.mul_zero, add_ofNat_zero]) ?_ ?_ ?_
     ((dTC hp :).sub_left (sub_v _ hj)) ((dUC hp :).sub_left (sub_v _ hku))
     (((hp.2.2.2.1).sub_left (sub_v _ hku)).sub_right (sub_v _ hj))
     (by rw [hret]; exact (rT hp :).sub_right (sub_v _ hj)) (by rw [hret]; exact (rU hp :).sub_right (sub_v _ hku))
-    (by rw [hret]; exact rC hp) hT.1 hI.yh.1 hI.tab hX) fun s4 ⟨hP4, hf4, hcs4, hrd4, hwr4⟩ => ?_)
-  · vrunm [hI.rbx, hI.r15, hI.rbp, sx1024]
+    (by rw [hret]; exact rC hp) hT.1 hI.yh.1 hI.tab hX) fun s4 ⟨hP4, hf4, hcs4, e4, hrd4, hwr4⟩ => ?_)
+  · vrunm [hI.rbx, hI.r15, hI.r11, sx1024]
     refine ⟨?_, fun r hr => ?_, rfl, rfl⟩
     · rw [Nat.mul_zero, show BitVec.signExtend 64 (0#32) = 0#64 from rfl, BitVec.add_zero]
     · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
@@ -802,8 +804,8 @@ theorem termE_ok {j : Nat} (hj : j < k) {s : State} (hE : EInv k s₀ R T j s)
   -- the accumulators, `t̂[j]`, `y[j]` and the outer loop's count
   obtain hkj : k - j < 256 := by omega_using [hk]
   obtain hkj0 : 0 < k - j := by omega_using [hj]
-  vrunm [KpkeMul.kOf, execShift, hcs4 .rbp (by decide), hcs4 .r13 (by decide), hcs4 .r14 (by decide),
-    hcs4 .r15 (by decide), hI.rbp, hI.r13, hI.r14, hI.r15, Nat.sub_self, r14v_shr hk hkj (by decide : 0 < 256),
+  vrunm [KpkeMul.kOf, execShift, e4, hcs4 .r13 (by decide), hcs4 .r14 (by decide),
+    hcs4 .r15 (by decide), hI.r11, hI.r13, hI.r14, hI.r15, Nat.sub_self, r14v_shr hk hkj (by decide : 0 < 256),
     k_shl10 hk, sx1024, sx256, r14v_sub256 hk hkj hkj0, r14v_shr hk (by omega_using [hkj] : k - j - 1 < 256) (by decide : 0 < 256)]
   refine ⟨⟨⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, fun i hi => ?_⟩, ?_⟩, ?_⟩
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]; exact hb4.rbx
@@ -845,7 +847,7 @@ theorem invStep_ok {i : Nat} (hi : i < k + 1) {s : State} (hV : VInv R k s₀ i 
   unfold KpkeMul.invE
   refine WP.seq (WP.mono (Q := fun (s1 : State) => s1.gpr .rdi = uP s₀ + BitVec.ofNat 64 (1024 * i) ∧
       s1.gpr .rsi = cP s₀ ∧ s1.mem = s.mem ∧ Keep [.rdi, .rsi] s s1) (by
-        vrunm [hV.rbx, hV.rbp]
+        vrunm [hV.rbx, hV.r11]
         refine ⟨fun r hr => ?_, rfl, rfl⟩
         simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
         simp only [RegUpd.gpr_setReg, hr, ite_false]) fun s1 ⟨h1di, h1si, hm1, k1⟩ => ?_)
@@ -853,7 +855,7 @@ theorem invStep_ok {i : Nat} (hi : i < k + 1) {s : State} (hV : VInv R k s₀ i 
   obtain hX1 : R.is s1.mem (uP s₀ + BitVec.ofNat 64 (1024 * i)) (accE k s₀ k i) := by rw [hm1]; exact hX
   refine WP.seq (WP.inline (k := invAccK R) hB.inv (rd := [])
     (wr := [pR (uP s₀ + BitVec.ofNat 64 (1024 * i)), pR (cP s₀)]) ?_ ?_ ?_
-    (fun s2 hrd2 hwr2 habi2 hf2 _ hpost2 => ?_) hB.nc.2.1)
+    (fun s2 hrd2 hwr2 habi2 hf2 hk2 hpost2 => ?_) hB.nc.2.1)
   · simp only [invAccK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
       h1di, h1si, hsp1, retR]
     exact ⟨trivial, trivial, (dUC hp :).sub_left (sub_v _ hi) |>.sub_right (sub_c0 _),
@@ -880,7 +882,7 @@ theorem invStep_ok {i : Nat} (hi : i < k + 1) {s : State} (hV : VInv R k s₀ i 
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     exacts [dUU hk hi' hi h, ((dUC hp :).sub_left (sub_v (uP s₀) hi')).sub_right (sub_c0 _)]
-  vrunm [habi2.1 .rbp (by decide), habi2.1 .r15 (by decide), k1.gpr (r := .rbp) (by decide),
+  vrunm [hk2 .r11 (keeps11 hB.k11.2.1), habi2.1 .r15 (by decide), k1.gpr (r := .r11) (by decide),
     k1.gpr (r := .r15) (by decide), sx1024]
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, fun i' hi' => ?_, fun i' hi1 hi2 => ?_⟩
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]; exact hb2.rbx
@@ -890,7 +892,7 @@ theorem invStep_ok {i : Nat} (hi : i < k + 1) {s : State} (hV : VInv R k s₀ i 
   · simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags]; exact hb2.frame
   · simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags]; exact hb2.saved
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true, ite_false, reduceCtorEq]
-    rw [hV.rbp, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.mul_succ]
+    rw [hV.r11, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.mul_succ]
   · simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags]
     by_cases h : i' = i
     · subst h; exact hP2
@@ -925,7 +927,7 @@ theorem wp_all (hk0 : 0 < k) (h9 : s₀.gpr .r9 = BitVec.ofNat 64 k) :
   rw [saveE_eq]
   refine Spill.save_then .r8 KpkeMul.slots (fun p hp' => ⟨_, hcw, in_c (by
     have := DecMul.slots_bound p hp'; omega_using [this])⟩) ?_
-  refine WP.mono (Q := fun (s1 : State) => s1.gpr .rbx = cP s₀ ∧ s1.gpr .rbp = uP s₀ ∧ s1.gpr .r12 = aP s₀ ∧
+  refine WP.mono (Q := fun (s1 : State) => s1.gpr .rbx = cP s₀ ∧ s1.gpr .r11 = uP s₀ ∧ s1.gpr .r12 = aP s₀ ∧
       s1.gpr .r13 = yP s₀ ∧ s1.gpr .r15 = tP s₀ ∧ s1.gpr .r14 = r14v k k 0 ∧ s1.gpr .rsp = s₀.gpr .rsp ∧
       s1.rd = s₀.rd ∧ s1.wr = s₀.wr ∧ s1.mem = Spill.saveMem s₀.mem (cP s₀) s₀.gpr KpkeMul.slots) (by
         vrunm [execShift, h9, r14v_init hk]) fun s1 ⟨h1bx, h1bp, h112, h113, h115, h114, h1sp, h1rd, h1wr, hm1⟩ => ?_
@@ -940,7 +942,7 @@ theorem wp_all (hk0 : 0 < k) (h9 : s₀.gpr .r9 = BitVec.ofNat 64 k) :
   obtain hmx : ∀ r ∈ [mxR (cP s₀)], (hiR (cP s₀)).Disjoint r := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact Offset.disjoint _ (.inr (by decide)) (by decide) (by decide)
-  refine WP.seq (WP.mono (noMx_ok (sP := cP s₀)
+  refine WP.seq (WP.mono (noMx_keep (R := mxR (cP s₀))
     (Q := fun s' => Base k s₀ s' ∧ ∀ i < k + 1, PolyIs s'.mem (uP s₀ + BitVec.ofNat 64 (1024 * i))
       (nttInv (accE k s₀ k i)))
     (fun s2 k2 f2 => ?_)) fun s5 ⟨s4, ⟨hb4, hacc4⟩, hf5, k5⟩ => ?_)
@@ -952,22 +954,22 @@ theorem wp_all (hk0 : 0 < k) (h9 : s₀.gpr .r9 = BitVec.ofNat 64 k) :
       hsv.frame f2 fun p hp' r hr => (hmx r hr).sub_left (sub_hi (DecMul.slots_bound p hp').1
         (by have := (DecMul.slots_bound p hp').2; omega_using [this]))⟩
     refine WP.seq (WP.mono (startE_ok hp hk hB (s := s2) hb2 (by rw [k2.gpr (by decide), h1bp])
-      (by rw [k2.gpr (by decide), h114])) fun s3 ⟨hb3, hcs3, htab3, hacc3⟩ => ?_)
+      (by rw [k2.gpr (by decide), h114])) fun s3 ⟨hb3, hcs3, e311, htab3, hacc3⟩ => ?_)
     obtain e3 : ∀ r ∈ calleeSaved, s3.gpr r = s1.gpr r := fun r hr => by
-      rw [hcs3 r hr]; exact k2.gpr (by simp [calleeSaved] at hr ⊢; rcases hr with h | h | h | h | h | h | h <;> simp [h])
+      rw [hcs3 r hr]; exact k2.gpr (List.not_mem_nil)
     refine WP.seq (WP.mono (loop_until (Q := fun s => EInv k s₀ R T k s ∧ s.gpr .r14 = r14v k (k - k) 0) hk0
       (fun j s => EInv k s₀ R T j s ∧ s.gpr .r14 = r14v k (k - j) 0)
       (fun j hj u hE => WP.mono (termE_ok hp hk hB hj hE.1 hE.2) fun _ h => h) (fun _ h => h)
-      ⟨⟨hb3, by rw [e3 .rbp (by decide), h1bp],
+      ⟨⟨hb3, by rw [e311, k2.gpr (List.not_mem_nil), h1bp],
         by rw [e3 .r12 (by decide), h112, Nat.mul_zero, Nat.mul_zero, add_ofNat_zero],
         by rw [e3 .r13 (by decide), h113, Nat.mul_zero, add_ofNat_zero],
         by rw [e3 .r15 (by decide), h115, Nat.mul_zero, add_ofNat_zero], htab3,
         fun i hi => by rw [accE_zero]; exact hacc3 i hi⟩, by rw [e3 .r14 (by decide), h114, Nat.sub_zero]⟩)
       fun u ⟨hE, hu14⟩ => ?_)
     -- `NTT⁻¹` of each sum
-    refine WP.seq (WP.mono (Q := fun (s6 : State) => s6.gpr .rbp = uP s₀ ∧
-        s6.gpr .r15 = BitVec.ofNat 64 (k + 1) ∧ s6.mem = u.mem ∧ Keep [.rbp, .r15] u s6) (by
-          vrunm [execShift, hE.rbp, hu14, Nat.sub_self, r14v_shr hk (by decide : 0 < 256) (by decide : 0 < 256),
+    refine WP.seq (WP.mono (Q := fun (s6 : State) => s6.gpr .r11 = uP s₀ ∧
+        s6.gpr .r15 = BitVec.ofNat 64 (k + 1) ∧ s6.mem = u.mem ∧ Keep [.r11, .r15] u s6) (by
+          vrunm [execShift, hE.r11, hu14, Nat.sub_self, r14v_shr hk (by decide : 0 < 256) (by decide : 0 < 256),
             k1_ofNat]
           refine ⟨fun r hr => ?_, rfl, rfl⟩
           · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr

@@ -12,12 +12,12 @@ vg_mlkem_decrypt_mul:
 	mov QWORD PTR [rcx+3104], r15
 	mov QWORD PTR [rcx+3112], rbx
 	mov rbx, rcx
-	mov rbp, rdi
+	mov r11, rdi
 	mov r12, rsi
 	mov r13, rdx
 	mov r14d, r8d
 	mov rcx, rbx
-	mov rdi, rbp
+	mov rdi, r11
 	pxor xmm0, xmm0
 	mov ecx, 64
 20:
@@ -443,7 +443,7 @@ vg_mlkem_decrypt_mul:
 	add rdx, 16
 	sub rcx, 1
 	jne 215b
-	mov rdi, rbp
+	mov rdi, r11
 	mov rsi, r12
 	mov rdx, rbx
 	add rdx, 1024
@@ -635,7 +635,7 @@ vg_mlkem_decrypt_mul:
 	add r8, 16
 	sub rcx, 1
 	jne 216b
-	mov rdi, rbp
+	mov rdi, r11
 	add rdi, 0
 	mov rsi, rbx
 	add rsi, 2048
@@ -661,7 +661,7 @@ vg_mlkem_decrypt_mul:
 	add r13, 1024
 	sub r14, 1
 	jne 21b
-	mov rdi, rbp
+	mov rdi, r11
 	mov rsi, rbx
 	movabs r9, 510045414021073133
 	mov QWORD PTR [rsi], r9

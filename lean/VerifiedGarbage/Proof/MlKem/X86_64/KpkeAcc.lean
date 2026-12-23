@@ -9,12 +9,14 @@ import VerifiedGarbage.Proof.MlKem.X86_64.AddSub
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 import VerifiedGarbage.Proof.MlKem.X86_64.VLay42
+import VerifiedGarbage.Proof.Framework.X86_64.Depth
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Ntt
 meta import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 meta import VerifiedGarbage.Proof.MlKem.X86_64.VMxcsr
 meta import VerifiedGarbage.Proof.MlKem.X86_64.VPack
 meta import VerifiedGarbage.Proof.MlKem.X86_64.VLay42
 meta import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Framework.X86_64.Depth
 
 /-! ### `MlKem.X86_64.NttInv`, which this module and modules that import it used -/
 
@@ -364,7 +366,7 @@ def invAccK (R : AccRep) : Contract isa where
   post s s' := ∀ F, R.is s.mem (s.gpr .rdi) F → PolyIs s'.mem (s.gpr .rdi) (nttInv F)
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rsp = s₂.gpr .rsp
 
-/-- The accumulator `o` at `rdi = rbp + 1024 o` plus `f = rsi ×_T g = rdx`, with
+/-- The accumulator `o` at `rdi = r11 + 1024 o` plus `f = rsi ×_T g = rdx`, with
 the working space at `scratch = rcx` (which `rbx` holds too) and at
 `scratch + 2048`, and the table at `scratch + 3328`. -/
 def mulAccK (R : AccRep) (T : TabRep) (o : Nat) : Contract isa where
@@ -381,7 +383,7 @@ def mulAccK (R : AccRep) (T : TabRep) (o : Nat) : Contract isa where
     (retR s).Disjoint (pR (s.gpr .rdi)) ∧ (retR s).Disjoint (pR (s.gpr .rsi)) ∧
     (retR s).Disjoint (pR (s.gpr .rdx)) ∧ (retR s).Disjoint (pR (s.gpr .rcx)) ∧
     (retR s).Disjoint (tmpR (s.gpr .rcx)) ∧ (retR s).Disjoint (tabR (s.gpr .rcx)) ∧
-    s.gpr .rbx = s.gpr .rcx ∧ s.gpr .rdi = s.gpr .rbp + BitVec.ofNat 64 (1024 * o) ∧ Reduced s.mem (s.gpr .rsi) ∧ Reduced s.mem (s.gpr .rdx) ∧
+    s.gpr .rbx = s.gpr .rcx ∧ s.gpr .rdi = s.gpr .r11 + BitVec.ofNat 64 (1024 * o) ∧ Reduced s.mem (s.gpr .rsi) ∧ Reduced s.mem (s.gpr .rdx) ∧
     T.is s.mem (s.gpr .rcx) ∧ ∃ A, R.is s.mem (s.gpr .rdi) A
   post s s' := ∀ A, R.is s.mem (s.gpr .rdi) A →
     R.is s'.mem (s.gpr .rdi) (add A (multiplyNTTs (polyAt s.mem (s.gpr .rsi)) (polyAt s.mem (s.gpr .rdx))))
@@ -434,6 +436,22 @@ structure BodiesOk (B : Bodies) (R : AccRep) (T : TabRep) : Prop where
   ncFin : B.fin.noCalls = true
   mulSet : ∀ s, (mulSetK R T).pre s → ∃ t s', Exec isa B.mulSet s t s' ∧ abiPreserved s s' ∧ (mulSetK R T).post s s'
   ncSet : B.mulSet.noCalls = true
+  /-- No piece writes `r11`, where the functions keep a pointer across them. -/
+  k11 : (B.nttO.all fun i => !Taint.clobbers i .r11) = true ∧ (B.inv.all fun i => !Taint.clobbers i .r11) = true ∧
+    (B.zero.all fun i => !Taint.clobbers i .r11) = true ∧ (B.fin.all fun i => !Taint.clobbers i .r11) = true ∧
+    (B.mulSet.all fun i => !Taint.clobbers i .r11) = true ∧
+    ∀ o, ((B.mulAcc o).all fun i => !Taint.clobbers i .r11) = true
+
+/-- `noMx_ok`, keeping every register. -/
+theorem noMx_keep {c : Prog isa} {R : Region} {s : State} {Q : State → Prop}
+    (hc : ∀ s1, Keep [] s s1 → Frame [R] s.mem s1.mem → WP isa c s1 Q) :
+    WP isa c s fun s' => ∃ s2, Q s2 ∧ Frame [R] s2.mem s'.mem ∧ Keep [] s2 s' :=
+  WP.mono (hc s (Keep.refl _ _) (Frame.refl _ _)) fun s' h => ⟨s', h, Frame.refl _ _, Keep.refl _ _⟩
+
+/-- Code that `k11` says leaves `r11` alone, as `WP.inline` asks. -/
+theorem keeps11 {c : Prog isa} (h : (c.all fun i => !Taint.clobbers i .r11) = true) :
+    ∀ i ∈ instrs c, Taint.clobbers i .r11 = false :=
+  fun i hi => by simpa using VG.Code.all_instrs h i hi
 
 /-! ## SSE2 -/
 
@@ -539,7 +557,7 @@ theorem mulAccB_correct (o : Nat) (ho : 1024 * o < 2 ^ 31) (s : State) (hs : (mu
     have g1 : ∀ r, r ∉ [Reg.rdi] → s1.gpr r = s.gpr r := fun r hr => k1.gpr hr
     -- the product to `scratch + 2048`
     refine WP.seq (WP.inline (k := mulK) mulB_correct (rd := [pR F, pR G]) (wr := [tmpR C, pR C]) ?_ ?_ ?_
-      (fun s2 hrd2 hwr2 habi2 hf2 _ hpost2 => ?_))
+      (fun s2 hrd2 hwr2 habi2 hf2 hk2 hpost2 => ?_))
     · simp only [mulK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
         h1di, g1 .rsi (by decide), g1 .rdx (by decide), g1 .rcx (by decide), g1 .rsp (by decide), hF, hG, hC, hm1,
         retR]
@@ -552,13 +570,13 @@ theorem mulAccB_correct (o : Nat) (ho : 1024 * o < 2 ^ 31) (s : State) (hs : (mu
     simp only [mulK, State.withRegions_gpr, State.withRegions_mem, h1di, g1 .rsi (by decide),
       g1 .rdx (by decide), hF, hG, hm1] at hpost2
     have rbx_2 : s2.gpr .rbx = C := by rw [habi2.1 .rbx (by decide), g1 .rbx (by decide), hbx]
-    have rbp_2 : s2.gpr .rbp = s.gpr .rbp := by rw [habi2.1 .rbp (by decide), g1 .rbp (by decide)]
+    have r11_2 : s2.gpr .r11 = s.gpr .r11 := by rw [hk2 .r11 (keeps11 rfl), g1 .r11 (by decide)]
     have rsp_2 : s2.gpr .rsp = s.gpr .rsp := by rw [habi2.1 .rsp (by decide), g1 .rsp (by decide)]
     -- the accumulator's address again, `rsi = scratch + 2048`
     refine WP.seq (WP.mono (Q := fun (s3 : State) => s3.gpr .rdi = A ∧ s3.gpr .rsi = C + BitVec.ofNat 64 2048 ∧
         s3.mem = s2.mem ∧ Keep [.rdi, .rsi] s2 s3) (by
           simp only [leaR, List.cons_append, List.nil_append]
-          vrunm [rbx_2, rbp_2, sx_ofNat ho]
+          vrunm [rbx_2, r11_2, sx_ofNat ho]
           refine ⟨hbp.symm, congrArg (C + ·) (by decide), fun r hr => ?_, rfl, rfl⟩
           simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
           simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hr, ite_false]) fun s3 ⟨h3di, h3si, hm3, k3⟩ => ?_)
@@ -638,6 +656,6 @@ theorem BodiesOk.sse : BodiesOk .sse accSse tabSse :=
   ⟨nttOB_correct, nttInvB_acc, zeroB_correct, mulAccB_correct,
     fun _ _ => WP.block_nil_iff.mpr ⟨trivial, Frame.refl _ _, Keep.refl _ _⟩,
     ⟨by decide +kernel, by decide +kernel, by decide +kernel, fun _ => rfl⟩, finB_correct, by decide +kernel,
-    mulB_set, by decide +kernel⟩
+    mulB_set, by decide +kernel, ⟨rfl, rfl, rfl, rfl, rfl, fun _ => rfl⟩⟩
 
 end VG.Proof.MlKem.X86_64
