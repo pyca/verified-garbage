@@ -91,6 +91,16 @@ def Step.code (al pS : Nat) (sq ml : List Instr) : Step → Prog isa
     .seq (.block (ptrs (sumPs.zip ([a, o].map fun a => poff al (pS + 8 * a)))))
       (.seq (.block (ldV .rsi 0 8)) (.seq (.block sq) (.block (stV .rdx 0 8))))
 
+/-- `Step.code`, with the squares and the products as programs (calls of functions of their own). -/
+def Step.codeP (al pS : Nat) (sqP mlP : Prog isa) : Step → Prog isa
+  | .sum c => c.code al pS
+  | .mul a b o =>
+    .seq (.block (ptrs (sumPs.zip ([a, b, o].map fun a => poff al (pS + 8 * a)))))
+      (.seq (.block (ldV .rsi 0 8)) (.seq (.block (ldV .rdx 8 8)) (.seq mlP (.block (stV .rcx 0 8)))))
+  | .sqr a o =>
+    .seq (.block (ptrs (sumPs.zip ([a, o].map fun a => poff al (pS + 8 * a)))))
+      (.seq (.block (ldV .rsi 0 8)) (.seq sqP (.block (stV .rdx 0 8))))
+
 def progCode (al pS : Nat) (sq ml : List Instr) : List Step → Prog isa
   | [] => .block []
   | [c] => c.code al pS sq ml

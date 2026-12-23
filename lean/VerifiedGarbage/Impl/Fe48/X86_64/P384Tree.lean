@@ -405,6 +405,17 @@ def itemsCode (al pS : Nat) (sq ml : List Instr) : List Item → Prog isa
   | [c] => c.code al pS sq ml
   | c :: l => .seq (c.code al pS sq ml) (itemsCode al pS sq ml l)
 
+/-- `Item.code`, with the squares and the products as programs. -/
+def Item.codeP (al pS : Nat) (sqP mlP : Prog isa) : Item → Prog isa
+  | .sel v s => .block (P384.CombSel.selItem al pS v s)
+  | .step st => st.codeP al pS sqP mlP
+
+/-- `itemsCode`, with the squares and the products as programs. -/
+def itemsCodeP (al pS : Nat) (sqP mlP : Prog isa) : List Item → Prog isa
+  | [] => .block []
+  | [c] => c.codeP al pS sqP mlP
+  | c :: l => .seq (c.codeP al pS sqP mlP) (itemsCodeP al pS sqP mlP l)
+
 end Slots
 
 end VG.Impl.Fe48.X86_64.P384Tree
