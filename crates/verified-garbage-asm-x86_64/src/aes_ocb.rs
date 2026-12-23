@@ -23,11 +23,11 @@ pub const VG_AES_OCB_INIT_VAES_FEATURES: verified_garbage_cpu::Features = verifi
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ocb_init_vaes(key: *const u8, key_len: usize, ctx: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsIPYEJABIieFIg8EISIkZSIlpCEyJYRBIidNIifVIwe0CSIPFBkmJzEiBwQACAAA="
+        r#".base64 "SIPsIPYEJABIieFIg8EISIkZTIlpCEyJYRBIidNJifVJwe0CSYPFBkmJzEiBwQACAAA="
 call {vg_aes_expand_key_scratch_aesni}
-.base64 "SDHASImD8AAAAEiJg/gAAABIid9Iie5IidpIgcLwAAAASMfBAQAAAE2J4EmBwAACAAA="
+.base64 "SDHASImD8AAAAEiJg/gAAABIid9Mie5IidpIgcLwAAAASMfBAQAAAE2J4EmBwAACAAA="
 call {vg_aes_encrypt_blocks_vaes}
-.base64 "SYscJEmLbCQITYtkJBBIg8QgxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIPsIPYEJADF/n8EJEiDxCBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SYscJE2LbCQITYtkJBBIg8QgxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIPsIPYEJADF/n8EJEiDxCBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
         vg_aes_encrypt_blocks_vaes = sym super::aes::vg_aes_encrypt_blocks_vaes::vg_aes_encrypt_blocks_vaes,
@@ -54,11 +54,11 @@ pub const VG_AES_OCB_INIT_AESNI_FEATURES: verified_garbage_cpu::Features = verif
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ocb_init_aesni(key: *const u8, key_len: usize, ctx: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsIPYEJABIieFIg8EISIkZSIlpCEyJYRBIidNIifVIwe0CSIPFBkmJzEiBwQACAAA="
+        r#".base64 "SIPsIPYEJABIieFIg8EISIkZTIlpCEyJYRBIidNJifVJwe0CSYPFBkmJzEiBwQACAAA="
 call {vg_aes_expand_key_scratch_aesni}
-.base64 "SDHASImD8AAAAEiJg/gAAABIid9Iie5IidpIgcLwAAAASMfBAQAAAE2J4EmBwAACAAA="
+.base64 "SDHASImD8AAAAEiJg/gAAABIid9Mie5IidpIgcLwAAAASMfBAQAAAE2J4EmBwAACAAA="
 call {vg_aes_encrypt_blocks_aesni}
-.base64 "SYscJEmLbCQITYtkJBBIg8QgZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsIPYEJADzD39EJBDzD38EJEiDxCBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SYscJE2LbCQITYtkJBBIg8QgZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsIPYEJADzD39EJBDzD38EJEiDxCBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
         vg_aes_encrypt_blocks_aesni = sym super::aes::vg_aes_encrypt_blocks_aesni::vg_aes_encrypt_blocks_aesni,
@@ -81,11 +81,11 @@ call {vg_aes_encrypt_blocks_aesni}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ocb_init(key: *const u8, key_len: usize, ctx: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsCAoAAPYEJABIieFIg8EISIkZSIlpCEyJYRBIidNIifVIwe0CSIPFBkmJzEiBwQACAAA="
+        r#".base64 "SIHsCAoAAPYEJABIieFIg8EISIkZTIlpCEyJYRBIidNJifVJwe0CSYPFBkmJzEiBwQACAAA="
 call {vg_aes_expand_key_scratch}
-.base64 "SDHASImD8AAAAEiJg/gAAABIid9Iie5IidpIgcLwAAAASMfBAQAAAE2J4EmBwAACAAA="
+.base64 "SDHASImD8AAAAEiJg/gAAABIid9Mie5IidpIgcLwAAAASMfBAQAAAE2J4EmBwAACAAA="
 call {vg_aes_encrypt_blocks}
-.base64 "SYscJEmLbCQITYtkJBBIgcQICgAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsCAoAAPYEJAC5AAoAAA=="
+.base64 "SYscJE2LbCQITYtkJBBIgcQICgAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsCAoAAPYEJAC5AAoAAA=="
 20:
 .base64 "8w9/RAz48w9/RAzo8w9/RAzY8w9/RAzIg+lA"
 jne 20b

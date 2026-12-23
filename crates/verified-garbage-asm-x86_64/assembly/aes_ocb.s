@@ -10,12 +10,12 @@ vg_aes_ocb_init_vaes:
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx], rbx
-	mov QWORD PTR [rcx+8], rbp
+	mov QWORD PTR [rcx+8], r13
 	mov QWORD PTR [rcx+16], r12
 	mov rbx, rdx
-	mov rbp, rsi
-	shr rbp, 2
-	add rbp, 6
+	mov r13, rsi
+	shr r13, 2
+	add r13, 6
 	mov r12, rcx
 	add rcx, 512
 	call {vg_aes_expand_key_scratch_aesni}
@@ -23,7 +23,7 @@ vg_aes_ocb_init_vaes:
 	mov QWORD PTR [rbx+240], rax
 	mov QWORD PTR [rbx+248], rax
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, r13
 	mov rdx, rbx
 	add rdx, 240
 	mov rcx, 1
@@ -31,7 +31,7 @@ vg_aes_ocb_init_vaes:
 	add r8, 512
 	call {vg_aes_encrypt_blocks_vaes}
 	mov rbx, QWORD PTR [r12]
-	mov rbp, QWORD PTR [r12+8]
+	mov r13, QWORD PTR [r12+8]
 	mov r12, QWORD PTR [r12+16]
 	add rsp, 32
 	vpxor xmm0, xmm0, xmm0
@@ -76,12 +76,12 @@ vg_aes_ocb_init_aesni:
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx], rbx
-	mov QWORD PTR [rcx+8], rbp
+	mov QWORD PTR [rcx+8], r13
 	mov QWORD PTR [rcx+16], r12
 	mov rbx, rdx
-	mov rbp, rsi
-	shr rbp, 2
-	add rbp, 6
+	mov r13, rsi
+	shr r13, 2
+	add r13, 6
 	mov r12, rcx
 	add rcx, 512
 	call {vg_aes_expand_key_scratch_aesni}
@@ -89,7 +89,7 @@ vg_aes_ocb_init_aesni:
 	mov QWORD PTR [rbx+240], rax
 	mov QWORD PTR [rbx+248], rax
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, r13
 	mov rdx, rbx
 	add rdx, 240
 	mov rcx, 1
@@ -97,7 +97,7 @@ vg_aes_ocb_init_aesni:
 	add r8, 512
 	call {vg_aes_encrypt_blocks_aesni}
 	mov rbx, QWORD PTR [r12]
-	mov rbp, QWORD PTR [r12+8]
+	mov r13, QWORD PTR [r12+8]
 	mov r12, QWORD PTR [r12+16]
 	add rsp, 32
 	pxor xmm0, xmm0
@@ -143,12 +143,12 @@ vg_aes_ocb_init:
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx], rbx
-	mov QWORD PTR [rcx+8], rbp
+	mov QWORD PTR [rcx+8], r13
 	mov QWORD PTR [rcx+16], r12
 	mov rbx, rdx
-	mov rbp, rsi
-	shr rbp, 2
-	add rbp, 6
+	mov r13, rsi
+	shr r13, 2
+	add r13, 6
 	mov r12, rcx
 	add rcx, 512
 	call {vg_aes_expand_key_scratch}
@@ -156,7 +156,7 @@ vg_aes_ocb_init:
 	mov QWORD PTR [rbx+240], rax
 	mov QWORD PTR [rbx+248], rax
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, r13
 	mov rdx, rbx
 	add rdx, 240
 	mov rcx, 1
@@ -164,7 +164,7 @@ vg_aes_ocb_init:
 	add r8, 512
 	call {vg_aes_encrypt_blocks}
 	mov rbx, QWORD PTR [r12]
-	mov rbp, QWORD PTR [r12+8]
+	mov r13, QWORD PTR [r12+8]
 	mov r12, QWORD PTR [r12+16]
 	add rsp, 2568
 	pxor xmm0, xmm0

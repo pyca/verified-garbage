@@ -32,7 +32,7 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 /-!
 # AES-SIV on x86-64: `vg_aes_siv_init`
 
-The code saves `rbx`, `rbp` and `r12`–`r14` in the working space, expands
+The code saves `rbx`, `r15` and `r12`–`r14` in the working space, expands
 `K1` into the context, derives its subkeys after the schedule, expands `K2`
 after them and restores the registers: the context is then that of the key
 (`Spec.Siv.KeyRepr`). The code between the calls is constant time by the
@@ -125,7 +125,7 @@ theorem initPre_ok {s₀ : State} {Kp Ct S : Addr} {KL : Nat} {x : BitVec 32} {Z
     (hp : IPre s₀ Kp Ct S KL x Z) :
     ∃ s₁, runBlock isa initPre s₀ = some s₁ ∧ s₁.gpr .rdi = Kp ∧ s₁.gpr .rsi = BitVec.ofNat 64 (KL / 2) ∧
       s₁.gpr .rdx = Ct ∧ s₁.gpr .rcx = S + BitVec.ofNat 64 256 ∧ s₁.gpr .rbx = Kp ∧
-      s₁.gpr .rbp = BitVec.ofNat 64 (KL / 2) ∧ s₁.gpr .r12 = Ct ∧ s₁.gpr .r13 = S ∧
+      s₁.gpr .r15 = BitVec.ofNat 64 (KL / 2) ∧ s₁.gpr .r12 = Ct ∧ s₁.gpr .r13 = S ∧
       s₁.gpr .r14 = BitVec.ofNat 64 (KL / 8 + 6) ∧ s₁.gpr .rsp = s₀.gpr .rsp ∧
       (∀ r ∈ calleeSaved, r ∉ initSaved.map Prod.fst → s₁.gpr r = s₀.gpr r) ∧
       s₁.mem = Spill.saveMem s₀.mem S s₀.gpr initSaved ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr := by
@@ -170,7 +170,7 @@ structure EArgsS (s₀ : State) (Kp Ct S : Addr) (KL a c : Nat) (s : State) : Pr
 structure IMid₁ (s₀ : State) (Kp Ct S : Addr) (KL : Nat) (s : State) : Prop where
   args : EArgsS s₀ Kp Ct S KL 0 0 s
   rbx : s.gpr .rbx = Kp
-  rbp : s.gpr .rbp = BitVec.ofNat 64 (KL / 2)
+  r15 : s.gpr .r15 = BitVec.ofNat 64 (KL / 2)
   r12 : s.gpr .r12 = Ct
   r13 : s.gpr .r13 = S
   r14 : s.gpr .r14 = BitVec.ofNat 64 (KL / 8 + 6)
@@ -264,7 +264,7 @@ theorem initMid₁_ok {s : State} {Ct S : Addr} {R : Nat} (x : BitVec 32) (h12 :
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
 
 theorem initMid₂_ok {s : State} {Kp Ct S : Addr} {H : Nat} (hb : s.gpr .rbx = Kp)
-    (hbp : s.gpr .rbp = BitVec.ofNat 64 H) (h12 : s.gpr .r12 = Ct) (h13 : s.gpr .r13 = S) :
+    (hbp : s.gpr .r15 = BitVec.ofNat 64 H) (h12 : s.gpr .r12 = Ct) (h13 : s.gpr .r13 = S) :
     ∃ s', runBlock isa initMid₂ s = some s' ∧ s'.gpr .rdi = Kp + BitVec.ofNat 64 H ∧
       s'.gpr .rsi = BitVec.ofNat 64 H ∧ s'.gpr .rdx = Ct + BitVec.ofNat 64 272 ∧
       s'.gpr .rcx = S + BitVec.ofNat 64 256 ∧
@@ -410,7 +410,7 @@ theorem init_wpG {x : BitVec 32} {e : Impl.Aes.X86_64.ExpandKey} {c : Impl.Aes.X
   have hwC := hp.wC
   have hwK := hp.wK
   have hH := hp.half
-  obtain cs : ∀ r ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .rsp], r ∈ calleeSaved := by decide
+  obtain cs : ∀ r ∈ [Reg.rbx, .r15, .r12, .r13, .r14, .rsp], r ∈ calleeSaved := by decide
   refine WP.seq (WP.mono (initPre_wp hp) fun s₁ h₁ => ?_)
   refine WP.seq (WP.mono (T.ek hp h₁.args) fun s₂ h₂ => ?_)
   have g₂ (r : Reg) (hr : r ∈ calleeSaved) : s₂.gpr r = s₁.gpr r := h₂.saved r hr
@@ -424,7 +424,7 @@ theorem init_wpG {x : BitVec 32} {e : Impl.Aes.X86_64.ExpandKey} {c : Impl.Aes.X
   refine WP.seq (WP.mono (T.sk hp (hp.sargs rdi₃ rsi₃ rdx₃ rcx₃ rsp₃ rd₃' wr₃')) fun s₄ h₄ => ?_)
   have g₄ (r : Reg) (hr : r ∈ calleeSaved) : s₄.gpr r = s₁.gpr r := by rw [h₄.saved r hr, g₃ r hr, g₂ r hr]
   obtain ⟨s₅, run₅, rdi₅, rsi₅, rdx₅, rcx₅, g₅, m₅, rd₅, wr₅⟩ := initMid₂_ok (s := s₄)
-    (by rw [g₄ _ (cs _ (by simp)), h₁.rbx]) (by rw [g₄ _ (cs _ (by simp)), h₁.rbp])
+    (by rw [g₄ _ (cs _ (by simp)), h₁.rbx]) (by rw [g₄ _ (cs _ (by simp)), h₁.r15])
     (by rw [g₄ _ (cs _ (by simp)), h₁.r12]) (by rw [g₄ _ (cs _ (by simp)), h₁.r13])
   refine WP.seq (WP.of_runBlock ⟨s₅, run₅, ?_⟩)
   obtain rsp₅ : s₅.gpr .rsp = s₀.gpr .rsp := by rw [g₅ _ (cs _ (by simp)), g₄ _ (cs _ (by simp)), h₁.rsp]
@@ -566,7 +566,7 @@ theorem init_wpG {x : BitVec 32} {e : Impl.Aes.X86_64.ExpandKey} {c : Impl.Aes.X
 the arguments of the next one. -/
 structure IAfter (s₀ : State) (Kp Ct S : Addr) (KL : Nat) (s : State) : Prop where
   rbx : s.gpr .rbx = Kp
-  rbp : s.gpr .rbp = BitVec.ofNat 64 (KL / 2)
+  r15 : s.gpr .r15 = BitVec.ofNat 64 (KL / 2)
   r12 : s.gpr .r12 = Ct
   r13 : s.gpr .r13 = S
   r14 : s.gpr .r14 = BitVec.ofNat 64 (KL / 8 + 6)
@@ -577,13 +577,13 @@ structure IAfter (s₀ : State) (Kp Ct S : Addr) (KL : Nat) (s : State) : Prop w
 theorem IAfter.keep {s₀ s s' : State} {Kp Ct S : Addr} {KL : Nat} (h : IAfter s₀ Kp Ct S KL s)
     (hs : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
     IAfter s₀ Kp Ct S KL s' :=
-  ⟨by rw [hs _ (by decide), h.rbx], by rw [hs _ (by decide), h.rbp], by rw [hs _ (by decide), h.r12],
+  ⟨by rw [hs _ (by decide), h.rbx], by rw [hs _ (by decide), h.r15], by rw [hs _ (by decide), h.r12],
     by rw [hs _ (by decide), h.r13], by rw [hs _ (by decide), h.r14], by rw [hs _ (by decide), h.rsp],
     by rw [hrd, h.rd], by rw [hwr, h.wr]⟩
 
 theorem IMid₁.after {s₀ s : State} {Kp Ct S : Addr} {KL : Nat} (h : IMid₁ s₀ Kp Ct S KL s) :
     IAfter s₀ Kp Ct S KL s :=
-  ⟨h.rbx, h.rbp, h.r12, h.r13, h.r14, h.rsp, h.rd, h.wr⟩
+  ⟨h.rbx, h.r15, h.r12, h.r13, h.r14, h.rsp, h.rd, h.wr⟩
 
 theorem initMid₁_wp {s₀ s : State} {Kp Ct S : Addr} {KL : Nat} {x : BitVec 32} {Z : Region}
     (hp : IPre s₀ Kp Ct S KL x Z) (h : IAfter s₀ Kp Ct S KL s) :
@@ -600,13 +600,13 @@ abbrev IEk (s₀ : State) (Kp Ct S : Addr) (KL : Nat) (s : State) : Prop :=
 theorem initMid₂_wp {s₀ s : State} {Kp Ct S : Addr} {KL : Nat} {x : BitVec 32} {Z : Region}
     (hp : IPre s₀ Kp Ct S KL x Z) (h : IAfter s₀ Kp Ct S KL s) :
     WP isa (.block initMid₂) s fun s' => IEk s₀ Kp Ct S KL s' := by
-  obtain ⟨s', run, rdi, rsi, rdx, rcx, g, _, rd, wr⟩ := initMid₂_ok h.rbx h.rbp h.r12 h.r13
+  obtain ⟨s', run, rdi, rsi, rdx, rcx, g, _, rd, wr⟩ := initMid₂_ok h.rbx h.r15 h.r12 h.r13
   obtain h' := h.keep g rd wr
   exact WP.of_runBlock ⟨s', run, hp.eargs (by omega_arith) (by decide) rdi rsi rdx rcx h'.rsp h'.rd h'.wr, h'.r13⟩
 
 theorem init_relG {x : BitVec 32} {e : Impl.Aes.X86_64.ExpandKey} {c : Impl.Aes.X86_64.Ctr32} {sfx : String}
     {Z X : Addr → Region} (T : ICall x e c sfx Z X)
-    (hB : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .rsp]) (.block (initMid₁At x))
+    (hB : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r15, .r12, .r13, .r14, .rsp]) (.block (initMid₁At x))
       h).isSome = true)
     {s₀ s₀' : State} {Kp Ct S : Addr} {KL : Nat} (hp : IPre s₀ Kp Ct S KL x (Z S))
     (hp' : IPre s₀' Kp Ct S KL x (Z S)) (q1 : s₀.gpr .rsp = s₀'.gpr .rsp) :
@@ -618,17 +618,17 @@ theorem init_relG {x : BitVec 32} {e : Impl.Aes.X86_64.ExpandKey} {c : Impl.Aes.
   obtain ⟨_, hA⟩ : ∃ h, (taint.check (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]) (.block initPre) h).isSome =
       true := ⟨_, by taint_decide⟩
   obtain ⟨_, hB⟩ := hB
-  obtain ⟨_, hC⟩ : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .rsp]) (.block initMid₂)
+  obtain ⟨_, hC⟩ : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r15, .r12, .r13, .r14, .rsp]) (.block initMid₂)
       h).isSome = true := ⟨_, by taint_decide⟩
   obtain ⟨_, hD⟩ : ∃ h, (taint.check (Taint.ofRegs [.r13]) (.block initPost) h).isSome = true :=
     ⟨_, by taint_decide⟩
   have agree (a b : State) (h : IAfter s₀ Kp Ct S KL a ∧ IAfter s₀' Kp Ct S KL b) :
-      taint.Agree (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .rsp]) a b := by
+      taint.Agree (Taint.ofRegs [.rbx, .r15, .r12, .r13, .r14, .rsp]) a b := by
     refine Taint.agree_ofRegs fun r hr => ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
     · rw [h.1.rbx, h.2.rbx]
-    · rw [h.1.rbp, h.2.rbp]
+    · rw [h.1.r15, h.2.r15]
     · rw [h.1.r12, h.2.r12]
     · rw [h.1.r13, h.2.r13]
     · rw [h.1.r14, h.2.r14]

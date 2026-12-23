@@ -30,7 +30,7 @@ section
 /-!
 # AES-OCB on x86-64: `vg_aes_ocb_init`
 
-Untrusted: everything here is checked by Lean. `init` saves `rbx`, `rbp` and
+Untrusted: everything here is checked by Lean. `init` saves `rbx`, `r13` and
 `r12` in the scratch buffer, expands the key into the key context, enciphers
 a zero block at byte 240 of it in place, for `L_*`, and restores the
 registers (`init_wp`).
@@ -91,11 +91,11 @@ theorem readW_writeW_off' {m : Mem} {a b : Addr} {r r' : Region} {v : BitVec 64}
 theorem init1_ok {s : State} {Kp C S : Addr} {KL : Nat} (Ar : IArgs s Kp C S KL)
     (hdi : s.gpr .rdi = Kp) (hsi : s.gpr .rsi = BitVec.ofNat 64 KL) (hdx : s.gpr .rdx = C) (hcx : s.gpr .rcx = S) :
     ∃ s₁, runBlock isa
-      [st .rcx 0 .rbx, st .rcx 8 .rbp, st .rcx 16 .r12, mvr .rbx .rdx, mvr .rbp .rsi, .shift .shr .rbp 2,
-        addi .rbp 6, mvr .r12 .rcx, addi .rcx scrO] s = some s₁ ∧
-      s₁.gpr .rbx = C ∧ s₁.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧
-      (∀ r, r ≠ .rbx → r ≠ .rbp → r ≠ .r12 → r ≠ .rcx → s₁.gpr r = s.gpr r) ∧
-      s₁.mem = ((s.mem.writeW (S + BitVec.ofNat 64 0) (s.gpr .rbx)).writeW (S + BitVec.ofNat 64 8) (s.gpr .rbp)).writeW
+      [st .rcx 0 .rbx, st .rcx 8 .r13, st .rcx 16 .r12, mvr .rbx .rdx, mvr .r13 .rsi, .shift .shr .r13 2,
+        addi .r13 6, mvr .r12 .rcx, addi .rcx scrO] s = some s₁ ∧
+      s₁.gpr .rbx = C ∧ s₁.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧
+      (∀ r, r ≠ .rbx → r ≠ .r13 → r ≠ .r12 → r ≠ .rcx → s₁.gpr r = s.gpr r) ∧
+      s₁.mem = ((s.mem.writeW (S + BitVec.ofNat 64 0) (s.gpr .rbx)).writeW (S + BitVec.ofNat 64 8) (s.gpr .r13)).writeW
         (S + BitVec.ofNat 64 16) (s.gpr .r12) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr ∧
       KCall s₁ Kp C (S + BitVec.ofNat 64 512) KL ∧ s₁.gpr .rsp = s.gpr .rsp := by
   have hR := rounds_of Ar.klen
@@ -105,12 +105,12 @@ theorem init1_ok {s : State} {Kp C S : Addr} {KL : Nat} (Ar : IArgs s Kp C S KL)
   have e6 : BitVec.signExtend 64 (BitVec.ofNat 32 6) = BitVec.ofNat 64 6 := by decide
   -- The registers saved, the arguments of the key expansion.
   obtain ⟨s₁, run₁, rdi₁, rsi₁, rdx₁, rcx₁, rbx₁, rbp₁, r12₁, g₁, m₁, rd₁, wr₁⟩ : ∃ s₁, runBlock isa
-      [st .rcx 0 .rbx, st .rcx 8 .rbp, st .rcx 16 .r12, mvr .rbx .rdx, mvr .rbp .rsi, .shift .shr .rbp 2,
-        addi .rbp 6, mvr .r12 .rcx, addi .rcx scrO] s = some s₁ ∧
+      [st .rcx 0 .rbx, st .rcx 8 .r13, st .rcx 16 .r12, mvr .rbx .rdx, mvr .r13 .rsi, .shift .shr .r13 2,
+        addi .r13 6, mvr .r12 .rcx, addi .rcx scrO] s = some s₁ ∧
       s₁.gpr .rdi = Kp ∧ s₁.gpr .rsi = BitVec.ofNat 64 KL ∧ s₁.gpr .rdx = C ∧ s₁.gpr .rcx = S + BitVec.ofNat 64 512 ∧
-      s₁.gpr .rbx = C ∧ s₁.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧
-      (∀ r, r ≠ .rbx → r ≠ .rbp → r ≠ .r12 → r ≠ .rcx → s₁.gpr r = s.gpr r) ∧
-      s₁.mem = ((s.mem.writeW (S + BitVec.ofNat 64 0) (s.gpr .rbx)).writeW (S + BitVec.ofNat 64 8) (s.gpr .rbp)).writeW
+      s₁.gpr .rbx = C ∧ s₁.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧
+      (∀ r, r ≠ .rbx → r ≠ .r13 → r ≠ .r12 → r ≠ .rcx → s₁.gpr r = s.gpr r) ∧
+      s₁.mem = ((s.mem.writeW (S + BitVec.ofNat 64 0) (s.gpr .rbx)).writeW (S + BitVec.ofNat 64 8) (s.gpr .r13)).writeW
         (S + BitVec.ofNat 64 16) (s.gpr .r12) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by orun [hcx, inS (d := 0) (by decide), inS (d := 8) (by decide), inS (d := 16) (by decide)],
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r h₁ h₂ h₃ h₄ => ?_, ?_, ?_, ?_⟩
@@ -165,10 +165,10 @@ theorem init1_ok {s : State} {Kp C S : Addr} {KL : Nat} (Ar : IArgs s Kp C S KL)
 
 /-- A zero block at byte 240 of the key context and the arguments of its encipherment. -/
 theorem init3_ok {s : State} {Kp C S : Addr} {KL : Nat} (Ar : IArgs s Kp C S KL) {s₂ : State}
-    (h3 : s₂.gpr .rbx = C) (h5 : s₂.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6)) (h12 : s₂.gpr .r12 = S)
+    (h3 : s₂.gpr .rbx = C) (h5 : s₂.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6)) (h12 : s₂.gpr .r12 = S)
     (hrd : s₂.rd = s.rd) (hwr : s₂.wr = s.wr) (hsp : s₂.gpr .rsp = s.gpr .rsp) :
     ∃ s₃, runBlock isa
-      [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax, mvr .rdi .rbx, mvr .rsi .rbp,
+      [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax, mvr .rdi .rbx, mvr .rsi .r13,
         mvr .rdx .rbx, addi .rdx 240, .mov .rcx (.imm 1), mvr .r8 .r12, addi .r8 scrO] s₂ = some s₃ ∧
       (∀ r ∈ calleeSaved, s₃.gpr r = s₂.gpr r) ∧
       s₃.mem = (s₂.mem.writeW (C + BitVec.ofNat 64 240) 0#64).writeW (C + BitVec.ofNat 64 248) 0#64 ∧
@@ -185,7 +185,7 @@ theorem init3_ok {s : State} {Kp C S : Addr} {KL : Nat} (Ar : IArgs s Kp C S KL)
   obtain w₂ : InRegions s₂.wr (C + BitVec.ofNat 64 248) 8 := by
     rw [hwr, Ar.wr]; exact ⟨⟨C, 256⟩, by simp, Offset.contains_base _ (by decide) (by have := Ar.wC; omega_arith)⟩
   obtain ⟨s₃, run₃, rdi₃, rsi₃, rdx₃, rcx₃, r8₃, g₃, m₃, rd₃, wr₃⟩ : ∃ s₃, runBlock isa
-      [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax, mvr .rdi .rbx, mvr .rsi .rbp,
+      [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax, mvr .rdi .rbx, mvr .rsi .r13,
         mvr .rdx .rbx, addi .rdx 240, .mov .rcx (.imm 1), mvr .r8 .r12, addi .r8 scrO] s₂ = some s₃ ∧
       s₃.gpr .rdi = C ∧ s₃.gpr .rsi = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₃.gpr .rdx = C + BitVec.ofNat 64 240 ∧
       s₃.gpr .rcx = BitVec.ofNat 64 1 ∧ s₃.gpr .r8 = S + BitVec.ofNat 64 512 ∧
@@ -296,15 +296,15 @@ theorem init_wp' (v : BlocksImpl) {s : State} {Kp C S : Addr} {KL : Nat} (Ar : I
   have v0 : s₄.mem.readW (S + BitVec.ofNat 64 0) 64 = s.gpr .rbx := by
     rw [keep (by decide), m₁, Mem.readW_writeW_sep (sp 0 16 (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
       Mem.readW_writeW_sep (sp 0 8 (by omega_arith) (by omega_arith) (by omega_arith)) (by decide), Mem.readW_writeW_self64]
-  have v8 : s₄.mem.readW (S + BitVec.ofNat 64 8) 64 = s.gpr .rbp := by
+  have v8 : s₄.mem.readW (S + BitVec.ofNat 64 8) 64 = s.gpr .r13 := by
     rw [keep (by decide), m₁, Mem.readW_writeW_sep (sp 8 16 (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
       Mem.readW_writeW_self64]
   have v16 : s₄.mem.readW (S + BitVec.ofNat 64 16) 64 = s.gpr .r12 := by
     rw [keep (by decide), m₁, Mem.readW_writeW_self64]
   obtain ⟨s₅, run₅, rbx₅, rbp₅, r12₅, g₅, m₅⟩ : ∃ s₅, runBlock isa
-      [ld .rbx .r12 0, ld .rbp .r12 8, ld .r12 .r12 16] s₄ = some s₅ ∧
-      s₅.gpr .rbx = s.gpr .rbx ∧ s₅.gpr .rbp = s.gpr .rbp ∧ s₅.gpr .r12 = s.gpr .r12 ∧
-      (∀ r, r ≠ .rbx → r ≠ .rbp → r ≠ .r12 → s₅.gpr r = s₄.gpr r) ∧ s₅.mem = s₄.mem := by
+      [ld .rbx .r12 0, ld .r13 .r12 8, ld .r12 .r12 16] s₄ = some s₅ ∧
+      s₅.gpr .rbx = s.gpr .rbx ∧ s₅.gpr .r13 = s.gpr .r13 ∧ s₅.gpr .r12 = s.gpr .r12 ∧
+      (∀ r, r ≠ .rbx → r ≠ .r13 → r ≠ .r12 → s₅.gpr r = s₄.gpr r) ∧ s₅.mem = s₄.mem := by
     refine ⟨_, by orun [h12₄, rS (d := 0) (by decide), rS (d := 8) (by decide), rS (d := 16) (by decide), v0, v8,
       v16], ?_, ?_, ?_, fun r h₁ h₂ h₃ => ?_, ?_⟩
     · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]
@@ -317,9 +317,11 @@ theorem init_wp' (v : BlocksImpl) {s : State} {Kp C S : Addr} {KL : Nat} (Ar : I
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact rbx₅
-    · exact rbp₅
+    · rw [g₅ _ (by decide) (by decide) (by decide), P₄.saved _ hr, g₃ _ hr, sv₂ _ hr,
+        g₁ _ (by decide) (by decide) (by decide) (by decide)]
     · rw [g₅ _ (by decide) (by decide) (by decide), P₄.saved _ hr, g₃ _ hr, sv₂ _ hr, hsp₁]
     · exact r12₅
+    · exact rbp₅
     all_goals rw [g₅ _ (by decide) (by decide) (by decide), P₄.saved _ hr, g₃ _ hr, sv₂ _ hr,
       g₁ _ (by decide) (by decide) (by decide) (by decide)]
   · -- The return address.
@@ -415,11 +417,11 @@ theorem IArgsF.of {s : State} (h : initX86_64F.pre s) :
 theorem init1F_ok {s : State} {Kp C S : Addr} {KL : Nat} (Ar : IArgsF s Kp C S KL)
     (hdi : s.gpr .rdi = Kp) (hsi : s.gpr .rsi = BitVec.ofNat 64 KL) (hdx : s.gpr .rdx = C) (hcx : s.gpr .rcx = S) :
     ∃ s₁, runBlock isa
-      [st .rcx 0 .rbx, st .rcx 8 .rbp, st .rcx 16 .r12, mvr .rbx .rdx, mvr .rbp .rsi, .shift .shr .rbp 2,
-        addi .rbp 6, mvr .r12 .rcx, addi .rcx scrO] s = some s₁ ∧
-      s₁.gpr .rbx = C ∧ s₁.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧
-      (∀ r, r ≠ .rbx → r ≠ .rbp → r ≠ .r12 → r ≠ .rcx → s₁.gpr r = s.gpr r) ∧
-      s₁.mem = ((s.mem.writeW (S + BitVec.ofNat 64 0) (s.gpr .rbx)).writeW (S + BitVec.ofNat 64 8) (s.gpr .rbp)).writeW
+      [st .rcx 0 .rbx, st .rcx 8 .r13, st .rcx 16 .r12, mvr .rbx .rdx, mvr .r13 .rsi, .shift .shr .r13 2,
+        addi .r13 6, mvr .r12 .rcx, addi .rcx scrO] s = some s₁ ∧
+      s₁.gpr .rbx = C ∧ s₁.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧
+      (∀ r, r ≠ .rbx → r ≠ .r13 → r ≠ .r12 → r ≠ .rcx → s₁.gpr r = s.gpr r) ∧
+      s₁.mem = ((s.mem.writeW (S + BitVec.ofNat 64 0) (s.gpr .rbx)).writeW (S + BitVec.ofNat 64 8) (s.gpr .r13)).writeW
         (S + BitVec.ofNat 64 16) (s.gpr .r12) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr ∧
       KCallF s₁ Kp C KL ∧ s₁.gpr .rsp = s.gpr .rsp := by
   have hR := rounds_of Ar.klen
@@ -429,12 +431,12 @@ theorem init1F_ok {s : State} {Kp C S : Addr} {KL : Nat} (Ar : IArgsF s Kp C S K
   have e6 : BitVec.signExtend 64 (BitVec.ofNat 32 6) = BitVec.ofNat 64 6 := by decide
   -- The registers saved, the arguments of the key expansion.
   obtain ⟨s₁, run₁, rdi₁, rsi₁, rdx₁, rcx₁, rbx₁, rbp₁, r12₁, g₁, m₁, rd₁, wr₁⟩ : ∃ s₁, runBlock isa
-      [st .rcx 0 .rbx, st .rcx 8 .rbp, st .rcx 16 .r12, mvr .rbx .rdx, mvr .rbp .rsi, .shift .shr .rbp 2,
-        addi .rbp 6, mvr .r12 .rcx, addi .rcx scrO] s = some s₁ ∧
+      [st .rcx 0 .rbx, st .rcx 8 .r13, st .rcx 16 .r12, mvr .rbx .rdx, mvr .r13 .rsi, .shift .shr .r13 2,
+        addi .r13 6, mvr .r12 .rcx, addi .rcx scrO] s = some s₁ ∧
       s₁.gpr .rdi = Kp ∧ s₁.gpr .rsi = BitVec.ofNat 64 KL ∧ s₁.gpr .rdx = C ∧ s₁.gpr .rcx = S + BitVec.ofNat 64 512 ∧
-      s₁.gpr .rbx = C ∧ s₁.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧
-      (∀ r, r ≠ .rbx → r ≠ .rbp → r ≠ .r12 → r ≠ .rcx → s₁.gpr r = s.gpr r) ∧
-      s₁.mem = ((s.mem.writeW (S + BitVec.ofNat 64 0) (s.gpr .rbx)).writeW (S + BitVec.ofNat 64 8) (s.gpr .rbp)).writeW
+      s₁.gpr .rbx = C ∧ s₁.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧
+      (∀ r, r ≠ .rbx → r ≠ .r13 → r ≠ .r12 → r ≠ .rcx → s₁.gpr r = s.gpr r) ∧
+      s₁.mem = ((s.mem.writeW (S + BitVec.ofNat 64 0) (s.gpr .rbx)).writeW (S + BitVec.ofNat 64 8) (s.gpr .r13)).writeW
         (S + BitVec.ofNat 64 16) (s.gpr .r12) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by orun [hcx, inS (d := 0) (by decide), inS (d := 8) (by decide), inS (d := 16) (by decide)],
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r h₁ h₂ h₃ h₄ => ?_, ?_, ?_, ?_⟩
@@ -480,10 +482,10 @@ theorem init1F_ok {s : State} {Kp C S : Addr} {KL : Nat} (Ar : IArgsF s Kp C S K
 
 /-- A zero block at byte 240 of the key context and the arguments of its encipherment. -/
 theorem init3F_ok {s : State} {Kp C S : Addr} {KL : Nat} (Ar : IArgsF s Kp C S KL) {s₂ : State}
-    (h3 : s₂.gpr .rbx = C) (h5 : s₂.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6)) (h12 : s₂.gpr .r12 = S)
+    (h3 : s₂.gpr .rbx = C) (h5 : s₂.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6)) (h12 : s₂.gpr .r12 = S)
     (hrd : s₂.rd = s.rd) (hwr : s₂.wr = s.wr) (hsp : s₂.gpr .rsp = s.gpr .rsp) :
     ∃ s₃, runBlock isa
-      [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax, mvr .rdi .rbx, mvr .rsi .rbp,
+      [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax, mvr .rdi .rbx, mvr .rsi .r13,
         mvr .rdx .rbx, addi .rdx 240, .mov .rcx (.imm 1), mvr .r8 .r12, addi .r8 scrO] s₂ = some s₃ ∧
       (∀ r ∈ calleeSaved, s₃.gpr r = s₂.gpr r) ∧
       s₃.mem = (s₂.mem.writeW (C + BitVec.ofNat 64 240) 0#64).writeW (C + BitVec.ofNat 64 248) 0#64 ∧
@@ -498,7 +500,7 @@ theorem init3F_ok {s : State} {Kp C S : Addr} {KL : Nat} (Ar : IArgsF s Kp C S K
   obtain w₂ : InRegions s₂.wr (C + BitVec.ofNat 64 248) 8 := by
     rw [hwr, Ar.wr]; exact ⟨⟨C, 256⟩, by simp, Offset.contains_base _ (by decide) (by have := Ar.wC; omega_arith)⟩
   obtain ⟨s₃, run₃, rdi₃, rsi₃, rdx₃, rcx₃, r8₃, g₃, m₃, rd₃, wr₃⟩ : ∃ s₃, runBlock isa
-      [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax, mvr .rdi .rbx, mvr .rsi .rbp,
+      [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax, mvr .rdi .rbx, mvr .rsi .r13,
         mvr .rdx .rbx, addi .rdx 240, .mov .rcx (.imm 1), mvr .r8 .r12, addi .r8 scrO] s₂ = some s₃ ∧
       s₃.gpr .rdi = C ∧ s₃.gpr .rsi = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₃.gpr .rdx = C + BitVec.ofNat 64 240 ∧
       s₃.gpr .rcx = BitVec.ofNat 64 1 ∧ s₃.gpr .r8 = S + BitVec.ofNat 64 512 ∧
@@ -599,15 +601,15 @@ theorem initF_wp' (v : BlocksImpl) (f : Proof.Aes.X86_64.BlocksFree v.enc v.expa
   have v0 : s₄.mem.readW (S + BitVec.ofNat 64 0) 64 = s.gpr .rbx := by
     rw [keep (by decide), m₁, Mem.readW_writeW_sep (sp 0 16 (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
       Mem.readW_writeW_sep (sp 0 8 (by omega_arith) (by omega_arith) (by omega_arith)) (by decide), Mem.readW_writeW_self64]
-  have v8 : s₄.mem.readW (S + BitVec.ofNat 64 8) 64 = s.gpr .rbp := by
+  have v8 : s₄.mem.readW (S + BitVec.ofNat 64 8) 64 = s.gpr .r13 := by
     rw [keep (by decide), m₁, Mem.readW_writeW_sep (sp 8 16 (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
       Mem.readW_writeW_self64]
   have v16 : s₄.mem.readW (S + BitVec.ofNat 64 16) 64 = s.gpr .r12 := by
     rw [keep (by decide), m₁, Mem.readW_writeW_self64]
   obtain ⟨s₅, run₅, rbx₅, rbp₅, r12₅, g₅, m₅⟩ : ∃ s₅, runBlock isa
-      [ld .rbx .r12 0, ld .rbp .r12 8, ld .r12 .r12 16] s₄ = some s₅ ∧
-      s₅.gpr .rbx = s.gpr .rbx ∧ s₅.gpr .rbp = s.gpr .rbp ∧ s₅.gpr .r12 = s.gpr .r12 ∧
-      (∀ r, r ≠ .rbx → r ≠ .rbp → r ≠ .r12 → s₅.gpr r = s₄.gpr r) ∧ s₅.mem = s₄.mem := by
+      [ld .rbx .r12 0, ld .r13 .r12 8, ld .r12 .r12 16] s₄ = some s₅ ∧
+      s₅.gpr .rbx = s.gpr .rbx ∧ s₅.gpr .r13 = s.gpr .r13 ∧ s₅.gpr .r12 = s.gpr .r12 ∧
+      (∀ r, r ≠ .rbx → r ≠ .r13 → r ≠ .r12 → s₅.gpr r = s₄.gpr r) ∧ s₅.mem = s₄.mem := by
     refine ⟨_, by orun [h12₄, rS (d := 0) (by decide), rS (d := 8) (by decide), rS (d := 16) (by decide), v0, v8,
       v16], ?_, ?_, ?_, fun r h₁ h₂ h₃ => ?_, ?_⟩
     · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]
@@ -620,9 +622,11 @@ theorem initF_wp' (v : BlocksImpl) (f : Proof.Aes.X86_64.BlocksFree v.enc v.expa
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact rbx₅
-    · exact rbp₅
+    · rw [g₅ _ (by decide) (by decide) (by decide), P₄.saved _ hr, g₃ _ hr, sv₂ _ hr,
+        g₁ _ (by decide) (by decide) (by decide) (by decide)]
     · rw [g₅ _ (by decide) (by decide) (by decide), P₄.saved _ hr, g₃ _ hr, sv₂ _ hr, hsp₁]
     · exact r12₅
+    · exact rbp₅
     all_goals rw [g₅ _ (by decide) (by decide) (by decide), P₄.saved _ hr, g₃ _ hr, sv₂ _ hr,
       g₁ _ (by decide) (by decide) (by decide) (by decide)]
   · -- The return address.
@@ -720,16 +724,16 @@ theorem init_rel (v : BlocksImpl) {s₀ s₀' : State} {Kp C S : Addr} {KL : Nat
   -- The first block.
   have first : ∀ {σ : State}, IArgs σ Kp C S KL → σ.gpr .rdi = Kp → σ.gpr .rsi = BitVec.ofNat 64 KL →
       σ.gpr .rdx = C → σ.gpr .rcx = S →
-      WP isa (.block [st .rcx 0 .rbx, st .rcx 8 .rbp, st .rcx 16 .r12, mvr .rbx .rdx, mvr .rbp .rsi,
-          .shift .shr .rbp 2, addi .rbp 6, mvr .r12 .rcx, addi .rcx scrO]) σ fun s₁ =>
+      WP isa (.block [st .rcx 0 .rbx, st .rcx 8 .r13, st .rcx 16 .r12, mvr .rbx .rdx, mvr .r13 .rsi,
+          .shift .shr .r13 2, addi .r13 6, mvr .r12 .rcx, addi .rcx scrO]) σ fun s₁ =>
         KCall s₁ Kp C (S + BitVec.ofNat 64 512) KL ∧ s₁.gpr .rsp = σ.gpr .rsp ∧ s₁.gpr .rbx = C ∧
-          s₁.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧ s₁.rd = σ.rd ∧ s₁.wr = σ.wr :=
+          s₁.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧ s₁.rd = σ.rd ∧ s₁.wr = σ.wr :=
     fun A h₁ h₂ h₃ h₄ => by
       obtain ⟨s₁, run₁, rbx₁, rbp₁, r12₁, _, _, rd₁, wr₁, K₁, hsp₁⟩ := init1_ok A h₁ h₂ h₃ h₄
       exact WP.of_runBlock ⟨s₁, run₁, K₁, hsp₁, rbx₁, rbp₁, r12₁, rd₁, wr₁⟩
   obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp])
-      (.block [st .rcx 0 .rbx, st .rcx 8 .rbp, st .rcx 16 .r12, mvr .rbx .rdx, mvr .rbp .rsi,
-          .shift .shr .rbp 2, addi .rbp 6, mvr .r12 .rcx, addi .rcx scrO]) hc).isSome = true := ⟨_, by taint_decide⟩
+      (.block [st .rcx 0 .rbx, st .rcx 8 .r13, st .rcx 16 .r12, mvr .rbx .rdx, mvr .r13 .rsi,
+          .shift .shr .r13 2, addi .r13 6, mvr .r12 .rcx, addi .rcx scrO]) hc).isSome = true := ⟨_, by taint_decide⟩
   have a := (RelCT.taint (A := taint) (P := fun a b => a = s₀ ∧ b = s₀') _ (fun a b hab => by
     obtain ⟨rfl, rfl⟩ := hab
     refine Taint.agree_ofRegs fun r hr => ?_
@@ -741,21 +745,21 @@ theorem init_rel (v : BlocksImpl) {s₀ s₀' : State} {Kp C S : Addr} {KL : Nat
     · rw [hcx, hcx']
     · exact hsp) hA).wp
     (F₁ := fun (s₁ : State) => KCall s₁ Kp C (S + BitVec.ofNat 64 512) KL ∧ s₁.gpr .rsp = s₀.gpr .rsp ∧ s₁.gpr .rbx = C ∧
-      s₁.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr)
+      s₁.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr)
     (F₂ := fun (s₁ : State) => KCall s₁ Kp C (S + BitVec.ofNat 64 512) KL ∧ s₁.gpr .rsp = s₀'.gpr .rsp ∧ s₁.gpr .rbx = C ∧
-      s₁.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧ s₁.rd = s₀'.rd ∧ s₁.wr = s₀'.wr)
+      s₁.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧ s₁.rd = s₀'.rd ∧ s₁.wr = s₀'.wr)
     fun a b hab => by
       obtain ⟨rfl, rfl⟩ := hab; exact ⟨first Ar hdi hsi hdx hcx, first Ar' hdi' hsi' hdx' hcx'⟩
   -- The key schedule.
   have b := (key_rel v (P := fun s₁ s₂ => True ∧
       (KCall s₁ Kp C (S + BitVec.ofNat 64 512) KL ∧ s₁.gpr .rsp = s₀.gpr .rsp ∧ s₁.gpr .rbx = C ∧
-        s₁.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr) ∧
+        s₁.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr) ∧
       (KCall s₂ Kp C (S + BitVec.ofNat 64 512) KL ∧ s₂.gpr .rsp = s₀'.gpr .rsp ∧ s₂.gpr .rbx = C ∧
-        s₂.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₂.gpr .r12 = S ∧ s₂.rd = s₀'.rd ∧ s₂.wr = s₀'.wr))
+        s₂.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₂.gpr .r12 = S ∧ s₂.rd = s₀'.rd ∧ s₂.wr = s₀'.wr))
     fun s₁ s₂ h => ⟨_, _, _, _, h.2.1.1, h.2.2.1, by rw [h.2.1.2.1, h.2.2.2.1, hsp]⟩).wp
-    (F₁ := fun (s₂ : State) => s₂.gpr .rsp = s₀.gpr .rsp ∧ s₂.gpr .rbx = C ∧ s₂.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧
+    (F₁ := fun (s₂ : State) => s₂.gpr .rsp = s₀.gpr .rsp ∧ s₂.gpr .rbx = C ∧ s₂.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧
       s₂.gpr .r12 = S ∧ s₂.rd = s₀.rd ∧ s₂.wr = s₀.wr)
-    (F₂ := fun (s₂ : State) => s₂.gpr .rsp = s₀'.gpr .rsp ∧ s₂.gpr .rbx = C ∧ s₂.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧
+    (F₂ := fun (s₂ : State) => s₂.gpr .rsp = s₀'.gpr .rsp ∧ s₂.gpr .rbx = C ∧ s₂.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧
       s₂.gpr .r12 = S ∧ s₂.rd = s₀'.rd ∧ s₂.wr = s₀'.wr) fun s₁ s₂ h => by
       obtain ⟨_, ⟨K₁, sp₁, bx₁, bp₁, r₁, rd₁, wr₁⟩, ⟨K₂, sp₂, bx₂, bp₂, r₂, rd₂, wr₂⟩⟩ := h
       exact ⟨WP.mono (key_call v K₁) fun t P => ⟨by rw [P.saved _ (by decide), sp₁],
@@ -766,21 +770,21 @@ theorem init_rel (v : BlocksImpl) {s₀ s₀' : State} {Kp C S : Addr} {KL : Nat
           by rw [P.rd, rd₂], by rw [P.wr, wr₂]⟩⟩
   -- The zero block, enciphered.
   have third : ∀ {σ s₂ : State}, IArgs σ Kp C S KL → s₂.gpr .rsp = σ.gpr .rsp → s₂.gpr .rbx = C →
-      s₂.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) → s₂.gpr .r12 = S → s₂.rd = σ.rd → s₂.wr = σ.wr →
-      WP isa (.block [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax, mvr .rdi .rbx, mvr .rsi .rbp,
+      s₂.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) → s₂.gpr .r12 = S → s₂.rd = σ.rd → s₂.wr = σ.wr →
+      WP isa (.block [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax, mvr .rdi .rbx, mvr .rsi .r13,
           mvr .rdx .rbx, addi .rdx 240, .mov .rcx (.imm 1), mvr .r8 .r12, addi .r8 scrO]) s₂ fun s₃ =>
         BCall s₃ C (C + BitVec.ofNat 64 240) (S + BitVec.ofNat 64 512) (KL / 4 + 6) 1 ∧
           s₃.gpr .rsp = σ.gpr .rsp ∧ s₃.gpr .r12 = S := fun A sp bx bp r rd wr => by
       obtain ⟨s₃, run₃, g₃, _, _, _, B₃, hsp₃⟩ := init3_ok A bx bp r rd wr sp
       exact WP.of_runBlock ⟨s₃, run₃, B₃, hsp₃, by rw [g₃ _ (by decide), r]⟩
-  obtain ⟨_, hB⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .rsp])
-      (.block [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax, mvr .rdi .rbx, mvr .rsi .rbp,
+  obtain ⟨_, hB⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r13, .r12, .rsp])
+      (.block [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax, mvr .rdi .rbx, mvr .rsi .r13,
           mvr .rdx .rbx, addi .rdx 240, .mov .rcx (.imm 1), mvr .r8 .r12, addi .r8 scrO]) hc).isSome = true :=
     ⟨_, by taint_decide⟩
   have c := (RelCT.taint (A := taint) _ (fun s₁ s₂ (h : True ∧
-      (s₁.gpr .rsp = s₀.gpr .rsp ∧ s₁.gpr .rbx = C ∧ s₁.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧
+      (s₁.gpr .rsp = s₀.gpr .rsp ∧ s₁.gpr .rbx = C ∧ s₁.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧
         s₁.gpr .r12 = S ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr) ∧
-      (s₂.gpr .rsp = s₀'.gpr .rsp ∧ s₂.gpr .rbx = C ∧ s₂.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧
+      (s₂.gpr .rsp = s₀'.gpr .rsp ∧ s₂.gpr .rbx = C ∧ s₂.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧
         s₂.gpr .r12 = S ∧ s₂.rd = s₀'.rd ∧ s₂.wr = s₀'.wr)) => by
       refine Taint.agree_ofRegs fun r hr => ?_
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -806,7 +810,7 @@ theorem init_rel (v : BlocksImpl) {s₀ s₀' : State} {Kp C S : Addr} {KL : Nat
         WP.mono (blk_call v.encOk v.encNosp v.encDepth h.2.2.1) fun t P => by rw [P.saved _ (by decide), h.2.2.2.2]⟩
   -- The registers back.
   obtain ⟨_, hE⟩ : ∃ hc, (taint.check (Taint.ofRegs [.r12])
-      (.block [ld .rbx .r12 0, ld .rbp .r12 8, ld .r12 .r12 16]) hc).isSome = true := ⟨_, by taint_decide⟩
+      (.block [ld .rbx .r12 0, ld .r13 .r12 8, ld .r12 .r12 16]) hc).isSome = true := ⟨_, by taint_decide⟩
   have e := RelCT.taint (A := taint) _ (fun s₁ s₂ (h : True ∧ s₁.gpr .r12 = S ∧ s₂.gpr .r12 = S) => by
     refine Taint.agree_ofRegs fun r hr => ?_
     simp only [List.mem_singleton] at hr; subst hr; rw [h.2.1, h.2.2]) hE
@@ -831,16 +835,16 @@ theorem initF_rel (v : BlocksImpl) (f : Proof.Aes.X86_64.BlocksFree v.enc v.expa
   -- The first block.
   have first : ∀ {σ : State}, IArgsF σ Kp C S KL → σ.gpr .rdi = Kp → σ.gpr .rsi = BitVec.ofNat 64 KL →
       σ.gpr .rdx = C → σ.gpr .rcx = S →
-      WP isa (.block [st .rcx 0 .rbx, st .rcx 8 .rbp, st .rcx 16 .r12, mvr .rbx .rdx, mvr .rbp .rsi,
-          .shift .shr .rbp 2, addi .rbp 6, mvr .r12 .rcx, addi .rcx scrO]) σ fun s₁ =>
+      WP isa (.block [st .rcx 0 .rbx, st .rcx 8 .r13, st .rcx 16 .r12, mvr .rbx .rdx, mvr .r13 .rsi,
+          .shift .shr .r13 2, addi .r13 6, mvr .r12 .rcx, addi .rcx scrO]) σ fun s₁ =>
         KCallF s₁ Kp C KL ∧ s₁.gpr .rsp = σ.gpr .rsp ∧ s₁.gpr .rbx = C ∧
-          s₁.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧ s₁.rd = σ.rd ∧ s₁.wr = σ.wr :=
+          s₁.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧ s₁.rd = σ.rd ∧ s₁.wr = σ.wr :=
     fun A h₁ h₂ h₃ h₄ => by
       obtain ⟨s₁, run₁, rbx₁, rbp₁, r12₁, _, _, rd₁, wr₁, K₁, hsp₁⟩ := init1F_ok A h₁ h₂ h₃ h₄
       exact WP.of_runBlock ⟨s₁, run₁, K₁, hsp₁, rbx₁, rbp₁, r12₁, rd₁, wr₁⟩
   obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp])
-      (.block [st .rcx 0 .rbx, st .rcx 8 .rbp, st .rcx 16 .r12, mvr .rbx .rdx, mvr .rbp .rsi,
-          .shift .shr .rbp 2, addi .rbp 6, mvr .r12 .rcx, addi .rcx scrO]) hc).isSome = true := ⟨_, by taint_decide⟩
+      (.block [st .rcx 0 .rbx, st .rcx 8 .r13, st .rcx 16 .r12, mvr .rbx .rdx, mvr .r13 .rsi,
+          .shift .shr .r13 2, addi .r13 6, mvr .r12 .rcx, addi .rcx scrO]) hc).isSome = true := ⟨_, by taint_decide⟩
   have a := (RelCT.taint (A := taint) (P := fun a b => a = s₀ ∧ b = s₀') _ (fun a b hab => by
     obtain ⟨rfl, rfl⟩ := hab
     refine Taint.agree_ofRegs fun r hr => ?_
@@ -852,21 +856,21 @@ theorem initF_rel (v : BlocksImpl) (f : Proof.Aes.X86_64.BlocksFree v.enc v.expa
     · rw [hcx, hcx']
     · exact hsp) hA).wp
     (F₁ := fun (s₁ : State) => KCallF s₁ Kp C KL ∧ s₁.gpr .rsp = s₀.gpr .rsp ∧ s₁.gpr .rbx = C ∧
-      s₁.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr)
+      s₁.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr)
     (F₂ := fun (s₁ : State) => KCallF s₁ Kp C KL ∧ s₁.gpr .rsp = s₀'.gpr .rsp ∧ s₁.gpr .rbx = C ∧
-      s₁.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧ s₁.rd = s₀'.rd ∧ s₁.wr = s₀'.wr)
+      s₁.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧ s₁.rd = s₀'.rd ∧ s₁.wr = s₀'.wr)
     fun a b hab => by
       obtain ⟨rfl, rfl⟩ := hab; exact ⟨first Ar hdi hsi hdx hcx, first Ar' hdi' hsi' hdx' hcx'⟩
   -- The key schedule.
   have b := (key_relF v f (P := fun s₁ s₂ => True ∧
       (KCallF s₁ Kp C KL ∧ s₁.gpr .rsp = s₀.gpr .rsp ∧ s₁.gpr .rbx = C ∧
-        s₁.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr) ∧
+        s₁.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₁.gpr .r12 = S ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr) ∧
       (KCallF s₂ Kp C KL ∧ s₂.gpr .rsp = s₀'.gpr .rsp ∧ s₂.gpr .rbx = C ∧
-        s₂.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₂.gpr .r12 = S ∧ s₂.rd = s₀'.rd ∧ s₂.wr = s₀'.wr))
+        s₂.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧ s₂.gpr .r12 = S ∧ s₂.rd = s₀'.rd ∧ s₂.wr = s₀'.wr))
     fun s₁ s₂ h => ⟨_, _, _, h.2.1.1, h.2.2.1, by rw [h.2.1.2.1, h.2.2.2.1, hsp]⟩).wp
-    (F₁ := fun (s₂ : State) => s₂.gpr .rsp = s₀.gpr .rsp ∧ s₂.gpr .rbx = C ∧ s₂.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧
+    (F₁ := fun (s₂ : State) => s₂.gpr .rsp = s₀.gpr .rsp ∧ s₂.gpr .rbx = C ∧ s₂.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧
       s₂.gpr .r12 = S ∧ s₂.rd = s₀.rd ∧ s₂.wr = s₀.wr)
-    (F₂ := fun (s₂ : State) => s₂.gpr .rsp = s₀'.gpr .rsp ∧ s₂.gpr .rbx = C ∧ s₂.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧
+    (F₂ := fun (s₂ : State) => s₂.gpr .rsp = s₀'.gpr .rsp ∧ s₂.gpr .rbx = C ∧ s₂.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧
       s₂.gpr .r12 = S ∧ s₂.rd = s₀'.rd ∧ s₂.wr = s₀'.wr) fun s₁ s₂ h => by
       obtain ⟨_, ⟨K₁, sp₁, bx₁, bp₁, r₁, rd₁, wr₁⟩, ⟨K₂, sp₂, bx₂, bp₂, r₂, rd₂, wr₂⟩⟩ := h
       exact ⟨WP.mono (key_callF v f K₁) fun t P => ⟨by rw [P.saved _ (by decide), sp₁],
@@ -877,21 +881,21 @@ theorem initF_rel (v : BlocksImpl) (f : Proof.Aes.X86_64.BlocksFree v.enc v.expa
           by rw [P.rd, rd₂], by rw [P.wr, wr₂]⟩⟩
   -- The zero block, enciphered.
   have third : ∀ {σ s₂ : State}, IArgsF σ Kp C S KL → s₂.gpr .rsp = σ.gpr .rsp → s₂.gpr .rbx = C →
-      s₂.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) → s₂.gpr .r12 = S → s₂.rd = σ.rd → s₂.wr = σ.wr →
-      WP isa (.block [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax, mvr .rdi .rbx, mvr .rsi .rbp,
+      s₂.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) → s₂.gpr .r12 = S → s₂.rd = σ.rd → s₂.wr = σ.wr →
+      WP isa (.block [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax, mvr .rdi .rbx, mvr .rsi .r13,
           mvr .rdx .rbx, addi .rdx 240, .mov .rcx (.imm 1), mvr .r8 .r12, addi .r8 scrO]) s₂ fun s₃ =>
         BCallF s₃ C (C + BitVec.ofNat 64 240) (S + BitVec.ofNat 64 512) (KL / 4 + 6) 1 ∧
           s₃.gpr .rsp = σ.gpr .rsp ∧ s₃.gpr .r12 = S := fun A sp bx bp r rd wr => by
       obtain ⟨s₃, run₃, g₃, _, _, _, B₃, hsp₃⟩ := init3F_ok A bx bp r rd wr sp
       exact WP.of_runBlock ⟨s₃, run₃, B₃, hsp₃, by rw [g₃ _ (by decide), r]⟩
-  obtain ⟨_, hB⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .rsp])
-      (.block [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax, mvr .rdi .rbx, mvr .rsi .rbp,
+  obtain ⟨_, hB⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r13, .r12, .rsp])
+      (.block [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax, mvr .rdi .rbx, mvr .rsi .r13,
           mvr .rdx .rbx, addi .rdx 240, .mov .rcx (.imm 1), mvr .r8 .r12, addi .r8 scrO]) hc).isSome = true :=
     ⟨_, by taint_decide⟩
   have c := (RelCT.taint (A := taint) _ (fun s₁ s₂ (h : True ∧
-      (s₁.gpr .rsp = s₀.gpr .rsp ∧ s₁.gpr .rbx = C ∧ s₁.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧
+      (s₁.gpr .rsp = s₀.gpr .rsp ∧ s₁.gpr .rbx = C ∧ s₁.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧
         s₁.gpr .r12 = S ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr) ∧
-      (s₂.gpr .rsp = s₀'.gpr .rsp ∧ s₂.gpr .rbx = C ∧ s₂.gpr .rbp = BitVec.ofNat 64 (KL / 4 + 6) ∧
+      (s₂.gpr .rsp = s₀'.gpr .rsp ∧ s₂.gpr .rbx = C ∧ s₂.gpr .r13 = BitVec.ofNat 64 (KL / 4 + 6) ∧
         s₂.gpr .r12 = S ∧ s₂.rd = s₀'.rd ∧ s₂.wr = s₀'.wr)) => by
       refine Taint.agree_ofRegs fun r hr => ?_
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -917,7 +921,7 @@ theorem initF_rel (v : BlocksImpl) (f : Proof.Aes.X86_64.BlocksFree v.enc v.expa
         WP.mono (enc_callF v f h.2.2.1) fun t P => by rw [P.saved _ (by decide), h.2.2.2.2]⟩
   -- The registers back.
   obtain ⟨_, hE⟩ : ∃ hc, (taint.check (Taint.ofRegs [.r12])
-      (.block [ld .rbx .r12 0, ld .rbp .r12 8, ld .r12 .r12 16]) hc).isSome = true := ⟨_, by taint_decide⟩
+      (.block [ld .rbx .r12 0, ld .r13 .r12 8, ld .r12 .r12 16]) hc).isSome = true := ⟨_, by taint_decide⟩
   have e := RelCT.taint (A := taint) _ (fun s₁ s₂ (h : True ∧ s₁.gpr .r12 = S ∧ s₂.gpr .r12 = S) => by
     refine Taint.agree_ofRegs fun r hr => ?_
     simp only [List.mem_singleton] at hr; subst hr; rw [h.2.1, h.2.2]) hE

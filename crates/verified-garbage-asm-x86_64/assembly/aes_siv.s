@@ -11,19 +11,19 @@ vg_aes_siv_init_vaes:
 	add rcx, 8
 	sub rcx, 160
 	mov QWORD PTR [rcx+160], rbx
-	mov QWORD PTR [rcx+168], rbp
+	mov QWORD PTR [rcx+168], r15
 	mov QWORD PTR [rcx+176], r12
 	mov QWORD PTR [rcx+184], r13
 	mov QWORD PTR [rcx+192], r14
 	mov rbx, rdi
-	mov rbp, rsi
-	shr rbp, 1
+	mov r15, rsi
+	shr r15, 1
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, rsi
 	shr r14, 3
 	add r14, 6
-	mov rsi, rbp
+	mov rsi, r15
 	add rcx, 256
 	call {vg_aes_expand_key_scratch_aesni}
 	mov rdi, r12
@@ -34,15 +34,15 @@ vg_aes_siv_init_vaes:
 	add rcx, -1848
 	call {vg_cmac_aes_subkeys_vaes}
 	mov rdi, rbx
-	add rdi, rbp
-	mov rsi, rbp
+	add rdi, r15
+	mov rsi, r15
 	mov rdx, r12
 	add rdx, 272
 	mov rcx, r13
 	add rcx, 256
 	call {vg_aes_expand_key_scratch_aesni}
 	mov rbx, QWORD PTR [r13+160]
-	mov rbp, QWORD PTR [r13+168]
+	mov r15, QWORD PTR [r13+168]
 	mov r12, QWORD PTR [r13+176]
 	mov r14, QWORD PTR [r13+192]
 	mov r13, QWORD PTR [r13+184]
@@ -92,19 +92,19 @@ vg_aes_siv_init_aesni:
 	add rcx, 8
 	sub rcx, 160
 	mov QWORD PTR [rcx+160], rbx
-	mov QWORD PTR [rcx+168], rbp
+	mov QWORD PTR [rcx+168], r15
 	mov QWORD PTR [rcx+176], r12
 	mov QWORD PTR [rcx+184], r13
 	mov QWORD PTR [rcx+192], r14
 	mov rbx, rdi
-	mov rbp, rsi
-	shr rbp, 1
+	mov r15, rsi
+	shr r15, 1
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, rsi
 	shr r14, 3
 	add r14, 6
-	mov rsi, rbp
+	mov rsi, r15
 	add rcx, 256
 	call {vg_aes_expand_key_scratch_aesni}
 	mov rdi, r12
@@ -115,15 +115,15 @@ vg_aes_siv_init_aesni:
 	add rcx, -1848
 	call {vg_cmac_aes_subkeys_aesni}
 	mov rdi, rbx
-	add rdi, rbp
-	mov rsi, rbp
+	add rdi, r15
+	mov rsi, r15
 	mov rdx, r12
 	add rdx, 272
 	mov rcx, r13
 	add rcx, 256
 	call {vg_aes_expand_key_scratch_aesni}
 	mov rbx, QWORD PTR [r13+160]
-	mov rbp, QWORD PTR [r13+168]
+	mov r15, QWORD PTR [r13+168]
 	mov r12, QWORD PTR [r13+176]
 	mov r14, QWORD PTR [r13+192]
 	mov r13, QWORD PTR [r13+184]
@@ -175,19 +175,19 @@ vg_aes_siv_init:
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+160], rbx
-	mov QWORD PTR [rcx+168], rbp
+	mov QWORD PTR [rcx+168], r15
 	mov QWORD PTR [rcx+176], r12
 	mov QWORD PTR [rcx+184], r13
 	mov QWORD PTR [rcx+192], r14
 	mov rbx, rdi
-	mov rbp, rsi
-	shr rbp, 1
+	mov r15, rsi
+	shr r15, 1
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, rsi
 	shr r14, 3
 	add r14, 6
-	mov rsi, rbp
+	mov rsi, r15
 	add rcx, 256
 	call {vg_aes_expand_key_scratch}
 	mov rdi, r12
@@ -198,15 +198,15 @@ vg_aes_siv_init:
 	add rcx, -256
 	call {vg_cmac_aes_subkeys}
 	mov rdi, rbx
-	add rdi, rbp
-	mov rsi, rbp
+	add rdi, r15
+	mov rsi, r15
 	mov rdx, r12
 	add rdx, 272
 	mov rcx, r13
 	add rcx, 256
 	call {vg_aes_expand_key_scratch}
 	mov rbx, QWORD PTR [r13+160]
-	mov rbp, QWORD PTR [r13+168]
+	mov r15, QWORD PTR [r13+168]
 	mov r12, QWORD PTR [r13+176]
 	mov r14, QWORD PTR [r13+192]
 	mov r13, QWORD PTR [r13+184]
