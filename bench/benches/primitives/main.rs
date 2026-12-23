@@ -49,6 +49,7 @@ mod cast5_cfb;
 mod cast5_ecb;
 mod cast5_ofb;
 mod chacha20;
+mod cmp;
 mod chacha20poly1305;
 mod cmac_aes;
 mod cmac_triple_des;
