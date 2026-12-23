@@ -754,7 +754,7 @@ def ArithImpl.avx2 : ArithImpl where
           by lit_decide, Code.all_of_spTest (by lit_decide), fun _ _ _ => Rej8.rej8_ret⟩
       expandMask4 :=
         have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.avx2Combined.expandMask4) (by lit_decide)
-        ⟨Mask4.expandMask4Avx2_verified, h.1, h.2,
+        ⟨Mask4.expandMask4Avx2_verified Pack.UnpackY.unpackerOk (by lit_decide), h.1, h.2,
           by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
       streams4 := ⟨true, FnOk.of Streams4.streams4Avx2_verified (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)⟩
@@ -776,7 +776,7 @@ def ArithImpl.avx2 : ArithImpl where
       rejBounded := .of_bits Sample.RejBoundedY.verified (by lit_decide)
       expandMask8 :=
         have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.avx2Combined.expandMask8) (by lit_decide)
-        ⟨Mask8.expandMask8_verified, h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
+        ⟨Mask8.expandMask8_verified Pack.UnpackY.unpackerOk (by lit_decide), h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
       ahead := fun _ _ h => nomatch h }
   features := ["avx", "avx2"]
   level := .avx
@@ -787,8 +787,8 @@ abbrev avx512Backend : Backend := { Backend.avx2Combined with
     ntt := Avx512.ntt
     invNtt := Avx512.nttInv
     rej8 := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true)
-    expandMask4 := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true
-    expandMask8 := Impl.MlDsa.X86_64.Sample.Mask8.expandMask8 (some true)
+    expandMask4 := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true Impl.MlDsa.X86_64.Pack.Avx512.unpacker
+    expandMask8 := Impl.MlDsa.X86_64.Sample.Mask8.expandMask8 (some true) Impl.MlDsa.X86_64.Pack.Avx512.unpacker
     streams4 := Impl.MlDsa.X86_64.Sample.Streams4.streams4Avx2 true
     dot4 := Avx512.dot 4
     dot5 := Avx512.dot 5
@@ -827,8 +827,8 @@ def ArithImpl.avx512 : ArithImpl where
       ⟨Rej8.rej8_verified, h.1, h.2, by lit_decide,
         by lit_decide, Code.all_of_spTest (by lit_decide), fun _ _ _ => Rej8.rej8_ret⟩
     expandMask4 :=
-      have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true) (by lit_decide)
-      ⟨Mask4.expandMask4Avx2_verified, h.1, h.2,
+      have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true Impl.MlDsa.X86_64.Pack.Avx512.unpacker) (by lit_decide)
+      ⟨Mask4.expandMask4Avx2_verified UnpackZ.unpackerOk (by lit_decide), h.1, h.2,
         by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
     streams4 := ⟨true, FnOk.of Streams4.streams4Avx2_verified (by lit_decide) (by lit_decide) (by lit_decide)
       (by lit_decide)⟩
@@ -851,8 +851,8 @@ def ArithImpl.avx512 : ArithImpl where
     bitUnpack := FnOk.of UnpackZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     addWin := FnOk.of Arith.WindowsZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     expandMask8 :=
-      have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Mask8.expandMask8 (some true)) (by lit_decide)
-      ⟨Mask8.expandMask8_verified, h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
+      have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Mask8.expandMask8 (some true) Impl.MlDsa.X86_64.Pack.Avx512.unpacker) (by lit_decide)
+      ⟨Mask8.expandMask8_verified UnpackZ.unpackerOk (by lit_decide), h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
     ahead := fun ℓ c h => by
       have h' : (if ℓ = 4 then none else some Impl.MlDsa.X86_64.Sample.Ahead.masksAhead) = some c := h
       split at h'

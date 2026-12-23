@@ -19,7 +19,8 @@ each seed, with its working space at `oWork`. The others first write 680
 bytes of SHAKE256 of each seed to `scratch + 680 k` (`Shake66.shake66`, with
 its working space at `oWork`): with AVX2 (`some false`) four seeds at a
 time, and with AVX-512 (`some true`) all eight at once; they then unpack
-each polynomial from its seed's output (`vg_mldsa_bit_unpack_avx2`).
+each polynomial from its seed's output (with `u`, `vg_mldsa_bit_unpack_avx2`
+or `_avx512`).
 
 There is no branch on secrets, and every address depends only on the
 pointers and `γ₁`: it is constant time.
@@ -70,22 +71,22 @@ def scalar (k : Nat) : Prog isa :=
     (.call "vg_mldsa_expand_mask_poly" expandMask)
 
 /-- Polynomial `k`, from the output of seed `k`. -/
-def vector (k : Nat) : Prog isa :=
+def vector (u : Pack.Unpacker) (k : Nat) : Prog isa :=
   .seq (.block [.mov .rdi (.reg .rbx), .alu .add .rdi (.imm (BitVec.ofNat 32 (680 * k))), .mov .rcx (.reg .r14),
       .mov .r8 (.reg .r13), .alu .add .r8 (.imm (BitVec.ofNat 32 (1024 * k)))])
-    (.call "vg_mldsa_bit_unpack_avx2" Pack.bitUnpackAvx2)
+    (.call u.1 u.2)
 
 /-- Polynomial `k`. -/
-def step (w : Option Bool) (k : Nat) : Prog isa := w.elim (scalar k) fun _ => vector k
+def step (w : Option Bool) (u : Pack.Unpacker) (k : Nat) : Prog isa := w.elim (scalar k) fun _ => vector u k
 
 /-- The first `n` polynomials. -/
-def steps (w : Option Bool) : Nat → Prog isa
+def steps (w : Option Bool) (u : Pack.Unpacker) : Nat → Prog isa
   | 0 => .block []
-  | n + 1 => .seq (steps w n) (step w n)
+  | n + 1 => .seq (steps w u n) (step w u n)
 
 /-- `vg_mldsa_expand_mask_poly8`: the baseline implementation for `none`, with AVX2 for `some false`
 and with AVX-512 for `some true`. -/
-def expandMask8 (w : Option Bool) : Prog isa :=
-  .seq (.block pro) (.seq (fills w) (.seq (steps w 8) (.block epi)))
+def expandMask8 (w : Option Bool) (u : Pack.Unpacker := Pack.unpackerAvx2) : Prog isa :=
+  .seq (.block pro) (.seq (fills w) (.seq (steps w u 8) (.block epi)))
 
 end VG.Impl.MlDsa.X86_64.Sample.Mask8

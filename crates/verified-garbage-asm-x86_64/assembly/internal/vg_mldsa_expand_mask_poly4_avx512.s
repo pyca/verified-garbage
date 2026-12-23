@@ -24,25 +24,25 @@ vg_mldsa_expand_mask_poly4_avx512:
 	mov rcx, r14
 	mov r8, r13
 	add r8, 0
-	call {vg_mldsa_bit_unpack_avx2}
+	call {vg_mldsa_bit_unpack_avx512}
 	mov rdi, rbx
 	add rdi, 3048
 	mov rcx, r14
 	mov r8, r13
 	add r8, 1024
-	call {vg_mldsa_bit_unpack_avx2}
+	call {vg_mldsa_bit_unpack_avx512}
 	mov rdi, rbx
 	add rdi, 3728
 	mov rcx, r14
 	mov r8, r13
 	add r8, 2048
-	call {vg_mldsa_bit_unpack_avx2}
+	call {vg_mldsa_bit_unpack_avx512}
 	mov rdi, rbx
 	add rdi, 4408
 	mov rcx, r14
 	mov r8, r13
 	add r8, 3072
-	call {vg_mldsa_bit_unpack_avx2}
+	call {vg_mldsa_bit_unpack_avx512}
 	mov r14, QWORD PTR [rbx+5120]
 	mov r13, QWORD PTR [rbx+5112]
 	mov r12, QWORD PTR [rbx+5104]

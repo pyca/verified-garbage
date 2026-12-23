@@ -56,8 +56,9 @@ open VG.Proof.MlKem.X86_64 (Keep relInv taintRel relStart Rel2 pR retR ret_disj2
 open VG.Proof.MlKem.X86_64.S4 (sx_ofNat)
 open VG.Proof.MlKem (bytesAt_frame)
 open VG.Proof.MlDsa.X86_64.Sample (emK gOf expandMask_correct expandMask_ct nil_regs)
-open VG.Proof.MlDsa.X86_64.Pack (UnpackY.K UnpackY.uLen UnpackY.correct UnpackY.ct)
-open VG.Proof.MlDsa.X86_64.Mask4 (em_nosp em_depth by_nosp by_depth H_getD)
+open VG.Proof.MlDsa.X86_64.Pack (UnpackY.K UnpackY.uLen UnpackY.UnpackerOk)
+open VG.Impl.MlDsa.X86_64.Pack (Unpacker)
+open VG.Proof.MlDsa.X86_64.Mask4 (em_nosp em_depth H_getD)
 open VG.Proof.Sha3.X86_64.Shake66 (shK)
 open VG.Proof.Sha3.Seed66 (sByte)
 open VG.Proof.MlDsa.Arith (polyIs_frame)
@@ -308,7 +309,7 @@ theorem scalar_ok {F K : Nat} (hF : F ≤ 8) (hK : K < 8) {s : State} (h : PC σ
     WP isa (scalar K) s (PC σ F (K + 1)) :=
   WP.seq (WP.mono (sargs_ok hK h) fun _ h' => scall_ok hp hF hK h')
 
-/-! ### From the output: `vg_mldsa_bit_unpack_avx2` -/
+/-! ### From the output: `vg_mldsa_bit_unpack` -/
 
 /-- The arguments of the unpacking of the output of seed `K`. -/
 structure ArgP (σ : State) (F K : Nat) (s : State) : Prop where
@@ -364,13 +365,13 @@ theorem pbytes {F K : Nat} (hK : K < F) {s : State} (h : PC σ F K s) :
   rw [e, VG.Proof.MlKem.bytesAt_getElem, at', Offset.add_add]
   exact h.buf K hK i (by omega_using [h1, hl])
 
-theorem pcall_ok {F K : Nat} (hF : F ≤ 8) (hK : K < F) {s : State} (h : ArgP σ F K s) :
-    WP isa (.call "vg_mldsa_bit_unpack_avx2" Impl.MlDsa.X86_64.Pack.bitUnpackAvx2) s (PC σ F (K + 1)) := by
+theorem pcall_ok {u : Unpacker} (hu : UnpackY.UnpackerOk u) {F K : Nat} (hF : F ≤ 8) (hK : K < F) {s : State} (h : ArgP σ F K s) :
+    WP isa (.call u.1 u.2) s (PC σ F (K + 1)) := by
   have hK8 : K < 8 := by omega_using [hF, hK]
   have hcv := pcov hp h.pc hK8
-  refine WP.call UnpackY.correct by_nosp (by rw [by_depth]; decide) (p_pre hp hK8 h) hcv.1 hcv.2
+  refine WP.call hu.correct hu.nosp (by rw [hu.depth]; decide) (p_pre hp hK8 h) hcv.1 hcv.2
     fun s₃ hrd hwr hcs hf _ ⟨s₃', hm₃, _, hpost⟩ => ?_
-  rw [by_depth, h.pc.rsp] at hf
+  rw [hu.depth, h.pc.rsp] at hf
   have h₃ : PC σ F K s₃ := h.pc.call hp hF hK8 hrd hwr hcs (hf.sub fun r hr => by
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
@@ -386,9 +387,9 @@ theorem pcall_ok {F K : Nat} (hF : F ≤ 8) (hK : K < F) {s : State} (h : ArgP �
   · subst e; exact hpost
   · exact h₃.polys k (by omega_using [hk, e])
 
-theorem vector_ok {F K : Nat} (hF : F ≤ 8) (hK : K < F) {s : State} (h : PC σ F K s) :
-    WP isa (vector K) s (PC σ F (K + 1)) :=
-  WP.seq (WP.mono (pargs_ok (by omega_using [hF, hK]) h) fun _ h' => pcall_ok hp hF hK h')
+theorem vector_ok {u : Unpacker} (hu : UnpackY.UnpackerOk u) {F K : Nat} (hF : F ≤ 8) (hK : K < F) {s : State} (h : PC σ F K s) :
+    WP isa (vector u K) s (PC σ F (K + 1)) :=
+  WP.seq (WP.mono (pargs_ok (by omega_using [hF, hK]) h) fun _ h' => pcall_ok hp hu hF hK h')
 
 /-- How many seeds `fills` writes the output of. -/
 abbrev nF : Option Bool → Nat := fun w => if w.isSome then 8 else 0
@@ -396,16 +397,16 @@ abbrev nF : Option Bool → Nat := fun w => if w.isSome then 8 else 0
 omit hp in
 theorem nF_le (w : Option Bool) : nF w ≤ 8 := by rcases w with _ | _ | _ <;> decide
 
-theorem step_ok {w : Option Bool} {K : Nat} (hK : K < 8) {s : State} (h : PC σ (nF w) K s) :
-    WP isa (step w K) s (PC σ (nF w) (K + 1)) := by
+theorem step_ok {w : Option Bool} {u : Unpacker} (hu : UnpackY.UnpackerOk u) {K : Nat} (hK : K < 8) {s : State} (h : PC σ (nF w) K s) :
+    WP isa (step w u K) s (PC σ (nF w) (K + 1)) := by
   rcases w with _ | w
   · exact scalar_ok hp (by decide) hK h
-  · exact vector_ok hp (F := 8) (by decide) hK h
+  · exact vector_ok hp hu (F := 8) (by decide) hK h
 
-theorem steps_ok {w : Option Bool} : ∀ {n : Nat}, n ≤ 8 → ∀ {s : State}, PC σ (nF w) 0 s →
-    WP isa (steps w n) s (PC σ (nF w) n)
+theorem steps_ok {w : Option Bool} {u : Unpacker} (hu : UnpackY.UnpackerOk u) : ∀ {n : Nat}, n ≤ 8 → ∀ {s : State}, PC σ (nF w) 0 s →
+    WP isa (steps w u n) s (PC σ (nF w) n)
   | 0, _, _, h => WP.block_nil h
-  | n + 1, hn, _, h => WP.seq (WP.mono (steps_ok (by omega_using [hn]) h) fun _ h' => step_ok hp hn h')
+  | n + 1, hn, _, h => WP.seq (WP.mono (steps_ok hu (by omega_using [hn]) h) fun _ h' => step_ok hp hu hn h')
 
 /-! ## Filling the output -/
 
@@ -563,12 +564,13 @@ theorem epi_ok {F : Nat} {s : State} (h : PC σ F 8 s) : WP isa (.block epi) s f
 
 end
 
-theorem correct {w : Option Bool} (σ : State) (hs : em8K.pre σ) :
-    ∃ t s', Exec isa (expandMask8 w) σ t s' ∧ abiPreserved σ s' ∧ em8K.post σ s' := by
+theorem correct {w : Option Bool} {u : Unpacker} (hu : UnpackY.UnpackerOk u)
+    (hm : (expandMask8 w u).allInstrs (fun i => !loadsMxcsr i) = true) (σ : State) (hs : em8K.pre σ) :
+    ∃ t s', Exec isa (expandMask8 w u) σ t s' ∧ abiPreserved σ s' ∧ em8K.post σ s' := by
   have hp := pre_of hs
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok hp) fun _ h₀ => WP.seq (WP.mono (fills_ok hp (w := w) h₀) fun _ h₁ =>
-    WP.seq (WP.mono (steps_ok hp (by decide) h₁) fun _ h₂ => epi_ok hp h₂)))
-  exact ⟨t, s', he, abiPreserved_of_exec (by rcases w with _ | _ | _ <;> decide +kernel) he hF.2, hF.1⟩
+    WP.seq (WP.mono (steps_ok hp hu (by decide) h₁) fun _ h₂ => epi_ok hp h₂)))
+  exact ⟨t, s', he, abiPreserved_of_exec hm he hF.2, hF.1⟩
 
 /-! ## Constant time -/
 
@@ -621,13 +623,13 @@ theorem scalar_ct {F K : Nat} (hF : F ≤ 8) (hK : K < 8) :
     h₁.rdx, h₂.rdx, h₁.rcx, h₂.rcx]
   simp only [sd, aP, at', scr, hq.1, hq.2.1, hq.2.2.1, hq.2.2.2.1, hsp, and_self]
 
-theorem vector_ct {F K : Nat} (hF : F ≤ 8) (hK : K < F) :
-    RelCT isa (RR fun σ s => PC σ F K s) (vector K) (RR fun σ s => PC σ F (K + 1) s) := by
+theorem vector_ct {u : Unpacker} (hu : UnpackY.UnpackerOk u) {F K : Nat} (hF : F ≤ 8) (hK : K < F) :
+    RelCT isa (RR fun σ s => PC σ F K s) (vector u K) (RR fun σ s => PC σ F (K + 1) s) := by
   have hK8 : K < 8 := by omega_using [hF, hK]
   refine RelCT.seq (R := RR fun σ s => ArgP σ F K s) (relInv (fun σ s _ h => pargs_ok hK8 h)
     (taintRel [.r12, .r13, .rbx] (fun _ _ h => pc_regs h) (hc := .block []) (by kernel_rfl)))
-    (relInv (fun σ s hp h => pcall_ok (pre_of hp) hF hK h)
-      (RelCT.callEx UnpackY.correct UnpackY.ct fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ?_))
+    (relInv (fun σ s hp h => pcall_ok (pre_of hp) hu hF hK h)
+      (RelCT.callEx hu.correct hu.ct fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ?_))
   have hsp : s₁.gpr .rsp = s₂.gpr .rsp := by rw [h₁.pc.rsp, h₂.pc.rsp]; exact hq.2.2.2.2
   refine ⟨_, _, _, _, p_pre (pre_of p₁) hK8 h₁, p_pre (pre_of p₂) hK8 h₂, ?_, (pcov (pre_of p₁) h₁.pc hK8).1,
     (pcov (pre_of p₁) h₁.pc hK8).2, (pcov (pre_of p₂) h₂.pc hK8).1, (pcov (pre_of p₂) h₂.pc hK8).2, hsp⟩
@@ -635,21 +637,21 @@ theorem vector_ct {F K : Nat} (hF : F ≤ 8) (hK : K < F) :
     ce_gpr' _ (by decide : Reg.rcx ≠ .rsp), ce_gpr' _ (by decide : Reg.r8 ≠ .rsp), h₁.rdi, h₂.rdi, h₁.rcx, h₂.rcx, h₁.r8, h₂.r8]
   simp only [aP, at', scr, hq.2.1, hq.2.2.1, hq.2.2.2.1, hsp, and_self]
 
-theorem step_ct {w : Option Bool} {K : Nat} (hK : K < 8) :
-    RelCT isa (RR fun σ s => PC σ (nF w) K s) (step w K) (RR fun σ s => PC σ (nF w) (K + 1) s) := by
+theorem step_ct {w : Option Bool} {u : Unpacker} (hu : UnpackY.UnpackerOk u) {K : Nat} (hK : K < 8) :
+    RelCT isa (RR fun σ s => PC σ (nF w) K s) (step w u K) (RR fun σ s => PC σ (nF w) (K + 1) s) := by
   rcases w with _ | w
   · exact scalar_ct (by decide) hK
-  · exact vector_ct (F := 8) (by decide) hK
+  · exact vector_ct hu (F := 8) (by decide) hK
 
-theorem steps_ct {w : Option Bool} : ∀ {n : Nat}, n ≤ 8 →
-    RelCT isa (RR fun σ s => PC σ (nF w) 0 s) (steps w n) (RR fun σ s => PC σ (nF w) n s)
+theorem steps_ct {w : Option Bool} {u : Unpacker} (hu : UnpackY.UnpackerOk u) : ∀ {n : Nat}, n ≤ 8 →
+    RelCT isa (RR fun σ s => PC σ (nF w) 0 s) (steps w u n) (RR fun σ s => PC σ (nF w) n s)
   | 0, _ => relInv (fun _ _ _ h => WP.block_nil h) nil_ct
-  | n + 1, hn => RelCT.seq (steps_ct (by omega_using [hn])) (step_ct hn)
+  | n + 1, hn => RelCT.seq (steps_ct hu (by omega_using [hn])) (step_ct hu hn)
 
-theorem ct {w : Option Bool} : ConstantTime isa em8K.pre em8K.pub (expandMask8 w) := by
+theorem ct {w : Option Bool} {u : Unpacker} (hu : UnpackY.UnpackerOk u) : ConstantTime isa em8K.pre em8K.pub (expandMask8 w u) := by
   refine relStart (Q := fun _ _ => True) (RelCT.seq (relInv (I' := fun σ s => PC σ 0 0 s) (fun σ s hp h => by rw [h]; exact pro_ok (pre_of hp))
     (taintRel [.rdi, .rdx, .rcx] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => ?_) (by taint_decide)))
-      (RelCT.seq fills_ct (RelCT.seq (steps_ct (by decide)) (taintRel [.r12, .r13, .rbx] (fun _ _ h => pc_regs h) (by taint_decide)))))
+      (RelCT.seq fills_ct (RelCT.seq (steps_ct hu (by decide)) (taintRel [.r12, .r13, .rbx] (fun _ _ h => pc_regs h) (by taint_decide)))))
   subst h₁ h₂
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
@@ -669,9 +671,10 @@ def em8Sat : State where
   rd := [⟨0x1000, 528⟩]
   wr := [⟨0x2000, 8192⟩, ⟨0x4000, 7840⟩]
 
-theorem expandMask8_verified {w : Option Bool} :
-    Verified X86_64.target (expandMask8 w) (expandMask8Contract X86_64.abi 24) :=
-  Verified.of_correct correct ct
+theorem expandMask8_verified {w : Option Bool} {u : Unpacker} (hu : UnpackY.UnpackerOk u)
+    (hm : (expandMask8 w u).allInstrs (fun i => !loadsMxcsr i) = true) :
+    Verified X86_64.target (expandMask8 w u) (expandMask8Contract X86_64.abi 24) :=
+  Verified.of_correct (correct hu hm) (ct hu)
     { pre := by sig_implies_pre [expandMask8Contract, expandMask8Sig, em8K, X86_64.abi, X86_64.argRegs]
       post := by
         intro s s' _ h

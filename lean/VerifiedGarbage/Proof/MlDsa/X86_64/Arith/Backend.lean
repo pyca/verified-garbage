@@ -1430,7 +1430,7 @@ def ArithImpl.sse2 : ArithImpl where
       rejBounded := .of_bits Sample.RejBoundedShort.verified (by decide +kernel)
       expandMask8 :=
         have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.sse2.expandMask8) (by lit_decide)
-        ⟨Mask8.expandMask8_verified, h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
+        ⟨Mask8.expandMask8_verified Pack.UnpackY.unpackerOk (by lit_decide), h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
       ahead := fun _ _ h => nomatch h }
   features := []
   level := .sse

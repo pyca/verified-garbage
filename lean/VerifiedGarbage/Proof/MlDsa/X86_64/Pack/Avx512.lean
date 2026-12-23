@@ -35,7 +35,7 @@ open VG.Proof.MlDsa.X86_64.Pack.UnpackY (grp grp_byte)
 open VG.Proof.MlDsa.X86_64.Arith (caddL)
 open VG.Proof.MlDsa.X86_64.Arith.Avx512 (Same DUpd One one_of zadd_ok)
 open VG.Proof.MlDsa.X86_64.Round.Avx512 (eval eval_ok ops dsts minD minD_cadd zconst_ok)
-open VG.Proof.MlKem.X86_64 (Keep ifp ifn add_ofNat_zero sx_ofNat WP.keep writesOnly_of gprPreserved_of regsLo agree_regsLo)
+open VG.Proof.MlKem.X86_64 (nosp_of Keep ifp ifn add_ofNat_zero sx_ofNat WP.keep writesOnly_of gprPreserved_of regsLo agree_regsLo)
 open VG.Proof.MlKem.X86_64.Z (WUpd zdword_toNat zdword_word)
 
 /-! ## Words of the group -/
@@ -303,18 +303,21 @@ theorem vecs_ok {s₀ s₁ s : State} {len a B d : Nat} (hrd : s₀.rd = [⟨s�
   exact WP.seq (WP.mono h fun s1 h1 => WP.seq (WP.mono h1 fun s2 h2 => WP.mono h2 fun s' ⟨hc, hf, _⟩ =>
     ⟨UnpackY.poly_of_words hB hB19 hs.d20 hl hlen hc, hf⟩))
 
-theorem wp {s₀ : State} (hp : bitUnpackK.pre s₀) :
-    WP isa bitUnpackZ s₀ fun s' => bitUnpackK.post s₀ s' ∧ Frame [pR (s₀.gpr .r8)] s₀.mem s'.mem := by
-  obtain ⟨hrd, hwr, hsep, -, -, hab, hlen⟩ := hp
+/-- `vg_mldsa_bit_unpack_avx512`, for the `len` bytes at `rdi`, as `UnpackY.wp`. -/
+theorem wp {s₀ : State} {len a : Nat} (hrd : s₀.rd = [⟨s₀.gpr .rdi, len⟩]) (hwr : s₀.wr = [pR (s₀.gpr .r8)])
+    (hsep : Region.Disjoint ⟨s₀.gpr .rdi, len⟩ (pR (s₀.gpr .r8))) (hab : (a, dArg s₀ .rcx) ∈ bitPackParams)
+    (hlen : len = 32 * bitlen (a + dArg s₀ .rcx)) :
+    WP isa bitUnpackZ s₀ fun s' => PolyIs s'.mem (s₀.gpr .r8) (toRq (bitUnpack (bytesAt s₀.mem (s₀.gpr .rdi) len) a (dArg s₀ .rcx))) ∧
+      Frame [pR (s₀.gpr .r8)] s₀.mem s'.mem := by
   refine WP.seq (WP.mono (buPro_ok s₀) fun s₁ ⟨⟨cx₁, si₁, m₁⟩, k₁⟩ => ?_)
-  refine WP.seq (WP.mono (Q := fun s' : State => bitUnpackK.post s₀ s' ∧ Frame [pR (s₀.gpr .r8)] s₀.mem s'.mem) ?_
+  refine WP.seq (WP.mono (Q := fun s' : State => PolyIs s'.mem (s₀.gpr .r8) (toRq (bitUnpack (bytesAt s₀.mem (s₀.gpr .rdi) len) a (dArg s₀ .rcx))) ∧ Frame [pR (s₀.gpr .r8)] s₀.mem s'.mem) ?_
     fun s₃ ⟨hP, hF⟩ => WP.mono (VG.Proof.MlDsa.X86_64.Round.Avx512.yepi_ok s₃) fun s₄ ⟨m₄, _⟩ => ⟨?_, by rw [m₄]; exact hF⟩)
   · obtain cases := mem_bitPackParams hab
-    have go : ∀ {B : Nat} (d A : Nat), dArg s₀ .rcx = B → (dArg s₀ .rcx = B → dArg s₀ .rdx = A) → d ∈ UnpackY.Ds ∧ B ≤ 2 ^ 19 ∧ bitlen (A + B) = d →
-        ∀ {s : State}, Pack.Same s₁ s → WP isa (unpackVecs (buCst B) buFinY d) s fun s' => bitUnpackK.post s₀ s' ∧ Frame [pR (s₀.gpr .r8)] s₀.mem s'.mem :=
+    have go : ∀ {B : Nat} (d A : Nat), dArg s₀ .rcx = B → (dArg s₀ .rcx = B → a = A) → d ∈ UnpackY.Ds ∧ B ≤ 2 ^ 19 ∧ bitlen (A + B) = d →
+        ∀ {s : State}, Pack.Same s₁ s → WP isa (unpackVecs (buCst B) buFinY d) s fun s' => PolyIs s'.mem (s₀.gpr .r8) (toRq (bitUnpack (bytesAt s₀.mem (s₀.gpr .rdi) len) a (dArg s₀ .rcx))) ∧ Frame [pR (s₀.gpr .r8)] s₀.mem s'.mem :=
       fun d A hB hA ⟨hd, hB19, hl⟩ s e => UnpackY.vecs_ok hrd hwr hsep hlen (k₁.gpr (by decide)) si₁ k₁.2.1 k₁.2.2 m₁ hB hd hB19 (by rw [hA hB]; exact hl) e
-    have goZ : ∀ {B : Nat} (d A : Nat), dArg s₀ .rcx = B → (dArg s₀ .rcx = B → dArg s₀ .rdx = A) → d ∈ [18, 20] ∧ B ≤ 2 ^ 19 ∧ bitlen (A + B) = d →
-        ∀ {s : State}, Pack.Same s₁ s → WP isa (vecs B d (rowOf d)) s fun s' => bitUnpackK.post s₀ s' ∧ Frame [pR (s₀.gpr .r8)] s₀.mem s'.mem :=
+    have goZ : ∀ {B : Nat} (d A : Nat), dArg s₀ .rcx = B → (dArg s₀ .rcx = B → a = A) → d ∈ [18, 20] ∧ B ≤ 2 ^ 19 ∧ bitlen (A + B) = d →
+        ∀ {s : State}, Pack.Same s₁ s → WP isa (vecs B d (rowOf d)) s fun s' => PolyIs s'.mem (s₀.gpr .r8) (toRq (bitUnpack (bytesAt s₀.mem (s₀.gpr .rdi) len) a (dArg s₀ .rcx))) ∧ Frame [pR (s₀.gpr .r8)] s₀.mem s'.mem :=
       fun d A hB hA ⟨hd, hB19, hl⟩ s e => vecs_ok hrd hwr hsep hlen (k₁.gpr (by decide)) si₁ k₁.2.1 k₁.2.2 m₁ hB hd hB19 (by rw [hA hB]; exact hl) e
     have sm : ∀ {s s' : State}, Pack.Same s₁ s → Pack.Same s s' → Pack.Same s₁ s' := fun ⟨a, b, c, d⟩ ⟨a', b', c', d'⟩ => ⟨a'.trans a, b'.trans b, c'.trans c, d'.trans d⟩
     have cx : ∀ {s : State}, Pack.Same s₁ s → dArg s .rcx = dArg s₀ .rcx := fun h => by unfold dArg; rw [h.1]; exact cx₁
@@ -333,25 +336,38 @@ theorem wp {s₀ : State} (hp : bitUnpackK.pre s₀) :
     · exact go 4 4 (by rw [← cx e₄, lo_of_eq h]) (fun e => by omega_using [cases, e]) (by decide) (sm e₄ e₅)
     · have n4 : dArg s₀ .rcx ≠ 4 := by rw [← cx e₄]; exact lo_ne h
       exact go (B := 2) 3 2 (by omega_using [cases, n1, n2, n3, n4]) (fun e => by omega_using [cases, e]) (by decide) (sm e₄ e₅)
-  · unfold bitUnpackK at hP ⊢; dsimp only at hP ⊢; rw [m₄]; exact hP
+  · rw [m₄]; exact hP
 
-theorem correct (s : State) (hs : bitUnpackK.pre s) :
-    ∃ t s', Exec isa bitUnpackZ s t s' ∧ abiPreserved s s' ∧ bitUnpackK.post s s' := by
-  obtain ⟨t, s', he, ⟨hb, hf⟩, hk⟩ := WP.keep [.rax, .rcx, .rsi, .rdi, .r10, .r11] (wp hs) (writesOnly_of (by decide +kernel))
-  exact ⟨t, s', he, abiPreserved_of_exec (by decide +kernel) he (gprPreserved_of hk (by decide) hf (by simpa using hs.2.2.2.2.1)), hb⟩
+theorem exec_of {s : State} {P : State → Prop} (h : WP isa bitUnpackZ s fun s' => P s' ∧ Frame [pR (s.gpr .r8)] s.mem s'.mem)
+    (hr : (retR s).Disjoint (pR (s.gpr .r8))) : ∃ t s', Exec isa bitUnpackZ s t s' ∧ abiPreserved s s' ∧ P s' := by
+  obtain ⟨t, s', he, ⟨hb, hf⟩, hk⟩ := WP.keep [.rax, .rcx, .rsi, .rdi, .r10, .r11] h (writesOnly_of (by decide +kernel))
+  exact ⟨t, s', he, abiPreserved_of_exec (by decide +kernel) he (gprPreserved_of hk (by decide) hf (by simpa using hr)), hb⟩
 
-theorem ct : ConstantTime isa bitUnpackK.pre bitUnpackK.pub bitUnpackZ :=
+theorem correct (s : State) (hs : UnpackY.K.pre s) : ∃ t s', Exec isa bitUnpackZ s t s' ∧ abiPreserved s s' ∧ UnpackY.K.post s s' := by
+  obtain ⟨hrd, hwr, hsep, hr, hB⟩ := hs
+  refine exec_of (wp (a := dArg s .rcx - 1) hrd hwr hsep ?_ ?_) hr
+  · rcases hB with h | h <;> rw [h] <;> simp only [bitPackParams] <;> decide
+  · rcases hB with h | h <;> rw [UnpackY.uLen, h] <;> decide
+
+theorem correctK (s : State) (hs : bitUnpackK.pre s) :
+    ∃ t s', Exec isa bitUnpackZ s t s' ∧ abiPreserved s s' ∧ bitUnpackK.post s s' :=
+  exec_of (wp hs.1 hs.2.1 hs.2.2.1 hs.2.2.2.2.2.1 hs.2.2.2.2.2.2) hs.2.2.2.2.1
+
+theorem ct : ConstantTime isa (fun _ => True) UnpackY.K.pub bitUnpackZ :=
   VG.Taint.constantTime (A := taint) (regsLo [.rdi, .r8, .rsp] [.rcx])
     (fun _ _ _ _ hp => agree_regsLo (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
-      exacts [hp.1, hp.2.2.1, hp.2.2.2.1])
+      exacts [hp.1, hp.2.1, hp.2.2.1])
       fun r hr => by
         simp only [List.mem_singleton] at hr
-        subst hr; exact hp.2.2.2.2.2)
+        subst hr; exact hp.2.2.2)
     (by taint_decide)
 
 theorem verified : Verified X86_64.target bitUnpackZ (Proof.MlDsa.bitUnpackContract X86_64.abi) :=
-  Verified.of_correct correct ct bitUnpack_implies
+  Verified.of_correct correctK (fun _ _ _ _ _ _ _ _ h => ct _ _ _ _ _ _ trivial trivial ⟨h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2⟩) bitUnpack_implies
+
+theorem unpackerOk : UnpackY.UnpackerOk unpacker :=
+  ⟨correct, fun _ _ _ _ _ _ _ _ h => ct _ _ _ _ _ _ trivial trivial h, nosp_of (by decide +kernel), by decide +kernel⟩
 
 end VG.Proof.MlDsa.X86_64.UnpackZ

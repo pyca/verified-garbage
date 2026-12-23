@@ -770,7 +770,7 @@ Untrusted: everything here is checked by Lean. The baseline implementation
 calls `vg_mldsa_expand_mask_poly` on each seed, between the prologue and the
 epilogue of the one for AVX2: after the call on seed `K`, polynomial `K` is
 `ExpandMask`'s for the seed (`PC`). The one for AVX2 calls
-`vg_mldsa_bit_unpack_avx2` on the output of each seed instead (`UI`), which
+`vg_mldsa_bit_unpack` (`u`) on the output of each seed instead (`UI`), which
 SHAKE256 of the four seeds wrote (`fill_ok`, from `Shake66.correct`).
 -/
 
@@ -786,7 +786,8 @@ open VG.Spec.MlDsa (H toRq bitUnpack bitlen)
 open VG.Proof.MlDsa (PolyIs seed66)
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.MlKem.X86_64.Sample4 (oBuf)
-open VG.Proof.MlDsa.X86_64.Pack (UnpackY.K UnpackY.uLen UnpackY.correct)
+open VG.Proof.MlDsa.X86_64.Pack (UnpackY.K UnpackY.uLen UnpackY.UnpackerOk)
+open VG.Impl.MlDsa.X86_64.Pack (Unpacker)
 open VG.Proof.MlDsa.Sample (H_length)
 open VG.Proof.Sha3.X86_64.Shake66 (shK)
 open VG.Impl.Sha3.X86_64.Shake34 (nS)
@@ -794,10 +795,6 @@ open VG.Impl.Sha3.X86_64.Shake66 (shake66)
 open VG.Proof.Sha3.Seed66 (sByte)
 
 theorem em_nosp : NoSp Impl.MlDsa.X86_64.Sample.expandMask := nosp_of (by decide +kernel)
-
-theorem by_nosp : NoSp Impl.MlDsa.X86_64.Pack.bitUnpackAvx2 := nosp_of (by decide +kernel)
-
-theorem by_depth : Impl.MlDsa.X86_64.Pack.bitUnpackAvx2.depth = 0 := by decide +kernel
 
 theorem em_depth : Impl.MlDsa.X86_64.Sample.expandMask.depth = 2 := by decide +kernel
 
@@ -1021,12 +1018,12 @@ theorem uBytes {K : Nat} (hK : K < 4) {s : State} (h : UI σ K s) : bytesAt s.me
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h2, Option.getD_some] at e
   rw [e, ← h.buf K hK i (by omega_using [h1, hl]), VG.Proof.MlKem.bytesAt_getElem, at', at', Offset.add_add]
 
-theorem uCall_ok {K : Nat} (hK : K < 4) {s : State} (h : UArg σ K s) :
-    WP isa (.call "vg_mldsa_bit_unpack_avx2" Impl.MlDsa.X86_64.Pack.bitUnpackAvx2) s (UI σ (K + 1)) := by
+theorem uCall_ok {u : Unpacker} (hu : UnpackY.UnpackerOk u) {K : Nat} (hK : K < 4) {s : State} (h : UArg σ K s) :
+    WP isa (.call u.1 u.2) s (UI σ (K + 1)) := by
   have hcv := uCov hp h.ui.pc.env hK
-  refine WP.call UnpackY.correct by_nosp (by rw [by_depth]; decide) (uPre hp hK h) hcv.1 hcv.2
+  refine WP.call hu.correct hu.nosp (by rw [hu.depth]; decide) (uPre hp hK h) hcv.1 hcv.2
     fun s₃ hrd hwr hcs hf _ ⟨s₃', hm₃, _, hpost⟩ => ?_
-  rw [by_depth, h.ui.pc.env.rsp] at hf
+  rw [hu.depth, h.ui.pc.env.rsp] at hf
   have hf' : Frame (cWr σ K ++ [stkR σ]) s.mem s₃.mem := hf.sub fun r hr => by
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
@@ -1047,8 +1044,8 @@ theorem uCall_ok {K : Nat} (hK : K < 4) {s : State} (h : UArg σ K s) :
   · rw [buf_frame (c_disj hp hK (by simp only [oBuf, oScalar]; omega_using [])) hf' hk hp']
     exact h.ui.buf k hk p hp'
 
-theorem unpack_ok {K : Nat} (hK : K < 4) {s : State} (h : UI σ K s) : WP isa (unpack K) s (UI σ (K + 1)) :=
-  WP.seq (WP.mono (uArg_ok hK h) fun _ h₂ => uCall_ok hp hK h₂)
+theorem unpack_ok {u : Unpacker} (hu : UnpackY.UnpackerOk u) {K : Nat} (hK : K < 4) {s : State} (h : UI σ K s) : WP isa (unpack u K) s (UI σ (K + 1)) :=
+  WP.seq (WP.mono (uArg_ok hK h) fun _ h₂ => uCall_ok hp hu hK h₂)
 
 /-! ### SHAKE256 of the seeds in `vg_mldsa_expand_mask_poly4_avx2` -/
 
@@ -1171,15 +1168,16 @@ theorem endS_ok {s : State} (h : PC σ 4 s) :
 
 end
 
-theorem correct {fast : Bool} (σ : State) (hs : em4K.pre σ) :
-    ∃ t s', Exec isa (expandMask4Avx2 fast) σ t s' ∧ abiPreserved σ s' ∧ em4K.post σ s' := by
+theorem correct {fast : Bool} {u : Unpacker} (hu : UnpackY.UnpackerOk u)
+    (hm : (expandMask4Avx2 fast u).allInstrs (fun i => !loadsMxcsr i) = true) (σ : State) (hs : em4K.pre σ) :
+    ∃ t s', Exec isa (expandMask4Avx2 fast u) σ t s' ∧ abiPreserved σ s' ∧ em4K.post σ s' := by
   have hp := pre_of hs
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok hp) fun _ h₀ => WP.seq (WP.mono (fill_ok hp (fast := fast)
       (⟨h₀, fun _ h' => absurd h' (by omega_using [])⟩ : PC σ 0 _)) fun _ h₅ =>
-    WP.seq (WP.mono (unpack_ok hp (by decide) h₅) fun _ u₁ => WP.seq (WP.mono (unpack_ok hp (by decide) u₁) fun _ u₂ =>
-      WP.seq (WP.mono (unpack_ok hp (by decide) u₂) fun _ u₃ => WP.seq (WP.mono (unpack_ok hp (by decide) u₃) fun _ u₄ =>
+    WP.seq (WP.mono (unpack_ok hp hu (by decide) h₅) fun _ u₁ => WP.seq (WP.mono (unpack_ok hp hu (by decide) u₁) fun _ u₂ =>
+      WP.seq (WP.mono (unpack_ok hp hu (by decide) u₂) fun _ u₃ => WP.seq (WP.mono (unpack_ok hp hu (by decide) u₃) fun _ u₄ =>
         endS_ok hp u₄.pc))))))
-  exact ⟨t, s', he, abiPreserved_of_exec (by cases fast <;> decide +kernel) he hF.2, hF.1⟩
+  exact ⟨t, s', he, abiPreserved_of_exec hm he hF.2, hF.1⟩
 
 theorem correct_scalar (σ : State) (hs : em4K.pre σ) :
     ∃ t s', Exec isa expandMask4 σ t s' ∧ abiPreserved σ s' ∧ em4K.post σ s' := by
@@ -1211,7 +1209,8 @@ namespace VG.Proof.MlDsa.X86_64.Mask4
 open VG VG.X86_64 VG.Impl.MlKem.X86_64 VG.Impl.MlDsa.X86_64.Sample.Mask4
 open VG.Proof.MlKem.X86_64
 open VG.Proof.MlDsa.X86_64.Sample (emK gOf expandMask_correct expandMask_ct)
-open VG.Proof.MlDsa.X86_64.Pack (UnpackY.K UnpackY.correct UnpackY.ct)
+open VG.Proof.MlDsa.X86_64.Pack (UnpackY.K UnpackY.UnpackerOk)
+open VG.Impl.MlDsa.X86_64.Pack (Unpacker)
 open VG.Proof.Sha3.X86_64.Shake66 (shK)
 
 /-- The call on seed `K`. -/
@@ -1247,11 +1246,11 @@ theorem callK_ct {K : Nat} (hK : K < 4) {hc : VG.Taint.Hint X86_64.Taint.T}
     (call_ct hK)
 
 /-- The unpacking of the output of seed `K`, given the taint analysis of its arguments. -/
-theorem unpack_ct {K : Nat} (hK : K < 4) {hc : VG.Taint.Hint X86_64.Taint.T}
+theorem unpack_ct {u : Unpacker} (hu : UnpackY.UnpackerOk u) {K : Nat} (hK : K < 4) {hc : VG.Taint.Hint X86_64.Taint.T}
     (c : (taint.check (X86_64.Taint.ofRegs []) (.block (unpackArgs K)) hc).isSome = true) :
-    RelCT isa (R fun σ s => UI σ K s) (unpack K) (R fun σ s => UI σ (K + 1) s) :=
+    RelCT isa (R fun σ s => UI σ K s) (unpack u K) (R fun σ s => UI σ (K + 1) s) :=
   RelCT.seq (relInv (fun σ s _ h => uArg_ok hK h) (taintRel [] (fun _ _ _ _ hr => absurd hr List.not_mem_nil) c))
-    (relInv (fun σ s hp h => uCall_ok (pre_of hp) hK h) (RelCT.callEx UnpackY.correct UnpackY.ct
+    (relInv (fun σ s hp h => uCall_ok (pre_of hp) hu hK h) (RelCT.callEx hu.correct hu.ct
       fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => by
         have hsp := env_rsp hq h₁.ui.pc.env h₂.ui.pc.env
         refine ⟨_, _, _, _, uPre (pre_of p₁) hK h₁, uPre (pre_of p₂) hK h₂, ?_,
@@ -1280,7 +1279,7 @@ theorem fill_ct {fast : Bool} :
     ce_gpr' _ (by decide : Reg.rdx ≠ .rsp), h₁.rdi, h₂.rdi, h₁.rsi, h₂.rsi, h₁.rdx, h₂.rdx]
   simp only [hq.1, hq.2.2.2.1, sd, at', scr, hsp, and_self]
 
-theorem ct {fast : Bool} : ConstantTime isa em4K.pre em4K.pub (expandMask4Avx2 fast) := by
+theorem ct {fast : Bool} {u : Unpacker} (hu : UnpackY.UnpackerOk u) : ConstantTime isa em4K.pre em4K.pub (expandMask4Avx2 fast u) := by
   unfold expandMask4Avx2
   refine relStart (Q := fun _ _ => True) (RelCT.seq (relInv (I' := fun σ s => PC σ 0 s)
     (fun σ s hp h => by subst h; exact WP.mono (pro_ok (pre_of hp)) fun _ h₀ => ⟨h₀, fun _ h' => absurd h' (by omega_using [])⟩)
@@ -1290,9 +1289,9 @@ theorem ct {fast : Bool} : ConstantTime isa em4K.pre em4K.pub (expandMask4Avx2 f
       rcases hr with rfl | rfl | rfl | rfl
       exacts [hq.1, hq.2.2.1, hq.2.2.2.1, hq.2.2.2.2]) (by taint_decide))) ?_)
   refine RelCT.seq fill_ct ?_
-  refine RelCT.seq (unpack_ct (K := 0) (by decide) (by taint_decide)) (RelCT.seq (unpack_ct (K := 1) (by decide)
-    (by taint_decide)) (RelCT.seq (unpack_ct (K := 2) (by decide) (by taint_decide))
-      (RelCT.seq (unpack_ct (K := 3) (by decide) (by taint_decide)) ?_)))
+  refine RelCT.seq (unpack_ct hu (K := 0) (by decide) (by taint_decide)) (RelCT.seq (unpack_ct hu (K := 1) (by decide)
+    (by taint_decide)) (RelCT.seq (unpack_ct hu (K := 2) (by decide) (by taint_decide))
+      (RelCT.seq (unpack_ct hu (K := 3) (by decide) (by taint_decide)) ?_)))
   exact taintRel [.rbx] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
     simp only [List.mem_singleton] at hr; subst hr; exact env_rbx hq h₁.pc.env h₂.pc.env) (by taint_decide)
 
@@ -1343,8 +1342,9 @@ theorem em4_verified (c : Prog isa)
       sat := by sig_implies_sat [Proof.MlDsa.expandMask4Contract, Proof.MlDsa.expandMask4Sig, em4K, X86_64.abi,
         X86_64.argRegs] [em4Sat] using em4Sat }
 
-theorem expandMask4Avx2_verified {fast : Bool} : Verified X86_64.target (expandMask4Avx2 fast)
-    (Proof.MlDsa.expandMask4Contract X86_64.abi 24) := em4_verified _ (correct (fast := fast)) ct
+theorem expandMask4Avx2_verified {fast : Bool} {u : Unpacker} (hu : UnpackY.UnpackerOk u)
+    (hm : (expandMask4Avx2 fast u).allInstrs (fun i => !loadsMxcsr i) = true) : Verified X86_64.target (expandMask4Avx2 fast u)
+    (Proof.MlDsa.expandMask4Contract X86_64.abi 24) := em4_verified _ (correct hu hm) (ct hu)
 
 theorem expandMask4_verified : Verified X86_64.target expandMask4
     (Proof.MlDsa.expandMask4Contract X86_64.abi 24) := em4_verified _ correct_scalar ct_scalar
