@@ -175,14 +175,14 @@ theorem makeMasks_ok {s : State} {Ctx W SP : Addr} {R : Nat}
 
 /-- XOR the remaining zero to fifteen bytes, reading each before it is written. -/
 theorem maskXor_ok {s : State} {Ctx St W SP S D : Addr} {r : Nat} (e : Env Ctx St W SP s)
-    (bx : s.gpr .rbx=S) (dst : s.gpr .r12=D) (len : s.gpr .rbp=BitVec.ofNat 64 r) (hr : r<16)
+    (bx : s.gpr .r8=S) (dst : s.gpr .r12=D) (len : s.gpr .rbx=BitVec.ofNat 64 r) (hr : r<16)
     (src : DataOk St W SP s S r) (out : DataW Ctx St W SP s D r)
     (alias : S=D ∨ (⟨S,r⟩ : Region).Disjoint ⟨D,r⟩) :
     WP isa maskXor s fun t => Env Ctx St W SP t ∧ t.rd=s.rd ∧ t.wr=s.wr ∧
       Frame [⟨D,r⟩] s.mem t.mem ∧ bytesAt t.mem D r=xorBytes s.mem S (W+272#64) r := by
   unfold maskXor
   apply WP.seq
-  obtain ⟨u,run,zf,g,m,dr,dw⟩ : ∃ u,runBlock isa [.alu .test .rbp (.reg .rbp)] s=some u ∧ u.zf=some (decide (r=0)) ∧
+  obtain ⟨u,run,zf,g,m,dr,dw⟩ : ∃ u,runBlock isa [.alu .test .rbx (.reg .rbx)] s=some u ∧ u.zf=some (decide (r=0)) ∧
       u.gpr=s.gpr ∧ u.mem=s.mem ∧ u.rd=s.rd ∧ u.wr=s.wr := by
     refine ⟨_,by xrun [len],?_,?_,?_,?_,?_⟩
     · simp only [zf_arithFlags];exact congrArg some (and_self_beq (by omega_using [hr]))
@@ -192,11 +192,12 @@ theorem maskXor_ok {s : State} {Ctx St W SP S D : Addr} {r : Nat} (e : Env Ctx S
     subst r
     exact WP.of_runBlock ⟨u,rfl,e.keep (fun q _ => congrFun g q) dr dw,dr,dw,m ▸ Frame.refl _ _,rfl⟩
   · have pos : 1≤r := by have := of_decide_eq_false h;omega
-    obtain ⟨v,rn,di,cx,si,gv,mv,rv,wv⟩ : ∃ v,runBlock isa
-        ([.mov .rdi (.reg .r12),.mov .rcx (.reg .rbp)] ++ ptr .rsi .r15 272) u=some v ∧
-        v.gpr .rdi=D ∧ v.gpr .rcx=BitVec.ofNat 64 r ∧ v.gpr .rsi=W+272#64 ∧
+    obtain ⟨v,rn,di,cx,si,v8,gv,mv,rv,wv⟩ : ∃ v,runBlock isa
+        ([.mov .rdi (.reg .r12),.mov .rcx (.reg .rbx)] ++ ptr .rsi .r15 272) u=some v ∧
+        v.gpr .rdi=D ∧ v.gpr .rcx=BitVec.ofNat 64 r ∧ v.gpr .rsi=W+272#64 ∧ v.gpr .r8=u.gpr .r8 ∧
         (∀ z ∈ calleeSaved,v.gpr z=u.gpr z) ∧ v.mem=u.mem ∧ v.rd=u.rd ∧ v.wr=u.wr := by
-      refine ⟨_,by xrun [ptr,g,dst,len,e.r15],?_,?_,?_,?_,?_,?_,?_⟩
+      refine ⟨_,by xrun [ptr,g,dst,len,e.r15],?_,?_,?_,?_,?_,?_,?_,?_⟩
+      · simp [gpr_setReg]
       · simp [gpr_setReg]
       · simp [gpr_setReg]
       · simp [gpr_setReg]
@@ -208,7 +209,7 @@ theorem maskXor_ok {s : State} {Ctx St W SP S D : Addr} {r : Nat} (e : Env Ctx S
       covers_left (keep.perm.wC (by omega_using [hr])),by rw [wv,dw];exact out.wr,
       (out.ok.w.sub_right (Lay.wSub (by omega_using [hr]))).symm⟩
     refine WP.seq (WP.of_runBlock ⟨v,rn,?_⟩)
-    refine (xorLoopG_ok true v lp (by change v.gpr .rbx=S;rw [gv _ (by decide),g,bx])
+    refine (xorLoopG_ok true v lp (by change v.gpr .r8=S;rw [v8,g,bx])
       (by rw [rv,dr,wv,dw];exact src.rd) alias).mono fun t ⟨hm,hg,rt,wt⟩ => ?_
     rw [mv,m] at hm
     have eq := length_xorBytes s.mem S (W+272#64) r
@@ -240,8 +241,8 @@ theorem authMasks_ok (v : GcmImpl) {s : State} {Ctx W SP D : Addr} {n al N : Nat
   have q₁ := he.perm.wR (show 200+8≤2560 by decide)
   have q₂ := he.perm.wR (show 208+8≤2560 by decide)
   obtain ⟨s₁, run₁, h12, hbp, hbx, hg₁, hm₁, hrd₁, hwr₁⟩ : ∃ s₁, runBlock isa authReload s = some s₁ ∧
-      s₁.gpr .r12 = D ∧ s₁.gpr .rbp = BitVec.ofNat 64 n ∧ s₁.gpr .rbx = BitVec.ofNat 64 (x.length % 16) ∧
-      (∀ r, r ≠ .r12 → r ≠ .rbp → r ≠ .rbx → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
+      s₁.gpr .r12 = D ∧ s₁.gpr .rbx = BitVec.ofNat 64 n ∧ s₁.gpr .r8 = BitVec.ofNat 64 (x.length % 16) ∧
+      (∀ r, r ≠ .r12 → r ≠ .rbx → r ≠ .r8 → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by xrun [authReload,he.r15, q₁, q₂], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, hdat]
     · simp [gpr_setReg, hlen]
@@ -262,8 +263,8 @@ theorem authMasks_ok (v : GcmImpl) {s : State} {Ctx W SP D : Addr} {n al N : Nat
   have q₄ := ad.env.perm.wR (show 184+8≤2560 by decide)
   have q₅ := ad.env.perm.wR (show 192+8≤2560 by decide)
   obtain ⟨b,rn,bx,bp,gb,mb,rb,wb⟩ : ∃ b,runBlock isa authLens u=some b ∧
-      b.gpr .rbx=BitVec.ofNat 64 al ∧ b.gpr .rbp=BitVec.ofNat 64 N ∧
-      (∀ r, r≠.rbx → r≠.rbp → b.gpr r=u.gpr r) ∧ b.mem=u.mem ∧ b.rd=u.rd ∧ b.wr=u.wr := by
+      b.gpr .r8=BitVec.ofNat 64 al ∧ b.gpr .rbx=BitVec.ofNat 64 N ∧
+      (∀ r, r≠.r8 → r≠.rbx → b.gpr r=u.gpr r) ∧ b.mem=u.mem ∧ b.rd=u.rd ∧ b.wr=u.wr := by
     refine ⟨_,by xrun [authLens,ad.env.r15,q₄,q₅],?_,?_,?_,?_,?_,?_⟩
     · simp [gpr_setReg, kp 184 (by decide) (by decide),hal]
     · simp [gpr_setReg, kp 192 (by decide) (by decide),htl]
@@ -354,34 +355,73 @@ theorem scalarMasks_ok (v : GcmImpl) {M : CtxMode} : FinishOk M (scalarMasks v) 
     · exact .inr ((apart.sub_left (Offset.sub_base _ (by dsimp [r];omega))).sub_right (Offset.sub_base _ (by dsimp [r];omega)))
   unfold scalarMasks Contiguous.finishMasks
   refine WP.seq ((scalarArgs_ok post.env (by rw [post.rd,post.wr];exact slot) src post.tlen slen post.dat (Nat.sub_le ..)).mono
-    fun x ⟨px,dx,nx,ex,mx,rx,wx⟩ => ?_)
-  rw [eo] at px
-  refine WP.seq ((makeMasks_ok reg.lay ex (mx ▸ rounds)).mono fun b ⟨eb,gb,rb,wb,fb,jb,cb⟩ => ?_)
-  rw [mx] at fb jb cb
-  have br := rb.trans rx
-  have bw := wb.trans wx
+    fun x hx => ?_)
+  have px : x.mem.readW (W+BitVec.ofNat 64 auxO) 64=S+BitVec.ofNat 64 off := by
+    rw [hx.mem,eo]; exact Mem.readW_writeW_self64 ..
+  have fs : Frame [⟨W+BitVec.ofNat 64 216,8⟩] u.mem x.mem := by
+    rw [hx.mem]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  have away : ∀ {p : Addr} {k : Nat}, (⟨p,k⟩ : Region).Disjoint ⟨W+BitVec.ofNat 64 216,8⟩ →
+      ∀ q ∈ [(⟨W+BitVec.ofNat 64 216,8⟩ : Region)], (⟨p,k⟩ : Region).Disjoint q :=
+    fun h q hq => by rw [List.mem_singleton.mp hq]; exact h
+  have stA : ∀ {d k : Nat}, d + k ≤ 80 →
+      (⟨W+16#64+BitVec.ofNat 64 d,k⟩ : Region).Disjoint ⟨W+BitVec.ofNat 64 216,8⟩ :=
+    fun h => reg.lay.st_w h (.inr ⟨by decide, by decide⟩)
+  have rx : RoundsAt x.mem W R := rounds_frame fs (away (Offset.disjoint _ (.inl (by decide)) (by decide) (by decide))) rounds
+  have cx : ciphOf x.mem Ctx R = ciphOf u.mem Ctx R :=
+    ciph_frame fs (away (reg.lay.cw'.sub_right (Lay.wSub (by decide)))) rounds.2
+  refine WP.seq ((makeMasks_ok reg.lay hx.env rx).mono fun b ⟨eb,gb,rb,wb,fb,jb,cb⟩ => ?_)
+  have j16 : blockAt x.mem (W+16#64)=blockAt u.mem (W+16#64) :=
+    blockAt_frame fs (away (by simpa using stA (d:=0) (k:=16) (by decide)))
+  have j64 : blockAt x.mem ((W+16#64)+48#64)=blockAt u.mem ((W+16#64)+48#64) :=
+    blockAt_frame fs (away (stA (d:=48) (k:=16) (by decide)))
+  rw [cx,j16] at jb
+  rw [cx,j64] at cb
+  have br := rb.trans hx.rd
+  have bw := wb.trans hx.wr
+  have pb : b.mem.readW (W+BitVec.ofNat 64 auxO) 64=S+BitVec.ofNat 64 off :=
+    (fb.readW (Region.contains_self _ _) (pairLow reg.lay 216 8 (by decide)) (by decide)).trans px
+  obtain ⟨y,runY,y8,gy,my,ry,wy⟩ : ∃ y, runBlock isa Contiguous.maskSrc b=some y ∧ y.gpr .r8=S+BitVec.ofNat 64 off ∧
+      (∀ z, z≠.r8 → y.gpr z=b.gpr z) ∧ y.mem=b.mem ∧ y.rd=b.rd ∧ y.wr=b.wr := by
+    have hw := eb.perm.wR (show 216+8≤2560 by decide)
+    refine ⟨_,by unfold Contiguous.maskSrc auxO; xrun [eb.r15,hw],?_,?_,?_,?_,?_⟩
+    · simpa only [gpr_setReg_self,auxO] using pb
+    · intro z nz; simp [gpr_setReg,nz]
+    all_goals rfl
+  have ey : Env Ctx (W+16#64) W SP y := eb.keep (fun z hz => by
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hz
+    rcases hz with rfl|rfl|rfl|rfl <;> exact gy _ (by decide)) ry wy
+  refine WP.seq (WP.of_runBlock ⟨y,runY,?_⟩)
   have ctx := pairApart (W:=W) (SP:=SP) reg.lay.cw' reg.lay.kc.symm
   have spos := pairApart hs.w hs.stk.symm
-  have sorig := bytesAt_frame fb spos (Nat.le_of_lt hs.lt)
-  refine WP.seq ((maskXor_ok eb ((gb _ (by decide)).trans px) ((gb _ (by decide)).trans dx)
-    ((gb _ (by decide)).trans nx) hr (hs.of_eq br bw) (hd.of_eq br bw) lay).mono fun t ⟨et,rt,wt,ft,xt⟩ => ?_)
+  have sorig := (bytesAt_frame fb spos (Nat.le_of_lt hs.lt)).trans
+    (bytesAt_frame fs (away (hs.w.sub_right (Lay.wSub (by decide)))) (Nat.le_of_lt hs.lt))
+  refine WP.seq ((maskXor_ok ey y8 ((gy _ (by decide)).trans ((gb _ (by decide)).trans hx.dst))
+    ((gy _ (by decide)).trans ((gb _ (by decide)).trans hx.len)) hr ((hs.of_eq br bw).of_eq ry wy)
+    ((hd.of_eq br bw).of_eq ry wy) lay).mono fun t ⟨et,rt,wt,ft,xt⟩ => ?_)
+  rw [my] at ft xt
+  have rt := rt.trans ry
+  have wt := wt.trans wy
   let F := fun {p k} (dis : (⟨p,k⟩ : Region).Disjoint ⟨D+BitVec.ofNat 64 off,r⟩) =>
     fun z (hz : z ∈ [(⟨D+BitVec.ofNat 64 off,r⟩ : Region)]) => (List.mem_singleton.mp hz).symm ▸ dis
   have base (i k : Nat) (hi : i+k≤256) : ∀ z ∈ [(⟨D+BitVec.ofNat 64 off,r⟩ : Region)],
       (⟨W+BitVec.ofNat 64 i,k⟩ : Region).Disjoint z :=
     F ((hd.ok.w.sub_right (Lay.wSub (by omega_using [hi]))).symm)
-  have low (i : Nat) (hi : i+8≤256) : t.mem.readW (W+BitVec.ofNat 64 i) 64 = u.mem.readW (W+BitVec.ofNat 64 i) 64 :=
-    (ft.readW (Region.contains_self _ _) (base i 8 hi) (by decide)).trans
-      (fb.readW (Region.contains_self _ _) (pairLow reg.lay i 8 hi) (by decide))
+  have low (i : Nat) (hi : i+8≤216) : t.mem.readW (W+BitVec.ofNat 64 i) 64 = u.mem.readW (W+BitVec.ofNat 64 i) 64 :=
+    (ft.readW (Region.contains_self _ _) (base i 8 (by omega)) (by decide)).trans
+      ((fb.readW (Region.contains_self _ _) (pairLow reg.lay i 8 (by omega)) (by decide)).trans
+      (fs.readW (Region.contains_self _ _) (away (Offset.disjoint _ (.inl hi) (by omega) (by decide))) (by decide)))
   have hash : blockAt t.mem (Ctx+240#64)=H := (blockAt_frame ft (F (hd.ctx.sub_left (Lay.ctxSub (by decide))))).trans
-     ((blockAt_frame fb (fun z hz => (ctx z hz).sub_left (Lay.ctxSub (by decide)))).trans hkey)
+     ((blockAt_frame fb (fun z hz => (ctx z hz).sub_left (Lay.ctxSub (by decide)))).trans
+     ((blockAt_frame fs (away (reg.lay.cw'.sub_left (Lay.ctxSub (by decide)) |>.sub_right (Lay.wSub (by decide))))).trans hkey))
   have yk (d k : Nat) (hdk : d+k≤80) : ∀ z ∈ pairFrame W SP,
       (⟨(W+16#64)+BitVec.ofNat 64 d,k⟩ : Region).Disjoint z := by
     rw [add_ofNat_assoc];exact pairLow reg.lay (16+d) k (by omega_using [hdk])
   have yy (d k : Nat) (hdk : d+k≤80) := F ((hd.ok.st.sub_right (Lay.stSub hdk)).symm)
-  have ax := abs.congr ((blockAt_frame ft (yy 16 16 (by decide))).trans (blockAt_frame fb (yk 16 16 (by decide))))
+  have ax := abs.congr ((blockAt_frame ft (yy 16 16 (by decide))).trans ((blockAt_frame fb (yk 16 16 (by decide))).trans
+      (blockAt_frame fs (away (stA (by decide))))))
     ((bytesAt_frame ft (yy 32 _ (by have h := Nat.mod_lt (a++zeros (padLen a.length)++bytesAt u.mem D off).length (by decide : 0<16);omega)) (by omega_arith)).trans
-      (bytesAt_frame fb (yk 32 _ (by have h := Nat.mod_lt (a++zeros (padLen a.length)++bytesAt u.mem D off).length (by decide : 0<16);omega)) (by omega_arith)))
+      ((bytesAt_frame fb (yk 32 _ (by have h := Nat.mod_lt (a++zeros (padLen a.length)++bytesAt u.mem D off).length (by decide : 0<16);omega)) (by omega_arith)).trans
+      (bytesAt_frame fs (away (stA (by have h := Nat.mod_lt (a++zeros (padLen a.length)++bytesAt u.mem D off).length (by decide : 0<16);omega))) (by omega_arith))))
   have hx : (a++zeros (padLen a.length)++bytesAt u.mem D off).length%16=0 := by
     rw [List.length_append,length_bytesAt];dsimp [off];omega
   refine (authMasks_ok v reg.lay et hash hx ((low 200 (by decide)).trans post.dat) ((low 208 (by decide)).trans slen)
@@ -396,7 +436,8 @@ theorem scalarMasks_ok (v : GcmImpl) {M : CtxMode} : FinishOk M (scalarMasks v) 
   have lt := reg.data.ok.lt
   have pref : bytesAt t.mem D off=bytesAt u.mem D off := (bytesAt_frame ft (F (by
     simpa using Offset.disjoint D (d:=0) (n:=off) (e:=off) (k:=r) (.inl (by omega)) (by omega_using [le,lt]) (by dsimp [r];omega_using [lt]))) (by omega_using [le,lt])).trans
-    (bytesAt_frame fb (pairApart ((reg.data.take le).ok.w) ((reg.data.take le).ok.stk.symm)) (by omega_using [le,lt]))
+    ((bytesAt_frame fb (pairApart ((reg.data.take le).ok.w) ((reg.data.take le).ok.stk.symm)) (by omega_using [le,lt])).trans
+    (bytesAt_frame fs (away ((reg.data.take le).ok.w.sub_right (Lay.wSub (by decide)))) (by omega_using [le,lt])))
   have split (m : Mem) (p : Addr) : bytesAt m p n=bytesAt m p off++bytesAt m (p+BitVec.ofNat 64 off) r := by
     rw [← bytesAt_add];congr 1;dsimp [r];omega
   have same : bytesAt z.mem D n=bytesAt t.mem D n := bytesAt_frame fz (fun q hq => by
@@ -415,7 +456,7 @@ theorem scalarMasks_ok (v : GcmImpl) {M : CtxMode} : FinishOk M (scalarMasks v) 
   have fT : Frame (oneFrame W (D+BitVec.ofNat 64 off) SP r) b.mem t.mem := ft.mono fun q hq => by
     obtain rfl := List.mem_singleton.mp hq;exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
   refine ⟨ez,rz.trans (rt.trans (br.trans post.rd)),wz.trans (wt.trans (bw.trans post.wr)),
-    fr.trans ((oneFrame_B le (pairOne fb)).trans ((oneFrame_B le fT).trans
+    fr.trans ((oneFrame_B le (fs.mono fun q hq => by rw [List.mem_singleton.mp hq]; simp)).trans <| (oneFrame_B le (pairOne fb)).trans ((oneFrame_B le fT).trans
       (oneFrame_B (n:=n) (k:=0) (Nat.zero_le _) (by simpa using wFrame_one (D:=D) (n:=n) (o:=0) (.inl rfl) (by simpa using fz))))),
     cipher,?_⟩
   rw [Short.bytesAt_toBytes',tag]
@@ -448,7 +489,7 @@ theorem authMasks_rel (v : GcmImpl) {Ctx W SP D : Addr} {R al n N : Nat} (L : La
     let T := OneT Ctx W SP R al D n N
     RelCT isa (fun s t => T s ∧ T t) (authMasks v) (fun _ _ => True) := by
   let T := OneT Ctx W SP R al D n N
-  let A (s : State) := T s ∧ s.gpr .r12 = D ∧ s.gpr .rbp=BitVec.ofNat 64 n ∧ s.gpr .rbx=0
+  let A (s : State) := T s ∧ s.gpr .r12 = D ∧ s.gpr .rbx=BitVec.ofNat 64 n ∧ s.gpr .r8=0
   have a (s) (h : T s) : WP isa (.block authReload) s A :=
     load2T_ok h h.dat h.len (h.env.perm.wR (show 200+8≤2560 by decide)) (h.env.perm.wR (show 208+8≤2560 by decide))
   have ai (s) (h : A s) : AbsIn Ctx (W+16#64) W SP 16 (blockAt s.mem (Ctx+240#64)) [] D n s :=
@@ -461,13 +502,13 @@ theorem authMasks_rel (v : GcmImpl) {Ctx W SP D : Addr} {R al n N : Nat} (L : La
     (RelCT.exists_ fun H₁ => RelCT.exists_ fun H₂ =>
       absorbPad_rel v L (.inr rfl) (H₁ := H₁) (H₂ := H₂) (x₁ := []) (x₂ := []) (D := D) (n := n) rfl rfl).mono
         (fun _ _ h => ⟨_,_,ai _ h.1,ai _ h.2⟩) fun _ _ h => h
-  let B (s : State) := T s ∧ s.gpr .rbx=BitVec.ofNat 64 al ∧ s.gpr .rbp=BitVec.ofNat 64 N
+  let B (s : State) := T s ∧ s.gpr .r8=BitVec.ofNat 64 al ∧ s.gpr .rbx=BitVec.ofNat 64 N
   have lensPrep (s) (h : T s) : WP isa (.block authLens) s B := by
     have q₁ := h.env.perm.wR (show 184+8≤2560 by decide)
     have q₂ := h.env.perm.wR (show 192+8≤2560 by decide)
     obtain ⟨u,rn,bx,bp,gu,mu,ru,wu⟩ : ∃ u,runBlock isa authLens s=some u ∧
-        u.gpr .rbx=BitVec.ofNat 64 al ∧ u.gpr .rbp=BitVec.ofNat 64 N ∧
-        (∀ r,r≠.rbx → r≠.rbp → u.gpr r=s.gpr r) ∧ u.mem=s.mem ∧ u.rd=s.rd ∧ u.wr=s.wr := by
+        u.gpr .r8=BitVec.ofNat 64 al ∧ u.gpr .rbx=BitVec.ofNat 64 N ∧
+        (∀ r,r≠.r8 → r≠.rbx → u.gpr r=s.gpr r) ∧ u.mem=s.mem ∧ u.rd=s.rd ∧ u.wr=s.wr := by
       refine ⟨_,by xrun [authLens,h.env.r15,q₁,q₂],?_,?_,?_,?_,?_,?_⟩
       · simp [gpr_setReg,h.alen]
       · simp [gpr_setReg,h.tlen]
@@ -491,11 +532,21 @@ theorem authMasks_rel (v : GcmImpl) {Ctx W SP D : Addr} {R al n N : Nat} (L : La
   exact rel_env_regs [] (fun _ h => h) (fun _ h => h) (fun _ _ _ _ _ h => by cases h) ⟨_,by taint_decide⟩
 
 
+/-- Before the masks' call: the source of the bytes left is at `auxO`. -/
+structure MaskLive0 (Ctx W SP S D : Addr) (R al n r : Nat) (s : State) : Prop where
+  tag : OneT Ctx W SP R al D r n s
+  slot : s.mem.readW (W+BitVec.ofNat 64 auxO) 64=S
+  dst : s.gpr .r12=D
+  len : s.gpr .rbx=BitVec.ofNat 64 r
+  input : DataOk (W+16#64) W SP s S r
+  output : DataW Ctx (W+16#64) W SP s D r
+  alias : S=D ∨ (⟨S,r⟩ : Region).Disjoint ⟨D,r⟩
+
 structure MaskLive (Ctx W SP S D : Addr) (R al n r : Nat) (s : State) : Prop where
   tag : OneT Ctx W SP R al D r n s
-  src : s.gpr .rbx=S
+  src : s.gpr .r8=S
   dst : s.gpr .r12=D
-  len : s.gpr .rbp=BitVec.ofNat 64 r
+  len : s.gpr .rbx=BitVec.ofNat 64 r
   input : DataOk (W+16#64) W SP s S r
   output : DataW Ctx (W+16#64) W SP s D r
   alias : S=D ∨ (⟨S,r⟩ : Region).Disjoint ⟨D,r⟩
@@ -505,25 +556,40 @@ theorem scalarMasks_ct (v : GcmImpl) {M : CtxMode} : FinishCT M (scalarMasks v) 
   let r := n%16
   let tail := D+BitVec.ofNat 64 (16*(n/16))
   let src := S+BitVec.ofNat 64 (n-r)
+  let P0 := MaskLive0 Ctx W SP src tail R al n r
   let P := MaskLive Ctx W SP src tail R al n r
   let T := OneT Ctx W SP R al tail r n
   have dt : (⟨tail,r⟩ : Region).Disjoint ⟨W,2560⟩ := dw.sub_left (Offset.sub_base _ (by dsimp [r];omega))
-  have setup (s) (after : AfterBulk M Ctx W SP S D R n al s) : WP isa (.block tailSetup) s P := by
+  have setup (s) (after : AfterBulk M Ctx W SP S D R n al s) : WP isa (.block Contiguous.scalarArgs) s P0 := by
     have h := after.scalar
-    refine (scalarArgs_ok h.tag.env h.slot h.src h.tag.tlen h.tag.len h.tag.dat (Nat.mod_le ..)).mono
-      fun t ⟨p,d,l,e,m,rd,wr⟩ => ?_
-    exact ⟨⟨e,m ▸ h.tag.rounds,m ▸ h.tag.alen,m ▸ h.tag.dat,m ▸ h.tag.len,h.tag.dD.of_eq rd wr,m ▸ h.tag.tlen⟩,
-      p,d,l,h.input.of_eq rd wr,h.output.of_eq rd wr,h.alias⟩
-  have prep (s) (h : P s) : WP isa makeMasks s P :=
+    refine (scalarArgs_ok h.tag.env h.slot h.src h.tag.tlen h.tag.len h.tag.dat (Nat.mod_le ..)).mono fun t a => ?_
+    have fs : Frame [⟨W+BitVec.ofNat 64 216,8⟩] s.mem t.mem := by
+      rw [a.mem]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+    exact ⟨h.tag.frame L a.env a.rd a.wr dt (fs.mono fun q hq => by rw [List.mem_singleton.mp hq]; simp),
+      by rw [a.mem]; exact Mem.readW_writeW_self64 ..,a.dst,a.len,h.input.of_eq a.rd a.wr,h.output.of_eq a.rd a.wr,h.alias⟩
+  have prep (s) (h : P0 s) : WP isa makeMasks s P0 :=
     (makeMasks_ok L h.tag.env h.tag.rounds).mono fun t ⟨e,g,rd,wr,frame,_,_⟩ =>
-      ⟨h.tag.frame L e rd wr dt (pairOne frame),(g _ (by decide)).trans h.src,
+      ⟨h.tag.frame L e rd wr dt (pairOne frame),
+        (frame.readW (Region.contains_self _ _) (pairLow L 216 8 (by decide)) (by decide)).trans h.slot,
         (g _ (by decide)).trans h.dst,(g _ (by decide)).trans h.len,h.input.of_eq rd wr,h.output.of_eq rd wr,h.alias⟩
+  have load (s) (h : P0 s) : WP isa (.block Contiguous.maskSrc) s P := by
+    have hw := h.tag.env.perm.wR (show 216+8≤2560 by decide)
+    obtain ⟨y,runY,y8,gy,my,ry,wy⟩ : ∃ y, runBlock isa Contiguous.maskSrc s=some y ∧ y.gpr .r8=src ∧
+        (∀ z, z≠.r8 → y.gpr z=s.gpr z) ∧ y.mem=s.mem ∧ y.rd=s.rd ∧ y.wr=s.wr := by
+      refine ⟨_,by unfold Contiguous.maskSrc auxO; xrun [h.tag.env.r15,hw],?_,?_,?_,?_,?_⟩
+      · simpa only [gpr_setReg_self,auxO] using h.slot
+      · intro z nz; simp [gpr_setReg,nz]
+      all_goals rfl
+    refine WP.of_runBlock ⟨y,runY,h.tag.keep (fun z hz => by
+      simp only [List.mem_cons,List.not_mem_nil,or_false] at hz
+      rcases hz with rfl|rfl|rfl|rfl <;> exact gy _ (by decide)) my ry wy,y8,
+      (gy _ (by decide)).trans h.dst,(gy _ (by decide)).trans h.len,h.input.of_eq ry wy,h.output.of_eq ry wy,h.alias⟩
   have tailw (s) (h : P s) : WP isa maskXor s T :=
     (maskXor_ok h.tag.env h.src h.dst h.len (Nat.mod_lt _ (by decide)) h.input h.output h.alias).mono fun t ⟨e,rd,wr,frame,_⟩ =>
       h.tag.frame L e rd wr dt (frame.mono fun q hq => by
         obtain rfl := List.mem_singleton.mp hq;exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))
   have tailCT : RelCT isa (fun a b => P a ∧ P b) maskXor (fun _ _ => True) := by
-    apply rel_env_regs [.rbx,.r12,.rbp] (fun _ h => h.tag.env) (fun _ h => h.tag.env) _ ⟨_,by taint_decide⟩
+    apply rel_env_regs [.r8,.r12,.rbx] (fun _ h => h.tag.env) (fun _ h => h.tag.env) _ ⟨_,by taint_decide⟩
     intro a b p q z hz;simp only [List.mem_cons,List.not_mem_nil,or_false] at hz
     rcases hz with rfl|rfl|rfl
     · rw [p.src,q.src]
@@ -533,7 +599,9 @@ theorem scalarMasks_ct (v : GcmImpl) {M : CtxMode} : FinishCT M (scalarMasks v) 
   exact RelCT.seq (rel_next (rel_env_regs [] (fun _ h => h.scalar.tag.env) (fun _ h => h.scalar.tag.env)
     (fun _ _ _ _ _ h => by cases h) ⟨_,by taint_decide⟩) setup setup)
     (RelCT.seq (rel_next ((makeMasks_rel L).mono (fun _ _ ⟨l,r⟩ => ⟨⟨l.tag.env,l.tag.rounds⟩,r.tag.env,r.tag.rounds⟩) (fun _ _ h => h)) prep prep)
-      (RelCT.seq (rel_next tailCT tailw tailw) (authMasks_rel v L dt)))
+      (RelCT.seq (rel_next (rel_env_regs [] (fun _ (h : P0 _) => h.tag.env) (fun _ (h : P0 _) => h.tag.env)
+        (fun _ _ _ _ _ h => by cases h) ⟨_,by taint_decide⟩) load load)
+      (RelCT.seq (rel_next tailCT tailw tailw) (authMasks_rel v L dt))))
 
 private theorem maskChoice_step {s u : State} {Ctx W SP D : Addr} {n : Nat} (p : ObPost Ctx W SP D n s u) :
     ∃ t, runBlock isa [.mov .rax (.mem (at_ .r15 lenO)),.alu .test .rax (.reg .rax)] u=some t ∧
@@ -596,7 +664,7 @@ theorem directEcbTag_ok (v : GcmImpl) {Ctx W SP : Addr} {R : Nat} {s : State} {H
     (hash : blockAt s.mem (Ctx+240#64)=H) : WP isa (Contiguous.directEcbTag v.callees Contiguous.maskAES) s fun t =>
       Env Ctx (W+16#64) W SP t ∧ t.rd=s.rd ∧ t.wr=s.wr ∧ Frame (⟨W,16⟩::wFrame W SP) s.mem t.mem ∧
       bytesAt t.mem W 16=VG.Spec.Gcm.toBytes (ghashFrom H (blockAt s.mem (W+16#64+16#64))
-        [VG.Spec.Gcm.ofBytes (lensBlock (s.gpr .rbx).toNat (s.gpr .rbp).toNat)] ^^^ ciphOf s.mem Ctx R (blockAt s.mem (W+16#64))) := by
+        [VG.Spec.Gcm.ofBytes (lensBlock (s.gpr .r8).toNat (s.gpr .rbx).toNat)] ^^^ ciphOf s.mem Ctx R (blockAt s.mem (W+16#64))) := by
   refine WP.seq ((WP.with_rdwr (lens_ok v L (.inr rfl) e hash)).mono fun a ⟨⟨ea,_,y,fa⟩,ra,wa⟩ => ?_)
   have rr' := keepLensRounds L fa rr
   have jj : blockAt a.mem (W+16#64)=blockAt s.mem (W+16#64) := blockAt_frame fa (fun r hr => by
@@ -646,9 +714,9 @@ theorem oneMask_rel {Ctx W SP : Addr} {R : Nat} (L : Lay Ctx (W+16#64) W SP) :
   let aes := Proof.Aes.X86_64.BlocksImpl.scalar
   exact VG.Proof.AesOcb.X86_64.blk_rel aes.encOk aes.encCt (fun _ _ h => ⟨_,_,_,_,_,h.1.1,h.2.1,h.1.2.trans h.2.2.symm⟩)
 theorem directEcbTag_ct (v : GcmImpl) {Ctx W SP : Addr} {R n al : Nat} (L : Lay Ctx (W+16#64) W SP) :
-    let F (s : State) := Env Ctx (W+16#64) W SP s ∧ RoundsAt s.mem W R ∧ s.gpr .rbx=BitVec.ofNat 64 al ∧ s.gpr .rbp=BitVec.ofNat 64 n
+    let F (s : State) := Env Ctx (W+16#64) W SP s ∧ RoundsAt s.mem W R ∧ s.gpr .r8=BitVec.ofNat 64 al ∧ s.gpr .rbx=BitVec.ofNat 64 n
     RelCT isa (fun s t => F s ∧ F t) (Contiguous.directEcbTag v.callees Contiguous.maskAES) (fun _ _ => True) := by
-  let F (s : State) := Env Ctx (W+16#64) W SP s ∧ RoundsAt s.mem W R ∧ s.gpr .rbx=BitVec.ofNat 64 al ∧ s.gpr .rbp=BitVec.ofNat 64 n
+  let F (s : State) := Env Ctx (W+16#64) W SP s ∧ RoundsAt s.mem W R ∧ s.gpr .r8=BitVec.ofNat 64 al ∧ s.gpr .rbx=BitVec.ofNat 64 n
   let E (s : State) := Env Ctx (W+16#64) W SP s ∧ RoundsAt s.mem W R
   have sameLens : RelCT isa (fun s t => F s ∧ F t) (lens v.callees 16) (fun _ _ => True) := by
     apply (lens_rel v L (.inr rfl)).mono _ (fun _ _ h => h)
@@ -671,11 +739,11 @@ private theorem tagArgs {Ctx W SP : Addr} {s : State} {al n : Nat}
     (a : s.mem.readW (W+184#64) 64=BitVec.ofNat 64 al)
     (l : s.mem.readW (W+192#64) 64=BitVec.ofNat 64 n) :
     ∃ t,runBlock isa authLens s=some t ∧ Env Ctx (W+16#64) W SP t ∧
-      t.gpr .rbx=BitVec.ofNat 64 al ∧ t.gpr .rbp=BitVec.ofNat 64 n ∧ t.mem=s.mem ∧ t.rd=s.rd ∧ t.wr=s.wr := by
+      t.gpr .r8=BitVec.ofNat 64 al ∧ t.gpr .rbx=BitVec.ofNat 64 n ∧ t.mem=s.mem ∧ t.rd=s.rd ∧ t.wr=s.wr := by
   have ra := e.perm.wR (show 184+8≤2560 by decide)
   have rn := e.perm.wR (show 192+8≤2560 by decide)
-  obtain ⟨t,run,g,bx,bp,m,rd,wr⟩ : ∃ t, runBlock isa authLens s=some t ∧ (∀ r,r≠.rbx → r≠.rbp → t.gpr r=s.gpr r) ∧
-      t.gpr .rbx=BitVec.ofNat 64 al ∧ t.gpr .rbp=BitVec.ofNat 64 n ∧ t.mem=s.mem ∧ t.rd=s.rd ∧ t.wr=s.wr := by
+  obtain ⟨t,run,g,bx,bp,m,rd,wr⟩ : ∃ t, runBlock isa authLens s=some t ∧ (∀ r,r≠.r8 → r≠.rbx → t.gpr r=s.gpr r) ∧
+      t.gpr .r8=BitVec.ofNat 64 al ∧ t.gpr .rbx=BitVec.ofNat 64 n ∧ t.mem=s.mem ∧ t.rd=s.rd ∧ t.wr=s.wr := by
     refine ⟨_,by xrun [authLens,e.r15,ra,rn],?_,?_,?_,?_,?_,?_⟩
     · intro r hr hb; simp [gpr_setReg,hr,hb]
     · simp [gpr_setReg,a]
@@ -731,7 +799,7 @@ private theorem alignedTag_ok (v : GcmImpl) {M : CtxMode} {Ctx W SP S D : Addr} 
 
 private theorem alignedTag_ct (v : GcmImpl) {M : CtxMode} : FinishCT M (Contiguous.alignedTag v.callees Contiguous.maskAES) := by
   intro Ctx W SP S D R n al L _ _
-  let P (s : State) := Env Ctx (W+16#64) W SP s ∧ RoundsAt s.mem W R ∧ s.gpr .rbx=BitVec.ofNat 64 al ∧ s.gpr .rbp=BitVec.ofNat 64 n
+  let P (s : State) := Env Ctx (W+16#64) W SP s ∧ RoundsAt s.mem W R ∧ s.gpr .r8=BitVec.ofNat 64 al ∧ s.gpr .rbx=BitVec.ofNat 64 n
   have args s (h : AfterBulk M Ctx W SP S D R n al s) : WP isa (.block authLens) s P := by
     obtain ⟨t,run,e,bx,bp,m,_,_⟩ := tagArgs h.scalar.tag.env h.scalar.tag.alen h.scalar.tag.tlen
     exact WP.of_runBlock ⟨t,run,e,m ▸ h.scalar.tag.rounds,bx,bp⟩
@@ -846,7 +914,7 @@ private theorem countLoop {P : Nat → State → Prop} (body : Prog isa) {s : St
   · exact .inr ⟨by simp [eval,z,last],n-(i+1),by omega,i+1,rfl,by omega,h'⟩
 
 private theorem bump_ok {s : State} {k n : Nat} (hk : k<n) (hn : n≤15)
-    (it : s.gpr .r10=BitVec.ofNat 64 (16*k)) (lim : s.gpr .rbp=BitVec.ofNat 64 (16*n)) :
+    (it : s.gpr .r10=BitVec.ofNat 64 (16*k)) (lim : s.gpr .rbx=BitVec.ofNat 64 (16*n)) :
     WP isa (.block bumpMask) s fun t => t.gpr .r10=BitVec.ofNat 64 (16*(k+1)) ∧
       t.zf=some (decide (k+1=n)) ∧ (∀ r, r≠.r10 → t.gpr r=s.gpr r) ∧
       t.xmm=s.xmm ∧ t.mem=s.mem ∧ t.rd=s.rd ∧ t.wr=s.wr := by
@@ -870,7 +938,7 @@ private theorem maskAt_off (W : Addr) (i : Nat) : maskAt W i=W+BitVec.ofNat 64 (
   rw [BitVec.add_assoc,BitVec.ofNat_add,BitVec.add_comm (BitVec.ofNat 64 (16*i))]
 private def packRegion (W : Addr) (n : Nat) : Region := ⟨W+272#64,16*n⟩
 private theorem packLoop_ok {s : State} {W : Addr} {n : Nat} (hn : 0<n) (hn' : n≤15)
-    (hw : s.gpr .r15=W) (len : s.gpr .rbp=BitVec.ofNat 64 (16*n)) (zero : s.gpr .r10=0)
+    (hw : s.gpr .r15=W) (len : s.gpr .rbx=BitVec.ofNat 64 (16*n)) (zero : s.gpr .r10=0)
     (cov : Covers [⟨W,2560⟩] s.wr) (J : Block)
     (init : VG.X86_64.XBinOp.eval .pshufb (s.xmm .xmm0) VG.Proof.Gcm.X86_64.revMask=J)
     (num : (s.gpr .r11).setWidth 32=J.extractLsb' 0 32) :
@@ -913,7 +981,7 @@ private theorem packLoop_ok {s : State} {W : Addr} {n : Nat} (hn : 0<n) (hn' : n
   · rw [gu _ (by decide),cv]
 
 private theorem xorBlocks_ok {s : State} {W S D : Addr} {J : Block} {enc : Block → Block} {n : Nat} (hn : 0<n) (hn' : n≤15)
-    (hw : s.gpr .r15=W) (hd : s.gpr .rsi=D) (hs : s.gpr .rdi=S) (len : s.gpr .rbp=BitVec.ofNat 64 (16*n)) (zero : s.gpr .r10=0)
+    (hw : s.gpr .r15=W) (hd : s.gpr .rsi=D) (hs : s.gpr .rdi=S) (len : s.gpr .rbx=BitVec.ofNat 64 (16*n)) (zero : s.gpr .r10=0)
     (maskW : Covers [⟨W,2560⟩] s.wr) (outW : Covers [⟨D,16*n⟩] s.wr) (srcR : Covers [⟨S,16*n⟩] (s.rd++s.wr))
     (overlap : S=D ∨ (⟨S,16*n⟩ : Region).Disjoint ⟨D,16*n⟩) (work : (⟨W,2560⟩ : Region).Disjoint ⟨D,16*n⟩)
     (keystream : ∀ i<n,blockAt s.mem (maskAt W i)=enc (Nat.repeat Spec.Gcm.inc32 (i+1) J)) :
@@ -959,7 +1027,7 @@ private theorem xorBlocks_ok {s : State} {W S D : Addr} {J : Block} {enc : Block
 
 private theorem batchArgs_ok {s : State} {Ctx W SP : Addr} {R n : Nat} (hn : n ≤ 15)
     (L : Lay Ctx (W+16#64) W SP) (e : Env Ctx (W+16#64) W SP s) (rr : RoundsAt s.mem W R)
-    (lim : s.gpr .rbp=BitVec.ofNat 64 (16*n)) :
+    (lim : s.gpr .rbx=BitVec.ofNat 64 (16*n)) :
     WP isa (.block batchAESArgs) s fun t => BCall t Ctx (W+256#64) (W+512#64) R (n+1) ∧
       t.mem=s.mem ∧ t.rd=s.rd ∧ t.wr=s.wr ∧ (∀ r ∈ calleeSaved, t.gpr r=s.gpr r) := by
   have rd := e.perm.wR (show 176+8≤2560 by decide)
@@ -970,7 +1038,7 @@ private theorem batchArgs_ok {s : State} {Ctx W SP : Addr} {R n : Nat} (hn : n �
   unfold batchAESArgs
   obtain ⟨t,rn,di,si,dx,cx,r8,mem,dr,dw,saved⟩ :
       ∃ t, runBlock isa (([.mov .rdi (.reg .r13),.mov .rsi (.mem (at_ .r15 roundsO))] : List Instr) ++ ptr .rdx .r15 256 ++
-        [.mov .rcx (.reg .rbp),.shift .shr .rcx 4,.alu .add .rcx (imm 1)] ++ ptr .r8 .r15 scrO) s=some t ∧
+        [.mov .rcx (.reg .rbx),.shift .shr .rcx 4,.alu .add .rcx (imm 1)] ++ ptr .r8 .r15 scrO) s=some t ∧
       t.gpr .rdi=Ctx ∧ t.gpr .rsi=BitVec.ofNat 64 R ∧ t.gpr .rdx=W+256#64 ∧ t.gpr .rcx=BitVec.ofNat 64 (n+1) ∧
       t.gpr .r8=W+512#64 ∧ t.mem=s.mem ∧ t.rd=s.rd ∧ t.wr=s.wr ∧ (∀ r ∈ calleeSaved, t.gpr r=s.gpr r) := by
     refine ⟨_,by xrun [e.r13,e.r15,roundsO,scrO,rd,ptr,lim],?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
@@ -1040,7 +1108,7 @@ private theorem startMasks_ok {s : State} {Ctx W SP : Addr} {n : Nat}
     (e : Env Ctx (W+16#64) W SP s) (len : s.mem.readW (W+208#64) 64=BitVec.ofNat 64 (16*n)) :
     let J := blockAt s.mem (W+16#64)
     WP isa (.block startMasks) s fun t => Env Ctx (W+16#64) W SP t ∧ t.rd=s.rd ∧ t.wr=s.wr ∧
-      t.gpr .rbp=BitVec.ofNat 64 (16*n) ∧ t.gpr .r10=0 ∧
+      t.gpr .rbx=BitVec.ofNat 64 (16*n) ∧ t.gpr .r10=0 ∧
       (t.gpr .r11).setWidth 32=J.extractLsb' 0 32 ∧ VG.X86_64.XBinOp.eval .pshufb (t.xmm .xmm0) VG.Proof.Gcm.X86_64.revMask=J ∧
       Frame (preparedFrame W SP) s.mem t.mem ∧ blockAt t.mem (W+256#64)=J ∧ t.mem.readW (W+192#64) 64=BitVec.ofNat 64 (16*n) := by
   let Jp := W+16#64
@@ -1095,7 +1163,7 @@ private structure Masked (Ctx W SP : Addr) (R n : Nat) (s t : State) : Prop wher
   rd : t.rd=s.rd
   wr : t.wr=s.wr
   frame : Frame (preparedFrame W SP) s.mem t.mem
-  rbp : t.gpr .rbp=BitVec.ofNat 64 (16*n)
+  rbp : t.gpr .rbx=BitVec.ofNat 64 (16*n)
   len : t.mem.readW (W+192#64) 64=BitVec.ofNat 64 (16*n)
   tag : blockAt t.mem (W+256#64)=ciphOf s.mem Ctx R (blockAt s.mem (W+16#64))
   counters : ∀ i<n,blockAt t.mem (maskAt W i)=ciphOf s.mem Ctx R (Nat.repeat Spec.Gcm.inc32 (i+1) (blockAt s.mem (W+16#64)))
@@ -1152,7 +1220,7 @@ private theorem batchKeys_ok {s : State} {Ctx W SP : Addr} {R n : Nat} (hn : 0<n
 
 private theorem ptrs_ok {s : State} {Ctx W SP S D : Addr} (e : Env Ctx (W+16#64) W SP s)
     (r : InRegions (s.rd++s.wr) (SP+8#64) 8) (src : s.mem.readW (SP+8#64) 64=S) (dst : s.mem.readW (W+200#64) 64=D) :
-    WP isa (.block maskPtrs) s fun t => t.gpr .rdi=S ∧ t.gpr .rsi=D ∧ t.gpr .r10=0 ∧ t.gpr .rbp=s.gpr .rbp ∧
+    WP isa (.block maskPtrs) s fun t => t.gpr .rdi=S ∧ t.gpr .rsi=D ∧ t.gpr .r10=0 ∧ t.gpr .rbx=s.gpr .rbx ∧
       Env Ctx (W+16#64) W SP t ∧ t.mem=s.mem ∧ t.rd=s.rd ∧ t.wr=s.wr := by
   have rd := e.perm.wR (show 200+8≤2560 by decide)
   unfold maskPtrs
@@ -1348,7 +1416,7 @@ private theorem batchKeys_rel {Ctx W SP : Addr} {R n : Nat} (hn : 0<n) (hn' : n�
     let F (s : State) := Env Ctx (W+16#64) W SP s ∧ RoundsAt s.mem W R ∧ s.mem.readW (W+208#64) 64=BitVec.ofNat 64 (16*n)
     RelCT isa (fun s t => F s ∧ F t) (Contiguous.batchKeys Contiguous.maskAES) (fun _ _ => True) := by
   let F (s : State) := Env Ctx (W+16#64) W SP s ∧ RoundsAt s.mem W R ∧ s.mem.readW (W+208#64) 64=BitVec.ofNat 64 (16*n)
-  let G (s : State) := Env Ctx (W+16#64) W SP s ∧ RoundsAt s.mem W R ∧ s.gpr .rbp=BitVec.ofNat 64 (16*n)
+  let G (s : State) := Env Ctx (W+16#64) W SP s ∧ RoundsAt s.mem W R ∧ s.gpr .rbx=BitVec.ofNat 64 (16*n)
   let P (s : State) := G s ∧ s.gpr .r10=0 ∧ ∃ J : Block, (s.gpr .r11).setWidth 32=J.extractLsb' 0 32 ∧
     VG.X86_64.XBinOp.eval .pshufb (s.xmm .xmm0) VG.Proof.Gcm.X86_64.revMask=J
   let B (s : State) := BCall s Ctx (W+256#64) (W+512#64) R (n+1) ∧ s.gpr .rsp=SP
@@ -1370,7 +1438,7 @@ private theorem batchKeys_rel {Ctx W SP : Addr} {R n : Nat} (hn : 0<n) (hn' : n�
   unfold Contiguous.batchKeys
   refine RelCT.seq (rel_next (rel_env_regs [] (fun _ (h : F _) => h.1) (fun _ (h : F _) => h.1)
     (fun _ _ _ _ _ h => by cases h) ⟨_,by taint_decide⟩) prep prep) ?_
-  refine RelCT.seq (rel_next (rel_env_regs [.r10,.rbp] (fun _ (h : P _) => h.1.1) (fun _ (h : P _) => h.1.1)
+  refine RelCT.seq (rel_next (rel_env_regs [.r10,.rbx] (fun _ (h : P _) => h.1.1) (fun _ (h : P _) => h.1.1)
     (fun _ _ a b r h => by
       simp only [List.mem_cons,List.not_mem_nil,or_false] at h
       rcases h with rfl|rfl
@@ -1383,16 +1451,16 @@ private theorem batchKeys_rel {Ctx W SP : Addr} {R n : Nat} (hn : 0<n) (hn' : n�
 
 private theorem batchText_rel {Ctx W SP S D : Addr} {n : Nat} :
     let F (s : State) := Env Ctx (W+16#64) W SP s ∧ InRegions (s.rd++s.wr) (SP+8#64) 8 ∧
-      s.mem.readW (SP+8#64) 64=S ∧ s.mem.readW (W+200#64) 64=D ∧ s.gpr .rbp=BitVec.ofNat 64 (16*n)
+      s.mem.readW (SP+8#64) 64=S ∧ s.mem.readW (W+200#64) 64=D ∧ s.gpr .rbx=BitVec.ofNat 64 (16*n)
     RelCT isa (fun s t => F s ∧ F t) Contiguous.batchText (fun _ _ => True) := by
   let F (s : State) := Env Ctx (W+16#64) W SP s ∧ InRegions (s.rd++s.wr) (SP+8#64) 8 ∧
-    s.mem.readW (SP+8#64) 64=S ∧ s.mem.readW (W+200#64) 64=D ∧ s.gpr .rbp=BitVec.ofNat 64 (16*n)
-  let G (s : State) := Env Ctx (W+16#64) W SP s ∧ s.gpr .rdi=S ∧ s.gpr .rsi=D ∧ s.gpr .r10=0 ∧ s.gpr .rbp=BitVec.ofNat 64 (16*n)
+    s.mem.readW (SP+8#64) 64=S ∧ s.mem.readW (W+200#64) 64=D ∧ s.gpr .rbx=BitVec.ofNat 64 (16*n)
+  let G (s : State) := Env Ctx (W+16#64) W SP s ∧ s.gpr .rdi=S ∧ s.gpr .rsi=D ∧ s.gpr .r10=0 ∧ s.gpr .rbx=BitVec.ofNat 64 (16*n)
   have prep s (f : F s) : WP isa (.block maskPtrs) s G :=
     (ptrs_ok f.1 f.2.1 f.2.2.1 f.2.2.2.1).mono fun _ ⟨di,si,z,l,e,_,_,_⟩ => ⟨e,di,si,z,l.trans f.2.2.2.2⟩
   refine RelCT.seq (rel_next (rel_env_regs [] (fun _ (h : F _) => h.1) (fun _ (h : F _) => h.1)
     (fun _ _ _ _ _ h => by cases h) ⟨_,by taint_decide⟩) prep prep) ?_
-  exact rel_env_regs [.rdi,.rsi,.r10,.rbp] (fun _ (h : G _) => h.1) (fun _ (h : G _) => h.1)
+  exact rel_env_regs [.rdi,.rsi,.r10,.rbx] (fun _ (h : G _) => h.1) (fun _ (h : G _) => h.1)
     (fun _ _ a b r h => by
       simp only [List.mem_cons,List.not_mem_nil,or_false] at h
       rcases h with rfl|rfl|rfl|rfl
@@ -1409,7 +1477,7 @@ private theorem batchAuth_rel (v : GcmImpl) {Ctx W SP D : Addr} {n al : Nat} (L 
   let T (s : State) := E s ∧ s.mem.readW (W+184#64) 64=BitVec.ofNat 64 al ∧ s.mem.readW (W+192#64) 64=BitVec.ofNat 64 n
   let F (s : State) := T s ∧ DataW Ctx (W+16#64) W SP s D n ∧ s.mem.readW (W+200#64) 64=D ∧ s.mem.readW (W+208#64) 64=BitVec.ofNat 64 n
   let H (s : State) := T s ∧ GhCall s (Ctx+240#64) (yA W) D (W+448#64) (n/16)
-  let A (s : State) := E s ∧ s.gpr .rbx=BitVec.ofNat 64 al ∧ s.gpr .rbp=BitVec.ofNat 64 n
+  let A (s : State) := E s ∧ s.gpr .r8=BitVec.ofNat 64 al ∧ s.gpr .rbx=BitVec.ofNat 64 n
   have arg s (f : F s) : WP isa (.block Contiguous.hashArgs) s H :=
     (hashArgs_ok L f.1.1 f.2.1 f.2.2.1 f.2.2.2).mono fun _ ⟨g,r,w,m,c⟩ => ⟨⟨f.1.1.of_saved g r w,m ▸ f.1.2⟩,c⟩
   have gh s (h : H s) : WP isa (Contiguous.call v.callees.gh) s T := by
@@ -1458,7 +1526,7 @@ private theorem batch_rel (v : GcmImpl) {Ctx W SP S D : Addr} {M : CtxMode} {n R
     obtain ⟨o,aa,m⟩ := g
     exact (batchText_ok hn hn' aa m).mono fun _ t => ⟨o,aa,t⟩
   have ptrs s (g : G s) : Env Ctx (W+16#64) W SP s ∧ InRegions (s.rd++s.wr) (SP+8#64) 8 ∧
-      s.mem.readW (SP+8#64) 64=S ∧ s.mem.readW (W+200#64) 64=D ∧ s.gpr .rbp=BitVec.ofNat 64 (16*n) := by
+      s.mem.readW (SP+8#64) 64=S ∧ s.mem.readW (W+200#64) 64=D ∧ s.gpr .rbx=BitVec.ofNat 64 (16*n) := by
     obtain ⟨o,aa,m⟩ := g
     exact ⟨m.env,by rw [m.rd,m.wr];exact aa.read,(m.frame.readW (Region.contains_self _ _)
       (preparedFar aa.apart (Offset.disjoint_below SP (by decide))) (by decide)).trans aa.src,

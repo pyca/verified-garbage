@@ -81,7 +81,7 @@ theorem tagMid_ok {o : Nat} (ho : o = 0 ∨ o = 112) {H J : Block} {s : State} {
         .mov .rax (.mem (at_ .r14 24)), .store (at_ .r15 (o + 8)) .rax, .mov .rdi (.reg .r13),
         .mov .rsi (.reg .r14)] : List Instr) ++ ptr .rdx .r15 o ++ ([.mov32 .rcx (imm 1)] : List Instr)))) s
       (TagMid Ctx St W SP o H (blockAt s.mem (St + BitVec.ofNat 64 16)) J
-        (s.gpr .rbx).toNat (s.gpr n).toNat s.mem · N) := by
+        (s.gpr .r8).toNat (s.gpr n).toNat s.mem · N) := by
   have hoW : o + 16 ≤ 16 ∨ (96 ≤ o ∧ o + 16 ≤ N) := by omega_using [ho, L.big]
   have La := L.lay
   refine WP.seq (WP.mono (lens_ok v La (yo := 16) (.inr rfl) he hH hn) fun s₁ ⟨he₁, hH₁, hY₁, f₁⟩ => ?_)
@@ -181,7 +181,7 @@ theorem tag_ok {o : Nat} (ho : o = 0 ∨ o = 112) {H J : Block} {s : State} {n :
     (he : Env Ctx St W SP s N) (hH : blockAt s.mem (Ctx + BitVec.ofNat 64 240) = H) (hJ : blockAt s.mem St = J)
     (hn : n ≠ .rax := by decide) :
     WP isa (tag v.callees o n) s (TagOut Ctx St W SP o H (blockAt s.mem (St + BitVec.ofNat 64 16)) J
-      (s.gpr .rbx).toNat (s.gpr n).toNat s.mem · N) := by
+      (s.gpr .r8).toNat (s.gpr n).toNat s.mem · N) := by
   refine WP.assoc (WP.seq (WP.mono (tagMid_ok v L ho he hH hJ hn) fun s₂ M => ?_))
   have hk := M.env.rsp
   refine WP.mono (ctr_call M.call) fun s₃ g => ?_

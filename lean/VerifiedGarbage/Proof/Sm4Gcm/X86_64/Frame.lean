@@ -443,9 +443,9 @@ theorem start_ok {Hyp : Prop} {H : Block} {m₀ : Mem} {s : State} (he : Env Ctx
   · have hc : c₀ = [] := List.eq_nil_of_length_eq_zero (by simpa using ht)
     subst hc
     obtain r₃ := he₂.perm.wR (show 184 + 8 ≤ 768 by decide)
-    obtain ⟨s₃, run₃, hbx₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ s₃, runBlock isa [.mov .rbx (.mem (at_ .r15 alenO)),
-        .alu .and .rbx (imm 15)] s₂ = some s₃ ∧ s₃.gpr .rbx = BitVec.ofNat 64 (a.length % 16) ∧
-        (∀ r, r ≠ .rbx → s₃.gpr r = s₂.gpr r) ∧ s₃.mem = s₂.mem ∧ s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
+    obtain ⟨s₃, run₃, hbx₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ s₃, runBlock isa [.mov .r8 (.mem (at_ .r15 alenO)),
+        .alu .and .r8 (imm 15)] s₂ = some s₃ ∧ s₃.gpr .r8 = BitVec.ofNat 64 (a.length % 16) ∧
+        (∀ r, r ≠ .r8 → s₃.gpr r = s₂.gpr r) ∧ s₃.mem = s₂.mem ∧ s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
       obtain hand := and15 (BitVec.ofNat 64 a.length)
       rw [imm_eq (by decide), toNat_mod16] at hand
       refine ⟨_, by xrun [he₂.r15, r₃], ?_, ?_, ?_⟩
@@ -472,7 +472,7 @@ theorem start_ok {Hyp : Prop} {H : Block} {m₀ : Mem} {s : State} (he : Env Ctx
 and their ciphertext absorbed, after additional data `a` and text `c₀`. -/
 theorem streamText_ok (enc : Bool) {Hyp : Prop} {H icb : Block} {D : Addr} {n : Nat} {m₀ : Mem} {s : State}
     (he : Env Ctx St W SP s 768) (hm : s.mem = m₀) (hd : DataW4 Ctx St W SP s D n 768)
-    (hbp : s.gpr .rbp = BitVec.ofNat 64 n) {a c₀ : List Byte} (hP : c₀.length < 2 ^ 64)
+    (hbp : s.gpr .rbx = BitVec.ofNat 64 n) {a c₀ : List Byte} (hP : c₀.length < 2 ^ 64)
     (hH : blockAt m₀ (Ctx + BitVec.ofNat 64 240) = H)
     (hal : s.mem.readW (W + BitVec.ofNat 64 184) 64 = BitVec.ofNat 64 a.length)
     (htl : s.mem.readW (W + BitVec.ofNat 64 192) 64 = BitVec.ofNat 64 c₀.length)
@@ -491,7 +491,7 @@ theorem streamText_ok (enc : Bool) {Hyp : Prop} {H icb : Block} {D : Addr} {n : 
     have := Proof.Gcm.length_pad_mod a.length
     simp only [List.length_append, Proof.Gcm.length_zeros]; omega_arith
   simp only [streamText]
-  obtain ⟨s₁, run₁, hz₁, hg₁, hm₁, hrd₁, hwr₁⟩ := test_ok s .rbp hbp hlt
+  obtain ⟨s₁, run₁, hz₁, hg₁, hm₁, hrd₁, hwr₁⟩ := test_ok s .rbx hbp hlt
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   obtain he₁ : Env Ctx St W SP s₁ 768 := he.keep (fun r _ => by rw [hg₁]) hrd₁ hwr₁
   refine WP.ite (decide (n = 0)) (eval_e hz₁) (fun ht => ?_) (fun hf => ?_)
@@ -652,8 +652,8 @@ structure CryptEntry (s₀ : State) (Ctx St W SP D : Addr) (n : Nat) (s : State)
   dat : s.mem.readW (W + BitVec.ofNat 64 200) 64 = D
   len : s.mem.readW (W + BitVec.ofNat 64 208) 64 = BitVec.ofNat 64 n
   r12 : s.gpr .r12 = D
-  rbp : s.gpr .rbp = BitVec.ofNat 64 n
-  rbx : s.gpr .rbx = BitVec.ofNat 64 ((s₀.gpr .rcx).toNat % 16)
+  rbp : s.gpr .rbx = BitVec.ofNat 64 n
+  rbx : s.gpr .r8 = BitVec.ofNat 64 ((s₀.gpr .rcx).toNat % 16)
   saved : SavedAt s.mem W s₀
   frame : Frame [entryR W] s₀.mem s.mem
   rd : s.rd = s₀.rd
@@ -696,10 +696,10 @@ theorem cryptEntry_ok {s : State} {Ctx St W SP D : Addr} {n : Nat} (hCtx : s.gpr
   obtain ⟨s₂, run₂, h15, h14, h13, h12, hbp, hbx, hsp, hm₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa
       [.mov .r15 (.reg .rax), .mov .r14 (.reg .rsi), .mov .r13 (.reg .rdi),
         .store (at_ .r15 alenO) .rdx, .store (at_ .r15 tlenO) .rcx, .store (at_ .r15 dataO) .r8,
-        .mov .rbp (.reg .r9), .store (at_ .r15 lenO) .rbp, .mov .r12 (.reg .r8), .mov .rbx (.reg .rcx),
-        .alu .and .rbx (imm 15)] s₁ = some s₂ ∧
-      s₂.gpr .r15 = W ∧ s₂.gpr .r14 = St ∧ s₂.gpr .r13 = Ctx ∧ s₂.gpr .r12 = D ∧ s₂.gpr .rbp = BitVec.ofNat 64 n ∧
-      s₂.gpr .rbx = BitVec.ofNat 64 ((s.gpr .rcx).toNat % 16) ∧ s₂.gpr .rsp = SP ∧
+        .mov .rbx (.reg .r9), .store (at_ .r15 lenO) .rbx, .mov .r12 (.reg .r8), .mov .r8 (.reg .rcx),
+        .alu .and .r8 (imm 15)] s₁ = some s₂ ∧
+      s₂.gpr .r15 = W ∧ s₂.gpr .r14 = St ∧ s₂.gpr .r13 = Ctx ∧ s₂.gpr .r12 = D ∧ s₂.gpr .rbx = BitVec.ofNat 64 n ∧
+      s₂.gpr .r8 = BitVec.ofNat 64 ((s.gpr .rcx).toNat % 16) ∧ s₂.gpr .rsp = SP ∧
       s₂.mem = (((s₁.mem.writeW (W + BitVec.ofNat 64 184) (s.gpr .rdx)).writeW (W + BitVec.ofNat 64 192)
         (s.gpr .rcx)).writeW (W + BitVec.ofNat 64 200) D).writeW (W + BitVec.ofNat 64 208) (BitVec.ofNat 64 n) ∧
       s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
@@ -992,8 +992,8 @@ def PartM (Ctx St W SP : Addr) (P₀ : Nat) (D : Addr) (n : Nat) (s : State) : P
 
 /-- `PartM` with the registers `crypt` and `absorb` start from. -/
 abbrev PartI (Ctx St W SP : Addr) (P₀ : Nat) (D : Addr) (n : Nat) (s : State) : Prop :=
-  PartM Ctx St W SP P₀ D n s ∧ s.gpr .r12 = D ∧ s.gpr .rbp = BitVec.ofNat 64 n ∧
-    s.gpr .rbx = BitVec.ofNat 64 (P₀ % 16)
+  PartM Ctx St W SP P₀ D n s ∧ s.gpr .r12 = D ∧ s.gpr .rbx = BitVec.ofNat 64 n ∧
+    s.gpr .r8 = BitVec.ofNat 64 (P₀ % 16)
 
 section
 variable (v : GcmImpl) {Ctx St W SP : Addr} (L : Lay4 Ctx St W SP 768) {P₀ : Nat} {D : Addr} {n : Nat}
@@ -1078,7 +1078,7 @@ end
 structure TPre (Ctx St W SP : Addr) (aL P₀ : Nat) (D : Addr) (n : Nat) (s : State) : Prop where
   env : Env Ctx St W SP s 768
   data : DataW4 Ctx St W SP s D n 768
-  rbp : s.gpr .rbp = BitVec.ofNat 64 n
+  rbp : s.gpr .rbx = BitVec.ofNat 64 n
   alen : s.mem.readW (W + BitVec.ofNat 64 184) 64 = BitVec.ofNat 64 aL
   tlen : s.mem.readW (W + BitVec.ofNat 64 192) 64 = BitVec.ofNat 64 P₀
   dat : s.mem.readW (W + BitVec.ofNat 64 200) 64 = D
@@ -1108,11 +1108,11 @@ theorem streamText_rel (enc : Bool) (hP : P₀ < 2 ^ 64) :
   have hlt := fun {s} (h : TPre Ctx St W SP aL P₀ D n s) => h.data.dw.ok.lt
   -- Whether there is any data.
   let T1 : State → Prop := fun s => TPre Ctx St W SP aL P₀ D n s ∧ s.zf = some (decide (n = 0))
-  have g₁ : ∀ s, TPre Ctx St W SP aL P₀ D n s → WP isa (.block [.alu .test .rbp (.reg .rbp)]) s T1 := fun s h => by
-    obtain ⟨s₁, run₁, hz₁, hg₁, hm₁, hrd₁, hwr₁⟩ := test_ok s .rbp h.rbp (hlt h)
+  have g₁ : ∀ s, TPre Ctx St W SP aL P₀ D n s → WP isa (.block [.alu .test .rbx (.reg .rbx)]) s T1 := fun s h => by
+    obtain ⟨s₁, run₁, hz₁, hg₁, hm₁, hrd₁, hwr₁⟩ := test_ok s .rbx h.rbp (hlt h)
     exact WP.of_runBlock ⟨s₁, run₁, ⟨h.env.keep (fun r _ => by rw [hg₁]) hrd₁ hwr₁, h.data.of_eq hrd₁ hwr₁,
       by rw [hg₁]; exact h.rbp, hm₁ ▸ h.alen, hm₁ ▸ h.tlen, hm₁ ▸ h.dat, hm₁ ▸ h.len⟩, hz₁⟩
-  have a := rel_both (rel_envT (F := TPre Ctx St W SP aL P₀ D n) [.rbp] (fun _ h => h.env)
+  have a := rel_both (rel_envT (F := TPre Ctx St W SP aL P₀ D n) [.rbx] (fun _ h => h.env)
     (fun _ _ h₁ h₂ r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [h₁.rbp, h₂.rbp]) ⟨_, by taint_decide⟩) g₁ g₁
   simp only [streamText]

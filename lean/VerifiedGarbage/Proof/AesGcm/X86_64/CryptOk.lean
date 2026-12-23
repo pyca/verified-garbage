@@ -93,14 +93,14 @@ theorem cryptHead_okF {R : Nat} {icb : Block} {P : Nat} {D : Addr} {n : Nat} {s 
   obtain hk16 : P % 16 + k ≤ 16 := by omega_arith
   obtain hkn : k ≤ n := by omega_arith
   obtain ⟨s₂, run₂, hdi, hsi, hg₂, hm₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa [.mov .rdi (.reg .r12),
-      .mov .rsi (.reg .r14), .alu .add .rsi (.reg .rbx), .alu .add .rsi (imm 64)] s₁ = some s₂ ∧
+      .mov .rsi (.reg .r14), .alu .add .rsi (.reg .r8), .alu .add .rsi (imm 64)] s₁ = some s₂ ∧
       s₂.gpr .rdi = D ∧ s₂.gpr .rsi = St + BitVec.ofNat 64 (64 + P % 16) ∧
       (∀ r, r ≠ .rdi → r ≠ .rsi → s₂.gpr r = s₁.gpr r) ∧ s₂.mem = s₁.mem ∧ s₂.rd = s₁.rd ∧
       s₂.wr = s₁.wr := by
     refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, hg _ (by decide : Reg.r12 ≠ .rcx), h.r12]
     · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq,
-        hg _ (by decide : Reg.r14 ≠ .rcx), hg _ (by decide : Reg.rbx ≠ .rcx), he.r14, h.rbx,
+        hg _ (by decide : Reg.r14 ≠ .rcx), hg _ (by decide : Reg.r8 ≠ .rcx), he.r14, h.rbx,
         add_ofNat_assoc, Nat.add_comm]
     · intro r h₁ h₂; simp [gpr_setReg, h₁, h₂]
     all_goals rfl
@@ -126,12 +126,12 @@ theorem cryptHead_okF {R : Nat} {icb : Block} {P : Nat} {D : Addr} {n : Nat} {s 
     exact ⟨((h.data.take hkn).ok.st.sub_right (Lay.stSub (by decide))).symm,
       ((h.data.take hkn).ok.st.sub_right (Lay.stSub (by decide))).symm⟩
   obtain ⟨s₄, run₄, h12, hbp, hg₄, hm₄, hrd₄, hwr₄⟩ : ∃ s₄, runBlock isa
-      [.alu .add .r12 (.reg .rcx), .alu .sub .rbp (.reg .rcx)] s₃ = some s₄ ∧
-      s₄.gpr .r12 = D + BitVec.ofNat 64 k ∧ s₄.gpr .rbp = BitVec.ofNat 64 (n - k) ∧
-      (∀ r, r ≠ .r12 → r ≠ .rbp → s₄.gpr r = s₃.gpr r) ∧ s₄.mem = s₃.mem ∧
+      [.alu .add .r12 (.reg .rcx), .alu .sub .rbx (.reg .rcx)] s₃ = some s₄ ∧
+      s₄.gpr .r12 = D + BitVec.ofNat 64 k ∧ s₄.gpr .rbx = BitVec.ofNat 64 (n - k) ∧
+      (∀ r, r ≠ .r12 → r ≠ .rbx → s₄.gpr r = s₃.gpr r) ∧ s₄.mem = s₃.mem ∧
       s₄.rd = s₃.rd ∧ s₄.wr = s₃.wr := by
     obtain e12 := hreg .r12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    obtain ebp := hreg .rbp (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    obtain ebp := hreg .rbx (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, e12, h3rcx, h.r12]
     · simp [gpr_setReg, ebp, h3rcx, h.rbp, ofNat_sub hkn hn']
@@ -341,15 +341,15 @@ theorem cryptWhole_okP {sc : Nat} (C : CrCallP v sc) {R : Nat} {icb : Block} {P 
 
 /-- The last bytes, with a new keystream block, read at `Q` (`TailSrc`: in
 place, `D + j`). -/
-theorem cryptTailG_okP (to : Bool) {sc : Nat} (C : CrCallP v sc) {R : Nat} {icb : Block} {P : Nat} {D : Addr}
+theorem cryptTailG_okP (to : Bool) (o : Nat) {sc : Nat} (C : CrCallP v sc) {R : Nat} {icb : Block} {P : Nat} {D : Addr}
     {n : Nat} {m₀ : Mem} {j : Nat} {s : State} {Q : Addr}
     (h : CrMid Ctx St W SP R icb P D n m₀ j s) (hj : n - j < 16) (hc : ciphOf s.mem Ctx R = ciphOf m₀ Ctx R)
-    (hq : TailSrc to St W SP s m₀ D j n Q) :
-    WP isa (cryptTailG v.callees to) s fun s' => CrOutQ Ctx St W SP R icb P D n m₀ Q j s' ∧
+    (hq : TailSrc to o St W SP s m₀ D j n Q) :
+    WP isa (cryptTailG v.callees to o) s fun s' => CrOutQ Ctx St W SP R icb P D n m₀ Q j s' ∧
       Frame (crFrameS St W SP D n sc) s.mem s'.mem := by
   have hn' := h.data.ok.lt
   have he := h.env
-  obtain ⟨s₁, run₁, hzf, hg₁, hm₁, hrd₁, hwr₁⟩ := test_ok s .rbp h.rbp (by omega_arith)
+  obtain ⟨s₁, run₁, hzf, hg₁, hm₁, hrd₁, hwr₁⟩ := test_ok s .rbx h.rbp (by omega_arith)
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   obtain he₁ : Env Ctx St W SP s₁ := he.keep (fun r _ => by rw [hg₁]) hrd₁ hwr₁
   refine WP.ite (decide (n - j = 0)) (eval_e hzf) (fun ht => ?_) (fun hf => ?_)
@@ -437,32 +437,52 @@ theorem cryptTailG_okP (to : Bool) {sc : Nat} (C : CrCallP v sc) {R : Nat} {icb 
     obtain hCB₃ : blockAt s₃.mem (St + BitVec.ofNat 64 48) = Spec.Gcm.inc32 (blockAt s.mem (St + BitVec.ofNat 64 48)) := by
       rw [gctr, hCB]; rfl
     obtain he₃ : Env Ctx St W SP s₃ := he₂.of_saved g.saved g.rd g.wr
-    obtain hbx₃ : s₃.gpr .rbx = s.gpr .rbx := by
-      rw [g.saved _ (by decide), hg₂ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-        (by decide)]
+    -- The source's address, kept at `W + o` apart from what the call writes.
+    obtain hsrc₃ : to = true → (96 ≤ o ∧ o + 8 ≤ 512) ∧ s₃.mem.readW (W + BitVec.ofNat 64 o) 64 = Q := fun ht => by
+      subst ht
+      simp only [TailSrc, ↓reduceIte] at hq
+      obtain ⟨⟨ho₁, ho₂⟩, hQ, -⟩ := hq
+      refine ⟨⟨ho₁, ho₂⟩, ?_⟩
+      rw [← hQ, gframe.readW (r := ⟨W + BitVec.ofNat 64 o, 8⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide),
+        fz.readW (r := ⟨W + BitVec.ofNat 64 o, 8⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)]
+      · simp only [List.mem_singleton] at hr; subst hr
+        exact (L.st_w (by decide) (.inr ⟨ho₁, by omega_arith⟩)).symm
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl | rfl
+        · exact (L.st_w (by decide) (.inr ⟨ho₁, by omega_arith⟩)).symm
+        · exact (L.st_w (by decide) (.inr ⟨ho₁, by omega_arith⟩)).symm
+        · exact L.w_w (.inl ho₂) (by omega_arith) (by decide)
+        · rw [hk]; exact (L.stk_w (by omega_arith)).symm
     obtain ⟨s₄, run₄, hdi₄, hsi₄, hcx₄, hq₄, hg₄, hm₄, hrd₄, hwr₄⟩ : ∃ s₄, runBlock isa
-        ([.mov .rdi (.reg .r12)] ++ ptr .rsi .r14 64 ++ [.mov .rcx (.reg .rbp)]) s₃ = some s₄ ∧
+        (tailSrc to o ++ [.mov .rdi (.reg .r12)] ++ ptr .rsi .r14 64 ++ [.mov .rcx (.reg .rbx)]) s₃ = some s₄ ∧
         s₄.gpr .rdi = D + BitVec.ofNat 64 j ∧ s₄.gpr .rsi = St + BitVec.ofNat 64 64 ∧
         s₄.gpr .rcx = BitVec.ofNat 64 (n - j) ∧ s₄.gpr (xorInReg to) = Q ∧
-        (∀ r, r ≠ .rdi → r ≠ .rsi → r ≠ .rcx → s₄.gpr r = s₃.gpr r) ∧ s₄.mem = s₃.mem ∧
+        (∀ r, r ≠ .rdi → r ≠ .rsi → r ≠ .rcx → r ≠ .r8 → s₄.gpr r = s₃.gpr r) ∧ s₄.mem = s₃.mem ∧
         s₄.rd = s₃.rd ∧ s₄.wr = s₃.wr := by
       obtain e12 : s₃.gpr .r12 = D + BitVec.ofNat 64 j := by
         rw [g.saved _ (by decide), hg₂ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
           (by decide), h.r12]
-      obtain ebp : s₃.gpr .rbp = BitVec.ofNat 64 (n - j) := by
+      obtain ebp : s₃.gpr .rbx = BitVec.ofNat 64 (n - j) := by
         rw [g.saved _ (by decide), hg₂ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
           (by decide), h.rbp]
-      refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · simp [gpr_setReg, gpr_arithFlags, e12]
-      · simp [gpr_setReg, gpr_arithFlags, he₃.r14]
-      · simp [gpr_setReg, gpr_arithFlags, ebp]
-      · cases to
-        · simp only [TailSrc, Bool.false_eq_true, ↓reduceIte] at hq
-          simp [xorInReg, gpr_setReg, gpr_arithFlags, e12, hq]
-        · simp only [TailSrc, ↓reduceIte] at hq
-          simp [xorInReg, gpr_setReg, gpr_arithFlags, hbx₃, hq.1]
-      · intro r a b c; simp [gpr_setReg, gpr_arithFlags, a, b, c]
-      all_goals rfl
+      cases to
+      · simp only [TailSrc, Bool.false_eq_true, ↓reduceIte] at hq
+        refine ⟨_, by simp only [tailSrc, Bool.false_eq_true, ↓reduceIte, List.nil_append]; xrun [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        · simp [gpr_setReg, gpr_arithFlags, e12]
+        · simp [gpr_setReg, gpr_arithFlags, he₃.r14]
+        · simp [gpr_setReg, gpr_arithFlags, ebp]
+        · simp [xorInReg, gpr_setReg, gpr_arithFlags, e12, hq]
+        · intro r a b c _; simp [gpr_setReg, gpr_arithFlags, a, b, c]
+        all_goals rfl
+      · obtain ⟨⟨ho₁, ho₂⟩, hQ⟩ := hsrc₃ rfl
+        obtain r₀ := he₃.perm.wR (show o + 8 ≤ 2560 by omega_arith)
+        refine ⟨_, by simp only [tailSrc, ↓reduceIte]; xrun [he₃.r15, r₀], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        · simp [gpr_setReg, gpr_arithFlags, e12]
+        · simp [gpr_setReg, gpr_arithFlags, he₃.r14]
+        · simp [gpr_setReg, gpr_arithFlags, ebp]
+        · simp [xorInReg, gpr_setReg, gpr_arithFlags, he₃.r15, hQ]
+        · intro r a b c d; simp [gpr_setReg, gpr_arithFlags, a, b, c, d]
+        all_goals rfl
     refine WP.seq (WP.of_runBlock ⟨s₄, run₄, ?_⟩)
     -- The bytes read, as they were in `m₀`.
     obtain hQr : Covers [⟨Q, n - j⟩] (s₄.rd ++ s₄.wr) ∧ (Q = D + BitVec.ofNat 64 j ∨
@@ -482,7 +502,7 @@ theorem cryptTailG_okP (to : Bool) {sc : Nat} (C : CrCallP v sc) {R : Nat} {icb 
           · exact hdj.ok.w.sub_right (Lay.wSub (by decide))
           · rw [hk]; exact hdj.ok.stk.symm
       · simp only [TailSrc, ↓reduceIte] at hq
-        obtain ⟨-, hQd, hQD, hQm⟩ := hq
+        obtain ⟨-, -, hQd, hQD, hQm⟩ := hq
         refine ⟨hQd.rd, hQD, ?_⟩
         rw [← hQm, bytesAt_frame gframe (fun r hr => ?_) (by omega_arith), bytesAt_frame fz (fun r hr => ?_) (by omega_arith)]
         · simp only [List.mem_singleton] at hr; subst hr; exact hQd.st.sub_right (Lay.stSub (by decide))
@@ -528,7 +548,7 @@ theorem cryptTailG_okP (to : Bool) {sc : Nat} (C : CrCallP v sc) {R : Nat} {icb 
     refine ⟨he₃.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl <;>
-        rw [hg₅ _ (by decide) (by decide) (by decide), hg₄ _ (by decide) (by decide) (by decide)])
+        rw [hg₅ _ (by decide) (by decide) (by decide), hg₄ _ (by decide) (by decide) (by decide) (by decide)])
       (by rw [hrd₅, hrd₄]) (by rw [hwr₅, hwr₄]), ?_, ?_, ?_, ?_⟩
     · refine rounds_frame fw dW (rounds_frame gframe (fun r hr => ?_) (rounds_frame fz (fun r hr => ?_) h.rounds))
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -590,18 +610,18 @@ theorem cryptWhole_ok {R : Nat} {icb : Block} {P : Nat} {D : Addr} {n : Nat} {m�
     WP isa (cryptWhole v.callees) s (CrMid Ctx St W SP R icb P D n m₀ (j + 16 * ((n - j) / 16))) :=
   WP.mono (cryptWhole_okP v L (CrCallP.base v) h hc) fun _ h => h.1
 
-theorem cryptTailG_ok (to : Bool) {R : Nat} {icb : Block} {P : Nat} {D : Addr} {n : Nat} {m₀ : Mem} {j : Nat}
+theorem cryptTailG_ok (to : Bool) (o : Nat) {R : Nat} {icb : Block} {P : Nat} {D : Addr} {n : Nat} {m₀ : Mem} {j : Nat}
     {s : State} {Q : Addr}
     (h : CrMid Ctx St W SP R icb P D n m₀ j s) (hj : n - j < 16) (hc : ciphOf s.mem Ctx R = ciphOf m₀ Ctx R)
-    (hq : TailSrc to St W SP s m₀ D j n Q) :
-    WP isa (cryptTailG v.callees to) s (CrOutQ Ctx St W SP R icb P D n m₀ Q j) :=
-  WP.mono (cryptTailG_okP v L to (CrCallP.base v) h hj hc hq) fun _ h => h.1
+    (hq : TailSrc to o St W SP s m₀ D j n Q) :
+    WP isa (cryptTailG v.callees to o) s (CrOutQ Ctx St W SP R icb P D n m₀ Q j) :=
+  WP.mono (cryptTailG_okP v L to o (CrCallP.base v) h hj hc hq) fun _ h => h.1
 
 /-- The last bytes, with a new keystream block. -/
 theorem cryptTail_ok {R : Nat} {icb : Block} {P : Nat} {D : Addr} {n : Nat} {m₀ : Mem} {j : Nat} {s : State}
     (h : CrMid Ctx St W SP R icb P D n m₀ j s) (hj : n - j < 16) (hc : ciphOf s.mem Ctx R = ciphOf m₀ Ctx R) :
     WP isa (cryptTail v.callees) s (CrOut Ctx St W SP R icb P D n m₀) :=
-  WP.mono (cryptTailG_ok v L false h hj hc (by simp [TailSrc])) fun _ o => o.crOut h.le
+  WP.mono (cryptTailG_ok v L false dataO h hj hc (by simp [TailSrc])) fun _ o => o.crOut h.le
 
 theorem CrMid.ciph {R : Nat} {icb : Block} {P : Nat} {D : Addr} {n : Nat} {m₀ : Mem} {j : Nat} {s : State}
     (h : CrMid Ctx St W SP R icb P D n m₀ j s) : ciphOf s.mem Ctx R = ciphOf m₀ Ctx R :=
@@ -613,7 +633,7 @@ theorem crypt_ok {R : Nat} {icb : Block} {P : Nat} {D : Addr} {n : Nat} {s : Sta
     WP isa (crypt v.callees) s (CrOut Ctx St W SP R icb P D n s.mem) := by
   have hn' := h.data.ok.lt
   have he := h.env
-  obtain ⟨s₁, run₁, hzf, hg₁, hm₁, hrd₁, hwr₁⟩ := test_ok s .rbp h.rbp hn'
+  obtain ⟨s₁, run₁, hzf, hg₁, hm₁, hrd₁, hwr₁⟩ := test_ok s .rbx h.rbp hn'
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   obtain he₁ : Env Ctx St W SP s₁ := he.keep (fun r _ => by rw [hg₁]) hrd₁ hwr₁
   refine WP.ite (decide (n = 0)) (eval_e hzf) (fun ht => ?_) (fun hf => ?_)
@@ -624,7 +644,7 @@ theorem crypt_ok {R : Nat} {icb : Block} {P : Nat} {D : Addr} {n : Nat} {s : Sta
   · have h0 : n ≠ 0 := by simpa using hf
     obtain h₁ : CrIn Ctx St W SP R icb P D n s₁ := ⟨he₁, by rw [hg₁]; exact h.r12, by rw [hg₁]; exact h.rbp,
       by rw [hg₁]; exact h.rbx, h.data.of_eq hrd₁ hwr₁, by rw [hm₁]; exact h.rounds⟩
-    obtain ⟨s₂, run₂, hzf₂, hg₂, hm₂, hrd₂, hwr₂⟩ := test_ok s₁ .rbx h₁.rbx
+    obtain ⟨s₂, run₂, hzf₂, hg₂, hm₂, hrd₂, hwr₂⟩ := test_ok s₁ .r8 h₁.rbx
       (by have := Nat.mod_lt P (show 16 > 0 by decide); omega_arith)
     obtain he₂ : Env Ctx St W SP s₂ := he₁.keep (fun r _ => by rw [hg₂]) hrd₂ hwr₂
     obtain h₂ : CrIn Ctx St W SP R icb P D n s₂ := ⟨he₂, by rw [hg₂]; exact h₁.r12, by rw [hg₂]; exact h₁.rbp,

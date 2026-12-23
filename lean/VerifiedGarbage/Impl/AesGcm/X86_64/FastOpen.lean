@@ -71,9 +71,9 @@ def run (ks : Prog isa := Short.finKs) : Prog isa :=
   .seq Fast.aad
   (.seq (oneBlocks c.dec)
   (.seq (tagP ks)
-  (.seq (.block [.mov .rbx (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))])
-  (.seq recv
-  (.seq (cmp uO)
+  (.seq (.block [.mov .r8 (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))])
+  (.seq (recv .r8)
+  (.seq (cmp uO .r8)
   (.seq (.block [.store (at_ .r15 auxO) .rax, .alu .test .rax (.reg .rax)])
   (.seq (.ite .e (oneUndo c) tailK)
     (.block [.mov .rax (.mem (at_ .r15 auxO))]))))))))
@@ -87,7 +87,7 @@ def sel (other : Prog isa) (ks : Prog isa := Short.finKs) (any : Bool := false) 
 256-bit VAES instances, which have no short path, `sel` with the 128-bit
 keystream `Short.finKsA`. -/
 def openFin (lng : Prog isa) : Prog isa :=
-  .seq (.block (oneEntry 40 ++ ([.mov .rbx (.mem (at_ .rsp 32)), .store (at_ .r15 tlO) .rbx] : List Instr)))
+  .seq (.block (oneEntry 40 ++ ([.mov .r8 (.mem (at_ .rsp 32)), .store (at_ .r15 tlO) .r8] : List Instr)))
   (.seq tagLenOk
   (.seq (.ite .e (.block [.alu32 .xor .rax (.reg .rax)]) lng)
     (.block restore)))

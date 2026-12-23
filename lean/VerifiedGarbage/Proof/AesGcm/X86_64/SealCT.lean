@@ -37,7 +37,7 @@ theorem OneEntry.aadPre {M : Gcm.X86_64.Stitch.CtxMode} {s₀ s : State} {k : Na
     {nl al n R : Nat} (C : OneCtx s₀ k Ctx W SP Np A D nl al n) (X : CtxExt M Ctx (W + BitVec.ofNat 64 16) W SP D n s₀)
     (E : OneEntry s₀ Ctx W SP A D n s) (hNp : s₀.gpr .rdx = Np)
     (hnl : (s₀.gpr .rcx).toNat = nl) (hal : (s₀.gpr .r9).toNat = al) (hR : (s₀.gpr .rsi).toNat = R) :
-    OneS M Ctx W SP R A al D n none s ∧ s.gpr .r12 = Np ∧ s.gpr .rbp = BitVec.ofNat 64 nl ∧
+    OneS M Ctx W SP R A al D n none s ∧ s.gpr .r12 = Np ∧ s.gpr .rbx = BitVec.ofNat 64 nl ∧
       DataOk (W + BitVec.ofNat 64 16) W SP s Np nl :=
   ⟨⟨E.env, hR ▸ E.rounds, E.aad, by rw [E.alen, ← hal, BitVec.ofNat_toNat, BitVec.setWidth_eq], E.dat, E.len,
     C.aad.of_eq E.rd E.wr, C.data.of_eq E.rd E.wr, fun _ h => (nomatch h),

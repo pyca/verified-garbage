@@ -90,23 +90,23 @@ theorem setIf_ok {s : State} {c : Cond} {b : Bool} (hc : isa.eval c s = some b) 
   · exact WP.block_nil ⟨⟨fun _ _ => rfl, rfl, rfl, rfl⟩, by rw [hrcx, hf]; rfl⟩
 
 /-- `tagLenOk`: ZF is clear iff the tag length is allowed. -/
-theorem tagLenOk_ok (s : State) {t : Nat} (h : s.gpr .rbx = BitVec.ofNat 64 t) (ht : t < 2 ^ 64) :
+theorem tagLenOk_ok (s : State) {t : Nat} (h : s.gpr .r8 = BitVec.ofNat 64 t) (ht : t < 2 ^ 64) :
     WP isa tagLenOk s fun s' => s'.zf = some (!Spec.Gcm.tagLenOk t) ∧ Keeps s s' := by
   obtain ⟨s₁, run₁, hcx₁, hg₁, hm₁, hrd₁, hwr₁⟩ := clrRcx_ok s
-  have hbx₁ : s₁.gpr .rbx = BitVec.ofNat 64 t := by rw [hg₁ _ (by decide), h]
-  obtain ⟨s₂, run₂, -, hc₂, hg₂, hm₂, hrd₂, hwr₂⟩ := cmpImm_ok s₁ .rbx hbx₁ ht (show 4 < 2 ^ 31 by decide)
+  have hbx₁ : s₁.gpr .r8 = BitVec.ofNat 64 t := by rw [hg₁ _ (by decide), h]
+  obtain ⟨s₂, run₂, -, hc₂, hg₂, hm₂, hrd₂, hwr₂⟩ := cmpImm_ok s₁ .r8 hbx₁ ht (show 4 < 2 ^ 31 by decide)
   have k₂ : Keeps s s₂ := ⟨fun r hr => by rw [hg₂, hg₁ r hr], hm₂.trans hm₁, hrd₂.trans hrd₁, hwr₂.trans hwr₁⟩
   refine WP.seq (WP.block_append (WP.of_runBlock ⟨s₁, run₁, WP.of_runBlock ⟨s₂, run₂, ?_⟩⟩))
   have hcx₂ : s₂.gpr .rcx = BitVec.ofNat 64 0 := by rw [hg₂, hcx₁]
   have hite : WP isa (.ite .b (.block [])
-      (.seq (.block [.alu .cmp .rbx (imm 17)]) (.ite .b (.block [.mov32 .rcx (imm 1)]) (.block [])))) s₂
+      (.seq (.block [.alu .cmp .r8 (imm 17)]) (.ite .b (.block [.mov32 .rcx (imm 1)]) (.block [])))) s₂
       (fun s₃ => Keeps s s₃ ∧ s₃.gpr .rcx = BitVec.ofNat 64 (if Spec.Gcm.tagLenOk t then 1 else 0)) := by
     refine WP.ite (decide (t < 4)) (eval_b hc₂) (fun hlt => ?_) (fun hge => ?_)
     · refine WP.block_nil ⟨k₂, ?_⟩
       have : t < 4 := by simpa using hlt
       simp [hcx₂, Spec.Gcm.tagLenOk, show ¬ 4 ≤ t by omega_using [this]]
-    · have hbx₂ : s₂.gpr .rbx = BitVec.ofNat 64 t := by rw [hg₂, hbx₁]
-      obtain ⟨s₃, run₃, -, hc₃, hg₃, hm₃, hrd₃, hwr₃⟩ := cmpImm_ok s₂ .rbx hbx₂ ht (show 17 < 2 ^ 31 by decide)
+    · have hbx₂ : s₂.gpr .r8 = BitVec.ofNat 64 t := by rw [hg₂, hbx₁]
+      obtain ⟨s₃, run₃, -, hc₃, hg₃, hm₃, hrd₃, hwr₃⟩ := cmpImm_ok s₂ .r8 hbx₂ ht (show 17 < 2 ^ 31 by decide)
       refine WP.seq (WP.of_runBlock ⟨s₃, run₃, ?_⟩)
       refine WP.mono (setIf_ok (eval_b hc₃) (k := 0) (by rw [hg₃, hcx₂]) (by decide)) fun s₄ ⟨k₄, hcx₄⟩ =>
         ⟨k₂.trans ⟨fun r _ => by rw [hg₃], hm₃, hrd₃, hwr₃⟩ |>.trans k₄, ?_⟩
@@ -169,19 +169,19 @@ include L
 
 omit L in
 /-- `recv`: the `t` bytes of the received tag at `T` (in `rsi`), padded at `W + 256`. -/
-theorem recv_ok {s : State} (he : Env Ctx St W SP s N) {t : Nat} (hbx : s.gpr .rbx = BitVec.ofNat 64 t)
+theorem recv_ok {s : State} (he : Env Ctx St W SP s N) {t : Nat} (hbx : s.gpr .r8 = BitVec.ofNat 64 t)
     (h1 : 1 ≤ t) (h16 : t ≤ 16) {T : Addr} (hsi : s.gpr .rsi = T) (hT : Covers [⟨T, t⟩] (s.rd ++ s.wr))
     (dW : (⟨T, t⟩ : Region).Disjoint ⟨W + BitVec.ofNat 64 256, 16⟩) (hN : 272 ≤ N := by decide)
     (hN' : N < 2 ^ 64 := by decide) :
-    WP isa recv s fun s' => Env Ctx St W SP s' N ∧
+    WP isa (recv .r8) s fun s' => Env Ctx St W SP s' N ∧
       bytesAt s'.mem (W + BitVec.ofNat 64 256) 16 = bytesAt s.mem T t ++ zeros (16 - t) ∧
-      Frame [⟨W + BitVec.ofNat 64 256, 16⟩] s.mem s'.mem ∧ s'.gpr .rbx = s.gpr .rbx := by
+      Frame [⟨W + BitVec.ofNat 64 256, 16⟩] s.mem s'.mem ∧ s'.gpr .r8 = s.gpr .r8 := by
   have h15 := he.r15
   have w₁ := he.perm.wW (show 256 + 8 ≤ N by omega_using [hN]) hN'
   have w₂ := he.perm.wW (show 264 + 8 ≤ N by omega_using [hN]) hN'
   obtain ⟨s₁, run₁, hm₁, hdi, hsi₁, hcx, hg₁, hrd₁, hwr₁⟩ : ∃ s₁, runBlock isa
       ([.alu32 .xor .rax (.reg .rax), .store (at_ .r15 rO) .rax, .store (at_ .r15 (rO + 8)) .rax] ++
-        ptr .rdi .r15 rO ++ [.mov .rcx (.reg .rbx)]) s = some s₁ ∧
+        ptr .rdi .r15 rO ++ [.mov .rcx (.reg .r8)]) s = some s₁ ∧
       s₁.mem = (s.mem.writeW (W + BitVec.ofNat 64 256) (0 : BitVec 64)).writeW
         (W + BitVec.ofNat 64 256 + BitVec.ofNat 64 8) (0 : BitVec 64) ∧
       s₁.gpr .rdi = W + BitVec.ofNat 64 256 ∧ s₁.gpr .rsi = T ∧ s₁.gpr .rcx = BitVec.ofNat 64 t ∧
@@ -219,9 +219,9 @@ theorem recv_ok {s : State} (he : Env Ctx St W SP s N) {t : Nat} (hbx : s.gpr .r
 /-- `cmp o`: 1 in `rax` iff the first `t` bytes of the tag at `W + o` are
 the received tag `R`, padded at `W + 256`. -/
 theorem cmp_ok (hN : 272 ≤ N) {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env Ctx St W SP s N) {t : Nat}
-    (hbx : s.gpr .rbx = BitVec.ofNat 64 t) (h1 : 1 ≤ t) (h16 : t ≤ 16) {R : List Byte} (hRl : R.length = t)
+    (hbx : s.gpr .r8 = BitVec.ofNat 64 t) (h1 : 1 ≤ t) (h16 : t ≤ 16) {R : List Byte} (hRl : R.length = t)
     (hR : bytesAt s.mem (W + BitVec.ofNat 64 256) 16 = R ++ zeros (16 - t)) :
-    WP isa (cmp o) s fun s' => Env Ctx St W SP s' N ∧
+    WP isa (cmp o .r8) s fun s' => Env Ctx St W SP s' N ∧
       s'.gpr .rax = (if bytesAt s.mem (W + BitVec.ofNat 64 o) t = R then 1 else 0) ∧
       Frame [⟨W + BitVec.ofNat 64 240, 16⟩] s.mem s'.mem := by
   have h15 := he.r15
@@ -229,7 +229,7 @@ theorem cmp_ok (hN : 272 ≤ N) {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (
   have w₂ := he.perm.wW (show 248 + 8 ≤ N by omega) L.nlt
   obtain ⟨s₁, run₁, hm₁, hdi, hsi, hcx, hg₁, hrd₁, hwr₁⟩ : ∃ s₁, runBlock isa
       ([.alu32 .xor .rax (.reg .rax), .store (at_ .r15 vO) .rax, .store (at_ .r15 (vO + 8)) .rax] ++
-        ptr .rdi .r15 vO ++ ptr .rsi .r15 o ++ [.mov .rcx (.reg .rbx)]) s = some s₁ ∧
+        ptr .rdi .r15 vO ++ ptr .rsi .r15 o ++ [.mov .rcx (.reg .r8)]) s = some s₁ ∧
       s₁.mem = (s.mem.writeW (W + BitVec.ofNat 64 240) (0 : BitVec 64)).writeW
         (W + BitVec.ofNat 64 240 + BitVec.ofNat 64 8) (0 : BitVec 64) ∧
       s₁.gpr .rdi = W + BitVec.ofNat 64 240 ∧ s₁.gpr .rsi = W + BitVec.ofNat 64 o ∧

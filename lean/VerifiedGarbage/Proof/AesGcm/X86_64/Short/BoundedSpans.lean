@@ -28,8 +28,8 @@ open VG.Spec.Aes (bytesAt)
 structure SpanPair (s : State) (P Q D G : Addr) (m n : Nat) : Prop where
   first : m ≤ n
   left : s.gpr .rbx = P
-  right : s.gpr .r12 = Q
-  size : s.gpr .rbp = BitVec.ofNat 64 m
+  right : s.gpr .r11 = Q
+  size : s.gpr .r12 = BitVec.ofNat 64 m
   readLeft : Covers [⟨P, m⟩] (s.rd ++ s.wr)
   leftAlias : P = D ∨ (⟨P, m⟩ : Region).Disjoint ⟨D,n⟩
   leftStage : (⟨P,m⟩ : Region).Disjoint ⟨G,n⟩
@@ -89,7 +89,7 @@ theorem boundedText_ok {s : State} {P Q D K G : Addr} {m n : Nat}
   rw [← xb_spans _ _ _ _ _ _ hm]
   unfold boundedText
   refine WP.seq ?_
-  let t := (s.setReg .r11 (s.gpr .rcx)).setReg .rcx (s.gpr .rbp)
+  let t := ((s.setReg .rax (s.gpr .rcx)).setReg .rcx (s.gpr .r12)).setReg .r12 (s.gpr .rcx)
   have pre : XorPre true t D K G m := xorLeft_pre xp hm xp.rsi xp.rdx xp.rdi hs.size rfl rfl
   have first := xorText_at_ok true .rbx t pre hs.left (by decide) hs.readLeft
     (hs.leftAlias.imp_right (fun h => h.sub_right (Region.sub_prefix hm)))
@@ -97,49 +97,51 @@ theorem boundedText_ok {s : State} {P Q D K G : Addr} {m n : Nat}
   refine WP.of_runBlock ⟨t, by xrun [], WP.seq (WP.mono first ?_)⟩
   rintro u ⟨mu, regs, rd, wr, z⟩
   change u.mem = xw true s.mem D G (xb s.mem P K m) at mu
-  have r11 : u.gpr .r11 = BitVec.ofNat 64 n := (regs _ (by decide) (by decide) (by decide) (by decide)).trans xp.rcx
-  have bp : u.gpr .rbp = BitVec.ofNat 64 m := (regs _ (by decide) (by decide) (by decide) (by decide)).trans hs.size
+  have r11 : u.gpr .r12 = BitVec.ofNat 64 n := (regs _ (by decide) (by decide) (by decide) (by decide)).trans xp.rcx
+  have bp : u.gpr .rcx = BitVec.ofNat 64 m := (regs _ (by decide) (by decide) (by decide) (by decide)).trans hs.size
   have keep : Kept s u := by
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl|rfl|rfl|rfl <;> exact regs _ (by decide) (by decide) (by decide) (by decide)
-  obtain ⟨v, run, cnt, zf, unchanged, mv, rv, wv, zv⟩ :
-      ∃ v, runBlock isa [.mov .rcx (.reg .r11), .alu .sub .rcx (.reg .rbp)] u = some v ∧
-        v.gpr .rcx = BitVec.ofNat 64 (n-m) ∧ v.zf = some (decide (n=m)) ∧
-        (∀ r, r ≠ .rcx → v.gpr r = u.gpr r) ∧ v.mem = u.mem ∧ v.rd = u.rd ∧ v.wr = u.wr ∧ ZKeep [] u v := by
+  obtain ⟨v, run, cnt, ax, zf, unchanged, mv, rv, wv, zv⟩ :
+      ∃ v, runBlock isa [.mov .rax (.reg .rcx), .mov .rcx (.reg .r12), .alu .sub .rcx (.reg .rax)] u = some v ∧
+        v.gpr .rcx = BitVec.ofNat 64 (n-m) ∧ v.gpr .rax = BitVec.ofNat 64 m ∧ v.zf = some (decide (n=m)) ∧
+        (∀ r, r ≠ .rcx → r ≠ .rax → v.gpr r = u.gpr r) ∧ v.mem = u.mem ∧ v.rd = u.rd ∧ v.wr = u.wr ∧ ZKeep [] u v := by
     refine ⟨_, by xrun [] <;> rfl, ?_⟩
-    refine ⟨?_, ?_, ?_, rfl, rfl, rfl, fun _ _ _ _ => rfl⟩
-    · simp only [gpr_setReg, ite_true, gpr_arithFlags, r11, bp]
+    refine ⟨?_, ?_, ?_, ?_, rfl, rfl, rfl, fun _ _ _ _ => rfl⟩
+    · simp only [gpr_setReg, ite_true, gpr_arithFlags, reduceCtorEq, ite_false, r11, bp]
       exact ofNat_sub hm hn
+    · simp [gpr_setReg, gpr_arithFlags, bp]
     · simp only [zf_arithFlags, gpr_setReg, ite_true, reduceCtorEq, ite_false, r11, bp]
       exact congrArg some (sub_beq hn hm64)
-    · intro r hr; simp [gpr_setReg, hr]
+    · intro r hr ha; simp [gpr_setReg, gpr_arithFlags, hr, ha]
   refine WP.seq (WP.of_runBlock ⟨v, run, WP.ite (decide (n=m)) (by simpa [eval] using zf) ?_ ?_⟩)
   · intro he; have eq := of_decide_eq_true he; subst m
     refine WP.block_nil ?_
     refine ⟨?_, ?_, rv.trans rd, wv.trans wr, ?_⟩
     · rw [mv, mu]; simp [xb, bytesAt]
-    · intro r hr; rw [unchanged r (by simp at hr; rcases hr with rfl|rfl|rfl|rfl <;> decide), keep r hr]
+    · intro r hr; rw [unchanged r (by simp at hr; rcases hr with rfl|rfl|rfl|rfl <;> decide)
+        (by simp at hr; rcases hr with rfl|rfl|rfl|rfl <;> decide), keep r hr]
     · exact (z.trans (zv.mono (by simp)))
   · intro he
     have positive : m < n := Nat.lt_of_le_of_ne hm (Ne.symm (of_decide_eq_false he))
     have usi : u.gpr .rsi = D := (regs _ (by decide) (by decide) (by decide) (by decide)).trans xp.rsi
     have udx : u.gpr .rdx = K := (regs _ (by decide) (by decide) (by decide) (by decide)).trans xp.rdx
     have udi : u.gpr .rdi = G := (regs _ (by decide) (by decide) (by decide) (by decide)).trans xp.rdi
-    have ur12 : u.gpr .r12 = Q := (regs _ (by decide) (by decide) (by decide) (by decide)).trans hs.right
+    have ur11 : u.gpr .r11 = Q := (regs _ (by decide) (by decide) (by decide) (by decide)).trans hs.right
     obtain ⟨w, args, si, dx, di, ptr, gr, mw, rw', ww, zw⟩ :
-        ∃ w, runBlock isa [.mov .rbx (.reg .r12), .alu .add .rsi (.reg .rbp),
-            .alu .add .rdx (.reg .rbp), .alu .add .rdi (.reg .rbp)] v = some w ∧
+        ∃ w, runBlock isa [.mov .rbx (.reg .r11), .alu .add .rsi (.reg .rax),
+            .alu .add .rdx (.reg .rax), .alu .add .rdi (.reg .rax)] v = some w ∧
           w.gpr .rsi = D + BitVec.ofNat 64 m ∧ w.gpr .rdx = K + BitVec.ofNat 64 m ∧
           w.gpr .rdi = G + BitVec.ofNat 64 m ∧ w.gpr .rbx = Q ∧
           (∀ r, r ≠ .rbx → r ≠ .rsi → r ≠ .rdx → r ≠ .rdi → w.gpr r = v.gpr r) ∧
           w.mem = v.mem ∧ w.rd = v.rd ∧ w.wr = v.wr ∧ ZKeep [] v w := by
       refine ⟨_, by xrun [] <;> rfl, ?_⟩
       refine ⟨?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl, fun _ _ _ _ => rfl⟩
-      · simp [gpr_setReg, unchanged .rsi (by decide), unchanged .rbp (by decide), usi, bp]
-      · simp [gpr_setReg, unchanged .rdx (by decide), unchanged .rbp (by decide), udx, bp]
-      · simp [gpr_setReg, unchanged .rdi (by decide), unchanged .rbp (by decide), udi, bp]
-      · simp [gpr_setReg, unchanged .r12 (by decide), ur12]
+      · simp [gpr_setReg, unchanged .rsi (by decide) (by decide), ax, usi]
+      · simp [gpr_setReg, unchanged .rdx (by decide) (by decide), ax, udx]
+      · simp [gpr_setReg, unchanged .rdi (by decide) (by decide), ax, udi]
+      · simp [gpr_setReg, unchanged .r11 (by decide) (by decide), ur11]
       · intro r h₁ h₂ h₃ h₄; simp [gpr_setReg, *]
     have rightPre := xorRight_pre xp hm si dx di ((gr _ (by decide) (by decide) (by decide) (by decide)).trans cnt)
       (rw'.trans (rv.trans rd)) (ww.trans (wv.trans wr))
@@ -176,10 +178,10 @@ theorem boundedText_ok {s : State} {P Q D K G : Addr} {m n : Nat}
     · intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
       rcases hr with rfl|rfl|rfl|rfl <;>
         rw [gx _ (by decide) (by decide) (by decide) (by decide),
-          gr _ (by decide) (by decide) (by decide) (by decide), unchanged _ (by decide), keep _ (by simp)]
+          gr _ (by decide) (by decide) (by decide) (by decide), unchanged _ (by decide) (by decide), keep _ (by simp)]
     · exact (((z.trans (zv.mono (by simp))).trans (zw.mono (by simp))).trans zx)
 
-abbrev spanRegs : List Reg := [.rbx,.rbp,.r12,.rsi,.rdx,.rdi,.rcx]
+abbrev spanRegs : List Reg := [.rbx,.r11,.r12,.rsi,.rdx,.rdi,.rcx]
 
 end VG.Proof.AesGcm.X86_64.Short
 
@@ -245,7 +247,7 @@ theorem boundedBack {tm : Mem → Mem} {k : Nat} {o s : State} {Ctx W SP Np A D 
     (C : OneCtx o k Ctx W SP Np A D nl al n) (geo : SpanLayout o P Q D W SP m n)
     (hal : al < 512) (hn : n < 512) (small : nb16 al + nb16 n < 32)
     (F : Front tm o Ctx W SP A D R al n J tl (bytesAt o.mem A al) s)
-    (left : s.gpr .rbx = P) (right : s.gpr .r12 = Q) (size : s.gpr .rbp = BitVec.ofNat 64 m) :
+    (left : s.gpr .rbx = P) (right : s.gpr .r11 = Q) (size : s.gpr .r12 = BitVec.ofNat 64 m) :
     WP isa (.seq (.seq (.block textArgs) boundedText) (.seq (sealShort.ghash' ghashP) (.block (tagK 0)))) s
       (SealPostFrom o Ctx W SP D n R al (ctxH o.mem Ctx) J (bytesAt o.mem A al) (spanBytes o P Q m n)) := by
   apply sealBack_parts hF hpw.gh hpw.view C hal hn small boundedText _ (spanBytes_length _ _ _ geo.first) F
@@ -287,12 +289,12 @@ theorem bounded_ok (hF : ShortFacts) {tm : Mem → Mem} {k : Nat} {o s : State}
     (E : OneEntry o Ctx W SP A D n s) (geo : SpanLayout o P Q D W SP m n)
     (hNp : o.gpr .rdx = Np) (hnl' : (o.gpr .rcx).toNat = nl) (hal' : (o.gpr .r9).toNat = al)
     (hnl : nl = 12) (hal : al < 512) (hn : n < 512) (small : nb16 al + nb16 n < 32)
-    (left : s.gpr .rbx = P) (right : s.gpr .r11 = Q) (size : s.gpr .r10 = BitVec.ofNat 64 m) :
+    (left : s.gpr .rdi = P) (right : s.gpr .r11 = Q) (size : s.gpr .r10 = BitVec.ofNat 64 m) :
     WP isa bounded.code s (SealPostFrom o Ctx W SP D n (o.gpr .rsi).toNat al (ctxH o.mem Ctx)
       (Spec.Gcm.j0 (ctxH o.mem Ctx) (bytesAt o.mem Np nl)) (bytesAt o.mem A al) (spanBytes o P Q m n)) := by
   subst hnl
   obtain ⟨tr,u,e,S,aad,dataEq⟩ := shortStart_ok C E hNp hnl' rfl hal' hal hn
-  let v := (u.setReg .rbp (u.gpr .r10)).setReg .r12 (u.gpr .r11)
+  let v := (u.setReg .r12 (u.gpr .r10)).setReg .rbx (u.gpr .rdi)
   have kept : ∀ r ∈ [Reg.r13,.r14,.r15,.rsp], v.gpr r = u.gpr r := by
     intro r hr
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
@@ -311,13 +313,13 @@ theorem bounded_ok (hF : ShortFacts) {tm : Mem → Mem} {k : Nat} {o s : State}
           | seq d tailRun => exact ⟨_,_,.seq a (.seq b (.seq c d)), WP.block_nil_iff.mp ⟨_,_,tailRun,F⟩⟩
   obtain ⟨tr',t,e',F⟩ := p
   have rbx : t.gpr .rbx = P := (Exec.gpr_keeps (r := .rbx) (by decide +kernel) e').trans <|
-    (Exec.gpr_keeps (r := .rbx) (by decide +kernel) e).trans left
-  have r12 : t.gpr .r12 = Q := (Exec.gpr_keeps (r := .r12) (by decide +kernel) e').trans <|
+    (Exec.gpr_keeps (r := .rdi) (by decide +kernel) e).trans left
+  have r11 : t.gpr .r11 = Q := (Exec.gpr_keeps (r := .r11) (by decide +kernel) e').trans <|
     (Exec.gpr_keeps (r := .r11) (by decide +kernel) e).trans right
-  have rbp : t.gpr .rbp = BitVec.ofNat 64 m :=
-    (Exec.gpr_keeps (r := .rbp) (by decide +kernel) e').trans <|
+  have r12 : t.gpr .r12 = BitVec.ofNat 64 m :=
+    (Exec.gpr_keeps (r := .r12) (by decide +kernel) e').trans <|
     (Exec.gpr_keeps (r := .r10) (by decide +kernel) e).trans size
-  have back := boundedBack hF hpw C geo hal hn small F rbx r12 rbp
+  have back := boundedBack hF hpw C geo hal hn small F rbx r11 r12
   unfold bounded sealShort
   refine WP.seq (WP.block_append_iff.mpr ⟨tr, u, e, WP.of_runBlock ⟨v, ?_, ?_⟩⟩)
   · xrun []
@@ -342,7 +344,7 @@ variable {k : Nat} {s₀ s : State} {Ctx W SP Np A D P Q : Addr} {nl al n R m : 
 
 /-- Registers holding the two plaintext spans after their normalization. -/
 abbrev SpanArgs (P Q : Addr) (m : Nat) (s : State) :=
-  s.gpr .rbx = P ∧ s.gpr .r12 = Q ∧ s.gpr .rbp = BitVec.ofNat 64 m
+  s.gpr .rbx = P ∧ s.gpr .r11 = Q ∧ s.gpr .r12 = BitVec.ofNat 64 m
 
 theorem boundedText_sj_frame (geo : SpanLayout s₀ P Q D W SP m n) (args : SpanArgs P Q m s) (C : OneCtx s₀ k Ctx W SP Np A D nl al n) (hn5 : n < 512)
     (h32 : nb16 al + nb16 n < 32) (S : SM s₀ Ctx W SP A D R al n J tl s) :
@@ -428,40 +430,40 @@ private theorem boundedPayload_rel {o' : State} {J' : Block} {tl' : BitVec 64}
     (fun _ h => boundedText_sj C geo h.2 hn small h.1) (fun _ h => boundedText_sj C' geo' h.2 hn small h.1)
   simp only [spanRegs,List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  exacts [x.1.1.trans y.1.1.symm, x.1.2.2.trans y.1.2.2.symm, x.1.2.1.trans y.1.2.1.symm,
+  exacts [x.1.1.trans y.1.1.symm, x.1.2.1.trans y.1.2.1.symm, x.1.2.2.trans y.1.2.2.symm,
     x.2.2.1.trans y.2.2.1.symm, x.2.2.2.1.trans y.2.2.2.1.symm, x.2.1.trans y.2.1.symm,
     x.2.2.2.2.trans y.2.2.2.2.symm]
 
 abbrev SpanEntryArgs (P Q : Addr) (m : Nat) (s : State) :=
-  s.gpr .rbx = P ∧ s.gpr .r11 = Q ∧ s.gpr .r10 = BitVec.ofNat 64 m
+  s.gpr .rdi = P ∧ s.gpr .r11 = Q ∧ s.gpr .r10 = BitVec.ofNat 64 m
 
 private theorem boundedStart_sj (C : OneCtx s₀ k Ctx W SP Np A D 12 al n)
     (E : OneEntry s₀ Ctx W SP A D n s) (args : SpanEntryArgs P Q m s) (hp : s₀.gpr .rdx = Np)
     (hl : (s₀.gpr .rcx).toNat = 12) (ha : (s₀.gpr .r9).toNat = al)
     (hal : al < 512) (hn : n < 512) :
-    WP isa (.block (j012 ++ sizes ++ ([.mov .rbp (.reg .r10),.mov .r12 (.reg .r11)] : List Instr))) s fun t =>
+    WP isa (.block (j012 ++ sizes ++ ([.mov .r12 (.reg .r10), .mov .rbx (.reg .rdi)] : List Instr))) s fun t =>
       ∃ tl, SM s₀ Ctx W SP A D (s₀.gpr .rsi).toNat al n
         (Spec.Gcm.j0 (ctxH s₀.mem Ctx) (bytesAt s₀.mem Np 12)) tl t ∧ SpanArgs P Q m t := by
   obtain ⟨tr,u,e,S,_,_⟩ := shortStart_ok C E hp hl rfl ha hal hn
-  let v := (u.setReg .rbp (u.gpr .r10)).setReg .r12 (u.gpr .r11)
+  let v := (u.setReg .r12 (u.gpr .r10)).setReg .rbx (u.gpr .rdi)
   refine WP.block_append_iff.mpr ⟨tr,u,e,WP.of_runBlock ⟨v,by xrun [],s.mem.readW (W + BitVec.ofNat 64 224) 64,?_,?_,?_,?_⟩⟩
   · exact S.keep (s' := v) C.dE (rs := []) (Frame.refl _ _) (by simp)
       (fun r hr => by
         simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
         rcases hr with rfl|rfl|rfl|rfl <;> rfl) rfl rfl
-  · exact (Exec.gpr_keeps (r := .rbx) (by decide +kernel) e).trans args.1
+  · exact (Exec.gpr_keeps (r := .rdi) (by decide +kernel) e).trans args.1
   · exact (Exec.gpr_keeps (r := .r11) (by decide +kernel) e).trans args.2.1
   · exact (Exec.gpr_keeps (r := .r10) (by decide +kernel) e).trans args.2.2
 
 private theorem keepSpan {c : Prog isa} {a b : State} {tr : List Leak} (e : Exec isa c a tr b)
-    (hk : [Reg.rbx, .r12, .rbp].all (fun r => KeepReg.keeps r c) = true)
+    (hk : [Reg.rbx, .r11, .r12].all (fun r => KeepReg.keeps r c) = true)
     (h : SpanArgs P Q m a) : SpanArgs P Q m b := by
-  have reg (r : Reg) (hr : r ∈ [Reg.rbx,.r12,.rbp]) := Exec.gpr_keeps (List.all_eq_true.mp hk r hr) e
-  exact ⟨(reg .rbx (by decide)).trans h.1, (reg .r12 (by decide)).trans h.2.1, (reg .rbp (by decide)).trans h.2.2⟩
+  have reg (r : Reg) (hr : r ∈ [Reg.rbx,.r11,.r12]) := Exec.gpr_keeps (List.all_eq_true.mp hk r hr) e
+  exact ⟨(reg .rbx (by decide)).trans h.1, (reg .r11 (by decide)).trans h.2.1, (reg .r12 (by decide)).trans h.2.2⟩
 
 private theorem withSpans {F G F' G' : State → Prop} {c : Prog isa}
     (h : RelCT isa (fun a b => F a ∧ G b) c (fun a b => F' a ∧ G' b))
-    (hk : [Reg.rbx,.r12,.rbp].all (fun r => KeepReg.keeps r c) = true) :
+    (hk : [Reg.rbx,.r11,.r12].all (fun r => KeepReg.keeps r c) = true) :
     RelCT isa (fun a b => (F a ∧ SpanArgs P Q m a) ∧ (G b ∧ SpanArgs P Q m b)) c
       (fun a b => (F' a ∧ SpanArgs P Q m a) ∧ (G' b ∧ SpanArgs P Q m b)) := by
   intro a b tr tr' x y hxy ex ey
@@ -480,7 +482,7 @@ theorem bounded_rel {o' : State} {tm tm' : Mem → Mem} (hpc : PowCT powersP gha
   obtain ⟨h12,hal,hn,small,-⟩ := hs
   subst h12
   have hRr : R = 10 ∨ R = 12 ∨ R = 14 := hR ▸ C.rounds
-  let initial := j012 ++ sizes ++ [.mov .rbp (.reg .r10), .mov .r12 (.reg .r11)]
+  let initial := j012 ++ sizes ++ [.mov .r12 (.reg .r10), .mov .rbx (.reg .rdi)]
   have start := rel_next (rel_env_regs [.r12] (F₁ := fun a => OneEntry s₀ Ctx W SP A D n a ∧ SpanEntryArgs P Q m a)
     (F₂ := fun b => OneEntry o' Ctx W SP A D n b ∧ SpanEntryArgs P Q m b) (fun _ h => h.1.env)
     (fun _ h => h.1.env) (fun _ _ a b r hr => by

@@ -77,8 +77,8 @@ structure CrIn (Ctx St W SP : Addr) (icb : Block) (P : Nat) (D : Addr) (n : Nat)
     Prop where
   env : Env Ctx St W SP s N
   r12 : s.gpr .r12 = D
-  rbp : s.gpr .rbp = BitVec.ofNat 64 n
-  rbx : s.gpr .rbx = BitVec.ofNat 64 (P % 16)
+  rbp : s.gpr .rbx = BitVec.ofNat 64 n
+  rbx : s.gpr .r8 = BitVec.ofNat 64 (P % 16)
   data : DataW4 Ctx St W SP s D n N
 
 /-- Part of the way: `j` bytes done, from `m₀`. -/
@@ -87,7 +87,7 @@ structure CrMid (Ctx St W SP : Addr) (icb : Block) (P : Nat) (D : Addr) (n : Nat
   env : Env Ctx St W SP s N
   le : j ≤ n
   r12 : s.gpr .r12 = D + BitVec.ofNat 64 j
-  rbp : s.gpr .rbp = BitVec.ofNat 64 (n - j)
+  rbp : s.gpr .rbx = BitVec.ofNat 64 (n - j)
   data : DataW4 Ctx St W SP s D n N
   ctr : Ctr m₀ (St + BitVec.ofNat 64 48) (St + BitVec.ofNat 64 64) (ciphOf m₀ Ctx) icb P →
     Ctr s.mem (St + BitVec.ofNat 64 48) (St + BitVec.ofNat 64 64) (ciphOf m₀ Ctx) icb (P + j)

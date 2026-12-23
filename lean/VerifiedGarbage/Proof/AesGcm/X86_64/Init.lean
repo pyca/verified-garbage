@@ -69,9 +69,9 @@ theorem initWith_wp (v : GcmImpl) {cl : Nat} (hcl : 256 ≤ cl) {s : State} (hp 
   obtain hR : BitVec.ofNat 64 L >>> 2 + 6#64 = BitVec.ofNat 64 (Spec.Aes.rounds (L / 4)) := by
     rcases hL with rfl | rfl | rfl <;> decide
   obtain ⟨s₂, run₂, h15, h13, hbx, hcx, hdi, hsi₂, hdx, hsp, hm₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa
-      ([.mov .r15 (.reg .rcx), .mov .r13 (.reg .rdx), .mov .rbx (.reg .rsi), .shift .shr .rbx 2,
-        .alu .add .rbx (imm 6)] ++ ptr .rcx .r15 scrO) s₁ = some s₂ ∧
-      s₂.gpr .r15 = W ∧ s₂.gpr .r13 = Ctx ∧ s₂.gpr .rbx = BitVec.ofNat 64 (Spec.Aes.rounds (L / 4)) ∧
+      ([.mov .r15 (.reg .rcx), .mov .r13 (.reg .rdx), .mov .r12 (.reg .rsi), .shift .shr .r12 2,
+        .alu .add .r12 (imm 6)] ++ ptr .rcx .r15 scrO) s₁ = some s₂ ∧
+      s₂.gpr .r15 = W ∧ s₂.gpr .r13 = Ctx ∧ s₂.gpr .r12 = BitVec.ofNat 64 (Spec.Aes.rounds (L / 4)) ∧
       s₂.gpr .rcx = W + BitVec.ofNat 64 512 ∧ s₂.gpr .rdi = K ∧ s₂.gpr .rsi = BitVec.ofNat 64 L ∧
       s₂.gpr .rdx = Ctx ∧ s₂.gpr .rsp = SP ∧ s₂.mem = s₁.mem ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
     refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -98,7 +98,7 @@ theorem initWith_wp (v : GcmImpl) {cl : Nat} (hcl : 256 ≤ cl) {s : State} (hp 
   refine WP.seq (WP.mono (key_call v.key kc) fun s₃ g => ?_)
   obtain g15 : s₃.gpr .r15 = W := by rw [g.saved .r15 (by decide), h15]
   obtain g13 : s₃.gpr .r13 = Ctx := by rw [g.saved .r13 (by decide), h13]
-  obtain gbx : s₃.gpr .rbx = BitVec.ofNat 64 R := by rw [g.saved .rbx (by decide), hbx]
+  obtain gbx : s₃.gpr .r12 = BitVec.ofNat 64 R := by rw [g.saved .r12 (by decide), hbx]
   obtain gsp : s₃.gpr .rsp = SP := by rw [g.saved .rsp (by decide), hsp]
   obtain rd₃ : s₃.rd = s.rd := g.rd.trans rd₂
   obtain wr₃ : s₃.wr = s.wr := g.wr.trans wr₂
@@ -110,7 +110,7 @@ theorem initWith_wp (v : GcmImpl) {cl : Nat} (hcl : 256 ≤ cl) {s : State} (hp 
   obtain ⟨s₄, run₄, hm₄, hdi₄, hsi₄, hdx₄, hcx₄, h8₄, h9₄, hg₄, hrd₄, hwr₄⟩ : ∃ s₄, runBlock isa
       ([.alu32 .xor .rax (.reg .rax), .store (at_ .r13 240) .rax, .store (at_ .r13 248) .rax,
         .store (at_ .r15 tO) .rax, .store (at_ .r15 (tO + 8)) .rax, .mov .rdi (.reg .r13),
-        .mov .rsi (.reg .rbx)] ++ ptr .rdx .r15 tO ++ ptr .rcx .r13 240 ++ [.mov32 .r8 (imm 1)] ++
+        .mov .rsi (.reg .r12)] ++ ptr .rdx .r15 tO ++ ptr .rcx .r13 240 ++ [.mov32 .r8 (imm 1)] ++
         ptr .r9 .r15 scrO) s₃ = some s₄ ∧
       s₄.mem = (((s₃.mem.writeW (Ctx + BitVec.ofNat 64 240) (0 : BitVec 64)).writeW
         (Ctx + BitVec.ofNat 64 240 + BitVec.ofNat 64 8) (0 : BitVec 64)).writeW (W + BitVec.ofNat 64 96)
@@ -284,9 +284,9 @@ theorem initF_wp (v : GcmImpl) (fk : KeyFree v.key.fn.code) (fc : Proof.Aes.X86_
   obtain hR : BitVec.ofNat 64 L >>> 2 + 6#64 = BitVec.ofNat 64 (Spec.Aes.rounds (L / 4)) := by
     rcases hL with rfl | rfl | rfl <;> decide
   obtain ⟨s₂, run₂, h15, h13, hbx, hdi, hsi₂, hdx, hsp, hm₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa
-      ([.mov .r15 (.reg .rcx), .mov .r13 (.reg .rdx), .mov .rbx (.reg .rsi), .shift .shr .rbx 2,
-        .alu .add .rbx (imm 6)] ++ ptr .rcx .r15 scrO) s₁ = some s₂ ∧
-      s₂.gpr .r15 = W ∧ s₂.gpr .r13 = Ctx ∧ s₂.gpr .rbx = BitVec.ofNat 64 (Spec.Aes.rounds (L / 4)) ∧
+      ([.mov .r15 (.reg .rcx), .mov .r13 (.reg .rdx), .mov .r12 (.reg .rsi), .shift .shr .r12 2,
+        .alu .add .r12 (imm 6)] ++ ptr .rcx .r15 scrO) s₁ = some s₂ ∧
+      s₂.gpr .r15 = W ∧ s₂.gpr .r13 = Ctx ∧ s₂.gpr .r12 = BitVec.ofNat 64 (Spec.Aes.rounds (L / 4)) ∧
       s₂.gpr .rdi = K ∧ s₂.gpr .rsi = BitVec.ofNat 64 L ∧
       s₂.gpr .rdx = Ctx ∧ s₂.gpr .rsp = SP ∧ s₂.mem = s₁.mem ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
     refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -310,7 +310,7 @@ theorem initF_wp (v : GcmImpl) (fk : KeyFree v.key.fn.code) (fc : Proof.Aes.X86_
   refine WP.seq (WP.mono (key_callF v.key fk kc) fun s₃ g => ?_)
   obtain g15 : s₃.gpr .r15 = W := by rw [g.saved .r15 (by decide), h15]
   obtain g13 : s₃.gpr .r13 = Ctx := by rw [g.saved .r13 (by decide), h13]
-  obtain gbx : s₃.gpr .rbx = BitVec.ofNat 64 R := by rw [g.saved .rbx (by decide), hbx]
+  obtain gbx : s₃.gpr .r12 = BitVec.ofNat 64 R := by rw [g.saved .r12 (by decide), hbx]
   obtain gsp : s₃.gpr .rsp = SP := by rw [g.saved .rsp (by decide), hsp]
   obtain rd₃ : s₃.rd = s.rd := g.rd.trans rd₂
   obtain wr₃ : s₃.wr = s.wr := g.wr.trans wr₂
@@ -322,7 +322,7 @@ theorem initF_wp (v : GcmImpl) (fk : KeyFree v.key.fn.code) (fc : Proof.Aes.X86_
   obtain ⟨s₄, run₄, hm₄, hdi₄, hsi₄, hdx₄, hcx₄, h8₄, h9₄, hg₄, hrd₄, hwr₄⟩ : ∃ s₄, runBlock isa
       ([.alu32 .xor .rax (.reg .rax), .store (at_ .r13 240) .rax, .store (at_ .r13 248) .rax,
         .store (at_ .r15 tO) .rax, .store (at_ .r15 (tO + 8)) .rax, .mov .rdi (.reg .r13),
-        .mov .rsi (.reg .rbx)] ++ ptr .rdx .r15 tO ++ ptr .rcx .r13 240 ++ [.mov32 .r8 (imm 1)] ++
+        .mov .rsi (.reg .r12)] ++ ptr .rdx .r15 tO ++ ptr .rcx .r13 240 ++ [.mov32 .r8 (imm 1)] ++
         ptr .r9 .r15 scrO) s₃ = some s₄ ∧
       s₄.mem = (((s₃.mem.writeW (Ctx + BitVec.ofNat 64 240) (0 : BitVec 64)).writeW
         (Ctx + BitVec.ofNat 64 240 + BitVec.ofNat 64 8) (0 : BitVec 64)).writeW (W + BitVec.ofNat 64 96)

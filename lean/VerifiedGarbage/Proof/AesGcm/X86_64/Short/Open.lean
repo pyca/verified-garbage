@@ -1008,9 +1008,9 @@ theorem openChk_ok (hF : ShortFacts) {gh : Prog isa} {tm : Mem → Mem} {k : Nat
   obtain hTa₅ : s₅.mem.readW (SP + BitVec.ofNat 64 24) 64 = Tp := by
     rw [S₅.frame.readW (r := ⟨SP + BitVec.ofNat 64 24, 8⟩) (Region.contains_self _ _) (OutWDS.frame3 oA) (by decide), hTa]
   have htl₅ := S₅.r224
-  obtain ⟨s₆, run₆, hbx₆, hsi₆, hg₆, hm₆, hrd₆, hwr₆⟩ : ∃ s₆, runBlock isa [.mov .rbx (.mem (at_ .r15 tlO)),
-      .mov .rsi (.mem (at_ .rsp 24))] s₅ = some s₆ ∧ s₆.gpr .rbx = BitVec.ofNat 64 t ∧ s₆.gpr .rsi = Tp ∧
-      (∀ r, r ≠ .rbx → r ≠ .rsi → s₆.gpr r = s₅.gpr r) ∧ s₆.mem = s₅.mem ∧ s₆.rd = s₅.rd ∧ s₆.wr = s₅.wr := by
+  obtain ⟨s₆, run₆, hbx₆, hsi₆, hg₆, hm₆, hrd₆, hwr₆⟩ : ∃ s₆, runBlock isa [.mov .r8 (.mem (at_ .r15 tlO)),
+      .mov .rsi (.mem (at_ .rsp 24))] s₅ = some s₆ ∧ s₆.gpr .r8 = BitVec.ofNat 64 t ∧ s₆.gpr .rsi = Tp ∧
+      (∀ r, r ≠ .r8 → r ≠ .rsi → s₆.gpr r = s₅.gpr r) ∧ s₆.mem = s₅.mem ∧ s₆.rd = s₅.rd ∧ s₆.wr = s₅.wr := by
     refine ⟨_, by xrun [S₅.env.r15, S₅.env.rsp, q₁, q₂], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, htl₅]
     · simp [gpr_setReg, hTa₅]

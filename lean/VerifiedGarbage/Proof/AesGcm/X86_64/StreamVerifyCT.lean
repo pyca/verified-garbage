@@ -50,7 +50,7 @@ include G L
 
 /-- What `verify` has before checking a received tag of length `t` at `Tp`. -/
 def VerT (R : Nat) (aL tL : BitVec 64) (t : Nat) (Tp : Addr) (s : State) : Prop :=
-  VerS Ctx St W SP R aL tL (BitVec.ofNat 64 t) N s ∧ s.gpr .rbx = BitVec.ofNat 64 t ∧ s.gpr .rsi = Tp ∧
+  VerS Ctx St W SP R aL tL (BitVec.ofNat 64 t) N s ∧ s.gpr .r8 = BitVec.ofNat 64 t ∧ s.gpr .rsi = Tp ∧
     Covers [⟨Tp, t⟩] (s.rd ++ s.wr)
 
 omit G L in
@@ -67,11 +67,11 @@ theorem verifyCheck_rel (hN : 272 ≤ N) (T : TagCall v N) {R t : Nat} (h1 : 1 �
     (dTW : (⟨Tp, t⟩ : Region).Disjoint ⟨W, N⟩) :
     RelCT isa (fun s₁ s₂ => VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) (N := N) R aL tL t Tp s₁ ∧
         VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) (N := N) R aL tL t Tp s₂)
-      (.seq recv (.seq (finTag v.callees 0) (.seq (.block [.mov .rbx (.mem (at_ .r15 tlO))]) (cmp 0))))
+      (.seq (recv .r8) (.seq (finTag v.callees 0) (.seq (.block [.mov .r8 (.mem (at_ .r15 tlO))]) (cmp 0 .r8))))
       fun _ _ => True := by
   -- `recv` keeps the lengths.
   have hR : ∀ s, VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) (N := N) R aL tL t Tp s →
-      WP isa recv s (VerS Ctx St W SP R aL tL (BitVec.ofNat 64 t) N) := fun s ⟨⟨h, ht⟩, hbx, hsi, hTr⟩ =>
+      WP isa (recv .r8) s (VerS Ctx St W SP R aL tL (BitVec.ofNat 64 t) N) := fun s ⟨⟨h, ht⟩, hbx, hsi, hTr⟩ =>
     WP.mono (recv_ok h.1 hbx h1 h16 hsi hTr (dTW.sub_right (Lay.wSub (Lay.leN hN))) (Lay.leN hN) L.nlt) fun s' ⟨he', _, f, _⟩ => by
       have d : ∀ d, 176 ≤ d → d + 8 ≤ 256 → ∀ r ∈ [(⟨W + BitVec.ofNat 64 256, 16⟩ : Region)],
           (⟨W + BitVec.ofNat 64 d, 8⟩ : Region).Disjoint r := fun d h₁ h₂ r hr => by
@@ -81,7 +81,7 @@ theorem verifyCheck_rel (hN : 272 ≤ N) (T : TagCall v N) {R t : Nat} (h1 : 1 �
         by rw [f.readW (r := ⟨_, 8⟩) (Region.contains_self _ _) (d 192 (by decide) (by decide)) (by decide), h.2.2.2]⟩,
         by rw [f.readW (r := ⟨_, 8⟩) (Region.contains_self _ _) (d 224 (by decide) (by decide)) (by decide), ht]⟩
   have a := rel_wp (rel_taint (P := fun s₁ s₂ => VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) (N := N) R aL tL t Tp s₁ ∧
-      VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) (N := N) R aL tL t Tp s₂) ([.rbx, .rsi] ++ [.r13, .r14, .r15, .rsp])
+      VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) (N := N) R aL tL t Tp s₂) ([.r8, .rsi] ++ [.r13, .r14, .r15, .rsp])
       (fun _ _ h => EnvAgree.regs ⟨h.1.1.1.1, h.2.1.1.1, fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
@@ -108,11 +108,11 @@ theorem verifyCheck_rel (hN : 272 ≤ N) (T : TagCall v N) {R t : Nat} (h1 : 1 �
     (fun _ _ h => h.2) hT hT
   -- The tag length, and the comparison.
   have hL : ∀ s, (Env Ctx St W SP s N ∧ s.mem.readW (W + BitVec.ofNat 64 224) 64 = BitVec.ofNat 64 t) →
-      WP isa (.block [.mov .rbx (.mem (at_ .r15 tlO))]) s fun s' => Env Ctx St W SP s' N ∧
-        s'.gpr .rbx = BitVec.ofNat 64 t := fun s ⟨he, ht⟩ => by
+      WP isa (.block [.mov .r8 (.mem (at_ .r15 tlO))]) s fun s' => Env Ctx St W SP s' N ∧
+        s'.gpr .r8 = BitVec.ofNat 64 t := fun s ⟨he, ht⟩ => by
     have r₁ := he.perm.wR (show 224 + 8 ≤ N from (Lay.leN hN)) L.nlt
-    obtain ⟨s₁, run₁, hbx, hg, hrd, hwr⟩ : ∃ s₁, runBlock isa [.mov .rbx (.mem (at_ .r15 tlO))] s = some s₁ ∧
-        s₁.gpr .rbx = BitVec.ofNat 64 t ∧ (∀ r, r ≠ .rbx → s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
+    obtain ⟨s₁, run₁, hbx, hg, hrd, hwr⟩ : ∃ s₁, runBlock isa [.mov .r8 (.mem (at_ .r15 tlO))] s = some s₁ ∧
+        s₁.gpr .r8 = BitVec.ofNat 64 t ∧ (∀ r, r ≠ .r8 → s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
       refine ⟨_, by xrun [he.r15, r₁], ?_, ?_, ?_, ?_⟩
       · simp [gpr_setReg, ht]
       · intro r a; simp [gpr_setReg, a]
@@ -124,8 +124,8 @@ theorem verifyCheck_rel (hN : 272 ≤ N) (T : TagCall v N) {R t : Nat} (h1 : 1 �
       s₁.mem.readW (W + BitVec.ofNat 64 224) 64 = BitVec.ofNat 64 t) ∧ (Env Ctx St W SP s₂ N ∧
       s₂.mem.readW (W + BitVec.ofNat 64 224) 64 = BitVec.ofNat 64 t)) [.r13, .r14, .r15, .rsp]
       (fun _ _ h => env_agree h.2.1.1 h.2.2.1) ⟨_, by taint_decide⟩) (fun _ _ h => h.2) hL hL
-  have d := rel_taint (P := fun s₁ s₂ => True ∧ (Env Ctx St W SP s₁ N ∧ s₁.gpr .rbx = BitVec.ofNat 64 t) ∧
-      (Env Ctx St W SP s₂ N ∧ s₂.gpr .rbx = BitVec.ofNat 64 t)) (c := cmp 0) ([.rbx] ++ [.r13, .r14, .r15, .rsp])
+  have d := rel_taint (P := fun s₁ s₂ => True ∧ (Env Ctx St W SP s₁ N ∧ s₁.gpr .r8 = BitVec.ofNat 64 t) ∧
+      (Env Ctx St W SP s₂ N ∧ s₂.gpr .r8 = BitVec.ofNat 64 t)) (c := cmp 0 .r8) ([.r8] ++ [.r13, .r14, .r15, .rsp])
     (fun _ _ h => EnvAgree.regs ⟨h.2.1.1, h.2.2.1, fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [h.2.1.2, h.2.2.2]⟩) ⟨_, by taint_decide⟩
   exact RelCT.seq a (RelCT.seq b (RelCT.seq c d))
@@ -144,7 +144,7 @@ theorem streamVerify_rel (v : GcmImpl) {N gs : Nat} [G : GhFits v N gs] (T : Tag
       s₀'.mem.readW (s₀'.gpr .rsp + BitVec.ofNat 64 16) 64 := q₉
   -- What the entry leaves in each run.
   let I : State → State → Prop := fun s₀ s => VerS (s₀.gpr .rdi) (s₀.gpr .rdx) (stackArg s₀ 1) (s₀.gpr .rsp)
-      (s₀.gpr .rsi).toNat (s₀.gpr .rcx) (s₀.gpr .r8) (stackArg s₀ 0) N s ∧ s.gpr .rbx = stackArg s₀ 0 ∧
+      (s₀.gpr .rsi).toNat (s₀.gpr .rcx) (s₀.gpr .r8) (stackArg s₀ 0) N s ∧ s.gpr .r8 = stackArg s₀ 0 ∧
     s.gpr .rsi = s₀.gpr .r9 ∧ Covers [⟨s₀.gpr .r9, (stackArg s₀ 0).toNat⟩] (s.rd ++ s.wr)
   have hE : ∀ {s : State}, Lay (s.gpr .rdi) (s.gpr .rdx) (stackArg s 1) (s.gpr .rsp) N →
       Perm (s.gpr .rdi) (s.gpr .rdx) (stackArg s 1) s N →
@@ -153,7 +153,7 @@ theorem streamVerify_rel (v : GcmImpl) {N gs : Nat} [G : GhFits v N gs] (T : Tag
       (⟨s.gpr .rsp + BitVec.ofNat 64 8, 8⟩ : Region).Disjoint ⟨stackArg s 1, N⟩ →
       Covers [⟨s.gpr .r9, (stackArg s 0).toNat⟩] (s.rd ++ s.wr) →
       ((s.gpr .rsi).toNat = 10 ∨ (s.gpr .rsi).toNat = 12 ∨ (s.gpr .rsi).toNat = 14) →
-      WP isa (.block (finEntry 16 ++ ([.mov .rbx (.mem (at_ .rsp 8)), .store (at_ .r15 tlO) .rbx,
+      WP isa (.block (finEntry 16 ++ ([.mov .r8 (.mem (at_ .rsp 8)), .store (at_ .r15 tlO) .r8,
         .mov .rsi (.reg .r9)] : List Instr))) s (I s) := fun L hperm ha hta dA hTr hR =>
     WP.mono (verifyEntry_ok L hN rfl rfl rfl rfl ha hta dA hperm hR) fun _ e =>
       ⟨⟨⟨e.env, e.rounds, e.alen, e.tlen⟩, e.tl⟩, e.rbx, e.rsi, by rw [e.rd, e.wr]; exact hTr⟩
@@ -188,7 +188,7 @@ theorem streamVerify_rel (v : GcmImpl) {N gs : Nat} [G : GhFits v N gs] (T : Tag
   have a := rel_wp (rel_regs (P := fun s₁ s₂ => True ∧
       VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) (N := N) R (s₀.gpr .rcx) (s₀.gpr .r8) t Tp s₁ ∧
       VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) (N := N) R (s₀.gpr .rcx) (s₀.gpr .r8) t Tp s₂)
-      ([.rbx] ++ [.r13, .r14, .r15, .rsp]) [] true (fun _ _ h => EnvAgree.regs ⟨h.2.1.1.1.1, h.2.2.1.1.1,
+      ([.r8] ++ [.r13, .r14, .r15, .rsp]) [] true (fun _ _ h => EnvAgree.regs ⟨h.2.1.1.1.1, h.2.2.1.1.1,
         fun r hr => by simp only [List.mem_singleton] at hr; subst hr; rw [h.2.1.2.1, h.2.2.2.1]⟩) ⟨_, by taint_decide⟩)
     (fun _ _ h => h.2) hK hK
   refine RelCT.seq a (rel_ite_e (fun _ _ h => (h.1.2 rfl).2.1) ?_ ?_)
@@ -203,7 +203,7 @@ theorem streamVerify_rel (v : GcmImpl) {N gs : Nat} [G : GhFits v N gs] (T : Tag
       simp only [Spec.Gcm.tagLenOk, Bool.and_eq_true, decide_eq_true_eq] at hok
       omega_using [hok]
     have hc : ∀ s, VerT (Ctx := Ctx) (St := St) (W := W) (SP := SP) (N := N) R (s₀.gpr .rcx) (s₀.gpr .r8) t Tp s →
-        WP isa (.seq recv (.seq (finTag v.callees 0) (.seq (.block [.mov .rbx (.mem (at_ .r15 tlO))]) (cmp 0)))) s
+        WP isa (.seq (recv .r8) (.seq (finTag v.callees 0) (.seq (.block [.mov .r8 (.mem (at_ .r15 tlO))]) (cmp 0 .r8)))) s
           (Env Ctx St W SP · N) := fun s ⟨⟨h, hm⟩, hbx, hsi, hTr⟩ =>
       WP.mono (verifyCheck_ok v L hN T h.1 h.2.1 h.2.2.1 h.2.2.2 hm hbx hb.1 hb.2 hsi hTr dTW
         (x := List.replicate ((if s₀.gpr .r8 = 0 then (s₀.gpr .rcx).toNat else (s₀.gpr .r8).toNat) % 16) 0)

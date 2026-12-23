@@ -282,7 +282,7 @@ open VG.Proof.Gcm (Ctr xorKs)
 open VG.Spec.Aes (bytesAt)
 variable {M : CtxMode} {s t u z : State} {pre i : Nat}
 abbrev runFragment (v : GcmImpl) (c : Proof.Aes.X86_64.Ctr32ToImpl) : Prog isa :=
-  .ite .e (.block []) (.seq suffix (.seq (whole ⟨c.callee.name,c.callee.code⟩) (cryptTailG v.callees true)))
+  .ite .e (.block []) (.seq suffix (.seq (whole ⟨c.callee.name,c.callee.code⟩) (cryptTailG v.callees true pieceSrcO)))
 abbrev iteration (v : GcmImpl) (c : Proof.Aes.X86_64.Ctr32ToImpl) : Prog isa :=
   .seq (.block loadPiece) (.seq (runFragment v c) (.block advance))
 abbrev CipherOut (s : State) (pre i : Nat) (u z : State) :=
@@ -300,11 +300,12 @@ theorem runFragment_ok (v : GcmImpl) (c : Proof.Aes.X86_64.Ctr32ToImpl) (h : Lay
     exact piece_ok v c (h.oneCtx M.ge).lay p off (by omega) ctr
 
 private theorem ctrSlot (h : Layout M s) (g : Geometry s pre i) (a : CipherOut s pre i u z)
-    (d : Nat) (lo : 224≤d) (hi : d+8≤272) :
+    (d : Nat) (lo : 224≤d) (hi : d+8≤272) (ne : d+8≤232 ∨ 240≤d) :
     z.mem.readW (W s+BitVec.ofNat 64 d) 64=u.mem.readW (W s+BitVec.ofNat 64 d) 64 := by
   apply a.frame.readW (Region.contains_self _ _) _ (by decide)
   intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl|rfl|rfl|rfl
+  rcases hr with rfl|rfl|rfl|rfl|rfl
+  · exact Offset.disjoint _ ne (by omega) (by decide)
   · exact (h.d_w.symm.sub_left (Lay.wSub (by omega))).sub_right (Offset.sub_base _ g.total)
   · rw [show W s+16#64+48#64=W s+64#64 from BitVec.add_assoc ..]
     exact Offset.disjoint _ (.inr (by omega)) (by omega) (by decide)
@@ -331,12 +332,15 @@ theorem iteration_ok (v : GcmImpl) (c : Proof.Aes.X86_64.Ctr32ToImpl) (h : Layou
   have lift (m m' : Mem) (f : Frame [⟨W s+224#64,48⟩] m m') :
       Frame (iterFrame s pre i) m m' := f.sub fun r hr => ⟨r,List.mem_cons.mpr (.inl (List.mem_singleton.mp hr)),fun _ hx => hx⟩
   have frameU := a.frame.trans ((lift _ _ f₁).sub (iter_sub g))
-  have frameZ := (lift _ _ f₁).trans (out.frame.sub (fun r hr => ⟨r,List.mem_cons_of_mem _ hr,fun _ hx => hx⟩))
+  have frameZ := (lift _ _ f₁).trans (out.frame.sub (fun r hr => by
+    rcases List.mem_cons.mp hr with rfl|hr
+    · exact ⟨_,List.mem_cons_self ..,Offset.sub _ (by decide) (by decide)⟩
+    · exact ⟨r,List.mem_cons_of_mem _ hr,fun _ hx => hx⟩))
   have slots := loadedMem_slots t.mem (W s) (dp s i) ((consumed s pre i-pre)+sz s pre i)
   rw [←d.mem] at slots
   obtain ⟨desc,skipAt,span,num⟩ := slots
-  have load (d : Nat) (lo : 224≤d) (hi : d+8≤272) := ctrSlot h g out d lo hi
-  have numZ := (load 224 (by decide) (by decide)).trans (num.trans a.num)
+  have load (d : Nat) (lo : 224≤d) (hi : d+8≤272) (ne : d+8≤232 ∨ 240≤d) := ctrSlot h g out d lo hi ne
+  have numZ := (load 224 (by decide) (by decide) (by decide)).trans (num.trans a.num)
   have hw := out.env.perm.wW (show 224+8≤2560 by decide)
   refine (advance_ok out.env.r15 hw numZ (by omega) (by omega)).mono fun r b => ?_
   have same (d : Nat) (lo : 232≤d) (hi : d+8≤272) :
@@ -350,12 +354,12 @@ theorem iteration_ok (v : GcmImpl) (c : Proof.Aes.X86_64.Ctr32ToImpl) (h : Layou
   have step : StepResult s t pre i r := by
     refine ⟨out.env.keep b.kept b.rd b.wr,b.rd.trans (rd.trans d.rd),b.wr.trans (wr.trans d.wr),f,
       ?_,?_,?_,?_,?_,?_⟩
-    · rw [same 256 (by decide) (by decide),load 256 (by decide) (by decide),desc,dp,dp,add_ofNat_assoc]
+    · rw [same 256 (by decide) (by decide),load 256 (by decide) (by decide) (by decide),desc,dp,dp,add_ofNat_assoc]
       congr 2
     · rw [b.mem]; change (z.mem.writeW _ _).readW _ 64=_
       rw [Mem.readW_writeW_self64]; congr 1
-    · rw [same 240 (by decide) (by decide),load 240 (by decide) (by decide),span]; congr 1; omega
-    · rw [same 264 (by decide) (by decide),load 264 (by decide) (by decide),skipAt]
+    · rw [same 240 (by decide) (by decide),load 240 (by decide) (by decide) (by decide),span]; congr 1; omega
+    · rw [same 264 (by decide) (by decide),load 264 (by decide) (by decide) (by decide),skipAt]
     · have ctr := out.ctr
       rw [cip] at ctr
       apply ctr.congr

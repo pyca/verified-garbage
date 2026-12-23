@@ -76,8 +76,9 @@ theorem finCallsFrom_ok (v : GcmImpl) {M : CtxMode} {Ctx W SP S D : Addr} (L : L
     (habs : Absorbed s.mem (yA W) (W+16#64+32#64) H (a++zeros (padLen a.length)))
     (crypt : RoundsAt s₃.mem W R → s₃.mem.readW (W+208#64) 64=BitVec.ofNat 64 (n-16*(n/16)) →
       DataW Ctx (W+16#64) W SP s₃ (D+BitVec.ofNat 64 (16*(n/16))) (n-16*(n/16)) →
-      WP isa cipher s₃ fun t => CrOutQ Ctx (W+16#64) W SP R icb (16*(n/16)) (D+BitVec.ofNat 64 (16*(n/16)))
-        (n-16*(n/16)) s₃.mem (S+BitVec.ofNat 64 (16*(n/16))) 0 t ∧ t.rd=s₃.rd ∧ t.wr=s₃.wr) :
+      WP isa cipher s₃ fun t => ∃ sv : BitVec 64, CrOutQ Ctx (W+16#64) W SP R icb (16*(n/16)) (D+BitVec.ofNat 64 (16*(n/16)))
+        (n-16*(n/16)) (s₃.mem.writeW (W+BitVec.ofNat 64 216) sv) (S+BitVec.ofNat 64 (16*(n/16))) 0 t ∧
+        t.rd=s₃.rd ∧ t.wr=s₃.wr) :
     WP isa (.seq cipher (oneTag v.callees 0)) s₃ fun t =>
       Env Ctx (W+16#64) W SP t ∧ t.rd=s.rd ∧ t.wr=s.wr ∧ Frame (oneFrameB W D SP n) s.mem t.mem ∧
       bytesAt t.mem D n=xorKs (ciphOf s.mem Ctx R) icb 0 (bytesAt s.mem S n) ∧
@@ -99,23 +100,43 @@ theorem finCallsFrom_ok (v : GcmImpl) {M : CtxMode} {Ctx W SP S D : Addr} (L : L
   have hal₃ : s₃.mem.readW (W + BitVec.ofNat 64 184) 64 = BitVec.ofNat 64 al := by
     rw [f₃.readW (r := ⟨W + BitVec.ofNat 64 184, 8⟩) (Region.contains_self _ _)
       (kept_oneFrameB L hD h.t_w (.inl ⟨by decide, by decide⟩)) (by decide), hal]
-  refine WP.seq (WP.mono (crypt hR₃ hlen₃ hdw) fun s₄ ⟨co, rd₄, wr₄⟩ => ?_)
-  have out₄ := co.out ct₃
-  simp only [Nat.sub_zero, show bytesAt s₃.mem (D+BitVec.ofNat 64 (16*(n/16))) 0 = [] from rfl, List.nil_append] at out₄
-  have g₄ := crFrame_one co.frame
+  refine WP.seq (WP.mono (crypt hR₃ hlen₃ hdw) fun s₄ ⟨sv, co, rd₄, wr₄⟩ => ?_)
+  -- The tail's source, kept at `W + 216` across its counter call.
+  generalize hm : s₃.mem.writeW (W+BitVec.ofNat 64 216) sv = m at co
+  have fm : Frame [⟨W+BitVec.ofNat 64 216,8⟩] s₃.mem m := by
+    rw [← hm]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) sv (Region.contains_self _ _)
+  have away : ∀ {p : Addr} {k : Nat}, (⟨p,k⟩ : Region).Disjoint ⟨W+BitVec.ofNat 64 216,8⟩ →
+      ∀ r ∈ [(⟨W+BitVec.ofNat 64 216,8⟩ : Region)], (⟨p,k⟩ : Region).Disjoint r :=
+    fun h r hr => by rw [List.mem_singleton.mp hr]; exact h
+  have stA : ∀ {d k : Nat}, d + k ≤ 80 →
+      (⟨W+16#64+BitVec.ofNat 64 d,k⟩ : Region).Disjoint ⟨W+BitVec.ofNat 64 216,8⟩ :=
+    fun h => L.st_w h (.inr ⟨by decide, by decide⟩)
+  have cm : ciphOf m Ctx R = ciphOf s₃.mem Ctx R :=
+    ciph_frame fm (away (L.cw'.sub_right (Lay.wSub (by decide)))) hR
+  have ctm : VG.Proof.Gcm.Ctr m (cbA W) (W+16#64+BitVec.ofNat 64 64) (ciphOf m Ctx R) icb (16*(n/16)) := by
+    rw [cm]; exact ct₃.congr (blockAt_frame fm (away (stA (by decide)))) (blockAt_frame fm (away (stA (by decide))))
+  have out₄ := co.out ctm
+  simp only [Nat.sub_zero, show bytesAt m (D+BitVec.ofNat 64 (16*(n/16))) 0 = [] from rfl, List.nil_append] at out₄
+  rw [cm, bytesAt_frame fm (away ((sw.sub_left (Offset.sub_base S (by omega_using []))).sub_right
+    (Lay.wSub (by decide)))) (by omega_using [hlt])] at out₄
+  have g₄ : Frame (oneFrame W (D+BitVec.ofNat 64 (16*(n/16))) SP (n-16*(n/16))) s₃.mem s₄.mem :=
+    (fm.mono fun _ h => by rw [List.mem_singleton.mp h]; simp).trans (crFrame_one co.frame)
   have hDW' := hdw.ok.w
   have kp : ∀ d, (128 ≤ d ∧ d + 8 ≤ 216) ∨ (224 ≤ d ∧ d + 8 ≤ 240) →
       s₄.mem.readW (W + BitVec.ofNat 64 d) 64 = s₃.mem.readW (W + BitVec.ofNat 64 d) 64 :=
     fun d hd => g₄.readW (r := ⟨W + BitVec.ofNat 64 d, 8⟩) (Region.contains_self _ _) (kept_oneFrame L hDW' hd)
       (by decide)
   have hH₄ : blockAt s₄.mem (Ctx + BitVec.ofNat 64 240) = H := by
-    rw [blockAt_frame co.frame (fun r hr => (ctx_crFrame L hdw r hr).sub_left (Lay.ctxSub (by decide))), hH₃]
+    rw [blockAt_frame co.frame (fun r hr => (ctx_crFrame L hdw r hr).sub_left (Lay.ctxSub (by decide))),
+      blockAt_frame fm (away ((L.cw'.sub_left (Lay.ctxSub (by decide))).sub_right (Lay.wSub (by decide)))), hH₃]
   have abs₄ : Absorbed s₄.mem (yA W) (W + BitVec.ofNat 64 16 + BitVec.ofNat 64 32) H
       (a ++ zeros (padLen a.length) ++ bytesAt s₃.mem D (16 * (n / 16))) := by
     have hl := Nat.mod_lt (a ++ zeros (padLen a.length) ++ bytesAt s₃.mem D (16 * (n / 16))).length
       (show 16 > 0 by decide)
-    exact ab₃.congr (blockAt_frame co.frame (st_crFrame L hdw.ok (d := 16) (k := 16) (by decide)))
-      (bytesAt_frame co.frame (st_crFrame L hdw.ok (d := 32) (by omega_using [])) (by omega_using []))
+    exact ab₃.congr ((blockAt_frame co.frame (st_crFrame L hdw.ok (d := 16) (k := 16) (by decide))).trans
+        (blockAt_frame fm (away (stA (by decide)))))
+      ((bytesAt_frame co.frame (st_crFrame L hdw.ok (d := 32) (by omega_using [])) (by omega_using [])).trans
+        (bytesAt_frame fm (away (stA (by omega_using []))) (by omega_using [])))
   have hX : (a ++ zeros (padLen a.length) ++ bytesAt s₃.mem D (16 * (n / 16))).length % 16 = 0 := by
     rw [List.length_append, length_bytesAt]; omega_using [hxa]
   refine WP.mono (oneTag_ok v L (o := 0) (al := al) (.inl rfl) hX co.env hH₄ co.rounds
@@ -139,10 +160,13 @@ theorem finCallsFrom_ok (v : GcmImpl) {M : CtxMode} {Ctx W SP S D : Addr} (L : L
     · exact h.data.ok.stk.symm
   have hd₅ : bytesAt s₅.mem D n = bytesAt s₄.mem D n := bytesAt_frame f₅ dDw (by omega_using [hlt])
   have hp₄ : bytesAt s₄.mem D (16 * (n / 16)) = bytesAt s₃.mem D (16 * (n / 16)) :=
-    bytesAt_frame co.frame (pre_crFrame (h.data.ok.of_eq rd₃ wr₃) (by omega_using [])) (by omega_using [hlt])
-  have hc₄ : ciphOf s₄.mem Ctx R = ciphOf s.mem Ctx R := by rw [ciph_frame co.frame (ctx_crFrame L hdw) hR, hc₃]
+    (bytesAt_frame co.frame (pre_crFrame (h.data.ok.of_eq rd₃ wr₃) (by omega_using [])) (by omega_using [hlt])).trans
+      (bytesAt_frame fm (away ((hD.sub_left (Region.sub_prefix (by omega_using []))).sub_right
+        (Lay.wSub (by decide)))) (by omega_using [hlt]))
+  have hc₄ : ciphOf s₄.mem Ctx R = ciphOf s.mem Ctx R := by rw [ciph_frame co.frame (ctx_crFrame L hdw) hR, cm, hc₃]
   have hJ₄ : blockAt s₄.mem (W + BitVec.ofNat 64 16) = blockAt s.mem (W + BitVec.ofNat 64 16) := by
-    rw [← hJ₃]; simpa using blockAt_frame co.frame (st_crFrame L hdw.ok (d := 0) (k := 16) (by decide))
+    rw [← hJ₃, ← blockAt_frame fm (away (Offset.disjoint W (.inl (by decide)) (by decide) (by decide)))]
+    simpa using blockAt_frame co.frame (st_crFrame L hdw.ok (d := 0) (k := 16) (by decide))
   have splitS : bytesAt s.mem S n = bytesAt s.mem S (16*(n/16)) ++ bytesAt s.mem (S+BitVec.ofNat 64 (16*(n/16))) (n-16*(n/16)) := by
     rw [← bytesAt_add, Nat.add_sub_cancel' (by omega_using [])]
   have hC : bytesAt s₅.mem D n = xorKs (ciphOf s.mem Ctx R) icb 0 (bytesAt s.mem S n) := by

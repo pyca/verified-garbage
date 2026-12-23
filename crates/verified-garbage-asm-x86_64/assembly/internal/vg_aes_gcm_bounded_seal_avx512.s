@@ -31,8 +31,8 @@ vg_aes_gcm_bounded_seal_avx512:
 	mov QWORD PTR [r15+288], r8
 	sub r8, rax
 	mov QWORD PTR [r15+296], r8
-	mov rbp, r10
-	mov r12, r11
+	mov r12, r10
+	mov rbx, rdi
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm0, XMMWORD PTR [rax]
 	lea rax, {VG_GCM_CONSTS}
@@ -160,8 +160,9 @@ vg_aes_gcm_bounded_seal_avx512:
 	mov rdx, r15
 	add rdx, 1040
 	mov rcx, QWORD PTR [r15+208]
-	mov r11, rcx
-	mov rcx, rbp
+	mov rax, rcx
+	mov rcx, r12
+	mov r12, rax
 	xor r10d, r10d
 	mov r8, rcx
 	shr r8, 4
@@ -222,13 +223,14 @@ vg_aes_gcm_bounded_seal_avx512:
 	jne 214b
 29:
 27:
-	mov rcx, r11
-	sub rcx, rbp
+	mov rax, rcx
+	mov rcx, r12
+	sub rcx, rax
 	je 215f
-	mov rbx, r12
-	add rsi, rbp
-	add rdx, rbp
-	add rdi, rbp
+	mov rbx, r11
+	add rsi, rax
+	add rdx, rax
+	add rdi, rax
 	xor r10d, r10d
 	mov r8, rcx
 	shr r8, 4

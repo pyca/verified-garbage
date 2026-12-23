@@ -35,8 +35,8 @@ structure DescriptorInput (W P Q D : Addr) (n skip pos : Nat) (s : State) : Prop
   rn : InRegions (s.rd++s.wr) (P+8#64) 8
 
 structure Loaded (W P Q D : Addr) (n skip pos : Nat) (s t : State) : Prop where
-  src : t.gpr .rbx=Q+BitVec.ofNat 64 skip
-  left : t.gpr .rbp=BitVec.ofNat 64 (n-skip)
+  src : t.gpr .r8=Q+BitVec.ofNat 64 skip
+  left : t.gpr .rbx=BitVec.ofNat 64 (n-skip)
   dst : t.gpr .r12=D+BitVec.ofNat 64 pos
   off : t.gpr .rsi=BitVec.ofNat 64 (pos%16)
   zero : t.zf=some (decide (n-skip=0))

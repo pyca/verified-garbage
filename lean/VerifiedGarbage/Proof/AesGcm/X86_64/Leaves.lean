@@ -1349,7 +1349,7 @@ private theorem sp_general (v : GcmImpl) (ctr : Fn) (f : Option Fn)
   have a := seal_spSafe v
   simp only [Impl.AesGcm.X86_64.«seal»,Code.all,Bool.and_eq_true] at a
   obtain ⟨_,aa,_,_,⟨tg,_⟩,_⟩ := a
-  have tail : (Impl.AesGcm.X86_64.cryptTailG v.callees true).all (fun i => !isa.writesSp i)=true := by
+  have tail : (Impl.AesGcm.X86_64.cryptTailG v.callees true Impl.AesGcm.X86_64.DirectGather.pieceSrcO).all (fun i => !isa.writesSp i)=true := by
     simp only [Impl.AesGcm.X86_64.cryptTailG,Code.all,GcmImpl.callees,v.ctr.spSafe]
     decide +kernel
   cases f with
@@ -1712,7 +1712,7 @@ theorem vectorSide (wide : Bool) :
   cases wide <;> lit_decide
 
 private theorem spParts (v : GcmImpl) :
-    Sp (Impl.AesGcm.X86_64.oneAad v.callees) ∧ Sp (Impl.AesGcm.X86_64.cryptTailG v.callees true) ∧
+    Sp (Impl.AesGcm.X86_64.oneAad v.callees) ∧ Sp (Impl.AesGcm.X86_64.cryptTailG v.callees true Impl.AesGcm.X86_64.auxO) ∧
     Sp (Impl.AesGcm.X86_64.oneTag v.callees 0) := by
   have a := seal_spSafe v
   simp only [Impl.AesGcm.X86_64.«seal»,Code.all,Bool.and_eq_true] at a
@@ -1878,8 +1878,8 @@ private theorem masksFill {k : Nat} {c : Callees} {ctr enc : Fn} (hs : CalleesSi
   refine Fill.seq (.seq nonce (.seq (.block _) (pad 16))) (.seq (.block _) (.ite _ batch
     (.seq (.seq (.block _) (.ite _ (.block _) (.seq kernel (.block _)))) ?_)))
   have masks : Fill k allowance (finishMasks stub5 (fnStub "aes")) (finishMasks c enc) :=
-    .seq (.block _) (.seq (.seq (.block _) (.hole _ _ aes)) (.seq (.refl _)
-    (.seq (.block _) (.seq (pad 16) (.seq (.block _) (.seq (len 16) (.block _)))))))
+    .seq (.block _) (.seq (.seq (.block _) (.hole _ _ aes)) (.seq (.block _) (.seq (.refl _)
+    (.seq (.block _) (.seq (pad 16) (.seq (.block _) (.seq (len 16) (.block _))))))))
   have one : Fill k allowance (alignedTag stub5 (fnStub "aes")) (alignedTag c enc) :=
     .seq (.block _) (.seq (len 16) (.seq (.seq (.block _) (.hole _ _ aes)) (.block _)))
   exact .seq (.block _) (.ite _ one masks)

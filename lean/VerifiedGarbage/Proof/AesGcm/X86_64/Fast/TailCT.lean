@@ -513,7 +513,7 @@ an `H'` at `ctx + 272` that multiplies as `H` (`IsH1`): what `oneAad`
 leaves (`OneAad`). -/
 theorem fastAad_ok {Np A : Addr} {al : Nat} {H : Block} {s : State}
     (he : Env Ctx (W + BitVec.ofNat 64 16) W SP s) (hH : blockAt s.mem (Ctx + BitVec.ofNat 64 240) = H)
-    (h12 : s.gpr .r12 = Np) (hbp : s.gpr .rbp = BitVec.ofNat 64 12)
+    (h12 : s.gpr .r12 = Np) (hbp : s.gpr .rbx = BitVec.ofNat 64 12)
     (hN : DataOk (W + BitVec.ofNat 64 16) W SP s Np 12) (hAd : DataOk (W + BitVec.ofNat 64 16) W SP s A al)
     (haad : s.mem.readW (W + BitVec.ofNat 64 232) 64 = A)
     (hal : s.mem.readW (W + BitVec.ofNat 64 184) 64 = BitVec.ofNat 64 al) (h16 : al ≤ 16)

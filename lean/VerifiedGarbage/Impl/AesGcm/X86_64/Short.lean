@@ -68,7 +68,7 @@ def tbO : Nat := 1536
 /-- Maximum number of GHASH blocks, including the final length block. -/
 abbrev blockLimit (gather : Bool) : Nat := if gather then 28 else 32
 
-/-- `rax = 1` if the short path applies (a 12-byte nonce in `rbp`, at most the configured number of
+/-- `rax = 1` if the short path applies (a 12-byte nonce in `rbx`, at most the configured number of
 blocks to hash, and some text or more than 16 bytes of additional data),
 `0` otherwise; then `test rax, rax`. The lengths are first checked to be below
 512, so that the blocks' count does not wrap. With neither text nor more
@@ -76,7 +76,7 @@ than 16 bytes of additional data, the other instances' body is faster:
 `al + 17 n` is at least 17 when there is either. Each branch falls through
 while the short path may still apply, and jumps to the end once it cannot. -/
 def condWith (gather : Bool) : Prog isa :=
-  .seq (.block [.alu32 .xor .rax (.reg .rax), .alu .cmp .rbp (imm 12)])
+  .seq (.block [.alu32 .xor .rax (.reg .rax), .alu .cmp .rbx (imm 12)])
   (.seq (.ite .ne (.block [])
       (.seq (.block [.mov .rcx (.mem (at_ .r15 alenO)), .alu .or .rcx (.mem (at_ .r15 lenO)),
           .alu .cmp .rcx (imm 512)])
@@ -411,33 +411,37 @@ def sealShort (pw : Prog isa := powers) (gh : Prog isa := ghash)
 where ghash' : Prog isa := .seq (.block lens) gh
 
 /-- Seal one or two plaintext spans from registers. The second span, when
-present, begins where the first span ends in the output and keystream. -/
+present, begins where the first span ends in the output and keystream.
+`xorText` leaves `rcx` (the first span's length) and `r12` (the whole length)
+as it found them. -/
 def boundedText : Prog isa :=
-  .seq (.block [.mov .r11 (.reg .rcx), .mov .rcx (.reg .rbp)]) (.seq (xorText true .rbx)
-    (.seq (.block [.mov .rcx (.reg .r11), .alu .sub .rcx (.reg .rbp)])
-      (.ite .e (.block []) (.seq (.block [.mov .rbx (.reg .r12), .alu .add .rsi (.reg .rbp),
-        .alu .add .rdx (.reg .rbp), .alu .add .rdi (.reg .rbp)]) (xorText true .rbx)))))
+  .seq (.block [.mov .rax (.reg .rcx), .mov .rcx (.reg .r12), .mov .r12 (.reg .rax)]) (.seq (xorText true .rbx)
+    (.seq (.block [.mov .rax (.reg .rcx), .mov .rcx (.reg .r12), .alu .sub .rcx (.reg .rax)])
+      (.ite .e (.block []) (.seq (.block [.mov .rbx (.reg .r11), .alu .add .rsi (.reg .rax),
+        .alu .add .rdx (.reg .rax), .alu .add .rdi (.reg .rax)]) (xorText true .rbx)))))
 
-/-- Common prepared bounded seal. On entry `rbx`, `r10` and `r11` hold the
-first source, its length, and the second source, respectively. After the
-12-byte nonce has been consumed, `r12` can preserve the second pointer. -/
+/-- Common prepared bounded seal. On entry `rdi`, `r10` and `r11` hold the
+first source, its length, and the second source, respectively (`rbx` still
+holds the nonce's length). After the 12-byte nonce has been consumed, `rbx`
+takes the first source and `r12` its length; nothing before the text writes
+`rbx` or `r11`. -/
 def bounded : VG.Impl.AesGcm.X86_64.Fn :=
   ⟨"vg_aes_gcm_bounded_seal_avx512", sealShort powersP ghashP boundedText
-    [.mov .rbp (.reg .r10), .mov .r12 (.reg .r11)]⟩
+    [.mov .r12 (.reg .r10), .mov .rbx (.reg .rdi)]⟩
 
 /-- The ciphertext copied to `G`, its tag at `W + uO`, compared with the
-received one (`rbx` its length, at `tlO`): `rax`, kept at `auxO`, 1 if they
+received one (`r8` its length, at `tlO`): `rax`, kept at `auxO`, 1 if they
 are equal and 0 if not, and ZF set if not. -/
 def openChk (gh : Prog isa := ghash) : Prog isa :=
   .seq copyCG
   (.seq (.block lens)
   (.seq gh
-  (.seq (.block (tagK uO ++ ([.mov .rbx (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))] : List Instr)))
-  (.seq recv
-  (.seq (cmp uO)
+  (.seq (.block (tagK uO ++ ([.mov .r8 (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))] : List Instr)))
+  (.seq (recv .r8)
+  (.seq (cmp uO .r8)
     (.block [.store (at_ .r15 auxO) .rax, .alu .test .rax (.reg .rax)]))))))
 
-/-- The short `open`, after `tagLenOk` (with `rbx` the tag's length, kept
+/-- The short `open`, after `tagLenOk` (with `r8` the tag's length, kept
 at `tlO`): the tag compared with the received one (`openChk`), and the data
 decrypted only if they are equal; `rax` as `open` returns it. -/
 def openShort (pw : Prog isa := powers) (gh : Prog isa := ghash) : Prog isa :=
@@ -559,9 +563,9 @@ def openLong : Prog isa :=
   .seq (oneAad c)
   (.seq (oneBlocks c.dec)
   (.seq (oneTag c uO)
-  (.seq (.block [.mov .rbx (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))])
-  (.seq recv
-  (.seq (cmp uO)
+  (.seq (.block [.mov .r8 (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))])
+  (.seq (recv .r8)
+  (.seq (cmp uO .r8)
   (.seq (.block [.store (at_ .r15 auxO) .rax, .alu .test .rax (.reg .rax)])
   (.seq (.ite .e (oneUndo c) (oneCrypt c))
     (.block [.mov .rax (.mem (at_ .r15 auxO))]))))))))
@@ -570,7 +574,7 @@ def openLong : Prog isa :=
 and GHASH by `gh`, or else `lng` (the other instances' body, `openLong`, by
 default). -/
 def «open» (pw : Prog isa := powers) (lng : Prog isa := openLong c) (gh : Prog isa := ghash) : Prog isa :=
-  .seq (.block (oneEntry 40 ++ ([.mov .rbx (.mem (at_ .rsp 32)), .store (at_ .r15 tlO) .rbx] : List Instr)))
+  .seq (.block (oneEntry 40 ++ ([.mov .r8 (.mem (at_ .rsp 32)), .store (at_ .r15 tlO) .r8] : List Instr)))
   (.seq tagLenOk
   (.seq (.ite .e (.block [.alu32 .xor .rax (.reg .rax)])
       (.seq cond (.ite .e lng (openShort pw gh))))

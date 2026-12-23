@@ -129,7 +129,7 @@ theorem tailArgs_rel {a : TailArgs} {H₁ H₂ : Spec.Gcm.Block} {s t : State} (
 theorem start_check : ∃ hc,(taint.check (Taint.ofRegs [.r15]) (.block tailStart) hc).isSome=true :=
   ⟨_,by taint_decide⟩
 
-theorem cmp_check : ∃ hc,(taint.check (Taint.ofRegs [.r10,.rbp]) (.block [.alu .cmp .r10 (.reg .rbp)]) hc).isSome=true :=
+theorem cmp_check : ∃ hc,(taint.check (Taint.ofRegs [.r10,.r12]) (.block [.alu .cmp .r10 (.reg .r12)]) hc).isSome=true :=
   ⟨_,by taint_decide⟩
 
 theorem second_check : ∃ hc,(taint.check (Taint.ofRegs [.r11]) (.block secondArgs) hc).isSome=true :=
@@ -207,7 +207,7 @@ theorem tails_rel {a : TailArgs} {o₁ o₂ s t : State} {H₁ H₂ : Spec.Gcm.B
     (by rintro x y ⟨hx,hy⟩; subst x; subst y; exact ⟨firstTail_ok p b,firstTail_ok q c⟩)) ?_
   let At := fun (s u : State) => SpanAt a.span1 s (a.firstLen%16) u
   let Cmp := fun (s u : State) => At s u ∧ u.zf=some (decide (a.firstLen%16=a.remaining))
-  have cmp {x u : State} (cu : TailCursors a x) (h : At x u) : WP isa (.block [.alu .cmp .r10 (.reg .rbp)]) u (Cmp x) := by
+  have cmp {x u : State} (cu : TailCursors a x) (h : At x u) : WP isa (.block [.alu .cmp .r10 (.reg .r12)]) u (Cmp x) := by
     obtain ⟨v,r,k,z⟩ := cmpSecond_ok cu h p.bounded
     exact WP.of_runBlock ⟨v,r,k,z⟩
   have test := rel_taint (P:=fun u v => True ∧ At s u ∧ At t v) _ (fun u v h r hr => by

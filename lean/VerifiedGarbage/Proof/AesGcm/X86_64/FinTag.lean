@@ -58,10 +58,10 @@ theorem finTag_ok (hN : 208 ≤ N) (T : TagCall v N) {o R : Nat} (ho : o = 0 ∨
   have r₂ := he.perm.wR (show 184 + 8 ≤ N by omega_using [hN]) L.nlt
   generalize hH : blockAt s.mem (Ctx + BitVec.ofNat 64 240) = H
   obtain ⟨s₁, run₁, hbx₁, hax₁, hzf₁, hg₁, hm₁, hrd₁, hwr₁⟩ : ∃ s₁, runBlock isa
-      [.mov .rbx (.mem (at_ .r15 tlenO)), .mov .rax (.mem (at_ .r15 alenO)), .alu .test .rbx (.reg .rbx)] s =
+      [.mov .r8 (.mem (at_ .r15 tlenO)), .mov .rax (.mem (at_ .r15 alenO)), .alu .test .r8 (.reg .r8)] s =
         some s₁ ∧
-      s₁.gpr .rbx = tL ∧ s₁.gpr .rax = aL ∧ s₁.zf = some (decide (tL.toNat = 0)) ∧
-      (∀ r, r ≠ .rbx → r ≠ .rax → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
+      s₁.gpr .r8 = tL ∧ s₁.gpr .rax = aL ∧ s₁.zf = some (decide (tL.toNat = 0)) ∧
+      (∀ r, r ≠ .r8 → r ≠ .rax → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by xrun [h15, r₁, r₂], ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, hT]
     · simp [gpr_setReg, hA]
@@ -76,12 +76,12 @@ theorem finTag_ok (hN : 208 ≤ N) (T : TagCall v N) {o R : Nat} (ho : o = 0 ∨
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide)) hrd₁ hwr₁
   -- `rbx`: the length of the buffered input, modulo 16.
-  refine WP.seq (WP.mono (Q := fun (s₂ : State) => Env Ctx St W SP s₂ N ∧ s₂.gpr .rbx = (if tL = 0 then aL else tL) ∧
+  refine WP.seq (WP.mono (Q := fun (s₂ : State) => Env Ctx St W SP s₂ N ∧ s₂.gpr .r8 = (if tL = 0 then aL else tL) ∧
       s₂.mem = s.mem) (WP.ite (decide (tL.toNat = 0)) (eval_e hzf₁) (fun ht => ?_) (fun hf => ?_)) fun s₂ h₂ => ?_)
   · have h0 : tL = 0 := by
       have : tL.toNat = 0 := by simpa using ht
       exact BitVec.eq_of_toNat_eq (by simpa using this)
-    refine WP.run (Q := fun s₂ => s₂ = s₁.setReg .rbx (s₁.gpr .rax)) ⟨_, by xrun [], rfl⟩ fun s₂ e => ?_
+    refine WP.run (Q := fun s₂ => s₂ = s₁.setReg .r8 (s₁.gpr .rax)) ⟨_, by xrun [], rfl⟩ fun s₂ e => ?_
     subst e
     exact ⟨he₁.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -90,8 +90,8 @@ theorem finTag_ok (hN : 208 ≤ N) (T : TagCall v N) {o R : Nat} (ho : o = 0 ∨
   · have h0 : tL ≠ 0 := fun e => by subst e; simp at hf
     exact WP.block_nil ⟨he₁, by simp only [hbx₁, h0, ↓reduceIte], hm₁⟩
   obtain ⟨he₂, hbx₂, hm₂⟩ := h₂
-  obtain ⟨s₃, run₃, hbx₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ s₃, runBlock isa [.alu .and .rbx (imm 15)] s₂ = some s₃ ∧
-      s₃.gpr .rbx = BitVec.ofNat 64 (x.length % 16) ∧ (∀ r, r ≠ .rbx → s₃.gpr r = s₂.gpr r) ∧
+  obtain ⟨s₃, run₃, hbx₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ s₃, runBlock isa [.alu .and .r8 (imm 15)] s₂ = some s₃ ∧
+      s₃.gpr .r8 = BitVec.ofNat 64 (x.length % 16) ∧ (∀ r, r ≠ .r8 → s₃.gpr r = s₂.gpr r) ∧
       s₃.mem = s₂.mem ∧ s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
     have hand := and15 (if tL = 0 then aL else tL)
     rw [imm_eq (by decide)] at hand
@@ -124,9 +124,9 @@ theorem finTag_ok (hN : 208 ≤ N) (T : TagCall v N) {o R : Nat} (ho : o = 0 ∨
       (by decide), hT]
   have r₃ := he₄.perm.wR (show 184 + 8 ≤ N by omega_using [hN]) L.nlt
   have r₄ := he₄.perm.wR (show 192 + 8 ≤ N by omega_using [hN]) L.nlt
-  obtain ⟨s₅, run₅, hbx₅, hbp₅, hg₅, hm₅, hrd₅, hwr₅⟩ : ∃ s₅, runBlock isa [.mov .rbx (.mem (at_ .r15 alenO)),
+  obtain ⟨s₅, run₅, hbx₅, hbp₅, hg₅, hm₅, hrd₅, hwr₅⟩ : ∃ s₅, runBlock isa [.mov .r8 (.mem (at_ .r15 alenO)),
       .mov .r12 (.mem (at_ .r15 tlenO))] s₄ = some s₅ ∧
-      s₅.gpr .rbx = aL ∧ s₅.gpr .r12 = tL ∧ (∀ r, r ≠ .rbx → r ≠ .r12 → s₅.gpr r = s₄.gpr r) ∧
+      s₅.gpr .r8 = aL ∧ s₅.gpr .r12 = tL ∧ (∀ r, r ≠ .r8 → r ≠ .r12 → s₅.gpr r = s₄.gpr r) ∧
       s₅.mem = s₄.mem ∧ s₅.rd = s₄.rd ∧ s₅.wr = s₄.wr := by
     refine ⟨_, by xrun [he₄.r15, r₃, r₄], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, hA₄]

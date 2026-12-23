@@ -24,16 +24,16 @@ vg_aes_gcm_open_split_aesni_pclmul_avx:
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [r15+208], rax
 	mov r12, rdx
-	mov rbp, rcx
-	mov rbx, QWORD PTR [rsp+32]
+	mov rbx, rcx
+	mov r8, QWORD PTR [rsp+32]
 	mov rax, QWORD PTR [rsp+40]
 	mov QWORD PTR [r15+224], rax
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [r15+192], rax
 	xor ecx, ecx
-	cmp rbx, 4
+	cmp r8, 4
 	jb 20f
-	cmp rbx, 17
+	cmp r8, 17
 	jb 21f
 	jmp 22f
 21:
@@ -42,19 +42,19 @@ vg_aes_gcm_open_split_aesni_pclmul_avx:
 20:
 	test rcx, rcx
 	je 23f
-	cmp rbp, 12
+	cmp rbx, 12
 	je 25f
 	xor eax, eax
 	mov QWORD PTR [r14], rax
 	mov QWORD PTR [r14+8], rax
-	mov QWORD PTR [r15+216], rbp
-	xor ebx, ebx
+	mov QWORD PTR [r15+216], rbx
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 27f
@@ -66,7 +66,7 @@ vg_aes_gcm_open_split_aesni_pclmul_avx:
 	add r8, 512
 	call {vg_ghash_pclmul}
 27:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 28f
 	xor eax, eax
@@ -93,15 +93,15 @@ vg_aes_gcm_open_split_aesni_pclmul_avx:
 	add r8, 512
 	call {vg_ghash_pclmul}
 28:
-	xor ebx, ebx
-	mov rbp, QWORD PTR [r15+216]
-	mov rax, rbx
+	xor r8d, r8d
+	mov rbx, QWORD PTR [r15+216]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -143,14 +143,14 @@ vg_aes_gcm_open_split_aesni_pclmul_avx:
 	mov QWORD PTR [r14+16], rax
 	mov QWORD PTR [r14+24], rax
 	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+184]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+184]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 210f
@@ -162,7 +162,7 @@ vg_aes_gcm_open_split_aesni_pclmul_avx:
 	add r8, 512
 	call {vg_ghash_pclmul}
 210:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 211f
 	xor eax, eax
@@ -220,17 +220,17 @@ vg_aes_gcm_open_split_aesni_pclmul_avx:
 	mov QWORD PTR [r15+208], rcx
 	add rax, QWORD PTR [r15+224]
 	mov QWORD PTR [r15+200], rax
-	mov rbx, QWORD PTR [rsp+32]
-	mov QWORD PTR [r15+224], rbx
+	mov r8, QWORD PTR [rsp+32]
+	mov QWORD PTR [r15+224], r8
 	mov r12, QWORD PTR [r15+200]
-	mov rbp, QWORD PTR [r15+208]
-	xor ebx, ebx
+	mov rbx, QWORD PTR [r15+208]
+	xor r8d, r8d
 	mov rdx, r12
-	mov rcx, rbp
+	mov rcx, rbx
 	shr rcx, 4
-	mov rax, rbp
-	and rbp, 15
-	sub rax, rbp
+	mov rax, rbx
+	and rbx, 15
+	sub rax, rbx
 	add r12, rax
 	test rcx, rcx
 	je 214f
@@ -242,7 +242,7 @@ vg_aes_gcm_open_split_aesni_pclmul_avx:
 	add r8, 512
 	call {vg_ghash_pclmul}
 214:
-	mov rcx, rbp
+	mov rcx, rbx
 	test rcx, rcx
 	je 215f
 	xor eax, eax
@@ -269,15 +269,15 @@ vg_aes_gcm_open_split_aesni_pclmul_avx:
 	add r8, 512
 	call {vg_ghash_pclmul}
 215:
-	mov rbx, QWORD PTR [r15+184]
-	mov rbp, QWORD PTR [r15+192]
-	mov rax, rbx
+	mov r8, QWORD PTR [r15+184]
+	mov rbx, QWORD PTR [r15+192]
+	mov rax, r8
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -306,14 +306,14 @@ vg_aes_gcm_open_split_aesni_pclmul_avx:
 	mov r9, r15
 	add r9, 512
 	call {vg_aes_ctr32_aesni}
-	mov rbx, QWORD PTR [r15+224]
+	mov r8, QWORD PTR [r15+224]
 	mov rsi, QWORD PTR [rsp+24]
 	xor eax, eax
 	mov QWORD PTR [r15+256], rax
 	mov QWORD PTR [r15+264], rax
 	mov rdi, r15
 	add rdi, 256
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 217f
 	xor r10d, r10d
@@ -337,7 +337,7 @@ vg_aes_gcm_open_split_aesni_pclmul_avx:
 	add rdi, 240
 	mov rsi, r15
 	add rsi, 112
-	mov rcx, rbx
+	mov rcx, r8
 	cmp rcx, 16
 	je 220f
 	xor r10d, r10d
@@ -369,9 +369,8 @@ vg_aes_gcm_open_split_aesni_pclmul_avx:
 	mov rax, QWORD PTR [r15+192]
 	sub rax, QWORD PTR [r15+208]
 	add r12, rax
-	mov rbp, QWORD PTR [r15+208]
-	mov rbx, QWORD PTR [r15+200]
-	test rbp, rbp
+	mov rbx, QWORD PTR [r15+208]
+	test rbx, rbx
 	je 224f
 	xor eax, eax
 	mov QWORD PTR [r14+64], rax
@@ -386,13 +385,14 @@ vg_aes_gcm_open_split_aesni_pclmul_avx:
 	mov r9, r15
 	add r9, 512
 	call {vg_aes_ctr32_aesni}
+	mov r8, QWORD PTR [r15+200]
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
-	mov rcx, rbp
+	mov rcx, rbx
 	xor r10d, r10d
 225:
-	movzx eax, BYTE PTR [rbx+r10*1]
+	movzx eax, BYTE PTR [r8+r10*1]
 	movzx r11d, BYTE PTR [rsi+r10*1]
 	xor rax, r11
 	mov BYTE PTR [rdi+r10*1], al

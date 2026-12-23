@@ -38,7 +38,7 @@ open VG.Spec.Aes (bytesAt)
 open VG.Spec.Gcm (Block)
 
 /-- The registers `absorb` and `crypt` start from. -/
-def absRegs : List Reg := [.r12, .rbp, .rbx, .r13, .r14, .r15, .rsp]
+def absRegs : List Reg := [.r12, .rbx, .r8, .r13, .r14, .r15, .rsp]
 
 section
 variable (v : GcmImpl) {Ctx St W SP : Addr} {N gs : Nat} [G : GhFits v N gs] (L : Lay Ctx St W SP N) {yo : Nat}
@@ -73,7 +73,7 @@ omit G L hyo in
 /-- `AbsMid`'s registers agree in two runs with the same `j`. -/
 theorem AbsMid.agree {H₁ H₂ : Block} {x₁ x₂ : List Byte} {D : Addr} {n : Nat} {m₁ m₂ : Mem} {j : Nat}
     {s₁ s₂ : State} (h₁ : AbsMid Ctx St W SP yo H₁ x₁ D n m₁ j s₁ N gs) (h₂ : AbsMid Ctx St W SP yo H₂ x₂ D n m₂ j s₂ N gs) :
-    ∀ r ∈ [Reg.r12, .rbp, .r13, .r14, .r15, .rsp], s₁.gpr r = s₂.gpr r := by
+    ∀ r ∈ [Reg.r12, .rbx, .r13, .r14, .r15, .rsp], s₁.gpr r = s₂.gpr r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
@@ -98,7 +98,7 @@ theorem whole_rel {H₁ H₂ : Block} {x₁ x₂ : List Byte} {D : Addr} {n : Na
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)
   have a := rel_wp (rel_regs (P := fun s₁ s₂ => AbsMid Ctx St W SP yo H₁ x₁ D n m₁ j s₁ N gs ∧
-      AbsMid Ctx St W SP yo H₂ x₂ D n m₂ j s₂ N gs) [.r12, .rbp, .r13, .r14, .r15, .rsp] [] true
+      AbsMid Ctx St W SP yo H₂ x₂ D n m₂ j s₂ N gs) [.r12, .rbx, .r13, .r14, .r15, .rsp] [] true
     (fun _ _ h => AbsMid.agree h.1 h.2) ⟨_, by taint_decide⟩)
     (fun _ _ h => h) (fun s h => hS s h) (fun s h => hS s h)
   refine RelCT.seq a (rel_ite_e (fun _ _ h => (h.1.2 rfl).2.1) (RelCT.block_nil fun _ _ _ => trivial) ?_)
@@ -151,7 +151,7 @@ omit G L hyo in
 theorem tail_rel {H₁ H₂ : Block} {x₁ x₂ : List Byte} {D : Addr} {n : Nat} {m₁ m₂ : Mem} {j : Nat} :
     RelCT isa (fun s₁ s₂ => AbsMid Ctx St W SP yo H₁ x₁ D n m₁ j s₁ N gs ∧ AbsMid Ctx St W SP yo H₂ x₂ D n m₂ j s₂ N gs)
       absorbTail fun _ _ => True :=
-  rel_taint [.r12, .rbp, .r13, .r14, .r15, .rsp] (fun _ _ h => AbsMid.agree h.1 h.2) ⟨_, by taint_decide⟩
+  rel_taint [.r12, .rbx, .r13, .r14, .r15, .rsp] (fun _ _ h => AbsMid.agree h.1 h.2) ⟨_, by taint_decide⟩
 
 /-- `absorb yo`, for data at the same address, of the same length, after
 the same number of bytes modulo 16. -/
@@ -179,8 +179,8 @@ theorem absorb_rel {H₁ H₂ : Block} {x₁ x₂ : List Byte} {D : Addr} {n : N
     exact WP.of_runBlock ⟨s₁, run₁, h.keep hg₁ hm₁ hrd₁ hwr₁, hz⟩
   have t₁ := rel_wp (rel_regs (P := fun s₁ s₂ => AbsIn Ctx St W SP yo H₁ x₁ D n s₁ N ∧
       AbsIn Ctx St W SP yo H₂ x₂ D n s₂ N) absRegs [] true hag ⟨_, by taint_decide⟩)
-    (fun _ _ h => h) (fun s h => hT (r := .rbp) s h h.rbp h.data.lt)
-    (fun s h => hT (r := .rbp) s h h.rbp h.data.lt)
+    (fun _ _ h => h) (fun s h => hT (r := .rbx) s h h.rbp h.data.lt)
+    (fun s h => hT (r := .rbx) s h h.rbp h.data.lt)
   refine RelCT.seq t₁ (rel_ite_e (fun _ _ h => (h.1.2 rfl).2.1) (RelCT.block_nil fun _ _ _ => trivial) ?_)
   by_cases hn0 : n = 0
   · exact RelCT.of_false fun _ _ h => by have := h.1.2.1.2.symm.trans h.2; simp [hn0] at this
@@ -191,8 +191,8 @@ theorem absorb_rel {H₁ H₂ : Block} {x₁ x₂ : List Byte} {D : Addr} {n : N
       (AbsIn Ctx St W SP yo H₁ x₁ D n s₁ N ∧ s₁.zf = some (decide (n = 0))) ∧
       AbsIn Ctx St W SP yo H₂ x₂ D n s₂ N ∧ s₂.zf = some (decide (n = 0))) ∧ s₁.zf = some false)
       absRegs [] true (fun _ _ h => hag _ _ ⟨h.1.2.1.1, h.1.2.2.1⟩) ⟨_, by taint_decide⟩)
-    (fun _ _ h => ⟨h.1.2.1.1, h.1.2.2.1⟩) (fun s h => hT (r := .rbx) s h h.rbx (by omega_using []))
-    (fun s h => hT (r := .rbx) s h h.rbx (by omega_using []))
+    (fun _ _ h => ⟨h.1.2.1.1, h.1.2.2.1⟩) (fun s h => hT (r := .r8) s h h.rbx (by omega_using []))
+    (fun s h => hT (r := .r8) s h h.rbx (by omega_using []))
   -- What each run reaches after filling the buffer: the same `j`.
   have i₂ : RelCT isa (fun s₁ s₂ => ((∀ r ∈ ([] : List Reg), s₁.gpr r = s₂.gpr r) ∧
         (true = true → s₁.cf = s₂.cf ∧ s₁.zf = s₂.zf ∧ s₁.sf = s₂.sf ∧ s₁.of = s₂.of)) ∧

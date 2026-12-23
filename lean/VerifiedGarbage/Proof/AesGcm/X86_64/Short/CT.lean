@@ -105,7 +105,7 @@ lengths of the additional data and the text in `W`. -/
 structure CondS (W : Addr) (nl al n : Nat) (s : State) : Prop where
   r15 : s.gpr .r15 = W
   w : Covers [⟨W, 2560⟩] s.wr
-  rbp : s.gpr .rbp = BitVec.ofNat 64 nl
+  rbp : s.gpr .rbx = BitVec.ofNat 64 nl
   alen : s.mem.readW (W + BitVec.ofNat 64 184) 64 = BitVec.ofNat 64 al
   len : s.mem.readW (W + BitVec.ofNat 64 208) 64 = BitVec.ofNat 64 n
 
@@ -117,7 +117,7 @@ theorem CondS.keep {W : Addr} {nl al n : Nat} {s t : State} (h : CondS W nl al n
 
 /-- `cond`'s first block: `rax := 0`, and the nonce's length compared with 12. -/
 theorem condB1_ok {W : Addr} {nl al n : Nat} {s : State} (h : CondS W nl al n s) (hnl : nl < 2 ^ 64) :
-    WP isa (.block [.alu32 .xor .rax (.reg .rax), .alu .cmp .rbp (imm 12)]) s fun t =>
+    WP isa (.block [.alu32 .xor .rax (.reg .rax), .alu .cmp .rbx (imm 12)]) s fun t =>
       t.zf = some (decide (nl = 12)) ∧ t.gpr .rax = 0 ∧ CondKeep s t := by
   obtain ⟨s₁, run₁, ax₁, k₁⟩ : ∃ s₁, runBlock isa [.alu32 .xor .rax (.reg .rax)] s = some s₁ ∧
       s₁.gpr .rax = 0 ∧ CondKeep s s₁ := by
@@ -126,7 +126,7 @@ theorem condB1_ok {W : Addr} {nl al n : Nat} {s : State} (h : CondS W nl al n s)
     · intro r hr _ _; simp [gpr_setReg, gpr_arithFlags, hr]
     all_goals rfl
   obtain ⟨s₂, run₂, zf₂, -, g₂, m₂, rd₂, wr₂⟩ :=
-    cmpImm_ok s₁ .rbp (by rw [k₁.gpr _ (by decide) (by decide) (by decide), h.rbp]) hnl (show 12 < 2 ^ 31 by decide)
+    cmpImm_ok s₁ .rbx (by rw [k₁.gpr _ (by decide) (by decide) (by decide), h.rbp]) hnl (show 12 < 2 ^ 31 by decide)
   exact WP.block_append_iff.mpr (WP.of_runBlock ⟨s₁, run₁, WP.of_runBlock ⟨s₂, run₂, zf₂, by rw [g₂, ax₁],
     k₁.trans ⟨fun r _ _ _ => by rw [g₂], m₂, rd₂, wr₂⟩⟩⟩)
 
@@ -698,9 +698,9 @@ theorem tagMov_ok {k : Nat} {s₀ s : State} {Ctx W SP Np A D Tp : Addr} {nl al 
     (hTa : s₀.mem.readW (SP + BitVec.ofNat 64 24) 64 = Tp)
     (hTar : InRegions (s₀.rd ++ s₀.wr) (SP + BitVec.ofNat 64 24) 8)
     (oA : OutWDS W D SP n ⟨SP + BitVec.ofNat 64 24, 8⟩) :
-    WP isa (.block (tagK uO ++ ([.mov .rbx (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))] : List Instr))) s
+    WP isa (.block (tagK uO ++ ([.mov .r8 (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))] : List Instr))) s
       fun u =>
-      SM s₀ Ctx W SP A D R al n J (BitVec.ofNat 64 t) u ∧ u.gpr .rbx = BitVec.ofNat 64 t ∧ u.gpr .rsi = Tp := by
+      SM s₀ Ctx W SP A D R al n J (BitVec.ofNat 64 t) u ∧ u.gpr .r8 = BitVec.ofNat 64 t ∧ u.gpr .rsi = Tp := by
   refine WP.block_append (WP.mono (tagK_sm C (.inr rfl) S) fun s₅ S₅ => ?_)
   have q₁ := S₅.env.perm.wR (show 224 + 8 ≤ 2560 by decide)
   have q₂ : InRegions (s₅.rd ++ s₅.wr) (SP + BitVec.ofNat 64 24) 8 := by rw [S₅.rd, S₅.wr]; exact hTar
@@ -708,9 +708,9 @@ theorem tagMov_ok {k : Nat} {s₀ s : State} {Ctx W SP Np A D Tp : Addr} {nl al 
     rw [S₅.frame.readW (r := ⟨SP + BitVec.ofNat 64 24, 8⟩) (Region.contains_self _ _) (OutWDS.frame3 oA) (by decide),
       hTa]
   have htl₅ := S₅.r224
-  obtain ⟨s₆, run₆, hbx₆, hsi₆, hg₆, hm₆, hrd₆, hwr₆⟩ : ∃ s₆, runBlock isa [.mov .rbx (.mem (at_ .r15 tlO)),
-      .mov .rsi (.mem (at_ .rsp 24))] s₅ = some s₆ ∧ s₆.gpr .rbx = BitVec.ofNat 64 t ∧ s₆.gpr .rsi = Tp ∧
-      (∀ r, r ≠ .rbx → r ≠ .rsi → s₆.gpr r = s₅.gpr r) ∧ s₆.mem = s₅.mem ∧ s₆.rd = s₅.rd ∧ s₆.wr = s₅.wr := by
+  obtain ⟨s₆, run₆, hbx₆, hsi₆, hg₆, hm₆, hrd₆, hwr₆⟩ : ∃ s₆, runBlock isa [.mov .r8 (.mem (at_ .r15 tlO)),
+      .mov .rsi (.mem (at_ .rsp 24))] s₅ = some s₆ ∧ s₆.gpr .r8 = BitVec.ofNat 64 t ∧ s₆.gpr .rsi = Tp ∧
+      (∀ r, r ≠ .r8 → r ≠ .rsi → s₆.gpr r = s₅.gpr r) ∧ s₆.mem = s₅.mem ∧ s₆.rd = s₅.rd ∧ s₆.wr = s₅.wr := by
     refine ⟨_, by xrun [S₅.env.r15, S₅.env.rsp, q₁, q₂], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, htl₅]
     · simp [gpr_setReg, hTa₅]
@@ -818,10 +818,10 @@ theorem cond_rel {W : Addr} {nl al n : Nat} {F₁ F₂ : State → Prop}
     (hnl : nl < 2 ^ 64) (hal : al < 2 ^ 64) (hn : n < 2 ^ 64) (gather : Bool := false) :
     RelCT isa (fun s₁ s₂ => F₁ s₁ ∧ F₂ s₂) (condWith gather) fun _ _ => True := by
   have w₁ : ∀ {F : State → Prop}, (∀ s, F s → CondS W nl al n s) → ∀ s, F s →
-      WP isa (.block [.alu32 .xor .rax (.reg .rax), .alu .cmp .rbp (imm 12)]) s fun t =>
+      WP isa (.block [.alu32 .xor .rax (.reg .rax), .alu .cmp .rbx (imm 12)]) s fun t =>
         t.zf = some (decide (nl = 12)) ∧ CondS W nl al n t := fun hF s h =>
     WP.mono (condB1_ok (hF s h) hnl) fun _ ⟨z, _, k⟩ => ⟨z, (hF s h).keep k⟩
-  have b1 := rel_next (rel_taint (P := fun s₁ s₂ => F₁ s₁ ∧ F₂ s₂) [.rbp] (fun _ _ h r hr => by
+  have b1 := rel_next (rel_taint (P := fun s₁ s₂ => F₁ s₁ ∧ F₂ s₂) [.rbx] (fun _ _ h r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [(h₁ _ h.1).rbp, (h₂ _ h.2).rbp]) ⟨_, by taint_decide⟩)
     (w₁ h₁) (w₁ h₂)
   have last := rel_taint (P := fun _ _ => True) (c := .block [.alu .test .rax (.reg .rax)]) []
@@ -1196,12 +1196,12 @@ theorem chkTail_rel {s₀ s₀' : State} {Ctx W SP Np A D Tp : Addr} {nl al n R 
     (oA : OutWDS W D SP n ⟨SP + BitVec.ofNat 64 24, 8⟩) :
     RelCT isa (fun s₁ s₂ => SJ s₀ Ctx W SP A D R al n J (BitVec.ofNat 64 t) s₁ ∧
         SJ s₀' Ctx W SP A D R al n J' (BitVec.ofNat 64 t) s₂)
-      (.seq (.block (tagK uO ++ ([.mov .rbx (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))] : List Instr)))
-        (.seq recv (.seq (cmp uO) (.block [.store (at_ .r15 auxO) .rax, .alu .test .rax (.reg .rax)]))))
+      (.seq (.block (tagK uO ++ ([.mov .r8 (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 24))] : List Instr)))
+        (.seq (recv .r8) (.seq (cmp uO .r8) (.block [.store (at_ .r15 auxO) .rax, .alu .test .rax (.reg .rax)]))))
       fun _ _ => True :=
-  rel_piece [.rbx, .rsi] (fun _ h => h.sm.env) (fun _ h => h.sm.env) (keepsEnv (by decide +kernel))
-    ⟨_, by taint_decide⟩ (G₁ := fun u => u.gpr .rbx = BitVec.ofNat 64 t ∧ u.gpr .rsi = Tp)
-    (G₂ := fun u => u.gpr .rbx = BitVec.ofNat 64 t ∧ u.gpr .rsi = Tp)
+  rel_piece [.r8, .rsi] (fun _ h => h.sm.env) (fun _ h => h.sm.env) (keepsEnv (by decide +kernel))
+    ⟨_, by taint_decide⟩ (G₁ := fun u => u.gpr .r8 = BitVec.ofNat 64 t ∧ u.gpr .rsi = Tp)
+    (G₂ := fun u => u.gpr .r8 = BitVec.ofNat 64 t ∧ u.gpr .rsi = Tp)
     (fun _ h => WP.mono (tagMov_ok C h hTa hTar oA) fun _ ⟨_, b, si⟩ => ⟨b, si⟩)
     (fun _ h => WP.mono (tagMov_ok C' h hTa' hTar' oA) fun _ ⟨_, b, si⟩ => ⟨b, si⟩)
     (fun _ _ h₁ h₂ r hr => by

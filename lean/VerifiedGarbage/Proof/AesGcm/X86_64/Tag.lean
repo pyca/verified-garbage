@@ -169,8 +169,8 @@ theorem tagMid_okL (hN : 184 ≤ N) {o R : Nat} (ho : o = 0 ∨ o = 112) {H J : 
         .mov .rax (.mem (at_ .r14 24)), .store (at_ .r15 (o + 8)) .rax, .mov .rdi (.reg .r13),
         .mov .rsi (.mem (at_ .r15 roundsO)), .mov .rdx (.reg .r14)] : List Instr) ++ ptr .rcx .r15 o ++ ([.mov32 .r8 (imm 1)] : List Instr) ++
         ptr .r9 .r15 scrO))) s fun s' => TagMid Ctx St W SP o R H (blockAt s.mem (St + BitVec.ofNat 64 16)) J
-      (s.gpr .rbx).toNat (s.gpr n).toNat s.mem N s' ∧
-      s'.mem.readW (W + BitVec.ofNat 64 96) 64 = byteRev64 (BitVec.ofNat 64 (8 * (s.gpr .rbx).toNat)) ∧
+      (s.gpr .r8).toNat (s.gpr n).toNat s.mem N s' ∧
+      s'.mem.readW (W + BitVec.ofNat 64 96) 64 = byteRev64 (BitVec.ofNat 64 (8 * (s.gpr .r8).toNat)) ∧
       s'.mem.readW (W + BitVec.ofNat 64 104) 64 = byteRev64 (BitVec.ofNat 64 (8 * (s.gpr n).toNat)) := by
   obtain hoW : o + 16 ≤ 16 ∨ (96 ≤ o ∧ o + 16 ≤ N) := by omega_arith
   refine WP.seq (WP.mono (lens_okL v L (yo := 16) (.inr rfl) he hH hn) fun s₁ ⟨⟨he₁, hH₁, hY₁, f₁⟩, hT96, hT104⟩ => ?_)
@@ -300,7 +300,7 @@ theorem tagMid_ok (hN : 184 ≤ N) {o R : Nat} (ho : o = 0 ∨ o = 112) {H J : B
         .mov .rax (.mem (at_ .r14 24)), .store (at_ .r15 (o + 8)) .rax, .mov .rdi (.reg .r13),
         .mov .rsi (.mem (at_ .r15 roundsO)), .mov .rdx (.reg .r14)] : List Instr) ++ ptr .rcx .r15 o ++ ([.mov32 .r8 (imm 1)] : List Instr) ++
         ptr .r9 .r15 scrO))) s (TagMid Ctx St W SP o R H (blockAt s.mem (St + BitVec.ofNat 64 16)) J
-      (s.gpr .rbx).toNat (s.gpr n).toNat s.mem N) :=
+      (s.gpr .r8).toNat (s.gpr n).toNat s.mem N) :=
   WP.mono (tagMid_okL v L hN ho he hH hR hJ hn) fun _ h => h.1
 
 /-- `tag o`, for `o` of 0 or 112, with the call of `vg_aes_ctr32` `T`, and
@@ -309,8 +309,8 @@ theorem tag_okL (hN : 184 ≤ N) (T : TagCall v N) {o R : Nat} (ho : o = 0 ∨ o
     (he : Env Ctx St W SP s N) (hH : blockAt s.mem (Ctx + BitVec.ofNat 64 240) = H) (hR : RoundsAt s.mem W R)
     (hJ : blockAt s.mem St = J) (hn : n ≠ .rax := by decide) :
     WP isa (tag v.callees o n) s fun s' => TagOut Ctx St W SP o R H (blockAt s.mem (St + BitVec.ofNat 64 16)) J
-      (s.gpr .rbx).toNat (s.gpr n).toNat s.mem N s' ∧
-      s'.mem.readW (W + BitVec.ofNat 64 96) 64 = byteRev64 (BitVec.ofNat 64 (8 * (s.gpr .rbx).toNat)) ∧
+      (s.gpr .r8).toNat (s.gpr n).toNat s.mem N s' ∧
+      s'.mem.readW (W + BitVec.ofNat 64 96) 64 = byteRev64 (BitVec.ofNat 64 (8 * (s.gpr .r8).toNat)) ∧
       s'.mem.readW (W + BitVec.ofNat 64 104) 64 = byteRev64 (BitVec.ofNat 64 (8 * (s.gpr n).toNat)) := by
   refine WP.assoc (WP.seq (WP.mono (tagMid_okL v L hN ho he hH hR hJ hn) fun s₂ ⟨M, hT96, hT104⟩ => ?_))
   refine WP.mono (T.ok L ho M.env M.call) fun s₃ g => ?_
@@ -350,7 +350,7 @@ theorem tag_ok (hN : 184 ≤ N) (T : TagCall v N) {o R : Nat} (ho : o = 0 ∨ o 
     (he : Env Ctx St W SP s N) (hH : blockAt s.mem (Ctx + BitVec.ofNat 64 240) = H) (hR : RoundsAt s.mem W R)
     (hJ : blockAt s.mem St = J) (hn : n ≠ .rax := by decide) :
     WP isa (tag v.callees o n) s (TagOut Ctx St W SP o R H (blockAt s.mem (St + BitVec.ofNat 64 16)) J
-      (s.gpr .rbx).toNat (s.gpr n).toNat s.mem N) :=
+      (s.gpr .r8).toNat (s.gpr n).toNat s.mem N) :=
   WP.mono (tag_okL v L hN T ho he hH hR hJ hn) fun _ h => h.1
 
 end

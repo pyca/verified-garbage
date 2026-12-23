@@ -39,28 +39,36 @@ def callSeal (fn : Fn) : Prog isa :=
 def bulk (toFn : Fn) : Prog isa :=
   .seq (.block bulkTest) (.ite .e (.block []) (.seq (.block bulkArgs)
     (callSeal toFn)))
-/-- Advance to the next descriptor, skipping any prefix already consumed by the fused loop. -/
+/-- The working-space slot that holds a fragment's source across the counter
+call: one the loop's own slots (`tlO`, `vO`, `rO`, 264) leave free. -/
+def pieceSrcO : Nat := 232
+/-- Advance to the next descriptor, skipping any prefix already consumed by
+the fused loop: its source in `r8`, its length in `rbx` and its destination in
+`r12`. -/
 def loadPiece : List Instr :=
-  [load .r10 rO,.mov .rbx (.mem (at_ .r10 0)),.mov .rbp (.mem (at_ .r10 8)),.alu .add .r10 (imm 16),store .r10 rO,
-   load .rax 264,.alu .add .rbx (.reg .rax),.alu .sub .rbp (.reg .rax),.alu32 .xor .rax (.reg .rax),store .rax 264,
+  [load .r10 rO,.mov .r8 (.mem (at_ .r10 0)),.mov .rbx (.mem (at_ .r10 8)),.alu .add .r10 (imm 16),store .r10 rO,
+   load .rax 264,.alu .add .r8 (.reg .rax),.alu .sub .rbx (.reg .rax),.alu32 .xor .rax (.reg .rax),store .rax 264,
    load .rax vO,load .r12 dataO,.alu .add .r12 (.reg .rax),.mov .rsi (.reg .rax),.alu .and .rsi (imm 15),
-   .alu .add .rax (.reg .rbp),store .rax vO,.alu .test .rbp (.reg .rbp)]
+   .alu .add .rax (.reg .rbx),store .rax vO,.alu .test .rbx (.reg .rbx)]
 /-- Finish any partial counter block using saved keystream. -/
 def suffix : Prog isa :=
   .seq (.block [.alu .test .rsi (.reg .rsi)]) (.ite .e (.block [])
-    (.seq (.block [.mov32 .rcx (imm 16),.alu .sub .rcx (.reg .rsi),.alu .cmp .rbp (.reg .rcx),.cmov .b .rcx (.reg .rbp),
+    (.seq (.block [.mov32 .rcx (imm 16),.alu .sub .rcx (.reg .rsi),.alu .cmp .rbx (.reg .rcx),.cmov .b .rcx (.reg .rbx),
        .alu .add .rsi (.reg .r14),.alu .add .rsi (imm 64),.mov .rdi (.reg .r12)])
-      (.seq (xorLoopG true) (.block [.alu .add .rbx (.reg .rcx),.alu .add .r12 (.reg .rcx),.alu .sub .rbp (.reg .rcx)]))))
-/-- Apply out-of-place CTR to all whole blocks in this fragment. -/
+      (.seq (xorLoopG true) (.block [.alu .add .r8 (.reg .rcx),.alu .add .r12 (.reg .rcx),.alu .sub .rbx (.reg .rcx)]))))
+/-- Apply out-of-place CTR to all whole blocks in this fragment. The source
+of the bytes left is kept at `pieceSrcO`, where `cryptTailG` reloads it after
+the call. -/
 def whole (ctr : Fn) : Prog isa :=
-  .seq (.block [.mov .r8 (.reg .rbp),.shift .shr .r8 4,.alu .test .r8 (.reg .r8)]) (.ite .e (.block [])
-    (.seq (.block (([.mov .rcx (.reg .rbx),.mov .r11 (.reg .r12),.mov .rax (.reg .rbp),.alu .and .rbp (imm 15),
-      .alu .sub .rax (.reg .rbp),.alu .add .rbx (.reg .rax),.alu .add .r12 (.reg .rax),
-      .mov .rdi (.reg .r13),load .rsi roundsO] : List Instr) ++ ptr .rdx .r14 48 ++ ptr .r9 .r15 scrO)) (.call ctr.name ctr.code)))
+  .seq (.block [.mov .rax (.reg .rbx),.shift .shr .rax 4,.alu .test .rax (.reg .rax)]) (.ite .e (.block [store .r8 pieceSrcO])
+    (.seq (.block (([.mov .rdi (.reg .r13),load .rsi roundsO] : List Instr) ++ ptr .rdx .r14 48 ++ ptr .r9 .r15 scrO ++
+      [.mov .rcx (.reg .r8),.mov .r11 (.reg .r12),.mov .rax (.reg .rbx),.alu .and .rbx (imm 15),
+      .alu .sub .rax (.reg .rbx),.alu .add .r8 (.reg .rax),store .r8 pieceSrcO,.alu .add .r12 (.reg .rax),
+      .mov .r8 (.reg .rax),.shift .shr .r8 4])) (.call ctr.name ctr.code)))
 def pieces (c : Callees) (ctr : Fn) (toFn : Option Fn) : Prog isa :=
   .seq (.block setupG) (.ite .e (.block []) (.seq (toFn.map bulk |>.getD (.block []))
     (.loop (.seq (.block loadPiece) (.seq (.ite .e (.block []) (.seq suffix (.seq (whole ctr)
-       (cryptTailG c true)))) (.block [load .r10 tlO,.alu .sub .r10 (imm 1),store .r10 tlO]))) .ne)))
+       (cryptTailG c true pieceSrcO)))) (.block [load .r10 tlO,.alu .sub .r10 (imm 1),store .r10 tlO]))) .ne)))
 /-- Read the first descriptor and save the destination and total authenticated length. -/
 def firstArgs : List Instr :=
   [.mov .r10 (.mem (at_ .rsp 8)), .mov .r8 (.mem (at_ .r10 0)), .mov .rax (.mem (at_ .r10 8)),
@@ -99,8 +107,8 @@ def tailXor : Prog isa :=
 def tailArgs : List Instr :=
   [.mov .r11 (.mem (at_ .rsp 8)),.mov .rbx (.mem (at_ .r11 0)),.mov .rcx (.mem (at_ .r11 8)),
     .mov .r8 (.reg .rcx),.alu .and .rcx (imm 15),.alu .sub .r8 (.reg .rcx),.alu .add .rbx (.reg .r8),
-    load .rsi dataO,.alu .add .rsi (.reg .r8),load .rbp tlenO,.alu .sub .rbp (.reg .r8),
-    .alu .test .rbp (.reg .rbp)]
+    load .rsi dataO,.alu .add .rsi (.reg .r8),load .r12 tlenO,.alu .sub .r12 (.reg .r8),
+    .alu .test .r12 (.reg .r12)]
 
 def tailStart : List Instr :=
   ([.xop (.bin .pxor .xmm7 .xmm7),.movdquStore (at_ .r15 Short.gO) .xmm7] : List Instr) ++
@@ -108,11 +116,11 @@ def tailStart : List Instr :=
       [.alu32 .xor .r10 (.reg .r10),.alu .test .rcx (.reg .rcx)])
 
 def secondArgs : List Instr :=
-  [.mov .rbx (.mem (at_ .r11 16)),.alu .sub .rbx (.reg .r10),.mov .rcx (.reg .rbp)]
+  [.mov .rbx (.mem (at_ .r11 16)),.alu .sub .rbx (.reg .r10),.mov .rcx (.reg .r12)]
 
 def tails : Prog isa :=
   .seq (.ite .e (.block []) tailXor)
-    (.seq (.block [.alu .cmp .r10 (.reg .rbp)])
+    (.seq (.block [.alu .cmp .r10 (.reg .r12)])
       (.ite .e (.block []) (.seq (.block secondArgs) tailXor)))
 
 def twoTail : Prog isa :=

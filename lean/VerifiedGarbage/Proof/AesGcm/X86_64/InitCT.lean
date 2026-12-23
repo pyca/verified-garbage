@@ -42,14 +42,14 @@ structure InitA (K Ctx W SP : Addr) (L R : Nat) (rd wr : List Region) (s : State
   call : KeyCall s K Ctx (W + BitVec.ofNat 64 512) L
   r15 : s.gpr .r15 = W
   r13 : s.gpr .r13 = Ctx
-  rbx : s.gpr .rbx = BitVec.ofNat 64 R
+  rbx : s.gpr .r12 = BitVec.ofNat 64 R
   rsp : s.gpr .rsp = SP
   rd : s.rd = rd
   wr : s.wr = wr
 
 theorem initA_ok {cl : Nat} (hcl : 256 ≤ cl) {s : State} (hp : Proof.AesGcm.initPreL cl s) :
-    WP isa (.block (save .rcx ++ ([.mov .r15 (.reg .rcx), .mov .r13 (.reg .rdx), .mov .rbx (.reg .rsi),
-      .shift .shr .rbx 2, .alu .add .rbx (imm 6)] : List Instr) ++ ptr .rcx .r15 scrO)) s
+    WP isa (.block (save .rcx ++ ([.mov .r15 (.reg .rcx), .mov .r13 (.reg .rdx), .mov .r12 (.reg .rsi),
+      .shift .shr .r12 2, .alu .add .r12 (imm 6)] : List Instr) ++ ptr .rcx .r15 scrO)) s
       (InitA (s.gpr .rdi) (s.gpr .rdx) (s.gpr .rcx) (s.gpr .rsp) (s.gpr .rsi).toNat
         (Spec.Aes.rounds ((s.gpr .rsi).toNat / 4)) s.rd s.wr) := by
   simp only [Proof.AesGcm.initPreL, Proof.AesGcm.ret, Proof.AesGcm.stk] at hp
@@ -71,9 +71,9 @@ theorem initA_ok {cl : Nat} (hcl : 256 ≤ cl) {s : State} (hp : Proof.AesGcm.in
   obtain hR : BitVec.ofNat 64 L >>> 2 + 6#64 = BitVec.ofNat 64 (Spec.Aes.rounds (L / 4)) := by
     rcases hL with rfl | rfl | rfl <;> decide
   obtain ⟨s₂, run₂, h15, h13, hbx, hcx, hdi, hsi₂, hdx, hsp, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa
-      ([.mov .r15 (.reg .rcx), .mov .r13 (.reg .rdx), .mov .rbx (.reg .rsi), .shift .shr .rbx 2,
-        .alu .add .rbx (imm 6)] ++ ptr .rcx .r15 scrO) s₁ = some s₂ ∧
-      s₂.gpr .r15 = W ∧ s₂.gpr .r13 = Ctx ∧ s₂.gpr .rbx = BitVec.ofNat 64 (Spec.Aes.rounds (L / 4)) ∧
+      ([.mov .r15 (.reg .rcx), .mov .r13 (.reg .rdx), .mov .r12 (.reg .rsi), .shift .shr .r12 2,
+        .alu .add .r12 (imm 6)] ++ ptr .rcx .r15 scrO) s₁ = some s₂ ∧
+      s₂.gpr .r15 = W ∧ s₂.gpr .r13 = Ctx ∧ s₂.gpr .r12 = BitVec.ofNat 64 (Spec.Aes.rounds (L / 4)) ∧
       s₂.gpr .rcx = W + BitVec.ofNat 64 512 ∧ s₂.gpr .rdi = K ∧ s₂.gpr .rsi = BitVec.ofNat 64 L ∧
       s₂.gpr .rdx = Ctx ∧ s₂.gpr .rsp = SP ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
     refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -97,10 +97,10 @@ theorem initA_ok {cl : Nat} (hcl : 256 ≤ cl) {s : State} (hp : Proof.AesGcm.in
 /-- After the call of `vg_aes_expand_key_scratch`: the call of `vg_aes_ctr32`. -/
 theorem initC_ok {cl : Nat} (hcl : 256 ≤ cl) {s : State} (hp : Proof.AesGcm.initPreL cl s) {R : Nat} (hR' : R = 10 ∨ R = 12 ∨ R = 14)
     {s₃ : State} (h15 : s₃.gpr .r15 = s.gpr .rcx) (h13 : s₃.gpr .r13 = s.gpr .rdx)
-    (hbx : s₃.gpr .rbx = BitVec.ofNat 64 R) (hsp : s₃.gpr .rsp = s.gpr .rsp) (hwr : s₃.wr = s.wr) :
+    (hbx : s₃.gpr .r12 = BitVec.ofNat 64 R) (hsp : s₃.gpr .rsp = s.gpr .rsp) (hwr : s₃.wr = s.wr) :
     WP isa (.block (([.alu32 .xor .rax (.reg .rax), .store (at_ .r13 240) .rax, .store (at_ .r13 248) .rax,
         .store (at_ .r15 tO) .rax, .store (at_ .r15 (tO + 8)) .rax, .mov .rdi (.reg .r13),
-        .mov .rsi (.reg .rbx)] : List Instr) ++ ptr .rdx .r15 tO ++ ptr .rcx .r13 240 ++ ([.mov32 .r8 (imm 1)] : List Instr) ++
+        .mov .rsi (.reg .r12)] : List Instr) ++ ptr .rdx .r15 tO ++ ptr .rcx .r13 240 ++ ([.mov32 .r8 (imm 1)] : List Instr) ++
         ptr .r9 .r15 scrO)) s₃ fun s₄ =>
       CtrCall s₄ (s.gpr .rdx) (s.gpr .rcx + BitVec.ofNat 64 96) (s.gpr .rdx + BitVec.ofNat 64 240)
         (s.gpr .rcx + BitVec.ofNat 64 512) R 1 ∧ s₄.gpr .r15 = s.gpr .rcx ∧ s₄.gpr .rsp = s.gpr .rsp ∧
@@ -125,7 +125,7 @@ theorem initC_ok {cl : Nat} (hcl : 256 ≤ cl) {s : State} (hp : Proof.AesGcm.in
   obtain ⟨s₄, run₄, hdi₄, hsi₄, hdx₄, hcx₄, h8₄, h9₄, hg₄, hrd₄, hwr₄⟩ : ∃ s₄, runBlock isa
       ([.alu32 .xor .rax (.reg .rax), .store (at_ .r13 240) .rax, .store (at_ .r13 248) .rax,
         .store (at_ .r15 tO) .rax, .store (at_ .r15 (tO + 8)) .rax, .mov .rdi (.reg .r13),
-        .mov .rsi (.reg .rbx)] ++ ptr .rdx .r15 tO ++ ptr .rcx .r13 240 ++ [.mov32 .r8 (imm 1)] ++
+        .mov .rsi (.reg .r12)] ++ ptr .rdx .r15 tO ++ ptr .rcx .r13 240 ++ [.mov32 .r8 (imm 1)] ++
         ptr .r9 .r15 scrO) s₃ = some s₄ ∧
       s₄.gpr .rdi = Ctx ∧ s₄.gpr .rsi = BitVec.ofNat 64 R ∧ s₄.gpr .rdx = W + BitVec.ofNat 64 96 ∧
       s₄.gpr .rcx = Ctx + BitVec.ofNat 64 240 ∧ s₄.gpr .r8 = BitVec.ofNat 64 1 ∧
@@ -193,8 +193,8 @@ theorem initWith_rel (v : GcmImpl) {cl : Nat} (hcl : 256 ≤ cl) {s₀ s₀' : S
   obtain hA₁ := initA_ok hcl hp
   rw [hRd] at hA₁
   obtain a := rel_wp (rel_taint (P := fun s₁ s₂ => s₁ = s₀ ∧ s₂ = s₀')
-      (c := .block (save .rcx ++ [.mov .r15 (.reg .rcx), .mov .r13 (.reg .rdx), .mov .rbx (.reg .rsi),
-        .shift .shr .rbx 2, .alu .add .rbx (imm 6)] ++ ptr .rcx .r15 scrO)) [.rdi, .rsi, .rdx, .rcx, .rsp]
+      (c := .block (save .rcx ++ [.mov .r15 (.reg .rcx), .mov .r13 (.reg .rdx), .mov .r12 (.reg .rsi),
+        .shift .shr .r12 2, .alu .add .r12 (imm 6)] ++ ptr .rcx .r15 scrO)) [.rdi, .rsi, .rdx, .rcx, .rsp]
       (fun _ _ h r hr => by
         obtain ⟨rfl, rfl⟩ := h
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -202,15 +202,15 @@ theorem initWith_rel (v : GcmImpl) {cl : Nat} (hcl : 256 ≤ cl) {s₀ s₀' : S
     (fun _ _ h => h) (G₁ := A₁) (G₂ := A₂) (fun s h => by subst h; exact hA₁) (fun s h => by subst h; exact hA₂)
   -- After the call of `vg_aes_expand_key_scratch`.
   let K₁ : State → Prop := fun s₃ => s₃.gpr .r15 = s₀.gpr .rcx ∧ s₃.gpr .r13 = s₀.gpr .rdx ∧
-    s₃.gpr .rbx = BitVec.ofNat 64 R ∧ s₃.gpr .rsp = s₀.gpr .rsp ∧ s₃.rd = s₀.rd ∧ s₃.wr = s₀.wr
+    s₃.gpr .r12 = BitVec.ofNat 64 R ∧ s₃.gpr .rsp = s₀.gpr .rsp ∧ s₃.rd = s₀.rd ∧ s₃.wr = s₀.wr
   let K₂ : State → Prop := fun s₃ => s₃.gpr .r15 = s₀.gpr .rcx ∧ s₃.gpr .r13 = s₀.gpr .rdx ∧
-    s₃.gpr .rbx = BitVec.ofNat 64 R ∧ s₃.gpr .rsp = s₀.gpr .rsp ∧ s₃.rd = s₀'.rd ∧ s₃.wr = s₀'.wr
+    s₃.gpr .r12 = BitVec.ofNat 64 R ∧ s₃.gpr .rsp = s₀.gpr .rsp ∧ s₃.rd = s₀'.rd ∧ s₃.wr = s₀'.wr
   obtain hK : ∀ {rd wr : List Region} (s : State),
       InitA (s₀.gpr .rdi) (s₀.gpr .rdx) (s₀.gpr .rcx) (s₀.gpr .rsp) (s₀.gpr .rsi).toNat R rd wr s →
       WP isa (.call v.key.fn.name v.key.fn.code) s fun s₃ => s₃.gpr .r15 = s₀.gpr .rcx ∧ s₃.gpr .r13 = s₀.gpr .rdx ∧
-        s₃.gpr .rbx = BitVec.ofNat 64 R ∧ s₃.gpr .rsp = s₀.gpr .rsp ∧ s₃.rd = rd ∧ s₃.wr = wr := fun s h =>
+        s₃.gpr .r12 = BitVec.ofNat 64 R ∧ s₃.gpr .rsp = s₀.gpr .rsp ∧ s₃.rd = rd ∧ s₃.wr = wr := fun s h =>
     WP.mono (key_call v.key h.call) fun _ g => ⟨by rw [g.saved .r15 (by decide), h.r15],
-      by rw [g.saved .r13 (by decide), h.r13], by rw [g.saved .rbx (by decide), h.rbx],
+      by rw [g.saved .r13 (by decide), h.r13], by rw [g.saved .r12 (by decide), h.rbx],
       by rw [g.saved .rsp (by decide), h.rsp], by rw [g.rd, h.rd], by rw [g.wr, h.wr]⟩
   obtain k := rel_wp (key_rel v.key (P := fun s₁ s₂ => True ∧ A₁ s₁ ∧ A₂ s₂) fun s₁ s₂ h =>
       ⟨_, _, _, _, h.2.1.call, h.2.2.call, by rw [h.2.1.rsp, h.2.2.rsp]⟩)
@@ -229,7 +229,7 @@ theorem initWith_rel (v : GcmImpl) {cl : Nat} (hcl : 256 ≤ cl) {s₀ s₀' : S
       h.2.2.2.2.2
     rw [← q₃, ← q₄, ← q₅] at this
     exact WP.mono this fun _ ⟨cc, a, b, c, d, e⟩ => ⟨⟨cc, a, b, c⟩, d.trans h.2.2.2.2.1, e.trans h.2.2.2.2.2⟩
-  obtain c := rel_wp (rel_taint (P := fun s₁ s₂ => True ∧ K₁ s₁ ∧ K₂ s₂) [.r13, .r15, .rbx, .rsp]
+  obtain c := rel_wp (rel_taint (P := fun s₁ s₂ => True ∧ K₁ s₁ ∧ K₂ s₂) [.r13, .r15, .r12, .rsp]
       (fun _ _ h r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl
@@ -269,14 +269,14 @@ structure InitAF (K Ctx W SP : Addr) (L R : Nat) (rd wr : List Region) (s : Stat
   call : KeyCallF s K Ctx L
   r15 : s.gpr .r15 = W
   r13 : s.gpr .r13 = Ctx
-  rbx : s.gpr .rbx = BitVec.ofNat 64 R
+  rbx : s.gpr .r12 = BitVec.ofNat 64 R
   rsp : s.gpr .rsp = SP
   rd : s.rd = rd
   wr : s.wr = wr
 
 theorem initAF_ok {s : State} (hp : Proof.AesGcm.initPreF s) :
-    WP isa (.block (save .rcx ++ ([.mov .r15 (.reg .rcx), .mov .r13 (.reg .rdx), .mov .rbx (.reg .rsi),
-      .shift .shr .rbx 2, .alu .add .rbx (imm 6)] : List Instr) ++ ptr .rcx .r15 scrO)) s
+    WP isa (.block (save .rcx ++ ([.mov .r15 (.reg .rcx), .mov .r13 (.reg .rdx), .mov .r12 (.reg .rsi),
+      .shift .shr .r12 2, .alu .add .r12 (imm 6)] : List Instr) ++ ptr .rcx .r15 scrO)) s
       (InitAF (s.gpr .rdi) (s.gpr .rdx) (s.gpr .rcx) (s.gpr .rsp) (s.gpr .rsi).toNat
         (Spec.Aes.rounds ((s.gpr .rsi).toNat / 4)) s.rd s.wr) := by
   simp only [Proof.AesGcm.initPreF, Proof.AesGcm.ret, Proof.AesGcm.stk] at hp
@@ -293,9 +293,9 @@ theorem initAF_ok {s : State} (hp : Proof.AesGcm.initPreF s) :
   obtain hR : BitVec.ofNat 64 L >>> 2 + 6#64 = BitVec.ofNat 64 (Spec.Aes.rounds (L / 4)) := by
     rcases hL with rfl | rfl | rfl <;> decide
   obtain ⟨s₂, run₂, h15, h13, hbx, hdi, hsi₂, hdx, hsp, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa
-      ([.mov .r15 (.reg .rcx), .mov .r13 (.reg .rdx), .mov .rbx (.reg .rsi), .shift .shr .rbx 2,
-        .alu .add .rbx (imm 6)] ++ ptr .rcx .r15 scrO) s₁ = some s₂ ∧
-      s₂.gpr .r15 = W ∧ s₂.gpr .r13 = Ctx ∧ s₂.gpr .rbx = BitVec.ofNat 64 (Spec.Aes.rounds (L / 4)) ∧
+      ([.mov .r15 (.reg .rcx), .mov .r13 (.reg .rdx), .mov .r12 (.reg .rsi), .shift .shr .r12 2,
+        .alu .add .r12 (imm 6)] ++ ptr .rcx .r15 scrO) s₁ = some s₂ ∧
+      s₂.gpr .r15 = W ∧ s₂.gpr .r13 = Ctx ∧ s₂.gpr .r12 = BitVec.ofNat 64 (Spec.Aes.rounds (L / 4)) ∧
       s₂.gpr .rdi = K ∧ s₂.gpr .rsi = BitVec.ofNat 64 L ∧
       s₂.gpr .rdx = Ctx ∧ s₂.gpr .rsp = SP ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
     refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -316,10 +316,10 @@ theorem initAF_ok {s : State} (hp : Proof.AesGcm.initPreF s) :
 /-- `initC_ok`, for counter mode without a scratch buffer. -/
 theorem initCF_ok {s : State} (hp : Proof.AesGcm.initPreF s) {R : Nat} (hR' : R = 10 ∨ R = 12 ∨ R = 14)
     {s₃ : State} (h15 : s₃.gpr .r15 = s.gpr .rcx) (h13 : s₃.gpr .r13 = s.gpr .rdx)
-    (hbx : s₃.gpr .rbx = BitVec.ofNat 64 R) (hsp : s₃.gpr .rsp = s.gpr .rsp) (hwr : s₃.wr = s.wr) :
+    (hbx : s₃.gpr .r12 = BitVec.ofNat 64 R) (hsp : s₃.gpr .rsp = s.gpr .rsp) (hwr : s₃.wr = s.wr) :
     WP isa (.block (([.alu32 .xor .rax (.reg .rax), .store (at_ .r13 240) .rax, .store (at_ .r13 248) .rax,
         .store (at_ .r15 tO) .rax, .store (at_ .r15 (tO + 8)) .rax, .mov .rdi (.reg .r13),
-        .mov .rsi (.reg .rbx)] : List Instr) ++ ptr .rdx .r15 tO ++ ptr .rcx .r13 240 ++ ([.mov32 .r8 (imm 1)] : List Instr) ++
+        .mov .rsi (.reg .r12)] : List Instr) ++ ptr .rdx .r15 tO ++ ptr .rcx .r13 240 ++ ([.mov32 .r8 (imm 1)] : List Instr) ++
         ptr .r9 .r15 scrO)) s₃ fun s₄ =>
       CtrCallF s₄ (s.gpr .rdx) (s.gpr .rcx + BitVec.ofNat 64 96) (s.gpr .rdx + BitVec.ofNat 64 240)
         (s.gpr .rcx + BitVec.ofNat 64 512) R 1 ∧ s₄.gpr .r15 = s.gpr .rcx ∧ s₄.gpr .rsp = s.gpr .rsp ∧
@@ -339,7 +339,7 @@ theorem initCF_ok {s : State} (hp : Proof.AesGcm.initPreF s) {R : Nat} (hR' : R 
   obtain ⟨s₄, run₄, hdi₄, hsi₄, hdx₄, hcx₄, h8₄, h9₄, hg₄, hrd₄, hwr₄⟩ : ∃ s₄, runBlock isa
       ([.alu32 .xor .rax (.reg .rax), .store (at_ .r13 240) .rax, .store (at_ .r13 248) .rax,
         .store (at_ .r15 tO) .rax, .store (at_ .r15 (tO + 8)) .rax, .mov .rdi (.reg .r13),
-        .mov .rsi (.reg .rbx)] ++ ptr .rdx .r15 tO ++ ptr .rcx .r13 240 ++ [.mov32 .r8 (imm 1)] ++
+        .mov .rsi (.reg .r12)] ++ ptr .rdx .r15 tO ++ ptr .rcx .r13 240 ++ [.mov32 .r8 (imm 1)] ++
         ptr .r9 .r15 scrO) s₃ = some s₄ ∧
       s₄.gpr .rdi = Ctx ∧ s₄.gpr .rsi = BitVec.ofNat 64 R ∧ s₄.gpr .rdx = W + BitVec.ofNat 64 96 ∧
       s₄.gpr .rcx = Ctx + BitVec.ofNat 64 240 ∧ s₄.gpr .r8 = BitVec.ofNat 64 1 ∧
@@ -395,8 +395,8 @@ theorem initF_rel (v : GcmImpl) (fk : KeyFree v.key.fn.code) (fc : Proof.Aes.X86
   obtain hA₁ := initAF_ok hp
   rw [hRd] at hA₁
   obtain a := rel_wp (rel_taint (P := fun s₁ s₂ => s₁ = s₀ ∧ s₂ = s₀')
-      (c := .block (save .rcx ++ [.mov .r15 (.reg .rcx), .mov .r13 (.reg .rdx), .mov .rbx (.reg .rsi),
-        .shift .shr .rbx 2, .alu .add .rbx (imm 6)] ++ ptr .rcx .r15 scrO)) [.rdi, .rsi, .rdx, .rcx, .rsp]
+      (c := .block (save .rcx ++ [.mov .r15 (.reg .rcx), .mov .r13 (.reg .rdx), .mov .r12 (.reg .rsi),
+        .shift .shr .r12 2, .alu .add .r12 (imm 6)] ++ ptr .rcx .r15 scrO)) [.rdi, .rsi, .rdx, .rcx, .rsp]
       (fun _ _ h r hr => by
         obtain ⟨rfl, rfl⟩ := h
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -404,15 +404,15 @@ theorem initF_rel (v : GcmImpl) (fk : KeyFree v.key.fn.code) (fc : Proof.Aes.X86
     (fun _ _ h => h) (G₁ := A₁) (G₂ := A₂) (fun s h => by subst h; exact hA₁) (fun s h => by subst h; exact hA₂)
   -- After the call of `vg_aes_expand_key_scratch`.
   let K₁ : State → Prop := fun s₃ => s₃.gpr .r15 = s₀.gpr .rcx ∧ s₃.gpr .r13 = s₀.gpr .rdx ∧
-    s₃.gpr .rbx = BitVec.ofNat 64 R ∧ s₃.gpr .rsp = s₀.gpr .rsp ∧ s₃.rd = s₀.rd ∧ s₃.wr = s₀.wr
+    s₃.gpr .r12 = BitVec.ofNat 64 R ∧ s₃.gpr .rsp = s₀.gpr .rsp ∧ s₃.rd = s₀.rd ∧ s₃.wr = s₀.wr
   let K₂ : State → Prop := fun s₃ => s₃.gpr .r15 = s₀.gpr .rcx ∧ s₃.gpr .r13 = s₀.gpr .rdx ∧
-    s₃.gpr .rbx = BitVec.ofNat 64 R ∧ s₃.gpr .rsp = s₀.gpr .rsp ∧ s₃.rd = s₀'.rd ∧ s₃.wr = s₀'.wr
+    s₃.gpr .r12 = BitVec.ofNat 64 R ∧ s₃.gpr .rsp = s₀.gpr .rsp ∧ s₃.rd = s₀'.rd ∧ s₃.wr = s₀'.wr
   obtain hK : ∀ {rd wr : List Region} (s : State),
       InitAF (s₀.gpr .rdi) (s₀.gpr .rdx) (s₀.gpr .rcx) (s₀.gpr .rsp) (s₀.gpr .rsi).toNat R rd wr s →
       WP isa (.call v.key.fn.name v.key.fn.code) s fun s₃ => s₃.gpr .r15 = s₀.gpr .rcx ∧ s₃.gpr .r13 = s₀.gpr .rdx ∧
-        s₃.gpr .rbx = BitVec.ofNat 64 R ∧ s₃.gpr .rsp = s₀.gpr .rsp ∧ s₃.rd = rd ∧ s₃.wr = wr := fun s h =>
+        s₃.gpr .r12 = BitVec.ofNat 64 R ∧ s₃.gpr .rsp = s₀.gpr .rsp ∧ s₃.rd = rd ∧ s₃.wr = wr := fun s h =>
     WP.mono (key_callF v.key fk h.call) fun _ g => ⟨by rw [g.saved .r15 (by decide), h.r15],
-      by rw [g.saved .r13 (by decide), h.r13], by rw [g.saved .rbx (by decide), h.rbx],
+      by rw [g.saved .r13 (by decide), h.r13], by rw [g.saved .r12 (by decide), h.rbx],
       by rw [g.saved .rsp (by decide), h.rsp], by rw [g.rd, h.rd], by rw [g.wr, h.wr]⟩
   obtain k := rel_wp (key_relF v.key fk (P := fun s₁ s₂ => True ∧ A₁ s₁ ∧ A₂ s₂) fun s₁ s₂ h =>
       ⟨_, _, _, h.2.1.call, h.2.2.call, by rw [h.2.1.rsp, h.2.2.rsp]⟩)
@@ -431,7 +431,7 @@ theorem initF_rel (v : GcmImpl) (fk : KeyFree v.key.fn.code) (fc : Proof.Aes.X86
       h.2.2.2.2.2
     rw [← q₃, ← q₄, ← q₅] at this
     exact WP.mono this fun _ ⟨cc, a, b, c, d, e⟩ => ⟨⟨cc, a, b, c⟩, d.trans h.2.2.2.2.1, e.trans h.2.2.2.2.2⟩
-  obtain c := rel_wp (rel_taint (P := fun s₁ s₂ => True ∧ K₁ s₁ ∧ K₂ s₂) [.r13, .r15, .rbx, .rsp]
+  obtain c := rel_wp (rel_taint (P := fun s₁ s₂ => True ∧ K₁ s₁ ∧ K₂ s₂) [.r13, .r15, .r12, .rsp]
       (fun _ _ h r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl

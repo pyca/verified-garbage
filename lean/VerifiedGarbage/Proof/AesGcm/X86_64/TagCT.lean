@@ -40,13 +40,13 @@ variable (v : GcmImpl) {Ctx St W SP : Addr} {N gs : Nat} [G : GhFits v N gs] (L 
 include G L hyo
 
 /-- `flush yo`, with the same number of buffered bytes. -/
-theorem flush_rel : RelCT isa (EnvAgree Ctx St W SP [.rbx] · · N) (flush v.callees yo) fun _ _ => True := by
+theorem flush_rel : RelCT isa (EnvAgree Ctx St W SP [.r8] · · N) (flush v.callees yo) fun _ _ => True := by
   refine RelCT.seq (rel_env (Ctx := Ctx) (St := St) (W := W) (SP := SP) (by decide) (fun _ _ h => ⟨h.1, h.2.1⟩)
-    (rel_regs ([.rbx] ++ [.r13, .r14, .r15, .rsp]) ([.rbx] ++ [.r13, .r14, .r15, .rsp]) true
+    (rel_regs ([.r8] ++ [.r13, .r14, .r15, .rsp]) ([.r8] ++ [.r13, .r14, .r15, .rsp]) true
       (fun _ _ h => h.regs) ⟨_, by taint_decide⟩)) ?_
   refine rel_ite_e (fun _ _ h => (h.1.2 rfl).2.1) (RelCT.block_nil fun _ _ _ => trivial) ?_
   refine rel_reassoc2 (RelCT.seq (rel_env (Ctx := Ctx) (St := St) (W := W) (SP := SP) (by decide)
-    (fun _ _ h => h.1.2) (rel_taint ([.rbx] ++ [.r13, .r14, .r15, .rsp]) (fun _ _ h => h.1.1.1) ⟨_, by taint_decide⟩))
+    (fun _ _ h => h.1.2) (rel_taint ([.r8] ++ [.r13, .r14, .r15, .rsp]) (fun _ _ h => h.1.1.1) ⟨_, by taint_decide⟩))
     ?_)
   refine (ghash1_rel v L hyo .r15 96 (.inr rfl) (by decide) (P := W + BitVec.ofNat 64 96)
     (L.st_w (by omega_using [hyo]) (.inr ⟨by decide, L.le⟩)) (L.w_gh G.fit (by decide) L.le)
@@ -56,13 +56,13 @@ theorem flush_rel : RelCT isa (EnvAgree Ctx St W SP [.rbx] · · N) (flush v.cal
   exact ⟨he, by rw [he.r15], covers_left (he.perm.wC L.le L.nlt)⟩
 
 /-- `padTail yo`, with the same data pointer and number of bytes. -/
-theorem padTail_rel : RelCT isa (EnvAgree Ctx St W SP [.rbp, .r12] · · N) (padTail v.callees yo) fun _ _ => True := by
+theorem padTail_rel : RelCT isa (EnvAgree Ctx St W SP [.rbx, .r12] · · N) (padTail v.callees yo) fun _ _ => True := by
   refine RelCT.seq (rel_env (Ctx := Ctx) (St := St) (W := W) (SP := SP) (by decide) (fun _ _ h => ⟨h.1, h.2.1⟩)
-    (rel_regs ([.rbp, .r12] ++ [.r13, .r14, .r15, .rsp]) ([.rbp, .r12, .rcx] ++ [.r13, .r14, .r15, .rsp]) true
+    (rel_regs ([.rbx, .r12] ++ [.r13, .r14, .r15, .rsp]) ([.rbx, .r12, .rcx] ++ [.r13, .r14, .r15, .rsp]) true
       (fun _ _ h => h.regs) ⟨_, by taint_decide⟩)) ?_
   refine rel_ite_e (fun _ _ h => (h.1.2 rfl).2.1) (RelCT.block_nil fun _ _ _ => trivial) ?_
   refine rel_reassoc2 (RelCT.seq (rel_env (Ctx := Ctx) (St := St) (W := W) (SP := SP) (by decide)
-    (fun _ _ h => h.1.2) (rel_taint ([.rbp, .r12, .rcx] ++ [.r13, .r14, .r15, .rsp]) (fun _ _ h => h.1.1.1)
+    (fun _ _ h => h.1.2) (rel_taint ([.rbx, .r12, .rcx] ++ [.r13, .r14, .r15, .rsp]) (fun _ _ h => h.1.1.1)
       ⟨_, by taint_decide⟩)) ?_)
   refine (ghash1_rel v L hyo .r15 96 (.inr rfl) (by decide) (P := W + BitVec.ofNat 64 96)
     (L.st_w (by omega_using [hyo]) (.inr ⟨by decide, L.le⟩)) (L.w_gh G.fit (by decide) L.le)
@@ -91,11 +91,11 @@ theorem absorbPad_rel {H₁ H₂ : Block} {x₁ x₂ : List Byte} {D : Addr} {n 
     rcases hr with rfl | rfl <;> simp)
 
 /-- `lens yo`, with the same lengths. -/
-theorem lens_rel (n : Reg := .rbp) (hn : n = .rbp ∨ n = .r12 := by decide) :
-    RelCT isa (EnvAgree Ctx St W SP [.rbx, n] · · N) (lens v.callees yo n) fun _ _ => True := by
+theorem lens_rel (n : Reg := .rbx) (hn : n = .rbx ∨ n = .r12 := by decide) :
+    RelCT isa (EnvAgree Ctx St W SP [.r8, n] · · N) (lens v.callees yo n) fun _ _ => True := by
   refine RelCT.seq (rel_env (Ctx := Ctx) (St := St) (W := W) (SP := SP) (by rcases hn with rfl | rfl <;> decide)
     (fun _ _ h => ⟨h.1, h.2.1⟩)
-    (rel_taint ([.rbx, n] ++ [.r13, .r14, .r15, .rsp]) (fun _ _ h => h.regs)
+    (rel_taint ([.r8, n] ++ [.r13, .r14, .r15, .rsp]) (fun _ _ h => h.regs)
       (by rcases hn with rfl | rfl <;> exact ⟨_, by taint_decide⟩))) ?_
   refine (ghash1_rel v L hyo .r15 96 (.inr rfl) (by decide) (P := W + BitVec.ofNat 64 96)
     (L.st_w (by omega_using [hyo]) (.inr ⟨by decide, L.le⟩)) (L.w_gh G.fit (by decide) L.le)
@@ -111,9 +111,9 @@ variable (v : GcmImpl) {Ctx St W SP : Addr} {N gs : Nat} [Gh : GhFits v N gs] (L
 include Gh L
 
 /-- `tag o`, with the same lengths and number of rounds, and the call of `vg_aes_ctr32` `T`. -/
-theorem tag_rel (hN : 184 ≤ N) (T : TagCall v N) {o R : Nat} (ho : o = 0 ∨ o = 112) (n : Reg := .rbp)
-    (hn : n = .rbp ∨ n = .r12 := by decide) :
-    RelCT isa (fun s₁ s₂ => EnvAgree Ctx St W SP [.rbx, n] s₁ s₂ N ∧ RoundsAt s₁.mem W R ∧ RoundsAt s₂.mem W R)
+theorem tag_rel (hN : 184 ≤ N) (T : TagCall v N) {o R : Nat} (ho : o = 0 ∨ o = 112) (n : Reg := .rbx)
+    (hn : n = .rbx ∨ n = .r12 := by decide) :
+    RelCT isa (fun s₁ s₂ => EnvAgree Ctx St W SP [.r8, n] s₁ s₂ N ∧ RoundsAt s₁.mem W R ∧ RoundsAt s₂.mem W R)
       (tag v.callees o n) fun _ _ => True := by
   obtain hna : n ≠ .rax := by rcases hn with rfl | rfl <;> decide
   -- The arguments of the call, in each run.
@@ -132,7 +132,7 @@ theorem tag_rel (hN : 184 ≤ N) (T : TagCall v N) {o R : Nat} (ho : o = 0 ∨ o
       .mov .rsi (.mem (at_ .r15 roundsO)), .mov .rdx (.reg .r14)] ++ ptr .rcx .r15 o ++ [.mov32 .r8 (imm 1)] ++
       ptr .r9 .r15 scrO)) hc).isSome = true := by
     rcases ho with rfl | rfl <;> exact ⟨_, by taint_decide⟩
-  let P₀ : State → State → Prop := fun s₁ s₂ => EnvAgree Ctx St W SP [.rbx, n] s₁ s₂ N ∧
+  let P₀ : State → State → Prop := fun s₁ s₂ => EnvAgree Ctx St W SP [.r8, n] s₁ s₂ N ∧
     RoundsAt s₁.mem W R ∧ RoundsAt s₂.mem W R
   have l : RelCT isa P₀ (lens v.callees 16 n) fun s₁ s₂ => True ∧ Env Ctx St W SP s₁ N ∧ Env Ctx St W SP s₂ N :=
     rel_wp ((lens_rel v L (.inr rfl) n hn).mono (fun _ _ h => h.1) fun _ _ h => h)

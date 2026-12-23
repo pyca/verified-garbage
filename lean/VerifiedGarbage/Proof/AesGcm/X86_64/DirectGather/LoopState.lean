@@ -73,7 +73,7 @@ theorem general_aad_rel (v : GcmImpl) (h : Layout M s) (g : Layout M d) (pub : G
   have len : L d=L s := congrArg BitVec.toNat pub.len
   have work : W d=W s := pub.a 5 (by decide)
   change OneS M (K d) (W d) (SP d) (R d) (Ad d) (AL d).toNat (Dst d) (L d) none z ∧
-    z.gpr .r12=Nn d ∧ z.gpr .rbp=BitVec.ofNat 64 (NL d) ∧
+    z.gpr .r12=Nn d ∧ z.gpr .rbx=BitVec.ofNat 64 (NL d) ∧
     DataOk (W d+16#64) (W d) (SP d) z (Nn d) (NL d) at other
   simpa only [key,nonce,nonceLen,ap,al,sp,rounds,len,work,pub.dst] using other
 

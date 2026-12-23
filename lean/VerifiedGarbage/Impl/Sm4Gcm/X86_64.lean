@@ -68,34 +68,34 @@ def cryptWhole : Prog isa :=
       (.seq (.block (([.mov .rdi (.reg .r13)] : List Instr) ++ ptr .rsi .r14 48))
         (.call ctrFn.name ctrFn.code)))
 
-/-- The last `rbp` bytes at `r12`, with a new keystream block. -/
+/-- The last `rbx` bytes at `r12`, with a new keystream block. -/
 def cryptTail : Prog isa :=
-  .seq (.block [.alu .test .rbp (.reg .rbp)])
+  .seq (.block [.alu .test .rbx (.reg .rbx)])
     (.ite .e (.block [])
       (.seq (.block (([.alu32 .xor .rax (.reg .rax), .store (at_ .r14 64) .rax, .store (at_ .r14 72) .rax,
           .mov .rdi (.reg .r13)] : List Instr) ++ ptr .rsi .r14 48 ++ ptr .rdx .r14 64 ++
           ([.mov32 .rcx (imm 1)] : List Instr)))
       (.seq (.call ctrFn.name ctrFn.code)
         (.seq (.block (([.mov .rdi (.reg .r12)] : List Instr) ++ ptr .rsi .r14 64 ++
-          ([.mov .rcx (.reg .rbp)] : List Instr))) xorLoop))))
+          ([.mov .rcx (.reg .rbx)] : List Instr))) xorLoop))))
 
-/-- The `rbp` bytes at `r12` XORed with the keystream, `rbx` bytes into the
+/-- The `rbx` bytes at `r12` XORed with the keystream, `r8` bytes into the
 current keystream block (AES-GCM's `crypt`). -/
 def crypt : Prog isa :=
-  .seq (.block [.alu .test .rbp (.reg .rbp)])
+  .seq (.block [.alu .test .rbx (.reg .rbx)])
     (.ite .e (.block [])
-      (.seq (.block [.alu .test .rbx (.reg .rbx)])
+      (.seq (.block [.alu .test .r8 (.reg .r8)])
       (.seq (.ite .e (.block []) cryptHead)
       (.seq cryptWhole cryptTail))))
 
-/-- `crypt` from the start of a keystream block (`rbx = 0`). -/
+/-- `crypt` from the start of a keystream block (`r8 = 0`). -/
 def cryptAl : Prog isa := .seq cryptWhole cryptTail
 
 /-! ## The tag -/
 
 /-- The tag into `W + o`: the lengths block absorbed, and `GHASH ⊕ CIPH_K(J₀)`,
 with `vg_sm4_ctr32` on it with the counter block `J₀` (at `r14`). -/
-def tag (o : Nat) (n : Reg := .rbp) : Prog isa :=
+def tag (o : Nat) (n : Reg := .rbx) : Prog isa :=
   .seq (lens c 16 n)
   (.seq (.block (([.mov .rax (.mem (at_ .r14 16)), .store (at_ .r15 o) .rax, .mov .rax (.mem (at_ .r14 24)),
       .store (at_ .r15 (o + 8)) .rax, .mov .rdi (.reg .r13), .mov .rsi (.reg .r14)] : List Instr) ++
@@ -123,14 +123,14 @@ def cryptEntry : List Instr :=
   ([.mov .rax (.mem (at_ .rsp 8))] : List Instr) ++ save .rax ++
     ([.mov .r15 (.reg .rax), .mov .r14 (.reg .rsi), .mov .r13 (.reg .rdi),
       .store (at_ .r15 alenO) .rdx, .store (at_ .r15 tlenO) .rcx, .store (at_ .r15 dataO) .r8,
-      .mov .rbp (.reg .r9), .store (at_ .r15 lenO) .rbp, .mov .r12 (.reg .r8), .mov .rbx (.reg .rcx),
-      .alu .and .rbx (imm 15)] : List Instr)
+      .mov .rbx (.reg .r9), .store (at_ .r15 lenO) .rbx, .mov .r12 (.reg .r8), .mov .r8 (.reg .rcx),
+      .alu .and .r8 (imm 15)] : List Instr)
 
 /-- The text of `encrypt` (`enc`) or `decrypt`: if there is any, the
 additional data padded first if there is no text yet, then `crypt` and
 `absorb` over it: encrypting absorbs after `crypt`, decrypting before. -/
 def streamText (enc : Bool) : Prog isa :=
-  .seq (.block [.alu .test .rbp (.reg .rbp)])
+  .seq (.block [.alu .test .rbx (.reg .rbx)])
     (.ite .e (.block [])
       (.seq (.block [.mov .rax (.mem (at_ .r15 tlenO)), .alu .test .rax (.reg .rax)])
       (.seq (.ite .e (firstFlush c) (.block []))
@@ -148,12 +148,12 @@ def streamDecrypt : Prog isa :=
 /-- The buffered bytes padded and absorbed, and the tag into `W + o`
 (AES-GCM's `finTag`, with `tag`). -/
 def finTag (o : Nat) : Prog isa :=
-  .seq (.block [.mov .rbx (.mem (at_ .r15 tlenO)), .mov .rax (.mem (at_ .r15 alenO)),
-      .alu .test .rbx (.reg .rbx)])
-  (.seq (.ite .e (.block [.mov .rbx (.reg .rax)]) (.block []))
-  (.seq (.block [.alu .and .rbx (imm 15)])
+  .seq (.block [.mov .r8 (.mem (at_ .r15 tlenO)), .mov .rax (.mem (at_ .r15 alenO)),
+      .alu .test .r8 (.reg .r8)])
+  (.seq (.ite .e (.block [.mov .r8 (.reg .rax)]) (.block []))
+  (.seq (.block [.alu .and .r8 (imm 15)])
   (.seq (Impl.AesGcm.X86_64.flush c 16)
-  (.seq (.block [.mov .rbx (.mem (at_ .r15 alenO)), .mov .r12 (.mem (at_ .r15 tlenO))])
+  (.seq (.block [.mov .r8 (.mem (at_ .r15 alenO)), .mov .r12 (.mem (at_ .r15 tlenO))])
     (tag c o .r12)))))
 
 /-- The entry of `finish` and `verify`: `(ctx = rdi, state = rsi, aad_len = rdx,
@@ -173,13 +173,13 @@ def streamFinish : Prog isa :=
 text_len = rcx, tag = r8, tag_len = r9, work = [rsp + 8])`. -/
 def streamVerify : Prog isa :=
   .seq (.block (([.mov .rax (.mem (at_ .rsp 8))] : List Instr) ++ finEntry .rax ++
-      ([.mov .rbx (.reg .r9), .store (at_ .r15 tlO) .rbx, .mov .rsi (.reg .r8)] : List Instr)))
+      ([.mov .rsi (.reg .r8), .mov .r8 (.reg .r9), .store (at_ .r15 tlO) .r8] : List Instr)))
   (.seq tagLenOk
   (.seq (.ite .e (.block [.alu32 .xor .rax (.reg .rax)])
-      (.seq recv
+      (.seq (recv .r8)
       (.seq (finTag c 0)
-      (.seq (.block [.mov .rbx (.mem (at_ .r15 tlO))])
-        (cmp 0)))))
+      (.seq (.block [.mov .r8 (.mem (at_ .r15 tlO))])
+        (cmp 0 .r8)))))
     (.block restore)))
 
 /-- The entry of `seal` and `open`: `(ctx = rdi, nonce = rsi, nonce_len = rdx,
@@ -191,18 +191,18 @@ def oneEntry (wo : Nat) : List Instr :=
     ([.mov .r15 (.reg .rax)] : List Instr) ++ ptr .r14 .r15 stO ++
     ([.mov .r13 (.reg .rdi), .store (at_ .r15 aadO) .rcx, .store (at_ .r15 alenO) .r8,
       .store (at_ .r15 dataO) .r9, .mov .rax (.mem (at_ .rsp 8)), .store (at_ .r15 lenO) .rax,
-      .store (at_ .r15 tlenO) .rax, .mov .r12 (.reg .rsi), .mov .rbp (.reg .rdx)] : List Instr)
+      .store (at_ .r15 tlenO) .rax, .mov .r12 (.reg .rsi), .mov .rbx (.reg .rdx)] : List Instr)
 
 /-- The data encrypted or decrypted, from the first counter block. -/
 def oneCrypt : Prog isa :=
-  .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .alu32 .xor .rbx (.reg .rbx)])
+  .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbx (.mem (at_ .r15 lenO)), .alu32 .xor .r8 (.reg .r8)])
     cryptAl
 
 /-- The data (as ciphertext) absorbed and padded, and the tag into `W + o`. -/
 def oneTag (o : Nat) : Prog isa :=
-  .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .alu32 .xor .rbx (.reg .rbx)])
+  .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbx (.mem (at_ .r15 lenO)), .alu32 .xor .r8 (.reg .r8)])
   (.seq (absorbPad c 16)
-  (.seq (.block [.mov .rbx (.mem (at_ .r15 alenO)), .mov .rbp (.mem (at_ .r15 tlenO))])
+  (.seq (.block [.mov .r8 (.mem (at_ .r15 alenO)), .mov .rbx (.mem (at_ .r15 tlenO))])
     (tag c o)))
 
 /-- `vg_sm4_gcm_seal`, with `work = [rsp + 24]`: `J₀` and the additional
@@ -217,14 +217,14 @@ def «seal» : Prog isa :=
 `W + 112`, compared with the received one, and the data decrypted if they
 are equal. -/
 def «open» : Prog isa :=
-  .seq (.block (oneEntry 32 ++ ([.mov .rbx (.mem (at_ .rsp 24)), .store (at_ .r15 tlO) .rbx] : List Instr)))
+  .seq (.block (oneEntry 32 ++ ([.mov .r8 (.mem (at_ .rsp 24)), .store (at_ .r15 tlO) .r8] : List Instr)))
   (.seq tagLenOk
   (.seq (.ite .e (.block [.alu32 .xor .rax (.reg .rax)])
       (.seq (oneAad c)
       (.seq (oneTag c uO)
-      (.seq (.block [.mov .rbx (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 16))])
-      (.seq recv
-      (.seq (cmp uO)
+      (.seq (.block [.mov .r8 (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 16))])
+      (.seq (recv .r8)
+      (.seq (cmp uO .r8)
       (.seq (.block [.store (at_ .r15 auxO) .rax, .alu .test .rax (.reg .rax)])
       (.seq (.ite .e (.block []) oneCrypt)
         (.block [.mov .rax (.mem (at_ .r15 auxO))])))))))))
