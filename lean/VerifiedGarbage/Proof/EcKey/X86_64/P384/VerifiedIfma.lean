@@ -7,7 +7,7 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.VerifiedAdx
-import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.VerifiedIfma
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.VerifiedIfma
 import VerifiedGarbage.Proof.EcKey.X86_64.P384.VerifiedAdx
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CodeErase
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
@@ -45,6 +45,9 @@ namespace VG.Proof.EcKey.X86_64.P384
 
 open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.EcKey.X86_64
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.P384
+
+section
+open Spec.Weierstrass Spec.EcKey
 
 /-- The table's region, `8 · 4208` bytes at the static's address. -/
 theorem p384xs_constRegions (f : String → BitVec 64) :
@@ -174,6 +177,8 @@ theorem pk_patch8 (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64S8, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
+end
+
 /-- `publicKeyP384Ifma` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its checks of every instruction evaluate
 (`Proof/Weierstrass/X86_64/CodeErase.lean`). -/
@@ -206,7 +211,7 @@ theorem post_of_xs {s s' : State} (h : PkPost p384xs s s') : pkX86_64S8.post s s
   rw [show Spec.EcKey.publicKey p384xs.C (dk p384xs s) = pk s.mem (s.gpr .rsi) from rfl, hq]
   rcases q with _ | _ | ⟨x, y⟩ <;> exact id
 
-theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
+theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P384.curve) (_hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64S8.pre s) :
     ∃ t s', Exec isa publicKeyP384Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64S8.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (p384xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL) (pre_of_xs hs)
