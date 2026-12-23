@@ -185,6 +185,8 @@ pub(crate) mod vg_p384_mul4_ifma;
 pub(crate) mod vg_p384_mul4n_avx2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_mul8c_ifma.rs"]
+pub(crate) mod vg_p384_mul8c_ifma;
 #[path = "internal/vg_p384_mul8_ifma.rs"]
 pub(crate) mod vg_p384_mul8_ifma;
 
