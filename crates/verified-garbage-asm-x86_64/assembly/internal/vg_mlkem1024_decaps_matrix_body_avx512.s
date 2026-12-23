@@ -15,13 +15,13 @@ vg_mlkem1024_decaps_matrix_body_avx512:
 	mov QWORD PTR [rcx+872], r14
 	mov QWORD PTR [rcx+880], r15
 	mov rbx, rcx
-	mov rbp, rdi
+	mov r13, rdi
 	mov r14, rsi
 	mov r12, rdx
 	mov r15d, 1
 	mov rdi, rbx
 	add rdi, 1248
-	mov rsi, rbp
+	mov rsi, r13
 	add rsi, 0
 	mov rdx, r14
 	add rdx, 0
@@ -68,7 +68,7 @@ vg_mlkem1024_decaps_matrix_body_avx512:
 	add rdi, 0
 	mov esi, 72
 	mov edx, 32
-	mov rcx, rbp
+	mov rcx, r13
 	add rcx, 3104
 	mov r8d, 32
 	mov r9, rbx
@@ -94,7 +94,7 @@ vg_mlkem1024_decaps_matrix_body_avx512:
 	call {vg_keccak_squeeze_scratch}
 	mov rdi, rbx
 	add rdi, 904
-	mov rsi, rbp
+	mov rsi, r13
 	add rsi, 3072
 	mov ecx, 4
 22:
@@ -132,7 +132,7 @@ vg_mlkem1024_decaps_matrix_body_avx512:
 	mov QWORD PTR [rbx+21760], rax
 	mov rdi, rbx
 	add rdi, 21768
-	mov rsi, rbp
+	mov rsi, r13
 	add rsi, 3136
 	mov ecx, 4
 23:
@@ -699,7 +699,7 @@ vg_mlkem1024_decaps_matrix_body_avx512:
 	add rdi, 24064
 	mov rsi, rbx
 	add rsi, 2048
-	mov rdx, rbp
+	mov rdx, r13
 	add rdx, 1536
 	mov rcx, rbx
 	add rcx, 10240
@@ -760,13 +760,13 @@ vg_mlkem1024_decaps_matrix_body_avx512:
 	mov QWORD PTR [rcx+872], r14
 	mov QWORD PTR [rcx+880], r15
 	mov rbx, rcx
-	mov rbp, rdi
+	mov r13, rdi
 	mov r14, rsi
 	mov r12, rdx
 	mov r15d, 1
 	mov rdi, rbx
 	add rdi, 1248
-	mov rsi, rbp
+	mov rsi, r13
 	add rsi, 0
 	mov rdx, r14
 	add rdx, 0
@@ -777,7 +777,7 @@ vg_mlkem1024_decaps_matrix_body_avx512:
 	add rdi, 14848
 	mov rsi, rbx
 	add rsi, 1248
-	mov rdx, rbp
+	mov rdx, r13
 	add rdx, 3104
 	mov rcx, r14
 	add rcx, 0
@@ -887,9 +887,9 @@ vg_mlkem1024_decaps_matrix_body_avx512:
 	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
 	add rdi, 24064
-	mov rsi, rbp
+	mov rsi, r13
 	add rsi, 3168
-	mov rdx, rbp
+	mov rdx, r13
 	add rdx, 1536
 	mov rcx, rbx
 	add rcx, 10240

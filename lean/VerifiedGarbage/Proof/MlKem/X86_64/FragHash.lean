@@ -325,6 +325,16 @@ theorem LRel.step {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1
   RelCT.postDep htr (F := fun x x' => ∃ W, Post x x' W) (fun x y h => ⟨hok x h.1, hok y h.2.1⟩)
     fun _ _ _ _ h ⟨_, hx⟩ ⟨_, hy⟩ => h.post hcs hx.b hy.b
 
+/-- `LRel.step` for two layouts of the same written buffers, from any relation
+that gives both. -/
+theorem LRel.step2 {rbs rbs' wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
+    (hcs' : ∀ b ∈ rbs' ++ wbs, b.1 ∈ bases) {P : State → State → Prop} {c : Prog isa}
+    (htr : RelCT isa P c fun _ _ => True) (hP : ∀ x y, P x y → LRel rbs wbs x y ∧ LRel rbs' wbs x y)
+    (hok : ∀ x, Lay rbs wbs x → WP isa c x fun x' => ∃ W, Post x x' W) :
+    RelCT isa P c fun x y => LRel rbs wbs x y ∧ LRel rbs' wbs x y :=
+  RelCT.postDep htr (F := fun x x' => ∃ W, Post x x' W) (fun x y h => ⟨hok x (hP x y h).1.1, hok y (hP x y h).1.2.1⟩)
+    fun _ _ _ _ h ⟨_, hx⟩ ⟨_, hy⟩ => ⟨(hP _ _ h).1.post hcs hx.b hy.b, (hP _ _ h).2.post hcs' hx.b hy.b⟩
+
 theorem nil_tr {P : State → State → Prop} : RelCT isa P (.block []) P :=
   RelCT.postDep (block_nomem_tr fun _ hi => absurd hi List.not_mem_nil) (F := fun x x' => x' = x)
     (fun _ _ _ => ⟨WP.block_nil rfl, WP.block_nil rfl⟩) fun _ _ _ _ h hx hy => hx ▸ hy ▸ h

@@ -7,8 +7,8 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.Encrypt
 
 `kemDecaps L (dk = rdi, ct = rsi, key = rdx, scratch = rcx) -> eax`:
 `ML-KEM.Decaps_internal(dk, c)` (FIPS 203 Algorithm 18) of the parameter set
-`L` (rank `k`). It keeps `scratch` in `rbx`, `dk` in `rbp`, `ct` in `r14` and
-`key` in `r12`, and saves its caller's values of them (and of `r13` and
+`L` (rank `k`). It keeps `scratch` in `rbx`, `dk` in `r13`, `ct` in `r14` and
+`key` in `r12`, and saves its caller's values of them (and of `rbp` and
 `r15`) in `scratch`.
 
 1. `m' = K-PKE.Decrypt(dk[0 : 384k], c)` (Algorithm 15) to `M`:
@@ -20,7 +20,8 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.Encrypt
    `v' = Decompress_{d_v}(ByteDecode_{d_v}(c[32 d_u k :]))` (polynomial 16),
    and `m' = ByteEncode₁(Compress₁(w))`.
 2. `(K', r') = G(m' ‖ h)` to `G`, with `h = dk[768k + 32 : 768k + 64]`, and
-   `K̄ = J(z ‖ c)` to `KB`, with `z = dk[768k + 64 : 768k + 96]`.
+   `K̄ = J(z ‖ c)` to `KB`, with `z = dk[768k + 64 : 768k + 96]` copied to `H`
+   first (so that no piece reads both `dk` and `c`).
 3. `c' = K-PKE.Encrypt(ek, m', r')` to `CT` (`Encrypt.lean`), with `ek` at
    `dk + 384k`.
 4. The key `K'` if `c = c'`, and `K̄` otherwise, to `key`, without a branch:
@@ -42,13 +43,13 @@ namespace Decaps
 
 variable (L : Kem)
 
-def pro : List Instr := topPro .rcx [(.rbp, .rdi), (.r14, .rsi), (.r12, .rdx)]
+def pro : List Instr := topPro .rcx [(.r13, .rdi), (.r14, .rsi), (.r12, .rdx)]
 
 /-- `u'[i]`. -/
 def uHat (i : Nat) : Prog isa := L.ddAt (.r14, 32 * L.du * i) L.du (pS i)
 
 /-- `ŝ[i]`. -/
-def sHat (A : Arith) (i : Nat) : Prog isa := dec12At A (.rbp, 384 * i) (pS (L.k + i))
+def sHat (A : Arith) (i : Nat) : Prog isa := dec12At A (.r13, 384 * i) (pS (L.k + i))
 
 /-- `m'` to `M`. -/
 def decrypt (A : Arith) : Prog isa :=
@@ -56,15 +57,18 @@ def decrypt (A : Arith) : Prog isa :=
     (.seq (L.ddAt (.r14, 32 * L.du * L.k) L.dv (pS 16)) (.seq (subAt A (pS 16) (pS 15))
       (ceAt (pS 16) 1 (sc oM))))))
 
-/-- `G(m' ‖ h)` and `J(z ‖ c)`. -/
+/-- `z` to `H`, so that `J(z ‖ c)` reads `scratch` and `c` but not `dk`. -/
+def zCopy : Prog isa := copy (sc oH) (.r13, 768 * L.k + 64) 32
+
+/-- `G(m' ‖ h)` and `J(z ‖ c)`, `z` copied to `H` first. -/
 def hashes : Prog isa :=
-  .seq (hashAt [(sc oM, 32), ((.rbp, 768 * L.k + 32), 32)] 72 6 (sc oG) 64)
-    (hashAt [((.rbp, 768 * L.k + 64), 32), ((.r14, 0), L.ctLen)] 136 0x1f (sc oKB) 32)
+  .seq (zCopy L) (.seq (hashAt [(sc oM, 32), ((.r13, 768 * L.k + 32), 32)] 72 6 (sc oG) 64)
+    (hashAt [(sc oH, 32), ((.r14, 0), L.ctLen)] 136 0x1f (sc oKB) 32))
 
 /-- `hashes`, with the permutation `c` (`hashAtWith`). -/
 def hashesWith (c : VG.Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
-  .seq (hashAtWith c [(sc oM, 32), ((.rbp, 768 * L.k + 32), 32)] 72 6 (sc oG) 64)
-    (hashAtWith c [((.rbp, 768 * L.k + 64), 32), ((.r14, 0), L.ctLen)] 136 0x1f (sc oKB) 32)
+  .seq (zCopy L) (.seq (hashAtWith c [(sc oM, 32), ((.r13, 768 * L.k + 32), 32)] 72 6 (sc oG) 64)
+    (hashAtWith c [(sc oH, 32), ((.r14, 0), L.ctLen)] 136 0x1f (sc oKB) 32))
 
 /-- The OR of the XORs of the words of `c` and `c'`, to `rdx`. -/
 def cmpBody : Prog isa :=
@@ -95,7 +99,7 @@ end Decaps
 open Decaps in
 /-- The decapsulation of the parameter set `L`. -/
 def kemDecaps (L : Kem) (c : Callee4) : Prog isa :=
-  .seq (.block pro) (.seq (decrypt L c.arith) (.seq (hashes L) (.seq (encrypt L c (.rbp, 384 * L.k))
+  .seq (.block pro) (.seq (decrypt L c.arith) (.seq (hashes L) (.seq (encrypt L c (.r13, 384 * L.k))
     (.seq (select L) (.block topEpi)))))
 
 end VG.Impl.MlKem.X86_64

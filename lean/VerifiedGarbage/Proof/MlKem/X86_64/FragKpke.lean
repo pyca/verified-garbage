@@ -470,16 +470,16 @@ theorem keChk_in {bs wbs : List (Reg × Nat)} {L : Kem} {ct a t r m z : Ptr}
   exact ⟨wrOk_in h1, rdOk_in h2, rdOk_in h3, wrOk_in h4, rdOk_in h5, wrOk_in h6⟩
 
 /-- The layout of a call of `vg_mlkem*_kpke_decrypt`. -/
-def kdChk (bs wbs : List (Reg × Nat)) (L : Kem) (m s ct z : Ptr) : Bool :=
+def kdChk (bs wbs : List (Reg × Nat)) (L : Kem) (m s ct z : Ptr) (W : List Reg := wRegs) : Bool :=
   wrOk bs wbs m 32 && rdOk bs s (384 * L.k) && rdOk bs ct L.ctLen && wrOk bs wbs z L.zl &&
-    sepB bs m 32 s (384 * L.k) && sepB bs m 32 ct L.ctLen && sepB bs m 32 z L.zl && sepB bs s (384 * L.k) z L.zl &&
-    sepB bs ct L.ctLen z L.zl
+    sepB bs m 32 s (384 * L.k) W && sepB bs m 32 ct L.ctLen W && sepB bs m 32 z L.zl W &&
+    sepB bs s (384 * L.k) z L.zl W && sepB bs ct L.ctLen z L.zl W
 
 section
-variable {rbs wbs : List (Reg × Nat)} {st : State} (La : Lay rbs wbs st)
+variable {rbs wbs : List (Reg × Nat)} {st : State} {W : List Reg} (La : Lay rbs wbs st W)
 include La
 
-theorem KpkeDecH.of {L : Kem} {m s ct z : Ptr} (hc : kdChk (rbs ++ wbs) wbs L m s ct z = true) :
+theorem KpkeDecH.of {L : Kem} {m s ct z : Ptr} (hc : kdChk (rbs ++ wbs) wbs L m s ct z W = true) :
     KpkeDecH L m s ct z st := by
   simp only [kdChk, wrOk, rdOk, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hom, hrm⟩, hwm⟩, ⟨hos, hrs⟩⟩, ⟨hoc, hrc⟩⟩, ⟨⟨hoz, hrz⟩, hwz⟩⟩, s1⟩, s2⟩, s3⟩, s4⟩, s5⟩ := hc
@@ -491,7 +491,7 @@ theorem KpkeDecH.of {L : Kem} {m s ct z : Ptr} (hc : kdChk (rbs ++ wbs) wbs L m 
 
 end
 
-theorem kdChk_in {bs wbs : List (Reg × Nat)} {L : Kem} {m s ct z : Ptr} (hc : kdChk bs wbs L m s ct z = true) :
+theorem kdChk_in {bs wbs : List (Reg × Nat)} {L : Kem} {m s ct z : Ptr} {W : List Reg} (hc : kdChk bs wbs L m s ct z W = true) :
     inB bs m 32 = true ∧ inB bs s (384 * L.k) = true ∧ inB bs ct L.ctLen = true ∧ inB bs z L.zl = true := by
   simp only [kdChk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hc
@@ -520,16 +520,16 @@ theorem kpkeEncAt_trL {ct a t r m z : Ptr} (ha : NA a) (ht : NA t) (hr : NA r) (
       e.eq (keChk_in hc).2.2.1, e.eq (keChk_in hc).2.2.2.1, e.eq (keChk_in hc).2.2.2.2.1,
       e.eq (keChk_in hc).2.2.2.2.2, e.2.2.2⟩) fun _ _ _ => trivial
 
-theorem kpkeDecAt_okL {st : State} (La : Lay rbs wbs st) {m s ct z : Ptr} (hs : NA s) (hct : NA ct) (hz : NA z)
-    (hc : kdChk (rbs ++ wbs) wbs L m s ct z = true) :
+theorem kpkeDecAt_okL {st : State} {W : List Reg} (La : Lay rbs wbs st W) {m s ct z : Ptr} (hs : NA s) (hct : NA ct) (hz : NA z)
+    (hc : kdChk (rbs ++ wbs) wbs L m s ct z W = true) :
     WP isa (L.kpkeDecAt M m s ct z) st fun s' => PPost st s' [(m, 32), (z, L.zl)] ∧
       bytesAt s'.mem (pa st m) 32 =
         kpkeDecrypt L.p (bytesAt st.mem (pa st s) (384 * L.k)) (bytesAt st.mem (pa st ct) L.ctLen) :=
   kpkeDecAt_ok hK hs hct hz (KpkeDecH.of La hc)
 
-theorem kpkeDecAt_trL {m s ct z : Ptr} (hs : NA s) (hct : NA ct) (hz : NA z)
-    (hc : kdChk (rbs ++ wbs) wbs L m s ct z = true) :
-    RelCT isa (LRel rbs wbs) (L.kpkeDecAt M m s ct z) fun _ _ => True :=
+theorem kpkeDecAt_trL {W : List Reg} {m s ct z : Ptr} (hs : NA s) (hct : NA ct) (hz : NA z)
+    (hc : kdChk (rbs ++ wbs) wbs L m s ct z W = true) :
+    RelCT isa (LRelW W rbs wbs) (L.kpkeDecAt M m s ct z) fun _ _ => True :=
   RelCT.mono (kpkeDecAt_tr hK hs hct hz) (fun _ _ e =>
     ⟨KpkeDecH.of e.1 hc, KpkeDecH.of e.2.1 hc, e.eq (kdChk_in hc).1, e.eq (kdChk_in hc).2.1,
       e.eq (kdChk_in hc).2.2.1, e.eq (kdChk_in hc).2.2.2, e.2.2.2⟩) fun _ _ _ => trivial

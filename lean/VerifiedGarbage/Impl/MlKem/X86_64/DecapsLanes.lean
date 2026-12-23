@@ -106,9 +106,9 @@ def prf7jI : Prog isa := prf7jWith Impl.Sha3.X86_64.X4R.permute8R
 
 variable (K : Kem16)
 
-/-- `jg`, of `m'`, the key at `rbp` and the ciphertext at `r14`, with the working space at `scratch + w`. -/
+/-- `jg`, of `m'`, the key at `r13` and the ciphertext at `r14`, with the working space at `scratch + w`. -/
 def jgAt (w : Nat) : Prog isa :=
-  .seq (.block (lea .rdi (sc w) ++ lea .rsi (sc oM) ++ lea .rdx (.rbp, 768 * K.L.k + 32) ++ lea .rcx (.r14, 0) ++
+  .seq (.block (lea .rdi (sc w) ++ lea .rsi (sc oM) ++ lea .rdx (.r13, 768 * K.L.k + 32) ++ lea .rcx (.r14, 0) ++
     lea .r8 (sc oG) ++ lea .r9 (sc 0))) (.call "vg_mlkem_jg_avx512" jg)
 
 /-- `prf7j`: `PRF₂(r', N + i)` for `i < n` to `scratch + o + 128 i`, and the 136 bytes at `c + a` to `J`'s state. -/
@@ -132,9 +132,9 @@ end Lanes
 open Decaps in
 /-- `kemDecapsMat`, with its hashes side by side (`Lanes.hashes`). -/
 def kemDecapsMatL (K : Kem16) (c : Callee4) : Prog isa :=
-  .seq (.block pro) (.seq (K.L.kpkeDecAt c.mul (sc oM) (.rbp, 0) (.r14, 0) (sc K.oZ)) (.seq (Lanes.hashes K c.keccak)
+  .seq (.block pro) (.seq (K.L.kpkeDecAt c.mul (sc oM) (.r13, 0) (.r14, 0) (sc K.oZ)) (.seq (Lanes.hashes K c.keccak)
     (.seq (.seq (seqR (Top16.cbdN K c.arith) 0 (2 * K.L.k + 1))
-      (K.L.kpkeEncAt c.mul (sc K.oCT16) (.rbp, K.L.dkLen) (.rbp, 384 * K.L.k) (sc K.oR) (sc oM) (sc K.oZ)))
+      (K.L.kpkeEncAt c.mul (sc K.oCT16) (.r13, K.L.dkLen) (.r13, 384 * K.L.k) (sc K.oR) (sc oM) (sc K.oZ)))
       (.seq (selectAt K.oCT16 K.L.ctLen) (.block topEpi)))))
 
 /-- Decapsulation with the matrix given, of an implementation `c` with 16-bit polynomials: with its hashes side by side with AVX-512. -/

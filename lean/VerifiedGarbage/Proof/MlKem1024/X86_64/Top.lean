@@ -274,7 +274,7 @@ theorem djHWf1024 : DjF16.DjHWf (narrowK kem1024w scr16) := by kem_wf djFWf1024
 
 /-- The taint checks of the pieces of the decapsulation hashing `z ‖ c` in the fragments. -/
 theorem djtWf1024 : DjF16.DjTWf (narrowK kem1024w scr16) where
-  rbpIn := by decide
+  r13In := by decide
   zT := ⟨_, by taint_decide⟩
   jT := by
     intro i hi

@@ -1373,7 +1373,7 @@ theorem djHWf768 : DjF16.DjHWf kem768w := by kem_wf djFWf768
 
 /-- The taint checks of the pieces of the decapsulation hashing `z ‖ c` in the fragments. -/
 theorem djtWf768 : DjF16.DjTWf kem768w where
-  rbpIn := by decide
+  r13In := by decide
   zT := ⟨_, by taint_decide⟩
   jT := by
     intro i hi
