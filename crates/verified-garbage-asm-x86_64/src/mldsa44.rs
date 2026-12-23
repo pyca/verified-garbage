@@ -1976,6 +1976,18 @@ pub(crate) mod vg_keccak_absorb_scratch_avx512;
 pub(crate) mod vg_keccak_f1600_avx512;
 
 #[rustfmt::skip]
+#[path = "internal/vg_keccak_f1600x4_avx2.rs"]
+pub(crate) mod vg_keccak_f1600x4_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_keccak_f1600x4_avx512vl.rs"]
+pub(crate) mod vg_keccak_f1600x4_avx512vl;
+
+#[rustfmt::skip]
+#[path = "internal/vg_keccak_f1600x8_avx512.rs"]
+pub(crate) mod vg_keccak_f1600x8_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_keccak_pad_scratch_avx512.rs"]
 pub(crate) mod vg_keccak_pad_scratch_avx512;
 
