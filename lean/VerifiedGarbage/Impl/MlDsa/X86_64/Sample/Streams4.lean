@@ -31,7 +31,7 @@ namespace VG.Impl.MlDsa.X86_64.Sample.Streams4
 
 open VG.X86_64
 open VG.Impl.MlKem.X86_64 (at_)
-open VG.Impl.Sha3.X86_64.X4 (vb st permute4 rcTable)
+open VG.Impl.Sha3.X86_64.X4 (vb st permute4 permute4C rcTable)
 
 /-- The states, in `out`. -/
 def oW : Nat := 8192
@@ -66,16 +66,22 @@ def copy (dst : Reg) (n : Nat) : Prog isa :=
     (.loop (.block ((List.range 4).flatMap (fun k => [.mov .rax (.mem (at_ .rdi (8 * k))), .store (at_ .rsi (2048 * k)) .rax]) ++
       ([.alu .add .rdi (.imm 32), .alu .add .rsi (.imm 8), .alu .sub .rcx (.imm 1)] : List Instr))) .ne)
 
-/-- The two blocks of output. -/
-def squeeze2 (fast : Bool) : Prog isa :=
+/-- The two blocks of output, with the states permuted by `perm`. -/
+def squeeze2 (perm : Prog isa) : Prog isa :=
   .seq (.block [.mov .r8 (.reg .r11), .alu .add .r8 (.imm 840), .mov32 .r9 (.imm 2)])
-    (.loop (.seq (.block permArgs) (.seq (permute4 fast) (.seq (copy .r8 17)
+    (.loop (.seq (.block permArgs) (.seq perm (.seq (copy .r8 17)
       (.block [.alu .add .r8 (.imm 136), .alu .sub .r9 (.imm 1)])))) .ne)
 
-/-- `vg_mldsa_bounded_streams4_avx2`, and with `fast` `_avx512`. -/
-def streams4Avx2 (fast : Bool := false) : Prog isa :=
-  .seq (.block (pro ++ rcTable .r10 50 ++ setup)) (.seq (squeeze2 fast) (.seq (copy .r11 25)
+/-- The four streams, with the states permuted by `perm`. -/
+def streams4With (perm : Prog isa) : Prog isa :=
+  .seq (.block (pro ++ rcTable .r10 50 ++ setup)) (.seq (squeeze2 perm) (.seq (copy .r11 25)
     (.block [.vop .vzeroupper, .mov32 .rax (.imm 1)])))
+
+/-- `vg_mldsa_bounded_streams4_avx2`, and with `fast` `_avx512`. -/
+def streams4Avx2 (fast : Bool := false) : Prog isa := streams4With (permute4C fast)
+
+/-- `streams4Avx2` with the permutation inlined, which its proofs are about. -/
+def streams4I (fast : Bool) : Prog isa := streams4With (permute4 fast)
 
 /-- `vg_mldsa_bounded_streams4`: the caller's samplers hash their seeds. -/
 def streams4 : Prog isa := .block [.alu32 .xor .rax (.reg .rax)]

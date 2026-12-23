@@ -241,10 +241,10 @@ theorem back_ok {S : Nat → Spec.Sha3.State} {i : Nat} (h : Ou σ S n i (16 * n
 
 end
 
-theorem prf7j_ok {N n : Nat} (hN : N + 8 ≤ 256) (hn0 : 0 < n) (hn : n ≤ 7) (σ : State) (hp : (prf7jK N n).pre σ) :
-    ∃ t s', Exec isa prf7j σ t s' ∧ abiPreserved σ s' ∧ (prf7jK N n).post σ s' := by
+theorem prf7jI_ok {N n : Nat} (hN : N + 8 ≤ 256) (hn0 : 0 < n) (hn : n ≤ 7) (σ : State) (hp : (prf7jK N n).pre σ) :
+    ∃ t s', Exec isa prf7jI σ t s' ∧ abiPreserved σ s' ∧ (prf7jK N n).post σ s' := by
   obtain ⟨hr, hw, ⟨hdx, h9⟩, ⟨dO, dS, dC, dJ, dOJ⟩, hR, hR', hR''⟩ := hp
-  have h : WP isa prf7j σ fun s' => gprPreserved σ s' ∧ (prf7jK N n).post σ s' := by
+  have h : WP isa prf7jI σ fun s' => gprPreserved σ s' ∧ (prf7jK N n).post σ s' := by
     refine WP.seq (wp_mov fun σ' u => ?_)
     have g (r : Reg) (h : r ≠ .r11) : σ'.gpr r = σ.gpr r := u.other r h
     have k' : Keep [.r11] σ σ' := ⟨fun r hr => u.other r (by simpa using hr), u.rd, u.wr⟩
@@ -288,11 +288,36 @@ theorem prf7j_ok {N n : Nat} (hN : N + 8 ≤ 256) (hn0 : 0 < n) (hn : n ≤ 7) (
   obtain ⟨t, s', he, hq⟩ := h
   exact ⟨t, s', he, abiPreserved_of_exec (by decide +kernel) he hq.1, hq.2⟩
 
-theorem prf7j_ct (N n : Nat) : ConstantTime isa (prf7jK N n).pre (prf7jK N n).pub prf7j :=
+theorem prf7jI_ct (N n : Nat) : ConstantTime isa (prf7jK N n).pre (prf7jK N n).pub prf7jI :=
   VG.Taint.constantTime (A := X86_64.taint) (X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .r8, .r9, .rcx, .rax]) (fun s₁ s₂ p₁ p₂ hq => X86_64.Taint.agree_ofRegs fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [hq.1.1, hq.1.2.1, p₁.2.2.1.1.trans p₂.2.2.1.1.symm, hq.1.2.2.1, p₁.2.2.1.2.trans p₂.2.2.1.2.symm, hq.1.2.2.2.1, hq.1.2.2.2.2]) (by taint_decide)
+
+theorem prf7j_inline : prf7j.inline = prf7jI := rfl
+
+theorem prf7j_inlineOk : prf7j.InlineOk = true := by decide +kernel
+
+/-- The return address of a call, which `Clear` keeps apart from the buffers, is all that a call changes. -/
+theorem patch_hole (H : Region) (b : State) (hv : Mem) (u : Nat → BitVec 64) : Frame [H] b.mem (b.patch H hv u).mem :=
+  fun _ hx => State.patch_mem (u := u) (hx _ (List.mem_singleton_self _))
+
+theorem prf7j_ok {N n : Nat} (hN : N + 8 ≤ 256) (hn0 : 0 < n) (hn : n ≤ 7) (σ : State) (hp : (prf7jK N n).clear.pre σ) :
+    ∃ t s', Exec isa prf7j σ t s' ∧ abiPreserved σ s' ∧ (prf7jK N n).post σ s' := by
+  refine ok_of_inline prf7j_inlineOk (fun s h => by rw [prf7j_inline]; exact prf7jI_ok hN hn0 hn s h) (fun s b hv u h hc q => ?_) σ hp
+  obtain ⟨q₁, q₂⟩ := q
+  have f := patch_hole (X86_64.hole (s.gpr .rsp)) b hv u
+  have d₁ := hc ⟨s.gpr .r8, 128 * n⟩ (by rw [h.1, h.2.1]; simp)
+  have d₂ := hc ⟨s.gpr .rax, 200⟩ (by rw [h.1, h.2.1]; simp)
+  exact ⟨fun i hi => (bytesAt_frame f (by simpa using d₁.sub_left (Offset.sub_base _ (by omega_arith))) (by decide)).trans (q₁ i hi),
+    (VG.Proof.Sha3.stateAt_congr fun _ hi => f.bytes (R := ⟨_, 200⟩) (by simpa using d₂) (by simp) hi).trans q₂⟩
+
+theorem prf7j_ct {N n : Nat} (hN : N + 8 ≤ 256) (hn0 : 0 < n) (hn : n ≤ 7) :
+    ConstantTime isa (prf7jK N n).clear.pre (prf7jK N n).pub prf7j :=
+  ct_of_inline prf7j_inlineOk (fun s h => by
+    rw [prf7j_inline]
+    obtain ⟨t, s', he, -⟩ := prf7jI_ok hN hn0 hn s h
+    exact ⟨t, s', he⟩) (fun _ _ h => h.2) (by rw [prf7j_inline]; exact prf7jI_ct N n)
 
 theorem prf7j_checks : prf7j.allInstrs (hasBits (bMx + bSp + bNs)) = true := by decide +kernel
 
@@ -559,7 +584,7 @@ theorem bytes_g {m : Mem} {p : Addr} {Bs : List Byte} (h : Bs.length = 64)
   rw [VG.Proof.Sha3.byteOf_eq' _ (by omega_arith), ← VG.Proof.Sha3.getElem!_eq _ (by omega_arith), ← hw (j / 8) (by omega_arith),
     byte_readW _ _ (by omega_arith), Offset.add_add, show 8 * (j / 8) + j % 8 = j by omega_arith]
 
-theorem jg_ok (σ : State) (hp : jgK.pre σ) : ∃ t s', Exec isa jg σ t s' ∧ abiPreserved σ s' ∧ jgK.post σ s' := by
+theorem jgI_ok (σ : State) (hp : jgK.pre σ) : ∃ t s', Exec isa jgI σ t s' ∧ abiPreserved σ s' ∧ jgK.post σ s' := by
   obtain ⟨hr, hw, ⟨dM, dH, dC, dG, dJ, dGJ⟩, hR, hR', hR''⟩ := hp
   have E : EnvG σ := by
     constructor
@@ -567,7 +592,7 @@ theorem jg_ok (σ : State) (hp : jgK.pre σ) : ∃ t s', Exec isa jg σ t s' ∧
     exacts [List.mem_cons_self .., List.mem_cons_of_mem _ (List.mem_cons_self ..), List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)),
       List.mem_cons_self .., List.mem_cons_of_mem _ (List.mem_cons_self ..), List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)),
       dM, dH, dC, dG, dJ, dGJ]
-  have h : WP isa jg σ fun s' => gprPreserved σ s' ∧ jgK.post σ s' := by
+  have h : WP isa jgI σ fun s' => gprPreserved σ s' ∧ jgK.post σ s' := by
     refine WP.seq ?_
     rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
     refine WP.mono (WP.keep (rs := [.rax]) (Prf8.rc_ok E.wW (N := 0) (v := σ.gpr .r9) (D := fun _ _ => False)
@@ -625,11 +650,29 @@ theorem jg_ok (σ : State) (hp : jgK.pre σ) : ∃ t s', Exec isa jg σ t s' ∧
   obtain ⟨t, s', he, hq⟩ := h
   exact ⟨t, s', he, abiPreserved_of_exec (by decide +kernel) he hq.1, hq.2⟩
 
-theorem jg_ct : ConstantTime isa jgK.pre jgK.pub jg :=
+theorem jgI_ct : ConstantTime isa jgK.pre jgK.pub jgI :=
   VG.Taint.constantTime (A := X86_64.taint) (X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .r9]) (fun s₁ s₂ p₁ p₂ hq => X86_64.Taint.agree_ofRegs fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
     exacts [hq.1.1, hq.1.2.1, hq.1.2.2.1, hq.1.2.2.2.1, hq.1.2.2.2.2.1, hq.1.2.2.2.2.2]) (by taint_decide)
+
+theorem jg_inline : jg.inline = jgI := rfl
+
+theorem jg_inlineOk : jg.InlineOk = true := by decide +kernel
+
+theorem jg_ok (σ : State) (hp : jgK.clear.pre σ) : ∃ t s', Exec isa jg σ t s' ∧ abiPreserved σ s' ∧ jgK.post σ s' := by
+  refine ok_of_inline jg_inlineOk (fun s h => by rw [jg_inline]; exact jgI_ok s h) (fun s b hv u h hc q => ?_) σ hp
+  obtain ⟨q₁, q₂⟩ := q
+  have f := patch_hole (X86_64.hole (s.gpr .rsp)) b hv u
+  have d₁ := hc ⟨s.gpr .r8, 64⟩ (by rw [h.1, h.2.1]; simp)
+  have d₂ := hc ⟨s.gpr .r9, 200⟩ (by rw [h.1, h.2.1]; simp)
+  exact ⟨(bytesAt_frame f (by simpa using d₁) (by decide)).trans q₁, (VG.Proof.Sha3.stateAt_congr fun _ hi => f.bytes (R := ⟨_, 200⟩) (by simpa using d₂) (by simp) hi).trans q₂⟩
+
+theorem jg_ct : ConstantTime isa jgK.clear.pre jgK.pub jg :=
+  ct_of_inline jg_inlineOk (fun s h => by
+    rw [jg_inline]
+    obtain ⟨t, s', he, -⟩ := jgI_ok s h
+    exact ⟨t, s', he⟩) (fun _ _ h => h.2) (by rw [jg_inline]; exact jgI_ct)
 
 theorem jg_checks : jg.allInstrs (hasBits (bMx + bSp + bNs)) = true := by decide +kernel
 
@@ -690,13 +733,16 @@ abbrev pjW (n o w : Nat) : List (Ptr × Nat) := [(sc w, 2368), (sc o, 128 * n), 
 theorem jg_args {w e : Nat} {s : State} (L : Lay rbs wbs s) (hc : jgChk (rbs ++ wbs) wbs w e = true) :
     (∀ s1 : State, (s1.gpr .rdi = pa s (sc w) ∧ s1.gpr .rsi = pa s (sc oM) ∧ s1.gpr .rdx = pa s (.rbp, e) ∧ s1.gpr .rcx = pa s (.r14, 0) ∧
         s1.gpr .r8 = pa s (sc oG) ∧ s1.gpr .r9 = pa s (sc 0)) → Keep argRegs s s1 →
-      jgK.pre (s1.callEntry.withRegions (jgR s e) ((jgW w).map (toR s)))) ∧
+      jgK.clear.pre (s1.callEntry.withRegions (jgR s e) ((jgW w).map (toR s)))) ∧
     Covers (jgR s e ++ (jgW w).map (toR s)) (s.rd ++ s.wr) ∧ Covers ((jgW w).map (toR s)) s.wr := by
   simp only [jgChk, wrOk, rdOk, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨w1, w2⟩, w3⟩, r1⟩, r2⟩, r3⟩, d1⟩, d2⟩, d3⟩, d4⟩, d5⟩, d6⟩ := hc
   refine ⟨fun s1 hv k => ?_, covers_cons (L.cR r1.2) (covers_cons (L.cR r2.2) (covers_cons (L.cR r3.2) (covers_cons (L.cR w1.1.2)
     (covers_cons (L.cR w2.1.2) (covers_cons (L.cR w3.1.2) covers_nil))))), covers_cons (L.cW w1.2) (covers_cons (L.cW w2.2) (covers_cons (L.cW w3.2) covers_nil))⟩
   have hsp : s1.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
+  refine ⟨?_, clear_callee16 s1 (by
+    rw [hsp]
+    simpa [toR] using ⟨k16 s (L.stkD r1.2), k16 s (L.stkD r2.2), k16 s (L.stkD r3.2), k16 s (L.stkD w1.1.2), k16 s (L.stkD w2.1.2), k16 s (L.stkD w3.1.2)⟩)⟩
   simp only [jgK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp), ce_gpr' s1 (by decide : Reg.rcx ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.r8 ≠ .rsp), ce_gpr' s1 (by decide : Reg.r9 ≠ .rsp), hv.1, hv.2.1, hv.2.2.1, hv.2.2.2.1, hv.2.2.2.2.1, hv.2.2.2.2.2]
@@ -706,13 +752,16 @@ theorem jg_args {w e : Nat} {s : State} (L : Lay rbs wbs s) (hc : jgChk (rbs ++ 
 theorem pj_args {N n o w a : Nat} {s : State} (L : Lay rbs wbs s) (hc : pjChk (rbs ++ wbs) wbs n o w a = true) :
     (∀ s1 : State, (s1.gpr .rdi = pa s (sc w) ∧ s1.gpr .rsi = pa s sigP ∧ s1.gpr .r8 = pa s (sc o) ∧ s1.gpr .rcx = pa s (.r14, a) ∧
         s1.gpr .rax = pa s (sc 0) ∧ s1.gpr .rdx = BitVec.ofNat 64 n ∧ s1.gpr .r9 = BitVec.ofNat 64 (0x1f00 + N)) → Keep argRegs s s1 →
-      (prf7jK N n).pre (s1.callEntry.withRegions (pjR s a) ((pjW n o w).map (toR s)))) ∧
+      (prf7jK N n).clear.pre (s1.callEntry.withRegions (pjR s a) ((pjW n o w).map (toR s)))) ∧
     Covers (pjR s a ++ (pjW n o w).map (toR s)) (s.rd ++ s.wr) ∧ Covers ((pjW n o w).map (toR s)) s.wr := by
   simp only [pjChk, wrOk, rdOk, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨w1, w2⟩, w3⟩, r1⟩, r2⟩, d1⟩, d2⟩, d3⟩, d4⟩, d5⟩ := hc
   refine ⟨fun s1 hv k => ?_, covers_cons (L.cR r1.2) (covers_cons (L.cR r2.2) (covers_cons (L.cR w1.1.2)
     (covers_cons (L.cR w2.1.2) (covers_cons (L.cR w3.1.2) covers_nil)))), covers_cons (L.cW w1.2) (covers_cons (L.cW w2.2) (covers_cons (L.cW w3.2) covers_nil))⟩
   have hsp : s1.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
+  refine ⟨?_, clear_callee16 s1 (by
+    rw [hsp]
+    simpa [toR] using ⟨k16 s (L.stkD r1.2), k16 s (L.stkD r2.2), k16 s (L.stkD w1.1.2), k16 s (L.stkD w2.1.2), k16 s (L.stkD w3.1.2)⟩)⟩
   simp only [prf7jK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp), ce_gpr' s1 (by decide : Reg.rcx ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.r8 ≠ .rsp), ce_gpr' s1 (by decide : Reg.r9 ≠ .rsp), ce_gpr' s1 (by decide : Reg.rax ≠ .rsp),
@@ -727,7 +776,7 @@ theorem jgAt_ok {K : Kem16} {w : Nat} {s : State} (L : Lay rbs wbs s) (hc : jgCh
   obtain ⟨hp, cR, cW⟩ := jg_args L hc
   simp only [jgChk, wrOk, rdOk, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨w1, w2⟩, w3⟩, r1⟩, r2⟩, r3⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hc
-  refine WP.mono (glueCall_ok (k := jgK) jg_ok (nosp_of (Code.noRsp_of_bits rfl jg_checks)) (by decide +kernel)
+  refine WP.mono (glueCall_ok (k := jgK.clear) jg_ok (nosp_of (Code.noRsp_of_bits rfl jg_checks)) (by decide +kernel)
     (jgGlue_ok w1.1.1 r2.1 s) (fun s1 hv _ k => hp s1 hv k) cR cW) fun s' ⟨hP, s1, hv, hm, k1, s₂, hm₂, _, hq⟩ => ⟨hP, ?_⟩
   have hsp : s1.gpr .rsp = s.gpr .rsp := k1.gpr (by decide)
   have kH := L.stkD r2.2
@@ -749,7 +798,7 @@ theorem prf7jAt_ok {N n o w a : Nat} {s : State} (L : Lay rbs wbs s) (hc : pjChk
   obtain ⟨hp, cR, cW⟩ := pj_args (N := N) L hc
   simp only [pjChk, wrOk, rdOk, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨w1, w2⟩, w3⟩, r1⟩, r2⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hc
-  refine WP.mono (glueCall_ok (k := prf7jK N n) (prf7j_ok hN hn0 hn) (nosp_of (Code.noRsp_of_bits rfl prf7j_checks)) (by decide +kernel)
+  refine WP.mono (glueCall_ok (k := (prf7jK N n).clear) (prf7j_ok hN hn0 hn) (nosp_of (Code.noRsp_of_bits rfl prf7j_checks)) (by decide +kernel)
     (pjGlue_ok w1.1.1 w2.1.1 r2.1 (by omega_using [hN]) (by omega_using [hn]) s) (fun s1 hv _ k => hp s1 hv k) cR cW)
     fun s' ⟨hP, s1, hv, hm, k1, s₂, hm₂, _, hq⟩ => ⟨hP, ?_⟩
   have hsp : s1.gpr .rsp = s.gpr .rsp := k1.gpr (by decide)
@@ -769,7 +818,7 @@ theorem jgAt_tr {K : Kem16} {w : Nat} (hc : jgChk (rbs ++ wbs) wbs w (768 * K.L.
   have hc' := hc
   simp only [jgChk, wrOk, rdOk, Bool.and_eq_true, decide_eq_true_eq] at hc'
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨w1, w2⟩, w3⟩, r1⟩, r2⟩, r3⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hc'
-  refine glueCall_tr (k := jgK) jg_ok jg_ct
+  refine glueCall_tr (k := jgK.clear) jg_ok jg_ct
     (block_nomem_tr (nomem_append (nomem_append (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _)) (lea_nomem _ _))
       (lea_nomem _ _)) (lea_nomem _ _)) (lea_nomem _ _)))
     (fun x y _ => ⟨jgGlue_ok w1.1.1 r2.1 x, jgGlue_ok w1.1.1 r2.1 y⟩) ?_
@@ -783,7 +832,7 @@ theorem jgAt_tr {K : Kem16} {w : Nat} (hc : jgChk (rbs ++ wbs) wbs w (768 * K.L.
   have e3 := h.eq r3.2
   refine ⟨_, _, _, _, p1 _ hv1 k1, p2 _ hv2 k2, ?_, by rw [k1.2.1, k1.2.2]; exact cR1, by rw [k1.2.2]; exact cW1,
     by rw [k2.2.1, k2.2.2]; exact cR2, by rw [k2.2.2]; exact cW2, by rw [hs1, hs2, h.2.2.2]⟩
-  simp only [jgK, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp), ce_gpr' _ (by decide : Reg.r8 ≠ .rsp),
+  simp only [Contract.clear, jgK, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp), ce_gpr' _ (by decide : Reg.r8 ≠ .rsp),
     ce_gpr' _ (by decide : Reg.rsi ≠ .rsp), ce_gpr' _ (by decide : Reg.rdx ≠ .rsp), ce_gpr' _ (by decide : Reg.rcx ≠ .rsp), ce_gpr' _ (by decide : Reg.r9 ≠ .rsp),
     hv1.1, hv1.2.1, hv1.2.2.1, hv1.2.2.2.1, hv1.2.2.2.2.1, hv1.2.2.2.2.2, hv2.1, hv2.2.1, hv2.2.2.1, hv2.2.2.2.1, hv2.2.2.2.2.1, hv2.2.2.2.2.2,
     pa, e1, e2, e3, hs1, hs2, h.2.2.2, and_self]
@@ -793,7 +842,7 @@ theorem prf7jAt_tr {N n o w a : Nat} (hc : pjChk (rbs ++ wbs) wbs n o w a = true
   have hc' := hc
   simp only [pjChk, wrOk, rdOk, Bool.and_eq_true, decide_eq_true_eq] at hc'
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨w1, w2⟩, w3⟩, r1⟩, r2⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hc'
-  refine glueCall_tr (k := prf7jK N n) (prf7j_ok hN hn0 hn) (prf7j_ct N n)
+  refine glueCall_tr (k := (prf7jK N n).clear) (prf7j_ok hN hn0 hn) (prf7j_ct hN hn0 hn)
     (block_nomem_tr (nomem_append (nomem_append (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _)) (lea_nomem _ _))
       (lea_nomem _ _)) (lea_nomem _ _)) (nomem_append (a := [_]) (mov32i_nomem _ _) (mov32i_nomem _ _))))
     (fun x y _ => ⟨pjGlue_ok w1.1.1 w2.1.1 r2.1 (by omega_using [hN]) (by omega_using [hn]) x, pjGlue_ok w1.1.1 w2.1.1 r2.1 (by omega_using [hN]) (by omega_using [hn]) y⟩) ?_
@@ -806,7 +855,7 @@ theorem prf7jAt_tr {N n o w a : Nat} (hc : pjChk (rbs ++ wbs) wbs n o w a = true
   have e3 := h.eq r2.2
   refine ⟨_, _, _, _, p1 _ hv1 k1, p2 _ hv2 k2, ?_, by rw [k1.2.1, k1.2.2]; exact cR1, by rw [k1.2.2]; exact cW1,
     by rw [k2.2.1, k2.2.2]; exact cR2, by rw [k2.2.2]; exact cW2, by rw [hs1, hs2, h.2.2.2]⟩
-  simp only [prf7jK, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp), ce_gpr' _ (by decide : Reg.r8 ≠ .rsp),
+  simp only [Contract.clear, prf7jK, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp), ce_gpr' _ (by decide : Reg.r8 ≠ .rsp),
     ce_gpr' _ (by decide : Reg.rsi ≠ .rsp), ce_gpr' _ (by decide : Reg.rcx ≠ .rsp), ce_gpr' _ (by decide : Reg.rax ≠ .rsp),
     hv1.1, hv1.2.1, hv1.2.2.1, hv1.2.2.2.1, hv1.2.2.2.2.1, hv2.1, hv2.2.1, hv2.2.2.1, hv2.2.2.2.1, hv2.2.2.2.2.1,
     pa, e1, e3, hs1, hs2, h.2.2.2, and_self]

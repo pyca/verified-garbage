@@ -763,6 +763,10 @@ pub(crate) mod vg_mlkem16_prf4_0_7_18432_320_avx2;
 pub(crate) mod vg_mlkem16_prf4_2_4_18688_320_avx2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem16_prf4_2_4_18688_320_avx512.rs"]
+pub(crate) mod vg_mlkem16_prf4_2_4_18688_320_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem16_sample8_squeeze_g_avx512.rs"]
 pub(crate) mod vg_mlkem16_sample8_squeeze_g_avx512;
 

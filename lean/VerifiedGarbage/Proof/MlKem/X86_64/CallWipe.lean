@@ -218,7 +218,7 @@ tactic_template "s4_xd " v:ident : tactic =>
     | (code_whnf; with_reducible apply xdLe_seq) | (code_whnf; with_reducible apply xdLe_ite)
     | (code_whnf; with_reducible apply xdLe_call) | (code_whnf; with_reducible exact xdLe_block _)))
 
-theorem xdLe_batchP {k : Nat} {name : String} {g : Bool} {b : Prog isa} (B : BatchPOk16 b g) (hk : 24 ≤ k) :
+theorem xdLe_batchP {k : Nat} {name : String} {g : Bool} {b : Prog isa} (B : BatchPOk16 b g) (hk : 32 ≤ k) :
     xdLe k (.call name b) = true := by
   apply xdLe_of_le
   simp only [Code.x86_64Depth]

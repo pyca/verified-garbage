@@ -82,7 +82,7 @@ theorem sqJPre {K oz os : Nat} (hK : K ≤ 4) {s s1 : State} (h : SqJ oz os s) {
   simp only [squeezeJ8K, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
     ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp),
     hv.1, hv.2.1, hv.2.2]
-  exact ⟨trivial, trivial, h.ab, ⟨ret_disj s1 d1, ret_disj s1 d2, ret_disj s1 d3, stk_disj8 s1 d1, stk_disj8 s1 d2, stk_disj8 s1 d3⟩, ⟨h.sa, h.sb⟩,
+  exact ⟨trivial, trivial, h.ab, ⟨ret_disj s1 d1, ret_disj s1 d2, ret_disj s1 d3, stk_disj16 s1 d1, stk_disj16 s1 d2, stk_disj16 s1 d3⟩, ⟨h.sa, h.sb⟩,
     ce_sq s1 hK (by decide) d1 (by rw [hm]; exact qa), ce_sq s1 (by decide) (by decide) d2 (by rw [hm]; exact qb)⟩
 
 /-- The sponge after writes elsewhere. -/

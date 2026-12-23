@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4AvxCorrect
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 public import VerifiedGarbage.Proof.Framework.X86_64.Taint
 public import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Framework.Omega
@@ -16,9 +17,10 @@ public meta import VerifiedGarbage.Impl.SlhDsa.X86_64.Thash4
 /-!
 # SLH-DSA on x86-64: `thash4` with AVX2, verified
 
-`thash4 n fast` is `Verified` against `thash4Contract shakeFam n 0`, for `n` 16, 24
-and 32 and with or without AVX-512VL (`thash4_verified16`, …): its
-correctness is `Thash4Avx.correct`; it keeps the callee-saved registers, the
+`thash4 n fast` is `Verified` against `thash4Contract shakeFam n 8`, for `n` 16
+and 32 and with or without AVX-512VL (`thash4_verified16`, …), by
+`Verified.of_inline` from the facts of `thash4I n fast`, which has the
+permutation inlined: its correctness is `Thash4Avx.correct`; it keeps the callee-saved registers, the
 return address and MXCSR (`hv_of`, which an implementation with calls can
 use too); it is constant time by the taint analysis (`ct16`, …), from the
 taint `τ₀` in which the arguments are public and `rdi` and `r8` point at the
@@ -99,17 +101,13 @@ theorem agree₀ {s₁ s₂ : State} (h₁ : Thash4Pre shakeFam n stk s₁) (h�
   · intro sl h; simp [τ₀] at h
   · intro sl h; simp [τ₀] at h
 
-theorem ct16 : ConstantTime isa (thash4Contract shakeFam 16 0).pre (thash4Contract shakeFam 16 0).pub (thash4 16 false) :=
+theorem ct16 : ConstantTime isa (thash4Contract shakeFam 16 8).pre (thash4Contract shakeFam 16 8).pub (thash4I 16 false) :=
   VG.Taint.constantTime (A := taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
-theorem ct24 : ConstantTime isa (thash4Contract shakeFam 24 0).pre (thash4Contract shakeFam 24 0).pub (thash4 24 false) :=
+theorem ct32 : ConstantTime isa (thash4Contract shakeFam 32 8).pre (thash4Contract shakeFam 32 8).pub (thash4I 32 false) :=
   VG.Taint.constantTime (A := taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
-theorem ct32 : ConstantTime isa (thash4Contract shakeFam 32 0).pre (thash4Contract shakeFam 32 0).pub (thash4 32 false) :=
+theorem ct16f : ConstantTime isa (thash4Contract shakeFam 16 8).pre (thash4Contract shakeFam 16 8).pub (thash4I 16 true) :=
   VG.Taint.constantTime (A := taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
-theorem ct16f : ConstantTime isa (thash4Contract shakeFam 16 0).pre (thash4Contract shakeFam 16 0).pub (thash4 16 true) :=
-  VG.Taint.constantTime (A := taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
-theorem ct24f : ConstantTime isa (thash4Contract shakeFam 24 0).pre (thash4Contract shakeFam 24 0).pub (thash4 24 true) :=
-  VG.Taint.constantTime (A := taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
-theorem ct32f : ConstantTime isa (thash4Contract shakeFam 32 0).pre (thash4Contract shakeFam 32 0).pub (thash4 32 true) :=
+theorem ct32f : ConstantTime isa (thash4Contract shakeFam 32 8).pre (thash4Contract shakeFam 32 8).pub (thash4I 32 true) :=
   VG.Taint.constantTime (A := taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
 
 /-! ## The registers the code writes -/
@@ -121,11 +119,13 @@ theorem hcs_of {c : Prog isa} (h : (instrs c).all (fun i => calleeSaved.all fun 
 
 
 theorem mx16 : (thash4 16 false).allInstrs (fun i => !loadsMxcsr i) = true := by decide +kernel
-theorem mx24 : (thash4 24 false).allInstrs (fun i => !loadsMxcsr i) = true := by decide +kernel
+theorem mxi16 : (thash4I 16 false).allInstrs (fun i => !loadsMxcsr i) = true := by decide +kernel
 theorem mx32 : (thash4 32 false).allInstrs (fun i => !loadsMxcsr i) = true := by decide +kernel
+theorem mxi32 : (thash4I 32 false).allInstrs (fun i => !loadsMxcsr i) = true := by decide +kernel
 theorem mx16f : (thash4 16 true).allInstrs (fun i => !loadsMxcsr i) = true := by decide +kernel
-theorem mx24f : (thash4 24 true).allInstrs (fun i => !loadsMxcsr i) = true := by decide +kernel
+theorem mxi16f : (thash4I 16 true).allInstrs (fun i => !loadsMxcsr i) = true := by decide +kernel
 theorem mx32f : (thash4 32 true).allInstrs (fun i => !loadsMxcsr i) = true := by decide +kernel
+theorem mxi32f : (thash4I 32 true).allInstrs (fun i => !loadsMxcsr i) = true := by decide +kernel
 
 /-! ## A state satisfying the precondition -/
 
@@ -163,7 +163,7 @@ theorem sat_rc (n : Nat) : RcTable (sat n).mem ((sat n).gpr .r8) := by
   rw [ite_eq_left (by omega_using [hr, hk, hd]), show (0x100000 + 1600 + 32 * r + 8 * k + d - 0x100000 - 1600) / 32 = r by
       omega_using [hk, hd], show (0x100000 + 1600 + 32 * r + 8 * k + d - 0x100000 - 1600) % 8 = d by omega_using [hd]]
 
-theorem sat_pre {n : Nat} (hn : n + 32 + n ≤ 128) : Thash4Pre shakeFam n 0 (sat n) where
+theorem sat_pre {n : Nat} (hn : n + 32 + n ≤ 128) : Thash4Pre shakeFam n 8 (sat n) where
   rd := rfl
   wr := rfl
   lanes_work := Region.disjoint_of_sep (by
@@ -171,8 +171,10 @@ theorem sat_pre {n : Nat} (hn : n + 32 + n ≤ 128) : Thash4Pre shakeFam n 0 (sa
   ret_lanes := Region.disjoint_of_sep (by
     show Region.sep ⟨(0x200000 : Addr), 8⟩ ⟨0x10000, 4 * (128 : BitVec 64).toNat⟩ = true; decide)
   ret_work := Region.disjoint_of_sep (by show Region.sep ⟨(0x200000 : Addr), 8⟩ ⟨0x100000, workLen⟩ = true; decide)
-  stk_lanes := fun _ h => by simp [Region.Contains] at h
-  stk_work := fun _ h => by simp [Region.Contains] at h
+  stk_lanes := Region.disjoint_of_sep (by
+    show Region.sep ⟨(0x200000 : Addr) - BitVec.ofNat 64 8, 8⟩ ⟨0x10000, 4 * (128 : BitVec 64).toNat⟩ = true; decide)
+  stk_work := Region.disjoint_of_sep (by
+    show Region.sep ⟨(0x200000 : Addr) - BitVec.ofNat 64 8, 8⟩ ⟨0x100000, workLen⟩ = true; decide)
   lanes_fit := by show (0x10000 : BitVec 64).toNat + 4 * (128 : BitVec 64).toNat ≤ 2 ^ 64; decide
   work_fit := by show (0x100000 : BitVec 64).toNat + workLen ≤ 2 ^ 64; decide
   len_pos := by show 0 < (8 : BitVec 64).toNat; decide
@@ -185,23 +187,51 @@ theorem sat_pre {n : Nat} (hn : n + 32 + n ≤ 128) : Thash4Pre shakeFam n 0 (sa
 
 /-! ## `Verified` -/
 
-theorem verified_of {n : Nat} (fast : Bool) (hn : n % 8 = 0) (hn' : n ≤ 136) (hn'' : n + 32 + n ≤ 128)
-    (hmx : (thash4 n fast).allInstrs (fun i => !loadsMxcsr i) = true)
-    (hct : ConstantTime isa (thash4Contract shakeFam n 0).pre (thash4Contract shakeFam n 0).pub (thash4 n fast)) :
-    Verified X86_64.target (thash4 n fast) (thash4Contract shakeFam n 0) :=
-  ⟨hv_of (by decide) (fun _ hp => correct hp hn hn' fast) hmx, hct, ⟨_, sat_pre hn''⟩⟩
+/-- No buffer is on the 8 bytes below the stack pointer. -/
+theorem clear_of {σ : State} (hp : Thash4Pre shakeFam n 8 σ) : Clear (hole (σ.gpr .rsp)) σ := by
+  intro r hr
+  rw [hp.rd, hp.wr] at hr
+  simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact hp.stk_lanes.symm
+  · exact hp.stk_work.symm
 
-theorem thash4_verified16 : Verified X86_64.target (thash4 16 false) (thash4Contract shakeFam 16 0) :=
-  verified_of false (by decide) (by decide) (by decide) mx16 ct16
-theorem thash4_verified24 : Verified X86_64.target (thash4 24 false) (thash4Contract shakeFam 24 0) :=
-  verified_of false (by decide) (by decide) (by decide) mx24 ct24
-theorem thash4_verified32 : Verified X86_64.target (thash4 32 false) (thash4Contract shakeFam 32 0) :=
-  verified_of false (by decide) (by decide) (by decide) mx32 ct32
-theorem thash4_verified16f : Verified X86_64.target (thash4 16 true) (thash4Contract shakeFam 16 0) :=
-  verified_of true (by decide) (by decide) (by decide) mx16f ct16f
-theorem thash4_verified24f : Verified X86_64.target (thash4 24 true) (thash4Contract shakeFam 24 0) :=
-  verified_of true (by decide) (by decide) (by decide) mx24f ct24f
-theorem thash4_verified32f : Verified X86_64.target (thash4 32 true) (thash4Contract shakeFam 32 0) :=
-  verified_of true (by decide) (by decide) (by decide) mx32f ct32f
+/-- The postcondition does not read the 8 bytes below the stack pointer. -/
+theorem post_patch {σ b : State} (hp : Thash4Pre shakeFam n 8 σ) (hn : n ≤ 2 ^ 64) (hv : Mem) (u : Nat → BitVec 64)
+    (h : (thash4Contract shakeFam n 8).post σ b) :
+    (thash4Contract shakeFam n 8).post σ (b.patch (hole (σ.gpr .rsp)) hv u) := by
+  have hf : Frame [below (σ.gpr .rsp) 8] b.mem (b.patch (hole (σ.gpr .rsp)) hv u).mem := fun x hx =>
+    State.patch_mem (hx _ (List.mem_singleton_self _))
+  refine ⟨fun pk ht k hk => ?_, h.2.trans (hf.mono fun r hr => ?_)⟩
+  · rw [← h.1 pk ht k hk]
+    simp only [bytesAt]
+    refine List.map_congr_left fun j hj => hf.bytes (R := ⟨outAt σ k, n⟩) (fun r hr => ?_) hn (List.mem_range.mp hj)
+    simp only [List.mem_singleton] at hr; subst hr
+    exact (hp.stk_lanes.sub_right (out_sub hp hk)).symm
+  · simp only [List.mem_singleton] at hr; subst hr
+    simp [thash4Changes]
+
+theorem verified_of {n : Nat} (fast : Bool) (hn : n % 8 = 0) (hn' : n ≤ 136) (hn'' : n + 32 + n ≤ 128)
+    (hin : (thash4 n fast).InlineOk = true) (hmx : (thash4I n fast).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hct : ConstantTime isa (thash4Contract shakeFam n 8).pre (thash4Contract shakeFam n 8).pub (thash4I n fast)) :
+    Verified X86_64.target (thash4 n fast) (thash4Contract shakeFam n 8) :=
+  have e : (thash4 n fast).inline = thash4I n fast := rfl
+  Verified.of_inline hin (by rw [e]; exact hv_of (by decide) (fun _ hp => correct hp hn hn' fast) hmx)
+    (by rw [e]; exact hct) (Contract.Implies.refl ⟨_, sat_pre hn''⟩) (fun _ => clear_of)
+    (fun _ _ hv u hp h => post_patch hp (by omega_using [hn']) hv u h) (fun _ _ _ _ h => h.2.2.2.2.2)
+
+theorem in16 : (thash4 16 false).InlineOk = true := by decide +kernel
+theorem in32 : (thash4 32 false).InlineOk = true := by decide +kernel
+theorem in16f : (thash4 16 true).InlineOk = true := by decide +kernel
+theorem in32f : (thash4 32 true).InlineOk = true := by decide +kernel
+
+theorem thash4_verified16 : Verified X86_64.target (thash4 16 false) (thash4Contract shakeFam 16 8) :=
+  verified_of false (by decide) (by decide) (by decide) in16 mxi16 ct16
+theorem thash4_verified32 : Verified X86_64.target (thash4 32 false) (thash4Contract shakeFam 32 8) :=
+  verified_of false (by decide) (by decide) (by decide) in32 mxi32 ct32
+theorem thash4_verified16f : Verified X86_64.target (thash4 16 true) (thash4Contract shakeFam 16 8) :=
+  verified_of true (by decide) (by decide) (by decide) in16f mxi16f ct16f
+theorem thash4_verified32f : Verified X86_64.target (thash4 32 true) (thash4Contract shakeFam 32 8) :=
+  verified_of true (by decide) (by decide) (by decide) in32f mxi32f ct32f
 
 end VG.Proof.SlhDsa.X86_64.Thash4Avx

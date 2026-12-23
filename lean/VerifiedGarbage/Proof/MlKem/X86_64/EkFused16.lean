@@ -129,7 +129,7 @@ theorem EkF.habs_congr (H : Spec.Sha3.State) {f g : Nat → List Byte} :
 theorem sampleHAtM16_ok {name : String} {m : Nat} {b : Prog isa} (hb : BatchHMOk16 m b) (hm3 : m ≤ 3)
     {oa oz : Nat} {s : State} (h : SHH16 oa oz s) :
     WP isa (Encaps.sampleHAt name b (sc oa) (sc oz)) s (SHPostM16 m oa oz s) := by
-  have hd : 8 * b.depth ≤ 16 := by
+  have hd : 8 * b.depth ≤ 24 := by
     rw [← x86_64Depth_noSp hb.nosp]; exact hb.xd
   refine WP.seq (WP.mono (s4Glue_ok oa oz h.offA h.offZ s) fun s1 ⟨⟨hv, hm⟩, k⟩ => ?_)
   have hsp : s1.gpr .rsp = s.gpr .rsp := k.gpr (by decide)

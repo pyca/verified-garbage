@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.Framework.X86_64.Call
 public import VerifiedGarbage.Proof.MlKem.X86_64.Contracts
@@ -135,6 +136,19 @@ theorem stk_disj24' (s : State) {R : Region} (h : (below (s.gpr .rsp) 24).Disjoi
   simp only [Region.Contains] at hx ⊢
   rw [show x - (s.gpr .rsp - BitVec.ofNat 64 24) = x - (s.gpr .rsp - 8 - BitVec.ofNat 64 16) by bv_omega]
   omega_using [hx]
+
+/-- The regions a callee is given are apart from the 8 bytes below its stack
+pointer, where a call it makes stores its return address. -/
+theorem clear_callee16 (s : State) {rd wr : List Region} (h : ∀ r ∈ rd ++ wr, (below (s.gpr .rsp) 16).Disjoint r) :
+    Clear (X86_64.hole ((s.callEntry.withRegions rd wr).gpr .rsp)) (s.callEntry.withRegions rd wr) := fun r hr =>
+  ((h r hr).sub_left fun x hx => by
+    simp only [X86_64.hole, State.withRegions_gpr, State.callEntry_rsp, Region.Contains] at hx ⊢
+    rw [show x - (s.gpr .rsp - BitVec.ofNat 64 16) = x - (s.gpr .rsp - 8 - 8) by bv_omega]
+    omega).symm
+
+theorem clear_callee (s : State) {rd wr : List Region} (h : ∀ r ∈ rd ++ wr, (below (s.gpr .rsp) 24).Disjoint r) :
+    Clear (X86_64.hole ((s.callEntry.withRegions rd wr).gpr .rsp)) (s.callEntry.withRegions rd wr) :=
+  clear_callee16 s fun r hr => (h r hr).sub_left (below_sub (by omega_using []) (by omega_using []))
 
 theorem k16_24 (s : State) {R : Region} (h : (below (s.gpr .rsp) 24).Disjoint R) : (below (s.gpr .rsp) 16).Disjoint R :=
   h.sub_left (below_sub (by omega_using []) (by omega_using []))

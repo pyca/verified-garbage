@@ -40,7 +40,7 @@ namespace VG.Impl.MlDsa.X86_64.Sample.Lanes
 
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
-open VG.Impl.Sha3.X86_64.X4 (vb vbl st rcTable permute4 tr4)
+open VG.Impl.Sha3.X86_64.X4 (vb vbl st rcTable permute4 permute4C tr4)
 
 /-- What changes places before a permutation: a lane and a slot, if anything does. -/
 abbrev Swap := Option (Nat × Nat)
@@ -100,24 +100,30 @@ def extract : Prog isa :=
   .seq (loopN 4 128 .rdi (tr4 .rdx .r8 0 0 1496 0 ++ ([.alu .add .r8 (.imm 32)] : List Instr)))
     (.block ((List.range 4).flatMap fun k => [.mov .rax (.mem (at_ .rdi (512 + 8 * k))), .store (at_ .r8 (1496 * k)) .rax]))
 
-/-- Absorb a block unless lane 0 changes places now, then a step of the plan, a permutation, and a block of each output. -/
-def step (fast : Bool) : Prog isa :=
+/-- Absorb a block unless lane 0 changes places now, then a step of the plan, the permutation `perm`, and a block of each output. -/
+def step (perm : Prog isa) : Prog isa :=
   .seq (.block [.mov .rax (.reg .r10), .alu .and .rax (.imm 7), .alu .cmp .rax (.imm 1)])
     (.seq (.ite .ne xorBlock (.block []))
       (.seq (.block [.alu32 .test .r10 (.imm 1)])
         (.seq (.ite .ne swap (.block []))
           (.seq (.block ([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm 1600)] : List Instr))
-            (.seq (permute4 fast)
+            (.seq perm
               (.seq extract (.block ([.alu .add .r8 (.imm 8), .shift .shr .r10 5, .alu .cmp .r10 (.imm 1)] : List Instr))))))))
 
-/-- `vg_mldsa_masks_core(rho = rdi, msg = rsi, out = rdx, st = rcx, scratch = r8, plan = r9)`. It leaves
-`rdi` at `scratch`, `r9` at `st` and `r8` after the last block of lane 0. -/
-def core (fast : Bool) : Prog isa :=
+/-- `vg_mldsa_masks_core(rho = rdi, msg = rsi, out = rdx, st = rcx, scratch = r8, plan = r9)`, with the lanes
+permuted by `perm`. It leaves `rdi` at `scratch`, `r9` at `st` and `r8` after the last block of lane 0. -/
+def coreWith (perm : Prog isa) : Prog isa :=
   .seq (.block (args ++ rcTable .rdi 50 ++ ([vb .vpxor .xmm0 .xmm0 .xmm0] : List Instr)))
     (.seq (loopN 25 32 .rdi [st .rdx 0 .xmm0])
       (.seq (loopN 50 32 .rcx [st .rdx 0 .xmm0])
         (.seq (.block (seeds ++ ([.mov .r10 (.reg .rsi), .mov .rsi (.reg .rdi), .alu .add .rsi (.imm 800)] : List Instr)))
-          (.loop (step fast) .ne))))
+          (.loop (step perm) .ne))))
+
+/-- `vg_mldsa_masks_core`. -/
+def core (fast : Bool) : Prog isa := coreWith (permute4C fast)
+
+/-- `core` with the permutation inlined, which its proofs are about. -/
+def coreI (fast : Bool) : Prog isa := coreWith (permute4 fast)
 
 /-- The state whose quadwords are at `rdi + o` in steps of `s` to `st`, which moves `r9`. -/
 def result (o s : Nat) : Prog isa :=

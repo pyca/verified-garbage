@@ -18,7 +18,7 @@ import VerifiedGarbage.Proof.Sha3.Arith
 /-!
 # SLH-DSA on x86-64: `thash4` with AVX2, correctness
 
-`thash4 n fast` from a state satisfying `Thash4Pre shakeFam n 0` ends with each
+`thash4I n fast` from a state satisfying `Thash4Pre shakeFam n stk` ends with each
 output `SHAKE256` of its message (`correct`). The proof follows the code:
 the prologue (`pro_ok`), the loop that absorbs a word of each message at a
 time with the invariant `Inv` (`body_ok`), the padding, the last
@@ -1228,10 +1228,10 @@ theorem correctWith (hp : Thash4Pre shakeFam n stk σ) (hn : n % 8 = 0) (hn' : n
   · rw [mt']
     exact (hv.frame.mono fun r hr => List.mem_append_right _ hr).trans (ft.mono fun r hr => List.mem_append_left _ hr)
 
-/-- `thash4 n fast` writes each output, and changes only the outputs and
-`work` but its table. -/
+/-- `thash4I n fast` writes each output, and changes only the outputs,
+`work` but its table and the `stk` bytes below the stack pointer. -/
 theorem correct (hp : Thash4Pre shakeFam n stk σ) (hn : n % 8 = 0) (hn' : n ≤ 136) (fast : Bool) :
-    WP isa (thash4 n fast) σ (fun s' => (∀ k < 4, bytesAt s'.mem (outAt σ k) n = Spec.Sha3.shake256 (msg σ k) n) ∧
+    WP isa (thash4I n fast) σ (fun s' => (∀ k < 4, bytesAt s'.mem (outAt σ k) n = Spec.Sha3.shake256 (msg σ k) n) ∧
       Frame (thash4Changes n stk σ) σ.mem s'.mem ∧ ∀ r ∈ calleeSaved, s'.gpr r = σ.gpr r) :=
   correctWith hp hn hn' (zeroOk_V hp) (permOk_V hp fast) tailOk_vzu
 

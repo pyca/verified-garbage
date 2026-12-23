@@ -2150,7 +2150,7 @@ tactic_template "ek16_sp " v:ident c:ident b:ident S:ident B:ident hK:ident : ta
 
 /-- Encapsulation with 16-bit polynomials, against the contract of `K` with
 the first `n` bytes of `scratch`. -/
-theorem xdLe_batch_call {k m : Nat} {name : String} {b : Prog isa} (B : BatchHMOk16 m b) (hk : 24 ≤ k) :
+theorem xdLe_batch_call {k m : Nat} {name : String} {b : Prog isa} (B : BatchHMOk16 m b) (hk : 32 ≤ k) :
     xdLe k (.call name b) = true := by
   apply xdLe_of_le
   have := B.xd

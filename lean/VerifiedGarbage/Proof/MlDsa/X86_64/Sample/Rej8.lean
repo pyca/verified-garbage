@@ -50,7 +50,7 @@ open VG.Impl.MlDsa.X86_64.Sample (rejNTTShort)
 open VG.Impl.MlDsa.X86_64.Sample.Rej8
 open VG.Impl.Sha3.X86_64.Shake34 (shake34 nS)
 open VG.Impl.MlKem.X86_64 (at_)
-open VG.Proof.MlKem.X86_64 (Keep relInv taintRel relStart Rel2 pR retR ret_disj24 stk_disj24' ce_bytesAt24 ce_gpr' WP.keep nosp_of
+open VG.Proof.MlKem.X86_64 (Keep relInv taintRel relStart Rel2 pR retR ret_disj24 clear_callee stk_disj24' ce_bytesAt24 ce_gpr' WP.keep nosp_of
   gprPreserved_of)
 open VG.Proof.MlKem.X86_64.S4 (sx_ofNat)
 open VG.Proof.MlKem (xofByte bytesAt_frame xof_squeezeFrom_getElem)
@@ -226,7 +226,7 @@ theorem pa_depth (z : Bool) : (parse z).depth = 0 := by cases z <;> decide +kern
 omit hp in
 theorem sh_nosp (w : Bool) : NoSp (shake34 w) := nosp_of (by cases w <;> decide +kernel)
 omit hp in
-theorem sh_depth (w : Bool) : (shake34 w).depth = 0 := by cases w <;> decide +kernel
+theorem sh_depth (w : Bool) : (shake34 w).depth = 1 := by cases w <;> decide +kernel
 
 theorem seed_bytes {K : Nat} (hK : K < 8) {m : Mem} (hf : Frame [aR σ, scrR σ, stkR σ] σ.mem m) :
     bytesAt m (sd σ + BitVec.ofNat 64 (34 * K)) 34 = B σ K := by
@@ -498,11 +498,14 @@ theorem fcov {w : Bool} {g : Nat} {s : State} (h : PC σ (4 * g) 0 s) (hg : 4 * 
     · exact ⟨scrR σ, by simp, oWork, rfl, by simp only [oWork]; omega_using []⟩
 
 theorem f_pre {w : Bool} {g : Nat} {s : State} (h : ArgF σ g s) (hg : 4 * g + nS w ≤ 8) :
-    (shK w).pre (s.callEntry.withRegions (fRd σ w g) (fWr σ w g)) := by
+    (shK w).clear.pre (s.callEntry.withRegions (fRd σ w g) (fWr σ w g)) := by
   have kO : (below (s.gpr .rsp) 24).Disjoint ⟨at' σ (3360 * g), 840 * nS w⟩ := by
     rw [h.pc.rsp]; exact hp.stk_scr.sub_right (sub_scr (by omega_using [hg]))
   have kW : (below (s.gpr .rsp) 24).Disjoint ⟨at' σ oWork, 2368⟩ := by
     rw [h.pc.rsp]; exact hp.stk_scr.sub_right (sub_scr (by decide))
+  have kS : (below (s.gpr .rsp) 24).Disjoint ⟨sd σ + BitVec.ofNat 64 (136 * g), 34 * nS w⟩ := by
+    rw [h.pc.rsp]; exact hp.stk_sd.sub_right (sub_sd (by omega_using [hg]))
+  refine ⟨?_, VG.Proof.MlKem.X86_64.clear_callee s (by simpa using ⟨kS, kO, kW⟩)⟩
   simp only [shK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr,
     ce_gpr' s (by decide : Reg.rdi ≠ .rsp), ce_gpr' s (by decide : Reg.rsi ≠ .rsp),
     ce_gpr' s (by decide : Reg.rdx ≠ .rsp), h.rdi, h.rsi, h.rdx]
@@ -523,7 +526,7 @@ theorem fcall_ok {w : Bool} {n : String} {g : Nat} (hg : 4 * g + nS w ≤ 8) {s 
     · exact ⟨scrR σ, by simp, sub_scr (by decide)⟩
     · exact ⟨stkR σ, by simp, below_le (by decide)⟩
   have hd : ∀ a n, a + n ≤ 3360 * g ∨ 9088 ≤ a ∧ a + n ≤ 9216 →
-      ∀ r ∈ fWr σ w g ++ [below (σ.gpr .rsp) (8 * (0 + 1))], Region.Disjoint ⟨at' σ a, n⟩ r := by
+      ∀ r ∈ fWr σ w g ++ [below (σ.gpr .rsp) (8 * (1 + 1))], Region.Disjoint ⟨at' σ a, n⟩ r := by
     intro a n han r hr
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with (rfl | rfl) | rfl
@@ -656,7 +659,7 @@ theorem fill_ct {w : Bool} {g : Nat} (hg : 4 * g + nS w ≤ 8) :
   have hsp : s₁.gpr .rsp = s₂.gpr .rsp := by rw [h₁.pc.rsp, h₂.pc.rsp]; exact hq.2.2.2.1
   refine ⟨_, _, _, _, f_pre (pre_of p₁) h₁ hg, f_pre (pre_of p₂) h₂ hg, ?_, (fcov (pre_of p₁) h₁.pc hg).1, (fcov (pre_of p₁) h₁.pc hg).2,
     (fcov (pre_of p₂) h₂.pc hg).1, (fcov (pre_of p₂) h₂.pc hg).2, hsp⟩
-  simp only [shK, State.withRegions_gpr, State.callEntry_rsp,
+  simp only [Contract.clear, shK, State.withRegions_gpr, State.callEntry_rsp,
     ce_gpr' _ (by decide : Reg.rdi ≠ .rsp), ce_gpr' _ (by decide : Reg.rsi ≠ .rsp),
     ce_gpr' _ (by decide : Reg.rdx ≠ .rsp), h₁.rdi, h₂.rdi, h₁.rsi, h₂.rsi, h₁.rdx, h₂.rdx]
   simp only [hq.1, hq.2.2.1, sd, at', scr, hsp, and_self]

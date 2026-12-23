@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.CallBody
+import VerifiedGarbage.Proof.Framework.X86_64.CallInlineIn
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.MasksLanes
@@ -22,6 +23,7 @@ meta import VerifiedGarbage.Proof.Framework.Range
 meta import VerifiedGarbage.Proof.MlKem.Mem
 meta import VerifiedGarbage.Proof.Framework.X86_64.Avx
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallBody
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineIn
 meta import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 meta import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 
@@ -1061,7 +1063,7 @@ theorem maybe_swap (hp : CPre σ H) (hg : Good js H) {n : Nat} (hn : n < js.leng
     | some x => rw [e] at hb; cases hb
 
 theorem step_ok {fast : Bool} (hp : CPre σ H) (hg : Good js H) {n : Nat} (hn : n < js.length) {s : State} (h : IB σ H js n s) :
-    WP isa (step fast) s fun s' => IB σ H js (n + 1) s' ∧ s'.zf = some (decide (n + 1 = js.length)) := by
+    WP isa (step (Impl.Sha3.X86_64.X4.permute4 fast)) s fun s' => IB σ H js (n + 1) s' ∧ s'.zf = some (decide (n + 1 = js.length)) := by
   have hn' : n < 11 := Nat.lt_of_lt_of_le hn hg.len
   have hw := Nat.lt_of_le_of_lt (rest_le n (Nat.le_of_lt hn)) hg.word
   rw [rest_succ hn] at hw
@@ -1089,7 +1091,7 @@ theorem step_ok {fast : Bool} (hp : CPre σ H) (hg : Good js H) {n : Nat} (hn : 
   · rw [z₇]; exact congrArg _ (decide_eq_decide.mpr (rest_one hn))
 
 theorem steps_ok {fast : Bool} (hp : CPre σ H) (hg : Good js H) (h0 : 0 < js.length) {s : State} (h : IB σ H js 0 s) :
-    WP isa (.loop (step fast) .ne) s (IB σ H js js.length) := by
+    WP isa (.loop (step (Impl.Sha3.X86_64.X4.permute4 fast)) .ne) s (IB σ H js js.length) := by
   refine WP.loop (M := isa) (fun m s => ∃ n, m = js.length - n ∧ n < js.length ∧ IB σ H js n s) ?_ js.length s ⟨0, rfl, h0, h⟩
   rintro m s ⟨n, rfl, hn, h⟩
   refine WP.mono (step_ok hp hg hn h) fun s' ⟨h', z'⟩ => ?_
@@ -1101,7 +1103,7 @@ theorem steps_ok {fast : Bool} (hp : CPre σ H) (hg : Good js H) (h0 : 0 < js.le
 
 /-- The core, whose states and output are those of the plan. -/
 theorem core_ok (fast : Bool) (hp : CPre σ H) (hg : Good js H) (h0 : 0 < js.length) (h9 : σ.gpr .r9 = BitVec.ofNat 64 (planWord js)) :
-    WP isa (core fast) σ (IB σ H js js.length) := by
+    WP isa (coreI fast) σ (IB σ H js js.length) := by
   refine WP.seq (WP.mono (setup_ok hp (O σ H js)) fun s₀ ⟨h₀, z₀⟩ => WP.seq (WP.mono (zero_ok hp h₀ z₀) fun s₁ ⟨h₁, z₁⟩ =>
     WP.seq (WP.mono (zero8_ok hp h₁ z₁) fun s₂ h₂ => WP.seq ?_)))
   rw [WP.block_append_iff]
@@ -1118,6 +1120,19 @@ theorem core_ok (fast : Bool) (hp : CPre σ H) (hg : Good js H) (h0 : 0 < js.len
     · rw [T, ifn h0, ifn h0]; rfl
   · rw [k₄.gpr (by decide), h₃.2.2.2]; exact (BitVec.add_zero _).symm
   · rw [k₄.gpr (by decide), h₃.2.2.1]; exact (BitVec.add_zero _).symm
+
+theorem core_inlineOk (fast : Bool) : (core fast).InlineOk = true := by cases fast <;> lit_decide
+
+/-- `core`, whose final state is that of `coreI` but for the 8 bytes below the stack pointer, where
+its calls store their return address. -/
+theorem core_call (fast : Bool) (hp : CPre σ H) (hg : Good js H) (h0 : 0 < js.length) (h9 : σ.gpr .r9 = BitVec.ofNat 64 (planWord js))
+    (hc : Clear (_root_.VG.X86_64.hole (σ.gpr .rsp)) σ) :
+    WP isa (core fast) σ fun t => ∃ b, IB σ H js js.length b ∧ t.gpr = b.gpr ∧ t.rd = b.rd ∧ t.wr = b.wr ∧
+      Frame [_root_.VG.X86_64.hole (σ.gpr .rsp)] b.mem t.mem :=
+  WP.mono (WP.of_inline (core_inlineOk fast) hc (Q := IB σ H js js.length)
+      (by rw [show (core fast).inline = coreI fast from rfl]; exact core_ok fast hp hg h0 h9))
+    fun _ ⟨b, hv, u, e, _, hb⟩ => ⟨b, hb, by rw [e]; rfl, by rw [e]; rfl, by rw [e]; rfl, fun x hx => by
+      rw [e]; exact State.patch_mem (u := u) (hx _ (List.mem_singleton_self _))⟩
 
 /-! ## The contract -/
 
@@ -1395,13 +1410,22 @@ theorem masksLanes_ok (fast : Bool) (sfx : String) {c : Sched} {ph : Nat} (hc : 
   have rspe : s₁.callEntry.gpr .rsp = σ.gpr .rsp - 8 := by rw [State.callEntry_rsp, g₁ _ (by decide) (by decide)]
   have ret : s₁.callEntry.mem.readW (σ.gpr .rsp - 8) 64 = s₁.unknowns 0 := by
     rw [State.callEntry_mem, g₁ _ (by decide) (by decide), Mem.readW_writeW_self64]
-  refine WP.seq (WP.callBody (WP.mono (core_ok fast (ec.cpre hp hc.first hc.blocks) hc.good hc.pos
-    (by rw [State.callEntry_gpr _ (by decide), u₁.gpr])) fun u hu => ?_))
+  have holeS : Region.Sub (_root_.VG.X86_64.hole (s₁.callEntry.gpr .rsp)) (stkL σ) := by rw [rspe]; exact fun x hx => hole_callee hx
+  refine WP.seq (WP.callBody (WP.mono (core_call fast (ec.cpre hp hc.first hc.blocks) hc.good hc.pos
+    (by rw [State.callEntry_gpr _ (by decide), u₁.gpr]) fun r hr => ?_) fun u ⟨v, hu, gu, rdu, wru, fu⟩ => ?_))
+  · rw [ec.rd, ec.wr, hrd, hwr] at hr
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl
+    · exact hp.2.2.2.2.1.sub_right holeS
+    · exact hp.2.2.2.2.2.1.sub_right holeS
+    · exact ((hd _ (by simp)).2.2.2.sub_left holeS).symm
+    · exact ((hd _ (by simp)).2.2.2.sub_left holeS).symm
+    · exact ((hd _ (by simp)).2.2.2.sub_left holeS).symm
   have s₁g := g₁ .rsp (by decide) (by decide)
   have vg : ∀ r ∉ vol, r ≠ .rsp → s₁.callEntry.gpr r = σ.gpr r := fun r hr h => by
     rw [State.callEntry_gpr _ h, g₁ r (fun e => hr (by rw [e]; decide)) (fun e => hr (by rw [e]; decide))]
   rw [s₁g]
-  generalize s₁.callEntry = σc at ec rspe ret hu vg
+  generalize s₁.callEntry = σc at ec rspe ret hu vg holeS fu
   have so : Region.Sub (outR σc) (outL σ) := by rw [outR, ec.rdx]; exact Offset.sub_base _ (by omega_using [hfst])
   have es : scrR σc = ⟨σ.gpr .r8, 3968⟩ := by rw [scrR, ec.gpr .r8 (by decide)]
   have stk : ∀ r ∈ [outR σc, scrR σc], (stkL σ).Disjoint r := fun r hr => by
@@ -1409,29 +1433,43 @@ theorem masksLanes_ok (fast : Bool) (sfx : String) {c : Sched} {ph : Nat} (hc : 
     rcases hr with rfl | rfl
     · exact (hd _ List.mem_cons_self).2.2.2.sub_right so
     · rw [es]; exact (hd _ (by simp)).2.2.2
-  refine ⟨by rw [hu.sq.e.keep.gpr (by decide), rspe], ?_, ?_⟩
-  · rw [← ret]
+  have huO : ∀ a < 5984, Dn c.plan.length 0 a → u.mem (oB σc a) = O σc c.blocks c.plan a := fun a ha h => by
+    rw [byte_frame fu (((stk _ List.mem_cons_self).sub_left holeS).symm.sub_left (Offset.sub_base _ (by omega_using [ha])))]
+    exact hu.sq.m.out a ha h
+  have huL : ∀ i < 25, u.mem.readW (at' σc (adr ph i)) 64 = lns (W σc c.blocks c.plan c.plan.length) ph i := fun i hi => by
+    rw [word_frame fu (((stk (scrR σc) (by simp)).sub_left holeS).symm.sub_left (Offset.sub_base _ (adr_bound hc.place hi).1))]
+    exact hu.sq.m.lanes ph hc.place i hi
+  have fv : Frame [outR σc, scrR σc, _root_.VG.X86_64.hole (σc.gpr .rsp)] σc.mem u.mem :=
+    (hu.sq.m.frame.sub fun r hr => ⟨r, by simp at hr ⊢; exact hr.elim .inl fun h => .inr (.inl h), fun _ h => h⟩).trans
+      (fu.sub fun r hr => ⟨r, by simp at hr ⊢; exact .inr (.inr hr), fun _ h => h⟩)
+  refine ⟨by rw [gu, hu.sq.e.keep.gpr (by decide), rspe], ?_, ?_⟩
+  · have e : u.mem.readW (σ.gpr .rsp - 8) 64 = v.mem.readW (σ.gpr .rsp - 8) 64 :=
+      fu.readW (Region.contains_self (σ.gpr .rsp - 8) (64 / 8)) (fun r hr => by
+        rw [List.mem_singleton.mp hr, rspe]
+        exact fun x h h' => by simp only [Region.Contains, _root_.VG.X86_64.hole] at h h'; bv_omega_using [h, h']) (by decide)
+    rw [← ret, e]
     exact hu.sq.m.frame.readW (below_call _ (by decide) (by decide)) stk (by decide)
-  have hbl := left_ok hc hp ec hu.sq.m.out
-  have hr8 := hu.r8
+  have hbl := left_ok hc hp ec huO
+  have hr8 := (congrFun gu .r8).trans hu.r8
   rw [ec.oB] at hr8
-  have hrdi : u.gpr .rdi = σ.gpr .r8 := hu.sq.e.rdi.trans (ec.gpr .r8 (by decide))
-  have hr9 : u.gpr .r9 = σ.gpr .rcx := hu.sq.e.r9.trans (ec.gpr .rcx (by decide))
+  have hrdi : u.gpr .rdi = σ.gpr .r8 := by rw [gu]; exact hu.sq.e.rdi.trans (ec.gpr .r8 (by decide))
+  have hr9 : u.gpr .r9 = σ.gpr .rcx := by rw [gu]; exact hu.sq.e.r9.trans (ec.gpr .rcx (by decide))
   have hla : ∀ i < 25, u.mem.readW (σ.gpr .r8 + BitVec.ofNat 64 (c.hashAt + c.hashStep * i)) 64 =
       (absorb 136 (bytesAt σ.mem (σ.gpr .rsi) (136 * c.blocks)))[i]! := fun i hi => by
-    have := hu.sq.m.lanes ph hc.place i hi
+    have := huL i hi
     rw [at', ec.gpr .r8 (by decide)] at this
     rw [hc.addr i hi, this, lns, W, hc.hash, val, ifp rfl, ec.msg hp hc.blocks, absorb_eq, VG.Proof.Sha3.bytesAt_length, Nat.mul_div_cancel_left _ (by decide)]
   have kt : Keep vol σ (u.setReg .rsp (σ.gpr .rsp)) := ⟨fun r hr => by
     by_cases e : r = .rsp
     · rw [e]; exact (Upd.setReg u .rsp (σ.gpr .rsp)).gpr
-    · rw [(Upd.setReg u .rsp (σ.gpr .rsp)).other r e, hu.sq.e.keep.gpr hr, vg r hr e], hu.sq.e.keep.2.1.trans ec.rd, hu.sq.e.keep.2.2.trans ec.wr⟩
+    · rw [(Upd.setReg u .rsp (σ.gpr .rsp)).other r e, gu, hu.sq.e.keep.gpr hr, vg r hr e], (rdu.trans hu.sq.e.keep.2.1).trans ec.rd, (wru.trans hu.sq.e.keep.2.2).trans ec.wr⟩
   have ft : Frame [outL σ, stL σ, ⟨σ.gpr .r8, 3968⟩, stkL σ] σ.mem u.mem :=
-    (ec.frame.sub fun r hr => ⟨r, by rw [List.mem_singleton.mp hr]; simp, fun _ h => h⟩).trans (hu.sq.m.frame.sub fun r hr => by
+    (ec.frame.sub fun r hr => ⟨r, by rw [List.mem_singleton.mp hr]; simp, fun _ h => h⟩).trans (fv.sub fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
+      rcases hr with rfl | rfl | rfl
       · exact ⟨outL σ, by simp, so⟩
-      · exact ⟨⟨σ.gpr .r8, 3968⟩, by simp, by rw [es]; exact fun _ h => h⟩)
+      · exact ⟨⟨σ.gpr .r8, 3968⟩, by simp, by rw [es]; exact fun _ h => h⟩
+      · exact ⟨stkL σ, by simp, holeS⟩)
   have g₂ : ∀ r, r ≠ .rsp → (u.setReg .rsp (σ.gpr .rsp)).gpr r = u.gpr r := (Upd.setReg u .rsp (σ.gpr .rsp)).other
   generalize ht : u.setReg .rsp (σ.gpr .rsp) = t at kt g₂
   have mt : t.mem = u.mem := by rw [← ht]; rfl

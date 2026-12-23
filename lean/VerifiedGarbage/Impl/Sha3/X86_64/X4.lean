@@ -10,7 +10,7 @@ is the `u64` at byte `32 j + 8 k`, so that lane `j` of the four is one
 256-bit value, and each instruction on `ymm` registers computes the same on
 the four states, one in each 64-bit element.
 
-`permute4` is a fragment (not a function: its callers inline it), with
+`permute4` is called (`permute4C`: one function for all its callers) with
 `rdi` pointing at the states, `rsi` at a second buffer of 800 bytes, and
 `rdx` at a table of the 24 round constants, each in the four elements of a
 `u256` (768 bytes; `rcTable` stores it, through `rax` and `ymm0`), and `rcx` past its
@@ -121,6 +121,20 @@ def permute4M : Prog isa := .seq (.block cols) (.loop (.block (round ++ round)) 
 
 /-- `permute4M`, or with `fast` (AVX-512VL) `X4R.permute4R`. -/
 def permute4 (fast : Bool := false) : Prog isa := bif fast then X4R.permute4R else permute4M
+
+/-- A call of `permute4`. -/
+def permute4C (fast : Bool := false) : Prog isa :=
+  .call (bif fast then "vg_keccak_f1600x4_avx512vl" else "vg_keccak_f1600x4_avx2") (permute4 fast)
+
+/-- A call of `X4R.permute8R`, the permutation of eight states. -/
+def permute8C : Prog isa := .call "vg_keccak_f1600x8_avx512" X4R.permute8R
+
+/-- The permutation of eight states (`w`), or of four (with `fast`,
+AVX-512VL's). -/
+def permuteN (w : Bool) (fast : Bool := false) : Prog isa := bif w then X4R.permute8R else permute4 fast
+
+/-- A call of `permuteN`. -/
+def permuteNC (w : Bool) (fast : Bool := false) : Prog isa := bif w then permute8C else permute4C fast
 
 /-- The table of the round constants from lane `i` at `b` (byte `32 i`),
 each in the four elements, through `rax` and `ymm0`. -/

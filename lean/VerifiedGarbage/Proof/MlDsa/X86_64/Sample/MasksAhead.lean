@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.MasksAhead
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
 public import VerifiedGarbage.Proof.Sha3.X86_64.X4.Shake66
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Sha3.Arith
@@ -638,7 +639,7 @@ def IB (σ : State) (n : Nat) (s : State) : Prop :=
   SQ σ (lns (X σ n)) (fun _ p => p < 136 * n) s ∧ s.gpr .r8 = σ.gpr .rdx + BitVec.ofNat 64 (136 * n) ∧ s.gpr .r11 = σ.gpr .rsi + BitVec.ofNat 64 (136 * n)
 
 theorem block_ok (hp : aheadK.pre σ) {n : Nat} (hn : n < 5) {s : State} (h : IB σ n s) :
-    WP isa VG.Impl.MlDsa.X86_64.Sample.Ahead.block s fun s' => IB σ (n + 1) s' ∧
+    WP isa (VG.Impl.MlDsa.X86_64.Sample.Ahead.block Impl.Sha3.X86_64.X4R.permute8R) s fun s' => IB σ (n + 1) s' ∧
       s'.gpr .r10 = s.gpr .r10 - 1 ∧ s'.zf = some (s.gpr .r10 - 1 == 0) := by
   obtain ⟨h, h8, h11⟩ := h
   refine WP.seq ?_
@@ -698,7 +699,7 @@ theorem result_ok (hp : aheadK.pre σ) {F : Nat → Nat → BitVec 64} {D : Nat 
       rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (by omega_using [e]) (by omega_using [hi, hI]) (by omega_using [hI])) (by decide)]
     exact ht.lanes i (by omega_using [hi, e])
 
-theorem masksAhead_ok (hp : aheadK.pre σ) : WP isa masksAhead σ fun s' =>
+theorem masksAhead_ok (hp : aheadK.pre σ) : WP isa masksAheadI σ fun s' =>
     aheadK.post σ s' ∧ Keep vol σ s' ∧ Frame [outR σ, stR σ, scrR σ] σ.mem s'.mem := by
   refine WP.seq (WP.mono (setup_ok hp) fun s₀ ⟨⟨h₀, h11, h8, hr⟩, h10⟩ => ?_)
   refine WP.seq (wp_countdown (N := 5) (cnt := .r10) (by decide) (by decide) (IB σ) (fun n hn s h _ => block_ok hp hn h) (fun s h => ?_)
@@ -730,13 +731,13 @@ theorem masksAhead_ok (hp : aheadK.pre σ) : WP isa masksAhead σ fun s' =>
   · rw [h8, Nat.mul_zero, BitVec.add_zero]
   · rw [h11, Nat.mul_zero, BitVec.add_zero]
 
-theorem correct (σ : State) (hp : aheadK.pre σ) :
-    ∃ t s', Exec isa masksAhead σ t s' ∧ abiPreserved σ s' ∧ aheadK.post σ s' := by
+theorem correctI (σ : State) (hp : aheadK.pre σ) :
+    ∃ t s', Exec isa masksAheadI σ t s' ∧ abiPreserved σ s' ∧ aheadK.post σ s' := by
   obtain ⟨t, s', he, h, hk, hf⟩ := masksAhead_ok hp
   exact ⟨t, s', he, abiPreserved_of_exec (by lit_decide) he
     (gprPreserved_of hk (by decide) hf fun r hr => (hp.2.2.2.1 r (by simpa using hr)).2.2), h⟩
 
-theorem ct : ConstantTime isa aheadK.pre aheadK.pub masksAhead := by
+theorem ctI : ConstantTime isa aheadK.pre aheadK.pub masksAheadI := by
   have ha : ∀ s₁ s₂, aheadK.pre s₁ → aheadK.pre s₂ → aheadK.pub s₁ s₂ → X86_64.Taint.Agree (X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8]) s₁ s₂ :=
     fun s₁ s₂ _ _ hq => X86_64.Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -756,11 +757,46 @@ def aheadSat : State where
   rd := [⟨0x1000, 72⟩, ⟨0x2000, 680⟩]
   wr := [⟨0x4000, 5440⟩, ⟨0x8000, 200⟩, ⟨0x9000, 2368⟩]
 
-theorem verified : Verified X86_64.target masksAhead aheadK := by
-  refine ⟨correct, ct, aheadSat, rfl, rfl, by decide, fun r hr => ?_, ?_, ?_, ?_⟩
+/-! ## With the permutation called -/
+
+theorem inline_eq : masksAhead.inline = masksAheadI := rfl
+
+theorem inlineOk : masksAhead.InlineOk = true := by lit_decide
+
+/-- What `aheadK` says of the output and the state does not read the 8 bytes below the stack pointer. -/
+theorem post_patch (σ b : State) (hv : Mem) (u : Nat → BitVec 64) (hp : aheadK.pre σ) (hc : Clear (_root_.VG.X86_64.hole (σ.gpr .rsp)) σ)
+    (h : aheadK.post σ b) :
+    aheadK.post σ (b.patch (_root_.VG.X86_64.hole (σ.gpr .rsp)) hv u) := by
+  refine ⟨fun k hk p hp' => ?_, ?_⟩
+  · rw [State.patch_mem fun hx => ?_]
+    · exact h.1 k hk p hp'
+    · exact hc (outR σ) (by rw [hp.2.1]; simp) _ (Offset.contains_base _ (show 680 * (k + 1) + p + 1 ≤ 5440 by omega_using [hk, hp'])
+        (show 680 * (k + 1) + p + 1 ≤ 2 ^ 64 by omega_using [hk, hp'])) hx
+  · rw [← h.2]
+    refine Vector.ext fun i hi => ?_
+    rw [stateAt, stateAt, Vector.getElem_ofFn, Vector.getElem_ofFn]
+    refine Mem.readW_congr fun j hj => State.patch_mem fun hx => ?_
+    have hj : j < 8 := hj
+    rw [Offset.add_add] at hx
+    exact hc (stR σ) (by rw [hp.2.1]; simp) _ (Offset.contains_base _ (by omega_using [hi, hj]) (by omega_using [hi, hj])) hx
+
+theorem correct (σ : State) (hp : aheadK.clear.pre σ) :
+    ∃ t s', Exec isa masksAhead σ t s' ∧ abiPreserved σ s' ∧ aheadK.post σ s' :=
+  ok_of_inline inlineOk (by rw [inline_eq]; exact correctI) post_patch σ hp
+
+theorem ct : ConstantTime isa aheadK.clear.pre aheadK.pub masksAhead :=
+  ct_of_inline inlineOk (fun s hs => by
+    rw [inline_eq]
+    obtain ⟨t, s', he, _⟩ := correctI s hs
+    exact ⟨t, s', he⟩) (fun _ _ h => h.2.2.2.2.2) (by rw [inline_eq]; exact ctI)
+
+theorem verified : Verified X86_64.target masksAhead aheadK.clear := by
+  refine ⟨correct, ct, aheadSat, ⟨rfl, rfl, by decide, fun r hr => ?_, ?_, ?_, ?_⟩, fun r hr => ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     all_goals exact ⟨Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide)⟩
-  all_goals exact Region.disjoint_of_sep (by decide)
+  iterate 3 exact Region.disjoint_of_sep (by decide)
+  simp only [aheadSat, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
 
 end VG.Proof.MlDsa.X86_64.Sample.Ahead

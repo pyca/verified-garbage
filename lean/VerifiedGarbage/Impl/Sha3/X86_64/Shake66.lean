@@ -13,7 +13,7 @@ seeds of 66 bytes: the padded seed is lanes 0 to 7 of the seed, lane 8 of
 its last two bytes and SHAKE's suffix `0x1f` (at byte 66), and lane 16 of the
 last bit of the padding (`0x80`, at byte 135); each block of output is the
 first 17 lanes of the state. With `fast`, four seeds are permuted with
-AVX-512VL's four-state permutation (`X4.permute4 true`).
+AVX-512VL's four-state permutation (`X4.permute4C true`).
 
 Every address is a pointer plus a constant, and the only branches are the
 loops', so only the pointers can affect timing.
@@ -25,7 +25,7 @@ namespace VG.Impl.Sha3.X86_64.Shake66
 
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
-open VG.Impl.Sha3.X86_64.X4 (vb rcTable permute4)
+open VG.Impl.Sha3.X86_64.X4 (vb rcTable permuteN permuteNC)
 open VG.Impl.Sha3.X86_64.Shake34 (nS nG sOff args zero)
 
 /-- The padded seed `k` to its state, which is zero: lanes 0 to 7, then lane
@@ -47,15 +47,21 @@ def absorb (w : Bool) : List Instr :=
 def extract (w : Bool) : List Instr :=
   (List.range (nG w)).flatMap fun g => X4.unzip4 .rdi .r8 (800 * g) (2720 * g) 680 4
 
-/-- Permute the states, and write a block of each output. -/
-def block (w : Bool) (fast : Bool := false) : Prog isa :=
+/-- Permute the states with `perm`, and write a block of each output. -/
+def block (w : Bool) (perm : Prog isa) : Prog isa :=
   .seq (.block [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm 1600)])
-    (.seq (bif w then X4R.permute8R else permute4 fast)
+    (.seq perm
       (.block (extract w ++ ([.alu .add .r8 (.imm 136), .alu .sub .r10 (.imm 1)] : List Instr))))
 
-/-- SHAKE256 of the seeds: of four with AVX-512VL's permutation if `fast`. -/
-def shake66 (w : Bool) (fast : Bool := false) : Prog isa :=
+/-- SHAKE256 of the seeds, with the states permuted by `perm`. -/
+def shake66With (w : Bool) (perm : Prog isa) : Prog isa :=
   .seq (.block (args ++ rcTable .rdi 50 ++ absorb w ++ ([.mov32 .r10 (.imm 5)] : List Instr)))
-    (.seq (.loop (block w fast) .ne) (.block [.vop .vzeroupper]))
+    (.seq (.loop (block w perm) .ne) (.block [.vop .vzeroupper]))
+
+/-- SHAKE256 of the seeds: of four with AVX-512VL's permutation if `fast`. -/
+def shake66 (w : Bool) (fast : Bool := false) : Prog isa := shake66With w (permuteNC w fast)
+
+/-- `shake66` with the permutation inlined, which its proofs are about. -/
+def shake66I (w : Bool) (fast : Bool := false) : Prog isa := shake66With w (permuteN w fast)
 
 end VG.Impl.Sha3.X86_64.Shake66
