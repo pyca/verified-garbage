@@ -534,10 +534,6 @@ pub(crate) mod vg_keccak_f1600_x2;
 pub(crate) mod vg_keccak_f1600_x2_sha3;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_compress_encode.rs"]
-pub(crate) mod vg_mlkem1024_compress_encode;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_decaps_matrix_body.rs"]
 pub(crate) mod vg_mlkem1024_decaps_matrix_body;
 
@@ -552,10 +548,6 @@ pub(crate) mod vg_mlkem1024_decaps_matrix_body_x2_sha3_keccak_sha3;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_decaps_matrix_core.rs"]
 pub(crate) mod vg_mlkem1024_decaps_matrix_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_decode_decompress.rs"]
-pub(crate) mod vg_mlkem1024_decode_decompress;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_enc_rest_9.rs"]
@@ -642,16 +634,28 @@ pub(crate) mod vg_mlkem16_ntt;
 pub(crate) mod vg_mlkem_absorb_136;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem_add.rs"]
-pub(crate) mod vg_mlkem_add;
+#[path = "internal/vg_mlkem_add_compress11.rs"]
+pub(crate) mod vg_mlkem_add_compress11;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem_compress_encode.rs"]
-pub(crate) mod vg_mlkem_compress_encode;
+#[path = "internal/vg_mlkem_add_compress5.rs"]
+pub(crate) mod vg_mlkem_add_compress5;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem_decode_decompress.rs"]
-pub(crate) mod vg_mlkem_decode_decompress;
+#[path = "internal/vg_mlkem_decode12.rs"]
+pub(crate) mod vg_mlkem_decode12;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_decompress1.rs"]
+pub(crate) mod vg_mlkem_decompress1;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_decompress11.rs"]
+pub(crate) mod vg_mlkem_decompress11;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_decompress5.rs"]
+pub(crate) mod vg_mlkem_decompress5;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_dot4_1024_1024.rs"]
@@ -664,6 +668,10 @@ pub(crate) mod vg_mlkem_dot4_2048_1024;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_dot4_4096_1024.rs"]
 pub(crate) mod vg_mlkem_dot4_4096_1024;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_encode12.rs"]
+pub(crate) mod vg_mlkem_encode12;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_extra_pair_w16.rs"]
@@ -698,5 +706,5 @@ pub(crate) mod vg_mlkem_reject_both_w16;
 pub(crate) mod vg_mlkem_squeeze_pair;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem_sub.rs"]
-pub(crate) mod vg_mlkem_sub;
+#[path = "internal/vg_mlkem_sub_compress1.rs"]
+pub(crate) mod vg_mlkem_sub_compress1;

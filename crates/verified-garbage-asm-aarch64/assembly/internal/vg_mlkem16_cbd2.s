@@ -5,32 +5,24 @@
 // gives.
 
 vg_mlkem16_cbd2:
-	movz x9, #255, lsl #0
-	movk x9, #256, lsl #16
-	movk x9, #2, lsl #32
+	movz x9, #256, lsl #0
+	movk x9, #513, lsl #16
+	movk x9, #256, lsl #48
 	dup v16.2d, x9
-	movz x9, #3340, lsl #0
+	movz x9, #256, lsl #16
+	movk x9, #255, lsl #32
+	mov v16.d[1], x9
+	movz x9, #13, lsl #32
 	dup v17.2d, x9
-	movz x9, #85, lsl #0
-	dup v18.16b, w9
-	movz x9, #51, lsl #0
-	dup v19.16b, w9
-	movz x9, #34, lsl #0
-	dup v20.16b, w9
+	movz x9, #13, lsl #0
+	movk x9, #3340, lsl #32
+	movk x9, #13, lsl #48
+	mov v17.d[1], x9
 	movz x9, #15, lsl #0
 	dup v21.16b, w9
 	movz x10, #8, lsl #0
 20:
 	ldr q0, [x0, #0]
-	ushr v1.16b, v0.16b, #1
-	and v0.16b, v0.16b, v18.16b
-	and v1.16b, v1.16b, v18.16b
-	add v0.16b, v0.16b, v1.16b
-	ushr v1.16b, v0.16b, #2
-	and v0.16b, v0.16b, v19.16b
-	and v1.16b, v1.16b, v19.16b
-	add v0.16b, v0.16b, v20.16b
-	sub v0.16b, v0.16b, v1.16b
 	and v2.16b, v0.16b, v21.16b
 	ushr v3.16b, v0.16b, #4
 	zip1 v4.16b, v2.16b, v3.16b

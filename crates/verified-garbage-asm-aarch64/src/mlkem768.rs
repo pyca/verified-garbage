@@ -612,3 +612,19 @@ pub(crate) mod vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3.rs"]
 pub(crate) mod vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_add_compress10.rs"]
+pub(crate) mod vg_mlkem_add_compress10;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_add_compress4.rs"]
+pub(crate) mod vg_mlkem_add_compress4;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_decompress10.rs"]
+pub(crate) mod vg_mlkem_decompress10;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_decompress4.rs"]
+pub(crate) mod vg_mlkem_decompress4;
