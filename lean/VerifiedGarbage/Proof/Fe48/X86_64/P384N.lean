@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Proof.Fe48.X86_64.Fld
+public import VerifiedGarbage.Proof.Fe48.X86_64.FldS
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384NCode
 public import VerifiedGarbage.Spec.P384
 
@@ -30,15 +30,88 @@ def kwLitN : List Nat := [21474770420889, 21474770420889, 21474770420889, 214747
 
 theorem kwLitN_eq : kwLitN = kwordsN := by decide +kernel
 
-/-- The products' slot is at `3264` of the working space. -/
-def parN : Par := ⟨.r10, kwLitN, fun _ => 0, 3296, [(3264, 32)], 0⟩
+/-- The bound on the limbs of the products' results. -/
+def U : Nat := 2 ^ 48 + 2 ^ 45
 
-theorem mulN_chk : check parN p (bd 16 0 (-2 ^ 63)) (bd 16 (2 ^ 52 - 1) (2 ^ 63 - 1))
-    (mulR (p - 1) (wds 8) (wds 8) (rg 0 8) (rg 8 8)) (wds 8) (rg 0 8) ivO (ivO + 2 ^ 49) mulNI = some () := by
+/-- The products' own part of the working space: their slot, at `3264`. -/
+def zN : List (Nat × Nat) := [(3264, 32)]
+
+/-- The working space is 8 KB, and the constants are at `r10`. -/
+def parC : Par := ⟨.r10, kwLitN, fun _ => 0, 8192, zN, 0⟩
+
+theorem mulN_chk : check { parC with zs := zN } p (bd 16 0 (-2 ^ 63)) (bd 16 (2 ^ 52 - 1) (2 ^ 63 - 1))
+    (mulR (p - 1) (wds 8) (wds 8) (rg 0 8) (rg 8 8)) (wds 8) (rg 0 8) ivO (ivO + U) mulNI = some () := by
   decide +kernel
 
-theorem sqrN_chk : check parN p (bd 8 0 (-2 ^ 63)) (bd 8 (2 ^ 51 - 1) (2 ^ 63 - 1))
-    (mulR (p - 1) (wds 8) (wds 8) (rg 0 8) (rg 0 8)) (wds 8) (rg 0 8) ivO (ivO + 2 ^ 49) sqrNI = some () := by
+theorem sqrN_chk : check { parC with zs := zN } p (bd 8 0 (-2 ^ 63)) (bd 8 (2 ^ 51 - 1) (2 ^ 63 - 1))
+    (mulR (p - 1) (wds 8) (wds 8) (rg 0 8) (rg 0 8)) (wds 8) (rg 0 8) ivO (ivO + U) sqrNI = some () := by
   decide +kernel
+
+/-- A factor's limbs, from its bounds in units. -/
+theorem fac_bd {s : State} {K : List EntS} {x : Nat → Fin p} {Y : Int} {c i o B : Nat} (hA : ArgsS 0 8 8 Y 0 zN c K)
+    (hH : HoldsS U 0 8 s K x) (hi : i < c) (ho : o = if i < 4 then 0 else 8) (hY : Y * U ≤ B) :
+    (∀ j < 8, 0 ≤ (envOf s).v (o + j) (i % 4) ∧ (envOf s).v (o + j) (i % 4) ≤ B) ∧ ofI p (nR 8 s o (i % 4)) = x i := by
+  have h1 := hH i (by have := hA.len; omega)
+  obtain ⟨e1, e2, e3, e4⟩ := hA.reg i hi
+  generalize K.getD i .zero = a at *
+  obtain ⟨b, k, u, v⟩ := a
+  obtain rfl : b = _ := e1
+  obtain rfl : k = _ := e2
+  rw [← ho] at h1
+  obtain ⟨h2, h3⟩ := (hdS_reg (by split at ho <;> omega)).1 h1
+  refine ⟨fun j hj => ?_, h3⟩
+  obtain ⟨a1, a2⟩ := h2 j hj
+  have e3 : u ≤ Y := e3
+  have e4 : v ≤ 0 := e4
+  have := Int.mul_le_mul_of_nonneg_right e3 (Int.natCast_nonneg U)
+  have := Int.mul_le_mul_of_nonneg_right e4 (Int.natCast_nonneg U)
+  rw [Int.zero_mul] at this
+  constructor <;> omega
+
+/-- `mulNI` and `sqrNI`, for any parts of the working space with the blocks' slots that the products' own slot is in: factors
+within `7 U` (a square's) or `14 U` (a product's) and not negative, and results in `[0, U]`. -/
+theorem prodsC {zs0 : List (Nat × Nat)} (hs : SubZ zs0 zN) : ProdsS { parC with zs := zs0 } p 8 8 U 7 14 0 zN sqrNI mulNI := by
+  have hm : 1 ≤ p := by unfold VG.Spec.P384.p; decide
+  have hw : ∀ z ∈ zN, z.1 + z.2 < 2 ^ 62 := by decide
+  have hcst : 4 ≤ kwLitN.length := by decide +kernel
+  refine ⟨hcst, fun {s₀} hc {K x} hA hH => ?_, fun {s₀} hc {K x} hA hH => ?_⟩
+  · have hc' := hc.zs hs hw
+    have hX (k : Nat) (hk : k < 4) := fac_bd (o := 0) (B := 2 ^ 51 - 1) hA hH hk (by rw [ite_eq_left hk]) (by unfold U; omega)
+    have w1 : Within 8 0 (2 ^ 51 - 1) s₀ := fun r hr k hk => by
+      have := (hX k hk).1 r hr
+      rw [Nat.zero_add, Nat.mod_eq_of_lt hk] at this
+      exact this
+    refine WP.mono (prod_ok (hc'.vs hcst (Vs.refl _ _)) w1 (by omega) (by unfold ivO; omega) (by unfold ivO U; omega) sqrN_chk)
+      fun s ⟨v, h2⟩ => ?_
+    refine ⟨v.mono hs, holds_prodS v hA hH fun k hk => (hdS_reg (by omega)).2 ⟨fun j hj => ?_, ?_⟩⟩
+    · have := (h2 k hk).2 j hj
+      unfold ivO at this
+      rw [Int.one_mul, Int.zero_mul]
+      constructor <;> omega
+    · have e := (hX k hk).2
+      rw [Nat.mod_eq_of_lt hk] at e
+      rw [(h2 k hk).1, e]
+  · have hc' := hc.zs hs hw
+    have hX (i : Nat) (hi : i < 8) := fac_bd (o := if i < 4 then 0 else 8) (B := 2 ^ 52 - 1) hA hH hi rfl (by unfold U; omega)
+    have w1 : Within 16 0 (2 ^ 52 - 1) s₀ := fun r hr k hk => by
+      by_cases h8 : r < 8
+      · have := (hX k (by omega)).1 r h8
+        rw [ite_eq_left hk, Nat.zero_add, Nat.mod_eq_of_lt hk] at this
+        exact this
+      · have := (hX (4 + k) (by omega)).1 (r - 8) (by omega)
+        rw [ite_eq_right (by omega), show (4 + k) % 4 = k by omega, show 8 + (r - 8) = r by omega] at this
+        exact this
+    refine WP.mono (prod_ok (hc'.vs hcst (Vs.refl _ _)) w1 (by omega) (by unfold ivO; omega) (by unfold ivO U; omega) mulN_chk)
+      fun s ⟨v, h2⟩ => ?_
+    refine ⟨v.mono hs, holds_prodS v hA hH fun k hk => (hdS_reg (by omega)).2 ⟨fun j hj => ?_, ?_⟩⟩
+    · have := (h2 k hk).2 j hj
+      unfold ivO at this
+      rw [Int.one_mul, Int.zero_mul]
+      constructor <;> omega
+    · have e := (hX k (by omega)).2
+      rw [ite_eq_left hk, Nat.mod_eq_of_lt hk] at e
+      have e' := (hX (4 + k) (by omega)).2
+      rw [ite_eq_right (by omega), show (4 + k) % 4 = k by omega] at e'
+      rw [(h2 k hk).1, e, e']
 
 end VG.Proof.Fe48.X86_64.P384N
