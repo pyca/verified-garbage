@@ -91,6 +91,10 @@ mod vg_mldsa_parse_tbl;
 pub use vg_mldsa_parse_tbl::VG_MLDSA_PARSE_TBL;
 
 #[rustfmt::skip]
+mod vg_mldsa_unpack_avx512;
+pub use vg_mldsa_unpack_avx512::VG_MLDSA_UNPACK_AVX512;
+
+#[rustfmt::skip]
 mod vg_mldsa_unpack_tbl;
 pub use vg_mldsa_unpack_tbl::VG_MLDSA_UNPACK_TBL;
 

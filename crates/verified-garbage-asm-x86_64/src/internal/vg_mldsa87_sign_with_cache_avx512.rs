@@ -18,11 +18,11 @@ lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
 .base64 "SIlEJAg="
 lea rax, [rip + {vg_mldsa_dot7_avx512}]
 .base64 "SIlEJBA="
-lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_montgomery_multiply_ntt_avx512}]
 .base64 "SIlEJBg="
-lea rax, [rip + {vg_mldsa_add_avx2}]
+lea rax, [rip + {vg_mldsa_add_avx512}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_sub_avx2}]
+lea rax, [rip + {vg_mldsa_sub_avx512}]
 .base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SIlEJDA="
@@ -30,15 +30,15 @@ lea rax, [rip + {vg_mldsa_masks_ahead_avx512}]
 .base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_high_pack_avx2}]
 .base64 "SIlEJEA="
-lea rax, [rip + {vg_mldsa_low_bits_avx2}]
+lea rax, [rip + {vg_mldsa_low_bits_avx512}]
 .base64 "SIlEJEg="
-lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
+lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
 .base64 "SIlEJFA="
-lea rax, [rip + {vg_mldsa_make_hint_avx2}]
+lea rax, [rip + {vg_mldsa_make_hint_avx512}]
 .base64 "SIlEJFg="
 lea rax, [rip + {vg_mldsa_add_windows_avx512}]
 .base64 "SIlEJGA="
-lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
+lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SIlEJGg="
 lea rax, [rip + {vg_mldsa_bit_pack_avx2}]
 .base64 "SIlEJHA="
@@ -57,17 +57,17 @@ call {vg_mldsa87_sign_with_cache_body}
         vg_mldsa_ntt_avx512 = sym crate::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym crate::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot7_avx512 = sym crate::mldsa87::vg_mldsa_dot7_avx512::vg_mldsa_dot7_avx512,
-        vg_mldsa_montgomery_multiply_ntt_avx2 = sym crate::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx2::vg_mldsa_montgomery_multiply_ntt_avx2,
-        vg_mldsa_add_avx2 = sym crate::mldsa44::vg_mldsa_add_avx2::vg_mldsa_add_avx2,
-        vg_mldsa_sub_avx2 = sym crate::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
+        vg_mldsa_montgomery_multiply_ntt_avx512 = sym crate::mldsa44::vg_mldsa_montgomery_multiply_ntt_avx512::vg_mldsa_montgomery_multiply_ntt_avx512,
+        vg_mldsa_add_avx512 = sym crate::mldsa44::vg_mldsa_add_avx512::vg_mldsa_add_avx512,
+        vg_mldsa_sub_avx512 = sym crate::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_masks_ahead_avx512 = sym crate::mldsa65::vg_mldsa_masks_ahead_avx512::vg_mldsa_masks_ahead_avx512,
         vg_mldsa_high_pack_avx2 = sym crate::mldsa44::vg_mldsa_high_pack_avx2::vg_mldsa_high_pack_avx2,
-        vg_mldsa_low_bits_avx2 = sym crate::mldsa44::vg_mldsa_low_bits_avx2::vg_mldsa_low_bits_avx2,
-        vg_mldsa_norm_lt_avx2 = sym crate::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
-        vg_mldsa_make_hint_avx2 = sym crate::mldsa44::vg_mldsa_make_hint_avx2::vg_mldsa_make_hint_avx2,
+        vg_mldsa_low_bits_avx512 = sym crate::mldsa44::vg_mldsa_low_bits_avx512::vg_mldsa_low_bits_avx512,
+        vg_mldsa_norm_lt_avx512 = sym crate::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
+        vg_mldsa_make_hint_avx512 = sym crate::mldsa44::vg_mldsa_make_hint_avx512::vg_mldsa_make_hint_avx512,
         vg_mldsa_add_windows_avx512 = sym crate::mldsa44::vg_mldsa_add_windows_avx512::vg_mldsa_add_windows_avx512,
-        vg_mldsa_bit_unpack_avx2 = sym crate::mldsa44::vg_mldsa_bit_unpack_avx2::vg_mldsa_bit_unpack_avx2,
+        vg_mldsa_bit_unpack_avx512 = sym crate::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
         vg_mldsa_bit_pack_avx2 = sym crate::mldsa44::vg_mldsa_bit_pack_avx2::vg_mldsa_bit_pack_avx2,
         vg_keccak_absorb_scratch_avx512 = sym crate::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym crate::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,

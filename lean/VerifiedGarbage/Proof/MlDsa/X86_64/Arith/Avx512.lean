@@ -663,10 +663,10 @@ theorem pR_contains64 (p : Addr) {j : Nat} (hj : j < 16) : (pR p).Contains (coef
   Offset.contains_base p (by omega_using [hj]) (by omega_using [hj])
 
 theorem zload_ok {s : State} {p : Addr} {d : XReg} {m : MemOp} {j : Nat} (hj : j < 16) (hm : s.ea m = coeffAddr p (16 * j))
-    (hw : pR p ∈ s.wr) : WP isa (.block [.vmovdqu32Load d m]) s fun s' => DUpd s s' d fun e => coeffAt s.mem p (16 * j + e) := by
+    (hw : pR p ∈ s.rd ++ s.wr) : WP isa (.block [.vmovdqu32Load d m]) s fun s' => DUpd s s' d fun e => coeffAt s.mem p (16 * j + e) := by
   refine WP.block_cons_iff.mpr ⟨_, by
     simp only [exec, State.load512, hm]
-    rw [ifp ⟨_, List.mem_append_right _ hw, pR_contains64 p hj⟩]; rfl, WP.block_nil ?_⟩
+    rw [ifp ⟨_, hw, pR_contains64 p hj⟩]; rfl, WP.block_nil ?_⟩
   refine (DUpd.setZ s d fun l => (s.mem.readW (coeffAddr p (16 * j)) 512).extractLsb' (128 * l) 128).congr fun e he => ?_
   have h : dword ((s.mem.readW (coeffAddr p (16 * j)) 512).extractLsb' (128 * (e / 4)) 128) (e % 4) =
       (s.mem.readW (coeffAddr p (16 * j)) 512).extractLsb' (8 * (4 * e)) (8 * 4) := by
@@ -1001,7 +1001,7 @@ theorem step_ok {R : Rules} {ev : Ev} (hR : R.Ok ev) {p : Addr} {s₀ : State} (
     rename_i hk
     obtain rfl := Option.some.inj h
     refine WP.mono (zload_ok (p := p) hk (by rw [ea_atD, hs.dx, show 64 * k = 4 * (16 * k) by omega_using [], coeffAddr_add, ← Nat.mul_add])
-      (by rw [hs.keep.2.2]; exact hc.wr)) fun s' u => ⟨hs.set1 u.same (by simpa [M.ok] using hi) fun e he => ?_, by rw [u.gpr], by rw [u.gpr]⟩
+      (List.mem_append_right _ (by rw [hs.keep.2.2]; exact hc.wr))) fun s' u => ⟨hs.set1 u.same (by simpa [M.ok] using hi) fun e he => ?_, by rw [u.gpr], by rw [u.gpr]⟩
     rw [u.val e he]; exact hs.mem _ hk e he
   | st k r =>
     simp only [St.step, cond_eq_ite, Nat.blt_eq] at h

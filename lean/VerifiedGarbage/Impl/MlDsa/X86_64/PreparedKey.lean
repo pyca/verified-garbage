@@ -75,7 +75,7 @@ end
 /-- The function that decodes the key's polynomials. -/
 def unpackName (P : Prims) : KeyKind → String
   | .verifying => "vg_mldsa_unpack_t1" ++ P.asfx
-  | .signing => "vg_mldsa_bit_unpack" ++ P.asfx
+  | .signing => "vg_mldsa_bit_unpack" ++ P.nsfx
 
 /-- The functions that differ between the variants, in their slots' order. -/
 def slotNames (P : Prims) (k : KeyKind) : List String :=

@@ -154,8 +154,8 @@ def verify (cl : Caller := direct) : Prog isa := .seq (.block proF) (.seq (body 
 def slotNames : List String :=
   ["vg_mldsa_ntt" ++ P.nsfx, (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx,
     dotName (p.ℓ + 1) ++ P.nsfx,
-    "vg_mldsa_sub" ++ P.asfx, "vg_mldsa_use_hint_pack" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
-    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bit_unpack" ++ P.asfx, "vg_mldsa_unpack_t1" ++ P.asfx,
+    "vg_mldsa_sub" ++ P.nsfx, "vg_mldsa_use_hint_pack" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.nsfx,
+    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bit_unpack" ++ P.nsfx, "vg_mldsa_unpack_t1" ++ P.asfx,
     "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx, "vg_keccak_squeeze_scratch" ++ P.ksfx,
     "vg_mldsa_sample_in_ball" ++ P.ksfx]
 
@@ -183,11 +183,11 @@ def Prims.lea (P : Prims) : Prims :=
     dot5 := VG.Impl.ForwardCall.X86_64.leaCall (dotName 5 ++ P.nsfx) P.dot5
     dot6 := VG.Impl.ForwardCall.X86_64.leaCall (dotName 6 ++ P.nsfx) P.dot6
     dot8 := VG.Impl.ForwardCall.X86_64.leaCall (dotName 8 ++ P.nsfx) P.dot8
-    sub := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_sub" ++ P.asfx) P.sub
+    sub := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_sub" ++ P.nsfx) P.sub
     useHintPack := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_use_hint_pack" ++ P.asfx) P.useHintPack
-    normLt := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_norm_lt" ++ P.asfx) P.normLt
+    normLt := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_norm_lt" ++ P.nsfx) P.normLt
     rej8 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8
-    bitUnpack := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_bit_unpack" ++ P.asfx) P.bitUnpack
+    bitUnpack := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_bit_unpack" ++ P.nsfx) P.bitUnpack
     unpackT1 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_unpack_t1" ++ P.asfx) P.unpackT1
     absorb := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_absorb_scratch" ++ P.ksfx) P.absorb
     pad := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_pad_scratch" ++ P.ksfx) P.pad

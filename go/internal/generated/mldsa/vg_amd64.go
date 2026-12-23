@@ -2875,7 +2875,7 @@ func vgMLDSA87SignMessagePreparedMatrix(sk *[70464]byte, msg []byte, ctx []byte,
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 248 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//   - The CPU must support the avx, avx512f, avx2, avx512bw and avx512vl CPU
 //     features.
 //
 //go:noescape
@@ -2912,7 +2912,7 @@ func vgMLDSA44VerifyAVX512(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratc
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 248 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//   - The CPU must support the avx, avx512f, avx2, avx512bw and avx512vl CPU
 //     features.
 //
 //go:noescape
@@ -2949,7 +2949,7 @@ func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratc
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 248 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//   - The CPU must support the avx, avx512f, avx2, avx512bw and avx512vl CPU
 //     features.
 //
 //go:noescape
@@ -2984,7 +2984,7 @@ func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratc
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 248 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//   - The CPU must support the avx, avx512f, avx2, avx512bw and avx512vl CPU
 //     features.
 //
 //go:noescape
@@ -3019,7 +3019,7 @@ func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[21824]byte, mu *[64]byte, sig *[24
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 248 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//   - The CPU must support the avx, avx512f, avx2, avx512bw and avx512vl CPU
 //     features.
 //
 //go:noescape
@@ -3054,7 +3054,7 @@ func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[38848]byte, mu *[64]byte, sig *[33
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 248 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//   - The CPU must support the avx, avx512f, avx2, avx512bw and avx512vl CPU
 //     features.
 //
 //go:noescape
@@ -3512,7 +3512,7 @@ func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byt
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 368 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//   - The CPU must support the avx, avx512f, avx2, avx512bw and avx512vl CPU
 //     features.
 //
 //go:noescape
@@ -3556,7 +3556,7 @@ func vgMLDSA44VerifyMessageCachedAVX512(pk *[1312]byte, msg []byte, ctx []byte, 
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 368 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//   - The CPU must support the avx, avx512f, avx2, avx512bw and avx512vl CPU
 //     features.
 //
 //go:noescape
@@ -3600,7 +3600,7 @@ func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, 
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 368 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//   - The CPU must support the avx, avx512f, avx2, avx512bw and avx512vl CPU
 //     features.
 //
 //go:noescape
@@ -3638,7 +3638,7 @@ func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, 
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 368 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//   - The CPU must support the avx, avx512f, avx2, avx512bw and avx512vl CPU
 //     features.
 //
 //go:noescape
@@ -3676,7 +3676,7 @@ func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[21824]byte, msg []byte, ctx
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 368 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//   - The CPU must support the avx, avx512f, avx2, avx512bw and avx512vl CPU
 //     features.
 //
 //go:noescape
@@ -3714,7 +3714,7 @@ func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[38848]byte, msg []byte, ctx
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 368 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//   - The CPU must support the avx, avx512f, avx2, avx512bw and avx512vl CPU
 //     features.
 //
 //go:noescape

@@ -617,7 +617,7 @@ theorem put_ok {t r : XReg} (h1 : r ≠ t) (h2 : XReg.xmm13 ≠ t ∧ XReg.xmm15
     rw [ea_atD, ha, coeffAddr, show 4 * (16 * j) = 64 * j by omega_using []]
   simp only [put, zb]
   rw [← List.singleton_append, WP.block_append_iff]
-  refine WP.mono (zload_ok (d := t) hj hm hw) fun s1 u1 => ?_
+  refine WP.mono (zload_ok (d := t) hj hm (List.mem_append_right _ hw)) fun s1 u1 => ?_
   refine wp_zop (upd_addd s1 r r t) fun s2 u2 => wp_zop (upd_subd s2 r r .xmm13) fun s3 u3 =>
     wp_zop (upd_addd s3 t r .xmm15) fun s4 u4 => wp_zop (upd_minud s4 r r t) fun s5 u5 =>
     wp_zop (upd_subd s5 t r .xmm15) fun s6 u6 => wp_zop (upd_minud s6 r r t) fun s7 u7 => ?_

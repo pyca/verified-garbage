@@ -57,13 +57,13 @@ theorem SlotsOk.ntt : P.viaSlots = true → SL[0]? = some ("vg_mldsa_ntt" ++ P.n
 theorem SlotsOk.invNtt : P.viaSlots = true → SL[1]? = some ((if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx) :=
   fun hv => (h 1 (by decide) (by decide) hv).trans rfl
 
-theorem SlotsOk.mul : P.viaSlots = true → SL[3]? = some ((if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx) :=
+theorem SlotsOk.mul : P.viaSlots = true → SL[3]? = some ((if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.nsfx) :=
   fun hv => (h 3 (by decide) (by decide) hv).trans rfl
 
-theorem SlotsOk.add : P.viaSlots = true → SL[4]? = some ("vg_mldsa_add" ++ P.asfx) :=
+theorem SlotsOk.add : P.viaSlots = true → SL[4]? = some ("vg_mldsa_add" ++ P.nsfx) :=
   fun hv => (h 4 (by decide) (by decide) hv).trans rfl
 
-theorem SlotsOk.sub : P.viaSlots = true → SL[5]? = some ("vg_mldsa_sub" ++ P.asfx) :=
+theorem SlotsOk.sub : P.viaSlots = true → SL[5]? = some ("vg_mldsa_sub" ++ P.nsfx) :=
   fun hv => (h 5 (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.rej8 : P.viaSlots = true → SL[6]? = some ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) :=
@@ -72,19 +72,19 @@ theorem SlotsOk.rej8 : P.viaSlots = true → SL[6]? = some ("vg_mldsa_rej_ntt_po
 theorem SlotsOk.highPack : P.viaSlots = true → SL[8]? = some ("vg_mldsa_high_pack" ++ P.asfx) :=
   fun hv => (h 8 (by decide) (by decide) hv).trans rfl
 
-theorem SlotsOk.lowBits : P.viaSlots = true → SL[9]? = some ("vg_mldsa_low_bits" ++ P.asfx) :=
+theorem SlotsOk.lowBits : P.viaSlots = true → SL[9]? = some ("vg_mldsa_low_bits" ++ P.nsfx) :=
   fun hv => (h 9 (by decide) (by decide) hv).trans rfl
 
-theorem SlotsOk.normLt : P.viaSlots = true → SL[10]? = some ("vg_mldsa_norm_lt" ++ P.asfx) :=
+theorem SlotsOk.normLt : P.viaSlots = true → SL[10]? = some ("vg_mldsa_norm_lt" ++ P.nsfx) :=
   fun hv => (h 10 (by decide) (by decide) hv).trans rfl
 
-theorem SlotsOk.makeHint : P.viaSlots = true → SL[11]? = some ("vg_mldsa_make_hint" ++ P.asfx) :=
+theorem SlotsOk.makeHint : P.viaSlots = true → SL[11]? = some ("vg_mldsa_make_hint" ++ P.nsfx) :=
   fun hv => (h 11 (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.addWin : P.viaSlots = true → SL[12]? = some ("vg_mldsa_add_windows" ++ P.nsfx) :=
   fun hv => (h 12 (by decide) (by decide) hv).trans rfl
 
-theorem SlotsOk.bitUnpack : P.viaSlots = true → SL[13]? = some ("vg_mldsa_bit_unpack" ++ P.asfx) :=
+theorem SlotsOk.bitUnpack : P.viaSlots = true → SL[13]? = some ("vg_mldsa_bit_unpack" ++ P.nsfx) :=
   fun hv => (h 13 (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.bitPack : P.viaSlots = true → SL[14]? = some ("vg_mldsa_bit_pack" ++ P.asfx) :=
