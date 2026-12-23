@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384ChainInit
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Group
+public import VerifiedGarbage.Impl.Fe48.X86_64.P384Chain
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the chain
@@ -28,5 +29,42 @@ def cpOut (l : Nat) : List Lanes.OutV :=
 
 /-- Column `l` copied to lane 3. -/
 def cpCol (l : Nat) : List Instr := Lanes.genLin P384Plane.mb [68, 84, 92] (cpOut l)
+
+/-- Where the digits' masks are: group `v`'s part `j` at `DM + 32 v + 8 j` (`P384Sel.digits`). -/
+def DM : Nat := 1408
+
+/-- Group `v`'s masks to `MKF`, through `rax`. -/
+def masks (v : Nat) : List Instr :=
+  (List.range 4).flatMap fun j =>
+    [.mov .rax (.mem (Impl.Rsa.X86_64.CrtIfma.at_ .rdi (DM + 32 * v + 8 * j))),
+     .store (Impl.Rsa.X86_64.CrtIfma.at_ .rdi (P384Group.MKF + 8 * j)) .rax]
+
+/-- A column group, as a call. -/
+def grpP : Prog isa := .call "vg_p384_group_ifma" P384Group.grpCode
+
+/-- A window, as a call. -/
+def winP : Prog isa := .call "vg_p384_chain_win_ifma" P384Chain.winCode
+
+/-- Column `l < 3` of the group copied to lane 3, and its window, as a call. -/
+def winL (l : Nat) : Prog isa := .call ("vg_p384_chain_win" ++ toString l ++ "_ifma") (.seq (.block (cpCol l)) winP)
+
+/-- Group `v`'s masks and the group. -/
+def grpRun (v : Nat) : Prog isa := .seq (.block (masks v)) grpP
+
+/-- The top group: its columns, the first the chain's start. -/
+def chainTop : Prog isa :=
+  .seq (grpRun 5) <| .seq P384ChainInit.iniCode <| .seq (winL 2) <| .seq (winL 1) (winL 0)
+
+/-- Group `v`, `0 < v < 5`: four windows. -/
+def chainMid (v : Nat) : Prog isa :=
+  .seq (grpRun v) <| .seq winP <| .seq (winL 2) <| .seq (winL 1) (winL 0)
+
+/-- The last group: three windows, then its first column in lane 3 for the last addition. -/
+def chainLast : Prog isa :=
+  .seq (grpRun 0) <| .seq winP <| .seq (winL 2) <| .seq (winL 1) (.block (cpCol 0))
+
+/-- The chain, from the tables and the masks: every column but the last added. -/
+def chain : Prog isa :=
+  .seq chainTop <| .seq (chainMid 4) <| .seq (chainMid 3) <| .seq (chainMid 2) <| .seq (chainMid 1) chainLast
 
 end VG.Impl.Fe48.X86_64.P384ChainLoop
