@@ -1,0 +1,47 @@
+# Throwaway: how often Go's CPU-profile tests hang under two SDE versions.
+name: SDE Go hang
+on:
+  push:
+    branches: [bench/sde-go-profile-hang]
+permissions:
+  contents: read
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        i: [1, 2, 3, 4, 5, 6, 7, 8]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go/go.mod
+          cache: false
+      - run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfLo old.txz https://downloadmirror.intel.com/924984/sde-external-10.13.1-2026-07-28-lin.tar.xz
+          curl -sSfLo new.txz https://downloadmirror.intel.com/934942/sde-external-10.17.0-2026-12-02-lin.tar.xz
+          printf '%s\n' '94e97d623fec54385686e1e7ba65ebc9941748c05ee451423948334892bf2b50  old.txz' '3e09681a4580a9385fb9446b949797ac2a36478aa0af6486ccab96481361035c  new.txz' | sha256sum -c
+          for k in old new; do mkdir $k; tar -xJf $k.txz -C $k --strip-components 1; done
+      - run: cd go && go test -c -cover -coverpkg=./... -o "$RUNNER_TEMP/tests.test" ./tests
+      - working-directory: go/tests
+        run: |
+          grep -m1 'model name' /proc/cpuinfo
+          end=$((SECONDS + 840)); r=0
+          while [ $SECONDS -lt $end ]; do
+            r=$((r + 1))
+            for arm in old new newnopreempt; do
+              k=${arm%nopreempt}; f=; g=
+              [ $k = old ] || f="-p -assert_on_memory_conflict -p FIXED_ONLY"
+              [ $arm = $k ] || g=asyncpreemptoff=1
+              st=$(mktemp -u); a=$(date +%s%N)
+              GODEBUG=$g VG_TEST_EXIT_CODE=$st timeout -s KILL 120 "$RUNNER_TEMP/$k/sde64" $f -icx -- \
+                "$RUNNER_TEMP/tests.test" -test.short -test.v -test.run CPUProfile > out 2>&1 || true
+              if [ -s "$st" ]; then s=done$(cat "$st"); else s=STUCK; fi
+              echo "RESULT $arm $s $((($(date +%s%N) - a) / 1000000)) $(grep '=== RUN' out | tail -1 | awk '{print $3}')"
+            done
+          done
