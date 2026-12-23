@@ -2771,6 +2771,6501 @@ sub ecx,1
 jne mb_inv_r4_hyb_29
 vzeroupper
 ret
+.globl mb_ntt_Sa0
+.p2align 6
+mb_ntt_Sa0:
+lea r8,[rip+TB_mb_ntt_Sa0]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov eax,75423753
+vmovd xmm11,eax
+vpbroadcastd ymm11,xmm11
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_ntt_Sa0_30:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+768]
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm4,ymm0,ymm2
+vpaddd ymm0,ymm0,ymm2
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpsubd ymm2,ymm1,ymm3
+vpaddd ymm1,ymm1,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,ymm8
+vpmuldq ymm13,ymm13,ymm8
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,ymm7
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+256],ymm3
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm1,ymm4,ymm2
+vpaddd ymm4,ymm4,ymm2
+vmovdqu YMMWORD PTR [rdx+512],ymm4
+vmovdqu YMMWORD PTR [rdx+768],ymm1
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sa0_30
+add r8,192
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_ntt_Sa0_32:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_ntt_Sa0_31:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+192]
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm4,ymm0,ymm2
+vpaddd ymm0,ymm0,ymm2
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpsubd ymm2,ymm1,ymm3
+vpaddd ymm1,ymm1,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,ymm8
+vpmuldq ymm13,ymm13,ymm8
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,ymm7
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+64],ymm3
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm1,ymm4,ymm2
+vpaddd ymm4,ymm4,ymm2
+vmovdqu YMMWORD PTR [rdx+128],ymm4
+vmovdqu YMMWORD PTR [rdx+192],ymm1
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sa0_31
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_ntt_Sa0_32
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sa0_33:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vperm2i128 ymm1,ymm0,ymm3,0x31
+vperm2i128 ymm0,ymm0,ymm3,0x20
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+160]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+160]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+128]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vperm2i128 ymm1,ymm0,ymm3,0x31
+vperm2i128 ymm0,ymm0,ymm3,0x20
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+224]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+224]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+192]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,256
+sub eax,1
+jne mb_ntt_Sa0_33
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sa0_34:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+32]
+vpunpckhqdq ymm1,ymm0,ymm3
+vpunpcklqdq ymm0,ymm0,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vpslldq ymm5,ymm3,4
+vpsrldq ymm6,ymm0,4
+vpblendd ymm0,ymm0,ymm5,0xAA
+vpblendd ymm1,ymm6,ymm3,0xAA
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+128]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm11
+vpsrld ymm1,ymm0,23
+vpslld ymm2,ymm1,23
+vpsubd ymm0,ymm0,ymm2
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm0,ymm0,ymm1
+vpsubd ymm1,ymm0,ymm15
+vpminud ymm0,ymm0,ymm1
+vpaddd ymm3,ymm3,ymm11
+vpsrld ymm1,ymm3,23
+vpslld ymm2,ymm1,23
+vpsubd ymm3,ymm3,ymm2
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm3,ymm3,ymm1
+vpsubd ymm1,ymm3,ymm15
+vpminud ymm3,ymm3,ymm1
+vpunpckldq ymm1,ymm0,ymm3
+vpunpckhdq ymm2,ymm0,ymm3
+vperm2i128 ymm0,ymm1,ymm2,0x20
+vperm2i128 ymm1,ymm1,ymm2,0x31
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm1
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpunpckhqdq ymm1,ymm0,ymm3
+vpunpcklqdq ymm0,ymm0,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+192]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+192]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+160]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vpslldq ymm5,ymm3,4
+vpsrldq ymm6,ymm0,4
+vpblendd ymm0,ymm0,ymm5,0xAA
+vpblendd ymm1,ymm6,ymm3,0xAA
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+256]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+288]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+224]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm11
+vpsrld ymm1,ymm0,23
+vpslld ymm2,ymm1,23
+vpsubd ymm0,ymm0,ymm2
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm0,ymm0,ymm1
+vpsubd ymm1,ymm0,ymm15
+vpminud ymm0,ymm0,ymm1
+vpaddd ymm3,ymm3,ymm11
+vpsrld ymm1,ymm3,23
+vpslld ymm2,ymm1,23
+vpsubd ymm3,ymm3,ymm2
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm3,ymm3,ymm1
+vpsubd ymm1,ymm3,ymm15
+vpminud ymm3,ymm3,ymm1
+vpunpckldq ymm1,ymm0,ymm3
+vpunpckhdq ymm2,ymm0,ymm3
+vperm2i128 ymm0,ymm1,ymm2,0x20
+vperm2i128 ymm1,ymm1,ymm2,0x31
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm1
+add rdx,128
+add r8,320
+sub eax,1
+jne mb_ntt_Sa0_34
+vzeroupper
+ret
+.globl mb_ntt_Sb0
+.p2align 6
+mb_ntt_Sb0:
+lea r8,[rip+TB_mb_ntt_Sb0]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov eax,75423753
+vmovd xmm11,eax
+vpbroadcastd ymm11,xmm11
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_ntt_Sb0_35:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+768]
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm4,ymm0,ymm2
+vpaddd ymm0,ymm0,ymm2
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpsubd ymm2,ymm1,ymm3
+vpaddd ymm1,ymm1,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,ymm8
+vpmuldq ymm13,ymm13,ymm8
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,ymm7
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+256],ymm3
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm1,ymm4,ymm2
+vpaddd ymm4,ymm4,ymm2
+vmovdqu YMMWORD PTR [rdx+512],ymm4
+vmovdqu YMMWORD PTR [rdx+768],ymm1
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sb0_35
+add r8,192
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_ntt_Sb0_37:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_ntt_Sb0_36:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+192]
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm4,ymm0,ymm2
+vpaddd ymm0,ymm0,ymm2
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpsubd ymm2,ymm1,ymm3
+vpaddd ymm1,ymm1,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,ymm8
+vpmuldq ymm13,ymm13,ymm8
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,ymm7
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+64],ymm3
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm1,ymm4,ymm2
+vpaddd ymm4,ymm4,ymm2
+vmovdqu YMMWORD PTR [rdx+128],ymm4
+vmovdqu YMMWORD PTR [rdx+192],ymm1
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sb0_36
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_ntt_Sb0_37
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sb0_38:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_ntt_Sb0_38
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sb0_39:
+vmovdqu ymm5,YMMWORD PTR [rdx+0]
+vmovdqu ymm6,YMMWORD PTR [rdx+32]
+vperm2i128 ymm1,ymm5,ymm6,0x31
+vperm2i128 ymm0,ymm5,ymm6,0x20
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm5,YMMWORD PTR [rdx+64]
+vmovdqu ymm6,YMMWORD PTR [rdx+96]
+vperm2i128 ymm1,ymm5,ymm6,0x31
+vperm2i128 ymm0,ymm5,ymm6,0x20
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_ntt_Sb0_39
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sb0_40:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+32]
+vpunpckhqdq ymm1,ymm0,ymm3
+vpunpcklqdq ymm0,ymm0,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpunpckhqdq ymm1,ymm0,ymm3
+vpunpcklqdq ymm0,ymm0,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_ntt_Sb0_40
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sb0_41:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+32]
+vpslldq ymm5,ymm3,4
+vpsrldq ymm6,ymm0,4
+vpblendd ymm0,ymm0,ymm5,0xAA
+vpblendd ymm1,ymm6,ymm3,0xAA
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+64]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm11
+vpsrld ymm1,ymm0,23
+vpslld ymm2,ymm1,23
+vpsubd ymm0,ymm0,ymm2
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm0,ymm0,ymm1
+vpsubd ymm1,ymm0,ymm15
+vpminud ymm0,ymm0,ymm1
+vpaddd ymm3,ymm3,ymm11
+vpsrld ymm1,ymm3,23
+vpslld ymm2,ymm1,23
+vpsubd ymm3,ymm3,ymm2
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm3,ymm3,ymm1
+vpsubd ymm1,ymm3,ymm15
+vpminud ymm3,ymm3,ymm1
+vpunpckldq ymm1,ymm0,ymm3
+vpunpckhdq ymm2,ymm0,ymm3
+vperm2i128 ymm0,ymm1,ymm2,0x20
+vperm2i128 ymm3,ymm1,ymm2,0x31
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpslldq ymm5,ymm3,4
+vpsrldq ymm6,ymm0,4
+vpblendd ymm0,ymm0,ymm5,0xAA
+vpblendd ymm1,ymm6,ymm3,0xAA
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+128]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+160]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+96]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm11
+vpsrld ymm1,ymm0,23
+vpslld ymm2,ymm1,23
+vpsubd ymm0,ymm0,ymm2
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm0,ymm0,ymm1
+vpsubd ymm1,ymm0,ymm15
+vpminud ymm0,ymm0,ymm1
+vpaddd ymm3,ymm3,ymm11
+vpsrld ymm1,ymm3,23
+vpslld ymm2,ymm1,23
+vpsubd ymm3,ymm3,ymm2
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm3,ymm3,ymm1
+vpsubd ymm1,ymm3,ymm15
+vpminud ymm3,ymm3,ymm1
+vpunpckldq ymm1,ymm0,ymm3
+vpunpckhdq ymm2,ymm0,ymm3
+vperm2i128 ymm0,ymm1,ymm2,0x20
+vperm2i128 ymm3,ymm1,ymm2,0x31
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,192
+sub eax,1
+jne mb_ntt_Sb0_41
+vzeroupper
+ret
+.globl mb_ntt_Sc0
+.p2align 6
+mb_ntt_Sc0:
+lea r8,[rip+TB_mb_ntt_Sc0]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov eax,75423753
+vmovd xmm11,eax
+vpbroadcastd ymm11,xmm11
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_ntt_Sc0_42:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+768]
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm4,ymm0,ymm2
+vpaddd ymm0,ymm0,ymm2
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpsubd ymm2,ymm1,ymm3
+vpaddd ymm1,ymm1,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,ymm8
+vpmuldq ymm13,ymm13,ymm8
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,ymm7
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+256],ymm3
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm1,ymm4,ymm2
+vpaddd ymm4,ymm4,ymm2
+vmovdqu YMMWORD PTR [rdx+512],ymm4
+vmovdqu YMMWORD PTR [rdx+768],ymm1
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sc0_42
+add r8,192
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_ntt_Sc0_44:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_ntt_Sc0_43:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+192]
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm4,ymm0,ymm2
+vpaddd ymm0,ymm0,ymm2
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpsubd ymm2,ymm1,ymm3
+vpaddd ymm1,ymm1,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,ymm8
+vpmuldq ymm13,ymm13,ymm8
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,ymm7
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+64],ymm3
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm1,ymm4,ymm2
+vpaddd ymm4,ymm4,ymm2
+vmovdqu YMMWORD PTR [rdx+128],ymm4
+vmovdqu YMMWORD PTR [rdx+192],ymm1
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sc0_43
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_ntt_Sc0_44
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sc0_45:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vperm2i128 ymm1,ymm0,ymm3,0x31
+vperm2i128 ymm0,ymm0,ymm3,0x20
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+160]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+160]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+128]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vperm2i128 ymm1,ymm0,ymm3,0x31
+vperm2i128 ymm0,ymm0,ymm3,0x20
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+224]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+224]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+192]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,256
+sub eax,1
+jne mb_ntt_Sc0_45
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sc0_46:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+32]
+vpunpckhqdq ymm1,ymm0,ymm3
+vpunpcklqdq ymm0,ymm0,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpunpckhqdq ymm1,ymm0,ymm3
+vpunpcklqdq ymm0,ymm0,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_ntt_Sc0_46
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sc0_47:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+32]
+vpslldq ymm5,ymm3,4
+vpsrldq ymm6,ymm0,4
+vpblendd ymm0,ymm0,ymm5,0xAA
+vpblendd ymm1,ymm6,ymm3,0xAA
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+64]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm11
+vpsrld ymm1,ymm0,23
+vpslld ymm2,ymm1,23
+vpsubd ymm0,ymm0,ymm2
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm0,ymm0,ymm1
+vpsubd ymm1,ymm0,ymm15
+vpminud ymm0,ymm0,ymm1
+vpaddd ymm3,ymm3,ymm11
+vpsrld ymm1,ymm3,23
+vpslld ymm2,ymm1,23
+vpsubd ymm3,ymm3,ymm2
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm3,ymm3,ymm1
+vpsubd ymm1,ymm3,ymm15
+vpminud ymm3,ymm3,ymm1
+vpunpckldq ymm1,ymm0,ymm3
+vpunpckhdq ymm2,ymm0,ymm3
+vperm2i128 ymm0,ymm1,ymm2,0x20
+vperm2i128 ymm3,ymm1,ymm2,0x31
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpslldq ymm5,ymm3,4
+vpsrldq ymm6,ymm0,4
+vpblendd ymm0,ymm0,ymm5,0xAA
+vpblendd ymm1,ymm6,ymm3,0xAA
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+128]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+160]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+96]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm11
+vpsrld ymm1,ymm0,23
+vpslld ymm2,ymm1,23
+vpsubd ymm0,ymm0,ymm2
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm0,ymm0,ymm1
+vpsubd ymm1,ymm0,ymm15
+vpminud ymm0,ymm0,ymm1
+vpaddd ymm3,ymm3,ymm11
+vpsrld ymm1,ymm3,23
+vpslld ymm2,ymm1,23
+vpsubd ymm3,ymm3,ymm2
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm3,ymm3,ymm1
+vpsubd ymm1,ymm3,ymm15
+vpminud ymm3,ymm3,ymm1
+vpunpckldq ymm1,ymm0,ymm3
+vpunpckhdq ymm2,ymm0,ymm3
+vperm2i128 ymm0,ymm1,ymm2,0x20
+vperm2i128 ymm3,ymm1,ymm2,0x31
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,192
+sub eax,1
+jne mb_ntt_Sc0_47
+vzeroupper
+ret
+.globl mb_ntt_Sa1
+.p2align 6
+mb_ntt_Sa1:
+lea r8,[rip+TB_mb_ntt_Sa1]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov eax,75423753
+vmovd xmm11,eax
+vpbroadcastd ymm11,xmm11
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_ntt_Sa1_48:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+768]
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm4,ymm0,ymm2
+vpaddd ymm0,ymm0,ymm2
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpsubd ymm2,ymm1,ymm3
+vpaddd ymm1,ymm1,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,ymm8
+vpmuldq ymm13,ymm13,ymm8
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,ymm7
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+256],ymm3
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm1,ymm4,ymm2
+vpaddd ymm4,ymm4,ymm2
+vmovdqu YMMWORD PTR [rdx+512],ymm4
+vmovdqu YMMWORD PTR [rdx+768],ymm1
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sa1_48
+add r8,192
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_ntt_Sa1_50:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_ntt_Sa1_49:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+192]
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm4,ymm0,ymm2
+vpaddd ymm0,ymm0,ymm2
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpsubd ymm2,ymm1,ymm3
+vpaddd ymm1,ymm1,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,ymm8
+vpmuldq ymm13,ymm13,ymm8
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,ymm7
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+64],ymm3
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm1,ymm4,ymm2
+vpaddd ymm4,ymm4,ymm2
+vmovdqu YMMWORD PTR [rdx+128],ymm4
+vmovdqu YMMWORD PTR [rdx+192],ymm1
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sa1_49
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_ntt_Sa1_50
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sa1_51:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vperm2i128 ymm1,ymm0,ymm3,0x31
+vperm2i128 ymm0,ymm0,ymm3,0x20
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+160]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+160]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+128]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vperm2i128 ymm1,ymm0,ymm3,0x31
+vperm2i128 ymm0,ymm0,ymm3,0x20
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+224]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+224]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+192]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,256
+sub eax,1
+jne mb_ntt_Sa1_51
+mov rdx,rdi
+mov eax,8388607
+vmovd xmm10,eax
+vpbroadcastd ymm10,xmm10
+mov eax,8
+.p2align 4
+mb_ntt_Sa1_52:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+32]
+vpunpckhqdq ymm1,ymm0,ymm3
+vpunpcklqdq ymm0,ymm0,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vpslldq ymm5,ymm3,4
+vpsrldq ymm6,ymm0,4
+vpblendd ymm0,ymm0,ymm5,0xAA
+vpblendd ymm1,ymm6,ymm3,0xAA
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+128]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm11
+vpsrld ymm1,ymm0,23
+vpand ymm0,ymm0,ymm10
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm0,ymm0,ymm1
+vpsubd ymm1,ymm0,ymm15
+vpminud ymm0,ymm0,ymm1
+vpaddd ymm3,ymm3,ymm11
+vpsrld ymm1,ymm3,23
+vpand ymm3,ymm3,ymm10
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm3,ymm3,ymm1
+vpsubd ymm1,ymm3,ymm15
+vpminud ymm3,ymm3,ymm1
+vpunpckldq ymm1,ymm0,ymm3
+vpunpckhdq ymm2,ymm0,ymm3
+vperm2i128 ymm0,ymm1,ymm2,0x20
+vperm2i128 ymm1,ymm1,ymm2,0x31
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm1
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpunpckhqdq ymm1,ymm0,ymm3
+vpunpcklqdq ymm0,ymm0,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+192]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+192]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+160]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vpslldq ymm5,ymm3,4
+vpsrldq ymm6,ymm0,4
+vpblendd ymm0,ymm0,ymm5,0xAA
+vpblendd ymm1,ymm6,ymm3,0xAA
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+256]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+288]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+224]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm11
+vpsrld ymm1,ymm0,23
+vpand ymm0,ymm0,ymm10
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm0,ymm0,ymm1
+vpsubd ymm1,ymm0,ymm15
+vpminud ymm0,ymm0,ymm1
+vpaddd ymm3,ymm3,ymm11
+vpsrld ymm1,ymm3,23
+vpand ymm3,ymm3,ymm10
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm3,ymm3,ymm1
+vpsubd ymm1,ymm3,ymm15
+vpminud ymm3,ymm3,ymm1
+vpunpckldq ymm1,ymm0,ymm3
+vpunpckhdq ymm2,ymm0,ymm3
+vperm2i128 ymm0,ymm1,ymm2,0x20
+vperm2i128 ymm1,ymm1,ymm2,0x31
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm1
+add rdx,128
+add r8,320
+sub eax,1
+jne mb_ntt_Sa1_52
+vzeroupper
+ret
+.globl mb_ntt_Sb1
+.p2align 6
+mb_ntt_Sb1:
+lea r8,[rip+TB_mb_ntt_Sb1]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov eax,75423753
+vmovd xmm11,eax
+vpbroadcastd ymm11,xmm11
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_ntt_Sb1_53:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+768]
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm4,ymm0,ymm2
+vpaddd ymm0,ymm0,ymm2
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpsubd ymm2,ymm1,ymm3
+vpaddd ymm1,ymm1,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,ymm8
+vpmuldq ymm13,ymm13,ymm8
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,ymm7
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+256],ymm3
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm1,ymm4,ymm2
+vpaddd ymm4,ymm4,ymm2
+vmovdqu YMMWORD PTR [rdx+512],ymm4
+vmovdqu YMMWORD PTR [rdx+768],ymm1
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sb1_53
+add r8,192
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_ntt_Sb1_55:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_ntt_Sb1_54:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+192]
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm4,ymm0,ymm2
+vpaddd ymm0,ymm0,ymm2
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpsubd ymm2,ymm1,ymm3
+vpaddd ymm1,ymm1,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,ymm8
+vpmuldq ymm13,ymm13,ymm8
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,ymm7
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+64],ymm3
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm1,ymm4,ymm2
+vpaddd ymm4,ymm4,ymm2
+vmovdqu YMMWORD PTR [rdx+128],ymm4
+vmovdqu YMMWORD PTR [rdx+192],ymm1
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sb1_54
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_ntt_Sb1_55
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sb1_56:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_ntt_Sb1_56
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sb1_57:
+vmovdqu ymm5,YMMWORD PTR [rdx+0]
+vmovdqu ymm6,YMMWORD PTR [rdx+32]
+vperm2i128 ymm1,ymm5,ymm6,0x31
+vperm2i128 ymm0,ymm5,ymm6,0x20
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm5,YMMWORD PTR [rdx+64]
+vmovdqu ymm6,YMMWORD PTR [rdx+96]
+vperm2i128 ymm1,ymm5,ymm6,0x31
+vperm2i128 ymm0,ymm5,ymm6,0x20
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_ntt_Sb1_57
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sb1_58:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+32]
+vpunpckhqdq ymm1,ymm0,ymm3
+vpunpcklqdq ymm0,ymm0,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpunpckhqdq ymm1,ymm0,ymm3
+vpunpcklqdq ymm0,ymm0,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_ntt_Sb1_58
+mov rdx,rdi
+mov eax,8388607
+vmovd xmm10,eax
+vpbroadcastd ymm10,xmm10
+mov eax,8
+.p2align 4
+mb_ntt_Sb1_59:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+32]
+vpslldq ymm5,ymm3,4
+vpsrldq ymm6,ymm0,4
+vpblendd ymm0,ymm0,ymm5,0xAA
+vpblendd ymm1,ymm6,ymm3,0xAA
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+64]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm11
+vpsrld ymm1,ymm0,23
+vpand ymm0,ymm0,ymm10
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm0,ymm0,ymm1
+vpsubd ymm1,ymm0,ymm15
+vpminud ymm0,ymm0,ymm1
+vpaddd ymm3,ymm3,ymm11
+vpsrld ymm1,ymm3,23
+vpand ymm3,ymm3,ymm10
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm3,ymm3,ymm1
+vpsubd ymm1,ymm3,ymm15
+vpminud ymm3,ymm3,ymm1
+vpunpckldq ymm1,ymm0,ymm3
+vpunpckhdq ymm2,ymm0,ymm3
+vperm2i128 ymm0,ymm1,ymm2,0x20
+vperm2i128 ymm3,ymm1,ymm2,0x31
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpslldq ymm5,ymm3,4
+vpsrldq ymm6,ymm0,4
+vpblendd ymm0,ymm0,ymm5,0xAA
+vpblendd ymm1,ymm6,ymm3,0xAA
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+128]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+160]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+96]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm11
+vpsrld ymm1,ymm0,23
+vpand ymm0,ymm0,ymm10
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm0,ymm0,ymm1
+vpsubd ymm1,ymm0,ymm15
+vpminud ymm0,ymm0,ymm1
+vpaddd ymm3,ymm3,ymm11
+vpsrld ymm1,ymm3,23
+vpand ymm3,ymm3,ymm10
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm3,ymm3,ymm1
+vpsubd ymm1,ymm3,ymm15
+vpminud ymm3,ymm3,ymm1
+vpunpckldq ymm1,ymm0,ymm3
+vpunpckhdq ymm2,ymm0,ymm3
+vperm2i128 ymm0,ymm1,ymm2,0x20
+vperm2i128 ymm3,ymm1,ymm2,0x31
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,192
+sub eax,1
+jne mb_ntt_Sb1_59
+vzeroupper
+ret
+.globl mb_ntt_Sc1
+.p2align 6
+mb_ntt_Sc1:
+lea r8,[rip+TB_mb_ntt_Sc1]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov eax,75423753
+vmovd xmm11,eax
+vpbroadcastd ymm11,xmm11
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_ntt_Sc1_60:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+768]
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm4,ymm0,ymm2
+vpaddd ymm0,ymm0,ymm2
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpsubd ymm2,ymm1,ymm3
+vpaddd ymm1,ymm1,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,ymm8
+vpmuldq ymm13,ymm13,ymm8
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,ymm7
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+256],ymm3
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm1,ymm4,ymm2
+vpaddd ymm4,ymm4,ymm2
+vmovdqu YMMWORD PTR [rdx+512],ymm4
+vmovdqu YMMWORD PTR [rdx+768],ymm1
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sc1_60
+add r8,192
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_ntt_Sc1_62:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_ntt_Sc1_61:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+192]
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm4,ymm0,ymm2
+vpaddd ymm0,ymm0,ymm2
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpsubd ymm2,ymm1,ymm3
+vpaddd ymm1,ymm1,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,ymm8
+vpmuldq ymm13,ymm13,ymm8
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,ymm7
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+64],ymm3
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vpsubd ymm1,ymm4,ymm2
+vpaddd ymm4,ymm4,ymm2
+vmovdqu YMMWORD PTR [rdx+128],ymm4
+vmovdqu YMMWORD PTR [rdx+192],ymm1
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sc1_61
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_ntt_Sc1_62
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sc1_63:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vperm2i128 ymm1,ymm0,ymm3,0x31
+vperm2i128 ymm0,ymm0,ymm3,0x20
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+160]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+160]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+128]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vperm2i128 ymm1,ymm0,ymm3,0x31
+vperm2i128 ymm0,ymm0,ymm3,0x20
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+224]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+224]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+192]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,256
+sub eax,1
+jne mb_ntt_Sc1_63
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sc1_64:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+32]
+vpunpckhqdq ymm1,ymm0,ymm3
+vpunpcklqdq ymm0,ymm0,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpunpckhqdq ymm1,ymm0,ymm3
+vpunpcklqdq ymm0,ymm0,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_ntt_Sc1_64
+mov rdx,rdi
+mov eax,8388607
+vmovd xmm10,eax
+vpbroadcastd ymm10,xmm10
+mov eax,8
+.p2align 4
+mb_ntt_Sc1_65:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+32]
+vpslldq ymm5,ymm3,4
+vpsrldq ymm6,ymm0,4
+vpblendd ymm0,ymm0,ymm5,0xAA
+vpblendd ymm1,ymm6,ymm3,0xAA
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+64]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm11
+vpsrld ymm1,ymm0,23
+vpand ymm0,ymm0,ymm10
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm0,ymm0,ymm1
+vpsubd ymm1,ymm0,ymm15
+vpminud ymm0,ymm0,ymm1
+vpaddd ymm3,ymm3,ymm11
+vpsrld ymm1,ymm3,23
+vpand ymm3,ymm3,ymm10
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm3,ymm3,ymm1
+vpsubd ymm1,ymm3,ymm15
+vpminud ymm3,ymm3,ymm1
+vpunpckldq ymm1,ymm0,ymm3
+vpunpckhdq ymm2,ymm0,ymm3
+vperm2i128 ymm0,ymm1,ymm2,0x20
+vperm2i128 ymm3,ymm1,ymm2,0x31
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpslldq ymm5,ymm3,4
+vpsrldq ymm6,ymm0,4
+vpblendd ymm0,ymm0,ymm5,0xAA
+vpblendd ymm1,ymm6,ymm3,0xAA
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,YMMWORD PTR [r8+128]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+160]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+96]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm1
+vpaddd ymm0,ymm0,ymm11
+vpsrld ymm1,ymm0,23
+vpand ymm0,ymm0,ymm10
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm0,ymm0,ymm1
+vpsubd ymm1,ymm0,ymm15
+vpminud ymm0,ymm0,ymm1
+vpaddd ymm3,ymm3,ymm11
+vpsrld ymm1,ymm3,23
+vpand ymm3,ymm3,ymm10
+vpmaddwd ymm1,ymm1,ymm15
+vpsubd ymm3,ymm3,ymm1
+vpsubd ymm1,ymm3,ymm15
+vpminud ymm3,ymm3,ymm1
+vpunpckldq ymm1,ymm0,ymm3
+vpunpckhdq ymm2,ymm0,ymm3
+vperm2i128 ymm0,ymm1,ymm2,0x20
+vperm2i128 ymm3,ymm1,ymm2,0x31
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,192
+sub eax,1
+jne mb_ntt_Sc1_65
+vzeroupper
+ret
+.globl mb_inv_Sb
+.p2align 6
+mb_inv_Sb:
+lea r8,[rip+TB_mb_inv_Sb]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sb_66:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vperm2i128 ymm3,ymm0,ymm1,0x31
+vperm2i128 ymm0,ymm0,ymm1,0x20
+vshufps ymm1,ymm0,ymm3,0xDD
+vshufps ymm0,ymm0,ymm3,0x88
+vpsubd ymm3,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+64]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpslldq ymm5,ymm3,4
+vpsrldq ymm6,ymm0,4
+vpblendd ymm0,ymm0,ymm5,0xAA
+vpblendd ymm1,ymm6,ymm3,0xAA
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm1
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vperm2i128 ymm3,ymm0,ymm1,0x31
+vperm2i128 ymm0,ymm0,ymm1,0x20
+vshufps ymm1,ymm0,ymm3,0xDD
+vshufps ymm0,ymm0,ymm3,0x88
+vpsubd ymm3,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+128]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+160]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+96]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpslldq ymm5,ymm3,4
+vpsrldq ymm6,ymm0,4
+vpblendd ymm0,ymm0,ymm5,0xAA
+vpblendd ymm1,ymm6,ymm3,0xAA
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm1
+add rdx,128
+add r8,192
+sub eax,1
+jne mb_inv_Sb_66
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sb_67:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vpsubd ymm3,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpunpckhqdq ymm1,ymm0,ymm3
+vpunpcklqdq ymm0,ymm0,ymm3
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm1
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vpsubd ymm3,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpunpckhqdq ymm1,ymm0,ymm3
+vpunpcklqdq ymm0,ymm0,ymm3
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm1
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_inv_Sb_67
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sb_68:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vpsubd ymm3,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vperm2i128 ymm1,ymm0,ymm3,0x31
+vperm2i128 ymm0,ymm0,ymm3,0x20
+vpsubd ymm3,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vpsubd ymm3,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+160]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+160]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+128]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vperm2i128 ymm1,ymm0,ymm3,0x31
+vperm2i128 ymm0,ymm0,ymm3,0x20
+vpsubd ymm3,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+224]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+224]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+192]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,256
+sub eax,1
+jne mb_inv_Sb_68
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_inv_Sb_70:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_inv_Sb_69:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+192]
+vpsubd ymm4,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm4
+vpmuldq ymm12,ymm4,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm4,ymm4,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm4,ymm4,ymm12
+vpsubd ymm1,ymm3,ymm2
+vpaddd ymm2,ymm2,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,ymm8
+vpmuldq ymm13,ymm13,ymm8
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,ymm7
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm2,ymm0
+vpaddd ymm0,ymm0,ymm2
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpsubd ymm2,ymm1,ymm4
+vpaddd ymm4,ymm4,ymm1
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+64],ymm4
+vmovdqu YMMWORD PTR [rdx+128],ymm3
+vmovdqu YMMWORD PTR [rdx+192],ymm2
+add rdx,32
+sub ecx,1
+jne mb_inv_Sb_69
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_inv_Sb_70
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_inv_Sb_71:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+768]
+vpsubd ymm4,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm4
+vpmuldq ymm12,ymm4,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm4,ymm4,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm4,ymm4,ymm12
+vpsubd ymm1,ymm3,ymm2
+vpaddd ymm2,ymm2,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,ymm8
+vpmuldq ymm13,ymm13,ymm8
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,ymm7
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm2,ymm0
+vpaddd ymm0,ymm0,ymm2
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpsubd ymm2,ymm1,ymm4
+vpaddd ymm4,ymm4,ymm1
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vmovshdup ymm13,ymm0
+vpmuldq ymm12,ymm0,YMMWORD PTR [r8+224]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+224]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm0,ymm0,YMMWORD PTR [r8+192]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm0,ymm0,ymm12
+vmovshdup ymm13,ymm4
+vpmuldq ymm12,ymm4,YMMWORD PTR [r8+224]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+224]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm4,ymm4,YMMWORD PTR [r8+192]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm4,ymm4,ymm12
+vpaddd ymm12,ymm0,ymm15
+vpminud ymm0,ymm0,ymm12
+vpsubd ymm12,ymm0,ymm15
+vpminud ymm0,ymm0,ymm12
+vpaddd ymm12,ymm4,ymm15
+vpminud ymm4,ymm4,ymm12
+vpsubd ymm12,ymm4,ymm15
+vpminud ymm4,ymm4,ymm12
+vpaddd ymm12,ymm3,ymm15
+vpminud ymm3,ymm3,ymm12
+vpsubd ymm12,ymm3,ymm15
+vpminud ymm3,ymm3,ymm12
+vpaddd ymm12,ymm2,ymm15
+vpminud ymm2,ymm2,ymm12
+vpsubd ymm12,ymm2,ymm15
+vpminud ymm2,ymm2,ymm12
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+256],ymm4
+vmovdqu YMMWORD PTR [rdx+512],ymm3
+vmovdqu YMMWORD PTR [rdx+768],ymm2
+add rdx,32
+sub ecx,1
+jne mb_inv_Sb_71
+vzeroupper
+ret
+.globl mb_inv_Sc
+.p2align 6
+mb_inv_Sc:
+lea r8,[rip+TB_mb_inv_Sc]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sc_72:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vperm2i128 ymm3,ymm0,ymm1,0x31
+vperm2i128 ymm0,ymm0,ymm1,0x20
+vshufps ymm1,ymm0,ymm3,0xDD
+vshufps ymm0,ymm0,ymm3,0x88
+vpsubd ymm3,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+64]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpslldq ymm5,ymm3,4
+vpsrldq ymm6,ymm0,4
+vpblendd ymm0,ymm0,ymm5,0xAA
+vpblendd ymm1,ymm6,ymm3,0xAA
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm1
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vperm2i128 ymm3,ymm0,ymm1,0x31
+vperm2i128 ymm0,ymm0,ymm1,0x20
+vshufps ymm1,ymm0,ymm3,0xDD
+vshufps ymm0,ymm0,ymm3,0x88
+vpsubd ymm3,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+128]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+160]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+96]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpslldq ymm5,ymm3,4
+vpsrldq ymm6,ymm0,4
+vpblendd ymm0,ymm0,ymm5,0xAA
+vpblendd ymm1,ymm6,ymm3,0xAA
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm1
+add rdx,128
+add r8,192
+sub eax,1
+jne mb_inv_Sc_72
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sc_73:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vpsubd ymm3,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpunpckhqdq ymm1,ymm0,ymm3
+vpunpcklqdq ymm0,ymm0,ymm3
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm1
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vpsubd ymm3,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpunpckhqdq ymm1,ymm0,ymm3
+vpunpcklqdq ymm0,ymm0,ymm3
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm1
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_inv_Sc_73
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sc_74:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vpsubd ymm3,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vperm2i128 ymm1,ymm0,ymm3,0x31
+vperm2i128 ymm0,ymm0,ymm3,0x20
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm1
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vpsubd ymm3,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vperm2i128 ymm1,ymm0,ymm3,0x31
+vperm2i128 ymm0,ymm0,ymm3,0x20
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm1
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_inv_Sc_74
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sc_75:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vpsubd ymm3,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+0]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vpsubd ymm3,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_inv_Sc_75
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_inv_Sc_77:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_inv_Sc_76:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+192]
+vpsubd ymm4,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm4
+vpmuldq ymm12,ymm4,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm4,ymm4,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm4,ymm4,ymm12
+vpsubd ymm1,ymm3,ymm2
+vpaddd ymm2,ymm2,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,ymm8
+vpmuldq ymm13,ymm13,ymm8
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,ymm7
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm2,ymm0
+vpaddd ymm0,ymm0,ymm2
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpsubd ymm2,ymm1,ymm4
+vpaddd ymm4,ymm4,ymm1
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+64],ymm4
+vmovdqu YMMWORD PTR [rdx+128],ymm3
+vmovdqu YMMWORD PTR [rdx+192],ymm2
+add rdx,32
+sub ecx,1
+jne mb_inv_Sc_76
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_inv_Sc_77
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_inv_Sc_78:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+768]
+vpsubd ymm4,ymm1,ymm0
+vpaddd ymm0,ymm0,ymm1
+vmovshdup ymm13,ymm4
+vpmuldq ymm12,ymm4,ymm6
+vpmuldq ymm13,ymm13,ymm6
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm4,ymm4,ymm5
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm4,ymm4,ymm12
+vpsubd ymm1,ymm3,ymm2
+vpaddd ymm2,ymm2,ymm3
+vmovshdup ymm13,ymm1
+vpmuldq ymm12,ymm1,ymm8
+vpmuldq ymm13,ymm13,ymm8
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm1,ymm1,ymm7
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm1,ymm1,ymm12
+vpsubd ymm3,ymm2,ymm0
+vpaddd ymm0,ymm0,ymm2
+vmovshdup ymm13,ymm3
+vpmuldq ymm12,ymm3,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm3,ymm3,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm3,ymm3,ymm12
+vpsubd ymm2,ymm1,ymm4
+vpaddd ymm4,ymm4,ymm1
+vmovshdup ymm13,ymm2
+vpmuldq ymm12,ymm2,ymm10
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm2,ymm2,ymm9
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm2,ymm2,ymm12
+vmovshdup ymm13,ymm0
+vpmuldq ymm12,ymm0,YMMWORD PTR [r8+224]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+224]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm0,ymm0,YMMWORD PTR [r8+192]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm0,ymm0,ymm12
+vmovshdup ymm13,ymm4
+vpmuldq ymm12,ymm4,YMMWORD PTR [r8+224]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+224]
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm13,0xAA
+vpmulld ymm4,ymm4,YMMWORD PTR [r8+192]
+vpmulld ymm12,ymm12,ymm15
+vpsubd ymm4,ymm4,ymm12
+vpaddd ymm12,ymm0,ymm15
+vpminud ymm0,ymm0,ymm12
+vpsubd ymm12,ymm0,ymm15
+vpminud ymm0,ymm0,ymm12
+vpaddd ymm12,ymm4,ymm15
+vpminud ymm4,ymm4,ymm12
+vpsubd ymm12,ymm4,ymm15
+vpminud ymm4,ymm4,ymm12
+vpaddd ymm12,ymm3,ymm15
+vpminud ymm3,ymm3,ymm12
+vpsubd ymm12,ymm3,ymm15
+vpminud ymm3,ymm3,ymm12
+vpaddd ymm12,ymm2,ymm15
+vpminud ymm2,ymm2,ymm12
+vpsubd ymm12,ymm2,ymm15
+vpminud ymm2,ymm2,ymm12
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+256],ymm4
+vmovdqu YMMWORD PTR [rdx+512],ymm3
+vmovdqu YMMWORD PTR [rdx+768],ymm2
+add rdx,32
+sub ecx,1
+jne mb_inv_Sc_78
+vzeroupper
+ret
+.globl mb_ntt_Sa1_z
+.p2align 6
+mb_ntt_Sa1_z:
+lea r8,[rip+TB_mb_ntt_Sa1]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov eax,75423753
+vmovd xmm11,eax
+vpbroadcastd ymm11,xmm11
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_ntt_Sa1_z_48:
+vmovdqu ymm0,YMMWORD PTR [rdx+768]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vmovshdup ymm4,ymm0
+vpmuldq ymm12,ymm0,ymm6
+vpmulld ymm13,ymm0,ymm5
+vmovshdup ymm14,ymm2
+vpmuldq ymm0,ymm4,ymm6
+vpmuldq ymm4,ymm2,ymm6
+vpmuldq ymm14,ymm14,ymm6
+vpmulld ymm2,ymm2,ymm5
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm0,0xAA
+vmovshdup ymm0,ymm4
+vpmulld ymm4,ymm12,ymm15
+vpblendd ymm12,ymm0,ymm14,0xAA
+vpmulld ymm0,ymm12,ymm15
+vpsubd ymm14,ymm13,ymm4
+vpsubd ymm12,ymm1,ymm14
+vpaddd ymm13,ymm1,ymm14
+vpsubd ymm4,ymm2,ymm0
+vmovshdup ymm1,ymm13
+vpmuldq ymm14,ymm13,ymm8
+vmovshdup ymm2,ymm12
+vpmuldq ymm0,ymm12,ymm10
+vpmuldq ymm1,ymm1,ymm8
+vpmuldq ymm2,ymm2,ymm10
+vpmulld ymm13,ymm13,ymm7
+vpmulld ymm12,ymm12,ymm9
+vmovshdup ymm14,ymm14
+vmovshdup ymm0,ymm0
+vpblendd ymm14,ymm14,ymm1,0xAA
+vpblendd ymm1,ymm0,ymm2,0xAA
+vpsubd ymm0,ymm3,ymm4
+vpaddd ymm2,ymm3,ymm4
+vpmulld ymm3,ymm14,ymm15
+vpmulld ymm4,ymm1,ymm15
+vpsubd ymm14,ymm13,ymm3
+vpsubd ymm1,ymm12,ymm4
+vpsubd ymm13,ymm2,ymm14
+vpaddd ymm3,ymm2,ymm14
+vpsubd ymm12,ymm0,ymm1
+vpaddd ymm4,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm3
+vmovdqu YMMWORD PTR [rdx+256],ymm13
+vmovdqu YMMWORD PTR [rdx+512],ymm4
+vmovdqu YMMWORD PTR [rdx+768],ymm12
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sa1_z_48
+add r8,192
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_ntt_Sa1_z_50:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_ntt_Sa1_z_49:
+vmovdqu ymm0,YMMWORD PTR [rdx+192]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vmovshdup ymm4,ymm0
+vpmuldq ymm12,ymm0,ymm6
+vpmulld ymm13,ymm0,ymm5
+vmovshdup ymm14,ymm2
+vpmuldq ymm0,ymm4,ymm6
+vpmuldq ymm4,ymm2,ymm6
+vpmuldq ymm14,ymm14,ymm6
+vpmulld ymm2,ymm2,ymm5
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm0,0xAA
+vmovshdup ymm0,ymm4
+vpmulld ymm4,ymm12,ymm15
+vpblendd ymm12,ymm0,ymm14,0xAA
+vpmulld ymm0,ymm12,ymm15
+vpsubd ymm14,ymm13,ymm4
+vpsubd ymm12,ymm1,ymm14
+vpaddd ymm13,ymm1,ymm14
+vpsubd ymm4,ymm2,ymm0
+vmovshdup ymm1,ymm13
+vpmuldq ymm14,ymm13,ymm8
+vmovshdup ymm2,ymm12
+vpmuldq ymm0,ymm12,ymm10
+vpmuldq ymm1,ymm1,ymm8
+vpmuldq ymm2,ymm2,ymm10
+vpmulld ymm13,ymm13,ymm7
+vpmulld ymm12,ymm12,ymm9
+vmovshdup ymm14,ymm14
+vmovshdup ymm0,ymm0
+vpblendd ymm14,ymm14,ymm1,0xAA
+vpblendd ymm1,ymm0,ymm2,0xAA
+vpsubd ymm0,ymm3,ymm4
+vpaddd ymm2,ymm3,ymm4
+vpmulld ymm3,ymm14,ymm15
+vpmulld ymm4,ymm1,ymm15
+vpsubd ymm14,ymm13,ymm3
+vpsubd ymm1,ymm12,ymm4
+vpsubd ymm13,ymm2,ymm14
+vpaddd ymm3,ymm2,ymm14
+vpsubd ymm12,ymm0,ymm1
+vpaddd ymm4,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm3
+vmovdqu YMMWORD PTR [rdx+64],ymm13
+vmovdqu YMMWORD PTR [rdx+128],ymm4
+vmovdqu YMMWORD PTR [rdx+192],ymm12
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sa1_z_49
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_ntt_Sa1_z_50
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sa1_z_51:
+vmovdqu ymm0,YMMWORD PTR [rdx+32]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vmovdqu ymm2,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+64]
+vmovshdup ymm4,ymm0
+vpmuldq ymm12,ymm0,YMMWORD PTR [r8+32]
+vmovshdup ymm13,ymm1
+vpmuldq ymm14,ymm1,YMMWORD PTR [r8+160]
+vpmuldq ymm4,ymm4,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+160]
+vpmulld ymm0,ymm0,YMMWORD PTR [r8+0]
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+128]
+vmovshdup ymm12,ymm12
+vmovshdup ymm14,ymm14
+vpblendd ymm12,ymm12,ymm4,0xAA
+vpblendd ymm4,ymm14,ymm13,0xAA
+vpmulld ymm14,ymm12,ymm15
+vpmulld ymm13,ymm4,ymm15
+vpsubd ymm12,ymm0,ymm14
+vpsubd ymm4,ymm1,ymm13
+vpsubd ymm0,ymm2,ymm12
+vpaddd ymm14,ymm2,ymm12
+vpsubd ymm1,ymm3,ymm4
+vpaddd ymm13,ymm3,ymm4
+vperm2i128 ymm2,ymm14,ymm0,0x31
+vperm2i128 ymm12,ymm13,ymm1,0x31
+vperm2i128 ymm3,ymm14,ymm0,0x20
+vperm2i128 ymm4,ymm13,ymm1,0x20
+vmovshdup ymm14,ymm2
+vpmuldq ymm0,ymm2,YMMWORD PTR [r8+96]
+vmovshdup ymm13,ymm12
+vpmuldq ymm1,ymm12,YMMWORD PTR [r8+224]
+vpmuldq ymm14,ymm14,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+224]
+vpmulld ymm2,ymm2,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,YMMWORD PTR [r8+192]
+vmovshdup ymm0,ymm0
+vmovshdup ymm1,ymm1
+vpblendd ymm0,ymm0,ymm14,0xAA
+vpblendd ymm14,ymm1,ymm13,0xAA
+vpmulld ymm1,ymm0,ymm15
+vpmulld ymm13,ymm14,ymm15
+vpsubd ymm0,ymm2,ymm1
+vpsubd ymm14,ymm12,ymm13
+vpsubd ymm2,ymm3,ymm0
+vpaddd ymm1,ymm3,ymm0
+vpsubd ymm12,ymm4,ymm14
+vpaddd ymm13,ymm4,ymm14
+vmovdqu YMMWORD PTR [rdx+0],ymm1
+vmovdqu YMMWORD PTR [rdx+32],ymm2
+vmovdqu YMMWORD PTR [rdx+64],ymm13
+vmovdqu YMMWORD PTR [rdx+96],ymm12
+add rdx,128
+add r8,256
+sub eax,1
+jne mb_ntt_Sa1_z_51
+mov rdx,rdi
+mov eax,8388607
+vmovd xmm10,eax
+vpbroadcastd ymm10,xmm10
+mov eax,8
+.p2align 4
+mb_ntt_Sa1_z_52:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpunpckhqdq ymm4,ymm0,ymm1
+vpunpckhqdq ymm5,ymm2,ymm3
+vpunpcklqdq ymm6,ymm0,ymm1
+vpunpcklqdq ymm7,ymm2,ymm3
+vmovshdup ymm8,ymm4
+vpmuldq ymm9,ymm4,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm5
+vpmuldq ymm13,ymm5,YMMWORD PTR [r8+192]
+vpmuldq ymm14,ymm8,YMMWORD PTR [r8+32]
+vpmuldq ymm0,ymm12,YMMWORD PTR [r8+192]
+vpmulld ymm1,ymm4,YMMWORD PTR [r8+0]
+vpmulld ymm2,ymm5,YMMWORD PTR [r8+160]
+vmovshdup ymm3,ymm9
+vmovshdup ymm8,ymm13
+vpblendd ymm12,ymm3,ymm14,0xAA
+vpblendd ymm4,ymm8,ymm0,0xAA
+vpmulld ymm5,ymm12,ymm15
+vpmulld ymm9,ymm4,ymm15
+vpsubd ymm13,ymm1,ymm5
+vpsubd ymm3,ymm2,ymm9
+vpaddd ymm14,ymm6,ymm13
+vpaddd ymm8,ymm7,ymm3
+vpsubd ymm0,ymm6,ymm13
+vpsubd ymm12,ymm7,ymm3
+vpsrldq ymm4,ymm14,4
+vpsrldq ymm1,ymm8,4
+vpslldq ymm5,ymm0,4
+vpslldq ymm2,ymm12,4
+vpblendd ymm9,ymm4,ymm0,0xAA
+vpblendd ymm6,ymm1,ymm12,0xAA
+vpblendd ymm13,ymm14,ymm5,0xAA
+vpblendd ymm7,ymm8,ymm2,0xAA
+vmovshdup ymm3,ymm9
+vpmuldq ymm4,ymm9,YMMWORD PTR [r8+96]
+vmovshdup ymm0,ymm6
+vpmuldq ymm1,ymm6,YMMWORD PTR [r8+256]
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+128]
+vpmuldq ymm14,ymm0,YMMWORD PTR [r8+288]
+vpmulld ymm5,ymm9,YMMWORD PTR [r8+64]
+vpmulld ymm8,ymm6,YMMWORD PTR [r8+224]
+vmovshdup ymm2,ymm4
+vmovshdup ymm3,ymm1
+vpblendd ymm0,ymm2,ymm12,0xAA
+vpblendd ymm9,ymm3,ymm14,0xAA
+vpmulld ymm6,ymm0,ymm15
+vpmulld ymm4,ymm9,ymm15
+vpsubd ymm1,ymm5,ymm6
+vpsubd ymm2,ymm8,ymm4
+vpsubd ymm12,ymm13,ymm1
+vpaddd ymm3,ymm13,ymm1
+vpsubd ymm14,ymm7,ymm2
+vpaddd ymm0,ymm7,ymm2
+vpaddd ymm9,ymm3,ymm11
+vpaddd ymm5,ymm12,ymm11
+vpaddd ymm6,ymm0,ymm11
+vpaddd ymm8,ymm14,ymm11
+vpsrld ymm4,ymm9,23
+vpsrld ymm13,ymm5,23
+vpsrld ymm1,ymm6,23
+vpsrld ymm7,ymm8,23
+vpmaddwd ymm2,ymm4,ymm15
+vpmaddwd ymm3,ymm13,ymm15
+vpmaddwd ymm12,ymm1,ymm15
+vpmaddwd ymm0,ymm7,ymm15
+vpand ymm14,ymm9,ymm10
+vpand ymm4,ymm5,ymm10
+vpand ymm13,ymm6,ymm10
+vpand ymm1,ymm8,ymm10
+vpsubd ymm7,ymm14,ymm2
+vpsubd ymm9,ymm4,ymm3
+vpsubd ymm5,ymm13,ymm12
+vpsubd ymm6,ymm1,ymm0
+vpsubd ymm8,ymm7,ymm15
+vpsubd ymm14,ymm9,ymm15
+vpsubd ymm2,ymm5,ymm15
+vpsubd ymm4,ymm6,ymm15
+vpminud ymm3,ymm7,ymm8
+vpminud ymm13,ymm9,ymm14
+vpminud ymm12,ymm5,ymm2
+vpminud ymm1,ymm6,ymm4
+vpunpckldq ymm0,ymm3,ymm13
+vpunpckhdq ymm7,ymm3,ymm13
+vpunpckldq ymm8,ymm12,ymm1
+vpunpckhdq ymm9,ymm12,ymm1
+vperm2i128 ymm14,ymm0,ymm7,0x20
+vperm2i128 ymm5,ymm0,ymm7,0x31
+vperm2i128 ymm2,ymm8,ymm9,0x20
+vperm2i128 ymm6,ymm8,ymm9,0x31
+vmovdqu YMMWORD PTR [rdx+0],ymm14
+vmovdqu YMMWORD PTR [rdx+32],ymm5
+vmovdqu YMMWORD PTR [rdx+64],ymm2
+vmovdqu YMMWORD PTR [rdx+96],ymm6
+add rdx,128
+add r8,320
+sub eax,1
+jne mb_ntt_Sa1_z_52
+vzeroupper
+ret
+.globl mb_ntt_Sa1_m
+.p2align 6
+mb_ntt_Sa1_m:
+lea r8,[rip+TB_mb_ntt_Sa1]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov eax,75423753
+vmovd xmm11,eax
+vpbroadcastd ymm11,xmm11
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_ntt_Sa1_m_48:
+vmovdqu ymm0,YMMWORD PTR [rdx+768]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vpmuldq ymm4,ymm0,ymm6
+vmovshdup ymm12,ymm0
+vpmulld ymm13,ymm0,ymm5
+vmovshdup ymm14,ymm2
+vpmuldq ymm0,ymm12,ymm6
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm14,ymm14,ymm6
+vpmulld ymm2,ymm2,ymm5
+vmovshdup ymm4,ymm4
+vpblendd ymm4,ymm4,ymm0,0xAA
+vmovshdup ymm0,ymm12
+vpmulld ymm12,ymm4,ymm15
+vpblendd ymm4,ymm0,ymm14,0xAA
+vpmulld ymm0,ymm4,ymm15
+vpsubd ymm14,ymm13,ymm12
+vpsubd ymm4,ymm1,ymm14
+vpaddd ymm13,ymm1,ymm14
+vpsubd ymm12,ymm2,ymm0
+vmovshdup ymm1,ymm4
+vpmuldq ymm14,ymm13,ymm8
+vpmuldq ymm2,ymm4,ymm10
+vmovshdup ymm0,ymm13
+vpmuldq ymm1,ymm1,ymm10
+vpmuldq ymm0,ymm0,ymm8
+vpmulld ymm4,ymm4,ymm9
+vpmulld ymm13,ymm13,ymm7
+vmovshdup ymm2,ymm2
+vmovshdup ymm14,ymm14
+vpblendd ymm2,ymm2,ymm1,0xAA
+vpblendd ymm1,ymm14,ymm0,0xAA
+vpsubd ymm14,ymm3,ymm12
+vpaddd ymm0,ymm3,ymm12
+vpmulld ymm3,ymm2,ymm15
+vpmulld ymm12,ymm1,ymm15
+vpsubd ymm2,ymm4,ymm3
+vpsubd ymm1,ymm13,ymm12
+vpaddd ymm4,ymm0,ymm1
+vpsubd ymm3,ymm14,ymm2
+vpsubd ymm13,ymm0,ymm1
+vpaddd ymm12,ymm14,ymm2
+vmovdqu YMMWORD PTR [rdx+512],ymm12
+vmovdqu YMMWORD PTR [rdx+768],ymm3
+vmovdqu YMMWORD PTR [rdx+0],ymm4
+vmovdqu YMMWORD PTR [rdx+256],ymm13
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sa1_m_48
+add r8,192
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_ntt_Sa1_m_50:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_ntt_Sa1_m_49:
+vmovdqu ymm0,YMMWORD PTR [rdx+192]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vpmuldq ymm4,ymm0,ymm6
+vmovshdup ymm12,ymm0
+vpmulld ymm13,ymm0,ymm5
+vmovshdup ymm14,ymm2
+vpmuldq ymm0,ymm12,ymm6
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm14,ymm14,ymm6
+vpmulld ymm2,ymm2,ymm5
+vmovshdup ymm4,ymm4
+vpblendd ymm4,ymm4,ymm0,0xAA
+vmovshdup ymm0,ymm12
+vpmulld ymm12,ymm4,ymm15
+vpblendd ymm4,ymm0,ymm14,0xAA
+vpmulld ymm0,ymm4,ymm15
+vpsubd ymm14,ymm13,ymm12
+vpsubd ymm4,ymm1,ymm14
+vpaddd ymm13,ymm1,ymm14
+vpsubd ymm12,ymm2,ymm0
+vmovshdup ymm1,ymm4
+vpmuldq ymm14,ymm13,ymm8
+vpmuldq ymm2,ymm4,ymm10
+vmovshdup ymm0,ymm13
+vpmuldq ymm1,ymm1,ymm10
+vpmuldq ymm0,ymm0,ymm8
+vpmulld ymm4,ymm4,ymm9
+vpmulld ymm13,ymm13,ymm7
+vmovshdup ymm2,ymm2
+vmovshdup ymm14,ymm14
+vpblendd ymm2,ymm2,ymm1,0xAA
+vpblendd ymm1,ymm14,ymm0,0xAA
+vpsubd ymm14,ymm3,ymm12
+vpaddd ymm0,ymm3,ymm12
+vpmulld ymm3,ymm2,ymm15
+vpmulld ymm12,ymm1,ymm15
+vpsubd ymm2,ymm4,ymm3
+vpsubd ymm1,ymm13,ymm12
+vpaddd ymm4,ymm0,ymm1
+vpsubd ymm3,ymm14,ymm2
+vpsubd ymm13,ymm0,ymm1
+vpaddd ymm12,ymm14,ymm2
+vmovdqu YMMWORD PTR [rdx+128],ymm12
+vmovdqu YMMWORD PTR [rdx+192],ymm3
+vmovdqu YMMWORD PTR [rdx+0],ymm4
+vmovdqu YMMWORD PTR [rdx+64],ymm13
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sa1_m_49
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_ntt_Sa1_m_50
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sa1_m_51:
+vmovdqu ymm0,YMMWORD PTR [rdx+32]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vmovdqu ymm2,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+64]
+vmovshdup ymm4,ymm0
+vpmuldq ymm12,ymm0,YMMWORD PTR [r8+32]
+vmovshdup ymm13,ymm1
+vpmuldq ymm14,ymm1,YMMWORD PTR [r8+160]
+vpmuldq ymm4,ymm4,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+160]
+vpmulld ymm0,ymm0,YMMWORD PTR [r8+0]
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+128]
+vmovshdup ymm12,ymm12
+vmovshdup ymm14,ymm14
+vpblendd ymm12,ymm12,ymm4,0xAA
+vpblendd ymm4,ymm14,ymm13,0xAA
+vpmulld ymm14,ymm12,ymm15
+vpmulld ymm13,ymm4,ymm15
+vpsubd ymm12,ymm0,ymm14
+vpsubd ymm4,ymm1,ymm13
+vpsubd ymm0,ymm2,ymm12
+vpaddd ymm14,ymm2,ymm12
+vpsubd ymm1,ymm3,ymm4
+vpaddd ymm13,ymm3,ymm4
+vperm2i128 ymm2,ymm14,ymm0,0x31
+vperm2i128 ymm12,ymm13,ymm1,0x31
+vperm2i128 ymm3,ymm14,ymm0,0x20
+vperm2i128 ymm4,ymm13,ymm1,0x20
+vmovshdup ymm14,ymm2
+vpmuldq ymm0,ymm2,YMMWORD PTR [r8+96]
+vmovshdup ymm13,ymm12
+vpmuldq ymm1,ymm12,YMMWORD PTR [r8+224]
+vpmuldq ymm14,ymm14,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+224]
+vpmulld ymm2,ymm2,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,YMMWORD PTR [r8+192]
+vmovshdup ymm0,ymm0
+vmovshdup ymm1,ymm1
+vpblendd ymm0,ymm0,ymm14,0xAA
+vpblendd ymm14,ymm1,ymm13,0xAA
+vpmulld ymm1,ymm0,ymm15
+vpmulld ymm13,ymm14,ymm15
+vpsubd ymm0,ymm2,ymm1
+vpsubd ymm14,ymm12,ymm13
+vpsubd ymm2,ymm3,ymm0
+vpaddd ymm1,ymm3,ymm0
+vpsubd ymm12,ymm4,ymm14
+vpaddd ymm13,ymm4,ymm14
+vmovdqu YMMWORD PTR [rdx+0],ymm1
+vmovdqu YMMWORD PTR [rdx+32],ymm2
+vmovdqu YMMWORD PTR [rdx+64],ymm13
+vmovdqu YMMWORD PTR [rdx+96],ymm12
+add rdx,128
+add r8,256
+sub eax,1
+jne mb_ntt_Sa1_m_51
+mov rdx,rdi
+mov eax,8388607
+vmovd xmm10,eax
+vpbroadcastd ymm10,xmm10
+mov eax,8
+.p2align 4
+mb_ntt_Sa1_m_52:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpunpckhqdq ymm4,ymm0,ymm1
+vpunpckhqdq ymm5,ymm2,ymm3
+vpunpcklqdq ymm6,ymm0,ymm1
+vpunpcklqdq ymm7,ymm2,ymm3
+vmovshdup ymm8,ymm4
+vpmuldq ymm9,ymm4,YMMWORD PTR [r8+32]
+vmovshdup ymm12,ymm5
+vpmuldq ymm13,ymm5,YMMWORD PTR [r8+192]
+vpmuldq ymm14,ymm8,YMMWORD PTR [r8+32]
+vpmuldq ymm0,ymm12,YMMWORD PTR [r8+192]
+vpmulld ymm1,ymm4,YMMWORD PTR [r8+0]
+vpmulld ymm2,ymm5,YMMWORD PTR [r8+160]
+vmovshdup ymm3,ymm9
+vmovshdup ymm8,ymm13
+vpblendd ymm12,ymm3,ymm14,0xAA
+vpblendd ymm4,ymm8,ymm0,0xAA
+vpmulld ymm5,ymm12,ymm15
+vpmulld ymm9,ymm4,ymm15
+vpsubd ymm13,ymm1,ymm5
+vpsubd ymm3,ymm2,ymm9
+vpaddd ymm14,ymm6,ymm13
+vpaddd ymm8,ymm7,ymm3
+vpsubd ymm0,ymm6,ymm13
+vpsubd ymm12,ymm7,ymm3
+vpsrldq ymm4,ymm14,4
+vpsrldq ymm1,ymm8,4
+vpslldq ymm5,ymm0,4
+vpslldq ymm2,ymm12,4
+vpblendd ymm9,ymm4,ymm0,0xAA
+vpblendd ymm6,ymm1,ymm12,0xAA
+vpblendd ymm13,ymm14,ymm5,0xAA
+vpblendd ymm7,ymm8,ymm2,0xAA
+vmovshdup ymm3,ymm9
+vpmuldq ymm4,ymm9,YMMWORD PTR [r8+96]
+vmovshdup ymm0,ymm6
+vpmuldq ymm1,ymm6,YMMWORD PTR [r8+256]
+vpmuldq ymm12,ymm3,YMMWORD PTR [r8+128]
+vpmuldq ymm14,ymm0,YMMWORD PTR [r8+288]
+vpmulld ymm5,ymm9,YMMWORD PTR [r8+64]
+vpmulld ymm8,ymm6,YMMWORD PTR [r8+224]
+vmovshdup ymm2,ymm4
+vmovshdup ymm3,ymm1
+vpblendd ymm0,ymm2,ymm12,0xAA
+vpblendd ymm9,ymm3,ymm14,0xAA
+vpmulld ymm6,ymm0,ymm15
+vpmulld ymm4,ymm9,ymm15
+vpsubd ymm1,ymm5,ymm6
+vpsubd ymm2,ymm8,ymm4
+vpsubd ymm12,ymm13,ymm1
+vpaddd ymm3,ymm13,ymm1
+vpsubd ymm14,ymm7,ymm2
+vpaddd ymm0,ymm7,ymm2
+vpaddd ymm9,ymm3,ymm11
+vpaddd ymm5,ymm12,ymm11
+vpaddd ymm6,ymm0,ymm11
+vpaddd ymm8,ymm14,ymm11
+vpsrld ymm4,ymm9,23
+vpsrld ymm13,ymm5,23
+vpsrld ymm1,ymm6,23
+vpsrld ymm7,ymm8,23
+vpmaddwd ymm2,ymm4,ymm15
+vpmaddwd ymm3,ymm13,ymm15
+vpmaddwd ymm12,ymm1,ymm15
+vpmaddwd ymm0,ymm7,ymm15
+vpand ymm14,ymm9,ymm10
+vpand ymm4,ymm5,ymm10
+vpand ymm13,ymm6,ymm10
+vpand ymm1,ymm8,ymm10
+vpsubd ymm7,ymm14,ymm2
+vpsubd ymm9,ymm4,ymm3
+vpsubd ymm5,ymm13,ymm12
+vpsubd ymm6,ymm1,ymm0
+vpsubd ymm8,ymm7,ymm15
+vpsubd ymm14,ymm9,ymm15
+vpsubd ymm2,ymm5,ymm15
+vpsubd ymm4,ymm6,ymm15
+vpminud ymm3,ymm7,ymm8
+vpminud ymm13,ymm9,ymm14
+vpminud ymm12,ymm5,ymm2
+vpminud ymm1,ymm6,ymm4
+vpunpckldq ymm0,ymm3,ymm13
+vpunpckhdq ymm7,ymm3,ymm13
+vpunpckldq ymm8,ymm12,ymm1
+vpunpckhdq ymm9,ymm12,ymm1
+vperm2i128 ymm14,ymm0,ymm7,0x20
+vperm2i128 ymm5,ymm0,ymm7,0x31
+vperm2i128 ymm2,ymm8,ymm9,0x20
+vperm2i128 ymm6,ymm8,ymm9,0x31
+vmovdqu YMMWORD PTR [rdx+0],ymm14
+vmovdqu YMMWORD PTR [rdx+32],ymm5
+vmovdqu YMMWORD PTR [rdx+64],ymm2
+vmovdqu YMMWORD PTR [rdx+96],ymm6
+add rdx,128
+add r8,320
+sub eax,1
+jne mb_ntt_Sa1_m_52
+vzeroupper
+ret
+.globl mb_ntt_Sb1_z
+.p2align 6
+mb_ntt_Sb1_z:
+lea r8,[rip+TB_mb_ntt_Sb1]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov eax,75423753
+vmovd xmm11,eax
+vpbroadcastd ymm11,xmm11
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_ntt_Sb1_z_53:
+vmovdqu ymm0,YMMWORD PTR [rdx+768]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vmovshdup ymm4,ymm0
+vpmuldq ymm12,ymm0,ymm6
+vpmulld ymm13,ymm0,ymm5
+vmovshdup ymm14,ymm2
+vpmuldq ymm0,ymm4,ymm6
+vpmuldq ymm4,ymm2,ymm6
+vpmuldq ymm14,ymm14,ymm6
+vpmulld ymm2,ymm2,ymm5
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm0,0xAA
+vmovshdup ymm0,ymm4
+vpmulld ymm4,ymm12,ymm15
+vpblendd ymm12,ymm0,ymm14,0xAA
+vpmulld ymm0,ymm12,ymm15
+vpsubd ymm14,ymm13,ymm4
+vpsubd ymm12,ymm1,ymm14
+vpaddd ymm13,ymm1,ymm14
+vpsubd ymm4,ymm2,ymm0
+vmovshdup ymm1,ymm13
+vpmuldq ymm14,ymm13,ymm8
+vmovshdup ymm2,ymm12
+vpmuldq ymm0,ymm12,ymm10
+vpmuldq ymm1,ymm1,ymm8
+vpmuldq ymm2,ymm2,ymm10
+vpmulld ymm13,ymm13,ymm7
+vpmulld ymm12,ymm12,ymm9
+vmovshdup ymm14,ymm14
+vmovshdup ymm0,ymm0
+vpblendd ymm14,ymm14,ymm1,0xAA
+vpblendd ymm1,ymm0,ymm2,0xAA
+vpsubd ymm0,ymm3,ymm4
+vpaddd ymm2,ymm3,ymm4
+vpmulld ymm3,ymm14,ymm15
+vpmulld ymm4,ymm1,ymm15
+vpsubd ymm14,ymm13,ymm3
+vpsubd ymm1,ymm12,ymm4
+vpsubd ymm13,ymm2,ymm14
+vpaddd ymm3,ymm2,ymm14
+vpsubd ymm12,ymm0,ymm1
+vpaddd ymm4,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm3
+vmovdqu YMMWORD PTR [rdx+256],ymm13
+vmovdqu YMMWORD PTR [rdx+512],ymm4
+vmovdqu YMMWORD PTR [rdx+768],ymm12
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sb1_z_53
+add r8,192
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_ntt_Sb1_z_55:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_ntt_Sb1_z_54:
+vmovdqu ymm0,YMMWORD PTR [rdx+192]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vmovshdup ymm4,ymm0
+vpmuldq ymm12,ymm0,ymm6
+vpmulld ymm13,ymm0,ymm5
+vmovshdup ymm14,ymm2
+vpmuldq ymm0,ymm4,ymm6
+vpmuldq ymm4,ymm2,ymm6
+vpmuldq ymm14,ymm14,ymm6
+vpmulld ymm2,ymm2,ymm5
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm0,0xAA
+vmovshdup ymm0,ymm4
+vpmulld ymm4,ymm12,ymm15
+vpblendd ymm12,ymm0,ymm14,0xAA
+vpmulld ymm0,ymm12,ymm15
+vpsubd ymm14,ymm13,ymm4
+vpsubd ymm12,ymm1,ymm14
+vpaddd ymm13,ymm1,ymm14
+vpsubd ymm4,ymm2,ymm0
+vmovshdup ymm1,ymm13
+vpmuldq ymm14,ymm13,ymm8
+vmovshdup ymm2,ymm12
+vpmuldq ymm0,ymm12,ymm10
+vpmuldq ymm1,ymm1,ymm8
+vpmuldq ymm2,ymm2,ymm10
+vpmulld ymm13,ymm13,ymm7
+vpmulld ymm12,ymm12,ymm9
+vmovshdup ymm14,ymm14
+vmovshdup ymm0,ymm0
+vpblendd ymm14,ymm14,ymm1,0xAA
+vpblendd ymm1,ymm0,ymm2,0xAA
+vpsubd ymm0,ymm3,ymm4
+vpaddd ymm2,ymm3,ymm4
+vpmulld ymm3,ymm14,ymm15
+vpmulld ymm4,ymm1,ymm15
+vpsubd ymm14,ymm13,ymm3
+vpsubd ymm1,ymm12,ymm4
+vpsubd ymm13,ymm2,ymm14
+vpaddd ymm3,ymm2,ymm14
+vpsubd ymm12,ymm0,ymm1
+vpaddd ymm4,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm3
+vmovdqu YMMWORD PTR [rdx+64],ymm13
+vmovdqu YMMWORD PTR [rdx+128],ymm4
+vmovdqu YMMWORD PTR [rdx+192],ymm12
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sb1_z_54
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_ntt_Sb1_z_55
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sb1_z_56:
+vmovdqu ymm0,YMMWORD PTR [rdx+32]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vmovdqu ymm2,YMMWORD PTR [rdx+0]
+vpmuldq ymm3,ymm1,YMMWORD PTR [r8+96]
+vmovshdup ymm4,ymm1
+vmovshdup ymm12,ymm0
+vpmuldq ymm13,ymm0,YMMWORD PTR [r8+32]
+vpmuldq ymm14,ymm4,YMMWORD PTR [r8+96]
+vpmuldq ymm4,ymm12,YMMWORD PTR [r8+32]
+vpmulld ymm12,ymm1,YMMWORD PTR [r8+64]
+vpmulld ymm1,ymm0,YMMWORD PTR [r8+0]
+vmovshdup ymm0,ymm3
+vmovshdup ymm3,ymm13
+vpblendd ymm13,ymm3,ymm4,0xAA
+vpblendd ymm3,ymm0,ymm14,0xAA
+vpmulld ymm4,ymm3,ymm15
+vpmulld ymm0,ymm13,ymm15
+vpsubd ymm14,ymm12,ymm4
+vpsubd ymm3,ymm1,ymm0
+vpsubd ymm13,ymm2,ymm3
+vpaddd ymm12,ymm2,ymm3
+vmovdqu YMMWORD PTR [rdx+32],ymm13
+vmovdqu YMMWORD PTR [rdx+0],ymm12
+vmovdqu ymm4,YMMWORD PTR [rdx+64]
+vpsubd ymm1,ymm4,ymm14
+vpaddd ymm0,ymm4,ymm14
+vmovdqu YMMWORD PTR [rdx+96],ymm1
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_ntt_Sb1_z_56
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sb1_z_57:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vperm2i128 ymm4,ymm0,ymm1,0x31
+vperm2i128 ymm5,ymm2,ymm3,0x31
+vperm2i128 ymm6,ymm0,ymm1,0x20
+vperm2i128 ymm12,ymm2,ymm3,0x20
+vmovshdup ymm13,ymm4
+vpmuldq ymm14,ymm4,YMMWORD PTR [r8+32]
+vmovshdup ymm0,ymm5
+vpmuldq ymm1,ymm5,YMMWORD PTR [r8+96]
+vpmuldq ymm2,ymm13,YMMWORD PTR [r8+32]
+vpmuldq ymm3,ymm0,YMMWORD PTR [r8+96]
+vpmulld ymm13,ymm4,YMMWORD PTR [r8+0]
+vpmulld ymm0,ymm5,YMMWORD PTR [r8+64]
+vmovshdup ymm4,ymm14
+vmovshdup ymm5,ymm1
+vpblendd ymm14,ymm4,ymm2,0xAA
+vpblendd ymm1,ymm5,ymm3,0xAA
+vpmulld ymm4,ymm14,ymm15
+vpmulld ymm2,ymm1,ymm15
+vpsubd ymm5,ymm13,ymm4
+vpsubd ymm3,ymm0,ymm2
+vpsubd ymm14,ymm6,ymm5
+vpaddd ymm1,ymm6,ymm5
+vpsubd ymm13,ymm12,ymm3
+vpaddd ymm4,ymm12,ymm3
+vmovdqu YMMWORD PTR [rdx+0],ymm1
+vmovdqu YMMWORD PTR [rdx+32],ymm14
+vmovdqu YMMWORD PTR [rdx+64],ymm4
+vmovdqu YMMWORD PTR [rdx+96],ymm13
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_ntt_Sb1_z_57
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sb1_z_58:
+vmovdqu ymm0,YMMWORD PTR [rdx+96]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+32]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vpunpckhqdq ymm4,ymm1,ymm0
+vpunpckhqdq ymm12,ymm3,ymm2
+vpunpcklqdq ymm13,ymm1,ymm0
+vpunpcklqdq ymm14,ymm3,ymm2
+vmovshdup ymm1,ymm4
+vmovshdup ymm0,ymm12
+vpmuldq ymm3,ymm12,YMMWORD PTR [r8+32]
+vpmuldq ymm2,ymm4,YMMWORD PTR [r8+96]
+vpmuldq ymm1,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm0,ymm0,YMMWORD PTR [r8+32]
+vpmulld ymm12,ymm12,YMMWORD PTR [r8+0]
+vpmulld ymm4,ymm4,YMMWORD PTR [r8+64]
+vmovshdup ymm3,ymm3
+vmovshdup ymm2,ymm2
+vpblendd ymm2,ymm2,ymm1,0xAA
+vpblendd ymm1,ymm3,ymm0,0xAA
+vpmulld ymm3,ymm1,ymm15
+vpmulld ymm0,ymm2,ymm15
+vpsubd ymm1,ymm4,ymm0
+vpsubd ymm2,ymm12,ymm3
+vpaddd ymm4,ymm13,ymm1
+vpsubd ymm0,ymm14,ymm2
+vpsubd ymm12,ymm13,ymm1
+vpaddd ymm3,ymm14,ymm2
+vmovdqu YMMWORD PTR [rdx+96],ymm12
+vmovdqu YMMWORD PTR [rdx+64],ymm4
+vmovdqu YMMWORD PTR [rdx+0],ymm3
+vmovdqu YMMWORD PTR [rdx+32],ymm0
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_ntt_Sb1_z_58
+mov rdx,rdi
+mov eax,8388607
+vmovd xmm10,eax
+vpbroadcastd ymm10,xmm10
+mov eax,8
+.p2align 4
+mb_ntt_Sb1_z_59:
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+96]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vpsrldq ymm4,ymm3,4
+vpsrldq ymm5,ymm0,4
+vpslldq ymm6,ymm1,4
+vpslldq ymm7,ymm2,4
+vpblendd ymm8,ymm5,ymm2,0xAA
+vpblendd ymm9,ymm4,ymm1,0xAA
+vpblendd ymm12,ymm0,ymm7,0xAA
+vpblendd ymm13,ymm3,ymm6,0xAA
+vpmuldq ymm14,ymm9,YMMWORD PTR [r8+32]
+vmovshdup ymm5,ymm9
+vpmuldq ymm2,ymm8,YMMWORD PTR [r8+128]
+vmovshdup ymm4,ymm8
+vpmuldq ymm1,ymm4,YMMWORD PTR [r8+160]
+vpmuldq ymm0,ymm5,YMMWORD PTR [r8+64]
+vpmulld ymm7,ymm9,YMMWORD PTR [r8+0]
+vpmulld ymm3,ymm8,YMMWORD PTR [r8+96]
+vmovshdup ymm6,ymm2
+vmovshdup ymm4,ymm14
+vpblendd ymm5,ymm6,ymm1,0xAA
+vpblendd ymm9,ymm4,ymm0,0xAA
+vpmulld ymm8,ymm5,ymm15
+vpmulld ymm2,ymm9,ymm15
+vpsubd ymm14,ymm3,ymm8
+vpsubd ymm6,ymm7,ymm2
+vpaddd ymm1,ymm13,ymm6
+vpaddd ymm4,ymm12,ymm14
+vpsubd ymm0,ymm13,ymm6
+vpsubd ymm5,ymm12,ymm14
+vpaddd ymm9,ymm4,ymm11
+vpaddd ymm3,ymm5,ymm11
+vpaddd ymm8,ymm0,ymm11
+vpaddd ymm7,ymm1,ymm11
+vpsrld ymm2,ymm7,23
+vpsrld ymm13,ymm9,23
+vpsrld ymm6,ymm8,23
+vpsrld ymm12,ymm3,23
+vpmaddwd ymm14,ymm12,ymm15
+vpmaddwd ymm4,ymm13,ymm15
+vpand ymm5,ymm7,ymm10
+vpmaddwd ymm0,ymm2,ymm15
+vpmaddwd ymm1,ymm6,ymm15
+vpand ymm12,ymm3,ymm10
+vpand ymm13,ymm9,ymm10
+vpand ymm7,ymm8,ymm10
+vpsubd ymm2,ymm12,ymm14
+vpsubd ymm6,ymm13,ymm4
+vpsubd ymm3,ymm5,ymm0
+vpsubd ymm9,ymm7,ymm1
+vpsubd ymm8,ymm3,ymm15
+vpsubd ymm12,ymm2,ymm15
+vpsubd ymm14,ymm6,ymm15
+vpminud ymm13,ymm3,ymm8
+vpminud ymm4,ymm6,ymm14
+vpsubd ymm5,ymm9,ymm15
+vpminud ymm0,ymm2,ymm12
+vpminud ymm7,ymm9,ymm5
+vpunpckhdq ymm1,ymm4,ymm0
+vpunpckldq ymm3,ymm4,ymm0
+vpunpckldq ymm8,ymm13,ymm7
+vpunpckhdq ymm6,ymm13,ymm7
+vperm2i128 ymm14,ymm3,ymm1,0x20
+vperm2i128 ymm2,ymm3,ymm1,0x31
+vperm2i128 ymm12,ymm8,ymm6,0x31
+vperm2i128 ymm9,ymm8,ymm6,0x20
+vmovdqu YMMWORD PTR [rdx+64],ymm14
+vmovdqu YMMWORD PTR [rdx+96],ymm2
+vmovdqu YMMWORD PTR [rdx+0],ymm9
+vmovdqu YMMWORD PTR [rdx+32],ymm12
+add rdx,128
+add r8,192
+sub eax,1
+jne mb_ntt_Sb1_z_59
+vzeroupper
+ret
+.globl mb_ntt_Sb1_m
+.p2align 6
+mb_ntt_Sb1_m:
+lea r8,[rip+TB_mb_ntt_Sb1]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov eax,75423753
+vmovd xmm11,eax
+vpbroadcastd ymm11,xmm11
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_ntt_Sb1_m_53:
+vmovdqu ymm0,YMMWORD PTR [rdx+768]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vpmuldq ymm4,ymm0,ymm6
+vmovshdup ymm12,ymm0
+vpmulld ymm13,ymm0,ymm5
+vmovshdup ymm14,ymm2
+vpmuldq ymm0,ymm12,ymm6
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm14,ymm14,ymm6
+vpmulld ymm2,ymm2,ymm5
+vmovshdup ymm4,ymm4
+vpblendd ymm4,ymm4,ymm0,0xAA
+vmovshdup ymm0,ymm12
+vpmulld ymm12,ymm4,ymm15
+vpblendd ymm4,ymm0,ymm14,0xAA
+vpmulld ymm0,ymm4,ymm15
+vpsubd ymm14,ymm13,ymm12
+vpsubd ymm4,ymm1,ymm14
+vpaddd ymm13,ymm1,ymm14
+vpsubd ymm12,ymm2,ymm0
+vmovshdup ymm1,ymm4
+vpmuldq ymm14,ymm13,ymm8
+vpmuldq ymm2,ymm4,ymm10
+vmovshdup ymm0,ymm13
+vpmuldq ymm1,ymm1,ymm10
+vpmuldq ymm0,ymm0,ymm8
+vpmulld ymm4,ymm4,ymm9
+vpmulld ymm13,ymm13,ymm7
+vmovshdup ymm2,ymm2
+vmovshdup ymm14,ymm14
+vpblendd ymm2,ymm2,ymm1,0xAA
+vpblendd ymm1,ymm14,ymm0,0xAA
+vpsubd ymm14,ymm3,ymm12
+vpaddd ymm0,ymm3,ymm12
+vpmulld ymm3,ymm2,ymm15
+vpmulld ymm12,ymm1,ymm15
+vpsubd ymm2,ymm4,ymm3
+vpsubd ymm1,ymm13,ymm12
+vpaddd ymm4,ymm0,ymm1
+vpsubd ymm3,ymm14,ymm2
+vpsubd ymm13,ymm0,ymm1
+vpaddd ymm12,ymm14,ymm2
+vmovdqu YMMWORD PTR [rdx+512],ymm12
+vmovdqu YMMWORD PTR [rdx+768],ymm3
+vmovdqu YMMWORD PTR [rdx+0],ymm4
+vmovdqu YMMWORD PTR [rdx+256],ymm13
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sb1_m_53
+add r8,192
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_ntt_Sb1_m_55:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_ntt_Sb1_m_54:
+vmovdqu ymm0,YMMWORD PTR [rdx+192]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vpmuldq ymm4,ymm0,ymm6
+vmovshdup ymm12,ymm0
+vpmulld ymm13,ymm0,ymm5
+vmovshdup ymm14,ymm2
+vpmuldq ymm0,ymm12,ymm6
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm14,ymm14,ymm6
+vpmulld ymm2,ymm2,ymm5
+vmovshdup ymm4,ymm4
+vpblendd ymm4,ymm4,ymm0,0xAA
+vmovshdup ymm0,ymm12
+vpmulld ymm12,ymm4,ymm15
+vpblendd ymm4,ymm0,ymm14,0xAA
+vpmulld ymm0,ymm4,ymm15
+vpsubd ymm14,ymm13,ymm12
+vpsubd ymm4,ymm1,ymm14
+vpaddd ymm13,ymm1,ymm14
+vpsubd ymm12,ymm2,ymm0
+vmovshdup ymm1,ymm4
+vpmuldq ymm14,ymm13,ymm8
+vpmuldq ymm2,ymm4,ymm10
+vmovshdup ymm0,ymm13
+vpmuldq ymm1,ymm1,ymm10
+vpmuldq ymm0,ymm0,ymm8
+vpmulld ymm4,ymm4,ymm9
+vpmulld ymm13,ymm13,ymm7
+vmovshdup ymm2,ymm2
+vmovshdup ymm14,ymm14
+vpblendd ymm2,ymm2,ymm1,0xAA
+vpblendd ymm1,ymm14,ymm0,0xAA
+vpsubd ymm14,ymm3,ymm12
+vpaddd ymm0,ymm3,ymm12
+vpmulld ymm3,ymm2,ymm15
+vpmulld ymm12,ymm1,ymm15
+vpsubd ymm2,ymm4,ymm3
+vpsubd ymm1,ymm13,ymm12
+vpaddd ymm4,ymm0,ymm1
+vpsubd ymm3,ymm14,ymm2
+vpsubd ymm13,ymm0,ymm1
+vpaddd ymm12,ymm14,ymm2
+vmovdqu YMMWORD PTR [rdx+128],ymm12
+vmovdqu YMMWORD PTR [rdx+192],ymm3
+vmovdqu YMMWORD PTR [rdx+0],ymm4
+vmovdqu YMMWORD PTR [rdx+64],ymm13
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sb1_m_54
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_ntt_Sb1_m_55
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sb1_m_56:
+vmovdqu ymm0,YMMWORD PTR [rdx+32]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vpmuldq ymm4,ymm1,YMMWORD PTR [r8+96]
+vmovshdup ymm12,ymm0
+vpmuldq ymm13,ymm0,YMMWORD PTR [r8+32]
+vmovshdup ymm14,ymm1
+vpmuldq ymm14,ymm14,YMMWORD PTR [r8+96]
+vpmuldq ymm12,ymm12,YMMWORD PTR [r8+32]
+vpmulld ymm0,ymm0,YMMWORD PTR [r8+0]
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+64]
+vmovshdup ymm13,ymm13
+vmovshdup ymm4,ymm4
+vpblendd ymm13,ymm13,ymm12,0xAA
+vpblendd ymm12,ymm4,ymm14,0xAA
+vpmulld ymm4,ymm12,ymm15
+vpmulld ymm14,ymm13,ymm15
+vpsubd ymm12,ymm1,ymm4
+vpsubd ymm13,ymm0,ymm14
+vpsubd ymm1,ymm3,ymm13
+vpaddd ymm4,ymm3,ymm13
+vpaddd ymm0,ymm2,ymm12
+vpsubd ymm14,ymm2,ymm12
+vmovdqu YMMWORD PTR [rdx+0],ymm4
+vmovdqu YMMWORD PTR [rdx+96],ymm14
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm1
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_ntt_Sb1_m_56
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sb1_m_57:
+vmovdqu ymm0,YMMWORD PTR [rdx+96]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+32]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vperm2i128 ymm4,ymm1,ymm0,0x31
+vperm2i128 ymm5,ymm3,ymm2,0x31
+vperm2i128 ymm6,ymm1,ymm0,0x20
+vperm2i128 ymm12,ymm3,ymm2,0x20
+vmovshdup ymm13,ymm4
+vmovshdup ymm14,ymm5
+vpmuldq ymm1,ymm5,YMMWORD PTR [r8+32]
+vpmuldq ymm0,ymm4,YMMWORD PTR [r8+96]
+vpmuldq ymm3,ymm13,YMMWORD PTR [r8+96]
+vpmuldq ymm2,ymm14,YMMWORD PTR [r8+32]
+vpmulld ymm13,ymm5,YMMWORD PTR [r8+0]
+vpmulld ymm14,ymm4,YMMWORD PTR [r8+64]
+vmovshdup ymm5,ymm1
+vmovshdup ymm4,ymm0
+vpblendd ymm1,ymm4,ymm3,0xAA
+vpblendd ymm0,ymm5,ymm2,0xAA
+vpmulld ymm4,ymm0,ymm15
+vpmulld ymm3,ymm1,ymm15
+vpsubd ymm5,ymm14,ymm3
+vpsubd ymm2,ymm13,ymm4
+vpaddd ymm0,ymm6,ymm5
+vpsubd ymm1,ymm12,ymm2
+vpsubd ymm14,ymm6,ymm5
+vpaddd ymm3,ymm12,ymm2
+vmovdqu YMMWORD PTR [rdx+96],ymm14
+vmovdqu YMMWORD PTR [rdx+64],ymm0
+vmovdqu YMMWORD PTR [rdx+0],ymm3
+vmovdqu YMMWORD PTR [rdx+32],ymm1
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_ntt_Sb1_m_57
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sb1_m_58:
+vmovdqu ymm0,YMMWORD PTR [rdx+96]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+32]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vpunpckhqdq ymm4,ymm1,ymm0
+vpunpckhqdq ymm12,ymm3,ymm2
+vpunpcklqdq ymm13,ymm1,ymm0
+vpunpcklqdq ymm14,ymm3,ymm2
+vmovshdup ymm1,ymm4
+vmovshdup ymm0,ymm12
+vpmuldq ymm3,ymm12,YMMWORD PTR [r8+32]
+vpmuldq ymm2,ymm4,YMMWORD PTR [r8+96]
+vpmuldq ymm1,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm0,ymm0,YMMWORD PTR [r8+32]
+vpmulld ymm12,ymm12,YMMWORD PTR [r8+0]
+vpmulld ymm4,ymm4,YMMWORD PTR [r8+64]
+vmovshdup ymm3,ymm3
+vmovshdup ymm2,ymm2
+vpblendd ymm2,ymm2,ymm1,0xAA
+vpblendd ymm1,ymm3,ymm0,0xAA
+vpmulld ymm3,ymm1,ymm15
+vpmulld ymm0,ymm2,ymm15
+vpsubd ymm1,ymm4,ymm0
+vpsubd ymm2,ymm12,ymm3
+vpaddd ymm4,ymm13,ymm1
+vpsubd ymm0,ymm14,ymm2
+vpsubd ymm12,ymm13,ymm1
+vpaddd ymm3,ymm14,ymm2
+vmovdqu YMMWORD PTR [rdx+96],ymm12
+vmovdqu YMMWORD PTR [rdx+64],ymm4
+vmovdqu YMMWORD PTR [rdx+0],ymm3
+vmovdqu YMMWORD PTR [rdx+32],ymm0
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_ntt_Sb1_m_58
+mov rdx,rdi
+mov eax,8388607
+vmovd xmm10,eax
+vpbroadcastd ymm10,xmm10
+mov eax,8
+.p2align 4
+mb_ntt_Sb1_m_59:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+32]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpsrldq ymm4,ymm0,4
+vpsrldq ymm5,ymm1,4
+vpslldq ymm6,ymm2,4
+vpslldq ymm7,ymm3,4
+vpblendd ymm8,ymm4,ymm2,0xAA
+vpblendd ymm9,ymm5,ymm3,0xAA
+vpblendd ymm12,ymm0,ymm6,0xAA
+vpblendd ymm13,ymm1,ymm7,0xAA
+vmovshdup ymm14,ymm8
+vpmuldq ymm4,ymm8,YMMWORD PTR [r8+32]
+vmovshdup ymm2,ymm9
+vpmuldq ymm5,ymm9,YMMWORD PTR [r8+128]
+vpmuldq ymm3,ymm14,YMMWORD PTR [r8+64]
+vpmuldq ymm0,ymm2,YMMWORD PTR [r8+160]
+vpmulld ymm6,ymm8,YMMWORD PTR [r8+0]
+vpmulld ymm1,ymm9,YMMWORD PTR [r8+96]
+vmovshdup ymm7,ymm4
+vmovshdup ymm14,ymm5
+vpblendd ymm2,ymm7,ymm3,0xAA
+vpblendd ymm8,ymm14,ymm0,0xAA
+vpmulld ymm9,ymm2,ymm15
+vpmulld ymm4,ymm8,ymm15
+vpsubd ymm5,ymm6,ymm9
+vpsubd ymm7,ymm1,ymm4
+vpsubd ymm3,ymm12,ymm5
+vpaddd ymm14,ymm12,ymm5
+vpsubd ymm0,ymm13,ymm7
+vpaddd ymm2,ymm13,ymm7
+vpaddd ymm8,ymm14,ymm11
+vpaddd ymm6,ymm3,ymm11
+vpaddd ymm9,ymm2,ymm11
+vpaddd ymm1,ymm0,ymm11
+vpsrld ymm4,ymm8,23
+vpsrld ymm12,ymm6,23
+vpsrld ymm5,ymm9,23
+vpsrld ymm13,ymm1,23
+vpmaddwd ymm7,ymm4,ymm15
+vpmaddwd ymm14,ymm12,ymm15
+vpmaddwd ymm3,ymm5,ymm15
+vpmaddwd ymm2,ymm13,ymm15
+vpand ymm0,ymm8,ymm10
+vpand ymm4,ymm6,ymm10
+vpand ymm12,ymm9,ymm10
+vpand ymm5,ymm1,ymm10
+vpsubd ymm13,ymm0,ymm7
+vpsubd ymm8,ymm4,ymm14
+vpsubd ymm6,ymm12,ymm3
+vpsubd ymm9,ymm5,ymm2
+vpsubd ymm1,ymm13,ymm15
+vpsubd ymm0,ymm8,ymm15
+vpsubd ymm7,ymm6,ymm15
+vpsubd ymm4,ymm9,ymm15
+vpminud ymm14,ymm13,ymm1
+vpminud ymm12,ymm8,ymm0
+vpminud ymm3,ymm6,ymm7
+vpminud ymm5,ymm9,ymm4
+vpunpckldq ymm2,ymm14,ymm12
+vpunpckhdq ymm13,ymm14,ymm12
+vpunpckldq ymm1,ymm3,ymm5
+vpunpckhdq ymm8,ymm3,ymm5
+vperm2i128 ymm0,ymm2,ymm13,0x20
+vperm2i128 ymm6,ymm2,ymm13,0x31
+vperm2i128 ymm7,ymm1,ymm8,0x20
+vperm2i128 ymm9,ymm1,ymm8,0x31
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm6
+vmovdqu YMMWORD PTR [rdx+64],ymm7
+vmovdqu YMMWORD PTR [rdx+96],ymm9
+add rdx,128
+add r8,192
+sub eax,1
+jne mb_ntt_Sb1_m_59
+vzeroupper
+ret
+.globl mb_ntt_Sc1_z
+.p2align 6
+mb_ntt_Sc1_z:
+lea r8,[rip+TB_mb_ntt_Sc1]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov eax,75423753
+vmovd xmm11,eax
+vpbroadcastd ymm11,xmm11
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_ntt_Sc1_z_60:
+vmovdqu ymm0,YMMWORD PTR [rdx+768]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vmovshdup ymm4,ymm0
+vpmuldq ymm12,ymm0,ymm6
+vpmulld ymm13,ymm0,ymm5
+vmovshdup ymm14,ymm2
+vpmuldq ymm0,ymm4,ymm6
+vpmuldq ymm4,ymm2,ymm6
+vpmuldq ymm14,ymm14,ymm6
+vpmulld ymm2,ymm2,ymm5
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm0,0xAA
+vmovshdup ymm0,ymm4
+vpmulld ymm4,ymm12,ymm15
+vpblendd ymm12,ymm0,ymm14,0xAA
+vpmulld ymm0,ymm12,ymm15
+vpsubd ymm14,ymm13,ymm4
+vpsubd ymm12,ymm1,ymm14
+vpaddd ymm13,ymm1,ymm14
+vpsubd ymm4,ymm2,ymm0
+vmovshdup ymm1,ymm13
+vpmuldq ymm14,ymm13,ymm8
+vmovshdup ymm2,ymm12
+vpmuldq ymm0,ymm12,ymm10
+vpmuldq ymm1,ymm1,ymm8
+vpmuldq ymm2,ymm2,ymm10
+vpmulld ymm13,ymm13,ymm7
+vpmulld ymm12,ymm12,ymm9
+vmovshdup ymm14,ymm14
+vmovshdup ymm0,ymm0
+vpblendd ymm14,ymm14,ymm1,0xAA
+vpblendd ymm1,ymm0,ymm2,0xAA
+vpsubd ymm0,ymm3,ymm4
+vpaddd ymm2,ymm3,ymm4
+vpmulld ymm3,ymm14,ymm15
+vpmulld ymm4,ymm1,ymm15
+vpsubd ymm14,ymm13,ymm3
+vpsubd ymm1,ymm12,ymm4
+vpsubd ymm13,ymm2,ymm14
+vpaddd ymm3,ymm2,ymm14
+vpsubd ymm12,ymm0,ymm1
+vpaddd ymm4,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm3
+vmovdqu YMMWORD PTR [rdx+256],ymm13
+vmovdqu YMMWORD PTR [rdx+512],ymm4
+vmovdqu YMMWORD PTR [rdx+768],ymm12
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sc1_z_60
+add r8,192
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_ntt_Sc1_z_62:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_ntt_Sc1_z_61:
+vmovdqu ymm0,YMMWORD PTR [rdx+192]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vmovshdup ymm4,ymm0
+vpmuldq ymm12,ymm0,ymm6
+vpmulld ymm13,ymm0,ymm5
+vmovshdup ymm14,ymm2
+vpmuldq ymm0,ymm4,ymm6
+vpmuldq ymm4,ymm2,ymm6
+vpmuldq ymm14,ymm14,ymm6
+vpmulld ymm2,ymm2,ymm5
+vmovshdup ymm12,ymm12
+vpblendd ymm12,ymm12,ymm0,0xAA
+vmovshdup ymm0,ymm4
+vpmulld ymm4,ymm12,ymm15
+vpblendd ymm12,ymm0,ymm14,0xAA
+vpmulld ymm0,ymm12,ymm15
+vpsubd ymm14,ymm13,ymm4
+vpsubd ymm12,ymm1,ymm14
+vpaddd ymm13,ymm1,ymm14
+vpsubd ymm4,ymm2,ymm0
+vmovshdup ymm1,ymm13
+vpmuldq ymm14,ymm13,ymm8
+vmovshdup ymm2,ymm12
+vpmuldq ymm0,ymm12,ymm10
+vpmuldq ymm1,ymm1,ymm8
+vpmuldq ymm2,ymm2,ymm10
+vpmulld ymm13,ymm13,ymm7
+vpmulld ymm12,ymm12,ymm9
+vmovshdup ymm14,ymm14
+vmovshdup ymm0,ymm0
+vpblendd ymm14,ymm14,ymm1,0xAA
+vpblendd ymm1,ymm0,ymm2,0xAA
+vpsubd ymm0,ymm3,ymm4
+vpaddd ymm2,ymm3,ymm4
+vpmulld ymm3,ymm14,ymm15
+vpmulld ymm4,ymm1,ymm15
+vpsubd ymm14,ymm13,ymm3
+vpsubd ymm1,ymm12,ymm4
+vpsubd ymm13,ymm2,ymm14
+vpaddd ymm3,ymm2,ymm14
+vpsubd ymm12,ymm0,ymm1
+vpaddd ymm4,ymm0,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm3
+vmovdqu YMMWORD PTR [rdx+64],ymm13
+vmovdqu YMMWORD PTR [rdx+128],ymm4
+vmovdqu YMMWORD PTR [rdx+192],ymm12
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sc1_z_61
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_ntt_Sc1_z_62
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sc1_z_63:
+vmovdqu ymm0,YMMWORD PTR [rdx+32]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vmovdqu ymm2,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+64]
+vmovshdup ymm4,ymm0
+vpmuldq ymm12,ymm0,YMMWORD PTR [r8+32]
+vmovshdup ymm13,ymm1
+vpmuldq ymm14,ymm1,YMMWORD PTR [r8+160]
+vpmuldq ymm4,ymm4,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+160]
+vpmulld ymm0,ymm0,YMMWORD PTR [r8+0]
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+128]
+vmovshdup ymm12,ymm12
+vmovshdup ymm14,ymm14
+vpblendd ymm12,ymm12,ymm4,0xAA
+vpblendd ymm4,ymm14,ymm13,0xAA
+vpmulld ymm14,ymm12,ymm15
+vpmulld ymm13,ymm4,ymm15
+vpsubd ymm12,ymm0,ymm14
+vpsubd ymm4,ymm1,ymm13
+vpsubd ymm0,ymm2,ymm12
+vpaddd ymm14,ymm2,ymm12
+vpsubd ymm1,ymm3,ymm4
+vpaddd ymm13,ymm3,ymm4
+vperm2i128 ymm2,ymm14,ymm0,0x31
+vperm2i128 ymm12,ymm13,ymm1,0x31
+vperm2i128 ymm3,ymm14,ymm0,0x20
+vperm2i128 ymm4,ymm13,ymm1,0x20
+vmovshdup ymm14,ymm2
+vpmuldq ymm0,ymm2,YMMWORD PTR [r8+96]
+vmovshdup ymm13,ymm12
+vpmuldq ymm1,ymm12,YMMWORD PTR [r8+224]
+vpmuldq ymm14,ymm14,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+224]
+vpmulld ymm2,ymm2,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,YMMWORD PTR [r8+192]
+vmovshdup ymm0,ymm0
+vmovshdup ymm1,ymm1
+vpblendd ymm0,ymm0,ymm14,0xAA
+vpblendd ymm14,ymm1,ymm13,0xAA
+vpmulld ymm1,ymm0,ymm15
+vpmulld ymm13,ymm14,ymm15
+vpsubd ymm0,ymm2,ymm1
+vpsubd ymm14,ymm12,ymm13
+vpsubd ymm2,ymm3,ymm0
+vpaddd ymm1,ymm3,ymm0
+vpsubd ymm12,ymm4,ymm14
+vpaddd ymm13,ymm4,ymm14
+vmovdqu YMMWORD PTR [rdx+0],ymm1
+vmovdqu YMMWORD PTR [rdx+32],ymm2
+vmovdqu YMMWORD PTR [rdx+64],ymm13
+vmovdqu YMMWORD PTR [rdx+96],ymm12
+add rdx,128
+add r8,256
+sub eax,1
+jne mb_ntt_Sc1_z_63
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sc1_z_64:
+vmovdqu ymm0,YMMWORD PTR [rdx+96]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+32]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vpunpckhqdq ymm4,ymm1,ymm0
+vpunpckhqdq ymm12,ymm3,ymm2
+vpunpcklqdq ymm13,ymm1,ymm0
+vpunpcklqdq ymm14,ymm3,ymm2
+vmovshdup ymm1,ymm4
+vmovshdup ymm0,ymm12
+vpmuldq ymm3,ymm12,YMMWORD PTR [r8+32]
+vpmuldq ymm2,ymm4,YMMWORD PTR [r8+96]
+vpmuldq ymm1,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm0,ymm0,YMMWORD PTR [r8+32]
+vpmulld ymm12,ymm12,YMMWORD PTR [r8+0]
+vpmulld ymm4,ymm4,YMMWORD PTR [r8+64]
+vmovshdup ymm3,ymm3
+vmovshdup ymm2,ymm2
+vpblendd ymm2,ymm2,ymm1,0xAA
+vpblendd ymm1,ymm3,ymm0,0xAA
+vpmulld ymm3,ymm1,ymm15
+vpmulld ymm0,ymm2,ymm15
+vpsubd ymm1,ymm4,ymm0
+vpsubd ymm2,ymm12,ymm3
+vpaddd ymm4,ymm13,ymm1
+vpsubd ymm0,ymm14,ymm2
+vpsubd ymm12,ymm13,ymm1
+vpaddd ymm3,ymm14,ymm2
+vmovdqu YMMWORD PTR [rdx+96],ymm12
+vmovdqu YMMWORD PTR [rdx+64],ymm4
+vmovdqu YMMWORD PTR [rdx+0],ymm3
+vmovdqu YMMWORD PTR [rdx+32],ymm0
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_ntt_Sc1_z_64
+mov rdx,rdi
+mov eax,8388607
+vmovd xmm10,eax
+vpbroadcastd ymm10,xmm10
+mov eax,8
+.p2align 4
+mb_ntt_Sc1_z_65:
+vmovdqu ymm0,YMMWORD PTR [rdx+64]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+96]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vpsrldq ymm4,ymm3,4
+vpsrldq ymm5,ymm0,4
+vpslldq ymm6,ymm1,4
+vpslldq ymm7,ymm2,4
+vpblendd ymm8,ymm5,ymm2,0xAA
+vpblendd ymm9,ymm4,ymm1,0xAA
+vpblendd ymm12,ymm0,ymm7,0xAA
+vpblendd ymm13,ymm3,ymm6,0xAA
+vpmuldq ymm14,ymm9,YMMWORD PTR [r8+32]
+vmovshdup ymm5,ymm9
+vpmuldq ymm2,ymm8,YMMWORD PTR [r8+128]
+vmovshdup ymm4,ymm8
+vpmuldq ymm1,ymm4,YMMWORD PTR [r8+160]
+vpmuldq ymm0,ymm5,YMMWORD PTR [r8+64]
+vpmulld ymm7,ymm9,YMMWORD PTR [r8+0]
+vpmulld ymm3,ymm8,YMMWORD PTR [r8+96]
+vmovshdup ymm6,ymm2
+vmovshdup ymm4,ymm14
+vpblendd ymm5,ymm6,ymm1,0xAA
+vpblendd ymm9,ymm4,ymm0,0xAA
+vpmulld ymm8,ymm5,ymm15
+vpmulld ymm2,ymm9,ymm15
+vpsubd ymm14,ymm3,ymm8
+vpsubd ymm6,ymm7,ymm2
+vpaddd ymm1,ymm13,ymm6
+vpaddd ymm4,ymm12,ymm14
+vpsubd ymm0,ymm13,ymm6
+vpsubd ymm5,ymm12,ymm14
+vpaddd ymm9,ymm4,ymm11
+vpaddd ymm3,ymm5,ymm11
+vpaddd ymm8,ymm0,ymm11
+vpaddd ymm7,ymm1,ymm11
+vpsrld ymm2,ymm7,23
+vpsrld ymm13,ymm9,23
+vpsrld ymm6,ymm8,23
+vpsrld ymm12,ymm3,23
+vpmaddwd ymm14,ymm12,ymm15
+vpmaddwd ymm4,ymm13,ymm15
+vpand ymm5,ymm7,ymm10
+vpmaddwd ymm0,ymm2,ymm15
+vpmaddwd ymm1,ymm6,ymm15
+vpand ymm12,ymm3,ymm10
+vpand ymm13,ymm9,ymm10
+vpand ymm7,ymm8,ymm10
+vpsubd ymm2,ymm12,ymm14
+vpsubd ymm6,ymm13,ymm4
+vpsubd ymm3,ymm5,ymm0
+vpsubd ymm9,ymm7,ymm1
+vpsubd ymm8,ymm3,ymm15
+vpsubd ymm12,ymm2,ymm15
+vpsubd ymm14,ymm6,ymm15
+vpminud ymm13,ymm3,ymm8
+vpminud ymm4,ymm6,ymm14
+vpsubd ymm5,ymm9,ymm15
+vpminud ymm0,ymm2,ymm12
+vpminud ymm7,ymm9,ymm5
+vpunpckhdq ymm1,ymm4,ymm0
+vpunpckldq ymm3,ymm4,ymm0
+vpunpckldq ymm8,ymm13,ymm7
+vpunpckhdq ymm6,ymm13,ymm7
+vperm2i128 ymm14,ymm3,ymm1,0x20
+vperm2i128 ymm2,ymm3,ymm1,0x31
+vperm2i128 ymm12,ymm8,ymm6,0x31
+vperm2i128 ymm9,ymm8,ymm6,0x20
+vmovdqu YMMWORD PTR [rdx+64],ymm14
+vmovdqu YMMWORD PTR [rdx+96],ymm2
+vmovdqu YMMWORD PTR [rdx+0],ymm9
+vmovdqu YMMWORD PTR [rdx+32],ymm12
+add rdx,128
+add r8,192
+sub eax,1
+jne mb_ntt_Sc1_z_65
+vzeroupper
+ret
+.globl mb_ntt_Sc1_m
+.p2align 6
+mb_ntt_Sc1_m:
+lea r8,[rip+TB_mb_ntt_Sc1]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov eax,75423753
+vmovd xmm11,eax
+vpbroadcastd ymm11,xmm11
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_ntt_Sc1_m_60:
+vmovdqu ymm0,YMMWORD PTR [rdx+768]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vpmuldq ymm4,ymm0,ymm6
+vmovshdup ymm12,ymm0
+vpmulld ymm13,ymm0,ymm5
+vmovshdup ymm14,ymm2
+vpmuldq ymm0,ymm12,ymm6
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm14,ymm14,ymm6
+vpmulld ymm2,ymm2,ymm5
+vmovshdup ymm4,ymm4
+vpblendd ymm4,ymm4,ymm0,0xAA
+vmovshdup ymm0,ymm12
+vpmulld ymm12,ymm4,ymm15
+vpblendd ymm4,ymm0,ymm14,0xAA
+vpmulld ymm0,ymm4,ymm15
+vpsubd ymm14,ymm13,ymm12
+vpsubd ymm4,ymm1,ymm14
+vpaddd ymm13,ymm1,ymm14
+vpsubd ymm12,ymm2,ymm0
+vmovshdup ymm1,ymm4
+vpmuldq ymm14,ymm13,ymm8
+vpmuldq ymm2,ymm4,ymm10
+vmovshdup ymm0,ymm13
+vpmuldq ymm1,ymm1,ymm10
+vpmuldq ymm0,ymm0,ymm8
+vpmulld ymm4,ymm4,ymm9
+vpmulld ymm13,ymm13,ymm7
+vmovshdup ymm2,ymm2
+vmovshdup ymm14,ymm14
+vpblendd ymm2,ymm2,ymm1,0xAA
+vpblendd ymm1,ymm14,ymm0,0xAA
+vpsubd ymm14,ymm3,ymm12
+vpaddd ymm0,ymm3,ymm12
+vpmulld ymm3,ymm2,ymm15
+vpmulld ymm12,ymm1,ymm15
+vpsubd ymm2,ymm4,ymm3
+vpsubd ymm1,ymm13,ymm12
+vpaddd ymm4,ymm0,ymm1
+vpsubd ymm3,ymm14,ymm2
+vpsubd ymm13,ymm0,ymm1
+vpaddd ymm12,ymm14,ymm2
+vmovdqu YMMWORD PTR [rdx+512],ymm12
+vmovdqu YMMWORD PTR [rdx+768],ymm3
+vmovdqu YMMWORD PTR [rdx+0],ymm4
+vmovdqu YMMWORD PTR [rdx+256],ymm13
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sc1_m_60
+add r8,192
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_ntt_Sc1_m_62:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_ntt_Sc1_m_61:
+vmovdqu ymm0,YMMWORD PTR [rdx+192]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vpmuldq ymm4,ymm0,ymm6
+vmovshdup ymm12,ymm0
+vpmulld ymm13,ymm0,ymm5
+vmovshdup ymm14,ymm2
+vpmuldq ymm0,ymm12,ymm6
+vpmuldq ymm12,ymm2,ymm6
+vpmuldq ymm14,ymm14,ymm6
+vpmulld ymm2,ymm2,ymm5
+vmovshdup ymm4,ymm4
+vpblendd ymm4,ymm4,ymm0,0xAA
+vmovshdup ymm0,ymm12
+vpmulld ymm12,ymm4,ymm15
+vpblendd ymm4,ymm0,ymm14,0xAA
+vpmulld ymm0,ymm4,ymm15
+vpsubd ymm14,ymm13,ymm12
+vpsubd ymm4,ymm1,ymm14
+vpaddd ymm13,ymm1,ymm14
+vpsubd ymm12,ymm2,ymm0
+vmovshdup ymm1,ymm4
+vpmuldq ymm14,ymm13,ymm8
+vpmuldq ymm2,ymm4,ymm10
+vmovshdup ymm0,ymm13
+vpmuldq ymm1,ymm1,ymm10
+vpmuldq ymm0,ymm0,ymm8
+vpmulld ymm4,ymm4,ymm9
+vpmulld ymm13,ymm13,ymm7
+vmovshdup ymm2,ymm2
+vmovshdup ymm14,ymm14
+vpblendd ymm2,ymm2,ymm1,0xAA
+vpblendd ymm1,ymm14,ymm0,0xAA
+vpsubd ymm14,ymm3,ymm12
+vpaddd ymm0,ymm3,ymm12
+vpmulld ymm3,ymm2,ymm15
+vpmulld ymm12,ymm1,ymm15
+vpsubd ymm2,ymm4,ymm3
+vpsubd ymm1,ymm13,ymm12
+vpaddd ymm4,ymm0,ymm1
+vpsubd ymm3,ymm14,ymm2
+vpsubd ymm13,ymm0,ymm1
+vpaddd ymm12,ymm14,ymm2
+vmovdqu YMMWORD PTR [rdx+128],ymm12
+vmovdqu YMMWORD PTR [rdx+192],ymm3
+vmovdqu YMMWORD PTR [rdx+0],ymm4
+vmovdqu YMMWORD PTR [rdx+64],ymm13
+add rdx,32
+sub ecx,1
+jne mb_ntt_Sc1_m_61
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_ntt_Sc1_m_62
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sc1_m_63:
+vmovdqu ymm0,YMMWORD PTR [rdx+32]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vmovdqu ymm2,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+64]
+vmovshdup ymm4,ymm0
+vpmuldq ymm12,ymm0,YMMWORD PTR [r8+32]
+vmovshdup ymm13,ymm1
+vpmuldq ymm14,ymm1,YMMWORD PTR [r8+160]
+vpmuldq ymm4,ymm4,YMMWORD PTR [r8+32]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+160]
+vpmulld ymm0,ymm0,YMMWORD PTR [r8+0]
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+128]
+vmovshdup ymm12,ymm12
+vmovshdup ymm14,ymm14
+vpblendd ymm12,ymm12,ymm4,0xAA
+vpblendd ymm4,ymm14,ymm13,0xAA
+vpmulld ymm14,ymm12,ymm15
+vpmulld ymm13,ymm4,ymm15
+vpsubd ymm12,ymm0,ymm14
+vpsubd ymm4,ymm1,ymm13
+vpsubd ymm0,ymm2,ymm12
+vpaddd ymm14,ymm2,ymm12
+vpsubd ymm1,ymm3,ymm4
+vpaddd ymm13,ymm3,ymm4
+vperm2i128 ymm2,ymm14,ymm0,0x31
+vperm2i128 ymm12,ymm13,ymm1,0x31
+vperm2i128 ymm3,ymm14,ymm0,0x20
+vperm2i128 ymm4,ymm13,ymm1,0x20
+vmovshdup ymm14,ymm2
+vpmuldq ymm0,ymm2,YMMWORD PTR [r8+96]
+vmovshdup ymm13,ymm12
+vpmuldq ymm1,ymm12,YMMWORD PTR [r8+224]
+vpmuldq ymm14,ymm14,YMMWORD PTR [r8+96]
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+224]
+vpmulld ymm2,ymm2,YMMWORD PTR [r8+64]
+vpmulld ymm12,ymm12,YMMWORD PTR [r8+192]
+vmovshdup ymm0,ymm0
+vmovshdup ymm1,ymm1
+vpblendd ymm0,ymm0,ymm14,0xAA
+vpblendd ymm14,ymm1,ymm13,0xAA
+vpmulld ymm1,ymm0,ymm15
+vpmulld ymm13,ymm14,ymm15
+vpsubd ymm0,ymm2,ymm1
+vpsubd ymm14,ymm12,ymm13
+vpsubd ymm2,ymm3,ymm0
+vpaddd ymm1,ymm3,ymm0
+vpsubd ymm12,ymm4,ymm14
+vpaddd ymm13,ymm4,ymm14
+vmovdqu YMMWORD PTR [rdx+0],ymm1
+vmovdqu YMMWORD PTR [rdx+32],ymm2
+vmovdqu YMMWORD PTR [rdx+64],ymm13
+vmovdqu YMMWORD PTR [rdx+96],ymm12
+add rdx,128
+add r8,256
+sub eax,1
+jne mb_ntt_Sc1_m_63
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_ntt_Sc1_m_64:
+vmovdqu ymm0,YMMWORD PTR [rdx+96]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+32]
+vmovdqu ymm3,YMMWORD PTR [rdx+0]
+vpunpckhqdq ymm4,ymm1,ymm0
+vpunpckhqdq ymm12,ymm3,ymm2
+vpunpcklqdq ymm13,ymm1,ymm0
+vpunpcklqdq ymm14,ymm3,ymm2
+vmovshdup ymm1,ymm4
+vmovshdup ymm0,ymm12
+vpmuldq ymm3,ymm12,YMMWORD PTR [r8+32]
+vpmuldq ymm2,ymm4,YMMWORD PTR [r8+96]
+vpmuldq ymm1,ymm1,YMMWORD PTR [r8+96]
+vpmuldq ymm0,ymm0,YMMWORD PTR [r8+32]
+vpmulld ymm12,ymm12,YMMWORD PTR [r8+0]
+vpmulld ymm4,ymm4,YMMWORD PTR [r8+64]
+vmovshdup ymm3,ymm3
+vmovshdup ymm2,ymm2
+vpblendd ymm2,ymm2,ymm1,0xAA
+vpblendd ymm1,ymm3,ymm0,0xAA
+vpmulld ymm3,ymm1,ymm15
+vpmulld ymm0,ymm2,ymm15
+vpsubd ymm1,ymm4,ymm0
+vpsubd ymm2,ymm12,ymm3
+vpaddd ymm4,ymm13,ymm1
+vpsubd ymm0,ymm14,ymm2
+vpsubd ymm12,ymm13,ymm1
+vpaddd ymm3,ymm14,ymm2
+vmovdqu YMMWORD PTR [rdx+96],ymm12
+vmovdqu YMMWORD PTR [rdx+64],ymm4
+vmovdqu YMMWORD PTR [rdx+0],ymm3
+vmovdqu YMMWORD PTR [rdx+32],ymm0
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_ntt_Sc1_m_64
+mov rdx,rdi
+mov eax,8388607
+vmovd xmm10,eax
+vpbroadcastd ymm10,xmm10
+mov eax,8
+.p2align 4
+mb_ntt_Sc1_m_65:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+32]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpsrldq ymm4,ymm0,4
+vpsrldq ymm5,ymm1,4
+vpslldq ymm6,ymm2,4
+vpslldq ymm7,ymm3,4
+vpblendd ymm8,ymm4,ymm2,0xAA
+vpblendd ymm9,ymm5,ymm3,0xAA
+vpblendd ymm12,ymm0,ymm6,0xAA
+vpblendd ymm13,ymm1,ymm7,0xAA
+vmovshdup ymm14,ymm8
+vpmuldq ymm4,ymm8,YMMWORD PTR [r8+32]
+vmovshdup ymm2,ymm9
+vpmuldq ymm5,ymm9,YMMWORD PTR [r8+128]
+vpmuldq ymm3,ymm14,YMMWORD PTR [r8+64]
+vpmuldq ymm0,ymm2,YMMWORD PTR [r8+160]
+vpmulld ymm6,ymm8,YMMWORD PTR [r8+0]
+vpmulld ymm1,ymm9,YMMWORD PTR [r8+96]
+vmovshdup ymm7,ymm4
+vmovshdup ymm14,ymm5
+vpblendd ymm2,ymm7,ymm3,0xAA
+vpblendd ymm8,ymm14,ymm0,0xAA
+vpmulld ymm9,ymm2,ymm15
+vpmulld ymm4,ymm8,ymm15
+vpsubd ymm5,ymm6,ymm9
+vpsubd ymm7,ymm1,ymm4
+vpsubd ymm3,ymm12,ymm5
+vpaddd ymm14,ymm12,ymm5
+vpsubd ymm0,ymm13,ymm7
+vpaddd ymm2,ymm13,ymm7
+vpaddd ymm8,ymm14,ymm11
+vpaddd ymm6,ymm3,ymm11
+vpaddd ymm9,ymm2,ymm11
+vpaddd ymm1,ymm0,ymm11
+vpsrld ymm4,ymm8,23
+vpsrld ymm12,ymm6,23
+vpsrld ymm5,ymm9,23
+vpsrld ymm13,ymm1,23
+vpmaddwd ymm7,ymm4,ymm15
+vpmaddwd ymm14,ymm12,ymm15
+vpmaddwd ymm3,ymm5,ymm15
+vpmaddwd ymm2,ymm13,ymm15
+vpand ymm0,ymm8,ymm10
+vpand ymm4,ymm6,ymm10
+vpand ymm12,ymm9,ymm10
+vpand ymm5,ymm1,ymm10
+vpsubd ymm13,ymm0,ymm7
+vpsubd ymm8,ymm4,ymm14
+vpsubd ymm6,ymm12,ymm3
+vpsubd ymm9,ymm5,ymm2
+vpsubd ymm1,ymm13,ymm15
+vpsubd ymm0,ymm8,ymm15
+vpsubd ymm7,ymm6,ymm15
+vpsubd ymm4,ymm9,ymm15
+vpminud ymm14,ymm13,ymm1
+vpminud ymm12,ymm8,ymm0
+vpminud ymm3,ymm6,ymm7
+vpminud ymm5,ymm9,ymm4
+vpunpckldq ymm2,ymm14,ymm12
+vpunpckhdq ymm13,ymm14,ymm12
+vpunpckldq ymm1,ymm3,ymm5
+vpunpckhdq ymm8,ymm3,ymm5
+vperm2i128 ymm0,ymm2,ymm13,0x20
+vperm2i128 ymm6,ymm2,ymm13,0x31
+vperm2i128 ymm7,ymm1,ymm8,0x20
+vperm2i128 ymm9,ymm1,ymm8,0x31
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm6
+vmovdqu YMMWORD PTR [rdx+64],ymm7
+vmovdqu YMMWORD PTR [rdx+96],ymm9
+add rdx,128
+add r8,192
+sub eax,1
+jne mb_ntt_Sc1_m_65
+vzeroupper
+ret
+.globl mb_inv_r4_shoup_z
+.p2align 6
+mb_inv_r4_shoup_z:
+lea r8,[rip+TB_mb_inv_r4_shoup]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_r4_shoup_z_15:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vperm2i128 ymm4,ymm0,ymm1,0x31
+vperm2i128 ymm5,ymm0,ymm1,0x20
+vperm2i128 ymm6,ymm2,ymm3,0x31
+vperm2i128 ymm7,ymm2,ymm3,0x20
+vshufps ymm8,ymm5,ymm4,0xDD
+vshufps ymm9,ymm5,ymm4,0x88
+vshufps ymm11,ymm7,ymm6,0xDD
+vshufps ymm12,ymm7,ymm6,0x88
+vpsubd ymm13,ymm8,ymm9
+vpsubd ymm14,ymm11,ymm12
+vpaddd ymm0,ymm9,ymm8
+vpaddd ymm1,ymm12,ymm11
+vmovshdup ymm2,ymm13
+vpmuldq ymm3,ymm13,YMMWORD PTR [r8+32]
+vmovshdup ymm5,ymm14
+vpmuldq ymm4,ymm14,YMMWORD PTR [r8+192]
+vpmuldq ymm7,ymm2,YMMWORD PTR [r8+64]
+vpmuldq ymm6,ymm5,YMMWORD PTR [r8+224]
+vpmulld ymm9,ymm13,YMMWORD PTR [r8+0]
+vpmulld ymm8,ymm14,YMMWORD PTR [r8+160]
+vpsrldq ymm12,ymm0,4
+vpsrldq ymm11,ymm1,4
+vmovshdup ymm2,ymm3
+vmovshdup ymm5,ymm4
+vpblendd ymm13,ymm2,ymm7,0xAA
+vpblendd ymm14,ymm5,ymm6,0xAA
+vpmulld ymm3,ymm13,ymm15
+vpmulld ymm4,ymm14,ymm15
+vpsubd ymm2,ymm9,ymm3
+vpsubd ymm7,ymm8,ymm4
+vpslldq ymm5,ymm2,4
+vpslldq ymm6,ymm7,4
+vpblendd ymm13,ymm12,ymm2,0xAA
+vpblendd ymm14,ymm11,ymm7,0xAA
+vpblendd ymm9,ymm0,ymm5,0xAA
+vpblendd ymm3,ymm1,ymm6,0xAA
+vpsubd ymm8,ymm13,ymm9
+vpsubd ymm4,ymm14,ymm3
+vpaddd ymm12,ymm9,ymm13
+vpaddd ymm2,ymm3,ymm14
+vmovshdup ymm11,ymm8
+vpmuldq ymm7,ymm8,YMMWORD PTR [r8+128]
+vmovshdup ymm0,ymm4
+vpmuldq ymm5,ymm4,YMMWORD PTR [r8+288]
+vpmuldq ymm1,ymm11,YMMWORD PTR [r8+128]
+vpmuldq ymm6,ymm0,YMMWORD PTR [r8+288]
+vpmulld ymm9,ymm8,YMMWORD PTR [r8+96]
+vpmulld ymm13,ymm4,YMMWORD PTR [r8+256]
+vmovshdup ymm3,ymm7
+vmovshdup ymm14,ymm5
+vpblendd ymm11,ymm3,ymm1,0xAA
+vpblendd ymm0,ymm14,ymm6,0xAA
+vpmulld ymm8,ymm11,ymm15
+vpmulld ymm4,ymm0,ymm15
+vpsubd ymm7,ymm9,ymm8
+vpsubd ymm5,ymm13,ymm4
+vpunpckhqdq ymm3,ymm12,ymm7
+vpunpcklqdq ymm1,ymm12,ymm7
+vpunpckhqdq ymm14,ymm2,ymm5
+vpunpcklqdq ymm6,ymm2,ymm5
+vmovdqu YMMWORD PTR [rdx+0],ymm1
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu YMMWORD PTR [rdx+64],ymm6
+vmovdqu YMMWORD PTR [rdx+96],ymm14
+add rdx,128
+add r8,320
+sub eax,1
+jne mb_inv_r4_shoup_z_15
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_r4_shoup_z_16:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm2,ymm3
+vmovshdup ymm14,ymm4
+vpmuldq ymm0,ymm4,YMMWORD PTR [r8+32]
+vmovshdup ymm1,ymm11
+vpmuldq ymm2,ymm11,YMMWORD PTR [r8+160]
+vpmuldq ymm3,ymm14,YMMWORD PTR [r8+32]
+vpmuldq ymm14,ymm1,YMMWORD PTR [r8+160]
+vpmulld ymm1,ymm4,YMMWORD PTR [r8+0]
+vpmulld ymm4,ymm11,YMMWORD PTR [r8+128]
+vmovshdup ymm11,ymm0
+vmovshdup ymm0,ymm2
+vpblendd ymm2,ymm11,ymm3,0xAA
+vpblendd ymm11,ymm0,ymm14,0xAA
+vpmulld ymm3,ymm2,ymm15
+vpmulld ymm0,ymm11,ymm15
+vpsubd ymm14,ymm1,ymm3
+vpsubd ymm2,ymm4,ymm0
+vperm2i128 ymm11,ymm12,ymm14,0x31
+vperm2i128 ymm1,ymm12,ymm14,0x20
+vperm2i128 ymm3,ymm13,ymm2,0x31
+vperm2i128 ymm4,ymm13,ymm2,0x20
+vpsubd ymm0,ymm11,ymm1
+vpsubd ymm12,ymm3,ymm4
+vpaddd ymm14,ymm1,ymm11
+vpaddd ymm13,ymm4,ymm3
+vmovshdup ymm2,ymm0
+vpmuldq ymm1,ymm0,YMMWORD PTR [r8+96]
+vmovshdup ymm11,ymm12
+vpmuldq ymm4,ymm12,YMMWORD PTR [r8+224]
+vpmuldq ymm3,ymm2,YMMWORD PTR [r8+96]
+vpmuldq ymm2,ymm11,YMMWORD PTR [r8+224]
+vpmulld ymm11,ymm0,YMMWORD PTR [r8+64]
+vpmulld ymm0,ymm12,YMMWORD PTR [r8+192]
+vmovdqu YMMWORD PTR [rdx+0],ymm14
+vmovdqu YMMWORD PTR [rdx+64],ymm13
+vmovshdup ymm12,ymm1
+vmovshdup ymm14,ymm4
+vpblendd ymm13,ymm12,ymm3,0xAA
+vpblendd ymm1,ymm14,ymm2,0xAA
+vpmulld ymm4,ymm13,ymm15
+vpmulld ymm12,ymm1,ymm15
+vpsubd ymm3,ymm11,ymm4
+vpsubd ymm14,ymm0,ymm12
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu YMMWORD PTR [rdx+96],ymm14
+add rdx,128
+add r8,256
+sub eax,1
+jne mb_inv_r4_shoup_z_16
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_inv_r4_shoup_z_18:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_inv_r4_shoup_z_17:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+192]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm2,ymm3
+vmovshdup ymm14,ymm4
+vpmuldq ymm0,ymm4,ymm6
+vmovshdup ymm1,ymm11
+vpmuldq ymm2,ymm11,ymm8
+vpmuldq ymm3,ymm14,ymm6
+vpmuldq ymm14,ymm1,ymm8
+vpmulld ymm1,ymm4,ymm5
+vpmulld ymm4,ymm11,ymm7
+vpsubd ymm11,ymm13,ymm12
+vpaddd ymm12,ymm12,ymm13
+vmovshdup ymm13,ymm0
+vmovshdup ymm0,ymm2
+vmovshdup ymm2,ymm11
+vmovdqu YMMWORD PTR [rdx+0],ymm12
+vpblendd ymm12,ymm13,ymm3,0xAA
+vpblendd ymm13,ymm0,ymm14,0xAA
+vpmuldq ymm3,ymm11,ymm10
+vpmuldq ymm0,ymm2,ymm10
+vpmulld ymm14,ymm12,ymm15
+vpmulld ymm2,ymm13,ymm15
+vpmulld ymm12,ymm11,ymm9
+vmovshdup ymm13,ymm3
+vpsubd ymm11,ymm1,ymm14
+vpsubd ymm3,ymm4,ymm2
+vpblendd ymm1,ymm13,ymm0,0xAA
+vpsubd ymm14,ymm3,ymm11
+vpmulld ymm4,ymm1,ymm15
+vpaddd ymm2,ymm11,ymm3
+vmovshdup ymm13,ymm14
+vpmuldq ymm0,ymm14,ymm10
+vpmulld ymm1,ymm14,ymm9
+vmovdqu YMMWORD PTR [rdx+64],ymm2
+vpmuldq ymm11,ymm13,ymm10
+vpsubd ymm3,ymm12,ymm4
+vmovshdup ymm14,ymm0
+vmovdqu YMMWORD PTR [rdx+128],ymm3
+vpblendd ymm2,ymm14,ymm11,0xAA
+vpmulld ymm13,ymm2,ymm15
+vpsubd ymm12,ymm1,ymm13
+vmovdqu YMMWORD PTR [rdx+192],ymm12
+add rdx,32
+sub ecx,1
+jne mb_inv_r4_shoup_z_17
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_inv_r4_shoup_z_18
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_inv_r4_shoup_z_19:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+768]
+vmovdqu ymm3,YMMWORD PTR [rdx+512]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm2,ymm3
+vpaddd ymm12,ymm3,ymm2
+vpaddd ymm13,ymm0,ymm1
+vmovshdup ymm14,ymm11
+vmovshdup ymm3,ymm4
+vpmuldq ymm2,ymm11,ymm8
+vpmuldq ymm0,ymm4,ymm6
+vpmuldq ymm1,ymm3,ymm6
+vpmuldq ymm3,ymm14,ymm8
+vpmulld ymm14,ymm4,ymm5
+vpmulld ymm4,ymm11,ymm7
+vpaddd ymm11,ymm13,ymm12
+vpsubd ymm12,ymm12,ymm13
+vmovshdup ymm13,ymm11
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+224]
+vmovshdup ymm0,ymm0
+vmovshdup ymm2,ymm2
+vpblendd ymm0,ymm0,ymm1,0xAA
+vpblendd ymm1,ymm2,ymm3,0xAA
+vpmuldq ymm2,ymm12,ymm10
+vmovshdup ymm3,ymm12
+vpmulld ymm1,ymm1,ymm15
+vpmulld ymm0,ymm0,ymm15
+vpmuldq ymm3,ymm3,ymm10
+vpmulld ymm12,ymm12,ymm9
+vmovshdup ymm2,ymm2
+vpblendd ymm2,ymm2,ymm3,0xAA
+vpmulld ymm3,ymm11,YMMWORD PTR [r8+192]
+vpmuldq ymm11,ymm11,YMMWORD PTR [r8+224]
+vpmulld ymm2,ymm2,ymm15
+vpsubd ymm14,ymm14,ymm0
+vpsubd ymm0,ymm4,ymm1
+vpsubd ymm4,ymm0,ymm14
+vpaddd ymm1,ymm14,ymm0
+vmovshdup ymm14,ymm11
+vmovshdup ymm0,ymm4
+vpmuldq ymm11,ymm1,YMMWORD PTR [r8+224]
+vpblendd ymm14,ymm14,ymm13,0xAA
+vpmulld ymm13,ymm4,ymm9
+vpmuldq ymm4,ymm4,ymm10
+vpmuldq ymm0,ymm0,ymm10
+vpmulld ymm14,ymm14,ymm15
+vpsubd ymm12,ymm12,ymm2
+vmovshdup ymm2,ymm1
+vmovshdup ymm11,ymm11
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+192]
+vpmuldq ymm2,ymm2,YMMWORD PTR [r8+224]
+vmovshdup ymm4,ymm4
+vpblendd ymm4,ymm4,ymm0,0xAA
+vpaddd ymm0,ymm12,ymm15
+vpmulld ymm4,ymm4,ymm15
+vpminud ymm12,ymm12,ymm0
+vpsubd ymm0,ymm12,ymm15
+vpminud ymm12,ymm12,ymm0
+vpblendd ymm0,ymm11,ymm2,0xAA
+vpsubd ymm11,ymm3,ymm14
+vmovdqu YMMWORD PTR [rdx+512],ymm12
+vpmulld ymm2,ymm0,ymm15
+vpaddd ymm3,ymm11,ymm15
+vpminud ymm14,ymm11,ymm3
+vpsubd ymm12,ymm14,ymm15
+vpminud ymm0,ymm14,ymm12
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vpsubd ymm11,ymm13,ymm4
+vpaddd ymm3,ymm11,ymm15
+vpminud ymm14,ymm11,ymm3
+vpsubd ymm12,ymm14,ymm15
+vpsubd ymm0,ymm1,ymm2
+vpminud ymm13,ymm14,ymm12
+vpaddd ymm4,ymm0,ymm15
+vmovdqu YMMWORD PTR [rdx+768],ymm13
+vpminud ymm11,ymm0,ymm4
+vpsubd ymm3,ymm11,ymm15
+vpminud ymm1,ymm11,ymm3
+vmovdqu YMMWORD PTR [rdx+256],ymm1
+add rdx,32
+sub ecx,1
+jne mb_inv_r4_shoup_z_19
+vzeroupper
+ret
+.globl mb_inv_r4_shoup_m
+.p2align 6
+mb_inv_r4_shoup_m:
+lea r8,[rip+TB_mb_inv_r4_shoup]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_r4_shoup_m_15:
+vmovdqu ymm0,YMMWORD PTR [rdx+32]
+vmovdqu ymm1,YMMWORD PTR [rdx+96]
+vmovdqu ymm2,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+64]
+vperm2i128 ymm4,ymm2,ymm0,0x20
+vperm2i128 ymm5,ymm3,ymm1,0x20
+vperm2i128 ymm6,ymm2,ymm0,0x31
+vperm2i128 ymm7,ymm3,ymm1,0x31
+vshufps ymm8,ymm5,ymm7,0x88
+vshufps ymm9,ymm4,ymm6,0x88
+vshufps ymm11,ymm4,ymm6,0xDD
+vshufps ymm12,ymm5,ymm7,0xDD
+vpsubd ymm13,ymm12,ymm8
+vpsubd ymm14,ymm11,ymm9
+vpaddd ymm2,ymm9,ymm11
+vpaddd ymm0,ymm8,ymm12
+vmovshdup ymm3,ymm14
+vpmuldq ymm1,ymm14,YMMWORD PTR [r8+32]
+vmovshdup ymm4,ymm13
+vpmuldq ymm6,ymm13,YMMWORD PTR [r8+192]
+vpmuldq ymm5,ymm3,YMMWORD PTR [r8+64]
+vpmuldq ymm7,ymm4,YMMWORD PTR [r8+224]
+vpmulld ymm9,ymm13,YMMWORD PTR [r8+160]
+vpmulld ymm11,ymm14,YMMWORD PTR [r8+0]
+vpsrldq ymm8,ymm0,4
+vpsrldq ymm12,ymm2,4
+vmovshdup ymm3,ymm1
+vmovshdup ymm4,ymm6
+vpblendd ymm13,ymm3,ymm5,0xAA
+vpblendd ymm14,ymm4,ymm7,0xAA
+vpmulld ymm1,ymm13,ymm15
+vpmulld ymm6,ymm14,ymm15
+vpsubd ymm3,ymm9,ymm6
+vpsubd ymm5,ymm11,ymm1
+vpblendd ymm4,ymm12,ymm5,0xAA
+vpslldq ymm7,ymm3,4
+vpblendd ymm13,ymm8,ymm3,0xAA
+vpslldq ymm14,ymm5,4
+vpblendd ymm9,ymm0,ymm7,0xAA
+vpblendd ymm6,ymm2,ymm14,0xAA
+vpsubd ymm11,ymm4,ymm6
+vpsubd ymm1,ymm13,ymm9
+vpaddd ymm12,ymm9,ymm13
+vpaddd ymm8,ymm6,ymm4
+vmovshdup ymm3,ymm11
+vmovshdup ymm5,ymm1
+vpmuldq ymm0,ymm11,YMMWORD PTR [r8+128]
+vpmuldq ymm7,ymm1,YMMWORD PTR [r8+288]
+vpmuldq ymm2,ymm5,YMMWORD PTR [r8+288]
+vpmuldq ymm14,ymm3,YMMWORD PTR [r8+128]
+vpmulld ymm9,ymm11,YMMWORD PTR [r8+96]
+vpmulld ymm13,ymm1,YMMWORD PTR [r8+256]
+vmovshdup ymm6,ymm0
+vmovshdup ymm4,ymm7
+vpblendd ymm5,ymm4,ymm2,0xAA
+vpblendd ymm3,ymm6,ymm14,0xAA
+vpmulld ymm11,ymm3,ymm15
+vpmulld ymm1,ymm5,ymm15
+vpsubd ymm0,ymm13,ymm1
+vpsubd ymm7,ymm9,ymm11
+vpunpckhqdq ymm4,ymm8,ymm7
+vpunpcklqdq ymm2,ymm8,ymm7
+vpunpcklqdq ymm6,ymm12,ymm0
+vpunpckhqdq ymm14,ymm12,ymm0
+vmovdqu YMMWORD PTR [rdx+32],ymm4
+vmovdqu YMMWORD PTR [rdx+0],ymm2
+vmovdqu YMMWORD PTR [rdx+96],ymm14
+vmovdqu YMMWORD PTR [rdx+64],ymm6
+add rdx,128
+add r8,320
+sub eax,1
+jne mb_inv_r4_shoup_m_15
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_r4_shoup_m_16:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+96]
+vmovdqu ymm3,YMMWORD PTR [rdx+64]
+vpsubd ymm4,ymm2,ymm3
+vpsubd ymm11,ymm1,ymm0
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm3,ymm2
+vmovshdup ymm14,ymm11
+vpmuldq ymm0,ymm11,YMMWORD PTR [r8+32]
+vmovshdup ymm1,ymm4
+vpmuldq ymm3,ymm4,YMMWORD PTR [r8+160]
+vpmuldq ymm2,ymm14,YMMWORD PTR [r8+32]
+vpmuldq ymm14,ymm1,YMMWORD PTR [r8+160]
+vpmulld ymm1,ymm11,YMMWORD PTR [r8+0]
+vpmulld ymm11,ymm4,YMMWORD PTR [r8+128]
+vmovshdup ymm4,ymm3
+vmovshdup ymm3,ymm0
+vpblendd ymm0,ymm4,ymm14,0xAA
+vpblendd ymm4,ymm3,ymm2,0xAA
+vpmulld ymm14,ymm0,ymm15
+vpmulld ymm3,ymm4,ymm15
+vpsubd ymm2,ymm11,ymm14
+vpsubd ymm0,ymm1,ymm3
+vperm2i128 ymm4,ymm13,ymm2,0x20
+vperm2i128 ymm11,ymm13,ymm2,0x31
+vperm2i128 ymm14,ymm12,ymm0,0x31
+vperm2i128 ymm1,ymm12,ymm0,0x20
+vpsubd ymm3,ymm11,ymm4
+vpsubd ymm13,ymm14,ymm1
+vpaddd ymm2,ymm1,ymm14
+vpaddd ymm12,ymm4,ymm11
+vpmuldq ymm0,ymm3,YMMWORD PTR [r8+224]
+vmovshdup ymm1,ymm13
+vpmuldq ymm14,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm4,ymm3
+vpmuldq ymm11,ymm4,YMMWORD PTR [r8+224]
+vpmuldq ymm4,ymm1,YMMWORD PTR [r8+96]
+vpmulld ymm1,ymm3,YMMWORD PTR [r8+192]
+vpmulld ymm3,ymm13,YMMWORD PTR [r8+64]
+vmovdqu YMMWORD PTR [rdx+64],ymm12
+vmovdqu YMMWORD PTR [rdx+0],ymm2
+vmovshdup ymm13,ymm14
+vmovshdup ymm12,ymm0
+vpblendd ymm2,ymm12,ymm11,0xAA
+vpblendd ymm14,ymm13,ymm4,0xAA
+vpmulld ymm0,ymm14,ymm15
+vpmulld ymm12,ymm2,ymm15
+vpsubd ymm11,ymm1,ymm12
+vpsubd ymm13,ymm3,ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm11
+vmovdqu YMMWORD PTR [rdx+32],ymm13
+add rdx,128
+add r8,256
+sub eax,1
+jne mb_inv_r4_shoup_m_16
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_inv_r4_shoup_m_18:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_inv_r4_shoup_m_17:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+192]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm2,ymm3
+vmovshdup ymm14,ymm4
+vpmuldq ymm0,ymm4,ymm6
+vmovshdup ymm1,ymm11
+vpmuldq ymm2,ymm11,ymm8
+vpmuldq ymm3,ymm14,ymm6
+vpmuldq ymm14,ymm1,ymm8
+vpmulld ymm1,ymm4,ymm5
+vpmulld ymm4,ymm11,ymm7
+vpsubd ymm11,ymm13,ymm12
+vpaddd ymm12,ymm12,ymm13
+vmovshdup ymm13,ymm0
+vmovshdup ymm0,ymm2
+vmovshdup ymm2,ymm11
+vmovdqu YMMWORD PTR [rdx+0],ymm12
+vpblendd ymm12,ymm13,ymm3,0xAA
+vpblendd ymm13,ymm0,ymm14,0xAA
+vpmuldq ymm3,ymm11,ymm10
+vpmuldq ymm0,ymm2,ymm10
+vpmulld ymm14,ymm12,ymm15
+vpmulld ymm2,ymm13,ymm15
+vpmulld ymm12,ymm11,ymm9
+vmovshdup ymm13,ymm3
+vpsubd ymm11,ymm1,ymm14
+vpsubd ymm3,ymm4,ymm2
+vpblendd ymm1,ymm13,ymm0,0xAA
+vpsubd ymm14,ymm3,ymm11
+vpmulld ymm4,ymm1,ymm15
+vpaddd ymm2,ymm11,ymm3
+vmovshdup ymm13,ymm14
+vpmuldq ymm0,ymm14,ymm10
+vpmulld ymm1,ymm14,ymm9
+vmovdqu YMMWORD PTR [rdx+64],ymm2
+vpmuldq ymm11,ymm13,ymm10
+vpsubd ymm3,ymm12,ymm4
+vmovshdup ymm14,ymm0
+vmovdqu YMMWORD PTR [rdx+128],ymm3
+vpblendd ymm2,ymm14,ymm11,0xAA
+vpmulld ymm13,ymm2,ymm15
+vpsubd ymm12,ymm1,ymm13
+vmovdqu YMMWORD PTR [rdx+192],ymm12
+add rdx,32
+sub ecx,1
+jne mb_inv_r4_shoup_m_17
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_inv_r4_shoup_m_18
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_inv_r4_shoup_m_19:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+768]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm2,ymm3
+vmovshdup ymm14,ymm4
+vpmuldq ymm0,ymm4,ymm6
+vmovshdup ymm1,ymm11
+vpmuldq ymm2,ymm11,ymm8
+vpmuldq ymm3,ymm14,ymm6
+vpmuldq ymm14,ymm1,ymm8
+vpmulld ymm1,ymm4,ymm5
+vpmulld ymm4,ymm11,ymm7
+vpsubd ymm11,ymm13,ymm12
+vpaddd ymm12,ymm12,ymm13
+vmovshdup ymm13,ymm11
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm0,ymm0
+vmovshdup ymm2,ymm2
+vpblendd ymm0,ymm0,ymm3,0xAA
+vpblendd ymm3,ymm2,ymm14,0xAA
+vpmuldq ymm2,ymm11,ymm10
+vmovshdup ymm14,ymm12
+vpmulld ymm0,ymm0,ymm15
+vpmulld ymm3,ymm3,ymm15
+vpmuldq ymm14,ymm14,YMMWORD PTR [r8+224]
+vpmulld ymm11,ymm11,ymm9
+vmovshdup ymm2,ymm2
+vpblendd ymm2,ymm2,ymm13,0xAA
+vpmulld ymm13,ymm12,YMMWORD PTR [r8+192]
+vpmuldq ymm12,ymm12,YMMWORD PTR [r8+224]
+vpmulld ymm2,ymm2,ymm15
+vpsubd ymm1,ymm1,ymm0
+vpsubd ymm0,ymm4,ymm3
+vpsubd ymm4,ymm0,ymm1
+vpaddd ymm3,ymm1,ymm0
+vmovshdup ymm1,ymm12
+vmovshdup ymm0,ymm4
+vpmuldq ymm12,ymm4,ymm10
+vpblendd ymm1,ymm1,ymm14,0xAA
+vpmulld ymm14,ymm4,ymm9
+vmovshdup ymm4,ymm3
+vpmuldq ymm0,ymm0,ymm10
+vpmulld ymm1,ymm1,ymm15
+vpmuldq ymm4,ymm4,YMMWORD PTR [r8+224]
+vpsubd ymm11,ymm11,ymm2
+vpmuldq ymm2,ymm3,YMMWORD PTR [r8+224]
+vmovshdup ymm12,ymm12
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+192]
+vpblendd ymm12,ymm12,ymm0,0xAA
+vpaddd ymm0,ymm11,ymm15
+vpmulld ymm12,ymm12,ymm15
+vpminud ymm11,ymm11,ymm0
+vpsubd ymm0,ymm11,ymm15
+vpminud ymm11,ymm11,ymm0
+vmovshdup ymm0,ymm2
+vmovdqu YMMWORD PTR [rdx+512],ymm11
+vpblendd ymm2,ymm0,ymm4,0xAA
+vpsubd ymm11,ymm13,ymm1
+vpmulld ymm0,ymm2,ymm15
+vpaddd ymm4,ymm11,ymm15
+vpminud ymm13,ymm11,ymm4
+vpsubd ymm1,ymm13,ymm15
+vpminud ymm2,ymm13,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm2
+vpsubd ymm11,ymm14,ymm12
+vpaddd ymm4,ymm11,ymm15
+vpminud ymm13,ymm11,ymm4
+vpsubd ymm1,ymm13,ymm15
+vpminud ymm2,ymm13,ymm1
+vpsubd ymm14,ymm3,ymm0
+vmovdqu YMMWORD PTR [rdx+768],ymm2
+vpaddd ymm12,ymm14,ymm15
+vpminud ymm11,ymm14,ymm12
+vpsubd ymm4,ymm11,ymm15
+vpminud ymm13,ymm11,ymm4
+vmovdqu YMMWORD PTR [rdx+256],ymm13
+add rdx,32
+sub ecx,1
+jne mb_inv_r4_shoup_m_19
+vzeroupper
+ret
+.globl mb_inv_Sb_z
+.p2align 6
+mb_inv_Sb_z:
+lea r8,[rip+TB_mb_inv_Sb]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sb_z_66:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vperm2i128 ymm4,ymm0,ymm1,0x31
+vperm2i128 ymm5,ymm0,ymm1,0x20
+vperm2i128 ymm6,ymm2,ymm3,0x31
+vperm2i128 ymm11,ymm2,ymm3,0x20
+vshufps ymm12,ymm5,ymm4,0xDD
+vshufps ymm13,ymm5,ymm4,0x88
+vshufps ymm14,ymm11,ymm6,0xDD
+vshufps ymm0,ymm11,ymm6,0x88
+vpsubd ymm1,ymm12,ymm13
+vpsubd ymm2,ymm14,ymm0
+vpaddd ymm3,ymm13,ymm12
+vpaddd ymm5,ymm0,ymm14
+vmovshdup ymm4,ymm1
+vpmuldq ymm11,ymm1,YMMWORD PTR [r8+32]
+vmovshdup ymm6,ymm2
+vpmuldq ymm13,ymm2,YMMWORD PTR [r8+128]
+vpmuldq ymm12,ymm4,YMMWORD PTR [r8+64]
+vpmuldq ymm0,ymm6,YMMWORD PTR [r8+160]
+vpmulld ymm14,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm4,ymm2,YMMWORD PTR [r8+96]
+vpsrldq ymm6,ymm3,4
+vpsrldq ymm1,ymm5,4
+vmovshdup ymm2,ymm11
+vmovshdup ymm11,ymm13
+vpblendd ymm13,ymm2,ymm12,0xAA
+vpblendd ymm2,ymm11,ymm0,0xAA
+vpmulld ymm12,ymm13,ymm15
+vpmulld ymm11,ymm2,ymm15
+vpsubd ymm0,ymm14,ymm12
+vpsubd ymm13,ymm4,ymm11
+vpslldq ymm2,ymm0,4
+vpslldq ymm14,ymm13,4
+vpblendd ymm12,ymm6,ymm0,0xAA
+vpblendd ymm4,ymm1,ymm13,0xAA
+vpblendd ymm11,ymm3,ymm2,0xAA
+vpblendd ymm6,ymm5,ymm14,0xAA
+vmovdqu YMMWORD PTR [rdx+32],ymm12
+vmovdqu YMMWORD PTR [rdx+96],ymm4
+vmovdqu YMMWORD PTR [rdx+0],ymm11
+vmovdqu YMMWORD PTR [rdx+64],ymm6
+add rdx,128
+add r8,192
+sub eax,1
+jne mb_inv_Sb_z_66
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sb_z_67:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm2,ymm3
+vmovshdup ymm14,ymm4
+vpmuldq ymm0,ymm4,YMMWORD PTR [r8+32]
+vmovshdup ymm1,ymm11
+vpmuldq ymm2,ymm11,YMMWORD PTR [r8+96]
+vpmuldq ymm3,ymm14,YMMWORD PTR [r8+32]
+vpmuldq ymm14,ymm1,YMMWORD PTR [r8+96]
+vpmulld ymm1,ymm4,YMMWORD PTR [r8+0]
+vpmulld ymm4,ymm11,YMMWORD PTR [r8+64]
+vmovshdup ymm11,ymm0
+vmovshdup ymm0,ymm2
+vpblendd ymm2,ymm11,ymm3,0xAA
+vpblendd ymm11,ymm0,ymm14,0xAA
+vpmulld ymm3,ymm2,ymm15
+vpmulld ymm0,ymm11,ymm15
+vpsubd ymm14,ymm1,ymm3
+vpsubd ymm2,ymm4,ymm0
+vpunpckhqdq ymm11,ymm12,ymm14
+vpunpcklqdq ymm1,ymm12,ymm14
+vpunpckhqdq ymm3,ymm13,ymm2
+vpunpcklqdq ymm4,ymm13,ymm2
+vmovdqu YMMWORD PTR [rdx+0],ymm1
+vmovdqu YMMWORD PTR [rdx+32],ymm11
+vmovdqu YMMWORD PTR [rdx+64],ymm4
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_inv_Sb_z_67
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sb_z_68:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm2,ymm3
+vmovshdup ymm14,ymm4
+vpmuldq ymm0,ymm4,YMMWORD PTR [r8+32]
+vmovshdup ymm1,ymm11
+vpmuldq ymm2,ymm11,YMMWORD PTR [r8+160]
+vpmuldq ymm3,ymm14,YMMWORD PTR [r8+32]
+vpmuldq ymm14,ymm1,YMMWORD PTR [r8+160]
+vpmulld ymm1,ymm4,YMMWORD PTR [r8+0]
+vpmulld ymm4,ymm11,YMMWORD PTR [r8+128]
+vmovshdup ymm11,ymm0
+vmovshdup ymm0,ymm2
+vpblendd ymm2,ymm11,ymm3,0xAA
+vpblendd ymm11,ymm0,ymm14,0xAA
+vpmulld ymm3,ymm2,ymm15
+vpmulld ymm0,ymm11,ymm15
+vpsubd ymm14,ymm1,ymm3
+vpsubd ymm2,ymm4,ymm0
+vperm2i128 ymm11,ymm12,ymm14,0x31
+vperm2i128 ymm1,ymm12,ymm14,0x20
+vperm2i128 ymm3,ymm13,ymm2,0x31
+vperm2i128 ymm4,ymm13,ymm2,0x20
+vpsubd ymm0,ymm11,ymm1
+vpsubd ymm12,ymm3,ymm4
+vpaddd ymm14,ymm1,ymm11
+vpaddd ymm13,ymm4,ymm3
+vmovshdup ymm2,ymm0
+vpmuldq ymm1,ymm0,YMMWORD PTR [r8+96]
+vmovshdup ymm11,ymm12
+vpmuldq ymm4,ymm12,YMMWORD PTR [r8+224]
+vpmuldq ymm3,ymm2,YMMWORD PTR [r8+96]
+vpmuldq ymm2,ymm11,YMMWORD PTR [r8+224]
+vpmulld ymm11,ymm0,YMMWORD PTR [r8+64]
+vpmulld ymm0,ymm12,YMMWORD PTR [r8+192]
+vmovdqu YMMWORD PTR [rdx+0],ymm14
+vmovdqu YMMWORD PTR [rdx+64],ymm13
+vmovshdup ymm12,ymm1
+vmovshdup ymm14,ymm4
+vpblendd ymm13,ymm12,ymm3,0xAA
+vpblendd ymm1,ymm14,ymm2,0xAA
+vpmulld ymm4,ymm13,ymm15
+vpmulld ymm12,ymm1,ymm15
+vpsubd ymm3,ymm11,ymm4
+vpsubd ymm14,ymm0,ymm12
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu YMMWORD PTR [rdx+96],ymm14
+add rdx,128
+add r8,256
+sub eax,1
+jne mb_inv_Sb_z_68
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_inv_Sb_z_70:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_inv_Sb_z_69:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+192]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm2,ymm3
+vmovshdup ymm14,ymm4
+vpmuldq ymm0,ymm4,ymm6
+vmovshdup ymm1,ymm11
+vpmuldq ymm2,ymm11,ymm8
+vpmuldq ymm3,ymm14,ymm6
+vpmuldq ymm14,ymm1,ymm8
+vpmulld ymm1,ymm4,ymm5
+vpmulld ymm4,ymm11,ymm7
+vpsubd ymm11,ymm13,ymm12
+vpaddd ymm12,ymm12,ymm13
+vmovshdup ymm13,ymm0
+vmovshdup ymm0,ymm2
+vmovshdup ymm2,ymm11
+vmovdqu YMMWORD PTR [rdx+0],ymm12
+vpblendd ymm12,ymm13,ymm3,0xAA
+vpblendd ymm13,ymm0,ymm14,0xAA
+vpmuldq ymm3,ymm11,ymm10
+vpmuldq ymm0,ymm2,ymm10
+vpmulld ymm14,ymm12,ymm15
+vpmulld ymm2,ymm13,ymm15
+vpmulld ymm12,ymm11,ymm9
+vmovshdup ymm13,ymm3
+vpsubd ymm11,ymm1,ymm14
+vpsubd ymm3,ymm4,ymm2
+vpblendd ymm1,ymm13,ymm0,0xAA
+vpsubd ymm14,ymm3,ymm11
+vpmulld ymm4,ymm1,ymm15
+vpaddd ymm2,ymm11,ymm3
+vmovshdup ymm13,ymm14
+vpmuldq ymm0,ymm14,ymm10
+vpmulld ymm1,ymm14,ymm9
+vmovdqu YMMWORD PTR [rdx+64],ymm2
+vpmuldq ymm11,ymm13,ymm10
+vpsubd ymm3,ymm12,ymm4
+vmovshdup ymm14,ymm0
+vmovdqu YMMWORD PTR [rdx+128],ymm3
+vpblendd ymm2,ymm14,ymm11,0xAA
+vpmulld ymm13,ymm2,ymm15
+vpsubd ymm12,ymm1,ymm13
+vmovdqu YMMWORD PTR [rdx+192],ymm12
+add rdx,32
+sub ecx,1
+jne mb_inv_Sb_z_69
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_inv_Sb_z_70
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_inv_Sb_z_71:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+768]
+vmovdqu ymm3,YMMWORD PTR [rdx+512]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm2,ymm3
+vpaddd ymm12,ymm3,ymm2
+vpaddd ymm13,ymm0,ymm1
+vmovshdup ymm14,ymm11
+vmovshdup ymm3,ymm4
+vpmuldq ymm2,ymm11,ymm8
+vpmuldq ymm0,ymm4,ymm6
+vpmuldq ymm1,ymm3,ymm6
+vpmuldq ymm3,ymm14,ymm8
+vpmulld ymm14,ymm4,ymm5
+vpmulld ymm4,ymm11,ymm7
+vpaddd ymm11,ymm13,ymm12
+vpsubd ymm12,ymm12,ymm13
+vmovshdup ymm13,ymm11
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+224]
+vmovshdup ymm0,ymm0
+vmovshdup ymm2,ymm2
+vpblendd ymm0,ymm0,ymm1,0xAA
+vpblendd ymm1,ymm2,ymm3,0xAA
+vpmuldq ymm2,ymm12,ymm10
+vmovshdup ymm3,ymm12
+vpmulld ymm1,ymm1,ymm15
+vpmulld ymm0,ymm0,ymm15
+vpmuldq ymm3,ymm3,ymm10
+vpmulld ymm12,ymm12,ymm9
+vmovshdup ymm2,ymm2
+vpblendd ymm2,ymm2,ymm3,0xAA
+vpmulld ymm3,ymm11,YMMWORD PTR [r8+192]
+vpmuldq ymm11,ymm11,YMMWORD PTR [r8+224]
+vpmulld ymm2,ymm2,ymm15
+vpsubd ymm14,ymm14,ymm0
+vpsubd ymm0,ymm4,ymm1
+vpsubd ymm4,ymm0,ymm14
+vpaddd ymm1,ymm14,ymm0
+vmovshdup ymm14,ymm11
+vmovshdup ymm0,ymm4
+vpmuldq ymm11,ymm1,YMMWORD PTR [r8+224]
+vpblendd ymm14,ymm14,ymm13,0xAA
+vpmulld ymm13,ymm4,ymm9
+vpmuldq ymm4,ymm4,ymm10
+vpmuldq ymm0,ymm0,ymm10
+vpmulld ymm14,ymm14,ymm15
+vpsubd ymm12,ymm12,ymm2
+vmovshdup ymm2,ymm1
+vmovshdup ymm11,ymm11
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+192]
+vpmuldq ymm2,ymm2,YMMWORD PTR [r8+224]
+vmovshdup ymm4,ymm4
+vpblendd ymm4,ymm4,ymm0,0xAA
+vpaddd ymm0,ymm12,ymm15
+vpmulld ymm4,ymm4,ymm15
+vpminud ymm12,ymm12,ymm0
+vpsubd ymm0,ymm12,ymm15
+vpminud ymm12,ymm12,ymm0
+vpblendd ymm0,ymm11,ymm2,0xAA
+vpsubd ymm11,ymm3,ymm14
+vmovdqu YMMWORD PTR [rdx+512],ymm12
+vpmulld ymm2,ymm0,ymm15
+vpaddd ymm3,ymm11,ymm15
+vpminud ymm14,ymm11,ymm3
+vpsubd ymm12,ymm14,ymm15
+vpminud ymm0,ymm14,ymm12
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vpsubd ymm11,ymm13,ymm4
+vpaddd ymm3,ymm11,ymm15
+vpminud ymm14,ymm11,ymm3
+vpsubd ymm12,ymm14,ymm15
+vpsubd ymm0,ymm1,ymm2
+vpminud ymm13,ymm14,ymm12
+vpaddd ymm4,ymm0,ymm15
+vmovdqu YMMWORD PTR [rdx+768],ymm13
+vpminud ymm11,ymm0,ymm4
+vpsubd ymm3,ymm11,ymm15
+vpminud ymm1,ymm11,ymm3
+vmovdqu YMMWORD PTR [rdx+256],ymm1
+add rdx,32
+sub ecx,1
+jne mb_inv_Sb_z_71
+vzeroupper
+ret
+.globl mb_inv_Sb_m
+.p2align 6
+mb_inv_Sb_m:
+lea r8,[rip+TB_mb_inv_Sb]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sb_m_66:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vperm2i128 ymm4,ymm0,ymm1,0x31
+vperm2i128 ymm5,ymm0,ymm1,0x20
+vperm2i128 ymm6,ymm2,ymm3,0x31
+vperm2i128 ymm11,ymm2,ymm3,0x20
+vshufps ymm12,ymm5,ymm4,0xDD
+vshufps ymm13,ymm5,ymm4,0x88
+vshufps ymm14,ymm11,ymm6,0xDD
+vshufps ymm0,ymm11,ymm6,0x88
+vpsubd ymm1,ymm12,ymm13
+vpsubd ymm2,ymm14,ymm0
+vpaddd ymm3,ymm13,ymm12
+vpaddd ymm5,ymm0,ymm14
+vmovshdup ymm4,ymm1
+vpmuldq ymm11,ymm1,YMMWORD PTR [r8+32]
+vmovshdup ymm6,ymm2
+vpmuldq ymm13,ymm2,YMMWORD PTR [r8+128]
+vpmuldq ymm12,ymm4,YMMWORD PTR [r8+64]
+vpmuldq ymm0,ymm6,YMMWORD PTR [r8+160]
+vpmulld ymm14,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm4,ymm2,YMMWORD PTR [r8+96]
+vpsrldq ymm6,ymm3,4
+vpsrldq ymm1,ymm5,4
+vmovshdup ymm2,ymm11
+vmovshdup ymm11,ymm13
+vpblendd ymm13,ymm2,ymm12,0xAA
+vpblendd ymm2,ymm11,ymm0,0xAA
+vpmulld ymm12,ymm13,ymm15
+vpmulld ymm11,ymm2,ymm15
+vpsubd ymm0,ymm14,ymm12
+vpsubd ymm13,ymm4,ymm11
+vpslldq ymm2,ymm0,4
+vpslldq ymm14,ymm13,4
+vpblendd ymm12,ymm6,ymm0,0xAA
+vpblendd ymm4,ymm1,ymm13,0xAA
+vpblendd ymm11,ymm3,ymm2,0xAA
+vpblendd ymm6,ymm5,ymm14,0xAA
+vmovdqu YMMWORD PTR [rdx+32],ymm12
+vmovdqu YMMWORD PTR [rdx+96],ymm4
+vmovdqu YMMWORD PTR [rdx+0],ymm11
+vmovdqu YMMWORD PTR [rdx+64],ymm6
+add rdx,128
+add r8,192
+sub eax,1
+jne mb_inv_Sb_m_66
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sb_m_67:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm2,ymm3
+vmovshdup ymm14,ymm4
+vpmuldq ymm0,ymm4,YMMWORD PTR [r8+32]
+vmovshdup ymm1,ymm11
+vpmuldq ymm2,ymm11,YMMWORD PTR [r8+96]
+vpmuldq ymm3,ymm14,YMMWORD PTR [r8+32]
+vpmuldq ymm14,ymm1,YMMWORD PTR [r8+96]
+vpmulld ymm1,ymm4,YMMWORD PTR [r8+0]
+vpmulld ymm4,ymm11,YMMWORD PTR [r8+64]
+vmovshdup ymm11,ymm0
+vmovshdup ymm0,ymm2
+vpblendd ymm2,ymm11,ymm3,0xAA
+vpblendd ymm11,ymm0,ymm14,0xAA
+vpmulld ymm3,ymm2,ymm15
+vpmulld ymm0,ymm11,ymm15
+vpsubd ymm14,ymm1,ymm3
+vpsubd ymm2,ymm4,ymm0
+vpunpckhqdq ymm11,ymm12,ymm14
+vpunpcklqdq ymm1,ymm12,ymm14
+vpunpckhqdq ymm3,ymm13,ymm2
+vpunpcklqdq ymm4,ymm13,ymm2
+vmovdqu YMMWORD PTR [rdx+0],ymm1
+vmovdqu YMMWORD PTR [rdx+32],ymm11
+vmovdqu YMMWORD PTR [rdx+64],ymm4
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_inv_Sb_m_67
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sb_m_68:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+96]
+vmovdqu ymm3,YMMWORD PTR [rdx+64]
+vpsubd ymm4,ymm2,ymm3
+vpsubd ymm11,ymm1,ymm0
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm3,ymm2
+vmovshdup ymm14,ymm11
+vpmuldq ymm0,ymm11,YMMWORD PTR [r8+32]
+vmovshdup ymm1,ymm4
+vpmuldq ymm3,ymm4,YMMWORD PTR [r8+160]
+vpmuldq ymm2,ymm14,YMMWORD PTR [r8+32]
+vpmuldq ymm14,ymm1,YMMWORD PTR [r8+160]
+vpmulld ymm1,ymm11,YMMWORD PTR [r8+0]
+vpmulld ymm11,ymm4,YMMWORD PTR [r8+128]
+vmovshdup ymm4,ymm3
+vmovshdup ymm3,ymm0
+vpblendd ymm0,ymm4,ymm14,0xAA
+vpblendd ymm4,ymm3,ymm2,0xAA
+vpmulld ymm14,ymm0,ymm15
+vpmulld ymm3,ymm4,ymm15
+vpsubd ymm2,ymm11,ymm14
+vpsubd ymm0,ymm1,ymm3
+vperm2i128 ymm4,ymm13,ymm2,0x20
+vperm2i128 ymm11,ymm13,ymm2,0x31
+vperm2i128 ymm14,ymm12,ymm0,0x31
+vperm2i128 ymm1,ymm12,ymm0,0x20
+vpsubd ymm3,ymm11,ymm4
+vpsubd ymm13,ymm14,ymm1
+vpaddd ymm2,ymm1,ymm14
+vpaddd ymm12,ymm4,ymm11
+vpmuldq ymm0,ymm3,YMMWORD PTR [r8+224]
+vmovshdup ymm1,ymm13
+vpmuldq ymm14,ymm13,YMMWORD PTR [r8+96]
+vmovshdup ymm4,ymm3
+vpmuldq ymm11,ymm4,YMMWORD PTR [r8+224]
+vpmuldq ymm4,ymm1,YMMWORD PTR [r8+96]
+vpmulld ymm1,ymm3,YMMWORD PTR [r8+192]
+vpmulld ymm3,ymm13,YMMWORD PTR [r8+64]
+vmovdqu YMMWORD PTR [rdx+64],ymm12
+vmovdqu YMMWORD PTR [rdx+0],ymm2
+vmovshdup ymm13,ymm14
+vmovshdup ymm12,ymm0
+vpblendd ymm2,ymm12,ymm11,0xAA
+vpblendd ymm14,ymm13,ymm4,0xAA
+vpmulld ymm0,ymm14,ymm15
+vpmulld ymm12,ymm2,ymm15
+vpsubd ymm11,ymm1,ymm12
+vpsubd ymm13,ymm3,ymm0
+vmovdqu YMMWORD PTR [rdx+96],ymm11
+vmovdqu YMMWORD PTR [rdx+32],ymm13
+add rdx,128
+add r8,256
+sub eax,1
+jne mb_inv_Sb_m_68
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_inv_Sb_m_70:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_inv_Sb_m_69:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+192]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm2,ymm3
+vmovshdup ymm14,ymm4
+vpmuldq ymm0,ymm4,ymm6
+vmovshdup ymm1,ymm11
+vpmuldq ymm2,ymm11,ymm8
+vpmuldq ymm3,ymm14,ymm6
+vpmuldq ymm14,ymm1,ymm8
+vpmulld ymm1,ymm4,ymm5
+vpmulld ymm4,ymm11,ymm7
+vpsubd ymm11,ymm13,ymm12
+vpaddd ymm12,ymm12,ymm13
+vmovshdup ymm13,ymm0
+vmovshdup ymm0,ymm2
+vmovshdup ymm2,ymm11
+vmovdqu YMMWORD PTR [rdx+0],ymm12
+vpblendd ymm12,ymm13,ymm3,0xAA
+vpblendd ymm13,ymm0,ymm14,0xAA
+vpmuldq ymm3,ymm11,ymm10
+vpmuldq ymm0,ymm2,ymm10
+vpmulld ymm14,ymm12,ymm15
+vpmulld ymm2,ymm13,ymm15
+vpmulld ymm12,ymm11,ymm9
+vmovshdup ymm13,ymm3
+vpsubd ymm11,ymm1,ymm14
+vpsubd ymm3,ymm4,ymm2
+vpblendd ymm1,ymm13,ymm0,0xAA
+vpsubd ymm14,ymm3,ymm11
+vpmulld ymm4,ymm1,ymm15
+vpaddd ymm2,ymm11,ymm3
+vmovshdup ymm13,ymm14
+vpmuldq ymm0,ymm14,ymm10
+vpmulld ymm1,ymm14,ymm9
+vmovdqu YMMWORD PTR [rdx+64],ymm2
+vpmuldq ymm11,ymm13,ymm10
+vpsubd ymm3,ymm12,ymm4
+vmovshdup ymm14,ymm0
+vmovdqu YMMWORD PTR [rdx+128],ymm3
+vpblendd ymm2,ymm14,ymm11,0xAA
+vpmulld ymm13,ymm2,ymm15
+vpsubd ymm12,ymm1,ymm13
+vmovdqu YMMWORD PTR [rdx+192],ymm12
+add rdx,32
+sub ecx,1
+jne mb_inv_Sb_m_69
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_inv_Sb_m_70
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_inv_Sb_m_71:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+768]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm2,ymm3
+vmovshdup ymm14,ymm4
+vpmuldq ymm0,ymm4,ymm6
+vmovshdup ymm1,ymm11
+vpmuldq ymm2,ymm11,ymm8
+vpmuldq ymm3,ymm14,ymm6
+vpmuldq ymm14,ymm1,ymm8
+vpmulld ymm1,ymm4,ymm5
+vpmulld ymm4,ymm11,ymm7
+vpsubd ymm11,ymm13,ymm12
+vpaddd ymm12,ymm12,ymm13
+vmovshdup ymm13,ymm11
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm0,ymm0
+vmovshdup ymm2,ymm2
+vpblendd ymm0,ymm0,ymm3,0xAA
+vpblendd ymm3,ymm2,ymm14,0xAA
+vpmuldq ymm2,ymm11,ymm10
+vmovshdup ymm14,ymm12
+vpmulld ymm0,ymm0,ymm15
+vpmulld ymm3,ymm3,ymm15
+vpmuldq ymm14,ymm14,YMMWORD PTR [r8+224]
+vpmulld ymm11,ymm11,ymm9
+vmovshdup ymm2,ymm2
+vpblendd ymm2,ymm2,ymm13,0xAA
+vpmulld ymm13,ymm12,YMMWORD PTR [r8+192]
+vpmuldq ymm12,ymm12,YMMWORD PTR [r8+224]
+vpmulld ymm2,ymm2,ymm15
+vpsubd ymm1,ymm1,ymm0
+vpsubd ymm0,ymm4,ymm3
+vpsubd ymm4,ymm0,ymm1
+vpaddd ymm3,ymm1,ymm0
+vmovshdup ymm1,ymm12
+vmovshdup ymm0,ymm4
+vpmuldq ymm12,ymm4,ymm10
+vpblendd ymm1,ymm1,ymm14,0xAA
+vpmulld ymm14,ymm4,ymm9
+vmovshdup ymm4,ymm3
+vpmuldq ymm0,ymm0,ymm10
+vpmulld ymm1,ymm1,ymm15
+vpmuldq ymm4,ymm4,YMMWORD PTR [r8+224]
+vpsubd ymm11,ymm11,ymm2
+vpmuldq ymm2,ymm3,YMMWORD PTR [r8+224]
+vmovshdup ymm12,ymm12
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+192]
+vpblendd ymm12,ymm12,ymm0,0xAA
+vpaddd ymm0,ymm11,ymm15
+vpmulld ymm12,ymm12,ymm15
+vpminud ymm11,ymm11,ymm0
+vpsubd ymm0,ymm11,ymm15
+vpminud ymm11,ymm11,ymm0
+vmovshdup ymm0,ymm2
+vmovdqu YMMWORD PTR [rdx+512],ymm11
+vpblendd ymm2,ymm0,ymm4,0xAA
+vpsubd ymm11,ymm13,ymm1
+vpmulld ymm0,ymm2,ymm15
+vpaddd ymm4,ymm11,ymm15
+vpminud ymm13,ymm11,ymm4
+vpsubd ymm1,ymm13,ymm15
+vpminud ymm2,ymm13,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm2
+vpsubd ymm11,ymm14,ymm12
+vpaddd ymm4,ymm11,ymm15
+vpminud ymm13,ymm11,ymm4
+vpsubd ymm1,ymm13,ymm15
+vpminud ymm2,ymm13,ymm1
+vpsubd ymm14,ymm3,ymm0
+vmovdqu YMMWORD PTR [rdx+768],ymm2
+vpaddd ymm12,ymm14,ymm15
+vpminud ymm11,ymm14,ymm12
+vpsubd ymm4,ymm11,ymm15
+vpminud ymm13,ymm11,ymm4
+vmovdqu YMMWORD PTR [rdx+256],ymm13
+add rdx,32
+sub ecx,1
+jne mb_inv_Sb_m_71
+vzeroupper
+ret
+.globl mb_inv_Sc_z
+.p2align 6
+mb_inv_Sc_z:
+lea r8,[rip+TB_mb_inv_Sc]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sc_z_72:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vperm2i128 ymm4,ymm0,ymm1,0x31
+vperm2i128 ymm5,ymm0,ymm1,0x20
+vperm2i128 ymm6,ymm2,ymm3,0x31
+vperm2i128 ymm11,ymm2,ymm3,0x20
+vshufps ymm12,ymm5,ymm4,0xDD
+vshufps ymm13,ymm5,ymm4,0x88
+vshufps ymm14,ymm11,ymm6,0xDD
+vshufps ymm0,ymm11,ymm6,0x88
+vpsubd ymm1,ymm12,ymm13
+vpsubd ymm2,ymm14,ymm0
+vpaddd ymm3,ymm13,ymm12
+vpaddd ymm5,ymm0,ymm14
+vmovshdup ymm4,ymm1
+vpmuldq ymm11,ymm1,YMMWORD PTR [r8+32]
+vmovshdup ymm6,ymm2
+vpmuldq ymm13,ymm2,YMMWORD PTR [r8+128]
+vpmuldq ymm12,ymm4,YMMWORD PTR [r8+64]
+vpmuldq ymm0,ymm6,YMMWORD PTR [r8+160]
+vpmulld ymm14,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm4,ymm2,YMMWORD PTR [r8+96]
+vpsrldq ymm6,ymm3,4
+vpsrldq ymm1,ymm5,4
+vmovshdup ymm2,ymm11
+vmovshdup ymm11,ymm13
+vpblendd ymm13,ymm2,ymm12,0xAA
+vpblendd ymm2,ymm11,ymm0,0xAA
+vpmulld ymm12,ymm13,ymm15
+vpmulld ymm11,ymm2,ymm15
+vpsubd ymm0,ymm14,ymm12
+vpsubd ymm13,ymm4,ymm11
+vpslldq ymm2,ymm0,4
+vpslldq ymm14,ymm13,4
+vpblendd ymm12,ymm6,ymm0,0xAA
+vpblendd ymm4,ymm1,ymm13,0xAA
+vpblendd ymm11,ymm3,ymm2,0xAA
+vpblendd ymm6,ymm5,ymm14,0xAA
+vmovdqu YMMWORD PTR [rdx+32],ymm12
+vmovdqu YMMWORD PTR [rdx+96],ymm4
+vmovdqu YMMWORD PTR [rdx+0],ymm11
+vmovdqu YMMWORD PTR [rdx+64],ymm6
+add rdx,128
+add r8,192
+sub eax,1
+jne mb_inv_Sc_z_72
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sc_z_73:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm2,ymm3
+vmovshdup ymm14,ymm4
+vpmuldq ymm0,ymm4,YMMWORD PTR [r8+32]
+vmovshdup ymm1,ymm11
+vpmuldq ymm2,ymm11,YMMWORD PTR [r8+96]
+vpmuldq ymm3,ymm14,YMMWORD PTR [r8+32]
+vpmuldq ymm14,ymm1,YMMWORD PTR [r8+96]
+vpmulld ymm1,ymm4,YMMWORD PTR [r8+0]
+vpmulld ymm4,ymm11,YMMWORD PTR [r8+64]
+vmovshdup ymm11,ymm0
+vmovshdup ymm0,ymm2
+vpblendd ymm2,ymm11,ymm3,0xAA
+vpblendd ymm11,ymm0,ymm14,0xAA
+vpmulld ymm3,ymm2,ymm15
+vpmulld ymm0,ymm11,ymm15
+vpsubd ymm14,ymm1,ymm3
+vpsubd ymm2,ymm4,ymm0
+vpunpckhqdq ymm11,ymm12,ymm14
+vpunpcklqdq ymm1,ymm12,ymm14
+vpunpckhqdq ymm3,ymm13,ymm2
+vpunpcklqdq ymm4,ymm13,ymm2
+vmovdqu YMMWORD PTR [rdx+0],ymm1
+vmovdqu YMMWORD PTR [rdx+32],ymm11
+vmovdqu YMMWORD PTR [rdx+64],ymm4
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_inv_Sc_z_73
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sc_z_74:
+vmovdqu ymm0,YMMWORD PTR [rdx+96]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+32]
+vpsubd ymm4,ymm0,ymm1
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm1,ymm0
+vpaddd ymm13,ymm2,ymm3
+vpmuldq ymm14,ymm4,YMMWORD PTR [r8+96]
+vmovshdup ymm1,ymm11
+vpmuldq ymm0,ymm11,YMMWORD PTR [r8+32]
+vmovshdup ymm2,ymm4
+vpmuldq ymm3,ymm2,YMMWORD PTR [r8+96]
+vpmuldq ymm2,ymm1,YMMWORD PTR [r8+32]
+vpmulld ymm1,ymm11,YMMWORD PTR [r8+0]
+vpmulld ymm11,ymm4,YMMWORD PTR [r8+64]
+vmovshdup ymm4,ymm14
+vmovshdup ymm14,ymm0
+vpblendd ymm0,ymm14,ymm2,0xAA
+vpblendd ymm14,ymm4,ymm3,0xAA
+vpmulld ymm2,ymm0,ymm15
+vpmulld ymm4,ymm14,ymm15
+vpsubd ymm3,ymm11,ymm4
+vpsubd ymm0,ymm1,ymm2
+vperm2i128 ymm14,ymm12,ymm3,0x20
+vperm2i128 ymm11,ymm12,ymm3,0x31
+vperm2i128 ymm4,ymm13,ymm0,0x20
+vperm2i128 ymm1,ymm13,ymm0,0x31
+vmovdqu YMMWORD PTR [rdx+96],ymm11
+vmovdqu YMMWORD PTR [rdx+0],ymm4
+vmovdqu YMMWORD PTR [rdx+64],ymm14
+vmovdqu YMMWORD PTR [rdx+32],ymm1
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_inv_Sc_z_74
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sc_z_75:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpsubd ymm4,ymm3,ymm2
+vpsubd ymm11,ymm1,ymm0
+vpaddd ymm12,ymm2,ymm3
+vpaddd ymm13,ymm0,ymm1
+vpmuldq ymm14,ymm4,YMMWORD PTR [r8+96]
+vmovshdup ymm2,ymm4
+vmovshdup ymm3,ymm11
+vpmuldq ymm0,ymm11,YMMWORD PTR [r8+32]
+vpmuldq ymm1,ymm3,YMMWORD PTR [r8+32]
+vpmuldq ymm3,ymm2,YMMWORD PTR [r8+96]
+vpmulld ymm2,ymm4,YMMWORD PTR [r8+64]
+vpmulld ymm4,ymm11,YMMWORD PTR [r8+0]
+vmovdqu YMMWORD PTR [rdx+64],ymm12
+vmovdqu YMMWORD PTR [rdx+0],ymm13
+vmovshdup ymm11,ymm14
+vmovshdup ymm12,ymm0
+vpblendd ymm13,ymm11,ymm3,0xAA
+vpblendd ymm14,ymm12,ymm1,0xAA
+vpmulld ymm0,ymm14,ymm15
+vpmulld ymm11,ymm13,ymm15
+vpsubd ymm3,ymm4,ymm0
+vpsubd ymm12,ymm2,ymm11
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu YMMWORD PTR [rdx+96],ymm12
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_inv_Sc_z_75
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_inv_Sc_z_77:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_inv_Sc_z_76:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+192]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm2,ymm3
+vmovshdup ymm14,ymm4
+vpmuldq ymm0,ymm4,ymm6
+vmovshdup ymm1,ymm11
+vpmuldq ymm2,ymm11,ymm8
+vpmuldq ymm3,ymm14,ymm6
+vpmuldq ymm14,ymm1,ymm8
+vpmulld ymm1,ymm4,ymm5
+vpmulld ymm4,ymm11,ymm7
+vpsubd ymm11,ymm13,ymm12
+vpaddd ymm12,ymm12,ymm13
+vmovshdup ymm13,ymm0
+vmovshdup ymm0,ymm2
+vmovshdup ymm2,ymm11
+vmovdqu YMMWORD PTR [rdx+0],ymm12
+vpblendd ymm12,ymm13,ymm3,0xAA
+vpblendd ymm13,ymm0,ymm14,0xAA
+vpmuldq ymm3,ymm11,ymm10
+vpmuldq ymm0,ymm2,ymm10
+vpmulld ymm14,ymm12,ymm15
+vpmulld ymm2,ymm13,ymm15
+vpmulld ymm12,ymm11,ymm9
+vmovshdup ymm13,ymm3
+vpsubd ymm11,ymm1,ymm14
+vpsubd ymm3,ymm4,ymm2
+vpblendd ymm1,ymm13,ymm0,0xAA
+vpsubd ymm14,ymm3,ymm11
+vpmulld ymm4,ymm1,ymm15
+vpaddd ymm2,ymm11,ymm3
+vmovshdup ymm13,ymm14
+vpmuldq ymm0,ymm14,ymm10
+vpmulld ymm1,ymm14,ymm9
+vmovdqu YMMWORD PTR [rdx+64],ymm2
+vpmuldq ymm11,ymm13,ymm10
+vpsubd ymm3,ymm12,ymm4
+vmovshdup ymm14,ymm0
+vmovdqu YMMWORD PTR [rdx+128],ymm3
+vpblendd ymm2,ymm14,ymm11,0xAA
+vpmulld ymm13,ymm2,ymm15
+vpsubd ymm12,ymm1,ymm13
+vmovdqu YMMWORD PTR [rdx+192],ymm12
+add rdx,32
+sub ecx,1
+jne mb_inv_Sc_z_76
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_inv_Sc_z_77
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_inv_Sc_z_78:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+768]
+vmovdqu ymm3,YMMWORD PTR [rdx+512]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm2,ymm3
+vpaddd ymm12,ymm3,ymm2
+vpaddd ymm13,ymm0,ymm1
+vmovshdup ymm14,ymm11
+vmovshdup ymm3,ymm4
+vpmuldq ymm2,ymm11,ymm8
+vpmuldq ymm0,ymm4,ymm6
+vpmuldq ymm1,ymm3,ymm6
+vpmuldq ymm3,ymm14,ymm8
+vpmulld ymm14,ymm4,ymm5
+vpmulld ymm4,ymm11,ymm7
+vpaddd ymm11,ymm13,ymm12
+vpsubd ymm12,ymm12,ymm13
+vmovshdup ymm13,ymm11
+vpmuldq ymm13,ymm13,YMMWORD PTR [r8+224]
+vmovshdup ymm0,ymm0
+vmovshdup ymm2,ymm2
+vpblendd ymm0,ymm0,ymm1,0xAA
+vpblendd ymm1,ymm2,ymm3,0xAA
+vpmuldq ymm2,ymm12,ymm10
+vmovshdup ymm3,ymm12
+vpmulld ymm1,ymm1,ymm15
+vpmulld ymm0,ymm0,ymm15
+vpmuldq ymm3,ymm3,ymm10
+vpmulld ymm12,ymm12,ymm9
+vmovshdup ymm2,ymm2
+vpblendd ymm2,ymm2,ymm3,0xAA
+vpmulld ymm3,ymm11,YMMWORD PTR [r8+192]
+vpmuldq ymm11,ymm11,YMMWORD PTR [r8+224]
+vpmulld ymm2,ymm2,ymm15
+vpsubd ymm14,ymm14,ymm0
+vpsubd ymm0,ymm4,ymm1
+vpsubd ymm4,ymm0,ymm14
+vpaddd ymm1,ymm14,ymm0
+vmovshdup ymm14,ymm11
+vmovshdup ymm0,ymm4
+vpmuldq ymm11,ymm1,YMMWORD PTR [r8+224]
+vpblendd ymm14,ymm14,ymm13,0xAA
+vpmulld ymm13,ymm4,ymm9
+vpmuldq ymm4,ymm4,ymm10
+vpmuldq ymm0,ymm0,ymm10
+vpmulld ymm14,ymm14,ymm15
+vpsubd ymm12,ymm12,ymm2
+vmovshdup ymm2,ymm1
+vmovshdup ymm11,ymm11
+vpmulld ymm1,ymm1,YMMWORD PTR [r8+192]
+vpmuldq ymm2,ymm2,YMMWORD PTR [r8+224]
+vmovshdup ymm4,ymm4
+vpblendd ymm4,ymm4,ymm0,0xAA
+vpaddd ymm0,ymm12,ymm15
+vpmulld ymm4,ymm4,ymm15
+vpminud ymm12,ymm12,ymm0
+vpsubd ymm0,ymm12,ymm15
+vpminud ymm12,ymm12,ymm0
+vpblendd ymm0,ymm11,ymm2,0xAA
+vpsubd ymm11,ymm3,ymm14
+vmovdqu YMMWORD PTR [rdx+512],ymm12
+vpmulld ymm2,ymm0,ymm15
+vpaddd ymm3,ymm11,ymm15
+vpminud ymm14,ymm11,ymm3
+vpsubd ymm12,ymm14,ymm15
+vpminud ymm0,ymm14,ymm12
+vmovdqu YMMWORD PTR [rdx+0],ymm0
+vpsubd ymm11,ymm13,ymm4
+vpaddd ymm3,ymm11,ymm15
+vpminud ymm14,ymm11,ymm3
+vpsubd ymm12,ymm14,ymm15
+vpsubd ymm0,ymm1,ymm2
+vpminud ymm13,ymm14,ymm12
+vpaddd ymm4,ymm0,ymm15
+vmovdqu YMMWORD PTR [rdx+768],ymm13
+vpminud ymm11,ymm0,ymm4
+vpsubd ymm3,ymm11,ymm15
+vpminud ymm1,ymm11,ymm3
+vmovdqu YMMWORD PTR [rdx+256],ymm1
+add rdx,32
+sub ecx,1
+jne mb_inv_Sc_z_78
+vzeroupper
+ret
+.globl mb_inv_Sc_m
+.p2align 6
+mb_inv_Sc_m:
+lea r8,[rip+TB_mb_inv_Sc]
+mov eax,8380417
+vmovd xmm15,eax
+vpbroadcastd ymm15,xmm15
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sc_m_72:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vperm2i128 ymm4,ymm0,ymm1,0x31
+vperm2i128 ymm5,ymm0,ymm1,0x20
+vperm2i128 ymm6,ymm2,ymm3,0x31
+vperm2i128 ymm11,ymm2,ymm3,0x20
+vshufps ymm12,ymm5,ymm4,0xDD
+vshufps ymm13,ymm5,ymm4,0x88
+vshufps ymm14,ymm11,ymm6,0xDD
+vshufps ymm0,ymm11,ymm6,0x88
+vpsubd ymm1,ymm12,ymm13
+vpsubd ymm2,ymm14,ymm0
+vpaddd ymm3,ymm13,ymm12
+vpaddd ymm5,ymm0,ymm14
+vmovshdup ymm4,ymm1
+vpmuldq ymm11,ymm1,YMMWORD PTR [r8+32]
+vmovshdup ymm6,ymm2
+vpmuldq ymm13,ymm2,YMMWORD PTR [r8+128]
+vpmuldq ymm12,ymm4,YMMWORD PTR [r8+64]
+vpmuldq ymm0,ymm6,YMMWORD PTR [r8+160]
+vpmulld ymm14,ymm1,YMMWORD PTR [r8+0]
+vpmulld ymm4,ymm2,YMMWORD PTR [r8+96]
+vpsrldq ymm6,ymm3,4
+vpsrldq ymm1,ymm5,4
+vmovshdup ymm2,ymm11
+vmovshdup ymm11,ymm13
+vpblendd ymm13,ymm2,ymm12,0xAA
+vpblendd ymm2,ymm11,ymm0,0xAA
+vpmulld ymm12,ymm13,ymm15
+vpmulld ymm11,ymm2,ymm15
+vpsubd ymm0,ymm14,ymm12
+vpsubd ymm13,ymm4,ymm11
+vpslldq ymm2,ymm0,4
+vpslldq ymm14,ymm13,4
+vpblendd ymm12,ymm6,ymm0,0xAA
+vpblendd ymm4,ymm1,ymm13,0xAA
+vpblendd ymm11,ymm3,ymm2,0xAA
+vpblendd ymm6,ymm5,ymm14,0xAA
+vmovdqu YMMWORD PTR [rdx+32],ymm12
+vmovdqu YMMWORD PTR [rdx+96],ymm4
+vmovdqu YMMWORD PTR [rdx+0],ymm11
+vmovdqu YMMWORD PTR [rdx+64],ymm6
+add rdx,128
+add r8,192
+sub eax,1
+jne mb_inv_Sc_m_72
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sc_m_73:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm2,ymm3
+vmovshdup ymm14,ymm4
+vpmuldq ymm0,ymm4,YMMWORD PTR [r8+32]
+vmovshdup ymm1,ymm11
+vpmuldq ymm2,ymm11,YMMWORD PTR [r8+96]
+vpmuldq ymm3,ymm14,YMMWORD PTR [r8+32]
+vpmuldq ymm14,ymm1,YMMWORD PTR [r8+96]
+vpmulld ymm1,ymm4,YMMWORD PTR [r8+0]
+vpmulld ymm4,ymm11,YMMWORD PTR [r8+64]
+vmovshdup ymm11,ymm0
+vmovshdup ymm0,ymm2
+vpblendd ymm2,ymm11,ymm3,0xAA
+vpblendd ymm11,ymm0,ymm14,0xAA
+vpmulld ymm3,ymm2,ymm15
+vpmulld ymm0,ymm11,ymm15
+vpsubd ymm14,ymm1,ymm3
+vpsubd ymm2,ymm4,ymm0
+vpunpckhqdq ymm11,ymm12,ymm14
+vpunpcklqdq ymm1,ymm12,ymm14
+vpunpckhqdq ymm3,ymm13,ymm2
+vpunpcklqdq ymm4,ymm13,ymm2
+vmovdqu YMMWORD PTR [rdx+0],ymm1
+vmovdqu YMMWORD PTR [rdx+32],ymm11
+vmovdqu YMMWORD PTR [rdx+64],ymm4
+vmovdqu YMMWORD PTR [rdx+96],ymm3
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_inv_Sc_m_73
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sc_m_74:
+vmovdqu ymm0,YMMWORD PTR [rdx+96]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+0]
+vmovdqu ymm3,YMMWORD PTR [rdx+32]
+vpsubd ymm4,ymm0,ymm1
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm1,ymm0
+vpaddd ymm13,ymm2,ymm3
+vpmuldq ymm14,ymm4,YMMWORD PTR [r8+96]
+vmovshdup ymm1,ymm11
+vpmuldq ymm0,ymm11,YMMWORD PTR [r8+32]
+vmovshdup ymm2,ymm4
+vpmuldq ymm3,ymm2,YMMWORD PTR [r8+96]
+vpmuldq ymm2,ymm1,YMMWORD PTR [r8+32]
+vpmulld ymm1,ymm11,YMMWORD PTR [r8+0]
+vpmulld ymm11,ymm4,YMMWORD PTR [r8+64]
+vmovshdup ymm4,ymm14
+vmovshdup ymm14,ymm0
+vpblendd ymm0,ymm14,ymm2,0xAA
+vpblendd ymm14,ymm4,ymm3,0xAA
+vpmulld ymm2,ymm0,ymm15
+vpmulld ymm4,ymm14,ymm15
+vpsubd ymm3,ymm11,ymm4
+vpsubd ymm0,ymm1,ymm2
+vperm2i128 ymm14,ymm12,ymm3,0x20
+vperm2i128 ymm11,ymm12,ymm3,0x31
+vperm2i128 ymm4,ymm13,ymm0,0x20
+vperm2i128 ymm1,ymm13,ymm0,0x31
+vmovdqu YMMWORD PTR [rdx+96],ymm11
+vmovdqu YMMWORD PTR [rdx+0],ymm4
+vmovdqu YMMWORD PTR [rdx+64],ymm14
+vmovdqu YMMWORD PTR [rdx+32],ymm1
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_inv_Sc_m_74
+mov rdx,rdi
+mov eax,8
+.p2align 4
+mb_inv_Sc_m_75:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+32]
+vmovdqu ymm2,YMMWORD PTR [rdx+64]
+vmovdqu ymm3,YMMWORD PTR [rdx+96]
+vpsubd ymm4,ymm3,ymm2
+vpsubd ymm11,ymm1,ymm0
+vpaddd ymm12,ymm2,ymm3
+vpaddd ymm13,ymm0,ymm1
+vpmuldq ymm14,ymm4,YMMWORD PTR [r8+96]
+vmovshdup ymm2,ymm4
+vmovshdup ymm3,ymm11
+vpmuldq ymm0,ymm11,YMMWORD PTR [r8+32]
+vpmuldq ymm1,ymm3,YMMWORD PTR [r8+32]
+vpmuldq ymm3,ymm2,YMMWORD PTR [r8+96]
+vpmulld ymm2,ymm4,YMMWORD PTR [r8+64]
+vpmulld ymm4,ymm11,YMMWORD PTR [r8+0]
+vmovdqu YMMWORD PTR [rdx+64],ymm12
+vmovdqu YMMWORD PTR [rdx+0],ymm13
+vmovshdup ymm11,ymm14
+vmovshdup ymm12,ymm0
+vpblendd ymm13,ymm11,ymm3,0xAA
+vpblendd ymm14,ymm12,ymm1,0xAA
+vpmulld ymm0,ymm14,ymm15
+vpmulld ymm11,ymm13,ymm15
+vpsubd ymm3,ymm4,ymm0
+vpsubd ymm12,ymm2,ymm11
+vmovdqu YMMWORD PTR [rdx+32],ymm3
+vmovdqu YMMWORD PTR [rdx+96],ymm12
+add rdx,128
+add r8,128
+sub eax,1
+jne mb_inv_Sc_m_75
+mov rdx,rdi
+mov eax,4
+.p2align 4
+mb_inv_Sc_m_77:
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,2
+.p2align 4
+mb_inv_Sc_m_76:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+64]
+vmovdqu ymm2,YMMWORD PTR [rdx+128]
+vmovdqu ymm3,YMMWORD PTR [rdx+192]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm2,ymm3
+vmovshdup ymm14,ymm4
+vpmuldq ymm0,ymm4,ymm6
+vmovshdup ymm1,ymm11
+vpmuldq ymm2,ymm11,ymm8
+vpmuldq ymm3,ymm14,ymm6
+vpmuldq ymm14,ymm1,ymm8
+vpmulld ymm1,ymm4,ymm5
+vpmulld ymm4,ymm11,ymm7
+vpsubd ymm11,ymm13,ymm12
+vpaddd ymm12,ymm12,ymm13
+vmovshdup ymm13,ymm0
+vmovshdup ymm0,ymm2
+vmovshdup ymm2,ymm11
+vmovdqu YMMWORD PTR [rdx+0],ymm12
+vpblendd ymm12,ymm13,ymm3,0xAA
+vpblendd ymm13,ymm0,ymm14,0xAA
+vpmuldq ymm3,ymm11,ymm10
+vpmuldq ymm0,ymm2,ymm10
+vpmulld ymm14,ymm12,ymm15
+vpmulld ymm2,ymm13,ymm15
+vpmulld ymm12,ymm11,ymm9
+vmovshdup ymm13,ymm3
+vpsubd ymm11,ymm1,ymm14
+vpsubd ymm3,ymm4,ymm2
+vpblendd ymm1,ymm13,ymm0,0xAA
+vpsubd ymm14,ymm3,ymm11
+vpmulld ymm4,ymm1,ymm15
+vpaddd ymm2,ymm11,ymm3
+vmovshdup ymm13,ymm14
+vpmuldq ymm0,ymm14,ymm10
+vpmulld ymm1,ymm14,ymm9
+vmovdqu YMMWORD PTR [rdx+64],ymm2
+vpmuldq ymm11,ymm13,ymm10
+vpsubd ymm3,ymm12,ymm4
+vmovshdup ymm14,ymm0
+vmovdqu YMMWORD PTR [rdx+128],ymm3
+vpblendd ymm2,ymm14,ymm11,0xAA
+vpmulld ymm13,ymm2,ymm15
+vpsubd ymm12,ymm1,ymm13
+vmovdqu YMMWORD PTR [rdx+192],ymm12
+add rdx,32
+sub ecx,1
+jne mb_inv_Sc_m_76
+add rdx,192
+add r8,192
+sub eax,1
+jne mb_inv_Sc_m_77
+mov rdx,rdi
+vmovdqa ymm5,YMMWORD PTR [r8+0]
+vmovdqa ymm6,YMMWORD PTR [r8+32]
+vmovdqa ymm7,YMMWORD PTR [r8+64]
+vmovdqa ymm8,YMMWORD PTR [r8+96]
+vmovdqa ymm9,YMMWORD PTR [r8+128]
+vmovdqa ymm10,YMMWORD PTR [r8+160]
+mov ecx,8
+.p2align 4
+mb_inv_Sc_m_78:
+vmovdqu ymm0,YMMWORD PTR [rdx+0]
+vmovdqu ymm1,YMMWORD PTR [rdx+256]
+vmovdqu ymm2,YMMWORD PTR [rdx+512]
+vmovdqu ymm3,YMMWORD PTR [rdx+768]
+vpsubd ymm4,ymm1,ymm0
+vpsubd ymm11,ymm3,ymm2
+vpaddd ymm12,ymm0,ymm1
+vpaddd ymm13,ymm2,ymm3
+vmovshdup ymm14,ymm4
+vpmuldq ymm0,ymm4,ymm6
+vmovshdup ymm1,ymm11
+vpmuldq ymm2,ymm11,ymm8
+vpmuldq ymm3,ymm14,ymm6
+vpmuldq ymm14,ymm1,ymm8
+vpmulld ymm1,ymm4,ymm5
+vpmulld ymm4,ymm11,ymm7
+vpsubd ymm11,ymm13,ymm12
+vpaddd ymm12,ymm12,ymm13
+vmovshdup ymm13,ymm11
+vpmuldq ymm13,ymm13,ymm10
+vmovshdup ymm0,ymm0
+vmovshdup ymm2,ymm2
+vpblendd ymm0,ymm0,ymm3,0xAA
+vpblendd ymm3,ymm2,ymm14,0xAA
+vpmuldq ymm2,ymm11,ymm10
+vmovshdup ymm14,ymm12
+vpmulld ymm0,ymm0,ymm15
+vpmulld ymm3,ymm3,ymm15
+vpmuldq ymm14,ymm14,YMMWORD PTR [r8+224]
+vpmulld ymm11,ymm11,ymm9
+vmovshdup ymm2,ymm2
+vpblendd ymm2,ymm2,ymm13,0xAA
+vpmulld ymm13,ymm12,YMMWORD PTR [r8+192]
+vpmuldq ymm12,ymm12,YMMWORD PTR [r8+224]
+vpmulld ymm2,ymm2,ymm15
+vpsubd ymm1,ymm1,ymm0
+vpsubd ymm0,ymm4,ymm3
+vpsubd ymm4,ymm0,ymm1
+vpaddd ymm3,ymm1,ymm0
+vmovshdup ymm1,ymm12
+vmovshdup ymm0,ymm4
+vpmuldq ymm12,ymm4,ymm10
+vpblendd ymm1,ymm1,ymm14,0xAA
+vpmulld ymm14,ymm4,ymm9
+vmovshdup ymm4,ymm3
+vpmuldq ymm0,ymm0,ymm10
+vpmulld ymm1,ymm1,ymm15
+vpmuldq ymm4,ymm4,YMMWORD PTR [r8+224]
+vpsubd ymm11,ymm11,ymm2
+vpmuldq ymm2,ymm3,YMMWORD PTR [r8+224]
+vmovshdup ymm12,ymm12
+vpmulld ymm3,ymm3,YMMWORD PTR [r8+192]
+vpblendd ymm12,ymm12,ymm0,0xAA
+vpaddd ymm0,ymm11,ymm15
+vpmulld ymm12,ymm12,ymm15
+vpminud ymm11,ymm11,ymm0
+vpsubd ymm0,ymm11,ymm15
+vpminud ymm11,ymm11,ymm0
+vmovshdup ymm0,ymm2
+vmovdqu YMMWORD PTR [rdx+512],ymm11
+vpblendd ymm2,ymm0,ymm4,0xAA
+vpsubd ymm11,ymm13,ymm1
+vpmulld ymm0,ymm2,ymm15
+vpaddd ymm4,ymm11,ymm15
+vpminud ymm13,ymm11,ymm4
+vpsubd ymm1,ymm13,ymm15
+vpminud ymm2,ymm13,ymm1
+vmovdqu YMMWORD PTR [rdx+0],ymm2
+vpsubd ymm11,ymm14,ymm12
+vpaddd ymm4,ymm11,ymm15
+vpminud ymm13,ymm11,ymm4
+vpsubd ymm1,ymm13,ymm15
+vpminud ymm2,ymm13,ymm1
+vpsubd ymm14,ymm3,ymm0
+vmovdqu YMMWORD PTR [rdx+768],ymm2
+vpaddd ymm12,ymm14,ymm15
+vpminud ymm11,ymm14,ymm12
+vpsubd ymm4,ymm11,ymm15
+vpminud ymm13,ymm11,ymm4
+vmovdqu YMMWORD PTR [rdx+256],ymm13
+add rdx,32
+sub ecx,1
+jne mb_inv_Sc_m_78
+vzeroupper
+ret
 .section .rodata
 .p2align 6
 OURZ:
@@ -3901,6 +10396,1418 @@ TB_mb_inv_r4_hyb:
 .long 4143920607,4143920607,4143920607,4143920607,4143920607,4143920607,4143920607,4143920607
 .long 41978,41978,41978,41978,41978,41978,41978,41978
 .long 4286571514,4286571514,4286571514,4286571514,4286571514,4286571514,4286571514,4286571514
+.p2align 6
+TB_mb_ntt_Sa0:
+.long 4291395073,4291395073,4291395073,4291395073,4291395073,4291395073,4291395073,4291395073
+.long 2464201481,2464201481,2464201481,2464201481,2464201481,2464201481,2464201481,2464201481
+.long 3765607,3765607,3765607,3765607,3765607,3765607,3765607,3765607
+.long 1929875198,1929875198,1929875198,1929875198,1929875198,1929875198,1929875198,1929875198
+.long 3761513,3761513,3761513,3761513,3761513,3761513,3761513,3761513
+.long 1927777021,1927777021,1927777021,1927777021,1927777021,1927777021,1927777021,1927777021
+.long 4291765802,4291765802,4291765802,4291765802,4291765802,4291765802,4291765802,4291765802
+.long 2654200252,2654200252,2654200252,2654200252,2654200252,2654200252,2654200252,2654200252
+.long 4294365613,4294365613,4294365613,4294365613,4294365613,4294365613,4294365613,4294365613
+.long 3986604501,3986604501,3986604501,3986604501,3986604501,3986604501,3986604501,3986604501
+.long 3542485,3542485,3542485,3542485,3542485,3542485,3542485,3542485
+.long 1815525077,1815525077,1815525077,1815525077,1815525077,1815525077,1815525077,1815525077
+.long 4292083570,4292083570,4292083570,4292083570,4292083570,4292083570,4292083570,4292083570
+.long 2817056488,2817056488,2817056488,2817056488,2817056488,2817056488,2817056488,2817056488
+.long 2682288,2682288,2682288,2682288,2682288,2682288,2682288,2682288
+.long 1374673747,1374673747,1374673747,1374673747,1374673747,1374673747,1374673747,1374673747
+.long 2129892,2129892,2129892,2129892,2129892,2129892,2129892,2129892
+.long 1091570561,1091570561,1091570561,1091570561,1091570561,1091570561,1091570561,1091570561
+.long 4291821618,4291821618,4291821618,4291821618,4291821618,4291821618,4291821618,4291821618
+.long 2682805976,2682805976,2682805976,2682805976,2682805976,2682805976,2682805976,2682805976
+.long 3764867,3764867,3764867,3764867,3764867,3764867,3764867,3764867
+.long 1929495947,1929495947,1929495947,1929495947,1929495947,1929495947,1929495947,1929495947
+.long 4293962057,4293962057,4293962057,4293962057,4293962057,4293962057,4293962057,4293962057
+.long 3779781879,3779781879,3779781879,3779781879,3779781879,3779781879,3779781879,3779781879
+.long 4291765866,4291765866,4291765866,4291765866,4291765866,4291765866,4291765866,4291765866
+.long 2654233052,2654233052,2654233052,2654233052,2654233052,2654233052,2654233052,2654233052
+.long 557458,557458,557458,557458,557458,557458,557458,557458
+.long 285697463,285697463,285697463,285697463,285697463,285697463,285697463,285697463
+.long 4293746119,4293746119,4293746119,4293746119,4293746119,4293746119,4293746119,4293746119
+.long 3669113561,3669113561,3669113561,3669113561,3669113561,3669113561,3669113561,3669113561
+.long 4291596947,4291596947,4291596947,4291596947,4291596947,4291596947,4291596947,4291596947
+.long 2567661992,2567661992,2567661992,2567661992,2567661992,2567661992,2567661992,2567661992
+.long 3602218,3602218,3602218,3602218,3182878,3182878,3182878,3182878
+.long 1846138265,1846138265,1846138265,1846138265,1631226336,1631226336,1631226336,1631226336
+.long 4290904243,4290904243,4290904243,4290904243,4290904243,4290904243,4290904243,4290904243
+.long 2212650896,2212650896,2212650896,2212650896,2212650896,2212650896,2212650896,2212650896
+.long 2740543,2740543,2740543,2740543,4291380850,4291380850,4291380850,4291380850
+.long 1404529459,1404529459,1404529459,1404529459,2456912187,2456912187,2456912187,2456912187
+.long 2663378,2663378,2663378,2663378,2663378,2663378,2663378,2663378
+.long 1364982364,1364982364,1364982364,1364982364,1364982364,1364982364,1364982364,1364982364
+.long 4291856478,4291856478,4291856478,4291856478,2101410,2101410,2101410,2101410
+.long 2700671741,2700671741,2700671741,2700671741,1076973524,1076973524,1076973524,1076973524
+.long 4293292681,4293292681,4293292681,4293292681,4293292681,4293292681,4293292681,4293292681
+.long 3436726392,3436726392,3436726392,3436726392,3436726392,3436726392,3436726392,3436726392
+.long 3704823,3704823,3704823,3704823,1159875,1159875,1159875,1159875
+.long 1898723372,1898723372,1898723372,1898723372,594436433,594436433,594436433,594436433
+.long 4291442854,4291442854,4291442854,4291442854,4291442854,4291442854,4291442854,4291442854
+.long 2488689264,2488689264,2488689264,2488689264,2488689264,2488689264,2488689264,2488689264
+.long 394148,394148,394148,394148,928749,928749,928749,928749
+.long 202001019,202001019,202001019,202001019,475984260,475984260,475984260,475984260
+.long 4294533171,4294533171,4294533171,4294533171,4294533171,4294533171,4294533171,4294533171
+.long 4072478048,4072478048,4072478048,4072478048,4072478048,4072478048,4072478048,4072478048
+.long 1095468,1095468,1095468,1095468,4291460916,4291460916,4291460916,4291460916
+.long 561427818,561427818,561427818,561427818,2497946047,2497946047,2497946047,2497946047
+.long 676590,676590,676590,676590,676590,676590,676590,676590
+.long 346752664,346752664,346752664,346752664,346752664,346752664,346752664,346752664
+.long 2071829,2071829,2071829,2071829,4290948307,4290948307,4290948307,4290948307
+.long 1061813248,1061813248,1061813248,1061813248,2235233715,2235233715,2235233715,2235233715
+.long 4293631360,4293631360,4293631360,4293631360,4293631360,4293631360,4293631360,4293631360
+.long 3610299525,3610299525,3610299525,3610299525,3610299525,3610299525,3610299525,3610299525
+.long 3241972,3241972,3241972,3241972,2156050,2156050,2156050,2156050
+.long 1661512036,1661512036,1661512036,1661512036,1104976547,1104976547,1104976547,1104976547
+.long 4291739420,4291739420,4291739420,4291739420,4291739420,4291739420,4291739420,4291739420
+.long 2640679466,2640679466,2640679466,2640679466,2640679466,2640679466,2640679466,2640679466
+.long 3415069,3415069,3415069,3415069,1759347,1759347,1759347,1759347
+.long 1750224323,1750224323,1750224323,1750224323,901666090,901666090,901666090,901666090
+.long 1714295,1714295,1714295,1714295,1714295,1714295,1714295,1714295
+.long 878576921,878576921,878576921,878576921,878576921,878576921,878576921,878576921
+.long 4294149760,4294149760,4294149760,4294149760,4291392830,4291392830,4291392830,4291392830
+.long 3875979746,3875979746,3875979746,3875979746,2463051943,2463051943,2463051943,2463051943
+.long 2453983,2453983,2453983,2453983,2453983,2453983,2453983,2453983
+.long 1257667337,1257667337,1257667337,1257667337,1257667337,1257667337,1257667337,1257667337
+.long 3756790,3756790,3756790,3756790,4293031497,4293031497,4293031497,4293031497
+.long 1925356481,1925356481,1925356481,1925356481,3302869481,3302869481,3302869481,3302869481
+.long 1460718,1460718,1460718,1460718,1460718,1460718,1460718,1460718
+.long 748618600,748618600,748618600,748618600,748618600,748618600,748618600,748618600
+.long 4293250308,4293250308,4293250308,4293250308,4291017243,4291017243,4291017243,4291017243
+.long 3415010212,3415010212,3415010212,3415010212,2270563444,2270563444,2270563444,2270563444
+.long 4294324668,4294324668,4294324668,4294324668,4294324668,4294324668,4294324668,4294324668
+.long 3965620171,3965620171,3965620171,3965620171,3965620171,3965620171,3965620171,3965620171
+.long 4292069982,4292069982,4292069982,4292069982,3192354,3192354,3192354,3192354
+.long 2810092632,2810092632,2810092632,2810092632,1636082790,1636082790,1636082790,1636082790
+.long 4291382198,4291382198,4291382198,4291382198,4291382198,4291382198,4291382198,4291382198
+.long 2457603038,2457603038,2457603038,2457603038,2457603038,2457603038,2457603038,2457603038
+.long 556856,556856,556856,556856,3870317,3870317,3870317,3870317
+.long 285388938,285388938,285388938,285388938,1983539117,1983539117,1983539117,1983539117
+.long 2815639,2815639,2815639,2815639,2815639,2815639,2815639,2815639
+.long 1443016191,1443016191,1443016191,1443016191,1443016191,1443016191,1443016191,1443016191
+.long 2917338,2917338,2917338,2917338,1853806,1853806,1853806,1853806
+.long 1495136972,1495136972,1495136972,1495136972,950076368,950076368,950076368,950076368
+.long 2283733,2283733,2283733,2283733,2283733,2283733,2283733,2283733
+.long 1170414139,1170414139,1170414139,1170414139,1170414139,1170414139,1170414139,1170414139
+.long 3345963,3345963,3345963,3345963,1858416,1858416,1858416,1858416
+.long 1714807468,1714807468,1714807468,1714807468,952438995,952438995,952438995,952438995
+.long 3073009,3073009,1277625,1277625,4292331823,4292331823,3852015,3852015
+.long 1574918427,1574918427,654783359,654783359,2944286257,2944286257,1974159335,1974159335
+.long 1753,4293031876,4292307771,4293511406,2660408,4293187069,4294908148,2772600
+.long 898413,3303063718,2931959596,3548823048,1363460238,3382600197,4264653921,1420958686
+.long 3303063718,3303063718,3548823048,3548823048,3382600197,3382600197,1420958686,1420958686
+.long 4183372,4183372,4291744489,4291744489,4291845856,4291845856,4294693236,4294693236
+.long 2143979939,2143979939,2643277330,2643277330,2695227961,2695227961,4154511429,4154511429
+.long 1182243,87208,636927,4291001990,4291010551,4292670899,4291682381,4291250350
+.long 605900043,44694137,326425360,2262746275,2267133792,3118062852,2611446954,2390030882
+.long 44694137,44694137,2262746275,2262746275,3118062852,3118062852,2390030882,2390030882
+.long 2508980,2508980,2028118,2028118,1937570,1937570,4291151571,4291151571
+.long 1285853323,1285853323,1039411342,1039411342,993005454,993005454,2339406602,2339406602
+.long 4294939484,822541,1009365,4292513151,4292987799,1596822,4291010352,4291207831
+.long 4280713634,421552614,517299994,3037216934,3280474237,818371958,2267031804,2368239876
+.long 421552614,421552614,3037216934,3037216934,818371958,818371958,2368239876,2368239876
+.long 2811291,2811291,4291983515,4291983515,4293857780,4293857780,4158088,4158088
+.long 1440787840,1440787840,2765778258,2765778258,3726339872,3726339872,2131021878,2131021878
+.long 4293282143,4291556728,2678278,4291198348,4291416290,635956,4294716850,4292511919
+.long 3431325663,2547049738,1372618620,2363379834,2475075203,325927722,4166613614,3036585534
+.long 2547049738,2547049738,2363379834,2363379834,325927722,325927722,3036585534,3036585534
+.long 1528066,1528066,482649,482649,1148858,1148858,4292005032,4292005032
+.long 783134478,783134478,247357819,247357819,588790216,588790216,2776805729,2776805729
+.long 4290821032,4293194708,2192938,4293240208,2387513,4291355546,4294698840,4291786840
+.long 2170005223,3386515188,1123881663,3409833957,1223601433,2443943877,4157383481,2664982236
+.long 3386515188,3386515188,3409833957,3409833957,2443943877,2443943877,2664982236,2664982236
+.long 4294401693,4294401693,169688,169688,2462444,2462444,4291632913,4291632913
+.long 4005095517,4005095517,86965173,86965173,1262003603,1262003603,2586094583,2586094583
+.long 3747250,2296099,1239911,4291128817,3195676,2642980,1254190,4294954879
+.long 1920467227,1176751719,635454918,2327745167,1637785316,1354528380,642772911,4288603578
+.long 1176751719,1176751719,2327745167,2327745167,1354528380,1354528380,4288603578,4288603578
+.long 4290800871,4290800871,4291478913,4291478913,1987814,1987814,4291770048,4291770048
+.long 2159672702,2159672702,2507169517,2507169517,1018755525,1018755525,2656376329,2656376329
+.long 2998219,141835,4294877995,2513018,4293612404,613238,4293657035,4292748829
+.long 1536588520,72690498,4249200495,1287922800,3600584567,314284737,3623457973,3158002010
+.long 72690498,72690498,1287922800,1287922800,314284737,314284737,3158002010,3158002010
+.long 1736313,1736313,235407,235407,4291717142,4291717142,3258457,3258457
+.long 889861155,889861155,120646188,120646188,2629261981,2629261981,1669960606,1669960606
+.long 4294508556,4293045302,4040196,4291495227,2039144,4293087418,4294148535,4292788331
+.long 4059862850,3309944549,2070602178,2515530449,1045062172,3331529017,3875351933,3178246802
+.long 3309944549,3309944549,2515530449,2515530449,3331529017,3331529017,3178246802,3178246802
+.long 4292388043,4292388043,1787943,1787943,4292576207,4292576207,4292712569,4292712569
+.long 2973099031,2973099031,916321552,916321552,3069533161,3069533161,3139418744,3139418744
+.long 4293343942,2105286,4292592894,4292933489,586241,4293787683,527981,4292223885
+.long 3462997677,1078959975,3078085256,3252640339,300448763,3690415129,270590488,2888967985
+.long 1078959975,1078959975,3252640339,3252640339,3690415129,3690415129,2888967985,2888967985
+.long 3482206,3482206,4290784381,4290784381,4293667280,4293667280,4292605233,4292605233
+.long 1784632064,1784632064,2151221570,2151221570,3628708540,3628708540,3084408998,3084408998
+.long 4293490311,1994046,2491325,4293574137,507927,4293779411,4294242492,4293132770
+.long 3538011852,1021949428,1276805128,3580972713,260312805,3686175726,3923504936,3354771937
+.long 1021949428,1021949428,3580972713,3580972713,3686175726,3686175726,3354771937,3354771937
+.long 4293649618,4293649618,2461387,2461387,3035980,3035980,621164,621164
+.long 3619656758,3619656758,1261461890,1261461890,1555941048,1555941048,318346816,318346816
+.long 4291933554,4294628876,2647994,3009748,4292354443,4148469,749577,4290944546
+.long 2740173224,4121526901,1357098057,1542497137,2955879016,2126092136,384158533,2233306201
+.long 4121526901,4121526901,1542497137,1542497137,2126092136,2126092136,2233306201,2233306201
+.long 3901472,3901472,4293740635,4293740635,2925816,2925816,3374250,3374250
+.long 1999506068,1999506068,3666303009,3666303009,1499481951,1499481951,1729304568,1729304568
+.long 3980599,2569011,4293351766,1723229,1665318,2028038,1163598,4291598023
+.long 2040058690,1316619236,3467007480,883155599,853476187,1039370342,596344473,2568213443
+.long 1316619236,1316619236,883155599,883155599,1039370342,1039370342,2568213443,2568213443
+.long 1356448,1356448,4292191541,4292191541,2683270,2683270,4292188508,4292188508
+.long 695180180,695180180,2872391672,2872391672,1375177022,1375177022,2870837258,2870837258
+.long 3994671,4294955417,4293596779,3020393,3363542,214880,545376,4294196855
+.long 2047270596,4288879303,3592576747,1547952704,1723816713,110126092,279505433,3900115954
+.long 4288879303,4288879303,1547952704,1547952704,110126092,110126092,3900115954,3900115954
+.long 4291499631,4291499631,2312838,2312838,4294314021,4294314021,4294508133,4294508133
+.long 2517787501,2517787501,1185330464,1185330464,3960163579,3960163579,4059646062,4059646062
+.long 3105558,4293863952,508145,4294413578,860144,3430436,140244,4293453144
+.long 1591599803,3729503024,260424530,4011186584,440824168,1758099917,71875110,3518963749
+.long 3729503024,3729503024,4011186584,4011186584,1758099917,1758099917,3518963749,3518963749
+.long 348812,348812,4294639448,4294639448,1011223,1011223,4292613081,4292613081
+.long 178766299,178766299,4126945056,4126945056,518252220,518252220,3088431102,3088431102
+.long 4292782212,3123762,2358373,4292774209,4291952876,4293250482,2926054,4294574589
+.long 3175110812,1600929361,1208667171,3171009271,2750075757,3415099387,1499603926,4093704791
+.long 1600929361,1600929361,3171009271,3171009271,3415099387,3415099387,4093704791,4093704791
+.long 4291148669,4291148669,4293045043,4293045043,4292730570,4292730570,1744507,1744507
+.long 2337919326,2337919326,3309811812,3309811812,3148644265,3148644265,894060583,894060583
+.long 4294664291,3531229,4290992811,4291193565,1900052,4294185421,1054478,4294235862
+.long 4139677104,1809756372,2258042034,2360928545,973777462,3894256024,540420426,3920107058
+.long 1809756372,1809756372,2360928545,2360928545,3894256024,3894256024,3920107058,3920107058
+.p2align 6
+TB_mb_ntt_Sb0:
+.long 4291395073,4291395073,4291395073,4291395073,4291395073,4291395073,4291395073,4291395073
+.long 2464201481,2464201481,2464201481,2464201481,2464201481,2464201481,2464201481,2464201481
+.long 3765607,3765607,3765607,3765607,3765607,3765607,3765607,3765607
+.long 1929875198,1929875198,1929875198,1929875198,1929875198,1929875198,1929875198,1929875198
+.long 3761513,3761513,3761513,3761513,3761513,3761513,3761513,3761513
+.long 1927777021,1927777021,1927777021,1927777021,1927777021,1927777021,1927777021,1927777021
+.long 4291765802,4291765802,4291765802,4291765802,4291765802,4291765802,4291765802,4291765802
+.long 2654200252,2654200252,2654200252,2654200252,2654200252,2654200252,2654200252,2654200252
+.long 4294365613,4294365613,4294365613,4294365613,4294365613,4294365613,4294365613,4294365613
+.long 3986604501,3986604501,3986604501,3986604501,3986604501,3986604501,3986604501,3986604501
+.long 3542485,3542485,3542485,3542485,3542485,3542485,3542485,3542485
+.long 1815525077,1815525077,1815525077,1815525077,1815525077,1815525077,1815525077,1815525077
+.long 4292083570,4292083570,4292083570,4292083570,4292083570,4292083570,4292083570,4292083570
+.long 2817056488,2817056488,2817056488,2817056488,2817056488,2817056488,2817056488,2817056488
+.long 2682288,2682288,2682288,2682288,2682288,2682288,2682288,2682288
+.long 1374673747,1374673747,1374673747,1374673747,1374673747,1374673747,1374673747,1374673747
+.long 2129892,2129892,2129892,2129892,2129892,2129892,2129892,2129892
+.long 1091570561,1091570561,1091570561,1091570561,1091570561,1091570561,1091570561,1091570561
+.long 4291821618,4291821618,4291821618,4291821618,4291821618,4291821618,4291821618,4291821618
+.long 2682805976,2682805976,2682805976,2682805976,2682805976,2682805976,2682805976,2682805976
+.long 3764867,3764867,3764867,3764867,3764867,3764867,3764867,3764867
+.long 1929495947,1929495947,1929495947,1929495947,1929495947,1929495947,1929495947,1929495947
+.long 4293962057,4293962057,4293962057,4293962057,4293962057,4293962057,4293962057,4293962057
+.long 3779781879,3779781879,3779781879,3779781879,3779781879,3779781879,3779781879,3779781879
+.long 4291765866,4291765866,4291765866,4291765866,4291765866,4291765866,4291765866,4291765866
+.long 2654233052,2654233052,2654233052,2654233052,2654233052,2654233052,2654233052,2654233052
+.long 557458,557458,557458,557458,557458,557458,557458,557458
+.long 285697463,285697463,285697463,285697463,285697463,285697463,285697463,285697463
+.long 4293746119,4293746119,4293746119,4293746119,4293746119,4293746119,4293746119,4293746119
+.long 3669113561,3669113561,3669113561,3669113561,3669113561,3669113561,3669113561,3669113561
+.long 4291596947,4291596947,4291596947,4291596947,4291596947,4291596947,4291596947,4291596947
+.long 2567661992,2567661992,2567661992,2567661992,2567661992,2567661992,2567661992,2567661992
+.long 4290904243,4290904243,4290904243,4290904243,4290904243,4290904243,4290904243,4290904243
+.long 2212650896,2212650896,2212650896,2212650896,2212650896,2212650896,2212650896,2212650896
+.long 2663378,2663378,2663378,2663378,2663378,2663378,2663378,2663378
+.long 1364982364,1364982364,1364982364,1364982364,1364982364,1364982364,1364982364,1364982364
+.long 4293292681,4293292681,4293292681,4293292681,4293292681,4293292681,4293292681,4293292681
+.long 3436726392,3436726392,3436726392,3436726392,3436726392,3436726392,3436726392,3436726392
+.long 4291442854,4291442854,4291442854,4291442854,4291442854,4291442854,4291442854,4291442854
+.long 2488689264,2488689264,2488689264,2488689264,2488689264,2488689264,2488689264,2488689264
+.long 4294533171,4294533171,4294533171,4294533171,4294533171,4294533171,4294533171,4294533171
+.long 4072478048,4072478048,4072478048,4072478048,4072478048,4072478048,4072478048,4072478048
+.long 676590,676590,676590,676590,676590,676590,676590,676590
+.long 346752664,346752664,346752664,346752664,346752664,346752664,346752664,346752664
+.long 4293631360,4293631360,4293631360,4293631360,4293631360,4293631360,4293631360,4293631360
+.long 3610299525,3610299525,3610299525,3610299525,3610299525,3610299525,3610299525,3610299525
+.long 4291739420,4291739420,4291739420,4291739420,4291739420,4291739420,4291739420,4291739420
+.long 2640679466,2640679466,2640679466,2640679466,2640679466,2640679466,2640679466,2640679466
+.long 1714295,1714295,1714295,1714295,1714295,1714295,1714295,1714295
+.long 878576921,878576921,878576921,878576921,878576921,878576921,878576921,878576921
+.long 2453983,2453983,2453983,2453983,2453983,2453983,2453983,2453983
+.long 1257667337,1257667337,1257667337,1257667337,1257667337,1257667337,1257667337,1257667337
+.long 1460718,1460718,1460718,1460718,1460718,1460718,1460718,1460718
+.long 748618600,748618600,748618600,748618600,748618600,748618600,748618600,748618600
+.long 4294324668,4294324668,4294324668,4294324668,4294324668,4294324668,4294324668,4294324668
+.long 3965620171,3965620171,3965620171,3965620171,3965620171,3965620171,3965620171,3965620171
+.long 4291382198,4291382198,4291382198,4291382198,4291382198,4291382198,4291382198,4291382198
+.long 2457603038,2457603038,2457603038,2457603038,2457603038,2457603038,2457603038,2457603038
+.long 2815639,2815639,2815639,2815639,2815639,2815639,2815639,2815639
+.long 1443016191,1443016191,1443016191,1443016191,1443016191,1443016191,1443016191,1443016191
+.long 2283733,2283733,2283733,2283733,2283733,2283733,2283733,2283733
+.long 1170414139,1170414139,1170414139,1170414139,1170414139,1170414139,1170414139,1170414139
+.long 3602218,3602218,3602218,3602218,3182878,3182878,3182878,3182878
+.long 1846138265,1846138265,1846138265,1846138265,1631226336,1631226336,1631226336,1631226336
+.long 2740543,2740543,2740543,2740543,4291380850,4291380850,4291380850,4291380850
+.long 1404529459,1404529459,1404529459,1404529459,2456912187,2456912187,2456912187,2456912187
+.long 4291856478,4291856478,4291856478,4291856478,2101410,2101410,2101410,2101410
+.long 2700671741,2700671741,2700671741,2700671741,1076973524,1076973524,1076973524,1076973524
+.long 3704823,3704823,3704823,3704823,1159875,1159875,1159875,1159875
+.long 1898723372,1898723372,1898723372,1898723372,594436433,594436433,594436433,594436433
+.long 394148,394148,394148,394148,928749,928749,928749,928749
+.long 202001019,202001019,202001019,202001019,475984260,475984260,475984260,475984260
+.long 1095468,1095468,1095468,1095468,4291460916,4291460916,4291460916,4291460916
+.long 561427818,561427818,561427818,561427818,2497946047,2497946047,2497946047,2497946047
+.long 2071829,2071829,2071829,2071829,4290948307,4290948307,4290948307,4290948307
+.long 1061813248,1061813248,1061813248,1061813248,2235233715,2235233715,2235233715,2235233715
+.long 3241972,3241972,3241972,3241972,2156050,2156050,2156050,2156050
+.long 1661512036,1661512036,1661512036,1661512036,1104976547,1104976547,1104976547,1104976547
+.long 3415069,3415069,3415069,3415069,1759347,1759347,1759347,1759347
+.long 1750224323,1750224323,1750224323,1750224323,901666090,901666090,901666090,901666090
+.long 4294149760,4294149760,4294149760,4294149760,4291392830,4291392830,4291392830,4291392830
+.long 3875979746,3875979746,3875979746,3875979746,2463051943,2463051943,2463051943,2463051943
+.long 3756790,3756790,3756790,3756790,4293031497,4293031497,4293031497,4293031497
+.long 1925356481,1925356481,1925356481,1925356481,3302869481,3302869481,3302869481,3302869481
+.long 4293250308,4293250308,4293250308,4293250308,4291017243,4291017243,4291017243,4291017243
+.long 3415010212,3415010212,3415010212,3415010212,2270563444,2270563444,2270563444,2270563444
+.long 4292069982,4292069982,4292069982,4292069982,3192354,3192354,3192354,3192354
+.long 2810092632,2810092632,2810092632,2810092632,1636082790,1636082790,1636082790,1636082790
+.long 556856,556856,556856,556856,3870317,3870317,3870317,3870317
+.long 285388938,285388938,285388938,285388938,1983539117,1983539117,1983539117,1983539117
+.long 2917338,2917338,2917338,2917338,1853806,1853806,1853806,1853806
+.long 1495136972,1495136972,1495136972,1495136972,950076368,950076368,950076368,950076368
+.long 3345963,3345963,3345963,3345963,1858416,1858416,1858416,1858416
+.long 1714807468,1714807468,1714807468,1714807468,952438995,952438995,952438995,952438995
+.long 3073009,3073009,1277625,1277625,4292331823,4292331823,3852015,3852015
+.long 1574918427,1574918427,654783359,654783359,2944286257,2944286257,1974159335,1974159335
+.long 4183372,4183372,4291744489,4291744489,4291845856,4291845856,4294693236,4294693236
+.long 2143979939,2143979939,2643277330,2643277330,2695227961,2695227961,4154511429,4154511429
+.long 2508980,2508980,2028118,2028118,1937570,1937570,4291151571,4291151571
+.long 1285853323,1285853323,1039411342,1039411342,993005454,993005454,2339406602,2339406602
+.long 2811291,2811291,4291983515,4291983515,4293857780,4293857780,4158088,4158088
+.long 1440787840,1440787840,2765778258,2765778258,3726339872,3726339872,2131021878,2131021878
+.long 1528066,1528066,482649,482649,1148858,1148858,4292005032,4292005032
+.long 783134478,783134478,247357819,247357819,588790216,588790216,2776805729,2776805729
+.long 4294401693,4294401693,169688,169688,2462444,2462444,4291632913,4291632913
+.long 4005095517,4005095517,86965173,86965173,1262003603,1262003603,2586094583,2586094583
+.long 4290800871,4290800871,4291478913,4291478913,1987814,1987814,4291770048,4291770048
+.long 2159672702,2159672702,2507169517,2507169517,1018755525,1018755525,2656376329,2656376329
+.long 1736313,1736313,235407,235407,4291717142,4291717142,3258457,3258457
+.long 889861155,889861155,120646188,120646188,2629261981,2629261981,1669960606,1669960606
+.long 4292388043,4292388043,1787943,1787943,4292576207,4292576207,4292712569,4292712569
+.long 2973099031,2973099031,916321552,916321552,3069533161,3069533161,3139418744,3139418744
+.long 3482206,3482206,4290784381,4290784381,4293667280,4293667280,4292605233,4292605233
+.long 1784632064,1784632064,2151221570,2151221570,3628708540,3628708540,3084408998,3084408998
+.long 4293649618,4293649618,2461387,2461387,3035980,3035980,621164,621164
+.long 3619656758,3619656758,1261461890,1261461890,1555941048,1555941048,318346816,318346816
+.long 3901472,3901472,4293740635,4293740635,2925816,2925816,3374250,3374250
+.long 1999506068,1999506068,3666303009,3666303009,1499481951,1499481951,1729304568,1729304568
+.long 1356448,1356448,4292191541,4292191541,2683270,2683270,4292188508,4292188508
+.long 695180180,695180180,2872391672,2872391672,1375177022,1375177022,2870837258,2870837258
+.long 4291499631,4291499631,2312838,2312838,4294314021,4294314021,4294508133,4294508133
+.long 2517787501,2517787501,1185330464,1185330464,3960163579,3960163579,4059646062,4059646062
+.long 348812,348812,4294639448,4294639448,1011223,1011223,4292613081,4292613081
+.long 178766299,178766299,4126945056,4126945056,518252220,518252220,3088431102,3088431102
+.long 4291148669,4291148669,4293045043,4293045043,4292730570,4292730570,1744507,1744507
+.long 2337919326,2337919326,3309811812,3309811812,3148644265,3148644265,894060583,894060583
+.long 1753,4293031876,4292307771,4293511406,2660408,4293187069,4294908148,2772600
+.long 898413,3303063718,2931959596,3548823048,1363460238,3382600197,4264653921,1420958686
+.long 3303063718,3303063718,3548823048,3548823048,3382600197,3382600197,1420958686,1420958686
+.long 1182243,87208,636927,4291001990,4291010551,4292670899,4291682381,4291250350
+.long 605900043,44694137,326425360,2262746275,2267133792,3118062852,2611446954,2390030882
+.long 44694137,44694137,2262746275,2262746275,3118062852,3118062852,2390030882,2390030882
+.long 4294939484,822541,1009365,4292513151,4292987799,1596822,4291010352,4291207831
+.long 4280713634,421552614,517299994,3037216934,3280474237,818371958,2267031804,2368239876
+.long 421552614,421552614,3037216934,3037216934,818371958,818371958,2368239876,2368239876
+.long 4293282143,4291556728,2678278,4291198348,4291416290,635956,4294716850,4292511919
+.long 3431325663,2547049738,1372618620,2363379834,2475075203,325927722,4166613614,3036585534
+.long 2547049738,2547049738,2363379834,2363379834,325927722,325927722,3036585534,3036585534
+.long 4290821032,4293194708,2192938,4293240208,2387513,4291355546,4294698840,4291786840
+.long 2170005223,3386515188,1123881663,3409833957,1223601433,2443943877,4157383481,2664982236
+.long 3386515188,3386515188,3409833957,3409833957,2443943877,2443943877,2664982236,2664982236
+.long 3747250,2296099,1239911,4291128817,3195676,2642980,1254190,4294954879
+.long 1920467227,1176751719,635454918,2327745167,1637785316,1354528380,642772911,4288603578
+.long 1176751719,1176751719,2327745167,2327745167,1354528380,1354528380,4288603578,4288603578
+.long 2998219,141835,4294877995,2513018,4293612404,613238,4293657035,4292748829
+.long 1536588520,72690498,4249200495,1287922800,3600584567,314284737,3623457973,3158002010
+.long 72690498,72690498,1287922800,1287922800,314284737,314284737,3158002010,3158002010
+.long 4294508556,4293045302,4040196,4291495227,2039144,4293087418,4294148535,4292788331
+.long 4059862850,3309944549,2070602178,2515530449,1045062172,3331529017,3875351933,3178246802
+.long 3309944549,3309944549,2515530449,2515530449,3331529017,3331529017,3178246802,3178246802
+.long 4293343942,2105286,4292592894,4292933489,586241,4293787683,527981,4292223885
+.long 3462997677,1078959975,3078085256,3252640339,300448763,3690415129,270590488,2888967985
+.long 1078959975,1078959975,3252640339,3252640339,3690415129,3690415129,2888967985,2888967985
+.long 4293490311,1994046,2491325,4293574137,507927,4293779411,4294242492,4293132770
+.long 3538011852,1021949428,1276805128,3580972713,260312805,3686175726,3923504936,3354771937
+.long 1021949428,1021949428,3580972713,3580972713,3686175726,3686175726,3354771937,3354771937
+.long 4291933554,4294628876,2647994,3009748,4292354443,4148469,749577,4290944546
+.long 2740173224,4121526901,1357098057,1542497137,2955879016,2126092136,384158533,2233306201
+.long 4121526901,4121526901,1542497137,1542497137,2126092136,2126092136,2233306201,2233306201
+.long 3980599,2569011,4293351766,1723229,1665318,2028038,1163598,4291598023
+.long 2040058690,1316619236,3467007480,883155599,853476187,1039370342,596344473,2568213443
+.long 1316619236,1316619236,883155599,883155599,1039370342,1039370342,2568213443,2568213443
+.long 3994671,4294955417,4293596779,3020393,3363542,214880,545376,4294196855
+.long 2047270596,4288879303,3592576747,1547952704,1723816713,110126092,279505433,3900115954
+.long 4288879303,4288879303,1547952704,1547952704,110126092,110126092,3900115954,3900115954
+.long 3105558,4293863952,508145,4294413578,860144,3430436,140244,4293453144
+.long 1591599803,3729503024,260424530,4011186584,440824168,1758099917,71875110,3518963749
+.long 3729503024,3729503024,4011186584,4011186584,1758099917,1758099917,3518963749,3518963749
+.long 4292782212,3123762,2358373,4292774209,4291952876,4293250482,2926054,4294574589
+.long 3175110812,1600929361,1208667171,3171009271,2750075757,3415099387,1499603926,4093704791
+.long 1600929361,1600929361,3171009271,3171009271,3415099387,3415099387,4093704791,4093704791
+.long 4294664291,3531229,4290992811,4291193565,1900052,4294185421,1054478,4294235862
+.long 4139677104,1809756372,2258042034,2360928545,973777462,3894256024,540420426,3920107058
+.long 1809756372,1809756372,2360928545,2360928545,3894256024,3894256024,3920107058,3920107058
+.p2align 6
+TB_mb_ntt_Sc0:
+.long 4291395073,4291395073,4291395073,4291395073,4291395073,4291395073,4291395073,4291395073
+.long 2464201481,2464201481,2464201481,2464201481,2464201481,2464201481,2464201481,2464201481
+.long 3765607,3765607,3765607,3765607,3765607,3765607,3765607,3765607
+.long 1929875198,1929875198,1929875198,1929875198,1929875198,1929875198,1929875198,1929875198
+.long 3761513,3761513,3761513,3761513,3761513,3761513,3761513,3761513
+.long 1927777021,1927777021,1927777021,1927777021,1927777021,1927777021,1927777021,1927777021
+.long 4291765802,4291765802,4291765802,4291765802,4291765802,4291765802,4291765802,4291765802
+.long 2654200252,2654200252,2654200252,2654200252,2654200252,2654200252,2654200252,2654200252
+.long 4294365613,4294365613,4294365613,4294365613,4294365613,4294365613,4294365613,4294365613
+.long 3986604501,3986604501,3986604501,3986604501,3986604501,3986604501,3986604501,3986604501
+.long 3542485,3542485,3542485,3542485,3542485,3542485,3542485,3542485
+.long 1815525077,1815525077,1815525077,1815525077,1815525077,1815525077,1815525077,1815525077
+.long 4292083570,4292083570,4292083570,4292083570,4292083570,4292083570,4292083570,4292083570
+.long 2817056488,2817056488,2817056488,2817056488,2817056488,2817056488,2817056488,2817056488
+.long 2682288,2682288,2682288,2682288,2682288,2682288,2682288,2682288
+.long 1374673747,1374673747,1374673747,1374673747,1374673747,1374673747,1374673747,1374673747
+.long 2129892,2129892,2129892,2129892,2129892,2129892,2129892,2129892
+.long 1091570561,1091570561,1091570561,1091570561,1091570561,1091570561,1091570561,1091570561
+.long 4291821618,4291821618,4291821618,4291821618,4291821618,4291821618,4291821618,4291821618
+.long 2682805976,2682805976,2682805976,2682805976,2682805976,2682805976,2682805976,2682805976
+.long 3764867,3764867,3764867,3764867,3764867,3764867,3764867,3764867
+.long 1929495947,1929495947,1929495947,1929495947,1929495947,1929495947,1929495947,1929495947
+.long 4293962057,4293962057,4293962057,4293962057,4293962057,4293962057,4293962057,4293962057
+.long 3779781879,3779781879,3779781879,3779781879,3779781879,3779781879,3779781879,3779781879
+.long 4291765866,4291765866,4291765866,4291765866,4291765866,4291765866,4291765866,4291765866
+.long 2654233052,2654233052,2654233052,2654233052,2654233052,2654233052,2654233052,2654233052
+.long 557458,557458,557458,557458,557458,557458,557458,557458
+.long 285697463,285697463,285697463,285697463,285697463,285697463,285697463,285697463
+.long 4293746119,4293746119,4293746119,4293746119,4293746119,4293746119,4293746119,4293746119
+.long 3669113561,3669113561,3669113561,3669113561,3669113561,3669113561,3669113561,3669113561
+.long 4291596947,4291596947,4291596947,4291596947,4291596947,4291596947,4291596947,4291596947
+.long 2567661992,2567661992,2567661992,2567661992,2567661992,2567661992,2567661992,2567661992
+.long 3602218,3602218,3602218,3602218,3182878,3182878,3182878,3182878
+.long 1846138265,1846138265,1846138265,1846138265,1631226336,1631226336,1631226336,1631226336
+.long 4290904243,4290904243,4290904243,4290904243,4290904243,4290904243,4290904243,4290904243
+.long 2212650896,2212650896,2212650896,2212650896,2212650896,2212650896,2212650896,2212650896
+.long 2740543,2740543,2740543,2740543,4291380850,4291380850,4291380850,4291380850
+.long 1404529459,1404529459,1404529459,1404529459,2456912187,2456912187,2456912187,2456912187
+.long 2663378,2663378,2663378,2663378,2663378,2663378,2663378,2663378
+.long 1364982364,1364982364,1364982364,1364982364,1364982364,1364982364,1364982364,1364982364
+.long 4291856478,4291856478,4291856478,4291856478,2101410,2101410,2101410,2101410
+.long 2700671741,2700671741,2700671741,2700671741,1076973524,1076973524,1076973524,1076973524
+.long 4293292681,4293292681,4293292681,4293292681,4293292681,4293292681,4293292681,4293292681
+.long 3436726392,3436726392,3436726392,3436726392,3436726392,3436726392,3436726392,3436726392
+.long 3704823,3704823,3704823,3704823,1159875,1159875,1159875,1159875
+.long 1898723372,1898723372,1898723372,1898723372,594436433,594436433,594436433,594436433
+.long 4291442854,4291442854,4291442854,4291442854,4291442854,4291442854,4291442854,4291442854
+.long 2488689264,2488689264,2488689264,2488689264,2488689264,2488689264,2488689264,2488689264
+.long 394148,394148,394148,394148,928749,928749,928749,928749
+.long 202001019,202001019,202001019,202001019,475984260,475984260,475984260,475984260
+.long 4294533171,4294533171,4294533171,4294533171,4294533171,4294533171,4294533171,4294533171
+.long 4072478048,4072478048,4072478048,4072478048,4072478048,4072478048,4072478048,4072478048
+.long 1095468,1095468,1095468,1095468,4291460916,4291460916,4291460916,4291460916
+.long 561427818,561427818,561427818,561427818,2497946047,2497946047,2497946047,2497946047
+.long 676590,676590,676590,676590,676590,676590,676590,676590
+.long 346752664,346752664,346752664,346752664,346752664,346752664,346752664,346752664
+.long 2071829,2071829,2071829,2071829,4290948307,4290948307,4290948307,4290948307
+.long 1061813248,1061813248,1061813248,1061813248,2235233715,2235233715,2235233715,2235233715
+.long 4293631360,4293631360,4293631360,4293631360,4293631360,4293631360,4293631360,4293631360
+.long 3610299525,3610299525,3610299525,3610299525,3610299525,3610299525,3610299525,3610299525
+.long 3241972,3241972,3241972,3241972,2156050,2156050,2156050,2156050
+.long 1661512036,1661512036,1661512036,1661512036,1104976547,1104976547,1104976547,1104976547
+.long 4291739420,4291739420,4291739420,4291739420,4291739420,4291739420,4291739420,4291739420
+.long 2640679466,2640679466,2640679466,2640679466,2640679466,2640679466,2640679466,2640679466
+.long 3415069,3415069,3415069,3415069,1759347,1759347,1759347,1759347
+.long 1750224323,1750224323,1750224323,1750224323,901666090,901666090,901666090,901666090
+.long 1714295,1714295,1714295,1714295,1714295,1714295,1714295,1714295
+.long 878576921,878576921,878576921,878576921,878576921,878576921,878576921,878576921
+.long 4294149760,4294149760,4294149760,4294149760,4291392830,4291392830,4291392830,4291392830
+.long 3875979746,3875979746,3875979746,3875979746,2463051943,2463051943,2463051943,2463051943
+.long 2453983,2453983,2453983,2453983,2453983,2453983,2453983,2453983
+.long 1257667337,1257667337,1257667337,1257667337,1257667337,1257667337,1257667337,1257667337
+.long 3756790,3756790,3756790,3756790,4293031497,4293031497,4293031497,4293031497
+.long 1925356481,1925356481,1925356481,1925356481,3302869481,3302869481,3302869481,3302869481
+.long 1460718,1460718,1460718,1460718,1460718,1460718,1460718,1460718
+.long 748618600,748618600,748618600,748618600,748618600,748618600,748618600,748618600
+.long 4293250308,4293250308,4293250308,4293250308,4291017243,4291017243,4291017243,4291017243
+.long 3415010212,3415010212,3415010212,3415010212,2270563444,2270563444,2270563444,2270563444
+.long 4294324668,4294324668,4294324668,4294324668,4294324668,4294324668,4294324668,4294324668
+.long 3965620171,3965620171,3965620171,3965620171,3965620171,3965620171,3965620171,3965620171
+.long 4292069982,4292069982,4292069982,4292069982,3192354,3192354,3192354,3192354
+.long 2810092632,2810092632,2810092632,2810092632,1636082790,1636082790,1636082790,1636082790
+.long 4291382198,4291382198,4291382198,4291382198,4291382198,4291382198,4291382198,4291382198
+.long 2457603038,2457603038,2457603038,2457603038,2457603038,2457603038,2457603038,2457603038
+.long 556856,556856,556856,556856,3870317,3870317,3870317,3870317
+.long 285388938,285388938,285388938,285388938,1983539117,1983539117,1983539117,1983539117
+.long 2815639,2815639,2815639,2815639,2815639,2815639,2815639,2815639
+.long 1443016191,1443016191,1443016191,1443016191,1443016191,1443016191,1443016191,1443016191
+.long 2917338,2917338,2917338,2917338,1853806,1853806,1853806,1853806
+.long 1495136972,1495136972,1495136972,1495136972,950076368,950076368,950076368,950076368
+.long 2283733,2283733,2283733,2283733,2283733,2283733,2283733,2283733
+.long 1170414139,1170414139,1170414139,1170414139,1170414139,1170414139,1170414139,1170414139
+.long 3345963,3345963,3345963,3345963,1858416,1858416,1858416,1858416
+.long 1714807468,1714807468,1714807468,1714807468,952438995,952438995,952438995,952438995
+.long 3073009,3073009,1277625,1277625,4292331823,4292331823,3852015,3852015
+.long 1574918427,1574918427,654783359,654783359,2944286257,2944286257,1974159335,1974159335
+.long 4183372,4183372,4291744489,4291744489,4291845856,4291845856,4294693236,4294693236
+.long 2143979939,2143979939,2643277330,2643277330,2695227961,2695227961,4154511429,4154511429
+.long 2508980,2508980,2028118,2028118,1937570,1937570,4291151571,4291151571
+.long 1285853323,1285853323,1039411342,1039411342,993005454,993005454,2339406602,2339406602
+.long 2811291,2811291,4291983515,4291983515,4293857780,4293857780,4158088,4158088
+.long 1440787840,1440787840,2765778258,2765778258,3726339872,3726339872,2131021878,2131021878
+.long 1528066,1528066,482649,482649,1148858,1148858,4292005032,4292005032
+.long 783134478,783134478,247357819,247357819,588790216,588790216,2776805729,2776805729
+.long 4294401693,4294401693,169688,169688,2462444,2462444,4291632913,4291632913
+.long 4005095517,4005095517,86965173,86965173,1262003603,1262003603,2586094583,2586094583
+.long 4290800871,4290800871,4291478913,4291478913,1987814,1987814,4291770048,4291770048
+.long 2159672702,2159672702,2507169517,2507169517,1018755525,1018755525,2656376329,2656376329
+.long 1736313,1736313,235407,235407,4291717142,4291717142,3258457,3258457
+.long 889861155,889861155,120646188,120646188,2629261981,2629261981,1669960606,1669960606
+.long 4292388043,4292388043,1787943,1787943,4292576207,4292576207,4292712569,4292712569
+.long 2973099031,2973099031,916321552,916321552,3069533161,3069533161,3139418744,3139418744
+.long 3482206,3482206,4290784381,4290784381,4293667280,4293667280,4292605233,4292605233
+.long 1784632064,1784632064,2151221570,2151221570,3628708540,3628708540,3084408998,3084408998
+.long 4293649618,4293649618,2461387,2461387,3035980,3035980,621164,621164
+.long 3619656758,3619656758,1261461890,1261461890,1555941048,1555941048,318346816,318346816
+.long 3901472,3901472,4293740635,4293740635,2925816,2925816,3374250,3374250
+.long 1999506068,1999506068,3666303009,3666303009,1499481951,1499481951,1729304568,1729304568
+.long 1356448,1356448,4292191541,4292191541,2683270,2683270,4292188508,4292188508
+.long 695180180,695180180,2872391672,2872391672,1375177022,1375177022,2870837258,2870837258
+.long 4291499631,4291499631,2312838,2312838,4294314021,4294314021,4294508133,4294508133
+.long 2517787501,2517787501,1185330464,1185330464,3960163579,3960163579,4059646062,4059646062
+.long 348812,348812,4294639448,4294639448,1011223,1011223,4292613081,4292613081
+.long 178766299,178766299,4126945056,4126945056,518252220,518252220,3088431102,3088431102
+.long 4291148669,4291148669,4293045043,4293045043,4292730570,4292730570,1744507,1744507
+.long 2337919326,2337919326,3309811812,3309811812,3148644265,3148644265,894060583,894060583
+.long 1753,4293031876,4292307771,4293511406,2660408,4293187069,4294908148,2772600
+.long 898413,3303063718,2931959596,3548823048,1363460238,3382600197,4264653921,1420958686
+.long 3303063718,3303063718,3548823048,3548823048,3382600197,3382600197,1420958686,1420958686
+.long 1182243,87208,636927,4291001990,4291010551,4292670899,4291682381,4291250350
+.long 605900043,44694137,326425360,2262746275,2267133792,3118062852,2611446954,2390030882
+.long 44694137,44694137,2262746275,2262746275,3118062852,3118062852,2390030882,2390030882
+.long 4294939484,822541,1009365,4292513151,4292987799,1596822,4291010352,4291207831
+.long 4280713634,421552614,517299994,3037216934,3280474237,818371958,2267031804,2368239876
+.long 421552614,421552614,3037216934,3037216934,818371958,818371958,2368239876,2368239876
+.long 4293282143,4291556728,2678278,4291198348,4291416290,635956,4294716850,4292511919
+.long 3431325663,2547049738,1372618620,2363379834,2475075203,325927722,4166613614,3036585534
+.long 2547049738,2547049738,2363379834,2363379834,325927722,325927722,3036585534,3036585534
+.long 4290821032,4293194708,2192938,4293240208,2387513,4291355546,4294698840,4291786840
+.long 2170005223,3386515188,1123881663,3409833957,1223601433,2443943877,4157383481,2664982236
+.long 3386515188,3386515188,3409833957,3409833957,2443943877,2443943877,2664982236,2664982236
+.long 3747250,2296099,1239911,4291128817,3195676,2642980,1254190,4294954879
+.long 1920467227,1176751719,635454918,2327745167,1637785316,1354528380,642772911,4288603578
+.long 1176751719,1176751719,2327745167,2327745167,1354528380,1354528380,4288603578,4288603578
+.long 2998219,141835,4294877995,2513018,4293612404,613238,4293657035,4292748829
+.long 1536588520,72690498,4249200495,1287922800,3600584567,314284737,3623457973,3158002010
+.long 72690498,72690498,1287922800,1287922800,314284737,314284737,3158002010,3158002010
+.long 4294508556,4293045302,4040196,4291495227,2039144,4293087418,4294148535,4292788331
+.long 4059862850,3309944549,2070602178,2515530449,1045062172,3331529017,3875351933,3178246802
+.long 3309944549,3309944549,2515530449,2515530449,3331529017,3331529017,3178246802,3178246802
+.long 4293343942,2105286,4292592894,4292933489,586241,4293787683,527981,4292223885
+.long 3462997677,1078959975,3078085256,3252640339,300448763,3690415129,270590488,2888967985
+.long 1078959975,1078959975,3252640339,3252640339,3690415129,3690415129,2888967985,2888967985
+.long 4293490311,1994046,2491325,4293574137,507927,4293779411,4294242492,4293132770
+.long 3538011852,1021949428,1276805128,3580972713,260312805,3686175726,3923504936,3354771937
+.long 1021949428,1021949428,3580972713,3580972713,3686175726,3686175726,3354771937,3354771937
+.long 4291933554,4294628876,2647994,3009748,4292354443,4148469,749577,4290944546
+.long 2740173224,4121526901,1357098057,1542497137,2955879016,2126092136,384158533,2233306201
+.long 4121526901,4121526901,1542497137,1542497137,2126092136,2126092136,2233306201,2233306201
+.long 3980599,2569011,4293351766,1723229,1665318,2028038,1163598,4291598023
+.long 2040058690,1316619236,3467007480,883155599,853476187,1039370342,596344473,2568213443
+.long 1316619236,1316619236,883155599,883155599,1039370342,1039370342,2568213443,2568213443
+.long 3994671,4294955417,4293596779,3020393,3363542,214880,545376,4294196855
+.long 2047270596,4288879303,3592576747,1547952704,1723816713,110126092,279505433,3900115954
+.long 4288879303,4288879303,1547952704,1547952704,110126092,110126092,3900115954,3900115954
+.long 3105558,4293863952,508145,4294413578,860144,3430436,140244,4293453144
+.long 1591599803,3729503024,260424530,4011186584,440824168,1758099917,71875110,3518963749
+.long 3729503024,3729503024,4011186584,4011186584,1758099917,1758099917,3518963749,3518963749
+.long 4292782212,3123762,2358373,4292774209,4291952876,4293250482,2926054,4294574589
+.long 3175110812,1600929361,1208667171,3171009271,2750075757,3415099387,1499603926,4093704791
+.long 1600929361,1600929361,3171009271,3171009271,3415099387,3415099387,4093704791,4093704791
+.long 4294664291,3531229,4290992811,4291193565,1900052,4294185421,1054478,4294235862
+.long 4139677104,1809756372,2258042034,2360928545,973777462,3894256024,540420426,3920107058
+.long 1809756372,1809756372,2360928545,2360928545,3894256024,3894256024,3920107058,3920107058
+.p2align 6
+TB_mb_ntt_Sa1:
+.long 4291395073,4291395073,4291395073,4291395073,4291395073,4291395073,4291395073,4291395073
+.long 2464201481,2464201481,2464201481,2464201481,2464201481,2464201481,2464201481,2464201481
+.long 3765607,3765607,3765607,3765607,3765607,3765607,3765607,3765607
+.long 1929875198,1929875198,1929875198,1929875198,1929875198,1929875198,1929875198,1929875198
+.long 3761513,3761513,3761513,3761513,3761513,3761513,3761513,3761513
+.long 1927777021,1927777021,1927777021,1927777021,1927777021,1927777021,1927777021,1927777021
+.long 4291765802,4291765802,4291765802,4291765802,4291765802,4291765802,4291765802,4291765802
+.long 2654200252,2654200252,2654200252,2654200252,2654200252,2654200252,2654200252,2654200252
+.long 4294365613,4294365613,4294365613,4294365613,4294365613,4294365613,4294365613,4294365613
+.long 3986604501,3986604501,3986604501,3986604501,3986604501,3986604501,3986604501,3986604501
+.long 3542485,3542485,3542485,3542485,3542485,3542485,3542485,3542485
+.long 1815525077,1815525077,1815525077,1815525077,1815525077,1815525077,1815525077,1815525077
+.long 4292083570,4292083570,4292083570,4292083570,4292083570,4292083570,4292083570,4292083570
+.long 2817056488,2817056488,2817056488,2817056488,2817056488,2817056488,2817056488,2817056488
+.long 2682288,2682288,2682288,2682288,2682288,2682288,2682288,2682288
+.long 1374673747,1374673747,1374673747,1374673747,1374673747,1374673747,1374673747,1374673747
+.long 2129892,2129892,2129892,2129892,2129892,2129892,2129892,2129892
+.long 1091570561,1091570561,1091570561,1091570561,1091570561,1091570561,1091570561,1091570561
+.long 4291821618,4291821618,4291821618,4291821618,4291821618,4291821618,4291821618,4291821618
+.long 2682805976,2682805976,2682805976,2682805976,2682805976,2682805976,2682805976,2682805976
+.long 3764867,3764867,3764867,3764867,3764867,3764867,3764867,3764867
+.long 1929495947,1929495947,1929495947,1929495947,1929495947,1929495947,1929495947,1929495947
+.long 4293962057,4293962057,4293962057,4293962057,4293962057,4293962057,4293962057,4293962057
+.long 3779781879,3779781879,3779781879,3779781879,3779781879,3779781879,3779781879,3779781879
+.long 4291765866,4291765866,4291765866,4291765866,4291765866,4291765866,4291765866,4291765866
+.long 2654233052,2654233052,2654233052,2654233052,2654233052,2654233052,2654233052,2654233052
+.long 557458,557458,557458,557458,557458,557458,557458,557458
+.long 285697463,285697463,285697463,285697463,285697463,285697463,285697463,285697463
+.long 4293746119,4293746119,4293746119,4293746119,4293746119,4293746119,4293746119,4293746119
+.long 3669113561,3669113561,3669113561,3669113561,3669113561,3669113561,3669113561,3669113561
+.long 4291596947,4291596947,4291596947,4291596947,4291596947,4291596947,4291596947,4291596947
+.long 2567661992,2567661992,2567661992,2567661992,2567661992,2567661992,2567661992,2567661992
+.long 3602218,3602218,3602218,3602218,3182878,3182878,3182878,3182878
+.long 1846138265,1846138265,1846138265,1846138265,1631226336,1631226336,1631226336,1631226336
+.long 4290904243,4290904243,4290904243,4290904243,4290904243,4290904243,4290904243,4290904243
+.long 2212650896,2212650896,2212650896,2212650896,2212650896,2212650896,2212650896,2212650896
+.long 2740543,2740543,2740543,2740543,4291380850,4291380850,4291380850,4291380850
+.long 1404529459,1404529459,1404529459,1404529459,2456912187,2456912187,2456912187,2456912187
+.long 2663378,2663378,2663378,2663378,2663378,2663378,2663378,2663378
+.long 1364982364,1364982364,1364982364,1364982364,1364982364,1364982364,1364982364,1364982364
+.long 4291856478,4291856478,4291856478,4291856478,2101410,2101410,2101410,2101410
+.long 2700671741,2700671741,2700671741,2700671741,1076973524,1076973524,1076973524,1076973524
+.long 4293292681,4293292681,4293292681,4293292681,4293292681,4293292681,4293292681,4293292681
+.long 3436726392,3436726392,3436726392,3436726392,3436726392,3436726392,3436726392,3436726392
+.long 3704823,3704823,3704823,3704823,1159875,1159875,1159875,1159875
+.long 1898723372,1898723372,1898723372,1898723372,594436433,594436433,594436433,594436433
+.long 4291442854,4291442854,4291442854,4291442854,4291442854,4291442854,4291442854,4291442854
+.long 2488689264,2488689264,2488689264,2488689264,2488689264,2488689264,2488689264,2488689264
+.long 394148,394148,394148,394148,928749,928749,928749,928749
+.long 202001019,202001019,202001019,202001019,475984260,475984260,475984260,475984260
+.long 4294533171,4294533171,4294533171,4294533171,4294533171,4294533171,4294533171,4294533171
+.long 4072478048,4072478048,4072478048,4072478048,4072478048,4072478048,4072478048,4072478048
+.long 1095468,1095468,1095468,1095468,4291460916,4291460916,4291460916,4291460916
+.long 561427818,561427818,561427818,561427818,2497946047,2497946047,2497946047,2497946047
+.long 676590,676590,676590,676590,676590,676590,676590,676590
+.long 346752664,346752664,346752664,346752664,346752664,346752664,346752664,346752664
+.long 2071829,2071829,2071829,2071829,4290948307,4290948307,4290948307,4290948307
+.long 1061813248,1061813248,1061813248,1061813248,2235233715,2235233715,2235233715,2235233715
+.long 4293631360,4293631360,4293631360,4293631360,4293631360,4293631360,4293631360,4293631360
+.long 3610299525,3610299525,3610299525,3610299525,3610299525,3610299525,3610299525,3610299525
+.long 3241972,3241972,3241972,3241972,2156050,2156050,2156050,2156050
+.long 1661512036,1661512036,1661512036,1661512036,1104976547,1104976547,1104976547,1104976547
+.long 4291739420,4291739420,4291739420,4291739420,4291739420,4291739420,4291739420,4291739420
+.long 2640679466,2640679466,2640679466,2640679466,2640679466,2640679466,2640679466,2640679466
+.long 3415069,3415069,3415069,3415069,1759347,1759347,1759347,1759347
+.long 1750224323,1750224323,1750224323,1750224323,901666090,901666090,901666090,901666090
+.long 1714295,1714295,1714295,1714295,1714295,1714295,1714295,1714295
+.long 878576921,878576921,878576921,878576921,878576921,878576921,878576921,878576921
+.long 4294149760,4294149760,4294149760,4294149760,4291392830,4291392830,4291392830,4291392830
+.long 3875979746,3875979746,3875979746,3875979746,2463051943,2463051943,2463051943,2463051943
+.long 2453983,2453983,2453983,2453983,2453983,2453983,2453983,2453983
+.long 1257667337,1257667337,1257667337,1257667337,1257667337,1257667337,1257667337,1257667337
+.long 3756790,3756790,3756790,3756790,4293031497,4293031497,4293031497,4293031497
+.long 1925356481,1925356481,1925356481,1925356481,3302869481,3302869481,3302869481,3302869481
+.long 1460718,1460718,1460718,1460718,1460718,1460718,1460718,1460718
+.long 748618600,748618600,748618600,748618600,748618600,748618600,748618600,748618600
+.long 4293250308,4293250308,4293250308,4293250308,4291017243,4291017243,4291017243,4291017243
+.long 3415010212,3415010212,3415010212,3415010212,2270563444,2270563444,2270563444,2270563444
+.long 4294324668,4294324668,4294324668,4294324668,4294324668,4294324668,4294324668,4294324668
+.long 3965620171,3965620171,3965620171,3965620171,3965620171,3965620171,3965620171,3965620171
+.long 4292069982,4292069982,4292069982,4292069982,3192354,3192354,3192354,3192354
+.long 2810092632,2810092632,2810092632,2810092632,1636082790,1636082790,1636082790,1636082790
+.long 4291382198,4291382198,4291382198,4291382198,4291382198,4291382198,4291382198,4291382198
+.long 2457603038,2457603038,2457603038,2457603038,2457603038,2457603038,2457603038,2457603038
+.long 556856,556856,556856,556856,3870317,3870317,3870317,3870317
+.long 285388938,285388938,285388938,285388938,1983539117,1983539117,1983539117,1983539117
+.long 2815639,2815639,2815639,2815639,2815639,2815639,2815639,2815639
+.long 1443016191,1443016191,1443016191,1443016191,1443016191,1443016191,1443016191,1443016191
+.long 2917338,2917338,2917338,2917338,1853806,1853806,1853806,1853806
+.long 1495136972,1495136972,1495136972,1495136972,950076368,950076368,950076368,950076368
+.long 2283733,2283733,2283733,2283733,2283733,2283733,2283733,2283733
+.long 1170414139,1170414139,1170414139,1170414139,1170414139,1170414139,1170414139,1170414139
+.long 3345963,3345963,3345963,3345963,1858416,1858416,1858416,1858416
+.long 1714807468,1714807468,1714807468,1714807468,952438995,952438995,952438995,952438995
+.long 3073009,3073009,1277625,1277625,4292331823,4292331823,3852015,3852015
+.long 1574918427,1574918427,654783359,654783359,2944286257,2944286257,1974159335,1974159335
+.long 1753,4293031876,4292307771,4293511406,2660408,4293187069,4294908148,2772600
+.long 898413,3303063718,2931959596,3548823048,1363460238,3382600197,4264653921,1420958686
+.long 3303063718,3303063718,3548823048,3548823048,3382600197,3382600197,1420958686,1420958686
+.long 4183372,4183372,4291744489,4291744489,4291845856,4291845856,4294693236,4294693236
+.long 2143979939,2143979939,2643277330,2643277330,2695227961,2695227961,4154511429,4154511429
+.long 1182243,87208,636927,4291001990,4291010551,4292670899,4291682381,4291250350
+.long 605900043,44694137,326425360,2262746275,2267133792,3118062852,2611446954,2390030882
+.long 44694137,44694137,2262746275,2262746275,3118062852,3118062852,2390030882,2390030882
+.long 2508980,2508980,2028118,2028118,1937570,1937570,4291151571,4291151571
+.long 1285853323,1285853323,1039411342,1039411342,993005454,993005454,2339406602,2339406602
+.long 4294939484,822541,1009365,4292513151,4292987799,1596822,4291010352,4291207831
+.long 4280713634,421552614,517299994,3037216934,3280474237,818371958,2267031804,2368239876
+.long 421552614,421552614,3037216934,3037216934,818371958,818371958,2368239876,2368239876
+.long 2811291,2811291,4291983515,4291983515,4293857780,4293857780,4158088,4158088
+.long 1440787840,1440787840,2765778258,2765778258,3726339872,3726339872,2131021878,2131021878
+.long 4293282143,4291556728,2678278,4291198348,4291416290,635956,4294716850,4292511919
+.long 3431325663,2547049738,1372618620,2363379834,2475075203,325927722,4166613614,3036585534
+.long 2547049738,2547049738,2363379834,2363379834,325927722,325927722,3036585534,3036585534
+.long 1528066,1528066,482649,482649,1148858,1148858,4292005032,4292005032
+.long 783134478,783134478,247357819,247357819,588790216,588790216,2776805729,2776805729
+.long 4290821032,4293194708,2192938,4293240208,2387513,4291355546,4294698840,4291786840
+.long 2170005223,3386515188,1123881663,3409833957,1223601433,2443943877,4157383481,2664982236
+.long 3386515188,3386515188,3409833957,3409833957,2443943877,2443943877,2664982236,2664982236
+.long 4294401693,4294401693,169688,169688,2462444,2462444,4291632913,4291632913
+.long 4005095517,4005095517,86965173,86965173,1262003603,1262003603,2586094583,2586094583
+.long 3747250,2296099,1239911,4291128817,3195676,2642980,1254190,4294954879
+.long 1920467227,1176751719,635454918,2327745167,1637785316,1354528380,642772911,4288603578
+.long 1176751719,1176751719,2327745167,2327745167,1354528380,1354528380,4288603578,4288603578
+.long 4290800871,4290800871,4291478913,4291478913,1987814,1987814,4291770048,4291770048
+.long 2159672702,2159672702,2507169517,2507169517,1018755525,1018755525,2656376329,2656376329
+.long 2998219,141835,4294877995,2513018,4293612404,613238,4293657035,4292748829
+.long 1536588520,72690498,4249200495,1287922800,3600584567,314284737,3623457973,3158002010
+.long 72690498,72690498,1287922800,1287922800,314284737,314284737,3158002010,3158002010
+.long 1736313,1736313,235407,235407,4291717142,4291717142,3258457,3258457
+.long 889861155,889861155,120646188,120646188,2629261981,2629261981,1669960606,1669960606
+.long 4294508556,4293045302,4040196,4291495227,2039144,4293087418,4294148535,4292788331
+.long 4059862850,3309944549,2070602178,2515530449,1045062172,3331529017,3875351933,3178246802
+.long 3309944549,3309944549,2515530449,2515530449,3331529017,3331529017,3178246802,3178246802
+.long 4292388043,4292388043,1787943,1787943,4292576207,4292576207,4292712569,4292712569
+.long 2973099031,2973099031,916321552,916321552,3069533161,3069533161,3139418744,3139418744
+.long 4293343942,2105286,4292592894,4292933489,586241,4293787683,527981,4292223885
+.long 3462997677,1078959975,3078085256,3252640339,300448763,3690415129,270590488,2888967985
+.long 1078959975,1078959975,3252640339,3252640339,3690415129,3690415129,2888967985,2888967985
+.long 3482206,3482206,4290784381,4290784381,4293667280,4293667280,4292605233,4292605233
+.long 1784632064,1784632064,2151221570,2151221570,3628708540,3628708540,3084408998,3084408998
+.long 4293490311,1994046,2491325,4293574137,507927,4293779411,4294242492,4293132770
+.long 3538011852,1021949428,1276805128,3580972713,260312805,3686175726,3923504936,3354771937
+.long 1021949428,1021949428,3580972713,3580972713,3686175726,3686175726,3354771937,3354771937
+.long 4293649618,4293649618,2461387,2461387,3035980,3035980,621164,621164
+.long 3619656758,3619656758,1261461890,1261461890,1555941048,1555941048,318346816,318346816
+.long 4291933554,4294628876,2647994,3009748,4292354443,4148469,749577,4290944546
+.long 2740173224,4121526901,1357098057,1542497137,2955879016,2126092136,384158533,2233306201
+.long 4121526901,4121526901,1542497137,1542497137,2126092136,2126092136,2233306201,2233306201
+.long 3901472,3901472,4293740635,4293740635,2925816,2925816,3374250,3374250
+.long 1999506068,1999506068,3666303009,3666303009,1499481951,1499481951,1729304568,1729304568
+.long 3980599,2569011,4293351766,1723229,1665318,2028038,1163598,4291598023
+.long 2040058690,1316619236,3467007480,883155599,853476187,1039370342,596344473,2568213443
+.long 1316619236,1316619236,883155599,883155599,1039370342,1039370342,2568213443,2568213443
+.long 1356448,1356448,4292191541,4292191541,2683270,2683270,4292188508,4292188508
+.long 695180180,695180180,2872391672,2872391672,1375177022,1375177022,2870837258,2870837258
+.long 3994671,4294955417,4293596779,3020393,3363542,214880,545376,4294196855
+.long 2047270596,4288879303,3592576747,1547952704,1723816713,110126092,279505433,3900115954
+.long 4288879303,4288879303,1547952704,1547952704,110126092,110126092,3900115954,3900115954
+.long 4291499631,4291499631,2312838,2312838,4294314021,4294314021,4294508133,4294508133
+.long 2517787501,2517787501,1185330464,1185330464,3960163579,3960163579,4059646062,4059646062
+.long 3105558,4293863952,508145,4294413578,860144,3430436,140244,4293453144
+.long 1591599803,3729503024,260424530,4011186584,440824168,1758099917,71875110,3518963749
+.long 3729503024,3729503024,4011186584,4011186584,1758099917,1758099917,3518963749,3518963749
+.long 348812,348812,4294639448,4294639448,1011223,1011223,4292613081,4292613081
+.long 178766299,178766299,4126945056,4126945056,518252220,518252220,3088431102,3088431102
+.long 4292782212,3123762,2358373,4292774209,4291952876,4293250482,2926054,4294574589
+.long 3175110812,1600929361,1208667171,3171009271,2750075757,3415099387,1499603926,4093704791
+.long 1600929361,1600929361,3171009271,3171009271,3415099387,3415099387,4093704791,4093704791
+.long 4291148669,4291148669,4293045043,4293045043,4292730570,4292730570,1744507,1744507
+.long 2337919326,2337919326,3309811812,3309811812,3148644265,3148644265,894060583,894060583
+.long 4294664291,3531229,4290992811,4291193565,1900052,4294185421,1054478,4294235862
+.long 4139677104,1809756372,2258042034,2360928545,973777462,3894256024,540420426,3920107058
+.long 1809756372,1809756372,2360928545,2360928545,3894256024,3894256024,3920107058,3920107058
+.p2align 6
+TB_mb_ntt_Sb1:
+.long 4291395073,4291395073,4291395073,4291395073,4291395073,4291395073,4291395073,4291395073
+.long 2464201481,2464201481,2464201481,2464201481,2464201481,2464201481,2464201481,2464201481
+.long 3765607,3765607,3765607,3765607,3765607,3765607,3765607,3765607
+.long 1929875198,1929875198,1929875198,1929875198,1929875198,1929875198,1929875198,1929875198
+.long 3761513,3761513,3761513,3761513,3761513,3761513,3761513,3761513
+.long 1927777021,1927777021,1927777021,1927777021,1927777021,1927777021,1927777021,1927777021
+.long 4291765802,4291765802,4291765802,4291765802,4291765802,4291765802,4291765802,4291765802
+.long 2654200252,2654200252,2654200252,2654200252,2654200252,2654200252,2654200252,2654200252
+.long 4294365613,4294365613,4294365613,4294365613,4294365613,4294365613,4294365613,4294365613
+.long 3986604501,3986604501,3986604501,3986604501,3986604501,3986604501,3986604501,3986604501
+.long 3542485,3542485,3542485,3542485,3542485,3542485,3542485,3542485
+.long 1815525077,1815525077,1815525077,1815525077,1815525077,1815525077,1815525077,1815525077
+.long 4292083570,4292083570,4292083570,4292083570,4292083570,4292083570,4292083570,4292083570
+.long 2817056488,2817056488,2817056488,2817056488,2817056488,2817056488,2817056488,2817056488
+.long 2682288,2682288,2682288,2682288,2682288,2682288,2682288,2682288
+.long 1374673747,1374673747,1374673747,1374673747,1374673747,1374673747,1374673747,1374673747
+.long 2129892,2129892,2129892,2129892,2129892,2129892,2129892,2129892
+.long 1091570561,1091570561,1091570561,1091570561,1091570561,1091570561,1091570561,1091570561
+.long 4291821618,4291821618,4291821618,4291821618,4291821618,4291821618,4291821618,4291821618
+.long 2682805976,2682805976,2682805976,2682805976,2682805976,2682805976,2682805976,2682805976
+.long 3764867,3764867,3764867,3764867,3764867,3764867,3764867,3764867
+.long 1929495947,1929495947,1929495947,1929495947,1929495947,1929495947,1929495947,1929495947
+.long 4293962057,4293962057,4293962057,4293962057,4293962057,4293962057,4293962057,4293962057
+.long 3779781879,3779781879,3779781879,3779781879,3779781879,3779781879,3779781879,3779781879
+.long 4291765866,4291765866,4291765866,4291765866,4291765866,4291765866,4291765866,4291765866
+.long 2654233052,2654233052,2654233052,2654233052,2654233052,2654233052,2654233052,2654233052
+.long 557458,557458,557458,557458,557458,557458,557458,557458
+.long 285697463,285697463,285697463,285697463,285697463,285697463,285697463,285697463
+.long 4293746119,4293746119,4293746119,4293746119,4293746119,4293746119,4293746119,4293746119
+.long 3669113561,3669113561,3669113561,3669113561,3669113561,3669113561,3669113561,3669113561
+.long 4291596947,4291596947,4291596947,4291596947,4291596947,4291596947,4291596947,4291596947
+.long 2567661992,2567661992,2567661992,2567661992,2567661992,2567661992,2567661992,2567661992
+.long 4290904243,4290904243,4290904243,4290904243,4290904243,4290904243,4290904243,4290904243
+.long 2212650896,2212650896,2212650896,2212650896,2212650896,2212650896,2212650896,2212650896
+.long 2663378,2663378,2663378,2663378,2663378,2663378,2663378,2663378
+.long 1364982364,1364982364,1364982364,1364982364,1364982364,1364982364,1364982364,1364982364
+.long 4293292681,4293292681,4293292681,4293292681,4293292681,4293292681,4293292681,4293292681
+.long 3436726392,3436726392,3436726392,3436726392,3436726392,3436726392,3436726392,3436726392
+.long 4291442854,4291442854,4291442854,4291442854,4291442854,4291442854,4291442854,4291442854
+.long 2488689264,2488689264,2488689264,2488689264,2488689264,2488689264,2488689264,2488689264
+.long 4294533171,4294533171,4294533171,4294533171,4294533171,4294533171,4294533171,4294533171
+.long 4072478048,4072478048,4072478048,4072478048,4072478048,4072478048,4072478048,4072478048
+.long 676590,676590,676590,676590,676590,676590,676590,676590
+.long 346752664,346752664,346752664,346752664,346752664,346752664,346752664,346752664
+.long 4293631360,4293631360,4293631360,4293631360,4293631360,4293631360,4293631360,4293631360
+.long 3610299525,3610299525,3610299525,3610299525,3610299525,3610299525,3610299525,3610299525
+.long 4291739420,4291739420,4291739420,4291739420,4291739420,4291739420,4291739420,4291739420
+.long 2640679466,2640679466,2640679466,2640679466,2640679466,2640679466,2640679466,2640679466
+.long 1714295,1714295,1714295,1714295,1714295,1714295,1714295,1714295
+.long 878576921,878576921,878576921,878576921,878576921,878576921,878576921,878576921
+.long 2453983,2453983,2453983,2453983,2453983,2453983,2453983,2453983
+.long 1257667337,1257667337,1257667337,1257667337,1257667337,1257667337,1257667337,1257667337
+.long 1460718,1460718,1460718,1460718,1460718,1460718,1460718,1460718
+.long 748618600,748618600,748618600,748618600,748618600,748618600,748618600,748618600
+.long 4294324668,4294324668,4294324668,4294324668,4294324668,4294324668,4294324668,4294324668
+.long 3965620171,3965620171,3965620171,3965620171,3965620171,3965620171,3965620171,3965620171
+.long 4291382198,4291382198,4291382198,4291382198,4291382198,4291382198,4291382198,4291382198
+.long 2457603038,2457603038,2457603038,2457603038,2457603038,2457603038,2457603038,2457603038
+.long 2815639,2815639,2815639,2815639,2815639,2815639,2815639,2815639
+.long 1443016191,1443016191,1443016191,1443016191,1443016191,1443016191,1443016191,1443016191
+.long 2283733,2283733,2283733,2283733,2283733,2283733,2283733,2283733
+.long 1170414139,1170414139,1170414139,1170414139,1170414139,1170414139,1170414139,1170414139
+.long 3602218,3602218,3602218,3602218,3182878,3182878,3182878,3182878
+.long 1846138265,1846138265,1846138265,1846138265,1631226336,1631226336,1631226336,1631226336
+.long 2740543,2740543,2740543,2740543,4291380850,4291380850,4291380850,4291380850
+.long 1404529459,1404529459,1404529459,1404529459,2456912187,2456912187,2456912187,2456912187
+.long 4291856478,4291856478,4291856478,4291856478,2101410,2101410,2101410,2101410
+.long 2700671741,2700671741,2700671741,2700671741,1076973524,1076973524,1076973524,1076973524
+.long 3704823,3704823,3704823,3704823,1159875,1159875,1159875,1159875
+.long 1898723372,1898723372,1898723372,1898723372,594436433,594436433,594436433,594436433
+.long 394148,394148,394148,394148,928749,928749,928749,928749
+.long 202001019,202001019,202001019,202001019,475984260,475984260,475984260,475984260
+.long 1095468,1095468,1095468,1095468,4291460916,4291460916,4291460916,4291460916
+.long 561427818,561427818,561427818,561427818,2497946047,2497946047,2497946047,2497946047
+.long 2071829,2071829,2071829,2071829,4290948307,4290948307,4290948307,4290948307
+.long 1061813248,1061813248,1061813248,1061813248,2235233715,2235233715,2235233715,2235233715
+.long 3241972,3241972,3241972,3241972,2156050,2156050,2156050,2156050
+.long 1661512036,1661512036,1661512036,1661512036,1104976547,1104976547,1104976547,1104976547
+.long 3415069,3415069,3415069,3415069,1759347,1759347,1759347,1759347
+.long 1750224323,1750224323,1750224323,1750224323,901666090,901666090,901666090,901666090
+.long 4294149760,4294149760,4294149760,4294149760,4291392830,4291392830,4291392830,4291392830
+.long 3875979746,3875979746,3875979746,3875979746,2463051943,2463051943,2463051943,2463051943
+.long 3756790,3756790,3756790,3756790,4293031497,4293031497,4293031497,4293031497
+.long 1925356481,1925356481,1925356481,1925356481,3302869481,3302869481,3302869481,3302869481
+.long 4293250308,4293250308,4293250308,4293250308,4291017243,4291017243,4291017243,4291017243
+.long 3415010212,3415010212,3415010212,3415010212,2270563444,2270563444,2270563444,2270563444
+.long 4292069982,4292069982,4292069982,4292069982,3192354,3192354,3192354,3192354
+.long 2810092632,2810092632,2810092632,2810092632,1636082790,1636082790,1636082790,1636082790
+.long 556856,556856,556856,556856,3870317,3870317,3870317,3870317
+.long 285388938,285388938,285388938,285388938,1983539117,1983539117,1983539117,1983539117
+.long 2917338,2917338,2917338,2917338,1853806,1853806,1853806,1853806
+.long 1495136972,1495136972,1495136972,1495136972,950076368,950076368,950076368,950076368
+.long 3345963,3345963,3345963,3345963,1858416,1858416,1858416,1858416
+.long 1714807468,1714807468,1714807468,1714807468,952438995,952438995,952438995,952438995
+.long 3073009,3073009,1277625,1277625,4292331823,4292331823,3852015,3852015
+.long 1574918427,1574918427,654783359,654783359,2944286257,2944286257,1974159335,1974159335
+.long 4183372,4183372,4291744489,4291744489,4291845856,4291845856,4294693236,4294693236
+.long 2143979939,2143979939,2643277330,2643277330,2695227961,2695227961,4154511429,4154511429
+.long 2508980,2508980,2028118,2028118,1937570,1937570,4291151571,4291151571
+.long 1285853323,1285853323,1039411342,1039411342,993005454,993005454,2339406602,2339406602
+.long 2811291,2811291,4291983515,4291983515,4293857780,4293857780,4158088,4158088
+.long 1440787840,1440787840,2765778258,2765778258,3726339872,3726339872,2131021878,2131021878
+.long 1528066,1528066,482649,482649,1148858,1148858,4292005032,4292005032
+.long 783134478,783134478,247357819,247357819,588790216,588790216,2776805729,2776805729
+.long 4294401693,4294401693,169688,169688,2462444,2462444,4291632913,4291632913
+.long 4005095517,4005095517,86965173,86965173,1262003603,1262003603,2586094583,2586094583
+.long 4290800871,4290800871,4291478913,4291478913,1987814,1987814,4291770048,4291770048
+.long 2159672702,2159672702,2507169517,2507169517,1018755525,1018755525,2656376329,2656376329
+.long 1736313,1736313,235407,235407,4291717142,4291717142,3258457,3258457
+.long 889861155,889861155,120646188,120646188,2629261981,2629261981,1669960606,1669960606
+.long 4292388043,4292388043,1787943,1787943,4292576207,4292576207,4292712569,4292712569
+.long 2973099031,2973099031,916321552,916321552,3069533161,3069533161,3139418744,3139418744
+.long 3482206,3482206,4290784381,4290784381,4293667280,4293667280,4292605233,4292605233
+.long 1784632064,1784632064,2151221570,2151221570,3628708540,3628708540,3084408998,3084408998
+.long 4293649618,4293649618,2461387,2461387,3035980,3035980,621164,621164
+.long 3619656758,3619656758,1261461890,1261461890,1555941048,1555941048,318346816,318346816
+.long 3901472,3901472,4293740635,4293740635,2925816,2925816,3374250,3374250
+.long 1999506068,1999506068,3666303009,3666303009,1499481951,1499481951,1729304568,1729304568
+.long 1356448,1356448,4292191541,4292191541,2683270,2683270,4292188508,4292188508
+.long 695180180,695180180,2872391672,2872391672,1375177022,1375177022,2870837258,2870837258
+.long 4291499631,4291499631,2312838,2312838,4294314021,4294314021,4294508133,4294508133
+.long 2517787501,2517787501,1185330464,1185330464,3960163579,3960163579,4059646062,4059646062
+.long 348812,348812,4294639448,4294639448,1011223,1011223,4292613081,4292613081
+.long 178766299,178766299,4126945056,4126945056,518252220,518252220,3088431102,3088431102
+.long 4291148669,4291148669,4293045043,4293045043,4292730570,4292730570,1744507,1744507
+.long 2337919326,2337919326,3309811812,3309811812,3148644265,3148644265,894060583,894060583
+.long 1753,4293031876,4292307771,4293511406,2660408,4293187069,4294908148,2772600
+.long 898413,3303063718,2931959596,3548823048,1363460238,3382600197,4264653921,1420958686
+.long 3303063718,3303063718,3548823048,3548823048,3382600197,3382600197,1420958686,1420958686
+.long 1182243,87208,636927,4291001990,4291010551,4292670899,4291682381,4291250350
+.long 605900043,44694137,326425360,2262746275,2267133792,3118062852,2611446954,2390030882
+.long 44694137,44694137,2262746275,2262746275,3118062852,3118062852,2390030882,2390030882
+.long 4294939484,822541,1009365,4292513151,4292987799,1596822,4291010352,4291207831
+.long 4280713634,421552614,517299994,3037216934,3280474237,818371958,2267031804,2368239876
+.long 421552614,421552614,3037216934,3037216934,818371958,818371958,2368239876,2368239876
+.long 4293282143,4291556728,2678278,4291198348,4291416290,635956,4294716850,4292511919
+.long 3431325663,2547049738,1372618620,2363379834,2475075203,325927722,4166613614,3036585534
+.long 2547049738,2547049738,2363379834,2363379834,325927722,325927722,3036585534,3036585534
+.long 4290821032,4293194708,2192938,4293240208,2387513,4291355546,4294698840,4291786840
+.long 2170005223,3386515188,1123881663,3409833957,1223601433,2443943877,4157383481,2664982236
+.long 3386515188,3386515188,3409833957,3409833957,2443943877,2443943877,2664982236,2664982236
+.long 3747250,2296099,1239911,4291128817,3195676,2642980,1254190,4294954879
+.long 1920467227,1176751719,635454918,2327745167,1637785316,1354528380,642772911,4288603578
+.long 1176751719,1176751719,2327745167,2327745167,1354528380,1354528380,4288603578,4288603578
+.long 2998219,141835,4294877995,2513018,4293612404,613238,4293657035,4292748829
+.long 1536588520,72690498,4249200495,1287922800,3600584567,314284737,3623457973,3158002010
+.long 72690498,72690498,1287922800,1287922800,314284737,314284737,3158002010,3158002010
+.long 4294508556,4293045302,4040196,4291495227,2039144,4293087418,4294148535,4292788331
+.long 4059862850,3309944549,2070602178,2515530449,1045062172,3331529017,3875351933,3178246802
+.long 3309944549,3309944549,2515530449,2515530449,3331529017,3331529017,3178246802,3178246802
+.long 4293343942,2105286,4292592894,4292933489,586241,4293787683,527981,4292223885
+.long 3462997677,1078959975,3078085256,3252640339,300448763,3690415129,270590488,2888967985
+.long 1078959975,1078959975,3252640339,3252640339,3690415129,3690415129,2888967985,2888967985
+.long 4293490311,1994046,2491325,4293574137,507927,4293779411,4294242492,4293132770
+.long 3538011852,1021949428,1276805128,3580972713,260312805,3686175726,3923504936,3354771937
+.long 1021949428,1021949428,3580972713,3580972713,3686175726,3686175726,3354771937,3354771937
+.long 4291933554,4294628876,2647994,3009748,4292354443,4148469,749577,4290944546
+.long 2740173224,4121526901,1357098057,1542497137,2955879016,2126092136,384158533,2233306201
+.long 4121526901,4121526901,1542497137,1542497137,2126092136,2126092136,2233306201,2233306201
+.long 3980599,2569011,4293351766,1723229,1665318,2028038,1163598,4291598023
+.long 2040058690,1316619236,3467007480,883155599,853476187,1039370342,596344473,2568213443
+.long 1316619236,1316619236,883155599,883155599,1039370342,1039370342,2568213443,2568213443
+.long 3994671,4294955417,4293596779,3020393,3363542,214880,545376,4294196855
+.long 2047270596,4288879303,3592576747,1547952704,1723816713,110126092,279505433,3900115954
+.long 4288879303,4288879303,1547952704,1547952704,110126092,110126092,3900115954,3900115954
+.long 3105558,4293863952,508145,4294413578,860144,3430436,140244,4293453144
+.long 1591599803,3729503024,260424530,4011186584,440824168,1758099917,71875110,3518963749
+.long 3729503024,3729503024,4011186584,4011186584,1758099917,1758099917,3518963749,3518963749
+.long 4292782212,3123762,2358373,4292774209,4291952876,4293250482,2926054,4294574589
+.long 3175110812,1600929361,1208667171,3171009271,2750075757,3415099387,1499603926,4093704791
+.long 1600929361,1600929361,3171009271,3171009271,3415099387,3415099387,4093704791,4093704791
+.long 4294664291,3531229,4290992811,4291193565,1900052,4294185421,1054478,4294235862
+.long 4139677104,1809756372,2258042034,2360928545,973777462,3894256024,540420426,3920107058
+.long 1809756372,1809756372,2360928545,2360928545,3894256024,3894256024,3920107058,3920107058
+.p2align 6
+TB_mb_ntt_Sc1:
+.long 4291395073,4291395073,4291395073,4291395073,4291395073,4291395073,4291395073,4291395073
+.long 2464201481,2464201481,2464201481,2464201481,2464201481,2464201481,2464201481,2464201481
+.long 3765607,3765607,3765607,3765607,3765607,3765607,3765607,3765607
+.long 1929875198,1929875198,1929875198,1929875198,1929875198,1929875198,1929875198,1929875198
+.long 3761513,3761513,3761513,3761513,3761513,3761513,3761513,3761513
+.long 1927777021,1927777021,1927777021,1927777021,1927777021,1927777021,1927777021,1927777021
+.long 4291765802,4291765802,4291765802,4291765802,4291765802,4291765802,4291765802,4291765802
+.long 2654200252,2654200252,2654200252,2654200252,2654200252,2654200252,2654200252,2654200252
+.long 4294365613,4294365613,4294365613,4294365613,4294365613,4294365613,4294365613,4294365613
+.long 3986604501,3986604501,3986604501,3986604501,3986604501,3986604501,3986604501,3986604501
+.long 3542485,3542485,3542485,3542485,3542485,3542485,3542485,3542485
+.long 1815525077,1815525077,1815525077,1815525077,1815525077,1815525077,1815525077,1815525077
+.long 4292083570,4292083570,4292083570,4292083570,4292083570,4292083570,4292083570,4292083570
+.long 2817056488,2817056488,2817056488,2817056488,2817056488,2817056488,2817056488,2817056488
+.long 2682288,2682288,2682288,2682288,2682288,2682288,2682288,2682288
+.long 1374673747,1374673747,1374673747,1374673747,1374673747,1374673747,1374673747,1374673747
+.long 2129892,2129892,2129892,2129892,2129892,2129892,2129892,2129892
+.long 1091570561,1091570561,1091570561,1091570561,1091570561,1091570561,1091570561,1091570561
+.long 4291821618,4291821618,4291821618,4291821618,4291821618,4291821618,4291821618,4291821618
+.long 2682805976,2682805976,2682805976,2682805976,2682805976,2682805976,2682805976,2682805976
+.long 3764867,3764867,3764867,3764867,3764867,3764867,3764867,3764867
+.long 1929495947,1929495947,1929495947,1929495947,1929495947,1929495947,1929495947,1929495947
+.long 4293962057,4293962057,4293962057,4293962057,4293962057,4293962057,4293962057,4293962057
+.long 3779781879,3779781879,3779781879,3779781879,3779781879,3779781879,3779781879,3779781879
+.long 4291765866,4291765866,4291765866,4291765866,4291765866,4291765866,4291765866,4291765866
+.long 2654233052,2654233052,2654233052,2654233052,2654233052,2654233052,2654233052,2654233052
+.long 557458,557458,557458,557458,557458,557458,557458,557458
+.long 285697463,285697463,285697463,285697463,285697463,285697463,285697463,285697463
+.long 4293746119,4293746119,4293746119,4293746119,4293746119,4293746119,4293746119,4293746119
+.long 3669113561,3669113561,3669113561,3669113561,3669113561,3669113561,3669113561,3669113561
+.long 4291596947,4291596947,4291596947,4291596947,4291596947,4291596947,4291596947,4291596947
+.long 2567661992,2567661992,2567661992,2567661992,2567661992,2567661992,2567661992,2567661992
+.long 3602218,3602218,3602218,3602218,3182878,3182878,3182878,3182878
+.long 1846138265,1846138265,1846138265,1846138265,1631226336,1631226336,1631226336,1631226336
+.long 4290904243,4290904243,4290904243,4290904243,4290904243,4290904243,4290904243,4290904243
+.long 2212650896,2212650896,2212650896,2212650896,2212650896,2212650896,2212650896,2212650896
+.long 2740543,2740543,2740543,2740543,4291380850,4291380850,4291380850,4291380850
+.long 1404529459,1404529459,1404529459,1404529459,2456912187,2456912187,2456912187,2456912187
+.long 2663378,2663378,2663378,2663378,2663378,2663378,2663378,2663378
+.long 1364982364,1364982364,1364982364,1364982364,1364982364,1364982364,1364982364,1364982364
+.long 4291856478,4291856478,4291856478,4291856478,2101410,2101410,2101410,2101410
+.long 2700671741,2700671741,2700671741,2700671741,1076973524,1076973524,1076973524,1076973524
+.long 4293292681,4293292681,4293292681,4293292681,4293292681,4293292681,4293292681,4293292681
+.long 3436726392,3436726392,3436726392,3436726392,3436726392,3436726392,3436726392,3436726392
+.long 3704823,3704823,3704823,3704823,1159875,1159875,1159875,1159875
+.long 1898723372,1898723372,1898723372,1898723372,594436433,594436433,594436433,594436433
+.long 4291442854,4291442854,4291442854,4291442854,4291442854,4291442854,4291442854,4291442854
+.long 2488689264,2488689264,2488689264,2488689264,2488689264,2488689264,2488689264,2488689264
+.long 394148,394148,394148,394148,928749,928749,928749,928749
+.long 202001019,202001019,202001019,202001019,475984260,475984260,475984260,475984260
+.long 4294533171,4294533171,4294533171,4294533171,4294533171,4294533171,4294533171,4294533171
+.long 4072478048,4072478048,4072478048,4072478048,4072478048,4072478048,4072478048,4072478048
+.long 1095468,1095468,1095468,1095468,4291460916,4291460916,4291460916,4291460916
+.long 561427818,561427818,561427818,561427818,2497946047,2497946047,2497946047,2497946047
+.long 676590,676590,676590,676590,676590,676590,676590,676590
+.long 346752664,346752664,346752664,346752664,346752664,346752664,346752664,346752664
+.long 2071829,2071829,2071829,2071829,4290948307,4290948307,4290948307,4290948307
+.long 1061813248,1061813248,1061813248,1061813248,2235233715,2235233715,2235233715,2235233715
+.long 4293631360,4293631360,4293631360,4293631360,4293631360,4293631360,4293631360,4293631360
+.long 3610299525,3610299525,3610299525,3610299525,3610299525,3610299525,3610299525,3610299525
+.long 3241972,3241972,3241972,3241972,2156050,2156050,2156050,2156050
+.long 1661512036,1661512036,1661512036,1661512036,1104976547,1104976547,1104976547,1104976547
+.long 4291739420,4291739420,4291739420,4291739420,4291739420,4291739420,4291739420,4291739420
+.long 2640679466,2640679466,2640679466,2640679466,2640679466,2640679466,2640679466,2640679466
+.long 3415069,3415069,3415069,3415069,1759347,1759347,1759347,1759347
+.long 1750224323,1750224323,1750224323,1750224323,901666090,901666090,901666090,901666090
+.long 1714295,1714295,1714295,1714295,1714295,1714295,1714295,1714295
+.long 878576921,878576921,878576921,878576921,878576921,878576921,878576921,878576921
+.long 4294149760,4294149760,4294149760,4294149760,4291392830,4291392830,4291392830,4291392830
+.long 3875979746,3875979746,3875979746,3875979746,2463051943,2463051943,2463051943,2463051943
+.long 2453983,2453983,2453983,2453983,2453983,2453983,2453983,2453983
+.long 1257667337,1257667337,1257667337,1257667337,1257667337,1257667337,1257667337,1257667337
+.long 3756790,3756790,3756790,3756790,4293031497,4293031497,4293031497,4293031497
+.long 1925356481,1925356481,1925356481,1925356481,3302869481,3302869481,3302869481,3302869481
+.long 1460718,1460718,1460718,1460718,1460718,1460718,1460718,1460718
+.long 748618600,748618600,748618600,748618600,748618600,748618600,748618600,748618600
+.long 4293250308,4293250308,4293250308,4293250308,4291017243,4291017243,4291017243,4291017243
+.long 3415010212,3415010212,3415010212,3415010212,2270563444,2270563444,2270563444,2270563444
+.long 4294324668,4294324668,4294324668,4294324668,4294324668,4294324668,4294324668,4294324668
+.long 3965620171,3965620171,3965620171,3965620171,3965620171,3965620171,3965620171,3965620171
+.long 4292069982,4292069982,4292069982,4292069982,3192354,3192354,3192354,3192354
+.long 2810092632,2810092632,2810092632,2810092632,1636082790,1636082790,1636082790,1636082790
+.long 4291382198,4291382198,4291382198,4291382198,4291382198,4291382198,4291382198,4291382198
+.long 2457603038,2457603038,2457603038,2457603038,2457603038,2457603038,2457603038,2457603038
+.long 556856,556856,556856,556856,3870317,3870317,3870317,3870317
+.long 285388938,285388938,285388938,285388938,1983539117,1983539117,1983539117,1983539117
+.long 2815639,2815639,2815639,2815639,2815639,2815639,2815639,2815639
+.long 1443016191,1443016191,1443016191,1443016191,1443016191,1443016191,1443016191,1443016191
+.long 2917338,2917338,2917338,2917338,1853806,1853806,1853806,1853806
+.long 1495136972,1495136972,1495136972,1495136972,950076368,950076368,950076368,950076368
+.long 2283733,2283733,2283733,2283733,2283733,2283733,2283733,2283733
+.long 1170414139,1170414139,1170414139,1170414139,1170414139,1170414139,1170414139,1170414139
+.long 3345963,3345963,3345963,3345963,1858416,1858416,1858416,1858416
+.long 1714807468,1714807468,1714807468,1714807468,952438995,952438995,952438995,952438995
+.long 3073009,3073009,1277625,1277625,4292331823,4292331823,3852015,3852015
+.long 1574918427,1574918427,654783359,654783359,2944286257,2944286257,1974159335,1974159335
+.long 4183372,4183372,4291744489,4291744489,4291845856,4291845856,4294693236,4294693236
+.long 2143979939,2143979939,2643277330,2643277330,2695227961,2695227961,4154511429,4154511429
+.long 2508980,2508980,2028118,2028118,1937570,1937570,4291151571,4291151571
+.long 1285853323,1285853323,1039411342,1039411342,993005454,993005454,2339406602,2339406602
+.long 2811291,2811291,4291983515,4291983515,4293857780,4293857780,4158088,4158088
+.long 1440787840,1440787840,2765778258,2765778258,3726339872,3726339872,2131021878,2131021878
+.long 1528066,1528066,482649,482649,1148858,1148858,4292005032,4292005032
+.long 783134478,783134478,247357819,247357819,588790216,588790216,2776805729,2776805729
+.long 4294401693,4294401693,169688,169688,2462444,2462444,4291632913,4291632913
+.long 4005095517,4005095517,86965173,86965173,1262003603,1262003603,2586094583,2586094583
+.long 4290800871,4290800871,4291478913,4291478913,1987814,1987814,4291770048,4291770048
+.long 2159672702,2159672702,2507169517,2507169517,1018755525,1018755525,2656376329,2656376329
+.long 1736313,1736313,235407,235407,4291717142,4291717142,3258457,3258457
+.long 889861155,889861155,120646188,120646188,2629261981,2629261981,1669960606,1669960606
+.long 4292388043,4292388043,1787943,1787943,4292576207,4292576207,4292712569,4292712569
+.long 2973099031,2973099031,916321552,916321552,3069533161,3069533161,3139418744,3139418744
+.long 3482206,3482206,4290784381,4290784381,4293667280,4293667280,4292605233,4292605233
+.long 1784632064,1784632064,2151221570,2151221570,3628708540,3628708540,3084408998,3084408998
+.long 4293649618,4293649618,2461387,2461387,3035980,3035980,621164,621164
+.long 3619656758,3619656758,1261461890,1261461890,1555941048,1555941048,318346816,318346816
+.long 3901472,3901472,4293740635,4293740635,2925816,2925816,3374250,3374250
+.long 1999506068,1999506068,3666303009,3666303009,1499481951,1499481951,1729304568,1729304568
+.long 1356448,1356448,4292191541,4292191541,2683270,2683270,4292188508,4292188508
+.long 695180180,695180180,2872391672,2872391672,1375177022,1375177022,2870837258,2870837258
+.long 4291499631,4291499631,2312838,2312838,4294314021,4294314021,4294508133,4294508133
+.long 2517787501,2517787501,1185330464,1185330464,3960163579,3960163579,4059646062,4059646062
+.long 348812,348812,4294639448,4294639448,1011223,1011223,4292613081,4292613081
+.long 178766299,178766299,4126945056,4126945056,518252220,518252220,3088431102,3088431102
+.long 4291148669,4291148669,4293045043,4293045043,4292730570,4292730570,1744507,1744507
+.long 2337919326,2337919326,3309811812,3309811812,3148644265,3148644265,894060583,894060583
+.long 1753,4293031876,4292307771,4293511406,2660408,4293187069,4294908148,2772600
+.long 898413,3303063718,2931959596,3548823048,1363460238,3382600197,4264653921,1420958686
+.long 3303063718,3303063718,3548823048,3548823048,3382600197,3382600197,1420958686,1420958686
+.long 1182243,87208,636927,4291001990,4291010551,4292670899,4291682381,4291250350
+.long 605900043,44694137,326425360,2262746275,2267133792,3118062852,2611446954,2390030882
+.long 44694137,44694137,2262746275,2262746275,3118062852,3118062852,2390030882,2390030882
+.long 4294939484,822541,1009365,4292513151,4292987799,1596822,4291010352,4291207831
+.long 4280713634,421552614,517299994,3037216934,3280474237,818371958,2267031804,2368239876
+.long 421552614,421552614,3037216934,3037216934,818371958,818371958,2368239876,2368239876
+.long 4293282143,4291556728,2678278,4291198348,4291416290,635956,4294716850,4292511919
+.long 3431325663,2547049738,1372618620,2363379834,2475075203,325927722,4166613614,3036585534
+.long 2547049738,2547049738,2363379834,2363379834,325927722,325927722,3036585534,3036585534
+.long 4290821032,4293194708,2192938,4293240208,2387513,4291355546,4294698840,4291786840
+.long 2170005223,3386515188,1123881663,3409833957,1223601433,2443943877,4157383481,2664982236
+.long 3386515188,3386515188,3409833957,3409833957,2443943877,2443943877,2664982236,2664982236
+.long 3747250,2296099,1239911,4291128817,3195676,2642980,1254190,4294954879
+.long 1920467227,1176751719,635454918,2327745167,1637785316,1354528380,642772911,4288603578
+.long 1176751719,1176751719,2327745167,2327745167,1354528380,1354528380,4288603578,4288603578
+.long 2998219,141835,4294877995,2513018,4293612404,613238,4293657035,4292748829
+.long 1536588520,72690498,4249200495,1287922800,3600584567,314284737,3623457973,3158002010
+.long 72690498,72690498,1287922800,1287922800,314284737,314284737,3158002010,3158002010
+.long 4294508556,4293045302,4040196,4291495227,2039144,4293087418,4294148535,4292788331
+.long 4059862850,3309944549,2070602178,2515530449,1045062172,3331529017,3875351933,3178246802
+.long 3309944549,3309944549,2515530449,2515530449,3331529017,3331529017,3178246802,3178246802
+.long 4293343942,2105286,4292592894,4292933489,586241,4293787683,527981,4292223885
+.long 3462997677,1078959975,3078085256,3252640339,300448763,3690415129,270590488,2888967985
+.long 1078959975,1078959975,3252640339,3252640339,3690415129,3690415129,2888967985,2888967985
+.long 4293490311,1994046,2491325,4293574137,507927,4293779411,4294242492,4293132770
+.long 3538011852,1021949428,1276805128,3580972713,260312805,3686175726,3923504936,3354771937
+.long 1021949428,1021949428,3580972713,3580972713,3686175726,3686175726,3354771937,3354771937
+.long 4291933554,4294628876,2647994,3009748,4292354443,4148469,749577,4290944546
+.long 2740173224,4121526901,1357098057,1542497137,2955879016,2126092136,384158533,2233306201
+.long 4121526901,4121526901,1542497137,1542497137,2126092136,2126092136,2233306201,2233306201
+.long 3980599,2569011,4293351766,1723229,1665318,2028038,1163598,4291598023
+.long 2040058690,1316619236,3467007480,883155599,853476187,1039370342,596344473,2568213443
+.long 1316619236,1316619236,883155599,883155599,1039370342,1039370342,2568213443,2568213443
+.long 3994671,4294955417,4293596779,3020393,3363542,214880,545376,4294196855
+.long 2047270596,4288879303,3592576747,1547952704,1723816713,110126092,279505433,3900115954
+.long 4288879303,4288879303,1547952704,1547952704,110126092,110126092,3900115954,3900115954
+.long 3105558,4293863952,508145,4294413578,860144,3430436,140244,4293453144
+.long 1591599803,3729503024,260424530,4011186584,440824168,1758099917,71875110,3518963749
+.long 3729503024,3729503024,4011186584,4011186584,1758099917,1758099917,3518963749,3518963749
+.long 4292782212,3123762,2358373,4292774209,4291952876,4293250482,2926054,4294574589
+.long 3175110812,1600929361,1208667171,3171009271,2750075757,3415099387,1499603926,4093704791
+.long 1600929361,1600929361,3171009271,3171009271,3415099387,3415099387,4093704791,4093704791
+.long 4294664291,3531229,4290992811,4291193565,1900052,4294185421,1054478,4294235862
+.long 4139677104,1809756372,2258042034,2360928545,973777462,3894256024,540420426,3920107058
+.long 1809756372,1809756372,2360928545,2360928545,3894256024,3894256024,3920107058,3920107058
+.p2align 6
+TB_mb_inv_Sb:
+.long 4294235862,1054478,4294185421,1900052,4291193565,4290992811,3531229,4294664291
+.long 3920107058,540420426,3894256024,973777462,2360928545,2258042034,1809756372,4139677104
+.long 540420426,540420426,973777462,973777462,2258042034,2258042034,4139677104,4139677104
+.long 4294574589,2926054,4293250482,4291952876,4292774209,2358373,3123762,4292782212
+.long 4093704791,1499603926,3415099387,2750075757,3171009271,1208667171,1600929361,3175110812
+.long 1499603926,1499603926,2750075757,2750075757,1208667171,1208667171,3175110812,3175110812
+.long 4293453144,140244,3430436,860144,4294413578,508145,4293863952,3105558
+.long 3518963749,71875110,1758099917,440824168,4011186584,260424530,3729503024,1591599803
+.long 71875110,71875110,440824168,440824168,260424530,260424530,1591599803,1591599803
+.long 4294196855,545376,214880,3363542,3020393,4293596779,4294955417,3994671
+.long 3900115954,279505433,110126092,1723816713,1547952704,3592576747,4288879303,2047270596
+.long 279505433,279505433,1723816713,1723816713,3592576747,3592576747,2047270596,2047270596
+.long 4291598023,1163598,2028038,1665318,1723229,4293351766,2569011,3980599
+.long 2568213443,596344473,1039370342,853476187,883155599,3467007480,1316619236,2040058690
+.long 596344473,596344473,853476187,853476187,3467007480,3467007480,2040058690,2040058690
+.long 4290944546,749577,4148469,4292354443,3009748,2647994,4294628876,4291933554
+.long 2233306201,384158533,2126092136,2955879016,1542497137,1357098057,4121526901,2740173224
+.long 384158533,384158533,2955879016,2955879016,1357098057,1357098057,2740173224,2740173224
+.long 4293132770,4294242492,4293779411,507927,4293574137,2491325,1994046,4293490311
+.long 3354771937,3923504936,3686175726,260312805,3580972713,1276805128,1021949428,3538011852
+.long 3923504936,3923504936,260312805,260312805,1276805128,1276805128,3538011852,3538011852
+.long 4292223885,527981,4293787683,586241,4292933489,4292592894,2105286,4293343942
+.long 2888967985,270590488,3690415129,300448763,3252640339,3078085256,1078959975,3462997677
+.long 270590488,270590488,300448763,300448763,3078085256,3078085256,3462997677,3462997677
+.long 4292788331,4294148535,4293087418,2039144,4291495227,4040196,4293045302,4294508556
+.long 3178246802,3875351933,3331529017,1045062172,2515530449,2070602178,3309944549,4059862850
+.long 3875351933,3875351933,1045062172,1045062172,2070602178,2070602178,4059862850,4059862850
+.long 4292748829,4293657035,613238,4293612404,2513018,4294877995,141835,2998219
+.long 3158002010,3623457973,314284737,3600584567,1287922800,4249200495,72690498,1536588520
+.long 3623457973,3623457973,3600584567,3600584567,4249200495,4249200495,1536588520,1536588520
+.long 4294954879,1254190,2642980,3195676,4291128817,1239911,2296099,3747250
+.long 4288603578,642772911,1354528380,1637785316,2327745167,635454918,1176751719,1920467227
+.long 642772911,642772911,1637785316,1637785316,635454918,635454918,1920467227,1920467227
+.long 4291786840,4294698840,4291355546,2387513,4293240208,2192938,4293194708,4290821032
+.long 2664982236,4157383481,2443943877,1223601433,3409833957,1123881663,3386515188,2170005223
+.long 4157383481,4157383481,1223601433,1223601433,1123881663,1123881663,2170005223,2170005223
+.long 4292511919,4294716850,635956,4291416290,4291198348,2678278,4291556728,4293282143
+.long 3036585534,4166613614,325927722,2475075203,2363379834,1372618620,2547049738,3431325663
+.long 4166613614,4166613614,2475075203,2475075203,1372618620,1372618620,3431325663,3431325663
+.long 4291207831,4291010352,1596822,4292987799,4292513151,1009365,822541,4294939484
+.long 2368239876,2267031804,818371958,3280474237,3037216934,517299994,421552614,4280713634
+.long 2267031804,2267031804,3280474237,3280474237,517299994,517299994,4280713634,4280713634
+.long 4291250350,4291682381,4292670899,4291010551,4291001990,636927,87208,1182243
+.long 2390030882,2611446954,3118062852,2267133792,2262746275,326425360,44694137,605900043
+.long 2611446954,2611446954,2267133792,2267133792,326425360,326425360,605900043,605900043
+.long 2772600,4294908148,4293187069,2660408,4293511406,4292307771,4293031876,1753
+.long 1420958686,4264653921,3382600197,1363460238,3548823048,2931959596,3303063718,898413
+.long 4264653921,4264653921,1363460238,1363460238,2931959596,2931959596,898413,898413
+.long 1744507,1744507,4292730570,4292730570,4293045043,4293045043,4291148669,4291148669
+.long 894060583,894060583,3148644265,3148644265,3309811812,3309811812,2337919326,2337919326
+.long 4292613081,4292613081,1011223,1011223,4294639448,4294639448,348812,348812
+.long 3088431102,3088431102,518252220,518252220,4126945056,4126945056,178766299,178766299
+.long 4294508133,4294508133,4294314021,4294314021,2312838,2312838,4291499631,4291499631
+.long 4059646062,4059646062,3960163579,3960163579,1185330464,1185330464,2517787501,2517787501
+.long 4292188508,4292188508,2683270,2683270,4292191541,4292191541,1356448,1356448
+.long 2870837258,2870837258,1375177022,1375177022,2872391672,2872391672,695180180,695180180
+.long 3374250,3374250,2925816,2925816,4293740635,4293740635,3901472,3901472
+.long 1729304568,1729304568,1499481951,1499481951,3666303009,3666303009,1999506068,1999506068
+.long 621164,621164,3035980,3035980,2461387,2461387,4293649618,4293649618
+.long 318346816,318346816,1555941048,1555941048,1261461890,1261461890,3619656758,3619656758
+.long 4292605233,4292605233,4293667280,4293667280,4290784381,4290784381,3482206,3482206
+.long 3084408998,3084408998,3628708540,3628708540,2151221570,2151221570,1784632064,1784632064
+.long 4292712569,4292712569,4292576207,4292576207,1787943,1787943,4292388043,4292388043
+.long 3139418744,3139418744,3069533161,3069533161,916321552,916321552,2973099031,2973099031
+.long 3258457,3258457,4291717142,4291717142,235407,235407,1736313,1736313
+.long 1669960606,1669960606,2629261981,2629261981,120646188,120646188,889861155,889861155
+.long 4291770048,4291770048,1987814,1987814,4291478913,4291478913,4290800871,4290800871
+.long 2656376329,2656376329,1018755525,1018755525,2507169517,2507169517,2159672702,2159672702
+.long 4291632913,4291632913,2462444,2462444,169688,169688,4294401693,4294401693
+.long 2586094583,2586094583,1262003603,1262003603,86965173,86965173,4005095517,4005095517
+.long 4292005032,4292005032,1148858,1148858,482649,482649,1528066,1528066
+.long 2776805729,2776805729,588790216,588790216,247357819,247357819,783134478,783134478
+.long 4158088,4158088,4293857780,4293857780,4291983515,4291983515,2811291,2811291
+.long 2131021878,2131021878,3726339872,3726339872,2765778258,2765778258,1440787840,1440787840
+.long 4291151571,4291151571,1937570,1937570,2028118,2028118,2508980,2508980
+.long 2339406602,2339406602,993005454,993005454,1039411342,1039411342,1285853323,1285853323
+.long 4294693236,4294693236,4291845856,4291845856,4291744489,4291744489,4183372,4183372
+.long 4154511429,4154511429,2695227961,2695227961,2643277330,2643277330,2143979939,2143979939
+.long 3852015,3852015,4292331823,4292331823,1277625,1277625,3073009,3073009
+.long 1974159335,1974159335,2944286257,2944286257,654783359,654783359,1574918427,1574918427
+.long 1858416,1858416,1858416,1858416,3345963,3345963,3345963,3345963
+.long 952438995,952438995,952438995,952438995,1714807468,1714807468,1714807468,1714807468
+.long 2283733,2283733,2283733,2283733,2283733,2283733,2283733,2283733
+.long 1170414139,1170414139,1170414139,1170414139,1170414139,1170414139,1170414139,1170414139
+.long 1853806,1853806,1853806,1853806,2917338,2917338,2917338,2917338
+.long 950076368,950076368,950076368,950076368,1495136972,1495136972,1495136972,1495136972
+.long 2815639,2815639,2815639,2815639,2815639,2815639,2815639,2815639
+.long 1443016191,1443016191,1443016191,1443016191,1443016191,1443016191,1443016191,1443016191
+.long 3870317,3870317,3870317,3870317,556856,556856,556856,556856
+.long 1983539117,1983539117,1983539117,1983539117,285388938,285388938,285388938,285388938
+.long 4291382198,4291382198,4291382198,4291382198,4291382198,4291382198,4291382198,4291382198
+.long 2457603038,2457603038,2457603038,2457603038,2457603038,2457603038,2457603038,2457603038
+.long 3192354,3192354,3192354,3192354,4292069982,4292069982,4292069982,4292069982
+.long 1636082790,1636082790,1636082790,1636082790,2810092632,2810092632,2810092632,2810092632
+.long 4294324668,4294324668,4294324668,4294324668,4294324668,4294324668,4294324668,4294324668
+.long 3965620171,3965620171,3965620171,3965620171,3965620171,3965620171,3965620171,3965620171
+.long 4291017243,4291017243,4291017243,4291017243,4293250308,4293250308,4293250308,4293250308
+.long 2270563444,2270563444,2270563444,2270563444,3415010212,3415010212,3415010212,3415010212
+.long 1460718,1460718,1460718,1460718,1460718,1460718,1460718,1460718
+.long 748618600,748618600,748618600,748618600,748618600,748618600,748618600,748618600
+.long 4293031497,4293031497,4293031497,4293031497,3756790,3756790,3756790,3756790
+.long 3302869481,3302869481,3302869481,3302869481,1925356481,1925356481,1925356481,1925356481
+.long 2453983,2453983,2453983,2453983,2453983,2453983,2453983,2453983
+.long 1257667337,1257667337,1257667337,1257667337,1257667337,1257667337,1257667337,1257667337
+.long 4291392830,4291392830,4291392830,4291392830,4294149760,4294149760,4294149760,4294149760
+.long 2463051943,2463051943,2463051943,2463051943,3875979746,3875979746,3875979746,3875979746
+.long 1714295,1714295,1714295,1714295,1714295,1714295,1714295,1714295
+.long 878576921,878576921,878576921,878576921,878576921,878576921,878576921,878576921
+.long 1759347,1759347,1759347,1759347,3415069,3415069,3415069,3415069
+.long 901666090,901666090,901666090,901666090,1750224323,1750224323,1750224323,1750224323
+.long 4291739420,4291739420,4291739420,4291739420,4291739420,4291739420,4291739420,4291739420
+.long 2640679466,2640679466,2640679466,2640679466,2640679466,2640679466,2640679466,2640679466
+.long 2156050,2156050,2156050,2156050,3241972,3241972,3241972,3241972
+.long 1104976547,1104976547,1104976547,1104976547,1661512036,1661512036,1661512036,1661512036
+.long 4293631360,4293631360,4293631360,4293631360,4293631360,4293631360,4293631360,4293631360
+.long 3610299525,3610299525,3610299525,3610299525,3610299525,3610299525,3610299525,3610299525
+.long 4290948307,4290948307,4290948307,4290948307,2071829,2071829,2071829,2071829
+.long 2235233715,2235233715,2235233715,2235233715,1061813248,1061813248,1061813248,1061813248
+.long 676590,676590,676590,676590,676590,676590,676590,676590
+.long 346752664,346752664,346752664,346752664,346752664,346752664,346752664,346752664
+.long 4291460916,4291460916,4291460916,4291460916,1095468,1095468,1095468,1095468
+.long 2497946047,2497946047,2497946047,2497946047,561427818,561427818,561427818,561427818
+.long 4294533171,4294533171,4294533171,4294533171,4294533171,4294533171,4294533171,4294533171
+.long 4072478048,4072478048,4072478048,4072478048,4072478048,4072478048,4072478048,4072478048
+.long 928749,928749,928749,928749,394148,394148,394148,394148
+.long 475984260,475984260,475984260,475984260,202001019,202001019,202001019,202001019
+.long 4291442854,4291442854,4291442854,4291442854,4291442854,4291442854,4291442854,4291442854
+.long 2488689264,2488689264,2488689264,2488689264,2488689264,2488689264,2488689264,2488689264
+.long 1159875,1159875,1159875,1159875,3704823,3704823,3704823,3704823
+.long 594436433,594436433,594436433,594436433,1898723372,1898723372,1898723372,1898723372
+.long 4293292681,4293292681,4293292681,4293292681,4293292681,4293292681,4293292681,4293292681
+.long 3436726392,3436726392,3436726392,3436726392,3436726392,3436726392,3436726392,3436726392
+.long 2101410,2101410,2101410,2101410,4291856478,4291856478,4291856478,4291856478
+.long 1076973524,1076973524,1076973524,1076973524,2700671741,2700671741,2700671741,2700671741
+.long 2663378,2663378,2663378,2663378,2663378,2663378,2663378,2663378
+.long 1364982364,1364982364,1364982364,1364982364,1364982364,1364982364,1364982364,1364982364
+.long 4291380850,4291380850,4291380850,4291380850,2740543,2740543,2740543,2740543
+.long 2456912187,2456912187,2456912187,2456912187,1404529459,1404529459,1404529459,1404529459
+.long 4290904243,4290904243,4290904243,4290904243,4290904243,4290904243,4290904243,4290904243
+.long 2212650896,2212650896,2212650896,2212650896,2212650896,2212650896,2212650896,2212650896
+.long 3182878,3182878,3182878,3182878,3602218,3602218,3602218,3602218
+.long 1631226336,1631226336,1631226336,1631226336,1846138265,1846138265,1846138265,1846138265
+.long 4291596947,4291596947,4291596947,4291596947,4291596947,4291596947,4291596947,4291596947
+.long 2567661992,2567661992,2567661992,2567661992,2567661992,2567661992,2567661992,2567661992
+.long 4293746119,4293746119,4293746119,4293746119,4293746119,4293746119,4293746119,4293746119
+.long 3669113561,3669113561,3669113561,3669113561,3669113561,3669113561,3669113561,3669113561
+.long 557458,557458,557458,557458,557458,557458,557458,557458
+.long 285697463,285697463,285697463,285697463,285697463,285697463,285697463,285697463
+.long 4291765866,4291765866,4291765866,4291765866,4291765866,4291765866,4291765866,4291765866
+.long 2654233052,2654233052,2654233052,2654233052,2654233052,2654233052,2654233052,2654233052
+.long 4293962057,4293962057,4293962057,4293962057,4293962057,4293962057,4293962057,4293962057
+.long 3779781879,3779781879,3779781879,3779781879,3779781879,3779781879,3779781879,3779781879
+.long 3764867,3764867,3764867,3764867,3764867,3764867,3764867,3764867
+.long 1929495947,1929495947,1929495947,1929495947,1929495947,1929495947,1929495947,1929495947
+.long 4291821618,4291821618,4291821618,4291821618,4291821618,4291821618,4291821618,4291821618
+.long 2682805976,2682805976,2682805976,2682805976,2682805976,2682805976,2682805976,2682805976
+.long 2129892,2129892,2129892,2129892,2129892,2129892,2129892,2129892
+.long 1091570561,1091570561,1091570561,1091570561,1091570561,1091570561,1091570561,1091570561
+.long 2682288,2682288,2682288,2682288,2682288,2682288,2682288,2682288
+.long 1374673747,1374673747,1374673747,1374673747,1374673747,1374673747,1374673747,1374673747
+.long 4292083570,4292083570,4292083570,4292083570,4292083570,4292083570,4292083570,4292083570
+.long 2817056488,2817056488,2817056488,2817056488,2817056488,2817056488,2817056488,2817056488
+.long 3542485,3542485,3542485,3542485,3542485,3542485,3542485,3542485
+.long 1815525077,1815525077,1815525077,1815525077,1815525077,1815525077,1815525077,1815525077
+.long 4294365613,4294365613,4294365613,4294365613,4294365613,4294365613,4294365613,4294365613
+.long 3986604501,3986604501,3986604501,3986604501,3986604501,3986604501,3986604501,3986604501
+.long 4291765802,4291765802,4291765802,4291765802,4291765802,4291765802,4291765802,4291765802
+.long 2654200252,2654200252,2654200252,2654200252,2654200252,2654200252,2654200252,2654200252
+.long 3761513,3761513,3761513,3761513,3761513,3761513,3761513,3761513
+.long 1927777021,1927777021,1927777021,1927777021,1927777021,1927777021,1927777021,1927777021
+.long 3765607,3765607,3765607,3765607,3765607,3765607,3765607,3765607
+.long 1929875198,1929875198,1929875198,1929875198,1929875198,1929875198,1929875198,1929875198
+.long 294725,294725,294725,294725,294725,294725,294725,294725
+.long 151046689,151046689,151046689,151046689,151046689,151046689,151046689,151046689
+.long 16382,16382,16382,16382,16382,16382,16382,16382
+.long 8395782,8395782,8395782,8395782,8395782,8395782,8395782,8395782
+.p2align 6
+TB_mb_inv_Sc:
+.long 4294235862,1054478,4294185421,1900052,4291193565,4290992811,3531229,4294664291
+.long 3920107058,540420426,3894256024,973777462,2360928545,2258042034,1809756372,4139677104
+.long 540420426,540420426,973777462,973777462,2258042034,2258042034,4139677104,4139677104
+.long 4294574589,2926054,4293250482,4291952876,4292774209,2358373,3123762,4292782212
+.long 4093704791,1499603926,3415099387,2750075757,3171009271,1208667171,1600929361,3175110812
+.long 1499603926,1499603926,2750075757,2750075757,1208667171,1208667171,3175110812,3175110812
+.long 4293453144,140244,3430436,860144,4294413578,508145,4293863952,3105558
+.long 3518963749,71875110,1758099917,440824168,4011186584,260424530,3729503024,1591599803
+.long 71875110,71875110,440824168,440824168,260424530,260424530,1591599803,1591599803
+.long 4294196855,545376,214880,3363542,3020393,4293596779,4294955417,3994671
+.long 3900115954,279505433,110126092,1723816713,1547952704,3592576747,4288879303,2047270596
+.long 279505433,279505433,1723816713,1723816713,3592576747,3592576747,2047270596,2047270596
+.long 4291598023,1163598,2028038,1665318,1723229,4293351766,2569011,3980599
+.long 2568213443,596344473,1039370342,853476187,883155599,3467007480,1316619236,2040058690
+.long 596344473,596344473,853476187,853476187,3467007480,3467007480,2040058690,2040058690
+.long 4290944546,749577,4148469,4292354443,3009748,2647994,4294628876,4291933554
+.long 2233306201,384158533,2126092136,2955879016,1542497137,1357098057,4121526901,2740173224
+.long 384158533,384158533,2955879016,2955879016,1357098057,1357098057,2740173224,2740173224
+.long 4293132770,4294242492,4293779411,507927,4293574137,2491325,1994046,4293490311
+.long 3354771937,3923504936,3686175726,260312805,3580972713,1276805128,1021949428,3538011852
+.long 3923504936,3923504936,260312805,260312805,1276805128,1276805128,3538011852,3538011852
+.long 4292223885,527981,4293787683,586241,4292933489,4292592894,2105286,4293343942
+.long 2888967985,270590488,3690415129,300448763,3252640339,3078085256,1078959975,3462997677
+.long 270590488,270590488,300448763,300448763,3078085256,3078085256,3462997677,3462997677
+.long 4292788331,4294148535,4293087418,2039144,4291495227,4040196,4293045302,4294508556
+.long 3178246802,3875351933,3331529017,1045062172,2515530449,2070602178,3309944549,4059862850
+.long 3875351933,3875351933,1045062172,1045062172,2070602178,2070602178,4059862850,4059862850
+.long 4292748829,4293657035,613238,4293612404,2513018,4294877995,141835,2998219
+.long 3158002010,3623457973,314284737,3600584567,1287922800,4249200495,72690498,1536588520
+.long 3623457973,3623457973,3600584567,3600584567,4249200495,4249200495,1536588520,1536588520
+.long 4294954879,1254190,2642980,3195676,4291128817,1239911,2296099,3747250
+.long 4288603578,642772911,1354528380,1637785316,2327745167,635454918,1176751719,1920467227
+.long 642772911,642772911,1637785316,1637785316,635454918,635454918,1920467227,1920467227
+.long 4291786840,4294698840,4291355546,2387513,4293240208,2192938,4293194708,4290821032
+.long 2664982236,4157383481,2443943877,1223601433,3409833957,1123881663,3386515188,2170005223
+.long 4157383481,4157383481,1223601433,1223601433,1123881663,1123881663,2170005223,2170005223
+.long 4292511919,4294716850,635956,4291416290,4291198348,2678278,4291556728,4293282143
+.long 3036585534,4166613614,325927722,2475075203,2363379834,1372618620,2547049738,3431325663
+.long 4166613614,4166613614,2475075203,2475075203,1372618620,1372618620,3431325663,3431325663
+.long 4291207831,4291010352,1596822,4292987799,4292513151,1009365,822541,4294939484
+.long 2368239876,2267031804,818371958,3280474237,3037216934,517299994,421552614,4280713634
+.long 2267031804,2267031804,3280474237,3280474237,517299994,517299994,4280713634,4280713634
+.long 4291250350,4291682381,4292670899,4291010551,4291001990,636927,87208,1182243
+.long 2390030882,2611446954,3118062852,2267133792,2262746275,326425360,44694137,605900043
+.long 2611446954,2611446954,2267133792,2267133792,326425360,326425360,605900043,605900043
+.long 2772600,4294908148,4293187069,2660408,4293511406,4292307771,4293031876,1753
+.long 1420958686,4264653921,3382600197,1363460238,3548823048,2931959596,3303063718,898413
+.long 4264653921,4264653921,1363460238,1363460238,2931959596,2931959596,898413,898413
+.long 1744507,1744507,4292730570,4292730570,4293045043,4293045043,4291148669,4291148669
+.long 894060583,894060583,3148644265,3148644265,3309811812,3309811812,2337919326,2337919326
+.long 4292613081,4292613081,1011223,1011223,4294639448,4294639448,348812,348812
+.long 3088431102,3088431102,518252220,518252220,4126945056,4126945056,178766299,178766299
+.long 4294508133,4294508133,4294314021,4294314021,2312838,2312838,4291499631,4291499631
+.long 4059646062,4059646062,3960163579,3960163579,1185330464,1185330464,2517787501,2517787501
+.long 4292188508,4292188508,2683270,2683270,4292191541,4292191541,1356448,1356448
+.long 2870837258,2870837258,1375177022,1375177022,2872391672,2872391672,695180180,695180180
+.long 3374250,3374250,2925816,2925816,4293740635,4293740635,3901472,3901472
+.long 1729304568,1729304568,1499481951,1499481951,3666303009,3666303009,1999506068,1999506068
+.long 621164,621164,3035980,3035980,2461387,2461387,4293649618,4293649618
+.long 318346816,318346816,1555941048,1555941048,1261461890,1261461890,3619656758,3619656758
+.long 4292605233,4292605233,4293667280,4293667280,4290784381,4290784381,3482206,3482206
+.long 3084408998,3084408998,3628708540,3628708540,2151221570,2151221570,1784632064,1784632064
+.long 4292712569,4292712569,4292576207,4292576207,1787943,1787943,4292388043,4292388043
+.long 3139418744,3139418744,3069533161,3069533161,916321552,916321552,2973099031,2973099031
+.long 3258457,3258457,4291717142,4291717142,235407,235407,1736313,1736313
+.long 1669960606,1669960606,2629261981,2629261981,120646188,120646188,889861155,889861155
+.long 4291770048,4291770048,1987814,1987814,4291478913,4291478913,4290800871,4290800871
+.long 2656376329,2656376329,1018755525,1018755525,2507169517,2507169517,2159672702,2159672702
+.long 4291632913,4291632913,2462444,2462444,169688,169688,4294401693,4294401693
+.long 2586094583,2586094583,1262003603,1262003603,86965173,86965173,4005095517,4005095517
+.long 4292005032,4292005032,1148858,1148858,482649,482649,1528066,1528066
+.long 2776805729,2776805729,588790216,588790216,247357819,247357819,783134478,783134478
+.long 4158088,4158088,4293857780,4293857780,4291983515,4291983515,2811291,2811291
+.long 2131021878,2131021878,3726339872,3726339872,2765778258,2765778258,1440787840,1440787840
+.long 4291151571,4291151571,1937570,1937570,2028118,2028118,2508980,2508980
+.long 2339406602,2339406602,993005454,993005454,1039411342,1039411342,1285853323,1285853323
+.long 4294693236,4294693236,4291845856,4291845856,4291744489,4291744489,4183372,4183372
+.long 4154511429,4154511429,2695227961,2695227961,2643277330,2643277330,2143979939,2143979939
+.long 3852015,3852015,4292331823,4292331823,1277625,1277625,3073009,3073009
+.long 1974159335,1974159335,2944286257,2944286257,654783359,654783359,1574918427,1574918427
+.long 1858416,1858416,1858416,1858416,3345963,3345963,3345963,3345963
+.long 952438995,952438995,952438995,952438995,1714807468,1714807468,1714807468,1714807468
+.long 1853806,1853806,1853806,1853806,2917338,2917338,2917338,2917338
+.long 950076368,950076368,950076368,950076368,1495136972,1495136972,1495136972,1495136972
+.long 3870317,3870317,3870317,3870317,556856,556856,556856,556856
+.long 1983539117,1983539117,1983539117,1983539117,285388938,285388938,285388938,285388938
+.long 3192354,3192354,3192354,3192354,4292069982,4292069982,4292069982,4292069982
+.long 1636082790,1636082790,1636082790,1636082790,2810092632,2810092632,2810092632,2810092632
+.long 4291017243,4291017243,4291017243,4291017243,4293250308,4293250308,4293250308,4293250308
+.long 2270563444,2270563444,2270563444,2270563444,3415010212,3415010212,3415010212,3415010212
+.long 4293031497,4293031497,4293031497,4293031497,3756790,3756790,3756790,3756790
+.long 3302869481,3302869481,3302869481,3302869481,1925356481,1925356481,1925356481,1925356481
+.long 4291392830,4291392830,4291392830,4291392830,4294149760,4294149760,4294149760,4294149760
+.long 2463051943,2463051943,2463051943,2463051943,3875979746,3875979746,3875979746,3875979746
+.long 1759347,1759347,1759347,1759347,3415069,3415069,3415069,3415069
+.long 901666090,901666090,901666090,901666090,1750224323,1750224323,1750224323,1750224323
+.long 2156050,2156050,2156050,2156050,3241972,3241972,3241972,3241972
+.long 1104976547,1104976547,1104976547,1104976547,1661512036,1661512036,1661512036,1661512036
+.long 4290948307,4290948307,4290948307,4290948307,2071829,2071829,2071829,2071829
+.long 2235233715,2235233715,2235233715,2235233715,1061813248,1061813248,1061813248,1061813248
+.long 4291460916,4291460916,4291460916,4291460916,1095468,1095468,1095468,1095468
+.long 2497946047,2497946047,2497946047,2497946047,561427818,561427818,561427818,561427818
+.long 928749,928749,928749,928749,394148,394148,394148,394148
+.long 475984260,475984260,475984260,475984260,202001019,202001019,202001019,202001019
+.long 1159875,1159875,1159875,1159875,3704823,3704823,3704823,3704823
+.long 594436433,594436433,594436433,594436433,1898723372,1898723372,1898723372,1898723372
+.long 2101410,2101410,2101410,2101410,4291856478,4291856478,4291856478,4291856478
+.long 1076973524,1076973524,1076973524,1076973524,2700671741,2700671741,2700671741,2700671741
+.long 4291380850,4291380850,4291380850,4291380850,2740543,2740543,2740543,2740543
+.long 2456912187,2456912187,2456912187,2456912187,1404529459,1404529459,1404529459,1404529459
+.long 3182878,3182878,3182878,3182878,3602218,3602218,3602218,3602218
+.long 1631226336,1631226336,1631226336,1631226336,1846138265,1846138265,1846138265,1846138265
+.long 2283733,2283733,2283733,2283733,2283733,2283733,2283733,2283733
+.long 1170414139,1170414139,1170414139,1170414139,1170414139,1170414139,1170414139,1170414139
+.long 2815639,2815639,2815639,2815639,2815639,2815639,2815639,2815639
+.long 1443016191,1443016191,1443016191,1443016191,1443016191,1443016191,1443016191,1443016191
+.long 4291382198,4291382198,4291382198,4291382198,4291382198,4291382198,4291382198,4291382198
+.long 2457603038,2457603038,2457603038,2457603038,2457603038,2457603038,2457603038,2457603038
+.long 4294324668,4294324668,4294324668,4294324668,4294324668,4294324668,4294324668,4294324668
+.long 3965620171,3965620171,3965620171,3965620171,3965620171,3965620171,3965620171,3965620171
+.long 1460718,1460718,1460718,1460718,1460718,1460718,1460718,1460718
+.long 748618600,748618600,748618600,748618600,748618600,748618600,748618600,748618600
+.long 2453983,2453983,2453983,2453983,2453983,2453983,2453983,2453983
+.long 1257667337,1257667337,1257667337,1257667337,1257667337,1257667337,1257667337,1257667337
+.long 1714295,1714295,1714295,1714295,1714295,1714295,1714295,1714295
+.long 878576921,878576921,878576921,878576921,878576921,878576921,878576921,878576921
+.long 4291739420,4291739420,4291739420,4291739420,4291739420,4291739420,4291739420,4291739420
+.long 2640679466,2640679466,2640679466,2640679466,2640679466,2640679466,2640679466,2640679466
+.long 4293631360,4293631360,4293631360,4293631360,4293631360,4293631360,4293631360,4293631360
+.long 3610299525,3610299525,3610299525,3610299525,3610299525,3610299525,3610299525,3610299525
+.long 676590,676590,676590,676590,676590,676590,676590,676590
+.long 346752664,346752664,346752664,346752664,346752664,346752664,346752664,346752664
+.long 4294533171,4294533171,4294533171,4294533171,4294533171,4294533171,4294533171,4294533171
+.long 4072478048,4072478048,4072478048,4072478048,4072478048,4072478048,4072478048,4072478048
+.long 4291442854,4291442854,4291442854,4291442854,4291442854,4291442854,4291442854,4291442854
+.long 2488689264,2488689264,2488689264,2488689264,2488689264,2488689264,2488689264,2488689264
+.long 4293292681,4293292681,4293292681,4293292681,4293292681,4293292681,4293292681,4293292681
+.long 3436726392,3436726392,3436726392,3436726392,3436726392,3436726392,3436726392,3436726392
+.long 2663378,2663378,2663378,2663378,2663378,2663378,2663378,2663378
+.long 1364982364,1364982364,1364982364,1364982364,1364982364,1364982364,1364982364,1364982364
+.long 4290904243,4290904243,4290904243,4290904243,4290904243,4290904243,4290904243,4290904243
+.long 2212650896,2212650896,2212650896,2212650896,2212650896,2212650896,2212650896,2212650896
+.long 4291596947,4291596947,4291596947,4291596947,4291596947,4291596947,4291596947,4291596947
+.long 2567661992,2567661992,2567661992,2567661992,2567661992,2567661992,2567661992,2567661992
+.long 4293746119,4293746119,4293746119,4293746119,4293746119,4293746119,4293746119,4293746119
+.long 3669113561,3669113561,3669113561,3669113561,3669113561,3669113561,3669113561,3669113561
+.long 557458,557458,557458,557458,557458,557458,557458,557458
+.long 285697463,285697463,285697463,285697463,285697463,285697463,285697463,285697463
+.long 4291765866,4291765866,4291765866,4291765866,4291765866,4291765866,4291765866,4291765866
+.long 2654233052,2654233052,2654233052,2654233052,2654233052,2654233052,2654233052,2654233052
+.long 4293962057,4293962057,4293962057,4293962057,4293962057,4293962057,4293962057,4293962057
+.long 3779781879,3779781879,3779781879,3779781879,3779781879,3779781879,3779781879,3779781879
+.long 3764867,3764867,3764867,3764867,3764867,3764867,3764867,3764867
+.long 1929495947,1929495947,1929495947,1929495947,1929495947,1929495947,1929495947,1929495947
+.long 4291821618,4291821618,4291821618,4291821618,4291821618,4291821618,4291821618,4291821618
+.long 2682805976,2682805976,2682805976,2682805976,2682805976,2682805976,2682805976,2682805976
+.long 2129892,2129892,2129892,2129892,2129892,2129892,2129892,2129892
+.long 1091570561,1091570561,1091570561,1091570561,1091570561,1091570561,1091570561,1091570561
+.long 2682288,2682288,2682288,2682288,2682288,2682288,2682288,2682288
+.long 1374673747,1374673747,1374673747,1374673747,1374673747,1374673747,1374673747,1374673747
+.long 4292083570,4292083570,4292083570,4292083570,4292083570,4292083570,4292083570,4292083570
+.long 2817056488,2817056488,2817056488,2817056488,2817056488,2817056488,2817056488,2817056488
+.long 3542485,3542485,3542485,3542485,3542485,3542485,3542485,3542485
+.long 1815525077,1815525077,1815525077,1815525077,1815525077,1815525077,1815525077,1815525077
+.long 4294365613,4294365613,4294365613,4294365613,4294365613,4294365613,4294365613,4294365613
+.long 3986604501,3986604501,3986604501,3986604501,3986604501,3986604501,3986604501,3986604501
+.long 4291765802,4291765802,4291765802,4291765802,4291765802,4291765802,4291765802,4291765802
+.long 2654200252,2654200252,2654200252,2654200252,2654200252,2654200252,2654200252,2654200252
+.long 3761513,3761513,3761513,3761513,3761513,3761513,3761513,3761513
+.long 1927777021,1927777021,1927777021,1927777021,1927777021,1927777021,1927777021,1927777021
+.long 3765607,3765607,3765607,3765607,3765607,3765607,3765607,3765607
+.long 1929875198,1929875198,1929875198,1929875198,1929875198,1929875198,1929875198,1929875198
+.long 294725,294725,294725,294725,294725,294725,294725,294725
+.long 151046689,151046689,151046689,151046689,151046689,151046689,151046689,151046689
+.long 16382,16382,16382,16382,16382,16382,16382,16382
+.long 8395782,8395782,8395782,8395782,8395782,8395782,8395782,8395782
 .text
 .globl mb_a4_old
 .p2align 6

@@ -6,8 +6,7 @@ macro_rules! fns { ($($n:ident)*) => {
     unsafe extern "C" { $(fn $n(o: *mut u8, a: *const u8, b: *mut u8, c: *mut u8, s: *mut u8);)* }
     const FNS: &[(&str, F)] = &[$((stringify!($n), $n)),*];
 } }
-fns!(mb_ntt_cur mb_ntt_r4_mont mb_ntt_r4_shoup mb_ntt_r4_hyb mb_inv_cur mb_inv_r4_mont mb_inv_r4_shoup mb_inv_r4_hyb
-    mb_dot5_cur mb_a4_old mb_a4_new mb_a4_swapfirst);
+fns!(mb_ntt_cur mb_ntt_Sa0 mb_ntt_Sb0 mb_ntt_Sc0 mb_ntt_Sa1 mb_ntt_Sb1 mb_ntt_Sc1 mb_ntt_Sa1_z mb_ntt_Sa1_m mb_ntt_Sb1_z mb_ntt_Sb1_m mb_ntt_Sc1_z mb_ntt_Sc1_m mb_inv_cur mb_inv_r4_shoup mb_inv_r4_shoup_z mb_inv_Sb mb_inv_Sb_z mb_inv_Sb_m mb_inv_Sc mb_inv_Sc_z mb_inv_Sc_m mb_dot5_cur);
 #[repr(align(64))]
 struct A([u8; 32768]);
 pub fn run() {
