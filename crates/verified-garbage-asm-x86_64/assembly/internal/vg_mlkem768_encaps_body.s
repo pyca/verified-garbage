@@ -12,11 +12,22 @@ vg_mlkem768_encaps_body:
 	mov QWORD PTR [r8+872], r14
 	mov QWORD PTR [r8+880], r15
 	mov rbx, r8
-	mov rbp, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, rdi
 	mov r15d, 1
+	mov rdi, rbx
+	add rdi, 1248
+	mov rsi, rsi
+	add rsi, 0
+	mov ecx, 4
+20:
+	mov rax, QWORD PTR [rsi]
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	add rsi, 8
+	sub rcx, 1
+	jne 20b
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
@@ -71,18 +82,6 @@ vg_mlkem768_encaps_body:
 	mov r9, rbx
 	add r9, 200
 	call {vg_keccak_squeeze_scratch}
-	mov rdi, rbx
-	add rdi, 1248
-	mov rsi, rbp
-	add rsi, 0
-	mov ecx, 4
-20:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 20b
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax

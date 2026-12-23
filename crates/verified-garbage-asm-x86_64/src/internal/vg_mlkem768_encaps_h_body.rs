@@ -11,11 +11,11 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_encaps_h_body() {
     core::arch::naked_asm!(
-        r#".base64 "SYmZSAMAAEmJqVADAABNiaFYAwAATYmpYAMAAE2JsWgDAABNiblwAwAATInLSInVSYnMTYnFSYn+Qb8BAAAASInfSIHHQAQAAEiJ9kiDxgC5BAAAAA=="
+        r#".base64 "SYmZSAMAAEmJqVADAABNiaFYAwAATYmpYAMAAE2JsWgDAABNiblwAwAATInLSYnMTYnFSYn+Qb8BAAAASInfSIHHQAQAAEiJ9kiDxgC5BAAAAA=="
 20:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 20b
-.base64 "SInfSIHH4AQAAEiJ7kiDxgC5BAAAAA=="
+.base64 "SInfSIHH4AQAAEiJ1kiDxgC5BAAAAA=="
 21:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 21b

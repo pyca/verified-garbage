@@ -848,13 +848,13 @@ structure Ek16HWf : Prop extends Ek16FWf K where
     (quad16Chk (ecB K.L) (ecW K.L) (K.oA + 512 * (4 * q)) K.oW &&
       fkeep K (quad16W (K.oA + 512 * (4 * q)) K.oW) (4 * q) &&
       keepB (ecB K.L) (quad16W (K.oA + 512 * (4 * q)) K.oW) (sc oH) 32) = true
-  -- `m` and `G(m ‖ H(ek))` keep the matrix
+  -- `G(m ‖ H(ek))` keeps the matrix
   -- K-PKE.Encrypt, and the key
   enc : Enc16.EncChks K (ecB K.L) (ecW K.L) (eckChk K.L) (.r14, 0)
   tl : Enc16.tailChk K (ecB K.L) (ecW K.L) (eckChk K.L) (.r14, 0) (.r13, 0) = true
   o₁T : keepB (ecB K.L) [((.r12, 0), 32)] (.r13, 0) K.L.ctLen = true
-  gK : (keepB (ecB K.L) ([(sc oM, 32)] ++ hW₃) (sc oSB) 32 &&
-    (List.range (K.L.k * K.L.k)).all (fun e => keepB (ecB K.L) ([(sc oM, 32)] ++ hW₃) (aP K e) 512)) = true
+  gK : (keepB (ecB K.L) hW₃ (sc oSB) 32 &&
+    (List.range (K.L.k * K.L.k)).all (fun e => keepB (ecB K.L) hW₃ (aP K e) 512)) = true
 
 variable {K}
 
@@ -959,7 +959,7 @@ theorem matH16_ok {name : String} {n : String} {c : Prog isa} (v : S16Ok c) (F :
     WP.seq (WP.mono (frags16_ok F.toEk16FWf hb hp h₂) fun _ h₃ => WP.seq (WP.mono (hcopy16_ok F hp h₃) fun _ h₄ =>
       entsM16_ok v F hp h₄))))
 
-/-- `m` to `M` and `G(m ‖ H(ek))`, keeping the matrix. -/
+/-- `G(m ‖ H(ek))`, keeping the matrix. -/
 theorem hashesF16_ok (F : Ek16HWf K) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) {σ : State} (hp : (encK K.L).pre σ) {s : State}
     (h : MI16 K σ (K.L.k * K.L.k) s) :
     WP isa (EncapsH.hashes kc) s
@@ -1006,13 +1006,14 @@ theorem kemEncaps16_correct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.cal
     ∃ t s', Exec isa (kemEncaps16 K v.callee (n, c) b) σ t s' ∧ abiPreserved σ s' ∧ (encK K.L).post σ s' := by
   have hB := v.batchH16 b hb
   have hS := v.s16 n c hs
-  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok F.toEcWfB hp) fun s₁ h₁ =>
+  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok F.toEcWfB hp) fun s₀ h₀ =>
+    WP.seq (WP.mono (mCopy_ok F.toEcWfB hp h₀) fun s₁ h₁ =>
     WP.seq (WP.mono (matH16_ok (name := v.callee.hashName) hS F hB hp h₁) fun s₂ h₂ =>
       WP.seq (WP.mono (hashesF16_ok F v.keccak v.hkeccak hp h₂) fun s₃ h₃ =>
         WP.seq (WP.mono (ifRest16_ok v hK F h₃) fun s₄ h₄ =>
           WP.seq (WP.mono (out16_ok F h₄) fun s₅ h₅ =>
             WP.mono (topEpi_ok h₅.ec.top (h₅.hin F.toEcWfB hp)) fun s₆ ⟨hr, hg, hm⟩ =>
-              (⟨hg, post_of F.toEcWfB h₅ hr hm⟩ : gprPreserved σ s₆ ∧ (encK K.L).post σ s₆))))))
+              (⟨hg, post_of F.toEcWfB h₅ hr hm⟩ : gprPreserved σ s₆ ∧ (encK K.L).post σ s₆)))))))
   exact ⟨t, s', he, abiPreserved_of_ctl hctl he hF.1, hF.2⟩
 
 end VG.Proof.MlKem.X86_64

@@ -12,7 +12,6 @@ vg_mlkem1024_encaps_h_body_avx2:
 	mov QWORD PTR [r9+872], r14
 	mov QWORD PTR [r9+880], r15
 	mov rbx, r9
-	mov rbp, rdx
 	mov r12, rcx
 	mov r13, r8
 	mov r14, rdi
@@ -31,7 +30,7 @@ vg_mlkem1024_encaps_h_body_avx2:
 	jne 20b
 	mov rdi, rbx
 	add rdi, 1248
-	mov rsi, rbp
+	mov rsi, rdx
 	add rsi, 0
 	mov ecx, 4
 21:

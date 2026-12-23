@@ -294,13 +294,14 @@ theorem kemEncapsH16_correct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.ca
     (σ : State) (hp : (encapsK K.L).pre σ) :
     ∃ t s', Exec isa (kemEncapsH16 K v.callee (n, c)) σ t s' ∧ abiPreserved σ s' ∧ (encapsK K.L).post σ s' := by
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok W.toEcWfB hp) fun s₁ h₁ =>
-    WP.seq (WP.mono (hCopy_ok W.toEcWfB hp h₁) fun s₂ ⟨h₂, hH, h15⟩ =>
-      WP.seq (WP.mono (hashes_ok v.keccak v.hkeccak W.toEcWfB hp h₂ hH h15) fun s₃ h₃ =>
+    WP.seq (WP.mono (hCopy_ok W.toEcWfB hp h₁) fun s₂ ⟨h₂, hH, hdx, hm, h15⟩ =>
+     WP.seq (WP.mono (mCopy_ok W.toEcWfB hp h₂ hH hdx hm h15) fun s₂' ⟨h₂', hH', hM', h15'⟩ =>
+      WP.seq (WP.mono (hashes_ok v.keccak v.hkeccak W.toEcWfB hp h₂' hH' hM' h15') fun s₃ h₃ =>
         WP.seq (WP.mono (Enc16.encrypt_ok v hK hs (C := ecC W.toEcWfB σ) (show Reg.r14 ∉ argRegs by decide)
             (by decide) W.k.2 W.enc W.tl h₃.1 h₃.2) fun s₄ h₄ =>
           WP.seq (WP.mono (out_ok W h₄) fun s₅ h₅ =>
             WP.mono (topEpi_ok h₅.ec.top (h₅.hin W.toEcWfB hp)) fun s₆ ⟨hr, hg, hm⟩ =>
-              (⟨hg, post_of W.toEcWfB h₅ hr hm⟩ : gprPreserved σ s₆ ∧ (encapsK K.L).post σ s₆))))))
+              (⟨hg, post_of W.toEcWfB h₅ hr hm⟩ : gprPreserved σ s₆ ∧ (encapsK K.L).post σ s₆)))))))
   exact ⟨t, s', he, abiPreserved_of_ctl hctl he hF.1, hF.2⟩
 
 namespace Encaps16
@@ -340,8 +341,12 @@ theorem kemEncapsH16_ct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.
   unfold kemEncapsH16
   refine RelCT.seq (relInv (I' := ProOut K.L) (fun σ s hp hs => by subst hs; exact pro_ok W.toEcWfB hp) pro_tr) ?_
   refine RelCT.seq (relInv (I' := fun σ s => EC K.L σ s ∧ bytesAt s.mem (pa s (sc oH)) 32 = H (ecEk K.L σ) ∧
-    s.gpr .r15 = 1) (fun σ s hp hs => hCopy_ok W.toEcWfB hp hs) hCopy_tr) ?_
-  refine RelCT.seq (relInv (I' := EncI W.toEcWfB) (fun σ s hp hs => hashes_ok v.keccak v.hkeccak W.toEcWfB hp hs.1 hs.2.1 hs.2.2)
+    s.gpr .rdx = σ.gpr .rdx ∧ bytesAt s.mem (σ.gpr .rdx) 32 = ecMs σ ∧ s.gpr .r15 = 1)
+    (fun σ s hp hs => hCopy_ok W.toEcWfB hp hs) hCopy_tr) ?_
+  refine RelCT.seq (relInv (I' := fun σ s => EC K.L σ s ∧ bytesAt s.mem (pa s (sc oH)) 32 = H (ecEk K.L σ) ∧
+    bytesAt s.mem (pa s (sc oM)) 32 = ecMs σ ∧ s.gpr .r15 = 1)
+    (fun σ s hp hs => mCopy_ok W.toEcWfB hp hs.1 hs.2.1 hs.2.2.1 hs.2.2.2.1 hs.2.2.2.2) mCopy_tr) ?_
+  refine RelCT.seq (relInv (I' := EncI W.toEcWfB) (fun σ s hp hs => hashes_ok v.keccak v.hkeccak W.toEcWfB hp hs.1 hs.2.1 hs.2.2.1 hs.2.2.2)
     (hashes_tr W.toEcWfB v.keccak v.hkeccak)) ?_
   refine RelCT.seq (relInv (I' := EncO16 W) (fun σ s _ hi =>
       Enc16.encrypt_ok v hK hs (C := ecC W.toEcWfB σ) (show Reg.r14 ∉ argRegs by decide) (by decide) W.k.2 W.enc W.tl
@@ -1158,7 +1163,7 @@ open VG.Spec.Sha3 (bytesAt)
 namespace EkF16
 
 open VG.Proof.MlKem.X86_64.Encaps (ecR ecW ecB ecB_bases EcWfB trL)
-open VG.Proof.MlKem.X86_64.Ek (EK ekE ekMs ekG ProOut R ek_lrel rho_pub)
+open VG.Proof.MlKem.X86_64.Ek (EK ekE ekMs ekG Pro0 ProOut R ek_lrel rho_pub)
 open VG.Proof.MlKem.X86_64.EkF (relFalse)
 open VG.Impl.MlKem.X86_64.Encaps (nb)
 open VG.Impl.MlKem.X86_64.Encaps16 (oHS oHB hzero matH hblk frag)
@@ -1167,11 +1172,11 @@ variable (K : Kem16)
 
 /-- The taint checks of the pieces the fused encapsulation adds, from the pointers. -/
 structure EkT16Wf : Prop where
-  rT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14])
+  rT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14])
     (copy (sc oSB) (.r14, 384 * K.L.k) 32) h).isSome = true
-  zT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14]) (.block (hzero K)) h).isSome = true
-  hT : ∀ i < nb K.L, ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14]) (hblk K i) h).isSome = true
-  hcT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14])
+  zT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14]) (.block (hzero K)) h).isSome = true
+  hT : ∀ i < nb K.L, ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14]) (hblk K i) h).isSome = true
+  hcT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14])
     (copy (sc oH) (sc (oHS K)) 32) h).isSome = true
   ij : ∀ i < nb K.L, ∀ J < 4, (3 * i + J) / K.L.k < 4 ∧ (3 * i + J) % K.L.k < 4
 
@@ -1338,7 +1343,8 @@ theorem kemEncaps16_ct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.m
   have hS := v.s16 n c hs
   refine relStart (Q := fun _ _ => True) ?_
   unfold kemEncaps16
-  refine RelCT.seq (relInv (I' := ProOut K.L) (fun σ s hp hs => by subst hs; exact pro_ok F.toEcWfB hp) pro_tr) ?_
+  refine RelCT.seq (relInv (I' := Pro0 K.L) (fun σ s hp hs => by subst hs; exact pro_ok F.toEcWfB hp) pro_tr) ?_
+  refine RelCT.seq (relInv (I' := ProOut K.L) (fun σ s hp hs => mCopy_ok F.toEcWfB hp hs) mCopy_tr) ?_
   refine RelCT.seq (matH16_tr (name := v.callee.hashName) hS F T hB) ?_
   refine RelCT.seq (relInv (I' := fun σ s => Enc16.EB16 K (ekC F.toEcWfB σ) (.r14, 0) (ekE K.L σ) (ekMs σ)
     (ekG K.L σ).2 (K.L.k * K.L.k) s) (fun σ s hp hs => hashesF16_ok F v.keccak v.hkeccak hp hs) (hashesF16_tr F v.keccak v.hkeccak)) ?_

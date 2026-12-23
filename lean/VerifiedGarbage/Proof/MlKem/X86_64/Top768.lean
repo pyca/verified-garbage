@@ -413,8 +413,9 @@ structure EcP16Wf : Prop extends Encaps16.Ec16Wf K where
   -- the inputs
   i₁ : copyChk (ecRH K.L ++ ecW K.L) (ecW K.L) sigP (.rsi, 0) 32 = true
   i₁K : ecChk K.L [(sigP, 32)] = true
+  i₁D : keepR (ecRH K.L ++ ecW K.L) [(sigP, 32)] (.rdx, 0) 32 = true
   i₂S : keepB (ecB K.L) [(sc oM, 32)] sigP 32 = true
-  i₃ : copyChk (ecB K.L) (ecW K.L) (sc oG) (.rbp, 0) 32 = true
+  i₃ : copyChk (ecB K.L) (ecW K.L) (sc oG) (sc oM) 32 = true
   i₃K : ecChk K.L [(sc oG, 32)] = true
   i₃M : keepB (ecB K.L) [(sc oG, 32)] (sc oM) 32 = true
   i₃S : keepB (ecB K.L) [(sc oG, 32)] sigP 32 = true
@@ -428,15 +429,15 @@ structure EcP16Wf : Prop extends Encaps16.Ec16Wf K where
   fK : pkeep K [] 9 (dnL 3) = true
   pr : PairWf K
   -- constant time
-  rT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14]) (copy (sc oSB) (.r14, 0 + 384 * K.L.k) 32)
+  rT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14]) (copy (sc oSB) (.r14, 0 + 384 * K.L.k) 32)
     h).isSome = true
-  psT₀ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14]) (copy (psP K) (sc oG) 64)
+  psT₀ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14]) (copy (psP K) (sc oG) 64)
     h).isSome = true
-  psT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14]) (copy (psP K) sigP 32)
+  psT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14]) (copy (psP K) sigP 32)
     h).isSome = true
-  krT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14]) (copy (sc oG) (sc (K.oW + Sample4.oPO)) 64)
+  krT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14]) (copy (sc oG) (sc (K.oW + Sample4.oPO)) 64)
     h).isSome = true
-  krT₈ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14])
+  krT₈ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14])
     (copy (sc oG) (sc (K.oW + (Sample4.oBuf + 504 * 3))) 64) h).isSome = true
 
 variable {K}
@@ -871,22 +872,30 @@ abbrev EncI (W : EcWfB K.L) (σ s : State) : Prop := EI W σ (gI K σ) s ∧ s.g
 /-- The inputs, from the prologue. -/
 theorem inputs_ok (hp : (encapsK K.L).pre σ) {s : State} (h : Encaps.ProOut K.L σ s) :
     WP isa EncapsHP16.inputs s (EncI V.toEcWfB σ) := by
-  have L₀ := Encaps.ecLayH V.toEcWfB hp h.ec.top h.rsi
+  have L₀ := Encaps.ecLayH V.toEcWfB hp h.ec.top h.rdx h.rsi
   unfold EncapsHP16.inputs
   -- `H(ek)` after `m`.
-  refine WP.seq (WP.mono (copy_okL L₀ (dst := sigP) (src := (.rsi, 0)) (n := 32) (by decide) V.i₁) fun s₁ ⟨hP₁, hb₁⟩ => ?_)
+  refine WP.seq (WP.mono (copy_okLK L₀ (dst := sigP) (src := (.rsi, 0)) (n := 32) (by decide) V.i₁)
+    fun s₁ ⟨hP₁, hb₁, kk₁⟩ => ?_)
   have k₁ := h.ec.step V.toEcWfB hp hP₁.b V.i₁K
-  have L₁ := k₁.lay V.toEcWfB hp
+  have hdx : s₁.gpr .rdx = σ.gpr .rdx := by rw [kk₁.gpr (by decide), h.rdx]
+  have hm₁ : bytesAt s₁.mem (σ.gpr .rdx) 32 = ecMs σ := by
+    have e := L₀.keepBytesR hP₁.b V.i₁D
+    simp only [pa, add_ofNat_zero, h.rdx] at e
+    rw [e, h.m]
+  have L₁ := Encaps.ecLayD V.toEcWfB hp k₁.top hdx
   rw [← hP₁.pa rbx_cs, pa, pa, h.rsi, add_ofNat_zero, h.h] at hb₁
-  -- `m` to `M` and to `G`.
-  refine WP.seq (WP.mono (copy_okL L₁ (dst := sc oM) (src := (.rbp, 0)) (n := 32) (by decide) V.h₁) fun s₂ ⟨hP₂, hb₂⟩ => ?_)
-  have k₂ := k₁.step V.toEcWfB hp hP₂.b V.h₁K
+  -- `m` to `M`, and from there to `G`.
+  refine WP.seq (WP.mono (copy_okL L₁ (dst := sc oM) (src := (.rdx, 0)) (n := 32) (by decide) V.h₁) fun s₂ ⟨hP₂, hb₂⟩ => ?_)
+  have k₂ := k₁.step0 V.toEcWfB hp hP₂.b V.h₁K
   have L₂ := k₂.lay V.toEcWfB hp
-  rw [← hP₂.pa rbx_cs, k₁.m] at hb₂
-  refine WP.mono (copy_okL L₂ (dst := sc oG) (src := (.rbp, 0)) (n := 32) (by decide) V.i₃) fun s₃ ⟨hP₃, hb₃⟩ => ?_
+  have hb₂' : bytesAt s₂.mem (pa s₂ (sc oM)) 32 = ecMs σ := by
+    rw [hP₂.pa rbx_cs, hb₂, pa, hdx, add_ofNat_zero, hm₁]
+  refine WP.mono (copy_okL L₂ (dst := sc oG) (src := sc oM) (n := 32) (by decide) V.i₃) fun s₃ ⟨hP₃, hb₃⟩ => ?_
   have k₃ := k₂.step V.toEcWfB hp hP₃.b V.i₃K
-  rw [← hP₃.pa rbx_cs, k₂.m] at hb₃
-  refine ⟨⟨⟨hp, k₃, hb₃⟩, k₃.ek, by rw [L₂.keepBytes hP₃.b V.i₃M]; exact hb₂, ?_⟩, ?_⟩
+  rw [hb₂'] at hb₃
+  rw [← hP₃.pa rbx_cs] at hb₃
+  refine ⟨⟨⟨hp, k₃, hb₃⟩, k₃.ek, by rw [L₂.keepBytes hP₃.b V.i₃M]; exact hb₂', ?_⟩, ?_⟩
   · rw [L₂.keepBytes hP₃.b V.i₃S, L₁.keepBytes hP₂.b V.i₂S]; exact hb₁
   · rw [hP₃.cs .r15 (by decide), hP₂.cs .r15 (by decide), hP₁.cs .r15 (by decide), h.r15]
 
@@ -1110,11 +1119,11 @@ theorem rowsP_tr (v : Sample4Impl) {g p : Prog isa} (hg : BatchPOk16 g true) (hp
 
 omit V in
 theorem inputs_tr : RelCT isa (R K.L (Encaps.ProOut K.L)) EncapsHP16.inputs fun _ _ => True :=
-  taintRel [.rbx, .rbp, .rsi] (fun x y ⟨σ₁, σ₂, _, _, pub, h₁, h₂⟩ r hr => by
+  taintRel [.rbx, .rdx, .rsi] (fun x y ⟨σ₁, σ₂, _, _, pub, h₁, h₂⟩ r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · rw [h₁.ec.top.regs (.rbx, .r9) (by decide), h₂.ec.top.regs (.rbx, .r9) (by decide), pub.2.2.2.2.2.1]
-    · rw [h₁.ec.top.regs (.rbp, .rdx) (by decide), h₂.ec.top.regs (.rbp, .rdx) (by decide), pub.2.2.1]
+    · rw [h₁.rdx, h₂.rdx, pub.2.2.1]
     · rw [h₁.rsi, h₂.rsi, pub.2.1]) (by taint_decide)
 
 theorem encryptP_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {g p : Prog isa} (hg : BatchPOk16 g true) (hp : BatchPOk16 p) :

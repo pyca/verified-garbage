@@ -7,11 +7,11 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.EncapsH
 
 `kemEncaps L c (ek = rdi, m = rsi, key = rdx, ct = rcx, scratch = r8) -> eax`:
 `ML-KEM.Encaps_internal(ek, m)` (FIPS 203 Algorithm 17) of the parameter
-set `L`, computing `H(ek)` itself (`VG.Spec.MlKem.encapsContract`). It keeps
-the pointers in the registers `kemEncapsH` (`EncapsH.lean`) keeps them in
-(`scratch` in `rbx`, `m` in `rbp`, `key` in `r12`, `ct` in `r13` and `ek`
-in `r14`), and is `kemEncapsH` but for `H(ek)`, which it computes with the
-sponge functions to `H` first (`hashEk`). With 16-bit polynomials, the
+set `L`, computing `H(ek)` itself (`VG.Spec.MlKem.encapsContract`). It
+copies `m` to `M` first, keeps the pointers in the registers `kemEncapsH`
+(`EncapsH.lean`) keeps them in (`scratch` in `rbx`, `key` in `r12`, `ct` in
+`r13` and `ek` in `r14`), and is `kemEncapsH` but for `H(ek)`, which it
+computes with the sponge functions to `H` (`hashEk`). With 16-bit polynomials, the
 matrix's sampling absorbs `pad(ek)` instead (`kemEncaps16`, `Encaps16.lean`),
 with `nb` fragments, each sampling three entries with `sampleHAt`.
 -/
@@ -25,7 +25,7 @@ open VG.X86_64
 namespace Encaps
 
 /-- Save the callee-saved registers, keep the pointers, and `r15 ← 1`. -/
-def pro : List Instr := topPro .r8 [(.rbp, .rsi), (.r12, .rdx), (.r13, .rcx), (.r14, .rdi)]
+def pro : List Instr := topPro .r8 [(.r12, .rdx), (.r13, .rcx), (.r14, .rdi)]
 
 variable (L : Kem)
 
@@ -53,7 +53,7 @@ end Encaps
 open Encaps in
 /-- The encapsulation of the parameter set `L`. -/
 def kemEncaps (L : Kem) (c : Callee4) : Prog isa :=
-  .seq (.block pro) (.seq (hashEk L c.keccak) (.seq (EncapsH.hashes c.keccak) (.seq (encrypt L c (.r14, 0))
-    (.seq (EncapsH.out L) (.block topEpi)))))
+  .seq (.block pro) (.seq (EncapsH.mCopy .rsi) (.seq (hashEk L c.keccak) (.seq (EncapsH.hashes c.keccak)
+    (.seq (encrypt L c (.r14, 0)) (.seq (EncapsH.out L) (.block topEpi))))))
 
 end VG.Impl.MlKem.X86_64

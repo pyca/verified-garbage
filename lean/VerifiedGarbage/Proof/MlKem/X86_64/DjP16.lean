@@ -660,7 +660,7 @@ variable {K : Kem16}
 abbrev ekx (K : Kem16) : Cx K where
   rbs := Encaps.ecR K.L
   wbs := Encaps.ecW K.L
-  regs := [.rbx, .rbp, .r12, .r13, .r14]
+  regs := [.rbx, .r12, .r13, .r14]
   k := encK K.L
   I := EK K.L
   chk := ecChk K.L
@@ -747,13 +747,14 @@ theorem kemEncaps8_correct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.call
     (T : ∀ i < Encaps.nb K.L, TOk (ekx K).regs (Encaps16.hblk (Encaps8.kJ K) i)) {b : Prog isa} (hB : BatchHOk16 b)
     (hctl : ctlOk (kemEncaps8 K v.callee b) = true) (σ : State) (hp : (encK K.L).pre σ) :
     ∃ t s', Exec isa (kemEncaps8 K v.callee b) σ t s' ∧ abiPreserved σ s' ∧ (encK K.L).post σ s' := by
-  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok F.toEcWfB hp) fun s₁ h₁ =>
+  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok F.toEcWfB hp) fun s₀ h₀ =>
+    WP.seq (WP.mono (mCopy_ok F.toEcWfB hp h₀) fun s₁ h₁ =>
     WP.seq (WP.mono ((matE_pc (cm := v.callee.cmp) (n := v.callee.hashName) E F.toEcWfB T hB).ok σ s₁ hp (eSt h₁)) fun s₂ h₂ =>
       WP.seq (WP.mono (hashesF16_ok F v.keccak v.hkeccak hp (eMI E h₂)) fun s₃ h₃ =>
         WP.seq (WP.mono (ifRest16_ok v hK F h₃) fun s₄ h₄ =>
           WP.seq (WP.mono (out16_ok F h₄) fun s₅ h₅ =>
             WP.mono (topEpi_ok h₅.ec.top (h₅.hin F.toEcWfB hp)) fun s₆ ⟨hr, hg, hm⟩ =>
-              (⟨hg, post_of F.toEcWfB h₅ hr hm⟩ : gprPreserved σ s₆ ∧ (encK K.L).post σ s₆))))))
+              (⟨hg, post_of F.toEcWfB h₅ hr hm⟩ : gprPreserved σ s₆ ∧ (encK K.L).post σ s₆)))))))
   exact ⟨t, s', he, abiPreserved_of_ctl hctl he hF.1, hF.2⟩
 
 open EkF16 Ek DjP16 in
@@ -763,7 +764,8 @@ theorem kemEncaps8_ct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mu
   have M := matE_pc (cm := v.callee.cmp) (n := v.callee.hashName) E F.toEcWfB T hB
   refine relStart (Q := fun _ _ => True) ?_
   unfold kemEncaps8
-  refine RelCT.seq (relInv (I' := fun σ s => St (ekx K) σ 0 [] s) (fun σ s hp hs => by subst hs; exact WP.mono (pro_ok F.toEcWfB hp) fun _ h => eSt h) pro_tr) ?_
+  refine RelCT.seq (relInv (I' := Pro0 K.L) (fun σ s hp hs => by subst hs; exact pro_ok F.toEcWfB hp) pro_tr) ?_
+  refine RelCT.seq (relInv (I' := fun σ s => St (ekx K) σ 0 [] s) (fun σ s hp hs => WP.mono (mCopy_ok F.toEcWfB hp hs) fun _ h => eSt h) mCopy_tr) ?_
   refine RelCT.seq (relInv (I' := fun σ s => MI16 K σ (K.L.k * K.L.k) s) (fun σ s hp hs => WP.mono (M.ok σ s hp hs) fun _ h => eMI E h) M.tr) ?_
   refine RelCT.seq (relInv (I' := fun σ s => Enc16.EB16 K (ekC F.toEcWfB σ) (.r14, 0) (ekE K.L σ) (ekMs σ)
     (ekG K.L σ).2 (K.L.k * K.L.k) s) (fun σ s hp hs => hashesF16_ok F v.keccak v.hkeccak hp hs) (hashesF16_tr F v.keccak v.hkeccak)) ?_

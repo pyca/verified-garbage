@@ -69,6 +69,24 @@ theorem fa6 {α : Type} {p : α → Prop} {a b c d e f : α} (ha : p a) (hb : p 
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
 
+/-- A piece writing `ws` keeps the `l` bytes at `p`, whose register it need not keep. -/
+def keepR (bs : List (Reg × Nat)) (ws : List (Ptr × Nat)) (p : Ptr) (l : Nat) : Bool :=
+  inB bs p l && ws.all fun w => sepB bs p l w.1 w.2
+
+theorem Lay.keepBytesR {rbs wbs : List (Reg × Nat)} {s s' : State} (L : Lay rbs wbs s) {ws : List (Ptr × Nat)}
+    {p : Ptr} {l : Nat} (hP : PPostB s s' ws) (hc : keepR (rbs ++ wbs) ws p l = true) :
+    bytesAt s'.mem (pa s p) l = bytesAt s.mem (pa s p) l := by
+  simp only [keepR, Bool.and_eq_true, List.all_eq_true] at hc
+  obtain ⟨hin, hall⟩ := hc
+  obtain ⟨n, hn, hl⟩ := inB_spec hin
+  refine bytesAt_frame hP.frame (fun r hr => ?_) (by have := L.small _ hn; omega)
+  rcases List.mem_append.mp hr with hr | hr
+  · obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hr
+    exact L.disj (hall w hw)
+  · rw [List.mem_singleton] at hr
+    subst hr
+    exact (L.stkD hin).symm
+
 namespace Encaps
 
 open VG.Impl.MlKem.X86_64.EncapsH
@@ -76,23 +94,28 @@ open VG.Impl.MlKem.X86_64.EncapsH
 variable (L : Kem)
 
 /-- The pointers the function keeps. -/
-abbrev ecM : List (Reg × Reg) := [(.rbx, .r9), (.rbp, .rdx), (.r12, .rcx), (.r13, .r8), (.r14, .rdi)]
-/-- `ek` and `m`. -/
-abbrev ecR : List (Reg × Nat) := [(.r14, L.ekLen), (.rbp, 32)]
+abbrev ecM : List (Reg × Reg) := [(.rbx, .r9), (.r12, .rcx), (.r13, .r8), (.r14, .rdi)]
+/-- `ek`. -/
+abbrev ecR : List (Reg × Nat) := [(.r14, L.ekLen)]
 /-- `scratch`, `key` and `ct`. -/
 abbrev ecW : List (Reg × Nat) := [(.rbx, L.scr), (.r12, 32), (.r13, L.ctLen)]
 abbrev ecB : List (Reg × Nat) := ecR L ++ ecW L
 
-/-- The buffers of the entry: those of encapsulation, and `h` at `rsi`. -/
-abbrev ecRH : List (Reg × Nat) := ecR L ++ [(.rsi, 32)]
+/-- The buffers of the entry: those of encapsulation, `m` at `rdx` and `h` at `rsi`. -/
+abbrev ecRH : List (Reg × Nat) := ecR L ++ [(.rdx, 32), (.rsi, 32)]
+/-- The buffers once `h` is copied: those of encapsulation, and `m` at `rdx`. -/
+abbrev ecRD : List (Reg × Nat) := ecR L ++ [(.rdx, 32)]
 
 theorem ecB_bases : ∀ b ∈ ecB L, b.1 ∈ bases := by
   intro b hb; simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
-  rcases hb with rfl | rfl | rfl | rfl | rfl <;> simp [bases]
+  rcases hb with rfl | rfl | rfl | rfl <;> simp [bases]
 
 /-- A piece that writes `ws` keeps `EC`. -/
-def ecChk (ws : List (Ptr × Nat)) : Bool :=
-  topChk (ecB L) ws && keepB (ecB L) ws (.r14, 0) L.ekLen && keepB (ecB L) ws (.rbp, 0) 32
+def ecChk0 (ws : List (Ptr × Nat)) : Bool :=
+  topChk (ecB L) ws && keepB (ecB L) ws (.r14, 0) L.ekLen
+
+/-- ... and `m` at `M`, once copied there. -/
+def ecChk (ws : List (Ptr × Nat)) : Bool := ecChk0 L ws && keepB (ecB L) ws (sc oM) 32
 
 def eckChk (ws : List (Ptr × Nat)) : Bool := ecChk L ws && keepB (ecB L) ws (sc oG) 32
 
@@ -104,13 +127,18 @@ structure EcWfB : Prop extends KemWf L where
   scr : 888 ≤ L.scr ∧ L.scr < 2 ^ 32
   small : ∀ b ∈ ecB L, b.2 < 2 ^ 32
   smallH : ∀ b ∈ ecRH L ++ ecW L, b.2 < 2 ^ 32
+  smallD : ∀ b ∈ ecRD L ++ ecW L, b.2 < 2 ^ 32
   -- `h` to `H`
   hc : copyChk (ecRH L ++ ecW L) (ecW L) (sc oH) (.rsi, 0) 32 = true
   hcK : ecChk L [(sc oH, 32)] = true
-  -- the hashes
-  h₁ : copyChk (ecB L) (ecW L) (sc oM) (.rbp, 0) 32 = true
-  h₁K : ecChk L [(sc oM, 32)] = true
+  hcM : keepR (ecRH L ++ ecW L) [(sc oH, 32)] (.rdx, 0) 32 = true
+  -- `m` to `M`
+  h₁ : copyChk (ecRD L ++ ecW L) (ecW L) (sc oM) (.rdx, 0) 32 = true
+  h₁K : ecChk0 L [(sc oM, 32)] = true
   h₁H : keepB (ecB L) [(sc oM, 32)] (sc oH) 32 = true
+  -- `m` to `M` from `rsi`, first, when hashing the key
+  h₁S : copyChk (ecR L ++ [(.rsi, 32)] ++ ecW L) (ecW L) (sc oM) (.rsi, 0) 32 = true
+  -- the hashes
   h₃ : hashChk (ecB L) (ecW L) [(sc oM, 32), (sc oH, 32)] 72 (sc oG) 64 = true
   h₃K : ecChk L (hW₃) = true
   h₃M : keepB (ecB L) (hW₃) (sc oM) 32 = true
@@ -121,9 +149,7 @@ structure EcWfB : Prop extends KemWf L where
   -- constant time
   inBs : inB (ecB L) (sc 0) 1 = true ∧ inB (ecB L) (.r12, 0) 1 = true ∧ inB (ecB L) (.r13, 0) 1 = true ∧
     inB (ecB L) (.r14, 0) 1 = true
-  hT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14]) (copy (sc oM) (.rbp, 0) 32)
-    h).isSome = true
-  oT₁ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14]) (copy (.r12, 0) (sc oG) 32)
+  oT₁ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14]) (copy (.r12, 0) (sc oG) 32)
     h).isSome = true
   rhoT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14]) (copy (sc oSB) (.r14, 0 + 384 * L.k) 32)
     h).isSome = true
@@ -135,7 +161,7 @@ structure EcWf : Prop extends EcWfB L where
   o₂ : copyChk (ecB L) (ecW L) (.r13, 0) (sc L.oCT) L.ctLen = true
   o₂K : ecChk L [((.r13, 0), L.ctLen)] = true
   o₂G : keepB (ecB L) [((.r13, 0), L.ctLen)] (.r12, 0) 32 = true
-  oT₂ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14]) (copy (.r13, 0) (sc L.oCT) L.ctLen)
+  oT₂ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14]) (copy (.r13, 0) (sc L.oCT) L.ctLen)
     h).isSome = true
 
 instance : CoeOut (EcWf L) (EcWfB L) := ⟨EcWf.toEcWfB⟩
@@ -145,13 +171,12 @@ theorem ecM_bases : ∀ p ∈ ecM, p.1 ∈ bases := by decide
 section
 variable {L : Kem} {σ : State}
 
-/-- The layout, with `h` at `rsi` (before it is copied). -/
-theorem ecLayH (W : EcWfB L) (hp : (encapsK L).pre σ) {s : State} (h : Top ecM σ s) (hsi : s.gpr .rsi = σ.gpr .rsi) :
-    Lay (ecRH L) (ecW L) s := by
+/-- The layout, with `m` at `rdx` and `h` at `rsi` (before they are copied). -/
+theorem ecLayH (W : EcWfB L) (hp : (encapsK L).pre σ) {s : State} (h : Top ecM σ s) (hdx : s.gpr .rdx = σ.gpr .rdx)
+    (hsi : s.gpr .rsi = σ.gpr .rsi) : Lay (ecRH L) (ecW L) s := by
   obtain ⟨hrd, hwr, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, r1, r2, r3, r4, r5, r6, k1, k2, k3, k4, k5,
     k6, n1, n2, n3, n4, n5, n6, _⟩ := hp
   have e1 : s.gpr .rbx = σ.gpr .r9 := h.regs (.rbx, .r9) (by decide)
-  have e2 : s.gpr .rbp = σ.gpr .rdx := h.regs (.rbp, .rdx) (by decide)
   have e3 : s.gpr .r12 = σ.gpr .rcx := h.regs (.r12, .rcx) (by decide)
   have e4 : s.gpr .r13 = σ.gpr .r8 := h.regs (.r13, .r8) (by decide)
   have e5 : s.gpr .r14 = σ.gpr .rdi := h.regs (.r14, .rdi) (by decide)
@@ -159,7 +184,7 @@ theorem ecLayH (W : EcWfB L) (hp : (encapsK L).pre σ) {s : State} (h : Top ecM 
     ⟨r, by rw [h.rd, h.wr]; exact hr, Region.contains_self _ _⟩
   refine Lay.of W.smallH (pw6 ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_) (fa6 ?_ ?_ ?_ ?_ ?_ ?_)
     (fa6 ?_ ?_ ?_ ?_ ?_ ?_) (fa6 ?_ ?_ ?_ ?_ ?_ ?_) (fa3 ?_ ?_ ?_) (fa6 ?_ ?_ ?_ ?_ ?_ ?_) <;>
-    simp only [e1, e2, e3, e4, e5, hsi, h.rsp, retR]
+    simp only [e1, e3, e4, e5, hdx, hsi, h.rsp, retR]
   · exact fun hw => absurd hw (by decide)
   · exact fun hw => absurd hw (by decide)
   · exact fun _ => d3
@@ -183,19 +208,19 @@ theorem ecLayH (W : EcWfB L) (hp : (encapsK L).pre σ) {s : State} (h : Top ecM 
     ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩, ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩,
     ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩, r1, r3, r2, r6, r4, r5]
 
-/-- The layout of encapsulation. -/
-theorem ecLay (W : EcWfB L) (hp : (encapsK L).pre σ) {s : State} (h : Top ecM σ s) : Lay (ecR L) (ecW L) s := by
+/-- The layout, with `m` at `rdx` (before it is copied). -/
+theorem ecLayD (W : EcWfB L) (hp : (encapsK L).pre σ) {s : State} (h : Top ecM σ s) (hdx : s.gpr .rdx = σ.gpr .rdx) :
+    Lay (ecRD L) (ecW L) s := by
   obtain ⟨hrd, hwr, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, r1, r2, r3, r4, r5, r6, k1, k2, k3, k4, k5,
     k6, n1, n2, n3, n4, n5, n6, _⟩ := hp
   have e1 : s.gpr .rbx = σ.gpr .r9 := h.regs (.rbx, .r9) (by decide)
-  have e2 : s.gpr .rbp = σ.gpr .rdx := h.regs (.rbp, .rdx) (by decide)
   have e3 : s.gpr .r12 = σ.gpr .rcx := h.regs (.r12, .rcx) (by decide)
   have e4 : s.gpr .r13 = σ.gpr .r8 := h.regs (.r13, .r8) (by decide)
   have e5 : s.gpr .r14 = σ.gpr .rdi := h.regs (.r14, .rdi) (by decide)
   have mem : ∀ r ∈ σ.rd ++ σ.wr, InRegions (s.rd ++ s.wr) r.base r.len := fun r hr =>
     ⟨r, by rw [h.rd, h.wr]; exact hr, Region.contains_self _ _⟩
-  refine Lay.of W.small (pw5 ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_) (fa5 ?_ ?_ ?_ ?_ ?_) (fa5 ?_ ?_ ?_ ?_ ?_)
-    (fa5 ?_ ?_ ?_ ?_ ?_) (fa3 ?_ ?_ ?_) (fa5 ?_ ?_ ?_ ?_ ?_) <;> simp only [e1, e2, e3, e4, e5, h.rsp, retR]
+  refine Lay.of W.smallD (pw5 ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_) (fa5 ?_ ?_ ?_ ?_ ?_) (fa5 ?_ ?_ ?_ ?_ ?_)
+    (fa5 ?_ ?_ ?_ ?_ ?_) (fa3 ?_ ?_ ?_) (fa5 ?_ ?_ ?_ ?_ ?_) <;> simp only [e1, e3, e4, e5, hdx, h.rsp, retR]
   · exact fun hw => absurd hw (by decide)
   · exact fun _ => d3
   · exact fun _ => d1
@@ -213,6 +238,31 @@ theorem ecLay (W : EcWfB L) (hp : (encapsK L).pre σ) {s : State} (h : Top ecM �
     ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩, ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩,
     ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩, r1, r3, r6, r4, r5]
 
+/-- The layout of encapsulation. -/
+theorem ecLay (W : EcWfB L) (hp : (encapsK L).pre σ) {s : State} (h : Top ecM σ s) : Lay (ecR L) (ecW L) s := by
+  obtain ⟨hrd, hwr, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, r1, r2, r3, r4, r5, r6, k1, k2, k3, k4, k5,
+    k6, n1, n2, n3, n4, n5, n6, _⟩ := hp
+  have e1 : s.gpr .rbx = σ.gpr .r9 := h.regs (.rbx, .r9) (by decide)
+  have e3 : s.gpr .r12 = σ.gpr .rcx := h.regs (.r12, .rcx) (by decide)
+  have e4 : s.gpr .r13 = σ.gpr .r8 := h.regs (.r13, .r8) (by decide)
+  have e5 : s.gpr .r14 = σ.gpr .rdi := h.regs (.r14, .rdi) (by decide)
+  have mem : ∀ r ∈ σ.rd ++ σ.wr, InRegions (s.rd ++ s.wr) r.base r.len := fun r hr =>
+    ⟨r, by rw [h.rd, h.wr]; exact hr, Region.contains_self _ _⟩
+  refine Lay.of W.small (pw4 ?_ ?_ ?_ ?_ ?_ ?_) (fa4 ?_ ?_ ?_ ?_) (fa4 ?_ ?_ ?_ ?_)
+    (fa4 ?_ ?_ ?_ ?_) (fa3 ?_ ?_ ?_) (fa4 ?_ ?_ ?_ ?_) <;> simp only [e1, e3, e4, e5, h.rsp, retR]
+  · exact fun _ => d3
+  · exact fun _ => d1
+  · exact fun _ => d2
+  · exact fun _ => d11.symm
+  · exact fun _ => d12.symm
+  · exact fun _ => d10
+  exacts [k1, k6, k4, k5, n1, n6, n4, n5,
+    mem ⟨σ.gpr .rdi, L.ekLen⟩ (by rw [hrd]; simp),
+    mem ⟨σ.gpr .r9, L.scr⟩ (by rw [hwr]; simp), mem ⟨σ.gpr .rcx, 32⟩ (by rw [hwr]; simp),
+    mem ⟨σ.gpr .r8, L.ctLen⟩ (by rw [hwr]; simp),
+    ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩, ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩,
+    ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩, r1, r6, r4, r5]
+
 end
 
 /-- `ek`, `m`, and `G(m ‖ H(ek))`. -/
@@ -224,7 +274,6 @@ abbrev ecG (L : Kem) (σ : State) : List Byte × List Byte := G (ecMs σ ++ H (e
 structure EC (L : Kem) (σ s : State) : Prop where
   top : Top ecM σ s
   ek : bytesAt s.mem (pa s (.r14, 0)) L.ekLen = ecEk L σ
-  m : bytesAt s.mem (pa s (.rbp, 0)) 32 = ecMs σ
 
 section
 variable {L : Kem} (W : EcWfB L) {σ : State} (hp : (encapsK L).pre σ)
@@ -232,12 +281,16 @@ include W hp
 
 theorem EC.lay {s : State} (h : EC L σ s) : Lay (ecR L) (ecW L) s := ecLay W hp h.top
 
+theorem EC.step0 {s s' : State} (h : EC L σ s) {ws : List (Ptr × Nat)}
+    (hP : PPostB s s' ws) (hc : ecChk0 L ws = true) : EC L σ s' := by
+  simp only [ecChk0, Bool.and_eq_true] at hc
+  have L₀ := h.lay W hp
+  exact ⟨h.top.step L₀ hP ecM_bases hc.1, by rw [L₀.keepBytes hP hc.2]; exact h.ek⟩
+
 theorem EC.step {s s' : State} (h : EC L σ s) {ws : List (Ptr × Nat)}
     (hP : PPostB s s' ws) (hc : ecChk L ws = true) : EC L σ s' := by
   simp only [ecChk, Bool.and_eq_true] at hc
-  have L₀ := h.lay W hp
-  exact ⟨h.top.step L₀ hP ecM_bases hc.1.1, by rw [L₀.keepBytes hP hc.1.2]; exact h.ek,
-    by rw [L₀.keepBytes hP hc.2]; exact h.m⟩
+  exact h.step0 W hp hP hc.1
 
 end
 
@@ -275,13 +328,15 @@ def ecCA {L : Kem} (W : EcWfB L) : Ctx (ecR L) (ecW L) where
 
 theorem pro_eq : pro = [.store (at_ .r9 840) .rbx, .store (at_ .r9 848) .rbp, .store (at_ .r9 856) .r12,
     .store (at_ .r9 864) .r13, .store (at_ .r9 872) .r14, .store (at_ .r9 880) .r15, .mov .rbx (.reg .r9),
-    .mov .rbp (.reg .rdx), .mov .r12 (.reg .rcx), .mov .r13 (.reg .r8), .mov .r14 (.reg .rdi),
+    .mov .r12 (.reg .rcx), .mov .r13 (.reg .r8), .mov .r14 (.reg .rdi),
     .mov32 .r15 (.imm 1)] := rfl
 
-/-- After the prologue: `EC`, `h` still at `rsi` and as it was, and `r15 = 1`. -/
+/-- After the prologue: `EC`, `m` still at `rdx` and `h` at `rsi`, both as they were, and `r15 = 1`. -/
 structure ProOut (L : Kem) (σ s : State) : Prop where
   ec : EC L σ s
+  rdx : s.gpr .rdx = σ.gpr .rdx
   rsi : s.gpr .rsi = σ.gpr .rsi
+  m : bytesAt s.mem (σ.gpr .rdx) 32 = ecMs σ
   h : bytesAt s.mem (σ.gpr .rsi) 32 = H (ecEk L σ)
   r15 : s.gpr .r15 = 1
 
@@ -298,14 +353,14 @@ theorem pro_ok {L : Kem} (W : EcWfB L) {σ : State} (hp : (encapsK L).pre σ) :
   have w0 := w 840 (by omega_using [hsc]); have w1 := w 848 (by omega_using [hsc]); have w2 := w 856 (by omega_using [hsc])
   have w3 := w 864 (by omega_using [hsc]); have w4 := w 872 (by omega_using [hsc]); have w5 := w 880 (by omega_using [hsc])
   rw [pro_eq]
-  refine WP.mono (WP.keep [.rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun s =>
+  refine WP.mono (WP.keep [.rbx, .r12, .r13, .r14, .r15] (Q := fun s =>
     s.mem = (((((σ.mem.writeW (σ.gpr .r9 + BitVec.ofNat 64 840) (σ.gpr .rbx)).writeW
       (σ.gpr .r9 + BitVec.ofNat 64 848) (σ.gpr .rbp)).writeW (σ.gpr .r9 + BitVec.ofNat 64 856) (σ.gpr .r12)).writeW
       (σ.gpr .r9 + BitVec.ofNat 64 864) (σ.gpr .r13)).writeW (σ.gpr .r9 + BitVec.ofNat 64 872) (σ.gpr .r14)).writeW
       (σ.gpr .r9 + BitVec.ofNat 64 880) (σ.gpr .r15) ∧
-    s.gpr .rbx = σ.gpr .r9 ∧ s.gpr .rbp = σ.gpr .rdx ∧ s.gpr .r12 = σ.gpr .rcx ∧ s.gpr .r13 = σ.gpr .r8 ∧
+    s.gpr .rbx = σ.gpr .r9 ∧ s.gpr .r12 = σ.gpr .rcx ∧ s.gpr .r13 = σ.gpr .r8 ∧
     s.gpr .r14 = σ.gpr .rdi ∧ s.gpr .r15 = 1)
-    (by xrun [w0, w1, w2, w3, w4, w5]) (by decide)) fun s ⟨⟨hm, hbx, hbp, h12, h13, h14, h15⟩, k⟩ => ?_
+    (by xrun [w0, w1, w2, w3, w4, w5]) (by decide)) fun s ⟨⟨hm, hbx, h12, h13, h14, h15⟩, k⟩ => ?_
   have hf : Frame [⟨σ.gpr .r9, L.scr⟩] σ.mem s.mem := by
     rw [hm]
     exact (((((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 840 (by omega_using [hsc]))).writeW
@@ -314,26 +369,47 @@ theorem pro_ok {L : Kem} (W : EcWfB L) {σ : State} (hp : (encapsK L).pre σ) :
       (List.mem_singleton_self _) _ (c 880 (by omega_using [hsc])))
   have hsp : s.gpr .rsp = σ.gpr .rsp := k.gpr (by decide)
   have hek := W.small (.r14, L.ekLen) (by simp)
-  refine ⟨⟨⟨k.2.1, k.2.2, hsp, fa5 hbx hbp h12 h13 h14, fun j hj => ?_, ?_⟩, ?_, ?_⟩, k.gpr (by decide), ?_, h15⟩
+  refine ⟨⟨⟨k.2.1, k.2.2, hsp, fa4 hbx h12 h13 h14, fun j hj => ?_, ?_⟩, ?_⟩, k.gpr (by decide), k.gpr (by decide),
+    ?_, ?_, h15⟩
   · simp only [pa, hbx, hm]
     exact stores_read σ.mem (σ.gpr .r9) (fun j => σ.gpr (savedReg j)) j hj
   · exact hf.readW (Region.contains_self _ _) (by simpa using r6) (by decide)
   · rw [pa, h14, add_ofNat_zero]
     exact bytesAt_frame hf (by simpa using d3) (by simp only at hek; omega_using [n1])
-  · rw [pa, hbp, add_ofNat_zero]
-    exact bytesAt_frame hf (by simpa using d9) (by decide)
+  · exact bytesAt_frame hf (by simpa using d9) (by decide)
   · rw [bytesAt_frame hf (by simpa using d6) (by decide)]; exact hh
 
 /-- `h` copied to `H`. -/
 theorem hCopy_ok {L : Kem} (W : EcWfB L) {σ : State} (hp : (encapsK L).pre σ) {s : State}
     (h : ProOut L σ s) :
-    WP isa hCopy s fun s' => EC L σ s' ∧ bytesAt s'.mem (pa s' (sc oH)) 32 = H (ecEk L σ) ∧ s'.gpr .r15 = 1 := by
-  have L₀ := ecLayH W hp h.ec.top h.rsi
+    WP isa hCopy s fun s' => EC L σ s' ∧ bytesAt s'.mem (pa s' (sc oH)) 32 = H (ecEk L σ) ∧
+      s'.gpr .rdx = σ.gpr .rdx ∧ bytesAt s'.mem (σ.gpr .rdx) 32 = ecMs σ ∧ s'.gpr .r15 = 1 := by
+  have L₀ := ecLayH W hp h.ec.top h.rdx h.rsi
   unfold hCopy
-  refine WP.mono (copy_okL L₀ (dst := sc oH) (src := (.rsi, 0)) (n := 32) (by decide) W.hc) fun s' ⟨hP, hb⟩ => ?_
-  refine ⟨h.ec.step W hp hP.b W.hcK, ?_, ?_⟩
+  refine WP.mono (copy_okLK L₀ (dst := sc oH) (src := (.rsi, 0)) (n := 32) (by decide) W.hc)
+    fun s' ⟨hP, hb, k⟩ => ?_
+  have hdx : s'.gpr .rdx = σ.gpr .rdx := by rw [k.gpr (by decide), h.rdx]
+  refine ⟨h.ec.step W hp hP.b W.hcK, ?_, hdx, ?_, ?_⟩
   · rw [hP.pa rbx_cs, hb, pa, h.rsi, add_ofNat_zero, h.h]
+  · have e := L₀.keepBytesR hP.b W.hcM
+    simp only [pa, add_ofNat_zero, h.rdx] at e
+    rw [e, h.m]
   · rw [hP.cs .r15 (by decide), h.r15]
+
+/-- `m` copied to `M`. -/
+theorem mCopy_ok {L : Kem} (W : EcWfB L) {σ : State} (hp : (encapsK L).pre σ) {s : State}
+    (h : EC L σ s) (hH : bytesAt s.mem (pa s (sc oH)) 32 = H (ecEk L σ)) (hdx : s.gpr .rdx = σ.gpr .rdx)
+    (hm : bytesAt s.mem (σ.gpr .rdx) 32 = ecMs σ) (h15 : s.gpr .r15 = 1) :
+    WP isa (mCopy .rdx) s fun s' => EC L σ s' ∧ bytesAt s'.mem (pa s' (sc oH)) 32 = H (ecEk L σ) ∧
+      bytesAt s'.mem (pa s' (sc oM)) 32 = ecMs σ ∧ s'.gpr .r15 = 1 := by
+  have L₀ := ecLayD W hp h.top hdx
+  unfold mCopy
+  refine WP.mono (copy_okL L₀ (dst := sc oM) (src := (.rdx, 0)) (n := 32) (by decide) W.h₁) fun s' ⟨hP, hb⟩ => ?_
+  have k₁ := h.step0 W hp hP.b W.h₁K
+  refine ⟨k₁, ?_, ?_, ?_⟩
+  · rw [(h.lay W hp).keepBytes hP.b W.h₁H, hH]
+  · rw [hP.pa rbx_cs, hb, pa, hdx, add_ofNat_zero, hm]
+  · rw [hP.cs .r15 (by decide), h15]
 
 /-! ## `G(m ‖ H(ek))` -/
 
@@ -341,24 +417,17 @@ theorem hCopy_ok {L : Kem} (W : EcWfB L) {σ : State} (hp : (encapsK L).pre σ) 
 abbrev EncI {L : Kem} (W : EcWfB L) (σ s : State) : Prop :=
   Enc.EIn L (ecC W σ) (.r14, 0) (ecEk L σ) (ecMs σ) (ecG L σ).2 s ∧ s.gpr .r15 = 1
 
-theorem hashes_ok {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = K) {L : Kem} (W : EcWfB L) {σ : State} (hp : (encapsK L).pre σ) {s : State}
-    (h : EC L σ s) (hH : bytesAt s.mem (pa s (sc oH)) 32 = H (ecEk L σ)) (h15 : s.gpr .r15 = 1) :
-    WP isa (hashes K) s (EncI W σ) := by
+theorem hashes_ok {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = K) {L : Kem} (W : EcWfB L) {σ : State} (hp : (encapsK L).pre σ) {s₁ : State}
+    (k₁ : EC L σ s₁) (hH₁ : bytesAt s₁.mem (pa s₁ (sc oH)) 32 = H (ecEk L σ))
+    (hb₁ : bytesAt s₁.mem (pa s₁ (sc oM)) 32 = ecMs σ) (h15 : s₁.gpr .r15 = 1) :
+    WP isa (hashes K) s₁ (EncI W σ) := by
   subst hP
-  have L₀ := h.lay W hp
-  unfold hashes
-  -- `m` to `M`.
-  refine WP.seq (WP.mono (copy_okL L₀ (dst := sc oM) (src := (.rbp, 0)) (n := 32) (by decide) W.h₁)
-    fun s₁ ⟨hP₁, hb₁⟩ => ?_)
-  have k₁ := h.step W hp hP₁.b W.h₁K
   have L₁ := k₁.lay W hp
-  rw [h.m] at hb₁
-  have hH₁ : bytesAt s₁.mem (pa s₁ (sc oH)) 32 = H (ecEk L σ) := by rw [L₀.keepBytes hP₁.b W.h₁H, hH]
+  unfold hashes
   -- `G(m ‖ H(ek))`.
   refine WP.mono (hashWith_ok P (ecB_bases L) (ps := [(sc oM, 32), (sc oH, 32)]) (rate := 72) (out := sc oG) (len := 64)
     W.h₃ (show 6 < 256 by decide) L₁) fun s₃ ⟨hP₃, hb₃⟩ => ?_
   have k₃ := k₁.step W hp hP₃.b W.h₃K
-  rw [← hP₁.pa rbx_cs] at hb₁
   simp only [pieces, List.flatMap_cons, List.flatMap_nil, List.append_nil, hb₁, hH₁, KeyGen.sha3Suffix6] at hb₃
   rw [← sha3_512_eq, ← hP₃.pa rbx_cs] at hb₃
   have hK : bytesAt s₃.mem (pa s₃ (sc oG)) 32 = (ecG L σ).1 := by
@@ -370,7 +439,7 @@ theorem hashes_ok {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Pe
     rw [← e', hb₃]; rfl
   refine ⟨⟨⟨hp, k₃, hK⟩, k₃.ek, ?_, hr⟩, ?_⟩
   · rw [L₁.keepBytes hP₃.b W.h₃M, hb₁]
-  · rw [hP₃.cs .r15 (by decide), hP₁.cs .r15 (by decide), h15]
+  · rw [hP₃.cs .r15 (by decide), h15]
 
 end Encaps
 

@@ -48,7 +48,7 @@ variable (K : Kem16)
 
 /-- `m` to `M`, and `m ‖ H(ek)`, the input of `G`, to `G`. -/
 def inputs : Prog isa :=
-  .seq (copy (sc (oG + 32)) (.rsi, 0) 32) (.seq (copy (sc oM) (.rbp, 0) 32) (copy (sc oG) (.rbp, 0) 32))
+  .seq (copy (sc (oG + 32)) (.rsi, 0) 32) (.seq (copy (sc oM) (.rdx, 0) 32) (copy (sc oG) (sc oM) 32))
 
 /-- The first polynomial sampled from the fragment of row `i` (for `k = 3`): 3 in the first row,
 5 in the second, and 0 in the last. -/

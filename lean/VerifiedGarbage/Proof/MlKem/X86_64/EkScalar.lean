@@ -131,13 +131,14 @@ theorem kemEncaps_correct (v : Sample4Impl) {L : Kem} (W : EkWf L) {wc wd : List
     ∃ t s', Exec isa (kemEncaps L v.callee) σ t s' ∧ abiPreserved σ s' ∧ (encK L).post σ s' := by
   have W₀ := W.toEcWf
   unfold kemEncaps at hctl ⊢
-  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok W₀.toEcWfB hp) fun s₁ h₁ =>
+  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok W₀.toEcWfB hp) fun s₀ h₀ =>
+    WP.seq (WP.mono (mCopy_ok W₀.toEcWfB hp h₀) fun s₁ h₁ =>
     WP.seq (WP.mono (hashEk_ok v.keccak v.hkeccak W hp h₁) fun s₂ ⟨h₂, hH, h15⟩ =>
       WP.seq (WP.mono (hashes_ok v.keccak v.hkeccak W₀.toEcWfB hp h₂ hH h15) fun s₃ h₃ =>
         WP.seq (WP.mono (Enc.encrypt_ok v K W₀.toKemWf (C := ekC W₀.toEcWfB σ) W₀.enc h₃.1 h₃.2) fun s₄ h₄ =>
           WP.seq (WP.mono (out_ok W₀ h₄) fun s₅ h₅ =>
             WP.mono (topEpi_ok h₅.ec.top (h₅.hin W₀.toEcWfB hp)) fun s₆ ⟨hr, hg, hm⟩ =>
-              (⟨hg, post_of W₀.toEcWfB h₅ hr hm⟩ : gprPreserved σ s₆ ∧ (encK L).post σ s₆))))))
+              (⟨hg, post_of W₀.toEcWfB h₅ hr hm⟩ : gprPreserved σ s₆ ∧ (encK L).post σ s₆)))))))
   exact ⟨t, s', he, abiPreserved_of_ctl hctl he hF.1, hF.2⟩
 
 /-! ## Constant time -/
@@ -156,10 +157,9 @@ include W
 omit W in
 theorem ek_lrel (W : EcWfB L) {σ₁ σ₂ x y : State} (p₁ : (encK L).pre σ₁) (p₂ : (encK L).pre σ₂)
     (pub : (encK L).pub σ₁ σ₂) (h₁ : EK L σ₁ x) (h₂ : EK L σ₂ y) : LRel (ecR L) (ecW L) x y := by
-  obtain ⟨e1, e2, e3, e4, e5, e6, _⟩ := pub
-  refine ⟨h₁.lay W p₁, h₂.lay W p₂, fa5 ?_ ?_ ?_ ?_ ?_, by rw [h₁.top.rsp, h₂.top.rsp, e6]⟩
+  obtain ⟨e1, _, e3, e4, e5, e6, _⟩ := pub
+  refine ⟨h₁.lay W p₁, h₂.lay W p₂, fa4 ?_ ?_ ?_ ?_, by rw [h₁.top.rsp, h₂.top.rsp, e6]⟩
   · rw [h₁.top.regs (.r14, .rdi) (by decide), h₂.top.regs (.r14, .rdi) (by decide), e1]
-  · rw [h₁.top.regs (.rbp, .rsi) (by decide), h₂.top.regs (.rbp, .rsi) (by decide), e2]
   · rw [h₁.top.regs (.rbx, .r8) (by decide), h₂.top.regs (.rbx, .r8) (by decide), e5]
   · rw [h₁.top.regs (.r12, .rdx) (by decide), h₂.top.regs (.r12, .rdx) (by decide), e3]
   · rw [h₁.top.regs (.r13, .rcx) (by decide), h₂.top.regs (.r13, .rcx) (by decide), e4]
@@ -171,9 +171,17 @@ theorem rho_pub {σ₁ σ₂ : State} (pub : (encK L).pub σ₁ σ₂) :
 
 omit W in
 theorem pro_tr : RelCT isa (R L fun σ s => s = σ) (.block Encaps.pro) fun _ _ => True :=
-  taintRel [.r8, .rsi, .rdx, .rcx, .rdi] (fun x y ⟨σ₁, σ₂, _, _, pub, h₁, h₂⟩ => by
+  taintRel [.r8, .rdx, .rcx, .rdi] (fun x y ⟨σ₁, σ₂, _, _, pub, h₁, h₂⟩ => by
     subst h₁ h₂
-    exact fa5 pub.2.2.2.2.1 pub.2.1 pub.2.2.1 pub.2.2.2.1 pub.1) (by taint_decide)
+    exact fa4 pub.2.2.2.2.1 pub.2.2.1 pub.2.2.2.1 pub.1) (by taint_decide)
+
+omit W in
+theorem mCopy_tr : RelCT isa (R L (Pro0 L)) (EncapsH.mCopy .rsi) fun _ _ => True :=
+  taintRel [.rbx, .rsi] (fun x y ⟨σ₁, σ₂, _, _, pub, h₁, h₂⟩ r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · rw [h₁.top.regs (.rbx, .r8) (by decide), h₂.top.regs (.rbx, .r8) (by decide), pub.2.2.2.2.1]
+    · rw [h₁.rsi, h₂.rsi, pub.2.1]) (by taint_decide)
 
 theorem hashes_tr {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = K) :
     RelCT isa (R L fun σ s => EK L σ s ∧ bytesAt s.mem (pa s (sc oH)) 32 = H (ekE L σ) ∧ s.gpr .r15 = 1)
@@ -233,7 +241,8 @@ theorem kemEncaps_ct (v : Sample4Impl) {L : Kem} (W : EkWf L) {wc wd : List Nat}
   have W₀ := W.toEcWf
   refine relStart (Q := fun _ _ => True) ?_
   unfold kemEncaps
-  refine RelCT.seq (relInv (I' := ProOut L) (fun σ s hp hs => by subst hs; exact pro_ok W₀.toEcWfB hp) pro_tr) ?_
+  refine RelCT.seq (relInv (I' := Pro0 L) (fun σ s hp hs => by subst hs; exact pro_ok W₀.toEcWfB hp) pro_tr) ?_
+  refine RelCT.seq (relInv (I' := ProOut L) (fun σ s hp hs => mCopy_ok W₀.toEcWfB hp hs) mCopy_tr) ?_
   refine RelCT.seq (relInv (I' := fun σ s => EK L σ s ∧ bytesAt s.mem (pa s (sc oH)) 32 = H (ekE L σ) ∧
     s.gpr .r15 = 1) (fun σ s hp hs => hashEk_ok v.keccak v.hkeccak W hp hs) (hashEk_tr v.keccak v.hkeccak W)) ?_
   refine RelCT.seq (relInv (I' := EncI W₀.toEcWfB) (fun σ s hp hs => hashes_ok v.keccak v.hkeccak W₀.toEcWfB hp hs.1 hs.2.1 hs.2.2)
