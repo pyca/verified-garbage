@@ -19,6 +19,7 @@ namespace VG.Impl.Fe48.X86_64.P384Sel
 
 open VG VG.X86_64
 open VG.Impl.Rsa.X86_64.CrtIfma (vreg at_)
+open VG.Impl.Fe48.X86_64 (psb)
 
 /-- Lane `j` of entry 0's limbs, broadcast into `zmm0`–`zmm7`, entry `i` an element at `tb + 256 i`. -/
 def selFirst (tb j : Nat) : List Instr := (List.range 8).map fun t => .evBroadcastLoad (vreg t) (at_ .rdi (tb + 32 * t + 8 * j))
@@ -33,4 +34,10 @@ def selEntry (tb j mk i : Nat) : List Instr :=
 `mk + i - 1` has bit `l` set when `f l = i`. -/
 def selCode (tb j mk : Nat) : List Instr := selFirst tb j ++ (List.range 7).flatMap fun i => selEntry tb j mk (i + 1)
 
-end VG.Impl.Fe48.X86_64.P384Sel
+/-- `zmm0`–`zmm7` negated (the bias at `pb` minus them, into `zmm9`–`zmm16`) in the lanes whose bit of the mask at
+byte `mk + 7` is clear. -/
+def selSign (pb mk : Nat) : List Instr :=
+  ((List.range 8).flatMap fun r => [.evLoad (vreg (9 + r)) (at_ .rdi (pb + 32 * r)), psb (9 + r) (9 + r) r]) ++
+  [.movzx8 .rax (at_ .rdi (mk + 7)), .kmovwK .k1 .rax] ++
+  (List.range 8).map fun r => .vpblendmq (vreg r) .k1 (vreg (9 + r)) (vreg r)
+
