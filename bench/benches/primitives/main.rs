@@ -140,6 +140,8 @@ mod seed_ofb;
 mod sha1;
 mod sha224;
 mod sha256;
+#[cfg(target_arch = "x86_64")]
+mod kperm;
 mod sha3;
 mod sha384;
 mod sha512;

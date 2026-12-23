@@ -13,6 +13,8 @@ pub const USES: &[&str] = &["sha3"];
     target_arch = "riscv64"
 ))]
 pub fn bench(c: &mut Criterion) {
+    #[cfg(target_arch = "x86_64")]
+    crate::kperm::bench(c);
     use openssl::hash::MessageDigest;
     use verified_garbage::hashes::sha3::{
         Sha3_224, Sha3_256, Sha3_384, Sha3_512, Shake128, Shake256,
