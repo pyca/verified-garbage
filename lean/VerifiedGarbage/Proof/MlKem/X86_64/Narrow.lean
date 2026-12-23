@@ -33,16 +33,16 @@ abbrev narrowL (L : Kem) (n : Nat) : Kem := { L with scr := n }
 abbrev narrowK (K : Kem16) (n : Nat) : Kem16 := { K with L := narrowL K.L n }
 
 /-- The K-PKE functions do not depend on the length of `scratch`. -/
-theorem KpkeOk.narrow {L : Kem} (h : KpkeOk L) (n : Nat) : KpkeOk (narrowL L n) where
-  kg := fun {M} => by
+theorem KpkeOk.narrow {L : Kem} {M : KMul} (h : KpkeOk L M) (n : Nat) : KpkeOk (narrowL L n) M where
+  kg := by
     rw [show kpkeKgK (narrowL L n) = kpkeKgK L from rfl,
       show M.kg (narrowL L n) = M.kg L by cases M <;> rfl]
     exact h.kg
-  enc := fun {M} => by
+  enc := by
     rw [show kpkeEncK (narrowL L n) = kpkeEncK L from rfl,
       show M.enc (narrowL L n) = M.enc L by cases M <;> rfl]
     exact h.enc
-  dec := fun {M} => by
+  dec := by
     rw [show kpkeDecK (narrowL L n) = kpkeDecK L from rfl, show M.dec (narrowL L n) = M.dec L by cases M <;> rfl]
     exact h.dec
 

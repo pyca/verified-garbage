@@ -212,8 +212,9 @@ theorem one_rows : ∀ e < 32, (rowW 89 e = 64#16 ∧ rowW 94 e = 32#16 ∧ rowW
 
 /-! ## The function -/
 
-/-- The parameter set. -/
-def PS (L : Kem) : Prop := (L.k = 3 ∧ L.du = 10 ∧ L.dv = 4) ∨ (L.k = 4 ∧ L.du = 11 ∧ L.dv = 5)
+/-- The parameter set, and a working space that is long enough. -/
+def PS (L : Kem) : Prop :=
+  ((L.k = 3 ∧ L.du = 10 ∧ L.dv = 4) ∨ (L.k = 4 ∧ L.du = 11 ∧ L.dv = 5)) ∧ 9216 ≤ L.zl
 
 /-- The registers `decrypt` writes. -/
 abbrev dcRegs : List Reg := [.rax, .rcx, .rdx, .rdi, .r8, .r9, .r10, .r11]
@@ -225,7 +226,7 @@ abbrev skB (L : Kem) (s : State) : List Byte := bytesAt s.mem (s.gpr .rsi) (384 
 /-- Coefficient `i` of the polynomials of `u'`. -/
 def uC (L : Kem) (s : State) (i : Nat) : Zq := Spec.MlKem.decompress L.du (num (ctB L s) / 2 ^ (L.du * i) % 2 ^ L.du)
 
-abbrev DB (s₀ s : State) : Prop := Base dcRegs [⟨cxP s₀, kScr⟩] s₀ s
+abbrev DB (L : Kem) (s₀ s : State) : Prop := Base dcRegs [⟨cxP s₀, L.zl⟩] s₀ s
 
 /-- The constants of `uStep`. -/
 structure UC (d : Nat) (s : State) : Prop where
@@ -233,7 +234,7 @@ structure UC (d : Nat) (s : State) : Prop where
   c : ∀ e < 32, s.zword .xmm6 e = BitVec.ofNat 16 (2 ^ (16 - d)) ∧ s.zword .xmm7 e = 6658#16 ∧ s.zword .xmm8 e = 32768#16 ∧ s.zword .xmm9 e = 0
 
 /-- After `i` groups of `u'`. -/
-structure UI (L : Kem) (s₀ : State) (i : Nat) (s : State) : Prop extends Base dcRegs [⟨cxP s₀, kScr⟩] s₀ s where
+structure UI (L : Kem) (s₀ : State) (i : Nat) (s : State) : Prop extends Base dcRegs [⟨cxP s₀, L.zl⟩] s₀ s where
   c : UC L.du s
   r8 : s.gpr .r8 = cxP s₀ + BitVec.ofNat 64 2048
   rdi : s.gpr .rdi = s₀.gpr .rdi
@@ -273,33 +274,37 @@ theorem uW_ok {d X : Nat} (hd : d = 10 ∨ d = 11) {s : State} (hc : UC d s) (hi
   exact uW_rep hd
 
 /-- What the proof needs of the lengths. -/
-theorem PS.ct {L : Kem} (W : PS L) : L.ctLen = 32 * L.du * L.k + 32 * L.dv ∧ 1088 ≤ L.ctLen ∧ L.ctLen ≤ 1568 ∧ (L.k = 3 ∨ L.k = 4) ∧
+theorem PS.ct {L : Kem} (W : PS L) : L.ctLen = 32 * L.du * L.k + 32 * L.dv ∧ 1088 ≤ L.ctLen ∧ L.ctLen ≤ 1568 ∧ ((L.k = 3 ∨ L.k = 4) ∧ 9216 ≤ L.zl) ∧
     (L.du = 10 ∨ L.du = 11) ∧ (L.dv = 4 ∨ L.dv = 5) ∧ ∀ i < 8 * L.k, 4 * L.du * i + 64 ≤ L.ctLen := by
-  rcases W with ⟨a, b, c⟩ | ⟨a, b, c⟩
-  all_goals
-    simp only [Kem.ctLen, Spec.MlKem.Params.ctLen, a, b, c]
-    decide
+  obtain ⟨W, z⟩ := W
+  have h : L.ctLen = 32 * L.du * L.k + 32 * L.dv ∧ 1088 ≤ L.ctLen ∧ L.ctLen ≤ 1568 ∧ (L.k = 3 ∨ L.k = 4) ∧
+      (L.du = 10 ∨ L.du = 11) ∧ (L.dv = 4 ∨ L.dv = 5) ∧ ∀ i < 8 * L.k, 4 * L.du * i + 64 ≤ L.ctLen := by
+    rcases W with ⟨a, b, c⟩ | ⟨a, b, c⟩
+    all_goals
+      simp only [Kem.ctLen, Spec.MlKem.Params.ctLen, a, b, c]
+      decide
+  exact ⟨h.1, h.2.1, h.2.2.1, ⟨h.2.2.2.1, z⟩, h.2.2.2.2⟩
 
 section
 variable {L : Kem} {s₀ : State} (hp : (kpkeDecK L).pre s₀) (W : PS L)
 include hp W
 
-theorem ct_frame {s : State} {rs : List Region} (hf : Frame rs s₀.mem s.mem) (hr : ∀ r ∈ rs, Region.Sub r ⟨cxP s₀, kScr⟩) :
+theorem ct_frame {s : State} {rs : List Region} (hf : Frame rs s₀.mem s.mem) (hr : ∀ r ∈ rs, Region.Sub r ⟨cxP s₀, L.zl⟩) :
     bytesAt s.mem (s₀.gpr .rdx) L.ctLen = ctB L s₀ := by
   have hct := W.ct
   exact bytesAt_frame hf (fun r h => hp.2.2.2.2.2.2.1.sub_right (hr r h)) (by omega)
 
-theorem sk_frame {s : State} {rs : List Region} (hf : Frame rs s₀.mem s.mem) (hr : ∀ r ∈ rs, Region.Sub r ⟨cxP s₀, kScr⟩) :
+theorem sk_frame {s : State} {rs : List Region} (hf : Frame rs s₀.mem s.mem) (hr : ∀ r ∈ rs, Region.Sub r ⟨cxP s₀, L.zl⟩) :
     bytesAt s.mem (s₀.gpr .rsi) (384 * L.k) = skB L s₀ := by
   have hct := W.ct
   exact bytesAt_frame hf (fun r h => hp.2.2.2.2.2.1.sub_right (hr r h)) (by omega)
 
 omit W in
 /-- Part of the working space. -/
-theorem in_cx {s : State} (h : DB s₀ s) {a : Addr} {o n : Nat} (ha : a = cxP s₀ + BitVec.ofNat 64 o) (ho : o + n ≤ kScr) (hn : 0 < n) :
+theorem in_cx {s : State} (h : DB L s₀ s) {a : Addr} {o n : Nat} (ha : a = cxP s₀ + BitVec.ofNat 64 o) (ho : o + n ≤ L.zl) (hn : 0 < n) :
     InRegions s.wr a n := by
   rw [ha, h.keep.2.2, hp.2.1]
-  exact ⟨_, by simp, Offset.contains_base _ ho (by simp only [kScr] at ho; omega)⟩
+  exact ⟨_, by simp, Offset.contains_base _ ho (by have := hp.2.2.2.2.2.2.2.2.2.2.2.2; omega)⟩
 
 theorem u_step {i : Nat} (hi : i < 8 * L.k) {s : State} (h : UI L s₀ i s) :
     WP isa (.block (uStep L.du)) s fun s' => UI L s₀ (i + 1) s' ∧ s'.gpr .r10 = s.gpr .r10 := by
@@ -319,16 +324,16 @@ theorem u_step {i : Nat} (hi : i < 8 * L.k) {s : State} (h : UI L s₀ i s) :
   have ec : s1.ea (at_ .rcx 0) = cxP s₀ + BitVec.ofNat 64 (64 * i) := by rw [ea_at, add_ofNat_zero, h1.gpr, h.rcx]
   have b1 := h.toBase.same h1 (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (zstore_ok (in_cx hp b1 ec (by simp only [kScr]; omega) (by decide))) fun s2 e2 => ?_
+  refine WP.mono (zstore_ok (in_cx hp b1 ec (by omega) (by decide))) fun s2 e2 => ?_
   rw [ec] at e2
   have g2 : s2.gpr = s.gpr := by rw [e2]; exact h1.gpr
   have z2 : ∀ r e, s2.zword r e = s1.zword r e := fun r e => by rw [e2]; rfl
   have m2 : s2.mem = s.mem.writeW (cxP s₀ + BitVec.ofNat 64 (64 * i)) (s1.zmm .xmm0) := by rw [e2, ← h1.mem]
-  have b2 : DB s₀ s2 := {
+  have b2 : DB L s₀ s2 := {
     keep := by rw [e2]; exact b1.keep
     frame := by
       rw [m2]
-      exact h.frame.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by simp only [kScr]; omega) (by omega))
+      exact h.frame.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega) (by omega))
     r9 := by rw [e2]; exact b1.r9
     q := fun e he => by rw [z2]; exact b1.q e he }
   have c2 : UC L.du s2 := by
@@ -432,7 +437,7 @@ theorem uC_get (L : Kem) (s : State) (hd : L.du < 12) (j : Nat) {e : Nat} (he : 
 abbrev uH (L : Kem) (s : State) (j : Nat) : Poly := VG.Spec.MlKem.ntt (VG.Proof.MlKem.KPke.dcU L.p (ctB L s) j)
 
 /-- After `j` transforms. -/
-structure TI (L : Kem) (s₀ : State) (j : Nat) (s : State) : Prop extends Base dcRegs [⟨cxP s₀, kScr⟩] s₀ s where
+structure TI (L : Kem) (s₀ : State) (j : Nat) (s : State) : Prop extends Base dcRegs [⟨cxP s₀, L.zl⟩] s₀ s where
   r8 : s.gpr .r8 = cxP s₀ + BitVec.ofNat 64 2048
   rdi : s.gpr .rdi = s₀.gpr .rdi
   rdx : s.gpr .rdx = s₀.gpr .rdx + BitVec.ofNat 64 (32 * L.du * L.k)
@@ -469,13 +474,13 @@ theorem t_step {j : Nat} (hj : j < L.k) {s : State} (h : TI L s₀ j s) :
   rw [WP.block_append_iff]
   refine WP.mono (nttG_ok (F := VG.Proof.MlKem.KPke.dcU L.p (ctB L s₀) j) h.r9 h.q ?_ ?_ fun i hi => ?_) fun s1 ⟨F, K⟩ => ?_
   · rw [h.rcx, h.keep.2.2, h.keep.2.1, hp.2.1]
-    exact (cov_one (R := ⟨cxP s₀, kScr⟩) (by simp) (Offset.contains_base _ (by simp only [kScr]; omega) (by omega)))
+    exact (cov_one (R := ⟨cxP s₀, L.zl⟩) (by simp) (Offset.contains_base _ (by omega) (by omega)))
   · rw [h.r11, h.keep.2.2, hp.2.1]
-    exact (cov_one (R := ⟨cxP s₀, kScr⟩) (by simp) (Offset.contains_base _ (by simp only [kScr]; omega) (by omega)))
+    exact (cov_one (R := ⟨cxP s₀, L.zl⟩) (by simp) (Offset.contains_base _ (by omega) (by omega)))
   · rw [h.rcx, show 512 * j = 2 * (256 * j) by omega, wordAt_off, uC_get L s₀ (by omega) j hi]
     exact h.words _ (by omega)
   rw [h.r11] at F K
-  have b1 := h.toBase.kept K ⟨_, List.mem_singleton_self _, Offset.sub_base _ (by simp only [kScr]; omega)⟩
+  have b1 := h.toBase.kept K ⟨_, List.mem_singleton_self _, Offset.sub_base _ (by omega)⟩
   refine WP.mono (add2_ok s1 .rcx .r11 (c := 512) (c' := 1024) (by decide) (by decide)) fun s3 ⟨s2, o2, o3⟩ => ⟨?_, by
     rw [o3.keep.gpr (by decide), o2.keep.gpr (by decide), K.gpr]⟩
   exact {
@@ -599,7 +604,7 @@ abbrev wH (L : Kem) (s : State) : Poly := dotK (dcS (skB L s)) (uH L s) L.k
 abbrev wP (L : Kem) (s : State) : Addr := cxP s + BitVec.ofNat 64 (2048 + 1024 * L.k)
 
 /-- After the product. -/
-structure WI (L : Kem) (s₀ s : State) : Prop extends Base dcRegs [⟨cxP s₀, kScr⟩] s₀ s where
+structure WI (L : Kem) (s₀ s : State) : Prop extends Base dcRegs [⟨cxP s₀, L.zl⟩] s₀ s where
   rdi : s.gpr .rdi = wP L s₀
   r10 : s.gpr .r10 = s₀.gpr .rdi
   r11 : s.gpr .r11 = s₀.gpr .rdx + BitVec.ofNat 64 (32 * L.du * L.k)
@@ -609,7 +614,7 @@ section
 variable {L : Kem} {s₀ : State} (hp : (kpkeDecK L).pre s₀) (W : PS L)
 include hp W
 
-theorem row12_ok {s : State} (h : Base dcRegs [⟨cxP s₀, kScr⟩] s₀ s) (hc : SC s) (hs : SumC s) (h8 : s.gpr .r8 = cxP s₀ + BitVec.ofNat 64 2048)
+theorem row12_ok {s : State} (h : Base dcRegs [⟨cxP s₀, L.zl⟩] s₀ s) (hc : SC s) (hs : SumC s) (h8 : s.gpr .r8 = cxP s₀ + BitVec.ofNat 64 2048)
     (hdi : s.gpr .rdi = wP L s₀) (hdx : s.gpr .rdx = s₀.gpr .rsi) (h10 : s.gpr .r10 = s₀.gpr .rdi)
     (h11 : s.gpr .r11 = s₀.gpr .rdx + BitVec.ofNat 64 (32 * L.du * L.k))
     (hf : ∀ j < L.k, Fac s.mem (cxP s₀ + BitVec.ofNat 64 (2048 + 1024 * j)) (uH L s₀ j)) :
@@ -617,15 +622,15 @@ theorem row12_ok {s : State} (h : Base dcRegs [⟨cxP s₀, kScr⟩] s₀ s) (hc
   obtain ⟨_, hct, hct', hk, hdu, _, hb⟩ := W.ct
   have h8' : ∀ j, s.gpr .r8 + BitVec.ofNat 64 (1024 * j) = cxP s₀ + BitVec.ofNat 64 (2048 + 1024 * j) := fun j => by
     rw [h8, BitVec.add_assoc, ← BitVec.ofNat_add]
-  have hsw : Region.Sub (pR (wP L s₀)) ⟨cxP s₀, kScr⟩ := Offset.sub_base _ (by simp only [kScr]; omega)
+  have hsw : Region.Sub (pR (wP L s₀)) ⟨cxP s₀, L.zl⟩ := Offset.sub_base _ (by omega)
   refine WP.mono (rowLoop_ok (ld := sLd) (f := dcS (skB L s₀)) (g := uH L s₀) (D := fun b => s₀.gpr .rsi + BitVec.ofNat 64 (48 * b))
     (by omega) (by omega) (dotK_acc _ _ _) (by rw [hdx, Nat.mul_zero, add_ofNat_zero]) hs (fun j hj => by rw [h8']; exact hf j hj)
     (fun j hj => by rw [h8', hdi]; exact Offset.disjoint _ (by omega) (by omega) (by omega)) ?_ ?_ (fun b hb u r j hj => ?_) fun b _ u hu => ?_)
     fun s1 r => ?_
   · rw [h8, h.keep.2.2, h.keep.2.1, hp.2.1]
-    exact (cov_one (R := ⟨cxP s₀, kScr⟩) (by simp) (Offset.contains_base _ (by simp only [kScr]; omega) (by omega)))
+    exact (cov_one (R := ⟨cxP s₀, L.zl⟩) (by simp) (Offset.contains_base _ (by omega) (by omega)))
   · rw [hdi, h.keep.2.2, hp.2.1]
-    exact (cov_one (R := ⟨cxP s₀, kScr⟩) (by simp) (Offset.contains_base _ (by simp only [kScr]; omega) (by omega)))
+    exact (cov_one (R := ⟨cxP s₀, L.zl⟩) (by simp) (Offset.contains_base _ (by omega) (by omega)))
   · refine sLd_ok (P := s₀.gpr .rsi) (n := 384 * L.k) hb (by omega) (by omega) (by omega) (hc.of r.vec) ?_ r.rdx ?_
     · refine sk_frame hp W (h.frame.trans (r.frame.sub fun r hr => ?_)) fun r hr => by rw [List.mem_singleton.mp hr]; exact fun _ h => h
       rw [List.mem_singleton.mp hr, hdi]; exact ⟨_, List.mem_singleton_self _, hsw⟩
@@ -917,12 +922,12 @@ section
 variable {L : Kem} {s₀ : State} (hp : (kpkeDecK L).pre s₀) (W : PS L)
 include hp W
 
-theorem m_step {σ : State} (hf : Frame [⟨cxP s₀, kScr⟩] s₀.mem σ.mem)
+theorem m_step {σ : State} (hf : Frame [⟨cxP s₀, L.zl⟩] s₀.mem σ.mem)
     (hw : ∀ i < 256, (wordAt σ.mem (wP L s₀) i).toNat = ((VG.Spec.MlKem.nttInv (wH L s₀))[i]!).val) {i : Nat} (hi : i < 8) {s : State}
     (h : MI L s₀ σ i s) : WP isa (.block (mStep L.dv)) s fun s' => MI L s₀ σ (i + 1) s' ∧ s'.gpr .rcx = s.gpr .rcx := by
   obtain ⟨hct0, hct, hct', hk, hdu, hdv, _⟩ := W.ct
   have hdk : 960 ≤ 32 * L.du * L.k ∧ 32 * L.du * L.k ≤ 1408 := by
-    rcases W with ⟨a, b, _⟩ | ⟨a, b, _⟩ <;> rw [a, b] <;> decide
+    rcases W.1 with ⟨a, b, _⟩ | ⟨a, b, _⟩ <;> rw [a, b] <;> decide
   have hq : 32 * L.du * L.k + 4 * L.dv * i + 4 * L.dv ≤ L.ctLen := by
     rcases hdv with e | e <;> rw [hct0, e] <;> omega
   have ea : s.ea { base := .r11, disp := (4 * L.dv : Int) - 64 } = s₀.gpr .rdx + BitVec.ofNat 64 (32 * L.du * L.k + 4 * L.dv * i + 4 * L.dv - 64) := by
@@ -936,7 +941,7 @@ theorem m_step {σ : State} (hf : Frame [⟨cxP s₀, kScr⟩] s₀.mem σ.mem)
   obtain ⟨hrd, hwr, dm1, dm2, dm3, _⟩ := id hp
   rw [bytesAt_frame h.frame (fun r hr => by rw [List.mem_singleton.mp hr]; exact dm2.symm) (by omega),
     ct_frame hp W hf fun r hr => by rw [List.mem_singleton.mp hr]; exact fun _ h => h] at hX
-  have hsw : Region.Sub (pR (wP L s₀)) ⟨cxP s₀, kScr⟩ := Offset.sub_base _ (by simp only [kScr]; omega)
+  have hsw : Region.Sub (pR (wP L s₀)) ⟨cxP s₀, L.zl⟩ := Offset.sub_base _ (by omega)
   rw [show mStep L.dv = (fld .xmm0 .xmm1 .xmm5 .xmm6 .xmm7 .xmm8 { base := .r11, disp := (4 * L.dv : Int) - 64 } ++
       ([pw .xmm0 .xmm0 .xmm9] : List Instr) ++ mBits ++ orAll) ++ (([.movqR .rax .xmm0, .store32 (at_ .r10 0) .rax] : List Instr) ++
         (([.alu .add .r11 (.imm (BitVec.ofNat 32 (4 * L.dv))), .alu .add .rdi (.imm 64)] : List Instr) ++
@@ -948,7 +953,7 @@ theorem m_step {σ : State} (hf : Frame [⟨cxP s₀, kScr⟩] s₀.mem σ.mem)
       wordAt_frame h.frame (fun r hr => by rw [List.mem_singleton.mp hr]; exact (dm3.sub_right hsw).symm) (by omega)]
     exact hw _ (by omega)
   · rw [h.rdi, h.keep.2.1, h.keep.2.2, hwr, BitVec.add_assoc, ← BitVec.ofNat_add]
-    exact ⟨⟨cxP s₀, kScr⟩, by simp, Offset.contains_base _ (by simp only [kScr]; omega) (by omega)⟩
+    exact ⟨⟨cxP s₀, L.zl⟩, by simp, Offset.contains_base _ (by omega) (by omega)⟩
   have hm : (⟨s₀.gpr .rdi, 32⟩ : Region).Contains (s₀.gpr .rdi + BitVec.ofNat 64 (4 * i)) 4 := Offset.contains_base _ (by omega) (by omega)
   rw [WP.block_append_iff]
   refine WP.mono (mSt_ok (by rw [h1.wr, h.keep.2.2, hwr, h1.gpr, h.r10]; exact ⟨_, List.mem_cons_self .., hm⟩)) fun s3 ⟨s2, o2, e3⟩ => ?_
@@ -1088,10 +1093,10 @@ theorem wp_dec : WP isa (decrypt L.k L.du L.dv) s₀ fun s' => gprPreserved s₀
   · rw [o10.keep.gpr (by decide), o9.keep.gpr (by decide), o8.keep.gpr (by decide), o7.val, u6.gpr]; exact h5.rdi
   · rw [o10.keep.gpr (by decide), o9.val, o8.keep.gpr (by decide), o7.keep.gpr (by decide), u6.gpr]; exact h5.rdx
   · rw [o10.mem, o9.mem, o8.mem, o7.mem, u6.mem]; exact h5.fac
-  have hsw : Region.Sub (pR (wP L s₀)) ⟨cxP s₀, kScr⟩ := Offset.sub_base _ (by simp only [kScr]; omega)
+  have hsw : Region.Sub (pR (wP L s₀)) ⟨cxP s₀, L.zl⟩ := Offset.sub_base _ (by omega)
   refine WP.seq (WP.mono (nttInvW_ok (F := wH L s₀) h11.r9 h11.q ?_ (by rw [h11.rdi]; exact h11.words)) fun s12 ⟨w12, K12⟩ => ?_)
   · rw [h11.rdi, h11.keep.2.2, hp.2.1]
-    exact (cov_one (R := ⟨cxP s₀, kScr⟩) (by simp) (Offset.contains_base _ (by simp only [kScr]; omega) (by omega)))
+    exact (cov_one (R := ⟨cxP s₀, L.zl⟩) (by simp) (Offset.contains_base _ (by omega) (by omega)))
   rw [h11.rdi] at w12 K12
   have b12 := h11.toBase.kept K12 ⟨_, List.mem_singleton_self _, hsw⟩
   refine WP.seq (WP.mono (mRows_ok hdv b12.r9 b12.q) fun s13 ⟨u13, c13⟩ => ?_)
@@ -1103,7 +1108,7 @@ theorem wp_dec : WP isa (decrypt L.k L.du L.dv) s₀ fun s' => gprPreserved s₀
     r10 := by rw [u13.gpr, K12.gpr, h11.r10, Nat.mul_zero, add_ofNat_zero]
     r11 := by rw [u13.gpr, K12.gpr, h11.r11, Nat.mul_zero, Nat.add_zero]
     done := fun _ h => absurd h (Nat.not_lt_zero _) }
-  have f13 : Frame [⟨cxP s₀, kScr⟩] s₀.mem s13.mem := by rw [u13.mem]; exact b12.frame
+  have f13 : Frame [⟨cxP s₀, L.zl⟩] s₀.mem s13.mem := by rw [u13.mem]; exact b12.frame
   refine WP.seq (WP.mono (rcxLoop_ok (by decide) (by decide) (MI L s₀ s13) (fun _ _ _ _ o h => h.rcx o)
     (fun i hi s h => m_step hp W f13 (by rw [u13.mem]; exact w12) hi h) h13) fun s14 h14 => ?_)
   refine WP.block_cons_iff.mpr ⟨_, rfl, WP.block_nil ⟨⟨fun r hr => h14.keep.gpr ?_, ?_⟩, ?_⟩⟩

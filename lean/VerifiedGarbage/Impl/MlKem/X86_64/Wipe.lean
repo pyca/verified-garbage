@@ -14,7 +14,8 @@ Each function of ML-KEM-768 and ML-KEM-1024 taking `scratch` calls its code
 implementation of `vg_mlkem_sample_ntt4` it calls), then the zeroize function
 `zname`, whose code is `zcode`, on the bytes of `scratch` that code may write
 (`callWipe`): all of it, but with 16-bit polynomials, with which ML-KEM-1024's
-writes only its first 37376 bytes.
+writes only its first 37376 bytes, and ML-KEM-768's encapsulation
+with the K-PKE functions of AVX-512 its first 21504.
 -/
 
 @[expose] public section
@@ -31,6 +32,11 @@ def wiped1024 (c : Callee4) : Nat := if c.s16.isSome then 37376 else 49152
 and decapsulation write with the implementation `c`. -/
 def wipedEnc1024 (c : Callee4) : Nat := if c.s16.isSome && c.batchH16.isSome then 37376 else 49152
 
+/-- The bytes of ML-KEM-768's `scratch` that encapsulation hashing the key
+writes with the implementation `c`. -/
+def wipedEnc768 (c : Callee4) : Nat :=
+  if c.s16.isSome && c.batchH16.isSome && decide (c.mul = .avx512) then 21504 else 32768
+
 /-- `vg_mlkem768_keygen`. -/
 def keyGenW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
   callWipe .rcx 32768 ("vg_mlkem768_keygen_body" ++ sfx) (keyGen c) zname zcode
@@ -41,7 +47,7 @@ def encapsHW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
 
 /-- `vg_mlkem768_encaps`. -/
 def encapsW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  callWipe .r8 32768 ("vg_mlkem768_encaps_body" ++ sfx) (encaps c) zname zcode
+  callWipe .r8 (wipedEnc768 c) ("vg_mlkem768_encaps_body" ++ sfx) (encaps c) zname zcode
 
 /-- `vg_mlkem768_decaps`. -/
 def decapsW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=

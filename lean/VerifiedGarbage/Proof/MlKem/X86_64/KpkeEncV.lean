@@ -1164,6 +1164,11 @@ theorem kpkeEnc_mid {L : Kem} {s₁ s₂ σ₁ σ₂ : State} (hp : (kpkeEncK L)
   · rw [e₁.kt.r15, e₂.kt.r15, hp.1]
   · rw [e₁.kt.rsp, e₂.kt.rsp, hp.2.2.2.2.2.2]
 
+/-- With AVX-512, whatever the size of the working space. -/
+theorem kpkeEnc768z_ct (z : Nat) :
+    ConstantTime isa (kpkeEncK (kem768.withZl z)).pre (kpkeEncK (kem768.withZl z)).pub (KMul.avx512.enc kem768) :=
+  VG.Taint.constantTime (A := taint) _ (kpkeEnc_agree (kem768.withZl z)) (by taint_decide)
+
 theorem kpkeEnc768_ct (M : KMul) :
     ConstantTime isa (kpkeEncK kem768).pre (kpkeEncK kem768).pub (M.enc kem768) := by
   cases M with
@@ -1179,7 +1184,7 @@ theorem kpkeEnc768_ct (M : KMul) :
         (fun _ _ h => h) fun s₁ s₂ ⟨_, σ₁, σ₂, ⟨_, _, hp⟩, e₁, e₂⟩ => kpkeEnc_mid hp e₁ e₂
     · exact RelCT.mono (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
         (fun x y h => X86_64.Taint.agree_ofRegs h) [] (by taint_decide)) (fun _ _ h => h) fun _ _ _ => trivial
-  | avx512 => exact VG.Taint.constantTime (A := taint) _ (kpkeEnc_agree kem768) (by taint_decide)
+  | avx512 => exact kpkeEnc768z_ct 20480
 
 /-- The compressions of `vg_mlkem768_kpke_encrypt`: `cm10` and `cm4`. -/
 theorem encCE768 : KpkeEnc.EncCE kem768 [10] [4] :=
@@ -1191,14 +1196,18 @@ theorem encCE768 : KpkeEnc.EncCE kem768 [10] [4] :=
 
 theorem kpkeEnc768_ctl : ctlOk (kpkeEnc kem768 .avx2 encryptMul16Y) = true ∧ ctlOk (KMul.avx512.enc kem768) = true := by lit_decide
 
+/-- With AVX-512, whatever the size of the working space, if it is long enough. -/
+theorem kpkeEnc768z_correct {z : Nat} (hz : 9216 ≤ z) (s : State) (hs : (kpkeEncK (kem768.withZl z)).pre s) :
+    ∃ t s', Exec isa (KMul.avx512.enc kem768) s t s' ∧ abiPreserved s s' ∧ (kpkeEncK (kem768.withZl z)).post s s' := by
+  obtain ⟨t, s', he, hg, hq⟩ := Z.wp_enc (KpkeEnc.ep hs) ⟨.inl ⟨rfl, rfl, rfl⟩, hz⟩
+  exact ⟨t, s', he, abiPreserved_of_ctl kpkeEnc768_ctl.2 he hg, hq⟩
+
 theorem kpkeEnc768_correct (M : KMul) (s : State) (hs : (kpkeEncK kem768).pre s) :
     ∃ t s', Exec isa (M.enc kem768) s t s' ∧ abiPreserved s s' ∧ (kpkeEncK kem768).post s s' := by
   cases M with
   | avx2 =>
     exact KpkeEnc.kpkeEnc_correct PrimsOk.avx2 encCE768 keWf768 (kpkeMul_correct (.inl rfl)) (by lit_decide) (by lit_decide) (by lit_decide)
       (by lit_decide) (by lit_decide) (by lit_decide) kpkeEnc768_ctl.1 s hs
-  | avx512 =>
-    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_enc (KpkeEnc.ep hs) (.inl ⟨rfl, rfl, rfl⟩)
-    exact ⟨t, s', he, abiPreserved_of_ctl kpkeEnc768_ctl.2 he hg, hq⟩
+  | avx512 => exact kpkeEnc768z_correct (z := 20480) (by decide) s hs
 
 end VG.Proof.MlKem.X86_64

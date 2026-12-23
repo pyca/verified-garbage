@@ -623,7 +623,7 @@ abbrev ecRegs : List Reg := [.rax, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11]
 abbrev e2P (L : Kem) (s : State) : Addr := s.gpr .rcx + BitVec.ofNat 64 (512 * (2 * L.k))
 
 /-- What `encrypt` writes before the ciphertext. -/
-abbrev eW (L : Kem) (s : State) : List Region := [⟨s.gpr .r9, kScrE⟩, ⟨e2P L s, 512⟩]
+abbrev eW (L : Kem) (s : State) : List Region := [⟨s.gpr .r9, L.zl⟩, ⟨e2P L s, 512⟩]
 
 /-- A coefficient of `μ`. -/
 abbrev muW (s : State) (n : Nat) : BitVec 16 := if (wordAt s.mem (s.gpr .r8) (n / 16)).getLsbD (n % 16) then 1665#16 else 0#16
@@ -657,9 +657,9 @@ theorem UM.r10 {L : Kem} {s₀ : State} {i : Nat} {v : BitVec 64} {s s' : State}
   done := by rw [o.mem]; exact h.done
 
 section
-open KpkeEnc (EP rW tB yHat prods)
+open KpkeEnc (EPz rW tB yHat prods)
 
-variable {L : Kem} {s₀ : State} (E : EP L s₀) (W : PS L)
+variable {L : Kem} {s₀ : State} (E : EPz L.zl L s₀) (W : PS L)
 include E W
 
 theorem mu_step {i : Nat} (hi : i < 8) {s : State} (h : UM L s₀ i s) :
@@ -789,7 +789,7 @@ theorem word_keep {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr
   hf.readW (r := ⟨p, 512⟩) (Offset.contains_base p (by omega) (by omega)) hd (by decide)
 
 section
-open KpkeEnc (EP tB yHat)
+open KpkeEnc (EPz tB yHat)
 open DecMul (cov_one)
 
 /-- What holds from `e₂ + μ` on. -/
@@ -798,7 +798,7 @@ structure EB (L : Kem) (s₀ s : State) : Prop extends Base ecRegs (eW L s₀) s
   e2 : ∀ n < 256, (wordAt s.mem (e2P L s₀) n).toNat ≤ 4993 ∧
     (wordAt s.mem (e2P L s₀) n).toNat % 3329 = ((VG.Spec.MlKem.add (KpkeEnc.rW s₀ (2 * L.k)) (muF s₀))[n]!).val
 
-variable {L : Kem} {s₀ : State} (E : EP L s₀) (W : PS L)
+variable {L : Kem} {s₀ : State} (E : EPz L.zl L s₀) (W : PS L)
 
 theorem EB.one {s s' : State} (h : EB L s₀ s) {r : Reg} {v : BitVec 64} (o : One r v s s') (hr : r ∈ ecRegs) (h9 : r ≠ .r9) (h8 : r ≠ .r8) : EB L s₀ s' where
   toBase := h.toBase.one o hr h9
@@ -905,12 +905,12 @@ omit W in
 theorem r_is {N : Nat} (hN : N < 2 * L.k + 1) : VG.Proof.MlKem.PolyIsW 16 s₀.mem (s₀.gpr .rcx + BitVec.ofNat 64 (512 * N)) (KpkeEnc.rW s₀ N) :=
   ⟨E.redR N hN, rfl⟩
 
-omit E W in
-theorem sub_s {o n : Nat} (h : o + n ≤ 9216) : Region.Sub ⟨s₀.gpr .r9 + BitVec.ofNat 64 o, n⟩ ⟨s₀.gpr .r9, kScrE⟩ :=
-  Offset.sub_base _ (by simp only [kScrE]; omega)
+omit E in
+theorem sub_s {o n : Nat} (h : o + n ≤ 9216) : Region.Sub ⟨s₀.gpr .r9 + BitVec.ofNat 64 o, n⟩ ⟨s₀.gpr .r9, L.zl⟩ :=
+  Offset.sub_base _ (by have hk := W.ct.2.2.2.1; omega)
 
 omit W in
-theorem e2_scr {N : Nat} (hN : N < 2 * L.k + 1) : Region.Disjoint ⟨s₀.gpr .rcx + BitVec.ofNat 64 (512 * N), 512⟩ ⟨s₀.gpr .r9, kScrE⟩ :=
+theorem e2_scr {N : Nat} (hN : N < 2 * L.k + 1) : Region.Disjoint ⟨s₀.gpr .rcx + BitVec.ofNat 64 (512 * N), 512⟩ ⟨s₀.gpr .r9, L.zl⟩ :=
   E.rS.sub_left (Offset.sub_base _ (by omega))
 
 /-- Polynomial `N` of `r`, unless it is `e₂`. -/
@@ -927,7 +927,7 @@ theorem r_word {m : Mem} (hf : Frame (eW L s₀) s₀.mem m) {N : Nat} (hN : N <
 omit W in
 /-- A block that writes to the working space. -/
 theorem EB.step {s s' : State} (h : EB L s₀ s) (b : Base ecRegs (eW L s₀) s₀ s') (g : s'.gpr .r8 = s.gpr .r8) {o : Addr}
-    (hf : Frame [pR o] s.mem s'.mem) (ho : Region.Sub (pR o) ⟨s₀.gpr .r9, kScrE⟩) : EB L s₀ s' where
+    (hf : Frame [pR o] s.mem s'.mem) (ho : Region.Sub (pR o) ⟨s₀.gpr .r9, L.zl⟩) : EB L s₀ s' where
   toBase := b
   r8 := by rw [g]; exact h.r8
   e2 := fun n hn => by
@@ -935,7 +935,7 @@ theorem EB.step {s s' : State} (h : EB L s₀ s) (b : Base ecRegs (eW L s₀) s�
     exact h.e2 n hn
 
 omit W in
-theorem EB.kept {s s' : State} (h : EB L s₀ s) {o : Addr} (K : Kept o s s') (ho : Region.Sub (pR o) ⟨s₀.gpr .r9, kScrE⟩) : EB L s₀ s' :=
+theorem EB.kept {s s' : State} (h : EB L s₀ s) {o : Addr} (K : Kept o s s') (ho : Region.Sub (pR o) ⟨s₀.gpr .r9, L.zl⟩) : EB L s₀ s' :=
   h.step E (h.toBase.kept K ⟨_, List.mem_cons_self .., ho⟩) (by rw [K.gpr]) K.frame ho
 
 theorem en_step {j : Nat} (hj : j < L.k) {s : State} (h : EN L s₀ j s) :
@@ -946,10 +946,10 @@ theorem en_step {j : Nat} (hj : j < L.k) {s : State} (h : EN L s₀ j s) :
   · rw [h.rcx, h.keep.2.2, h.keep.2.1, E.wr]
     exact cov_one (R := ⟨s₀.gpr .rcx, 512 * (2 * L.k + 1)⟩) (by simp) (Offset.contains_base _ (by omega) (by omega))
   · rw [h.r11, h.keep.2.2, E.wr]
-    exact cov_one (R := ⟨s₀.gpr .r9, kScrE⟩) (by simp) (Offset.contains_base _ (by simp only [kScrE]; omega) (by omega))
+    exact cov_one (R := ⟨s₀.gpr .r9, L.zl⟩) (by simp) (Offset.contains_base _ (by omega) (by omega))
   · rw [h.rcx]; exact Rep.of_can (r_word E W h.frame (by omega) hi)
   rw [h.r11] at F K
-  have b1 := h.toEB.kept E K (sub_s (by omega))
+  have b1 := h.toEB.kept E K (sub_s W (by omega))
   refine WP.mono (add2_ok s1 .rcx .r11 (c := 512) (c' := 1024) (by decide) (by decide)) fun s3 ⟨s2, o2, o3⟩ => ⟨?_, by
     rw [o3.keep.gpr (by decide), o2.keep.gpr (by decide), K.gpr]⟩
   exact {
@@ -975,10 +975,10 @@ theorem es_mem {i : Nat} (hi : i < L.k + 1) {s : State} (h : ES L s₀ i s) :
   have hk := W.ct.2.2.2.1
   rw [h.r8, h.rdi, h.keep.2.2, E.wr]
   refine ⟨h.fac, fun j hj => Offset.disjoint _ (by omega) (by omega) (by omega), Covers.right ?_, ?_⟩
-  · have := Offset.contains_base (s₀.gpr .r9) (n := 1024 * L.k) (d := 0) (k := kScrE) (by simp only [kScrE]; omega) (by omega)
+  · have := Offset.contains_base (s₀.gpr .r9) (n := 1024 * L.k) (d := 0) (k := L.zl) (by omega) (by omega)
     rw [add_ofNat_zero] at this
     exact cov_one (by simp) this
-  · exact cov_one (R := ⟨s₀.gpr .r9, kScrE⟩) (by simp) (Offset.contains_base _ (by simp only [kScrE]; omega) (by omega))
+  · exact cov_one (R := ⟨s₀.gpr .r9, L.zl⟩) (by simp) (Offset.contains_base _ (by omega) (by omega))
 
 /-- Sum `i`, from `rowLoop_ok` for it. -/
 theorem es_end {i : Nat} (hi : i < L.k + 1) {D : Nat → Addr} {s s1 : State} (h : ES L s₀ i s) (r : RInv s D (eS L s₀ i) 8 s1) {s2 : State}
@@ -987,7 +987,7 @@ theorem es_end {i : Nat} (hi : i < L.k + 1) {D : Nat → Addr} {s s1 : State} (h
   have hf := r.frame
   have hd := r.done
   rw [h.rdi] at hf hd
-  have hs : Region.Sub (pR (wQ L s₀ i)) ⟨s₀.gpr .r9, kScrE⟩ := sub_s (by omega)
+  have hs : Region.Sub (pR (wQ L s₀ i)) ⟨s₀.gpr .r9, L.zl⟩ := sub_s W (by omega)
   have b1 : EB L s₀ s1 := h.toEB.step E {
     keep := (h.keep.trans r.keep).mono (by decide)
     frame := h.frame.trans (hf.sub fun r hr => by rw [List.mem_singleton.mp hr]; exact ⟨_, List.mem_cons_self .., hs⟩)
@@ -1044,7 +1044,7 @@ theorem eRow12_ok {s : State} (h : ES L s₀ 0 s) (hc : SC s) (hdx : s.gpr .rdx 
     rw [eL_t hj]
     refine sLd_ok (P := s₀.gpr .rdx) (n := 384 * L.k) hb (by omega) (by omega) (by omega) (hc.of r.vec) ?_ r.rdx ?_
     · refine t_is E W (h.frame.trans (r.frame.sub fun r hr => ?_))
-      rw [List.mem_singleton.mp hr, h.rdi]; exact ⟨_, List.mem_cons_self .., sub_s (by omega)⟩
+      rw [List.mem_singleton.mp hr, h.rdi]; exact ⟨_, List.mem_cons_self .., sub_s W (by omega)⟩
     · rw [r.keep.2.1, h.keep.2.1, E.rd]
       have := Offset.contains_base (s₀.gpr .rdx) (n := 384 * L.k) (d := 0) (k := 384 * L.k) (by omega) (by omega)
       rw [add_ofNat_zero] at this
@@ -1070,7 +1070,7 @@ theorem er_step {i : Nat} (hi : i < L.k) {s : State} (h : ER L s₀ i s) :
   · change LdOk _ ((eL L s₀ (i + 1))[j]!) b u
     have hsi : u.gpr .rsi = s₀.gpr .rsi + BitVec.ofNat 64 (512 * i) := (r.keep.gpr (by decide)).trans h.rsi
     have hf := h.frame.trans (r.frame.sub (rs' := eW L s₀) fun r hr => by
-      rw [List.mem_singleton.mp hr, h.rdi]; exact ⟨_, List.mem_cons_self .., sub_s (by omega)⟩)
+      rw [List.mem_singleton.mp hr, h.rdi]; exact ⟨_, List.mem_cons_self .., sub_s W (by omega)⟩)
     rw [hL j hj]
     refine ld16_ok hb r.rax (by rw [hsi, EncMulY.a16_addr]) ?_ fun e he => VG.Proof.MlKem.polyIsW_toNat (a_is E hf (hkk j hj)) he
     rw [r.keep.2.1, h.keep.2.1, E.rd]
@@ -1090,13 +1090,13 @@ theorem ev_step {i : Nat} (hi : i < L.k + 1) {s : State} (h : EV L s₀ i s) :
   have hk := W.ct.2.2.2.1
   refine WP.seq (WP.mono (nttInvW_ok (F := eS L s₀ i) h.r9 h.q ?_ (by rw [h.rdi]; exact h.rest i (Nat.le_refl _) hi)) fun s1 ⟨F, K⟩ => ?_)
   · rw [h.rdi, h.keep.2.2, E.wr]
-    exact cov_one (R := ⟨s₀.gpr .r9, kScrE⟩) (by simp) (Offset.contains_base _ (by simp only [kScrE]; omega) (by omega))
+    exact cov_one (R := ⟨s₀.gpr .r9, L.zl⟩) (by simp) (Offset.contains_base _ (by omega) (by omega))
   rw [h.rdi] at F K
   refine WP.mono (add_ok s1 .rdi (c := 1024) (by decide)) fun s2 o => ⟨?_, by rw [o.keep.gpr (by decide), K.gpr]⟩
   have hd : ∀ i' < L.k + 1, i' ≠ i → ∀ r ∈ [pR (wQ L s₀ i)], (pR (wQ L s₀ i')).Disjoint r :=
     fun i' hi' e r hr => by rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (by omega) (by omega) (by omega)
   exact {
-    toEB := (h.toEB.kept E K (sub_s (by omega))).one o (by decide) (by decide) (by decide)
+    toEB := (h.toEB.kept E K (sub_s W (by omega))).one o (by decide) (by decide) (by decide)
     rdi := by rw [o.val, K.gpr, h.rdi]; exact ptr_step ..
     r11 := by rw [o.keep.gpr (by decide), K.gpr]; exact h.r11
     rdx := by rw [o.keep.gpr (by decide), K.gpr]; exact h.rdx
@@ -1134,7 +1134,7 @@ structure EP' (L : Kem) (s₀ σ : State) (i : Nat) (s : State) : Prop where
   done : ∀ i' < i, bytesAt s.mem (s₀.gpr .rdi + BitVec.ofNat 64 (32 * L.du * i')) (32 * L.du) = Spec.MlKem.compressEncode L.du (eU L s₀ i')
 
 section
-open KpkeEnc (EP tB yHat)
+open KpkeEnc (EPz tB yHat)
 open DecMul (cov_one)
 
 variable {L : Kem} {s₀ : State}
@@ -1148,7 +1148,7 @@ theorem EP'.r10 {σ : State} {i : Nat} {v : BitVec 64} {s s' : State} (o : One .
   frame := by rw [o.mem]; exact h.frame
   done := by rw [o.mem]; exact h.done
 
-variable (E : EP L s₀) (W : PS L)
+variable (E : EPz L.zl L s₀) (W : PS L)
 include E W
 
 omit E W in
@@ -1162,9 +1162,9 @@ theorem pe_ok {i N : Nat} (hi : i < L.k + 1) (hN : N < 2 * L.k + 1) :
     Region.Disjoint ⟨wQ L s₀ i, 512⟩ ⟨s₀.gpr .rdi, L.ctLen⟩ ∧
     Region.Disjoint ⟨s₀.gpr .rcx + BitVec.ofNat 64 (512 * N), 512⟩ ⟨s₀.gpr .rdi, L.ctLen⟩ := by
   have hk := W.ct.2.2.2.1
-  refine ⟨?_, ?_, (E.cS.sub_right (sub_s (by omega))).symm, (E.cR.sub_right (Offset.sub_base _ (by omega))).symm⟩
+  refine ⟨?_, ?_, (E.cS.sub_right (sub_s W (by omega))).symm, (E.cR.sub_right (Offset.sub_base _ (by omega))).symm⟩
   · rw [E.wr]
-    exact cov_one (R := ⟨s₀.gpr .r9, kScrE⟩) (by simp) (Offset.contains_base _ (by simp only [kScrE]; omega) (by omega))
+    exact cov_one (R := ⟨s₀.gpr .r9, L.zl⟩) (by simp) (Offset.contains_base _ (by omega) (by omega))
   · rw [E.wr]
     exact cov_one (R := ⟨s₀.gpr .rcx, 512 * (2 * L.k + 1)⟩) (by simp) (Offset.contains_base _ (by omega) (by omega))
 

@@ -303,7 +303,7 @@ variable {K : Kem16} (W : Kg16Wf K) (WM : KgMWf K (restWs K)) {σ : State} (hp :
 include W WM hp
 
 /-- The noise, the keys and `keepMat`. -/
-theorem restM_ok (hK : KpkeOk K.L) (v : Sample4Impl) {s : State} (h : KR0 K σ s)
+theorem restM_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {s : State} (h : KR0 K σ s)
     (ho : allOk K.L.k (rhoK K.L σ) (K.L.k * K.L.k)) :
     WP isa (.seq (kgRest K v.callee) (keepMat K)) s (KEndM K.L σ) := by
   unfold kgRest noise
@@ -313,21 +313,21 @@ theorem restM_ok (hK : KpkeOk K.L) (v : Sample4Impl) {s : State} (h : KR0 K σ s
   exact WP.mono (tail_okP W hp hK v.keccak v.hkeccak h₁) fun s₂ ⟨hf, hP⟩ =>
     keepMat_ok W WM hp hf ho fun e he => (h₁.kc.lay W hp).keepPoly16 hP.b (WM.tm e he) (h₁.mat e he)
 
-theorem bodyM_ok (hK : KpkeOk K.L) (v : Sample4Impl) {s : State} (h : KB16 K (K.L.k * K.L.k) σ s) :
+theorem bodyM_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {s : State} (h : KB16 K (K.L.k * K.L.k) σ s) :
     WP isa (ifOk (.seq (kgRest K v.callee) (keepMat K))) s (KEndM K.L σ) := by
   refine ifOk_ok (fun s₁ hP hne => ?_) fun s₁ hP he => ?_
   · have ho := r15_ne h.m.r15 hne
-    exact restM_ok W WM hp hK v (KR0.start (h.flag W hp (Nat.le_refl _) hP) ho) ho
+    exact restM_ok W WM hp v hK (KR0.start (h.flag W hp (Nat.le_refl _) hP) ho) ho
   · have h' := h.flag W hp (Nat.le_refl _) hP
     exact KEndM.of_fail h'.a.kc h'.m.r15 (r15_eq h.m.r15 he)
 
 end
 
-theorem bodyM_tr {K : Kem16} (W : Kg16Wf K) (WM : KgMWf K (restWs K)) (hK : KpkeOk K.L) (v : Sample4Impl) :
+theorem bodyM_tr {K : Kem16} (W : Kg16Wf K) (WM : KgMWf K (restWs K)) (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) :
     RelCT isa (R K.L (KB16 K (K.L.k * K.L.k))) (ifOk (.seq (kgRest K v.callee) (keepMat K))) (R K.L (KEndM K.L)) :=
-  relInv (fun _ _ hp hs => bodyM_ok W WM hp hK v hs)
+  relInv (fun _ _ hp hs => bodyM_ok W WM hp v hK hs)
     (ifOk_tr (fun x y ⟨_, _, _, _, pub, h₁, h₂⟩ => by rw [r15_pub pub h₁ h₂])
-      (RelCT.mono (RelCT.seq (rest_tr W hK v) (keepMat_tr W WM fun h => h.1.kc))
+      (RelCT.mono (RelCT.seq (rest_tr W v hK) (keepMat_tr W WM fun h => h.1.kc))
         (fun x y ⟨x₀, y₀, ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩, hx, hy, hne⟩ => by
           have o₁ := r15_ne h₁.m.r15 hne
           have o₂ : allOk K.L.k (rhoK K.L σ₂) (K.L.k * K.L.k) := by rw [← rho_pub pub]; exact o₁
@@ -339,20 +339,20 @@ theorem bodyM_tr {K : Kem16} (W : Kg16Wf K) (WM : KgMWf K (restWs K)) (hK : Kpke
 end KeyGen16
 
 open KeyGen KeyGenM KeyGen16 in
-theorem kemKeyGen16M_correct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (W : Kg16Wf K)
+theorem kemKeyGen16M_correct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (W : Kg16Wf K)
     (WM : KgMWf K (restWs K)) {n : String} {c : Prog isa} (hs : v.callee.s16 = some (n, c))
     (hctl : ctlOk (kemKeyGen16M K v.callee (n, c)) = true) (σ : State) (hp : (keyGenKM K.L).pre σ) :
     ∃ t s', Exec isa (kemKeyGen16M K v.callee (n, c)) σ t s' ∧ abiPreserved σ s' ∧ (keyGenKM K.L).post σ s' := by
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok W hp) fun s₁ ⟨h₁, h15⟩ =>
     WP.seq (WP.mono (gRho_ok v.keccak v.hkeccak W hp h₁ h15) fun s₂ ⟨h₂, h15'⟩ =>
       WP.seq (WP.mono (samples_ok W hp v.callee.s8 (v.s16 n c hs) (KB16.zero h₂ h15')) fun s₃ h₃ =>
-        WP.seq (WP.mono (bodyM_ok W WM hp hK v h₃) fun s₄ h₄ =>
+        WP.seq (WP.mono (bodyM_ok W WM hp v hK h₃) fun s₄ h₄ =>
           WP.mono (topEpi_ok h₄.top (h₄.hin W hp)) fun s₅ ⟨hr, hg, hm⟩ =>
             (⟨hg, post_ofM W h₄ hr hm⟩ : gprPreserved σ s₅ ∧ (keyGenKM K.L).post σ s₅)))))
   exact ⟨t, s', he, abiPreserved_of_ctl hctl he hF.1, hF.2⟩
 
 open KeyGen KeyGenM KeyGen16 in
-theorem kemKeyGen16M_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (W : Kg16Wf K)
+theorem kemKeyGen16M_ct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (W : Kg16Wf K)
     (WM : KgMWf K (restWs K)) {n : String} {c : Prog isa} (hs : v.callee.s16 = some (n, c)) :
     ConstantTime isa (keyGenKM K.L).pre (keyGenKM K.L).pub (kemKeyGen16M K v.callee (n, c)) := by
   refine relStart (Q := fun _ _ => True) ?_
@@ -364,6 +364,6 @@ theorem kemKeyGen16M_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (W : Kg1
   refine RelCT.seq (RelCT.mono (samples_tr W v.callee.s8 (v.s16 n c hs))
     (fun x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩ => ⟨σ₁, σ₂, p₁, p₂, pub, KB16.zero h₁.1 h₁.2, KB16.zero h₂.1 h₂.2⟩)
     fun _ _ h => h) ?_
-  exact RelCT.seq (bodyM_tr W WM hK v) (RelCT.mono epi_trM (fun _ _ h => h) fun _ _ _ => trivial)
+  exact RelCT.seq (bodyM_tr W WM v hK) (RelCT.mono epi_trM (fun _ _ h => h) fun _ _ _ => trivial)
 
 end VG.Proof.MlKem.X86_64

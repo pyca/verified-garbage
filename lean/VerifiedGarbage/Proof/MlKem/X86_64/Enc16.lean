@@ -76,7 +76,7 @@ structure ERT16 (C : Ctx rbs wbs) (E : Ptr) (ek m r : List Byte) (s : State) : P
 
 /-- What `vg_mlkem*_kpke_encrypt` writes. -/
 abbrev keW (Cp : Ptr) : List (Ptr × Nat) :=
-  [(Cp, K.L.ctLen), (sc K.oR, 512 * (2 * K.L.k + 1)), (sc K.oZ, kScrE)]
+  [(Cp, K.L.ctLen), (sc K.oR, 512 * (2 * K.L.k + 1)), (sc K.oZ, K.L.zl)]
 
 /-- The call of `vg_mlkem*_kpke_encrypt`, in the layout, keeping the context. -/
 def tailChk (bs wbs : List (Reg × Nat)) (chk : List (Ptr × Nat) → Bool) (E Cp : Ptr) : Bool :=
@@ -144,7 +144,7 @@ theorem EAT16.redR {C : Ctx rbs wbs} {E Ap : Ptr} {a : Nat → Nat → Poly} {ek
   rw [KeyGen16.sc_w16]; exact (h.rr N hN).1
 
 /-- The ciphertext with the matrix `a` from `Ap`, to `Cp`. -/
-theorem tail_okA (hK : KpkeOk K.L) {C : Ctx rbs wbs} {M : KMul} {E Cp Ap : Ptr} (hE : NA E) (hAp : NA Ap)
+theorem tail_okA {M : KMul} (hK : KpkeOk K.L M) {C : Ctx rbs wbs} {E Cp Ap : Ptr} (hE : NA E) (hAp : NA Ap)
     (hCp : Cp.1 ∈ calleeSaved)
     (hc : tailChkA K (rbs ++ wbs) wbs C.chk E Cp Ap = true) {a : Nat → Nat → Poly} {ek m r : List Byte} {s : State}
     (h : EAT16 K C E Ap a ek m r s) :
@@ -172,7 +172,7 @@ theorem ERT16.toA {C : Ctx rbs wbs} {E : Ptr} {ek m r : List Byte} {s : State} (
   ⟨h.i, h.r15, h.mat, h.rr⟩
 
 /-- The ciphertext, to `Cp`. -/
-theorem tail_okT (hK : KpkeOk K.L) {C : Ctx rbs wbs} {M : KMul} {E Cp : Ptr} (hE : NA E)
+theorem tail_okT {M : KMul} (hK : KpkeOk K.L M) {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E)
     (hCp : Cp.1 ∈ calleeSaved)
     (hc : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true) {ek m r : List Byte} {s : State}
     (h : ERT16 K C E ek m r s) :
@@ -181,7 +181,7 @@ theorem tail_okT (hK : KpkeOk K.L) {C : Ctx rbs wbs} {M : KMul} {E Cp : Ptr} (hE
       bytesAt s'.mem (pa s' Cp) K.L.ctLen = KPke.ct K.L.p (aHat (rhoE K.L ek)) ek m r :=
   tail_okA hK hE rbx_na hCp hc h.toA
 
-theorem tail_ok (hK : KpkeOk K.L) {C : Ctx rbs wbs} {M : KMul} {E Cp : Ptr} (hE : NA E)
+theorem tail_ok {M : KMul} (hK : KpkeOk K.L M) {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E)
     (hCp : Cp.1 ∈ calleeSaved)
     (hc : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true) {ek m r : List Byte} {s : State}
     (h : ER16 K C E ek m r (2 * K.L.k + 1) s) :
@@ -209,7 +209,7 @@ abbrev ERT16ρ (K : Kem16) (C : Ctx rbs wbs) (E : Ptr) (ρ : List Byte) (s : Sta
 abbrev ER16ρ (K : Kem16) (C : Ctx rbs wbs) (E : Ptr) (ρ : List Byte) (n : Nat) (s : State) : Prop :=
   ∃ ek m r, rhoE K.L ek = ρ ∧ ER16 K C E ek m r n s
 
-theorem tail_trT (hK : KpkeOk K.L) {C : Ctx rbs wbs} {M : KMul} {E Cp : Ptr} (hE : NA E)
+theorem tail_trT {M : KMul} (hK : KpkeOk K.L M) {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E)
     (hCp : Cp.1 ∈ calleeSaved)
     (hc : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true) {ρ : List Byte} :
     RelCT isa (fun x y => LRel rbs wbs x y ∧ ERT16ρ K C E ρ x ∧ ERT16ρ K C E ρ y)
@@ -223,7 +223,7 @@ theorem tail_trT (hK : KpkeOk K.L) {C : Ctx rbs wbs} {M : KMul} {E Cp : Ptr} (hE
   exact WP.mono (tail_okT hK hE hCp hc hx) fun x' ⟨hP, ho, h15, hct⟩ =>
     ⟨⟨_, hP⟩, ek, m, r, eρ, ho, by rw [h15, ifp hx.ok], fun _ => hct⟩
 
-theorem tail_tr (hK : KpkeOk K.L) {C : Ctx rbs wbs} {M : KMul} {E Cp : Ptr} (hE : NA E)
+theorem tail_tr {M : KMul} (hK : KpkeOk K.L M) {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E)
     (hCp : Cp.1 ∈ calleeSaved)
     (hc : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true) {ρ : List Byte} :
     RelCT isa (fun x y => LRel rbs wbs x y ∧ ER16ρ K C E ρ (2 * K.L.k + 1) x ∧ ER16ρ K C E ρ (2 * K.L.k + 1) y)
@@ -462,7 +462,7 @@ structure EOutA (K : Kem16) (C : Ctx rbs wbs) (Cp : Ptr) (a : Nat → Nat → Po
   r15 : s.gpr .r15 = 1
   ct : bytesAt s.mem (pa s Cp) K.L.ctLen = KPke.ct K.L.p a ek m r
 
-theorem rest_okA (hK : KpkeOk K.L) (v : Sample4Impl) {C : Ctx rbs wbs} {E Cp Ap : Ptr} (hE : NA E) (hAp : NA Ap)
+theorem rest_okA (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {C : Ctx rbs wbs} {E Cp Ap : Ptr} (hE : NA E) (hAp : NA Ap)
     (hCp : Cp.1 ∈ calleeSaved) (hk : K.L.k ≤ 4) (hc : RestChks K (rbs ++ wbs) wbs C.chk E Ap)
     (ht : tailChkA K (rbs ++ wbs) wbs C.chk E Cp Ap = true) {a : Nat → Nat → Poly} {ek m r : List Byte} {s : State}
     (h : EA0 K C E Ap a ek m r s) :
@@ -475,14 +475,14 @@ theorem rest_okA (hK : KpkeOk K.L) (v : Sample4Impl) {C : Ctx rbs wbs} {E Cp Ap 
   rw [Nat.zero_add] at h₁
   exact WP.mono (tail_okA hK hE hAp hCp ht h₁.toT) fun _ ⟨_, ho, h15, hct⟩ => ⟨ho, h15, hct⟩
 
-theorem rest_ok (hK : KpkeOk K.L) (v : Sample4Impl) {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E)
+theorem rest_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E)
     (hCp : Cp.1 ∈ calleeSaved) (hk : K.L.k ≤ 4) (hc : EncChks K (rbs ++ wbs) wbs C.chk E)
     (ht : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true) {ek m r : List Byte} {s : State} (h : ER0 K C E ek m r s) :
     WP isa (encRest K v.callee E Cp) s (EOut16 K C Cp ek m r) :=
-  WP.mono (rest_okA hK v hE rbx_na hCp hk hc.rest ht h.toA) fun _ h' =>
+  WP.mono (rest_okA v hK hE rbx_na hCp hk hc.rest ht h.toA) fun _ h' =>
     ⟨h'.out, by rw [h'.r15, ifp h.ok], fun _ => h'.ct⟩
 
-theorem encrypt_ok (hK : KpkeOk K.L) (v : Sample4Impl) {n : String} {c : Prog isa} (hs : v.callee.s16 = some (n, c))
+theorem encrypt_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {n : String} {c : Prog isa} (hs : v.callee.s16 = some (n, c))
     {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E) (hCp : Cp.1 ∈ calleeSaved) (hk : K.L.k ≤ 4)
     (hc : EncChks K (rbs ++ wbs) wbs C.chk E) (ht : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true)
     {ek m r : List Byte} {s : State} (h : EIn K.L C E ek m r s) (h15 : s.gpr .r15 = 1) :
@@ -490,7 +490,7 @@ theorem encrypt_ok (hK : KpkeOk K.L) (v : Sample4Impl) {n : String} {c : Prog is
   unfold Top16.encrypt
   refine WP.seq (WP.mono (mat_ok v.callee.s8 (v.s16 n c hs) hk hc h h15) fun s₁ h₁ => ?_)
   refine ifOk_ok (fun s₂ hP hne => ?_) fun s₂ hP he => ?_
-  · exact rest_ok hK v hE hCp hk hc ht (ER0.start (h₁.flag hP hc) (KeyGen.r15_ne h₁.m.r15 hne))
+  · exact rest_ok v hK hE hCp hk hc ht (ER0.start (h₁.flag hP hc) (KeyGen.r15_ne h₁.m.r15 hne))
   · have h₂ := h₁.flag hP hc
     exact ⟨h₂.i.out, h₂.m.r15, fun ho => absurd ho (KeyGen.r15_eq h₁.m.r15 he)⟩
 
@@ -589,7 +589,7 @@ theorem y_tr {A : Arith} (hA : ArithOk A) {C : Ctx rbs wbs} {E : Ptr} (hc : EncC
   RelCT.stepL C.bs (RelCT.mono (cbd2_16At_trL hA rbx_na (hc.y N hN)) (fun _ _ h => h.1) fun _ _ h => h)
     fun _ ⟨ek, m, r, eρ, hx⟩ => WP.mono (y_ok hA hc hN hx) fun _ h => ⟨⟨_, h.1.b⟩, ek, m, r, eρ, h.2⟩
 
-theorem rest_tr (hK : KpkeOk K.L) (v : Sample4Impl) {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E)
+theorem rest_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E)
     (hCp : Cp.1 ∈ calleeSaved) (hk : K.L.k ≤ 4) (hc : EncChks K (rbs ++ wbs) wbs C.chk E)
     (ht : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true) {ρ : List Byte} :
     RelCT isa (fun x y => LRel rbs wbs x y ∧ ER0ρ K C E ρ x ∧ ER0ρ K C E ρ y) (encRest K v.callee E Cp)
@@ -622,7 +622,7 @@ theorem y_trA {A : Arith} (hA : ArithOk A) {C : Ctx rbs wbs} {E Ap : Ptr} (hc : 
     fun _ ⟨a, ek, m, r, hx⟩ => WP.mono (y_okA hA hc hN hx) fun _ h => ⟨⟨_, h.1.b⟩, a, ek, m, r, h.2⟩
 
 /-- K-PKE.Encrypt after `Â`, with `Â` at `Ap`, leaks only the pointers. -/
-theorem rest_trA (hK : KpkeOk K.L) (v : Sample4Impl) {C : Ctx rbs wbs} {E Cp Ap : Ptr} (hE : NA E) (hAp : NA Ap)
+theorem rest_trA (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {C : Ctx rbs wbs} {E Cp Ap : Ptr} (hE : NA E) (hAp : NA Ap)
     (hk : K.L.k ≤ 4) (hc : RestChks K (rbs ++ wbs) wbs C.chk E Ap)
     (ht : tailChkA K (rbs ++ wbs) wbs C.chk E Cp Ap = true) :
     RelCT isa (fun x y => LRel rbs wbs x y ∧ EA0x K C E Ap x ∧ EA0x K C E Ap y) (encRestA K v.callee E Cp Ap)
@@ -641,7 +641,7 @@ theorem rest_trA (hK : KpkeOk K.L) (v : Sample4Impl) {C : Ctx rbs wbs} {E Cp Ap 
   have t₂ := EA16.toT h₂
   exact ⟨hl, ⟨t₁.redA, t₁.redR⟩, ⟨t₂.redA, t₂.redR⟩⟩
 
-theorem encrypt_tr (hK : KpkeOk K.L) (v : Sample4Impl) {n : String} {c : Prog isa} (hs : v.callee.s16 = some (n, c))
+theorem encrypt_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {n : String} {c : Prog isa} (hs : v.callee.s16 = some (n, c))
     {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E) (hCp : Cp.1 ∈ calleeSaved) (hk : K.L.k ≤ 4)
     (hc : EncChks K (rbs ++ wbs) wbs C.chk E) (htl : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true)
     (hij : ∀ e < K.L.k * K.L.k, (taint.check (X86_64.Taint.ofRegs [.rbx])
@@ -654,7 +654,7 @@ theorem encrypt_tr (hK : KpkeOk K.L) (v : Sample4Impl) {n : String} {c : Prog is
   unfold Top16.encrypt
   refine RelCT.seq (mat_tr v.callee.s8 (v.s16 n c hs) hk hc hij ht) (ifOk_tr
     (fun x y ⟨_, ⟨_, _, _, e₁, h₁⟩, ⟨_, _, _, e₂, h₂⟩⟩ => by rw [h₁.m.r15, h₂.m.r15, e₁, e₂])
-    (RelCT.mono (rest_tr hK v hE hCp hk hc htl) ?_ fun _ _ h => h) ?_)
+    (RelCT.mono (rest_tr v hK hE hCp hk hc htl) ?_ fun _ _ h => h) ?_)
   · rintro x y ⟨x₀, y₀, ⟨hl, ⟨ek₁, m₁, r₁, e₁, h₁⟩, ⟨ek₂, m₂, r₂, e₂, h₂⟩⟩, hx, hy, hne⟩
     have o₁ := KeyGen.r15_ne h₁.m.r15 hne
     have o₂ : allOk K.L.k (rhoE K.L ek₂) (K.L.k * K.L.k) := by rw [e₂, ← e₁]; exact o₁

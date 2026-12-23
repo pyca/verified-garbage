@@ -48,11 +48,23 @@ theorem kdWf768 : KpkeDec.KdWf kem768 := ⟨.inl rfl, by decide, by decide, by d
 
 theorem kdCalls768 : KemCalls kem768 compressWidths compressWidths := ⟨Codecs.ceI, Codecs.ddI, by decide, by decide⟩
 
+/-- With AVX-512, whatever the size of the working space. -/
+theorem kpkeDec768z_ct (z : Nat) :
+    ConstantTime isa (kpkeDecK (kem768.withZl z)).pre (kpkeDecK (kem768.withZl z)).pub (KMul.avx512.dec kem768) :=
+  VG.Taint.constantTime (A := taint) _ (kpkeDec_agree (kem768.withZl z)) (by taint_decide)
+
 theorem kpkeDec768_ct (M : KMul) : ConstantTime isa (kpkeDecK kem768).pre (kpkeDecK kem768).pub (M.dec kem768) := by
-  cases M
-  all_goals exact VG.Taint.constantTime (A := taint) _ (kpkeDec_agree kem768) (by taint_decide)
+  cases M with
+  | avx2 => exact VG.Taint.constantTime (A := taint) _ (kpkeDec_agree kem768) (by taint_decide)
+  | avx512 => exact kpkeDec768z_ct 20480
 
 theorem kpkeDec768_ctl : ctlOk (kpkeDec kem768 .avx2 dmInnerY) = true ∧ ctlOk (KMul.avx512.dec kem768) = true := by lit_decide
+
+/-- With AVX-512, whatever the size of the working space, if it is long enough. -/
+theorem kpkeDec768z_correct {z : Nat} (hz : 9216 ≤ z) (s : State) (hs : (kpkeDecK (kem768.withZl z)).pre s) :
+    ∃ t s', Exec isa (KMul.avx512.dec kem768) s t s' ∧ abiPreserved s s' ∧ (kpkeDecK (kem768.withZl z)).post s s' := by
+  obtain ⟨t, s', he, hg, hq⟩ := Z.wp_dec hs ⟨.inl ⟨rfl, rfl, rfl⟩, hz⟩
+  exact ⟨t, s', he, abiPreserved_of_ctl kpkeDec768_ctl.2 he hg, hq⟩
 
 theorem kpkeDec768_correct (M : KMul) (s : State) (hs : (kpkeDecK kem768).pre s) :
     ∃ t s', Exec isa (M.dec kem768) s t s' ∧ abiPreserved s s' ∧ (kpkeDecK kem768).post s s' := by
@@ -60,8 +72,6 @@ theorem kpkeDec768_correct (M : KMul) (s : State) (hs : (kpkeDecK kem768).pre s)
   | avx2 =>
     exact KpkeDec.kpkeDec_correct PrimsOk.avx2 kdCalls768 kdWf768 dmOkY (by lit_decide) (by lit_decide) (by lit_decide)
       (by lit_decide) kpkeDec768_ctl.1 s hs
-  | avx512 =>
-    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_dec hs (.inl ⟨rfl, rfl, rfl⟩)
-    exact ⟨t, s', he, abiPreserved_of_ctl kpkeDec768_ctl.2 he hg, hq⟩
+  | avx512 => exact kpkeDec768z_correct (z := 20480) (by decide) s hs
 
 end VG.Proof.MlKem.X86_64

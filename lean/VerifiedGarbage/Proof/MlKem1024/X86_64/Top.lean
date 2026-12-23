@@ -78,7 +78,7 @@ theorem kpkeDec1024_correct (M : KMul) (s : State) (hs : (kpkeDecK kem1024).pre 
     exact KpkeDec.kpkeDec_correct PrimsOk.avx2 calls1024 kdWf1024 dmOkY (by lit_decide) (by lit_decide) (by lit_decide)
       (by lit_decide) kpkeDec1024_ctl.1 s hs
   | avx512 =>
-    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_dec hs (.inr ⟨rfl, rfl, rfl⟩)
+    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_dec hs ⟨.inr ⟨rfl, rfl, rfl⟩, by decide⟩
     exact ⟨t, s', he, abiPreserved_of_ctl kpkeDec1024_ctl.2 he hg, hq⟩
 
 end VG.Proof.MlKem1024.X86_64
@@ -126,7 +126,7 @@ theorem kpkeKg1024_correct (M : KMul) (s : State) (hs : (kpkeKgK kem1024).pre s)
   cases M with
   | avx2 => exact KpkeKg.kpkeKg_correct PrimsOk.avx2 keWf1024 kgMul16Y4_correct (by lit_decide) (by lit_decide) kpkeKg1024_ctl.1 s hs
   | avx512 =>
-    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_keygen (KpkeKg.ep hs) (by decide) (by decide)
+    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_keygen (KpkeKg.ep hs) (show 1 ≤ 4 by decide) (show 4 ≤ 4 ∧ 9216 ≤ 20480 by decide)
     exact ⟨t, s', he, abiPreserved_of_ctl kpkeKg1024_ctl.2 he hg, hq⟩
 
 end VG.Proof.MlKem1024.X86_64
@@ -184,14 +184,14 @@ theorem kpke1024_checks :
       (KMul.avx512.dec kem1024).depth == 0 && ctlOk (KMul.avx512.dec kem1024)) = true := by
   lit_decide
 
-theorem KpkeOk.k1024 : KpkeOk kem1024 where
-  kg := fun {M} => calleeOk_of_bits (kpkeKg1024_correct M) (kpkeKg1024_ct M) (match M with
+theorem KpkeOk.k1024 {M : KMul} : KpkeOk kem1024 M where
+  kg := calleeOk_of_bits (kpkeKg1024_correct M) (kpkeKg1024_ct M) (match M with
     | .avx2 => kpke1024_checks.1
     | .avx512 => kpke1024_checks.2.1)
-  enc := fun {M} => calleeOk_of_bits (kpkeEnc1024_correct M) (kpkeEnc1024_ct M) (match M with
+  enc := calleeOk_of_bits (kpkeEnc1024_correct M) (kpkeEnc1024_ct M) (match M with
     | .avx2 => kpke1024_checks.2.2.1
     | .avx512 => kpke1024_checks.2.2.2.1)
-  dec := fun {M} => calleeOk_of_bits (kpkeDec1024_correct M) (kpkeDec1024_ct M) (match M with
+  dec := calleeOk_of_bits (kpkeDec1024_correct M) (kpkeDec1024_ct M) (match M with
     | .avx2 => kpke1024_checks.2.2.2.2.1
     | .avx512 => kpke1024_checks.2.2.2.2.2)
 
@@ -225,7 +225,7 @@ theorem kemWf1024 : KemWf kem1024 := by kem_wf
 theorem kgWf1024 : KeyGen.KgWf kem1024 := by kem_wf kemWf1024
 theorem ecWf1024 : Encaps.EcWf kem1024 := by kem_wf kemWf1024
 theorem dcWf1024 : Decaps.DcWf kem1024 := by kem_wf kemWf1024
-theorem kpke1024 : KpkeOk kem1024w.L := KpkeOk.k1024
+theorem kpke1024 {M : KMul} : KpkeOk kem1024w.L M := KpkeOk.k1024
 /-- What the functions with 16-bit polynomials write of `scratch`: its first
 37376 bytes (`kem1024w`'s K-PKE working space ends there). -/
 abbrev scr16 : Nat := 37376
@@ -412,7 +412,7 @@ theorem keyGenImp1024 : (keyGenK kem1024).Implies (Proof.MlKem.Scrubbed.keyGen10
 
 theorem keyGen1024_verified (v : Sample4Impl) :
     Verified X86_64.target (keyGen1024 v.callee) (Proof.MlKem.Scrubbed.keyGen1024BodyContract X86_64.abi 32) :=
-  keyGenSel_verified (n := scr16) (by decide) kpke1024 v kg16Wf1024 kgWf1024 keyGenImp1024
+  keyGenSel_verified (n := scr16) (by decide) v kpke1024 kg16Wf1024 kgWf1024 keyGenImp1024
     (fun m _ S => keyGen16_1024_ctl v m S)
     (by s4_ctl v; all_goals first | exact ce1024_ctl _ | exact dd1024_ctl _)
 
@@ -437,7 +437,7 @@ theorem encapsHImp1024 : (encapsK kem1024).Implies (Proof.MlKem.Scrubbed.encapsH
 
 theorem encapsH1024_verified (v : Sample4Impl) :
     Verified X86_64.target (encapsH1024 v.callee) (Proof.MlKem.Scrubbed.encapsH1024BodyContract X86_64.abi 32) :=
-  encapsHSel_verified (n := scr16) (by decide) kpke1024 v ec16Wf1024 ecWf1024 calls1024 encapsHImp1024
+  encapsHSel_verified (n := scr16) (by decide) v kpke1024 ec16Wf1024 ecWf1024 calls1024 encapsHImp1024
     (fun m _ S => encapsH16_1024_ctl v m S)
     (by s4_ctl v; all_goals first | exact ce1024_ctl _ | exact dd1024_ctl _)
 
@@ -459,7 +459,7 @@ theorem encapsImp1024 : (encK kem1024).Implies (Proof.MlKem.Scrubbed.encaps1024B
 
 theorem encaps1024_verified (v : Sample4Impl) :
     Verified X86_64.target (encaps1024 v.callee) (Proof.MlKem.Scrubbed.encaps1024BodyContract X86_64.abi 32) :=
-  encapsSel_verified (n := scr16) (by decide) kpke1024 v ek16HWf1024 ekt16Wf1024 (fun _ => e8Ok1024) ekWf1024 calls1024 encapsImp1024
+  encapsSel_verified (n := scr16) (by decide) v kpke1024 ek16HWf1024 ekt16Wf1024 (fun _ => e8Ok1024) ekWf1024 calls1024 encapsImp1024
     (fun m _ _ S B => encaps16_1024_ctl v m S B) (encaps1024_ctl v)
 
 /-- The shared contract of `decaps1024`, from the contract its proofs are written against. -/
@@ -476,7 +476,7 @@ theorem decapsImp1024 : (decapsK kem1024).Implies (Proof.MlKem.Scrubbed.decaps10
 
 theorem decaps1024_verified (v : Sample4Impl) :
     Verified X86_64.target (decaps1024 v.callee) (Proof.MlKem.Scrubbed.decaps1024BodyContract X86_64.abi 32) :=
-  decapsSel_verified (n := scr16) (by decide) kpke1024 v djHWf1024 djtWf1024 d8Ok1024 dcWf1024 calls1024 decapsImp1024
+  decapsSel_verified (n := scr16) (by decide) v kpke1024 djHWf1024 djtWf1024 d8Ok1024 dcWf1024 calls1024 decapsImp1024
     (fun m _ _ S B => decaps16_1024_ctl v m S B)
     (by s4_ctl v; all_goals first | exact ce1024_ctl _ | exact dd1024_ctl _)
 

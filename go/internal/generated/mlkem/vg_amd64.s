@@ -3487,7 +3487,7 @@ TEXT vg_mlkem768_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	CALL vg_mlkem768_encaps_body_vbmi2<>(SB)
 	MOVQ AX, (SP)
 	MOVQ 8(SP), DI
-	MOVL $32768, SI
+	MOVL $21504, SI
 	CALL vg_zeroize_avx_core<>(SB)
 	MOVQ (SP), AX
 	ADJSP $-16
@@ -3975,7 +3975,7 @@ TEXT vg_mlkem768_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	CALL vg_mlkem768_encaps_body_avx512<>(SB)
 	MOVQ AX, (SP)
 	MOVQ 8(SP), DI
-	MOVL $32768, SI
+	MOVL $21504, SI
 	CALL vg_zeroize_avx_core<>(SB)
 	MOVQ (SP), AX
 	ADJSP $-16

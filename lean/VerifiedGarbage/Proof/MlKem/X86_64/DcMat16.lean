@@ -90,11 +90,11 @@ structure DEndC (L : Kem) (σ : State) (a : Nat → Nat → Poly) (s : State) : 
 abbrev SelM (L : Kem) (σ s : State) : Prop := ∃ iters a, AOf L σ iters a ∧ SelC L oCT16 σ a s
 abbrev DEndM (L : Kem) (σ s : State) : Prop := ∃ iters a, AOf L σ iters a ∧ DEndC L σ a s
 
-theorem rest_okM (hK : KpkeOk K.L) (v : Sample4Impl) (F : DmWf K) {σ : State} (hm : dcMat K.L σ) {s : State}
+theorem rest_okM (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : DmWf K) {σ : State} (hm : dcMat K.L σ) {s : State}
     (h : EncI F.toDcWfB σ s) :
     WP isa (Top16.encRestA K v.callee (.rbp, 384 * K.L.k) (sc oCT16) (.rbp, K.L.dkLen)) s (SelM K.L σ) := by
   obtain ⟨iters, a, hs, h₀⟩ := ea0_of F hm h
-  exact WP.mono (Enc16.rest_okA hK v (show Reg.rbp ∉ argRegs by decide) (show Reg.rbp ∉ argRegs by decide)
+  exact WP.mono (Enc16.rest_okA v hK (show Reg.rbp ∉ argRegs by decide) (show Reg.rbp ∉ argRegs by decide)
     (by decide) F.k.2 F.rest F.tlA h₀) fun _ h' => ⟨iters, a, hs, h'.out.1, h'.out.2, h'.r15, h'.ct⟩
 
 theorem select_okC {oc : Nat} (W : DcWfB K.L oc) {σ : State} {a : Nat → Nat → Poly} {s : State}
@@ -140,11 +140,11 @@ theorem EA0.any {oc : Nat} {W : DcWfB K.L oc} {σ : State} {E Ap : Ptr} {a : Nat
 abbrev RM (L : Kem) (I : State → State → Prop) : State → State → Prop :=
   Rel2 (decapsK L).pre (decapsK L).pub fun σ s => I σ s ∧ dcMat L σ
 
-theorem rest_trM (hK : KpkeOk K.L) (v : Sample4Impl) (F : DmWf K) :
+theorem rest_trM (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : DmWf K) :
     RelCT isa (RM K.L (EncI F.toDcWfB)) (Top16.encRestA K v.callee (.rbp, 384 * K.L.k) (sc oCT16) (.rbp, K.L.dkLen))
       (RM K.L (SelM K.L)) :=
-  relInv (fun σ s _ hs => WP.mono (rest_okM hK v F hs.2 hs.1) fun _ h => ⟨h, hs.2⟩)
-    (RelCT.mono (Enc16.rest_trA hK v (C := dcXA F.toDcWfB) (show Reg.rbp ∉ argRegs by decide)
+  relInv (fun σ s _ hs => WP.mono (rest_okM v hK F hs.2 hs.1) fun _ h => ⟨h, hs.2⟩)
+    (RelCT.mono (Enc16.rest_trA v hK (C := dcXA F.toDcWfB) (show Reg.rbp ∉ argRegs by decide)
       (show Reg.rbp ∉ argRegs by decide) F.k.2 F.rest F.tlA)
       (fun _ _ ⟨_, _, p₁, p₂, pub, h₁, h₂⟩ =>
         have ⟨_, a₁, _, e₁⟩ := ea0_of F h₁.2 h₁.1
@@ -171,21 +171,21 @@ theorem epi_trM : RelCT isa (R K.L (DEndM K.L)) (.block topEpi) fun _ _ => True 
 end DcMat
 
 open Decaps Decaps16 DcMat in
-theorem kemDecapsMat_correct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F : DmWf K)
+theorem kemDecapsMat_correct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : DmWf K)
     (hctl : ctlOk (kemDecapsMat K v.callee) = true) (σ : State) (hp : (decapsKM K.L).pre σ) :
     ∃ t s', Exec isa (kemDecapsMat K v.callee) σ t s' ∧ abiPreserved σ s' ∧ (decapsKM K.L).post σ s' := by
   obtain ⟨hp, hm⟩ := hp
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok F.toDcWfB hp) fun s₁ ⟨h₁, h15⟩ =>
     WP.seq (WP.mono (dec_ok hK F.toDc16Wf hp h₁ h15) fun s₂ h₂ =>
       WP.seq (WP.mono (hashesWith_ok v.keccak v.hkeccak F.toDcWfB hp h₂) fun s₃ h₃ =>
-        WP.seq (WP.mono (rest_okM hK v F hm h₃) fun s₄ ⟨iters, a, hs, h₄⟩ =>
+        WP.seq (WP.mono (rest_okM v hK F hm h₃) fun s₄ ⟨iters, a, hs, h₄⟩ =>
           WP.seq (WP.mono (select_okC F.toDcWfB h₄) fun s₅ h₅ =>
             WP.mono (topEpi_ok h₅.dc.top (h₅.hin F.toDcWfB hp)) fun s₆ ⟨hr, hg, hm'⟩ =>
               (⟨hg, post_ofM F.toDcWfB hs h₅ hr hm'⟩ : gprPreserved σ s₆ ∧ (decapsK K.L).post σ s₆))))))
   exact ⟨t, s', he, abiPreserved_of_ctl hctl he hF.1, hF.2⟩
 
 open Decaps Decaps16 DcMat in
-theorem kemDecapsMat_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F : DmWf K) :
+theorem kemDecapsMat_ct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : DmWf K) :
     ConstantTime isa (decapsKM K.L).pre (decapsKM K.L).pub (kemDecapsMat K v.callee) := by
   refine relStart (Q := fun _ _ => True) (RelCT.mono (P := RM K.L fun σ s => s = σ) ?_
     (fun _ _ ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩ => ⟨σ₁, σ₂, p₁.1, p₂.1, pub, ⟨h₁, p₁.2⟩, ⟨h₂, p₂.2⟩⟩) fun _ _ h => h)
@@ -196,7 +196,7 @@ theorem kemDecapsMat_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F : DmW
     (dec_tr hK F.toDc16Wf)) ?_
   refine RelCT.seq (relInvC (I' := EncI F.toDcWfB) (fun σ s hp hs => hashesWith_ok v.keccak v.hkeccak F.toDcWfB hp hs)
     (hashesWith_tr v.keccak v.hkeccak F.toDcWfB)) ?_
-  refine RelCT.seq (rest_trM hK v F) ?_
+  refine RelCT.seq (rest_trM v hK F) ?_
   refine RelCT.seq (relInvC (I' := DEndM K.L)
     (fun σ s _ ⟨iters, a, hs, h⟩ => WP.mono (select_okC F.toDcWfB h) fun _ h' => ⟨iters, a, hs, h'⟩)
     (select_trM F.toDcWfB)) ?_

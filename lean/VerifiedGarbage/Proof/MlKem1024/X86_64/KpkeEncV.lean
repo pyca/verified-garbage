@@ -927,7 +927,7 @@ theorem kpkeEnc1024_correct (M : KMul) (s : State) (hs : (kpkeEncK kem1024).pre 
     exact KpkeEnc.kpkeEnc_correct PrimsOk.avx2 encCE1024 keWf1024 (kpkeMul_correct (.inr rfl)) (by lit_decide) (by lit_decide) (by lit_decide)
       (by lit_decide) (by lit_decide) (by lit_decide) kpkeEnc1024_ctl.1 s hs
   | avx512 =>
-    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_enc (KpkeEnc.ep hs) (.inr ⟨rfl, rfl, rfl⟩)
+    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_enc (KpkeEnc.ep hs) ⟨.inr ⟨rfl, rfl, rfl⟩, by decide⟩
     exact ⟨t, s', he, abiPreserved_of_ctl kpkeEnc1024_ctl.2 he hg, hq⟩
 
 end VG.Proof.MlKem1024.X86_64

@@ -289,14 +289,14 @@ theorem out_ok (W : Ec16Wf K) {σ : State} {s : State} (h : EncO16 W σ s) :
 end Encaps16
 
 open Encaps Encaps16 in
-theorem kemEncapsH16_correct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (W : Ec16Wf K) {n : String}
+theorem kemEncapsH16_correct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (W : Ec16Wf K) {n : String}
     {c : Prog isa} (hs : v.callee.s16 = some (n, c)) (hctl : ctlOk (kemEncapsH16 K v.callee (n, c)) = true)
     (σ : State) (hp : (encapsK K.L).pre σ) :
     ∃ t s', Exec isa (kemEncapsH16 K v.callee (n, c)) σ t s' ∧ abiPreserved σ s' ∧ (encapsK K.L).post σ s' := by
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok W.toEcWfB hp) fun s₁ h₁ =>
     WP.seq (WP.mono (hCopy_ok W.toEcWfB hp h₁) fun s₂ ⟨h₂, hH, h15⟩ =>
       WP.seq (WP.mono (hashes_ok v.keccak v.hkeccak W.toEcWfB hp h₂ hH h15) fun s₃ h₃ =>
-        WP.seq (WP.mono (Enc16.encrypt_ok hK v hs (C := ecC W.toEcWfB σ) (show Reg.r14 ∉ argRegs by decide)
+        WP.seq (WP.mono (Enc16.encrypt_ok v hK hs (C := ecC W.toEcWfB σ) (show Reg.r14 ∉ argRegs by decide)
             (by decide) W.k.2 W.enc W.tl h₃.1 h₃.2) fun s₄ h₄ =>
           WP.seq (WP.mono (out_ok W h₄) fun s₅ h₅ =>
             WP.mono (topEpi_ok h₅.ec.top (h₅.hin W.toEcWfB hp)) fun s₆ ⟨hr, hg, hm⟩ =>
@@ -309,13 +309,13 @@ open Encaps VG.Impl.MlKem.X86_64.EncapsH
 
 variable {K : Kem16}
 
-theorem encrypt_tr (hK : KpkeOk K.L) (v : Sample4Impl) (W : Ec16Wf K) {n : String} {c : Prog isa}
+theorem encrypt_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (W : Ec16Wf K) {n : String} {c : Prog isa}
     (hs : v.callee.s16 = some (n, c)) :
     RelCT isa (R K.L (EncI W.toEcWfB)) (Top16.encrypt K v.callee (n, c) (.r14, 0) (.r13, 0)) fun _ _ => True := by
   obtain ⟨_, rhoT⟩ := W.rhoT
   refine RelCT.mono (RelCT.exists_ (P := fun ρ x y => LRel (ecR K.L) (ecW K.L) x y ∧
       Enc.EIρ K.L (ecCA W.toEcWfB) (.r14, 0) ρ x ∧ Enc.EIρ K.L (ecCA W.toEcWfB) (.r14, 0) ρ y) (Q := fun _ _ => True)
-      fun ρ => RelCT.mono (Enc16.encrypt_tr hK v hs (C := ecCA W.toEcWfB) (show Reg.r14 ∉ argRegs by decide)
+      fun ρ => RelCT.mono (Enc16.encrypt_tr v hK hs (C := ecCA W.toEcWfB) (show Reg.r14 ∉ argRegs by decide)
         (by decide) W.k.2 W.enc W.tl W.ijT rhoT (ρ := ρ)) (fun _ _ h => h) fun _ _ _ => trivial) ?_
     fun _ _ _ => trivial
   rintro x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩
@@ -333,7 +333,7 @@ theorem out_tr (W : Ec16Wf K) : RelCT isa (R K.L (EncO16 W)) (copy (.r12, 0) (sc
 end Encaps16
 
 open Encaps Encaps16 in
-theorem kemEncapsH16_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (W : Ec16Wf K) {n : String}
+theorem kemEncapsH16_ct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (W : Ec16Wf K) {n : String}
     {c : Prog isa} (hs : v.callee.s16 = some (n, c)) :
     ConstantTime isa (encapsK K.L).pre (encapsK K.L).pub (kemEncapsH16 K v.callee (n, c)) := by
   refine relStart (Q := fun _ _ => True) ?_
@@ -344,8 +344,8 @@ theorem kemEncapsH16_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (W : Ec1
   refine RelCT.seq (relInv (I' := EncI W.toEcWfB) (fun σ s hp hs => hashes_ok v.keccak v.hkeccak W.toEcWfB hp hs.1 hs.2.1 hs.2.2)
     (hashes_tr W.toEcWfB v.keccak v.hkeccak)) ?_
   refine RelCT.seq (relInv (I' := EncO16 W) (fun σ s _ hi =>
-      Enc16.encrypt_ok hK v hs (C := ecC W.toEcWfB σ) (show Reg.r14 ∉ argRegs by decide) (by decide) W.k.2 W.enc W.tl
-        hi.1 hi.2) (encrypt_tr hK v W hs)) ?_
+      Enc16.encrypt_ok v hK hs (C := ecC W.toEcWfB σ) (show Reg.r14 ∉ argRegs by decide) (by decide) W.k.2 W.enc W.tl
+        hi.1 hi.2) (encrypt_tr v hK W hs)) ?_
   refine RelCT.seq (relInv (I' := ECEnd K.L) (fun σ s _ hi => out_ok W hi) (out_tr W)) ?_
   exact RelCT.mono epi_tr (fun _ _ h => h) fun _ _ _ => trivial
 
@@ -375,15 +375,15 @@ open VG VG.X86_64 VG.Impl.MlKem.X86_64
 
 /-- Key generation with 16-bit polynomials, against the contract of `K` with
 the first `n` bytes of `scratch`. -/
-theorem keyGen16_narrow {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : KpkeOk K.L) (v : Sample4Impl)
+theorem keyGen16_narrow {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul)
     (W16 : KeyGen16.Kg16Wf (narrowK K n)) {m : String} {c : Prog isa} (hs : v.callee.s16 = some (m, c))
     (hctl : ctlOk (kemKeyGen16 K v.callee (m, c)) = true) (hsat : ∃ s, (keyGenK K.L).pre s) :
     Verified X86_64.target (kemKeyGen16 K v.callee (m, c)) (keyGenK (narrowL K.L n)) :=
-  Verified.of_correct (kemKeyGen16_correct (K := narrowK K n) (hK.narrow n) v W16 hs hctl)
-    (kemKeyGen16_ct (K := narrowK K n) (hK.narrow n) v W16 hs)
+  Verified.of_correct (kemKeyGen16_correct (K := narrowK K n) v (hK.narrow n) W16 hs hctl)
+    (kemKeyGen16_ct (K := narrowK K n) v (hK.narrow n) W16 hs)
     (.refl (hsat.elim fun _ hs => ⟨_, keyGenK_pre hn hs⟩))
 
-theorem keyGenSel_verified {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : KpkeOk K.L) (v : Sample4Impl)
+theorem keyGenSel_verified {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul)
     (W16 : KeyGen16.Kg16Wf (narrowK K n)) (W : KeyGen.KgWf K.L) {k : Contract isa}
     (hk : (keyGenK K.L).Implies k)
     (hctl16 : ∀ n c, S16Ok c → ctlOk (kemKeyGen16 K v.callee (n, c)) = true)
@@ -393,12 +393,12 @@ theorem keyGenSel_verified {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : Kpke
   match hs : v.callee.s16 with
   | some (m, c) =>
     exact Verified.of_implies (keyGenK_widen hn
-      (keyGen16_narrow hn hK v W16 hs (hctl16 m c (v.s16 m c hs)) hk.sat_left) hk.sat_left) hk
+      (keyGen16_narrow hn v hK W16 hs (hctl16 m c (v.s16 m c hs)) hk.sat_left) hk.sat_left) hk
   | none => exact Verified.of_correct (kemKeyGen_correct v W hctl) (kemKeyGen_ct v W) hk
 
 /-- Key generation with 16-bit polynomials leaves `scratch` from its `n`-th
 byte on as it was. -/
-theorem keyGenSel_keep {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : KpkeOk K.L) (v : Sample4Impl)
+theorem keyGenSel_keep {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul)
     (W16 : KeyGen16.Kg16Wf (narrowK K n)) {m : String} {c : Prog isa} (hs : v.callee.s16 = some (m, c))
     (hctl : ctlOk (kemKeyGen16 K v.callee (m, c)) = true) (hsp : SpSafe (kemKeyGen16 K v.callee (m, c)))
     (hd : (kemKeyGen16 K v.callee (m, c)).x86_64Depth ≤ 32) {s : State} (hp : (keyGenK K.L).pre s)
@@ -407,7 +407,7 @@ theorem keyGenSel_keep {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : KpkeOk K
   unfold kemKeyGenSel at he
   rw [hs] at he
   obtain ⟨-, hwr, -, -, -, -, d5, d6, -, -, -, -, -, -, -, b4, -, -, -, o4⟩ := id hp
-  refine verified_keepTail (keyGen16_narrow hn hK v W16 hs hctl ⟨s, hp⟩) hsp hd (keyGenK_pre hn hp)
+  refine verified_keepTail (keyGen16_narrow hn v hK W16 hs hctl ⟨s, hp⟩) hsp hd (keyGenK_pre hn hp)
     (by rw [hwr]; exact prefix3 hn) he o4 (fun r hr => ?_) b4 hi hil
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
@@ -417,15 +417,15 @@ theorem keyGenSel_keep {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : KpkeOk K
 
 /-- Encapsulation with 16-bit polynomials, against the contract of `K` with
 the first `n` bytes of `scratch`. -/
-theorem encapsH16_narrow {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : KpkeOk K.L) (v : Sample4Impl)
+theorem encapsH16_narrow {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul)
     (W16 : Encaps16.Ec16Wf (narrowK K n)) {m : String} {c : Prog isa} (hs : v.callee.s16 = some (m, c))
     (hctl : ctlOk (kemEncapsH16 K v.callee (m, c)) = true) (hsat : ∃ s, (encapsK K.L).pre s) :
     Verified X86_64.target (kemEncapsH16 K v.callee (m, c)) (encapsK (narrowL K.L n)) :=
-  Verified.of_correct (kemEncapsH16_correct (K := narrowK K n) (hK.narrow n) v W16 hs hctl)
-    (kemEncapsH16_ct (K := narrowK K n) (hK.narrow n) v W16 hs)
+  Verified.of_correct (kemEncapsH16_correct (K := narrowK K n) v (hK.narrow n) W16 hs hctl)
+    (kemEncapsH16_ct (K := narrowK K n) v (hK.narrow n) W16 hs)
     (.refl (hsat.elim fun _ hs => ⟨_, encapsK_pre hn hs⟩))
 
-theorem encapsHSel_verified {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : KpkeOk K.L) (v : Sample4Impl)
+theorem encapsHSel_verified {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul)
     (W16 : Encaps16.Ec16Wf (narrowK K n)) (W : Encaps.EcWf K.L) {wc wd : List Nat} (C : KemCalls K.L wc wd)
     {k : Contract isa} (hk : (encapsK K.L).Implies k)
     (hctl16 : ∀ n c, S16Ok c → ctlOk (kemEncapsH16 K v.callee (n, c)) = true)
@@ -435,12 +435,12 @@ theorem encapsHSel_verified {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : Kpk
   match hs : v.callee.s16 with
   | some (m, c) =>
     exact Verified.of_implies (encapsK_widen hn
-      (encapsH16_narrow hn hK v W16 hs (hctl16 m c (v.s16 m c hs)) hk.sat_left) hk.sat_left) hk
+      (encapsH16_narrow hn v hK W16 hs (hctl16 m c (v.s16 m c hs)) hk.sat_left) hk.sat_left) hk
   | none => exact Verified.of_correct (kemEncapsH_correct v W C hctl) (kemEncapsH_ct v W C) hk
 
 /-- Encapsulation with 16-bit polynomials leaves `scratch` from its `n`-th
 byte on as it was. -/
-theorem encapsHSel_keep {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : KpkeOk K.L) (v : Sample4Impl)
+theorem encapsHSel_keep {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul)
     (W16 : Encaps16.Ec16Wf (narrowK K n)) {m : String} {c : Prog isa} (hs : v.callee.s16 = some (m, c))
     (hctl : ctlOk (kemEncapsH16 K v.callee (m, c)) = true) (hsp : SpSafe (kemEncapsH16 K v.callee (m, c)))
     (hd : (kemEncapsH16 K v.callee (m, c)).x86_64Depth ≤ 32) {s : State} (hp : (encapsK K.L).pre s)
@@ -449,7 +449,7 @@ theorem encapsHSel_keep {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : KpkeOk 
   unfold kemEncapsHSel at he
   rw [hs] at he
   obtain ⟨-, hwr, -, -, -, -, -, -, -, -, -, -, d11, d12, -, -, -, -, -, -, -, -, -, -, -, b6, -, -, -, -, -, o6, -⟩ := id hp
-  refine verified_keepTail (encapsH16_narrow hn hK v W16 hs hctl ⟨s, hp⟩) hsp hd (encapsK_pre hn hp)
+  refine verified_keepTail (encapsH16_narrow hn v hK W16 hs hctl ⟨s, hp⟩) hsp hd (encapsK_pre hn hp)
     (by rw [hwr]; exact prefix3 hn) he o6 (fun r hr => ?_) b6 hi hil
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
@@ -512,7 +512,7 @@ open Decaps
 variable (K : Kem16)
 
 /-- What `vg_mlkem*_kpke_decrypt` writes. -/
-abbrev kdW : List (Ptr × Nat) := [(sc oM, 32), (sc K.oZ, kScr)]
+abbrev kdW : List (Ptr × Nat) := [(sc oM, 32), (sc K.oZ, K.L.zl)]
 
 /-- What decapsulation with 16-bit polynomials needs of the layout, evaluated for each parameter set. -/
 structure Dc16Wf : Prop extends DcWfB K.L oCT16 where
@@ -524,7 +524,7 @@ structure Dc16Wf : Prop extends DcWfB K.L oCT16 where
 variable {K}
 
 /-- `m'` to `M`. -/
-theorem dec_ok (hK : KpkeOk K.L) (W : Dc16Wf K) {M : KMul} {σ : State} (hp : (decapsK K.L).pre σ) {s : State} (h : DC K.L σ s)
+theorem dec_ok {M : KMul} (hK : KpkeOk K.L M) (W : Dc16Wf K) {σ : State} (hp : (decapsK K.L).pre σ) {s : State} (h : DC K.L σ s)
     (h15 : s.gpr .r15 = 1) : WP isa (K.L.kpkeDecAt M (sc oM) (.rbp, 0) (.r14, 0) (sc K.oZ)) s (DM K.L σ) := by
   have L₀ := h.lay W.toDcWfB hp
   refine WP.mono (kpkeDecAt_okL hK L₀ (by decide) (by decide) rbx_na W.kd) fun s' ⟨hP, hm⟩ =>
@@ -533,7 +533,7 @@ theorem dec_ok (hK : KpkeOk K.L) (W : Dc16Wf K) {M : KMul} {σ : State} (hp : (d
   exact congrArg (kpkeDecrypt K.L.p · _)
     (bytesAt_take _ _ (show 384 * K.L.p.k ≤ 768 * K.L.p.k + 96 by omega_using [])).symm
 
-theorem dec_tr (hK : KpkeOk K.L) (W : Dc16Wf K) {M : KMul} :
+theorem dec_tr {M : KMul} (hK : KpkeOk K.L M) (W : Dc16Wf K) :
     RelCT isa (R K.L fun σ s => DC K.L σ s ∧ s.gpr .r15 = 1)
       (K.L.kpkeDecAt M (sc oM) (.rbp, 0) (.r14, 0) (sc K.oZ)) fun _ _ => True :=
   rel2_of (kpkeDecAt_trL hK (by decide) (by decide) rbx_na W.kd) fun _ _ _ _ p₁ p₂ pub h₁ h₂ =>
@@ -1294,14 +1294,14 @@ theorem hashesF16_tr (F : Ek16HWf K) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : 
   rel2_of (Encaps.hashes_trL F.toEcWfB P hP) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => ek_lrel F.toEcWfB p₁ p₂ pub h₁.ec h₂.ec
 
 /-- The rest of K-PKE.Encrypt if every `SampleNTT` succeeded, for a given `ρ`. -/
-theorem ifRest16ρ_tr (hK : KpkeOk K.L) (v : Sample4Impl) {rbs wbs : List (Reg × Nat)} {C : Ctx rbs wbs}
+theorem ifRest16ρ_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {rbs wbs : List (Reg × Nat)} {C : Ctx rbs wbs}
     (hk : K.L.k ≤ 4) (hc : Enc16.EncChks K (rbs ++ wbs) wbs C.chk (.r14, 0))
     (ht : Enc16.tailChk K (rbs ++ wbs) wbs C.chk (.r14, 0) (.r13, 0) = true) {ρ : List Byte} :
     RelCT isa (fun x y => LRel rbs wbs x y ∧ Enc16.EBρ K C (.r14, 0) ρ (K.L.k * K.L.k) x ∧
         Enc16.EBρ K C (.r14, 0) ρ (K.L.k * K.L.k) y)
       (ifOk (Top16.encRest K v.callee (.r14, 0) (.r13, 0))) fun _ _ => True := by
   refine ifOk_tr (fun x y ⟨_, ⟨_, _, _, e₁, h₁⟩, ⟨_, _, _, e₂, h₂⟩⟩ => by rw [h₁.m.r15, h₂.m.r15, e₁, e₂])
-    (RelCT.mono (Enc16.rest_tr hK v (show Reg.r14 ∉ argRegs by decide) (by decide) hk hc ht (ρ := ρ)) ?_
+    (RelCT.mono (Enc16.rest_tr v hK (show Reg.r14 ∉ argRegs by decide) (by decide) hk hc ht (ρ := ρ)) ?_
       fun _ _ _ => trivial) fun _ _ _ => trivial
   rintro x y ⟨x₀, y₀, ⟨hl, ⟨ek₁, m₁, r₁, e₁, h₁⟩, ⟨ek₂, m₂, r₂, e₂, h₂⟩⟩, hx, hy, hne⟩
   have o₁ := KeyGen.r15_ne h₁.m.r15 hne
@@ -1309,14 +1309,14 @@ theorem ifRest16ρ_tr (hK : KpkeOk K.L) (v : Sample4Impl) {rbs wbs : List (Reg �
   exact ⟨hl.post C.bs hx.b hy.b, ⟨ek₁, m₁, r₁, e₁, Enc16.ER0.start (h₁.flag hx hc) o₁⟩,
     ⟨ek₂, m₂, r₂, e₂, Enc16.ER0.start (h₂.flag hy hc) o₂⟩⟩
 
-theorem ifRest16_tr (hK : KpkeOk K.L) (v : Sample4Impl) (F : Ek16HWf K) :
+theorem ifRest16_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : Ek16HWf K) :
     RelCT isa (R K.L fun σ s =>
         Enc16.EB16 K (Ek.ekC F.toEcWfB σ) (.r14, 0) (ekE K.L σ) (ekMs σ) (ekG K.L σ).2 (K.L.k * K.L.k) s)
       (ifOk (Top16.encRest K v.callee (.r14, 0) (.r13, 0))) fun _ _ => True := by
   refine RelCT.mono (RelCT.exists_ (P := fun ρ x y => LRel (ecR K.L) (ecW K.L) x y ∧
       Enc16.EBρ K (Ek.ekCA F.toEcWfB) (.r14, 0) ρ (K.L.k * K.L.k) x ∧
       Enc16.EBρ K (Ek.ekCA F.toEcWfB) (.r14, 0) ρ (K.L.k * K.L.k) y)
-    (Q := fun _ _ => True) fun ρ => ifRest16ρ_tr hK v (C := Ek.ekCA F.toEcWfB) F.k.2 F.enc F.tl) ?_
+    (Q := fun _ _ => True) fun ρ => ifRest16ρ_tr v hK (C := Ek.ekCA F.toEcWfB) F.k.2 F.enc F.tl) ?_
     fun _ _ _ => trivial
   rintro x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩
   exact ⟨Enc.rhoE K.L (ekE K.L σ₁), ek_lrel F.toEcWfB p₁ p₂ pub h₁.i.out.2.ec h₂.i.out.2.ec,
@@ -1331,7 +1331,7 @@ theorem out16_tr (F : Ek16HWf K) :
 end EkF16
 
 open EkF16 Ek in
-theorem kemEncaps16_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F : Ek16HWf K) (T : EkT16Wf K)
+theorem kemEncaps16_ct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : Ek16HWf K) (T : EkT16Wf K)
     {n : String} {c : Prog isa} (hs : v.callee.s16 = some (n, c)) {b : Prog isa} (hb : v.callee.batchH16 = some b) :
     ConstantTime isa (encK K.L).pre (encK K.L).pub (kemEncaps16 K v.callee (n, c) b) := by
   have hB := v.batchH16 b hb
@@ -1342,7 +1342,7 @@ theorem kemEncaps16_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F : Ek16
   refine RelCT.seq (matH16_tr (name := v.callee.hashName) hS F T hB) ?_
   refine RelCT.seq (relInv (I' := fun σ s => Enc16.EB16 K (ekC F.toEcWfB σ) (.r14, 0) (ekE K.L σ) (ekMs σ)
     (ekG K.L σ).2 (K.L.k * K.L.k) s) (fun σ s hp hs => hashesF16_ok F v.keccak v.hkeccak hp hs) (hashesF16_tr F v.keccak v.hkeccak)) ?_
-  refine RelCT.seq (relInv (I' := EncO16 F) (fun σ s _ hs => ifRest16_ok hK v F hs) (ifRest16_tr hK v F)) ?_
+  refine RelCT.seq (relInv (I' := EncO16 F) (fun σ s _ hs => ifRest16_ok v hK F hs) (ifRest16_tr v hK F)) ?_
   refine RelCT.seq (relInv (I' := EKEnd K.L) (fun σ s _ hs => out16_ok F hs) (out16_tr F)) ?_
   exact RelCT.mono epi_tr (fun _ _ h => h) fun _ _ _ => trivial
 
@@ -1847,10 +1847,10 @@ theorem matJ_ok {name : String} {n : String} {c : Prog isa} (v : S16Ok c) (F : D
       entsJ_ok v F h₄))))
 
 /-- The rest of the re-encryption, if every `SampleNTT` succeeded. -/
-theorem ifRestJ_ok (hK : KpkeOk K.L) (v : Sample4Impl) (F : DjHWf K) {σ s : State}
+theorem ifRestJ_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : DjHWf K) {σ s : State}
     (h : EBX F.toDcWfB σ (K.L.k * K.L.k) s) :
     WP isa (ifOk (Top16.encRest K v.callee (.rbp, 384 * K.L.k) (sc oCT16))) s (Decaps16.EncO16 F.toDc16Wf σ) := by
-  refine ifOk_ok (fun s₁ hP hne => Enc16.rest_ok hK v (show Reg.rbp ∉ argRegs by decide) (by decide) F.k.2 F.enc F.tl
+  refine ifOk_ok (fun s₁ hP hne => Enc16.rest_ok v hK (show Reg.rbp ∉ argRegs by decide) (by decide) F.k.2 F.enc F.tl
     (Enc16.ER0.start (h.flag hP F.enc) (KeyGen.r15_ne h.m.r15 hne))) fun s₁ hP he => ?_
   have h₁ := h.flag hP F.enc
   exact ⟨h₁.i.out, h₁.m.r15, fun ho => absurd ho (KeyGen.r15_eq h.m.r15 he)⟩
@@ -1858,7 +1858,7 @@ theorem ifRestJ_ok (hK : KpkeOk K.L) (v : Sample4Impl) (F : DjHWf K) {σ s : Sta
 end DjF16
 
 open Decaps Decaps16 DjF16 in
-theorem kemDecapsJ16_correct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F : DjHWf K) {n : String}
+theorem kemDecapsJ16_correct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : DjHWf K) {n : String}
     {c : Prog isa} (hs : v.callee.s16 = some (n, c)) {b : Prog isa} (hb : v.callee.batchH16 = some b)
     (hctl : ctlOk (kemDecapsJ16 K v.callee (n, c) b) = true) (σ : State) (hp : (decapsK K.L).pre σ) :
     ∃ t s', Exec isa (kemDecapsJ16 K v.callee (n, c) b) σ t s' ∧ abiPreserved σ s' ∧ (decapsK K.L).post σ s' := by
@@ -1868,7 +1868,7 @@ theorem kemDecapsJ16_correct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F 
     WP.seq (WP.mono (dec_ok hK F.toDc16Wf hp h₁ h15) fun s₂ h₂ =>
       WP.seq (WP.mono (hashG_ok F.toDcWfB hp h₂) fun s₃ h₃ =>
         WP.seq (WP.mono (matJ_ok (name := v.callee.hashName) hS F hB h₃) fun s₄ h₄ =>
-          WP.seq (WP.mono (ifRestJ_ok hK v F h₄) fun s₅ h₅ =>
+          WP.seq (WP.mono (ifRestJ_ok v hK F h₄) fun s₅ h₅ =>
             WP.seq (WP.mono (select_okD F.toDcWfB (EncO16.sel (W := F.toDc16Wf) h₅)) fun s₆ h₆ =>
               WP.mono (topEpi_ok h₆.dc.top (h₆.hin F.toDcWfB hp)) fun s₇ ⟨hr, hg, hm⟩ =>
                 (⟨hg, post_of F.toDcWfB h₆ hr hm⟩ : gprPreserved σ s₇ ∧ (decapsK K.L).post σ s₇)))))))
@@ -2054,7 +2054,7 @@ theorem matJ_tr {name : String} {n : String} {c : Prog isa} (v : S16Ok c) (F : D
           (kbJ_tr F T)) (entsJ_tr v F))))
 
 /-- The rest of the re-encryption if every `SampleNTT` succeeded. -/
-theorem ifRestJ_tr (hK : KpkeOk K.L) (v : Sample4Impl) (F : DjHWf K) :
+theorem ifRestJ_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : DjHWf K) :
     RelCT isa (R K.L fun σ s => EBX F.toDcWfB σ (K.L.k * K.L.k) s)
       (ifOk (Top16.encRest K v.callee (.rbp, 384 * K.L.k) (sc oCT16))) fun _ _ => True := by
   refine RelCT.mono (RelCT.exists_ (P := fun ρ x y => LRel (dcR K.L) (dcW K.L) x y ∧
@@ -2062,7 +2062,7 @@ theorem ifRestJ_tr (hK : KpkeOk K.L) (v : Sample4Impl) (F : DjHWf K) :
       Enc16.EBρ K (dcXA F.toDcWfB) (.rbp, 384 * K.L.k) ρ (K.L.k * K.L.k) y)
     (Q := fun _ _ => True) fun ρ => ?_) ?_ fun _ _ _ => trivial
   · refine ifOk_tr (fun x y ⟨_, ⟨_, _, _, e₁, h₁⟩, ⟨_, _, _, e₂, h₂⟩⟩ => by rw [h₁.m.r15, h₂.m.r15, e₁, e₂])
-      (RelCT.mono (Enc16.rest_tr hK v (C := dcXA F.toDcWfB) (show Reg.rbp ∉ argRegs by decide) (by decide) F.k.2 F.enc F.tl
+      (RelCT.mono (Enc16.rest_tr v hK (C := dcXA F.toDcWfB) (show Reg.rbp ∉ argRegs by decide) (by decide) F.k.2 F.enc F.tl
         (ρ := ρ)) ?_
         fun _ _ _ => trivial) fun _ _ _ => trivial
     rintro x y ⟨x₀, y₀, ⟨hl, ⟨ek₁, m₁, r₁, e₁, h₁⟩, ⟨ek₂, m₂, r₂, e₂, h₂⟩⟩, hx, hy, hne⟩
@@ -2077,7 +2077,7 @@ theorem ifRestJ_tr (hK : KpkeOk K.L) (v : Sample4Impl) (F : DjHWf K) :
 end DjF16
 
 open Decaps Decaps16 DjF16 in
-theorem kemDecapsJ16_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F : DjHWf K) (T : DjTWf K)
+theorem kemDecapsJ16_ct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : DjHWf K) (T : DjTWf K)
     {n : String} {c : Prog isa} (hs : v.callee.s16 = some (n, c)) {b : Prog isa} (hb : v.callee.batchH16 = some b) :
     ConstantTime isa (decapsK K.L).pre (decapsK K.L).pub (kemDecapsJ16 K v.callee (n, c) b) := by
   have hB := v.batchH16 b hb
@@ -2091,7 +2091,7 @@ theorem kemDecapsJ16_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F : DjH
   refine RelCT.seq (relInv (I' := GI F.toDcWfB) (fun σ s hp hs => hashG_ok F.toDcWfB hp hs)
     (hashG_tr F.toDcWfB)) ?_
   refine RelCT.seq (matJ_tr (name := v.callee.hashName) hS F T hB) ?_
-  refine RelCT.seq (relInv (I' := EncO16 F.toDc16Wf) (fun σ s _ hs => ifRestJ_ok hK v F hs) (ifRestJ_tr hK v F)) ?_
+  refine RelCT.seq (relInv (I' := EncO16 F.toDc16Wf) (fun σ s _ hs => ifRestJ_ok v hK F hs) (ifRestJ_tr v hK F)) ?_
   refine RelCT.seq (relInv (I' := DEnd K.L) (fun σ s _ hs => select_okD F.toDcWfB hs.sel)
     (RelCT.mono (select_tr F.toDcWfB) (fun _ _ ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩ =>
       ⟨σ₁, σ₂, p₁, p₂, pub, h₁.sel, h₂.sel⟩) fun _ _ h => h)) ?_
@@ -2165,13 +2165,13 @@ tactic_template "ek16_xd " v:ident c:ident b:ident S:ident B:ident hK:ident : ta
     | with_reducible exact xdLe_batch_call $B (by decide) | (closed_in $b; s16_xd $v $c $S $hK; done)
     | (code_whnf; with_reducible apply xdLe_seq) | (code_whnf; with_reducible apply xdLe_ite) | rfl))
 
-theorem encaps16_narrow {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : KpkeOk K.L) (v : Sample4Impl)
+theorem encaps16_narrow {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul)
     (F16 : EkF16.Ek16HWf (narrowK K n)) (T16 : EkF16.EkT16Wf (narrowK K n)) {m : String} {c : Prog isa}
     (hs : v.callee.s16 = some (m, c)) {b : Prog isa} (hb : v.callee.batchH16 = some b)
     (hctl : ctlOk (kemEncaps16 K v.callee (m, c) b) = true) (hsat : ∃ s, (encK K.L).pre s) :
     Verified X86_64.target (kemEncaps16 K v.callee (m, c) b) (encK (narrowL K.L n)) :=
-  Verified.of_correct (kemEncaps16_correct (K := narrowK K n) (hK.narrow n) v F16 hs hb hctl)
-    (kemEncaps16_ct (K := narrowK K n) (hK.narrow n) v F16 T16 hs hb)
+  Verified.of_correct (kemEncaps16_correct (K := narrowK K n) v (hK.narrow n) F16 hs hb hctl)
+    (kemEncaps16_ct (K := narrowK K n) v (hK.narrow n) F16 T16 hs hb)
     (.refl (hsat.elim fun _ hs => ⟨_, encK_pre hn hs⟩))
 
 end VG.Proof.MlKem.X86_64

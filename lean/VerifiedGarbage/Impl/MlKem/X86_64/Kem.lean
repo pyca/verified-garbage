@@ -58,10 +58,17 @@ structure Kem where
   the matrix `Â` and its flag (`Spec.MlKem.Params.dkMatrixLen`). The code
   does not depend on it, only the contract its proofs are written against. -/
   dkX : Nat := 0
+  /-- The bytes of the K-PKE functions' working space. The code does not depend
+  on it, only the contracts: all of it for the functions with AVX2, of which
+  those with AVX-512 need no more than 9216. -/
+  zl : Nat := 20480
 
 namespace Kem
 
 variable (L : Kem)
+
+/-- `L` with `z` bytes of working space of the K-PKE functions. -/
+abbrev withZl (z : Nat) : Kem := { L with zl := z }
 
 abbrev k : Nat := L.p.k
 abbrev du : Nat := L.p.du

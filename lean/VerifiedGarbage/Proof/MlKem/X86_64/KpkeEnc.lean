@@ -441,33 +441,36 @@ def encCt (L : Kem) (m : Mem) (a t r msg : Addr) : List Byte :=
 
 /-- `vg_mlkem*_kpke_encrypt(ct = rdi, a = rsi, t = rdx, r = rcx, m = r8, scratch = r9)` of the
 parameter set `L`. -/
-def kpkeEncK (L : Kem) : Contract isa where
+def kpkeEncKz (z : Nat) (L : Kem) : Contract isa where
   pre s :=
     s.rd = [⟨s.gpr .rsi, 512 * (L.k * L.k)⟩, ⟨s.gpr .rdx, 384 * L.k⟩, ⟨s.gpr .r8, 32⟩] ∧
-    s.wr = [⟨s.gpr .rdi, L.ctLen⟩, ⟨s.gpr .rcx, 512 * (2 * L.k + 1)⟩, ⟨s.gpr .r9, kScrE⟩] ∧
+    s.wr = [⟨s.gpr .rdi, L.ctLen⟩, ⟨s.gpr .rcx, 512 * (2 * L.k + 1)⟩, ⟨s.gpr .r9, z⟩] ∧
     Region.Disjoint ⟨s.gpr .rdi, L.ctLen⟩ ⟨s.gpr .rsi, 512 * (L.k * L.k)⟩ ∧
     Region.Disjoint ⟨s.gpr .rdi, L.ctLen⟩ ⟨s.gpr .rdx, 384 * L.k⟩ ∧
     Region.Disjoint ⟨s.gpr .rdi, L.ctLen⟩ ⟨s.gpr .rcx, 512 * (2 * L.k + 1)⟩ ∧
     Region.Disjoint ⟨s.gpr .rdi, L.ctLen⟩ ⟨s.gpr .r8, 32⟩ ∧
-    Region.Disjoint ⟨s.gpr .rdi, L.ctLen⟩ ⟨s.gpr .r9, kScrE⟩ ∧
+    Region.Disjoint ⟨s.gpr .rdi, L.ctLen⟩ ⟨s.gpr .r9, z⟩ ∧
     Region.Disjoint ⟨s.gpr .rsi, 512 * (L.k * L.k)⟩ ⟨s.gpr .rcx, 512 * (2 * L.k + 1)⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsi, 512 * (L.k * L.k)⟩ ⟨s.gpr .r9, kScrE⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsi, 512 * (L.k * L.k)⟩ ⟨s.gpr .r9, z⟩ ∧
     Region.Disjoint ⟨s.gpr .rdx, 384 * L.k⟩ ⟨s.gpr .rcx, 512 * (2 * L.k + 1)⟩ ∧
-    Region.Disjoint ⟨s.gpr .rdx, 384 * L.k⟩ ⟨s.gpr .r9, kScrE⟩ ∧
+    Region.Disjoint ⟨s.gpr .rdx, 384 * L.k⟩ ⟨s.gpr .r9, z⟩ ∧
     Region.Disjoint ⟨s.gpr .rcx, 512 * (2 * L.k + 1)⟩ ⟨s.gpr .r8, 32⟩ ∧
-    Region.Disjoint ⟨s.gpr .rcx, 512 * (2 * L.k + 1)⟩ ⟨s.gpr .r9, kScrE⟩ ∧
-    Region.Disjoint ⟨s.gpr .r8, 32⟩ ⟨s.gpr .r9, kScrE⟩ ∧
+    Region.Disjoint ⟨s.gpr .rcx, 512 * (2 * L.k + 1)⟩ ⟨s.gpr .r9, z⟩ ∧
+    Region.Disjoint ⟨s.gpr .r8, 32⟩ ⟨s.gpr .r9, z⟩ ∧
     (retR s).Disjoint ⟨s.gpr .rdi, L.ctLen⟩ ∧ (retR s).Disjoint ⟨s.gpr .rsi, 512 * (L.k * L.k)⟩ ∧
     (retR s).Disjoint ⟨s.gpr .rdx, 384 * L.k⟩ ∧ (retR s).Disjoint ⟨s.gpr .rcx, 512 * (2 * L.k + 1)⟩ ∧
-    (retR s).Disjoint ⟨s.gpr .r8, 32⟩ ∧ (retR s).Disjoint ⟨s.gpr .r9, kScrE⟩ ∧
+    (retR s).Disjoint ⟨s.gpr .r8, 32⟩ ∧ (retR s).Disjoint ⟨s.gpr .r9, z⟩ ∧
     (s.gpr .rdi).toNat + L.ctLen ≤ 2 ^ 64 ∧ (s.gpr .rsi).toNat + 512 * (L.k * L.k) ≤ 2 ^ 64 ∧
     (s.gpr .rdx).toNat + 384 * L.k ≤ 2 ^ 64 ∧ (s.gpr .rcx).toNat + 512 * (2 * L.k + 1) ≤ 2 ^ 64 ∧
-    (s.gpr .r8).toNat + 32 ≤ 2 ^ 64 ∧ (s.gpr .r9).toNat + kScrE ≤ 2 ^ 64 ∧
+    (s.gpr .r8).toNat + 32 ≤ 2 ^ 64 ∧ (s.gpr .r9).toNat + z ≤ 2 ^ 64 ∧
     VecReducedW 16 s.mem (s.gpr .rsi) (L.k * L.k) ∧ VecReducedW 16 s.mem (s.gpr .rcx) (2 * L.k + 1)
   post s s' := bytesAt s'.mem (s.gpr .rdi) L.ctLen =
     encCt L s.mem (s.gpr .rsi) (s.gpr .rdx) (s.gpr .rcx) (s.gpr .r8)
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
     s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧ s₁.gpr .r9 = s₂.gpr .r9 ∧ s₁.gpr .rsp = s₂.gpr .rsp
+
+/-- `kpkeEncKz` with the working space that the parameter set's layout gives it (`Kem.zl`). -/
+abbrev kpkeEncK (L : Kem) : Contract isa := kpkeEncKz L.zl L
 
 /-! ## `vunpack` inline -/
 
@@ -507,37 +510,40 @@ open VG.Impl.MlKem.X86_64.Kpke16
 abbrev oTop : Nat := 19456
 
 /-- The facts of the precondition, by name. -/
-structure EP (L : Kem) (σ : State) : Prop where
+structure EPz (z : Nat) (L : Kem) (σ : State) : Prop where
   rd : σ.rd = [⟨σ.gpr .rsi, 512 * (L.k * L.k)⟩, ⟨σ.gpr .rdx, 384 * L.k⟩, ⟨σ.gpr .r8, 32⟩]
-  wr : σ.wr = [⟨σ.gpr .rdi, L.ctLen⟩, ⟨σ.gpr .rcx, 512 * (2 * L.k + 1)⟩, ⟨σ.gpr .r9, kScrE⟩]
+  wr : σ.wr = [⟨σ.gpr .rdi, L.ctLen⟩, ⟨σ.gpr .rcx, 512 * (2 * L.k + 1)⟩, ⟨σ.gpr .r9, z⟩]
   cA : Region.Disjoint ⟨σ.gpr .rdi, L.ctLen⟩ ⟨σ.gpr .rsi, 512 * (L.k * L.k)⟩
   cT : Region.Disjoint ⟨σ.gpr .rdi, L.ctLen⟩ ⟨σ.gpr .rdx, 384 * L.k⟩
   cR : Region.Disjoint ⟨σ.gpr .rdi, L.ctLen⟩ ⟨σ.gpr .rcx, 512 * (2 * L.k + 1)⟩
   cM : Region.Disjoint ⟨σ.gpr .rdi, L.ctLen⟩ ⟨σ.gpr .r8, 32⟩
-  cS : Region.Disjoint ⟨σ.gpr .rdi, L.ctLen⟩ ⟨σ.gpr .r9, kScrE⟩
+  cS : Region.Disjoint ⟨σ.gpr .rdi, L.ctLen⟩ ⟨σ.gpr .r9, z⟩
   aR : Region.Disjoint ⟨σ.gpr .rsi, 512 * (L.k * L.k)⟩ ⟨σ.gpr .rcx, 512 * (2 * L.k + 1)⟩
-  aS : Region.Disjoint ⟨σ.gpr .rsi, 512 * (L.k * L.k)⟩ ⟨σ.gpr .r9, kScrE⟩
+  aS : Region.Disjoint ⟨σ.gpr .rsi, 512 * (L.k * L.k)⟩ ⟨σ.gpr .r9, z⟩
   tR : Region.Disjoint ⟨σ.gpr .rdx, 384 * L.k⟩ ⟨σ.gpr .rcx, 512 * (2 * L.k + 1)⟩
-  tS : Region.Disjoint ⟨σ.gpr .rdx, 384 * L.k⟩ ⟨σ.gpr .r9, kScrE⟩
+  tS : Region.Disjoint ⟨σ.gpr .rdx, 384 * L.k⟩ ⟨σ.gpr .r9, z⟩
   rM : Region.Disjoint ⟨σ.gpr .rcx, 512 * (2 * L.k + 1)⟩ ⟨σ.gpr .r8, 32⟩
-  rS : Region.Disjoint ⟨σ.gpr .rcx, 512 * (2 * L.k + 1)⟩ ⟨σ.gpr .r9, kScrE⟩
-  mS : Region.Disjoint ⟨σ.gpr .r8, 32⟩ ⟨σ.gpr .r9, kScrE⟩
+  rS : Region.Disjoint ⟨σ.gpr .rcx, 512 * (2 * L.k + 1)⟩ ⟨σ.gpr .r9, z⟩
+  mS : Region.Disjoint ⟨σ.gpr .r8, 32⟩ ⟨σ.gpr .r9, z⟩
   xC : (retR σ).Disjoint ⟨σ.gpr .rdi, L.ctLen⟩
   xA : (retR σ).Disjoint ⟨σ.gpr .rsi, 512 * (L.k * L.k)⟩
   xT : (retR σ).Disjoint ⟨σ.gpr .rdx, 384 * L.k⟩
   xR : (retR σ).Disjoint ⟨σ.gpr .rcx, 512 * (2 * L.k + 1)⟩
   xM : (retR σ).Disjoint ⟨σ.gpr .r8, 32⟩
-  xS : (retR σ).Disjoint ⟨σ.gpr .r9, kScrE⟩
+  xS : (retR σ).Disjoint ⟨σ.gpr .r9, z⟩
   nC : (σ.gpr .rdi).toNat + L.ctLen ≤ 2 ^ 64
   nA : (σ.gpr .rsi).toNat + 512 * (L.k * L.k) ≤ 2 ^ 64
   nT : (σ.gpr .rdx).toNat + 384 * L.k ≤ 2 ^ 64
   nR : (σ.gpr .rcx).toNat + 512 * (2 * L.k + 1) ≤ 2 ^ 64
   nM : (σ.gpr .r8).toNat + 32 ≤ 2 ^ 64
-  nS : (σ.gpr .r9).toNat + kScrE ≤ 2 ^ 64
+  nS : (σ.gpr .r9).toNat + z ≤ 2 ^ 64
   redA : VecReducedW 16 σ.mem (σ.gpr .rsi) (L.k * L.k)
   redR : VecReducedW 16 σ.mem (σ.gpr .rcx) (2 * L.k + 1)
 
-theorem ep {L : Kem} {σ : State} (hp : (kpkeEncK L).pre σ) : EP L σ :=
+/-- `EPz` with the working space that the code with AVX2 takes. -/
+abbrev EP (L : Kem) (σ : State) : Prop := EPz kScrE L σ
+
+theorem ep {z : Nat} {L : Kem} {σ : State} (hp : (kpkeEncKz z L).pre σ) : EPz z L σ :=
   let ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22,
     h23, h24, h25, h26, h27⟩ := hp
   ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23,
@@ -1247,7 +1253,7 @@ end
 theorem pre_wp {L : Kem} {A : Prims} (hA : PrimsOk A) (W : KeWf L) {mul : Nat → Prog isa}
     (hv : ∀ s, (encMulK16 L.k).pre s → ∃ t s', Exec isa (mul L.k) s t s' ∧ abiPreserved s s' ∧
       (encMulK16 L.k).post s s')
-    (hn : (mul L.k).noCalls = true) (hn12 : A.dec12.noCalls = true) {σ : State} (hp : (kpkeEncK L).pre σ) :
+    (hn : (mul L.k).noCalls = true) (hn12 : A.dec12.noCalls = true) {σ : State} (hp : (kpkeEncKz kScrE L).pre σ) :
     WP isa (kpkeEncPre L A mul) σ (EU L σ 0) := by
   obtain E := ep hp
   refine WP.seq (WP.mono (pro_ok E) fun s₁ h₁ => ?_)
@@ -1261,8 +1267,8 @@ theorem pre_wp {L : Kem} {A : Prims} (hA : PrimsOk A) (W : KeWf L) {mul : Nat �
 theorem post_wp {L : Kem} {A : Prims} (hA : PrimsOk A) {wu wv : List Nat} (K : EncCE L wu wv)
     (W : KeWf L) (hnA : A.add.noCalls = true) (hnU : L.ceU.noCalls = true) (hnV : L.ceV.noCalls = true)
     (hnD : A.codecs.dd.noCalls = true)
-    {σ : State} (hp : (kpkeEncK L).pre σ) {s : State} (h : EU L σ 0 s) :
-    WP isa (kpkeEncPost L A) s fun s' => gprPreserved σ s' ∧ (kpkeEncK L).post σ s' := by
+    {σ : State} (hp : (kpkeEncKz kScrE L).pre σ) {s : State} (h : EU L σ 0 s) :
+    WP isa (kpkeEncPost L A) s fun s' => gprPreserved σ s' ∧ (kpkeEncKz kScrE L).post σ s' := by
   obtain E := ep hp
   have hkt := h.kt
   obtain hk4 : L.k ≤ 4 := by rcases W.k34 with e | e <;> omega_arith
@@ -1299,8 +1305,8 @@ theorem kpkeEnc_wp {L : Kem} {A : Prims} (hA : PrimsOk A) {wu wv : List Nat} (K 
       (encMulK16 L.k).post s s')
     (hn : (mul L.k).noCalls = true) (hn12 : A.dec12.noCalls = true) (hnA : A.add.noCalls = true)
     (hnU : L.ceU.noCalls = true) (hnV : L.ceV.noCalls = true) (hnD : A.codecs.dd.noCalls = true)
-    {σ : State} (hp : (kpkeEncK L).pre σ) :
-    WP isa (kpkeEnc L A mul) σ fun s' => gprPreserved σ s' ∧ (kpkeEncK L).post σ s' :=
+    {σ : State} (hp : (kpkeEncKz kScrE L).pre σ) :
+    WP isa (kpkeEnc L A mul) σ fun s' => gprPreserved σ s' ∧ (kpkeEncKz kScrE L).post σ s' :=
   WP.seq (WP.mono (pre_wp hA W hv hn hn12 hp) fun _ h => post_wp hA K W hnA hnU hnV hnD hp h)
 
 theorem kpkeEnc_correct {L : Kem} {A : Prims} (hA : PrimsOk A) {wu wv : List Nat} (K : EncCE L wu wv)
@@ -1309,8 +1315,8 @@ theorem kpkeEnc_correct {L : Kem} {A : Prims} (hA : PrimsOk A) {wu wv : List Nat
       (encMulK16 L.k).post s s')
     (hn : (mul L.k).noCalls = true) (hn12 : A.dec12.noCalls = true) (hnA : A.add.noCalls = true)
     (hnU : L.ceU.noCalls = true) (hnV : L.ceV.noCalls = true) (hnD : A.codecs.dd.noCalls = true)
-    (hctl : ctlOk (kpkeEnc L A mul) = true) (σ : State) (hp : (kpkeEncK L).pre σ) :
-    ∃ t s', Exec isa (kpkeEnc L A mul) σ t s' ∧ abiPreserved σ s' ∧ (kpkeEncK L).post σ s' := by
+    (hctl : ctlOk (kpkeEnc L A mul) = true) (σ : State) (hp : (kpkeEncKz kScrE L).pre σ) :
+    ∃ t s', Exec isa (kpkeEnc L A mul) σ t s' ∧ abiPreserved σ s' ∧ (kpkeEncKz kScrE L).post σ s' := by
   obtain ⟨t, s', he, hg, hq⟩ := kpkeEnc_wp hA K W hv hn hn12 hnA hnU hnV hnD hp
   exact ⟨t, s', he, abiPreserved_of_ctl hctl he hg, hq⟩
 

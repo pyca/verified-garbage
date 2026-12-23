@@ -222,18 +222,18 @@ theorem keyGenKM_widen {L : Kem} {n : Nat} (hn : n ≤ L.scr) {c : Prog isa}
 
 /-- Key generation with 16-bit polynomials keeping `Â`, against the contract
 of `K` with the first `n` bytes of `scratch`. -/
-theorem keyGen16M_narrow {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : KpkeOk K.L) (v : Sample4Impl)
+theorem keyGen16M_narrow {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul)
     (W16 : KeyGen16.Kg16Wf (narrowK K n)) (WM : KeyGenM.KgMWf (narrowK K n) (KeyGen16.restWs (narrowK K n)))
     {m : String} {c : Prog isa} (hs : v.callee.s16 = some (m, c))
     (hctl : ctlOk (kemKeyGen16M K v.callee (m, c)) = true) (hsat : ∃ s, (keyGenKM K.L).pre s) :
     Verified target (kemKeyGen16M K v.callee (m, c)) (keyGenKM (narrowL K.L n)) :=
-  Verified.of_correct (kemKeyGen16M_correct (K := narrowK K n) (hK.narrow n) v W16 WM hs hctl)
-    (kemKeyGen16M_ct (K := narrowK K n) (hK.narrow n) v W16 WM hs)
+  Verified.of_correct (kemKeyGen16M_correct (K := narrowK K n) v (hK.narrow n) W16 WM hs hctl)
+    (kemKeyGen16M_ct (K := narrowK K n) v (hK.narrow n) W16 WM hs)
     (.refl (hsat.elim fun _ hs => ⟨_, keyGenKM_pre hn hs⟩))
 
 /-- Key generation with 16-bit polynomials keeping `Â` leaves `scratch` from
 its `n`-th byte on as it was. -/
-theorem keyGen16M_keep {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : KpkeOk K.L) (v : Sample4Impl)
+theorem keyGen16M_keep {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul)
     (W16 : KeyGen16.Kg16Wf (narrowK K n)) (WM : KeyGenM.KgMWf (narrowK K n) (KeyGen16.restWs (narrowK K n)))
     {m : String} {c : Prog isa} (hs : v.callee.s16 = some (m, c))
     (hctl : ctlOk (kemKeyGen16M K v.callee (m, c)) = true) (hsp : SpSafe (kemKeyGen16M K v.callee (m, c)))
@@ -243,7 +243,7 @@ theorem keyGen16M_keep {K : Kem16} {n : Nat} (hn : n ≤ K.L.scr) (hK : KpkeOk K
   unfold kemKeyGenSelM at he
   rw [hs] at he
   obtain ⟨-, hwr, -, -, -, -, d5, d6, -, -, -, -, -, -, -, b4, -, -, -, o4⟩ := id hp
-  refine verified_keepTail (keyGen16M_narrow hn hK v W16 WM hs hctl ⟨s, hp⟩) hsp hd (keyGenKM_pre hn hp)
+  refine verified_keepTail (keyGen16M_narrow hn v hK W16 WM hs hctl ⟨s, hp⟩) hsp hd (keyGenKM_pre hn hp)
     (by rw [hwr]; exact prefix3 hn) he o4 (fun r hr => ?_) b4 hi hil
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
@@ -372,9 +372,9 @@ theorem keyGenM_verified (v : Sample4Impl) (hsat : ∃ s, (bodyKG fun _ B => B).
       dsimp only
       rw [Option.isSome_some, kgFsel_true, ← kemKeyGen16M_m]
       have S := v.s16 m c hs
-      exact Verified.of_correct (kemKeyGen16M_correct kpke768m v kg16Wf768m kgMWf768s hs
+      exact Verified.of_correct (kemKeyGen16M_correct v kpke768m kg16Wf768m kgMWf768s hs
           (by rw [kemKeyGen16M_m]; s16_ctl v c S kpke768))
-        (kemKeyGen16M_ct kpke768m v kg16Wf768m kgMWf768s hs) (keyGenImpM hsat)
+        (kemKeyGen16M_ct v kpke768m kg16Wf768m kgMWf768s hs) (keyGenImpM hsat)
     | none =>
       intro hsp hxd
       dsimp only at hsp hxd ⊢
@@ -464,7 +464,7 @@ theorem keyGen1024M_verified (v : Sample4Impl) (hsat : ∃ s, (bodyKG1024 fun _ 
     have S := v.s16 m c hs
     have hk := keyGenImpM1024 hsat
     exact Verified.of_implies (keyGenKM_widen (n := scr16) (by decide)
-      (keyGen16M_narrow (by decide) kpke1024m v kg16Wf1024m kgMWf1024m hs
+      (keyGen16M_narrow (by decide) v kpke1024m kg16Wf1024m kgMWf1024m hs
         (by rw [kemKeyGen16M_m1024]; exact keyGen16M_1024_ctl v m S) hk.sat_left)
       hk.sat_left) hk
   | none =>
@@ -831,7 +831,7 @@ theorem keyGen1024M_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : 
     simp [Sig.writtenWithin, X86_64.abi, VG.X86_64.argRegs, Abi.withConsts, Spec.MlKem1024.keyGenMatrixSig,
       Spec.MlKem.keyGenMatrixSigOf, Sig.words, Param.words, ArgWord.bits, Sig.arrays]
     intro i h1 h2
-    exact KeyGenMat.keyGen16M_keep (K := DecapsMat.kem1024m) (n := scr16) (by decide) DecapsMat.kpke1024m v
+    exact KeyGenMat.keyGen16M_keep (K := DecapsMat.kem1024m) (n := scr16) (by decide) v DecapsMat.kpke1024m
       KeyGenMat.kg16Wf1024m KeyGenMat.kgMWf1024m hm
       (by rw [KeyGenMat.kemKeyGen16M_m1024]; exact KeyGenMat.keyGen16M_1024_ctl v m S)
       (SpSafe.of_all (by rw [KeyGenMat.kemKeyGen16M_m1024]; exact KeyGenMat.keyGen16M_1024_sp v m S))

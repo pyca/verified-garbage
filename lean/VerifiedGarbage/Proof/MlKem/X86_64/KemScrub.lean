@@ -48,6 +48,7 @@ theorem callWipe_fillE {k : Nat} (r : Reg) {n m : Nat} (e : n = m) (name zname :
 theorem stub_rcx : stubSide (stub .rcx 32768) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
 theorem stub_r9 : stubSide (stub .r9 32768) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
 theorem stub_r8 : stubSide (stub .r8 32768) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
+theorem stub_r8z : stubSide (stub .r8 21504) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
 theorem stub_rcx16 : stubSide (stub .rcx 37376) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
 theorem stub_r916 : stubSide (stub .r9 37376) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
 theorem stub_r816 : stubSide (stub .r8 37376) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
@@ -62,6 +63,10 @@ theorem wiped1024_cases (c : Impl.MlKem.X86_64.Callee4) :
 theorem wipedEnc1024_cases (c : Impl.MlKem.X86_64.Callee4) :
     Impl.MlKem.X86_64.wipedEnc1024 c = 37376 ∨ Impl.MlKem.X86_64.wipedEnc1024 c = 49152 := by
   unfold Impl.MlKem.X86_64.wipedEnc1024; split <;> simp
+
+theorem wipedEnc768_cases (c : Impl.MlKem.X86_64.Callee4) :
+    Impl.MlKem.X86_64.wipedEnc768 c = 21504 ∨ Impl.MlKem.X86_64.wipedEnc768 c = 32768 := by
+  unfold Impl.MlKem.X86_64.wipedEnc768; split <;> simp
 
 /-- The level of the cleanup of the functions over `v` and `z`. -/
 def level (v : Sample4Impl) (z : ZeroizeImpl) : VecLevel := v.level.join z.level
@@ -104,13 +109,21 @@ theorem encapsH_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
 /-- `encaps_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsContract`). -/
 theorem encaps_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encaps (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.encapsContract X86_64.abi 56) 32 :=
-  verifiedScrubbedAllFill (api := Scrubbed.encapsApi)
-    { code := Impl.MlKem.X86_64.encapsW v.callee v.suffix z.name z.code
-      verified := Proof.MlKem.X86_64.encapsW_scrubbed v z
-      spSafe := Proof.MlKem.X86_64.encapsW_spSafe v z } _ (Proof.MlKem.X86_64.encapsOut _)
-    (by unfold Impl.MlKem.X86_64.encapsW; exact callWipe_fill _ _ _ _ (body_side z v.sides.encaps) (z_side v z))
-    (Nat.zero_le _) (Nat.le_refl _) (ha := stub_r8)
+      (Scrubbed.encapsContract X86_64.abi 56
+        (Impl.MlKem.X86_64.wipedEnc768 v.callee)) 32 := by
+  rcases wipedEnc768_cases v.callee with e | e
+  · exact verifiedScrubbedAllFill (api := Scrubbed.encapsApi (Impl.MlKem.X86_64.wipedEnc768 v.callee))
+      { code := Impl.MlKem.X86_64.encapsW v.callee v.suffix z.name z.code
+        verified := Proof.MlKem.X86_64.encapsW_scrubbed v z
+        spSafe := Proof.MlKem.X86_64.encapsW_spSafe v z } _ (Proof.MlKem.X86_64.encapsOut _ _)
+      (by unfold Impl.MlKem.X86_64.encapsW; exact callWipe_fillE _ e _ _ (body_side z v.sides.encaps) (z_side v z))
+      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_r8z)
+  · exact verifiedScrubbedAllFill (api := Scrubbed.encapsApi (Impl.MlKem.X86_64.wipedEnc768 v.callee))
+      { code := Impl.MlKem.X86_64.encapsW v.callee v.suffix z.name z.code
+        verified := Proof.MlKem.X86_64.encapsW_scrubbed v z
+        spSafe := Proof.MlKem.X86_64.encapsW_spSafe v z } _ (Proof.MlKem.X86_64.encapsOut _ _)
+      (by unfold Impl.MlKem.X86_64.encapsW; exact callWipe_fillE _ e _ _ (body_side z v.sides.encaps) (z_side v z))
+      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_r8)
 
 /-- `Spec.MlKem.encapsApi`'s function as emitted over `v` and `z` meets its contract in
 constant time and returns without secret residue. -/

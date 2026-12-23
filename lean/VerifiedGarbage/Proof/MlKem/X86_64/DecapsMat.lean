@@ -205,7 +205,7 @@ def kem768m : Kem16 := { kem768w with L := { kem768w.L with dkX := 4616 } }
 /-- The code does not depend on the bytes after the key. -/
 theorem kemDecapsMat_m (c : Callee4) : kemDecapsMat kem768m c = kemDecapsMat kem768w c := rfl
 
-theorem kpke768m : KpkeOk kem768m.L :=
+theorem kpke768m {M : KMul} : KpkeOk kem768m.L M :=
   ⟨KpkeOk.k768.kg, KpkeOk.k768.enc, KpkeOk.k768.dec⟩
 
 theorem kemWf768m : KemWf kem768m.L := by kem_wf
@@ -247,10 +247,10 @@ theorem matC (v : Sample4Impl) :
       (kemDecapsMat kem768w v.callee) := by
   rw [← kemDecapsMat_m]
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_⟩
-  · obtain ⟨t, s', e, a, q⟩ := kemDecapsMat_correct kpke768m v dm768
+  · obtain ⟨t, s', e, a, q⟩ := kemDecapsMat_correct v kpke768m dm768
       (by s4_ctl v <;> first | exact kpke768m.dec.ctl | exact kpke768m.enc.ctl) s (matPre s hs)
     exact ⟨t, s', e, a, matPost s s' hs q⟩
-  · exact kemDecapsMat_ct kpke768m v dm768 s₁ s₂ t₁ t₂ s₁' s₂' (matPre _ h₁) (matPre _ h₂)
+  · exact kemDecapsMat_ct v kpke768m dm768 s₁ s₂ t₁ t₂ s₁' s₂' (matPre _ h₁) (matPre _ h₂)
       (matPub _ _ h₁ h₂ hp) e₁ e₂
 
 /-- `ρ` of the key at `rdi`. -/
@@ -322,7 +322,7 @@ open VG.Impl.MlKem1024.X86_64 (kem1024w decaps1024)
 key that decapsulation may read. -/
 def kem1024m : Kem16 := { kem1024w with L := { kem1024w.L with dkX := 8200 } }
 
-theorem kpke1024m : KpkeOk kem1024m.L :=
+theorem kpke1024m {M : KMul} : KpkeOk kem1024m.L M :=
   ⟨kpke1024.kg, kpke1024.enc, kpke1024.dec⟩
 
 theorem kemWf1024mn : KemWf (narrowL kem1024m.L scr16) := by kem_wf
@@ -336,9 +336,9 @@ theorem kemDecapsMat_ctl1024 (v : Sample4Impl) : ctlOk (kemDecapsMat kem1024w v.
 /-- The code reading `Â`, against the contract of the first `scr16` bytes of `scratch`. -/
 theorem kemDecapsMat_narrow1024 (v : Sample4Impl) (hsat : ∃ s, (decapsKM kem1024m.L).pre s) :
     Verified target (kemDecapsMat kem1024w v.callee) (decapsKM (narrowL kem1024m.L scr16)) :=
-  Verified.of_correct (kemDecapsMat_correct (K := narrowK kem1024m scr16) (kpke1024m.narrow scr16) v dm1024
+  Verified.of_correct (kemDecapsMat_correct (K := narrowK kem1024m scr16) v (kpke1024m.narrow scr16) dm1024
       (kemDecapsMat_ctl1024 v))
-    (kemDecapsMat_ct (K := narrowK kem1024m scr16) (kpke1024m.narrow scr16) v dm1024)
+    (kemDecapsMat_ct (K := narrowK kem1024m scr16) v (kpke1024m.narrow scr16) dm1024)
     (.refl (hsat.elim fun _ hs => ⟨_, decapsKM_pre (by decide) hs⟩))
 
 /-- The body's contract, with `P` of `ρ` and the bytes after the key. -/

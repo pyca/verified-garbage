@@ -29,12 +29,12 @@ open KeyGen VG.Impl.MlKem.X86_64.Top16
 theorem KB16.zero {K : Kem16} {σ s : State} (h : KA K.L σ s) (h15 : s.gpr .r15 = 1) : KB16 K 0 σ s :=
   ⟨h, MatB16.zero _ _ _ h15⟩
 
-theorem body_ok {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (W : Kg16Wf K) {σ : State}
+theorem body_ok {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (W : Kg16Wf K) {σ : State}
     (hp : (keyGenK K.L).pre σ) {s : State} (h : KB16 K (K.L.k * K.L.k) σ s) :
     WP isa (ifOk (kgRest K v.callee)) s (KEnd K.L σ) := by
   refine ifOk_ok (fun s₁ hP hne => ?_) fun s₁ hP he => ?_
   · have ho := r15_ne h.m.r15 hne
-    exact WP.mono (rest_ok W hp hK v (KR0.start (h.flag W hp (Nat.le_refl _) hP) ho)) fun s' hf =>
+    exact WP.mono (rest_ok W hp v hK (KR0.start (h.flag W hp (Nat.le_refl _) hP) ho)) fun s' hf =>
       ⟨hf.kc, by rw [hf.r15, ifp ho], fun _ => hf⟩
   · have ho := r15_eq h.m.r15 he
     have h' := h.flag W hp (Nat.le_refl _) hP
@@ -43,14 +43,14 @@ theorem body_ok {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (W : Kg16Wf K) {
 end KeyGen16
 
 open KeyGen KeyGen16 in
-theorem kemKeyGen16_correct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (W : Kg16Wf K) {n : String}
+theorem kemKeyGen16_correct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (W : Kg16Wf K) {n : String}
     {c : Prog isa} (hs : v.callee.s16 = some (n, c)) (hctl : ctlOk (kemKeyGen16 K v.callee (n, c)) = true)
     (σ : State) (hp : (keyGenK K.L).pre σ) :
     ∃ t s', Exec isa (kemKeyGen16 K v.callee (n, c)) σ t s' ∧ abiPreserved σ s' ∧ (keyGenK K.L).post σ s' := by
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok W hp) fun s₁ ⟨h₁, h15⟩ =>
     WP.seq (WP.mono (gRho_ok v.keccak v.hkeccak W hp h₁ h15) fun s₂ ⟨h₂, h15'⟩ =>
       WP.seq (WP.mono (samples_ok W hp v.callee.s8 (v.s16 n c hs) (KB16.zero h₂ h15')) fun s₃ h₃ =>
-        WP.seq (WP.mono (body_ok hK v W hp h₃) fun s₄ h₄ =>
+        WP.seq (WP.mono (body_ok v hK W hp h₃) fun s₄ h₄ =>
           WP.mono (topEpi_ok h₄.kc.top (h₄.hin W hp)) fun s₅ ⟨hr, hg, hm⟩ =>
             (⟨hg, post_of W h₄ hr hm⟩ : gprPreserved σ s₅ ∧ (keyGenK K.L).post σ s₅)))))
   exact ⟨t, s', he, abiPreserved_of_ctl hctl he hF.1, hF.2⟩
@@ -118,7 +118,7 @@ theorem se_tr {A : Arith} (hA : ArithOk A) {N : Nat} (hN : N < 2 * K.L.k) :
   simp only [seChk, Bool.and_eq_true] at hc
   exact rel2_of (cbd2_16At_trL hA rbx_na hc.1) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_lrel W p₁ p₂ pub h₁.kc h₂.kc
 
-theorem rest_tr (hK : KpkeOk K.L) (v : Sample4Impl) :
+theorem rest_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) :
     RelCT isa (R K.L fun σ s => KR0 K σ s ∧ allOk K.L.k (rhoK K.L σ) (K.L.k * K.L.k)) (kgRest K v.callee)
       (R K.L fun σ s => KFin K.L σ s ∧ allOk K.L.k (rhoK K.L σ) (K.L.k * K.L.k)) := by
   unfold kgRest noise
@@ -137,10 +137,10 @@ theorem r15_pub {σ₁ σ₂ x y : State} (pub : (keyGenK K.L).pub σ₁ σ₂) 
   rw [h₁.m.r15, h₂.m.r15]
   exact congrArg (fun ρ => if allOk K.L.k ρ (K.L.k * K.L.k) then (1 : BitVec 64) else 0) (rho_pub pub)
 
-theorem body_tr (hK : KpkeOk K.L) (v : Sample4Impl) :
+theorem body_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) :
     RelCT isa (R K.L (KB16 K (K.L.k * K.L.k))) (ifOk (kgRest K v.callee)) (R K.L (KEnd K.L)) := by
   refine ifOk_tr (fun x y ⟨_, _, _, _, pub, h₁, h₂⟩ => by rw [r15_pub pub h₁ h₂]) ?_ ?_
-  · refine RelCT.mono (rest_tr W hK v) (fun x y ⟨x₀, y₀, ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩, hx, hy, hne⟩ => ?_)
+  · refine RelCT.mono (rest_tr W v hK) (fun x y ⟨x₀, y₀, ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩, hx, hy, hne⟩ => ?_)
       fun x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩ =>
         ⟨σ₁, σ₂, p₁, p₂, pub, ⟨h₁.1.kc, by rw [h₁.1.r15, ifp h₁.2], fun _ => h₁.1⟩,
           ⟨h₂.1.kc, by rw [h₂.1.r15, ifp h₂.2], fun _ => h₂.1⟩⟩
@@ -158,7 +158,7 @@ theorem body_tr (hK : KpkeOk K.L) (v : Sample4Impl) :
 end KeyGen16
 
 open KeyGen KeyGen16 in
-theorem kemKeyGen16_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (W : Kg16Wf K) {n : String}
+theorem kemKeyGen16_ct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (W : Kg16Wf K) {n : String}
     {c : Prog isa} (hs : v.callee.s16 = some (n, c)) :
     ConstantTime isa (keyGenK K.L).pre (keyGenK K.L).pub (kemKeyGen16 K v.callee (n, c)) := by
   refine relStart (Q := fun _ _ => True) ?_
@@ -170,6 +170,6 @@ theorem kemKeyGen16_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (W : Kg16
   refine RelCT.seq (RelCT.mono (samples_tr W v.callee.s8 (v.s16 n c hs))
     (fun x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩ => ⟨σ₁, σ₂, p₁, p₂, pub, KB16.zero h₁.1 h₁.2, KB16.zero h₂.1 h₂.2⟩)
     fun _ _ h => h) ?_
-  exact RelCT.seq (body_tr W hK v) (RelCT.mono epi_tr (fun _ _ h => h) fun _ _ _ => trivial)
+  exact RelCT.seq (body_tr W v hK) (RelCT.mono epi_tr (fun _ _ h => h) fun _ _ _ => trivial)
 
 end VG.Proof.MlKem.X86_64

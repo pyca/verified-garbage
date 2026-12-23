@@ -967,10 +967,10 @@ abbrev EncO16 (F : Ek16HWf K) (σ s : State) : Prop :=
   Enc16.EOut16 K (Ek.ekC F.toEcWfB σ) (.r13, 0) (ekE K.L σ) (ekMs σ) (ekG K.L σ).2 s
 
 /-- The rest of K-PKE.Encrypt, if every `SampleNTT` succeeded. -/
-theorem ifRest16_ok (hK : KpkeOk K.L) (v : Sample4Impl) (F : Ek16HWf K) {σ s : State}
+theorem ifRest16_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : Ek16HWf K) {σ s : State}
     (h : Enc16.EB16 K (Ek.ekC F.toEcWfB σ) (.r14, 0) (ekE K.L σ) (ekMs σ) (ekG K.L σ).2 (K.L.k * K.L.k) s) :
     WP isa (ifOk (Top16.encRest K v.callee (.r14, 0) (.r13, 0))) s (EncO16 F σ) := by
-  refine ifOk_ok (fun s₁ hP hne => Enc16.rest_ok hK v (show Reg.r14 ∉ argRegs by decide) (by decide) F.k.2 F.enc F.tl
+  refine ifOk_ok (fun s₁ hP hne => Enc16.rest_ok v hK (show Reg.r14 ∉ argRegs by decide) (by decide) F.k.2 F.enc F.tl
     (Enc16.ER0.start (h.flag hP F.enc) (KeyGen.r15_ne h.m.r15 hne))) fun s₁ hP he => ?_
   have h₁ := h.flag hP F.enc
   exact ⟨h₁.i.out, h₁.m.r15, fun ho => absurd ho (KeyGen.r15_eq h.m.r15 he)⟩
@@ -988,7 +988,7 @@ theorem out16_ok (F : Ek16HWf K) {σ : State} {s : State} (h : EncO16 F σ s) :
 end EkF16
 
 open EkF16 Ek in
-theorem kemEncaps16_correct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F : Ek16HWf K) {n : String}
+theorem kemEncaps16_correct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : Ek16HWf K) {n : String}
     {c : Prog isa} (hs : v.callee.s16 = some (n, c)) {b : Prog isa} (hb : v.callee.batchH16 = some b)
     (hctl : ctlOk (kemEncaps16 K v.callee (n, c) b) = true) (σ : State) (hp : (encK K.L).pre σ) :
     ∃ t s', Exec isa (kemEncaps16 K v.callee (n, c) b) σ t s' ∧ abiPreserved σ s' ∧ (encK K.L).post σ s' := by
@@ -997,7 +997,7 @@ theorem kemEncaps16_correct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F :
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok F.toEcWfB hp) fun s₁ h₁ =>
     WP.seq (WP.mono (matH16_ok (name := v.callee.hashName) hS F hB hp h₁) fun s₂ h₂ =>
       WP.seq (WP.mono (hashesF16_ok F v.keccak v.hkeccak hp h₂) fun s₃ h₃ =>
-        WP.seq (WP.mono (ifRest16_ok hK v F h₃) fun s₄ h₄ =>
+        WP.seq (WP.mono (ifRest16_ok v hK F h₃) fun s₄ h₄ =>
           WP.seq (WP.mono (out16_ok F h₄) fun s₅ h₅ =>
             WP.mono (topEpi_ok h₅.ec.top (h₅.hin F.toEcWfB hp)) fun s₆ ⟨hr, hg, hm⟩ =>
               (⟨hg, post_of F.toEcWfB h₅ hr hm⟩ : gprPreserved σ s₆ ∧ (encK K.L).post σ s₆))))))

@@ -54,10 +54,15 @@ theorem kpkeKg_mid {L : Kem} {s₁ s₂ σ₁ σ₂ : State} (hp : (kpkeKgK L).p
   · rw [e₁.kt.r15, e₂.kt.r15, hp.1]
   · rw [e₁.kt.rsp, e₂.kt.rsp, hp.2.2.2.2.2]
 
+/-- With AVX-512, whatever the size of the working space. -/
+theorem kpkeKg768z_ct (z : Nat) :
+    ConstantTime isa (kpkeKgK (kem768.withZl z)).pre (kpkeKgK (kem768.withZl z)).pub (KMul.avx512.kg kem768) :=
+  VG.Taint.constantTime (A := taint) _ (kpkeKg_agree (kem768.withZl z)) (by taint_decide)
+
 theorem kpkeKg768_ct (M : KMul) :
     ConstantTime isa (kpkeKgK kem768).pre (kpkeKgK kem768).pub (M.kg kem768) := by
   cases M with
-  | avx512 => exact VG.Taint.constantTime (A := taint) _ (kpkeKg_agree kem768) (by taint_decide)
+  | avx512 => exact kpkeKg768z_ct 20480
   | avx2 =>
   rw [KMul.kg, kpkeKg]
   refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.seq
@@ -73,12 +78,16 @@ theorem kpkeKg768_ct (M : KMul) :
 
 theorem kpkeKg768_ctl : ctlOk (kpkeKg kem768 .avx2 keygenMul16Y) = true ∧ ctlOk (KMul.avx512.kg kem768) = true := by lit_decide
 
+/-- With AVX-512, whatever the size of the working space, if it is long enough. -/
+theorem kpkeKg768z_correct {z : Nat} (hz : 9216 ≤ z) (s : State) (hs : (kpkeKgK (kem768.withZl z)).pre s) :
+    ∃ t s', Exec isa (KMul.avx512.kg kem768) s t s' ∧ abiPreserved s s' ∧ (kpkeKgK (kem768.withZl z)).post s s' := by
+  obtain ⟨t, s', he, hg, hq⟩ := Z.wp_keygen (KpkeKg.ep hs) (show 1 ≤ 3 by decide) ⟨show 3 ≤ 4 by decide, hz⟩
+  exact ⟨t, s', he, abiPreserved_of_ctl kpkeKg768_ctl.2 he hg, hq⟩
+
 theorem kpkeKg768_correct (M : KMul) (s : State) (hs : (kpkeKgK kem768).pre s) :
     ∃ t s', Exec isa (M.kg kem768) s t s' ∧ abiPreserved s s' ∧ (kpkeKgK kem768).post s s' := by
   cases M with
   | avx2 => exact KpkeKg.kpkeKg_correct PrimsOk.avx2 keWf768 kgMul16Y3_correct (by lit_decide) (by lit_decide) kpkeKg768_ctl.1 s hs
-  | avx512 =>
-    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_keygen (KpkeKg.ep hs) (by decide) (by decide)
-    exact ⟨t, s', he, abiPreserved_of_ctl kpkeKg768_ctl.2 he hg, hq⟩
+  | avx512 => exact kpkeKg768z_correct (z := 20480) (by decide) s hs
 
 end VG.Proof.MlKem.X86_64

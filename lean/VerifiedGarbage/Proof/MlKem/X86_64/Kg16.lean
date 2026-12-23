@@ -779,7 +779,7 @@ variable (K : Kem16)
 
 /-- What `vg_mlkem*_kpke_keygen` writes. -/
 abbrev kpW : List (Ptr × Nat) :=
-  [((.r12, 0), 384 * K.L.k), ((.r13, 0), 384 * K.L.k), (sc K.oR, 1024 * K.L.k), (sc K.oZ, kScrE)]
+  [((.r12, 0), 384 * K.L.k), ((.r13, 0), 384 * K.L.k), (sc K.oR, 1024 * K.L.k), (sc K.oZ, K.L.zl)]
 
 /-- What entry `e` of `Â` writes. -/
 abbrev ijW (e : Nat) : List (Ptr × Nat) :=
@@ -873,7 +873,7 @@ theorem KRest16.redS {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
   rw [sc_w16]; exact (h.se N hN).1
 
 /-- `t̂` and `ŝ`, encoded to the keys, with what the code writes. -/
-theorem core_okP (hK : KpkeOk K.L) {M : KMul} {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
+theorem core_okP {M : KMul} (hK : KpkeOk K.L M) {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
     WP isa (K.L.kpkeKgAt M (.r12, 0) (.r13, 0) (sc K.oA) (sc K.oR) (sc K.oZ)) s
       fun s' => KFinPre K.L σ s' ∧ PPost s s' (kpW K) := by
   have L₀ := h.kc.lay W hp
@@ -891,24 +891,24 @@ theorem core_okP (hK : KpkeOk K.L) {M : KMul} {s : State} (h : KRest16 K (2 * K.
   · rw [hP.pa r13_cs, hdk, hc.2]
 
 /-- `t̂` and `ŝ`, encoded to the keys. -/
-theorem core_ok (hK : KpkeOk K.L) {M : KMul} {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
+theorem core_ok {M : KMul} (hK : KpkeOk K.L M) {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
     WP isa (K.L.kpkeKgAt M (.r12, 0) (.r13, 0) (sc K.oA) (sc K.oR) (sc K.oZ)) s (KFinPre K.L σ) :=
   WP.mono (core_okP W hp hK h) fun _ h => h.1
 
 /-- `ŝ`, `t̂` encoded to the keys, and the keys' last pieces. -/
-theorem tail_ok (hK : KpkeOk K.L) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) {M : KMul} {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
+theorem tail_ok {M : KMul} (hK : KpkeOk K.L M) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
     WP isa (kgTail K M kc) s (KFin K.L σ) :=
   WP.seq (WP.mono (core_ok W hp hK h) fun _ h' => fin_ok P hP W hp h')
 
 /-- `tail_ok`, with what the code writes. -/
-theorem tail_okP (hK : KpkeOk K.L) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) {M : KMul} {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
+theorem tail_okP {M : KMul} (hK : KpkeOk K.L M) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
     WP isa (kgTail K M kc) s fun s' => KFin K.L σ s' ∧ PPost s s' (kpW K ++ finWs K.L) :=
   WP.seq (WP.mono (core_okP W hp hK h) fun _ ⟨h', p₁⟩ =>
     WP.mono (fin_okP P hP W hp h') fun _ ⟨h'', p₂⟩ => ⟨h'', PPost.app p₁ p₂ (by simp [calleeSaved])⟩)
 
 end
 
-theorem tail_tr {K : Kem16} (hK : KpkeOk K.L) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) {M : KMul} (W : Kg16Wf K) :
+theorem tail_tr {K : Kem16} {M : KMul} (hK : KpkeOk K.L M) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) (W : Kg16Wf K) :
     RelCT isa (Rel2 (keyGenK K.L).pre (keyGenK K.L).pub (KRest16 K (2 * K.L.k))) (kgTail K M kc) fun _ _ => True := by
   unfold kgTail
   refine RelCT.seq (relInv (I' := KFinPre K.L) (fun σ s hp hs => core_ok W hp hK hs)
@@ -1744,7 +1744,7 @@ theorem se_ok {A : Arith} (hA : ArithOk A) {N : Nat} (hN : N < 2 * K.L.k) {s : S
   · exact hp₁
 
 /-- The samples and the keys, when every `SampleNTT` succeeded. -/
-theorem rest_ok (hK : KpkeOk K.L) (v : Sample4Impl) {s : State} (h : KR0 K σ s) :
+theorem rest_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {s : State} (h : KR0 K σ s) :
     WP isa (kgRest K v.callee) s (KFin K.L σ) := by
   unfold kgRest noise
   refine WP.seq (WP.seq (WP.mono (prfs_ok W hp v h) fun s₀ h₀ => WP.mono (seqR_ok (I := fun k => KRest16 K k σ)

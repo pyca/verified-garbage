@@ -26,25 +26,29 @@ open VG.Spec.MlKem
 open VG.Spec.Sha3 (bytesAt)
 
 /-- The size of the K-PKE functions' `scratch`. -/
-abbrev kScr : Nat := 16384
+abbrev kScr : Nat := 20480
 
-/-- `vg_mlkem*_kpke_decrypt(m = rdi, s = rsi, ct = rdx, scratch = rcx)` of the parameter set `L`. -/
-def kpkeDecK (L : Kem) : Contract isa where
+/-- `vg_mlkem*_kpke_decrypt(m = rdi, s = rsi, ct = rdx, scratch = rcx)` of the parameter set `L`,
+with `z` bytes of `scratch`. -/
+def kpkeDecKz (z : Nat) (L : Kem) : Contract isa where
   pre s :=
-    s.rd = [⟨s.gpr .rsi, 384 * L.k⟩, ⟨s.gpr .rdx, L.ctLen⟩] ∧ s.wr = [⟨s.gpr .rdi, 32⟩, ⟨s.gpr .rcx, kScr⟩] ∧
+    s.rd = [⟨s.gpr .rsi, 384 * L.k⟩, ⟨s.gpr .rdx, L.ctLen⟩] ∧ s.wr = [⟨s.gpr .rdi, 32⟩, ⟨s.gpr .rcx, z⟩] ∧
     Region.Disjoint ⟨s.gpr .rdi, 32⟩ ⟨s.gpr .rsi, 384 * L.k⟩ ∧
     Region.Disjoint ⟨s.gpr .rdi, 32⟩ ⟨s.gpr .rdx, L.ctLen⟩ ∧
-    Region.Disjoint ⟨s.gpr .rdi, 32⟩ ⟨s.gpr .rcx, kScr⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsi, 384 * L.k⟩ ⟨s.gpr .rcx, kScr⟩ ∧
-    Region.Disjoint ⟨s.gpr .rdx, L.ctLen⟩ ⟨s.gpr .rcx, kScr⟩ ∧
+    Region.Disjoint ⟨s.gpr .rdi, 32⟩ ⟨s.gpr .rcx, z⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsi, 384 * L.k⟩ ⟨s.gpr .rcx, z⟩ ∧
+    Region.Disjoint ⟨s.gpr .rdx, L.ctLen⟩ ⟨s.gpr .rcx, z⟩ ∧
     (retR s).Disjoint ⟨s.gpr .rdi, 32⟩ ∧ (retR s).Disjoint ⟨s.gpr .rsi, 384 * L.k⟩ ∧
-    (retR s).Disjoint ⟨s.gpr .rdx, L.ctLen⟩ ∧ (retR s).Disjoint ⟨s.gpr .rcx, kScr⟩ ∧
+    (retR s).Disjoint ⟨s.gpr .rdx, L.ctLen⟩ ∧ (retR s).Disjoint ⟨s.gpr .rcx, z⟩ ∧
     (s.gpr .rdi).toNat + 32 ≤ 2 ^ 64 ∧ (s.gpr .rsi).toNat + 384 * L.k ≤ 2 ^ 64 ∧
-    (s.gpr .rdx).toNat + L.ctLen ≤ 2 ^ 64 ∧ (s.gpr .rcx).toNat + kScr ≤ 2 ^ 64
+    (s.gpr .rdx).toNat + L.ctLen ≤ 2 ^ 64 ∧ (s.gpr .rcx).toNat + z ≤ 2 ^ 64
   post s s' := bytesAt s'.mem (s.gpr .rdi) 32 =
     kpkeDecrypt L.p (bytesAt s.mem (s.gpr .rsi) (384 * L.k)) (bytesAt s.mem (s.gpr .rdx) L.ctLen)
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
     s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .rsp = s₂.gpr .rsp
+
+/-- `kpkeDecKz` with the working space that the parameter set's layout gives it (`Kem.zl`). -/
+abbrev kpkeDecK (L : Kem) : Contract isa := kpkeDecKz L.zl L
 
 namespace KpkeDec
 
@@ -66,7 +70,7 @@ structure KT (L : Kem) (σ s : State) : Prop where
   bT : bytesAt s.mem (σ.gpr .rdx) L.ctLen = bytesAt σ.mem (σ.gpr .rdx) L.ctLen
 
 section
-variable {L : Kem} {σ : State} (hp : (kpkeDecK L).pre σ)
+variable {L : Kem} {σ : State} (hp : (kpkeDecKz kScr L).pre σ)
 include hp
 
 omit hp in
@@ -522,7 +526,7 @@ theorem DmOk.r15' {inner : Nat → Prog isa} (D : DmOk inner) {k : Nat} (hk : k 
   simpa using h i hi
 
 section
-variable {L : Kem} {σ : State} (hp : (kpkeDecK L).pre σ)
+variable {L : Kem} {σ : State} (hp : (kpkeDecKz kScr L).pre σ)
 include hp
 
 /-- The rest of the function: the product, `w` and `m`. -/
@@ -698,8 +702,8 @@ set_option linter.unusedSimpArgs false in
 theorem kpkeDec_wp {L : Kem} {A : Prims} (hA : PrimsOk A) {wc wd : List Nat} (K : KemCalls L wc wd)
     (W : KdWf L) {inner : Nat → Prog isa} (D : DmOk inner) (hnD : (L.dd A.codecs).noCalls = true)
     (hn12 : A.dec12.noCalls = true) (hnS : A.sub.noCalls = true) (hnC : A.codecs.ce.noCalls = true)
-    {σ : State} (hp : (kpkeDecK L).pre σ) :
-    WP isa (kpkeDec L A inner) σ fun s' => gprPreserved σ s' ∧ (kpkeDecK L).post σ s' := by
+    {σ : State} (hp : (kpkeDecKz kScr L).pre σ) :
+    WP isa (kpkeDec L A inner) σ fun s' => gprPreserved σ s' ∧ (kpkeDecKz kScr L).post σ s' := by
   refine WP.seq (WP.mono (pro_ok hp) fun s₁ ⟨h₁, hbp, h13⟩ => ?_)
   obtain d₀ : DR L σ 0 0 s₁ :=
     ⟨h₁, hbp, h13, fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩
@@ -732,8 +736,8 @@ theorem kpkeDec_wp {L : Kem} {A : Prims} (hA : PrimsOk A) {wc wd : List Nat} (K 
 theorem kpkeDec_correct {L : Kem} {A : Prims} (hA : PrimsOk A) {wc wd : List Nat} (K : KemCalls L wc wd)
     (W : KdWf L) {inner : Nat → Prog isa} (D : DmOk inner) (hnD : (L.dd A.codecs).noCalls = true)
     (hn12 : A.dec12.noCalls = true) (hnS : A.sub.noCalls = true) (hnC : A.codecs.ce.noCalls = true)
-    (hctl : ctlOk (kpkeDec L A inner) = true) (σ : State) (hp : (kpkeDecK L).pre σ) :
-    ∃ t s', Exec isa (kpkeDec L A inner) σ t s' ∧ abiPreserved σ s' ∧ (kpkeDecK L).post σ s' := by
+    (hctl : ctlOk (kpkeDec L A inner) = true) (σ : State) (hp : (kpkeDecKz kScr L).pre σ) :
+    ∃ t s', Exec isa (kpkeDec L A inner) σ t s' ∧ abiPreserved σ s' ∧ (kpkeDecKz kScr L).post σ s' := by
   obtain ⟨t, s', he, hg, hq⟩ := kpkeDec_wp hA K W D hnD hn12 hnS hnC hp
   exact ⟨t, s', he, abiPreserved_of_ctl hctl he hg, hq⟩
 

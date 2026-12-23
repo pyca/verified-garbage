@@ -482,6 +482,7 @@ def prfsAvx512 (N₀ n o wl : Nat) : Prog isa :=
 inductive KMul
   | avx2
   | avx512
+  deriving DecidableEq
 
 /-- An implementation of `vg_mlkem_sample_ntt4` to call (its symbol and its
 code), and of the computation of several outputs of `PRF₂` that goes with

@@ -30,10 +30,10 @@ theorem ce_mem (st : State) {p : Addr} {n : Nat} (hn : n ≤ 2 ^ 64) (h : (below
   fun _ hi => callEntry_bytes st (R := ⟨p, n⟩) (k16 st h) hn hi
 
 /-- The calls of the K-PKE functions: each one's contract, met by its code. -/
-structure KpkeOk (L : Kem) : Prop where
-  kg : ∀ {M : KMul}, CalleeOk (kpkeKgK L) (M.kg L)
-  enc : ∀ {M : KMul}, CalleeOk (kpkeEncK L) (M.enc L)
-  dec : ∀ {M : KMul}, CalleeOk (kpkeDecK L) (M.dec L)
+structure KpkeOk (L : Kem) (M : KMul) : Prop where
+  kg : CalleeOk (kpkeKgK L) (M.kg L)
+  enc : CalleeOk (kpkeEncK L) (M.enc L)
+  dec : CalleeOk (kpkeDecK L) (M.dec L)
 
 /-- What a call of `vg_mlkem*_kpke_keygen` of the parameter set `L` needs. -/
 structure KpkeKgH (L : Kem) (ek dk a se z : Ptr) (st : State) : Prop where
@@ -43,31 +43,31 @@ structure KpkeKgH (L : Kem) (ek dk a se z : Ptr) (st : State) : Prop where
   ed : Region.Disjoint ⟨pa st ek, 384 * L.k⟩ ⟨pa st dk, 384 * L.k⟩
   ea : Region.Disjoint ⟨pa st ek, 384 * L.k⟩ ⟨pa st a, 512 * (L.k * L.k)⟩
   es : Region.Disjoint ⟨pa st ek, 384 * L.k⟩ ⟨pa st se, 1024 * L.k⟩
-  ez : Region.Disjoint ⟨pa st ek, 384 * L.k⟩ ⟨pa st z, kScrE⟩
+  ez : Region.Disjoint ⟨pa st ek, 384 * L.k⟩ ⟨pa st z, L.zl⟩
   da : Region.Disjoint ⟨pa st dk, 384 * L.k⟩ ⟨pa st a, 512 * (L.k * L.k)⟩
   ds : Region.Disjoint ⟨pa st dk, 384 * L.k⟩ ⟨pa st se, 1024 * L.k⟩
-  dz : Region.Disjoint ⟨pa st dk, 384 * L.k⟩ ⟨pa st z, kScrE⟩
+  dz : Region.Disjoint ⟨pa st dk, 384 * L.k⟩ ⟨pa st z, L.zl⟩
   as : Region.Disjoint ⟨pa st a, 512 * (L.k * L.k)⟩ ⟨pa st se, 1024 * L.k⟩
-  az : Region.Disjoint ⟨pa st a, 512 * (L.k * L.k)⟩ ⟨pa st z, kScrE⟩
-  sz : Region.Disjoint ⟨pa st se, 1024 * L.k⟩ ⟨pa st z, kScrE⟩
+  az : Region.Disjoint ⟨pa st a, 512 * (L.k * L.k)⟩ ⟨pa st z, L.zl⟩
+  sz : Region.Disjoint ⟨pa st se, 1024 * L.k⟩ ⟨pa st z, L.zl⟩
   kE : (below (st.gpr .rsp) 32).Disjoint ⟨pa st ek, 384 * L.k⟩
   kD : (below (st.gpr .rsp) 32).Disjoint ⟨pa st dk, 384 * L.k⟩
   kA : (below (st.gpr .rsp) 32).Disjoint ⟨pa st a, 512 * (L.k * L.k)⟩
   kS : (below (st.gpr .rsp) 32).Disjoint ⟨pa st se, 1024 * L.k⟩
-  kZ : (below (st.gpr .rsp) 32).Disjoint ⟨pa st z, kScrE⟩
+  kZ : (below (st.gpr .rsp) 32).Disjoint ⟨pa st z, L.zl⟩
   nE : (pa st ek).toNat + 384 * L.k ≤ 2 ^ 64
   nD : (pa st dk).toNat + 384 * L.k ≤ 2 ^ 64
   nA : (pa st a).toNat + 512 * (L.k * L.k) ≤ 2 ^ 64
   nS : (pa st se).toNat + 1024 * L.k ≤ 2 ^ 64
-  nZ : (pa st z).toNat + kScrE ≤ 2 ^ 64
+  nZ : (pa st z).toNat + L.zl ≤ 2 ^ 64
   c : Covers ([⟨pa st a, 512 * (L.k * L.k)⟩] ++
-    [⟨pa st ek, 384 * L.k⟩, ⟨pa st dk, 384 * L.k⟩, ⟨pa st se, 1024 * L.k⟩, ⟨pa st z, kScrE⟩]) (st.rd ++ st.wr)
-  wc : Covers [⟨pa st ek, 384 * L.k⟩, ⟨pa st dk, 384 * L.k⟩, ⟨pa st se, 1024 * L.k⟩, ⟨pa st z, kScrE⟩] st.wr
+    [⟨pa st ek, 384 * L.k⟩, ⟨pa st dk, 384 * L.k⟩, ⟨pa st se, 1024 * L.k⟩, ⟨pa st z, L.zl⟩]) (st.rd ++ st.wr)
+  wc : Covers [⟨pa st ek, 384 * L.k⟩, ⟨pa st dk, 384 * L.k⟩, ⟨pa st se, 1024 * L.k⟩, ⟨pa st z, L.zl⟩] st.wr
 
 /-- The regions a call of `vg_mlkem*_kpke_keygen` reads and writes. -/
 abbrev kpRd (L : Kem) (st : State) (a : Ptr) : List Region := [⟨pa st a, 512 * (L.k * L.k)⟩]
 abbrev kpWr (L : Kem) (st : State) (ek dk se z : Ptr) : List Region :=
-  [⟨pa st ek, 384 * L.k⟩, ⟨pa st dk, 384 * L.k⟩, ⟨pa st se, 1024 * L.k⟩, ⟨pa st z, kScrE⟩]
+  [⟨pa st ek, 384 * L.k⟩, ⟨pa st dk, 384 * L.k⟩, ⟨pa st se, 1024 * L.k⟩, ⟨pa st z, L.zl⟩]
 
 theorem kpPre {L : Kem} {ek dk a se z : Ptr} {st s1 : State} (H : KpkeKgH L ek dk a se z st)
     (hv : s1.gpr .rdi = pa st ek ∧ s1.gpr .rsi = pa st dk ∧ s1.gpr .rdx = pa st a ∧ s1.gpr .rcx = pa st se ∧
@@ -75,7 +75,7 @@ theorem kpPre {L : Kem} {ek dk a se z : Ptr} {st s1 : State} (H : KpkeKgH L ek d
     (hm : s1.mem = st.mem) (k1 : Keep argRegs st s1) :
     (kpkeKgK L).pre (s1.callEntry.withRegions (kpRd L st a) (kpWr L st ek dk se z)) := by
   have hsp : s1.gpr .rsp = st.gpr .rsp := k1.gpr (by decide)
-  simp only [kpkeKgK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
+  simp only [kpkeKgK, kpkeKgKz, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
     ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp), ce_gpr' s1 (by decide : Reg.rcx ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.r8 ≠ .rsp), hv.1, hv.2.1, hv.2.2.1, hv.2.2.2.1, hv.2.2.2.2]
@@ -93,13 +93,13 @@ theorem kpPre {L : Kem} {ek dk a se z : Ptr} {st s1 : State} (H : KpkeKgH L ek d
 abbrev sHatW (m : Mem) (se : Addr) (k : Nat) : List Poly := (vecAtW 16 m se k).map ntt
 abbrev eHatW (m : Mem) (se : Addr) (k : Nat) : List Poly := (vecAtW 16 m (se + BitVec.ofNat 64 (512 * k)) k).map ntt
 
-theorem kpkeKgAt_ok {L : Kem} (hK : KpkeOk L) {M : KMul} {ek dk a se z : Ptr} (hd : NA dk) (ha : NA a) (hs : NA se) (hz : NA z)
+theorem kpkeKgAt_ok {L : Kem} {M : KMul} (hK : KpkeOk L M) {ek dk a se z : Ptr} (hd : NA dk) (ha : NA a) (hs : NA se) (hz : NA z)
     {st : State} (H : KpkeKgH L ek dk a se z st) :
     WP isa (L.kpkeKgAt M ek dk a se z) st fun s' => Post st s' (kpWr L st ek dk se z) ∧
       bytesAt s'.mem (pa st ek) (384 * L.k) = encodeVec (addVec (mulMatVec (matAtW 16 st.mem (pa st a) L.k)
         (sHatW st.mem (pa st se) L.k)) (eHatW st.mem (pa st se) L.k)) ∧
       bytesAt s'.mem (pa st dk) (384 * L.k) = encodeVec (sHatW st.mem (pa st se) L.k) := by
-  refine WP.mono (glueCall_ok (hK.kg (M := M)).ok hK.kg.nosp (by rw [hK.kg.depth]; decide)
+  refine WP.mono (glueCall_ok (hK.kg).ok hK.kg.nosp (by rw [hK.kg.depth]; decide)
     (kmGlue_ok ek dk a se z H.off hd ha hs hz st) (fun s1 hv hm k => kpPre H hv hm k) H.c H.wc)
     fun s' ⟨hpost, s1, hV, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, ?_⟩
   have hsp : s1.gpr .rsp = st.gpr .rsp := k.gpr (by decide)
@@ -115,18 +115,18 @@ theorem kpkeKgAt_ok {L : Kem} (hK : KpkeOk L) {M : KMul} {ek dk a se z : Ptr} (h
     vecAtW16_congr fun i hi => by
       rw [BitVec.add_assoc, ← BitVec.ofNat_add]
       exact (ce_mem s1 (n := 1024 * L.k) (by omega_using [hS]) (by rw [hsp]; exact H.kS) _ (by omega_using [hi])).trans (by rw [hm])
-  simp only [kpkeKgK, State.withRegions_gpr, State.withRegions_mem, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp),
+  simp only [kpkeKgK, kpkeKgKz, State.withRegions_gpr, State.withRegions_mem, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rcx ≠ .rsp), hV.1, hV.2.1, hV.2.2.1, hV.2.2.2.1, hm₂, eA, eS, eE] at hq
   exact hq
 
-theorem kpkeKgAt_tr {L : Kem} (hK : KpkeOk L) {M : KMul} {ek dk a se z : Ptr} (hd : NA dk) (ha : NA a) (hs : NA se)
+theorem kpkeKgAt_tr {L : Kem} {M : KMul} (hK : KpkeOk L M) {ek dk a se z : Ptr} (hd : NA dk) (ha : NA a) (hs : NA se)
     (hz : NA z) :
     RelCT isa (fun x y' => KpkeKgH L ek dk a se z x ∧ KpkeKgH L ek dk a se z y' ∧ x.gpr ek.1 = y'.gpr ek.1 ∧
       x.gpr dk.1 = y'.gpr dk.1 ∧ x.gpr a.1 = y'.gpr a.1 ∧ x.gpr se.1 = y'.gpr se.1 ∧ x.gpr z.1 = y'.gpr z.1 ∧
       x.gpr .rsp = y'.gpr .rsp)
       (L.kpkeKgAt M ek dk a se z) fun _ _ => True :=
-  glueCall_tr (hK.kg (M := M)).ok hK.kg.ct (V := fun x x1 => ((x1.gpr .rdi = pa x ek ∧
+  glueCall_tr (hK.kg).ok hK.kg.ct (V := fun x x1 => ((x1.gpr .rdi = pa x ek ∧
       x1.gpr .rsi = pa x dk ∧ x1.gpr .rdx = pa x a ∧ x1.gpr .rcx = pa x se ∧ x1.gpr .r8 = pa x z) ∧
       x1.mem = x.mem) ∧ Keep argRegs x x1)
     (block_nomem_tr (nomem_append (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _))
@@ -136,7 +136,7 @@ theorem kpkeKgAt_tr {L : Kem} (hK : KpkeOk L) {M : KMul} {ek dk a se z : Ptr} (h
       refine ⟨_, _, _, _, kpPre hx hv1 hm1 k1, kpPre hy' hv2 hm2 k2, ?_, by rw [k1.2.1, k1.2.2]; exact hx.c,
         by rw [k1.2.2]; exact hx.wc, by rw [k2.2.1, k2.2.2]; exact hy'.c, by rw [k2.2.2]; exact hy'.wc,
         by rw [k1.gpr (by decide), k2.gpr (by decide), e6]⟩
-      simp only [kpkeKgK, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp),
+      simp only [kpkeKgK, kpkeKgKz, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp),
         ce_gpr' _ (by decide : Reg.rsi ≠ .rsp), ce_gpr' _ (by decide : Reg.rdx ≠ .rsp),
         ce_gpr' _ (by decide : Reg.rcx ≠ .rsp), ce_gpr' _ (by decide : Reg.r8 ≠ .rsp), hv1.1, hv1.2.1, hv1.2.2.1,
         hv1.2.2.2.1, hv1.2.2.2.2, hv2.1, hv2.2.1, hv2.2.2.1, hv2.2.2.2.1, hv2.2.2.2.2, pa, e1, e2, e3, e4, e5,
@@ -198,35 +198,35 @@ structure KpkeEncH (L : Kem) (ct a t r m z : Ptr) (st : State) : Prop where
   ct' : Region.Disjoint ⟨pa st ct, L.ctLen⟩ ⟨pa st t, 384 * L.k⟩
   cr : Region.Disjoint ⟨pa st ct, L.ctLen⟩ ⟨pa st r, 512 * (2 * L.k + 1)⟩
   cm : Region.Disjoint ⟨pa st ct, L.ctLen⟩ ⟨pa st m, 32⟩
-  cz : Region.Disjoint ⟨pa st ct, L.ctLen⟩ ⟨pa st z, kScrE⟩
+  cz : Region.Disjoint ⟨pa st ct, L.ctLen⟩ ⟨pa st z, L.zl⟩
   ar : Region.Disjoint ⟨pa st a, 512 * (L.k * L.k)⟩ ⟨pa st r, 512 * (2 * L.k + 1)⟩
-  az : Region.Disjoint ⟨pa st a, 512 * (L.k * L.k)⟩ ⟨pa st z, kScrE⟩
+  az : Region.Disjoint ⟨pa st a, 512 * (L.k * L.k)⟩ ⟨pa st z, L.zl⟩
   tr : Region.Disjoint ⟨pa st t, 384 * L.k⟩ ⟨pa st r, 512 * (2 * L.k + 1)⟩
-  tz : Region.Disjoint ⟨pa st t, 384 * L.k⟩ ⟨pa st z, kScrE⟩
+  tz : Region.Disjoint ⟨pa st t, 384 * L.k⟩ ⟨pa st z, L.zl⟩
   rm : Region.Disjoint ⟨pa st r, 512 * (2 * L.k + 1)⟩ ⟨pa st m, 32⟩
-  rz : Region.Disjoint ⟨pa st r, 512 * (2 * L.k + 1)⟩ ⟨pa st z, kScrE⟩
-  mz : Region.Disjoint ⟨pa st m, 32⟩ ⟨pa st z, kScrE⟩
+  rz : Region.Disjoint ⟨pa st r, 512 * (2 * L.k + 1)⟩ ⟨pa st z, L.zl⟩
+  mz : Region.Disjoint ⟨pa st m, 32⟩ ⟨pa st z, L.zl⟩
   kC : (below (st.gpr .rsp) 32).Disjoint ⟨pa st ct, L.ctLen⟩
   kA : (below (st.gpr .rsp) 32).Disjoint ⟨pa st a, 512 * (L.k * L.k)⟩
   kT : (below (st.gpr .rsp) 32).Disjoint ⟨pa st t, 384 * L.k⟩
   kR : (below (st.gpr .rsp) 32).Disjoint ⟨pa st r, 512 * (2 * L.k + 1)⟩
   kM : (below (st.gpr .rsp) 32).Disjoint ⟨pa st m, 32⟩
-  kZ : (below (st.gpr .rsp) 32).Disjoint ⟨pa st z, kScrE⟩
+  kZ : (below (st.gpr .rsp) 32).Disjoint ⟨pa st z, L.zl⟩
   nC : (pa st ct).toNat + L.ctLen ≤ 2 ^ 64
   nA : (pa st a).toNat + 512 * (L.k * L.k) ≤ 2 ^ 64
   nT : (pa st t).toNat + 384 * L.k ≤ 2 ^ 64
   nR : (pa st r).toNat + 512 * (2 * L.k + 1) ≤ 2 ^ 64
   nM : (pa st m).toNat + 32 ≤ 2 ^ 64
-  nZ : (pa st z).toNat + kScrE ≤ 2 ^ 64
+  nZ : (pa st z).toNat + L.zl ≤ 2 ^ 64
   c : Covers ([⟨pa st a, 512 * (L.k * L.k)⟩, ⟨pa st t, 384 * L.k⟩, ⟨pa st m, 32⟩] ++
-    [⟨pa st ct, L.ctLen⟩, ⟨pa st r, 512 * (2 * L.k + 1)⟩, ⟨pa st z, kScrE⟩]) (st.rd ++ st.wr)
-  wc : Covers [⟨pa st ct, L.ctLen⟩, ⟨pa st r, 512 * (2 * L.k + 1)⟩, ⟨pa st z, kScrE⟩] st.wr
+    [⟨pa st ct, L.ctLen⟩, ⟨pa st r, 512 * (2 * L.k + 1)⟩, ⟨pa st z, L.zl⟩]) (st.rd ++ st.wr)
+  wc : Covers [⟨pa st ct, L.ctLen⟩, ⟨pa st r, 512 * (2 * L.k + 1)⟩, ⟨pa st z, L.zl⟩] st.wr
 
 /-- The regions a call of `vg_mlkem*_kpke_encrypt` reads and writes. -/
 abbrev keRd (L : Kem) (st : State) (a t m : Ptr) : List Region :=
   [⟨pa st a, 512 * (L.k * L.k)⟩, ⟨pa st t, 384 * L.k⟩, ⟨pa st m, 32⟩]
 abbrev keWr (L : Kem) (st : State) (ct r z : Ptr) : List Region :=
-  [⟨pa st ct, L.ctLen⟩, ⟨pa st r, 512 * (2 * L.k + 1)⟩, ⟨pa st z, kScrE⟩]
+  [⟨pa st ct, L.ctLen⟩, ⟨pa st r, 512 * (2 * L.k + 1)⟩, ⟨pa st z, L.zl⟩]
 
 /-- The arguments of `vg_mlkem*_kpke_encrypt`, moved. -/
 abbrev KeV (st : State) (ct a t r m z : Ptr) (s1 : State) : Prop :=
@@ -238,7 +238,7 @@ theorem kePre {L : Kem} {ct a t r m z : Ptr} {st s1 : State} (H : KpkeEncH L ct 
     (kpkeEncK L).pre (s1.callEntry.withRegions (keRd L st a t m) (keWr L st ct r z)) := by
   have hsp : s1.gpr .rsp = st.gpr .rsp := k1.gpr (by decide)
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hv
-  simp only [kpkeEncK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
+  simp only [kpkeEncK, kpkeEncKz, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
     ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp), ce_gpr' s1 (by decide : Reg.rcx ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.r8 ≠ .rsp), ce_gpr' s1 (by decide : Reg.r9 ≠ .rsp), h1, h2, h3, h4, h5, h6]
@@ -256,7 +256,7 @@ theorem kePre {L : Kem} {ct a t r m z : Ptr} {st s1 : State} (H : KpkeEncH L ct 
     have := ce_mem s1 hn hk i hi
     rw [this, hm]
 
-theorem kpkeEncAt_ok {L : Kem} (hK : KpkeOk L) {M : KMul} {ct a t r m z : Ptr} (ha : NA a) (ht : NA t) (hr : NA r) (hm' : NA m)
+theorem kpkeEncAt_ok {L : Kem} {M : KMul} (hK : KpkeOk L M) {ct a t r m z : Ptr} (ha : NA a) (ht : NA t) (hr : NA r) (hm' : NA m)
     (hz : NA z) {st : State} (H : KpkeEncH L ct a t r m z st) :
     WP isa (L.kpkeEncAt M ct a t r m z) st fun s' => Post st s' (keWr L st ct r z) ∧
       bytesAt s'.mem (pa st ct) L.ctLen = encCt L st.mem (pa st a) (pa st t) (pa st r) (pa st m) := by
@@ -268,13 +268,13 @@ theorem kpkeEncAt_ok {L : Kem} (hK : KpkeOk L) {M : KMul} {ct a t r m z : Ptr} (
       ∀ i < n, s1.callEntry.mem (pa st p + BitVec.ofNat 64 i) = st.mem (pa st p + BitVec.ofNat 64 i) :=
     fun hn hk i hi => (ce_mem s1 (by omega_using [hn]) (by rw [hsp]; exact hk) i hi).trans (by rw [hm])
   obtain ⟨h1, h2, h3, h4, h5, _⟩ := hV
-  simp only [kpkeEncK, State.withRegions_gpr, State.withRegions_mem, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp),
+  simp only [kpkeEncK, kpkeEncKz, State.withRegions_gpr, State.withRegions_mem, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rcx ≠ .rsp), ce_gpr' s1 (by decide : Reg.r8 ≠ .rsp), h1, h2, h3, h4, h5, hm₂,
     encCt_congr L (ag H.nA H.kA) (ag H.nT H.kT) (ag H.nR H.kR) (ag H.nM H.kM)] at hq
   exact hq
 
-theorem kpkeEncAt_tr {L : Kem} (hK : KpkeOk L) {M : KMul} {ct a t r m z : Ptr} (ha : NA a) (ht : NA t) (hr : NA r)
+theorem kpkeEncAt_tr {L : Kem} {M : KMul} (hK : KpkeOk L M) {ct a t r m z : Ptr} (ha : NA a) (ht : NA t) (hr : NA r)
     (hm' : NA m) (hz : NA z) :
     RelCT isa (fun x y' => KpkeEncH L ct a t r m z x ∧ KpkeEncH L ct a t r m z y' ∧ x.gpr ct.1 = y'.gpr ct.1 ∧
       x.gpr a.1 = y'.gpr a.1 ∧ x.gpr t.1 = y'.gpr t.1 ∧ x.gpr r.1 = y'.gpr r.1 ∧ x.gpr m.1 = y'.gpr m.1 ∧
@@ -291,7 +291,7 @@ theorem kpkeEncAt_tr {L : Kem} (hK : KpkeOk L) {M : KMul} {ct a t r m z : Ptr} (
         by rw [k1.gpr (by decide), k2.gpr (by decide), e7]⟩
       obtain ⟨a1, a2, a3, a4, a5, a6⟩ := hv1
       obtain ⟨b1, b2, b3, b4, b5, b6⟩ := hv2
-      simp only [kpkeEncK, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp),
+      simp only [kpkeEncK, kpkeEncKz, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp),
         ce_gpr' _ (by decide : Reg.rsi ≠ .rsp), ce_gpr' _ (by decide : Reg.rdx ≠ .rsp),
         ce_gpr' _ (by decide : Reg.rcx ≠ .rsp), ce_gpr' _ (by decide : Reg.r8 ≠ .rsp),
         ce_gpr' _ (by decide : Reg.r9 ≠ .rsp), a1, a2, a3, a4, a5, a6, b1, b2, b3, b4, b5, b6, pa, e1, e2, e3, e4,
@@ -304,39 +304,39 @@ structure KpkeDecH (L : Kem) (m s ct z : Ptr) (st : State) : Prop where
   off : m.2 < 2 ^ 31 ∧ s.2 < 2 ^ 31 ∧ ct.2 < 2 ^ 31 ∧ z.2 < 2 ^ 31
   ms : Region.Disjoint ⟨pa st m, 32⟩ ⟨pa st s, 384 * L.k⟩
   mc : Region.Disjoint ⟨pa st m, 32⟩ ⟨pa st ct, L.ctLen⟩
-  mz : Region.Disjoint ⟨pa st m, 32⟩ ⟨pa st z, kScr⟩
-  sz : Region.Disjoint ⟨pa st s, 384 * L.k⟩ ⟨pa st z, kScr⟩
-  cz : Region.Disjoint ⟨pa st ct, L.ctLen⟩ ⟨pa st z, kScr⟩
+  mz : Region.Disjoint ⟨pa st m, 32⟩ ⟨pa st z, L.zl⟩
+  sz : Region.Disjoint ⟨pa st s, 384 * L.k⟩ ⟨pa st z, L.zl⟩
+  cz : Region.Disjoint ⟨pa st ct, L.ctLen⟩ ⟨pa st z, L.zl⟩
   kM : (below (st.gpr .rsp) 32).Disjoint ⟨pa st m, 32⟩
   kS : (below (st.gpr .rsp) 32).Disjoint ⟨pa st s, 384 * L.k⟩
   kC : (below (st.gpr .rsp) 32).Disjoint ⟨pa st ct, L.ctLen⟩
-  kZ : (below (st.gpr .rsp) 32).Disjoint ⟨pa st z, kScr⟩
+  kZ : (below (st.gpr .rsp) 32).Disjoint ⟨pa st z, L.zl⟩
   nM : (pa st m).toNat + 32 ≤ 2 ^ 64
   nS : (pa st s).toNat + 384 * L.k ≤ 2 ^ 64
   nC : (pa st ct).toNat + L.ctLen ≤ 2 ^ 64
-  nZ : (pa st z).toNat + kScr ≤ 2 ^ 64
-  c : Covers ([⟨pa st s, 384 * L.k⟩, ⟨pa st ct, L.ctLen⟩] ++ [⟨pa st m, 32⟩, ⟨pa st z, kScr⟩]) (st.rd ++ st.wr)
-  wc : Covers [⟨pa st m, 32⟩, ⟨pa st z, kScr⟩] st.wr
+  nZ : (pa st z).toNat + L.zl ≤ 2 ^ 64
+  c : Covers ([⟨pa st s, 384 * L.k⟩, ⟨pa st ct, L.ctLen⟩] ++ [⟨pa st m, 32⟩, ⟨pa st z, L.zl⟩]) (st.rd ++ st.wr)
+  wc : Covers [⟨pa st m, 32⟩, ⟨pa st z, L.zl⟩] st.wr
 
 /-- The regions a call of `vg_mlkem*_kpke_decrypt` reads and writes. -/
 abbrev kdRd (L : Kem) (st : State) (s ct : Ptr) : List Region := [⟨pa st s, 384 * L.k⟩, ⟨pa st ct, L.ctLen⟩]
-abbrev kdWr (st : State) (m z : Ptr) : List Region := [⟨pa st m, 32⟩, ⟨pa st z, kScr⟩]
+abbrev kdWr (L : Kem) (st : State) (m z : Ptr) : List Region := [⟨pa st m, 32⟩, ⟨pa st z, L.zl⟩]
 
 theorem kdPre {L : Kem} {m s ct z : Ptr} {st s1 : State} (H : KpkeDecH L m s ct z st)
     (hv : s1.gpr .rdi = pa st m ∧ s1.gpr .rsi = pa st s ∧ s1.gpr .rdx = pa st ct ∧ s1.gpr .rcx = pa st z)
     (k1 : Keep argRegs st s1) :
-    (kpkeDecK L).pre (s1.callEntry.withRegions (kdRd L st s ct) (kdWr st m z)) := by
+    (kpkeDecK L).pre (s1.callEntry.withRegions (kdRd L st s ct) (kdWr L st m z)) := by
   have hsp : s1.gpr .rsp = st.gpr .rsp := k1.gpr (by decide)
-  simp only [kpkeDecK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr,
+  simp only [kpkeDecK, kpkeDecKz, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr,
     ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp), ce_gpr' s1 (by decide : Reg.rcx ≠ .rsp), hv.1, hv.2.1, hv.2.2.1, hv.2.2.2]
   exact ⟨trivial, trivial, H.ms, H.mc, H.mz, H.sz, H.cz,
     ret_disj s1 (by rw [hsp]; exact H.kM), ret_disj s1 (by rw [hsp]; exact H.kS),
     ret_disj s1 (by rw [hsp]; exact H.kC), ret_disj s1 (by rw [hsp]; exact H.kZ), H.nM, H.nS, H.nC, H.nZ⟩
 
-theorem kpkeDecAt_ok {L : Kem} (hK : KpkeOk L) {M : KMul} {m s ct z : Ptr} (hs : NA s) (hc : NA ct) (hz : NA z) {st : State}
+theorem kpkeDecAt_ok {L : Kem} {M : KMul} (hK : KpkeOk L M) {m s ct z : Ptr} (hs : NA s) (hc : NA ct) (hz : NA z) {st : State}
     (H : KpkeDecH L m s ct z st) :
-    WP isa (L.kpkeDecAt M m s ct z) st fun s' => Post st s' (kdWr st m z) ∧
+    WP isa (L.kpkeDecAt M m s ct z) st fun s' => Post st s' (kdWr L st m z) ∧
       bytesAt s'.mem (pa st m) 32 =
         kpkeDecrypt L.p (bytesAt st.mem (pa st s) (384 * L.k)) (bytesAt st.mem (pa st ct) L.ctLen) := by
   refine WP.mono (glueCall_ok hK.dec.ok hK.dec.nosp (by rw [hK.dec.depth]; decide)
@@ -345,13 +345,13 @@ theorem kpkeDecAt_ok {L : Kem} (hK : KpkeOk L) {M : KMul} {m s ct z : Ptr} (hs :
   have hsp : s1.gpr .rsp = st.gpr .rsp := k.gpr (by decide)
   have hS := H.nS
   have hC := H.nC
-  simp only [kpkeDecK, State.withRegions_gpr, State.withRegions_mem, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp),
+  simp only [kpkeDecK, kpkeDecKz, State.withRegions_gpr, State.withRegions_mem, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp), hV.1, hV.2.1, hV.2.2.1, hm₂,
     bytesAt_congr (ce_mem s1 (n := 384 * L.k) (by omega_using [hS]) (by rw [hsp]; exact H.kS)),
     bytesAt_congr (ce_mem s1 (n := L.ctLen) (by omega_using [hC]) (by rw [hsp]; exact H.kC)), hm] at hq
   exact hq
 
-theorem kpkeDecAt_tr {L : Kem} (hK : KpkeOk L) {M : KMul} {m s ct z : Ptr} (hs : NA s) (hc : NA ct) (hz : NA z) :
+theorem kpkeDecAt_tr {L : Kem} {M : KMul} (hK : KpkeOk L M) {m s ct z : Ptr} (hs : NA s) (hc : NA ct) (hz : NA z) :
     RelCT isa (fun x y' => KpkeDecH L m s ct z x ∧ KpkeDecH L m s ct z y' ∧ x.gpr m.1 = y'.gpr m.1 ∧
       x.gpr s.1 = y'.gpr s.1 ∧ x.gpr ct.1 = y'.gpr ct.1 ∧ x.gpr z.1 = y'.gpr z.1 ∧ x.gpr .rsp = y'.gpr .rsp)
       (L.kpkeDecAt M m s ct z) fun _ _ => True :=
@@ -364,7 +364,7 @@ theorem kpkeDecAt_tr {L : Kem} (hK : KpkeOk L) {M : KMul} {m s ct z : Ptr} (hs :
       refine ⟨_, _, _, _, kdPre hx hv1 k1, kdPre hy' hv2 k2, ?_, by rw [k1.2.1, k1.2.2]; exact hx.c,
         by rw [k1.2.2]; exact hx.wc, by rw [k2.2.1, k2.2.2]; exact hy'.c, by rw [k2.2.2]; exact hy'.wc,
         by rw [k1.gpr (by decide), k2.gpr (by decide), e5]⟩
-      simp only [kpkeDecK, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp),
+      simp only [kpkeDecK, kpkeDecKz, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp),
         ce_gpr' _ (by decide : Reg.rsi ≠ .rsp), ce_gpr' _ (by decide : Reg.rdx ≠ .rsp),
         ce_gpr' _ (by decide : Reg.rcx ≠ .rsp), hv1.1, hv1.2.1, hv1.2.2.1, hv1.2.2.2, hv2.1, hv2.2.1, hv2.2.2.1,
         hv2.2.2.2, pa, e1, e2, e3, e4, k1.gpr (r := .rsp) (by decide), k2.gpr (r := .rsp) (by decide), e5, and_self]
@@ -374,12 +374,12 @@ theorem kpkeDecAt_tr {L : Kem} (hK : KpkeOk L) {M : KMul} {m s ct z : Ptr} (hs :
 /-- The layout of a call of `vg_mlkem*_kpke_keygen`. -/
 def kpChk (bs wbs : List (Reg × Nat)) (L : Kem) (ek dk a se z : Ptr) : Bool :=
   wrOk bs wbs ek (384 * L.k) && wrOk bs wbs dk (384 * L.k) && rdOk bs a (512 * (L.k * L.k)) &&
-    wrOk bs wbs se (1024 * L.k) && wrOk bs wbs z kScrE &&
+    wrOk bs wbs se (1024 * L.k) && wrOk bs wbs z L.zl &&
     sepB bs ek (384 * L.k) dk (384 * L.k) && sepB bs ek (384 * L.k) a (512 * (L.k * L.k)) &&
-    sepB bs ek (384 * L.k) se (1024 * L.k) && sepB bs ek (384 * L.k) z kScrE &&
+    sepB bs ek (384 * L.k) se (1024 * L.k) && sepB bs ek (384 * L.k) z L.zl &&
     sepB bs dk (384 * L.k) a (512 * (L.k * L.k)) && sepB bs dk (384 * L.k) se (1024 * L.k) &&
-    sepB bs dk (384 * L.k) z kScrE && sepB bs a (512 * (L.k * L.k)) se (1024 * L.k) &&
-    sepB bs a (512 * (L.k * L.k)) z kScrE && sepB bs se (1024 * L.k) z kScrE
+    sepB bs dk (384 * L.k) z L.zl && sepB bs a (512 * (L.k * L.k)) se (1024 * L.k) &&
+    sepB bs a (512 * (L.k * L.k)) z L.zl && sepB bs se (1024 * L.k) z L.zl
 
 section
 variable {rbs wbs : List (Reg × Nat)} {st : State} (La : Lay rbs wbs st)
@@ -401,26 +401,26 @@ end
 
 theorem kpChk_in {bs wbs : List (Reg × Nat)} {L : Kem} {ek dk a se z : Ptr} (hc : kpChk bs wbs L ek dk a se z = true) :
     inB bs ek (384 * L.k) = true ∧ inB bs dk (384 * L.k) = true ∧ inB bs a (512 * (L.k * L.k)) = true ∧
-      inB bs se (1024 * L.k) = true ∧ inB bs z kScrE = true := by
+      inB bs se (1024 * L.k) = true ∧ inB bs z L.zl = true := by
   simp only [kpChk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hc
   exact ⟨wrOk_in h1, wrOk_in h2, rdOk_in h3, wrOk_in h4, wrOk_in h5⟩
 
 section
-variable {L : Kem} (hK : KpkeOk L) {rbs wbs : List (Reg × Nat)}
+variable {L : Kem} {M : KMul} (hK : KpkeOk L M) {rbs wbs : List (Reg × Nat)}
 include hK
 
-theorem kpkeKgAt_okL {M : KMul} {st : State} (La : Lay rbs wbs st) {ek dk a se z : Ptr} (hd : NA dk) (ha : NA a) (hs : NA se)
+theorem kpkeKgAt_okL {st : State} (La : Lay rbs wbs st) {ek dk a se z : Ptr} (hd : NA dk) (ha : NA a) (hs : NA se)
     (hz : NA z) (hc : kpChk (rbs ++ wbs) wbs L ek dk a se z = true)
     (redA : VecReducedW 16 st.mem (pa st a) (L.k * L.k)) (redSE : VecReducedW 16 st.mem (pa st se) (2 * L.k)) :
     WP isa (L.kpkeKgAt M ek dk a se z) st fun s' =>
-      PPost st s' [(ek, 384 * L.k), (dk, 384 * L.k), (se, 1024 * L.k), (z, kScrE)] ∧
+      PPost st s' [(ek, 384 * L.k), (dk, 384 * L.k), (se, 1024 * L.k), (z, L.zl)] ∧
       bytesAt s'.mem (pa st ek) (384 * L.k) = encodeVec (addVec (mulMatVec (matAtW 16 st.mem (pa st a) L.k)
         (sHatW st.mem (pa st se) L.k)) (eHatW st.mem (pa st se) L.k)) ∧
       bytesAt s'.mem (pa st dk) (384 * L.k) = encodeVec (sHatW st.mem (pa st se) L.k) :=
   kpkeKgAt_ok hK hd ha hs hz (KpkeKgH.of La hc redA redSE)
 
-theorem kpkeKgAt_trL {M : KMul} {ek dk a se z : Ptr} (hd : NA dk) (ha : NA a) (hs : NA se) (hz : NA z)
+theorem kpkeKgAt_trL {ek dk a se z : Ptr} (hd : NA dk) (ha : NA a) (hs : NA se) (hz : NA z)
     (hc : kpChk (rbs ++ wbs) wbs L ek dk a se z = true) :
     RelCT isa (fun x y' => LRel rbs wbs x y' ∧
       (VecReducedW 16 x.mem (pa x a) (L.k * L.k) ∧ VecReducedW 16 x.mem (pa x se) (2 * L.k)) ∧
@@ -435,12 +435,12 @@ end
 /-- The layout of a call of `vg_mlkem*_kpke_encrypt`. -/
 def keChk (bs wbs : List (Reg × Nat)) (L : Kem) (ct a t r m z : Ptr) : Bool :=
   wrOk bs wbs ct L.ctLen && rdOk bs a (512 * (L.k * L.k)) && rdOk bs t (384 * L.k) &&
-    wrOk bs wbs r (512 * (2 * L.k + 1)) && rdOk bs m 32 && wrOk bs wbs z kScrE &&
+    wrOk bs wbs r (512 * (2 * L.k + 1)) && rdOk bs m 32 && wrOk bs wbs z L.zl &&
     sepB bs ct L.ctLen a (512 * (L.k * L.k)) && sepB bs ct L.ctLen t (384 * L.k) &&
-    sepB bs ct L.ctLen r (512 * (2 * L.k + 1)) && sepB bs ct L.ctLen m 32 && sepB bs ct L.ctLen z kScrE &&
-    sepB bs a (512 * (L.k * L.k)) r (512 * (2 * L.k + 1)) && sepB bs a (512 * (L.k * L.k)) z kScrE &&
-    sepB bs t (384 * L.k) r (512 * (2 * L.k + 1)) && sepB bs t (384 * L.k) z kScrE &&
-    sepB bs r (512 * (2 * L.k + 1)) m 32 && sepB bs r (512 * (2 * L.k + 1)) z kScrE && sepB bs m 32 z kScrE
+    sepB bs ct L.ctLen r (512 * (2 * L.k + 1)) && sepB bs ct L.ctLen m 32 && sepB bs ct L.ctLen z L.zl &&
+    sepB bs a (512 * (L.k * L.k)) r (512 * (2 * L.k + 1)) && sepB bs a (512 * (L.k * L.k)) z L.zl &&
+    sepB bs t (384 * L.k) r (512 * (2 * L.k + 1)) && sepB bs t (384 * L.k) z L.zl &&
+    sepB bs r (512 * (2 * L.k + 1)) m 32 && sepB bs r (512 * (2 * L.k + 1)) z L.zl && sepB bs m 32 z L.zl
 
 section
 variable {rbs wbs : List (Reg × Nat)} {st : State} (La : Lay rbs wbs st)
@@ -464,16 +464,16 @@ end
 theorem keChk_in {bs wbs : List (Reg × Nat)} {L : Kem} {ct a t r m z : Ptr}
     (hc : keChk bs wbs L ct a t r m z = true) :
     inB bs ct L.ctLen = true ∧ inB bs a (512 * (L.k * L.k)) = true ∧ inB bs t (384 * L.k) = true ∧
-      inB bs r (512 * (2 * L.k + 1)) = true ∧ inB bs m 32 = true ∧ inB bs z kScrE = true := by
+      inB bs r (512 * (2 * L.k + 1)) = true ∧ inB bs m 32 = true ∧ inB bs z L.zl = true := by
   simp only [keChk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hc
   exact ⟨wrOk_in h1, rdOk_in h2, rdOk_in h3, wrOk_in h4, rdOk_in h5, wrOk_in h6⟩
 
 /-- The layout of a call of `vg_mlkem*_kpke_decrypt`. -/
 def kdChk (bs wbs : List (Reg × Nat)) (L : Kem) (m s ct z : Ptr) : Bool :=
-  wrOk bs wbs m 32 && rdOk bs s (384 * L.k) && rdOk bs ct L.ctLen && wrOk bs wbs z kScr &&
-    sepB bs m 32 s (384 * L.k) && sepB bs m 32 ct L.ctLen && sepB bs m 32 z kScr && sepB bs s (384 * L.k) z kScr &&
-    sepB bs ct L.ctLen z kScr
+  wrOk bs wbs m 32 && rdOk bs s (384 * L.k) && rdOk bs ct L.ctLen && wrOk bs wbs z L.zl &&
+    sepB bs m 32 s (384 * L.k) && sepB bs m 32 ct L.ctLen && sepB bs m 32 z L.zl && sepB bs s (384 * L.k) z L.zl &&
+    sepB bs ct L.ctLen z L.zl
 
 section
 variable {rbs wbs : List (Reg × Nat)} {st : State} (La : Lay rbs wbs st)
@@ -492,24 +492,24 @@ theorem KpkeDecH.of {L : Kem} {m s ct z : Ptr} (hc : kdChk (rbs ++ wbs) wbs L m 
 end
 
 theorem kdChk_in {bs wbs : List (Reg × Nat)} {L : Kem} {m s ct z : Ptr} (hc : kdChk bs wbs L m s ct z = true) :
-    inB bs m 32 = true ∧ inB bs s (384 * L.k) = true ∧ inB bs ct L.ctLen = true ∧ inB bs z kScr = true := by
+    inB bs m 32 = true ∧ inB bs s (384 * L.k) = true ∧ inB bs ct L.ctLen = true ∧ inB bs z L.zl = true := by
   simp only [kdChk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hc
   exact ⟨wrOk_in h1, rdOk_in h2, rdOk_in h3, wrOk_in h4⟩
 
 section
-variable {L : Kem} (hK : KpkeOk L) {rbs wbs : List (Reg × Nat)}
+variable {L : Kem} {M : KMul} (hK : KpkeOk L M) {rbs wbs : List (Reg × Nat)}
 include hK
 
-theorem kpkeEncAt_okL {st : State} (La : Lay rbs wbs st) {M : KMul} {ct a t r m z : Ptr} (ha : NA a) (ht : NA t) (hr : NA r)
+theorem kpkeEncAt_okL {st : State} (La : Lay rbs wbs st) {ct a t r m z : Ptr} (ha : NA a) (ht : NA t) (hr : NA r)
     (hm : NA m) (hz : NA z) (hc : keChk (rbs ++ wbs) wbs L ct a t r m z = true)
     (redA : VecReducedW 16 st.mem (pa st a) (L.k * L.k)) (redR : VecReducedW 16 st.mem (pa st r) (2 * L.k + 1)) :
     WP isa (L.kpkeEncAt M ct a t r m z) st fun s' =>
-      PPost st s' [(ct, L.ctLen), (r, 512 * (2 * L.k + 1)), (z, kScrE)] ∧
+      PPost st s' [(ct, L.ctLen), (r, 512 * (2 * L.k + 1)), (z, L.zl)] ∧
       bytesAt s'.mem (pa st ct) L.ctLen = encCt L st.mem (pa st a) (pa st t) (pa st r) (pa st m) :=
   kpkeEncAt_ok hK ha ht hr hm hz (KpkeEncH.of La hc redA redR)
 
-theorem kpkeEncAt_trL {M : KMul} {ct a t r m z : Ptr} (ha : NA a) (ht : NA t) (hr : NA r) (hm : NA m) (hz : NA z)
+theorem kpkeEncAt_trL {ct a t r m z : Ptr} (ha : NA a) (ht : NA t) (hr : NA r) (hm : NA m) (hz : NA z)
     (hc : keChk (rbs ++ wbs) wbs L ct a t r m z = true) :
     RelCT isa (fun x y' => LRel rbs wbs x y' ∧
       (VecReducedW 16 x.mem (pa x a) (L.k * L.k) ∧ VecReducedW 16 x.mem (pa x r) (2 * L.k + 1)) ∧
@@ -520,14 +520,14 @@ theorem kpkeEncAt_trL {M : KMul} {ct a t r m z : Ptr} (ha : NA a) (ht : NA t) (h
       e.eq (keChk_in hc).2.2.1, e.eq (keChk_in hc).2.2.2.1, e.eq (keChk_in hc).2.2.2.2.1,
       e.eq (keChk_in hc).2.2.2.2.2, e.2.2.2⟩) fun _ _ _ => trivial
 
-theorem kpkeDecAt_okL {st : State} (La : Lay rbs wbs st) {M : KMul} {m s ct z : Ptr} (hs : NA s) (hct : NA ct) (hz : NA z)
+theorem kpkeDecAt_okL {st : State} (La : Lay rbs wbs st) {m s ct z : Ptr} (hs : NA s) (hct : NA ct) (hz : NA z)
     (hc : kdChk (rbs ++ wbs) wbs L m s ct z = true) :
-    WP isa (L.kpkeDecAt M m s ct z) st fun s' => PPost st s' [(m, 32), (z, kScr)] ∧
+    WP isa (L.kpkeDecAt M m s ct z) st fun s' => PPost st s' [(m, 32), (z, L.zl)] ∧
       bytesAt s'.mem (pa st m) 32 =
         kpkeDecrypt L.p (bytesAt st.mem (pa st s) (384 * L.k)) (bytesAt st.mem (pa st ct) L.ctLen) :=
   kpkeDecAt_ok hK hs hct hz (KpkeDecH.of La hc)
 
-theorem kpkeDecAt_trL {M : KMul} {m s ct z : Ptr} (hs : NA s) (hct : NA ct) (hz : NA z)
+theorem kpkeDecAt_trL {m s ct z : Ptr} (hs : NA s) (hct : NA ct) (hz : NA z)
     (hc : kdChk (rbs ++ wbs) wbs L m s ct z = true) :
     RelCT isa (LRel rbs wbs) (L.kpkeDecAt M m s ct z) fun _ _ => True :=
   RelCT.mono (kpkeDecAt_tr hK hs hct hz) (fun _ _ e =>

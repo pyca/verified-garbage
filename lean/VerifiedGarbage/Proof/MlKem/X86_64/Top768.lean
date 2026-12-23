@@ -213,7 +213,7 @@ tactic_template "kgh_sp " v:ident b:ident p:ident B:ident P:ident hR:ident : tac
 
 open KeyGenH in
 theorem keyGenHSel_verified (v : Sample4Impl) {V : KgRep} (hR : KgRowsOk V kem768w.L v.callee.mul) (WH : KgH16Wf kem768w) (T : KgH16T kem768w)
-    (hK : KpkeOk kem768w.L) (W16 : KeyGen16.Kg16Wf kem768w) (W : KeyGen.KgWf kem768w.L) {k : Contract isa}
+    (hK : KpkeOk kem768w.L v.callee.mul) (W16 : KeyGen16.Kg16Wf kem768w) (W : KeyGen.KgWf kem768w.L) {k : Contract isa}
     (hk : (keyGenK kem768w.L).Implies k)
     (hctlH : ∀ (b : Nat → Prog isa) (p : Prog isa), (∀ m ≤ 3, BatchHMOk16 m (b m)) →
       BatchPOk16 p →
@@ -226,8 +226,8 @@ theorem keyGenHSel_verified (v : Sample4Impl) {V : KgRep} (hR : KgRowsOk V kem76
   | some b, some p =>
     exact Verified.of_correct (kemKeyGenH16_correct v hR WH hb hpb (hctlH b p (v.batchHM16 b hb) (v.batchP16 p hpb)))
       (kemKeyGenH16_ct v hR WH T hb hpb) hk
-  | none, _ => exact keyGenSel_verified (n := kem768w.L.scr) (Nat.le_refl _) hK v W16 W hk hctl16 hctl
-  | some _, none => exact keyGenSel_verified (n := kem768w.L.scr) (Nat.le_refl _) hK v W16 W hk hctl16 hctl
+  | none, _ => exact keyGenSel_verified (n := kem768w.L.scr) (Nat.le_refl _) v hK W16 W hk hctl16 hctl
+  | some _, none => exact keyGenSel_verified (n := kem768w.L.scr) (Nat.le_refl _) v hK W16 W hk hctl16 hctl
 
 /-- No instruction of `kemKeyGenHSel c` writes the stack pointer, if none of
 the functions it may run does. -/
@@ -887,7 +887,7 @@ theorem FE.flag {s s' : State} (h : FP V.toEcWfB σ (ecG K.L σ) 3 s) (hP : PPos
   h.keep hP.b (hP.cs .r15 (by decide)) V.fK (Nat.le_refl _) fun _ h => h
 
 /-- `G` and K-PKE.Encrypt, in the matrix's fragments, to `ct`. -/
-theorem encryptP_ok (hK : KpkeOk K.L) (v : Sample4Impl) {g p : Prog isa} (hg : BatchPOk16 g true) (hp : BatchPOk16 p)
+theorem encryptP_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {g p : Prog isa} (hg : BatchPOk16 g true) (hp : BatchPOk16 p)
     {s : State} (h : EncI V.toEcWfB σ s) :
     WP isa (EncapsHP16.encrypt K v.callee g p (.r14, 0) (.r13, 0)) s (Encaps16.EncO16 V.toEc16Wf σ) := by
   have e9 : 3 * 3 = K.L.k * K.L.k := by rw [V.k3]
@@ -1099,7 +1099,7 @@ theorem inputs_tr : RelCT isa (R K.L (Encaps.ProOut K.L)) EncapsHP16.inputs fun 
     · rw [h₁.ec.top.regs (.rbp, .rdx) (by decide), h₂.ec.top.regs (.rbp, .rdx) (by decide), pub.2.2.1]
     · rw [h₁.rsi, h₂.rsi, pub.2.1]) (by taint_decide)
 
-theorem encryptP_tr (hK : KpkeOk K.L) (v : Sample4Impl) {g p : Prog isa} (hg : BatchPOk16 g true) (hp : BatchPOk16 p) :
+theorem encryptP_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {g p : Prog isa} (hg : BatchPOk16 g true) (hp : BatchPOk16 p) :
     RelCT isa (R K.L (EncI V.toEcWfB)) (EncapsHP16.encrypt K v.callee g p (.r14, 0) (.r13, 0)) fun _ _ => True := by
   have Wb := V.toEcWfB
   have e9 : 3 * 3 = K.L.k * K.L.k := by rw [V.k3]
@@ -1135,7 +1135,7 @@ end
 end EncP16
 
 open Encaps Encaps16 in
-theorem kemEncapsHP16_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (V : EncP16.EcP16Wf K)
+theorem kemEncapsHP16_ct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (V : EncP16.EcP16Wf K)
     {g p : Prog isa} (hg : BatchPOk16 g true) (hp : BatchPOk16 p) :
     ConstantTime isa (encapsK K.L).pre (encapsK K.L).pub (kemEncapsHP16 K v.callee g p) := by
   have W := V.toEc16Wf
@@ -1143,20 +1143,20 @@ theorem kemEncapsHP16_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (V : En
   unfold kemEncapsHP16
   refine RelCT.seq (relInv (I' := ProOut K.L) (fun σ s hp hs => by subst hs; exact pro_ok W.toEcWfB hp) pro_tr) ?_
   refine RelCT.seq (relInv (I' := EncP16.EncI W.toEcWfB) (fun σ s hp hs => EncP16.inputs_ok V hp hs) EncP16.inputs_tr) ?_
-  refine RelCT.seq (relInv (I' := EncO16 W) (fun σ s _ hi => EncP16.encryptP_ok V hK v hg hp hi)
-    (EncP16.encryptP_tr V hK v hg hp)) ?_
+  refine RelCT.seq (relInv (I' := EncO16 W) (fun σ s _ hi => EncP16.encryptP_ok V v hK hg hp hi)
+    (EncP16.encryptP_tr V v hK hg hp)) ?_
   refine RelCT.seq (relInv (I' := ECEnd K.L) (fun σ s _ hi => out_ok W hi) (out_tr W)) ?_
   exact RelCT.mono epi_tr (fun _ _ h => h) fun _ _ _ => trivial
 
 open Encaps Encaps16 in
-theorem kemEncapsHP16_correct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (V : EncP16.EcP16Wf K)
+theorem kemEncapsHP16_correct {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (V : EncP16.EcP16Wf K)
     {g p : Prog isa} (hg : BatchPOk16 g true) (hpb : BatchPOk16 p) (hctl : ctlOk (kemEncapsHP16 K v.callee g p) = true)
     (σ : State) (hp : (encapsK K.L).pre σ) :
     ∃ t s', Exec isa (kemEncapsHP16 K v.callee g p) σ t s' ∧ abiPreserved σ s' ∧ (encapsK K.L).post σ s' := by
   have W := V.toEc16Wf
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok W.toEcWfB hp) fun s₁ h₁ =>
     WP.seq (WP.mono (EncP16.inputs_ok V hp h₁) fun s₃ h₃ =>
-      WP.seq (WP.mono (EncP16.encryptP_ok V hK v hg hpb h₃) fun s₄ h₄ =>
+      WP.seq (WP.mono (EncP16.encryptP_ok V v hK hg hpb h₃) fun s₄ h₄ =>
         WP.seq (WP.mono (out_ok W h₄) fun s₅ h₅ =>
           WP.mono (topEpi_ok h₅.ec.top (h₅.hin W.toEcWfB hp)) fun s₆ ⟨hr, hg, hm⟩ =>
             (⟨hg, post_of W.toEcWfB h₅ hr hm⟩ : gprPreserved σ s₆ ∧ (encapsK K.L).post σ s₆)))))
@@ -1226,7 +1226,7 @@ theorem encapsHPSel_of (v : Sample4Impl) {P : Prog isa → Prop}
     exact hP g p (v.batchG16 g hg) (v.batchP16 p hp)
   · exact h
 
-theorem encapsHPSel_verified (hK : KpkeOk kem768w.L) (v : Sample4Impl) (V : EncP16.EcP16Wf kem768w)
+theorem encapsHPSel_verified (v : Sample4Impl) (hK : KpkeOk kem768w.L v.callee.mul) (V : EncP16.EcP16Wf kem768w)
     (W16 : Encaps16.Ec16Wf (narrowK kem768w kem768w.L.scr)) (W : Encaps.EcWf kem768w.L) {wc wd : List Nat}
     (C : KemCalls kem768w.L wc wd) {k : Contract isa} (hk : (encapsK kem768w.L).Implies k)
     (hctlP : ∀ g p : Prog isa, BatchPOk16 g true → BatchPOk16 p →
@@ -1235,9 +1235,9 @@ theorem encapsHPSel_verified (hK : KpkeOk kem768w.L) (v : Sample4Impl) (V : EncP
     (hctl : ctlOk (kemEncapsH kem768w.L v.callee) = true) :
     Verified X86_64.target (kemEncapsHPSel v.callee) k :=
   encapsHPSel_of (P := fun c => Verified X86_64.target c k) v
-    (fun g p hg hp => Verified.of_correct (kemEncapsHP16_correct hK v V hg hp (hctlP g p hg hp))
-      (kemEncapsHP16_ct hK v V hg hp) hk)
-    (encapsHSel_verified (n := kem768w.L.scr) (Nat.le_refl _) hK v W16 W C hk hctl16 hctl)
+    (fun g p hg hp => Verified.of_correct (kemEncapsHP16_correct v hK V hg hp (hctlP g p hg hp))
+      (kemEncapsHP16_ct v hK V hg hp) hk)
+    (encapsHSel_verified (n := kem768w.L.scr) (Nat.le_refl _) v hK W16 W C hk hctl16 hctl)
 
 /-- No instruction of `kemEncapsHPSel c` writes the stack pointer, if none of
 the functions it may run does. -/
@@ -1293,16 +1293,22 @@ theorem kpke768_checks :
       (KMul.avx512.dec kem768).depth == 0 && ctlOk (KMul.avx512.dec kem768)) = true := by
   lit_decide
 
-theorem KpkeOk.k768 : KpkeOk kem768 where
-  kg := fun {M} => calleeOk_of (kpkeKg768_correct M) (kpkeKg768_ct M) (match M with
+theorem KpkeOk.k768 {M : KMul} : KpkeOk kem768 M where
+  kg := calleeOk_of (kpkeKg768_correct M) (kpkeKg768_ct M) (match M with
     | .avx2 => kpke768_checks.1
     | .avx512 => kpke768_checks.2.1)
-  enc := fun {M} => calleeOk_of (kpkeEnc768_correct M) (kpkeEnc768_ct M) (match M with
+  enc := calleeOk_of (kpkeEnc768_correct M) (kpkeEnc768_ct M) (match M with
     | .avx2 => kpke768_checks.2.2.1
     | .avx512 => kpke768_checks.2.2.2.1)
-  dec := fun {M} => calleeOk_of (kpkeDec768_correct M) (kpkeDec768_ct M) (match M with
+  dec := calleeOk_of (kpkeDec768_correct M) (kpkeDec768_ct M) (match M with
     | .avx2 => kpke768_checks.2.2.2.2.1
     | .avx512 => kpke768_checks.2.2.2.2.2)
+
+/-- The functions with AVX-512, with any working space that is long enough. -/
+theorem KpkeOk.k768z {z : Nat} (hz : 9216 ≤ z) : KpkeOk (kem768.withZl z) .avx512 where
+  kg := calleeOk_of (kpkeKg768z_correct hz) (kpkeKg768z_ct z) kpke768_checks.2.1
+  enc := calleeOk_of (kpkeEnc768z_correct hz) (kpkeEnc768z_ct z) kpke768_checks.2.2.2.1
+  dec := calleeOk_of (kpkeDec768z_correct hz) (kpkeDec768z_ct z) kpke768_checks.2.2.2.2.2
 
 end VG.Proof.MlKem.X86_64
 
@@ -1332,7 +1338,7 @@ theorem kemWf768 : KemWf kem768 := by kem_wf
 theorem kgWf768 : KeyGen.KgWf kem768 := by kem_wf kemWf768
 theorem ecWf768 : Encaps.EcWf kem768 := by kem_wf kemWf768
 theorem dcWf768 : Decaps.DcWf kem768 := by kem_wf kemWf768
-theorem kpke768 : KpkeOk kem768w.L := KpkeOk.k768
+theorem kpke768 {M : KMul} : KpkeOk kem768w.L M := KpkeOk.k768
 theorem kg16Wf768 : KeyGen16.Kg16Wf kem768w := by kem_wf kemWf768
 theorem ec16Wf768 : Encaps16.Ec16Wf kem768w := by kem_wf kemWf768
 theorem ecP16Wf768 : EncP16.EcP16Wf kem768w := by kem_wf ec16Wf768
@@ -1466,7 +1472,7 @@ theorem encapsHImp768 : (encapsK kem768).Implies (Proof.MlKem.Scrubbed.encapsHBo
 
 theorem encapsH_verified (v : Sample4Impl) :
     Verified X86_64.target (Impl.MlKem.X86_64.encapsH v.callee) (Proof.MlKem.Scrubbed.encapsHBodyContract X86_64.abi 32) :=
-  encapsHPSel_verified kpke768 v ecP16Wf768 ec16Wf768 ecWf768 calls768 encapsHImp768
+  encapsHPSel_verified v kpke768 ecP16Wf768 ec16Wf768 ecWf768 calls768 encapsHImp768
     (fun g p G P => by ecp_ctl v g p G P kpke768) (fun _ c S => by s16_ctl v c S kpke768) (by s4_ctl v)
 
 theorem encaps_ctl (v : Sample4Impl) : ctlOk (kemEncaps kem768 v.callee) = true := by
@@ -1486,7 +1492,7 @@ theorem encapsImp768 : (encK kem768).Implies (Proof.MlKem.Scrubbed.encapsBodyCon
 
 theorem encaps_verified (v : Sample4Impl) :
     Verified X86_64.target (Impl.MlKem.X86_64.encaps v.callee) (Proof.MlKem.Scrubbed.encapsBodyContract X86_64.abi 32) :=
-  encapsSel_verified (n := kem768.scr) (Nat.le_refl _) kpke768 v ek16HWf768 ekt16Wf768 (fun h => absurd h (by decide)) ekWf768 calls768 encapsImp768
+  encapsSel_verified (n := kem768.scr) (Nat.le_refl _) v kpke768 ek16HWf768 ekt16Wf768 (fun h => absurd h (by decide)) ekWf768 calls768 encapsImp768
     (fun _ c b S B => encapsE_of (P := fun c => ctlOk c = true) (fun h => absurd h (by decide)) (by ek16_ctl v c b S B kpke768)) (encaps_ctl v)
 
 /-- The shared contract of `decaps`, from the contract its proofs are written against. -/
@@ -1503,7 +1509,7 @@ theorem decapsImp768 : (decapsK kem768).Implies (Proof.MlKem.Scrubbed.decapsBody
 
 theorem decaps_verified (v : Sample4Impl) :
     Verified X86_64.target (Impl.MlKem.X86_64.decaps v.callee) (Proof.MlKem.Scrubbed.decapsBodyContract X86_64.abi 32) :=
-  decapsSel_verified (n := kem768.scr) (Nat.le_refl _) kpke768 v djHWf768 djtWf768 d8Ok768 dcWf768 calls768 decapsImp768
+  decapsSel_verified (n := kem768.scr) (Nat.le_refl _) v kpke768 djHWf768 djtWf768 d8Ok768 dcWf768 calls768 decapsImp768
     (fun _ c b S B => decapsJ_of (P := fun c => ctlOk c = true) (by ek16_ctl v b b B B kpke768) (by ek16_ctl v c b S B kpke768)) (by s4_ctl v)
 
 end VG.Proof.MlKem.X86_64

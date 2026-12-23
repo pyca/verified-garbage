@@ -776,7 +776,7 @@ theorem encV_eq {k : Nat} {m : Mem} {p : Addr} {v : List Poly} (hv : v.length = 
     _ = v.flatMap Spec.MlKem.encode12 := by rw [← e]
 
 section
-open KpkeKg (EP)
+open KpkeKg (EPz)
 open VG.Spec.MlKem (ntt)
 open VG.Proof.MlKem (vecAtW matAtW polyAtW vecAtW16_get vecAtW_length)
 
@@ -802,7 +802,7 @@ abbrev kgRegs : List Reg := [.rax, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11]
 /-- Before the rows, in `σ`. -/
 structure GS (L : Kem) (s₀ σ : State) : Prop where
   keep : Keep kgRegs s₀ σ
-  frame : Frame [⟨s₀.gpr .rsi, 384 * L.k⟩, ⟨s₀.gpr .r8, kScrE⟩] s₀.mem σ.mem
+  frame : Frame [⟨s₀.gpr .rsi, 384 * L.k⟩, ⟨s₀.gpr .r8, L.zl⟩] s₀.mem σ.mem
   fac : ∀ j < L.k, Fac σ.mem (xF s₀ + BitVec.ofNat 64 (1024 * j)) (sH L s₀)[j]!
   wor : ∀ j < L.k, ∀ i < 256, Rep 8 (wordAt σ.mem (xE L s₀ j) i) ((eH L s₀)[j]!)[i]!
   dk : bytesAt σ.mem (s₀.gpr .rsi) (384 * L.k) = Spec.MlKem.encodeVec (sH L s₀)
@@ -834,22 +834,22 @@ theorem GR.r10 {L : Kem} {s₀ σ : State} {i : Nat} {v : BitVec 64} {s s' : Sta
   frame := by rw [o.mem]; exact h.frame
   done := by rw [o.mem]; exact h.done
 
-variable {L : Kem} {s₀ : State} (E : EP L s₀) (k1 : 1 ≤ L.k) (k4 : L.k ≤ 4)
+variable {L : Kem} {s₀ : State} (E : EPz L.zl L s₀) (k1 : 1 ≤ L.k) (k4 : L.k ≤ 4 ∧ 9216 ≤ L.zl)
 include E k1 k4
 
 theorem gp_start {s : State} (hc : s.gpr .rcx = s₀.gpr .rcx) (hd : s.gpr .rdi = s₀.gpr .rsi) (hs : s.gpr .rsi = s₀.gpr .r8)
     (hx : s.gpr .rdx = xE L s₀ 0) (hm : s.mem = s₀.mem) (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) : NIn L.k s := by
-  have ss : Region.Sub ⟨s₀.gpr .r8, 1024 * L.k⟩ ⟨s₀.gpr .r8, kScrE⟩ := Region.sub_prefix (by simp only [kScrE]; omega)
-  have se : Region.Sub ⟨xE L s₀ 0, 1024 * L.k⟩ ⟨s₀.gpr .r8, kScrE⟩ := Offset.sub_base _ (by simp only [kScrE]; omega)
+  have ss : Region.Sub ⟨s₀.gpr .r8, 1024 * L.k⟩ ⟨s₀.gpr .r8, L.zl⟩ := Region.sub_prefix (by omega)
+  have se : Region.Sub ⟨xE L s₀ 0, 1024 * L.k⟩ ⟨s₀.gpr .r8, L.zl⟩ := Offset.sub_base _ (by omega)
   have cs : Covers [⟨s₀.gpr .rcx, 1024 * L.k⟩] (s₀.rd ++ s₀.wr) := Covers.of_mem (by rw [E.rd, E.wr]; simp)
   exact {
     k1 := k1
-    k4 := k4
+    k4 := k4.1
     cr := by rw [hc, hrd, hwr]; exact cs
     cs := by
-      rw [hs, hwr, E.wr]; exact cov_one (R := ⟨s₀.gpr .r8, kScrE⟩) (by simp) (contains_pre _ (by simp only [kScrE]; omega))
+      rw [hs, hwr, E.wr]; exact cov_one (R := ⟨s₀.gpr .r8, L.zl⟩) (by simp) (contains_pre _ (by omega))
     ce := by
-      rw [hx, hwr, E.wr]; exact cov_one (R := ⟨s₀.gpr .r8, kScrE⟩) (by simp) (Offset.contains_base _ (by simp only [kScrE]; omega) (by omega))
+      rw [hx, hwr, E.wr]; exact cov_one (R := ⟨s₀.gpr .r8, L.zl⟩) (by simp) (Offset.contains_base _ (by omega) (by omega))
     cd := by rw [hd, hwr, E.wr]; exact Covers.of_mem (by simp)
     rs := by rw [hc, hs]; exact E.sX.sub_right ss
     re := by rw [hc, hx]; exact E.sX.sub_right se
@@ -862,8 +862,8 @@ omit E in
 theorem gs_of {s σ : State} (K : Keep kgRegs s₀ s) (hc : s.gpr .rcx = s₀.gpr .rcx) (hd : s.gpr .rdi = s₀.gpr .rsi) (hs : s.gpr .rsi = s₀.gpr .r8)
     (hx : s.gpr .rdx = xE L s₀ 0) (hm : s.mem = s₀.mem) (D : ND L.k s L.k σ) : GS L s₀ σ := by
   have rp : ∀ N, rP s N = rP s₀ N := fun N => by rw [rP, rP, hc, hm]
-  have ss : Region.Sub ⟨s₀.gpr .r8, 1024 * L.k⟩ ⟨s₀.gpr .r8, kScrE⟩ := Region.sub_prefix (by simp only [kScrE]; omega)
-  have se : Region.Sub ⟨xE L s₀ 0, 1024 * L.k⟩ ⟨s₀.gpr .r8, kScrE⟩ := Offset.sub_base _ (by simp only [kScrE]; omega)
+  have ss : Region.Sub ⟨s₀.gpr .r8, 1024 * L.k⟩ ⟨s₀.gpr .r8, L.zl⟩ := Region.sub_prefix (by omega)
+  have se : Region.Sub ⟨xE L s₀ 0, 1024 * L.k⟩ ⟨s₀.gpr .r8, L.zl⟩ := Offset.sub_base _ (by omega)
   have f := D.frame
   rw [hm, nW, hd, hs, hx] at f
   exact {
@@ -891,17 +891,17 @@ theorem gr_mem {σ s : State} {i : Nat} (hi : i < L.k) (G : GS L s₀ σ) (h : G
     XM L.k (s₀.gpr .rdx + BitVec.ofNat 64 (512 * (L.k * i))) (s₀.gpr .r8) (xE L s₀ i) (xE L s₀ L.k) (s₀.gpr .rdi + BitVec.ofNat 64 (384 * i))
       (vecAtW 16 s₀.mem (s₀.gpr .rdx + BitVec.ofNat 64 (512 * (L.k * i))) L.k) (sH L s₀) (eH L s₀)[i]! s := by
   have hkk : L.k * i + L.k ≤ L.k * L.k := by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hi
-  have h16 : L.k * L.k ≤ 16 := Nat.mul_le_mul k4 k4
+  have h16 : L.k * L.k ≤ 16 := Nat.mul_le_mul k4.1 k4.1
   have sA : Region.Sub ⟨s₀.gpr .rdx + BitVec.ofNat 64 (512 * (L.k * i)), 512 * L.k⟩ ⟨s₀.gpr .rdx, 512 * (L.k * L.k)⟩ := Offset.sub_base _ (by omega)
-  have sP : Region.Sub (pR (xE L s₀ L.k)) ⟨s₀.gpr .r8, kScrE⟩ := Offset.sub_base _ (by simp only [kScrE]; omega)
-  have sQ : Region.Sub (pR (xE L s₀ i)) ⟨s₀.gpr .r8, kScrE⟩ := Offset.sub_base _ (by simp only [kScrE]; omega)
+  have sP : Region.Sub (pR (xE L s₀ L.k)) ⟨s₀.gpr .r8, L.zl⟩ := Offset.sub_base _ (by omega)
+  have sQ : Region.Sub (pR (xE L s₀ i)) ⟨s₀.gpr .r8, L.zl⟩ := Offset.sub_base _ (by omega)
   have sO : Region.Sub ⟨s₀.gpr .rdi + BitVec.ofNat 64 (384 * i), 384⟩ ⟨s₀.gpr .rdi, 384 * L.k⟩ := Offset.sub_base _ (by omega)
-  have sF : Region.Sub ⟨s₀.gpr .r8, 1024 * L.k⟩ ⟨s₀.gpr .r8, kScrE⟩ := Region.sub_prefix (by simp only [kScrE]; omega)
+  have sF : Region.Sub ⟨s₀.gpr .r8, 1024 * L.k⟩ ⟨s₀.gpr .r8, L.zl⟩ := Region.sub_prefix (by omega)
   have fp : Region.Disjoint ⟨s₀.gpr .r8, 1024 * L.k⟩ (pR (xE L s₀ L.k)) := Offset.base_disjoint _ (by omega) (by omega)
   have qp : Region.Disjoint (pR (xE L s₀ i)) (pR (xE L s₀ L.k)) := Offset.disjoint _ (by omega) (by omega) (by omega)
   exact {
     k1 := k1
-    k4 := k4
+    k4 := k4.1
     la := vecAtW_length ..
     ls := by rw [sH, List.length_map, vecAtW_length]
     aw := fun j hj e he => by
@@ -932,13 +932,13 @@ theorem gr_mem {σ s : State} {i : Nat} (hi : i < L.k) (G : GS L s₀ σ) (h : G
       exact cov_one (R := ⟨s₀.gpr .rdx, 512 * (L.k * L.k)⟩) (by simp) (Offset.contains_base _ (by omega) (by omega))
     cf := by
       rw [h.keep.2.2, E.wr]
-      exact cov_one (R := ⟨s₀.gpr .r8, kScrE⟩) (by simp) (contains_pre _ (by simp only [kScrE]; omega))
+      exact cov_one (R := ⟨s₀.gpr .r8, L.zl⟩) (by simp) (contains_pre _ (by omega))
     cq := by
       rw [h.keep.2.2, E.wr]
-      exact cov_one (R := ⟨s₀.gpr .r8, kScrE⟩) (by simp) (Offset.contains_base _ (by simp only [kScrE]; omega) (by omega))
+      exact cov_one (R := ⟨s₀.gpr .r8, L.zl⟩) (by simp) (Offset.contains_base _ (by omega) (by omega))
     cp := by
       rw [h.keep.2.2, E.wr]
-      exact cov_one (R := ⟨s₀.gpr .r8, kScrE⟩) (by simp) (Offset.contains_base _ (by simp only [kScrE]; omega) (by omega))
+      exact cov_one (R := ⟨s₀.gpr .r8, L.zl⟩) (by simp) (Offset.contains_base _ (by omega) (by omega))
     co := by
       rw [h.keep.2.2, E.wr]
       exact cov_one (R := ⟨s₀.gpr .rdi, 384 * L.k⟩) (by simp) (Offset.contains_base _ (by omega) (by omega))
@@ -952,7 +952,7 @@ theorem gr_step {σ : State} {i : Nat} (hi : i < L.k) (G : GS L s₀ σ) {s : St
     WP isa (.seq (rowP L.k) (.block [.alu .add .rdx (.imm 512), .alu .sub .rdi (.imm 512), .alu .add .rsi (.imm (BitVec.ofNat 32 (512 * L.k)))])) s fun s' =>
       GR L s₀ σ (i + 1) s' ∧ s'.gpr .r10 = s.gpr .r10 := by
   have sO : Region.Sub ⟨s₀.gpr .rdi + BitVec.ofNat 64 (384 * i), 384⟩ ⟨s₀.gpr .rdi, 384 * L.k⟩ := Offset.sub_base _ (by omega)
-  have sP : Region.Sub (pR (xE L s₀ L.k)) ⟨s₀.gpr .r8, kScrE⟩ := Offset.sub_base _ (by simp only [kScrE]; omega)
+  have sP : Region.Sub (pR (xE L s₀ L.k)) ⟨s₀.gpr .r8, L.zl⟩ := Offset.sub_base _ (by omega)
   refine WP.seq (WP.mono (rowP_ok (gr_mem E k1 k4 hi G h) h.c h.rsi h.r8 h.rdx h.rdi h.r11) fun s1 R => ?_)
   refine (WP.block_append_iff (M := isa) (l₁ := ([.alu .add .rdx (.imm 512)] : List Instr))).mpr (WP.mono (add_ok s1 .rdx (c := 512) (by decide)) fun s2 o2 =>
     (WP.block_append_iff (M := isa) (l₁ := ([.alu .sub .rdi (.imm 512)] : List Instr))).mpr (WP.mono (sub_ok s2 .rdi (c := 512) (by decide)) fun s3 o3 =>
@@ -1057,7 +1057,7 @@ theorem wp_keygen : WP isa (keygen L.k) s₀ fun s' => gprPreserved s₀ s' ∧ 
     frame := by rw [m8']; exact Frame.refl _ _
     done := fun _ h => absurd h (Nat.not_lt_zero _) }
   refine WP.seq (WP.mono (r10Loop_ok (by omega) (by omega) (GR L s₀ σ) (fun _ _ _ _ o h => h.r10 o) (fun i hi s h => gr_step E k1 k4 hi G h) h0) fun s9 h9 => ?_)
-  have sP : Region.Sub (pR (xE L s₀ L.k)) ⟨s₀.gpr .r8, kScrE⟩ := Offset.sub_base _ (by simp only [kScrE]; omega)
+  have sP : Region.Sub (pR (xE L s₀ L.k)) ⟨s₀.gpr .r8, L.zl⟩ := Offset.sub_base _ (by omega)
   refine WP.block_cons_iff.mpr ⟨_, rfl, WP.block_nil ⟨⟨fun r hr => h9.keep.gpr ?_, ?_⟩, ?_, ?_⟩⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
