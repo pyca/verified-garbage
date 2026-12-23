@@ -13,18 +13,17 @@ pub(crate) unsafe extern "sysv64" fn vg_mldsa_low_bits_avx2() {
     core::arch::naked_asm!(
         r#".base64 "ifaB/gD/AwBJidI="
 je 20f
-.base64 "uH8AAADEYfluwMRCfVjAuAAAgADEYfluyMRCfVjJuCwAAADEYflu0MRCfVjSuAHgfwDEYflu+MRCfVj/uSAAAAA="
+.base64 "uP9zAQDEYflu+MRCfVj/YlL9SFn/uBdYAADEYflu8MRCfVj2YlL9SFn2uCwAAADEYflu6MRCfVjtYlL9SFntuAHgfwDEYflu4MRCfVjkYlL9SFnkuF0AAADEYflu2MRCfVjbYlL9SFnbuRAAAAA="
 22:
-.base64 "xf5vB8X9b9jFvf7Axf1y0AfF/W/Ixe1y8QHF/f7Cxe1y8QPF/f7Cxe1y8QrF/f7Cxe1y8QvF/f7Cxe1y8Q3F/f7CxbX+wMX9ctAYxMF9+srF9XLhH8X928HF9XLwC8XtcvANxfX+ysXtcvAOxfX+ysXtcvAPxfX+ysXtcvARxfX+ysXl+tnF9XLjH8WF28nF5f7ZxMF+fxpIg8cgSYPCIEiD6QE="
+.base64 "YvF+SG8HYtF9SP7PYvF1SHLRCWLRdUj1zmLxdUhy0Rdi0XVI+tVi8W1IcuIfYvH1SNvKYtF1SNXLYvF1SHLxC2LxfUj6wWLRfUj+zGLyfUg7wWLRfkh/AkiDx0BJg8JASIPpAQ=="
 jne 22b
 jmp 21f
 20:
-.base64 "uH8AAADEYfluwMRCfVjAuAAAIADEYfluyMRCfVjJuBAAAADEYflu0MRCfVjSuAHgfwDEYflu+MRCfVj/uSAAAAA="
+.base64 "uP/+AwDEYflu+MRCfVj/YlL9SFn/uBFAAADEYflu8MRCfVj2YlL9SFn2uA8AAADEYflu6MRCfVjtYlL9SFntuAHgfwDEYflu4MRCfVjkYlL9SFnkuF0AAADEYflu2MRCfVjbYlL9SFnbuRAAAAA="
 23:
-.base64 "xf5vB8X9b9jFvf7Axf1y0AfF/W/Ixe1y8QrF/f7CxbX+wMX9ctAWxMF9+srF9XLhH8X928HF9XLwE8XtcvAJxfX6ysXl+tnF9XLjH8WF28nF5f7ZxMF+fxpIg8cgSYPCIEiD6QE="
+.base64 "YvF+SG8HYtF9SP7PYvF1SHLRCWLRdUj1zmLxdUhy0Rhi0fVI281i8W1IcvEJYvF1SHLxE2LxdUj6ymLxfUj6wWLRfUj+zGLyfUg7wWLRfkh/AkiDx0BJg8JASIPpAQ=="
 jne 23b
 21:
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
     )
 }

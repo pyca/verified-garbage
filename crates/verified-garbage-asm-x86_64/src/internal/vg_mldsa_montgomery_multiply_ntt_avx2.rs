@@ -11,11 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_montgomery_multiply_ntt_avx2() {
     core::arch::naked_asm!(
-        r#".base64 "SYn4xf5vt+ADAAC4AeB/AMRh+W74xEJ9WP+4/99//MRh+W7wxEJ9WPa4/xkkAMRh+W7YxEJ9WNu5HwAAAA=="
+        r#".base64 "uAHgfwDEYflu+MRCfVj/uP/ff/zEYflu8MRCfVj2YlL9SFn/YlL9SFn2SYn4SYnyuRAAAAA="
 20:
-.base64 "xf5vHsV+byrF/m8vxEF9cOX1xf1w4/XFlfTbxZ305MWN9NPFhfTSxeXU2sXlc9MgxY301MWF9NLF3dTixeXr3MTBZfrfxe1y4x/FhdvSxeX+2sX+fx9Ig8cgSIPGIEiDwiBIg+kB"
+.base64 "YtF+SG8CYvF+SG8KYtF+SBYSYvF+SBYaYvH9SPTpYvHtSPTzYtHVSPTWYtHtSPTXYvHVSNTqYvHVSHPVIGLRzUj01mLR7Uj012LxzUjU8mLx1Ujr7mLRVUj612LyVUg76mLRfkh/KEmDwEBJg8JASIPCQEiD6QE="
 jne 20b
-.base64 "xf5vHsV+byrF/W/uxEF9cOX1xf1w4/XFlfTbxZ305MWN9NPFhfTSxeXU2sXlc9MgxY301MWF9NLF3dTixeXr3MTBZfrfxe1y4x/FhdvSxeX+2sX+fx/F+HfD"
-.p2align 6"#,
+.base64 "xfh3ww==""#,
     )
 }
