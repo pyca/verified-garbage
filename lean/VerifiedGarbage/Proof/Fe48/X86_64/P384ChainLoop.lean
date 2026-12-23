@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P384ChainLoop
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384ChainRun
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384GroupRun
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384ChainMath
+public import VerifiedGarbage.Proof.Weierstrass.Plane
 import VerifiedGarbage.Proof.Fe48.X86_64.LinLoop
 import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 import VerifiedGarbage.Proof.Framework.CallLay
@@ -743,6 +744,53 @@ theorem chain_math (hC : Law C) (hO : PrimeOrder C) (ha : AM3 C) (h2 : (2 : Fe C
   have a2 := run4_math hC hO ha h2 hP hP0 hn hno hd (v := 2) (t := 12) (by decide) (by decide) (by decide) a3 (hG 2 (by decide))
   have a1 := run4_math hC hO ha h2 hP hP0 hn hno hd (v := 1) (t := 16) (by decide) (by decide) (by decide) a2 (hG 1 (by decide))
   exact runL_math hC hO ha h2 hP hP0 hn hno hd a1 fun l hl => by simpa using hG 0 (by decide) l hl
+
+end
+
+/-! ## A group's columns -/
+
+section
+open VG.Proof.Weierstrass Spec.Weierstrass
+variable {C : Curve}
+
+/-- Part `j`'s weight, `2^(96 j)`. -/
+def Wj (j : Nat) : Int := if j = 0 then 1 else if j = 1 then W1 else if j = 2 then W2 else W3
+
+theorem ent_eq (d : Nat → Nat → Int) (c : Nat) : ∀ j < 4, ent d c j = Wj j * d c j := by
+  intro j hj
+  rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3) with rfl | rfl | rfl | rfl <;> simp [ent, Wj]
+
+/-- A column of a group: with the tables' entries `(2 e + 1) 2^(96 j) P` at the scale `u`, each part's entry chosen
+(`F j`) and signed (`sg j`) as the digit `d c j`, the group leaves the column's multiple `colv d c` times `P`. -/
+theorem grp_math (hC : Law C) (hO : PrimeOrder C) (h2 : (2 : Fe C) ≠ 0) {P : Point C}
+    (hP : onCurve C P = true) (hP0 : P ≠ .infinity) (hn : N381 ≤ C.n) (hno : C.n % 2 = 1) {d : Nat → Nat → Int}
+    (hd : DigOk d) (IG : GrpIn C.p) {c l : Nat} (hc : c < 24) (hl : l < 4) {F : Nat → Nat} {sg : Nat → Bool}
+    (hT : ∀ j < 4, Sc (IG.u 0) (IG.tx (F j) j) (IG.ty (F j) j) (zmul (((2 * F j + 1 : Nat) : Int) * Wj j) P))
+    (hsx : ∀ j < 4, IG.sx j l = IG.tx (F j) j)
+    (hsy : ∀ j < 4, IG.sy j l = if sg j then IG.ty (F j) j else -IG.ty (F j) j)
+    (hdig : ∀ j < 4, d c j = if sg j then ((2 * F j + 1 : Nat) : Int) else -((2 * F j + 1 : Nat) : Int)) :
+    Scl C (grpG IG 0 l) (grpG IG 1 l) (grpG IG 2 l) (zmul (colv d c) P) := by
+  let x : Nat → Fe C := fun j => afx (zmul (ent d c j) P)
+  let y : Nat → Fe C := fun j => afy (zmul (ent d c j) P)
+  have hE : ∀ j < 4, zmul (ent d c j) P = .affine (x j) (y j) ∧ IG.sx j l = x j * (IG.u 0 * IG.u 0) ∧
+      IG.sy j l = y j * (IG.u 0 * IG.u 0 * IG.u 0) := by
+    intro j hj
+    obtain ⟨_, X, Y, eQ, eX, eY⟩ := hT j hj
+    have e1 : ent d c j = if sg j then ((2 * F j + 1 : Nat) : Int) * Wj j else -(((2 * F j + 1 : Nat) : Int) * Wj j) := by
+      rw [ent_eq d c j hj, hdig j hj]; split <;> grind
+    rw [hsx j hj, hsy j hj]
+    cases hs : sg j
+    · simp only [hs, Bool.false_eq_true, ↓reduceIte] at e1 ⊢
+      have ez : zmul (ent d c j) P = .affine X (-Y) := by rw [e1, zmul_neg, eQ]; rfl
+      simp only [x, y, ez, afx, afy]
+      exact ⟨trivial, eX, by rw [eY]; grind⟩
+    · simp only [hs, ↓reduceIte] at e1 ⊢
+      have ez : zmul (ent d c j) P = .affine X Y := by rw [e1, eQ]
+      simp only [x, y, ez, afx, afy]
+      exact ⟨trivial, eX, eY⟩
+  obtain ⟨h01, h23, hS, hsum⟩ := grp_exc hC hO hP hP0 hn hno hd hc (x := x) (y := y) fun j hj => (hE j hj).1
+  rw [← hsum]
+  exact P384Group.grp_col hC h2 IG hl (fun j hj => (hE j hj).2.1) (fun j hj => (hE j hj).2.2) (hT 0 (by decide)).1 h01 h23 hS
 
 end
 
