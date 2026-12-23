@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldS
-public import VerifiedGarbage.Impl.Fe48.X86_64.P384NCode
+public import VerifiedGarbage.Impl.Fe48.X86_64.P384Plane
 public import VerifiedGarbage.Spec.P384
 
 /-!
@@ -30,6 +30,12 @@ def kwLitN : List Nat := [21474770420889, 21474770420889, 21474770420889, 214747
 
 theorem kwLitN_eq : kwLitN = kwordsN := by decide +kernel
 
+/-- The constants at `r10` with the slope plane's masks of lanes (`P384Plane.kwordsP`). -/
+def kwLitP : List Nat := kwLitN ++ [18446744073709551615, 0, 18446744073709551615, 0, 18446744073709551615, 0, 0, 0, 0, 0,
+  18446744073709551615, 0, 0, 18446744073709551615, 0, 0]
+
+theorem kwLitP_eq : kwLitP = VG.Impl.Fe48.X86_64.P384Plane.kwordsP := by decide +kernel
+
 /-- The bound on the limbs of the products' results. -/
 def U : Nat := 2 ^ 48 + 2 ^ 45
 
@@ -37,7 +43,7 @@ def U : Nat := 2 ^ 48 + 2 ^ 45
 def zN : List (Nat × Nat) := [(3264, 32)]
 
 /-- The working space is 8 KB, and the constants are at `r10`. -/
-def parC : Par := ⟨.r10, kwLitN, fun _ => 0, 8192, zN, 0⟩
+def parC : Par := ⟨.r10, kwLitP, fun _ => 0, 8192, zN, 0⟩
 
 theorem mulN_chk : check { parC with zs := zN } p (bd 16 0 (-2 ^ 63)) (bd 16 (2 ^ 52 - 1) (2 ^ 63 - 1))
     (mulR (p - 1) (wds 8) (wds 8) (rg 0 8) (rg 8 8)) (wds 8) (rg 0 8) ivO (ivO + U) mulNI = some () := by
@@ -73,7 +79,7 @@ within `7 U` (a square's) or `14 U` (a product's) and not negative, and results 
 theorem prodsC {zs0 : List (Nat × Nat)} (hs : SubZ zs0 zN) : ProdsS { parC with zs := zs0 } p 8 8 U 7 14 0 zN sqrNI mulNI := by
   have hm : 1 ≤ p := by unfold VG.Spec.P384.p; decide
   have hw : ∀ z ∈ zN, z.1 + z.2 < 2 ^ 62 := by decide
-  have hcst : 4 ≤ kwLitN.length := by decide +kernel
+  have hcst : 4 ≤ kwLitP.length := by decide +kernel
   refine ⟨hcst, fun {s₀} hc {K x} hA hH => ?_, fun {s₀} hc {K x} hA hH => ?_⟩
   · have hc' := hc.zs hs hw
     have hX (k : Nat) (hk : k < 4) := fac_bd (o := 0) (B := 2 ^ 51 - 1) hA hH hk (by rw [ite_eq_left hk]) (by unfold U; omega)
