@@ -57,14 +57,15 @@ theorem qr_ok {a b c d : Reg} (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (h
       s'.gpr c = (quarterRound va vb vc vd).2.2.1.setWidth 64 ∧
       s'.gpr d = (quarterRound va vb vc vd).2.2.2.setWidth 64 ∧
       (∀ r, r ≠ a → r ≠ b → r ≠ c → r ≠ d → s'.gpr r = s.gpr r) ∧
-      s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
+      s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.xmm = s.xmm := by
   apply WP.of_runBlock
   simp only [↓reduceIte, Nat.reduceLeDiff, Nat.reduceEqDiff, Nat.reducePow, and_self, and_true, qr, runBlock_cons, runStep_some,
     runBlock_nil, exec, execAlu32, execShift32, readSrc32,
     isa, State.setReg32, RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg,
     RegUpd.zf_setReg, RegUpd.gpr_arithFlags, RegUpd.mem_arithFlags, RegUpd.rd_arithFlags,
     RegUpd.wr_arithFlags, RegUpd.zf_arithFlags, RegUpd.gpr_setFlags, RegUpd.mem_setFlags,
-    RegUpd.rd_setFlags, RegUpd.wr_setFlags, ha, hb, hc, hd,
+    RegUpd.rd_setFlags, RegUpd.wr_setFlags, RegUpd.xmm_setReg, RegUpd.xmm_arithFlags,
+    RegUpd.xmm_setFlags, ha, hb, hc, hd,
     hab, hac, had, hbc, hbd, hcd, hab.symm, hac.symm, had.symm, hbc.symm, hbd.symm, hcd.symm,
     BitVec.setWidth_setWidth_of_le, BitVec.setWidth_eq,
     Option.bind_some, Option.some.injEq, exists_eq_left']
@@ -75,61 +76,88 @@ theorem qr_ok {a b c d : Reg} (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (h
 
 /-! ## Where the words are -/
 
-/-- Word `k` is in its register `wreg k` (rather than its slot): of the
-third-row words 8–11, only word `p`, and always the others. -/
-def inReg (p : Nat) (k : Nat) : Bool :=
-  if 8 ≤ k ∧ k ≤ 11 then k == p else true
+/-- Word `k` is in its register `wreg k`, not in its home register: all but
+words 8–11. -/
+def inReg (k : Nat) : Bool := !(decide (8 ≤ k ∧ k ≤ 11))
 
-/-- The home slot of word `k` (8–11). -/
-abbrev slotAddr (buf : Addr) (k : Nat) : Addr := buf + BitVec.ofInt 64 ((slotOff k : Nat) : Int)
+/-- The low quadword of an SSE register, as `movq r64, xmm` reads it. -/
+abbrev lo64 (s : State) (x : XReg) : BitVec 64 := (s.xmm x).extractLsb' 0 64
 
-/-- The state `v` is in the registers and slots of layout `p`. -/
-def Holds (buf : Addr) (p : Nat) (v : CState) (s : State) : Prop :=
-  ∀ k (hk : k < 16), if inReg p k then s.gpr (wreg k) = v[k].setWidth 64
-    else s.mem.readW (slotAddr buf k) 32 = v[k]
-
-theorem wreg_ne_rsi (k : Nat) : wreg k ≠ .rsi := by
-  unfold wreg; split <;> decide
+/-- The state `v` is in the registers and home registers. -/
+def Holds (v : CState) (s : State) : Prop :=
+  ∀ k (hk : k < 16), if inReg k then s.gpr (wreg k) = v[k].setWidth 64
+    else lo64 s (xhome k) = v[k].setWidth 64
 
 theorem wreg_ne_rsp (k : Nat) : wreg k ≠ .rsp := by
   unfold wreg; split <;> decide
 
+theorem lo64_movq (s : State) (x : XReg) (r : Reg) :
+    lo64 (s.setXmm x ((0 : BitVec 64) ++ s.gpr r)) x = s.gpr r := by
+  rw [lo64, RegUpd.xmm_setXmm_self, BitVec.extractLsb'_append_eq_right]
+
 /-! ## One quarter round -/
 
 /-- The side conditions of `quarter_ok`, decidable for concrete arguments:
-the four words are in distinct registers, and no other word in a register
-shares one of them. -/
-def QSide (p : Nat) (x y z w : Nat) : Bool :=
-  inReg p x && inReg p y && inReg p z && inReg p w && [x, y, z, w].Nodup &&
-  [wreg x, wreg y, wreg z, wreg w].Nodup &&
-  (List.range 16).all fun k => [x, y, z, w].contains k || !inReg p k ||
-    !([wreg x, wreg y, wreg z, wreg w].contains (wreg k))
+`z` is in the third row, `x, y, w` are in distinct registers other than
+`r15` and `rsi`, and no other word in a register shares one of them. -/
+def QSide (x y z w : Nat) : Bool :=
+  inReg x && inReg y && !inReg z && inReg w && [x, y, z, w].Nodup &&
+  [wreg x, wreg y, .r15, wreg w, .rsi].Nodup &&
+  (List.range 16).all fun k => [x, y, z, w].contains k ||
+    (if inReg k then !([wreg x, wreg y, .r15, wreg w].contains (wreg k))
+     else xhome k != xhome z)
 
-theorem quarter_ok {p : Nat} {x y z w : Nat} (hx : x < 16) (hy : y < 16) (hz : z < 16)
-    (hw : w < 16) (hq : QSide p x y z w = true) {buf : Addr} {v : CState} {s : State}
-    (h : Holds buf p v s) :
+set_option linter.unusedSimpArgs false in
+theorem quarter_ok {x y z w : Nat} (hx : x < 16) (hy : y < 16) (hz : z < 16)
+    (hw : w < 16) (hq : QSide x y z w = true) {v : CState} {s : State}
+    (h : Holds v s) :
     WP isa (quarter x y z w) s fun s' =>
-      Holds buf p (qround v ⟨x, hx⟩ ⟨y, hy⟩ ⟨z, hz⟩ ⟨w, hw⟩) s' ∧ s'.mem = s.mem ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.gpr .rsi = s.gpr .rsi ∧ s'.gpr .rsp = s.gpr .rsp := by
-  simp only [QSide, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hq
+      Holds (qround v ⟨x, hx⟩ ⟨y, hy⟩ ⟨z, hz⟩ ⟨w, hw⟩) s' ∧ s'.mem = s.mem ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.gpr .rsp = s.gpr .rsp ∧ s'.gpr .rsi = s.gpr .rsi := by
+  simp only [QSide, Bool.and_eq_true, List.all_eq_true, List.mem_range, Bool.not_eq_true'] at hq
   obtain ⟨⟨⟨⟨⟨⟨ix, iy⟩, iz⟩, iw⟩, nd⟩, nr⟩, others⟩ := hq
   have nd' : (x ≠ y ∧ x ≠ z ∧ x ≠ w) ∧ (y ≠ z ∧ y ≠ w) ∧ z ≠ w := by simpa using nd
-  have nr' : (wreg x ≠ wreg y ∧ wreg x ≠ wreg z ∧ wreg x ≠ wreg w) ∧
-      (wreg y ≠ wreg z ∧ wreg y ≠ wreg w) ∧ wreg z ≠ wreg w := by simpa using nr
+  have nr' : (wreg x ≠ wreg y ∧ wreg x ≠ .r15 ∧ wreg x ≠ wreg w ∧ wreg x ≠ .rsi) ∧
+      (wreg y ≠ .r15 ∧ wreg y ≠ wreg w ∧ wreg y ≠ .rsi) ∧ (Reg.r15 ≠ wreg w) ∧
+      wreg w ≠ .rsi := by simpa using nr
   obtain ⟨⟨nxy, nxz, nxw⟩, ⟨nyz, nyw⟩, nzw⟩ := nd'
-  obtain ⟨⟨rxy, rxz, rxw⟩, ⟨ryz, ryw⟩, rzw⟩ := nr'
+  obtain ⟨⟨rxy, rxz, rxw, rxs⟩, ⟨ryz, ryw, rys⟩, rzw, rws⟩ := nr'
   have gx := h x hx; have gy := h y hy; have gz := h z hz; have gw := h w hw
-  simp only [ix, iy, iz, iw, ite_true] at gx gy gz gw
-  refine WP.mono (qr_ok rxy rxz rxw ryz ryw rzw s _ _ _ _ gx gy gz gw)
-    fun s' ⟨ha, hb, hc, hd, hr, hm, hrd, hwr⟩ => ⟨fun k hk => ?_, hm, hrd, hwr,
-      hr _ (wreg_ne_rsi x).symm (wreg_ne_rsi y).symm (wreg_ne_rsi z).symm (wreg_ne_rsi w).symm,
-      hr _ (wreg_ne_rsp x).symm (wreg_ne_rsp y).symm (wreg_ne_rsp z).symm (wreg_ne_rsp w).symm⟩
+  simp only [ix, iy, iz, iw, ite_true, Bool.false_eq_true, ite_false] at gx gy gz gw
+  unfold quarter
+  rw [List.append_assoc, WP.block_append_iff]
+  obtain h₁ : WP isa (.block [.movqR .r15 (xhome z)]) s fun s₁ =>
+      s₁.gpr .r15 = v[z].setWidth 64 ∧ (∀ r, r ≠ .r15 → s₁.gpr r = s.gpr r) ∧ s₁.xmm = s.xmm ∧
+        s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
+    apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, isa, Option.map_some,
+      Option.some.injEq, exists_eq_left', RegUpd.gpr_setReg, ite_true, RegUpd.xmm_setReg,
+      RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg]
+    exact ⟨gz, fun r hr => by simp only [hr, ite_false], trivial, trivial, trivial, trivial⟩
+  refine WP.mono h₁ fun s₁ ⟨g15, g₁, x₁, m₁, rd₁, wr₁⟩ => ?_
+  rw [WP.block_append_iff]
+  have gx₁ : s₁.gpr (wreg x) = v[x].setWidth 64 := by rw [g₁ _ rxz]; exact gx
+  have gy₁ : s₁.gpr (wreg y) = v[y].setWidth 64 := by rw [g₁ _ ryz]; exact gy
+  have gw₁ : s₁.gpr (wreg w) = v[w].setWidth 64 := by rw [g₁ _ rzw.symm]; exact gw
+  refine WP.mono (qr_ok rxy rxz rxw ryz ryw rzw s₁ _ _ _ _ gx₁ gy₁ g15 gw₁)
+    fun s₂ ⟨ha, hb, hc, hd, hr, hm, hrd, hwr, hx'⟩ => ?_
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, XOp.exec, isa, Option.map_some,
+    Option.some.injEq, exists_eq_left', RegUpd.gpr_setXmm, RegUpd.mem_setXmm, RegUpd.rd_setXmm,
+    RegUpd.wr_setXmm]
+  have rsp₂ : s₂.gpr .rsp = s.gpr .rsp := by
+    rw [hr _ (wreg_ne_rsp x).symm (wreg_ne_rsp y).symm (by decide) (wreg_ne_rsp w).symm,
+      g₁ _ (by decide)]
+  have rsi₂ : s₂.gpr .rsi = s.gpr .rsi := by
+    rw [hr _ rxs.symm rys.symm (by decide) rws.symm, g₁ _ (by decide)]
+  refine ⟨fun k hk => ?_, hm.trans m₁, hrd.trans rd₁, hwr.trans wr₁, rsp₂, rsi₂⟩
   rw [qround_get _ _ _ _ _ k hk]
   simp only
   by_cases ew : w = k
   · subst ew; simp only [iw, ite_true]; exact hd
   by_cases ez : z = k
-  · subst ez; simp only [iz, ite_true, ew]; exact hc
+  · subst ez; simp only [iz, Bool.false_eq_true, ite_false, ew]
+    rw [lo64_movq]; exact hc
   by_cases ey : y = k
   · subst ey; simp only [iy, ite_true, ew, ez]; exact hb
   by_cases ex : x = k
@@ -140,14 +168,17 @@ theorem quarter_ok {p : Nat} {x y z w : Nat} (hx : x < 16) (hy : y < 16) (hz : z
   split
   · rename_i hin
     simp only [hin, ite_true] at hk'
-    have ho' : wreg k ≠ wreg x ∧ wreg k ≠ wreg y ∧ wreg k ≠ wreg z ∧ wreg k ≠ wreg w := by
+    have ho' : wreg k ≠ wreg x ∧ wreg k ≠ wreg y ∧ wreg k ≠ .r15 ∧ wreg k ≠ wreg w := by
       simpa [Ne.symm ex, Ne.symm ey, Ne.symm ez, Ne.symm ew, hin] using ho
-    rw [hr _ ho'.1 ho'.2.1 ho'.2.2.1 ho'.2.2.2]; exact hk'
+    rw [RegUpd.gpr_setXmm, hr _ ho'.1 ho'.2.1 ho'.2.2.1 ho'.2.2.2, g₁ _ ho'.2.2.1]; exact hk'
   · rename_i hin
-    simp only [hin] at hk'
-    rw [hm]; exact hk'
+    simp only [hin, Bool.false_eq_true, ite_false] at hk'
+    have ho' : xhome k ≠ xhome z := by
+      simpa [Ne.symm ex, Ne.symm ey, Ne.symm ez, Ne.symm ew, hin] using ho
+    simp only [lo64, RegUpd.xmm_setXmm_of_ne (h := ho'), hx', x₁]; exact hk'
 
 /-! ## Addresses in `buf` -/
+
 
 theorem ofInt_natCast (n : Nat) : BitVec.ofInt 64 (n : Int) = BitVec.ofNat 64 n := by
   apply BitVec.eq_of_toInt_eq; simp
@@ -174,32 +205,50 @@ theorem contains_off {base : Addr} {len off n : Nat} (h : off + n ≤ len) (ho :
     (⟨base, len⟩ : Region).Contains (base + BitVec.ofInt 64 (off : Int)) n := by
   rw [ofInt_natCast]; exact Offset.contains_base base h ho
 
-/-- The four home slots. -/
-abbrev slotR (buf : Addr) : Region := ⟨buf + BitVec.ofInt 64 ((128 : Nat) : Int), 16⟩
-
-/-! ## Swapping the third-row word in `r14` -/
+/-! ## Double rounds -/
 
 /-- The rounds invariant, relative to the state `s₀` at the start of the rounds. -/
-structure RI (buf : Addr) (p : Nat) (v : CState) (s₀ s : State) : Prop where
-  holds : Holds buf p v s
-  frame : Frame [slotR buf] s₀.mem s.mem
+structure RI (v : CState) (s₀ s : State) : Prop where
+  holds : Holds v s
+  mem : s.mem = s₀.mem
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   rsi : s.gpr .rsi = s₀.gpr .rsi
   rsp : s.gpr .rsp = s₀.gpr .rsp
 
-theorem quarter_step {p : Nat} {x y z w : Nat} (hx : x < 16) (hy : y < 16) (hz : z < 16)
-    (hw : w < 16) (hq : QSide p x y z w = true) {buf : Addr} {v : CState} {s₀ s : State}
-    (h : RI buf p v s₀ s) :
-    WP isa (quarter x y z w) s (RI buf p (qround v ⟨x, hx⟩ ⟨y, hy⟩ ⟨z, hz⟩ ⟨w, hw⟩) s₀) :=
-  WP.mono (quarter_ok hx hy hz hw hq h.holds) fun _ ⟨hh, hm, hrd, hwr, hrsi, hrsp⟩ =>
-    ⟨hh, hm ▸ h.frame, hrd.trans h.rd, hwr.trans h.wr, hrsi.trans h.rsi, hrsp.trans h.rsp⟩
+theorem quarter_step {x y z w : Nat} (hx : x < 16) (hy : y < 16) (hz : z < 16)
+    (hw : w < 16) (hq : QSide x y z w = true) {v : CState} {s₀ s : State}
+    (h : RI v s₀ s) :
+    WP isa (quarter x y z w) s (RI (qround v ⟨x, hx⟩ ⟨y, hy⟩ ⟨z, hz⟩ ⟨w, hw⟩) s₀) :=
+  WP.mono (quarter_ok hx hy hz hw hq h.holds) fun _ ⟨hh, hm, hrd, hwr, hrsp, hrsi⟩ =>
+    ⟨hh, hm.trans h.mem, hrd.trans h.rd, hwr.trans h.wr, hrsi.trans h.rsi, hrsp.trans h.rsp⟩
+
+theorem doubleRound_ok {v : CState} {s₀ s : State} (h : RI v s₀ s) :
+    WP isa doubleRound s (RI (innerBlock v) s₀) := by
+  unfold doubleRound
+  refine WP.seq (WP.mono (quarter_step (x := 0) (y := 4) (z := 8) (w := 12) (by decide) (by decide)
+    (by decide) (by decide) (by decide) h) fun s₁ h₁ => ?_)
+  refine WP.seq (WP.mono (quarter_step (x := 1) (y := 5) (z := 9) (w := 13) (by decide) (by decide)
+    (by decide) (by decide) (by decide) h₁) fun s₂ h₂ => ?_)
+  refine WP.seq (WP.mono (quarter_step (x := 2) (y := 6) (z := 10) (w := 14) (by decide) (by decide)
+    (by decide) (by decide) (by decide) h₂) fun s₄ h₄ => ?_)
+  refine WP.seq (WP.mono (quarter_step (x := 3) (y := 7) (z := 11) (w := 15) (by decide) (by decide)
+    (by decide) (by decide) (by decide) h₄) fun s₅ h₅ => ?_)
+  refine WP.seq (WP.mono (quarter_step (x := 0) (y := 5) (z := 10) (w := 15) (by decide) (by decide)
+    (by decide) (by decide) (by decide) h₅) fun s₆ h₆ => ?_)
+  refine WP.seq (WP.mono (quarter_step (x := 1) (y := 6) (z := 11) (w := 12) (by decide) (by decide)
+    (by decide) (by decide) (by decide) h₆) fun s₇ h₇ => ?_)
+  refine WP.seq (WP.mono (quarter_step (x := 2) (y := 7) (z := 8) (w := 13) (by decide) (by decide)
+    (by decide) (by decide) (by decide) h₇) fun s₉ h₉ => ?_)
+  exact WP.mono (quarter_step (x := 3) (y := 4) (z := 9) (w := 14) (by decide) (by decide)
+    (by decide) (by decide) (by decide) h₉) fun _ h => h
+
+theorem rounds_ok {v : CState} {s₀ : State} (h : Holds v s₀) :
+    ∀ n, WP isa (rounds n) s₀ (RI (Nat.repeat innerBlock n v) s₀)
+  | 0 => WP.block_nil ⟨h, rfl, rfl, rfl, rfl, rfl⟩
+  | n + 1 => WP.seq (WP.mono (rounds_ok h n) fun _ h' => doubleRound_ok h')
 
 abbrev bufR (buf : Addr) : Region := ⟨buf, 256⟩
-
-theorem slotR_contains (buf : Addr) {d : Nat} (h1 : 128 ≤ d) (h2 : d + 4 ≤ 144) :
-    (slotR buf).Contains (buf + BitVec.ofNat 64 d) 4 := by
-  rw [slotR, ofInt_natCast]; exact Offset.contains buf h1 (by lit_omega) (by lit_omega)
 
 theorem in_buf {rs ws : List Region} {buf : Addr} (hw : bufR buf ∈ ws) {d n : Nat} (h : d + n ≤ 256) :
     InRegions (rs ++ ws) (buf + BitVec.ofInt 64 (d : Int)) n :=
@@ -208,110 +257,6 @@ theorem in_buf {rs ws : List Region} {buf : Addr} (hw : bufR buf ∈ ws) {d n : 
 theorem out_buf {ws : List Region} {buf : Addr} (hw : bufR buf ∈ ws) {d n : Nat} (h : d + n ≤ 256) :
     InRegions ws (buf + BitVec.ofInt 64 (d : Int)) n :=
   ⟨bufR buf, hw, contains_off h (by lit_omega)⟩
-
-/-- The words after the swap of third-row word `i` (to its slot) for word `j`
-(to `r14`). -/
-theorem holds_swap {buf : Addr} {v : CState} {s : State} {i j : Nat}
-    (hi : 8 ≤ i ∧ i ≤ 11) (hj : 8 ≤ j ∧ j ≤ 11) (hij : i ≠ j) (h : Holds buf i v s) :
-    Holds buf j v { s with
-      mem := s.mem.writeW (slotAddr buf i) ((s.gpr .r14).setWidth 32),
-      gpr := fun r => if r = .r14 then ((s.mem.writeW (slotAddr buf i) ((s.gpr .r14).setWidth 32)).readW
-        (slotAddr buf j) 32).setWidth 64 else s.gpr r } := by
-  intro k hk
-  have hk' := h k hk
-  have rd : ∀ (m : Mem) {d e : Nat} (w : BitVec 32), 8 ≤ d → d ≤ 11 → 8 ≤ e → e ≤ 11 → d ≠ e →
-      (m.writeW (slotAddr buf e) w).readW (slotAddr buf d) 32 = m.readW (slotAddr buf d) 32 :=
-    fun m d e w h1 h2 h3 h4 hde => readW_writeW_off m buf w (.inl rfl)
-      (by simp only [slotOff]; omega_using [h2]) (by simp only [slotOff]; omega_using [h4]) (by simp only [slotOff]; omega_using [h1, h3, hde])
-  by_cases hs : 8 ≤ k ∧ k ≤ 11
-  · have wk : wreg k = .r14 := by
-      have hk4 : k = 8 ∨ k = 9 ∨ k = 10 ∨ k = 11 := by omega_using [hs]
-      rcases hk4 with rfl | rfl | rfl | rfl <;> rfl
-    have ei : inReg i k = (k == i) := by simp only [inReg, hs, and_self, ↓reduceIte]
-    have ej : inReg j k = (k == j) := by simp only [inReg, hs, and_self, ↓reduceIte]
-    rw [ei, wk] at hk'; rw [ej, wk]
-    by_cases ekj : k = j
-    · subst ekj
-      simp only [show (k == i) = false from by simpa using Ne.symm hij, Bool.false_eq_true, ↓reduceIte] at hk'
-      simp only [beq_self_eq_true, ↓reduceIte]
-      rw [rd _ _ hj.1 hj.2 hi.1 hi.2 (Ne.symm hij), hk']
-    · simp only [show (k == j) = false from by simpa using ekj, Bool.false_eq_true, ↓reduceIte]
-      show (s.mem.writeW _ _).readW _ 32 = _
-      by_cases eki : k = i
-      · subst eki
-        simp only [beq_self_eq_true, ↓reduceIte] at hk'
-        rw [Mem.readW_writeW_self32, hk']
-        simp (disch := omega) only [BitVec.setWidth_setWidth_of_le, BitVec.setWidth_eq]
-      · simp only [show (k == i) = false from by simpa using eki, Bool.false_eq_true, ↓reduceIte] at hk'
-        rw [rd _ _ hs.1 hs.2 hi.1 hi.2 eki]; exact hk'
-  · have hr : inReg j k = inReg i k := by simp only [inReg, hs, ite_false]
-    have hw : wreg k ≠ .r14 :=
-      (show ∀ k < 16, ¬(8 ≤ k ∧ k ≤ 11) → wreg k ≠ .r14 by decide) k hk hs
-    have hin : inReg i k = true := by simp only [inReg, hs, ite_false]
-    simp only [hr, hin, ite_true] at hk' ⊢
-    simp only [hw, ite_false]; exact hk'
-
-theorem swap_step {i j : Nat} (hi : 8 ≤ i ∧ i ≤ 11) (hj : 8 ≤ j ∧ j ≤ 11) (hij : i ≠ j)
-    {buf : Addr} {v : CState} {s₀ s : State} (h : RI buf i v s₀ s)
-    (hbuf : s₀.gpr .rsi = buf) (hw : bufR buf ∈ s₀.wr) :
-    WP isa (swap i j) s (RI buf j v s₀) := by
-  have hrsi : s.gpr .rsi = buf := h.rsi.trans hbuf
-  have hw' : bufR buf ∈ s.wr := h.wr ▸ hw
-  have ij : InRegions (s.rd ++ s.wr) (slotAddr buf j) 4 := in_buf hw' (by simp only [slotOff]; omega_using [hj])
-  have oi : InRegions s.wr (slotAddr buf i) 4 := out_buf hw' (by simp only [slotOff]; omega_using [hi])
-  have hf₁ := h.frame
-  apply WP.of_runBlock
-  simp only [↓reduceIte, runBlock_cons, runStep_some, runBlock_nil,
-    exec, readSrc32, isa, ea_at, State.load32, State.store32, State.setReg32, State.setReg, ij,
-    oi, hrsi, Option.map_some, Option.some.injEq, exists_eq_left']
-  refine ⟨holds_swap hi hj hij h.holds, ?_, h.rd, h.wr, by simp [h.rsi], by simp [h.rsp]⟩
-  exact hf₁.writeW (List.mem_singleton_self _) _
-    (slotR_contains buf (d := slotOff i) (by simp only [slotOff]; omega_using [hi])
-      (by simp only [slotOff]; omega_using [hi]))
-
-/-! ## Double rounds -/
-
-theorem doubleRound_ok {buf : Addr} {v : CState} {s₀ s : State} (h : RI buf 8 v s₀ s)
-    (hbuf : s₀.gpr .rsi = buf) (hw : bufR buf ∈ s₀.wr) :
-    WP isa doubleRound s (RI buf 8 (innerBlock v) s₀) := by
-  unfold doubleRound
-  refine WP.seq (WP.mono (quarter_step (x := 0) (y := 4) (z := 8) (w := 12) (by decide) (by decide)
-    (by decide) (by decide) (by decide) h) fun s1 h1 => ?_)
-  refine WP.seq (WP.mono (swap_step (i := 8) (j := 9) (by decide) (by decide) (by decide) h1 hbuf hw)
-    fun s2 h2 => ?_)
-  refine WP.seq (WP.mono (quarter_step (x := 1) (y := 5) (z := 9) (w := 13) (by decide) (by decide)
-    (by decide) (by decide) (by decide) h2) fun s3 h3 => ?_)
-  refine WP.seq (WP.mono (swap_step (i := 9) (j := 10) (by decide) (by decide) (by decide) h3 hbuf hw)
-    fun s4 h4 => ?_)
-  refine WP.seq (WP.mono (quarter_step (x := 2) (y := 6) (z := 10) (w := 14) (by decide) (by decide)
-    (by decide) (by decide) (by decide) h4) fun s5 h5 => ?_)
-  refine WP.seq (WP.mono (swap_step (i := 10) (j := 11) (by decide) (by decide) (by decide) h5 hbuf hw)
-    fun s6 h6 => ?_)
-  refine WP.seq (WP.mono (quarter_step (x := 3) (y := 7) (z := 11) (w := 15) (by decide) (by decide)
-    (by decide) (by decide) (by decide) h6) fun s7 h7 => ?_)
-  refine WP.seq (WP.mono (swap_step (i := 11) (j := 10) (by decide) (by decide) (by decide) h7 hbuf hw)
-    fun s8 h8 => ?_)
-  refine WP.seq (WP.mono (quarter_step (x := 0) (y := 5) (z := 10) (w := 15) (by decide) (by decide)
-    (by decide) (by decide) (by decide) h8) fun s9 h9 => ?_)
-  refine WP.seq (WP.mono (swap_step (i := 10) (j := 11) (by decide) (by decide) (by decide) h9 hbuf hw)
-    fun s10 h10 => ?_)
-  refine WP.seq (WP.mono (quarter_step (x := 1) (y := 6) (z := 11) (w := 12) (by decide) (by decide)
-    (by decide) (by decide) (by decide) h10) fun s11 h11 => ?_)
-  refine WP.seq (WP.mono (swap_step (i := 11) (j := 8) (by decide) (by decide) (by decide) h11 hbuf hw)
-    fun s12 h12 => ?_)
-  refine WP.seq (WP.mono (quarter_step (x := 2) (y := 7) (z := 8) (w := 13) (by decide) (by decide)
-    (by decide) (by decide) (by decide) h12) fun s13 h13 => ?_)
-  refine WP.seq (WP.mono (swap_step (i := 8) (j := 9) (by decide) (by decide) (by decide) h13 hbuf hw)
-    fun s14 h14 => ?_)
-  refine WP.seq (WP.mono (quarter_step (x := 3) (y := 4) (z := 9) (w := 14) (by decide) (by decide)
-    (by decide) (by decide) (by decide) h14) fun s15 h15 => ?_)
-  exact WP.mono (swap_step (i := 9) (j := 8) (by decide) (by decide) (by decide) h15 hbuf hw) fun _ h => h
-
-theorem rounds_ok {buf : Addr} {v : CState} {s₀ : State} (h : Holds buf 8 v s₀)
-    (hbuf : s₀.gpr .rsi = buf) (hw : bufR buf ∈ s₀.wr) :
-    ∀ n, WP isa (rounds n) s₀ (RI buf 8 (Nat.repeat innerBlock n v) s₀)
-  | 0 => WP.block_nil ⟨h, Frame.refl _ _, rfl, rfl, rfl, rfl⟩
-  | n + 1 => WP.seq (WP.mono (rounds_ok h hbuf hw n) fun _ h' => doubleRound_ok h' hbuf hw)
 
 end VG.Proof.ChaCha20.X86_64
 
@@ -332,8 +277,8 @@ open Spec.ChaCha20 VG.X86_64
 The code may read `state` (64 bytes) and read and write `buf` (256 bytes; its
 first 64 bytes hold the result on exit, and the rest is scratch space whose
 contents on exit are unspecified). `buf` may not overlap `state` or the
-return address on the stack. The pointers are public; the state (key,
-counter and nonce) is secret. -/
+return address on the stack. The pointers are public;
+the state (key, counter and nonce) is secret. -/
 def blockX86_64 : Contract X86_64.isa where
   pre s :=
     let state : Region := ⟨s.gpr .rdi, 64⟩
@@ -358,35 +303,38 @@ theorem out_lt {k : Nat} (hk : k < 16) : outOff k + 4 ≤ 256 := by simp only [o
 
 /-! ## Copying the state -/
 
+set_option linter.unusedSimpArgs false in
 theorem copyWord_ok {k : Nat} (hk : k < 16) {s : State} {st buf : Addr} (hrdi : s.gpr .rdi = st)
     (hrsi : s.gpr .rsi = buf) (hin : InRegions (s.rd ++ s.wr) (bufAt st (4 * k)) 4)
     (hw : bufR buf ∈ s.wr) :
     WP isa (.block (copyWord k)) s fun s' =>
-      s'.mem = (if k = 9 ∨ k = 10 ∨ k = 11 then
-          (s.mem.writeW (bufAt buf (inOff k)) (s.mem.readW (bufAt st (4 * k)) 32)).writeW
-            (bufAt buf (slotOff k)) (s.mem.readW (bufAt st (4 * k)) 32)
-        else s.mem.writeW (bufAt buf (inOff k)) (s.mem.readW (bufAt st (4 * k)) 32)) ∧
-      (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
+      s'.mem = s.mem.writeW (bufAt buf (inOff k)) (s.mem.readW (bufAt st (4 * k)) 32) ∧
+      (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      ((8 ≤ k ∧ k ≤ 11) → lo64 s' (xhome k) = (s.mem.readW (bufAt st (4 * k)) 32).setWidth 64) ∧
+      (∀ x, (¬(8 ≤ k ∧ k ≤ 11) ∨ x ≠ xhome k) → s'.xmm x = s.xmm x) := by
   have o₁ := out_buf hw (d := inOff k) (n := 4) (in_lt hk)
   apply WP.of_runBlock
-  by_cases h : k = 9 ∨ k = 10 ∨ k = 11
-  · have o₂ := out_buf hw (d := slotOff k) (n := 4) (by simp only [slotOff]; omega_using [hk])
-    simp only [reduceCtorEq, ↓reduceIte, Nat.reduceLeDiff, and_self, copyWord, h, List.cons_append,
+  by_cases h : 8 ≤ k ∧ k ≤ 11
+  · simp only [reduceCtorEq, ↓reduceIte, copyWord, h, List.cons_append,
       List.nil_append, runBlock_cons, runStep_some, runBlock_nil,
-          exec, readSrc32, isa, ea_at, State.load32, State.store32,
+      exec, XOp.exec, readSrc32, isa, ea_at, State.load32, State.store32,
       State.setReg32, RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg,
-      RegUpd.xmm_setReg, RegUpd.cf_setReg, RegUpd.zf_setReg, hrdi, hin, hrsi, o₁, o₂,
-      BitVec.setWidth_setWidth_of_le,
-      BitVec.setWidth_eq, Option.map_some, Option.some.injEq, exists_eq_left']
-    exact ⟨trivial, fun r hr => by simp [hr], trivial⟩
-  · simp only [reduceCtorEq, ↓reduceIte, Nat.reduceLeDiff, and_self, copyWord, h, List.append_nil,
+      RegUpd.xmm_setReg, RegUpd.gpr_setXmm, RegUpd.mem_setXmm, RegUpd.rd_setXmm, RegUpd.wr_setXmm,
+      RegUpd.cf_setReg, RegUpd.zf_setReg, BitVec.setWidth_setWidth_of_le, BitVec.setWidth_eq,
+      Nat.reduceLeDiff, and_self,
+      hrdi, hin, hrsi, o₁, Option.map_some, Option.some.injEq, exists_eq_left']
+    refine ⟨trivial, fun r hr => by simp [hr], trivial, trivial, fun _ => ?_, fun x hx => ?_⟩
+    · rw [lo64, RegUpd.xmm_setXmm_self, BitVec.extractLsb'_append_eq_right]
+    · obtain hx : x ≠ xhome k := hx.resolve_left (fun hn => hn trivial)
+      exact RegUpd.xmm_setXmm_of_ne (h := hx) ..
+  · simp only [reduceCtorEq, ↓reduceIte, copyWord, h, List.append_nil,
       runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32,
-          isa, ea_at, State.load32, State.store32, State.setReg32,
+      isa, ea_at, State.load32, State.store32, State.setReg32,
       RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.xmm_setReg,
-      RegUpd.cf_setReg, RegUpd.zf_setReg, hrdi, hin, hrsi, o₁, BitVec.setWidth_setWidth_of_le,
-      BitVec.setWidth_eq,
-      Option.map_some, Option.some.injEq, exists_eq_left']
-    exact ⟨trivial, fun r hr => by simp [hr], trivial⟩
+      RegUpd.cf_setReg, RegUpd.zf_setReg, BitVec.setWidth_setWidth_of_le, BitVec.setWidth_eq,
+      Nat.reduceLeDiff, and_self,
+      hrdi, hin, hrsi, o₁, Option.map_some, Option.some.injEq, exists_eq_left']
+    exact ⟨trivial, fun r hr => by simp [hr], trivial, trivial, fun h' => h'.elim, fun _ _ => trivial⟩
 
 /-! ## Offsets -/
 
@@ -469,8 +417,7 @@ structure CI (s₀ s₁ : State) (n : Nat) (s : State) : Prop where
   wr : s.wr = s₀.wr
   frame : Frame [⟨bufAt (buf s₀) 64, 80⟩] s₁.mem s.mem
   inw : ∀ j (hj : j < 16), j < n → s.mem.readW (bufAt (buf s₀) (inOff j)) 32 = (V s₀)[j]
-  slot : ∀ j (hj : j < 16), j < n → (j = 9 ∨ j = 10 ∨ j = 11) →
-    s.mem.readW (bufAt (buf s₀) (slotOff j)) 32 = (V s₀)[j]
+  home : ∀ j (hj : j < 16), j < n → (8 ≤ j ∧ j ≤ 11) → lo64 s (xhome j) = (V s₀)[j].setWidth 64
 
 theorem copy_step {s₀ s₁ : State} (hp : Pre s₀) (h₁ : s₁.gpr = s₀.gpr)
     (hf₁ : Frame [bufR (buf s₀)] s₀.mem s₁.mem) {n : Nat} (hn : n < 16)
@@ -481,59 +428,65 @@ theorem copy_step {s₀ s₁ : State} (hp : Pre s₀) (h₁ : s₁.gpr = s₀.gp
     hf₁.trans (hc.frame.sub fun r hr => ⟨bufR (buf s₀), List.mem_singleton_self _, by
       simp only [List.mem_singleton] at hr; subst hr; exact sub_buf _ (by lit_omega)⟩)
   refine WP.mono (copyWord_ok hn hrdi hrsi (by rw [hc.rd, hc.wr]; exact hp.in_st hn _)
-    (by rw [hc.wr]; exact hp.hw)) fun s' ⟨hm, hg, hrd, hwr⟩ => ?_
+    (by rw [hc.wr]; exact hp.hw)) fun s' ⟨hm, hg, hrd, hwr, hh, hxk⟩ => ?_
   have hx : s.mem.readW (bufAt (st s₀) (4 * n)) 32 = (V s₀)[n] := read_st hp hfs hn
   have cin : (⟨bufAt (buf s₀) 64, 80⟩ : Region).Contains (bufAt (buf s₀) (inOff n)) (32 / 8) :=
     contains_sub _ (by simp [inOff]) (by simp [inOff]; omega_using [hn]) (by lit_omega)
   refine ⟨fun r hr => (hg r hr).trans (hc.gpr r hr), hrd.trans hc.rd, hwr.trans hc.wr, ?_, ?_, ?_⟩
-  · rw [hm]
-    split
-    · exact (hc.frame.writeW (List.mem_singleton_self _) _ cin).writeW (List.mem_singleton_self _) _
-        (contains_sub _ (by simp [slotOff]; omega_using []) (by simp [slotOff]; omega_arith) (by lit_omega))
-    · exact hc.frame.writeW (List.mem_singleton_self _) _ cin
+  · rw [hm]; exact hc.frame.writeW (List.mem_singleton_self _) _ cin
   · intro j hj hjn
     rw [hm]
-    have e1 : ∀ m : Mem, (m.writeW (bufAt (buf s₀) (slotOff n)) ((V s₀)[n])).readW
-        (bufAt (buf s₀) (inOff j)) 32 = m.readW (bufAt (buf s₀) (inOff j)) 32 := fun m =>
-      readW_writeW_off m _ _ (by lit_omega) (by simp [inOff]; omega_using [hj]) (by simp [slotOff]; omega_using [hn])
-        (by simp [inOff, slotOff]; omega_using [hj])
     rcases Nat.lt_succ_iff_lt_or_eq.mp hjn with hjn | rfl
-    · have e2 : (s.mem.writeW (bufAt (buf s₀) (inOff n)) ((V s₀)[n])).readW
-          (bufAt (buf s₀) (inOff j)) 32 = s.mem.readW (bufAt (buf s₀) (inOff j)) 32 :=
-        readW_writeW_off _ _ _ (by lit_omega) (by simp [inOff]; omega_using [hj]) (by simp [inOff]; omega_using [hn])
-          (by simp [inOff]; omega_using [hjn])
-      rw [hx]; split <;> simp only [e1, e2, hc.inw j hj hjn]
-    · rw [hx]; split <;> simp only [e1, Mem.readW_writeW_self32]
+    · rw [readW_writeW_off _ _ _ (by lit_omega) (by simp [inOff]; omega_using [hj]) (by simp [inOff]; omega_using [hn])
+          (by simp [inOff]; omega_using [hjn])]
+      exact hc.inw j hj hjn
+    · rw [hx, Mem.readW_writeW_self32]
   · intro j hj hjn h1011
-    rw [hm]
     rcases Nat.lt_succ_iff_lt_or_eq.mp hjn with hjn | rfl
-    · have e2 : ∀ m : Mem, ∀ d, d = inOff n ∨ d = slotOff n → (m.writeW (bufAt (buf s₀) d)
-          ((V s₀)[n])).readW (bufAt (buf s₀) (slotOff j)) 32 = m.readW (bufAt (buf s₀) (slotOff j)) 32 := by
-        rintro m d (rfl | rfl)
-        · exact readW_writeW_off _ _ _ (by lit_omega) (by simp [slotOff]; omega_using [hj]) (by simp [inOff]; omega_using [hn])
-            (by simp [inOff, slotOff]; omega_using [hn])
-        · exact readW_writeW_off _ _ _ (by lit_omega) (by simp [slotOff]; omega_using [hj]) (by simp [slotOff]; omega_using [hn])
-            (by simp [slotOff]; omega_using [h1011, hjn])
-      rw [hx]; split <;> simp only [e2 _ _ (.inl rfl), e2 _ _ (.inr rfl), hc.slot j hj hjn h1011]
-    · simp only [hx, h1011, ite_true, Mem.readW_writeW_self32]
+    · obtain hne : ¬(8 ≤ n ∧ n ≤ 11) ∨ xhome j ≠ xhome n := by
+        by_cases h : 8 ≤ n ∧ n ≤ 11
+        · exact .inr ((show ∀ a < 16, ∀ b < 16, (8 ≤ a ∧ a < b ∧ b ≤ 11) → xhome a ≠ xhome b by decide)
+            j hj n hn ⟨h1011.1, hjn, h.2⟩)
+        · exact .inl h
+      rw [lo64, hxk _ hne]; exact hc.home j hj hjn h1011
+    · rw [hh h1011, hx]
 
 /-! ## Phase 5: storing the rounds' result -/
 
+/-- Where word `j` of the rounds' result `R` is: words 8–11 in their home
+registers, the others in their registers. -/
+def Final (R : CState) (s : State) (j : Nat) (hj : j < 16) : Prop :=
+  if 8 ≤ j ∧ j ≤ 11 then lo64 s (xhome j) = R[j].setWidth 64
+  else s.gpr (wreg j) = R[j].setWidth 64
+
+set_option linter.unusedSimpArgs false in
+theorem final_of_holds {R : CState} {s : State} (h : Holds R s) (j : Nat) (hj : j < 16) :
+    Final R s j hj := by
+  have hk := h j hj
+  by_cases e : 8 ≤ j ∧ j ≤ 11
+  · simp only [inReg, e, decide_true, Bool.not_true, Bool.false_eq_true, ite_false] at hk
+    simp only [Final, e, and_self, ite_true]; exact hk
+  · simp only [inReg, e, decide_false, Bool.not_false, ite_true] at hk
+    simp only [Final, e, ite_false]; exact hk
+
 /-- The store invariant after `n` words: the result `R` is in the output for
-words `< n`, and still in the registers and slots for the others. -/
+words `< n`, and still where `Final` says for the others. -/
 structure SI (p : Addr) (R : CState) (sB : State) (n : Nat) (s : State) : Prop where
   out : ∀ j (hj : j < 16), j < n → s.mem.readW (bufAt p (outOff j)) 32 = R[j]
-  rest : ∀ j (hj : j < 16), n ≤ j → if inReg 8 j then s.gpr (wreg j) = R[j].setWidth 64
-    else s.mem.readW (slotAddr p j) 32 = R[j]
+  rest : ∀ j (hj : j < 16), n ≤ j → Final R s j hj
   frame : Frame [outR p] sB.mem s.mem
   rsi : s.gpr .rsi = p
   rsp : s.gpr .rsp = sB.gpr .rsp
   rd : s.rd = sB.rd
   wr : s.wr = sB.wr
 
-theorem wreg_ne_rax {j : Nat} (h : 10 ≤ j) (hj : j < 16) : wreg j ≠ .rax :=
-  (show ∀ j < 16, 10 ≤ j → wreg j ≠ .rax by decide) j hj h
+theorem wreg_ne_rax {j : Nat} (h : 1 ≤ j) (hj : j < 16) : wreg j ≠ .rax :=
+  (show ∀ j < 16, 1 ≤ j → wreg j ≠ .rax by decide) j hj h
 
+theorem setWidth_lo {v : BitVec 64} {w : Word} (h : v = w.setWidth 64) : v.setWidth 32 = w := by
+  rw [h, BitVec.setWidth_setWidth_of_le _ (by decide), BitVec.setWidth_eq]
+
+set_option linter.unusedSimpArgs false in
 theorem store_step {p : Addr} {R : CState} {sB : State} (hw : bufR p ∈ sB.wr) {n : Nat} (hn : n < 16)
     {s : State} (hs : SI p R sB n s) : WP isa (.block (storeWord n)) s (SI p R sB (n + 1)) := by
   have hw' : bufR p ∈ s.wr := hs.wr ▸ hw
@@ -544,31 +497,27 @@ theorem store_step {p : Addr} {R : CState} {sB : State} (hw : bufR p ∈ sB.wr) 
   have hrsi := hs.rsi
   /- The new memory is the old one with `R[n]` written to output word `n`. -/
   suffices key : ∀ s', s'.mem = s.mem.writeW (bufAt p (outOff n)) R[n] →
-      (∀ j (hj : j < 16), n < j → inReg 8 j = true → s'.gpr (wreg j) = s.gpr (wreg j)) →
+      (∀ j, j < 16 → n < j → s'.gpr (wreg j) = s.gpr (wreg j)) → s'.xmm = s.xmm →
       s'.gpr .rsi = s.gpr .rsi → s'.gpr .rsp = s.gpr .rsp → s'.rd = s.rd → s'.wr = s.wr →
       SI p R sB (n + 1) s' by
     apply WP.of_runBlock
-    by_cases h : n = 9 ∨ n = 10 ∨ n = 11
-    · have hin : inReg 8 n = false := by rcases h with rfl | rfl | rfl <;> rfl
-      simp only [hin, Bool.false_eq_true, ite_false] at hr
-      have i := in_buf (rs := s.rd) hw' (d := slotOff n) (n := 4) (by simp only [slotOff]; omega_using [hn])
-      simp only [reduceCtorEq, ↓reduceIte, Nat.reduceLeDiff, storeWord, h, runBlock_cons,
-        runStep_some, runBlock_nil, exec, readSrc32,
-        isa, ea_at, State.load32, State.store32, State.setReg32, State.setReg, hrsi, i, o,
-        BitVec.setWidth_setWidth_of_le, BitVec.setWidth_eq,
-        Option.map_some, Option.some.injEq, exists_eq_left']
-      simp only [slotAddr] at hr
-      refine key _ (by simp only [hr]) (fun j hj hnj _ => ?_) (by simp) (by simp) rfl rfl
-      simp [wreg_ne_rax (show 10 ≤ j by omega_using [h, hnj]) hj]
-    · have hin : inReg 8 n = true := by
-        simp only [inReg]; split <;> simp_all; omega
-      simp only [hin, ite_true] at hr
-      simp only [↓reduceIte, Nat.reduceLeDiff, storeWord, h, runBlock_cons,
-        runStep_some, runBlock_nil, exec, isa, ea_at,
-        State.store32, hrsi, o, hr, BitVec.setWidth_setWidth_of_le, BitVec.setWidth_eq,
+    by_cases h : 8 ≤ n ∧ n ≤ 11
+    · simp only [Final, h, and_self, ite_true] at hr
+      simp only [↓reduceIte, storeWord, h, and_self, runBlock_cons, runStep_some, runBlock_nil, exec,
+        isa, ea_at, State.store32, RegUpd.gpr_setReg, RegUpd.xmm_setReg, RegUpd.mem_setReg,
+        RegUpd.rd_setReg, RegUpd.wr_setReg, reduceCtorEq, ite_false, hrsi, o, Option.map_some,
         Option.some.injEq, exists_eq_left']
-      exact key _ rfl (fun _ _ _ _ => rfl) rfl rfl rfl rfl
-  intro s' hm hg hrsi' hrsp' hrd hwr
+      refine key _ ?_ (fun j hj hnj => ?_) rfl (by simp [RegUpd.gpr_setReg])
+        (by simp [RegUpd.gpr_setReg]) rfl rfl
+      · simp only [RegUpd.gpr_setReg, RegUpd.mem_setReg, ite_true]
+        rw [setWidth_lo hr]
+      · simp [RegUpd.gpr_setReg, wreg_ne_rax (show 1 ≤ j by omega_using [hnj]) hj]
+    · simp only [Final, h, ite_false] at hr
+      simp only [↓reduceIte, storeWord, h, runBlock_cons,
+        runStep_some, runBlock_nil, exec, isa, ea_at,
+        State.store32, hrsi, o, setWidth_lo hr, Option.some.injEq, exists_eq_left']
+      exact key _ rfl (fun _ _ _ => rfl) rfl rfl rfl rfl rfl
+  intro s' hm hg hx hrsi' hrsp' hrd hwr
   refine ⟨fun j hj hjn => ?_, fun j hj hjn => ?_, ?_, hrsi'.trans hs.rsi, hrsp'.trans hs.rsp,
     hrd.trans hs.rd, hwr.trans hs.wr⟩
   · rw [hm]
@@ -578,12 +527,9 @@ theorem store_step {p : Addr} {R : CState} {sB : State} (hw : bufR p ∈ sB.wr) 
       exact hs.out j hj hjn
     · exact Mem.readW_writeW_self32 _ _ _
   · have hr' := hs.rest j hj (by lit_omega)
-    split
-    · rename_i hin; simp only [hin, ite_true] at hr'; rw [hg j hj (by lit_omega) hin]; exact hr'
-    · rename_i hin; simp only [hin] at hr'
-      rw [hm, slotAddr, readW_writeW_off _ _ _ (by lit_omega) (by simp [slotOff]; omega_using [hj])
-        (by simp [outOff]; omega_using [hn]) (by simp [outOff, slotOff]; omega_using [hn])]
-      exact hr'
+    simp only [Final, lo64] at hr' ⊢
+    rw [hx, hg j hj (by lit_omega)]
+    exact hr'
   · rw [hm]; exact hs.frame.writeW (List.mem_singleton_self _) _ cout
 
 /-! ## Phase 6: adding the input state -/
@@ -668,17 +614,17 @@ theorem saved_frame {s₀ : State} {m m' : Mem} (h : Saved s₀ m) (hf : Frame [
 theorem load_eq : load = [
     .mov32 .rax (.mem (at_ .rsi (inOff 0))), .mov32 .rbx (.mem (at_ .rsi (inOff 1))),
     .mov32 .rcx (.mem (at_ .rsi (inOff 2))), .mov32 .rdx (.mem (at_ .rsi (inOff 3))),
-    .mov32 .rdi (.mem (at_ .rsi (inOff 4))), .mov32 .r15 (.mem (at_ .rsi (inOff 5))),
+    .mov32 .rdi (.mem (at_ .rsi (inOff 4))), .mov32 .r14 (.mem (at_ .rsi (inOff 5))),
     .mov32 .r8 (.mem (at_ .rsi (inOff 6))), .mov32 .r9 (.mem (at_ .rsi (inOff 7))),
-    .mov32 .r14 (.mem (at_ .rsi (inOff 8))),
     .mov32 .r10 (.mem (at_ .rsi (inOff 12))), .mov32 .r11 (.mem (at_ .rsi (inOff 13))),
     .mov32 .r12 (.mem (at_ .rsi (inOff 14))), .mov32 .r13 (.mem (at_ .rsi (inOff 15)))] := rfl
 
 set_option simprocs false in
+set_option linter.unusedSimpArgs false in
 theorem load_ok {s₀ s₁ : State} (hp : Pre s₀) (h₁ : s₁.gpr = s₀.gpr) {s : State}
     (hc : CI s₀ s₁ 16 s) :
     WP isa (.block load) s fun s' =>
-      Holds (buf s₀) 8 (V s₀) s' ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      Holds (V s₀) s' ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.gpr .rsi = buf s₀ ∧ s'.gpr .rsp = s₀.gpr .rsp := by
   have hrsi : s.gpr .rsi = buf s₀ := by rw [hc.gpr _ (by decide), h₁]
   have hrsp : s.gpr .rsp = s₀.gpr .rsp := by rw [hc.gpr _ (by decide), h₁]
@@ -695,36 +641,38 @@ theorem load_ok {s₀ s₁ : State} (hp : Pre s₀) (h₁ : s₁.gpr = s₀.gpr)
     hin _ (show 0 < 16 by decide), hin _ (show 1 < 16 by decide),
     hin _ (show 2 < 16 by decide), hin _ (show 3 < 16 by decide), hin _ (show 4 < 16 by decide),
     hin _ (show 5 < 16 by decide), hin _ (show 6 < 16 by decide), hin _ (show 7 < 16 by decide),
-    hin _ (show 8 < 16 by decide), hin _ (show 12 < 16 by decide),
+    hin _ (show 12 < 16 by decide),
     hin _ (show 13 < 16 by decide), hin _ (show 14 < 16 by decide), hin _ (show 15 < 16 by decide),
     ite_true, ite_false, Option.map_some, Option.some.injEq, exists_eq_left']
-  refine ⟨fun k hk => ?_, trivial, trivial, trivial, by simp (config := {decide := true}),
+  refine ⟨fun k hk => ?_, trivial, trivial, trivial, by simp (config := {decide := true}) [hrsi],
     by simp (config := {decide := true}) [hrsp]⟩
   have v' : ∀ k (hk : k < 16), s.mem.readW (buf s₀ + BitVec.ofNat 64 (inOff k)) 32 = (V s₀)[k] :=
     fun k hk => by rw [← ofInt_natCast]; exact v k hk
-  have sl : ∀ k (hk : k < 16), (k = 9 ∨ k = 10 ∨ k = 11) →
-      s.mem.readW (buf s₀ + BitVec.ofNat 64 (slotOff k)) 32 = (V s₀)[k] :=
-    fun k hk h => by rw [← ofInt_natCast]; exact hc.slot k hk hk h
+  have hm : ∀ k (hk : k < 16), (8 ≤ k ∧ k ≤ 11) → lo64 s (xhome k) = (V s₀)[k].setWidth 64 :=
+    fun k hk h => hc.home k hk hk h
   rcases k with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | k <;>
   first
     | omega
-    | simp (config := {decide := true}) only [wreg, slotAddr, ite_true, ite_false, ofInt_natCast,
-        RegUpd.gpr_setReg, RegUpd.mem_setReg] <;>
+    | simp (config := {decide := true}) only [inReg, wreg, xhome, lo64, ite_true, ite_false, ofInt_natCast,
+        RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.xmm_setReg] <;>
       first
         | rw [v' _ (by decide)]
-        | exact sl _ (by decide) (by decide)
+        | exact hm 8 (by decide) (by decide)
+        | exact hm 9 (by decide) (by decide)
+        | exact hm 10 (by decide) (by decide)
+        | exact hm 11 (by decide) (by decide)
 
 /-! ## Phase 7: restoring the callee-saved registers -/
 
 theorem restore_ok {s₀ : State} {s : State} (hs : Saved s₀ s.mem) (hrsi : s.gpr .rsi = buf s₀)
     (hw : bufR (buf s₀) ∈ s.wr) :
     WP isa (.block restore) s fun s' =>
-      s'.mem = s.mem ∧ s'.gpr .rsp = s.gpr .rsp ∧
+      s'.mem = s.mem ∧ s'.gpr .rsp = s.gpr .rsp ∧ s'.gpr .rsi = s.gpr .rsi ∧
       ∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .r15], s'.gpr r = s₀.gpr r := by
   have hsub : ∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .r15], r ∈ saved.map Prod.fst := by decide
   refine WP.mono (Spill.restore_ok .rsi saved s₀.gpr s (by decide)
     (fun p hp => by rw [hrsi]; exact slot_buf (List.mem_append_right _ hw) hp) (by rw [hrsi]; exact hs))
-    fun s' ⟨h₁, h₂, hm, _⟩ => ⟨hm, h₂ _ (by decide), fun r hr => h₁ r (hsub r hr)⟩
+    fun s' ⟨h₁, h₂, hm, _⟩ => ⟨hm, h₂ _ (by decide), h₂ _ (by decide), fun r hr => h₁ r (hsub r hr)⟩
 
 /-! ## The whole function -/
 
@@ -765,11 +713,11 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
     16 (Nat.le_refl _) s₁ hc₀) fun s hc => ?_
   refine WP.mono (load_ok hp hg₁ hc) fun s₂ ⟨hh₂, hm₂, hrd₂, hwr₂, hrsi₂, hrsp₂⟩ => ?_
   have hw₂ : bufR (buf s₀) ∈ s₂.wr := by rw [hwr₂, hc.wr]; exact hw₀
-  refine WP.seq (WP.mono (rounds_ok hh₂ hrsi₂ hw₂ 10) fun s₃ hR => ?_)
-  have hw₃ : bufR (buf s₀) ∈ s₃.wr := by rw [hR.wr]; exact hw₂
+  refine WP.seq (WP.mono (rounds_ok hh₂ 10) fun s₃ hR => ?_)
   rw [finish_split, WP.block_append_iff, WP.block_append_iff]
+  have hw₃ : bufR (buf s₀) ∈ s₃.wr := by rw [hR.wr]; exact hw₂
   have hs₀ : SI (buf s₀) (Rs s₀) s₃ 0 s₃ :=
-    ⟨fun _ _ h => absurd h (by lit_omega), fun j hj _ => hR.holds j hj, Frame.refl _ _,
+    ⟨fun _ _ h => absurd h (by lit_omega), fun j hj _ => final_of_holds hR.holds j hj, Frame.refl _ _,
       hR.rsi.trans hrsi₂, rfl, rfl, rfl⟩
   refine WP.mono (wp_range_flatMap (SI (buf s₀) (Rs s₀) s₃)
     (fun k s hk hs => store_step hw₃ hk hs) 16 (Nat.le_refl _) s₃ hs₀) fun s₄ hS => ?_
@@ -780,11 +728,7 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
         intro r hr j hj
         simp only [List.mem_singleton] at hr; subst hr
         exact disjoint_sub _ (by simp only [inOff]; omega_using []) (by simp only [inOff]; omega_using [hj]) (by lit_omega)) hj,
-      read_in hR.frame (by
-        intro r hr j hj
-        simp only [List.mem_singleton] at hr; subst hr
-        exact disjoint_sub _ (by simp only [inOff]; omega_using [hj]) (by simp only [inOff]; omega_using [hj]) (by lit_omega)) hj,
-      hm₂]
+      hR.mem, hm₂]
     exact hc.inw j hj hj
   have ha₀ : AI (buf s₀) (Rs s₀) (V s₀) s₄ 0 s₄ :=
     ⟨fun j hj => by simp only [Nat.not_lt_zero, ite_false]; exact hS.out j hj hj, hinw,
@@ -795,15 +739,14 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
   -- Everything since the prologue's stores wrote only `[buf, buf + 144)`.
   have hwork : Frame [workR (buf s₀)] s₁.mem s₅.mem := by
     refine (frame_work (a := 64) (len := 80) (by lit_omega) hc.frame).trans ?_
-    rw [← hm₂]
-    refine (frame_work (a := 128) (len := 16) (by lit_omega) hR.frame).trans ?_
+    rw [← hm₂, ← hR.mem]
     exact (frame_work (a := 0) (len := 64) (by lit_omega) hS.frame).trans
       (frame_work (a := 0) (len := 64) (by lit_omega) hA.frame)
   have hsaved : Saved s₀ s₅.mem := saved_frame (hm₁ ▸ saveMem_saved s₀) hwork
   have hbuf : Frame [bufR (buf s₀)] s₀.mem s₅.mem :=
     hf₁.trans (hwork.sub fun r hr => ⟨bufR (buf s₀), List.mem_singleton_self _, by
       simp only [List.mem_singleton] at hr; subst hr; exact sub_buf _ (by lit_omega)⟩)
-  refine WP.mono (restore_ok hsaved hA.rsi hw₅) fun s' ⟨hm', hrsp', hg'⟩ => ?_
+  refine WP.mono (restore_ok hsaved hA.rsi hw₅) fun s' ⟨hm', hrsp', _, hg'⟩ => ?_
   refine ⟨⟨fun r hr hfp => ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl

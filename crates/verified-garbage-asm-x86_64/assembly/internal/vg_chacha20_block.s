@@ -28,15 +28,16 @@ vg_chacha20_block:
 	mov DWORD PTR [rsi+92], eax
 	mov eax, DWORD PTR [rdi+32]
 	mov DWORD PTR [rsi+96], eax
+	movq xmm2, rax
 	mov eax, DWORD PTR [rdi+36]
 	mov DWORD PTR [rsi+100], eax
-	mov DWORD PTR [rsi+132], eax
+	movq xmm3, rax
 	mov eax, DWORD PTR [rdi+40]
 	mov DWORD PTR [rsi+104], eax
-	mov DWORD PTR [rsi+136], eax
+	movq xmm4, rax
 	mov eax, DWORD PTR [rdi+44]
 	mov DWORD PTR [rsi+108], eax
-	mov DWORD PTR [rsi+140], eax
+	movq xmm5, rax
 	mov eax, DWORD PTR [rdi+48]
 	mov DWORD PTR [rsi+112], eax
 	mov eax, DWORD PTR [rdi+52]
@@ -50,1148 +51,1148 @@ vg_chacha20_block:
 	mov ecx, DWORD PTR [rsi+72]
 	mov edx, DWORD PTR [rsi+76]
 	mov edi, DWORD PTR [rsi+80]
-	mov r15d, DWORD PTR [rsi+84]
+	mov r14d, DWORD PTR [rsi+84]
 	mov r8d, DWORD PTR [rsi+88]
 	mov r9d, DWORD PTR [rsi+92]
-	mov r14d, DWORD PTR [rsi+96]
 	mov r10d, DWORD PTR [rsi+112]
 	mov r11d, DWORD PTR [rsi+116]
 	mov r12d, DWORD PTR [rsi+120]
 	mov r13d, DWORD PTR [rsi+124]
+	movq r15, xmm2
 	add eax, edi
 	xor r10d, eax
 	ror r10d, 16
-	add r14d, r10d
-	xor edi, r14d
+	add r15d, r10d
+	xor edi, r15d
 	ror edi, 20
 	add eax, edi
 	xor r10d, eax
 	ror r10d, 24
-	add r14d, r10d
-	xor edi, r14d
+	add r15d, r10d
+	xor edi, r15d
 	ror edi, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
-	add ebx, r15d
+	movq xmm2, r15
+	movq r15, xmm3
+	add ebx, r14d
 	xor r11d, ebx
 	ror r11d, 16
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 20
-	add ebx, r15d
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 20
+	add ebx, r14d
 	xor r11d, ebx
 	ror r11d, 24
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+136]
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm3, r15
+	movq r15, xmm4
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 16
-	add r14d, r12d
-	xor r8d, r14d
+	add r15d, r12d
+	xor r8d, r15d
 	ror r8d, 20
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 24
-	add r14d, r12d
-	xor r8d, r14d
+	add r15d, r12d
+	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
+	movq xmm4, r15
+	movq r15, xmm5
 	add edx, r9d
 	xor r13d, edx
 	ror r13d, 16
-	add r14d, r13d
-	xor r9d, r14d
+	add r15d, r13d
+	xor r9d, r15d
 	ror r9d, 20
 	add edx, r9d
 	xor r13d, edx
 	ror r13d, 24
-	add r14d, r13d
-	xor r9d, r14d
+	add r15d, r13d
+	xor r9d, r15d
 	ror r9d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+136]
-	add eax, r15d
+	movq xmm5, r15
+	movq r15, xmm4
+	add eax, r14d
 	xor r13d, eax
 	ror r13d, 16
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 20
-	add eax, r15d
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 20
+	add eax, r14d
 	xor r13d, eax
 	ror r13d, 24
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm4, r15
+	movq r15, xmm5
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 16
-	add r14d, r10d
-	xor r8d, r14d
-	ror r8d, 20
-	add ebx, r8d
-	xor r10d, ebx
-	ror r10d, 24
-	add r14d, r10d
-	xor r8d, r14d
-	ror r8d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+128]
-	add ecx, r9d
-	xor r11d, ecx
-	ror r11d, 16
-	add r14d, r11d
-	xor r9d, r14d
-	ror r9d, 20
-	add ecx, r9d
-	xor r11d, ecx
-	ror r11d, 24
-	add r14d, r11d
-	xor r9d, r14d
-	ror r9d, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
-	add edx, edi
-	xor r12d, edx
-	ror r12d, 16
-	add r14d, r12d
-	xor edi, r14d
-	ror edi, 20
-	add edx, edi
-	xor r12d, edx
-	ror r12d, 24
-	add r14d, r12d
-	xor edi, r14d
-	ror edi, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+128]
-	add eax, edi
-	xor r10d, eax
-	ror r10d, 16
-	add r14d, r10d
-	xor edi, r14d
-	ror edi, 20
-	add eax, edi
-	xor r10d, eax
-	ror r10d, 24
-	add r14d, r10d
-	xor edi, r14d
-	ror edi, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
-	add ebx, r15d
-	xor r11d, ebx
-	ror r11d, 16
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 20
-	add ebx, r15d
-	xor r11d, ebx
-	ror r11d, 24
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+136]
-	add ecx, r8d
-	xor r12d, ecx
-	ror r12d, 16
-	add r14d, r12d
-	xor r8d, r14d
-	ror r8d, 20
-	add ecx, r8d
-	xor r12d, ecx
-	ror r12d, 24
-	add r14d, r12d
-	xor r8d, r14d
-	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
-	add edx, r9d
-	xor r13d, edx
-	ror r13d, 16
-	add r14d, r13d
-	xor r9d, r14d
-	ror r9d, 20
-	add edx, r9d
-	xor r13d, edx
-	ror r13d, 24
-	add r14d, r13d
-	xor r9d, r14d
-	ror r9d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+136]
-	add eax, r15d
-	xor r13d, eax
-	ror r13d, 16
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 20
-	add eax, r15d
-	xor r13d, eax
-	ror r13d, 24
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
-	add ebx, r8d
-	xor r10d, ebx
-	ror r10d, 16
-	add r14d, r10d
-	xor r8d, r14d
+	add r15d, r10d
+	xor r8d, r15d
 	ror r8d, 20
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 24
-	add r14d, r10d
-	xor r8d, r14d
+	add r15d, r10d
+	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+128]
+	movq xmm5, r15
+	movq r15, xmm2
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 16
-	add r14d, r11d
-	xor r9d, r14d
+	add r15d, r11d
+	xor r9d, r15d
 	ror r9d, 20
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 24
-	add r14d, r11d
-	xor r9d, r14d
+	add r15d, r11d
+	xor r9d, r15d
 	ror r9d, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
+	movq xmm2, r15
+	movq r15, xmm3
 	add edx, edi
 	xor r12d, edx
 	ror r12d, 16
-	add r14d, r12d
-	xor edi, r14d
+	add r15d, r12d
+	xor edi, r15d
 	ror edi, 20
 	add edx, edi
 	xor r12d, edx
 	ror r12d, 24
-	add r14d, r12d
-	xor edi, r14d
+	add r15d, r12d
+	xor edi, r15d
 	ror edi, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+128]
+	movq xmm3, r15
+	movq r15, xmm2
 	add eax, edi
 	xor r10d, eax
 	ror r10d, 16
-	add r14d, r10d
-	xor edi, r14d
+	add r15d, r10d
+	xor edi, r15d
 	ror edi, 20
 	add eax, edi
 	xor r10d, eax
 	ror r10d, 24
-	add r14d, r10d
-	xor edi, r14d
+	add r15d, r10d
+	xor edi, r15d
 	ror edi, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
-	add ebx, r15d
+	movq xmm2, r15
+	movq r15, xmm3
+	add ebx, r14d
 	xor r11d, ebx
 	ror r11d, 16
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 20
-	add ebx, r15d
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 20
+	add ebx, r14d
 	xor r11d, ebx
 	ror r11d, 24
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+136]
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm3, r15
+	movq r15, xmm4
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 16
-	add r14d, r12d
-	xor r8d, r14d
+	add r15d, r12d
+	xor r8d, r15d
 	ror r8d, 20
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 24
-	add r14d, r12d
-	xor r8d, r14d
+	add r15d, r12d
+	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
+	movq xmm4, r15
+	movq r15, xmm5
 	add edx, r9d
 	xor r13d, edx
 	ror r13d, 16
-	add r14d, r13d
-	xor r9d, r14d
+	add r15d, r13d
+	xor r9d, r15d
 	ror r9d, 20
 	add edx, r9d
 	xor r13d, edx
 	ror r13d, 24
-	add r14d, r13d
-	xor r9d, r14d
+	add r15d, r13d
+	xor r9d, r15d
 	ror r9d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+136]
-	add eax, r15d
+	movq xmm5, r15
+	movq r15, xmm4
+	add eax, r14d
 	xor r13d, eax
 	ror r13d, 16
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 20
-	add eax, r15d
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 20
+	add eax, r14d
 	xor r13d, eax
 	ror r13d, 24
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm4, r15
+	movq r15, xmm5
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 16
-	add r14d, r10d
-	xor r8d, r14d
-	ror r8d, 20
-	add ebx, r8d
-	xor r10d, ebx
-	ror r10d, 24
-	add r14d, r10d
-	xor r8d, r14d
-	ror r8d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+128]
-	add ecx, r9d
-	xor r11d, ecx
-	ror r11d, 16
-	add r14d, r11d
-	xor r9d, r14d
-	ror r9d, 20
-	add ecx, r9d
-	xor r11d, ecx
-	ror r11d, 24
-	add r14d, r11d
-	xor r9d, r14d
-	ror r9d, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
-	add edx, edi
-	xor r12d, edx
-	ror r12d, 16
-	add r14d, r12d
-	xor edi, r14d
-	ror edi, 20
-	add edx, edi
-	xor r12d, edx
-	ror r12d, 24
-	add r14d, r12d
-	xor edi, r14d
-	ror edi, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+128]
-	add eax, edi
-	xor r10d, eax
-	ror r10d, 16
-	add r14d, r10d
-	xor edi, r14d
-	ror edi, 20
-	add eax, edi
-	xor r10d, eax
-	ror r10d, 24
-	add r14d, r10d
-	xor edi, r14d
-	ror edi, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
-	add ebx, r15d
-	xor r11d, ebx
-	ror r11d, 16
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 20
-	add ebx, r15d
-	xor r11d, ebx
-	ror r11d, 24
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+136]
-	add ecx, r8d
-	xor r12d, ecx
-	ror r12d, 16
-	add r14d, r12d
-	xor r8d, r14d
-	ror r8d, 20
-	add ecx, r8d
-	xor r12d, ecx
-	ror r12d, 24
-	add r14d, r12d
-	xor r8d, r14d
-	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
-	add edx, r9d
-	xor r13d, edx
-	ror r13d, 16
-	add r14d, r13d
-	xor r9d, r14d
-	ror r9d, 20
-	add edx, r9d
-	xor r13d, edx
-	ror r13d, 24
-	add r14d, r13d
-	xor r9d, r14d
-	ror r9d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+136]
-	add eax, r15d
-	xor r13d, eax
-	ror r13d, 16
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 20
-	add eax, r15d
-	xor r13d, eax
-	ror r13d, 24
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
-	add ebx, r8d
-	xor r10d, ebx
-	ror r10d, 16
-	add r14d, r10d
-	xor r8d, r14d
+	add r15d, r10d
+	xor r8d, r15d
 	ror r8d, 20
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 24
-	add r14d, r10d
-	xor r8d, r14d
+	add r15d, r10d
+	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+128]
+	movq xmm5, r15
+	movq r15, xmm2
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 16
-	add r14d, r11d
-	xor r9d, r14d
+	add r15d, r11d
+	xor r9d, r15d
 	ror r9d, 20
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 24
-	add r14d, r11d
-	xor r9d, r14d
+	add r15d, r11d
+	xor r9d, r15d
 	ror r9d, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
+	movq xmm2, r15
+	movq r15, xmm3
 	add edx, edi
 	xor r12d, edx
 	ror r12d, 16
-	add r14d, r12d
-	xor edi, r14d
+	add r15d, r12d
+	xor edi, r15d
 	ror edi, 20
 	add edx, edi
 	xor r12d, edx
 	ror r12d, 24
-	add r14d, r12d
-	xor edi, r14d
+	add r15d, r12d
+	xor edi, r15d
 	ror edi, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+128]
+	movq xmm3, r15
+	movq r15, xmm2
 	add eax, edi
 	xor r10d, eax
 	ror r10d, 16
-	add r14d, r10d
-	xor edi, r14d
+	add r15d, r10d
+	xor edi, r15d
 	ror edi, 20
 	add eax, edi
 	xor r10d, eax
 	ror r10d, 24
-	add r14d, r10d
-	xor edi, r14d
+	add r15d, r10d
+	xor edi, r15d
 	ror edi, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
-	add ebx, r15d
+	movq xmm2, r15
+	movq r15, xmm3
+	add ebx, r14d
 	xor r11d, ebx
 	ror r11d, 16
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 20
-	add ebx, r15d
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 20
+	add ebx, r14d
 	xor r11d, ebx
 	ror r11d, 24
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+136]
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm3, r15
+	movq r15, xmm4
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 16
-	add r14d, r12d
-	xor r8d, r14d
+	add r15d, r12d
+	xor r8d, r15d
 	ror r8d, 20
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 24
-	add r14d, r12d
-	xor r8d, r14d
+	add r15d, r12d
+	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
+	movq xmm4, r15
+	movq r15, xmm5
 	add edx, r9d
 	xor r13d, edx
 	ror r13d, 16
-	add r14d, r13d
-	xor r9d, r14d
+	add r15d, r13d
+	xor r9d, r15d
 	ror r9d, 20
 	add edx, r9d
 	xor r13d, edx
 	ror r13d, 24
-	add r14d, r13d
-	xor r9d, r14d
+	add r15d, r13d
+	xor r9d, r15d
 	ror r9d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+136]
-	add eax, r15d
+	movq xmm5, r15
+	movq r15, xmm4
+	add eax, r14d
 	xor r13d, eax
 	ror r13d, 16
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 20
-	add eax, r15d
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 20
+	add eax, r14d
 	xor r13d, eax
 	ror r13d, 24
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm4, r15
+	movq r15, xmm5
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 16
-	add r14d, r10d
-	xor r8d, r14d
-	ror r8d, 20
-	add ebx, r8d
-	xor r10d, ebx
-	ror r10d, 24
-	add r14d, r10d
-	xor r8d, r14d
-	ror r8d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+128]
-	add ecx, r9d
-	xor r11d, ecx
-	ror r11d, 16
-	add r14d, r11d
-	xor r9d, r14d
-	ror r9d, 20
-	add ecx, r9d
-	xor r11d, ecx
-	ror r11d, 24
-	add r14d, r11d
-	xor r9d, r14d
-	ror r9d, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
-	add edx, edi
-	xor r12d, edx
-	ror r12d, 16
-	add r14d, r12d
-	xor edi, r14d
-	ror edi, 20
-	add edx, edi
-	xor r12d, edx
-	ror r12d, 24
-	add r14d, r12d
-	xor edi, r14d
-	ror edi, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+128]
-	add eax, edi
-	xor r10d, eax
-	ror r10d, 16
-	add r14d, r10d
-	xor edi, r14d
-	ror edi, 20
-	add eax, edi
-	xor r10d, eax
-	ror r10d, 24
-	add r14d, r10d
-	xor edi, r14d
-	ror edi, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
-	add ebx, r15d
-	xor r11d, ebx
-	ror r11d, 16
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 20
-	add ebx, r15d
-	xor r11d, ebx
-	ror r11d, 24
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+136]
-	add ecx, r8d
-	xor r12d, ecx
-	ror r12d, 16
-	add r14d, r12d
-	xor r8d, r14d
-	ror r8d, 20
-	add ecx, r8d
-	xor r12d, ecx
-	ror r12d, 24
-	add r14d, r12d
-	xor r8d, r14d
-	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
-	add edx, r9d
-	xor r13d, edx
-	ror r13d, 16
-	add r14d, r13d
-	xor r9d, r14d
-	ror r9d, 20
-	add edx, r9d
-	xor r13d, edx
-	ror r13d, 24
-	add r14d, r13d
-	xor r9d, r14d
-	ror r9d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+136]
-	add eax, r15d
-	xor r13d, eax
-	ror r13d, 16
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 20
-	add eax, r15d
-	xor r13d, eax
-	ror r13d, 24
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
-	add ebx, r8d
-	xor r10d, ebx
-	ror r10d, 16
-	add r14d, r10d
-	xor r8d, r14d
+	add r15d, r10d
+	xor r8d, r15d
 	ror r8d, 20
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 24
-	add r14d, r10d
-	xor r8d, r14d
+	add r15d, r10d
+	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+128]
+	movq xmm5, r15
+	movq r15, xmm2
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 16
-	add r14d, r11d
-	xor r9d, r14d
+	add r15d, r11d
+	xor r9d, r15d
 	ror r9d, 20
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 24
-	add r14d, r11d
-	xor r9d, r14d
+	add r15d, r11d
+	xor r9d, r15d
 	ror r9d, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
+	movq xmm2, r15
+	movq r15, xmm3
 	add edx, edi
 	xor r12d, edx
 	ror r12d, 16
-	add r14d, r12d
-	xor edi, r14d
+	add r15d, r12d
+	xor edi, r15d
 	ror edi, 20
 	add edx, edi
 	xor r12d, edx
 	ror r12d, 24
-	add r14d, r12d
-	xor edi, r14d
+	add r15d, r12d
+	xor edi, r15d
 	ror edi, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+128]
+	movq xmm3, r15
+	movq r15, xmm2
 	add eax, edi
 	xor r10d, eax
 	ror r10d, 16
-	add r14d, r10d
-	xor edi, r14d
+	add r15d, r10d
+	xor edi, r15d
 	ror edi, 20
 	add eax, edi
 	xor r10d, eax
 	ror r10d, 24
-	add r14d, r10d
-	xor edi, r14d
+	add r15d, r10d
+	xor edi, r15d
 	ror edi, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
-	add ebx, r15d
+	movq xmm2, r15
+	movq r15, xmm3
+	add ebx, r14d
 	xor r11d, ebx
 	ror r11d, 16
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 20
-	add ebx, r15d
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 20
+	add ebx, r14d
 	xor r11d, ebx
 	ror r11d, 24
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+136]
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm3, r15
+	movq r15, xmm4
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 16
-	add r14d, r12d
-	xor r8d, r14d
+	add r15d, r12d
+	xor r8d, r15d
 	ror r8d, 20
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 24
-	add r14d, r12d
-	xor r8d, r14d
+	add r15d, r12d
+	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
+	movq xmm4, r15
+	movq r15, xmm5
 	add edx, r9d
 	xor r13d, edx
 	ror r13d, 16
-	add r14d, r13d
-	xor r9d, r14d
+	add r15d, r13d
+	xor r9d, r15d
 	ror r9d, 20
 	add edx, r9d
 	xor r13d, edx
 	ror r13d, 24
-	add r14d, r13d
-	xor r9d, r14d
+	add r15d, r13d
+	xor r9d, r15d
 	ror r9d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+136]
-	add eax, r15d
+	movq xmm5, r15
+	movq r15, xmm4
+	add eax, r14d
 	xor r13d, eax
 	ror r13d, 16
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 20
-	add eax, r15d
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 20
+	add eax, r14d
 	xor r13d, eax
 	ror r13d, 24
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm4, r15
+	movq r15, xmm5
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 16
-	add r14d, r10d
-	xor r8d, r14d
-	ror r8d, 20
-	add ebx, r8d
-	xor r10d, ebx
-	ror r10d, 24
-	add r14d, r10d
-	xor r8d, r14d
-	ror r8d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+128]
-	add ecx, r9d
-	xor r11d, ecx
-	ror r11d, 16
-	add r14d, r11d
-	xor r9d, r14d
-	ror r9d, 20
-	add ecx, r9d
-	xor r11d, ecx
-	ror r11d, 24
-	add r14d, r11d
-	xor r9d, r14d
-	ror r9d, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
-	add edx, edi
-	xor r12d, edx
-	ror r12d, 16
-	add r14d, r12d
-	xor edi, r14d
-	ror edi, 20
-	add edx, edi
-	xor r12d, edx
-	ror r12d, 24
-	add r14d, r12d
-	xor edi, r14d
-	ror edi, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+128]
-	add eax, edi
-	xor r10d, eax
-	ror r10d, 16
-	add r14d, r10d
-	xor edi, r14d
-	ror edi, 20
-	add eax, edi
-	xor r10d, eax
-	ror r10d, 24
-	add r14d, r10d
-	xor edi, r14d
-	ror edi, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
-	add ebx, r15d
-	xor r11d, ebx
-	ror r11d, 16
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 20
-	add ebx, r15d
-	xor r11d, ebx
-	ror r11d, 24
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+136]
-	add ecx, r8d
-	xor r12d, ecx
-	ror r12d, 16
-	add r14d, r12d
-	xor r8d, r14d
-	ror r8d, 20
-	add ecx, r8d
-	xor r12d, ecx
-	ror r12d, 24
-	add r14d, r12d
-	xor r8d, r14d
-	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
-	add edx, r9d
-	xor r13d, edx
-	ror r13d, 16
-	add r14d, r13d
-	xor r9d, r14d
-	ror r9d, 20
-	add edx, r9d
-	xor r13d, edx
-	ror r13d, 24
-	add r14d, r13d
-	xor r9d, r14d
-	ror r9d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+136]
-	add eax, r15d
-	xor r13d, eax
-	ror r13d, 16
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 20
-	add eax, r15d
-	xor r13d, eax
-	ror r13d, 24
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
-	add ebx, r8d
-	xor r10d, ebx
-	ror r10d, 16
-	add r14d, r10d
-	xor r8d, r14d
+	add r15d, r10d
+	xor r8d, r15d
 	ror r8d, 20
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 24
-	add r14d, r10d
-	xor r8d, r14d
+	add r15d, r10d
+	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+128]
+	movq xmm5, r15
+	movq r15, xmm2
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 16
-	add r14d, r11d
-	xor r9d, r14d
+	add r15d, r11d
+	xor r9d, r15d
 	ror r9d, 20
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 24
-	add r14d, r11d
-	xor r9d, r14d
+	add r15d, r11d
+	xor r9d, r15d
 	ror r9d, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
+	movq xmm2, r15
+	movq r15, xmm3
 	add edx, edi
 	xor r12d, edx
 	ror r12d, 16
-	add r14d, r12d
-	xor edi, r14d
+	add r15d, r12d
+	xor edi, r15d
 	ror edi, 20
 	add edx, edi
 	xor r12d, edx
 	ror r12d, 24
-	add r14d, r12d
-	xor edi, r14d
+	add r15d, r12d
+	xor edi, r15d
 	ror edi, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+128]
+	movq xmm3, r15
+	movq r15, xmm2
 	add eax, edi
 	xor r10d, eax
 	ror r10d, 16
-	add r14d, r10d
-	xor edi, r14d
+	add r15d, r10d
+	xor edi, r15d
 	ror edi, 20
 	add eax, edi
 	xor r10d, eax
 	ror r10d, 24
-	add r14d, r10d
-	xor edi, r14d
+	add r15d, r10d
+	xor edi, r15d
 	ror edi, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
-	add ebx, r15d
+	movq xmm2, r15
+	movq r15, xmm3
+	add ebx, r14d
 	xor r11d, ebx
 	ror r11d, 16
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 20
-	add ebx, r15d
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 20
+	add ebx, r14d
 	xor r11d, ebx
 	ror r11d, 24
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+136]
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm3, r15
+	movq r15, xmm4
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 16
-	add r14d, r12d
-	xor r8d, r14d
+	add r15d, r12d
+	xor r8d, r15d
 	ror r8d, 20
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 24
-	add r14d, r12d
-	xor r8d, r14d
+	add r15d, r12d
+	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
+	movq xmm4, r15
+	movq r15, xmm5
 	add edx, r9d
 	xor r13d, edx
 	ror r13d, 16
-	add r14d, r13d
-	xor r9d, r14d
+	add r15d, r13d
+	xor r9d, r15d
 	ror r9d, 20
 	add edx, r9d
 	xor r13d, edx
 	ror r13d, 24
-	add r14d, r13d
-	xor r9d, r14d
+	add r15d, r13d
+	xor r9d, r15d
 	ror r9d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+136]
-	add eax, r15d
+	movq xmm5, r15
+	movq r15, xmm4
+	add eax, r14d
 	xor r13d, eax
 	ror r13d, 16
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 20
-	add eax, r15d
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 20
+	add eax, r14d
 	xor r13d, eax
 	ror r13d, 24
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm4, r15
+	movq r15, xmm5
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 16
-	add r14d, r10d
-	xor r8d, r14d
+	add r15d, r10d
+	xor r8d, r15d
 	ror r8d, 20
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 24
-	add r14d, r10d
-	xor r8d, r14d
+	add r15d, r10d
+	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+128]
+	movq xmm5, r15
+	movq r15, xmm2
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 16
-	add r14d, r11d
-	xor r9d, r14d
+	add r15d, r11d
+	xor r9d, r15d
 	ror r9d, 20
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 24
-	add r14d, r11d
-	xor r9d, r14d
+	add r15d, r11d
+	xor r9d, r15d
 	ror r9d, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
+	movq xmm2, r15
+	movq r15, xmm3
 	add edx, edi
 	xor r12d, edx
 	ror r12d, 16
-	add r14d, r12d
-	xor edi, r14d
+	add r15d, r12d
+	xor edi, r15d
 	ror edi, 20
 	add edx, edi
 	xor r12d, edx
 	ror r12d, 24
-	add r14d, r12d
-	xor edi, r14d
+	add r15d, r12d
+	xor edi, r15d
 	ror edi, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+128]
+	movq xmm3, r15
+	movq r15, xmm2
 	add eax, edi
 	xor r10d, eax
 	ror r10d, 16
-	add r14d, r10d
-	xor edi, r14d
+	add r15d, r10d
+	xor edi, r15d
 	ror edi, 20
 	add eax, edi
 	xor r10d, eax
 	ror r10d, 24
-	add r14d, r10d
-	xor edi, r14d
+	add r15d, r10d
+	xor edi, r15d
 	ror edi, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
-	add ebx, r15d
+	movq xmm2, r15
+	movq r15, xmm3
+	add ebx, r14d
 	xor r11d, ebx
 	ror r11d, 16
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 20
-	add ebx, r15d
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 20
+	add ebx, r14d
 	xor r11d, ebx
 	ror r11d, 24
-	add r14d, r11d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+136]
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm3, r15
+	movq r15, xmm4
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 16
-	add r14d, r12d
-	xor r8d, r14d
+	add r15d, r12d
+	xor r8d, r15d
 	ror r8d, 20
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 24
-	add r14d, r12d
-	xor r8d, r14d
+	add r15d, r12d
+	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
+	movq xmm4, r15
+	movq r15, xmm5
 	add edx, r9d
 	xor r13d, edx
 	ror r13d, 16
-	add r14d, r13d
-	xor r9d, r14d
+	add r15d, r13d
+	xor r9d, r15d
 	ror r9d, 20
 	add edx, r9d
 	xor r13d, edx
 	ror r13d, 24
-	add r14d, r13d
-	xor r9d, r14d
+	add r15d, r13d
+	xor r9d, r15d
 	ror r9d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+136]
-	add eax, r15d
+	movq xmm5, r15
+	movq r15, xmm4
+	add eax, r14d
 	xor r13d, eax
 	ror r13d, 16
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 20
-	add eax, r15d
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 20
+	add eax, r14d
 	xor r13d, eax
 	ror r13d, 24
-	add r14d, r13d
-	xor r15d, r14d
-	ror r15d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov r14d, DWORD PTR [rsi+140]
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm4, r15
+	movq r15, xmm5
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 16
-	add r14d, r10d
-	xor r8d, r14d
+	add r15d, r10d
+	xor r8d, r15d
 	ror r8d, 20
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 24
-	add r14d, r10d
-	xor r8d, r14d
+	add r15d, r10d
+	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+140], r14d
-	mov r14d, DWORD PTR [rsi+128]
+	movq xmm5, r15
+	movq r15, xmm2
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 16
-	add r14d, r11d
-	xor r9d, r14d
+	add r15d, r11d
+	xor r9d, r15d
 	ror r9d, 20
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 24
-	add r14d, r11d
-	xor r9d, r14d
+	add r15d, r11d
+	xor r9d, r15d
 	ror r9d, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov r14d, DWORD PTR [rsi+132]
+	movq xmm2, r15
+	movq r15, xmm3
 	add edx, edi
 	xor r12d, edx
 	ror r12d, 16
-	add r14d, r12d
-	xor edi, r14d
+	add r15d, r12d
+	xor edi, r15d
 	ror edi, 20
 	add edx, edi
 	xor r12d, edx
 	ror r12d, 24
-	add r14d, r12d
-	xor edi, r14d
+	add r15d, r12d
+	xor edi, r15d
 	ror edi, 25
-	mov DWORD PTR [rsi+132], r14d
-	mov r14d, DWORD PTR [rsi+128]
+	movq xmm3, r15
+	movq r15, xmm2
+	add eax, edi
+	xor r10d, eax
+	ror r10d, 16
+	add r15d, r10d
+	xor edi, r15d
+	ror edi, 20
+	add eax, edi
+	xor r10d, eax
+	ror r10d, 24
+	add r15d, r10d
+	xor edi, r15d
+	ror edi, 25
+	movq xmm2, r15
+	movq r15, xmm3
+	add ebx, r14d
+	xor r11d, ebx
+	ror r11d, 16
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 20
+	add ebx, r14d
+	xor r11d, ebx
+	ror r11d, 24
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm3, r15
+	movq r15, xmm4
+	add ecx, r8d
+	xor r12d, ecx
+	ror r12d, 16
+	add r15d, r12d
+	xor r8d, r15d
+	ror r8d, 20
+	add ecx, r8d
+	xor r12d, ecx
+	ror r12d, 24
+	add r15d, r12d
+	xor r8d, r15d
+	ror r8d, 25
+	movq xmm4, r15
+	movq r15, xmm5
+	add edx, r9d
+	xor r13d, edx
+	ror r13d, 16
+	add r15d, r13d
+	xor r9d, r15d
+	ror r9d, 20
+	add edx, r9d
+	xor r13d, edx
+	ror r13d, 24
+	add r15d, r13d
+	xor r9d, r15d
+	ror r9d, 25
+	movq xmm5, r15
+	movq r15, xmm4
+	add eax, r14d
+	xor r13d, eax
+	ror r13d, 16
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 20
+	add eax, r14d
+	xor r13d, eax
+	ror r13d, 24
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm4, r15
+	movq r15, xmm5
+	add ebx, r8d
+	xor r10d, ebx
+	ror r10d, 16
+	add r15d, r10d
+	xor r8d, r15d
+	ror r8d, 20
+	add ebx, r8d
+	xor r10d, ebx
+	ror r10d, 24
+	add r15d, r10d
+	xor r8d, r15d
+	ror r8d, 25
+	movq xmm5, r15
+	movq r15, xmm2
+	add ecx, r9d
+	xor r11d, ecx
+	ror r11d, 16
+	add r15d, r11d
+	xor r9d, r15d
+	ror r9d, 20
+	add ecx, r9d
+	xor r11d, ecx
+	ror r11d, 24
+	add r15d, r11d
+	xor r9d, r15d
+	ror r9d, 25
+	movq xmm2, r15
+	movq r15, xmm3
+	add edx, edi
+	xor r12d, edx
+	ror r12d, 16
+	add r15d, r12d
+	xor edi, r15d
+	ror edi, 20
+	add edx, edi
+	xor r12d, edx
+	ror r12d, 24
+	add r15d, r12d
+	xor edi, r15d
+	ror edi, 25
+	movq xmm3, r15
+	movq r15, xmm2
+	add eax, edi
+	xor r10d, eax
+	ror r10d, 16
+	add r15d, r10d
+	xor edi, r15d
+	ror edi, 20
+	add eax, edi
+	xor r10d, eax
+	ror r10d, 24
+	add r15d, r10d
+	xor edi, r15d
+	ror edi, 25
+	movq xmm2, r15
+	movq r15, xmm3
+	add ebx, r14d
+	xor r11d, ebx
+	ror r11d, 16
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 20
+	add ebx, r14d
+	xor r11d, ebx
+	ror r11d, 24
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm3, r15
+	movq r15, xmm4
+	add ecx, r8d
+	xor r12d, ecx
+	ror r12d, 16
+	add r15d, r12d
+	xor r8d, r15d
+	ror r8d, 20
+	add ecx, r8d
+	xor r12d, ecx
+	ror r12d, 24
+	add r15d, r12d
+	xor r8d, r15d
+	ror r8d, 25
+	movq xmm4, r15
+	movq r15, xmm5
+	add edx, r9d
+	xor r13d, edx
+	ror r13d, 16
+	add r15d, r13d
+	xor r9d, r15d
+	ror r9d, 20
+	add edx, r9d
+	xor r13d, edx
+	ror r13d, 24
+	add r15d, r13d
+	xor r9d, r15d
+	ror r9d, 25
+	movq xmm5, r15
+	movq r15, xmm4
+	add eax, r14d
+	xor r13d, eax
+	ror r13d, 16
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 20
+	add eax, r14d
+	xor r13d, eax
+	ror r13d, 24
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm4, r15
+	movq r15, xmm5
+	add ebx, r8d
+	xor r10d, ebx
+	ror r10d, 16
+	add r15d, r10d
+	xor r8d, r15d
+	ror r8d, 20
+	add ebx, r8d
+	xor r10d, ebx
+	ror r10d, 24
+	add r15d, r10d
+	xor r8d, r15d
+	ror r8d, 25
+	movq xmm5, r15
+	movq r15, xmm2
+	add ecx, r9d
+	xor r11d, ecx
+	ror r11d, 16
+	add r15d, r11d
+	xor r9d, r15d
+	ror r9d, 20
+	add ecx, r9d
+	xor r11d, ecx
+	ror r11d, 24
+	add r15d, r11d
+	xor r9d, r15d
+	ror r9d, 25
+	movq xmm2, r15
+	movq r15, xmm3
+	add edx, edi
+	xor r12d, edx
+	ror r12d, 16
+	add r15d, r12d
+	xor edi, r15d
+	ror edi, 20
+	add edx, edi
+	xor r12d, edx
+	ror r12d, 24
+	add r15d, r12d
+	xor edi, r15d
+	ror edi, 25
+	movq xmm3, r15
+	movq r15, xmm2
+	add eax, edi
+	xor r10d, eax
+	ror r10d, 16
+	add r15d, r10d
+	xor edi, r15d
+	ror edi, 20
+	add eax, edi
+	xor r10d, eax
+	ror r10d, 24
+	add r15d, r10d
+	xor edi, r15d
+	ror edi, 25
+	movq xmm2, r15
+	movq r15, xmm3
+	add ebx, r14d
+	xor r11d, ebx
+	ror r11d, 16
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 20
+	add ebx, r14d
+	xor r11d, ebx
+	ror r11d, 24
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm3, r15
+	movq r15, xmm4
+	add ecx, r8d
+	xor r12d, ecx
+	ror r12d, 16
+	add r15d, r12d
+	xor r8d, r15d
+	ror r8d, 20
+	add ecx, r8d
+	xor r12d, ecx
+	ror r12d, 24
+	add r15d, r12d
+	xor r8d, r15d
+	ror r8d, 25
+	movq xmm4, r15
+	movq r15, xmm5
+	add edx, r9d
+	xor r13d, edx
+	ror r13d, 16
+	add r15d, r13d
+	xor r9d, r15d
+	ror r9d, 20
+	add edx, r9d
+	xor r13d, edx
+	ror r13d, 24
+	add r15d, r13d
+	xor r9d, r15d
+	ror r9d, 25
+	movq xmm5, r15
+	movq r15, xmm4
+	add eax, r14d
+	xor r13d, eax
+	ror r13d, 16
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 20
+	add eax, r14d
+	xor r13d, eax
+	ror r13d, 24
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm4, r15
+	movq r15, xmm5
+	add ebx, r8d
+	xor r10d, ebx
+	ror r10d, 16
+	add r15d, r10d
+	xor r8d, r15d
+	ror r8d, 20
+	add ebx, r8d
+	xor r10d, ebx
+	ror r10d, 24
+	add r15d, r10d
+	xor r8d, r15d
+	ror r8d, 25
+	movq xmm5, r15
+	movq r15, xmm2
+	add ecx, r9d
+	xor r11d, ecx
+	ror r11d, 16
+	add r15d, r11d
+	xor r9d, r15d
+	ror r9d, 20
+	add ecx, r9d
+	xor r11d, ecx
+	ror r11d, 24
+	add r15d, r11d
+	xor r9d, r15d
+	ror r9d, 25
+	movq xmm2, r15
+	movq r15, xmm3
+	add edx, edi
+	xor r12d, edx
+	ror r12d, 16
+	add r15d, r12d
+	xor edi, r15d
+	ror edi, 20
+	add edx, edi
+	xor r12d, edx
+	ror r12d, 24
+	add r15d, r12d
+	xor edi, r15d
+	ror edi, 25
+	movq xmm3, r15
+	movq r15, xmm2
+	add eax, edi
+	xor r10d, eax
+	ror r10d, 16
+	add r15d, r10d
+	xor edi, r15d
+	ror edi, 20
+	add eax, edi
+	xor r10d, eax
+	ror r10d, 24
+	add r15d, r10d
+	xor edi, r15d
+	ror edi, 25
+	movq xmm2, r15
+	movq r15, xmm3
+	add ebx, r14d
+	xor r11d, ebx
+	ror r11d, 16
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 20
+	add ebx, r14d
+	xor r11d, ebx
+	ror r11d, 24
+	add r15d, r11d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm3, r15
+	movq r15, xmm4
+	add ecx, r8d
+	xor r12d, ecx
+	ror r12d, 16
+	add r15d, r12d
+	xor r8d, r15d
+	ror r8d, 20
+	add ecx, r8d
+	xor r12d, ecx
+	ror r12d, 24
+	add r15d, r12d
+	xor r8d, r15d
+	ror r8d, 25
+	movq xmm4, r15
+	movq r15, xmm5
+	add edx, r9d
+	xor r13d, edx
+	ror r13d, 16
+	add r15d, r13d
+	xor r9d, r15d
+	ror r9d, 20
+	add edx, r9d
+	xor r13d, edx
+	ror r13d, 24
+	add r15d, r13d
+	xor r9d, r15d
+	ror r9d, 25
+	movq xmm5, r15
+	movq r15, xmm4
+	add eax, r14d
+	xor r13d, eax
+	ror r13d, 16
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 20
+	add eax, r14d
+	xor r13d, eax
+	ror r13d, 24
+	add r15d, r13d
+	xor r14d, r15d
+	ror r14d, 25
+	movq xmm4, r15
+	movq r15, xmm5
+	add ebx, r8d
+	xor r10d, ebx
+	ror r10d, 16
+	add r15d, r10d
+	xor r8d, r15d
+	ror r8d, 20
+	add ebx, r8d
+	xor r10d, ebx
+	ror r10d, 24
+	add r15d, r10d
+	xor r8d, r15d
+	ror r8d, 25
+	movq xmm5, r15
+	movq r15, xmm2
+	add ecx, r9d
+	xor r11d, ecx
+	ror r11d, 16
+	add r15d, r11d
+	xor r9d, r15d
+	ror r9d, 20
+	add ecx, r9d
+	xor r11d, ecx
+	ror r11d, 24
+	add r15d, r11d
+	xor r9d, r15d
+	ror r9d, 25
+	movq xmm2, r15
+	movq r15, xmm3
+	add edx, edi
+	xor r12d, edx
+	ror r12d, 16
+	add r15d, r12d
+	xor edi, r15d
+	ror edi, 20
+	add edx, edi
+	xor r12d, edx
+	ror r12d, 24
+	add r15d, r12d
+	xor edi, r15d
+	ror edi, 25
+	movq xmm3, r15
 	mov DWORD PTR [rsi], eax
 	mov DWORD PTR [rsi+4], ebx
 	mov DWORD PTR [rsi+8], ecx
 	mov DWORD PTR [rsi+12], edx
 	mov DWORD PTR [rsi+16], edi
-	mov DWORD PTR [rsi+20], r15d
+	mov DWORD PTR [rsi+20], r14d
 	mov DWORD PTR [rsi+24], r8d
 	mov DWORD PTR [rsi+28], r9d
-	mov DWORD PTR [rsi+32], r14d
-	mov eax, DWORD PTR [rsi+132]
+	movq rax, xmm2
+	mov DWORD PTR [rsi+32], eax
+	movq rax, xmm3
 	mov DWORD PTR [rsi+36], eax
-	mov eax, DWORD PTR [rsi+136]
+	movq rax, xmm4
 	mov DWORD PTR [rsi+40], eax
-	mov eax, DWORD PTR [rsi+140]
+	movq rax, xmm5
 	mov DWORD PTR [rsi+44], eax
 	mov DWORD PTR [rsi+48], r10d
 	mov DWORD PTR [rsi+52], r11d
