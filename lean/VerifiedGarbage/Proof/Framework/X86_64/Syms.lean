@@ -26,14 +26,22 @@ the regions. -/
 theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
     s'.syms = s.syms ∧ s'.unknowns = s.unknowns ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   cases i with
-  | store m r | storeImm m _ | store32 m r | store8 m r | store16 m r | movdquStore m r | stmxcsr m =>
+  | store m r | storeImm m _ | storeImm8 m _ | store32 m r | store8 m r | store16 m r | movdquStore m r | stmxcsr m =>
     simp only [reduceExec, State.store64, State.store32, State.store8, State.store16, State.store128] at h
     split at h <;> cases h; exact ⟨rfl, rfl, rfl, rfl⟩
   | vmovdquStore len m r =>
     cases len <;> simp only [reduceExec, State.store128, State.store256] at h <;> split at h <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl⟩
   | vmovdqu32Store m r | e5Store m r =>
     simp only [reduceExec, State.store512] at h; split at h <;> cases h; exact ⟨rfl, rfl, rfl, rfl⟩
-  | mov _ _ | mov32 _ _ | movzx8 _ _ | movzx16 _ _ | movdquLoad _ _ | vbroadcasti128 _ _ | vmovqLoad _ _ | vpbroadcastqLoad _ _ | vmovdqu32Load _ _
+  | movdqaStore m r =>
+    simp only [reduceExec, State.store128] at h
+    split at h <;> [skip; cases h]
+    split at h <;> cases h; exact ⟨rfl, rfl, rfl, rfl⟩
+  | cmpMem sz _ _ =>
+    cases sz <;> simp only [reduceExec, Option.map_eq_some_iff] at h <;> obtain ⟨_, _, rfl⟩ := h <;> exact ⟨rfl, rfl, rfl, rfl⟩
+  | cmov32 _ _ _ =>
+    simp only [reduceExec, execCmov32, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; exact ⟨rfl, rfl, rfl, rfl⟩
+  | mov _ _ | mov32 _ _ | movzx8 _ _ | movzx16 _ _ | movLow8 _ _ | movLow16 _ _ | movdquLoad _ _ | vbroadcasti128 _ _ | vmovqLoad _ _ | vpbroadcastqLoad _ _ | vmovdqu32Load _ _
   | vbroadcasti32x4 _ _ | vbroadcasti32x4H _ _ | zbcst _ _ _ _ | vpbroadcastdZ _ _ | vmovshdupLoad _ _ | zbcstd _ _ _ _ | vpmadd52Load _ _ _ _ =>
     simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; exact ⟨rfl, rfl, rfl, rfl⟩
   | vmovdquLoad len d m | vbinLoad _ len d _ m =>
@@ -57,8 +65,8 @@ theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
   | rorx32 _ _ _ | rorx _ _ _ =>
     simp only [reduceExec, execRorx32, execRorx] at h
     split at h <;> [(simp only [Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, rfl, rfl⟩); cases h]
-  | shld _ _ _ | btr _ _ =>
-    simp only [reduceExec, execShld, execBtr] at h
+  | shld _ _ _ | btr _ _ | shl8 _ _ | bt32 _ _ =>
+    simp only [reduceExec, execShld, execBtr, execShl8, execBt32] at h
     split at h <;> [(simp only [Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, rfl, rfl⟩); cases h]
   | ldmxcsr m =>
     simp only [reduceExec, Option.bind_eq_some_iff] at h; obtain ⟨_, _, h⟩ := h

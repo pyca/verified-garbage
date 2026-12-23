@@ -170,6 +170,12 @@ theorem exec_xmm {i : Instr} (hw : writesVec i = false) {s s' : State} (h : exec
          split at h <;> cases h; rfl)
       | (rename_i len _ _; cases len <;>
           (simp only [reduceExec, State.store128, State.store256] at h; split at h <;> cases h; rfl))
+      | (rename_i sz _ _; cases sz <;>
+          (simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; rfl))
+      | (simp only [reduceExec, execBt32] at h; split at h <;> cases h; rfl)
+      | (simp only [reduceExec, State.store128] at h
+         split at h <;> [skip; cases h]
+         split at h <;> cases h; rfl)
       | (simp only [reduceExec, Option.bind_eq_some_iff] at h; obtain ⟨_, _, h⟩ := h
          split at h <;> cases h; rfl)
       | (simp only [reduceExec, execMulx] at h; split at h

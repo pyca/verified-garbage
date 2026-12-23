@@ -27,7 +27,7 @@ inductive VBinOp
   | vpsubq
   | vaesenc | vaesenclast | vaesdec | vaesdeclast
   | vpcmpeqd
-  | vpmuldq | vpminud
+  | vpmuldq | vpminud | vpaddb
   deriving DecidableEq, Repr
 
 /-- AVX2 shifts of each element by the count in the corresponding element
@@ -56,6 +56,10 @@ inductive VOp
   `.l128`): the words of `src2` that `imm8` selects, the others of `src1`, each lane with
   the same `imm8` -/
   | vpblendw (len : VLen) (dst src1 src2 : XReg) (sel : BitVec 8)
+  /-- `vpblendvb dst, src1, src2, mask` (`VEX.256.66.0F3A.W0 4C /r /is4`,
+  `VEX.128` for `.l128`): each byte of `src2` whose byte of `mask` has its
+  most significant bit set, the others of `src1` (`blendvBytes`) -/
+  | vpblendvb (len : VLen) (dst src1 src2 mask : XReg)
   /-- `vop dst, src1, src2` (`vpsllvd`, `vpsrlvd`, `vpsllvq`, `vpsrlvq`) -/
   | vvar (op : VVarOp) (len : VLen) (dst src1 src2 : XReg)
   /-- `vpbroadcastd dst, xmm` -/
@@ -126,10 +130,10 @@ into `DEST[127:0]`, then of `SRC1[255:128]` and `SRC2[255:128]` into
 VPADDD, VPADDQ, VPXOR, VPOR, VPAND, VPANDN, VPSHUFB, VPMULUDQ,
 VPUNPCK{L,H}{DQ,QDQ}, VPADDW, VPSUBW, VPSUBD, VPMULLW, VPMULHW, VPACKSSDW,
 VPUNPCK{L,H}WD, VPSUBQ, VPCMPEQD, VPMADDWD, VPMULHRSW, VPCMPGTW, VPACKSSWB,
-VPMULDQ and VPMINUD are, lane by lane, PADDD, PADDQ, PXOR,
+VPMULDQ, VPMINUD and VPADDB are, lane by lane, PADDD, PADDQ, PXOR,
 POR, PAND, PANDN, PSHUFB, PMULUDQ, PUNPCK{L,H}{DQ,QDQ}, PADDW, PSUBW, PSUBD,
 PMULLW, PMULHW, PACKSSDW, PUNPCK{L,H}WD, PSUBQ, PCMPEQD, PMADDWD, PMULHRSW, PCMPGTW,
-PACKSSWB, PMULDQ and PMINUD
+PACKSSWB, PMULDQ, PMINUD and PADDB
 (SDM Vol. 2, each
 instruction's "VEX.256 encoded version" pseudocode, with `SRC1` in place of
 the destination; VPACKSSDW, VPACKSSWB and VPUNPCK{L,H}WD pack and interleave within
@@ -145,7 +149,7 @@ def VBinOp.sse : VBinOp → XBinOp
   | .vaesenc => .aesenc | .vaesenclast => .aesenclast | .vaesdec => .aesdec
   | .vaesdeclast => .aesdeclast | .vpcmpeqd => .pcmpeqd | .vpmaddwd => .pmaddwd
   | .vpmulhrsw => .pmulhrsw | .vpcmpgtw => .pcmpgtw | .vpacksswb => .packsswb
-  | .vpmuldq => .pmuldq | .vpminud => .pminud
+  | .vpmuldq => .pmuldq | .vpminud => .pminud | .vpaddb => .paddb
 
 /-! ### Vector AES and carry-less multiplication
 
@@ -382,7 +386,8 @@ Vol. 2 (no flags are affected; `VEX.128` versions zero `DEST[MAXVL-1:128]`):
   bits 255:128), `blendDwords` (VPBLENDD, lane `j` selected by
   `imm8[4j+3:4j]`), `blendWords` (VPBLENDW: "IF (imm8[i] == 1) THEN
   DEST[16i+15:16i] := SRC2[16i+15:16i] ELSE DEST[16i+15:16i] := SRC1[16i+15:16i]",
-  and for the upper lane `imm8[i]` again selects word `8+i`), and `VVarOp.eval`.
+  and for the upper lane `imm8[i]` again selects word `8+i`), `blendvBytes`
+  (VPBLENDVB, each byte by its own mask byte) and `VVarOp.eval`.
 * VAESENC/VAESENCLAST and VPCLMULQDQ: see the vector AES and carry-less
   multiplication description above.
 * VMOVDQA (register form): `DEST[255:0] := SRC[255:0]` (`VEX.128`:
@@ -423,6 +428,9 @@ def VOp.exec : VOp → State → State
       (blendDwords (s.lane a 1) (s.lane b 1) (n.extractLsb' 4 4))
   | .vpblendw len d a b n, s =>
     s.setV len d (blendWords (s.lane a 0) (s.lane b 0) n) (blendWords (s.lane a 1) (s.lane b 1) n)
+  | .vpblendvb len d a b m, s =>
+    s.setV len d (blendvBytes (s.lane a 0) (s.lane b 0) (s.lane m 0))
+      (blendvBytes (s.lane a 1) (s.lane b 1) (s.lane m 1))
   | .vvar op len d a b, s =>
     s.setV len d (op.eval (s.lane a 0) (s.lane b 0)) (op.eval (s.lane a 1) (s.lane b 1))
   | .vpbroadcastd len d r, s =>

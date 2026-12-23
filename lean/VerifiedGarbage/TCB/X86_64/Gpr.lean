@@ -9,8 +9,8 @@ public import VerifiedGarbage.TCB.X86_64.State
 the x86-64 model in `TCB/X86_64/Isa.lean`: source operands, the ALU
 operations and their flags, shifts (by an immediate, by CL, and BMI2's
 `shlx` and `shrx`), rotates (including BMI2's `rorx`), BMI1's
-`andn`, byte swaps, `inc`, `dec`, `mul`, `imul` (two- and three-operand),
-`shld`, `btr`, `popcnt`, BMI2's `mulx` and ADX's `adcx` and `adox`.
+`andn`, byte swaps, `inc`, `dec`, `neg`, `mul`, `imul` (two- and three-operand),
+`shld`, `bt`, `bts`, `btr`, `popcnt`, comparisons of registers and memory of every size, BMI2's `mulx` and ADX's `adcx` and `adox`.
 (`cmovcc`, which reads the flags through a branch condition, is in
 `Isa.lean`, with the conditions.)
 -/
@@ -30,7 +30,7 @@ inductive AluOp | add | adc | sub | sbb | and | or | xor | cmp | test
   deriving DecidableEq, Repr
 
 /-- Shifts and rotates by an immediate count. -/
-inductive ShiftOp | ror | shr | shl
+inductive ShiftOp | ror | shr | shl | rol | sar
   deriving DecidableEq, Repr
 
 /-- Shifts by a count in a register: `shl`, `shr` and `sar` by CL. -/
@@ -119,6 +119,39 @@ def execDec (dst : Reg) (s : State) : State :=
   let r := a - 1
   (s.setFlags s.cf (some (subOverflow a 1 r)) (some (r == 0)) (some r.msb)).setReg dst r
 
+/-- The 32-bit form of `execInc`, `INC r/m32` (`FF /0`), its result
+zero-extended (SDM Vol. 1 §3.4.1.1). -/
+def execInc32 (dst : Reg) (s : State) : State :=
+  let a := (s.gpr dst).setWidth 32
+  let r := a + 1
+  (s.setFlags s.cf (some (addOverflow a 1 r)) (some (r == 0)) (some r.msb)).setReg32 dst r
+
+/-- The 32-bit form of `execDec`, `DEC r/m32` (`FF /1`), its result
+zero-extended (SDM Vol. 1 §3.4.1.1). -/
+def execDec32 (dst : Reg) (s : State) : State :=
+  let a := (s.gpr dst).setWidth 32
+  let r := a - 1
+  (s.setFlags s.cf (some (subOverflow a 1 r)) (some (r == 0)) (some r.msb)).setReg32 dst r
+
+/-- SDM Vol. 2, "NEG—Two's Complement Negation", the form `NEG r/m64` (`REX.W
++ F7 /3`) with a register operand: `IF DEST = 0 THEN CF := 0; ELSE CF := 1; FI;
+DEST := [– (DEST)]`. "The CF flag set to 0 if the source operand is 0;
+otherwise it is set to 1. The OF, SF, ZF, AF, and PF flags are set according
+to the result." OF is that of the subtraction from 0. (AF and PF are not
+modelled.) -/
+def execNeg (dst : Reg) (s : State) : State :=
+  let a := s.gpr dst
+  let r := 0 - a
+  (arithFlags s r (a != 0) (subOverflow 0 a r)).setReg dst r
+
+/-- SDM Vol. 2, "CMP—Compare Two Operands": `temp := SRC1 − SignExtend(SRC2);
+ModifyStatusFlags; (* Modify status flags in the same manner as the SUB
+instruction *)`, for operands of `w` bits: the flags of `a - b`, as
+`execAlu`'s and `execAlu32`'s `.cmp`. -/
+def cmpFlags {w : Nat} (s : State) (a b : BitVec w) : State :=
+  let r := a - b
+  arithFlags s r (a.toNat < b.toNat) (subOverflow a b r)
+
 /-- `execAlu` with the source operand's value `b` given: the operation on
 `dst` and `b`, as `execAlu` computes it once it has read its source
 (`aluTbl`, whose source is a word of a table of constants). -/
@@ -181,6 +214,12 @@ is `n`; other counts fault):
   `32 − n` of the operand); OF := `MSB(DEST) XOR CF` (the MSB of the result
   XOR CF) if `n = 1`, otherwise undefined; SF and ZF are set according to
   the result.
+* ROL: the operand is rotated left by `n`; CF := LSB of the result; OF :=
+  MSB of the result XOR CF if `n = 1`, otherwise undefined; SF and ZF are
+  unaffected.
+* SAR: the operand is shifted right (arithmetically) by `n`; CF := the last
+  bit shifted out (bit `n − 1` of the operand); OF := 0 if `n = 1`, otherwise
+  undefined; SF and ZF are set according to the result.
 
 (AF and PF are not modelled.) -/
 def execShift32 (op : ShiftOp) (dst : Reg) (n : Nat) (s : State) : Option State :=
@@ -196,6 +235,12 @@ def execShift32 (op : ShiftOp) (dst : Reg) (n : Nat) (s : State) : Option State 
     | .shl => let r := a <<< n
       let c := a.getLsbD (32 - n)
       some ((s.setFlags (some c) (if n = 1 then some (r.msb ^^ c) else none)
+        (some (r == 0)) (some r.msb)).setReg32 dst r)
+    | .rol => let r := a.rotateLeft n
+      let c := r.getLsbD 0
+      some ((s.setFlags (some c) (if n = 1 then some (r.msb ^^ c) else none) s.zf s.sf).setReg32 dst r)
+    | .sar => let r := a.sshiftRight n
+      some ((s.setFlags (some (a.getLsbD (n - 1))) (if n = 1 then some false else none)
         (some (r == 0)) (some r.msb)).setReg32 dst r)
   else none
 
@@ -261,6 +306,7 @@ fault):
   `64 − n` of the operand); OF := `MSB(DEST) XOR CF` (the MSB of the result
   XOR CF) if `n = 1`, otherwise undefined; SF and ZF are set according to
   the result.
+* ROL and SAR: as in `execShift32`.
 
 (AF and PF are not modelled.) -/
 def execShift (op : ShiftOp) (dst : Reg) (n : Nat) (s : State) : Option State :=
@@ -277,6 +323,34 @@ def execShift (op : ShiftOp) (dst : Reg) (n : Nat) (s : State) : Option State :=
       let c := a.getLsbD (64 - n)
       some ((s.setFlags (some c) (if n = 1 then some (r.msb ^^ c) else none)
         (some (r == 0)) (some r.msb)).setReg dst r)
+    | .rol => let r := a.rotateLeft n
+      let c := r.getLsbD 0
+      some ((s.setFlags (some c) (if n = 1 then some (r.msb ^^ c) else none) s.zf s.sf).setReg dst r)
+    | .sar => let r := a.sshiftRight n
+      some ((s.setFlags (some (a.getLsbD (n - 1))) (if n = 1 then some false else none)
+        (some (r == 0)) (some r.msb)).setReg dst r)
+  else none
+
+/-- Write the low `w` bits of a register, the others unchanged: SDM Vol. 1
+§3.4.1.1, "8-bit and 16-bit operands generate an 8-bit or 16-bit result. The
+upper 56 bits or 48 bits (respectively) of the destination general-purpose
+register are not modified by the operation." -/
+def setRegLow {w : Nat} (s : State) (r : Reg) (v : BitVec w) : State :=
+  s.setReg r ((s.gpr r >>> w) <<< w ||| v.setWidth 64)
+
+/-- SDM Vol. 2, "SAL/SAR/SHL/SHR", the forms `SHL r/m8, imm8` (`C0 /4 ib`) and
+`SHL r/m8, 1` (`D0 /4`) with a register destination (`AL`, …, `SPL`–`DIL`,
+`R8B`–`R15B`), for a count `n` with `1 ≤ n ≤ 7`: as SHL in `execShift32`, on
+the register's low byte, the other bits unchanged (`setRegLow`). Other counts
+fault: 0 changes nothing, and for a count of at least the operand's size CF is
+undefined. -/
+def execShl8 (dst : Reg) (n : Nat) (s : State) : Option State :=
+  if 1 ≤ n ∧ n ≤ 7 then
+    let a := (s.gpr dst).setWidth 8
+    let r := a <<< n
+    let c := a.getLsbD (8 - n)
+    some (setRegLow (s.setFlags (some c) (if n = 1 then some (r.msb ^^ c) else none)
+      (some (r == 0)) (some r.msb)) dst r)
   else none
 
 /-- A 64-bit operand `a` shifted by `n` bits, `n < 64`: SDM Vol. 2,
@@ -371,6 +445,14 @@ def execImul (dst src : Reg) (s : State) : State :=
   let o := r.toInt != t
   (s.setFlags (some o) (some o) none none).setReg dst r
 
+/-- The 32-bit form of `execImul`, `IMUL r32, r/m32` (`0F AF /r`) with a
+register source, its result zero-extended (SDM Vol. 1 §3.4.1.1). -/
+def execImul32 (dst src : Reg) (s : State) : State :=
+  let t := ((s.gpr dst).setWidth 32).toInt * ((s.gpr src).setWidth 32).toInt
+  let r : BitVec 32 := BitVec.ofInt 32 t
+  let o := r.toInt != t
+  (s.setFlags (some o) (some o) none none).setReg32 dst r
+
 /-- SDM Vol. 2, "IMUL—Signed Multiply", the three-operand form `IMUL r64,
 r/m64, imm32` (`REX.W + 69 /r id`) with a register source: "the first source
 operand … is multiplied by the second source operand (an immediate value)",
@@ -422,6 +504,27 @@ def execBtr (dst : Reg) (n : Nat) (s : State) : Option State :=
     some ((s.setFlags (some (a.getLsbD n)) none s.zf none).setReg dst
       (a &&& ~~~((1 : BitVec 64) <<< n)))
   else none
+
+/-- SDM Vol. 2, "BT—Bit Test", the form `BT r/m32, imm8` (`0F BA /4 ib`) with
+a register operand, for a bit offset `n < 32` (larger offsets fault, as in
+`execBtr`): `CF := Bit(BitBase, BitOffset);`. "The CF flag contains the value
+of the selected bit. The ZF flag is unaffected. The OF, SF, AF, and PF flags
+are undefined." (AF and PF are not modelled.) -/
+def execBt32 (src : Reg) (n : Nat) (s : State) : Option State :=
+  if n < 32 then some (s.setFlags (some ((s.gpr src).getLsbD n)) none s.zf none) else none
+
+/-- SDM Vol. 2, "BTS—Bit Test and Set", the form `BTS r/m32, r32` (`0F AB /r`)
+with a register destination, whose bit offset is that of `src` modulo 32 ("If
+the bit base operand specifies a register, the instruction takes the modulo 16,
+32, or 64 of the bit offset operand"): `CF := Bit(BitBase, BitOffset);
+Bit(BitBase, BitOffset) := 1;`, the result zero-extended (SDM Vol. 1
+§3.4.1.1). "The CF flag contains the value of the selected bit before it is
+set. The ZF flag is unaffected. The OF, SF, AF, and PF flags are undefined."
+(AF and PF are not modelled.) -/
+def execBts32 (dst src : Reg) (s : State) : State :=
+  let a := (s.gpr dst).setWidth 32
+  let n := (s.gpr src).toNat % 32
+  (s.setFlags (some (a.getLsbD n)) none s.zf none).setReg32 dst (a ||| (1 : BitVec 32) <<< n)
 
 /-- SDM Vol. 2, "MULX—Unsigned Multiply Without Affecting Flags", for 64-bit
 operands (`VEX.LZ.F2.0F38.W1 F6 /r`, `MULX r64a, r64b, r/m64`): `SRC1 :=

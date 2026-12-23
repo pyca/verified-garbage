@@ -302,12 +302,13 @@ theorem exec_movzx8 {s : State} {m : MemOp} {d : Reg} (h : InRegions (s.rd ++ s.
     exec (.movzx8 d m) s = some (s.setReg d ((s.mem (s.ea m)).setWidth 64)) := by
   simp only [exec, State.load8, h, ite_true, Option.map_some]
 
-theorem shift32_run (t : State) (op : ShiftOp) (d : Reg) (n : Nat) (hn : 1 ≤ n ∧ n ≤ 31) (hop : op ≠ .ror) :
+theorem shift32_run (t : State) (op : ShiftOp) (d : Reg) (n : Nat) (hn : 1 ≤ n ∧ n ≤ 31)
+    (hop : op = .shr ∨ op = .shl) :
     ∃ t', exec (.shift32 op d n) t = some t' ∧
       t'.gpr d = ((if op = .shl then (t.gpr d).setWidth 32 <<< n else (t.gpr d).setWidth 32 >>> n)).setWidth 64 ∧
       (∀ g, g ≠ d → t'.gpr g = t.gpr g) ∧ t'.xmm = t.xmm ∧ Upd t t' := by
   cases op with
-  | ror => exact absurd rfl hop
+  | ror | rol | sar => exact absurd hop (by decide)
   | shr =>
     refine ⟨_, by simp only [exec, execShift32, hn, and_self, ↓reduceIte]; rfl, ?_, fun g hg => ?_, ?_, ?_⟩
     · simp only [State.setReg32, gpr_setReg_self, reduceCtorEq, ↓reduceIte]

@@ -191,6 +191,10 @@ def vo (l : VLen) (n : Nat) : Opnd := .vec n l.bits
 def r64 (r : Reg) : Opnd := .gpr r 64
 def r32 (r : Reg) : Opnd := .gpr r 32
 
+/-- The bits of an operand size. -/
+def OpSize.bits : OpSize → Nat
+  | .b => 8 | .w => 16 | .d => 32 | .q => 64
+
 /-- A source operand of `bits`. -/
 def Src.opnd (bits : Nat) : Src → Opnd
   | .reg r => .gpr r bits
@@ -210,7 +214,7 @@ def XBinOp.name : XBinOp → String
   | .punpckhwd => "punpckhwd"
   | .aesenc => "aesenc" | .aesenclast => "aesenclast" | .aesdec => "aesdec"
   | .aesdeclast => "aesdeclast" | .aesimc => "aesimc" | .pcmpeqd => "pcmpeqd"
-  | .pmuldq => "pmuldq" | .pmulld => "pmulld" | .pminud => "pminud"
+  | .pmuldq => "pmuldq" | .pmulld => "pmulld" | .pminud => "pminud" | .paddb => "paddb"
   | .pmaddwd => "pmaddwd" | .pmulhrsw => "pmulhrsw" | .pcmpgtw => "pcmpgtw"
   | .packsswb => "packsswb"
 
@@ -242,7 +246,7 @@ def VBinOp.name : VBinOp → String
   | .vaesenc => "vaesenc" | .vaesenclast => "vaesenclast" | .vaesdec => "vaesdec"
   | .vaesdeclast => "vaesdeclast" | .vpcmpeqd => "vpcmpeqd" | .vpmaddwd => "vpmaddwd"
   | .vpmulhrsw => "vpmulhrsw" | .vpcmpgtw => "vpcmpgtw" | .vpacksswb => "vpacksswb"
-  | .vpmuldq => "vpmuldq" | .vpminud => "vpminud"
+  | .vpmuldq => "vpmuldq" | .vpminud => "vpminud" | .vpaddb => "vpaddb"
 
 def VVarOp.name : VVarOp → String
   | .vpsllvd => "vpsllvd" | .vpsrlvd => "vpsrlvd" | .vpsllvq => "vpsllvq" | .vpsrlvq => "vpsrlvq"
@@ -259,6 +263,7 @@ def VOp.ins : VOp → Ins
   | .vpalignr l d a b n => .op "vpalignr" [vo l d.num, vo l a.num, vo l b.num, .imm n.toNat]
   | .vpblendd l d a b n => .op "vpblendd" [vo l d.num, vo l a.num, vo l b.num, .imm n.toNat]
   | .vpblendw l d a b n => .op "vpblendw" [vo l d.num, vo l a.num, vo l b.num, .imm n.toNat]
+  | .vpblendvb l d a b m => .op "vpblendvb" [vo l d.num, vo l a.num, vo l b.num, vo l m.num]
   | .vvar op l d a b => .op op.name [vo l d.num, vo l a.num, vo l b.num]
   | .vpbroadcastd l d r => .op "vpbroadcastd" [vo l d.num, xo r.num]
   | .vpbroadcastq l d r => .op "vpbroadcastq" [vo l d.num, xo r.num]
@@ -366,7 +371,7 @@ def AluOp.name : AluOp → String
   | .or => "or" | .xor => "xor" | .cmp => "cmp" | .test => "test"
 
 def ShiftOp.name : ShiftOp → String
-  | .ror => "ror" | .shr => "shr" | .shl => "shl"
+  | .ror => "ror" | .shr => "shr" | .shl => "shl" | .rol => "rol" | .sar => "sar"
 
 def VarShiftOp.name : VarShiftOp → String
   | .shl => "shl" | .shr => "shr" | .sar => "sar"
@@ -375,7 +380,8 @@ def ShiftxOp.name : ShiftxOp → String
   | .shlx => "shlx" | .shrx => "shrx"
 
 def Cond.name : Cond → String
-  | .e => "e" | .ne => "ne" | .b => "b" | .ae => "ae" | .a => "a" | .be => "be"
+  | .e => "e" | .ne => "ne" | .b => "b" | .ae => "ae" | .a => "a" | .be => "be" | .l => "l"
+  | .ge => "ge" | .le => "le" | .g => "g"
 
 /-- The probe after `sub rsp, bytes` (see "Probes" in the module docs). -/
 def probeAsm : String := "test byte ptr [rsp], 0"
@@ -412,6 +418,15 @@ def Instr.ins : Instr → List Ins
   | .movzx16 d m => [.gp 32 "movzx" [r32 d, .mem m 16]]
   | .store8 m r => [.gp 8 "mov" [.mem m 8, .gpr r 8]]
   | .store16 m r => [.gp 16 "mov" [.mem m 16, .gpr r 16]]
+  | .storeImm8 m v => [.gp 8 "mov" [.mem m 8, .imm8 v]]
+  | .movLow8 d m => [.gp 8 "mov" [.gpr d 8, .mem m 8]]
+  | .movLow16 d m => [.gp 16 "mov" [.gpr d 16, .mem m 16]]
+  | .movzx8r d r => [.gp 32 "movzx" [r32 d, .gpr r 8]]
+  | .movzx16r d r => [.gp 32 "movzx" [r32 d, .gpr r 16]]
+  | .movzx16rq d r => [.gp 64 "movzx" [r64 d, .gpr r 16]]
+  | .cmp8 a b => [.gp 8 "cmp" [.gpr a 8, .gpr b 8]]
+  | .cmpMem sz m r => [.gp sz.bits "cmp" [.mem m sz.bits, .gpr r sz.bits]]
+  | .shl8 d n => [.gp 8 "shl" [.gpr d 8, .imm n]]
   | .bswap d => [.gp 64 "bswap" [r64 d]]
   | .shift op d n => [.gp 64 op.name [r64 d, .imm n]]
   | .shiftCl op d => [.gp 64 op.name [r64 d, .cl]]
@@ -422,8 +437,13 @@ def Instr.ins : Instr → List Ins
   | .lea d m => [.gp 64 "lea" [r64 d, .mem m 64]]
   | .inc d => [.gp 64 "inc" [r64 d]]
   | .dec d => [.gp 64 "dec" [r64 d]]
+  | .lea32 d m => [.gp 32 "lea" [r32 d, .mem m 32]]
+  | .inc32 d => [.gp 32 "inc" [r32 d]]
+  | .dec32 d => [.gp 32 "dec" [r32 d]]
+  | .neg d => [.gp 64 "neg" [r64 d]]
   | .movdquLoad d m => [.op "movdqu" [xo d.num, .mem m 128]]
   | .movdquStore m r => [.op "movdqu" [.mem m 128, xo r.num]]
+  | .movdqaStore m r => [.op "movdqa" [.mem m 128, xo r.num]]
   | .movqR d r => [.op "movq" [r64 d, xo r.num]]
   | .xop op => [op.ins]
   | .vop op => [op.ins]
@@ -486,14 +506,18 @@ def Instr.ins : Instr → List Ins
   | .callr r => [.op "call" [r64 r]]
   | .callm m => [.op "call" [.mem m 64]]
   | .imul d r => [.gp 64 "imul" [r64 d, r64 r]]
+  | .imul32 d r => [.gp 32 "imul" [r32 d, r32 r]]
   | .imul3 d r v => [.gp 64 "imul" [r64 d, r64 r, .imm v.toInt]]
   | .shld d r n => [.gp 64 "shld" [r64 d, r64 r, .imm n]]
   | .popcnt d r => [.gp 64 "popcnt" [r64 d, r64 r]]
   | .btr d n => [.gp 64 "btr" [r64 d, .imm n]]
+  | .bt32 r n => [.gp 32 "bt" [r32 r, .imm n]]
+  | .bts32 d r => [.gp 32 "bts" [r32 d, r32 r]]
   | .mulx hi lo s => [.gp 64 "mulx" [r64 hi, r64 lo, s.opnd 64]]
   | .adcx d s => [.gp 64 "adcx" [r64 d, s.opnd 64]]
   | .adox d s => [.gp 64 "adox" [r64 d, s.opnd 64]]
   | .cmov c d s => [.gp 64 ("cmov" ++ c.name) [r64 d, s.opnd 64]]
+  | .cmov32 c d r => [.gp 32 ("cmov" ++ c.name) [r32 d, r32 r]]
   | .push rs => rs.map fun r => .gp 64 "push" [r64 r]
   | .pop r k => List.replicate k (.gp 64 "pop" [r64 r])
   | .subRsp bytes => (frameSteps probeStep bytes).flatMap fun b => [.text (subRspAsm b), .text probeAsm]
@@ -524,7 +548,7 @@ def Src.memOps : Src → List MemOp
   | .reg _ | .imm _ => []
   | .mem m => [m]
 
-/-- The memory operands of an instruction, `lea`'s included. -/
+/-- The memory operands of an instruction, those of `lea` and `lea32` included. -/
 def Instr.memOps : Instr → List MemOp
   | .mov _ s | .alu _ _ s | .mov32 _ s | .alu32 _ _ s | .mulx _ _ s | .adcx _ s | .adox _ s
   | .cmov _ _ s => s.memOps
@@ -537,12 +561,15 @@ def Instr.memOps : Instr → List MemOp
   | .evLoad _ m | .evStore m _ | .evMadd52Load _ _ _ m | .kLoad _ _ m | .kStore m _ _
   | .kLoad8 _ _ m | .kStore8 m _ _ | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _ | .e5Load _ m | .e5Store m _
   | .e5Broadcast _ m | .kBroadcastLoad _ _ m
-  | .stmxcsr m | .ldmxcsr m | .callm m => [m]
+  | .stmxcsr m | .ldmxcsr m | .callm m
+  | .storeImm8 m _ | .movLow8 _ m | .movLow16 _ m | .cmpMem _ m _ | .lea32 _ m | .movdqaStore m _ => [m]
   | .shift32 .. | .bswap32 _ | .rorx32 .. | .andn32 .. | .rorx .. | .andn .. | .bswap _
   | .shift .. | .shiftCl .. | .shiftx .. | .movImm64 .. | .leaSym .. | .inc _ | .dec _ | .movqR .. | .xop _ | .vop _
   | .vpmovmskb .. | .zop _ | .eop _ | .e5op _ | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq .. | .evMaskAddQ ..
   | .kmovwK .. | .kmovwR .. | .kxorw .. | .vpblendmq ..
   | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr .. | .popcnt ..
+  | .movzx8r .. | .movzx16r .. | .movzx16rq .. | .cmp8 .. | .shl8 .. | .inc32 _ | .dec32 _ | .neg _
+  | .imul32 .. | .bt32 .. | .bts32 .. | .cmov32 ..
   | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .callr _ => []
 
 /-- The lines of an instruction: each of its instructions' text (`asm`) with

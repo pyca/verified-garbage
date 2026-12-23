@@ -211,6 +211,15 @@ def evex (pp map : Nat) (w : Bool) (ll v op r : Nat) (rm : RM) (n : Nat := 1)
     (1 - v / 16 % 2) * 2 ^ 3 ||| aaa
   return [0x62, p0, p1, p2, op] ++ e.bytes ++ imm
 
+/-- Whether a register's low byte is named only with REX: `SPL`, `BPL`, `SIL`
+and `DIL` (without REX their numbers name `AH`–`BH`). -/
+def byteRex (r : Reg) : Bool := 4 ≤ reg r && reg r < 8
+
+/-- `CMOVcc`'s condition, the low 4 bits of its opcode (`0F 40+cc`). -/
+def cc : Cond → Nat
+  | .b => 2 | .ae => 3 | .e => 4 | .ne => 5 | .be => 6 | .a => 7 | .l => 12 | .ge => 13
+  | .le => 14 | .g => 15
+
 /-- `L` of a VEX vector length. -/
 def len : VLen → Nat
   | .l128 => 0
@@ -249,10 +258,10 @@ def alu (w : Bool) (op : AluOp) (d : Reg) : Src → Option (List Nat)
       some ((if w then [0x48] else []) ++ [aluRax op] ++ le 4 v.toNat)
     else legacy [] w [if op == .test then 0xF7 else 0x81] (aluDigit op) (.reg (reg d)) (le 4 v.toNat)
 
-/-- "ROR" (`/1`), "SHL" (`/4`), "SHR" (`/5`) by an immediate: `D1 /digit` by
+/-- "ROL" (`/0`), "ROR" (`/1`), "SHL" (`/4`), "SHR" (`/5`), "SAR" (`/7`) by an immediate: `D1 /digit` by
 1, else `C1 /digit ib`. -/
 def shift (w : Bool) (op : ShiftOp) (d : Reg) (n : Nat) : Option (List Nat) := do
-  let digit := match op with | .ror => 1 | .shl => 4 | .shr => 5
+  let digit := match op with | .rol => 0 | .ror => 1 | .shl => 4 | .shr => 5 | .sar => 7
   if n == 1 then legacy [] w [0xD1] digit (.reg (reg d))
   else legacy [] w [0xC1] digit (.reg (reg d)) (← ib n)
 
@@ -277,7 +286,7 @@ def XBinOp.opc : XBinOp → Nat × Nat × Nat
   | .packsswb => (1, 1, 0x63) | .aesenc => (1, 2, 0xDC) | .aesenclast => (1, 2, 0xDD)
   | .aesdec => (1, 2, 0xDE) | .aesdeclast => (1, 2, 0xDF) | .aesimc => (1, 2, 0xDB)
   | .pcmpeqd => (1, 1, 0x76) | .pmuldq => (1, 2, 0x28) | .pmulld => (1, 2, 0x40)
-  | .pminud => (1, 2, 0x3B)
+  | .pminud => (1, 2, 0x3B) | .paddb => (1, 1, 0xFC)
 
 /-- The opcode and `/digit` of each shift by an immediate (`66 0F 71`, `72`,
 `73`): "PSLLW/PSLLD/PSLLQ" (`/6`), "PSRLW/PSRLD/PSRLQ" (`/2`),
@@ -330,6 +339,7 @@ def VBinOp.opc : VBinOp → Nat × Nat × Nat × Bool
   | .vaesenclast => (1, 2, 0xDD, false) | .vaesdec => (1, 2, 0xDE, false)
   | .vaesdeclast => (1, 2, 0xDF, false) | .vpcmpeqd => (1, 1, 0x76, true)
   | .vpmuldq => (1, 2, 0x28, false) | .vpminud => (1, 2, 0x3B, false)
+  | .vpaddb => (1, 1, 0xFC, true)
 
 /-- `op dst, src1, src2` of a VEX instruction of `pp`, `map` and opcode `o`
 between registers 0–15, its sources swapped when it is commutative and that
@@ -367,6 +377,10 @@ def VOp.encode : VOp → Option (List Nat)
   | .vpalignr l d a b n => vex 1 3 false (len l) (xreg a) 0x0F (xreg d) (.reg (xreg b)) [n.toNat]
   | .vpblendd l d a b n => vex 1 3 false (len l) (xreg a) 0x02 (xreg d) (.reg (xreg b)) [n.toNat]
   | .vpblendw l d a b n => vex 1 3 false (len l) (xreg a) 0x0E (xreg d) (.reg (xreg b)) [n.toNat]
+  -- "PBLENDVB" (`VEX.66.0F3A.W0 4C /r /is4`, the mask register in the
+  -- immediate's bits 7:4).
+  | .vpblendvb l d a b m =>
+    vex 1 3 false (len l) (xreg a) 0x4C (xreg d) (.reg (xreg b)) [xreg m * 2 ^ 4]
   -- "VPSLLVD/VPSLLVQ" (`VEX.66.0F38.W0`/`W1 47 /r`), "VPSRLVD/VPSRLVQ"
   -- (`VEX.66.0F38.W0`/`W1 45 /r`).
   | .vvar op l d a b =>
@@ -603,6 +617,11 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .lea d m => (legacy [] true [0x8D] (reg d) (.mem m)).map ([·])
   | .inc d => (legacy [] true [0xFF] 0 (.reg (reg d))).map ([·])
   | .dec d => (legacy [] true [0xFF] 1 (.reg (reg d))).map ([·])
+  -- The 32-bit forms, without `REX.W`, and "NEG" (`REX.W F7 /3`).
+  | .lea32 d m => (legacy [] false [0x8D] (reg d) (.mem m)).map ([·])
+  | .inc32 d => (legacy [] false [0xFF] 0 (.reg (reg d))).map ([·])
+  | .dec32 d => (legacy [] false [0xFF] 1 (.reg (reg d))).map ([·])
+  | .neg d => (legacy [] true [0xF7] 3 (.reg (reg d))).map ([·])
   -- "RORX" (`VEX.LZ.F2.0F3A.W0`/`W1 F0 /r ib`), "ANDN" (`VEX.LZ.0F38.W0`/`W1
   -- F2 /r`).
   | .rorx32 d s n => do return [← vex 3 3 false 0 0 0xF0 (reg d) (.reg (reg s)) (← ib n)]
@@ -614,8 +633,29 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .movzx8 d m => (legacy [] false [0x0F, 0xB6] (reg d) (.mem m)).map ([·])
   | .movzx16 d m => (legacy [] false [0x0F, 0xB7] (reg d) (.mem m)).map ([·])
   | .store8 m r =>
-    (legacy [] false [0x88] (reg r) (.mem m) (rex := 4 ≤ reg r && reg r < 8)).map ([·])
+    (legacy [] false [0x88] (reg r) (.mem m) (rex := byteRex r)).map ([·])
   | .store16 m r => (legacy [0x66] false [0x89] (reg r) (.mem m)).map ([·])
+  -- "MOV" (`C6 /0 ib`, a byte store of an immediate; `8A /r`, `66 8B /r`,
+  -- loads of a register's low byte or word), "MOVZX" between registers (`0F B6
+  -- /r`, `0F B7 /r`, `REX.W 0F B7 /r`).
+  | .storeImm8 m v => (legacy [] false [0xC6] 0 (.mem m) [v.toNat]).map ([·])
+  | .movLow8 d m => (legacy [] false [0x8A] (reg d) (.mem m) (rex := byteRex d)).map ([·])
+  | .movLow16 d m => (legacy [0x66] false [0x8B] (reg d) (.mem m)).map ([·])
+  | .movzx8r d r =>
+    (legacy [] false [0x0F, 0xB6] (reg d) (.reg (reg r)) (rex := byteRex r)).map ([·])
+  | .movzx16r d r => (legacy [] false [0x0F, 0xB7] (reg d) (.reg (reg r))).map ([·])
+  | .movzx16rq d r => (legacy [] true [0x0F, 0xB7] (reg d) (.reg (reg r))).map ([·])
+  -- "CMP" (`38 /r`, `39 /r`: the first operand in `r/m`), "SHL" of a byte
+  -- (`D0 /4`, `C0 /4 ib`).
+  | .cmp8 a b =>
+    (legacy [] false [0x38] (reg b) (.reg (reg a)) (rex := byteRex a || byteRex b)).map ([·])
+  | .cmpMem .b m r => (legacy [] false [0x38] (reg r) (.mem m) (rex := byteRex r)).map ([·])
+  | .cmpMem .w m r => (legacy [0x66] false [0x39] (reg r) (.mem m)).map ([·])
+  | .cmpMem .d m r => (legacy [] false [0x39] (reg r) (.mem m)).map ([·])
+  | .cmpMem .q m r => (legacy [] true [0x39] (reg r) (.mem m)).map ([·])
+  | .shl8 d n =>
+    if n == 1 then (legacy [] false [0xD0] 4 (.reg (reg d)) (rex := byteRex d)).map ([·])
+    else do return [← legacy [] false [0xC0] 4 (.reg (reg d)) (← ib n) (rex := byteRex d)]
   -- "SAL/SAR/SHL/SHR" by `CL` (`REX.W D3 /4`, `/7`, `/5`).
   | .shiftCl op d =>
     let digit := match op with | .shl => 4 | .shr => 5 | .sar => 7
@@ -637,6 +677,8 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .movdquLoad d m => (sse 2 1 0x6F (xreg d) (.mem m)).map ([·])
   | .movdquStore m r => (sse 2 1 0x7F (xreg r) (.mem m)).map ([·])
   | .movdquTbl d m .. => (sse 2 1 0x6F (xreg d) (.mem m)).map ([·])
+  -- "MOVDQA" (`66 0F 7F /r`, a store).
+  | .movdqaStore m r => (sse 1 1 0x7F (xreg r) (.mem m)).map ([·])
   | .movqR d r => (sse 1 1 0x7E (xreg r) (.reg (reg d)) (w := true)).map ([·])
   | .xop op => op.encode.map ([·])
   | .vop op => op.encode.map ([·])
@@ -757,6 +799,7 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .callr r => (legacy [] false [0xFF] 2 (.reg (reg r))).map ([·])
   | .callm m => (legacy [] false [0xFF] 2 (.mem m)).map ([·])
   | .imul d r => (legacy [] true [0x0F, 0xAF] (reg d) (.reg (reg r))).map ([·])
+  | .imul32 d r => (legacy [] false [0x0F, 0xAF] (reg d) (.reg (reg r))).map ([·])
   | .imul3 d r v =>
     if fitsI8 v.toInt then (legacy [] true [0x6B] (reg d) (.reg (reg r)) [i8 v.toInt]).map ([·])
     else (legacy [] true [0x69] (reg d) (.reg (reg r)) (le 4 v.toNat)).map ([·])
@@ -764,15 +807,17 @@ def Instr.encode : Instr → Option (List (List Nat))
   -- "POPCNT" (`F3 REX.W 0F B8 /r`).
   | .popcnt d r => (legacy [0xF3] true [0x0F, 0xB8] (reg d) (.reg (reg r))).map ([·])
   | .btr d n => do return [← legacy [] true [0x0F, 0xBA] 6 (.reg (reg d)) (← ib n)]
+  -- "BT" (`0F BA /4 ib`), "BTS" (`0F AB /r`, the destination in `r/m`).
+  | .bt32 r n => do return [← legacy [] false [0x0F, 0xBA] 4 (.reg (reg r)) (← ib n)]
+  | .bts32 d r => (legacy [] false [0x0F, 0xAB] (reg r) (.reg (reg d))).map ([·])
   -- "MULX" (`VEX.LZ.F2.0F38.W1 F6 /r`, `vvvv` the low half), "ADCX" (`66
   -- REX.W 0F 38 F6 /r`), "ADOX" (`F3 REX.W 0F 38 F6 /r`), "CMOVcc" (`REX.W 0F
-  -- 42`, `43`, `44`, `45`, `46`, `47 /r`).
+  -- 4x /r`, and `0F 4x /r`, 32-bit; `x` as in `Enc.cc`).
   | .mulx hi lo s => do return [← vex 3 2 true 0 (reg lo) 0xF6 (reg hi) (← src s)]
   | .adcx d s => do return [← legacy [0x66] true [0x0F, 0x38, 0xF6] (reg d) (← src s)]
   | .adox d s => do return [← legacy [0xF3] true [0x0F, 0x38, 0xF6] (reg d) (← src s)]
-  | .cmov c d s => do
-    let cc := match c with | .b => 2 | .ae => 3 | .e => 4 | .ne => 5 | .be => 6 | .a => 7
-    return [← legacy [] true [0x0F, 0x40 + cc] (reg d) (← src s)]
+  | .cmov c d s => do return [← legacy [] true [0x0F, 0x40 + cc c] (reg d) (← src s)]
+  | .cmov32 c d r => (legacy [] false [0x0F, 0x40 + cc c] (reg d) (.reg (reg r))).map ([·])
   -- "PUSH" (`50+rd`), "POP" (`58+rd`).
   | .push rs => some (rs.map fun r => plusReg false [] 0x50 (reg r))
   | .pop r k => some (List.replicate k (plusReg false [] 0x58 (reg r)))

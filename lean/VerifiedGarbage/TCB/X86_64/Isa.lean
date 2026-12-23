@@ -19,10 +19,13 @@ instructions themselves, the CPU features they require, and `exec`, which
 dispatches to those semantics.
 
 Modelling choices:
-* Only 64-bit and 32-bit operand sizes are modelled, plus byte loads
-  (`movzx`, zero-extending) and byte stores. SDM Vol. 1 §3.4.1.1: "32-bit
-  operands generate a 32-bit result, zero-extended to a 64-bit result in the
-  destination general-purpose register."
+* Most instructions are modelled at 64-bit and 32-bit operand sizes only. SDM
+  Vol. 1 §3.4.1.1: "32-bit operands generate a 32-bit result, zero-extended
+  to a 64-bit result in the destination general-purpose register." At 8 and
+  16 bits there are `movzx`, stores, comparisons (`cmp8`, `cmpMem`), and three
+  instructions that write only a register's low byte or word and keep the
+  rest (`movLow8`, `movLow16`, `shl8`; `setRegLow`). `AH`, `BH`, `CH` and
+  `DH` are not modelled.
 * Only CF, ZF, SF and OF are modelled. Each is an `Option Bool`; `none` means
   "undefined" (as the SDM specifies for some instructions). Evaluating a
   branch on an undefined flag faults, so verified code never depends on one,
@@ -44,7 +47,14 @@ Modelling choices:
   (`SHLD`, opcode `0xa4`, by an immediate), `btr` (`BTR`, opcode `0xba`, by
   an immediate), `lea` (`LEA`, opcode `0x8d`), `inc` and `dec` (`INC` and
   `DEC`, each with opcode `0xff`), the store of an immediate (`MOV`, opcode
-  `0xc7`), SSE2's `pcmpeqd` and its VEX forms `vpcmpeqd` (`PCMPEQD`,
+  `0xc7`) and of a byte (`0xc6`), the loads of a register's low byte and word
+  (`MOV`, `0x8a` and `0x8b`), `movzx` between registers (`MOVZX`, `0xfb6` and
+  `0xfb7`), `cmp` whose first operand is in memory or is a byte register
+  (`CMP`, `0x38` and `0x39`), `neg` (`NEG`, `0xf7`), `bt` by an immediate
+  (`BT`, `0xfba`) and `bts` by a register (`BTS`, `0xfab`), `rol` and `sar`
+  by an immediate (`ROL` and `SAR`, `0xc1` and `0xd1`), `shl` of a byte
+  (`SHL`, `0xc0` and `0xd0`), the store `movdqa` (`MOVDQA`, `0xf7f`),
+  `paddb`, `vpaddb` and `vpblendvb` (`PADDB`, `VPADDB`, `VPBLENDVB`), SSE2's `pcmpeqd` and its VEX forms `vpcmpeqd` (`PCMPEQD`,
   `VPCMPEQD`), and `vmovshdup` (`VMOVSHDUP`). `cmovcc` is not a branch: whether the condition holds
   changes the destination, not which instructions run or for how long, so
   the model's leakage of it is only its memory source's address (`addrs`),
@@ -179,8 +189,8 @@ Modelling choices:
   source of `vpmadd52Load` and `evMadd52Load` (`m256`), the masked
   moves `kLoad`, `kStore`, `kLoad8` and `kStore8` (`m512`), and the quadword
   source of `kBroadcastLoad` (`m64`), which (like
-  every VEX or EVEX memory operand but those of the aligned moves) need no alignment, so
-  no alignment fault needs modelling.
+  every VEX or EVEX memory operand but those of the aligned moves) need no alignment, and
+  the aligned store `movdqaStore`, which faults unless its address is a multiple of 16.
 * MXCSR (SDM Vol. 1 §10.2.3) is modelled as a 32-bit value that only
   `ldmxcsr` and `stmxcsr` access: no other modelled instruction reads or
   writes it (integer instructions raise no SIMD floating-point exceptions).
@@ -234,13 +244,23 @@ inductive Cond
   | a
   /-- `jbe`: CF = 1 or ZF = 1 -/
   | be
+  /-- `jl`: SF ≠ OF -/
+  | l
+  /-- `jge`: SF = OF -/
+  | ge
+  /-- `jle`: ZF = 1 or SF ≠ OF -/
+  | le
+  /-- `jg`: ZF = 0 and SF = OF -/
+  | g
   deriving DecidableEq, Repr
 
 /-- Whether a condition holds (SDM Vol. 2, "Jcc" and "CMOVcc", the
 description of each condition: E, "equal (ZF=1)"; NE, "not equal (ZF=0)";
 B, "below (CF=1)"; AE, "above or equal (CF=0)"; A, "above (CF=0 and ZF=0)"; BE,
-"below or equal (CF=1 or ZF=1)"); `none`, and so a fault, if a flag it reads
-is undefined, for A and BE even where the other flag decides it. -/
+"below or equal (CF=1 or ZF=1)"; L, "less (SF≠ OF)"; GE, "greater or equal
+(SF=OF)"; LE, "less or equal (ZF=1 or SF≠ OF)"; G, "greater (ZF=0 and
+SF=OF)"); `none`, and so a fault, if a flag it reads is undefined, even where
+its other flags decide it. -/
 def eval : Cond → State → Option Bool
   | .e, s => s.zf
   | .ne, s => s.zf.map (!·)
@@ -248,6 +268,10 @@ def eval : Cond → State → Option Bool
   | .ae, s => s.cf.map (!·)
   | .a, s => s.cf.bind fun c => s.zf.map fun z => !c && !z
   | .be, s => s.cf.bind fun c => s.zf.map fun z => c || z
+  | .l, s => s.sf.bind fun n => s.of.map fun o => n != o
+  | .ge, s => s.sf.bind fun n => s.of.map fun o => n == o
+  | .le, s => s.zf.bind fun z => s.sf.bind fun n => s.of.map fun o => z || n != o
+  | .g, s => s.zf.bind fun z => s.sf.bind fun n => s.of.map fun o => !z && n == o
 
 /-- SDM Vol. 2, "CMOVcc—Conditional Move", for 64-bit operands (`REX.W + 0F
 4x /r`, `CMOVcc r64, r/m64`): `temp := SRC; IF condition TRUE THEN DEST :=
@@ -262,6 +286,18 @@ def execCmov (cc : Cond) (dst : Reg) (src : Src) (s : State) : Option State :=
   | .imm _ => none
   | _ => (readSrc s src).bind fun temp => (eval cc s).map fun c =>
     if c then s.setReg dst temp else s
+
+/-- `execCmov` for 32-bit operands (`0F 4x /r`, `CMOVcc r32, r/m32`) with a
+register source: `temp := SRC; IF condition TRUE THEN DEST := temp; ELSE IF
+(OperandSize = 32 and IA-32e mode active) THEN DEST[63:32] := 0; FI;`, so
+that bits 63:32 of the destination are zeroed whether or not the condition
+holds. -/
+def execCmov32 (cc : Cond) (dst src : Reg) (s : State) : Option State :=
+  (eval cc s).map fun c => s.setReg32 dst ((if c then s.gpr src else s.gpr dst).setWidth 32)
+
+/-- The size of the operands of `cmpMem`: 8, 16, 32 or 64 bits. -/
+inductive OpSize | b | w | d | q
+  deriving DecidableEq, Repr
 
 inductive Instr
   /-- `mov dst, src` (64-bit) -/
@@ -306,6 +342,33 @@ inductive Instr
   | store8 (dst : MemOp) (src : Reg)
   /-- `mov WORD PTR [dst], r16`: the low 16 bits of `src`. -/
   | store16 (dst : MemOp) (src : Reg)
+  /-- `mov BYTE PTR [dst], imm8` (`C6 /0 ib`) -/
+  | storeImm8 (dst : MemOp) (imm : BitVec 8)
+  /-- `mov r8, BYTE PTR [src]` (`8A /r`): the byte, into the low byte of
+  `dst`, whose other bits are unchanged. -/
+  | movLow8 (dst : Reg) (src : MemOp)
+  /-- `mov r16, WORD PTR [src]` (`66 8B /r`): the word, into the low 16 bits
+  of `dst`, whose other bits are unchanged. -/
+  | movLow16 (dst : Reg) (src : MemOp)
+  /-- `movzx r32, r8` (`0F B6 /r`): the low byte of `src`, zero-extended into
+  the 64-bit register. -/
+  | movzx8r (dst src : Reg)
+  /-- `movzx r32, r16` (`0F B7 /r`): the low 16 bits of `src`, zero-extended
+  into the 64-bit register. -/
+  | movzx16r (dst src : Reg)
+  /-- `movzx r64, r16` (`REX.W 0F B7 /r`): what `movzx16r` does, in its
+  64-bit form. -/
+  | movzx16rq (dst src : Reg)
+  /-- `cmp r8, r8` (`38 /r`): the flags of `a - b`, of the registers' low
+  bytes. -/
+  | cmp8 (a b : Reg)
+  /-- `cmp [m], r` (`38 /r`, `66 39 /r`, `39 /r`, `REX.W 39 /r`): the flags of
+  the 1, 2, 4 or 8 bytes at `m` minus the low bits of `r`. -/
+  | cmpMem (size : OpSize) (m : MemOp) (r : Reg)
+  /-- `shl r8, count` (`C0 /4 ib`, `D0 /4`) of the low byte of `dst`, whose
+  other bits are unchanged. Only counts `1 ≤ count ≤ 7` are modelled; any
+  other count faults. -/
+  | shl8 (dst : Reg) (count : Nat)
   /-- `bswap r64` -/
   | bswap (dst : Reg)
   /-- `op r64, count` (64-bit) with an immediate count. Only counts `1 ≤ count ≤ 63`
@@ -333,6 +396,15 @@ inductive Instr
   /-- `dec r64` (`REX.W FF /1`) with a register operand: `dst := dst - 1`, CF
   unchanged. -/
   | dec (dst : Reg)
+  /-- `lea r32, [src]` (`8D /r`): the low 32 bits of the effective address of
+  `src`, which is not accessed, zero-extended into the 64-bit register. -/
+  | lea32 (dst : Reg) (src : MemOp)
+  /-- `inc r32` (`FF /0`): as `inc`, on 32 bits. -/
+  | inc32 (dst : Reg)
+  /-- `dec r32` (`FF /1`): as `dec`, on 32 bits. -/
+  | dec32 (dst : Reg)
+  /-- `neg r64` (`REX.W F7 /3`) with a register operand: `dst := 0 - dst`. -/
+  | neg (dst : Reg)
   /-- `op r64, QWORD PTR [m]` (REX.W + 03 /r, 2B /r, 23 /r, 0B /r, 33 /r,
   3B /r, 85 /r, 13 /r, 1B /r: the memory forms of `alu`), whose base register
   holds the address of the `static` `name`, whose words are `words`: the
@@ -342,6 +414,9 @@ inductive Instr
   | movdquLoad (dst : XReg) (src : MemOp)
   /-- `movdqu XMMWORD PTR [dst], xmm` (`F3 0F 7F /r`) -/
   | movdquStore (dst : MemOp) (src : XReg)
+  /-- `movdqa XMMWORD PTR [dst], xmm` (`66 0F 7F /r`): faults unless the
+  address is a multiple of 16. -/
+  | movdqaStore (dst : MemOp) (src : XReg)
   /-- `movdqu xmm, XMMWORD PTR [m]` (`F3 0F 6F /r`), whose base register
   holds the address of the `static` `name`, whose words are `words`: the
   emitter writes that static from this instruction (`TCB/Rust.lean`), as for
@@ -525,6 +600,9 @@ inductive Instr
   /-- `imul r64, r64` (`REX.W 0F AF /r`): the low 64 bits of the product
   `dst := dst * src`, the same for signed and unsigned operands. -/
   | imul (dst src : Reg)
+  /-- `imul r32, r32` (`0F AF /r`): the low 32 bits of the product, zero-extended
+  into the 64-bit register. -/
+  | imul32 (dst src : Reg)
   /-- `imul r64, r64, imm32` (`REX.W 69 /r id`) with a register source: the
   low 64 bits of the product `dst := src * imm`, the immediate sign-extended
   to 64 bits, the same for signed and unsigned operands. -/
@@ -536,6 +614,12 @@ inductive Instr
   /-- `btr r64, imm8` (`REX.W 0F BA /6 ib`) with a register operand: CF :=
   bit `n` of `dst`, which is then cleared. -/
   | btr (dst : Reg) (n : Nat)
+  /-- `bt r32, imm8` (`0F BA /4 ib`) with a register operand: CF := bit `n`
+  of `src`. Only `n < 32` is modelled; any other faults. -/
+  | bt32 (src : Reg) (n : Nat)
+  /-- `bts r32, r32` (`0F AB /r`) with a register destination: CF := bit `src
+  mod 32` of `dst`, which is then set; the result is zero-extended. -/
+  | bts32 (dst src : Reg)
   /-- `popcnt r64, r64` (`F3 REX.W 0F B8 /r`) with a register source: the
   number of bits of `src` that are 1. It leaks `src` (`addrs`), so code that
   gives it secret data is not `ConstantTime`. -/
@@ -550,11 +634,14 @@ inductive Instr
   /-- `adox r64, src` (`F3 REX.w 0F 38 F6 /r`, ADX): `OF:dst := dst + src +
   OF`, the other flags unchanged. `src` is a register or memory. -/
   | adox (dst : Reg) (src : Src)
-  /-- `cmovcc r64, src` (`REX.W + 0F 4x /r`: `0F 42` CMOVB, `0F 43` CMOVAE,
-  `0F 44` CMOVE, `0F 45` CMOVNE): `dst := src` if the condition `cc`
+  /-- `cmovcc r64, src` (`REX.W + 0F 4x /r`): `dst := src` if the condition `cc`
   holds, the flags unchanged. `src` is a register or memory, read whether or
   not the condition holds. -/
   | cmov (cc : Cond) (dst : Reg) (src : Src)
+  /-- `cmovcc r32, r32` (`0F 4x /r`): the low 32 bits of `src` if `cc`
+  holds, else those of `dst`, zero-extended either way; the flags are
+  unchanged. -/
+  | cmov32 (cc : Cond) (dst src : Reg)
   /-- `call r64` (`FF /2` with a register operand): the near, absolute
   indirect call of the function at the address in `r` (see `icall`). It
   only occurs as the instruction of an indirect call (`Code.icall`): as a
@@ -608,23 +695,23 @@ and AESKEYGENASSIST (`66 0F 38 DC /r`, `66 0F 38 DD /r`, `66 0F 38 DE /r`,
 `66 0F 38 DF /r`, `66 0F 38 DB /r`, `66 0F 3A DF /r ib`); PCLMULQDQ for
 PCLMULQDQ (`66 0F 3A 44 /r ib`); SSE2 for MOVQ xmm, r64 (`66 REX.W 0F 6E /r`),
 PAND, PANDN, PADDQ, PMULUDQ, PSLLQ, PSRLQ, PSLLDQ, PSRLDQ and PCMPEQD
-(`66 0F 76 /r`), PMADDWD (`66 0F F5 /r`), PCMPGTW (`66 0F 65 /r`) and PACKSSWB
+(`66 0F 76 /r`), PADDB (`66 0F FC /r`), MOVDQA (`66 0F 7F /r`), PMADDWD (`66 0F F5 /r`), PCMPGTW (`66 0F 65 /r`) and PACKSSWB
 (`66 0F 63 /r`); AVX for the
 VEX.128 forms of the lane-wise instructions (e.g. `VEX.128.66.0F.WIG FE /r`
 VPADDD, `VEX.128.66.0F.WIG 76 /r` VPCMPEQD, `VEX.128.66.0F.WIG 63 /r`
 VPACKSSWB, `VEX.128.66.0F38.WIG 28 /r` VPMULDQ, `VEX.128.66.0F38.WIG 3B /r`
 VPMINUD) and of VPBLENDW
-(`VEX.128.66.0F3A.WIG 0E /r ib`), for VMOVDQA, VMOVDQU (both
+(`VEX.128.66.0F3A.WIG 0E /r ib`) and VPBLENDVB (`VEX.128.66.0F3A.W0 4C /r /is4`), for VMOVDQA, VMOVDQU (both
 lengths), VMOVQ and VZEROUPPER; AVX2 for their VEX.256 forms (e.g.
 `VEX.256.66.0F.WIG FE /r` VPADDD, `VEX.256.66.0F.WIG 76 /r` VPCMPEQD,
 `VEX.256.66.0F.WIG 63 /r` VPACKSSWB, `VEX.256.66.0F38.WIG 28 /r` VPMULDQ,
 `VEX.256.66.0F38.WIG 3B /r` VPMINUD,
-`VEX.256.66.0F3A.WIG 0E /r ib` VPBLENDW) and for VPBLENDD, VPSLLVD/Q, VPSRLVD/Q, VPBROADCASTD/Q, VPERMQ, VPERM2I128,
+`VEX.256.66.0F3A.WIG 0E /r ib` VPBLENDW, `VEX.256.66.0F3A.W0 4C /r /is4` VPBLENDVB) and for VPBLENDD, VPSLLVD/Q, VPSRLVD/Q, VPBROADCASTD/Q, VPERMQ, VPERM2I128,
 VINSERTI128, VEXTRACTI128 and VBROADCASTI128 at any length; AVX for VPMOVMSKB reg, xmm1
 (`VEX.128.66.0F.WIG D7 /r`) and AVX2 for VPMOVMSKB reg, ymm1
 (`VEX.256.66.0F.WIG D7 /r`) and VPERMD (`VEX.256.66.0F38.W0 36 /r`). LDMXCSR and STMXCSR (SSE,
 `NP 0F AE /2`, `NP 0F AE /3`) and LFENCE (SSE2, `NP 0F AE E8`) are in the
-baseline, and so is CMOVcc (`REX.W + 0F 4x /r`), whose "CPUID Feature Flag"
+baseline, and so is CMOVcc (`REX.W + 0F 4x /r`, `0F 4x /r`), whose "CPUID Feature Flag"
 CMOV (CPUID.01H:EDX.CMOV[bit 15]) is part of x86-64-v1; SHL (`C1 /4 ib`,
 `REX.W + C1 /4 ib`, and by 1 `D1 /4`, `REX.W + D1 /4`) needs none. BMI2 for
 RORX (`VEX.LZ.F2.0F3A.W0 F0 /r ib`, `VEX.LZ.F2.0F3A.W1 F0 /r ib`) and for
@@ -736,9 +823,9 @@ def Instr.requires : Instr → List String
   | .vop (.vpalignr .l128 ..) | .vop (.vpblendw .l128 ..) | .vop (.vmovdqa ..) | .vop (.vmovq ..) | .vop .vzeroupper | .vmovqLoad ..
   | .vmovdquLoad .. | .vmovdquStore .. | .vmovdquTbl .. => ["avx"]
   | .vop (.vpblendd ..) | .vop (.vvar ..) | .vop (.vpbroadcastd ..) | .vop (.vpbroadcastq ..)
-  | .vop (.vpermq ..) | .vop (.vpermd ..) | .vop (.vperm2i128 ..) | .vop (.vinserti128 ..) | .vop (.vextracti128 ..)
+  | .vop (.vpblendvb .l256 ..) | .vop (.vpermq ..) | .vop (.vpermd ..) | .vop (.vperm2i128 ..) | .vop (.vinserti128 ..) | .vop (.vextracti128 ..)
   | .vbroadcasti128 .. | .vpbroadcastqLoad .. | .vpmovmskb .l256 .. => ["avx2"]
-  | .vpmovmskb .l128 .. => ["avx"]
+  | .vpmovmskb .l128 .. | .vop (.vpblendvb .l128 ..) => ["avx"]
   | .rorx32 .. | .rorx .. | .mulx .. | .shiftx .. => ["bmi2"]
   | .adcx .. | .adox .. => ["adx"]
   | .andn32 .. | .andn .. => ["bmi1"]
@@ -848,6 +935,27 @@ def exec : Instr → State → Option State
   -- §3.4.1.1), the destination the 2 bytes at the address, little-endian
   -- (SDM Vol. 1 §1.3.1); no alignment is required and no flags are affected.
   | .store16 m r, s => s.store16 (s.ea m) ((s.gpr r).setWidth 16)
+  -- SDM Vol. 2, "MOV—Move": `DEST := SRC`, of `MOV r/m8, imm8` (`C6 /0 ib`)
+  -- with a memory operand, and of `MOV r8, r/m8` (`8A /r`) and `MOV r16,
+  -- r/m16` (`66 8B /r`) with a memory source, which leave the other bits of
+  -- the destination unchanged (`setRegLow`). No alignment is required and no
+  -- flags are affected.
+  | .storeImm8 m v, s => s.store8 (s.ea m) v
+  | .movLow8 d m, s => (s.load8 (s.ea m)).map fun v => setRegLow s d v
+  | .movLow16 d m, s => (s.load16 (s.ea m)).map fun v => setRegLow s d v
+  -- "MOVZX" with a register source, `MOVZX r32, r/m8`, `MOVZX r32, r/m16`
+  -- and `MOVZX r64, r/m16`: `DEST := ZeroExtend(SRC)`; no flags are affected.
+  | .movzx8r d r, s => some (s.setReg d (((s.gpr r).setWidth 8).setWidth 64))
+  | .movzx16r d r, s | .movzx16rq d r, s => some (s.setReg d (((s.gpr r).setWidth 16).setWidth 64))
+  -- "CMP" (see `cmpFlags`), `CMP r/m8, r8` (`38 /r`), `CMP r/m16, r16`, `CMP
+  -- r/m32, r32` and `CMP r/m64, r64` (`39 /r`): `SRC1` is the operand in
+  -- `r/m`. No alignment is required.
+  | .cmp8 a b, s => some (cmpFlags s ((s.gpr a).setWidth 8) ((s.gpr b).setWidth 8))
+  | .cmpMem .b m r, s => (s.load8 (s.ea m)).map fun a => cmpFlags s a ((s.gpr r).setWidth 8)
+  | .cmpMem .w m r, s => (s.load16 (s.ea m)).map fun a => cmpFlags s a ((s.gpr r).setWidth 16)
+  | .cmpMem .d m r, s => (s.load32 (s.ea m)).map fun a => cmpFlags s a ((s.gpr r).setWidth 32)
+  | .cmpMem .q m r, s => (s.load64 (s.ea m)).map fun a => cmpFlags s a (s.gpr r)
+  | .shl8 d n, s => execShl8 d n s
   | .bswap d, s => some (s.setReg d (bswap64 (s.gpr d)))
   | .shift op d n, s => execShift op d n s
   | .shiftCl op d, s => some (execShiftCl op d s)
@@ -874,6 +982,13 @@ def exec : Instr → State → Option State
   | .lea d m, s => some (s.setReg d (s.ea m))
   | .inc d, s => some (execInc d s)
   | .dec d, s => some (execDec d s)
+  -- `LEA r32, m` (`8D /r`), of a 32-bit operand and a 64-bit address: `temp :=
+  -- EffectiveAddress(SRC); (* 64-bit address *) DEST := temp[0:31];`,
+  -- zero-extended to 64 bits (SDM Vol. 1 §3.4.1.1). As `lea` otherwise.
+  | .lea32 d m, s => some (s.setReg32 d ((s.ea m).setWidth 32))
+  | .inc32 d, s => some (execInc32 d s)
+  | .dec32 d, s => some (execDec32 d s)
+  | .neg d, s => some (execNeg d s)
   -- `aluTbl`: as `alu op d (.mem m)` (SDM Vol. 2, ADD, SUB, AND, OR, XOR,
   -- CMP, TEST, ADC, SBB, the `r64, r/m64` forms; `execAlu`), its source the
   -- 8 bytes at `m`, little-endian: when `m`'s base register holds the
@@ -892,6 +1007,12 @@ def exec : Instr → State → Option State
   -- and no flags are affected.
   | .movdquLoad d m, s => (s.load128 (s.ea m)).map fun v => s.setXmm d v
   | .movdquStore m r, s => s.store128 (s.ea m) (s.xmm r)
+  -- SDM Vol. 2, "MOVDQA,VMOVDQA32/64", `MOVDQA xmm2/m128, xmm1` (`66 0F 7F
+  -- /r`) with a memory destination: `DEST[127:0] := SRC[127:0]`; "the
+  -- operand must be aligned on a 16-byte boundary or a general-protection
+  -- exception (#GP) will be generated". No flags are affected.
+  | .movdqaStore m r, s =>
+    if (s.ea m).toNat % 16 = 0 then s.store128 (s.ea m) (s.xmm r) else none
   -- `movdquTbl`: SDM Vol. 2, "MOVDQU": `DEST[127:0] := SRC[127:0]`, as
   -- `movdquLoad d m` (SSE2, F3 0F 6F /r; no alignment is required and no
   -- flags are affected), its source the 16 bytes at `m`,
@@ -1161,14 +1282,18 @@ def exec : Instr → State → Option State
   | .lfence, s => some s
   | .mul r, s => some (execMul r s)
   | .imul d r, s => some (execImul d r s)
+  | .imul32 d r, s => some (execImul32 d r s)
   | .imul3 d r v, s => some (execImul3 d r v s)
   | .shld d r n, s => execShld d r n s
   | .btr d n, s => execBtr d n s
+  | .bt32 r n, s => execBt32 r n s
+  | .bts32 d r, s => some (execBts32 d r s)
   | .popcnt d r, s => some (execPopcnt d r s)
   | .mulx hi lo src, s => execMulx hi lo src s
   | .adcx d src, s => execAdcx d src s
   | .adox d src, s => execAdox d src s
   | .cmov cc d src, s => execCmov cc d src s
+  | .cmov32 cc d r, s => execCmov32 cc d r s
   -- Only the push and pop of a frame (`push`, `pop`), and the instruction
   -- of an indirect call (`icall`).
   | .push _, _ | .pop .., _ | .subRsp _, _ | .addRsp _, _ | .allocDyn .., _ | .freeDyn, _
@@ -1192,6 +1317,8 @@ def addrs : Instr → State → List Addr
   | .movzx16 _ m, s => [s.ea m]
   | .store8 m _, s => [s.ea m]
   | .store16 m _, s => [s.ea m]
+  | .storeImm8 m _, s | .movLow8 _ m, s | .movLow16 _ m, s | .cmpMem _ m _, s => [s.ea m]
+  | .movzx8r .., _ | .movzx16r .., _ | .movzx16rq .., _ | .cmp8 .., _ | .shl8 .., _ => []
   | .bswap _, _ => []
   | .shift .., _ => []
   | .shiftCl .., _ => []
@@ -1199,6 +1326,7 @@ def addrs : Instr → State → List Addr
   | .movImm64 .., _ => []
   | .leaSym .., _ => []
   | .lea .., _ | .inc _, _ | .dec _, _ => []
+  | .lea32 .., _ | .inc32 _, _ | .dec32 _, _ | .neg _, _ => []
   -- The offset in the table: the static's address does not depend on the
   -- data (see the module docs).
   | .aluTbl _ _ m .., s => [s.ea m - s.gpr m.base]
@@ -1206,7 +1334,7 @@ def addrs : Instr → State → List Addr
   | .vmovdqu32Tbl _ m .., s => [s.ea m - s.gpr m.base]
   | .movdquTbl _ m .., s => [s.ea m - s.gpr m.base]
   | .movdquLoad _ m, s => [s.ea m]
-  | .movdquStore m _, s => [s.ea m]
+  | .movdquStore m _, s | .movdqaStore m _, s => [s.ea m]
   | .movqR .., _ => []
   | .xop _, _ => []
   | .vop _, _ => []
@@ -1256,7 +1384,8 @@ def addrs : Instr → State → List Addr
   | .ldmxcsr m, s => [s.ea m]
   | .lfence, _ => []
   | .mul _, _ => []
-  | .imul .., _ | .imul3 .., _ | .shld .., _ | .btr .., _ => []
+  | .imul .., _ | .imul32 .., _ | .imul3 .., _ | .shld .., _ | .btr .., _ | .bt32 .., _ | .bts32 .., _
+  | .cmov32 .., _ => []
   | .mulx _ _ src, s => srcAddrs s src
   | .adcx _ src, s => srcAddrs s src
   | .adox _ src, s => srcAddrs s src
@@ -1457,13 +1586,16 @@ def pop : Instr → State → State → Option State
 
 /-- The general-purpose register an instruction writes, if it writes exactly
 one (the pop of a frame also moves `rsp`, as the push does): `mul` writes
-two, `rax` and `rdx`, and stores and SSE instructions none. -/
+two, `rax` and `rdx`, and stores, SSE instructions, `cmp8`, `cmpMem` and
+`bt32` none. -/
 def Instr.dst : Instr → Option Reg
   | .mov d _ | .alu _ d _ | .mov32 d _ | .alu32 _ d _ | .shift32 _ d _ | .bswap32 d
   | .rorx32 d .. | .andn32 d .. | .rorx d .. | .andn d .. | .movzx8 d _ | .movzx16 d _ | .bswap d | .shift _ d _
   | .shiftCl _ d | .shiftx _ d .. | .movImm64 d _ | .leaSym d _ | .lea d _ | .inc d | .dec d | .aluTbl _ d .. | .adcx d _ | .adox d _
   | .cmov _ d _ | .pop d _ | .vpmovmskb _ d _ | .movqR d _ | .imul d _
-  | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .kmovwR d _ =>
+  | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .kmovwR d _
+  | .movLow8 d _ | .movLow16 d _ | .movzx8r d _ | .movzx16r d _ | .movzx16rq d _ | .shl8 d _ | .lea32 d _
+  | .inc32 d | .dec32 d | .neg d | .imul32 d _ | .bts32 d _ | .cmov32 _ d _ =>
     some d
   | .store .. | .storeImm .. | .store32 .. | .store8 .. | .store16 .. | .movdquLoad .. | .movdquStore .. | .movdquTbl .. | .xop _
   | .vop _ | .vmovdquLoad .. | .vmovdquStore .. | .vmovdquTbl .. | .vbroadcasti128 .. | .vbinLoad .. | .zop _
@@ -1473,7 +1605,8 @@ def Instr.dst : Instr → Option Reg
   | .vpbroadcastdZ .. | .zbcstd .. | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 ..
   | .e5op _ | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. | .e5Broadcast .. | .evMaskAddQ ..
   | .vpcompressw .. | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .subRsp _ | .addRsp _
-  | .allocDyn .. | .freeDyn | .callr _ | .callm _ | .kmovwK .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad .. => none
+  | .allocDyn .. | .freeDyn | .callr _ | .callm _ | .kmovwK .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad ..
+  | .storeImm8 .. | .movdqaStore .. | .cmp8 .. | .cmpMem .. | .bt32 .. => none
 
 /-- The address an indirect call instruction calls: SDM Vol. 2, "CALL—Call
 Procedure", `FF /2`, "CALL r/m64": "Call near, absolute indirect, address

@@ -102,7 +102,7 @@ def step (e : Env α) : Instr → Option (Env α)
   | .shift op d n =>
     if d = c.base ∨ d = c.ext ∨ ¬(1 ≤ n ∧ n ≤ 63) then none else
     match e.reg d with
-    | some a => (match op with | .ror => D.ror n a | .shr => D.shr n a | .shl => none).map (e.setReg d)
+    | some a => (match op with | .ror => D.ror n a | .shr => D.shr n a | .shl | .rol | .sar => none).map (e.setReg d)
     | none => none
   | .movImm64 d v => if d = c.base ∨ d = c.ext then none else (D.const v).map (e.setReg d)
   | _ => none
@@ -159,7 +159,7 @@ noncomputable def binopK (op : AluOp) : Option (α → α → Option α) :=
   AluOp.rec none none none none (some D.and) (some D.or) (some D.xor) none none op
 
 noncomputable def shiftK (op : ShiftOp) (n : Nat) : α → Option α :=
-  ShiftOp.rec (D.ror n) (D.shr n) (fun _ => none) op
+  ShiftOp.rec (D.ror n) (D.shr n) (fun _ => none) (fun _ => none) (fun _ => none) op
 
 /-- `d := f src`. -/
 noncomputable def movK (d : Reg) (src : Src) : Op Reg α α :=
@@ -596,7 +596,7 @@ theorem step_ok (hD : D.Sound R) {e e' : Env α} {s : State} (hok : Ok c s)
             (s.setFlags _ _ _ _) ⟨rfl, rfl, rfl, rfl⟩) fun r h => by simp [reduceInstrDst, h]
         · exact Post.writes (post_setReg hok hrel (hD.shr hRa hr) hdb hde
             (s.setFlags _ _ _ _) ⟨rfl, rfl, rfl, rfl⟩) fun r h => by simp [reduceInstrDst, h]
-        · cases hr
+        all_goals cases hr
       · cases h
   | movImm64 d v =>
     simp only [step] at h

@@ -69,12 +69,13 @@ theorem exec_mem_pres (i : Instr) (s : State) (h : writesMem i = false) :
       first | exact Pres.none' | (apply Pres.map'; intro _; rw [Taint.setVz_eq])
   case vmovdquLoad len _ _ | vbinLoad _ len _ _ _ => cases len <;> simp only [reduceExec] <;> uk_go
   case vmovdquStore len _ _ => cases len <;> cases h
+  case cmpMem size _ _ => cases size <;> simp only [reduceExec] <;> uk_go
   case evLoad d _ | evMadd52Load _ d _ _ | evBroadcastLoad d _ =>
     simp only [reduceExec]; apply Pres.map'; intro _; rw [Taint.setVy_eq]
   case e5InsertLoad d _ _ _ | e5Load d _ | e5Broadcast d _ =>
     simp only [reduceExec]; apply Pres.map'; intro _; rw [Taint.setVz_eq]
   all_goals simp only [reduceExec, execAlu, execAluW, execAlu32, execShift32, execShift, execRorx32,
-      execRorx, execShld, execBtr, execMulx, execAdcx, execAdox, execCmov]
+      execRorx, execShld, execBtr, execMulx, execAdcx, execAdox, execCmov, execCmov32, execBt32, execShl8]
   all_goals uk_go
 
 theorem exec_mem {i : Instr} {s s' : State} (h : writesMem i = false) (e : exec i s = some s') :
@@ -98,6 +99,12 @@ theorem exec_store {i : Instr} {m : MemOp} {w : Nat} (hi : storeW i = some (m, w
        cases e
        exact writeW_out (by omega_using [hy]))
     | skip
+  case movdqaStore =>
+    obtain ⟨rfl, rfl⟩ := hi
+    simp only [reduceExec, State.store128] at e
+    split at e <;> [skip; cases e]
+    split at e <;> cases e
+    exact writeW_out (by omega_using [hy])
   case vmovdquStore len _ _ =>
     cases len <;> simp only [Option.some.injEq, Prod.mk.injEq] at hi <;> obtain ⟨rfl, rfl⟩ := hi <;>
       simp only [reduceExec, State.store128, State.store256] at e <;> split at e <;> cases e <;>
@@ -954,6 +961,14 @@ theorem pub_store_mem {τ : FT} {i : Instr} {m : MemOp} {w : Nat} {s₁ s₂ s�
     simp only [storeW, Option.some.injEq, Prod.mk.injEq] at hsw; obtain ⟨rfl, rfl⟩ := hsw
     have hea : s₁.ea m' = s₂.ea m' := by simpa only [addrs, List.cons.injEq, and_true] using had
     simp only [reduceExec, State.store64] at e₁ e₂
+    split at e₁ <;> [skip; cases e₁]; split at e₂ <;> [skip; cases e₂]
+    cases e₁; cases e₂
+    show (s₁.mem.writeW _ _) X = (s₂.mem.writeW _ _) X
+    rw [← hea]; exact writeW_same _ hX
+  case storeImm8 m' v =>
+    simp only [storeW, Option.some.injEq, Prod.mk.injEq] at hsw; obtain ⟨rfl, rfl⟩ := hsw
+    have hea : s₁.ea m' = s₂.ea m' := by simpa only [addrs, List.cons.injEq, and_true] using had
+    simp only [reduceExec, State.store8] at e₁ e₂
     split at e₁ <;> [skip; cases e₁]; split at e₂ <;> [skip; cases e₂]
     cases e₁; cases e₂
     show (s₁.mem.writeW _ _) X = (s₂.mem.writeW _ _) X
@@ -2639,7 +2654,7 @@ theorem stepFn_eq (i : Instr) (τ : FT) : (stepFn i).run τ = step τ i := by
   · cases hpl : isPlain i
     · simp only [Bool.cond_false]
       cases i
-      case store m r | storeImm m _ | store32 m r | store8 m r | store16 m r =>
+      case store m r | storeImm m _ | storeImm8 m _ | store32 m r | store8 m r | store16 m r =>
         cases hx : m.index
         · simp only [hx, Option.isNone_none, Bool.cond_true]
           refine fastStore_eq hsp (fun τ => baseStep_store ?_ (fun _ => rfl) rfl) (fun _ => rfl) rfl (fun _ => rfl)
@@ -2679,7 +2694,7 @@ theorem stepFn_eq (i : Instr) (τ : FT) : (stepFn i).run τ = step τ i := by
                (fun _ => rfl) (fun τ => ?_) rfl (pbStore_eq rfl hx fun _ => rfl) τ
              · simp only [special]
              · rw [← mbStore_eq hx]; unfold mbAfter mbStoreM; simp only [storeW]; rfl)
-      case vmovdqu32Store m x | evStore m x | e5ExtractStore m x k | e5Store m x | stmxcsr m =>
+      case movdqaStore m x | vmovdqu32Store m x | evStore m x | e5ExtractStore m x k | e5Store m x | stmxcsr m =>
         cases hx : m.index
         · simp only [hx, Option.isNone_none, Bool.cond_true]
           refine fastStore_eq hsp (fun τ => baseStep_store (p := false) ?_ (fun _ => rfl) rfl) (fun _ => rfl) rfl

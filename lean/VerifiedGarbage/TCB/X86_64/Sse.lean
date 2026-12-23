@@ -24,7 +24,7 @@ inductive XBinOp
   | pmaddwd | pmulhrsw | pcmpgtw | packsswb
   | aesenc | aesenclast | aesdec | aesdeclast | aesimc
   | pcmpeqd
-  | pmuldq | pmulld | pminud
+  | pmuldq | pmulld | pminud | paddb
   deriving DecidableEq, Repr
 
 /-- SSE2 shifts by an immediate count: of each word (`psllw`, `psrlw`,
@@ -267,6 +267,13 @@ of the destination). -/
 def blendWords (a b : BitVec 128) (imm : BitVec 8) : BitVec 128 :=
   ofWords fun i => if imm.getLsbD i then word b i else word a i
 
+/-- SDM Vol. 2, "PBLENDVB—Variable Blend Packed Bytes" (VEX.128 and VEX.256
+encoded VPBLENDVB, on one lane): `MASK := SRC3; IF (MASK[7] = 1) THEN
+DEST[7:0] := SRC2[7:0]; ELSE DEST[7:0] := SRC1[7:0];`, and likewise for each
+other byte `i`, with `MASK[8i+7]`. -/
+def blendvBytes (a b mask : BitVec 128) : BitVec 128 :=
+  ofBytes fun i => if (byte mask i).msb then byte b i else byte a i
+
 /-- The result of `op dst, src`, given the old values `a` of `dst` and `b` of
 `src`. SDM Vol. 2 (128-bit legacy SSE forms, which leave the destination's
 bits above 127 unmodified; no flags are affected):
@@ -367,6 +374,8 @@ bits above 127 unmodified; no flags are affected):
 * PMINUD (SSE4_1; "PMINUD/PMINUQ"): `IF DEST[31:0] < SRC[31:0] THEN
   DEST[31:0] := DEST[31:0]; ELSE DEST[31:0] := SRC[31:0]; FI;`, and
   likewise for doublewords 1–3 (an unsigned comparison).
+* PADDB ("PADDB/PADDW/PADDD/PADDQ"): `DEST[7:0] := DEST[7:0] + SRC[7:0]`, and
+  likewise for bytes 1–15 (wrapping; no carry between bytes).
 
 (`SRC1` is the destination, `SRC2` the source.) -/
 def XBinOp.eval : XBinOp → BitVec 128 → BitVec 128 → BitVec 128
@@ -438,6 +447,7 @@ def XBinOp.eval : XBinOp → BitVec 128 → BitVec 128 → BitVec 128
   | .pminud, a, b =>
     let min (i : Nat) : BitVec 32 := if (dword a i).ult (dword b i) then dword a i else dword b i
     ofDwords (min 0) (min 1) (min 2) (min 3)
+  | .paddb, a, b => ofBytes fun i => byte a i + byte b i
 
 /-- SDM Vol. 2, the forms with an immediate count (no flags are affected):
 

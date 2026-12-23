@@ -77,8 +77,10 @@ theorem exec_pres (i : Instr) (s : State) (hi : i.vecLevel ≤ 1) :
   case xop op => simp only [reduceExec]; rw [Taint.XOp.exec_eq]; exact Pres.some' k0
   case vmovdquLoad len _ _ | vmovdquStore len _ _ | vbinLoad _ len _ _ _ =>
     cases len <;> simp only [reduceExec, State.store128, State.store256] <;> pres_go
+  case cmpMem size _ _ => cases size <;> simp only [reduceExec] <;> pres_go
   all_goals simp only [reduceExec, execAlu, execAluW, execAlu32, execShift32, execShift, execRorx32,
-      execRorx, execShld, execBtr, execMulx, execAdcx, execAdox, execCmov, State.store64,
+      execRorx, execShld, execBtr, execMulx, execAdcx, execAdox, execCmov, execCmov32,
+      execBt32, execShl8, State.store64,
       State.store32, State.store8, State.store16, State.store128, State.store256, State.store512,
       State.storeMasked512, State.storeMasked512B]
   all_goals pres_go
@@ -292,8 +294,10 @@ theorem exec_presK (i : Instr) (s : State) (hi : writesK i = false) :
   case e5op op => simp only [reduceExec]; rw [Taint.E5Op.exec_eq]; exact Pres.some' rfl
   case vmovdquLoad len _ _ | vmovdquStore len _ _ | vbinLoad _ len _ _ _ =>
     cases len <;> simp only [reduceExec, State.store128, State.store256] <;> kr_go
+  case cmpMem size _ _ => cases size <;> simp only [reduceExec] <;> kr_go
   all_goals try simp only [reduceExec, execAlu, execAluW, execAlu32, execShift32, execShift, execRorx32,
-      execRorx, execShld, execBtr, execMulx, execAdcx, execAdox, execCmov, State.store64,
+      execRorx, execShld, execBtr, execMulx, execAdcx, execAdox, execCmov, execCmov32,
+      execBt32, execShl8, State.store64,
       State.store32, State.store8, State.store16, State.store128, State.store256, State.store512]
   all_goals first
     | kr_go

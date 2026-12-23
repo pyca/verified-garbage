@@ -60,7 +60,8 @@ theorem exec_withMx {i : Instr} (hi : touchesMxcsr i = false) (s : State) (m : B
     | (simp only [reduceExec, State.store64, State.store32, State.store16, State.store8, State.store128,
         State.store256, State.store512, State.storeMasked512, State.storeMasked512B, apply_ite (Option.map _),
         Option.map_some, Option.map_none]; rfl)
-    | (simp only [reduceExec, execShift32, execShift, execRorx32, execRorx, execShld, execBtr, execMulx,
+    | (simp only [reduceExec, execShift32, execShift, execRorx32, execRorx, execShld, execBtr, execShl8,
+        execBt32, execMulx,
         execAdcx, execAdox, apply_ite (Option.map _), Option.map_some, Option.map_none, Option.map_map,
         Function.comp_def]; rfl)
     | skip
@@ -97,6 +98,9 @@ theorem exec_withMx {i : Instr} (hi : touchesMxcsr i = false) (s : State) (m : B
     simp only [reduceExec, Option.map_map, Function.comp_def, setVy_withMx, vy_withMx]; rfl
   case e5InsertLoad d _ _ _ | e5Load d _ | e5Broadcast d _ =>
     simp only [reduceExec, Option.map_map, Function.comp_def, setVz_withMx]; rfl
+  case cmpMem sz _ _ => cases sz <;> simp only [reduceExec, Option.map_map, Function.comp_def] <;> rfl
+  case cmov32 =>
+    simp only [reduceExec, execCmov32, Option.map_map, Function.comp_def, eval_withMx]; rfl
   case cmov _ _ src =>
     cases src <;> simp only [reduceExec, execCmov, Option.map_bind, Option.map_map, Function.comp_def,
       Option.map_none, withMx_ite, eval_withMx, setReg_withMx] <;> rfl

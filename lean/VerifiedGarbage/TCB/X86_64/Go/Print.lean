@@ -23,7 +23,7 @@ one table. Among them is what the assembler and linker must see:
   each in the function's stack-pointer table (`pcsp`), so that Go's tracebacks unwind through the
   function and the linker's `NOSPLIT` check adds up the stack of every chain
   of calls from a stub (`TCB/X86_64/Go/Target.lean`);
-* the branches (`JEQ`, `JNE`, `JCS`, `JCC`, `JMP`) to Go labels, local to
+* the branches (`JEQ`, `JNE`, `JCS`, `JCC`, …: `Cond.go`; `JMP`) to Go labels, local to
   their `TEXT` (`L20`, … for the structured code's `20:`, …,
   `TCB/Print.lean`), and the call (`CALL name<>(SB)`) of a file-local
   function, which the assembler and linker lay out;
@@ -48,7 +48,7 @@ it, which `Ins.go` follows:
 * the operands are in the opposite order of Intel's, the destination last
   (`MOVQ BX, AX` is `mov rax, rbx`; `VPSUBQ Y3, Y2, Y1` is
   `vpsubq ymm1, ymm2, ymm3`), an immediate (`$n`), Intel's last, first; but
-  `CMPQ` and `CMPL`, whose operands are in Intel's order (`CMPQ AX, BX` is
+  `CMPQ`, `CMPL`, `CMPW` and `CMPB`, whose operands are in Intel's order (`CMPQ AX, BX` is
   `cmp rax, rbx`, whose flags are those of `rax - rbx`);
 * the size of a general-purpose instruction is a suffix of its mnemonic,
   `B`, `W`, `L` or `Q` (8, 16, 32 or 64 bits: `Ins.size`), and a register
@@ -149,13 +149,18 @@ def sizeSuffix : Option Nat → String
 def Ins.goName (i : Ins) : String :=
   match i.mnem, i.ops with
   | "movzx", [_, .mem _ b _] => s!"MOV{sizeSuffix b}LZX"
+  | "movzx", [_, .gpr _ b] => s!"MOV{sizeSuffix b}{sizeSuffix i.size}ZX"
   | "imul", [_, _, _] => "IMUL3Q"
-  | "cmove", _ => "CMOVQEQ"
-  | "cmovne", _ => "CMOVQNE"
-  | "cmovb", _ => "CMOVQCS"
-  | "cmovae", _ => "CMOVQCC"
-  | "cmova", _ => "CMOVQHI"
-  | "cmovbe", _ => "CMOVQLS"
+  | "cmove", _ => s!"CMOV{sizeSuffix i.size}EQ"
+  | "cmovne", _ => s!"CMOV{sizeSuffix i.size}NE"
+  | "cmovb", _ => s!"CMOV{sizeSuffix i.size}CS"
+  | "cmovae", _ => s!"CMOV{sizeSuffix i.size}CC"
+  | "cmova", _ => s!"CMOV{sizeSuffix i.size}HI"
+  | "cmovbe", _ => s!"CMOV{sizeSuffix i.size}LS"
+  | "cmovl", _ => s!"CMOV{sizeSuffix i.size}LT"
+  | "cmovge", _ => s!"CMOV{sizeSuffix i.size}GE"
+  | "cmovle", _ => s!"CMOV{sizeSuffix i.size}LE"
+  | "cmovg", _ => s!"CMOV{sizeSuffix i.size}GT"
   | m, _ => ((goRenames.lookup m).getD m.toUpper) ++ sizeSuffix i.size
 
 /-- The instruction in Go's syntax (see the module docs), or `none` if Go's
@@ -223,6 +228,7 @@ def goLabel (ref : String) : String :=
 /-- Go's name of a conditional branch. -/
 def Cond.go : Cond → String
   | .e => "JEQ" | .ne => "JNE" | .b => "JCS" | .ae => "JCC" | .a => "JHI" | .be => "JLS"
+  | .l => "JLT" | .ge => "JGE" | .le => "JLE" | .g => "JGT"
 
 def printer : Printer isa where
   instr := Instr.goCode
