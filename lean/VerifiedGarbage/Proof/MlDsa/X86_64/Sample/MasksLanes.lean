@@ -1573,4 +1573,10 @@ theorem verified5 : Verified X86_64.target (masksLanes false "_avx2" sched5) (ah
 theorem verified7 : Verified X86_64.target (masksLanes false "_avx2" sched7) (aheadL 9 7) :=
   ⟨correct ok7 (by lit_decide), VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inr rfl) _⟩
 
+theorem verified5F : Verified X86_64.target (masksLanes true "_avx512" sched5) (aheadL 7 5) :=
+  ⟨correct ok5 (by lit_decide), VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inl rfl) _⟩
+
+theorem verified7F : Verified X86_64.target (masksLanes true "_avx512" sched7) (aheadL 9 7) :=
+  ⟨correct ok7 (by lit_decide), VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inr rfl) _⟩
+
 end VG.Proof.MlDsa.X86_64.Sample.Lanes
