@@ -173,7 +173,8 @@ class Output(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIs(run("pull_request", path + "\n")["go"], False)
         self.assertIs(run("merge_group")["go"], True)
-        self.assertIs(run("push")["go"], True)
+        # The merge queue tested the commit, and the job saves no cache.
+        self.assertIs(run("push")["go"], False)
 
     def test_go_starts_no_rust_job(self):
         out = run("pull_request", "go/internal/generated/nistec/vg_amd64.s\ngo/go.mod\n")

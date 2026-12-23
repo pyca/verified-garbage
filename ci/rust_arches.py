@@ -40,7 +40,8 @@ x86-64's tests run (a change to the provider, whose tests are the `rust`
 jobs', is one that reaches every architecture), and on a push to main (for
 its cache). `go=` is whether the `go` job runs: when a pull request changes
 what it builds, tests or checks it with (`go_reaches`), and in the merge
-queue and on a push to main.
+queue; not on a push to main, the commit the merge queue tested, as the job
+saves no cache.
 """
 
 import json
@@ -194,7 +195,8 @@ def bench_cache(matrix):
 def output(matrix, selected, tests=True, bench=False, go=True):
     """The outputs of a run testing the architectures `selected` (or, without
     `tests`, building one job per cache), whose changes reach the benchmarks
-    if `bench`, and the Go module if `go`."""
+    if `bench`, and the Go module if `go` (never without `tests`: it saves no
+    cache)."""
     everything = sorted(set(ARCHES.values()))
     lines = [
         f"arches={json.dumps(selected if tests else [])}",
@@ -216,7 +218,7 @@ def output(matrix, selected, tests=True, bench=False, go=True):
     lint = [e for e in matrix["lint"] if bench or not tests or e["arch"] in selected]
     lines.append(f"lint={json.dumps(lint, separators=(',', ':'))}")
     lines.append(f"provider={str(not tests or 'x86_64' in selected).lower()}")
-    lines.append(f"go={str(not tests or go).lower()}")
+    lines.append(f"go={str(tests and go).lower()}")
     return "".join(line + "\n" for line in lines)
 
 

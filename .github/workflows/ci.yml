@@ -439,7 +439,8 @@ jobs:
   # crypto/internal/impl (go/tests/nistec_test.go); they run natively, and under Intel SDE
   # presenting Ice Lake, for the AVX-512 IFMA implementations, which not
   # every runner has (with -short: SDE runs the code many times slower).
-  # It needs no Lean.
+  # It needs no Lean. It does not run on a push to main (see `rust-arches`):
+  # the merge queue tested that commit, and the job saves no cache.
   go:
     name: Go (${{ matrix.arch }})
     needs: rust-arches
