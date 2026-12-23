@@ -306,7 +306,7 @@ theorem segment_layout {v k off n : Nat} {σ s : State} (hp : Pre v σ) (he : En
   refine ⟨by omega_using [hn],?_,?_,?_,?_,?_⟩
   · intro j hj
     change InRegions (s.rd++s.wr)
-      (((scr σ+BitVec.ofNat 64 (840+1008*k))+BitVec.ofNat 64 off)+BitVec.ofNat 64 (3*j)) 16
+      (((scr σ+BitVec.ofNat 64 (840+1008*k))+BitVec.ofNat 64 off)+BitVec.ofNat 64 j) 16
     rw [Offset.add_add,Offset.add_add]
     exact in_scr_rd hp he.wr (by omega_using [hn, hk4, hj])
   · intro j hj

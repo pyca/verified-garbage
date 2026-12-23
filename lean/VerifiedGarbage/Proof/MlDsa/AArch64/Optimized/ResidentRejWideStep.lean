@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFourStep
 public import VerifiedGarbage.Proof.MlKem.AArch64.Vec
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Small
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Contract
@@ -57,279 +59,259 @@ end
 
 end
 
-/-! ### `MlDsa.AArch64.Optimized.ResidentRejWideFold`, which only this module used -/
-
-section
-
-/-! ## From `ResidentRejWide.lean` -/
+/-! ## Sixteen candidates -/
 
 @[expose] public section
 
-section
-
 namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64
 open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej
 
-def quarterCode (j : Nat) : List Instr :=
- let d := wideRegs[j]!
- [.addImm .x .x6 .x2 (12*j),.ldrq .v0 .x6 0,.vop (.tbl d .v0 .v3),
-  .vop (.logic .and d d .v4),.vop (.sub .s4 .v2 d .v5),
-  .vop (.shift .ushr .s4 .v2 .v2 31),.vop (.logic .and .v20 .v20 .v2)]
-
-/-- One quarter of a sixteen-candidate probe updates only its own value
-vector and the accumulated acceptance mask. Source buffers remain untouched. -/
-theorem quarter_ok {s : State} {j : Nat} (hj : j<4)
-    (hr : InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (12*j)) 16)
-    (hi : s.v .v3=gatherIndex) :
-    WP isa (.block (quarterCode j)) s fun t =>
-      ProbeFrame [.x6] [.v0,wideRegs[j]!, .v2,.v20] s t ∧
-      t.v wideRegs[j]! =candidates (s.mem.read (s.gpr .x2+BitVec.ofNat 64 (12*j)) 16) (s.v .v4) ∧
-      t.v .v20=s.v .v20 &&&
-        accepted (candidates (s.mem.read (s.gpr .x2+BitVec.ofNat 64 (12*j)) 16) (s.v .v4)) (s.v .v5) := by
-  let d := wideRegs[j]!
-  have hn : d≠.v0 ∧ d≠.v2 ∧ d≠.v3 ∧ d≠.v4 ∧ d≠.v5 ∧ d≠.v20 := by
-    rcases (show j=0 ∨ j=1 ∨ j=2 ∨ j=3 by omega_using [hj]) with rfl | rfl | rfl | rfl <;> decide
-  have hvpres : ∀r∈preservedV,r∉[.v0,d,.v2,.v20] := by
-    rcases (show j=0 ∨ j=1 ∨ j=2 ∨ j=3 by omega_using [hj]) with rfl | rfl | rfl | rfl <;> decide
-  have hadd : WP isa (.block [.addImm .x .x6 .x2 (12*j)]) s fun a =>
-      Only [.x6] s a ∧ a.gpr .x6=s.gpr .x2+BitVec.ofNat 64 (12*j) := by
-    refine wp_addImm (by omega_using [hj]) fun a ha ea => wp_nil ⟨ha,ea⟩
-  change WP isa (.block (([.addImm .x .x6 .x2 (12*j)] : List Instr)++_)) s _
-  refine wp_scalar (by rfl) hadd fun a ⟨ha,ea⟩ hava => ?_
-  refine wp_ldrq (a := s.gpr .x2+BitVec.ofNat 64 (12*j)) (by decide)
-    (by rw [ea]; exact ptr_zero _) (by rw [ha.rd,ha.wr]; exact hr) fun b hb => ?_
-  rw [show ([Instr.vop (.tbl d .v0 .v3),.vop (.logic .and d d .v4),
-      .vop (.sub .s4 .v2 d .v5),.vop (.shift .ushr .s4 .v2 .v2 31),
-      .vop (.logic .and .v20 .v20 .v2)] : List Instr)=
-      ([.vop (.tbl d .v0 .v3),.vop (.logic .and d d .v4),
-      .vop (.sub .s4 .v2 d .v5),.vop (.shift .ushr .s4 .v2 .v2 31)] : List Instr)++
-      [.vop (.logic .and .v20 .v20 .v2)] from rfl,WP.block_append_iff]
-  refine WP.mono (decode_ok hn.2.1 hn.2.2.2.1 hn.2.2.2.2.1
-    (by rw [hb.other .v3 (by decide),hava]; exact hi)) fun c ⟨hc,hval,hbits⟩ => ?_
-  refine wp_vop (d := .v20) rfl fun t ht => WP.block_nil_iff.mpr ?_
-  have hvc : VChg [.v0,d,.v2,.v20] a t :=
-    ((hb.chg.trans hc).trans ht.chg).mono (by
-      intro r hr
-      simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at *
-      grind only)
-  refine ⟨((ProbeFrame.ofScalar ha hava).trans (ProbeFrame.ofVector hvc hvpres)).mono
-    (by simp) (by simp [d]),?_,?_⟩
-  · rw [ht.other d hn.2.2.2.2.2,hval,hb.v,ha.mem,hb.other .v4 (by decide),hava]
-  · rw [ht.v,hc.get .v20 (by simp [Ne.symm hn.2.2.2.2.2]),
-      hb.other .v20 (by decide),hbits,hb.v,ha.mem,hb.other .v4 (by decide),
-      hb.other .v5 (by decide),hava]
-
-end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-
-end
-
-/-! ## From `ResidentRejWideFold.lean` -/
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64
-open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej
-
-abbrev wideVectors : List VReg := [.v0,.v2,.v20,.v16,.v17,.v18,.v19]
+abbrev wideVectors : List VReg := [.v0,.v1,.v2,.v20,.v16,.v17,.v18,.v19]
 
 def quarterValues (s : State) (j : Nat) : BitVec 128 :=
  candidates (s.mem.read (s.gpr .x2+BitVec.ofNat 64 (12*j)) 16) (s.v .v4)
 
-def quarterMask (s : State) : Nat → BitVec 128
- | 0 => s.v .v20
- | j+1 => quarterMask s j &&& accepted (quarterValues s j) (s.v .v5)
+/-- Words under the candidates' mask do not depend on their top bytes. -/
+theorem masked_eq {x y mask : BitVec 128} (hm : ∀e<4,vword mask e=0x7fffff)
+    (h : ∀e<4,∀b<3,vbyte x (4*e+b)=vbyte y (4*e+b)) : x &&& mask=y &&& mask := by
+  apply VG.AArch64.vec_ext
+  intro e he
+  rw [vword,vword,BitVec.extractLsb'_and,BitVec.extractLsb'_and]
+  change vword x e &&& vword mask e=vword y e &&& vword mask e
+  rw [hm e he]
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [BitVec.getLsbD_and]
+  by_cases hb : i<23
+  · have hh := congrArg (fun x : BitVec 8 => x.getLsbD (i%8)) (h e he (i/8) (by omega_using [hb]))
+    simp only [vbyte,BitVec.getLsbD_extractLsb',show i%8<8 by omega_using [],decide_true,Bool.true_and,
+      show 8*(4*e+i/8)+i%8=32*e+i by omega_using []] at hh
+    simp only [vword,BitVec.getLsbD_extractLsb',hi,decide_true,Bool.true_and,hh]
+  · have hm : (0x7fffff : BitVec 32).getLsbD i=false := by
+      rw [show (0x7fffff : BitVec 32)=BitVec.ofNat 32 (2^23-1) from rfl]
+      simp only [BitVec.getLsbD_ofNat,Nat.testBit_two_pow_sub_one,hb,decide_false,Bool.and_false]
+    simp only [hm,Bool.and_false]
 
-structure QuarterPost (s : State) (n : Nat) (t : State) : Prop where
- frame : ProbeFrame [.x6] wideVectors s t
- values : ∀j<n,t.v wideRegs[j]! = quarterValues s j
- mask : t.v .v20=quarterMask s n
+/-- The bytes that the low three of each word of an index vector select. -/
+theorem wideIndex_byte {k : Nat} (hk : k=1 ∨ k=2 ∨ k=3) {e b : Nat} (he : e<4) (hb : b<3) :
+    (vbyte (wideIndex k) (4*e+b)).toNat=3*e+b+4*k := by
+  have h : ∀k∈[1,2,3],∀e<4,∀b<3,(vbyte (wideIndex k) (4*e+b)).toNat=3*e+b+4*k := by decide +kernel
+  exact h k (by simpa using hk) e he b hb
 
-private theorem wide_ne {j : Nat} (hj : j<4) :
-    wideRegs[j]! ≠ .v0 ∧ wideRegs[j]! ≠ .v2 ∧ wideRegs[j]! ≠ .v20 := by
-  rcases (show j=0 ∨ j=1 ∨ j=2 ∨ j=3 by omega_using [hj]) with rfl | rfl | rfl | rfl <;> decide
+/-- A lookup whose low three bytes of each word are those of the candidates from `a`. -/
+theorem lookup_candidates {m : Mem} {a : Addr} {x mask : BitVec 128} (hm : ∀e<4,vword mask e=0x7fffff)
+    (h : ∀e<4,∀b<3,vbyte x (4*e+b)=m (a+BitVec.ofNat 64 (3*e+b))) :
+    x &&& mask=candidates (m.read a 16) mask := by
+  refine masked_eq hm fun e he b hb => ?_
+  rw [h e he b hb,gather_byte m a (by omega_using [he,hb]),ite_eq_left (by omega_using [hb]),
+    show 3*((4*e+b)/4)+(4*e+b)%4=3*e+b by omega_using [hb]]
 
-private theorem wide_inj {i j : Nat} (hi : i<4) (hj : j<4) (hne : i≠j) :
-    wideRegs[i]! ≠ wideRegs[j]! := by
-  have hh : ∀i<4,∀j<4,wideRegs[i]! =wideRegs[j]! → i=j := by decide +kernel
-  exact fun he => hne (hh i hi j hj he)
+/-- Byte `i` of a lookup in one register. -/
+theorem vbyte_tbl1 {t x : BitVec 128} {i k : Nat} (hi : i<16) (hk : (vbyte x i).toNat=k) (hk' : k<16) :
+    vbyte (ofVBytes fun i => if (vbyte x i).toNat<16 then vbyte t (vbyte x i).toNat else 0) i=vbyte t k := by
+  rw [vbyte_ofVBytes _ hi,hk,ite_eq_left hk']
 
-/-- Compose the four independent probes while preserving earlier decoded
-vectors and accumulating their acceptance bits. -/
-theorem quarters_ok (n : Nat) (hn : n≤4) {s : State}
-    (hi : s.v .v3=gatherIndex)
-    (hr : ∀j<n,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (12*j)) 16) :
-    WP isa (.block ((List.range n).flatMap quarterCode)) s (QuarterPost s n) := by
-  induction n with
-  | zero =>
-    exact WP.block_nil_iff.mpr ⟨⟨Only.refl _ _,fun _ _ => rfl⟩,
-      fun _ h => absurd h (Nat.not_lt_zero _),rfl⟩
-  | succ n ih =>
-    have hn4 : n<4 := by omega_using [hn]
-    rw [List.range_succ,List.flatMap_append,List.flatMap_cons,List.flatMap_nil,List.append_nil,
-      WP.block_append_iff]
-    refine WP.mono (ih (by omega_using [hn]) (fun j hj => hr j (by omega_using [hj]))) fun a ha => ?_
-    refine WP.mono (quarter_ok (s := a) hn4
-      (by rw [ha.frame.only.rd,ha.frame.only.wr,ha.frame.only.get .x2]; exact hr n (by omega_using []))
-      (by rw [ha.frame.vectors .v3 (by decide)]; exact hi)) fun t ⟨ht,hval,hmask⟩ => ?_
-    have hv : candidates (a.mem.read (a.gpr .x2+BitVec.ofNat 64 (12*n)) 16) (a.v .v4)=
-        quarterValues s n := by
-      rw [ha.frame.only.mem,ha.frame.only.get .x2,ha.frame.vectors .v4 (by decide)]
-      rfl
-    have hframe : ProbeFrame [.x6] wideVectors s t := (ha.frame.trans ht).mono
-      (by simp) (by
-        intro r hr'
-        simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at hr'
-        rcases hr' with h | rfl | h | rfl | rfl
-        · simpa only [wideVectors,List.mem_cons,List.not_mem_nil,or_false] using h
-        · decide
-        · rcases h with rfl
-          rcases (show n=0 ∨ n=1 ∨ n=2 ∨ n=3 by omega_using [hn]) with rfl | rfl | rfl | rfl <;> decide
-        · decide
-        · decide)
-    refine ⟨hframe,?_,?_⟩
-    · intro j hj
-      by_cases he : j=n
-      · subst j
-        rw [hval,hv]
-      · rw [ht.vectors _ (by
-          have hh := wide_ne (j := j) (by omega_using [hn, hj])
-          simp only [List.mem_cons,List.not_mem_nil,or_false,not_or]
-          exact ⟨hh.1,wide_inj (by omega_using [hn, hj]) hn4 he,hh.2.1,hh.2.2⟩)]
-        exact ha.values j (by omega_using [hj, he])
-    · rw [hmask,hv,ha.mask,ha.frame.vectors .v5 (by decide)]
-      rfl
+/-- Byte `i` of a lookup in two registers. -/
+theorem vbyte_tbl2 {v : VReg → BitVec 128} {n : VReg} {x o : BitVec 128} {i k : Nat} (hi : i<16)
+    (hk : (vbyte x i).toNat=k) (hk' : k<32) :
+    vbyte (ofVBytes fun i => if (vbyte x i).toNat<16*2 then tableByte v n (vbyte x i).toNat
+      else if false then vbyte o i else 0) i=if k<16 then vbyte (v n) k else vbyte (v n.succ) (k-16) := by
+  rw [vbyte_ofVBytes _ hi,hk,ite_eq_left hk',tableByte]
+  by_cases h : k<16
+  · rw [ite_eq_left h,Nat.div_eq_of_lt h,Nat.mod_eq_of_lt h]; rfl
+  · rw [ite_eq_right h,show k/16=1 by omega_using [h,hk'],show k%16=k-16 by omega_using [h,hk']]; rfl
 
-end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+/-- What the mask of a candidate that is not below `q` leaves in `x6`. -/
+def rejected (a b c d modulus : BitVec 128) : BitVec 64 :=
+  let f (x : BitVec 128) := VArr.s4.map2 (fun w x y => if VCmpOp.hs.test x y then BitVec.allOnes w else 0) x modulus
+  let r := (f a ||| f b) ||| (f c ||| f d)
+  vdword r 0 ||| vdword r 1
 
-end
-
-end
-
-end
-
-
-/-! ## From `ResidentRejWideTry.lean` -/
-
-@[expose] public section
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64
-open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej
-
-/-- Initial mask consists of the public all-one acceptance bit in each lane. -/
-def wideInitial (s : State) : State := s.setV .v20 (ofVDwords (s.gpr .x12) (s.gpr .x12))
-
-/-- Exact sixteen-candidate probe, using four independent decoders and one
-horizontal acceptance reduction. No input-dependent memory access occurs. -/
-theorem wideTry_ok {s : State} (hi : s.v .v3=gatherIndex)
-    (hr : ∀j<4,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (12*j)) 16) :
+/-- Exact sixteen-candidate probe: three loads, four lookups and one
+horizontal reduction. No input-dependent memory access occurs. -/
+theorem wideTry_ok {s : State} (hc : Constants s)
+    (hr : ∀j<3,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (16*j)) 16) :
     WP isa (.block wideTry) s fun t =>
       ProbeFrame [.x6,.x7] wideVectors s t ∧
       (∀j<4,t.v wideRegs[j]! = quarterValues s j) ∧
-      t.gpr .x6=(vdword (quarterMask (wideInitial s) 4) 0 &&&
-        vdword (quarterMask (wideInitial s) 4) 1) ^^^ s.gpr .x12 := by
-  rw [show wideTry=.vop (.dup .d2 .v20 .x12)::
-      ((List.range 4).flatMap quarterCode++reduceRegisterCode .v20) from rfl]
-  refine wp_vop (d := .v20) rfl fun a ha => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (quarters_ok 4 (by decide) (s := a)
-    (by rw [ha.other .v3 (by decide)]; exact hi)
-    (fun j hj => by rw [ha.rd,ha.wr,ha.gpr]; exact hr j hj)) fun b hb => ?_
-  refine WP.mono (reduceRegister_ok b .v20) fun t ⟨ht,hvec,hflag⟩ => ?_
-  have hf : ProbeFrame [.x6,.x7] wideVectors s t :=
-    (((ProbeFrame.ofVector ha.chg (by decide)).trans hb.frame).trans
-      (ProbeFrame.ofScalar ht hvec)).mono (by simp) (by simp [wideVectors])
-  refine ⟨hf,?_,?_⟩
-  · intro j hj
-    rw [hvec,hb.values j hj,quarterValues,ha.mem,ha.gpr,ha.other .v4 (by decide)]
+      t.gpr .x6=rejected (quarterValues s 0) (quarterValues s 1) (quarterValues s 2) (quarterValues s 3)
+        (s.v .v5) := by
+  have zero (p : Addr) : p+BitVec.ofNat 64 0=p := BitVec.add_zero p
+  have byte (j : Nat) {i : Nat} (hi : i<16) : vbyte (s.mem.read (s.gpr .x2+BitVec.ofNat 64 (16*j)) 16) i=
+      s.mem (s.gpr .x2+BitVec.ofNat 64 (16*j+i)) := by
+    rw [vbyte,Mem.extractLsb'_read _ _ hi,Offset.add_add]
+  have value (j : Nat) {x : BitVec 128}
+      (h : ∀e<4,∀b<3,vbyte x (4*e+b)=s.mem (s.gpr .x2+BitVec.ofNat 64 (12*j+(3*e+b)))) :
+      x &&& s.v .v4=quarterValues s j :=
+    lookup_candidates hc.mask fun e he b hb => by rw [h e he b hb,Offset.add_add]
+  have h0 := hr 0 (by decide)
+  have h1 := hr 1 (by decide)
+  refine Small.wp_ldpq (a := s.gpr .x2) (by decide) (zero _) (by simpa only [Nat.mul_zero,zero] using h0) h1
+    fun a ha a0 a1 => ?_
+  refine wp_ldrq (a := s.gpr .x2+BitVec.ofNat 64 32) (by decide) (by rw [ha.gpr])
+    (by rw [ha.rd,ha.wr]; exact hr 2 (by decide)) fun b hb => ?_
+  have hab := ha.trans hb.chg
+  have b0 : b.v .v0=s.mem.read (s.gpr .x2+BitVec.ofNat 64 (16*0)) 16 := by
+    rw [hb.other .v0 (by decide),a0,Nat.mul_zero,zero]
+  have b1 : b.v .v1=s.mem.read (s.gpr .x2+BitVec.ofNat 64 (16*1)) 16 := by
+    rw [hb.other .v1 (by decide),a1]
+  have b2 : b.v .v2=s.mem.read (s.gpr .x2+BitVec.ofNat 64 (16*2)) 16 := by rw [hb.v,ha.mem]
+  refine wp_vop (d := .v16) rfl fun c1 k1 => wp_vop (d := .v17) (by simp only [reduceVOpEval]; rfl) fun c2 k2 =>
+    wp_vop (d := .v18) (by simp only [reduceVOpEval]; rfl) fun c3 k3 => wp_vop (d := .v19) rfl fun c4 k4 => ?_
+  have m16 : c4.v .v16 &&& s.v .v4=quarterValues s 0 := by
+    rw [k4.other .v16 (by decide),k3.other .v16 (by decide),k2.other .v16 (by decide),k1.v,
+      hab.v .v3 (by decide),hc.index,b0]
     rfl
-  · rw [hflag,hb.mask,hb.frame.only.get .x12,ha.gpr]
-    have hmask : quarterMask a 4=quarterMask (wideInitial s) 4 := by
-      simp only [quarterMask,quarterValues,ha.v,ha.mem,ha.gpr,
-        ha.other .v4 (by decide),ha.other .v5 (by decide)]
-      rfl
-    rw [hmask]
+  have m17 : c4.v .v17 &&& s.v .v4=quarterValues s 1 := by
+    refine value 1 fun e he b' hb' => ?_
+    rw [k4.other .v17 (by decide),k3.other .v17 (by decide),k2.v,
+      k1.other .v21 (by decide),hab.v .v21 (by decide),hc.wide.2.2,
+      vbyte_tbl2 (by omega_using [he,hb']) (wideIndex_byte (k := 3) (by decide) he hb') (by omega_using [he,hb']),
+      show VReg.v0.succ=.v1 from rfl,k1.other .v0 (by decide),k1.other .v1 (by decide),b0,b1]
+    split
+    · rename_i h
+      rw [byte 0 h]
+      exact congrArg (fun n => s.mem (s.gpr .x2+BitVec.ofNat 64 n)) (by omega_using [])
+    · rename_i h
+      rw [byte 1 (by omega_using [he,hb'])]
+      exact congrArg (fun n => s.mem (s.gpr .x2+BitVec.ofNat 64 n)) (by omega_using [h])
+  have m18 : c4.v .v18 &&& s.v .v4=quarterValues s 2 := by
+    refine value 2 fun e he b' hb' => ?_
+    have k12 := k1.chg.trans k2.chg
+    rw [k4.other .v18 (by decide),k3.v,
+      k12.v .v22 (by decide),hab.v .v22 (by decide),hc.wide.2.1,
+      vbyte_tbl2 (by omega_using [he,hb']) (wideIndex_byte (k := 2) (by decide) he hb') (by omega_using [he,hb']),
+      show VReg.v1.succ=.v2 from rfl,k12.v .v1 (by decide),k12.v .v2 (by decide),b1,b2]
+    split
+    · rename_i h
+      rw [byte 1 h]
+      exact congrArg (fun n => s.mem (s.gpr .x2+BitVec.ofNat 64 n)) (by omega_using [])
+    · rename_i h
+      rw [byte 2 (by omega_using [he,hb'])]
+      exact congrArg (fun n => s.mem (s.gpr .x2+BitVec.ofNat 64 n)) (by omega_using [h])
+  have k13 := (k1.chg.trans k2.chg).trans k3.chg
+  have m19 : c4.v .v19 &&& s.v .v4=quarterValues s 3 := by
+    refine value 3 fun e he b' hb' => ?_
+    rw [k4.v,k13.v .v23 (by decide),hab.v .v23 (by decide),hc.wide.1,
+      vbyte_tbl1 (by omega_using [he,hb']) (wideIndex_byte (k := 1) (by decide) he hb') (by omega_using [he,hb']),
+      k13.v .v2 (by decide),b2,byte 2 (by omega_using [he,hb'])]
+    exact congrArg (fun n => s.mem (s.gpr .x2+BitVec.ofNat 64 n)) (by omega_using [])
+  have k14 := k13.trans k4.chg
+  have h4 : c4.v .v4=s.v .v4 := by rw [k14.v .v4 (by decide),hab.v .v4 (by decide)]
+  have h5 : c4.v .v5=s.v .v5 := by rw [k14.v .v5 (by decide),hab.v .v5 (by decide)]
+  refine wp_vop (d := .v16) rfl fun d1 l1 => wp_vop (d := .v17) rfl fun d2 l2 =>
+    wp_vop (d := .v18) rfl fun d3 l3 => wp_vop (d := .v19) rfl fun d4 l4 => ?_
+  have v16 : d4.v .v16=quarterValues s 0 := by
+    rw [l4.other .v16 (by decide),l3.other .v16 (by decide),l2.other .v16 (by decide),l1.v,h4]; exact m16
+  have v17 : d4.v .v17=quarterValues s 1 := by
+    rw [l4.other .v17 (by decide),l3.other .v17 (by decide),l2.v,l1.other .v17 (by decide),
+      l1.other .v4 (by decide),h4]
+    exact m17
+  have v18 : d4.v .v18=quarterValues s 2 := by
+    have l12 := l1.chg.trans l2.chg
+    rw [l4.other .v18 (by decide),l3.v,l12.v .v18 (by decide),l12.v .v4 (by decide),h4]; exact m18
+  have l13 := (l1.chg.trans l2.chg).trans l3.chg
+  have v19 : d4.v .v19=quarterValues s 3 := by
+    rw [l4.v,l13.v .v19 (by decide),l13.v .v4 (by decide),h4]; exact m19
+  have l14 := l13.trans l4.chg
+  have v5 : d4.v .v5=s.v .v5 := by rw [l14.v .v5 (by decide),h5]
+  refine wp_vop (d := .v0) rfl fun e1 n1 => wp_vop (d := .v1) rfl fun e2 n2 =>
+    wp_vop (d := .v2) rfl fun e3 n3 => wp_vop (d := .v20) rfl fun e4 n4 => ?_
+  have n12 := n1.chg.trans n2.chg
+  have n13 := n12.trans n3.chg
+  have w0 := n1.v
+  have w1 := n2.v
+  have w2 := n3.v
+  have w20 := n4.v
+  rw [v16,v5] at w0
+  rw [n1.other .v17 (by decide),n1.other .v5 (by decide),v17,v5] at w1
+  rw [n12.v .v18 (by decide),n12.v .v5 (by decide),v18,v5] at w2
+  rw [n13.v .v19 (by decide),n13.v .v5 (by decide),v19,v5] at w20
+  refine wp_vop (d := .v0) rfl fun f1 o1 => wp_vop (d := .v2) rfl fun f2 o2 =>
+    wp_vop (d := .v0) rfl fun f3 o3 => ?_
+  have hv : f3.v .v0=((e1.v .v0 ||| e2.v .v1) ||| (e3.v .v2 ||| e4.v .v20)) := by
+    rw [o3.v,o2.other .v0 (by decide),o2.v,o1.v,o1.other .v2 (by decide),o1.other .v20 (by decide),
+      n4.other .v0 (by decide),n4.other .v1 (by decide),n4.other .v2 (by decide),
+      n3.other .v0 (by decide),n3.other .v1 (by decide),n2.other .v0 (by decide)]
+  have no := (n13.trans n4.chg).trans ((o1.chg.trans o2.chg).trans o3.chg)
+  have hall := ((hab.trans k14).trans l14).trans no
+  let g1 := f3.write .x .x6 (vdword (f3.v .v0) 0)
+  let g2 := g1.write .x .x7 (vdword (f3.v .v0) 1)
+  let g3 := g2.write .x .x6 (vdword (f3.v .v0) 0 ||| vdword (f3.v .v0) 1)
+  have hg : Only [.x6,.x7] f3 g3 := ((only_write f3 .x .x6 _).trans
+    ((only_write g1 .x .x7 _).trans (only_write g2 .x .x6 _))).mono (by decide)
+  refine WP.cons (s' := g1) rfl (WP.cons (s' := g2) rfl (WP.cons (s' := g3) ?_ (WP.block_nil_iff.mpr ?_)))
+  · refine congrArg some (congrArg (State.write g2 .x .x6) ?_)
+    simp only [g1,g2,State.read,State.write,ite_true,BitVec.setWidth_eq,reduceCtorEq,ite_false]
+  refine ⟨((ProbeFrame.ofVector hall (by decide)).trans (ProbeFrame.ofScalar hg rfl)).mono
+    (by decide) (by decide),?_,?_⟩
+  · intro j hj
+    rcases (show j=0 ∨ j=1 ∨ j=2 ∨ j=3 by omega_using [hj]) with rfl | rfl | rfl | rfl
+    · exact (no.v .v16 (by decide)).trans v16
+    · exact (no.v .v17 (by decide)).trans v17
+    · exact (no.v .v18 (by decide)).trans v18
+    · exact (no.v .v19 (by decide)).trans v19
+  · have h6 : g3.gpr .x6=vdword (f3.v .v0) 0 ||| vdword (f3.v .v0) 1 := by
+      simp only [g3,State.write,ite_true,BitVec.setWidth_eq]
+    rw [h6,hv,w0,w1,w2,w20]
+    rfl
 
-end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+theorem rejected_zero {a b c d modulus : BitVec 128} (hq : ∀e<4,vword modulus e=8380417) :
+    rejected a b c d modulus=0 ↔
+      ∀e<4,(vword a e).toNat<8380417 ∧ (vword b e).toNat<8380417 ∧ (vword c e).toNat<8380417 ∧
+        (vword d e).toNat<8380417 := by
+  have dw (x : BitVec 128) (i : Nat) {j : Nat} (hj : j<2) :
+      (vdword x i).extractLsb' (32*j) 32=vword x (2*i+j) := by
+    apply BitVec.eq_of_getLsbD_eq
+    intro b hb
+    simp only [vdword,vword,BitVec.getLsbD_extractLsb',hb,decide_true,Bool.true_and,
+      show 32*j+b<64 by omega_using [hj,hb]]
+    exact congrArg _ (by omega_using [])
+  have zero64 (x y : BitVec 64) : x ||| y=0 ↔ x=0 ∧ y=0 := BitVec.or_eq_zero_iff
+  have zero32 (x y : BitVec 32) : x ||| y=0 ↔ x=0 ∧ y=0 := BitVec.or_eq_zero_iff
+  have halves (r : BitVec 128) : vdword r 0 ||| vdword r 1=0 ↔ ∀e<4,vword r e=0 := by
+    rw [zero64]
+    constructor
+    · rintro ⟨h0,h1⟩ e he
+      have hd : ∀i<2,vdword r i=0 := fun i hi => by
+        rcases (show i=0 ∨ i=1 by omega_using [hi]) with rfl | rfl
+        · exact h0
+        · exact h1
+      rw [show e=2*(e/2)+e%2 by omega_using [],← dw r _ (by omega_using []),hd _ (by omega_using [he])]
+      exact BitVec.extractLsb'_zero
+    · intro h
+      have hr : r=0 := VG.AArch64.vec_ext fun e he => by rw [h e he]; exact BitVec.extractLsb'_zero.symm
+      rw [hr]
+      exact ⟨BitVec.extractLsb'_zero,BitVec.extractLsb'_zero⟩
+  have or_word (x y : BitVec 128) (e : Nat) : vword (x ||| y) e=vword x e ||| vword y e := BitVec.extractLsb'_or
+  have test (x : BitVec 32) : (if VCmpOp.hs.test x 8380417 then BitVec.allOnes 32 else 0)=0 ↔ x.toNat<8380417 := by
+    have ht : VCmpOp.hs.test x 8380417=decide (8380417≤x.toNat) := rfl
+    rw [ht]
+    by_cases h : 8380417≤x.toNat
+    · simp only [h,decide_true,ite_true]
+      exact ⟨fun h' => absurd h' (by decide),fun h' => absurd h (Nat.not_le.mpr h')⟩
+    · simp only [h,decide_false,Bool.false_eq_true,ite_false,true_iff]
+      omega_using [h]
+  rw [rejected,halves]
+  refine forall_congr' fun e => forall_congr' fun he => ?_
+  simp only [or_word,zero32,VG.AArch64.vword_map2 _ _ _ he,hq e he,test,and_assoc]
 
-end
-
-/-! ## From `ResidentRejWideValue.lean` -/
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-open VG VG.AArch64
-
-private theorem bit_and_ite (P Q : Prop) [Decidable P] [Decidable Q] :
-    ((if P then 1 else 0) : BitVec 32) &&& (if Q then 1 else 0) =
-      if P ∧ Q then 1 else 0 := by
-  by_cases hp : P <;> by_cases hq : Q <;> simp only [hp,hq,ite_true,ite_false,
-    and_true,and_false] <;> rfl
-
-private theorem all_succ (P : Nat → Prop) (n : Nat) :
-    (∀j<n+1,P j) ↔ (∀j<n,P j) ∧ P n := by
-  constructor
-  · intro h; exact ⟨fun j hj => h j (by omega_using [hj]),h n (by omega_using [])⟩
-  · rintro ⟨h,hn⟩ j hj
-    by_cases he : j=n
-    · subst j; exact hn
-    · exact h j (by omega_using [hj, he])
-
-/-- Each accumulated lane bit describes the same lane in all preceding
-four-candidate probes. -/
-theorem quarterMask_word {s : State} (hc : Constants s) (n : Nat) {e : Nat} (he : e<4) :
-    vword (quarterMask (wideInitial s) n) e =
-      if ∀j<n,candidate s.mem (s.gpr .x2+BitVec.ofNat 64 (12*j+3*e))<8380417 then 1 else 0 := by
-  have ha (j : Nat) :
-      vword (accepted (quarterValues (wideInitial s) j) ((wideInitial s).v .v5)) e =
-        if candidate s.mem (s.gpr .x2+BitVec.ofNat 64 (12*j+3*e))<8380417 then 1 else 0 := by
-    have hv : (vword (quarterValues (wideInitial s) j) e).toNat=
-        candidate s.mem (s.gpr .x2+BitVec.ofNat 64 (12*j+3*e)) := by
-      unfold quarterValues
-      change (vword (candidates (s.mem.read (s.gpr .x2+BitVec.ofNat 64 (12*j)) 16) (s.v .v4)) e).toNat=_
-      rw [candidates_word _ _ _ he (hc.mask e he),Offset.add_add]
-    change vword (accepted (quarterValues (wideInitial s) j) (s.v .v5)) e = _
-    rw [accepted_word _ _ he (hc.modulus e he) (by rw [hv]; exact candidate_bound _ _),hv]
-  induction n with
-  | zero =>
-    change vword (ofVDwords (s.gpr .x12) (s.gpr .x12)) e=_
-    rw [hc.ones]
-    have hh : ∀e<4,vword (ofVDwords 0x100000001 0x100000001) e=1 := by decide +kernel
-    rw [hh e he,ite_eq_left (by simp)]
-  | succ n ih =>
-    rw [quarterMask]
-    rw [show vword (quarterMask (wideInitial s) n &&&
-      accepted (quarterValues (wideInitial s) n) ((wideInitial s).v .v5)) e =
-      vword (quarterMask (wideInitial s) n) e &&&
-      vword (accepted (quarterValues (wideInitial s) n) ((wideInitial s).v .v5)) e by
-        exact BitVec.extractLsb'_and]
-    rw [ih,ha,bit_and_ite]
-    simp only [all_succ]
-
-/-- The horizontal branch flag is zero exactly when all sixteen candidates
+/-- The branch flag is zero exactly when all sixteen candidates
 are acceptable; no rejected value can enter the vector-store path. -/
 theorem wideMask_all {s : State} (hc : Constants s) :
-    ((vdword (quarterMask (wideInitial s) 4) 0 &&& vdword (quarterMask (wideInitial s) 4) 1) ^^^
-      s.gpr .x12)=0 ↔
+    rejected (quarterValues s 0) (quarterValues s 1) (quarterValues s 2) (quarterValues s 3) (s.v .v5)=0 ↔
       ∀e<4,∀j<4,candidate s.mem (s.gpr .x2+BitVec.ofNat 64 (12*j+3*e))<8380417 := by
-  rw [hc.ones,←ofVWords_vword (quarterMask (wideInitial s) 4),
-    quarterMask_word hc 4 (by decide : 0<4),quarterMask_word hc 4 (by decide : 1<4),
-    quarterMask_word hc 4 (by decide : 2<4),quarterMask_word hc 4 (by decide : 3<4)]
-  let P (e : Nat) := ∀j<4,candidate s.mem (s.gpr .x2+BitVec.ofNat 64 (12*j+3*e))<8380417
-  have hh := reduce_accept_bits (decide (P 0)) (decide (P 1)) (decide (P 2)) (decide (P 3))
-  simp only [decide_eq_true_eq] at hh
-  rw [hh]
+  rw [rejected_zero hc.modulus]
+  refine forall_congr' fun e => forall_congr' fun he => ?_
+  have hv (j : Nat) : (vword (quarterValues s j) e).toNat=
+      candidate s.mem (s.gpr .x2+BitVec.ofNat 64 (12*j+3*e)) := by
+    rw [quarterValues,candidates_word _ _ _ he (hc.mask e he),Offset.add_add]
+  rw [hv,hv,hv,hv]
   constructor
-  · rintro ⟨h0,h1,h2,h3⟩ e he
-    rcases (show e=0 ∨ e=1 ∨ e=2 ∨ e=3 by omega_using [he]) with rfl | rfl | rfl | rfl
+  · rintro ⟨h0,h1,h2,h3⟩ j hj
+    rcases (show j=0 ∨ j=1 ∨ j=2 ∨ j=3 by omega_using [hj]) with rfl | rfl | rfl | rfl
     · exact h0
     · exact h1
     · exact h2
@@ -337,8 +319,6 @@ theorem wideMask_all {s : State} (hc : Constants s) :
   · intro h; exact ⟨h 0 (by decide),h 1 (by decide),h 2 (by decide),h 3 (by decide)⟩
 
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
-
-end
 
 end
 
@@ -540,7 +520,7 @@ theorem laneFold_map (v : VReg → BitVec 128) (rs : List (VReg×Nat)) (L : List
 the scalar acceptance order, including every rejected candidate. -/
 theorem wideStep_ok {s : State} {p : Addr} {L : List Zq}
     (hc : Constants s)
-    (hr : ∀j<4,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (12*j)) 16)
+    (hr : ∀j<3,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (16*j)) 16)
     (h3 : s.gpr .x3=coeffAddr p L.length)
     (h4 : (s.gpr .x4).toNat=256-L.length) (hL : L.length+16≤256)
     (hst : Stored s.mem p L)
@@ -553,7 +533,7 @@ theorem wideStep_ok {s : State} {p : Addr} {L : List Zq}
       t.gpr .x3=coeffAddr p (candidateFold s.mem (s.gpr .x2) 16 L).length ∧
       (t.gpr .x4).toNat=256-(candidateFold s.mem (s.gpr .x2) 16 L).length ∧
       Stored t.mem p (candidateFold s.mem (s.gpr .x2) 16 L) := by
-  refine WP.seq (WP.mono (wideTry_ok hc.index hr) fun a ⟨ha,hv,hflag⟩ => ?_)
+  refine WP.seq (WP.mono (wideTry_ok hc hr) fun a ⟨ha,hv,hflag⟩ => ?_)
   have hval (j : Nat) (hj : j<4) (e : Nat) (he : e<4) :
       (vword (a.v wideRegs[j]!) e).toNat=
         candidate s.mem (s.gpr .x2+BitVec.ofNat 64 (12*j+3*e)) := by
@@ -586,8 +566,10 @@ theorem wideStep_ok {s : State} {p : Addr} {L : List Zq}
     fun t ⟨ht,hvec,hframe,hp,hcount,hstored⟩ => ?_
   rw [hresult] at hp hcount hstored
   refine ⟨ha.only.keep.trans ht,by rw [←ha.only.mem]; exact hframe,?_,hp,hcount,hstored⟩
-  refine ⟨?_,?_,?_,?_,?_⟩
+  refine ⟨?_,?_,?_,?_,?_,?_⟩
   · rw [hvec,ha.vectors .v3 (by decide)]; exact hc.index
+  · rw [hvec,ha.vectors .v21 (by decide),ha.vectors .v22 (by decide),ha.vectors .v23 (by decide)]
+    exact hc.wide
   · intro e he; rw [hvec,ha.vectors .v4 (by decide)]; exact hc.mask e he
   · intro e he; rw [hvec,ha.vectors .v5 (by decide)]; exact hc.modulus e he
   · rw [ht.get .x12,ha.only.get .x12]; exact hc.ones

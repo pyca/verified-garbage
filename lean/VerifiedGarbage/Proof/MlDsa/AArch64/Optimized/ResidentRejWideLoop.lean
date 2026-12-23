@@ -18,9 +18,9 @@ theorem wideLoopStep_ok {s₀ s : State} {b p : Addr} {n d : Nat} {L : List Zq}
     (h17 : s.gpr .x17=16) (hd : d+16≤n) (hc : (parsed s₀ b L d).length+16≤256) :
     WP isa wideBody s fun t => ParseInv s₀ b p n L (d+16) t ∧ t.gpr .x17=16 ∧
       t.gpr .x16=(if 16≤256-(parsed s₀ b L (d+16)).length ∧ 16≤n-(d+16) then 16 else 0) := by
-  have hr : ∀j<4,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (12*j)) 16 := by
+  have hr : ∀j<3,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (16*j)) 16 := by
     intro j hj
-    rw [h.keep.rd,h.keep.wr,h.x2,Offset.add_add,show 3*d+12*j=3*(d+4*j) by omega_using []]
+    rw [h.keep.rd,h.keep.wr,h.x2,Offset.add_add]
     exact hl.read16 _ (by omega_using [hd, hj])
   have hw16 : ∀j<4,InRegions s.wr (s.gpr .x3+BitVec.ofNat 64 (16*j)) 16 := by
     intro j hj

@@ -21,7 +21,7 @@ abbrev bodyRegs : List Reg := [.x2,.x3,.x4,.x5,.x6,.x7,.x11,.x13,.x14,.x15,.x16]
 
 theorem wideBody_ok {s : State} {p : Addr} {L : List Zq}
     (hc : Constants s) (h17 : s.gpr .x17=16) (h0 : s.gpr .x0=0)
-    (hr : ∀j<4,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (12*j)) 16)
+    (hr : ∀j<3,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (16*j)) 16)
     (h3 : s.gpr .x3=coeffAddr p L.length)
     (h4 : (s.gpr .x4).toNat=256-L.length) (hL : L.length+16≤256)
     (hst : Stored s.mem p L)

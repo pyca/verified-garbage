@@ -632,8 +632,16 @@ def fourResult (m : Mem) (p : Addr) (L : List Zq) : List Zq :=
  acc (acc (acc (acc L (candidate m p)) (candidate m (p+3)))
    (candidate m (p+6))) (candidate m (p+9))
 
+/-- `gatherIndex` with `4 k` added to each byte; the carry out of a top byte
+is lost, so that what it selects is arbitrary. -/
+def wideIndex : Nat → BitVec 128
+ | 1 => 0x030f0e0d030c0b0a0309080703060504
+ | 2 => 0x0713121107100f0e070d0c0b070a0908
+ | _ => 0x0b1716150b1413120b11100f0b0e0d0c
+
 structure Constants (s : State) : Prop where
  index : s.v .v3=gatherIndex
+ wide : s.v .v23=wideIndex 1 ∧ s.v .v22=wideIndex 2 ∧ s.v .v21=wideIndex 3
  mask : ∀e<4,vword (s.v .v4) e=0x7fffff
  modulus : ∀e<4,vword (s.v .v5) e=8380417
  ones : s.gpr .x12=0x100000001
@@ -680,8 +688,11 @@ theorem fourStep_ok {s : State} {p : Addr} {L : List Zq}
     (by rw [ha.wr,ha.get .x3]; exact hw16)) fun t ⟨ht,hvfinal,hframe,hp,hcount,hstored⟩ => ?_
   rw [hresult] at hp hcount hstored
   refine ⟨ha.trans ht,by rw [←hm]; exact hframe,?_,hp,hcount,hstored⟩
-  refine ⟨?_,?_,?_,?_,?_⟩
+  refine ⟨?_,?_,?_,?_,?_,?_⟩
   · rw [hvfinal,hvec .v3 (by decide) (by decide) (by decide)]; exact hconst.index
+  · rw [hvfinal,hvec .v21 (by decide) (by decide) (by decide),hvec .v22 (by decide) (by decide) (by decide),
+      hvec .v23 (by decide) (by decide) (by decide)]
+    exact hconst.wide
   · intro e he
     rw [hvfinal,hvec .v4 (by decide) (by decide) (by decide)]; exact hconst.mask e he
   · intro e he

@@ -19,7 +19,7 @@ abbrev parseCallRegs : List Reg := .x1::parseRegs
 
 structure StreamLayout (s : State) (b p : Addr) (n : Nat) : Prop where
  bound : n≤336
- read16 : ∀j,3*j+16≤3*n+4 → InRegions (s.rd++s.wr) (b+BitVec.ofNat 64 (3*j)) 16
+ read16 : ∀i,i+16≤3*n+4 → InRegions (s.rd++s.wr) (b+BitVec.ofNat 64 i) 16
  read4 : ∀j<n,InRegions (s.rd++s.wr) (b+BitVec.ofNat 64 (3*j)) 4
  write4 : ∀i<256,InRegions s.wr (coeffAddr p i) 4
  write16 : ∀i,i+4≤256 → InRegions s.wr (coeffAddr p i) 16

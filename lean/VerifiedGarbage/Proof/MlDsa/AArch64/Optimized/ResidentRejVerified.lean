@@ -137,21 +137,6 @@ theorem quarterValues_eq {s t : State} (hs : Constants s) (ht : Constants t)
   rw [show 12*j+3*e=3*(4*j+e) by omega_using []]
   exact he _ (by omega_using [hj, he4])
 
-theorem quarterMask_eq {s t : State} (hs : Constants s) (ht : Constants t)
-    (he : CandidatesEq s t 16) : quarterMask (wideInitial s) 4=quarterMask (wideInitial t) 4 := by
-  apply vector_eq_of_words
-  intro e he4
-  rw [quarterMask_word hs 4 he4,quarterMask_word ht 4 he4]
-  congr 1
-  apply propext
-  have eqc (j : Nat) (hj : j<4) :
-      candidate s.mem (s.gpr .x2+BitVec.ofNat 64 (12*j+3*e))=
-      candidate t.mem (t.gpr .x2+BitVec.ofNat 64 (12*j+3*e)) := by
-    rw [show 12*j+3*e=3*(4*j+e) by omega_using []]
-    exact he _ (by omega_using [he4, hj])
-  exact ⟨fun h j hj => by rw [← eqc j hj]; exact h j hj,
-    fun h j hj => by rw [eqc j hj]; exact h j hj⟩
-
 theorem fourDecoded_eq {s t : State} (hs : Constants s) (ht : Constants t)
     (he : CandidatesEq s t 4) :
     candidates (s.mem.read (s.gpr .x2) 16) (s.v .v4)=
@@ -255,8 +240,8 @@ open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej
 
 def WidePublic (s t : State) : Prop :=
   Constants s ∧ Constants t ∧ CandidatesEq s t 16 ∧
-  (∀j<4,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (12*j)) 16) ∧
-  (∀j<4,InRegions (t.rd++t.wr) (t.gpr .x2+BitVec.ofNat 64 (12*j)) 16) ∧
+  (∀j<3,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (16*j)) 16) ∧
+  (∀j<3,InRegions (t.rd++t.wr) (t.gpr .x2+BitVec.ofNat 64 (16*j)) 16) ∧
   VG.AArch64.Taint.Agree (Taint.ofRegs [.x2,.x3,.x4,.x9]) s t
 
 theorem wideStep_relCT : RelCT isa WidePublic
@@ -274,13 +259,14 @@ theorem wideStep_relCT : RelCT isa WidePublic
         ⟨hpub.1,fun r hr => hx r (by
           simp only [Taint.ofRegs,RegSet.mem_ofList,List.mem_singleton] at hr
           subst r; simp)⟩ ep fp
-      obtain ⟨_,a,ea,haf,da,fa⟩ := wideTry_ok cs.index rs
+      obtain ⟨_,a,ea,haf,da,fa⟩ := wideTry_ok cs rs
       have ha := haf.only
-      obtain ⟨_,b,eb,hbf,db,fb⟩ := wideTry_ok ct.index rt
+      obtain ⟨_,b,eb,hbf,db,fb⟩ := wideTry_ok ct rt
       have hb := hbf.only
-      have hd := quarterMask_eq cs ct hcand
       have hf : a.gpr .x6=b.gpr .x6 := by
-        rw [fa,fb,hd,cs.ones,ct.ones]
+        rw [fa,fb,modulusVector_eq cs ct,quarterValues_eq cs ct hcand (j := 0) (by decide),
+          quarterValues_eq cs ct hcand (j := 1) (by decide),quarterValues_eq cs ct hcand (j := 2) (by decide),
+          quarterValues_eq cs ct hcand (j := 3) (by decide)]
       obtain ⟨_,rfl⟩ := Exec.det ep ea
       obtain ⟨_,rfl⟩ := Exec.det fp eb
       have hc := wideChoice_ct _ _ _ _ _ _ trivial trivial ?_ ec fc
@@ -489,9 +475,9 @@ private theorem wide_public {σ τ s t : State} {b p : Addr} {n d : Nat}
     (hm : InputEq σ τ b n) (hsp : σ.sp=τ.sp) (hd : d+16≤n)
     (ps : ParseInv σ b p n L d s) (pt : ParseInv τ b p n L d t) : WidePublic s t := by
   have hr {σ s : State} (hl : StreamLayout σ b p n) (h : ParseInv σ b p n L d s) :
-      ∀j<4,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (12*j)) 16 := by
+      ∀j<3,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (16*j)) 16 := by
     intro j hj
-    rw [h.keep.rd,h.keep.wr,h.x2,Offset.add_add,show 3*d+12*j=3*(d+4*j) by omega_using []]
+    rw [h.keep.rd,h.keep.wr,h.x2,Offset.add_add]
     exact hl.read16 _ (by omega_using [hd, hj])
   have hp := ps.publicRegs hm hsp pt
   refine ⟨ps.constants,pt.constants,ps.candidates_eq hs ht hm pt hd,hr hs ps,hr ht pt,hp.1,?_⟩
@@ -833,7 +819,7 @@ theorem control_pair {P Q R S : State → Prop} {c : Prog isa}
 theorem fourSetup_relCT {σ τ : State} {b p : Addr} {n d : Nat}
     {L : List VG.Spec.MlDsa.Zq} (hsp : σ.sp=τ.sp) :
     RelCT isa (fun s t => ParseInv σ b p n L d s ∧ ParseInv τ b p n L d t)
-      (.block (vectorSetup++guard))
+      (.block (([.movz .x .x17 4 0] : List Instr)++guard))
       (fun s t => FourReady σ b p n d L s ∧ FourReady τ b p n d L t) :=
   control_pair (fun _ _ hs ht => hs.keep.sp.trans (hsp.trans ht.keep.sp.symm))
     (fun _ h => fourSetup_ok h) (fun _ h => fourSetup_ok h) (by taint_decide)
@@ -875,7 +861,7 @@ def Start (s : State) (b p : Addr) (n : Nat) (L : List Zq) : Prop :=
 
 theorem vectorSetup_start {σ : State} {b p : Addr} {n : Nat} {L : List Zq}
     (h : Start σ b p n L) : WP isa (.block vectorSetup) σ (ParseInv σ b p n L 0) := by
-  refine WP.mono (vectorSetup_ok (s := σ) h.2.2.2.2.1) fun a ⟨ha,hc,_,h0,h10⟩ => ?_
+  refine WP.mono (vectorSetup_ok (s := σ) h.2.2.2.2.1) fun a ⟨ha,hc,h0,h10⟩ => ?_
   refine ⟨ha.only.keep.mono (by decide),by rw [ha.only.mem]; exact Frame.refl _ _,hc,
     Nat.zero_le _,?_,?_,?_,?_,h10,h0,?_⟩
   · rw [ha.only.get .x2,h.1]; exact (ptr_zero b).symm

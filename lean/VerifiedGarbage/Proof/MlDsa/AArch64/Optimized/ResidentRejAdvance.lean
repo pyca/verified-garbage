@@ -29,8 +29,9 @@ theorem advance_ok (n : Nat) (hn : 3*n<4096) {s : State} :
 theorem Constants.of_keep {s t : State} {rs : List Reg} (h : Constants s)
     (hk : Keep rs s t) (h9 : Reg.x9∉rs) (h12 : Reg.x12∉rs) (hv : t.v=s.v) :
     Constants t := by
-  refine ⟨?_,?_,?_,?_,?_⟩
+  refine ⟨?_,?_,?_,?_,?_,?_⟩
   · rw [hv]; exact h.index
+  · rw [hv]; exact h.wide
   · intro e he; rw [hv]; exact h.mask e he
   · intro e he; rw [hv]; exact h.modulus e he
   · rw [hk.get .x12 h12]; exact h.ones

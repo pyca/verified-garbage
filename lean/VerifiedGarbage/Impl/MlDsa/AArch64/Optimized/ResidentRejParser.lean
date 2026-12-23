@@ -32,12 +32,18 @@ def imm64 (r : Reg) (n : Nat) : List Instr :=
  ([.movz .x r (BitVec.ofNat 16 n) 0] : List Instr) ++ (List.range 3).map
  (fun i => .movk .x r (BitVec.ofNat 16 (n / 2^(16*(i+1)))) (i+1))
 
+/-- The byte indices of candidates 12 to 15, 8 to 11 and 4 to 7 in the loads
+that hold them: those of the first four (`v3`) plus 4, 8 and 12. -/
+def wideIndexSetup : List Instr :=
+ [.movz .x .x12 0x0404 0,.movk .x .x12 0x0404 1,.vop (.dup .s4 .v20 .x12),
+  .vop (.add .s4 .v23 .v3 .v20),.vop (.add .s4 .v22 .v23 .v20),.vop (.add .s4 .v21 .v22 .v20)]
+
 def vectorSetup : List Instr :=
  imm64 .x6 0xff050403ff020100 ++ imm64 .x7 0xff0b0a09ff080706 ++
  ([.vop (.dup .d2 .v3 .x6),.vop (.ins .d2 .v3 1 .x7),
  .movz .x .x10 65535 0,.movk .x .x10 127 1,
- .vop (.dup .s4 .v4 .x10),.vop (.dup .s4 .v5 .x9),
- .movz .x .x12 1 0,.movk .x .x12 1 2,.movz .x .x17 4 0,
+ .vop (.dup .s4 .v4 .x10),.vop (.dup .s4 .v5 .x9)] : List Instr) ++ wideIndexSetup ++
+ ([.movz .x .x12 1 0,.movk .x .x12 1 2,.movz .x .x17 4 0,
  .movz .x .x0 0 0] : List Instr)
 
 def guard : List Instr := [.subs .x .x16 .x4 .x17,.cselc .x .x16 .x5 .x0 .hs]
@@ -62,12 +68,17 @@ def wideRegs : List VReg := [.v16,.v17,.v18,.v19]
 def wideGuard : List Instr :=
  [.subs .x .x16 .x4 .x17,.cselc .x .x16 .x5 .x0 .hs,
   .subs .x .x16 .x16 .x17,.cselc .x .x16 .x17 .x0 .hs]
+/-- Sixteen candidates from 48 bytes; `x6` is zero if all are below `q`. -/
 def wideTry : List Instr :=
- ([.vop (.dup .d2 .v20 .x12)] : List Instr) ++ (List.range 4).flatMap (fun j =>
-  let d := wideRegs[j]!
-  [.addImm .x .x6 .x2 (12*j),.ldrq .v0 .x6 0,.vop (.tbl d .v0 .v3),.vop (.logic .and d d .v4),
-   .vop (.sub .s4 .v2 d .v5),.vop (.shift .ushr .s4 .v2 .v2 31),.vop (.logic .and .v20 .v20 .v2)]) ++
- ([.umov .x .x6 .v20 0,.umov .x .x7 .v20 1,.logic .and .x .x6 .x6 .x7,.logic .eor .x .x6 .x6 .x12] : List Instr)
+ [.ldpq .v0 .v1 .x2 0,.ldrq .v2 .x2 32,
+  .vop (.tbl .v16 .v0 .v3),.vop (.tblN false 2 .v17 .v0 .v21),
+  .vop (.tblN false 2 .v18 .v1 .v22),.vop (.tbl .v19 .v2 .v23),
+  .vop (.logic .and .v16 .v16 .v4),.vop (.logic .and .v17 .v17 .v4),
+  .vop (.logic .and .v18 .v18 .v4),.vop (.logic .and .v19 .v19 .v4),
+  .vop (.cmp .hs .s4 .v0 .v16 .v5),.vop (.cmp .hs .s4 .v1 .v17 .v5),
+  .vop (.cmp .hs .s4 .v2 .v18 .v5),.vop (.cmp .hs .s4 .v20 .v19 .v5),
+  .vop (.logic .orr .v0 .v0 .v1),.vop (.logic .orr .v2 .v2 .v20),.vop (.logic .orr .v0 .v0 .v2),
+  .umov .x .x6 .v0 0,.umov .x .x7 .v0 1,.logic .orr .x .x6 .x6 .x7]
 def wideAccept : List Instr :=
  (List.range 4).map (fun j => .strq wideRegs[j]! .x3 (16*j)) ++
  ([.addImm .x .x3 .x3 64,.subImm .x .x4 .x4 16] : List Instr)
@@ -78,7 +89,7 @@ def wideBody : Prog isa := .seq (.block wideTry) <|
  .block (([.addImm .x .x2 .x2 48,.subImm .x .x5 .x5 16] : List Instr)++wideGuard)
 
 def parse4 (_v : Nat) : Prog isa :=
- .seq (.block (vectorSetup++guard)) <|
+ .seq (.block (([.movz .x .x17 4 0] : List Instr)++guard)) <|
  .seq (.ite (.zero .x .x16) (.block [])
    (.loop vectorBody (.nonzero .x .x16))) <|
  .seq (.block [.mul .x .x16 .x4 .x5]) <|
