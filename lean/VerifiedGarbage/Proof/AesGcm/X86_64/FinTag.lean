@@ -125,8 +125,8 @@ theorem finTag_ok (hN : 208 ≤ N) (T : TagCall v N) {o R : Nat} (ho : o = 0 ∨
   have r₃ := he₄.perm.wR (show 184 + 8 ≤ N by omega_using [hN]) L.nlt
   have r₄ := he₄.perm.wR (show 192 + 8 ≤ N by omega_using [hN]) L.nlt
   obtain ⟨s₅, run₅, hbx₅, hbp₅, hg₅, hm₅, hrd₅, hwr₅⟩ : ∃ s₅, runBlock isa [.mov .rbx (.mem (at_ .r15 alenO)),
-      .mov .rbp (.mem (at_ .r15 tlenO))] s₄ = some s₅ ∧
-      s₅.gpr .rbx = aL ∧ s₅.gpr .rbp = tL ∧ (∀ r, r ≠ .rbx → r ≠ .rbp → s₅.gpr r = s₄.gpr r) ∧
+      .mov .r12 (.mem (at_ .r15 tlenO))] s₄ = some s₅ ∧
+      s₅.gpr .rbx = aL ∧ s₅.gpr .r12 = tL ∧ (∀ r, r ≠ .rbx → r ≠ .r12 → s₅.gpr r = s₄.gpr r) ∧
       s₅.mem = s₄.mem ∧ s₅.rd = s₄.rd ∧ s₅.wr = s₄.wr := by
     refine ⟨_, by xrun [he₄.r15, r₃, r₄], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, hA₄]

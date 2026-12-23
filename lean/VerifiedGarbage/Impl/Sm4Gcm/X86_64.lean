@@ -95,8 +95,8 @@ def cryptAl : Prog isa := .seq cryptWhole cryptTail
 
 /-- The tag into `W + o`: the lengths block absorbed, and `GHASH ⊕ CIPH_K(J₀)`,
 with `vg_sm4_ctr32` on it with the counter block `J₀` (at `r14`). -/
-def tag (o : Nat) : Prog isa :=
-  .seq (lens c 16)
+def tag (o : Nat) (n : Reg := .rbp) : Prog isa :=
+  .seq (lens c 16 n)
   (.seq (.block (([.mov .rax (.mem (at_ .r14 16)), .store (at_ .r15 o) .rax, .mov .rax (.mem (at_ .r14 24)),
       .store (at_ .r15 (o + 8)) .rax, .mov .rdi (.reg .r13), .mov .rsi (.reg .r14)] : List Instr) ++
       ptr .rdx .r15 o ++ ([.mov32 .rcx (imm 1)] : List Instr)))
@@ -153,8 +153,8 @@ def finTag (o : Nat) : Prog isa :=
   (.seq (.ite .e (.block [.mov .rbx (.reg .rax)]) (.block []))
   (.seq (.block [.alu .and .rbx (imm 15)])
   (.seq (Impl.AesGcm.X86_64.flush c 16)
-  (.seq (.block [.mov .rbx (.mem (at_ .r15 alenO)), .mov .rbp (.mem (at_ .r15 tlenO))])
-    (tag c o)))))
+  (.seq (.block [.mov .rbx (.mem (at_ .r15 alenO)), .mov .r12 (.mem (at_ .r15 tlenO))])
+    (tag c o .r12)))))
 
 /-- The entry of `finish` and `verify`: `(ctx = rdi, state = rsi, aad_len = rdx,
 text_len = rcx)`, with `W` at `w`. -/

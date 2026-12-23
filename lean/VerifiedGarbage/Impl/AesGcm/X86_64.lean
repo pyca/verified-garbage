@@ -280,9 +280,9 @@ def be64Store (r : Reg) (o : Nat) : List Instr :=
   [.mov .rax (.reg r), .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax),
     .bswap .rax, .store (at_ .r15 o) .rax]
 
-/-- The lengths block of `rbx` and `rbp` bytes, absorbed. -/
-def lens (yo : Nat) : Prog isa :=
-  .seq (.block (be64Store .rbx tO ++ be64Store .rbp (tO + 8))) (ghash1 c yo .r15 tO)
+/-- The lengths block of `rbx` and `n` (`rbp` unless given) bytes, absorbed. -/
+def lens (yo : Nat) (n : Reg := .rbp) : Prog isa :=
+  .seq (.block (be64Store .rbx tO ++ be64Store n (tO + 8))) (ghash1 c yo .r15 tO)
 
 /-! ## Counter mode -/
 
@@ -330,8 +330,8 @@ def cryptAl : Prog isa := .seq (cryptWhole c) (cryptTail c)
 /-! ## The tag and `J₀` -/
 
 /-- The tag into `W + o`. -/
-def tag (o : Nat) : Prog isa :=
-  .seq (lens c 16)
+def tag (o : Nat) (n : Reg := .rbp) : Prog isa :=
+  .seq (lens c 16 n)
   (.seq (.block (([.mov .rax (.mem (at_ .r14 16)), .store (at_ .r15 o) .rax, .mov .rax (.mem (at_ .r14 24)),
       .store (at_ .r15 (o + 8)) .rax, .mov .rdi (.reg .r13), .mov .rsi (.mem (at_ .r15 roundsO)),
       .mov .rdx (.reg .r14)] : List Instr) ++ ptr .rcx .r15 o ++ ([.mov32 .r8 (imm 1)] : List Instr) ++ ptr .r9 .r15 scrO))
@@ -560,8 +560,8 @@ def finTag (o : Nat) : Prog isa :=
   (.seq (.ite .e (.block [.mov .rbx (.reg .rax)]) (.block []))
   (.seq (.block [.alu .and .rbx (imm 15)])
   (.seq (flush c 16)
-  (.seq (.block [.mov .rbx (.mem (at_ .r15 alenO)), .mov .rbp (.mem (at_ .r15 tlenO))])
-    (tag c o)))))
+  (.seq (.block [.mov .rbx (.mem (at_ .r15 alenO)), .mov .r12 (.mem (at_ .r15 tlenO))])
+    (tag c o .r12)))))
 
 /-- `vg_aes_gcm_stream_finish`, with `work = [rsp + 8]`: the tag computed at
 `W` and copied to `tag`. -/

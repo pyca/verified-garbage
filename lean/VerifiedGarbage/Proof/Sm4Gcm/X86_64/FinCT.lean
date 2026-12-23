@@ -165,8 +165,8 @@ theorem finTag_ok {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env Ctx S
   have r₃ := he₄.perm.wR (show 184 + 8 ≤ 768 by decide)
   have r₄ := he₄.perm.wR (show 192 + 8 ≤ 768 by decide)
   obtain ⟨s₅, run₅, hbx₅, hbp₅, hg₅, hm₅, hrd₅, hwr₅⟩ : ∃ s₅, runBlock isa [.mov .rbx (.mem (at_ .r15 alenO)),
-      .mov .rbp (.mem (at_ .r15 tlenO))] s₄ = some s₅ ∧
-      s₅.gpr .rbx = aL ∧ s₅.gpr .rbp = tL ∧ (∀ r, r ≠ .rbx → r ≠ .rbp → s₅.gpr r = s₄.gpr r) ∧
+      .mov .r12 (.mem (at_ .r15 tlenO))] s₄ = some s₅ ∧
+      s₅.gpr .rbx = aL ∧ s₅.gpr .r12 = tL ∧ (∀ r, r ≠ .rbx → r ≠ .r12 → s₅.gpr r = s₄.gpr r) ∧
       s₅.mem = s₄.mem ∧ s₅.rd = s₄.rd ∧ s₅.wr = s₄.wr := by
     refine ⟨_, by xrun [he₄.r15, r₃, r₄], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, hA₄]
