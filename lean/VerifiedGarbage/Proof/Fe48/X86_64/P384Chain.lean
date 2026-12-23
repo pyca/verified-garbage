@@ -103,7 +103,7 @@ def wB1 : List Blk := [.lin wo7 (Lanes.genLin mb wIn7 wOut7),
 
 def wIds1 : List Nat := [22, 23, 24, 25, 26, 27]
 
-def wK0 : List EntS := [⟨150, 0, 9, 0⟩, ⟨150, 1, 8, -3⟩, ⟨150, 2, 9, 0⟩, ⟨150, 3, 3, 0⟩, ⟨68, 3, 3, 0⟩, ⟨84, 3, 2, 0⟩, ⟨92, 3, 1, 0⟩, ⟨60, 0, 1, 0⟩, ⟨60, 1, 2, 0⟩, ⟨60, 2, 1, 0⟩, ⟨60, 3, 1, 0⟩, ⟨52, 0, 8, -7⟩, ⟨52, 1, 8, -7⟩, ⟨52, 2, 8, -7⟩, ⟨52, 3, 8, -7⟩]
+def wK0 : List EntS := [⟨150, 0, 9, 0⟩, ⟨150, 1, 8, 0⟩, ⟨150, 2, 9, 0⟩, ⟨150, 3, 3, 0⟩, ⟨68, 3, 3, 0⟩, ⟨84, 3, 2, 0⟩, ⟨92, 3, 1, 0⟩, ⟨60, 0, 1, 0⟩, ⟨60, 1, 2, 0⟩, ⟨60, 2, 1, 0⟩, ⟨60, 3, 1, 0⟩, ⟨52, 0, 8, -7⟩, ⟨52, 1, 8, -7⟩, ⟨52, 2, 8, -7⟩, ⟨52, 3, 8, -7⟩]
 
 def wK1 : List EntS := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 0⟩, ⟨0, 2, 1, 0⟩, ⟨0, 3, 1, 0⟩, ⟨126, 0, 1, 0⟩, ⟨126, 1, 1, 0⟩, ⟨126, 2, 1, 0⟩, ⟨126, 3, 1, 0⟩, ⟨118, 0, 1, 0⟩, ⟨118, 1, 1, 0⟩, ⟨118, 2, 1, 0⟩, ⟨118, 3, 1, 0⟩, ⟨110, 0, 1, 0⟩, ⟨110, 1, 1, 0⟩, ⟨110, 2, 1, 0⟩, ⟨110, 3, 1, 0⟩, ⟨68, 3, 3, 0⟩, ⟨84, 3, 2, 0⟩, ⟨92, 3, 1, 0⟩, ⟨60, 0, 1, 0⟩, ⟨60, 1, 2, 0⟩, ⟨60, 2, 1, 0⟩, ⟨60, 3, 1, 0⟩, ⟨52, 0, 8, -7⟩, ⟨52, 1, 8, -7⟩, ⟨52, 2, 8, -7⟩, ⟨52, 3, 8, -7⟩]
 
@@ -443,7 +443,7 @@ theorem wob_h2 (I : WinIn m) : wEnv I 86 = evF (wEnv I) [⟨80, 1, false⟩] * e
   simp only [wEnv, wVal, evF, wP_h2, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_dummy6 (I : WinIn m) : wEnv I 87 = evF (wEnv I) [] * evF (wEnv I) [] := by
+theorem wob_dummy6_3 (I : WinIn m) : wEnv I 87 = evF (wEnv I) [] * evF (wEnv I) [] := by
   simp only [wEnv, wVal, evF]
   grind
 
@@ -547,7 +547,7 @@ theorem win_ok0 (I : WinIn m) : ∀ q ∈ wO0, wEnv I q.1 = evF (wEnv I) q.2.1 *
   intro q hq
   simp only [wO0, List.mem_cons, List.not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  exacts [wob_g0 I, wob_A0 I, wob_q0 I, wob_Z0 I, wob_b0 I, wob_LA0 I, wob_h0 I, wob_dd I, wob_DD0 I, wob_LN0 I, wob_g1 I, wob_Z1 I, wob_b1 I, wob_A1 I, wob_G1 I, wob_Z2 I, wob_M1 I, wob_Q1 I, wob_u1 I, wob_ddd I, wob_g2 I, wob_A2 I, wob_q2 I, wob_Z3 I, wob_b2 I, wob_LA2 I, wob_h2 I, wob_dummy6 I]
+  exacts [wob_g0 I, wob_A0 I, wob_q0 I, wob_Z0 I, wob_b0 I, wob_LA0 I, wob_h0 I, wob_dd I, wob_DD0 I, wob_LN0 I, wob_g1 I, wob_Z1 I, wob_b1 I, wob_A1 I, wob_G1 I, wob_Z2 I, wob_M1 I, wob_Q1 I, wob_u1 I, wob_ddd I, wob_g2 I, wob_A2 I, wob_q2 I, wob_Z3 I, wob_b2 I, wob_LA2 I, wob_h2 I, wob_dummy6_3 I]
 
 theorem win_ok1 (I : WinIn m) : ∀ q ∈ wO1, wEnv I q.1 = evF (wEnv I) q.2.1 * evF (wEnv I) q.2.2 := by
   intro q hq
