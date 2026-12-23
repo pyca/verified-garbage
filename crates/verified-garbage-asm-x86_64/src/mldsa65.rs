@@ -2066,3 +2066,19 @@ pub(crate) mod vg_mldsa_masks_ahead_avx512;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_small_table4.rs"]
 pub(crate) mod vg_mldsa_small_table4;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_masks_core_avx2.rs"]
+pub(crate) mod vg_mldsa_masks_core_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_masks_ahead5_avx2.rs"]
+pub(crate) mod vg_mldsa_masks_ahead5_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_masks_ahead7_avx2.rs"]
+pub(crate) mod vg_mldsa_masks_ahead7_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_masks_ahead4y_avx2.rs"]
+pub(crate) mod vg_mldsa_masks_ahead4y_avx2;
