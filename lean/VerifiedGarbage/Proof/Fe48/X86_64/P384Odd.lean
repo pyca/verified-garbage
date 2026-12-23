@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Odd
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384N
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldSym
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the odd tables' code is a program of checked blocks
@@ -1691,5 +1692,65 @@ theorem odd_run7 : RunS parO 8 8 7 14 0 16 zN oK7 oB7 oK8 := by decide +kernel
 theorem odd_num7 : numbered oB7 oIds7 = true := by decide +kernel
 
 theorem odd_sym7 : symRun oS7 oB7 oIds7 = oS8 := by decide +kernel
+
+/-! ## The whole code -/
+
+section
+variable {m : Nat} [NeZero m]
+
+/-- One part of the code, from its checks. -/
+theorem chunk_ok (env : Nat → Fin Spec.P384.p) {Kc Kn : List EntS} {Sc Sn : List (List Tm)} {l : List Blk}
+    {ids : List Nat} {Oc : List (Nat × List Tm × List Tm)} (r : RunS parO 8 8 7 14 0 16 zN Kc l Kn)
+    (hn : numbered l ids = true) (hs : symRun Sc l ids = Sn) (ho : oblig Sc l ids = Oc)
+    (hok : ∀ q ∈ Oc, env q.1 = evF env q.2.1 * evF env q.2.2) {s₀ : State} (hc : Ctx parO s₀)
+    (hH : HoldsS U 0 8 s₀ Kc fun i => evF env (Sc.getD i [])) :
+    WP isa (seqC sqrNI mulNI l) s₀ fun s => Vs parO s₀ s ∧ Ctx parO s ∧ HoldsS U 0 8 s Kn fun i => evF env (Sn.getD i []) :=
+  run_okS prodsO (by decide) (by decide) r hc hH fun i _ => by
+    rw [seqX_sym env l Sc ids hn (by rw [ho]; exact hok), hs]
+
+end
+
+
+theorem oddC0_eq : oddC0.inlineAll = seqC sqrNI mulNI oB0 := rfl
+
+theorem oddC1_eq : oddC1.inlineAll = seqC sqrNI mulNI oB1 := rfl
+
+theorem oddC2_eq : oddC2.inlineAll = seqC sqrNI mulNI oB2 := rfl
+
+theorem oddC3_eq : oddC3.inlineAll = seqC sqrNI mulNI oB3 := rfl
+
+theorem oddC4_eq : oddC4.inlineAll = seqC sqrNI mulNI oB4 := rfl
+
+theorem oddC5_eq : oddC5.inlineAll = seqC sqrNI mulNI oB5 := rfl
+
+theorem oddC6_eq : oddC6.inlineAll = seqC sqrNI mulNI oB6 := rfl
+
+theorem oddC7_eq : oddC7.inlineAll = seqC sqrNI mulNI oB7 := rfl
+
+/-- The odd tables' code: from the plane's states to the tables, whose values are the atoms'. -/
+theorem odd_ok (I : Nat → OddIn Spec.P384.p) {s₀ : State} (hc : Ctx parO s₀)
+    (hH : HoldsS U 0 8 s₀ oK0 fun i => evF (oEnv I) (oS0.getD i [])) :
+    WP isa oddCode.inlineAll s₀ fun s => Vs parO s₀ s ∧ Ctx parO s ∧
+      HoldsS U 0 8 s oK8 fun i => evF (oEnv I) (oS8.getD i []) := by
+  show WP isa (.seq oddC0.inlineAll (.seq oddC1.inlineAll (.seq oddC2.inlineAll (.seq oddC3.inlineAll (.seq oddC4.inlineAll (.seq oddC5.inlineAll (.seq oddC6.inlineAll (oddC7.inlineAll)))))))) s₀ _
+  have c0 := hc
+  have H0 := hH
+  rw [oddC0_eq]
+  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run0 odd_num0 odd_sym0 odd_obl0 (odd_ok0 I) c0 H0) fun s1 ⟨v1, c1, H1⟩ => ?_)
+  rw [oddC1_eq]
+  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run1 odd_num1 odd_sym1 odd_obl1 (odd_ok1 I) c1 H1) fun s2 ⟨v2, c2, H2⟩ => ?_)
+  rw [oddC2_eq]
+  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run2 odd_num2 odd_sym2 odd_obl2 (odd_ok2 I) c2 H2) fun s3 ⟨v3, c3, H3⟩ => ?_)
+  rw [oddC3_eq]
+  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run3 odd_num3 odd_sym3 odd_obl3 (odd_ok3 I) c3 H3) fun s4 ⟨v4, c4, H4⟩ => ?_)
+  rw [oddC4_eq]
+  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run4 odd_num4 odd_sym4 odd_obl4 (odd_ok4 I) c4 H4) fun s5 ⟨v5, c5, H5⟩ => ?_)
+  rw [oddC5_eq]
+  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run5 odd_num5 odd_sym5 odd_obl5 (odd_ok5 I) c5 H5) fun s6 ⟨v6, c6, H6⟩ => ?_)
+  rw [oddC6_eq]
+  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run6 odd_num6 odd_sym6 odd_obl6 (odd_ok6 I) c6 H6) fun s7 ⟨v7, c7, H7⟩ => ?_)
+  rw [oddC7_eq]
+  exact WP.mono (chunk_ok (oEnv I) odd_run7 odd_num7 odd_sym7 odd_obl7 (odd_ok7 I) c7 H7) fun s ⟨v, c, H⟩ =>
+    ⟨Vs.trans v1 (Vs.trans v2 (Vs.trans v3 (Vs.trans v4 (Vs.trans v5 (Vs.trans v6 (Vs.trans v7 (v))))))), c, H⟩
 
 end VG.Proof.Fe48.X86_64.P384Odd
