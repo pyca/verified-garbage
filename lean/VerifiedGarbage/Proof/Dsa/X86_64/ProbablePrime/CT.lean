@@ -983,7 +983,7 @@ def NegateR1Regs (p : PrimeParams) (s : State) : Prop :=
 
 theorem negateR1Args_state {p : PrimeParams} {s : State} (h : PrimeGood p s) :
     WP isa (.block (([.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN)))] : List Instr) ++
-      extBase aR1 .r10 ++ extBase aRm1 .rsi ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr))) s (NegateR1Regs p) := by
+      extBase aR1 .r10 ++ extBase aRm1 .rsi ++ ([.alu32 .xor .r15 (.reg .r15)] : List Instr))) s (NegateR1Regs p) := by
   obtain ⟨mi, hg⟩ := h
   have hw : p.w < 2 ^ 31 := by have := p.dims.w128; omega_using [this]
   have hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off p.B (8 * i)) 8 := fun i hi =>
@@ -1001,7 +1001,7 @@ theorem negateR1Args_state {p : PrimeParams} {s : State} (h : PrimeGood p s) :
     ⟨hu.scr.congr kv.2.2, (kv.gpr (by decide)).trans hu.rdi, by rw [hmv]; exact hu.hdr⟩
   refine WP.mono (extBase_ok hv p.dims.z hw (j := aRm1) (by decide)
     (r := .rsi) (by decide) rfl rfl) fun z ⟨hsi, _, kz⟩ => ?_
-  refine WP.mono (WP.keep [.rbp] (Q := fun _ => True) (by xrun; exact ⟨_, rfl⟩) rfl) fun t ⟨_, kt⟩ => ?_
+  refine WP.mono (WP.keep [.r15] (Q := fun _ => True) (by xrun; exact ⟨_, rfl⟩) rfl) fun t ⟨_, kt⟩ => ?_
   exact ⟨(((kv.trans kz).trans kt).gpr (by decide)).trans h12,
     (((kv.trans kz).trans kt).gpr (by decide)).trans h8,
     ((kz.trans kt).gpr (by decide)).trans h10, (kt.gpr (by decide)).trans hsi⟩

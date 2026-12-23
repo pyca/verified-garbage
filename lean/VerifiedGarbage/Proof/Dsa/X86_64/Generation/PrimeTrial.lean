@@ -190,7 +190,7 @@ theorem trial_ok {s : State} {B : Addr} {Z w c bits : Nat} {mi : BitVec 64}
     WP isa (seqs trial) s fun t =>
       t.zf = some (!Spec.RsaKeyGen.obviouslyComposite bits c) ∧ Good t B Z w mi ∧
       Frm B [(slot w aTab, 2048), (8 * kT0, 8), (8 * kT1, 8), (8 * kT2, 8)] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8, .r12, .r13, .r14, .r15] s t := by
   refine WP.mono (VG.Proof.RsaKeyGen.X86_64.trial_ok hg hZ hTZ hw hw64) fun t ⟨hz, ht⟩ => ?_
   rw [hc, VG.Proof.Dsa.Generation.trialAny_dsa hcgt hpolicy] at hz
   exact ⟨hz, ht⟩

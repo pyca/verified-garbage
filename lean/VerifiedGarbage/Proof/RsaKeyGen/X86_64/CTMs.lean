@@ -325,9 +325,9 @@ theorem montSetup_eq' (mul : Nat → Nat → Nat → Prog isa) : montSetup mul =
     ([doubles aN aAcc aTmp aR2 kT0] ++ (List.replicate (5 + 1) (mul aR2 aR2 aR2) ++ ([mul aY aR2 aOne] ++
     (([.block (([.mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr aY)))] : List Instr) ++ extBase aR1 .rbx), copyWords] : List (Prog isa)) ++
     (([.block (([.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN)))] : List Instr) ++ extBase aR1 .r10 ++
-        extBase aRm1 .rsi ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)),
-      wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
-        .store (ix .rsi .r14) .rax, cfToRbp]] : List (Prog isa)) ++
+        extBase aRm1 .rsi ++ ([.alu32 .xor .r15 (.reg .r15)] : List Instr)),
+      wordLoop 0 [cfFrom .r15, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
+        .store (ix .rsi .r14) .rax, cfTo .r15]] : List (Prog isa)) ++
     ([.block [.mov .rcx (.mem (hdr sW)), .mov32 .rax (.imm 27), .alu .cmp .rcx (.imm 5)],
       .ite .b (.block []) (seqs [
         .block [.mov32 .rax (.imm 8), .alu .cmp .rcx (.imm 6)],

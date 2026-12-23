@@ -126,7 +126,7 @@ structure TLInv (s₀ : State) (B : Addr) (Z w T N : Nat) (minv : BitVec 64) (k 
   tab : ∀ i < 256, i < N → word t.mem B (T + 8 * i) = BitVec.ofNat 64 (tabWord i)
   c : wv t.mem B (slot w aN) w = wv s₀.mem B (slot w aN) w
   frm : Frm B [(8 * kT1, 8), (8 * kT2, 8)] s₀.mem t.mem
-  keep : Keep [.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8, .r12, .r13, .r14, .r15] s₀ t
+  keep : Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8, .r12, .r13, .r14, .r15] s₀ t
 
 /-- One table entry, from the loop's invariant. -/
 theorem tlEntry_ok {s₀ : State} {B : Addr} {Z w T N : Nat} {minv : BitVec 64} (hZ : slot w 8 ≤ Z) (hw : 1 ≤ w)
@@ -225,7 +225,7 @@ theorem trial_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : Goo
     WP isa (seqs trial) s fun t =>
       t.zf = some (!trialAny (if 17 ≤ w then 256 else 128) (wv s.mem B (slot w aN) w)) ∧ Good t B Z w minv ∧
       Frm B [(slot w aTab, 2048), (8 * kT0, 8), (8 * kT1, 8), (8 * kT2, 8)] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8, .r12, .r13, .r14, .r15] s t := by
   have hn := hg.scr.nowrap
   obtain hT2 : 8 * kT2 + 8 ≤ slot w aN := hdr_lt_slot w aN (by decide)
   obtain hTa : slot w aN + 8 * (w + 2) ≤ slot w aTab := by unfold slot aN aTab; omega_arith
@@ -269,7 +269,7 @@ theorem trial_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : Goo
           (.block [.mov .rax (.mem (hdr kT2)), .alu .test .rax (.reg .rax)]))) t fun t =>
       t.zf = some (!trialAny N (wv s.mem B (slot w aN) w)) ∧ Good t B Z w minv ∧
       Frm B [(slot w aTab, 2048), (8 * kT0, 8), (8 * kT1, 8), (8 * kT2, 8)] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8, .r12, .r13, .r14, .r15] s t := by
     intro t hax hmt kt
     obtain hgt : Good t B Z w minv := ⟨hg₃.scr.congr kt.2.2, (kt.gpr (by decide)).trans hg₃.rdi, by rw [hmt]; exact hg₃.hdr⟩
     obtain hst : ∀ i < 32, InRegions t.wr (off B (8 * i)) 8 := fun i hi => hgt.scr.st (by have := hdr_lt_slot w 8 hi; omega_arith)

@@ -30,9 +30,9 @@ def copyR1 : Prog isa := .seq
 /-- Subtract the Montgomery encoding of one from the modulus. -/
 def negateR1 : Prog isa := .seq
   (.block ([.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN)))] ++ extBase aR1 .r10 ++
-    extBase aRm1 .rsi ++ [.alu32 .xor .rbp (.reg .rbp)]))
-  (wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
-    .store (ix .rsi .r14) .rax, cfToRbp])
+    extBase aRm1 .rsi ++ [.alu32 .xor .r15 (.reg .r15)]))
+  (wordLoop 0 [cfFrom .r15, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
+    .store (ix .rsi .r14) .rax, cfTo .r15])
 
 /-- The number 1 and −1 in Montgomery form, using the shared multiply. -/
 def prepareConstants (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=

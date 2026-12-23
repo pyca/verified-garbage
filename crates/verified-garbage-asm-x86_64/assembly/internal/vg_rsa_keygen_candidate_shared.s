@@ -99,7 +99,7 @@ vg_rsa_keygen_candidate_shared:
 	mov QWORD PTR [rdi+200], rax
 	mov rax, QWORD PTR [rdi+176]
 	test rax, rax
-	mov ebp, 0
+	mov r15d, 0
 	jne 26f
 	jmp 27f
 26:
@@ -132,27 +132,27 @@ vg_rsa_keygen_candidate_shared:
 	mov r8, QWORD PTR [rdi+64]
 	mov r10, QWORD PTR [rdi+72]
 	mov rsi, QWORD PTR [rdi+80]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 211:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
 	mov QWORD PTR [rsi+r14*8], rax
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 211b
-	mov r15, rbp
+	mov rcx, r15
 	mov rsi, QWORD PTR [rdi+80]
 	xor r14d, r14d
 212:
 	mov rax, QWORD PTR [rsi+r14*8]
 	xor rax, r15
-	add rbp, rbp
+	add rcx, rcx
 	adc rax, 0
 	mov QWORD PTR [rsi+r14*8], rax
-	sbb rbp, rbp
+	sbb rcx, rcx
 	add r14, 1
 	cmp r14, r12
 	jne 212b
@@ -174,19 +174,19 @@ vg_rsa_keygen_candidate_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+88]
 	mov r10, QWORD PTR [rdi+80]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 214:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 214b
-	xor rbp, -1
+	xor r15, -1
 27:
-	test rbp, rbp
+	test r15, r15
 	jne 215f
 	call {vg_rsa_keygen_trial}
 	jne 217f
@@ -236,9 +236,9 @@ vg_rsa_keygen_candidate_shared:
 	sbb rcx, rcx
 	mov rax, rsi
 	sub rax, rbx
-	sbb rbp, rbp
-	xor rbp, -1
-	or rcx, rbp
+	sbb r11, r11
+	xor r11, -1
+	or rcx, r11
 	xor rax, rsi
 	and rax, rcx
 	xor rsi, rax
@@ -259,16 +259,16 @@ vg_rsa_keygen_candidate_shared:
 	sbb rdx, rdx
 	xor rax, rdx
 	sub rax, rdx
-	mov rbp, rsi
-	xor rbp, rbx
-	and rbp, rdx
-	xor rbp, rbx
+	mov r11, rsi
+	xor r11, rbx
+	and r11, rdx
+	xor r11, rbx
 	xor rax, rsi
 	and rax, rcx
 	xor rsi, rax
-	xor rbp, rbx
-	and rbp, rcx
-	xor rbx, rbp
+	xor r11, rbx
+	and r11, rcx
+	xor rbx, r11
 	shr rsi, 1
 	sub r13, 1
 	jne 225b
@@ -513,14 +513,14 @@ vg_rsa_keygen_candidate_shared:
 	add rsi, rax
 	add rsi, rax
 	add rsi, rax
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 235:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
 	mov QWORD PTR [rsi+r14*8], rax
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 235b
@@ -746,33 +746,33 @@ vg_rsa_keygen_candidate_shared:
 	jne 250b
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+72]
-	mov rbp, QWORD PTR [rbx]
-	and rbp, -2
+	mov r11, QWORD PTR [rbx]
+	and r11, -2
 	mov r14d, 1
 253:
 	mov rax, QWORD PTR [rbx+r14*8]
-	or rbp, rax
+	or r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 253b
-	cmp rbp, 1
+	cmp r11, 1
 	sbb r15, r15
 	xor r15, -1
 	mov r10, QWORD PTR [rdi+64]
 	mov rax, QWORD PTR [rbx]
 	or rax, 1
 	sub rax, QWORD PTR [r10]
-	sbb rbp, rbp
+	sbb r11, r11
 	mov r14d, 1
 254:
-	add rbp, rbp
+	add r11, r11
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r11, r11
 	add r14, 1
 	cmp r14, r12
 	jne 254b
-	and r15, rbp
+	and r15, r11
 	mov QWORD PTR [rdi+240], r15
 	xor r15, -1
 	mov rax, r15

@@ -371,7 +371,7 @@ theorem closeCheck_ct : RelCT isa (Two KSt) (seqs closeCheck) fun _ _ => True :=
     have hn := hg.scr.nowrap
     have hl : InRegions (s.rd ++ s.wr) (off q.B (8 * kPlen)) 8 :=
       hg.scr.ld (by have := hdr_lt_slot q.w 8 (show kPlen < 32 by decide); have := hd.z; unfold slot aTab at *; omega_arith)
-    refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t => t.zf = some (BitVec.ofNat 64 q.pl == 0) ∧ t.mem = s.mem) (by
+    refine WP.mono (WP.keep [.rax, .r15] (Q := fun t => t.zf = some (BitVec.ofNat 64 q.pl == 0) ∧ t.mem = s.mem) (by
       xrun [State.ea, hdr, hg.rdi, hdrOff, hl, (avsW_of ha).plen, BitVec.and_self]) rfl)
       fun t ⟨⟨hz, hm⟩, k⟩ => ⟨h.congr hm k (k.gpr (by decide)), hz⟩
   · -- With `p`: `p` into `aX`, `c − p`, `|c − p|`, then the comparison.
@@ -379,7 +379,7 @@ theorem closeCheck_ct : RelCT isa (Two KSt) (seqs closeCheck) fun _ _ => True :=
     refine RelCT.seq (R := Two fun (q : FPub) s => GW q.tp s) ?_ (kt_ct (fun q : FPub => q.B) (fun q => q.wr) gS
       (fun q => gvs q.B q.w) [] (by decide) (fun _ => gvs_fst _ _) (fun _ _ h => h.hp) (pins_nil _) (by taint_decide))
     refine RelCT.seqs_app (by simp) (by simp [negLoop]) (RelCT.seq (R := Two fun (q : FPub) s => GW q.tp s ∧
-      s.gpr .r12 = BitVec.ofNat 64 q.w ∧ ∃ b, s.gpr .rbp = mask b) ?_ ?_)
+      s.gpr .r12 = BitVec.ofNat 64 q.w ∧ ∃ b, s.gpr .r15 = mask b) ?_ ?_)
     · refine RelCT.seqs_app (by simp) (by simp [diffLoop]) (RelCT.seq (R := Two fun (q : FPub) s => GW q.tp s) ?_ ?_)
       · refine kt_piece (fun q : FPub => q.B) (fun q => q.wr) fS fvs [] (by decide) fvs_fst (fun _ _ h => h.1.1.hp)
           (pins_nil _) (by taint_decide) ?_

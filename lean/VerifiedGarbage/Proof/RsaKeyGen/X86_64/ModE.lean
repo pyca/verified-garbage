@@ -33,8 +33,8 @@ theorem modBody_ok (s : State) (hre : (s.gpr .rsi).toNat < (s.gpr .rbx).toNat) :
         (decide (2 ^ 64 ≤ (s.gpr .rdx).toNat + (s.gpr .rdx).toNat)).toNat) % (s.gpr .rbx).toNat ∧
       t.gpr .rdx = s.gpr .rdx + s.gpr .rdx ∧
       t.gpr .r13 = s.gpr .r13 - 1 ∧ t.zf = some (s.gpr .r13 - 1 == 0) ∧ t.mem = s.mem ∧
-      Keep [.rax, .rcx, .rdx, .rbp, .rsi, .r13] s t := by
-  refine WP.mono (WP.keep [.rax, .rcx, .rdx, .rbp, .rsi, .r13] (Q := fun t =>
+      Keep [.rax, .rcx, .rdx, .r11, .rsi, .r13] s t := by
+  refine WP.mono (WP.keep [.rax, .rcx, .rdx, .r11, .rsi, .r13] (Q := fun t =>
     (t.gpr .rsi).toNat = (2 * (s.gpr .rsi).toNat +
         (decide (2 ^ 64 ≤ (s.gpr .rdx).toNat + (s.gpr .rdx).toNat)).toNat) % (s.gpr .rbx).toNat ∧
       t.gpr .rdx = s.gpr .rdx + s.gpr .rdx ∧
@@ -49,14 +49,14 @@ theorem modBody_ok (s : State) (hre : (s.gpr .rsi).toNat < (s.gpr .rbx).toNat) :
 theorem modBits_ok {s : State} (h13 : s.gpr .r13 = BitVec.ofNat 64 64) (hre : (s.gpr .rsi).toNat < (s.gpr .rbx).toNat) :
     WP isa (.loop (.block (modBit ++ ([.alu .sub .r13 (.imm 1)] : List Instr))) .ne) s fun t =>
       (t.gpr .rsi).toNat = ((s.gpr .rsi).toNat * 2 ^ 64 + (s.gpr .rdx).toNat) % (s.gpr .rbx).toNat ∧
-      t.mem = s.mem ∧ Keep [.rax, .rcx, .rdx, .rbp, .rsi, .r13] s t := by
+      t.mem = s.mem ∧ Keep [.rax, .rcx, .rdx, .r11, .rsi, .r13] s t := by
   have he0 : 0 < (s.gpr .rbx).toNat := by omega_using [hre]
   have hX := (s.gpr .rdx).isLt
   refine wp_countdown (cnt := .r13) (N := 64) (by decide) (by decide)
     (fun i t => (t.gpr .rsi).toNat = ((s.gpr .rsi).toNat * 2 ^ i + (s.gpr .rdx).toNat / 2 ^ (64 - i)) %
         (s.gpr .rbx).toNat ∧
       (t.gpr .rdx).toNat = ((s.gpr .rdx).toNat % 2 ^ (64 - i)) * 2 ^ i ∧ t.mem = s.mem ∧
-      Keep [.rax, .rcx, .rdx, .rbp, .rsi, .r13] s t) ?_ ?_ ⟨?_, ?_, rfl, Keep.refl _ _⟩ h13
+      Keep [.rax, .rcx, .rdx, .r11, .rsi, .r13] s t) ?_ ?_ ⟨?_, ?_, rfl, Keep.refl _ _⟩ h13
   · intro i hi t ⟨hr, hd, hm, k⟩ _
     have hbx : t.gpr .rbx = s.gpr .rbx := k.gpr (by decide)
     refine WP.mono (modBody_ok t (by rw [hbx, hr]; exact Nat.mod_lt _ he0))
@@ -98,7 +98,7 @@ theorem modWord_ok {s : State} {B : Addr} {Z d w j : Nat} (hs : Scr s B Z) (h8 :
     (hd : d + 8 * w ≤ Z) (hre : (s.gpr .rsi).toNat < (s.gpr .rbx).toNat) :
     WP isa modWord s fun t =>
       (t.gpr .rsi).toNat = ((s.gpr .rsi).toNat * 2 ^ 64 + (word s.mem B (d + 8 * (w - 1 - j))).toNat) %
-        (s.gpr .rbx).toNat ∧ t.mem = s.mem ∧ Keep [.rax, .rcx, .rdx, .rbp, .rsi, .r13] s t := by
+        (s.gpr .rbx).toNat ∧ t.mem = s.mem ∧ Keep [.rax, .rcx, .rdx, .r11, .rsi, .r13] s t := by
   have hn := hs.nowrap
   unfold modWord
   refine WP.seq (WP.mono (WP.keep [.rax, .rdx, .r13] (Q := fun t =>
@@ -122,7 +122,7 @@ structure ModInv (s₀ : State) (B : Addr) (d w : Nat) (j : Nat) (t : State) : P
   val : (t.gpr .rsi).toNat = hiw s₀.mem B d w (w - j) % (s₀.gpr .rbx).toNat
   mem : t.mem = s₀.mem
   r14 : t.gpr .r14 = BitVec.ofNat 64 j
-  keep : Keep [.rax, .rcx, .rdx, .rbp, .rsi, .r13, .r14] s₀ t
+  keep : Keep [.rax, .rcx, .rdx, .r11, .rsi, .r13, .r14] s₀ t
 
 /-- The words of the number at `d`, from the top, into `r = rsi = 0` modulo
 the `e > 1` in `rbx`. -/
@@ -131,7 +131,7 @@ theorem modWords_ok {s : State} {B : Addr} {Z d w : Nat} (hs : Scr s B Z) (h8 : 
     (hd : d + 8 * w ≤ Z) (hsi : s.gpr .rsi = 0) (he : 1 < (s.gpr .rbx).toNat) :
     WP isa (.loop (.seq modWord (.block [.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)])) .ne) s fun t =>
       (t.gpr .rsi).toNat = wv s.mem B d w % (s.gpr .rbx).toNat ∧ t.mem = s.mem ∧
-      Keep [.rax, .rcx, .rdx, .rbp, .rsi, .r13, .r14] s t := by
+      Keep [.rax, .rcx, .rdx, .r11, .rsi, .r13, .r14] s t := by
   refine wp_upto (a := 0) (N := w) (by omega_using [hw]) (ModInv s B d w) ?_ (fun t hI => ⟨?_, hI.mem, hI.keep⟩)
     ⟨by rw [hsi, Nat.sub_zero]; unfold hiw; rw [Nat.sub_self]; simp [wv], rfl, h14, Keep.refl _ _⟩
   · intro j _ hj t hI
