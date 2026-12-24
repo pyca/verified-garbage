@@ -365,7 +365,7 @@ def step (τ : T) : Instr → Option T
   | .shift32 _ d _ | .shift _ d _ | .btr d _ | .inc d | .dec d
   | .shl8 d _ | .inc32 d | .dec32 d | .neg d =>
     some { τ with flags := τ.flags && pub τ d, bases := kill τ d, lo := .empty }
-  | .bswap32 d | .bswap d => some { τ with bases := kill τ d, lo := .empty }
+  | .bswap32 d | .bswap d | .not32 d => some { τ with bases := kill τ d, lo := .empty }
   -- `shl`/`shr`/`sar`/`rol d, cl`: the result is a function of `d` and the count;
   -- the flags too, or unchanged if the count is 0.
   | .shiftCl _ d | .rolCl d =>
@@ -401,6 +401,9 @@ def step (τ : T) : Instr → Option T
   -- What `mov r8, m8` and `mov r16, m16` keep of `d` is dropped with it.
   | .movzx8 d m | .movzx16 d m | .movsx16 d m | .movLow8 d m | .movLow16 d m =>
     if memPub τ m then some { τ with regs := set τ d false, bases := kill τ d, lo := .empty } else none
+  -- `add r16, m16`: secret, and so are the flags.
+  | .addLoad16 d m =>
+    if memPub τ m then some { τ with regs := set τ d false, flags := false, bases := kill τ d, lo := .empty } else none
   -- A word of a table of constants: secret (the analysis does not track
   -- them), and so are the flags it sets. Its offset in the table is
   -- observed, so its index must be public.
@@ -408,9 +411,9 @@ def step (τ : T) : Instr → Option T
     if idxPub τ m then some { τ with regs := set τ d false, flags := false, bases := kill τ d, lo := .empty }
     else none
   -- It leaks its operand, which must be public.
-  | .popcnt d r | .bitScan _ d r =>
+  | .popcnt d r | .bitScan _ d r | .popcnt32 d r =>
     if pub τ r then some { τ with regs := set τ d true, flags := true, bases := kill τ d, lo := .empty } else none
-  | .bzhi d r i | .bextr d r i =>
+  | .bzhi d r i | .bextr d r i | .bzhi32 d r i =>
     if pub τ r && pub τ i then some { τ with regs := set τ d true, flags := true, bases := kill τ d, lo := .empty }
     else none
   -- It leaks the vector it compresses, which the analysis does not track: two
@@ -429,13 +432,14 @@ def step (τ : T) : Instr → Option T
   | .evCmpUq _ d .. =>
     some { τ with regs := set τ d false, bases := kill τ d, lo := .empty, kregs := τ.kregs.insert .k1 }
   | .kmovwR d k => some { τ with regs := set τ d (kpub τ k), bases := kill τ d, lo := .empty }
-  | .movqR d r => some { τ with regs := set τ d (xpub τ r), bases := kill τ d, lo := .empty }
+  | .movqR d r | .vmovdR d r | .vmovqR d r => some { τ with regs := set τ d (xpub τ r), bases := kill τ d, lo := .empty }
   | .movdquLoad d m | .movupsLoad d m => if memPub τ m then some (eraseX τ d) else none
-  | .movdquStore m _ | .movdqaStore m _ | .movupsStore m _ => storeStep τ m 16 false
+  | .movdquStore m _ | .movdqaStore m _ | .movupsStore m _ | .vextracti128Store m _ _ => storeStep τ m 16 false
   | .xop (.movq d r) => some { τ with xregs := setX τ d (pub τ r) }
   | .xop op => some (eraseX τ op.dst)
   | .vop o => some (vopT τ o)
-  | .vmovdquLoad _ d m | .vbroadcasti128 d m | .vmovqLoad d m | .vpbroadcastqLoad d m | .vbinLoad _ _ d _ m => if memPub τ m then some (eraseX τ d) else none
+  | .vmovdquLoad _ d m | .vbroadcasti128 d m | .vmovqLoad d m | .vpbroadcastqLoad d m | .vbinLoad _ _ d _ m
+  | .vpbroadcastdLoad d m | .vpmovzxbwLoad d m | .vinserti128Load d _ m _ => if memPub τ m then some (eraseX τ d) else none
   -- Words of a table of constants: secret, as every vector register the
   -- analysis does not track. Its offset in the table is observed.
   | .vmovdquTbl d m .. => if idxPub τ m then some (eraseX τ d) else none
@@ -462,7 +466,8 @@ def step (τ : T) : Instr → Option T
     if pub τ k then storeStep { τ with kregs := τ.kregs.insert .k1 } m 64 false else none
   -- MXCSR is not tracked: nothing moves it into a general-purpose register
   -- or the flags, and it is stored as a secret.
-  | .stmxcsr m => storeStep τ m 4 false
+  | .vmovqStore m _ => storeStep τ m 8 false
+  | .stmxcsr m | .vmovdStore m _ => storeStep τ m 4 false
   | .ldmxcsr m => if memPub τ m then some τ else none
   | .lfence => some τ
   | .kmovwK d r => some { τ with kregs := setKr τ d (pub τ r) }
@@ -485,8 +490,9 @@ def step (τ : T) : Instr → Option T
   -- A read and then a write of the same quadword, which stays secret, as the flags are.
   | .aluStore _ m _ | .orStoreImm m _ | .incMem m | .decMem m =>
     storeStep { τ with flags := false } m 8 false
-  | .cmpImm16 a _ => some { τ with flags := pub τ a }
+  | .cmpImm16 a _ | .test8 a _ => some { τ with flags := pub τ a }
   | .movzxAh d => some { τ with regs := set τ d (pub τ .rax), bases := kill τ d, lo := .empty }
+  | .movzxBh d => some { τ with regs := set τ d (pub τ .rbx), bases := kill τ d, lo := .empty }
   -- `setcc` keeps the bits of `d` above its low byte.
   | .setcc _ d =>
     some { τ with regs := set τ d (pub τ d && τ.flags), bases := kill τ d, lo := .empty }
@@ -1004,7 +1010,8 @@ def keepsSp : Instr → Bool
   | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .bitScan _ d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .kmovwR d _
   | .movLow8 d _ | .movLow16 d _ | .movzx8r d _ | .movzx16r d _ | .movzx16rq d _ | .shl8 d _ | .lea32 d _
   | .inc32 d | .dec32 d | .neg d | .imul32 d _ | .bts32 d _ | .cmov32 _ d _
-  | .bzhi d .. | .bextr d .. | .bts d _ | .rolCl d | .movzxAh d | .movsx16 d _ | .setcc _ d =>
+  | .bzhi d .. | .bextr d .. | .bts d _ | .rolCl d | .movzxAh d | .movsx16 d _ | .setcc _ d
+  | .popcnt32 d _ | .bzhi32 d .. | .not32 d | .addLoad16 d _ | .movzxBh d | .vmovdR d _ | .vmovqR d _ =>
     !Nat.beq d.ctorIdx Reg.rsp.ctorIdx
   | _ => true
 
@@ -1323,15 +1330,15 @@ theorem exec_nonstore_k {i : Instr} {d : Reg} (hd : dstOf i = some d) {s s' : St
     split at h
     · simp only [Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, rfl, rfl, fun r h => setReg_ne h, fun _ => rfl⟩
     · cases h
-  case movzxAh =>
-    simp only [reduceExec, execMovzxAh] at h
+  case movzxAh | movzxBh =>
+    simp only [reduceExec, execMovzxAh, execMovzxBh] at h
     split at h
     · simp only [Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, rfl, rfl, fun r h => setReg_ne h, fun _ => rfl⟩
     · cases h
   case setcc cc =>
     simp only [reduceExec, Option.map_eq_some_iff] at h
     obtain ⟨_, _, rfl⟩ := h; exact ⟨rfl, rfl, rfl, rfl, fun r h => setReg_ne h, fun _ => rfl⟩
-  case movzx8 m | movzx16 m | movsx16 m | movLow8 m | movLow16 m =>
+  case movzx8 m | movzx16 m | movsx16 m | movLow8 m | movLow16 m | addLoad16 m =>
     simp only [reduceExec, Option.map_eq_some_iff] at h
     obtain ⟨_, _, rfl⟩ := h; exact ⟨rfl, rfl, rfl, rfl, fun r h => setReg_ne h, fun _ => rfl⟩
   case aluTbl op m n ws =>
@@ -1369,7 +1376,8 @@ theorem exec_nonstore_k {i : Instr} {d : Reg} (hd : dstOf i = some d) {s s' : St
   case movImm64 v =>
     simp only [reduceExec, Option.some.injEq] at h
     subst h; exact ⟨rfl, rfl, rfl, rfl, fun r h => setReg_ne h, fun _ => rfl⟩
-  case leaSym name | lea m | inc | dec | lea32 | inc32 | dec32 | neg | movzx8r | movzx16r | movzx16rq | imul32 | bts32 | bts | rolCl | bzhi | bextr =>
+  case leaSym name | lea m | inc | dec | lea32 | inc32 | dec32 | neg | movzx8r | movzx16r | movzx16rq | imul32 | bts32 | bts | rolCl | bzhi | bextr
+    | popcnt32 | bzhi32 | not32 | vmovdR | vmovqR =>
     simp only [reduceExec, Option.some.injEq] at h
     subst h; exact ⟨rfl, rfl, rfl, rfl, fun r h => setReg_ne h, fun _ => rfl⟩
   case vpmovmskb len r =>
@@ -1768,7 +1776,23 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     exact ⟨congrArg (fun a => [a]) (ha.ea hok), ha.withXmmErase d _ _
       (fun r hr => by simp [hr])
       (fun r hr => by simp [hr])⟩
-  | movdquStore m r | movupsStore m r =>
+  | vmovdStore m r =>
+    simp only [reduceStep, storeStep] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hok; cases hs
+    simp only [reduceExec, State.store32] at e₁ e₂
+    split at e₁ <;> [cases e₁; cases e₁]
+    split at e₂ <;> [cases e₂; cases e₂]
+    exact ⟨congrArg (fun a => [a]) (ha.ea hok), ha.store (n := 4) hok (by decide) fun hp => by cases hp⟩
+  | vmovqStore m r =>
+    simp only [reduceStep, storeStep] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hok; cases hs
+    simp only [reduceExec, State.store64] at e₁ e₂
+    split at e₁ <;> [cases e₁; cases e₁]
+    split at e₂ <;> [cases e₂; cases e₂]
+    exact ⟨congrArg (fun a => [a]) (ha.ea hok), ha.store (n := 8) hok (by decide) fun hp => by cases hp⟩
+  | movdquStore m r | movupsStore m r | vextracti128Store m r _ =>
     simp only [reduceStep, storeStep] at hs
     split at hs <;> [skip; cases hs]
     rename_i hok; cases hs
@@ -1864,7 +1888,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     exact ⟨congrArg (fun a => [a]) (ha.off hok),
       ha.withXmmErase d _ _ (fun r hr => by simp only [hr, ite_false])
         (fun r hr => by simp only [hr, ite_false])⟩
-  | vbroadcasti128 d m | vmovqLoad d m | vpbroadcastqLoad d m =>
+  | vbroadcasti128 d m | vmovqLoad d m | vpbroadcastqLoad d m | vpbroadcastdLoad d m | vpmovzxbwLoad d m | vinserti128Load d _ m _ =>
     simp only [reduceStep] at hs
     split at hs <;> [skip; cases hs]
     rename_i hok; cases hs
@@ -2125,7 +2149,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
             Nat.reduceLT, Nat.reduceAdd, setReg_cf, setReg_zf, setReg_sf, setReg_of, and_self,
             BitVec.getLsbD_setWidth, BitVec.ofNat_eq_ofNat, BitVec.msb_ushiftRight,
             BitVec.setWidth_ushiftRight]
-  | bswap32 d =>
+  | bswap32 d | not32 d =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
     refine ⟨rfl, ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
@@ -2255,13 +2279,13 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
       simp only [Bool.and_eq_true] at hp; exact ⟨ha.reg hp.1, ha.reg hp.2⟩
     refine ⟨regs_set (fun r hr => ha.rf.1 r hr) fun hp => by rw [(hv hp).1, (hv hp).2], fun hp => ?_⟩
     simp only [State.setReg, (hv hp).1, (hv hp).2, State.setFlags, and_self]
-  | popcnt d r =>
+  | popcnt d r | popcnt32 d r =>
     simp only [reduceStep] at hs
     split at hs <;> [rename_i hp; cases hs]
     simp only [Option.some.injEq] at hs
     subst hs
     refine ⟨by simp only [addrs, ha.reg hp], ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
-    simp only [reduceExec, execPopcnt, Option.some.injEq] at e₁ e₂
+    simp only [reduceExec, execPopcnt, execPopcnt32, State.setReg32, Option.some.injEq] at e₁ e₂
     subst e₁ e₂
     refine ⟨regs_set (fun r hr => ha.rf.1 r hr) fun _ => by rw [ha.reg hp], fun _ => ?_⟩
     simp only [State.setReg, ha.reg hp, arithFlags, State.setFlags, and_self]
@@ -2274,14 +2298,14 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [reduceExec, execBitScan, ha.reg hp] at e₁ e₂
     cases op <;> simp only at e₁ e₂ <;> (try split at e₁) <;> (try split at e₂) <;> cases e₁ <;> cases e₂ <;>
       exact ⟨regs_set (fun r hr => ha.rf.1 r hr) fun _ => rfl, fun _ => ⟨rfl, rfl, rfl, rfl⟩⟩
-  | bzhi d r i | bextr d r i =>
+  | bzhi d r i | bextr d r i | bzhi32 d r i =>
     simp only [reduceStep] at hs
     split at hs <;> [rename_i hp; cases hs]
     simp only [Option.some.injEq] at hs
     subst hs
     rw [Bool.and_eq_true] at hp
     refine ⟨by simp only [addrs, ha.reg hp.1, ha.reg hp.2], ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
-    simp only [reduceExec, execBzhi, execBextr, ha.reg hp.1, ha.reg hp.2, Option.some.injEq] at e₁ e₂
+    simp only [reduceExec, execBzhi, execBzhi32, execBextr, ha.reg hp.1, ha.reg hp.2, Option.some.injEq] at e₁ e₂
     subst e₁ e₂
     exact ⟨regs_set (fun r hr => ha.rf.1 r hr) fun _ => rfl, fun _ => ⟨rfl, rfl, rfl, rfl⟩⟩
   | vpcompressw d k r => simp only [reduceStep, reduceCtorEq] at hs
@@ -2309,6 +2333,14 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨v₁, -, rfl⟩ := e₁; obtain ⟨v₂, -, rfl⟩ := e₂
     exact ⟨regs_set (p := false) ha.rf.1 (fun h => by cases h), ha.rf.2⟩
+  | addLoad16 d m =>
+    simp only [reduceStep] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hok; cases hs
+    refine ⟨congrArg (fun a => [a]) (ha.ea hok), ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
+    simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂
+    obtain ⟨v₁, -, rfl⟩ := e₁; obtain ⟨v₂, -, rfl⟩ := e₂
+    exact ⟨regs_set (p := false) ha.rf.1 (fun h => by cases h), fun h => by cases h⟩
   | aluTbl op d m n ws =>
     simp only [reduceStep] at hs
     split at hs <;> [skip; cases hs]
@@ -2431,11 +2463,11 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     refine ⟨regs_set (fun r hr => ha.rf.1 r hr) fun hp => by rw [(hv hp).1, (hv hp).2], fun hp => ?_⟩
     rw [Bool.and_eq_true] at hp
     simp only [State.setReg, (hv hp.2).1, (hv hp.2).2, State.setFlags, (ha.rf.2 hp.1).2.1, and_self]
-  | movzxAh d =>
+  | movzxAh d | movzxBh d =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
     refine ⟨rfl, ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
-    simp only [reduceExec, execMovzxAh] at e₁ e₂
+    simp only [reduceExec, execMovzxAh, execMovzxBh] at e₁ e₂
     split at e₁ <;> [rename_i hd; cases e₁]
     rw [ite_eq_left hd] at e₂
     cases e₁; cases e₂
@@ -2452,7 +2484,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [Bool.and_eq_true] at hp
     rw [cond_sound ha hp.2, hc₂] at hc₁; cases hc₁
     rw [ha.reg hp.1]
-  | cmpImm16 a v =>
+  | cmpImm16 a v | test8 a v =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
     simp only [reduceExec, cmpFlags, arithFlags, Option.some.injEq] at e₁ e₂
@@ -2608,11 +2640,11 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
       simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂
       obtain ⟨v₁, -, rfl⟩ := e₁; obtain ⟨v₂, -, rfl⟩ := e₂
       exact ⟨by simp only [addrs, ha.ea hok.1, ha.kr _ hok.2], ha.setVy _ _ _ _⟩
-  | movqR d r =>
+  | movqR d r | vmovdR d r | vmovqR d r =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
     refine ⟨rfl, ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
-    simp only [reduceExec, Option.some.injEq] at e₁ e₂
+    simp only [reduceExec, State.setReg32, Option.some.injEq] at e₁ e₂
     subst e₁ e₂
     exact ⟨regs_set (p := xpub τ r) ha.rf.1 (fun h => by rw [ha.xr r h]), by simpa only [setReg_cf,
       setReg_zf, setReg_sf, setReg_of] using ha.rf.2⟩
@@ -3155,7 +3187,7 @@ def stepK (τ : T) : Instr → Option T
   | .shift32 _ d _ | .shift _ d _ | .btr d _ | .inc d | .dec d
   | .shl8 d _ | .inc32 d | .dec32 d | .neg d =>
     some { τ with flags := τ.flags && pub τ d, bases := killK τ d, lo := .empty }
-  | .bswap32 d | .bswap d => some { τ with bases := killK τ d, lo := .empty }
+  | .bswap32 d | .bswap d | .not32 d => some { τ with bases := killK τ d, lo := .empty }
   | .shiftCl _ d | .rolCl d =>
     let p := pub τ d && pub τ .rcx
     some { τ with regs := setK τ d p, flags := τ.flags && p, bases := killK τ d, lo := .empty }
@@ -3180,12 +3212,14 @@ def stepK (τ : T) : Instr → Option T
   | .lea d m | .lea32 d m => some { τ with regs := setK τ d (memPub τ m), bases := killK τ d, lo := .empty }
   | .movzx8 d m | .movzx16 d m | .movsx16 d m | .movLow8 d m | .movLow16 d m =>
     bif memPub τ m then some { τ with regs := setK τ d false, bases := killK τ d, lo := .empty } else none
+  | .addLoad16 d m =>
+    bif memPub τ m then some { τ with regs := setK τ d false, flags := false, bases := killK τ d, lo := .empty } else none
   | .aluTbl _ d m .. =>
     bif idxPub τ m then some { τ with regs := setK τ d false, flags := false, bases := killK τ d, lo := .empty }
     else none
-  | .popcnt d r | .bitScan _ d r =>
+  | .popcnt d r | .bitScan _ d r | .popcnt32 d r =>
     bif pub τ r then some { τ with regs := setK τ d true, flags := true, bases := killK τ d, lo := .empty } else none
-  | .bzhi d r i | .bextr d r i =>
+  | .bzhi d r i | .bextr d r i | .bzhi32 d r i =>
     bif pub τ r && pub τ i then some { τ with regs := setK τ d true, flags := true, bases := killK τ d, lo := .empty }
     else none
   | .vpcompressw .. => none
@@ -3196,13 +3230,14 @@ def stepK (τ : T) : Instr → Option T
   | .evCmpUq _ d .. =>
     some { τ with regs := setK τ d false, bases := killK τ d, lo := .empty, kregs := τ.kregs.insert .k1 }
   | .kmovwR d k => some { τ with regs := setK τ d (kpub τ k), bases := killK τ d, lo := .empty }
-  | .movqR d r => some { τ with regs := setK τ d (xpub τ r), bases := killK τ d, lo := .empty }
+  | .movqR d r | .vmovdR d r | .vmovqR d r => some { τ with regs := setK τ d (xpub τ r), bases := killK τ d, lo := .empty }
   | .movdquLoad d m | .movupsLoad d m => bif memPub τ m then some (eraseX τ d) else none
-  | .movdquStore m _ | .movdqaStore m _ | .movupsStore m _ => storeStepK τ m 16 false
+  | .movdquStore m _ | .movdqaStore m _ | .movupsStore m _ | .vextracti128Store m _ _ => storeStepK τ m 16 false
   | .xop (.movq d r) => some { τ with xregs := setXK τ d (pub τ r) }
   | .xop op => some (eraseX τ op.dst)
   | .vop o => some (vopT τ o)
-  | .vmovdquLoad _ d m | .vbroadcasti128 d m | .vmovqLoad d m | .vpbroadcastqLoad d m | .vbinLoad _ _ d _ m => bif memPub τ m then some (eraseX τ d) else none
+  | .vmovdquLoad _ d m | .vbroadcasti128 d m | .vmovqLoad d m | .vpbroadcastqLoad d m | .vbinLoad _ _ d _ m
+  | .vpbroadcastdLoad d m | .vpmovzxbwLoad d m | .vinserti128Load d _ m _ => bif memPub τ m then some (eraseX τ d) else none
   | .vmovdquTbl d m .. => bif idxPub τ m then some (eraseX τ d) else none
   | .vmovdqu32Tbl _ m .. => bif idxPub τ m then some (noX τ) else none
   | .movdquTbl d m .. => bif idxPub τ m then some (eraseX τ d) else none
@@ -3221,7 +3256,8 @@ def stepK (τ : T) : Instr → Option T
     bif memPub τ m && pub τ k then some { noX τ with kregs := τ.kregs.insert .k1 } else none
   | .kStore m k _ | .kStore8 m k _ =>
     bif pub τ k then storeStepK { τ with kregs := τ.kregs.insert .k1 } m 64 false else none
-  | .stmxcsr m => storeStepK τ m 4 false
+  | .vmovqStore m _ => storeStepK τ m 8 false
+  | .stmxcsr m | .vmovdStore m _ => storeStepK τ m 4 false
   | .ldmxcsr m => bif memPub τ m then some τ else none
   | .lfence => some τ
   | .kmovwK d r => some { τ with kregs := setKrK τ d (pub τ r) }
@@ -3240,8 +3276,9 @@ def stepK (τ : T) : Instr → Option T
     some { τ with regs := setK τ d (pub τ d && pub τ r && τ.flags), bases := killK τ d, lo := .empty }
   | .aluStore _ m _ | .orStoreImm m _ | .incMem m | .decMem m =>
     storeStepK { τ with flags := false } m 8 false
-  | .cmpImm16 a _ => some { τ with flags := pub τ a }
+  | .cmpImm16 a _ | .test8 a _ => some { τ with flags := pub τ a }
   | .movzxAh d => some { τ with regs := setK τ d (pub τ .rax), bases := killK τ d, lo := .empty }
+  | .movzxBh d => some { τ with regs := setK τ d (pub τ .rbx), bases := killK τ d, lo := .empty }
   | .setcc _ d =>
     some { τ with regs := setK τ d (pub τ d && τ.flags), bases := killK τ d, lo := .empty }
   | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .callr _ | .callm _ => none
@@ -3473,7 +3510,7 @@ def stepKDFn : Instr → Step
   | .shl8 d _ | .inc32 d | .dec32 d | .neg d => ⟨fun τ =>
     match τ with
     | ⟨rg, f, l, _, sl, _, x, kr⟩ => some ⟨rg, f && pub τ d, l, killK τ d, sl, .empty, x, kr⟩⟩
-  | .bswap32 d | .bswap d => ⟨fun τ => match τ with
+  | .bswap32 d | .bswap d | .not32 d => ⟨fun τ => match τ with
     | ⟨rg, f, l, _, sl, _, x, kr⟩ => some ⟨rg, f, l, killK τ d, sl, .empty, x, kr⟩⟩
   | .shiftCl _ d | .rolCl d => ⟨fun τ =>
     match τ with
@@ -3516,13 +3553,17 @@ def stepKDFn : Instr → Step
     match τ with
     | ⟨_, f, l, _, sl, _, x, kr⟩ =>
       bif memPub τ m then some ⟨setK τ d false, f, l, killK τ d, sl, .empty, x, kr⟩ else none⟩
+  | .addLoad16 d m => ⟨fun τ =>
+    match τ with
+    | ⟨_, _, l, _, sl, _, x, kr⟩ =>
+      bif memPub τ m then some ⟨setK τ d false, false, l, killK τ d, sl, .empty, x, kr⟩ else none⟩
   | .aluTbl _ d m .. => ⟨fun τ =>
     match τ with
     | ⟨_, _, l, _, sl, _, x, kr⟩ =>
       bif idxPub τ m then some ⟨setK τ d false, false, l, killK τ d, sl, .empty, x, kr⟩ else none⟩
-  | .popcnt d r | .bitScan _ d r => ⟨fun τ => match τ with
+  | .popcnt d r | .bitScan _ d r | .popcnt32 d r => ⟨fun τ => match τ with
     | ⟨_, _, l, _, sl, _, x, kr⟩ => bif pub τ r then some ⟨setK τ d true, true, l, killK τ d, sl, .empty, x, kr⟩ else none⟩
-  | .bzhi d r i | .bextr d r i => ⟨fun τ => match τ with
+  | .bzhi d r i | .bextr d r i | .bzhi32 d r i => ⟨fun τ => match τ with
     | ⟨_, _, l, _, sl, _, x, kr⟩ =>
       bif pub τ r && pub τ i then some ⟨setK τ d true, true, l, killK τ d, sl, .empty, x, kr⟩ else none⟩
   | .vpcompressw .. => ⟨fun _ => none⟩
@@ -3536,13 +3577,14 @@ def stepKDFn : Instr → Step
     | ⟨_, f, l, _, sl, _, x, kr⟩ => some ⟨setK τ d false, f, l, killK τ d, sl, .empty, x, kr.insert .k1⟩⟩
   | .kmovwR d k => ⟨fun τ => match τ with
     | ⟨_, f, l, _, sl, _, x, kr⟩ => some ⟨setK τ d (kpub τ k), f, l, killK τ d, sl, .empty, x, kr⟩⟩
-  | .movqR d r => ⟨fun τ => match τ with
+  | .movqR d r | .vmovdR d r | .vmovqR d r => ⟨fun τ => match τ with
     | ⟨_, f, l, _, sl, _, x, kr⟩ => some ⟨setK τ d (xpub τ r), f, l, killK τ d, sl, .empty, x, kr⟩⟩
   | .movdquLoad d m | .movupsLoad d m => ⟨fun τ => bif memPub τ m then some (eraseX τ d) else none⟩
-  | .movdquStore m _ | .movdqaStore m _ | .movupsStore m _ => ⟨fun τ => storeStepKD τ m 16 false⟩
+  | .movdquStore m _ | .movdqaStore m _ | .movupsStore m _ | .vextracti128Store m _ _ => ⟨fun τ => storeStepKD τ m 16 false⟩
   | .xop op => xopStepFn op
   | .vop o => ⟨fun τ => some (vopT τ o)⟩
-  | .vmovdquLoad _ d m | .vbroadcasti128 d m | .vmovqLoad d m | .vpbroadcastqLoad d m | .vbinLoad _ _ d _ m =>
+  | .vmovdquLoad _ d m | .vbroadcasti128 d m | .vmovqLoad d m | .vpbroadcastqLoad d m | .vbinLoad _ _ d _ m
+  | .vpbroadcastdLoad d m | .vpmovzxbwLoad d m | .vinserti128Load d _ m _ =>
     ⟨fun τ => bif memPub τ m then some (eraseX τ d) else none⟩
   | .vmovdquTbl d m .. => ⟨fun τ => bif idxPub τ m then some (eraseX τ d) else none⟩
   | .vmovdqu32Tbl _ m .. => ⟨fun τ => bif idxPub τ m then some (noX τ) else none⟩
@@ -3565,7 +3607,8 @@ def stepKDFn : Instr → Step
   | .kStore m k _ | .kStore8 m k _ => ⟨fun τ => bif pub τ k then
       (match τ with | ⟨rg, f, l, b, sl, lo, x, kr⟩ => storeStepKD ⟨rg, f, l, b, sl, lo, x, kr.insert .k1⟩ m 64 false)
     else none⟩
-  | .stmxcsr m => ⟨fun τ => storeStepKD τ m 4 false⟩
+  | .vmovqStore m _ => ⟨fun τ => storeStepKD τ m 8 false⟩
+  | .stmxcsr m | .vmovdStore m _ => ⟨fun τ => storeStepKD τ m 4 false⟩
   | .ldmxcsr m => ⟨fun τ => bif memPub τ m then some τ else none⟩
   | .lfence => ⟨fun τ => some τ⟩
   | .kmovwK d r => ⟨fun τ => match τ with
@@ -3593,10 +3636,12 @@ def stepKDFn : Instr → Step
       some ⟨setK τ d (pub τ d && pub τ r && f), f, l, killK τ d, sl, .empty, x, kr⟩⟩
   | .aluStore _ m _ | .orStoreImm m _ | .incMem m | .decMem m => ⟨fun τ => match τ with
     | ⟨rg, _, l, b, sl, lo, x, kr⟩ => storeStepKD ⟨rg, false, l, b, sl, lo, x, kr⟩ m 8 false⟩
-  | .cmpImm16 a _ => ⟨fun τ => match τ with
+  | .cmpImm16 a _ | .test8 a _ => ⟨fun τ => match τ with
     | ⟨rg, _, l, b, sl, lo, x, kr⟩ => some ⟨rg, pub τ a, l, b, sl, lo, x, kr⟩⟩
   | .movzxAh d => ⟨fun τ => match τ with
     | ⟨_, f, l, _, sl, _, x, kr⟩ => some ⟨setK τ d (pub τ .rax), f, l, killK τ d, sl, .empty, x, kr⟩⟩
+  | .movzxBh d => ⟨fun τ => match τ with
+    | ⟨_, f, l, _, sl, _, x, kr⟩ => some ⟨setK τ d (pub τ .rbx), f, l, killK τ d, sl, .empty, x, kr⟩⟩
   | .setcc _ d => ⟨fun τ => match τ with
     | ⟨_, f, l, _, sl, _, x, kr⟩ => some ⟨setK τ d (pub τ d && f), f, l, killK τ d, sl, .empty, x, kr⟩⟩
   | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .callr _ | .callm _ => ⟨fun _ => none⟩
@@ -3679,7 +3724,7 @@ theorem stepKD_spec (τ : T) (i : Instr) :
   case store32 m r => exact st m 4 _
   case store8 m r => exact st m 1 _
   case store16 m r => exact st m 2 _
-  case movdquStore m _ | movdqaStore m _ | movupsStore m _ => exact st m 16 _
+  case movdquStore m _ | movdqaStore m _ | movupsStore m _ | vextracti128Store m _ _ => exact st m 16 _
   case aluStore _ m _ | orStoreImm m _ | incMem m | decMem m => exact st' { τ with flags := false } m 8 _
   case vmovdquStore l m _ => cases l <;> [exact st m 16 _; exact st m 32 _]
   case vmovdqu32Store m _ | e5Store m _ => exact st m 64 _
@@ -3691,7 +3736,8 @@ theorem stepKD_spec (τ : T) (i : Instr) :
     cases pub _ k
     · exact .inl ⟨rfl, rfl⟩
     · exact st' _ m 64 _
-  case stmxcsr m => exact st m 4 _
+  case stmxcsr m | vmovdStore m _ => exact st m 4 _
+  case vmovqStore m _ => exact st m 8 _
   case xop op => cases op <;> exact other rfl
   case mul r => exact other (by simp only [stepKD, reduceStepKDFn, reduceStepK, mulStepKD_eq])
   all_goals exact other rfl
@@ -3847,7 +3893,7 @@ def stepKeepFn : Instr → Step
   | .shl8 d _ | .inc32 d | .dec32 d | .neg d => ⟨fun τ =>
     match τ with
     | ⟨rg, f, l, b, sl, _, x, kr⟩ => keepKill τ b d fun b' => ⟨rg, f && pub τ d, l, b', sl, .empty, x, kr⟩⟩
-  | .bswap32 d | .bswap d => ⟨fun τ => match τ with
+  | .bswap32 d | .bswap d | .not32 d => ⟨fun τ => match τ with
     | ⟨rg, f, l, b, sl, _, x, kr⟩ => keepKill τ b d fun b' => ⟨rg, f, l, b', sl, .empty, x, kr⟩⟩
   | .shiftCl _ d | .rolCl d => ⟨fun τ =>
     match τ with
@@ -3891,14 +3937,18 @@ def stepKeepFn : Instr → Step
     match τ with
     | ⟨_, f, l, b, sl, _, x, kr⟩ =>
       bif memPub τ m then keepKill τ b d fun b' => ⟨setK τ d false, f, l, b', sl, .empty, x, kr⟩ else none⟩
+  | .addLoad16 d m => ⟨fun τ =>
+    match τ with
+    | ⟨_, _, l, b, sl, _, x, kr⟩ =>
+      bif memPub τ m then keepKill τ b d fun b' => ⟨setK τ d false, false, l, b', sl, .empty, x, kr⟩ else none⟩
   | .aluTbl _ d m .. => ⟨fun τ =>
     match τ with
     | ⟨_, _, l, b, sl, _, x, kr⟩ =>
       bif idxPub τ m then keepKill τ b d fun b' => ⟨setK τ d false, false, l, b', sl, .empty, x, kr⟩ else none⟩
-  | .popcnt d r | .bitScan _ d r => ⟨fun τ => match τ with
+  | .popcnt d r | .bitScan _ d r | .popcnt32 d r => ⟨fun τ => match τ with
     | ⟨_, _, l, b, sl, _, x, kr⟩ =>
       bif pub τ r then keepKill τ b d fun b' => ⟨setK τ d true, true, l, b', sl, .empty, x, kr⟩ else none⟩
-  | .bzhi d r i | .bextr d r i => ⟨fun τ => match τ with
+  | .bzhi d r i | .bextr d r i | .bzhi32 d r i => ⟨fun τ => match τ with
     | ⟨_, _, l, b, sl, _, x, kr⟩ =>
       bif pub τ r && pub τ i then keepKill τ b d fun b' => ⟨setK τ d true, true, l, b', sl, .empty, x, kr⟩ else none⟩
   | .vpmovmskb _ d _ => ⟨fun τ => match τ with
@@ -3909,7 +3959,7 @@ def stepKeepFn : Instr → Step
     | ⟨_, f, l, b, sl, _, x, kr⟩ => keepKill τ b d fun b' => ⟨setK τ d false, f, l, b', sl, .empty, x, kr.insert .k1⟩⟩
   | .kmovwR d k => ⟨fun τ => match τ with
     | ⟨_, f, l, b, sl, _, x, kr⟩ => keepKill τ b d fun b' => ⟨setK τ d (kpub τ k), f, l, b', sl, .empty, x, kr⟩⟩
-  | .movqR d r => ⟨fun τ => match τ with
+  | .movqR d r | .vmovdR d r | .vmovqR d r => ⟨fun τ => match τ with
     | ⟨_, f, l, b, sl, _, x, kr⟩ => keepKill τ b d fun b' => ⟨setK τ d (xpub τ r), f, l, b', sl, .empty, x, kr⟩⟩
   | .mul r => ⟨fun τ =>
     match τ with
@@ -3956,10 +4006,12 @@ def stepKeepFn : Instr → Step
       keepKill τ b d fun b' => ⟨setK τ d (pub τ d && pub τ r && f), f, l, b', sl, .empty, x, kr⟩⟩
   | .aluStore _ m _ | .orStoreImm m _ | .incMem m | .decMem m => ⟨fun τ => match τ with
     | ⟨rg, _, l, b, sl, lo, x, kr⟩ => storeStepF ⟨rg, false, l, b, sl, lo, x, kr⟩ m 8 false⟩
-  | .cmpImm16 a _ => ⟨fun τ => match τ with
+  | .cmpImm16 a _ | .test8 a _ => ⟨fun τ => match τ with
     | ⟨rg, _, l, b, sl, lo, x, kr⟩ => some ⟨rg, pub τ a, l, b, sl, lo, x, kr⟩⟩
   | .movzxAh d => ⟨fun τ => match τ with
     | ⟨_, f, l, b, sl, _, x, kr⟩ => keepKill τ b d fun b' => ⟨setK τ d (pub τ .rax), f, l, b', sl, .empty, x, kr⟩⟩
+  | .movzxBh d => ⟨fun τ => match τ with
+    | ⟨_, f, l, b, sl, _, x, kr⟩ => keepKill τ b d fun b' => ⟨setK τ d (pub τ .rbx), f, l, b', sl, .empty, x, kr⟩⟩
   | .setcc _ d => ⟨fun τ => match τ with
     | ⟨_, f, l, b, sl, _, x, kr⟩ => keepKill τ b d fun b' => ⟨setK τ d (pub τ d && f), f, l, b', sl, .empty, x, kr⟩⟩
   | .store m r => ⟨fun τ => storeStepF τ m 8 (pub τ r)⟩
@@ -3968,7 +4020,7 @@ def stepKeepFn : Instr → Step
   | .store32 m r => ⟨fun τ => storeStepF τ m 4 (pub τ r)⟩
   | .store8 m r => ⟨fun τ => storeStepF τ m 1 (pub τ r)⟩
   | .store16 m r => ⟨fun τ => storeStepF τ m 2 (pub τ r)⟩
-  | .movdquStore m _ | .movdqaStore m _ | .movupsStore m _ => ⟨fun τ => storeStepF τ m 16 false⟩
+  | .movdquStore m _ | .movdqaStore m _ | .movupsStore m _ | .vextracti128Store m _ _ => ⟨fun τ => storeStepF τ m 16 false⟩
   | .vmovdquStore .l128 m _ => ⟨fun τ => storeStepF τ m 16 false⟩
   | .vmovdquStore .l256 m _ => ⟨fun τ => storeStepF τ m 32 false⟩
   | .vmovdqu32Store m _ | .e5Store m _ => ⟨fun τ => storeStepF τ m 64 false⟩
@@ -3976,7 +4028,8 @@ def stepKeepFn : Instr → Step
   | .kStore m k _ | .kStore8 m k _ => ⟨fun τ => bif pub τ k then
       (match τ with | ⟨rg, f, l, b, sl, lo, x, kr⟩ => storeStepF ⟨rg, f, l, b, sl, lo, x, kr.insert .k1⟩ m 64 false)
     else none⟩
-  | .stmxcsr m => ⟨fun τ => storeStepF τ m 4 false⟩
+  | .vmovqStore m _ => ⟨fun τ => storeStepF τ m 8 false⟩
+  | .stmxcsr m | .vmovdStore m _ => ⟨fun τ => storeStepF τ m 4 false⟩
   | i => stepKDFn i
 
 /-- `stepKeepFn` unfolded on a constructor (see `unfoldStep?`). -/
@@ -4045,7 +4098,8 @@ theorem stepKeepFn_run (i : Instr) (τ : T) : (stepKeepFn i).run τ = (stepKDFn 
     rw [hk h.1]; exact filter_noBase h.2
   cases i <;> try rfl
   case store m r | storeImm m _ | storeImm8 m _ | movdqaStore m _ | store32 m r | store8 m r | store16 m r | movdquStore m _ | movupsStore m _ | vmovdqu32Store m _
-      | evStore m _ | e5ExtractStore m _ _ | e5Store m _ | stmxcsr m => exact storeStepF_eq ..
+      | evStore m _ | e5ExtractStore m _ _ | e5Store m _ | stmxcsr m
+      | vextracti128Store m _ _ | vmovdStore m _ | vmovqStore m _ => exact storeStepF_eq ..
   case vmovdquStore l m _ => cases l <;> exact storeStepF_eq ..
   case aluStore _ m _ | orStoreImm m _ | incMem m | decMem m => exact storeStepF_eq ..
   case kStore m k _ | kStore8 m k _ =>
@@ -4066,7 +4120,7 @@ theorem stepKeepFn_run (i : Instr) (τ : T) : (stepKeepFn i).run τ = (stepKDFn 
   case mul r =>
     simp only [reduceStepKeepFn, reduceStepKDFn, mulStepKD]
     exact keepBases_eq _ h2
-  case movzx8 d m | movzx16 d m | movsx16 d m | movLow8 d m | movLow16 d m =>
+  case movzx8 d m | movzx16 d m | movsx16 d m | movLow8 d m | movLow16 d m | addLoad16 d m =>
     simp only [reduceStepKeepFn, reduceStepKDFn, keepKill]
     cases memPub _ m <;> simp only [Bool.cond_true, Bool.cond_false]
     exact keepBases_eq _ hk
@@ -4074,11 +4128,11 @@ theorem stepKeepFn_run (i : Instr) (τ : T) : (stepKeepFn i).run τ = (stepKDFn 
     simp only [reduceStepKeepFn, reduceStepKDFn, keepKill]
     cases idxPub _ m <;> simp only [Bool.cond_true, Bool.cond_false]
     exact keepBases_eq _ hk
-  case bzhi d r i | bextr d r i =>
+  case bzhi d r i | bextr d r i | bzhi32 d r i =>
     simp only [reduceStepKeepFn, reduceStepKDFn, keepKill]
     cases pub _ r && pub _ i <;> simp only [Bool.cond_true, Bool.cond_false]
     exact keepBases_eq _ hk
-  case popcnt d r | bitScan _ d r =>
+  case popcnt d r | bitScan _ d r | popcnt32 d r =>
     simp only [reduceStepKeepFn, reduceStepKDFn, keepKill]
     cases pub _ r <;> simp only [Bool.cond_true, Bool.cond_false]
     exact keepBases_eq _ hk

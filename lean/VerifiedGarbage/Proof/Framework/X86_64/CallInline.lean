@@ -300,11 +300,18 @@ theorem exec_patch (hc : Clear H s) (i : Instr) :
     congr 1; funext a
     exact store64_patch (s := s.setFlags s.cf (some (subOverflow a 1 (a - 1))) (some (a - 1 == 0)) (some (a - 1).msb)) hc _ _
   | movzxAh d => simp only [reduceExec, execMovzxAh]; split <;> rfl
+  | movzxBh d => simp only [reduceExec, execMovzxBh]; split <;> rfl
+  | addLoad16 d m => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load16_patch hc]; rfl
+  | vpbroadcastdLoad d m => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load32_patch hc]; rfl
+  | vpmovzxbwLoad d m | vinserti128Load d _ m _ =>
+    simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load128_patch hc]; rfl
+  | vmovdStore m r => exact store32_patch hc _ _
+  | vmovqStore m r => exact store64_patch hc _ _
   | setcc cc d => simp only [reduceExec, Option.map_map, eval_patch]; rfl
   | cmpMemImm m v => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load64_patch hc]; rfl
   | movsx16 d m => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load16_patch hc]; rfl
   | movupsLoad d m => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load128_patch hc]; rfl
-  | movupsStore m r => exact store128_patch hc _ _
+  | movupsStore m r | vextracti128Store m r _ => exact store128_patch hc _ _
   | movLow8 d m => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load8_patch hc]; rfl
   | movLow16 d m => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load16_patch hc]; rfl
   | cmpMem sz m r =>

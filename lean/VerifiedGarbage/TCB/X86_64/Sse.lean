@@ -26,6 +26,7 @@ inductive XBinOp
   | pcmpeqd
   | pmuldq | pmulld | pminud | paddb
   | pminub | pmaxub | pcmpeqb | psadbw
+  | packuswb | psubusb | pmaddubsw
   deriving DecidableEq, Repr
 
 /-- SSE2 shifts by an immediate count: of each word (`psllw`, `psrlw`,
@@ -95,6 +96,12 @@ signed byte, `7FH` if it is greater than 127 and `80H` if it is less than
 -128. -/
 def satSignedByte (x : BitVec 16) : BitVec 8 :=
   if 127 < x.toInt then 0x7f else if x.toInt < -128 then 0x80 else x.setWidth 8
+
+/-- SDM Vol. 2, "PACKUSWB", `SaturateSignedWordToUnsignedByte`: the signed word
+as an unsigned byte, `FFH` if it is greater than 255 and `00H` if it is
+negative. -/
+def satUnsignedByte (x : BitVec 16) : BitVec 8 :=
+  if 255 < x.toInt then 0xff else if x.toInt < 0 then 0 else x.setWidth 8
 
 /-- Byte `i` of `x`: bits `8i+7:8i`. -/
 def byte (x : BitVec 128) (i : Nat) : BitVec 8 := x.extractLsb' (8 * i) 8
@@ -396,6 +403,20 @@ bits above 127 unmodified; no flags are affected):
   − SRC[127:120]); DEST[15:0] := SUM(TEMP0:TEMP7); DEST[63:16] :=
   000000000000H; DEST[79:64] := SUM(TEMP8:TEMP15); DEST[127:80] :=
   000000000000H` (the absolute differences of unsigned bytes; see `sadBytes`).
+* PACKUSWB: `DEST[7:0] := SaturateSignedWordToUnsignedByte (DEST[15:0])`, …
+  `DEST[63:56] := SaturateSignedWordToUnsignedByte (DEST[127:112])`;
+  `DEST[71:64] := SaturateSignedWordToUnsignedByte (SRC[15:0])`, …
+  `DEST[127:120] := SaturateSignedWordToUnsignedByte (SRC[127:112])` (see
+  `satUnsignedByte`).
+* PSUBUSB ("PSUBUSB/PSUBUSW"): `DEST[7:0] := SaturateToUnsignedByte (DEST[7:0]
+  − SRC[7:0])`, and likewise for bytes 1–15 (0 where the difference of the
+  unsigned bytes is negative).
+* PMADDUBSW (SSSE3): `DEST[15:0] := SaturateToSignedWord(SRC[15:8] *
+  DEST[15:8] + SRC[7:0] * DEST[7:0])`, and likewise for words 1–7: it
+  "multiplies vertically each unsigned byte of the destination operand (first
+  operand) with the corresponding signed byte of the source operand (second
+  operand)", and each sum of two products, which 32 bits hold, is saturated
+  (`satSignedWord`).
 
 (`SRC1` is the destination, `SRC2` the source.) -/
 def XBinOp.eval : XBinOp → BitVec 128 → BitVec 128 → BitVec 128
@@ -472,6 +493,13 @@ def XBinOp.eval : XBinOp → BitVec 128 → BitVec 128 → BitVec 128
   | .pmaxub, a, b => ofBytes fun i => if (byte b i).ult (byte a i) then byte a i else byte b i
   | .pcmpeqb, a, b => ofBytes fun i => if byte a i = byte b i then 0xFF else 0
   | .psadbw, a, b => sadBytes a b 1 ++ sadBytes a b 0
+  | .packuswb, a, b =>
+    ofBytes fun i => if i < 8 then satUnsignedByte (word a i) else satUnsignedByte (word b (i - 8))
+  | .psubusb, a, b =>
+    ofBytes fun i => if (byte a i).ult (byte b i) then 0 else byte a i - byte b i
+  | .pmaddubsw, a, b =>
+    let m (i : Nat) : BitVec 32 := (byte a i).setWidth 32 * (byte b i).signExtend 32
+    ofWords fun i => satSignedWord (m (2 * i) + m (2 * i + 1))
 
 /-- SDM Vol. 2, the forms with an immediate count (no flags are affected):
 

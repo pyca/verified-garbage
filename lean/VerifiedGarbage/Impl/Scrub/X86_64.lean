@@ -246,6 +246,7 @@ held on entry (`Proof/Framework/X86_64/Scrub.lean`). -/
 /-- Whether an instruction may write a vector register (as `KeepReg.writesVec`). -/
 def writesVec : Instr → Bool
   | .movdquLoad .. | .movupsLoad .. | .movdquTbl .. | .xop _ | .vop _ | .vmovdquLoad .. | .vmovdquTbl .. | .vmovdqu32Tbl .. | .vbroadcasti128 .. | .vmovqLoad .. | .vpbroadcastqLoad .. | .vbinLoad ..
+  | .vinserti128Load .. | .vpbroadcastdLoad .. | .vpmovzxbwLoad ..
   | .zop _
   | .vmovdqu32Load .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H .. | .zbcst .. | .vpbroadcastdZ .. | .vmovshdupLoad .. | .zbcstd .. | .vpmadd52Load ..
   | .eop _ | .evLoad .. | .evMadd52Load .. | .kLoad .. | .kLoad8 ..

@@ -11,7 +11,7 @@ operations and their flags, shifts (by an immediate, by CL, and BMI2's
 `shlx` and `shrx`), rotates (by an immediate, by CL, and BMI2's `rorx`), BMI1's
 `andn`, byte swaps, `inc`, `dec`, `neg`, `mul`, `imul` (two- and three-operand),
 `shld`, `bt`, `bts`, `btr`, `popcnt`, the bit scans `bsf`, `bsr` and `tzcnt`, BMI2's `bzhi` and BMI1's `bextr`,
-arithmetic on a quadword of memory, comparisons of registers and memory of every size, BMI2's `mulx` and ADX's `adcx` and `adox`.
+arithmetic on a quadword of memory, `add` of a word of memory, comparisons of registers and memory of every size, BMI2's `mulx` and ADX's `adcx` and `adox`.
 (`cmovcc`, which reads the flags through a branch condition, is in
 `Isa.lean`, with the conditions.)
 -/
@@ -294,6 +294,12 @@ modelled; the count is 0 only if the source is, and less than 2^63.) -/
 def execPopcnt (dst src : Reg) (s : State) : State :=
   let r := BitVec.ofNat 64 ((List.range 64).countP fun i => (s.gpr src).getLsbD i)
   (arithFlags s r false false).setReg dst r
+
+/-- The 32-bit form of `execPopcnt`, `POPCNT r32, r/m32` (`F3 0F B8 /r`) with a
+register source: the count of the low 32 bits, zero-extended to 64 bits. -/
+def execPopcnt32 (dst src : Reg) (s : State) : State :=
+  let r := BitVec.ofNat 32 ((List.range 32).countP fun i => (s.gpr src).getLsbD i)
+  (arithFlags s r false false).setReg32 dst r
 
 /-- For 64-bit operands, with `src` the source:
 
@@ -597,6 +603,14 @@ def execBzhi (dst src idx : Reg) (s : State) : State :=
   let r := if n < 64 then s.gpr src &&& ((1 : BitVec 64) <<< n - 1) else s.gpr src
   (arithFlags s r (63 < n) false).setReg dst r
 
+/-- The 32-bit form of `execBzhi` (`VEX.LZ.0F38.W0 F5 /r`, `BZHI r32a, r/m32,
+r32b`), whose `OperandSize` is 32; its result is zero-extended to 64 bits. -/
+def execBzhi32 (dst src idx : Reg) (s : State) : State :=
+  let n := (s.gpr idx).toNat % 256
+  let a := (s.gpr src).setWidth 32
+  let r := if n < 32 then a &&& ((1 : BitVec 32) <<< n - 1) else a
+  (arithFlags s r (31 < n) false).setReg32 dst r
+
 /-- SDM Vol. 2, "BEXTR—Bit Field Extract", for 64-bit operands with a register
 source (`VEX.LZ.0F38.W1 F7 /r`, `BEXTR r64a, r/m64, r64b`): `START :=
 SRC2[7:0]; LEN := SRC2[15:8]; TEMP := ZERO_EXTEND_TO_512 (SRC1); DEST :=
@@ -619,6 +633,19 @@ access SPL, DIL, BPL, or SIL, respectively", and `r8`–`r15` need one: such a
 destination faults. -/
 def execMovzxAh (dst : Reg) (s : State) : Option State :=
   if dst.ctorIdx < 8 then some (s.setReg dst ((s.gpr .rax >>> 8) &&& 0xFF)) else none
+
+/-- `execMovzxAh` with the source `BH`, bits 15:8 of `rbx`. -/
+def execMovzxBh (dst : Reg) (s : State) : Option State :=
+  if dst.ctorIdx < 8 then some (s.setReg dst ((s.gpr .rbx >>> 8) &&& 0xFF)) else none
+
+/-- SDM Vol. 2, "ADD—Add", the form `ADD r16, r/m16` (`66 03 /r`), given the
+source `b`: `DEST := DEST + SRC`, on the register's low 16 bits, the others
+unchanged (`setRegLow`); "The OF, SF, ZF, AF, CF, and PF flags are set
+according to the result." (AF and PF are not modelled.) -/
+def execAdd16 (dst : Reg) (b : BitVec 16) (s : State) : State :=
+  let a := (s.gpr dst).setWidth 16
+  let r := a + b
+  setRegLow (arithFlags s r (2 ^ 16 ≤ a.toNat + b.toNat) (addOverflow a b r)) dst r
 
 /-- SDM Vol. 2, "ADD—Add", "SUB—Subtract" and "OR—Logical Inclusive OR", the
 forms `ADD r/m64, r64` (`REX.W + 01 /r`), `SUB r/m64, r64` (`REX.W + 29 /r`) and

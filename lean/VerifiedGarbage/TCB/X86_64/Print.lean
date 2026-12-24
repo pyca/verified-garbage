@@ -113,6 +113,8 @@ inductive Opnd where
   | cl
   /-- `ah`, bits 15:8 of `rax`. -/
   | ah
+  /-- `bh`, bits 15:8 of `rbx`. -/
+  | bh
   /-- The vector register `n` at 128, 256 or 512 bits (`xmm<n>`, `ymm<n>`, `zmm<n>`). -/
   | vec (n bits : Nat)
   /-- The opmask register `k<n>`. -/
@@ -130,6 +132,7 @@ def Opnd.intel : Opnd → String
   | .gpr r b => r.sized b
   | .cl => "cl"
   | .ah => "ah"
+  | .bh => "bh"
   | .vec n b => s!"{vecPrefix b}{n}"
   | .k n => s!"k{n}"
   | .imm v => toString v
@@ -219,6 +222,7 @@ def XBinOp.name : XBinOp → String
   | .aesdeclast => "aesdeclast" | .aesimc => "aesimc" | .pcmpeqd => "pcmpeqd"
   | .pmuldq => "pmuldq" | .pmulld => "pmulld" | .pminud => "pminud" | .paddb => "paddb"
   | .pminub => "pminub" | .pmaxub => "pmaxub" | .pcmpeqb => "pcmpeqb" | .psadbw => "psadbw"
+  | .packuswb => "packuswb" | .psubusb => "psubusb" | .pmaddubsw => "pmaddubsw"
   | .pmaddwd => "pmaddwd" | .pmulhrsw => "pmulhrsw" | .pcmpgtw => "pcmpgtw"
   | .packsswb => "packsswb"
 
@@ -252,6 +256,7 @@ def VBinOp.name : VBinOp → String
   | .vpmulhrsw => "vpmulhrsw" | .vpcmpgtw => "vpcmpgtw" | .vpacksswb => "vpacksswb"
   | .vpmuldq => "vpmuldq" | .vpmulld => "vpmulld" | .vpminud => "vpminud" | .vpaddb => "vpaddb"
   | .vpminub => "vpminub" | .vpmaxub => "vpmaxub" | .vpcmpeqb => "vpcmpeqb" | .vpsadbw => "vpsadbw"
+  | .vpackuswb => "vpackuswb" | .vpsubusb => "vpsubusb" | .vpmaddubsw => "vpmaddubsw"
 
 def VVarOp.name : VVarOp → String
   | .vpsllvd => "vpsllvd" | .vpsrlvd => "vpsrlvd" | .vpsllvq => "vpsllvq" | .vpsrlvq => "vpsrlvq"
@@ -547,6 +552,20 @@ def Instr.ins : Instr → List Ins
   | .setcc c d => [.op ("set" ++ c.name) [.gpr d 8]]
   | .movupsLoad d m => [.op "movups" [xo d.num, .mem m 128]]
   | .movupsStore m r => [.op "movups" [.mem m 128, xo r.num]]
+  | .popcnt32 d r => [.gp 32 "popcnt" [r32 d, r32 r]]
+  | .bzhi32 d r i => [.gp 32 "bzhi" [r32 d, r32 r, r32 i]]
+  | .test8 a v => [.gp 8 "test" [.gpr a 8, .imm8 v]]
+  | .not32 d => [.gp 32 "not" [r32 d]]
+  | .addLoad16 d m => [.gp 16 "add" [.gpr d 16, .mem m 16]]
+  | .movzxBh d => [.gp 32 "movzx" [r32 d, .bh]]
+  | .vmovdR d r => [.op "vmovd" [r32 d, xo r.num]]
+  | .vmovdStore m r => [.op "vmovd" [.mem m 32, xo r.num]]
+  | .vmovqR d r => [.op "vmovq" [r64 d, xo r.num]]
+  | .vmovqStore m r => [.op "vmovq" [.mem m 64, xo r.num]]
+  | .vinserti128Load d a m n => [.op "vinserti128" [yo d.num, yo a.num, .mem m 128, .imm n.toNat]]
+  | .vextracti128Store m r n => [.op "vextracti128" [.mem m 128, yo r.num, .imm n.toNat]]
+  | .vpbroadcastdLoad d m => [.op "vpbroadcastd" [yo d.num, .mem m 32]]
+  | .vpmovzxbwLoad d m => [.op "vpmovzxbw" [yo d.num, .mem m 128]]
   | .mulx hi lo s => [.gp 64 "mulx" [r64 hi, r64 lo, s.opnd 64]]
   | .adcx d s => [.gp 64 "adcx" [r64 d, s.opnd 64]]
   | .adox d s => [.gp 64 "adox" [r64 d, s.opnd 64]]
@@ -598,7 +617,8 @@ def Instr.memOps : Instr → List MemOp
   | .stmxcsr m | .ldmxcsr m | .callm m
   | .storeImm8 m _ | .movLow8 _ m | .movLow16 _ m | .cmpMem _ m _ | .lea32 _ m | .movdqaStore m _
   | .movsx16 _ m | .cmpMemImm m _ | .aluStore _ m _ | .orStoreImm m _ | .incMem m | .decMem m
-  | .movupsLoad _ m | .movupsStore m _ => [m]
+  | .movupsLoad _ m | .movupsStore m _ | .addLoad16 _ m | .vmovdStore m _ | .vmovqStore m _
+  | .vinserti128Load _ _ m _ | .vextracti128Store m _ _ | .vpbroadcastdLoad _ m | .vpmovzxbwLoad _ m => [m]
   | .shift32 .. | .bswap32 _ | .rorx32 .. | .andn32 .. | .rorx .. | .andn .. | .bswap _
   | .shift .. | .shiftCl .. | .shiftx .. | .movImm64 .. | .leaSym .. | .inc _ | .dec _ | .movqR .. | .xop _ | .vop _
   | .vpmovmskb .. | .zop _ | .eop _ | .e5op _ | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq .. | .evMaskAddQ ..
@@ -607,6 +627,7 @@ def Instr.memOps : Instr → List MemOp
   | .movzx8r .. | .movzx16r .. | .movzx16rq .. | .cmp8 .. | .shl8 .. | .inc32 _ | .dec32 _ | .neg _
   | .imul32 .. | .bt32 .. | .bts32 .. | .cmov32 ..
   | .bts .. | .bzhi .. | .bextr .. | .rolCl _ | .movzxAh _ | .cmpImm16 .. | .setcc ..
+  | .popcnt32 .. | .bzhi32 .. | .test8 .. | .not32 _ | .movzxBh _ | .vmovdR .. | .vmovqR ..
   | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .callr _ => []
 
 /-- The lines of an instruction: each of its instructions' text (`asm`) with

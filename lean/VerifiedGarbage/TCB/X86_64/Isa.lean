@@ -24,8 +24,9 @@ Modelling choices:
   to a 64-bit result in the destination general-purpose register." At 8 and
   16 bits there are `movzx`, stores, comparisons (`cmp8`, `cmpMem`), and three
   instructions that write only a register's low byte or word and keep the
-  rest (`movLow8`, `movLow16`, `shl8`; `setRegLow`). `AH`, `BH`, `CH` and
-  `DH` are not modelled.
+  rest (`movLow8`, `movLow16`, `shl8`; `setRegLow`), as `setcc` and
+  `addLoad16` do; and `test8`. `AH` and `BH` are modelled only as the source
+  of `movzx` (`movzxAh`, `movzxBh`), and `CH` and `DH` are not.
 * Only CF, ZF, SF and OF are modelled. Each is an `Option Bool`; `none` means
   "undefined" (as the SDM specifies for some instructions). Evaluating a
   branch on an undefined flag faults, so verified code never depends on one,
@@ -61,14 +62,21 @@ Modelling choices:
   (`0xff`), `rol` by CL (`ROL`, `0xd3`), `setcc` (`SETcc`), `movups` (`MOVUPS`,
   `0x10` and `0x11`), `vmovd` (`VMOVD`, `0x6e`), `vpbroadcastb`
   (`VPBROADCASTB`, `0x78`), `pminub`, `pmaxub`, `pcmpeqb` and `psadbw` and their
-  VEX forms (`PMINUB`, `PMAXUB`, `PCMPEQB`, `PSADBW`),
+  VEX forms (`PMINUB`, `PMAXUB`, `PCMPEQB`, `PSADBW`), `packuswb`, `psubusb`
+  and `pmaddubsw` and their VEX forms (`PACKUSWB`, `PSUBUSB`, `PMADDUBSW`),
+  `test` of a byte register and an immediate (`TEST`, `0xa8` and `0xf6`),
+  `not` (`NOT`, `0xf7`), `add` of a word of memory to a register (`ADD`,
+  `0x3`), the moves out of a vector register `vmovd` and `vmovq` (`VMOVD`,
+  `0x7e`; `VMOVQ`, `0x7e` and `0xd6`), and with a memory operand `vinserti128`
+  (`VINSERTI128`), `vextracti128` (`VEXTRACTI128`), `vpbroadcastd`
+  (`VPBROADCASTD`, `0x58`) and `vpmovzxbw` (`VPMOVZXBW`),
   `paddb`, `vpaddb` and `vpblendvb` (`PADDB`, `VPADDB`, `VPBLENDVB`), SSE2's `pcmpeqd` and its VEX forms `vpcmpeqd` (`PCMPEQD`,
   `VPCMPEQD`), and `vmovshdup` (`VMOVSHDUP`). `cmovcc` is not a branch: whether the condition holds
   changes the destination, not which instructions run or for how long, so
   the model's leakage of it is only its memory source's address (`addrs`),
   which it reads whether or not the condition holds.
-  `popcnt`, `bsf`, `bsr`, `tzcnt`, `bzhi`, `bextr` and `vpcompressw` may only
-  take public data: Intel's guidance lists none of `POPCNT`, `BSF`, `BSR`,
+  `popcnt` and `bzhi` (of either size), `bsf`, `bsr`, `tzcnt`, `bextr` and
+  `vpcompressw` may only take public data: Intel's guidance lists none of `POPCNT`, `BSF`, `BSR`,
   `TZCNT`, `BZHI`, `BEXTR` and `VPCOMPRESSW`, so the model's leakage of them
   is all their operands, not only addresses (`addrs`), and code that gives
   them secret data is not `ConstantTime`, which every function proves.
@@ -185,7 +193,10 @@ Modelling choices:
   it leaks both: its address and the mask, bits 7:0 (bits 63:0 for the
   bytes) of the register it moves to `k1` (`addrs`).
   No SSE, AVX or AVX-512 instruction has a memory operand except the
-  unaligned `movdqu`/`vmovdqu`/`vmovdqu32` loads and stores,
+  unaligned `movdqu`/`vmovdqu`/`vmovdqu32` loads and stores, `movups`, the
+  destinations of `vmovdStore` (`m32`), `vmovqStore` (`m64`) and
+  `vextracti128Store` (`m128`), the sources of `vinserti128Load` and
+  `vpmovzxbwLoad` (`m128`) and of `vpbroadcastdLoad` (`m32`),
   `vbroadcasti128`/`vbroadcasti32x4`, the quadword sources of `vmovqLoad` and
   `vpbroadcastqLoad` (`m64`), the `vmovdqu64` loads and stores
   (`evLoad`, `evStore`), the quadword source of `evBroadcastLoad` (`m64`),
@@ -218,7 +229,7 @@ Modelling choices:
   the multiplies of the model but `mul` and `mulx` (`pmuludq`, `vpmuludq`,
   `pmullw`, `vpmullw`, `pmulhw`, `vpmulhw`, `pmaddwd`, `vpmaddwd`,
   `pmulhrsw`, `vpmulhrsw`, `pmuldq`, `vpmuldq`, `pmulld`, `vpmulld`,
-  `vpmadd52luq` and `vpmadd52huq`), although on Intel's DOIT
+  `pmaddubsw`, `vpmaddubsw`, `vpmadd52luq` and `vpmadd52huq`), although on Intel's DOIT
   list, may take up to a cycle longer to retire for specific data values
   unless MXCSR holds `0x1FBF` (Intel, "MXCSR Configuration Dependent Timing", and
   its list of the instructions affected, "MCDT Data Operand Independent
@@ -703,6 +714,48 @@ inductive Instr
   | movupsLoad (dst : XReg) (src : MemOp)
   /-- `movups XMMWORD PTR [dst], xmm` (`NP 0F 11 /r`): what `movdquStore` does. -/
   | movupsStore (dst : MemOp) (src : XReg)
+  /-- `popcnt r32, r32` (`F3 0F B8 /r`) with a register source: the number of the
+  low 32 bits of `src` that are 1. It leaks `src` (`addrs`), as `popcnt` does. -/
+  | popcnt32 (dst src : Reg)
+  /-- `bzhi r32, r32, r32` (`VEX.LZ.0F38.W0 F5 /r`, BMI2) with a register source:
+  as `bzhi`, of the low 32 bits of `src`; the result is zero-extended. It leaks
+  `src` and `idx` (`addrs`), as `bzhi` does. -/
+  | bzhi32 (dst src idx : Reg)
+  /-- `test r8, imm8` (`A8 ib`, `F6 /0 ib`): the flags of the low byte of `a` AND
+  the immediate. -/
+  | test8 (a : Reg) (imm : BitVec 8)
+  /-- `not r32` (`F7 /2`): the low 32 bits of `dst` inverted, zero-extended; the
+  flags are unchanged. -/
+  | not32 (dst : Reg)
+  /-- `add r16, WORD PTR [src]` (`66 03 /r`): the low 16 bits of `dst` plus the
+  word at `src`; the other bits of `dst` are unchanged. -/
+  | addLoad16 (dst : Reg) (src : MemOp)
+  /-- `movzx r32, bh` (`0F B6 /r`): bits 15:8 of `rbx`, as `movzxAh` those of
+  `rax`. -/
+  | movzxBh (dst : Reg)
+  /-- `vmovd r32, xmm` (`VEX.128.66.0F.W0 7E /r`): the low doubleword of `src`,
+  zero-extended into the 64-bit register. -/
+  | vmovdR (dst : Reg) (src : XReg)
+  /-- `vmovd DWORD PTR [dst], xmm` (`VEX.128.66.0F.W0 7E /r`): the low
+  doubleword of `src`. -/
+  | vmovdStore (dst : MemOp) (src : XReg)
+  /-- `vmovq r64, xmm` (`VEX.128.66.0F.W1 7E /r`): what `movqR` does. -/
+  | vmovqR (dst : Reg) (src : XReg)
+  /-- `vmovq QWORD PTR [dst], xmm` (`VEX.128.66.0F.WIG D6 /r`): the low quadword
+  of `src`. -/
+  | vmovqStore (dst : MemOp) (src : XReg)
+  /-- `vinserti128 ymm1, ymm2, XMMWORD PTR [src2], imm8` (`VEX.256.66.0F3A.W0 38
+  /r ib`): as `VOp.vinserti128`, with the 16 bytes at `src2`. -/
+  | vinserti128Load (dst src1 : XReg) (src2 : MemOp) (sel : BitVec 8)
+  /-- `vextracti128 XMMWORD PTR [dst], ymm, imm8` (`VEX.256.66.0F3A.W0 39 /r
+  ib`): the half of `src` that bit 0 of `sel` says. -/
+  | vextracti128Store (dst : MemOp) (src : XReg) (sel : BitVec 8)
+  /-- `vpbroadcastd ymm, DWORD PTR [src]` (`VEX.256.66.0F38.W0 58 /r`): the
+  doubleword at `src` in all eight doublewords. -/
+  | vpbroadcastdLoad (dst : XReg) (src : MemOp)
+  /-- `vpmovzxbw ymm, XMMWORD PTR [src]` (`VEX.256.66.0F38.WIG 30 /r`): each of the
+  16 bytes at `src`, zero-extended to a word. -/
+  | vpmovzxbwLoad (dst : XReg) (src : MemOp)
   /-- `mulx hi, lo, src` (`VEX.LZ.F2.0F38.W1 F6 /r`, BMI2): the unsigned
   product `hi:lo := RDX * src`, without affecting the flags. `src` is a
   register or memory. -/
@@ -882,11 +935,18 @@ BMI1; MOVUPS (`NP 0F 10 /r`, `NP 0F 11 /r`) SSE, and PMINUB, PMAXUB, PCMPEQB and
 PSADBW (`66 0F DA /r`, `DE /r`, `74 /r`, `F6 /r`) SSE2, which are in the
 baseline; VMOVD (`VEX.128.66.0F.W0 6E /r`) AVX, and VPBROADCASTB
 (`VEX.128.66.0F38.W0 78 /r`, `VEX.256`) AVX2.
+POPCNT of 32 bits (`F3 0F B8 /r`) and BZHI of 32 bits (`VEX.LZ.0F38.W0 F5 /r`)
+require what those of 64 bits do; PMADDUBSW (`66 0F 38 04 /r`) SSSE3, and PACKUSWB
+and PSUBUSB (`66 0F 67 /r`, `D8 /r`) SSE2, in the baseline; the stores and moves to a
+general-purpose register of VMOVD and VMOVQ (`VEX.128.66.0F.W0 7E /r`, `W1 7E /r`,
+`VEX.128.66.0F.WIG D6 /r`) AVX; and VINSERTI128, VEXTRACTI128, VPBROADCASTD and
+VPMOVZXBW with a memory operand (`VEX.256.66.0F38.WIG 30 /r`) AVX2.
 AVX and AVX512F requirements also ensure the vector state is enabled,
 following the model's existing feature convention. -/
 def Instr.requires : Instr → List String
   | .zop (.zbinH .vaesenc ..) | .zop (.zbinH .vaesenclast ..) => ["vaes", "avx512f"]
-  | .xop (.bin .pshufb ..) | .xop (.palignr ..) | .xop (.bin .pmulhrsw ..) => ["ssse3"]
+  | .xop (.bin .pshufb ..) | .xop (.palignr ..) | .xop (.bin .pmulhrsw ..)
+  | .xop (.bin .pmaddubsw ..) => ["ssse3"]
   | .xop (.pblendw ..) | .xop (.bin .pmuldq ..) | .xop (.bin .pmulld ..) | .xop (.bin .pminud ..) => ["sse4.1"]
   | .xop (.bin .sha256msg1 ..) | .xop (.bin .sha256msg2 ..) | .xop (.sha256rnds2 ..) => ["sha"]
   | .xop (.bin .sha1msg1 ..) | .xop (.bin .sha1msg2 ..) | .xop (.bin .sha1nexte ..)
@@ -909,12 +969,14 @@ def Instr.requires : Instr → List String
   | .vop (.vbin _ .l128 ..) | .vbinLoad _ .l128 .. | .vop (.vshift _ .l128 ..)
   | .vop (.vpshufd .l128 ..)
   | .vop (.vpalignr .l128 ..) | .vop (.vpblendw .l128 ..) | .vop (.vmovdqa ..) | .vop (.vmovq ..) | .vop (.vmovd ..) | .vop .vzeroupper | .vmovqLoad ..
-  | .vmovdquLoad .. | .vmovdquStore .. | .vmovdquTbl .. => ["avx"]
+  | .vmovdquLoad .. | .vmovdquStore .. | .vmovdquTbl ..
+  | .vmovdR .. | .vmovdStore .. | .vmovqR .. | .vmovqStore .. => ["avx"]
   | .vop (.vpblendd ..) | .vop (.vvar ..) | .vop (.vpbroadcastb ..) | .vop (.vpbroadcastd ..) | .vop (.vpbroadcastq ..)
   | .vop (.vpblendvb .l256 ..) | .vop (.vpermq ..) | .vop (.vpermd ..) | .vop (.vperm2i128 ..) | .vop (.vinserti128 ..) | .vop (.vextracti128 ..)
-  | .vbroadcasti128 .. | .vpbroadcastqLoad .. | .vpmovmskb .l256 .. => ["avx2"]
+  | .vbroadcasti128 .. | .vpbroadcastqLoad .. | .vpmovmskb .l256 ..
+  | .vinserti128Load .. | .vextracti128Store .. | .vpbroadcastdLoad .. | .vpmovzxbwLoad .. => ["avx2"]
   | .vpmovmskb .l128 .. | .vop (.vpblendvb .l128 ..) => ["avx"]
-  | .rorx32 .. | .rorx .. | .mulx .. | .shiftx .. | .bzhi .. => ["bmi2"]
+  | .rorx32 .. | .rorx .. | .mulx .. | .shiftx .. | .bzhi .. | .bzhi32 .. => ["bmi2"]
   | .adcx .. | .adox .. => ["adx"]
   | .andn32 .. | .andn .. => ["bmi1"]
   | .zop (.zbin .vaesenc ..) | .zop (.zbin .vaesenclast ..)
@@ -933,7 +995,7 @@ def Instr.requires : Instr → List String
   | .kLoad8 .. | .kStore8 .. => ["avx512f", "avx512bw"]
   | .vpcmpltuw .. => ["avx512f", "avx512bw"]
   | .vpcompressw .. => ["avx512f", "avx512bw", "avx512vbmi2"]
-  | .popcnt .. => ["popcnt"]
+  | .popcnt .. | .popcnt32 .. => ["popcnt"]
   | .bitScan .tzcnt .. | .bextr .. => ["bmi1"]
   | .evCmpUq .. | .evMaskAddQ .. => ["avx512f", "avx512vl"]
   | .kmovwK .. | .kmovwR .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad .. => ["avx512f"]
@@ -1434,6 +1496,47 @@ def exec : Instr → State → Option State
   -- unmodified; no alignment is required, and no flags are affected.
   | .movupsLoad d m, s => (s.load128 (s.ea m)).map fun v => s.setXmm d v
   | .movupsStore m r, s => s.store128 (s.ea m) (s.xmm r)
+  | .popcnt32 d r, s => some (execPopcnt32 d r s)
+  | .bzhi32 d r i, s => some (execBzhi32 d r i s)
+  -- SDM Vol. 2, "TEST—Logical Compare" (`TEST AL, imm8`; `TEST r/m8, imm8`):
+  -- `TEMP := SRC1 AND SRC2; SF := MSB(TEMP); IF TEMP = 0 THEN ZF := 1; ELSE ZF
+  -- := 0; FI; CF := 0; OF := 0`.
+  | .test8 a v, s => some (arithFlags s ((s.gpr a).setWidth 8 &&& v) false false)
+  -- SDM Vol. 2, "NOT—One's Complement Negation": `DEST := NOT DEST`; "Flags
+  -- Affected: None".
+  | .not32 d, s => some (s.setReg32 d (~~~((s.gpr d).setWidth 32)))
+  | .addLoad16 d m, s => (s.load16 (s.ea m)).map fun v => execAdd16 d v s
+  | .movzxBh d, s => execMovzxBh d s
+  -- SDM Vol. 2, "MOVD/MOVQ", the VEX.128 forms with a destination in `r/m`:
+  -- `DEST := SRC[31:0]` (`VMOVD`), `DEST := SRC[63:0]` (`VMOVQ`), a 32-bit
+  -- register zero-extended to 64 bits (SDM Vol. 1 §3.4.1.1); and "MOVQ—Move
+  -- Quadword", `VMOVQ xmm1/m64, xmm2` (`D6 /r`) with a memory destination:
+  -- `DEST[63:0] := SRC2[63:0]`. No alignment is required and no flags are
+  -- affected.
+  | .vmovdR d r, s => some (s.setReg32 d (dword (s.xmm r) 0))
+  | .vmovdStore m r, s => s.store32 (s.ea m) (dword (s.xmm r) 0)
+  | .vmovqR d r, s => some (s.setReg d (qword (s.xmm r) 0))
+  | .vmovqStore m r, s => s.store64 (s.ea m) (qword (s.xmm r) 0)
+  -- SDM Vol. 2, "VINSERTI128" and "VEXTRACTI128 (memory destination form)":
+  -- as the register forms (`VOp.exec`), `SRC2` or `DEST` the 16 bytes at the
+  -- address, in little-endian byte order; no alignment is required.
+  | .vinserti128Load d a m n, s => (s.load128 (s.ea m)).map fun v =>
+    s.setV .l256 d (if n.getLsbD 0 then s.lane a 0 else v) (if n.getLsbD 0 then v else s.lane a 1)
+  | .vextracti128Store m r n, s => s.store128 (s.ea m) (s.lane r (if n.getLsbD 0 then 1 else 0))
+  -- SDM Vol. 2, "VPBROADCAST", "VPBROADCASTD (VEX.256 encoded version)", from
+  -- memory: `temp := SRC[31:0]`, which each of the eight doublewords of the
+  -- destination is, and `DEST[MAXVL-1:256] := 0`.
+  | .vpbroadcastdLoad d m, s => (s.load32 (s.ea m)).map fun v =>
+    let w := ofDwords v v v v
+    s.setV .l256 d w w
+  -- SDM Vol. 2, "PMOVZX", "VPMOVZXBW (VEX.256 Encoded Version)":
+  -- `Packed_Zero_Extend_BYTE_to_WORD(DEST[127:0], SRC[63:0])`,
+  -- `Packed_Zero_Extend_BYTE_to_WORD(DEST[255:128], SRC[127:64])`, whose word
+  -- `i` is `ZeroExtend(SRC[8i+7:8i])`, and `DEST[MAXVL-1:256] := 0`; no
+  -- alignment is required.
+  | .vpmovzxbwLoad d m, s => (s.load128 (s.ea m)).map fun v =>
+    s.setV .l256 d (ofWords fun i => (byte v i).setWidth 16)
+      (ofWords fun i => (byte v (8 + i)).setWidth 16)
   | .mulx hi lo src, s => execMulx hi lo src s
   | .adcx d src, s => execAdcx d src s
   | .adox d src, s => execAdox d src s
@@ -1521,10 +1624,15 @@ def addrs : Instr → State → List Addr
   | .popcnt _ r, s | .bitScan _ _ r, s => [s.gpr r]
   | .bzhi _ r i, s => [s.gpr r, s.gpr i]
   | .bextr _ r c, s => [s.gpr r, s.gpr c]
+  | .popcnt32 _ r, s => [s.gpr r]
+  | .bzhi32 _ r i, s => [s.gpr r, s.gpr i]
+  | .test8 .., _ | .not32 _, _ | .movzxBh _, _ | .vmovdR .., _ | .vmovqR .., _ => []
   | .bts .., _ | .rolCl _, _ | .movzxAh _, _ | .cmpImm16 .., _ | .setcc .., _ => []
   -- One address: a read and then a write of the same 8 bytes.
   | .aluStore _ m _, s | .orStoreImm m _, s | .incMem m, s | .decMem m, s => [s.ea m]
   | .movsx16 _ m, s | .cmpMemImm m _, s | .movupsLoad _ m, s | .movupsStore m _, s => [s.ea m]
+  | .addLoad16 _ m, s | .vmovdStore m _, s | .vmovqStore m _, s | .vinserti128Load _ _ m _, s
+  | .vextracti128Store m _ _, s | .vpbroadcastdLoad _ m, s | .vpmovzxbwLoad _ m, s => [s.ea m]
   | .vpcmpltuw .., _ | .evCmpUq .., _ | .evMaskAddQ .., _ => []
   -- Register-only opmask and masked instructions have data operand
   -- independent timing (see the opmask registers above); a masked
@@ -1739,7 +1847,7 @@ def pop : Instr → State → State → Option State
 /-- The general-purpose register an instruction writes, if it writes exactly
 one (the pop of a frame also moves `rsp`, as the push does): `mul` writes
 two, `rax` and `rdx`, and stores, SSE instructions, `cmp8`, `cmpImm16`,
-`cmpMem`, `cmpMemImm` and `bt32` none. -/
+`cmpMem`, `cmpMemImm`, `test8` and `bt32` none. -/
 def Instr.dst : Instr → Option Reg
   | .mov d _ | .alu _ d _ | .mov32 d _ | .alu32 _ d _ | .shift32 _ d _ | .bswap32 d
   | .rorx32 d .. | .andn32 d .. | .rorx d .. | .andn d .. | .movzx8 d _ | .movzx16 d _ | .bswap d | .shift _ d _
@@ -1748,7 +1856,8 @@ def Instr.dst : Instr → Option Reg
   | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .bitScan _ d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .kmovwR d _
   | .movLow8 d _ | .movLow16 d _ | .movzx8r d _ | .movzx16r d _ | .movzx16rq d _ | .shl8 d _ | .lea32 d _
   | .inc32 d | .dec32 d | .neg d | .imul32 d _ | .bts32 d _ | .cmov32 _ d _
-  | .bzhi d .. | .bextr d .. | .bts d _ | .rolCl d | .movzxAh d | .movsx16 d _ | .setcc _ d =>
+  | .bzhi d .. | .bextr d .. | .bts d _ | .rolCl d | .movzxAh d | .movsx16 d _ | .setcc _ d
+  | .popcnt32 d _ | .bzhi32 d .. | .not32 d | .addLoad16 d _ | .movzxBh d | .vmovdR d _ | .vmovqR d _ =>
     some d
   | .store .. | .storeImm .. | .store32 .. | .store8 .. | .store16 .. | .movdquLoad .. | .movdquStore .. | .movdquTbl .. | .xop _
   | .vop _ | .vmovdquLoad .. | .vmovdquStore .. | .vmovdquTbl .. | .vbroadcasti128 .. | .vbinLoad .. | .zop _
@@ -1760,7 +1869,9 @@ def Instr.dst : Instr → Option Reg
   | .vpcompressw .. | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .subRsp _ | .addRsp _
   | .allocDyn .. | .freeDyn | .callr _ | .callm _ | .kmovwK .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad .. | .kAddSub .. | .kAddSubBcst ..
   | .storeImm8 .. | .movdqaStore .. | .cmp8 .. | .cmpMem .. | .bt32 ..
-  | .cmpImm16 .. | .cmpMemImm .. | .aluStore .. | .orStoreImm .. | .incMem _ | .decMem _ | .movupsLoad .. | .movupsStore .. => none
+  | .cmpImm16 .. | .cmpMemImm .. | .aluStore .. | .orStoreImm .. | .incMem _ | .decMem _ | .movupsLoad .. | .movupsStore ..
+  | .test8 .. | .vmovdStore .. | .vmovqStore .. | .vinserti128Load .. | .vextracti128Store ..
+  | .vpbroadcastdLoad .. | .vpmovzxbwLoad .. => none
 
 /-- The address an indirect call instruction calls: SDM Vol. 2, "CALL—Call
 Procedure", `FF /2`, "CALL r/m64": "Call near, absolute indirect, address
