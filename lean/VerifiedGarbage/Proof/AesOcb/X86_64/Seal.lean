@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.AesOcb.X86_64.Env
 public import VerifiedGarbage.Impl.AesOcb.X86_64
 public import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Spec.Ocb
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.AesOcb.X86_64.Callee
 import VerifiedGarbage.Proof.AesOcb.X86_64.Words
 import VerifiedGarbage.Proof.AesOcb.X86_64.Run
@@ -274,7 +275,6 @@ theorem entry_ok {K W SP : Addr} {wn : Nat} (L : LayN K W SP wn) {s : State} (P 
   rw [add_ofNat_assoc, show 8 + 0 = 8 from rfl] at a₈
   rw [add_ofNat_assoc] at a₁₆ a₂₄ a₃₂ a₄₀
   have w₁ := P.wW6 hwn hwlt (show 160 + 8 ≤ 640 by decide)
-  have w₂ := P.wW6 hwn hwlt (show 168 + 8 ≤ 640 by decide)
   have w₃ := P.wW6 hwn hwlt (show 176 + 8 ≤ 640 by decide)
   have w₄ := P.wW6 hwn hwlt (show 184 + 8 ≤ 640 by decide)
   have w₅ := P.wW6 hwn hwlt (show 192 + 8 ≤ 640 by decide)
@@ -298,7 +298,7 @@ theorem entry_ok {K W SP : Addr} {wn : Nat} (L : LayN K W SP wn) {s : State} (P 
     have cE : ∀ d, 160 ≤ d → d + 8 ≤ 304 → (⟨W + BitVec.ofNat 64 160, 144⟩ : Region).Contains
         (W + BitVec.ofNat 64 d) (64 / 8) :=
       fun d h₁ h₂ => Offset.contains W h₁ (by omega_using [h₂]) (by decide)
-    refine ⟨_, by orun [save, saved, List.map_cons, List.map_nil, hW, hsp, a₄₀, w₁, w₂, w₃, w₄, w₅, w₆, w₇,
+    refine ⟨_, by orun [save, saved, List.map_cons, List.map_nil, hW, hsp, a₄₀, w₁, w₃, w₄, w₅, w₆, w₇,
       w₈, w₉, w₁₀, w₁₁], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, hsp]
     · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq]
@@ -310,7 +310,7 @@ theorem entry_ok {K W SP : Addr} {wn : Nat} (L : LayN K W SP wn) {s : State} (P 
         refine Frame.writeW ?_ (List.mem_singleton_self _) _ (cE _ (by decide) (by decide)))
     · intro p hp
       simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rcases hp with rfl | rfl | rfl | rfl | rfl <;>
         simp (disch := decide) only [savO, Nat.reduceAdd, mem_setReg, mem_arithFlags, readW_writeW_off, Mem.readW_writeW_self64]
     all_goals simp (disch := decide) only [mem_setReg, mem_arithFlags, readW_writeW_off, Mem.readW_writeW_self64, gpr_setReg, gpr_arithFlags,
       ite_true, ite_false, reduceCtorEq, hsi, hdx, hcx, hr8, hr9]
@@ -435,7 +435,7 @@ theorem entry_ok {K W SP : Addr} {wn : Nat} (L : LayN K W SP wn) {s : State} (P 
   · have hp' := hp
     simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp'
     rw [← sv₁ p hp]
-    rcases hp' with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases hp' with rfl | rfl | rfl | rfl | rfl <;>
       rw [k₇ (by decide) (by decide), k₄ (.inl (by decide)) (by decide)]
   · rw [blockAtMem_frame B₇.frame (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact L.w_w6 hwn (.inr (by decide)) (by decide) (by decide)),
@@ -459,22 +459,20 @@ theorem restore_ok {K W SP : Addr} {s : State} {wn : Nat} (E : EnvN K W SP wn s)
       s'.gpr .rsp = s.gpr .rsp ∧ s'.gpr .rax = s.gpr .rax := by
   have h15 := E.r15
   obtain r₁ := E.perm.wR6 hwn hwlt (show 160 + 8 ≤ 640 by decide)
-  obtain r₂ := E.perm.wR6 hwn hwlt (show 168 + 8 ≤ 640 by decide)
   obtain r₃ := E.perm.wR6 hwn hwlt (show 176 + 8 ≤ 640 by decide)
   obtain r₄ := E.perm.wR6 hwn hwlt (show 184 + 8 ≤ 640 by decide)
   obtain r₅ := E.perm.wR6 hwn hwlt (show 192 + 8 ≤ 640 by decide)
   obtain r₆ := E.perm.wR6 hwn hwlt (show 200 + 8 ≤ 640 by decide)
   obtain v₁ := hs (.rbx, 160) (by decide)
-  obtain v₂ := hs (.rbp, 168) (by decide)
   obtain v₃ := hs (.r12, 176) (by decide)
   obtain v₄ := hs (.r13, 184) (by decide)
   obtain v₅ := hs (.r14, 192) (by decide)
   obtain v₆ := hs (.r15, 200) (by decide)
-  refine ⟨_, by orun [restore, saved, List.map_cons, List.map_nil, h15, r₁, r₂, r₃, r₄, r₅, r₆], ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by orun [restore, saved, List.map_cons, List.map_nil, h15, r₁, r₃, r₄, r₅, r₆], ?_, ?_, ?_, ?_⟩
   · intro p hp
     simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, v₁, v₂, v₃, v₄, v₅, v₆]
+    rcases hp with rfl | rfl | rfl | rfl | rfl <;>
+      simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, v₁, v₃, v₄, v₅, v₆]
   · rfl
   · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]
   · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]
@@ -605,7 +603,7 @@ theorem saved_mut (L : Lay K W SP) (hD : (⟨D, n⟩ : Region).Disjoint ⟨W, 35
   rw [← S p hp]
   obtain hd : 160 ≤ p.2 ∧ p.2 + 8 ≤ 248 := by
     simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl | rfl | rfl <;> decide
   exact hf.readW (r := ⟨W + BitVec.ofNat 64 p.2, 8⟩) (w := 64) (Region.contains_self _ _) (kept_mut L hD (.inl hd))
     (by decide)
 
@@ -977,6 +975,13 @@ theorem tagOut_ok {K W SP : Addr} {s : State} {wn : Nat} (E : EnvN K W SP wn s) 
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl <;> rw [g _ (by decide) (by decide), g₁ _ (by decide) (by decide) (by decide) (by decide)]
 
+theorem seal_fp (v : BlocksImpl) : noFp («seal» (callees v)) = true := by
+  refine Code.all_of_allInstrs ?_
+  simp only [«seal», front, tagOut, nonce, nonceBlock, copyLoop, Impl.AesOcb.X86_64.hash, hashChunk, hashFill, hashSum, hashRest, padTo, body,
+    whole, pass, nextOffset, rest, padCk, xorPad, tag, callBlocks, callees, Code.allInstrs, v.encFp, v.decFp,
+    Bool.true_and, Bool.and_true, Bool.false_eq_true, ↓reduceIte]
+  decide
+
 /-- `vg_aes_ocb_seal`, for its arguments. -/
 theorem seal_wp' (v : BlocksImpl) {s : State} {K W SP N A D : Addr} {R nl al n tl : Nat}
     {T : Addr} (Ar : Args s K W SP N A D R nl al n tl T) (hTw : Covers [⟨T, tl⟩] s.wr) (hsp : s.gpr .rsp = SP)
@@ -990,6 +995,7 @@ theorem seal_wp' (v : BlocksImpl) {s : State} {K W SP N A D : Addr} {R nl al n t
       Spec.Ocb.encryptWith (ctxCiph s.mem K R) (ctxLstar s.mem K) tl (bytesAt s.mem N nl) (bytesAt s.mem A al)
         (bytesAt s.mem D n) = (bytesAt s'.mem D n, bytesAt s'.mem T tl) := by
   have L : Lay _ _ _ := Ar.lay
+  refine WP.gprPreserved_fp (seal_fp v) ?_
   unfold «seal»
   refine WP.seq (WP.mono (sealFront_wp' v Ar hsp hD hn hT htl hW hdi hsi hdx hcx hr8 hr9) fun s₅ F => ?_)
   -- The copy of the tag.
@@ -1004,15 +1010,15 @@ theorem seal_wp' (v : BlocksImpl) {s : State} {K W SP N A D : Addr} {R nl al n t
       simp only [List.mem_singleton] at hr; subst hr
       obtain hd : p.2 + 8 ≤ 3584 := by
         simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+        rcases hp with rfl | rfl | rfl | rfl | rfl <;> decide
       exact (Ar.tag.w.sub_right (Lay.wSub hd)).symm) (by decide)
   -- `restore`.
   obtain ⟨s₇, run₇, hg₇, hm₇, hsp₇, _⟩ := restore_ok E₆ S₆
-  refine WP.of_runBlock ⟨s₇, run₇, ⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine WP.of_runBlock ⟨s₇, run₇, ⟨fun r hr hne => ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hg₇ (.rbx, savO) (by decide)
-    · exact hg₇ (.rbp, savO + 8) (by decide)
+    · exact absurd rfl hne
     · rw [hsp₇, E₆.rsp, hsp]
     · exact hg₇ (.r12, savO + 16) (by decide)
     · exact hg₇ (.r13, savO + 24) (by decide)

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.AesOcb.X86_64.Seal
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.AesOcb.X86_64.Body
 import VerifiedGarbage.Proof.AesOcb.X86_64.PadTo
 import VerifiedGarbage.Proof.AesOcb.X86_64.Run
@@ -522,6 +523,13 @@ theorem recv_ok {K W SP : Addr} {s : State} {wn : Nat} (E : EnvN K W SP wn s) {T
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl <;> rw [g _ (by decide) (by decide), g₁ _ (by decide) (by decide) (by decide) (by decide)]
 
+theorem open_fp (v : BlocksImpl) : noFp («open» (callees v)) = true := by
+  refine Code.all_of_allInstrs ?_
+  simp only [«open», front, recv, cmp, mask, nonce, nonceBlock, copyLoop, Impl.AesOcb.X86_64.hash, hashChunk, hashFill, hashSum, hashRest, padTo, body,
+    whole, pass, nextOffset, rest, padCk, xorPad, tag, callBlocks, callees, Code.allInstrs, v.encFp, v.decFp,
+    Bool.true_and, Bool.and_true, Bool.false_eq_true, ↓reduceIte]
+  decide
+
 /-- `vg_aes_ocb_open`, for its arguments. -/
 theorem open_wp' (v : BlocksImpl) {s : State} {K W SP N A D : Addr} {R nl al n tl : Nat}
     {T : Addr} (Ar : Args s K W SP N A D R nl al n tl T) (hsp : s.gpr .rsp = SP)
@@ -537,6 +545,7 @@ theorem open_wp' (v : BlocksImpl) {s : State} {K W SP N A D : Addr} {R nl al n t
       | some pt => (s'.gpr .rax).setWidth 32 = 1 ∧ bytesAt s'.mem D n = pt
       | none => (s'.gpr .rax).setWidth 32 = 0 ∧ bytesAt s'.mem D n = zeros n := by
   have L := Ar.lay
+  refine WP.gprPreserved_fp (open_fp v) ?_
   unfold «open» front
   refine WP.seq (pre_wp v Ar hsp hD hn hT htl hW hdi hsi hdx hcx hr8 hr9 fun s₃ P₃ => ?_)
   obtain hD₃ : DBuf K W SP s₃ D n := Ar.data.of_eq P₃.rd P₃.wr
@@ -607,11 +616,11 @@ theorem open_wp' (v : BlocksImpl) {s : State} {K W SP N A D : Addr} {R nl al n t
   obtain E₈ : Env K W SP s₈ := E₇.keep (fun r hr => g₈ r (by simp at hr; rcases hr with rfl | rfl | rfl <;> decide))
     rd₈ wr₈
   obtain ⟨s₉, run₉, hg₉, hm₉, hsp₉, hax₉⟩ := restore_ok E₈ (by rw [m₈]; exact saved_mut L Ar.data.w F₃₇ P₃.saved)
-  refine WP.of_runBlock ⟨s₉, by rw [runBlock_append, run₈, Option.bind_some, run₉], ⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine WP.of_runBlock ⟨s₉, by rw [runBlock_append, run₈, Option.bind_some, run₉], ⟨fun r hr hne => ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hg₉ (.rbx, savO) (by decide)
-    · exact hg₉ (.rbp, savO + 8) (by decide)
+    · exact absurd rfl hne
     · rw [hsp₉, E₈.rsp, hsp]
     · exact hg₉ (.r12, savO + 16) (by decide)
     · exact hg₉ (.r13, savO + 24) (by decide)

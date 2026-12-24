@@ -1422,6 +1422,10 @@ structure BlocksImpl where
   /-- The contracts of encryption and the key expansion without a scratch
   buffer, if they never touch one. -/
   free : Option (BlocksFree enc expand) := none
+  /-- `enc`, `dec` and `expand` never write `rbp`. -/
+  encFp : enc.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true := by lit_decide
+  decFp : dec.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true := by lit_decide
+  expandFp : expand.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true := by lit_decide
 
 namespace BlocksImpl
 

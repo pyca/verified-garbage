@@ -111,7 +111,7 @@ def tblO : Nat := 2560
 
 /-- The callee-saved registers, and where they are kept. -/
 def saved : List (Reg × Nat) :=
-  [(.rbx, savO), (.rbp, savO + 8), (.r12, savO + 16), (.r13, savO + 24), (.r14, savO + 32),
+  [(.rbx, savO), (.r12, savO + 16), (.r13, savO + 24), (.r14, savO + 32),
    (.r15, savO + 40)]
 
 def save (b : Reg) : List Instr := saved.map fun (r, d) => st b d r

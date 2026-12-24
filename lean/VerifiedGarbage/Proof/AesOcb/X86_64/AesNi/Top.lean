@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.AesOcb.X86_64.AesNi.Front
 public import VerifiedGarbage.Proof.AesOcb.X86_64.Seal
 public import VerifiedGarbage.Proof.AesOcb.X86_64.Open
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Framework.WriteBytes
 import VerifiedGarbage.Proof.Aes.X86_64.AesNi.Dec
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
@@ -376,7 +377,7 @@ theorem mid_ok (enc : Bool) {s s₀ s₁ : State} {K W SP N A D : Addr} {R nl al
       saved := fun p hp => by
         have hd : 160 ≤ p.2 ∧ p.2 + 8 ≤ 208 := by
           simp only [Impl.AesOcb.X86_64.saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-          rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+          rcases hp with rfl | rfl | rfl | rfl | rfl <;> decide
         rw [kR' (.inr (.inl ⟨hd.1, by omega_arith⟩))]; exact P₀.saved p hp
       ld := by
         rw [Proof.Ocb.blockAtMem_frame F' (postW_disj hwn hw (by decide))]; exact P₀.ld
@@ -561,7 +562,7 @@ theorem back_ok (enc : Bool) (d : Nat) (hd' : d = 0 ∨ d = t2O) {s sm : State} 
     saved := fun p hp => by
       have hd : 160 ≤ p.2 ∧ p.2 + 8 ≤ 208 := by
         simp only [Impl.AesOcb.X86_64.saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+        rcases hp with rfl | rfl | rfl | rfl | rfl <;> decide
       rw [kS hd.1 (by omega_arith)]; exact M.saved p hp
     out := by
       rw [Proof.AesCcm.X86_64.bytesAt_frame fr' (fun r hr => by
@@ -615,6 +616,7 @@ theorem seal_wp' {s : State} {K W SP N A D : Addr} {R nl al n tl : Nat} {T : Add
       Spec.Ocb.encryptWith (ctxCiph s.mem K R) (ctxLstar s.mem K) tl (bytesAt s.mem N nl) (bytesAt s.mem A al)
         (bytesAt s.mem D n) = (bytesAt s'.mem D n, bytesAt s'.mem T tl) := by
   have L : LayN K W SP 640 := Ar.lay
+  refine WP.gprPreserved_fp (by decide +kernel) ?_
   unfold Impl.AesOcb.X86_64AesNi.seal
   refine WP.seq (WP.mono (front_ok true tagO (.inl rfl) Ar (by decide) (by decide) (fun h => absurd h (by decide)) hsp
     hD hn hT htl hW hdi hsi hdx hcx hr8 hr9) fun s₅ F => ?_)
@@ -630,15 +632,15 @@ theorem seal_wp' {s : State} {K W SP N A D : Addr} {R nl al n tl : Nat} {T : Add
       simp only [List.mem_singleton] at hr; subst hr
       have hd : p.2 + 8 ≤ 640 := by
         simp only [Impl.AesOcb.X86_64.saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+        rcases hp with rfl | rfl | rfl | rfl | rfl <;> decide
       exact (Ar.tag.w.sub_right (LayN.wSub hd)).symm) (by decide)
   -- `restore`.
   obtain ⟨s₇, run₇, hg₇, hm₇, hsp₇, _⟩ := Proof.AesOcb.X86_64.restore_ok E₆ S₆
-  refine WP.of_runBlock ⟨s₇, run₇, ⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine WP.of_runBlock ⟨s₇, run₇, ⟨fun r hr hne => ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hg₇ (.rbx, Impl.AesOcb.X86_64.savO) (by decide)
-    · exact hg₇ (.rbp, Impl.AesOcb.X86_64.savO + 8) (by decide)
+    · exact absurd rfl hne
     · rw [hsp₇, E₆.rsp, hsp]
     · exact hg₇ (.r12, Impl.AesOcb.X86_64.savO + 16) (by decide)
     · exact hg₇ (.r13, Impl.AesOcb.X86_64.savO + 24) (by decide)
@@ -689,6 +691,7 @@ theorem open_wp' {s : State} {K W SP N A D : Addr} {R nl al n tl : Nat} {T : Add
       | none => (s'.gpr .rax).setWidth 32 = 0 ∧ bytesAt s'.mem D n = Spec.Ocb.zeros n := by
   have L : LayN K W SP 848 := Ar.lay
   have eW : Impl.AesOcb.X86_64AesNi.openWork = 848 := rfl
+  refine WP.gprPreserved_fp (by decide +kernel) ?_
   unfold Impl.AesOcb.X86_64AesNi.open
   refine WP.seq (WP.mono (front_ok false t2O (.inr rfl) Ar (by decide) (by decide) (fun _ => by decide) hsp
     hD hn hT htl hW hdi hsi hdx hcx hr8 hr9) fun s₅ F => ?_)
@@ -753,18 +756,18 @@ theorem open_wp' {s : State} {K W SP N A D : Addr} {R nl al n tl : Nat} {T : Add
   have S₈ : Saved s₈.mem W s.gpr := fun p hp => by
     have hd : 160 ≤ p.2 ∧ p.2 + 8 ≤ 208 := by
       simp only [Impl.AesOcb.X86_64.saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+      rcases hp with rfl | rfl | rfl | rfl | rfl <;> decide
     rw [m₈, F₇.readW (r := ⟨W + BitVec.ofNat 64 p.2, 8⟩) (Region.contains_self _ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact (Ar.data.w.sub_right (LayN.wSub (by omega_arith))).symm)
       (by decide), k₆ (by omega_arith) (by omega_arith), kr (by omega_arith) (by omega_arith)]
     exact F.saved p hp
   obtain ⟨s₉, run₉, hg₉, hm₉, hsp₉, hax₉⟩ := Proof.AesOcb.X86_64.restore_ok E₈ S₈
   refine WP.of_runBlock ⟨s₉, by rw [Proof.AesCcm.X86_64.runBlock_append, run₈, Option.bind_some, run₉],
-    ⟨fun r hr => ?_, ?_⟩, ?_⟩
+    ⟨fun r hr hne => ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hg₉ (.rbx, Impl.AesOcb.X86_64.savO) (by decide)
-    · exact hg₉ (.rbp, Impl.AesOcb.X86_64.savO + 8) (by decide)
+    · exact absurd rfl hne
     · rw [hsp₉, E₈.rsp, hsp]
     · exact hg₉ (.r12, Impl.AesOcb.X86_64.savO + 16) (by decide)
     · exact hg₉ (.r13, Impl.AesOcb.X86_64.savO + 24) (by decide)
