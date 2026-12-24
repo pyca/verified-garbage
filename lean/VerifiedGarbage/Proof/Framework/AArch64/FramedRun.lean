@@ -451,7 +451,7 @@ theorem exec_same {s : State} (h : SameBytes (s.rd ++ s.wr) (rd ++ wr)) (hw : Sa
   case ldr | ldrb | ldrh | ldrq | ldrd =>
     refine congrArg _ (funext fun x => ?_)
     rw [Function.comp_apply]; generalize s.load _ _ = o; cases o <;> rfl
-  case ldurh | ldurq | ldur | ldrR => generalize s.load _ _ = o; cases o <;> rfl
+  case ldurh | ldurq | ldur | ldrR | ld1Post => generalize s.load _ _ = o; cases o <;> rfl
   all_goals rw [apply_ite (Option.map _)]; congr 1
   case ldrSp => generalize s.load _ _ = o; cases o <;> rfl
   case ldrPost => generalize s.load _ _ = o; cases o <;> rfl

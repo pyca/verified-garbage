@@ -28,6 +28,7 @@ namespace VG.AArch64
 theorem exec_syms {i : Instr} {s s' : State} (h : exec i s = some s') : s'.syms = s.syms := by
   cases i
   case ldrPost => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq h; rfl
+  case ld1Post => obtain ⟨_, rfl⟩ := exec_ld1Post_eq h; rfl
   case ldpqPost => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h; rfl
   case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq h; rfl
   case ldp | ldpq =>
@@ -167,6 +168,7 @@ theorem exec_dit {i : Instr} {s s' : State} (hi : i.setsDit = false) (h : exec i
   cases i
   case msrDitImm => cases hi
   case ldrPost => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq h; rfl
+  case ld1Post => obtain ⟨_, rfl⟩ := exec_ld1Post_eq h; rfl
   case ldpqPost => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h; rfl
   case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq h; rfl
   case ldp | ldpq =>

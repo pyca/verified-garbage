@@ -106,6 +106,7 @@ def sideFn : Instr → RegSet Reg → RegSet VReg → Bool
   | .ldrq d .. | .ldurq d .. | .ldrd d .. | .fmovDX d _ | .ldrqTbl d .. => fun _ v => !v.mem d
   | .ldpq t1 t2 _ _ => fun _ v => !v.mem t1 && !v.mem t2
   | .ldpqPost t1 t2 n _ => fun g v => (!n.isFp && !g.mem n) && (!v.mem t1 && !v.mem t2)
+  | .ld1Post t n => fun g v => (!n.isFp && !g.mem n) && !v.mem t
   | i => match dstOf i with
     | some d => fun g _ => !d.isFp && !g.mem d
     | none => fun _ _ => true

@@ -261,6 +261,7 @@ def Ins.go (i : Ins) : Option String := do
       else return s!"{if t matches .q _ then "FLDPQ" else "LDP"}{p} {a}, ({t1}, {t2})"
     | "stp", t :: _, [t1, t2, a] =>
       return s!"{if t matches .q _ then "FSTPQ" else "STP"}{p} ({t1}, {t2}), {a}"
+    | "ld1", _, [t, a] => return line ("VLD1" ++ p) [a, t]
     | _, _, _ =>
       if ops.any Opnd.simd then
         -- Go's assembler has no instruction by element but `VDUP` and `VMOV`.

@@ -181,6 +181,14 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
       | some v =>
         rw [hl] at h; obtain rfl := Option.some.inj h
         exact runIn_same hm rfl rfl rfl rfl
+    case ld1Post d n =>
+      simp only [reduceExec] at h ⊢
+      rw [load_in hm]
+      cases hl : s.load (s.gpr n) 16 with
+      | none => rw [hl] at h; cases h
+      | some v =>
+        rw [hl] at h; obtain rfl := Option.some.inj h
+        exact runIn_same hm rfl rfl rfl rfl
     case ldurq d n imm9 =>
       simp only [reduceExec] at h ⊢
       rw [load_in hm]
@@ -346,7 +354,7 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
       | some a =>
         rw [ha] at h; simp only [Option.bind_some] at h ⊢
         exact runIn_store hm h
-    case strSp d off =>
+    case strSp d off | strbSp d off =>
       simp only [reduceExec] at h ⊢
       split at h
       · rename_i hc

@@ -43,7 +43,7 @@ def base : Instr → Option (Reg × Nat)
   | .ldr _ _ n off | .str _ _ n off | .ldrb _ n off | .strb _ n off | .ldp _ _ n off
   | .stp _ _ n off | .strz n off | .stpz n off | .ldrq _ n off | .strq _ n off | .ldpq _ _ n off
   | .stpq _ _ n off | .ldrh _ n off | .strh _ n off | .ldrd _ n off => some (n, off)
-  | .ldrPost _ _ n _ | .ldpqPost _ _ n _ | .stpqPost _ _ n _ => some (n, 0)
+  | .ldrPost _ _ n _ | .ld1Post _ n | .ldpqPost _ _ n _ | .stpqPost _ _ n _ => some (n, 0)
   | .ldurh _ n imm9 | .ldurq _ n imm9 | .ldur _ _ n imm9 | .stur _ _ n imm9 | .sturq _ n imm9 => some (n, (imm9.signExtend 64).toNat)
   | _ => none
 

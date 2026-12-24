@@ -26,7 +26,7 @@ namespace VG.AArch64
 def storesAt (ok : Nat → Bool) : Instr → Bool
   | .str .x _ .x3 d => ok d
   | .strq _ .x3 d => ok d && ok (d + 8)
-  | .str .. | .strb .. | .strh .. | .strSp .. | .strq .. | .stp .. | .stpq .. | .strz .. | .stpz .. | .stur .. | .strR .. | .sturq .. | .stpqPost .. | .push _ | .pop _ | .pushPair .. | .popPair .. | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp | .alloc _ | .free _
+  | .str .. | .strb .. | .strh .. | .strSp .. | .strbSp .. | .strq .. | .stp .. | .stpq .. | .strz .. | .stpz .. | .stur .. | .strR .. | .sturq .. | .stpqPost .. | .push _ | .pop _ | .pushPair .. | .popPair .. | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp | .alloc _ | .free _
   | .allocDyn .. | .freeDyn _ | .blr _ => false
   | i => !clobbers i .x3
 
@@ -38,7 +38,7 @@ theorem exec_mem_of_noStore {i : Instr} {s s' : State} (h : exec i s = some s')
     (hi : ∀ sz t n off, i ≠ .str sz t n off) (hb : ∀ t n off, i ≠ .strb t n off)
     (hq : ∀ t n off, i ≠ .strq t n off) (hp : ∀ t1 t2 n off, i ≠ .stp t1 t2 n off)
     (hpq : ∀ t1 t2 n off, i ≠ .stpq t1 t2 n off)
-    (hsp : ∀ t off, i ≠ .strSp t off) (hz : ∀ n off, i ≠ .strz n off)
+    (hsp : ∀ t off, i ≠ .strSp t off) (hsb : ∀ t off, i ≠ .strbSp t off) (hz : ∀ n off, i ≠ .strz n off)
     (hpz : ∀ n off, i ≠ .stpz n off) (hh : ∀ t n off, i ≠ .strh t n off)
     (hu : ∀ ms t n off, i ≠ .stur ms t n off) (hr : ∀ ms t n m sc, i ≠ .strR ms t n m sc)
     (huq : ∀ t n off, i ≠ .sturq t n off) (hpp : ∀ t1 t2 n off, i ≠ .stpqPost t1 t2 n off) : s'.mem = s.mem := by
@@ -51,9 +51,10 @@ theorem exec_mem_of_noStore {i : Instr} {s s' : State} (h : exec i s = some s')
   | stpqPost t1 t2 n off => exact absurd rfl (hpp t1 t2 n off)
   | ldrPost ms t n off => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq h; rfl
   | ldpqPost t1 t2 n off => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h; rfl
-  | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
+  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
   | stpz n off => exact absurd rfl (hpz n off)
   | strSp t off => exact absurd rfl (hsp t off)
+  | strbSp t off => exact absurd rfl (hsb t off)
   | stp t1 t2 n off => exact absurd rfl (hp t1 t2 n off)
   | stpq t1 t2 n off => exact absurd rfl (hpq t1 t2 n off)
   | ldpq t1 t2 n off => obtain ⟨_, _, rfl⟩ := exec_ldpq_eq h; rfl
@@ -134,7 +135,7 @@ theorem exec_storeGet {ok : Nat → Bool} {i : Instr} {s s' : State} (hi : store
       omega_using [hlt, h1, h2]
     all_goals first
       | exact absurd hi (by decide)
-      | exact congrFun (exec_mem_of_noStore h (by intros; simp_all) (by intros; simp_all)
+      | exact congrFun (exec_mem_of_noStore h (by intros; simp_all) (by intros; simp_all) (by intros; simp_all)
           (by intros; simp_all) (by intros; simp_all) (by intros; simp_all) (by intros; simp_all)
           (by intros; simp_all) (by intros; simp_all) (by intros; simp_all) (by intros; simp_all)
           (by intro _ _ _ _ sc; cases sc <;> simp_all) (by intros; simp_all) (by intros; simp_all)) a

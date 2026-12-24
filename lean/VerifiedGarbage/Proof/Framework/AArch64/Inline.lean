@@ -111,7 +111,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [exec, Option.bind_eq_some_iff] at h ⊢
     obtain ⟨a, ha, hs⟩ := h
     exact ⟨a, ha, store_widen hw hs⟩
-  | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc =>
+  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc =>
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
     exact Option.map_eq_some_iff.mpr ⟨v, load_widen hc hv, rfl⟩
   | strb t n off | strh t n off =>
@@ -125,7 +125,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [exec, hh, ne_eq, not_false_eq_true, and_self, ite_true, State.withRegions_gpr,
       load_widen hc hv, Option.map_some]
     rfl
-  | strSp t off =>
+  | strSp t off | strbSp t off =>
     simp only [exec] at h ⊢
     split at h <;> [rename_i ho; cases h]
     simp only [ho, and_self, ite_true]
@@ -206,13 +206,13 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     rfl
   | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | strLrPre _ | ldrLrPost _ | sturFp | ldurFp | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
   | blr _ => simp only [exec, reduceCtorEq] at h
-  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _ | tstImm _ _ _ _ | cmpImm _ _ | subsImm _ _ _
+  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _ | tstImm _ _ _ _ | cmpImm _ _ | cmnImm _ _ | subsImm _ _ _
   | movBitmask _ _ _ _
   | addImm12 _ _ _ _ | subImm12 _ _ _ _ | subsImm32 _ _ _ | subsImm12 _ _ _ _ | addShift _ _ _ _ _ _ | addsShift _ _ _ _ _ _
-  | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
+  | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | eorImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
   | cmpImm32 _ _ | cmpImm12 _ _ _ | cmpShift _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
-  | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
+  | umov _ _ _ _ | umovH _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h
     exact ite_eq_left hh
   | _ => obtain rfl := Option.some.inj h; rfl
@@ -256,7 +256,7 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     split at h₂ <;> cases h₂
     rename_i hi₂; obtain ⟨r₂, hr₂, hc₂⟩ := hi₂
     exact ⟨rfl, rfl, rfl, ((Frame.refl _ _).write hr₁ _ hc₁).write hr₂ _ hc₂⟩
-  | strSp t off =>
+  | strSp t off | strbSp t off =>
     simp only [exec] at h
     split at h <;> [skip; cases h]
     simp only [State.store] at h
@@ -267,7 +267,7 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
-  | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc =>
+  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc =>
     obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h
     exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
   | ldrb t n off | ldrh t n off =>
@@ -330,13 +330,13 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     split <;> exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
   | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | strLrPre _ | ldrLrPost _ | sturFp | ldurFp | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
   | blr _ => simp only [exec, reduceCtorEq] at h
-  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _ | tstImm _ _ _ _ | cmpImm _ _ | subsImm _ _ _
+  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _ | tstImm _ _ _ _ | cmpImm _ _ | cmnImm _ _ | subsImm _ _ _
   | movBitmask _ _ _ _
   | addImm12 _ _ _ _ | subImm12 _ _ _ _ | subsImm32 _ _ _ | subsImm12 _ _ _ _ | addShift _ _ _ _ _ _ | addsShift _ _ _ _ _ _
-  | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
+  | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | eorImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
   | cmpImm32 _ _ | cmpImm12 _ _ _ | cmpShift _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
-  | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
+  | umov _ _ _ _ | umovH _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h
     exact ⟨rfl, rfl, rfl, Frame.refl s.wr s.mem⟩
   | _ => obtain rfl := Option.some.inj h; exact ⟨rfl, rfl, rfl, Frame.refl s.wr s.mem⟩
@@ -369,7 +369,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
   | stpqPost t1 t2 n off =>
     obtain ⟨_, rfl⟩ := exec_stpqPost_eq h
     exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
-  | strSp t off =>
+  | strSp t off | strbSp t off =>
     simp only [exec] at h
     split at h <;> [skip; cases h]
     simp only [State.store] at h
@@ -378,7 +378,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
-  | ldurh t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc =>
+  | ld1Post t n | ldurh t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc =>
     obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h
     exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
   | ldurq t n imm9 => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
@@ -424,7 +424,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
   | tst sz n m | cmp n m | cmp32 n m =>
     simp only [exec, Option.some.injEq] at h; subst h; rfl
-  | tstImm n bitN immr imms | cmpImm n imm | cmpImm32 n imm | cmpImm12 sz n imm | cmpShift st sz n m sh =>
+  | tstImm n bitN immr imms | cmpImm n imm | cmnImm n imm | cmpImm32 n imm | cmpImm12 sz n imm | cmpShift st sz n m sh =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h; rfl
   | ccmp sz n imm nzcv cond | ccmpR sz n m nzcv cond =>
     simp only [exec] at h
@@ -436,9 +436,9 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
   | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _ | subsImm _ _ _
   | movBitmask _ _ _ _
   | addImm12 _ _ _ _ | subImm12 _ _ _ _ | subsImm32 _ _ _ | subsImm12 _ _ _ _ | addShift _ _ _ _ _ _ | addsShift _ _ _ _ _ _
-  | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
+  | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | eorImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
-  | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
+  | umov _ _ _ _ | umovH _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h
     exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
   | align _ => obtain rfl := Option.some.inj h; rfl

@@ -75,12 +75,13 @@ def vstep (τ : VectorTaint.T) : Instr → Option VectorTaint.T
   | .ldrd t n off => (Taint.step τ.1 (.ldrd t n off)).map fun g => (g, τ.2.erase t)
   | .ldpq t1 t2 n off => (Taint.step τ.1 (.ldpq t1 t2 n off)).map fun g => (g, (τ.2.erase t1).erase t2)
   | .ldpqPost t1 t2 n off => (Taint.step τ.1 (.ldpqPost t1 t2 n off)).map fun g => (g, (τ.2.erase t1).erase t2)
+  | .ld1Post t n => (Taint.step τ.1 (.ld1Post t n)).map fun g => (g, τ.2.erase t)
   | i => VectorTaint.step τ i
 
 /-- The instructions that write the flags. -/
 def setsFlags : Instr → Bool
   | .adds .. | .adcs .. | .subs .. | .sbcs .. | .tst .. | .ccmp ..
-  | .tstImm .. | .cmp .. | .cmpImm .. | .subsImm .. | .ccmpR .. | .cmp32 .. | .cmpImm32 .. | .subsImm32 ..
+  | .tstImm .. | .cmp .. | .cmpImm .. | .cmnImm .. | .subsImm .. | .ccmpR .. | .cmp32 .. | .cmpImm32 .. | .subsImm32 ..
   | .cmpImm12 .. | .subsImm12 .. | .addsShift .. | .cmpShift .. | .andsImm .. => true
   | _ => false
 
@@ -89,7 +90,7 @@ before it and whether the flags were. -/
 def fstep (g : Taint.T) (f : Bool) : Instr → Bool
   | .adds _ _ n m | .subs _ _ n m | .tst _ n m | .cmp n m | .cmp32 n m | .addsShift _ _ _ n m _
   | .cmpShift _ _ n m _ => Taint.pub g n && Taint.pub g m
-  | .tstImm n _ _ _ | .cmpImm n _ | .subsImm _ n _ | .cmpImm32 n _ | .subsImm32 _ n _ | .cmpImm12 _ n _
+  | .tstImm n _ _ _ | .cmpImm n _ | .cmnImm n _ | .subsImm _ n _ | .cmpImm32 n _ | .subsImm32 _ n _ | .cmpImm12 _ n _
   | .subsImm12 _ _ n _ | .andsImm _ n _ _ _ => Taint.pub g n
   | i => !setsFlags i && f
 
@@ -119,6 +120,7 @@ theorem exec_flags {i : Instr} {s s' : State} (hi : setsFlags i = false) (he : e
   case ldpq => obtain ⟨_, _, rfl⟩ := exec_ldpq_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
   case stpq => obtain ⟨_, rfl⟩ := exec_stpq_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
   case ldrPost => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
+  case ld1Post => obtain ⟨_, rfl⟩ := exec_ld1Post_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
   case ldpqPost => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
   case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
   all_goals
@@ -147,6 +149,7 @@ theorem exec_ud {i : Instr} {s s' : State} (he : exec i s = some s') :
   case ldpq => obtain ⟨_, _, rfl⟩ := exec_ldpq_eq he; exact ⟨rfl, .inl rfl⟩
   case stpq => obtain ⟨_, rfl⟩ := exec_stpq_eq he; exact ⟨rfl, .inl rfl⟩
   case ldrPost => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq he; exact ⟨rfl, .inl rfl⟩
+  case ld1Post => obtain ⟨_, rfl⟩ := exec_ld1Post_eq he; exact ⟨rfl, .inl rfl⟩
   case ldpqPost => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq he; exact ⟨rfl, .inl rfl⟩
   case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq he; exact ⟨rfl, .inl rfl⟩
   case msrDitImm on =>
@@ -221,7 +224,7 @@ theorem flags_step {τ : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha : Ag
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     simp only [State.read, hg.reg hf.1, hg.reg hf.2]
     exact ⟨rfl, rfl, rfl, rfl⟩
-  case tstImm n _ _ _ | cmpImm n _ | subsImm _ n _ | cmpImm32 n _ | subsImm32 _ n _ | cmpImm12 _ n _
+  case tstImm n _ _ _ | cmpImm n _ | cmnImm n _ | subsImm _ n _ | cmpImm32 n _ | subsImm32 _ n _ | cmpImm12 _ n _
     | subsImm12 _ _ n _ | andsImm _ n _ _ _ =>
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
@@ -362,6 +365,16 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
       obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₁
       obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₂
       rw [RegUpd.v_setV_of_ne _ _ hw.1, RegUpd.v_setV_of_ne _ _ hw.1]
+      exact ha.1.2 w hw.2
+    case ld1Post t n =>
+      simp only [vstep] at hv
+      obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hv
+      have ht := Taint.step_sound ha.1.1 hg e₁ e₂
+      refine ⟨ht.1, ht.2, fun w hw => ?_⟩
+      rw [RegSet.mem_erase] at hw
+      obtain ⟨_, rfl⟩ := exec_ld1Post_eq e₁
+      obtain ⟨_, rfl⟩ := exec_ld1Post_eq e₂
+      rw [RegUpd.v_write, RegUpd.v_write, RegUpd.v_setV_of_ne _ _ hw.1, RegUpd.v_setV_of_ne _ _ hw.1]
       exact ha.1.2 w hw.2
     case ldpq t1 t2 n off =>
       simp only [vstep] at hv

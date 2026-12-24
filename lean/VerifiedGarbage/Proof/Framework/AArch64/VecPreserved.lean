@@ -26,7 +26,7 @@ theorem VOp.eval_dst {op : VOp} {s : State} {d : VReg} {v : BitVec 128}
     simp only [reduceVOpEval] at h
     split at h <;> simp only [Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at h
     exact h.1.symm
-  case dupS | dupE | insE | shift | ext | tblN | xar | xarS | mulH | mulHE | addv | uaddlv | sm3tt =>
+  case moviB | dupS | dupE | insE | shift | ext | tblN | xar | xarS | mulH | mulHE | addv | uaddlv | sm3tt =>
     exact (Prod.mk.inj (Option.some.inj (Option.ite_none_right_eq_some.mp h).2)).1.symm
   all_goals exact (Prod.mk.inj (Option.some.inj h)).1.symm
 
@@ -65,7 +65,7 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
     simp only [reduceExec, State.store] at h
     split at h <;> cases h; rfl
   | ldrPost ms t n off => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq h; rfl
-  | strSp t off =>
+  | strSp t off | strbSp t off =>
     simp only [reduceExec] at h
     split at h <;> [skip; cases h]
     simp only [State.store] at h
@@ -75,6 +75,10 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
     obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h
     have ht : r ≠ t := fun e => hi (by simp [vdstOf, e])
     simp only [State.setV, ht, ite_false]
+  | ld1Post t n =>
+    obtain ⟨_, rfl⟩ := exec_ld1Post_eq h
+    have ht : r ≠ t := fun e => hi (by simp [vdstOf, e])
+    simp only [State.write, State.setV, ht, ite_false]
   | ldr sz t n off | ldrb t n off | ldrh t n off =>
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
@@ -123,13 +127,13 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
     simp only [vclobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hcl
     simp only [State.write, State.setV, hcl.1, hcl.2, ite_false]
   | stpqPost t1 t2 n off => obtain ⟨_, rfl⟩ := exec_stpqPost_eq h; rfl
-  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _ | tstImm _ _ _ _ | cmpImm _ _ | subsImm _ _ _
+  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _ | tstImm _ _ _ _ | cmpImm _ _ | cmnImm _ _ | subsImm _ _ _
   | movBitmask _ _ _ _
   | addImm12 _ _ _ _ | subImm12 _ _ _ _ | subsImm32 _ _ _ | subsImm12 _ _ _ _ | addShift _ _ _ _ _ _ | addsShift _ _ _ _ _ _
-  | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
+  | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | eorImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
   | cmpImm32 _ _ | cmpImm12 _ _ _ | cmpShift _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
-  | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
+  | umov _ _ _ _ | umovH _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h; rfl
   | allocDyn _ _ _ | freeDyn _ => simp only [exec, reduceCtorEq] at h
   | _ => obtain rfl := Option.some.inj h; rfl

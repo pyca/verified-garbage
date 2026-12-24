@@ -148,6 +148,9 @@ def VOp.encode : VOp → Option Nat
   | .mov d n => some (v3 0x4EA01C00 d n n)
   -- "MOVI", 64-bit variant `op = 1, cmode = 1110`, `Q = 1`, all bits 0.
   | .movi0 d => some (0x6F00E400 ||| d.index)
+  -- "MOVI", 8-bit: `0 Q op 0111100000 abc cmode 01 defgh Rd`, `op = 0`, `cmode = 1110`.
+  | .moviB d imm =>
+    if imm < 256 then some (0x4F00E400 ||| imm / 32 * 2 ^ 16 ||| imm % 32 * 2 ^ 5 ||| d.index) else none
   -- "DUP (general)": `0 Q 0 01110000 imm5 0 0001 1 Rn Rd`.
   | .dup a d n => (imm5 a 0).map fun i => 0x4E000C00 ||| i * 2 ^ 16 ||| n.index * 2 ^ 5 ||| d.index
   -- "INS (general)" (alias MOV (from general)): `0 1 0 01110000 imm5 0 0011 1 Rn Rd`.
@@ -226,6 +229,8 @@ def VOp.encode : VOp → Option Nat
   | .umlal hi d n m => some (v3 (if hi then 0x6EA08000 else 0x2EA08000) d n m)
   | .umullH hi d n m => some (v3 (if hi then 0x6E60C000 else 0x2E60C000) d n m)
   | .umlalH hi d n m => some (v3 (if hi then 0x6E608000 else 0x2E608000) d n m)
+  -- "UADDW, UADDW2": `0 Q 1 01110 size 1 Rm 0001 00 Rn Rd`, `size = 00`.
+  | .uaddw hi d n m => some (v3 (if hi then 0x6E201000 else 0x2E201000) d n m)
   -- "MUL (vector)", "MLA (vector)", "MLS (vector)", "SQDMULH (vector)",
   -- "UMIN", `.4s`.
   | .mul d n m => some (v3 0x4EA09C00 d n m)
@@ -233,6 +238,9 @@ def VOp.encode : VOp → Option Nat
   | .mls d n m => some (v3 0x6EA09400 d n m)
   | .sqdmulh d n m => some (v3 0x4EA0B400 d n m)
   | .umin d n m => some (v3 0x6EA06C00 d n m)
+  -- "UMIN", "UMAX", `.16b`.
+  | .uminB d n m => some (v3 0x6E206C00 d n m)
+  | .umaxB d n m => some (v3 0x6E206400 d n m)
   -- The same and "SQRDMULH (vector)", `.8h`.
   | .mulH op d n m =>
     let base := match op with
@@ -331,6 +339,9 @@ def Instr.encode : Instr → Option (List Nat)
   | .csel sz d n m => some [0x1A800000 ||| sf sz ||| cond .hs * 2 ^ 12 ||| rdnm d.index n.index m.index]
   | .cselc sz d n m c => some [0x1A800000 ||| sf sz ||| cond c * 2 ^ 12 ||| rdnm d.index n.index m.index]
   | .csneg sz d n m c => some [0x5A800400 ||| sf sz ||| cond c * 2 ^ 12 ||| rdnm d.index n.index m.index]
+  -- "CSET": CSINC (`sf 0 0 11010100 Rm cond 0 1 Rn Rd`) with `Rn = Rm = 31`
+  -- and the inverse condition, which differs in the lowest bit.
+  | .cset d c => some [0x1A800400 ||| sf .x ||| (cond c ^^^ 1) * 2 ^ 12 ||| rdnm d.index r31 r31]
   -- "TST (shifted register)": alias of ANDS (shifted register) with `Rd = 31`.
   | .tst sz n m => some [0x6A000000 ||| sf sz ||| rdnm r31 n.index m.index]
   -- "TST (immediate)", 64-bit: ANDS (immediate), `1 11 100100 N immr imms Rn
@@ -340,6 +351,8 @@ def Instr.encode : Instr → Option (List Nat)
   | .cmp n m => some [0x6B000000 ||| sf .x ||| rdnm r31 n.index m.index]
   -- "SUBS (immediate)", 64-bit; "CMP (immediate)" is it with `Rd = 31`.
   | .cmpImm n imm => (addSubImm 0x71000000 .x r31 n.index imm).map ([·])
+  -- "CMN (immediate)", 64-bit: "ADDS (immediate)" with `Rd = 31`.
+  | .cmnImm n imm => (addSubImm 0x31000000 .x r31 n.index imm).map ([·])
   | .subsImm d n imm => (addSubImm 0x71000000 .x d.index n.index imm).map ([·])
   -- "CCMP (immediate)": `sf 1 1 11010010 imm5 cond 1 0 Rn 0 nzcv`.
   | .ccmp sz n imm nzcv c =>
@@ -426,6 +439,7 @@ def Instr.encode : Instr → Option (List Nat)
   | .andImm32 d n immr imms => bitmask 0x12000000 d.index n.index 0 immr imms
   | .andsImm d n bitN immr imms => bitmask 0xF2000000 d.index n.index bitN immr imms
   | .orrImm d n bitN immr imms => bitmask 0xB2000000 d.index n.index bitN immr imms
+  | .eorImm d n bitN immr imms => bitmask 0xD2000000 d.index n.index bitN immr imms
   -- "MOV (register)", 64-bit: ORR (shifted register), no shift, `Rn = 31`.
   | .mov d n => some [0x2A000000 ||| sf .x ||| rdnm d.index r31 n.index]
   | .mov32 d n => some [0x2A000000 ||| sf .w ||| rdnm d.index r31 n.index]
@@ -509,6 +523,7 @@ def Instr.encode : Instr → Option (List Nat)
   | .str sz t n off => ldst (if sz == .x then 0xF9000000 else 0xB9000000) sz.bytes t.index n.index off
   | .ldrSp t off => ldst 0xF9400000 8 t.index r31 off
   | .strSp t off => ldst 0xF9000000 8 t.index r31 off
+  | .strbSp t off => ldst 0x39000000 1 t.index r31 off
   -- `str xzr`: `Rt = 31`.
   | .strz n off => ldst 0xF9000000 8 r31 n.index off
   -- "LDRB (immediate)", "STRB (immediate)", unsigned offset.
@@ -618,10 +633,14 @@ def Instr.encode : Instr → Option (List Nat)
     if off % 16 = 0 ∧ off ≤ 1008 then
       some [0xAC800000 ||| (off / 16) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| n.index * 2 ^ 5 ||| t1.index]
     else none
+  -- "LD1 (multiple structures)", post-index: `0 Q 0011001 L 0 Rm opcode size Rn
+  -- Rt`, `Q = 1`, `Rm = 31` (the immediate offset), `opcode = 0111`, `size = 00`.
+  | .ld1Post t n => some [0x4CDF7000 ||| n.index * 2 ^ 5 ||| t.index]
   -- "UMOV": `0 Q 0 01110000 imm5 0 0111 1 Rn Rd`, `.s` (`Q = 0`) or `.d`
   -- (`Q = 1`).
   | .umov .w d n i => (imm5 .s4 i).map fun i => [0x0E003C00 ||| i * 2 ^ 16 ||| n.index * 2 ^ 5 ||| d.index]
   | .umov .x d n i => (imm5 .d2 i).map fun i => [0x4E003C00 ||| i * 2 ^ 16 ||| n.index * 2 ^ 5 ||| d.index]
+  | .umovH d n i => (imm5 .h8 i).map fun i => [0x0E003C00 ||| i * 2 ^ 16 ||| n.index * 2 ^ 5 ||| d.index]
   -- "FMOV (general)": `sf 0 0 11110 ftype 1 rmode opcode 000000 Rn Rd`, with
   -- `sf = 1`, `ftype = 01`, `rmode = 00` and `opcode = 111` (from a
   -- general-purpose register) or `110` (to one).

@@ -729,11 +729,11 @@ def stepGFn : Instr → Fn
     wr d (p2 n m) 64
   | .bfxil d n _ _ => wr d (p2 d n) 64
   | .adcs _ d _ _ | .sbcs _ d _ _ => wrS d
-  | .adc _ d _ _ | .sbc _ d _ _ | .csel _ d _ _ | .cselc _ d _ _ _ | .csneg _ d _ _ _ | .adrSym d _ | .mrsDit d
+  | .adc _ d _ _ | .sbc _ d _ _ | .csel _ d _ _ | .cselc _ d _ _ _ | .csneg _ d _ _ _ | .cset d _ | .umovH d _ _ | .adrSym d _ | .mrsDit d
   | .ldrSp d _ => wr d (p0 false) 64
   | .subSp d _ => wr d (p0 true) 64
   | .tst _ n m | .cmp n m | .cmp32 n m | .cmpShift _ _ n m _ => sameF (p2 n m)
-  | .tstImm n _ _ _ | .cmpImm n _ | .cmpImm32 n _ | .cmpImm12 _ n _ => sameF (p1 n)
+  | .tstImm n _ _ _ | .cmpImm n _ | .cmnImm n _ | .cmpImm32 n _ | .cmpImm12 _ n _ => sameF (p1 n)
   | .subsImm d n _ | .subsImm32 d n _ | .subsImm12 _ d n _ | .andsImm d n _ _ _ => wrF d (p1 n)
   | .ccmp .. | .ccmpR .. => sameF (p0 false)
   | .madd _ d n m a | .umaddl d n m a => wr d (p3 n m a) 64
@@ -741,7 +741,7 @@ def stepGFn : Instr → Fn
   | .subImm sz d n k => subK d n k sz
   | .lsr sz d n sh => lsrK d n sh sz
   | .ror _ d n _ | .lsl _ d n _ | .rev32 d n | .rev d n | .clz _ d n | .rbit _ d n | .andImm d n _ _ _ | .mov d n
-  | .addImm12 _ d n _ | .subImm12 _ d n _ | .andImm32 d n _ _ | .orrImm d n _ _ _ | .mov32 d n | .asr _ d n _
+  | .addImm12 _ d n _ | .subImm12 _ d n _ | .andImm32 d n _ _ | .orrImm d n _ _ _ | .eorImm d n _ _ _ | .mov32 d n | .asr _ d n _
   | .ubfx d n _ _ => wr d (p1 n) 64
   | .addSp d imm => wrP d (p0 true) fun W d₀ _ => some (Nat.add (Nat.sub W d₀) imm)
   | .movz sz d imm hw => movzK d imm hw sz
@@ -773,6 +773,8 @@ def stepGFn : Instr → Fn
   | .ldrPost ms t n off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.ldrPost ms t n off)
   | .ldpqPost t1 t2 n off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.ldpqPost t1 t2 n off)
   | .stpqPost t1 t2 n off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.stpqPost t1 t2 n off)
+  | .ld1Post t n => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.ld1Post t n)
+  | .strbSp t off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.strbSp t off)
   | .fmovDX d n => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.fmovDX d n)
   | .fmovXD d n => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.fmovXD d n)
   | .blr _ | .push .. | .pop .. | .pushPair .. | .popPair .. | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ =>
@@ -1045,13 +1047,13 @@ theorem stepGFn_eq (W : Nat) (g : RegSet Reg) (v : RegSet VReg) (f : Bool) (h : 
   cases i
   case add sz d n m | sub sz d n m =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; cases sz <;> rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
-  case adc d _ _ | sbc d _ _ | csel d _ _ | cselc d _ _ _ | csneg d _ _ _ | adrSym d _ | mrsDit d | ldrSp d _
+  case adc d _ _ | sbc d _ _ | csel d _ _ | cselc d _ _ _ | csneg d _ _ _ | cset d _ | umovH d _ _ | adrSym d _ | mrsDit d | ldrSp d _
     | bicRor _ d _ _ _ | extr _ d _ _ _ | mul _ d _ _ | umulh d _ _ | umull d _ _ | madd _ d _ _ _ | umaddl d _ _ _ | ror _ d _ _
     | lsl _ d _ _ | rev32 d _ | rev d _ | clz _ d _ | rbit _ d _ | movn _ d _ _ | subSp d _ | movk _ d _ _ | umov _ d _ _
     | andImm d _ _ _ _ | mov d _ | movBitmask d _ _ _ | movZr d | addImm12 _ d _ _ | subImm12 _ d _ _
-    | andImm32 d _ _ _ | orrImm d _ _ _ _ | mov32 d _ | asr _ d _ _ | ubfx d _ _ _ | bfxil d _ _ _ | bic _ d _ _ =>
+    | andImm32 d _ _ _ | orrImm d _ _ _ _ | eorImm d _ _ _ _ | mov32 d _ | asr _ d _ _ | ubfx d _ _ _ | bfxil d _ _ _ | bic _ d _ _ =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
-  case ldrR | strR | ldrPost | ldpqPost | stpqPost | fmovDX | fmovXD => rfl
+  case ldrR | strR | strbSp | ldrPost | ldpqPost | ld1Post | stpqPost | fmovDX | fmovXD => rfl
   case logicShift _ _ _ d _ _ _ | addShift _ _ d _ _ _ | shiftv _ _ d _ _ =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
   case logicRor _ _ d _ _ _ | ldrTbl _ d _ _ _ _ =>
@@ -1107,7 +1109,7 @@ theorem stepGFn_eq (W : Nat) (g : RegSet Reg) (v : RegSet VReg) (f : Bool) (h : 
       all_goals exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
   case ldr sz t n off | ldrb t n off | ldrh t n off | ldurh t n imm9 | ldur _ t n imm9 =>
     exact wr_eq rfl (vstep_ins rfl) rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
-  case tstImm n _ _ _ | cmpImm n _ | cmpImm32 n _ | cmpImm12 _ n _ =>
+  case tstImm n _ _ _ | cmpImm n _ | cmnImm n _ | cmpImm32 n _ | cmpImm12 _ n _ =>
     refine (sameF_eq (p1 n) W g v f h lo hi w o).trans ?_
     exact same_eq₀ rfl rfl rfl (fun _ _ => rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
   case tst _ n m | cmp n m | cmp32 n m | cmpShift _ _ n m _ =>

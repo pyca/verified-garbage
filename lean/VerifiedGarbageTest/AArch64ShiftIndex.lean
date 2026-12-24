@@ -8,7 +8,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 meta import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 
 /-!
-# AArch64 shifted, bitfield, 32-bit and conditional-compare forms, and register-offset, unscaled and post-index accesses
+# AArch64 shifted, bitfield, 32-bit, conditional and byte-vector forms, and register-offset, unscaled and post-index accesses
 
 Expected results of the cases that name no other source were produced by the
 model's machine code for them on an Arm Neoverse-N1 (r3p1, in a virtual machine),
@@ -275,6 +275,73 @@ def run (f : Nat) (g : List (Reg × BitVec 64)) (i : Instr) (v : List (VReg × B
 #guard run 0x0 [] (.vop (.tbl8 .v23 .v3 .v12)) [(.v3, 0xeeafacb959b11a48b81984cf83b47b0), (.v12, 0xca4066b57581a78206572d663bd8c1ec), (.v23, 0x8ae893d17a4f6fe65e3944990962fd83)] == "0 v23=0:8100000000000000"
 #guard run 0x8 [] (.vop (.tbl8 .v13 .v1 .v4)) [(.v1, 0x67a729388277a7620b852b69cf66e0cf), (.v4, 0x3c5d35e245b289740a87d0153a051c26), (.v13, 0x538eec740b3343b75c5a144b46934b89)] == "8 v13=0:77000000002b0000"
 
+/-! ## `eor` with a bitmask immediate, `cmn` with an immediate, and `cset` -/
+
+#guard run 0xe [(.x9, 0xdd3e6891cac71448), (.x25, 0xfffffffffffffffe)] (.eorImm .x9 .x25 0 23 22) == "e x9=1ff000001fe"
+#guard run 0x0 [(.x9, 0xcfcfcfcfcfcfcfcf), (.x28, 0xdcf59c0621f6876d)] (.eorImm .x9 .x28 0 10 53) == "0 x9=133a53c9ee3948a2"
+#guard run 0x8 [(.x2, 0xa07ca2eb88cead47), (.x15, 0xc0000000c)] (.eorImm .x15 .x2 0 28 29) == "8 x15=5f835d18773152b4"
+#guard run 0x3 [(.x8, 0xb9cedef00f30eb28), (.x30, 0x2)] (.eorImm .x30 .x8 1 42 29) == "3 x30=b9c1210ff0f0eb28"
+#guard run 0x5 [(.x0, 0xe72b2ba39b6fb7f8), (.x23, 0xe000000000000080)] (.eorImm .x0 .x23 1 3 9) == "5 x0=ff"
+#guard run 0xf [(.x2, 0xdabc0d1f13b53fbe), (.x26, 0xe63ece988157f69b)] (.eorImm .x2 .x26 1 4 46) == "f x2=163ec9677ea80964"
+#guard run 0x3 [(.x11, 0x69ed455a7e7d354d)] (.cmnImm .x11 3431) == "0"
+#guard run 0x3 [(.x22, 0xffffffffffffffff)] (.cmnImm .x22 411) == "2"
+#guard run 0x1 [(.x0, 0xfffffffffffff772)] (.cmnImm .x0 2190) == "6"
+#guard run 0x9 [(.x30, 0xed0d15c67019f5dc)] (.cmnImm .x30 419) == "8"
+#guard run 0xd [(.x2, 0x7fffffffffffffff)] (.cmnImm .x2 2) == "9"
+#guard run 0xc [(.x17, 0xfffffffffffffffa)] (.cset .x17 .eq) == "c x17=1"
+#guard run 0xb [(.x7, 0xfffffffffffffffa)] (.cset .x7 .eq) == "b x7=0"
+#guard run 0x8 [(.x1, 0x2)] (.cset .x1 .lo) == "8 x1=1"
+#guard run 0x7 [(.x7, 0xa29ce585b2e20976)] (.cset .x7 .lo) == "7 x7=0"
+#guard run 0xa [(.x22, 0x8812b65d425947a6)] (.cset .x22 .hi) == "a x22=1"
+#guard run 0x4 [(.x27, 0xd59340d94815f3a6)] (.cset .x27 .hi) == "4 x27=0"
+#guard run 0x9 [(.x2, 0xffffffffffffffff)] (.cset .x2 .ge) == "9 x2=1"
+#guard run 0x1 [(.x19, 0xfffffffffffffffa)] (.cset .x19 .ge) == "1 x19=0"
+#guard run 0x8 [(.x2, 0x8000000000000001)] (.cset .x2 .le) == "8 x2=1"
+#guard run 0xb [(.x8, 0x2)] (.cset .x8 .le) == "b x8=0"
+
+/-! ## `ld1` with a post-index, `umin` and `umax` of bytes, `uaddw`, `movi` of bytes, and `umov` of a halfword -/
+
+#guard run 0xc [(.x5, 0x1000000cf66)] (.ld1Post .v13 .x5) [(.v13, 0x2892c2c7482d8c926a48f8f54e446cc)] == "c x5=1000000cf76 v13=f4cfaa85603b16f1:cca7825d3813eec9"
+#guard run 0x7 [(.x2, 0x1000000205e)] (.ld1Post .v19 .x2) [(.v19, 0x81252edcc94be7b0727fb4f1dc75fdf9)] == "7 x2=1000000206e v19=cca7825d3813eec9:a47f5a3510ebc6a1"
+#guard run 0xf [(.x16, 0x10000001ad7)] (.ld1Post .v6 .x16) [(.v6, 0x37706c6c41a136b8cffe318058ebc1cf)] == "f x16=10000001ae7 v6=4924ffdab5906b46:21fcd7b28d68431e"
+#guard run 0x7 [] (.vop (.uminB .v15 .v7 .v17)) [(.v7, 0x28834c4419dd7daef418f8e5a5934f50), (.v15, 0x4d23d5acf8b225cd77843a3d0e02d0e1), (.v17, 0xb6fd83a83fa56b7fb7c7bcbef60f1f18)] == "7 v15=28834c4419a56b7f:b718bcbea50f1f18"
+#guard run 0xb [] (.vop (.uminB .v31 .v19 .v23)) [(.v19, 0x238144ca9756fb64e51498e0aa60343e), (.v23, 0xb5c5b4b82cc9dc082933f92985dcc459), (.v31, 0x13324afd66b9c53cf6c21eebd4307f86)] == "b v31=238144b82c56dc08:291498298560343e"
+#guard run 0x8 [] (.vop (.uminB .v20 .v20 .v14)) [(.v14, 0xc607ada9c4f5bf9cb84c5c61adc05b7), (.v20, 0x88e83417a2a9146e5095ccb4b91a788)] == "8 v20=8607a417a2a5b46:cb095cc61a910588"
+#guard run 0xa [] (.vop (.umaxB .v18 .v11 .v18)) [(.v11, 0xcfb81027475ee07a98330107bf2e64bf), (.v18, 0xf3260ebc8db9f53b2c7ee360be32358e)] == "a v18=f3b810bc8db9f57a:987ee360bf3264bf"
+#guard run 0x5 [] (.vop (.umaxB .v31 .v6 .v19)) [(.v6, 0xbf1f0122ee14c34fbad8445521fcc940), (.v19, 0xd82a80c8d4b9a2cf3418dd1da33a6f0a), (.v31, 0xc90c58de60e5b95e67da0d25adf57238)] == "5 v31=d82a80c8eeb9c3cf:bad8dd55a3fcc940"
+#guard run 0x0 [] (.vop (.umaxB .v21 .v21 .v2)) [(.v2, 0x1376d1352c710770e489d8419297aac0), (.v21, 0xea6923652752a35ad53193bd2f4d8c2c)] == "0 v21=ea76d1652c71a370:e489d8bd9297aac0"
+#guard run 0x6 [] (.vop (.uaddw false .v12 .v12 .v0)) [(.v0, 0xbf764465ca2d775352a43281740b238e), (.v12, 0x28beeb8e1d895adcef213f9c4f110cc8)] == "6 v12=2910ec321dbb5b5d:ef953fa74f340d56"
+#guard run 0xe [] (.vop (.uaddw false .v23 .v23 .v26)) [(.v23, 0x192f9ad766a4439aad8a1ccc3d9dbe35), (.v26, 0xad0dd8c20c6bb82901bc29d2f759d015)] == "e v23=19309b9366cd446c:ae811d253e6dbe4a"
+#guard run 0xb [] (.vop (.uaddw false .v3 .v3 .v23)) [(.v3, 0x1d7909ead7d55ac2b623cb9c7d22632c), (.v23, 0xd8d88241d8621e9c5c61192163c58baa)] == "b v3=1dd50a4bd7ee5ae3:b686cc617dad63d6"
+#guard run 0xa [] (.vop (.uaddw true .v7 .v4 .v0)) [(.v0, 0x5ca018dbd7a17e20b7c2e0f37eb02820), (.v4, 0x58a3e9b10aa6fa7b3cff4bff45627bf2), (.v7, 0xb3dbea8b5d3f035988d3a27b2f9ce40d)] == "a v7=58ffea510abefb56:3dd64ca045e07c12"
+#guard run 0xc [] (.vop (.uaddw true .v23 .v3 .v26)) [(.v3, 0xf92225b65396048118843a095da063de), (.v23, 0xba654abe0b498abc2f7d40becd713049), (.v26, 0xd8e547809efcc9391912eded4363f410)] == "c v23=f9fa269b53dd0501:19223b055e696417"
+#guard run 0x1 [] (.vop (.uaddw true .v22 .v22 .v20)) [(.v20, 0x4bae26b436826861229ae86e16515551), (.v22, 0x6ed7d3d8fbf22abbca542f9c1723951a)] == "1 v22=6f22d486fc182b6f:ca8a301e178b957b"
+#guard run 0xe [] (.vop (.moviB .v0 0)) [(.v0, 0x7f4daa368c4d76a50a9b96c39308ac71)] == "e v0=0:0"
+#guard run 0x9 [] (.vop (.moviB .v1 129)) [(.v1, 0x39af4f45498d9fed264255feff4d0275)] == "9 v1=8181818181818181:8181818181818181"
+#guard run 0x7 [] (.vop (.moviB .v31 255)) [(.v31, 0xf6a07d12ad7a4ff7b37c1c5c191d0109)] == "7 v31=ffffffffffffffff:ffffffffffffffff"
+#guard run 0x0 [(.x6, 0xd1f8398c0ef3962f)] (.umovH .x6 .v19 0) [(.v19, 0x6fd0a88086ef65ed2be56251d520e1da)] == "0 x6=e1da"
+#guard run 0xd [(.x15, 0x4)] (.umovH .x15 .v0 1) [(.v0, 0xaea78d7d8fe7b783252606bc40ebe)] == "d x15=6bc4"
+#guard run 0xf [(.x22, 0xffffffff)] (.umovH .x22 .v4 2) [(.v4, 0x40dbff1b7501c43c065bb8de11e018a9)] == "f x22=b8de"
+#guard run 0xf [(.x17, 0x5)] (.umovH .x17 .v13 3) [(.v13, 0x79c0f6f49e9f04aaa4e5d04afb9f5b04)] == "f x17=a4e5"
+#guard run 0x7 [(.x13, 0xa0f265041f751b33)] (.umovH .x13 .v3 4) [(.v3, 0xf58963b116d0ca6cabca53c5eaefce7d)] == "7 x13=ca6c"
+#guard run 0x0 [(.x25, 0xa460e3ba33cb1879)] (.umovH .x25 .v16 5) [(.v16, 0x3d45cdf881483cdd52f5ce65dca3d6ca)] == "0 x25=8148"
+#guard run 0x3 [(.x10, 0x752bd494ecb07d34)] (.umovH .x10 .v25 6) [(.v25, 0x792f93e921e75c66426ad8a157d4f0e)] == "3 x10=f93e"
+#guard run 0x6 [(.x14, 0x6)] (.umovH .x14 .v24 7) [(.v24, 0xb54cebcb12aafd0bc83d220997bf7fc5)] == "6 x14=b54c"
+
+/-! ## `strb` at the stack pointer -/
+
+/-- The bytes of the buffer that `strb wt, [sp, #off]` changes, `sp` its address. -/
+def strbSp (t : Reg) (off : Nat) (x : BitVec 64) : Option (List (Nat × BitVec 8)) :=
+  let s := { input 0 [(t, x)] [] with sp := base }
+  (exec (.strbSp t off) s).map fun u => (List.range 4200).filterMap fun k =>
+    let a := base + BitVec.ofNat 64 k
+    if u.mem a = s.mem a then none else some (k, u.mem a)
+
+#guard strbSp .x0 0 0xe220a8397b1dcdaf == some [(0, 0xaf)]
+#guard strbSp .x7 7 0xc584133ac916ab3c == some [(7, 0x3c)]
+#guard strbSp .x12 199 0x3dd399ad533e80ac == some [(199, 0xac)]
+#guard strbSp .x15 4095 0xb66270415a6aa150 == some [(4095, 0x50)]
+
 /-! ## Machine code
 
 The words LLVM 19's assembler gives for the printed text. -/
@@ -324,6 +391,21 @@ def code (i : Instr) (text : String) (word : Nat) : Bool := i.asm == [text] && i
 #guard code (.ldpqPost .v1 .v2 .x3 32) "ldp q1, q2, [x3], #32" 0xacc10861
 #guard code (.stpqPost .v1 .v2 .x3 1008) "stp q1, q2, [x3], #1008" 0xac9f8861
 #guard code (.vop (.tbl8 .v1 .v2 .v3)) "tbl v1.8b, {v2.16b}, v3.8b" 0x0e030041
+#guard code (.eorImm .x1 .x2 1 0 7) "eor x1, x2, #0xff" 0xd2401c41
+#guard code (.eorImm .x30 .x0 0 0 60) "eor x30, x0, #0x5555555555555555" 0xd200f01e
+#guard code (.cset .x1 .eq) "cset x1, eq" 0x9a9f17e1
+#guard code (.cset .x30 .le) "cset x30, le" 0x9a9fc7fe
+#guard code (.cmnImm .x1 1) "cmn x1, #1" 0xb100043f
+#guard code (.cmnImm .x30 4095) "cmn x30, #4095" 0xb13fffdf
+#guard code (.strbSp .x1 0) "strb w1, [sp, #0]" 0x390003e1
+#guard code (.strbSp .x30 4095) "strb w30, [sp, #4095]" 0x393ffffe
+#guard code (.ld1Post .v31 .x2) "ld1 {v31.16b}, [x2], #16" 0x4cdf705f
+#guard code (.vop (.uminB .v1 .v2 .v3)) "umin v1.16b, v2.16b, v3.16b" 0x6e236c41
+#guard code (.vop (.umaxB .v1 .v2 .v3)) "umax v1.16b, v2.16b, v3.16b" 0x6e236441
+#guard code (.vop (.uaddw false .v1 .v2 .v3)) "uaddw v1.8h, v2.8h, v3.8b" 0x2e231041
+#guard code (.vop (.uaddw true .v1 .v2 .v3)) "uaddw2 v1.8h, v2.8h, v3.16b" 0x6e231041
+#guard code (.vop (.moviB .v1 129)) "movi v1.16b, #129" 0x4f04e421
+#guard code (.umovH .x1 .v2 7) "umov w1, v2.h[7]" 0x0e1e3c41
 
 /-! ## Faults
 
@@ -336,7 +418,8 @@ def ok (i : Instr) (s : State) : Bool := (exec i s).isSome
     .logicShift .and .lsr .x .x0 .x1 .x2 64, .asr .w .x0 .x1 32, .asr .x .x0 .x1 64, .ubfx .x0 .x1 0 0, .ubfx .x0 .x1 1 64,
     .bfxil .x0 .x1 63 2, .bfxil .x0 .x1 0 0, .cmpImm32 .x1 4096, .subsImm32 .x0 .x1 4096, .cmpImm12 .x .x1 4096,
     .subsImm12 .x .x0 .x1 4096, .addImm12 .w .x0 .x1 4096, .subImm12 .x .x0 .x1 4096, .ccmpR .x .x1 .x2 16 .eq,
-    .andImm32 .x0 .x1 0 63, .andsImm .x0 .x1 1 0 63, .orrImm .x0 .x1 0 0 63].all fun i =>
+    .andImm32 .x0 .x1 0 63, .andsImm .x0 .x1 1 0 63, .orrImm .x0 .x1 0 0 63,
+    .eorImm .x0 .x1 0 0 63, .cmnImm .x1 4096, .vop (.moviB .v0 256), .umovH .x0 .v1 8].all fun i =>
   !ok i (input 0 [] []) && i.encode.isNone
 
 /-- A state with 32 readable bytes and 32 writable ones, `x1` the address `a` and `x2` 2. -/
@@ -360,12 +443,17 @@ def bounds (a : BitVec 64) : State :=
 #guard ok (.ldrd .v0 .x1 24) (bounds 0x1000) && !ok (.ldrd .v0 .x1 24) (bounds 0x1001)
 #guard ok (.ldpqPost .v0 .v1 .x1 32) (bounds 0x1000) && !ok (.ldpqPost .v0 .v1 .x1 32) (bounds 0x1001)
 #guard ok (.stpqPost .v0 .v1 .x1 32) (bounds 0x2000) && !ok (.stpqPost .v0 .v1 .x1 32) (bounds 0x2001)
+#guard ok (.ld1Post .v0 .x1) (bounds 0x1010) && !ok (.ld1Post .v0 .x1) (bounds 0x1011)
+-- `strb` at the last writable byte, past it, and at an offset with no encoding.
+#guard (exec (.strbSp .x0 31) { bounds 0 with sp := 0x2000 }).isSome && (exec (.strbSp .x0 32) { bounds 0 with sp := 0x2000 }).isNone
+#guard (Instr.strbSp .x0 4096).encode.isNone && (exec (.strbSp .x0 4096) { input 0 [] [] with sp := base }).isNone
 
 /-! ## The addresses leaked, the features required, and the framework -/
 
 #guard addrs (.ldur .x .x0 .x1 (-8)) (bounds 0x1008) == [0x1000]
 #guard addrs (.ldrR .x .x0 .x1 .x2 true) (bounds 0x1000) == [0x1010] && addrs (.strR .x .x0 .x1 .x2 false) (bounds 0x2000) == [0x2002]
 #guard addrs (.ldrPost .w .x0 .x1 4) (bounds 0x1000) == [0x1000] && addrs (.stpqPost .v0 .v1 .x1 32) (bounds 0x2000) == [0x2000, 0x2010]
+#guard addrs (.ld1Post .v0 .x1) (bounds 0x1000) == [0x1000] && addrs (.strbSp .x0 5) (bounds 0) == [0x1005]
 
 def all : List Instr := [.ccmpR .x .x1 .x2 0 .eq, .cmpShift .lsl .x .x1 .x2 3, .addShift .lsl .x .x0 .x1 .x2 3, .bic .x .x0 .x1 .x2,
   .shiftv .lsl .x .x0 .x1 .x2, .ubfx .x0 .x1 3 4, .bfxil .x0 .x1 3 4, .stur .x .x0 .x1 0, .ldrR .x .x0 .x1 .x2 true,
@@ -391,5 +479,16 @@ def pub (rs : List Reg) : List (Option Bool) :=
 -- `bfxil` keeps bits of its destination.
 #guard pub [.x1, .x2] == [some false, some false, some true, some true, some true, some true, some false, some false,
   some false, some false, some false, some false, some false, some false]
+
+/-- The same of `eorImm`, `cset`, `umovH`, `ld1Post` and `strbSp`. -/
+def pub' (rs : List Reg) : List (Option Bool) :=
+  [Instr.eorImm .x0 .x1 1 0 7, .cset .x0 .eq, .umovH .x0 .v1 0, .ld1Post .v0 .x1, .strbSp .x2 0].map fun i =>
+    (AArch64.Taint.step (AArch64.Taint.ofRegs rs) i).map (AArch64.Taint.pub · .x0)
+
+-- The flags and the vector registers count as secret, the address of a load must be public, and the byte stored need not be.
+#guard pub' [.x0, .x1] == [some true, some false, some false, some true, some true]
+#guard pub' [.x0] == [some false, some false, some false, none, some true]
+-- `ld1` writes its base and its vector register, and no other form a second one.
+#guard dsts (.ld1Post .v0 .x1) == [.x1] && [VReg.v0, .v1].map (vclobbers (.ld1Post .v0 .x1)) == [true, false]
 
 end VG.Test.AArch64ShiftIndex

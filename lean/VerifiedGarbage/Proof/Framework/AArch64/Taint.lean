@@ -58,10 +58,10 @@ def stepFn : Instr → Step
     some (set τ d (pub τ n && pub τ m))⟩
   -- This register-only domain conservatively treats the carry as secret.
   | .adcs _ d _ _ | .sbcs _ d _ _ | .adc _ d _ _ | .sbc _ d _ _ | .csel _ d _ _
-  | .cselc _ d _ _ _ | .csneg _ d _ _ _ => ⟨fun τ =>
+  | .cselc _ d _ _ _ | .csneg _ d _ _ _ | .cset d _ => ⟨fun τ =>
     some (set τ d false)⟩
   -- Writing only the flags.
-  | .tst .. | .tstImm .. | .cmp .. | .cmpImm .. | .ccmp .. | .ccmpR .. | .cmp32 .. | .cmpImm32 .. | .cmpImm12 ..
+  | .tst .. | .tstImm .. | .cmp .. | .cmpImm .. | .cmnImm .. | .ccmp .. | .ccmpR .. | .cmp32 .. | .cmpImm32 .. | .cmpImm12 ..
   | .cmpShift .. => ⟨fun τ => some τ⟩
   -- Nor does it track the addresses of statics.
   | .adrSym d _ => ⟨fun τ => some (set τ d false)⟩
@@ -70,7 +70,7 @@ def stepFn : Instr → Step
   | .addImm _ d n _ | .subImm _ d n _ | .andImm d n _ _ _ | .ror _ d n _ | .lsr _ d n _ | .lsl _ d n _ | .rev32 d n
   | .rev d n | .clz _ d n | .rbit _ d n | .subsImm d n _ | .mov d n
   | .addImm12 _ d n _ | .subImm12 _ d n _ | .subsImm32 d n _ | .subsImm12 _ d n _ | .andImm32 d n _ _ | .andsImm d n _ _ _
-  | .orrImm d n _ _ _ | .mov32 d n | .asr _ d n _ | .ubfx d n _ _ => ⟨fun τ => some (set τ d (pub τ n))⟩
+  | .orrImm d n _ _ _ | .eorImm d n _ _ _ | .mov32 d n | .asr _ d n _ | .ubfx d n _ _ => ⟨fun τ => some (set τ d (pub τ n))⟩
   | .bfxil d n _ _ => ⟨fun τ => some (set τ d (pub τ d && pub τ n))⟩
   | .addSp d _ | .subSp d _ | .movz _ d _ _ | .movn _ d _ _ | .movBitmask d _ _ _ | .movZr d => ⟨fun τ => some (set τ d true)⟩
   | .movk _ d _ _ => ⟨fun τ => some (set τ d (pub τ d))⟩
@@ -79,10 +79,10 @@ def stepFn : Instr → Step
   | .strR _ _ n m _ => ⟨fun τ => if pub τ n && pub τ m then some τ else none⟩
   -- A public base stays public: a public offset is added to it.
   | .ldrPost _ t n _ => ⟨fun τ => if pub τ n then some (set (set τ t false) n true) else none⟩
-  | .ldpqPost _ _ n _ | .stpqPost _ _ n _ => ⟨fun τ => if pub τ n then some (set τ n true) else none⟩
+  | .ldpqPost _ _ n _ | .stpqPost _ _ n _ | .ld1Post _ n => ⟨fun τ => if pub τ n then some (set τ n true) else none⟩
   -- The stack pointer is public, and memory secret.
   | .ldrSp t _ => ⟨fun τ => some (set τ t false)⟩
-  | .strSp _ _ => ⟨fun τ => some τ⟩
+  | .strSp _ _ | .strbSp _ _ => ⟨fun τ => some τ⟩
   | .str _ _ n _ | .strb _ n _ | .strh _ n _ | .strz n _ | .stur _ _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
   | .ldp t1 t2 n _ => ⟨fun τ => if pub τ n then some (set (set τ t1 false) t2 false) else none⟩
   | .stp _ _ n _ | .stpz n _ | .ldpq _ _ n _ | .stpq _ _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
@@ -99,7 +99,7 @@ def stepFn : Instr → Step
   -- A word of a table of constants: public, as an immediate is (`movz`),
   -- and so is its offset in the table, which is observed.
   | .ldrTbl _ t .. => ⟨fun τ => some (set τ t true)⟩
-  | .umov _ d _ _ => ⟨fun τ => some (set τ d false)⟩
+  | .umov _ d _ _ | .umovH d _ _ => ⟨fun τ => some (set τ d false)⟩
   | .align _ => ⟨fun τ => some τ⟩
   -- PSTATE.DIT is not tracked, as the flags are not: a value read from it is
   -- secret, and writing it changes no register.
@@ -223,7 +223,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.1, ha.2⟩
-  | tstImm n bitN immr imms | cmpImm n imm | cmpImm32 n imm | cmpImm12 sz n imm | cmpShift st sz n m sh =>
+  | tstImm n bitN immr imms | cmpImm n imm | cmnImm n imm | cmpImm32 n imm | cmpImm12 sz n imm | cmpShift st sz n m sh =>
     obtain rfl := Option.some.inj hs
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
@@ -245,7 +245,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     refine ⟨rfl, ?_, fun r hr => ?_⟩
     · split <;> split <;> exact ha.1
     · split <;> split <;> exact ha.2 r hr
-  | adrSym d name =>
+  | adrSym d name | cset d cond =>
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write .x d (p := false) (fun h => absurd h Bool.false_ne_true)⟩
@@ -294,7 +294,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write sz d fun hp => by rw [ha.read hp]⟩
-  | andImm d n bitN immr imms | subsImm d n imm | andsImm d n bitN immr imms | orrImm d n bitN immr imms | ubfx d n lsb width =>
+  | andImm d n bitN immr imms | subsImm d n imm | andsImm d n bitN immr imms | orrImm d n bitN immr imms | eorImm d n bitN immr imms | ubfx d n lsb width =>
     obtain rfl := Option.some.inj hs
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
@@ -406,7 +406,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     split at e₁ <;> [cases e₁; cases e₁]
     split at e₂ <;> [cases e₂; cases e₂]
     exact ha
-  | strSp t off =>
+  | strSp t off | strbSp t off =>
     obtain rfl := Option.some.inj hs
     refine ⟨by simp [addrs, ha.1], ?_⟩
     simp only [reduceExec] at e₁ e₂
@@ -477,6 +477,13 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     refine ⟨by simp [addrs, ha.reg hn], ?_⟩
     obtain ⟨_, rfl⟩ := exec_stpqPost_eq e₁; obtain ⟨_, rfl⟩ := exec_stpqPost_eq e₂
     exact Agree.write (s₁ := { s₁ with mem := _ }) (s₂ := { s₂ with mem := _ }) ha .x n fun _ => by rw [ha.reg hn]
+  | ld1Post t n =>
+    simp only [step, stepFn] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hn; cases hs
+    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    obtain ⟨_, rfl⟩ := exec_ld1Post_eq e₁; obtain ⟨_, rfl⟩ := exec_ld1Post_eq e₂
+    exact Agree.write (s₁ := s₁.setV _ _) (s₂ := s₂.setV _ _) ha .x n fun _ => by rw [ha.reg hn]
   | ldurq t n imm9 =>
     simp only [step, stepFn] at hs
     split at hs <;> [skip; cases hs]
@@ -592,6 +599,12 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write sz d fun h => by cases h⟩
+  | umovH d n i =>
+    obtain rfl := Option.some.inj hs
+    obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
+    obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
+    obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
+    exact ⟨rfl, ha.write .w d fun h => by cases h⟩
   | align k =>
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂

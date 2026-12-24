@@ -72,7 +72,7 @@ def insb : VArr → VReg → Nat → Nat
 
 /-- The registers of a vector operation. -/
 def vuses : VOp → Nat
-  | .movi0 d => v1 d
+  | .movi0 d | .moviB d _ => v1 d
   | .dup _ d n => Nat.lor (vb d) (gb n)
   | .ins a d l n => Nat.lor (insb a d l) (gb n)
   | .mov d n | .dupS d n _ | .dupE _ d n _ | .insE _ d _ n _ | .not d n | .addv _ d n | .uaddlv _ d n
@@ -80,7 +80,7 @@ def vuses : VOp → Nat
   | .sha256su0 d n | .sha512su0 d n | .sm4e d n | .xarS d n _ => v2 d n
   | .cmeq _ d n m | .cmp _ _ d n m | .bsel _ d n m | .logic _ d n m | .add _ d n m | .sub _ d n m | .ext d n m _
   | .perm _ _ d n m | .tbl d n m | .tbl8 d n m | .umull _ d n m | .umlal _ d n m | .umullH _ d n m | .umlalH _ d n m | .mul d n m
-  | .mla d n m | .mls d n m | .sqdmulh d n m | .umin d n m | .mulH _ d n m | .mulHE _ d n m _ | .pmull _ d n m
+  | .mla d n m | .mls d n m | .sqdmulh d n m | .umin d n m | .uminB d n m | .umaxB d n m | .uaddw _ d n m | .mulH _ d n m | .mulHE _ d n m _ | .pmull _ d n m
   | .pmull8 _ d n m | .sha1 _ d n m | .sha1su0 d n m | .sha256h d n m | .sha256h2 d n m | .sha256su1 d n m
   | .sha512h d n m | .sha512h2 d n m | .sha512su1 d n m | .sm4ekey d n m | .sm3tt _ d n m _ | .sm3partw1 d n m
   | .sm3partw2 d n m | .rax1 d n m | .xar d n m _ => v3 d n m
@@ -95,49 +95,50 @@ def uses : Instr → Nat
   | .bic _ _ n m | .shiftv _ _ _ n m | .bfxil n m _ _ | .ldrR _ _ n m _ => g2 n m
   | .adcs _ _ n m | .sbcs _ _ n m | .adc _ _ n m | .sbc _ _ n m | .csel _ _ n m | .cselc _ _ n m _
   | .csneg _ _ n m _ => Nat.lor FL (g2 n m)
+  | .cset .. => FL
   | .ccmp _ n _ _ _ => Nat.lor FL (gb n)
   | .ccmpR _ n m _ _ => Nat.lor FL (g2 n m)
   | .addImm _ _ n _ | .subImm _ _ n _ | .andImm _ n _ _ _ | .ror _ _ n _ | .lsr _ _ n _ | .lsl _ _ n _ | .clz _ _ n | .rbit _ _ n
   | .rev32 _ n | .rev _ n | .ldr _ _ n _ | .ldrb _ n _ | .ldp _ _ n _ | .ldrTbl _ _ n _ _ _ | .strz n _ | .stpz n _
-  | .tstImm n _ _ _ | .cmpImm n _ | .subsImm _ n _ | .mov _ n | .ldrh _ n _ | .ldurh _ n _
+  | .tstImm n _ _ _ | .cmpImm n _ | .cmnImm n _ | .subsImm _ n _ | .mov _ n | .ldrh _ n _ | .ldurh _ n _
   | .cmpImm32 n _ | .subsImm32 _ n _ | .cmpImm12 _ n _ | .subsImm12 _ _ n _ | .addImm12 _ _ n _ | .subImm12 _ _ n _
-  | .andImm32 _ n _ _ | .andsImm _ n _ _ _ | .orrImm _ n _ _ _ | .mov32 _ n | .asr _ _ n _ | .ubfx _ n _ _
+  | .andImm32 _ n _ _ | .andsImm _ n _ _ _ | .orrImm _ n _ _ _ | .eorImm _ n _ _ _ | .mov32 _ n | .asr _ _ n _ | .ubfx _ n _ _
   | .ldur _ _ n _ => g1 n
   | .madd _ _ n m a | .umaddl _ n m a => g3 n m a
   | .movk _ d _ _ => g1 d
   | .str _ t n _ | .strb t n _ | .strh t n _ | .stur _ t n _ => g2 t n
   | .strR _ t n m _ => g3 t n m
   | .stp t1 t2 n _ => g3 t1 t2 n
-  | .strSp t _ => g1 t
+  | .strSp t _ | .strbSp t _ => g1 t
   | .vop op => vuses op
   | .ldrq t n _ | .strq t n _ | .ldurq t n _ | .sturq t n _ | .ldrd t n _ | .ldrqTbl t n _ _ _ => Nat.lor (vb t) (gb n)
   | .ldpq t1 t2 n _ | .stpq t1 t2 n _ => Nat.lor (vb t1) (Nat.lor (vb t2) (gb n))
   | .umov .x _ n l => hb n l
-  | .umov .w _ n _ => v1 n
+  | .umov .w _ n _ | .umovH _ n _ => v1 n
   | .fmovDX d n => Nat.lor (vb d) (gb n)
   | .fmovXD _ n => hb n 0
   | .adrSym .. | .movz .. | .movn .. | .movBitmask .. | .movZr .. | .ldrSp .. | .addSp .. | .subSp .. | .align _ | .mrsDit _ | .msrDitImm _ | .barrier _ => 0
   | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp | .alloc _ | .free _ | .allocDyn .. | .freeDyn _
-  | .ldrPost .. | .ldpqPost .. | .stpqPost .. => BAD
+  | .ldrPost .. | .ldpqPost .. | .ld1Post .. | .stpqPost .. => BAD
 
 /-- What an instruction writes, whatever it was. -/
 def defs : Instr → Nat
   | .adds _ d _ _ | .adcs _ d _ _ | .subs _ d _ _ | .sbcs _ d _ _ | .subsImm d _ _
   | .subsImm32 d _ _ | .subsImm12 _ d _ _ | .addsShift _ _ d _ _ _ | .andsImm d _ _ _ _ => Nat.lor FL (gb d)
-  | .tst .. | .tstImm .. | .cmp .. | .cmpImm .. | .ccmp .. | .ccmpR .. | .cmp32 .. | .cmpImm32 .. | .cmpImm12 ..
+  | .tst .. | .tstImm .. | .cmp .. | .cmpImm .. | .cmnImm .. | .ccmp .. | .ccmpR .. | .cmp32 .. | .cmpImm32 .. | .cmpImm12 ..
   | .cmpShift .. => FL
   | .add _ d _ _ | .sub _ d _ _ | .adc _ d _ _ | .sbc _ d _ _ | .csel _ d _ _ | .cselc _ d _ _ _
-  | .csneg _ d _ _ _ | .adrSym d _ | .addImm _ d _ _ | .subImm _ d _ _ | .andImm d _ _ _ _ | .logic _ _ d _ _ | .logicRor _ _ d _ _ _
+  | .csneg _ d _ _ _ | .cset d _ | .adrSym d _ | .addImm _ d _ _ | .subImm _ d _ _ | .andImm d _ _ _ _ | .logic _ _ d _ _ | .logicRor _ _ d _ _ _
   | .bicRor _ d _ _ _ | .ror _ d _ _ | .extr _ d _ _ _ | .lsr _ d _ _ | .lsl _ d _ _ | .madd _ d _ _ _ | .mul _ d _ _
   | .umulh d _ _ | .umaddl d _ _ _ | .umull d _ _ | .clz _ d _ | .rbit _ d _ | .rev32 d _ | .rev d _ | .movz _ d _ _ | .movn _ d _ _
-  | .movk _ d _ _ | .ldr _ d _ _ | .ldrb d _ _ | .ldrSp d _ | .addSp d _ | .subSp d _ | .ldrTbl _ d _ _ _ _ | .umov _ d _ _ | .fmovXD d _
+  | .movk _ d _ _ | .ldr _ d _ _ | .ldrb d _ _ | .ldrSp d _ | .addSp d _ | .subSp d _ | .ldrTbl _ d _ _ _ _ | .umov _ d _ _ | .umovH d _ _ | .fmovXD d _
   | .mrsDit d | .mov d _ | .movBitmask d _ _ _ | .movZr d | .ldrh d _ _ | .ldurh d _ _
   | .addImm12 _ d _ _ | .subImm12 _ d _ _ | .addShift _ _ d _ _ _ | .logicShift _ _ _ d _ _ _ | .bic _ d _ _
-  | .andImm32 d _ _ _ | .orrImm d _ _ _ _ | .mov32 d _ | .asr _ d _ _ | .shiftv _ _ d _ _ | .ubfx d _ _ _
+  | .andImm32 d _ _ _ | .orrImm d _ _ _ _ | .eorImm d _ _ _ _ | .mov32 d _ | .asr _ d _ _ | .shiftv _ _ d _ _ | .ubfx d _ _ _
   | .bfxil d _ _ _ | .ldur _ d _ _ | .ldrR _ d _ _ _ => g1 d
   | .ldp d1 d2 _ _ => g2 d1 d2
-  | .str .. | .strb .. | .strh .. | .stur .. | .strR .. | .sturq .. | .ldrd .. | .fmovDX .. | .ldrPost .. | .ldpqPost .. | .stpqPost ..
-  | .ldurq .. | .stp .. | .strz .. | .stpz .. | .strSp .. | .vop _ | .ldrq .. | .strq .. | .ldpq .. | .stpq .. | .ldrqTbl .. | .align _ | .msrDitImm _
+  | .str .. | .strb .. | .strh .. | .stur .. | .strR .. | .sturq .. | .ldrd .. | .fmovDX .. | .ldrPost .. | .ldpqPost .. | .ld1Post .. | .stpqPost ..
+  | .ldurq .. | .stp .. | .strz .. | .stpz .. | .strSp .. | .strbSp .. | .vop _ | .ldrq .. | .strq .. | .ldpq .. | .stpq .. | .ldrqTbl .. | .align _ | .msrDitImm _
   | .barrier _ | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ => 0
 
 /-- `D` without `d`. -/
@@ -544,7 +545,7 @@ theorem vop_eval {D : Nat} {r s : State} (h : Sim D r s) {op : VOp} (hc : Clean 
     rw [vuses, Clean, show Nat.land D BAD = BAD &&& D from Nat.and_comm _ _, hx] at hc
     cases hc
   all_goals simp only [vuses, v1, v2, v3, v4] at hc
-  case movi0 => rfl
+  case movi0 | moviB => rfl
   case dup a d n => obtain ⟨_, hc⟩ := Clean.lor hc; cases a <;> simp only [VOp.eval, h.g hc]
   case ins a d _ n =>
     obtain ⟨hd, hn⟩ := Clean.lor hc
@@ -622,6 +623,10 @@ theorem vop_dst {op : VOp} {D : Nat} (hc : Clean D (vuses op)) {s : State} {d : 
       exact hc
   case dup a _ _ => replace hc := (Clean.lor hc).1; cases a <;> (simp only [VOp.eval, Option.some.injEq, Prod.mk.injEq] at he; rw [← he.1]; exact hc)
   case movi0 d => cases he; exact hc
+  case moviB d imm =>
+    simp only [VOp.eval] at he
+    split at he <;> [skip; cases he]
+    cases he; exact hc
   all_goals replace hc := (Clean.lor hc).1
   all_goals simp only [VOp.eval] at he
   all_goals repeat' split at he
@@ -637,7 +642,7 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
   have dl : ∀ {a b}, Nat.land m (Nat.lor a b) = 0 → Nat.land m a = 0 ∧ Nat.land m b = 0 := Clean.lor
   cases i <;> simp only [uses, defs, g1, g2, g3, v1] at hc hd ⊢
   case blr | push | pop | pushPair | popPair | strLrPre | ldrLrPost | sturFp | ldurFp | alloc | free | allocDyn | freeDyn
-    | ldrPost | ldpqPost | stpqPost => exact absurd hc nope
+    | ldrPost | ldpqPost | ld1Post | stpqPost => exact absurd hc nope
   case vop op =>
     simp only [reduceExec, Option.map_eq_some_iff] at he ⊢
     obtain ⟨⟨d, x⟩, hp, rfl⟩ := he
@@ -776,7 +781,7 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     obtain ⟨a, ha, hs⟩ := he
     obtain ⟨r', hr, hs', g, v⟩ := h.store hs
     exact ⟨r', ⟨a, ha, hr⟩, hs'.dif0, ⟨fun _ => by rw [g], fun _ _ _ _ => by rw [half, half, v]⟩, by simp only [addrs, e]⟩
-  case strSp t off =>
+  case strSp t off | strbSp t off =>
     have e := h.g hc
     simp only [reduceExec, State.read, e, h.sp] at he ⊢
     split at he <;> [skip; cases he]
@@ -891,7 +896,13 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     simp only [reduceExec, State.read, h.g hn, h.g hm, hh] at he ⊢
     cases he
     exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
-  case tstImm n bitN immr imms | cmpImm n imm | cmpImm32 n imm | cmpImm12 sz n imm =>
+  case cset d cond =>
+    obtain ⟨c, n', z, v⟩ := h.f hc
+    have hh : cond.holds r = cond.holds s := by cases cond <;> simp only [CondCode.holds, c, n', z, v]
+    simp only [reduceExec, hh] at he ⊢
+    cases he
+    exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
+  case tstImm n bitN immr imms | cmpImm n imm | cmnImm n imm | cmpImm32 n imm | cmpImm12 sz n imm =>
     simp only [reduceExec, State.read, h.g hc] at he ⊢
     split at he <;> [skip; cases he]
     rename_i hif
@@ -972,6 +983,13 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
       simp only [half] at e
       rw [show (r.v n).extractLsb' (Size.x.bits * k) Size.x.bits = (s.v n).extractLsb' (Size.x.bits * k) Size.x.bits from e]
       exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
+  case umovH d n k =>
+    simp only [reduceExec, h.w hc] at he ⊢
+    split at he <;> [skip; cases he]
+    rename_i hif
+    simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]
+    cases he
+    exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
   case fmovDX d n =>
     obtain ⟨hv, hn⟩ := Clean.lor hc
     have e := h.g hn
@@ -1027,7 +1045,7 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]
     cases he
     exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
-  case andImm d n bitN immr imms | andImm32 d n immr imms | orrImm d n bitN immr imms =>
+  case andImm d n bitN immr imms | andImm32 d n immr imms | orrImm d n bitN immr imms | eorImm d n bitN immr imms =>
     simp only [reduceExec, State.read, h.g hc] at he ⊢
     split at he <;> [skip; cases he]
     rename_i hif

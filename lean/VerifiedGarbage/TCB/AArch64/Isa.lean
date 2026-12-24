@@ -358,6 +358,8 @@ inductive VOp
   | mov (d n : VReg)
   /-- `movi vd.2d, #0` -/
   | movi0 (d : VReg)
+  /-- `movi vd.16b, #imm` (MOVI, 8-bit), `imm < 256`: every byte is `imm` -/
+  | moviB (d : VReg) (imm : Nat)
   /-- `dup vd.4s, wn` / `dup vd.2d, xn` / `dup vd.16b, wn` / `dup vd.8h, wn` (DUP (general)) -/
   | dup (a : VArr) (d : VReg) (n : Reg)
   /-- `mov vd.s[i], wn` / `mov vd.d[i], xn` / `mov vd.b[i], wn` / `mov vd.h[i], wn` (alias of
@@ -417,6 +419,8 @@ inductive VOp
   /-- `umlal vd.4s, vn.4h, vm.4h`, or `umlal2 vd.4s, vn.8h, vm.8h` if `hi` (UMLAL (vector),
   `size = 01`) -/
   | umlalH (hi : Bool) (d n m : VReg)
+  /-- `uaddw vd.8h, vn.8h, vm.8b`, or `uaddw2 vd.8h, vn.8h, vm.16b` if `hi` (UADDW, `size = 00`) -/
+  | uaddw (hi : Bool) (d n m : VReg)
   /-- `mul vd.4s, vn.4s, vm.4s` (MUL (vector)) -/
   | mul (d n m : VReg)
   /-- `mla vd.4s, vn.4s, vm.4s` (MLA (vector)) -/
@@ -427,6 +431,10 @@ inductive VOp
   | sqdmulh (d n m : VReg)
   /-- `umin vd.4s, vn.4s, vm.4s` -/
   | umin (d n m : VReg)
+  /-- `umin vd.16b, vn.16b, vm.16b` -/
+  | uminB (d n m : VReg)
+  /-- `umax vd.16b, vn.16b, vm.16b` -/
+  | umaxB (d n m : VReg)
   /-- `mul`/`mla`/`mls`/`sqdmulh`/`sqrdmulh vd.8h, vn.8h, vm.8h` (MUL, MLA, MLS,
   SQDMULH and SQRDMULH (vector), 16-bit lanes) -/
   | mulH (op : VMulHOp) (d n m : VReg)
@@ -565,6 +573,9 @@ inductive Instr
   /-- `cmp xn, #imm` (CMP (immediate), 64-bit, `imm < 4096`, no shift: SUBS
   (immediate) with the zero register as destination): the flags of `n - imm`. -/
   | cmpImm (n : Reg) (imm : Nat)
+  /-- `cmn xn, #imm` (CMN (immediate), 64-bit, `imm < 4096`, no shift: ADDS
+  (immediate) with the zero register as destination): the flags of `n + imm`. -/
+  | cmnImm (n : Reg) (imm : Nat)
   /-- `subs xd, xn, #imm` (SUBS (immediate), 64-bit, `imm < 4096`, no shift);
   C is the no-borrow flag. -/
   | subsImm (d n : Reg) (imm : Nat)
@@ -608,6 +619,10 @@ inductive Instr
   /-- `csneg d, n, m, cond` (CSNEG): `n` if `cond` holds, else `-m`; the flags
   are not set. -/
   | csneg (sz : Size) (d n m : Reg) (cond : CondCode)
+  /-- `cset xd, cond` (CSET, 64-bit, the alias of CSINC with the zero register
+  as both sources and the inverse of `cond`): 1 if `cond` holds, else 0; the
+  flags are not set. -/
+  | cset (d : Reg) (cond : CondCode)
   /-- `adrp d, name` then `add d, d, :lo12:name` (ADRP, ADD (immediate), no
   shift): the address of the `static` `name`, `State.syms name`. -/
   | adrSym (d : Reg) (name : String)
@@ -639,6 +654,9 @@ inductive Instr
   /-- `orr xd, xn, #imm` (ORR (immediate), 64-bit): `n` OR the bitmask
   immediate that the fields encode (as for `andImm`). -/
   | orrImm (d n : Reg) (bitN immr imms : Nat)
+  /-- `eor xd, xn, #imm` (EOR (immediate), 64-bit), `imm` the bitmask
+  immediate that the fields encode (as for `andImm`). -/
+  | eorImm (d n : Reg) (bitN immr imms : Nat)
   /-- `mov xd, xn` (MOV (register), 64-bit, the alias of ORR (shifted
   register) with the zero register as the first source and no shift) -/
   | mov (d n : Reg)
@@ -771,6 +789,9 @@ inductive Instr
   /-- `str xt, [sp, #off]` (STR (immediate), 64-bit, unsigned offset, base
   register SP: a multiple of 8, less than 32768) -/
   | strSp (t : Reg) (off : Nat)
+  /-- `strb wt, [sp, #off]` (STRB (immediate), unsigned offset, base register
+  SP: less than 4096): the low byte of `t` -/
+  | strbSp (t : Reg) (off : Nat)
   /-- `add xd, sp, #imm`, 64-bit ADD (immediate), without shifting. -/
   | addSp (d : Reg) (imm : Nat)
   /-- `sub xd, sp, #imm`, 64-bit SUB (immediate), without shifting. -/
@@ -841,6 +862,9 @@ inductive Instr
   /-- `stp qt1, qt2, [n], #off` (STP (SIMD&FP), 128-bit, post-index, `off` as
   for `ldpq`): the store of `stpq` at `n`, then `n := n + off` -/
   | stpqPost (t1 t2 : VReg) (n : Reg) (off : Nat)
+  /-- `ld1 {vt.16b}, [n], #16` (LD1 (multiple structures), one register,
+  post-index): the 16 bytes at `n`, then `n := n + 16` -/
+  | ld1Post (t : VReg) (n : Reg)
   /-- `ldr qt, [n, #off]` (as `ldrq`), whose base register holds the address
   of the `static` `name`, whose words are `words`: the emitter writes that
   static from this instruction (`TCB/Rust.lean`), as for x86-64's
@@ -853,6 +877,8 @@ inductive Instr
   | ldrTbl (sz : Size) (t n : Reg) (off : Nat) (name : String) (words : List (BitVec 64))
   /-- `umov wd, vn.s[i]` / `umov xd, vn.d[i]` (UMOV) -/
   | umov (sz : Size) (d : Reg) (n : VReg) (i : Nat)
+  /-- `umov wd, vn.h[i]` (UMOV): the lane, zero-extended -/
+  | umovH (d : Reg) (n : VReg) (i : Nat)
   /-- `fmov dd, xn` (FMOV (general), 64-bit to double-precision): the low 64
   bits of `d` become `n`, its high 64 bits zero. It leaks `n` (`addrs`), so
   code that gives it secret data is not `ConstantTime`. -/
@@ -1237,7 +1263,15 @@ def Sha1Op.f : Sha1Op → BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32
   (`operand3 = V[d]`), modulo `2 ^ 32`;
 * "SQDMULH (vector)" (`.4s`): `sqdmulhLane` in each lane, faulting if any
   would saturate;
-* "UMIN" (`.4s`): `Elem[result, e] = Min(UInt(element1), UInt(element2))`;
+* "UMIN" (`.4s`, and `.16b`: `uminB`): `Elem[result, e] = Min(UInt(element1),
+  UInt(element2))`; "UMAX" (`.16b`, `umaxB`): the same with `Max` (DDI 0602, A64
+  ISA XML 2026-09);
+* "UADDW", "UADDW2" (`size = 00`, `esize = 8`): `operand1 = V[n]`, `operand2 =
+  Vpart[m, part]` (`part` 1 for UADDW2, the upper 64 bits); `Elem[result, e, 16] =
+  UInt(Elem[operand1, e, 16]) + UInt(Elem[operand2, e, 8])`, modulo `2 ^ 16`, for
+  each of the 8 elements (DDI 0602, A64 ISA XML 2026-09);
+* "MOVI", 8-bit (`op = 0`, `cmode = 1110`): `AdvSIMDExpandImm` replicates
+  `a:b:c:d:e:f:g:h` to every byte (DDI 0602, A64 ISA XML 2026-09);
 * "PMULL", "PMULL2" (`.1q`): `Elem[result, 0, 128] =
   PolynomialMult(Elem[operand1, part, 64], Elem[operand2, part, 64])`;
 * "PMULL", "PMULL2" (`.8h`, `size = 00`: `esize = 8 << UInt(size)`,
@@ -1279,6 +1313,7 @@ EXT position) make the instruction fault. -/
 def VOp.eval (s : State) : VOp → Option (VReg × BitVec 128)
   | .mov d n => some (d, s.v n)
   | .movi0 d => some (d, 0)
+  | .moviB d imm => if imm < 256 then some (d, ofVBytes fun _ => BitVec.ofNat 8 imm) else none
   | .dup .s4 d n => let w := (s.gpr n).setWidth 32; some (d, ofVWords w w w w)
   | .dup .d2 d n => some (d, ofVDwords (s.gpr n) (s.gpr n))
   | .ins .s4 d i n => if i < 4 then some (d, setLane (s.v d) 32 i ((s.gpr n).setWidth 32)) else none
@@ -1354,6 +1389,9 @@ def VOp.eval (s : State) : VOp → Option (VReg × BitVec 128)
       (vhalf (s.v n) (p + e)).setWidth 32 * (vhalf (s.v m) (p + e)).setWidth 32
     some (d, ofVWords (vword (s.v d) 0 + prod 0) (vword (s.v d) 1 + prod 1)
       (vword (s.v d) 2 + prod 2) (vword (s.v d) 3 + prod 3))
+  | .uaddw hi d n m =>
+    let p := if hi then 8 else 0
+    some (d, ofVHalves fun e => vhalf (s.v n) e + (vbyte (s.v m) (p + e)).setWidth 16)
   | .mul d n m => some (d, VArr.s4.map2 (fun _ x y => x * y) (s.v n) (s.v m))
   | .mla d n m => some (d, mapWords3 (fun a x y => a + x * y) (s.v d) (s.v n) (s.v m))
   | .mls d n m => some (d, mapWords3 (fun a x y => a - x * y) (s.v d) (s.v n) (s.v m))
@@ -1364,6 +1402,10 @@ def VOp.eval (s : State) : VOp → Option (VReg × BitVec 128)
     | _, _, _, _ => none
   | .umin d n m =>
     some (d, VArr.s4.map2 (fun _ x y => if x.toNat ≤ y.toNat then x else y) (s.v n) (s.v m))
+  | .uminB d n m =>
+    some (d, VArr.b16.map2 (fun _ x y => if x.toNat ≤ y.toNat then x else y) (s.v n) (s.v m))
+  | .umaxB d n m =>
+    some (d, VArr.b16.map2 (fun _ x y => if x.toNat ≤ y.toNat then y else x) (s.v n) (s.v m))
   | .mulH op d n m =>
     let r (e : Nat) := op.lane (vhalf (s.v d) e) (vhalf (s.v n) e) (vhalf (s.v m) e)
     if (List.range 8).all fun e => (r e).isSome then some (d, ofVHalves fun e => (r e).getD 0)
@@ -1481,6 +1523,13 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
 * "CSNEG": `if ConditionHolds(cond) then result = X[n] else result =
   NOT(X[m]) + 1` (that is, `-X[m]`), the flags not set. See
   https://developer.arm.com/documentation/ddi0596/2020-12/Base-Instructions/CSNEG--Conditional-Select-Negation-;
+* "CSET", 64-bit, the alias of "CSINC" with `Rn = Rm = '11111'` and the
+  inverse of its condition in `cond`: `if ConditionHolds(cond) then result =
+  X(n) else result = X(m) + 1`, so 0 or 1; the flags are not set (DDI 0602, A64
+  ISA XML 2026-09);
+* "CMN (immediate)", 64-bit, `sh = 0`, the alias of "ADDS (immediate)" with `Rd =
+  '11111'`: `(result, nzcv) = AddWithCarry(X(n), ZeroExtend(imm), '0')`, the
+  result not written (DDI 0602, A64 ISA XML 2026-09);
 * "TST (shifted register)", the alias of "ANDS (shifted register)" with
   `Rd = '11111'` (the result is not written), no shift: `result = operand1
   AND operand2; PSTATE.<N,Z,C,V> = result<datasize-1>:IsZeroBit(result):'00'`. See
@@ -1547,7 +1596,9 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
   replicates the element (of at most 32 bits) to 32 bits, the low half of
   `decodeBitMask`; "ANDS (immediate)", 64-bit (`andsImm`): the result of "AND
   (immediate)", with the flags of `tstImm`; "ORR (immediate)", 64-bit
-  (`orrImm`): `result = operand1 OR operand2`, with `operand2 = imm`;
+  (`orrImm`): `result = operand1 OR operand2`, with `operand2 = imm`; "EOR
+  (immediate)", 64-bit (`eorImm`): the same with `XOR` (DDI 0602, A64 ISA XML
+  2026-09);
 * "AND/ORR/EOR (shifted register)" with LSL and LSR (`logicShift`): as the ROR
   forms, with `RegShift.eval`; "BIC (shifted register)" with no shift (`bic`);
 * "MOV (register)", 64-bit, the alias of "ORR (shifted register)" with `Rn =
@@ -1596,7 +1647,8 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
   X[t, 64]`; `Mem[address, 8] = data`;
 * "LDRB (immediate)": `data = Mem[address, 1]; X[t, 32] = ZeroExtend(data,
   32)` (hence zero-extended to 64 bits); "STRB (immediate)": `data = X[t,
-  8]; Mem[address, 1] = data`, the low byte of `t`;
+  8]; Mem[address, 1] = data`, the low byte of `t`, and with `n == 31`
+  (`strbSp`) `address = SP[] + offset`, with `offset = ZeroExtend(imm12)`;
 * "LDRH (immediate)" and "STRH (immediate)", unsigned offset (`wback = FALSE`,
   `postindex = FALSE`): `offset = LSL(ZeroExtend(imm12), 1)`; `address = X(n) +
   offset`; LDRH: `data = Mem{16}(address)`, `X{32}(t) = ZeroExtend{32}(data)`
@@ -1643,7 +1695,8 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
   (immediate, SIMD&FP)", 64-bit, unsigned offset (`ldrd`: `offset = LSL(imm12,
   3)`): `V{64}(t) = Mem{64}(address)`, the other bits of `V[t]` zero;
 * "UMOV": `X[d, datasize] = ZeroExtend(Elem[V[n], index, esize], datasize)`,
-  with `esize = datasize` (32 or 64). -/
+  with `esize = datasize` (32 or 64), or `esize = 16` and `datasize = 32`
+  (`umovH`: DDI 0602, A64 ISA XML 2026-09). -/
 def exec : Instr → State → Option State
   | .add sz d n m, s => some (s.write sz d (s.read sz n + s.read sz m))
   | .sub sz d n m, s => some (s.write sz d (s.read sz n - s.read sz m))
@@ -1673,6 +1726,8 @@ def exec : Instr → State → Option State
   | .cmp n m, s => some (s.flagsAdd (s.read .x n) (~~~s.read .x m) true)
   | .cmpImm n imm, s =>
     if imm < 4096 then some (s.flagsAdd (s.read .x n) (~~~(BitVec.ofNat 64 imm)) true) else none
+  | .cmnImm n imm, s =>
+    if imm < 4096 then some (s.flagsAdd (s.read .x n) (BitVec.ofNat 64 imm) false) else none
   | .subsImm d n imm, s =>
     if imm < 4096 then some (s.addWithCarry .x d (s.read .x n) (~~~(BitVec.ofNat 64 imm)) true)
     else none
@@ -1721,6 +1776,7 @@ def exec : Instr → State → Option State
     if sh < sz.bits then some (s.flagsAdd (s.read sz n) (~~~(st.eval (s.read sz m) sh)) true) else none
   | .cselc sz d n m cond, s => some (s.write sz d (if cond.holds s then s.read sz n else s.read sz m))
   | .csneg sz d n m cond, s => some (s.write sz d (if cond.holds s then s.read sz n else -s.read sz m))
+  | .cset d cond, s => some (s.write .x d (if cond.holds s then 1 else 0))
   | .adrSym d name, s => some (s.write .x d (s.syms name))
   | .addImm sz d n imm, s =>
     if imm < 4096 then some (s.write sz d (s.read sz n + BitVec.ofNat _ imm)) else none
@@ -1766,6 +1822,10 @@ def exec : Instr → State → Option State
   | .orrImm d n bitN immr imms, s =>
     if decodeBitMaskValid bitN immr imms then
       some (s.write .x d (s.read .x n ||| decodeBitMask bitN immr imms))
+    else none
+  | .eorImm d n bitN immr imms, s =>
+    if decodeBitMaskValid bitN immr imms then
+      some (s.write .x d (s.read .x n ^^^ decodeBitMask bitN immr imms))
     else none
   | .mov d n, s => some (s.write .x d (s.read .x n))
   | .mov32 d n, s => some (s.write .w d (s.read .w n))
@@ -1883,6 +1943,8 @@ def exec : Instr → State → Option State
     if off % 8 = 0 ∧ off < 32768 then
       s.store (s.sp + BitVec.ofNat 64 off) 8 ((s.read .x t).setWidth 64)
     else none
+  | .strbSp t off, s =>
+    if off < 4096 then s.store (s.sp + BitVec.ofNat 64 off) 1 ((s.read .x t).setWidth 8) else none
   | .addSp d imm, s =>
     if imm < 4096 then some (s.write .x d (s.sp + BitVec.ofNat 64 imm)) else none
   | .subSp d imm, s =>
@@ -1926,6 +1988,12 @@ def exec : Instr → State → Option State
       (s.store a 16 (s.v t1)).bind fun s' => (s'.store (a + 16) 16 (s.v t2)).map fun s'' =>
         s''.write .x n (a + BitVec.ofNat 64 off)
     else none
+  -- DDI 0602 2026-09, "LD1 (multiple structures)", one register (`opcode =
+  -- '0111'`), `.16b` (`Q = 1`, `size = '00'`), post-index by an immediate (`Rm =
+  -- '11111'`): `address = X(n)`; each byte `e` of `V[t]` is `Mem[address + e, 1]`;
+  -- then `X(n) = address + 16`.
+  | .ld1Post t n, s =>
+    (s.load (s.gpr n) 16).map fun x => (s.setV t x).write .x n (s.gpr n + 16)
   -- `ldrqTbl`: as `ldrq t n off`, its source the 16 bytes at `n + off`,
   -- little-endian: when `n` holds the static's address and `off` is an
   -- offset `ldrq` encodes (a multiple of 16, less than 65536: the scaled
@@ -1957,6 +2025,8 @@ def exec : Instr → State → Option State
   | .umov sz d n i, s =>
     if i * sz.bits < 128 then some (s.write sz d ((s.v n).extractLsb' (sz.bits * i) sz.bits))
     else none
+  | .umovH d n i, s =>
+    if i < 8 then some (s.write .w d ((vhalf (s.v n) i).setWidth 32)) else none
   -- DDI 0602 2026-09, "FMOV (general)" (`fmov_float_gen.xml`), for `sf = 1`,
   -- `ftype = '01'` and `rmode = '00'`, so `intsize = fltsize = 64` and `part = 0`:
   -- `intval = X{intsize}(n); Vpart{fltsize}(d, part) = intval[fltsize-1:0]`,
@@ -1999,7 +2069,7 @@ def addrs : Instr → State → List Addr
   | .ldurh _ n imm9, s | .ldurq _ n imm9, s | .ldur _ _ n imm9, s | .stur _ _ n imm9, s
   | .sturq _ n imm9, s => [s.gpr n + imm9.signExtend 64]
   | .ldrR ms _ n m scaled, s | .strR ms _ n m scaled, s => [addrR s ms n m scaled]
-  | .ldrPost _ _ n _, s => [s.gpr n]
+  | .ldrPost _ _ n _, s | .ld1Post _ n, s => [s.gpr n]
   | .ldrd _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .ldpqPost _ _ n _, s | .stpqPost _ _ n _, s => [s.gpr n, s.gpr n + 16]
   | .ldp _ _ n off, s | .stp _ _ n off, s | .stpz n off, s =>
@@ -2012,7 +2082,7 @@ def addrs : Instr → State → List Addr
   -- data (see the module docs).
   | .ldrqTbl _ _ off .., _ => [BitVec.ofNat 64 off]
   | .ldrTbl _ _ _ off .., _ => [BitVec.ofNat 64 off]
-  | .ldrSp _ off, s | .strSp _ off, s => [s.sp + BitVec.ofNat 64 off]
+  | .ldrSp _ off, s | .strSp _ off, s | .strbSp _ off, s => [s.sp + BitVec.ofNat 64 off]
   | .push _, s => [s.sp - 16]
   | .pop _, s => [s.sp]
   | .pushPair _ _ bytes, s => [s.sp - BitVec.ofNat 64 bytes, s.sp - BitVec.ofNat 64 bytes + 8]

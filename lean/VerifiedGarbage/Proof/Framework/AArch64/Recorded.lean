@@ -84,7 +84,7 @@ theorem exec_tw {i : Instr} (h : plainI i = true) (s : State) :
   case ldr | ldrb | ldrh | ldrq | ldrd =>
     refine congrArg _ (funext fun x => ?_)
     rw [Function.comp_apply]; generalize s.load _ _ = o; cases o <;> rfl
-  case ldurh | ldurq | ldur | ldrR => generalize s.load _ _ = o; cases o <;> rfl
+  case ldurh | ldurq | ldur | ldrR | ld1Post => generalize s.load _ _ = o; cases o <;> rfl
   all_goals rw [apply_ite (Option.map _)]; congr 1
   case ldrPost => generalize s.load _ _ = o; cases o <;> rfl
   case ldp t₁ t₂ n off | ldpq t₁ t₂ n off | ldpqPost t₁ t₂ n off =>
@@ -153,7 +153,7 @@ theorem exec_unk (i : Instr) (s : State) : exec i (s.unk u) = (exec i s).map (·
   case ldr | ldrb | ldrh | ldrq | ldrd =>
     refine congrArg _ (funext fun x => ?_)
     rw [Function.comp_apply]; generalize s.load _ _ = o; cases o <;> rfl
-  case ldurh | ldurq | ldur | ldrR => generalize s.load _ _ = o; cases o <;> rfl
+  case ldurh | ldurq | ldur | ldrR | ld1Post => generalize s.load _ _ = o; cases o <;> rfl
   all_goals rw [apply_ite (Option.map _)]; congr 1
   case ldrSp => generalize s.load _ _ = o; cases o <;> rfl
   case ldrPost => generalize s.load _ _ = o; cases o <;> rfl

@@ -65,20 +65,20 @@ theorem outside_of_off {s₁ s₂ : State} (h : Off s₁ s₂) (r : Nat) : Outsi
 PSTATE.DIT and the vector registers, never memory or `syms`. -/
 def regOnly : Instr → Bool
   | .add .. | .sub .. | .adds .. | .adcs .. | .subs .. | .sbcs .. | .adc .. | .sbc ..
-  | .csel .. | .tst .. | .cselc .. | .csneg .. | .addImm .. | .subImm .. | .andImm ..
-  | .tstImm .. | .cmp .. | .cmpImm .. | .subsImm .. | .mov .. | .movBitmask .. | .movZr ..
+  | .csel .. | .tst .. | .cselc .. | .csneg .. | .cset .. | .addImm .. | .subImm .. | .andImm ..
+  | .tstImm .. | .cmp .. | .cmpImm .. | .cmnImm .. | .subsImm .. | .mov .. | .movBitmask .. | .movZr ..
   | .cmp32 .. | .cmpImm32 .. | .subsImm32 .. | .cmpImm12 .. | .subsImm12 .. | .addImm12 .. | .subImm12 ..
-  | .addShift .. | .addsShift .. | .cmpShift .. | .logicShift .. | .bic .. | .andImm32 .. | .andsImm .. | .orrImm ..
+  | .addShift .. | .addsShift .. | .cmpShift .. | .logicShift .. | .bic .. | .andImm32 .. | .andsImm .. | .orrImm .. | .eorImm ..
   | .mov32 .. | .asr .. | .shiftv .. | .ubfx .. | .bfxil ..
   | .logic .. | .logicRor .. | .bicRor .. | .ror .. | .extr .. | .lsr .. | .lsl ..
   | .madd .. | .mul .. | .umulh .. | .umaddl .. | .umull .. | .clz .. | .rbit .. | .rev32 ..
-  | .rev .. | .movz .. | .movn .. | .movk .. | .addSp .. | .subSp .. | .vop .. | .umov .. | .fmovDX .. | .fmovXD .. | .align ..
+  | .rev .. | .movz .. | .movn .. | .movk .. | .addSp .. | .subSp .. | .vop .. | .umov .. | .umovH .. | .fmovDX .. | .fmovXD .. | .align ..
   | .mrsDit .. | .msrDitImm .. | .barrier .. => true
   | _ => false
 
 /-- The stores, which write memory from registers. -/
 def isStore : Instr → Bool
-  | .str .. | .strb .. | .strh .. | .stp .. | .strz .. | .stpz .. | .strq .. | .stpq .. | .strSp ..
+  | .str .. | .strb .. | .strh .. | .stp .. | .strz .. | .stpz .. | .strq .. | .stpq .. | .strSp .. | .strbSp ..
   | .stur .. | .strR .. | .sturq .. | .stpqPost .. => true
   | _ => false
 
@@ -212,7 +212,7 @@ theorem off_step {i : Instr} (hi : blind i = true) {s₁ s₂ a b : State} (h : 
         obtain ⟨⟨hwe, hwm⟩, -, -⟩ := off_store hum hw₁ hw₂
         exact ⟨by rw [hwe] <;> rfl, hwm⟩
       · cases h₁
-    case strSp t off =>
+    case strSp t off | strbSp t off =>
       simp only [reduceExec] at h₁ h₂
       split at h₁
       · rw [ite_eq_left_of_eq_true _ _ (eq_true (by assumption))] at h₂

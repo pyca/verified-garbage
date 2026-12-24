@@ -139,6 +139,12 @@ theorem exec_ldpqPost_eq {t1 t2 : VReg} {n : Reg} {off : Nat} {s s' : State}
   obtain ⟨_, -, _, -, rfl⟩ := h
   exact ⟨_, _, rfl⟩
 
+/-- A successful `ld1Post` writes its vector register and its base. -/
+theorem exec_ld1Post_eq {t : VReg} {n : Reg} {s s' : State} (h : exec (.ld1Post t n) s = some s') :
+    ∃ x : BitVec 128, s' = (s.setV t x).write .x n (s.gpr n + 16) := by
+  obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp h
+  exact ⟨_, rfl⟩
+
 /-- A successful `stpqPost` changes memory and its base. -/
 theorem exec_stpqPost_eq {t1 t2 : VReg} {n : Reg} {off : Nat} {s s' : State}
     (h : exec (.stpqPost t1 t2 n off) s = some s') : ∃ m : Mem,
