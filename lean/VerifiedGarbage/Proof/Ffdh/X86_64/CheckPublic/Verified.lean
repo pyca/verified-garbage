@@ -210,22 +210,22 @@ private theorem entry_eq : VG.Impl.Ffdh.X86_64.Domain.CheckPublic.entry =
 theorem cpEntry_ok {s : State} {B : Addr} (hB : s.gpr .r9 = B)
     (hw : ∀ i < 20, InRegions s.wr (off B (8 * i)) 8) :
     WP isa (.block VG.Impl.Ffdh.X86_64.Domain.CheckPublic.entry) s fun t => t.gpr .rdi = B ∧
-      (∀ i < 6, word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
       Slots t.mem B [(sDom, s.gpr .rdi), (sDomLen, s.gpr .rsi), (sK, s.gpr .rdx), (sY, s.gpr .rcx)] ∧
       Outside B 0 (8 * 20) s.mem t.mem ∧ Keep [.rdi] s t := by
   rw [entry_eq]
   refine WP.mono (WP.keep [.rdi] (Q := fun t => t.gpr .rdi = B ∧ t.mem = entryMem s B)
-    (by xrun [State.ea, ws, hB, hdrOff, hw 0 (by decide), hw 1 (by decide), hw 2 (by decide),
+    (by xrun [State.ea, ws, hB, hdrOff, hw 0 (by decide), hw 2 (by decide),
       hw 3 (by decide), hw 4 (by decide), hw 5 (by decide), hw sDom (by decide), hw sDomLen (by decide),
       hw sK (by decide), hw sY (by decide)]; rfl) rfl)
     fun t ⟨⟨hdi, hm⟩, k⟩ => ?_
-  obtain ⟨h0, h1, h2, h3, h4, h5, hD, hL, hK, hY, ho⟩ := entryMem_facts s B
+  obtain ⟨h0, h2, h3, h4, h5, hD, hL, hK, hY, ho⟩ := entryMem_facts s B
   rw [← hm] at h0 h1 h2 h3 h4 h5 hD hL hK hY ho
   refine ⟨hdi, ?_, ?_, ho, k⟩
   · intro i hi
-    rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi]) with rfl | rfl | rfl | rfl | rfl | rfl
+    intro hne
+    rcases (show i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi, hne]) with rfl | rfl | rfl | rfl | rfl
     · exact h0
-    · exact h1
     · exact h2
     · exact h3
     · exact h4
@@ -605,7 +605,7 @@ open VG.Spec.Ffdh
 theorem cp_body_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {s : State} (c : CpCtx s) :
     WP isa (VG.Impl.Ffdh.X86_64.Domain.CheckPublic.body M.mm E.code (.seq (.block r2Head) R.code)) s fun t =>
       cpPost s t ∧ t.gpr .rdi = s.gpr .r9 ∧ InScr (s.gpr .r9) ((scrLen s).toNat * 8) s.mem t.mem ∧
-      (∀ i < 6, word t.mem (s.gpr .r9) (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem (s.gpr .r9) (8 * i) = s.gpr (saved.getD i .rax)) ∧
       Keep (.rdi :: mmRegs) s t := by
   have hk1 := c.k1
   have hk2 := c.k2
@@ -640,7 +640,7 @@ theorem cp_body_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {s : State} (c : Cp
       simp only [List.mem_cons, List.not_mem_nil, or_false]
       rintro r (rfl | rfl) <;> simp only [sG, sQ, sFn] <;> omega_using [hZ]))
   obtain K₂ : Keep (.rdi :: mmRegs) s s₂ := keep_trans (k₁.mono (by decide)) (k₂.mono (by decide))
-  obtain saved₂ : ∀ i < 6, word s₂.mem (s.gpr .r9) (8 * i) = s.gpr (saved.getD i .rax) := fun i hi => by
+  obtain saved₂ : ∀ i < 6, i ≠ 1 → word s₂.mem (s.gpr .r9) (8 * i) = s.gpr (saved.getD i .rax) := fun i hi => by
     rw [hp₂ i (by omega_using [hi]) (by unfold sG sFn; omega_using [hi]) (by unfold sQ sFn; omega_using [hi])]
     exact saved₁ i hi
   obtain hpk : (domainOf (s.gpr .rdx).toNat (cpDom s)).p =

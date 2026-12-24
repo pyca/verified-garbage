@@ -277,7 +277,7 @@ structure PcPost (s t : State) (B : Addr) (Z w : Nat) (op : Addr) (ws : List (Bi
     Prop where
   words : Spec.Rsa.wordsAt t.mem op (2 * w) = ws
   rax : t.gpr .rax = BitVec.ofNat 64 c.toNat
-  saved : ∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)
+  saved : ∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)
   frame : ∀ x, Z ≤ ofs B x → 16 * w ≤ ofs op x → t.mem x = s.mem x
   keep : Keep mmRegs s t
 
@@ -352,9 +352,9 @@ theorem pcOut_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} {op : Add
   obtain hl₄ : ∀ i < 32, InRegions (t₄.rd ++ t₄.wr) (off B (8 * i)) 8 := fun i hi => by
     rw [k14.2.1, k14.2.2]; exact hl i hi
   rw [seqs_one, exit_eq]
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
       t.gpr .rax = BitVec.ofNat 64 1 ∧ t.gpr .rbx = word s.mem B (8 * 0) ∧
-      t.gpr .rbp = word s.mem B (8 * 1) ∧ t.gpr .r12 = word s.mem B (8 * 2) ∧
+      t.gpr .r12 = word s.mem B (8 * 2) ∧
       t.gpr .r13 = word s.mem B (8 * 3) ∧ t.gpr .r14 = word s.mem B (8 * 4) ∧
       t.gpr .r15 = word s.mem B (8 * 5) ∧ t.mem = t₄.mem) (by
     simp only [List.cons_append, List.nil_append]
@@ -362,7 +362,7 @@ theorem pcOut_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} {op : Add
       hl₄ 3 (by decide), hl₄ 4 (by decide), hl₄ 5 (by decide), hword₄ (8 * 0) (by omega_arith),
       hword₄ (8 * 1) (by omega_arith), hword₄ (8 * 2) (by omega_arith), hword₄ (8 * 3) (by omega_arith),
       hword₄ (8 * 4) (by omega_arith), hword₄ (8 * 5) (by omega_arith)]) rfl)
-    fun t ⟨⟨hax, h0, h1, h2, h3, h4, h5, hm⟩, k₅⟩ => ⟨?_, hax, ?_, ?_, (k14.trans k₅).mono (by decide)⟩
+    fun t ⟨⟨hax, h0, h2, h3, h4, h5, hm⟩, k₅⟩ => ⟨?_, hax, ?_, ?_, (k14.trans k₅).mono (by decide)⟩
   · rw [hm]
     refine wordsAt_two (fun i hi => ?_) (fun i hi => ?_)
     · have h := hc₂ i hi

@@ -91,7 +91,7 @@ def stk (i : Nat) : MemOp := { base := .rsp, disp := 8 * i }
 `scratch`, with its base in `rdi`. `p_len` and `q_len` are `n_len`. -/
 def entry : List Instr :=
   ([.mov .r11 (.mem (stk 5))] : List Instr) ++
-  (saved.zipIdx.map fun (r, i) => .store { base := .r11, disp := 8 * i } r) ++
+  (savedAt.map fun (r, i) => .store { base := .r11, disp := 8 * i } r) ++
   ([.store { base := .r11, disp := 8 * sP } .rdi, .store { base := .r11, disp := 8 * sQ } .rdx,
     .store { base := .r11, disp := 8 * sN } .r8, .store { base := .r11, disp := 8 * sK } .r9,
     .mov .rax (.mem (stk 1)), .store { base := .r11, disp := 8 * sE } .rax,

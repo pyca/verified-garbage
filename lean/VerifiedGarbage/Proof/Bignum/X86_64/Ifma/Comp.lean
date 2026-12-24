@@ -169,7 +169,7 @@ theorem resBlock_ok (hl : AmmOk l) {s : State} {B : Addr} {Z o a p : Nat} {mx : 
       t.gpr .r8 = off (off B o) (slot l.W Public.aAcc) ∧ t.gpr .rbx = off (off B o) (slot l.W Public.aY) ∧
       t.gpr .r10 = off (off B o) (slot l.W Public.aN) ∧ t.gpr .r12 = BitVec.ofNat 64 l.W ∧
       t.gpr .rsi = off (off B o) (slot l.W Public.aTmp) ∧
-      Keep [.r11, .r8, .rax, .rcx, .rbp, .rbx, .r10, .r12, .rsi] s t := by
+      Keep [.r11, .r8, .rax, .rcx, .rbx, .r10, .r12, .rsi] s t := by
   obtain hS8 : slot l.W 8 = 256 + 64 * (l.W + 2) := by unfold slot hdrBytes; omega_using []
   have hn := hs.nowrap
   obtain ⟨o1, o2, o3, o4, o5, o6, o7, o8, o9, o10⟩ := lay_offs l

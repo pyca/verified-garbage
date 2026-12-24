@@ -31,7 +31,7 @@ open VG.Proof.MlKem.X86_64 (Keep WP.keep)
 words and the carries are its old ones plus `X b + U m` over them. -/
 structure BlkInv (s₀ : State) (B : Addr) (Z e eb eN : Nat) (k : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rsi, .rdx, .rax, .r11, .r12, .r13, .r15, .rcx, .rbp, .r14] s₀ t
+  keep : Keep [.rsi, .rdx, .rax, .r11, .r12, .r13, .r15, .rcx, .r14] s₀ t
   r14 : t.gpr .r14 = BitVec.ofNat 64 (4 * k)
   out : Outside B e (8 * (4 * k)) s₀.mem t.mem
   val : wv t.mem B e (4 * k) + 2 ^ (64 * (4 * k)) * ((t.gpr .rcx).toNat + (t.gpr .rbp).toNat) =
@@ -142,7 +142,7 @@ theorem rowHead_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : S
       t.mem = (s.mem.writeW (off B (e - 16)) (word s.mem B (slot w a + 8 * i))).writeW (off B (e - 8))
         (rowU (word s.mem B (slot w a + 8 * i)) (word s.mem B (slot w b)) (word s.mem B e) minv) ∧
       t.gpr .rcx = 0 ∧ t.gpr .rbp = 0 ∧ t.gpr .r14 = BitVec.ofNat 64 0 ∧
-      Keep [.rdx, .rsi, .rax, .rcx, .rbp, .r14] s t := by
+      Keep [.rdx, .rsi, .rax, .rcx, .r14] s t := by
   have hn := hs.nowrap
   obtain hA := slot_le (w := w) ha
   obtain hB := slot_le (w := w) hb
@@ -158,7 +158,7 @@ theorem rowHead_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : S
       word s.mem B e := o1.word (by omega_using [he]) (by omega_using [hZ, he, hi, hn, hT, hAT])
   obtain r3 : (s.mem.writeW (off B (e - 16)) (word s.mem B (slot w a + 8 * i))).readW (off B (8 * sMinv)) 64 = minv :=
     (o1.word (by unfold sMinv; omega_using [he, hge]) (by unfold sMinv; omega_using [])).trans hH.hminv
-  refine WP.mono (WP.keep [.rdx, .rsi, .rax, .rcx, .rbp, .r14] (Q := fun t =>
+  refine WP.mono (WP.keep [.rdx, .rsi, .rax, .rcx, .r14] (Q := fun t =>
       t.mem = (s.mem.writeW (off B (e - 16)) (word s.mem B (slot w a + 8 * i))).writeW (off B (e - 8))
         (rowU (word s.mem B (slot w a + 8 * i)) (word s.mem B (slot w b)) (word s.mem B e) minv) ∧
       t.gpr .rcx = 0 ∧ t.gpr .rbp = 0 ∧ t.gpr .r14 = BitVec.ofNat 64 0) ?_ rfl)
@@ -280,7 +280,7 @@ theorem row_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr s
         (word s.mem B (slot w a + 8 * i)).toNat * wv s.mem B (slot w b) w + u * wv s.mem B (slot w aN) w) ∧
       Outside B (e - 16) (8 * (w + 4)) s.mem t.mem ∧ t.gpr .r8 = off B (e + 8) ∧
       t.zf = some (decide (i + 1 = w)) ∧
-      Keep [.rax, .rdx, .rsi, .rcx, .rbp, .r14, .r11, .r12, .r13, .r15, .r8] s t := by
+      Keep [.rax, .rdx, .rsi, .rcx, .r14, .r11, .r12, .r13, .r15, .r8] s t := by
   have hn := hs.nowrap
   have hA := slot_le (w := w) ha
   have hBs := slot_le (w := w) hb

@@ -515,7 +515,7 @@ structure SigningShapePost (p : SigningInput) (original : State)
   rdi : s.gpr .rdi = p.base
   fields : ∀ f, word s.mem p.base f.offset = (p.layout original hp).fields f
   branch : s.zf = some (!p.accepted)
-  saved : ∀ i < 6, word s.mem p.base (8 * i) = original.gpr (saved.getD i .rax)
+  saved : ∀ i < 6, i ≠ 1 → word s.mem p.base (8 * i) = original.gpr (saved.getD i .rax)
   frame : InScr p.base usedBytes original.mem s.mem
   keep : Keep coreRegs original s
 

@@ -372,7 +372,7 @@ theorem loadA2_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {j sPtr sL
     (hsrc : Src s B Z p bs) (hlen : bs.length = len) (hl1 : 1 ≤ len) (hlw : len ≤ 8 * w) :
     WP isa (seqs (loadA j sPtr sLen)) s fun t =>
       wv t.mem B (slot w j) (w + 2) = Spec.Rsa.os2ip bs ∧ Outside B (slot w j) (8 * (w + 2)) s.mem t.mem ∧
-        Keep [.r12, .r9, .r8, .rax, .r14, .rbx, .rsi, .rcx, .rdx, .rbp] s t := by
+        Keep [.r12, .r9, .r8, .rax, .r14, .rbx, .rsi, .rcx, .rdx] s t := by
   have hn := h.scr.nowrap
   obtain sj := h.sl hj
   have hw2 := h.w2

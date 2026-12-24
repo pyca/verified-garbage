@@ -180,7 +180,7 @@ theorem exEntry_ok {s : State} {B : Addr} (hB : stackArg s 3 = B)
     (hw : ∀ i < 23, InRegions s.wr (off B (8 * i)) 8)
     (ha : ∀ i < 5, InRegions (s.rd ++ s.wr) (stackArgAddr s i) 8) :
     WP isa (.block VG.Impl.Ffdh.X86_64.Domain.Exchange.entry) s fun t => t.gpr .rdi = B ∧
-      (∀ i < 6, word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
       Slots t.mem B [(VG.Impl.Ffdh.X86_64.Domain.sOut, s.gpr .rdi), (sDom, s.gpr .rdx), (sDomLen, s.gpr .rcx),
         (sK, s.gpr .r8), (sX, s.gpr .r9), (sXl, stackArg s 0), (sY, stackArg s 1)] ∧
       Outside B 0 (8 * 23) s.mem t.mem ∧ Keep [.rax, .r10, .r11, .rdi] s t := by
@@ -206,7 +206,7 @@ theorem exEntry_ok {s : State} {B : Addr} (hB : stackArg s 3 = B)
           hw sXl (by decide),
           hw sY (by decide), ha 3 (by decide), ha 0 (by decide), ha 1 (by decide)]; rfl) rfl)
     fun t ⟨⟨hdi, hm⟩, k⟩ => ?_
-  obtain ⟨h0, h1, h2, h3, h4, h5, hO, hD, hL, hK, hX, hXl, hY, ho⟩ := entryMem_facts s B
+  obtain ⟨h0, h2, h3, h4, h5, hO, hD, hL, hK, hX, hXl, hY, ho⟩ := entryMem_facts s B
   rw [← hm] at h0 h1 h2 h3 h4 h5 hO hD hL hK hX hXl hY ho
   refine ⟨hdi, ?_, ?_, ho, k⟩
   · intro i hi
@@ -296,7 +296,7 @@ theorem entry_base {s : State} (c : ExCtx s) :
     WP isa (.block VG.Impl.Ffdh.X86_64.Domain.Exchange.entry) s fun t =>
       Base (exOf s) (exX s) t ∧ t.gpr .rdi = (exOf s).B ∧
       InScr (exOf s).B (exOf s).Z s.mem t.mem ∧
-      (∀ i < 6, word t.mem (exOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem (exOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧
       Keep (.rdi :: mmRegs) s t := by
   have hZ := c.hZ
   have hk := c.k1

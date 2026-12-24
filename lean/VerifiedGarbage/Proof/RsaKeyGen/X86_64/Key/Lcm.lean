@@ -612,7 +612,7 @@ theorem inverse_k [InvLaw] {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) 
     (hU : iU < 16) (hV : iV < 16) (hX₂ : iX₂ < 16) (hM : iM < 16) (dVX₂ : iV ≠ iX₂) :
     WP isa (inverse iU iV iX₂ iM) s fun t => KS I m₀ t ∧
       KF I.B I.W [.arr iV, .arr iX₂, .priv] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
       (av I s.mem iM % 2 = 1 →
         av I t.mem iV = Nat.gcd (av I s.mem iU) (av I s.mem iM) ∧
         ((av I s.mem iM : Nat) : Int) ∣ (av I t.mem iX₂ : Int) * av I s.mem iU - av I t.mem iV ∧
@@ -658,7 +658,7 @@ theorem inverseK_k [InvLaw] {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s)
     (hU : iU < 16) (hV : iV < 16) (hX₂ : iX₂ < 16) (hM : iM < 16) (dVX₂ : iV ≠ iX₂) :
     WP isa (inverseK k iU iV iX₂ iM) s fun t => KS I m₀ t ∧
       KF I.B I.W [.arr iV, .arr iX₂, .priv] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
       (av I s.mem iU < 2 ^ (64 * n) → av I s.mem iM < 2 ^ (64 * n) → av I s.mem iM % 2 = 1 →
         av I t.mem iV = Nat.gcd (av I s.mem iU) (av I s.mem iM) ∧
         ((av I s.mem iM : Nat) : Int) ∣ (av I t.mem iX₂ : Int) * av I s.mem iU - av I t.mem iV ∧
@@ -672,7 +672,7 @@ theorem inverseK_k [InvLaw] {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s)
   refine WP.mono (InvLaw.inverseN_ok h₂ h.z26 ((k₂.gpr (by decide)).trans h9) h13 hn1 hnw
     (by have := h.w20; omega_using [hnw, this]) hU hV hX₂ hM dVX₂) fun t ⟨_, hf, kt, hv⟩ => ?_
   rw [hm] at hf hv
-  have k : Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t :=
+  have k : Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t :=
     ((k₁.trans k₂).trans kt).mono (by decide)
   have f : KF I.B I.W [.arr iV, .arr iX₂, .priv] s.mem t.mem :=
     KF.of_frm hf fun r hr => by

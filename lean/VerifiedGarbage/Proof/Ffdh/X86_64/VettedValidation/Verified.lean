@@ -276,7 +276,7 @@ private theorem bit_bool (b : Bool) : ((bit (b = true)).setWidth 32).toNat = if 
 theorem cd_body_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {s : State} (c : CdCtx s) :
     WP isa (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.body M.mm E.code (.seq (.block r2Head) R.code)) s fun t =>
       cdPost s t ∧ t.gpr .rdi = (cdOf s).B ∧ InScr (cdOf s).B (cdOf s).Z s.mem t.mem ∧
-      (∀ i < 6, word t.mem (cdOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem (cdOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧
       Keep (.rdi :: mmRegs) s t := by
   unfold VG.Impl.Ffdh.X86_64.Domain.CheckDomain.body
   refine WP.seq ?_
@@ -284,7 +284,7 @@ theorem cd_body_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {s : State} (c : Cd
   refine WP.mono (entry_base c) fun u₁ ⟨hb₁, hd₁, hi₁, hs₁, k₁⟩ => ?_
   refine WP.mono (dom_base hb₁ hd₁) fun u₂ ⟨hb₂, hz₂, hd₂, hG, hQ, hi₂, hs₂, k₂⟩ => ?_
   have hi := hi₁.trans hi₂
-  have hs : ∀ i < 6, word u₂.mem (cdOf s).B (8 * i) = s.gpr (saved.getD i .rax) :=
+  have hs : ∀ i < 6, i ≠ 1 → word u₂.mem (cdOf s).B (8 * i) = s.gpr (saved.getD i .rax) :=
     fun i hi => (hs₂ i hi).trans (hs₁ i hi)
   have k := keep_trans k₁ k₂
   refine WP.ite (!(cdOf s).mv) (by simp [eval, hz₂]) (fun hn => ?_) (fun hy => ?_)

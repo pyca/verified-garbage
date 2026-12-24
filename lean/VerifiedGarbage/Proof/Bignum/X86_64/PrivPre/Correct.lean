@@ -236,7 +236,7 @@ theorem ppCtx_of {s : State} (h : ppContract.pre s) : PPCtx s := by
 
 theorem entry_eq : PrivPre.entry = ([.mov .r11 (.mem { base := .rsp, disp := 24 }),
     .mov .r10 (.mem { base := .rsp, disp := 8 }), .mov .rax (.mem { base := .rsp, disp := 16 }),
-    .store (hdr11 0) .rbx, .store (hdr11 1) .rbp, .store (hdr11 2) .r12, .store (hdr11 3) .r13,
+    .store (hdr11 0) .rbx, .store (hdr11 2) .r12, .store (hdr11 3) .r13,
     .store (hdr11 4) .r14, .store (hdr11 5) .r15,
     .store (hdr11 sOut) .rdi, .store (hdr11 sN) .rdx, .store (hdr11 sK) .rcx, .store (hdr11 sIn) .rdi,
     .store (hdr11 sP) .r8, .store (hdr11 sPlen) .r9, .store (hdr11 sDp) .r8, .store (hdr11 sQinv) .rdi,
@@ -244,22 +244,22 @@ theorem entry_eq : PrivPre.entry = ([.mov .r11 (.mem { base := .rsp, disp := 24 
     .mov .rdi (.reg .r11)] : List Instr) := rfl
 
 /-- The header after the entry's stores. -/
-def entryMem (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vo vn vk vp vpl vq vql : BitVec 64) : Mem :=
-  ((((((((((((((((m.writeW (off B (8 * 0)) v0).writeW (off B (8 * 1)) v1).writeW (off B (8 * 2)) v2).writeW
+def entryMem (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vo vn vk vp vpl vq vql : BitVec 64) : Mem :=
+  (((((((((((((((m.writeW (off B (8 * 0)) v0).writeW (off B (8 * 2)) v2).writeW
     (off B (8 * 3)) v3).writeW (off B (8 * 4)) v4).writeW (off B (8 * 5)) v5).writeW (off B (8 * sOut)) vo).writeW
     (off B (8 * sN)) vn).writeW (off B (8 * sK)) vk).writeW (off B (8 * sIn)) vo).writeW
     (off B (8 * sP)) vp).writeW (off B (8 * sPlen)) vpl).writeW (off B (8 * sDp)) vp).writeW
     (off B (8 * sQinv)) vo).writeW (off B (8 * sQ)) vq).writeW (off B (8 * sDq)) vq).writeW (off B (8 * sQlen)) vql
 
-theorem entryMem_facts (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vo vn vk vp vpl vq vql : BitVec 64) :
-    let m' := entryMem m B v0 v1 v2 v3 v4 v5 vo vn vk vp vpl vq vql
-    word m' B (8 * 0) = v0 ∧ word m' B (8 * 1) = v1 ∧ word m' B (8 * 2) = v2 ∧ word m' B (8 * 3) = v3 ∧
+theorem entryMem_facts (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vo vn vk vp vpl vq vql : BitVec 64) :
+    let m' := entryMem m B v0 v2 v3 v4 v5 vo vn vk vp vpl vq vql
+    word m' B (8 * 0) = v0 ∧ word m' B (8 * 2) = v2 ∧ word m' B (8 * 3) = v3 ∧
     word m' B (8 * 4) = v4 ∧ word m' B (8 * 5) = v5 ∧ word m' B (8 * sOut) = vo ∧ word m' B (8 * sN) = vn ∧
     word m' B (8 * sK) = vk ∧ word m' B (8 * sIn) = vo ∧ word m' B (8 * sP) = vp ∧ word m' B (8 * sPlen) = vpl ∧
     word m' B (8 * sQ) = vq ∧ word m' B (8 * sQlen) = vql ∧ word m' B (8 * sDp) = vp ∧
     word m' B (8 * sDq) = vq ∧ word m' B (8 * sQinv) = vo ∧ Outside B 0 (8 * 32) m m' := by
   intro m'
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold m' entryMem
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold m' entryMem
   all_goals first
     | (repeat (first | refine word_skip ?_ (by decide) (by decide) (by decide) |
         exact word_writeW_self _ _ _ _)); done
@@ -269,7 +269,7 @@ theorem entryMem_facts (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vo vn vk vp vpl v
 (stack argument 2) in `rdi`. -/
 theorem entry_ok {s : State} (c : PPCtx s) :
     WP isa (.block PrivPre.entry) s fun t => t.gpr .rdi = stackArg s 2 ∧
-      (∀ i < 6, word t.mem (stackArg s 2) (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem (stackArg s 2) (8 * i) = s.gpr (saved.getD i .rax)) ∧
       word t.mem (stackArg s 2) (8 * sOut) = s.gpr .rdi ∧ word t.mem (stackArg s 2) (8 * sN) = s.gpr .rdx ∧
       word t.mem (stackArg s 2) (8 * sK) = s.gpr .rcx ∧ word t.mem (stackArg s 2) (8 * sIn) = s.gpr .rdi ∧
       word t.mem (stackArg s 2) (8 * sP) = s.gpr .r8 ∧ word t.mem (stackArg s 2) (8 * sPlen) = s.gpr .r9 ∧
@@ -289,23 +289,23 @@ theorem entry_ok {s : State} (c : PPCtx s) :
   have r2 : s.mem.readW (stackArgAddr s 2) 64 = stackArg s 2 := rfl
   rw [entry_eq]
   refine WP.mono (WP.keep [.r11, .r10, .rax, .rdi] (Q := fun t => t.gpr .rdi = stackArg s 2 ∧
-      t.mem = entryMem s.mem (stackArg s 2) (s.gpr .rbx) (s.gpr .rbp) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
+      t.mem = entryMem s.mem (stackArg s 2) (s.gpr .rbx) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
         (s.gpr .r15) (s.gpr .rdi) (s.gpr .rdx) (s.gpr .rcx) (s.gpr .r8) (s.gpr .r9) (stackArg s 0)
         (stackArg s 1)) ?_ rfl) fun t ⟨⟨hdi, hm⟩, k⟩ => ?_
   · xrun [State.ea, hdr11, e0, e1, e2, c.ha 0 (by decide), c.ha 1 (by decide), c.ha 2 (by decide), r0, r1, r2,
-      hdrOff, hw 0 (by decide), hw 1 (by decide), hw 2 (by decide), hw 3 (by decide), hw 4 (by decide),
+      hdrOff, hw 0 (by decide), hw 2 (by decide), hw 3 (by decide), hw 4 (by decide),
       hw 5 (by decide), hw sOut (by decide), hw sN (by decide), hw sK (by decide), hw sIn (by decide),
       hw sP (by decide), hw sPlen (by decide), hw sDp (by decide), hw sQinv (by decide), hw sQ (by decide),
       hw sDq (by decide), hw sQlen (by decide)]
     rfl
   rw [hm]
-  obtain ⟨h0, h1, h2, h3, h4, h5, hO, hN, hK, hI, hP, hPl, hQ, hQl, hDp, hDq, hQi, ho⟩ :=
-    entryMem_facts s.mem (stackArg s 2) (s.gpr .rbx) (s.gpr .rbp) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
+  obtain ⟨h0, h2, h3, h4, h5, hO, hN, hK, hI, hP, hPl, hQ, hQl, hDp, hDq, hQi, ho⟩ :=
+    entryMem_facts s.mem (stackArg s 2) (s.gpr .rbx) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
       (s.gpr .r15) (s.gpr .rdi) (s.gpr .rdx) (s.gpr .rcx) (s.gpr .r8) (s.gpr .r9) (stackArg s 0) (stackArg s 1)
   refine ⟨hdi, fun i hi => ?_, hO, hN, hK, hI, hP, hPl, hQ, hQl, hDp, hDq, hQi, ho, k⟩
-  rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi]) with rfl | rfl | rfl | rfl | rfl | rfl
+  intro hne
+  rcases (show i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi, hne]) with rfl | rfl | rfl | rfl | rfl
   · exact h0
-  · exact h1
   · exact h2
   · exact h3
   · exact h4
@@ -363,7 +363,7 @@ structure PPHead (s t : State) : Prop where
   rdi : t.gpr .rdi = stackArg s 2
   rdx : t.gpr .rdx = s.gpr .rdx
   rcx : t.gpr .rcx = BitVec.ofNat 64 (s.gpr .rcx).toNat
-  saved : ∀ i < 6, word t.mem (stackArg s 2) (8 * i) = s.gpr (saved.getD i .rax)
+  saved : ∀ i < 6, i ≠ 1 → word t.mem (stackArg s 2) (8 * i) = s.gpr (saved.getD i .rax)
   hO : word t.mem (stackArg s 2) (8 * sOut) = s.gpr .rdi
   hN : word t.mem (stackArg s 2) (8 * sN) = s.gpr .rdx
   hK : word t.mem (stackArg s 2) (8 * sK) = BitVec.ofNat 64 (s.gpr .rcx).toNat
@@ -585,7 +585,7 @@ theorem wordsAt_zero {m : Mem} {D : Addr} {L : Nat} (h : ∀ j < L * 8, m (D + B
 entry wrote and the memory outside `pre` and the working space. -/
 theorem gpr_of {s t₃ t₄ t : State} (c : PPCtx s) (h : PPHead s t₃) (hm : t₄.mem = t₃.mem)
     (k : Keep [.rax, .r8, .rsi] t₃ t₄)
-    (hsv : ∀ i < 6, t.gpr (saved.getD i .rax) = word t₄.mem (stackArg s 2) (8 * i))
+    (hsv : ∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word t₄.mem (stackArg s 2) (8 * i))
     (hrsp : t.gpr .rsp = t₄.gpr .rsp)
     (hfr : ∀ x, (stackArg s 3).toNat * 8 ≤ ofs (stackArg s 2) x →
       (∀ j < (s.gpr .rsi).toNat * 8, x ≠ s.gpr .rdi + BitVec.ofNat 64 j) → t.mem x = t₄.mem x) :

@@ -323,7 +323,7 @@ theorem reject_headers {p : SearchPublic} {original s : State} {used remaining n
   have hn64 : n < 2 ^ 64 := by omega_using [hn, ht]
   have hh := h.headers
   simp only [Slots, SearchPublic.headers, List.forall_mem_cons] at hh
-  obtain ⟨h0, h1, h2, h5, h6, h7, h8, h9, h10, h11, h12, h13, h15, _⟩ := hh
+  obtain ⟨h0, h2, h5, h6, h7, h8, h9, h10, h11, h12, h13, h15, _⟩ := hh
   have hd : BitVec.ofNat 64 (p.c.rand.length - used) - BitVec.ofNat 64 n =
       BitVec.ofNat 64 (p.c.rand.length - (used + n)) := by
     rw [BitVec.ofNat_sub_ofNat_of_le _ _ hn64 hn]

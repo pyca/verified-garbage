@@ -131,7 +131,7 @@ structure HeadPost (s t : State) : Prop where
   rdi : t.gpr .rdi = stackArg s 2
   rdx : t.gpr .rdx = s.gpr .rdx
   rcx : t.gpr .rcx = BitVec.ofNat 64 (s.gpr .rcx).toNat
-  saved : ∀ i < 6, word t.mem (stackArg s 2) (8 * i) = s.gpr (saved.getD i .rax)
+  saved : ∀ i < 6, i ≠ 1 → word t.mem (stackArg s 2) (8 * i) = s.gpr (saved.getD i .rax)
   hO : word t.mem (stackArg s 2) (8 * sOut) = s.gpr .rdi
   hN : word t.mem (stackArg s 2) (8 * sN) = s.gpr .rdx
   hK : word t.mem (stackArg s 2) (8 * sK) = BitVec.ofNat 64 (s.gpr .rcx).toNat
@@ -149,7 +149,7 @@ theorem head_ok {s : State} (c : CodeCtx s) :
   have hk1 := c.hk1
   have hw : ∀ i < 22, InRegions s.wr (off (stackArg s 2) (8 * i)) 8 := fun i hi => c.hs.st (by omega_arith)
   rw [WP.block_append_iff]
-  refine WP.mono (entry_ok rfl hw c.ha0 c.ha2 c.hsep) fun t₀ ⟨hdi, h0, h1, h2, h3, h4, h5, hO, hN, hK, hE, hL,
+  refine WP.mono (entry_ok rfl hw c.ha0 c.ha2 c.hsep) fun t₀ ⟨hdi, h0, h2, h3, h4, h5, hO, hN, hK, hE, hL,
     hIn, ho₀, k₀⟩ => ?_
   have hs₀ := c.hs.congr k₀.2.2
   refine WP.mono (WP.keep [.rdx, .rcx] (Q := fun t => t.gpr .rdx = s.gpr .rdx ∧

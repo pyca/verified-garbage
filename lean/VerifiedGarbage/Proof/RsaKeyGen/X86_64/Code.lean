@@ -34,7 +34,7 @@ open VG.Impl.RsaKeyGen.X86_64.Candidate VG.Proof.Bignum VG.Proof.Bignum.X86_64
 open VG.Proof.MlKem.X86_64
 
 theorem kEntry_eq : kEntry = ([.mov .r11 (.mem { base := .rsp, disp := 32 }),
-    .store (hdr11 0) .rbx, .store (hdr11 1) .rbp, .store (hdr11 2) .r12, .store (hdr11 3) .r13,
+    .store (hdr11 0) .rbx, .store (hdr11 2) .r12, .store (hdr11 3) .r13,
     .store (hdr11 4) .r14, .store (hdr11 5) .r15,
     .store (hdr11 kOut) .rdi, .store (hdr11 kLen) .rsi, .store (hdr11 kUsedP) .rdx, .store (hdr11 kE) .rcx,
     .store (hdr11 kElen) .r8, .store (hdr11 kP) .r9] : List Instr) ++
@@ -44,20 +44,20 @@ theorem kEntry_eq : kEntry = ([.mov .r11 (.mem { base := .rsp, disp := 32 }),
       List Instr) := rfl
 
 /-- The header after `kEntry`'s first stores. -/
-def kEntryMem (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vo vl vu ve vel vp : BitVec 64) : Mem :=
-  (((((((((((m.writeW (off B (8 * 0)) v0).writeW (off B (8 * 1)) v1).writeW (off B (8 * 2)) v2).writeW
+def kEntryMem (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vo vl vu ve vel vp : BitVec 64) : Mem :=
+  ((((((((((m.writeW (off B (8 * 0)) v0).writeW (off B (8 * 2)) v2).writeW
     (off B (8 * 3)) v3).writeW (off B (8 * 4)) v4).writeW (off B (8 * 5)) v5).writeW (off B (8 * kOut)) vo).writeW
     (off B (8 * kLen)) vl).writeW (off B (8 * kUsedP)) vu).writeW (off B (8 * kE)) ve).writeW (off B (8 * kElen))
     vel).writeW (off B (8 * kP)) vp
 
-theorem kEntryMem_facts (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vo vl vu ve vel vp : BitVec 64) :
-    let m' := kEntryMem m B v0 v1 v2 v3 v4 v5 vo vl vu ve vel vp
-    word m' B (8 * 0) = v0 ∧ word m' B (8 * 1) = v1 ∧ word m' B (8 * 2) = v2 ∧ word m' B (8 * 3) = v3 ∧
+theorem kEntryMem_facts (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vo vl vu ve vel vp : BitVec 64) :
+    let m' := kEntryMem m B v0 v2 v3 v4 v5 vo vl vu ve vel vp
+    word m' B (8 * 0) = v0 ∧ word m' B (8 * 2) = v2 ∧ word m' B (8 * 3) = v3 ∧
     word m' B (8 * 4) = v4 ∧ word m' B (8 * 5) = v5 ∧ word m' B (8 * kOut) = vo ∧ word m' B (8 * kLen) = vl ∧
     word m' B (8 * kUsedP) = vu ∧ word m' B (8 * kE) = ve ∧ word m' B (8 * kElen) = vel ∧
     word m' B (8 * kP) = vp ∧ Outside B 0 (8 * 32) m m' := by
   intro m'
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold m' kEntryMem
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold m' kEntryMem
   all_goals first
     | (repeat (first | refine word_skip ?_ (by decide) (by decide) (by decide) |
         exact word_writeW_self _ _ _ _)); done
@@ -66,7 +66,7 @@ theorem kEntryMem_facts (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vo vl vu ve vel 
 /-- What `kEntry` leaves. -/
 structure EntryPost (s t : State) (B : Addr) : Prop where
   rdi : t.gpr .rdi = B
-  saved : ∀ i < 6, word t.mem B (8 * i) = s.gpr (saved.getD i .rax)
+  saved : ∀ i < 6, i ≠ 1 → word t.mem B (8 * i) = s.gpr (saved.getD i .rax)
   out : word t.mem B (8 * kOut) = s.gpr .rdi
   len : word t.mem B (8 * kLen) = s.gpr .rsi
   usedP : word t.mem B (8 * kUsedP) = s.gpr .rdx
@@ -89,16 +89,16 @@ theorem kEntry_ok {s : State} {B : Addr} (hB : stackArg s 3 = B)
   have hB' : s.mem.readW (stackArgAddr s 3) 64 = B := hB
   rw [kEntry_eq, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
   refine WP.mono (WP.keep [.r11] (Q := fun t => t.gpr .r11 = B ∧
-      word t.mem B (8 * 0) = s.gpr .rbx ∧ word t.mem B (8 * 1) = s.gpr .rbp ∧
+      word t.mem B (8 * 0) = s.gpr .rbx ∧
       word t.mem B (8 * 2) = s.gpr .r12 ∧ word t.mem B (8 * 3) = s.gpr .r13 ∧
       word t.mem B (8 * 4) = s.gpr .r14 ∧ word t.mem B (8 * 5) = s.gpr .r15 ∧
       word t.mem B (8 * kOut) = s.gpr .rdi ∧ word t.mem B (8 * kLen) = s.gpr .rsi ∧
       word t.mem B (8 * kUsedP) = s.gpr .rdx ∧ word t.mem B (8 * kE) = s.gpr .rcx ∧
       word t.mem B (8 * kElen) = s.gpr .r8 ∧ word t.mem B (8 * kP) = s.gpr .r9 ∧
       Outside B 0 (8 * 32) s.mem t.mem) ?_ rfl)
-    fun t₁ ⟨⟨h11, h0, h1, h2, h3, h4, h5, hO, hL, hU, hE, hEl, hP, ho₁⟩, k₁⟩ => ?_
+    fun t₁ ⟨⟨h11, h0, h2, h3, h4, h5, hO, hL, hU, hE, hEl, hP, ho₁⟩, k₁⟩ => ?_
   · xrun [State.ea, hdr11, show s.gpr .rsp + BitVec.ofInt 64 32 = stackArgAddr s 3 from rfl, ha 3 (by decide), hB',
-      hdrOff, hw 0 (by decide), hw 1 (by decide), hw 2 (by decide), hw 3 (by decide), hw 4 (by decide),
+      hdrOff, hw 0 (by decide), hw 2 (by decide), hw 3 (by decide), hw 4 (by decide),
       hw 5 (by decide), hw kOut (by decide), hw kLen (by decide), hw kUsedP (by decide), hw kE (by decide),
       hw kElen (by decide), hw kP (by decide)]
     exact kEntryMem_facts _ _ _ _ _ _ _ _ _ _ _ _ _ _

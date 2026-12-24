@@ -138,7 +138,7 @@ theorem candidateEntry_ok {s : State} {B : Addr} (hB : stackArg s 1 = B)
     (hw : ∀ i < 20, InRegions s.wr (off B (8 * i)) 8)
     (ha : ∀ i < 3, InRegions (s.rd ++ s.wr) (stackArgAddr s i) 8) :
     WP isa (.block entry) s fun t => t.gpr .rdi = B ∧
-      (∀ i < 6, word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
       Slots t.mem B [(oOut, s.gpr .rdi), (oLen, s.gpr .rsi), (oUsedP, s.gpr .rdx), (oBits, s.gpr .rcx),
         (oGen, ((s.gpr .r8).setWidth 32 |>.setWidth 64)), (oRandStart, s.gpr .r9)] ∧
       word t.mem B (8 * oRandPtr) = s.gpr .r9 ∧ word t.mem B (8 * oRandLeft) = stackArg s 0 ∧
@@ -152,12 +152,12 @@ theorem candidateEntry_ok {s : State} {B : Addr} (hB : stackArg s 1 = B)
         List.cons_append, List.nil_append]
       dsimp only [VG.Impl.Rsa.X86_64.Crt.stk, stackArgAddr] at ha ⊢
       xrun [State.ea, ws, hdrOff, stackArg, stackArgAddr, hB',
-        hw 0 (by decide), hw 1 (by decide), hw 2 (by decide), hw 3 (by decide), hw 4 (by decide), hw 5 (by decide),
+        hw 0 (by decide), hw 2 (by decide), hw 3 (by decide), hw 4 (by decide), hw 5 (by decide),
         hw oOut (by decide), hw oLen (by decide), hw oUsedP (by decide), hw oBits (by decide), hw oGen (by decide),
         hw oRandStart (by decide), hw oRandPtr (by decide), hw oRandLeft (by decide), hw oUsed (by decide),
         hw oStatus (by decide), ha 1 (by decide), ha 0 (by decide)]
       rfl) rfl) fun t ⟨⟨hdi, hm⟩, k⟩ => ?_
-  obtain ⟨h0, h1, h2, h3, h4, h5, hO, hL, hU, hBits, hG, hR, hPtr, hLeft, hUsed, hStatus, hf⟩ := entryMem_facts s B
+  obtain ⟨h0, h2, h3, h4, h5, hO, hL, hU, hBits, hG, hR, hPtr, hLeft, hUsed, hStatus, hf⟩ := entryMem_facts s B
   rw [← hm] at h0 h1 h2 h3 h4 h5 hO hL hU hBits hG hR hPtr hLeft hUsed hStatus hf
   refine ⟨hdi, ?_, ?_, hPtr, hLeft, hUsed, hStatus, hf, k⟩
   · intro i hi
@@ -195,7 +195,7 @@ theorem candidateEntry_base {s : State} (c : PcCtx s) :
       CandidateTape (candidateOfState s) 0 t ∧ t.gpr .rdi = (candidateOfState s).B ∧
       word t.mem (candidateOfState s).B (8 * oStatus) = 0 ∧
       InScr (candidateOfState s).B (candidateOfState s).Z s.mem t.mem ∧
-      (∀ i < 6, word t.mem (candidateOfState s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem (candidateOfState s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧
       Keep (.rdi :: mmRegs) s t := by
   refine WP.mono (candidateEntry_ok rfl (fun i hi => c.scr.st (by omega_using [hi, c.room])) c.args)
     fun t ⟨hd, hsaved, hh, hptr, hleft, hused, hstatus, hf, k⟩ => ?_

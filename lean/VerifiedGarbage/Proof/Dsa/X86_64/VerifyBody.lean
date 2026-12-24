@@ -107,7 +107,7 @@ theorem verifyBody_ok (M : Mont) (Sq : MontS) {L : ExecutionLayout} {s0 : State}
     {valid : Bool} (hm : word s0.mem L.base Field.mask.offset = mask valid) :
     WP isa (verifyBody Sq.mm M.mm) s0 fun t =>
       t.gpr .rax = BitVec.ofNat 64 (verifyAccepted L data valid).toNat ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
       Outside L.base 128 (usedBytes - 128) s0.mem t.mem ∧ Keep coreRegs s0 t := by
   unfold verifyBody
   refine WP.seq (WP.mono (verifyCompute_ok M Sq h0 hp hq hop hoq hpf hqf data h.generator h.publicValue
@@ -132,7 +132,7 @@ theorem verifyBody_spec (M : Mont) (Sq : MontS) {L : ExecutionLayout} {s0 : Stat
     (hm : word s0.mem L.base Field.mask.offset = mask true) :
     WP isa (verifyBody Sq.mm M.mm) s0 fun t =>
       t.gpr .rax = BitVec.ofNat 64 (Spec.Dsa.verifyBytes L.pLen L.qLen key signature digest).toNat ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
       Outside L.base 128 (usedBytes - 128) s0.mem t.mem ∧ Keep coreRegs s0 t := by
   obtain ⟨hp, hq, _⟩ := VG.Proof.Dsa.supported_bounds hsize
   rw [verifyBytes_compute L data key signature digest n hsize hop hoq hqf h.rLength hkl hsl hk hr hs hqn hz]

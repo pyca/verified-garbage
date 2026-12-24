@@ -271,7 +271,7 @@ structure VerifyEntryPost (original : State) (B digest digestLen : Addr) (t : St
   y : word t.mem B Field.y.offset = original.gpr .rdi + original.gpr .rdx + original.gpr .rcx + original.gpr .rdx
   x : word t.mem B Field.x.offset = original.gpr .rdi + original.gpr .rdx + original.gpr .rcx + original.gpr .rdx + original.gpr .rdx
   unused : word t.mem B Field.out.offset = 0 ∧ word t.mem B Field.nonce.offset = 0
-  saved : ∀ i < 6, word t.mem B (8 * i) = original.gpr (saved.getD i .rax)
+  saved : ∀ i < 6, i ≠ 1 → word t.mem B (8 * i) = original.gpr (saved.getD i .rax)
   frame : Outside B 0 pWorkspace original.mem t.mem
   keep : Keep [.rax, .rdi, .r11] original t
 
@@ -362,7 +362,7 @@ structure SignEntryPost (original : State) (B qlen digest digestLen : Addr) (t :
   y : word t.mem B Field.y.offset = original.gpr .rdx + original.gpr .r8 + qlen + original.gpr .r8
   x : word t.mem B Field.x.offset = original.gpr .rdx + original.gpr .r8 + qlen + original.gpr .r8 + original.gpr .r8
   unused : word t.mem B Field.signature.offset = 0
-  saved : ∀ i < 6, word t.mem B (8 * i) = original.gpr (saved.getD i .rax)
+  saved : ∀ i < 6, i ≠ 1 → word t.mem B (8 * i) = original.gpr (saved.getD i .rax)
   frame : Outside B 0 pWorkspace original.mem t.mem
   keep : Keep [.rax, .rdi, .r11] original t
 

@@ -508,7 +508,7 @@ theorem dsteps_ok {s : State} {B : Addr} {Z w n p mi : Nat} (L : Lay B Z w n) {I
       word t.mem B (slot w 16 + oR) = BitVec.ofInt 64 (Divstep.msteps 59 (Divstep.MSt.init I.d I.f I.g)).r ∧
       Frm B [(slot w 16, 64)] s.mem t.mem ∧ t.gpr .rdi = off B (slot w 16) ∧
       t.gpr .r9 = BitVec.ofNat 64 (8 * (w + 2)) ∧ t.gpr .r12 = BitVec.ofNat 64 (n + 1) ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t := by
   have hN := L.nowrap
   obtain hn1 := L.n1; have hnw := L.nw; have hw2' := L.w2; have hZ := L.z
   obtain e16 := slot_eq w 16; have e19 := slot_eq w 19; have e20 := slot_eq w 20; have e26 := slot_eq w 26
@@ -626,7 +626,7 @@ theorem first_ok {s : State} {B : Addr} {Z w n p mi : Nat} (L : Lay B Z w n) {I 
       (word t.mem B (slot w 16 + oMi)).toNat = mi ∧
       Frm B [(slot w 16, 96)] s.mem t.mem ∧ t.gpr .rdi = off B (slot w 16) ∧
       t.gpr .r9 = BitVec.ofNat 64 (8 * (w + 2)) ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t := by
   obtain hN := L.nowrap; have hw2' := L.w2; have hZ := L.z
   obtain e16 := slot_eq w 16; have e26 := slot_eq w 26
   obtain ⟨bnd₁, bnd₂⟩ := Divstep.msteps_bnd I.d I.f I.g 59
@@ -705,7 +705,7 @@ theorem fgPart_ok {s : State} {B : Addr} {Z w n : Nat} (L : Lay B Z w n) (hs : S
       (wv t.mem B (slot w 20) (n + 1) : Int) % 2 ^ (64 * (n + 1)) = z₂ % 2 ^ (64 * (n + 1)) ∧
       Frm B [(slot w 19, 8 * (n + 1)), (slot w 19 + 8 * (w + 2), 8 * (n + 1))] s.mem t.mem ∧
       t.gpr .r15 = BitVec.ofNat 64 n ∧
-      Keep [.rax, .rdx, .rcx, .rbx, .rbp, .r8, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rdx, .rcx, .rbx, .r8, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
   obtain hN := L.nowrap; have hn1 := L.n1; have hnw := L.nw; have hw2' := L.w2; have hZ := L.z
   obtain e16 := slot_eq w 16; have e19 := slot_eq w 19; have e20 := slot_eq w 20; have e26 := slot_eq w 26
   obtain e1920 : slot w 19 + 8 * (w + 2) = slot w 20 := by omega_arith
@@ -740,7 +740,7 @@ theorem abPart_ok {s : State} {B : Addr} {Z w n : Nat} (L : Lay B Z w n) (hs : S
       Frm B [(slot w 21, 8 * (n + 1)), (slot w 21 + 8 * (w + 2), 8 * (n + 1)), (slot w 16 + oKd, 8),
         (slot w 16 + oKe, 8)] s.mem t.mem ∧
       t.gpr .r15 = BitVec.ofNat 64 n ∧
-      Keep [.rax, .rdx, .rcx, .rbx, .rbp, .r8, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rdx, .rcx, .rbx, .r8, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
   obtain hN := L.nowrap; have hn1 := L.n1; have hnw := L.nw; have hw2' := L.w2; have hZ := L.z
   obtain e16 := slot_eq w 16; have e21 := slot_eq w 21; have e22 := slot_eq w 22; have e25 := slot_eq w 25
   obtain e26 := slot_eq w 26
@@ -790,7 +790,7 @@ theorem batch_ok {s : State} {B : Addr} {Z w n p mi c : Nat} (L : Lay B Z w n) {
       BS B Z w n p mi (Divstep.batchS 59 p mi I) t ∧ t.gpr .rsi = BitVec.ofNat 64 (c - 1) ∧
       t.zf = some (decide (c - 1 = 0)) ∧
       Frm B [(slot w 16, 72 * (w + 2))] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t := by
   have hN := L.nowrap
   obtain hn1 := L.n1; have hnw := L.nw; have hw2' := L.w2; have hZ := L.z
   obtain e16 := slot_eq w 16; have e19 := slot_eq w 19; have e20 := slot_eq w 20; have e21 := slot_eq w 21
@@ -920,7 +920,7 @@ theorem batchG_ok {s : State} {B : Addr} {Z w n p mi c : Nat} (L : Lay B Z w n) 
       BSg B Z w n p mi (Divstep.batchS 59 p mi I) t ∧ t.gpr .rsi = BitVec.ofNat 64 (c - 1) ∧
       t.zf = some (decide (c - 1 = 0)) ∧
       Frm B [(slot w 16, 72 * (w + 2))] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t := by
   have hN := L.nowrap
   obtain hn1 := L.n1; have hnw := L.nw; have hw2' := L.w2; have hZ := L.z
   obtain e16 := slot_eq w 16; have e19 := slot_eq w 19; have e20 := slot_eq w 20; have e21 := slot_eq w 21

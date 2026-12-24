@@ -906,10 +906,10 @@ theorem redcSetup_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64}
     (hs : Scr s B Z) (hdi : s.gpr .rdi = B) (hH : Hdr s.mem B w minv) (hZ : slot w 8 ≤ Z) :
     WP isa (.block AdxSquare.redcSetup) s fun t =>
       t.gpr .r8 = off B (slot w aAcc + 16) ∧ t.gpr .r9 = off B (slot w aN) ∧
-      t.gpr .rbp = BitVec.ofNat 64 w ∧ t.gpr .r10 = 0 ∧ t.mem = s.mem ∧ Keep [.r8, .r9, .rbp, .r10] s t := by
+      t.gpr .rbp = BitVec.ofNat 64 w ∧ t.gpr .r10 = 0 ∧ t.mem = s.mem ∧ Keep [.r8, .r9, .r10] s t := by
   have hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi =>
     hs.ld (by have := hdr_lt_slot w 8 hi; omega_using [hZ, this])
-  refine WP.mono (WP.keep [.r8, .r9, .rbp, .r10] (Q := fun t =>
+  refine WP.mono (WP.keep [.r8, .r9, .r10] (Q := fun t =>
       t.gpr .r8 = off B (slot w aAcc + 16) ∧ t.gpr .r9 = off B (slot w aN) ∧
       t.gpr .rbp = BitVec.ofNat 64 w ∧ t.gpr .r10 = 0 ∧ t.mem = s.mem) ?_ rfl)
     fun t ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2, k⟩

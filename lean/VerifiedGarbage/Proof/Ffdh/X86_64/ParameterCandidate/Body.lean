@@ -639,7 +639,7 @@ def BodyPost (s t : State) : Prop :=
   let p := candidateOfState s
   ∃ used, CandidateTape p used t ∧ t.gpr .rdi = p.B ∧ NativeResult p used t.mem ∧
     (word t.mem p.B (8 * oStatus) = 1 → Spec.Rsa.os2ip (Spec.Rsa.bytesAt t.mem p.op p.k) = p.P) ∧
-    (∀ i < 6, word t.mem p.B (8 * i) = s.gpr (saved.getD i .rax)) ∧ Keep (.rdi :: mmRegs) s t
+    (∀ i < 6, i ≠ 1 → word t.mem p.B (8 * i) = s.gpr (saved.getD i .rax)) ∧ Keep (.rdi :: mmRegs) s t
 
 theorem body_ok (U : Muls) (R : Preparation) (K : Kernel) {s : State} (c : PcCtx s) :
     WP isa (body U.mm R.code K.run) s (BodyPost s) := by
@@ -647,7 +647,7 @@ theorem body_ok (U : Muls) (R : Preparation) (K : Kernel) {s : State} (c : PcCtx
   change WP isa (body U.mm R.code K.run) s (fun t => ∃ used,
     CandidateTape p used t ∧ t.gpr .rdi = p.B ∧ NativeResult p used t.mem ∧
       (word t.mem p.B (8 * oStatus) = 1 → Spec.Rsa.os2ip (Spec.Rsa.bytesAt t.mem p.op p.k) = p.P) ∧
-      (∀ i < 6, word t.mem p.B (8 * i) = s.gpr (saved.getD i .rax)) ∧ Keep (.rdi :: mmRegs) s t)
+      (∀ i < 6, i ≠ 1 → word t.mem p.B (8 * i) = s.gpr (saved.getD i .rax)) ∧ Keep (.rdi :: mmRegs) s t)
   unfold body
   refine WP.seq ?_
   rw [WP.block_append_iff]
@@ -667,7 +667,7 @@ theorem body_ok (U : Muls) (R : Preparation) (K : Kernel) {s : State} (c : PcCtx
     fun v ⟨⟨hcf, hm⟩, kv⟩ => ?_
   obtain ⟨hv, _, _⟩ := hu.same_mem hm kv (by decide)
   have hdv : v.gpr .rdi = p.B := (kv.gpr (by decide)).trans hdu
-  have hsavedv : ∀ i < 6, word v.mem p.B (8 * i) = s.gpr (saved.getD i .rax) := by
+  have hsavedv : ∀ i < 6, i ≠ 1 → word v.mem p.B (8 * i) = s.gpr (saved.getD i .rax) := by
     intro i hi; rw [hm]; exact hsaved i hi
   have kk : Keep (.rdi :: mmRegs) s v := (ku.trans kv).mono (by decide)
   refine WP.ite (decide (p.rand.length < p.k)) (by simp [eval, hcf]) ?_ ?_

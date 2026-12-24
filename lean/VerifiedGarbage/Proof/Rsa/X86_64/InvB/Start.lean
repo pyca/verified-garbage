@@ -338,7 +338,7 @@ theorem start_ok {s : State} {B : Addr} {Z w n iU iM : Nat} (h : Ws s B Z w) (hZ
       wv t.mem B (slot w aP) (n + 1) = pOf (wv s.mem B (slot w iM) n) ∧
       t.gpr .rsi = BitVec.ofNat 64 (3 * n + 2) ∧
       Frm B [(slot w 16, 80 * (w + 2))] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .rdi, .r8, .r9, .r10, .r12, .r14, .r15] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r12, .r14, .r15] s t := by
   -- Facts are stated with `obtain`, not `have`: `have` keeps its proof in the context (a `let` nothing
   -- unfolds), and every `(by …)` in a term first instantiates and shares the whole context
   -- (`Term.runTactic`), four hundred and sixty times here.

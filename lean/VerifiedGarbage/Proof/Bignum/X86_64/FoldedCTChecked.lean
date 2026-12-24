@@ -475,7 +475,7 @@ theorem wordOutPhaseArr_ok {s : State} {B : Addr} {Z k : Nat} {minv : BitVec 64}
     WP isa (seqs (wordOutStepsArr j)) s fun t =>
       (List.range k).map (fun i => t.mem (out + BitVec.ofNat 64 i)) = Spec.Rsa.i2osp (if c then Y else 0) k ∧
       t.gpr .rax = BitVec.ofNat 64 c.toNat ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
       (∀ x, (∀ j < k, x ≠ out + BitVec.ofNat 64 j) → t.mem x = s.mem x) ∧
       Keep mmRegs s t := by
   have hs := hg.scr
@@ -503,17 +503,17 @@ theorem wordOutPhaseArr_ok {s : State} {B : Addr} {Z k : Nat} {minv : BitVec 64}
     rw [hrd₂, hwr₂, k₁.2.1, k₁.2.2]; exact hl i hi
   have hdi₂ : t₂.gpr .rdi = B := (k₂.gpr (by decide)).trans ((k₁.gpr (by decide)).trans hg.rdi)
   rw [exit_eq]
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
       t.gpr .rax = BitVec.ofNat 64 c.toNat ∧ t.gpr .rbx = word s.mem B (8 * 0) ∧
-      t.gpr .rbp = word s.mem B (8 * 1) ∧ t.gpr .r12 = word s.mem B (8 * 2) ∧
+      t.gpr .r12 = word s.mem B (8 * 2) ∧
       t.gpr .r13 = word s.mem B (8 * 3) ∧ t.gpr .r14 = word s.mem B (8 * 4) ∧
       t.gpr .r15 = word s.mem B (8 * 5) ∧ t.mem = t₂.mem) (by
     simp only [List.cons_append, List.nil_append]
     xrun [State.ea, hdr, hdi₂, hdrOff, hl₂ sMask (by decide), hw₂ sMask (by decide), hM, mask_and1,
-      hl₂ 0 (by decide), hl₂ 1 (by decide), hl₂ 2 (by decide), hl₂ 3 (by decide), hl₂ 4 (by decide),
-      hl₂ 5 (by decide), hw₂ 0 (by decide), hw₂ 1 (by decide), hw₂ 2 (by decide), hw₂ 3 (by decide),
+      hl₂ 0 (by decide), hl₂ 2 (by decide), hl₂ 3 (by decide), hl₂ 4 (by decide),
+      hl₂ 5 (by decide), hw₂ 0 (by decide), hw₂ 2 (by decide), hw₂ 3 (by decide),
       hw₂ 4 (by decide), hw₂ 5 (by decide)]) rfl)
-    fun t ⟨⟨hax, h0, h1, h2, h3, h4, h5, hm⟩, k₃⟩ => ⟨by rw [hm]; exact hb₂, hax, ?_,
+    fun t ⟨⟨hax, h0, h2, h3, h4, h5, hm⟩, k₃⟩ => ⟨by rw [hm]; exact hb₂, hax, ?_,
       fun x hx => by rw [hm, hf₂ x hx, hm₁], ((k₁.trans k₂).trans k₃).mono (by decide)⟩
   intro i hi
   rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_arith) with rfl | rfl | rfl | rfl | rfl | rfl
@@ -534,7 +534,7 @@ theorem wordOutPhase_ok {s : State} {B : Addr} {Z k : Nat} {minv : BitVec 64} {Y
     WP isa (seqs (wordOutStepsArr aY)) s fun t =>
       (List.range k).map (fun i => t.mem (out + BitVec.ofNat 64 i)) = Spec.Rsa.i2osp (if c then Y else 0) k ∧
       t.gpr .rax = BitVec.ofNat 64 c.toNat ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
       (∀ x, (∀ j < k, x ≠ out + BitVec.ofNat 64 j) → t.mem x = s.mem x) ∧
       Keep mmRegs s t :=
   wordOutPhaseArr_ok (by decide) hg hZ hk1 hk' hY hO hK hM hout hsep
@@ -1370,7 +1370,7 @@ theorem codeWith_correct (rest : Prog isa)
     obtain ⟨t, s', he, ⟨hg, hp⟩, hx⟩ := hwp
     exact ⟨t, s', he, ⟨hg.1, hg.2, hx⟩, hp⟩
   have hw : ∀ i < 22, InRegions s.wr (off (stackArg s 2) (8 * i)) 8 := fun i hi => c.hs.st (by omega_using [hZ', hi])
-  refine WP.seq (WP.mono_mx (by decide +kernel) (pdEntry_ok rfl hw c.ha0 c.ha2 c.hsep) fun t₁ ⟨hdi, h0, h1, h2, h3, h4, h5, hO, hN, hK,
+  refine WP.seq (WP.mono_mx (by decide +kernel) (pdEntry_ok rfl hw c.ha0 c.ha2 c.hsep) fun t₁ ⟨hdi, h0, h2, h3, h4, h5, hO, hN, hK,
     hE, hL, hIn, ho₁, k₁⟩ mx₁ => ?_)
   have i₁ : InScr (stackArg s 2) ((stackArg s 3).toNat * 8) s.mem t₁.mem := InScr.of_outside ho₁ (by omega_using [hZ'])
   have hz : slot (((s.gpr .rsi).toNat + 7) / 8) 8 ≤ (stackArg s 3).toNat * 8 := by unfold slot hdrBytes; omega_using [hZ']

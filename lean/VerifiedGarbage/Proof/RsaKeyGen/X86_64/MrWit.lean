@@ -40,7 +40,7 @@ theorem witLoad_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} (hg : Goo
         .store (hdr kUsed) .rax], loadBE]) s fun t =>
       wv t.mem B (slot w aX) w = Spec.Rsa.os2ip bs ∧ word t.mem B (8 * kUsed) = BitVec.ofNat 64 (u + 8 * w) ∧
       Frm B [(slot w aX, 8 * (w + 2)), (8 * kUsed, 8)] s.mem t.mem ∧ Good t B Z w mi ∧
-      Keep [.rax, .rcx, .rdx, .rbx, .rsi, .rbp, .r14] s t := by
+      Keep [.rax, .rcx, .rdx, .rbx, .rsi, .r14] s t := by
   have hn := hg.scr.nowrap
   have hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi =>
     hg.scr.ld (by have := hdr_lt_slot w 8 hi; omega_arith)

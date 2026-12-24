@@ -203,7 +203,7 @@ theorem gcdW_ok [InvLaw] {s : State} {B : Addr} {Z w iU iV iM : Nat} (h : Ws s B
     (hw20 : w < 2 ^ 20) (hU : iU < 16) (hV : iV < 16) (hM : iM < 16) :
     WP isa (gcdW iU iV iM) s fun t =>
       Frm B [(slot w iV, 8 * w), (slot w 16, 80 * (w + 2))] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
       (wv s.mem B (slot w iM) w % 2 = 1 →
         wv t.mem B (slot w iV) w = Nat.gcd (wv s.mem B (slot w iU) w) (wv s.mem B (slot w iM) w)) := by
   unfold gcdW

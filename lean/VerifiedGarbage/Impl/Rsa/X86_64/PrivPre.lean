@@ -46,7 +46,7 @@ the input `sIn` and as `qInv`, and `p` and `q` also as the exponents. The
 stack arguments are loaded first. -/
 def entry : List Instr :=
   ([.mov .r11 (.mem (stk 3)), .mov .r10 (.mem (stk 1)), .mov .rax (.mem (stk 2))] : List Instr) ++
-  (saved.zipIdx.map fun (r, i) => .store { base := .r11, disp := 8 * i } r) ++
+  (savedAt.map fun (r, i) => .store { base := .r11, disp := 8 * i } r) ++
   ([.store (ws .r11 sOut) .rdi, .store (ws .r11 sN) .rdx, .store (ws .r11 sK) .rcx, .store (ws .r11 sIn) .rdi,
     .store (ws .r11 sP) .r8, .store (ws .r11 sPlen) .r9, .store (ws .r11 sDp) .r8, .store (ws .r11 sQinv) .rdi,
     .store (ws .r11 sQ) .r10, .store (ws .r11 sDq) .r10, .store (ws .r11 sQlen) .rax,

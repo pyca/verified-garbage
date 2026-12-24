@@ -634,7 +634,7 @@ theorem fgPre_ok {s : State} {B : Addr} {Z w n : Nat} (hs : Scr s B Z)
       ([.mov .rbx (.reg .r10), .mov .r10 (.reg .r11), .alu32 .xor .r11 (.reg .r11), .mov .r14 (.reg .r12),
         .mov .r12 (.reg .r13), .alu32 .xor .r13 (.reg .r13), .alu .add .r8 (.imm 8)] : List Instr))) s fun t =>
       RowStart (fgR B Z w n s.mem) t ∧ FgInv (fgR B Z w n s.mem) t 0 t ∧
-      Keep [.rax, .rdx, .rcx, .rbx, .rbp, .r8, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rdx, .rcx, .rbx, .r8, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
   obtain hN := hR.nowrap; have hW := hR.win; have hL := hR.len; have hz := hR.z
   simp only [fgR] at hW hL hz
   rw [show ∀ (a b c d e f g h : List Instr), a ++ b ++ c ++ d ++ e ++ f ++ g ++ h =
@@ -760,7 +760,7 @@ theorem fgRow_ok {s : State} {B : Addr} {Z w n : Nat} (hs : Scr s B Z)
         shrS n ((fgR B Z w n s.mem).sum oQ oMq oR oMr (n + 1) % 2 ^ (64 * (n + 1))) ∧
       Frm B [(slot w 19, 8 * (n + 1)), (slot w 19 + 8 * (w + 2), 8 * (n + 1))] s.mem t.mem ∧
       t.gpr .r15 = BitVec.ofNat 64 n ∧
-      Keep [.rax, .rdx, .rcx, .rbx, .rbp, .r8, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rdx, .rcx, .rbx, .r8, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
   obtain hN := hR.nowrap; have hW := hR.win; have hL := hR.len; have hz := hR.z; have hn1 := hR.n1
   simp only [fgR] at hW hL hz hN hn1
   obtain e19 : slot w 19 = slot w 16 + 24 * (w + 2) := by unfold slot; omega_using []
@@ -1441,7 +1441,7 @@ theorem abPre_ok {s : State} {B : Addr} {Z w n : Nat} (hs : Scr s B Z)
       term3 (px 0) (.slot oQ) oMq .r13 .r14 .rbx ++ term3 (py 0) (.slot oR) oMr .r13 .r14 .rbx ++
       kOf oKe .r13 .r14 .rbx ++ shift3 .r13 .r14 .rbx ++ ([.alu .add .r8 (.imm 8)] : List Instr))) s fun t =>
       AbStart (abR B Z w n s.mem) t ∧ AbInv (abR B Z w n s.mem) t 0 t ∧
-      Keep [.rax, .rdx, .rcx, .rbx, .rbp, .r8, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rdx, .rcx, .rbx, .r8, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
   have hN := hR.nowrap; have hW := hR.win; have hL := hR.len; have hz := hR.z; have hn1 := hR.n1
   simp only [abR] at hW hL hz hN hn1
   simp only [List.append_assoc]
@@ -1571,7 +1571,7 @@ theorem abRow_ok {s : State} {B : Addr} {Z w n : Nat} (hs : Scr s B Z)
       Frm B [(slot w 21, 8 * (n + 1)), (slot w 21 + 8 * (w + 2), 8 * (n + 1)), (slot w 16 + oKd, 8),
         (slot w 16 + oKe, 8)] s.mem t.mem ∧
       t.gpr .r15 = BitVec.ofNat 64 n ∧
-      Keep [.rax, .rdx, .rcx, .rbx, .rbp, .r8, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rdx, .rcx, .rbx, .r8, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
   have hN := hR.nowrap; have hW := hR.win; have hL := hR.len; have hz := hR.z; have hn1 := hR.n1
   simp only [abR] at hW hL hz hN hn1
   have e21 : slot w 21 = slot w 16 + 40 * (w + 2) := by unfold slot; omega_using []

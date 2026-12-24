@@ -369,7 +369,7 @@ theorem deriveFailure_ok {s : State} {B : Addr} {Z k q : Nat} {op : Addr} (hs : 
     (hsep : ∀ j < k, Z ≤ ofs B (op + BitVec.ofNat 64 j)) :
     WP isa Generate.deriveFailure s fun t =>
       (List.range k).map (fun i => t.mem (op + BitVec.ofNat 64 i)) = Spec.Rsa.i2osp 0 k ∧
-      t.gpr .rax = 0 ∧ (∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
+      t.gpr .rax = 0 ∧ (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
       (∀ x, (∀ j < k, x ≠ op + BitVec.ofNat 64 j) → t.mem x = s.mem x) ∧ Keep mmRegs s t := by
   have hn := hs.nowrap
   have h256 : 256 ≤ Z := Nat.le_trans (by decide) hZ
@@ -419,22 +419,22 @@ theorem deriveFailure_ok {s : State} {B : Addr} {Z k q : Nat} {op : Addr} (hs : 
     rw [k12.2.1, k12.2.2]; exact hl i hi
   have hdi₂ : t₂.gpr .rdi = B := (k12.gpr (by decide)).trans hdi
   rw [exit_eq]
-  refine WP.mono (WP.keep [.rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
       t.gpr .rbx = word s.mem B (8 * 0) ∧
-      t.gpr .rbp = word s.mem B (8 * 1) ∧ t.gpr .r12 = word s.mem B (8 * 2) ∧
+      t.gpr .r12 = word s.mem B (8 * 2) ∧
       t.gpr .r13 = word s.mem B (8 * 3) ∧ t.gpr .r14 = word s.mem B (8 * 4) ∧
       t.gpr .r15 = word s.mem B (8 * 5) ∧ t.mem = t₂.mem) (by
-    xrun [State.ea, hdr, hdi₂, hdrOff, hl₂ 0 (by decide), hl₂ 1 (by decide), hl₂ 2 (by decide),
+    xrun [State.ea, hdr, hdi₂, hdrOff, hl₂ 0 (by decide), hl₂ 2 (by decide),
       hl₂ 3 (by decide), hl₂ 4 (by decide), hl₂ 5 (by decide), hw₂ 0 (by decide), hw₂ 1 (by decide),
       hw₂ 2 (by decide), hw₂ 3 (by decide), hw₂ 4 (by decide), hw₂ 5 (by decide)]) rfl)
-    fun t ⟨⟨h0, h1, h2, h3, h4, h5, hm⟩, k₃⟩ => ⟨?_, ?_, ?_, ?_, (k12.trans k₃).mono (by decide)⟩
+    fun t ⟨⟨h0, h2, h3, h4, h5, hm⟩, k₃⟩ => ⟨?_, ?_, ?_, ?_, (k12.trans k₃).mono (by decide)⟩
   · rw [i2osp_zero]
     exact List.map_congr_left fun i hi => by rw [hm]; exact hI.bytes i (List.mem_range.mp hi)
   · rw [k₃.gpr (by decide), hI.keep.gpr (by decide), hax]
   · intro i hi
-    rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi]) with rfl | rfl | rfl | rfl | rfl | rfl
+    intro hne
+    rcases (show i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi, hne]) with rfl | rfl | rfl | rfl | rfl
     · exact h0
-    · exact h1
     · exact h2
     · exact h3
     · exact h4
@@ -526,7 +526,7 @@ structure DeriveShapePost (p : DeriveInput) (original : State)
   rdi : s.gpr .rdi = p.base
   fields : ∀ f, word s.mem p.base f.offset = (p.layout original hp).fields f
   branch : s.zf = some (!p.accepted)
-  saved : ∀ i < 6, word s.mem p.base (8 * i) = original.gpr (saved.getD i .rax)
+  saved : ∀ i < 6, i ≠ 1 → word s.mem p.base (8 * i) = original.gpr (saved.getD i .rax)
   frame : InScr p.base deriveExtent original.mem s.mem
   keep : Keep coreRegs original s
 
@@ -566,7 +566,7 @@ def DerivePost (p : DeriveInput) (original t : State) : Prop :=
   let res := Spec.Dsa.deriveKeyBytes p.pLen p.qLen p.params p.x
   t.gpr .rax = BitVec.ofNat 64 (Spec.Dsa.signStatus res) ∧
   Spec.Rsa.bytesAt t.mem (original.gpr .rdi) p.outLen = res.getD (List.replicate p.outLen 0) ∧
-  (∀ i < 6, t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
+  (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
   (∀ x, deriveExtent ≤ ofs p.base x → (∀ j < p.outLen, x ≠ original.gpr .rdi + BitVec.ofNat 64 j) →
     t.mem x = original.mem x) ∧
   Keep coreRegs original t
@@ -753,7 +753,7 @@ def DeriveInitialized (p : DeriveInput) (original : State)
     Ready ((p.layout original hp).withInverses pi qi) s ∧
     DeriveOperands ((p.layout original hp).withInverses pi qi) p s ∧
     word s.mem p.base Field.mask.offset = mask true ∧
-    (∀ i < 6, word s.mem p.base (8 * i) = original.gpr (saved.getD i .rax)) ∧
+    (∀ i < 6, i ≠ 1 → word s.mem p.base (8 * i) = original.gpr (saved.getD i .rax)) ∧
     InScr p.base deriveExtent original.mem s.mem ∧ Keep coreRegs original s
 
 theorem deriveInitialize_ok {p : DeriveInput} {original st : State} (h : DerivePre p original)

@@ -177,7 +177,7 @@ theorem savedMem_frame (s : State) (B : Addr) : Outside B 0 48 s.mem (savedMem s
 theorem save_ok {s : State} {B : Addr} {Z : Nat}
     (hs : Scr s B Z) (h11 : s.gpr .r11 = B) (hZ : 48 ≤ Z) :
     WP isa (.block SignVerify.save) s fun t =>
-      (∀ i < 6, word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
       Outside B 0 48 s.mem t.mem ∧ Keep [] s t := by
   have he : SignVerify.save = [.store { base := .r11, disp := 0 } .rbx,
       .store { base := .r11, disp := 8 } .rbp, .store { base := .r11, disp := 16 } .r12,

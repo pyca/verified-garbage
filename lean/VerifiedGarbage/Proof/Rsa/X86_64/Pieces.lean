@@ -287,7 +287,7 @@ theorem divBit_ok {s : State} {B : Addr} {Z w k : Nat} {iQ : Nat} {b : Bool} (hs
     rw [mt, writeW_outside s₂.mem B _ (by omega_using [hn, sQ]) x (by omega_using [a]), m₂, m₁]
 
 /-- The registers `divStep` and `inverse`'s step may change. -/
-def stepRegs : List Reg := [.rax, .rbx, .rdx, .rsi, .rbp, .r8, .r10, .r12, .r13, .r14, .r15]
+def stepRegs : List Reg := [.rax, .rbx, .rdx, .rsi, .r8, .r10, .r12, .r13, .r14, .r15]
 
 /-- One step of `divmod`: `VG.Proof.Rsa.divStep` while the remainder is below the
 divisor. -/
@@ -631,7 +631,7 @@ theorem loadA_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {j sPtr sLe
     (hsrc : Src s B Z p bs) (hlen : bs.length = len) (hl1 : 1 ≤ len) (hlw : len ≤ 8 * w) :
     WP isa (seqs (loadA j sPtr sLen)) s fun t =>
       wv t.mem B (slot w j) w = Spec.Rsa.os2ip bs ∧ Outside B (slot w j) (8 * (w + 2)) s.mem t.mem ∧
-        Keep [.r12, .r9, .r8, .rax, .r14, .rbx, .rsi, .rcx, .rdx, .rbp] s t := by
+        Keep [.r12, .r9, .r8, .rax, .r14, .rbx, .rsi, .rcx, .rdx] s t := by
   have hn := h.scr.nowrap
   have sj := h.sl hj
   have hw2 := h.w2
@@ -680,7 +680,7 @@ theorem storeA_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {j sPtr sL
       (List.range len).map (fun i => t.mem (out + BitVec.ofNat 64 i)) =
         Spec.Rsa.i2osp (if c then wv s.mem B (slot w j) ((len + 7) / 8) else 0) len ∧
       (∀ x, (∀ i < len, x ≠ out + BitVec.ofNat 64 i) → t.mem x = s.mem x) ∧ t.wr = s.wr ∧ t.rd = s.rd ∧
-      Keep [.r12, .r9, .rbx, .rsi, .rcx, .r15, .rax, .rdx, .rbp, .r14] s t := by
+      Keep [.r12, .r9, .rbx, .rsi, .rcx, .r15, .rax, .rdx, .r14] s t := by
   have hn := h.scr.nowrap
   have sj := h.sl hj
   have hw2 := h.w2

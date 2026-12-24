@@ -334,7 +334,7 @@ theorem main_post {s u t : State} (c : ExCtx s) (hb : Base (exOf s) (exX s) u)
 theorem body_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {s : State} (hpre : exPre s) :
     WP isa (VG.Impl.Ffdh.X86_64.Domain.Exchange.body M.mm E.code (.seq (.block r2Head) R.code)) s fun t =>
       exPost s t ∧ t.gpr .rdi = (exOf s).B ∧ RunFrame (exOf s) s.mem t.mem ∧
-      (∀ i < 6, word t.mem (exOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧ Keep (.rdi :: mmRegs) s t := by
+      (∀ i < 6, i ≠ 1 → word t.mem (exOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧ Keep (.rdi :: mmRegs) s t := by
   have c := exCtx_of hpre
   unfold VG.Impl.Ffdh.X86_64.Domain.Exchange.body
   refine WP.seq ?_
@@ -343,7 +343,7 @@ theorem body_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {s : State} (hpre : ex
   refine WP.mono (dom_base hb hdi) fun v ⟨hb', hz, hd, hi', hs', k'⟩ => ?_
   have H := hi.trans hi'
   have K := keep_trans k k'
-  have hS : ∀ i < 6, word v.mem (exOf s).B (8 * i) = s.gpr (saved.getD i .rax) :=
+  have hS : ∀ i < 6, i ≠ 1 → word v.mem (exOf s).B (8 * i) = s.gpr (saved.getD i .rax) :=
     fun i hi => (hs' i hi).trans (hs i hi)
   refine WP.ite (!(exOf s).mv) (by simp [eval, hz]) (fun hf => ?_) (fun hf => ?_)
   · have hm : (exOf s).mv = false := by simpa only [Bool.not_eq_true'] using hf

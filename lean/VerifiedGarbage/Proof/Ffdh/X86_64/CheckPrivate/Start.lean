@@ -167,7 +167,7 @@ theorem kpEntry_ok {s : State} {B : Addr} (hB : stackArg s 1 = B)
     (hw : ∀ i < 22, InRegions s.wr (off B (8 * i)) 8)
     (ha : ∀ i < 3, InRegions (s.rd ++ s.wr) (stackArgAddr s i) 8) :
     WP isa (.block VG.Impl.Ffdh.X86_64.Domain.CheckPrivate.entry) s fun t => t.gpr .rdi = B ∧
-      (∀ i < 6, word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
       Slots t.mem B [(sDom, s.gpr .rdi), (sDomLen, s.gpr .rsi), (sK, s.gpr .rdx),
         (sY, s.gpr .rcx), (sX, s.gpr .r9), (sXl, stackArg s 0)] ∧
       Outside B 0 (8 * 22) s.mem t.mem ∧ Keep [.rax, .r10, .rdi] s t := by
@@ -192,7 +192,7 @@ theorem kpEntry_ok {s : State} {B : Addr} (hB : stackArg s 1 = B)
         hw sX (by decide),
         hw sXl (by decide), ha 1 (by decide), ha 0 (by decide)]; rfl) rfl)
     fun t ⟨⟨hdi, hm⟩, k⟩ => ?_
-  obtain ⟨h0, h1, h2, h3, h4, h5, hD, hL, hK, hY, hX, hXl, ho⟩ := entryMem_facts s B
+  obtain ⟨h0, h2, h3, h4, h5, hD, hL, hK, hY, hX, hXl, ho⟩ := entryMem_facts s B
   rw [← hm] at h0 h1 h2 h3 h4 h5 hD hL hK hY hX hXl ho
   refine ⟨hdi, ?_, ?_, ho, k⟩
   · intro i hi
@@ -275,7 +275,7 @@ theorem entry_base {s : State} (c : KpCtx s) :
     WP isa (.block VG.Impl.Ffdh.X86_64.Domain.CheckPrivate.entry) s fun t =>
       Base (kpOf s) (kpX s) t ∧ t.gpr .rdi = (kpOf s).B ∧
       InScr (kpOf s).B (kpOf s).Z s.mem t.mem ∧
-      (∀ i < 6, word t.mem (kpOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem (kpOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧
       Keep (.rdi :: mmRegs) s t := by
   have hZ := c.hZ
   have hk := c.k1

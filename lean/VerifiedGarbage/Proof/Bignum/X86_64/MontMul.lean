@@ -56,7 +56,7 @@ theorem bases_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr
 
 /-- The registers `montMul` may change: all but `rdi` and `rsp`. -/
 def mmRegs : List Reg :=
-  [.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
+  [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
 
 /-- A modulus whose `-m⁻¹ mod 2⁶⁴` exists (it is odd) is positive. -/
 theorem wv_pos_of_inv {m : Mem} {B : Addr} {e w : Nat} {minv : BitVec 64} (hw : 1 ≤ w)

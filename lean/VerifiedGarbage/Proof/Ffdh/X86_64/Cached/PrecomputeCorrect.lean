@@ -981,7 +981,7 @@ theorem ofNat_toNat' (x : BitVec 64) : BitVec.ofNat 64 x.toNat = x := by simp
 structure StartPost (s v : State) : Prop where
   zf : v.zf = some (Spec.Rsa.modulusValid (Spec.Rsa.os2ip ((pcOf s).dom.take (pcOf s).k)) (pcOf s).k)
   main : MainPre (pcOf s) v
-  saved : ∀ i < 6, word v.mem (pcOf s).B (8 * i) = s.gpr (saved.getD i .rax)
+  saved : ∀ i < 6, i ≠ 1 → word v.mem (pcOf s).B (8 * i) = s.gpr (saved.getD i .rax)
   scr : InScr (pcOf s).B (pcOf s).Z s.mem v.mem
   keep : Keep (.rdi :: mmRegs) s v
 
@@ -1152,7 +1152,7 @@ theorem body_ok (Mo : Mont) (R : R2Impl Mo) {s : State} (g : PcG s) :
     WP isa (Precompute.body Mo.mm (.seq (.block r2Head) R.code)) s fun t =>
       t.gpr .rax = BitVec.ofNat 64 1 ∧ t.gpr .rdi = (pcOf s).B ∧
         Spec.Rsa.wordsAt t.mem (pcOf s).cp (pcOf s).n = VG.Proof.Ffdh.generationValues (pcOf s).k (pcOf s).dom ∧
-        (∀ i < 6, word t.mem (pcOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧ (pcOf s).Only s.mem t.mem ∧
+        (∀ i < 6, i ≠ 1 → word t.mem (pcOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧ (pcOf s).Only s.mem t.mem ∧
         Keep (.rdi :: mmRegs) s t := by
   unfold Precompute.body
   refine start_then g fun v hv => ?_

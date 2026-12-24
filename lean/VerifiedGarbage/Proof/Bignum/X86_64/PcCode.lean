@@ -64,18 +64,18 @@ theorem pcEntry_eq : Precompute.entry = [.store (hdr8 0) .rbx, .store (hdr8 1) .
     .store (hdr8 sN) .rdx, .store (hdr8 sK) .rcx, .mov .rdi (.reg .r8)] := rfl
 
 /-- The header after the entry's stores. -/
-def pcEntryMem (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vo vn vk : BitVec 64) : Mem :=
-  ((((((((m.writeW (off B (8 * 0)) v0).writeW (off B (8 * 1)) v1).writeW (off B (8 * 2)) v2).writeW
+def pcEntryMem (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vo vn vk : BitVec 64) : Mem :=
+  (((((((m.writeW (off B (8 * 0)) v0).writeW (off B (8 * 2)) v2).writeW
     (off B (8 * 3)) v3).writeW (off B (8 * 4)) v4).writeW (off B (8 * 5)) v5).writeW (off B (8 * sOut)) vo).writeW
     (off B (8 * sN)) vn).writeW (off B (8 * sK)) vk
 
-theorem pcEntryMem_facts (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vo vn vk : BitVec 64) :
-    let m' := pcEntryMem m B v0 v1 v2 v3 v4 v5 vo vn vk
-    word m' B (8 * 0) = v0 ∧ word m' B (8 * 1) = v1 ∧ word m' B (8 * 2) = v2 ∧ word m' B (8 * 3) = v3 ∧
+theorem pcEntryMem_facts (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vo vn vk : BitVec 64) :
+    let m' := pcEntryMem m B v0 v2 v3 v4 v5 vo vn vk
+    word m' B (8 * 0) = v0 ∧ word m' B (8 * 2) = v2 ∧ word m' B (8 * 3) = v3 ∧
     word m' B (8 * 4) = v4 ∧ word m' B (8 * 5) = v5 ∧ word m' B (8 * sOut) = vo ∧ word m' B (8 * sN) = vn ∧
     word m' B (8 * sK) = vk ∧ Outside B 0 (8 * 22) m m' := by
   intro m'
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold m' pcEntryMem
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold m' pcEntryMem
   all_goals first
     | (repeat (first | refine word_skip ?_ (by decide) (by decide) (by decide) |
         exact word_writeW_self _ _ _ _)); done
@@ -86,22 +86,22 @@ theorem pcEntryMem_facts (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vo vn vk : BitV
 theorem pcEntry_ok {s : State} {B : Addr} (hB : s.gpr .r8 = B)
     (hw : ∀ i < 22, InRegions s.wr (off B (8 * i)) 8) :
     WP isa (.block Precompute.entry) s fun t => t.gpr .rdi = B ∧
-      word t.mem B (8 * 0) = s.gpr .rbx ∧ word t.mem B (8 * 1) = s.gpr .rbp ∧
+      word t.mem B (8 * 0) = s.gpr .rbx ∧
       word t.mem B (8 * 2) = s.gpr .r12 ∧ word t.mem B (8 * 3) = s.gpr .r13 ∧
       word t.mem B (8 * 4) = s.gpr .r14 ∧ word t.mem B (8 * 5) = s.gpr .r15 ∧
       word t.mem B (8 * sOut) = s.gpr .rdi ∧ word t.mem B (8 * sN) = s.gpr .rdx ∧
       word t.mem B (8 * sK) = s.gpr .rcx ∧ Outside B 0 (8 * 22) s.mem t.mem ∧ Keep [.rdi] s t := by
   rw [pcEntry_eq]
   refine WP.mono (WP.keep [.rdi] (Q := fun t => t.gpr .rdi = B ∧
-      t.mem = pcEntryMem s.mem B (s.gpr .rbx) (s.gpr .rbp) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
+      t.mem = pcEntryMem s.mem B (s.gpr .rbx) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
         (s.gpr .r15) (s.gpr .rdi) (s.gpr .rdx) (s.gpr .rcx)) ?_ rfl) fun t ⟨⟨hdi, hm⟩, k⟩ => ?_
-  · xrun [State.ea, hdr8, hB, hdrOff, hw 0 (by decide), hw 1 (by decide), hw 2 (by decide), hw 3 (by decide),
+  · xrun [State.ea, hdr8, hB, hdrOff, hw 0 (by decide), hw 2 (by decide), hw 3 (by decide),
       hw 4 (by decide), hw 5 (by decide), hw sOut (by decide), hw sN (by decide), hw sK (by decide)]
     rfl
   rw [hm]
-  obtain ⟨h0, h1, h2, h3, h4, h5, hO, hN, hK, ho⟩ := pcEntryMem_facts s.mem B (s.gpr .rbx) (s.gpr .rbp)
+  obtain ⟨h0, h2, h3, h4, h5, hO, hN, hK, ho⟩ := pcEntryMem_facts s.mem B (s.gpr .rbx) (s.gpr .rbp)
     (s.gpr .r12) (s.gpr .r13) (s.gpr .r14) (s.gpr .r15) (s.gpr .rdi) (s.gpr .rdx) (s.gpr .rcx)
-  exact ⟨hdi, h0, h1, h2, h3, h4, h5, hO, hN, hK, ho, k⟩
+  exact ⟨hdi, h0, h2, h3, h4, h5, hO, hN, hK, ho, k⟩
 
 /-! ## An invalid modulus -/
 
@@ -166,15 +166,15 @@ theorem pcFail_ok {s : State} {B : Addr} {Z k : Nat} {op : Addr} (hs : Scr s B Z
     rw [k12.2.1, k12.2.2]; exact hl i hi
   have hdi₂ : t₂.gpr .rdi = B := (k12.gpr (by decide)).trans hdi
   rw [exit_eq]
-  refine WP.mono (WP.keep [.rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
       t.gpr .rbx = word s.mem B (8 * 0) ∧
-      t.gpr .rbp = word s.mem B (8 * 1) ∧ t.gpr .r12 = word s.mem B (8 * 2) ∧
+      t.gpr .r12 = word s.mem B (8 * 2) ∧
       t.gpr .r13 = word s.mem B (8 * 3) ∧ t.gpr .r14 = word s.mem B (8 * 4) ∧
       t.gpr .r15 = word s.mem B (8 * 5) ∧ t.mem = t₂.mem) (by
-    xrun [State.ea, hdr, hdi₂, hdrOff, hl₂ 0 (by decide), hl₂ 1 (by decide), hl₂ 2 (by decide),
+    xrun [State.ea, hdr, hdi₂, hdrOff, hl₂ 0 (by decide), hl₂ 2 (by decide),
       hl₂ 3 (by decide), hl₂ 4 (by decide), hl₂ 5 (by decide), hw₂ 0 (by decide), hw₂ 1 (by decide),
       hw₂ 2 (by decide), hw₂ 3 (by decide), hw₂ 4 (by decide), hw₂ 5 (by decide)]) rfl)
-    fun t ⟨⟨h0, h1, h2, h3, h4, h5, hm⟩, k₃⟩ => ⟨?_, ?_, ?_, ?_, (k12.trans k₃).mono (by decide)⟩
+    fun t ⟨⟨h0, h2, h3, h4, h5, hm⟩, k₃⟩ => ⟨?_, ?_, ?_, ?_, (k12.trans k₃).mono (by decide)⟩
   · rw [Spec.Rsa.wordsAt, List.eq_replicate_iff]
     refine ⟨by simp, fun x hx => ?_⟩
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
@@ -252,7 +252,7 @@ theorem pcCode_correct (M : Mont) (r : R2Impl M)
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono (pcEntry_ok rfl fun i hi => c.hs.st (by omega_arith))
-    fun t₁ ⟨hdi, h0, h1, h2, h3, h4, h5, hO, hN, hK, ho₁, k₁⟩ => ?_
+    fun t₁ ⟨hdi, h0, h2, h3, h4, h5, hO, hN, hK, ho₁, k₁⟩ => ?_
   have i₁ : InScr (s.gpr .r8) ((s.gpr .r9).toNat * 8) s.mem t₁.mem := InScr.of_outside ho₁ (by omega_arith)
   have hnb₁ := c.hnb.congrK i₁ k₁
   refine WP.mono (invalid_ok ((k₁.gpr (by decide)).trans rfl) (by rw [k₁.gpr (by decide), ofNat_toNat64]) hk1 hk2

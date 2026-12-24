@@ -29,7 +29,7 @@ def crtPairs : List (Nat × Nat) → List Instr
   | p :: ps => crtPair p.1 p.2 ++ crtPairs ps
 
 theorem crtEntry_eq : Crt.entry = ([.mov .r11 (.mem { base := .rsp, disp := 88 }),
-    .store (hdr11 0) .rbx, .store (hdr11 1) .rbp, .store (hdr11 2) .r12, .store (hdr11 3) .r13,
+    .store (hdr11 0) .rbx, .store (hdr11 2) .r12, .store (hdr11 3) .r13,
     .store (hdr11 4) .r14, .store (hdr11 5) .r15,
     .store (hdr11 sOut) .rdi, .store (hdr11 sN) .rdx, .store (hdr11 sK) .rcx, .store (hdr11 sIn) .r8] : List Instr) ++
     (crtPairs [(0, sP), (1, sPlen), (2, sQ), (3, sQlen), (4, sDp), (6, sDq), (8, sQinv)] ++
@@ -67,31 +67,31 @@ theorem crtPairs_ok {s : State} {B : Addr} : ∀ (ps : List (Nat × Nat)) (t : S
       fun t' ⟨hm', k'⟩ => ⟨by rw [hm', hm]; rfl, (k.trans k').mono (by decide)⟩
 
 /-- The header after the stores from registers. -/
-def crtEntryMemA (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vo vn vk vi : BitVec 64) : Mem :=
-  (((((((((m.writeW (off B (8 * 0)) v0).writeW (off B (8 * 1)) v1).writeW (off B (8 * 2)) v2).writeW
+def crtEntryMemA (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vo vn vk vi : BitVec 64) : Mem :=
+  ((((((((m.writeW (off B (8 * 0)) v0).writeW (off B (8 * 2)) v2).writeW
     (off B (8 * 3)) v3).writeW (off B (8 * 4)) v4).writeW (off B (8 * 5)) v5).writeW (off B (8 * sOut)) vo).writeW
     (off B (8 * sN)) vn).writeW (off B (8 * sK)) vk).writeW (off B (8 * sIn)) vi
 
 /-- The header after the entry's stores. -/
-def crtEntryMem (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vo vn vk vi vp vpl vq vql vdp vdq vqi : BitVec 64) : Mem :=
-  (((((((crtEntryMemA m B v0 v1 v2 v3 v4 v5 vo vn vk vi).writeW (off B (8 * sP)) vp).writeW
+def crtEntryMem (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vo vn vk vi vp vpl vq vql vdp vdq vqi : BitVec 64) : Mem :=
+  (((((((crtEntryMemA m B v0 v2 v3 v4 v5 vo vn vk vi).writeW (off B (8 * sP)) vp).writeW
     (off B (8 * sPlen)) vpl).writeW (off B (8 * sQ)) vq).writeW (off B (8 * sQlen)) vql).writeW
     (off B (8 * sDp)) vdp).writeW (off B (8 * sDq)) vdq).writeW (off B (8 * sQinv)) vqi
 
-theorem crtEntryMemA_outside (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vo vn vk vi : BitVec 64) :
-    Outside B 0 (8 * 32) m (crtEntryMemA m B v0 v1 v2 v3 v4 v5 vo vn vk vi) := by
+theorem crtEntryMemA_outside (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vo vn vk vi : BitVec 64) :
+    Outside B 0 (8 * 32) m (crtEntryMemA m B v0 v2 v3 v4 v5 vo vn vk vi) := by
   unfold crtEntryMemA
   repeat (first | exact Outside.refl _ _ _ _ | refine Outside.store_hdr ?_ (by decide) (by decide) _)
 
-theorem crtEntryMem_facts (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vo vn vk vi vp vpl vq vql vdp vdq vqi : BitVec 64) :
-    let m' := crtEntryMem m B v0 v1 v2 v3 v4 v5 vo vn vk vi vp vpl vq vql vdp vdq vqi
-    word m' B (8 * 0) = v0 ∧ word m' B (8 * 1) = v1 ∧ word m' B (8 * 2) = v2 ∧ word m' B (8 * 3) = v3 ∧
+theorem crtEntryMem_facts (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vo vn vk vi vp vpl vq vql vdp vdq vqi : BitVec 64) :
+    let m' := crtEntryMem m B v0 v2 v3 v4 v5 vo vn vk vi vp vpl vq vql vdp vdq vqi
+    word m' B (8 * 0) = v0 ∧ word m' B (8 * 2) = v2 ∧ word m' B (8 * 3) = v3 ∧
     word m' B (8 * 4) = v4 ∧ word m' B (8 * 5) = v5 ∧ word m' B (8 * sOut) = vo ∧ word m' B (8 * sN) = vn ∧
     word m' B (8 * sK) = vk ∧ word m' B (8 * sIn) = vi ∧ word m' B (8 * sP) = vp ∧ word m' B (8 * sPlen) = vpl ∧
     word m' B (8 * sQ) = vq ∧ word m' B (8 * sQlen) = vql ∧ word m' B (8 * sDp) = vdp ∧
     word m' B (8 * sDq) = vdq ∧ word m' B (8 * sQinv) = vqi ∧ Outside B 0 (8 * 32) m m' := by
   intro m'
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold m' crtEntryMem crtEntryMemA
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold m' crtEntryMem crtEntryMemA
   all_goals first
     | (repeat (first | refine word_skip ?_ (by decide) (by decide) (by decide) |
         exact word_writeW_self _ _ _ _)); done
@@ -104,7 +104,7 @@ theorem crtEntry_ok {s : State} {B : Addr} (hB : stackArg s 10 = B)
     (ha : ∀ j < 11, InRegions (s.rd ++ s.wr) (stackArgAddr s j) 8)
     (hsep : ∀ j < 11, ∀ m', Outside B 0 (8 * 32) s.mem m' → m'.readW (stackArgAddr s j) 64 = stackArg s j) :
     WP isa (.block Crt.entry) s fun t => t.gpr .rdi = B ∧
-      (∀ i < 6, word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
       word t.mem B (8 * sOut) = s.gpr .rdi ∧ word t.mem B (8 * sN) = s.gpr .rdx ∧
       word t.mem B (8 * sK) = s.gpr .rcx ∧ word t.mem B (8 * sIn) = s.gpr .r8 ∧
       word t.mem B (8 * sP) = stackArg s 0 ∧ word t.mem B (8 * sPlen) = stackArg s 1 ∧
@@ -117,7 +117,7 @@ theorem crtEntry_ok {s : State} {B : Addr} (hB : stackArg s 10 = B)
   have ha10 := ha 10 (by decide)
   rw [crtEntry_eq, WP.block_append_iff]
   refine WP.mono (WP.keep [.r11] (Q := fun t => t.gpr .r11 = B ∧
-      t.mem = crtEntryMemA s.mem B (s.gpr .rbx) (s.gpr .rbp) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
+      t.mem = crtEntryMemA s.mem B (s.gpr .rbx) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
         (s.gpr .r15) (s.gpr .rdi) (s.gpr .rdx) (s.gpr .rcx) (s.gpr .r8)) ?_ rfl)
     fun t₁ ⟨⟨h11, hm₁⟩, k₁⟩ => ?_
   · xrun [State.ea, hdr11, e10, ha10, hB', hdrOff, hw 0 (by decide), hw 1 (by decide),
@@ -134,20 +134,20 @@ theorem crtEntry_ok {s : State} {B : Addr} (hB : stackArg s 10 = B)
   have h11₂ : t₂.gpr .r11 = B := (k₂.gpr (by decide)).trans h11
   refine WP.mono (WP.keep [.rdi] (Q := fun t => t.gpr .rdi = B ∧ t.mem = t₂.mem) (by xrun [h11₂]) rfl)
     fun t ⟨⟨hdi, hm⟩, k₃⟩ => ?_
-  have hmem : t.mem = crtEntryMem s.mem B (s.gpr .rbx) (s.gpr .rbp) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
+  have hmem : t.mem = crtEntryMem s.mem B (s.gpr .rbx) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
       (s.gpr .r15) (s.gpr .rdi) (s.gpr .rdx) (s.gpr .rcx) (s.gpr .r8) (stackArg s 0) (stackArg s 1)
       (stackArg s 2) (stackArg s 3) (stackArg s 4) (stackArg s 6) (stackArg s 8) := by
     rw [hm, hm₂, hm₁]; rfl
   rw [hmem]
-  obtain ⟨h0, h1, h2, h3, h4, h5, hO, hN, hK, hI, hP, hPl, hQ, hQl, hDp, hDq, hQi, ho⟩ :=
-    crtEntryMem_facts s.mem B (s.gpr .rbx) (s.gpr .rbp) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
+  obtain ⟨h0, h2, h3, h4, h5, hO, hN, hK, hI, hP, hPl, hQ, hQl, hDp, hDq, hQi, ho⟩ :=
+    crtEntryMem_facts s.mem B (s.gpr .rbx) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
       (s.gpr .r15) (s.gpr .rdi) (s.gpr .rdx) (s.gpr .rcx) (s.gpr .r8) (stackArg s 0) (stackArg s 1)
       (stackArg s 2) (stackArg s 3) (stackArg s 4) (stackArg s 6) (stackArg s 8)
   refine ⟨hdi, fun i hi => ?_, hO, hN, hK, hI, hP, hPl, hQ, hQl, hDp, hDq, hQi, ho,
     ((k₁.trans k₂).trans k₃).mono (by decide)⟩
-  rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi]) with rfl | rfl | rfl | rfl | rfl | rfl
+  intro hne
+  rcases (show i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi, hne]) with rfl | rfl | rfl | rfl | rfl
   · exact h0
-  · exact h1
   · exact h2
   · exact h3
   · exact h4

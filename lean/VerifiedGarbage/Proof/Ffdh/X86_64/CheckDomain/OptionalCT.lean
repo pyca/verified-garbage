@@ -381,16 +381,16 @@ private theorem entry_eq : VG.Impl.Ffdh.X86_64.Domain.CheckDomain.entry =
 theorem cdEntry_ok {s : State} {B : Addr} (hB : s.gpr .rcx = B)
     (hw : ∀ i < 19, InRegions s.wr (off B (8 * i)) 8) :
     WP isa (.block VG.Impl.Ffdh.X86_64.Domain.CheckDomain.entry) s fun t => t.gpr .rdi = B ∧
-      (∀ i < 6, word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
       Slots t.mem B [(sDom, s.gpr .rdi), (sDomLen, s.gpr .rsi), (sK, s.gpr .rdx)] ∧
       Outside B 0 (8 * 19) s.mem t.mem ∧ Keep [.rdi] s t := by
   rw [entry_eq]
   refine WP.mono (WP.keep [.rdi] (Q := fun t => t.gpr .rdi = B ∧ t.mem = entryMem s B)
-    (by xrun [State.ea, ws, hB, hdrOff, hw 0 (by decide), hw 1 (by decide), hw 2 (by decide),
+    (by xrun [State.ea, ws, hB, hdrOff, hw 0 (by decide), hw 2 (by decide),
       hw 3 (by decide), hw 4 (by decide), hw 5 (by decide), hw sDom (by decide), hw sDomLen (by decide),
       hw sK (by decide)]; rfl) rfl)
     fun t ⟨⟨hdi, hm⟩, k⟩ => ?_
-  obtain ⟨h0, h1, h2, h3, h4, h5, hD, hL, hK, ho⟩ := entryMem_facts s B
+  obtain ⟨h0, h2, h3, h4, h5, hD, hL, hK, ho⟩ := entryMem_facts s B
   rw [← hm] at h0 h1 h2 h3 h4 h5 hD hL hK ho
   refine ⟨hdi, ?_, ?_, ho, k⟩
   · intro i hi
@@ -424,7 +424,7 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 theorem entry_base {s : State} (c : CdCtx s) :
     WP isa (.block VG.Impl.Ffdh.X86_64.Domain.CheckDomain.entry) s fun t =>
       Base (cdOf s) t ∧ t.gpr .rdi = (cdOf s).B ∧ InScr (cdOf s).B (cdOf s).Z s.mem t.mem ∧
-      (∀ i < 6, word t.mem (cdOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧ Keep (.rdi :: mmRegs) s t := by
+      (∀ i < 6, i ≠ 1 → word t.mem (cdOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧ Keep (.rdi :: mmRegs) s t := by
   have hZ := c.hZ
   have hk := c.k1
   refine WP.mono (cdEntry_ok rfl (fun i hi => c.scr.st (by omega_using [hZ, hi])))

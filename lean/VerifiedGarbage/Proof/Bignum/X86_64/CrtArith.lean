@@ -269,7 +269,7 @@ generation's word loops), until they move to another register. -/
 
 structure MaInvBp (s₀ : State) (B : Addr) (Z eo eN eA : Nat) (c : Bool) (j : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rbp, .r14] s₀ t
+  keep : Keep [.rax, .r14] s₀ t
   r14 : t.gpr .r14 = BitVec.ofNat 64 j
   out : Outside B eo (8 * j) s₀.mem t.mem
   val : ∃ c' : Bool, t.gpr .rbp = mask c' ∧
@@ -293,7 +293,7 @@ theorem maStepBp_ok {s₀ : State} {B : Addr} {Z w eo eN eA : Nat} {c : Bool}
   obtain t12 : t.gpr .r12 = BitVec.ofNat 64 w := (hI.keep.gpr (by decide)).trans h12
   obtain ⟨c₀, hbp, hval⟩ := hI.val
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t₁ =>
+  refine WP.mono (WP.keep [.rax] (Q := fun t₁ =>
       ∃ c' : Bool, t₁.gpr .rbp = mask c' ∧ ∃ r : BitVec 64, t₁.mem = t.mem.writeW (off B (eo + 8 * j)) r ∧
         r.toNat + 2 ^ 64 * c'.toNat =
           (word t.mem B (eN + 8 * j) &&& mask c).toNat + (word t.mem B (eA + 8 * j)).toNat + c₀.toNat) ?_ rfl)

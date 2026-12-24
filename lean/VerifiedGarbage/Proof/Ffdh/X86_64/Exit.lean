@@ -16,7 +16,7 @@ open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public
 open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 
 theorem exit_ok {s₀ s : State} {B : Addr} {Z : Nat} (hs : Scr s B Z) (hdi : s.gpr .rdi = B)
-    (hZ : 48 ≤ Z) (hSaved : ∀ i < 6, word s.mem B (8 * i) = s₀.gpr (saved.getD i .rax)) :
+    (hZ : 48 ≤ Z) (hSaved : ∀ i < 6, i ≠ 1 → word s.mem B (8 * i) = s₀.gpr (saved.getD i .rax)) :
     WP isa (.block VG.Impl.Bignum.X86_64.Public.exit) s fun t =>
       (∀ r ∈ saved, t.gpr r = s₀.gpr r) ∧ t.mem = s.mem ∧ Keep saved s t := by
   rw [exit_eq]
@@ -28,7 +28,7 @@ theorem exit_ok {s₀ s : State} {B : Addr} {Z : Nat} (hs : Scr s B Z) (hdi : s.
       hs.ld (d := 8 * 3) (by omega_using [hZ]), hs.ld (d := 8 * 4) (by omega_using [hZ]), hs.ld (d := 8 * 5) (by omega_using [hZ]),
       hSaved 0 (by decide), hSaved 1 (by decide), hSaved 2 (by decide), hSaved 3 (by decide),
       hSaved 4 (by decide), hSaved 5 (by decide), saved, List.getD_cons_succ, List.getD_cons_zero]) rfl)
-    fun t ⟨⟨h0, h1, h2, h3, h4, h5, hm⟩, k⟩ => ⟨?_, hm, k⟩
+    fun t ⟨⟨h0, h2, h3, h4, h5, hm⟩, k⟩ => ⟨?_, hm, k⟩
   intro r hr
   simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl

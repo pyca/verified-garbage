@@ -32,7 +32,7 @@ theorem cvMain_ok [InvLaw] {I : CvIn} {s : State} (h : CvPre I s) (hv : Spec.Rsa
         Spec.Rsa.i2osp (if I.ok then I.D % (I.P - 1) else 0) I.pl ∧
       (List.range I.ql).map (fun i => t.mem (I.pDq + BitVec.ofNat 64 i)) =
         Spec.Rsa.i2osp (if I.ok then I.D % (I.Q - 1) else 0) I.ql ∧
-      t.gpr .rax = BitVec.ofNat 64 I.ok.toNat ∧ (∀ i < 6, t.gpr (saved.getD i .rax) = I.sv i) ∧
+      t.gpr .rax = BitVec.ofNat 64 I.ok.toNat ∧ (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = I.sv i) ∧
       (∀ x, I.Z ≤ ofs I.B x → (∀ i < I.pl, x ≠ I.pQi + BitVec.ofNat 64 i) →
         (∀ i < I.pl, x ≠ I.pDp + BitVec.ofNat 64 i) → (∀ i < I.ql, x ≠ I.pDq + BitVec.ofNat 64 i) →
         t.mem x = s.mem x) ∧

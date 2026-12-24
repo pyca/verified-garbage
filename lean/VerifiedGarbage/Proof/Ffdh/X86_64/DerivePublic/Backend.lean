@@ -246,7 +246,7 @@ theorem dvEntry_ok {s : State} {B : Addr} (hB : stackArg s 1 = B)
     (hw : ∀ i < 22, InRegions s.wr (off B (8 * i)) 8)
     (ha : ∀ i < 3, InRegions (s.rd ++ s.wr) (stackArgAddr s i) 8) :
     WP isa (.block VG.Impl.Ffdh.X86_64.Domain.DerivePublic.entry) s fun t => t.gpr .rdi = B ∧
-      (∀ i < 6, word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
       Slots t.mem B [(sDom, s.gpr .rdx), (sDomLen, s.gpr .rcx), (sK, s.gpr .r8),
         (sY, s.gpr .rdi), (sX, s.gpr .r9), (sXl, stackArg s 0)] ∧
       Outside B 0 (8 * 22) s.mem t.mem ∧ Keep [.rax, .r10, .rdi] s t := by
@@ -271,7 +271,7 @@ theorem dvEntry_ok {s : State} {B : Addr} (hB : stackArg s 1 = B)
         hw sX (by decide),
         hw sXl (by decide), ha 1 (by decide), ha 0 (by decide)]; rfl) rfl)
     fun t ⟨⟨hdi, hm⟩, k⟩ => ?_
-  obtain ⟨h0, h1, h2, h3, h4, h5, hD, hL, hK, hY, hX, hXl, ho⟩ := entryMem_facts s B
+  obtain ⟨h0, h2, h3, h4, h5, hD, hL, hK, hY, hX, hXl, ho⟩ := entryMem_facts s B
   rw [← hm] at h0 h1 h2 h3 h4 h5 hD hL hK hY hX hXl ho
   refine ⟨hdi, ?_, ?_, ho, k⟩
   · intro i hi
@@ -390,7 +390,7 @@ theorem entry_pre0 {s : State} (c : DvCtx s) :
     WP isa (.block VG.Impl.Ffdh.X86_64.Domain.DerivePublic.entry) s fun t =>
       Pre0 (dvOf s) (dvX s) t ∧ t.gpr .rdi = (dvOf s).B ∧
       InScr (dvOf s).B (dvOf s).Z s.mem t.mem ∧
-      (∀ i < 6, word t.mem (dvOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem (dvOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧
       Keep (.rdi :: mmRegs) s t := by
   have hZ := c.hZ
   have hk := c.k1
@@ -685,7 +685,7 @@ theorem main_spec {p : KpP} {xb : List Byte} {s u t : State} (hb : Base p xb u)
 theorem body_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {s : State} (hpre : dvPre s) :
     WP isa (VG.Impl.Ffdh.X86_64.Domain.DerivePublic.body M.mm E.code (.seq (.block r2Head) R.code)) s
       fun t => dvPost s t ∧ t.gpr .rdi = (dvOf s).B ∧ DvFrame (dvOf s) s.mem t.mem ∧
-        (∀ i < 6, word t.mem (dvOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧ Keep (.rdi :: mmRegs) s t := by
+        (∀ i < 6, i ≠ 1 → word t.mem (dvOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧ Keep (.rdi :: mmRegs) s t := by
   have c := dvCtx_of hpre
   unfold VG.Impl.Ffdh.X86_64.Domain.DerivePublic.body
   refine WP.seq (WP.mono (entry_pre0 c) fun u ⟨h0, hd, hi, hs, k⟩ => ?_)
@@ -694,7 +694,7 @@ theorem body_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {s : State} (hpre : dv
   have H : DvFrame (dvOf s) s.mem v.mem :=
     ((DvFrame.of_scr hi).trans (DvFrame.of_y hf')).trans (DvFrame.of_scr hi'')
   have K := keep_trans (keep_trans k k') k''
-  have hS : ∀ i < 6, word v.mem (dvOf s).B (8 * i) = s.gpr (saved.getD i .rax) :=
+  have hS : ∀ i < 6, i ≠ 1 → word v.mem (dvOf s).B (8 * i) = s.gpr (saved.getD i .rax) :=
     fun i hi => (hs'' i hi).trans ((hs' i hi).trans (hs i hi))
   have hyv : YOut (dvOf s) v := hy.of_wr k''.2.2
   refine WP.ite (!(dvOf s).mv) (by simp [eval, hz]) (fun hf => ?_) (fun hf => ?_)

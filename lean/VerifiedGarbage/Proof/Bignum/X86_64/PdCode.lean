@@ -71,7 +71,7 @@ def pdContract : Contract isa where
 /-! ## The entry -/
 
 theorem pdEntry_eq : Precomputed.entry = ([.mov .r11 (.mem { base := .rsp, disp := 24 }),
-    .store (hdr11 0) .rbx, .store (hdr11 1) .rbp, .store (hdr11 2) .r12, .store (hdr11 3) .r13,
+    .store (hdr11 0) .rbx, .store (hdr11 2) .r12, .store (hdr11 3) .r13,
     .store (hdr11 4) .r14, .store (hdr11 5) .r15,
     .store (hdr11 sOut) .rdi, .store (hdr11 sN) .rdx, .store (hdr11 sK) .rsi, .store (hdr11 sE) .r8,
     .store (hdr11 sElen) .r9] : List Instr) ++ [.mov .rax (.mem { base := .rsp, disp := 8 }), .store (hdr11 sIn) .rax,
@@ -84,7 +84,7 @@ theorem pdEntry_ok {s : State} {B : Addr} (hB : stackArg s 2 = B)
     (ha0 : InRegions (s.rd ++ s.wr) (stackArgAddr s 0) 8) (ha2 : InRegions (s.rd ++ s.wr) (stackArgAddr s 2) 8)
     (hsep : ∀ m', Outside B 0 (8 * 22) s.mem m' → m'.readW (stackArgAddr s 0) 64 = stackArg s 0) :
     WP isa (.block Precomputed.entry) s fun t => t.gpr .rdi = B ∧
-      word t.mem B (8 * 0) = s.gpr .rbx ∧ word t.mem B (8 * 1) = s.gpr .rbp ∧
+      word t.mem B (8 * 0) = s.gpr .rbx ∧
       word t.mem B (8 * 2) = s.gpr .r12 ∧ word t.mem B (8 * 3) = s.gpr .r13 ∧
       word t.mem B (8 * 4) = s.gpr .r14 ∧ word t.mem B (8 * 5) = s.gpr .r15 ∧
       word t.mem B (8 * sOut) = s.gpr .rdi ∧ word t.mem B (8 * sN) = s.gpr .rdx ∧
@@ -97,13 +97,13 @@ theorem pdEntry_ok {s : State} {B : Addr} (hB : stackArg s 2 = B)
   have hA0 : s.mem.readW (stackArgAddr s 0) 64 = stackArg s 0 := rfl
   rw [pdEntry_eq, WP.block_append_iff]
   refine WP.mono (WP.keep [.r11] (Q := fun t => t.gpr .r11 = B ∧
-      word t.mem B (8 * 0) = s.gpr .rbx ∧ word t.mem B (8 * 1) = s.gpr .rbp ∧
+      word t.mem B (8 * 0) = s.gpr .rbx ∧
       word t.mem B (8 * 2) = s.gpr .r12 ∧ word t.mem B (8 * 3) = s.gpr .r13 ∧
       word t.mem B (8 * 4) = s.gpr .r14 ∧ word t.mem B (8 * 5) = s.gpr .r15 ∧
       word t.mem B (8 * sOut) = s.gpr .rdi ∧ word t.mem B (8 * sN) = s.gpr .rdx ∧
       word t.mem B (8 * sK) = s.gpr .rsi ∧ word t.mem B (8 * sE) = s.gpr .r8 ∧
       word t.mem B (8 * sElen) = s.gpr .r9 ∧ Outside B 0 (8 * 22) s.mem t.mem) ?_ rfl)
-    fun t₁ ⟨⟨h11, h0, h1, h2, h3, h4, h5, hO, hN, hK, hE, hL, ho₁⟩, k₁⟩ => ?_
+    fun t₁ ⟨⟨h11, h0, h2, h3, h4, h5, hO, hN, hK, hE, hL, ho₁⟩, k₁⟩ => ?_
   · xrun [State.ea, hdr11, e2, ha2, hB', hdrOff, hw 0 (by decide), hw 1 (by decide),
       hw 2 (by decide), hw 3 (by decide), hw 4 (by decide), hw 5 (by decide), hw sOut (by decide),
       hw sN (by decide), hw sK (by decide), hw sE (by decide), hw sElen (by decide)]

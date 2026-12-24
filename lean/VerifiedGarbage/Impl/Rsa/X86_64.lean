@@ -48,7 +48,7 @@ variable (mul : Nat → Nat → Nat → Prog isa)
 /-- Save the callee-saved registers and the arguments in the header at
 `scratch` (`r8`), with its base in `rdi`. -/
 def entry : List Instr :=
-  (saved.zipIdx.map fun (r, i) => .store { base := .r8, disp := 8 * i } r) ++
+  (savedAt.map fun (r, i) => .store { base := .r8, disp := 8 * i } r) ++
   ([.store { base := .r8, disp := 8 * sOut } .rdi, .store { base := .r8, disp := 8 * sN } .rdx,
     .store { base := .r8, disp := 8 * sK } .rcx, .mov .rdi (.reg .r8)] : List Instr)
 
@@ -101,7 +101,7 @@ export VG.Impl.Bignum.Public (sStarted)
 the working space's base in `rdi`. -/
 def entry : List Instr :=
   ([.mov .r11 (.mem { base := .rsp, disp := 24 })] : List Instr) ++
-  (saved.zipIdx.map fun (r, i) => .store { base := .r11, disp := 8 * i } r) ++
+  (savedAt.map fun (r, i) => .store { base := .r11, disp := 8 * i } r) ++
   ([.store { base := .r11, disp := 8 * sOut } .rdi, .store { base := .r11, disp := 8 * sN } .rdx,
     .store { base := .r11, disp := 8 * sK } .rsi, .store { base := .r11, disp := 8 * sE } .r8,
     .store { base := .r11, disp := 8 * sElen } .r9, .mov .rax (.mem { base := .rsp, disp := 8 }),

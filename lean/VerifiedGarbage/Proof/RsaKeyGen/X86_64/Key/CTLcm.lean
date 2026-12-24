@@ -56,7 +56,7 @@ open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X
 open VG.Impl.RsaKeyGen.X86_64.Candidate (kE kElen)
 
 theorem keyEntry_eq : entry = ([.mov .r11 (.mem { base := .rsp, disp := 88 }),
-    .store (hdr11 0) .rbx, .store (hdr11 1) .rbp, .store (hdr11 2) .r12, .store (hdr11 3) .r13,
+    .store (hdr11 0) .rbx, .store (hdr11 2) .r12, .store (hdr11 3) .r13,
     .store (hdr11 4) .r14, .store (hdr11 5) .r15,
     .store (hdr11 kNo) .rdi, .store (hdr11 kNl) .rsi, .store (hdr11 kDo) .rdx, .store (hdr11 kPp) .r8,
     .store (hdr11 kPl) .r9] : List Instr) ++
@@ -64,27 +64,27 @@ theorem keyEntry_eq : entry = ([.mov .r11 (.mem { base := .rsp, disp := 88 }),
       ([.mov .rdi (.reg .r11)] : List Instr)) := rfl
 
 /-- The header after the stores from registers. -/
-def keyEntryMemA (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vno vnl vdo vpp vpl : BitVec 64) : Mem :=
-  ((((((((((m.writeW (off B (8 * 0)) v0).writeW (off B (8 * 1)) v1).writeW (off B (8 * 2)) v2).writeW
+def keyEntryMemA (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vno vnl vdo vpp vpl : BitVec 64) : Mem :=
+  (((((((((m.writeW (off B (8 * 0)) v0).writeW (off B (8 * 2)) v2).writeW
     (off B (8 * 3)) v3).writeW (off B (8 * 4)) v4).writeW (off B (8 * 5)) v5).writeW (off B (8 * kNo)) vno).writeW
     (off B (8 * kNl)) vnl).writeW (off B (8 * kDo)) vdo).writeW (off B (8 * kPp)) vpp).writeW (off B (8 * kPl)) vpl
 
 /-- The header after the entry's stores. -/
-def keyEntryMem (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vno vnl vdo vpp vpl vqp vdp vdq vqi ve vel : BitVec 64) :
+def keyEntryMem (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vno vnl vdo vpp vpl vqp vdp vdq vqi ve vel : BitVec 64) :
     Mem :=
-  ((((((keyEntryMemA m B v0 v1 v2 v3 v4 v5 vno vnl vdo vpp vpl).writeW (off B (8 * kQp)) vqp).writeW
+  ((((((keyEntryMemA m B v0 v2 v3 v4 v5 vno vnl vdo vpp vpl).writeW (off B (8 * kQp)) vqp).writeW
     (off B (8 * kDp)) vdp).writeW (off B (8 * kDq)) vdq).writeW (off B (8 * kQi)) vqi).writeW
     (off B (8 * kE)) ve).writeW (off B (8 * kElen)) vel
 
-theorem keyEntryMemA_outside (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vno vnl vdo vpp vpl : BitVec 64) :
-    Outside B 0 (8 * 32) m (keyEntryMemA m B v0 v1 v2 v3 v4 v5 vno vnl vdo vpp vpl) := by
+theorem keyEntryMemA_outside (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vno vnl vdo vpp vpl : BitVec 64) :
+    Outside B 0 (8 * 32) m (keyEntryMemA m B v0 v2 v3 v4 v5 vno vnl vdo vpp vpl) := by
   unfold keyEntryMemA
   repeat (first | exact Outside.refl _ _ _ _ | refine Outside.store_hdr ?_ (by decide) (by decide) _)
 
 theorem keyEntryMem_facts (m : Mem) (B : Addr)
-    (v0 v1 v2 v3 v4 v5 vno vnl vdo vpp vpl vqp vdp vdq vqi ve vel : BitVec 64) :
-    let m' := keyEntryMem m B v0 v1 v2 v3 v4 v5 vno vnl vdo vpp vpl vqp vdp vdq vqi ve vel
-    word m' B (8 * 0) = v0 ∧ word m' B (8 * 1) = v1 ∧ word m' B (8 * 2) = v2 ∧ word m' B (8 * 3) = v3 ∧
+    (v0 v2 v3 v4 v5 vno vnl vdo vpp vpl vqp vdp vdq vqi ve vel : BitVec 64) :
+    let m' := keyEntryMem m B v0 v2 v3 v4 v5 vno vnl vdo vpp vpl vqp vdp vdq vqi ve vel
+    word m' B (8 * 0) = v0 ∧ word m' B (8 * 2) = v2 ∧ word m' B (8 * 3) = v3 ∧
     word m' B (8 * 4) = v4 ∧ word m' B (8 * 5) = v5 ∧ word m' B (8 * kNo) = vno ∧ word m' B (8 * kNl) = vnl ∧
     word m' B (8 * kDo) = vdo ∧ word m' B (8 * kPp) = vpp ∧ word m' B (8 * kPl) = vpl ∧
     word m' B (8 * kQp) = vqp ∧ word m' B (8 * kDp) = vdp ∧ word m' B (8 * kDq) = vdq ∧
@@ -101,7 +101,7 @@ theorem keyEntryMem_facts (m : Mem) (B : Addr)
 /-- What `entry` leaves. -/
 structure KeyEntryPost (s t : State) (B : Addr) : Prop where
   rdi : t.gpr .rdi = B
-  saved : ∀ i < 6, word t.mem B (8 * i) = s.gpr (saved.getD i .rax)
+  saved : ∀ i < 6, i ≠ 1 → word t.mem B (8 * i) = s.gpr (saved.getD i .rax)
   no : word t.mem B (8 * kNo) = s.gpr .rdi
   nl : word t.mem B (8 * kNl) = s.gpr .rsi
   dd : word t.mem B (8 * kDo) = s.gpr .rdx
@@ -128,7 +128,7 @@ theorem keyEntry_ok {s : State} {B : Addr} (hB : stackArg s 10 = B)
   have ha10 := ha 10 (by decide)
   rw [keyEntry_eq, WP.block_append_iff]
   refine WP.mono (WP.keep [.r11] (Q := fun t => t.gpr .r11 = B ∧
-      t.mem = keyEntryMemA s.mem B (s.gpr .rbx) (s.gpr .rbp) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
+      t.mem = keyEntryMemA s.mem B (s.gpr .rbx) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
         (s.gpr .r15) (s.gpr .rdi) (s.gpr .rsi) (s.gpr .rdx) (s.gpr .r8) (s.gpr .r9)) ?_ rfl)
     fun t₁ ⟨⟨h11, hm₁⟩, k₁⟩ => ?_
   · xrun [State.ea, hdr11, e10, ha10, hB', hdrOff, hw 0 (by decide), hw 1 (by decide),
@@ -145,12 +145,12 @@ theorem keyEntry_ok {s : State} {B : Addr} (hB : stackArg s 10 = B)
   have h11₂ : t₂.gpr .r11 = B := (k₂.gpr (by decide)).trans h11
   refine WP.mono (WP.keep [.rdi] (Q := fun t => t.gpr .rdi = B ∧ t.mem = t₂.mem) (by xrun [h11₂]) rfl)
     fun t ⟨⟨hdi, hm⟩, k₃⟩ => ?_
-  have hmem : t.mem = keyEntryMem s.mem B (s.gpr .rbx) (s.gpr .rbp) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
+  have hmem : t.mem = keyEntryMem s.mem B (s.gpr .rbx) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
       (s.gpr .r15) (s.gpr .rdi) (s.gpr .rsi) (s.gpr .rdx) (s.gpr .r8) (s.gpr .r9) (stackArg s 0) (stackArg s 2)
       (stackArg s 4) (stackArg s 6) (stackArg s 8) (stackArg s 9) := by
     rw [hm, hm₂, hm₁]; rfl
-  obtain ⟨h0, h1, h2, h3, h4, h5, hNo, hNl, hDo, hPp, hPl, hQp, hDp, hDq, hQi, hE, hEl, ho⟩ :=
-    keyEntryMem_facts s.mem B (s.gpr .rbx) (s.gpr .rbp) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
+  obtain ⟨h0, h2, h3, h4, h5, hNo, hNl, hDo, hPp, hPl, hQp, hDp, hDq, hQi, hE, hEl, ho⟩ :=
+    keyEntryMem_facts s.mem B (s.gpr .rbx) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
       (s.gpr .r15) (s.gpr .rdi) (s.gpr .rsi) (s.gpr .rdx) (s.gpr .r8) (s.gpr .r9) (stackArg s 0) (stackArg s 2)
       (stackArg s 4) (stackArg s 6) (stackArg s 8) (stackArg s 9)
   rw [← hmem] at h0 h1 h2 h3 h4 h5 hNo hNl hDo hPp hPl hQp hDp hDq hQi hE hEl ho
@@ -294,7 +294,7 @@ theorem keyStart_k {s : State} (c : KCtx s) :
 
 /-- The postcondition, from the results against `keyOp`. -/
 theorem keyPost_of {s t₃ t : State} (c : KCtx s) (hi : InScr (arg s 10) ((arg s 11).toNat * 8) s.mem t₃.mem)
-    (R : OutsRes (keyIn s) t.mem (t.gpr .rax)) (hsv : ∀ i < 6, t.gpr (saved.getD i .rax) = (keyIn s).sv i)
+    (R : OutsRes (keyIn s) t.mem (t.gpr .rax)) (hsv : ∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = (keyIn s).sv i)
     (hf : ∀ y, (keyIn s).Z ≤ ofs (keyIn s).B y →
       (∀ o ∈ outsL (keyIn s), ∀ i < o.2, y ≠ o.1 + BitVec.ofNat 64 i) → t.mem y = t₃.mem y)
     (hsp : t.gpr .rsp = (keyIn s).sp) :
@@ -476,7 +476,7 @@ theorem stab_and {F G : KIn → State → Prop} {cs : List Rc} {rs : List Reg} (
   fun I s t hZ ⟨a, b⟩ hf k => ⟨hF I s t hZ a hf k, hG I s t hZ b hf k⟩
 
 /-- The registers a piece may change: all but `rdi` and `rsp`. -/
-abbrev allR : List Reg := [.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
+abbrev allR : List Reg := [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
 
 theorem Stab.sub {F : KIn → State → Prop} {cs : List Rc} {rs : List Reg} (h : Stab F cs allR)
     (hr : ∀ r ∈ rs, r ∈ allR := by decide) : Stab F cs rs :=

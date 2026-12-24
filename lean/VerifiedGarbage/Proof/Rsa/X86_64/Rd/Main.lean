@@ -629,7 +629,7 @@ theorem rdMain_ok [InvLaw] {I : RpIn} {s : State} (h : RpPre I s) (hel8 : I.el �
       Spec.Rsa.recoverDet I.N I.E I.D = res ∧
       (List.range I.k).map (fun i => t.mem (I.pP + BitVec.ofNat 64 i)) = Spec.Rsa.i2osp (fstOr res) I.k ∧
       (List.range I.k).map (fun i => t.mem (I.pQ + BitVec.ofNat 64 i)) = Spec.Rsa.i2osp (sndOr res) I.k ∧
-      t.gpr .rax = BitVec.ofNat 64 res.isSome.toNat ∧ (∀ i < 6, t.gpr (saved.getD i .rax) = I.sv i) ∧
+      t.gpr .rax = BitVec.ofNat 64 res.isSome.toNat ∧ (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = I.sv i) ∧
       (∀ x, I.Z ≤ ofs I.B x → (∀ i < I.k, x ≠ I.pP + BitVec.ofNat 64 i) →
         (∀ i < I.k, x ≠ I.pQ + BitVec.ofNat 64 i) → t.mem x = s.mem x) ∧
       t.gpr .rsp = s.gpr .rsp := by

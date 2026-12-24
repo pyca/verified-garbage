@@ -404,7 +404,7 @@ theorem cross_ok {s : State} {B : Addr} {Z A eb w : Nat} (hs : Scr s B Z)
       wv t.mem B A (2 * w + 2) = crossValue s.mem B eb w ∧
       Outside B A (8 * (2 * w + 2)) s.mem t.mem ∧
       (∀ k, 2 * w ≤ k → k < 2 * w + 2 → word t.mem B (A + 8 * k) = 0) ∧
-      Keep [.rax, .rcx, .r14, .r10, .r8, .rsi, .rdx, .r11, .r12, .r13, .r15, .rbx, .rbp] s t := by
+      Keep [.rax, .rcx, .r14, .r10, .r8, .rsi, .rdx, .r11, .r12, .r13, .r15, .rbx] s t := by
   unfold AdxSquare.cross
   refine WP.seq (WP.mono (WP.keep [.rbp] (Q := fun t => t.gpr .rbp = BitVec.ofNat 64 w ∧ t.mem = s.mem)
     (by xrun [hbx]) rfl) fun s₁ ⟨⟨hbp, hm⟩, k₁⟩ => ?_)

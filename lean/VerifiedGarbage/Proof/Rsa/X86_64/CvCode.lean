@@ -89,7 +89,7 @@ def cvContract : Contract isa where
 /-! ## The entry -/
 
 theorem cvEntry_eq : entry = ([.mov .r11 (.mem { base := .rsp, disp := 72 }),
-    .store (hdr11 0) .rbx, .store (hdr11 1) .rbp, .store (hdr11 2) .r12, .store (hdr11 3) .r13,
+    .store (hdr11 0) .rbx, .store (hdr11 2) .r12, .store (hdr11 3) .r13,
     .store (hdr11 4) .r14, .store (hdr11 5) .r15,
     .store (hdr11 sDp) .rdi, .store (hdr11 sPl) .rsi, .store (hdr11 sDq) .rdx, .store (hdr11 sQl) .rcx,
     .store (hdr11 sQi) .r8] : List Instr) ++
@@ -97,32 +97,32 @@ theorem cvEntry_eq : entry = ([.mov .r11 (.mem { base := .rsp, disp := 72 }),
       (7, sDl)] ++ ([.mov .rdi (.reg .r11)] : List Instr)) := rfl
 
 /-- The header after the stores from registers. -/
-def cvEntryMemA (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vdp vpl vdq vql vqi : BitVec 64) : Mem :=
-  ((((((((((m.writeW (off B (8 * 0)) v0).writeW (off B (8 * 1)) v1).writeW (off B (8 * 2)) v2).writeW
+def cvEntryMemA (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vdp vpl vdq vql vqi : BitVec 64) : Mem :=
+  (((((((((m.writeW (off B (8 * 0)) v0).writeW (off B (8 * 2)) v2).writeW
     (off B (8 * 3)) v3).writeW (off B (8 * 4)) v4).writeW (off B (8 * 5)) v5).writeW (off B (8 * sDp)) vdp).writeW
     (off B (8 * sPl)) vpl).writeW (off B (8 * sDq)) vdq).writeW (off B (8 * sQl)) vql).writeW (off B (8 * sQi)) vqi
 
 /-- The header after the entry's stores. -/
-def cvEntryMem (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vdp vpl vdq vql vqi vn vk vp vq vd vdl : BitVec 64) : Mem :=
-  ((((((cvEntryMemA m B v0 v1 v2 v3 v4 v5 vdp vpl vdq vql vqi).writeW (off B (8 * Impl.Bignum.X86_64.Public.sN))
+def cvEntryMem (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vdp vpl vdq vql vqi vn vk vp vq vd vdl : BitVec 64) : Mem :=
+  ((((((cvEntryMemA m B v0 v2 v3 v4 v5 vdp vpl vdq vql vqi).writeW (off B (8 * Impl.Bignum.X86_64.Public.sN))
     vn).writeW (off B (8 * Impl.Bignum.X86_64.Public.sK)) vk).writeW (off B (8 * sP)) vp).writeW
     (off B (8 * sQ)) vq).writeW (off B (8 * sD)) vd).writeW (off B (8 * sDl)) vdl
 
-theorem cvEntryMemA_outside (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vdp vpl vdq vql vqi : BitVec 64) :
-    Outside B 0 (8 * 32) m (cvEntryMemA m B v0 v1 v2 v3 v4 v5 vdp vpl vdq vql vqi) := by
+theorem cvEntryMemA_outside (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vdp vpl vdq vql vqi : BitVec 64) :
+    Outside B 0 (8 * 32) m (cvEntryMemA m B v0 v2 v3 v4 v5 vdp vpl vdq vql vqi) := by
   unfold cvEntryMemA
   repeat (first | exact Outside.refl _ _ _ _ | refine Outside.store_hdr ?_ (by decide) (by decide) _)
 
-theorem cvEntryMem_facts (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vdp vpl vdq vql vqi vn vk vp vq vd vdl : BitVec 64) :
-    let m' := cvEntryMem m B v0 v1 v2 v3 v4 v5 vdp vpl vdq vql vqi vn vk vp vq vd vdl
-    word m' B (8 * 0) = v0 ∧ word m' B (8 * 1) = v1 ∧ word m' B (8 * 2) = v2 ∧ word m' B (8 * 3) = v3 ∧
+theorem cvEntryMem_facts (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vdp vpl vdq vql vqi vn vk vp vq vd vdl : BitVec 64) :
+    let m' := cvEntryMem m B v0 v2 v3 v4 v5 vdp vpl vdq vql vqi vn vk vp vq vd vdl
+    word m' B (8 * 0) = v0 ∧ word m' B (8 * 2) = v2 ∧ word m' B (8 * 3) = v3 ∧
     word m' B (8 * 4) = v4 ∧ word m' B (8 * 5) = v5 ∧ word m' B (8 * sDp) = vdp ∧ word m' B (8 * sPl) = vpl ∧
     word m' B (8 * sDq) = vdq ∧ word m' B (8 * sQl) = vql ∧ word m' B (8 * sQi) = vqi ∧
     word m' B (8 * Impl.Bignum.X86_64.Public.sN) = vn ∧ word m' B (8 * Impl.Bignum.X86_64.Public.sK) = vk ∧
     word m' B (8 * sP) = vp ∧ word m' B (8 * sQ) = vq ∧ word m' B (8 * sD) = vd ∧ word m' B (8 * sDl) = vdl ∧
     Outside B 0 (8 * 32) m m' := by
   intro m'
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold m' cvEntryMem cvEntryMemA
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold m' cvEntryMem cvEntryMemA
   all_goals first
     | (repeat (first | refine word_skip ?_ (by decide) (by decide) (by decide) |
         exact word_writeW_self _ _ _ _)); done
@@ -135,7 +135,7 @@ theorem cvEntry_ok {s : State} {B : Addr} (hB : stackArg s 8 = B)
     (ha : ∀ j < 9, InRegions (s.rd ++ s.wr) (stackArgAddr s j) 8)
     (hsep : ∀ j < 9, ∀ m', Outside B 0 (8 * 32) s.mem m' → m'.readW (stackArgAddr s j) 64 = stackArg s j) :
     WP isa (.block entry) s fun t => t.gpr .rdi = B ∧
-      (∀ i < 6, word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
       word t.mem B (8 * sDp) = s.gpr .rdi ∧ word t.mem B (8 * sPl) = s.gpr .rsi ∧
       word t.mem B (8 * sDq) = s.gpr .rdx ∧ word t.mem B (8 * sQl) = s.gpr .rcx ∧
       word t.mem B (8 * sQi) = s.gpr .r8 ∧
@@ -149,7 +149,7 @@ theorem cvEntry_ok {s : State} {B : Addr} (hB : stackArg s 8 = B)
   have ha8 := ha 8 (by decide)
   rw [cvEntry_eq, WP.block_append_iff]
   refine WP.mono (WP.keep [.r11] (Q := fun t => t.gpr .r11 = B ∧
-      t.mem = cvEntryMemA s.mem B (s.gpr .rbx) (s.gpr .rbp) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
+      t.mem = cvEntryMemA s.mem B (s.gpr .rbx) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
         (s.gpr .r15) (s.gpr .rdi) (s.gpr .rsi) (s.gpr .rdx) (s.gpr .rcx) (s.gpr .r8)) ?_ rfl)
     fun t₁ ⟨⟨h11, hm₁⟩, k₁⟩ => ?_
   · xrun [State.ea, hdr11, e8, ha8, hB', hdrOff, hw 0 (by decide), hw 1 (by decide),
@@ -166,13 +166,13 @@ theorem cvEntry_ok {s : State} {B : Addr} (hB : stackArg s 8 = B)
   have h11₂ : t₂.gpr .r11 = B := (k₂.gpr (by decide)).trans h11
   refine WP.mono (WP.keep [.rdi] (Q := fun t => t.gpr .rdi = B ∧ t.mem = t₂.mem) (by xrun [h11₂]) rfl)
     fun t ⟨⟨hdi, hm⟩, k₃⟩ => ?_
-  have hmem : t.mem = cvEntryMem s.mem B (s.gpr .rbx) (s.gpr .rbp) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
+  have hmem : t.mem = cvEntryMem s.mem B (s.gpr .rbx) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
       (s.gpr .r15) (s.gpr .rdi) (s.gpr .rsi) (s.gpr .rdx) (s.gpr .rcx) (s.gpr .r8) (stackArg s 0) (stackArg s 1)
       (stackArg s 2) (stackArg s 4) (stackArg s 6) (stackArg s 7) := by
     rw [hm, hm₂, hm₁]; rfl
   rw [hmem]
-  obtain ⟨h0, h1, h2, h3, h4, h5, hDp, hPl, hDq, hQl, hQi, hN, hK, hP, hQ, hD, hDl, ho⟩ :=
-    cvEntryMem_facts s.mem B (s.gpr .rbx) (s.gpr .rbp) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
+  obtain ⟨h0, h2, h3, h4, h5, hDp, hPl, hDq, hQl, hQi, hN, hK, hP, hQ, hD, hDl, ho⟩ :=
+    cvEntryMem_facts s.mem B (s.gpr .rbx) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
       (s.gpr .r15) (s.gpr .rdi) (s.gpr .rsi) (s.gpr .rdx) (s.gpr .rcx) (s.gpr .r8) (stackArg s 0) (stackArg s 1)
       (stackArg s 2) (stackArg s 4) (stackArg s 6) (stackArg s 7)
   refine ⟨hdi, fun i hi => ?_, hDp, hPl, hDq, hQl, hQi, hN, hK, hP, hQ, hD, hDl, ho,
@@ -383,7 +383,7 @@ theorem cvPre_of {s t₁ t : State} (c : CvCtx s) (h : CvHeadPost s t₁) (hm : 
 
 /-- The saved registers and the return address, from what `fail` or `main`
 leaves. -/
-theorem cvGpr_of {s t₂ t : State} (c : CvCtx s) (hsv : ∀ i < 6, t.gpr (saved.getD i .rax) = (cvIn s).sv i)
+theorem cvGpr_of {s t₂ t : State} (c : CvCtx s) (hsv : ∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = (cvIn s).sv i)
     (hsp : t.gpr .rsp = t₂.gpr .rsp) (hsp₂ : t₂.gpr .rsp = s.gpr .rsp)
     (hfr : ∀ x, (stackArg s 9).toNat * 8 ≤ ofs (stackArg s 8) x →
       (∀ i < (stackArg s 3).toNat, x ≠ s.gpr .r8 + BitVec.ofNat 64 i) →

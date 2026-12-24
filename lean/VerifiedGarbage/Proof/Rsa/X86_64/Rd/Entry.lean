@@ -46,7 +46,7 @@ theorem rpFail_ok {s : State} {B : Addr} {Z : Nat} (hs : Scr s B Z) (hdi : s.gpr
     (oP : OutOk s B Z pP k) (oQ : OutOk s B Z pQ k) (a : Apart pP k pQ k) :
     WP isa fail s fun t =>
       (∀ i < k, t.mem (pP + BitVec.ofNat 64 i) = 0) ∧ (∀ i < k, t.mem (pQ + BitVec.ofNat 64 i) = 0) ∧
-      t.gpr .rax = 0 ∧ (∀ i < 6, t.gpr (saved.getD i .rax) = sv i) ∧
+      t.gpr .rax = 0 ∧ (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = sv i) ∧
       (∀ x, (∀ i < k, x ≠ pP + BitVec.ofNat 64 i) → (∀ i < k, x ≠ pQ + BitVec.ofNat 64 i) → t.mem x = s.mem x) ∧
       t.gpr .rsp = s.gpr .rsp := by
   have hn := hs.nowrap
@@ -71,16 +71,16 @@ theorem rpFail_ok {s : State} {B : Addr} {Z : Nat} (hs : Scr s B Z) (hdi : s.gpr
   have hw : ∀ i < 32, word s₂.mem B (8 * i) = word s.mem B (8 * i) := fun i hi => by
     rw [w₂ i hi, w₁ i hi]
   rw [exit_eq]
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
       t.gpr .rax = 0 ∧ t.gpr .rbx = word s.mem B (8 * 0) ∧
-      t.gpr .rbp = word s.mem B (8 * 1) ∧ t.gpr .r12 = word s.mem B (8 * 2) ∧
+      t.gpr .r12 = word s.mem B (8 * 2) ∧
       t.gpr .r13 = word s.mem B (8 * 3) ∧ t.gpr .r14 = word s.mem B (8 * 4) ∧
       t.gpr .r15 = word s.mem B (8 * 5) ∧ t.mem = s₂.mem) (by
     simp only [List.cons_append, List.nil_append]
-    xrun [State.ea, hdr, hdi₂, hdrOff, hl₂ 0 (by decide), hl₂ 1 (by decide), hl₂ 2 (by decide),
+    xrun [State.ea, hdr, hdi₂, hdrOff, hl₂ 0 (by decide), hl₂ 2 (by decide),
       hl₂ 3 (by decide), hl₂ 4 (by decide), hl₂ 5 (by decide), hw 0 (by decide), hw 1 (by decide),
       hw 2 (by decide), hw 3 (by decide), hw 4 (by decide), hw 5 (by decide)]) rfl)
-    fun t ⟨⟨hax, h0, h1, h2, h3, h4, h5, hm⟩, k₃⟩ => ?_
+    fun t ⟨⟨hax, h0, h2, h3, h4, h5, hm⟩, k₃⟩ => ?_
   have kk := (k₁.trans k₂).trans k₃
   rw [hm]
   refine ⟨fun i hi => ?_, z₂, hax, fun i hi => ?_, fun x n1 n2 => by rw [x₂ x n2, x₁ x n1],
@@ -176,7 +176,7 @@ def rpPre : State → Prop := fun s =>
 /-! ## The entry -/
 
 theorem rpEntry_eq : entry = ([.mov .r11 (.mem { base := .rsp, disp := 40 }),
-    .store (hdr11 0) .rbx, .store (hdr11 1) .rbp, .store (hdr11 2) .r12, .store (hdr11 3) .r13,
+    .store (hdr11 0) .rbx, .store (hdr11 2) .r12, .store (hdr11 3) .r13,
     .store (hdr11 4) .r14, .store (hdr11 5) .r15,
     .store (hdr11 sP) .rdi, .store (hdr11 sQ) .rdx, .store (hdr11 Impl.Bignum.X86_64.Public.sN) .r8,
     .store (hdr11 Impl.Bignum.X86_64.Public.sK) .r9] : List Instr) ++
@@ -184,32 +184,32 @@ theorem rpEntry_eq : entry = ([.mov .r11 (.mem { base := .rsp, disp := 40 }),
       ([.mov .rdi (.reg .r11)] : List Instr)) := rfl
 
 /-- The header after the stores from registers. -/
-def rpEntryMemA (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vp vq vn vk : BitVec 64) : Mem :=
-  (((((((((m.writeW (off B (8 * 0)) v0).writeW (off B (8 * 1)) v1).writeW (off B (8 * 2)) v2).writeW
+def rpEntryMemA (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vp vq vn vk : BitVec 64) : Mem :=
+  ((((((((m.writeW (off B (8 * 0)) v0).writeW (off B (8 * 2)) v2).writeW
     (off B (8 * 3)) v3).writeW (off B (8 * 4)) v4).writeW (off B (8 * 5)) v5).writeW (off B (8 * sP)) vp).writeW
     (off B (8 * sQ)) vq).writeW (off B (8 * Impl.Bignum.X86_64.Public.sN)) vn).writeW
     (off B (8 * Impl.Bignum.X86_64.Public.sK)) vk
 
 /-- The header after the entry's stores. -/
-def rpEntryMem (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vp vq vn vk ve vel vd vdl : BitVec 64) : Mem :=
-  ((((rpEntryMemA m B v0 v1 v2 v3 v4 v5 vp vq vn vk).writeW (off B (8 * Impl.Bignum.X86_64.Public.sE)) ve).writeW
+def rpEntryMem (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vp vq vn vk ve vel vd vdl : BitVec 64) : Mem :=
+  ((((rpEntryMemA m B v0 v2 v3 v4 v5 vp vq vn vk).writeW (off B (8 * Impl.Bignum.X86_64.Public.sE)) ve).writeW
     (off B (8 * Impl.Bignum.X86_64.Public.sElen)) vel).writeW (off B (8 * sD)) vd).writeW (off B (8 * sDl)) vdl
 
-theorem rpEntryMemA_outside (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vp vq vn vk : BitVec 64) :
-    Outside B 0 (8 * 32) m (rpEntryMemA m B v0 v1 v2 v3 v4 v5 vp vq vn vk) := by
+theorem rpEntryMemA_outside (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vp vq vn vk : BitVec 64) :
+    Outside B 0 (8 * 32) m (rpEntryMemA m B v0 v2 v3 v4 v5 vp vq vn vk) := by
   unfold rpEntryMemA
   repeat (first | exact Outside.refl _ _ _ _ | refine Outside.store_hdr ?_ (by decide) (by decide) _)
 
-theorem rpEntryMem_facts (m : Mem) (B : Addr) (v0 v1 v2 v3 v4 v5 vp vq vn vk ve vel vd vdl : BitVec 64) :
-    let m' := rpEntryMem m B v0 v1 v2 v3 v4 v5 vp vq vn vk ve vel vd vdl
-    word m' B (8 * 0) = v0 ∧ word m' B (8 * 1) = v1 ∧ word m' B (8 * 2) = v2 ∧ word m' B (8 * 3) = v3 ∧
+theorem rpEntryMem_facts (m : Mem) (B : Addr) (v0 v2 v3 v4 v5 vp vq vn vk ve vel vd vdl : BitVec 64) :
+    let m' := rpEntryMem m B v0 v2 v3 v4 v5 vp vq vn vk ve vel vd vdl
+    word m' B (8 * 0) = v0 ∧ word m' B (8 * 2) = v2 ∧ word m' B (8 * 3) = v3 ∧
     word m' B (8 * 4) = v4 ∧ word m' B (8 * 5) = v5 ∧ word m' B (8 * sP) = vp ∧ word m' B (8 * sQ) = vq ∧
     word m' B (8 * Impl.Bignum.X86_64.Public.sN) = vn ∧ word m' B (8 * Impl.Bignum.X86_64.Public.sK) = vk ∧
     word m' B (8 * Impl.Bignum.X86_64.Public.sE) = ve ∧ word m' B (8 * Impl.Bignum.X86_64.Public.sElen) = vel ∧
     word m' B (8 * sD) = vd ∧ word m' B (8 * sDl) = vdl ∧
     Outside B 0 (8 * 32) m m' := by
   intro m'
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold m' rpEntryMem rpEntryMemA
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold m' rpEntryMem rpEntryMemA
   all_goals first
     | (repeat (first | refine word_skip ?_ (by decide) (by decide) (by decide) |
         exact word_writeW_self _ _ _ _)); done
@@ -222,7 +222,7 @@ theorem rpEntry_ok {s : State} {B : Addr} (hB : stackArg s 4 = B)
     (ha : ∀ j < 5, InRegions (s.rd ++ s.wr) (stackArgAddr s j) 8)
     (hsep : ∀ j < 5, ∀ m', Outside B 0 (8 * 32) s.mem m' → m'.readW (stackArgAddr s j) 64 = stackArg s j) :
     WP isa (.block entry) s fun t => t.gpr .rdi = B ∧
-      (∀ i < 6, word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
+      (∀ i < 6, i ≠ 1 → word t.mem B (8 * i) = s.gpr (saved.getD i .rax)) ∧
       word t.mem B (8 * sP) = s.gpr .rdi ∧ word t.mem B (8 * sQ) = s.gpr .rdx ∧
       word t.mem B (8 * Impl.Bignum.X86_64.Public.sN) = s.gpr .r8 ∧
       word t.mem B (8 * Impl.Bignum.X86_64.Public.sK) = s.gpr .r9 ∧
@@ -235,7 +235,7 @@ theorem rpEntry_ok {s : State} {B : Addr} (hB : stackArg s 4 = B)
   have ha4 := ha 4 (by decide)
   rw [rpEntry_eq, WP.block_append_iff]
   refine WP.mono (WP.keep [.r11] (Q := fun t => t.gpr .r11 = B ∧
-      t.mem = rpEntryMemA s.mem B (s.gpr .rbx) (s.gpr .rbp) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
+      t.mem = rpEntryMemA s.mem B (s.gpr .rbx) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
         (s.gpr .r15) (s.gpr .rdi) (s.gpr .rdx) (s.gpr .r8) (s.gpr .r9)) ?_ rfl)
     fun t₁ ⟨⟨h11, hm₁⟩, k₁⟩ => ?_
   · xrun [State.ea, hdr11, e4, ha4, hB', hdrOff, hw 0 (by decide), hw 1 (by decide),
@@ -252,13 +252,13 @@ theorem rpEntry_ok {s : State} {B : Addr} (hB : stackArg s 4 = B)
   have h11₂ : t₂.gpr .r11 = B := (k₂.gpr (by decide)).trans h11
   refine WP.mono (WP.keep [.rdi] (Q := fun t => t.gpr .rdi = B ∧ t.mem = t₂.mem) (by xrun [h11₂]) rfl)
     fun t ⟨⟨hdi, hm⟩, k₃⟩ => ?_
-  have hmem : t.mem = rpEntryMem s.mem B (s.gpr .rbx) (s.gpr .rbp) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
+  have hmem : t.mem = rpEntryMem s.mem B (s.gpr .rbx) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
       (s.gpr .r15) (s.gpr .rdi) (s.gpr .rdx) (s.gpr .r8) (s.gpr .r9) (stackArg s 0) (stackArg s 1)
       (stackArg s 2) (stackArg s 3) := by
     rw [hm, hm₂, hm₁]; rfl
   rw [hmem]
-  obtain ⟨h0, h1, h2, h3, h4, h5, hP, hQ, hN, hK, hE, hEl, hD, hDl, ho⟩ :=
-    rpEntryMem_facts s.mem B (s.gpr .rbx) (s.gpr .rbp) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
+  obtain ⟨h0, h2, h3, h4, h5, hP, hQ, hN, hK, hE, hEl, hD, hDl, ho⟩ :=
+    rpEntryMem_facts s.mem B (s.gpr .rbx) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14)
       (s.gpr .r15) (s.gpr .rdi) (s.gpr .rdx) (s.gpr .r8) (s.gpr .r9) (stackArg s 0) (stackArg s 1)
       (stackArg s 2) (stackArg s 3)
   refine ⟨hdi, fun i hi => ?_, hP, hQ, hN, hK, hE, hEl, hD, hDl, ho, ((k₁.trans k₂).trans k₃).mono (by decide)⟩
@@ -395,7 +395,7 @@ theorem rpPre_of {s t₁ t : State} (c : RpCtx s) (h : RpHeadPost s t₁) (hm : 
 
 /-- The saved registers and the return address, from what `fail` or `main`
 leaves. -/
-theorem rpGpr_of {s t₂ t : State} (c : RpCtx s) (hsv : ∀ i < 6, t.gpr (saved.getD i .rax) = (rpIn s).sv i)
+theorem rpGpr_of {s t₂ t : State} (c : RpCtx s) (hsv : ∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = (rpIn s).sv i)
     (hsp : t.gpr .rsp = t₂.gpr .rsp) (hsp₂ : t₂.gpr .rsp = s.gpr .rsp)
     (hfr : ∀ x, (stackArg s 5).toNat * 8 ≤ ofs (stackArg s 4) x →
       (∀ i < (s.gpr .r9).toNat, x ≠ s.gpr .rdi + BitVec.ofNat 64 i) →

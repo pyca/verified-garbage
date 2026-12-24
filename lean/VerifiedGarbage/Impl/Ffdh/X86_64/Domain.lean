@@ -112,7 +112,7 @@ def range (a : Nat) : List (Prog isa) :=
 
 /-- Save the callee-saved registers in the outer header. -/
 def save (scratch : Reg) : List Instr :=
-  saved.zipIdx.map fun (r, i) => .store { base := scratch, disp := 8 * i } r
+  savedAt.map fun (r, i) => .store { base := scratch, disp := 8 * i } r
 
 /-- The packed domain's three pointers, followed by RSA's modulus check. -/
 def domHead : List Instr :=

@@ -1745,7 +1745,7 @@ structure VerifyingShapePost (p : VerifyingInput) (original : State)
   rdi : s.gpr .rdi = p.base
   fields : ∀ f, word s.mem p.base f.offset = (p.layout original hp hq).fields f
   branch : s.zf = some (!p.accepted)
-  saved : ∀ i < 6, word s.mem p.base (8 * i) = original.gpr (saved.getD i .rax)
+  saved : ∀ i < 6, i ≠ 1 → word s.mem p.base (8 * i) = original.gpr (saved.getD i .rax)
   frame : InScr p.base usedBytes original.mem s.mem
   keep : Keep coreRegs original s
 
@@ -1880,7 +1880,7 @@ def VerifyingInitialized (p : VerifyingInput) (original : State)
     Ready ((p.layout original hp hq).withInverses pi qi) s ∧
     VerificationOperands ((p.layout original hp hq).withInverses pi qi) p.values p.components.q s ∧
     word s.mem p.base Field.mask.offset = mask true ∧
-    (∀ i < 6, word s.mem p.base (8 * i) = original.gpr (saved.getD i .rax)) ∧
+    (∀ i < 6, i ≠ 1 → word s.mem p.base (8 * i) = original.gpr (saved.getD i .rax)) ∧
     InScr p.base usedBytes original.mem s.mem ∧ Keep coreRegs original s
 
 theorem verifyingInitialize_ok {p : VerifyingInput} {original s : State} (h : VerifyingPre p original)

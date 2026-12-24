@@ -52,7 +52,7 @@ theorem factors_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {k : Nat}
         Spec.Rsa.i2osp (if c then (b + y) % 2 ^ (64 * w) / 2 else 0) k ∧
       (List.range k).map (fun i => t.mem (pQ + BitVec.ofNat 64 i)) =
         Spec.Rsa.i2osp (if c then wsub (64 * w) b y / 2 else 0) k ∧
-      t.gpr .rax = BitVec.ofNat 64 c.toNat ∧ (∀ i < 6, t.gpr (saved.getD i .rax) = sv i) ∧
+      t.gpr .rax = BitVec.ofNat 64 c.toNat ∧ (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = sv i) ∧
       (∀ x, (∀ i < k, x ≠ pP + BitVec.ofNat 64 i) → (∀ i < k, x ≠ pQ + BitVec.ofNat 64 i) →
         Z ≤ ofs B x → t.mem x = s.mem x) ∧
       Keep mmRegs s t := by

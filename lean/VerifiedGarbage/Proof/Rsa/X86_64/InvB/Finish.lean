@@ -146,7 +146,7 @@ theorem fin1_ok {s₀ s : State} {B : Addr} {Z w n p mi : Nat} {I : Divstep.ISta
       HZ t.mem B w n aT ∧ wv t.mem B (slot w aP) (n + 1) = p ∧
       wv t.mem B (slot w aF) (n + 1) = wv s.mem B (slot w aF) (n + 1) ∧
       Frm B [(slot w 16, 80 * (w + 2))] s₀.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
   have hn := hb.scr.nowrap
   obtain eF : slot w aF = 256 + 19 * (8 * (w + 2)) := slot_eq w 19
   obtain eA : slot w aA = 256 + 21 * (8 * (w + 2)) := slot_eq w 21
@@ -304,7 +304,7 @@ theorem fin2_ok {s : State} {B : Addr} {Z w n p t₁ : Nat} {f : Int} (h : FS B 
       HZ t.mem B w n aT ∧ wv t.mem B (slot w aP) (n + 1) = p ∧
       wv t.mem B (slot w aF) (n + 1) = wv s.mem B (slot w aF) (n + 1) ∧
       Frm B [(slot w 16, 80 * (w + 2))] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
   have hn := h.ws.scr.nowrap
   obtain hnw := h.nw; have hn1 := h.n1
   obtain eF : slot w aF = 256 + 19 * (8 * (w + 2)) := slot_eq w 19
@@ -420,7 +420,7 @@ theorem fin2S_ok {s : State} {B : Addr} {Z w n p t₁ : Nat} {f : Int} (h : FS B
       HZ t.mem B w n aT ∧ wv t.mem B (slot w aP) (n + 1) = p ∧
       wv t.mem B (slot w aF) (n + 1) = wv s.mem B (slot w aF) (n + 1) ∧
       Frm B [(slot w 16, 80 * (w + 2))] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
   have hn := h.ws.scr.nowrap
   obtain hnw := h.nw; have hn1 := h.n1
   obtain eF : slot w aF = 256 + 19 * (8 * (w + 2)) := slot_eq w 19
@@ -529,7 +529,7 @@ theorem fin3G_ok {s : State} {B : Addr} {Z w n p : Nat} {f : Int} (h : FS B Z w 
     WP isa (seqs (fin3GL iV)) s fun t => FS B Z w n t ∧
       wv t.mem B (slot w iV) w = f.natAbs ∧ wv t.mem B (slot w aT) (w + 2) = wv s.mem B (slot w aT) (w + 2) ∧
       Frm B [(slot w iV, 8 * w), (slot w 16, 80 * (w + 2))] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
   have hn := h.ws.scr.nowrap
   obtain hnw := h.nw; have hn1 := h.n1
   obtain eF : slot w aF = 256 + 19 * (8 * (w + 2)) := slot_eq w 19
@@ -644,7 +644,7 @@ theorem fin3_ok {s : State} {B : Addr} {Z w n p x : Nat} {f : Int} (h : FS B Z w
     WP isa (seqs (fin3L iV iX₂)) s fun t => t.gpr .rdi = B ∧
       wv t.mem B (slot w iV) w = f.natAbs ∧ wv t.mem B (slot w iX₂) w = x ∧
       Frm B [(slot w iV, 8 * w), (slot w iX₂, 8 * w), (slot w 16, 80 * (w + 2))] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
   have hn := h.ws.scr.nowrap
   have hnw := h.nw
   obtain eT : slot w aT = 256 + 23 * (8 * (w + 2)) := slot_eq w 23

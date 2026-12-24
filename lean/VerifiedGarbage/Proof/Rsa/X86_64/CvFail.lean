@@ -72,7 +72,7 @@ theorem cvFail_ok {s : State} {B : Addr} {Z : Nat} (hs : Scr s B Z) (hdi : s.gpr
     WP isa fail s fun t =>
       (∀ i < pl, t.mem (pQi + BitVec.ofNat 64 i) = 0) ∧ (∀ i < pl, t.mem (pDp + BitVec.ofNat 64 i) = 0) ∧
       (∀ i < ql, t.mem (pDq + BitVec.ofNat 64 i) = 0) ∧
-      t.gpr .rax = 0 ∧ (∀ i < 6, t.gpr (saved.getD i .rax) = sv i) ∧
+      t.gpr .rax = 0 ∧ (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = sv i) ∧
       (∀ x, (∀ i < pl, x ≠ pQi + BitVec.ofNat 64 i) → (∀ i < pl, x ≠ pDp + BitVec.ofNat 64 i) →
         (∀ i < ql, x ≠ pDq + BitVec.ofNat 64 i) → t.mem x = s.mem x) ∧
       t.gpr .rsp = s.gpr .rsp := by
@@ -105,16 +105,16 @@ theorem cvFail_ok {s : State} {B : Addr} {Z : Nat} (hs : Scr s B Z) (hdi : s.gpr
   have hw : ∀ i < 32, word s₃.mem B (8 * i) = word s.mem B (8 * i) := fun i hi => by
     rw [w₃ i hi, w₂ i hi, w₁ i hi]
   rw [exit_eq]
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
       t.gpr .rax = 0 ∧ t.gpr .rbx = word s.mem B (8 * 0) ∧
-      t.gpr .rbp = word s.mem B (8 * 1) ∧ t.gpr .r12 = word s.mem B (8 * 2) ∧
+      t.gpr .r12 = word s.mem B (8 * 2) ∧
       t.gpr .r13 = word s.mem B (8 * 3) ∧ t.gpr .r14 = word s.mem B (8 * 4) ∧
       t.gpr .r15 = word s.mem B (8 * 5) ∧ t.mem = s₃.mem) (by
     simp only [List.cons_append, List.nil_append]
     xrun [State.ea, hdr, hdi₃, hdrOff, hl₃ 0 (by decide), hl₃ 1 (by decide), hl₃ 2 (by decide),
       hl₃ 3 (by decide), hl₃ 4 (by decide), hl₃ 5 (by decide), hw 0 (by decide), hw 1 (by decide),
       hw 2 (by decide), hw 3 (by decide), hw 4 (by decide), hw 5 (by decide)]) rfl)
-    fun t ⟨⟨hax, h0, h1, h2, h3, h4, h5, hm⟩, k₄⟩ => ?_
+    fun t ⟨⟨hax, h0, h2, h3, h4, h5, hm⟩, k₄⟩ => ?_
   have kk := ((k₁.trans k₂).trans k₃).trans k₄
   rw [hm]
   refine ⟨z₃, fun i hi => ?_, fun i hi => ?_, hax, fun i hi => ?_, fun x n1 n2 n3 => by rw [x₃ x n1, x₂ x n3, x₁ x n2],

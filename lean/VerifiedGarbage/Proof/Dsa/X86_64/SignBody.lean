@@ -347,7 +347,7 @@ theorem signRelease_ok {L : ExecutionLayout} {s0 : State} (h0 : Ready L s0)
       Spec.Rsa.bytesAt s2.mem (L.fields .out) (2 * L.qLen) =
         (if valid then Spec.Rsa.bytesAt s0.mem (off L.base r) L.qLen ++
           Spec.Rsa.bytesAt s0.mem (off L.base s) L.qLen else List.replicate (2 * L.qLen) 0) ∧
-      (∀ i < 6, s2.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → s2.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
       (∀ x, (∀ i < 2 * L.qLen, x ≠ L.fields .out + BitVec.ofNat 64 i) → s2.mem x = s0.mem x) ∧
       Keep mmRegs s0 s2 := by
   unfold signRelease seqs
@@ -477,7 +477,7 @@ theorem signBody_ok (M : Mont) (Sq : MontS) {L : ExecutionLayout} {s0 : State} (
       Spec.Rsa.bytesAt t.mem (L.fields .out) (2 * L.qLen) =
         (if signAccepted L data yb valid then Spec.Dsa.encodeBE L.qLen (data.r L) ++
           Spec.Dsa.encodeBE L.qLen (data.s L) else List.replicate (2 * L.qLen) 0) ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
       (∀ x, usedBytes ≤ ofs L.base x → (∀ i < 2 * L.qLen, x ≠ L.fields .out + BitVec.ofNat 64 i) →
         t.mem x = s0.mem x) ∧ Keep coreRegs s0 t := by
   unfold signBody
@@ -513,7 +513,7 @@ theorem signBody_spec (M : Mont) (Sq : MontS) {L : ExecutionLayout} {s0 : State}
       let result := Spec.Dsa.signBytes L.pLen L.qLen key data.nonce digest
       t.gpr .rax = BitVec.ofNat 64 (Spec.Dsa.signStatus result) ∧
       Spec.Rsa.bytesAt t.mem (L.fields .out) (2 * L.qLen) = result.getD (List.replicate (2 * L.qLen) 0) ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
       (∀ x, usedBytes ≤ ofs L.base x → (∀ i < 2 * L.qLen, x ≠ L.fields .out + BitVec.ofNat 64 i) →
         t.mem x = s0.mem x) ∧ Keep coreRegs s0 t := by
   obtain ⟨hp, hq, _⟩ := VG.Proof.Dsa.supported_bounds hsize

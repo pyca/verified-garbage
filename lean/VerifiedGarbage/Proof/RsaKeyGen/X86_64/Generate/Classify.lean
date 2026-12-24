@@ -727,7 +727,7 @@ theorem restore (h : GenFrame p original used st s) {st' : KeyProgress}
   obtain hf' := GenInput.frame_of_callChanges original hf
   refine ⟨h.input, h.used_le, hr.trans h.rd, hw.trans h.wr, (hg .rsp (by decide)).trans h.rsp,
     (hg .r12 (by decide)).trans h.r12, fun r hr hn hs => (hg r hr).trans (h.saved r hr hn hs), ?_, ?_, ?_,
-    ⟨h0, h1, h2, ?_, ?_, ?_, hrem, by rw [hl]; exact h.state.left_lt⟩⟩
+    ⟨h0, h2, ?_, ?_, ?_, hrem, by rw [hl]; exact h.state.left_lt⟩⟩
   · exact (hc 9 (by decide)).trans h.savedR12
   · exact (h.input.random_frame hf').trans h.random
   · intro e he

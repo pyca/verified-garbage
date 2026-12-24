@@ -81,7 +81,7 @@ structure CrtHeadPost (s t : State) : Prop where
   rdi : t.gpr .rdi = stackArg s 10
   rdx : t.gpr .rdx = s.gpr .rdx
   rcx : t.gpr .rcx = BitVec.ofNat 64 (s.gpr .rcx).toNat
-  saved : ∀ i < 6, word t.mem (stackArg s 10) (8 * i) = s.gpr (saved.getD i .rax)
+  saved : ∀ i < 6, i ≠ 1 → word t.mem (stackArg s 10) (8 * i) = s.gpr (saved.getD i .rax)
   hO : word t.mem (stackArg s 10) (8 * sOut) = s.gpr .rdi
   hN : word t.mem (stackArg s 10) (8 * sN) = s.gpr .rdx
   hK : word t.mem (stackArg s 10) (8 * sK) = BitVec.ofNat 64 (s.gpr .rcx).toNat

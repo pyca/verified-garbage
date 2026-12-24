@@ -89,7 +89,7 @@ def kStk (i : Nat) : MemOp := { base := .rsp, disp := 8 * i }
 `scratch`, with its base in `rdi`. -/
 def kEntry : List Instr :=
   ([.mov .r11 (.mem (kStk 4))] : List Instr) ++
-  (saved.zipIdx.map fun (r, i) => .store { base := .r11, disp := 8 * i } r) ++
+  (savedAt.map fun (r, i) => .store { base := .r11, disp := 8 * i } r) ++
   ([.store { base := .r11, disp := 8 * kOut } .rdi, .store { base := .r11, disp := 8 * kLen } .rsi,
     .store { base := .r11, disp := 8 * kUsedP } .rdx, .store { base := .r11, disp := 8 * kE } .rcx,
     .store { base := .r11, disp := 8 * kElen } .r8, .store { base := .r11, disp := 8 * kP } .r9,

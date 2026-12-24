@@ -766,7 +766,7 @@ def stk (i : Nat) : MemOp := { base := .rsp, disp := 8 * i }
 `q_len`. -/
 def entry : List Instr :=
   ([.mov .r11 (.mem (stk 9))] : List Instr) ++
-  (saved.zipIdx.map fun (r, i) => .store { base := .r11, disp := 8 * i } r) ++
+  (savedAt.map fun (r, i) => .store { base := .r11, disp := 8 * i } r) ++
   ([.store { base := .r11, disp := 8 * sDp } .rdi, .store { base := .r11, disp := 8 * sPl } .rsi,
     .store { base := .r11, disp := 8 * sDq } .rdx, .store { base := .r11, disp := 8 * sQl } .rcx,
     .store { base := .r11, disp := 8 * sQi } .r8,

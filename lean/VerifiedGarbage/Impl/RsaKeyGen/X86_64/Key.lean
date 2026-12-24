@@ -109,7 +109,7 @@ def ws11 (i : Nat) : MemOp := { base := .r11, disp := 8 * i }
 `dq_len` and `qinv_len` are `p_len`. -/
 def entry : List Instr :=
   ([.mov .r11 (.mem (stk 11))] : List Instr) ++
-  (saved.zipIdx.map fun (r, i) => .store (ws11 i) r) ++
+  (savedAt.map fun (r, i) => .store (ws11 i) r) ++
   ([.store (ws11 kNo) .rdi, .store (ws11 kNl) .rsi, .store (ws11 kDo) .rdx, .store (ws11 kPp) .r8,
     .store (ws11 kPl) .r9,
     .mov .rax (.mem (stk 1)), .store (ws11 kQp) .rax, .mov .rax (.mem (stk 3)), .store (ws11 kDp) .rax,

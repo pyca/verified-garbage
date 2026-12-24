@@ -93,7 +93,7 @@ theorem limbN_zero {m : Mem} {A : Addr} {W j : Nat} (h : W ≤ 52 * j / 64) : li
   unfold limbN
   rw [Nat.div_eq_of_lt (Nat.lt_of_lt_of_le (VG.Proof.Bignum.wv_lt m A 0 W) (pow2_le (by omega_arith)))]
 
-theorem l52_writes (j : Nat) : VG.Proof.MlKem.X86_64.writesOnly [.rax, .rcx, .rbp] (.block (l52 l j)) = true := by
+theorem l52_writes (j : Nat) : VG.Proof.MlKem.X86_64.writesOnly [.rax, .rcx] (.block (l52 l j)) = true := by
   unfold l52
   dsimp only
   split
@@ -106,8 +106,8 @@ theorem l52_ok {s : State} {A C : Addr} {j : Nat} (hA : s.gpr .rsi = A) (hC : s.
     (hwr : InRegions s.wr (C + BitVec.ofNat 64 (l.off j)) 8) :
     WP isa (.block (l52 l j)) s fun s' =>
       s'.mem = s.mem.writeW (off C (l.off j)) (BitVec.ofNat 64 (limbN (wv s.mem A 0 l.W) j)) ∧
-      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rbp] s s' ∧ s'.mxcsr = s.mxcsr := by
-  refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rax, .rcx, .rbp] (Q := fun s' =>
+      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx] s s' ∧ s'.mxcsr = s.mxcsr := by
+  refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rax, .rcx] (Q := fun s' =>
     s'.mem = s.mem.writeW (off C (l.off j)) (BitVec.ofNat 64 (limbN (wv s.mem A 0 l.W) j)) ∧
       s'.mxcsr = s.mxcsr) ?_ (l52_writes j)) fun s' ⟨⟨a, b⟩, k⟩ => ⟨a, k, b⟩
   by_cases hz : l.W ≤ 52 * j / 64
@@ -144,12 +144,12 @@ theorem to52_ok (hl : AmmOk l) {s : State} {A C : Addr} (hA : s.gpr .rsi = A) (h
     (hsep : ∀ m m' : Mem, Outside C 0 l.NB m m' → ∀ i < l.W, word m' A (8 * i) = word m A (8 * i)) :
     WP isa (.block (to52 l)) s fun s' =>
       (∀ j < l.L, word s'.mem C (l.off j) = BitVec.ofNat 64 (limbN (wv s.mem A 0 l.W) j)) ∧
-      Outside C 0 l.NB s.mem s'.mem ∧ VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rbp] s s' ∧ s'.mxcsr = s.mxcsr := by
+      Outside C 0 l.NB s.mem s'.mem ∧ VG.Proof.MlKem.X86_64.Keep [.rax, .rcx] s s' ∧ s'.mxcsr = s.mxcsr := by
   have hD := hl.D_bounds
   rw [to52_eq]
   suffices h : ∀ n ≤ l.L, WP isa (.block ((List.range n).flatMap (l52 l))) s fun s' =>
       (∀ j < n, word s'.mem C (l.off j) = BitVec.ofNat 64 (limbN (wv s.mem A 0 l.W) j)) ∧
-      Outside C 0 l.NB s.mem s'.mem ∧ VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rbp] s s' ∧ s'.mxcsr = s.mxcsr from
+      Outside C 0 l.NB s.mem s'.mem ∧ VG.Proof.MlKem.X86_64.Keep [.rax, .rcx] s s' ∧ s'.mxcsr = s.mxcsr from
     h l.L (Nat.le_refl _)
   intro n
   induction n with
@@ -187,7 +187,7 @@ def orj (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (lo j : Nat) : List Instr :=
   ([.alu .or .rax (.reg .rcx)] : List Instr)
 
 theorem orj_writes (lo j : Nat) :
-    VG.Proof.MlKem.X86_64.writesOnly [.rax, .rcx, .rbp] (.block (orj l lo j)) = true := by
+    VG.Proof.MlKem.X86_64.writesOnly [.rax, .rcx] (.block (orj l lo j)) = true := by
   unfold orj
   split
   · split <;> rfl
@@ -198,8 +198,8 @@ theorem orj_ok {s : State} {C : Addr} {lo j : Nat} (h1 : 52 * j < lo + 64) (h2 :
     (hC : s.gpr .r11 = C) (hrd : InRegions (s.rd ++ s.wr) (C + BitVec.ofNat 64 (l.off j)) 8) :
     WP isa (.block (orj l lo j)) s fun s' =>
       s'.gpr .rax = s.gpr .rax ||| cj lo j (word s.mem C (l.off j)) ∧
-      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rbp] s s' ∧ s'.mem = s.mem ∧ s'.mxcsr = s.mxcsr := by
-  refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rax, .rcx, .rbp] (Q := fun s' =>
+      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx] s s' ∧ s'.mem = s.mem ∧ s'.mxcsr = s.mxcsr := by
+  refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rax, .rcx] (Q := fun s' =>
     s'.gpr .rax = s.gpr .rax ||| cj lo j (word s.mem C (l.off j)) ∧ s'.mem = s.mem ∧
       s'.mxcsr = s.mxcsr) ?_ (orj_writes lo j)) fun s' ⟨⟨a, b, c⟩, k⟩ => ⟨a, k, b, c⟩
   unfold orj cj
@@ -256,7 +256,7 @@ theorem orList_ok {C : Addr} {lo : Nat} :
       (∀ j < l.L, InRegions (s.rd ++ s.wr) (C + BitVec.ofNat 64 (l.off j)) 8) →
       WP isa (.block (xs.flatMap (orj l lo))) s fun s' =>
         s'.gpr .rax = xs.foldl (fun a j => a ||| cj lo j (word s.mem C (l.off j))) (s.gpr .rax) ∧
-        VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rbp] s s' ∧ s'.mem = s.mem ∧ s'.mxcsr = s.mxcsr
+        VG.Proof.MlKem.X86_64.Keep [.rax, .rcx] s s' ∧ s'.mem = s.mem ∧ s'.mxcsr = s.mxcsr
   | [], s, _, _, _ => WP.block_nil ⟨rfl, VG.Proof.MlKem.X86_64.Keep.refl _ _, rfl, rfl⟩
   | j :: xs, s, hxs, hC, hrd => by
     obtain ⟨h1, h2, hj⟩ := hxs j (List.mem_cons_self ..)
@@ -285,7 +285,7 @@ theorem w64_ok {s : State} {C D' : Addr} {w : Nat} (hC : s.gpr .r11 = C) (h8 : s
     WP isa (.block (w64 l w)) s fun s' =>
       s'.mem = s.mem.writeW (off D' (8 * w))
         (BitVec.ofNat 64 (lval (fun j => (limbsAt l s.mem C j).toNat) l.L / 2 ^ (64 * w) % 2 ^ 64)) ∧
-      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rbp] s s' ∧ s'.mxcsr = s.mxcsr := by
+      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx] s s' ∧ s'.mxcsr = s.mxcsr := by
   rw [w64, List.cons_append, WP.block_cons_iff]
   refine ⟨_, VG.Proof.MlKem.X86_64.exec_xor_self s .rax, ?_⟩
   have g₀ : ∀ r, r ≠ .rax → ((arithFlags s (0 : BitVec 32) false false).setReg32 .rax 0).gpr r = s.gpr r := fun r hr => by
@@ -328,13 +328,13 @@ theorem to64_ok {s : State} {C D' : Addr} (hC : s.gpr .r11 = C) (h8 : s.gpr .r8 
     WP isa (.block (to64 l)) s fun s' =>
       (∀ w < l.W + 1, word s'.mem D' (8 * w) =
         BitVec.ofNat 64 (lval (fun j => (limbsAt l s.mem C j).toNat) l.L / 2 ^ (64 * w) % 2 ^ 64)) ∧
-      Outside D' 0 (8 * (l.W + 1)) s.mem s'.mem ∧ VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rbp] s s' ∧
+      Outside D' 0 (8 * (l.W + 1)) s.mem s'.mem ∧ VG.Proof.MlKem.X86_64.Keep [.rax, .rcx] s s' ∧
       s'.mxcsr = s.mxcsr := by
   rw [to64_eq]
   suffices h : ∀ n ≤ l.W + 1, WP isa (.block ((List.range n).flatMap (w64 l))) s fun s' =>
       (∀ w < n, word s'.mem D' (8 * w) =
         BitVec.ofNat 64 (lval (fun j => (limbsAt l s.mem C j).toNat) l.L / 2 ^ (64 * w) % 2 ^ 64)) ∧
-      Outside D' 0 (8 * (l.W + 1)) s.mem s'.mem ∧ VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rbp] s s' ∧
+      Outside D' 0 (8 * (l.W + 1)) s.mem s'.mem ∧ VG.Proof.MlKem.X86_64.Keep [.rax, .rcx] s s' ∧
       s'.mxcsr = s.mxcsr from
     h (l.W + 1) (Nat.le_refl _)
   intro n

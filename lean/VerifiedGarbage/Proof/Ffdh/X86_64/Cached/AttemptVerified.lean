@@ -1139,7 +1139,7 @@ theorem attempt_specC {p : GkP} {rb : List Byte} {s u t : State} (hb : Base p rb
 theorem cgBody_ok (Mo : Mont) (R : R2Impl Mo) {s : State} (hpre : cgPre s) :
     WP isa (VG.Impl.Ffdh.X86_64.Cached.Generate.body Mo.mm (.seq (.block r2Head) R.code)) s fun t =>
       cgPost s t ∧ t.gpr .rdi = (cgOf s).B ∧ RunFrame (cgOf s) s.mem t.mem ∧
-      (∀ i < 6, word t.mem (cgOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧ Keep (.rdi :: mmRegs) s t := by
+      (∀ i < 6, i ≠ 1 → word t.mem (cgOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧ Keep (.rdi :: mmRegs) s t := by
   obtain ⟨c, hci, hv⟩ := cgCtx_of hpre
   obtain hbits := genBits_facts hv
   unfold VG.Impl.Ffdh.X86_64.Cached.Generate.body
@@ -1150,7 +1150,7 @@ theorem cgBody_ok (Mo : Mont) (R : R2Impl Mo) {s : State} (hpre : cgPre s) :
   refine WP.mono (dom_base hb₁ hd) fun v ⟨hb', hz, hd', hG, hQ, hi', hs', k'⟩ => ?_
   obtain H : InScr (cgOf s).B (cgOf s).Z s.mem v.mem := hi.trans hi'
   obtain K := keep_trans k k'
-  obtain hS : ∀ i < 6, word v.mem (cgOf s).B (8 * i) = s.gpr (saved.getD i .rax) :=
+  obtain hS : ∀ i < 6, i ≠ 1 → word v.mem (cgOf s).B (8 * i) = s.gpr (saved.getD i .rax) :=
     fun i hi => (hs' i hi).trans (hs i hi)
   obtain hm : (cgOf s).mv = true := VG.Proof.Ffdh.domainValid_mod hv
   refine WP.ite (!(cgOf s).mv) (by simp [eval, hz]) (fun hf => ?_) (fun _ => ?_)

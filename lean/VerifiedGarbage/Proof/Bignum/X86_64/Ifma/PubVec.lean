@@ -250,7 +250,7 @@ theorem ld52_ok (hl : AmmOk l) {s : State} {B H : Addr} {j o : Nat} (hB : s.gpr 
       word m' (off H (arr l j)) (8 * i) = word m (off H (arr l j)) (8 * i)) :
     WP isa (.block (ld52 l j o)) s fun s' =>
       (∀ q < l.L, word s'.mem B (o + l.off q) = BitVec.ofNat 64 (limbN (wv s.mem (off H (arr l j)) 0 l.W) q)) ∧
-      Outside B o l.NB s.mem s'.mem ∧ VG.Proof.MlKem.X86_64.Keep [.rsi, .r11, .rax, .rcx, .rbp] s s' ∧
+      Outside B o l.NB s.mem s'.mem ∧ VG.Proof.MlKem.X86_64.Keep [.rsi, .r11, .rax, .rcx] s s' ∧
       s'.mxcsr = s.mxcsr := by
   unfold ld52 base
   rw [WP.block_append_iff]
@@ -298,7 +298,7 @@ structure Inv (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (t₀ : State) (B H X : Addr)
   rdi : t.gpr .rdi = H
   r12 : t.gpr .r12 = mask52
   r13 : t.gpr .r13 = BitVec.ofNat 64 c
-  keep : VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx, .rsi, .rbp, .r8, .r9, .r10, .r11, .r12, .r13] t₀ t
+  keep : VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13] t₀ t
   mx : t.mxcsr = t₀.mxcsr
   frame : Outside B (oA l) (2 * l.NB) t₀.mem t.mem
   a : ∀ j < l.L, limb l t.mem B (oA l) j < 2 ^ 52
@@ -332,7 +332,7 @@ theorem sel_ok (hl : PubOk l) {t₀ t : State} {B H X : Addr} {M k R0 c : Nat} (
       u.gpr .r8 = off B (if c = 2 then oB l else oA l) ∧
       u.gpr .r9 = off B (if c = 1 ∨ c = 19 then oB l else oA l) ∧
       u.gpr .r11 = off B (oA l) ∧ u.gpr .r12 = mask52 ∧
-      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rsi, .rbp, .r8, .r9, .r11] t u ∧ u.mxcsr = t.mxcsr ∧
+      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rsi, .r8, .r9, .r11] t u ∧ u.mxcsr = t.mxcsr ∧
       Outside B (oB l) l.NB t.mem u.mem ∧
       (1 ≤ c → ∀ j < l.L, word u.mem B (oB l + l.off j) =
         BitVec.ofNat 64 (limbN (if c = 1 then 2 ^ kb l else wv t₀.mem X 0 l.W) j)) := by
@@ -399,7 +399,7 @@ theorem sel_ok (hl : PubOk l) {t₀ t : State} {B H X : Addr} {M k R0 c : Nat} (
         u.gpr .r8 = off B (if c = 2 then oB l else oA l) ∧
         u.gpr .r9 = off B (if c = 1 ∨ c = 19 then oB l else oA l) ∧
         u.gpr .r11 = off B (oA l) ∧ u.gpr .r12 = mask52 ∧
-        VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rsi, .rbp, .r8, .r9, .r11] t u ∧ u.mxcsr = t.mxcsr ∧
+        VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rsi, .r8, .r9, .r11] t u ∧ u.mxcsr = t.mxcsr ∧
         Outside B (oB l) l.NB t.mem u.mem ∧
         (1 ≤ c → ∀ j < l.L, word u.mem B (oB l + l.off j) =
           BitVec.ofNat 64 (limbN (if c = 1 then 2 ^ kb l else wv t₀.mem X 0 l.W) j)) := fun b hb hbe =>
@@ -596,7 +596,7 @@ theorem vec_ok (hl : PubOk l) {s : State} {B H X : Addr} {M k : Nat} (e : Env l 
         (val52 l s.mem B (oA l) % M = 2 ^ (64 * l.W) * 2 ^ (64 * l.W) % M →
           val52 l s'.mem B (oA l) % M = wv s.mem X 0 l.W ^ 2 ^ 16 * wv s.mem X 0 l.W % M)) ∧
       Outside B (oA l) (2 * l.NB + 8) s.mem s'.mem ∧
-      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx, .rsi, .rbp, .r8, .r9, .r10, .r11, .r12, .r13] s s' ∧
+      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13] s s' ∧
       s'.mxcsr = s.mxcsr := by
   obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12⟩ := hl.area
   unfold VG.Impl.Rsa.X86_64.PubIfma.vec withVzu

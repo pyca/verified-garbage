@@ -292,7 +292,7 @@ theorem key_terminal_done {p : KeyPublic} {original s : State} {used keys scalar
       Nat.mod_eq_of_lt (show status < 2 ^ 64 by omega_using [hst])]
   · change [word t.mem p.control (8 * 0), word t.mem p.control (8 * 1), word t.mem p.control (8 * 2),
       word t.mem p.control (8 * 3)] = _
-    rw [hw 0 (by decide), hw 1 (by decide), hw 2 (by decide), hw 3 (by decide)]
+    rw [hw 0 (by decide), hw 2 (by decide), hw 3 (by decide)]
     simp only [controllerValue, terminalValues, List.foldl_cons, List.foldl_nil, Nat.reduceEqDiff,
       ite_false, KeyPublic.policy, hr, hs, hst0]
     rw [h.header (j := 2) (v := BitVec.ofNat 64 p.len) (by simp [KeyPublic.headers])]

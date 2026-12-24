@@ -35,7 +35,7 @@ structure CvArgs (m : Mem) (B : Addr) (k pl ql dl : Nat) (pDp pDq pQi pN pP pQ p
   ql : word m B (8 * sQl) = BitVec.ofNat 64 ql
   d : word m B (8 * sD) = pD
   dl : word m B (8 * sDl) = BitVec.ofNat 64 dl
-  saved : ∀ i < 6, word m B (8 * i) = sv i
+  saved : ∀ i < 6, i ≠ 1 → word m B (8 * i) = sv i
 
 /-- The header slots of `CvArgs`. -/
 def argSlot (i : Nat) : Prop := i < 6 ∨ (16 ≤ i ∧ i < 22) ∨ (23 ≤ i ∧ i < 28)

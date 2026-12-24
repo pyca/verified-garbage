@@ -290,7 +290,7 @@ theorem key_request {p : KeyPublic} {original s : State} {used keys scalars : Na
       ite_true, ite_false]; rfl) ?_ ⟨hx, hy⟩
   change [word u.mem p.control (8 * 0), word u.mem p.control (8 * 1), word u.mem p.control (8 * 2),
     word u.mem p.control (8 * 3)] = _
-  rw [hw 0 (by decide), hw 1 (by decide), hw 2 (by decide), hw 3 (by decide)]
+  rw [hw 0 (by decide), hw 2 (by decide), hw 3 (by decide)]
   simp only [controllerValue, requestValues, List.foldl_cons, List.foldl_nil, Nat.reduceEqDiff,
     ite_true, ite_false]
   rw [h.header (j := 0) (v := BitVec.ofNat 64 keys) (by simp [KeyPublic.headers]),

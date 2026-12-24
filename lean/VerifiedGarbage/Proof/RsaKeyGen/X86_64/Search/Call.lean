@@ -35,7 +35,7 @@ open VG.Impl.RsaKeyGen.X86_64.Candidate VG.Proof.MillerRabin.X86_64
 open VG.Proof.MlKem.X86_64
 
 private theorem sharedCandEnd_post {s t₃ t : State} (c : KCtx s)
-    (hsv : ∀ i < 6, word t₃.mem (arg s 3) (8 * i) = s.gpr (saved.getD i .rax))
+    (hsv : ∀ i < 6, i ≠ 1 → word t₃.mem (arg s 3) (8 * i) = s.gpr (saved.getD i .rax))
     (hz : ∀ i < (s.gpr .rsi).toNat, t₃.mem (s.gpr .rdi + BitVec.ofNat 64 i) = 0)
     (hret : ∀ b < 8, t₃.mem (s.gpr .rsp + BitVec.ofNat 64 b) = s.mem (s.gpr .rsp + BitVec.ofNat 64 b))
     (hsp : t₃.gpr .rsp = s.gpr .rsp)
@@ -112,7 +112,7 @@ theorem sharedCode_correct (M : Mont) {mm : Nat → Nat → Nat → Prog isa} (h
   have hs₃ := hs.congr k13.2.2
   have hdi₃ : t₃.gpr .rdi = arg s 3 := (hf.keep.gpr (by decide)).trans he.rdi
   have hw₃ : ∀ i < 32, word t₃.mem (arg s 3) (8 * i) = word t₁.mem (arg s 3) (8 * i) := fun i hi => hf.word c hi
-  have hsv : ∀ i < 6, word t₃.mem (arg s 3) (8 * i) = s.gpr (saved.getD i .rax) := fun i hi =>
+  have hsv : ∀ i < 6, i ≠ 1 → word t₃.mem (arg s 3) (8 * i) = s.gpr (saved.getD i .rax) := fun i hi =>
     (hw₃ i (by omega_using [hi])).trans (he.saved i hi)
   have hhi : ∀ x, 8 * 32 ≤ ofs (arg s 3) x → (∀ j < (s.gpr .rsi).toNat, x ≠ s.gpr .rdi + BitVec.ofNat 64 j) →
       t₃.mem x = s.mem x := fun x hx hx' => by

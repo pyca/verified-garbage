@@ -91,7 +91,7 @@ theorem setup_ok (hl : PubOk l) {a : State} {P : Addr} {Z : Nat} {minv : BitVec 
       (∀ j < l.L, word t.mem (off P (slot l.W aAcc)) (oA l + l.off j) =
         BitVec.ofNat 64 (limbN (wv a.mem P (slot l.W aR2) l.W) j)) ∧
       Frm P [(slot l.W aAcc, l.NB + 32), (slot l.W aAcc + oA l, l.NB)] a.mem t.mem ∧
-      VG.Proof.MlKem.X86_64.Keep [.rbx, .r12, .rsi, .r11, .rax, .rcx, .rbp] a t ∧ t.mxcsr = a.mxcsr := by
+      VG.Proof.MlKem.X86_64.Keep [.rbx, .r12, .rsi, .r11, .rax, .rcx] a t ∧ t.mxcsr = a.mxcsr := by
   obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12⟩ := hl.area
   obtain ⟨b1, b2⟩ := hl.area2
   have hoA : oA l = 24 * (l.W + 2) := rfl
@@ -250,7 +250,7 @@ theorem finBlock_ok (hl : PubOk l) {s : State} {P : Addr} {Z : Nat} (hs : Scr s 
       t.gpr .r8 = off P (slot l.W aAcc) ∧ t.gpr .rbx = off P (slot l.W aY) ∧
       t.gpr .r10 = off P (slot l.W aN) ∧ t.gpr .r12 = BitVec.ofNat 64 l.W ∧
       t.gpr .rsi = off P (slot l.W aTmp) ∧
-      VG.Proof.MlKem.X86_64.Keep [.r11, .r8, .rax, .rcx, .rbp, .rbx, .r10, .r12, .rsi] s t := by
+      VG.Proof.MlKem.X86_64.Keep [.r11, .r8, .rax, .rcx, .rbx, .r10, .r12, .rsi] s t := by
   obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12⟩ := hl.area
   have hoA : oA l = 24 * (l.W + 2) := rfl
   obtain hn : P.toNat + slot l.W 8 ≤ 2 ^ 64 := by have := hs.nowrap; omega_arith

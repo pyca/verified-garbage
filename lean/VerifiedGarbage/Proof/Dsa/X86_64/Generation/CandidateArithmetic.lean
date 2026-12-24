@@ -273,7 +273,7 @@ theorem reduceCandidate_ok {s : State} {B : Addr} {Z w x q : Nat}
       Ws t B Z w ∧ wv t.mem B (slot w 5) w = x + 1 - x % (2 * q) ∧
       wv t.mem B (slot w 0) w = x / (2 * q) ∧
       Frm B [ar w 4, ar w 0, ar w 1, ar w 3, ar w 5] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
   have hn := h.scr.nowrap
   have hr : ∀ j < 16, slot w j + 8 * w ≤ 2 ^ 64 := by
     intro j hj; have := h.sl hj; omega_using [hn, this]
@@ -332,7 +332,7 @@ theorem reduceExponent_ok {s : State} {B : Addr} {Z w x q : Nat}
       Ws t B Z w ∧ wv t.mem B (slot w 5) w = x + 1 - x % (2 * q) ∧
       wv t.mem B (slot w 0) w = (x + 1 - x % (2 * q) - 1) / q ∧
       Frm B [ar w 4, ar w 0, ar w 1, ar w 3, ar w 5] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
   have hxlt : x < 2 ^ (64 * w) := hx ▸ wv_lt s.mem B (slot w 0) w
   have he : 2 * (x / (2 * q)) ≤ x := by
     calc

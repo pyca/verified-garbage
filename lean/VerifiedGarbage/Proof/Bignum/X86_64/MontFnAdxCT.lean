@@ -456,7 +456,7 @@ theorem restore_ok {s₀ s : State} {B : Addr} {Z : Nat} (hs : Scr s B Z) (hdi :
       (∀ r ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15], t.gpr r = s₀.gpr r) ∧
       Outside B (8 * sFn 0) 128 s.mem t.mem ∧
       (∀ x, 8 * sFn 0 ≤ ofs B x → ofs B x < 8 * sFn 0 + 128 → t.mem x = m₀ x) ∧
-      Keep [.rbx, .rbp, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rbx, .r12, .r13, .r14, .r15] s t := by
   have hn := hs.nowrap
   unfold restore
   rw [WP.block_append_iff, WP.block_append_iff]

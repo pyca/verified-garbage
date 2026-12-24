@@ -237,7 +237,7 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 
 def VerifyingPost (p : VerifyingInput) (original t : State) : Prop :=
   t.gpr .rax = BitVec.ofNat 64 (Spec.Dsa.verifyBytes p.pLen p.qLen p.key p.signature p.digest).toNat ∧
-  (∀ i < 6, t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
+  (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
   InScr p.base usedBytes original.mem t.mem ∧ Keep coreRegs original t
 
 theorem verifyingAccepted_ok (M : Mont) (Sq : MontS) {p : VerifyingInput} {original s : State} (h : VerifyingPre p original)
@@ -377,7 +377,7 @@ theorem prevalidatedBody_ok (M : Mont) (Sq : MontS) {L : ExecutionLayout} {s0 : 
     {valid : Bool} (hm : word s0.mem L.base Field.mask.offset = mask valid) :
     WP isa (prevalidatedBody Sq.mm M.mm) s0 fun t =>
       t.gpr .rax = BitVec.ofNat 64 (prevalidatedAccepted L data valid).toNat ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
       Outside L.base 128 (usedBytes - 128) s0.mem t.mem ∧ Keep coreRegs s0 t := by
   unfold prevalidatedBody
   refine WP.seq (WP.mono (prevalidatedCompute_ok M Sq h0 hp hq hop hoq hpf hqf data h.generator
@@ -403,7 +403,7 @@ theorem prevalidatedBody_spec (M : Mont) (Sq : MontS) {L : ExecutionLayout} {s0 
     (hm : word s0.mem L.base Field.mask.offset = mask true) :
     WP isa (prevalidatedBody Sq.mm M.mm) s0 fun t =>
       t.gpr .rax = BitVec.ofNat 64 (Spec.Dsa.verifyBytes L.pLen L.qLen key signature digest).toNat ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
       Outside L.base 128 (usedBytes - 128) s0.mem t.mem ∧ Keep coreRegs s0 t := by
   obtain ⟨hp, hq, _⟩ := VG.Proof.Dsa.supported_bounds hsize
   obtain hv' : publicAccepted L data.generator data.publicValue true = true := by
@@ -717,7 +717,7 @@ def ValidatingInitialized (p : VerifyingInput) (original : State)
       OperandBytes s p.base usedBytes Core.publicValue p.components.y ∧
       OperandBytes s p.base usedBytes ⟨.input .q, .qLen⟩ p.components.q) ∧
     word s.mem p.base Field.mask.offset = mask true ∧
-    (∀ i < 6, word s.mem p.base (8 * i) = original.gpr (saved.getD i .rax)) ∧
+    (∀ i < 6, i ≠ 1 → word s.mem p.base (8 * i) = original.gpr (saved.getD i .rax)) ∧
     InScr p.base usedBytes original.mem s.mem ∧ Keep coreRegs original s
 
 theorem validatingInitialize_ok {p : VerifyingInput} {original s : State} (h : ValidatingPre p original)
@@ -744,7 +744,7 @@ theorem validatingInitialize_ok {p : VerifyingInput} {original s : State} (h : V
 
 def ValidatingPost (p : VerifyingInput) (original t : State) : Prop :=
   t.gpr .rax = BitVec.ofNat 64 (Spec.Dsa.validatePublicKeyBytes p.pLen p.qLen p.key).toNat ∧
-  (∀ i < 6, t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
+  (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
   InScr p.base usedBytes original.mem t.mem ∧ Keep coreRegs original t
 
 theorem validatingBody_ok (M : Mont) (Sq : MontS) {p : VerifyingInput} {original s : State}

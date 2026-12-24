@@ -564,7 +564,7 @@ theorem arr52_ok (hl : AmmOk l) {s : State} {W A Aj : Addr} {p j o : Nat} (hdi :
     WP isa (.block (arr52 l p j o)) s fun s' =>
       (∀ k < l.L, word s'.mem (off A (l.D * p + o)) (l.off k) = BitVec.ofNat 64 (limbN (wv s.mem Aj 0 l.W) k)) ∧
       Outside (off A (l.D * p + o)) 0 l.NB s.mem s'.mem ∧
-      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rbp, .rsi, .r11, .r12] s s' ∧ s'.gpr .r12 = mask52 ∧
+      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rsi, .r11, .r12] s s' ∧ s'.gpr .r12 = mask52 ∧
       s'.mxcsr = s.mxcsr := by
   unfold arr52 arrPtrs
   rw [WP.block_append_iff]
@@ -886,7 +886,7 @@ theorem arr52r_ok (hl : AmmOk l) {t : State} {B : Addr} {Z o a p j c : Nat} {mx 
     WP isa (.block (arr52 l p j c)) t fun t' =>
       Limbs l t'.mem (off B a) (l.D * p + c) (wv t.mem (off B o) (slot l.W j) l.W) ∧
       Frm B [(a + (l.D * p + c), l.NB)] t.mem t'.mem ∧
-      Keep [.rax, .rcx, .rbp, .rsi, .r11, .r12] t t' ∧ t'.gpr .r12 = mask52 ∧ t'.mxcsr = t.mxcsr := by
+      Keep [.rax, .rcx, .rsi, .r11, .r12] t t' ∧ t'.gpr .r12 = mask52 ∧ t'.mxcsr = t.mxcsr := by
   obtain hS8 : slot l.W 8 = 256 + 64 * (l.W + 2) := by unfold slot hdrBytes; omega_using []
   have hn := hs.nowrap
   obtain ⟨o1, o2, o3, o4, o5, o6, o7, o8, o9, o10⟩ := lay_offs l
@@ -926,7 +926,7 @@ theorem arrA_ok (hl : AmmOk l) {s₁ t : State} {B : Addr} {Z o a p j c : Nat} {
       Limbs l t'.mem (off B a) (l.D * p + c) (wv s₁.mem (off B o) (slot l.W j) l.W) ∧
       Frm B [(a + l.D * p, l.D)] s₁.mem t'.mem ∧ Frm B [(a + (l.D * p + c), l.NB)] t.mem t'.mem ∧
       t'.wr = s₁.wr ∧ t'.gpr .rdi = s₁.gpr .rdi ∧
-      Keep [.rax, .rcx, .rbp, .rsi, .r11, .r12] t t' ∧ t'.gpr .r12 = mask52 := by
+      Keep [.rax, .rcx, .rsi, .r11, .r12] t t' ∧ t'.gpr .r12 = mask52 := by
   obtain hS8 : slot l.W 8 = 256 + 64 * (l.W + 2) := by unfold slot hdrBytes; omega_using []
   have hn := hs.nowrap
   obtain ⟨o1, o2, o3, o4, o5, o6, o7, o8, o9, o10⟩ := lay_offs l
@@ -957,7 +957,7 @@ theorem arrLoop_ok (hl : AmmOk l) {s₁ : State} {B : Addr} {Z o a p : Nat} {mx 
     (haZ : a + l.nl * l.D + 8 ≤ Z) (hp : p < l.nl) :
     WP isa (arrLoop l p) s₁ fun t =>
       Frm B [(a + l.D * p, l.D)] s₁.mem t.mem ∧ t.wr = s₁.wr ∧ t.gpr .rdi = s₁.gpr .rdi ∧
-      Keep [.r8, .rax, .rcx, .rbp, .rsi, .r11, .r12] s₁ t ∧ t.gpr .r12 = mask52 ∧
+      Keep [.r8, .rax, .rcx, .rsi, .r11, .r12] s₁ t ∧ t.gpr .r12 = mask52 ∧
       ∀ k < 5, Limbs l t.mem (off B a) (l.D * p + arrC l k) (wv s₁.mem (off B o) (slot l.W (arrJ l k)) l.W) := by
   obtain hS8 : slot l.W 8 = 256 + 64 * (l.W + 2) := by unfold slot hdrBytes; omega_using []
   have hn := hs.nowrap
@@ -967,7 +967,7 @@ theorem arrLoop_ok (hl : AmmOk l) {s₁ : State} {B : Addr} {Z o a p : Nat} {mx 
     t.mem = s₁.mem) (by xrun) rfl) fun u ⟨⟨h8, hm⟩, ku⟩ => ?_)
   refine VG.Proof.MlKem.X86_64.wp_countdown (cnt := .r8) (N := 5) (by decide) (by decide)
     (fun i t => Frm B [(a + l.D * p, l.D)] s₁.mem t.mem ∧ t.wr = s₁.wr ∧ t.gpr .rdi = s₁.gpr .rdi ∧
-      Keep [.r8, .rax, .rcx, .rbp, .rsi, .r11, .r12] s₁ t ∧ (0 < i → t.gpr .r12 = mask52) ∧
+      Keep [.r8, .rax, .rcx, .rsi, .r11, .r12] s₁ t ∧ (0 < i → t.gpr .r12 = mask52) ∧
       ∀ k < i, Limbs l t.mem (off B a) (l.D * p + arrC l k) (wv s₁.mem (off B o) (slot l.W (arrJ l k)) l.W))
     ?_ (fun t ⟨f, w, d, k, h12, hL⟩ => ⟨f, w, d, k, h12 (by decide), hL⟩)
     ⟨by rw [hm]; exact Frm.refl _ _ _, ku.2.2, ku.gpr (by decide), ku.mono (by decide), fun h => absurd h (by decide),

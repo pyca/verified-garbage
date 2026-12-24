@@ -280,7 +280,7 @@ theorem generatorCode_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} {
     WP isa (.seq fold (.block (reduce255 ++ memberFlag vals ++ lowCheck (2 ^ k - 1)))) s fun t =>
       t.zf = some (decide (wv s.mem B (slot w aN) w % 255 ∈ vals) &&
         decide (wv s.mem B (slot w aN) w % 2 ^ k = 3)) ∧
-      t.mem = s.mem ∧ Keep [.rbx, .r12, .r8, .rsi, .r14, .rax, .rcx, .rdx, .rbp, .r13] s t := by
+      t.mem = s.mem ∧ Keep [.rbx, .r12, .r8, .rsi, .r14, .rax, .rcx, .rdx, .r13] s t := by
   refine WP.seq (WP.mono (fold_ok hg hZ hw hw') fun u₀ ⟨hv₀, h8₀, hm₀, k₀⟩ => ?_)
   refine WP.block_append (WP.block_append (WP.mono (reduce255_ok u₀) fun u ⟨hv', hm', k'⟩ => ?_))
   have hv : (u.gpr .rsi).toNat = wv s.mem B (slot w aN) w % 255 := by
@@ -288,7 +288,7 @@ theorem generatorCode_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} {
       Nat.mod_mod_of_dvd _ (show 255 ∣ 2 ^ 64 - 1 by decide)]
   have h8 : u.gpr .r8 = off B (slot w aN) := (k'.gpr (by decide)).trans h8₀
   have hm : u.mem = s.mem := hm'.trans hm₀
-  have k₁ : Keep [.rbx, .r12, .r8, .rsi, .r14, .rax, .rcx, .rdx, .rbp, .r13] s u :=
+  have k₁ : Keep [.rbx, .r12, .r8, .rsi, .r14, .rax, .rcx, .rdx, .r13] s u :=
     (k₀.trans k').mono (by decide)
   have hsi : u.gpr .rsi = BitVec.ofNat 64 (wv s.mem B (slot w aN) w % 255) := by
     rw [← hv, BitVec.ofNat_toNat, BitVec.setWidth_eq]
@@ -338,7 +338,7 @@ theorem generatorCheck_ok {s : State} {B : Addr} {Z w bits generator : Nat} {min
     (hgen : generator = 2 ∨ generator = 5) (hreg : s.gpr .rdx = BitVec.ofNat 64 generator) :
     WP isa generatorCheck s fun t => t.zf = some (Spec.Ffdh.generationShape bits generator
         (wv s.mem B (slot w aN) w) && screen generator (wv s.mem B (slot w aN) w)) ∧
-      t.mem = s.mem ∧ Keep [.rbx, .r12, .r8, .rsi, .r14, .rax, .rcx, .rdx, .rbp, .r13] s t := by
+      t.mem = s.mem ∧ Keep [.rbx, .r12, .r8, .rsi, .r14, .rax, .rcx, .rdx, .r13] s t := by
   rw [screen_shape hb1 hb2 hbits hgen]
   rcases hgen with rfl | rfl
   · unfold generatorCheck

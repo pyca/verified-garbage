@@ -151,7 +151,7 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 theorem finishTail_ok {p : CandidateP} {used status : Nat} {s₀ s : State}
     (h : CandidateTape p used s) (hdi : s.gpr .rdi = p.B)
     (hs : word s.mem p.B (8 * oStatus) = BitVec.ofNat 64 status) (hstatus : status < 2 ^ 64)
-    (hsaved : ∀ i < 6, word s.mem p.B (8 * i) = s₀.gpr (saved.getD i .rax)) :
+    (hsaved : ∀ i < 6, i ≠ 1 → word s.mem p.B (8 * i) = s₀.gpr (saved.getD i .rax)) :
     WP isa (.block (([.mov .rax (.mem (hdr oStatus)), .mov .rdx (.mem (hdr oUsedP)), .mov .rcx (.mem (hdr oUsed)),
       .alu .test .rax (.reg .rax), .cmov .e .rcx (.reg .rax), .store (at0 .rdx) .rcx] : List Instr) ++ exit)) s
       fun t => t.gpr .rax = BitVec.ofNat 64 status ∧
@@ -189,7 +189,7 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 theorem finish_ok {p : CandidateP} {used status : Nat} {s₀ s : State}
     (h : CandidateTape p used s) (hdi : s.gpr .rdi = p.B)
     (hs : word s.mem p.B (8 * oStatus) = BitVec.ofNat 64 status) (hstatus : status < 2 ^ 64)
-    (hsaved : ∀ i < 6, word s.mem p.B (8 * i) = s₀.gpr (saved.getD i .rax)) :
+    (hsaved : ∀ i < 6, i ≠ 1 → word s.mem p.B (8 * i) = s₀.gpr (saved.getD i .rax)) :
     WP isa finish s fun t => t.gpr .rax = BitVec.ofNat 64 status ∧
       word t.mem p.up 0 = BitVec.ofNat 64 (if status = 0 then 0 else used) ∧
       Spec.Rsa.bytesAt t.mem p.op p.k =

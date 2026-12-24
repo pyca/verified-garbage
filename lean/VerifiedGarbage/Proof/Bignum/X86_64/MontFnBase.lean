@@ -1054,9 +1054,9 @@ as `saves` left them. -/
 theorem unsaves_ok {s t : State} (h : Saved s t) :
     WP isa (.block unsaves) t fun t' =>
       (∀ r ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15], t'.gpr r = s.gpr r) ∧ t'.mem = t.mem ∧
-        t'.xmm = t.xmm ∧ Keep [.rbx, .rbp, .r12, .r13, .r14, .r15] t t' := by
+        t'.xmm = t.xmm ∧ Keep [.rbx, .r12, .r13, .r14, .r15] t t' := by
   obtain ⟨x8, x9, x10, x11, x12, x13⟩ := h
-  refine WP.mono (WP.keep [.rbx, .rbp, .r12, .r13, .r14, .r15] (c := .block unsaves)
+  refine WP.mono (WP.keep [.rbx, .r12, .r13, .r14, .r15] (c := .block unsaves)
     (Q := fun t' => (∀ r ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15], t'.gpr r = s.gpr r) ∧ t'.mem = t.mem ∧
       t'.xmm = t.xmm) ?_ rfl) fun t' ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2, k⟩
   unfold unsaves

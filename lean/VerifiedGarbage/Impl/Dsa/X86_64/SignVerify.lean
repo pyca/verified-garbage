@@ -23,7 +23,7 @@ def initial (f : Field) : MemOp := { base := .r11, disp := f.offset }
 
 /-- Save all callee-saved registers before using the scratch allocation. -/
 def save : List Instr :=
-  saved.zipIdx.map fun (reg, i) => .store { base := .r11, disp := 8 * i } reg
+  savedAt.map fun (reg, i) => .store { base := .r11, disp := 8 * i } reg
 
 /-- Unpack key component pointers once the common fields are saved. -/
 def keyPointers : List Instr :=

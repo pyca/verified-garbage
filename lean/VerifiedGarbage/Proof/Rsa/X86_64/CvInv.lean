@@ -468,7 +468,7 @@ theorem invQ_gen [InvLaw] {s : State} {B : Addr} {Z w pl ql : Nat} (h : Ws s B Z
     (hqlw : ql ≤ 8 * w) :
     WP isa (.seq (.block (ws ++ nPQ)) (inverseN aQ aV aX₂ aP)) s fun t => t.gpr .rdi = B ∧
       Frm B [(slot w aV, 8 * w), (slot w aX₂, 8 * w), (slot w 16, 80 * (w + 2))] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
       (wv s.mem B (slot w aP) (nOf pl ql) % 2 = 1 →
         wv t.mem B (slot w aV) w = Nat.gcd (wv s.mem B (slot w aQ) (nOf pl ql)) (wv s.mem B (slot w aP) (nOf pl ql)) ∧
         ((wv s.mem B (slot w aP) (nOf pl ql) : Nat) : Int) ∣
@@ -490,7 +490,7 @@ theorem invQ_ok [InvLaw] {s : State} {B : Addr} {Z w pl ql : Nat} (h : Ws s B Z 
     (hqlw : ql ≤ 8 * w) (hP : wv s.mem B (slot w aP) w < 256 ^ pl) (hQ : wv s.mem B (slot w aQ) w < 256 ^ ql) :
     WP isa (.seq (.block (ws ++ nPQ)) (inverseN aQ aV aX₂ aP)) s fun t => t.gpr .rdi = B ∧
       Frm B [(slot w aV, 8 * w), (slot w aX₂, 8 * w), (slot w 16, 80 * (w + 2))] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
       (wv s.mem B (slot w aP) w % 2 = 1 →
         wv t.mem B (slot w aV) w = Nat.gcd (wv s.mem B (slot w aQ) w) (wv s.mem B (slot w aP) w) ∧
         ((wv s.mem B (slot w aP) w : Nat) : Int) ∣
@@ -511,7 +511,7 @@ theorem invQS_gen [InvLaw] {s : State} {B : Addr} {Z w pl ql : Nat} (h : Ws s B 
     (hqlw : ql ≤ 8 * w) :
     WP isa (.seq (.block (ws ++ nPQ)) (inverseNS aQ aV aX₂ aP)) s fun t => t.gpr .rdi = B ∧
       Frm B [(slot w aV, 8 * w), (slot w aX₂, 8 * w), (slot w 16, 80 * (w + 2))] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
   obtain hn1 : 1 ≤ nOf pl ql := by unfold nOf; omega_using [hpl1]
   obtain hnw : nOf pl ql ≤ w := by unfold nOf; omega_using [hplw, hqlw]
   refine WP.seq (WP.mono (nPQ_ok h hp hq (by omega_using [hw20, hplw]) (by omega_using [hw20, hqlw])) fun s₁ ⟨_, h9, h13, _, m₁, k₁⟩ => ?_)
@@ -527,7 +527,7 @@ theorem invQS_ok [InvLaw] {s : State} {B : Addr} {Z w pl ql : Nat} (h : Ws s B Z
     (hqlw : ql ≤ 8 * w) (hP : wv s.mem B (slot w aP) w < 256 ^ pl) (hQ : wv s.mem B (slot w aQ) w < 256 ^ ql) :
     WP isa (.seq (.block (ws ++ nPQ)) (inverseNS aQ aV aX₂ aP)) s fun t => t.gpr .rdi = B ∧
       Frm B [(slot w aV, 8 * w), (slot w aX₂, 8 * w), (slot w 16, 80 * (w + 2))] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
       (wv s.mem B (slot w aP) w % 2 = 1 →
         wv t.mem B (slot w aV) w = Nat.gcd (wv s.mem B (slot w aQ) w) (wv s.mem B (slot w aP) w) ∧
         ((wv s.mem B (slot w aP) w : Nat) : Int) ∣
@@ -551,7 +551,7 @@ theorem invQS_ok [InvLaw] {s : State} {B : Addr} {Z w pl ql : Nat} (h : Ws s B Z
 theorem cvInvFrame {I : CvIn} {m₀ : Mem} {s t : State} (h : CvS I m₀ s)
     (f : Frm I.B [(slot (wk I.k) aV, 8 * wk I.k), (slot (wk I.k) aX₂, 8 * wk I.k), (slot (wk I.k) 16, 80 * (wk I.k + 2))]
       s.mem t.mem)
-    (k : Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t) (L : CvLens I) :
+    (k : Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t) (L : CvLens I) :
     CvS I m₀ t ∧ mword t.mem I.B = mword s.mem I.B ∧
       ∀ j, j < 16 → j ≠ aV → j ≠ aX₂ →
         wv t.mem I.B (slot (wk I.k) j) (wk I.k) = wv s.mem I.B (slot (wk I.k) j) (wk I.k) := by

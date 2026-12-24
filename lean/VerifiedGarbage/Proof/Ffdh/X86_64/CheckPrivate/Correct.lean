@@ -169,7 +169,7 @@ open VG.Spec.Ffdh
 theorem body_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {s : State} (hpre : kpPre s) :
     WP isa (VG.Impl.Ffdh.X86_64.Domain.CheckPrivate.body M.mm E.code (.seq (.block r2Head) R.code)) s fun t =>
       kpPost s t ∧ t.gpr .rdi = (kpOf s).B ∧ InScr (kpOf s).B (kpOf s).Z s.mem t.mem ∧
-      (∀ i < 6, word t.mem (kpOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧ Keep (.rdi :: mmRegs) s t := by
+      (∀ i < 6, i ≠ 1 → word t.mem (kpOf s).B (8 * i) = s.gpr (saved.getD i .rax)) ∧ Keep (.rdi :: mmRegs) s t := by
   have c := kpCtx_of hpre
   unfold VG.Impl.Ffdh.X86_64.Domain.CheckPrivate.body
   refine WP.seq ?_
@@ -178,7 +178,7 @@ theorem body_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {s : State} (hpre : kp
   refine WP.mono (dom_base hb hd) fun v ⟨hb', hz, hd', hG, hQ, hi', hs', k'⟩ => ?_
   have H := hi.trans hi'
   have K := keep_trans k k'
-  have hS : ∀ i < 6, word v.mem (kpOf s).B (8 * i) = s.gpr (saved.getD i .rax) :=
+  have hS : ∀ i < 6, i ≠ 1 → word v.mem (kpOf s).B (8 * i) = s.gpr (saved.getD i .rax) :=
     fun i hi => (hs' i hi).trans (hs i hi)
   refine WP.ite (!(kpOf s).mv) (by simp [eval, hz]) (fun hf => ?_) (fun hf => ?_)
   · have hm : (kpOf s).mv = false := by simpa only [Bool.not_eq_true'] using hf

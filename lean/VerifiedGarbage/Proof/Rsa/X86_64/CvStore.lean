@@ -41,7 +41,7 @@ theorem storeA_ws {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {j sPtr sL
         Spec.Rsa.i2osp (if c then wv s.mem B (slot w j) ((len + 7) / 8) else 0) len ∧
       (∀ x, (∀ i < len, x ≠ out + BitVec.ofNat 64 i) → t.mem x = s.mem x) ∧ Ws t B Z w ∧
       Frm B [(Z, 2 ^ 64)] s.mem t.mem ∧
-      Keep [.r12, .r9, .rbx, .rsi, .rcx, .r15, .rax, .rdx, .rbp, .r14] s t :=
+      Keep [.r12, .r9, .rbx, .rsi, .rcx, .r15, .rax, .rdx, .r14] s t :=
   WP.mono (storeA_ok h hj hP hL (by decide) hp hl hm hl1 hlw hout hsep) fun t ⟨hb, hx, hwr, hrd, k⟩ =>
     have hf := frm_scr hsep hx
     ⟨hb, hx, h.congr hf (fun r hr => by
@@ -51,27 +51,27 @@ theorem storeA_ws {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {j sPtr sL
 theorem cvExit_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {c : Bool}
     (hm : word s.mem B (8 * Impl.Bignum.X86_64.Public.sMask) = mask c) :
     WP isa (.block retMask) s
-      fun t => t.gpr .rax = BitVec.ofNat 64 c.toNat ∧ (∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
-        t.mem = s.mem ∧ Keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] s t := by
+      fun t => t.gpr .rax = BitVec.ofNat 64 c.toNat ∧ (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
+        t.mem = s.mem ∧ Keep [.rax, .rbx, .r12, .r13, .r14, .r15] s t := by
   have hs := h.scr
   have hn := hs.nowrap
   have h256 := h.h256
   have hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi => hs.ld (by omega_using [h256, hi])
   rw [retMask, exit_eq]
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
       t.gpr .rax = BitVec.ofNat 64 c.toNat ∧ t.gpr .rbx = word s.mem B (8 * 0) ∧
-      t.gpr .rbp = word s.mem B (8 * 1) ∧ t.gpr .r12 = word s.mem B (8 * 2) ∧
+      t.gpr .r12 = word s.mem B (8 * 2) ∧
       t.gpr .r13 = word s.mem B (8 * 3) ∧ t.gpr .r14 = word s.mem B (8 * 4) ∧
       t.gpr .r15 = word s.mem B (8 * 5) ∧ t.mem = s.mem) (by
     simp only [List.cons_append, List.nil_append]
     xrun [State.ea, hdr, h.rdi, hdrOff, hl Impl.Bignum.X86_64.Public.sMask (by decide), hm, mask_and1,
-      hl 0 (by decide), hl 1 (by decide), hl 2 (by decide), hl 3 (by decide), hl 4 (by decide),
+      hl 0 (by decide), hl 2 (by decide), hl 3 (by decide), hl 4 (by decide),
       hl 5 (by decide)]) rfl)
-    fun t ⟨⟨hax, h0, h1, h2, h3, h4, h5, hm'⟩, k⟩ => ⟨hax, ?_, hm', k⟩
+    fun t ⟨⟨hax, h0, h2, h3, h4, h5, hm'⟩, k⟩ => ⟨hax, ?_, hm', k⟩
   intro i hi
-  rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi]) with rfl | rfl | rfl | rfl | rfl | rfl
+  intro hne
+  rcases (show i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi, hne]) with rfl | rfl | rfl | rfl | rfl
   · exact h0
-  · exact h1
   · exact h2
   · exact h3
   · exact h4
@@ -110,7 +110,7 @@ theorem cvStores_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {k pl ql
           Spec.Rsa.i2osp (if c then wv s.mem B (slot w aX₁) ((pl + 7) / 8) else 0) pl ∧
         (List.range ql).map (fun i => t.mem (pDq + BitVec.ofNat 64 i)) =
           Spec.Rsa.i2osp (if c then wv s.mem B (slot w aV) ((ql + 7) / 8) else 0) ql ∧
-        t.gpr .rax = BitVec.ofNat 64 c.toNat ∧ (∀ i < 6, t.gpr (saved.getD i .rax) = sv i) ∧
+        t.gpr .rax = BitVec.ofNat 64 c.toNat ∧ (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = sv i) ∧
         (∀ x, (∀ i < pl, x ≠ pQi + BitVec.ofNat 64 i) → (∀ i < pl, x ≠ pDp + BitVec.ofNat 64 i) →
           (∀ i < ql, x ≠ pDq + BitVec.ofNat 64 i) → t.mem x = s.mem x) ∧
         Keep mmRegs s t := by

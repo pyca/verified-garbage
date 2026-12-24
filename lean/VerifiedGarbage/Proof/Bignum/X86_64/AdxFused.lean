@@ -86,7 +86,7 @@ theorem zeroWin_ok {s : State} {B : Addr} {Z w A : Nat} (hs : Scr s B Z) (h8 : s
 above the window zero. -/
 structure RowsInv (s₀ : State) (B : Addr) (Z w a b : Nat) (i : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rdx, .rsi, .rcx, .rbp, .r14, .r11, .r12, .r13, .r15, .r8] s₀ t
+  keep : Keep [.rax, .rdx, .rsi, .rcx, .r14, .r11, .r12, .r13, .r15, .r8] s₀ t
   r8 : t.gpr .r8 = off B (slot w aAcc + 16 + 8 * i)
   out : Outside B (slot w aAcc) (16 * (w + 2)) s₀.mem t.mem
   zero : ∀ j, i + w + 2 ≤ j → j < 2 * w + 2 → word t.mem B (slot w aAcc + 16 + 8 * j) = 0

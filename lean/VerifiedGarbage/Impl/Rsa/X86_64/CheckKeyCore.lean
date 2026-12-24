@@ -79,7 +79,7 @@ def ws (i : Nat) : MemOp := { base := .r11, disp := 8 * i }
 for `expCheck`. -/
 def entry : List Instr :=
   ([.mov .r11 (.mem (stk 11))] : List Instr) ++
-  (saved.zipIdx.map fun (r, i) => .store (ws i) r) ++
+  (savedAt.map fun (r, i) => .store (ws i) r) ++
   ([.store (ws sN) .rdi, .store (ws sK) .rsi, .store (ws sE) .rdx, .store (ws sElen) .rcx,
     .store (ws sD) .r8, .store (ws sDlen) .r9,
     .mov .rax (.mem (stk 1)), .store (ws sP) .rax, .mov .rax (.mem (stk 2)), .store (ws sPlen) .rax,

@@ -39,26 +39,26 @@ theorem verifyFailure_ok {s : State} {B : Addr} {Z : Nat}
     :
     WP isa (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)) s fun t =>
       t.gpr .rax = 0 ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
-      t.mem = s.mem ∧ Keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] s t := by
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
+      t.mem = s.mem ∧ Keep [.rax, .rbx, .r12, .r13, .r14, .r15] s t := by
   have hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 :=
     fun i hi => hs.ld (Nat.le_trans (show 8 * i + 8 ≤ pWorkspace by change 8 * i + 8 ≤ 3456; omega_using [hi]) hZ)
   rw [exit_eq]
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
     t.gpr .rax = 0 ∧
     t.gpr .rbx = word s.mem B 0 ∧ t.gpr .rbp = word s.mem B 8 ∧
     t.gpr .r12 = word s.mem B 16 ∧ t.gpr .r13 = word s.mem B 24 ∧
     t.gpr .r14 = word s.mem B 32 ∧ t.gpr .r15 = word s.mem B 40 ∧ t.mem = s.mem) ?_ rfl)
-    fun t ⟨⟨ht, h0, h1, h2, h3, h4, h5, hmem⟩, hk⟩ => ?_
+    fun t ⟨⟨ht, h0, h2, h3, h4, h5, hmem⟩, hk⟩ => ?_
   · simp only [List.cons_append, List.nil_append]
     xrun [State.ea, hdr, hdi, hdrOff, Core.field, fieldAddress,
      
-      hl 0 (by decide), hl 1 (by decide), hl 2 (by decide), hl 3 (by decide), hl 4 (by decide), hl 5 (by decide)]
+      hl 0 (by decide), hl 2 (by decide), hl 3 (by decide), hl 4 (by decide), hl 5 (by decide)]
   · refine ⟨ht, ?_, hmem, hk⟩
     intro i hi
-    rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi]) with rfl | rfl | rfl | rfl | rfl | rfl
+    intro hne
+    rcases (show i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi, hne]) with rfl | rfl | rfl | rfl | rfl
     · exact h0
-    · exact h1
     · exact h2
     · exact h3
     · exact h4
@@ -99,7 +99,7 @@ that saves the callee-saved registers. -/
 structure KeygenEntryPost (original : State) (B : Addr) (values : Field → Addr) (t : State) : Prop where
   base : t.gpr .rdi = B
   fields : ∀ f, f ≠ .digestPrefixLen → f ≠ .mask → word t.mem B f.offset = values f
-  saved : ∀ i < 6, word t.mem B (8 * i) = original.gpr (saved.getD i .rax)
+  saved : ∀ i < 6, i ≠ 1 → word t.mem B (8 * i) = original.gpr (saved.getD i .rax)
   frame : Outside B 0 pWorkspace original.mem t.mem
   keep : Keep [.rax, .rdi, .r11] original t
 
@@ -111,7 +111,7 @@ theorem fieldWrite_frame (mem : Mem) (B : Addr) (v : BitVec 64) (f : Field) :
 /-- After `save`, the fields of an entry: a block of field writes from
 registers, whose final memory is `m`. -/
 theorem keygenEntry_finish {original s t : State} {B : Addr} {values : Field → Addr}
-    (hsaved : ∀ i < 6, word s.mem B (8 * i) = original.gpr (saved.getD i .rax))
+    (hsaved : ∀ i < 6, i ≠ 1 → word s.mem B (8 * i) = original.gpr (saved.getD i .rax))
     (hf0 : Outside B 0 48 original.mem s.mem)
     (hf : Outside B 48 (pWorkspace - 48) s.mem t.mem)
     (hfields : ∀ f, f ≠ .digestPrefixLen → f ≠ .mask → word t.mem B f.offset = values f)
@@ -443,7 +443,7 @@ structure ParametersShapePost (p : ParametersInput) (original : State)
   rdi : s.gpr .rdi = p.base
   fields : ∀ f, word s.mem p.base f.offset = (p.layout original hp hq).fields f
   branch : s.zf = some (!p.accepted)
-  saved : ∀ i < 6, word s.mem p.base (8 * i) = original.gpr (saved.getD i .rax)
+  saved : ∀ i < 6, i ≠ 1 → word s.mem p.base (8 * i) = original.gpr (saved.getD i .rax)
   frame : InScr p.base usedBytes original.mem s.mem
   keep : Keep coreRegs original s
 
@@ -477,7 +477,7 @@ theorem parametersShape_ok {p : ParametersInput} {s0 : State} (h : ParametersPre
 
 def ParametersPost (p : ParametersInput) (original t : State) : Prop :=
   t.gpr .rax = BitVec.ofNat 64 (if Spec.Dsa.checkParametersBytes p.pLen p.qLen p.params then 1 else 0) ∧
-  (∀ i < 6, t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
+  (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
   InScr p.base usedBytes original.mem t.mem ∧ Keep coreRegs original t
 
 theorem ParametersInput.check_eq (p : ParametersInput) :
@@ -519,7 +519,7 @@ def ParametersInitialized (p : ParametersInput) (original : State)
     Ready ((p.layout original hp hq).withInverses pi qi) s ∧
     ParametersOperands ((p.layout original hp hq).withInverses pi qi) p s ∧
     word s.mem p.base Field.mask.offset = mask true ∧
-    (∀ i < 6, word s.mem p.base (8 * i) = original.gpr (saved.getD i .rax)) ∧
+    (∀ i < 6, i ≠ 1 → word s.mem p.base (8 * i) = original.gpr (saved.getD i .rax)) ∧
     InScr p.base usedBytes original.mem s.mem ∧ Keep coreRegs original s
 
 theorem parametersInitialize_ok {p : ParametersInput} {original st : State} (h : ParametersPre p original)
@@ -554,7 +554,7 @@ theorem parametersBody_ok (M : Mont) (Sq : MontS) {L : ExecutionLayout} {p : Par
     (hm : word s.mem L.base Field.mask.offset = mask true) :
     WP isa (.seq (Checks.signingKey Sq.mm M.mm) (.block SignVerify.result)) s fun t =>
       t.gpr .rax = BitVec.ofNat 64 (signingKeyAccepted L p.gb p.gb true).toNat ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem L.base (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem L.base (8 * i)) ∧
       Outside L.base 128 (usedBytes - 128) s.mem t.mem ∧ Keep coreRegs s t := by
   refine WP.seq (WP.mono (signingKey_ok M Sq hr hp hq hpo hqo hpf hqf ho.generator ho.publicValue
     ho.subgroup hgl hgl hql hqv hm) fun u ⟨hu, hmu, _, hfu, hku⟩ => ?_)

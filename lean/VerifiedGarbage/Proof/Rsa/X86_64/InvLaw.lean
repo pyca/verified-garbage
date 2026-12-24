@@ -36,7 +36,7 @@ class InvLaw : Prop where
       (hVX : iV ≠ iX₂) :
       WP isa (inverseN iU iV iX₂ iM) s fun t => t.gpr .rdi = B ∧
         Frm B [(slot w iV, 8 * w), (slot w iX₂, 8 * w), (slot w 16, 80 * (w + 2))] s.mem t.mem ∧
-        Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
+        Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
         (wv s.mem B (slot w iM) n % 2 = 1 →
           wv t.mem B (slot w iV) w = Nat.gcd (wv s.mem B (slot w iU) n) (wv s.mem B (slot w iM) n) ∧
           ((wv s.mem B (slot w iM) n : Nat) : Int) ∣
@@ -48,7 +48,7 @@ class InvLaw : Prop where
       (hVX : iV ≠ iX₂) :
       WP isa (inverseNS iU iV iX₂ iM) s fun t => t.gpr .rdi = B ∧
         Frm B [(slot w iV, 8 * w), (slot w iX₂, 8 * w), (slot w 16, 80 * (w + 2))] s.mem t.mem ∧
-        Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
+        Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
         (wv s.mem B (slot w iM) n % 2 = 1 →
           wv t.mem B (slot w iV) w = Nat.gcd (wv s.mem B (slot w iU) n) (wv s.mem B (slot w iM) n) ∧
           ((wv s.mem B (slot w iM) n : Nat) : Int) ∣
@@ -59,7 +59,7 @@ class InvLaw : Prop where
       (hw20 : w < 2 ^ 20) (hU : iU < 16) (hV : iV < 16) (hX : iX₂ < 16) (hM : iM < 16) (hVX : iV ≠ iX₂) :
       WP isa (inverse iU iV iX₂ iM) s fun t => t.gpr .rdi = B ∧
         Frm B [(slot w iV, 8 * w), (slot w iX₂, 8 * w), (slot w 16, 80 * (w + 2))] s.mem t.mem ∧
-        Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
+        Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
         (wv s.mem B (slot w iM) w % 2 = 1 →
           wv t.mem B (slot w iV) w = Nat.gcd (wv s.mem B (slot w iU) w) (wv s.mem B (slot w iM) w) ∧
           ((wv s.mem B (slot w iM) w : Nat) : Int) ∣
@@ -70,7 +70,7 @@ class InvLaw : Prop where
       (hnw : n ≤ w) (hn20 : n < 2 ^ 20) (hU : iU < 16) (hV : iV < 16) (hM : iM < 16) :
       WP isa (gcdN iU iV iM) s fun t => t.gpr .rdi = B ∧
         Frm B [(slot w iV, 8 * w), (slot w 16, 80 * (w + 2))] s.mem t.mem ∧
-        Keep [.rax, .rbx, .rcx, .rdx, .rbp, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
+        Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t ∧
         (wv s.mem B (slot w iM) n % 2 = 1 →
           wv t.mem B (slot w iV) w = Nat.gcd (wv s.mem B (slot w iU) n) (wv s.mem B (slot w iM) n))
 

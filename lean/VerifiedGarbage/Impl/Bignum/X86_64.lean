@@ -28,7 +28,7 @@ The registers: `rdi` the working space; `r8` the accumulator, `r9` `b`,
 `r10` `m`, `r11` `a`; `r12` `w`; `r13`, `r14` counters; `r15` `-m⁻¹`;
 `rcx` a word of `a` or the multiple `u` of `m`; `r15` a carry or a borrow
 mask; `rax`, `rdx`, `rsi`, `rbx` temporaries. `-m⁻¹` stays in its header
-slot, and `rbp` is never written but saved and restored.
+slot, and `rbp` is never written, so it is neither saved nor restored.
 -/
 
 @[expose] public section
@@ -48,8 +48,12 @@ def at0 (b : Reg) : MemOp := { base := b }
 
 /-! ## The header -/
 
-/-- Slots 0–5: `rbx`, `rbp`, `r12`, `r13`, `r14`, `r15` on entry. -/
+/-- The callee-saved registers, by their slots 0–5 of the header. -/
 def saved : List Reg := [.rbx, .rbp, .r12, .r13, .r14, .r15]
+
+/-- The registers `entry` saves and `exit` restores, with their slots: all
+of `saved` but `rbp`, which no function writes. Slot 1 is unused. -/
+def savedAt : List (Reg × Nat) := [(.rbx, 0), (.r12, 2), (.r13, 3), (.r14, 4), (.r15, 5)]
 
 /-! Slots 6 and 7 (`w`, `-m⁻¹ mod 2⁶⁴`), the arrays' bases and the
 functions' own slots: `Impl/Bignum/Layout.lean`, the same on every target. -/
@@ -272,14 +276,14 @@ def mm (o a b : Nat) : Prog isa := montMul aN aAcc aTmp o a b
 the working space's base in `rdi`. -/
 def entry : List Instr :=
   ([.mov .r11 (.mem { base := .rsp, disp := 24 })] : List Instr) ++
-  (saved.zipIdx.map fun (r, i) => .store { base := .r11, disp := 8 * i } r) ++
+  (savedAt.map fun (r, i) => .store { base := .r11, disp := 8 * i } r) ++
   ([.store { base := .r11, disp := 8 * sOut } .rdi, .store { base := .r11, disp := 8 * sN } .rdx,
     .store { base := .r11, disp := 8 * sK } .rcx, .store { base := .r11, disp := 8 * sE } .r8,
     .store { base := .r11, disp := 8 * sElen } .r9, .mov .rax (.mem { base := .rsp, disp := 8 }),
     .store { base := .r11, disp := 8 * sIn } .rax, .mov .rdi (.reg .r11)] : List Instr)
 
 /-- Restore the callee-saved registers. -/
-def exit : List Instr := saved.zipIdx.map fun (r, i) => .mov r (.mem (hdr i))
+def exit : List Instr := savedAt.map fun (r, i) => .mov r (.mem (hdr i))
 
 /-- `r8` all ones if `m` (`k` bytes at `rdx`, `k` in `rcx`) is not a valid
 modulus: its first byte is zero, it is even, or it is below `2^511`, which
