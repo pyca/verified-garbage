@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Mont.X86_64.Wide
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
 
 /-!
 # The IFMA inversion on x86-64: a batch's divsteps
@@ -297,5 +298,81 @@ theorem chunkR_ok (s : State) {n K : Nat} {first last : Bool} (hn : 1 ≤ n ∧ 
     · rw [x10, R₄ .rcx (by simp), v₃, i2, i4]; congr 1; ring
     · rw [x11, R₄ .r13 (by simp), q₃, i1, i3]; congr 1; ring
     · rw [x12, R₄ .rsi (by simp), r₃, i2, i4]; congr 1; ring
+
+/-! ## A batch's steps -/
+
+/-- What a batch's steps leave: `~d` and the matrix of `n` steps from `T0`. -/
+def StepsOut (n : Nat) (T0 : MSt) (s t : State) : Prop :=
+  t.gpr .rbx = ~~~BitVec.ofInt 64 (msteps n T0).d ∧
+  t.gpr .r9 = BitVec.ofInt 64 (msteps n T0).u ∧ t.gpr .r10 = BitVec.ofInt 64 (msteps n T0).v ∧
+  t.gpr .r11 = BitVec.ofInt 64 (msteps n T0).q ∧ t.gpr .r12 = BitVec.ofInt 64 (msteps n T0).r ∧
+  Keeps chunkRegsR s t
+
+/-- A full batch's `51` steps, from `~d` in `rbx` and the low words of `f` and
+`g` in `r14`, `r15`. -/
+theorem stepsFull_ok (s : State) {d f g : Int} (hd : |d| ≤ 2 ^ 30) (hf1 : f % 2 = 1)
+    (hb : s.gpr .rbx = ~~~BitVec.ofInt 64 d) (hF : ((s.gpr .r14).toNat : Int) % 2 ^ 64 = f % 2 ^ 64)
+    (hG : ((s.gpr .r15).toNat : Int) % 2 ^ 64 = g % 2 ^ 64) :
+    WP isa (.block stepsFull) s (StepsOut 51 (Divstep.MSt.init d f g) s) := by
+  set T0 := Divstep.MSt.init d f g with hT0
+  have f0 : T0.f % 2 = 1 := hf1
+  obtain odd : ∀ k, (Divstep.msteps k T0).f % 2 = 1 := Divstep.msteps_f_odd f0
+  obtain dd : ∀ k, |(Divstep.msteps k T0).d| ≤ 2 ^ 30 + 2 * k := fun k => by
+    have := Divstep.msteps_d T0 k
+    rw [show T0.d = d from rfl] at this
+    omega_arith
+  rw [stepsFull]
+  simp only [List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (chunkR_ok s (n := 15) (K := 64) (last := false) ⟨by decide, by decide⟩
+    ⟨by decide, by decide⟩ f0 (by rw [show T0.d = d from rfl]; push_cast; omega_arith)
+    ⟨hb, hF, hG, fun _ => ⟨rfl, rfl, rfl, rfl⟩, fun h => absurd h (by decide)⟩)
+    fun s₂ ⟨d₂, u₂, v₂, q₂, r₂, w₂, k₂⟩ => ?_
+  obtain ⟨f₂, g₂⟩ := w₂ rfl
+  rw [WP.block_append_iff]
+  refine WP.mono (chunkR_ok s₂ (n := 15) (K := 49) (first := false) (last := false) ⟨by decide, by decide⟩
+    ⟨by decide, by decide⟩ (odd 15) (by have := dd 15; norm_num at this ⊢; omega_arith)
+    ⟨d₂, f₂, g₂, fun h => absurd h (by decide), fun _ => ⟨u₂, v₂, q₂, r₂⟩⟩)
+    fun s₃ ⟨d₃, u₃, v₃, q₃, r₃, w₃, k₃⟩ => ?_
+  obtain ⟨f₃, g₃⟩ := w₃ rfl
+  rw [← Divstep.msteps_add] at d₃ u₃ v₃ q₃ r₃ f₃ g₃
+  rw [WP.block_append_iff]
+  refine WP.mono (chunkR_ok s₃ (n := 15) (K := 34) (first := false) (last := false) ⟨by decide, by decide⟩
+    ⟨by decide, by decide⟩ (odd 30) (by have := dd 30; norm_num at this ⊢; omega_arith)
+    ⟨d₃, f₃, g₃, fun h => absurd h (by decide), fun _ => ⟨u₃, v₃, q₃, r₃⟩⟩)
+    fun s₄ ⟨d₄, u₄, v₄, q₄, r₄, w₄, k₄⟩ => ?_
+  obtain ⟨f₄, g₄⟩ := w₄ rfl
+  rw [← Divstep.msteps_add] at d₄ u₄ v₄ q₄ r₄ f₄ g₄
+  refine WP.mono (chunkR_ok s₄ (n := 6) (K := 19) (first := false) (last := true) ⟨by decide, by decide⟩
+    ⟨by decide, by decide⟩ (odd 45) (by have := dd 45; norm_num at this ⊢; omega_arith)
+    ⟨d₄, f₄, g₄, fun h => absurd h (by decide), fun _ => ⟨u₄, v₄, q₄, r₄⟩⟩)
+    fun s₅ ⟨d₅, u₅, v₅, q₅, r₅, _, k₅⟩ => ?_
+  rw [← Divstep.msteps_add] at d₅ u₅ v₅ q₅ r₅
+  exact ⟨d₅, u₅, v₅, q₅, r₅, ((k₂.trans k₃).trans k₄).trans k₅⟩
+
+/-- The last batch's `18` steps. -/
+theorem stepsLast_ok (s : State) {d f g : Int} (hd : |d| ≤ 2 ^ 30) (hf1 : f % 2 = 1)
+    (hb : s.gpr .rbx = ~~~BitVec.ofInt 64 d) (hF : ((s.gpr .r14).toNat : Int) % 2 ^ 64 = f % 2 ^ 64)
+    (hG : ((s.gpr .r15).toNat : Int) % 2 ^ 64 = g % 2 ^ 64) :
+    WP isa (.block stepsLast) s (StepsOut 18 (Divstep.MSt.init d f g) s) := by
+  set T0 := Divstep.MSt.init d f g with hT0
+  have f0 : T0.f % 2 = 1 := hf1
+  obtain odd : ∀ k, (Divstep.msteps k T0).f % 2 = 1 := Divstep.msteps_f_odd f0
+  obtain dd : ∀ k, |(Divstep.msteps k T0).d| ≤ 2 ^ 30 + 2 * k := fun k => by
+    have := Divstep.msteps_d T0 k
+    rw [show T0.d = d from rfl] at this
+    omega_arith
+  rw [stepsLast, WP.block_append_iff]
+  refine WP.mono (chunkR_ok s (n := 15) (K := 64) (last := false) ⟨by decide, by decide⟩
+    ⟨by decide, by decide⟩ f0 (by rw [show T0.d = d from rfl]; push_cast; omega_arith)
+    ⟨hb, hF, hG, fun _ => ⟨rfl, rfl, rfl, rfl⟩, fun h => absurd h (by decide)⟩)
+    fun s₂ ⟨d₂, u₂, v₂, q₂, r₂, w₂, k₂⟩ => ?_
+  obtain ⟨f₂, g₂⟩ := w₂ rfl
+  refine WP.mono (chunkR_ok s₂ (n := 3) (K := 49) (first := false) (last := true) ⟨by decide, by decide⟩
+    ⟨by decide, by decide⟩ (odd 15) (by have := dd 15; norm_num at this ⊢; omega_arith)
+    ⟨d₂, f₂, g₂, fun h => absurd h (by decide), fun _ => ⟨u₂, v₂, q₂, r₂⟩⟩)
+    fun s₃ ⟨d₃, u₃, v₃, q₃, r₃, _, k₃⟩ => ?_
+  rw [← Divstep.msteps_add] at d₃ u₃ v₃ q₃ r₃
+  exact ⟨d₃, u₃, v₃, q₃, r₃, k₂.trans k₃⟩
 
 end VG.Proof.Weierstrass.X86_64
