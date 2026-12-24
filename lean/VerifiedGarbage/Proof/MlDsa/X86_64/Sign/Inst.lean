@@ -127,50 +127,7 @@ theorem pack_bits {X Y O : BitVec 128} {c : Nat → BitVec 32} (hc : ∀ k < 8, 
     exact (congrArg (fun w => (satSignedByte w).getLsbD 0) hw).trans (sat_bit (hc _ hk))
   · rw [decide_eq_false h0, Bool.false_and, Bool.false_and]
 
-/-- Clearing the lowest bit. -/
-theorem clear_low {x : BitVec 64} (hx : x ≠ 0) {i : Nat} (hi : i < 64) :
-    (x &&& (x + BitVec.ofInt 64 (-1))).getLsbD i = (x.getLsbD i && decide (i ≠ x.ctz.toNat)) := by
-  have h1 := BitVec.getLsbD_true_ctz_of_ne_zero hx
-  have h0 : ∀ j < x.ctz.toNat, x.getLsbD j = false := fun j hj => BitVec.getLsbD_false_of_lt_ctz hj
-  generalize x.ctz.toNat = t at h0 h1 ⊢
-  have hm : x.toNat % 2 ^ t = 0 := Nat.eq_of_testBit_eq fun j => by
-    rw [Nat.testBit_mod_two_pow, Nat.zero_testBit]
-    by_cases h : j < t
-    · rw [decide_eq_true h, Bool.true_and, BitVec.testBit_toNat, h0 j h]
-    · rw [decide_eq_false h, Bool.false_and]
-  have hd : x.toNat / 2 ^ t % 2 = 1 := by
-    have := h1
-    rwa [← BitVec.testBit_toNat, Nat.testBit_eq_decide_div_mod_eq, decide_eq_true_iff] at this
-  have hp := Nat.two_pow_pos t
-  have e : x.toNat = 2 ^ t * (2 * (x.toNat / 2 ^ t / 2) + 1) + 0 := by
-    have a := Nat.div_add_mod x.toNat (2 ^ t)
-    have b := Nat.div_add_mod (x.toNat / 2 ^ t) 2
-    rw [hd] at b; rw [b, ← hm, a]
-  generalize x.toNat / 2 ^ t / 2 = y at e
-  have e' : (x + BitVec.ofInt 64 (-1)).toNat = 2 ^ t * (2 * y) + (2 ^ t - 1) := by
-    have hl := x.isLt
-    rw [BitVec.toNat_add, show (BitVec.ofInt 64 (-1)).toNat = 2 ^ 64 - 1 from rfl]
-    rw [Nat.mul_add, Nat.mul_one, Nat.add_zero] at e
-    generalize 2 ^ t * (2 * y) = u at e ⊢
-    omega_using [e, hl, hp]
-  rw [← BitVec.testBit_toNat, BitVec.toNat_and, Nat.testBit_and, e', Nat.testBit_two_pow_mul_add _ (Nat.sub_lt hp Nat.one_pos), ← BitVec.testBit_toNat, e,
-    Nat.testBit_two_pow_mul_add _ hp]
-  by_cases h : i < t
-  · rw [ifp h, ifp h, Nat.zero_testBit, Bool.false_and, Bool.false_and]
-  · rw [ifn h, ifn h]
-    rcases Nat.eq_or_lt_of_le (Nat.le_of_not_lt h) with rfl | h
-    · rw [Nat.sub_self, Nat.testBit_zero, Nat.testBit_zero, Nat.mul_mod_right, decide_eq_false (fun h : t ≠ t => h rfl), Bool.and_false]; exact Bool.and_false _
-    · obtain ⟨k, hk⟩ : ∃ k, i - t = k + 1 := ⟨i - t - 1, by omega_using [h]⟩
-      rw [hk, Nat.testBit_succ, Nat.testBit_succ, show (2 * y + 1) / 2 = y by omega_using [], show 2 * y / 2 = y by omega_using [], Bool.and_self,
-        decide_eq_true (Nat.ne_of_gt h), Bool.and_true]
-
 /-! ### The windows of the first coefficients -/
-
-theorem ofs_skip (c : Nat → Nat) (n : Nat) : ∀ k, (∀ i, n ≤ i → i < n + k → c i = 0) → winOffs c (n + k) = winOffs c n
-  | 0, _ => rfl
-  | k + 1, h => by
-    rw [← Nat.add_assoc, winOffs, ifp (h (n + k) (Nat.le_add_right _ _) (Nat.lt_succ_self _)), List.append_nil]
-    exact ofs_skip c n k fun i h1 h2 => h i h1 (Nat.lt_succ_of_lt h2)
 
 /-- The offsets of the first `n` coefficients are written. -/
 structure Wo (σ : State) (n : Nat) (s : State) : Prop where

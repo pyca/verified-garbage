@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.Verify
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Neon.Ntt
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Round.Round
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejThree
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejTwo
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Pack.Encode
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Pack.Hint
@@ -31,6 +32,7 @@ def primsWith (c : Impl.Sha3.AArch64.Callee) : Prims where
   ntt := Arith.Neon.ntt
   rejNtt := Sample.rejNTTWith c
   rej3 := Optimized.ResidentRej.rejNTT3 c.pairedSha3
+  rej2Absorb := Optimized.ResidentRej.Two.rejNTT2Absorb c.pairedSha3
   ball := Optimized.Ball.codeWith c
   normLt := Round.normLt
   bitUnpack := Pack.bitUnpack

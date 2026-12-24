@@ -89,19 +89,6 @@ def addWindowsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
     (stack := stack)
     (leak := some fun _f w _e tau _group _bias m => leakBytes (bytesAt m w (4 * tau.toNat)))
 
-/-- `vg_mldsa_sum_windows(f: *mut [u32; 256], w: *const [u32; 61], e: *const [u8; 768], tau: u64, group: u64, bias: u64)`. -/
-def sumWindowsSig : Sig := addWindowsSig
-
-/-- Writes the sum of `tau` windows of the table at `e`, less `bias`, as the
-signed coefficients of `f`. May leak the offsets of the windows. -/
-def sumWindowsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  sumWindowsSig.contract A
-    (pre := fun _f w e tau group bias m => WinsPre m w e tau.toNat group.toNat bias.toNat)
-    (post := fun f w e tau _group bias m m' _ => ∀ j < 256, (coeffAt m' f j).toInt = (winSum m w e tau.toNat j : Int) - bias.toNat)
-    (writeArgs := true)
-    (stack := stack)
-    (leak := some fun _f w _e tau _group _bias m => leakBytes (bytesAt m w (4 * tau.toNat)))
-
 /-- The offsets of the windows of the first `n` coefficients `c` of a challenge. -/
 def winOffs (c : Nat → Nat) : Nat → List Nat
   | 0 => []
@@ -142,6 +129,105 @@ def smallTableContract (η : Nat) {M : ISA} (A : Abi M) (stack : Nat := 0) : Con
   (smallTableSig η).contract A
     (pre := fun _v _e _m => True)
     (post := fun v e m m' _ => TableOf 1024 m' e (tabB η) fun i => (bitUnpack (bytesAt m v (32 * bitlen (η + η))) η η)[i]!)
+    (writeArgs := true)
+    (stack := stack)
+
+/-! ## Two polynomials at once
+
+A table of two polynomials holds a coefficient of each in a byte, one in its lower
+half and one in its upper, so that the sums of the windows of both cost what those
+of one do. Half a byte holds no constant that makes every coefficient unpacked for
+`η = 4` positive (`-11` to `4`): where a table has `-s` it holds `η - s`, and where
+it has `s`, `pairMax η - η + s`, and what is added to the sums, a halfword for each
+coefficient, makes up for it. -/
+
+/-- The largest value of a packed coefficient. -/
+def pairMax (η : Nat) : Nat := if η = 2 then 7 else 15
+
+/-- The windows that a step of `vg_mldsa_sum_windows{η}` adds. -/
+def stepWins (η : Nat) : Nat := if η = 2 then 2 else 1
+
+/-- The lower (`i = 0`) or upper half of a byte. -/
+def nib (i b : Nat) : Nat := if i = 0 then b % 16 else b / 16
+
+/-- Coefficient `j` of the sum of the first `n` windows of polynomial `i` of the table at `e`. -/
+def nibSum (i : Nat) (m : Mem) (w e : Addr) (n j : Nat) : Nat := sumNat (fun k => nib i (winByte m e (coeffAt m w k).toNat j)) n
+
+/-- Halfword `j` at `b`. -/
+def halfAt (m : Mem) (b : Addr) (j : Nat) : BitVec 16 := m.readW (b + BitVec.ofNat 64 (2 * j)) 16
+
+/-- `vg_mldsa_sum_windows{η}(f: *mut [u32; 512], w: *const [u32; 61], e: *const [u8; 1024], steps: u64, group: u64, b: *const [u16; 256])`. -/
+def sumPairSig : Sig where
+  params := [("f", .array true .u32 512), ("w", .array false .u32 61), ("e", .array false .u8 1024),
+    ("steps", .int .u64 true), ("group", .int .u64 true), ("b", .array false .u16 256)]
+
+/-- The offsets at `w` are of windows of the table at `e`, the sums of a step's windows fit in half a
+byte and those of `group` steps in a byte, and the halfwords at `b` are small. -/
+structure PairPre (η : Nat) (m : Mem) (w e b : Addr) (steps group : Nat) : Prop where
+  steps0 : 0 < steps
+  steps61 : stepWins η * steps ≤ 61
+  group0 : 0 < group
+  group17 : group ≤ 17
+  off : ∀ k < stepWins η * steps, (coeffAt m w k).toNat ≤ 768
+  fits : ∀ i < 1024, ∀ h < 2, stepWins η * nib h (m (e + BitVec.ofNat 64 i)).toNat ≤ 15
+  base : ∀ j < 256, (halfAt m b j).toNat ≤ 4096
+
+/-- Writes the halfwords at `b` plus the sums of the windows of the two polynomials of the table at
+`e`, less 4096, as signed coefficients. May leak the offsets of the windows. -/
+def sumPairContract (η : Nat) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
+  sumPairSig.contract A
+    (pre := fun _f w e steps group b m => PairPre η m w e b steps.toNat group.toNat)
+    (post := fun f w e steps _group b m m' _ => ∀ i < 2, ∀ j < 256, (coeffAt m' (f + BitVec.ofNat 64 (1024 * i)) j).toInt =
+      ((halfAt m b j).toNat + nibSum i m w e (stepWins η * steps.toNat) j : Nat) - (4096 : Int))
+    (writeArgs := true)
+    (stack := stack)
+    (leak := some fun _f w _e steps _group _b m => leakBytes (bytesAt m w (4 * (stepWins η * steps.toNat))))
+
+/-- The windows of the challenge `c`, among `n` of its coefficients, whose coefficient `j` is one that has `s` and
+not `-s` in the table. -/
+def flips (c : Nat → Nat) (j : Nat) : Nat → Nat
+  | 0 => 0
+  | n + 1 => flips c j n + if c n = 0 then 0 else if (c n = 1) = (n ≤ j) then 1 else 0
+
+/-- `vg_mldsa_windows(c: *const [u32; 256], w: *mut [u32; 61], b: *mut [u16; 256], base: u64, d: u64)`. -/
+def pairWindowsSig : Sig where
+  params := [("c", .array false .u32 256), ("w", .array true .u32 61), ("b", .array true .u16 256),
+    ("base", .int .u64 true), ("d", .int .u64 true)]
+
+/-- Writes the offsets of the windows of the challenge at `c`, and after them that of a window of zeros, and
+to `b` what their sums start from: `base`, less `d` for each window that has `s` and not `-s`. May leak
+the challenge. -/
+def pairWindowsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
+  pairWindowsSig.contract A
+    (pre := fun c _w _b base d m => ChalAt m c ∧ base.toNat ≤ 4096 ∧ 60 * d.toNat ≤ base.toNat)
+    (post := fun c w b base d m m' _ =>
+      (∀ k < (winOffs (fun i => (coeffAt m c i).toNat) 256).length,
+        (coeffAt m' w k).toNat = (winOffs (fun i => (coeffAt m c i).toNat) 256).getD k 0) ∧
+      (coeffAt m' w (winOffs (fun i => (coeffAt m c i).toNat) 256).length).toNat = 768 ∧
+      ∀ j < 256, (halfAt m' b j).toNat = base.toNat - d.toNat * flips (fun i => (coeffAt m c i).toNat) j 256)
+    (writeArgs := true)
+    (stack := stack)
+    (leak := some fun c _w _b _base _d m => leakBytes (bytesAt m c 1024))
+
+/-- `vg_mldsa_small_table{η}(v: *const [u8; 32 · bitlen (2 η)], v': …, e: *mut [u8; 1024])`. -/
+def pairTableSig (η : Nat) : Sig where
+  params := [("v", .array false .u8 (32 * bitlen (η + η))), ("v'", .array false .u8 (32 * bitlen (η + η))), ("e", .array true .u8 1024)]
+
+/-- What half a byte of the table of `s` holds at `i`. -/
+def pairVal (η : Nat) (s : Nat → Int) (i : Nat) : Int :=
+  if i / 256 % 2 = 0 then η - s (i % 256) else pairMax η - η + s (i % 256)
+
+/-- The table at `e` of polynomials with coefficients `s 0` and `s 1`, and for `η = 2` a window of zeros. -/
+structure PairTab (η : Nat) (m : Mem) (e : Addr) (s : Nat → Nat → Int) : Prop where
+  val : ∀ i < 768, ∀ h < 2, (nib h (m (e + BitVec.ofNat 64 i)).toNat : Int) = pairVal η (s h) i
+  zero : η = 2 → ∀ i < 256, m (e + BitVec.ofNat 64 (768 + i)) = 0
+
+/-- Writes the table of the polynomials `BitUnpack(v, η, η)` and `BitUnpack(v', η, η)`. -/
+def pairTableContract (η : Nat) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
+  (pairTableSig η).contract A
+    (pre := fun _v _v' _e _m => True)
+    (post := fun v v' e m m' _ => PairTab η m' e fun h i =>
+      (bitUnpack (bytesAt m (if h = 0 then v else v') (32 * bitlen (η + η))) η η)[i]!)
     (writeArgs := true)
     (stack := stack)
 

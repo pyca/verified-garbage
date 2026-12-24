@@ -116,24 +116,6 @@ theorem WP.optionalCache {K : Prop} {count S : Nat} {f : Nat → Poly} {s : Stat
   have hprev : s.gpr .x22 ≠ 0 := by rwa [h22 t hp] at hn
   exact (hcache hprev).exec he hd hS (h21 t hp)
 
-theorem ReadCache.copy_poly {K : Prop} {count S : Nat} {f : Nat → Poly} {s : State}
-    (cache : ReadCache K count S f s) {dst : Ptr} (hd : dst.1 ∈ keptRegs)
-    (hw : InRegions s.wr (pa s dst) 1024) {i : Nat} (hi : i < count) :
-    WP isa (Impl.MlDsa.AArch64.PreparedKey.copy dst (.x21, 1024 * i) 1024) s fun t =>
-      PPostB S s t [(dst, 1024)] ∧ t.gpr .x24 = s.gpr .x24 ∧
-      ReadCache K count S f t ∧ PolyIs t.mem (pa t dst) (f i) := by
-  have hsep := (cache.apart_write hw).sub_left (cache.slice_sub hi)
-  refine WP.mono (copy_core (n := 64) (by decide) (by decide) hd
-    (show Reg.x21 ∈ keptRegs by decide) s (cache.inR hi) hw hsep)
-    fun t ⟨hb, hf, hk⟩ => ?_
-  have ht : PPostB S s t [(dst, 1024)] := postB_of_keep hk (by decide) hf
-  refine ⟨ht, hk.get .x24, cache.step ht ?_, ?_⟩
-  · intro w hw'
-    obtain rfl := List.mem_singleton.mp hw'
-    exact hw
-  · rw [ht.pa hd]
-    exact VG.Proof.MlDsa.PreparedKey.polyIs_of_copy hb (cache.values i hi)
-
 /-! ## The rows of a matrix key -/
 
 /-- The polynomials of the rows of a matrix key, in order: row `r` is `T r`, then `A r 0, …, A r (ℓ - 1)`. -/

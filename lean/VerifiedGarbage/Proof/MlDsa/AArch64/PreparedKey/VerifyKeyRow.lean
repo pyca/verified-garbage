@@ -69,9 +69,9 @@ open VG.Proof.MlDsa.Verify (zHat w1Row vRho)
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.MlDsa.AArch64.Call (Ptr)
 
-/-- Canonical before the forward transform; positive-lazy after it. -/
+/-- Canonical before the forward transform; unreduced after it. -/
 def Stored (done : Bool) (m : Mem) (a : Addr) (f : Poly) : Prop :=
-  if done then PosPolyIs m a f else PolyIs m a f
+  if done then LazyPolyIs m a f else PolyIs m a f
 
 theorem stored_keep {S : Nat} {rbs wbs : List (Reg×Nat)} {s t : State}
     (L : Lay S rbs wbs s) {ws : List (Ptr×Nat)} {p : Ptr} {f : Poly} {done : Bool}
@@ -79,7 +79,7 @@ theorem stored_keep {S : Nat} {rbs wbs : List (Reg×Nat)} {s t : State}
     (h : Stored done s.mem (pa s p) f) : Stored done t.mem (pa t p) f := by
   cases done
   · exact L.keepPoly hp hc h
-  · exact Sign.keepPosPoly L hp hc h
+  · exact Sign.keepLazyPoly L hp hc h
 
 /-- The original verification semantics, with representation-specific bounds
 and immutable root-table contents tracked independently. -/
@@ -96,7 +96,7 @@ structure SC (p : Params) (S : Nat) (σ : State) (h : List (Vector Bool n))
   z : ∀i<p.ℓ,Stored (decide (i<j)) s.mem (pa s (zP p i))
     (if i<j then zHat p (vSig p σ) i else toRq (zOf p σ i))
   c : PolyIs s.mem (pa s (cP p)) c0
-  nc : cn=true→PosPolyIs s.mem (pa s (nP p)) (sub zero (ntt c0))
+  nc : cn=true→LazyPolyIs s.mem (pa s (nP p)) (sub zero (ntt c0))
   rows : ∀r'<r,bytesAt s.mem (pa s (rowP p r')) (w1Len p)=
     simpleBitPack (w1Row p (vPk p σ) (vSig p σ) A' (ntt c0) h r') (w1Max p)
   x24 : s.gpr .x24=flag (q=true)
@@ -113,7 +113,7 @@ theorem SC.keep₀ {p : Params} (hF : VFacts p) {S : Nat} {σ : State} (hp : vPr
     L.keepHint hP hc.hint hs.hint,hs.nok,hs.gd,
     fun h0 r' hr' hl c hcc=>L.keepPoly hP (hc.a r' hr' hl c hcc) (hs.a h0 r' hr' hl c hcc),hs.key,
     fun i hi=>stored_keep L hP (hc.z i hi) (hs.z i hi),L.keepPoly hP hc.c hs.c,
-    fun h=>Sign.keepPosPoly L hP (hn h) (hs.nc h),
+    fun h=>Sign.keepLazyPoly L hP (hn h) (hs.nc h),
     fun r' hr'=>by rw [L.keepBytes hP (hc.rows r' hr')];exact hs.rows r' hr',
     by rw [h24];exact hs.x24⟩
 
@@ -162,8 +162,8 @@ def inverseK : Contract isa where
   pre s := tableRegion (s.syms "VG_MLDSA_INV_FOLDED")∈s.rd++s.wr ∧
     outputRegion (s.gpr .x0)∈s.wr ∧
     (tableRegion (s.syms "VG_MLDSA_INV_FOLDED")).Disjoint (outputRegion (s.gpr .x0)) ∧
-    InverseTable.Artifact s.mem (s.syms "VG_MLDSA_INV_FOLDED") ∧ Reduced s.mem (s.gpr .x0)
-  post s t := PolyIs t.mem (s.gpr .x0) (montgomeryNttInv (polyAt s.mem (s.gpr .x0)))
+    InverseTable.Artifact s.mem (s.syms "VG_MLDSA_INV_FOLDED") ∧ SignedReduced s.mem (s.gpr .x0) 1
+  post s t := PolyIs t.mem (s.gpr .x0) (montgomeryNttInv (signedPolyAt s.mem (s.gpr .x0)))
   pub s t := s.gpr .x0=t.gpr .x0 ∧ s.sp=t.sp ∧
     s.syms "VG_MLDSA_INV_FOLDED"=t.syms "VG_MLDSA_INV_FOLDED"
 
@@ -243,12 +243,12 @@ theorem nttT_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre
     (ht : PolyIs s.mem (pa s (tP p r)) (rU p σ r)) :
     WP isa (Impl.MlDsa.AArch64.Verify.Optimized.forward (tP p r)) s fun t=>
       SC p S σ h A' c0 q p.ℓ true r t ∧
-      PosPolyIs t.mem (pa t (tP p r)) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r) := by
+      LazyPolyIs t.mem (pa t (tP p r)) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r) := by
   have L:=hs.vc.lay hF hp
   have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr;have hrow:=row_le hr
   have rd : inB (vR p++vW p) (tP p r) 1024=true := by vlayd
   have wr : inB (vW p) (tP p r) 1024=true := by vlayd
-  refine WP.mono_syms (Sign.positiveNttAt_layout L rd wr
+  refine WP.mono_syms (Sign.lazyNttAt_layout L rd wr
     ⟨hs.roots.nttTableAt (L.inW wr),hs.roots.forward.readable⟩ ht.1)
     fun t ⟨hb,h24,hv⟩ hy=>?_
   refine ⟨hs.keep hF hp hb (by scchks hF (Nat.le_of_lt hr)) hy
@@ -297,8 +297,8 @@ structure Ready (count : Nat) (out a b : Ptr) (s : State) : Prop where
   bFit : (pa s b).toNat+1024*count≤2^64
   outA : (polyRegion (pa s out)).Disjoint (family (pa s a) count)
   outB : (polyRegion (pa s out)).Disjoint (family (pa s b) count)
-  positiveA : ∀j<count,PositiveReduced s.mem (pa s a+BitVec.ofNat 64 (1024*j))
-  positiveB : ∀j<count,PositiveReduced s.mem (pa s b+BitVec.ofNat 64 (1024*j))
+  rowA : RowReduced count s.mem (pa s a)
+  lazyB : ∀j<count,LazyReduced s.mem (pa s b+BitVec.ofNat 64 (1024*j))
   readable : Covers [family (pa s a) count,family (pa s b) count,polyRegion (pa s out)] (s.rd++s.wr)
   writable : Covers [polyRegion (pa s out)] s.wr
 
@@ -310,7 +310,7 @@ theorem at_pre {s s1 : State} {count : Nat} {out a b : Ptr}
   simp only [Args.r0 h1,Args.r1 h1,Args.r2 h1,Args.mem h1,Arg.val]
   have he : 256*count*4=1024*count := by omega_using []
   rw [he]
-  exact ⟨rfl,trivial,h.outA,h.outB,h.outFit,h.aFit,h.bFit,h.positiveA,h.positiveB⟩
+  exact ⟨rfl,trivial,h.outA,h.outB,h.outFit,h.aFit,h.bFit,h.rowA,h.lazyB⟩
 
 theorem args_ok {out a b : Ptr}
     (ho : (Arg.ptr out).Ok) (ha : (Arg.ptr a).Ok) (hb : (Arg.ptr b).Ok) :
@@ -327,8 +327,8 @@ theorem at_ok {S : Nat} (hS : S<2^64) {count : Nat} (hc : count=4∨count=5∨co
     (h : Ready count out a b s) :
     WP isa (callAt nm (dot count) (args out a b)) s fun t =>
       Post S s t [polyRegion (pa s out)] ∧
-      PolyIs t.mem (pa s out) ((dotNTT (fun j=>polyAt s.mem (pa s a+BitVec.ofNat 64 (1024*j)))
-        (fun j=>polyAt s.mem (pa s b+BitVec.ofNat 64 (1024*j))) count).map (·*montgomeryRInv)) := by
+      SmallPolyIs t.mem (pa s out) ((dotNTT (fun j=>signedPolyAt s.mem (pa s a+BitVec.ofNat 64 (1024*j)))
+        (fun j=>signedPolyAt s.mem (pa s b+BitVec.ofNat 64 (1024*j))) count).map (·*montgomeryRInv)) := by
   refine WP.mono (callAtSyms_ok hS (callee S hc) (args_ok ho ha hb) (by simp)
     (fun s1 h1 _=>at_pre h h1) h.readable h.writable) fun t ⟨hP,s1,h1,hq⟩ => ⟨hP,?_⟩
   sig_post [montDotContract,montDotSig,abi,argRegs] at hq
@@ -398,27 +398,39 @@ private theorem poly_addr' (s : State) (r : Nat) {p : Params} (j : Nat) :
 
 /-- At `a`, what the row's product takes: `t̂`, then the row's entries of `Â`. -/
 def RowAt (p : Params) (σ : State) (A' : Nat→Nat→Poly) (r : Nat) (m : Mem) (a : Addr) : Prop :=
-  ∀j<p.ℓ+1,PosPolyIs m (a+BitVec.ofNat 64 (1024*j))
-    (match j with | 0 => Proof.MlDsa.Verify.t1Hat (vPk p σ) r | j+1 => A' r j)
+  LazyPolyIs m a (Proof.MlDsa.Verify.t1Hat (vPk p σ) r) ∧
+    ∀j<p.ℓ,PolyIs m (a+BitVec.ofNat 64 (1024*(j+1))) (A' r j)
+
+theorem RowAt.reduced {p : Params} {σ : State} {A' : Nat→Nat→Poly} {r : Nat} {m : Mem} {a : Addr}
+    (h : RowAt p σ A' r m a) : RowReduced (p.ℓ+1) m a := by
+  refine rowReduced_of h.1.bound fun j hj hn => ?_
+  cases j with
+  | zero => exact absurd rfl hn
+  | succ j => exact (h.2 j (Nat.lt_of_succ_lt_succ hj)).1
+
+theorem RowAt.value {p : Params} {σ : State} {A' : Nat→Nat→Poly} {r : Nat} {m : Mem} {a : Addr}
+    (h : RowAt p σ A' r m a) : ∀j<p.ℓ+1,signedPolyAt m (a+BitVec.ofNat 64 (1024*j))=
+      (match j with | 0 => Proof.MlDsa.Verify.t1Hat (vPk p σ) r | j+1 => A' r j) := by
+  intro j hj
+  cases j with
+  | zero => simpa only [Nat.mul_zero,BitVec.ofNat_eq_ofNat,BitVec.add_zero] using h.1.value
+  | succ j => exact (LazyPolyIs.of_canonical (h.2 j (Nat.lt_of_succ_lt_succ hj))).value
 
 /-- The sampled row, after `t̂`. -/
 theorem SC.rowAt {p : Params} {S : Nat} {σ s : State}
     {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {r : Nat} (hr : r<p.k)
     (hs : SC p S σ h A' c0 q p.ℓ true r s) (h0 : σ.gpr .x22=0)
-    (ht : PosPolyIs s.mem (pa s (tP p r)) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r)) :
+    (ht : LazyPolyIs s.mem (pa s (tP p r)) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r)) :
     RowAt p σ A' r s.mem (pa s (tP p r)) := by
-  intro j hj
-  cases j with
-  | zero => simpa only [Nat.mul_zero,BitVec.ofNat_eq_ofNat,BitVec.add_zero] using ht
-  | succ j =>
-    rw [poly_addr']
-    exact PosPolyIs.of_canonical (hs.a h0 r hr (Nat.le_refl _) j (by omega_using [hj]))
+  refine ⟨ht,fun j hj => ?_⟩
+  rw [poly_addr']
+  exact hs.a h0 r hr (Nat.le_refl _) j hj
 
 /-- `NTT(-c)` and `ẑ`, the other factors of a row's products. -/
 theorem dot_terms {p : Params} {S : Nat} {σ s : State}
     {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {r : Nat}
     (hs : SC p S σ h A' c0 q p.ℓ true r s) :
-    ∀j<p.ℓ+1,PosPolyIs s.mem (pa s (nP p)+BitVec.ofNat 64 (1024*j))
+    ∀j<p.ℓ+1,LazyPolyIs s.mem (pa s (nP p)+BitVec.ofNat 64 (1024*j))
       (match j with | 0 => sub zero (ntt c0) | j+1 => zHat p (vSig p σ) j) := by
   intro j hj
   cases j with
@@ -428,7 +440,7 @@ theorem dot_terms {p : Params} {S : Nat} {σ s : State}
     have hv:=hs.z j hj
     simp only [Stored,decide_eq_true_eq.mpr hj,↓reduceIte,ite_eq_left hj] at hv
     have he : p.k*p.ℓ+(2+p.k+j)=(p.k*p.ℓ+(1+p.k))+(j+1) := by omega_using []
-    change PosPolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (p.k*p.ℓ+(2+p.k+j))))) _ at hv
+    change LazyPolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (p.k*p.ℓ+(2+p.k+j))))) _ at hv
     rwa [he,poly_addr] at hv
 
 theorem dot_count {p : Params} (hF : VFacts p) : p.ℓ+1=4∨p.ℓ+1=5∨p.ℓ+1=6∨p.ℓ+1=7∨p.ℓ+1=8 := by
@@ -457,7 +469,7 @@ theorem dot_ready {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vP
   have rb : inB (vR p++vW p) (nP p) (1024*(p.ℓ+1))=true := by vlayd
   have wo : inB (vW p) (wP p) 1024=true := by vlayd
   exact ⟨L.nwp ro,ha.fit,L.nwp rb,ha.apart,L.disj (by vlayd),
-    fun j hj=>(ht j hj).bound,fun j hj=>(dot_terms hs j hj).bound,
+    ht.reduced,fun j hj=>(dot_terms hs j hj).bound,
     Covers.cons ha.readable (Covers.cons (L.cR rb) (L.cR ro)),L.cW wo⟩
 
 theorem dotAt_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ)
@@ -465,7 +477,7 @@ theorem dotAt_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPr
     (hs : SC p S σ h A' c0 q p.ℓ true r s) (ha : RowMem p a s) (ht : RowAt p σ A' r s.mem (pa s a)) :
     WP isa (Impl.MlDsa.AArch64.Verify.Optimized.dotAt p a) s fun t=>
       SC p S σ h A' c0 q p.ℓ true r t ∧
-      PolyIs t.mem (pa t (wP p)) (Arith.Montgomery.scale montgomeryRInv (Diff p σ A' c0 r)) := by
+      SmallPolyIs t.mem (pa t (wP p)) (Arith.Montgomery.scale montgomeryRInv (Diff p σ A' c0 r)) := by
   have L := hs.vc.lay hF hp
   have hsc:=hF.scr
   have x26 : Reg.x26∈keptRegs := by decide
@@ -476,7 +488,7 @@ theorem dotAt_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPr
     (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;vlayd)
     (hP.cs .x24 (by decide) (by decide)),?_⟩
   rw [hb.pa x26]
-  rw [Arith.dotNTT_congr (fun j hj=>(ht j hj).value) (fun j hj=>(dot_terms hs j hj).value),
+  rw [Arith.dotNTT_congr ht.value (fun j hj=>(dot_terms hs j hj).value),
     Arith.dotNTT_head,Arith.add_mul_neg] at hv
   have he : dotNTT (fun j=>A' r j) (fun j=>zHat p (vSig p σ) j) p.ℓ=rDot p σ A' r :=
     foldl_dot ..
@@ -682,7 +694,7 @@ abbrev inverseSingleArgs (f : Ptr) : List (Reg × Arg) := [(.x0,.ptr f)]
 structure InverseSingleReady (f : Ptr) (s : State) : Prop where
   held : InverseTable.Artifact s.mem (s.syms "VG_MLDSA_INV_FOLDED")
   apart : (tableRegion (s.syms "VG_MLDSA_INV_FOLDED")).Disjoint (outputRegion (pa s f))
-  reduced : Reduced s.mem (pa s f)
+  reduced : SignedReduced s.mem (pa s f) 1
   readable : Covers [tableRegion (s.syms "VG_MLDSA_INV_FOLDED"),outputRegion (pa s f)] (s.rd++s.wr)
   writable : Covers [outputRegion (pa s f)] s.wr
 
@@ -696,7 +708,7 @@ theorem inverseSingle_pre {s s1 : State} {f : Ptr}
     outputRegion (s1.callEntry.gpr .x0) ∈ [outputRegion (pa s f)] ∧
     (tableRegion (s1.syms "VG_MLDSA_INV_FOLDED")).Disjoint (outputRegion (s1.callEntry.gpr .x0)) ∧
     InverseTable.Artifact s1.mem (s1.syms "VG_MLDSA_INV_FOLDED") ∧
-    Reduced s1.mem (s1.callEntry.gpr .x0)
+    SignedReduced s1.mem (s1.callEntry.gpr .x0) 1
   rw [show s1.callEntry.gpr .x0=s1.gpr .x0 from rfl,Args.r0 h1,Args.mem h1,hy]
   exact ⟨by simp,by exact List.mem_singleton.mpr rfl,h.apart,h.held,h.reduced⟩
 
@@ -711,12 +723,12 @@ theorem inverseSingleAt_ok {S : Nat} (hS : S<2^64) {nm : String} {s : State} {f 
     (hf : (Arg.ptr f).Ok) (h : InverseSingleReady f s) :
     WP isa (callAt nm staticCode (inverseSingleArgs f)) s fun t =>
       Post S s t [outputRegion (pa s f)] ∧
-      PolyIs t.mem (pa s f) (montgomeryNttInv (polyAt s.mem (pa s f))) := by
+      PolyIs t.mem (pa s f) (montgomeryNttInv (signedPolyAt s.mem (pa s f))) := by
   refine WP.mono (callAtSyms_ok hS (inverseSingle_callee S) (inverseSingleArgs_ok hf) (by simp)
     (fun s1 h1 hy=>inverseSingle_pre h h1 hy) h.readable h.writable)
     fun t ⟨hP,s1,h1,hq⟩ => ⟨hP,?_⟩
   change PolyIs t.mem (s1.callEntry.gpr .x0)
-    (montgomeryNttInv (polyAt s1.mem (s1.callEntry.gpr .x0))) at hq
+    (montgomeryNttInv (signedPolyAt s1.mem (s1.callEntry.gpr .x0))) at hq
   rw [show s1.callEntry.gpr .x0=s1.gpr .x0 from rfl,Args.r0 h1,Args.mem h1] at hq
   exact hq
 end VG.Proof.MlDsa.AArch64.Optimized.Inverse
@@ -737,7 +749,7 @@ open VG.Proof.MlDsa.Arith.Montgomery
 theorem inverse_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ)
     {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {r : Nat} (hr : r<p.k)
     (hs : SC p S σ h A' c0 q p.ℓ true r s)
-    (hw : PolyIs s.mem (pa s (wP p)) (scale montgomeryRInv (Diff p σ A' c0 r))) :
+    (hw : SmallPolyIs s.mem (pa s (wP p)) (scale montgomeryRInv (Diff p σ A' c0 r))) :
     WP isa (Impl.MlDsa.AArch64.Verify.Optimized.inverse (wP p)) s fun t=>
       SC p S σ h A' c0 q p.ℓ true r t ∧
       PolyIs t.mem (pa t (wP p)) (Proof.MlDsa.Verify.wRow p (vPk p σ) (vSig p σ) A' (ntt c0) r) := by
@@ -818,15 +830,15 @@ theorem rowAt_key {p : Params} {S r : Nat} {σ s : State} (hr : r < p.k)
     (hs : Verify.Optimized.SC p S σ h A c0 q p.ℓ true r s) (h1 : σ.gpr .x22 ≠ 0)
     (cache : PublicCache p S σ s) :
     Verify.Optimized.RowAt p σ A r s.mem (pa s (Impl.MlDsa.AArch64.PreparedKey.rowP p r 0)) := by
-  intro j hj
-  have hv := cache.values _ (rowIdx_lt hr hj)
-  rw [rowP_addr]
-  cases j with
-  | zero => rw [rowF_zero] at hv; exact PosPolyIs.of_canonical hv
-  | succ j =>
-    have hj : j < p.ℓ := by omega_using [hj]
+  constructor
+  · have hv := cache.values _ (rowIdx_lt hr (Nat.succ_pos _))
+    rw [rowF_zero] at hv
+    exact LazyPolyIs.of_canonical hv
+  · intro j hj
+    have hv := cache.values _ (rowIdx_lt hr (Nat.succ_lt_succ hj))
+    rw [rowP_addr]
     rw [rowF_succ p _ _ r hj, ← hs.key h1 r hr j hj] at hv
-    exact PosPolyIs.of_canonical hv
+    exact hv
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
@@ -845,7 +857,7 @@ theorem keyRow_optimized
     (cache : s.gpr .x22 ≠ 0 → PublicCache p S σ s) :
     WP isa (Impl.MlDsa.AArch64.PreparedKey.Verify.keyRow P p r) s fun t =>
       Verify.Optimized.SC p S σ h A c0 q p.ℓ true r t ∧
-      PolyIs t.mem (pa t (wP p)) (Arith.Montgomery.scale montgomeryRInv (Verify.Optimized.Diff p σ A c0 r)) := by
+      SmallPolyIs t.mem (pa t (wP p)) (Arith.Montgomery.scale montgomeryRInv (Verify.Optimized.Diff p σ A c0 r)) := by
   have hx := hs.vc.top.cs .x22 (by decide)
   unfold Impl.MlDsa.AArch64.PreparedKey.Verify.keyRow
   refine WP.ite (M := isa) (s.gpr .x22 != 0) rfl (fun hn => ?_) (fun hn => ?_)

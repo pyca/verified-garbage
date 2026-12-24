@@ -619,31 +619,31 @@ vg_mldsa87_verify_with_cache:
 	movz w0, #6144, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz w0, #7168, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz w0, #8192, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz w0, #9216, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz w0, #10240, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz w0, #11264, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz w0, #12288, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #0, lsl #0
 	movz w1, #5120, lsl #0
 	movk w1, #1, lsl #16
@@ -660,13 +660,13 @@ vg_mldsa87_verify_with_cache:
 	movz w0, #5120, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	cbnz x22, 223f
 	add x0, x25, #32
 	add x1, x26, #3072
 	bl {vg_mldsa_unpack_t1}
 	add x0, x26, #3072
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz w0, #14336, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x26, x0
@@ -707,7 +707,7 @@ vg_mldsa87_verify_with_cache:
 	bl {vg_mldsa_unpack_t1}
 	movz x0, #10240, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz w0, #14336, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x26, x0
@@ -750,7 +750,7 @@ vg_mldsa87_verify_with_cache:
 	bl {vg_mldsa_unpack_t1}
 	movz x0, #17408, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz w0, #14336, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x26, x0
@@ -793,7 +793,7 @@ vg_mldsa87_verify_with_cache:
 	bl {vg_mldsa_unpack_t1}
 	movz x0, #24576, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz w0, #14336, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x26, x0
@@ -837,7 +837,7 @@ vg_mldsa87_verify_with_cache:
 	bl {vg_mldsa_unpack_t1}
 	movz x0, #31744, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz w0, #14336, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x26, x0
@@ -881,7 +881,7 @@ vg_mldsa87_verify_with_cache:
 	bl {vg_mldsa_unpack_t1}
 	movz x0, #38912, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz w0, #14336, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x26, x0
@@ -925,7 +925,7 @@ vg_mldsa87_verify_with_cache:
 	bl {vg_mldsa_unpack_t1}
 	movz x0, #46080, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz w0, #14336, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x26, x0
@@ -969,7 +969,7 @@ vg_mldsa87_verify_with_cache:
 	bl {vg_mldsa_unpack_t1}
 	movz x0, #53248, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz w0, #14336, lsl #0
 	movk w0, #1, lsl #16
 	add x0, x26, x0

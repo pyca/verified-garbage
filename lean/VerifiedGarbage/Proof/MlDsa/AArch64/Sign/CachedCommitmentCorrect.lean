@@ -166,15 +166,15 @@ def Mask (p : Params) (σ : State) (t : Nat) (s : State) : Prop :=
 
 def copyChk (p : Params) : Bool :=
   Sign.copyChk (sgR p) (sgW p) (yP p (p.ℓ-1)) t4P 1024 &&
-    positiveIcmChk p [(yP p (p.ℓ-1),1024)] (p.ℓ-1)
+    lazyIcmChk p [(yP p (p.ℓ-1),1024)] (p.ℓ-1)
 
 theorem copyChk_ok {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87) : copyChk p=true := by
   rcases hp with rfl|rfl <;> decide
 
 theorem copyMask_phase_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
-    (hc : copyChk p=true) (h : PositiveICm p S σ t (p.ℓ-1) s) (hm : Mask p σ t s) :
+    (hc : copyChk p=true) (h : LazyICm p S σ t (p.ℓ-1) s) (hm : Mask p σ t s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Cached.copyMask p) s fun u=>
-      PositiveICm p S σ t (p.ℓ-1) u ∧
+      LazyICm p S σ t (p.ℓ-1) u ∧
       Fam u (yBase p) (p.ℓ-1+1) (Yv p σ (p.ℓ*t)) := by
   simp only [copyChk,Sign.copyChk,Bool.and_eq_true,decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨hw,hi⟩,hs⟩,_⟩,_⟩,hstep⟩ := hc
@@ -205,8 +205,8 @@ open VG.Proof.MlKem.AArch64 (Only wp_ldrx wp_nil)
 
 theorem tailMask_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : p=mlDsa65 ∨ p=mlDsa87) {σ s : State} {t : Nat}
-    (h : PositiveICm p S σ t (p.ℓ-1) s) (hm : t=0 ∨ Mask p σ t s) :
-    WP isa (Impl.MlDsa.AArch64.Sign.Cached.tailMask P p) s (PositiveICm p S σ t p.ℓ) := by
+    (h : LazyICm p S σ t (p.ℓ-1) s) (hm : t=0 ∨ Mask p σ t s) :
+    WP isa (Impl.MlDsa.AArch64.Sign.Cached.tailMask P p) s (LazyICm p S σ t p.ℓ) := by
   have hlen : p.ℓ-1+1=p.ℓ := by rcases hp with rfl|rfl <;> decide
   have hk : inB (sgB p) (sc oKAP) 8=true := by rcases hp with rfl|rfl <;> decide
   have hload : WP isa (.block [.ldr .x .x9 .x26 oKAP]) s fun a=>
@@ -226,11 +226,11 @@ theorem tailMask_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
       rw [va,h.l.kap,hz,Nat.mul_zero] at he
       exact absurd he (by decide))
     refine WP.mono (copyMask_phase_ok (copyChk_ok hp) hA hc) fun u ⟨hu,hy⟩=>?_
-    have cf : positiveFinishChk p (p.ℓ-1+1) (p.ℓ-1)=true := by rcases hp with rfl|rfl <;> decide
-    have hf := WP.mono (positiveFinish_ok (by omega_using []) cf hu hy) fun _ hh=>hh.1
+    have cf : lazyFinishChk p (p.ℓ-1+1) (p.ℓ-1)=true := by rcases hp with rfl|rfl <;> decide
+    have hf := WP.mono (lazyFinish_ok (by omega_using []) cf hu hy) fun _ hh=>hh.1
     simpa only [hlen] using hf
-  · have cf : positiveMaskChk p (p.ℓ-1)=true := by rcases hp with rfl|rfl <;> decide
-    have hf := positiveMaskR_ok hP cf hA
+  · have cf : lazyMaskChk p (p.ℓ-1)=true := by rcases hp with rfl|rfl <;> decide
+    have hf := lazyMaskR_ok hP cf hA
     unfold Impl.MlDsa.AArch64.Sign.Optimized.maskR at hf
     have hh := WP.seq_iff.mp (WP.assoc' hf)
     simpa only [hlen] using hh
@@ -275,37 +275,37 @@ theorem pairCacheChk_ok {p : Params} (hp : p=mlDsa65∨p=mlDsa87) :
   rcases hp with rfl|rfl <;> decide
 
 theorem finishCached_ok {p : Params} {S : Nat} {σ s : State} {t n r : Nat}
-    (hr : r<n) (hc : positiveFinishChk p n r=true) (h : PositiveICm p S σ t r s)
+    (hr : r<n) (hc : lazyFinishChk p n r=true) (h : LazyICm p S σ t r s)
     (hy : Fam s (yBase p) n (Yv p σ (p.ℓ*t))) (hm : t=0 ∨ Mask p σ t s)
     (hk : keepB (sgR p) (sgW p) [(yhP p r,1024)] t4P 1024=true) :
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.maskFinish p r) s fun u =>
-      (PositiveICm p S σ t (r+1) u ∧ Fam u (yBase p) n (Yv p σ (p.ℓ*t))) ∧
+      (LazyICm p S σ t (r+1) u ∧ Fam u (yBase p) n (Yv p σ (p.ℓ*t))) ∧
       (t=0 ∨ Mask p σ t u) := by
-  have hw := positiveFinish_ok hr hc h hy
-  simp only [positiveFinishChk,optimizedMaskChk,Bool.and_eq_true] at hc
+  have hw := lazyFinish_ok hr hc h hy
+  simp only [lazyFinishChk,optimizedMaskChk,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨ho,hi⟩,hout⟩,hd⟩,_⟩,_⟩,_⟩,_⟩ := hc
   have hf : PolyIs s.mem (pa s (yP p r)) (Yv p σ (p.ℓ*t) r) := hy r hr
   have ht : ForwardRoots s (pa s (yhP p r)) :=
     ⟨h.l.k.d.roots.nttTableAt (h.l.st.lay.inW hout),h.l.k.d.roots.forward.readable⟩
   obtain ⟨tr,u,he,hu⟩ := hw
-  obtain ⟨tr',u',he',hu'⟩ := positiveNttOutAt_layout h.l.st.lay ho hi hout hd ht hf.1
+  obtain ⟨tr',u',he',hu'⟩ := lazyNttOutAt_layout h.l.st.lay ho hi hout hd ht hf.1
   obtain ⟨_,rfl⟩ := Exec.det he he'
   exact ⟨tr,u,he,hu,cache_keep h.l.st.lay hm hu'.1 hk⟩
 
 theorem pairCached_ok {D : Nat}
     {nm : String} {cd : Prog isa} (C : CalleeOk D cd (expandMaskPairContract AArch64.abi D))
-    {p : Params} {σ s : State} {t r : Nat} (hc : positivePairStepChk p r=true)
-    (h : PositiveICm p D σ t r s) (hm : t=0 ∨ Mask p σ t s)
+    {p : Params} {σ s : State} {t r : Nat} (hc : lazyPairStepChk p r=true)
+    (h : LazyICm p D σ t r s) (hm : t=0 ∨ Mask p σ t s)
     (hcache : pairCacheChk p r=true) :
-    WP isa (Impl.MlDsa.AArch64.Sign.Optimized.maskPairR p nm cd r) s (fun u => PositiveICm p D σ t (r+2) u ∧ (t=0 ∨ Mask p σ t u)) := by
+    WP isa (Impl.MlDsa.AArch64.Sign.Optimized.maskPairR p nm cd r) s (fun u => LazyICm p D σ t (r+2) u ∧ (t=0 ∨ Mask p σ t u)) := by
   simp only [pairCacheChk,Bool.and_eq_true,and_assoc] at hcache
   obtain ⟨ck0,ck1,ckc,ckf0,ckf1⟩ := hcache
-  simp only [positivePairStepChk,Bool.and_eq_true,and_assoc,decide_eq_true_eq] at hc
+  simp only [lazyPairStepChk,Bool.and_eq_true,and_assoc,decide_eq_true_eq] at hc
   obtain ⟨cs0,cs1,ck,cm,ci,cf0,cf1,hg⟩ := hc
   unfold Impl.MlDsa.AArch64.Sign.Optimized.maskPairR
-  refine WP.seq (WP.mono (positiveSeedAt_ok cs0 h) fun a ⟨hA,hpa,ha⟩ => ?_)
+  refine WP.seq (WP.mono (lazySeedAt_ok cs0 h) fun a ⟨hA,hpa,ha⟩ => ?_)
   have ma := cache_keep h.l.st.lay hm hpa ck0
-  refine WP.seq (WP.mono (positiveSeedAt_ok cs1 hA) fun b ⟨hB,hb,hseed1⟩ => ?_)
+  refine WP.seq (WP.mono (lazySeedAt_ok cs1 hA) fun b ⟨hB,hb,hseed1⟩ => ?_)
   have mb := cache_keep hA.l.st.lay ma hb ck1
   have hseed0 : bytesAt b.mem (pa b (sc oMP)) 66=
       rppOf p σ++integerToBytes (p.ℓ*t+r) 2 := by
@@ -337,17 +337,17 @@ theorem pairCached_ok {D : Nat}
 
 theorem prefix_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : p=mlDsa65∨p=mlDsa87) {σ s : State} {t : Nat}
-    (h : PositiveIL p S σ t s) (hm : t=0 ∨ Mask p σ t s) :
+    (h : LazyIL p S σ t s) (hm : t=0 ∨ Mask p σ t s) :
     WP isa (seqR (fun j => Impl.MlDsa.AArch64.Sign.Optimized.maskPairR p
       "vg_mldsa_expand_mask_pair_sha3" P.expandMaskPair (2*j)) 0 (p.ℓ/2)) s fun u =>
-      PositiveICm p S σ t (2*(p.ℓ/2)) u ∧ (t=0 ∨ Mask p σ t u) := by
+      LazyICm p S σ t (2*(p.ℓ/2)) u ∧ (t=0 ∨ Mask p σ t u) := by
   have h3 : Ok3 p := hp.elim (fun h => .inr (.inl h)) (fun h => .inr (.inr h))
-  have hc := positiveMasksChk_ok h3
-  simp only [positiveMasksChk,Bool.and_eq_true,List.all_eq_true,List.mem_range] at hc
+  have hc := lazyMasksChk_ok h3
+  simp only [lazyMasksChk,Bool.and_eq_true,List.all_eq_true,List.mem_range] at hc
   have hk := pairCacheChk_ok hp
   simp only [List.all_eq_true,List.mem_range] at hk
   simpa only [Nat.zero_add] using
-    seqR_ok (I := fun j u => PositiveICm p S σ t (2*j) u ∧ (t=0 ∨ Mask p σ t u))
+    seqR_ok (I := fun j u => LazyICm p S σ t (2*j) u ∧ (t=0 ∨ Mask p σ t u))
       (p.ℓ/2) 0 (fun j _ hj u hu => by
         simpa only [Nat.mul_add,Nat.mul_one] using
           pairCached_ok hP.expandMaskPair (hc.1 j (by omega_using [hj])) hu.1 hu.2 (hk j (by omega_using [hj])))
@@ -367,12 +367,12 @@ open VG.Impl.MlDsa.AArch64.Sign
 open VG.Impl.MlDsa.AArch64.Call (seqR)
 
 theorem pairCached_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} {r t : Nat}
-    (hc : positivePairStepChk p r=true) (hk : pairCacheChk p r=true) {E : State→State→Prop} :
-    RelCT isa (RootRS p S E fun σ s => PositiveICm p S σ t r s ∧ (t=0 ∨ Mask p σ t s))
+    (hc : lazyPairStepChk p r=true) (hk : pairCacheChk p r=true) {E : State→State→Prop} :
+    RelCT isa (RootRS p S E fun σ s => LazyICm p S σ t r s ∧ (t=0 ∨ Mask p σ t s))
       (Impl.MlDsa.AArch64.Sign.Optimized.maskPairR p "vg_mldsa_expand_mask_pair_sha3" P.expandMaskPair r)
-      (RootRS p S E fun σ s => PositiveICm p S σ t (r+2) s ∧ (t=0 ∨ Mask p σ t s)) := by
+      (RootRS p S E fun σ s => LazyICm p S σ t (r+2) s ∧ (t=0 ∨ Mask p σ t s)) := by
   apply liftRootR (fun _ _ _ h => pairCached_ok hP.expandMaskPair hc h.1 h.2 hk)
-  apply RelCT.mono (positivePairR_tr hP.expandMaskPair hc (t := t) (E := E))
+  apply RelCT.mono (lazyPairR_tr hP.expandMaskPair hc (t := t) (E := E))
   · intro x y h
     exact ⟨h.1.mono (fun _ _ h => h) (fun _ _ h => h.1),h.2.1⟩
   · intro _ _ _
@@ -380,17 +380,17 @@ theorem pairCached_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} {r t
 
 theorem prefix_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : p=mlDsa65∨p=mlDsa87) {t : Nat} {E : State→State→Prop} :
-    RelCT isa (RootRS p S E fun σ s => PositiveIL p S σ t s ∧ (t=0 ∨ Mask p σ t s))
+    RelCT isa (RootRS p S E fun σ s => LazyIL p S σ t s ∧ (t=0 ∨ Mask p σ t s))
       (seqR (fun j => Impl.MlDsa.AArch64.Sign.Optimized.maskPairR p
         "vg_mldsa_expand_mask_pair_sha3" P.expandMaskPair (2*j)) 0 (p.ℓ/2))
-      (RootRS p S E fun σ s => PositiveICm p S σ t (2*(p.ℓ/2)) s ∧ (t=0 ∨ Mask p σ t s)) := by
+      (RootRS p S E fun σ s => LazyICm p S σ t (2*(p.ℓ/2)) s ∧ (t=0 ∨ Mask p σ t s)) := by
   have h3 : Ok3 p := hp.elim (fun h => .inr (.inl h)) (fun h => .inr (.inr h))
-  have hc := positiveMasksChk_ok h3
-  simp only [positiveMasksChk,Bool.and_eq_true,List.all_eq_true,List.mem_range] at hc
+  have hc := lazyMasksChk_ok h3
+  simp only [lazyMasksChk,Bool.and_eq_true,List.all_eq_true,List.mem_range] at hc
   have hk := pairCacheChk_ok hp
   simp only [List.all_eq_true,List.mem_range] at hk
   refine RelCT.mono (seqR_tr (Q := fun j => RootRS p S E fun σ s =>
-    PositiveICm p S σ t (2*j) s ∧ (t=0 ∨ Mask p σ t s)) (p.ℓ/2) 0 (fun j _ hj => ?_))
+    LazyICm p S σ t (2*j) s ∧ (t=0 ∨ Mask p σ t s)) (p.ℓ/2) 0 (fun j _ hj => ?_))
     (fun _ _ h => h.mono (fun _ _ h => ⟨⟨h.1,fun _ h => by omega,fun _ h => by omega⟩,h.2⟩))
     (fun _ _ h => by simpa only [Nat.zero_add] using h)
   simpa only [Nat.mul_add,Nat.mul_one] using pairCached_tr hP (hc.1 j (by omega_using [hj])) (hk j (by omega_using [hj])) (t := t) (E := E)
@@ -436,9 +436,9 @@ private theorem seqIte_tr {P Q : State→State→Prop} {c : Cond} {a b d : Prog 
           exact ⟨by simpa only [List.cons_append] using congrArg (List.cons (.branch false)) he,hq⟩
 
 theorem loadIndex_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
-    (hp : p=mlDsa65∨p=mlDsa87) (h : PositiveICm p S σ t (p.ℓ-1) s) (hm : t=0∨Mask p σ t s) :
+    (hp : p=mlDsa65∨p=mlDsa87) (h : LazyICm p S σ t (p.ℓ-1) s) (hm : t=0∨Mask p σ t s) :
     WP isa (.block [.ldr .x .x9 .x26 oKAP]) s fun u =>
-      (PositiveICm p S σ t (p.ℓ-1) u ∧ (t=0∨Mask p σ t u)) ∧ u.gpr .x9=BitVec.ofNat 64 (p.ℓ*t) := by
+      (LazyICm p S σ t (p.ℓ-1) u ∧ (t=0∨Mask p σ t u)) ∧ u.gpr .x9=BitVec.ofNat 64 (p.ℓ*t) := by
   have hk : inB (sgB p) (sc oKAP) 8=true := by rcases hp with rfl|rfl <;> decide
   have hload : WP isa (.block [.ldr .x .x9 .x26 oKAP]) s fun a =>
       Only [.x9] s a ∧ a.gpr .x9=s.mem.readW (pa s (sc oKAP)) 64 :=
@@ -451,10 +451,10 @@ theorem loadIndex_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
 
 theorem copyFinish_tr {p : Params} {S t : Nat} {E : State→State→Prop}
     (hp : p=mlDsa65∨p=mlDsa87) :
-    RelCT isa (RootRS p S E fun σ s => PositiveICm p S σ t (p.ℓ-1) s ∧ Mask p σ t s)
+    RelCT isa (RootRS p S E fun σ s => LazyICm p S σ t (p.ℓ-1) s ∧ Mask p σ t s)
       (.seq (Impl.MlDsa.AArch64.Sign.Cached.copyMask p)
         (Impl.MlDsa.AArch64.Sign.Optimized.maskFinish p (p.ℓ-1))) fun _ _ => True := by
-  apply RelCT.seq (R := RootRS p S E fun σ s => PositiveICm p S σ t (p.ℓ-1) s ∧
+  apply RelCT.seq (R := RootRS p S E fun σ s => LazyICm p S σ t (p.ℓ-1) s ∧
     Fam s (yBase p) (p.ℓ-1+1) (Yv p σ (p.ℓ*t)))
   · apply liftRootR (fun _ _ _ h => copyMask_phase_ok (copyChk_ok hp) h.1 h.2)
     exact lrel_tr (hc := copyHint) (fun _ _ h=>h.1.lrel (fun _ _ h=>h.1.l.st)) (by rcases hp with rfl|rfl <;> taint_decide)
@@ -482,13 +482,13 @@ private theorem assocBack {P Q : State→State→Prop} {a b c : Prog isa}
 
 theorem tailMask_tr {P : Prims} {S t : Nat} {E : State→State→Prop}
     (hP : PrimsOk P S) {p : Params} (hp : p=mlDsa65∨p=mlDsa87) :
-    RelCT isa (RootRS p S E fun σ s=>PositiveICm p S σ t (p.ℓ-1) s ∧ (t=0∨Mask p σ t s))
+    RelCT isa (RootRS p S E fun σ s=>LazyICm p S σ t (p.ℓ-1) s ∧ (t=0∨Mask p σ t s))
       (Impl.MlDsa.AArch64.Sign.Cached.tailMask P p)
-      (RootRS p S E (PositiveICm p S · t p.ℓ)) := by
+      (RootRS p S E (LazyICm p S · t p.ℓ)) := by
   apply liftRootR (fun _ _ _ h=>tailMask_ok hP hp h.1 h.2)
   unfold Impl.MlDsa.AArch64.Sign.Cached.tailMask
   apply RelCT.seq (R := RootRS p S E fun σ s=>
-    (PositiveICm p S σ t (p.ℓ-1) s ∧ (t=0∨Mask p σ t s)) ∧ s.gpr .x9=BitVec.ofNat 64 (p.ℓ*t))
+    (LazyICm p S σ t (p.ℓ-1) s ∧ (t=0∨Mask p σ t s)) ∧ s.gpr .x9=BitVec.ofNat 64 (p.ℓ*t))
   · apply liftRootR (fun _ _ _ h=>loadIndex_ok hp h.1 h.2)
     exact lrel_tr (fun _ _ h=>h.1.lrel (fun _ _ h=>h.1.l.st)) (by taint_decide)
   · apply seqIte_tr
@@ -508,17 +508,17 @@ theorem tailMask_tr {P : Prims} {S t : Nat} {E : State→State→Prop}
       rw [hx.2,ht,Nat.mul_zero] at he
       cases he
       · intro _ _ _; trivial
-    · have cf : positiveMaskChk p (p.ℓ-1)=true := by rcases hp with rfl|rfl <;> decide
+    · have cf : lazyMaskChk p (p.ℓ-1)=true := by rcases hp with rfl|rfl <;> decide
       apply assocBack
-      apply RelCT.mono (positiveMaskR_tr hP cf)
+      apply RelCT.mono (lazyMaskR_tr hP cf)
       · intro x y h
         exact ⟨h.1.1.mono (fun _ _ h=>h) (fun _ _ hs=>hs.1.1),h.1.2.1⟩
       · intro _ _ _; trivial
 
 theorem masks_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : p=mlDsa65∨p=mlDsa87) {σ s : State} {t : Nat}
-    (h : PositiveIL p S σ t s) (hm : t=0∨Mask p σ t s) :
-    WP isa (Impl.MlDsa.AArch64.Sign.Cached.masks P p) s (PositiveICm p S σ t p.ℓ) := by
+    (h : LazyIL p S σ t s) (hm : t=0∨Mask p σ t s) :
+    WP isa (Impl.MlDsa.AArch64.Sign.Cached.masks P p) s (LazyICm p S σ t p.ℓ) := by
   have hn : 2*(p.ℓ/2)=p.ℓ-1 := by rcases hp with rfl|rfl <;> decide
   unfold Impl.MlDsa.AArch64.Sign.Cached.masks
   refine WP.seq (WP.mono (prefix_ok hP hp h hm) fun u hu=>?_)
@@ -527,9 +527,9 @@ theorem masks_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
 
 theorem masks_tr {P : Prims} {S t : Nat} {E : State→State→Prop}
     (hP : PrimsOk P S) {p : Params} (hp : p=mlDsa65∨p=mlDsa87) :
-    RelCT isa (RootRS p S E fun σ s=>PositiveIL p S σ t s ∧ (t=0∨Mask p σ t s))
+    RelCT isa (RootRS p S E fun σ s=>LazyIL p S σ t s ∧ (t=0∨Mask p σ t s))
       (Impl.MlDsa.AArch64.Sign.Cached.masks P p)
-      (RootRS p S E (PositiveICm p S · t p.ℓ)) := by
+      (RootRS p S E (LazyICm p S · t p.ℓ)) := by
   have hn : 2*(p.ℓ/2)=p.ℓ-1 := by rcases hp with rfl|rfl <;> decide
   unfold Impl.MlDsa.AArch64.Sign.Cached.masks
   have hf := prefix_tr (E:=E) (t:=t) hP hp
@@ -570,9 +570,9 @@ theorem hashSetup_run {p : Params} (hp : Ok3 p) (s : State)
 iteration's odd-mask index. No truncation or extra loop-range assumption is
 needed for this exact 64-bit equality. -/
 theorem hashSetup_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
-    (hp : Ok3 p) (h : PositiveICh p S σ t p.k s) :
+    (hp : Ok3 p) (h : LazyICh p S σ t p.k s) :
     WP isa (.block [.ldr .x .x9 .x26 oKAP,.addImm .x .x9 .x9 (2*p.ℓ-1)]) s fun u=>
-      PositiveICh p S σ t p.k u ∧
+      LazyICh p S σ t p.k u ∧
       u.gpr .x9=BitVec.ofNat 64 (p.ℓ*t+2*p.ℓ-1) ∧ Only [.x9] s u := by
   have hr : inB (sgB p) (sc oKAP) 8=true := by rcases hp with rfl|rfl|rfl <;> decide
   have hk : icwChk p [] p.k=true := by rcases hp with rfl|rfl|rfl <;> decide
@@ -1249,10 +1249,10 @@ theorem hashFrameChk {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87) :
 /-- The helper preserves the commitment inputs and produces its exact digest. -/
 theorem hashReady_phase {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87)
     {S : Nat} (hS : S<2^64) {σ s : State} {t : Nat}
-    (h : PositiveICh p S σ t p.k s) :
+    (h : LazyICh p S σ t p.k s) :
     WP isa (callAt "vg_mldsa_commit_tail"
       Impl.MlDsa.AArch64.Sign.CommitTail.code (hashArgs p)) s
-      (fun u => PositiveIC p S σ t u ∧
+      (fun u => LazyIC p S σ t u ∧
         PolyIs u.mem (pa u t4P)
           (toRq (bitUnpack (H (commitTailSeed s.mem (pa s (sc oMS)) (s.gpr .x9)) 640)
             524287 524288))) := by
@@ -1321,7 +1321,7 @@ theorem nextPolynomial {p : Params} (hp : p=mlDsa65∨p=mlDsa87) {t : Nat} (ht :
   rcases hp with rfl|rfl <;> rfl
 
 theorem nextPolynomial_of_phase {p : Params} (hp : p=mlDsa65∨p=mlDsa87)
-    {S t i : Nat} {σ s : State} (h : PositiveICh p S σ t i s)
+    {S t i : Nat} {σ s : State} (h : LazyICh p S σ t i s)
     (hn : s.gpr .x9=BitVec.ofNat 64 (p.ℓ*t+2*p.ℓ-1)) :
     toRq (bitUnpack (H (commitTailSeed s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc oMS)) (s.gpr .x9)) 640) 524287 524288)=
       Yv p σ (p.ℓ*(t+1)) (p.ℓ-1) :=
@@ -1340,9 +1340,9 @@ open VG.Impl.MlDsa.AArch64.Sign
 
 theorem hash_ok {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87)
     {S : Nat} (hS : S<2^64) {σ s : State} {t : Nat}
-    (h : PositiveICh p S σ t p.k s) :
+    (h : LazyICh p S σ t p.k s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Cached.hash p) s
-      (fun u => PositiveIC p S σ t u ∧ Mask p σ (t+1) u) := by
+      (fun u => LazyIC p S σ t u ∧ Mask p σ (t+1) u) := by
   have hp3 : Ok3 p := by rcases hp with h|h; exact Or.inr (Or.inl h); exact Or.inr (Or.inr h)
   unfold Impl.MlDsa.AArch64.Sign.Cached.hash
   refine WP.seq (WP.mono (hashSetup_ok hp3 h) fun a ⟨ha,hn,_⟩ => ?_)
@@ -1352,14 +1352,14 @@ theorem hash_ok {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87)
 
 theorem commit_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : p=mlDsa65 ∨ p=mlDsa87) {σ s : State} {t : Nat}
-    (h : PositiveIL p S σ t s) (hm : t=0 ∨ Mask p σ t s) :
+    (h : LazyIL p S σ t s) (hm : t=0 ∨ Mask p σ t s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Cached.commit P p) s
-      (fun u => PositiveIC p S σ t u ∧ Mask p σ (t+1) u) := by
+      (fun u => LazyIC p S σ t u ∧ Mask p σ (t+1) u) := by
   have hp3 : Ok3 p := by rcases hp with h|h; exact Or.inr (Or.inl h); exact Or.inr (Or.inr h)
   unfold Impl.MlDsa.AArch64.Sign.Cached.commit
   refine WP.seq (WP.mono (masks_ok hP hp h hm) fun a ha => ?_)
-  refine WP.seq (WP.mono (positiveRows_ok hp3 ha) fun b hb => ?_)
-  refine WP.seq (WP.mono (positivePackRows_ok hP hp3 hb) fun c hc => ?_)
+  refine WP.seq (WP.mono (lazyRows_ok hp3 ha) fun b hb => ?_)
+  refine WP.seq (WP.mono (lazyPackRows_ok hP hp3 hb) fun c hc => ?_)
   exact hash_ok hp hP.s64 hc
 
 end VG.Proof.MlDsa.AArch64.Sign.Cached

@@ -90,10 +90,11 @@ theorem copySeed_noDit (j : Nat) :
 
 theorem montDotBody_noDit (n : Nat) :
     (Impl.MlDsa.AArch64.Optimized.MontDot.body n).all (fun i => !i.touchesDit) = true := by
-  have hp : ∀ j, (Impl.MlDsa.AArch64.Optimized.MontDot.product j).all (fun i => !i.touchesDit) = true :=
-    fun j => by unfold Impl.MlDsa.AArch64.Optimized.MontDot.product; split <;> rfl
-  simp only [Impl.MlDsa.AArch64.Optimized.MontDot.body, List.all_append, List.all_flatMap, Bool.and_eq_true]
-  exact ⟨⟨⟨List.all_eq_true.mpr fun j _ => hp j, by decide⟩, by decide⟩, by decide⟩
+  have hp : ∀ j, (Impl.MlDsa.AArch64.Optimized.dotTerm 0 j).all (fun i => !i.touchesDit) = true :=
+    fun j => by unfold Impl.MlDsa.AArch64.Optimized.dotTerm; split <;> rfl
+  simp only [Impl.MlDsa.AArch64.Optimized.MontDot.body, Impl.MlDsa.AArch64.Optimized.dotLoad,
+    List.all_append, List.all_flatMap, Bool.and_eq_true]
+  exact ⟨⟨List.all_eq_true.mpr fun j _ => hp j, by decide⟩, by decide⟩
 
 /-- `DLe` of code from its structure, given that of the functions it calls. -/
 tactic_template "dle_tac" : tactic =>

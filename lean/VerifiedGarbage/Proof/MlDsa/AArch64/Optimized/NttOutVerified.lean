@@ -544,30 +544,9 @@ end VG.Proof.MlDsa.AArch64.Optimized
 
 end
 
-/-! ## From `Mem.lean` -/
+/-! ## From `TailValues.lean` -/
 
 @[expose] public section
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized
-open VG.Spec.MlDsa
-open VG.Proof.MlDsa.Arith
-
-theorem positiveWord_field (x : BitVec 32) :
-    ofNat (positiveWord x).toNat = ofInt x.toInt := by
-  have hp := positive_bounds (BitVec.le_toInt x) (BitVec.toInt_lt (x := x))
-  apply Fin.ext
-  apply Int.ofNat_inj.mp
-  rw [val_ofNat, Int.natCast_emod, positiveWord_nat,
-    Int.toNat_of_nonneg (by omega_using [hp]), VG.Proof.MlDsa.KeyGen.ofInt_val]
-  exact positive_mod _
-
-end VG.Proof.MlDsa.AArch64.Optimized
-
-end
-
-/-! ## From `TailValues.lean` -/
 
 section
 
@@ -577,30 +556,31 @@ open VG VG.AArch64 VG.Spec.MlDsa VG.Proof.MlDsa.Arith
 def tailGroupSchedule (u : Nat) (root : Nat → Nat → Nat → Nat) (p : Fin 4 × Nat) : List Traversal.Op :=
   Traversal.packedSchedule (32*u+8*p.1.val) p.2 (root p.1.val p.2)
 
+/-- The layers each register has been through after some layers between lanes. -/
+def tailLayers : (Nat → Nat) → List (Fin 4 × Nat) → Option (Nat → Nat)
+  | c, [] => some c
+  | c, p::ps => if max (c (2*p.1.val)) (c (2*p.1.val+1))≤7 then tailLayers (packedLayers p.1.val c) ps else none
+
 theorem tailValues_field (v : Vector (BitVec 128) 8) (w : Poly) (ps : List (Fin 4 × Nat))
-    (hps : ∀ p∈ps,p.2=1 ∨ p.2=2) (root : Nat → Nat → Nat → Nat) {u : Nat} (hu : u<8) {b : Int}
-    (hb : 0≤b) (hs : b+16760834*(ps.length : Int)<2147483648)
-    (hv : BankBound v b) (hf : InnerBankField u v w) :
-    BankBound (tailValues v (fun g len e => (zetaNat (root g len e) : Int)) ps)
-      (b+16760834*(ps.length : Int)) ∧
+    (hps : ∀ p∈ps,p.2=1 ∨ p.2=2) (root : Nat → Nat → Nat → Nat) {u : Nat} (hu : u<8) {c c' : Nat → Nat}
+    (hc : tailLayers c ps=some c') (hv : BankBound v c) (hf : InnerBankField u v w) :
+    BankBound (tailValues v (fun g len e => (zetaNat (root g len e) : Int)) ps) c' ∧
     InnerBankField u (tailValues v (fun g len e => (zetaNat (root g len e) : Int)) ps)
       (Traversal.run (ps.flatMap (tailGroupSchedule u root)) w) := by
-  induction ps generalizing v w b with
-  | nil => simpa only [tailValues,List.length_nil,Int.natCast_zero,Int.mul_zero,Int.add_zero,
-      List.flatMap_nil,Traversal.run,List.foldl_nil] using And.intro hv hf
+  induction ps generalizing v w c with
+  | nil =>
+    obtain rfl := Option.some.inj hc
+    simpa only [tailValues,List.flatMap_nil,Traversal.run,List.foldl_nil] using And.intro hv hf
   | cons p ps ih =>
     have hp := hps p (by simp)
-    have hs' : b+16760834<2147483648 := by
-      simp only [List.length_cons,Int.natCast_add,Int.natCast_one] at hs; omega_using [hs]
-    have hb' := packedValues_bound v p.1.isLt hp (fun e => (zetaNat (root p.1.val p.2 e) : Int)) hb hs' hv
-    have hf' := packedValues_field v w p.1.isLt hp hu (root p.1.val p.2) hb hs' hv hf
-    have hh := ih _ (Traversal.run (tailGroupSchedule u root p) w)
-      (fun a ha => hps a (by simp [ha])) (b := b+16760834) (by omega_using [hb]) (by
-        simp only [List.length_cons,Int.natCast_add,Int.natCast_one] at hs
-        omega_using [hs]) hb' hf'
-    simpa only [tailValues,List.length_cons,Int.natCast_add,Int.natCast_one,List.flatMap_cons,
-      Traversal.run_append,show b+16760834*((ps.length : Int)+1)=
-        (b+16760834)+16760834*(ps.length : Int) by omega_using []] using hh
+    rw [tailLayers] at hc
+    split at hc
+    · rename_i h7
+      have hh := ih _ (Traversal.run (tailGroupSchedule u root p) w) (fun a ha => hps a (by simp [ha])) hc
+        (packedValues_bound v p.1.isLt hp (fun e => (zetaNat (root p.1.val p.2 e) : Int)) h7 hv)
+        (packedValues_field v w p.1.isLt hp hu (root p.1.val p.2) h7 hv hf)
+      simpa only [tailValues,List.flatMap_cons,Traversal.run_append] using hh
+    · cases hc
 
 end VG.Proof.MlDsa.AArch64.Optimized
 
@@ -629,28 +609,18 @@ theorem inner_schedule (u : Nat) :
   omega_using []
 
 theorem fiveValues_field (v : Vector (BitVec 128) 8) (w : Poly) {u : Nat} (hu : u<8)
-    (hv : BankBound v (15*8380417)) (hf : InnerBankField u v w) :
-    (∀ i : Fin 8, ∀ e<4, (vword (fiveValues v (innerRoot u) (tailRoot u))[i.val] e).toNat<3*8380417) ∧
-    (∀ i : Fin 8, ∀ e<4, ofNat (vword (fiveValues v (innerRoot u) (tailRoot u))[i.val] e).toNat=
-      (Traversal.run (Traversal.innerSlice u) w)[Traversal.innerLoc u i.val e]!) := by
-  have hi := innerValues_field v w steps steps_valid (innerRootIndex u) hu
-    (by decide) (by decide) hv hf
-  have ht := tailValues_field _ _ tailSteps tailSteps_valid (tailRootIndex u) hu
-    (by decide) (by decide) hi.1 hi.2
+    (hv : BankBound v fun _ => 3) (hf : InnerBankField u v w) :
+    BankBound (fiveValues v (innerRoot u) (tailRoot u)) (fun _ => 8) ∧
+    InnerBankField u (fiveValues v (innerRoot u) (tailRoot u)) (Traversal.run (Traversal.innerSlice u) w) := by
+  obtain ⟨c,hc,h6⟩ := layers_of (o := stepLayers (fun _ => 3) steps) (n := 6) (by decide +kernel)
+  obtain ⟨c',hc',h8⟩ := layers_of (o := tailLayers (fun _ => 6) tailSteps) (n := 8) (by decide +kernel)
+  have hi := innerValues_field v w steps steps_valid (innerRootIndex u) hu hc hv hf
+  have ht := tailValues_field _ _ tailSteps tailSteps_valid (tailRootIndex u) hu hc'
+    (hi.1.congr (c' := fun _ => 6) h6) hi.2
   have hei : (fun gap g _ => (zetaNat (innerRootIndex u gap g) : Int))=innerRoot u := rfl
   have het : (fun g len e => (zetaNat (tailRootIndex u g len e) : Int))=tailRoot u := rfl
   rw [hei,het,← Traversal.run_append,inner_schedule] at ht
-  constructor
-  · intro i e he
-    simp only [fiveValues,Vector.getElem_map,positiveVector_word _ he,positiveWord_nat]
-    have hb := positive_lt_three_q
-      (BitVec.le_toInt (vword (tailValues (innerValues v (innerRoot u) steps) (tailRoot u) tailSteps)[i.val] e))
-      (BitVec.toInt_lt (x := vword (tailValues (innerValues v (innerRoot u) steps) (tailRoot u) tailSteps)[i.val] e))
-    simp only [q] at hb
-    omega
-  · intro i e he
-    simp only [fiveValues,Vector.getElem_map,positiveVector_word _ he,positiveWord_field]
-    exact ht.2 i e he
+  exact ⟨ht.1.congr h8,ht.2⟩
 
 end VG.Proof.MlDsa.AArch64.Optimized
 
@@ -667,27 +637,19 @@ section
 namespace VG.Proof.MlDsa.AArch64.Optimized
 open VG VG.AArch64 VG.Spec.MlDsa VG.Proof.MlDsa.Arith
 
-private theorem positive_toInt {x : BitVec 32} (h : x.toNat<3*8380417) :
-    x.toInt=(x.toNat : Int) := by
-  have ht := BitVec.toInt_eq_toNat_cond x
-  split at ht <;> omega_arith
-
-private theorem ofInt_nat (n : Nat) : ofInt (n : Int)=ofNat n := by
-  apply Fin.ext
-  simp only [ofInt,ofNat,Fin.val_ofNat,← Int.natCast_emod,Int.toNat_natCast,Nat.mod_mod]
-
 def fiveMemStep (m : Mem) (p : Addr) (u : Nat) : Mem :=
   writeBank (fiveValues (readBank m (coeffAddr p (32*u)) 16) (innerRoot u) (tailRoot u))
     (coeffAddr p (32*u)) 16 m
 
-theorem readInner_bank {m : Mem} {p : Addr} {w : Poly} {u : Nat} (hu : u<8)
-    (h : SignedPolyIs m p w (-15*8380417) (15*8380417)) :
-    BankBound (readBank m (coeffAddr p (32*u)) 16) (15*8380417) ∧
+theorem readInner_bank {m : Mem} {p : Addr} {w : Poly} {u : Nat} (hu : u<8) {lo hi : Int}
+    (h : SignedPolyIs m p w lo hi) (h3 : ∀ k<256, k/32=u →
+      -layerBound 3≤(coeffAt m p k).toInt ∧ (coeffAt m p k).toInt≤layerBound 3) :
+    BankBound (readBank m (coeffAddr p (32*u)) 16) (fun _ => 3) ∧
       InnerBankField u (readBank m (coeffAddr p (32*u)) 16) w := by
   constructor
   · intro i e he
     rw [readBank_coeff m p (32*u) 4 i he]
-    exact h.bound _ (by unfold n; omega_using [hu, he])
+    exact h3 _ (by omega_using [hu, he]) (by omega_using [he])
   · intro i e he
     rw [readBank_coeff m p (32*u) 4 i he]
     exact h.value _ (by unfold n; omega_using [hu, he])
@@ -704,42 +666,36 @@ theorem fiveMemStep_outside (m : Mem) (p : Addr) {u k : Nat} (hu : u<8) (hk : k<
   unfold fiveMemStep
   exact writeBank_coeff_outside _ m p (start := 32*u) (step := 4) (by omega_using [hu]) hk (fun i => by omega_using [ho])
 
-/-- One contiguous slice preserves the signed representation globally and
-normalizes its own 32 coefficients into the positive range. -/
+/-- One contiguous slice, whose coefficients have been through three layers, takes them through
+the other five and keeps the rest. -/
 theorem fiveMemStep_field {m : Mem} {p : Addr} {w : Poly} {u : Nat} (hu : u<8)
-    (h : SignedPolyIs m p w (-15*8380417) (15*8380417)) :
+    (h : SignedPolyIs m p w (-layerBound 8) (layerBound 8)) (h3 : ∀ k<256, k/32=u →
+      -layerBound 3≤(coeffAt m p k).toInt ∧ (coeffAt m p k).toInt≤layerBound 3) :
     SignedPolyIs (fiveMemStep m p u) p (Traversal.run (Traversal.innerSlice u) w)
-      (-15*8380417) (15*8380417) ∧
-    (∀ k<256, k/32=u → (coeffAt (fiveMemStep m p u) p k).toNat<3*8380417) := by
-  have hb := readInner_bank hu h
+      (-layerBound 8) (layerBound 8) := by
+  have hb := readInner_bank hu h h3
   have hv := fiveValues_field _ w hu hb.1 hb.2
   have hAt (k : Nat) (hk : k<256) (he : k/32=u) :
-      (coeffAt (fiveMemStep m p u) p k).toNat<3*8380417 ∧
-      ofNat (coeffAt (fiveMemStep m p u) p k).toNat=
+      (-layerBound 8≤(coeffAt (fiveMemStep m p u) p k).toInt ∧
+        (coeffAt (fiveMemStep m p u) p k).toInt≤layerBound 8) ∧
+      ofInt (coeffAt (fiveMemStep m p u) p k).toInt=
         (Traversal.run (Traversal.innerSlice u) w)[k]! := by
     let i : Fin 8 := ⟨k%32/4,by omega_using []⟩
     have heq : k=32*u+4*i.val+k%4 := by dsimp only [i]; omega_using [he]
     rw [heq,fiveMemStep_at m p hu i (by omega_using [])]
     exact ⟨hv.1 i _ (by omega_using []),hv.2 i _ (by omega_using [])⟩
   constructor
-  · constructor
-    · intro k hk
-      by_cases he : k/32=u
-      · have hv := (hAt k hk he).1
-        rw [positive_toInt hv]
-        omega_using [hv]
-      · rw [fiveMemStep_outside m p hu hk he]
-        exact h.bound k hk
-    · intro k hk
-      by_cases he : k/32=u
-      · have hv := hAt k hk he
-        rw [positive_toInt hv.1,ofInt_nat]
-        exact hv.2
-      · rw [fiveMemStep_outside m p hu hk he,
-          Traversal.run_outside _ _ _ (Traversal.inner_supported ⟨u,hu⟩) w hk he]
-        exact h.value k hk
-  · intro k hk he
-    exact (hAt k hk he).1
+  · intro k hk
+    by_cases he : k/32=u
+    · exact (hAt k hk he).1
+    · rw [fiveMemStep_outside m p hu hk he]
+      exact h.bound k hk
+  · intro k hk
+    by_cases he : k/32=u
+    · exact (hAt k hk he).2
+    · rw [fiveMemStep_outside m p hu hk he,
+        Traversal.run_outside _ _ _ (Traversal.inner_supported ⟨u,hu⟩) w hk he]
+      exact h.value k hk
 
 end VG.Proof.MlDsa.AArch64.Optimized
 
@@ -769,50 +725,31 @@ theorem fivePassMem_step (m : Mem) (p : Addr) (u : Nat) :
   simp only [fivePassMem,fiveMemStep,coeffAddr,show 128*u=4*(32*u) by omega_using []]
 
 theorem fivePassMem_field_prefix {m : Mem} {p : Addr} {w : Poly}
-    (h : SignedPolyIs m p w (-15*8380417) (15*8380417)) {N : Nat} (hn : N≤8) :
+    (h : SignedPolyIs m p w (-layerBound 3) (layerBound 3)) {N : Nat} (hn : N≤8) :
     SignedPolyIs (fivePassMem m p innerRoot tailRoot N) p (innerFieldPass w N)
-      (-15*8380417) (15*8380417) ∧
-    (∀ k<32*N, (coeffAt (fivePassMem m p innerRoot tailRoot N) p k).toNat<3*8380417) := by
+      (-layerBound 8) (layerBound 8) ∧
+    (∀ k<256, 32*N≤k → coeffAt (fivePassMem m p innerRoot tailRoot N) p k=coeffAt m p k) := by
   induction N with
-  | zero => exact ⟨h,fun k hk => by omega⟩
+  | zero => exact ⟨h.mono (by decide) (by decide),fun k _ _ => rfl⟩
   | succ N ih =>
     have hi := ih (by omega_using [hn])
-    have hs := fiveMemStep_field (u := N) (by omega_using [hn]) hi.1
+    have hs := fiveMemStep_field (u := N) (by omega_using [hn]) hi.1 (fun k hk he => by
+      rw [hi.2 k hk (by omega_using [he])]
+      exact h.bound k hk)
     rw [fivePassMem_step]
-    refine ⟨hs.1,?_⟩
-    intro k hk
-    by_cases he : k/32=N
-    · exact hs.2 k (by omega_using [hn, hk]) he
-    · rw [fiveMemStep_outside _ _ (by omega_using [hn]) (by omega_using [hn, hk]) he]
-      exact hi.2 k (by omega_using [hk, he])
+    refine ⟨hs,fun k hk hl => ?_⟩
+    rw [fiveMemStep_outside _ _ (by omega_using [hn]) hk (by omega_using [hl])]
+    exact hi.2 k hk (by omega_using [hl])
 
-/-- All eight slices finish in the positive internal representation, with the
-same field polynomial as the exact inner NTT traversal. -/
+/-- All eight slices finish in the lazy representation, with the same field polynomial as the
+exact inner NTT traversal. -/
 theorem fivePassMem_field {m : Mem} {p : Addr} {w : Poly}
-    (h : SignedPolyIs m p w (-15*8380417) (15*8380417)) :
-    PosPolyIs (fivePassMem m p innerRoot tailRoot 8) p
+    (h : SignedPolyIs m p w (-layerBound 3) (layerBound 3)) :
+    LazyPolyIs (fivePassMem m p innerRoot tailRoot 8) p
       (Traversal.run Traversal.innerSchedule w) := by
-  have hp := fivePassMem_field_prefix h (N := 8) (by decide)
+  have hp := (fivePassMem_field_prefix h (N := 8) (by decide)).1
   rw [innerFieldPass_eq] at hp
-  constructor
-  · intro k hk
-    exact hp.2 k hk
-  · apply ext_getElem!
-    intro k hk
-    rw [polyAt_get _ _ hk]
-    have hb := hp.2 k hk
-    have hv := hp.1.value k hk
-    have ht := BitVec.toInt_eq_toNat_cond
-      (coeffAt (fivePassMem m p innerRoot tailRoot 8) p k)
-    have he : (coeffAt (fivePassMem m p innerRoot tailRoot 8) p k).toInt=
-        ((coeffAt (fivePassMem m p innerRoot tailRoot 8) p k).toNat : Int) := by
-      split at ht <;> omega_arith
-    rw [he] at hv
-    have hc (j : Nat) : ofInt (j : Int)=ofNat j := by
-      apply Fin.ext
-      simp only [ofInt,ofNat,Fin.val_ofNat,← Int.natCast_emod,Int.toNat_natCast,Nat.mod_mod]
-    rw [hc] at hv
-    exact hv
+  exact (hp.mono (by decide) (by decide)).lazy
 
 end VG.Proof.MlDsa.AArch64.Optimized
 
@@ -826,12 +763,11 @@ namespace VG.Proof.MlDsa.AArch64.Optimized
 open VG VG.Spec.MlDsa VG.Proof.MlDsa.Arith
 
 /-- The exact stored result of the complete selected machine schedule is the
-standard forward NTT, represented by positive words below three times q. -/
+standard forward NTT, represented by signed words at most ten times q in size. -/
 theorem nttMemory_field {m : Mem} {p : Addr} {w : Poly} (h : PolyIs m p w) :
-    PosPolyIs (nttMemory m p ordinaryRoot innerRoot tailRoot) p (ntt w) := by
+    LazyPolyIs (nttMemory m p ordinaryRoot innerRoot tailRoot) p (ntt w) := by
   have ho := outerPass_all h
-  have hi := fivePassMem_field (by
-    simpa only [Int.neg_mul] using ho)
+  have hi := fivePassMem_field ho
   have hz : ordinaryRoot=(fun k => (zetaNat k : Int)) := rfl
   simpa only [nttMemory,hz,Traversal.traversal_ntt] using hi
 
@@ -845,19 +781,19 @@ end
 
 section
 
-/-! ### `MlDsa.PositiveNttContract`, which this module and modules that import it used -/
+/-! ### `MlDsa.LazyNttContract`, which this module and modules that import it used -/
 
 section
 
 /-!
-# ML-DSA: the contract of NTTs with positive representatives
+# ML-DSA: the contract of NTTs that leave their output unreduced
 
 Not trusted: the contracts that the proofs of internal functions (`Rust.Internal`),
 which only verified code calls, are of, and that the proofs of their callers
 compose. Only the callers' contracts, in `Spec/`, are trusted.
 
 Separate internal transform contracts. They retain the standard NTT field
-value while explicitly allowing positive representatives below three times q.
+value while explicitly allowing signed representatives up to ten times q in size.
 The canonical `nttContract`, `Reduced`, and `PolyIs` contracts are unchanged.
 -/
 
@@ -867,28 +803,24 @@ namespace VG.Proof.MlDsa
 
 open VG.Spec VG.Spec.MlDsa
 
-/-- Internal positive representatives, not canonical residues. -/
-def PositivePolyIs (m : Mem) (p : Addr) (f : Poly) : Prop :=
-  (∀ i<n, (coeffAt m p i).toNat<3*q) ∧ polyAt m p=f
-
-def positiveNttSig : Sig where
+def lazyNttSig : Sig where
   params := [("f",.array true .u32 256)]
 
-def positiveNttContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  positiveNttSig.contract A
+def lazyNttContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
+  lazyNttSig.contract A
     (pre := fun f m => Reduced m f)
-    (post := fun f m m' _ => PositivePolyIs m' f (ntt (polyAt m f)))
+    (post := fun f m m' _ => LazyPolyIs m' f (ntt (polyAt m f)))
     (writeArgs := true) (stack := stack)
 
-def positiveNttOutSig : Sig where
+def lazyNttOutSig : Sig where
   params := [("out",.array true .u32 256),("f",.array false .u32 256)]
 
 /-- Separate source and destination; callers needing exact aliasing use the
 in-place helper. No initial destination contents are required. -/
-def positiveNttOutContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  positiveNttOutSig.contract A
+def lazyNttOutContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
+  lazyNttOutSig.contract A
     (pre := fun _out f m => Reduced m f)
-    (post := fun out f m m' _ => PositivePolyIs m' out (ntt (polyAt m f)))
+    (post := fun out f m m' _ => LazyPolyIs m' out (ntt (polyAt m f)))
     (writeArgs := true) (stack := stack)
 
 end VG.Proof.MlDsa
@@ -907,17 +839,17 @@ namespace VG.Proof.MlDsa.AArch64.Optimized
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Optimized.Ntt
 
-def positiveNttK : Contract isa where
+def lazyNttK : Contract isa where
   pre s := expandedRegion (s.syms "VG_MLDSA_NTT_EXPANDED") ∈ s.rd++s.wr ∧
     outputRegion (s.gpr .x0) ∈ s.wr ∧
     (expandedRegion (s.syms "VG_MLDSA_NTT_EXPANDED")).Disjoint (outputRegion (s.gpr .x0)) ∧
     ExpandedArtifact s.mem (s.syms "VG_MLDSA_NTT_EXPANDED") ∧ Reduced s.mem (s.gpr .x0)
-  post s t := PositivePolyIs t.mem (s.gpr .x0) (ntt (polyAt s.mem (s.gpr .x0)))
+  post s t := LazyPolyIs t.mem (s.gpr .x0) (ntt (polyAt s.mem (s.gpr .x0)))
   pub s t := s.gpr .x0=t.gpr .x0 ∧ s.sp=t.sp ∧
     s.syms "VG_MLDSA_NTT_EXPANDED"=t.syms "VG_MLDSA_NTT_EXPANDED"
 
-theorem positiveNtt_correct (s : State) (hp : positiveNttK.pre s) :
-    ∃ trace t, Exec isa staticNtt s trace t ∧ abiPreserved s t ∧ positiveNttK.post s t := by
+theorem lazyNtt_correct (s : State) (hp : lazyNttK.pre s) :
+    ∃ trace t, Exec isa staticNtt s trace t ∧ abiPreserved s t ∧ lazyNttK.post s t := by
   obtain ⟨htr,hw,hsep,ht,hred⟩ := hp
   obtain ⟨tr,t,he,hk,hf,hm⟩ := staticNtt_words_ok ht htr hw hsep
   have hv := nttMemory_field (m := s.mem) (p := s.gpr .x0) ⟨hred,rfl⟩
@@ -928,7 +860,7 @@ theorem positiveNtt_correct (s : State) (hp : positiveNttK.pre s) :
   simp only [preserved,List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
-theorem positiveNtt_ct : ConstantTime isa positiveNttK.pre positiveNttK.pub staticNtt := by
+theorem lazyNtt_ct : ConstantTime isa lazyNttK.pre lazyNttK.pub staticNtt := by
   intro s t tr₁ tr₂ s' t' _ _ hp he₁ he₂
   apply staticNtt_ct s t tr₁ tr₂ s' t' trivial trivial ?_ he₁ he₂
   refine ⟨VG.Proof.MlKem.AArch64.agree_of hp.2.1 ?_,?_⟩
@@ -995,9 +927,9 @@ open VG.Impl.MlDsa.AArch64.Optimized.Ntt
 
 theorem nttConsts_eq : nttConsts=[("VG_MLDSA_NTT_EXPANDED",staticNttWords)] := rfl
 
-theorem positiveNtt_pre {s : State}
-    (h : (positiveNttContract (abi.withConsts nttConsts)).pre s) : positiveNttK.pre s := by
-  sig_pre [positiveNttContract,positiveNttSig,abi,argRegs,nttConsts_eq,Abi.withConsts,
+theorem lazyNtt_pre {s : State}
+    (h : (lazyNttContract (abi.withConsts nttConsts)).pre s) : lazyNttK.pre s := by
+  sig_pre [lazyNttContract,lazyNttSig,abi,argRegs,nttConsts_eq,Abi.withConsts,
     Abi.constRegions,Abi.constsHeld,TableConstants.staticNttWords_length,stackBelow] at h
   obtain ⟨hd,held,_,hsep,_,ht,hw,_,hred⟩ := h
   have hrd : s.rd=[expandedRegion (s.syms "VG_MLDSA_NTT_EXPANDED")] := by
@@ -1011,7 +943,7 @@ theorem positiveNtt_pre {s : State}
       rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hj,Option.getD_some,getElem!_pos xs j hj]
     exact hh.trans (eq _ _ (by rw [TableConstants.staticNttWords_length]; exact hi))
 
- theorem positiveNtt_spec_pre {s : State}
+ theorem lazyNtt_spec_pre {s : State}
     (hrd : s.rd=[expandedRegion (s.syms "VG_MLDSA_NTT_EXPANDED")])
     (hwr : s.wr=[outputRegion (s.gpr .x0)])
     (held : ∀ i<488,s.mem.readW (s.syms "VG_MLDSA_NTT_EXPANDED"+BitVec.ofNat 64 (8*i)) 64=
@@ -1020,8 +952,8 @@ theorem positiveNtt_pre {s : State}
     (hsep : (expandedRegion (s.syms "VG_MLDSA_NTT_EXPANDED")).Disjoint (outputRegion (s.gpr .x0)))
     (hal : (s.syms "VG_MLDSA_NTT_EXPANDED").toNat%64=0)
     (hpfit : (s.gpr .x0).toNat+1024≤2^64) (hred : Reduced s.mem (s.gpr .x0)) :
-    (positiveNttContract (abi.withConsts nttConsts)).pre s := by
-  sig_pre [positiveNttContract,positiveNttSig,abi,argRegs,nttConsts_eq,Abi.withConsts,
+    (lazyNttContract (abi.withConsts nttConsts)).pre s := by
+  sig_pre [lazyNttContract,lazyNttSig,abi,argRegs,nttConsts_eq,Abi.withConsts,
     Abi.constRegions,Abi.constsHeld,TableConstants.staticNttWords_length,stackBelow]
   refine ⟨by rw [hrd]; rfl,held,hfit,?_,hal,by rw [hrd]; rfl,hwr,hpfit,hred⟩
   intro r hr
@@ -1030,20 +962,20 @@ theorem positiveNtt_pre {s : State}
   subst r
   exact hsep
 
-theorem positiveNtt_sat : (positiveNttContract (abi.withConsts nttConsts)).pre nttSat := by
-  exact positiveNtt_spec_pre rfl rfl nttSat_held (by decide)
+theorem lazyNtt_sat : (lazyNttContract (abi.withConsts nttConsts)).pre nttSat := by
+  exact lazyNtt_spec_pre rfl rfl nttSat_held (by decide)
     (Region.disjoint_of_sep (by decide)) (by decide) (by decide) nttSat_reduced
 
-/-- A separate positive-output contract: no canonical-output claim is used. -/
-theorem positiveNtt_verified : Verified target staticNtt
-    (positiveNttContract (abi.withConsts nttConsts)) := by
-  refine Verified.of_correct positiveNtt_correct positiveNtt_ct
-    { pre := fun _ h => positiveNtt_pre h,post := ?_,pub := ?_,sat := ⟨nttSat,positiveNtt_sat⟩ }
+/-- A separate contract for unreduced output: no canonical-output claim is used. -/
+theorem lazyNtt_verified : Verified target staticNtt
+    (lazyNttContract (abi.withConsts nttConsts)) := by
+  refine Verified.of_correct lazyNtt_correct lazyNtt_ct
+    { pre := fun _ h => lazyNtt_pre h,post := ?_,pub := ?_,sat := ⟨nttSat,lazyNtt_sat⟩ }
   · intro s t _ h
-    sig_post [positiveNttContract,positiveNttSig,abi,argRegs,Abi.withConsts,nttConsts_eq]
+    sig_post [lazyNttContract,lazyNttSig,abi,argRegs,Abi.withConsts,nttConsts_eq]
     exact h
   · intro s t _ _ h
-    sig_pub [positiveNttContract,positiveNttSig,abi,argRegs,Abi.withConsts,nttConsts_eq] at h
+    sig_pub [lazyNttContract,lazyNttSig,abi,argRegs,Abi.withConsts,nttConsts_eq] at h
     exact ⟨h.2.2,h.1,h.2.1⟩
 
 end VG.Proof.MlDsa.AArch64.Optimized
@@ -1126,7 +1058,7 @@ open VG VG.Spec.MlDsa VG.Proof.MlDsa.Arith
 theorem outerOutPass_field {m : Mem} {p src : Addr} {w : Poly}
     (h : PolyIs m src w) (hd : (polyRegion src).Disjoint (polyRegion p)) :
     SignedPolyIs (outerOutPassMem m p src ordinaryRoot 8) p
-      (Traversal.run Traversal.outerSchedule w) (-(15*8380417)) (15*8380417) := by
+      (Traversal.run Traversal.outerSchedule w) (-layerBound 3) (layerBound 3) := by
   apply (outerPass_all h).congr
   intro k hk
   exact outerOutPass_processed hd (by decide) hk (by omega_using [])
@@ -1134,9 +1066,9 @@ theorem outerOutPass_field {m : Mem} {p src : Addr} {w : Poly}
 /-- A disjoint-source optimized transform implements the standard NTT. -/
 theorem outMemory_field_disjoint {m : Mem} {p src : Addr} {w : Poly}
     (h : PolyIs m src w) (hd : (polyRegion src).Disjoint (polyRegion p)) :
-    PosPolyIs (outMemory m p src ordinaryRoot innerRoot tailRoot) p (ntt w) := by
+    LazyPolyIs (outMemory m p src ordinaryRoot innerRoot tailRoot) p (ntt w) := by
   have ho := outerOutPass_field h hd
-  have hi := fivePassMem_field (by simpa only [Int.neg_mul] using ho)
+  have hi := fivePassMem_field ho
   simpa only [outMemory,Traversal.traversal_ntt] using hi
 
 end VG.Proof.MlDsa.AArch64.Optimized
@@ -1151,19 +1083,19 @@ namespace VG.Proof.MlDsa.AArch64.Optimized
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Optimized.Ntt
 
-def positiveNttOutK : Contract isa where
+def lazyNttOutK : Contract isa where
   pre s := expandedRegion (s.syms "VG_MLDSA_NTT_EXPANDED") ∈ s.rd++s.wr ∧
     outputRegion (s.gpr .x0) ∈ s.wr ∧
     outputRegion (s.gpr .x1) ∈ s.rd++s.wr ∧
     (outputRegion (s.gpr .x1)).Disjoint (outputRegion (s.gpr .x0)) ∧
     (expandedRegion (s.syms "VG_MLDSA_NTT_EXPANDED")).Disjoint (outputRegion (s.gpr .x0)) ∧
     ExpandedArtifact s.mem (s.syms "VG_MLDSA_NTT_EXPANDED") ∧ Reduced s.mem (s.gpr .x1)
-  post s t := PositivePolyIs t.mem (s.gpr .x0) (ntt (polyAt s.mem (s.gpr .x1)))
+  post s t := LazyPolyIs t.mem (s.gpr .x0) (ntt (polyAt s.mem (s.gpr .x1)))
   pub s t := s.gpr .x0=t.gpr .x0 ∧ s.gpr .x1=t.gpr .x1 ∧ s.sp=t.sp ∧
     s.syms "VG_MLDSA_NTT_EXPANDED"=t.syms "VG_MLDSA_NTT_EXPANDED"
 
-theorem positiveNttOut_correct (s : State) (hp : positiveNttOutK.pre s) :
-    ∃ trace t, Exec isa outNtt s trace t ∧ abiPreserved s t ∧ positiveNttOutK.post s t := by
+theorem lazyNttOut_correct (s : State) (hp : lazyNttOutK.pre s) :
+    ∃ trace t, Exec isa outNtt s trace t ∧ abiPreserved s t ∧ lazyNttOutK.post s t := by
   obtain ⟨htr,hw,hr,hio,hsep,ht,hred⟩ := hp
   obtain ⟨tr,t,he,hk,hf,hm⟩ := outNtt_words_ok ht htr hr hw hsep hio
   have hv := outMemory_field_disjoint (m := s.mem) (p := s.gpr .x0) ⟨hred,rfl⟩ hio
@@ -1174,7 +1106,7 @@ theorem positiveNttOut_correct (s : State) (hp : positiveNttOutK.pre s) :
   simp only [preserved,List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
-theorem positiveNttOut_ct : ConstantTime isa positiveNttOutK.pre positiveNttOutK.pub outNtt := by
+theorem lazyNttOut_ct : ConstantTime isa lazyNttOutK.pre lazyNttOutK.pub outNtt := by
   intro s t tr₁ tr₂ s' t' _ _ hp he₁ he₂
   apply outNtt_ct s t tr₁ tr₂ s' t' trivial trivial ?_ he₁ he₂
   refine ⟨VG.Proof.MlKem.AArch64.agree_of hp.2.2.1 ?_,?_⟩
@@ -1199,9 +1131,9 @@ namespace VG.Proof.MlDsa.AArch64.Optimized
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Optimized.Ntt
 
-theorem positiveNttOut_pre {s : State}
-    (h : (positiveNttOutContract (abi.withConsts nttConsts)).pre s) : positiveNttOutK.pre s := by
-  sig_pre [positiveNttOutContract,positiveNttOutSig,abi,argRegs,nttConsts_eq,Abi.withConsts,
+theorem lazyNttOut_pre {s : State}
+    (h : (lazyNttOutContract (abi.withConsts nttConsts)).pre s) : lazyNttOutK.pre s := by
+  sig_pre [lazyNttOutContract,lazyNttOutSig,abi,argRegs,nttConsts_eq,Abi.withConsts,
     Abi.constRegions,Abi.constsHeld,TableConstants.staticNttWords_length,stackBelow] at h
   obtain ⟨hd,held,_,hsep,_,ht,hw,hio,_,_,hred⟩ := h
   have hrd : s.rd=[outputRegion (s.gpr .x1),expandedRegion (s.syms "VG_MLDSA_NTT_EXPANDED")] := by
@@ -1215,7 +1147,7 @@ theorem positiveNttOut_pre {s : State}
       rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hj,Option.getD_some,getElem!_pos xs j hj]
     exact (held i hi).trans (eq _ _ (by rw [TableConstants.staticNttWords_length]; exact hi))
 
-theorem positiveNttOut_spec_pre {s : State}
+theorem lazyNttOut_spec_pre {s : State}
     (hrd : s.rd=[outputRegion (s.gpr .x1),expandedRegion (s.syms "VG_MLDSA_NTT_EXPANDED")])
     (hwr : s.wr=[outputRegion (s.gpr .x0)])
     (held : ∀ i<488,s.mem.readW (s.syms "VG_MLDSA_NTT_EXPANDED"+BitVec.ofNat 64 (8*i)) 64=
@@ -1226,8 +1158,8 @@ theorem positiveNttOut_spec_pre {s : State}
     (hio : (outputRegion (s.gpr .x0)).Disjoint (outputRegion (s.gpr .x1)))
     (hpfit : (s.gpr .x0).toNat+1024≤2^64) (hsfit : (s.gpr .x1).toNat+1024≤2^64)
     (hred : Reduced s.mem (s.gpr .x1)) :
-    (positiveNttOutContract (abi.withConsts nttConsts)).pre s := by
-  sig_pre [positiveNttOutContract,positiveNttOutSig,abi,argRegs,nttConsts_eq,Abi.withConsts,
+    (lazyNttOutContract (abi.withConsts nttConsts)).pre s := by
+  sig_pre [lazyNttOutContract,lazyNttOutSig,abi,argRegs,nttConsts_eq,Abi.withConsts,
     Abi.constRegions,Abi.constsHeld,TableConstants.staticNttWords_length,stackBelow]
   refine ⟨by rw [hrd]; rfl,held,hfit,?_,hal,by rw [hrd]; rfl,hwr,hio,hpfit,hsfit,hred⟩
   intro r hr
@@ -1241,8 +1173,8 @@ def nttOutSat : State := { nttSat with
   rd := [⟨4096,1024⟩,⟨65536,3904⟩]
   wr := [⟨8192,1024⟩] }
 
-theorem positiveNttOut_sat : (positiveNttOutContract (abi.withConsts nttConsts)).pre nttOutSat := by
-  apply positiveNttOut_spec_pre (s:=nttOutSat) rfl rfl
+theorem lazyNttOut_sat : (lazyNttOutContract (abi.withConsts nttConsts)).pre nttOutSat := by
+  apply lazyNttOut_spec_pre (s:=nttOutSat) rfl rfl
   · simpa only [nttOutSat,show nttSat.syms "VG_MLDSA_NTT_EXPANDED"=65536 from rfl] using nttSat_held
   · decide
   · exact Region.disjoint_of_sep (by decide)
@@ -1252,15 +1184,15 @@ theorem positiveNttOut_sat : (positiveNttOutContract (abi.withConsts nttConsts))
   · decide
   · simpa only [nttOutSat,nttSat,show (Reg.x1=Reg.x0)=False from propext (by decide),ite_false,ite_true] using nttSat_reduced
 
-theorem positiveNttOut_verified : Verified target outNtt
-    (positiveNttOutContract (abi.withConsts nttConsts)) := by
-  refine Verified.of_correct positiveNttOut_correct positiveNttOut_ct
-    { pre := fun _ h => positiveNttOut_pre h,post := ?_,pub := ?_,sat := ⟨nttOutSat,positiveNttOut_sat⟩ }
+theorem lazyNttOut_verified : Verified target outNtt
+    (lazyNttOutContract (abi.withConsts nttConsts)) := by
+  refine Verified.of_correct lazyNttOut_correct lazyNttOut_ct
+    { pre := fun _ h => lazyNttOut_pre h,post := ?_,pub := ?_,sat := ⟨nttOutSat,lazyNttOut_sat⟩ }
   · intro s t _ h
-    sig_post [positiveNttOutContract,positiveNttOutSig,abi,argRegs,Abi.withConsts,nttConsts_eq]
+    sig_post [lazyNttOutContract,lazyNttOutSig,abi,argRegs,Abi.withConsts,nttConsts_eq]
     exact h
   · intro s t _ _ h
-    sig_pub [positiveNttOutContract,positiveNttOutSig,abi,argRegs,Abi.withConsts,nttConsts_eq] at h
+    sig_pub [lazyNttOutContract,lazyNttOutSig,abi,argRegs,Abi.withConsts,nttConsts_eq] at h
     exact ⟨h.2.2.1,h.2.2.2,h.1,h.2.1⟩
 
 end VG.Proof.MlDsa.AArch64.Optimized

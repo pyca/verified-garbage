@@ -202,7 +202,9 @@ Modelling choices:
   lanes: ADDV, SADDLV, SMAXV, SMINV, UADDLV, UMAXV, and UMINV.", and their
   descriptions in the A64 ISA XML 2026-09 say "This instruction is a
   data-independent-time instruction as described in About PSTATE.DIT". As
-  above, Arm guarantees this while PSTATE.DIT is 1.
+  above, Arm guarantees this while PSTATE.DIT is 1. The descriptions of SMULL,
+  SMULL2 (vector) and SMLAL, SMLAL2 (vector) say the same (A64 ISA XML 2026-03,
+  `smull_advsimd_vec.xml`, `smlal_advsimd_vec.xml`).
 -/
 
 @[expose] public section
@@ -419,6 +421,10 @@ inductive VOp
   /-- `umlal vd.4s, vn.4h, vm.4h`, or `umlal2 vd.4s, vn.8h, vm.8h` if `hi` (UMLAL (vector),
   `size = 01`) -/
   | umlalH (hi : Bool) (d n m : VReg)
+  /-- `smull vd.2d, vn.2s, vm.2s`, or `smull2 vd.2d, vn.4s, vm.4s` if `hi` -/
+  | smull (hi : Bool) (d n m : VReg)
+  /-- `smlal vd.2d, vn.2s, vm.2s`, or `smlal2 vd.2d, vn.4s, vm.4s` if `hi` -/
+  | smlal (hi : Bool) (d n m : VReg)
   /-- `uaddw vd.8h, vn.8h, vm.8b`, or `uaddw2 vd.8h, vn.8h, vm.16b` if `hi` (UADDW, `size = 00`) -/
   | uaddw (hi : Bool) (d n m : VReg)
   /-- `mul vd.4s, vn.4s, vm.4s` (MUL (vector)) -/
@@ -1267,6 +1273,10 @@ def Sha1Op.f : Sha1Op → BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32
   element2 = Elem[operand2, e, 16]; product = element1 * element2` (unsigned,
   32 bits) for each of the 4 elements, then `Elem[result, e, 32] = product`
   (UMULL) or `Elem[operand3, e, 32] + product` (UMLAL, modulo `2 ^ 32`);
+* "SMULL, SMULL2 (vector)", "SMLAL, SMLAL2 (vector)", with `size = 10`: the
+  same with `U = 0`, so that each element is `SInt(Elem[operand, e, 32])` and
+  the product is signed, 64 bits (`product = (element1 *
+  element2)<2*esize-1:0>`), added modulo `2 ^ 64` (SMLAL);
 * "MUL (vector)", "MLA (vector)", "MLS (vector)" (`.4s`): `product =
   (UInt(element1) * UInt(element2))<esize-1:0>`, and `Elem[result, e] =
   product`, `Elem[operand3, e] + product` or `Elem[operand3, e] - product`
@@ -1399,6 +1409,16 @@ def VOp.eval (s : State) : VOp → Option (VReg × BitVec 128)
       (vhalf (s.v n) (p + e)).setWidth 32 * (vhalf (s.v m) (p + e)).setWidth 32
     some (d, ofVWords (vword (s.v d) 0 + prod 0) (vword (s.v d) 1 + prod 1)
       (vword (s.v d) 2 + prod 2) (vword (s.v d) 3 + prod 3))
+  | .smull hi d n m =>
+    let p := if hi then 2 else 0
+    let prod (e : Nat) : BitVec 64 :=
+      (vword (s.v n) (p + e)).signExtend 64 * (vword (s.v m) (p + e)).signExtend 64
+    some (d, ofVDwords (prod 0) (prod 1))
+  | .smlal hi d n m =>
+    let p := if hi then 2 else 0
+    let prod (e : Nat) : BitVec 64 :=
+      (vword (s.v n) (p + e)).signExtend 64 * (vword (s.v m) (p + e)).signExtend 64
+    some (d, ofVDwords (vdword (s.v d) 0 + prod 0) (vdword (s.v d) 1 + prod 1))
   | .uaddw hi d n m =>
     let p := if hi then 8 else 0
     some (d, ofVHalves fun e => vhalf (s.v n) e + (vbyte (s.v m) (p + e)).setWidth 16)

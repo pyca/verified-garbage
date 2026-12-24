@@ -10,7 +10,7 @@ open VG VG.AArch64
 open VG.Impl.MlDsa.AArch64.Call
 
 def nttSecret (p : Spec.MlDsa.Params) (j : Nat) : Prog isa :=
-  callAt "vg_mldsa_ntt_positive" VG.Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt
+  callAt "vg_mldsa_ntt_lazy" VG.Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt
     [(.x0,.ptr (sP p j))]
 
 end VG.Impl.MlDsa.AArch64.KeyGen.Optimized

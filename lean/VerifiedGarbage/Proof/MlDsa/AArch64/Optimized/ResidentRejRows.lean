@@ -264,16 +264,18 @@ open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 open VG.Impl.MlDsa.AArch64.Sample.Rej4 (pro oSave)
 
-theorem pro_with (v : Nat) {σ : State}
-    (hwork : ∀d n,d+n≤8192→InRegions σ.wr (at' σ d) n) : WP isa (.block pro) σ (Env v σ) := by
+theorem pro_frame (v : Nat) {σ : State}
+    (hwork : ∀d n,d+n≤8192→InRegions σ.wr (at' σ d) n) :
+    WP isa (.block pro) σ fun t => Env v σ t ∧ Frame [saveR σ,vSaveR σ] σ.mem t.mem := by
   unfold pro
   rw [List.append_assoc,WP.block_append_iff]
   refine WP.mono (saveG_with hwork) fun s1 ⟨h1,hf1,hg1⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (saveV_with hwork h1.wr (by rw [h1.gpr]; rfl)) fun s2 ⟨h2,hv2,hf2,hvsave⟩ => ?_
   refine WP.mono (VG.Proof.MlDsa.AArch64.Sample.Rej4.proArgs_ok s2) fun t ⟨h3,e19,e20,e21⟩ => ?_
-  refine ⟨h3.rd.trans (h2.rd.trans h1.rd),h3.wr.trans (h2.wr.trans h1.wr),
-    h3.sp.trans (h2.sp.trans h1.sp),?_,?_,?_,?_,?_,?_,?_,?_⟩
+  refine ⟨⟨h3.rd.trans (h2.rd.trans h1.rd),h3.wr.trans (h2.wr.trans h1.wr),
+    h3.sp.trans (h2.sp.trans h1.sp),?_,?_,?_,?_,?_,?_,?_,?_⟩,
+    by rw [h3.mem]; exact (hf1.mono (by simp)).trans (hf2.mono (by simp))⟩
   · rw [e19,h2.gpr .x2 (by decide),h1.gpr]; rfl
   · rw [e20,h2.gpr .x0 (by decide),h1.gpr]; rfl
   · rw [e21,h2.gpr .x1 (by decide),h1.gpr]; rfl
@@ -293,6 +295,11 @@ theorem pro_with (v : Nat) {σ : State}
       ⟨scrR σ,by simp,Offset.sub_base (scr σ) (d := oSave) (n := 144) (k := 8192) (by decide)⟩)).trans
       (hf2.sub (fun r hr => by rw [List.mem_singleton.mp hr]; exact
         ⟨scrR σ,by simp,Offset.sub_base (scr σ) (d := oSave+80) (n := 64) (k := 8192) (by decide)⟩))
+
+theorem pro_with (v : Nat) {σ : State}
+    (hwork : ∀d n,d+n≤8192→InRegions σ.wr (at' σ d) n) : WP isa (.block pro) σ (Env v σ) :=
+  WP.mono (pro_frame v hwork) fun _ h => h.1
+
 theorem pro_ok {v : Nat} {σ : State} (hp : Pre v σ) : WP isa (.block pro) σ (Env v σ) :=
   pro_with v (fun _ _ h=>in_scr hp rfl h)
 
@@ -451,7 +458,7 @@ structure Rows (v blocks : Nat) (σ : State) (L : Nat → List Zq) (s : State) :
   blockBound : blocks≤6
   pairs : ∀p,2*p+1<v → PairAt s.mem (stateP σ p)
     (permuted (A0 σ (2*p)) blocks) (permuted (A0 σ (2*p+1)) blocks)
-  third : stateAt s.mem (stateP σ 1)=permuted (A0 σ 2) blocks
+  third : v=3 → stateAt s.mem (stateP σ 1)=permuted (A0 σ 2) blocks
   bytes : ∀k<v,∀j<168*blocks,s.mem (bufP σ k+BitVec.ofNat 64 j)=F σ k j
   length : ∀k<v,(L k).length≤256
   counts : ∀k<v,(s.mem.readW (countP σ k) 64).toNat=256-(L k).length

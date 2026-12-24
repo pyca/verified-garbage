@@ -17,16 +17,15 @@ from which the signing functions (`PreparedKey/Sign.lean`) are built: `ML-DSA.Si
 1. `ρ` (the first 32 bytes of `sk`) to `RS`, the seed of `RejNTTPoly`, and
    `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` for the `kℓ` entries, with `w24` the
    AND of the results. If one failed (`w24 = 0`), it returns 0 at once.
-2. The tables of `s₁` and `s₂` (`Windows.lean`); `t̂₀`, the `NTT` of the
-   `BitUnpack` of its pieces of `sk`, or copied from a prepared key; and
-   `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`.
+2. The tables of `s₁` and `s₂` (`Windows.lean`), and `ρ″ = H(K ‖ rnd ‖ μ, 64)`
+   to `MS`.
 3. The rejection sampling loop, at most 814 iterations (`minBounds.sign`),
    with the counter `κ` at `KAP`: the commitment (`y ← ExpandMask(ρ″, κ)`,
    `ŷ = NTT(y)`, `w = NTT⁻¹(Â ŷ)`, and `c̃ = H(μ ‖ w1Encode(HighBits(w)), λ/4)`
    at `CT`), then `c = SampleInBall(c̃)` and, if it succeeded, the validity
    checks of the iteration, until one fails, into `w24`: the norms
-   of `z = y + c s₁`, of `r₀ = LowBits(w - c s₂)` and of `ct₀ = NTT⁻¹(ĉ t̂₀)`, and the number of 1s of the hint
-   `h = MakeHint(-ct₀, w - cs₂ + ct₀)`. The loop ends when `SampleInBall`
+   of `z = y + c s₁`, of `r₀ = LowBits(w - c s₂)` and of `c t₀` (`Optimized/T0.lean`), and the number of 1s
+   of the hint `h = MakeHint(-ct₀, w - cs₂ + ct₀)`. The loop ends when `SampleInBall`
    fails (with `w24 = 0`), when the checks pass (`w24 = 1`), or after 814
    iterations.
 4. If `w24 = 1`: `c̃`, the `BitPack` of `z` and `HintBitPack(h)` to `sig`.
@@ -34,7 +33,7 @@ from which the signing functions (`PreparedKey/Sign.lean`) are built: `ML-DSA.Si
 Only the calls of `vg_mldsa_rej_ntt_poly` (whose seeds are `ρ` and two
 indices), and the branch on their results, depend on `ρ`; only the calls of
 `vg_mldsa_sample_in_ball`, and the branch on their results, and the windows
-read (`Optimized/Small.lean`), on `c̃`; only
+read (`Optimized/Small.lean`, `Optimized/T0.lean`), on `c̃`; only
 the branches on the validity checks on whether they passed, and only the call
 of `vg_mldsa_hint_bit_pack` on the hint of the signature. Every other
 address and branch depends only on the pointers.
@@ -76,8 +75,8 @@ abbrev sigH : Nat := cLen p + zLen p * p.ℓ
 
 /-! ## The polynomials of the working space
 
-`ĉ` (0), four temporaries (1–4), then `h` (`k`), `y` (`ℓ`), `ŷ` (`ℓ`),
-`w` (`k`), the tables of `s₁` (`ℓ`) and `s₂` (`k`), `t̂₀` (`k`) and `Â`
+`c` (0), four temporaries (1–4), then `h` (`k`), `y` (`ℓ`), `ŷ` (`ℓ`),
+`w` (`k`), the tables of `s₁` (`ℓ`) and `s₂` (`k`), `k` that nothing uses and `Â`
 (`kℓ`, row by row). -/
 
 abbrev pS (i : Nat) : Ptr := sc (oP i)
@@ -90,7 +89,6 @@ abbrev yhP (r : Nat) : Ptr := pS (5 + p.k + p.ℓ + r)
 abbrev wP (i : Nat) : Ptr := pS (5 + p.k + 2 * p.ℓ + i)
 abbrev s1P (r : Nat) : Ptr := pS (5 + 2 * p.k + 2 * p.ℓ + r)
 abbrev s2P (i : Nat) : Ptr := pS (5 + 2 * p.k + 3 * p.ℓ + i)
-abbrev t0P (i : Nat) : Ptr := pS (5 + 3 * p.k + 3 * p.ℓ + i)
 abbrev aP (i j : Nat) : Ptr := pS (5 + 4 * p.k + 3 * p.ℓ + p.ℓ * i + j)
 
 end

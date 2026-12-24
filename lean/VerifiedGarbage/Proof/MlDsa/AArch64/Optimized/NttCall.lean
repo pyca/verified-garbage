@@ -20,16 +20,16 @@ open VG.Impl.MlDsa.AArch64.Optimized.Ntt
 
 /-- The expanded-root NTT needs no stack. Its immutable table remains part of
 its callee contract rather than being silently added to the caller's memory. -/
-theorem positiveNtt_callee (S : Nat) :
-    CalleeOk S staticNtt (positiveNttContract (abi.withConsts nttConsts)) := by
-  refine CalleeOk.of_ct positiveNtt_verified.1 positiveNtt_verified.2.1 (by lit_decide) (fun _ _ h => h) ?_
+theorem lazyNtt_callee (S : Nat) :
+    CalleeOk S staticNtt (lazyNttContract (abi.withConsts nttConsts)) := by
+  refine CalleeOk.of_ct lazyNtt_verified.1 lazyNtt_verified.2.1 (by lit_decide) (fun _ _ h => h) ?_
   change 0≤S
   exact Nat.zero_le _
 
 /-- The separate-source entry has the same zero-stack, table-aware boundary. -/
-theorem positiveNttOut_callee (S : Nat) :
-    CalleeOk S outNtt (positiveNttOutContract (abi.withConsts nttConsts)) := by
-  refine CalleeOk.of_ct positiveNttOut_verified.1 positiveNttOut_verified.2.1 (by lit_decide) (fun _ _ h => h) ?_
+theorem lazyNttOut_callee (S : Nat) :
+    CalleeOk S outNtt (lazyNttOutContract (abi.withConsts nttConsts)) := by
+  refine CalleeOk.of_ct lazyNttOut_verified.1 lazyNttOut_verified.2.1 (by lit_decide) (fun _ _ h => h) ?_
   change 0≤S
   exact Nat.zero_le _
 
@@ -73,17 +73,17 @@ structure NttTableAt (s : State) (p : Addr) : Prop where
   apart : (expandedRegion (s.syms "VG_MLDSA_NTT_EXPANDED")).Disjoint (outputRegion p)
   aligned : (s.syms "VG_MLDSA_NTT_EXPANDED").toNat%64=0
 
-abbrev positiveNttArgs (f : Ptr) : List (Reg × Arg) := [(.x0,.ptr f)]
-abbrev positiveNttOutArgs (out f : Ptr) : List (Reg × Arg) := [(.x0,.ptr out),(.x1,.ptr f)]
+abbrev lazyNttArgs (f : Ptr) : List (Reg × Arg) := [(.x0,.ptr f)]
+abbrev lazyNttOutArgs (out f : Ptr) : List (Reg × Arg) := [(.x0,.ptr out),(.x1,.ptr f)]
 
-theorem positiveNttAt_pre {s s1 : State} {f : Ptr}
+theorem lazyNttAt_pre {s s1 : State} {f : Ptr}
     (hfit : (pa s f).toNat+1024≤2^64) (ht : NttTableAt s (pa s f))
-    (hf : Reduced s.mem (pa s f)) (h1 : Args (positiveNttArgs f) s s1)
+    (hf : Reduced s.mem (pa s f)) (h1 : Args (lazyNttArgs f) s s1)
     (hy : s1.syms=s.syms) :
-    (positiveNttContract (abi.withConsts nttConsts)).pre
+    (lazyNttContract (abi.withConsts nttConsts)).pre
       (s1.callEntry.withRegions [expandedRegion (s.syms "VG_MLDSA_NTT_EXPANDED")]
         [outputRegion (pa s f)]) := by
-  apply positiveNtt_spec_pre
+  apply lazyNtt_spec_pre
   · simp [State.withRegions,State.callEntry,hy]
   · simp [State.withRegions,State.callEntry,Args.r0 h1,Arg.val]
   · simpa [State.withRegions,State.callEntry,hy,Args.mem h1] using ht.held
@@ -93,33 +93,33 @@ theorem positiveNttAt_pre {s s1 : State} {f : Ptr}
   · simpa [State.withRegions,State.callEntry,Args.r0 h1,Arg.val] using hfit
   · simpa [State.withRegions,State.callEntry,Args.r0 h1,Args.mem h1,Arg.val] using hf
 
-theorem positiveNttAt_ok {S : Nat} (hS : S<2^64) {nm : String} {s : State} {f : Ptr}
+theorem lazyNttAt_ok {S : Nat} (hS : S<2^64) {nm : String} {s : State} {f : Ptr}
     (hfok : (Arg.ptr f).Ok) (hfit : (pa s f).toNat+1024≤2^64)
     (ht : NttTableAt s (pa s f)) (hf : Reduced s.mem (pa s f))
     (hc : Covers ([expandedRegion (s.syms "VG_MLDSA_NTT_EXPANDED")]++[outputRegion (pa s f)])
       (s.rd++s.wr)) (hw : Covers [outputRegion (pa s f)] s.wr) :
-    WP isa (callAt nm staticNtt (positiveNttArgs f)) s fun t =>
+    WP isa (callAt nm staticNtt (lazyNttArgs f)) s fun t =>
       Post S s t [outputRegion (pa s f)] ∧
-      PositivePolyIs t.mem (pa s f) (ntt (polyAt s.mem (pa s f))) := by
-  have hok : ∀ a∈positiveNttArgs f,a.2.Ok ∧ a.1∈argRegs := by
-    simp only [positiveNttArgs,List.mem_singleton]
+      LazyPolyIs t.mem (pa s f) (ntt (polyAt s.mem (pa s f))) := by
+  have hok : ∀ a∈lazyNttArgs f,a.2.Ok ∧ a.1∈argRegs := by
+    simp only [lazyNttArgs,List.mem_singleton]
     intro a ha; subst a; exact ⟨hfok,by change Reg.x0∈argRegs; decide⟩
-  refine WP.mono (callAtSyms_ok hS (positiveNtt_callee S) hok (by simp)
+  refine WP.mono (callAtSyms_ok hS (lazyNtt_callee S) hok (by simp)
     (fun s1 h1 hy => ?_) hc hw) fun t ⟨hP,s1,h1,hq⟩ => ⟨hP,?_⟩
-  · exact positiveNttAt_pre hfit ht hf h1 hy
-  · sig_post [positiveNttContract,positiveNttSig,abi,argRegs,Abi.withConsts,nttConsts_eq] at hq
+  · exact lazyNttAt_pre hfit ht hf h1 hy
+  · sig_post [lazyNttContract,lazyNttSig,abi,argRegs,Abi.withConsts,nttConsts_eq] at hq
     rw [Args.r0 h1,Args.mem h1] at hq
     exact hq
 
-theorem positiveNttOutAt_pre {s s1 : State} {out f : Ptr}
+theorem lazyNttOutAt_pre {s s1 : State} {out f : Ptr}
     (hofit : (pa s out).toNat+1024≤2^64) (hfit : (pa s f).toNat+1024≤2^64)
     (ht : NttTableAt s (pa s out)) (hf : Reduced s.mem (pa s f))
     (hio : (outputRegion (pa s out)).Disjoint (outputRegion (pa s f)))
-    (h1 : Args (positiveNttOutArgs out f) s s1) (hy : s1.syms=s.syms) :
-    (positiveNttOutContract (abi.withConsts nttConsts)).pre
+    (h1 : Args (lazyNttOutArgs out f) s s1) (hy : s1.syms=s.syms) :
+    (lazyNttOutContract (abi.withConsts nttConsts)).pre
       (s1.callEntry.withRegions [outputRegion (pa s f),expandedRegion (s.syms "VG_MLDSA_NTT_EXPANDED")]
         [outputRegion (pa s out)]) := by
-  apply positiveNttOut_spec_pre
+  apply lazyNttOut_spec_pre
   · simp [State.withRegions,State.callEntry,hy,Args.r1 h1,Arg.val]
   · simp [State.withRegions,State.callEntry,Args.r0 h1,Arg.val]
   · simpa [State.withRegions,State.callEntry,hy,Args.mem h1] using ht.held
@@ -131,26 +131,26 @@ theorem positiveNttOutAt_pre {s s1 : State} {out f : Ptr}
   · simpa [State.withRegions,State.callEntry,Args.r1 h1,Arg.val] using hfit
   · simpa [State.withRegions,State.callEntry,Args.r1 h1,Args.mem h1,Arg.val] using hf
 
-theorem positiveNttOutAt_ok {S : Nat} (hS : S<2^64) {nm : String} {s : State} {out f : Ptr}
+theorem lazyNttOutAt_ok {S : Nat} (hS : S<2^64) {nm : String} {s : State} {out f : Ptr}
     (hook : (Arg.ptr out).Ok) (hfok : (Arg.ptr f).Ok)
     (hofit : (pa s out).toNat+1024≤2^64) (hfit : (pa s f).toNat+1024≤2^64)
     (ht : NttTableAt s (pa s out)) (hf : Reduced s.mem (pa s f))
     (hio : (outputRegion (pa s out)).Disjoint (outputRegion (pa s f)))
     (hc : Covers ([outputRegion (pa s f),expandedRegion (s.syms "VG_MLDSA_NTT_EXPANDED")]++
       [outputRegion (pa s out)]) (s.rd++s.wr)) (hw : Covers [outputRegion (pa s out)] s.wr) :
-    WP isa (callAt nm outNtt (positiveNttOutArgs out f)) s fun t =>
+    WP isa (callAt nm outNtt (lazyNttOutArgs out f)) s fun t =>
       Post S s t [outputRegion (pa s out)] ∧
-      PositivePolyIs t.mem (pa s out) (ntt (polyAt s.mem (pa s f))) := by
-  have hok : ∀ a∈positiveNttOutArgs out f,a.2.Ok ∧ a.1∈argRegs := by
-    simp only [positiveNttOutArgs,List.mem_cons,List.not_mem_nil,or_false]
+      LazyPolyIs t.mem (pa s out) (ntt (polyAt s.mem (pa s f))) := by
+  have hok : ∀ a∈lazyNttOutArgs out f,a.2.Ok ∧ a.1∈argRegs := by
+    simp only [lazyNttOutArgs,List.mem_cons,List.not_mem_nil,or_false]
     intro a ha
     rcases ha with rfl | rfl
     · exact ⟨hook,by simp⟩
     · exact ⟨hfok,by simp⟩
-  refine WP.mono (callAtSyms_ok hS (positiveNttOut_callee S) hok (by simp)
+  refine WP.mono (callAtSyms_ok hS (lazyNttOut_callee S) hok (by simp)
     (fun s1 h1 hy => ?_) hc hw) fun t ⟨hP,s1,h1,hq⟩ => ⟨hP,?_⟩
-  · exact positiveNttOutAt_pre hofit hfit ht hf hio h1 hy
-  · sig_post [positiveNttOutContract,positiveNttOutSig,abi,argRegs,Abi.withConsts,nttConsts_eq] at hq
+  · exact lazyNttOutAt_pre hofit hfit ht hf hio h1 hy
+  · sig_post [lazyNttOutContract,lazyNttOutSig,abi,argRegs,Abi.withConsts,nttConsts_eq] at hq
     rw [Args.r0 h1,Args.r1 h1,Args.mem h1] at hq
     exact hq
 
