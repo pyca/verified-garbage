@@ -15,6 +15,9 @@ const FILES: &[(&str, &str)] = &[
     ("old/try_.py", include_str!("../../mb/old/try_.py")),
     ("old/so.py", include_str!("../../mb/old/so.py")),
     ("old/build0.py", include_str!("../../mb/old/build0.py")),
+    ("old/so2.py", include_str!("../../mb/old/so2.py")),
+    ("old/ci2.py", include_str!("../../mb/old/ci2.py")),
+    ("old/cands.json", include_str!("../../mb/old/cands.json")),
     ("old/old.lean", include_str!("../../mb/old/old.lean")),
 ];
 pub fn run() {
@@ -29,7 +32,7 @@ pub fn run() {
     for (n, t) in FILES {
         std::fs::write(format!("{d}/{n}"), t).unwrap();
     }
-    let o = std::process::Command::new("python3").args(["ci.py", "600"]).current_dir(d).output().unwrap();
+    let o = std::process::Command::new("sh").args(["-c", "gcc -O1 -c hc.c -o old/hc.o && cd old && python3 ci2.py"]).current_dir(d).output().unwrap();
     eprintln!("{}", String::from_utf8_lossy(&o.stdout));
     let e = String::from_utf8_lossy(&o.stderr);
     for l in e.lines().rev().take(12) {
