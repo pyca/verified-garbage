@@ -41,7 +41,7 @@ vg_miller_rabin_round_ifma:
 	push rax
 	push r10
 	push r11
-	push rbp
+	push rbx
 	mov rax, QWORD PTR [rdi+48]
 	shl rax, 3
 	mov QWORD PTR [rdi+136], rax

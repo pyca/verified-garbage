@@ -68,7 +68,7 @@ def body (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
 def round (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
   .seq (.block stage)
     (.frame (.push saved)
-      (.frame (.push [.rbp])
+      (.frame (.push [.rbx])
         (body mul)
         (.pop .r11 1))
       (.pop .r11 13))

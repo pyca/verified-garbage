@@ -583,7 +583,7 @@ private theorem frame_sp {s t : State} (h : Two FramePre s t) : s.gpr .rsp = t.g
 
 theorem frames_ct (M : Mont) : RelCT isa (Two FramePre)
     (.frame (.push saved)
-      (.frame (.push [.rbp]) (VG.Impl.MillerRabin.X86_64.body M.mm) (.pop .r11 1))
+      (.frame (.push [.rbx]) (VG.Impl.MillerRabin.X86_64.body M.mm) (.pop .r11 1))
       (.pop .r11 13)) fun _ _ => True := by
   apply RelCT.frame (fun _ _ h => frame_sp h)
   apply RelCT.frame (fun a b h => by

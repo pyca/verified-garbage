@@ -13,13 +13,13 @@ namespace VG.Proof.MillerRabin.X86_64
 
 open VG VG.X86_64 VG.Impl.MillerRabin.X86_64
 
-def entered (s : State) : State := pushed [.rbp] (pushed saved s)
+def entered (s : State) : State := pushed [.rbx] (pushed saved s)
 
 private theorem saved_length : saved.length = 13 := rfl
 
 private theorem pushed_mem (rs : List Reg) (s : State) : (pushed rs s).mem = (pushRegs s rs).mem := rfl
 
-private theorem entered_mem (s : State) : (entered s).mem = (pushRegs (pushed saved s) [.rbp]).mem := rfl
+private theorem entered_mem (s : State) : (entered s).mem = (pushRegs (pushed saved s) [.rbx]).mem := rfl
 
 theorem entered_rsp (s : State) : (entered s).gpr .rsp = s.gpr .rsp - 112#64 := by
   simp only [entered, pushed_rsp, saved_length, List.length_cons, List.length_nil]
@@ -44,17 +44,17 @@ theorem entered_frame (s : State) (hn : 120 ≤ (s.gpr .rsp).toNat) :
   have ho : Frame [⟨s.gpr .rsp - 104#64, 104⟩] s.mem (pushed saved s).mem := by
     simpa only [saved_length, Nat.reduceMul, pushed_mem] using (pushRegs_mem s saved (by decide +kernel) h104).1
   have hs : (pushed saved s).gpr .rsp = s.gpr .rsp - 104#64 := by simp only [pushed_rsp, saved_length, Nat.reduceMul]
-  have h8 : 8 * ([Reg.rbp] : List Reg).length ≤ ((pushed saved s).gpr .rsp).toNat := by
+  have h8 : 8 * ([Reg.rbx] : List Reg).length ≤ ((pushed saved s).gpr .rsp).toNat := by
     rw [hs, toNat_sub_ofNat (by omega_arith : 104 ≤ (s.gpr .rsp).toNat)]
     simp only [List.length_cons, List.length_nil]
     omega_arith
   have hi : Frame [⟨s.gpr .rsp - 112#64, 8⟩] (pushed saved s).mem (entered s).mem := by
-    have hp := (pushRegs_mem (pushed saved s) [.rbp] (by decide) h8).1
+    have hp := (pushRegs_mem (pushed saved s) [.rbx] (by decide) h8).1
     have he : (pushed saved s).gpr .rsp - 8#64 = s.gpr .rsp - 112#64 := by
       rw [hs]
       bv_omega
     change Frame [⟨(pushed saved s).gpr .rsp - 8#64, 8⟩] (pushed saved s).mem
-      (pushRegs (pushed saved s) [.rbp]).mem at hp
+      (pushRegs (pushed saved s) [.rbx]).mem at hp
     rw [entered_mem, ← he]
     exact hp
   refine (ho.sub (fun r hr => ?_)).trans (hi.sub (fun r hr => ?_))
@@ -68,13 +68,13 @@ theorem entered_frame (s : State) (hn : 120 ≤ (s.gpr .rsp).toNat) :
 private theorem inner_frame (s : State) (hn : 120 ≤ (s.gpr .rsp).toNat) :
     Frame [⟨s.gpr .rsp - 112#64, 8⟩] (pushed saved s).mem (entered s).mem := by
   have hs : (pushed saved s).gpr .rsp = s.gpr .rsp - 104#64 := by simp only [pushed_rsp, saved_length, Nat.reduceMul]
-  have h8 : 8 * ([Reg.rbp] : List Reg).length ≤ ((pushed saved s).gpr .rsp).toNat := by
+  have h8 : 8 * ([Reg.rbx] : List Reg).length ≤ ((pushed saved s).gpr .rsp).toNat := by
     rw [hs, toNat_sub_ofNat (by omega_arith : 104 ≤ (s.gpr .rsp).toNat)]
     simp only [List.length_cons, List.length_nil]
     omega_arith
-  have hp := (pushRegs_mem (pushed saved s) [.rbp] (by decide) h8).1
+  have hp := (pushRegs_mem (pushed saved s) [.rbx] (by decide) h8).1
   change Frame [⟨(pushed saved s).gpr .rsp - 8#64, 8⟩] (pushed saved s).mem
-    (pushRegs (pushed saved s) [.rbp]).mem at hp
+    (pushRegs (pushed saved s) [.rbx]).mem at hp
   have he : (pushed saved s).gpr .rsp - 8#64 = s.gpr .rsp - 112#64 := by rw [hs]; bv_omega
   rw [entered_mem, ← he]
   exact hp
@@ -95,17 +95,17 @@ theorem entered_saved (s : State) (hn : 120 ≤ (s.gpr .rsp).toNat) {j : Nat} (h
     exact Offset.disjoint_base _ (by decide) (by decide)
   · decide
 
-theorem entered_rbp (s : State) (hn : 120 ≤ (s.gpr .rsp).toNat) :
-    (entered s).mem.readW (s.gpr .rsp - 112#64) 64 = s.gpr .rbp := by
+theorem entered_rbx (s : State) (hn : 120 ≤ (s.gpr .rsp).toNat) :
+    (entered s).mem.readW (s.gpr .rsp - 112#64) 64 = s.gpr .rbx := by
   have hs : (pushed saved s).gpr .rsp = s.gpr .rsp - 104#64 := by simp only [pushed_rsp, saved_length, Nat.reduceMul]
-  have h8 : 8 * ([Reg.rbp] : List Reg).length ≤ ((pushed saved s).gpr .rsp).toNat := by
+  have h8 : 8 * ([Reg.rbx] : List Reg).length ≤ ((pushed saved s).gpr .rsp).toNat := by
     rw [hs, toNat_sub_ofNat (by omega_arith : 104 ≤ (s.gpr .rsp).toNat)]
     simp only [List.length_cons, List.length_nil]
     omega_arith
-  have hp := (pushRegs_mem (pushed saved s) [.rbp] (by decide) h8).2 0 (by decide)
+  have hp := (pushRegs_mem (pushed saved s) [.rbx] (by decide) h8).2 0 (by decide)
   have he : (pushed saved s).gpr .rsp - 8#64 = s.gpr .rsp - 112#64 := by rw [hs]; bv_omega
   simpa only [entered_mem, Nat.zero_add, Nat.reduceMul, he, List.getElem_cons_zero,
-    pushed_gpr _ _ (by decide : Reg.rbp ≠ Reg.rsp)] using hp
+    pushed_gpr _ _ (by decide : Reg.rbx ≠ Reg.rsp)] using hp
 
 theorem entered_load (s : State) {d : Nat} (hlo : 8 ≤ d) (hhi : d + 8 ≤ 112) :
     InRegions ((entered s).rd ++ (entered s).wr) ((entered s).gpr .rsp + BitVec.ofNat 64 d) 8 := by
@@ -118,9 +118,6 @@ theorem entered_load (s : State) {d : Nat} (hlo : 8 ≤ d) (hhi : d + 8 ≤ 112)
       bv_omega
     rw [he]
     exact Offset.contains_base _ (by omega_arith) (by omega_arith)
-
-theorem popped_rbp (s : State) : (popped .rbp 1 s).gpr .rbp = s.mem.readW (s.gpr .rsp) 64 := by
-  simp [popped, popReg, State.setReg]
 
 theorem entered_saved_at (s : State) (hn : 120 ≤ (s.gpr .rsp).toNat) {j : Nat} (hj : j < saved.length) :
     (entered s).mem.readW ((entered s).gpr .rsp + BitVec.ofNat 64 (104 - 8 * j)) 64 = s.gpr saved[j] := by
