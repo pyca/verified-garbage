@@ -537,8 +537,8 @@ theorem adr2 (B : Addr) (v x : Nat) :
     B + BitVec.ofNat 64 (16 * v) * BitVec.ofNat 64 2 + BitVec.ofNat 64 x = B + BitVec.ofNat 64 (32 * v + x) := by
   rw [BitVec.add_assoc, ← BitVec.ofNat_mul, ← BitVec.ofNat_add, show 16 * v * 2 = 32 * v by omega]
 
-/-- A byte after a word's write, offsets below `2^62`. -/
-theorem wbyte (m : Mem) (B : Addr) (w : BitVec 64) {d d' : Nat} (hd : d < 2 ^ 62) (hd' : d' < 2 ^ 62) :
+/-- A byte after a word's write, at an offset below `2^62`. -/
+theorem wbyte (m : Mem) (B : Addr) (w : BitVec 64) {d d' : Nat} (hd : d < 2 ^ 62) (hd' : d' < 2 ^ 64) :
     (m.writeW (B + BitVec.ofNat 64 d) w) (B + BitVec.ofNat 64 d') =
       if d ≤ d' ∧ d' < d + 8 then w.extractLsb' (8 * (d' - d)) 8 else m (B + BitVec.ofNat 64 d') := by
   have e : (B + BitVec.ofNat 64 d' - (B + BitVec.ofNat 64 d)).toNat = (2 ^ 64 - d + d') % 2 ^ 64 := by
@@ -570,7 +570,7 @@ theorem digParts_ok {wb mk v : Nat} {b : Nat → Bool} {B0 : Addr} (hv : v < 6) 
     (∀ j < 4, InRegions s.wr (B0 + BitVec.ofNat 64 (32 * v + (mk + 8 * j))) 8) →
     WP isa (.block ((List.range n).flatMap fun j => digPart wb mk j)) s fun t =>
       VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx, .r8, .r9, .r11] s t ∧
-      (∀ d < 2 ^ 62, (d < mk + 32 * v ∨ mk + 32 * v + 8 * n ≤ d) →
+      (∀ d < 2 ^ 64, (d < mk + 32 * v ∨ mk + 32 * v + 8 * n ≤ d) →
         t.mem (B0 + BitVec.ofNat 64 d) = s.mem (B0 + BitVec.ofNat 64 d)) ∧
       ∀ j < n, ∀ k < 8, t.mem (B0 + BitVec.ofNat 64 (32 * v + (mk + 8 * j) + k)) = (mw b v j).extractLsb' (8 * k) 8
   | 0, _, s, _, _, _, _, _, _ => by
@@ -605,7 +605,7 @@ structure DInv (wb mk : Nat) (b : Nat → Bool) (B0 : Addr) (s₀ s : State) (v 
   rbx : s.gpr .rbx = BitVec.ofNat 64 (16 * v)
   r10 : s.gpr .r10 = 1
   keep : VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx, .r8, .r9, .r11, .rbx, .r10] s₀ s
-  unch : ∀ d < 2 ^ 62, (d < mk ∨ mk + 32 * v ≤ d) → s.mem (B0 + BitVec.ofNat 64 d) = s₀.mem (B0 + BitVec.ofNat 64 d)
+  unch : ∀ d < 2 ^ 64, (d < mk ∨ mk + 32 * v ≤ d) → s.mem (B0 + BitVec.ofNat 64 d) = s₀.mem (B0 + BitVec.ofNat 64 d)
   done : ∀ v' < v, ∀ j < 4, ∀ k < 8,
     s.mem (B0 + BitVec.ofNat 64 (32 * v' + (mk + 8 * j) + k)) = (mw b v' j).extractLsb' (8 * k) 8
 
