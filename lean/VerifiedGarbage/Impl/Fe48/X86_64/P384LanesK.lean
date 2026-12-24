@@ -142,12 +142,20 @@ def limbK (bs : Reg) (ins : List Nat) (outs : List OutV) (m6 m7 j : Nat) : List 
     else []
   loads ++ body ++ fin
 
+/-- `x` into `l` after every element `y` with `le y x` at its start: a stable insertion. -/
+def insBy (le : Nat → Nat → Bool) (x : Nat) : List Nat → List Nat
+  | [] => [x]
+  | y :: l => if le y x then y :: insBy le x l else x :: y :: l
+
+/-- A stable sort by `le`, written by structural recursion so that the kernel evaluates it. -/
+def sortBy (le : Nat → Nat → Bool) (l : List Nat) : List Nat := l.foldl (fun acc x => insBy le x acc) []
+
 /-- The masks of several lanes the groups use, the commonest first. -/
 def multiMasks (outs : List OutV) : List Nat :=
   let ms := outs.flatMap fun o => ((groups o.ls).map Grp.mask).filter
     fun m => m != 1 && m != 2 && m != 4 && m != 8 && m != 15
   let cnt (m : Nat) := ms.countP (· == m)
-  (ms.eraseDups).mergeSort fun a b => cnt a ≥ cnt b
+  sortBy (fun a b => cnt a ≥ cnt b) ms.eraseDups
 
 def setK (k : KReg) (m : Nat) : List Instr := [.mov32 .rax (.imm (BitVec.ofNat 32 m)), .kmovwK k .rax]
 

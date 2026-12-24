@@ -364,6 +364,19 @@ theorem prodLeas_scr (s : Bool) (a b o : Nat) : ∀ p ∈ prodLeas s a b o, scr 
   rcases hp with (hp | hp) | hp <;> (split at hp <;> simp only [List.not_mem_nil, List.mem_singleton] at hp) <;>
     (rw [hp]; rfl)
 
+/-- Elements at place 0 moved to place `p` (where a product's result was stored). -/
+def renK (p : Nat) (K : List EntS) : List EntS := K.map fun e => { e with b := if e.b = 0 then p else e.b }
+
+/-- Outputs to places 0 and 8 (a product's factors) moved to places `A` and `B` (the slots the product loads). -/
+def renO (A B : Nat) (o : List Out) : List Out :=
+  o.map fun e => { e with b := if e.b = 0 then A else if e.b = 8 then B else e.b }
+
+theorem WP.seq_assoc {a b c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa (.seq (.seq a b) c) s Q) :
+    WP isa (.seq a (.seq b c)) s Q := by
+  rw [WP.seq_iff, WP.seq_iff] at h
+  rw [WP.seq_iff]
+  exact WP.mono h fun _ h => WP.seq_iff.2 h
+
 /-! ## Programs -/
 
 /-- Blocks one after the other. -/

@@ -4,6 +4,9 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P384Odd
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384N
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldSym
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+public import VerifiedGarbage.Proof.Fe48.X86_64.FldL
+import VerifiedGarbage.Proof.Framework.KernelRfl
+import all Init.Data.Nat.Bitwise.Basic
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the odd tables' code is a program of checked blocks
@@ -206,188 +209,33 @@ def oo76 : List Out := [⟨0, 0, [⟨44, 1, false⟩]⟩, ⟨0, 1, [⟨45, 1, fa
 
 def oo77 : List Out := [⟨52, 0, [⟨68, 1, false⟩]⟩, ⟨52, 1, [⟨69, 1, false⟩]⟩, ⟨52, 2, [⟨70, 1, false⟩]⟩, ⟨52, 3, [⟨71, 1, false⟩]⟩, ⟨160, 0, [⟨60, 1, false⟩]⟩, ⟨160, 1, [⟨61, 1, false⟩]⟩, ⟨160, 2, [⟨62, 1, false⟩]⟩, ⟨160, 3, [⟨63, 1, false⟩]⟩, ⟨168, 0, [⟨52, 1, false⟩]⟩, ⟨168, 1, [⟨53, 1, false⟩]⟩, ⟨168, 2, [⟨54, 1, false⟩]⟩, ⟨168, 3, [⟨55, 1, false⟩]⟩, ⟨176, 0, [⟨44, 1, false⟩]⟩, ⟨176, 1, [⟨45, 1, false⟩]⟩, ⟨176, 2, [⟨46, 1, false⟩]⟩, ⟨176, 3, [⟨47, 1, false⟩]⟩, ⟨184, 0, [⟨40, 1, false⟩]⟩, ⟨184, 1, [⟨41, 1, false⟩]⟩, ⟨184, 2, [⟨42, 1, false⟩]⟩, ⟨184, 3, [⟨43, 1, false⟩]⟩, ⟨192, 0, [⟨36, 1, false⟩]⟩, ⟨192, 1, [⟨37, 1, false⟩]⟩, ⟨192, 2, [⟨38, 1, false⟩]⟩, ⟨192, 3, [⟨39, 1, false⟩]⟩, ⟨200, 0, [⟨32, 1, false⟩]⟩, ⟨200, 1, [⟨33, 1, false⟩]⟩, ⟨200, 2, [⟨34, 1, false⟩]⟩, ⟨200, 3, [⟨35, 1, false⟩]⟩, ⟨208, 0, [⟨28, 1, false⟩]⟩, ⟨208, 1, [⟨29, 1, false⟩]⟩, ⟨208, 2, [⟨30, 1, false⟩]⟩, ⟨208, 3, [⟨31, 1, false⟩]⟩, ⟨216, 0, [⟨24, 1, false⟩]⟩, ⟨216, 1, [⟨25, 1, false⟩]⟩, ⟨216, 2, [⟨26, 1, false⟩]⟩, ⟨216, 3, [⟨27, 1, false⟩]⟩, ⟨224, 0, [⟨56, 1, false⟩]⟩, ⟨224, 1, [⟨57, 1, false⟩]⟩, ⟨224, 2, [⟨58, 1, false⟩]⟩, ⟨224, 3, [⟨59, 1, false⟩]⟩, ⟨232, 0, [⟨48, 1, false⟩]⟩, ⟨232, 1, [⟨49, 1, false⟩]⟩, ⟨232, 2, [⟨50, 1, false⟩]⟩, ⟨232, 3, [⟨51, 1, false⟩]⟩, ⟨240, 0, [⟨20, 1, false⟩]⟩, ⟨240, 1, [⟨21, 1, false⟩]⟩, ⟨240, 2, [⟨22, 1, false⟩]⟩, ⟨240, 3, [⟨23, 1, false⟩]⟩, ⟨248, 0, [⟨16, 1, false⟩]⟩, ⟨248, 1, [⟨17, 1, false⟩]⟩, ⟨248, 2, [⟨18, 1, false⟩]⟩, ⟨248, 3, [⟨19, 1, false⟩]⟩, ⟨256, 0, [⟨12, 1, false⟩]⟩, ⟨256, 1, [⟨13, 1, false⟩]⟩, ⟨256, 2, [⟨14, 1, false⟩]⟩, ⟨256, 3, [⟨15, 1, false⟩]⟩, ⟨264, 0, [⟨8, 1, false⟩]⟩, ⟨264, 1, [⟨9, 1, false⟩]⟩, ⟨264, 2, [⟨10, 1, false⟩]⟩, ⟨264, 3, [⟨11, 1, false⟩]⟩, ⟨272, 0, [⟨4, 1, false⟩]⟩, ⟨272, 1, [⟨5, 1, false⟩]⟩, ⟨272, 2, [⟨6, 1, false⟩]⟩, ⟨272, 3, [⟨7, 1, false⟩]⟩, ⟨280, 0, [⟨0, 1, false⟩]⟩, ⟨280, 1, [⟨1, 1, false⟩]⟩, ⟨280, 2, [⟨2, 1, false⟩]⟩, ⟨280, 3, [⟨3, 1, false⟩]⟩, ⟨60, 0, [⟨64, 1, false⟩]⟩, ⟨60, 1, [⟨65, 1, false⟩]⟩, ⟨60, 2, [⟨66, 1, false⟩]⟩, ⟨60, 3, [⟨67, 1, false⟩]⟩, ⟨142, 0, [⟨72, 1, false⟩]⟩, ⟨142, 1, [⟨73, 1, false⟩]⟩, ⟨142, 2, [⟨74, 1, false⟩]⟩, ⟨142, 3, [⟨75, 1, false⟩]⟩]
 
-def oB0 : List Blk := [.lin oo0 (Lanes.genLin mb oIn0 oOut0),
-  .mul,
-  .lin oo1 (Lanes.genLin mb oIn1 oOut1),
-  .mul,
-  .lin oo2 (Lanes.genLin mb oIn2 oOut2),
-  .mul,
-  .lin oo3 (Lanes.genLin mb oIn3 oOut3),
-  .mul,
-  .lin oo4 (Lanes.genLin mb oIn4 oOut4),
-  .mul,
-  .lin oo5 (Lanes.genLin mb oIn5 oOut5),
-  .mul,
-  .lin oo6 (Lanes.genLin mb oIn6 oOut6),
-  .mul,
-  .lin oo7 (Lanes.genLin mb oIn7 oOut7),
-  .sqr]
 
 def oIds0 : List Nat := [16, 17, 18, 19, 20, 21, 22, 23]
 
-def oB1 : List Blk := [.lin oo8 (Lanes.genLin mb oIn8 oOut8),
-  .mul,
-  .lin oo9 (Lanes.genLin mb oIn9 oOut9),
-  .mul,
-  .lin oo10 (Lanes.genLin mb oIn10 oOut10),
-  .mul,
-  .lin oo11 (Lanes.genLin mb oIn11 oOut11),
-  .mul,
-  .lin oo12 (Lanes.genLin mb oIn12 oOut12),
-  .mul,
-  .lin oo13 (Lanes.genLin mb oIn13 oOut13),
-  .mul,
-  .lin oo14 (Lanes.genLin mb oIn14 oOut14),
-  .mul,
-  .lin oo15 (Lanes.genLin mb oIn15 oOut15),
-  .sqr]
 
 def oIds1 : List Nat := [24, 25, 26, 27, 28, 29, 30, 31]
 
-def oB2 : List Blk := [.lin oo16 (Lanes.genLin mb oIn16 oOut16),
-  .mul,
-  .lin oo17 (Lanes.genLin mb oIn17 oOut17),
-  .mul,
-  .lin oo18 (Lanes.genLin mb oIn18 oOut18),
-  .mul,
-  .lin oo19 (Lanes.genLin mb oIn19 oOut19),
-  .mul,
-  .lin oo20 (Lanes.genLin mb oIn20 oOut20),
-  .sqr,
-  .lin oo21 (Lanes.genLin mb oIn21 oOut21),
-  .mul,
-  .lin oo22 (Lanes.genLin mb oIn22 oOut22),
-  .mul,
-  .lin oo23 (Lanes.genLin mb oIn23 oOut23),
-  .mul]
 
 def oIds2 : List Nat := [32, 33, 34, 35, 36, 37, 38, 39]
 
-def oB3 : List Blk := [.lin oo24 (Lanes.genLin mb oIn24 oOut24),
-  .mul,
-  .lin oo25 (Lanes.genLin mb oIn25 oOut25),
-  .mul,
-  .lin oo26 (Lanes.genLin mb oIn26 oOut26),
-  .mul,
-  .lin oo27 (Lanes.genLin mb oIn27 oOut27),
-  .mul,
-  .lin oo28 (Lanes.genLin mb oIn28 oOut28),
-  .mul,
-  .lin oo29 (Lanes.genLin mb oIn29 oOut29),
-  .mul,
-  .lin oo30 (Lanes.genLin mb oIn30 oOut30),
-  .mul,
-  .lin oo31 (Lanes.genLin mb oIn31 oOut31),
-  .mul]
 
 def oIds3 : List Nat := [40, 41, 42, 43, 44, 45, 46, 47]
 
-def oB4 : List Blk := [.lin oo32 (Lanes.genLin mb oIn32 oOut32),
-  .mul,
-  .lin oo33 (Lanes.genLin mb oIn33 oOut33),
-  .mul,
-  .lin oo34 (Lanes.genLin mb oIn34 oOut34),
-  .mul,
-  .lin oo35 (Lanes.genLin mb oIn35 oOut35),
-  .mul,
-  .lin oo36 (Lanes.genLin mb oIn36 oOut36),
-  .mul,
-  .lin oo37 (Lanes.genLin mb oIn37 oOut37),
-  .mul,
-  .lin oo38 (Lanes.genLin mb oIn38 oOut38),
-  .mul,
-  .lin oo39 (Lanes.genLin mb oIn39 oOut39),
-  .sqr]
 
 def oIds4 : List Nat := [48, 49, 50, 51, 52, 53, 54, 55]
 
-def oB5 : List Blk := [.lin oo40 (Lanes.genLin mb oIn40 oOut40),
-  .mul,
-  .lin oo41 (Lanes.genLin mb oIn41 oOut41),
-  .mul,
-  .lin oo42 (Lanes.genLin mb oIn42 oOut42),
-  .mul,
-  .lin oo43 (Lanes.genLin mb oIn43 oOut43),
-  .mul,
-  .lin oo44 (Lanes.genLin mb oIn44 oOut44),
-  .mul,
-  .lin oo45 (Lanes.genLin mb oIn45 oOut45),
-  .mul,
-  .lin oo46 (Lanes.genLin mb oIn46 oOut46),
-  .mul,
-  .lin oo47 (Lanes.genLin mb oIn47 oOut47),
-  .mul]
 
 def oIds5 : List Nat := [56, 57, 58, 59, 60, 61, 62, 63]
 
-def oB6 : List Blk := [.lin oo48 (Lanes.genLin mb oIn48 oOut48),
-  .sqr,
-  .lin oo49 (Lanes.genLin mb oIn49 oOut49),
-  .mul,
-  .lin oo50 (Lanes.genLin mb oIn50 oOut50),
-  .mul,
-  .lin oo51 (Lanes.genLin mb oIn51 oOut51),
-  .sqr,
-  .lin oo52 (Lanes.genLin mb oIn52 oOut52),
-  .mul,
-  .lin oo53 (Lanes.genLin mb oIn53 oOut53),
-  .mul,
-  .lin oo54 (Lanes.genLin mb oIn54 oOut54),
-  .sqr,
-  .lin oo55 (Lanes.genLin mb oIn55 oOut55),
-  .mul]
 
 def oIds6 : List Nat := [64, 65, 66, 67, 68, 69, 70, 71]
 
-def oB7 : List Blk := [.lin oo56 (Lanes.genLin mb oIn56 oOut56),
-  .mul,
-  .lin oo57 (Lanes.genLin mb oIn57 oOut57),
-  .sqr,
-  .lin oo58 (Lanes.genLin mb oIn58 oOut58),
-  .mul,
-  .lin oo59 (Lanes.genLin mb oIn59 oOut59),
-  .mul,
-  .lin oo60 (Lanes.genLin mb oIn60 oOut60),
-  .sqr,
-  .lin oo61 (Lanes.genLin mb oIn61 oOut61),
-  .mul,
-  .lin oo62 (Lanes.genLin mb oIn62 oOut62),
-  .mul,
-  .lin oo63 (Lanes.genLin mb oIn63 oOut63),
-  .sqr]
 
 def oIds7 : List Nat := [72, 73, 74, 75, 76, 77, 78, 79]
 
-def oB8 : List Blk := [.lin oo64 (Lanes.genLin mb oIn64 oOut64),
-  .mul,
-  .lin oo65 (Lanes.genLin mb oIn65 oOut65),
-  .mul,
-  .lin oo66 (Lanes.genLin mb oIn66 oOut66),
-  .mul,
-  .lin oo67 (Lanes.genLin mb oIn67 oOut67),
-  .mul,
-  .lin oo68 (Lanes.genLin mb oIn68 oOut68),
-  .mul,
-  .lin oo69 (Lanes.genLin mb oIn69 oOut69),
-  .mul,
-  .lin oo70 (Lanes.genLin mb oIn70 oOut70),
-  .mul,
-  .lin oo71 (Lanes.genLin mb oIn71 oOut71),
-  .mul]
 
 def oIds8 : List Nat := [80, 81, 82, 83, 84, 85, 86, 87]
 
-def oB9 : List Blk := [.lin oo72 (Lanes.genLin mb oIn72 oOut72),
-  .mul,
-  .lin oo73 (Lanes.genLin mb oIn73 oOut73),
-  .mul,
-  .lin oo74 (Lanes.genLin mb oIn74 oOut74),
-  .mul,
-  .lin oo75 (Lanes.genLin mb oIn75 oOut75),
-  .mul,
-  .lin oo76 (Lanes.genLin mb oIn76 oOut76),
-  .mul,
-  .lin oo77 (Lanes.genLin mb oIn77 oOut77)]
 
 def oIds9 : List Nat := [88, 89, 90, 91, 92]
 
@@ -432,6 +280,172 @@ def oK9 : List EntS := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 0⟩, ⟨0, 2, 1, 0⟩, �
 def oS9 : List (List Tm) := [[⟨348, 1, false⟩], [⟨349, 1, false⟩], [⟨350, 1, false⟩], [⟨351, 1, false⟩], [⟨344, 1, false⟩], [⟨345, 1, false⟩], [⟨346, 1, false⟩], [⟨347, 1, false⟩], [⟨340, 1, false⟩], [⟨341, 1, false⟩], [⟨342, 1, false⟩], [⟨343, 1, false⟩], [⟨336, 1, false⟩], [⟨337, 1, false⟩], [⟨338, 1, false⟩], [⟨339, 1, false⟩], [⟨332, 1, false⟩], [⟨333, 1, false⟩], [⟨334, 1, false⟩], [⟨335, 1, false⟩], [⟨328, 1, false⟩], [⟨329, 1, false⟩], [⟨330, 1, false⟩], [⟨331, 1, false⟩], [⟨324, 1, false⟩], [⟨325, 1, false⟩], [⟨326, 1, false⟩], [⟨327, 1, false⟩], [⟨320, 1, false⟩, ⟨240, 1, true⟩, ⟨36, 1, false⟩], [⟨321, 1, false⟩, ⟨241, 1, true⟩, ⟨37, 1, false⟩], [⟨322, 1, false⟩, ⟨242, 1, true⟩, ⟨38, 1, false⟩], [⟨323, 1, false⟩, ⟨243, 1, true⟩, ⟨39, 1, false⟩], [⟨308, 1, false⟩, ⟨232, 1, true⟩, ⟨36, 1, false⟩], [⟨309, 1, false⟩, ⟨233, 1, true⟩, ⟨37, 1, false⟩], [⟨310, 1, false⟩, ⟨234, 1, true⟩, ⟨38, 1, false⟩], [⟨311, 1, false⟩, ⟨235, 1, true⟩, ⟨39, 1, false⟩], [⟨296, 1, false⟩, ⟨232, 1, false⟩], [⟨297, 1, false⟩, ⟨233, 1, false⟩], [⟨298, 1, false⟩, ⟨234, 1, false⟩], [⟨299, 1, false⟩, ⟨235, 1, false⟩], [⟨284, 1, false⟩, ⟨240, 1, false⟩], [⟨285, 1, false⟩, ⟨241, 1, false⟩], [⟨286, 1, false⟩, ⟨242, 1, false⟩], [⟨287, 1, false⟩, ⟨243, 1, false⟩], [⟨272, 1, false⟩, ⟨240, 1, true⟩, ⟨36, 1, false⟩], [⟨273, 1, false⟩, ⟨241, 1, true⟩, ⟨37, 1, false⟩], [⟨274, 1, false⟩, ⟨242, 1, true⟩, ⟨38, 1, false⟩], [⟨275, 1, false⟩, ⟨243, 1, true⟩, ⟨39, 1, false⟩], [⟨240, 1, false⟩], [⟨241, 1, false⟩], [⟨242, 1, false⟩], [⟨243, 1, false⟩], [⟨236, 1, false⟩], [⟨237, 1, false⟩], [⟨238, 1, false⟩], [⟨239, 1, false⟩], [⟨232, 1, false⟩], [⟨233, 1, false⟩], [⟨234, 1, false⟩], [⟨235, 1, false⟩], [⟨228, 1, false⟩], [⟨229, 1, false⟩], [⟨230, 1, false⟩], [⟨231, 1, false⟩], [⟨184, 1, false⟩], [⟨185, 1, false⟩], [⟨186, 1, false⟩], [⟨187, 1, false⟩], [⟨36, 1, false⟩], [⟨37, 1, false⟩], [⟨38, 1, false⟩], [⟨39, 1, false⟩], [⟨44, 1, false⟩], [⟨45, 1, false⟩], [⟨46, 1, false⟩], [⟨47, 1, false⟩], [⟨48, 1, false⟩], [⟨49, 1, false⟩], [⟨50, 1, false⟩], [⟨51, 1, false⟩]]
 
 def oK10 : List EntS := [⟨52, 0, 8, -7⟩, ⟨52, 1, 8, -7⟩, ⟨52, 2, 8, -7⟩, ⟨52, 3, 8, -7⟩, ⟨160, 0, 1, 0⟩, ⟨160, 1, 1, 0⟩, ⟨160, 2, 1, 0⟩, ⟨160, 3, 1, 0⟩, ⟨168, 0, 1, 0⟩, ⟨168, 1, 1, 0⟩, ⟨168, 2, 1, 0⟩, ⟨168, 3, 1, 0⟩, ⟨176, 0, 1, 0⟩, ⟨176, 1, 1, 0⟩, ⟨176, 2, 1, 0⟩, ⟨176, 3, 1, 0⟩, ⟨184, 0, 1, 0⟩, ⟨184, 1, 1, 0⟩, ⟨184, 2, 1, 0⟩, ⟨184, 3, 1, 0⟩, ⟨192, 0, 1, 0⟩, ⟨192, 1, 1, 0⟩, ⟨192, 2, 1, 0⟩, ⟨192, 3, 1, 0⟩, ⟨200, 0, 1, 0⟩, ⟨200, 1, 1, 0⟩, ⟨200, 2, 1, 0⟩, ⟨200, 3, 1, 0⟩, ⟨208, 0, 1, 0⟩, ⟨208, 1, 1, 0⟩, ⟨208, 2, 1, 0⟩, ⟨208, 3, 1, 0⟩, ⟨216, 0, 1, 0⟩, ⟨216, 1, 1, 0⟩, ⟨216, 2, 1, 0⟩, ⟨216, 3, 1, 0⟩, ⟨224, 0, 1, 0⟩, ⟨224, 1, 1, 0⟩, ⟨224, 2, 1, 0⟩, ⟨224, 3, 1, 0⟩, ⟨232, 0, 1, 0⟩, ⟨232, 1, 1, 0⟩, ⟨232, 2, 1, 0⟩, ⟨232, 3, 1, 0⟩, ⟨240, 0, 1, 0⟩, ⟨240, 1, 1, 0⟩, ⟨240, 2, 1, 0⟩, ⟨240, 3, 1, 0⟩, ⟨248, 0, 1, 0⟩, ⟨248, 1, 1, 0⟩, ⟨248, 2, 1, 0⟩, ⟨248, 3, 1, 0⟩, ⟨256, 0, 1, 0⟩, ⟨256, 1, 1, 0⟩, ⟨256, 2, 1, 0⟩, ⟨256, 3, 1, 0⟩, ⟨264, 0, 1, 0⟩, ⟨264, 1, 1, 0⟩, ⟨264, 2, 1, 0⟩, ⟨264, 3, 1, 0⟩, ⟨272, 0, 1, 0⟩, ⟨272, 1, 1, 0⟩, ⟨272, 2, 1, 0⟩, ⟨272, 3, 1, 0⟩, ⟨280, 0, 1, 0⟩, ⟨280, 1, 1, 0⟩, ⟨280, 2, 1, 0⟩, ⟨280, 3, 1, 0⟩, ⟨60, 0, 1, 0⟩, ⟨60, 1, 1, 0⟩, ⟨60, 2, 1, 0⟩, ⟨60, 3, 1, 0⟩, ⟨142, 0, 2, -1⟩, ⟨142, 1, 2, -1⟩, ⟨142, 2, 2, -1⟩, ⟨142, 3, 2, -1⟩]
+
+def oL0 : List BlkL := [.lin (stOuts 60 oK0) 16 16 (LanesK.stAt 896),
+  .loop (renO 110 102 oo0) (LanesK.loopM6 896 2496 0 oIn0 oOut0) (LanesK.loopM7 896 2496 0 oIn0 oOut0) (LanesK.loopBody 896 2496 0 oIn0 oOut0),
+  .prod false 2496 2240 2496,
+  .loop (renO 110 92 oo1) (LanesK.loopM6 2496 0 0 oIn1 oOut1) (LanesK.loopM7 2496 0 0 oIn1 oOut1) (LanesK.loopBody 2496 0 0 oIn1 oOut1),
+  .prod false 2496 1920 2752,
+  .loop (renO 126 118 oo2) (LanesK.loopM6 2752 3008 0 oIn2 oOut2) (LanesK.loopM7 2752 3008 0 oIn2 oOut2) (LanesK.loopBody 2752 3008 0 oIn2 oOut2),
+  .prod false 3008 2752 3008,
+  .loop (renO 168 102 oo3) (LanesK.loopM6 3008 4352 0 oIn3 oOut3) (LanesK.loopM7 3008 4352 0 oIn3 oOut3) (LanesK.loopBody 3008 4352 0 oIn3 oOut3),
+  .prod false 4352 2240 4352,
+  .loop (renO 184 126 oo4) (LanesK.loopM6 4352 4864 3008 oIn4 oOut4) (LanesK.loopM7 4352 4864 3008 oIn4 oOut4) (LanesK.loopBody 4352 4864 3008 oIn4 oOut4),
+  .prod false 4864 3008 4864,
+  .loop (renO 168 160 oo5) (LanesK.loopM6 4864 4352 4096 oIn5 oOut5) (LanesK.loopM7 4864 4352 4096 oIn5 oOut5) (LanesK.loopBody 4864 4352 4096 oIn5 oOut5),
+  .prod false 4352 4096 4352,
+  .loop (renO 176 118 oo6) (LanesK.loopM6 4352 4608 0 oIn6 oOut6) (LanesK.loopM7 4352 4608 0 oIn6 oOut6) (LanesK.loopBody 4352 4608 0 oIn6 oOut6),
+  .prod false 4608 2752 4608,
+  .loop (renO 184 8 oo7) (LanesK.loopM6 4608 4864 0 oIn7 oOut7) (LanesK.loopM7 4608 4864 0 oIn7 oOut7) (LanesK.loopBody 4608 4864 0 oIn7 oOut7),
+  .prod true 4864 0 4864]
+
+def oL1 : List BlkL := [.loop (renO 176 192 oo8) (LanesK.loopM6 4864 4608 5120 oIn8 oOut8) (LanesK.loopM7 4864 4608 5120 oIn8 oOut8) (LanesK.loopBody 4864 4608 5120 oIn8 oOut8),
+  .prod false 4608 5120 4608,
+  .loop (renO 184 192 oo9) (LanesK.loopM6 4608 4864 5120 oIn9 oOut9) (LanesK.loopM7 4608 4864 5120 oIn9 oOut9) (LanesK.loopBody 4608 4864 5120 oIn9 oOut9),
+  .prod false 4864 5120 4864,
+  .loop (renO 118 110 oo10) (LanesK.loopM6 4864 2752 0 oIn10 oOut10) (LanesK.loopM7 4864 2752 0 oIn10 oOut10) (LanesK.loopBody 4864 2752 0 oIn10 oOut10),
+  .prod false 2752 2496 2752,
+  .loop (renO 160 110 oo11) (LanesK.loopM6 2752 4096 0 oIn11 oOut11) (LanesK.loopM7 2752 4096 0 oIn11 oOut11) (LanesK.loopBody 2752 4096 0 oIn11 oOut11),
+  .prod false 4096 2496 4096,
+  .loop (renO 60 110 oo12) (LanesK.loopM6 4096 0 0 oIn12 oOut12) (LanesK.loopM7 4096 0 0 oIn12 oOut12) (LanesK.loopBody 4096 0 0 oIn12 oOut12),
+  .prod false 896 2496 4608,
+  .loop (renO 184 192 oo13) (LanesK.loopM6 4608 4864 5120 oIn13 oOut13) (LanesK.loopM7 4608 4864 5120 oIn13 oOut13) (LanesK.loopBody 4608 4864 5120 oIn13 oOut13),
+  .prod false 4864 5120 4864,
+  .loop (renO 192 68 oo14) (LanesK.loopM6 4864 5120 0 oIn14 oOut14) (LanesK.loopM7 4864 5120 0 oIn14 oOut14) (LanesK.loopBody 4864 5120 0 oIn14 oOut14),
+  .prod false 5120 1152 5120,
+  .loop (renO 200 8 oo15) (LanesK.loopM6 5120 5376 0 oIn15 oOut15) (LanesK.loopM7 5120 5376 0 oIn15 oOut15) (LanesK.loopBody 5120 5376 0 oIn15 oOut15),
+  .prod true 5376 0 5376]
+
+def oL2 : List BlkL := [.loop (renO 208 160 oo16) (LanesK.loopM6 5376 5632 0 oIn16 oOut16) (LanesK.loopM7 5376 5632 0 oIn16 oOut16) (LanesK.loopBody 5376 5632 0 oIn16 oOut16),
+  .prod false 5632 4096 5632,
+  .loop (renO 200 216 oo17) (LanesK.loopM6 5632 5376 5888 oIn17 oOut17) (LanesK.loopM7 5632 5376 5888 oIn17 oOut17) (LanesK.loopBody 5632 5376 5888 oIn17 oOut17),
+  .prod false 5376 5888 5376,
+  .loop (renO 208 176 oo18) (LanesK.loopM6 5376 5632 0 oIn18 oOut18) (LanesK.loopM7 5376 5632 0 oIn18 oOut18) (LanesK.loopBody 5376 5632 0 oIn18 oOut18),
+  .prod false 5632 4608 5632,
+  .loop (renO 118 110 oo19) (LanesK.loopM6 5632 2752 0 oIn19 oOut19) (LanesK.loopM7 5632 2752 0 oIn19 oOut19) (LanesK.loopBody 5632 2752 0 oIn19 oOut19),
+  .prod false 2752 2496 2752,
+  .loop (renO 118 8 oo20) (LanesK.loopM6 2752 0 0 oIn20 oOut20) (LanesK.loopM7 2752 0 0 oIn20 oOut20) (LanesK.loopBody 2752 0 0 oIn20 oOut20),
+  .prod true 2752 0 2752,
+  .loop (renO 160 118 oo21) (LanesK.loopM6 2752 4096 0 oIn21 oOut21) (LanesK.loopM7 2752 4096 0 oIn21 oOut21) (LanesK.loopBody 2752 4096 0 oIn21 oOut21),
+  .prod false 4096 2752 4096,
+  .loop (renO 110 160 oo22) (LanesK.loopM6 4096 2496 0 oIn22 oOut22) (LanesK.loopM7 4096 2496 0 oIn22 oOut22) (LanesK.loopBody 4096 2496 0 oIn22 oOut22),
+  .prod false 2496 4096 2496,
+  .loop (renO 192 192 oo23) (LanesK.loopM6 2496 0 0 oIn23 oOut23) (LanesK.loopM7 2496 0 0 oIn23 oOut23) (LanesK.loopBody 2496 0 0 oIn23 oOut23),
+  .prod false 5120 5120 2496]
+
+def oL3 : List BlkL := [.loop (renO 118 160 oo24) (LanesK.loopM6 2496 2752 4096 oIn24 oOut24) (LanesK.loopM7 2496 2752 4096 oIn24 oOut24) (LanesK.loopBody 2496 2752 4096 oIn24 oOut24),
+  .prod false 2752 4096 2752,
+  .loop (renO 160 200 oo25) (LanesK.loopM6 2752 4096 5376 oIn25 oOut25) (LanesK.loopM7 2752 4096 5376 oIn25 oOut25) (LanesK.loopBody 2752 4096 5376 oIn25 oOut25),
+  .prod false 4096 5376 4096,
+  .loop (renO 110 160 oo26) (LanesK.loopM6 4096 0 0 oIn26 oOut26) (LanesK.loopM7 4096 0 0 oIn26 oOut26) (LanesK.loopBody 4096 0 0 oIn26 oOut26),
+  .prod false 2496 4096 4096,
+  .loop (renO 160 200 oo27) (LanesK.loopM6 4096 0 5376 oIn27 oOut27) (LanesK.loopM7 4096 0 5376 oIn27 oOut27) (LanesK.loopBody 4096 0 5376 oIn27 oOut27),
+  .prod false 4096 5376 5376,
+  .loop (renO 200 208 oo28) (LanesK.loopM6 5376 0 5632 oIn28 oOut28) (LanesK.loopM7 5376 0 5632 oIn28 oOut28) (LanesK.loopBody 5376 0 5632 oIn28 oOut28),
+  .prod false 5376 5632 5376,
+  .loop (renO 208 216 oo29) (LanesK.loopM6 5376 5632 5888 oIn29 oOut29) (LanesK.loopM7 5376 5632 5888 oIn29 oOut29) (LanesK.loopBody 5376 5632 5888 oIn29 oOut29),
+  .prod false 5632 5888 5632,
+  .loop (renO 200 208 oo30) (LanesK.loopM6 5632 5376 0 oIn30 oOut30) (LanesK.loopM7 5632 5376 0 oIn30 oOut30) (LanesK.loopBody 5632 5376 0 oIn30 oOut30),
+  .prod false 5376 5632 5376,
+  .loop (renO 208 160 oo31) (LanesK.loopM6 5376 5632 0 oIn31 oOut31) (LanesK.loopM7 5376 5632 0 oIn31 oOut31) (LanesK.loopBody 5376 5632 0 oIn31 oOut31),
+  .prod false 5632 4096 5632]
+
+def oL4 : List BlkL := [.loop (renO 208 160 oo32) (LanesK.loopM6 5632 0 4096 oIn32 oOut32) (LanesK.loopM7 5632 0 4096 oIn32 oOut32) (LanesK.loopBody 5632 0 4096 oIn32 oOut32),
+  .prod false 5632 4096 4096,
+  .loop (renO 200 208 oo33) (LanesK.loopM6 4096 5376 5632 oIn33 oOut33) (LanesK.loopM7 4096 5376 5632 oIn33 oOut33) (LanesK.loopBody 4096 5376 5632 oIn33 oOut33),
+  .prod false 5376 5632 5376,
+  .loop (renO 160 110 oo34) (LanesK.loopM6 5376 4096 0 oIn34 oOut34) (LanesK.loopM7 5376 4096 0 oIn34 oOut34) (LanesK.loopBody 5376 4096 0 oIn34 oOut34),
+  .prod false 4096 2496 4096,
+  .loop (renO 92 200 oo35) (LanesK.loopM6 4096 0 5376 oIn35 oOut35) (LanesK.loopM7 4096 0 5376 oIn35 oOut35) (LanesK.loopBody 4096 0 5376 oIn35 oOut35),
+  .prod false 1920 5376 4096,
+  .loop (renO 208 200 oo36) (LanesK.loopM6 4096 5632 5376 oIn36 oOut36) (LanesK.loopM7 4096 5632 5376 oIn36 oOut36) (LanesK.loopBody 4096 5632 5376 oIn36 oOut36),
+  .prod false 5632 5376 5632,
+  .loop (renO 110 160 oo37) (LanesK.loopM6 5632 0 4096 oIn37 oOut37) (LanesK.loopM7 5632 0 4096 oIn37 oOut37) (LanesK.loopBody 5632 0 4096 oIn37 oOut37),
+  .prod false 2496 4096 4096,
+  .loop (renO 216 208 oo38) (LanesK.loopM6 4096 5888 5632 oIn38 oOut38) (LanesK.loopM7 4096 5888 5632 oIn38 oOut38) (LanesK.loopBody 4096 5888 5632 oIn38 oOut38),
+  .prod false 5888 5632 5888,
+  .loop (renO 118 8 oo39) (LanesK.loopM6 5888 0 0 oIn39 oOut39) (LanesK.loopM7 5888 0 0 oIn39 oOut39) (LanesK.loopBody 5888 0 0 oIn39 oOut39),
+  .prod true 2752 0 4096]
+
+def oL5 : List BlkL := [.loop (renO 216 224 oo40) (LanesK.loopM6 4096 5888 6144 oIn40 oOut40) (LanesK.loopM7 4096 5888 6144 oIn40 oOut40) (LanesK.loopBody 4096 5888 6144 oIn40 oOut40),
+  .prod false 5888 6144 5888,
+  .loop (renO 224 160 oo41) (LanesK.loopM6 5888 6144 4096 oIn41 oOut41) (LanesK.loopM7 5888 6144 4096 oIn41 oOut41) (LanesK.loopBody 5888 6144 4096 oIn41 oOut41),
+  .prod false 6144 4096 6144,
+  .loop (renO 102 168 oo42) (LanesK.loopM6 6144 0 0 oIn42 oOut42) (LanesK.loopM7 6144 0 0 oIn42 oOut42) (LanesK.loopBody 6144 0 0 oIn42 oOut42),
+  .prod false 2240 4352 5888,
+  .loop (renO 126 232 oo43) (LanesK.loopM6 5888 0 6400 oIn43 oOut43) (LanesK.loopM7 5888 0 6400 oIn43 oOut43) (LanesK.loopBody 5888 0 6400 oIn43 oOut43),
+  .prod false 3008 6400 3008,
+  .loop (renO 84 216 oo44) (LanesK.loopM6 3008 0 5888 oIn44 oOut44) (LanesK.loopM7 3008 0 5888 oIn44 oOut44) (LanesK.loopBody 3008 0 5888 oIn44 oOut44),
+  .prod false 1664 5888 3008,
+  .loop (renO 192 216 oo45) (LanesK.loopM6 3008 0 5888 oIn45 oOut45) (LanesK.loopM7 3008 0 5888 oIn45 oOut45) (LanesK.loopBody 3008 0 5888 oIn45 oOut45),
+  .prod false 5120 5888 3008,
+  .loop (renO 184 192 oo46) (LanesK.loopM6 3008 0 5120 oIn46 oOut46) (LanesK.loopM7 3008 0 5120 oIn46 oOut46) (LanesK.loopBody 3008 0 5120 oIn46 oOut46),
+  .prod false 4864 5120 3008,
+  .loop (renO 184 192 oo47) (LanesK.loopM6 3008 4864 5120 oIn47 oOut47) (LanesK.loopM7 3008 4864 5120 oIn47 oOut47) (LanesK.loopBody 3008 4864 5120 oIn47 oOut47),
+  .prod false 4864 5120 4864]
+
+def oL6 : List BlkL := [.loop (renO 184 8 oo48) (LanesK.loopM6 4864 0 0 oIn48 oOut48) (LanesK.loopM7 4864 0 0 oIn48 oOut48) (LanesK.loopBody 4864 0 0 oIn48 oOut48),
+  .prod true 4864 0 4864,
+  .loop (renO 192 216 oo49) (LanesK.loopM6 4864 5120 5888 oIn49 oOut49) (LanesK.loopM7 4864 5120 5888 oIn49 oOut49) (LanesK.loopBody 4864 5120 5888 oIn49 oOut49),
+  .prod false 5120 5888 5120,
+  .loop (renO 184 200 oo50) (LanesK.loopM6 5120 4864 0 oIn50 oOut50) (LanesK.loopM7 5120 4864 0 oIn50 oOut50) (LanesK.loopBody 5120 4864 0 oIn50 oOut50),
+  .prod false 4864 5376 4864,
+  .loop (renO 184 8 oo51) (LanesK.loopM6 4864 0 0 oIn51 oOut51) (LanesK.loopM7 4864 0 0 oIn51 oOut51) (LanesK.loopBody 4864 0 0 oIn51 oOut51),
+  .prod true 4864 0 4864,
+  .loop (renO 192 176 oo52) (LanesK.loopM6 4864 5120 0 oIn52 oOut52) (LanesK.loopM7 4864 5120 0 oIn52 oOut52) (LanesK.loopBody 4864 5120 0 oIn52 oOut52),
+  .prod false 5120 4608 5120,
+  .loop (renO 184 110 oo53) (LanesK.loopM6 5120 4864 0 oIn53 oOut53) (LanesK.loopM7 5120 4864 0 oIn53 oOut53) (LanesK.loopBody 5120 4864 0 oIn53 oOut53),
+  .prod false 4864 2496 4864,
+  .loop (renO 184 8 oo54) (LanesK.loopM6 4864 0 0 oIn54 oOut54) (LanesK.loopM7 4864 0 0 oIn54 oOut54) (LanesK.loopBody 4864 0 0 oIn54 oOut54),
+  .prod true 4864 0 5120,
+  .loop (renO 200 176 oo55) (LanesK.loopM6 5120 5376 0 oIn55 oOut55) (LanesK.loopM7 5120 5376 0 oIn55 oOut55) (LanesK.loopBody 5120 5376 0 oIn55 oOut55),
+  .prod false 5376 4608 5376]
+
+def oL7 : List BlkL := [.loop (renO 192 208 oo56) (LanesK.loopM6 5376 5120 0 oIn56 oOut56) (LanesK.loopM7 5376 5120 0 oIn56 oOut56) (LanesK.loopBody 5376 5120 0 oIn56 oOut56),
+  .prod false 5120 5632 5120,
+  .loop (renO 192 8 oo57) (LanesK.loopM6 5120 0 0 oIn57 oOut57) (LanesK.loopM7 5120 0 0 oIn57 oOut57) (LanesK.loopBody 5120 0 0 oIn57 oOut57),
+  .prod true 5120 0 5376,
+  .loop (renO 256 176 oo58) (LanesK.loopM6 5376 7168 0 oIn58 oOut58) (LanesK.loopM7 5376 7168 0 oIn58 oOut58) (LanesK.loopBody 5376 7168 0 oIn58 oOut58),
+  .prod false 7168 4608 7168,
+  .loop (renO 200 208 oo59) (LanesK.loopM6 7168 5376 0 oIn59 oOut59) (LanesK.loopM7 7168 5376 0 oIn59 oOut59) (LanesK.loopBody 7168 5376 0 oIn59 oOut59),
+  .prod false 5376 5632 5376,
+  .loop (renO 200 8 oo60) (LanesK.loopM6 5376 0 0 oIn60 oOut60) (LanesK.loopM7 5376 0 0 oIn60 oOut60) (LanesK.loopBody 5376 0 0 oIn60 oOut60),
+  .prod true 5376 0 5632,
+  .loop (renO 256 176 oo61) (LanesK.loopM6 5632 7168 0 oIn61 oOut61) (LanesK.loopM7 5632 7168 0 oIn61 oOut61) (LanesK.loopBody 5632 7168 0 oIn61 oOut61),
+  .prod false 7168 4608 7168,
+  .loop (renO 176 110 oo62) (LanesK.loopM6 7168 4608 0 oIn62 oOut62) (LanesK.loopM7 7168 4608 0 oIn62 oOut62) (LanesK.loopBody 7168 4608 0 oIn62 oOut62),
+  .prod false 4608 2496 4608,
+  .loop (renO 176 8 oo63) (LanesK.loopM6 4608 0 0 oIn63 oOut63) (LanesK.loopM7 4608 0 0 oIn63 oOut63) (LanesK.loopBody 4608 0 0 oIn63 oOut63),
+  .prod true 4608 0 2496]
+
+def oL8 : List BlkL := [.loop (renO 176 208 oo64) (LanesK.loopM6 2496 4608 5632 oIn64 oOut64) (LanesK.loopM7 2496 4608 5632 oIn64 oOut64) (LanesK.loopBody 2496 4608 5632 oIn64 oOut64),
+  .prod false 4608 5632 4608,
+  .loop (renO 126 150 oo65) (LanesK.loopM6 4608 0 0 oIn65 oOut65) (LanesK.loopM7 4608 0 0 oIn65 oOut65) (LanesK.loopBody 4608 0 0 oIn65 oOut65),
+  .prod false 3008 3776 2496,
+  .loop (renO 118 150 oo66) (LanesK.loopM6 2496 0 0 oIn66 oOut66) (LanesK.loopM7 2496 0 0 oIn66 oOut66) (LanesK.loopBody 2496 0 0 oIn66 oOut66),
+  .prod false 2752 3776 2496,
+  .loop (renO 118 150 oo67) (LanesK.loopM6 2496 2752 0 oIn67 oOut67) (LanesK.loopM7 2496 2752 0 oIn67 oOut67) (LanesK.loopBody 2496 2752 0 oIn67 oOut67),
+  .prod false 2752 3776 2752,
+  .loop (renO 110 150 oo68) (LanesK.loopM6 2752 2496 0 oIn68 oOut68) (LanesK.loopM7 2752 2496 0 oIn68 oOut68) (LanesK.loopBody 2752 2496 0 oIn68 oOut68),
+  .prod false 2496 3776 2496,
+  .loop (renO 118 150 oo69) (LanesK.loopM6 2496 2752 0 oIn69 oOut69) (LanesK.loopM7 2496 2752 0 oIn69 oOut69) (LanesK.loopBody 2496 2752 0 oIn69 oOut69),
+  .prod false 2752 3776 2752,
+  .loop (renO 84 150 oo70) (LanesK.loopM6 2752 0 0 oIn70 oOut70) (LanesK.loopM7 2752 0 0 oIn70 oOut70) (LanesK.loopBody 2752 0 0 oIn70 oOut70),
+  .prod false 1664 3776 1664,
+  .loop (renO 110 150 oo71) (LanesK.loopM6 1664 2496 0 oIn71 oOut71) (LanesK.loopM7 1664 2496 0 oIn71 oOut71) (LanesK.loopBody 1664 2496 0 oIn71 oOut71),
+  .prod false 2496 3776 2496]
+
+def oL9 : List BlkL := [.loop (renO 84 150 oo72) (LanesK.loopM6 2496 1664 0 oIn72 oOut72) (LanesK.loopM7 2496 1664 0 oIn72 oOut72) (LanesK.loopBody 2496 1664 0 oIn72 oOut72),
+  .prod false 1664 3776 1664,
+  .loop (renO 110 150 oo73) (LanesK.loopM6 1664 2496 0 oIn73 oOut73) (LanesK.loopM7 1664 2496 0 oIn73 oOut73) (LanesK.loopBody 1664 2496 0 oIn73 oOut73),
+  .prod false 2496 3776 2496,
+  .loop (renO 102 150 oo74) (LanesK.loopM6 2496 0 0 oIn74 oOut74) (LanesK.loopM7 2496 0 0 oIn74 oOut74) (LanesK.loopBody 2496 0 0 oIn74 oOut74),
+  .prod false 2240 3776 1664,
+  .loop (renO 68 150 oo75) (LanesK.loopM6 1664 0 0 oIn75 oOut75) (LanesK.loopM7 1664 0 0 oIn75 oOut75) (LanesK.loopBody 1664 0 0 oIn75 oOut75),
+  .prod false 1152 3776 1152,
+  .loop (renO 92 150 oo76) (LanesK.loopM6 1152 0 0 oIn76 oOut76) (LanesK.loopM7 1152 0 0 oIn76 oOut76) (LanesK.loopBody 1152 0 0 oIn76 oOut76),
+  .prod false 1920 3776 1152,
+  .loop (renO 0 8 oo77) (LanesK.loopM6 1152 0 0 oIn77 oOut77) (LanesK.loopM7 1152 0 0 oIn77 oOut77) (LanesK.loopBody 1152 0 0 oIn77 oOut77)]
 
 def oS10 : List (List Tm) := [[⟨36, 1, false⟩], [⟨37, 1, false⟩], [⟨38, 1, false⟩], [⟨39, 1, false⟩], [⟨228, 1, false⟩], [⟨229, 1, false⟩], [⟨230, 1, false⟩], [⟨231, 1, false⟩], [⟨236, 1, false⟩], [⟨237, 1, false⟩], [⟨238, 1, false⟩], [⟨239, 1, false⟩], [⟨324, 1, false⟩], [⟨325, 1, false⟩], [⟨326, 1, false⟩], [⟨327, 1, false⟩], [⟨328, 1, false⟩], [⟨329, 1, false⟩], [⟨330, 1, false⟩], [⟨331, 1, false⟩], [⟨332, 1, false⟩], [⟨333, 1, false⟩], [⟨334, 1, false⟩], [⟨335, 1, false⟩], [⟨336, 1, false⟩], [⟨337, 1, false⟩], [⟨338, 1, false⟩], [⟨339, 1, false⟩], [⟨340, 1, false⟩], [⟨341, 1, false⟩], [⟨342, 1, false⟩], [⟨343, 1, false⟩], [⟨344, 1, false⟩], [⟨345, 1, false⟩], [⟨346, 1, false⟩], [⟨347, 1, false⟩], [⟨232, 1, false⟩], [⟨233, 1, false⟩], [⟨234, 1, false⟩], [⟨235, 1, false⟩], [⟨240, 1, false⟩], [⟨241, 1, false⟩], [⟨242, 1, false⟩], [⟨243, 1, false⟩], [⟨348, 1, false⟩], [⟨349, 1, false⟩], [⟨350, 1, false⟩], [⟨351, 1, false⟩], [⟨352, 1, false⟩], [⟨353, 1, false⟩], [⟨354, 1, false⟩], [⟨355, 1, false⟩], [⟨356, 1, false⟩], [⟨357, 1, false⟩], [⟨358, 1, false⟩], [⟨359, 1, false⟩], [⟨360, 1, false⟩], [⟨361, 1, false⟩], [⟨362, 1, false⟩], [⟨363, 1, false⟩], [⟨364, 1, false⟩], [⟨365, 1, false⟩], [⟨366, 1, false⟩], [⟨367, 1, false⟩], [⟨368, 1, false⟩], [⟨369, 1, false⟩], [⟨370, 1, false⟩], [⟨371, 1, false⟩], [⟨184, 1, false⟩], [⟨185, 1, false⟩], [⟨186, 1, false⟩], [⟨187, 1, false⟩], [⟨48, 1, false⟩], [⟨49, 1, false⟩], [⟨50, 1, false⟩], [⟨51, 1, false⟩]]
 
@@ -638,43 +652,43 @@ def oEnv (I : Nat → OddIn m) (a : Nat) : Fin m := oVal I (a / 4) (a % 4)
 
 def oO0 : List (Nat × List Tm × List Tm) := [(64, [⟨12, 1, false⟩, ⟨0, 1, true⟩, ⟨8, 1, true⟩, ⟨36, 1, false⟩], [⟨16, 1, false⟩]), (65, [⟨13, 1, false⟩, ⟨1, 1, true⟩, ⟨9, 1, true⟩, ⟨37, 1, false⟩], [⟨17, 1, false⟩]), (66, [⟨14, 1, false⟩, ⟨2, 1, true⟩, ⟨10, 1, true⟩, ⟨38, 1, false⟩], [⟨18, 1, false⟩]), (67, [⟨15, 1, false⟩, ⟨3, 1, true⟩, ⟨11, 1, true⟩, ⟨39, 1, false⟩], [⟨19, 1, false⟩]), (68, [⟨64, 1, false⟩], [⟨24, 1, false⟩]), (69, [⟨65, 1, false⟩], [⟨25, 1, false⟩]), (70, [⟨66, 1, false⟩], [⟨26, 1, false⟩]), (71, [⟨67, 1, false⟩], [⟨27, 1, false⟩]), (72, [⟨12, 1, false⟩, ⟨0, 1, true⟩, ⟨36, 1, false⟩], [⟨68, 1, false⟩]), (73, [⟨13, 1, false⟩, ⟨1, 1, true⟩, ⟨37, 1, false⟩], [⟨69, 1, false⟩]), (74, [⟨14, 1, false⟩, ⟨2, 1, true⟩, ⟨38, 1, false⟩], [⟨70, 1, false⟩]), (75, [⟨15, 1, false⟩, ⟨3, 1, true⟩, ⟨39, 1, false⟩], [⟨71, 1, false⟩]), (76, [⟨8, 1, false⟩], [⟨68, 1, false⟩]), (77, [⟨9, 1, false⟩], [⟨69, 1, false⟩]), (78, [⟨10, 1, false⟩], [⟨70, 1, false⟩]), (79, [⟨11, 1, false⟩], [⟨71, 1, false⟩]), (80, [⟨0, 1, false⟩], [⟨68, 1, false⟩]), (81, [⟨1, 1, false⟩], [⟨69, 1, false⟩]), (82, [⟨2, 1, false⟩], [⟨70, 1, false⟩]), (83, [⟨3, 1, false⟩], [⟨71, 1, false⟩]), (84, [⟨76, 4, false⟩], [⟨72, 1, false⟩, ⟨80, 1, false⟩]), (85, [⟨77, 4, false⟩], [⟨73, 1, false⟩, ⟨81, 1, false⟩]), (86, [⟨78, 4, false⟩], [⟨74, 1, false⟩, ⟨82, 1, false⟩]), (87, [⟨79, 4, false⟩], [⟨75, 1, false⟩, ⟨83, 1, false⟩]), (88, [⟨76, 4, false⟩], [⟨72, 1, false⟩]), (89, [⟨77, 4, false⟩], [⟨73, 1, false⟩]), (90, [⟨78, 4, false⟩], [⟨74, 1, false⟩]), (91, [⟨79, 4, false⟩], [⟨75, 1, false⟩]), (92, [⟨72, 1, false⟩, ⟨80, 1, false⟩, ⟨76, 1, false⟩], [⟨72, 1, false⟩, ⟨80, 1, false⟩, ⟨76, 1, false⟩]), (93, [⟨73, 1, false⟩, ⟨81, 1, false⟩, ⟨77, 1, false⟩], [⟨73, 1, false⟩, ⟨81, 1, false⟩, ⟨77, 1, false⟩]), (94, [⟨74, 1, false⟩, ⟨82, 1, false⟩, ⟨78, 1, false⟩], [⟨74, 1, false⟩, ⟨82, 1, false⟩, ⟨78, 1, false⟩]), (95, [⟨75, 1, false⟩, ⟨83, 1, false⟩, ⟨79, 1, false⟩], [⟨75, 1, false⟩, ⟨83, 1, false⟩, ⟨79, 1, false⟩])]
 
-theorem odd_obl0 : oblig oS0 oB0 oIds0 = oO0 := by decide +kernel
+theorem odd_obl0 : oblig oS0 (oL0.map BlkL.blk) oIds0 = oO0 := by decide +kernel
 
 def oO1 : List (Nat × List Tm × List Tm) := [(96, [⟨84, 3, false⟩], [⟨80, 1, false⟩]), (97, [⟨85, 3, false⟩], [⟨81, 1, false⟩]), (98, [⟨86, 3, false⟩], [⟨82, 1, false⟩]), (99, [⟨87, 3, false⟩], [⟨83, 1, false⟩]), (100, [⟨84, 3, false⟩], [⟨72, 1, false⟩, ⟨76, 1, true⟩, ⟨36, 1, false⟩]), (101, [⟨85, 3, false⟩], [⟨73, 1, false⟩, ⟨77, 1, true⟩, ⟨37, 1, false⟩]), (102, [⟨86, 3, false⟩], [⟨74, 1, false⟩, ⟨78, 1, true⟩, ⟨38, 1, false⟩]), (103, [⟨87, 3, false⟩], [⟨75, 1, false⟩, ⟨79, 1, true⟩, ⟨39, 1, false⟩]), (104, [⟨32, 1, false⟩, ⟨20, 1, true⟩, ⟨36, 1, false⟩], [⟨4, 1, false⟩]), (105, [⟨33, 1, false⟩, ⟨21, 1, true⟩, ⟨37, 1, false⟩], [⟨5, 1, false⟩]), (106, [⟨34, 1, false⟩, ⟨22, 1, true⟩, ⟨38, 1, false⟩], [⟨6, 1, false⟩]), (107, [⟨35, 1, false⟩, ⟨23, 1, true⟩, ⟨39, 1, false⟩], [⟨7, 1, false⟩]), (108, [⟨28, 1, false⟩], [⟨4, 1, false⟩]), (109, [⟨29, 1, false⟩], [⟨5, 1, false⟩]), (110, [⟨30, 1, false⟩], [⟨6, 1, false⟩]), (111, [⟨31, 1, false⟩], [⟨7, 1, false⟩]), (112, [⟨20, 1, false⟩], [⟨4, 1, false⟩]), (113, [⟨21, 1, false⟩], [⟨5, 1, false⟩]), (114, [⟨22, 1, false⟩], [⟨6, 1, false⟩]), (115, [⟨23, 1, false⟩], [⟨7, 1, false⟩]), (116, [⟨108, 4, false⟩], [⟨104, 1, false⟩, ⟨112, 1, false⟩]), (117, [⟨109, 4, false⟩], [⟨105, 1, false⟩, ⟨113, 1, false⟩]), (118, [⟨110, 4, false⟩], [⟨106, 1, false⟩, ⟨114, 1, false⟩]), (119, [⟨111, 4, false⟩], [⟨107, 1, false⟩, ⟨115, 1, false⟩]), (120, [⟨108, 4, false⟩], [⟨104, 1, false⟩]), (121, [⟨109, 4, false⟩], [⟨105, 1, false⟩]), (122, [⟨110, 4, false⟩], [⟨106, 1, false⟩]), (123, [⟨111, 4, false⟩], [⟨107, 1, false⟩]), (124, [⟨104, 1, false⟩, ⟨112, 1, false⟩, ⟨108, 1, false⟩], [⟨104, 1, false⟩, ⟨112, 1, false⟩, ⟨108, 1, false⟩]), (125, [⟨105, 1, false⟩, ⟨113, 1, false⟩, ⟨109, 1, false⟩], [⟨105, 1, false⟩, ⟨113, 1, false⟩, ⟨109, 1, false⟩]), (126, [⟨106, 1, false⟩, ⟨114, 1, false⟩, ⟨110, 1, false⟩], [⟨106, 1, false⟩, ⟨114, 1, false⟩, ⟨110, 1, false⟩]), (127, [⟨107, 1, false⟩, ⟨115, 1, false⟩, ⟨111, 1, false⟩], [⟨107, 1, false⟩, ⟨115, 1, false⟩, ⟨111, 1, false⟩])]
 
-theorem odd_obl1 : oblig oS1 oB1 oIds1 = oO1 := by decide +kernel
+theorem odd_obl1 : oblig oS1 (oL1.map BlkL.blk) oIds1 = oO1 := by decide +kernel
 
 def oO2 : List (Nat × List Tm × List Tm) := [(128, [⟨116, 3, false⟩], [⟨112, 1, false⟩]), (129, [⟨117, 3, false⟩], [⟨113, 1, false⟩]), (130, [⟨118, 3, false⟩], [⟨114, 1, false⟩]), (131, [⟨119, 3, false⟩], [⟨115, 1, false⟩]), (132, [⟨116, 3, false⟩], [⟨104, 1, false⟩, ⟨108, 1, true⟩, ⟨36, 1, false⟩]), (133, [⟨117, 3, false⟩], [⟨105, 1, false⟩, ⟨109, 1, true⟩, ⟨37, 1, false⟩]), (134, [⟨118, 3, false⟩], [⟨106, 1, false⟩, ⟨110, 1, true⟩, ⟨38, 1, false⟩]), (135, [⟨119, 3, false⟩], [⟨107, 1, false⟩, ⟨111, 1, true⟩, ⟨39, 1, false⟩]), (136, [⟨104, 1, false⟩, ⟨112, 1, false⟩, ⟨108, 1, false⟩], [⟨128, 1, false⟩]), (137, [⟨105, 1, false⟩, ⟨113, 1, false⟩, ⟨109, 1, false⟩], [⟨129, 1, false⟩]), (138, [⟨106, 1, false⟩, ⟨114, 1, false⟩, ⟨110, 1, false⟩], [⟨130, 1, false⟩]), (139, [⟨107, 1, false⟩, ⟨115, 1, false⟩, ⟨111, 1, false⟩], [⟨131, 1, false⟩]), (140, [⟨24, 1, false⟩], [⟨4, 1, false⟩]), (141, [⟨25, 1, false⟩], [⟨5, 1, false⟩]), (142, [⟨26, 1, false⟩], [⟨6, 1, false⟩]), (143, [⟨27, 1, false⟩], [⟨7, 1, false⟩]), (144, [⟨140, 1, false⟩], [⟨140, 1, false⟩]), (145, [⟨141, 1, false⟩], [⟨141, 1, false⟩]), (146, [⟨142, 1, false⟩], [⟨142, 1, false⟩]), (147, [⟨143, 1, false⟩], [⟨143, 1, false⟩]), (148, [⟨140, 6, false⟩], [⟨144, 1, false⟩]), (149, [⟨141, 6, false⟩], [⟨145, 1, false⟩]), (150, [⟨142, 6, false⟩], [⟨146, 1, false⟩]), (151, [⟨143, 6, false⟩], [⟨147, 1, false⟩]), (152, [⟨20, 4, false⟩], [⟨148, 1, false⟩]), (153, [⟨21, 4, false⟩], [⟨149, 1, false⟩]), (154, [⟨22, 4, false⟩], [⟨150, 1, false⟩]), (155, [⟨23, 4, false⟩], [⟨151, 1, false⟩]), (156, [⟨124, 1, false⟩, ⟨116, 1, false⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩], [⟨124, 1, false⟩, ⟨116, 1, false⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩]), (157, [⟨125, 1, false⟩, ⟨117, 1, false⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩], [⟨125, 1, false⟩, ⟨117, 1, false⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩]), (158, [⟨126, 1, false⟩, ⟨118, 1, false⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩], [⟨126, 1, false⟩, ⟨118, 1, false⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩]), (159, [⟨127, 1, false⟩, ⟨119, 1, false⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩], [⟨127, 1, false⟩, ⟨119, 1, false⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩])]
 
-theorem odd_obl2 : oblig oS2 oB2 oIds2 = oO2 := by decide +kernel
+theorem odd_obl2 : oblig oS2 (oL2.map BlkL.blk) oIds2 = oO2 := by decide +kernel
 
 def oO3 : List (Nat × List Tm × List Tm) := [(160, [⟨92, 1, false⟩, ⟨84, 1, false⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 1, true⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩], [⟨124, 1, false⟩, ⟨116, 1, false⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩, ⟨92, 1, true⟩, ⟨84, 2, false⟩, ⟨88, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩]), (161, [⟨93, 1, false⟩, ⟨85, 1, false⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 1, true⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩], [⟨125, 1, false⟩, ⟨117, 1, false⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩, ⟨93, 1, true⟩, ⟨85, 2, false⟩, ⟨89, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩]), (162, [⟨94, 1, false⟩, ⟨86, 1, false⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 1, true⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩], [⟨126, 1, false⟩, ⟨118, 1, false⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩, ⟨94, 1, true⟩, ⟨86, 2, false⟩, ⟨90, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩]), (163, [⟨95, 1, false⟩, ⟨87, 1, false⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 1, true⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩], [⟨127, 1, false⟩, ⟨119, 1, false⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩, ⟨95, 1, true⟩, ⟨87, 2, false⟩, ⟨91, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩]), (164, [⟨92, 1, false⟩, ⟨84, 1, false⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 2, false⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩], [⟨92, 1, false⟩, ⟨84, 2, true⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 2, false⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩]), (165, [⟨93, 1, false⟩, ⟨85, 1, false⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 2, false⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩], [⟨93, 1, false⟩, ⟨85, 2, true⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 2, false⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩]), (166, [⟨94, 1, false⟩, ⟨86, 1, false⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 2, false⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩], [⟨94, 1, false⟩, ⟨86, 2, true⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 2, false⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩]), (167, [⟨95, 1, false⟩, ⟨87, 1, false⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 2, false⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩], [⟨95, 1, false⟩, ⟨87, 2, true⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 2, false⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩]), (168, [⟨160, 1, false⟩], [⟨164, 1, false⟩]), (169, [⟨161, 1, false⟩], [⟨165, 1, false⟩]), (170, [⟨162, 1, false⟩], [⟨166, 1, false⟩]), (171, [⟨163, 1, false⟩], [⟨167, 1, false⟩]), (172, [⟨168, 1, false⟩], [⟨156, 1, false⟩, ⟨136, 2, true⟩, ⟨36, 1, false⟩]), (173, [⟨169, 1, false⟩], [⟨157, 1, false⟩, ⟨137, 2, true⟩, ⟨37, 1, false⟩]), (174, [⟨170, 1, false⟩], [⟨158, 1, false⟩, ⟨138, 2, true⟩, ⟨38, 1, false⟩]), (175, [⟨171, 1, false⟩], [⟨159, 1, false⟩, ⟨139, 2, true⟩, ⟨39, 1, false⟩]), (176, [⟨172, 1, false⟩], [⟨173, 1, false⟩]), (177, [⟨173, 1, false⟩], [⟨172, 1, false⟩]), (178, [⟨174, 1, false⟩], [⟨175, 1, false⟩]), (179, [⟨175, 1, false⟩], [⟨174, 1, false⟩]), (180, [⟨173, 1, false⟩], [⟨178, 1, false⟩]), (181, [⟨172, 1, false⟩], [⟨179, 1, false⟩]), (182, [⟨175, 1, false⟩], [⟨176, 1, false⟩]), (183, [⟨174, 1, false⟩], [⟨177, 1, false⟩]), (184, [⟨172, 1, false⟩], [⟨180, 1, false⟩]), (185, [⟨173, 1, false⟩], [⟨181, 1, false⟩]), (186, [⟨174, 1, false⟩], [⟨182, 1, false⟩]), (187, [⟨175, 1, false⟩], [⟨183, 1, false⟩]), (188, [⟨152, 1, false⟩], [⟨180, 1, false⟩]), (189, [⟨153, 1, false⟩], [⟨181, 1, false⟩]), (190, [⟨154, 1, false⟩], [⟨182, 1, false⟩]), (191, [⟨155, 1, false⟩], [⟨183, 1, false⟩])]
 
-theorem odd_obl3 : oblig oS3 oB3 oIds3 = oO3 := by decide +kernel
+theorem odd_obl3 : oblig oS3 (oL3.map BlkL.blk) oIds3 = oO3 := by decide +kernel
 
 def oO4 : List (Nat × List Tm × List Tm) := [(192, [⟨188, 1, false⟩], [⟨168, 1, false⟩]), (193, [⟨189, 1, false⟩], [⟨169, 1, false⟩]), (194, [⟨190, 1, false⟩], [⟨170, 1, false⟩]), (195, [⟨191, 1, false⟩], [⟨171, 1, false⟩]), (196, [⟨188, 3, false⟩], [⟨164, 1, false⟩]), (197, [⟨189, 3, false⟩], [⟨165, 1, false⟩]), (198, [⟨190, 3, false⟩], [⟨166, 1, false⟩]), (199, [⟨191, 3, false⟩], [⟨167, 1, false⟩]), (200, [⟨188, 3, false⟩], [⟨160, 1, false⟩]), (201, [⟨189, 3, false⟩], [⟨161, 1, false⟩]), (202, [⟨190, 3, false⟩], [⟨162, 1, false⟩]), (203, [⟨191, 3, false⟩], [⟨163, 1, false⟩]), (204, [⟨196, 1, false⟩], [⟨124, 1, false⟩, ⟨116, 1, false⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩, ⟨92, 1, true⟩, ⟨84, 2, false⟩, ⟨88, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩]), (205, [⟨197, 1, false⟩], [⟨125, 1, false⟩, ⟨117, 1, false⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩, ⟨93, 1, true⟩, ⟨85, 2, false⟩, ⟨89, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩]), (206, [⟨198, 1, false⟩], [⟨126, 1, false⟩, ⟨118, 1, false⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩, ⟨94, 1, true⟩, ⟨86, 2, false⟩, ⟨90, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩]), (207, [⟨199, 1, false⟩], [⟨127, 1, false⟩, ⟨119, 1, false⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩, ⟨95, 1, true⟩, ⟨87, 2, false⟩, ⟨91, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩]), (208, [⟨196, 1, false⟩], [⟨92, 1, false⟩, ⟨84, 1, false⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 1, true⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩]), (209, [⟨197, 1, false⟩], [⟨93, 1, false⟩, ⟨85, 1, false⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 1, true⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩]), (210, [⟨198, 1, false⟩], [⟨94, 1, false⟩, ⟨86, 1, false⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 1, true⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩]), (211, [⟨199, 1, false⟩], [⟨95, 1, false⟩, ⟨87, 1, false⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 1, true⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩]), (212, [⟨200, 1, false⟩], [⟨92, 1, false⟩, ⟨84, 1, false⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 2, false⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩]), (213, [⟨201, 1, false⟩], [⟨93, 1, false⟩, ⟨85, 1, false⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 2, false⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩]), (214, [⟨202, 1, false⟩], [⟨94, 1, false⟩, ⟨86, 1, false⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 2, false⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩]), (215, [⟨203, 1, false⟩], [⟨95, 1, false⟩, ⟨87, 1, false⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 2, false⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩]), (216, [⟨200, 1, false⟩], [⟨92, 1, false⟩, ⟨84, 2, true⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 2, false⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩]), (217, [⟨201, 1, false⟩], [⟨93, 1, false⟩, ⟨85, 2, true⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 2, false⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩]), (218, [⟨202, 1, false⟩], [⟨94, 1, false⟩, ⟨86, 2, true⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 2, false⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩]), (219, [⟨203, 1, false⟩], [⟨95, 1, false⟩, ⟨87, 2, true⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 2, false⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩]), (220, [⟨192, 1, false⟩], [⟨192, 1, false⟩]), (221, [⟨193, 1, false⟩], [⟨193, 1, false⟩]), (222, [⟨194, 1, false⟩], [⟨194, 1, false⟩]), (223, [⟨195, 1, false⟩], [⟨195, 1, false⟩])]
 
-theorem odd_obl4 : oblig oS4 oB4 oIds4 = oO4 := by decide +kernel
+theorem odd_obl4 : oblig oS4 (oL4.map BlkL.blk) oIds4 = oO4 := by decide +kernel
 
 def oO5 : List (Nat × List Tm × List Tm) := [(224, [⟨192, 3, false⟩], [⟨220, 3, false⟩]), (225, [⟨193, 3, false⟩], [⟨221, 3, false⟩]), (226, [⟨194, 3, false⟩], [⟨222, 3, false⟩]), (227, [⟨195, 3, false⟩], [⟨223, 3, false⟩]), (228, [⟨92, 1, false⟩, ⟨84, 1, false⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩], [⟨220, 3, false⟩]), (229, [⟨93, 1, false⟩, ⟨85, 1, false⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩], [⟨221, 3, false⟩]), (230, [⟨94, 1, false⟩, ⟨86, 1, false⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩], [⟨222, 3, false⟩]), (231, [⟨95, 1, false⟩, ⟨87, 1, false⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩], [⟨223, 3, false⟩]), (232, [⟨96, 1, false⟩], [⟨224, 1, false⟩]), (233, [⟨97, 1, false⟩], [⟨225, 1, false⟩]), (234, [⟨98, 1, false⟩], [⟨226, 1, false⟩]), (235, [⟨99, 1, false⟩], [⟨227, 1, false⟩]), (236, [⟨92, 1, false⟩, ⟨84, 2, true⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩], [⟨220, 3, false⟩]), (237, [⟨93, 1, false⟩, ⟨85, 2, true⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩], [⟨221, 3, false⟩]), (238, [⟨94, 1, false⟩, ⟨86, 2, true⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩], [⟨222, 3, false⟩]), (239, [⟨95, 1, false⟩, ⟨87, 2, true⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩], [⟨223, 3, false⟩]), (240, [⟨100, 1, false⟩], [⟨224, 1, false⟩]), (241, [⟨101, 1, false⟩], [⟨225, 1, false⟩]), (242, [⟨102, 1, false⟩], [⟨226, 1, false⟩]), (243, [⟨103, 1, false⟩], [⟨227, 1, false⟩]), (244, [⟨124, 1, false⟩, ⟨116, 1, false⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩], [⟨220, 3, false⟩]), (245, [⟨125, 1, false⟩, ⟨117, 1, false⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩], [⟨221, 3, false⟩]), (246, [⟨126, 1, false⟩, ⟨118, 1, false⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩], [⟨222, 3, false⟩]), (247, [⟨127, 1, false⟩, ⟨119, 1, false⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩], [⟨223, 3, false⟩]), (248, [⟨124, 1, false⟩, ⟨116, 2, true⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩], [⟨220, 3, false⟩]), (249, [⟨125, 1, false⟩, ⟨117, 2, true⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩], [⟨221, 3, false⟩]), (250, [⟨126, 1, false⟩, ⟨118, 2, true⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩], [⟨222, 3, false⟩]), (251, [⟨127, 1, false⟩, ⟨119, 2, true⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩], [⟨223, 3, false⟩]), (252, [⟨128, 1, false⟩, ⟨96, 1, true⟩, ⟨36, 1, false⟩], [⟨204, 1, false⟩]), (253, [⟨129, 1, false⟩, ⟨97, 1, true⟩, ⟨37, 1, false⟩], [⟨205, 1, false⟩]), (254, [⟨130, 1, false⟩, ⟨98, 1, true⟩, ⟨38, 1, false⟩], [⟨206, 1, false⟩]), (255, [⟨131, 1, false⟩, ⟨99, 1, true⟩, ⟨39, 1, false⟩], [⟨207, 1, false⟩])]
 
-theorem odd_obl5 : oblig oS5 oB5 oIds5 = oO5 := by decide +kernel
+theorem odd_obl5 : oblig oS5 (oL5.map BlkL.blk) oIds5 = oO5 := by decide +kernel
 
 def oO6 : List (Nat × List Tm × List Tm) := [(256, [⟨252, 1, false⟩], [⟨252, 1, false⟩]), (257, [⟨253, 1, false⟩], [⟨253, 1, false⟩]), (258, [⟨254, 1, false⟩], [⟨254, 1, false⟩]), (259, [⟨255, 1, false⟩], [⟨255, 1, false⟩]), (260, [⟨256, 1, false⟩, ⟨244, 1, true⟩, ⟨228, 2, true⟩, ⟨36, 1, false⟩], [⟨252, 1, false⟩]), (261, [⟨257, 1, false⟩, ⟨245, 1, true⟩, ⟨229, 2, true⟩, ⟨37, 1, false⟩], [⟨253, 1, false⟩]), (262, [⟨258, 1, false⟩, ⟨246, 1, true⟩, ⟨230, 2, true⟩, ⟨38, 1, false⟩], [⟨254, 1, false⟩]), (263, [⟨259, 1, false⟩, ⟨247, 1, true⟩, ⟨231, 2, true⟩, ⟨39, 1, false⟩], [⟨255, 1, false⟩]), (264, [⟨100, 1, false⟩, ⟨128, 1, true⟩, ⟨36, 1, false⟩], [⟨208, 1, false⟩]), (265, [⟨101, 1, false⟩, ⟨129, 1, true⟩, ⟨37, 1, false⟩], [⟨209, 1, false⟩]), (266, [⟨102, 1, false⟩, ⟨130, 1, true⟩, ⟨38, 1, false⟩], [⟨210, 1, false⟩]), (267, [⟨103, 1, false⟩, ⟨131, 1, true⟩, ⟨39, 1, false⟩], [⟨211, 1, false⟩]), (268, [⟨264, 1, false⟩], [⟨264, 1, false⟩]), (269, [⟨265, 1, false⟩], [⟨265, 1, false⟩]), (270, [⟨266, 1, false⟩], [⟨266, 1, false⟩]), (271, [⟨267, 1, false⟩], [⟨267, 1, false⟩]), (272, [⟨268, 1, false⟩, ⟨244, 1, true⟩, ⟨236, 2, true⟩, ⟨36, 1, false⟩], [⟨264, 1, false⟩]), (273, [⟨269, 1, false⟩, ⟨245, 1, true⟩, ⟨237, 2, true⟩, ⟨37, 1, false⟩], [⟨265, 1, false⟩]), (274, [⟨270, 1, false⟩, ⟨246, 1, true⟩, ⟨238, 2, true⟩, ⟨38, 1, false⟩], [⟨266, 1, false⟩]), (275, [⟨271, 1, false⟩, ⟨247, 1, true⟩, ⟨239, 2, true⟩, ⟨39, 1, false⟩], [⟨267, 1, false⟩]), (276, [⟨132, 1, false⟩, ⟨100, 1, false⟩], [⟨212, 1, false⟩]), (277, [⟨133, 1, false⟩, ⟨101, 1, false⟩], [⟨213, 1, false⟩]), (278, [⟨134, 1, false⟩, ⟨102, 1, false⟩], [⟨214, 1, false⟩]), (279, [⟨135, 1, false⟩, ⟨103, 1, false⟩], [⟨215, 1, false⟩]), (280, [⟨276, 1, false⟩], [⟨276, 1, false⟩]), (281, [⟨277, 1, false⟩], [⟨277, 1, false⟩]), (282, [⟨278, 1, false⟩], [⟨278, 1, false⟩]), (283, [⟨279, 1, false⟩], [⟨279, 1, false⟩]), (284, [⟨280, 1, false⟩, ⟨248, 1, true⟩, ⟨236, 2, true⟩, ⟨36, 1, false⟩], [⟨276, 1, false⟩]), (285, [⟨281, 1, false⟩, ⟨249, 1, true⟩, ⟨237, 2, true⟩, ⟨37, 1, false⟩], [⟨277, 1, false⟩]), (286, [⟨282, 1, false⟩, ⟨250, 1, true⟩, ⟨238, 2, true⟩, ⟨38, 1, false⟩], [⟨278, 1, false⟩]), (287, [⟨283, 1, false⟩, ⟨251, 1, true⟩, ⟨239, 2, true⟩, ⟨39, 1, false⟩], [⟨279, 1, false⟩])]
 
-theorem odd_obl6 : oblig oS6 oB6 oIds6 = oO6 := by decide +kernel
+theorem odd_obl6 : oblig oS6 (oL6.map BlkL.blk) oIds6 = oO6 := by decide +kernel
 
 def oO7 : List (Nat × List Tm × List Tm) := [(288, [⟨132, 1, false⟩, ⟨96, 1, false⟩], [⟨216, 1, false⟩]), (289, [⟨133, 1, false⟩, ⟨97, 1, false⟩], [⟨217, 1, false⟩]), (290, [⟨134, 1, false⟩, ⟨98, 1, false⟩], [⟨218, 1, false⟩]), (291, [⟨135, 1, false⟩, ⟨99, 1, false⟩], [⟨219, 1, false⟩]), (292, [⟨288, 1, false⟩], [⟨288, 1, false⟩]), (293, [⟨289, 1, false⟩], [⟨289, 1, false⟩]), (294, [⟨290, 1, false⟩], [⟨290, 1, false⟩]), (295, [⟨291, 1, false⟩], [⟨291, 1, false⟩]), (296, [⟨292, 1, false⟩, ⟨248, 1, true⟩, ⟨228, 2, true⟩, ⟨36, 1, false⟩], [⟨288, 1, false⟩]), (297, [⟨293, 1, false⟩, ⟨249, 1, true⟩, ⟨229, 2, true⟩, ⟨37, 1, false⟩], [⟨289, 1, false⟩]), (298, [⟨294, 1, false⟩, ⟨250, 1, true⟩, ⟨230, 2, true⟩, ⟨38, 1, false⟩], [⟨290, 1, false⟩]), (299, [⟨295, 1, false⟩, ⟨251, 1, true⟩, ⟨231, 2, true⟩, ⟨39, 1, false⟩], [⟨291, 1, false⟩]), (300, [⟨132, 1, false⟩, ⟨96, 1, true⟩, ⟨36, 1, false⟩], [⟨216, 1, false⟩]), (301, [⟨133, 1, false⟩, ⟨97, 1, true⟩, ⟨37, 1, false⟩], [⟨217, 1, false⟩]), (302, [⟨134, 1, false⟩, ⟨98, 1, true⟩, ⟨38, 1, false⟩], [⟨218, 1, false⟩]), (303, [⟨135, 1, false⟩, ⟨99, 1, true⟩, ⟨39, 1, false⟩], [⟨219, 1, false⟩]), (304, [⟨300, 1, false⟩], [⟨300, 1, false⟩]), (305, [⟨301, 1, false⟩], [⟨301, 1, false⟩]), (306, [⟨302, 1, false⟩], [⟨302, 1, false⟩]), (307, [⟨303, 1, false⟩], [⟨303, 1, false⟩]), (308, [⟨304, 1, false⟩, ⟨248, 1, true⟩, ⟨228, 2, true⟩, ⟨36, 1, false⟩], [⟨300, 1, false⟩]), (309, [⟨305, 1, false⟩, ⟨249, 1, true⟩, ⟨229, 2, true⟩, ⟨37, 1, false⟩], [⟨301, 1, false⟩]), (310, [⟨306, 1, false⟩, ⟨250, 1, true⟩, ⟨230, 2, true⟩, ⟨38, 1, false⟩], [⟨302, 1, false⟩]), (311, [⟨307, 1, false⟩, ⟨251, 1, true⟩, ⟨231, 2, true⟩, ⟨39, 1, false⟩], [⟨303, 1, false⟩]), (312, [⟨132, 1, false⟩, ⟨100, 1, true⟩, ⟨36, 1, false⟩], [⟨212, 1, false⟩]), (313, [⟨133, 1, false⟩, ⟨101, 1, true⟩, ⟨37, 1, false⟩], [⟨213, 1, false⟩]), (314, [⟨134, 1, false⟩, ⟨102, 1, true⟩, ⟨38, 1, false⟩], [⟨214, 1, false⟩]), (315, [⟨135, 1, false⟩, ⟨103, 1, true⟩, ⟨39, 1, false⟩], [⟨215, 1, false⟩]), (316, [⟨312, 1, false⟩], [⟨312, 1, false⟩]), (317, [⟨313, 1, false⟩], [⟨313, 1, false⟩]), (318, [⟨314, 1, false⟩], [⟨314, 1, false⟩]), (319, [⟨315, 1, false⟩], [⟨315, 1, false⟩])]
 
-theorem odd_obl7 : oblig oS7 oB7 oIds7 = oO7 := by decide +kernel
+theorem odd_obl7 : oblig oS7 (oL7.map BlkL.blk) oIds7 = oO7 := by decide +kernel
 
 def oO8 : List (Nat × List Tm × List Tm) := [(320, [⟨316, 1, false⟩, ⟨248, 1, true⟩, ⟨236, 2, true⟩, ⟨36, 1, false⟩], [⟨312, 1, false⟩]), (321, [⟨317, 1, false⟩, ⟨249, 1, true⟩, ⟨237, 2, true⟩, ⟨37, 1, false⟩], [⟨313, 1, false⟩]), (322, [⟨318, 1, false⟩, ⟨250, 1, true⟩, ⟨238, 2, true⟩, ⟨38, 1, false⟩], [⟨314, 1, false⟩]), (323, [⟨319, 1, false⟩, ⟨251, 1, true⟩, ⟨239, 2, true⟩, ⟨39, 1, false⟩], [⟨315, 1, false⟩]), (324, [⟨256, 1, false⟩, ⟨244, 1, true⟩, ⟨228, 1, true⟩, ⟨36, 1, false⟩], [⟨44, 1, false⟩]), (325, [⟨257, 1, false⟩, ⟨245, 1, true⟩, ⟨229, 1, true⟩, ⟨37, 1, false⟩], [⟨45, 1, false⟩]), (326, [⟨258, 1, false⟩, ⟨246, 1, true⟩, ⟨230, 1, true⟩, ⟨38, 1, false⟩], [⟨46, 1, false⟩]), (327, [⟨259, 1, false⟩, ⟨247, 1, true⟩, ⟨231, 1, true⟩, ⟨39, 1, false⟩], [⟨47, 1, false⟩]), (328, [⟨268, 1, false⟩, ⟨244, 1, true⟩, ⟨236, 1, true⟩, ⟨36, 1, false⟩], [⟨44, 1, false⟩]), (329, [⟨269, 1, false⟩, ⟨245, 1, true⟩, ⟨237, 1, true⟩, ⟨37, 1, false⟩], [⟨45, 1, false⟩]), (330, [⟨270, 1, false⟩, ⟨246, 1, true⟩, ⟨238, 1, true⟩, ⟨38, 1, false⟩], [⟨46, 1, false⟩]), (331, [⟨271, 1, false⟩, ⟨247, 1, true⟩, ⟨239, 1, true⟩, ⟨39, 1, false⟩], [⟨47, 1, false⟩]), (332, [⟨280, 1, false⟩, ⟨248, 1, true⟩, ⟨236, 1, true⟩, ⟨36, 1, false⟩], [⟨44, 1, false⟩]), (333, [⟨281, 1, false⟩, ⟨249, 1, true⟩, ⟨237, 1, true⟩, ⟨37, 1, false⟩], [⟨45, 1, false⟩]), (334, [⟨282, 1, false⟩, ⟨250, 1, true⟩, ⟨238, 1, true⟩, ⟨38, 1, false⟩], [⟨46, 1, false⟩]), (335, [⟨283, 1, false⟩, ⟨251, 1, true⟩, ⟨239, 1, true⟩, ⟨39, 1, false⟩], [⟨47, 1, false⟩]), (336, [⟨292, 1, false⟩, ⟨248, 1, true⟩, ⟨228, 1, true⟩, ⟨36, 1, false⟩], [⟨44, 1, false⟩]), (337, [⟨293, 1, false⟩, ⟨249, 1, true⟩, ⟨229, 1, true⟩, ⟨37, 1, false⟩], [⟨45, 1, false⟩]), (338, [⟨294, 1, false⟩, ⟨250, 1, true⟩, ⟨230, 1, true⟩, ⟨38, 1, false⟩], [⟨46, 1, false⟩]), (339, [⟨295, 1, false⟩, ⟨251, 1, true⟩, ⟨231, 1, true⟩, ⟨39, 1, false⟩], [⟨47, 1, false⟩]), (340, [⟨304, 1, false⟩, ⟨248, 1, true⟩, ⟨228, 1, true⟩, ⟨36, 1, false⟩], [⟨44, 1, false⟩]), (341, [⟨305, 1, false⟩, ⟨249, 1, true⟩, ⟨229, 1, true⟩, ⟨37, 1, false⟩], [⟨45, 1, false⟩]), (342, [⟨306, 1, false⟩, ⟨250, 1, true⟩, ⟨230, 1, true⟩, ⟨38, 1, false⟩], [⟨46, 1, false⟩]), (343, [⟨307, 1, false⟩, ⟨251, 1, true⟩, ⟨231, 1, true⟩, ⟨39, 1, false⟩], [⟨47, 1, false⟩]), (344, [⟨316, 1, false⟩, ⟨248, 1, true⟩, ⟨236, 1, true⟩, ⟨36, 1, false⟩], [⟨44, 1, false⟩]), (345, [⟨317, 1, false⟩, ⟨249, 1, true⟩, ⟨237, 1, true⟩, ⟨37, 1, false⟩], [⟨45, 1, false⟩]), (346, [⟨318, 1, false⟩, ⟨250, 1, true⟩, ⟨238, 1, true⟩, ⟨38, 1, false⟩], [⟨46, 1, false⟩]), (347, [⟨319, 1, false⟩, ⟨251, 1, true⟩, ⟨239, 1, true⟩, ⟨39, 1, false⟩], [⟨47, 1, false⟩]), (348, [⟨260, 1, false⟩, ⟨232, 1, true⟩, ⟨36, 1, false⟩], [⟨44, 1, false⟩]), (349, [⟨261, 1, false⟩, ⟨233, 1, true⟩, ⟨37, 1, false⟩], [⟨45, 1, false⟩]), (350, [⟨262, 1, false⟩, ⟨234, 1, true⟩, ⟨38, 1, false⟩], [⟨46, 1, false⟩]), (351, [⟨263, 1, false⟩, ⟨235, 1, true⟩, ⟨39, 1, false⟩], [⟨47, 1, false⟩])]
 
-theorem odd_obl8 : oblig oS8 oB8 oIds8 = oO8 := by decide +kernel
+theorem odd_obl8 : oblig oS8 (oL8.map BlkL.blk) oIds8 = oO8 := by decide +kernel
 
 def oO9 : List (Nat × List Tm × List Tm) := [(352, [⟨272, 1, false⟩, ⟨240, 1, true⟩, ⟨36, 1, false⟩], [⟨44, 1, false⟩]), (353, [⟨273, 1, false⟩, ⟨241, 1, true⟩, ⟨37, 1, false⟩], [⟨45, 1, false⟩]), (354, [⟨274, 1, false⟩, ⟨242, 1, true⟩, ⟨38, 1, false⟩], [⟨46, 1, false⟩]), (355, [⟨275, 1, false⟩, ⟨243, 1, true⟩, ⟨39, 1, false⟩], [⟨47, 1, false⟩]), (356, [⟨284, 1, false⟩, ⟨240, 1, false⟩], [⟨44, 1, false⟩]), (357, [⟨285, 1, false⟩, ⟨241, 1, false⟩], [⟨45, 1, false⟩]), (358, [⟨286, 1, false⟩, ⟨242, 1, false⟩], [⟨46, 1, false⟩]), (359, [⟨287, 1, false⟩, ⟨243, 1, false⟩], [⟨47, 1, false⟩]), (360, [⟨296, 1, false⟩, ⟨232, 1, false⟩], [⟨44, 1, false⟩]), (361, [⟨297, 1, false⟩, ⟨233, 1, false⟩], [⟨45, 1, false⟩]), (362, [⟨298, 1, false⟩, ⟨234, 1, false⟩], [⟨46, 1, false⟩]), (363, [⟨299, 1, false⟩, ⟨235, 1, false⟩], [⟨47, 1, false⟩]), (364, [⟨308, 1, false⟩, ⟨232, 1, true⟩, ⟨36, 1, false⟩], [⟨44, 1, false⟩]), (365, [⟨309, 1, false⟩, ⟨233, 1, true⟩, ⟨37, 1, false⟩], [⟨45, 1, false⟩]), (366, [⟨310, 1, false⟩, ⟨234, 1, true⟩, ⟨38, 1, false⟩], [⟨46, 1, false⟩]), (367, [⟨311, 1, false⟩, ⟨235, 1, true⟩, ⟨39, 1, false⟩], [⟨47, 1, false⟩]), (368, [⟨320, 1, false⟩, ⟨240, 1, true⟩, ⟨36, 1, false⟩], [⟨44, 1, false⟩]), (369, [⟨321, 1, false⟩, ⟨241, 1, true⟩, ⟨37, 1, false⟩], [⟨45, 1, false⟩]), (370, [⟨322, 1, false⟩, ⟨242, 1, true⟩, ⟨38, 1, false⟩], [⟨46, 1, false⟩]), (371, [⟨323, 1, false⟩, ⟨243, 1, true⟩, ⟨39, 1, false⟩], [⟨47, 1, false⟩])]
 
-theorem odd_obl9 : oblig oS9 oB9 oIds9 = oO9 := by decide +kernel
+theorem odd_obl9 : oblig oS9 (oL9.map BlkL.blk) oIds9 = oO9 := by decide +kernel
 
 theorem ob_r1_0 (I : Nat → OddIn m) : oEnv I 64 = evF (oEnv I) [⟨12, 1, false⟩, ⟨0, 1, true⟩, ⟨8, 1, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨16, 1, false⟩] := by
   simp only [oEnv, oVal, evF, oP_r1, Bool.cond_true, Bool.cond_false, fin1]
@@ -1970,132 +1984,138 @@ theorem odd_ok9 (I : Nat → OddIn m) : ∀ q ∈ oO9, oEnv I q.1 = evF (oEnv I)
 
 end
 
-theorem odd_run0 : RunS parO 8 8 7 14 0 16 zN oK0 oB0 oK1 := by decide +kernel
+theorem odd_run0 : RunL parO 8 7 14 0 16 zN oK0 oL0 (renK 184 oK1) := by decide +kernel
 
-theorem odd_num0 : numbered oB0 oIds0 = true := by decide +kernel
+theorem odd_num0 : numbered (oL0.map BlkL.blk) oIds0 = true := by decide +kernel
 
-theorem odd_sym0 : symRun oS0 oB0 oIds0 = oS1 := by decide +kernel
+theorem odd_sym0 : symRun oS0 (oL0.map BlkL.blk) oIds0 = oS1 := by decide +kernel
 
-theorem odd_run1 : RunS parO 8 8 7 14 0 16 zN oK1 oB1 oK2 := by decide +kernel
+theorem odd_run1 : RunL parO 8 7 14 0 16 zN (renK 184 oK1) oL1 (renK 200 oK2) := by decide +kernel
 
-theorem odd_num1 : numbered oB1 oIds1 = true := by decide +kernel
+theorem odd_num1 : numbered (oL1.map BlkL.blk) oIds1 = true := by decide +kernel
 
-theorem odd_sym1 : symRun oS1 oB1 oIds1 = oS2 := by decide +kernel
+theorem odd_sym1 : symRun oS1 (oL1.map BlkL.blk) oIds1 = oS2 := by decide +kernel
 
-theorem odd_run2 : RunS parO 8 8 7 14 0 16 zN oK2 oB2 oK3 := by decide +kernel
+theorem odd_run2 : RunL parO 8 7 14 0 16 zN (renK 200 oK2) oL2 (renK 110 oK3) := by decide +kernel
 
-theorem odd_num2 : numbered oB2 oIds2 = true := by decide +kernel
+theorem odd_num2 : numbered (oL2.map BlkL.blk) oIds2 = true := by decide +kernel
 
-theorem odd_sym2 : symRun oS2 oB2 oIds2 = oS3 := by decide +kernel
+theorem odd_sym2 : symRun oS2 (oL2.map BlkL.blk) oIds2 = oS3 := by decide +kernel
 
-theorem odd_run3 : RunS parO 8 8 7 14 0 16 zN oK3 oB3 oK4 := by decide +kernel
+theorem odd_run3 : RunL parO 8 7 14 0 16 zN (renK 110 oK3) oL3 (renK 208 oK4) := by decide +kernel
 
-theorem odd_num3 : numbered oB3 oIds3 = true := by decide +kernel
+theorem odd_num3 : numbered (oL3.map BlkL.blk) oIds3 = true := by decide +kernel
 
-theorem odd_sym3 : symRun oS3 oB3 oIds3 = oS4 := by decide +kernel
+theorem odd_sym3 : symRun oS3 (oL3.map BlkL.blk) oIds3 = oS4 := by decide +kernel
 
-theorem odd_run4 : RunS parO 8 8 7 14 0 16 zN oK4 oB4 oK5 := by decide +kernel
+theorem odd_run4 : RunL parO 8 7 14 0 16 zN (renK 208 oK4) oL4 (renK 160 oK5) := by decide +kernel
 
-theorem odd_num4 : numbered oB4 oIds4 = true := by decide +kernel
+theorem odd_num4 : numbered (oL4.map BlkL.blk) oIds4 = true := by decide +kernel
 
-theorem odd_sym4 : symRun oS4 oB4 oIds4 = oS5 := by decide +kernel
+theorem odd_sym4 : symRun oS4 (oL4.map BlkL.blk) oIds4 = oS5 := by decide +kernel
 
-theorem odd_run5 : RunS parO 8 8 7 14 0 16 zN oK5 oB5 oK6 := by decide +kernel
+theorem odd_run5 : RunL parO 8 7 14 0 16 zN (renK 160 oK5) oL5 (renK 184 oK6) := by decide +kernel
 
-theorem odd_num5 : numbered oB5 oIds5 = true := by decide +kernel
+theorem odd_num5 : numbered (oL5.map BlkL.blk) oIds5 = true := by decide +kernel
 
-theorem odd_sym5 : symRun oS5 oB5 oIds5 = oS6 := by decide +kernel
+theorem odd_sym5 : symRun oS5 (oL5.map BlkL.blk) oIds5 = oS6 := by decide +kernel
 
-theorem odd_run6 : RunS parO 8 8 7 14 0 16 zN oK6 oB6 oK7 := by decide +kernel
+theorem odd_run6 : RunL parO 8 7 14 0 16 zN (renK 184 oK6) oL6 (renK 200 oK7) := by decide +kernel
 
-theorem odd_num6 : numbered oB6 oIds6 = true := by decide +kernel
+theorem odd_num6 : numbered (oL6.map BlkL.blk) oIds6 = true := by decide +kernel
 
-theorem odd_sym6 : symRun oS6 oB6 oIds6 = oS7 := by decide +kernel
+theorem odd_sym6 : symRun oS6 (oL6.map BlkL.blk) oIds6 = oS7 := by decide +kernel
 
-theorem odd_run7 : RunS parO 8 8 7 14 0 16 zN oK7 oB7 oK8 := by decide +kernel
+theorem odd_run7 : RunL parO 8 7 14 0 16 zN (renK 200 oK7) oL7 (renK 110 oK8) := by decide +kernel
 
-theorem odd_num7 : numbered oB7 oIds7 = true := by decide +kernel
+theorem odd_num7 : numbered (oL7.map BlkL.blk) oIds7 = true := by decide +kernel
 
-theorem odd_sym7 : symRun oS7 oB7 oIds7 = oS8 := by decide +kernel
+theorem odd_sym7 : symRun oS7 (oL7.map BlkL.blk) oIds7 = oS8 := by decide +kernel
 
-theorem odd_run8 : RunS parO 8 8 7 14 0 16 zN oK8 oB8 oK9 := by decide +kernel
+theorem odd_run8 : RunL parO 8 7 14 0 16 zN (renK 110 oK8) oL8 (renK 110 oK9) := by decide +kernel
 
-theorem odd_num8 : numbered oB8 oIds8 = true := by decide +kernel
+theorem odd_num8 : numbered (oL8.map BlkL.blk) oIds8 = true := by decide +kernel
 
-theorem odd_sym8 : symRun oS8 oB8 oIds8 = oS9 := by decide +kernel
+theorem odd_sym8 : symRun oS8 (oL8.map BlkL.blk) oIds8 = oS9 := by decide +kernel
 
-theorem odd_run9 : RunS parO 8 8 7 14 0 16 zN oK9 oB9 oK10 := by decide +kernel
+theorem odd_run9 : RunL parO 8 7 14 0 16 zN (renK 110 oK9) oL9 oK10 := by decide +kernel
 
-theorem odd_num9 : numbered oB9 oIds9 = true := by decide +kernel
+theorem odd_num9 : numbered (oL9.map BlkL.blk) oIds9 = true := by decide +kernel
 
-theorem odd_sym9 : symRun oS9 oB9 oIds9 = oS10 := by decide +kernel
+theorem odd_sym9 : symRun oS9 (oL9.map BlkL.blk) oIds9 = oS10 := by decide +kernel
 
 /-! ## The whole code -/
 
 section
 variable {m : Nat} [NeZero m]
 
+theorem parL_O : ParL parO := ⟨by decide +kernel, rfl, fun _ _ => rfl⟩
+
 /-- One part of the code, from its checks. -/
-theorem chunk_ok (env : Nat → Fin Spec.P384.p) {Kc Kn : List EntS} {Sc Sn : List (List Tm)} {l : List Blk}
-    {ids : List Nat} {Oc : List (Nat × List Tm × List Tm)} (r : RunS parO 8 8 7 14 0 16 zN Kc l Kn)
-    (hn : numbered l ids = true) (hs : symRun Sc l ids = Sn) (ho : oblig Sc l ids = Oc)
-    (hok : ∀ q ∈ Oc, env q.1 = evF env q.2.1 * evF env q.2.2) {s₀ : State} (hc : Ctx parO s₀)
+theorem chunk_ok (env : Nat → Fin Spec.P384.p) {Kc Kn : List EntS} {Sc Sn : List (List Tm)} {l : List BlkL}
+    {ids : List Nat} {Oc : List (Nat × List Tm × List Tm)} (r : RunL parO 8 7 14 0 16 zN Kc l Kn)
+    (hn : numbered (l.map BlkL.blk) ids = true) (hs : symRun Sc (l.map BlkL.blk) ids = Sn)
+    (ho : oblig Sc (l.map BlkL.blk) ids = Oc)
+    (hok : ∀ q ∈ Oc, env q.1 = evF env q.2.1 * evF env q.2.2) {s₀ : State} (hc : Ctx parO s₀) (hk : KOk kFix s₀)
     (hH : HoldsS U 0 8 s₀ Kc fun i => evF env (Sc.getD i [])) :
-    WP isa (seqC sqrNI mulNI l) s₀ fun s => Vs parO s₀ s ∧ Ctx parO s ∧ HoldsS U 0 8 s Kn fun i => evF env (Sn.getD i []) :=
-  run_okS prodsO (by decide) (by decide) r hc hH fun i _ => by
-    rw [seqX_sym env l Sc ids hn (by rw [ho]; exact hok), hs]
+    WP isa (seqCL sqrNI mulNI l) s₀ fun s => VsL parO s₀ s ∧ Ctx parO s ∧ KOk kFix s ∧
+      HoldsS U 0 8 s Kn fun i => evF env (Sn.getD i []) :=
+  run_okL parL_O (by decide) (by decide) prodsO r hc hk hH fun i _ => by
+    rw [seqX_sym env (l.map BlkL.blk) Sc ids hn (by rw [ho]; exact hok), hs]
 
 end
 
 
-theorem oddC0_eq : oddC0.inlineAll = seqC sqrNI mulNI oB0 := rfl
+theorem oddC0_eq : (.seq (.block (LanesK.stAt 896)) oddC0.inlineAll : Prog isa) = seqCL sqrNI mulNI oL0 := by kernel_rfl
 
-theorem oddC1_eq : oddC1.inlineAll = seqC sqrNI mulNI oB1 := rfl
+theorem oddC1_eq : oddC1.inlineAll = seqCL sqrNI mulNI oL1 := by kernel_rfl
 
-theorem oddC2_eq : oddC2.inlineAll = seqC sqrNI mulNI oB2 := rfl
+theorem oddC2_eq : oddC2.inlineAll = seqCL sqrNI mulNI oL2 := by kernel_rfl
 
-theorem oddC3_eq : oddC3.inlineAll = seqC sqrNI mulNI oB3 := rfl
+theorem oddC3_eq : oddC3.inlineAll = seqCL sqrNI mulNI oL3 := by kernel_rfl
 
-theorem oddC4_eq : oddC4.inlineAll = seqC sqrNI mulNI oB4 := rfl
+theorem oddC4_eq : oddC4.inlineAll = seqCL sqrNI mulNI oL4 := by kernel_rfl
 
-theorem oddC5_eq : oddC5.inlineAll = seqC sqrNI mulNI oB5 := rfl
+theorem oddC5_eq : oddC5.inlineAll = seqCL sqrNI mulNI oL5 := by kernel_rfl
 
-theorem oddC6_eq : oddC6.inlineAll = seqC sqrNI mulNI oB6 := rfl
+theorem oddC6_eq : oddC6.inlineAll = seqCL sqrNI mulNI oL6 := by kernel_rfl
 
-theorem oddC7_eq : oddC7.inlineAll = seqC sqrNI mulNI oB7 := rfl
+theorem oddC7_eq : oddC7.inlineAll = seqCL sqrNI mulNI oL7 := by kernel_rfl
 
-theorem oddC8_eq : oddC8.inlineAll = seqC sqrNI mulNI oB8 := rfl
+theorem oddC8_eq : oddC8.inlineAll = seqCL sqrNI mulNI oL8 := by kernel_rfl
 
-theorem oddC9_eq : oddC9.inlineAll = seqC sqrNI mulNI oB9 := rfl
+theorem oddC9_eq : oddC9.inlineAll = seqCL sqrNI mulNI oL9 := by kernel_rfl
 
 /-- The odd tables' code: from the plane's states to the tables, whose values are the atoms'. -/
-theorem odd_ok (I : Nat → OddIn Spec.P384.p) {s₀ : State} (hc : Ctx parO s₀)
+theorem odd_ok (I : Nat → OddIn Spec.P384.p) {s₀ : State} (hc : Ctx parO s₀) (hk : KOk kFix s₀)
     (hH : HoldsS U 0 8 s₀ oK0 fun i => evF (oEnv I) (oS0.getD i [])) :
-    WP isa oddCode.inlineAll s₀ fun s => Vs parO s₀ s ∧ Ctx parO s ∧
+    WP isa oddCode.inlineAll s₀ fun s => VsL parO s₀ s ∧ Ctx parO s ∧ KOk kFix s ∧
       HoldsS U 0 8 s oK10 fun i => evF (oEnv I) (oS10.getD i []) := by
-  show WP isa (.seq oddC0.inlineAll (.seq oddC1.inlineAll (.seq oddC2.inlineAll (.seq oddC3.inlineAll (.seq oddC4.inlineAll (.seq oddC5.inlineAll (.seq oddC6.inlineAll (.seq oddC7.inlineAll (.seq oddC8.inlineAll (oddC9.inlineAll)))))))))) s₀ _
+  show WP isa (.seq (.block (LanesK.stAt 896)) (.seq oddC0.inlineAll (.seq oddC1.inlineAll (.seq oddC2.inlineAll (.seq oddC3.inlineAll (.seq oddC4.inlineAll (.seq oddC5.inlineAll (.seq oddC6.inlineAll (.seq oddC7.inlineAll (.seq oddC8.inlineAll (oddC9.inlineAll))))))))))) s₀ _
+  refine WP.seq_assoc ?_
   have c0 := hc
+  have k0 := hk
   have H0 := hH
   rw [oddC0_eq]
-  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run0 odd_num0 odd_sym0 odd_obl0 (odd_ok0 I) c0 H0) fun s1 ⟨v1, c1, H1⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run0 odd_num0 odd_sym0 odd_obl0 (odd_ok0 I) c0 k0 H0) fun s1 ⟨v1, c1, k1, H1⟩ => ?_)
   rw [oddC1_eq]
-  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run1 odd_num1 odd_sym1 odd_obl1 (odd_ok1 I) c1 H1) fun s2 ⟨v2, c2, H2⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run1 odd_num1 odd_sym1 odd_obl1 (odd_ok1 I) c1 k1 H1) fun s2 ⟨v2, c2, k2, H2⟩ => ?_)
   rw [oddC2_eq]
-  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run2 odd_num2 odd_sym2 odd_obl2 (odd_ok2 I) c2 H2) fun s3 ⟨v3, c3, H3⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run2 odd_num2 odd_sym2 odd_obl2 (odd_ok2 I) c2 k2 H2) fun s3 ⟨v3, c3, k3, H3⟩ => ?_)
   rw [oddC3_eq]
-  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run3 odd_num3 odd_sym3 odd_obl3 (odd_ok3 I) c3 H3) fun s4 ⟨v4, c4, H4⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run3 odd_num3 odd_sym3 odd_obl3 (odd_ok3 I) c3 k3 H3) fun s4 ⟨v4, c4, k4, H4⟩ => ?_)
   rw [oddC4_eq]
-  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run4 odd_num4 odd_sym4 odd_obl4 (odd_ok4 I) c4 H4) fun s5 ⟨v5, c5, H5⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run4 odd_num4 odd_sym4 odd_obl4 (odd_ok4 I) c4 k4 H4) fun s5 ⟨v5, c5, k5, H5⟩ => ?_)
   rw [oddC5_eq]
-  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run5 odd_num5 odd_sym5 odd_obl5 (odd_ok5 I) c5 H5) fun s6 ⟨v6, c6, H6⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run5 odd_num5 odd_sym5 odd_obl5 (odd_ok5 I) c5 k5 H5) fun s6 ⟨v6, c6, k6, H6⟩ => ?_)
   rw [oddC6_eq]
-  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run6 odd_num6 odd_sym6 odd_obl6 (odd_ok6 I) c6 H6) fun s7 ⟨v7, c7, H7⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run6 odd_num6 odd_sym6 odd_obl6 (odd_ok6 I) c6 k6 H6) fun s7 ⟨v7, c7, k7, H7⟩ => ?_)
   rw [oddC7_eq]
-  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run7 odd_num7 odd_sym7 odd_obl7 (odd_ok7 I) c7 H7) fun s8 ⟨v8, c8, H8⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run7 odd_num7 odd_sym7 odd_obl7 (odd_ok7 I) c7 k7 H7) fun s8 ⟨v8, c8, k8, H8⟩ => ?_)
   rw [oddC8_eq]
-  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run8 odd_num8 odd_sym8 odd_obl8 (odd_ok8 I) c8 H8) fun s9 ⟨v9, c9, H9⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_ok (oEnv I) odd_run8 odd_num8 odd_sym8 odd_obl8 (odd_ok8 I) c8 k8 H8) fun s9 ⟨v9, c9, k9, H9⟩ => ?_)
   rw [oddC9_eq]
-  exact WP.mono (chunk_ok (oEnv I) odd_run9 odd_num9 odd_sym9 odd_obl9 (odd_ok9 I) c9 H9) fun s ⟨v, c, H⟩ =>
-    ⟨Vs.trans v1 (Vs.trans v2 (Vs.trans v3 (Vs.trans v4 (Vs.trans v5 (Vs.trans v6 (Vs.trans v7 (Vs.trans v8 (Vs.trans v9 (v))))))))), c, H⟩
+  exact WP.mono (chunk_ok (oEnv I) odd_run9 odd_num9 odd_sym9 odd_obl9 (odd_ok9 I) c9 k9 H9) fun s ⟨v, c, k, H⟩ =>
+    ⟨VsL.trans v1 (VsL.trans v2 (VsL.trans v3 (VsL.trans v4 (VsL.trans v5 (VsL.trans v6 (VsL.trans v7 (VsL.trans v8 (VsL.trans v9 v)))))))), c, k, H⟩
 
 end VG.Proof.Fe48.X86_64.P384Odd
