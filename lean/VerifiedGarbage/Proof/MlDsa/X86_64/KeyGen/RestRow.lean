@@ -131,9 +131,8 @@ theorem kcChk_one {p : Params} {r : Reg} {o n : Nat} (hr : r = .r12 ∨ r = .r13
   have hs : 840 + 48 ≤ scrLen p := by simp only [scrLen, Spec.MlDsa.keyGenScratchWords]; omega_using []
   simp only [kcChk, topChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, List.all_cons, List.all_nil,
     Bool.and_true]
-  refine ⟨⟨fun k hk => keepB_one_diff (by decide) (by rcases hr with rfl | rfl <;> decide) hw
-    (by rw [inB_rbx]; exact decide_eq_true (by simp only [VG.Impl.MlKem.X86_64.oSV]; omega_using [hs, hk])) hi, hi⟩,
-    keepB_one_diff (by decide) (by rcases hr with rfl | rfl <;> decide) hw (by rw [inB_rbp]; rfl) hi⟩
+  exact ⟨fun k hk => keepB_one_diff (by decide) (by rcases hr with rfl | rfl <;> decide) hw
+    (by rw [inB_rbx]; exact decide_eq_true (by simp only [VG.Impl.MlKem.X86_64.oSV]; omega_using [hs, hk])) hi, hi⟩
 
 /-- A write to `scratch` outside the saved registers, the seeds, the polynomials so far and, once the hash has
 started, its state. -/
@@ -161,9 +160,8 @@ theorem KRChk.rbxS {p : Params} (hF : PFacts p) (he : c.e ≤ p.k * p.ℓ) {np n
   have kc : kcChk p [((.rbx, o), n)] = true := by
     simp only [kcChk, topChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, List.all_cons, List.all_nil,
       Bool.and_true]
-    exact ⟨⟨fun k hk' => bx (by rw [hs]; simp only [VG.Impl.MlKem.X86_64.oSV]; omega_using [hk'])
-      (by simp only [VG.Impl.MlKem.X86_64.oSV]; omega_using [h1, hk']), hi⟩,
-      keepB_one_diff (by decide) (by decide) (by decide) (by rw [inB_rbp]; rfl) hi⟩
+    exact ⟨fun k hk' => bx (by rw [hs]; simp only [VG.Impl.MlKem.X86_64.oSV]; omega_using [hk'])
+      (by simp only [VG.Impl.MlKem.X86_64.oSV]; omega_using [h1, hk']), hi⟩
   simp only [oSA8] at h4
   refine ⟨kc, fun e he' => bx ?_ ?_, fun i hi' => bx ?_ ?_, fun j hj => bx ?_ ?_, b12 ?_, b13 ?_, b13 ?_,
     fun r hr' => b13 ?_, fun i hi' => ⟨b12 ?_, b13 ?_⟩, fun k hk' => bx ?_ ?_, b12 ?_,

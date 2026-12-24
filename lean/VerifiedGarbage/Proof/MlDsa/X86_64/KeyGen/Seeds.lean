@@ -65,11 +65,19 @@ abbrev kOf (p : Params) (σ : State) : List Byte := (keyGenSeeds p (xiOf σ)).2.
 /-- What holds throughout, from the entry state `σ`. -/
 structure KC (p : Params) (σ s : State) : Prop where
   top : Top kgM σ s
-  xi : bytesAt s.mem (pa s (.rbp, 0)) 32 = xiOf σ
   mx : MX s = MX σ
 
 /-- A piece that writes `ws` keeps `KC`. -/
-def kcChk (p : Params) (ws : List (Ptr × Nat)) : Bool := topChk (kgB p) ws && keepB (kgB p) ws (.rbp, 0) 32
+def kcChk (p : Params) (ws : List (Ptr × Nat)) : Bool := topChk (kgB p) ws
+
+/-- Until the first hash: `KC`, and `seed` in `r14`. -/
+structure KC0 (p : Params) (σ s : State) : Prop where
+  top : Top kgM0 σ s
+  xi : bytesAt s.mem (pa s (.r14, 0)) 32 = xiOf σ
+  mx : MX s = MX σ
+
+/-- A piece that writes `ws` keeps `KC0`. -/
+def kc0Chk (p : Params) (ws : List (Ptr × Nat)) : Bool := topChk (kgB0 p) ws && keepB (kgB0 p) ws (.r14, 0) 32
 
 /-- A piece that writes `ws` keeps `K1`. -/
 def k1Chk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
@@ -86,21 +94,39 @@ theorem KC.lay {s : State} (h : KC p σ s) : Lay kgR (kgW p) s := kgLay hF hp h.
 theorem KC.site {s : State} (h : KC p σ s) : Site p s := ⟨h.lay hF hp, by rw [h.top.rsp]; exact hp.1⟩
 
 theorem KC.step {s s' : State} (h : KC p σ s) {ws : List (Ptr × Nat)} (hP : PPostB s s' ws) (hx : MX s' = MX s)
-    (hc : kcChk p ws = true) : KC p σ s' := by
-  simp only [kcChk, Bool.and_eq_true] at hc
+    (hc : kcChk p ws = true) : KC p σ s' :=
+  ⟨h.top.step (h.lay hF hp) hP kgM_bases hc, hx.trans h.mx⟩
+
+theorem KC0.lay {s : State} (h : KC0 p σ s) : Lay kgR0 (kgW p) s := kgLay0 hF hp h.top
+
+theorem KC0.step {s s' : State} (h : KC0 p σ s) {ws : List (Ptr × Nat)} (hP : PPostB s s' ws) (hx : MX s' = MX s)
+    (hc : kc0Chk p ws = true) : KC0 p σ s' := by
+  simp only [kc0Chk, Bool.and_eq_true] at hc
   have L := h.lay hF hp
-  exact ⟨h.top.step L hP kgM_bases hc.1, by rw [L.keepBytes hP hc.2]; exact h.xi, hx.trans h.mx⟩
+  exact ⟨h.top.step L hP kgM0_bases hc.1, by rw [L.keepBytes hP hc.2]; exact h.xi, hx.trans h.mx⟩
 
 end
+
+theorem KC0.kc {p : Params} {σ s : State} (h : KC0 p σ s) : KC p σ s := ⟨topKg h.top, h.mx⟩
+
+theorem kc0_lrel {p : Params} (hF : PFacts p) {σ₁ σ₂ x y : State} (p₁ : (kgK p).pre σ₁) (p₂ : (kgK p).pre σ₂)
+    (pub : (kgK p).pub σ₁ σ₂) (h₁ : KC0 p σ₁ x) (h₂ : KC0 p σ₂ y) : LRel kgR0 (kgW p) x y := by
+  obtain ⟨e1, e2, e3, e4, e5, _⟩ := pub
+  refine ⟨h₁.lay hF p₁, h₂.lay hF p₂, fun b hb => ?_, by rw [h₁.top.rsp, h₂.top.rsp, e5]⟩
+  simp only [kgR0, kgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
+  rcases hb with rfl | rfl | rfl | rfl
+  · rw [h₁.top.regs (.r14, .rdi) (by decide), h₂.top.regs (.r14, .rdi) (by decide), e1]
+  · rw [h₁.top.regs (.rbx, .rcx) (by decide), h₂.top.regs (.rbx, .rcx) (by decide), e4]
+  · rw [h₁.top.regs (.r12, .rsi) (by decide), h₂.top.regs (.r12, .rsi) (by decide), e2]
+  · rw [h₁.top.regs (.r13, .rdx) (by decide), h₂.top.regs (.r13, .rdx) (by decide), e3]
 
 theorem kc_two {p : Params} (hF : PFacts p) {σ₁ σ₂ x y : State} (p₁ : (kgK p).pre σ₁) (p₂ : (kgK p).pre σ₂)
     (pub : (kgK p).pub σ₁ σ₂) (h₁ : KC p σ₁ x) (h₂ : KC p σ₂ y) : Two p x y := by
   obtain ⟨e1, e2, e3, e4, e5, _⟩ := pub
   refine ⟨h₁.site hF p₁, h₂.site hF p₂, fun r hr => ?_, by rw [h₁.top.rsp, h₂.top.rsp, e5]⟩
   simp only [kgRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl
   · rw [h₁.top.regs (.rbx, .rcx) (by decide), h₂.top.regs (.rbx, .rcx) (by decide), e4]
-  · rw [h₁.top.regs (.rbp, .rdi) (by decide), h₂.top.regs (.rbp, .rdi) (by decide), e1]
   · rw [h₁.top.regs (.r12, .rsi) (by decide), h₂.top.regs (.r12, .rsi) (by decide), e2]
   · rw [h₁.top.regs (.r13, .rdx) (by decide), h₂.top.regs (.r13, .rdx) (by decide), e3]
 
@@ -169,7 +195,7 @@ tactic_template "layd" : tactic => `(tactic| (
 
 section
 open VG VG.X86_64 VG.Proof.MlKem.X86_64
-open VG.Impl.MlKem.X86_64 (Ptr sc)
+open VG.Impl.MlKem.X86_64 (Ptr sc seqR)
 open VG.Impl.MlDsa.X86_64.KeyGen
 open VG.Spec.MlDsa (Params)
 
@@ -181,7 +207,7 @@ theorem keepB_append {bs : List (Reg × Nat)} {ws₁ ws₂ : List (Ptr × Nat)} 
 theorem kcChk_append {p : Params} {ws₁ ws₂ : List (Ptr × Nat)} (h₁ : kcChk p ws₁ = true)
     (h₂ : kcChk p ws₂ = true) : kcChk p (ws₁ ++ ws₂) = true := by
   simp only [kcChk, topChk, List.all_append, Bool.and_eq_true, List.all_eq_true] at *
-  exact ⟨⟨fun k hk => keepB_append (h₁.1.1 k hk) (h₂.1.1 k hk), h₁.1.2, h₂.1.2⟩, keepB_append h₁.2 h₂.2⟩
+  exact ⟨fun k hk => keepB_append (h₁.1 k hk) (h₂.1 k hk), h₁.2, h₂.2⟩
 
 theorem k1Chk_append {p : Params} {ws₁ ws₂ : List (Ptr × Nat)} (h₁ : k1Chk p ws₁ = true)
     (h₂ : k1Chk p ws₂ = true) : k1Chk p (ws₁ ++ ws₂) = true := by
@@ -223,7 +249,7 @@ of `RejNTTPoly` and `ρ′ ‖ 0` to that of `RejBoundedPoly` (`seeds_piece`,
 namespace VG.Proof.MlDsa.X86_64.KeyGen
 
 open VG VG.X86_64 VG.Proof.MlKem.X86_64
-open VG.Impl.MlKem.X86_64 (Ptr sc setB copy topPro at_)
+open VG.Impl.MlKem.X86_64 (Ptr sc setB copy topPro at_ seqR)
 open VG.Impl.MlDsa.X86_64.KeyGen
 open VG.Spec.MlDsa (Params keyGenSeeds integerToBytes)
 open VG.Spec.Sha3 (bytesAt)
@@ -232,8 +258,8 @@ open VG.Spec.Sha3 (bytesAt)
 
 theorem Two.lrel {p : Params} {x y : State} (h : Two p x y) : LRel kgR (kgW p) x y :=
   ⟨h.sx.lay, h.sy.lay, fun b hb => h.regs _ (by
-    simp only [kgR, kgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
-    rcases hb with rfl | rfl | rfl | rfl <;> simp [kgRegs]), h.rsp⟩
+    simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
+    rcases hb with rfl | rfl | rfl <;> simp [kgRegs]), h.rsp⟩
 
 /-- A piece of code that keeps the layout, from two runs in it, leaves two runs in it. -/
 theorem Two.step {p : Params} {c : Prog isa} (htr : RelCT isa (Two p) c fun _ _ => True)
@@ -256,7 +282,7 @@ theorem setB_noLd (q : Ptr) (v : Nat) : noLd (.block (setB q v)) = true := by
   rcases loadImm_cases .rax (BitVec.ofNat 32 v) with h | ⟨_, h⟩ <;> rw [h] <;> rfl
 
 section
-variable {p : Params} {s : State} (L : Lay kgR (kgW p) s)
+variable {p : Params} {rbs : List (Reg × Nat)} {s : State} (L : Lay rbs (kgW p) s)
 include L
 
 theorem setB_okM {q : Ptr} {v : Nat} (hr : q.1 ≠ .rax) (hv : v < 256) (hc : inB (kgW p) q 1 = true) :
@@ -264,7 +290,7 @@ theorem setB_okM {q : Ptr} {v : Nat} (hr : q.1 ≠ .rax) (hv : v < 256) (hc : in
       MX s' = MX s :=
   WP.mx (noLd_spec (setB_noLd q v)) (setB_okL L hr hv hc)
 
-theorem copy_okM {dst src : Ptr} {n : Nat} (hsr : src.1 ≠ .rdi) (hc : copyChk (kgB p) (kgW p) dst src n = true) :
+theorem copy_okM {dst src : Ptr} {n : Nat} (hsr : src.1 ≠ .rdi) (hc : copyChk (rbs ++ kgW p) (kgW p) dst src n = true) :
     WP isa (copy dst src n) s fun s' => (PPost s s' [(dst, n)] ∧
       bytesAt s'.mem (pa s dst) n = bytesAt s.mem (pa s src) n) ∧ MX s' = MX s :=
   WP.mx (noLd_spec (by rfl)) (copy_okL L hsr hc)
@@ -330,16 +356,17 @@ theorem hashBy_noLd {fa fp fs : String} {ca cp cs : Prog isa} (ha : noLd ca = tr
   noLd_seq (by rfl) (noLd_seq (absAllBy_noLd ha rate ps 0) (noLd_seq (noLd_seq (by rfl) (noLd_call hp))
     (noLd_seq (by rfl) (noLd_call hs))))
 
-theorem hash_okM {p : Params} {P : Prims} (hK : KeccakOk P) {ps : List (Ptr × Nat)} {rate suffix : Nat} {out : Ptr}
-    {len : Nat} (hc : hashChk (kgB p) (kgW p) ps rate out len = true) (hsuf : suffix < 256) {s : State}
-    (L : Lay kgR (kgW p) s) :
+theorem hash_okM {p : Params} {P : Prims} (hK : KeccakOk P) {rbs : List (Reg × Nat)} {ps : List (Ptr × Nat)}
+    {rate suffix : Nat} {out : Ptr} {len : Nat} (hc : hashChk (rbs ++ kgW p) (kgW p) ps rate out len = true)
+    (hsuf : suffix < 256) {s : State} (L : Lay rbs (kgW p) s)
+    (hcs : ∀ b ∈ rbs ++ kgW p, b.1 ∈ bases := by exact kgB_bases p) :
     WP isa (hashC P direct ps rate suffix out len) s fun s' => (PPost s s' [(sc 0, 200), (sc 200, 640), (out, len)] ∧
       bytesAt s'.mem (pa s out) len =
         Spec.Sha3.squeezeFrom rate (Proof.MlKem.padded rate (BitVec.ofNat 8 suffix) (pieces s ps)) 0 len) ∧
       MX s' = MX s := by
   rw [hashC_by]
   exact WP.mx (noLd_spec (hashBy_noLd hK.noMx.1 hK.noMx.2.1 hK.noMx.2.2 ps rate suffix out len))
-    (hashBy_ok hK.absorb hK.pad hK.squeeze (kgB_bases p) hc hsuf L)
+    (hashBy_ok hK.absorb hK.pad hK.squeeze hcs hc hsuf L)
 
 theorem hash_trC {P : Prims} (hK : KeccakOk P) {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
     {ps : List (Ptr × Nat)} {rate suffix : Nat} {out : Ptr} {len : Nat}
@@ -353,10 +380,10 @@ end
 
 theorem pro_eq : pro = [.store (at_ .rcx 840) .rbx, .store (at_ .rcx 848) .rbp, .store (at_ .rcx 856) .r12,
     .store (at_ .rcx 864) .r13, .store (at_ .rcx 872) .r14, .store (at_ .rcx 880) .r15, .mov .rbx (.reg .rcx),
-    .mov .rbp (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx), .mov32 .r15 (.imm 1)] := rfl
+    .mov .r14 (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx), .mov32 .r15 (.imm 1)] := rfl
 
 theorem pro_ok {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ) :
-    WP isa (.block pro) σ fun s => KC p σ s ∧ s.gpr .r15 = 1 := by
+    WP isa (.block pro) σ fun s => KC0 p σ s ∧ s.gpr .r15 = 1 := by
   have hp' := hp
   obtain ⟨_, hrd, hwr, d1, d2, d3, d4, d5, d6, r1, r2, r3, r4, k1, k2, k3, k4, n1, n2, n3, n4⟩ := hp'
   have hS : ⟨σ.gpr .rcx, scrLen p⟩ ∈ σ.wr := by rw [hwr]; simp
@@ -369,12 +396,12 @@ theorem pro_ok {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ) :
   have w0 := w 840 (by omega_arith); have w1 := w 848 (by omega_arith); have w2 := w 856 (by omega_arith)
   have w3 := w 864 (by omega_arith); have w4 := w 872 (by omega_arith); have w5 := w 880 (by omega_arith)
   rw [pro_eq]
-  refine WP.mono (WP.mx (noLd_spec (by rfl)) (WP.keep [.rbx, .rbp, .r12, .r13, .r15] (Q := fun s =>
+  refine WP.mono (WP.mx (noLd_spec (by rfl)) (WP.keep [.rbx, .r14, .r12, .r13, .r15] (Q := fun s =>
     s.mem = (((((σ.mem.writeW (σ.gpr .rcx + BitVec.ofNat 64 840) (σ.gpr .rbx)).writeW
       (σ.gpr .rcx + BitVec.ofNat 64 848) (σ.gpr .rbp)).writeW (σ.gpr .rcx + BitVec.ofNat 64 856) (σ.gpr .r12)).writeW
       (σ.gpr .rcx + BitVec.ofNat 64 864) (σ.gpr .r13)).writeW (σ.gpr .rcx + BitVec.ofNat 64 872) (σ.gpr .r14)).writeW
       (σ.gpr .rcx + BitVec.ofNat 64 880) (σ.gpr .r15) ∧
-    s.gpr .rbx = σ.gpr .rcx ∧ s.gpr .rbp = σ.gpr .rdi ∧ s.gpr .r12 = σ.gpr .rsi ∧ s.gpr .r13 = σ.gpr .rdx ∧
+    s.gpr .rbx = σ.gpr .rcx ∧ s.gpr .r14 = σ.gpr .rdi ∧ s.gpr .r12 = σ.gpr .rsi ∧ s.gpr .r13 = σ.gpr .rdx ∧
     s.gpr .r15 = 1)
     (by xrun [w0, w1, w2, w3, w4, w5]) (by decide))) fun s ⟨⟨⟨hm, hbx, hbp, h12, h13, h15⟩, k⟩, hx⟩ => ⟨?_, h15⟩
   have hf : Frame [⟨σ.gpr .rcx, scrLen p⟩] σ.mem s.mem := by
@@ -392,7 +419,7 @@ theorem pro_ok {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ) :
     exact Proof.MlKem.bytesAt_frame hf (by simpa using d3) (by decide)
 
 theorem pro_piece {p : Params} (hF : PFacts p) :
-    Piece p (fun σ s => s = σ) (fun σ s => KC p σ s ∧ s.gpr .r15 = 1) (.block pro) :=
+    Piece p (fun σ s => s = σ) (fun σ s => KC0 p σ s ∧ s.gpr .r15 = 1) (.block pro) :=
   ⟨fun σ s hp hs => by subst hs; exact pro_ok hF hp,
     taintRel [.rcx, .rdi, .rsi, .rdx] (fun x y ⟨σ₁, σ₂, _, _, pub, h₁, h₂⟩ => by
       subst h₁ h₂
@@ -436,9 +463,10 @@ theorem rho'_eq (p : Params) (σ : State) : rho'Of p σ = ((hxOf p σ).drop 32).
 theorem kOf_eq (p : Params) (σ : State) : kOf p σ = ((hxOf p σ).drop 96).take 32 := rfl
 
 /-- Two bytes, at `scratch + o` and `scratch + o + 1`. -/
-theorem setTwo_ok {p : Params} {s : State} (L : Lay kgR (kgW p) s) {o a b : Nat} (ha : a < 256) (hb : b < 256)
+theorem setTwo_ok {p : Params} {rbs : List (Reg × Nat)} {s : State} (L : Lay rbs (kgW p) s) {o a b : Nat} (ha : a < 256) (hb : b < 256)
     (h1 : inB (kgW p) (sc o) 1 = true) (h2 : inB (kgW p) (sc (o + 1)) 1 = true)
-    (hk : keepB (kgB p) [(sc (o + 1), 1)] (sc o) 1 = true) :
+    (hk : keepB (rbs ++ kgW p) [(sc (o + 1), 1)] (sc o) 1 = true)
+    (hcs : ∀ b ∈ rbs ++ kgW p, b.1 ∈ bases := by exact kgB_bases p) :
     WP isa (.block (setB (sc o) a ++ setB (sc (o + 1)) b)) s fun s' =>
       PPost s s' [(sc o, 1), (sc (o + 1), 1)] ∧ MX s' = MX s ∧
       bytesAt s'.mem (pa s (sc o)) 2 = [BitVec.ofNat 8 a, BitVec.ofNat 8 b] := by
@@ -446,9 +474,9 @@ theorem setTwo_ok {p : Params} {s : State} (L : Lay kgR (kgW p) s) {o a b : Nat}
   have hc : ∀ w ∈ [(sc (o + 1), 1)], w.1.1 ∈ calleeSaved := fun w hw => by
     rw [List.mem_singleton] at hw; subst hw; exact rbx_cs
   refine WP.block_append (WP.mono (setB_okM L (q := sc o) (v := a) hr ha h1)
-    fun s₁ ⟨⟨hP₁, hb₁⟩, hx₁⟩ => WP.mono (setB_okM (L.post hP₁.b (kgB_bases p)) (q := sc (o + 1)) (v := b)
+    fun s₁ ⟨⟨hP₁, hb₁⟩, hx₁⟩ => WP.mono (setB_okM (L.post hP₁.b hcs) (q := sc (o + 1)) (v := b)
       hr hb h2) fun s₂ ⟨⟨hP₂, hb₂⟩, hx₂⟩ => ⟨PPost.app hP₁ hP₂ hc, hx₂.trans hx₁, ?_⟩)
-  have L₁ := L.post hP₁.b (kgB_bases p)
+  have L₁ := L.post hP₁.b hcs
   have e1 : pa s₁ (sc o) = pa s (sc o) := hP₁.pa rbx_cs
   have k1 := L₁.keepBytes hP₂.b hk
   rw [hP₂.pa rbx_cs, e1] at k1
@@ -456,11 +484,12 @@ theorem setTwo_ok {p : Params} {s : State} (L : Lay kgR (kgW p) s) {o a b : Nat}
   rw [show 2 = 1 + 1 from rfl, Proof.MlKem.bytesAt_add, k1, hb₁, e, hb₂]
   rfl
 
-theorem setKL_ok {p : Params} {s : State} (L : Lay kgR (kgW p) s) {a b : Nat} (ha : a < 256) (hb : b < 256) :
+theorem setKL_ok {p : Params} (hF : PFacts p) {s : State} (L : Lay kgR0 (kgW p) s) {a b : Nat} (ha : a < 256)
+    (hb : b < 256) :
     WP isa (.block (setB (sc oKL) a ++ setB (sc (oKL + 1)) b)) s fun s' =>
       PPost s s' [(sc oKL, 1), (sc (oKL + 1), 1)] ∧ MX s' = MX s ∧
       bytesAt s'.mem (pa s (sc oKL)) 2 = [BitVec.ofNat 8 a, BitVec.ofNat 8 b] :=
-  setTwo_ok L ha hb (by lay) (by lay) (by lay)
+  setTwo_ok L ha hb (by layd) (by layd) (by layd) (kgB0_bases p)
 
 /-- `ρ` to seed `j` of `oSA8`. -/
 theorem copyR_ok {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ) {j : Nat} (hj : j < 8) {s : State}
@@ -476,23 +505,58 @@ theorem copyR_ok {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ)
   · rw [L.keepBytes hP.b (by layd)]; exact h.sa k hk'
   · rw [hP.pa rbx_cs, hb, ← Proof.MlKem.bytesAt_take s.mem (pa s (sc oHX)) (show 32 ≤ 128 by decide), h.hx, ← rho_eq]
 
-theorem seeds_ok {P : Prims} (hK : KeccakOk P) {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ) {s : State}
-    (h : KC p σ s) (h15 : s.gpr .r15 = 1) : WP isa (seeds P p) s fun s' => K1 p σ s' ∧ s'.gpr .r15 = 1 := by
+/-- After `k ‖ ℓ` is written. -/
+structure SA (p : Params) (σ s : State) : Prop where
+  kc : KC0 p σ s
+  r15 : s.gpr .r15 = 1
+  kl : bytesAt s.mem (pa s (sc oKL)) 2 = [BitVec.ofNat 8 p.k, BitVec.ofNat 8 p.ℓ]
+
+/-- After `H(ξ ‖ k ‖ ℓ, 128)`: `seed` is no longer needed. -/
+structure SH (p : Params) (σ s : State) : Prop where
+  kc : KC p σ s
+  r15 : s.gpr .r15 = 1
+  hx : bytesAt s.mem (pa s (sc oHX)) 128 = hxOf p σ
+
+theorem setKL_taint : ∀ v < 16, ∀ w < 16, (taint.check (X86_64.Taint.ofRegs [.rbx])
+    (.block (setB (sc oKL) v ++ setB (sc (oKL + 1)) w)) (.block [])).isSome = true := by decide +kernel
+
+theorem lrel0_rbx {p : Params} {x y : State} (h : LRel kgR0 (kgW p) x y) : ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r :=
+  fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact h.2.2.1 (.rbx, scrLen p) (by simp)
+
+theorem kl_ok {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ) {s : State} (h : KC0 p σ s)
+    (h15 : s.gpr .r15 = 1) : WP isa (.block (setB (sc oKL) p.k ++ setB (sc (oKL + 1)) p.ℓ)) s (SA p σ) := by
   have hk := hF.k; have hl := hF.l
-  have L := h.lay hF hp
-  unfold seeds
-  refine WP.seq (WP.mono (setKL_ok L (a := p.k) (b := p.ℓ) (by omega_arith) (by omega_arith)) fun s₁ ⟨hP₁, hx₁, hb₁⟩ => ?_)
-  have h₁ := h.step hF hp hP₁.b hx₁ (by layd)
-  have L₁ := h₁.lay hF hp
-  have e₁ : ∀ o, pa s₁ (sc o) = pa s (sc o) := fun o => hP₁.pa rbx_cs
-  refine WP.seq (WP.mono (hash_okM hK (ps := [((.rbp, 0), 32), (sc oKL, 2)]) (rate := 136) (suffix := 31)
-    (out := sc oHX) (len := 128) (by layd) (by decide) L₁) fun s₂ ⟨⟨hP₂, ho₂⟩, hx₂⟩ => ?_)
-  have h₂ := h₁.step hF hp hP₂.b hx₂ (by layd)
+  refine WP.mono (setKL_ok hF (h.lay hF hp) (a := p.k) (b := p.ℓ) (by omega_arith) (by omega_arith))
+    fun s' ⟨hP, hx, hb⟩ => ⟨h.step hF hp hP.b hx ?_, by rw [hP.cs .r15 (by decide), h15], by rw [hP.pa rbx_cs]; exact hb⟩
+  layd
+
+theorem kl_tr {p : Params} (hF : PFacts p) :
+    RelCT isa (LRel kgR0 (kgW p)) (.block (setB (sc oKL) p.k ++ setB (sc (oKL + 1)) p.ℓ)) fun _ _ => True := by
+  have hk := hF.k; have hl := hF.l
+  exact taintRel [.rbx] (fun x y h => lrel0_rbx h) (setKL_taint p.k (by omega_arith) p.ℓ (by omega_arith))
+
+theorem kl_piece {p : Params} (hF : PFacts p) :
+    Piece p (fun σ s => KC0 p σ s ∧ s.gpr .r15 = 1) (SA p) (.block (setB (sc oKL) p.k ++ setB (sc (oKL + 1)) p.ℓ)) :=
+  ⟨fun _ _ hp h => kl_ok hF hp h.1 h.2, rel_of (kl_tr hF) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc0_lrel hF p₁ p₂ pub h₁.1 h₂.1⟩
+
+theorem hash_piece {P : Prims} (hK : KeccakOk P) {p : Params} (hF : PFacts p) :
+    Piece p (SA p) (SH p) (hashC P direct [((.r14, 0), 32), (sc oKL, 2)] 136 0x1f (sc oHX) 128) := by
+  refine ⟨fun σ s hp h => WP.mono (hash_okM hK (ps := [((.r14, 0), 32), (sc oKL, 2)]) (rate := 136) (suffix := 31)
+    (out := sc oHX) (len := 128) (by layd) (by decide) (h.kc.lay hF hp) (kgB0_bases p)) fun s' ⟨⟨hP, ho⟩, hx⟩ => ?_,
+    rel_of (hash_trC hK (kgB0_bases p) (ps := [((.r14, 0), 32), (sc oKL, 2)]) (rate := 136) (suffix := 31)
+      (out := sc oHX) (len := 128) (by layd) (by decide)) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc0_lrel hF p₁ p₂ pub h₁.kc h₂.kc⟩
+  have hpc : pieces s [((.r14, 0), 32), (sc oKL, 2)] = xiOf σ ++ ([BitVec.ofNat 8 p.k] ++ [BitVec.ofNat 8 p.ℓ]) := by
+    simp only [pieces, List.flatMap_cons, List.flatMap_nil, List.append_nil, h.kc.xi, h.kl]; rfl
+  rw [hpc, ← hx_eq, ← hP.pa rbx_cs] at ho
+  exact ⟨(h.kc.step hF hp hP.b hx (by layd)).kc, by rw [hP.cs .r15 (by decide), h.r15], ho⟩
+
+theorem rest_ok {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ) {s₂ : State} (h : SH p σ s₂) :
+    WP isa (.seq (copy (sc oSB) (sc (oHX + 32)) 64) (.seq (.block (setB (sc (oSB + 65)) 0))
+      (seqR (fun j => copy (sc (oSA8 + 34 * j)) (sc oHX) 32) 0 8))) s₂ fun s' => K1 p σ s' ∧ s'.gpr .r15 = 1 := by
+  have hk := hF.k; have hl := hF.l
+  have h₂ := h.kc
+  have ho₂ := h.hx
   have L₂ := h₂.lay hF hp
-  have e₂ : ∀ o, pa s₂ (sc o) = pa s₁ (sc o) := fun o => hP₂.pa rbx_cs
-  have hpc : pieces s₁ [((.rbp, 0), 32), (sc oKL, 2)] = xiOf σ ++ ([BitVec.ofNat 8 p.k] ++ [BitVec.ofNat 8 p.ℓ]) := by
-    simp only [pieces, List.flatMap_cons, List.flatMap_nil, List.append_nil, h₁.xi, e₁, hb₁]; rfl
-  rw [hpc, ← hx_eq, ← e₂] at ho₂
   refine WP.seq (WP.mono (copy_okM L₂ (dst := sc oSB) (src := sc (oHX + 32)) (n := 64) (by decide) (by layd))
     fun s₄ ⟨⟨hP₄, hb₄⟩, hx₄⟩ => ?_)
   have h₄ := h₂.step hF hp hP₄.b hx₄ (by layd)
@@ -508,32 +572,23 @@ theorem seeds_ok {P : Prims} (hK : KeccakOk P) {p : Params} (hF : PFacts p) {σ 
     by rw [L₄.keepBytes hP₅.b (by layd)]; exact hb₄, by rw [hP₅.pa rbx_cs]; exact hb₅,
     fun _ h => absurd h (Nat.not_lt_zero _)⟩
   have f₅ : s₅.gpr .r15 = 1 := by
-    rw [hP₅.cs .r15 (by decide), hP₄.cs .r15 (by decide), hP₂.cs .r15 (by decide),
-      hP₁.cs .r15 (by decide), h15]
+    rw [hP₅.cs .r15 (by decide), hP₄.cs .r15 (by decide), h.r15]
   exact seqR_ok (I := fun j s => K1R p j σ s ∧ s.gpr .r15 = 1) 8 0
     (fun j _ hj s h => WP.mono (copyR_ok hF hp (by omega_arith) h.1) fun s' h' => ⟨h'.1, h'.2.trans h.2⟩) s₅ ⟨h₅, f₅⟩
 
-theorem setKL_taint : ∀ v < 16, ∀ w < 16, (taint.check (X86_64.Taint.ofRegs [.rbx])
-    (.block (setB (sc oKL) v ++ setB (sc (oKL + 1)) w)) (.block [])).isSome = true := by decide +kernel
-
-theorem seeds_tr {P : Prims} (hK : KeccakOk P) {p : Params} (hF : PFacts p) :
-    RelCT isa (Two p) (seeds P p) fun _ _ => True := by
+theorem rest_tr {p : Params} (hF : PFacts p) :
+    RelCT isa (Two p) (.seq (copy (sc oSB) (sc (oHX + 32)) 64) (.seq (.block (setB (sc (oSB + 65)) 0))
+      (seqR (fun j => copy (sc (oSA8 + 34 * j)) (sc oHX) 32) 0 8))) fun _ _ => True := by
   have hk := hF.k; have hl := hF.l
-  unfold seeds
-  refine RelCT.seq (Two.step (taintRel [.rbx] (fun x y h => two_rbx h) (setKL_taint p.k (by omega_arith) p.ℓ (by omega_arith)))
-    fun x S => WP.mono (setKL_ok S.lay (a := p.k) (b := p.ℓ) (by omega_arith) (by omega_arith)) fun _ h => ⟨_, h.1.b⟩) ?_
-  refine RelCT.seq (Two.step (RelCT.mono (hash_trC hK (kgB_bases p) (ps := [((.rbp, 0), 32), (sc oKL, 2)]) (rate := 136)
-      (suffix := 31) (out := sc oHX) (len := 128) (by layd) (by decide)) (fun _ _ h => h.lrel) fun _ _ h => h)
-    fun x S => WP.mono (hash_okM hK (ps := [((.rbp, 0), 32), (sc oKL, 2)]) (rate := 136) (suffix := 31)
-      (out := sc oHX) (len := 128) (by layd) (by decide) S.lay) fun _ h => ⟨_, h.1.1.b⟩) ?_
   refine RelCT.seq (Two.step (taintRel [.rbx] (fun x y h => two_rbx h) (by taint_decide))
     fun x S => WP.mono (copy_okM S.lay (dst := sc oSB) (src := sc (oHX + 32)) (n := 64) (by decide) (by layd))
       fun _ h => ⟨_, h.1.1.b⟩) ?_
   exact taintRel [.rbx] (fun x y h => two_rbx h) (by taint_decide)
 
 theorem seeds_piece {P : Prims} (hK : KeccakOk P) {p : Params} (hF : PFacts p) :
-    Piece p (fun σ s => KC p σ s ∧ s.gpr .r15 = 1) (fun σ s => K1 p σ s ∧ s.gpr .r15 = 1) (seeds P p) :=
-  ⟨fun _ _ hp h => seeds_ok hK hF hp h.1 h.2,
-    rel_of (seeds_tr hK hF) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.1 h₂.1⟩
+    Piece p (fun σ s => KC0 p σ s ∧ s.gpr .r15 = 1) (fun σ s => K1 p σ s ∧ s.gpr .r15 = 1) (seeds P p) := by
+  unfold seeds
+  exact (kl_piece hF).seq ((hash_piece hK hF).seq ⟨fun _ _ hp h => rest_ok hF hp h,
+    rel_of (rest_tr hF) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.kc h₂.kc⟩)
 
 end VG.Proof.MlDsa.X86_64.KeyGen

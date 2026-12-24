@@ -73,6 +73,12 @@ theorem fa5 {α : Type} {p : α → Prop} {a b c d e : α} (ha : p a) (hb : p b)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
 
+theorem pw3 {α : Type} {R : α → α → Prop} {a b c : α} (hab : R a b) (hac : R a c) (hbc : R b c) :
+    [a, b, c].Pairwise R := by
+  simp only [List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+    List.Pairwise.nil, false_implies, implies_true, and_true]
+  exact ⟨⟨hab, hac⟩, hbc⟩
+
 theorem pw4 {α : Type} {R : α → α → Prop} {a b c d : α} (hab : R a b) (hac : R a c) (had : R a d) (hbc : R b c)
     (hbd : R b d) (hcd : R c d) : [a, b, c, d].Pairwise R := by
   simp only [List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,

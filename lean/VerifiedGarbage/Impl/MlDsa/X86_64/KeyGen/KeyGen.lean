@@ -15,9 +15,10 @@ public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
 `p`, with `ξ` at `seed`, as calls of the primitives `P` and of the SHA-3
 sponge functions. Like ML-KEM's top-level functions
 (`Impl/MlKem/X86_64/Frag.lean`, whose pieces it uses), it keeps `scratch` in
-`rbx`, `seed` in `rbp`, `pk` in `r12` and `sk` in `r13`, and the AND of the
+`rbx`, `pk` in `r12` and `sk` in `r13`, `seed` in `r14` until the first hash
+reads it (the samplers' calls use `r14` afterwards), and the AND of the
 results of the samplers in `r15`, and saves its caller's values of them
-(and of `r14`) in `scratch`.
+(and of `rbp`) in `scratch`.
 
 The layout of `scratch` (in bytes): the Keccak state at 0 and the sponge
 functions' working space at 200, the saved registers at 840 (as ML-KEM's);
@@ -202,13 +203,13 @@ def maskPub (a : Ptr) (N : Nat) : Prog isa :=
 
 /-! ## The pieces -/
 
-def pro : List Instr := topPro .rcx [(.rbp, .rdi), (.r12, .rsi), (.r13, .rdx)]
+def pro : List Instr := topPro .rcx [(.r14, .rdi), (.r12, .rsi), (.r13, .rdx)]
 
 /-- `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, `ρ′ ‖ 0` to the seed of `RejBoundedPoly`, and
 `ρ` to the eight of `vg_mldsa_rej_ntt_poly8`. -/
 def seeds (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
   .seq (.block (setB (sc oKL) p.k ++ setB (sc (oKL + 1)) p.ℓ))
-    (.seq (hashC P cl [((.rbp, 0), 32), (sc oKL, 2)] 136 0x1f (sc oHX) 128)
+    (.seq (hashC P cl [((.r14, 0), 32), (sc oKL, 2)] 136 0x1f (sc oHX) 128)
       (.seq (copy (sc oSB) (sc (oHX + 32)) 64) (.seq (.block (setB (sc (oSB + 65)) 0))
         (seqR (fun j => copy (sc (oSA8 + 34 * j)) (sc oHX) 32) 0 8))))
 
