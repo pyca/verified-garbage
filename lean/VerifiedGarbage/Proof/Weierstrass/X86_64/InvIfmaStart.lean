@@ -9,6 +9,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 
 /-!
 # The IFMA inversion on x86-64: the start
@@ -644,5 +646,73 @@ theorem stage_ok (P : InvCfg) {sd md : Nat} {s : State} {base : Addr} {size : Na
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨hr.1, hr.2.1, hr.2.2.2⟩)]
   · rw [rd6, rd5, e4]; exact (show s₃.rd = s.rd by rw [rd3, rd2, rd1])
   · rw [wr6, wr5, e4]; exact (show s₃.wr = s.wr by rw [wr3, wr2, wr1])
+
+theorem limbs_val {V : Nat} : V8 (fun j => ((limbN V j : Nat) : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7 = V := by
+  have e : ∀ j, ((V / 2 ^ (52 * j) : Nat) : Int) =
+      ((V / 2 ^ (52 * j) % 2 ^ 52 : Nat) : Int) + 2 ^ 52 * ((V / 2 ^ (52 * (j + 1)) : Nat) : Int) := fun j => by
+    rw [show 52 * (j + 1) = 52 * j + 52 by omega, Nat.pow_add, ← Nat.div_div_eq_div_mul]
+    exact_mod_cast (Nat.mod_add_div _ _).symm
+  have e0 := e 0
+  have e1 := e 1
+  have e2 := e 2
+  have e3 := e 3
+  have e4 := e 4
+  have e5 := e 5
+  have e6 := e 6
+  simp only [Nat.reduceAdd, Nat.mul_zero, Nat.pow_zero, Nat.div_one] at e0 e1 e2 e3 e4 e5 e6
+  simp only [V8, limbN, Nat.reduceEqDiff, ↓reduceIte, Nat.mul_zero, Nat.pow_zero, Nat.div_one]
+  rw [show (364 : Nat) = 52 * 7 from rfl, Nat.cast_add]
+  generalize (2 : Int) ^ 52 = B at e0 e1 e2 e3 e4 e5 e6 ⊢
+  linear_combination -(e0 + B * e1 + B ^ 2 * e2 + B ^ 3 * e3 + B ^ 4 * e4 + B ^ 5 * e5 + B ^ 6 * e6)
+
+theorem zero_val : V8 (fun j => (((if j = 7 then 2 ^ 51 else 0 : Nat) : Nat) : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7 = 0 := by
+  simp only [V8, Nat.reduceEqDiff, ↓reduceIte, Nat.cast_zero, Nat.cast_pow, Nat.cast_ofNat]
+  generalize (2 : Int) ^ 52 = B
+  ring
+
+theorem xrep_of {t : State} {Vm Vx Vc : Nat} (hm : Vm < 2 ^ 384) (hx : Vx < 2 ^ 384) (hc : Vc < 2 ^ 384)
+    (h : ∀ j < 8, ∀ k < 4, qword256 (t.vy (X j)) k = BitVec.ofNat 64 (laneV Vm Vx Vc j k)) :
+    XRep t (w4 Vm Vx 0 Vc) := by
+  have lt : ∀ j < 8, ∀ k < 4, laneV Vm Vx Vc j k < 2 ^ 52 := fun j _ k hk => by
+    rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl
+    · exact limbN_lt hm j
+    · exact limbN_lt hx j
+    · simp only [laneV]; split <;> omega
+    · exact limbN_lt hc j
+  have tn : ∀ j < 8, ∀ k < 4, (qword256 (t.vy (X j)) k).toNat = laneV Vm Vx Vc j k := fun j hj k hk => by
+    rw [h j hj k hk, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := lt j hj k hk; omega)]
+  refine ⟨fun j hj k hk => by rw [tn j hj k hk]; exact lt j hj k hk, fun k hk => ?_⟩
+  rw [V8_congr (g := fun j => ((laneV Vm Vx Vc j k : Nat) : Int)) fun j hj => by rw [tn j hj k hk]]
+  rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl
+  · exact limbs_val
+  · exact limbs_val
+  · exact zero_val
+  · exact limbs_val
+
+theorem init4_ok (s : State) :
+    WP isa (.block [.movImm64 .r9 (2 ^ 51), .mov .r12 (.reg .r9), .alu32 .xor .r10 (.reg .r10),
+      .alu32 .xor .r11 (.reg .r11)]) s fun t => t.gpr .r9 = (2 ^ 51 : BitVec 64) ∧ t.gpr .r10 = 0 ∧
+      t.gpr .r11 = 0 ∧ t.gpr .r12 = (2 ^ 51 : BitVec 64) ∧ Keeps [.r9, .r10, .r11, .r12] s t := by
+  irun [execAlu32_xor_self]
+  refine ⟨fun r hr => ?_, rfl, rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  obtain ⟨h9, h10, h11, h12⟩ := hr
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, h9, h10, h11, h12, ite_false]
+
+theorem tail3_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d : Nat} (hd : d + 8 ≤ size) :
+    WP isa (.block [.mov32 .rbx (.imm 1), .mov32 .rax (.imm 17), .store (sc d) .rax]) s fun t =>
+      t.gpr .rbx = 1 ∧ t.mem = s.mem.writeW (off base d) (BitVec.ofNat 64 17) ∧ Keeps [.rax, .rbx] s { t with mem := s.mem } := by
+  rw [show [Instr.mov32 .rbx (.imm 1), .mov32 .rax (.imm 17), .store (sc d) .rax] =
+    [.mov32 .rbx (.imm 1), .mov32 .rax (.imm 17)] ++ [.store (sc d) .rax] from rfl, WP.block_append_iff]
+  have h2 : WP isa (.block [Instr.mov32 .rbx (.imm 1), .mov32 .rax (.imm 17)]) s fun t =>
+      t.gpr .rbx = 1 ∧ t.gpr .rax = BitVec.ofNat 64 17 ∧ Keeps [.rax, .rbx] s t := by
+    irun
+    refine ⟨rfl, rfl, fun r hr => ?_, rfl, rfl, rfl⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_setReg, hr.1, hr.2, ite_false]
+  refine WP.mono h2 fun s₁ ⟨b1, a1, k1⟩ => ?_
+  refine WP.mono (storeReg_ok (hs.of_keeps k1 (by decide)) .rax hd) fun t ⟨m2, g2, _, kr2⟩ =>
+    ⟨by rw [g2, b1], by rw [m2, a1, k1.2.1], fun r hr => by rw [g2]; exact k1.1 r hr, rfl, by rw [kr2.rd, k1.2.2.1],
+      by rw [kr2.wr, k1.2.2.2]⟩
 
 end VG.Proof.Weierstrass.X86_64.IV
