@@ -11,21 +11,139 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_bounded_streams4_avx2() {
     core::arch::naked_asm!(
-        r#".base64 "SYnSSYHCACAAAEmJ00iLB8Th+W7AxOJ9WcDEwX5/AkiLRwjE4fluwMTifVnAxMF+f0IgSItHEMTh+W7AxOJ9WcDEwX5/QkBIi0cYxOH5bsDE4n1ZwMTBfn9CYEiLRyDE4fluwMTifVnAxMF+f4KAAAAASItHKMTh+W7AxOJ9WcDEwX5/gqAAAABIi0cwxOH5bsDE4n1ZwMTBfn+CwAAAAEiLRzjE4fluwMTifVnAxMF+f4LgAAAAifAFAAAfAEmJggABAACJ8AUBAB8ASYmCCAEAAInwBQIAHwBJiYIQAQAAifAFAwAfAEmJghgBAADF/e/AxMF+f4IgAQAAxMF+f4JAAQAAxMF+f4JgAQAAxMF+f4KAAQAAxMF+f4KgAQAAxMF+f4LAAQAAxMF+f4LgAQAAxMF+f4IgAgAAxMF+f4JAAgAAxMF+f4JgAgAAxMF+f4KAAgAAxMF+f4KgAgAAxMF+f4LAAgAAxMF+f4LgAgAAxMF+f4IAAwAASLgAAAAAAAAAgMTh+W7AxOJ9WcDEwX5/ggACAABNidhJgcBIAwAAQbkCAAAA"
+        r#"mov r10, rdi
+mov r9d, esi
+mov r11, rdx
+mov rdi, rcx
 20:
-.base64 "TInXTInWSIHGIAMAAA=="
+mov rax, QWORD PTR [r10]
+vmovq xmm0, rax
+vpbroadcastq ymm0, xmm0
+vmovdqu YMMWORD PTR [rdi], ymm0
+mov rax, QWORD PTR [r10+8]
+vmovq xmm0, rax
+vpbroadcastq ymm0, xmm0
+vmovdqu YMMWORD PTR [rdi+32], ymm0
+mov rax, QWORD PTR [r10+16]
+vmovq xmm0, rax
+vpbroadcastq ymm0, xmm0
+vmovdqu YMMWORD PTR [rdi+64], ymm0
+mov rax, QWORD PTR [r10+24]
+vmovq xmm0, rax
+vpbroadcastq ymm0, xmm0
+vmovdqu YMMWORD PTR [rdi+96], ymm0
+mov rax, QWORD PTR [r10+32]
+vmovq xmm0, rax
+vpbroadcastq ymm0, xmm0
+vmovdqu YMMWORD PTR [rdi+128], ymm0
+mov rax, QWORD PTR [r10+40]
+vmovq xmm0, rax
+vpbroadcastq ymm0, xmm0
+vmovdqu YMMWORD PTR [rdi+160], ymm0
+mov rax, QWORD PTR [r10+48]
+vmovq xmm0, rax
+vpbroadcastq ymm0, xmm0
+vmovdqu YMMWORD PTR [rdi+192], ymm0
+mov rax, QWORD PTR [r10+56]
+vmovq xmm0, rax
+vpbroadcastq ymm0, xmm0
+vmovdqu YMMWORD PTR [rdi+224], ymm0
+mov eax, r9d
+add eax, 2031616
+mov QWORD PTR [rdi+256], rax
+mov eax, r9d
+add eax, 2031617
+mov QWORD PTR [rdi+264], rax
+mov eax, r9d
+add eax, 2031618
+mov QWORD PTR [rdi+272], rax
+mov eax, r9d
+add eax, 2031619
+mov QWORD PTR [rdi+280], rax
+vpxor ymm0, ymm0, ymm0
+vmovdqu YMMWORD PTR [rdi+288], ymm0
+vmovdqu YMMWORD PTR [rdi+320], ymm0
+vmovdqu YMMWORD PTR [rdi+352], ymm0
+vmovdqu YMMWORD PTR [rdi+384], ymm0
+vmovdqu YMMWORD PTR [rdi+416], ymm0
+vmovdqu YMMWORD PTR [rdi+448], ymm0
+vmovdqu YMMWORD PTR [rdi+480], ymm0
+vmovdqu YMMWORD PTR [rdi+544], ymm0
+vmovdqu YMMWORD PTR [rdi+576], ymm0
+vmovdqu YMMWORD PTR [rdi+608], ymm0
+vmovdqu YMMWORD PTR [rdi+640], ymm0
+vmovdqu YMMWORD PTR [rdi+672], ymm0
+vmovdqu YMMWORD PTR [rdi+704], ymm0
+vmovdqu YMMWORD PTR [rdi+736], ymm0
+vmovdqu YMMWORD PTR [rdi+768], ymm0
+movabs rax, -9223372036854775808
+vmovq xmm0, rax
+vpbroadcastq ymm0, xmm0
+vmovdqu YMMWORD PTR [rdi+512], ymm0
+mov rsi, rdi
+add rsi, 800
 call {vg_keccak_f1600x4_avx2}
-.base64 "TInXTInGuREAAAA="
+mov rsi, rdi
+mov rcx, r11
+add rcx, 840
+mov edx, 17
 21:
-.base64 "SIsHSIkGSItHCEiJhgAIAABIi0cQSImGABAAAEiLRxhIiYYAGAAASIPHIEiDxghIg+kB"
+mov rax, QWORD PTR [rsi]
+mov QWORD PTR [rcx], rax
+mov rax, QWORD PTR [rsi+8]
+mov QWORD PTR [rcx+2048], rax
+mov rax, QWORD PTR [rsi+16]
+mov QWORD PTR [rcx+4096], rax
+mov rax, QWORD PTR [rsi+24]
+mov QWORD PTR [rcx+6144], rax
+add rsi, 32
+add rcx, 8
+sub rdx, 1
 jne 21b
-.base64 "SYHAiAAAAEmD6QE="
-jne 20b
-.base64 "TInXTIneuRkAAAA="
+mov rsi, rdi
+add rsi, 800
+call {vg_keccak_f1600x4_avx2}
+mov rsi, rdi
+mov rcx, r11
+add rcx, 976
+mov edx, 17
 22:
-.base64 "SIsHSIkGSItHCEiJhgAIAABIi0cQSImGABAAAEiLRxhIiYYAGAAASIPHIEiDxghIg+kB"
+mov rax, QWORD PTR [rsi]
+mov QWORD PTR [rcx], rax
+mov rax, QWORD PTR [rsi+8]
+mov QWORD PTR [rcx+2048], rax
+mov rax, QWORD PTR [rsi+16]
+mov QWORD PTR [rcx+4096], rax
+mov rax, QWORD PTR [rsi+24]
+mov QWORD PTR [rcx+6144], rax
+add rsi, 32
+add rcx, 8
+sub rdx, 1
 jne 22b
-.base64 "xfh3uAEAAADD"
+mov rsi, rdi
+mov rcx, r11
+add rcx, 0
+mov edx, 25
+23:
+mov rax, QWORD PTR [rsi]
+mov QWORD PTR [rcx], rax
+mov rax, QWORD PTR [rsi+8]
+mov QWORD PTR [rcx+2048], rax
+mov rax, QWORD PTR [rsi+16]
+mov QWORD PTR [rcx+4096], rax
+mov rax, QWORD PTR [rsi+24]
+mov QWORD PTR [rcx+6144], rax
+add rsi, 32
+add rcx, 8
+sub rdx, 1
+jne 23b
+add r11, 8192
+add r9d, 4
+sub r8, 1
+jne 20b
+vzeroupper
+mov eax, 1
+ret
 .p2align 6"#,
         vg_keccak_f1600x4_avx2 = sym crate::mldsa44::vg_keccak_f1600x4_avx2::vg_keccak_f1600x4_avx2,
     )
