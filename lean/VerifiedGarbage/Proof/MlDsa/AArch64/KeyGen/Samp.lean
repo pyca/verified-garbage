@@ -218,6 +218,8 @@ structure PrimsOk (P : Prims) (S : Nat) : Prop where
   rejNtt : CalleeOk S P.rejNtt (rejNTTContract AArch64.abi S)
   rej3 : CalleeOk S P.rej3 (rejNTT3Contract AArch64.abi S)
   rej3Ret : RetPub (rejNTT3Contract AArch64.abi S) P.rej3
+  rej2 : CalleeOk S P.rej2Absorb (rejNTT2AbsorbContract AArch64.abi S)
+  rej2Ret : RetPub (rejNTT2AbsorbContract AArch64.abi S) P.rej2Absorb
   ball : CalleeOk S P.ball (sampleInBallContract AArch64.abi S)
   normLt : CalleeOk S P.normLt (normLtContract AArch64.abi S)
   bitUnpack : CalleeOk S P.bitUnpack (bitUnpackContract AArch64.abi S)
@@ -561,64 +563,6 @@ theorem bytes34 (m : Mem) (a : Addr) : bytesAt m a 34 = bytesAt m a 32 ++ bytesA
 theorem sc_add (t : State) (o k : Nat) : pa t (sc o) + BitVec.ofNat 64 k = pa t (sc (o + k)) := by
   rw [pa, pa, BitVec.add_assoc, ← BitVec.ofNat_add]
 
-/-! ## An entry of `Â` -/
-
-theorem expA_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p) {σ : State}
-    (hp : kgPre p S σ) {e : Nat} (he : e < p.k * p.ℓ) {s : State} (h : KSamp p σ e 0 s) :
-    WP isa (expA P p e) s (KSamp p σ (e + 1) 0) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
-  have L := h.k1.kc.lay hF hp
-  have hq : e / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)
-  have hr : e % p.ℓ < p.ℓ := Nat.mod_lt _ (by omega_using [hl])
-  unfold expA sampled
-  refine WP.seq (WP.mono (setTwo_ok L (o := oSA + 32) (a := e % p.ℓ) (b := e / p.ℓ) (by decide) (by layd) (by layd))
-    fun s₁ ⟨hP₁, k₁, hb₁⟩ => ?_)
-  have h₁ : KSamp p σ e 0 s₁ :=
-    h.keep hF hp hP₁ (by unfold k1Chk kcChk; layd) (fun e' he' => by layd) (fun _ h => absurd h (Nat.not_lt_zero _))
-      (k₁.get .x24)
-  have L₁ := h₁.k1.kc.lay hF hp
-  have hseed : bytesAt s₁.mem (pa s₁ (sc oSA)) 34 = seedA (rhoOf p σ) (e / p.ℓ) (e % p.ℓ) := by
-    rw [bytes34, h₁.k1.sa, sc_add, sc_pa hP₁, hb₁, Proof.MlDsa.KeyGen.seedA_eq]
-  refine WP.seq (WP.mono (rejNttCall_ok (name := "vg_mldsa_rej_ntt_poly" ++ P.suffix) hP.s64 hP.rejNtt L₁ (seed := sc oSA) (a := aP e) (ss := sc oSS)
-    (by unfold rejNttChk; layd)) fun s₂ ⟨hP₂, x₂, hred, hout⟩ => ?_)
-  rw [hseed] at hout
-  have L₂ := L₁.post hP₂
-  have hr01 := Proof.MlDsa.KeyGen.outcome_01 hout
-  refine WP.mono (tail_ok L₂ (a := aP e) (by layd) (by layd) hr01) fun s₃ ⟨hP₃, x₃, hco⟩ => ?_
-  have hP₁₃ := PPostB.app hP₂ hP₃ (sc_bases _ (by simp))
-  have e₂ : pa s₂ (aP e) = pa s₁ (aP e) := sc_pa hP₂ _
-  have e₃ : pa s₃ (aP e) = pa s₂ (aP e) := sc_pa hP₃ _
-  rw [e₂] at hco
-  obtain ⟨A, S', hA, _, hG⟩ := h₁.ex
-  rw [x₂, Proof.MlDsa.KeyGen.and01 (good_01 hG) hr01] at x₃
-  refine ⟨h₁.k1.step hF hp hP₁₃ (by unfold k1Chk kcChk; layd), fun e' => if e' = e then polyAt s₃.mem (pa s₃ (aP e))
-    else A e', S', fun e' he' => ?_, fun _ h => absurd h (Nat.not_lt_zero _), ?_⟩
-  · dsimp only
-    rcases (by omega_using [he'] : e' < e ∨ e' = e) with he' | rfl
-    · rw [ifn (by omega_using [he'])]
-      exact L₁.keepPoly hP₁₃ (by lay) (hA e' he')
-    · rw [ifp rfl]
-      refine ⟨?_, rfl⟩
-      rw [e₃, e₂]
-      by_cases h1 : (s₂.gpr .x0).setWidth 32 = 1
-      · exact (Proof.MlDsa.KeyGen.masked_one h1 hco).2 (hred h1)
-      · exact (Proof.MlDsa.KeyGen.masked_zero h1 hco).1
-  · rw [x₃]
-    have hq' : e = p.ℓ * (e / p.ℓ) + e % p.ℓ := (Nat.div_add_mod e p.ℓ).symm
-    rcases hG with ⟨h1, b, hb, _⟩ | ⟨h0, hn⟩
-    · rcases hout with ⟨ho, b', hb'⟩ | ⟨ho, hn⟩
-      · refine .inl ⟨by rw [ifp ⟨h1, ho⟩], bmax b b', fun e' he' => ?_, fun _ h => absurd h (Nat.not_lt_zero _)⟩
-        dsimp only
-        rcases (by omega_using [he'] : e' < e ∨ e' = e) with he' | rfl
-        · rw [ifn (by omega_using [he'])]
-          exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (Proof.MlDsa.KeyGen.Bounds.le_max_left b b').rejNTT (hb e' he')
-        · rw [ifp rfl, e₃, e₂, (Proof.MlDsa.KeyGen.masked_one ho hco).1]
-          exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (Proof.MlDsa.KeyGen.Bounds.le_max_right b b').rejNTT hb'
-      · rw [ifn (fun h => by rw [h.2] at ho; exact absurd ho (by decide))]
-        exact .inr ⟨rfl, Proof.MlDsa.KeyGen.keyGenInternal_none_A hq hr hn⟩
-    · rw [ifn (fun h => by rw [h.1] at h0; exact absurd h0 (by decide))]
-      exact .inr ⟨rfl, hn⟩
-
 /-! ## Constant time -/
 
 theorem rho_pub {p : Params} {S : Nat} {σ₁ σ₂ : State} (pub : kgPub p S σ₁ σ₂) : rhoOf p σ₁ = rhoOf p σ₂ :=
@@ -640,54 +584,7 @@ theorem RelCT.two {p : Params} {S : Nat} {c : Prog isa} {P : State → State →
     RelCT isa P c (Two p S) :=
   RelCT.postDep htr (F := fun x x' => ∃ W, PostB S x x' W) hok fun x y _ _ h ⟨_, hx⟩ ⟨_, hy⟩ => (hP x y h).post hx hy
 
-/-- The check is the same for every offset: its hint is computed once, for offset 0. -/
-theorem mask_taint : ∀ j < 80, (taint.check (AArch64.Taint.ofRegs [.x26]) (mask (sc (oP j)))
-    (VG.Taint.hintOf taint (AArch64.Taint.ofRegs [.x26]) (mask (sc 0)))).isSome = true := by decide +kernel
-
-/-- The AND of a sampler's result and the mask of its output. -/
-theorem tail_tr {p : Params} {S : Nat} {j : Nat} (hj : j < 80) :
-    RelCT isa (Two p S) (.seq (.block and24) (mask (sc (oP j)))) fun _ _ => True :=
-  RelCT.seq (Two.step (block_nomem_tr fun i hi _ => by simp only [and24, List.mem_singleton] at hi; subst hi; rfl)
-      fun x _ => WP.mono (and24_ok x) fun _ ⟨o, _⟩ =>
-        ⟨[], postB_of_keep o.keep (by decide) (by rw [o.mem]; exact Frame.refl _ _)⟩)
-    (taintRel [.x26] (fun _ _ h => Two.x26 h) (mask_taint j hj))
-
 theorem setIJ_taint : ∀ v < 8, ∀ w < 8, (taint.check (AArch64.Taint.ofRegs [.x26])
     (.block (setB (sc (oSA + 32)) v ++ setB (sc (oSA + 33)) w)) (.block [])).isSome = true := by decide +kernel
-
-theorem expA_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p) {e : Nat}
-    (he : e < p.k * p.ℓ) : RelCT isa (R p S (KSamp p · e 0)) (expA P p e) fun _ _ => True := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
-  have hq : e / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)
-  have hr : e % p.ℓ < p.ℓ := Nat.mod_lt _ (by omega_using [hl])
-  refine rel_of (Q := fun x y => Two p S x y ∧ bytesAt x.mem (pa x (sc oSA)) 32 = bytesAt y.mem (pa y (sc oSA)) 32)
-    ?_ fun _ _ _ _ p₁ p₂ pub h₁ h₂ => ⟨kc_two hF p₁ p₂ pub h₁.k1.kc h₂.k1.kc, by
-      rw [h₁.k1.sa, h₂.k1.sa, rho_pub pub]⟩
-  unfold expA sampled
-  -- The seed, then the call and the mask.
-  let F := fun (x x' : State) => (∃ W, PostB S x x' W) ∧
-    bytesAt x'.mem (pa x' (sc oSA)) 34 = bytesAt x.mem (pa x (sc oSA)) 32 ++ [BitVec.ofNat 8 (e % p.ℓ),
-      BitVec.ofNat 8 (e / p.ℓ)]
-  have hF1 : ∀ x, Lay S kgR (kgW p) x →
-      WP isa (.block (setB (sc (oSA + 32)) (e % p.ℓ) ++ setB (sc (oSA + 33)) (e / p.ℓ))) x (F x) := fun x L =>
-    WP.mono (setTwo_ok L (o := oSA + 32) (a := e % p.ℓ) (b := e / p.ℓ) (by decide) (by layd) (by layd))
-      fun x' ⟨hP₁, _, hb⟩ => ⟨⟨_, hP₁⟩, by rw [bytes34, L.keepBytes hP₁ (by layd), sc_add, sc_pa hP₁, hb]⟩
-  refine RelCT.seq (RelCT.postDep (taintRel [.x26] (fun x y h => h.1.x26) (setIJ_taint _ (by omega_using [hl, hr]) _ (by omega_using [hk, hq])))
-    (F := F) (fun x y h => ⟨hF1 x h.1.lx, hF1 y h.1.ly⟩)
-    (Q := fun x y => Two p S x y ∧ bytesAt x.mem (pa x (sc oSA)) 34 = bytesAt y.mem (pa y (sc oSA)) 34)
-    fun x y x' y' ⟨T, e32⟩ ⟨⟨_, hx⟩, bx⟩ ⟨⟨_, hy⟩, by'⟩ => ⟨T.post hx hy, by rw [bx, by', e32]⟩) ?_
-  have hc : rejNttChk kgR (kgW p) (sc oSA) (aP e) (sc oSS) = true := by unfold rejNttChk; layd
-  have ok := fun x (L : Lay S kgR (kgW p) x) => WP.mono (rejNttCall_ok (name := "vg_mldsa_rej_ntt_poly" ++ P.suffix) hP.s64 hP.rejNtt L hc)
-    fun _ h => (⟨_, h.1⟩ : ∃ W, PostB S x _ W)
-  exact RelCT.seq (RelCT.two (fun _ _ h => h.1) (rejNttCall_tr (name := "vg_mldsa_rej_ntt_poly" ++ P.suffix) hP.rejNtt (kgOk p) hc fun x y h =>
-      ⟨h.1.lx, h.1.ly, h.2, h.1.same⟩)
-      fun x y h => ⟨ok x h.1.lx, ok y h.1.ly⟩)
-    (tail_tr (j := e) (by omega_using [he, hkl]))
-
-/-! ## The pieces -/
-
-theorem expA_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p) {e : Nat}
-    (he : e < p.k * p.ℓ) : Piece p S (KSamp p · e 0) (KSamp p · (e + 1) 0) (expA P p e) :=
-  ⟨fun _ _ hp h => expA_ok hP hF hp he h, expA_tr hP hF he⟩
 
 end VG.Proof.MlDsa.AArch64.KeyGen

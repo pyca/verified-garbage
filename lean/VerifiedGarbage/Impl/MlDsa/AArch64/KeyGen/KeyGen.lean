@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Frag
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejTwo
 public import VerifiedGarbage.Spec.MlDsa
 public import VerifiedGarbage.Impl.MlKem.AArch64.KeyGen
 
@@ -27,17 +28,20 @@ polynomials of 1024 bytes from 4096 (`oP j`): `Â[r, s]` is polynomial
 space after that (`oR4`, 8 KiB).
 
 1. `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, and `ρ` and `ρ′` to the seeds.
-2. `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` and `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)`
-   (`ExpandA`, `ExpandS`), three polynomials per call of a sampler,
-   where they can. After each call, `x24 ← x24 ∧ result`. A failed sampler of
-   `Â`'s entries has its polynomials zeroed (`mask`; `mask3`, which branches on
-   the sampler's public result), and that of `s₁ ‖ s₂` gives small polynomials
-   whatever it returns, so that every polynomial is reduced, and small.
-3. `ρ` and `K` to `sk`; `s₁` and `s₂`, `BitPack`ed, to `sk`; `ŝ₁ = NTT(s₁)`.
-4. For each row `i`: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j])`; then `Power2Round` of
+2. `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)` (`ExpandS`), `BitPack`ed to `sk`;
+   `ρ` to `pk`, and `ρ` and `K` to `sk`; `ŝ₁ = NTT(s₁)`.
+3. `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` (`ExpandA`): the first entries three per
+   call of a sampler, then the others two at a time, by the plan of the
+   parameter set (`plan`), while the same call absorbs blocks of `pk` for
+   `tr = H(pk, 64)`. After each call, `x24 ← x24 ∧ result`. A failed
+   sampler of `Â`'s entries has its polynomials zeroed (`maskPub`, which
+   branches on the sampler's public result), and that of `s₁ ‖ s₂` gives small
+   polynomials whatever it returns, so that every polynomial is reduced, and small.
+4. Row `i`, when its entries of `Â` are there:
+   `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j])`; then `Power2Round` of
    `t + s₂[i]`, and `t₁` `SimpleBitPack`ed to `pk`, `t₀` `BitPack`ed to `sk`, in
-   one call (`Optimized/RowPack.lean`); `ρ` to `pk`.
-5. `tr = H(pk, 64)` to `sk`; return `x24`.
+   one call (`Optimized/RowPack.lean`).
+5. The rest of `tr` to `sk`; return `x24`.
 
 Every address and branch depends only on the pointers, but for what the
 samplers leak (`ρ` and which half-bytes `RejBoundedPoly` rejects).
@@ -80,6 +84,10 @@ abbrev tP (p : Params) : Ptr := sc (oP (p.k * p.ℓ + p.ℓ + p.k))
 /-- The eight KiB of scratch of the samplers of several polynomials follow the live polynomials. -/
 def oR4 (p : Params) : Nat := oP (p.k*p.ℓ+p.ℓ+p.k+1)
 
+/-- The state of the public key's hash while entries of `Â` are sampled: in the samplers' scratch, where
+`vg_mldsa_rej_ntt_poly2_absorb` keeps it. -/
+def oTr (p : Params) : Nat := oR4 p + 4016
+
 /-- The length of a packed polynomial of `s₁` or `s₂`, `32 · bitlen (2η)`. -/
 def lenS (p : Params) : Nat := 32 * bitlen (2 * p.η)
 /-- Where `t₀` starts in `sk`. -/
@@ -120,8 +128,47 @@ def expAll (P : Prims) (p : Params) (r4 : Nat := oR4 p) : Prog isa :=
 def copies : List Instr :=
   copy32 .x26 oHX .x25 0 ++ copy32 .x26 oHX .x27 0 ++ copy32 .x26 (oHX + 96) .x27 32
 
-/-- `tr = H(pk, 64)` to `sk`. -/
+/-! ## `Â` beside the hash of `pk` -/
+
+/-- Entries `e` and `e + 1` of `Â`, and blocks `d, …, d + n - 1` of `pk` absorbed. -/
+def expA2 (P : Prims) (p : Params) (e d n : Nat) : Prog isa :=
+  .seq (setIdx3 p.ℓ e)
+    (.seq (rej2AbsorbAt P (sc (oR4 p)) (sc oSA4) (aP e) (.x25, 136*d) n)
+      (.seq (.block and24) (maskPub (aP e) 512)))
+
+/-- A step of the schedule: entries `e` and `e + 1` of `Â` beside `blocks` blocks of `pk`, then `rows` rows. -/
+structure Batch where
+  e : Nat
+  blocks : Nat
+  rows : Nat
+
+/-- When the entries of `Â` are sampled: the first `3 triples`, three at a time; then, after the first
+`rows` rows, those of each batch. -/
+structure Plan where
+  triples : Nat
+  rows : Nat
+  batches : List Batch
+
+/-- The schedule of a parameter set. -/
+def plan (p : Params) : Plan :=
+  if p.ℓ = 4 then ⟨4, 3, [⟨12, 5, 0⟩, ⟨14, 2, 1⟩]⟩
+  else if p.ℓ = 5 then ⟨8, 4, [⟨24, 5, 1⟩, ⟨26, 5, 0⟩, ⟨28, 2, 1⟩]⟩
+  else ⟨16, 6, [⟨48, 5, 1⟩, ⟨50, 5, 0⟩, ⟨52, 5, 0⟩, ⟨54, 1, 1⟩]⟩
+
+/-- The blocks of `pk` that the batches absorb. -/
+def planBlocks (p : Params) : Nat := ((plan p).batches.map (·.blocks)).sum
+
+/-- No blocks of `pk` absorbed. -/
+def trStart (p : Params) : List Instr :=
+  lea .x10 .x26 (oTr p) ++ ([.movz .x .x9 0 0] : List Instr) ++ Impl.MlKem.AArch64.zero25 .x9 .x10
+
+/-- The state to `scratch`, for the sponge functions. -/
+def trMove (p : Params) : List Instr :=
+  lea .x10 .x26 (oTr p) ++ Impl.MlDsa.AArch64.Optimized.ResidentRej.Two.copy25 .x10 .x26
+
+/-- The rest of `tr = H(pk, 64)` to `sk`, after the batches' blocks. -/
 def trHashWith (p : Params) : Prog isa :=
-  shake256With c [⟨.x25, 0, p.pkLen⟩] [⟨.x27, 64, 64⟩]
+  Impl.MlKem.AArch64.hashFromWith c .x26 0 200 136 0x1f
+    [⟨.x25, 136 * planBlocks p, p.pkLen - 136 * planBlocks p⟩] [⟨.x27, 64, 64⟩]
 
 end VG.Impl.MlDsa.AArch64.KeyGen

@@ -95,19 +95,18 @@ def callee (frames : Impl.Frame.AArch64.Frames) (W : Nat) (c : Prog isa) (data :
 
 /-- The functions key generation calls by their addresses in its frame
 (`viaSAt`): the streams of three of the secrets, the sampler of three of the
-matrix's entries, the sponge's functions, and, if entries are left after the
-groups of three, their sampler. -/
-def keyGenAddrs (c : Impl.Sha3.AArch64.Callee) (p : Params) : List String :=
+matrix's entries, the sponge's functions, and the sampler of two entries
+beside the public key's hash. -/
+def keyGenAddrs (c : Impl.Sha3.AArch64.Callee) : List String :=
   [Optimized.MaskThree.name c.pairedSha3, "vg_mldsa_rej_ntt_poly3" ++ c.pairSuffix,
     "vg_keccak_absorb_scratch" ++ c.suffix, "vg_keccak_pad_scratch" ++ c.suffix,
-    "vg_keccak_squeeze_scratch" ++ c.suffix] ++
-    if p.k * p.ℓ % 3 = 0 then [] else ["vg_mldsa_rej_ntt_poly" ++ c.suffix]
+    "vg_keccak_squeeze_scratch" ++ c.suffix, "vg_mldsa_rej_ntt_poly2_absorb" ++ c.pairSuffix]
 
 /-- `vg_mldsa<n>_keygen`: its code is the same for every implementation of the
 permutation. -/
 def keyGen (c : Impl.Sha3.AArch64.Callee) (p : Params) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog isa :=
-  emitted frames 176 (entryS (keyGenAddrs c p) [] s!"vg_mldsa{10 * p.k + p.ℓ}_keygen_core"
-    (viaSAt (keyGenAddrs c p) 0 (framed (KeyGen.Optimized.keyGenWith c p))))
+  emitted frames 176 (entryS (keyGenAddrs c) [] s!"vg_mldsa{10 * p.k + p.ℓ}_keygen_core"
+    (viaSAt (keyGenAddrs c) 0 (framed (KeyGen.Optimized.keyGenWith c p))))
 
 /-- `sign`, but for its frame record and cleanup. -/
 def signEntry (frames : Impl.Frame.AArch64.Frames) (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (key : KeyForm) : Prog isa :=

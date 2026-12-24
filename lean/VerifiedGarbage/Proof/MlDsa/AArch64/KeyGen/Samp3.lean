@@ -62,10 +62,9 @@ theorem copySeed_ok {S : Nat} {p : Params} (hF : PFacts p) {s : State} (L : Lay 
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   exact copySeed_generic L (by layd) (by layd) (by layd)
 
-structure GS (p : Params) (σ : State) (e j : Nat) (s : State) : Prop where
-  ks : KSamp p σ e 0 s
-  done : ∀ k < j,bytesAt s.mem (pa s (sc (oSA4+34*k))) 34 =
-    seedA (rhoOf p σ) ((e+k)/p.ℓ) ((e+k)%p.ℓ)
+/-- The first `n` seeds are those of the entries from `e` on. -/
+def Seeds (p : Params) (σ : State) (e n : Nat) (s : State) : Prop :=
+  ∀ k < n, bytesAt s.mem (pa s (sc (oSA4+34*k))) 34 = seedA (rhoOf p σ) ((e+k)/p.ℓ) ((e+k)%p.ℓ)
 
 end VG.Proof.MlDsa.AArch64.KeyGen
 
@@ -95,11 +94,21 @@ open VG.Proof.MlDsa (coeffAt polyAt Reduced PolyIs poly4 seed4)
 open VG.Proof.MlDsa.KeyGen (seedA ifp ifn masked_one masked_zero)
 open VG.Spec.Sha3 (bytesAt)
 
-theorem seed3_eq {p : Params} {σ : State} {e : Nat} {s : State} (h : GS p σ e 3 s) {k : Nat} (hk : k < 3) :
+theorem Seeds.eq {p : Params} {σ : State} {e n : Nat} {s : State} (h : Seeds p σ e n s) {k : Nat} (hk : k < n) :
     seed4 s.mem (pa s (sc oSA4)) k = seedA (rhoOf p σ) ((e + k) / p.ℓ) ((e + k) % p.ℓ) := by
   unfold seed4
   rw [show pa s (sc oSA4) + BitVec.ofNat 64 (34 * k) = pa s (sc (oSA4 + 34 * k)) from sc_add _ _ _]
-  exact h.done k hk
+  exact h k hk
+
+/-- Two runs' seeds are the same, as they are made of `ρ`. -/
+theorem Seeds.same {p : Params} {σ σ' : State} (hρ : rhoOf p σ = rhoOf p σ') {e : Nat} {s s' : State} :
+    ∀ {n : Nat}, Seeds p σ e n s → Seeds p σ' e n s' →
+      bytesAt s.mem (pa s (sc oSA4)) (34 * n) = bytesAt s'.mem (pa s' (sc oSA4)) (34 * n)
+  | 0, _, _ => rfl
+  | n + 1, h, h' => by
+    rw [Nat.mul_succ, Proof.MlKem.bytesAt_add, Proof.MlKem.bytesAt_add,
+      Seeds.same hρ (fun k hk => h k (Nat.lt_succ_of_lt hk)) fun k hk => h' k (Nat.lt_succ_of_lt hk),
+      sc_add, sc_add, h n (Nat.lt_succ_self n), h' n (Nat.lt_succ_self n), hρ]
 
 theorem bytes102 (m : Mem) (P : Addr) : bytesAt m P 102 = bytesAt m P 34 ++ bytesAt m (P + BitVec.ofNat 64 34) 34 ++
     bytesAt m (P + BitVec.ofNat 64 68) 34 := by
@@ -107,17 +116,7 @@ theorem bytes102 (m : Mem) (P : Addr) : bytesAt m P 102 = bytesAt m P 34 ++ byte
     show 68 = 34 + 34 from rfl, Proof.MlKem.bytesAt_add]
   simp only [BitVec.add_assoc, ← BitVec.ofNat_add, List.append_assoc, Nat.reduceAdd]
 
-/-- The three seeds are those of the entries, from `ρ`. -/
-theorem GS.seeds {p : Params} {σ : State} {e : Nat} {s : State} (h : GS p σ e 3 s) :
-    bytesAt s.mem (pa s (sc oSA4)) 102 = seedA (rhoOf p σ) ((e + 0) / p.ℓ) ((e + 0) % p.ℓ) ++
-      seedA (rhoOf p σ) ((e + 1) / p.ℓ) ((e + 1) % p.ℓ) ++ seedA (rhoOf p σ) ((e + 2) / p.ℓ) ((e + 2) % p.ℓ) := by
-  have b : ∀ k < 3, bytesAt s.mem (pa s (sc oSA4) + BitVec.ofNat 64 (34 * k)) 34 =
-      seedA (rhoOf p σ) ((e + k) / p.ℓ) ((e + k) % p.ℓ) := fun k hk => seed3_eq h hk
-  have b0 := b 0 (by decide)
-  rw [show 34 * 0 = 0 from rfl, VG.Proof.MlKem.AArch64.ptr_zero] at b0
-  rw [bytes102, b0, b 1 (by decide), b 2 (by decide)]
-
-/-! ## The three polynomials -/
+/-! ## The polynomials -/
 
 theorem coeffAt_poly4 (m : Mem) (a : Addr) (k j : Nat) : coeffAt m (poly4 a k) j = coeffAt m a (256 * k + j) := by
   unfold coeffAt poly4
@@ -128,27 +127,30 @@ theorem pa_poly4 (s : State) (e k : Nat) : poly4 (pa s (aP e)) k = pa s (aP (e +
   rw [show pa s (aP e) + BitVec.ofNat 64 (1024 * k) = pa s (sc (oP e + 1024 * k)) from sc_add _ _ _,
     show oP e + 1024 * k = oP (e + k) by simp only [oP]; omega_using []]
 
-/-- One bound for the three polynomials. -/
-theorem bound3 {ρ : Nat → List Byte} {x : Nat → Poly} (h : ∀ k < 3, ∃ b : Spec.MlDsa.Bounds,
-    rejNTTPoly b.rejNTT (ρ k) = some (x k)) : ∃ n : Nat, ∀ k < 3, rejNTTPoly n (ρ k) = some (x k) := by
-  obtain ⟨b0, h0⟩ := h 0 (by decide)
-  obtain ⟨b1, h1⟩ := h 1 (by decide)
-  obtain ⟨b2, h2⟩ := h 2 (by decide)
-  refine ⟨max (max b0.rejNTT b1.rejNTT) b2.rejNTT, fun k hk => ?_⟩
-  rcases (by omega_using [hk] : k = 0 ∨ k = 1 ∨ k = 2) with rfl | rfl | rfl
-  · exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (by omega_using []) h0
-  · exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (by omega_using []) h1
-  · exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (by omega_using []) h2
+/-- One bound for `n` polynomials. -/
+theorem bounds {ρ : Nat → List Byte} {x : Nat → Poly} : ∀ n : Nat, (∀ k < n, ∃ b : Spec.MlDsa.Bounds,
+    rejNTTPoly b.rejNTT (ρ k) = some (x k)) → ∃ N : Nat, ∀ k < n, rejNTTPoly N (ρ k) = some (x k)
+  | 0, _ => ⟨0, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  | n + 1, h => by
+    obtain ⟨N, hN⟩ := bounds n fun k hk => h k (Nat.lt_succ_of_lt hk)
+    obtain ⟨b, hb⟩ := h n (Nat.lt_succ_self n)
+    refine ⟨max N b.rejNTT, fun k hk => ?_⟩
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hk | rfl
+    · exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (Nat.le_max_left _ _) (hN k hk)
+    · exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (Nat.le_max_right _ _) hb
 
-theorem code3_taint : ∀ j < 80,(taint.check (Taint.ofRegs [.x26]) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (sc (oP j)) 768)
-    (VG.Taint.hintOf taint (Taint.ofRegs [.x26]) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (sc 0) 768))).isSome = true := by decide +kernel
+/-- The check is the same for every offset: its hint is computed once, for offset 0. -/
+theorem maskPub_taint : ∀ N ∈ [512, 768], ∀ j < 80, (taint.check (Taint.ofRegs [.x26])
+    (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (sc (oP j)) N)
+    (VG.Taint.hintOf taint (Taint.ofRegs [.x26]) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (sc 0) N))).isSome = true := by
+  decide +kernel
 
-/-- What `mask3` leaks, after a sampler whose result is public. -/
+/-- What `maskPub` leaks, after a sampler whose result is public. -/
 abbrev MaskPub (x y : State) : Prop :=
   (x.sp = y.sp ∧ ∀ r ∈ [Reg.x26],x.gpr r = y.gpr r) ∧ (x.gpr .x0).setWidth 32 = (y.gpr .x0).setWidth 32
 
-theorem mask3_tr {j : Nat} (hj : j < 80) :
-    RelCT isa MaskPub (.seq (.block and24) (mask3 (aP j))) fun _ _ => True := by
+theorem maskPub_tr {N : Nat} (hN : N ∈ [512, 768]) {j : Nat} (hj : j < 80) :
+    RelCT isa MaskPub (.seq (.block and24) (maskPub (aP j) N)) fun _ _ => True := by
   refine RelCT.seq (R := MaskPub)
     (RelCT.postDep (F := VG.Proof.MlKem.AArch64.Only [.x24]) (block_nomem_tr fun i hi _ => by
       simp only [and24,List.mem_singleton] at hi; subst hi; rfl)
@@ -157,23 +159,34 @@ theorem mask3_tr {j : Nat} (hj : j < 80) :
         by rw [hx.get .x0,hy.get .x0]; exact h.2⟩)
     (RelCT.ite (fun x y h => congrArg (fun w : BitVec 32 => some (w != 0)) h.2)
       (RelCT.mono nil_tr (fun _ _ h => h) fun _ _ _ => trivial)
-      (RelCT.mono (taintRel [.x26] (fun _ _ h => h) (code3_taint j hj)) (fun _ _ h => h.1.1) fun _ _ h => h))
+      (RelCT.mono (taintRel [.x26] (fun _ _ h => h) (maskPub_taint N hN j hj)) (fun _ _ h => h.1.1) fun _ _ h => h))
   have e := h.1.2 r hr
   simp only [List.mem_singleton] at hr
   subst hr
   rw [hx.get .x26,hy.get .x26]; exact e
+
+theorem mask3_tr {j : Nat} (hj : j < 80) :
+    RelCT isa MaskPub (.seq (.block and24) (mask3 (aP j))) fun _ _ => True := maskPub_tr (by decide) hj
+
+theorem maskPub_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s) {a : Ptr} {N : Nat}
+    (hpos : 0 < N) (hN : N ≤ 64) (hw : inB wbs a (64 * N) = true) (hin : inB (rbs ++ wbs) a (64 * N) = true)
+    (hr : (s.gpr .x0).setWidth 32 = 0 ∨ (s.gpr .x0).setWidth 32 = 1) :
+    WP isa (maskPub a (16 * N)) s fun t => PPostB S s t [(a, 64 * N)] ∧
+      VG.Proof.MlKem.AArch64.Keep [.x1,.x2,.x8,.x9,.x16,.x17,.x30] s t ∧ ∀ i < 16 * N, coeffAt t.mem (pa s a) i =
+        if (s.gpr .x0).setWidth 32 = 1 then coeffAt s.mem (pa s a) i else 0 := by
+  refine WP.ite _ rfl (fun h => WP.block_nil ?_) fun _ =>
+    Optimized.MatrixMask.mask_ok L (N := N) hpos hN hw hin hr
+  have h1 : (s.gpr .x0).setWidth 32 = 1 := hr.resolve_left fun h0 => by
+    rw [show s.read .w .x0 = (s.gpr .x0).setWidth 32 from rfl,h0] at h; exact absurd h (by decide)
+  exact ⟨postB_of_keep (VG.Proof.MlKem.AArch64.Keep.refl [] s) (by decide) (Frame.refl _ _),(VG.Proof.MlKem.AArch64.Keep.refl [] s).mono (by decide),
+    fun i _ => by rw [h1,ite_eq_left rfl]⟩
 
 theorem mask3_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s) {a : Ptr}
     (hw : inB wbs a 3072 = true) (hin : inB (rbs ++ wbs) a 3072 = true)
     (hr : (s.gpr .x0).setWidth 32 = 0 ∨ (s.gpr .x0).setWidth 32 = 1) :
     WP isa (mask3 a) s fun t => PPostB S s t [(a,3072)] ∧
       VG.Proof.MlKem.AArch64.Keep [.x1,.x2,.x8,.x9,.x16,.x17,.x30] s t ∧ ∀ i < 768,coeffAt t.mem (pa s a) i =
-        if (s.gpr .x0).setWidth 32 = 1 then coeffAt s.mem (pa s a) i else 0 := by
-  refine WP.ite _ rfl (fun h => WP.block_nil ?_) fun _ =>
-    Optimized.MatrixMask.mask_ok L (N := 48) (by decide) (by decide) hw hin hr
-  have h1 : (s.gpr .x0).setWidth 32 = 1 := hr.resolve_left fun h0 => by
-    rw [show s.read .w .x0 = (s.gpr .x0).setWidth 32 from rfl,h0] at h; exact absurd h (by decide)
-  exact ⟨postB_of_keep (VG.Proof.MlKem.AArch64.Keep.refl [] s) (by decide) (Frame.refl _ _),(VG.Proof.MlKem.AArch64.Keep.refl [] s).mono (by decide),
-    fun i _ => by rw [h1,ite_eq_left rfl]⟩
+        if (s.gpr .x0).setWidth 32 = 1 then coeffAt s.mem (pa s a) i else 0 :=
+  maskPub_ok L (N := 48) (by decide) (by decide) hw hin hr
 
 end VG.Proof.MlDsa.AArch64.KeyGen

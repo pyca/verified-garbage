@@ -41,7 +41,10 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_keygen_sha3(seed: *const [u8; 32], pk
         r".inst 0xf9000ff0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
-        r".inst 0xf90013f0
+        r".inst 0xf90013f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly2_absorb_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly2_absorb_sha3}")),
+        r".inst 0xf90017f0
 bl {vg_mldsa65_keygen_core}
 .inst 0xf9401bfe,0x910103ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
 .inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
@@ -59,6 +62,7 @@ bl {vg_mldsa65_keygen_core}
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_mldsa_rej_ntt_poly2_absorb_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly2_absorb_sha3::vg_mldsa_rej_ntt_poly2_absorb_sha3,
     )
 }
 
@@ -100,7 +104,10 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_keygen_x2_sha3(seed: *const [u8; 32],
         r".inst 0xf9000ff0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
-        r".inst 0xf90013f0
+        r".inst 0xf90013f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly2_absorb_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly2_absorb_sha3}")),
+        r".inst 0xf90017f0
 bl {vg_mldsa65_keygen_core}
 .inst 0xf9401bfe,0x910103ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
 .inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
@@ -118,6 +125,7 @@ bl {vg_mldsa65_keygen_core}
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa_rej_ntt_poly2_absorb_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly2_absorb_sha3::vg_mldsa_rej_ntt_poly2_absorb_sha3,
     )
 }
 
@@ -155,7 +163,10 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_keygen(seed: *const [u8; 32], pk: *mu
         r".inst 0xf9000ff0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
-        r".inst 0xf90013f0
+        r".inst 0xf90013f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly2_absorb}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly2_absorb}")),
+        r".inst 0xf90017f0
 bl {vg_mldsa65_keygen_core}
 .inst 0xf9401bfe,0x910103ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
 .inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
@@ -173,6 +184,7 @@ bl {vg_mldsa65_keygen_core}
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa_rej_ntt_poly2_absorb = sym super::mldsa44::vg_mldsa_rej_ntt_poly2_absorb::vg_mldsa_rej_ntt_poly2_absorb,
     )
 }
 

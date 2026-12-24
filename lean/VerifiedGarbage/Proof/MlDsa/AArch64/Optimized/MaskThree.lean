@@ -280,11 +280,11 @@ abbrev xored (m : Mem) (q a : Addr) (n : Nat) (i : Nat) : BitVec 64 :=
   if i < n then (stateAt m q)[i]! ^^^ m.readW (a + BitVec.ofNat 64 (8 * i)) 64 else (stateAt m q)[i]!
 
 /-- The next block of the message into the third state. -/
-theorem absorbThird_ok {s : State} {p q a : Addr} (h19 : s.gpr .x19 = p) (hq : p + BitVec.ofNat 64 400 = q)
-    (h21 : s.gpr .x21 = a) (hin : In (s.rd ++ s.wr) a 136) (hw : In s.wr q 200) (d : (Region.mk a 136).Disjoint (stR q)) :
-    WP isa (.block absorbThird) s fun t => Keep [.x5, .x6, .x7, .x8, .x9] s t ∧ Frame [stR q] s.mem t.mem ∧
+theorem absorbThird_ok {msg : Reg} (hmsg : msg ∉ [Reg.x5, .x6, .x7, .x8, .x9]) {s : State} {p q a : Addr} (h19 : s.gpr .x19 = p) (hq : p + BitVec.ofNat 64 400 = q)
+    (h21 : s.gpr msg = a) (hin : In (s.rd ++ s.wr) a 136) (hw : In s.wr q 200) (d : (Region.mk a 136).Disjoint (stR q)) :
+    WP isa (.block (absorbThird msg)) s fun t => Keep [.x5, .x6, .x7, .x8, .x9] s t ∧ Frame [stR q] s.mem t.mem ∧
       stateAt t.mem q = xorBytes (stateAt s.mem q) (bytesAt s.mem a 136) := by
-  have msg {m : Mem} (hf : Frame [stR q] s.mem m) {o : Nat} (hi : o + 8 ≤ 136) :
+  have rdm {m : Mem} (hf : Frame [stR q] s.mem m) {o : Nat} (hi : o + 8 ≤ 136) :
       m.readW (a + BitVec.ofNat 64 o) 64 = s.mem.readW (a + BitVec.ofNat 64 o) 64 :=
     hf.readW (r := ⟨a, 136⟩) (Offset.contains_base _ (by omega) (by omega)) (by simpa using d) (by decide)
   have upd {m : Mem} {k : Nat} (hk : k < 17) (h : Words m q 25 (xored s.mem q a k)) :
@@ -308,7 +308,7 @@ theorem absorbThird_ok {s : State} {p q a : Addr} (h19 : s.gpr .x19 = p) (hq : p
     (fun k t hk ⟨ht, h5, hf, hx⟩ => ?_) 8 (Nat.le_refl _) s1
     ⟨h1.keep.mono (by simp), e5, by rw [h1.mem]; exact Frame.refl _ _, fun i hi => by
       unfold xored; rw [h1.mem, ite_eq_right (by omega)]; exact words_state (Nat.le_refl _) i hi⟩) fun t ⟨ht, h5, hf, hx⟩ => ?_
-  · refine wp_ldpx (p := a) (o := 16 * k) ⟨by decide, by decide, by omega, by omega⟩ (by rw [ht.get .x21, h21])
+  · refine wp_ldpx (p := a) (o := 16 * k) ⟨by decide, fun h => hmsg (h ▸ by decide), by omega, by omega⟩ (by rw [ht.get _ hmsg, h21])
       (by rw [ht.rd, ht.wr]; exact hin _ _ (by omega)) (by rw [ht.rd, ht.wr]; exact hin _ _ (by omega)) fun u hu e6 e7 => ?_
     refine wp_ldpx (p := q) (o := 16 * k) ⟨by decide, by decide, by omega, by omega⟩ (by rw [hu.get .x5, h5])
       (by rw [hu.rd, hu.wr, ht.rd, ht.wr]; exact In.right hw _ _ (by omega))
@@ -327,14 +327,14 @@ theorem absorbThird_ok {s : State} {p q a : Addr} (h19 : s.gpr .x19 = p) (hq : p
         (q + BitVec.ofNat 64 (8 * (2 * k + 1)))
           (s.mem.readW (a + BitVec.ofNat 64 (8 * (2 * k + 1))) 64 ^^^ xored s.mem q a (2 * k + 1) (2 * k + 1)) := by
       rw [← r1', ← r0, ← r1, hy.mem, hx'.mem, hw'.mem, hv.mem, hu.mem, hx'.get .x6, ew, ex, hw'.get .x7, hw'.get .x9,
-        hv.get .x6, hv.get .x7, e6, e7, e8, e9, hu.mem, msg hf (by omega), msg hf (by omega),
+        hv.get .x6, hv.get .x7, e6, e7, e8, e9, hu.mem, rdm hf (by omega), rdm hf (by omega),
         show 8 * (2 * k) = 16 * k by omega, show 8 * (2 * k + 1) = 16 * k + 8 by omega]
     refine ⟨((((((ht.trans hu.keep).trans hv.keep).trans hw'.keep).trans hx'.keep).trans hy.keep)).mono (by simp), ?_, ?_, ?_⟩
     · rw [hy.gpr, hx'.get .x5, hw'.get .x5, hv.get .x5, hu.get .x5, h5]
     · rw [hy.mem, hx'.mem, hw'.mem, hv.mem, hu.mem]
       exact write2 (R := stR q) hf (by simp) rfl (by change _ ≤ 200; omega) (by change 200 ≤ 4096; decide)
     · rw [my]; exact upd (by omega) (upd (by omega) hx)
-  · refine wp_ldrx (a := a + BitVec.ofNat 64 128) (by decide) (by rw [ht.get .x21, h21])
+  · refine wp_ldrx (a := a + BitVec.ofNat 64 128) (by decide) (by rw [ht.get _ hmsg, h21])
       (by rw [ht.rd, ht.wr]; exact hin _ _ (by decide)) fun u hu e6 => ?_
     refine wp_ldrx (a := q + BitVec.ofNat 64 128) (by decide) (by rw [hu.get .x5, h5])
       (by rw [hu.rd, hu.wr, ht.rd, ht.wr]; exact In.right hw _ _ (by decide)) fun v hv e8 => ?_
@@ -343,7 +343,7 @@ theorem absorbThird_ok {s : State} {p q a : Addr} (h19 : s.gpr .x19 = p) (hq : p
       (by rw [hw'.wr, hv.wr, hu.wr, ht.wr]; exact hw _ _ (by decide)) fun y hy => wp_nil ?_
     have my : y.mem = t.mem.writeW (q + BitVec.ofNat 64 (8 * 16))
         (s.mem.readW (a + BitVec.ofNat 64 (8 * 16)) 64 ^^^ xored s.mem q a 16 16) := by
-      rw [← hx 16 (by decide), hy.mem, hw'.mem, hv.mem, hu.mem, ew, hv.get .x6, e6, e8, hu.mem, msg hf (by decide)]
+      rw [← hx 16 (by decide), hy.mem, hw'.mem, hv.mem, hu.mem, ew, hv.get .x6, e6, e8, hu.mem, rdm hf (by decide)]
     refine ⟨(((((ht.trans hu.keep).trans hv.keep).trans hw'.keep).trans hy.keep)).mono (by simp), ?_, xor_state ?_⟩
     · rw [hy.mem, hw'.mem, hv.mem, hu.mem]
       exact hf.writeW (List.mem_singleton_self _) _ (Offset.contains_base q (by decide) (by decide))
@@ -583,7 +583,7 @@ theorem absorbStep_ok {b : Nat} (hp : Pre σ) (h : Inv σ b s) (hb : b < 5) :
     refine List.ext_getElem (by
       simp only [Spec.Sha3.block, List.length_take, List.length_drop, Proof.MlKem.bytesAt_length]; omega) fun i h1 h2 => ?_
     simp only [Spec.Sha3.block, List.getElem_take, List.getElem_drop, Proof.MlKem.bytesAt_getElem, Offset.add_add]
-  refine WP.mono (absorbThird_ok (p := sr σ) (q := th σ) h.env.x19 rfl h.x21 (fun d n hd => by
+  refine WP.mono (absorbThird_ok (by decide) (p := sr σ) (q := th σ) h.env.x19 rfl h.x21 (fun d n hd => by
       rw [h.env.rd, hp.rd, Offset.add_add]
       exact ⟨⟨mg σ, 680⟩, by simp, Offset.contains_base _ (by change _ ≤ 680; omega) (by omega)⟩)
     (hp.scrW hwr (by decide)) ms) fun a ⟨ha, hfa, sa⟩ => ⟨ha, hfa, ?_, ?_, ?_⟩

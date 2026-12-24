@@ -39,10 +39,10 @@ def aR (v : Nat) (s : State) : Region := ⟨aP s,1024*v⟩
 def polyP (s : State) (k : Nat) : Addr := aP s+BitVec.ofNat 64 (1024*k)
 def countP (s : State) (k : Nat) : Addr := at' s (Impl.MlDsa.AArch64.Optimized.ResidentRej.counts+8*k)
 
-/-- The buffers of the sampler of three matrix streams. -/
+/-- The buffers of a sampler of two or three matrix streams. -/
 structure Pre (v : Nat) (s : State) : Prop where
- streams : v=3
- rd : s.rd=[seedsR v s]
+ streams : 2≤v ∧ v≤3
+ rd : seedsR v s∈s.rd
  wr : s.wr=[aR v s,scrR s]
  seed_a : (seedsR v s).Disjoint (aR v s)
  seed_scr : (seedsR v s).Disjoint (scrR s)
@@ -82,8 +82,8 @@ theorem in_scr_rd {v : Nat} {σ s : State} (hp : Pre v σ) (hw : s.wr=σ.wr)
 
 theorem in_seed {v : Nat} {σ s : State} (hp : Pre v σ) (hr : s.rd=σ.rd)
     {d n : Nat} (hd : d+n≤34*v) : InRegions (s.rd++s.wr) (seedP σ+BitVec.ofNat 64 d) n := by
-  rw [hr,hp.rd]
-  exact ⟨seedsR v σ,by simp,Offset.contains_base (seedP σ) hd (by have:=hp.streams; omega_using [hd, this])⟩
+  rw [hr]
+  exact ⟨seedsR v σ,List.mem_append_left _ hp.rd,Offset.contains_base (seedP σ) hd (by have:=hp.streams; omega_using [hd, this])⟩
 
 theorem EnvAt.frameStepK {κ : BitVec 64} {v : Nat} {σ s t : State} (he : EnvAt κ v σ s) {rs : List Region}
     (hf : Frame rs s.mem t.mem)
