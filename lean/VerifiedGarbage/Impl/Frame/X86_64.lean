@@ -26,6 +26,16 @@ def framed (c : Prog isa) : Prog isa :=
   .frame (.push [.rbp]) (.seq (.block [.mov .rbp (.reg .rsp)]) (.frame (.push [.rbx]) c (.pop .rbx 1)))
     (.pop .rbp 1)
 
+/-- `c`, in a frame of 16 bytes that holds its frame record, as Go's
+assembler writes the frame of a `TEXT` that declares 8 bytes and is not
+`NOFRAME` (`TCB/X86_64/Go/Emit.lean`, `frame`): `push rbp`,
+`mov rbp, rsp`, `sub rsp, 8`, then `c`, `add rsp, 8`, `pop rbp`. Code that
+Go and Rust both run takes this frame, which is a System V frame record too.
+`add rsp, 8` leaves the flags defined (`addRspFlags`), from `rsp` alone. -/
+def goFramed (c : Prog isa) : Prog isa :=
+  .frame (.push [.rbp]) (.seq (.block [.mov .rbp (.reg .rsp)]) (.frame (.subRsp 8) c (.addRsp 8)))
+    (.pop .rbp 1)
+
 /-- `c`, in a frame of 8 bytes that holds its frame record, for a function
 that never uses the stack (`plain`), and so needs no alignment of it. -/
 def framedP (c : Prog isa) : Prog isa :=

@@ -118,6 +118,10 @@ vg_mlkem768_check_ek_avx2:
 	.p2align 6
 
 vg_mlkem768_encaps_h_vbmi2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
@@ -179,10 +183,16 @@ vg_mlkem768_encaps_h_vbmi2:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_encaps_vbmi2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
@@ -244,10 +254,16 @@ vg_mlkem768_encaps_vbmi2:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_keygen_matrix_vbmi2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
@@ -309,10 +325,16 @@ vg_mlkem768_keygen_matrix_vbmi2:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_decaps_matrix_vbmi2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
@@ -374,10 +396,16 @@ vg_mlkem768_decaps_matrix_vbmi2:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_encaps_h_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
@@ -439,10 +467,16 @@ vg_mlkem768_encaps_h_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_encaps_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
@@ -504,10 +538,16 @@ vg_mlkem768_encaps_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_keygen_matrix_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
@@ -569,10 +609,16 @@ vg_mlkem768_keygen_matrix_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_decaps_matrix_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
@@ -634,10 +680,16 @@ vg_mlkem768_decaps_matrix_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_encaps_h_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
@@ -682,10 +734,16 @@ vg_mlkem768_encaps_h_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_encaps_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
@@ -730,10 +788,16 @@ vg_mlkem768_encaps_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_keygen_matrix_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
@@ -778,10 +842,16 @@ vg_mlkem768_keygen_matrix_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_decaps_matrix_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
@@ -826,10 +896,16 @@ vg_mlkem768_decaps_matrix_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_encaps_h_avx:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
@@ -874,10 +950,16 @@ vg_mlkem768_encaps_h_avx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_encaps_avx:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
@@ -922,10 +1004,16 @@ vg_mlkem768_encaps_avx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_keygen_matrix_avx:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
@@ -970,10 +1058,16 @@ vg_mlkem768_keygen_matrix_avx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_decaps_matrix_avx:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
@@ -1018,10 +1112,16 @@ vg_mlkem768_decaps_matrix_avx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_encaps_h:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r9
@@ -1067,10 +1167,16 @@ vg_mlkem768_encaps_h:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_encaps:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
@@ -1116,10 +1222,16 @@ vg_mlkem768_encaps:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_keygen_matrix:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
@@ -1165,10 +1277,16 @@ vg_mlkem768_keygen_matrix:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mlkem768_decaps_matrix:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], rcx
@@ -1214,5 +1332,7 @@ vg_mlkem768_decaps_matrix:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
