@@ -4,6 +4,9 @@ public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvIfmaEnd
 public import VerifiedGarbage.Proof.Weierstrass.InvToM
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvIfmaRun
 public import VerifiedGarbage.Proof.Framework.IsPrime
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvIfmaStart
+import VerifiedGarbage.Proof.Divstep.Iter
+import VerifiedGarbage.Proof.Weierstrass.X86_64.InvBatch
 import VerifiedGarbage.Proof.Divstep.TcS
 import Mathlib.Data.Int.GCD
 import Mathlib.Tactic.Ring
@@ -112,5 +115,78 @@ theorem ifma_arith {m X e : Nat} [NeZero m] (hpr : IsPrime m) (hT : InvToM m) (h
         push_cast
         linear_combination ((2 : Int) ^ e * a0) * hk + ((2 : Int) ^ e * acc) * hq
       exact_mod_cast h'
+
+/-- The IFMA inversion's constants, which its caller stores: the seed
+`2^19 R² mod m` at `sd` and `-m⁻¹ mod 2^64` at `md`, apart from the working area. -/
+def SeedOkI (P : InvCfg) (size m : Nat) (mem : Mem) (base : Addr) : Prop :=
+  match P.seed with
+  | none => False
+  | some (sd, md) => sd + 8 * P.M.n ≤ size ∧ md + 8 ≤ size ∧
+      (sd + 8 * P.M.n ≤ P.tbl ∨ P.tbl + invTbl P.M.n ≤ sd) ∧ (md + 8 ≤ P.tbl ∨ P.tbl + invTbl P.M.n ≤ md) ∧
+      wordsVal mem base sd P.M.n = P.seedOfI m ∧ word mem base md = P.M.minv
+
+/-- The IFMA inversion leaves `[acc] = [base]^(m - 2)` (in Montgomery form), for six words. -/
+theorem invI_ok {P : InvCfg} {base : Addr} {size m : Nat} [NeZero m] (hpr : IsPrime m) (hT : InvToM m)
+    (hL : InvLay P size) (hn : P.M.n = 6) (hm364 : 2 ^ 364 < m) (hR : UnitMod m (2 ^ (64 * P.M.n))) {s : State}
+    (hs : Scr s base size) (hM : ModOkW P.M size m s.mem base) (hX : wordsVal s.mem base P.base P.M.n < m)
+    (hSd : SeedOkI P size m s.mem base) :
+    WP isa (InvCfg.invI P) s fun s' => KeepRegs (invClob P.M.n) s s' ∧ Unch base (invW P) s.mem s'.mem ∧
+      wordsVal s'.mem base P.acc P.M.n < m ∧
+      toM m (2 ^ (64 * P.M.n)) (wordsVal s'.mem base P.acc P.M.n) =
+        toM m (2 ^ (64 * P.M.n)) (wordsVal s.mem base P.base P.M.n) ^ (m - 2) := by
+  have nw := hs.nowrap
+  cases hseed : P.seed with
+  | none => simp only [SeedOkI, hseed] at hSd
+  | some p =>
+  obtain ⟨sd, md⟩ := p
+  simp only [SeedOkI, hseed] at hSd
+  obtain ⟨hsd, hmd, asd, amd, hsv, hmv⟩ := hSd
+  have htbl := hL.tbl; have hmt := hL.mo_tbl; have hbt := hL.base_tbl; have hmo := hM.mo; have hba := hL.base
+  unfold invTbl at htbl hmt hbt asd amd
+  rw [hn] at htbl hmt hbt asd amd hsd hmo hba
+  have hm2 : 2 < m := by omega
+  have hm2' : m % 2 = 1 := by
+    rcases Nat.even_or_odd m with ⟨k, hk⟩ | ⟨k, hk⟩
+    · exact absurd (hpr.eq_one_or_self_of_dvd 2 ⟨k, by omega⟩) (by omega)
+    · omega
+  have hmval : wordsVal s.mem base P.M.mo 6 = m := by rw [← hn]; exact hM.val
+  have hmP : m < 2 ^ (64 * P.M.n) := hM.val ▸ wordsVal_lt _ _ _ _
+  have hcm : wordsVal s.mem base sd 6 < m := by rw [← hn, hsv, InvCfg.seedOfI]; exact Nat.mod_lt _ (by omega)
+  have G : IGlob base size P.tbl m (word s.mem base md).toNat (wordsVal s.mem base P.base P.M.n) := by
+    refine ⟨by simp only [oCnt]; omega, nw, hm2', by omega, by rw [hn] at hmP; omega, ?_, BitVec.isLt _,
+      Int.natCast_nonneg _, by exact_mod_cast hX⟩
+    rw [hmv, ← Nat.mod_mod_of_dvd _ (by decide : 2 ^ 52 ∣ 2 ^ 64), hM.inv, Nat.zero_mod]
+  simp only [InvCfg.invI, hseed]
+  refine WP.seq (WP.mono (start_ok P hs (by simp only [oCnt]; omega) (by omega) (by omega) (by omega) hmd
+    (by omega) (by omega) (by omega) (by omega) (by rw [hmval]; exact hcm))
+    fun s₁ ⟨L₁, O₁, g₁, r₁, w₁⟩ => ?_)
+  rw [hmval, show (6 : Nat) = P.M.n from hn.symm] at L₁
+  refine WP.seq (WP.mono (loop_ok G (by decide) (by decide) L₁) fun s₂ L₂ => ?_)
+  obtain ⟨j, n', N, d, f, g, a, b, B, hj, hnN, -, g₂, O₂, r₂, w₂⟩ := L₂
+  rw [WP.block_append_iff]
+  refine WP.mono (batchLast_ok G B (by omega)) fun s₃ ⟨a₃, b₃, B₃, g₃, O₃, r₃, w₃⟩ => ?_
+  have U₃ : Unch base [(P.tbl, invTbl P.M.n)] s.mem s₃.mem := fun y hy => by
+    have hy' := hy _ (List.mem_singleton_self _)
+    simp only [invTbl, hn] at hy'
+    rw [O₃ y (by simp only [oCW]; omega), O₂ y (by simp only [oCW]; omega), O₁ y (by omega)]
+  have hM₃ : ModOkW P.M size m s₃.mem base := modOk_out hM U₃ (fun w hw => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    subst hw; have := hL.mo_tbl; unfold invTbl at this; exact this) nw
+  refine WP.mono (finI_ok P hn hL G B₃ hM₃ hseed) fun t ⟨d', f', g', a', b', R, A, hA, hacc, K₄, U₄⟩ => ?_
+  have R' : RunOk m (wordsVal s.mem base P.base P.M.n) (wordsVal s.mem base sd P.M.n) 19 885 d' f' g' a' b' := by
+    rw [show j + 1 + 1 = 19 by omega, show n' + N + 18 = 885 by omega] at R; exact R
+  have hdone := divsteps_modulus (m := m) (g := (wordsVal s.mem base P.base P.M.n : Int)) (n := P.M.n) (N := 885) (by exact_mod_cast hm2')
+    (Int.natCast_nonneg _) (by exact_mod_cast hX.le) (by exact_mod_cast hmP)
+    (Or.inr (Or.inr (Or.inl ⟨by omega, le_rfl⟩)))
+  obtain ⟨hlt, hval⟩ := ifma_arith hpr hT hm2 hm364 hR hX R' (by rw [hsv, InvCfg.seedOfI]) hdone hA hacc
+  refine ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_, hlt, hval⟩
+  · have hsub : ∀ r' ∈ chunkRegsR, r' ∈ invClob P.M.n := by rw [hn]; decide
+    have hr' : r ∉ chunkRegsR := fun h => hr (hsub r h)
+    rw [K₄.gpr r (fun h => hr (mem_invClob_of_powClob h)), g₃ r hr', g₂ r hr', g₁ r hr']
+  · rw [K₄.rd, r₃, r₂, r₁]
+  · rw [K₄.wr, w₃, w₂, w₁]
+  · refine (U₃.trans U₄).mono fun w hw => ?_
+    simp only [invW, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
+    rcases hw with hw | hw | hw | hw <;> simp only [hw, true_or, or_true]
 
 end VG.Proof.Weierstrass.X86_64.IV
