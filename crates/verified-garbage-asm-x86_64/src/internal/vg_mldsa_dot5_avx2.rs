@@ -11,11 +11,71 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_dot5_avx2() {
     core::arch::naked_asm!(
-        r#".base64 "uAHgfwDEYflu+MRCfVj/uP/ff/zEYflu8MRCfVj2SYn4SYnyuSAAAAA="
+        r#"	mov eax, 8380417
+	vmovq xmm15, rax
+	vpbroadcastd ymm15, xmm15
+	mov eax, -58728449
+	vmovq xmm14, rax
+	vpbroadcastd ymm14, xmm14
+	mov r8, rdi
+	mov r10, rsi
+	mov ecx, 32
 20:
-.base64 "xMF+bwLF/m8Kxf1w8PXF/XDZ9cXN9PPF/fTBxf1v6MTBfm+CAAQAAMX+b4oABAAAxf1w0PXF/XDZ9cXt9NPF/fTBxdXU6MXN1PLEwX5vggAIAADF/m+KAAgAAMX9cND1xf1w2fXF7fTTxf30wcXV1OjFzdTyxMF+b4IADAAAxf5vigAMAADF/XDQ9cX9cNn1xe3008X99MHF1dToxc3U8sTBfm+CABAAAMX+b4oAEAAAxf1w0PXF/XDZ9cXt9NPF/fTBxdXU6MXN1PLFjfTVxYX00sXV1OrF1XPVIMWN9NbFhfTSxc3U8sXV6+7EwVX618TiVTvqxMF+fyhJg8AgSYPCIEiDwiBIg+kB"
-jne 20b
-.base64 "xfh3ww=="
-.p2align 6"#,
+	vmovdqu ymm0, YMMWORD PTR [r10]
+	vmovdqu ymm1, YMMWORD PTR [rdx]
+	vpshufd ymm6, ymm0, 245
+	vpshufd ymm3, ymm1, 245
+	vpmuldq ymm6, ymm6, ymm3
+	vpmuldq ymm0, ymm0, ymm1
+	vmovdqa ymm5, ymm0
+	vmovdqu ymm0, YMMWORD PTR [r10+1024]
+	vmovdqu ymm1, YMMWORD PTR [rdx+1024]
+	vpshufd ymm2, ymm0, 245
+	vpshufd ymm3, ymm1, 245
+	vpmuldq ymm2, ymm2, ymm3
+	vpmuldq ymm0, ymm0, ymm1
+	vpaddq ymm5, ymm5, ymm0
+	vpaddq ymm6, ymm6, ymm2
+	vmovdqu ymm0, YMMWORD PTR [r10+2048]
+	vmovdqu ymm1, YMMWORD PTR [rdx+2048]
+	vpshufd ymm2, ymm0, 245
+	vpshufd ymm3, ymm1, 245
+	vpmuldq ymm2, ymm2, ymm3
+	vpmuldq ymm0, ymm0, ymm1
+	vpaddq ymm5, ymm5, ymm0
+	vpaddq ymm6, ymm6, ymm2
+	vmovdqu ymm0, YMMWORD PTR [r10+3072]
+	vmovdqu ymm1, YMMWORD PTR [rdx+3072]
+	vpshufd ymm2, ymm0, 245
+	vpshufd ymm3, ymm1, 245
+	vpmuldq ymm2, ymm2, ymm3
+	vpmuldq ymm0, ymm0, ymm1
+	vpaddq ymm5, ymm5, ymm0
+	vpaddq ymm6, ymm6, ymm2
+	vmovdqu ymm0, YMMWORD PTR [r10+4096]
+	vmovdqu ymm1, YMMWORD PTR [rdx+4096]
+	vpshufd ymm2, ymm0, 245
+	vpshufd ymm3, ymm1, 245
+	vpmuldq ymm2, ymm2, ymm3
+	vpmuldq ymm0, ymm0, ymm1
+	vpaddq ymm5, ymm5, ymm0
+	vpaddq ymm6, ymm6, ymm2
+	vpmuludq ymm2, ymm5, ymm14
+	vpmuldq ymm2, ymm2, ymm15
+	vpaddq ymm5, ymm5, ymm2
+	vpsrlq ymm5, ymm5, 32
+	vpmuludq ymm2, ymm6, ymm14
+	vpmuldq ymm2, ymm2, ymm15
+	vpaddq ymm6, ymm6, ymm2
+	vpor ymm5, ymm5, ymm6
+	vmovdqu YMMWORD PTR [r8], ymm5
+	add r8, 32
+	add r10, 32
+	add rdx, 32
+	sub rcx, 1
+	jne 20b
+	vzeroupper
+	ret
+	.p2align 6"#,
     )
 }
