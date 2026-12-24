@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_3.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_2.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_3:
+vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_2:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	add x2, x27, #1176
@@ -61,25 +61,15 @@ vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_3:
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_out}
 	ldr x30, [x19, #1664]
-	add x1, x27, #944
-	movz x2, #7938, lsl #0
-	str x30, [x19, #1664]
-	bl {vg_mlkem_prf_block}
-	ldr x30, [x19, #1664]
-	add x2, x19, #1536
-	str x30, [x2, #128]
+	add x1, x19, #768
+	add x1, x1, #768
+	str x30, [x1, #128]
 	add x0, x19, #0
-	add x1, x27, #0
-	ldr x16, [sp, #40]
+	ldr x16, [sp, #32]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
-	ldr x30, [x19, #1664]
-	movz x2, #15528, lsl #0
-	add x2, x27, x2
-	str x30, [x19, #1664]
-	bl {vg_mlkem_prf_out}
 	ldr x30, [x19, #1664]
 	movz x21, #8120, lsl #0
 	add x21, x27, x21

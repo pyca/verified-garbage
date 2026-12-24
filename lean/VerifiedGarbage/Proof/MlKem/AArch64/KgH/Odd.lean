@@ -265,7 +265,7 @@ theorem BInvW.pairedX {s₀ s t : State} (hp : Pre P s₀) (hk : Stk128K P s₀)
     (ht : Kem16P.PairXPost (matSeed (rhoK P s₀) (e / P.k) (e % P.k))
       (matSeed (rhoK P s₀) ((e + 1) / P.k) ((e + 1) % P.k))
       (kA s₀ 3 + BitVec.ofNat 64 SS) (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * e))
-      (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * (e + 1))) (kA s₀ 3) (R (kA s₀) 3 x l) J s t) :
+      (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * (e + 1))) (kA s₀ 3) [R (kA s₀) 3 x l] J s t) :
     BInvW P s₀ (e + 2) t ∧ Frame (pairWritesKX s₀ e x l) s.mem t.mem := by
   have hw := hp.wf
   have hsv := hp.sv
@@ -311,12 +311,13 @@ theorem inputX_K {s₀ s : State} (hp : Pre P s₀) (hk : Stk128K P s₀) {e x l
     (hx : AH + 544 * (e + 2) ≤ x) (fx : x + l ≤ kL P 3) (h : KB P s₀ s) (tk : TStk s) (mt : MatrixTable P s₀ s) :
     Kem16P.InputX (kA s₀ 3 + BitVec.ofNat 64 SS) (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * e))
       (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * (e + 1))) (s.syms "VG_MLKEM_REJ_SHUFFLE") (kA s₀ 3)
-      (R (kA s₀) 3 x l) s := by
+      [R (kA s₀) 3 x l] s := by
   have hw := hp.wf
   obtain i := hash_inputK hp hk he h tk mt
   obtain a := i.lay
-  exact ⟨⟨a.scratch, a.state, a.sp, a.dSP, a.fP, a.fS, sdisjK hp (by kl) fx (.inl (by lom))⟩, i.h28, i.tS, i.tF,
-    mt.apart.sub_right (R.sub fx)⟩
+  refine ⟨⟨a.scratch, a.state, a.sp, a.dSP, a.fP, a.fS, fun r hr => ?_⟩, i.h28, i.tS, i.tF, fun r hr => ?_⟩
+  · rw [List.mem_singleton.mp hr]; exact sdisjK hp (by kl) fx (.inl (by lom))
+  · rw [List.mem_singleton.mp hr]; exact mt.apart.sub_right (R.sub fx)
 
 /-- The final entry of an odd matrix comes after the third pair. -/
 theorem lastIdx_facts (h3 : P.k = 3) : Impl.MlKem.AArch64.Kem16P.lastIdx P = 8 ∧ P.k * P.k = 9 := by
@@ -419,7 +420,7 @@ theorem xof_step {s₀ s : State} (hp : Pre P s₀) (hk : Stk128K P s₀) (h3 : 
   obtain fx3 : AH + 544 * Impl.MlKem.AArch64.Kem16P.lastIdx P + 504 ≤ kL P 3 := by omega_using [fX, hsv]
   obtain hin := inputX_K hp hk he hx fx3 kb H.tstk mt
   refine WP.mono_syms (Kem16P.pairOf_ok (sha3 := sha3) P hk1 hk2 (a := 2) (sq := Kem16P.sqXof sha3 P)
-    (by decide) (by decide) pin hin
+    (by decide) (by decide) (by decide) (by decide) pin hin
     (J := Kem16P.XofJ (kA s₀ 3) (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * Impl.MlKem.AArch64.Kem16P.lastIdx P))
       (Paired.seedState s.mem (kA s₀ 3 + BitVec.ofNat 64 SB) (Impl.MlKem.AArch64.Kem16P.lastIdx P) P.k))
     (fun m _ => ⟨fun j hj => absurd hj (Nat.not_lt_zero j), fun h => absurd h (by decide)⟩)
@@ -485,7 +486,8 @@ theorem mix_step {s₀ s : State} (hp : Pre P s₀) (hk : Stk128K P s₀) (hr : 
   obtain hbo : Impl.MlKem.AArch64.Kem16P.bufOff (TP P) 5 < 65536 := by
     simp only [Impl.MlKem.AArch64.Kem16P.bufOff, tp]; decide
   refine WP.mono_syms (Kem16P.pairOf_ok (sha3 := sha3) P hk1 hk2 (a := 4)
-    (sq := Kem16P.sqMix sha3 (Impl.MlKem.AArch64.Kem16.kgSrc P) (TP P) 5) (by decide) (by decide) pin hin
+    (sq := Kem16P.sqMix sha3 (Impl.MlKem.AArch64.Kem16.kgSrc P) (TP P) 5) (by decide) (by decide) (by decide)
+    (by decide) pin hin
     (J := Kem16P.MixJ (Impl.MlKem.AArch64.Kem16.kgSrc P) (kA s₀ 3) (kA s₀ 3 + BitVec.ofNat 64 SG)
       (kA s₀ 3 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) 5)) 5 s.mem
       (bytesAt s.mem (kA s₀ 1) (Impl.MlKem.AArch64.Kem16.kgSrc P).len))

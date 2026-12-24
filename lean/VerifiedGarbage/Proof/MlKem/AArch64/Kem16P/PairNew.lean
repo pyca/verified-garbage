@@ -303,7 +303,7 @@ def XofJ (st Bf : Addr) (S : Spec.Sha3.State) (k : Nat) (m : Mem) : Prop :=
 
 /-- What the final entry's stream, at `Bf` from the seed at `R`, needs of the pair's memory. -/
 structure XofLay (S' : Impl.MlKem.AArch64.Hybrid.HSrc) (p e st R Bf : Addr) (s : State) : Prop where
-  lay : LayX p st (streamR Bf) s
+  lay : LayX p st [streamR Bf] s
   sq : SqLay S' p e st s
   h28 : s.gpr .x27 = st
   hR : st + BitVec.ofNat 64 KG.SB = R
@@ -329,9 +329,9 @@ theorem sqXof_ok (L : KemLay) {S' : Impl.MlKem.AArch64.Hybrid.HSrc} {s₀ v : St
     {A B : Spec.Sha3.State} (hbo : KG.AH + 544 * Impl.MlKem.AArch64.Kem16P.lastIdx L + 504 < 65536)
     (hB : st + BitVec.ofNat 64 (KG.AH + 544 * Impl.MlKem.AArch64.Kem16P.lastIdx L) = Bf)
     (hl : XofLay S' p e st R Bf s₀) {k : Nat} (hk : k < 3)
-    (h : SInvX s₀ p st (streamR Bf) A B
+    (h : SInvX s₀ p st [streamR Bf] A B
       (XofJ st Bf (Paired.seedState s₀.mem R (Impl.MlKem.AArch64.Kem16P.lastIdx L) L.k)) k v) :
-    WP isa (sqXof sha3 L k) v (SqPost p st (streamR Bf) A B
+    WP isa (sqXof sha3 L k) v (SqPost p st [streamR Bf] A B
       (XofJ st Bf (Paired.seedState s₀.mem R (Impl.MlKem.AArch64.Kem16P.lastIdx L) L.k)) k v) := by
   generalize hS : Paired.seedState s₀.mem R (Impl.MlKem.AArch64.Kem16P.lastIdx L) L.k = S at h ⊢
   have sub : ∀ {o n : Nat}, o + n ≤ 2048 → Region.Sub ⟨p + BitVec.ofNat 64 o, n⟩ ⟨p, 2048⟩ :=
@@ -343,7 +343,7 @@ theorem sqXof_ok (L : KemLay) {S' : Impl.MlKem.AArch64.Hybrid.HSrc} {s₀ v : St
   have hkb : KG.AH + 544 * Impl.MlKem.AArch64.Kem16P.lastIdx L + 168 * k < 65536 := by omega_using [hbo, hk]
   -- The squeeze itself, from a state that differs from `v` by the third state alone.
   have go : ∀ u, Keep [.x9] v u → Frame [stR st] v.mem u.mem → stateAt u.mem st = iterF k S →
-      WP isa (Impl.MlKem.AArch64.Kem16P.slotXof sha3 L k) u (SqPost p st (streamR Bf) A B (XofJ st Bf S) k v) := by
+      WP isa (Impl.MlKem.AArch64.Kem16P.slotXof sha3 L k) u (SqPost p st [streamR Bf] A B (XofJ st Bf S) k v) := by
     intro u ku fu su
     have kvu := h.keep.trans ku
     have sl : StepLay S' p (blockAt (p + 400) k) (blockAt (p + 904) k) e st u :=
@@ -359,10 +359,10 @@ theorem sqXof_ok (L : KemLay) {S' : Impl.MlKem.AArch64.Hybrid.HSrc} {s₀ v : St
     have ea : blockAt (p + 400) k = p + BitVec.ofNat 64 (400 + 168 * k) := blockAt_eq p 400 k
     have eb : blockAt (p + 904) k = p + BitVec.ofNat 64 (904 + 168 * k) := blockAt_eq p 904 k
     have dpx : ∀ {o n : Nat}, o + n ≤ 2048 → (Region.mk (p + BitVec.ofNat 64 o) n).Disjoint (rateR21 (blockAt Bf k)) :=
-      fun ho => (hl.lay.dPX.sub_left (sub ho)).sub_right bs
+      fun ho => ((hl.lay.dPX _ (List.mem_singleton_self _)).sub_left (sub ho)).sub_right bs
     refine WP.mono (slotXof_ok (sha3 := sha3) L k hkb ((ku.get .x19).trans h.ptr) ((ku.get .x20).trans h.pa)
       ((ku.get .x21).trans h.pb) ((ku.get .x27).trans h28) hBk pu su sl wX (hl.dSX.sub_right bs)
-      ((hl.lay.dPX.sub_left (Region.sub_prefix (by decide : 400 ≤ 2048))).sub_right bs)
+      (((hl.lay.dPX _ (List.mem_singleton_self _)).sub_left (Region.sub_prefix (by decide : 400 ≤ 2048))).sub_right bs)
       (by rw [ea]; exact dpx (by omega_using [hk])) (by rw [eb]; exact dpx (by omega_using [hk]))
       (dpx (o := 1536) (n := 136) (by decide)))
       fun t ⟨kt, ft, pt, at', bt, t20, t21, rt, st'⟩ => ?_
@@ -380,10 +380,10 @@ theorem sqXof_ok (L : KemLay) {S' : Impl.MlKem.AArch64.Hybrid.HSrc} {s₀ v : St
         have bj : Region.Sub (rateR21 (blockAt Bf j)) (streamR Bf) := block_sub Bf (by omega_using [hj', hk])
         refine rate21_frame (h.extra.1 j hj') fvt fun r hr => ?_
         have dxp : ∀ {o n : Nat}, o + n ≤ 2048 → (rateR21 (blockAt Bf j)).Disjoint (Region.mk (p + BitVec.ofNat 64 o) n) :=
-          fun ho => ((hl.lay.dPX.sub_left (sub ho)).sub_right bj).symm
+          fun ho => (((hl.lay.dPX _ (List.mem_singleton_self _)).sub_left (sub ho)).sub_right bj).symm
         simp only [step3Writes, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl
-        · exact ((hl.lay.dPX.sub_left (Region.sub_prefix (by decide : 400 ≤ 2048))).sub_right bj).symm
+        · exact (((hl.lay.dPX _ (List.mem_singleton_self _)).sub_left (Region.sub_prefix (by decide : 400 ≤ 2048))).sub_right bj).symm
         · rw [ea]; exact dxp (by omega_using [hk])
         · rw [eb]; exact dxp (by omega_using [hk])
         · exact dxp (o := 1536) (n := 136) (by decide)
@@ -412,7 +412,7 @@ theorem sqXof_relCT (L : KemLay) {S' : Impl.MlKem.AArch64.Hybrid.HSrc} {s₁ s�
     {A₁ B₁ A₂ B₂ : Spec.Sha3.State} {J₁ J₂ : Nat → Mem → Prop}
     (h4 : 4096 ≤ KG.AH + 544 * Impl.MlKem.AArch64.Kem16P.lastIdx L)
     (hl₁ : XofLay S' p e st R Bf s₁) (hl₂ : XofLay S' p e st R Bf s₂) (sp : s₁.sp = s₂.sp) {k : Nat} (hk : k < 3)
-    (h₁ : SInvX s₁ p st (streamR Bf) A₁ B₁ J₁ k v₁) (h₂ : SInvX s₂ p st (streamR Bf) A₂ B₂ J₂ k v₂) :
+    (h₁ : SInvX s₁ p st [streamR Bf] A₁ B₁ J₁ k v₁) (h₂ : SInvX s₂ p st [streamR Bf] A₂ B₂ J₂ k v₂) :
     RelCT isa (Eq2 v₁ v₂) (sqXof sha3 L k) TT := by
   have h28₁ : v₁.gpr .x27 = st := (h₁.keep.get .x27 (by decide)).trans hl₁.h28
   have h28₂ : v₂.gpr .x27 = st := (h₂.keep.get .x27 (by decide)).trans hl₂.h28
@@ -459,7 +459,7 @@ theorem zeroThird_ok {s : State} {st : Addr} (h28 : s.gpr .x27 = st) (hw : Cover
 
 /-- What that pair needs of its memory: `r` of `PRF₂(r, N)` at `R`, its output at `Bf`, the message at `e`. -/
 structure MixLay (S : Impl.MlKem.AArch64.Hybrid.HSrc) (p e st R Bf : Addr) (s : State) : Prop where
-  lay : LayX p st (rateR Bf) s
+  lay : LayX p st [rateR Bf] s
   sq : SqLay S p e st s
   h25 : s.gpr S.r + BitVec.ofNat 64 S.base = e
   h28 : s.gpr .x27 = st
@@ -492,11 +492,11 @@ theorem MixLay.slotLay {S : Impl.MlKem.AArch64.Hybrid.HSrc} {p e st R Bf : Addr}
   have ea : blockAt (p + 400) k = p + BitVec.ofNat 64 (400 + 168 * k) := blockAt_eq p 400 k
   have eb : blockAt (p + 904) k = p + BitVec.ofNat 64 (904 + 168 * k) := blockAt_eq p 904 k
   have dpx : ∀ {o n : Nat}, o + n ≤ 2048 → (Region.mk (p + BitVec.ofNat 64 o) n).Disjoint (rateR Bf) :=
-    fun ho => h.lay.dPX.sub_left (Offset.sub_base p ho)
+    fun ho => (h.lay.dPX _ (List.mem_singleton_self _)).sub_left (Offset.sub_base p ho)
   exact ⟨sl.cov, sl.hin, sl.hwa, sl.hwb, sl.sp, sl.dAB, sl.dPA, sl.dPB, sl.dPS, sl.dPC, sl.dSC, sl.dSA, sl.dSB,
     sl.dCA, sl.dCB, sl.fP, sl.fS, sl.fC, by rw [kv.rd, kv.wr]; exact h.rin, h.dSR, by rw [kv.wr]; exact h.bout, h.dSX,
     by rw [ea]; exact dpx (by omega_using [hk]), by rw [eb]; exact dpx (by omega_using [hk]),
-    h.lay.dPX.sub_left (Region.sub_prefix (by decide : 400 ≤ 2048)),
+    (h.lay.dPX _ (List.mem_singleton_self _)).sub_left (Region.sub_prefix (by decide : 400 ≤ 2048)),
     h.dPR.sub_left (Offset.sub_base p (d := 1536) (n := 136) (by decide)), dpx (o := 1536) (n := 136) (by decide)⟩
 
 /-- The message as the pair's entry has it. -/
@@ -516,9 +516,9 @@ theorem sqMix_ok (bt : Nat) {N : Nat} (hN : N < 256) (hbo : Impl.MlKem.AArch64.K
     {S : Impl.MlKem.AArch64.Hybrid.HSrc} (hS : SrcOk S) (hlen : 136 * 1 < S.len) {s₀ v : State} {p e st R Bf : Addr}
     {A B : Spec.Sha3.State} (hB : st + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff bt N) = Bf)
     (hl : MixLay S p e st R Bf s₀) {k : Nat} (hk : k < 3)
-    (h : SInvX s₀ p st (rateR Bf) A B (MixJ S st R Bf N s₀.mem (bytesAt s₀.mem e S.len)) k v) :
+    (h : SInvX s₀ p st [rateR Bf] A B (MixJ S st R Bf N s₀.mem (bytesAt s₀.mem e S.len)) k v) :
     WP isa (sqMix sha3 S bt N k) v
-      (SqPost p st (rateR Bf) A B (MixJ S st R Bf N s₀.mem (bytesAt s₀.mem e S.len)) k v) := by
+      (SqPost p st [rateR Bf] A B (MixJ S st R Bf N s₀.mem (bytesAt s₀.mem e S.len)) k v) := by
   have h28 : v.gpr .x27 = st := (h.keep.get .x27 (by decide)).trans hl.h28
   have hek := MixLay.ek hS hl h.frame
   have sub : ∀ {o n : Nat}, o + n ≤ 2048 → Region.Sub ⟨p + BitVec.ofNat 64 o, n⟩ ⟨p, 2048⟩ :=
@@ -529,17 +529,17 @@ theorem sqMix_ok (bt : Nat) {N : Nat} (hN : N < 256) (hbo : Impl.MlKem.AArch64.K
     intro r hr
     simp only [step3Writes, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact (hl.lay.dPX.sub_left (Region.sub_prefix (by decide : 400 ≤ 2048))).symm
-    · rw [ea]; exact (hl.lay.dPX.sub_left (sub (by omega_using [hk]))).symm
-    · rw [eb]; exact (hl.lay.dPX.sub_left (sub (by omega_using [hk]))).symm
-    · exact (hl.lay.dPX.sub_left (sub (o := 1536) (n := 136) (by decide))).symm
+    · exact ((hl.lay.dPX _ (List.mem_singleton_self _)).sub_left (Region.sub_prefix (by decide : 400 ≤ 2048))).symm
+    · rw [ea]; exact ((hl.lay.dPX _ (List.mem_singleton_self _)).sub_left (sub (by omega_using [hk]))).symm
+    · rw [eb]; exact ((hl.lay.dPX _ (List.mem_singleton_self _)).sub_left (sub (by omega_using [hk]))).symm
+    · exact ((hl.lay.dPX _ (List.mem_singleton_self _)).sub_left (sub (o := 1536) (n := 136) (by decide))).symm
     · exact hl.dSX.symm
     · rw [h.keep.sp]; exact hl.fX.symm
   -- A squeeze that absorbs block `k - 1`, from a state that differs from `v` by the third state alone.
   have go : 1 ≤ k → ∀ u, Keep [.x0, .x9] v u → Frame [stR st] v.mem u.mem →
       stateAt u.mem st = hstate (bytesAt s₀.mem e S.len) (k - 1) (dB S) →
       WP isa (Impl.MlKem.AArch64.Hybrid.step3 sha3 S (k - 1)) u
-        (SqPost p st (rateR Bf) A B (MixJ S st R Bf N s₀.mem (bytesAt s₀.mem e S.len)) k v) := by
+        (SqPost p st [rateR Bf] A B (MixJ S st R Bf N s₀.mem (bytesAt s₀.mem e S.len)) k v) := by
     intro h1 u ku fu su
     have kvu := h.keep.trans ku
     have sl : StepLay S p (blockAt (p + 400) k) (blockAt (p + 904) k) e st u :=
@@ -592,8 +592,8 @@ theorem sqMix_relCT (bt : Nat) {N : Nat} (hN : N < 256) (h4 : 4096 ≤ Impl.MlKe
     {S : Impl.MlKem.AArch64.Hybrid.HSrc} (hS : SrcOk S) (hlen : 136 * 1 < S.len) {s₁ s₂ v₁ v₂ : State}
     {p e st R Bf : Addr} {A₁ B₁ A₂ B₂ : Spec.Sha3.State}
     (hl₁ : MixLay S p e st R Bf s₁) (hl₂ : MixLay S p e st R Bf s₂) (sp : s₁.sp = s₂.sp) {k : Nat} (hk : k < 3)
-    (h₁ : SInvX s₁ p st (rateR Bf) A₁ B₁ (MixJ S st R Bf N s₁.mem (bytesAt s₁.mem e S.len)) k v₁)
-    (h₂ : SInvX s₂ p st (rateR Bf) A₂ B₂ (MixJ S st R Bf N s₂.mem (bytesAt s₂.mem e S.len)) k v₂)
+    (h₁ : SInvX s₁ p st [rateR Bf] A₁ B₁ (MixJ S st R Bf N s₁.mem (bytesAt s₁.mem e S.len)) k v₁)
+    (h₂ : SInvX s₂ p st [rateR Bf] A₂ B₂ (MixJ S st R Bf N s₂.mem (bytesAt s₂.mem e S.len)) k v₂)
     (habs : ∀ b < 2, ∃ h, (taint.check (Taint.ofRegs [S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock S b)) h).isSome = true) :
     RelCT isa (Eq2 v₁ v₂) (sqMix sha3 S bt N k) TT := by

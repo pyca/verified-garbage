@@ -304,11 +304,11 @@ theorem mix_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128K 
   simp only [← sm.ptr 3, ← sm.ptr 1] at lu
   have iu' : Kem16P.InputX (kA σ 3 + BitVec.ofNat 64 SS) (kA σ 3 + BitVec.ofNat 64 (AH + 544 * 4))
       (kA σ 3 + BitVec.ofNat 64 (AH + 544 * (4 + 1))) (s.syms "VG_MLKEM_REJ_SHUFFLE") (kA σ 3)
-      (R (kA σ) 3 (TP P + 168 * 5) 128) u := by
+      [R (kA σ) 3 (TP P + 168 * 5) 128] u := by
     simp only [R, sm.ptr 3, H.2.2.1]; exact iu
   have sp : s.sp = u.sp := by rw [ks.sp, ku.sp, sm.sp]
   have e := Kem16P.pairOf_relCT (sha3 := sha3) P (a := 4) (sq := Kem16P.sqMix sha3 (Kem16.kgSrc P) (TP P) 5)
-    (by decide) (by decide) ps is pu iu'
+    (by decide) (by decide) (by decide) (by decide) ps is pu iu'
     (J₁ := Kem16P.MixJ (Kem16.kgSrc P) (kA σ 3) (kA σ 3 + BitVec.ofNat 64 SG)
       (kA σ 3 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) 5)) 5 s.mem
       (bytesAt s.mem (kA σ 1) (Kem16.kgSrc P).len))
@@ -534,11 +534,11 @@ theorem xof_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128K 
   simp only [← sm.ptr 3, ← sm.ptr 1] at lu
   have iu' : Kem16P.InputX (kA σ 3 + BitVec.ofNat 64 SS) (kA σ 3 + BitVec.ofNat 64 (AH + 544 * 2))
       (kA σ 3 + BitVec.ofNat 64 (AH + 544 * (2 + 1))) (s.syms "VG_MLKEM_REJ_SHUFFLE") (kA σ 3)
-      (R (kA σ) 3 (AH + 544 * Impl.MlKem.AArch64.Kem16P.lastIdx P) 504) u := by
+      [R (kA σ) 3 (AH + 544 * Impl.MlKem.AArch64.Kem16P.lastIdx P) 504] u := by
     simp only [R, sm.ptr 3, H.2.2.1]; exact iu
   have sp : s.sp = u.sp := by rw [ks.sp, ku.sp, sm.sp]
   have e := Kem16P.pairOf_relCT (sha3 := sha3) P (a := 2) (sq := Kem16P.sqXof sha3 P)
-    (by decide) (by decide) ps is pu iu'
+    (by decide) (by decide) (by decide) (by decide) ps is pu iu'
     (J₁ := Kem16P.XofJ (kA σ 3) (kA σ 3 + BitVec.ofNat 64 (AH + 544 * Impl.MlKem.AArch64.Kem16P.lastIdx P))
       (Paired.seedState s.mem (kA σ 3 + BitVec.ofNat 64 SB) (Impl.MlKem.AArch64.Kem16P.lastIdx P) P.k))
     (J₂ := Kem16P.XofJ (kA σ 3) (kA σ 3 + BitVec.ofNat 64 (AH + 544 * Impl.MlKem.AArch64.Kem16P.lastIdx P))

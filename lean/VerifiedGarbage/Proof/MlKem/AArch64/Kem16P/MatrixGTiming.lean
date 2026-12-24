@@ -48,15 +48,16 @@ meta import VerifiedGarbage.TCB.Axioms
 meta import VerifiedGarbage.Impl.MlKem.AArch64.Kem16P
 
 /-!
-# The matrix with `G` in its singleton leaks only public pointers and `ρ`
+# The matrix with `G` in it leaks only public pointers and `ρ`
 
 The singleton computing `G` (`lastG_relCT`): its start (`gPrep_relCT`): the
 initialization, `G` (`stepG_relCT`), the first four PRF outputs
 (`stepBX_relCT`) and the rejection's constants, each step relating the two
 runs, as the three-state permutation's calls cannot be analysed by taint; then
 the rejection, the full sampler and the restore as `lastCodeP_relCT`'s. The matrix
-(`matrixG_relCT`): the pairs hashing `ek` as `matrixP_relCT`'s, the singleton,
-then the pairs computing the other PRF outputs.
+(`matrixG_relCT`): the pairs hashing `ek` as `matrixP_relCT`'s, the singleton
+or the pair computing `G` (`pairGG_relCT`), then the pairs computing the other
+PRF outputs.
 -/
 
 @[expose] public section
@@ -606,12 +607,78 @@ theorem lastGG_relCT {σ τ : State} (hp : Pre P (enL P) σ) (hq : Pre P (enL P)
   exact ⟨(ct _ _ _ _ _ _ ⟨rfl, rfl⟩ (call_exec et) (call_exec eu)).1, ⟨_, pσ⟩, ⟨_, pτ⟩, tσ, tτ,
     by rw [Exec.syms et, Exec.syms eu]; exact sh⟩
 
-/-- **The matrix with `G` in its singleton** leaks only public pointers and `ρ`. -/
+/-- **The pair computing `G`**, called, after the pairs hashing `ek`. -/
+theorem pairGG_relCT {σ τ : State} (hp : Pre P (enL P) σ) (hq : Pre P (enL P) τ)
+    (hk : Stk128 P (enL P) σ) (hk' : Stk128 P (enL P) τ)
+    (hM : Hybrid.MsgOk P (enL P) (ekM P) σ) (hM' : Hybrid.MsgOk P (enL P) (ekM P) τ)
+    (sm : Same (enL P) (ekM P) σ τ) (hK : kA σ 2 = kA τ 2)
+    {m n : Mem} {ρ : List Byte} {s₀ u₀ : State} {H : Nat} (he : 2 * H + 1 < P.k * P.k)
+    (dσ : (ekE P σ).length < 136 * (3 * H)) (dτ : (ekE P τ).length < 136 * (3 * H))
+    (hmσ : bytesAt m (sA (enL P) σ MB) 32 = mE σ) (hmτ : bytesAt n (sA (enL P) τ MB) 32 = mE τ)
+    (hkσ : (Region.mk (s₀.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨kA σ 2, 32⟩)
+    (hkτ : (Region.mk (u₀.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨kA τ 2, 32⟩) :
+    RelCT isa (fun s u => HRel P (enL P) (ekM P) σ τ m n ρ (ekE P σ) (ekE P τ) (2 * H) H s u ∧
+        s.syms = s₀.syms ∧ u.syms = u₀.syms)
+      (Impl.MlKem.AArch64.Kem16P.pairGCall sha3 P (2 * H)) (PRel P (enL P) σ τ ρ (2 * H + 2) 2) := by
+  intro s u tr ur t v h et eu
+  obtain ⟨⟨h₁, h₂, t₁, t₂, sh⟩, sy₁, sy₂⟩ := h
+  have hw := hp.wf
+  have hkk : P.k * P.k ≤ 16 := hw.facts.2.2.1
+  obtain hoa : AH + 544 * (2 * H) < 65536 := by simp only [KEM.AH]; omega_using [he, hkk]
+  obtain hob : AH + 544 * (2 * H + 1) < 65536 := by simp only [KEM.AH]; omega_using [he, hkk]
+  obtain hbo : Impl.MlKem.AArch64.Kem16P.bufOff (TP P) 1 < 65536 := by
+    simp only [Impl.MlKem.AArch64.Kem16P.bufOff]; lom
+  obtain h4 : 4096 ≤ TP P := by lom
+  obtain key₁ : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨kA σ 2, 32⟩ := by rw [sy₁]; exact hkσ
+  obtain key₂ : (Region.mk (u.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨kA τ 2, 32⟩ := by rw [sy₂]; exact hkτ
+  obtain st₁ := h₁.hash
+  rw [Hybrid.hstate_done dσ] at st₁
+  obtain st₂ := h₂.hash
+  rw [Hybrid.hstate_done dτ] at st₂
+  obtain ⟨mσ, -, pσ, tσ⟩ := exec_post (pair_stepG_call (sha3 := sha3) hp hk hM he h₁.b t₁
+    (by rw [bytesAt_frame h₁.fr (mb_bW3 hp hk) (by decide)]; exact hmσ) st₁ key₁) et
+  obtain ⟨mτ, -, pτ, tτ⟩ := exec_post (pair_stepG_call (sha3 := sha3) hq hk' hM' he h₂.b t₂
+    (by rw [bytesAt_frame h₂.fr (mb_bW3 hq hk') (by decide)]; exact hmτ) st₂ key₂) eu
+  obtain k₁ := h₁.b.kb.callEntry
+  obtain k₂ := h₂.b.kb.callEntry
+  obtain p₁ := pair_input (L := enL P) hp he k₁ t₁.callEntry.t
+  obtain p₂ := pair_input (L := enL P) hq he k₂ t₂.callEntry.t
+  obtain ⟨i₁, g₁⟩ := pairG_input hp hk hM he k₁ t₁.callEntry key₁
+  obtain ⟨i₂, g₂⟩ := pairG_input hq hk' hM' he k₂ t₂.callEntry key₂
+  obtain ⟨z₁, f₁⟩ := pairG_keeps hp he k₁
+  obtain ⟨z₂, f₂⟩ := pairG_keeps hq he k₂
+  have ba : ∀ o, sA (enL P) σ o = sA (enL P) τ o := fun o => congrArg (fun b => b + BitVec.ofNat 64 o) sm.base
+  have aa : ∀ i, aP (enL P) σ i = aP (enL P) τ i := fun i => ba _
+  have sh' : s.callEntry.syms "VG_MLKEM_REJ_SHUFFLE" = u.callEntry.syms "VG_MLKEM_REJ_SHUFFLE" := sh
+  obtain gb : gB₀ P τ = gB₀ P σ := (ba _).symm
+  obtain gx : gXM P τ = gXM P σ := by simp only [gXM, ← ba RB, ← hK, gb]
+  rw [← ba SS, ← ba SB, ← aa (2 * H), ← aa (2 * H + 1), ← sh'] at p₂
+  rw [← ba SS, ← aa (2 * H), ← aa (2 * H + 1), ← sh', ← sm.base, gx] at i₂
+  rw [← ba SS, ← ba RB, ← sm.base, ← hK, gb, ← sm.ek] at g₂
+  rw [← ba SS, ← ba RB, ← sm.base, ← hK, gb] at z₂
+  rw [← ba SS, ← ba RB, ← aa (2 * H), ← aa (2 * H + 1), ← sm.base, ← hK, gb] at f₂
+  have seeds : ∀ j, Paired.seedState s.callEntry.mem (sA (enL P) σ SB) j P.k =
+      Paired.seedState u.callEntry.mem (sA (enL P) σ SB) j P.k := by
+    intro j
+    show Paired.seedState s.mem _ _ _ = Paired.seedState u.mem _ _ _
+    rw [Paired.seedState_eq _ _ (by lom) (by lom), Paired.seedState_eq _ _ (by lom) (by lom)]
+    unfold Paired.seedBytes
+    rw [h₁.b.rho, ba SB, h₂.b.rho]
+  obtain sp : s.callEntry.sp = u.callEntry.sp := by rw [k₁.sp, k₂.sp, sm.sp]
+  have ct := pairOf_relCT (sha3 := sha3) P (sq := sqG sha3 (TP P)) (by decide) (by decide) hoa hob p₁ i₁ p₂ i₂ z₁ z₂ f₁ f₂
+    (fun k hk v hv => sqG_ok (sha3 := sha3) hbo rfl g₁ hk hv)
+    (fun k hk v hv => sqG_ok (sha3 := sha3) hbo (by rw [sm.base]; exact gb) g₂ hk hv)
+    (fun k hk v₁ v₂ hv₁ hv₂ => sqG_relCT (sha3 := sha3) h4 g₁ g₂ sp hk hv₁ hv₂) sp (seeds _) (seeds _)
+    (call_exec et) (call_exec eu)
+  exact ⟨ct, ⟨_, pσ⟩, ⟨_, pτ⟩, tσ, tτ,
+    by rw [Exec.syms et, Exec.syms eu]; exact sh⟩
+
+/-- **The matrix with `G` in it** leaks only public pointers and `ρ`. -/
 theorem matrixG_relCT {σ τ : State} (hp : Pre P (enL P) σ) (hq : Pre P (enL P) τ)
     (hk : Stk128 P (enL P) σ) (hk' : Stk128 P (enL P) τ)
     (hM : Hybrid.MsgOk P (enL P) (ekM P) σ) (hM' : Hybrid.MsgOk P (enL P) (ekM P) τ)
     (sm : Same (enL P) (ekM P) σ τ) (hK : kA σ 2 = kA τ 2) (ho : HashOk P (Impl.MlKem.AArch64.Hybrid.ekSrc P))
-    (hodd : P.k * P.k % 2 = 1) {m n : Mem} {ρ : List Byte} {s₀ u₀ : State}
+    (hE : 2 * Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Hybrid.ekSrc P) < P.k * P.k) {m n : Mem} {ρ : List Byte} {s₀ u₀ : State}
     (hmσ : bytesAt m (sA (enL P) σ MB) 32 = mE σ) (hmτ : bytesAt n (sA (enL P) τ MB) 32 = mE τ)
     (hkσ : (Region.mk (s₀.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨kA σ 2, 32⟩)
     (hkτ : (Region.mk (u₀.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨kA τ 2, 32⟩)
@@ -638,26 +705,47 @@ theorem matrixG_relCT {σ τ : State} (hp : Pre P (enL P) σ) (hq : Pre P (enL P
     simp only [ekM]
     omega_arith
   obtain h9 := placedG_le (P := P) (hp := Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Hybrid.ekSrc P)) hw
-  generalize hH : Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Hybrid.ekSrc P) = H at hP h9 hdone hlen ⊢
+  generalize hH : Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Hybrid.ekSrc P) = H at hP h9 hdone hlen hE ⊢
   have hpairs : Impl.MlKem.AArch64.Kem16P.pairs P = P.k * P.k / 2 := rfl
   unfold Impl.MlKem.AArch64.Kem16P.matrixG
   simp only [hH]
-  apply RelCTs.seqs (by simp)
+  apply RelCTs.seqs (List.append_ne_nil_of_right_ne_nil _ (by split <;> exact List.cons_ne_nil _ _))
+  -- The pairs hashing `ek`.
+  have hashes := RelCTs.range (n := H) (f := fun i => Impl.MlKem.AArch64.Hybrid.pair3 sha3 P (Impl.MlKem.AArch64.Hybrid.ekSrc P) (2 * i) i)
+    (I := fun i s u => HRel P (enL P) (ekM P) σ τ m n ρ (ekE P σ) (ekE P τ) (2 * i) i s u ∧
+      s.syms = s₀.syms ∧ u.syms = u₀.syms)
+    fun i hi => by
+      rw [show 2 * (i + 1) = 2 * i + 2 by omega_arith]
+      exact relCT_syms (hashPair_relCT (sha3 := sha3) hp hq hk hk' hM hM' sm (by omega_arith) (hlen i hi) habs)
+  rw [Nat.mul_zero] at hashes
+  refine RelCTs.append hashes ?_
+  by_cases hs : Impl.MlKem.AArch64.Kem16P.single P = true
+  case neg =>
+    -- The pair computing `G` and two PRF outputs, then the pairs computing the others.
+    obtain ⟨he, h1, idx, h2⟩ := even_facts hw hs hE
+    obtain ⟨p1, pe⟩ := prfStart_even hs
+    rw [ite_eq_right hs, (pe H).1]
+    refine ⟨_, pairGG_relCT (sha3 := sha3) hp hq hk hk' hM hM' sm hK he (by rw [hlenE]; exact hdone)
+      (by rw [hlenE]; exact hdone) hmσ hmτ hkσ hkτ, ?_⟩
+    have r := RelCTs.range (n := Impl.MlKem.AArch64.Kem16P.pairs P - H - 1)
+      (I := fun j => PRel P (enL P) σ τ ρ (2 * (H + (j + 1)))
+        (min (Impl.MlKem.AArch64.Kem16P.placed P H) (Impl.MlKem.AArch64.Kem16P.prfStart P (j + 1))))
+      (f := fun j => Impl.MlKem.AArch64.Kem16P.prfPair sha3 P H (j + 1))
+      fun j hj => prfPairAt_relCT (sha3 := sha3) hp hq hk hk' sm (by omega_using [hj, idx])
+    obtain hl : Impl.MlKem.AArch64.Kem16P.placed P H ≤
+        Impl.MlKem.AArch64.Kem16P.prfStart P (Impl.MlKem.AArch64.Kem16P.pairs P - H) := by
+      rw [(pe H).2]; exact Nat.min_le_right _ _
+    rw [idx, Nat.sub_add_cancel h1, Nat.min_eq_left hl, Nat.zero_add, p1, h2] at r
+    exact r
+  obtain hodd : P.k * P.k % 2 = 1 := by simpa [Impl.MlKem.AArch64.Kem16P.single] using hs
+  rw [ite_eq_left hs]
+  -- The singleton: `G` and four PRF outputs.
+  rw [← List.singleton_append]
   refine RelCTs.append (R := PRel P (enL P) σ τ ρ (2 * (H + 0) + 1)
       (min (Impl.MlKem.AArch64.Kem16P.placedG P H) (4 + 3 * 0)))
-    (RelCTs.append (R := fun s u => HRel P (enL P) (ekM P) σ τ m n ρ (ekE P σ) (ekE P τ) (2 * H) H s u ∧
-        s.syms = s₀.syms ∧ u.syms = u₀.syms) ?_
-      ⟨_, lastGG_relCT (sha3 := sha3) hp hq hk hk' sm hK (by omega_arith) (by rw [hlenE]; exact hdone)
-        (by rw [hlenE]; exact hdone) hmσ hmτ hkσ hkτ,
-       fun _ _ h => by rw [Nat.add_zero]; exact h.fewer (by omega_arith)⟩) ?_
-  -- The pairs hashing `ek`.
-  · have r := RelCTs.range (n := H) (f := fun i => Impl.MlKem.AArch64.Hybrid.pair3 sha3 P (Impl.MlKem.AArch64.Hybrid.ekSrc P) (2 * i) i)
-      (I := fun i s u => HRel P (enL P) (ekM P) σ τ m n ρ (ekE P σ) (ekE P τ) (2 * i) i s u ∧
-        s.syms = s₀.syms ∧ u.syms = u₀.syms)
-      fun i hi => by
-        rw [show 2 * (i + 1) = 2 * i + 2 by omega_arith]
-        exact relCT_syms (hashPair_relCT (sha3 := sha3) hp hq hk hk' hM hM' sm (by omega_arith) (hlen i hi) habs)
-    simpa only [Nat.mul_zero] using r
+    ⟨_, lastGG_relCT (sha3 := sha3) hp hq hk hk' sm hK hE (by rw [hlenE]; exact hdone)
+      (by rw [hlenE]; exact hdone) hmσ hmτ hkσ hkτ,
+     fun _ _ h => by rw [Nat.add_zero]; exact h.fewer (by omega_arith)⟩ ?_
   -- The pairs computing the other PRF outputs.
   · have r := RelCTs.range (n := Impl.MlKem.AArch64.Kem16P.pairs P - H)
       (I := fun j => PRel P (enL P) σ τ ρ (2 * (H + j) + 1) (min (Impl.MlKem.AArch64.Kem16P.placedG P H) (4 + 3 * j)))
@@ -686,7 +774,7 @@ theorem matrixG_relCT {σ τ : State} (hp : Pre P (enL P) σ) (hq : Pre P (enL P
             (by simp only [Impl.MlKem.AArch64.Kem16P.pairCountG]; omega_arith)
     obtain idx : 2 * (H + (Impl.MlKem.AArch64.Kem16P.pairs P - H)) + 1 = P.k * P.k := by omega_arith
     rw [idx, show min (Impl.MlKem.AArch64.Kem16P.placedG P H) (4 + 3 * (Impl.MlKem.AArch64.Kem16P.pairs P - H)) =
-      Impl.MlKem.AArch64.Kem16P.placedG P H by simp only [Impl.MlKem.AArch64.Kem16P.placedG]; omega_arith] at r
+      Impl.MlKem.AArch64.Kem16P.placedG P H by rw [placedG_odd hs]; omega_arith] at r
     exact r
 
 end Matrix

@@ -13,13 +13,13 @@ the matrix:
 
 1. the prologue, `m` and `ρ`, and the all-zero third state at `ST` of
    `scratch` (`startH`);
-2. the matrix (`Kem16P.matrixP`), whose first `hashPairs` pairs each make their
+2. the matrix (`Kem16P.matrixG`), whose first `hashPairs` pairs each make their
    three main squeezes with `x3` calls (`pair3`), each after XORing the next
    136-byte block of `ek` into the third state (`absorbBlock`; the last block
    is partial, and carries SHA3-256's padding `0x06 … 0x80`);
-3. `H(ek)`, the first 32 bytes of the third state, into `HB`, and
-   `G(m ‖ H(ek))` (`tailH`), right after those pairs, so that the rest of the
-   matrix computes PRF outputs in its idle Keccak states (`Kem16P`);
+3. `G(m ‖ H(ek))`, `H(ek)` being the first 32 bytes of the third state, in an
+   idle Keccak state of the call right after those pairs, so that the rest of
+   the matrix computes PRF outputs in its other idle states (`Kem16P`);
 4. noise, `u`, `v` and the epilogue.
 
 Only the public lengths decide which blocks are absorbed when; the third
@@ -115,10 +115,5 @@ def pair3 (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (S : HSrc) (a i : Nat) (
 def startH (L : KemLay) : Prog isa :=
   .block (L.kemPrologue 4 [0,2,3,4] ++ copy32 .x1 0 .x27 MB ++ zeroState .x27 KEM.ST ++
     copy32 .x25 (384*L.k) .x27 SB)
-
-/-- `H(ek)` into `HB`, and `G(m ‖ H(ek))` into `key` and `RB`. -/
-def tailH (hash : FixedHashCallers.HashFn) : Prog isa :=
-  .seq (.block (copy32 .x27 KEM.ST .x27 HB))
-    (hash .x27 KEM.ST WK 72 6 [⟨.x27,MB,32⟩,⟨.x27,HB,32⟩] [⟨.x26,0,32⟩,⟨.x27,RB,32⟩])
 
 end VG.Impl.MlKem.AArch64.Hybrid

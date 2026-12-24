@@ -77,12 +77,12 @@ def keyGenM1024 (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.A
 /-- `vg_mlkem1024_encaps`. -/
 def encaps1024 (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog isa :=
   emitted frames
-    (Wipe.encaps1024 frames sfx c.name (perms sha3) (Kem16P.encaps sha3 (FixedHash.code c) (prf c) Impl.MlKem1024.AArch64.lay1024))
+    (Wipe.encaps1024 frames sfx c.name (perms sha3) (Kem16P.encapsG sha3 (prf c) Impl.MlKem1024.AArch64.lay1024))
 
 /-- `vg_mlkem1024_encaps_h`. -/
 def encapsH1024 (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog isa :=
   emitted frames
-    (Wipe.encapsH1024 frames sfx c.name (perms sha3) (Kem16P.encapsH sha3 (FixedHash.code c) (prf c) Impl.MlKem1024.AArch64.lay1024))
+    (Wipe.encapsH1024 frames sfx c.name (perms sha3) (Kem16P.encapsHG sha3 (prf c) Impl.MlKem1024.AArch64.lay1024))
 
 /-- `vg_mlkem1024_decaps_matrix`: `Â` read from after the key where the flag after it is set. -/
 def decapsM1024 (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog isa :=
