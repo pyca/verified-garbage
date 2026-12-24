@@ -148,6 +148,16 @@ def aW (L : Nat → BitVec 64) : Nat → BitVec 64
   | 5 => L 6 >>> 8 ||| (L 7 - 2 ^ 51) <<< 44
   | _ => (L 7 - 2 ^ 51).sshiftRight 20
 
+theorem aW_congr {L L' : Nat → BitVec 64} (h : ∀ j < 8, L j = L' j) (i : Nat) : aW L i = aW L' i :=
+  match i with
+  | 0 => by simp only [aW, h 0 (by decide), h 1 (by decide)]
+  | 1 => by simp only [aW, h 1 (by decide), h 2 (by decide)]
+  | 2 => by simp only [aW, h 2 (by decide), h 3 (by decide)]
+  | 3 => by simp only [aW, h 3 (by decide), h 4 (by decide)]
+  | 4 => by simp only [aW, h 4 (by decide), h 5 (by decide), h 6 (by decide)]
+  | 5 => by simp only [aW, h 6 (by decide), h 7 (by decide)]
+  | _ + 6 => by simp only [aW, h 7 (by decide)]
+
 /-- An `aWord` without its store. -/
 def aB (P : InvCfg) (i : Nat) : List Instr :=
   let L (j : Nat) : Src := .mem (sc (oXE P.tbl + 32 * j + 16))
@@ -186,15 +196,12 @@ theorem aB0_ok : WP isa (.block (aB P 0)) s fun t => t.gpr .r8 = aW (aL s base P
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_arithFlags, hr.1, hr.2, ite_false]
 
-theorem aBk_ok (k : Nat) (hk : k < 4) (hk0 : 0 < k) :
-    WP isa (.block [.mov .r8 (.mem (sc (oXE P.tbl + 32 * k + 16))), .shift .shr .r8 (12 * k),
-      .mov .rax (.mem (sc (oXE P.tbl + 32 * (k + 1) + 16))), .shift .shl .rax (52 - 12 * (k + 1)),
+theorem aBk_ok (k k' a b : Nat) (hk : k < 8) (hk' : k' < 8) (c1 : 1 ≤ a ∧ a ≤ 63) (c2 : 1 ≤ b ∧ b ≤ 63) :
+    WP isa (.block [.mov .r8 (.mem (sc (oXE P.tbl + 32 * k + 16))), .shift .shr .r8 a,
+      .mov .rax (.mem (sc (oXE P.tbl + 32 * k' + 16))), .shift .shl .rax b,
       .alu .or .r8 (.reg .rax)]) s fun t =>
-      t.gpr .r8 = (aL s base P k >>> (12 * k) ||| aL s base P (k + 1) <<< (52 - 12 * (k + 1))) ∧
-        Keeps [.rax, .r8] s t := by
-  have c1 : 1 ≤ 12 * k ∧ 12 * k ≤ 63 := by omega
-  have c2 : 1 ≤ 52 - 12 * (k + 1) ∧ 52 - 12 * (k + 1) ≤ 63 := by omega
-  irun [load_sc hs (d := oXE P.tbl + 32 * k + 16) (by omega), load_sc hs (d := oXE P.tbl + 32 * (k + 1) + 16) (by omega),
+      t.gpr .r8 = (aL s base P k >>> a ||| aL s base P k' <<< b) ∧ Keeps [.rax, .r8] s t := by
+  irun [load_sc hs (d := oXE P.tbl + 32 * k + 16) (by omega), load_sc hs (d := oXE P.tbl + 32 * k' + 16) (by omega),
     ea_setReg_sc _ _ _ (by decide : Reg.r8 ≠ .rdi), ea_setFlags_sc, load64_setReg, load64_setFlags, c1, c2, ↓reduceIte]
   refine ⟨fun r hr => ?_, rfl, rfl, rfl⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
@@ -230,5 +237,59 @@ theorem aB6_ok (hc : s.gpr .rcx = aL s base P 7 - 2 ^ 51) : WP isa (.block (aB P
   simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hr, ite_false]
 
 end
+
+theorem keeps_wide {s t : State} (h : Keeps [.rax, .r8] s t) : Keeps [.rax, .rcx, .r8] s t :=
+  ⟨fun r hr => h.1 r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr ⊢; exact ⟨hr.1, hr.2.2⟩),
+    h.2⟩
+
+theorem aBi_ok (P : InvCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+    (hX : oXE P.tbl + 32 * 7 + 24 ≤ size) {i : Nat} (hi : i < 7) (h9 : s.gpr .r9 = 2 ^ 51)
+    (hc : i = 6 → s.gpr .rcx = aL s base P 7 - 2 ^ 51) :
+    WP isa (.block (aB P i)) s fun t => t.gpr .r8 = aW (aL s base P) i ∧
+      t.gpr .rcx = (if i = 5 then aL s base P 7 - 2 ^ 51 else s.gpr .rcx) ∧ Keeps [.rax, .rcx, .r8] s t := by
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact WP.mono (aB0_ok P hs hX) fun t ⟨a, k⟩ => ⟨a, k.1 _ (by decide), keeps_wide k⟩
+  · exact WP.mono (aBk_ok P hs hX 1 2 12 40 (by decide) (by decide) (by decide) (by decide)) fun t ⟨a, k⟩ => ⟨a, k.1 _ (by decide), keeps_wide k⟩
+  · exact WP.mono (aBk_ok P hs hX 2 3 24 28 (by decide) (by decide) (by decide) (by decide)) fun t ⟨a, k⟩ => ⟨a, k.1 _ (by decide), keeps_wide k⟩
+  · exact WP.mono (aBk_ok P hs hX 3 4 36 16 (by decide) (by decide) (by decide) (by decide)) fun t ⟨a, k⟩ => ⟨a, k.1 _ (by decide), keeps_wide k⟩
+  · exact WP.mono (aB4_ok P hs hX) fun t ⟨a, k⟩ => ⟨a, k.1 _ (by decide), keeps_wide k⟩
+  · exact WP.mono (aB5_ok P hs hX h9) fun t ⟨a, c, k⟩ => ⟨a, c, k⟩
+  · refine WP.mono (aB6_ok P (hc rfl)) fun t ⟨a, k⟩ => ⟨a, k.1 _ (by decide), fun r hr => k.1 r ?_, k.2⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr ⊢
+    exact hr.2.2
+
+/-- `a`'s seven words into `sA`. -/
+theorem aWords_ok (P : InvCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+    (hX : oXE P.tbl + 32 * 7 + 24 ≤ size) (hA : P.sA + 56 ≤ oXE P.tbl) (h9 : s.gpr .r9 = 2 ^ 51) :
+    ∀ k ≤ 7, WP isa (.block ((List.range k).flatMap (aWord P))) s fun t =>
+      (∀ i < k, word t.mem base (P.sA + 8 * i) = aW (aL s base P) i) ∧ Outside base P.sA (8 * k) s.mem t.mem ∧
+      (6 ≤ k → t.gpr .rcx = aL s base P 7 - 2 ^ 51) ∧
+      (∀ r, r ∉ [Reg.rax, .rcx, .r8] → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr
+  | 0, _ => WP.block_nil ⟨fun _ h => absurd h (Nat.not_lt_zero _), Outside.refl _ _ _ _, fun h => absurd h (by decide),
+      fun _ _ => rfl, rfl, rfl⟩
+  | k + 1, hk => by
+    have nw := hs.nowrap
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
+    refine WP.mono (aWords_ok P hs hX hA h9 k (by omega)) fun t ⟨w, O, c6, g, rd, wr⟩ => ?_
+    have ht : Scr t base size := ⟨by rw [g _ (by decide)]; exact hs.rdi, wr ▸ hs.wr, nw⟩
+    have eL : ∀ j < 8, aL t base P j = aL s base P j := fun j hj => O.word (Or.inr (by omega)) (by omega)
+    rw [aWord_eq P (by omega : k < 7), WP.block_append_iff]
+    refine WP.mono (aBi_ok P ht hX (i := k) (by omega) (by rw [g _ (by decide)]; exact h9)
+      (fun h => by rw [c6 (by omega), eL 7 (by decide)])) fun u ⟨r8, rc, ku⟩ => ?_
+    have hu : Scr u base size := ht.of_keeps ku (by decide)
+    refine WP.mono (storeReg_ok hu .r8 (d := P.sA + 8 * k) (by omega)) fun v ⟨mv, gv, _, kv⟩ =>
+      ⟨fun i hi => ?_, ?_, fun h => ?_, fun r hr => ?_, by rw [kv.rd, ku.2.2.1, rd], by rw [kv.wr, ku.2.2.2, wr]⟩
+    · rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
+      · rw [mv, word_wr_ne (d := P.sA + 8 * i) (e := P.sA + 8 * k) _ _ _ (by omega) (by omega) (by omega), ku.2.1]; exact w i hi
+      · rw [mv, word_writeW_self, r8]
+        exact aW_congr eL _
+    · rw [mv]
+      rw [ku.2.1]
+      exact (O.mono le_rfl (by omega)).trans ((writeW_outside (d := P.sA + 8 * k) _ _ _ (by omega)).mono (by omega) (by omega))
+    · rw [gv, rc]
+      by_cases h5 : k = 5
+      · simp only [h5, ↓reduceIte, eL 7 (by decide)]
+      · simp only [h5, ↓reduceIte]; exact c6 (by omega)
+    · rw [gv, ku.1 r hr, g r hr]
 
 end VG.Proof.Weierstrass.X86_64.IV
