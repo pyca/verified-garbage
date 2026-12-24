@@ -67,7 +67,7 @@ pub unsafe fn vg_mldsa44_keygen_auto(_dit: verified_garbage_cpu::Dit<'_>, seed: 
 ///
 /// Contract: `VG.Spec.MlDsa.pkTrContract`. Constant time: only the pointers may affect timing, not the key, the digest or the working space.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa44_pk_tr_avx512` if the CPU supports its features (`VG_MLDSA44_PK_TR_AVX512_FEATURES`); or else `vg_mldsa44_pk_tr`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa44_pk_tr_avx512` if the CPU supports its features (`VG_MLDSA44_PK_TR_AVX512_FEATURES`); `vg_mldsa44_pk_tr_bmi2` if the CPU supports its features (`VG_MLDSA44_PK_TR_BMI2_FEATURES`); or else `vg_mldsa44_pk_tr`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -93,6 +93,11 @@ pub unsafe fn vg_mldsa44_pk_tr_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *co
             || cpu.contains(crate::mldsa44::VG_MLDSA44_PK_TR_AVX512_FEATURES)
         {
             return crate::mldsa44::vg_mldsa44_pk_tr_avx512;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_PK_TR_BMI2_FEATURES) }
+            || cpu.contains(crate::mldsa44::VG_MLDSA44_PK_TR_BMI2_FEATURES)
+        {
+            return crate::mldsa44::vg_mldsa44_pk_tr_bmi2;
         }
         crate::mldsa44::vg_mldsa44_pk_tr
     }

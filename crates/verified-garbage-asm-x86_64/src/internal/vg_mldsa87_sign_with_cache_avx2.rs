@@ -42,13 +42,13 @@ lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
 .base64 "SIlEJGg="
 lea rax, [rip + {vg_mldsa_bit_pack_avx2}]
 .base64 "SIlEJHA="
-lea rax, [rip + {vg_keccak_absorb_scratch}]
+lea rax, [rip + {vg_keccak_absorb_scratch_bmi2}]
 .base64 "SIlEJHg="
-lea rax, [rip + {vg_keccak_pad_scratch}]
+lea rax, [rip + {vg_keccak_pad_scratch_bmi2}]
 .base64 "SImEJIAAAAA="
-lea rax, [rip + {vg_keccak_squeeze_scratch}]
+lea rax, [rip + {vg_keccak_squeeze_scratch_bmi2}]
 .base64 "SImEJIgAAAA="
-lea rax, [rip + {vg_mldsa_sample_in_ball}]
+lea rax, [rip + {vg_mldsa_sample_in_ball_bmi2}]
 .base64 "SImEJJAAAABBugEAAAA="
 call {vg_mldsa87_sign_with_cache_body}
 .base64 "SIHEmAAAAMM="
@@ -69,9 +69,9 @@ call {vg_mldsa87_sign_with_cache_body}
         vg_mldsa_add_windows_avx2 = sym crate::mldsa44::vg_mldsa_add_windows_avx2::vg_mldsa_add_windows_avx2,
         vg_mldsa_bit_unpack_avx2 = sym crate::mldsa44::vg_mldsa_bit_unpack_avx2::vg_mldsa_bit_unpack_avx2,
         vg_mldsa_bit_pack_avx2 = sym crate::mldsa44::vg_mldsa_bit_pack_avx2::vg_mldsa_bit_pack_avx2,
-        vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa_sample_in_ball = sym crate::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
+        vg_keccak_absorb_scratch_bmi2 = sym crate::mldsa44::vg_keccak_absorb_scratch_bmi2::vg_keccak_absorb_scratch_bmi2,
+        vg_keccak_pad_scratch_bmi2 = sym crate::mldsa44::vg_keccak_pad_scratch_bmi2::vg_keccak_pad_scratch_bmi2,
+        vg_keccak_squeeze_scratch_bmi2 = sym crate::mldsa44::vg_keccak_squeeze_scratch_bmi2::vg_keccak_squeeze_scratch_bmi2,
+        vg_mldsa_sample_in_ball_bmi2 = sym crate::mldsa44::vg_mldsa_sample_in_ball_bmi2::vg_mldsa_sample_in_ball_bmi2,
     )
 }

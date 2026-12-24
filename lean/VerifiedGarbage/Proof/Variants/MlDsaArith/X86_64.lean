@@ -25,14 +25,12 @@ dispatcher tries them in this order. -/
 def variants := [avx512, avx2, sse2]
 
 /-- The pairs of an implementation and a Keccak-f[1600] permutation that key
-generation, signing and verification are emitted for, best first: each
-implementation with the permutation of its suffix, or the baseline permutation
-where there is none.
-The AVX-512 permutation needs only features the `_avx512` arithmetic needs
-too. -/
+generation, signing and verification are emitted for, best first. The AVX-512
+permutation needs only features the `_avx512` arithmetic needs too. The
+`_avx2` functions need BMI1 and BMI2 for theirs, which the CPUs we know of with
+AVX2 have. -/
 def withKeccak : List (Proof.MlDsa.X86_64.ArithImpl × Proof.Sha3.X86_64.Scrub.Variant) :=
-  variants.map fun v =>
-    (v, (Proof.Variants.Keccak.X86_64.variants.find? (·.callee.suffix == v.code.sfx)).getD
-      Proof.Variants.Keccak.X86_64.scalar)
+  [(avx512, Proof.Variants.Keccak.X86_64.avx512), (avx2, Proof.Variants.Keccak.X86_64.bmi2),
+    (sse2, Proof.Variants.Keccak.X86_64.scalar)]
 
 end VG.Proof.Variants.MlDsaArith.X86_64

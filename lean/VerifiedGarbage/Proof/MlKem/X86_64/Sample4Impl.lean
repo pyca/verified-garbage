@@ -1502,7 +1502,8 @@ structure Sample4Impl where
   /-- What their cleanup needs of their code over it, with any permutation,
   evaluated here, once, with a stub in the place of the permutation. -/
   ksides : KemSidesK callee level.level
-  /-- The CPU features its code requires, which its callers require too. -/
+  /-- The CPU features that its callers may require: those its code does, and those of the permutation it is used
+  with (`Proof/Variants/MlKemSample4/X86_64.lean`). -/
   features : List String
   /-- The permutation of its callers' hashes of one input at a time (`Callee4.keccak`). -/
   keccak : Proof.Sha3.X86_64.Permutation := .scalar
@@ -1634,7 +1635,7 @@ def avx2 : Sample4Impl where
   batchG16 := fun _ h => Option.some.inj h ▸ sampleG16_ok (fast := false) (c := false) (by decide)
   suffix := "_avx2"
   prfsDoc := "four at a time, with AVX2, in a function of their own (and the first one or two of `4k + 1` or `4k + 2` on their own)"
-  features := ["avx", "avx2"]
+  features := ["avx", "avx2", "bmi1", "bmi2"]
   level := .avx
   ksides := avx2_ksides
 

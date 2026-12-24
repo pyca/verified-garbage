@@ -35786,7 +35786,7 @@ L217:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -35796,7 +35796,7 @@ L217:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -35804,7 +35804,7 @@ L217:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -35814,7 +35814,7 @@ L217:
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_bmi2<>(SB)
 	TESTL R15, R15
 	JNE L218
 	JMP L219
@@ -36243,6 +36243,583 @@ L20:
 	MOVQ 792(BX), AX
 	MOVQ AX, 6912(BX)
 	CALL vg_mlkem16_sample_tail_avx2<>(SB)
+	RET
+
+TEXT vg_keccak_absorb_scratch_bmi2<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ BX, 512(R9)
+	MOVQ R12, 528(R9)
+	MOVQ R13, 536(R9)
+	MOVQ R14, 544(R9)
+	MOVQ R15, 552(R9)
+	MOVQ DI, BX
+	MOVQ SI, R15
+	MOVQ DX, R12
+	MOVQ CX, R13
+	MOVQ R8, R14
+	MOVQ R9, SI
+	TESTQ R14, R14
+	JEQ L20
+L21:
+	MOVQ R12, R10
+	MOVL $7, R11
+	ANDQ R11, R10
+	MOVQ R14, R11
+	SUBQ $8, R11
+	SHRQ $63, R11
+	ORQ R11, R10
+	TESTQ R10, R10
+	JEQ L22
+	MOVBLZX (R13), AX
+	MOVBLZX (BX)(R12*1), CX
+	XORQ CX, AX
+	MOVB AL, (BX)(R12*1)
+	ADDQ $1, R13
+	ADDQ $1, R12
+	SUBQ $1, R14
+	CMPQ R12, R15
+	JMP L23
+L22:
+	MOVQ (R13), AX
+	XORQ (BX)(R12*1), AX
+	MOVQ AX, (BX)(R12*1)
+	ADDQ $8, R13
+	ADDQ $8, R12
+	SUBQ $8, R14
+	CMPQ R12, R15
+L23:
+	JEQ L24
+	JMP L25
+L24:
+	XORL R12, R12
+	MOVQ BX, DI
+	CALL vg_keccak_f1600_bmi2<>(SB)
+	MOVQ DI, BX
+L25:
+	TESTQ R14, R14
+	JNE L21
+L20:
+	MOVQ R12, AX
+	MOVQ 512(SI), BX
+	MOVQ 528(SI), R12
+	MOVQ 536(SI), R13
+	MOVQ 544(SI), R14
+	MOVQ 552(SI), R15
+	RET
+
+TEXT vg_keccak_f1600_bmi2<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ BX, 392(SI)
+	MOVQ R12, 408(SI)
+	MOVQ R13, 416(SI)
+	MOVQ R14, 424(SI)
+	MOVQ R15, 432(SI)
+	MOVQ $1, AX
+	MOVQ AX, 200(SI)
+	MOVQ $32898, AX
+	MOVQ AX, 208(SI)
+	MOVQ $-9223372036854742902, AX
+	MOVQ AX, 216(SI)
+	MOVQ $-9223372034707259392, AX
+	MOVQ AX, 224(SI)
+	MOVQ $32907, AX
+	MOVQ AX, 232(SI)
+	MOVQ $2147483649, AX
+	MOVQ AX, 240(SI)
+	MOVQ $-9223372034707259263, AX
+	MOVQ AX, 248(SI)
+	MOVQ $-9223372036854743031, AX
+	MOVQ AX, 256(SI)
+	MOVQ $138, AX
+	MOVQ AX, 264(SI)
+	MOVQ $136, AX
+	MOVQ AX, 272(SI)
+	MOVQ $2147516425, AX
+	MOVQ AX, 280(SI)
+	MOVQ $2147483658, AX
+	MOVQ AX, 288(SI)
+	MOVQ $2147516555, AX
+	MOVQ AX, 296(SI)
+	MOVQ $-9223372036854775669, AX
+	MOVQ AX, 304(SI)
+	MOVQ $-9223372036854742903, AX
+	MOVQ AX, 312(SI)
+	MOVQ $-9223372036854743037, AX
+	MOVQ AX, 320(SI)
+	MOVQ $-9223372036854743038, AX
+	MOVQ AX, 328(SI)
+	MOVQ $-9223372036854775680, AX
+	MOVQ AX, 336(SI)
+	MOVQ $32778, AX
+	MOVQ AX, 344(SI)
+	MOVQ $-9223372034707292150, AX
+	MOVQ AX, 352(SI)
+	MOVQ $-9223372034707259263, AX
+	MOVQ AX, 360(SI)
+	MOVQ $-9223372036854742912, AX
+	MOVQ AX, 368(SI)
+	MOVQ $2147483649, AX
+	MOVQ AX, 376(SI)
+	MOVQ $-9223372034707259384, AX
+	MOVQ AX, 384(SI)
+	MOVQ $-192, R14
+	MOVQ (DI), AX
+	XORQ 40(DI), AX
+	XORQ 80(DI), AX
+	XORQ 120(DI), AX
+	XORQ 160(DI), AX
+	MOVQ 8(DI), BX
+	XORQ 48(DI), BX
+	XORQ 88(DI), BX
+	XORQ 128(DI), BX
+	XORQ 168(DI), BX
+	MOVQ 16(DI), CX
+	XORQ 56(DI), CX
+	XORQ 96(DI), CX
+	XORQ 136(DI), CX
+	XORQ 176(DI), CX
+	MOVQ 24(DI), DX
+	XORQ 64(DI), DX
+	XORQ 104(DI), DX
+	XORQ 144(DI), DX
+	XORQ 184(DI), DX
+	MOVQ 32(DI), R8
+	XORQ 72(DI), R8
+	XORQ 112(DI), R8
+	XORQ 152(DI), R8
+	XORQ 192(DI), R8
+L20:
+	RORXQ $63, BX, R9
+	RORXQ $63, CX, R10
+	XORQ R8, R9
+	RORXQ $63, R8, R8
+	RORXQ $63, AX, R11
+	XORQ CX, R8
+	XORQ AX, R10
+	RORXQ $63, DX, AX
+	XORQ BX, AX
+	MOVQ R10, BX
+	XORQ 48(DI), BX
+	MOVQ AX, CX
+	XORQ 96(DI), CX
+	MOVQ R9, R12
+	XORQ (DI), R12
+	XORQ DX, R11
+	RORXQ $21, CX, CX
+	RORXQ $20, BX, BX
+	MOVQ R8, DX
+	XORQ 144(DI), DX
+	ANDNQ CX, BX, R13
+	MOVQ R11, R15
+	XORQ 192(DI), R15
+	XORQ R12, R13
+	RORXQ $50, R15, R15
+	XORQ 392(SI)(R14*1), R13
+	RORXQ $43, DX, DX
+	MOVQ R13, (DI)
+	ANDNQ DX, CX, R13
+	XORQ BX, R13
+	ANDNQ BX, R12, BX
+	MOVQ R13, 96(DI)
+	XORQ R15, BX
+	ANDNQ R15, DX, R13
+	ANDNQ R12, R15, R15
+	MOVQ R9, R12
+	XORQ 80(DI), R12
+	MOVQ BX, 144(DI)
+	XORQ DX, R15
+	MOVQ R8, DX
+	XORQ 24(DI), DX
+	MOVQ R11, BX
+	XORQ 72(DI), BX
+	XORQ CX, R13
+	MOVQ R13, 192(DI)
+	MOVQ R15, 48(DI)
+	RORXQ $61, R12, R12
+	MOVQ R10, R15
+	XORQ 128(DI), R15
+	RORXQ $36, DX, DX
+	MOVQ AX, R13
+	XORQ 176(DI), R13
+	RORXQ $44, BX, BX
+	RORXQ $19, R15, R15
+	ANDNQ R12, BX, CX
+	RORXQ $3, R13, R13
+	XORQ DX, CX
+	MOVQ CX, 128(DI)
+	ANDNQ R13, R15, CX
+	XORQ R12, CX
+	MOVQ CX, 80(DI)
+	ANDNQ BX, DX, CX
+	XORQ R13, CX
+	ANDNQ R15, R12, R12
+	XORQ BX, R12
+	ANDNQ DX, R13, DX
+	MOVQ R11, R13
+	XORQ 152(DI), R13
+	MOVQ CX, 72(DI)
+	MOVQ R10, CX
+	XORQ 8(DI), CX
+	XORQ R15, DX
+	MOVQ R12, 24(DI)
+	MOVQ AX, R12
+	XORQ 56(DI), R12
+	RORXQ $63, CX, CX
+	RORXQ $56, R13, R13
+	MOVQ R8, R15
+	XORQ 104(DI), R15
+	RORXQ $58, R12, R12
+	RORXQ $39, R15, R15
+	MOVQ DX, 176(DI)
+	MOVQ R9, DX
+	XORQ 160(DI), DX
+	ANDNQ R15, R12, BX
+	XORQ CX, BX
+	MOVQ BX, 56(DI)
+	ANDNQ R13, R15, BX
+	XORQ R12, BX
+	RORXQ $46, DX, DX
+	MOVQ BX, 152(DI)
+	ANDNQ CX, DX, BX
+	XORQ R13, BX
+	ANDNQ DX, R13, R13
+	XORQ R15, R13
+	MOVQ R11, R15
+	XORQ 32(DI), R15
+	ANDNQ R12, CX, R12
+	MOVQ R10, CX
+	XORQ 88(DI), CX
+	MOVQ R13, 8(DI)
+	MOVQ AX, R13
+	XORQ 136(DI), R13
+	XORQ DX, R12
+	XORQ 16(DI), AX
+	MOVQ BX, 104(DI)
+	MOVQ R9, BX
+	XORQ 40(DI), BX
+	XORQ 168(DI), R10
+	MOVQ R12, 160(DI)
+	RORXQ $28, BX, BX
+	RORXQ $37, R15, R15
+	RORXQ $54, CX, CX
+	ANDNQ CX, BX, R12
+	MOVQ R8, DX
+	XORQ 184(DI), DX
+	XORQ R15, R12
+	RORXQ $49, R13, R13
+	XORQ 120(DI), R9
+	RORXQ $23, R9, R9
+	MOVQ R12, 184(DI)
+	RORXQ $8, DX, DX
+	ANDNQ R15, DX, R12
+	ANDNQ BX, R15, R15
+	XORQ 64(DI), R8
+	XORQ R13, R12
+	RORXQ $62, R10, R10
+	RORXQ $2, AX, AX
+	MOVQ R12, 32(DI)
+	ANDNQ DX, R13, R12
+	ANDNQ R13, CX, R13
+	XORQ 112(DI), R11
+	XORQ BX, R13
+	XORQ DX, R15
+	MOVQ R15, 88(DI)
+	RORXQ $9, R8, R8
+	MOVQ R13, 40(DI)
+	ANDNQ AX, R10, R13
+	ANDNQ R10, R9, R15
+	RORXQ $25, R11, R11
+	ANDNQ R11, R8, DX
+	ANDNQ R9, R11, BX
+	XORQ R9, R13
+	ANDNQ R8, AX, R9
+	XORQ R8, BX
+	MOVQ BX, R8
+	XORQ 96(DI), R8
+	XORQ CX, R12
+	MOVQ R12, 136(DI)
+	XORQ R11, R15
+	XORQ R10, R9
+	XORQ AX, DX
+	MOVQ R9, 16(DI)
+	MOVQ DX, AX
+	XORQ (DI), AX
+	XORQ 24(DI), R8
+	MOVQ R15, R10
+	XORQ 192(DI), R10
+	XORQ 128(DI), AX
+	XORQ 152(DI), R8
+	XORQ 80(DI), R10
+	MOVQ R13, R11
+	XORQ 48(DI), R11
+	XORQ 40(DI), R8
+	XORQ 56(DI), AX
+	XORQ 184(DI), AX
+	XORQ 176(DI), R11
+	XORQ 8(DI), R10
+	XORQ 144(DI), R9
+	XORQ 136(DI), R10
+	MOVQ R13, 120(DI)
+	XORQ 72(DI), R9
+	XORQ 104(DI), R11
+	XORQ 32(DI), R11
+	XORQ 160(DI), R9
+	RORXQ $63, AX, R13
+	XORQ 88(DI), R9
+	RORXQ $63, R8, R12
+	RORXQ $63, R9, CX
+	MOVQ BX, 168(DI)
+	RORXQ $63, R11, BX
+	XORQ R9, R12
+	MOVQ R15, 64(DI)
+	XORQ R10, CX
+	XORQ R8, BX
+	MOVQ DX, 112(DI)
+	XORQ R11, R13
+	RORXQ $63, R10, R10
+	MOVQ R12, R11
+	XORQ (DI), R11
+	MOVQ CX, DX
+	XORQ 32(DI), DX
+	XORQ AX, R10
+	MOVQ BX, AX
+	XORQ 8(DI), AX
+	RORXQ $21, AX, AX
+	MOVQ R13, R8
+	XORQ 16(DI), R8
+	MOVQ R10, R15
+	XORQ 24(DI), R15
+	RORXQ $20, R15, R15
+	ANDNQ AX, R15, R9
+	XORQ R11, R9
+	XORQ 400(SI)(R14*1), R9
+	MOVQ R9, (DI)
+	RORXQ $43, DX, DX
+	RORXQ $50, R8, R8
+	ANDNQ DX, AX, R9
+	XORQ R15, R9
+	MOVQ R9, 8(DI)
+	ANDNQ R15, R11, R15
+	ANDNQ R8, DX, R9
+	XORQ AX, R9
+	ANDNQ R11, R8, R11
+	XORQ R8, R15
+	MOVQ CX, R8
+	XORQ 48(DI), R8
+	RORXQ $36, R8, R8
+	MOVQ BX, AX
+	XORQ 64(DI), AX
+	XORQ DX, R11
+	MOVQ R10, DX
+	XORQ 40(DI), DX
+	MOVQ R11, 24(DI)
+	MOVQ R15, 32(DI)
+	MOVQ R13, R15
+	XORQ 72(DI), R15
+	RORXQ $19, DX, DX
+	MOVQ R9, 16(DI)
+	RORXQ $44, R15, R15
+	RORXQ $3, AX, AX
+	MOVQ R12, R9
+	XORQ 56(DI), R9
+	RORXQ $61, R9, R9
+	ANDNQ R9, R15, R11
+	XORQ R8, R11
+	MOVQ R11, 40(DI)
+	ANDNQ DX, R9, R11
+	XORQ R15, R11
+	ANDNQ R15, R8, R15
+	ANDNQ R8, AX, R8
+	MOVQ R11, 48(DI)
+	MOVQ R10, R11
+	XORQ 96(DI), R11
+	RORXQ $63, R11, R11
+	XORQ DX, R8
+	MOVQ R8, 64(DI)
+	MOVQ CX, R8
+	XORQ 104(DI), R8
+	ANDNQ AX, DX, DX
+	XORQ AX, R15
+	MOVQ BX, AX
+	XORQ 80(DI), AX
+	XORQ R9, DX
+	RORXQ $58, AX, AX
+	MOVQ DX, 56(DI)
+	MOVQ R13, DX
+	XORQ 88(DI), DX
+	RORXQ $56, DX, DX
+	RORXQ $39, R8, R8
+	ANDNQ R8, AX, R9
+	MOVQ R15, 72(DI)
+	MOVQ R12, R15
+	XORQ 112(DI), R15
+	XORQ R11, R9
+	MOVQ R9, 80(DI)
+	RORXQ $46, R15, R15
+	ANDNQ DX, R8, R9
+	XORQ AX, R9
+	ANDNQ AX, R11, AX
+	ANDNQ R11, R15, R11
+	MOVQ R9, 88(DI)
+	XORQ DX, R11
+	MOVQ R11, 104(DI)
+	MOVQ R13, R11
+	XORQ 144(DI), R11
+	ANDNQ R15, DX, DX
+	MOVQ BX, R9
+	XORQ 192(DI), R9
+	XORQ R15, AX
+	MOVQ R10, R15
+	XORQ 152(DI), R15
+	XORQ 136(DI), BX
+	XORQ 168(DI), R10
+	XORQ R8, DX
+	RORXQ $37, R11, R11
+	RORXQ $54, R15, R15
+	RORXQ $62, R10, R10
+	MOVQ DX, 96(DI)
+	MOVQ R12, DX
+	XORQ 128(DI), DX
+	RORXQ $28, DX, DX
+	MOVQ AX, 112(DI)
+	MOVQ CX, AX
+	XORQ 120(DI), AX
+	ANDNQ R15, DX, R8
+	RORXQ $49, BX, BX
+	XORQ R11, R8
+	MOVQ R8, 120(DI)
+	ANDNQ BX, R15, R8
+	XORQ DX, R8
+	RORXQ $8, AX, AX
+	ANDNQ DX, R11, DX
+	ANDNQ R11, AX, R11
+	XORQ BX, R11
+	MOVQ R11, 144(DI)
+	XORQ 160(DI), R13
+	XORQ 176(DI), CX
+	XORQ AX, DX
+	ANDNQ AX, BX, AX
+	XORQ R15, AX
+	RORXQ $9, CX, CX
+	MOVQ DX, 152(DI)
+	MOVQ AX, 136(DI)
+	RORXQ $25, R13, R13
+	ANDNQ R13, CX, AX
+	RORXQ $2, R9, R9
+	XORQ 184(DI), R12
+	RORXQ $23, R12, R12
+	ANDNQ CX, R9, DX
+	XORQ R9, AX
+	ANDNQ R12, R13, R15
+	MOVQ R8, 128(DI)
+	ANDNQ R10, R12, R8
+	XORQ R13, R8
+	XORQ R10, DX
+	MOVQ R8, 176(DI)
+	ANDNQ R9, R10, R10
+	MOVQ AX, 160(DI)
+	XORQ R12, R10
+	XORQ (DI), AX
+	MOVQ DX, 192(DI)
+	MOVQ R10, 184(DI)
+	XORQ 40(DI), AX
+	XORQ CX, R15
+	MOVQ R15, CX
+	XORQ 8(DI), CX
+	XORQ 80(DI), AX
+	XORQ 120(DI), AX
+	XORQ 48(DI), CX
+	XORQ 16(DI), R8
+	MOVQ R15, 168(DI)
+	XORQ 56(DI), R8
+	XORQ 24(DI), R10
+	XORQ 32(DI), DX
+	XORQ 64(DI), R10
+	XORQ 88(DI), CX
+	XORQ 128(DI), CX
+	XORQ 104(DI), R10
+	XORQ 72(DI), DX
+	XORQ 96(DI), R8
+	XORQ 112(DI), DX
+	XORQ 136(DI), R8
+	XORQ 152(DI), DX
+	XORQ 144(DI), R10
+	MOVQ CX, BX
+	MOVQ R8, CX
+	MOVQ DX, R8
+	MOVQ R10, DX
+	ADDQ $16, R14
+	JNE L20
+	MOVQ 392(SI), BX
+	MOVQ 408(SI), R12
+	MOVQ 416(SI), R13
+	MOVQ 424(SI), R14
+	MOVQ 432(SI), R15
+	RET
+
+TEXT vg_keccak_pad_scratch_bmi2<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVBLZX (DI)(DX*1), AX
+	XORQ CX, AX
+	MOVB AL, (DI)(DX*1)
+	MOVBLZX -1(DI)(SI*1), AX
+	XORQ $128, AX
+	MOVB AL, -1(DI)(SI*1)
+	MOVQ R8, SI
+	CALL vg_keccak_f1600_bmi2<>(SB)
+	RET
+
+TEXT vg_keccak_squeeze_scratch_bmi2<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ BX, 512(R9)
+	MOVQ R12, 528(R9)
+	MOVQ R13, 536(R9)
+	MOVQ R14, 544(R9)
+	MOVQ R15, 552(R9)
+	MOVQ DI, BX
+	MOVQ SI, R15
+	MOVQ DX, R12
+	MOVQ CX, R13
+	MOVQ R8, R14
+	MOVQ R9, SI
+	TESTQ R14, R14
+	JEQ L20
+L21:
+	CMPQ R12, R15
+	JEQ L22
+	JMP L23
+L22:
+	XORL R12, R12
+	MOVQ BX, DI
+	CALL vg_keccak_f1600_bmi2<>(SB)
+	MOVQ DI, BX
+L23:
+	MOVQ R12, R10
+	MOVL $7, R11
+	ANDQ R11, R10
+	MOVQ R14, R11
+	SUBQ $8, R11
+	SHRQ $63, R11
+	ORQ R11, R10
+	TESTQ R10, R10
+	JEQ L24
+	MOVBLZX (BX)(R12*1), AX
+	MOVB AL, (R13)
+	ADDQ $1, R13
+	ADDQ $1, R12
+	SUBQ $1, R14
+	JMP L25
+L24:
+	MOVQ (BX)(R12*1), AX
+	MOVQ AX, (R13)
+	ADDQ $8, R13
+	ADDQ $8, R12
+	SUBQ $8, R14
+L25:
+	JNE L21
+L20:
+	MOVQ R12, AX
+	MOVQ 512(SI), BX
+	MOVQ 528(SI), R12
+	MOVQ 536(SI), R13
+	MOVQ 544(SI), R14
+	MOVQ 552(SI), R15
 	RET
 
 TEXT vg_mlkem16_prf4_0_7_18432_320_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -36875,7 +37452,7 @@ TEXT vg_mlkem768_keygen_matrix_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -36885,7 +37462,7 @@ TEXT vg_mlkem768_keygen_matrix_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $1, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -36893,7 +37470,7 @@ TEXT vg_mlkem768_keygen_matrix_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -36903,7 +37480,7 @@ TEXT vg_mlkem768_keygen_matrix_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $904, DI
 	MOVQ BX, SI
@@ -37335,7 +37912,7 @@ L224:
 	MOVL $504, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -37343,7 +37920,7 @@ L224:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -37353,7 +37930,7 @@ L224:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_bmi2<>(SB)
 	MOVQ R13, DI
 	ADDQ $2368, DI
 	MOVQ R14, SI
@@ -39405,7 +39982,7 @@ L224:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -39415,7 +39992,7 @@ L224:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -39423,7 +40000,7 @@ L224:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -39433,7 +40010,7 @@ L224:
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_bmi2<>(SB)
 	XORL AX, AX
 	MOVQ AX, (BX)
 	MOVQ AX, 8(BX)
@@ -39469,7 +40046,7 @@ L224:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -39479,7 +40056,7 @@ L224:
 	MOVL $1088, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -39487,7 +40064,7 @@ L224:
 	MOVL $31, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -39497,7 +40074,7 @@ L224:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_bmi2<>(SB)
 	CALL vg_mlkem16_prf4_0_7_18432_320_avx2<>(SB)
 	MOVQ BX, DI
 	ADDQ $18432, DI
@@ -40476,7 +41053,7 @@ L21:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -40486,7 +41063,7 @@ L21:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -40494,7 +41071,7 @@ L21:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -40504,7 +41081,7 @@ L21:
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $904, DI
 	MOVQ R14, SI
@@ -43501,7 +44078,7 @@ L226:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -43511,7 +44088,7 @@ L226:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -43519,7 +44096,7 @@ L226:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -43529,7 +44106,7 @@ L226:
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_bmi2<>(SB)
 	TESTL R15, R15
 	JNE L227
 	JMP L228
@@ -43730,7 +44307,7 @@ TEXT vg_mlkem1024_keygen_matrix_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -43740,7 +44317,7 @@ TEXT vg_mlkem1024_keygen_matrix_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $1, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -43748,7 +44325,7 @@ TEXT vg_mlkem1024_keygen_matrix_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -43758,7 +44335,7 @@ TEXT vg_mlkem1024_keygen_matrix_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $904, DI
 	MOVQ BX, SI
@@ -44359,7 +44936,7 @@ L234:
 	MOVL $480, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -44367,7 +44944,7 @@ L234:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -44377,7 +44954,7 @@ L234:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_bmi2<>(SB)
 	MOVQ R13, DI
 	ADDQ $3136, DI
 	MOVQ R14, SI
@@ -46294,7 +46871,7 @@ L233:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -46304,7 +46881,7 @@ L233:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -46312,7 +46889,7 @@ L233:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -46322,7 +46899,7 @@ L233:
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_bmi2<>(SB)
 	XORL AX, AX
 	MOVQ AX, (BX)
 	MOVQ AX, 8(BX)
@@ -46358,7 +46935,7 @@ L233:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -46368,7 +46945,7 @@ L233:
 	MOVL $1568, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -46376,7 +46953,7 @@ L233:
 	MOVL $31, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_bmi2<>(SB)
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -46386,7 +46963,7 @@ L233:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_bmi2<>(SB)
 	XORL AX, AX
 	MOVB AL, 896(BX)
 	XORL AX, AX
@@ -61239,7 +61816,7 @@ mode_failed:
 	RET
 
 // func vgMLKEM768EncapsAVX2(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
-// Requires: AVX, AVX2
+// Requires: AVX, AVX2, BMI2, BMI1
 TEXT ·vgMLKEM768EncapsAVX2(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -61263,7 +61840,7 @@ mode_failed:
 	RET
 
 // func vgMLKEM768KeygenMatrixAVX2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
-// Requires: AVX, AVX2
+// Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLKEM768KeygenMatrixAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -61286,7 +61863,7 @@ mode_failed:
 	RET
 
 // func vgMLKEM768DecapsMatrixAVX2(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32, ok bool)
-// Requires: AVX, AVX2
+// Requires: AVX, AVX2, BMI2, BMI1
 TEXT ·vgMLKEM768DecapsMatrixAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -61309,7 +61886,7 @@ mode_failed:
 	RET
 
 // func vgMLKEM1024EncapsHAVX2(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
-// Requires: AVX, AVX2
+// Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLKEM1024EncapsHAVX2(SB), $8-53
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -61334,7 +61911,7 @@ mode_failed:
 	RET
 
 // func vgMLKEM1024EncapsAVX2(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
-// Requires: AVX, AVX2
+// Requires: AVX, AVX2, BMI2, BMI1
 TEXT ·vgMLKEM1024EncapsAVX2(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -61358,7 +61935,7 @@ mode_failed:
 	RET
 
 // func vgMLKEM1024KeygenMatrixAVX2(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)
-// Requires: AVX, AVX2
+// Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLKEM1024KeygenMatrixAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -61381,7 +61958,7 @@ mode_failed:
 	RET
 
 // func vgMLKEM1024DecapsMatrixAVX2(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32, ok bool)
-// Requires: AVX, AVX2
+// Requires: AVX, AVX2, BMI2, BMI1
 TEXT ·vgMLKEM1024DecapsMatrixAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
