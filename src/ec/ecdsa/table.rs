@@ -98,8 +98,8 @@ pub(super) fn sign_with<H: HmacHash, const Q: usize, const S: usize>(
 ) -> Result<[u8; S], InvalidKey> {
     let table = H::hmac_table();
     let mut out = [0; S];
-    let mut scratch = CacheAligned([0u64; 1024]);
-    let ok = sign(dit, &mut out, d, digest.as_ref(), &mut scratch.0, table);
+    let mut scratch = CacheAligned([0u64; 3328]);
+    let ok = sign(dit, &mut out, d, digest.as_ref(), unsafe { &mut *(scratch.0.as_mut_ptr() as *mut [u64; 1024]) }, table);
     zeroize(&mut scratch.0);
     if ok == 1 { Ok(out) } else { Err(InvalidKey) }
 }
