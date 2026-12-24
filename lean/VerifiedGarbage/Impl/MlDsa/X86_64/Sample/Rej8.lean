@@ -51,11 +51,12 @@ def cst : List Instr :=
   [.leaSym .r11 tblName, .vmovdquTbl .xmm2 (at_ .r11 0) tblName consts,
     .vmovdquTbl .xmm3 (at_ .r11 32) tblName consts, .vmovdquTbl .xmm4 (at_ .r11 64) tblName consts]
 
-/-- The eight candidates of the 24 bytes at `rsi` in `ymm0`, and ZF iff all are less than `q`. -/
+/-- The eight candidates of the 24 bytes at `rsi` in `ymm0`, and bit `4 k + 3` of `rax` set iff candidate `k`
+is not less than `q`. -/
 def cand : List Instr :=
   [.vmovdquLoad .l256 .xmm0 (at_ .rsi 0), .vop (.vpermq .xmm0 .xmm0 0x94), vb .vpshufb .xmm0 .xmm0 .xmm2,
     vb .vpand .xmm0 .xmm0 .xmm3, vb .vpsubd .xmm1 .xmm0 .xmm4, .vpmovmskb .l256 .rax .xmm1,
-    .alu32 .and .rax (.imm 0x88888888), .alu32 .cmp .rax (.imm 0x88888888)]
+    .alu32 .and .rax (.imm 0x88888888), .alu32 .xor .rax (.imm 0x88888888)]
 
 /-- The constants of `parse true`: the indices of `vpermw`, which moves 12 bytes to each lane, and a
 lane each of `vpshufb`'s indices, `2²³ - 1`, `q` and the comparison's `2¹⁶`. -/
@@ -72,46 +73,60 @@ def cstZ : List Instr :=
     .zop (.vshufi32x4 .xmm2 .xmm6 .xmm6 0), .zop (.vshufi32x4 .xmm3 .xmm6 .xmm6 0x55),
     .zop (.vshufi32x4 .xmm4 .xmm6 .xmm6 0xaa), .zop (.vshufi32x4 .xmm6 .xmm6 .xmm6 0xff)]
 
-/-- The sixteen candidates of the 48 bytes at `rsi` in `zmm0`, and ZF iff all are less than `q`: no word of
-the candidates minus `q` is then less than the word of `zmm6`, 0 for a low half and 1 for a high one. -/
+/-- The sixteen candidates of the 48 bytes at `rsi` in `zmm0`, and bit `2 k + 1` of `rax` set iff candidate `k`
+is not less than `q`: the high word of the candidate minus `q` is then less than that of `zmm6`, 1. That of `zmm6`
+for a low word is 0. -/
 def candZ : List Instr :=
   [.vmovdqu32Load .xmm0 (at_ .rsi 0), .zop (.vpermw .xmm0 .xmm5 .xmm0), .zop (.zbin .vpshufb .xmm0 .xmm0 .xmm2),
-    .zop (.zbin .vpandq .xmm0 .xmm0 .xmm3), .zop (.zbin .vpsubd .xmm1 .xmm0 .xmm4), .vpcmpltuw .rax .xmm1 .xmm6,
-    .alu32 .cmp .rax (.imm 0)]
+    .zop (.zbin .vpandq .xmm0 .xmm0 .xmm3), .zop (.zbin .vpsubd .xmm1 .xmm0 .xmm4), .vpcmpltuw .rax .xmm1 .xmm6]
 
 /-- The candidates of a group. -/
 def gz (z : Bool) : Nat := bif z then 16 else 8
 
-/-- The groups. -/
-def gn (z : Bool) : Nat := bif z then 16 else 32
+/-- The most candidates that may have been rejected before a group starts. With at most `256 - gz z` coefficients,
+its load then ends by `x[840]`. -/
+def lim (z : Bool) : Nat := bif z then 18 else 21
 
 /-- `[r15 + 4 rdi]`: `a[j]`. -/
 def aJ : MemOp := { base := .r15, index := some .rdi, scale := 4 }
 
-/-- All eight candidates stored. -/
-def all8 : List Instr :=
-  [.vmovdquStore .l256 aJ .xmm0, .alu .add .rdi (.imm 8), .alu .add .rsi (.imm 24)]
+/-- All the candidates stored, whichever are less than `q`. -/
+def sto (z : Bool) : List Instr := [bif z then .vmovdqu32Store aJ .xmm0 else .vmovdquStore .l256 aJ .xmm0]
 
-/-- All sixteen candidates stored. -/
-def all16 : List Instr :=
-  [.vmovdqu32Store aJ .xmm0, .alu .add .rdi (.imm 16), .alu .add .rsi (.imm 48)]
+/-- All the candidates taken, whether or not they are less than `q`. ZF says whether they are, and there is room for
+another group: `r8` is 1. -/
+def all (z : Bool) : List Instr :=
+  [.alu .add .rdi (.imm (BitVec.ofNat 32 (gz z))), .alu .add .rsi (.imm (BitVec.ofNat 32 (3 * gz z))), .mov .rcx (.reg .rax),
+    .alu .cmp .rdi (.imm (BitVec.ofNat 32 (257 - gz z))), .cmov .ae .rcx (.reg .r8), .alu .test .rcx (.reg .rcx)]
 
-/-- A group's iterations of `vg_mldsa_rej_ntt_poly`'s loop. -/
-def scaG (z : Bool) : Prog isa := .seq (.block [.mov32 .rcx (.imm (BitVec.ofNat 32 (gz z)))]) (.loop rnBody .ne)
+/-- After `all`, for a group with a candidate not less than `q`: only those before the first such candidate
+are taken, and that one is skipped. -/
+def rej (z : Bool) : List Instr :=
+  [.bitScan .bsf .rax .rax, .shift .shr .rax (bif z then 1 else 2), .alu .add .rdi (.reg .rax),
+    .alu .sub .rdi (.imm (BitVec.ofNat 32 (gz z))), .lea .rax { base := .rax, index := some .rax, scale := 2, disp := 3 },
+    .alu .add .rsi (.reg .rax), .alu .sub .rsi (.imm (BitVec.ofNat 32 (3 * gz z))), .alu .add .r10 (.imm 1)]
 
-/-- A group: eight candidates, or sixteen if `z`. -/
+/-- Groups, up to the first candidate that is not less than `q`; `r10` counts those. The condition `be` then says
+whether there are bytes, and room in `a`, for another group. -/
 def grp (z : Bool) : Prog isa :=
-  .seq (.block (bif z then candZ else cand))
-    (.seq (.ite .e (.block (bif z then all16 else all8)) (scaG z)) (.block [.alu .sub .r10 (.imm 1)]))
+  .seq (.loop (.block ((bif z then candZ else cand) ++ (sto z ++ all z))) .e)
+    (.seq (.block [.alu .test .rax (.reg .rax)])
+      (.seq (.ite .e (.block []) (.block (rej z)))
+        (.seq (.block [.alu .cmp .r10 (.imm (BitVec.ofNat 32 (lim z)))])
+          (.ite .a (.block []) (.block [.alu .cmp .rdi (.imm (BitVec.ofNat 32 (256 - gz z)))])))))
+
+/-- An iteration of `vg_mldsa_rej_ntt_poly`'s loop. The condition `ne` then says whether there are
+candidates left, and room for them. -/
+def one : Prog isa := .seq rnBody (.ite .e (.block []) (.block [.alu .cmp .rdi (.imm 256)]))
 
 /-- `parse(x = rdi, a = rsi) -> eax`: the coefficients of the 840 bytes at `x`, to `a`, and whether there are 256,
 with AVX-512 if `z` and AVX2 otherwise. -/
 def parse (z : Bool) : Prog isa :=
   .seq (.block ([.mov .r9 (.reg .r15), .mov .r15 (.reg .rsi), .mov .rsi (.reg .rdi), .mov32 .rdi (.imm 0),
-      .mov32 .r10 (.imm (BitVec.ofNat 32 (gn z)))] ++ bif z then cstZ else cst))
-    (.seq (.loop (grp z) .ne)
+      .mov32 .r10 (.imm 0), .mov32 .r8 (.imm 1)] ++ bif z then cstZ else cst))
+    (.seq (.loop (grp z) .be)
       (.seq (.block [.alu .cmp .rdi (.imm 256)])
-        (.seq (.ite .e (.block []) (.seq (.block [.mov32 .rcx (.imm 24)]) (.loop rnBody .ne)))
+        (.seq (.ite .e (.block []) (.seq (.block [.mov32 .rcx (.imm 280), .alu .sub .rcx (.reg .r10), .alu .sub .rcx (.reg .rdi)]) (.loop one .ne)))
           (.block [.mov .rax (.reg .rdi), .shift .shr .rax 8, .mov .r15 (.reg .r9), .vop .vzeroupper]))))
 
 /-- How many seeds a call takes. -/

@@ -11,51 +11,43 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_rej_ntt_parse_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "TYn5SYn3SIn+vwAAAABBuhAAAAA="
+        r#".base64 "TYn5SYn3SIn+vwAAAABBugAAAABBuAEAAAA="
 lea r11, [rip + {VG_MLDSA_PARSE16_TBL}]
 .base64 "YtF+SG8rYtF+SG9zAWLzTUhD1gBi801IQ95VYvNNSEPmqmLzTUhD9v8="
 20:
-.base64 "YvF+SG8GYvLVSI3AYvJ9SADCYvH9SNvDYvF9SPrMYvP1SD7OAcX7k8GD+AA="
-je 21f
-.base64 "uRAAAAA="
+21:
+.base64 "YvF+SG8GYvLVSI3AYvJ9SADCYvH9SNvDYvF9SPrMYvP1SD7OAcX7k8Fi0X5IfwS/SIPHEEiDxjBIicFIgf/xAAAASQ9DyEiFyQ=="
+je 21b
+.base64 "SIXA"
+je 22f
+.base64 "SA+8wEjR6EgBx0iD7xBIjURAA0gBxkiD7jBJg8IB"
+22:
+.base64 "SYP6Eg=="
+ja 23f
+.base64 "SIH/8AAAAA=="
 23:
+jbe 20b
+.base64 "SIH/AAEAAA=="
+je 24f
+.base64 "uRgBAABMKdFIKfk="
+25:
 .base64 "D7YGD7ZWAUQPtkYCQYPgf0HByBDByhhBAdBBAcBIgf8AAQAA"
-jb 24f
-jmp 25f
-24:
-.base64 "QYH4AeB/AA=="
 jb 26f
 jmp 27f
 26:
-.base64 "RYkEv0iDxwE="
-27:
-25:
-.base64 "SIPGA0iD6QE="
-jne 23b
-jmp 22f
-21:
-.base64 "YtF+SH8Ev0iDxxBIg8Yw"
-22:
-.base64 "SYPqAQ=="
-jne 20b
-.base64 "SIH/AAEAAA=="
-je 28f
-.base64 "uRgAAAA="
-29:
-.base64 "D7YGD7ZWAUQPtkYCQYPgf0HByBDByhhBAdBBAcBIgf8AAQAA"
-jb 210f
-jmp 211f
-210:
 .base64 "QYH4AeB/AA=="
-jb 212f
-jmp 213f
-212:
-.base64 "RYkEv0iDxwE="
-213:
-211:
-.base64 "SIPGA0iD6QE="
-jne 29b
+jb 28f
+jmp 29f
 28:
+.base64 "RYkEv0iDxwE="
+29:
+27:
+.base64 "SIPGA0iD6QE="
+je 210f
+.base64 "SIH/AAEAAA=="
+210:
+jne 25b
+24:
 .base64 "SIn4SMHoCE2Jz8X4d8M="
 .p2align 6"#,
         VG_MLDSA_PARSE16_TBL = sym crate::consts::VG_MLDSA_PARSE16_TBL,
