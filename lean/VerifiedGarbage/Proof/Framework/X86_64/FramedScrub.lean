@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Framework.SigRfl
 public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 public import VerifiedGarbage.Proof.Framework.X86_64.TableFill
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 
 /-!
 # A function with its cleanup, in a frame with a record (x86-64)
@@ -187,6 +188,28 @@ theorem framedAllUpFill {lm : Nat} {api : Api} (r : Unscrubbed api target) {a : 
     exact List.all_eq_true.mpr fun f hf' => decide_eq_true (hN f (hf.inames f hf'))
   subst hb
   exact framedKs r he h hpost (hn ▸ Nat.le_trans hf.depth_le ha'.1.1) hn hic hk hsat h64
+
+/-- What `framed_scrubKs` needs of code that `calleeSide` checks. -/
+theorem calleeSide_facts {c : Prog isa} {k n : Nat} (h : calleeSide c k n = true) :
+    c.x86_64Depth ≤ n ∧ (UpperLock.inames c).isEmpty = true := by
+  simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact ⟨h.1.1, h.2⟩
+
+/-- What `framed_scrubKs` needs of code generic over the implementations it
+calls (`Fill k n a b`), from `stubSide` of its code with a stub. -/
+theorem fill_facts {ks k : Nat} {n : String → Nat} {a b : Prog isa} {stack : Nat} (hf : Fill k n a b)
+    (ha : stubSide a ks n stack [] = true) :
+    b.x86_64Depth ≤ stack ∧ (UpperLock.inames b).isEmpty = true := by
+  simp only [stubSide, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha
+  obtain ⟨⟨hd, -⟩, ht⟩ := ha
+  refine ⟨Nat.le_trans hf.depth_leH hd, ?_⟩
+  rw [hf.inames_eq]
+  unfold tablesCall at ht
+  cases h : UpperLock.inames a with
+  | nil => rfl
+  | cons f fs =>
+    rw [h] at ht
+    simp [tableFns] at ht
 
 /-- `framed_scrubbedS` of code with a cleanup `scrubKs` (`scrubAll`,
 `scrubSel`), from its proof: the depth, the indirect calls and `SpSafe` of the

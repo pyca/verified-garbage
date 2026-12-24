@@ -5,6 +5,9 @@
 // gives.
 
 vg_aes_ctr_vaes:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov QWORD PTR [r9+2064], rbx
 	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
@@ -91,10 +94,15 @@ vg_aes_ctr_vaes:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_ctr_final_vaes:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 80
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -186,10 +194,15 @@ vg_aes_ctr_final_vaes:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_ctr_aesni:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov QWORD PTR [r9+2064], rbx
 	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
@@ -276,10 +289,15 @@ vg_aes_ctr_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_ctr_final_aesni:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 80
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -373,10 +391,15 @@ vg_aes_ctr_final_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_ctr:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov QWORD PTR [r9+2064], rbx
 	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
@@ -463,10 +486,15 @@ vg_aes_ctr:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_ctr_final:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 80
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -560,5 +588,7 @@ vg_aes_ctr_final:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

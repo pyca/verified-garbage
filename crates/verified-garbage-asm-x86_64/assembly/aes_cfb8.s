@@ -5,6 +5,9 @@
 // gives.
 
 vg_aes_cfb8_encrypt_vaes:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov QWORD PTR [r9+2064], rbx
 	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
@@ -77,10 +80,15 @@ vg_aes_cfb8_encrypt_vaes:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_cfb8_decrypt_vaes:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov QWORD PTR [r9+2064], rbx
 	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
@@ -153,10 +161,15 @@ vg_aes_cfb8_decrypt_vaes:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_cfb8_encrypt_aesni:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov QWORD PTR [r9+2064], rbx
 	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
@@ -229,10 +242,15 @@ vg_aes_cfb8_encrypt_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_cfb8_decrypt_aesni:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov QWORD PTR [r9+2064], rbx
 	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
@@ -305,10 +323,15 @@ vg_aes_cfb8_decrypt_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_cfb8_encrypt:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov QWORD PTR [r9+2064], rbx
 	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
@@ -381,10 +404,15 @@ vg_aes_cfb8_encrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_cfb8_decrypt:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov QWORD PTR [r9+2064], rbx
 	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
@@ -457,5 +485,7 @@ vg_aes_cfb8_decrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
