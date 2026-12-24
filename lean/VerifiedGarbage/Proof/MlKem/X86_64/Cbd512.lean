@@ -47,12 +47,12 @@ theorem xload_ok {s : State} {d : XReg} {m : MemOp} (h : InRegions (s.rd ++ s.wr
     rfl
 
 /-- The rows `cbd16` reads. -/
-theorem cbd_rows : ∀ e < 32, rowW 165 e = BitVec.ofNat 16 (e / 4) ∧ rowW 166 e = BitVec.ofNat 16 (4 * (e % 4)) ∧
-    (rowW 167 e).toNat = (cbdX e + 3329 - cbdY e) % 3329 := by decide +kernel
+theorem cbd_rows : ∀ e < 32, rowW 157 e = BitVec.ofNat 16 (e / 4) ∧ rowW 158 e = BitVec.ofNat 16 (4 * (e % 4)) ∧
+    (rowW 159 e).toNat = (cbdX e + 3329 - cbdY e) % 3329 := by decide +kernel
 
 /-- The coefficient of a nibble of a word. -/
 theorem cbd_lut (m : Mem) (p : Addr) {r : Nat} (hr : r < 4) :
-    (rowW 167 (((m.readW p 16) >>> (4 * r)).toNat % 32)).toNat =
+    (rowW 159 (((m.readW p 16) >>> (4 * r)).toNat % 32)).toNat =
       (cbdX ((m (p + BitVec.ofNat 64 (r / 2))).toNat / 16 ^ (r % 2)) + 3329 -
         cbdY ((m (p + BitVec.ofNat 64 (r / 2))).toNat / 16 ^ (r % 2))) % 3329 := by
   rw [(cbd_rows _ (Nat.mod_lt _ (by decide))).2.2]
@@ -73,7 +73,7 @@ structure CbdI (s₀ : State) (i : Nat) (s : State) : Prop where
   frame : Frame [sR (fP s₀)] s₀.mem s.mem
   rdi : s.gpr .rdi = bP s₀ + BitVec.ofNat 64 (16 * i)
   rsi : s.gpr .rsi = fP s₀ + BitVec.ofNat 64 (64 * i)
-  c : ∀ e < 32, s.zword .xmm1 e = rowW 165 e ∧ s.zword .xmm2 e = rowW 166 e ∧ s.zword .xmm3 e = rowW 167 e
+  c : ∀ e < 32, s.zword .xmm1 e = rowW 157 e ∧ s.zword .xmm2 e = rowW 158 e ∧ s.zword .xmm3 e = rowW 159 e
   done : ∀ k < 32 * i, (wordAt s.mem (fP s₀) k).toNat = val s₀ k
 
 section
@@ -140,7 +140,7 @@ theorem cbd_main : WP isa cbd16 s₀ fun s => Keep [.rcx, .rdi, .rsi, .r9] s₀ 
   refine WP.seq (WP.block_cons_iff.mpr ⟨_, rfl, ?_⟩)
   have o1 : One .r9 (s₀.syms zTbl) s₀ (s₀.setReg .r9 (s₀.syms zTbl)) := one_of ..
   generalize s₀.setReg .r9 (s₀.syms zTbl) = s1 at o1
-  refine WP.mono (zrows_ok [(.xmm1, 165), (.xmm2, 166), (.xmm3, 167)] (by decide) (by decide) (by rw [o1.val, o1.syms])) fun s2 ⟨u2, v2⟩ => ?_
+  refine WP.mono (zrows_ok [(.xmm1, 157), (.xmm2, 158), (.xmm3, 159)] (by decide) (by decide) (by rw [o1.val, o1.syms])) fun s2 ⟨u2, v2⟩ => ?_
   simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at v2
   refine WP.seq (WP.mono (rcxLoop_ok (by decide) (by decide) (CbdI s₀) (fun _ _ _ _ o h => {
       keep := (h.keep.trans o.keep).mono (by decide)

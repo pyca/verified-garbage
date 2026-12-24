@@ -30,6 +30,10 @@ under other bits; `A`, `B`, `S` and `M` are their rows (`frows`), and `t` is a t
 def fld (x t A B S M : XReg) (m : MemOp) : List Instr :=
   [.vmovdqu32Load t m, pw x A t, pw t B t, .zop (.vpsrlvw x x S), zb .vpmullw t t M, zb .vporq x x t]
 
+/-- The same of 12 bits, with the rows `A`, `B` and `S`. -/
+def fld12 (x A B S : XReg) (m : MemOp) : List Instr :=
+  [.vmovdqu32Load x m, pw x A x, zb .vpshufb x x B, .zop (.vpsrlvw x x S)]
+
 /-! ## `u'` -/
 
 /-- 32 coefficients of `u'`. -/
@@ -40,19 +44,17 @@ def uStep (d : Nat) : List Instr :=
 
 def uRows (d : Nat) : List Instr :=
   let o := if d = 10 then 85 else 90
-  [zrow .xmm2 o, zrow .xmm3 (o + 1), zrow .xmm4 (o + 2), zrow .xmm5 (o + 3), zrow .xmm6 (o + 4), zrow .xmm7 111, zrow .xmm8 112,
+  [zrow .xmm2 o, zrow .xmm3 (o + 1), zrow .xmm4 (o + 2), zrow .xmm5 (o + 3), zrow .xmm6 (o + 4), zrow .xmm7 109, zrow .xmm8 110,
     zb .vpxord .xmm9 .xmm9 .xmm9]
 
 /-! ## `ŝ` -/
 
 def sRows : List Instr :=
-  [zrow .xmm5 105, zrow .xmm6 106, zrow .xmm7 109, zrow .xmm8 110, zrow .xmm9 107, zrow .xmm10 108, zrow .xmm11 113,
-    zrow .xmm13 83, zrow .xmm14 84]
+  [zrow .xmm5 105, zrow .xmm6 106, zrow .xmm7 107, zrow .xmm8 108, zrow .xmm11 111, zrow .xmm13 83, zrow .xmm14 84]
 
 /-- 32 coefficients of `ŝ[j]`, less `q`, to `xmm0`. -/
 def sLd (j : Nat) : List Instr :=
-  (if j = 0 then fld .xmm0 .xmm1 .xmm5 .xmm6 .xmm9 .xmm10 (at_ .rdx 0)
-    else fld .xmm0 .xmm1 .xmm7 .xmm8 .xmm9 .xmm10 (at_ .rdx (384 * j - 16))) ++
+  (if j = 0 then fld12 .xmm0 .xmm5 .xmm7 .xmm8 (at_ .rdx 0) else fld12 .xmm0 .xmm6 .xmm7 .xmm8 (at_ .rdx (384 * j - 16))) ++
   [zb .vpandq .xmm0 .xmm0 .xmm11, zb .vpsubw .xmm0 .xmm0 .xmm15]
 
 def row12 (k : Nat) : Prog isa :=
@@ -73,8 +75,8 @@ def nttInvWB : Prog isa := .block (nttInvW .rdi)
 
 def mRows (d : Nat) : List Instr :=
   let o := if d = 4 then 95 else 100
-  [zrow .xmm5 o, zrow .xmm6 (o + 1), zrow .xmm7 (o + 2), zrow .xmm8 (o + 3), zrow .xmm9 (o + 4), zrow .xmm10 114, zrow .xmm11 115,
-    zrow .xmm12 116, zrow .xmm13 117, zrow .xmm14 82]
+  [zrow .xmm5 o, zrow .xmm6 (o + 1), zrow .xmm7 (o + 2), zrow .xmm8 (o + 3), zrow .xmm9 (o + 4), zrow .xmm10 112, zrow .xmm11 113,
+    zrow .xmm12 114, zrow .xmm13 115, zrow .xmm14 82]
 
 /-- The bits of `m` in the doublewords of `xmm0`, from the coefficients there, less those at `rdi`. -/
 def mBits : List Instr :=

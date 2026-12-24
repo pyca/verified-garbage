@@ -26,9 +26,12 @@ the distance to the second half's zetas in the table.
 namespace VG.Impl.MlKem.X86_64.Y
 
 open VG VG.X86_64
-open Z (Cst Regs R ax r10Loop shuf12)
+open Z (Cst Regs R ax r10Loop)
 
 /-! ## The table -/
+
+/-- Where byte `i` of 12 comes from, the first three of each doubleword (`put12`). -/
+def shuf12 (i : Nat) : Nat := if i < 12 then i / 3 * 4 + i % 3 else 128
 
 /-- A row of the table. -/
 def rowOf (f : Nat → Cst) : List Cst := (List.range 16).map f
