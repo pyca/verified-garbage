@@ -19,6 +19,23 @@ namespace VG.X86_64.Scrub
 
 open VG.Impl.Scrub.X86_64
 
+/-- What `framed_scrubKs` needs of code with the cleanup `SelScrub` checks:
+its depth and that it calls nothing indirectly, from the side check. -/
+theorem SelScrub.facts {sig : Sig} {n rb : Nat} {c : Prog isa} (a : SelScrub sig n rb c) :
+    c.x86_64Depth ≤ n ∧ (UpperLock.inames c).isEmpty = true := by
+  have hs := a.side
+  simp only [scrubSideG, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq, Nat.ble_eq,
+    depthK_eq] at hs
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hd, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, hall⟩ := hs
+  obtain ⟨-, -, ht⟩ := of_sidesB hall
+  refine ⟨hd, ?_⟩
+  unfold tablesCall at ht
+  cases h : UpperLock.inames c with
+  | nil => rfl
+  | cons f fs =>
+    rw [h] at ht
+    simp [tableFns] at ht
+
 /-- The registers `keptG` keeps, but `rbp`. -/
 def keptF (ks : List Nat) (gs : List Reg) : List Reg :=
   scratchRegs.filter fun r => !gs.contains r && !(psOf ks).contains r
