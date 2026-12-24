@@ -31,7 +31,7 @@ theorem exec_syms {i : Instr} {s s' : State} (h : exec i s = some s') : s'.syms 
   case ld1Post => obtain ⟨_, rfl⟩ := exec_ld1Post_eq h; rfl
   case ldpqPost => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h; rfl
   case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq h; rfl
-  case ldp | ldpq =>
+  case ldp | ldpSp | ldpPost | ldpq =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨_, -, _, -, rfl⟩ := h; rfl
@@ -171,7 +171,7 @@ theorem exec_dit {i : Instr} {s s' : State} (hi : i.setsDit = false) (h : exec i
   case ld1Post => obtain ⟨_, rfl⟩ := exec_ld1Post_eq h; rfl
   case ldpqPost => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h; rfl
   case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq h; rfl
-  case ldp | ldpq =>
+  case ldp | ldpSp | ldpPost | ldpq =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨_, -, _, -, rfl⟩ := h; rfl

@@ -48,7 +48,7 @@ Modelling choices:
   accessor `X[n, width] = value` sets `_R[n] = ZeroExtend(value, 64)`).
 * The condition flags PSTATE.N, Z, C and V: ADDS/ADCS/SUBS/SBCS, ANDS, CMP, TST and
   CCMP write them; ADCS/SBCS/ADC/SBC and CSEL with the condition HS read C,
-  and CCMP, CSEL and CSNEG with a condition code (`CondCode`) read all four.
+  and CCMP, CSEL, CSNEG and CSET with a condition code (`CondCode`) read all four.
   Control flow uses `cbz`/`cbnz`, `tbz`/`tbnz`, and `b.cond` with the conditions of
   `Cond`, which read all four. A call makes NZCV
   unknown, since it is undefined at a public interface (AAPCS64 §6.1.1).
@@ -622,6 +622,9 @@ inductive Instr
   /-- `csel d, n, m, cond` (CSEL): `n` if `cond` holds, else `m`; the flags
   are not set. -/
   | cselc (sz : Size) (d n m : Reg) (cond : CondCode)
+  /-- `csel xd, xn, xzr, cond` (CSEL, 64-bit, with the zero register as the
+  second source): `n` if `cond` holds, else 0; the flags are not set. -/
+  | cselz (d n : Reg) (cond : CondCode)
   /-- `csneg d, n, m, cond` (CSNEG): `n` if `cond` holds, else `-m`; the flags
   are not set. -/
   | csneg (sz : Size) (d n m : Reg) (cond : CondCode)
@@ -762,6 +765,12 @@ inductive Instr
   #log2(bytes)]` if `scaled` (LDRB, LDRH, LDR (register), with a 64-bit
   offset register, `LSL`): zero-extended into the 64-bit register -/
   | ldrR (ms : MemSize) (t n m : Reg) (scaled : Bool)
+  /-- `ldrsh xt, [xn, #off]` (LDRSH (immediate), 64-bit, unsigned offset: a
+  multiple of 2, less than 8192): the halfword, sign-extended to 64 bits -/
+  | ldrsh (t n : Reg) (off : Nat)
+  /-- `ldrsh xt, [xn, xm, lsl #1]` (LDRSH (register), 64-bit, with a 64-bit
+  offset register, `LSL`): the halfword, sign-extended to 64 bits -/
+  | ldrshR (t n m : Reg)
   /-- `strb wt`, `strh wt`, `str wt` or `str xt` at the address of `ldrR`
   (STRB, STRH, STR (register)): the low bytes of `t` -/
   | strR (ms : MemSize) (t n m : Reg) (scaled : Bool)
@@ -774,6 +783,10 @@ inductive Instr
   non-negative offset: a multiple of 8, at most 504): the 64-bit words at
   `n + off` and `n + off + 8` into `t1` and `t2`, which must differ -/
   | ldp (t1 t2 n : Reg) (off : Nat)
+  /-- `ldp xt1, xt2, [n], #off` (LDP, 64-bit, post-index, `off` as for `ldp`):
+  the 64-bit words at `n` and `n + 8` into `t1` and `t2`, then `n := n + off`.
+  The three registers must differ. -/
+  | ldpPost (t1 t2 n : Reg) (off : Nat)
   /-- `stp xt1, xt2, [n, #off]` (STP, 64-bit, signed offset, as for `ldp`):
   `t1` at `n + off` and `t2` at `n + off + 8` -/
   | stp (t1 t2 n : Reg) (off : Nat)
@@ -792,6 +805,10 @@ inductive Instr
   /-- `ldr xt, [sp, #off]` (LDR (immediate), 64-bit, unsigned offset, base
   register SP: a multiple of 8, less than 32768) -/
   | ldrSp (t : Reg) (off : Nat)
+  /-- `ldp xt1, xt2, [sp, #off]` (LDP, 64-bit, signed offset, base register
+  SP, `off` as for `ldp`): the 64-bit words at `sp + off` and `sp + off + 8`
+  into `t1` and `t2`, which must differ -/
+  | ldpSp (t1 t2 : Reg) (off : Nat)
   /-- `str xt, [sp, #off]` (STR (immediate), 64-bit, unsigned offset, base
   register SP: a multiple of 8, less than 32768) -/
   | strSp (t : Reg) (off : Nat)
@@ -926,6 +943,10 @@ inductive Cond
   | hs
   /-- `b.lo`: C = 0 (unsigned lower) -/
   | lo
+  /-- `b.mi`: N = 1 (negative) -/
+  | mi
+  /-- `b.pl`: N = 0 (positive or zero) -/
+  | pl
   /-- `b.hi`: C = 1 and Z = 0 (unsigned higher) -/
   | hi
   /-- `b.ls`: C = 0 or Z = 1 (unsigned lower or same) -/
@@ -1529,7 +1550,8 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
   (`cond = '0010'`) `ConditionHolds` is `PSTATE.C == '1'` (DDI 0487 C6.2 and
   J1.3, `ConditionHolds`); the flags are not set. See
   https://developer.arm.com/documentation/ddi0596/2020-12/Base-Instructions/CSEL--Conditional-Select-;
-  with another condition code (`cselc`), the same with `CondCode.holds`;
+  with another condition code (`cselc`), the same with `CondCode.holds`; with
+  `m == 31` (`cselz`), `X(m)` is zero (DDI 0602, A64 ISA XML 2026-09);
 * "CSNEG": `if ConditionHolds(cond) then result = X[n] else result =
   NOT(X[m]) + 1` (that is, `-X[m]`), the flags not set. See
   https://developer.arm.com/documentation/ddi0596/2020-12/Base-Instructions/CSNEG--Conditional-Select-Negation-;
@@ -1675,6 +1697,10 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
   the unsigned-offset forms, but `offset = SignExtend(imm9)`; "LDRB", "LDRH",
   "LDR (register)" (`ldrR`) and "STRB", "STRH", "STR (register)" (`strR`): the
   same at the address `addrR`;
+* "LDRSH (immediate)", unsigned offset, and "LDRSH (register)", 64-bit (`opc =
+  '10'`, `regsize = 64`): the addresses of `ldrh` and of `ldrR` for a halfword,
+  scaled (`S = '1'`, `option = '011'`); `data = Mem{16}(address)`; `X{64}(t) =
+  SignExtend{64}(data)` (DDI 0602, A64 ISA XML 2026-09);
 * "LDRB", "LDRH" and "LDR (immediate)", post-index (`wback = TRUE`, `postindex
   = TRUE`, `ldrPost`): `address = X(n)`; `data = Mem(address)`; `X(t) =
   ZeroExtend(data)`; `X(n) = address + offset`, with `offset =
@@ -1693,6 +1719,12 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
   A64 instructions. See Arm DDI 0487 C6.2 "LDP", "STP" and
   https://developer.arm.com/documentation/ddi0602/2025-09/Base-Instructions/LDP--Load-pair-of-registers-
   https://developer.arm.com/documentation/ddi0602/2025-09/Base-Instructions/STP--Store-pair-of-registers-;
+* "LDP", 64-bit, with `n == 31` (`ldpSp`): the same with `address = SP[] +
+  offset`; "LDP", 64-bit, post-index (`wback = TRUE`, `postindex = TRUE`,
+  `ldpPost`): `address = X(n)`, the same loads, then `X(n) = address + offset`,
+  only the non-negative ones. With `t == n` or `t2 == n` it is CONSTRAINED
+  UNPREDICTABLE (`Unpredictable_WBOVERLAPLD`), so it faults, as with `t == t2`
+  (DDI 0602, A64 ISA XML 2026-09);
 * "STR (immediate)", 64-bit, and "STP", 64-bit, with `t == 31` (and `t2 ==
   31`), `strz` and `stpz`: as above, with `data = X[t, 64]`, which is zero:
   the shared pseudocode's getter `X[n, width]` returns `_R[n]` for `n != 31`
@@ -1793,6 +1825,7 @@ def exec : Instr → State → Option State
   | .cmpShift st sz n m sh, s =>
     if sh < sz.bits then some (s.flagsAdd (s.read sz n) (~~~(st.eval (s.read sz m) sh)) true) else none
   | .cselc sz d n m cond, s => some (s.write sz d (if cond.holds s then s.read sz n else s.read sz m))
+  | .cselz d n cond, s => some (s.write .x d (if cond.holds s then s.read .x n else 0))
   | .csneg sz d n m cond, s => some (s.write sz d (if cond.holds s then s.read sz n else -s.read sz m))
   | .cset d cond, s => some (s.write .x d (if cond.holds s then 1 else 0))
   | .adrSym d name, s => some (s.write .x d (s.syms name))
@@ -1931,6 +1964,10 @@ def exec : Instr → State → Option State
     (s.load (addrR s ms n m scaled) ms.bytes).map fun v => s.write .x t (v.setWidth 64)
   | .strR ms t n m scaled, s =>
     s.store (addrR s ms n m scaled) ms.bytes ((s.read .x t).setWidth (8 * ms.bytes))
+  | .ldrsh t n off, s =>
+    (addr s 2 n off).bind fun a => (s.load a 2).map fun v => s.write .x t (v.signExtend 64)
+  | .ldrshR t n m, s =>
+    (s.load (addrR s .h n m true) 2).map fun v => s.write .x t (v.signExtend 64)
   | .ldrPost ms t n off, s =>
     if t ≠ n ∧ off < 256 then
       (s.load (s.gpr n) ms.bytes).map fun v =>
@@ -1941,6 +1978,13 @@ def exec : Instr → State → Option State
       let a := s.gpr n + BitVec.ofNat 64 off
       (s.load a 8).bind fun v₁ => (s.load (a + 8) 8).map fun v₂ =>
         (s.write .x t1 (v₁.setWidth 64)).write .x t2 (v₂.setWidth 64)
+    else none
+  | .ldpPost t1 t2 n off, s =>
+    if t1 ≠ t2 ∧ t1 ≠ n ∧ t2 ≠ n ∧ off % 8 = 0 ∧ off ≤ 504 then
+      let a := s.gpr n
+      (s.load a 8).bind fun v₁ => (s.load (a + 8) 8).map fun v₂ =>
+        ((s.write .x t1 (v₁.setWidth 64)).write .x t2 (v₂.setWidth 64)).write .x n
+          (a + BitVec.ofNat 64 off)
     else none
   | .stp t1 t2 n off, s =>
     if off % 8 = 0 ∧ off ≤ 504 then
@@ -1956,6 +2000,12 @@ def exec : Instr → State → Option State
   | .ldrSp t off, s =>
     if off % 8 = 0 ∧ off < 32768 then
       (s.load (s.sp + BitVec.ofNat 64 off) 8).map fun v => s.write .x t (v.setWidth 64)
+    else none
+  | .ldpSp t1 t2 off, s =>
+    if t1 ≠ t2 ∧ off % 8 = 0 ∧ off ≤ 504 then
+      let a := s.sp + BitVec.ofNat 64 off
+      (s.load a 8).bind fun v₁ => (s.load (a + 8) 8).map fun v₂ =>
+        (s.write .x t1 (v₁.setWidth 64)).write .x t2 (v₂.setWidth 64)
     else none
   | .strSp t off, s =>
     if off % 8 = 0 ∧ off < 32768 then
@@ -2083,13 +2133,15 @@ def addrs : Instr → State → List Addr
   | .strz n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .ldrb _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .strb _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
-  | .ldrh _ n off, s | .strh _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
+  | .ldrh _ n off, s | .strh _ n off, s | .ldrsh _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .ldurh _ n imm9, s | .ldurq _ n imm9, s | .ldur _ _ n imm9, s | .stur _ _ n imm9, s
   | .sturq _ n imm9, s => [s.gpr n + imm9.signExtend 64]
   | .ldrR ms _ n m scaled, s | .strR ms _ n m scaled, s => [addrR s ms n m scaled]
+  | .ldrshR _ n m, s => [addrR s .h n m true]
   | .ldrPost _ _ n _, s | .ld1Post _ n, s => [s.gpr n]
   | .ldrd _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .ldpqPost _ _ n _, s | .stpqPost _ _ n _, s => [s.gpr n, s.gpr n + 16]
+  | .ldpPost _ _ n _, s => [s.gpr n, s.gpr n + 8]
   | .ldp _ _ n off, s | .stp _ _ n off, s | .stpz n off, s =>
     [s.gpr n + BitVec.ofNat 64 off, s.gpr n + BitVec.ofNat 64 off + 8]
   | .ldrq _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
@@ -2101,6 +2153,7 @@ def addrs : Instr → State → List Addr
   | .ldrqTbl _ _ off .., _ => [BitVec.ofNat 64 off]
   | .ldrTbl _ _ _ off .., _ => [BitVec.ofNat 64 off]
   | .ldrSp _ off, s | .strSp _ off, s | .strbSp _ off, s => [s.sp + BitVec.ofNat 64 off]
+  | .ldpSp _ _ off, s => [s.sp + BitVec.ofNat 64 off, s.sp + BitVec.ofNat 64 off + 8]
   | .push _, s => [s.sp - 16]
   | .pop _, s => [s.sp]
   | .pushPair _ _ bytes, s => [s.sp - BitVec.ofNat 64 bytes, s.sp - BitVec.ofNat 64 bytes + 8]
@@ -2135,6 +2188,8 @@ def eval : Cond → State → Option Bool
   | .ne, s => some (CondCode.holds s .ne)
   | .hs, s => some (CondCode.holds s .hs)
   | .lo, s => some (CondCode.holds s .lo)
+  | .mi, s => some (CondCode.holds s .mi)
+  | .pl, s => some (CondCode.holds s .pl)
   | .hi, s => some (CondCode.holds s .hi)
   | .ls, s => some (CondCode.holds s .ls)
   | .ge, s => some (CondCode.holds s .ge)

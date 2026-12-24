@@ -42,7 +42,7 @@ theorem step_mono {τ σ τ' : T} (i : Instr) (h : τ.subset σ = true) (hs : st
     fun hab => by
       simp only [Bool.and_eq_true] at hab ⊢; exact ⟨pub_mono h hab.1, pub_mono h hab.2⟩
   cases i <;> simp only [step, stepFn, reduceCtorEq] at hs ⊢
-  case ldrR | strR =>
+  case ldrR | strR | ldrshR =>
     split at hs <;> [rename_i hn; cases hs]
     cases hs
     exact ⟨_, by simp only [and2 hn, ↓reduceIte]; rfl, by first | exact set_mono h _ id | exact h⟩
@@ -51,13 +51,15 @@ theorem step_mono {τ σ τ' : T} (i : Instr) (h : τ.subset σ = true) (hs : st
     | (cases hs; exact ⟨_, rfl, set_mono h _ (pub_mono h)⟩)
     | (cases hs; exact ⟨_, rfl, set_mono h _ id⟩)
     | (cases hs; exact ⟨_, rfl, h⟩)
+    | (cases hs; exact ⟨_, rfl, set_mono (set_mono h _ id) _ id⟩)
     | (cases hs; refine ⟨_, rfl, set_mono h _ fun hp => ?_⟩
        simp only [Bool.and_eq_true] at hp ⊢
        exact ⟨⟨pub_mono h hp.1.1, pub_mono h hp.1.2⟩, pub_mono h hp.2⟩)
     | (split at hs <;> [rename_i hn; cases hs]
        cases hs
        exact ⟨_, by simp only [pub_mono h hn, ↓reduceIte]; rfl,
-         (by first | exact set_mono h _ id | exact h | exact set_mono (set_mono h _ id) _ id)⟩)
+         (by first | exact set_mono h _ id | exact h | exact set_mono (set_mono h _ id) _ id
+                   | exact set_mono (set_mono (set_mono h _ id) _ id) _ id)⟩)
 
 theorem condPub_mono {τ σ : T} (c : Cond) (h : τ.subset σ = true)
     (hc : AArch64.taint.condPub τ c = true) : AArch64.taint.condPub σ c = true := by
@@ -83,20 +85,21 @@ theorem pop_mono {τ σ τ' : T} (i : Instr) (h : τ.subset σ = true) (hs : Tai
 def gprDst : Instr → Option Reg
   | .add _ d .. | .sub _ d .. | .adds _ d .. | .subs _ d .. | .logic _ _ d .. | .logicRor _ _ d ..
   | .bicRor _ d .. | .extr _ d .. | .mul _ d .. | .umulh d .. | .umaddl d .. | .umull d .. | .adcs _ d .. | .sbcs _ d ..
-  | .adc _ d .. | .sbc _ d .. | .csel _ d .. | .cselc _ d .. | .csneg _ d .. | .cset d _ | .adrSym d _
+  | .adc _ d .. | .sbc _ d .. | .csel _ d .. | .cselc _ d .. | .csneg _ d .. | .cset d _ | .cselz d _ _ | .adrSym d _
   | .madd _ d .. | .addImm _ d .. | .subImm _ d .. | .andImm d .. | .ror _ d .. | .lsr _ d .. | .lsl _ d ..
   | .rev32 d _ | .rev d _ | .clz _ d _ | .rbit _ d _ | .addSp d _ | .subSp d _ | .movz _ d .. | .movn _ d .. | .movk _ d .. | .ldr _ d .. | .ldrb d ..
-  | .subsImm d .. | .mov d _ | .movBitmask d .. | .movZr d | .ldrh d .. | .ldurh d ..
+  | .subsImm d .. | .mov d _ | .movBitmask d .. | .movZr d | .ldrh d .. | .ldrsh d .. | .ldurh d ..
   | .subsImm32 d .. | .subsImm12 _ d .. | .addImm12 _ d .. | .subImm12 _ d .. | .addShift _ _ d .. | .subShift _ _ d .. | .addsShift _ _ d ..
   | .logicShift _ _ _ d .. | .bic _ d .. | .andImm32 d .. | .andsImm d .. | .orrImm d .. | .eorImm d .. | .mov32 d _ | .neg d _ | .asr _ d ..
-  | .shiftv _ _ d .. | .ubfx d .. | .bfxil d .. | .ldur _ d .. | .ldrR _ d .. | .ldpqPost _ _ d _ | .stpqPost _ _ d _ | .ld1Post _ d
+  | .shiftv _ _ d .. | .ubfx d .. | .bfxil d .. | .ldur _ d .. | .ldrR _ d .. | .ldrshR d _ _ | .ldpqPost _ _ d _ | .stpqPost _ _ d _ | .ld1Post _ d
   | .ldrSp d _ | .umov _ d .. | .umovH d .. | .fmovXD d _ | .pop d | .mrsDit d | .ldrTbl _ d .. => some d
   | _ => none
 
 /-- `i` writes no register of `F`. -/
 def keepsI (F : T) (i : Instr) : Bool :=
   match i with
-  | .ldp t1 t2 _ _ | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => !F.mem t1 && !F.mem t2
+  | .ldp t1 t2 _ _ | .ldpSp t1 t2 _ | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => !F.mem t1 && !F.mem t2
+  | .ldpPost t1 t2 n _ => !F.mem t1 && !F.mem t2 && !F.mem n
   | _ =>
     match gprDst i with
     | some d => !F.mem d
@@ -118,6 +121,15 @@ theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keepsI F i = true) (hΦF 
     cases hs
     simp only [Bool.and_eq_true, Bool.not_eq_true'] at hk
     exact set_keeps hΦF (set_keeps hΦF hΦ hk.1 _) hk.2 _
+  case ldpSp =>
+    cases hs
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at hk
+    exact set_keeps hΦF (set_keeps hΦF hΦ hk.1 _) hk.2 _
+  case ldpPost =>
+    split at hs <;> [skip; cases hs]
+    cases hs
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at hk
+    exact set_keeps hΦF (set_keeps hΦF (set_keeps hΦF hΦ hk.1.1 _) hk.1.2 _) hk.2 _
   all_goals first
     | (cases hs; exact set_keeps hΦF hΦ hk _)
     | (cases hs; exact hΦ)
@@ -346,6 +358,8 @@ instance : VG.Taint.LeFrame taint where
     · rw [h, h]; rfl
     · rw [h, h]; rfl
     · rw [h, h]; rfl
+    · rw [h, h]; rfl
+    · rw [h, h, h]; rfl
     · split
       · rw [h]; rfl
       · rfl

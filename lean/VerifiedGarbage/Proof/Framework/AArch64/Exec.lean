@@ -204,10 +204,10 @@ theorem exec_sp {i : Instr} {s s' : State} (h : exec i s = some s') : s'.sp = s.
   | ldrPost ms t n off => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq h; rfl
   | ldpqPost t1 t2 n off => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h; rfl
   | stpqPost t1 t2 n off => obtain ⟨_, rfl⟩ := exec_stpqPost_eq h; rfl
-  | ldr sz t n off | ldrb t n off | ldrh t n off | ldrq t n off | ldrd t n off =>
+  | ldr sz t n off | ldrb t n off | ldrh t n off | ldrsh t n off | ldrq t n off | ldrd t n off =>
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h; rfl
-  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
+  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
   | ldrqTbl t n off name ws => simp only [reduceExec] at h; split at h <;> cases h; rfl
   | vop op =>
     simp only [reduceExec, Option.map_eq_some_iff] at h
@@ -219,7 +219,7 @@ theorem exec_sp {i : Instr} {s s' : State} (h : exec i s = some s') : s'.sp = s.
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [State.store] at h
     split at h <;> cases h; rfl
-  | ldp t1 t2 n off | ldpq t1 t2 n off =>
+  | ldp t1 t2 n off | ldpSp t1 t2 off | ldpPost t1 t2 n off | ldpq t1 t2 n off =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨_, -, _, -, rfl⟩ := h; rfl

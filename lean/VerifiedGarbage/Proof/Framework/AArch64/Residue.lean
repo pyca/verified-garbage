@@ -65,7 +65,7 @@ theorem outside_of_off {s₁ s₂ : State} (h : Off s₁ s₂) (r : Nat) : Outsi
 PSTATE.DIT and the vector registers, never memory or `syms`. -/
 def regOnly : Instr → Bool
   | .add .. | .sub .. | .adds .. | .adcs .. | .subs .. | .sbcs .. | .adc .. | .sbc ..
-  | .csel .. | .tst .. | .cselc .. | .csneg .. | .cset .. | .addImm .. | .subImm .. | .andImm ..
+  | .csel .. | .tst .. | .cselc .. | .csneg .. | .cset .. | .cselz .. | .addImm .. | .subImm .. | .andImm ..
   | .tstImm .. | .cmp .. | .cmpImm .. | .cmnImm .. | .subsImm .. | .mov .. | .movBitmask .. | .movZr ..
   | .cmp32 .. | .cmpImm32 .. | .subsImm32 .. | .cmpImm12 .. | .subsImm12 .. | .addImm12 .. | .subImm12 ..
   | .addShift .. | .subShift .. | .addsShift .. | .cmpShift .. | .logicShift .. | .bic .. | .andImm32 .. | .andsImm .. | .orrImm .. | .eorImm ..

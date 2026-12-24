@@ -362,6 +362,67 @@ def strbSp (t : Reg) (off : Nat) (x : BitVec 64) : Option (List (Nat × BitVec 8
 #guard strbSp .x12 199 0x3dd399ad533e80ac == some [(199, 0xac)]
 #guard strbSp .x15 4095 0xb66270415a6aa150 == some [(4095, 0x50)]
 
+/-! ## `ldrsh`, `ldp` with a post-index, and `csel` with the zero register -/
+
+#guard run 0x0 [(.x5, 0x10000008c8a), (.x19, 0x2)] (.ldrsh .x19 .x5 7642) == "0 x19=ffffffffffffa47f"
+#guard run 0x9 [(.x14, 0xfffffffffffffffa), (.x24, 0x10000005e6e)] (.ldrsh .x14 .x24 88) == "9 x14=ffffffffffffcea9"
+#guard run 0x6 [(.x13, 0xcaa4ac548adb2fb0), (.x22, 0x10000000b70)] (.ldrsh .x13 .x22 7864) == "6 x13=fffffffffffff8d3"
+#guard run 0x2 [(.x4, 0xfffffffffffffffa), (.x8, 0x100000040d0)] (.ldrsh .x4 .x8 7674) == "2 x4=623d"
+#guard run 0xe [(.x4, 0xc2ec42ed738e3dba), (.x7, 0x10000006df1)] (.ldrsh .x4 .x7 1280) == "e x4=5e0"
+#guard run 0xa [(.x10, 0x100000059d5)] (.ldrsh .x10 .x10 6630) == "a x10=3712"
+#guard run 0x6 [(.x6, 0x10000007783), (.x7, 0xfffffffffffffffa), (.x21, 0xfffffffffffffff4)] (.ldrshR .x7 .x6 .x21) == "6 x7=ffffffffffffa782"
+#guard run 0x2 [(.x2, 0x10000007953), (.x6, 0x3c), (.x7, 0x71aa1056b96cf4b7)] (.ldrshR .x7 .x2 .x6) == "2 x7=ffffffffffff8762"
+#guard run 0x2 [(.x9, 0x1000000657c), (.x20, 0xbc88f103aadc45a4), (.x24, 0xa9)] (.ldrshR .x20 .x9 .x24) == "2 x20=fffffffffffff6d1"
+#guard run 0x5 [(.x5, 0xc), (.x16, 0x8eca8c849285f8da), (.x22, 0x10000004d3d)] (.ldrshR .x16 .x22 .x5) == "5 x16=7954"
+#guard run 0xc [(.x4, 0x10000001ca6), (.x23, 0xba6da4dcd36e7df8), (.x29, 0x5a)] (.ldrshR .x23 .x4 .x29) == "c x23=320d"
+#guard run 0xb [(.x13, 0x63), (.x20, 0x100000031b3)] (.ldrshR .x20 .x20 .x13) == "b x20=ffffffffffffad88"
+#guard run 0xf [(.x1, 0x10000007232), (.x26, 0x89)] (.ldrshR .x26 .x1 .x26) == "f x26=4df"
+#guard run 0x0 [(.x7, 0x957b68fe6c22622d), (.x10, 0x69306a5206044f3e), (.x24, 0x10000000bea)] (.ldpPost .x7 .x10 .x24 352) == "0 x7=e0bb96714c2702dd x10=8e3be99744f2a05 x24=10000000d4a"
+#guard run 0x6 [(.x3, 0xea7cdccfcc0a3e91), (.x24, 0x9de38e1e4eb354b0), (.x29, 0x10000007c8d)] (.ldpPost .x3 .x24 .x29 440) == "6 x3=6f4a2500dbb6916c x24=97724d2803deb994 x29=10000007e45"
+#guard run 0x0 [(.x19, 0xf1574911a9dd1833), (.x21, 0x10000009766), (.x28, 0xf0a50711f2e48a7b)] (.ldpPost .x19 .x28 .x21 392) == "0 x19=cca7825d3813eec9 x21=100000098ee x28=f4cfaa85603b16f1"
+#guard run 0xb [(.x12, 0xc1078b8d91a78b00), (.x20, 0x5), (.x21, 0x1000000ad2e)] (.ldpPost .x12 .x20 .x21 504) == "b x12=b48f6a4520fbd6b1 x20=dcb7926d4823fed9 x21=1000000af26"
+#guard run 0x9 [(.x6, 0xf3b89627565c021c), (.x11, 0x10000003212), (.x25, 0x5)] (.ldpPost .x6 .x25 .x11 0) == "9 x6=a8835e3914efcaa5 x25=d0ab86613c17f2cd"
+#guard run 0x0 [(.x2, 0x10000007f54), (.x5, 0xb295ac04d04b9c61), (.x13, 0xffffffffffffffff)] (.ldpPost .x13 .x5 .x2 504) == "0 x2=1000000814c x5=5a3510ebc6a17c57 x13=320de8c39e79542f"
+#guard run 0x8 [(.x16, 0x8d1be0fbabc5fdac), (.x22, 0xf63e895e35dae34d)] (.cselz .x16 .x22 .eq) == "8 x16=0"
+#guard run 0x4 [(.x21, 0x8817a3e6baca9b92), (.x28, 0xaad47b79b7d56677)] (.cselz .x28 .x21 .eq) == "4 x28=8817a3e6baca9b92"
+#guard run 0x7 [(.x25, 0xdf712991938f9d0d), (.x30, 0x75ffaa86c3f561fe)] (.cselz .x30 .x25 .ne) == "7 x30=0"
+#guard run 0xb [(.x5, 0xd53182d0c2347012), (.x23, 0x8eb4f8c1e19578a3)] (.cselz .x23 .x5 .ne) == "b x23=d53182d0c2347012"
+#guard run 0x0 [(.x15, 0xf2891d429c091767), (.x21, 0x6e717f11e193c9e7)] (.cselz .x21 .x15 .hs) == "0 x21=0"
+#guard run 0xf [(.x1, 0xe4a47ac35903cb35), (.x6, 0xfffffffffffffffa)] (.cselz .x1 .x6 .hs) == "f x1=fffffffffffffffa"
+#guard run 0x3 [(.x20, 0xb2d4b39b3c5744c2), (.x25, 0xf4b4c5c18752c1cc)] (.cselz .x20 .x25 .lo) == "3 x20=0"
+#guard run 0x8 [(.x13, 0x9290e079b9456c07), (.x27, 0x80000000)] (.cselz .x13 .x27 .lo) == "8 x13=80000000"
+#guard run 0x4 [(.x9, 0xc8dc82a8479a899b), (.x14, 0x2)] (.cselz .x14 .x9 .mi) == "4 x14=0"
+#guard run 0x8 [(.x5, 0x81e2c617c6b613ac), (.x23, 0x661845a705455c0f)] (.cselz .x23 .x5 .mi) == "8 x23=81e2c617c6b613ac"
+#guard run 0xf [(.x9, 0x8bb8b707eb365793), (.x25, 0x6f776737496ac4e7)] (.cselz .x25 .x9 .pl) == "f x25=0"
+#guard run 0x5 [(.x15, 0xd5db1562fa15a6cd), (.x21, 0xe23326f612f4c0b6)] (.cselz .x21 .x15 .pl) == "5 x21=d5db1562fa15a6cd"
+#guard run 0x0 [(.x14, 0xfffffffffffffffa), (.x22, 0xcc60839162ad8ef4)] (.cselz .x22 .x14 .vs) == "0 x22=0"
+#guard run 0xd [(.x4, 0x80000000), (.x17, 0x6ec883cc05367a44)] (.cselz .x4 .x17 .vs) == "d x4=6ec883cc05367a44"
+#guard run 0xd [(.x15, 0xa62564bc01efa6d7), (.x21, 0xb9718e1e2e230818)] (.cselz .x21 .x15 .vc) == "d x21=0"
+#guard run 0x8 [(.x0, 0xcb6833497e41e85e), (.x24, 0xbf83cebc2a6454a0)] (.cselz .x0 .x24 .vc) == "8 x0=bf83cebc2a6454a0"
+#guard run 0x6 [(.x5, 0xfffffffffffffffa), (.x23, 0x4)] (.cselz .x23 .x5 .hi) == "6 x23=0"
+#guard run 0x2 [(.x1, 0xbe8aeedc4b4231d8), (.x14, 0xbff11c41abee1600)] (.cselz .x1 .x14 .hi) == "2 x1=bff11c41abee1600"
+#guard run 0x2 [(.x1, 0x6), (.x14, 0xf8c6744282990683)] (.cselz .x1 .x14 .ls) == "2 x1=0"
+#guard run 0x6 [(.x1, 0x7b8441b4974b2ecc), (.x14, 0x6)] (.cselz .x1 .x14 .ls) == "6 x1=6"
+#guard run 0xe [(.x6, 0xfffffffffffffffa), (.x22, 0x894fb464488c3f81)] (.cselz .x6 .x22 .ge) == "e x6=0"
+#guard run 0x4 [(.x21, 0x82a71b272527b1c8), (.x28, 0xfcdcfea4799f6956)] (.cselz .x28 .x21 .ge) == "4 x28=82a71b272527b1c8"
+#guard run 0x0 [(.x3, 0x5), (.x8, 0xe5e947ce902e0fa8)] (.cselz .x8 .x3 .lt) == "0 x8=0"
+#guard run 0x3 [(.x15, 0xb9229c4879a03d14), (.x21, 0x5)] (.cselz .x21 .x15 .lt) == "3 x21=b9229c4879a03d14"
+#guard run 0x6 [(.x1, 0x914314c84af6713e), (.x6, 0xcd851cc56c8d34f5)] (.cselz .x1 .x6 .gt) == "6 x1=0"
+#guard run 0x9 [(.x17, 0xab40adca368c105a), (.x25, 0xa57dee4e272783b9)] (.cselz .x25 .x17 .gt) == "9 x25=ab40adca368c105a"
+#guard run 0x0 [(.x0, 0xffffffffffffffff), (.x15, 0xb3fe9bb64668ae7c)] (.cselz .x15 .x0 .le) == "0 x15=0"
+#guard run 0xe [(.x9, 0xfffffffffffffffa), (.x14, 0xce894b761b070b4b)] (.cselz .x14 .x9 .le) == "e x14=fffffffffffffffa"
+
+/-! ## `ldp` at the stack pointer -/
+
+/-- The two registers that `ldp xt1, xt2, [sp, #off]` loads, `sp` the address of the buffer. -/
+def ldpSp (t1 t2 : Reg) (off : Nat) : Option (BitVec 64 × BitVec 64) :=
+  (exec (.ldpSp t1 t2 off) { input 0 [] [] with sp := base }).map fun u => (u.gpr t1, u.gpr t2)
+
+#guard ldpSp .x2 .x3 0 == some (0xee9c49f7a55300b, 0x3611ecc7a27d5833)
+#guard ldpSp .x6 .x12 8 == some (0x3611ecc7a27d5833, 0x5e3914efcaa5805b)
+#guard ldpSp .x11 .x10 256 == some (0xee9c49f7a55300b, 0x3611ecc7a27d5833)
+#guard ldpSp .x17 .x9 504 == some (0xe6c19c77522d08e3, 0xee9c49f7a55300b)
+
 /-! ## Machine code
 
 The words LLVM 19's assembler gives for the printed text. -/
@@ -430,6 +491,15 @@ def code (i : Instr) (text : String) (word : Nat) : Bool := i.asm == [text] && i
 #guard code (.vop (.uaddw true .v1 .v2 .v3)) "uaddw2 v1.8h, v2.8h, v3.16b" 0x6e231041
 #guard code (.vop (.moviB .v1 129)) "movi v1.16b, #129" 0x4f04e421
 #guard code (.umovH .x1 .v2 7) "umov w1, v2.h[7]" 0x0e1e3c41
+#guard code (.ldrsh .x1 .x2 0) "ldrsh x1, [x2, #0]" 0x79800041
+#guard code (.ldrsh .x30 .x2 8190) "ldrsh x30, [x2, #8190]" 0x79bffc5e
+#guard code (.ldrshR .x1 .x2 .x3) "ldrsh x1, [x2, x3, lsl #1]" 0x78a37841
+#guard code (.ldpPost .x1 .x2 .x3 16) "ldp x1, x2, [x3], #16" 0xa8c10861
+#guard code (.ldpPost .x30 .x0 .x3 504) "ldp x30, x0, [x3], #504" 0xa8df807e
+#guard code (.ldpSp .x1 .x2 0) "ldp x1, x2, [sp, #0]" 0xa9400be1
+#guard code (.ldpSp .x30 .x0 504) "ldp x30, x0, [sp, #504]" 0xa95f83fe
+#guard code (.cselz .x1 .x2 .eq) "csel x1, x2, xzr, eq" 0x9a9f0041
+#guard code (.cselz .x30 .x2 .mi) "csel x30, x2, xzr, mi" 0x9a9f405e
 
 /-! ## Faults
 
@@ -444,7 +514,9 @@ def ok (i : Instr) (s : State) : Bool := (exec i s).isSome
     .bfxil .x0 .x1 63 2, .bfxil .x0 .x1 0 0, .cmpImm32 .x1 4096, .subsImm32 .x0 .x1 4096, .cmpImm12 .x .x1 4096,
     .subsImm12 .x .x0 .x1 4096, .addImm12 .w .x0 .x1 4096, .subImm12 .x .x0 .x1 4096, .ccmpR .x .x1 .x2 16 .eq,
     .andImm32 .x0 .x1 0 63, .andsImm .x0 .x1 1 0 63, .orrImm .x0 .x1 0 0 63,
-    .eorImm .x0 .x1 0 0 63, .cmnImm .x1 4096, .vop (.moviB .v0 256), .umovH .x0 .v1 8].all fun i =>
+    .eorImm .x0 .x1 0 0 63, .cmnImm .x1 4096, .vop (.moviB .v0 256), .umovH .x0 .v1 8,
+    .ldrsh .x0 .x1 1, .ldrsh .x0 .x1 8192, .ldpPost .x0 .x2 .x1 4, .ldpPost .x0 .x2 .x1 512, .ldpSp .x0 .x2 4,
+    .ldpSp .x0 .x2 512].all fun i =>
   !ok i (input 0 [] []) && i.encode.isNone
 
 /-- A state with 32 readable bytes and 32 writable ones, `x1` the address `a` and `x2` 2. -/
@@ -472,6 +544,13 @@ def bounds (a : BitVec 64) : State :=
 -- `strb` at the last writable byte, past it, and at an offset with no encoding.
 #guard (exec (.strbSp .x0 31) { bounds 0 with sp := 0x2000 }).isSome && (exec (.strbSp .x0 32) { bounds 0 with sp := 0x2000 }).isNone
 #guard (Instr.strbSp .x0 4096).encode.isNone && (exec (.strbSp .x0 4096) { input 0 [] [] with sp := base }).isNone
+-- Two registers that are one, or a base that is loaded too.
+#guard [Instr.ldpPost .x0 .x0 .x1 0, .ldpPost .x1 .x0 .x1 0, .ldpPost .x0 .x1 .x1 0].all fun i => !ok i (bounds 0x2000)
+#guard ok (.ldpPost .x0 .x3 .x1 16) (bounds 0x1010) && !ok (.ldpPost .x0 .x3 .x1 16) (bounds 0x1011) &&
+  !ok (.ldpPost .x0 .x3 .x1 16) (bounds 0xfff)
+#guard ok (.ldrsh .x0 .x1 2) (bounds 0x101c) && !ok (.ldrsh .x0 .x1 2) (bounds 0x101d)
+#guard ok (.ldrshR .x0 .x1 .x2) (bounds 0x101a) && !ok (.ldrshR .x0 .x1 .x2) (bounds 0x101b)
+#guard ok (.ldpSp .x0 .x3 16) (bounds 0) && !ok (.ldpSp .x0 .x3 24) (bounds 0) && !ok (.ldpSp .x0 .x0 0) (bounds 0)
 
 /-! ## The addresses leaked, the features required, and the framework -/
 
@@ -516,5 +595,24 @@ def pub' (rs : List Reg) : List (Option Bool) :=
 #guard pub' [.x0] == [some false, some false, some false, none, some true]
 -- `ld1` writes its base and its vector register, and no other form a second one.
 #guard dsts (.ld1Post .v0 .x1) == [.x1] && [VReg.v0, .v1].map (vclobbers (.ld1Post .v0 .x1)) == [true, false]
+
+#guard addrs (.ldrsh .x0 .x1 2) (bounds 0x1000) == [0x1002] && addrs (.ldrshR .x0 .x1 .x2) (bounds 0x1000) == [0x1004]
+#guard addrs (.ldpPost .x0 .x3 .x1 32) (bounds 0x1000) == [0x1000, 0x1008] && addrs (.ldpSp .x0 .x3 8) (bounds 0) == [0x1008, 0x1010]
+
+/-- Which of `x0`, `x1` and `x3` are public after `ldrsh`, `ldrshR`, `ldpPost`, `ldpSp` and `cselz`. -/
+def pubL (rs : List Reg) : List (Option (List Bool)) :=
+  [Instr.ldrsh .x0 .x1 0, .ldrshR .x0 .x1 .x2, .ldpPost .x0 .x3 .x1 16, .ldpSp .x0 .x3 0, .cselz .x0 .x1 .mi].map fun i =>
+    (AArch64.Taint.step (AArch64.Taint.ofRegs rs) i).map fun t => [Reg.x0, .x1, .x3].map (AArch64.Taint.pub t)
+
+-- What is loaded or selected is secret, and an access at a secret address is refused.
+#guard pubL [.x0, .x1, .x2, .x3] == [some [false, true, true], some [false, true, true], some [false, true, false],
+  some [false, true, false], some [false, true, true]]
+#guard pubL [.x0, .x1, .x3] == [some [false, true, true], none, some [false, true, false], some [false, true, false],
+  some [false, true, true]]
+#guard pubL [.x0, .x2, .x3] == [none, none, none, some [false, false, false], some [false, false, true]]
+#guard dsts (.ldpPost .x0 .x3 .x1 16) == [.x0, .x3, .x1] && dsts (.ldpSp .x0 .x3 0) == [.x0, .x3]
+-- Loading the frame pointer writes it, as the post-index does.
+#guard [Instr.ldpPost .x29 .x0 .x1 0, .ldpPost .x0 .x29 .x1 0, .ldpPost .x0 .x1 .x29 0, .ldpSp .x29 .x0 0, .ldpSp .x0 .x29 0,
+  .ldrsh .x29 .x0 0, .ldrshR .x29 .x0 .x1, .cselz .x29 .x0 .eq].all (·.usesFp)
 
 end VG.Test.AArch64ShiftIndex

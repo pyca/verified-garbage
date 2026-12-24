@@ -106,10 +106,10 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
     obtain ⟨a, ha, v, hv, rfl⟩ := h
     exact ⟨m, ⟨a, ha, v, load_unreached hA hm hv, rfl⟩, hm⟩
-  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n k sc =>
+  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n k sc | ldrshR t n k =>
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
     exact ⟨m, Option.map_eq_some_iff.mpr ⟨v, load_unreached hA hm hv, rfl⟩, hm⟩
-  | ldrb t n off | ldrh t n off =>
+  | ldrb t n off | ldrh t n off | ldrsh t n off =>
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
     obtain ⟨a, ha, v, hv, rfl⟩ := h
     exact ⟨m, ⟨a, ha, v, load_unreached hA hm hv, rfl⟩, hm⟩
@@ -159,11 +159,11 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     split at h <;> [rename_i ho; cases h]
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
     exact ⟨m, by simp only [ho, and_self, ite_true, State.withMem_sp, load_unreached hA hm hv, Option.map_some]; rfl, hm⟩
-  | ldp t1 t2 n off | ldpq t1 t2 n off | ldpqPost t1 t2 n off =>
+  | ldp t1 t2 n off | ldpSp t1 t2 off | ldpPost t1 t2 n off | ldpq t1 t2 n off | ldpqPost t1 t2 n off =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨v₁, hv₁, v₂, hv₂, rfl⟩ := h
-    exact ⟨m, by simp only [exec, hh, ne_eq, not_false_eq_true, and_self, ite_true, State.withMem_gpr,
+    exact ⟨m, by simp only [exec, hh, ne_eq, not_false_eq_true, and_self, ite_true, State.withMem_gpr, State.withMem_sp,
       load_unreached hA hm hv₁, load_unreached hA hm hv₂, Option.bind_some, Option.map_some]; rfl, hm⟩
   | stp t1 t2 n off | stpq t1 t2 n off | stpz n off =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h

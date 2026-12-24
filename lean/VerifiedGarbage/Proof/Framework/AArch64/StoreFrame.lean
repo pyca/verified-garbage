@@ -51,7 +51,7 @@ theorem exec_mem_of_noStore {i : Instr} {s s' : State} (h : exec i s = some s')
   | stpqPost t1 t2 n off => exact absurd rfl (hpp t1 t2 n off)
   | ldrPost ms t n off => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq h; rfl
   | ldpqPost t1 t2 n off => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h; rfl
-  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
+  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
   | stpz n off => exact absurd rfl (hpz n off)
   | strSp t off => exact absurd rfl (hsp t off)
   | strbSp t off => exact absurd rfl (hsb t off)
@@ -59,6 +59,8 @@ theorem exec_mem_of_noStore {i : Instr} {s s' : State} (h : exec i s = some s')
   | stpq t1 t2 n off => exact absurd rfl (hpq t1 t2 n off)
   | ldpq t1 t2 n off => obtain ⟨_, _, rfl⟩ := exec_ldpq_eq h; rfl
   | ldp t1 t2 n off => obtain ⟨_, _, rfl⟩ := exec_ldp_eq h; rfl
+  | ldpSp t1 t2 off => obtain ⟨_, _, rfl⟩ := exec_ldpSp_eq h; rfl
+  | ldpPost t1 t2 n off => obtain ⟨_, _, rfl⟩ := exec_ldpPost_eq h; rfl
   | str sz t n off => exact absurd rfl (hi sz t n off)
   | strb t n off => exact absurd rfl (hb t n off)
   | strq t n off => exact absurd rfl (hq t n off)
@@ -66,7 +68,7 @@ theorem exec_mem_of_noStore {i : Instr} {s s' : State} (h : exec i s = some s')
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     rfl
-  | ldrb t n off | ldrh t n off =>
+  | ldrb t n off | ldrh t n off | ldrsh t n off =>
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     rfl

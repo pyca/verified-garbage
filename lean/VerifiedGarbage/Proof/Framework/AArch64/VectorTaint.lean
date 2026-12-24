@@ -52,6 +52,8 @@ private theorem scalar_vectors {i : Instr} {s s' : State}
     (hi : scalar i = true) (he : exec i s = some s') : s'.v = s.v := by
   cases i <;> simp only [scalar, Bool.false_eq_true] at hi
   case ldp => obtain ⟨_, _, rfl⟩ := exec_ldp_eq he; rfl
+  case ldpSp => obtain ⟨_, _, rfl⟩ := exec_ldpSp_eq he; rfl
+  case ldpPost => obtain ⟨_, _, rfl⟩ := exec_ldpPost_eq he; rfl
   case stp => obtain ⟨_, rfl⟩ := exec_stp_eq he; rfl
   case stpz => obtain ⟨_, rfl⟩ := exec_stpz_eq he; rfl
   case stpq => obtain ⟨_, rfl⟩ := exec_stpq_eq he; rfl

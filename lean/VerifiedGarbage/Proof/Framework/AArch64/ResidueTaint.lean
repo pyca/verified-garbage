@@ -115,6 +115,8 @@ theorem exec_flags {i : Instr} {s s' : State} (hi : setsFlags i = false) (he : e
     s'.c = s.c ∧ s'.nf = s.nf ∧ s'.zf = s.zf ∧ s'.vf = s.vf := by
   cases i <;> simp only [setsFlags, Bool.true_eq_false] at hi
   case ldp => obtain ⟨_, _, rfl⟩ := exec_ldp_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
+  case ldpSp => obtain ⟨_, _, rfl⟩ := exec_ldpSp_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
+  case ldpPost => obtain ⟨_, _, rfl⟩ := exec_ldpPost_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
   case stp => obtain ⟨_, rfl⟩ := exec_stp_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
   case stpz => obtain ⟨_, rfl⟩ := exec_stpz_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
   case ldpq => obtain ⟨_, _, rfl⟩ := exec_ldpq_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
@@ -144,6 +146,8 @@ theorem exec_ud {i : Instr} {s s' : State} (he : exec i s = some s') :
     s'.unknowns = s.unknowns ∧ (s'.dit = s.dit ∨ ∃ on, i = .msrDitImm on ∧ s'.dit = on) := by
   cases i
   case ldp => obtain ⟨_, _, rfl⟩ := exec_ldp_eq he; exact ⟨rfl, .inl rfl⟩
+  case ldpSp => obtain ⟨_, _, rfl⟩ := exec_ldpSp_eq he; exact ⟨rfl, .inl rfl⟩
+  case ldpPost => obtain ⟨_, _, rfl⟩ := exec_ldpPost_eq he; exact ⟨rfl, .inl rfl⟩
   case stp => obtain ⟨_, rfl⟩ := exec_stp_eq he; exact ⟨rfl, .inl rfl⟩
   case stpz => obtain ⟨_, rfl⟩ := exec_stpz_eq he; exact ⟨rfl, .inl rfl⟩
   case ldpq => obtain ⟨_, _, rfl⟩ := exec_ldpq_eq he; exact ⟨rfl, .inl rfl⟩

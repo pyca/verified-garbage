@@ -70,7 +70,7 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
     split at h <;> [skip; cases h]
     simp only [State.store] at h
     split at h <;> cases h; rfl
-  | ldurh t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
+  | ldurh t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
   | ldurq t n imm9 =>
     obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h
     have ht : r ≠ t := fun e => hi (by simp [vdstOf, e])
@@ -79,7 +79,7 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
     obtain ⟨_, rfl⟩ := exec_ld1Post_eq h
     have ht : r ≠ t := fun e => hi (by simp [vdstOf, e])
     simp only [State.write, State.setV, ht, ite_false]
-  | ldr sz t n off | ldrb t n off | ldrh t n off =>
+  | ldr sz t n off | ldrb t n off | ldrh t n off | ldrsh t n off =>
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     rfl
@@ -115,6 +115,8 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
     split <;> rfl
   | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | strLrPre _ | ldrLrPost _ | sturFp | ldurFp | alloc _ | free _ | blr _ => simp only [reduceExec, reduceCtorEq] at h
   | ldp t1 t2 n off => obtain ⟨_, _, rfl⟩ := exec_ldp_eq h; rfl
+  | ldpSp t1 t2 off => obtain ⟨_, _, rfl⟩ := exec_ldpSp_eq h; rfl
+  | ldpPost t1 t2 n off => obtain ⟨_, _, rfl⟩ := exec_ldpPost_eq h; rfl
   | stp t1 t2 n off => obtain ⟨_, rfl⟩ := exec_stp_eq h; rfl
   | stpz n off => obtain ⟨_, rfl⟩ := exec_stpz_eq h; rfl
   | ldpq t1 t2 n off =>

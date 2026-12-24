@@ -124,6 +124,9 @@ theorem exec_mem {i : Instr} {s s' : State} (h : exec i s = some s') :
     case ldrPost ms t n off =>
       obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq h
       simp [stores, writeAll, State.write]
+    case ldpPost t1 t2 n off =>
+      obtain ⟨_, _, rfl⟩ := exec_ldpPost_eq h
+      simp [stores, writeAll, State.write]
     case ldpqPost t1 t2 n off =>
       obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h
       simp [stores, writeAll, State.write, State.setV]
@@ -197,11 +200,11 @@ theorem exec_mem {i : Instr} {s s' : State} (h : exec i s = some s') :
       simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
       obtain ⟨a, -, v, -, rfl⟩ := h
       simp [stores, writeAll, State.write]
-    case ldrh t n off =>
+    case ldrh t n off | ldrsh t n off =>
       simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
       obtain ⟨a, -, v, -, rfl⟩ := h
       simp [stores, writeAll, State.write]
-    case ldurh t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc =>
+    case ldurh t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m =>
       simp only [reduceExec] at h
       obtain ⟨v, -, rfl⟩ := Option.map_eq_some_iff.mp h
       simp [stores, writeAll, State.write]
@@ -218,7 +221,7 @@ theorem exec_mem {i : Instr} {s s' : State} (h : exec i s = some s') :
       split at h <;> [skip; cases h]
       obtain ⟨v, -, rfl⟩ := Option.map_eq_some_iff.mp h
       simp [stores, writeAll, State.write]
-    case ldp t1 t2 n off =>
+    case ldp t1 t2 n off | ldpSp t1 t2 off =>
       simp only [reduceExec] at h
       split at h <;> [skip; cases h]
       obtain ⟨v, -, h⟩ := Option.bind_eq_some_iff.mp h

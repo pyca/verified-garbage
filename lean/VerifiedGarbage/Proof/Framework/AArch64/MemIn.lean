@@ -161,7 +161,7 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
         | some v =>
           rw [hl] at h; obtain rfl := Option.some.inj h
           exact runIn_same hm rfl rfl rfl rfl
-    case ldrh d n off =>
+    case ldrh d n off | ldrsh d n off =>
       simp only [reduceExec, addr_withMS] at h ⊢
       cases ha : addr s 2 n off with
       | none => rw [ha] at h; cases h
@@ -209,6 +209,14 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
       simp only [reduceExec] at h ⊢
       rw [load_in hm, show addrR (s.withM m) ms n k sc = addrR s ms n k sc from rfl]
       cases hl : s.load (addrR s ms n k sc) ms.bytes with
+      | none => rw [hl] at h; cases h
+      | some v =>
+        rw [hl] at h; obtain rfl := Option.some.inj h
+        exact runIn_same hm rfl rfl rfl rfl
+    case ldrshR d n k =>
+      simp only [reduceExec] at h ⊢
+      rw [load_in hm, show addrR (s.withM m) .h n k true = addrR s .h n k true from rfl]
+      cases hl : s.load (addrR s .h n k true) 2 with
       | none => rw [hl] at h; cases h
       | some v =>
         rw [hl] at h; obtain rfl := Option.some.inj h
@@ -278,6 +286,22 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
             rw [hl'] at h; obtain rfl := Option.some.inj h
             exact runIn_same hm rfl rfl rfl rfl
       · cases h
+    case ldpSp d₁ d₂ off =>
+      simp only [reduceExec] at h ⊢
+      split at h
+      · rename_i hc
+        rw [ite_eq_left_of_eq_true _ _ (eq_true hc), load_in hm, load_in hm]
+        cases hl : s.load (s.sp + BitVec.ofNat 64 off) 8 with
+        | none => rw [hl] at h; cases h
+        | some v =>
+          rw [hl] at h
+          simp only [Option.bind_some] at h ⊢
+          cases hl' : s.load (s.sp + BitVec.ofNat 64 off + 8) 8 with
+          | none => rw [hl'] at h; cases h
+          | some v' =>
+            rw [hl'] at h; obtain rfl := Option.some.inj h
+            exact runIn_same hm rfl rfl rfl rfl
+      · cases h
     case ldpq d₁ d₂ n off =>
       simp only [reduceExec] at h ⊢
       split at h
@@ -305,6 +329,22 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
           rw [hl] at h
           simp only [Option.bind_some] at h ⊢
           cases hl' : s.load (s.gpr n + 16) 16 with
+          | none => rw [hl'] at h; cases h
+          | some v' =>
+            rw [hl'] at h; obtain rfl := Option.some.inj h
+            exact runIn_same hm rfl rfl rfl rfl
+      · cases h
+    case ldpPost d₁ d₂ n off =>
+      simp only [reduceExec] at h ⊢
+      split at h
+      · rename_i hc
+        rw [ite_eq_left_of_eq_true _ _ (eq_true hc), load_in hm, load_in hm]
+        cases hl : s.load (s.gpr n) 8 with
+        | none => rw [hl] at h; cases h
+        | some v =>
+          rw [hl] at h
+          simp only [Option.bind_some] at h ⊢
+          cases hl' : s.load (s.gpr n + 8) 8 with
           | none => rw [hl'] at h; cases h
           | some v' =>
             rw [hl'] at h; obtain rfl := Option.some.inj h

@@ -230,6 +230,8 @@ def Ins.go (i : Ins) : Option String := do
     | "ldrb", _, [t, a] => return line ("MOVBU" ++ p) [a, t]
     | "strb", _, [t, a] => return line "MOVB" [t, a]
     | "ldrh", _, [t, a] => return line ("MOVHU" ++ p) [a, t]
+    -- `MOVH` sign-extends the halfword it loads into the 64-bit register.
+    | "ldrsh", _, [t, a] => return line "MOVH" [a, t]
     | "strh", _, [t, a] => return line "MOVH" [t, a]
     -- Go's `MOV`s are the unscaled `ldur` and `stur` only at an offset the
     -- `ldr` or `str` of the size does not have.
@@ -326,6 +328,8 @@ def printer : Printer isa where
     | .ne => [.text s!"BNE {goLabel l}"]
     | .hs => [.text s!"BHS {goLabel l}"]
     | .lo => [.text s!"BLO {goLabel l}"]
+    | .mi => [.text s!"BMI {goLabel l}"]
+    | .pl => [.text s!"BPL {goLabel l}"]
     | .hi => [.text s!"BHI {goLabel l}"]
     | .ls => [.text s!"BLS {goLabel l}"]
     | .ge => [.text s!"BGE {goLabel l}"]

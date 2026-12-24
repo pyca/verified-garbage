@@ -338,6 +338,7 @@ def Instr.encode : Instr → Option (List Nat)
   -- cond 01 Rn Rd`.
   | .csel sz d n m => some [0x1A800000 ||| sf sz ||| cond .hs * 2 ^ 12 ||| rdnm d.index n.index m.index]
   | .cselc sz d n m c => some [0x1A800000 ||| sf sz ||| cond c * 2 ^ 12 ||| rdnm d.index n.index m.index]
+  | .cselz d n c => some [0x1A800000 ||| sf .x ||| cond c * 2 ^ 12 ||| rdnm d.index n.index r31]
   | .csneg sz d n m c => some [0x5A800400 ||| sf sz ||| cond c * 2 ^ 12 ||| rdnm d.index n.index m.index]
   -- "CSET": CSINC (`sf 0 0 11010100 Rm cond 0 1 Rn Rd`) with `Rn = Rm = 31`
   -- and the inverse condition, which differs in the lowest bit.
@@ -535,6 +536,11 @@ def Instr.encode : Instr → Option (List Nat)
   -- "LDRH (immediate)", "STRH (immediate)", unsigned offset.
   | .ldrh t n off => ldst 0x79400000 2 t.index n.index off
   | .strh t n off => ldst 0x79000000 2 t.index n.index off
+  -- "LDRSH (immediate)", 64-bit, unsigned offset: `01 111 0 01 10 imm12 Rn Rt`;
+  -- "LDRSH (register)", 64-bit: `01 111 0 00 10 1 Rm option S 10 Rn Rt`, `option
+  -- = 011` (LSL), `S = 1`.
+  | .ldrsh t n off => ldst 0x79800000 2 t.index n.index off
+  | .ldrshR t n m => some [0x78A07800 ||| rdnm t.index n.index m.index]
   -- "LDURH": `01 111 0 00 01 0 imm9 00 Rn Rt`; "LDUR (SIMD&FP)", 128-bit: `00
   -- 111 1 00 11 0 imm9 00 Rn Rt`.
   | .ldurh t n imm9 => some [0x78400000 ||| imm9.toNat * 2 ^ 12 ||| n.index * 2 ^ 5 ||| t.index]
@@ -569,6 +575,16 @@ def Instr.encode : Instr → Option (List Nat)
   | .stp t1 t2 n off =>
     if off % 8 = 0 ∧ off ≤ 504 then
       some [0xA9000000 ||| (off / 8) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| n.index * 2 ^ 5 ||| t1.index]
+    else none
+  -- "LDP", 64-bit, post-index: `10 101 0 001 1 imm7 Rt2 Rn Rt`; and, signed
+  -- offset, from SP: `Rn = 31`.
+  | .ldpPost t1 t2 n off =>
+    if off % 8 = 0 ∧ off ≤ 504 then
+      some [0xA8C00000 ||| (off / 8) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| n.index * 2 ^ 5 ||| t1.index]
+    else none
+  | .ldpSp t1 t2 off =>
+    if off % 8 = 0 ∧ off ≤ 504 then
+      some [0xA9400000 ||| (off / 8) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| r31 * 2 ^ 5 ||| t1.index]
     else none
   -- `stp xzr, xzr`: `Rt = Rt2 = 31`.
   | .stpz n off =>

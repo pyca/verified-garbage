@@ -83,6 +83,22 @@ theorem exec_ldp_eq {t1 t2 n : Reg} {off : Nat} {s s' : State} (h : exec (.ldp t
   obtain ⟨_, -, _, -, rfl⟩ := h
   exact ⟨_, _, rfl⟩
 
+/-- A successful `ldpSp` writes its two registers and nothing else. -/
+theorem exec_ldpSp_eq {t1 t2 : Reg} {off : Nat} {s s' : State} (h : exec (.ldpSp t1 t2 off) s = some s') :
+    ∃ v₁ v₂ : BitVec 64, s' = (s.write .x t1 v₁).write .x t2 v₂ := by
+  obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨_, -, _, -, rfl⟩ := h
+  exact ⟨_, _, rfl⟩
+
+/-- A successful `ldpPost` writes its two registers, then its base. -/
+theorem exec_ldpPost_eq {t1 t2 n : Reg} {off : Nat} {s s' : State} (h : exec (.ldpPost t1 t2 n off) s = some s') :
+    ∃ v₁ v₂ : BitVec 64, s' = ((s.write .x t1 v₁).write .x t2 v₂).write .x n (s.gpr n + BitVec.ofNat 64 off) := by
+  obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨_, -, _, -, rfl⟩ := h
+  exact ⟨_, _, rfl⟩
+
 /-- A successful `stp` changes memory and nothing else. -/
 theorem exec_stp_eq {t1 t2 n : Reg} {off : Nat} {s s' : State} (h : exec (.stp t1 t2 n off) s = some s') :
     ∃ m : Mem, s' = { s with mem := m } := by

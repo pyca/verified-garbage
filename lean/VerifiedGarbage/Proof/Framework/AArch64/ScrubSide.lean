@@ -98,7 +98,8 @@ theorem vopDstK_eq (op : VOp) : vopDstK op = op.dst := by cases op <;> rfl
 /-- `sideI`, the instruction first: one match. -/
 def sideFn : Instr → RegSet Reg → RegSet VReg → Bool
   | .msrDitImm _ => fun _ _ => false
-  | .ldp t1 t2 _ _ => fun g _ => !(t1.isFp || t2.isFp) && (!g.mem t1 && !g.mem t2)
+  | .ldp t1 t2 _ _ | .ldpSp t1 t2 _ => fun g _ => !(t1.isFp || t2.isFp) && (!g.mem t1 && !g.mem t2)
+  | .ldpPost t1 t2 n _ => fun g _ => !(t1.isFp || t2.isFp || n.isFp) && (!g.mem t1 && !g.mem t2 && !g.mem n)
   | .sturFp | .ldurFp | .strLrPre _ => fun _ _ => false
   | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => fun g _ => !(t1.isFp || t2.isFp) && (!g.mem t1 && !g.mem t2)
   | .pushPair t1 t2 _ => fun _ _ => !(t1.isFp || t2.isFp)

@@ -44,9 +44,9 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard go (.vop (.bcax .v0 .v1 .v2 .v3)) = ["VBCAX V3.B16, V2.B16, V1.B16, V0.B16"]
 #guard go (.vop (.sha256h .v0 .v1 .v2)) = ["SHA256H V2.S4, V1, V0"]
 #guard go (.barrier .dsbSy) = ["DSB $15"]
-#guard [Cond.eq, .ne, .hs, .lo, .hi, .ls, .ge, .lt, .gt, .le].map (fun c => (AArch64Go.printer.branch c "2b").map AArch64Go.arch.goLine) =
-  [["BEQ L2"], ["BNE L2"], ["BHS L2"], ["BLO L2"], ["BHI L2"], ["BLS L2"],
-    ["BGE L2"], ["BLT L2"], ["BGT L2"], ["BLE L2"]]
+#guard [Cond.eq, .ne, .hs, .lo, .mi, .pl, .hi, .ls, .ge, .lt, .gt, .le].map (fun c => (AArch64Go.printer.branch c "2b").map AArch64Go.arch.goLine) =
+  [["BEQ L2"], ["BNE L2"], ["BHS L2"], ["BLO L2"], ["BMI L2"], ["BPL L2"],
+    ["BHI L2"], ["BLS L2"], ["BGE L2"], ["BLT L2"], ["BGT L2"], ["BLE L2"]]
 #guard [Cond.bitClear .x3 0, .bitSet .x1 63].map (fun c => (AArch64Go.printer.branch c "2b").map AArch64Go.arch.goLine) =
   [["TBZ $0, R3, L2"], ["TBNZ $63, R1, L2"]]
 -- `cmp` and `tst` have their operands in the opposite order too, and a `mov`
@@ -60,6 +60,11 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard go (.eorImm .x1 .x2 1 0 7) = ["EOR $255, R2, R1"]
 #guard go (.cmnImm .x2 32) = ["CMN $32, R2"]
 #guard go (.cset .x3 .hi) = ["CSET HI, R3"]
+#guard go (.ldrsh .x1 .x2 6) = ["MOVH 6(R2), R1"]
+#guard go (.ldrshR .x1 .x2 .x3) = ["MOVH (R2)(R3<<1), R1"]
+#guard go (.ldpPost .x1 .x2 .x3 16) = ["LDP.P 16(R3), (R1, R2)"]
+#guard go (.ldpSp .x1 .x2 8) = ["LDP 8(RSP), (R1, R2)"]
+#guard go (.cselz .x1 .x2 .mi) = ["CSEL MI, R2, ZR, R1"]
 #guard go (.strbSp .x3 9) = ["MOVB R3, 9(RSP)"]
 #guard go (.ld1Post .v1 .x2) = ["VLD1.P 16(R2), [V1.B16]"]
 #guard go (.umovH .x3 .v4 5) = ["VMOV V4.H[5], R3"]

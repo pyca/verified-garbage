@@ -42,8 +42,8 @@ through a general-purpose register. -/
 def base : Instr → Option (Reg × Nat)
   | .ldr _ _ n off | .str _ _ n off | .ldrb _ n off | .strb _ n off | .ldp _ _ n off
   | .stp _ _ n off | .strz n off | .stpz n off | .ldrq _ n off | .strq _ n off | .ldpq _ _ n off
-  | .stpq _ _ n off | .ldrh _ n off | .strh _ n off | .ldrd _ n off => some (n, off)
-  | .ldrPost _ _ n _ | .ld1Post _ n | .ldpqPost _ _ n _ | .stpqPost _ _ n _ => some (n, 0)
+  | .stpq _ _ n off | .ldrh _ n off | .ldrsh _ n off | .strh _ n off | .ldrd _ n off => some (n, off)
+  | .ldrPost _ _ n _ | .ldpPost _ _ n _ | .ld1Post _ n | .ldpqPost _ _ n _ | .stpqPost _ _ n _ => some (n, 0)
   | .ldurh _ n imm9 | .ldurq _ n imm9 | .ldur _ _ n imm9 | .stur _ _ n imm9 | .sturq _ n imm9 => some (n, (imm9.signExtend 64).toNat)
   | _ => none
 
@@ -110,7 +110,8 @@ instruction. -/
 
 /-- `clobbers i r`, as a function of the instruction last. -/
 def clobbersI (r : Reg) : Instr → Bool
-  | .ldp t1 t2 _ _ => r == t1 || r == t2
+  | .ldp t1 t2 _ _ | .ldpSp t1 t2 _ => r == t1 || r == t2
+  | .ldpPost t1 t2 n _ => r == t1 || r == t2 || r == n
   | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => r == t1 || r == t2
   | i => dstOf i == some r
 

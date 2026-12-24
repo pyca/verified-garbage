@@ -43,6 +43,8 @@ theorem clobbers_iff {i : Instr} {r : Reg} : clobbers i r = true ↔ r ∈ dsts 
   · simp
   · simp
   · simp
+  · simp
+  · simp [or_assoc]
   cases dstOf i with
   | none => simp
   | some d =>
@@ -67,6 +69,8 @@ theorem clobbers_of_dstOf {i : Instr} {r : Reg} (h : dstOf i = some r) : clobber
   clobbers_iff.mpr (by
     unfold dsts
     split
+    · simp [dstOf] at h
+    · simp [dstOf] at h
     · simp [dstOf] at h
     · simp [dstOf] at h
     · simp [dstOf] at h
@@ -103,7 +107,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
     obtain ⟨a, ha, v, hv, rfl⟩ := h
     exact ⟨a, ha, v, load_widen hc hv, rfl⟩
-  | ldrb t n off | ldrh t n off =>
+  | ldrb t n off | ldrh t n off | ldrsh t n off =>
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
     obtain ⟨a, ha, v, hv, rfl⟩ := h
     exact ⟨a, ha, v, load_widen hc hv, rfl⟩
@@ -111,7 +115,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [exec, Option.bind_eq_some_iff] at h ⊢
     obtain ⟨a, ha, hs⟩ := h
     exact ⟨a, ha, store_widen hw hs⟩
-  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc =>
+  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m =>
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
     exact Option.map_eq_some_iff.mpr ⟨v, load_widen hc hv, rfl⟩
   | strb t n off | strh t n off =>
@@ -146,11 +150,11 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [exec, Option.bind_eq_some_iff] at h ⊢
     obtain ⟨a, ha, hs⟩ := h
     exact ⟨a, ha, store_widen hw hs⟩
-  | ldp t1 t2 n off =>
+  | ldp t1 t2 n off | ldpSp t1 t2 off | ldpPost t1 t2 n off =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨v₁, hv₁, v₂, hv₂, rfl⟩ := h
-    simp only [exec, hh, ne_eq, not_false_eq_true, and_self, ite_true, State.withRegions_gpr,
+    simp only [exec, hh, ne_eq, not_false_eq_true, and_self, ite_true, State.withRegions_gpr, State.withRegions_sp,
       load_widen hc hv₁, load_widen hc hv₂, Option.bind_some, Option.map_some]
     rfl
   | stp t1 t2 n off | stpz n off =>
@@ -267,10 +271,10 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
-  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc =>
+  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m =>
     obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h
     exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
-  | ldrb t n off | ldrh t n off =>
+  | ldrb t n off | ldrh t n off | ldrsh t n off =>
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
@@ -300,7 +304,7 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     split at h₂ <;> cases h₂
     rename_i hi₂; obtain ⟨r₂, hr₂, hc₂⟩ := hi₂
     exact ⟨rfl, rfl, rfl, ((Frame.refl _ _).write hr₁ _ hc₁).write hr₂ _ hc₂⟩
-  | ldp t1 t2 n off =>
+  | ldp t1 t2 n off | ldpSp t1 t2 off | ldpPost t1 t2 n off =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨_, -, _, -, rfl⟩ := h
@@ -378,11 +382,11 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
-  | ld1Post t n | ldurh t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc =>
+  | ld1Post t n | ldurh t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m =>
     obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h
     exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
   | ldurq t n imm9 => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
-  | ldrb t n off | ldrh t n off =>
+  | ldrb t n off | ldrh t n off | ldrsh t n off =>
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
@@ -395,7 +399,12 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     obtain ⟨a, -, v, -, rfl⟩ := h
     rfl
   | ldrqTbl t n off name ws => simp only [exec] at h; split at h <;> cases h; rfl
-  | ldp t1 t2 n off =>
+  | ldpPost t1 t2 n off =>
+    obtain ⟨_, _, rfl⟩ := exec_ldpPost_eq h
+    simp only [clobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at hcl
+    exact (hw _ _ _ _ fun e => hcl.2 e.symm).trans
+      ((hw _ _ _ _ fun e => hcl.1.2 e.symm).trans (hw _ _ _ _ fun e => hcl.1.1 e.symm))
+  | ldp t1 t2 n off | ldpSp t1 t2 off =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨_, -, _, -, rfl⟩ := h
@@ -639,6 +648,8 @@ theorem clobbers_fp {i : Instr} (h : i.usesFp = false) : clobbers i .x29 = false
     | (cases h; done)
     | (simp only [Instr.usesFp, Bool.or_eq_false_iff] at h
        simp only [clobbers, hn h.1, hn h.2, Bool.or_self])
+    | (simp only [Instr.usesFp, Bool.or_eq_false_iff] at h
+       simp only [clobbers, hn h.1.1, hn h.1.2, hn h.2, Bool.or_self])
     | (simp only [Instr.usesFp, dstOf] at h
        simp only [clobbers, dstOf, beq_eq_false_iff_ne, ne_eq, Option.some.injEq]
        rintro rfl; cases h)
@@ -703,7 +714,8 @@ theorem WP.gprs {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s 
 times faster. -/
 def keeps (rs : RegSet Reg) (i : Instr) : Bool :=
   match i with
-  | .ldp t1 t2 _ _ | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => !rs.mem t1 && !rs.mem t2
+  | .ldp t1 t2 _ _ | .ldpSp t1 t2 _ | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => !rs.mem t1 && !rs.mem t2
+  | .ldpPost t1 t2 n _ => !rs.mem t1 && !rs.mem t2 && !rs.mem n
   | _ =>
     match dstOf i with
     | none => true
@@ -723,7 +735,7 @@ theorem keeps_ofList (rs : List Reg) (i : Instr) :
     simp only [Bool.not_eq_eq_eq_not, Bool.not_true, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
     exact ⟨fun h r hr => ⟨fun e => h.1 (e ▸ hr), fun e => h.2 (e ▸ hr)⟩,
       fun h => ⟨fun hd => (h t1 hd).1 rfl, fun hd => (h t2 hd).2 rfl⟩⟩
-  · rename_i t1 t2 _
+  case h_2 t1 t2 _ | h_3 t1 t2 _ =>
     rw [Bool.eq_iff_iff, Bool.and_eq_true, Bool.not_eq_true', Bool.not_eq_true', List.all_eq_true]
     have m : ∀ t, (RegSet.ofList rs).mem t = false ↔ t ∉ rs := fun t => by
       rw [← RegSet.mem_ofList]
@@ -743,6 +755,17 @@ theorem keeps_ofList (rs : List Reg) (i : Instr) :
     simp only [Bool.not_eq_eq_eq_not, Bool.not_true, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
     exact ⟨fun h r hr => ⟨fun e => h.1 (e ▸ hr), fun e => h.2 (e ▸ hr)⟩,
       fun h => ⟨fun hd => (h t1 hd).1 rfl, fun hd => (h t2 hd).2 rfl⟩⟩
+  · rename_i t1 t2 n _
+    rw [Bool.eq_iff_iff, Bool.and_eq_true, Bool.and_eq_true, Bool.not_eq_true', Bool.not_eq_true', Bool.not_eq_true',
+      List.all_eq_true]
+    have m : ∀ t, (RegSet.ofList rs).mem t = false ↔ t ∉ rs := fun t => by
+      rw [← RegSet.mem_ofList]
+      show _ ↔ ¬((RegSet.ofList rs).mem t = true)
+      simp
+    rw [m, m, m]
+    simp only [Bool.not_eq_eq_eq_not, Bool.not_true, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
+    exact ⟨fun h r hr => ⟨⟨fun e => h.1.1 (e ▸ hr), fun e => h.1.2 (e ▸ hr)⟩, fun e => h.2 (e ▸ hr)⟩,
+      fun h => ⟨⟨fun hd => (h t1 hd).1.1 rfl, fun hd => (h t2 hd).1.2 rfl⟩, fun hd => (h n hd).2 rfl⟩⟩
   cases dstOf i with
   | none => simp
   | some d =>

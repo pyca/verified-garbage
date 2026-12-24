@@ -81,13 +81,13 @@ theorem exec_tw {i : Instr} (h : plainI i = true) (s : State) :
   all_goals try rfl
   case ccmp c | ccmpR c => split <;> [split <;> rfl; rfl]
   all_goals try (rw [apply_ite (Option.map _)]; rfl)
-  case ldr | ldrb | ldrh | ldrq | ldrd =>
+  case ldr | ldrb | ldrh | ldrsh | ldrq | ldrd =>
     refine congrArg _ (funext fun x => ?_)
     rw [Function.comp_apply]; generalize s.load _ _ = o; cases o <;> rfl
-  case ldurh | ldurq | ldur | ldrR | ld1Post => generalize s.load _ _ = o; cases o <;> rfl
+  case ldurh | ldurq | ldur | ldrR | ldrshR | ld1Post => generalize s.load _ _ = o; cases o <;> rfl
   all_goals rw [apply_ite (Option.map _)]; congr 1
   case ldrPost => generalize s.load _ _ = o; cases o <;> rfl
-  case ldp t₁ t₂ n off | ldpq t₁ t₂ n off | ldpqPost t₁ t₂ n off =>
+  case ldp t₁ t₂ n off | ldpq t₁ t₂ n off | ldpqPost t₁ t₂ n off | ldpPost t₁ t₂ n off =>
     generalize s.load _ _ = o; generalize s.load _ _ = o'; cases o <;> cases o' <;> rfl
   case stp t₁ t₂ n off | stpz n off =>
     generalize s.store _ _ _ = o
@@ -150,14 +150,14 @@ theorem exec_unk (i : Instr) (s : State) : exec i (s.unk u) = (exec i s).map (·
   all_goals try rfl
   case ccmp c | ccmpR c => split <;> [split <;> rfl; rfl]
   all_goals try (rw [apply_ite (Option.map _)]; rfl)
-  case ldr | ldrb | ldrh | ldrq | ldrd =>
+  case ldr | ldrb | ldrh | ldrsh | ldrq | ldrd =>
     refine congrArg _ (funext fun x => ?_)
     rw [Function.comp_apply]; generalize s.load _ _ = o; cases o <;> rfl
-  case ldurh | ldurq | ldur | ldrR | ld1Post => generalize s.load _ _ = o; cases o <;> rfl
+  case ldurh | ldurq | ldur | ldrR | ldrshR | ld1Post => generalize s.load _ _ = o; cases o <;> rfl
   all_goals rw [apply_ite (Option.map _)]; congr 1
   case ldrSp => generalize s.load _ _ = o; cases o <;> rfl
   case ldrPost => generalize s.load _ _ = o; cases o <;> rfl
-  case ldp t₁ t₂ n off | ldpq t₁ t₂ n off | ldpqPost t₁ t₂ n off =>
+  case ldp t₁ t₂ n off | ldpq t₁ t₂ n off | ldpqPost t₁ t₂ n off | ldpPost t₁ t₂ n off | ldpSp t₁ t₂ off =>
     generalize s.load _ _ = o; generalize s.load _ _ = o'; cases o <;> cases o' <;> rfl
   case stp t₁ t₂ n off | stpz n off =>
     generalize s.store _ _ _ = o
