@@ -503,4 +503,92 @@ theorem batchFull_ok {base : Addr} {size D m mi : Nat} {x c : Int} {j n N : Nat}
       (by simp only [oCW, oST]; omega)).trans (O5'.mono (by simp only [oCW, oCnt]; omega)
       (by simp only [oCW, oCnt]; omega)))
 
+theorem shl_ofInt (z : Int) : BitVec.ofInt 64 z <<< 33 = BitVec.ofInt 64 (2 ^ 33 * z) := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_shiftLeft, BitVec.toNat_ofInt, Nat.shiftLeft_eq]
+  omega
+
+theorem shl33_ok (s : State) :
+    WP isa (.block shl33) s fun t => t.gpr .r9 = s.gpr .r9 <<< 33 ∧ t.gpr .r10 = s.gpr .r10 <<< 33 ∧
+      t.gpr .r11 = s.gpr .r11 <<< 33 ∧ t.gpr .r12 = s.gpr .r12 <<< 33 ∧ X25519.X86_64.Keeps [.r9, .r10, .r11, .r12] s t := by
+  irun [shl33, execShift]
+  refine ⟨fun r hr => ?_, rfl, rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  obtain ⟨h9, h10, h11, h12⟩ := hr
+  simp only [RegUpd.gpr_setReg_of_ne (h := h12), RegUpd.gpr_setReg_of_ne (h := h11),
+    RegUpd.gpr_setReg_of_ne (h := h10), RegUpd.gpr_setReg_of_ne (h := h9), State.setFlags]
+
+/-- The state before an update, as `BInv` without the steps' registers. -/
+structure PInv (base : Addr) (size D m mi : Nat) (x c : Int) (j n N : Nat) (d f g a b : Int) (s : State) : Prop where
+  scr : Scr s base size
+  xr : XRep s (w4 f g a b)
+  bo : BuildOk s (2 ^ (51 - N) * (pend N d f g).u) (2 ^ (51 - N) * (pend N d f g).v)
+    (2 ^ (51 - N) * (pend N d f g).q) (2 ^ (51 - N) * (pend N d f g).r)
+  tb : TblOk s D m mi
+  bs : word s.mem base (oBS D) = 2 ^ 51
+  run : RunOk m x c j n d f g a b
+  hN : N ≤ 51
+  hn : n + N ≤ 885
+
+/-- The last batch: `18` steps, their matrix times `2^33` in lanes. -/
+theorem batchLast_ok {base : Addr} {size D m mi : Nat} {x c : Int} {j n N : Nat} {d f g a b : Int} {s : State}
+    (G : IGlob base size D m mi x) (B : BInv base size D m mi x c j n N d f g a b s) (hn : n + N + 18 ≤ 885) :
+    WP isa (.block (batchLast D)) s fun t => ∃ a' b' : Int,
+      PInv base size D m mi x c (j + 1) (n + N) 18 (pend N d f g).d (-(pend N d f g).f) (-(pend N d f g).g) a' b' t ∧
+      (∀ r, r ∉ chunkRegsR → t.gpr r = s.gpr r) ∧ Outside base (oCW D) 96 s.mem t.mem ∧
+      t.rd = s.rd ∧ t.wr = s.wr := by
+  have lay := G.lay
+  have nw := B.scr.nowrap
+  simp only [oCnt] at lay
+  set M := pend N d f g with hM
+  have hm2 : (m : Int) % 2 = 1 := by have := G.m2; omega
+  have hf := B.run.f_odd hm2
+  have hMf : M.f % 2 = 1 := msteps_f_odd (t := MSt.init d f g) hf N
+  have hF : (-M.f) % 2 = 1 := by omega
+  obtain ⟨d0, d1⟩ := B.run.d_le
+  have hMd : |M.d| ≤ |d| + 2 * (N : Int) := msteps_d (MSt.init d f g) N
+  have hdd : |d| ≤ 1 + 2 * (n : Int) := abs_le.mpr ⟨by omega, by omega⟩
+  have hd30 : |M.d| ≤ 2 ^ 30 := by have := B.hn; omega
+  rw [batchLast]
+  simp only [List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (iter_num G B stepsLast_g (N' := 18) fun u hu hb => stepsLast_ok u hd30 hF
+      (by rw [hb, B.rbx]) (by rw [hu .r14 (by decide)]; exact B.r14) (by rw [hu .r15 (by decide)]; exact B.r15))
+    fun t ⟨a', b', xt, R, _, o1, rd1, wr1, _, r9, r10, r11, r12, kp, kv⟩ => ?_
+  have hs₁ : Scr t base size := ⟨by rw [kp .rdi (by decide)]; exact B.scr.rdi, wr1 ▸ B.scr.wr, nw⟩
+  rw [WP.block_append_iff]
+  refine WP.mono (vk_keep _ shl33_vk (shl33_ok t)) fun t₂ ⟨⟨s9, s10, s11, s12, k2⟩, v2⟩ => ?_
+  have hs₂ := hs₁.of_keeps k2 (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (negs_ok t₂) fun t₃ ⟨n9, n10, n11, n12, k3, v3⟩ => ?_
+  have hs₃ := hs₂.of_keeps k3 (by decide)
+  have e33 : ∀ z : Int, (2 : Int) ^ (51 - 18) * z = 2 ^ 33 * z := fun z => by norm_num
+  refine WP.mono (build_ok t₃ D (matOk_of M.d (-M.f) (-M.g) (N := 18) (by decide))
+      (by rw [n9, s9, r9, e33, shl_ofInt, BitVec.ofInt_neg])
+      (by rw [n10, s10, r10, e33, shl_ofInt, BitVec.ofInt_neg])
+      (by rw [n11, s11, r11, e33, shl_ofInt, BitVec.ofInt_neg])
+      (by rw [n12, s12, r12, e33, shl_ofInt, BitVec.ofInt_neg])
+      (fun k hk => by rw [v3, v2, kv rMask (by decide)]; exact B.bo.mask k hk)
+      (by rw [ea_sc, hs₃.rdi]; exact ld_sc hs₃ (by simp only [oBS]; omega))
+      (by
+        rw [ea_sc, hs₃.rdi]
+        show word t₃.mem base (oBS D) = _
+        rw [k3.2.1, k2.2.1, o1.word (Or.inr (by simp only [oCW, oBS]; omega)) (by simp only [oBS]; omega)]
+        exact B.bs))
+    fun t₄ ⟨bo4, x4, gp4, m4, rd4, wr4⟩ => ?_
+  have g4 : t₄.gpr = t₃.gpr := congrArg GV.GP.gpr gp4
+  have hs₄ : Scr t₄ base size := ⟨by rw [g4]; exact hs₃.rdi, wr4 ▸ hs₃.wr, nw⟩
+  have mt : t₄.mem = t.mem := by rw [m4, k3.2.1, k2.2.1]
+  have s9 : ∀ r, r ∉ chunkRegsR → r ∉ [Reg.r9, .r10, .r11, .r12] := by
+    intro r hr h; apply hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl | rfl <;> decide
+  refine ⟨a', b', ⟨hs₄, xt.congr (fun j hj => by rw [x4 j hj, v3, v2]) fun _ _ => rfl, bo4, ?_, ?_, R, by decide,
+    by omega⟩, fun r hr => by rw [g4, k3.1 r (s9 r hr), k2.1 r (s9 r hr), kp r hr], by rw [mt]; exact o1,
+    by rw [rd4, k3.2.2.1, k2.2.2.1, rd1], by rw [wr4, k3.2.2.2, k2.2.2.2, wr1]⟩
+  · exact TblOk.of_outside B.tb (by rw [mt]; exact o1) (by simp only [oMI, oCW]; omega) (by simp only [oCW]; omega)
+      B.scr.rdi hs₄.rdi
+  · rw [mt, o1.word (Or.inr (by simp only [oCW, oBS]; omega)) (by simp only [oBS]; omega)]
+    exact B.bs
+
 end VG.Proof.Weierstrass.X86_64.IV
