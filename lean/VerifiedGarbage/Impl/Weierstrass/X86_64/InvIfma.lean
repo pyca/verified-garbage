@@ -292,10 +292,11 @@ def aWord (P : InvCfg) (i : Nat) : List Instr :=
 where L0 : Src := .mem (sc (oXE P.tbl + 16))
 
 /-- The end: the last update; the sign of `f` into `r10`, then into the top
-word of `sF`; `a`'s words into `sA`; `finish`. At the end `f` is `1`, `-1` or
-(for `x = 0`, after an odd number of updates) `-m`, whose top limb is below
-`-1`: the mask is all ones exactly when the top limb less `2^51` is `-1`, so
-that `finish` selects `a = 0` for `x = 0`, as `finish` needs. -/
+two words of `sF` (a number of magnitude below `2^(64 n)`, of that sign);
+`a`'s words into `sA`; `finish`. At the end `f` is `1`, `-1` or (for `x = 0`,
+after an odd number of updates) `-m`, whose top limb is below `-1`: the mask
+is all ones exactly when the top limb less `2^51` is `-1`, so that `finish`
+selects `a = 0` for `x = 0`, as `finish` needs. -/
 def finishI (P : InvCfg) : List Instr :=
   update P.tbl ++
   [.evStore (sc (oCW P.tbl)) (X 7), .mov .r10 (.mem (sc (oCW P.tbl))), .alu .sub .r10 (.mem (sc (oBS P.tbl))),
@@ -304,7 +305,7 @@ def finishI (P : InvCfg) : List Instr :=
   (List.range 8).map (fun j => .evStore (sc (oXE P.tbl + 32 * j)) (X j)) ++
   [.vop .vzeroupper, .movImm64 .r9 (2 ^ 51)] ++
   (List.range 7).flatMap (aWord P) ++
-  [.store (sc (P.sF + 8 * P.M.n)) .r10] ++ P.finish
+  [.store (sc (P.sF + 8 * P.M.n)) .r10, .store (sc (P.sF + 8 * P.M.n - 8)) .r10] ++ P.finish
 
 end InvIfma
 
