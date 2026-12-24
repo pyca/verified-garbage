@@ -19,20 +19,20 @@ vg_mldsa_dot_inverse4:
 20:
 	ldr q16, [x13, #0]
 	ldr q17, [x14, #0]
-	umull v18.2d, v16.2s, v17.2s
-	umull2 v19.2d, v16.4s, v17.4s
+	smull v18.2d, v16.2s, v17.2s
+	smull2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #1024]
 	ldr q17, [x14, #1024]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #2048]
 	ldr q17, [x14, #2048]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #3072]
 	ldr q17, [x14, #3072]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	uzp1 v20.4s, v18.4s, v19.4s
 	uzp2 v0.4s, v18.4s, v19.4s
 	mul v20.4s, v20.4s, v30.4s
@@ -41,20 +41,20 @@ vg_mldsa_dot_inverse4:
 	sub v0.4s, v0.4s, v20.4s
 	ldr q16, [x13, #16]
 	ldr q17, [x14, #16]
-	umull v18.2d, v16.2s, v17.2s
-	umull2 v19.2d, v16.4s, v17.4s
+	smull v18.2d, v16.2s, v17.2s
+	smull2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #1040]
 	ldr q17, [x14, #1040]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #2064]
 	ldr q17, [x14, #2064]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #3088]
 	ldr q17, [x14, #3088]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	uzp1 v20.4s, v18.4s, v19.4s
 	uzp2 v1.4s, v18.4s, v19.4s
 	mul v20.4s, v20.4s, v30.4s
@@ -63,20 +63,20 @@ vg_mldsa_dot_inverse4:
 	sub v1.4s, v1.4s, v20.4s
 	ldr q16, [x13, #32]
 	ldr q17, [x14, #32]
-	umull v18.2d, v16.2s, v17.2s
-	umull2 v19.2d, v16.4s, v17.4s
+	smull v18.2d, v16.2s, v17.2s
+	smull2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #1056]
 	ldr q17, [x14, #1056]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #2080]
 	ldr q17, [x14, #2080]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #3104]
 	ldr q17, [x14, #3104]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	uzp1 v20.4s, v18.4s, v19.4s
 	uzp2 v2.4s, v18.4s, v19.4s
 	mul v20.4s, v20.4s, v30.4s
@@ -85,20 +85,20 @@ vg_mldsa_dot_inverse4:
 	sub v2.4s, v2.4s, v20.4s
 	ldr q16, [x13, #48]
 	ldr q17, [x14, #48]
-	umull v18.2d, v16.2s, v17.2s
-	umull2 v19.2d, v16.4s, v17.4s
+	smull v18.2d, v16.2s, v17.2s
+	smull2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #1072]
 	ldr q17, [x14, #1072]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #2096]
 	ldr q17, [x14, #2096]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #3120]
 	ldr q17, [x14, #3120]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	uzp1 v20.4s, v18.4s, v19.4s
 	uzp2 v3.4s, v18.4s, v19.4s
 	mul v20.4s, v20.4s, v30.4s
@@ -107,20 +107,20 @@ vg_mldsa_dot_inverse4:
 	sub v3.4s, v3.4s, v20.4s
 	ldr q16, [x13, #64]
 	ldr q17, [x14, #64]
-	umull v18.2d, v16.2s, v17.2s
-	umull2 v19.2d, v16.4s, v17.4s
+	smull v18.2d, v16.2s, v17.2s
+	smull2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #1088]
 	ldr q17, [x14, #1088]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #2112]
 	ldr q17, [x14, #2112]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #3136]
 	ldr q17, [x14, #3136]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	uzp1 v20.4s, v18.4s, v19.4s
 	uzp2 v4.4s, v18.4s, v19.4s
 	mul v20.4s, v20.4s, v30.4s
@@ -129,20 +129,20 @@ vg_mldsa_dot_inverse4:
 	sub v4.4s, v4.4s, v20.4s
 	ldr q16, [x13, #80]
 	ldr q17, [x14, #80]
-	umull v18.2d, v16.2s, v17.2s
-	umull2 v19.2d, v16.4s, v17.4s
+	smull v18.2d, v16.2s, v17.2s
+	smull2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #1104]
 	ldr q17, [x14, #1104]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #2128]
 	ldr q17, [x14, #2128]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #3152]
 	ldr q17, [x14, #3152]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	uzp1 v20.4s, v18.4s, v19.4s
 	uzp2 v5.4s, v18.4s, v19.4s
 	mul v20.4s, v20.4s, v30.4s
@@ -151,20 +151,20 @@ vg_mldsa_dot_inverse4:
 	sub v5.4s, v5.4s, v20.4s
 	ldr q16, [x13, #96]
 	ldr q17, [x14, #96]
-	umull v18.2d, v16.2s, v17.2s
-	umull2 v19.2d, v16.4s, v17.4s
+	smull v18.2d, v16.2s, v17.2s
+	smull2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #1120]
 	ldr q17, [x14, #1120]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #2144]
 	ldr q17, [x14, #2144]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #3168]
 	ldr q17, [x14, #3168]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	uzp1 v20.4s, v18.4s, v19.4s
 	uzp2 v6.4s, v18.4s, v19.4s
 	mul v20.4s, v20.4s, v30.4s
@@ -173,20 +173,20 @@ vg_mldsa_dot_inverse4:
 	sub v6.4s, v6.4s, v20.4s
 	ldr q16, [x13, #112]
 	ldr q17, [x14, #112]
-	umull v18.2d, v16.2s, v17.2s
-	umull2 v19.2d, v16.4s, v17.4s
+	smull v18.2d, v16.2s, v17.2s
+	smull2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #1136]
 	ldr q17, [x14, #1136]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #2160]
 	ldr q17, [x14, #2160]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	ldr q16, [x13, #3184]
 	ldr q17, [x14, #3184]
-	umlal v18.2d, v16.2s, v17.2s
-	umlal2 v19.2d, v16.4s, v17.4s
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
 	uzp1 v20.4s, v18.4s, v19.4s
 	uzp2 v7.4s, v18.4s, v19.4s
 	mul v20.4s, v20.4s, v30.4s

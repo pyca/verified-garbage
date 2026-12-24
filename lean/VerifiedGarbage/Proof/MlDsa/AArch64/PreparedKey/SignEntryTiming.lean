@@ -273,7 +273,7 @@ theorem nttZ_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre
     ifn (Nat.lt_irrefl i)] at hz
   obtain hr : inB (vR p++vW p) (zP p i) 1024=true := by vlayd
   obtain hw : inB (vW p) (zP p i) 1024=true := by vlayd
-  refine WP.mono_syms (Sign.positiveNttAt_layout L hr hw
+  refine WP.mono_syms (Sign.lazyNttAt_layout L hr hw
     ⟨hs.roots.nttTableAt (L.inW hw),hs.roots.forward.readable⟩ hz.1)
     fun t ⟨hP,x',hv⟩ hy=>?_
   refine ⟨hs.vc.step hF hp hP (by unfold vcChk;vlay),
@@ -345,7 +345,7 @@ theorem nttN_ok (hz : PolyIs s.mem (pa s (nP p)) (sub zero c0)) :
   have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr
   have hr : inB (vR p++vW p) (nP p) 1024=true := by vlayd
   have hw : inB (vW p) (nP p) 1024=true := by vlayd
-  refine WP.mono_syms (Sign.positiveNttAt_layout L hr hw
+  refine WP.mono_syms (Sign.lazyNttAt_layout L hr hw
     ⟨hs.roots.nttTableAt (L.inW hw),hs.roots.forward.readable⟩ hz.1)
     fun t ⟨hP,h24,hv⟩ hy=>?_
   have H := hs.keepN hF hp hP hy h24
@@ -378,7 +378,7 @@ open VG.Proof.MlDsa.Arith.Montgomery
 theorem inverse_ready {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ)
     {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {r : Nat} (_hr : r<p.k)
     (hs : SC p S σ h A' c0 q p.ℓ true r s)
-    (hw : PolyIs s.mem (pa s (wP p)) (scale montgomeryRInv (Diff p σ A' c0 r))) :
+    (hw : SmallPolyIs s.mem (pa s (wP p)) (scale montgomeryRInv (Diff p σ A' c0 r))) :
     Inverse.InverseSingleReady (wP p) s := by
   have L:=hs.vc.lay hF hp
   have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr
@@ -580,7 +580,7 @@ theorem nttZ_tr {p : Params} (hF : VFacts p) {S i : Nat} (hi : i<p.ℓ) :
   refine rootPair_progress (fun σ s hp ⟨h,A,c,q,hs⟩=>
     WP.mono (nttZ_ok hF hp hi hs) fun _ ht=>⟨h,A,c,q,ht⟩) ?_
   unfold forward
-  apply positiveNttAt_tr (S := S) (ptr_ok (show Reg.x26∈keptRegs from by decide))
+  apply lazyNttAt_tr (S := S) (ptr_ok (show Reg.x26∈keptRegs from by decide))
   intro x y hh
   obtain ⟨⟨σ,τ,hσ,hτ,pub,⟨h,A,c,q,hx⟩,⟨h',A',c',q',hy⟩⟩,et⟩ := hh
   obtain H := vc_two hF hσ hτ pub hx.vc hy.vc
@@ -630,7 +630,7 @@ theorem negC_tr {p : Params} (hF : VFacts p) {S : Nat} (hS : S<2^64) :
   · refine rootPair_progress (fun σ s hp ⟨h,A,c,q,hs,hz⟩=>
       WP.mono (nttN_ok hF hp hs hz) fun _ ht=>⟨h,A,c,q,ht⟩) ?_
     unfold forward
-    apply positiveNttAt_tr (S := S) (ptr_ok (show Reg.x26∈keptRegs from by decide))
+    apply lazyNttAt_tr (S := S) (ptr_ok (show Reg.x26∈keptRegs from by decide))
     intro x y hh
     obtain ⟨⟨σ,τ,hσ,hτ,pub,⟨h,A,c,q,hx,zx⟩,⟨h',A',c',q',hy,zy⟩⟩,et⟩ := hh
     have H := vc_two hF hσ hτ pub hx.vc hy.vc
@@ -658,8 +658,8 @@ open VG.Proof.MlDsa.AArch64.Optimized VG.Proof.MlDsa.Arith.Montgomery
 abbrev RowData (p : Params) (σ : State) (A : Nat→Nat→Poly) (c : Poly) (r stage : Nat) (s : State) : Prop :=
   match stage with
   | 0 => PolyIs s.mem (pa s (tP p r)) (rU p σ r) ∧ σ.gpr .x22=0
-  | 1 => PosPolyIs s.mem (pa s (tP p r)) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r) ∧ σ.gpr .x22=0
-  | 2 => PolyIs s.mem (pa s (wP p)) (scale montgomeryRInv (Diff p σ A c r))
+  | 1 => LazyPolyIs s.mem (pa s (tP p r)) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r) ∧ σ.gpr .x22=0
+  | 2 => SmallPolyIs s.mem (pa s (wP p)) (scale montgomeryRInv (Diff p σ A c r))
   | _ => PolyIs s.mem (pa s (wP p)) (Proof.MlDsa.Verify.wRow p (vPk p σ) (vSig p σ) A (ntt c) r)
 
 abbrev RowI (p : Params) (S r stage : Nat) (σ s : State) : Prop :=
@@ -925,7 +925,7 @@ theorem nttT_tr {p : Params} (hF : VFacts p) {S r : Nat} (hr : r<p.k) :
   refine rootPair_progress (fun σ s hp ⟨h,A,c,q,hs,ht⟩=>
     WP.mono (nttT_ok hF hp hr hs ht.1) fun _ hv=>⟨h,A,c,q,hv.1,hv.2,ht.2⟩) ?_
   unfold Impl.MlDsa.AArch64.Verify.Optimized.forward
-  apply positiveNttAt_tr (S:=S) (ptr_ok (show Reg.x26∈keptRegs from by decide))
+  apply lazyNttAt_tr (S:=S) (ptr_ok (show Reg.x26∈keptRegs from by decide))
   intro x y hh
   obtain ⟨⟨σ,τ,hσ,hτ,pub,⟨h,A,c,q,hx,tx⟩,⟨h',A',c',q',hy,ty⟩⟩,et⟩:=hh
   have H:=vc_two hF hσ hτ pub hx.vc hy.vc
@@ -1144,8 +1144,8 @@ theorem row_optimized_tr
 
 theorem forward_dle (a : Impl.MlDsa.AArch64.Call.Ptr) :
     Message.DLe 5 (Impl.MlDsa.AArch64.Verify.Optimized.forward a) := by
-  obtain hp := Message.DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.positiveNtt_callee 16).fd
-    (VG.Proof.MlDsa.AArch64.Optimized.positiveNtt_callee 16).nd
+  obtain hp := Message.DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.lazyNtt_callee 16).fd
+    (VG.Proof.MlDsa.AArch64.Optimized.lazyNtt_callee 16).nd
   unfold Impl.MlDsa.AArch64.Verify.Optimized.forward
   dle_tac
 
@@ -1577,7 +1577,7 @@ open VG.Impl.MlDsa.AArch64.Sign
 theorem selectedPairedChecks_tr {p : Params} (hp : Ok3 p) :
     PairedChecksCT p 80 (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p) := by
   intro t ht
-  apply positivePairedChecks_tr hp (ksChk_ok hp) (by decide) (by decide) fun _ _ he=>leq_ct he ht
+  apply lazyPairedChecks_tr hp (ksChk_ok hp) (by decide) (by decide) fun _ _ he=>leq_ct he ht
   intro σ τ he hs ht'
   exact leq_prefixAgree (paramsOk hp) he ht hs ht'
 
@@ -1739,9 +1739,9 @@ open VG.Impl.MlDsa.AArch64.Sign
 
 theorem selectedPairedSignLoop_tr (v : Proof.Sha3.AArch64.Permutation)
     {p : Params} (hp : Ok3 p) :
-    RelCT isa (PairedRS p 80 (LeakEq p 0) (PositiveIK p 80))
+    RelCT isa (PairedRS p 80 (LeakEq p 0) (LazyIK p 80))
       (Impl.MlDsa.AArch64.Sign.Optimized.signLoopWith v.callee (primsWith v.callee) p
-        (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) (PositiveOX p 80) := by
+        (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) (LazyOX p 80) := by
   apply pairedSignLoop_tr (keccak:=v) (prims_okWith (keccak:=v)) hp (selectedPairedChecks_tr hp)
   · have hd := (Message.pairedCommit_dle v hp).le
     change 16 * _ ≤ 80
@@ -2242,10 +2242,10 @@ theorem initialization_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : Ok3 p) (hstk : 80 ≤ S) {E : State → State → Prop} :
     RelCT isa (CachedInitRel p S E)
       (Impl.MlDsa.AArch64.PreparedKey.Sign.initialization keccak.callee P p)
-      (RootRS p S E (PositiveIK p S)) := by
+      (RootRS p S E (LazyIK p S)) := by
   unfold Impl.MlDsa.AArch64.PreparedKey.Sign.initialization
-  refine RelCT.seq (cachedTables_tr hp hstk) (RelCT.seq (R := RootRS p S E (PositiveID p S · (nTab p) p.k))
-    (RelCT.ite ?_ ?_ ?_) (positiveSeed_tr hP hp))
+  refine RelCT.seq (cachedTables_tr hp hstk) (RelCT.seq (R := RootRS p S E (LazyID p S · (nTab p) p.k))
+    (RelCT.ite ?_ ?_ ?_) (lazySeed_tr hP hp))
   · intro x y h
     change some (x.gpr .x22 != 0) = some (y.gpr .x22 != 0)
     rw [h.2.1 .x22 (by simp)]
@@ -2283,8 +2283,8 @@ open VG.Impl.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Sign
 
 theorem selectedLoop_tr (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p) :
-    RelCT isa (PairedRS p 80 (LeakEq p 0) (PositiveIK p 80))
-      (selectedLoop v p) (PositiveOX p 80) := by
+    RelCT isa (PairedRS p 80 (LeakEq p 0) (LazyIK p 80))
+      (selectedLoop v p) (LazyOX p 80) := by
   unfold selectedLoop
   split
   · apply Three.signLoop_tr (prims_okWith (keccak := v)) hp (by decide)
@@ -2314,7 +2314,7 @@ theorem selectedLoop_tr (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp
 
 theorem afterInitialization_tr (v : VG.Proof.Sha3.AArch64.Permutation)
     {p : Params} (hp : Ok3 p) :
-    RelCT isa (PairedRS p 80 (LeakEq p 0) (PositiveIK p 80))
+    RelCT isa (PairedRS p 80 (LeakEq p 0) (LazyIK p 80))
       (.seq (selectedLoop v p) (ifOk (Optimized.output (primsWith v.callee) p)))
       (RootRS p 80 (LeakEq p 0) (FS p 80)) := by
   refine liftPairedForgetR
@@ -2344,7 +2344,7 @@ theorem rest_tr (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p
       (primsWith v.callee) p).aarch64Depth ≤ 80 := by
     have := (initialization_dle v hp).le
     omega_using [this]
-  refine RelCT.seq (R := PairedRS p 80 (LeakEq p 0) (PositiveIK p 80)) ?_
+  refine RelCT.seq (R := PairedRS p 80 (LeakEq p 0) (LazyIK p 80)) ?_
     (afterInitialization_tr v hp)
   exact RelCT.mono
     (withPaired_tr hd (by decide) (initialization_tr (keccak := v) (prims_okWith (keccak := v)) hp (by decide)))
@@ -2378,7 +2378,7 @@ theorem cachedPro_tr {p : Params} (hp : Ok3 p) :
     RelCT isa (fun x y => CachedCorePre p x ∧ CachedCorePre p y ∧ CachedCorePub p x y)
       (.block pro) (CachedProRel p) := by
   intro x y tx ty x' y' ⟨hx, hy, pub⟩ ex ey
-  obtain trace := positivePro_tr hp _ _ _ _ _ _
+  obtain trace := lazyPro_tr hp _ _ _ _ _ _
     ⟨hx.1, hy.1, pub.1, hx.2.1, hy.2.1, pub.2.1⟩ ex ey
   obtain wx := WP.optionalCache (rooted_prologue hp hx.1 hx.2.1) hx.2.2 (Nat.zero_le _) (by decide)
     (fun t ht => ht.1.1.top.cs .x21 (by decide))
@@ -2432,7 +2432,7 @@ theorem cachedExpansion_tr (v : VG.Proof.Sha3.AArch64.Permutation)
         obtain ⟨_, rfl⟩ := Exec.det ex eu
         obtain ⟨_, rfl⟩ := Exec.det ey ew
         rw [hu.x24, hw.x24]
-      · refine RelCT.mono (positiveExpand_tr (prims_okWith (keccak := v)) hp) ?_ (fun _ _ h => h.1.2)
+      · refine RelCT.mono (lazyExpand_tr (prims_okWith (keccak := v)) hp) ?_ (fun _ _ h => h.1.2)
         intro x y h
         exact h.1.1.mono (fun _ _ h => h.1) (fun he => he)
     exact hq _ _ _ _ _ _ h ex ey

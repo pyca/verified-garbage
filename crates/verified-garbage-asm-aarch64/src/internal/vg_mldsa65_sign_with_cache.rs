@@ -107,27 +107,27 @@ cbnz x22, 210f
 .inst 0x91180320,0xd2803401,0xd281ffe2,0xd2820003,0xd2958004,0x8b040344
 bl {vg_mldsa_bit_unpack}
 .inst 0xd2958000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0x911e8320,0xd2803401,0xd281ffe2,0xd2820003,0xd2960004,0x8b040344
 bl {vg_mldsa_bit_unpack}
 .inst 0xd2960000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0x91250320,0xd2803401,0xd281ffe2,0xd2820003,0xd2968004,0x8b040344
 bl {vg_mldsa_bit_unpack}
 .inst 0xd2968000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0x912b8320,0xd2803401,0xd281ffe2,0xd2820003,0xd2970004,0x8b040344
 bl {vg_mldsa_bit_unpack}
 .inst 0xd2970000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0x91320320,0xd2803401,0xd281ffe2,0xd2820003,0xd2978004,0x8b040344
 bl {vg_mldsa_bit_unpack}
 .inst 0xd2978000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0x91388320,0xd2803401,0xd281ffe2,0xd2820003,0xd2980004,0x8b040344
 bl {vg_mldsa_bit_unpack}
 .inst 0xd2980000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 b 211f
 210:
 .inst 0xd2958000,0x8b000340,0x910002a1,0xd2800802
@@ -173,27 +173,27 @@ bl {vg_keccak_squeeze_scratch}
 .inst 0xd2880002,0x8b020342,0x91300343
 bl {vg_mldsa_expand_mask_poly}
 .inst 0xd28a8000,0x8b000340,0xd2880001,0x8b010341
-bl {vg_mldsa_ntt_positive_from}
+bl {vg_mldsa_ntt_lazy_from}
 .inst 0xf941c749,0x91000529,0x39100349,0xd348fd29,0x39100749,0x910f0340,0x52800001,0x72a00101
 .inst 0xd2888002,0x8b020342,0x91300343
 bl {vg_mldsa_expand_mask_poly}
 .inst 0xd28b0000,0x8b000340,0xd2888001,0x8b010341
-bl {vg_mldsa_ntt_positive_from}
+bl {vg_mldsa_ntt_lazy_from}
 .inst 0xf941c749,0x91000929,0x39100349,0xd348fd29,0x39100749,0x910f0340,0x52800001,0x72a00101
 .inst 0xd2890002,0x8b020342,0x91300343
 bl {vg_mldsa_expand_mask_poly}
 .inst 0xd28b8000,0x8b000340,0xd2890001,0x8b010341
-bl {vg_mldsa_ntt_positive_from}
+bl {vg_mldsa_ntt_lazy_from}
 .inst 0xf941c749,0x91000d29,0x39100349,0xd348fd29,0x39100749,0x910f0340,0x52800001,0x72a00101
 .inst 0xd2898002,0x8b020342,0x91300343
 bl {vg_mldsa_expand_mask_poly}
 .inst 0xd28c0000,0x8b000340,0xd2898001,0x8b010341
-bl {vg_mldsa_ntt_positive_from}
+bl {vg_mldsa_ntt_lazy_from}
 .inst 0xf941c749,0x91001129,0x39100349,0xd348fd29,0x39100749,0x910f0340,0x52800001,0x72a00101
 .inst 0xd28a0002,0x8b020342,0x91300343
 bl {vg_mldsa_expand_mask_poly}
 .inst 0xd28c8000,0x8b000340,0xd28a0001,0x8b010341
-bl {vg_mldsa_ntt_positive_from}
+bl {vg_mldsa_ntt_lazy_from}
 .inst 0xd28d0000,0x8b000340,0xd2988001,0x8b010341,0xd28a8002,0x8b020342,0x91300343
 bl {vg_mldsa_dot_inverse5}
 .inst 0xd28d8000,0x8b000340,0xd29b0001,0x8b010341,0xd28a8002,0x8b020342,0x91300343
@@ -337,7 +337,7 @@ cbnz w24, 243f
 b 244f
 243:
 .inst 0xd2828000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0xd2828000,0x8b000340,0xd2958001,0x8b010341,0xd2850002,0x8b020342,0xd28d0003,0x8b030343
 .inst 0xd2830004,0x8b040344,0x529fe005,0x72a00065,0x529fe006,0x72a00066
 bl {vg_mldsa_fused_pair_h}
@@ -400,12 +400,12 @@ bl {vg_mldsa_hint_bit_pack}
         vg_mldsa_rej_ntt_poly3 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
         vg_mldsa_small_table4 = sym crate::mldsa65::vg_mldsa_small_table4::vg_mldsa_small_table4,
         vg_mldsa_bit_unpack = sym crate::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
-        vg_mldsa_ntt_positive = sym crate::mldsa44::vg_mldsa_ntt_positive::vg_mldsa_ntt_positive,
+        vg_mldsa_ntt_lazy = sym crate::mldsa44::vg_mldsa_ntt_lazy::vg_mldsa_ntt_lazy,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa_expand_mask_poly = sym crate::mldsa44::vg_mldsa_expand_mask_poly::vg_mldsa_expand_mask_poly,
-        vg_mldsa_ntt_positive_from = sym crate::mldsa44::vg_mldsa_ntt_positive_from::vg_mldsa_ntt_positive_from,
+        vg_mldsa_ntt_lazy_from = sym crate::mldsa44::vg_mldsa_ntt_lazy_from::vg_mldsa_ntt_lazy_from,
         vg_mldsa_dot_inverse5 = sym crate::mldsa65::vg_mldsa_dot_inverse5::vg_mldsa_dot_inverse5,
         vg_mldsa_high_pack4 = sym crate::mldsa65::vg_mldsa_high_pack4::vg_mldsa_high_pack4,
         vg_mldsa_sample_in_ball = sym crate::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,

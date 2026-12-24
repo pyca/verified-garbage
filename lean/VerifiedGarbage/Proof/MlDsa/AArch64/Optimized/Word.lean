@@ -13,38 +13,6 @@ open VG.Spec.MlDsa (q)
 open VG.Proof.MlDsa.Arith
 open VG.Proof.MlDsa.AArch64.Arith.Neon
 
-/-- Actual lane expression computed by SSHR, MLS, ADD. -/
-def positiveWord (x : BitVec 32) : BitVec 32 :=
-  x - x.sshiftRight 23 * BitVec.ofNat 32 q + BitVec.ofNat 32 q
-
-theorem positiveWord_eq (x : BitVec 32) :
-    positiveWord x = BitVec.ofInt 32 (positive x.toInt) := by
-  unfold positiveWord positive
-  rw [Int.sub_eq_add_neg, BitVec.ofInt_add, BitVec.ofInt_add, BitVec.ofInt_neg,
-    BitVec.ofInt_mul, BitVec.ofInt_toInt]
-  have h : BitVec.ofInt 32 (x.toInt / 8388608) = x.sshiftRight 23 := by
-    have ht := BitVec.toInt_sshiftRight (x := x) (n := 23)
-    rw [Int.shiftRight_eq_div_pow] at ht
-    change (x.sshiftRight 23).toInt = x.toInt / 8388608 at ht
-    rw [← ht, BitVec.ofInt_toInt]
-  rw [h]
-  change x - x.sshiftRight 23 * 8380417#32 + 8380417#32 =
-    x + -(x.sshiftRight 23 * 8380417#32) + 8380417#32
-  rw [BitVec.sub_eq_add_neg]
-
-theorem positiveWord_int (x : BitVec 32) :
-    (positiveWord x).toInt = positive x.toInt := by
-  rw [positiveWord_eq]
-  have h := positive_bounds (BitVec.le_toInt x) (BitVec.toInt_lt (x := x))
-  apply BitVec.toInt_ofInt_eq_self (by decide) <;> omega_using [h]
-
-theorem positiveWord_nat (x : BitVec 32) :
-    (positiveWord x).toNat = (positive x.toInt).toNat := by
-  have h := positive_bounds (BitVec.le_toInt x) (BitVec.toInt_lt (x := x))
-  have he := positiveWord_int x
-  have ht := BitVec.toInt_eq_toNat_cond (positiveWord x)
-  split at ht <;> omega
-
 theorem reciprocal_word_int {z : Int} (hz : 0 ≤ z) (hz' : z < 8380417) :
     (BitVec.ofInt 32 (reciprocal z)).toInt = reciprocal z := by
   have h := reciprocal_bounds hz hz'
@@ -90,12 +58,5 @@ theorem fastMulWord_int (x : BitVec 32) (z : Int) :
   rw [fastMulWord_eq]
   have h := fastMul_bounds (z := z) (BitVec.le_toInt x) (BitVec.toInt_lt (x := x))
   apply BitVec.toInt_ofInt_eq_self (by decide) <;> omega_using [h]
-
-/-- The existing exact seven-instruction REDC is valid when both factors are
-positive lazy, rather than requiring a canonical twiddle. -/
-theorem lazy_mont_word_nat (x z : BitVec 32)
-    (hx : x.toNat < 3 * q) (hz : z.toNat < 3 * q) :
-    (redc (product x z)).toNat = mont (x.toNat * z.toNat) := by
-  rw [redc_nat _ (by rw [product_nat]; exact product_lt_qR hx hz), product_nat]
 
 end VG.Proof.MlDsa.AArch64.Optimized

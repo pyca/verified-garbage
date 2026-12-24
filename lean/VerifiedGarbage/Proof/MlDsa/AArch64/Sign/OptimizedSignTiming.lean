@@ -164,11 +164,11 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
-theorem positiveSeed_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
+theorem lazySeed_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : Ok3 p) {E : State → State → Prop} :
-    RelCT isa (RootRS p S E (PositiveID p S · (nTab p) p.k))
-      (maskSeed keccak.callee) (RootRS p S E (PositiveIK p S)) :=
-  liftRootT (fun _ _ h => ⟨h.im.st,h.roots⟩) (fun _ _ _ h => positiveSeed_ok hP hp h)
+    RelCT isa (RootRS p S E (LazyID p S · (nTab p) p.k))
+      (maskSeed keccak.callee) (RootRS p S E (LazyIK p S)) :=
+  liftRootT (fun _ _ h => ⟨h.im.st,h.roots⟩) (fun _ _ _ h => lazySeed_ok hP hp h)
     (vector_lrel_tr (fun _ _ h => h.1) keccak.mldsaSignDecodeTaint.choose_spec)
 
 end VG.Proof.MlDsa.AArch64.Sign
@@ -322,8 +322,8 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
-theorem PositiveXS.conversion {p : Params} {D : Nat} {σ x : State}
-    (h : PositiveXS p D σ x) (h1 : x.gpr .x24=1) :
+theorem LazyXS.conversion {p : Params} {D : Nat} {σ x : State}
+    (h : LazyXS p D σ x) (h1 : x.gpr .x24=1) :
     ConversionI p D (-(q:Int)+1) ((q:Int)-1) 0 σ x := by
   obtain ⟨t,_,_,_,hpass,hct,hz,hh⟩ := h.pass h1
   exact ⟨p.ℓ*t,⟨⟨⟨h.k.d.im.st,h.k.d.roots⟩,by intro j hj; omega,
@@ -342,14 +342,14 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
-def PositiveEntry (p : Params) (D : Nat) (x y : State) : Prop :=
+def LazyEntry (p : Params) (D : Nat) (x y : State) : Prop :=
   (signK p D).pre x ∧ (signK p D).pre y ∧ (signK p D).pub x y ∧
   StaticRoots D x ∧ StaticRoots D y ∧ RootSymbolsEq x y
 
-theorem positivePro_tr {p : Params} {D : Nat} (hp : Ok3 p) :
-    RelCT isa (PositiveEntry p D) (.block pro)
+theorem lazyPro_tr {p : Params} {D : Nat} (hp : Ok3 p) :
+    RelCT isa (LazyEntry p D) (.block pro)
       (RR p D (fun σ s=>RootedSt p D σ s ∧ s.gpr .x24=1) RootSymbolsEq) := by
-  have trace : RelCT isa (PositiveEntry p D) (.block pro) fun _ _=>True :=
+  have trace : RelCT isa (LazyEntry p D) (.block pro) fun _ _=>True :=
     taintRel [.x0,.x1,.x2,.x3,.x4] (fun x y ⟨_,_,pub,_,_,_⟩=>by
       obtain ⟨e0,e1,e2,e3,e4,e5,_⟩ := pub
       refine ⟨e5,fun r hr=>?_⟩
@@ -366,12 +366,12 @@ theorem positivePro_tr {p : Params} {D : Nat} (hp : Ok3 p) :
   exact ⟨tr,⟨x,y,px,py,pub,hu,hv⟩,by
     simpa only [RootSymbolsEq,VG.AArch64.Exec.syms ex,VG.AArch64.Exec.syms ey] using re⟩
 
-def PositiveRA (p : Params) (D : Nat) (x y : State) : Prop :=
+def LazyRA (p : Params) (D : Nat) (x y : State) : Prop :=
   RA p D (p.k*p.ℓ) x y ∧ StaticRoots D x ∧ StaticRoots D y ∧ RootSymbolsEq x y
 
-theorem positiveExpand_tr {P : Prims} {p : Params} {D : Nat} (hP : PrimsOk P D) (hp : Ok3 p) :
+theorem lazyExpand_tr {P : Prims} {p : Params} {D : Nat} (hP : PrimsOk P D) (hp : Ok3 p) :
     RelCT isa (RR p D (fun σ s=>RootedSt p D σ s ∧ s.gpr .x24=1) RootSymbolsEq)
-      (Impl.MlDsa.AArch64.Sign.expandA P p) (PositiveRA p D) := by
+      (Impl.MlDsa.AArch64.Sign.expandA P p) (LazyRA p D) := by
   have ha := aChk_ok hp
   intro x y tx ty x' y' h ex ey
   have old : RR p D (fun σ s=>St p D σ s ∧ s.gpr .x24=1) (fun _ _=>True) x y := h.mono (fun _ _ h=>⟨h.1.1,h.2⟩) (fun _=>trivial)

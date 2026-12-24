@@ -153,17 +153,17 @@ theorem rawChk_le {p : Params} {ws : List (Ptr × Nat)} {m n : Nat} (hn : n≤m)
 
 /-- What the masks of the streams need of the layout: mask `r` from stream `j` of `n`. -/
 def unpackChk (p : Params) (j r : Nat) : Bool :=
-  rwChk (sgR p) (sgW p) (sc (oR4 p+680*j)) (zLen p) (yP p r) 1024 && positiveIcmChk p [(yP p r,1024)] r &&
-  positiveFinishChk p (r+1) r && rawChk p [(yP p r,1024)] 3 && rawChk p [(yhP p r,1024)] 3
+  rwChk (sgR p) (sgW p) (sc (oR4 p+680*j)) (zLen p) (yP p r) 1024 && lazyIcmChk p [(yP p r,1024)] r &&
+  lazyFinishChk p (r+1) r && rawChk p [(yP p r,1024)] 3 && rawChk p [(yhP p r,1024)] 3
 
 theorem unpackChk_ok {p : Params} (hp : Ok3 p) : ∀r<p.ℓ,∀j<3,unpackChk p j r=true := by
   rcases hp with rfl|rfl|rfl <;> decide +kernel
 
 /-- Mask `r` from the bytes of stream `j`, which keeps the bytes of all. -/
 theorem unpack_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) {σ s : State} {t j r x n : Nat}
-    (hr : r<p.ℓ) (hj : j<n) (hn : n≤3) (e : x+j=p.ℓ*t+r) (h : PositiveICm p S σ t r s) (raw : Raw p (rppOf p σ) x n s) :
+    (hr : r<p.ℓ) (hj : j<n) (hn : n≤3) (e : x+j=p.ℓ*t+r) (h : LazyICm p S σ t r s) (raw : Raw p (rppOf p σ) x n s) :
     WP isa (bitUnpackAt P (sc (oR4 p+680*j)) (zLen p) (p.γ₁-1) p.γ₁ (yP p r)) s fun u =>
-      (PositiveICm p S σ t r u ∧ Fam u (yBase p) (r+1) (Yv p σ (p.ℓ*t))) ∧ Raw p (rppOf p σ) x n u := by
+      (LazyICm p S σ t r u ∧ Fam u (yBase p) (r+1) (Yv p σ (p.ℓ*t))) ∧ Raw p (rppOf p σ) x n u := by
   have hc := unpackChk_ok hp r hr j (by omega_using [hj, hn])
   simp only [unpackChk,Bool.and_eq_true,and_assoc] at hc
   obtain ⟨c1,c2,_,c4,_⟩ := hc
@@ -178,25 +178,25 @@ theorem unpack_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok
   exact hq
 
 theorem finish_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} {t r x n : Nat} (hr : r<p.ℓ) (hn : n≤3)
-    (h : PositiveICm p S σ t r s) (hy : Fam s (yBase p) (r+1) (Yv p σ (p.ℓ*t))) (raw : Raw p (rppOf p σ) x n s) :
+    (h : LazyICm p S σ t r s) (hy : Fam s (yBase p) (r+1) (Yv p σ (p.ℓ*t))) (raw : Raw p (rppOf p σ) x n s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.maskFinish p r) s fun u =>
-      PositiveICm p S σ t (r+1) u ∧ Raw p (rppOf p σ) x n u := by
+      LazyICm p S σ t (r+1) u ∧ Raw p (rppOf p σ) x n u := by
   have hc := unpackChk_ok hp r hr 0 (by decide)
   simp only [unpackChk,Bool.and_eq_true,and_assoc] at hc
   obtain ⟨_,_,c3,_,c5⟩ := hc
-  refine CachedChecks.both (WP.mono (positiveFinish_ok (Nat.lt_succ_self r) c3 h hy) fun _ h => h.1) ?_
-  simp only [positiveFinishChk,optimizedMaskChk,Bool.and_eq_true] at c3
+  refine CachedChecks.both (WP.mono (lazyFinish_ok (Nat.lt_succ_self r) c3 h hy) fun _ h => h.1) ?_
+  simp only [lazyFinishChk,optimizedMaskChk,Bool.and_eq_true] at c3
   obtain ⟨⟨⟨⟨⟨⟨⟨ho,hi⟩,hw⟩,hd⟩,_⟩,_⟩,_⟩,_⟩ := c3
-  exact WP.mono (positiveNttOutAt_layout h.l.st.lay ho hi hw hd
+  exact WP.mono (lazyNttOutAt_layout h.l.st.lay ho hi hw hd
     ⟨h.l.k.d.roots.nttTableAt (h.l.st.lay.inW hw),h.l.k.d.roots.forward.readable⟩ (hy r (Nat.lt_succ_self r)).1)
     fun u ⟨hu,_⟩ => raw.keep h.l.st.lay hu (rawChk_le hn c5)
 
 /-- What preparing seeds and permuting the states needs, when `r` masks are ready. -/
 def tripleChk (p : Params) (r : Nat) : Bool :=
-  seedsChk (sgR p) (sgW p) && positiveIcmChk p seedsWrites r && thirdChk (sgR p) (sgW p) &&
-  positiveIcmChk p [(sc oMG,680)] r && positiveIcmChk p thirdWrites r &&
+  seedsChk (sgR p) (sgW p) && lazyIcmChk p seedsWrites r && thirdChk (sgR p) (sgW p) &&
+  lazyIcmChk p [(sc oMG,680)] r && lazyIcmChk p thirdWrites r &&
   keepB (sgR p) (sgW p) thirdWrites (sc (oMP+66*0)) 66 && keepB (sgR p) (sgW p) thirdWrites (sc (oMP+66*1)) 66 &&
-  positiveIcmChk p (permuteWrites p) r && positiveSeedChk p r oMP r && positiveSeedChk p r (oMP+66) (r+1)
+  lazyIcmChk p (permuteWrites p) r && lazySeedChk p r oMP r && lazySeedChk p r (oMP+66) (r+1)
 
 theorem tripleChk_ok {p : Params} (hp : Ok3 p) : ∀r≤p.ℓ,tripleChk p r=true := by
   intro r hr
@@ -210,8 +210,8 @@ theorem x_lt {p : Params} (hp : Ok3 p) {t x : Nat} (ht : t<814) (hx : x≤10) : 
   omega_using [this, hx]
 
 /-- The seeds of masks `r` and `r+1`. -/
-theorem seedsR_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} {t r : Nat} (hr : r≤p.ℓ) (h : PositiveICm p S σ t r s) :
-    WP isa (seeds r) s fun u => PositiveICm p S σ t r u ∧ Seeds (rppOf p σ) (p.ℓ*t+r) 2 u ∧ PPostB S s u seedsWrites := by
+theorem seedsR_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} {t r : Nat} (hr : r≤p.ℓ) (h : LazyICm p S σ t r s) :
+    WP isa (seeds r) s fun u => LazyICm p S σ t r u ∧ Seeds (rppOf p σ) (p.ℓ*t+r) 2 u ∧ PPostB S s u seedsWrites := by
   have hc := tripleChk_ok hp r hr
   simp only [tripleChk,Bool.and_eq_true,and_assoc] at hc
   obtain ⟨c1,c2,_⟩ := hc
@@ -220,8 +220,8 @@ theorem seedsR_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} {t r : Nat}
     fun u ⟨hu,hs⟩ hy => ⟨h.step hu hy c2,hs,hu⟩
 
 theorem thirdSeedR_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} {t r x : Nat} (hr : r+2≤p.ℓ)
-    (h : PositiveICm p S σ t r s) (hs : Seeds (rppOf p σ) x 2 s) :
-    WP isa (thirdSeed (r+2)) s fun u => PositiveICm p S σ t r u ∧ Seeds (rppOf p σ) x 2 u ∧
+    (h : LazyICm p S σ t r s) (hs : Seeds (rppOf p σ) x 2 s) :
+    WP isa (thirdSeed (r+2)) s fun u => LazyICm p S σ t r u ∧ Seeds (rppOf p σ) x 2 u ∧
       bytesAt u.mem (pa u (sc oMG)) 680=seedMessage (rppOf p σ++integerToBytes (p.ℓ*t+(r+2)) 2) := by
   have hc := tripleChk_ok hp r (by omega_using [hr])
   simp only [tripleChk,Bool.and_eq_true,and_assoc] at hc
@@ -234,9 +234,9 @@ theorem thirdSeedR_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} {t r x 
   · exact (h.l.st.lay.keepBytes hu k1).trans (hs 1 hj)
 
 theorem permute3_ok {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ s : State} {t r : Nat} (hr : r+2≤p.ℓ)
-    (h : PositiveICm p S σ t r s) (hs : Seeds (rppOf p σ) (p.ℓ*t+r) 2 s)
+    (h : LazyICm p S σ t r s) (hs : Seeds (rppOf p σ) (p.ℓ*t+r) 2 s)
     (hm : bytesAt s.mem (pa s (sc oMG)) 680=seedMessage (rppOf p σ++integerToBytes (p.ℓ*t+(r+2)) 2)) :
-    WP isa (permute p) s fun u => PositiveICm p S σ t r u ∧ Raw p (rppOf p σ) (p.ℓ*t+r) 3 u := by
+    WP isa (permute p) s fun u => LazyICm p S σ t r u ∧ Raw p (rppOf p σ) (p.ℓ*t+r) 3 u := by
   have hc := tripleChk_ok hp r (by omega_using [hr])
   simp only [tripleChk,Bool.and_eq_true,and_assoc] at hc
   obtain ⟨_,_,_,_,_,_,_,c,_⟩ := hc
@@ -254,10 +254,10 @@ theorem permute3_ok {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ s 
 
 /-- The masks of the streams. -/
 theorem unpacks_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) {σ s : State} {t r n : Nat}
-    (hr : r+n≤p.ℓ) (hn : n≤3) (h : PositiveICm p S σ t r s) (raw : Raw p (rppOf p σ) (p.ℓ*t+r) n s) :
-    WP isa (seqR (fun j => unpack P p j (r+j)) 0 n) s (PositiveICm p S σ t (r+n)) := by
+    (hr : r+n≤p.ℓ) (hn : n≤3) (h : LazyICm p S σ t r s) (raw : Raw p (rppOf p σ) (p.ℓ*t+r) n s) :
+    WP isa (seqR (fun j => unpack P p j (r+j)) 0 n) s (LazyICm p S σ t (r+n)) := by
   have hw := seqR_ok (f := fun j => unpack P p j (r+j))
-    (I := fun j s => PositiveICm p S σ t (r+j) s ∧ Raw p (rppOf p σ) (p.ℓ*t+r) n s) n 0
+    (I := fun j s => LazyICm p S σ t (r+j) s ∧ Raw p (rppOf p σ) (p.ℓ*t+r) n s) n 0
     (fun j _ hj u ⟨hu,hraw⟩ => ?_) s ⟨h,raw⟩
   · rw [Nat.zero_add] at hw
     exact WP.mono hw fun _ h => h.1
@@ -266,7 +266,7 @@ theorem unpacks_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : O
       fun v ⟨hv,hr'⟩ => finish_ok hp (by omega_using [hr, hj]) hn hv.1 hv.2 hr')
 
 theorem triple_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) {σ s : State} {t r : Nat}
-    (hr : r+3≤p.ℓ) (h : PositiveICm p S σ t r s) : WP isa (triple P p r) s (PositiveICm p S σ t (r+3)) := by
+    (hr : r+3≤p.ℓ) (h : LazyICm p S σ t r s) : WP isa (triple P p r) s (LazyICm p S σ t (r+3)) := by
   unfold triple
   refine WP.seq (WP.mono (seedsR_ok hp (by omega_using [hr]) h) fun a ⟨ha,sa,_⟩ => ?_)
   refine WP.seq (WP.mono (thirdSeedR_ok hp (by omega_using [hr]) ha sa) fun b ⟨hb,sb,mb⟩ => ?_)
@@ -274,16 +274,16 @@ theorem triple_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok
   exact unpacks_ok hP hp hr (Nat.le_refl _) hc rc
 
 theorem masks_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat}
-    (h : PositiveIL p S σ t s) (raw : Raw p (rppOf p σ) (p.ℓ*t) (carried p) s) :
-    WP isa (masks P p) s (PositiveICm p S σ t p.ℓ) := by
+    (h : LazyIL p S σ t s) (raw : Raw p (rppOf p σ) (p.ℓ*t) (carried p) s) :
+    WP isa (masks P p) s (LazyICm p S σ t p.ℓ) := by
   have hl : carried p+3*(p.ℓ/3)=p.ℓ := by unfold carried; omega_using []
   have hn : carried p≤3 := by unfold carried; omega_using []
   unfold masks
-  refine WP.seq (WP.mono (Q := PositiveICm p S σ t (carried p)) ?_ fun a ha => ?_)
+  refine WP.seq (WP.mono (Q := LazyICm p S σ t (carried p)) ?_ fun a ha => ?_)
   · have := unpacks_ok hP hp (r := 0) (by omega_using [hl]) hn
-      (⟨h,fun _ h => absurd h (Nat.not_lt_zero _),fun _ h => absurd h (Nat.not_lt_zero _)⟩ : PositiveICm p S σ t 0 s) raw
+      (⟨h,fun _ h => absurd h (Nat.not_lt_zero _),fun _ h => absurd h (Nat.not_lt_zero _)⟩ : LazyICm p S σ t 0 s) raw
     simpa only [Nat.zero_add] using this
-  · have := seqR_ok (f := fun g => triple P p (carried p+3*g)) (I := fun g => PositiveICm p S σ t (carried p+3*g)) (p.ℓ/3) 0
+  · have := seqR_ok (f := fun g => triple P p (carried p+3*g)) (I := fun g => LazyICm p S σ t (carried p+3*g)) (p.ℓ/3) 0
       (fun g _ hg u hu => triple_ok hP hp (by omega_using [hg, hl]) hu) a ha
     rw [Nat.zero_add,hl] at this
     exact this
@@ -331,8 +331,8 @@ theorem muChk_ok {p : Params} (hp : Ok3 p) : muChk p=true := by rcases hp with r
 theorem threeHashChk_ok {p : Params} (hp : Ok3 p) : threeHashChk p=true := by rcases hp with rfl|rfl|rfl <;> decide +kernel
 
 /-- `μ` in front of `w₁`. -/
-theorem muCopy_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat} (h : PositiveICh p S σ t p.k s) :
-    WP isa muCopy s fun u => PositiveICw p S σ t p.k u ∧
+theorem muCopy_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat} (h : LazyICh p S σ t p.k s) :
+    WP isa muCopy s fun u => LazyICw p S σ t p.k u ∧
       bytesAt u.mem (pa u (sc oMG)) (msgLen p)=muOf σ++w1Enc p σ (p.ℓ*t) p.k := by
   have hc := muChk_ok hp
   simp only [muChk,Bool.and_eq_true,and_assoc,List.all_eq_true] at hc
@@ -357,11 +357,11 @@ abbrev muW1 (p : Params) (σ : State) (t : Nat) : List Byte := muOf σ++w1Enc p 
 
 /-- The message, and the seeds of the next attempt's first masks. -/
 structure Ready (p : Params) (S : Nat) (σ : State) (t : Nat) (s : State) : Prop where
-  c : PositiveICw p S σ t p.k s
+  c : LazyICw p S σ t p.k s
   msg : bytesAt s.mem (pa s (sc oMG)) (msgLen p)=muW1 p σ t
   seeds : Seeds (rppOf p σ) (p.ℓ*t+p.ℓ) 2 s
 
-theorem hashSeeds_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat} (h : PositiveICw p S σ t p.k s)
+theorem hashSeeds_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat} (h : LazyICw p S σ t p.k s)
     (hm : bytesAt s.mem (pa s (sc oMG)) (msgLen p)=muW1 p σ t) : WP isa (seeds p.ℓ) s (Ready p S σ t) := by
   have hc := threeHashChk_ok hp
   simp only [threeHashChk,Bool.and_eq_true,and_assoc] at hc
@@ -373,7 +373,7 @@ theorem hashSeeds_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat
 
 /-- The state of the first 680 bytes of the message, the rest of it, and the next attempt's first masks. -/
 structure Absorbed (p : Params) (S : Nat) (σ : State) (t : Nat) (s : State) : Prop where
-  c : PositiveICw p S σ t p.k s
+  c : LazyICw p S σ t p.k s
   raw : Raw p (rppOf p σ) (p.ℓ*t+p.ℓ) 2 s
   state : stateAt s.mem (pa s (sc (oPS+400)))=Spec.Sha3.absorb 136 ((muW1 p σ t).take 680)
   rest : bytesAt s.mem (pa s (sc (oW1+616))) (p.k*w1Len p-616)=(muW1 p σ t).drop 680
@@ -393,7 +393,7 @@ theorem hashPermute_ok {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ
   · rw [← h.msg,VG.Proof.MlKem.bytesAt_drop _ _ hl,hd,pa_sc_add]; rfl
 
 theorem rest_ok {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat} (h : Absorbed p S σ t s) :
-    WP isa (rest keccak.callee p) s fun u => PositiveIC p S σ t u ∧ Raw p (rppOf p σ) (p.ℓ*t+p.ℓ) 2 u := by
+    WP isa (rest keccak.callee p) s fun u => LazyIC p S σ t u ∧ Raw p (rppOf p σ) (p.ℓ*t+p.ℓ) 2 u := by
   have hc := threeHashChk_ok hp
   simp only [threeHashChk,Bool.and_eq_true,and_assoc] at hc
   obtain ⟨_,_,_,_,_,_,_,c8,c9,c10,c11⟩ := hc
@@ -413,8 +413,8 @@ theorem rest_ok {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ s : St
   rw [h.rest,List.take_append_drop]
   simp only [CTv,ctF,w1Encode,List.flatMap_map]
 
-theorem hash_ok {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat} (h : PositiveICh p S σ t p.k s) :
-    WP isa (Three.hash keccak.callee p) s fun u => PositiveIC p S σ t u ∧ Raw p (rppOf p σ) (p.ℓ*t+p.ℓ) 2 u := by
+theorem hash_ok {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat} (h : LazyICh p S σ t p.k s) :
+    WP isa (Three.hash keccak.callee p) s fun u => LazyIC p S σ t u ∧ Raw p (rppOf p σ) (p.ℓ*t+p.ℓ) 2 u := by
   unfold Three.hash
   refine WP.seq (WP.mono (muCopy_ok hp h) fun a ⟨ha,ma⟩ => ?_)
   exact WP.seq (WP.mono (hashSeeds_ok hp ha ma) fun b hb =>
@@ -430,13 +430,13 @@ def carry {p : Params} (hp : Ok3 p) : Cached.Carry p where
   congr hr h := by rw [← hr]; exact h
 
 theorem commit_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p)
-    {σ s : State} {t : Nat} (h : PositiveIL p S σ t s) (held : (carry hp).held σ t s) :
-    WP isa (commit keccak.callee P p) s fun u => PositiveIC p S σ t u ∧ (carry hp).held σ (t+1) u := by
+    {σ s : State} {t : Nat} (h : LazyIL p S σ t s) (held : (carry hp).held σ t s) :
+    WP isa (commit keccak.callee P p) s fun u => LazyIC p S σ t u ∧ (carry hp).held σ (t+1) u := by
   have hn : carried p≤2 := by unfold carried; omega_using []
   unfold commit
   refine WP.seq (WP.mono (masks_ok hP hp h held) fun a ha => ?_)
-  refine WP.seq (WP.mono (positiveRows_ok hp ha) fun b hb => ?_)
-  refine WP.seq (WP.mono (positivePackRows_ok hP hp hb) fun c hc => ?_)
+  refine WP.seq (WP.mono (lazyRows_ok hp ha) fun b hb => ?_)
+  refine WP.seq (WP.mono (lazyPackRows_ok hP hp hb) fun c hc => ?_)
   refine WP.mono (hash_ok hP.stk hp hc) fun u ⟨hu,hr⟩ => ⟨hu,fun j hj => ?_⟩
   rw [Nat.mul_succ]
   exact hr j (by omega_using [hj, hn])
@@ -489,8 +489,8 @@ theorem seeds_tr {p : Params} {S r : Nat} (hr : r<8) : RelCT isa (LRel S (sgR p)
 
 theorem unpack_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) {E : State → State → Prop} {t j r x n : Nat}
     (hr : r<p.ℓ) (hj : j<n) (hn : n≤3) (e : x+j=p.ℓ*t+r) :
-    RelCT isa (RootRS p S E fun σ s => PositiveICm p S σ t r s ∧ Raw p (rppOf p σ) x n s) (unpack P p j r)
-      (RootRS p S E fun σ s => PositiveICm p S σ t (r+1) s ∧ Raw p (rppOf p σ) x n s) := by
+    RelCT isa (RootRS p S E fun σ s => LazyICm p S σ t r s ∧ Raw p (rppOf p σ) x n s) (unpack P p j r)
+      (RootRS p S E fun σ s => LazyICm p S σ t (r+1) s ∧ Raw p (rppOf p σ) x n s) := by
   have hc := unpackChk_ok hp r hr j (by omega_using [hj, hn])
   simp only [unpackChk,Bool.and_eq_true,and_assoc] at hc
   obtain ⟨c1,_,c3,_⟩ := hc
@@ -499,7 +499,7 @@ theorem unpack_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok
   refine RelCT.seq (lift_tr (fun _ _ h => h.1.l.st) (fun _ _ h => unpack_ok hP hp hr hj hn e h.1 h.2)
     (bupAt_tr hP hb.1 hb.2 c1)) ?_
   refine liftRootR (fun _ _ _ h => finish_ok hp hr hn h.1.1 h.1.2 h.2) ?_
-  apply optimizedMaskFinish_tr (S := S) (by simp only [positiveFinishChk,Bool.and_eq_true] at c3; exact c3.1.1)
+  apply optimizedMaskFinish_tr (S := S) (by simp only [lazyFinishChk,Bool.and_eq_true] at c3; exact c3.1.1)
   intro x y h
   have L := h.1.lrel (fun _ _ h => h.1.1.l.st)
   obtain ⟨σ,τ,_,_,_,_,ix,iy⟩ := h.1
@@ -508,18 +508,18 @@ theorem unpack_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok
 
 theorem unpacks_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) {E : State → State → Prop} {t r n : Nat}
     (hr : r+n≤p.ℓ) (hn : n≤3) :
-    RelCT isa (RootRS p S E fun σ s => PositiveICm p S σ t r s ∧ Raw p (rppOf p σ) (p.ℓ*t+r) n s)
-      (seqR (fun j => unpack P p j (r+j)) 0 n) (RootRS p S E (PositiveICm p S · t (r+n))) := by
+    RelCT isa (RootRS p S E fun σ s => LazyICm p S σ t r s ∧ Raw p (rppOf p σ) (p.ℓ*t+r) n s)
+      (seqR (fun j => unpack P p j (r+j)) 0 n) (RootRS p S E (LazyICm p S · t (r+n))) := by
   refine RelCT.mono (seqR_tr (f := fun j => unpack P p j (r+j)) (Q := fun j => RootRS p S E fun σ s =>
-    PositiveICm p S σ t (r+j) s ∧ Raw p (rppOf p σ) (p.ℓ*t+r) n s) n 0 fun j _ hj => ?_)
+    LazyICm p S σ t (r+j) s ∧ Raw p (rppOf p σ) (p.ℓ*t+r) n s) n 0 fun j _ hj => ?_)
     (fun _ _ h => h) (fun _ _ h => by rw [Nat.zero_add] at h; exact h.mono fun _ _ h => h.1)
   exact unpack_tr hP hp (by omega_using [hr, hj]) (by omega_using [hj]) hn (by rw [Nat.add_assoc])
 
 theorem triple_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) {E : State → State → Prop} {t r : Nat}
-    (hr : r+3≤p.ℓ) : RelCT isa (RootRS p S E (PositiveICm p S · t r)) (triple P p r) (RootRS p S E (PositiveICm p S · t (r+3))) := by
+    (hr : r+3≤p.ℓ) : RelCT isa (RootRS p S E (LazyICm p S · t r)) (triple P p r) (RootRS p S E (LazyICm p S · t (r+3))) := by
   have hl : p.ℓ≤7 := by rcases hp with rfl|rfl|rfl <;> decide
   unfold triple
-  refine RelCT.seq (lift_tr (J := fun σ s => PositiveICm p S σ t r s ∧ Seeds (rppOf p σ) (p.ℓ*t+r) 2 s) (fun _ _ h => h.l.st)
+  refine RelCT.seq (lift_tr (J := fun σ s => LazyICm p S σ t r s ∧ Seeds (rppOf p σ) (p.ℓ*t+r) 2 s) (fun _ _ h => h.l.st)
     (fun _ _ h => WP.mono (seedsR_ok hp (by omega_using [hr]) h) fun _ h => ⟨h.1,h.2.1⟩) (seeds_tr (by omega_using [hr, hl]))) ?_
   refine RelCT.seq (lift_tr (fun _ _ h => h.1.l.st) (fun _ _ h => thirdSeedR_ok hp (by omega_using [hr]) h.1 h.2)
     (lrel_tr (fun _ _ h => h) (thirdSeed_taint _ (by omega_using [hr, hl])))) ?_
@@ -527,23 +527,23 @@ theorem triple_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok
   exact unpacks_tr hP hp hr (Nat.le_refl _)
 
 theorem masks_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) {E : State → State → Prop} {t : Nat} :
-    RelCT isa (RootRS p S E fun σ s => PositiveIL p S σ t s ∧ (carry hp).held σ t s) (masks P p)
-      (RootRS p S E (PositiveICm p S · t p.ℓ)) := by
+    RelCT isa (RootRS p S E fun σ s => LazyIL p S σ t s ∧ (carry hp).held σ t s) (masks P p)
+      (RootRS p S E (LazyICm p S · t p.ℓ)) := by
   have hl : carried p+3*(p.ℓ/3)=p.ℓ := by unfold carried; omega_using []
   have hn : carried p≤3 := by unfold carried; omega_using []
   unfold masks
-  refine RelCT.seq (R := RootRS p S E (PositiveICm p S · t (carried p))) ?_ ?_
+  refine RelCT.seq (R := RootRS p S E (LazyICm p S · t (carried p))) ?_ ?_
   · have := unpacks_tr hP hp (r := 0) (n := carried p) (t := t) (E := E) (by omega_using [hl]) hn
     simp only [Nat.zero_add] at this
     exact RelCT.mono this (fun _ _ h => h.mono fun _ _ h =>
       ⟨⟨h.1,fun _ h => absurd h (Nat.not_lt_zero _),fun _ h => absurd h (Nat.not_lt_zero _)⟩,h.2⟩) (fun _ _ h => h)
-  · have := seqR_tr (f := fun g => triple P p (carried p+3*g)) (Q := fun g => RootRS p S E (PositiveICm p S · t (carried p+3*g)))
+  · have := seqR_tr (f := fun g => triple P p (carried p+3*g)) (Q := fun g => RootRS p S E (LazyICm p S · t (carried p+3*g)))
       (p.ℓ/3) 0 fun g _ hg => triple_tr hP hp (by omega_using [hg, hl])
     rw [Nat.zero_add,hl] at this
     exact this
 
 theorem hash_tr {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {E : State → State → Prop} {t : Nat} :
-    RelCT isa (RootRS p S E (PositiveICh p S · t p.k)) (Three.hash keccak.callee p) (RootRS p S E (PositiveIC p S · t)) := by
+    RelCT isa (RootRS p S E (LazyICh p S · t p.k)) (Three.hash keccak.callee p) (RootRS p S E (LazyIC p S · t)) := by
   have hl : p.ℓ≤7 := by rcases hp with rfl|rfl|rfl <;> decide
   unfold Three.hash
   refine RelCT.seq (lift_tr (fun _ _ h => h.c.masks.l.st) (fun _ _ h => muCopy_ok hp h) (lrel_tr (fun _ _ h => h) muCopy_taint)) ?_
@@ -554,10 +554,10 @@ theorem hash_tr {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {E : State
     (vector_lrel_tr (fun _ _ h => h) hh)
 
 theorem commit_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) {E : State → State → Prop} {t : Nat} :
-    RelCT isa (RootRS p S E fun σ s => PositiveIL p S σ t s ∧ (carry hp).held σ t s) (commit keccak.callee P p)
-      (RootRS p S E (PositiveIC p S · t)) := by
+    RelCT isa (RootRS p S E fun σ s => LazyIL p S σ t s ∧ (carry hp).held σ t s) (commit keccak.callee P p)
+      (RootRS p S E (LazyIC p S · t)) := by
   unfold commit
-  exact RelCT.seq (masks_tr hP hp) (RelCT.seq (positiveRows_tr hp) (RelCT.seq (positivePackRows_tr hP hp) (hash_tr hP.stk hp)))
+  exact RelCT.seq (masks_tr hP hp) (RelCT.seq (lazyRows_tr hp) (RelCT.seq (lazyPackRows_tr hP hp) (hash_tr hP.stk hp)))
 
 end VG.Proof.MlDsa.AArch64.Sign.Three
 
@@ -573,20 +573,20 @@ open VG.Proof.MlDsa.AArch64.Message
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
 /-- The seeds of the first attempt's first masks. -/
-def First (p : Params) (S : Nat) (σ s : State) : Prop := PositiveIL p S σ 0 s ∧ Seeds (rppOf p σ) (p.ℓ*0) 2 s
+def First (p : Params) (S : Nat) (σ s : State) : Prop := LazyIL p S σ 0 s ∧ Seeds (rppOf p σ) (p.ℓ*0) 2 s
 
-theorem first_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} (h : PositiveIL p S σ 0 s) :
+theorem first_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} (h : LazyIL p S σ 0 s) :
     WP isa (seeds 0) s (First p S σ) :=
   WP.mono (seedsR_ok hp (Nat.zero_le _)
-    (⟨h,fun _ h => absurd h (Nat.not_lt_zero _),fun _ h => absurd h (Nat.not_lt_zero _)⟩ : PositiveICm p S σ 0 0 s))
+    (⟨h,fun _ h => absurd h (Nat.not_lt_zero _),fun _ h => absurd h (Nat.not_lt_zero _)⟩ : LazyICm p S σ 0 0 s))
     fun _ h => ⟨h.1.l,h.2.1⟩
 
 theorem held_ok {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ s : State} (h : First p S σ s) :
-    WP isa (permute p) s fun u => PositiveIL p S σ 0 u ∧ (carry hp).held σ 0 u := by
+    WP isa (permute p) s fun u => LazyIL p S σ 0 u ∧ (carry hp).held σ 0 u := by
   have hc := tripleChk_ok hp 0 (Nat.zero_le _)
   simp only [tripleChk,Bool.and_eq_true,and_assoc] at hc
   obtain ⟨_,_,_,_,_,_,_,c,_⟩ := hc
-  have hm : PositiveICm p S σ 0 0 s := ⟨h.1,fun _ h => absurd h (Nat.not_lt_zero _),fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  have hm : LazyICm p S σ 0 0 s := ⟨h.1,fun _ h => absurd h (Nat.not_lt_zero _),fun _ h => absurd h (Nat.not_lt_zero _)⟩
   have hn : carried p≤2 := by unfold carried; omega_using []
   exact WP.mono_syms (permute_ok hstk hp h.1.st.lay) fun u ⟨hu,h2,_⟩ hy => ⟨(hm.step hu hy c).l,fun j hj =>
     (h2 j (by omega_using [hj, hn])).trans (congrArg (H · (zLen p)) (h.2 j (by omega_using [hj, hn])))⟩
@@ -600,19 +600,19 @@ theorem entry_depth {S : Nat} (h : 80≤S) (p : Params) : 16*(Code.seq (seeds 0)
   omega_using [this, h]
 
 theorem signLoop_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p)
-    (hd : 16*(commit keccak.callee P p).aarch64Depth≤S) {σ s : State} (h : PositiveIK p S σ s) (roots : PairedRoots S s) :
+    (hd : 16*(commit keccak.callee P p).aarch64Depth≤S) {σ s : State} (h : LazyIK p S σ s) (roots : PairedRoots S s) :
     WP isa (Three.signLoop keccak.callee P p (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) s
-      fun u => PositiveXS p S σ u ∧ PairedRoots S u := by
+      fun u => LazyXS p S σ u ∧ PairedRoots S u := by
   unfold Three.signLoop
-  refine WP.seq (WP.mono (WP.pairedRoots (positiveLoopInit_ok (lChk_ok hp) h) roots (Nat.zero_le _) hP.s64) fun a ⟨ha,ra⟩ => ?_)
+  refine WP.seq (WP.mono (WP.pairedRoots (lazyLoopInit_ok (lChk_ok hp) h) roots (Nat.zero_le _) hP.s64) fun a ⟨ha,ra⟩ => ?_)
   refine WP.seq (WP.mono (WP.pairedRoots (WP.seq (WP.mono (first_ok hp ha) fun _ h => held_ok hP.stk hp h)) ra (entry_depth hP.room p) hP.s64)
     fun b ⟨hb,rb⟩ => ?_)
   exact Cached.loop_ok hP hp (commit_correct hP hp hd) hb.1 rb hb.2
 
 theorem signLoop_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) (hstk : 64 ≤ S)
     (hcommit : 16*(commit keccak.callee P p).aarch64Depth≤S) (hball : 16*(ballAt P (cLen p) p.τ cP).aarch64Depth≤S) :
-    RelCT isa (PairedRS p S (LeakEq p 0) (PositiveIK p S))
-      (Three.signLoop keccak.callee P p (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) (PositiveOX p S) := by
+    RelCT isa (PairedRS p S (LeakEq p 0) (LazyIK p S))
+      (Three.signLoop keccak.callee P p (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) (LazyOX p S) := by
   unfold Three.signLoop
   refine RelCT.seq (Cached.loopInit_tr hP hp) (RelCT.seq ?_
     (Cached.loop_tr hP hp hstk hcommit hball (commit_correct hP hp hcommit) fun t => commit_tr hP hp))

@@ -47,36 +47,36 @@ theorem NatFam.snoc {s : State} {b m : Nat} {f : Nat → Vector Nat n}
 abbrev WHighv (p : Params) (σ : State) (κ i : Nat) : Vector Nat n :=
   (W'v p σ κ i).map fun c=>(highBits p.γ₂ c).toNat
 
-structure PositiveIRb (p : Params) (S : Nat) (σ : State) (t i : Nat) (s : State) : Prop where
-  b : PositiveKW p S σ t s
+structure LazyIRb (p : Params) (S : Nat) (σ : State) (t i : Nat) (s : State) : Prop where
+  b : LazyKW p S σ t s
   z : SignedFam s (yBase p) p.ℓ (Zv p σ (p.ℓ*t)) (-(q:Int)+1) ((q:Int)-1)
   high : NatFam s (wBase p) i (WHighv p σ (p.ℓ*t))
   low : SignedFam s 5 i (R0v p σ (p.ℓ*t)) (-(p.γ₂:Int)) p.γ₂
   w : Fam s (wBase p+i) (p.k-i) fun j=>Wv p σ (p.ℓ*t) (i+j)
   ones : s.mem.readW (pa s (sc oONES)) 64=0
 
-def PositiveIR (p : Params) (S : Nat) (σ : State) (t i : Nat) (s : State) : Prop :=
-  PositiveIRb p S σ t i s ∧
+def LazyIR (p : Params) (S : Nat) (σ : State) (t i : Nat) (s : State) : Prop :=
+  LazyIRb p S σ t i s ∧
     s.gpr .x24=bit (ZOk p σ (p.ℓ*t) ∧ ∀j<i,normRq [R0v p σ (p.ℓ*t) j]<p.γ₂-p.β) ∧ OddProd p σ t (p.ℓ+i) s
 
-def positiveRfam (p : Params) (ws : List (Ptr × Nat)) (i : Nat) : Bool :=
+def lazyRfam (p : Params) (ws : List (Ptr × Nat)) (i : Nat) : Bool :=
   kwChk p ws && famChk (sgR p) (sgW p) ws (yBase p) p.ℓ &&
   famChk (sgR p) (sgW p) ws (wBase p) i && famChk (sgR p) (sgW p) ws 5 i &&
   keepB (sgR p) (sgW p) ws (sc oONES) 8
 
-theorem PositiveIRb.step {p : Params} {S : Nat} {σ s u : State} {t i : Nat}
-    (h : PositiveIRb p S σ t i s) {ws : List (Ptr × Nat)}
-    (hP : PPostB S s u ws) (hy : u.syms=s.syms) (hc : positiveRfam p ws i=true)
+theorem LazyIRb.step {p : Params} {S : Nat} {σ s u : State} {t i : Nat}
+    (h : LazyIRb p S σ t i s) {ws : List (Ptr × Nat)}
+    (hP : PPostB S s u ws) (hy : u.syms=s.syms) (hc : lazyRfam p ws i=true)
     (hw : famChk (sgR p) (sgW p) ws (wBase p+i) (p.k-i)=true)
-    (hwr : ∀w∈ws,inB (sgW p) w.1 w.2=true) : PositiveIRb p S σ t i u := by
-  simp only [positiveRfam,Bool.and_eq_true] at hc
+    (hwr : ∀w∈ws,inB (sgW p) w.1 w.2=true) : LazyIRb p S σ t i u := by
+  simp only [lazyRfam,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨hb,hz⟩,hh⟩,hl⟩,ho⟩ := hc
   have L := h.b.l.st.lay
   exact ⟨h.b.step hP hy hb hwr,h.z.keep L hP hz,h.high.keep L hP hh,h.low.keep L hP hl,
     h.w.keep L hP hw,(L.keepW hP ho).trans h.ones⟩
 
-theorem positiveIR_of_IZ {p : Params} {S : Nat} {σ s : State} {t : Nat}
-    (h : PositiveIZ p S σ t p.ℓ s) : PositiveIR p S σ t 0 s := by
+theorem lazyIR_of_IZ {p : Params} {S : Nat} {σ s : State} {t : Nat}
+    (h : LazyIZ p S σ t p.ℓ s) : LazyIR p S σ t 0 s := by
   refine ⟨⟨h.1.b,h.1.z,by intro j hj; omega,by intro j hj; omega,?_,h.1.ones⟩,?_,h.2.2⟩
   · simpa using h.1.w
   · rw [h.2.1]
@@ -178,16 +178,16 @@ open VG.Impl.MlDsa.AArch64.Call (sc callAt)
 open VG.Proof.MlDsa.AArch64.Optimized
 
 /-- Completed hint rows replace signed low coefficients in place. -/
-structure PositiveIHb (p : Params) (S : Nat) (σ : State) (t i : Nat) (s : State) : Prop where
-  b : PositiveKB p S σ t s
+structure LazyIHb (p : Params) (S : Nat) (σ : State) (t i : Nat) (s : State) : Prop where
+  b : LazyKB p S σ t s
   z : SignedFam s (yBase p) p.ℓ (Zv p σ (p.ℓ*t)) (-(q:Int)+1) ((q:Int)-1)
   high : NatFam s (wBase p) p.k (WHighv p σ (p.ℓ*t))
   low : SignedFam s (5+i) (p.k-i) (fun j=>R0v p σ (p.ℓ*t) (i+j)) (-(p.γ₂:Int)) p.γ₂
   h : HFam s 5 i (Hv p σ (p.ℓ*t))
   ones : s.mem.readW (pa s (sc oONES)) 64=BitVec.ofNat 64 (onesSum (Hv p σ (p.ℓ*t)) i)
 
-def PositiveIH (p : Params) (S : Nat) (σ : State) (t i : Nat) (s : State) : Prop :=
-  PositiveIHb p S σ t i s ∧
+def LazyIH (p : Params) (S : Nat) (σ : State) (t i : Nat) (s : State) : Prop :=
+  LazyIHb p S σ t i s ∧
     s.gpr .x24=bit ((ZOk p σ (p.ℓ*t) ∧ R0Ok p σ (p.ℓ*t)) ∧
       ∀j<i,normRq [CT0v p σ (p.ℓ*t) j]<p.γ₂)
 
@@ -203,20 +203,20 @@ theorem hintChallengeChk_ok {p : Params} (hp : Ok3 p) : hintChallengeChk p=true 
 
 /-- Only the hints need the transform of the challenge. -/
 theorem hintChallenge_ok {p : Params} {S : Nat} {σ s : State} {t : Nat} (hp : Ok3 p)
-    (h : PositiveIR p S σ t p.k s) :
-    WP isa (callAt "vg_mldsa_ntt_positive" VG.Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt (positiveNttArgs cP)) s
-      (PositiveIH p S σ t 0) := by
+    (h : LazyIR p S σ t p.k s) :
+    WP isa (callAt "vg_mldsa_ntt_lazy" VG.Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt (lazyNttArgs cP)) s
+      (LazyIH p S σ t 0) := by
   have hc := hintChallengeChk_ok hp
   simp only [hintChallengeChk,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨hr,hw⟩,hl⟩,hct⟩,hy⟩,hh⟩,hlow⟩,ho⟩ := hc
   obtain ⟨b,h24,_⟩ := h
   have L := b.b.l.st.lay
   have ht : ForwardRoots s (pa s cP) := ⟨b.b.l.k.d.roots.nttTableAt (L.inW hw),b.b.l.k.d.roots.forward.readable⟩
-  refine WP.mono_syms (positiveNttAt_layout L hr hw ht b.b.c.1) fun u ⟨hP,h24u,hv⟩ hs => ?_
+  refine WP.mono_syms (lazyNttAt_layout L hr hw ht b.b.c.1) fun u ⟨hP,h24u,hv⟩ hs => ?_
   have low : SignedFam u 5 p.k (R0v p σ (p.ℓ*t)) (-(p.γ₂:Int)) p.γ₂ := b.low.keep L hP hlow
   refine ⟨⟨⟨b.b.l.step hP hs hl (by simpa using hw),(L.keepBytes hP hct).trans b.b.ct,?_,b.b.sampled⟩,
     b.z.keep L hP hy,b.high.keep L hP hh,?_,by intro j hj; omega,?_⟩,?_⟩
-  · change PosPolyIs u.mem (pa u cP) _
+  · change LazyPolyIs u.mem (pa u cP) _
     rw [hP.pa (by decide)]
     rw [b.b.c.2] at hv
     exact hv

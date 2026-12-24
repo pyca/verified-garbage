@@ -14,6 +14,11 @@ open VG.Spec.MlDsa
 open VG.Proof.MlDsa.Arith
 open VG.Proof.MlDsa.KeyGen (ofInt_val)
 
+theorem ofInt_nat_eq (a : Nat) : ofInt (a : Int) = ofNat a := by
+  apply Fin.ext
+  change ((a : Int) % (q : Int)).toNat % q = a % q
+  rw [← Int.natCast_emod,Int.toNat_natCast,Nat.mod_mod]
+
 theorem ofInt_add (a b : Int) : ofInt (a + b) = ofInt a + ofInt b := by
   apply Fin.ext
   apply Int.ofNat_inj.mp

@@ -21,6 +21,10 @@ open VG VG.AArch64
 open VG.Impl.MlDsa.AArch64.Optimized.Inverse (Alloc tableRoot groups layers localOffset)
 open VG.Proof.MlKem.AArch64 (VChg)
 
+/-- Every lane is at most `b` in size. -/
+def BankBound (v : Vector (BitVec 128) 8) (b : Int) : Prop :=
+  ∀ i : Fin 8, ∀ e<4, -b≤(vword v[i.val] e).toInt ∧ (vword v[i.val] e).toInt≤b
+
 /-- Root vectors for the seven local groups, relative to the current table
 cursor. Both readable ranges and exact field constants are explicit. -/
 structure TableRoots (offset : Nat → Nat) (z : Nat → Nat → Int) (s : State) : Prop where

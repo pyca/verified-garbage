@@ -14,8 +14,8 @@ open VG.Impl.MlDsa.AArch64.Call (sc)
 open VG.Proof.MlDsa.Sign
 open VG.Spec.Sha3 (bytesAt)
 
-structure PositiveIC (p : Params) (S : Nat) (σ : State) (t : Nat) (s : State) : Prop where
-  c : PositiveICw p S σ t p.k s
+structure LazyIC (p : Params) (S : Nat) (σ : State) (t : Nat) (s : State) : Prop where
+  c : LazyICw p S σ t p.k s
   ct : bytesAt s.mem (pa s (sc oCT)) (cLen p)=CTv p σ (p.ℓ*t)
 
 theorem commitmentHashWrites_ok {p : Params} (hp : Ok3 p) :
@@ -24,10 +24,10 @@ theorem commitmentHashWrites_ok {p : Params} (hp : Ok3 p) :
 
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
-theorem positiveCommitmentHash_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
-    (hp : Ok3 p) {σ s : State} {t : Nat} (h : PositiveICh p S σ t p.k s) :
+theorem lazyCommitmentHash_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
+    (hp : Ok3 p) {σ s : State} {t : Nat} (h : LazyICh p S σ t p.k s) :
     WP isa (shakeAtWith keccak.callee [⟨.x27,0,64⟩,⟨.x26,oW1,p.k*w1Len p⟩]
-      ⟨.x26,oCT,cLen p⟩) s (PositiveIC p S σ t) := by
+      ⟨.x26,oCT,cLen p⟩) s (LazyIC p S σ t) := by
   have hc := cChk_ok hp
   simp only [cChk,Bool.and_eq_true] at hc
   obtain ⟨⟨_,hs⟩,hk⟩ := hc
@@ -41,13 +41,13 @@ theorem positiveCommitmentHash_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : 
 
 /-- Complete commitment generation with paired masks, direct-source NTTs,
 fused matrix rows, and the existing packed commitment hash. -/
-theorem positiveCommit_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
-    (hp : Ok3 p) {σ s : State} {t : Nat} (h : PositiveIL p S σ t s) :
-    WP isa (Impl.MlDsa.AArch64.Sign.Optimized.commitWith keccak.callee P p) s (PositiveIC p S σ t) := by
+theorem lazyCommit_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
+    (hp : Ok3 p) {σ s : State} {t : Nat} (h : LazyIL p S σ t s) :
+    WP isa (Impl.MlDsa.AArch64.Sign.Optimized.commitWith keccak.callee P p) s (LazyIC p S σ t) := by
   unfold Impl.MlDsa.AArch64.Sign.Optimized.commitWith
-  refine WP.seq (WP.mono (positiveMasks_ok hP (positiveMasksChk_ok hp) h) fun s1 h1 => ?_)
-  refine WP.seq (WP.mono (positiveRows_ok hp h1) fun s2 h2 => ?_)
-  refine WP.seq (WP.mono (positivePackRows_ok hP hp h2) fun s3 h3 => ?_)
-  exact positiveCommitmentHash_ok hP hp h3
+  refine WP.seq (WP.mono (lazyMasks_ok hP (lazyMasksChk_ok hp) h) fun s1 h1 => ?_)
+  refine WP.seq (WP.mono (lazyRows_ok hp h1) fun s2 h2 => ?_)
+  refine WP.seq (WP.mono (lazyPackRows_ok hP hp h2) fun s3 h3 => ?_)
+  exact lazyCommitmentHash_ok hP hp h3
 
 end VG.Proof.MlDsa.AArch64.Sign

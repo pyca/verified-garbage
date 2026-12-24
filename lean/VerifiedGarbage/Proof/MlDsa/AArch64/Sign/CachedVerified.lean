@@ -277,12 +277,12 @@ theorem both {c : Prog isa} {s : State} {Q R : State → Prop}
   exact ⟨t,u,e,q,r⟩
 
 theorem challenge_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
-    (hp : Ok3 p) (roots : Roots p S f s) (h : PositiveIB p S σ t s)
+    (hp : Ok3 p) (roots : Roots p S f s) (h : LazyIB p S σ t s)
     (h1 : (s.gpr .x0).setWidth 32=1) :
-    WP isa (windowsAt p cP) s fun u=>PositiveChallenge p S σ t u ∧ Roots p S f u := by
-  refine both (positiveChallenge_ok hp h h1) ?_
-  have hc := positiveChallengeChk_ok hp
-  simp only [positiveChallengeChk,Bool.and_eq_true] at hc
+    WP isa (windowsAt p cP) s fun u=>LazyChallenge p S σ t u ∧ Roots p S f u := by
+  refine both (lazyChallenge_ok hp h h1) ?_
+  have hc := lazyChallengeChk_ok hp
+  simp only [lazyChallengeChk,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨hw,_⟩,_⟩,_⟩ := hc
   obtain ⟨hf,hsampled⟩ := h.ok h1
   refine WP.mono_syms (windowsAt_ok h.c.masks.l.st.lay hw (chal_of hp hsampled) hf)
@@ -292,9 +292,9 @@ theorem challenge_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
     (mem_fixed (by simp))
 
 theorem hintChallenge_rooted_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
-    (hp : Ok3 p) (roots : Roots p S f s) (h : PositiveIR p S σ t p.k s) :
-    WP isa (callAt "vg_mldsa_ntt_positive" Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt
-      (positiveNttArgs cP)) s fun u=>PositiveIH p S σ t 0 u ∧ Roots p S f u := by
+    (hp : Ok3 p) (roots : Roots p S f s) (h : LazyIR p S σ t p.k s) :
+    WP isa (callAt "vg_mldsa_ntt_lazy" Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt
+      (lazyNttArgs cP)) s fun u=>LazyIH p S σ t 0 u ∧ Roots p S f u := by
   refine both (hintChallenge_ok hp h) ?_
   have hc := hintChallengeChk_ok hp
   simp only [hintChallengeChk,Bool.and_eq_true] at hc
@@ -302,21 +302,21 @@ theorem hintChallenge_rooted_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
   have L := h.1.b.l.st.lay
   have ht : ForwardRoots s (pa s cP) :=
     ⟨h.1.b.l.k.d.roots.nttTableAt (L.inW hw),h.1.b.l.k.d.roots.forward.readable⟩
-  refine WP.mono_syms (positiveNttAt_layout L hr hw ht h.1.b.c.1) fun u ⟨hpu,_,_⟩ hy=>?_
+  refine WP.mono_syms (lazyNttAt_layout L hr hw ht h.1.b.c.1) fun u ⟨hpu,_,_⟩ hy=>?_
   exact roots.step_layout L hpu hy (by simpa using hw) (mem_fixed (by simp))
 
 theorem init_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
     (hp : Ok3 p) (hc : ksChk p=true) (roots : Roots p S f s)
-    (h : PositiveChallenge p S σ t s) :
-    WP isa (.block kInit) s fun u=>PositiveIZ p S σ t 0 u ∧ Roots p S f u := by
-  refine both (positiveChecksInit_ok hp hc h) ?_
+    (h : LazyChallenge p S σ t s) :
+    WP isa (.block kInit) s fun u=>LazyIZ p S σ t 0 u ∧ Roots p S f u := by
+  refine both (lazyChecksInit_ok hp hc h) ?_
   refine ksChk_spec hc fun c4 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _=>?_
   have hk := kwInitChk_ok hp
   simp only [kwInitChk,Bool.and_eq_true,decide_eq_true_eq] at hk
-  have b : PositiveKW p S σ t s :=
+  have b : LazyKW p S σ t s :=
     ⟨h.c.masks.l,h.ct,h.challenge,h.sampled,⟨chal_of hp h.sampled,hk.2⟩,h.win⟩
   rw [WP.block_append_iff]
-  refine WP.mono_syms (positiveFlagInit s) fun u ⟨hu,_⟩ hsu=>?_
+  refine WP.mono_syms (lazyFlagInit s) fun u ⟨hu,_⟩ hsu=>?_
   have hpu : PPostB S s u [] := postB24 hu []
   have bu := b.step hpu hsu hk.1.1 (by simp)
   have ru := roots.step_layout b.l.st.lay hpu hsu (by simp) (mem_fixed (by simp))
@@ -327,9 +327,9 @@ theorem init_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
 
 theorem ones_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
     (hc : ksChk p=true) (roots : Roots p S f s)
-    (h : PositiveIH p S σ t p.k s) :
-    WP isa (.block (onesOk p)) s fun u=>PositiveKO p S σ t u ∧ Roots p S f u := by
-  refine both (positiveOnesOk_ok hc h) ?_
+    (h : LazyIH p S σ t p.k s) :
+    WP isa (.block (onesOk p)) s fun u=>LazyKO p S σ t u ∧ Roots p S f u := by
+  refine both (lazyOnesOk_ok hc h) ?_
   refine ksChk_spec hc fun _ _ _ _ c8 _ _ _ _ _ _ _ _ _ _ _ hω _ _ _ _ _=>?_
   refine WP.mono_syms (onesOk_run p hω s (h.1.b.l.st.lay.inR c8))
     fun u ⟨⟨_,hm⟩,k⟩ hy=>?_
@@ -338,10 +338,10 @@ theorem ones_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
 
 theorem branch_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
     (hp : Ok3 p) (hc : ksChk p=true) (roots : Roots p S f s)
-    (h : PositiveKO p S σ t s) :
+    (h : LazyKO p S σ t s) :
     WP isa (ifOkElse (.block (setQ (sc oCNT) 1)) (.block (kapAdd p))) s fun u=>
-      (PositiveEP p S σ t u ∨ PositiveEF p S σ t u) ∧ Roots p S f u := by
-  refine both (positiveKBranch_ok hp hc h) ?_
+      (LazyEP p S σ t u ∨ LazyEF p S σ t u) ∧ Roots p S f u := by
+  refine both (lazyKBranch_ok hp hc h) ?_
   refine ksChk_spec hc fun _ _ _ _ _ c9 c10 _ _ _ _ _ _ _ _ _ _ hl _ _ _ c23=>?_
   have L := h.b.l.st.lay
   refine ifOkElse_ok (fun _=>?_) fun _=>?_
@@ -359,11 +359,11 @@ theorem branch_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
 rejection branch. -/
 theorem reject_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
     (hp : Ok3 p) (hc : ksChk p=true) (roots : Roots p S f s)
-    (h : PositiveIL p S σ t s)
+    (h : LazyIL p S σ t s)
     (sampled : (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ*t))).isSome)
     (fail : ¬ PassV p σ (p.ℓ*t)) (flag : s.gpr .x24=0) :
-    WP isa (.block (kapAdd p)) s fun u=>PositiveEF p S σ t u ∧ Roots p S f u := by
-  refine both (positiveReject_ok hp hc h sampled fail flag) ?_
+    WP isa (.block (kapAdd p)) s fun u=>LazyEF p S σ t u ∧ Roots p S f u := by
+  refine both (lazyReject_ok hp hc h sampled fail flag) ?_
   refine ksChk_spec hc fun _ _ _ _ _ _ c10 _ _ _ _ _ _ _ _ _ _ hl _ _ _ c23=>?_
   have L := h.st.lay
   refine WP.mono_syms (kapAdd_ok p hl s (L.inW c10) (L.inR c23)) fun u ⟨hm,k⟩ hy=>?_
@@ -412,8 +412,8 @@ open VG.Impl.MlDsa.AArch64.Call (sc)
 open VG.Proof.MlDsa.AArch64.Optimized
 
 theorem optimizedZ_rooted_ok {p : Params} {S : Nat} {σ s : State} {t r : Nat}
-    (hp : Ok3 p) (hr : r<p.ℓ) (roots : Roots p S f s) (h : PositiveIZ p S σ t r s) :
-    WP isa (Impl.MlDsa.AArch64.Sign.Optimized.zR p r) s (fun u => PositiveIZ p S σ t (r+1) u ∧ Roots p S f u) := by
+    (hp : Ok3 p) (hr : r<p.ℓ) (roots : Roots p S f s) (h : LazyIZ p S σ t r s) :
+    WP isa (Impl.MlDsa.AArch64.Sign.Optimized.zR p r) s (fun u => LazyIZ p S σ t (r+1) u ∧ Roots p S f u) := by
   have hc := optimizedZChk_ok hp r hr
   simp only [optimizedZChk,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hyr,hcr⟩,hyw⟩,hsep⟩,hb⟩,zp⟩,yp⟩,zz⟩,yz⟩,ze⟩,ye⟩,hwp⟩,hcs⟩,ho1⟩,ho2⟩ := hc
@@ -437,7 +437,7 @@ theorem optimizedZ_rooted_ok {p : Params} {S : Nat} {σ s : State} {t r : Nat}
     rw [hpb.pa (ha.b.l.st.lay.ptrBs hyr)]
     exact hz
   simp only [zfam,Bool.and_eq_true] at zz
-  have hbstate : PositiveIZb p S σ t (r+1) b :=
+  have hbstate : LazyIZb p S σ t (r+1) b :=
     ⟨ha.b.step hpb hsb zz.1.1.1 (by simpa using hyw),
       (ha.z.keep ha.b.l.st.lay hpb zz.1.1.2).snoc hz',
       (ha.y.shift hr).keep ha.b.l.st.lay hpb yz,
@@ -475,9 +475,9 @@ variable {f : State → Prop}
 next iteration's cached odd mask even when sampling exhausts its bound. -/
 theorem ball_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : Ok3 p) (hc : bChk p=true) {σ s : State} {t : Nat}
-    (roots : Roots p S f s) (h : PositiveIC p S σ t s) :
-    WP isa (ballAt P (cLen p) p.τ cP) s fun u=>PositiveIB p S σ t u ∧ Roots p S f u := by
-  refine both (positiveBall_ok hP hp hc h) ?_
+    (roots : Roots p S f s) (h : LazyIC p S σ t s) :
+    WP isa (ballAt P (cLen p) p.τ cP) s fun u=>LazyIB p S σ t u ∧ Roots p S f u := by
+  refine both (lazyBall_ok hP hp hc h) ?_
   simp only [bChk,Bool.and_eq_true,decide_eq_true_eq] at hc
   obtain ⟨⟨⟨c1,_⟩,_⟩,hbp⟩ := hc
   refine WP.mono_syms (ballCall_ok hP h.c.masks.l.st.lay hbp c1)
@@ -488,10 +488,10 @@ theorem ball_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
 /-- The bounded-sampling failure path changes only the flag and loop counter. -/
 theorem ballFailure_ok {S : Nat} {p : Params} (hp : Ok3 p) (hc : lChk p=true)
     {σ s : State} {t : Nat} (roots : Roots p S f s)
-    (h : PositiveIB p S σ t s) (h0 : (s.gpr .x0).setWidth 32=0) :
+    (h : LazyIB p S σ t s) (h0 : (s.gpr .x0).setWidth 32=0) :
     WP isa (.block (([.movz .x .x24 0 0] : List Instr)++setQ (sc oCNT) 1)) s fun u=>
-      PositiveEB p S σ t u ∧ Roots p S f u := by
-  refine both (positiveBallFailure_ok hp hc h h0) ?_
+      LazyEB p S σ t u ∧ Roots p S f u := by
+  refine both (lazyBallFailure_ok hp hc h h0) ?_
   simp only [lChk,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨w1,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,k0⟩,_⟩,_⟩,_⟩ := hc
   have hz : WP isa (.block [.movz .x .x24 0 0]) s fun u=>
@@ -511,12 +511,12 @@ theorem ballFailure_ok {S : Nat} {p : Params} (hp : Ok3 p) (hc : lChk p=true)
 accepted, rejected, or bounded-sampling failure. -/
 theorem decEnd_ok {S : Nat} {p : Params} (hp : Ok3 p) (hparam : ParamsOk p)
     (hc : lChk p=true) {σ s : State} {t : Nat} (roots : Roots p S f s)
-    (h : PositiveEP p S σ t s ∨ PositiveEF p S σ t s ∨ PositiveEB p S σ t s) :
-    WP isa (.block cntDec) s fun u=>PositiveLP p S σ t u ∧ Roots p S f u := by
-  refine both (positiveDecEnd hp hparam hc h) ?_
+    (h : LazyEP p S σ t s ∨ LazyEF p S σ t s ∨ LazyEB p S σ t s) :
+    WP isa (.block cntDec) s fun u=>LazyLP p S σ t u ∧ Roots p S f u := by
+  refine both (lazyDecEnd hp hparam hc h) ?_
   simp only [lChk,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨w1,r1⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩ := hc
-  have hk : PositiveIK p S σ s := by rcases h with h|h|h <;> exact h.k
+  have hk : LazyIK p S σ s := by rcases h with h|h|h <;> exact h.k
   have L := hk.d.im.st.lay
   refine WP.mono_syms (cntDec_ok s (L.inW w1) (L.inR r1)) fun u ⟨⟨hm,_⟩,k⟩ hy=>?_
   have hf : Frame [⟨pa s (sc oCNT),8⟩] s.mem u.mem := by
@@ -541,8 +541,8 @@ open VG.Impl.MlDsa.AArch64.Call (Ptr sc)
 open VG.Proof.MlDsa.AArch64.Optimized
 
 theorem optimizedR0_rooted_ok {p : Params} {S : Nat} {σ s : State} {t i : Nat}
-    (hp : Ok3 p) (hi : i<p.k) (roots : Roots p S f s) (h : PositiveIR p S σ t i s) :
-    WP isa (Impl.MlDsa.AArch64.Sign.Optimized.r0R p i) s (fun u=>PositiveIR p S σ t (i+1) u ∧ Roots p S f u) := by
+    (hp : Ok3 p) (hi : i<p.k) (roots : Roots p S f s) (h : LazyIR p S σ t i s) :
+    WP isa (Impl.MlDsa.AArch64.Sign.Optimized.r0R p i) s (fun u=>LazyIR p S σ t (i+1) u ∧ Roots p S f u) := by
   have hc := optimizedR0Chk_ok hp i hi
   simp only [optimizedR0Chk,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨cl,hgb⟩,rp⟩,wp⟩,rr⟩,wr⟩,re⟩,we⟩,hwp⟩,hcs⟩,ho1⟩,ho2⟩ := hc
@@ -573,8 +573,8 @@ theorem optimizedR0_rooted_ok {p : Params} {S : Nat} {σ s : State} {t i : Nat}
     change SignedPolyIs b.mem (pa b (hP i)) _ _ _
     rw [hpb.pa (ha.b.l.st.lay.ptrBs hlr)]
     exact hlow
-  simp only [positiveRfam,Bool.and_eq_true] at rr
-  have hbstate : PositiveIRb p S σ t (i+1) b :=
+  simp only [lazyRfam,Bool.and_eq_true] at rr
+  have hbstate : LazyIRb p S σ t (i+1) b :=
     ⟨ha.b.step hpb hsb rr.1.1.1.1 (by simpa using And.intro hww hwl),
       ha.z.keep ha.b.l.st.lay hpb rr.1.1.1.2,
       (ha.high.keep ha.b.l.st.lay hpb rr.1.1.2).snoc high',
@@ -606,9 +606,9 @@ open VG.Impl.MlDsa.AArch64.Call (sc seqR)
 open VG.Proof.MlDsa.AArch64.Optimized
 
 theorem optimizedHint_pair_ok {p : Params} {S : Nat} {σ s : State} {t i : Nat}
-    (hp : Ok3 p) (hi : i+1<p.k) (roots : Roots p S f s) (h : PositiveIH p S σ t i s) :
+    (hp : Ok3 p) (hi : i+1<p.k) (roots : Roots p S f s) (h : LazyIH p S σ t i s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.hintPair p i) s fun u =>
-      PositiveIH p S σ t (i+2) u ∧ Roots p S f u := by
+      LazyIH p S σ t (i+2) u ∧ Roots p S f u := by
   have hc := pairedHintChk_ok hp i (by omega_arith) hi
   simp only [pairedHintChk,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨kr,zr⟩,hr⟩,lr⟩,fr⟩,orr⟩,wr⟩,kf⟩,zf⟩,hf⟩,lf⟩,ff⟩,ir⟩,iw⟩,hg,hgpos,hk⟩ := hc
@@ -657,13 +657,13 @@ theorem optimizedHint_pair_ok {p : Params} {S : Nat} {σ s : State} {t i : Nat}
     · rintro ⟨a,b⟩; exact ⟨⟨a,(pairedZ_prefix.mpr b).1⟩,(pairedZ_prefix.mpr b).2⟩
 
 theorem optimizedHint_paired_vector_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
-    (hp : Ok3 p) (roots : Roots p S f s) (h : PositiveIH p S σ t 0 s) :
+    (hp : Ok3 p) (roots : Roots p S f s) (h : LazyIH p S σ t 0 s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.hintPairedVector p) s fun u =>
-      PositiveIH p S σ t p.k u ∧ Roots p S f u := by
+      LazyIH p S σ t p.k u ∧ Roots p S f u := by
   unfold Impl.MlDsa.AArch64.Sign.Optimized.hintPairedVector
   have he : 2*(p.k/2)=p.k := by rcases hp with rfl|rfl|rfl <;> decide
   simpa only [Nat.zero_add,he] using seqR_ok
-    (I:=fun j s=>PositiveIH p S σ t (2*j) s ∧ Roots p S f s) (p.k/2) 0
+    (I:=fun j s=>LazyIH p S σ t (2*j) s ∧ Roots p S f s) (p.k/2) 0
     (fun j _ hj s hs=>by simpa only [Nat.mul_add,Nat.mul_one] using
       optimizedHint_pair_ok hp (by omega_arith : 2*j+1<p.k) hs.2 hs.1) s ⟨by simpa using h,roots⟩
 
@@ -684,25 +684,25 @@ The frame comes from each callee's actual writes, including its bounded work
 area, rather than the overall signer's writable scratch region. -/
 theorem checks_ok {p : Params} {S : Nat} {σ s : State} {t : Nat} {f : State → Prop}
     (hp : Ok3 p) (hc : ksChk p=true) (roots : PairedRoots S s)
-    (h : PositiveIB p S σ t s) (h1 : (s.gpr .x0).setWidth 32=1)
+    (h : LazyIB p S σ t s) (h1 : (s.gpr .x0).setWidth 32=1)
     (kept : Kept p f) (cache : f s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p) s fun u=>
-      (PositiveEP p S σ t u ∨ PositiveEF p S σ t u) ∧ PairedRoots S u ∧ f u := by
+      (LazyEP p S σ t u ∨ LazyEF p S σ t u) ∧ PairedRoots S u ∧ f u := by
   unfold Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks
   refine WP.seq (WP.seq (WP.mono (challenge_ok hp ⟨roots,kept,cache⟩ h h1) fun a ha=>?_))
   refine WP.seq (WP.mono (init_ok hp hc ha.2 ha.1) fun b hb=>?_)
-  refine WP.mono (seqOk_ok (I:=fun r u=>PositiveIZ p S σ t r u ∧ Roots p S f u) p.ℓ 0
+  refine WP.mono (seqOk_ok (I:=fun r u=>LazyIZ p S σ t r u ∧ Roots p S f u) p.ℓ 0
     (fun r _ hr s h=>optimizedZ_rooted_ok hp (by omega_using [hr]) h.2 h.1) b hb) fun c ⟨nz,_,hnz,hz,hdz⟩=>?_
   rw [Nat.zero_add] at hnz hdz
-  have zflag:=PositiveIZ.done hnz hz.1 hdz
+  have zflag:=LazyIZ.done hnz hz.1 hdz
   refine ifOkElse_ok (fun hzpass=>?_) fun hzfail=>?_
   · have he:nz=p.ℓ:=hdz.resolve_right hzpass
     subst he
-    refine WP.seq (WP.mono (seqOk_ok (I:=fun r u=>PositiveIR p S σ t r u ∧ Roots p S f u) p.k 0
-      (fun r _ hr s h=>optimizedR0_rooted_ok hp (by omega_using [hr]) h.2 h.1) c ⟨positiveIR_of_IZ hz.1,hz.2⟩)
+    refine WP.seq (WP.mono (seqOk_ok (I:=fun r u=>LazyIR p S σ t r u ∧ Roots p S f u) p.k 0
+      (fun r _ hr s h=>optimizedR0_rooted_ok hp (by omega_using [hr]) h.2 h.1) c ⟨lazyIR_of_IZ hz.1,hz.2⟩)
       fun d ⟨nr,_,hnr,hr,hdr⟩=>?_)
     rw [Nat.zero_add] at hnr hdr
-    have rflag:=PositiveIR.done hnr hr.1 hdr
+    have rflag:=LazyIR.done hnr hr.1 hdr
     refine ifOkElse_ok (fun hrpass=>?_) fun hrfail=>?_
     · have he:nr=p.k:=hdr.resolve_right hrpass
       subst he
@@ -746,14 +746,14 @@ structure Carry (p : Params) where
 
 /-- A commitment which takes what the attempt before left, and leaves it for the next. -/
 def CommitCorrect (commit : Prog isa) (p : Params) (S : Nat) (C : Carry p) : Prop :=
-  ∀σ s t,PositiveIL p S σ t s → PairedRoots S s → C.held σ t s →
-    WP isa commit s fun u=>PositiveIC p S σ t u ∧ PairedRoots S u ∧ C.held σ (t+1) u
+  ∀σ s t,LazyIL p S σ t s → PairedRoots S s → C.held σ t s →
+    WP isa commit s fun u=>LazyIC p S σ t u ∧ PairedRoots S u ∧ C.held σ (t+1) u
 
 theorem iter_ok {commit : Prog isa} {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} {C : Carry p}
     (hp : Ok3 p) (hcommit : CommitCorrect commit p S C)
-    {σ s : State} {t : Nat} (h : PositiveIL p S σ t s) (roots : PairedRoots S s) (held : C.held σ t s) :
+    {σ s : State} {t : Nat} (h : LazyIL p S σ t s) (roots : PairedRoots S s) (held : C.held σ t s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Cached.iter commit P p (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p))
-      s fun u=>PositiveLP p S σ t u ∧ PairedRoots S u ∧ C.held σ (t+1) u := by
+      s fun u=>LazyLP p S σ t u ∧ PairedRoots S u ∧ C.held σ (t+1) u := by
   unfold Impl.MlDsa.AArch64.Sign.Cached.iter
   refine WP.seq (WP.mono (hcommit σ s t h roots held) fun a ⟨ha,ra,ca⟩=>?_)
   refine WP.seq (WP.mono (CachedChecks.ball_ok hP hp (bChk_ok hp) ⟨ra,C.kept σ (t+1),ca⟩ ha) fun b ⟨hball,rb⟩=>?_)
@@ -775,11 +775,11 @@ theorem iter_ok {commit : Prog isa} {P : Prims} {S : Nat} (hP : PrimsOk P S) {p 
 the counter decrement. -/
 theorem loop_ok {commit : Prog isa} {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} {C : Carry p}
     (hp : Ok3 p) (hcommit : CommitCorrect commit p S C)
-    {σ s : State} (h : PositiveIL p S σ 0 s) (roots : PairedRoots S s) (held : C.held σ 0 s) :
+    {σ s : State} (h : LazyIL p S σ 0 s) (roots : PairedRoots S s) (held : C.held σ 0 s) :
     WP isa (.loop (Impl.MlDsa.AArch64.Sign.Cached.iter commit P p (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p))
-      (.nonzero .x .x9)) s fun u=>PositiveXS p S σ u ∧ PairedRoots S u := by
+      (.nonzero .x .x9)) s fun u=>LazyXS p S σ u ∧ PairedRoots S u := by
   refine WP.loop (M:=isa)
-    (fun n s=>∃t,n=814-t ∧ PositiveIL p S σ t s ∧ PairedRoots S s ∧ C.held σ t s)
+    (fun n s=>∃t,n=814-t ∧ LazyIL p S σ t s ∧ PairedRoots S s ∧ C.held σ t s)
     (fun n s ⟨t,hn,hs,rs,cs⟩=>?_) 814 s ⟨0,rfl,h,roots,held⟩
   refine WP.mono (iter_ok hP hp hcommit hs rs cs) fun u ⟨hu,ru,cu⟩=>?_
   rcases hu with ⟨hz,hi⟩|⟨hz,hx⟩
@@ -819,12 +819,12 @@ theorem commit_correct {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
 theorem signLoop_concrete_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : p=mlDsa65 ∨ p=mlDsa87)
     (hd : 16*(Impl.MlDsa.AArch64.Sign.Cached.commit P p).aarch64Depth≤S)
-    {σ s : State} (h : PositiveIK p S σ s) (roots : PairedRoots S s) :
+    {σ s : State} (h : LazyIK p S σ s) (roots : PairedRoots S s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Cached.signLoop P p (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p))
-      s fun u=>PositiveXS p S σ u ∧ PairedRoots S u := by
+      s fun u=>LazyXS p S σ u ∧ PairedRoots S u := by
   have hp3 : Ok3 p := by rcases hp with h|h; exact Or.inr (Or.inl h); exact Or.inr (Or.inr h)
   unfold Impl.MlDsa.AArch64.Sign.Cached.signLoop
-  exact WP.seq (WP.mono (WP.pairedRoots (positiveLoopInit_ok (lChk_ok hp3) h) roots (Nat.zero_le _) hP.s64)
+  exact WP.seq (WP.mono (WP.pairedRoots (lazyLoopInit_ok (lChk_ok hp3) h) roots (Nat.zero_le _) hP.s64)
     fun a ⟨ha,ra⟩=>loop_ok hP hp3 (commit_correct hP hp hp3 hd) ha ra (.inl rfl))
 
 end VG.Proof.MlDsa.AArch64.Sign.Cached
@@ -848,14 +848,14 @@ open VG.Impl.MlDsa.AArch64.Sign
 /-- What is held does not depend on the initial state that witnesses the key's
 invariant: all of them have the same private mask seed. -/
 def CacheHeld {p : Params} (C : Carry p) (S t : Nat) (s : State) : Prop :=
-  ∀σ,PositiveIK p S σ s → C.held σ t s
+  ∀σ,LazyIK p S σ s → C.held σ t s
 
 theorem cacheHeld_of {p : Params} {C : Carry p} {S : Nat} {σ s : State} {t : Nat}
-    (hk : PositiveIK p S σ s) (h : C.held σ t s) : CacheHeld C S t s :=
+    (hk : LazyIK p S σ s) (h : C.held σ t s) : CacheHeld C S t s :=
   fun _ hτ=>C.congr (hk.rpp.symm.trans hτ.rpp) h
 
-theorem PositiveLP.key {p : Params} {S : Nat} {σ s : State} {t : Nat}
-    (h : PositiveLP p S σ t s) : PositiveIK p S σ s := by
+theorem LazyLP.key {p : Params} {S : Nat} {σ s : State} {t : Nat}
+    (h : LazyLP p S σ t s) : LazyIK p S σ s := by
   rcases h with ⟨_,h⟩|⟨_,h⟩ <;> exact h.k
 
 end VG.Proof.MlDsa.AArch64.Sign.Cached
@@ -1032,9 +1032,9 @@ open VG.Impl.MlDsa.AArch64.Sign
 producing both the current commitment and the next attempt's tail mask. -/
 theorem hash_root_tr {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87)
     {S : Nat} (hS : S<2^64) {E : State→State→Prop} {t : Nat} :
-    RelCT isa (RootRS p S E (PositiveICh p S · t p.k))
+    RelCT isa (RootRS p S E (LazyICh p S · t p.k))
       (Impl.MlDsa.AArch64.Sign.Cached.hash p)
-      (RootRS p S E fun σ s=>PositiveIC p S σ t s ∧ Mask p σ (t+1) s) := by
+      (RootRS p S E fun σ s=>LazyIC p S σ t s ∧ Mask p σ (t+1) s) := by
   apply liftRootT (fun _ _ h=>⟨h.c.masks.l.st,h.c.masks.l.k.d.roots⟩)
     (fun _ _ _ h=>hash_ok hp hS h)
   exact RelCT.mono (hash_tr hp hS) (fun _ _ h=>h.1) (fun _ _ h=>h)
@@ -1043,16 +1043,16 @@ theorem hash_root_tr {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87)
 hash contents remain secret throughout the unchanged signing schedule. -/
 theorem commit_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : p=mlDsa65 ∨ p=mlDsa87) {E : State→State→Prop} {t : Nat} :
-    RelCT isa (RootRS p S E fun σ s=>PositiveIL p S σ t s ∧ (t=0 ∨ Mask p σ t s))
+    RelCT isa (RootRS p S E fun σ s=>LazyIL p S σ t s ∧ (t=0 ∨ Mask p σ t s))
       (Impl.MlDsa.AArch64.Sign.Cached.commit P p)
-      (RootRS p S E fun σ s=>PositiveIC p S σ t s ∧ Mask p σ (t+1) s) := by
+      (RootRS p S E fun σ s=>LazyIC p S σ t s ∧ Mask p σ (t+1) s) := by
   have hp3 : Ok3 p := by
     rcases hp with h|h
     · exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr h)
   unfold Impl.MlDsa.AArch64.Sign.Cached.commit
-  exact RelCT.seq (masks_tr hP hp) (RelCT.seq (positiveRows_tr hp3)
-    (RelCT.seq (positivePackRows_tr hP hp3) (hash_root_tr hp (by have := hP.sl; omega_using [this]))))
+  exact RelCT.seq (masks_tr hP hp) (RelCT.seq (lazyRows_tr hp3)
+    (RelCT.seq (lazyPackRows_tr hP hp3) (hash_root_tr hp (by have := hP.sl; omega_using [this]))))
 
 end VG.Proof.MlDsa.AArch64.Sign.Cached
 
@@ -1070,20 +1070,20 @@ theorem iter_trace {commit : Prog isa} {P : Prims} {S : Nat} (hP : PrimsOk P S) 
     (hp : Ok3 p) {checks : Prog isa} (hchecks : PairedChecksCT p S checks)
     (hcommit : 16*commit.aarch64Depth≤S)
     (hball : 16*(ballAt P (cLen p) p.τ cP).aarch64Depth≤S) {t : Nat} (ht : t<814)
-    (tr : RelCT isa (RootRS p S (LeakEq p t) fun σ s=>PositiveIL p S σ t s ∧ C.held σ t s) commit
-      (RootRS p S (LeakEq p t) (PositiveIC p S · t))) :
-    RelCT isa (PairedRS p S (LeakEq p t) fun σ s=>PositiveIL p S σ t s ∧ C.held σ t s)
+    (tr : RelCT isa (RootRS p S (LeakEq p t) fun σ s=>LazyIL p S σ t s ∧ C.held σ t s) commit
+      (RootRS p S (LeakEq p t) (LazyIC p S · t))) :
+    RelCT isa (PairedRS p S (LeakEq p t) fun σ s=>LazyIL p S σ t s ∧ C.held σ t s)
       (Impl.MlDsa.AArch64.Sign.Cached.iter commit P p checks) (PairedIX p S t) := by
   unfold Impl.MlDsa.AArch64.Sign.Cached.iter
   have hct : RelCT isa
-      (PairedRS p S (LeakEq p t) fun σ s=>PositiveIL p S σ t s ∧ C.held σ t s) commit
-      (PairedRS p S (LeakEq p t) (PositiveIC p S · t)) :=
+      (PairedRS p S (LeakEq p t) fun σ s=>LazyIL p S σ t s ∧ C.held σ t s) commit
+      (PairedRS p S (LeakEq p t) (LazyIC p S · t)) :=
     RelCT.mono (paired_trace_frame hcommit hP.s64 tr)
       (fun _ _ h=>h) (fun _ _ h=>PairedRS.of_root h.1 h.2.1 h.2.2.1 h.2.2.2)
   refine RelCT.seq hct (RelCT.seq (pairedBall_step_tr hP hp ht hball) ?_)
   refine RelCT.seq (R:=fun x y=>
-      (PairedRS p S (LeakEq p t) (fun σ s=>PositiveEP p S σ t s ∨ PositiveEF p S σ t s) x y ∧ True) ∨
-      (PairedRS p S (LeakEq p t) (PositiveEB p S · t) x y ∧ True))
+      (PairedRS p S (LeakEq p t) (fun σ s=>LazyEP p S σ t s ∨ LazyEF p S σ t s) x y ∧ True) ∨
+      (PairedRS p S (LeakEq p t) (LazyEB p S · t) x y ∧ True))
     (RelCT.ite ?_ ?_ ?_)
     (relOr (RelCT.mono (pairedEndPF_tr hp hP.s64) (fun _ _ h=>h.1) (fun _ _ h=>h))
       (RelCT.mono (pairedEndB_tr hp hP.s64) (fun _ _ h=>h.1) (fun _ _ h=>h)))
@@ -1093,10 +1093,10 @@ theorem iter_trace {commit : Prog isa} {P : Prims} {S : Nat} (hP : PrimsOk P S) 
     obtain ⟨⟨⟨σ,τ,ps,pt,pub,he,hx,hy⟩,rs⟩,rp⟩ := hr
     have h1 := x0_one hx.1.r01 hb
     exact ⟨⟨⟨σ,τ,ps,pt,pub,he,⟨⟨hx.1,h1⟩,hx.2⟩,⟨⟨hy.1,eq.symm.trans h1⟩,hy.2⟩⟩,rs⟩,rp⟩
-  · have hf : RelCT isa (PairedRS p S (LeakEq p t) fun σ s=>PositiveIB p S σ t s ∧ (s.gpr .x0).setWidth 32=0)
+  · have hf : RelCT isa (PairedRS p S (LeakEq p t) fun σ s=>LazyIB p S σ t s ∧ (s.gpr .x0).setWidth 32=0)
         (.block (([.movz .x .x24 0 0] : List Instr)++setQ (VG.Impl.MlDsa.AArch64.Call.sc oCNT) 1))
-        (PairedRS p S (LeakEq p t) (PositiveEB p S · t)) :=
-      RelCT.mono (paired_trace_frame (Nat.zero_le _) hP.s64 (positiveBallFailure_tr hp (lChk_ok hp)))
+        (PairedRS p S (LeakEq p t) (LazyEB p S · t)) :=
+      RelCT.mono (paired_trace_frame (Nat.zero_le _) hP.s64 (lazyBallFailure_tr hp (lChk_ok hp)))
         (fun _ _ h=>h) (fun _ _ h=>PairedRS.of_root h.1 h.2.1 h.2.2.1 h.2.2.2)
     refine RelCT.mono hf ?_ (fun _ _ h=>.inr ⟨h,trivial⟩)
     rintro x y ⟨⟨hr,eq⟩,hb⟩
@@ -1122,14 +1122,14 @@ theorem iter_tr {commit : Prog isa} {P : Prims} {S : Nat} (hP : PrimsOk P S) {p 
     (hp : Ok3 p) (hstk : 64 ≤ S) (hcommit : 16*commit.aarch64Depth≤S)
     (hball : 16*(ballAt P (cLen p) p.τ cP).aarch64Depth≤S) (ok : CommitCorrect commit p S C)
     {t : Nat} (ht : t<814)
-    (tr : RelCT isa (RootRS p S (LeakEq p t) fun σ s=>PositiveIL p S σ t s ∧ C.held σ t s) commit
-      (RootRS p S (LeakEq p t) (PositiveIC p S · t))) :
-    RelCT isa (PairedRS p S (LeakEq p t) fun σ s=>PositiveIL p S σ t s ∧ C.held σ t s)
+    (tr : RelCT isa (RootRS p S (LeakEq p t) fun σ s=>LazyIL p S σ t s ∧ C.held σ t s) commit
+      (RootRS p S (LeakEq p t) (LazyIC p S · t))) :
+    RelCT isa (PairedRS p S (LeakEq p t) fun σ s=>LazyIL p S σ t s ∧ C.held σ t s)
       (Impl.MlDsa.AArch64.Sign.Cached.iter commit P p (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p))
       (fun x y=>PairedIX p S t x y ∧ CacheHeld C S (t+1) x ∧ CacheHeld C S (t+1) y) := by
   have hchecks : PairedChecksCT p S (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p) := by
     intro t ht
-    apply positivePairedChecks_tr hp (ksChk_ok hp) hstk hP.s64 fun _ _ he=>leq_ct he ht
+    apply lazyPairedChecks_tr hp (ksChk_ok hp) hstk hP.s64 fun _ _ he=>leq_ct he ht
     intro σ τ he hs ht'
     exact leq_prefixAgree (paramsOk hp) he ht hs ht'
   intro x y tx ty x' y' hr ex ey
@@ -1139,19 +1139,19 @@ theorem iter_tr {commit : Prog isa} {P : Prims} {S : Nat} (hP : PrimsOk P S) {p 
   obtain ⟨_,v,ev,hv,rv,cv⟩ := iter_ok hP hp ok hy.1.1 hy.2 hy.1.2
   obtain ⟨_,rfl⟩ := Exec.det ex eu
   obtain ⟨_,rfl⟩ := Exec.det ey ev
-  exact ⟨eq,hi,cacheHeld_of (PositiveLP.key hu) cu,cacheHeld_of (PositiveLP.key hv) cv⟩
+  exact ⟨eq,hi,cacheHeld_of (LazyLP.key hu) cu,cacheHeld_of (LazyLP.key hv) cv⟩
 
 theorem loop_tr {commit : Prog isa} {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} {C : Carry p}
     (hp : Ok3 p) (hstk : 64 ≤ S) (hcommit : 16*commit.aarch64Depth≤S)
     (hball : 16*(ballAt P (cLen p) p.τ cP).aarch64Depth≤S) (ok : CommitCorrect commit p S C)
-    (tr : ∀t,RelCT isa (RootRS p S (LeakEq p t) fun σ s=>PositiveIL p S σ t s ∧ C.held σ t s) commit
-      (RootRS p S (LeakEq p t) (PositiveIC p S · t))) :
-    RelCT isa (PairedRS p S (LeakEq p 0) fun σ s=>PositiveIL p S σ 0 s ∧ C.held σ 0 s)
+    (tr : ∀t,RelCT isa (RootRS p S (LeakEq p t) fun σ s=>LazyIL p S σ t s ∧ C.held σ t s) commit
+      (RootRS p S (LeakEq p t) (LazyIC p S · t))) :
+    RelCT isa (PairedRS p S (LeakEq p 0) fun σ s=>LazyIL p S σ 0 s ∧ C.held σ 0 s)
       (.loop (Impl.MlDsa.AArch64.Sign.Cached.iter commit P p (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p))
-        (.nonzero .x .x9)) (PositiveOX p S) := by
+        (.nonzero .x .x9)) (LazyOX p S) := by
   refine RelCT.mono (RelCT.loop (M:=isa)
     (fun n x y=>∃t,n=814-t ∧ PairedRS p S (LeakEq p t)
-      (fun σ s=>PositiveIL p S σ t s ∧ C.held σ t s) x y)
+      (fun σ s=>LazyIL p S σ t s ∧ C.held σ t s) x y)
     (fun n=>?_) 814)
     (fun _ _ h=>⟨0,rfl,h⟩) (fun _ _ h=>h)
   intro x y tx ty x' y' ⟨t,hn,hr⟩ ex ey
@@ -1164,20 +1164,20 @@ theorem loop_tr {commit : Prog isa} {P : Prims} {S : Nat} (hP : PrimsOk P S) {p 
     ⟨⟨⟨σ,τ,ps,pt,pub,he,⟨⟨hx.1,cx σ hx.1.k⟩,hx.2⟩,⟨⟨hy.1,cy τ hy.1.k⟩,hy.2⟩⟩,rs⟩,rp⟩⟩
 
 theorem loopInit_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) :
-    RelCT isa (PairedRS p S (LeakEq p 0) (PositiveIK p S))
+    RelCT isa (PairedRS p S (LeakEq p 0) (LazyIK p S))
       (.block (setQ (VG.Impl.MlDsa.AArch64.Call.sc oKAP) 0++setQ (VG.Impl.MlDsa.AArch64.Call.sc oCNT) 814))
-      (PairedRS p S (LeakEq p 0) fun σ s=>PositiveIL p S σ 0 s) :=
-  liftPairedR (J:=fun σ s=>PositiveIL p S σ 0 s)
-    (fun _ _ _ h roots=>WP.pairedRoots (positiveLoopInit_ok (lChk_ok hp) h) roots (Nat.zero_le _) hP.s64)
+      (PairedRS p S (LeakEq p 0) fun σ s=>LazyIL p S σ 0 s) :=
+  liftPairedR (J:=fun σ s=>LazyIL p S σ 0 s)
+    (fun _ _ _ h roots=>WP.pairedRoots (lazyLoopInit_ok (lChk_ok hp) h) roots (Nat.zero_le _) hP.s64)
     (lrel_tr (fun _ _ h=>h.root.1.lrel (fun _ _ h=>h.d.im.st)) (by taint_decide))
 
 theorem signLoop_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : p=mlDsa65 ∨ p=mlDsa87) (hstk : 64 ≤ S)
     (hcommit : 16*(Impl.MlDsa.AArch64.Sign.Cached.commit P p).aarch64Depth≤S)
     (hball : 16*(ballAt P (cLen p) p.τ cP).aarch64Depth≤S) :
-    RelCT isa (PairedRS p S (LeakEq p 0) (PositiveIK p S))
+    RelCT isa (PairedRS p S (LeakEq p 0) (LazyIK p S))
       (Impl.MlDsa.AArch64.Sign.Cached.signLoop P p (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p))
-      (PositiveOX p S) := by
+      (LazyOX p S) := by
   have hp3 : Ok3 p := by rcases hp with h|h; exact Or.inr (Or.inl h); exact Or.inr (Or.inr h)
   unfold Impl.MlDsa.AArch64.Sign.Cached.signLoop
   refine RelCT.seq (loopInit_tr hP hp3) (RelCT.mono

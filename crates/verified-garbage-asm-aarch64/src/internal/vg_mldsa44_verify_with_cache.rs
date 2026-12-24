@@ -93,24 +93,24 @@ bl {vg_mldsa_mask_polys}
 .inst 0x0a000318,0xd28f0001,0x8b010341,0xd2800202
 bl {vg_mldsa_mask_polys}
 .inst 0xd28d0000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0xd28d8000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0xd28e0000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0xd28e8000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0xd2800000,0xd28c8001,0x8b010341,0xd2800202
 bl {vg_mldsa_mask_polys}
 .inst 0xd28c8000,0x8b000340,0xd28f0001,0x8b010341
 bl {vg_mldsa_sub}
 .inst 0xd28c8000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 cbnz x22, 210f
 .inst 0x91008320,0x91300341
 bl {vg_mldsa_unpack_t1}
 .inst 0x91300340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0xd28f8000,0x8b000340,0x91300341,0xd28c8002,0x8b020342
 bl {vg_mldsa_montgomery_dot5}
 b 211f
@@ -126,7 +126,7 @@ cbnz x22, 212f
 .inst 0x91058320,0xd2838001,0x8b010341
 bl {vg_mldsa_unpack_t1}
 .inst 0xd2838000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0xd28f8000,0x8b000340,0xd2838001,0x8b010341,0xd28c8002,0x8b020342
 bl {vg_mldsa_montgomery_dot5}
 b 213f
@@ -142,7 +142,7 @@ cbnz x22, 214f
 .inst 0x910a8320,0xd2858001,0x8b010341
 bl {vg_mldsa_unpack_t1}
 .inst 0xd2858000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0xd28f8000,0x8b000340,0xd2858001,0x8b010341,0xd28c8002,0x8b020342
 bl {vg_mldsa_montgomery_dot5}
 b 215f
@@ -158,7 +158,7 @@ cbnz x22, 216f
 .inst 0x910f8320,0xd2878001,0x8b010341
 bl {vg_mldsa_unpack_t1}
 .inst 0xd2878000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0xd28f8000,0x8b000340,0xd2878001,0x8b010341,0xd28c8002,0x8b020342
 bl {vg_mldsa_montgomery_dot5}
 b 217f
@@ -191,7 +191,7 @@ cbnz x2, 218b
         vg_mldsa_norm_lt = sym crate::mldsa44::vg_mldsa_norm_lt::vg_mldsa_norm_lt,
         vg_mldsa_seed_indices = sym crate::mldsa44::vg_mldsa_seed_indices::vg_mldsa_seed_indices,
         vg_mldsa_mask_polys = sym crate::mldsa44::vg_mldsa_mask_polys::vg_mldsa_mask_polys,
-        vg_mldsa_ntt_positive = sym crate::mldsa44::vg_mldsa_ntt_positive::vg_mldsa_ntt_positive,
+        vg_mldsa_ntt_lazy = sym crate::mldsa44::vg_mldsa_ntt_lazy::vg_mldsa_ntt_lazy,
         vg_mldsa_sub = sym crate::mldsa44::vg_mldsa_sub::vg_mldsa_sub,
         vg_mldsa_unpack_t1 = sym crate::mldsa44::vg_mldsa_unpack_t1::vg_mldsa_unpack_t1,
         vg_mldsa_montgomery_dot5 = sym crate::mldsa44::vg_mldsa_montgomery_dot5::vg_mldsa_montgomery_dot5,

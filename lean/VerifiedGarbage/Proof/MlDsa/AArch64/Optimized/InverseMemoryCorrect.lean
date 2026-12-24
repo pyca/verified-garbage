@@ -1556,17 +1556,9 @@ theorem inverseMem_field_signed {m : Mem} {p : Addr} {w : Poly}
     (fun e he => HighPack.repeatedWord_lane _ he)
   simpa only [inverseMem,InverseTraversal.traversal_montgomery] using hp
 
-theorem inverseMem_field {m : Mem} {p : Addr} {w : Poly} (h : PolyIs m p w) :
-    PolyIs (inverseMem m p) p (montgomeryNttInv w) := by
-  apply inverseMem_field_signed
-  constructor
-  · intro k hk
-    rw [VG.Proof.MlDsa.AArch64.Optimized.canonicalWord_int _ (h.1 k hk)]
-    have hb := h.1 k hk
-    change (coeffAt m p k).toNat<8380417 at hb
-    omega_using [hb]
-  · intro k hk
-    rw [VG.Proof.MlDsa.AArch64.Optimized.canonicalWord_field _ (h.1 k hk),← polyAt_get _ _ hk,h.2]
+theorem inverseMem_field {m : Mem} {p : Addr} {w : Poly} (h : SmallPolyIs m p w) :
+    PolyIs (inverseMem m p) p (montgomeryNttInv w) :=
+  inverseMem_field_signed ⟨h.1,fun k hk => by rw [← signedPolyAt_get m p hk,h.2]⟩
 
 end VG.Proof.MlDsa.AArch64.Optimized.Inverse
 

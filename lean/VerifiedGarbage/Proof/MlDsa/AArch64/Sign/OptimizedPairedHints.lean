@@ -668,8 +668,8 @@ theorem hPass_stored_field {m : Mem} {work challenge secret out aux : Addr} {u e
       BitVec.ofNat 32 (pairedHintPoly m challenge secret out aux g i.1.val)[4*u+32*i.2.val+e]!.toNat := by
   dsimp only
   have hk : 4*u+32*i.2.val+e<n := by change 4*u+32*i.2.val+e<256; omega
-  have hr := rawFinal_field hu hc hs i.1 (Inverse.positiveReduced_is hp.1)
-    (Inverse.positiveReduced_is (hp.2 i.1.val i.1.isLt)) i.2 he
+  have hr := rawFinal_field hu hc hs i.1 (Inverse.lazyReduced_is hp.1)
+    (Inverse.lazyReduced_is (hp.2 i.1.val i.1.isLt)) i.2 he
   rw [←checkAddr_coeff _ out u i he,
     finalPass_read_written work out aux c _ (by decide : 8≤8) hu i ho hd]
   simp only [checkOutput,laneVector_word _ he]
@@ -1018,8 +1018,8 @@ theorem hLane_norm {m : Mem} {work challenge secret : Addr} {u e B : Nat}
     (hp : pairedProductsReduced m challenge secret) :
     passMask work c (firstPassMem m work challenge secret 8) u i e=0 ↔
       normZq (pairedProduct m challenge secret i.1.val)[4*u+32*i.2.val+e]!<B := by
-  have hr := rawFinal_field hu hc hs i.1 (Inverse.positiveReduced_is hp.1)
-    (Inverse.positiveReduced_is (hp.2 i.1.val i.1.isLt)) i.2 he
+  have hr := rawFinal_field hu hc hs i.1 (Inverse.lazyReduced_is hp.1)
+    (Inverse.lazyReduced_is (hp.2 i.1.val i.1.isLt)) i.2 he
   simp only [passMask,checkMask,hlower,hwidth]
   rw [hMask_zero ⟨hr.1,hr.2.1⟩ hB hB',hr.2.2]
   rfl
@@ -1409,11 +1409,11 @@ def hintSat : State := hintSatWith pairedSatMem
 
 theorem pairedHint_sat : (pairedHintContract (abi.withConsts pairedConsts)).pre hintSat := by
   apply hintSatWith_pre pairedSatMem pairedSat_held
-  · refine ⟨pairedSat_positive (by decide : 4096≤32768),?_⟩
+  · refine ⟨pairedSat_lazy (by decide : 4096≤32768),?_⟩
     intro j hj
-    change PositiveReduced pairedSatMem (8192+BitVec.ofNat 64 (1024*j))
+    change LazyReduced pairedSatMem (8192+BitVec.ofNat 64 (1024*j))
     rw [show (8192:BitVec 64)=BitVec.ofNat 64 8192 by rfl,←BitVec.ofNat_add]
-    exact pairedSat_positive (by omega_arith)
+    exact pairedSat_lazy (by omega_arith)
   · intro j hj i hi
     have hl : coeffAt pairedSatMem (pairPolyPtr 12288 j) i=0 := by
       change coeffAt pairedSatMem (12288+BitVec.ofNat 64 (1024*j)) i=0
@@ -1943,7 +1943,7 @@ open VG.Impl.MlDsa.AArch64.Call (Ptr callAt)
 open VG.Proof.MlDsa.AArch64.Optimized
 
 theorem pairedHintPoly_field {m : Mem} {c secret low high : Addr} {gamma j : Nat} {f ch sk : Poly}
-    (hg : gamma∈gamma2s) (hc : PosPolyIs m c ch) (hs : PosPolyIs m (pairPolyPtr secret j) sk)
+    (hg : gamma∈gamma2s) (hc : LazyPolyIs m c ch) (hs : LazyPolyIs m (pairPolyPtr secret j) sk)
     (hl : SignedPolyIs m (pairPolyPtr low j) (f.map fun r=>ofInt (lowBits gamma r)) (-(gamma:Int)) gamma)
     (hh : NatPolyIs m (pairPolyPtr high j) (f.map fun r=>(highBits gamma r).toNat)) :
     pairedHintPoly m c secret low high gamma j=
@@ -1960,8 +1960,8 @@ theorem pairedHintAt_field_layout {S : Nat} {rbs wbs : List (Reg × Nat)} {s : S
     (hc : inB (rbs++wbs) c 1024=true) (hs : inB (rbs++wbs) secret 2048=true)
     (hl : inB (rbs++wbs) low 2048=true) (hh : inB (rbs++wbs) high 2048=true)
     (hw : inB (rbs++wbs) work 2176=true) (h : Paired.PairedHintReady c secret low high work g s)
-    (hch : PosPolyIs s.mem (pa s c) ch)
-    (hsk : ∀j<2,PosPolyIs s.mem (pairPolyPtr (pa s secret) j) (sk j))
+    (hch : LazyPolyIs s.mem (pa s c) ch)
+    (hsk : ∀j<2,LazyPolyIs s.mem (pairPolyPtr (pa s secret) j) (sk j))
     (hlo : ∀j<2,SignedPolyIs s.mem (pairPolyPtr (pa s low) j)
       ((f j).map fun r=>ofInt (lowBits g r)) (-(g:Int)) g)
     (hhi : ∀j<2,NatPolyIs s.mem (pairPolyPtr (pa s high) j) ((f j).map fun r=>(highBits g r).toNat)) :
@@ -2040,8 +2040,8 @@ theorem pairedHintRowChk_ok {p : Params} (hp : Ok3 p) : ∀i<p.k,i+1<p.k → pai
   rcases hp with rfl|rfl|rfl <;> decide
 
 theorem pairedHint_inputs {p : Params} {S : Nat} {σ s : State} {t i : Nat}
-    (hi : i+1<p.k) (h : PositiveIH p S σ t i s) :
-    (∀j<2,PosPolyIs s.mem (pairPolyPtr (pa s (t0P p i)) j) (T0v p σ (i+j))) ∧
+    (hi : i+1<p.k) (h : LazyIH p S σ t i s) :
+    (∀j<2,LazyPolyIs s.mem (pairPolyPtr (pa s (t0P p i)) j) (T0v p σ (i+j))) ∧
     (∀j<2,SignedPolyIs s.mem (pairPolyPtr (pa s (hP i)) j)
       ((W'v p σ (p.ℓ*t) (i+j)).map fun r=>ofInt (lowBits p.γ₂ r)) (-(p.γ₂:Int)) p.γ₂) ∧
     (∀j<2,NatPolyIs s.mem (pairPolyPtr (pa s (wP p i)) j)
@@ -2058,7 +2058,7 @@ theorem pairedHint_inputs {p : Params} {S : Nat} {σ s : State} {t i : Nat}
     simpa only [Nat.add_assoc,WHighv] using h.1.high (i+j) (by omega_using [hi, hj])
 
 theorem pairedHint_ready {p : Params} {S : Nat} {σ s : State} {t i : Nat}
-    (hp : Ok3 p) (hi : i+1<p.k) (roots : PairedRoots S s) (h : PositiveIH p S σ t i s) :
+    (hp : Ok3 p) (hi : i+1<p.k) (roots : PairedRoots S s) (h : LazyIH p S σ t i s) :
     Paired.PairedHintReady cP (t0P p i) (hP i) (wP p i) t1P p.γ₂ s := by
   have checks := pairedHintRowChk_ok hp i (by omega_using [hi]) hi
   simp only [pairedHintRowChk,Bool.and_eq_true,decide_eq_true_eq] at checks
@@ -2070,7 +2070,7 @@ theorem pairedHint_ready {p : Params} {S : Nat} {σ s : State} {t i : Nat}
   exact Response.responseDecomposed_parts hg' _ (Response.hintLow_exact hg' (hlo j hj)) (Response.hintHigh_exact (hhi j hj))
 
 theorem pairedHintRow_ok {p : Params} {S : Nat} {σ s : State} {t i : Nat}
-    (hp : Ok3 p) (hi : i+1<p.k) (roots : PairedRoots S s) (h : PositiveIH p S σ t i s) :
+    (hp : Ok3 p) (hi : i+1<p.k) (roots : PairedRoots S s) (h : LazyIH p S σ t i s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.hintPairRow p i) s fun a =>
       PPostB S s a (pairedHintWrites i) ∧ a.gpr .x24=s.gpr .x24 ∧
       HintIs a.mem (pa s (hP i)) 2 ((List.range 2).map fun j=>Hv p σ (p.ℓ*t) (i+j)) ∧
@@ -2130,9 +2130,9 @@ theorem onesSum_pair (f : Nat → Vector Bool n) (i : Nat) :
   omega_using []
 
 theorem optimizedHint_pair_ok {p : Params} {S : Nat} {σ s : State} {t i : Nat}
-    (hp : Ok3 p) (hi : i+1<p.k) (roots : PairedRoots S s) (h : PositiveIH p S σ t i s) :
+    (hp : Ok3 p) (hi : i+1<p.k) (roots : PairedRoots S s) (h : LazyIH p S σ t i s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.hintPair p i) s fun u =>
-      PositiveIH p S σ t (i+2) u ∧ PairedRoots S u := by
+      LazyIH p S σ t (i+2) u ∧ PairedRoots S u := by
   have hc := pairedHintChk_ok hp i (by omega_using [hi]) hi
   simp only [pairedHintChk,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨kr,zr⟩,hr⟩,lr⟩,fr⟩,orr⟩,wr⟩,kf⟩,zf⟩,hf⟩,lf⟩,ff⟩,ir⟩,iw⟩,hg,hgpos,hk⟩ := hc
@@ -2181,13 +2181,13 @@ theorem optimizedHint_pair_ok {p : Params} {S : Nat} {σ s : State} {t i : Nat}
     · rintro ⟨a,b⟩; exact ⟨⟨a,(pairedZ_prefix.mpr b).1⟩,(pairedZ_prefix.mpr b).2⟩
 
 theorem optimizedHint_paired_vector_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
-    (hp : Ok3 p) (roots : PairedRoots S s) (h : PositiveIH p S σ t 0 s) :
+    (hp : Ok3 p) (roots : PairedRoots S s) (h : LazyIH p S σ t 0 s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.hintPairedVector p) s fun u =>
-      PositiveIH p S σ t p.k u ∧ PairedRoots S u := by
+      LazyIH p S σ t p.k u ∧ PairedRoots S u := by
   unfold Impl.MlDsa.AArch64.Sign.Optimized.hintPairedVector
   have he : 2*(p.k/2)=p.k := by rcases hp with rfl|rfl|rfl <;> decide
   simpa only [Nat.zero_add,he] using seqR_ok
-    (I:=fun j s=>PositiveIH p S σ t (2*j) s ∧ PairedRoots S s) (p.k/2) 0
+    (I:=fun j s=>LazyIH p S σ t (2*j) s ∧ PairedRoots S s) (p.k/2) 0
     (fun j _ hj s hs=>by simpa only [Nat.mul_add,Nat.mul_one] using
       optimizedHint_pair_ok hp (by omega_using [hj] : 2*j+1<p.k) hs.2 hs.1) s ⟨by simpa using h,roots⟩
 

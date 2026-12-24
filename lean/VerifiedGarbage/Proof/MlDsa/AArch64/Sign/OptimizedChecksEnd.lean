@@ -42,17 +42,17 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 open VG.Impl.MlDsa.AArch64.Call (Ptr sc)
 
-theorem PositiveIK.step {p : Params} {S : Nat} {σ s u : State} (h : PositiveIK p S σ s)
+theorem LazyIK.step {p : Params} {S : Nat} {σ s u : State} (h : LazyIK p S σ s)
     {ws : List (Ptr × Nat)} (hP : PPostB S s u ws) (hy : u.syms=s.syms)
-    (hc : ikChk p ws=true) (hw : ∀w∈ws,inB (sgW p) w.1 w.2=true) : PositiveIK p S σ u := by
+    (hc : ikChk p ws=true) (hw : ∀w∈ws,inB (sgW p) w.1 w.2=true) : LazyIK p S σ u := by
   simp only [ikChk,Bool.and_eq_true] at hc
   exact ⟨h.d.step hP hy hc.1 hw,(h.d.im.st.lay.keepBytes hP hc.2).trans h.rpp⟩
 
 /-- The original counter stores establish the optimized loop invariant:
 nonce zero, 814 attempts remaining, and no earlier rejected attempts. -/
-theorem positiveLoopInit_ok {S : Nat} {p : Params} (hc : lChk p=true) {σ s : State}
-    (h : PositiveIK p S σ s) :
-    WP isa (.block (setQ (sc oKAP) 0 ++ setQ (sc oCNT) 814)) s (PositiveIL p S σ 0) := by
+theorem lazyLoopInit_ok {S : Nat} {p : Params} (hc : lChk p=true) {σ s : State}
+    (h : LazyIK p S σ s) :
+    WP isa (.block (setQ (sc oKAP) 0 ++ setQ (sc oCNT) 814)) s (LazyIL p S σ 0) := by
   simp only [lChk,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨w1,_⟩,k1⟩,kk⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,wk⟩,ik⟩ := hc
   rw [WP.block_append_iff]
@@ -872,8 +872,8 @@ open VG.Impl.MlDsa.AArch64.Sign
 open VG.Impl.MlDsa.AArch64.Call (sc)
 open VG.Spec.Sha3 (bytesAt)
 
-structure PositiveEP (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop where
-  k : PositiveIK p D σ s
+structure LazyEP (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop where
+  k : LazyIK p D σ s
   ct : bytesAt s.mem (pa s (sc oCT)) (cLen p) = CTv p σ (p.ℓ * t)
   z : SignedFam s (yBase p) p.ℓ (Zv p σ (p.ℓ * t)) (-(q:Int)+1) ((q:Int)-1)
   h : HFam s 5 p.k (Hv p σ (p.ℓ * t))
@@ -885,8 +885,8 @@ structure PositiveEP (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) :
   rej : RejT p σ t
 
 /-- Iteration `t` was rejected: `κ = ℓ(t + 1)`, `CNT = 814 - t`. -/
-structure PositiveEF (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop where
-  k : PositiveIK p D σ s
+structure LazyEF (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop where
+  k : LazyIK p D σ s
   kap : s.mem.readW (pa s (sc oKAP)) 64 = BitVec.ofNat 64 (p.ℓ * (t + 1))
   cnt : s.mem.readW (pa s (sc oCNT)) 64 = BitVec.ofNat 64 (814 - t)
   some : (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ * t))).isSome
@@ -895,15 +895,15 @@ structure PositiveEF (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) :
   t_lt : t < 814
   rej : RejT p σ t
 
-structure PositiveKO (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop where
-  b : PositiveKB p D σ t s
+structure LazyKO (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop where
+  b : LazyKB p D σ t s
   z : SignedFam s (yBase p) p.ℓ (Zv p σ (p.ℓ * t)) (-(q:Int)+1) ((q:Int)-1)
   h : HFam s 5 p.k (Hv p σ (p.ℓ * t))
   x24 : s.gpr .x24 = bit (PassV p σ (p.ℓ * t))
 
-theorem positiveKBranch_ok {D : Nat} {p : Params} (hp : Ok3 p) (hc : ksChk p = true) {σ : State} {t : Nat} {s : State}
-    (h : PositiveKO p D σ t s) :
-    WP isa (ifOkElse (.block (setQ (sc oCNT) 1)) (.block (kapAdd p))) s fun s' => PositiveEP p D σ t s' ∨ PositiveEF p D σ t s' := by
+theorem lazyKBranch_ok {D : Nat} {p : Params} (hp : Ok3 p) (hc : ksChk p = true) {σ : State} {t : Nat} {s : State}
+    (h : LazyKO p D σ t s) :
+    WP isa (ifOkElse (.block (setQ (sc oCNT) 1)) (.block (kapAdd p))) s fun s' => LazyEP p D σ t s' ∨ LazyEF p D σ t s' := by
   refine ksChk_spec hc fun _ _ _ _ _ c9 c10 _ c14 c15 _ _ c18 c19 c20 c21 _ hl _ _ _ c23 => ?_
   have B7 := h.b
   have L7 := B7.l.st.lay
@@ -927,11 +927,11 @@ theorem positiveKBranch_ok {D : Nat} {p : Params} (hp : Ok3 p) (hc : ksChk p = t
 
 /-- A failed complete norm phase discards the attempt without computing the
 remaining polynomials. Only the counter and temporary register x9 change. -/
-theorem positiveReject_ok {D : Nat} {p : Params} (hp : Ok3 p) (hc : ksChk p = true)
-    {σ s : State} {t : Nat} (h : PositiveIL p D σ t s)
+theorem lazyReject_ok {D : Nat} {p : Params} (hp : Ok3 p) (hc : ksChk p = true)
+    {σ s : State} {t : Nat} (h : LazyIL p D σ t s)
     (sampled : (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ*t))).isSome)
     (fail : ¬ PassV p σ (p.ℓ*t)) (flag : s.gpr .x24 = 0) :
-    WP isa (.block (kapAdd p)) s (PositiveEF p D σ t) := by
+    WP isa (.block (kapAdd p)) s (LazyEF p D σ t) := by
   refine ksChk_spec hc fun _ _ _ _ _ _ c10 _ _ _ _ _ _ c19 c20 _ _ hl _ _ _ c23 => ?_
   have L := h.st.lay
   refine WP.mono_syms (kapAdd_ok p hl s (L.inW c10) (L.inR c23)) fun u ⟨hm,k⟩ hy => ?_

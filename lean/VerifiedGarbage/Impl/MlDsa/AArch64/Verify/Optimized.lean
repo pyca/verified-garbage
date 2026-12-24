@@ -15,7 +15,7 @@ open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Call
 open VG.Impl.MlDsa.AArch64.Optimized
 
 def forward (a : Ptr) : Prog isa :=
-  callAt "vg_mldsa_ntt_positive" Ntt.staticNtt [(.x0,.ptr a)]
+  callAt "vg_mldsa_ntt_lazy" Ntt.staticNtt [(.x0,.ptr a)]
 
 def inverse (a : Ptr) : Prog isa :=
   callAt "vg_mldsa_montgomery_inv_ntt" Inverse.staticCode [(.x0,.ptr a)]

@@ -51,7 +51,7 @@ theorem packed_indices {len i : Nat} (hl : len=1 ∨ len=2) (hi : i<8) :
 
 theorem packedResult_int (a b : BitVec 128) {len : Nat} (hl : len=1 ∨ len=2)
     (second : Bool) (z : Nat → Int) {e : Nat} (he : e<4) {bound : Int}
-    (hb : 0≤bound) (hs : bound+16760834<2147483648)
+    (hs : bound≤134217728)
     (hv : ∀ i<8,-bound≤(pairWord a b i).toInt ∧ (pairWord a b i).toInt≤bound) :
     (vword (packedResult len second a b z) e).toInt =
       let i := (if second then 4 else 0)+e
@@ -62,9 +62,8 @@ theorem packedResult_int (a b : BitVec 128) {len : Nat} (hl : len=1 ∨ len=2)
   have hi : (if second then 4 else 0)+e<8 := by cases second <;> simp only [Bool.false_eq_true,ite_false,ite_true,Nat.zero_add] <;> omega
   have hd := packed_indices hl hi
   have hx := hv _ hd.1
-  have hy := fastMul_bounds (z := z (packedLane len ((if second then 4 else 0)+e)))
-    (BitVec.le_toInt (pairWord a b (packedLow len ((if second then 4 else 0)+e)+len)))
-    (BitVec.toInt_lt (x := pairWord a b (packedLow len ((if second then 4 else 0)+e)+len)))
+  have hy := fastMul_layer (z := z (packedLane len ((if second then 4 else 0)+e)))
+    (Int.le_trans (Int.neg_le_neg hs) (hv _ hd.2.1).1) (Int.le_trans (hv _ hd.2.1).2 hs)
   dsimp only
   by_cases hc : ((if second then 4 else 0)+e)%(2*len)<len
   · rw [ite_eq_left hc,ite_eq_left hc,addWord_int _ _ (by rw [fastMulWord_int]; omega) (by rw [fastMulWord_int]; omega),fastMulWord_int]
@@ -72,18 +71,17 @@ theorem packedResult_int (a b : BitVec 128) {len : Nat} (hl : len=1 ∨ len=2)
 
 theorem packedResult_bound (a b : BitVec 128) {len : Nat} (hl : len=1 ∨ len=2)
     (second : Bool) (z : Nat → Int) {e : Nat} (he : e<4) {bound : Int}
-    (hb : 0≤bound) (hs : bound+16760834<2147483648)
+    (hs : bound≤134217728)
     (hv : ∀ i<8,-bound≤(pairWord a b i).toInt ∧ (pairWord a b i).toInt≤bound) :
-    -(bound+16760834)≤(vword (packedResult len second a b z) e).toInt ∧
-      (vword (packedResult len second a b z) e).toInt≤bound+16760834 := by
-  rw [packedResult_int a b hl second z he hb hs hv]
+    -(bound+8904193)≤(vword (packedResult len second a b z) e).toInt ∧
+      (vword (packedResult len second a b z) e).toInt≤bound+8904193 := by
+  rw [packedResult_int a b hl second z he hs hv]
   have hi : (if second then 4 else 0)+e<8 := by
     cases second <;> simp only [Bool.false_eq_true,ite_false,ite_true,Nat.zero_add] <;> omega_using [he]
   have hd := packed_indices hl hi
   have hx := hv _ hd.1
-  have hy := fastMul_bounds (z := z (packedLane len ((if second then 4 else 0)+e)))
-    (BitVec.le_toInt (pairWord a b (packedLow len ((if second then 4 else 0)+e)+len)))
-    (BitVec.toInt_lt (x := pairWord a b (packedLow len ((if second then 4 else 0)+e)+len)))
+  have hy := fastMul_layer (z := z (packedLane len ((if second then 4 else 0)+e)))
+    (Int.le_trans (Int.neg_le_neg hs) (hv _ hd.2.1).1) (Int.le_trans (hv _ hd.2.1).2 hs)
   dsimp only
   by_cases hc : ((if second then 4 else 0)+e)%(2*len)<len
   · rw [ite_eq_left hc]; omega_using [hx, hy]
@@ -150,7 +148,7 @@ open VG VG.AArch64 VG.Spec.MlDsa VG.Proof.MlDsa.Arith
 
 theorem packedResult_field (a b : BitVec 128) (w : Poly) {len start : Nat}
     (hl : len=1 ∨ len=2) (hstart : start+8≤256) (second : Bool) (root : Nat → Nat)
-    {e : Nat} (he : e<4) {bound : Int} (hb : 0≤bound) (hs : bound+16760834<2147483648)
+    {e : Nat} (he : e<4) {bound : Int} (hs : bound≤134217728)
     (hv : ∀ i<8,-bound≤(pairWord a b i).toInt ∧ (pairWord a b i).toInt≤bound)
     (hf : ∀ i<8,ofInt (pairWord a b i).toInt=w[start+i]!) :
     ofInt (vword (packedResult len second a b (fun e => (zetaNat (root e) : Int))) e).toInt=
@@ -158,7 +156,7 @@ theorem packedResult_field (a b : BitVec 128) (w : Poly) {len start : Nat}
   have hi : (if second then 4 else 0)+e<8 := by
     cases second <;> simp only [Bool.false_eq_true,ite_false,ite_true,Nat.zero_add] <;> omega_using [he]
   have hd := packed_indices hl hi
-  rw [packedResult_int a b hl second _ he hb hs hv,Nat.add_assoc,
+  rw [packedResult_int a b hl second _ he hs hv,Nat.add_assoc,
     Traversal.packedSchedule_get w hl hstart hi]
   dsimp only
   by_cases hc : ((if second then 4 else 0)+e)%(2*len)<len
@@ -178,14 +176,27 @@ section
 namespace VG.Proof.MlDsa.AArch64.Optimized
 open VG VG.AArch64 VG.Spec.MlDsa VG.Proof.MlDsa.Arith
 
-theorem pairWord_bound (v : Vector (BitVec 128) 8) {g : Nat} (hg : g<4) {bound : Int}
-    (hv : BankBound v bound) {i : Nat} (hi : i<8) :
-    -bound≤(pairWord v[2*g] v[2*g+1] i).toInt ∧
-      (pairWord v[2*g] v[2*g+1] i).toInt≤bound := by
+/-- The layers each register has been through after a layer between the lanes of `2 * g` and
+`2 * g + 1`. -/
+def packedLayers (g : Nat) (c : Nat → Nat) (i : Nat) : Nat :=
+  if i=2*g ∨ i=2*g+1 then max (c (2*g)) (c (2*g+1))+1 else c i
+
+theorem pairWord_bound (v : Vector (BitVec 128) 8) {g : Nat} (hg : g<4) {c : Nat → Nat}
+    (hv : BankBound v c) {i : Nat} (hi : i<8) :
+    -layerBound (max (c (2*g)) (c (2*g+1)))≤(pairWord v[2*g] v[2*g+1] i).toInt ∧
+      (pairWord v[2*g] v[2*g+1] i).toInt≤layerBound (max (c (2*g)) (c (2*g+1))) := by
+  have hl := Nat.le_max_left (c (2*g)) (c (2*g+1))
+  have hr := Nat.le_max_right (c (2*g)) (c (2*g+1))
   unfold pairWord
   split
-  · exact hv ⟨2*g,by omega_using [hg]⟩ i ‹_›
-  · exact hv ⟨2*g+1,by omega_using [hg]⟩ (i-4) (by omega_using [hi])
+  · have h := hv ⟨2*g,by omega_using [hg]⟩ i ‹_›
+    unfold layerBound at h ⊢
+    dsimp only at h
+    omega_using [h, hl]
+  · have h := hv ⟨2*g+1,by omega_using [hg]⟩ (i-4) (by omega_using [hi])
+    unfold layerBound at h ⊢
+    dsimp only at h
+    omega_using [h, hr]
 
 theorem pairWord_field (v : Vector (BitVec 128) 8) (w : Poly) {g u : Nat} (hg : g<4)
     (hf : InnerBankField u v w) {i : Nat} (hi : i<8) :
@@ -197,43 +208,50 @@ theorem pairWord_field (v : Vector (BitVec 128) 8) (w : Poly) {g u : Nat} (hg : 
   · have h := hf ⟨2*g+1,by omega_using [hg]⟩ (i-4) (by omega_using [hi])
     simpa only [Traversal.innerLoc,show 32*u+4*(2*g+1)+(i-4)=32*u+8*g+i by omega_arith] using h
 
+theorem packedLayers_le {g : Nat} {c : Nat → Nat} (h : max (c (2*g)) (c (2*g+1))≤7) :
+    layerBound (max (c (2*g)) (c (2*g+1)))≤134217728 := by
+  unfold layerBound
+  omega_using [h]
+
 theorem packedValues_bound (v : Vector (BitVec 128) 8) {g len : Nat} (hg : g<4)
-    (hl : len=1 ∨ len=2) (z : Nat → Int) {bound : Int} (hb : 0≤bound)
-    (hs : bound+16760834<2147483648) (hv : BankBound v bound) :
-    BankBound (packedValues v ⟨2*g,by omega_using [hg]⟩ ⟨2*g+1,by omega_using [hg]⟩ len z) (bound+16760834) := by
+    (hl : len=1 ∨ len=2) (z : Nat → Int) {c : Nat → Nat} (hc : max (c (2*g)) (c (2*g+1))≤7) (hv : BankBound v c) :
+    BankBound (packedValues v ⟨2*g,by omega_using [hg]⟩ ⟨2*g+1,by omega_using [hg]⟩ len z) (packedLayers g c) := by
+  have hs := packedLayers_le hc
+  have hb : layerBound (max (c (2*g)) (c (2*g+1))+1)=layerBound (max (c (2*g)) (c (2*g+1)))+8904193 := by
+    unfold layerBound; omega_using []
   intro i e he
-  simp only [packedValues,Vector.getElem_set]
+  simp only [packedValues,Vector.getElem_set,packedLayers]
   by_cases hj : 2*g+1=i.val
-  · rw [ite_eq_left hj]
-    exact packedResult_bound _ _ hl true z he hb hs (fun i hi => pairWord_bound v hg hv hi)
+  · rw [ite_eq_left hj,ite_eq_left (Or.inr hj.symm),hb]
+    exact packedResult_bound _ _ hl true z he hs (fun i hi => pairWord_bound v hg hv hi)
   · rw [ite_eq_right hj]
     by_cases hi : 2*g=i.val
-    · rw [ite_eq_left hi]
-      exact packedResult_bound _ _ hl false z he hb hs (fun i hi => pairWord_bound v hg hv hi)
-    · rw [ite_eq_right hi]
-      have h := hv i e he
-      omega_using [h]
+    · rw [ite_eq_left hi,ite_eq_left (Or.inl hi.symm),hb]
+      exact packedResult_bound _ _ hl false z he hs (fun i hi => pairWord_bound v hg hv hi)
+    · rw [ite_eq_right hi,ite_eq_right (fun h => h.elim (fun h => hi h.symm) (fun h => hj h.symm))]
+      exact hv i e he
 
 theorem packedValues_field (v : Vector (BitVec 128) 8) (w : Poly) {g len u : Nat}
-    (hg : g<4) (hl : len=1 ∨ len=2) (hu : u<8) (root : Nat → Nat) {bound : Int}
-    (hb : 0≤bound) (hs : bound+16760834<2147483648) (hv : BankBound v bound)
+    (hg : g<4) (hl : len=1 ∨ len=2) (hu : u<8) (root : Nat → Nat) {c : Nat → Nat}
+    (hc : max (c (2*g)) (c (2*g+1))≤7) (hv : BankBound v c)
     (hf : InnerBankField u v w) :
     InnerBankField u (packedValues v ⟨2*g,by omega_using [hg]⟩ ⟨2*g+1,by omega_using [hg]⟩ len
       (fun e => (zetaNat (root e) : Int)))
       (Traversal.run (Traversal.packedSchedule (32*u+8*g) len root) w) := by
+  have hs := packedLayers_le hc
   intro i e he
   simp only [packedValues,Vector.getElem_set]
   by_cases hj : 2*g+1=i.val
   · rw [ite_eq_left hj]
     have h := packedResult_field v[2*g] v[2*g+1] w hl (show 32*u+8*g+8≤256 by omega_using [hg, hu])
-      true root he hb hs (fun i hi => pairWord_bound v hg hv hi)
+      true root he hs (fun i hi => pairWord_bound v hg hv hi)
       (fun i hi => pairWord_field v w hg hf hi)
     simpa only [ite_true,Traversal.innerLoc,← hj,show 32*u+4*(2*g+1)+e=32*u+8*g+4+e by omega_using []] using h
   · rw [ite_eq_right hj]
     by_cases hi : 2*g=i.val
     · rw [ite_eq_left hi]
       have h := packedResult_field v[2*g] v[2*g+1] w hl (show 32*u+8*g+8≤256 by omega_using [hg, hu])
-        false root he hb hs (fun i hi => pairWord_bound v hg hv hi)
+        false root he hs (fun i hi => pairWord_bound v hg hv hi)
         (fun i hi => pairWord_field v w hg hf hi)
       simpa only [Bool.false_eq_true,ite_false,Nat.add_zero,Traversal.innerLoc,← hi,
         show 4*(2*g)=8*g by omega_using []] using h

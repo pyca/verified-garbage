@@ -136,26 +136,26 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 
 abbrev PairedIX (p : Params) (S t : Nat) (x y : State) : Prop :=
-  PositiveIX p S t x y ∧ PairedRoots S x ∧ PairedRoots S y ∧
+  LazyIX p S t x y ∧ PairedRoots S x ∧ PairedRoots S y ∧
     x.syms "VG_MLDSA_INV_PAIR"=y.syms "VG_MLDSA_INV_PAIR"
 
 theorem pairedEndPF_tr {p : Params} {S : Nat} (hp : Ok3 p) (hS : S<2^64) {t : Nat} :
-    RelCT isa (PairedRS p S (LeakEq p t) fun σ s=>PositiveEP p S σ t s ∨ PositiveEF p S σ t s)
+    RelCT isa (PairedRS p S (LeakEq p t) fun σ s=>LazyEP p S σ t s ∨ LazyEF p S σ t s)
       (.block cntDec) (PairedIX p S t) :=
   paired_trace_frame (Nat.zero_le _) hS
-    (RelCT.mono (positiveEndPF_tr hp (paramsOk hp) (lChk_ok hp))
+    (RelCT.mono (lazyEndPF_tr hp (paramsOk hp) (lChk_ok hp))
       (fun _ _ h=>⟨h,trivial⟩) (fun _ _ h=>h))
 
 theorem pairedEndB_tr {p : Params} {S : Nat} (hp : Ok3 p) (hS : S<2^64) {t : Nat} :
-    RelCT isa (PairedRS p S (LeakEq p t) (PositiveEB p S · t))
+    RelCT isa (PairedRS p S (LeakEq p t) (LazyEB p S · t))
       (.block cntDec) (PairedIX p S t) :=
   paired_trace_frame (Nat.zero_le _) hS
-    (RelCT.mono (positiveEndB_tr hp (paramsOk hp) (lChk_ok hp))
+    (RelCT.mono (lazyEndB_tr hp (paramsOk hp) (lChk_ok hp))
       (fun _ _ h=>⟨h,trivial⟩) (fun _ _ h=>h))
 
 theorem PairedIX.next {p : Params} {S t : Nat} {x y : State}
     (h : PairedIX p S t x y) (hz : x.gpr .x9≠0) :
-    PairedRS p S (LeakEq p (t+1)) (PositiveIL p S · (t+1)) x y :=
+    PairedRS p S (LeakEq p (t+1)) (LazyIL p S · (t+1)) x y :=
   PairedRS.of_root (h.1.2.1 hz) h.2.1 h.2.2.1 h.2.2.2
 
 end VG.Proof.MlDsa.AArch64.Sign
@@ -170,17 +170,17 @@ namespace VG.Proof.MlDsa.AArch64.Sign
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 
-theorem positiveBall_step_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params}
+theorem lazyBall_step_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params}
     (h3 : Ok3 p) {t : Nat} (ht : t<814) :
-    RelCT isa (RootRS p D (LeakEq p t) (PositiveIC p D · t))
-      (ballAt P (cLen p) p.τ cP) fun x y=>RootRS p D (LeakEq p t) (PositiveIB p D · t) x y ∧
+    RelCT isa (RootRS p D (LeakEq p t) (LazyIC p D · t))
+      (ballAt P (cLen p) p.τ cP) fun x y=>RootRS p D (LeakEq p t) (LazyIB p D · t) x y ∧
         (x.gpr .x0).setWidth 32=(y.gpr .x0).setWidth 32 := by
   have hc2 := bChk_ok h3
   have hc2' := hc2
   simp only [bChk,Bool.and_eq_true,decide_eq_true_eq] at hc2'
   obtain ⟨⟨⟨c1,_⟩,_⟩,hbp⟩ := hc2'
-  refine RelCT.mono (liftRootQ (G := fun _ _=>True) (J := fun σ s=>PositiveIB p D σ t s) (F := fun _ _=>True)
-    (fun _ _ _ h=>WP.mono (positiveBall_ok hP h3 hc2 h) fun _ h=>⟨h,trivial⟩)
+  refine RelCT.mono (liftRootQ (G := fun _ _=>True) (J := fun σ s=>LazyIB p D σ t s) (F := fun _ _=>True)
+    (fun _ _ _ h=>WP.mono (lazyBall_ok hP h3 hc2 h) fun _ h=>⟨h,trivial⟩)
     (RelCT.mono (ballCall_tr hP hbp c1) (fun x y ⟨h,_⟩=>⟨h.1.lrel (fun _ _ h=>h.c.masks.l.st),by
       obtain ⟨σ,τ,_,_,_,he,hx,hy⟩ := h.1
       rw [hx.ct,hy.ct]; exact leq_ct he ht⟩) (fun _ _ h=>h))
@@ -191,20 +191,20 @@ theorem positiveBall_step_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Param
 theorem pairedBall_step_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : Ok3 p) {t : Nat} (ht : t<814)
     (hd : 16*(ballAt P (cLen p) p.τ cP).aarch64Depth≤S) :
-    RelCT isa (PairedRS p S (LeakEq p t) (PositiveIC p S · t))
-      (ballAt P (cLen p) p.τ cP) fun x y=>PairedRS p S (LeakEq p t) (PositiveIB p S · t) x y ∧
+    RelCT isa (PairedRS p S (LeakEq p t) (LazyIC p S · t))
+      (ballAt P (cLen p) p.τ cP) fun x y=>PairedRS p S (LeakEq p t) (LazyIB p S · t) x y ∧
         (x.gpr .x0).setWidth 32=(y.gpr .x0).setWidth 32 :=
-  RelCT.mono (paired_trace_frame hd hP.s64 (positiveBall_step_tr hP hp ht)) (fun _ _ h=>h)
+  RelCT.mono (paired_trace_frame hd hP.s64 (lazyBall_step_tr hP hp ht)) (fun _ _ h=>h)
     (fun _ _ h=>⟨PairedRS.of_root h.1.1 h.2.1 h.2.2.1 h.2.2.2,h.1.2⟩)
 
 theorem pairedCommit_tr {keccak : Proof.Sha3.AArch64.Permutation}
     {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p)
     (hd : 16*(Impl.MlDsa.AArch64.Sign.Optimized.commitWith keccak.callee P p).aarch64Depth≤S)
     {t : Nat} {E : State → State → Prop} :
-    RelCT isa (PairedRS p S E (PositiveIL p S · t))
+    RelCT isa (PairedRS p S E (LazyIL p S · t))
       (Impl.MlDsa.AArch64.Sign.Optimized.commitWith keccak.callee P p)
-      (PairedRS p S E (PositiveIC p S · t)) :=
-  RelCT.mono (paired_trace_frame hd hP.s64 (positiveCommit_tr hP hp)) (fun _ _ h=>h)
+      (PairedRS p S E (LazyIC p S · t)) :=
+  RelCT.mono (paired_trace_frame hd hP.s64 (lazyCommit_tr hP hp)) (fun _ _ h=>h)
     (fun _ _ h=>PairedRS.of_root h.1 h.2.1 h.2.2.1 h.2.2.2)
 
 end VG.Proof.MlDsa.AArch64.Sign
@@ -219,12 +219,12 @@ namespace VG.Proof.MlDsa.AArch64.Sign
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 
-theorem positiveOnesOk_tr {p : Params} {S : Nat} (hc : ksChk p=true)
+theorem lazyOnesOk_tr {p : Params} {S : Nat} (hc : ksChk p=true)
     {t : Nat} {E : State → State → Prop} :
-    RelCT isa (RootRS p S E (PositiveIH p S · t p.k)) (.block (onesOk p))
-      (RootRS p S E (PositiveKO p S · t)) :=
+    RelCT isa (RootRS p S E (LazyIH p S · t p.k)) (.block (onesOk p))
+      (RootRS p S E (LazyKO p S · t)) :=
   liftRootT (fun _ _ h=>⟨h.1.b.l.st,h.1.b.l.k.d.roots⟩)
-    (fun _ _ _ h=>positiveOnesOk_ok hc h)
+    (fun _ _ _ h=>lazyOnesOk_ok hc h)
     (lrel_tr (fun _ _ h=>h.1) (onesOk_taint p))
 
 end VG.Proof.MlDsa.AArch64.Sign
@@ -241,27 +241,27 @@ open VG.Impl.MlDsa.AArch64.Sign
 open VG.Impl.MlDsa.AArch64.Call (callAt)
 open VG.Proof.MlDsa.AArch64.Optimized
 
-theorem positivePairedChallenge_tr {p : Params} {S : Nat} (hp : Ok3 p)
+theorem lazyPairedChallenge_tr {p : Params} {S : Nat} (hp : Ok3 p)
     {t : Nat} {E : State → State → Prop} (hC : ∀σ τ,E σ τ → CTv p σ (p.ℓ*t)=CTv p τ (p.ℓ*t)) :
-    RelCT isa (PairedRS p S E fun σ s=>PositiveIB p S σ t s ∧ (s.gpr .x0).setWidth 32=1)
-      (windowsAt p cP) (PairedRS p S E (PositiveChallenge p S · t)) :=
-  liftPairedR (fun _ _ _ h roots=>positivePairedChallenge_ok hp roots h.1 h.2)
-    (RelCT.mono (positiveChallenge_tr hp hC) (fun _ _ h=>h.root) (fun _ _ _=>trivial))
+    RelCT isa (PairedRS p S E fun σ s=>LazyIB p S σ t s ∧ (s.gpr .x0).setWidth 32=1)
+      (windowsAt p cP) (PairedRS p S E (LazyChallenge p S · t)) :=
+  liftPairedR (fun _ _ _ h roots=>lazyPairedChallenge_ok hp roots h.1 h.2)
+    (RelCT.mono (lazyChallenge_tr hp hC) (fun _ _ h=>h.root) (fun _ _ _=>trivial))
 
 theorem pairedHintChallenge_tr {p : Params} {S : Nat} (hp : Ok3 p) (hstk : 64 ≤ S)
     {t : Nat} {E : State → State → Prop} :
-    RelCT isa (PairedRS p S E (PositiveIR p S · t p.k))
-      (callAt "vg_mldsa_ntt_positive" Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt (positiveNttArgs cP))
-      (PairedRS p S E (PositiveIH p S · t 0)) :=
+    RelCT isa (PairedRS p S E (LazyIR p S · t p.k))
+      (callAt "vg_mldsa_ntt_lazy" Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt (lazyNttArgs cP))
+      (PairedRS p S E (LazyIH p S · t 0)) :=
   liftPairedR (fun _ _ _ h roots=>pairedHintChallenge_ok hp hstk roots h)
     (RelCT.mono (hintChallenge_tr hp) (fun _ _ h=>h.root) (fun _ _ _=>trivial))
 
-theorem positivePairedChecksInit_tr {p : Params} {S : Nat} (hp : Ok3 p) (hc : ksChk p=true)
+theorem lazyPairedChecksInit_tr {p : Params} {S : Nat} (hp : Ok3 p) (hc : ksChk p=true)
     {t : Nat} {E : State → State → Prop} :
-    RelCT isa (PairedRS p S E (PositiveChallenge p S · t)) (.block kInit)
-      (PairedRS p S E (PositiveIZ p S · t 0)) :=
-  liftPairedR (fun _ _ _ h roots=>positivePairedChecksInit_ok hp hc roots h)
-    (RelCT.mono (positiveChecksInit_tr hp hc) (fun _ _ h=>h.root) (fun _ _ _=>trivial))
+    RelCT isa (PairedRS p S E (LazyChallenge p S · t)) (.block kInit)
+      (PairedRS p S E (LazyIZ p S · t 0)) :=
+  liftPairedR (fun _ _ _ h roots=>lazyPairedChecksInit_ok hp hc roots h)
+    (RelCT.mono (lazyChecksInit_tr hp hc) (fun _ _ h=>h.root) (fun _ _ _=>trivial))
 
 end VG.Proof.MlDsa.AArch64.Sign
 
@@ -279,9 +279,9 @@ open VG.Proof.MlDsa.AArch64.Optimized
 
 theorem optimizedHint_pair_trace {p : Params} {S : Nat} (hp : Ok3 p) {t r : Nat} (hr : r+1<p.k)
     {E : State → State → Prop} :
-    RelCT isa (PairedRS p S E (PositiveIH p S · t r))
+    RelCT isa (PairedRS p S E (LazyIH p S · t r))
       (Impl.MlDsa.AArch64.Sign.Optimized.hintPair p r) fun _ _=>True := by
-  let I := fun tab s => (∃σ,PositiveIH p S σ t r s) ∧ PairedRoots S s ∧ s.syms "VG_MLDSA_INV_PAIR"=tab
+  let I := fun tab s => (∃σ,LazyIH p S σ t r s) ∧ PairedRoots S s ∧ s.syms "VG_MLDSA_INV_PAIR"=tab
   have ht (tab : Addr) : RelCT isa (fun x y => LRel S (sgR p) (sgW p) x y ∧ I tab x ∧ I tab y)
       (Impl.MlDsa.AArch64.Sign.Optimized.hintPair p r) fun _ _=>True := by
     unfold Impl.MlDsa.AArch64.Sign.Optimized.hintPair
@@ -303,18 +303,18 @@ theorem optimizedHint_pair_trace {p : Params} {S : Nat} (hp : Ok3 p) {t r : Nat}
 
 theorem optimizedHint_pair_tr {p : Params} {S : Nat} (hp : Ok3 p) {t r : Nat} (hr : r+1<p.k)
     {E : State → State → Prop} :
-    RelCT isa (PairedRS p S E (PositiveIH p S · t r))
-      (Impl.MlDsa.AArch64.Sign.Optimized.hintPair p r) (PairedRS p S E (PositiveIH p S · t (r+2))) :=
+    RelCT isa (PairedRS p S E (LazyIH p S · t r))
+      (Impl.MlDsa.AArch64.Sign.Optimized.hintPair p r) (PairedRS p S E (LazyIH p S · t (r+2))) :=
   liftPairedR (fun _ _ _ h roots=>optimizedHint_pair_ok hp hr roots h) (optimizedHint_pair_trace hp hr)
 
 theorem optimizedHint_paired_vector_tr {p : Params} {S : Nat} (hp : Ok3 p) {t : Nat}
     {E : State → State → Prop} :
-    RelCT isa (PairedRS p S E (PositiveIH p S · t 0))
-      (Impl.MlDsa.AArch64.Sign.Optimized.hintPairedVector p) (PairedRS p S E (PositiveIH p S · t p.k)) := by
+    RelCT isa (PairedRS p S E (LazyIH p S · t 0))
+      (Impl.MlDsa.AArch64.Sign.Optimized.hintPairedVector p) (PairedRS p S E (LazyIH p S · t p.k)) := by
   unfold Impl.MlDsa.AArch64.Sign.Optimized.hintPairedVector
   have he : 2*(p.k/2)=p.k := by rcases hp with rfl|rfl|rfl <;> decide
   simpa only [Nat.mul_zero,Nat.zero_add,he] using
-    seqR_tr (Q:=fun j=>PairedRS p S E (PositiveIH p S · t (2*j))) (p.k/2) 0
+    seqR_tr (Q:=fun j=>PairedRS p S E (LazyIH p S · t (2*j))) (p.k/2) 0
       (fun j _ hj=>by simpa only [Nat.mul_add,Nat.mul_one] using
         optimizedHint_pair_tr (E:=E) hp (by omega_using [hj] : 2*j+1<p.k))
 
@@ -331,23 +331,23 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 open VG.Impl.MlDsa.AArch64.Call (sc)
 
-theorem positivePairedOnesOk_tr {p : Params} {S : Nat} (hc : ksChk p=true)
+theorem lazyPairedOnesOk_tr {p : Params} {S : Nat} (hc : ksChk p=true)
     (hS : S<2^64) {t : Nat} {E : State → State → Prop} :
-    RelCT isa (PairedRS p S E (PositiveIH p S · t p.k)) (.block (onesOk p))
-      (PairedRS p S E (PositiveKO p S · t)) :=
-  liftPairedR (fun _ _ _ h roots=>WP.pairedRoots (positiveOnesOk_ok hc h) roots (Nat.zero_le _) hS)
-    (RelCT.mono (positiveOnesOk_tr hc) (fun _ _ h=>h.root) (fun _ _ _=>trivial))
+    RelCT isa (PairedRS p S E (LazyIH p S · t p.k)) (.block (onesOk p))
+      (PairedRS p S E (LazyKO p S · t)) :=
+  liftPairedR (fun _ _ _ h roots=>WP.pairedRoots (lazyOnesOk_ok hc h) roots (Nat.zero_le _) hS)
+    (RelCT.mono (lazyOnesOk_tr hc) (fun _ _ h=>h.root) (fun _ _ _=>trivial))
 
-theorem positivePairedKBranch_tr {p : Params} {S : Nat} (hp : Ok3 p) (hc : ksChk p=true)
+theorem lazyPairedKBranch_tr {p : Params} {S : Nat} (hp : Ok3 p) (hc : ksChk p=true)
     (hS : S<2^64) {t : Nat} {E : State → State → Prop}
     (hE : ∀σ τ,E σ τ → (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ*t))).isSome →
       (sampleInBall p.τ maxBounds.ball (CTv p τ (p.ℓ*t))).isSome →
       (PassV p σ (p.ℓ*t) ↔ PassV p τ (p.ℓ*t))) :
-    RelCT isa (PairedRS p S E (PositiveKO p S · t))
+    RelCT isa (PairedRS p S E (LazyKO p S · t))
       (ifOkElse (.block (setQ (sc oCNT) 1)) (.block (kapAdd p)))
-      (PairedRS p S E fun σ s=>PositiveEP p S σ t s ∨ PositiveEF p S σ t s) :=
-  liftPairedR (fun _ _ _ h roots=>WP.pairedRoots (positiveKBranch_ok hp hc h) roots (Nat.zero_le _) hS)
-    (RelCT.mono (positiveKBranch_tr hp hc hE) (fun _ _ h=>h.root) (fun _ _ _=>trivial))
+      (PairedRS p S E fun σ s=>LazyEP p S σ t s ∨ LazyEF p S σ t s) :=
+  liftPairedR (fun _ _ _ h roots=>WP.pairedRoots (lazyKBranch_ok hp hc h) roots (Nat.zero_le _) hS)
+    (RelCT.mono (lazyKBranch_tr hp hc hE) (fun _ _ h=>h.root) (fun _ _ _=>trivial))
 
 theorem earlyNil {R Q:State→State→Prop} (h:∀x y,R x y→Q x y) : RelCT isa R (.block []) Q := by
   intro _ _ _ _ _ _ hr e₁ e₂
@@ -400,30 +400,30 @@ theorem seqOk_tr {p : Params} {S : Nat} {E : State → State → Prop}
 
 theorem earlyZ_tr {p:Params} {S:Nat} (hp:Ok3 p) (hstk : 64 ≤ S) (hS:S<2^64) {t r:Nat} (hr:r<p.ℓ) {E:State→State→Prop}
     (hC:∀σ τ,E σ τ → CTv p σ (p.ℓ*t)=CTv p τ (p.ℓ*t)) :
-    RelCT isa (PairedRS p S E (PositiveIZ p S · t r)) (Impl.MlDsa.AArch64.Sign.Optimized.zR p r)
-      (PairedRS p S E (PositiveIZ p S · t (r+1))) :=
+    RelCT isa (PairedRS p S E (LazyIZ p S · t r)) (Impl.MlDsa.AArch64.Sign.Optimized.zR p r)
+      (PairedRS p S E (LazyIZ p S · t (r+1))) :=
   liftPairedR (fun _ _ _ h roots=>earlyZ_step hp hstk hS hr ⟨h,roots⟩)
     (RelCT.mono (optimizedZ_tr hp hr hC) (fun _ _ h=>h.root) (fun _ _ _=>trivial))
 
 theorem earlyR0_tr {p:Params} {S:Nat} (hp:Ok3 p) (hstk : 64 ≤ S) (hS:S<2^64) {t r:Nat} (hr:r<p.k) {E:State→State→Prop}
     (hC:∀σ τ,E σ τ → CTv p σ (p.ℓ*t)=CTv p τ (p.ℓ*t)) :
-    RelCT isa (PairedRS p S E (PositiveIR p S · t r)) (Impl.MlDsa.AArch64.Sign.Optimized.r0R p r)
-      (PairedRS p S E (PositiveIR p S · t (r+1))) :=
+    RelCT isa (PairedRS p S E (LazyIR p S · t r)) (Impl.MlDsa.AArch64.Sign.Optimized.r0R p r)
+      (PairedRS p S E (LazyIR p S · t (r+1))) :=
   liftPairedR (fun _ _ _ h roots=>earlyR0_step hp hstk hS hr ⟨h,roots⟩)
     (RelCT.mono (optimizedR0_tr hp hr hC) (fun _ _ h=>h.root) (fun _ _ _=>trivial))
 
-theorem positivePairedChecks_tr {p : Params} {S : Nat} (hp : Ok3 p) (hc : ksChk p=true)
+theorem lazyPairedChecks_tr {p : Params} {S : Nat} (hp : Ok3 p) (hc : ksChk p=true)
     (hstk : 64 ≤ S) (hS : S<2^64) {t : Nat} {E : State → State → Prop}
     (hC : ∀σ τ,E σ τ → CTv p σ (p.ℓ*t)=CTv p τ (p.ℓ*t))
     (hE : ∀σ τ,E σ τ → (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ*t))).isSome →
       (sampleInBall p.τ maxBounds.ball (CTv p τ (p.ℓ*t))).isSome → PrefixChecksAgree p t σ τ) :
-    RelCT isa (PairedRS p S E fun σ s=>PositiveIB p S σ t s ∧ (s.gpr .x0).setWidth 32=1)
+    RelCT isa (PairedRS p S E fun σ s=>LazyIB p S σ t s ∧ (s.gpr .x0).setWidth 32=1)
       (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)
-      (PairedRS p S E fun σ s=>PositiveEP p S σ t s ∨ PositiveEF p S σ t s) := by
-  refine liftPairedR (fun _ _ _ h roots=>positivePairedChecks_ok hp hc hstk hS roots h.1 h.2) ?_
+      (PairedRS p S E fun σ s=>LazyEP p S σ t s ∨ LazyEF p S σ t s) := by
+  refine liftPairedR (fun _ _ _ h roots=>lazyPairedChecks_ok hp hc hstk hS roots h.1 h.2) ?_
   unfold Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks
-  refine RelCT.seq (RelCT.seq (positivePairedChallenge_tr hp hC)
-    (RelCT.seq (positivePairedChecksInit_tr hp hc) (seqOk_tr (I:=fun r σ s=>PositiveIZ p S σ t r s) p.ℓ 0
+  refine RelCT.seq (RelCT.seq (lazyPairedChallenge_tr hp hC)
+    (RelCT.seq (lazyPairedChecksInit_tr hp hc) (seqOk_tr (I:=fun r σ s=>LazyIZ p S σ t r s) p.ℓ 0
       (fun r _ hr x y h=>by
         obtain ⟨σ,τ,_,_,_,he,hx,hy⟩:=h.1.1
         rw [hx.1.2.1,hy.1.2.1]
@@ -432,10 +432,10 @@ theorem positivePairedChecks_tr {p : Params} {S : Nat} (hp : Ok3 p) (hc : ksChk 
   refine earlyIf_tr (fun x y h=>?_) ?_ ?_
   · obtain ⟨σ,τ,_,_,_,he,⟨⟨i,_,hi,hx,hdx⟩,_⟩,⟨⟨j,_,hj,hy,hdy⟩,_⟩⟩:=h.1.1
     rw [Nat.zero_add] at hi hdx hj hdy
-    rw [PositiveIZ.done hi hx hdx,PositiveIZ.done hj hy hdy]
+    rw [LazyIZ.done hi hx hdx,LazyIZ.done hj hy hdy]
     exact congrArg (BitVec.setWidth 32) (bit_congr ((hE σ τ he hx.1.b.sampled hy.1.b.sampled).1 p.ℓ (Nat.le_refl _)))
   · refine RelCT.mono (RelCT.seq
-      (seqOk_tr (I:=fun i σ s=>PositiveIR p S σ t i s) p.k 0
+      (seqOk_tr (I:=fun i σ s=>LazyIR p S σ t i s) p.k 0
         (fun i _ hi x y h=>by
           obtain ⟨σ,τ,_,_,_,he,hx,hy⟩:=h.1.1
           rw [hx.1.2.1,hy.1.2.1]
@@ -445,14 +445,14 @@ theorem positivePairedChecks_tr {p : Params} {S : Nat} (hp : Ok3 p) (hc : ksChk 
         rw [Nat.zero_add] at hi hd
         have he:i=p.ℓ:=hd.resolve_right hn
         subst he
-        exact positiveIR_of_IZ h) (fun _ _ h=>h)
+        exact lazyIR_of_IZ h) (fun _ _ h=>h)
     refine earlyIf_tr (fun x y h=>?_) ?_ ?_
     · obtain ⟨σ,τ,_,_,_,he,⟨⟨i,_,hi,hx,hdx⟩,_⟩,⟨⟨j,_,hj,hy,hdy⟩,_⟩⟩:=h.1.1
       rw [Nat.zero_add] at hi hdx hj hdy
-      rw [PositiveIR.done hi hx hdx,PositiveIR.done hj hy hdy]
+      rw [LazyIR.done hi hx hdx,LazyIR.done hj hy hdy]
       exact congrArg (BitVec.setWidth 32) (bit_congr ((hE σ τ he hx.1.b.sampled hy.1.b.sampled).2.1 p.k (Nat.le_refl _)))
     · refine RelCT.mono (RelCT.seq (pairedHintChallenge_tr hp hstk) (RelCT.seq (optimizedHint_paired_vector_tr hp)
-        (RelCT.seq (positivePairedOnesOk_tr hc hS) (positivePairedKBranch_tr hp hc hS
+        (RelCT.seq (lazyPairedOnesOk_tr hc hS) (lazyPairedKBranch_tr hp hc hS
           (fun σ τ he hs ht=>(hE σ τ he hs ht).2.2)))))
         (fun _ _ h=>h.mono fun σ s ⟨⟨i,_,hi,h,hd⟩,hn⟩=>by
           rw [Nat.zero_add] at hi hd
@@ -477,21 +477,21 @@ variable {keccak : Proof.Sha3.AArch64.Permutation}
 
 def PairedChecksCT (p : Params) (S : Nat) (checks : Prog isa) : Prop :=
   ∀t,t<814 → RelCT isa
-    (PairedRS p S (LeakEq p t) fun σ s=>PositiveIB p S σ t s ∧ (s.gpr .x0).setWidth 32=1)
-    checks (PairedRS p S (LeakEq p t) fun σ s=>PositiveEP p S σ t s ∨ PositiveEF p S σ t s)
+    (PairedRS p S (LeakEq p t) fun σ s=>LazyIB p S σ t s ∧ (s.gpr .x0).setWidth 32=1)
+    checks (PairedRS p S (LeakEq p t) fun σ s=>LazyEP p S σ t s ∨ LazyEF p S σ t s)
 
 theorem pairedIter_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : Ok3 p) {checks : Prog isa} (hchecks : PairedChecksCT p S checks)
     (hcommit : 16*(Impl.MlDsa.AArch64.Sign.Optimized.commitWith keccak.callee P p).aarch64Depth≤S)
     (hball : 16*(ballAt P (cLen p) p.τ cP).aarch64Depth≤S)
     {t : Nat} (ht : t<814) :
-    RelCT isa (PairedRS p S (LeakEq p t) (PositiveIL p S · t))
+    RelCT isa (PairedRS p S (LeakEq p t) (LazyIL p S · t))
       (Impl.MlDsa.AArch64.Sign.Optimized.iterWith keccak.callee P p checks) (PairedIX p S t) := by
   unfold Impl.MlDsa.AArch64.Sign.Optimized.iterWith
   refine RelCT.seq (pairedCommit_tr hP hp hcommit) (RelCT.seq (pairedBall_step_tr hP hp ht hball) ?_)
   refine RelCT.seq (R:=fun x y=>
-      (PairedRS p S (LeakEq p t) (fun σ s=>PositiveEP p S σ t s ∨ PositiveEF p S σ t s) x y ∧ True) ∨
-      (PairedRS p S (LeakEq p t) (PositiveEB p S · t) x y ∧ True))
+      (PairedRS p S (LeakEq p t) (fun σ s=>LazyEP p S σ t s ∨ LazyEF p S σ t s) x y ∧ True) ∨
+      (PairedRS p S (LeakEq p t) (LazyEB p S · t) x y ∧ True))
     (RelCT.ite ?_ ?_ ?_)
     (relOr (RelCT.mono (pairedEndPF_tr hp hP.s64) (fun _ _ h=>h.1) (fun _ _ h=>h))
       (RelCT.mono (pairedEndB_tr hp hP.s64) (fun _ _ h=>h.1) (fun _ _ h=>h)))
@@ -501,10 +501,10 @@ theorem pairedIter_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     obtain ⟨⟨⟨σ,τ,ps,pt,pub,he,hx,hy⟩,rs⟩,rp⟩ := hr
     have h1 := x0_one hx.1.r01 hb
     exact ⟨⟨⟨σ,τ,ps,pt,pub,he,⟨⟨hx.1,h1⟩,hx.2⟩,⟨⟨hy.1,eq.symm.trans h1⟩,hy.2⟩⟩,rs⟩,rp⟩
-  · have hf : RelCT isa (PairedRS p S (LeakEq p t) fun σ s=>PositiveIB p S σ t s ∧ (s.gpr .x0).setWidth 32=0)
+  · have hf : RelCT isa (PairedRS p S (LeakEq p t) fun σ s=>LazyIB p S σ t s ∧ (s.gpr .x0).setWidth 32=0)
         (.block (([.movz .x .x24 0 0] : List Instr)++setQ (VG.Impl.MlDsa.AArch64.Call.sc oCNT) 1))
-        (PairedRS p S (LeakEq p t) (PositiveEB p S · t)) :=
-      RelCT.mono (paired_trace_frame (Nat.zero_le _) hP.s64 (positiveBallFailure_tr hp (lChk_ok hp)))
+        (PairedRS p S (LeakEq p t) (LazyEB p S · t)) :=
+      RelCT.mono (paired_trace_frame (Nat.zero_le _) hP.s64 (lazyBallFailure_tr hp (lChk_ok hp)))
         (fun _ _ h=>h) (fun _ _ h=>PairedRS.of_root h.1 h.2.1 h.2.2.1 h.2.2.2)
     refine RelCT.mono hf ?_ (fun _ _ h=>.inr ⟨h,trivial⟩)
     rintro x y ⟨⟨hr,eq⟩,hb⟩
@@ -516,14 +516,14 @@ theorem pairedSignLoop_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : Ok3 p) {checks : Prog isa} (hchecks : PairedChecksCT p S checks)
     (hcommit : 16*(Impl.MlDsa.AArch64.Sign.Optimized.commitWith keccak.callee P p).aarch64Depth≤S)
     (hball : 16*(ballAt P (cLen p) p.τ cP).aarch64Depth≤S) :
-    RelCT isa (PairedRS p S (LeakEq p 0) (PositiveIK p S))
-      (Impl.MlDsa.AArch64.Sign.Optimized.signLoopWith keccak.callee P p checks) (PositiveOX p S) := by
+    RelCT isa (PairedRS p S (LeakEq p 0) (LazyIK p S))
+      (Impl.MlDsa.AArch64.Sign.Optimized.signLoopWith keccak.callee P p checks) (LazyOX p S) := by
   unfold Impl.MlDsa.AArch64.Sign.Optimized.signLoopWith
-  refine RelCT.seq (liftPairedR (J:=fun σ s=>PositiveIL p S σ 0 s)
-    (fun _ _ _ h roots=>WP.pairedRoots (positiveLoopInit_ok (lChk_ok hp) h) roots (Nat.zero_le _) hP.s64)
+  refine RelCT.seq (liftPairedR (J:=fun σ s=>LazyIL p S σ 0 s)
+    (fun _ _ _ h roots=>WP.pairedRoots (lazyLoopInit_ok (lChk_ok hp) h) roots (Nat.zero_le _) hP.s64)
     (lrel_tr (fun _ _ h=>h.root.1.lrel (fun _ _ h=>h.d.im.st)) (by taint_decide))) ?_
   refine RelCT.mono (RelCT.loop (M:=isa)
-    (fun n x y=>∃t,n=814-t ∧ PairedRS p S (LeakEq p t) (PositiveIL p S · t) x y)
+    (fun n x y=>∃t,n=814-t ∧ PairedRS p S (LeakEq p t) (LazyIL p S · t) x y)
     (fun n=>?_) 814) (fun _ _ h=>⟨0,rfl,h⟩) (fun _ _ h=>h)
   intro x y tx ty x' y' ⟨t,hn,hr⟩ ex ey
   have ht : t<814 := by obtain ⟨_,_,_,_,_,_,hx,_⟩ := hr.1.1; exact hx.1.t_lt

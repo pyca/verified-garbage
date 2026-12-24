@@ -325,7 +325,7 @@ vg_mldsa65_sign_with_cache:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #44032, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	add x0, x25, #1952
 	movz x1, #416, lsl #0
 	movz x2, #4095, lsl #0
@@ -335,7 +335,7 @@ vg_mldsa65_sign_with_cache:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #45056, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	add x0, x25, #2368
 	movz x1, #416, lsl #0
 	movz x2, #4095, lsl #0
@@ -345,7 +345,7 @@ vg_mldsa65_sign_with_cache:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #46080, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	add x0, x25, #2784
 	movz x1, #416, lsl #0
 	movz x2, #4095, lsl #0
@@ -355,7 +355,7 @@ vg_mldsa65_sign_with_cache:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #47104, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	add x0, x25, #3200
 	movz x1, #416, lsl #0
 	movz x2, #4095, lsl #0
@@ -365,7 +365,7 @@ vg_mldsa65_sign_with_cache:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #48128, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	add x0, x25, #3616
 	movz x1, #416, lsl #0
 	movz x2, #4095, lsl #0
@@ -375,7 +375,7 @@ vg_mldsa65_sign_with_cache:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #49152, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	b 211f
 210:
 	movz x0, #44032, lsl #0
@@ -520,7 +520,7 @@ vg_mldsa65_sign_with_cache:
 	add x0, x26, x0
 	movz x1, #16384, lsl #0
 	add x1, x26, x1
-	bl {vg_mldsa_ntt_positive_from}
+	bl {vg_mldsa_ntt_lazy_from}
 	ldr x9, [x26, #904]
 	add x9, x9, #1
 	strb w9, [x26, #1024]
@@ -537,7 +537,7 @@ vg_mldsa65_sign_with_cache:
 	add x0, x26, x0
 	movz x1, #17408, lsl #0
 	add x1, x26, x1
-	bl {vg_mldsa_ntt_positive_from}
+	bl {vg_mldsa_ntt_lazy_from}
 	ldr x9, [x26, #904]
 	add x9, x9, #2
 	strb w9, [x26, #1024]
@@ -554,7 +554,7 @@ vg_mldsa65_sign_with_cache:
 	add x0, x26, x0
 	movz x1, #18432, lsl #0
 	add x1, x26, x1
-	bl {vg_mldsa_ntt_positive_from}
+	bl {vg_mldsa_ntt_lazy_from}
 	ldr x9, [x26, #904]
 	add x9, x9, #3
 	strb w9, [x26, #1024]
@@ -571,7 +571,7 @@ vg_mldsa65_sign_with_cache:
 	add x0, x26, x0
 	movz x1, #19456, lsl #0
 	add x1, x26, x1
-	bl {vg_mldsa_ntt_positive_from}
+	bl {vg_mldsa_ntt_lazy_from}
 	ldr x9, [x26, #904]
 	add x9, x9, #4
 	strb w9, [x26, #1024]
@@ -588,7 +588,7 @@ vg_mldsa65_sign_with_cache:
 	add x0, x26, x0
 	movz x1, #20480, lsl #0
 	add x1, x26, x1
-	bl {vg_mldsa_ntt_positive_from}
+	bl {vg_mldsa_ntt_lazy_from}
 	movz x0, #26624, lsl #0
 	add x0, x26, x0
 	movz x1, #50176, lsl #0
@@ -949,7 +949,7 @@ vg_mldsa65_sign_with_cache:
 243:
 	movz x0, #5120, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #5120, lsl #0
 	add x0, x26, x0
 	movz x1, #44032, lsl #0

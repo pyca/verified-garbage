@@ -305,14 +305,14 @@ theorem optimizedDotChk_ok {p : Params} (hp : PFacts p) : ∀i<p.k,optimizedDotC
 
 theorem optimizedDotReady {p : Params} (hp : PFacts p) {S : Nat} {σ s : State} {i : Nat}
     (hc : optimizedDotChk p i=true) (hpre : kgPre p S σ) (hs : KC p σ s) (roots : Sign.StaticRoots S s)
-    (ha : ∀j<p.ℓ,PositiveReduced s.mem (pa s (aP (p.ℓ*i))+BitVec.ofNat 64 (1024*j)))
-    (hb : ∀j<p.ℓ,PositiveReduced s.mem (pa s (sP p 0)+BitVec.ofNat 64 (1024*j))) :
+    (ha : ∀j<p.ℓ,Reduced s.mem (pa s (aP (p.ℓ*i))+BitVec.ofNat 64 (1024*j)))
+    (hb : ∀j<p.ℓ,LazyReduced s.mem (pa s (sP p 0)+BitVec.ofNat 64 (1024*j))) :
     DotCallReady p.ℓ (tP p) (aP (p.ℓ*i)) (sP p 0) (sc oSS) s := by
   simp only [optimizedDotChk,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨ro,ra⟩,rb⟩,rz⟩,wo⟩,wz⟩,oa⟩,ob⟩,oz⟩,az⟩,bz⟩,_⟩ := hc
   have L := hs.lay hp hpre
   refine ⟨L.nwp ro,L.nwp ra,L.nwp rb,L.nwp rz,roots.inverse.held,roots.inverse.fit,?_,
-    L.disj oa,L.disj ob,L.disj oz,L.disj az,L.disj bz,ha,hb,?_,?_,roots.inverse.aligned⟩
+    L.disj oa,L.disj ob,L.disj oz,L.disj az,L.disj bz,rowReduced_of_canonical ha,hb,?_,?_,roots.inverse.aligned⟩
   · intro r hr
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
     rcases hr with rfl | rfl
@@ -326,13 +326,13 @@ theorem optimizedDotReady {p : Params} (hp : PFacts p) {S : Nat} {σ s : State} 
 write slots. The returned frame can be applied directly to Fam/PosFam. -/
 theorem optimizedDot_ok {p : Params} {S : Nat} {σ s : State} {i : Nat}
     (hp : PFacts p) (hc : optimizedDotChk p i=true) (hpre : kgPre p S σ) (hs : KC p σ s) (roots : Sign.StaticRoots S s)
-    (ha : ∀j<p.ℓ,PositiveReduced s.mem (pa s (aP (p.ℓ*i))+BitVec.ofNat 64 (1024*j)))
-    (hb : ∀j<p.ℓ,PositiveReduced s.mem (pa s (sP p 0)+BitVec.ofNat 64 (1024*j))) :
+    (ha : ∀j<p.ℓ,Reduced s.mem (pa s (aP (p.ℓ*i))+BitVec.ofNat 64 (1024*j)))
+    (hb : ∀j<p.ℓ,LazyReduced s.mem (pa s (sP p 0)+BitVec.ofNat 64 (1024*j))) :
     WP isa (Impl.MlDsa.AArch64.KeyGen.Optimized.dotRow p i) s fun t =>
       KC p σ t ∧ Sign.StaticRoots S t ∧ t.gpr .x24=s.gpr .x24 ∧ PPostB S s t (dotWrites p i) ∧
       PolyIs t.mem (pa t (tP p)) (nttInv (dotNTT
-        (fun j => polyAt s.mem (pa s (aP (p.ℓ*i))+BitVec.ofNat 64 (1024*j)))
-        (fun j => polyAt s.mem (pa s (sP p 0)+BitVec.ofNat 64 (1024*j))) p.ℓ)) := by
+        (fun j => signedPolyAt s.mem (pa s (aP (p.ℓ*i))+BitVec.ofNat 64 (1024*j)))
+        (fun j => signedPolyAt s.mem (pa s (sP p 0)+BitVec.ofNat 64 (1024*j))) p.ℓ)) := by
   have ready := optimizedDotReady hp hc hpre hs roots ha hb
   simp only [optimizedDotChk,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨ro,ra⟩,rb⟩,rz⟩,wo⟩,wz⟩,_⟩,_⟩,_⟩,_⟩,_⟩,st⟩ := hc
@@ -382,15 +382,15 @@ theorem dotRow_value {p : Params} (hF : PFacts p) {S' : Nat} {σ s : State}
     change PolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (p.ℓ*i+j)))) _ at hv
     rw [poly_addr] at hv
     exact hv
-  have hB j (hj : j<p.ℓ) : PosPolyIs s.mem
+  have hB j (hj : j<p.ℓ) : LazyPolyIs s.mem
       (pa s (sP p 0)+BitVec.ofNat 64 (1024*j)) (ntt (toRq (S j))) := by
     have hv := h.s1 j hj
     simp only [ite_eq_left hj] at hv
-    change PosPolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (p.k*p.ℓ+j)))) _ at hv
+    change LazyPolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (p.k*p.ℓ+j)))) _ at hv
     rw [poly_addr] at hv
     simpa only [sP,Nat.add_zero] using hv
   refine WP.mono (optimizedDot_ok hF (optimizedDotChk_ok hF i hi) hp h.kc roots
-    (fun j hj => (PosPolyIs.of_canonical (hA j hj)).bound)
+    (fun j hj => (hA j hj).1)
     (fun j hj => (hB j hj).bound)) fun t ⟨_,rt,h24,hP,hv⟩ => ?_
   have hc : KRChk p c i (dotWrites p i) := by
     have hk := hF.k; have hl := hF.l; have hs := hF.scr
@@ -404,15 +404,15 @@ theorem dotRow_value {p : Params} (hF : PFacts p) {S' : Nat} {σ s : State}
         (.inr (.inr (by simp only [oTr, oR4, oP, oSS]; omega_using []))))
   refine ⟨h.keep hF hp hP h24 hc,rt,?_⟩
   have he : dotNTT
-      (fun j => polyAt s.mem (pa s (aP (p.ℓ*i))+BitVec.ofNat 64 (1024*j)))
-      (fun j => polyAt s.mem (pa s (sP p 0)+BitVec.ofNat 64 (1024*j))) p.ℓ = dotK p A S i p.ℓ := by
+      (fun j => signedPolyAt s.mem (pa s (aP (p.ℓ*i))+BitVec.ofNat 64 (1024*j)))
+      (fun j => signedPolyAt s.mem (pa s (sP p 0)+BitVec.ofNat 64 (1024*j))) p.ℓ = dotK p A S i p.ℓ := by
     unfold dotNTT dotK
     apply congrArg (List.foldl add zero)
     apply List.map_congr_left
     intro j hj
     rw [List.mem_range] at hj
     dsimp only
-    rw [(hA j hj).2,(hB j hj).value]
+    rw [(LazyPolyIs.of_canonical (hA j hj)).value,(hB j hj).value]
   simpa only [he] using hv
 
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
@@ -498,7 +498,7 @@ theorem nttSecret_ok {S' : Nat} {p : Params} (hF : PFacts p) {σ : State}
   rw [ifn (Nat.lt_irrefl j)] at hS
   have hr : inB (kgR++kgW p) (sP p j) 1024=true := by layd
   have hw : inB (kgW p) (sP p j) 1024=true := by layd
-  refine WP.mono_syms (Sign.positiveNttAt_layout L hr hw
+  refine WP.mono_syms (Sign.lazyNttAt_layout L hr hw
     ⟨roots.nttTableAt (L.inW hw),roots.forward.readable⟩ hS.1)
     fun s' ⟨hP',x',hb⟩ hy => ?_
   refine ⟨?_,roots.step_layout L hP' hy (fun w hw' => by
@@ -516,7 +516,7 @@ theorem nttSecret_ok {S' : Nat} {p : Params} (hF : PFacts p) {σ : State}
         by_cases hlt : j' < j
         · simp only [ite_eq_left hlt] at hv
           simp only [ite_eq_left (show j' < j+1 by omega_using [hlt])]
-          exact Sign.keepPosPoly L hP' (by layd) hv
+          exact Sign.keepLazyPoly L hP' (by layd) hv
         · simp only [ite_eq_right hlt] at hv
           simp only [ite_eq_right (show ¬ j' < j+1 by omega_using [e, hlt])]
           exact L.keepPoly hP' (by layd) hv,
@@ -1039,13 +1039,13 @@ theorem dotRow_ready {p : Params} (hF : PFacts p) {S' : Nat} {σ s : State} {c :
     have hv := h.aS _ (idx_e he hj)
     change PolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (p.ℓ*i+j)))) _ at hv
     rw [slot_add] at hv
-    exact (PosPolyIs.of_canonical hv).bound
+    exact hv.1
   · intro j hj
     have hv := h.s1 j hj
     simp only [ite_eq_left hj] at hv
-    change PosPolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (p.k*p.ℓ+j)))) _ at hv
+    change LazyPolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (p.k*p.ℓ+j)))) _ at hv
     rw [slot_add] at hv
-    have hv' : PosPolyIs s.mem (pa s (sP p 0)+BitVec.ofNat 64 (1024*j)) (ntt (toRq (T j))) := by
+    have hv' : LazyPolyIs s.mem (pa s (sP p 0)+BitVec.ofNat 64 (1024*j)) (ntt (toRq (T j))) := by
       simpa only [sP,Nat.add_zero] using hv
     exact hv'.bound
 
@@ -1132,7 +1132,7 @@ theorem nttSecret_ready {p : Params} (hF : PFacts p) {S' : Nat} {σ s : State}
 theorem nttSecret_tr {p : Params} (hF : PFacts p) {S' : Nat} {j : Nat} (hj : j<p.ℓ) :
     RelCT isa (RootPair p S' (KRx p ⟨0,none⟩ j 0))
       (Impl.MlDsa.AArch64.KeyGen.Optimized.nttSecret p j) fun _ _ => True := by
-  apply positiveNttAt_tr (S := S') (show (Arg.ptr (sP p j)).Ok from ptr_ok (show Reg.x26∈keptRegs from by decide))
+  apply lazyNttAt_tr (S := S') (show (Arg.ptr (sP p j)).Ok from ptr_ok (show Reg.x26∈keptRegs from by decide))
   rintro x y ⟨⟨σ,τ,hσ,hτ,pub,⟨hx,rx⟩,⟨hy,ry⟩⟩,et⟩
   obtain ⟨A,T,R,hx'⟩ := hx
   obtain ⟨B,U,V,hy'⟩ := hy

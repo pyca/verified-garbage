@@ -35,23 +35,23 @@ theorem SignedFam.snoc {s : State} {b m : Nat} {f : Nat → Poly} {lo hi : Int}
   · exact ht
 
 /-- The challenge in the form the hints take it. -/
-structure PositiveKB (p : Params) (S : Nat) (σ : State) (t : Nat) (s : State) : Prop where
-  l : PositiveIL p S σ t s
+structure LazyKB (p : Params) (S : Nat) (σ : State) (t : Nat) (s : State) : Prop where
+  l : LazyIL p S σ t s
   ct : bytesAt s.mem (pa s (sc oCT)) (cLen p)=CTv p σ (p.ℓ*t)
-  c : PosPl s 0 (VG.Proof.MlDsa.Sign.chF (cV p σ (p.ℓ*t)))
+  c : LazyPl s 0 (VG.Proof.MlDsa.Sign.chF (cV p σ (p.ℓ*t)))
   sampled : (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ*t))).isSome
 
-theorem PositiveKB.step {p : Params} {S : Nat} {σ s u : State} {t : Nat}
-    (h : PositiveKB p S σ t s) {ws : List (Ptr × Nat)}
+theorem LazyKB.step {p : Params} {S : Nat} {σ s u : State} {t : Nat}
+    (h : LazyKB p S σ t s) {ws : List (Ptr × Nat)}
     (hP : PPostB S s u ws) (hy : u.syms=s.syms) (hc : kbChk p ws=true)
-    (hw : ∀w∈ws,inB (sgW p) w.1 w.2=true) : PositiveKB p S σ t u := by
+    (hw : ∀w∈ws,inB (sgW p) w.1 w.2=true) : LazyKB p S σ t u := by
   simp only [kbChk,Bool.and_eq_true] at hc
   exact ⟨h.l.step hP hy hc.1.1 hw,(h.l.st.lay.keepBytes hP hc.1.2).trans h.ct,
     h.c.keep h.l.st.lay hP hc.2,h.sampled⟩
 
 /-- The challenge and its windows, as `z` and `r₀` take them. -/
-structure PositiveKW (p : Params) (S : Nat) (σ : State) (t : Nat) (s : State) : Prop where
-  l : PositiveIL p S σ t s
+structure LazyKW (p : Params) (S : Nat) (σ : State) (t : Nat) (s : State) : Prop where
+  l : LazyIL p S σ t s
   ct : bytesAt s.mem (pa s (sc oCT)) (cLen p)=CTv p σ (p.ℓ*t)
   c : Pl s 0 (toRq (cV p σ (p.ℓ*t)))
   sampled : (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ*t))).isSome
@@ -69,10 +69,10 @@ theorem keepWin {S η τ : Nat} {rbs wbs : List (Reg × Nat)} {s u : State} (L :
   rw [hP.pa (L.keepBs hb)] at h2 ⊢
   exact h.congr hc.1 hc.2 (VG.Proof.MlDsa.Sign.bytes_of_bytesAt h1) (VG.Proof.MlDsa.Sign.bytes_of_bytesAt h2)
 
-theorem PositiveKW.step {p : Params} {S : Nat} {σ s u : State} {t : Nat}
-    (h : PositiveKW p S σ t s) {ws : List (Ptr × Nat)}
+theorem LazyKW.step {p : Params} {S : Nat} {σ s u : State} {t : Nat}
+    (h : LazyKW p S σ t s) {ws : List (Ptr × Nat)}
     (hP : PPostB S s u ws) (hy : u.syms=s.syms) (hc : kwChk p ws=true)
-    (hw : ∀w∈ws,inB (sgW p) w.1 w.2=true) : PositiveKW p S σ t u := by
+    (hw : ∀w∈ws,inB (sgW p) w.1 w.2=true) : LazyKW p S σ t u := by
   simp only [kwChk,kbChk,Bool.and_eq_true] at hc
   have L := h.l.st.lay
   exact ⟨h.l.step hP hy hc.1.1.1.1 hw,(L.keepBytes hP hc.1.1.1.2).trans h.ct,
@@ -113,7 +113,7 @@ def prodChk (p : Params) (g : Nat) : Bool :=
 
 /-- The product of the challenge and polynomial `g` of `s₁ ‖ s₂`. -/
 theorem challengeProduct_ok {p : Params} {S : Nat} {σ s : State} {t g : Nat}
-    (h : PositiveKW p S σ t s) (hg : g<p.ℓ+p.k) (hc : prodChk p g=true) (ho : OddProd p σ t g s) :
+    (h : LazyKW p S σ t s) (hg : g<p.ℓ+p.k) (hc : prodChk p g=true) (ho : OddProd p σ t g s) :
     WP isa (prodAt p g) s fun u => PPostB S s u [(t1P,2048)] ∧ u.gpr .x24=s.gpr .x24 ∧
       ProdIs p σ t g u (prodP g) ∧ OddProd p σ t (g+1) u := by
   unfold prodAt prodP
@@ -139,7 +139,7 @@ theorem challengeProduct_ok {p : Params} {S : Nat} {σ s : State} {t g : Nat}
 /-- It leaks the challenge, which is public. -/
 theorem challengeProduct_tr {p : Params} {S t g : Nat} (hg : g<p.ℓ+p.k) (hc : prodChk p g=true)
     {Q : State → State → Prop}
-    (hQ : ∀x y,Q x y → LRel S (sgR p) (sgW p) x y ∧ ∃σ τ,PositiveKW p S σ t x ∧ PositiveKW p S τ t y ∧
+    (hQ : ∀x y,Q x y → LRel S (sgR p) (sgW p) x y ∧ ∃σ τ,LazyKW p S σ t x ∧ LazyKW p S τ t y ∧
       cV p σ (p.ℓ*t)=cV p τ (p.ℓ*t)) :
     RelCT isa Q (prodAt p g) fun _ _=>True := by
   unfold prodAt
@@ -155,22 +155,22 @@ theorem challengeProduct_tr {p : Params} {S t g : Nat} (hg : g<p.ℓ+p.k) (hc : 
   · rw [ite_eq_right (by omega_using [e])]
     exact RelCT.mono nil_tr (fun _ _ h => h) fun _ _ _ => trivial
 
-structure PositiveIZb (p : Params) (S : Nat) (σ : State) (t r : Nat) (s : State) : Prop where
-  b : PositiveKW p S σ t s
+structure LazyIZb (p : Params) (S : Nat) (σ : State) (t r : Nat) (s : State) : Prop where
+  b : LazyKW p S σ t s
   z : SignedFam s (yBase p) r (Zv p σ (p.ℓ*t)) (-(q:Int)+1) ((q:Int)-1)
   y : Fam s (yBase p+r) (p.ℓ-r) fun j => Yv p σ (p.ℓ*t) (r+j)
   w : Fam s (wBase p) p.k (Wv p σ (p.ℓ*t))
   ones : s.mem.readW (pa s (sc oONES)) 64=0
 
-def PositiveIZ (p : Params) (S : Nat) (σ : State) (t r : Nat) (s : State) : Prop :=
-  PositiveIZb p S σ t r s ∧
+def LazyIZ (p : Params) (S : Nat) (σ : State) (t r : Nat) (s : State) : Prop :=
+  LazyIZb p S σ t r s ∧
     s.gpr .x24=bit (∀j<r,normRq [Zv p σ (p.ℓ*t) j]<p.γ₁-p.β) ∧ OddProd p σ t r s
 
-theorem PositiveIZb.step {p : Params} {S : Nat} {σ s u : State} {t r : Nat}
-    (h : PositiveIZb p S σ t r s) {ws : List (Ptr × Nat)}
+theorem LazyIZb.step {p : Params} {S : Nat} {σ s u : State} {t r : Nat}
+    (h : LazyIZb p S σ t r s) {ws : List (Ptr × Nat)}
     (hP : PPostB S s u ws) (hy : u.syms=s.syms) (hc : zfam p ws r=true)
     (hys : famChk (sgR p) (sgW p) ws (yBase p+r) (p.ℓ-r)=true)
-    (hw : ∀w∈ws,inB (sgW p) w.1 w.2=true) : PositiveIZb p S σ t r u := by
+    (hw : ∀w∈ws,inB (sgW p) w.1 w.2=true) : LazyIZb p S σ t r u := by
   simp only [zfam,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨h1,h2⟩,h3⟩,h4⟩ := hc
   have L := h.b.l.st.lay

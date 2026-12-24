@@ -74,10 +74,10 @@ theorem readBank_outer_field {m : Mem} {p : Addr} {w : Poly} {lo hi : Int}
 /-- One complete strided slice advances the global field schedule without
 changing any coefficient outside that slice. -/
 theorem outerMemStep_field {m : Mem} {p : Addr} {w : Poly} {u : Nat} (hu : u<8)
-    (h : SignedPolyIs m p w (-(15*8380417)) (15*8380417))
-    (hb : BankBound (readBank m (coeffAddr p (4*u)) 128) 8380417) :
+    (h : SignedPolyIs m p w (-layerBound 3) (layerBound 3))
+    (hb : BankBound (readBank m (coeffAddr p (4*u)) 128) fun _ => 0) :
     SignedPolyIs (outerMemStep m (coeffAddr p (4*u)) (fun k => (zetaNat k : Int))) p
-      (Traversal.run (Traversal.outerSlice u) w) (-(15*8380417)) (15*8380417) := by
+      (Traversal.run (Traversal.outerSlice u) w) (-layerBound 3) (layerBound 3) := by
   have hc := outerThree_field _ w hu hb (readBank_outer_field h hu)
   have bound : 4*u+32*7+4≤256 := by omega_using [hu]
   have atCoeff (k : Nat) (hk : k<n) (hu' : k%32/4=u) :
@@ -156,12 +156,13 @@ theorem canonicalWord_field (x : BitVec 32) (hx : x.toNat<q) :
   rw [← Int.natCast_emod,Int.toNat_natCast,Nat.mod_mod]
 
 theorem canonical_signed {m : Mem} {p : Addr} {w : Poly} (h : PolyIs m p w) :
-    SignedPolyIs m p w (-(15*8380417)) (15*8380417) := by
+    SignedPolyIs m p w (-layerBound 3) (layerBound 3) := by
   constructor
   · intro k hk
     rw [canonicalWord_int _ (h.1 k hk)]
     have hb := h.1 k hk
     change (coeffAt m p k).toNat<8380417 at hb
+    unfold layerBound
     omega_using [hb]
   · intro k hk
     rw [canonicalWord_field _ (h.1 k hk),← polyAt_get _ _ hk,h.2]
@@ -171,19 +172,20 @@ interpretation; the next slice still reads its original canonical words. -/
 theorem outerPass_field {m : Mem} {p : Addr} {w : Poly} (h : PolyIs m p w)
     {u : Nat} (hu : u≤8) :
     SignedPolyIs (outerPassMem m p (fun k => (zetaNat k : Int)) u) p
-      (Traversal.run ((List.range u).flatMap Traversal.outerSlice) w) (-(15*8380417)) (15*8380417) := by
+      (Traversal.run ((List.range u).flatMap Traversal.outerSlice) w) (-layerBound 3) (layerBound 3) := by
   induction u with
   | zero => exact canonical_signed h
   | succ u ih =>
     have hu' : u<8 := by omega_using [hu]
     have hb : BankBound (readBank (outerPassMem m p (fun k => (zetaNat k : Int)) u)
-        (coeffAddr p (4*u)) 128) 8380417 := by
+        (coeffAddr p (4*u)) 128) (fun _ => 0) := by
       intro i e he
       rw [readBank_coeff _ p (4*u) 32 i he]
       have hk : 4*u+32*i.val+e<n := by change 4*u+32*i.val+e<256; omega_using [hu, he]
       rw [outerPass_untouched m p _ (by omega_using [hu]) hk (by omega_using [hu, he]),canonicalWord_int _ (h.1 _ hk)]
       have hq := h.1 _ hk
       change (coeffAt m p (4*u+32*i.val+e)).toNat<8380417 at hq
+      unfold layerBound
       omega_using [hq]
     have hs := outerMemStep_field hu' (ih (by omega_using [hu])) hb
     have hp : p+BitVec.ofNat 64 (16*u)=coeffAddr p (4*u) := by
@@ -193,7 +195,7 @@ theorem outerPass_field {m : Mem} {p : Addr} {w : Poly} (h : PolyIs m p w)
 
 theorem outerPass_all {m : Mem} {p : Addr} {w : Poly} (h : PolyIs m p w) :
     SignedPolyIs (outerPassMem m p (fun k => (zetaNat k : Int)) 8) p
-      (Traversal.run Traversal.outerSchedule w) (-(15*8380417)) (15*8380417) :=
+      (Traversal.run Traversal.outerSchedule w) (-layerBound 3) (layerBound 3) :=
   outerPass_field h (by decide)
 
 end VG.Proof.MlDsa.AArch64.Optimized

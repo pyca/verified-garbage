@@ -2417,12 +2417,12 @@ pub(crate) mod vg_mldsa_norm_lt;
 pub(crate) mod vg_mldsa_ntt;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_ntt_positive.rs"]
-pub(crate) mod vg_mldsa_ntt_positive;
+#[path = "internal/vg_mldsa_ntt_lazy.rs"]
+pub(crate) mod vg_mldsa_ntt_lazy;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_ntt_positive_from.rs"]
-pub(crate) mod vg_mldsa_ntt_positive_from;
+#[path = "internal/vg_mldsa_ntt_lazy_from.rs"]
+pub(crate) mod vg_mldsa_ntt_lazy_from;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_rej_bounded_parse3.rs"]
