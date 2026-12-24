@@ -848,7 +848,6 @@ theorem probe_ax {K W SP : Addr} {R : Nat} {N A D T : Addr} {al n : Nat} {t : St
   have h15 := Mk.env.r15
   obtain rO := Mk.env.perm.wR (show 192 + 8 ≤ 744 by decide)
   obtain r₁ := Mk.env.perm.wR (show 144 + 8 ≤ 744 by decide)
-  obtain r₂ := Mk.env.perm.wR (show 152 + 8 ≤ 744 by decide)
   obtain r₃ := Mk.env.perm.wR (show 160 + 8 ≤ 744 by decide)
   obtain r₄ := Mk.env.perm.wR (show 168 + 8 ≤ 744 by decide)
   obtain r₅ := Mk.env.perm.wR (show 176 + 8 ≤ 744 by decide)
@@ -858,7 +857,7 @@ theorem probe_ax {K W SP : Addr} {R : Nat} {N A D T : Addr} {al n : Nat} {t : St
       simp only [List.mem_singleton] at hq; subst hq
       exact (h.1.bufs.data.w.sub_right (Lay.wSub (by decide))).symm) (by decide)
   refine WP.of_runBlock ⟨_, by srun [restore, Impl.AesGcmSiv.X86_64.saved, List.map_cons, List.map_nil,
-    List.cons_append, List.nil_append, h15, rO, r₁, r₂, r₃, r₄, r₅, r₆], ?_⟩
+    List.cons_append, List.nil_append, h15, rO, r₁, r₃, r₄, r₅, r₆], ?_⟩
   simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, ko]
 
 /-- The comparison's outcome, from what `open` returns after it. -/
@@ -890,7 +889,7 @@ theorem open_relG {m₁ m₂ : Prog isa} {s₀ s₀' : State} (hp : openPre s₀
     (hq : openX86_64.pub s₀ s₀')
     (hw : ∀ {s : State}, openPre s → WP isa (.seq (openHead (.seq m₁ m₂))
       (.seq (mask .r14) (.block (([.mov .rax (.mem (at_ .r15 okO))] : List Instr) ++ restore)))) s fun s' =>
-      gprPreserved s s' ∧ openX86_64.post s s')
+      gprPreservedButFp s s' ∧ openX86_64.post s s')
     {K W SP : Addr} {R : Nat} {N A D T : Addr} {al n : Nat}
     (hDW : (⟨D, n⟩ : Region).Disjoint ⟨W, 744⟩) (hn : n ≤ 2 ^ 64)
     (hh : RelCT isa (fun s₁ s₂ => s₁ = s₀ ∧ s₂ = s₀') (openHead (.seq m₁ m₂))

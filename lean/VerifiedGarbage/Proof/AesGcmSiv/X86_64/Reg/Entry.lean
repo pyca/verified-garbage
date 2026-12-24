@@ -414,7 +414,6 @@ theorem entry_ok {K W SP : Addr} {s : State} (P : Perm K W s) {R : Nat} {N A D :
   rw [add_ofNat_assoc] at a₂₄
   simp only [Nat.reduceAdd] at a₂₄
   have w₁ := P.wW (show 144 + 8 ≤ 744 by decide)
-  have w₂ := P.wW (show 152 + 8 ≤ 744 by decide)
   have w₃ := P.wW (show 160 + 8 ≤ 744 by decide)
   have w₄ := P.wW (show 168 + 8 ≤ 744 by decide)
   have w₅ := P.wW (show 176 + 8 ≤ 744 by decide)
@@ -427,7 +426,7 @@ theorem entry_ok {K W SP : Addr} {s : State} (P : Perm K W s) {R : Nat} {N A D :
   have w₁₂ := P.wW (show 240 + 8 ≤ 744 by decide)
   have cE : ∀ d, 144 ≤ d → d + 8 ≤ 248 → (entryR W).Contains (W + BitVec.ofNat 64 d) (64 / 8) :=
     fun d h₁ h₂ => Offset.contains W h₁ (by omega_using [h₂]) (by decide)
-  refine ⟨_, by srun [entry, save, saved, List.map_cons, List.map_nil, hW, hsp, hn, a₈, a₂₄, w₁, w₂, w₃, w₄,
+  refine ⟨_, by srun [entry, save, saved, List.map_cons, List.map_nil, hW, hsp, hn, a₈, a₂₄, w₁, w₃, w₄,
       w₅, w₆, w₇, w₈, w₉, w₁₀, w₁₁, w₁₂], ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, hdi]
   · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]
@@ -438,7 +437,7 @@ theorem entry_ok {K W SP : Addr} {s : State} (P : Perm K W s) {R : Nat} {N A D :
         ite_true, ite_false, reduceCtorEq, hsi, hdx, hcx, hr8, hr9, hn]
   · intro p hp
     simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases hp with rfl | rfl | rfl | rfl | rfl <;>
       simp (disch := decide) only [mem_setReg, readW_writeW_off, Mem.readW_writeW_self64]
   · simp only [mem_setReg]
     repeat (first | exact Frame.refl _ _ |
@@ -451,22 +450,20 @@ theorem restore_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {g : Reg → B
       s'.gpr .rsp = s.gpr .rsp ∧ s'.gpr .rax = s.gpr .rax := by
   have h15 := E.r15
   have r₁ := E.perm.wR (show 144 + 8 ≤ 744 by decide)
-  have r₂ := E.perm.wR (show 152 + 8 ≤ 744 by decide)
   have r₃ := E.perm.wR (show 160 + 8 ≤ 744 by decide)
   have r₄ := E.perm.wR (show 168 + 8 ≤ 744 by decide)
   have r₅ := E.perm.wR (show 176 + 8 ≤ 744 by decide)
   have r₆ := E.perm.wR (show 184 + 8 ≤ 744 by decide)
   have v₁ := hs (.rbx, 144) (by decide)
-  have v₂ := hs (.rbp, 152) (by decide)
   have v₃ := hs (.r12, 160) (by decide)
   have v₄ := hs (.r13, 168) (by decide)
   have v₅ := hs (.r14, 176) (by decide)
   have v₆ := hs (.r15, 184) (by decide)
-  refine ⟨_, by srun [restore, saved, List.map_cons, List.map_nil, h15, r₁, r₂, r₃, r₄, r₅, r₆], ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by srun [restore, saved, List.map_cons, List.map_nil, h15, r₁, r₃, r₄, r₅, r₆], ?_, ?_, ?_, ?_⟩
   · intro p hp
     simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, v₁, v₂, v₃, v₄, v₅, v₆]
+    rcases hp with rfl | rfl | rfl | rfl | rfl <;>
+      simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, v₁, v₃, v₄, v₅, v₆]
   · rfl
   · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]
   · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]
@@ -654,7 +651,7 @@ theorem saved_mut (L : Lay K W SP) (hD : (⟨D, n⟩ : Region).Disjoint ⟨W, 74
   rw [← S p hp]
   have hd : 144 ≤ p.2 ∧ p.2 + 8 ≤ 192 := by
     simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl | rfl | rfl <;> decide
   exact hf.readW (r := ⟨W + BitVec.ofNat 64 p.2, 8⟩) (w := 64) (Region.contains_self _ _) (kept_mut L hD (.inl hd))
     (by decide)
 

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Crypt
 public import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Entry
 public import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Tag
@@ -1165,7 +1166,7 @@ theorem seal_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
     (hW : s.mem.readW (SP + BitVec.ofNat 64 24) 64 = W)
     (hdi : s.gpr .rdi = K) (hsi : s.gpr .rsi = BitVec.ofNat 64 R) (hdx : s.gpr .rdx = N)
     (hcx : s.gpr .rcx = A) (hr8 : s.gpr .r8 = BitVec.ofNat 64 al) (hr9 : s.gpr .r9 = D) :
-    WP isa («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) s fun s' => gprPreserved s s' ∧
+    WP isa («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) s fun s' => gprPreservedButFp s s' ∧
       Spec.GcmSiv.encryptWith (Spec.GcmSiv.ctxCiph s.mem K R) (Spec.GcmSiv.keyLen R) (bytesAt s.mem N 12)
         (bytesAt s.mem D n) (bytesAt s.mem A al) = (bytesAt s'.mem D n, bytesAt s'.mem T 16) := by
   have L := Ar.lay
@@ -1229,18 +1230,18 @@ theorem seal_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
     simp only [List.mem_singleton] at hq; subst hq
     obtain hd : 144 ≤ p.2 ∧ p.2 + 8 ≤ 192 := by
       simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+      rcases hp with rfl | rfl | rfl | rfl | rfl <;> decide
     exact (Tb.w.sub_right (Lay.wSub (by omega_arith))).symm
   obtain sv₆ : Saved s₆.mem W s.gpr := fun p hp => by
     rw [← saved_mut L Ar.data.w f₁₅ sv₁ p hp]
     exact fT.readW (r := ⟨W + BitVec.ofNat 64 p.2, 8⟩) (Region.contains_self _ _)
       (fun q hq => dT q hq p hp) (by decide)
   obtain ⟨s₇, run₇, hg₇, hm₇, hsp₇, _⟩ := restore_ok E₆ sv₆
-  refine WP.of_runBlock ⟨s₇, by rw [runBlock_append, run₆]; exact run₇, ⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine WP.of_runBlock ⟨s₇, by rw [runBlock_append, run₆]; exact run₇, ⟨fun r hr hne => ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hg₇ (.rbx, 144) (by decide)
-    · exact hg₇ (.rbp, 152) (by decide)
+    · exact absurd rfl hne
     · rw [hsp₇, E₆.rsp, hsp]
     · exact hg₇ (.r12, 160) (by decide)
     · exact hg₇ (.r13, 168) (by decide)
@@ -1302,7 +1303,7 @@ theorem seal_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
 
 /-- `vg_aes_gcm_siv_seal`. -/
 theorem seal_wp (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) (hpv : GcmSiv.Polyval.PolyvalEq) {s : State} (h : sealPre s) :
-    WP isa («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) s fun s' => gprPreserved s s' ∧ sealX86_64.post s s' := by
+    WP isa («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) s fun s' => gprPreservedButFp s s' ∧ sealX86_64.post s s' := by
   obtain ⟨⟨Ar, Tb⟩, hTw, hrT⟩ := args_of_seal h
   exact seal_wp' v eb wide hpv Ar Tb hTw hrT rfl (ofNat_toNat64 _).symm rfl rfl rfl (ofNat_toNat64 _).symm rfl rfl
     (ofNat_toNat64 _).symm rfl
@@ -1376,7 +1377,7 @@ theorem open_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
     (hW : s.mem.readW (SP + BitVec.ofNat 64 24) 64 = W)
     (hdi : s.gpr .rdi = K) (hsi : s.gpr .rsi = BitVec.ofNat 64 R) (hdx : s.gpr .rdx = N)
     (hcx : s.gpr .rcx = A) (hr8 : s.gpr .r8 = BitVec.ofNat 64 al) (hr9 : s.gpr .r9 = D) :
-    WP isa («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) s fun s' => gprPreserved s s' ∧
+    WP isa («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) s fun s' => gprPreservedButFp s s' ∧
       openPost (Spec.GcmSiv.decryptWith (Spec.GcmSiv.ctxCiph s.mem K R) (Spec.GcmSiv.keyLen R) (bytesAt s.mem N 12)
         (bytesAt s.mem D n) (bytesAt s.mem A al) (bytesAt s.mem T 16)) s' D n := by
   have L := Ar.lay
@@ -1510,11 +1511,11 @@ theorem open_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
       (Mk.frame.sub fun q hq => ⟨q, by simp only [List.mem_singleton] at hq; subst hq; simp, fun _ h => h⟩)
   obtain ⟨s₉, run₉, hg₉, hm₉, hsp₉, hax₉⟩ :=
     restore_ok E₈ (by rw [hm₈]; exact saved_mut L Ar.data.w (fR'.trans fall) sv₀)
-  refine WP.of_runBlock ⟨s₉, by rw [runBlock_append, run₈]; exact run₉, ⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine WP.of_runBlock ⟨s₉, by rw [runBlock_append, run₈]; exact run₉, ⟨fun r hr hne => ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hg₉ (.rbx, 144) (by decide)
-    · exact hg₉ (.rbp, 152) (by decide)
+    · exact absurd rfl hne
     · rw [hsp₉, E₈.rsp, hsp]
     · exact hg₉ (.r12, 160) (by decide)
     · exact hg₉ (.r13, 168) (by decide)
@@ -1600,7 +1601,7 @@ theorem open_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
 
 /-- `vg_aes_gcm_siv_open`. -/
 theorem open_wp (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) (hpv : GcmSiv.Polyval.PolyvalEq) {s : State} (h : openPre s) :
-    WP isa («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) s fun s' => gprPreserved s s' ∧ openX86_64.post s s' := by
+    WP isa («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) s fun s' => gprPreservedButFp s s' ∧ openX86_64.post s s' := by
   obtain ⟨⟨Ar, Tb⟩, hTr⟩ := args_of_open h
   exact open_wp' v eb wide hpv Ar Tb hTr rfl (ofNat_toNat64 _).symm rfl rfl rfl (ofNat_toNat64 _).symm rfl rfl
     (ofNat_toNat64 _).symm rfl

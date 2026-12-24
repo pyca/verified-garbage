@@ -51,5 +51,8 @@ structure LoopsCode (lp : Loops) : Prop where
   decCalls : lp.dec.InlineOkN 1 = true
   hashCalls : lp.hash.InlineOkN 1 = true
   ctrCalls : lp.ctr.InlineOkN 1 = true
+  decFp : lp.dec.allInstrs (fun i => !Taint.clobbers i .rbp) = true
+  hashFp : lp.hash.allInstrs (fun i => !Taint.clobbers i .rbp) = true
+  ctrFp : lp.ctr.allInstrs (fun i => !Taint.clobbers i .rbp) = true
 
 end VG.Proof.AesGcmSiv.X86_64.Stitch

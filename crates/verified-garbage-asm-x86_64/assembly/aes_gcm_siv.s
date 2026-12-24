@@ -17,7 +17,6 @@ vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -1025,7 +1024,6 @@ vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
 	mov rax, QWORD PTR [r15+8]
 	mov QWORD PTR [rcx+8], rax
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -1104,7 +1102,6 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -2496,7 +2493,6 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 213:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -2606,7 +2602,6 @@ vg_aes_gcm_siv_seal_aesni_pclmul_avx:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -3746,7 +3741,6 @@ vg_aes_gcm_siv_seal_aesni_pclmul_avx:
 	mov rax, QWORD PTR [r15+8]
 	mov QWORD PTR [rcx+8], rax
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -3825,7 +3819,6 @@ vg_aes_gcm_siv_open_aesni_pclmul_avx:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -5580,7 +5573,6 @@ vg_aes_gcm_siv_open_aesni_pclmul_avx:
 213:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -5690,7 +5682,6 @@ vg_aes_gcm_siv_seal_aesni_pclmul:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -5822,7 +5813,6 @@ vg_aes_gcm_siv_seal_aesni_pclmul:
 	mov rax, QWORD PTR [r15+8]
 	mov QWORD PTR [rcx+8], rax
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -5925,7 +5915,6 @@ vg_aes_gcm_siv_open_aesni_pclmul:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -6071,7 +6060,6 @@ vg_aes_gcm_siv_open_aesni_pclmul:
 21:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -6209,7 +6197,6 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -6771,7 +6758,6 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	mov rax, QWORD PTR [r15+8]
 	mov QWORD PTR [rcx+8], rax
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -6833,7 +6819,6 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -7575,7 +7560,6 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	mov rax, QWORD PTR [r15+8]
 	mov QWORD PTR [rcx+8], rax
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -7601,7 +7585,6 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -8202,7 +8185,6 @@ vg_aes_gcm_siv_open_aesni_avx2:
 238:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -8264,7 +8246,6 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -9045,7 +9026,6 @@ vg_aes_gcm_siv_open_aesni_avx2:
 2101:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -9067,7 +9047,6 @@ vg_aes_gcm_siv_seal_aesni:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -9629,7 +9608,6 @@ vg_aes_gcm_siv_seal_aesni:
 	mov rax, QWORD PTR [r15+8]
 	mov QWORD PTR [rcx+8], rax
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -9692,7 +9670,6 @@ vg_aes_gcm_siv_open_aesni:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -10293,7 +10270,6 @@ vg_aes_gcm_siv_open_aesni:
 236:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -10360,7 +10336,6 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -10922,7 +10897,6 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	mov rax, QWORD PTR [r15+8]
 	mov QWORD PTR [rcx+8], rax
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -10984,7 +10958,6 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -11726,7 +11699,6 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	mov rax, QWORD PTR [r15+8]
 	mov QWORD PTR [rcx+8], rax
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -11752,7 +11724,6 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -12353,7 +12324,6 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 238:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -12415,7 +12385,6 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -13196,7 +13165,6 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 2101:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -13218,7 +13186,6 @@ vg_aes_gcm_siv_seal_pclmul:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -13780,7 +13747,6 @@ vg_aes_gcm_siv_seal_pclmul:
 	mov rax, QWORD PTR [r15+8]
 	mov QWORD PTR [rcx+8], rax
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -13843,7 +13809,6 @@ vg_aes_gcm_siv_open_pclmul:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -14444,7 +14409,6 @@ vg_aes_gcm_siv_open_pclmul:
 236:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -14511,7 +14475,6 @@ vg_aes_gcm_siv_seal_avx2:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -15073,7 +15036,6 @@ vg_aes_gcm_siv_seal_avx2:
 	mov rax, QWORD PTR [r15+8]
 	mov QWORD PTR [rcx+8], rax
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -15135,7 +15097,6 @@ vg_aes_gcm_siv_seal_avx2:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -15877,7 +15838,6 @@ vg_aes_gcm_siv_seal_avx2:
 	mov rax, QWORD PTR [r15+8]
 	mov QWORD PTR [rcx+8], rax
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -15903,7 +15863,6 @@ vg_aes_gcm_siv_open_avx2:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -16504,7 +16463,6 @@ vg_aes_gcm_siv_open_avx2:
 238:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -16566,7 +16524,6 @@ vg_aes_gcm_siv_open_avx2:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -17347,7 +17304,6 @@ vg_aes_gcm_siv_open_avx2:
 2101:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -17369,7 +17325,6 @@ vg_aes_gcm_siv_seal:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -17931,7 +17886,6 @@ vg_aes_gcm_siv_seal:
 	mov rax, QWORD PTR [r15+8]
 	mov QWORD PTR [rcx+8], rax
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -17994,7 +17948,6 @@ vg_aes_gcm_siv_open:
 	mov rax, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+144], rbx
-	mov QWORD PTR [rax+152], rbp
 	mov QWORD PTR [rax+160], r12
 	mov QWORD PTR [rax+168], r13
 	mov QWORD PTR [rax+176], r14
@@ -18595,7 +18548,6 @@ vg_aes_gcm_siv_open:
 236:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
