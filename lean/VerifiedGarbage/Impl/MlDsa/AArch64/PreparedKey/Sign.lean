@@ -12,8 +12,8 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedOutput
 
 /-! # Shared signing body for encoded and matrix ML-DSA keys
 
-`x21` points at the rows of a matrix key, and `x22` is their size, or 0 without them: with them, `Â` and `t̂₀` are
-copied from the rows instead of sampled and decoded. -/
+`x21` points at the rows of a matrix key, and `x22` is their size, or 0 without them: with them, `Â` is copied from
+the rows instead of sampled. -/
 
 @[expose] public section
 
@@ -23,10 +23,6 @@ open VG VG.AArch64 VG.Spec.MlDsa VG.Impl.MlDsa.AArch64.Call
 namespace Sign
 open VG.Impl.MlDsa.AArch64.Sign
 
-/-- `t̂₀` from the key's rows. -/
-def restoreT0 (p : Params) : Prog isa :=
-  seqR (fun r => copy (t0P p r) (rowP p r 0) 1024) 0 p.k
-
 /-- `Â` from the key's rows. -/
 def restoreA (p : Params) : Prog isa :=
   seqR (fun r => copy (aP p r 0) (rowP p r 1) (1024 * p.ℓ)) 0 p.k
@@ -35,13 +31,12 @@ def restoreA (p : Params) : Prog isa :=
 def matrix (P : Prims) (p : Params) : Prog isa :=
   .ite (.nonzero .x .x22) (restoreA p) (expandA P p)
 
-def initialization (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
-  .seq (secretTables p) (.seq (.ite (.nonzero .x .x22) (restoreT0 p) (decodeT0 P p)) (maskSeed c))
+def initialization (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa := .seq (secretTables p) (maskSeed c)
 
 def core (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   let checks := Optimized.pairedChecks p
   let paired := c.pairedSha3 && p.k != 4
-  let rest := .seq (initialization c P p)
+  let rest := .seq (initialization c p)
     (.seq (if c.pairedSha3 && c.threeStates then Three.signLoop c P p checks
       else if paired then Cached.signLoop P p checks else Optimized.signLoopWith c P p checks)
       (ifOk (Optimized.output P p)))

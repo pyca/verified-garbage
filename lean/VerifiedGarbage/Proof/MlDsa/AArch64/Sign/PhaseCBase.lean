@@ -151,7 +151,7 @@ theorem aVal_ij {p : Params} {σ : State} {i j : Nat} (hj : j < p.ℓ) : aVal p 
 
 /-- A piece that writes `ws` keeps what decoding left (but `KAP` and `CNT`). -/
 def ikChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
-  idChk p ws (nTab p) p.k && keepB (sgR p) (sgW p) ws (sc oMS) 64
+  idChk p ws (nTab p) && keepB (sgR p) (sgW p) ws (sc oMS) 64
 
 /-- A piece that writes `ws` keeps what decoding left, `KAP` and `CNT`. -/
 def ilChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=

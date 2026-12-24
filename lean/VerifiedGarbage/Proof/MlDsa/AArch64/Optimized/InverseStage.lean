@@ -268,9 +268,6 @@ def stageValues (i : Nat) (v : Vector (BitVec 128) 8) (z : Nat → Int) : Vector
 
 def stagePairs (i : Fin 7) : List (Fin 8 × Fin 8) := groups[i.val]'i.isLt
 
-theorem stagePairs_ne (i : Fin 7) : ∀ p∈stagePairs i, p.1≠p.2 := by
-  exact (show ∀ i : Fin 7, ∀ p∈stagePairs i, p.1≠p.2 by decide) i
-
 theorem groupValues_eq (v : Vector (BitVec 128) 8) (z : Nat → Int) (ps : List (Fin 8 × Fin 8)) :
     groupValues v z ps = pairsApply (fun a b => (VArr.s4.map2 (fun _ a b => a+b) a b,
       fastVector (VArr.s4.map2 (fun _ a b => a-b) a b) z)) v ps := by

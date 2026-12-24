@@ -344,7 +344,4 @@ theorem finalSlice_ok {s : State} {rest : List Instr} {Q : State → Prop}
         hload.mem,hload.gpr,hload'.get .v31 (by decide)] using hm
     exact k t ⟨d,hframe,hm'⟩
 
-def rawFinalValues (v : Vector (BitVec 128) 8) : Vector (BitVec 128) 8 :=
-  scaleValues (runValues finalZ 0 7 v)
-
 end VG.Proof.MlDsa.AArch64.Optimized.Inverse

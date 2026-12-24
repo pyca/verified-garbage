@@ -14,7 +14,7 @@ The values the checks of an iteration compute: `c = SampleInBall(c̃)`
 (`cV`), `z[r]`, `r₀[i]`, `ct₀[i]` and the hints `h[i]` (`Zv`, `R0v`, `CT0v`,
 `Hv`), whether the iteration passes (`PassV`, `passV_iff`), and the number
 of 1s of the hints (`onesSum`, against `ω`); and the layout checks of the
-checks' pieces (`bChk`, `kbChk`, `ksChk`).
+checks' pieces (`bChk`, `kwChk`, `ksChk`).
 -/
 
 @[expose] public section
@@ -104,12 +104,10 @@ theorem Fam.zero {s : State} {b m : Nat} {f : Nat → Poly} (h : Fam s b m f) :
 
 /-! ## The checks' state -/
 
-def kbChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
-  ilChk p ws && keepB (sgR p) (sgW p) ws (sc oCT) (cLen p) && keepB (sgR p) (sgW p) ws cP 1024
-
-/-- The windows of the challenge are kept too. -/
+/-- A piece that writes `ws` keeps what the iteration's commitment left, the challenge and its windows. -/
 def kwChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
-  kbChk p ws && keepB (sgR p) (sgW p) ws (sc oPS) 244 && keepB (sgR p) (sgW p) ws (sc oWB) 512
+  ilChk p ws && keepB (sgR p) (sgW p) ws (sc oCT) (cLen p) && keepB (sgR p) (sgW p) ws cP 1024 &&
+    keepB (sgR p) (sgW p) ws (sc oPS) 244 && keepB (sgR p) (sgW p) ws (sc oWB) 512
 
 theorem chal_of {p : Params} (hp : Ok3 p) {σ : State} {κ : Nat}
     (h : (sampleInBall p.τ maxBounds.ball (CTv p σ κ)).isSome) : Chal p.τ (cV p σ κ) := by
@@ -209,10 +207,10 @@ theorem sign_bit {S w : Nat} (hS : S < 2 ^ 32) (hw : w < 2 ^ 31) :
 /-- What the checks need of the layout. -/
 def ksChk (p : Params) : Bool :=
   inB (sgW p) (sc oONES) 8 &&
-    kbChk p [(sc oONES, 8)] && famChk (sgR p) (sgW p) [(sc oONES, 8)] (yBase p) p.ℓ &&
+    kwChk p [(sc oONES, 8)] && famChk (sgR p) (sgW p) [(sc oONES, 8)] (yBase p) p.ℓ &&
     famChk (sgR p) (sgW p) [(sc oONES, 8)] (wBase p) p.k &&
     inB (sgB p) (sc oONES) 8 && inB (sgW p) (sc oCNT) 8 && inB (sgW p) (sc oKAP) 8 &&
-    kbChk p [] &&
+    kwChk p [] &&
     famChk (sgR p) (sgW p) [(sc oCNT, 8)] (yBase p) p.ℓ && famChk (sgR p) (sgW p) [(sc oCNT, 8)] 5 p.k &&
     famChk (sgR p) (sgW p) [] (yBase p) p.ℓ && famChk (sgR p) (sgW p) [] 5 p.k &&
     ikChk p [(sc oCNT, 8)] && ikChk p [(sc oKAP, 8)] && keepB (sgR p) (sgW p) [(sc oKAP, 8)] (sc oCNT) 8 &&
@@ -234,10 +232,10 @@ theorem passV_iff {p : Params} {σ : State} {κ : Nat} :
   ⟨fun ⟨⟨⟨a, b⟩, c⟩, d⟩ => ⟨a, b, c, Nat.le_of_lt_succ d⟩, fun ⟨a, b, c, d⟩ => ⟨⟨⟨a, b⟩, c⟩, Nat.lt_succ_of_le d⟩⟩
 
 theorem ksChk_spec {p : Params} (hc : ksChk p = true) : ∀ {Q : Prop}, (inB (sgW p) (sc oONES) 8 = true →
-    kbChk p [(sc oONES, 8)] = true → famChk (sgR p) (sgW p) [(sc oONES, 8)] (yBase p) p.ℓ = true →
+    kwChk p [(sc oONES, 8)] = true → famChk (sgR p) (sgW p) [(sc oONES, 8)] (yBase p) p.ℓ = true →
     famChk (sgR p) (sgW p) [(sc oONES, 8)] (wBase p) p.k = true →
     inB (sgB p) (sc oONES) 8 = true → inB (sgW p) (sc oCNT) 8 = true → inB (sgW p) (sc oKAP) 8 = true →
-    kbChk p [] = true → famChk (sgR p) (sgW p) [(sc oCNT, 8)] (yBase p) p.ℓ = true →
+    kwChk p [] = true → famChk (sgR p) (sgW p) [(sc oCNT, 8)] (yBase p) p.ℓ = true →
     famChk (sgR p) (sgW p) [(sc oCNT, 8)] 5 p.k = true → famChk (sgR p) (sgW p) [] (yBase p) p.ℓ = true →
     famChk (sgR p) (sgW p) [] 5 p.k = true → ikChk p [(sc oCNT, 8)] = true → ikChk p [(sc oKAP, 8)] = true →
     keepB (sgR p) (sgW p) [(sc oKAP, 8)] (sc oCNT) 8 = true → keepB (sgR p) (sgW p) [(sc oCNT, 8)] (sc oCT) (cLen p) = true →

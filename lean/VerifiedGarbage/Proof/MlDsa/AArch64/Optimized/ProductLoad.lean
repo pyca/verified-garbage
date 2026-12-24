@@ -2,7 +2,7 @@ module
 public import VerifiedGarbage.TCB.AArch64.Isa
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Arithmetic
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ProductWord
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.DotField
 public import VerifiedGarbage.Proof.MlKem.AArch64.Vec
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Vec
 import VerifiedGarbage.Proof.Framework.AArch64.Simd64

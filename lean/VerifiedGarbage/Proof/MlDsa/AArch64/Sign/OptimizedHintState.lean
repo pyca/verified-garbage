@@ -174,12 +174,12 @@ section
 namespace VG.Proof.MlDsa.AArch64.Sign
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
-open VG.Impl.MlDsa.AArch64.Call (sc callAt)
+open VG.Impl.MlDsa.AArch64.Call (sc)
 open VG.Proof.MlDsa.AArch64.Optimized
 
 /-- Completed hint rows replace signed low coefficients in place. -/
 structure LazyIHb (p : Params) (S : Nat) (σ : State) (t i : Nat) (s : State) : Prop where
-  b : LazyKB p S σ t s
+  b : LazyKW p S σ t s
   z : SignedFam s (yBase p) p.ℓ (Zv p σ (p.ℓ*t)) (-(q:Int)+1) ((q:Int)-1)
   high : NatFam s (wBase p) p.k (WHighv p σ (p.ℓ*t))
   low : SignedFam s (5+i) (p.k-i) (fun j=>R0v p σ (p.ℓ*t) (i+j)) (-(p.γ₂:Int)) p.γ₂
@@ -191,39 +191,15 @@ def LazyIH (p : Params) (S : Nat) (σ : State) (t i : Nat) (s : State) : Prop :=
     s.gpr .x24=bit ((ZOk p σ (p.ℓ*t) ∧ R0Ok p σ (p.ℓ*t)) ∧
       ∀j<i,normRq [CT0v p σ (p.ℓ*t) j]<p.γ₂)
 
-/-- What transforming the challenge for the hints needs of the layout. -/
-def hintChallengeChk (p : Params) : Bool :=
-  inB (sgB p) cP 1024 && inB (sgW p) cP 1024 && ilChk p [(cP,1024)] &&
-  keepB (sgR p) (sgW p) [(cP,1024)] (sc oCT) (cLen p) && famChk (sgR p) (sgW p) [(cP,1024)] (yBase p) p.ℓ &&
-  famChk (sgR p) (sgW p) [(cP,1024)] (wBase p) p.k && famChk (sgR p) (sgW p) [(cP,1024)] 5 p.k &&
-  keepB (sgR p) (sgW p) [(cP,1024)] (sc oONES) 8
-
-theorem hintChallengeChk_ok {p : Params} (hp : Ok3 p) : hintChallengeChk p=true := by
-  rcases hp with rfl | rfl | rfl <;> decide +kernel
-
-/-- Only the hints need the transform of the challenge. -/
-theorem hintChallenge_ok {p : Params} {S : Nat} {σ s : State} {t : Nat} (hp : Ok3 p)
-    (h : LazyIR p S σ t p.k s) :
-    WP isa (callAt "vg_mldsa_ntt_lazy" VG.Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt (lazyNttArgs cP)) s
-      (LazyIH p S σ t 0) := by
-  have hc := hintChallengeChk_ok hp
-  simp only [hintChallengeChk,Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨hr,hw⟩,hl⟩,hct⟩,hy⟩,hh⟩,hlow⟩,ho⟩ := hc
+/-- The hints start from the high and low parts of every row. -/
+theorem lazyIH_of_IR {p : Params} {S : Nat} {σ s : State} {t : Nat} (h : LazyIR p S σ t p.k s) :
+    LazyIH p S σ t 0 s := by
   obtain ⟨b,h24,_⟩ := h
-  have L := b.b.l.st.lay
-  have ht : ForwardRoots s (pa s cP) := ⟨b.b.l.k.d.roots.nttTableAt (L.inW hw),b.b.l.k.d.roots.forward.readable⟩
-  refine WP.mono_syms (lazyNttAt_layout L hr hw ht b.b.c.1) fun u ⟨hP,h24u,hv⟩ hs => ?_
-  have low : SignedFam u 5 p.k (R0v p σ (p.ℓ*t)) (-(p.γ₂:Int)) p.γ₂ := b.low.keep L hP hlow
-  refine ⟨⟨⟨b.b.l.step hP hs hl (by simpa using hw),(L.keepBytes hP hct).trans b.b.ct,?_,b.b.sampled⟩,
-    b.z.keep L hP hy,b.high.keep L hP hh,?_,by intro j hj; omega,?_⟩,?_⟩
-  · change LazyPolyIs u.mem (pa u cP) _
-    rw [hP.pa (by decide)]
-    rw [b.b.c.2] at hv
-    exact hv
-  · simpa using low
-  · rw [L.keepW hP ho,b.ones]
+  refine ⟨⟨b.b,b.z,b.high,?_,by intro j hj; omega,?_⟩,?_⟩
+  · simpa using b.low
+  · rw [b.ones]
     simp [onesSum]
-  · rw [h24u,h24]
+  · rw [h24]
     apply bit_congr
     simp [R0Ok]
 

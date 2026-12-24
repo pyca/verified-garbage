@@ -606,10 +606,9 @@ end
 # ML-DSA signing on AArch64: the private key and `ρ″`
 
 Once `Â` is sampled (`IM`): the tables of `s₁ ‖ s₂` (`TFam`), two
-polynomials each, the `BitUnpack` of their pieces of `sk` (`skB`), and `t̂₀[i]`, the `NTT` of
-the `BitUnpack` of its (`T0v`; `S1v` and `S2v` are `ŝ₁` and `ŝ₂`), and
-`ρ″ = H(K ‖ rnd ‖ μ, 64)` (`rppOf`); and the layout checks of decoding
-(`idChk`, `decChk`, `dChk`).
+polynomials each, the `BitUnpack` of their pieces of `sk` (`skB`), and
+`ρ″ = H(K ‖ rnd ‖ μ, 64)` (`rppOf`); `ŝ₁`, `ŝ₂` and `t̂₀`, which only the
+specification has (`S1v`, `S2v`, `T0v`); and the layout checks (`idChk`, `dChk`).
 -/
 
 @[expose] public section
@@ -627,10 +626,9 @@ open VG.Spec.Sha3 (bytesAt)
 section
 variable (p : Params)
 
-/-- The number of the tables of `s₁ ‖ s₂`, and their slots and those of `t̂₀`. -/
+/-- The number of the tables of `s₁ ‖ s₂`, and their slots. -/
 abbrev nTab : Nat := (p.ℓ + p.k + 1) / 2
 abbrev tabBase : Nat := 5 + 2 * p.k + 2 * p.ℓ
-abbrev t0Base : Nat := 5 + 3 * p.k + 3 * p.ℓ
 
 /-- `ŝ₁[r]`, `ŝ₂[i]` and `t̂₀[i]`, and the encodings of the polynomials of `s₁ ‖ s₂`, of the function
 entered in `σ`. -/
@@ -689,8 +687,8 @@ theorem TFam.snoc {p : Params} {s : State} {m : Nat} {g : Nat → List Byte} (h 
   rcases (by omega_using [hj] : j < m ∨ j = m) with hj | rfl
   exacts [h j hj, h']
 
-def idChk (p : Params) (ws : List (Ptr × Nat)) (a c : Nat) : Bool :=
-  imChk p ws && famChk (sgR p) (sgW p) ws (tabBase p) a && famChk (sgR p) (sgW p) ws (t0Base p) c
+def idChk (p : Params) (ws : List (Ptr × Nat)) (a : Nat) : Bool :=
+  imChk p ws && famChk (sgR p) (sgW p) ws (tabBase p) a
 
 theorem pS_bases (j : Nat) : (pS j).1 ∈ keptRegs := by simp
 
@@ -700,23 +698,16 @@ theorem sk_slice {p : Params} {D : Nat} {σ s : State} (h : St p D σ s) {o len 
     bytesAt s.mem (pa s (.x25, o)) len = ((skOf p σ).drop o).take len := by
   rw [← h.sk, VG.Proof.MlKem.bytesAt_slice _ _ hk, pa_add, Nat.zero_add]
 
-/-- What decoding a polynomial of `len` bytes at `src` to slot `j` needs of the layout. -/
-def decChk (p : Params) (a c : Nat) (src : Ptr) (len j : Nat) : Bool :=
-  rwChk (sgR p) (sgW p) src len (pS j) 1024 && ipChkS (sgR p) (sgW p) (pS j) &&
-    idChk p [(pS j, 1024)] a c && idChk p [(pS j, 1024), (sc oPS, 1024)] a c
-
 /-- What writing table `j`, after those before it, needs of the layout. -/
 def tbChk (p : Params) (j : Nat) : Bool :=
-  tabChk p (sgR p) (sgW p) j && idChk p [(tabP p j, 1024)] j 0
+  tabChk p (sgR p) (sgW p) j && idChk p [(tabP p j, 1024)] j
 
 /-- What decoding the private key needs of the layout. -/
 def dChk (p : Params) : Bool :=
   (List.range (nTab p)).all (fun j => tbChk p j &&
       (List.range 2).all fun h => decide (skS p (tabIx p j h) + sLen p ≤ p.skLen)) &&
-    (List.range p.k).all (fun i => decChk p (nTab p) i (.x25, skT0 p i) 416 (t0Base p + i) &&
-      decide (skT0 p i + 416 ≤ p.skLen)) &&
     hashChk (sgR p) (sgW p) [⟨.x25, 32, 32⟩, ⟨.x26, oRND, 32⟩, ⟨.x27, 0, 64⟩] ⟨.x26, oMS, 64⟩ &&
-    idChk p [(sc 0, 200), (sc 200, 640), (sc oMS, 64)] (nTab p) p.k && inB (sgB p) (sc oMS) 64 &&
+    idChk p [(sc 0, 200), (sc 200, 640), (sc oMS, 64)] (nTab p) && inB (sgB p) (sc oMS) 64 &&
     decide (64 ≤ p.skLen)
 
 theorem dChk_ok {p : Params} (h : Ok3 p) : dChk p = true := by
@@ -724,13 +715,12 @@ theorem dChk_ok {p : Params} (h : Ok3 p) : dChk p = true := by
 
 theorem dChk_spec {p : Params} (hc : dChk p = true) :
     (∀ j < nTab p, tbChk p j = true ∧ ∀ h < 2, skS p (tabIx p j h) + sLen p ≤ p.skLen) ∧
-    (∀ i < p.k, decChk p (nTab p) i (.x25, skT0 p i) 416 (t0Base p + i) = true ∧ skT0 p i + 416 ≤ p.skLen) ∧
     hashChk (sgR p) (sgW p) [⟨.x25, 32, 32⟩, ⟨.x26, oRND, 32⟩, ⟨.x27, 0, 64⟩] ⟨.x26, oMS, 64⟩ = true ∧
-    idChk p [(sc 0, 200), (sc 200, 640), (sc oMS, 64)] (nTab p) p.k = true ∧ inB (sgB p) (sc oMS) 64 = true ∧
+    idChk p [(sc 0, 200), (sc 200, 640), (sc oMS, 64)] (nTab p) = true ∧ inB (sgB p) (sc oMS) 64 = true ∧
     64 ≤ p.skLen := by
   simp only [dChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨h1, h3⟩, h4⟩, h5⟩, h6⟩, hsk⟩ := hc
-  exact ⟨h1, h3, h4, h5, h6, hsk⟩
+  obtain ⟨⟨⟨⟨h1, h4⟩, h5⟩, h6⟩, hsk⟩ := hc
+  exact ⟨h1, h4, h5, h6, hsk⟩
 
 theorem sLen_eq (p : Params) : sLen p = 32 * bitlen (p.η + p.η) := by rw [← Nat.two_mul]
 

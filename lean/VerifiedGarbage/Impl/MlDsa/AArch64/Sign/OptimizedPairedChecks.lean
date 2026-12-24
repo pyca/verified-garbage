@@ -1,7 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedHints
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ntt
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedHints
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLow
 
 @[expose] public section
@@ -16,17 +15,16 @@ def seqOk (c : Nat → Prog isa) (a : Nat) : Nat → Prog isa
   | n+1 => .seq (c a) (ifOk (seqOk c (a+1) n))
 
 /-- Stop at the first polynomial of `z` or of the low parts that fails, every
-coefficient of which is checked. Only the hints need `ĉ`. -/
+coefficient of which is checked. -/
 def pairedChecks (p : Params) : Prog isa :=
   .seq (.seq (windowsAt p cP)
     (.seq (.block (([.movz .x .x24 1 0] : List Instr)++setQ (sc oONES) 0)) (seqOk (zR p) 0 p.ℓ)))
     (ifOkElse
       (.seq (seqOk (r0R p) 0 p.k)
         (ifOkElse
-          (.seq (callAt "vg_mldsa_ntt_lazy" VG.Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt [(.x0,.ptr cP)])
-            (.seq (hintPairedVector p)
-              (.seq (.block (onesOk p))
-                (ifOkElse (.block (setQ (sc oCNT) 1)) (.block (kapAdd p))))))
+          (.seq (hintVector p)
+            (.seq (.block (onesOk p))
+              (ifOkElse (.block (setQ (sc oCNT) 1)) (.block (kapAdd p)))))
           (.block (kapAdd p))))
       (.block (kapAdd p)))
 

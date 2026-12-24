@@ -36,7 +36,6 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TableWords
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTableWords
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedTableMemory
 
 /-!
 # ML-DSA on AArch64, without secret residue
@@ -829,9 +828,9 @@ private theorem bufs_prepare {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ 
         exact (congrArg (fun l => leakBytes (skDecode p l).1) (Scrub.bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1)).symm
 
 private theorem bufs_sign {p : Params} (key : KeyForm) :
-    BufsK Proof.MlDsa.AArch64.Sign.pairedSignRootConsts fun A n => rawSignK p key A n := by
+    BufsK Proof.MlDsa.AArch64.Sign.signRootConsts fun A n => rawSignK p key A n := by
   cases key
-  · show BufsK Proof.MlDsa.AArch64.Sign.pairedSignRootConsts fun A n => signContract p A n
+  · show BufsK Proof.MlDsa.AArch64.Sign.signRootConsts fun A n => signContract p A n
     refine ⟨signSig p, _, _, _, _, ⟨Nat.le_of_ble_eq_true rfl, rfl, rfl, .inr rfl, ?_, ?_, ?_, ?_⟩, fun _ => rfl, fun _ _ _ => rfl⟩
     · exact fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h
     · intro vs m₁ m₂ m' x hlen hb h
@@ -860,7 +859,7 @@ private theorem bufs_sign {p : Params} (key : KeyForm) :
         have e3 := Scrub.bytesAt_of (n := 32) (Nat.le_refl _) hb.2.2.1
         show signLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ mu 64) (Spec.Sha3.bytesAt m₁ rnd 32) = signLeak p (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ mu 64) (Spec.Sha3.bytesAt m₂ rnd 32)
         rw [e1, e2, e3]
-  · show BufsK Proof.MlDsa.AArch64.Sign.pairedSignRootConsts fun A n => matrixSignContract p A n
+  · show BufsK Proof.MlDsa.AArch64.Sign.signRootConsts fun A n => matrixSignContract p A n
     refine ⟨matrixSignSig p, _, _, _, _, ⟨Nat.le_of_ble_eq_true rfl, rfl, rfl, .inr rfl, ?_, ?_, ?_, ?_⟩, fun _ => rfl, fun _ _ _ => rfl⟩
     · intro vs m₁ m₂ hlen hb h
       match vs, hlen with
@@ -955,9 +954,9 @@ private theorem bufs_verify {p : Params} (key : KeyForm) :
         rw [e1, e2, e3]
 
 private theorem bufs_signMessage {p : Params} (key : KeyForm) :
-    BufsK Proof.MlDsa.AArch64.Sign.pairedSignRootConsts fun A n => messageSignK p key A n := by
+    BufsK Proof.MlDsa.AArch64.Sign.signRootConsts fun A n => messageSignK p key A n := by
   cases key
-  · show BufsK Proof.MlDsa.AArch64.Sign.pairedSignRootConsts fun A n => signMessageContract p A n
+  · show BufsK Proof.MlDsa.AArch64.Sign.signRootConsts fun A n => signMessageContract p A n
     refine ⟨signMessageSig p, _, _, _, _, ⟨Nat.le_of_ble_eq_true rfl, rfl, rfl, .inr rfl, ?_, ?_, ?_, ?_⟩, fun _ => rfl, fun _ _ _ => rfl⟩
     · exact fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h
     · intro vs m₁ m₂ m' x hlen hb h
@@ -989,7 +988,7 @@ private theorem bufs_signMessage {p : Params} (key : KeyForm) :
         have e4 := Scrub.bytesAt_of (n := 32) (Nat.le_refl _) hb.2.2.2.1
         show signMessageLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m₁ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m₁ rnd 32) = signMessageLeak p (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m₂ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m₂ rnd 32)
         rw [e1, e2, e3, e4]
-  · show BufsK Proof.MlDsa.AArch64.Sign.pairedSignRootConsts fun A n => matrixSignMessageContract p A n
+  · show BufsK Proof.MlDsa.AArch64.Sign.signRootConsts fun A n => matrixSignMessageContract p A n
     refine ⟨matrixSignMessageSig p, _, _, _, _, ⟨Nat.le_of_ble_eq_true rfl, rfl, rfl, .inr rfl, ?_, ?_, ?_, ?_⟩, fun _ => rfl, fun _ _ _ => rfl⟩
     · intro vs m₁ m₂ hlen hb h
       match vs, hlen with
@@ -1034,9 +1033,9 @@ def messageDetK (p : Params) (key : KeyForm) (A : Abi isa) (W : Nat) : Contract 
   | .matrix => matrixSignMessageDeterministicContract p A W
 
 private theorem bufs_signMessageDet {p : Params} (key : KeyForm) :
-    BufsK (Proof.MlDsa.Det.zeroRnd :: Proof.MlDsa.AArch64.Sign.pairedSignRootConsts) fun A n => messageDetK p key A n := by
+    BufsK (Proof.MlDsa.Det.zeroRnd :: Proof.MlDsa.AArch64.Sign.signRootConsts) fun A n => messageDetK p key A n := by
   cases key
-  · show BufsK (Proof.MlDsa.Det.zeroRnd :: Proof.MlDsa.AArch64.Sign.pairedSignRootConsts) fun A n => signMessageDeterministicContract p A n
+  · show BufsK (Proof.MlDsa.Det.zeroRnd :: Proof.MlDsa.AArch64.Sign.signRootConsts) fun A n => signMessageDeterministicContract p A n
     refine ⟨signMessageDeterministicSig p, _, _, _, _, ⟨Nat.le_of_ble_eq_true rfl, rfl, rfl, .inr rfl, ?_, ?_, ?_, ?_⟩, fun _ => rfl, fun _ _ _ => rfl⟩
     · exact fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h
     · intro vs m₁ m₂ m' x hlen hb h
@@ -1066,7 +1065,7 @@ private theorem bufs_signMessageDet {p : Params} (key : KeyForm) :
         have e3 := Scrub.bytesAt_of (n := ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Nat.le_refl _) hb.2.2.1
         show signMessageLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m₁ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) deterministicRnd = signMessageLeak p (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m₂ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) deterministicRnd
         rw [e1, e2, e3]
-  · show BufsK (Proof.MlDsa.Det.zeroRnd :: Proof.MlDsa.AArch64.Sign.pairedSignRootConsts) fun A n => matrixSignMessageDeterministicContract p A n
+  · show BufsK (Proof.MlDsa.Det.zeroRnd :: Proof.MlDsa.AArch64.Sign.signRootConsts) fun A n => matrixSignMessageDeterministicContract p A n
     refine ⟨matrixSignMessageDeterministicSig p, _, _, _, _, ⟨Nat.le_of_ble_eq_true rfl, rfl, rfl, .inr rfl, ?_, ?_, ?_, ?_⟩, fun _ => rfl, fun _ _ _ => rfl⟩
     · intro vs m₁ m₂ hlen hb h
       match vs, hlen with
@@ -1511,7 +1510,7 @@ theorem prepareSecret_public {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ 
 theorem sign {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (module : String)
     (key : KeyForm) (fr : Frames) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.sign v.callee p module key fr)
-      (rawSignK p key (abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts) (if fr = .go then 224 else 160)) 32 := by
+      (rawSignK p key (abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts) (if fr = .go then 224 else 160)) 32 := by
   obtain ⟨h₁, h₂, h₃⟩ := signEntry_ok (callsOk v) hp fr module key
   exact emittedV fr ((bufs_sign (p := p) key).ok [])
     (Proof.MlDsa.AArch64.PreparedKey.sign_entry_verified v fr hp (s!"vg_{module}_sign_with_cache" ++ v.callee.fnSuffix) key) h₁
@@ -1582,7 +1581,7 @@ its core, which calls `sign`. The deterministic functions run it too (`signMessa
 private theorem signMessageEntryV {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (fr : Frames) (module : String)
     (key : KeyForm) :
     Verified target (Impl.MlDsa.AArch64.Fn.signMessageEntry fr v.callee p module key)
-        (messageSignK p key ((abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts).withFns
+        (messageSignK p key ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
           (messageAddrs v.callee (signName v.callee module key))) 224) ∧
       CodeOk (messageAddrs v.callee (signName v.callee module key)) (if fr = .go then 14 else 13)
         (Impl.MlDsa.AArch64.Fn.signMessageEntry fr v.callee p module key) ∧
@@ -1602,7 +1601,7 @@ private theorem signMessageEntryV {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65
 theorem signMessage {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (module : String)
     (key : KeyForm) (fr : Frames) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.signMessage v.callee p module key fr)
-      (messageSignK p key ((abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts).withFns
+      (messageSignK p key ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
         (messageAddrs v.callee (signName v.callee module key))) (if fr = .go then 336 else 240)) 32 := by
   obtain ⟨hv, hc, hg⟩ := signMessageEntryV v hp fr module key
   exact emittedV fr ((bufs_signMessage (p := p) key).ok _) hv.lr hc hg (by decide) (by intro h; subst h; decide) (by decide) rfl
@@ -1742,17 +1741,17 @@ theorem prepareSecret87_public (fr : Frames := .rust) :
 
 theorem sign44 (key : KeyForm) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.sign v.callee mlDsa44 "mldsa44" key fr)
-      (rawSignK mlDsa44 key (abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts) (if fr = .go then 224 else 160)) 32 :=
+      (rawSignK mlDsa44 key (abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts) (if fr = .go then 224 else 160)) 32 :=
   sign v (.inl rfl) "mldsa44" key fr
 
 theorem sign65 (key : KeyForm) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.sign v.callee mlDsa65 "mldsa65" key fr)
-      (rawSignK mlDsa65 key (abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts) (if fr = .go then 224 else 160)) 32 :=
+      (rawSignK mlDsa65 key (abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts) (if fr = .go then 224 else 160)) 32 :=
   sign v (.inr (.inl rfl)) "mldsa65" key fr
 
 theorem sign87 (key : KeyForm) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.sign v.callee mlDsa87 "mldsa87" key fr)
-      (rawSignK mlDsa87 key (abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts) (if fr = .go then 224 else 160)) 32 :=
+      (rawSignK mlDsa87 key (abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts) (if fr = .go then 224 else 160)) 32 :=
   sign v (.inr (.inr rfl)) "mldsa87" key fr
 
 theorem verify44 (key : KeyForm) (fr : Frames := .rust) :
@@ -1775,19 +1774,19 @@ theorem verify87 (key : KeyForm) (fr : Frames := .rust) :
 
 theorem signMessage44 (key : KeyForm) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa44 "mldsa44" key fr)
-      (messageSignK mlDsa44 key ((abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts).withFns
+      (messageSignK mlDsa44 key ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
         (messageAddrs v.callee (signName v.callee "mldsa44" key))) (if fr = .go then 336 else 240)) 32 :=
   signMessage v (.inl rfl) "mldsa44" key fr
 
 theorem signMessage65 (key : KeyForm) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa65 "mldsa65" key fr)
-      (messageSignK mlDsa65 key ((abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts).withFns
+      (messageSignK mlDsa65 key ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
         (messageAddrs v.callee (signName v.callee "mldsa65" key))) (if fr = .go then 336 else 240)) 32 :=
   signMessage v (.inr (.inl rfl)) "mldsa65" key fr
 
 theorem signMessage87 (key : KeyForm) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa87 "mldsa87" key fr)
-      (messageSignK mlDsa87 key ((abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts).withFns
+      (messageSignK mlDsa87 key ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
         (messageAddrs v.callee (signName v.callee "mldsa87" key))) (if fr = .go then 336 else 240)) 32 :=
   signMessage v (.inr (.inr rfl)) "mldsa87" key fr
 
@@ -1818,27 +1817,25 @@ open VG.Proof.MlDsa.AArch64.Sign VG.Proof.MlDsa.AArch64.Optimized VG.Proof.MlDsa
 /-- The deterministic contract can be met. -/
 theorem detMessage_sat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (key : KeyForm) {W : Nat}
     (hW : W ≤ 336) :
-    ∃ s, (messageDetK p key (abi.withConsts (zeroRnd :: Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)) W).pre s := by
+    ∃ s, (messageDetK p key (abi.withConsts (zeroRnd :: Proof.MlDsa.AArch64.Sign.signRootConsts)) W).pre s := by
   refine ((bufs_signMessageDet (p := p) key).ok []).sat hW ?_
   have hs := message_sign_sat_state hp key
-  rw [pairedSignRootConsts_eq] at hs ⊢
+  rw [signRootConsts_eq] at hs ⊢
   cases key <;> simp only [messageSignK, messageDetK] at hs ⊢
   · exact Proof.MlDsa.AArch64.Det.sat_of_hed (k := p.skLen) (L := p.sigLen) (W := messageScratchWords p) hs
       (by decide) (by simp [messageSignSat]) (by rcases hp with rfl | rfl | rfl <;>
         (intro R hR
          simp [messageSignSat, AArch64.constRegs, Abi.constRegions,
            Proof.MlDsa.AArch64.Optimized.TableConstants.staticNttWords_length,
-           Proof.MlDsa.AArch64.Optimized.InverseTable.expandedWords_length,
-           Proof.MlDsa.AArch64.Optimized.PairedTable.expandedWords_length] at hR ⊢
-         rcases hR with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))) (fun _ _ _ => trivial)
+           Proof.MlDsa.AArch64.Optimized.InverseTable.expandedWords_length] at hR ⊢
+         rcases hR with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))) (fun _ _ _ => trivial)
   · exact Proof.MlDsa.AArch64.Det.sat_of_hed (k := matrixSecretKeyBytes p) (L := p.sigLen)
       (W := messageScratchWords p) hs (by decide) (by simp [messageSignSat]) (by rcases hp with rfl | rfl | rfl <;>
         (intro R hR
          simp [messageSignSat, AArch64.constRegs, Abi.constRegions,
            Proof.MlDsa.AArch64.Optimized.TableConstants.staticNttWords_length,
-           Proof.MlDsa.AArch64.Optimized.InverseTable.expandedWords_length,
-           Proof.MlDsa.AArch64.Optimized.PairedTable.expandedWords_length] at hR ⊢
-         rcases hR with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)))
+           Proof.MlDsa.AArch64.Optimized.InverseTable.expandedWords_length] at hR ⊢
+         rcases hR with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)))
       (fun m' hm h => SecretHolds.congr (k := .matrix) (Scrub.bytesAt_of (N := matrixSecretKeyBytes p) (Nat.le_refl _)
         fun a ha => (hm _ (List.mem_cons_self ..) a (by simpa [Elem.size, ArgWord.ofRaw] using ha)).symm) h)
 
@@ -1867,19 +1864,19 @@ over `v`, as emitted: `setup`, then `vg_<module>_sign_message`'s code
 theorem signMessageDet {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (module : String)
     (key : KeyForm) (fr : Frames) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Deterministic.signMessage v.callee p module key fr)
-      (messageDetK p key ((abi.withConsts (zeroRnd :: Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)).withFns
+      (messageDetK p key ((abi.withConsts (zeroRnd :: Proof.MlDsa.AArch64.Sign.signRootConsts)).withFns
         (messageAddrs v.callee (signName v.callee module key))) (if fr = .go then 336 else 240)) 32 := by
   obtain ⟨he, hc, hg⟩ := signMessageEntryV v hp fr module key
   have hB := bufs_signMessageDet (p := p) key
   suffices hv : Verified target (.seq (.block Impl.MlDsa.AArch64.Deterministic.setup)
       (Impl.MlDsa.AArch64.Fn.signMessageEntry fr v.callee p module key))
-      (messageDetK p key ((abi.withConsts (zeroRnd :: Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)).withFns
+      (messageDetK p key ((abi.withConsts (zeroRnd :: Proof.MlDsa.AArch64.Sign.signRootConsts)).withFns
         (messageAddrs v.callee (signName v.callee module key))) 224) from
     emittedV fr (hB.ok _) hv.lr (setup_ok hc) (fun h => setup_goable (hg h)) (by decide) (by intro h; subst h; decide)
       (by decide) rfl (by intro h; subst h; decide) (by decide) (by intro h; subst h; exact .inr (by decide))
       (hB.sat _ (detMessage_sat hp key (by cases fr <;> decide)))
   have hsat := detMessage_sat hp key (W := 224) (by decide)
-  rw [Proof.MlDsa.AArch64.Sign.pairedSignRootConsts_eq] at he hsat ⊢
+  rw [Proof.MlDsa.AArch64.Sign.signRootConsts_eq] at he hsat ⊢
   cases key <;> simp only [messageDetK, Proof.MlDsa.AArch64.PreparedKey.messageSignK] at he hsat ⊢
   · exact Proof.MlDsa.AArch64.Det.verifiedF (k := p.skLen) (L := p.sigLen) (W := messageScratchWords p) he
       (fun vs z m hl _ _ => by
@@ -1927,19 +1924,19 @@ theorem signMessageDet {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = ml
 
 theorem signMessageDet44 (key : KeyForm) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa44 "mldsa44" key fr)
-      (messageDetK mlDsa44 key ((abi.withConsts (Proof.MlDsa.Det.zeroRnd :: Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)).withFns
+      (messageDetK mlDsa44 key ((abi.withConsts (Proof.MlDsa.Det.zeroRnd :: Proof.MlDsa.AArch64.Sign.signRootConsts)).withFns
         (messageAddrs v.callee (signName v.callee "mldsa44" key))) (if fr = .go then 336 else 240)) 32 :=
   signMessageDet v (.inl rfl) "mldsa44" key fr
 
 theorem signMessageDet65 (key : KeyForm) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa65 "mldsa65" key fr)
-      (messageDetK mlDsa65 key ((abi.withConsts (Proof.MlDsa.Det.zeroRnd :: Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)).withFns
+      (messageDetK mlDsa65 key ((abi.withConsts (Proof.MlDsa.Det.zeroRnd :: Proof.MlDsa.AArch64.Sign.signRootConsts)).withFns
         (messageAddrs v.callee (signName v.callee "mldsa65" key))) (if fr = .go then 336 else 240)) 32 :=
   signMessageDet v (.inr (.inl rfl)) "mldsa65" key fr
 
 theorem signMessageDet87 (key : KeyForm) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa87 "mldsa87" key fr)
-      (messageDetK mlDsa87 key ((abi.withConsts (Proof.MlDsa.Det.zeroRnd :: Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)).withFns
+      (messageDetK mlDsa87 key ((abi.withConsts (Proof.MlDsa.Det.zeroRnd :: Proof.MlDsa.AArch64.Sign.signRootConsts)).withFns
         (messageAddrs v.callee (signName v.callee "mldsa87" key))) (if fr = .go then 336 else 240)) 32 :=
   signMessageDet v (.inr (.inr rfl)) "mldsa87" key fr
 

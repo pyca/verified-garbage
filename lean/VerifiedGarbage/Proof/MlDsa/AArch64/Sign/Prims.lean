@@ -353,11 +353,6 @@ variable {D : Nat} {rbs wbs : List (Reg × Nat)}
 
 theorem LRel.same {x y : State} (R : LRel D rbs wbs x y) : SameB x y := ⟨R.regs, R.sp⟩
 
-/-! ## `NTT` and `NTT⁻¹` in place -/
-
-/-- What a call of an in-place transformation of `f` needs of the layout. -/
-abbrev ipChkS (rbs wbs : List (Reg × Nat)) (f : Ptr) : Bool := ipChk rbs wbs f (sc oPS)
-
 /-! ## `RejNTTPoly` -/
 
 /-- What a call of `vg_mldsa_rej_ntt_poly` to `a` needs of the layout. -/

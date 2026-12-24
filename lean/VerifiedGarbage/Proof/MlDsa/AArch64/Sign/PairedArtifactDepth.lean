@@ -9,14 +9,12 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedInitialization
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedOutput
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Inv
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEnd
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRoots
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedHintFinish
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedResponse
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ntt
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLow
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedPairedChecksCorrect
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLoop
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRootsExec
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChecksEnd
 
 /-! ### `MlDsa.AArch64.Sign.OptimizedPairedDepth`, which this module and modules that import it used -/
@@ -36,47 +34,39 @@ variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
 theorem pairedIter_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : Ok3 p) (hb : bChk p=true) {checks : Prog isa}
-    (hcommit : 16*(Impl.MlDsa.AArch64.Sign.Optimized.commitWith keccak.callee P p).aarch64Depth≤S)
-    (hball : 16*(ballAt P (cLen p) p.τ cP).aarch64Depth≤S)
-    (hchecks : ∀σ s t,LazyIB p S σ t s → PairedRoots S s → (s.gpr .x0).setWidth 32=1 →
-      WP isa checks s fun u => (LazyEP p S σ t u ∨ LazyEF p S σ t u) ∧ PairedRoots S u)
-    {σ s : State} {t : Nat} (h : LazyIL p S σ t s) (roots : PairedRoots S s) :
+    (hchecks : ∀σ s t,LazyIB p S σ t s → (s.gpr .x0).setWidth 32=1 →
+      WP isa checks s fun u => LazyEP p S σ t u ∨ LazyEF p S σ t u)
+    {σ s : State} {t : Nat} (h : LazyIL p S σ t s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.iterWith keccak.callee P p checks)
-      s fun u=>LazyLP p S σ t u ∧ PairedRoots S u := by
+      s (LazyLP p S σ t) := by
   unfold Impl.MlDsa.AArch64.Sign.Optimized.iterWith
-  refine WP.seq (WP.mono (WP.pairedRoots (lazyCommit_ok hP hp h) roots hcommit hP.s64) fun a ⟨ha,ra⟩ => ?_)
-  refine WP.seq (WP.mono (WP.pairedRoots (lazyBall_ok hP hp hb ha) ra hball hP.s64) fun b ⟨hball,rb⟩ => ?_)
+  refine WP.seq (WP.mono (lazyCommit_ok hP hp h) fun a ha => ?_)
+  refine WP.seq (WP.mono (lazyBall_ok hP hp hb ha) fun b hball => ?_)
   refine WP.seq (WP.ite (M := isa) _ (eval_w0 b) (fun he => ?_) fun he => ?_)
   · have h1 : (b.gpr .x0).setWidth 32=1 := by
       rcases hball.r01 with e | e
       · rw [e] at he; exact absurd he (by decide)
       · exact e
-    refine WP.mono (hchecks σ b t hball rb h1) fun u ⟨hu,ru⟩ => ?_
-    exact WP.pairedRoots (lazyDecEnd hp (paramsOk hp) (lChk_ok hp)
-      (hu.elim .inl (fun h => .inr (.inl h)))) ru (Nat.zero_le _) hP.s64
-  · refine WP.mono (WP.pairedRoots (lazyBallFailure_ok hp (lChk_ok hp) hball (by simpa using he))
-      rb (Nat.zero_le _) hP.s64) fun u ⟨hu,ru⟩ => ?_
-    exact WP.pairedRoots (lazyDecEnd hp (paramsOk hp) (lChk_ok hp) (.inr (.inr hu)))
-      ru (Nat.zero_le _) hP.s64
+    refine WP.mono (hchecks σ b t hball h1) fun u hu => ?_
+    exact lazyDecEnd hp (paramsOk hp) (lChk_ok hp) (hu.elim .inl (fun h => .inr (.inl h)))
+  · refine WP.mono (lazyBallFailure_ok hp (lChk_ok hp) hball (by simpa using he)) fun u hu => ?_
+    exact lazyDecEnd hp (paramsOk hp) (lChk_ok hp) (.inr (.inr hu))
 
 theorem pairedSignLoop_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : Ok3 p) (hb : bChk p=true) {checks : Prog isa}
-    (hcommit : 16*(Impl.MlDsa.AArch64.Sign.Optimized.commitWith keccak.callee P p).aarch64Depth≤S)
-    (hball : 16*(ballAt P (cLen p) p.τ cP).aarch64Depth≤S)
-    (hchecks : ∀σ s t,LazyIB p S σ t s → PairedRoots S s → (s.gpr .x0).setWidth 32=1 →
-      WP isa checks s fun u => (LazyEP p S σ t u ∨ LazyEF p S σ t u) ∧ PairedRoots S u)
-    {σ s : State} (h : LazyIK p S σ s) (roots : PairedRoots S s) :
+    (hchecks : ∀σ s t,LazyIB p S σ t s → (s.gpr .x0).setWidth 32=1 →
+      WP isa checks s fun u => LazyEP p S σ t u ∨ LazyEF p S σ t u)
+    {σ s : State} (h : LazyIK p S σ s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.signLoopWith keccak.callee P p checks)
-      s fun u=>LazyXS p S σ u ∧ PairedRoots S u := by
+      s (LazyXS p S σ) := by
   unfold Impl.MlDsa.AArch64.Sign.Optimized.signLoopWith
-  refine WP.seq (WP.mono (WP.pairedRoots (lazyLoopInit_ok (lChk_ok hp) h) roots (Nat.zero_le _) hP.s64)
-    fun a ⟨ha,ra⟩ => ?_)
-  refine WP.loop (M := isa) (fun n s => ∃t,n=814-t ∧ LazyIL p S σ t s ∧ PairedRoots S s)
-    (fun n s ⟨t,hn,hs,rs⟩ => ?_) 814 a ⟨0,rfl,ha,ra⟩
-  refine WP.mono (pairedIter_ok hP hp hb hcommit hball hchecks hs rs) fun u ⟨hu,ru⟩ => ?_
+  refine WP.seq (WP.mono (lazyLoopInit_ok (lChk_ok hp) h) fun a ha => ?_)
+  refine WP.loop (M := isa) (fun n s => ∃t,n=814-t ∧ LazyIL p S σ t s)
+    (fun n s ⟨t,hn,hs⟩ => ?_) 814 a ⟨0,rfl,ha⟩
+  refine WP.mono (pairedIter_ok hP hp hb hchecks hs) fun u hu => ?_
   rcases hu with ⟨hz,hi⟩ | ⟨hz,hx⟩
-  · exact .inr ⟨by rw [eval_x9]; simpa using hz,814-(t+1),by have := hs.t_lt; omega_using [hn, this],t+1,rfl,hi,ru⟩
-  · exact .inl ⟨by rw [eval_x9,hz]; rfl,hx,ru⟩
+  · exact .inr ⟨by rw [eval_x9]; simpa using hz,814-(t+1),by have := hs.t_lt; omega_using [hn, this],t+1,rfl,hi⟩
+  · exact .inl ⟨by rw [eval_x9,hz]; rfl,hx⟩
 
 end VG.Proof.MlDsa.AArch64.Sign
 
@@ -131,14 +121,6 @@ theorem secretTables_dle {p : Spec.MlDsa.Params} (hp : Sign.Ok3 p) :
     · exact DLe.call _ h2
   exact DLe.seqR h _ _
 
-theorem decodeT0_dle (v : Proof.Sha3.AArch64.Permutation) (p : Spec.MlDsa.Params) :
-    DLe 5 (Impl.MlDsa.AArch64.Sign.decodeT0 (Sign.primsWith v.callee) p) := by
-  have C := Sign.prims_okWith (keccak:=v)
-  have hu := DLe.of_fd C.bitUnpack.fd C.bitUnpack.nd
-  have hn : DLe 5 Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt := ⟨by decide +kernel, by lit_decide⟩
-  unfold Impl.MlDsa.AArch64.Sign.decodeT0
-  dle_tac
-
 theorem maskSeed_dle (v : Proof.Sha3.AArch64.Permutation) :
     DLe 5 (Impl.MlDsa.AArch64.Sign.maskSeed v.callee) := by
   obtain ⟨ha,hp,hs⟩ := keccak_dle v
@@ -165,7 +147,6 @@ theorem seqOk_dle {c : Nat → Prog isa} (h : ∀ k, DLe 5 (c k)) :
 
 theorem pairedChecks_dle {p : Spec.MlDsa.Params} (hp : Sign.Ok3 p) :
     DLe 5 (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p) := by
-  have hn : DLe 5 Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt := ⟨by decide +kernel, by lit_decide⟩
   have hw : DLe 5 Impl.MlDsa.AArch64.Optimized.Small.windows := ⟨by decide +kernel, by lit_decide⟩
   have hs (j) : DLe 5 (Impl.MlDsa.AArch64.Sign.sumWindowsAt p j) := by
     have h2 : DLe 5 (Impl.MlDsa.AArch64.Optimized.Small.sumWindows 2) := ⟨by decide +kernel, by lit_decide⟩
@@ -182,7 +163,7 @@ theorem pairedChecks_dle {p : Spec.MlDsa.Params} (hp : Sign.Ok3 p) :
     · exact DLe.block [] rfl
   have hz : DLe 5 Impl.MlDsa.AArch64.Optimized.Response.addNorm := ⟨by decide +kernel, by lit_decide⟩
   have hl : DLe 5 Impl.MlDsa.AArch64.Optimized.Response.subLowNorm := ⟨by decide +kernel, by lit_decide⟩
-  have ph : DLe 5 Impl.MlDsa.AArch64.Optimized.Paired.code := ⟨by decide +kernel, by lit_decide⟩
+  have ht : DLe 5 Impl.MlDsa.AArch64.Optimized.T0.hintT0 := ⟨by decide +kernel, by lit_decide⟩
   unfold Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks
   dle_tac
   · exact seqOk_dle (fun r => by unfold Impl.MlDsa.AArch64.Sign.Optimized.zR; exact DLe.seq (hm _) (by dle_tac)) _ _

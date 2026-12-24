@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MaskThree
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.CachedVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentMaskBytes
 import VerifiedGarbage.Proof.Framework.Range
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRootsExec
 import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Sha3.Arith
@@ -441,10 +440,8 @@ theorem commit_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok
   rw [Nat.mul_succ]
   exact hr j (by omega_using [hj, hn])
 
-theorem commit_correct {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p)
-    (hd : 16*(commit keccak.callee P p).aarch64Depth≤S) :
-    Cached.CommitCorrect (commit keccak.callee P p) p S (carry hp) := fun _ _ _ h roots held =>
-  WP.mono (WP.pairedRoots (commit_ok hP hp h held) roots hd hP.s64) fun _ ⟨⟨hu,hm⟩,ru⟩ => ⟨hu,ru,hm⟩
+theorem commit_correct {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) :
+    Cached.CommitCorrect (commit keccak.callee P p) p S (carry hp) := fun _ _ _ h held => commit_ok hP hp h held
 
 end VG.Proof.MlDsa.AArch64.Sign.Three
 
@@ -595,31 +592,26 @@ theorem entry_dle (p : Params) (r : Nat) : DLe 5 (.seq (seeds r) (permute p)) :=
   have h := DLe.of_fd (MaskThree.callee 64 (by decide) true).fd (MaskThree.callee 64 (by decide) true).nd
   exact DLe.seq (by unfold seeds maskSeedAt; dle_tac) (by unfold permute; dle_tac)
 
-theorem entry_depth {S : Nat} (h : 80≤S) (p : Params) : 16*(Code.seq (seeds 0) (permute p)).aarch64Depth≤S := by
-  have := (entry_dle p 0).le
-  omega_using [this, h]
-
 theorem signLoop_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p)
-    (hd : 16*(commit keccak.callee P p).aarch64Depth≤S) {σ s : State} (h : LazyIK p S σ s) (roots : PairedRoots S s) :
+    {σ s : State} (h : LazyIK p S σ s) :
     WP isa (Three.signLoop keccak.callee P p (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) s
-      fun u => LazyXS p S σ u ∧ PairedRoots S u := by
+      (LazyXS p S σ) := by
   unfold Three.signLoop
-  refine WP.seq (WP.mono (WP.pairedRoots (lazyLoopInit_ok (lChk_ok hp) h) roots (Nat.zero_le _) hP.s64) fun a ⟨ha,ra⟩ => ?_)
-  refine WP.seq (WP.mono (WP.pairedRoots (WP.seq (WP.mono (first_ok hp ha) fun _ h => held_ok hP.stk hp h)) ra (entry_depth hP.room p) hP.s64)
-    fun b ⟨hb,rb⟩ => ?_)
-  exact Cached.loop_ok hP hp (commit_correct hP hp hd) hb.1 rb hb.2
+  refine WP.seq (WP.mono (lazyLoopInit_ok (lChk_ok hp) h) fun a ha => ?_)
+  refine WP.seq (WP.mono (WP.seq (WP.mono (first_ok hp ha) fun _ h => held_ok hP.stk hp h))
+    fun b hb => ?_)
+  exact Cached.loop_ok hP hp (commit_correct hP hp) hb.1 hb.2
 
-theorem signLoop_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) (hstk : 64 ≤ S)
-    (hcommit : 16*(commit keccak.callee P p).aarch64Depth≤S) (hball : 16*(ballAt P (cLen p) p.τ cP).aarch64Depth≤S) :
-    RelCT isa (PairedRS p S (LeakEq p 0) (LazyIK p S))
+theorem signLoop_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) :
+    RelCT isa (RootRS p S (LeakEq p 0) (LazyIK p S))
       (Three.signLoop keccak.callee P p (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) (LazyOX p S) := by
   unfold Three.signLoop
-  refine RelCT.seq (Cached.loopInit_tr hP hp) (RelCT.seq ?_
-    (Cached.loop_tr hP hp hstk hcommit hball (commit_correct hP hp hcommit) fun t => commit_tr hP hp))
-  refine liftPairedR (fun _ _ _ h roots => WP.pairedRoots (WP.seq (WP.mono (first_ok hp h) fun _ h => held_ok hP.stk hp h)) roots (entry_depth hP.room p) hP.s64) ?_
+  refine RelCT.seq (Cached.loopInit_tr hp) (RelCT.seq ?_
+    (Cached.loop_tr hP hp (commit_correct hP hp) fun t => commit_tr hP hp))
+  refine liftRootR (fun _ _ _ h => WP.seq (WP.mono (first_ok hp h) fun _ h => held_ok hP.stk hp h)) ?_
   refine RelCT.mono (RelCT.seq (lift_tr (fun _ _ h => h.st) (fun _ _ h => first_ok hp h) (seeds_tr (by decide)))
     (lift_tr (J := fun _ _ => True) (fun _ _ h => h.1.st) (fun _ _ h => WP.mono (held_ok hP.stk hp h) fun _ _ => trivial) (permute_tr hP.stk hp)))
-    (fun _ _ h => h.root) (fun _ _ _ => trivial)
+    (fun _ _ h => h) (fun _ _ _ => trivial)
 
 theorem commit_dle {p : Params} (hp : Ok3 p) : DLe 5 (commit keccak.callee (primsWith keccak.callee) p) := by
   have C := prims_okWith (keccak := keccak)

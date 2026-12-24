@@ -19,18 +19,15 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Message.SignCall
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Message.HashMu
 import VerifiedGarbage.Proof.MlDsa.AArch64.Message.SignCorrect
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Message.VerifyCT
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRootsExec
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsExecution
 public import VerifiedGarbage.Proof.Framework.Sig
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.Sha3.AArch64.EntryS
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TableWords
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTableWords
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedTableMemory
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.CachedVerify
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Inverse
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ntt
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.PairedTable
 public import VerifiedGarbage.Proof.Framework.PowLit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Args
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Depth
@@ -43,65 +40,25 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp
 public import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRoots
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsFrame
 import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Hash
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
 public import VerifiedGarbage.Spec.MlDsa
 
-/-! ### `MlDsa.AArch64.Message.PairedCallTiming`, which only this module used -/
-
-section
-
 @[expose] public section
 
-namespace VG.Proof.MlDsa.AArch64.Message.Paired
-open VG.Proof.MlDsa.AArch64.Message.Optimized (call_tr MovedS)
+namespace VG.Proof.MlDsa.AArch64.Message
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.Message
 open VG.Proof.MlDsa.Message
 open VG.Spec.MlDsa
-open VG.Spec.Sha3 (bytesAt)
-open VG.Proof.MlDsa.AArch64.Sign (StaticRoots PairedRoots pairedSignRootConsts)
+open Message.Optimized (rootsAt)
 
-abbrev rootsAt (s : State) : Addr × Addr × Addr :=
-  (s.syms "VG_MLDSA_NTT_EXPANDED",s.syms "VG_MLDSA_INV_FOLDED",s.syms "VG_MLDSA_INV_PAIR")
-abbrev rootPairRegions (tab : Addr × Addr × Addr) : List Region := [⟨tab.1,3904⟩,⟨tab.2.1,3904⟩,⟨tab.2.2,4096⟩]
-theorem rootsAt_syms {s t : State} (h : t.syms=s.syms) : rootsAt t=rootsAt s := by simp only [rootsAt,h]
-
-variable {p : Params}
-end VG.Proof.MlDsa.AArch64.Message.Paired
-
-end
-
-end
-
-/-! ### `MlDsa.AArch64.Message.PairedTopTiming`, which only this module used -/
-
-section
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Message.Paired
-open VG VG.AArch64 VG.Impl.MlDsa.AArch64.Message
-open VG.Proof.MlDsa.Message
-open VG.Proof.MlKem.AArch64 (Only)
-open VG.Spec.MlDsa
-open VG.Spec.Sha3 (bytesAt)
-open VG.Proof.MlDsa.AArch64.Sign (StaticRoots pairedSignRootConsts)
-variable {p : Params}
-
-structure SPub (p : Params) (key : Impl.MlDsa.KeyForm) (s t : State) extends Message.SPub p s t where
+/-- What two runs signing with a key of the form `key` agree on, with the tables' addresses. -/
+structure KeySPub (p : Params) (key : Impl.MlDsa.KeyForm) (s t : State) extends Message.SPub p s t where
   roots : rootsAt s=rootsAt t
   flag : keyFlag p.skLen key s.mem (s.gpr .x0) = keyFlag p.skLen key t.mem (t.gpr .x0)
 
-end VG.Proof.MlDsa.AArch64.Message.Paired
-
-end
-
-end
-
-
-@[expose] public section
+end VG.Proof.MlDsa.AArch64.Message
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
 open VG.Impl.MlDsa (KeyForm)
@@ -121,23 +78,22 @@ def messageSignRd (p : Params) (key : KeyForm) (s : State) : List Region :=
     ⟨s.gpr .x3, (s.gpr .x4).toNat⟩, ⟨s.gpr .x5, 32⟩]
 
 theorem message_sign_resources {p : Params} {key : KeyForm} {σ : State}
-    (pre : (messageSignK p key (abi.withConsts pairedSignRootConsts)).pre σ) :
+    (pre : (messageSignK p key (abi.withConsts signRootConsts)).pre σ) :
     (messageSignK p key abi).pre (σ.withRegions (messageSignRd p key σ) σ.wr) ∧
-    StaticRoots 160 σ ∧ PairedRoots 160 σ ∧ σ.rd = messageSignRd p key σ ++ signRootRd σ := by
+    StaticRoots 160 σ ∧ σ.rd = messageSignRd p key σ ++ signRootRd σ := by
   cases key
   all_goals
     simp only [messageSignK] at pre ⊢
     sig_pre [signMessageContract, signMessageSig, matrixSignMessageContract, matrixSignMessageSig,
-      abi, VG.AArch64.argRegs, Abi.withConsts, pairedSignRootConsts_eq,
+      abi, VG.AArch64.argRegs, Abi.withConsts, signRootConsts_eq,
       Abi.constRegions, Abi.constsHeld, TableConstants.staticNttWords_length,
-      InverseTable.expandedWords_length, PairedTable.expandedWords_length, stackBelow] at pre
-    obtain ⟨sp, hd, hf, hi, hp', hff, hfw, hfs, hif, hiw, his, hpf, hpw, hps,
-      hfa, hia, hpa, ht, hw, d1, d2, d3, d4, d5, d6, d7, d8, d9,
+      InverseTable.expandedWords_length, stackBelow] at pre
+    obtain ⟨sp, hd, hf, hi, hff, hfw, hfs, hif, hiw, his,
+      hfa, hia, ht, hw, d1, d2, d3, d4, d5, d6, d7, d8, d9,
       k1, k2, k3, k4, k5, k6, n1, n2, n3, n4, n5, tail⟩ := pre
-    obtain rd := (List.take_append_drop (σ.rd.length - 3) σ.rd).symm
+    obtain rd := (List.take_append_drop (σ.rd.length - 2) σ.rd).symm
     rw [ht, hd] at rd
-    refine ⟨?_, ⟨⟨hf, hff, ?_, hfw, hfs, hfa⟩, ⟨hi, hif, ?_, hiw, his, hia⟩⟩,
-      ⟨hp', hpf, ?_, hpw, hps, hpa⟩, rd⟩
+    refine ⟨?_, ⟨⟨hf, hff, ?_, hfw, hfs, hfa⟩, ⟨hi, hif, ?_, hiw, his, hia⟩⟩, rd⟩
     · sig_pre [signMessageContract, signMessageSig, matrixSignMessageContract, matrixSignMessageSig,
         abi, VG.AArch64.argRegs]
       exact ⟨sp,rfl,hw,d1,d2,d3,d4,d5,d6,d7,d8,d9,
@@ -145,8 +101,6 @@ theorem message_sign_resources {p : Params} {key : KeyForm} {σ : State}
     · exact Covers.one ⟨⟨σ.syms "VG_MLDSA_NTT_EXPANDED",3904⟩,
         List.mem_append_left _ (by rw [rd]; simp),Region.contains_self _ _⟩
     · exact Covers.one ⟨⟨σ.syms "VG_MLDSA_INV_FOLDED",3904⟩,
-        List.mem_append_left _ (by rw [rd]; simp),Region.contains_self _ _⟩
-    · exact Covers.one ⟨⟨σ.syms "VG_MLDSA_INV_PAIR",4096⟩,
         List.mem_append_left _ (by rw [rd]; simp),Region.contains_self _ _⟩
 
 structure MessageSignFacts (p : Params) (key : KeyForm) (s : State) : Prop where
@@ -176,7 +130,7 @@ structure MessageSignFacts (p : Params) (key : KeyForm) (s : State) : Prop where
   nScr : (s.gpr .x7).toNat + Message.mScrLen p ≤ 2 ^ 64
 
 theorem message_sign_facts {p : Params} {key : KeyForm} {s : State}
-    (pre : (messageSignK p key (abi.withConsts pairedSignRootConsts)).pre s) :
+    (pre : (messageSignK p key (abi.withConsts signRootConsts)).pre s) :
     MessageSignFacts p key s := by
   obtain resources := message_sign_resources pre
   have h := resources.1
@@ -188,7 +142,7 @@ theorem message_sign_facts {p : Params} {key : KeyForm} {s : State}
     obtain ⟨sp,_,wr,d1,d2,d3,d4,d5,d6,d7,d8,d9,k1,k2,k3,k4,k5,k6,n1,n2,n3,n4,n5,tail⟩ := h
     obtain ns : (s.gpr .x7).toNat + Message.mScrLen p ≤ 2 ^ 64 := by
       first | exact tail | exact tail.1
-    exact ⟨sp,resources.2.2.2,wr,d1,d2,d3,d4,d5,d6,d7,d8,d9,
+    exact ⟨sp,resources.2.2,wr,d1,d2,d3,d4,d5,d6,d7,d8,d9,
       k1,k2,k3,k4,k5,k6,n1,n2,n3,n4,n5,ns⟩
 
 def messageSignLay (p : Params) (key : KeyForm) (s : State) : Message.Lay :=
@@ -240,7 +194,7 @@ theorem message_sign_layout_ok {p : Params} (hp : Ok3 p) {key : KeyForm} {s : St
     rcases hR with rfl | rfl <;> simp only <;> omega_arith
 
 theorem message_sign_cache {p : Params} {key : KeyForm} {s : State}
-    (pre : (messageSignK p key (abi.withConsts pairedSignRootConsts)).pre s) :
+    (pre : (messageSignK p key (abi.withConsts signRootConsts)).pre s) :
     SecretHolds p key s.mem (s.gpr .x0) := by
   obtain bare := (message_sign_resources pre).1
   cases key
@@ -283,7 +237,7 @@ def messageSignCallWr (p : Params) (s : State) : List Region :=
 
 theorem message_sign_call_base_pre {p : Params} (hp : Ok3 p) {key : KeyForm} {s t u : State}
     {g : Reg → BitVec 64} {v : VReg → BitVec 128}
-    (pre : (messageSignK p key (abi.withConsts pairedSignRootConsts)).pre s)
+    (pre : (messageSignK p key (abi.withConsts signRootConsts)).pre s)
     (h8 : (s.gpr .x4).toNat < 256)
     (hc : Message.Ctx (messageSignLay p key s) g v s.mem t)
     (hm : (∀ da ∈ Message.signArgs,u.gpr da.1 = da.2.val t) ∧
@@ -336,13 +290,13 @@ theorem message_sign_write_cover {p : Params} {key : KeyForm} {s t u : State}
 
 theorem message_sign_call_pre {p : Params} (hp : Ok3 p) {key : KeyForm} {s t u : State}
     {g : Reg → BitVec 64} {v : VReg → BitVec 128}
-    (pre : (messageSignK p key (abi.withConsts pairedSignRootConsts)).pre s)
+    (pre : (messageSignK p key (abi.withConsts signRootConsts)).pre s)
     (h8 : (s.gpr .x4).toNat < 256)
     (hc : Message.Ctx (messageSignLay p key s) g v s.mem t)
     (hm : (∀ da ∈ Message.signArgs,u.gpr da.1 = da.2.val t) ∧
       VG.Proof.MlKem.AArch64.Only (Message.signArgs.map (·.1)) t u)
-    (hy : u.syms = t.syms) (hr : StaticRoots 160 t) (rp : PairedRoots 160 t) :
-    (rawSignK p key (abi.withConsts pairedSignRootConsts) 160).pre
+    (hy : u.syms = t.syms) (hr : StaticRoots 160 t) :
+    (rawSignK p key (abi.withConsts signRootConsts) 160).pre
       (u.callEntry.withRegions (messageSignCallRd p key s ++ signRootRd u) (messageSignCallWr p s)) := by
   obtain base := message_sign_call_base_pre hp pre h8 hc hm
   obtain ⟨e0,e1,e2,_,_⟩ := message_sign_regs hc hm.1
@@ -352,30 +306,24 @@ theorem message_sign_call_pre {p : Params} (hp : Ok3 p) {key : KeyForm} {s t u :
     · rw [hm.2.mem]; exact Frame.refl _ _
     · rw [hm.2.sp]; exact fun _ h => h
   obtain root : StaticRoots 160 u := ⟨pass hr.forward,pass hr.inverse⟩
-  obtain pair : PairedRoots 160 u := by
-    apply pairedRoots_reframe rp (W := []) ?_ (by simp) hm.2.rd hm.2.wr hy ?_
-    · rw [hm.2.mem]; exact Frame.refl _ _
-    · rw [hm.2.sp]; exact fun _ h => h
   obtain cw := message_sign_write_cover (message_sign_facts pre) hc hm.2
   let rd := messageSignCallRd p key s ++ signRootRd u
   let wr := messageSignCallWr p s
   obtain rb : StaticRoots 160 (u.callEntry.withRegions rd wr) :=
     ⟨operation_table_reborrow root.forward (by simp [rd,signRootRd]) cw,
       operation_table_reborrow root.inverse (by simp [rd,signRootRd]) cw⟩
-  obtain pb : PairedRoots 160 (u.callEntry.withRegions rd wr) :=
-    operation_pair_reborrow pair (by simp [rd,signRootRd]) cw
   obtain er : rawSignRd p key (u.callEntry.withRegions rd wr) = messageSignCallRd p key s := by
     simp only [rawSignRd,Message.gpr_ce u (r := .x0),
       Message.gpr_ce u (r := .x1),Message.gpr_ce u (r := .x2),e0,e1,e2]
     rfl
-  apply raw_sign_pre_extend (.inl rfl) ?_ rb pb ?_
+  apply raw_sign_pre_extend (.inl rfl) ?_ rb ?_
   · rw [er,State.withRegions_wr,State.withRegions_withRegions]
     exact base
   · rw [er]
     rfl
 
 structure MessageSignFn (p : Params) (key : KeyForm) (code : Prog isa) : Prop where
-  ver : Verified target code (rawSignK p key (abi.withConsts pairedSignRootConsts) 160)
+  ver : Verified target code (rawSignK p key (abi.withConsts signRootConsts) 160)
   dle : Message.DLe 10 code
 
 theorem message_sign_read_cover {p : Params} {key : KeyForm} {s t u : State}
@@ -397,10 +345,10 @@ theorem message_sign_read_cover {p : Params} {key : KeyForm} {s t u : State}
 theorem message_sign_call_ok {p : Params} (hp : Ok3 p) {key : KeyForm} {s t : State}
     {g : Reg → BitVec 64} {v : VReg → BitVec 128} {n : String} {code : Prog isa}
     (hS : MessageSignFn p key code)
-    (pre : (messageSignK p key (abi.withConsts pairedSignRootConsts)).pre s)
+    (pre : (messageSignK p key (abi.withConsts signRootConsts)).pre s)
     (h8 : (s.gpr .x4).toNat < 256)
     (hc : Message.Ctx (messageSignLay p key s) g v s.mem t)
-    (hr : StaticRoots 160 t) (rp : PairedRoots 160 t) :
+    (hr : StaticRoots 160 t) :
     WP isa (callA n code Message.signArgs) t fun u =>
       Message.Fin (messageSignLay p key s) g v u ∧
       Outcome (fun b => signMu p b (Spec.Sha3.bytesAt t.mem (s.gpr .x0) p.skLen)
@@ -416,14 +364,14 @@ theorem message_sign_call_ok {p : Params} (hp : Ok3 p) {key : KeyForm} {s t : St
       simp only [Message.signArgs,List.map_cons,List.map_nil]
       exact Message.not_pres hr' _))
   obtain ⟨e0,e1,e2,e3,_⟩ := message_sign_regs hc hA
-  obtain hpre := message_sign_call_pre hp pre h8 hc ⟨hA,o⟩ hsy hr rp
+  obtain hpre := message_sign_call_pre hp pre h8 hc ⟨hA,o⟩ hsy hr
   obtain cw := message_sign_write_cover h hc o
   have hd := hS.dle.le
   refine WP.callFV hS.ver.1 hpre ?_ cw (fun u rdu wru spu fu csu vsu post => ?_) (by omega_using [hd])
   · apply Covers.append_left
       (Covers.append_left (message_sign_read_cover h hc o) ?_) cw.right
     rw [signRootRd,hsy,o.rd,o.wr]
-    exact Covers.append_left hr.forward.readable (Covers.pair hr.inverse.readable rp.readable)
+    exact Covers.pair hr.forward.readable hr.inverse.readable
   · have saved : ∀ d, d + 8 ≤ 88 →
         u.mem.readW ((messageSignLay p key s).X + BitVec.ofNat 64 904 + BitVec.ofNat 64 d) 64 =
         t1.mem.readW ((messageSignLay p key s).X + BitVec.ofNat 64 904 + BitVec.ofNat 64 d) 64 := by
@@ -456,9 +404,9 @@ theorem message_sign_call_ok {p : Params} (hp : Ok3 p) {key : KeyForm} {s t : St
 
 theorem message_sign_roots_ctx {p : Params} {key : KeyForm} {s t : State}
     {g : Reg → BitVec 64} {v : VReg → BitVec 128}
-    (pre : (messageSignK p key (abi.withConsts pairedSignRootConsts)).pre s)
+    (pre : (messageSignK p key (abi.withConsts signRootConsts)).pre s)
     (hc : Message.Ctx (messageSignLay p key s) g v s.mem t) (hy : t.syms = s.syms) :
-    StaticRoots 160 t ∧ PairedRoots 160 t := by
+    StaticRoots 160 t := by
   obtain resources := message_sign_resources pre
   obtain h := message_sign_facts pre
   obtain xs := (messageSignLay_X p key s).sub
@@ -472,19 +420,13 @@ theorem message_sign_roots_ctx {p : Params} {key : KeyForm} {s t : State}
     rcases hR with rfl | rfl
     · exact (ht.writable _ (by rw [h.wr]; simp)).sub_right xs
     · exact ht.stack.sub_right (below_sub (by decide) (by decide))
-  refine ⟨⟨pass resources.2.1.forward,pass resources.2.1.inverse⟩,?_⟩
-  apply pairedRoots_reframe resources.2.2.1 hc.frame ?_ hc.rd hc.wr hy stackSub
-  intro R hR
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hR
-  rcases hR with rfl | rfl
-  · exact (resources.2.2.1.writable _ (by rw [h.wr]; simp)).sub_right xs
-  · exact resources.2.2.1.stack.sub_right (below_sub (by decide) (by decide))
+  exact ⟨pass resources.2.1.forward,pass resources.2.1.inverse⟩
 
 theorem message_sign_correct (v : Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p)
     {key : KeyForm} {n : String} {code : Prog isa} (hS : MessageSignFn p key code)
-    {s : State} (pre : (messageSignK p key (abi.withConsts pairedSignRootConsts)).pre s) :
+    {s : State} (pre : (messageSignK p key (abi.withConsts signRootConsts)).pre s) :
     WP isa (signMessage v.callee n code p) s fun u =>
-      abiPreserved s u ∧ (messageSignK p key (abi.withConsts pairedSignRootConsts)).post s u := by
+      abiPreserved s u ∧ (messageSignK p key (abi.withConsts signRootConsts)).post s u := by
   obtain h := message_sign_facts pre
   unfold signMessage top
   refine WP.seq (WP.mono_syms (Message.lsr_ok s) fun s1 ⟨o1,hc1⟩ hy1 => ?_)
@@ -510,7 +452,7 @@ theorem message_sign_correct (v : Proof.Sha3.AArch64.Permutation) {p : Params} (
     obtain ctx : Message.Ctx (messageSignLay p key s) s1.gpr s1.v s.mem t1 := by
       simpa only [o1.mem] using hc1
     obtain roots := message_sign_roots_ctx pre ctx (hymu.trans (hyt.trans hy1))
-    refine WP.mono (message_sign_call_ok hp hS pre h8 ctx roots.1 roots.2) fun u ⟨hf,hq⟩ => ?_
+    refine WP.mono (message_sign_call_ok hp hS pre h8 ctx roots) fun u ⟨hf,hq⟩ => ?_
     refine WP.mono (Message.leave_ok hL hf) fun z ⟨cs,sp,vs,mem,x0,_,_⟩ => ?_
     refine ⟨⟨(fun r hr => by rw [cs r hr]; exact o1.get r (by
       simp only [List.mem_singleton]; intro e; subst r; revert hr; decide)),sp,
@@ -563,12 +505,12 @@ theorem matrixLeak_of {len : Nat} {m₁ m₂ : Mem} {a₁ a₂ : Addr} {l₁ l�
   subst hl
   exact congrArg (fun f : BitVec 64 => [f.toNat] ++ l₁) hf
 
-/-- What two runs signing with a key of the form `key` agree on. -/
+/-- What two runs signing with a key of the form `key` agree on, of their memories. -/
 def signKI (p : Params) (key : KeyForm) (L : Message.Lay) (m₁ m₂ : Mem) : Prop :=
   Message.signI p L m₁ m₂ ∧ keyFlag p.skLen key m₁ L.key = keyFlag p.skLen key m₂ L.key
 
 def MessageSignOK (p : Params) (key : KeyForm) (L : Message.Lay) (m : Mem) (t : State) : Prop :=
-  ∃ s, (messageSignK p key (abi.withConsts pairedSignRootConsts)).pre s ∧
+  ∃ s, (messageSignK p key (abi.withConsts signRootConsts)).pre s ∧
     (s.gpr .x4).toNat < 256 ∧ messageSignLay p key s = L ∧ s.mem = m ∧ t.syms = s.syms
 
 theorem message_sign_leak_eq {p : Params} (hp : Ok3 p) {L : Message.Lay} (hL : L.Ok) (m : Mem) :
@@ -585,15 +527,15 @@ theorem message_sign_leak_eq {p : Params} (hp : Ok3 p) {L : Message.Lay} (hL : L
   rw [VG.Proof.MlKem.bytesAt_slice _ _ (by omega_using [sk])]
 
 theorem message_sign_call_tr {p : Params} (hp : Ok3 p) {key : KeyForm}
-    {n : String} {code : Prog isa} (hS : MessageSignFn p key code) (tab : Addr × Addr × Addr) :
+    {n : String} {code : Prog isa} (hS : MessageSignFn p key code) (tab : Addr × Addr) :
     RelCT isa (Message.Two (signKI p key) (fun L m t =>
-      MessageSignOK p key L m t ∧ Message.MuOk L m t ∧ Message.Paired.rootsAt t = tab))
+      MessageSignOK p key L m t ∧ Message.MuOk L m t ∧ Message.Optimized.rootsAt t = tab))
       (callA n code Message.signArgs) (fun _ _ => True) := by
   refine Message.Optimized.call_tr (by decide) hS.ver.1 hS.ver.2.1 hS.dle.nd
     (fun _ d h => by
       cases key <;> simp only [rawSignK, signContract,
         matrixSignContract] at h ⊢ <;> exact pre_withDitC d h)
-    (fun L => [⟨L.key,keySize p p.skLen key⟩,⟨L.MU,64⟩,⟨L.rnd,32⟩] ++ Message.Paired.rootPairRegions tab)
+    (fun L => [⟨L.key,keySize p p.skLen key⟩,⟨L.MU,64⟩,⟨L.rnd,32⟩] ++ Message.Optimized.rootPairRegions tab)
     (fun L => [⟨L.sig,p.sigLen⟩,⟨L.scr,Message.sScr p⟩])
     (fun L g v m t u hL hc phi hm => ?_)
     (fun L g1 g2 v1 v2 m1 m2 a b a1 b1 hL hi c1 c2 ph1 ph2 f1 f2 => ?_)
@@ -601,10 +543,10 @@ theorem message_sign_call_tr {p : Params} (hp : Ok3 p) {key : KeyForm}
   · obtain ⟨⟨s,pre,h8,rfl,em,hy⟩,_,htab⟩ := phi
     obtain ctx : Message.Ctx (messageSignLay p key s) g v s.mem t := by rw [em]; exact hc
     obtain roots := message_sign_roots_ctx pre ctx hy
-    obtain hpre := message_sign_call_pre hp pre h8 ctx hm.1 hm.2 roots.1 roots.2
-    obtain er : signRootRd u = Message.Paired.rootPairRegions tab := by
-      change Message.Paired.rootPairRegions (Message.Paired.rootsAt u) = _
-      rw [Message.Paired.rootsAt_syms hm.2,htab]
+    obtain hpre := message_sign_call_pre hp pre h8 ctx hm.1 hm.2 roots
+    obtain er : signRootRd u = Message.Optimized.rootPairRegions tab := by
+      change Message.Optimized.rootPairRegions (Message.Optimized.rootsAt u) = _
+      rw [Message.Optimized.rootsAt_syms hm.2,htab]
     simpa only [er,messageSignCallRd,messageSignCallWr,messageSignLay,Message.slay] using hpre
   · obtain ⟨s,pre,h8,rfl,_,_⟩ := ph1.1
     obtain facts := message_sign_facts pre
@@ -640,16 +582,14 @@ theorem message_sign_call_tr {p : Params} (hp : Ok3 p) {key : KeyForm}
     all_goals
       simp only [rawSignK]
       sig_pub [signContract,signSig,matrixSignContract,matrixSignSig,
-        abi,VG.AArch64.argRegs,Abi.withConsts,pairedSignRootConsts_eq]
+        abi,VG.AArch64.argRegs,Abi.withConsts,signRootConsts_eq]
       simp only [x0,x1,x2,x3,x4,y0,y1,y2,y3,y4,keys,rnds,and_true]
-      refine ⟨?_,?_,?_,?_,?_⟩
+      refine ⟨?_,?_,?_,?_⟩
       · rw [f1.1.2.sp,f2.1.2.sp,c1.sp,c2.sp]
-      · exact congrArg Prod.fst ((Message.Paired.rootsAt_syms f1.2).trans
-          (ph1.2.2.trans ((Message.Paired.rootsAt_syms f2.2).trans ph2.2.2).symm))
-      · exact congrArg (fun q => q.2.1) ((Message.Paired.rootsAt_syms f1.2).trans
-          (ph1.2.2.trans ((Message.Paired.rootsAt_syms f2.2).trans ph2.2.2).symm))
-      · exact congrArg (fun q => q.2.2) ((Message.Paired.rootsAt_syms f1.2).trans
-          (ph1.2.2.trans ((Message.Paired.rootsAt_syms f2.2).trans ph2.2.2).symm))
+      · exact congrArg Prod.fst ((Message.Optimized.rootsAt_syms f1.2).trans
+          (ph1.2.2.trans ((Message.Optimized.rootsAt_syms f2.2).trans ph2.2.2).symm))
+      · exact congrArg Prod.snd ((Message.Optimized.rootsAt_syms f1.2).trans
+          (ph1.2.2.trans ((Message.Optimized.rootsAt_syms f2.2).trans ph2.2.2).symm))
       · rw [ek c1 f1.1,ek c2 f2.1,er c1 f1.1,er c2 f2.1,emu f1.1,emu f2.1,ph1.2.1,ph2.2.1]
         have leak := hi.1
         unfold Message.signI at leak
@@ -663,20 +603,20 @@ theorem message_sign_call_tr {p : Params} (hp : Ok3 p) {key : KeyForm}
     obtain identity := VG.Proof.MlKem.AArch64.Only.refl (Message.signArgs.map (·.1)) t
     obtain reads := message_sign_read_cover (message_sign_facts pre) hc identity
     obtain writes := message_sign_write_cover (message_sign_facts pre) hc identity
-    obtain rt : signRootRd t = Message.Paired.rootPairRegions tab := by
-      change Message.Paired.rootPairRegions (Message.Paired.rootsAt t) = _
+    obtain rt : signRootRd t = Message.Optimized.rootPairRegions tab := by
+      change Message.Optimized.rootPairRegions (Message.Optimized.rootsAt t) = _
       rw [htab]
-    obtain rcov : Covers (Message.Paired.rootPairRegions tab) (t.rd ++ t.wr) := by
+    obtain rcov : Covers (Message.Optimized.rootPairRegions tab) (t.rd ++ t.wr) := by
       rw [← rt]
-      exact Covers.append_left roots.1.forward.readable (Covers.pair roots.1.inverse.readable roots.2.readable)
+      exact Covers.pair roots.forward.readable roots.inverse.readable
     rw [hc.rd,hc.wr] at reads rcov
     rw [hc.wr] at writes
     exact ⟨Covers.append_left (Covers.append_left reads rcov) writes.right,writes⟩
 
 theorem message_sign_body_tr {p : Params} (hp : Ok3 p) {key : KeyForm}
-    (tab : Addr × Addr × Addr) (v : Proof.Sha3.AArch64.Permutation)
+    (tab : Addr × Addr) (v : Proof.Sha3.AArch64.Permutation)
     {n : String} {code : Prog isa} (hS : MessageSignFn p key code) :
-    RelCT isa (Message.Two (signKI p key) (fun L m t => MessageSignOK p key L m t ∧ Message.Paired.rootsAt t = tab))
+    RelCT isa (Message.Two (signKI p key) (fun L m t => MessageSignOK p key L m t ∧ Message.Optimized.rootsAt t = tab))
       (.seq (muHash v.callee (.slotOff fKey 64)) (callA n code Message.signArgs))
       (fun a b => a.gpr .x26 = b.gpr .x26 ∧ a.sp = b.sp) := by
   obtain side : ∀ L : Message.Lay, L.Ok →
@@ -691,8 +631,8 @@ theorem message_sign_body_tr {p : Params} (hp : Ok3 p) {key : KeyForm}
     exact ⟨⟨_,List.mem_append_left _ hL.inKey,w⟩,(hL.xKey.symm.sub_left w.sub).sub_right st,
       (hL.xKey.symm.sub_left w.sub).sub_right (Offset.sub_base _ (by decide : 200 + 640 ≤ 1024)),
       hL.kKey.sub_right w.sub⟩
-  let Phi := fun L m t => MessageSignOK p key L m t ∧ Message.Paired.rootsAt t = tab
-  let Psi := fun L m t => MessageSignOK p key L m t ∧ Message.MuOk L m t ∧ Message.Paired.rootsAt t = tab
+  let Phi := fun L m t => MessageSignOK p key L m t ∧ Message.Optimized.rootsAt t = tab
+  let Psi := fun L m t => MessageSignOK p key L m t ∧ Message.MuOk L m t ∧ Message.Optimized.rootsAt t = tab
   obtain hash := Message.muHash_tr v (I := signKI p key) (Φ := Phi) (tr := .slotOff fKey 64)
     (by decide) rfl (fun L => L.key + BitVec.ofNat 64 64) (fun L g vv m t c => c.slotOffV 64) side
   obtain hashed := Message.two_wp (I := signKI p key) (Φ := Phi) (Ψ := Psi) hash
@@ -701,7 +641,7 @@ theorem message_sign_body_tr {p : Params} (hp : Ok3 p) {key : KeyForm}
       refine WP.mono_syms (Message.muHash_ok v hL c (tr := .slotOff fKey 64) (by decide) rfl
         (fun t' hc => hc.slotOffV 64) a b c' d) (fun t' ⟨ct,mu⟩ hy => ?_)
       obtain ⟨⟨s,pre,h8,eL,em,hs⟩,htab⟩ := phi
-      refine ⟨ct,⟨s,pre,h8,eL,em,hy.trans hs⟩,?_,(Message.Paired.rootsAt_syms hy).trans htab⟩
+      refine ⟨ct,⟨s,pre,h8,eL,em,hy.trans hs⟩,?_,(Message.Optimized.rootsAt_syms hy).trans htab⟩
       unfold Message.MuOk
       obtain w : Within ⟨L.key + BitVec.ofNat 64 64,64⟩ L.KEY := within_off _ (by have := hL.hKey; omega_using [this])
       rw [mu,c.bytesAt_eq (hL.xKey.sub_right w.sub) (hL.kKey.sub_right w.sub) (by decide)])
@@ -715,7 +655,7 @@ theorem message_sign_body_tr {p : Params} (hp : Ok3 p) {key : KeyForm}
       (fun t' hc => hc.slotOffV 64) a b c' d) (fun t' ⟨ct,_⟩ hsy => ?_))
     obtain ctx : Message.Ctx (messageSignLay p key s) g vv s.mem t' := by rw [em]; exact ct
     obtain roots := message_sign_roots_ctx pre ctx (hsy.trans hy)
-    exact WP.mono (message_sign_call_ok hp hS pre h8 ctx roots.1 roots.2) (fun u h =>
+    exact WP.mono (message_sign_call_ok hp hS pre h8 ctx roots) (fun u h =>
       ⟨h.1.x26.trans c.x26.symm,h.1.sp.trans c.sp.symm⟩)
   refine RelCT.postDep (F := fun t u => u.gpr .x26 = t.gpr .x26 ∧ u.sp = t.sp)
     (hashed.seq (message_sign_call_tr hp hS tab)) ?_ ?_
@@ -725,37 +665,36 @@ theorem message_sign_body_tr {p : Params} (hp : Ok3 p) {key : KeyForm}
     exact ⟨by rw [fx.1,fy.1,c1.x26,c2.x26],by rw [fx.2,fy.2,c1.sp,c2.sp]⟩
 
 theorem message_sign_pub {p : Params} {key : KeyForm} {s t : State}
-    (h : (messageSignK p key (abi.withConsts pairedSignRootConsts)).pub s t) :
-    Message.Paired.SPub p key s t := by
+    (h : (messageSignK p key (abi.withConsts signRootConsts)).pub s t) :
+    Message.KeySPub p key s t := by
   cases key
   all_goals
     simp only [messageSignK] at h
     sig_pub [signMessageContract,signMessageSig,matrixSignMessageContract,matrixSignMessageSig,
-      abi,VG.AArch64.argRegs,Abi.withConsts,pairedSignRootConsts_eq] at h
-    obtain ⟨sp,hf,hi,hp,leak,x0,x1,x2,x3,x4,x5,x6,x7⟩ := h
+      abi,VG.AArch64.argRegs,Abi.withConsts,signRootConsts_eq] at h
+    obtain ⟨sp,hf,hi,leak,x0,x1,x2,x3,x4,x5,x6,x7⟩ := h
     first
-      | exact ⟨⟨sp,leak,x0,x1,x2,x3,x4,x5,x6,x7⟩,Prod.ext hf (Prod.ext hi hp),rfl⟩
-      | exact ⟨⟨sp,(matrixLeak_inj leak).2,x0,x1,x2,x3,x4,x5,x6,x7⟩,Prod.ext hf (Prod.ext hi hp),(matrixLeak_inj leak).1⟩
+      | exact ⟨⟨sp,leak,x0,x1,x2,x3,x4,x5,x6,x7⟩,Prod.ext hf hi,rfl⟩
+      | exact ⟨⟨sp,(matrixLeak_inj leak).2,x0,x1,x2,x3,x4,x5,x6,x7⟩,Prod.ext hf hi,(matrixLeak_inj leak).1⟩
 
 theorem message_sign_layout_eq {p : Params} {key : KeyForm} {s t : State}
     (hs : MessageSignFacts p key s) (ht : MessageSignFacts p key t)
-    (pub : Message.Paired.SPub p key s t) : messageSignLay p key s = messageSignLay p key t := by
+    (pub : Message.KeySPub p key s t) : messageSignLay p key s = messageSignLay p key t := by
   obtain hf := congrArg Prod.fst pub.roots
-  obtain hi := congrArg (fun q => q.2.1) pub.roots
-  obtain hp := congrArg (fun q => q.2.2) pub.roots
-  simp only at hf hi hp
+  obtain hi := congrArg Prod.snd pub.roots
+  simp only at hf hi
   obtain rd : s.rd = t.rd := by
     rw [hs.rd,ht.rd]
     simp only [messageSignRd,signRootRd,pub.x0,pub.x1,pub.x2,pub.x3,pub.x4,pub.x5]
-    rw [hf,hi,hp]
+    rw [hf,hi]
   obtain wr : s.wr = t.wr := by rw [hs.wr,ht.wr,pub.x6,pub.x7]
   simp only [messageSignLay,Message.slay,pub.sp,pub.x0,pub.x1,pub.x2,pub.x3,
     pub.x4,pub.x5,pub.x6,pub.x7,rd,wr]
 
 abbrev MessageSignRel (p : Params) (key : KeyForm) (x y : State) : Prop :=
-  (messageSignK p key (abi.withConsts pairedSignRootConsts)).pre x ∧
-  (messageSignK p key (abi.withConsts pairedSignRootConsts)).pre y ∧
-  (messageSignK p key (abi.withConsts pairedSignRootConsts)).pub x y
+  (messageSignK p key (abi.withConsts signRootConsts)).pre x ∧
+  (messageSignK p key (abi.withConsts signRootConsts)).pre y ∧
+  (messageSignK p key (abi.withConsts signRootConsts)).pub x y
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
@@ -763,19 +702,19 @@ namespace VG.Proof.MlDsa.AArch64.PreparedKey
 open VG.Impl.MlDsa (KeyForm)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Message
-open VG.Proof.MlDsa.AArch64.Sign (Ok3 pairedSignRootConsts)
+open VG.Proof.MlDsa.AArch64.Sign (Ok3 signRootConsts)
 open VG.Proof.MlDsa.AArch64.Message (Ctx Ghost ALsr ghost_step lsr_ok lsr_taint enter_ok enterS_taint
   signSaves_vals movz2_taint leave_taint signI)
-open VG.Proof.MlDsa.AArch64.Message.Paired (rootsAt rootsAt_syms)
+open VG.Proof.MlDsa.AArch64.Message.Optimized (rootsAt rootsAt_syms)
 variable {p : Params} {key : KeyForm}
 
 theorem message_sign_ct (v : Proof.Sha3.AArch64.Permutation) {n : String} {c : Prog isa} (hS : MessageSignFn p key c)
     (hp : Ok3 p) :
-    ConstantTime isa (messageSignK p key (abi.withConsts pairedSignRootConsts)).pre (messageSignK p key (abi.withConsts pairedSignRootConsts)).pub
+    ConstantTime isa (messageSignK p key (abi.withConsts signRootConsts)).pre (messageSignK p key (abi.withConsts signRootConsts)).pub
       (signMessage v.callee n c p) := by
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
-  obtain e0 : (fun s₁ s₂ => (messageSignK p key (abi.withConsts pairedSignRootConsts)).pre s₁ ∧
-      (messageSignK p key (abi.withConsts pairedSignRootConsts)).pre s₂ ∧ (messageSignK p key (abi.withConsts pairedSignRootConsts)).pub s₁ s₂) =
+  obtain e0 : (fun s₁ s₂ => (messageSignK p key (abi.withConsts signRootConsts)).pre s₁ ∧
+      (messageSignK p key (abi.withConsts signRootConsts)).pre s₂ ∧ (messageSignK p key (abi.withConsts signRootConsts)).pub s₁ s₂) =
       Ghost (MessageSignRel p key) (fun x a => a = x) := by
     funext a b; apply propext
     exact ⟨fun h => ⟨a, b, h, rfl, rfl⟩, fun ⟨_, _, h, e₁, e₂⟩ => e₁ ▸ e₂ ▸ h⟩
@@ -801,7 +740,7 @@ theorem message_sign_ct (v : Proof.Sha3.AArch64.Permutation) {n : String} {c : P
           simp only [List.mem_singleton] at hr; subst hr
           rw [f₁.1.1.1.get .x7, f₂.1.1.1.get .x7]; exact (message_sign_pub hxy.2.2).x7⟩) (enterS_taint p))
       fun x y a b hxy fa fb => by
-        obtain en : ∀ (x' a' : State), (messageSignK p key (abi.withConsts pairedSignRootConsts)).pre x' → A x' a' →
+        obtain en : ∀ (x' a' : State), (messageSignK p key (abi.withConsts signRootConsts)).pre x' → A x' a' →
             WP isa (.block (enter .x7 p signSaves)) a' (B x') := fun x' a' hx ⟨⟨⟨o, e⟩, hy⟩, ef⟩ => by
           obtain h8 : (x'.gpr .x4).toNat < 256 := by
             rw [e] at ef; simpa using ef
@@ -842,20 +781,17 @@ def messageSignSat (p : Params) (key : KeyForm) (m : Mem) : State where
     | .x4 => 0 | .x5 => 0x30000 | .x6 => 0x40000 | .x7 => 0x400000 | _ => 0
   sp := 0x1000000
   mem := m
-  syms name := if name = "VG_MLDSA_NTT_EXPANDED" then 1048576 else
-    if name = "VG_MLDSA_INV_FOLDED" then 1052480 else 1056384
+  syms name := if name = "VG_MLDSA_NTT_EXPANDED" then 1048576 else 1052480
   rd := [⟨0x200000,keySize p p.skLen key⟩,⟨0x80000,0⟩,⟨0x90000,0⟩,⟨0x30000,32⟩,
-    ⟨1048576,3904⟩,⟨1052480,3904⟩,⟨1056384,4096⟩]
+    ⟨1048576,3904⟩,⟨1052480,3904⟩]
   wr := [⟨0x40000,p.sigLen⟩,⟨0x400000,Message.mScrLen p⟩]
 
 theorem messageSignSat_roots (p : Params) (hp : Ok3 p) (key : KeyForm) (m : Mem) {W : Nat} (hW : W = 336)
     (hf : ∀ i < 488, m.readW (1048576 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488, m.readW (1052480 + BitVec.ofNat 64 (8 * i)) 64 =
-      Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0)
-    (hp' : ∀ i < 512, m.readW (1056384 + BitVec.ofNat 64 (8 * i)) 64 =
-      Impl.MlDsa.AArch64.Optimized.Paired.expandedWords.getD i 0) :
-    StaticRoots W (messageSignSat p key m) ∧ PairedRoots W (messageSignSat p key m) := by
+      Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0) :
+    StaticRoots W (messageSignSat p key m) := by
   obtain forward : StaticTable W "VG_MLDSA_NTT_EXPANDED"
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords (messageSignSat p key m) := by
     refine ⟨hf, by dsimp [messageSignSat]; decide, ?_, ?_,
@@ -876,45 +812,34 @@ theorem messageSignSat_roots (p : Params) (hp : Ok3 p) (key : KeyForm) (m : Mem)
       all_goals
         simp only [messageSignSat,List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq]
         exact ⟨Region.disjoint_of_sep (by decide),Region.disjoint_of_sep (by decide)⟩
-  obtain pair : PairedRoots W (messageSignSat p key m) := by
-    refine ⟨hp', by dsimp [messageSignSat]; decide, ?_, ?_,
-      by rcases hW with rfl <;> (apply Region.disjoint_of_sep; dsimp [messageSignSat]; decide),
-      by rw [show (messageSignSat p key m).syms "VG_MLDSA_INV_PAIR" = 1056384 from by dsimp [messageSignSat]]; decide⟩
-    · exact Covers.one ⟨⟨1056384,4096⟩, by simp [messageSignSat], Region.contains_self _ _⟩
-    · rcases hp with rfl | rfl | rfl
-      all_goals
-        simp only [messageSignSat,List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq]
-        exact ⟨Region.disjoint_of_sep (by decide),Region.disjoint_of_sep (by decide)⟩
-  exact ⟨⟨forward,inverse⟩,pair⟩
-
+  exact ⟨forward,inverse⟩
 
 theorem message_sign_pre_extend {p : Params} {key : KeyForm} {W : Nat} (hW : W = 336) {s : State}
     (h : (messageSignK p key abi W).pre (s.withRegions (messageSignRd p key s) s.wr))
-    (hr : StaticRoots W s) (rp : PairedRoots W s)
+    (hr : StaticRoots W s)
     (hd : s.rd = messageSignRd p key s ++ signRootRd s) :
-    (messageSignK p key (abi.withConsts pairedSignRootConsts) W).pre s := by
+    (messageSignK p key (abi.withConsts signRootConsts) W).pre s := by
   rcases hW with rfl <;> cases key
   all_goals
     simp only [messageSignK] at h ⊢
     sig_pre [signMessageContract,signMessageSig,matrixSignMessageContract,matrixSignMessageSig,
       abi,VG.AArch64.argRegs] at h
     sig_pre [signMessageContract,signMessageSig,matrixSignMessageContract,matrixSignMessageSig,
-      abi,VG.AArch64.argRegs,Abi.withConsts,pairedSignRootConsts_eq,Abi.constRegions,Abi.constsHeld,
-      TableConstants.staticNttWords_length,InverseTable.expandedWords_length,PairedTable.expandedWords_length,stackBelow]
+      abi,VG.AArch64.argRegs,Abi.withConsts,signRootConsts_eq,Abi.constRegions,Abi.constsHeld,
+      TableConstants.staticNttWords_length,InverseTable.expandedWords_length,stackBelow]
     obtain ⟨sp,_,wr,d1,d2,d3,d4,d5,d6,d7,d8,d9,k1,k2,k3,k4,k5,k6,n1,n2,n3,n4,n5,tail⟩ := h
-    exact ⟨sp,by rw [hd]; rfl,hr.forward.held,hr.inverse.held,rp.held,
+    exact ⟨sp,by rw [hd]; rfl,hr.forward.held,hr.inverse.held,
       hr.forward.fit,hr.forward.writable,hr.forward.stack,hr.inverse.fit,hr.inverse.writable,hr.inverse.stack,
-      rp.fit,rp.writable,rp.stack,hr.forward.aligned,hr.inverse.aligned,rp.aligned,by rw [hd]; rfl,
+      hr.forward.aligned,hr.inverse.aligned,by rw [hd]; rfl,
       wr,d1,d2,d3,d4,d5,d6,d7,d8,d9,k1,k2,k3,k4,k5,k6,n1,n2,n3,n4,n5,tail⟩
 
 theorem messageSignSat_pre {p : Params} (hp : Ok3 p) (key : KeyForm) (m : Mem) {W : Nat} (hW : W = 336)
     (hf : ∀ i < 488,m.readW (1048576 + BitVec.ofNat 64 (8 * i)) 64 = Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488,m.readW (1052480 + BitVec.ofNat 64 (8 * i)) 64 = Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0)
-    (hp' : ∀ i < 512,m.readW (1056384 + BitVec.ofNat 64 (8 * i)) 64 = Impl.MlDsa.AArch64.Optimized.Paired.expandedWords.getD i 0)
     (flag : matrixKeyFlag p.skLen m 0x200000 = 0) :
-    (messageSignK p key (abi.withConsts pairedSignRootConsts) W).pre (messageSignSat p key m) := by
-  obtain roots := messageSignSat_roots p hp key m hW hf hi hp'
-  apply message_sign_pre_extend hW ?_ roots.1 roots.2 rfl
+    (messageSignK p key (abi.withConsts signRootConsts) W).pre (messageSignSat p key m) := by
+  obtain roots := messageSignSat_roots p hp key m hW hf hi
+  apply message_sign_pre_extend hW ?_ roots rfl
   rcases hW with rfl <;> cases key
   all_goals
     simp only [messageSignK]
@@ -929,26 +854,24 @@ theorem messageSignSat_pre {p : Params} (hp : Ok3 p) (key : KeyForm) (m : Mem) {
           first | exact Region.disjoint_of_sep (by decide) | decide +kernel)
 
 theorem message_sign_sat_state {p : Params} (hp : Ok3 p) (key : KeyForm) :
-    (messageSignK p key (abi.withConsts pairedSignRootConsts) 336).pre
-      (messageSignSat p key (clearFlag p.skLen (pairedSignSat p).mem)) := by
-  obtain roots := pairedRoots_entry (by decide) (pairedSign_sat hp)
-  have keep {base : Addr} (hb : base = 1048576 ∨ base = 1052480 ∨ base = 1056384) {i : Nat} (h : i < 512) :=
-    clearFlag_readW hp (.inr rfl) (pairedSignSat p).mem hb h
-  exact messageSignSat_pre hp key _ rfl
-    (fun i h => (keep (.inl rfl) (Nat.lt_trans h (by decide))).trans (roots.2.1.forward.held i h))
-    (fun i h => (keep (.inr (.inl rfl)) (Nat.lt_trans h (by decide))).trans (roots.2.1.inverse.held i h))
-    (fun i h => (keep (.inr (.inr rfl)) h).trans (roots.2.2.held i h)) (clearFlag_flag _ _)
+    (messageSignK p key (abi.withConsts signRootConsts) 336).pre
+      (messageSignSat p key (clearFlag p.skLen (optimizedSignSat p).mem)) := by
+  obtain roots := (staticRoots_entry (by decide) (optimizedSign_sat hp)).2
+  have keep {base : Addr} (hb : base = 1048576 ∨ base = 1052480) {i : Nat} (h : i < 488) :=
+    clearFlag_readW hp (.inr rfl) (optimizedSignSat p).mem hb h
+  exact messageSignSat_pre hp key _ rfl (fun i h => (keep (.inl rfl) h).trans (roots.forward.held i h))
+    (fun i h => (keep (.inr rfl) h).trans (roots.inverse.held i h)) (clearFlag_flag _ _)
 
 theorem message_sign_sat {p : Params} (hp : Ok3 p) (key : KeyForm) {W : Nat} (hW : W ≤ 336) :
-    ∃ s,(messageSignK p key (abi.withConsts pairedSignRootConsts) W).pre s := by
-  have h : ∃ s,(messageSignK p key (abi.withConsts pairedSignRootConsts) 336).pre s := ⟨_,message_sign_sat_state hp key⟩
+    ∃ s,(messageSignK p key (abi.withConsts signRootConsts) W).pre s := by
+  have h : ∃ s,(messageSignK p key (abi.withConsts signRootConsts) 336).pre s := ⟨_,message_sign_sat_state hp key⟩
   cases key <;> simp only [messageSignK] at h ⊢ <;>
     exact (FrameAbi.abi.withConsts _).stackMono (Nat.le_of_ble_eq_true rfl) hW h
 
 theorem message_sign_verified (v : Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p)
     {key : KeyForm} {n : String} {code : Prog isa} (hS : MessageSignFn p key code) :
     Verified target (signMessage v.callee n code p)
-      (messageSignK p key (abi.withConsts pairedSignRootConsts)) :=
+      (messageSignK p key (abi.withConsts signRootConsts)) :=
   ⟨(fun _ h => let ⟨tr,t,he,ha,hq⟩ := message_sign_correct v hp hS h; ⟨tr,t,he,ha,hq⟩),
     message_sign_ct v hS hp,message_sign_sat hp key (by decide)⟩
 
@@ -1909,8 +1832,8 @@ theorem message_verify_sat {p : Params} (hp : Ok3 p) (key : KeyForm) {W : Nat} (
   suffices h : ∃ s,(messageVerifyK p key (Verify.OptimizedSelected.selectedAbi) 464).pre s by
     cases key <;> simp only [messageVerifyK, Verify.OptimizedSelected.selectedAbi] at h ⊢ <;>
       exact (FrameAbi.abi.withConsts _).stackMono (Nat.le_of_ble_eq_true rfl) hW h
-  obtain roots := (pairedRoots_entry (by decide) (pairedSign_sat hp)).2.1
-  let m := clearFlag p.pkLen (pairedSignSat p).mem
+  obtain roots := (staticRoots_entry (by decide) (optimizedSign_sat hp)).2
+  let m := clearFlag p.pkLen (optimizedSignSat p).mem
   let d := pkTr (bytesAt m 0x200000 p.pkLen)
   have hf := digestMem_frame d m
   have away {a : Addr} {n : Nat} (hd : (⟨a,n⟩ : Region).Disjoint ⟨0x300000,64⟩) :
@@ -1920,9 +1843,9 @@ theorem message_verify_sat {p : Params} (hp : Ok3 p) (key : KeyForm) {W : Nat} (
     exact hd
   have keep {base : Addr} (hb : base = 1048576 ∨ base = 1052480) {i : Nat} (h : i < 488) :
       (digestMem d m).readW (base + BitVec.ofNat 64 (8*i)) 64 =
-        (pairedSignSat p).mem.readW (base + BitVec.ofNat 64 (8*i)) 64 := by
+        (optimizedSignSat p).mem.readW (base + BitVec.ofNat 64 (8*i)) 64 := by
     refine Eq.trans (hf.readW (r := ⟨base,4096⟩) (Offset.contains_base _ (by omega_using [h]) (by omega_using [h])) (away ?_) (by decide))
-      (clearFlag_readW hp (.inl rfl) _ (hb.elim .inl fun h => .inr (.inl h)) (Nat.lt_trans h (by decide)))
+      (clearFlag_readW hp (.inl rfl) _ hb h)
     rcases hb with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
   have hkey : (⟨0x200000,8192⟩ : Region).Disjoint ⟨0x300000,64⟩ := Region.disjoint_of_sep (by decide)
   refine ⟨messageVerifySat p key (digestMem d m),messageVerifySat_pre hp key _ rfl

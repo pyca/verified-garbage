@@ -896,7 +896,7 @@ structure LazyEF (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Pro
   rej : RejT p σ t
 
 structure LazyKO (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop where
-  b : LazyKB p D σ t s
+  b : LazyKW p D σ t s
   z : SignedFam s (yBase p) p.ℓ (Zv p σ (p.ℓ * t)) (-(q:Int)+1) ((q:Int)-1)
   h : HFam s 5 p.k (Hv p σ (p.ℓ * t))
   x24 : s.gpr .x24 = bit (PassV p σ (p.ℓ * t))
