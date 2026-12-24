@@ -18,12 +18,12 @@ pub const VG_ED448_PUBLIC_KEY_ADX_FEATURES: verified_garbage_cpu::Features = ver
 /// * `seed` must originate from a cryptographically secure random generator.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `out`, `seed` and `scratch` may overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `seed` and `scratch` may overlap the return address on the stack or the 128 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed448_public_key_adx(out: *mut [u8; 57], seed: *const [u8; 57], scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
-        r#".base64 "V1ZSUFBQUFBQUFBIi3wkQDHASIkHSIlHCEiJRxBIiUcYSIlHIEiJRyhIiUcwSIlHOEiJR0BIiUdISIlHUEiJR1hIiUdgSIlHaEiJR3BIiUd4SImHgAAAAEiJh4gAAABIiYeQAAAASImHmAAAAEiJh6AAAABIiYeoAAAASImHsAAAAEiJh7gAAABIiYfAAAAASIt8JEC+iAAAADHSSItMJEhBuDkAAABMi0wkQEmBwQABAAA="
+        r#".base64 "VUiJ5VNXVlJQUFBQUFBQUEiLfCRAMcBIiQdIiUcISIlHEEiJRxhIiUcgSIlHKEiJRzBIiUc4SIlHQEiJR0hIiUdQSIlHWEiJR2BIiUdoSIlHcEiJR3hIiYeAAAAASImHiAAAAEiJh5AAAABIiYeYAAAASImHoAAAAEiJh6gAAABIiYewAAAASImHuAAAAEiJh8AAAABIi3wkQL6IAAAAMdJIi0wkSEG4OQAAAEyLTCRASYHBAAEAAA=="
 call {vg_keccak_absorb_scratch}
 .base64 "SIt8JEC+iAAAALo5AAAAuR8AAABMi0QkQEmBwAABAAA="
 call {vg_keccak_pad_scratch}
@@ -31,7 +31,7 @@ call {vg_keccak_pad_scratch}
 call {vg_keccak_squeeze_scratch}
 .base64 "SItUJEBMi4IABAAATIuKCAQAAEyLkhAEAABMi5oYBAAASIuCIAQAAEiLiigEAABIi7IwBAAASYPg/Ei/AAAAAAAAAIBICf4x/0yJBCRMiUwkCEyJVCQQTIlcJBhIiUQkIEiJTCQoSIl0JDBIiXwkOEiLfCRQSInmSItUJEA="
 call {vg_ed448_scalar_base_adx}
-.base64 "RTHARTHJRTHSRTHbMcAxyTH2Mf9MiQQkTIlMJAhMiVQkEEyJXCQYSIlEJCBIiUwkKEiJdCQwSIl8JDhYWFhYWFhYWFhYWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Gj2BCQA8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiDxGhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "RTHARTHJRTHSRTHbMcAxyTH2Mf9MiQQkTIlMJAhMiVQkEEyJXCQYSIlEJCBIiUwkKEiJdCQwSIl8JDhYWFhYWFhYWFhYWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Gj2BCQA8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiDxGhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -52,11 +52,11 @@ call {vg_ed448_scalar_base_adx}
 /// * `seed` must originate from a cryptographically secure random generator.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `out`, `seed` and `scratch` may overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `seed` and `scratch` may overlap the return address on the stack or the 128 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed448_public_key(out: *mut [u8; 57], seed: *const [u8; 57], scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
-        r#".base64 "V1ZSUFBQUFBQUFBIi3wkQDHASIkHSIlHCEiJRxBIiUcYSIlHIEiJRyhIiUcwSIlHOEiJR0BIiUdISIlHUEiJR1hIiUdgSIlHaEiJR3BIiUd4SImHgAAAAEiJh4gAAABIiYeQAAAASImHmAAAAEiJh6AAAABIiYeoAAAASImHsAAAAEiJh7gAAABIiYfAAAAASIt8JEC+iAAAADHSSItMJEhBuDkAAABMi0wkQEmBwQABAAA="
+        r#".base64 "VUiJ5VNXVlJQUFBQUFBQUEiLfCRAMcBIiQdIiUcISIlHEEiJRxhIiUcgSIlHKEiJRzBIiUc4SIlHQEiJR0hIiUdQSIlHWEiJR2BIiUdoSIlHcEiJR3hIiYeAAAAASImHiAAAAEiJh5AAAABIiYeYAAAASImHoAAAAEiJh6gAAABIiYewAAAASImHuAAAAEiJh8AAAABIi3wkQL6IAAAAMdJIi0wkSEG4OQAAAEyLTCRASYHBAAEAAA=="
 call {vg_keccak_absorb_scratch}
 .base64 "SIt8JEC+iAAAALo5AAAAuR8AAABMi0QkQEmBwAABAAA="
 call {vg_keccak_pad_scratch}
@@ -64,7 +64,7 @@ call {vg_keccak_pad_scratch}
 call {vg_keccak_squeeze_scratch}
 .base64 "SItUJEBMi4IABAAATIuKCAQAAEyLkhAEAABMi5oYBAAASIuCIAQAAEiLiigEAABIi7IwBAAASYPg/Ei/AAAAAAAAAIBICf4x/0yJBCRMiUwkCEyJVCQQTIlcJBhIiUQkIEiJTCQoSIl0JDBIiXwkOEiLfCRQSInmSItUJEA="
 call {vg_ed448_scalar_base}
-.base64 "RTHARTHJRTHSRTHbMcAxyTH2Mf9MiQQkTIlMJAhMiVQkEEyJXCQYSIlEJCBIiUwkKEiJdCQwSIl8JDhYWFhYWFhYWFhYWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Gj2BCQA8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiDxGhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "RTHARTHJRTHSRTHbMcAxyTH2Mf9MiQQkTIlMJAhMiVQkEEyJXCQYSIlEJCBIiUwkKEiJdCQwSIl8JDhYWFhYWFhYWFhYWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Gj2BCQA8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiDxGhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,

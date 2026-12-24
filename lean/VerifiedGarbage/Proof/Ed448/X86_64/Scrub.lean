@@ -87,6 +87,8 @@ import VerifiedGarbage.Proof.Ed448.X86_64.VariantForLit
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Spec.Ed448.Contract
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 import VerifiedGarbage.Proof.Ed448.WholeLocal
 
@@ -145,8 +147,8 @@ theorem publicKey_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
 
 /-- `vg_ed448_public_key` as emitted (`Impl.Ed448.X86_64.Fn.publicKey`), its cleanup included, meets its contract
 in constant time and returns without secret residue. -/
-theorem publicKey_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
-    VerifiedScrubbed X86_64.target (Impl.Ed448.X86_64.Fn.publicKey v)
+theorem publicKey_scrubbed.body (v : Impl.Ed448.X86_64.FieldVariant) :
+    VerifiedScrubbed X86_64.target (Impl.Ed448.X86_64.Fn.publicKey.body v)
       (Spec.Ed448.publicKeyApi.contract X86_64.abi 112) 0 := by
   cases v
   · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.publicKeyApi)
@@ -160,9 +162,24 @@ theorem publicKey_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
         verified := Proof.Ed448.X86_64.PublicKey.publicKey_verified (v := .adx) Proof.Ed448.baseLadder_ok
         spSafe := publicKey_codeSp .adx } .sse (publicKeyOut _)
 
+/-- `publicKey_scrubbed.body` in a frame with a record. -/
+theorem publicKey_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
+    VerifiedScrubbed X86_64.target (Impl.Ed448.X86_64.Fn.publicKey v)
+      (Spec.Ed448.publicKeyApi.contract X86_64.abi (112 + 16)) 0 := by
+  cases v
+  · exact X86_64.Scrub.framed_scrubKs (c := (Impl.Ed448.X86_64.publicKeyFor .scalar)) (n := 112) (publicKey_scrubbed.body .scalar)
+      (publicKeyOut _) (publicKey_codeSp .scalar) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+      (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+  · exact X86_64.Scrub.framed_scrubKs (c := (Impl.Ed448.X86_64.publicKeyFor .adx)) (n := 112) (publicKey_scrubbed.body .adx)
+      (publicKeyOut _) (publicKey_codeSp .adx) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+      (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem publicKey_spSafe (v : Impl.Ed448.X86_64.FieldVariant) :
-    (Impl.Ed448.X86_64.Fn.publicKey v).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (publicKey_codeSp v)
+    (Impl.Ed448.X86_64.Fn.publicKey v).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Ed448.X86_64.Fn.publicKey
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.Ed448.X86_64.Fn.publicKey.body
+  exact X86_64.Scrub.scrubKs_spSafe (publicKey_codeSp v)
 
 theorem signCached_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
     (Impl.Ed448.X86_64.SignCached.signCachedFor v).all (fun i => !VG.X86_64.isa.writesSp i) = true := by

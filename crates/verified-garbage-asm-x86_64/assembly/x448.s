@@ -5,6 +5,9 @@
 // gives.
 
 vg_x448_exchange_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	call {vg_x448_adx}
 	pop rdx
@@ -159,10 +162,15 @@ vg_x448_exchange_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_x448_base_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov rcx, rdx
 	mov QWORD PTR [rcx], rbx
 	mov QWORD PTR [rcx+16], r12
@@ -570,10 +578,15 @@ vg_x448_base_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_x448_exchange:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	call {vg_x448}
 	pop rdx
@@ -728,10 +741,15 @@ vg_x448_exchange:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_x448_base:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov rcx, rdx
 	mov QWORD PTR [rcx], rbx
 	mov QWORD PTR [rcx+16], r12
@@ -1139,5 +1157,7 @@ vg_x448_base:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
