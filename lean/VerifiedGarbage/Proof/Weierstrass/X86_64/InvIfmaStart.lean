@@ -7,6 +7,8 @@ import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.X86_64.Avx
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # The IFMA inversion on x86-64: the start
@@ -127,5 +129,269 @@ theorem limbOf_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
       | rw [and_m52, BitVec.toNat_ofNat, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, a5]; omega
       | rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, a7]
         rw [show (2 ^ 51 : BitVec 64).toNat = 2 ^ 51 from rfl]; omega)
+
+/-- Lane `l` of limb `j` in the staging area: `m`'s, `x`'s, `0` (biased at the top), the seed's. -/
+def laneV (Vm Vx Vc j : Nat) : Nat → Nat
+  | 0 => limbN Vm j | 1 => limbN Vx j | 2 => if j = 7 then 2 ^ 51 else 0 | _ => limbN Vc j
+
+/-- A limb and its store, the limb's source untouched by the store. -/
+theorem limbSt_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {src d : Nat} (hsrc : src + 48 ≤ size)
+    (hd : d + 8 ≤ size) {j : Nat} (hj : j < 8) (hc : s.gpr .rcx = (2 ^ 52 - 1 : BitVec 64))
+    (h8 : s.gpr .r8 = (2 ^ 51 : BitVec 64)) :
+    WP isa (.block (limbOf src j ++ [.store (sc d) .rax])) s fun t =>
+      t.mem = s.mem.writeW (off base d) (BitVec.ofNat 64 (limbN (wordsVal s.mem base src 6) j)) ∧
+      (∀ r, r ≠ .rax → r ≠ .rdx → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  rw [WP.block_append_iff]
+  refine WP.mono (limbOf_ok hs hsrc hj hc h8) fun s₁ ⟨e1, k1⟩ => ?_
+  have hs₁ := hs.of_keeps k1 (by decide)
+  refine WP.mono (storeReg_ok hs₁ .rax hd) fun t ⟨m2, g2, _, kr2⟩ => ⟨by rw [m2, e1, k1.2.1], fun r h1 h2 => ?_,
+    by rw [kr2.rd, k1.2.2.1], by rw [kr2.wr, k1.2.2.2]⟩
+  rw [g2, k1.1 r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h1, h2⟩)]
+
+/-- Limb `j` of `m`, `x`, `0` and the seed into the staging area's `32` bytes at `D + 32 j`. -/
+abbrev stBody (D mo bs sd j : Nat) : List Instr :=
+  limbOf mo j ++ [.store (sc (D + 32 * j)) .rax] ++ limbOf bs j ++
+      [.store (sc (D + 32 * j + 8)) .rax] ++ limbOf sd j ++ [.store (sc (D + 32 * j + 24)) .rax] ++
+      (if j = 7 then [.store (sc (D + 32 * j + 16)) .r8]
+        else [.alu32 .xor .rax (.reg .rax), .store (sc (D + 32 * j + 16)) .rax])
+
+theorem stBody_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {D mo bs sd : Nat} {j : Nat}
+    (hj : j < 8) (hD : D + 256 ≤ size) (hmo : mo + 48 ≤ size) (hbs : bs + 48 ≤ size) (hsd : sd + 48 ≤ size)
+    (amo : mo + 48 ≤ D ∨ D + 256 ≤ mo) (abs : bs + 48 ≤ D ∨ D + 256 ≤ bs) (asd : sd + 48 ≤ D ∨ D + 256 ≤ sd)
+    (hc : s.gpr .rcx = (2 ^ 52 - 1 : BitVec 64)) (h8 : s.gpr .r8 = (2 ^ 51 : BitVec 64)) :
+    WP isa (.block (stBody D mo bs sd j)) s fun t =>
+      (∀ l < 4, word t.mem base (D + 32 * j + 8 * l) = BitVec.ofNat 64 (laneV (wordsVal s.mem base mo 6)
+        (wordsVal s.mem base bs 6) (wordsVal s.mem base sd 6) j l)) ∧
+      Outside base (D + 32 * j) 32 s.mem t.mem ∧
+      (∀ r, r ≠ .rax → r ≠ .rdx → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  have nw := hs.nowrap
+  have hj32 : D + 32 * j + 32 ≤ D + 256 := by omega
+  simp only [stBody, List.append_assoc]
+  rw [← List.append_assoc (limbOf mo j), WP.block_append_iff]
+  refine WP.mono (limbSt_ok hs hmo (by omega) hj hc h8) fun s₁ ⟨m1, g1, rd1, wr1⟩ => ?_
+  have hs₁ : Scr s₁ base size := ⟨by rw [g1 _ (by decide) (by decide)]; exact hs.rdi, wr1 ▸ hs.wr, nw⟩
+  have O1 : Outside base (D + 32 * j) 32 s.mem s₁.mem := by
+    rw [m1]; exact (writeW_outside _ _ _ (by omega)).mono le_rfl (by omega)
+  rw [← List.append_assoc (limbOf bs j), WP.block_append_iff]
+  refine WP.mono (limbSt_ok hs₁ hbs (by omega) hj (by rw [g1 _ (by decide) (by decide)]; exact hc)
+    (by rw [g1 _ (by decide) (by decide)]; exact h8)) fun s₂ ⟨m2, g2, rd2, wr2⟩ => ?_
+  have hs₂ : Scr s₂ base size := ⟨by rw [g2 _ (by decide) (by decide)]; exact hs₁.rdi, wr2 ▸ hs₁.wr, nw⟩
+  have O2 : Outside base (D + 32 * j) 32 s₁.mem s₂.mem := by
+    rw [m2]; exact (writeW_outside _ _ _ (by omega)).mono (by omega) (by omega)
+  rw [← List.append_assoc (limbOf sd j), WP.block_append_iff]
+  refine WP.mono (limbSt_ok hs₂ hsd (by omega) hj
+    (by rw [g2 _ (by decide) (by decide), g1 _ (by decide) (by decide)]; exact hc)
+    (by rw [g2 _ (by decide) (by decide), g1 _ (by decide) (by decide)]; exact h8)) fun s₃ ⟨m3, g3, rd3, wr3⟩ => ?_
+  have hs₃ : Scr s₃ base size := ⟨by rw [g3 _ (by decide) (by decide)]; exact hs₂.rdi, wr3 ▸ hs₂.wr, nw⟩
+  have O3 : Outside base (D + 32 * j) 32 s₂.mem s₃.mem := by
+    rw [m3]; exact (writeW_outside _ _ _ (by omega)).mono (by omega) (by omega)
+  have v2 : wordsVal s₁.mem base bs 6 = wordsVal s.mem base bs 6 := O1.wordsVal (by omega) (by omega)
+  have v3 : wordsVal s₂.mem base sd 6 = wordsVal s.mem base sd 6 := by
+    rw [O2.wordsVal (by omega) (by omega), O1.wordsVal (by omega) (by omega)]
+  have last : WP isa (.block (if j = 7 then [.store (sc (D + 32 * j + 16)) .r8]
+      else [.alu32 .xor .rax (.reg .rax), .store (sc (D + 32 * j + 16)) .rax])) s₃ fun t =>
+      t.mem = s₃.mem.writeW (off base (D + 32 * j + 16)) (BitVec.ofNat 64 (if j = 7 then 2 ^ 51 else 0)) ∧
+      (∀ r, r ≠ .rax → r ≠ .rdx → t.gpr r = s₃.gpr r) ∧ t.rd = s₃.rd ∧ t.wr = s₃.wr := by
+    by_cases h7 : j = 7
+    · simp only [h7, ↓reduceIte]
+      refine WP.mono (storeReg_ok hs₃ .r8 (by omega)) fun t ⟨m4, g4, _, kr4⟩ =>
+        ⟨by rw [m4, g3 _ (by decide) (by decide), g2 _ (by decide) (by decide), g1 _ (by decide) (by decide), h8]; rfl,
+          fun r _ _ => by rw [g4], kr4.rd, kr4.wr⟩
+    · simp only [h7, ↓reduceIte]
+      rw [show [Instr.alu32 .xor .rax (.reg .rax), .store (sc (D + 32 * j + 16)) .rax] =
+        [Instr.alu32 .xor .rax (.reg .rax)] ++ [.store (sc (D + 32 * j + 16)) .rax] from rfl, WP.block_append_iff]
+      have hx : WP isa (.block [Instr.alu32 .xor .rax (.reg .rax)]) s₃ fun t =>
+          t.gpr .rax = 0 ∧ Keeps [.rax] s₃ t := by
+        irun [execAlu32_xor_self]
+        refine ⟨fun r hr => ?_, rfl, rfl, rfl⟩
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
+      refine WP.mono hx fun s₄ ⟨e4, k4⟩ => ?_
+      refine WP.mono (storeReg_ok (hs₃.of_keeps k4 (by decide)) .rax (by omega)) fun t ⟨m5, g5, _, kr5⟩ =>
+        ⟨by rw [m5, e4, k4.2.1]; rfl, fun r h1 _ => by
+          rw [g5, k4.1 r (by simp only [List.mem_cons, List.not_mem_nil, or_false]; exact h1)],
+          by rw [kr5.rd, k4.2.2.1], by rw [kr5.wr, k4.2.2.2]⟩
+  refine WP.mono last fun t ⟨m4, g4, rd4, wr4⟩ => ⟨fun l hl => ?_, ?_, fun r h1 h2 => by
+    rw [g4 r h1 h2, g3 r h1 h2, g2 r h1 h2, g1 r h1 h2], by rw [rd4, rd3, rd2, rd1], by rw [wr4, wr3, wr2, wr1]⟩
+  · rcases (show l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 by omega) with rfl | rfl | rfl | rfl
+    · rw [m4, word_wr_ne _ _ _ (Or.inl (by omega)) (by omega) (by omega), m3,
+        word_wr_ne _ _ _ (Or.inl (by omega)) (by omega) (by omega), m2,
+        word_wr_ne _ _ _ (Or.inl (by omega)) (by omega) (by omega), m1, Nat.mul_zero, Nat.add_zero, word_writeW_self]
+      rfl
+    · rw [m4, word_wr_ne _ _ _ (Or.inl (by omega)) (by omega) (by omega), m3,
+        word_wr_ne _ _ _ (Or.inl (by omega)) (by omega) (by omega), m2, Nat.mul_one, word_writeW_self, v2]
+      rfl
+    · rw [m4, show D + 32 * j + 8 * 2 = D + 32 * j + 16 by omega, word_writeW_self]
+      simp only [laneV]
+    · rw [m4, word_wr_ne _ _ _ (Or.inr (by omega)) (by omega) (by omega), m3,
+        show D + 32 * j + 8 * 3 = D + 32 * j + 24 by omega, word_writeW_self, v3]
+      rfl
+  · rw [m4]
+    exact O1.trans (O2.trans (O3.trans ((writeW_outside _ _ _ (by omega)).mono (by omega) (by omega))))
+
+/-- The first `k` limbs of `m`, `x`, `0` and the seed into the staging area. -/
+theorem stLoop_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {D mo bs sd : Nat}
+    (hD : D + 256 ≤ size) (hmo : mo + 48 ≤ size) (hbs : bs + 48 ≤ size) (hsd : sd + 48 ≤ size)
+    (amo : mo + 48 ≤ D ∨ D + 256 ≤ mo) (abs : bs + 48 ≤ D ∨ D + 256 ≤ bs) (asd : sd + 48 ≤ D ∨ D + 256 ≤ sd)
+    (hc : s.gpr .rcx = (2 ^ 52 - 1 : BitVec 64)) (h8 : s.gpr .r8 = (2 ^ 51 : BitVec 64)) :
+    ∀ k ≤ 8, WP isa (.block ((List.range k).flatMap (stBody D mo bs sd))) s fun t =>
+      (∀ i < k, ∀ l < 4, word t.mem base (D + 32 * i + 8 * l) = BitVec.ofNat 64 (laneV (wordsVal s.mem base mo 6)
+        (wordsVal s.mem base bs 6) (wordsVal s.mem base sd 6) i l)) ∧
+      Outside base D (32 * k) s.mem t.mem ∧
+      (∀ r, r ≠ .rax → r ≠ .rdx → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr
+  | 0, _ => WP.block_nil ⟨fun _ h => absurd h (Nat.not_lt_zero _), Outside.refl _ _ _ _, fun _ _ _ => rfl, rfl, rfl⟩
+  | k + 1, hk => by
+    have nw := hs.nowrap
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
+    refine WP.mono (stLoop_ok hs hD hmo hbs hsd amo abs asd hc h8 k (by omega))
+      fun t ⟨w, O, g, rd, wr⟩ => ?_
+    have ht : Scr t base size := ⟨by rw [g _ (by decide) (by decide)]; exact hs.rdi, wr ▸ hs.wr, nw⟩
+    have vk : ∀ src, src + 48 ≤ size → src + 48 ≤ D ∨ D + 256 ≤ src →
+        wordsVal t.mem base src 6 = wordsVal s.mem base src 6 :=
+      fun src h0 h => O.wordsVal (by omega) (by omega)
+    refine WP.mono (stBody_ok ht (j := k) (by omega) hD hmo hbs hsd amo abs asd
+      (by rw [g _ (by decide) (by decide)]; exact hc) (by rw [g _ (by decide) (by decide)]; exact h8))
+      fun u ⟨w', O', g', rd', wr'⟩ => ⟨fun i hi l hl => ?_, ?_, fun r h1 h2 => by rw [g' r h1 h2, g r h1 h2],
+        by rw [rd', rd], by rw [wr', wr]⟩
+    · rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
+      · rw [O'.word (Or.inl (by omega)) (by omega)]; exact w i hi l hl
+      · rw [w' l hl, vk mo hmo amo, vk bs hbs abs, vk sd hsd asd]
+    · exact (O.mono le_rfl (by omega)).trans (O'.mono (by omega) (by omega))
+
+theorem q_read (m : Mem) (base : Addr) (d : Nat) {k : Nat} (hk : k < 4) :
+    qword256 (m.readW (off base d) 256) k = word m base (d + 8 * k) := by
+  rw [qword256, show 64 * k = 8 * (8 * k) by omega]
+  refine (readW_extract _ _ (k := 8 * k) (n := 8) (by omega)).trans ?_
+  simp only [Mont.word, off, BitVec.ofNat_add, BitVec.add_assoc]
+
+theorem X_inj {i j : Nat} (hi : i < 8) (hj : j < 8) (h : X i = X j) : i = j := by
+  have : ∀ i < 8, ∀ j < 8, X i = X j → i = j := by decide
+  exact this i hi j hj h
+
+/-- The staged limbs into `X`. -/
+theorem evLoads_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {D : Nat} (hD : D + 256 ≤ size) :
+    ∀ k ≤ 8, WP isa (.block ((List.range k).map fun j => .evLoad (X j) (sc (D + 32 * j)))) s fun t =>
+      (∀ j < k, ∀ i < 4, qword256 (t.vy (X j)) i = word s.mem base (D + 32 * j + 8 * i)) ∧
+      (∀ r, (∀ j < k, r ≠ X j) → t.vy r = s.vy r) ∧ t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr
+  | 0, _ => WP.block_nil ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
+  | k + 1, hk => by
+    rw [List.range_succ, List.map_append, List.map_singleton, WP.block_append_iff]
+    refine WP.mono (evLoads_ok hs hD k (by omega)) fun t ⟨q, v, g, m, rd, wr⟩ => ?_
+    have ht : Scr t base size := ⟨by rw [g]; exact hs.rdi, wr ▸ hs.wr, hs.nowrap⟩
+    apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, reduceExec, State.load256, in32 ht (by omega : D + 32 * k + 32 ≤ size),
+      ↓reduceIte, Option.map_some, Option.some.injEq, exists_eq_left', setVy_gpr, setVy_mem, setVy_rd, setVy_wr]
+    refine ⟨fun j hj i hi => ?_, fun r hr => ?_, g, m, rd, wr⟩
+    · rw [vy_setVy]
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
+      · have hne : X j ≠ X k := fun h => by have := X_inj (by omega) (by omega) h; omega
+        simp only [hne, ↓reduceIte]; exact q j hj i hi
+      · simp only [↓reduceIte]; rw [ea_sc, ht.rdi, q_read _ _ _ hi, m]
+    · simp only [vy_setVy, hr k (by omega), ↓reduceIte]; exact v r fun j hj => hr j (by omega)
+
+abbrev mtBody (D j : Nat) : List Instr :=
+  [.mov .rax (.mem (sc (D + 32 * j)))] ++ (if j = 7 then [.alu .sub .rax (.reg .r8)] else []) ++
+    [.store (sc (oMT D + 32 * j + 16)) .rax, .store (sc (oMT D + 32 * j + 24)) .rax, .alu32 .xor .rax (.reg .rax),
+      .store (sc (oMT D + 32 * j)) .rax, .store (sc (oMT D + 32 * j + 8)) .rax]
+
+/-- `m`'s limb `j` from the staging area into lanes `2`, `3` of the table, `0` into lanes `0`, `1`. -/
+theorem mtBody_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {D j v : Nat} (hD : D + 256 ≤ size)
+    (hj : j < 8) (hv : word s.mem base (D + 32 * j) = BitVec.ofNat 64 (if j = 7 then v + 2 ^ 51 else v))
+    (hv' : v < 2 ^ 52) (h8 : s.gpr .r8 = (2 ^ 51 : BitVec 64)) :
+    WP isa (.block (mtBody D j)) s fun t =>
+      (∀ l < 4, word t.mem base (D + 32 * j + 8 * l) = if l < 2 then 0 else BitVec.ofNat 64 v) ∧
+      Outside base (D + 32 * j) 32 s.mem t.mem ∧ (∀ r, r ≠ .rax → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  have nw := hs.nowrap
+  have hA : WP isa (.block ([.mov .rax (.mem (sc (D + 32 * j)))] ++ (if j = 7 then [.alu .sub .rax (.reg .r8)] else [])))
+      s fun t => t.gpr .rax = BitVec.ofNat 64 v ∧ Keeps [.rax] s t := by
+    by_cases h7 : j = 7
+    · subst h7
+      have L := load_sc hs (d := D + 32 * 7) (by omega)
+      simp only [↓reduceIte, List.cons_append, List.nil_append] at hv ⊢
+      irun [L, h8]
+      refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
+      · rw [hv]; apply BitVec.eq_of_toNat_eq
+        rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, show (2 ^ 51 : BitVec 64).toNat = 2 ^ 51 from rfl]
+        omega
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
+    · have L := load_sc hs (d := D + 32 * j) (by omega)
+      simp only [h7, ↓reduceIte, List.append_nil] at hv ⊢
+      irun [L]
+      refine ⟨hv, fun r hr => ?_, rfl, rfl, rfl⟩
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      simp only [RegUpd.gpr_setReg, hr, ite_false]
+  rw [mtBody, WP.block_append_iff]
+  refine WP.mono hA fun s₁ ⟨e1, k1⟩ => ?_
+  have hs₁ := hs.of_keeps k1 (by decide)
+  rw [show [Instr.store (sc (oMT D + 32 * j + 16)) .rax, .store (sc (oMT D + 32 * j + 24)) .rax,
+      .alu32 .xor .rax (.reg .rax), .store (sc (oMT D + 32 * j)) .rax, .store (sc (oMT D + 32 * j + 8)) .rax] =
+      [.store (sc (oMT D + 32 * j + 16)) .rax] ++ ([.store (sc (oMT D + 32 * j + 24)) .rax] ++
+      ([.alu32 .xor .rax (.reg .rax)] ++ ([.store (sc (oMT D + 32 * j)) .rax] ++
+      [.store (sc (oMT D + 32 * j + 8)) .rax]))) from rfl]
+  simp only [oMT]
+  rw [WP.block_append_iff]
+  refine WP.mono (storeReg_ok hs₁ .rax (d := D + 32 * j + 16) (by omega)) fun s₂ ⟨m2, g2, _, kr2⟩ => ?_
+  have hs₂ : Scr s₂ base size := ⟨by rw [g2]; exact hs₁.rdi, kr2.wr ▸ hs₁.wr, nw⟩
+  rw [WP.block_append_iff]
+  refine WP.mono (storeReg_ok hs₂ .rax (d := D + 32 * j + 24) (by omega)) fun s₃ ⟨m3, g3, _, kr3⟩ => ?_
+  have hs₃ : Scr s₃ base size := ⟨by rw [g3]; exact hs₂.rdi, kr3.wr ▸ hs₂.wr, nw⟩
+  rw [WP.block_append_iff]
+  have hx : WP isa (.block [Instr.alu32 .xor .rax (.reg .rax)]) s₃ fun t => t.gpr .rax = 0 ∧ Keeps [.rax] s₃ t := by
+    irun [execAlu32_xor_self]
+    refine ⟨fun r hr => ?_, rfl, rfl, rfl⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
+  refine WP.mono hx fun s₄ ⟨e4, k4⟩ => ?_
+  have hs₄ := hs₃.of_keeps k4 (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (storeReg_ok hs₄ .rax (d := D + 32 * j) (by omega)) fun s₅ ⟨m5, g5, _, kr5⟩ => ?_
+  have hs₅ : Scr s₅ base size := ⟨by rw [g5]; exact hs₄.rdi, kr5.wr ▸ hs₄.wr, nw⟩
+  refine WP.mono (storeReg_ok hs₅ .rax (d := D + 32 * j + 8) (by omega)) fun t ⟨m6, g6, _, kr6⟩ =>
+    ⟨fun l hl => ?_, ?_, fun r hr => ?_, by rw [kr6.rd, kr5.rd, k4.2.2.1, kr3.rd, kr2.rd, k1.2.2.1],
+      by rw [kr6.wr, kr5.wr, k4.2.2.2, kr3.wr, kr2.wr, k1.2.2.2]⟩
+  · have r5 : s₅.gpr .rax = 0 := by rw [g5, e4]
+    have r2 : s₂.gpr .rax = BitVec.ofNat 64 v := by rw [g2, e1]
+    rcases (show l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 by omega) with rfl | rfl | rfl | rfl
+    · rw [m6, word_wr_ne _ _ _ (Or.inl (by omega)) (by omega) (by omega), m5, Nat.mul_zero, Nat.add_zero,
+        word_writeW_self, e4]; rfl
+    · rw [m6, Nat.mul_one, word_writeW_self, r5]; rfl
+    · rw [m6, word_wr_ne _ _ _ (Or.inr (by omega)) (by omega) (by omega), m5,
+        word_wr_ne _ _ _ (Or.inr (by omega)) (by omega) (by omega), k4.2.1, m3,
+        word_wr_ne _ _ _ (Or.inl (by omega)) (by omega) (by omega), m2,
+        show D + 32 * j + 8 * 2 = D + 32 * j + 16 by omega, word_writeW_self, e1]; rfl
+    · rw [m6, word_wr_ne _ _ _ (Or.inr (by omega)) (by omega) (by omega), m5,
+        word_wr_ne _ _ _ (Or.inr (by omega)) (by omega) (by omega), k4.2.1, m3,
+        show D + 32 * j + 8 * 3 = D + 32 * j + 24 by omega, word_writeW_self, r2]; rfl
+  · rw [m6, m5, k4.2.1, m3, m2, k1.2.1]
+    exact ((writeW_outside _ _ _ (by omega)).mono (by omega) (by omega)).trans
+      (((writeW_outside _ _ _ (by omega)).mono (by omega) (by omega)).trans
+      (((writeW_outside _ _ _ (by omega)).mono (by omega) (by omega)).trans
+      ((writeW_outside _ _ _ (by omega)).mono (by omega) (by omega))))
+  · rw [g6, g5, k4.1 r (by simp only [List.mem_cons, List.not_mem_nil, or_false]; exact hr), g3, g2,
+      k1.1 r (by simp only [List.mem_cons, List.not_mem_nil, or_false]; exact hr)]
+
+/-- The first `k` limbs of `m` into the table. -/
+theorem mtLoop_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {D : Nat} (hD : D + 256 ≤ size)
+    {v : Nat → Nat} (hv : ∀ i < 8, word s.mem base (D + 32 * i) = BitVec.ofNat 64 (if i = 7 then v i + 2 ^ 51 else v i))
+    (hv' : ∀ i < 8, v i < 2 ^ 52) (h8 : s.gpr .r8 = (2 ^ 51 : BitVec 64)) :
+    ∀ k ≤ 8, WP isa (.block ((List.range k).flatMap (mtBody D))) s fun t =>
+      (∀ i < k, ∀ l < 4, word t.mem base (D + 32 * i + 8 * l) = if l < 2 then 0 else BitVec.ofNat 64 (v i)) ∧
+      Outside base D (32 * k) s.mem t.mem ∧ (∀ r, r ≠ .rax → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr
+  | 0, _ => WP.block_nil ⟨fun _ h => absurd h (Nat.not_lt_zero _), Outside.refl _ _ _ _, fun _ _ => rfl, rfl, rfl⟩
+  | k + 1, hk => by
+    have nw := hs.nowrap
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
+    refine WP.mono (mtLoop_ok hs hD hv hv' h8 k (by omega)) fun t ⟨w, O, g, rd, wr⟩ => ?_
+    have ht : Scr t base size := ⟨by rw [g _ (by decide)]; exact hs.rdi, wr ▸ hs.wr, nw⟩
+    refine WP.mono (mtBody_ok ht (j := k) hD (by omega)
+      (by rw [O.word (Or.inr (by omega)) (by omega)]; exact hv k (by omega)) (hv' k (by omega))
+      (by rw [g _ (by decide)]; exact h8))
+      fun u ⟨w', O', g', rd', wr'⟩ => ⟨fun i hi l hl => ?_, ?_, fun r h1 => by rw [g' r h1, g r h1],
+        by rw [rd', rd], by rw [wr', wr]⟩
+    · rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
+      · rw [O'.word (Or.inl (by omega)) (by omega)]; exact w i hi l hl
+      · exact w' l hl
+    · exact (O.mono le_rfl (by omega)).trans (O'.mono (by omega) (by omega))
 
 end VG.Proof.Weierstrass.X86_64.IV
