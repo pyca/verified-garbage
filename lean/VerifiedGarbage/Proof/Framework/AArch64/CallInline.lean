@@ -79,7 +79,7 @@ def vuses : VOp → Nat
   | .shift _ _ d n _ | .rev _ d n | .aese d n | .aesd d n | .aesmc d n | .aesimc d n | .sha1h d n | .sha1su1 d n
   | .sha256su0 d n | .sha512su0 d n | .sm4e d n | .xarS d n _ => v2 d n
   | .cmeq _ d n m | .cmp _ _ d n m | .bsel _ d n m | .logic _ d n m | .add _ d n m | .sub _ d n m | .ext d n m _
-  | .perm _ _ d n m | .tbl d n m | .tbl8 d n m | .umull _ d n m | .umlal _ d n m | .umullH _ d n m | .umlalH _ d n m | .mul d n m
+  | .perm _ _ d n m | .tbl d n m | .tbl8 d n m | .umull _ d n m | .umlal _ d n m | .umullH _ d n m | .umlalH _ d n m | .smull _ d n m | .smlal _ d n m | .mul d n m
   | .mla d n m | .mls d n m | .sqdmulh d n m | .umin d n m | .uminB d n m | .umaxB d n m | .uaddw _ d n m | .mulH _ d n m | .mulHE _ d n m _ | .pmull _ d n m
   | .pmull8 _ d n m | .sha1 _ d n m | .sha1su0 d n m | .sha256h d n m | .sha256h2 d n m | .sha256su1 d n m
   | .sha512h d n m | .sha512h2 d n m | .sha512su1 d n m | .sm4ekey d n m | .sm3tt _ d n m _ | .sm3partw1 d n m

@@ -229,6 +229,10 @@ def VOp.encode : VOp → Option Nat
   | .umlal hi d n m => some (v3 (if hi then 0x6EA08000 else 0x2EA08000) d n m)
   | .umullH hi d n m => some (v3 (if hi then 0x6E60C000 else 0x2E60C000) d n m)
   | .umlalH hi d n m => some (v3 (if hi then 0x6E608000 else 0x2E608000) d n m)
+  -- "SMULL, SMULL2 (vector)": `0 Q 0 01110 size 1 Rm 1100 00 Rn Rd`, and "SMLAL,
+  -- SMLAL2 (vector)": `0 Q 0 01110 size 1 Rm 1000 00 Rn Rd`; `size = 10`.
+  | .smull hi d n m => some (v3 (if hi then 0x4EA0C000 else 0x0EA0C000) d n m)
+  | .smlal hi d n m => some (v3 (if hi then 0x4EA08000 else 0x0EA08000) d n m)
   -- "UADDW, UADDW2": `0 Q 1 01110 size 1 Rm 0001 00 Rn Rd`, `size = 00`.
   | .uaddw hi d n m => some (v3 (if hi then 0x6E201000 else 0x2E201000) d n m)
   -- "MUL (vector)", "MLA (vector)", "MLS (vector)", "SQDMULH (vector)",

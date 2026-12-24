@@ -82,7 +82,7 @@ def VOp.dst : VOp → VReg
   | .ext d .. | .rev _ d .. | .perm _ _ d .. | .tbl d .. | .tbl8 d .. => d
   | .dupE _ d .. | .insE _ d .. | .cmeq _ d .. | .bsel _ d .. | .tblN _ _ d .. => d
   | .umull _ d .. | .umlal _ d .. | .mul d .. | .mla d .. | .mls d .. => d
-  | .umullH _ d .. | .umlalH _ d .. | .uaddw _ d .. => d
+  | .umullH _ d .. | .umlalH _ d .. | .smull _ d .. | .smlal _ d .. | .uaddw _ d .. => d
   | .sqdmulh d .. | .umin d .. | .uminB d .. | .umaxB d .. | .mulH _ d .. | .mulHE _ d .. | .pmull _ d .. | .pmull8 _ d .. => d
   | .aese d .. | .aesd d .. | .aesmc d .. | .aesimc d .. => d
   | .sha1 _ d .. | .sha1h d .. | .sha1su0 d .. | .sha1su1 d .. => d

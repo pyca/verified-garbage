@@ -77,9 +77,9 @@ def VOp.fp : VOp → Option Fp
   | .dup _ d n => some ⟨gbit n, 0, 0, vbit d, false, false, 0, 0, false⟩
   | .ins _ d _ n => some ⟨gbit n, 0, vbit d, vbit d, false, false, 0, 0, false⟩
   | .logic _ d n m | .add _ d n m | .sub _ d n m | .ext d n m _ | .perm _ _ d n m
-  | .umull _ d n m | .mul d n m | .pmull _ d n m | .sqdmulh d n m => some (vecFp (vbit n ||| vbit m) (vbit d))
+  | .umull _ d n m | .smull _ d n m | .mul d n m | .pmull _ d n m | .sqdmulh d n m => some (vecFp (vbit n ||| vbit m) (vbit d))
   | .shift _ _ d n _ => some (vecFp (vbit d ||| vbit n) (vbit d))
-  | .umlal _ d n m | .mls d n m => some (vecFp (vbit d ||| vbit n ||| vbit m) (vbit d))
+  | .umlal _ d n m | .smlal _ d n m | .mls d n m => some (vecFp (vbit d ||| vbit n ||| vbit m) (vbit d))
   | .eor3 d n m a | .bcax d n m a => some (vecFp (vbit n ||| vbit m ||| vbit a) (vbit d))
   | .rax1 d n m | .xar d n m _ => some (vecFp (vbit n ||| vbit m) (vbit d))
   | .aese d n | .aesd d n => some (vecFp (vbit d ||| vbit n) (vbit d))
