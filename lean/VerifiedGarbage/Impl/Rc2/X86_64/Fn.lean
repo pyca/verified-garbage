@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Rc2.X86_64.Cbc
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Rc2.X86_64.Shared
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.StackScratch.X86_64
@@ -21,10 +22,15 @@ namespace VG.Impl.Rc2.X86_64.Fn
 open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubSel)
 
-/-- `Spec.Rc2.cbcInitApi`'s function as emitted. -/
-def cbcInit : Prog isa :=
+/-- `Spec.Rc2.cbcInitApi`'s function, before the key expansion it calls takes
+a frame record. -/
+def cbcInit.body : Prog isa :=
   scrubSel .sse 32 608 [(8, 2)]
     (Impl.StackScratch.X86_64.withStackArgScratchWiped 592 0 72 (Impl.Rc2.X86_64.Shared.init Shared.piCall))
+
+/-- `Spec.Rc2.cbcInitApi`'s function as emitted: the key expansion it calls
+(`vg_rc2_expand_key`) saves a frame record (`Impl.Frame.X86_64.recordCalls`). -/
+def cbcInit : Prog isa := Impl.Frame.X86_64.recordCalls 1 cbcInit.body
 
 /-- `Spec.Rc2.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncryptChained : Prog isa :=

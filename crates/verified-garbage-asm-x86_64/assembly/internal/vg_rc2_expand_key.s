@@ -5,6 +5,8 @@
 // gives.
 
 vg_rc2_expand_key:
+	push rbp
+	mov rbp, rsp
 	mov QWORD PTR [r8], rbx
 	mov QWORD PTR [r8+8], r12
 	mov QWORD PTR [r8+16], r13
@@ -112,5 +114,6 @@ vg_rc2_expand_key:
 	mov r13, QWORD PTR [r8+16]
 	mov r14, QWORD PTR [r8+24]
 	mov r15, QWORD PTR [r8+32]
+	pop rbp
 	ret
 	.p2align 6

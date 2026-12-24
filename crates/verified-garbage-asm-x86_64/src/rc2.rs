@@ -16,7 +16,7 @@
 /// * `ctx` must be valid for reads and writes of 144 bytes.
 /// * If the function returns nonzero, the contents of `ctx` on return are unspecified.
 /// * `ctx` must not overlap `key` or `iv` (distinct Rust objects never do).
-/// * None of `key`, `iv` and `ctx` may overlap the return address on the stack or the 608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `iv` and `ctx` may overlap the return address on the stack or the 616 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rc2_cbc_init(key: *const u8, key_len: usize, effective_bits: usize, iv: *const u8, iv_len: usize, ctx: *mut [u8; 144]) -> u32 {
     core::arch::naked_asm!(

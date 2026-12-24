@@ -9,12 +9,15 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Rc2.X86_64.Stream.Frame
 public import VerifiedGarbage.Proof.Rc2.X86_64.Cbc.Chained
+public import VerifiedGarbage.Proof.Framework.X86_64.Recorded
 import VerifiedGarbage.Proof.Rc2.Scratch
 import VerifiedGarbage.Proof.Rc2.CbcScratch
 import VerifiedGarbage.Proof.Rc2.X86_64.Cbc.Lit
 import VerifiedGarbage.Proof.Rc2.X86_64.Lit
 import VerifiedGarbage.Proof.Rc2.X86_64.Stream.Lit
 import VerifiedGarbage.Proof.Rc2.X86_64.SharedLit
+import VerifiedGarbage.Proof.Rc2.X86_64.FnLit
+import VerifiedGarbage.Proof.Framework.EntryLocal
 meta import VerifiedGarbage.Spec.Rc2.Contract
 meta import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 meta import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -27,6 +30,8 @@ meta import VerifiedGarbage.Proof.Rc2.X86_64.Cbc.Lit
 meta import VerifiedGarbage.Proof.Rc2.X86_64.Lit
 meta import VerifiedGarbage.Proof.Rc2.X86_64.Stream.Lit
 meta import VerifiedGarbage.Proof.Rc2.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Rc2.X86_64.FnLit
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
 
 /-!
 # RC2 on x86-64, without secret residue
@@ -62,16 +67,39 @@ theorem cbcDecryptChainedOut :
 
 /-! ## The functions as emitted -/
 
-/-- `vg_rc2_cbc_init` as emitted (`Impl.Rc2.X86_64.Fn.cbcInit`) meets its
-contract in constant time and returns without secret residue. -/
-theorem cbcInit_scrubbed :
-    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcInit (Spec.Rc2.cbcInitApi.contract X86_64.abi 608) 32 :=
+/-- `vg_rc2_cbc_init` before its key expansion takes a frame record
+(`Impl.Rc2.X86_64.Fn.cbcInit.body`) meets its contract in constant time and
+returns without secret residue. -/
+theorem cbcInit_scrubbed.body :
+    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcInit.body (Spec.Rc2.cbcInitApi.contract X86_64.abi 608) 32 :=
   verifiedScrubbedSel (api := Spec.Rc2.cbcInitApi)
     { code := Impl.StackScratch.X86_64.withStackArgScratchWiped 592 0 72
         (Impl.Rc2.X86_64.Shared.init Impl.Rc2.X86_64.Shared.piCall)
       stack := 608
       verified := Proof.Rc2.X86_64.Stream.init_framed } .sse [(8, 2)] cbcInitOut (RScrub.pubOk_nil _)
     (by taint_decide)
+
+theorem cbcInit_local : LocalContract X86_64.abi Spec.Rc2.cbcInitSig fun n => Spec.Rc2.cbcInitContract X86_64.abi n := by
+  entry_local [Spec.Rc2.cbcInitSig]
+  all_goals (rename_i hi; rw [BitVec.setWidth_eq] at hi; omega)
+
+/-- A state satisfying `vg_rc2_cbc_init`'s precondition with the stack of its
+records. -/
+def cbcInitSat : State :=
+  { Proof.Rc2.X86_64.Stream.initSatState with rd := [⟨0x1000, 0⟩, ⟨0x2000, 0⟩], wr := [⟨0x3000, 144⟩] }
+
+theorem cbcInitSat_pre : ∃ s, (Spec.Rc2.cbcInitContract X86_64.abi 616).pre s := by
+  implies_sat [Spec.Rc2.cbcInitContract, Spec.Rc2.cbcInitSig, Spec.Rc2.cbcInitPost, X86_64.abi,
+    X86_64.argRegs] [cbcInitSat, Proof.Rc2.X86_64.Stream.initSatState] using cbcInitSat
+
+/-- `vg_rc2_cbc_init` as emitted (`Impl.Rc2.X86_64.Fn.cbcInit`), its key
+expansion in a frame with a record, meets its contract in constant time and
+returns without secret residue. -/
+theorem cbcInit_scrubbed :
+    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcInit (Spec.Rc2.cbcInitApi.contract X86_64.abi 616) 32 :=
+  recorded (K := fun n => Spec.Rc2.cbcInitContract X86_64.abi n) (stack := 608) (d := 1) (skip := [])
+    RecAbi.abi cbcInit_local cbcInit_scrubbed.body (by lit_decide) (by lit_decide) (by lit_decide)
+    (fun _ _ _ n hn => absurd (List.isEmpty_iff.mp (by lit_decide : (UpperLock.inames Impl.Rc2.X86_64.Fn.cbcInit.body).isEmpty = true) ▸ hn) (List.not_mem_nil)) cbcInitSat_pre (by decide)
 
 /-- `vg_rc2_cbc_encrypt_chained` as emitted (`Impl.Rc2.X86_64.Fn.cbcEncryptChained`). -/
 theorem cbcEncryptChained_scrubbed :
