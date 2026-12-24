@@ -2,6 +2,7 @@ module
 
 import VerifiedGarbage.Proof.Sha3.X86_64.Permute
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
+import VerifiedGarbage.Proof.Framework.X86_64.Sse
 public import VerifiedGarbage.Impl.Sha3.X86_64.X4
 public import VerifiedGarbage.Proof.Framework.Semantics
 import VerifiedGarbage.Proof.Framework.Contract
@@ -80,6 +81,52 @@ theorem q4_ymm (s : State) (r : XReg) {k : Nat} (hk : k < 4) :
 theorem shr_or_shl (v : BitVec 64) {n : Nat} (h₁ : 0 < n) (h₂ : n < 64) :
     v >>> (64 - n) ||| v <<< n = v.rotateRight (64 - n) := by
   rw [BitVec.rotateRight_def, Nat.mod_eq_of_lt (by omega_using [h₁]), show 64 - (64 - n) = n by omega_using [h₂]]
+
+/-! ## Rotations by whole bytes -/
+
+theorem qword_app (x : BitVec 128) : qword x 1 ++ qword x 0 = x := by
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  rw [BitVec.getLsbD_append]
+  by_cases h : j < 64
+  · simp [qword, h]
+  · simp only [qword, h, ite_false, BitVec.getLsbD_extractLsb', show j - 64 < 64 by omega_using [hj, h], decide_true,
+      Bool.true_and]
+    exact congrArg _ (by omega_using [h])
+
+theorem getLsbD_qword_ofBytes (f : Nat → BitVec 8) {i j : Nat} (hi : i < 2) (hj : j < 64) :
+    (qword (ofBytes f) i).getLsbD j = (f (8 * i + j / 8)).getLsbD (j % 8) := by
+  rw [qword, BitVec.getLsbD_extractLsb', decide_eq_true hj, Bool.true_and,
+    show 64 * i + j = 8 * (8 * i + j / 8) + j % 8 by omega_using [],
+    getLsbD_ofBytes _ (by omega_using [hi, hj]) (Nat.mod_lt _ (by decide))]
+
+/-- The bytes of each quadword of `a`, rotated right by `n`. -/
+theorem qword_rotBytes (a : BitVec 128) {n : Nat} (hn : n < 8) {i : Nat} (hi : i < 2) :
+    qword (ofBytes fun j => byte a (8 * (j / 8) + (j % 8 + n) % 8)) i = (qword a i).rotateRight (8 * n) := by
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  rw [getLsbD_qword_ofBytes _ hi hj, BitVec.getLsbD_rotateRight]
+  simp only [byte, qword, BitVec.getLsbD_extractLsb', Nat.mod_lt j (show 0 < 8 by decide), decide_true, Bool.true_and,
+    Nat.mod_eq_of_lt (show 8 * n < 64 by omega_using [hn])]
+  by_cases h : j < 64 - 8 * n
+  · rw [ite_eq_left h, decide_eq_true (show 8 * n + j < 64 by omega_using [h]), Bool.true_and]
+    exact congrArg _ (by omega_using [h])
+  · rw [ite_eq_right h, decide_eq_true hj, decide_eq_true (show j - (64 - 8 * n) < 64 by omega_using [hj]), Bool.true_and,
+      Bool.true_and]
+    exact congrArg _ (by omega_using [hn, hj, h])
+
+/-- `vpshufb` with mask `m` rotates each quadword. -/
+theorem qword_shuf (a : BitVec 128) {m : Nat} (hm : m < 4) {i : Nat} (hi : i < 2) :
+    qword (XBinOp.eval .pshufb a (mskQ.getD (2 * m + 1) 0 ++ mskQ.getD (2 * m) 0)) i =
+      (qword a i).rotateRight (mskRot m) := by
+  have e (n : Nat) (hn : n < 8) (h : XBinOp.eval .pshufb a (mskQ.getD (2 * m + 1) 0 ++ mskQ.getD (2 * m) 0) =
+      ofBytes fun j => byte a (8 * (j / 8) + (j % 8 + n) % 8)) (hr : mskRot m = 8 * n) :
+      qword (XBinOp.eval .pshufb a (mskQ.getD (2 * m + 1) 0 ++ mskQ.getD (2 * m) 0)) i =
+        (qword a i).rotateRight (mskRot m) := by
+    rw [h, qword_rotBytes a hn hi, hr]
+  rcases cases4 hm with rfl | rfl | rfl | rfl
+  · exact e 7 (by decide) (by simp only [XBinOp.eval, ofBytes]; rfl) rfl
+  · exact e 1 (by decide) (by simp only [XBinOp.eval, ofBytes]; rfl) rfl
+  · exact e 6 (by decide) (by simp only [XBinOp.eval, ofBytes]; rfl) rfl
+  · exact e 2 (by decide) (by simp only [XBinOp.eval, ofBytes]; rfl) rfl
 
 /-! ## The machine -/
 
@@ -208,6 +255,33 @@ theorem wp_vxorLd {d a : XReg} {m : MemOp} {p : Addr} (hp : s.ea m = p)
     rw [e, qword_xor, qword, qword, extract_extract _ _ _ _ _ (by omega_using []),
       show 128 * (i / 2) + 64 * (i % 2) = 8 * (8 * i) by omega_using []]
     rw [readW_extract _ _ (k := 8 * i) (n := 8) (by omega_using [hi])]
+  · simp only [q4, State.lane_setV256, ite_eq_right hr]
+
+/-- `vpshufb d, a, [p]`, with mask `n` at `p`: the four elements of `a` rotated. -/
+theorem wp_vshuf {d a : XReg} {m : MemOp} {p : Addr} {n : Nat} (hp : s.ea m = p)
+    (hin : InRegions (s.rd ++ s.wr) p 32) (hn : n < 4)
+    (hm : ∀ i < 4, s.mem.readW (p + BitVec.ofNat 64 (8 * i)) 64 = mskQ.getD (2 * n + i % 2) 0)
+    (k : ∀ s', VUpd s s' d (fun i => (q4 s a i).rotateRight (mskRot n)) → WP isa (.block is) s' Q) :
+    WP isa (.block (.vbinLoad .vpshufb .l256 d a m :: is)) s Q := by
+  have q (i : Nat) (hi : i < 4) : qword ((s.mem.readW p 256).extractLsb' (128 * (i / 2)) 128) (i % 2) =
+      mskQ.getD (2 * n + i % 2) 0 := by
+    rw [qword, extract_extract _ _ _ _ _ (by omega_using []),
+      show 128 * (i / 2) + 64 * (i % 2) = 8 * (8 * i) by omega_using [],
+      readW_extract _ _ (k := 8 * i) (n := 8) (by omega_using [hi]), hm i hi]
+  have h0 : (s.mem.readW p 256).extractLsb' 0 128 = mskQ.getD (2 * n + 1) 0 ++ mskQ.getD (2 * n) 0 :=
+    by rw [← qword_app (BitVec.extractLsb' 0 128 _)]; exact (q 1 (by decide)) ▸ (q 0 (by decide)) ▸ rfl
+  have h1 : (s.mem.readW p 256).extractLsb' 128 128 = mskQ.getD (2 * n + 1) 0 ++ mskQ.getD (2 * n) 0 :=
+    by rw [← qword_app (BitVec.extractLsb' 128 128 _)]; exact (q 3 (by decide)) ▸ (q 2 (by decide)) ▸ rfl
+  refine WP.cons (s' := s.setV .l256 d (VBinOp.vpshufb.sse.eval (s.lane a 0) (mskQ.getD (2 * n + 1) 0 ++ mskQ.getD (2 * n) 0))
+    (VBinOp.vpshufb.sse.eval (s.lane a 1) (mskQ.getD (2 * n + 1) 0 ++ mskQ.getD (2 * n) 0)))
+    (by simp only [reduceExec, hp, State.load256, hin, ite_true, Option.map_some, h0, h1])
+    (k _ ⟨fun i hi => ?_, fun r hr i _ => ?_, by simp, by simp, by simp, by simp, rfl⟩)
+  · simp only [q4, State.lane_setV256, ite_true]
+    have e : (if i / 2 = 0 then VBinOp.vpshufb.sse.eval (s.lane a 0) (mskQ.getD (2 * n + 1) 0 ++ mskQ.getD (2 * n) 0)
+        else VBinOp.vpshufb.sse.eval (s.lane a 1) (mskQ.getD (2 * n + 1) 0 ++ mskQ.getD (2 * n) 0)) =
+        XBinOp.eval .pshufb (s.lane a (i / 2)) (mskQ.getD (2 * n + 1) 0 ++ mskQ.getD (2 * n) 0) := by
+      rcases cases4 hi with rfl | rfl | rfl | rfl <;> rfl
+    rw [e, qword_shuf _ hn (mod2_lt i)]
   · simp only [q4, State.lane_setV256, ite_eq_right hr]
 
 /-- `wp_vst`, with the addresses of the static tables. -/

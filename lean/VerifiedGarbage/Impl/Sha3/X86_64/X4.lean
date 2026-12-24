@@ -12,8 +12,11 @@ the four states, one in each 64-bit element.
 
 `permute4` is called (`permute4C`: one function for all its callers) with
 `rdi` pointing at the states and `rsi` at a second buffer of 800 bytes. It
-loads the round constants from `X4R.rcTab`. `permute4M` runs two rounds per iteration of its loop, the first from the
-buffer at `rdi` to the one at `rsi`, the second back.
+loads the round constants from `tab`. `permute4M` runs two rounds per
+iteration of its loop, the first from the buffer at `rdi` to the one at
+`rsi`, the second back. The lanes that the first gives are rotated right by
+28, which makes four rotations of each round ones by whole bytes, a `vpshufb`
+each; the masks are kept in lanes 20 to 23 of the buffer at `rsi`.
 
 Between rounds, the last plane of the states (lanes 20 to 24) is in
 `ymm5`–`ymm9` and not in the buffer, and the five column parities `C[x]` (θ)
@@ -76,6 +79,39 @@ def Buf.reg : Buf → Reg
   | .fst => .rdi
   | .snd => .rsi
 
+/-- The rotation, to the right, that the lanes a round of parity `r` gives have (`rounds`). -/
+def rowRot (r : Nat) : Nat := if r % 2 = 0 then 28 else 0
+
+/-- Mask `m` rotates each lane right by so many bits. -/
+def mskRot (m : Nat) : Nat := [56, 8, 48, 16].getD m 0
+
+/-- The quadwords of the four masks of `vpshufb`, the low and the high of each. -/
+def mskQ : List (BitVec 64) :=
+  [0x0605040302010007, 0x0e0d0c0b0a09080f, 0x0007060504030201, 0x080f0e0d0c0b0a09,
+    0x0504030201000706, 0x0d0c0b0a09080f0e, 0x0100070605040302, 0x09080f0e0d0c0b0a]
+
+/-- The name of `tab`. -/
+def tabName : String := "VG_KECCAK_RC_X4"
+
+/-- The round constants, each rotated by `rowRot` and in the four elements of
+a row of 32 bytes, and then the four masks, each in both halves of a row. -/
+def tab : List (BitVec 64) :=
+  (List.range 24).flatMap (fun r => List.replicate 4 ((Spec.Sha3.RC r).rotateRight (rowRot r))) ++
+    (List.range 4).flatMap fun m =>
+      [mskQ.getD (2 * m) 0, mskQ.getD (2 * m + 1) 0, mskQ.getD (2 * m) 0, mskQ.getD (2 * m + 1) 0]
+
+/-- Row `r` of the round constants, from the one that is `rax` bytes before their end. -/
+def rcRow (r : Nat) : MemOp := { base := .rdx, index := some .rax, disp := ((768 + 32 * r : Nat) : Int) }
+
+/-- The row of mask `m`. -/
+def mskRow (m : Nat) : MemOp := at_ .rdx (768 + 32 * m)
+
+/-- `rdx` to the table, and `rax` to its first row. -/
+def tabInit : List Instr := [.leaSym .rdx tabName, .mov .rax (.imm (-768))]
+
+/-- To the row after the next (setting ZF after the last). -/
+def tabNext : List Instr := [.alu .add .rax (.imm 64)]
+
 /-- The instructions of a round, on the registers of the given numbers, and
 lanes of the buffers. -/
 inductive Op
@@ -95,8 +131,12 @@ inductive Op
   | ld (d : Nat) (b : Buf) (i : Nat)
   /-- `d := a ⊕` lane `i` of `b`. -/
   | xorM (d a : Nat) (b : Buf) (i : Nat)
-  /-- `d :=` the round constant of row `r` (`X4R.rcAt`). -/
+  /-- `d :=` row `r` of the round constants (`rcRow`). -/
   | rc (d r : Nat)
+  /-- `d :=` `vpshufb` mask `m` (`mskRow`). -/
+  | msk (d m : Nat)
+  /-- `d := a`, its bytes permuted by mask `m`, which is at lane `20 + m` of `snd`. -/
+  | shuf (d a m : Nat)
   /-- Lane `i` of `b := a`. -/
   | st (b : Buf) (i a : Nat)
 
@@ -109,7 +149,9 @@ def Op.instr : Op → Instr
   | .shr d a n => vsh .psrlq (xreg d) (xreg a) n
   | .ld d b i => .vmovdquLoad .l256 (xreg d) (at_ b.reg (32 * i))
   | .xorM d a b i => vbl .vpxor (xreg d) (xreg a) b.reg i
-  | .rc d r => .vmovdquTbl (xreg d) (X4R.rcAt r) X4R.rcName X4R.rcTab
+  | .rc d r => .vmovdquTbl (xreg d) (rcRow r) tabName tab
+  | .msk d m => .vmovdquTbl (xreg d) (mskRow m) tabName tab
+  | .shuf d a m => vbl .vpshufb (xreg d) (xreg a) .rsi (20 + m)
   | .st b i a => X4.st b.reg i (xreg a)
 
 /-- The column parities of the states at `rdi` to `ymm0`–`ymm4`, and their
@@ -119,77 +161,79 @@ def start : List Op :=
     ([.ld x .fst x, .xorM x x .fst (x + 5), .xorM x x .fst (x + 10), .xorM x x .fst (x + 15), .xorM x x .fst (x + 20)] : List Op)) ++
     (List.range 5).map fun x => .ld (5 + x) .fst (20 + x)
 
+/-- The masks to lanes 20 to 23 of the second buffer. -/
+def masks : List Op := (List.range 4).flatMap fun m => ([.msk 10 m, .st .snd (20 + m) 10] : List Op)
+
 /-- Two rounds. -/
 def rounds : List Op :=
-  [.shr 13 3 63, .shr 10 2 63, .dbl 14 2, .dbl 11 4, .xor 13 13 1, .xor 12 10 0, .shr 10 0 63, .shr 15 1 63,
-    .xor 12 12 14, .xor 14 15 4, .dbl 15 1, .xor 15 14 15, .shr 14 4 63, .xor 10 10 3, .dbl 3 3, .xor 13 13 3,
-    .xor 14 14 2, .dbl 1 0, .xorM 3 12 .fst 6, .xor 14 14 11, .xor 11 10 1, .xorM 10 13 .fst 12,
-    .xorM 1 15 .fst 0, .xor 2 11 9, .xorM 0 14 .fst 18, .shr 9 3 20, .shl 4 3 44, .or 3 9 4, .shl 9 10 43,
-    .shr 10 10 21, .or 4 10 9, .shl 10 0 21, .shr 9 0 43, .or 10 9 10, .shr 9 2 50, .shl 2 2 14, .or 2 9 2,
-    .xorM 9 14 .fst 3, .andn 0 4 10, .xor 0 0 3, .st .snd 1 0, .andn 0 10 2, .xor 0 0 4, .st .snd 2 0,
-    .andn 0 2 1, .xor 10 0 10, .st .snd 3 10, .andn 10 3 4, .xor 7 13 7, .andn 4 1 3, .xorM 0 12 .fst 16,
-    .xor 10 10 1, .xor 1 4 2, .xorM 3 15 .fst 10, .shl 4 7 61, .st .snd 4 1, .shr 2 7 3, .shr 1 9 36, .rc 7 0,
-    .or 4 2 4, .xor 10 10 7, .shl 2 9 28, .shl 7 0 45, .or 2 1 2, .st .snd 0 10, .shr 10 0 19,
-    .xorM 1 11 .fst 9, .shl 9 3 3, .or 10 10 7, .shr 3 3 61, .andn 0 4 2, .or 9 3 9, .xor 0 0 10, .shl 7 1 20,
-    .shr 3 1 44, .or 1 3 7, .st .snd 8 0, .xorM 0 12 .fst 1, .xorM 7 11 .fst 19, .andn 3 1 9, .xor 3 3 2,
-    .st .snd 5 3, .andn 3 9 10, .xor 3 3 1, .andn 2 2 1, .st .snd 6 3, .andn 10 10 4, .xor 3 2 4, .xor 4 15 5,
-    .xorM 2 13 .fst 7, .xor 10 10 9, .st .snd 9 3, .xorM 3 14 .fst 13, .shl 5 4 18, .shr 4 4 46, .st .snd 7 10,
-    .or 10 4 5, .shl 9 2 6, .shr 1 2 58, .dbl 4 0, .or 1 1 9, .shr 2 0 63, .shl 5 7 8, .or 4 2 4, .shr 9 7 56,
-    .xorM 7 11 .fst 4, .shr 0 3 39, .or 2 9 5, .shl 9 3 25, .xorM 5 15 .fst 5, .or 9 0 9, .xorM 0 13 .fst 17,
-    .andn 3 1 9, .xor 3 3 4, .st .snd 10 3, .andn 3 9 2, .xor 3 3 1, .st .snd 11 3, .andn 3 2 10, .xor 3 3 9,
-    .st .snd 12 3, .xor 9 14 8, .andn 8 4 1, .andn 3 10 4, .shr 4 7 37, .xor 3 3 2, .xor 10 8 10, .shl 8 7 27,
-    .shl 2 9 56, .or 8 4 8, .st .snd 13 3, .shr 3 9 8, .xorM 9 12 .fst 11, .shl 4 0 15, .or 3 3 2,
-    .st .snd 14 10, .shr 10 0 49, .shr 0 5 28, .or 10 10 4, .shl 5 5 36, .shr 4 9 54, .andn 2 3 8, .or 5 0 5,
-    .shl 1 9 10, .xor 9 2 10, .andn 0 10 3, .or 4 4 1, .andn 7 8 5, .st .snd 18 9, .xorM 1 9 .snd 3,
-    .xor 2 7 3, .xor 3 0 4, .andn 10 4 10, .andn 0 5 4, .xor 10 10 5, .xor 5 0 8, .xorM 13 13 .fst 2,
-    .xorM 1 1 .snd 8, .st .snd 19 2, .xorM 4 3 .snd 2, .xorM 8 2 .snd 4, .st .snd 16 10, .xorM 10 10 .snd 1,
-    .xorM 0 1 .snd 13, .shl 1 13 62, .st .snd 17 3, .xorM 3 4 .snd 7, .xorM 4 8 .snd 9, .st .snd 15 5,
-    .shr 13 13 2, .xorM 8 15 .fst 15, .xorM 14 14 .fst 8, .or 15 13 1, .xorM 13 5 .snd 0, .xor 12 12 6,
-    .xorM 11 11 .fst 14, .shr 9 8 23, .shl 2 12 2, .xorM 10 10 .snd 6, .xorM 5 3 .snd 12, .shr 12 12 62,
-    .shl 7 8 41, .xorM 13 13 .snd 5, .xorM 8 4 .snd 14, .or 12 12 2, .shl 3 11 39, .or 4 9 7, .shr 6 14 9,
-    .xorM 13 13 .snd 10, .shl 14 14 55, .shr 11 11 25, .xorM 10 10 .snd 11, .or 14 6 14, .or 2 11 3,
-    .andn 11 12 15, .andn 9 4 12, .xor 3 9 2, .xor 11 11 4, .andn 9 2 4, .andn 7 14 2, .xor 0 0 11,
-    .xor 6 9 14, .andn 14 15 14, .xor 15 7 15, .xor 14 14 12, .xor 12 5 3, .shr 9 0 63, .xor 10 10 6,
-    .xor 1 13 15, .shr 13 12 63, .xor 5 8 14, .xor 7 9 10, .xor 13 13 1, .dbl 2 0, .dbl 9 5, .dbl 4 12,
-    .xor 2 7 2, .xor 13 13 4, .shr 8 5 63, .shr 7 1 63, .xor 12 8 12, .xor 4 7 0, .dbl 8 1, .shr 0 10 63,
-    .xor 12 12 9, .xor 9 4 8, .xor 1 0 5, .xorM 0 2 .snd 12, .dbl 10 10, .xorM 5 13 .snd 6, .xorM 4 12 .snd 18,
-    .xor 10 1 10, .xor 14 9 14, .shl 8 0 43, .shr 1 0 21, .or 7 1 8, .shl 1 5 44, .shr 8 5 20,
-    .xorM 0 10 .snd 0, .or 5 8 1, .xorM 1 9 .snd 9, .shl 8 4 21, .shr 4 4 43, .or 4 4 8, .shl 8 14 14,
-    .shr 14 14 50, .or 14 14 8, .andn 8 7 4, .xor 8 8 5, .st .fst 1 8, .andn 8 4 14, .xor 8 8 7, .st .fst 2 8,
-    .andn 8 14 0, .xor 4 8 4, .st .fst 3 4, .andn 8 5 7, .xor 4 2 3, .andn 5 0 5, .xorM 7 12 .snd 3,
-    .xor 8 8 0, .xor 14 5 14, .xorM 5 13 .snd 16, .xorM 0 10 .snd 10, .st .fst 4 14, .shr 14 7 36, .rc 3 1,
-    .xor 3 8 3, .st .fst 0 3, .shl 7 7 28, .shl 3 1 20, .or 14 14 7, .shr 7 1 44, .shl 8 5 45, .or 1 7 3,
-    .shr 3 5 19, .shr 7 4 3, .or 3 3 8, .shl 4 4 61, .shl 8 0 3, .or 4 7 4, .shr 0 0 61, .xorM 5 2 .snd 7,
-    .or 8 0 8, .xorM 7 9 .snd 19, .andn 0 1 8, .xor 0 0 14, .st .fst 5 0, .andn 0 8 3, .xor 0 0 1,
-    .st .fst 6 0, .andn 0 3 4, .xor 8 0 8, .st .fst 7 8, .xor 15 10 15, .andn 8 14 1, .andn 14 4 14,
-    .xorM 1 12 .snd 13, .xor 14 14 3, .xor 4 8 4, .shl 3 15 18, .shr 15 15 46, .or 15 15 3, .st .fst 8 14,
-    .xorM 14 13 .snd 1, .shl 3 1 25, .shr 1 1 39, .or 0 1 3, .st .fst 9 4, .shl 8 7 8, .shr 4 7 56, .or 7 4 8,
-    .shr 3 5 58, .shl 8 5 6, .dbl 4 14, .or 5 3 8, .shr 14 14 63, .andn 1 7 15, .andn 3 0 7, .or 14 14 4,
-    .xor 8 1 0, .andn 0 5 0, .xor 1 3 5, .st .fst 12 8, .andn 8 14 5, .xor 0 0 14, .xor 11 12 11,
-    .andn 14 15 14, .xor 15 8 15, .xor 14 14 7, .xorM 5 9 .snd 4, .st .fst 11 1, .xorM 7 10 .snd 5,
-    .st .fst 13 14, .xorM 14 13 .snd 11, .xorM 8 2 .snd 17, .st .fst 10 0, .shr 0 5 37, .shl 3 5 27, .or 1 0 3,
-    .st .fst 14 15, .shl 15 8 15, .shr 3 8 49, .or 15 3 15, .shr 8 14 54, .shl 14 14 10, .or 14 8 14,
-    .shl 3 7 36, .shr 7 7 28, .or 7 7 3, .shl 0 11 56, .shr 11 11 8, .andn 5 14 15, .or 11 11 0, .xor 5 5 7,
-    .andn 4 7 14, .andn 7 1 7, .xorM 8 2 .snd 2, .xor 7 7 11, .xor 4 4 1, .andn 2 11 1, .st .fst 16 5,
-    .xor 2 2 15, .andn 11 15 11, .xorM 15 5 .fst 1, .xorM 0 4 .fst 0, .st .fst 15 4, .xor 14 11 14,
-    .xorM 12 12 .snd 8, .xorM 11 7 .fst 4, .st .fst 19 7, .shr 1 8 2, .shl 4 8 62, .xorM 15 15 .fst 6,
-    .xorM 5 2 .fst 3, .st .fst 18 2, .or 8 1 4, .xorM 7 14 .fst 2, .xorM 11 11 .fst 9, .st .fst 17 14,
-    .xor 14 13 6, .xorM 13 9 .snd 14, .xorM 10 10 .snd 15, .shr 6 12 9, .shr 2 14 62, .xorM 9 7 .fst 7,
-    .shl 14 14 2, .shl 12 12 55, .xorM 5 5 .fst 8, .or 12 6 12, .shr 6 10 23, .or 14 2 14, .shl 7 13 39,
-    .xorM 0 0 .fst 5, .shl 10 10 41, .shr 13 13 25, .xorM 4 9 .fst 12, .or 10 6 10, .or 13 13 7,
-    .xorM 11 11 .fst 14, .xorM 15 15 .fst 11, .andn 9 10 14, .xorM 0 0 .fst 10, .xorM 3 5 .fst 13,
-    .andn 2 13 10, .xor 6 2 12, .xor 7 9 13, .andn 13 12 13, .andn 12 8 12, .xor 2 4 7, .xor 9 12 14,
-    .andn 14 14 8, .xor 5 13 8, .xor 8 14 10, .xor 1 15 6, .xor 4 11 9, .xor 0 0 5, .xor 3 3 8]
+  [.shr 12 3 63, .shr 14 4 63, .dbl 13 4, .dbl 15 3, .xor 14 14 2, .xor 12 12 1, .shr 11 1 63, .xor 11 11 4,
+    .xor 15 12 15, .xor 10 14 13, .dbl 14 1, .xor 12 11 14, .shr 11 2 63, .dbl 14 2, .shr 13 0 63,
+    .xor 13 13 3, .xor 11 11 0, .dbl 0 0, .xorM 3 12 .fst 0, .xor 14 11 14, .xor 13 13 0, .xorM 11 10 .fst 18,
+    .xorM 0 15 .fst 12, .xor 2 13 9, .xorM 9 14 .fst 6, .shr 1 3 28, .shl 4 3 36, .or 4 1 4, .xor 1 15 7,
+    .shr 3 11 7, .shuf 9 9 2, .shl 7 0 15, .shr 0 0 49, .or 7 0 7, .shl 11 11 57, .or 11 3 11, .shr 0 2 14,
+    .shl 3 2 50, .or 0 0 3, .xorM 3 14 .fst 16, .andn 2 7 11, .xor 2 2 9, .st .snd 1 2, .andn 2 11 0,
+    .xor 2 2 7, .st .snd 2 2, .andn 2 0 4, .xor 11 2 11, .st .snd 3 11, .andn 11 9 7, .andn 9 4 9,
+    .xorM 2 13 .fst 9, .xor 11 11 4, .xor 0 9 0, .xorM 4 12 .fst 10, .shl 9 1 33, .st .snd 4 0, .shr 0 1 31,
+    .shuf 1 2 1, .shr 2 3 47, .rc 7 0, .or 9 0 9, .xor 11 11 7, .shl 7 3 17, .xorM 3 10 .fst 3, .or 0 2 7,
+    .st .snd 0 11, .xor 11 12 5, .xorM 7 13 .fst 19, .xorM 5 14 .fst 1, .shl 2 4 39, .shr 4 4 25, .or 4 4 2,
+    .andn 2 1 4, .xor 2 2 3, .st .snd 5 2, .andn 2 4 0, .xor 2 2 1, .st .snd 6 2, .andn 2 0 9, .xor 4 2 4,
+    .st .snd 7 4, .andn 1 3 1, .andn 2 9 3, .xorM 3 10 .fst 13, .xor 4 2 0, .xor 2 1 9, .xorM 1 13 .fst 4,
+    .xorM 9 15 .fst 7, .st .snd 8 4, .shr 0 7 20, .st .snd 9 2, .shl 4 7 44, .xorM 7 15 .fst 17, .shl 2 5 37,
+    .or 4 0 4, .shr 5 5 27, .or 2 5 2, .xor 5 10 8, .shr 8 11 10, .shl 0 9 42, .shr 9 9 22, .or 9 9 0,
+    .shl 0 3 61, .shr 3 3 3, .or 0 3 0, .shl 11 11 54, .or 11 8 11, .xorM 3 14 .fst 11, .andn 8 9 0,
+    .xor 8 8 2, .st .snd 10 8, .andn 8 0 4, .xor 8 8 9, .st .snd 11 8, .andn 8 4 11, .xor 8 8 0, .st .snd 12 8,
+    .andn 0 2 9, .andn 2 11 2, .xorM 8 12 .fst 5, .xor 2 2 4, .xor 11 0 11, .shl 9 7 51, .shr 4 7 13,
+    .or 9 4 9, .st .snd 13 2, .shuf 4 8 0, .shl 0 5 28, .shr 2 5 36, .or 0 2 0, .st .snd 14 11, .shr 11 1 1,
+    .shl 5 1 63, .or 11 11 5, .shr 5 3 18, .shl 3 3 46, .xorM 15 15 .fst 2, .or 2 5 3, .andn 3 9 0,
+    .xorM 12 12 .fst 15, .xorM 10 10 .fst 8, .xor 8 3 2, .xorM 13 13 .fst 14, .andn 5 0 11, .andn 7 4 2,
+    .xor 1 5 9, .andn 5 2 9, .xor 9 7 11, .xor 14 14 6, .st .snd 17 8, .andn 11 11 4, .xor 3 5 4,
+    .xorM 4 8 .snd 2, .xorM 8 1 .snd 3, .st .snd 18 1, .xor 11 11 0, .xorM 6 9 .snd 0, .xorM 1 3 .snd 1,
+    .shl 0 15 34, .st .snd 16 3, .xorM 7 4 .snd 7, .xorM 3 8 .snd 8, .shr 15 15 30, .shr 5 12 51,
+    .st .snd 19 11, .or 15 15 0, .xorM 11 11 .snd 4, .shl 12 12 13, .xorM 1 1 .snd 6, .st .snd 15 9,
+    .shl 9 14 38, .or 12 5 12, .shr 14 14 26, .xorM 8 6 .snd 5, .shr 5 13 53, .or 14 14 9, .shl 13 13 11,
+    .xorM 11 11 .snd 9, .shl 0 10 27, .or 13 5 13, .shr 10 10 37, .andn 4 12 14, .or 10 10 0,
+    .xorM 9 7 .snd 12, .andn 0 14 15, .xorM 7 3 .snd 13, .xorM 2 1 .snd 11, .xor 4 4 13, .xorM 6 8 .snd 10,
+    .xor 3 0 12, .andn 12 13 12, .xorM 11 11 .snd 14, .andn 13 10 13, .xor 5 7 3, .xor 12 12 10,
+    .andn 10 15 10, .xor 15 13 15, .xor 13 9 4, .xor 14 10 14, .xor 10 6 15, .shr 9 5 63, .shr 0 13 63,
+    .xor 2 2 12, .xor 11 11 14, .xor 0 0 10, .dbl 8 5, .xor 6 9 2, .dbl 1 13, .shr 7 2 63, .xor 8 6 8,
+    .xor 0 0 1, .xor 7 7 11, .dbl 6 2, .xor 7 7 6, .shr 9 11 63, .dbl 11 11, .shr 2 10 63, .xor 13 9 13,
+    .xor 9 2 5, .dbl 10 10, .xorM 5 8 .snd 12, .xor 2 13 11, .xor 11 9 10, .xorM 10 0 .snd 6,
+    .xorM 13 7 .snd 0, .xor 14 11 14, .xorM 6 2 .snd 18, .shr 1 5 57, .shl 9 13 28, .shr 13 13 36, .or 13 13 9,
+    .shuf 10 10 0, .shl 5 5 7, .or 5 1 5, .xor 9 8 4, .shl 4 6 49, .shr 6 6 15, .or 6 6 4, .shl 1 14 42,
+    .shr 14 14 22, .or 14 14 1, .xorM 1 0 .snd 16, .andn 4 5 6, .xor 4 4 10, .st .fst 1 4, .andn 4 6 14,
+    .xor 4 4 5, .st .fst 2 4, .andn 4 14 13, .xor 6 4 6, .st .fst 3 6, .andn 6 10 5, .andn 10 13 10,
+    .xorM 4 2 .snd 3, .xor 13 6 13, .xor 10 10 14, .xorM 14 11 .snd 9, .xorM 5 7 .snd 10, .st .fst 4 10,
+    .shuf 10 4 1, .shl 6 1 9, .rc 4 1, .xor 13 13 4, .st .fst 0 13, .shuf 13 14 3, .shr 14 1 55, .xor 15 7 15,
+    .xorM 4 11 .snd 19, .or 14 14 6, .xorM 1 8 .snd 7, .shl 6 5 31, .shr 5 5 33, .or 5 5 6, .shl 6 9 25,
+    .shr 9 9 39, .or 9 9 6, .andn 6 13 5, .xor 6 6 10, .st .fst 5 6, .andn 6 5 14, .xor 6 6 13, .st .fst 6 6,
+    .andn 6 14 9, .xor 5 6 5, .st .fst 7 5, .andn 13 10 13, .andn 10 9 10, .xorM 6 2 .snd 13, .xor 10 10 14,
+    .xor 13 13 9, .xorM 14 0 .snd 1, .xorM 9 0 .snd 11, .st .fst 8 10, .xorM 10 11 .snd 4, .st .fst 9 13,
+    .xorM 13 8 .snd 17, .shl 5 14 29, .shr 14 14 35, .or 14 14 5, .shl 5 1 34, .shr 1 1 30, .or 1 1 5,
+    .shl 5 6 53, .shr 6 6 11, .or 6 6 5, .shl 5 4 36, .shr 4 4 28, .or 5 4 5, .shl 4 15 46, .shr 15 15 18,
+    .or 15 15 4, .andn 4 1 6, .xor 4 4 14, .st .fst 10 4, .andn 4 6 5, .xor 4 4 1, .st .fst 11 4, .andn 4 5 15,
+    .xor 6 4 6, .st .fst 12 6, .xor 3 2 3, .andn 4 14 1, .andn 14 15 14, .xorM 6 7 .snd 5, .xor 15 4 15,
+    .xor 14 14 5, .shl 4 9 38, .shr 5 9 26, .or 9 5 4, .st .fst 14 15, .shr 15 10 9, .shl 10 10 55,
+    .or 15 15 10, .st .fst 13 14, .shr 10 3 44, .shl 14 3 20, .xorM 5 8 .snd 2, .or 14 10 14, .shl 10 13 43,
+    .shr 13 13 21, .xorM 11 11 .snd 14, .or 10 13 10, .andn 13 14 15, .xorM 3 7 .snd 15, .xorM 2 2 .snd 8,
+    .xor 13 13 10, .andn 4 10 14, .andn 10 9 10, .andn 8 6 9, .xor 4 4 9, .xor 10 10 6, .andn 7 15 6,
+    .xor 15 8 15, .st .fst 18 13, .xor 14 7 14, .xorM 13 13 .fst 3, .xorM 6 4 .fst 2, .xor 12 0 12,
+    .st .fst 16 10, .xorM 9 14 .fst 4, .xorM 10 10 .fst 1, .st .fst 17 4, .shl 8 11 3, .shr 11 11 61,
+    .or 11 11 8, .xorM 1 15 .fst 0, .xorM 13 13 .fst 8, .st .fst 19 14, .shl 14 5 26, .xorM 10 10 .fst 6,
+    .shr 5 5 38, .xorM 7 6 .fst 7, .st .fst 15 15, .shr 15 3 59, .or 14 5 14, .shl 6 12 30, .shr 12 12 34,
+    .xorM 0 1 .fst 5, .or 12 12 6, .shr 4 2 45, .xorM 6 9 .fst 9, .shl 1 3 5, .or 15 15 1, .shl 9 2 19,
+    .xorM 10 10 .fst 11, .andn 2 12 14, .or 9 4 9, .andn 5 15 12, .xorM 0 0 .fst 10, .xorM 13 13 .fst 13,
+    .xorM 1 7 .fst 12, .xorM 4 6 .fst 14, .xor 8 2 15, .andn 15 11 15, .xor 6 15 9, .xor 7 5 11, .andn 15 9 11,
+    .andn 11 14 9, .xor 9 11 12, .xor 5 15 14, .xor 3 13 8, .xor 2 1 7, .xor 1 10 6, .xor 0 0 5, .xor 4 4 9]
 
 /-- The last planes back to the states at `rdi`. -/
 def finish : List Op := (List.range 5).map fun x => .st .fst (20 + x) (5 + x)
 
 /-- An iteration: two rounds, and the next round constants. -/
-def body : List Instr := rounds.map Op.instr ++ X4R.rcNext
+def body : List Instr := rounds.map Op.instr ++ tabNext
 
 /-- The 24 rounds on the four states at `rdi`. -/
 def permute4M : Prog isa :=
-  .seq (.block (start.map Op.instr ++ X4R.rcInit)) (.seq (.loop (.block body) .ne) (.block (finish.map Op.instr)))
+  .seq (.block (start.map Op.instr ++ (tabInit ++ masks.map Op.instr))) (.seq (.loop (.block body) .ne) (.block (finish.map Op.instr)))
 
 /-- `permute4M`, or with `fast` (AVX-512VL) `X4R.permute4R`. -/
 def permute4 (fast : Bool := false) : Prog isa := bif fast then X4R.permute4R else permute4M
