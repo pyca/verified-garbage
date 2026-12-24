@@ -674,6 +674,19 @@ theorem encryptBlocks_mx :
       Blocks.tail, Blocks.ctrCall, Blocks.ghCall, Code.allInstrs, GcmImpl.callees, i.encP.mxcsr, i.encPS.mxcsr, Option.getD_some, v.ctr.mxcsr, v.gh.mxcsr, Bool.true_and,
       Bool.and_true, Bool.false_eq_true, ↓reduceIte] <;> decide +kernel
 
+theorem encryptBlocks_fp :
+    (Blocks.encrypt v.callees.ctr v.callees.gh (st.map (·.enc)) aligned (encFull st) (encSmall st) (encSmall4 st) (st.map (·.encS))).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  unfold Blocks.encrypt encFull encSmall encSmall4
+  refine StitchImpl.blocks_cases st (·.enc) (·.encS) (·.full) (·.small) (·.small4) aligned _ _ (fun c => c.allInstrs (fun i => !Taint.clobbers i .rbp) = true) ?_ (fun i b c _ => ?_) (fun i b c _ => ?_)
+  · cases aligned <;>
+    simp only [Blocks.blocks, Blocks.body, Blocks.head, Blocks.fullBody, Blocks.smallMin, Blocks.skip4, Blocks.smallPart, Bool.not_false, Bool.not_true, Bool.and_false, Bool.false_and, Bool.and_self, Blocks.stitchPart, Blocks.scratchSetup,
+      Blocks.tail, Blocks.ctrCall, Blocks.ghCall, Code.allInstrs, GcmImpl.callees, v.ctr.fp, v.gh.fp, Bool.true_and,
+      Bool.and_true, Bool.false_eq_true, ↓reduceIte] <;> decide +kernel
+  all_goals cases aligned <;> cases b <;> cases c <;>
+    simp only [Blocks.blocks, Blocks.body, Blocks.head, Blocks.fullBody, Blocks.smallMin, Blocks.skip4, Blocks.smallPart, Bool.not_false, Bool.not_true, Bool.and_false, Bool.false_and, Bool.and_self, Blocks.stitchPart, Blocks.scratchSetup,
+      Blocks.tail, Blocks.ctrCall, Blocks.ghCall, Code.allInstrs, GcmImpl.callees, i.encP.fp, i.encPS.fp, Option.getD_some, v.ctr.fp, v.gh.fp, Bool.true_and,
+      Bool.and_true, Bool.false_eq_true, ↓reduceIte] <;> decide +kernel
+
 theorem decryptBlocks_mx :
     (Blocks.decrypt v.callees.ctr v.callees.gh (st.map (·.dec)) aligned (decFull st) (decSmall st) (decSmall4 st) (st.map (·.decS))).allInstrs (fun i => !loadsMxcsr i) = true := by
   unfold Blocks.decrypt decFull decSmall decSmall4
@@ -685,6 +698,19 @@ theorem decryptBlocks_mx :
   all_goals cases aligned <;> cases b <;> cases c <;>
     simp only [Blocks.blocks, Blocks.body, Blocks.head, Blocks.fullBody, Blocks.smallMin, Blocks.skip4, Blocks.smallPart, Bool.not_false, Bool.not_true, Bool.and_false, Bool.false_and, Bool.and_self, Blocks.stitchPart, Blocks.scratchSetup,
       Blocks.tail, Blocks.ctrCall, Blocks.ghCall, Code.allInstrs, GcmImpl.callees, i.decP.mxcsr, i.decPS.mxcsr, Option.getD_some, v.ctr.mxcsr, v.gh.mxcsr, Bool.true_and,
+      Bool.and_true, Bool.false_eq_true, ↓reduceIte] <;> decide +kernel
+
+theorem decryptBlocks_fp :
+    (Blocks.decrypt v.callees.ctr v.callees.gh (st.map (·.dec)) aligned (decFull st) (decSmall st) (decSmall4 st) (st.map (·.decS))).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  unfold Blocks.decrypt decFull decSmall decSmall4
+  refine StitchImpl.blocks_cases st (·.dec) (·.decS) (·.fullD) (·.smallD) (·.small4) aligned _ _ (fun c => c.allInstrs (fun i => !Taint.clobbers i .rbp) = true) ?_ (fun i b c _ => ?_) (fun i b c _ => ?_)
+  · cases aligned <;>
+    simp only [Blocks.blocks, Blocks.body, Blocks.head, Blocks.fullBody, Blocks.smallMin, Blocks.skip4, Blocks.smallPart, Bool.not_false, Bool.not_true, Bool.and_false, Bool.false_and, Bool.and_self, Blocks.stitchPart, Blocks.scratchSetup,
+      Blocks.tail, Blocks.ctrCall, Blocks.ghCall, Code.allInstrs, GcmImpl.callees, v.ctr.fp, v.gh.fp, Bool.true_and,
+      Bool.and_true, Bool.false_eq_true, ↓reduceIte] <;> decide +kernel
+  all_goals cases aligned <;> cases b <;> cases c <;>
+    simp only [Blocks.blocks, Blocks.body, Blocks.head, Blocks.fullBody, Blocks.smallMin, Blocks.skip4, Blocks.smallPart, Bool.not_false, Bool.not_true, Bool.and_false, Bool.false_and, Bool.and_self, Blocks.stitchPart, Blocks.scratchSetup,
+      Blocks.tail, Blocks.ctrCall, Blocks.ghCall, Code.allInstrs, GcmImpl.callees, i.decP.fp, i.decPS.fp, Option.getD_some, v.ctr.fp, v.gh.fp, Bool.true_and,
       Bool.and_true, Bool.false_eq_true, ↓reduceIte] <;> decide +kernel
 
 theorem encryptBlocks_spSafe :
@@ -768,6 +794,16 @@ theorem encryptBlocks_mxB :
   | some p =>
     have h := encryptBlocks_mx v ((some p).map (·.code CtxMode.base)); rwa [map_code_enc, StitchImpl.encFull_code, StitchImpl.encSmall_code] at h
 
+theorem encryptBlocks_fpB :
+    (v.encryptBase st).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  cases st with
+  | none =>
+    simp only [GcmImpl.encryptBase, Blocks.encryptSeparate, Blocks.blocks, Blocks.body, Blocks.head, Blocks.tail,
+      Blocks.ctrAlias, Blocks.aliasLeaf, Blocks.ghCall,
+      Code.allInstrs, v.ctr.ctrTo.fp, v.gh.fp, Nat.max_le, Bool.true_and, Bool.and_true] <;> decide +kernel
+  | some p =>
+    have h := encryptBlocks_fp v ((some p).map (·.code CtxMode.base)); rwa [map_code_enc, StitchImpl.encFull_code, StitchImpl.encSmall_code] at h
+
 theorem encryptBlocks_xdepthB :
     (v.encryptBase st).x86_64Depth ≤ 8 := by
   cases st with
@@ -785,6 +821,10 @@ theorem decryptBlocks_xdepthB :
 theorem decryptBlocks_mxB :
     (Blocks.decrypt v.callees.ctr v.callees.gh (st.map (·.dec))).allInstrs (fun i => !loadsMxcsr i) = true := by
   have h := decryptBlocks_mx v (st.map (·.code CtxMode.base)); rwa [map_code_dec, StitchImpl.decFull_code, StitchImpl.decSmall_code] at h
+
+theorem decryptBlocks_fpB :
+    (Blocks.decrypt v.callees.ctr v.callees.gh (st.map (·.dec))).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  have h := decryptBlocks_fp v (st.map (·.code CtxMode.base)); rwa [map_code_dec, StitchImpl.decFull_code, StitchImpl.decSmall_code] at h
 
 theorem encryptBlocks_spSafeB :
     (v.encryptBase st).all (fun i => !X86_64.isa.writesSp i) = true := by

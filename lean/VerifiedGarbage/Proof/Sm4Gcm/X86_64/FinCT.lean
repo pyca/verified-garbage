@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Sm4Gcm.X86_64.TagCT
 public import VerifiedGarbage.Proof.Sm4Gcm.X86_64.Contract
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Cmp
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.AesGcm.X86_64.FinTagCT
 import VerifiedGarbage.Proof.AesGcm.X86_64.FnCT
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
@@ -342,7 +343,7 @@ theorem finishEntry_ok {s : State} {Ctx St W SP T : Addr} (L : Lay4 Ctx St W SP 
 /-- One run of `vg_sm4_gcm_stream_finish`, for the input `x` GHASH has. -/
 theorem streamFinish_run (v : GcmImpl) {s : State} (hp : Proof.Sm4Gcm.streamFinishX86_64.pre s) {x : List Byte}
     (hx : x.length % 16 = (if s.gpr .rcx = 0 then (s.gpr .rdx).toNat else (s.gpr .rcx).toNat) % 16) :
-    WP isa (streamFinish v.callees) s fun s' => gprPreserved s s' ∧
+    WP isa (streamFinish v.callees) s fun s' => gprPreservedButFp s s' ∧
       (Absorbed s.mem (s.gpr .rsi + BitVec.ofNat 64 16) (s.gpr .rsi + BitVec.ofNat 64 32) (ctxH s.mem (s.gpr .rdi)) x →
         bytesAt s'.mem (s.gpr .r8) 16 =
           toBytes (ghashFrom (ctxH s.mem (s.gpr .rdi)) (ghash (ctxH s.mem (s.gpr .rdi))
@@ -432,11 +433,11 @@ theorem streamFinish_run (v : GcmImpl) {s : State} (hp : Proof.Sm4Gcm.streamFini
 
 /-- `vg_sm4_gcm_stream_finish`. -/
 theorem streamFinish_wp (v : GcmImpl) {s : State} (hp : Proof.Sm4Gcm.streamFinishX86_64.pre s) :
-    WP isa (streamFinish v.callees) s fun s' => gprPreserved s s' ∧ Proof.Sm4Gcm.streamFinishX86_64.post s s' := by
+    WP isa (streamFinish v.callees) s fun s' => gprPreservedButFp s s' ∧ Proof.Sm4Gcm.streamFinishX86_64.post s s' := by
   have h := WP.forall_det
     (P := fun i : List Byte × List Byte × List Byte =>
       s.gpr .rdx = BitVec.ofNat 64 i.2.1.length ∧ (s.gpr .rcx).toNat = i.2.2.length)
-    (R := gprPreserved s)
+    (R := gprPreservedButFp s)
     (WP.mono (streamFinish_run v hp (x := List.replicate
       ((if s.gpr .rcx = 0 then (s.gpr .rdx).toNat else (s.gpr .rcx).toNat) % 16) 0) (by simp)) fun _ h => h.1)
     fun i hi => WP.mono (streamFinish_run v hp (ghashInput_lens hi.1 hi.2)) fun _ h => h.2
@@ -611,7 +612,7 @@ theorem verifyEntry_ok {s : State} {Ctx St W SP : Addr} (L : Lay4 Ctx St W SP 76
   refine WP.block_append (WP.block_append (WP.of_runBlock ⟨s₀, run₀, WP.mono (finEntry_ok hg₀ (by rw [hg₀ _ (by decide), hCtx]) (by rw [hg₀ _ (by decide), hSt])
       (by rw [hg₀ _ (by decide), hSP]) hax₀ (hperm.of_eq hrd₀ hwr₀) hm₀ hrd₀ hwr₀ fun p hp => by
         simp only [VG.Impl.AesGcm.X86_64.saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact hg₀ _ (by decide)) fun s₁ he => ?_⟩))
+        rcases hp with rfl | rfl | rfl | rfl | rfl <;> exact hg₀ _ (by decide)) fun s₁ he => ?_⟩))
   obtain w₁ := he.env.perm.wW (show 224 + 8 ≤ 768 by decide)
   obtain ⟨s₂, run₂, hbx₂, hsi₂, hg₂, hm₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa [.mov .rsi (.reg .r8),
       .mov .r8 (.reg .r9), .store (at_ .r15 tlO) .r8] s₁ = some s₂ ∧ s₂.gpr .r8 = s.gpr .r9 ∧
@@ -670,7 +671,7 @@ theorem ver_lay {s : State} (hp : Proof.Sm4Gcm.verifyPre s) :
 /-- One run of `vg_sm4_gcm_stream_verify`, for the input `x` GHASH has. -/
 theorem streamVerify_run (v : GcmImpl) {s : State} (hp : Proof.Sm4Gcm.streamVerifyX86_64.pre s) {x : List Byte}
     (hx : x.length % 16 = (if s.gpr .rcx = 0 then (s.gpr .rdx).toNat else (s.gpr .rcx).toNat) % 16) :
-    WP isa (streamVerify v.callees) s fun s' => gprPreserved s s' ∧
+    WP isa (streamVerify v.callees) s fun s' => gprPreservedButFp s s' ∧
       (Absorbed s.mem (s.gpr .rsi + BitVec.ofNat 64 16) (s.gpr .rsi + BitVec.ofNat 64 32) (ctxH s.mem (s.gpr .rdi)) x →
         let T := tagOf s.mem (s.gpr .rdi) (s.gpr .rsi) (s.gpr .rdx) (s.gpr .rcx) x
         let t := (s.gpr .r9).toNat
@@ -792,11 +793,11 @@ theorem tagOf_eq {m : Mem} {Ctx St : Addr} {aL tL : BitVec 64} {ciph : Spec.Gcm.
 
 /-- `vg_sm4_gcm_stream_verify`. -/
 theorem streamVerify_wp (v : GcmImpl) {s : State} (hp : Proof.Sm4Gcm.streamVerifyX86_64.pre s) :
-    WP isa (streamVerify v.callees) s fun s' => gprPreserved s s' ∧ Proof.Sm4Gcm.streamVerifyX86_64.post s s' := by
+    WP isa (streamVerify v.callees) s fun s' => gprPreservedButFp s s' ∧ Proof.Sm4Gcm.streamVerifyX86_64.post s s' := by
   have h := WP.forall_det
     (P := fun i : List Byte × List Byte × List Byte =>
       s.gpr .rdx = BitVec.ofNat 64 i.2.1.length ∧ (s.gpr .rcx).toNat = i.2.2.length)
-    (R := gprPreserved s)
+    (R := gprPreservedButFp s)
     (WP.mono (streamVerify_run v hp (x := List.replicate
       ((if s.gpr .rcx = 0 then (s.gpr .rdx).toNat else (s.gpr .rcx).toNat) % 16) 0) (by simp)) fun _ h => h.1)
     fun i hi => WP.mono (streamVerify_run v hp (ghashInput_lens hi.1 hi.2)) fun _ h => h.2

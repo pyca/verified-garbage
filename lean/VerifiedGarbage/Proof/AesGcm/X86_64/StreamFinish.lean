@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Ghash1
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Contract
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Fn
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.AesGcm.X86_64.FinTag
 import VerifiedGarbage.Proof.Cmac.Frame
 import VerifiedGarbage.Proof.Cmac.Mem
@@ -67,7 +68,7 @@ theorem finEntry_ok {s : State} {wo : Nat} {Ctx St W SP : Addr} {N : Nat} (hCtx 
   have hsv₁' : SavedAt s₁.mem W s := by
     intro p hp; rw [hsv₁ p hp]
     simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact hg₀ _ (by decide)
+    rcases hp with rfl | rfl | rfl | rfl | rfl <;> exact hg₀ _ (by decide)
   rw [hm₀] at f₁
   have w₁ := in_off hperm.w (show 176 + 8 ≤ N by omega_using [hN]) hN'
   have w₂ := in_off hperm.w (show 184 + 8 ≤ N by omega_using [hN]) hN'
@@ -198,6 +199,11 @@ theorem finishEntry_ok {s : State} {Ctx St W SP T : Addr} {N : Nat} (L : Lay Ctx
       exact ⟨slotsR W, by simp, Offset.sub _ (by decide) (by decide)⟩), hrd₂.trans he.rd, hwr₂.trans he.wr⟩,
     by rw [hm₂, Mem.readW_writeW_self64]⟩
 
+theorem streamFinish_fp (v : GcmImpl) : noFp (streamFinish v.callees) = true := by
+  refine Code.all_of_allInstrs ?_
+  simp only [init, streamInit, streamAad, streamEncrypt, streamDecrypt, streamFinish, streamVerify, «seal», «open», openBody, ghash1, absorbHead, absorbWhole, absorbTail, absorb, absorbPad, padTail, flush, lens, cryptHead, cryptWhole, cryptTail, cryptTailG, crypt, cryptAl, tag, j0hash, j0, firstFlush, streamText, streamTextP, streamLoad, streamSmall, streamHead, headPart, partWith, streamNext, streamBlocks, streamBlocksP, blocksCall, finTag, oneAad, oneBlocks, oneTag, oneCrypt, oneCryptG, oneCryptBlk, oneUndo, ↓reduceIte, Bool.false_eq_true, Code.allInstrs, GcmImpl.callees, v.ctr.fp, v.key.fp, v.gh.fp, Bool.true_and, Bool.and_true]
+  decide
+
 /-- One run of `vg_aes_gcm_stream_finish`, for the input `x` GHASH has, with `N` bytes at `work` and the
 call of `vg_aes_ctr32` `T`. -/
 theorem streamFinish_run (v : GcmImpl) {N gs : Nat} [G : GhFits v N gs] (TC : TagCall v N) (hN : 208 ≤ N) (hN' : N < 2 ^ 64) {s : State}
@@ -209,6 +215,7 @@ theorem streamFinish_run (v : GcmImpl) {N gs : Nat} [G : GhFits v N gs] (TC : Ta
           toBytes (ghashFrom (ctxH s.mem (s.gpr .rdi)) (ghash (ctxH s.mem (s.gpr .rdi))
             (blocks (x ++ zeros (padLen x.length)))) [ofBytes (lensBlock (s.gpr .rcx).toNat (s.gpr .r8).toNat)] ^^^
             ctxCiph s.mem (s.gpr .rdi) (s.gpr .rsi).toNat (blockAt s.mem (s.gpr .rdx)))) := by
+  refine WP.gprPreserved_fp (streamFinish_fp v) ?_
   have hp' := hp
   simp only [Proof.AesGcm.streamFinishX86_64, Proof.AesGcm.finPre, Proof.AesGcm.stk, Proof.AesGcm.ret,
     Proof.AesGcm.rounds, Proof.AesGcm.args, Proof.AesGcm.arg] at hp'

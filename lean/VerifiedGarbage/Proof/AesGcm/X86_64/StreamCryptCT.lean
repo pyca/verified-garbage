@@ -94,7 +94,7 @@ theorem cryptEntry_ok {s : State} {Ctx St W SP D : Addr} {n : Nat} (hCtx : s.gpr
   have hsv₁' : SavedAt s₁.mem W s := by
     intro p hp; rw [hsv₁ p hp]
     simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact hg₀ _ (by decide)
+    rcases hp with rfl | rfl | rfl | rfl | rfl <;> exact hg₀ _ (by decide)
   have w₁ := in_off hperm.w (show 176 + 8 ≤ 2560 by decide) (by decide)
   have w₂ := in_off hperm.w (show 184 + 8 ≤ 2560 by decide) (by decide)
   have w₃ := in_off hperm.w (show 192 + 8 ≤ 2560 by decide) (by decide)

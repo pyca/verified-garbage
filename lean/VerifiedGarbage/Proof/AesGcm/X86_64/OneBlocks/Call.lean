@@ -238,6 +238,8 @@ structure BlkFn (M : CtxMode) where
   decSp : dec.code.all (fun i => !X86_64.isa.writesSp i) = true
   encXd : enc.code.x86_64Depth ≤ 8
   decXd : dec.code.x86_64Depth ≤ 8
+  encFp : enc.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
+  decFp : dec.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
 
 open Gcm.X86_64.Stitch (CtxMode) in
 /-- `vg_aes_gcm_encrypt_blocks` and `_decrypt_blocks` calling `v`'s
@@ -255,6 +257,8 @@ def GcmImpl.blkM (v : GcmImpl) {M : CtxMode} {aligned : Bool} (st : Option (Stit
   decDepth := decryptBlocks_depth v st
   encMx := encryptBlocks_mx v st
   decMx := decryptBlocks_mx v st
+  encFp := encryptBlocks_fp v st
+  decFp := decryptBlocks_fp v st
   encSp := encryptBlocks_spSafe v st
   decSp := decryptBlocks_spSafe v st
   encXd := encryptBlocks_xdepth v st
@@ -320,6 +324,8 @@ def GcmImpl.blkB (v : GcmImpl) : BlkFn CtxMode.base where
     simp only [GcmImpl.blkM, map_code_dec, StitchImpl.decFull_code, StitchImpl.decSmall_code] at h; exact h
   encMx := encryptBlocks_mxB v v.stitch
   decMx := decryptBlocks_mxB v v.stitch
+  encFp := encryptBlocks_fpB v v.stitch
+  decFp := decryptBlocks_fpB v v.stitch
   encSp := encryptBlocks_spSafeB v v.stitch
   decSp := decryptBlocks_spSafeB v v.stitch
   encXd := encryptBlocks_xdepthB v v.stitch

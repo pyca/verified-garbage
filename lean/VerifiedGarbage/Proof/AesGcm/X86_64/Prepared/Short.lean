@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.AesGcm.Rounds
 public import VerifiedGarbage.Impl.AesGcm.X86_64.Short
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.AesGcm.X86_64.Short.BoundedSpans
 public import VerifiedGarbage.Impl.AesGcm.X86_64.BoundedSeal
 public import VerifiedGarbage.Impl.StackScratch.X86_64
@@ -1357,6 +1358,13 @@ theorem openM_mx : (Impl.AesGcm.X86_64.Short.«open» (v.withBlk B)).allInstrs (
     GcmImpl.withBlk, GcmImpl.callees, v.ctr.mxcsr, v.key.mxcsr, v.gh.mxcsr, Bool.true_and, Bool.and_true]
   decide +kernel
 
+theorem openM_fp : (Impl.AesGcm.X86_64.Short.«open» (v.withBlk B)).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  have e := B.encFp
+  have d := B.decFp
+  simp only [e, d, Impl.AesGcm.X86_64.Short.«open», Impl.AesGcm.X86_64.Short.openLong, init, streamInit, streamAad, streamEncrypt, streamDecrypt, streamFinish, streamVerify, «seal», «open», openBody, ghash1, absorbHead, absorbWhole, absorbTail, absorb, absorbPad, padTail, flush, lens, cryptHead, cryptWhole, cryptTail, cryptTailG, crypt, cryptAl, tag, j0hash, j0, firstFlush, streamText, streamTextP, streamLoad, streamSmall, streamHead, headPart, partWith, streamNext, streamBlocks, streamBlocksP, blocksCall, finTag, oneAad, oneBlocks, oneTag, oneCrypt, oneCryptG, oneCryptBlk, ↓reduceIte, Bool.false_eq_true, oneUndo, Code.allInstrs,
+    GcmImpl.withBlk, GcmImpl.callees, v.ctr.fp, v.key.fp, v.gh.fp, Bool.true_and, Bool.and_true]
+  decide +kernel
+
 theorem openM_spSafe : (Impl.AesGcm.X86_64.Short.«open» (v.withBlk B)).all (fun i => !X86_64.isa.writesSp i) = true := by
   have e := B.encSp
   have d := B.decSp
@@ -1377,7 +1385,7 @@ theorem openM_correct (hF : ShortFacts) (s : State) (hs : (Proof.AesGcm.openX86_
     ∃ t s', Exec isa (Impl.AesGcm.X86_64.Short.«open» (v.withBlk B)) s t s' ∧ abiPreserved s s' ∧
       Proof.AesGcm.openX86_64.post s s' := by
   obtain ⟨t, s', he, hg, hp⟩ := openM_wp hF v B hs
-  exact ⟨t, s', he, abiPreserved_of_exec (openM_mx v B) he hg, hp⟩
+  exact ⟨t, s', he, abiPreserved_of_exec_fp (openM_mx v B) (Code.all_of_allInstrs (openM_fp v B)) he hg, hp⟩
 
 end VG.Proof.AesGcm.X86_64.Short
 
@@ -1450,10 +1458,18 @@ variable {any : Bool}
 
 theorem tagP_mx : (Impl.AesGcm.X86_64.FastOpen.tagP : Prog isa).allInstrs (fun i => !loadsMxcsr i) = true := by
   decide +kernel
+theorem tagP_fp : (Impl.AesGcm.X86_64.FastOpen.tagP : Prog isa).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  decide +kernel
+
 theorem tagPA_mx :
     (Impl.AesGcm.X86_64.FastOpen.tagP Impl.AesGcm.X86_64.Short.finKsA : Prog isa).allInstrs (fun i => !loadsMxcsr i) =
       true := by
   decide +kernel
+theorem tagPA_fp :
+    (Impl.AesGcm.X86_64.FastOpen.tagP Impl.AesGcm.X86_64.Short.finKsA : Prog isa).allInstrs (fun i => !Taint.clobbers i .rbp) =
+      true := by
+  decide +kernel
+
 theorem tagPA_spSafe :
     (Impl.AesGcm.X86_64.FastOpen.tagP Impl.AesGcm.X86_64.Short.finKsA : Prog isa).all
       (fun i => !X86_64.isa.writesSp i) = true := by
@@ -1483,7 +1499,7 @@ theorem openSel_ok (hF : ShortFacts) (v : GcmImpl) (B : BlkFn (CtxMode.preparedN
 theorem openFinW_wp {M : CtxMode} {lng : Prog isa} (hlng : LongOk M lng) {s : State}
     (hp : (Proof.AesGcm.openX86_64M M).pre s) :
     WP isa (Impl.AesGcm.X86_64.FastOpen.openFin lng) s fun s' =>
-      gprPreserved s s' ∧ Proof.AesGcm.openX86_64.post s s' :=
+      gprPreservedButFp s s' ∧ Proof.AesGcm.openX86_64.post s s' :=
   openM_of hp fun C X E hNp hnl hal _ hTa hTar hTr oT oA htl hok => hlng C X E hNp hnl hal hTa hTar hTr oT oA htl hok
 
 end VG.Proof.AesGcm.X86_64.FastOpen
@@ -1525,6 +1541,15 @@ theorem openMP_mx : (Impl.AesGcm.X86_64.Short.«open» (v.withBlk B) Impl.AesGcm
     GcmImpl.withBlk, GcmImpl.callees, v.ctr.mxcsr, v.key.mxcsr, v.gh.mxcsr, Bool.true_and, Bool.and_true]
   decide +kernel
 
+theorem openMP_fp : (Impl.AesGcm.X86_64.Short.«open» (v.withBlk B) Impl.AesGcm.X86_64.Short.powersP
+      (Impl.AesGcm.X86_64.FastOpen.sel (v.withBlk B) (Impl.AesGcm.X86_64.Short.openLong (v.withBlk B))) Impl.AesGcm.X86_64.Short.ghashP).allInstrs
+    (fun i => !Taint.clobbers i .rbp) = true := by
+  have e := B.encFp
+  have d := B.decFp
+  simp only [e, d, Impl.AesGcm.X86_64.Short.«open», Impl.AesGcm.X86_64.Short.openLong, Impl.AesGcm.X86_64.FastOpen.sel, Impl.AesGcm.X86_64.FastOpen.run, Fast.fastCond_fp, Fast.fastAad_fp, FastOpen.tagP_fp, init, streamInit, streamAad, streamEncrypt, streamDecrypt, streamFinish, streamVerify, «seal», «open», openBody, ghash1, absorbHead, absorbWhole, absorbTail, absorb, absorbPad, padTail, flush, lens, cryptHead, cryptWhole, cryptTail, cryptTailG, crypt, cryptAl, tag, j0hash, j0, firstFlush, streamText, streamTextP, streamLoad, streamSmall, streamHead, headPart, partWith, streamNext, streamBlocks, streamBlocksP, blocksCall, finTag, oneAad, oneBlocks, oneTag, oneCrypt, oneCryptG, oneCryptBlk, ↓reduceIte, Bool.false_eq_true, oneUndo, Code.allInstrs,
+    GcmImpl.withBlk, GcmImpl.callees, v.ctr.fp, v.key.fp, v.gh.fp, Bool.true_and, Bool.and_true]
+  decide +kernel
+
 theorem openMP_spSafe : (Impl.AesGcm.X86_64.Short.«open» (v.withBlk B) Impl.AesGcm.X86_64.Short.powersP
       (Impl.AesGcm.X86_64.FastOpen.sel (v.withBlk B) (Impl.AesGcm.X86_64.Short.openLong (v.withBlk B))) Impl.AesGcm.X86_64.Short.ghashP).all
     (fun i => !X86_64.isa.writesSp i) = true := by
@@ -1555,6 +1580,15 @@ theorem openFinP_mx : (Impl.AesGcm.X86_64.FastOpen.openFin
     GcmImpl.withBlk, GcmImpl.callees, v.ctr.mxcsr, v.key.mxcsr, v.gh.mxcsr, Bool.true_and, Bool.and_true]
   decide +kernel
 
+theorem openFinP_fp : (Impl.AesGcm.X86_64.FastOpen.openFin
+      (Impl.AesGcm.X86_64.FastOpen.sel (v.withBlk B) (Impl.AesGcm.X86_64.Short.openLong (v.withBlk B)) Impl.AesGcm.X86_64.Short.finKsA true)).allInstrs
+    (fun i => !Taint.clobbers i .rbp) = true := by
+  have e := B.encFp
+  have d := B.decFp
+  simp only [e, d, Impl.AesGcm.X86_64.FastOpen.openFin, Impl.AesGcm.X86_64.Short.openLong, Impl.AesGcm.X86_64.FastOpen.sel, Impl.AesGcm.X86_64.FastOpen.run, Fast.fastCond_fp, Fast.fastAad_fp, FastOpen.tagPA_fp, init, streamInit, streamAad, streamEncrypt, streamDecrypt, streamFinish, streamVerify, «seal», «open», openBody, ghash1, absorbHead, absorbWhole, absorbTail, absorb, absorbPad, padTail, flush, lens, cryptHead, cryptWhole, cryptTail, cryptTailG, crypt, cryptAl, tag, j0hash, j0, firstFlush, streamText, streamTextP, streamLoad, streamSmall, streamHead, headPart, partWith, streamNext, streamBlocks, streamBlocksP, blocksCall, finTag, oneAad, oneBlocks, oneTag, oneCrypt, oneCryptG, oneCryptBlk, ↓reduceIte, Bool.false_eq_true, oneUndo, Code.allInstrs,
+    GcmImpl.withBlk, GcmImpl.callees, v.ctr.fp, v.key.fp, v.gh.fp, Bool.true_and, Bool.and_true]
+  decide +kernel
+
 theorem openFinP_spSafe : (Impl.AesGcm.X86_64.FastOpen.openFin
       (Impl.AesGcm.X86_64.FastOpen.sel (v.withBlk B) (Impl.AesGcm.X86_64.Short.openLong (v.withBlk B)) Impl.AesGcm.X86_64.Short.finKsA true)).all
     (fun i => !X86_64.isa.writesSp i) = true := by
@@ -1582,7 +1616,7 @@ theorem openMP_correct (hF : ShortFacts) (s : State) (hs : (Proof.AesGcm.openX86
       abiPreserved s s' ∧ Proof.AesGcm.openX86_64.post s s' := by
   obtain ⟨t, s', he, hg, hp⟩ := openMW_wp hF v B powOk_powersP
     (FastOpen.openSel_ok hF v B finKs_ksOk (longOk_openLong v B)) hs
-  exact ⟨t, s', he, abiPreserved_of_exec (openMP_mx v B) he hg, hp⟩
+  exact ⟨t, s', he, abiPreserved_of_exec_fp (openMP_mx v B) (Code.all_of_allInstrs (openMP_fp v B)) he hg, hp⟩
 
 end
 
@@ -1595,7 +1629,7 @@ theorem openFinP_correct (hF : ShortFacts) (s : State) (hs : (Proof.AesGcm.openX
         Impl.AesGcm.X86_64.Short.finKsA true)) s t s' ∧
       abiPreserved s s' ∧ Proof.AesGcm.openX86_64.post s s' := by
   obtain ⟨t, s', he, hg, hp⟩ := FastOpen.openFinW_wp (FastOpen.openSel_ok hF v B finKsA_ksOk (longOk_openLong v B)) hs
-  exact ⟨t, s', he, abiPreserved_of_exec (openFinP_mx v B) he hg, hp⟩
+  exact ⟨t, s', he, abiPreserved_of_exec_fp (openFinP_mx v B) (Code.all_of_allInstrs (openFinP_fp v B)) he hg, hp⟩
 
 end
 

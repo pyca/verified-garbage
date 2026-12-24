@@ -69,6 +69,8 @@ structure Ctr32ToImpl where
   /-- What the cleanup of a function that calls it needs of its code, at
   that level (`X86_64.Scrub.calleeSide`), evaluated here, once. -/
   side : X86_64.Scrub.calleeSide callee.code level.level 0 = true := by lit_decide
+  /-- It never writes `rbp`. -/
+  fp : callee.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true := by lit_decide
 
 /-- What an implementation of `vg_aes_ctr32` that never touches its scratch
 buffer gives: its contract without one (`AesNi.ctr32X86_64F`), so that its

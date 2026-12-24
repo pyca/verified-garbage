@@ -2,6 +2,7 @@ module
 public import VerifiedGarbage.Proof.AesGcm.X86_64.J0
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Tag
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
@@ -80,7 +81,6 @@ theorem save_ok (s : State) (b : Reg) {W : Addr} {N : Nat} (hb : s.gpr b = W) (h
       SavedAt s'.mem W s ∧ Frame [savedR W] s.mem s'.mem := by
   have hw := covers_prefix hw₀ hN
   have w₁ := in_off hw (show 128 + 8 ≤ 176 by decide) (by decide)
-  have w₂ := in_off hw (show 136 + 8 ≤ 176 by decide) (by decide)
   have w₃ := in_off hw (show 144 + 8 ≤ 176 by decide) (by decide)
   have w₄ := in_off hw (show 152 + 8 ≤ 176 by decide) (by decide)
   have w₅ := in_off hw (show 160 + 8 ≤ 176 by decide) (by decide)
@@ -88,32 +88,26 @@ theorem save_ok (s : State) (b : Reg) {W : Addr} {N : Nat} (hb : s.gpr b = W) (h
   have sep : ∀ a d : Nat, a + 8 ≤ d ∨ d + 8 ≤ a → a + 8 ≤ 2560 → d + 8 ≤ 2560 →
       Mem.Sep (W + BitVec.ofNat 64 a) (64 / 8) (W + BitVec.ofNat 64 d) (64 / 8) :=
     fun a d h ha hd => Offset.sep W h (by omega_using [ha]) (by omega_using [hd])
-  have s128_136 := sep 128 136 (by decide) (by decide) (by decide)
   have s128_144 := sep 128 144 (by decide) (by decide) (by decide)
   have s128_152 := sep 128 152 (by decide) (by decide) (by decide)
   have s128_160 := sep 128 160 (by decide) (by decide) (by decide)
   have s128_168 := sep 128 168 (by decide) (by decide) (by decide)
-  have s136_144 := sep 136 144 (by decide) (by decide) (by decide)
-  have s136_152 := sep 136 152 (by decide) (by decide) (by decide)
-  have s136_160 := sep 136 160 (by decide) (by decide) (by decide)
-  have s136_168 := sep 136 168 (by decide) (by decide) (by decide)
   have s144_152 := sep 144 152 (by decide) (by decide) (by decide)
   have s144_160 := sep 144 160 (by decide) (by decide) (by decide)
   have s144_168 := sep 144 168 (by decide) (by decide) (by decide)
   have s152_160 := sep 152 160 (by decide) (by decide) (by decide)
   have s152_168 := sep 152 168 (by decide) (by decide) (by decide)
   have s160_168 := sep 160 168 (by decide) (by decide) (by decide)
-  refine ⟨_, by simp only [save, saved, List.map]; xrun [hb, w₁, w₂, w₃, w₄, w₅, w₆], ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by simp only [save, saved, List.map]; xrun [hb, w₁, w₃, w₄, w₅, w₆], ?_, ?_, ?_, ?_, ?_⟩
   rotate_left 3
   · intro p hp
     simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases hp with rfl | rfl | rfl | rfl | rfl <;>
       simp (disch := first | decide | with_reducible assumption) only [hb, Mem.readW_writeW_self64, Mem.readW_writeW_sep]
   · have c : ∀ d, 128 ≤ d → d + 8 ≤ 176 → (savedR W).Contains (W + BitVec.ofNat 64 d) (64 / 8) :=
       fun d h₁ h₂ => Offset.contains _ h₁ (by omega_using [h₂]) (by omega_using [])
     simp only [hb]
-    exact ((((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 128 (by decide) (by decide))).writeW
-      (List.mem_singleton_self _) _ (c 136 (by decide) (by decide))).writeW
+    exact (((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 128 (by decide) (by decide))).writeW
       (List.mem_singleton_self _) _ (c 144 (by decide) (by decide))).writeW
       (List.mem_singleton_self _) _ (c 152 (by decide) (by decide))).writeW
       (List.mem_singleton_self _) _ (c 160 (by decide) (by decide))).writeW
@@ -126,26 +120,24 @@ theorem restore_ok (s : State) {W : Addr} {N : Nat} (h15 : s.gpr .r15 = W)
       (∀ r, r ∉ saved.map (·.1) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain hr := covers_prefix hr₀ hN
   obtain r₁ := in_off hr (show 128 + 8 ≤ 176 by decide) (by decide)
-  obtain r₂ := in_off hr (show 136 + 8 ≤ 176 by decide) (by decide)
   obtain r₃ := in_off hr (show 144 + 8 ≤ 176 by decide) (by decide)
   obtain r₄ := in_off hr (show 152 + 8 ≤ 176 by decide) (by decide)
   obtain r₅ := in_off hr (show 160 + 8 ≤ 176 by decide) (by decide)
   obtain r₆ := in_off hr (show 168 + 8 ≤ 176 by decide) (by decide)
   obtain e₁ := hs (.rbx, 128) (by simp [saved])
-  obtain e₂ := hs (.rbp, 136) (by simp [saved])
   obtain e₃ := hs (.r12, 144) (by simp [saved])
   obtain e₄ := hs (.r13, 152) (by simp [saved])
   obtain e₅ := hs (.r14, 160) (by simp [saved])
   obtain e₆ := hs (.r15, 168) (by simp [saved])
-  simp only at e₁ e₂ e₃ e₄ e₅ e₆
-  refine ⟨_, by simp only [restore, saved, List.map]; xrun [h15, r₁, r₂, r₃, r₄, r₅, r₆], ?_, ?_, ?_, ?_, ?_⟩
+  simp only at e₁ e₃ e₄ e₅ e₆
+  refine ⟨_, by simp only [restore, saved, List.map]; xrun [h15, r₁, r₃, r₄, r₅, r₆], ?_, ?_, ?_, ?_, ?_⟩
   · intro p hp
     simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg, h15, e₁, e₂, e₃, e₄, e₅, e₆]
+    rcases hp with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg, h15, e₁, e₃, e₄, e₅, e₆]
   · intro r hr
     simp only [saved, List.map, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    obtain ⟨a, b, c, d, f, g⟩ := hr
-    simp [gpr_setReg, a, b, c, d, f, g]
+    obtain ⟨a, c, d, f, g⟩ := hr
+    simp [gpr_setReg, a, c, d, f, g]
   all_goals rfl
 
 /-- The saved registers stay where they are, outside a frame. -/
@@ -155,7 +147,7 @@ theorem SavedAt.frame {m m' : Mem} {W : Addr} {s₀ : State} (h : SavedAt m W s�
   have hp' := hp
   simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp'
   obtain hs : Region.Sub ⟨W + BitVec.ofNat 64 p.2, 8⟩ (savedR W) := by
-    rcases hp' with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Offset.sub _ (by decide) (by decide)
+    rcases hp' with rfl | rfl | rfl | rfl | rfl <;> exact Offset.sub _ (by decide) (by decide)
   rw [hf.readW (r := ⟨W + BitVec.ofNat 64 p.2, 8⟩) (Region.contains_self _ _)
     (fun r hr => (hd r hr).sub_left hs) (by decide), h p hp]
 
@@ -171,13 +163,13 @@ theorem ret_kept {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {SP : Addr
 theorem exit_ok {s s₀ : State} {W : Addr} {N : Nat} (h15 : s.gpr .r15 = W) (hsp : s.gpr .rsp = s₀.gpr .rsp)
     (hr : Covers [⟨W, N⟩] (s.rd ++ s.wr)) (hs : SavedAt s.mem W s₀)
     (hret : s.mem.readW (s₀.gpr .rsp) 64 = s₀.mem.readW (s₀.gpr .rsp) 64) (hN : 176 ≤ N := by decide) :
-    WP isa (.block restore) s fun s' => gprPreserved s₀ s' ∧ s'.mem = s.mem ∧ s'.gpr .rax = s.gpr .rax := by
+    WP isa (.block restore) s fun s' => gprPreservedButFp s₀ s' ∧ s'.mem = s.mem ∧ s'.gpr .rax = s.gpr .rax := by
   obtain ⟨s', run, hsv, hother, hm, -, -⟩ := restore_ok s h15 hr hs hN
-  refine WP.of_runBlock ⟨s', run, ⟨fun r hr => ?_, by rw [hm, hret]⟩, hm, hother .rax (by simp [saved])⟩
+  refine WP.of_runBlock ⟨s', run, ⟨fun r hr hne => ?_, by rw [hm, hret]⟩, hm, hother .rax (by simp [saved])⟩
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact hsv (.rbx, 128) (by simp [saved])
-  · exact hsv (.rbp, 136) (by simp [saved])
+  · exact absurd rfl hne
   · rw [hother .rsp (by simp [saved]), hsp]
   · exact hsv (.r12, 144) (by simp [saved])
   · exact hsv (.r13, 152) (by simp [saved])

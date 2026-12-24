@@ -881,11 +881,11 @@ abbrev FusedShortOk (M : Proof.Gcm.X86_64.Stitch.CtxMode) :=
     Impl.Gcm.X86_64.StitchAvx8.encBuffers t (Proof.Gcm.X86_64.Stitch.EPostTo t))
 
 theorem vaesShortPiece : PieceTo Impl.Gcm.X86_64.StitchR.encToFromTwo true true 2 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩, ?_⟩
   taint_decide_all
 
 theorem aesniShortPiece : PieceTo Impl.Gcm.X86_64.StitchAvx8.encBuffers true true 5 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩, ?_⟩
   taint_decide_all
 
 def GcmVariant.shortBackend (v : GcmVariant) : Option StitchToName :=
@@ -936,7 +936,7 @@ abbrev WideSealOk (M : Proof.Gcm.X86_64.Stitch.CtxMode) :=
     Impl.Gcm.X86_64.StitchZHTo.encR t (Proof.Gcm.X86_64.Stitch.EPostTo t)
 
 theorem wideSealPiece : PieceTo Impl.Gcm.X86_64.StitchZHTo.encR true true 16 := by
-  refine ⟨?_,?_,?_,?_,?_,⟨?_,?_⟩⟩
+  refine ⟨?_,?_,?_,?_,?_,⟨?_,?_⟩,?_⟩
   taint_decide_all
 
 theorem vaesSealTaint : BlocksTo.SealPieceCT Impl.Gcm.X86_64.StitchR.encToFromTwo := by
@@ -1078,6 +1078,12 @@ theorem openCode_mx (v : GcmImpl) {M : Proof.Gcm.X86_64.Stitch.CtxMode} (B : Blk
   · exact Short.openM_mx v B
   · exact openM_mx v B
 
+theorem openCode_fp (v : GcmImpl) {M : Proof.Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) :
+    (v.openCode (v.withBlk B)).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp) = true := by
+  unfold GcmImpl.openCode; split
+  · exact Short.openM_fp v B
+  · exact openM_fp v B
+
 theorem openCodeP_xdepth (v : GcmImpl) {M : Proof.Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) :
     (v.openCodeP (v.withBlk B)).x86_64Depth ≤ 24 := by
   unfold GcmImpl.openCodeP; split
@@ -1094,6 +1100,17 @@ theorem openCodeP_mx (v : GcmImpl) {M : Proof.Gcm.X86_64.Stitch.CtxMode} (B : Bl
 
 /-- The prepared powers give the products of a decryption body
 (`StitchToDec.PowFinD`). -/
+theorem openCodeP_fp (v : GcmImpl) {M : Proof.Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) :
+    (v.openCodeP (v.withBlk B)).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp) = true := by
+  unfold GcmImpl.openCodeP; split
+  · exact Short.openMP_fp v B
+  · exact Short.openFinP_fp v B
+
+/-! ## The instances `vg_aes_gcm_open_to` calls in one pass -/
+
+/-- The prepared powers give the products of a decryption body
+(`StitchToDec.PowFinD`). -/
+
 theorem powFinD : Proof.Gcm.X86_64.StitchToDec.PowFinD :=
   fun H => Proof.Gcm.X86_64.Stitch.finD fun _ _ _ _ => Proof.Gcm.X86_64.StitchR.x_φ_hInvF H _
 
@@ -1279,9 +1296,25 @@ for `open_to` to call on a context whose powers are present, as an internal
 function of its own, `vg_aes_gcm_open_prepared<suffix>_core`, with the code
 as it was: the function of that name returns without secret residue
 (`openR_scrubbed`). -/
+theorem openCodeF_fp (v : GcmVariant) : (openCodeF v).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp) = true := by
+  have h₁ : (Impl.StackScratch.X86_64.withStackArgScratch 2608 4
+      (v.impl.openCodeP (v.impl.withBlk (blkR v)))).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp) = true :=
+    StreamTo.framed_fp (openCodeP_fp v.impl (blkR v))
+  have h₂ : (Impl.StackScratch.X86_64.withStackArgScratch 2608 4
+      (v.impl.openCode v.impl.callees)).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp) = true :=
+    StreamTo.framed_fp (openCode_fp v.impl v.impl.blkB)
+  simp only [openCodeF, Impl.Gcm.X86_64.Flag.onFlag, Code.iteCold, Code.allInstrs, h₁, h₂, Bool.and_true]
+  rfl
+
+/-- `vg_aes_gcm_open_prepared` of a variant whose loops read the 48 powers,
+for `open_to` to call on a context whose powers are present, as an internal
+function of its own, `vg_aes_gcm_open_prepared<suffix>_core`, with the code
+as it was: the function of that name returns without secret residue
+(`openR_scrubbed`). -/
+
 def openFnF (v : GcmVariant) : OpenTo.OpenFn Proof.Gcm.X86_64.Stitch.CtxMode.flagged :=
   .ofFlagged ⟨Spec.Gcm.openPreparedApi.name ++ v.impl.suffix ++ "_core", openCodeF v⟩ (openCodeF_verified v)
-    (openCodeF_spAll v) (openCodeF_xdepth v) (openCodeF_mx v)
+    (openCodeF_spAll v) (openCodeF_xdepth v) (openCodeF_mx v) (openCodeF_fp v)
 
 /-- `vg_aes_gcm_open_to_prepared`'s code on a context whose powers are
 present, of a variant whose loops read the 48 powers. -/
@@ -1484,9 +1517,26 @@ theorem openCodeF16_mx (v : GcmVariant) :
 function of its own, `vg_aes_gcm_open_prepared<suffix>_core`, with the code
 as it was: the function of that name returns without secret residue
 (`openR16_scrubbed`). -/
+theorem openCodeF16_fp (v : GcmVariant) :
+    (openCodeF16 v).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp) = true := by
+  have h₁ : (Impl.StackScratch.X86_64.withStackArgScratch 2608 4
+      (v.impl.openCodeP (v.impl.withBlk (blkR16 v)))).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp) = true :=
+    StreamTo.framed_fp (openCodeP_fp v.impl (blkR16 v))
+  have h₂ : (Impl.StackScratch.X86_64.withStackArgScratch 2608 4
+      (v.impl.openCode v.impl.callees)).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp) = true :=
+    StreamTo.framed_fp (openCode_fp v.impl v.impl.blkB)
+  simp only [openCodeF16, Impl.Gcm.X86_64.Flag.onFlag, Code.iteCold, Code.allInstrs, h₁, h₂, Bool.and_true]
+  rfl
+
+/-- `vg_aes_gcm_open_prepared` of a variant whose loops read 16 powers, for
+`open_to` to call on a context whose count is at least 16, as an internal
+function of its own, `vg_aes_gcm_open_prepared<suffix>_core`, with the code
+as it was: the function of that name returns without secret residue
+(`openR16_scrubbed`). -/
+
 def openFnF16 (v : GcmVariant) (r : R16 v) : OpenTo.OpenFn (Proof.Gcm.X86_64.Stitch.CtxMode.flaggedT 16) :=
   .ofFlagged ⟨Spec.Gcm.openPreparedApi.name ++ v.impl.suffix ++ "_core", openCodeF16 v⟩ (openCodeF16_verified v r)
-    (openCodeF16_spAll v) (openCodeF16_xdepth v) (openCodeF16_mx v)
+    (openCodeF16_spAll v) (openCodeF16_xdepth v) (openCodeF16_mx v) (openCodeF16_fp v)
 
 /-- `vg_aes_gcm_open_to_prepared`'s code on a context whose count is at least
 16, of a variant whose loops read 16 powers. -/

@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_split() {
     core::arch::naked_asm!(
-        r#".base64 "SItEJDhIiZiAAAAASImoiAAAAEyJoJAAAABMiaiYAAAATImwoAAAAEyJuKgAAABJicdNif5Jg8YQSYn9SYm3sAAAAE2Jh+gAAABNiY+4AAAASItEJAhJiYfIAAAASItEJBBJiYfQAAAASYnUSInLTItEJCBIi0QkKEmJh+AAAABIi0QkEEmJh8AAAAAxyUmD+AQ="
+        r#".base64 "SItEJDhIiZiAAAAATImgkAAAAEyJqJgAAABMibCgAAAATIm4qAAAAEmJx02J/kmDxhBJif1JibewAAAATYmH6AAAAE2Jj7gAAABIi0QkCEmJh8gAAABIi0QkEEmJh9AAAABJidRIictMi0QkIEiLRCQoSYmH4AAAAEiLRCQQSYmHwAAAADHJSYP4BA=="
 jb 20f
 .base64 "SYP4EQ=="
 jb 21f
@@ -119,7 +119,7 @@ jmp 24f
 23:
 .base64 "McA="
 24:
-.base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAAww=="
+.base64 "SYufgAAAAE2Lp5AAAABNi6+YAAAATYu3oAAAAE2Lv6gAAADD"
 .p2align 6"#,
         vg_ghash = sym crate::aes_gcm_siv::vg_ghash::vg_ghash,
         vg_aes_gcm_decrypt_blocks_to = sym crate::aes::vg_aes_gcm_decrypt_blocks_to::vg_aes_gcm_decrypt_blocks_to,

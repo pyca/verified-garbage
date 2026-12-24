@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Impl.AesGcm.X86_64
 public import VerifiedGarbage.Proof.AesGcm.Rounds
 public import VerifiedGarbage.Proof.Gcm.OutOfPlaceContract
@@ -37,6 +38,7 @@ structure CallFn (k : Contract isa) (d : Nat) where
   sp : SpSafe fn.code
   xd : fn.code.x86_64Depth ≤ d
   mx : fn.code.allInstrs (fun i => !loadsMxcsr i) = true
+  fp : fn.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
   spAll : fn.code.all (fun i => !X86_64.isa.writesSp i) = true
 
 end VG.Proof.AesGcm.X86_64.Gather

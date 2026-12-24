@@ -43,4 +43,13 @@ theorem WP.gprPreserved_fp {c : Prog isa} (hc : noFp c = true) {s : State} {Q : 
   · rw [h, hbp]
   · exact hr r hr' h
 
+/-- `abiPreserved_of_exec`, for code that never writes `rbp` either. -/
+theorem abiPreserved_of_exec_fp {c : Prog isa} (hc : c.allInstrs (fun i => !loadsMxcsr i) = true)
+    (hf : noFp c = true) {s s' : State} {t : List Leak} (he : Exec isa c s t s') (h : gprPreservedButFp s s') :
+    abiPreserved s s' := by
+  refine abiPreserved_of_exec hc he ⟨fun r hr => ?_, h.2⟩
+  by_cases hb : r = .rbp
+  · rw [hb, Exec.fp hf he]
+  · exact h.1 r hr hb
+
 end VG.X86_64

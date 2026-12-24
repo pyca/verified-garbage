@@ -2,6 +2,7 @@ module
 
 -- separate module: the function's static facts, which need none of the variants' instances (`Instances.lean`), so that a change to them does not rebuild it
 public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenToSplit.Fn
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.AesGcm.X86_64.Split.Verified
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenCT
@@ -913,7 +914,7 @@ place, around `midS_ok` (`openSkel_ok`). -/
 theorem openSplitM_wp (v : GcmImpl) {M : CtxMode} (B : BlkFn M) (T : BlkToDecFn M) {s : State}
     (hp : (Proof.AesGcm.openSplitX86_64M M).pre s) :
     WP isa (OpenSplit.openSplit (v.withBlk B) T.fn) s
-      fun s' => gprPreserved s s' ∧ (Proof.AesGcm.openSplitX86_64M M).post s s' := by
+      fun s' => gprPreservedButFp s s' ∧ (Proof.AesGcm.openSplitX86_64M M).post s s' := by
   obtain X := CtxExt.ofOS hp.1 hp.2
   obtain C := OSCtx.of hp.1 M.ge
   have hW' : s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 56) 64 = stackArg s 6 := rfl
@@ -1471,6 +1472,17 @@ theorem openSplit_mx :
     Bool.and_true]
   decide +kernel
 
+theorem openSplit_fp :
+    (OpenSplit.openSplit (v.withBlk B) T.fn).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  have e := B.encFp
+  have d := B.decFp
+  simp only [e, d, T.fp, OpenSplit.openSplit, openBody, OpenSplit.entry, OpenSplit.tagLen, OpenSplit.«prefix», OpenSplit.rest, oneAad, oneTag,
+    oneCrypt, oneCryptG, oneCryptBlk, ↓reduceIte, Bool.false_eq_true, recv, Impl.AesGcm.X86_64.cmp, tagLenOk, absorbHead, absorbWhole, absorbTail, absorb, absorbPad, padTail,
+    flush, lens, cryptHead, cryptWhole, cryptTail, cryptTailG, crypt, cryptAl, tag, j0hash, j0, ghash1, firstFlush, finTag,
+    Code.allInstrs, GcmImpl.withBlk, GcmImpl.callees, v.ctr.fp, v.key.fp, v.gh.fp, Bool.true_and,
+    Bool.and_true]
+  decide +kernel
+
 theorem openSplit_spAll :
     (OpenSplit.openSplit (v.withBlk B) T.fn).all (fun i => !X86_64.isa.writesSp i) = true := by
   have e := B.encSp
@@ -1502,11 +1514,12 @@ def _root_.VG.Proof.AesGcm.X86_64.OpenToSplit.OpenSplitFn.of (n : String) (v : G
   fn := ⟨n, OpenSplit.openSplit (v.withBlk B) T.fn⟩
   ok s h := by
     obtain ⟨t, s', he, hg, hp⟩ := openSplitM_wp v B T h
-    exact ⟨t, s', he, abiPreserved_of_exec (openSplit_mx v B T) he hg, hp⟩
+    exact ⟨t, s', he, abiPreserved_of_exec_fp (openSplit_mx v B T) (Code.all_of_allInstrs (openSplit_fp v B T)) he hg, hp⟩
   ct := openSplitM_ct v B T
   sp := SpSafe.of_all (openSplit_spAll v B T)
   xd := openSplit_xdepth v B T
   mx := openSplit_mx v B T
+  fp := openSplit_fp v B T
   spAll := openSplit_spAll v B T
 
 end VG.Proof.AesGcm.X86_64.OpenSplit

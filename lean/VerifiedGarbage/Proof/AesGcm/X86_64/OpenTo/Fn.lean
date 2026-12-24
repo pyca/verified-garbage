@@ -168,7 +168,8 @@ count is: what it leaks of the count is the same, 1, in every call. -/
 def OpenFn.ofFlagged {t : Nat} (f : Fn)
     (hv : Verified X86_64.target f.code (Proof.AesGcm.Flag.openRoundsContractB t X86_64.abi 2632))
     (sp : f.code.all (fun i => !X86_64.isa.writesSp i) = true) (xd : f.code.x86_64Depth ≤ 2632)
-    (mx : f.code.allInstrs (fun i => !loadsMxcsr i) = true) : OpenFn (CtxMode.flaggedT t) where
+    (mx : f.code.allInstrs (fun i => !loadsMxcsr i) = true)
+    (fp : f.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true) : OpenFn (CtxMode.flaggedT t) where
   fn := f
   ok s h := by
     obtain ⟨t, s', he, ha, hp⟩ := hv.1 s (openSpecF_pre h)
@@ -180,6 +181,7 @@ def OpenFn.ofFlagged {t : Nat} (f : Fn)
   sp := SpSafe.of_all sp
   xd := xd
   mx := mx
+  fp := fp
   spAll := sp
 
 /-! ## The contract -/

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenCT
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Short.Open
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.AesGcm.X86_64.Absorb
 import VerifiedGarbage.Proof.AesGcm.X86_64.CTBase
 import VerifiedGarbage.Proof.AesGcm.X86_64.FinTagCT
@@ -435,7 +436,7 @@ theorem openMW_wp (hF : ShortFacts) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode
     {pw lng gh : Prog isa} (hpw : PowOk M pw gh) (hlng : LongOk M lng) {s : State}
     (hp : (Proof.AesGcm.openX86_64M M).pre s) :
     WP isa (Impl.AesGcm.X86_64.Short.«open» (v.withBlk B) pw lng gh) s fun s' =>
-      gprPreserved s s' ∧ Proof.AesGcm.openX86_64.post s s' := by
+      gprPreservedButFp s s' ∧ Proof.AesGcm.openX86_64.post s s' := by
   refine openM_of hp fun {Ctx W SP Np A D T nl al n t _ _} C X E hNp hnl hal _ hTa hTar hTr oT oA htl hok =>
     WP.seq (WP.mono (condE_ok C E hnl hal) fun s₂ ⟨hz, E₂, K⟩ => ?_)
   rw [← K.mem] at htl
@@ -470,7 +471,7 @@ theorem openMW_wp (hF : ShortFacts) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode
 theorem openM_wp (hF : ShortFacts) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) {s : State}
     (hp : (Proof.AesGcm.openX86_64M M).pre s) :
     WP isa (Impl.AesGcm.X86_64.Short.«open» (v.withBlk B)) s fun s' =>
-      gprPreserved s s' ∧ Proof.AesGcm.openX86_64.post s s' :=
+      gprPreservedButFp s s' ∧ Proof.AesGcm.openX86_64.post s s' :=
   openMW_wp hF v B (powOk_powers hF) (longOk_openLong v B) hp
 
 end VG.Proof.AesGcm.X86_64.Short

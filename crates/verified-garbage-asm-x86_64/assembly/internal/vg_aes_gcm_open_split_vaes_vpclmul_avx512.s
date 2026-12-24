@@ -7,7 +7,6 @@
 vg_aes_gcm_open_split_vaes_vpclmul_avx512:
 	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rax+128], rbx
-	mov QWORD PTR [rax+136], rbp
 	mov QWORD PTR [rax+144], r12
 	mov QWORD PTR [rax+152], r13
 	mov QWORD PTR [rax+160], r14
@@ -407,7 +406,6 @@ vg_aes_gcm_open_split_vaes_vpclmul_avx512:
 	xor eax, eax
 24:
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]

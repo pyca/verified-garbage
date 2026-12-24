@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Contract
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Fn
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.AesGcm.X86_64.Ghash1
 import VerifiedGarbage.Proof.AesGcm.X86_64.Arith
 import VerifiedGarbage.Proof.Cmac.Frame
@@ -246,9 +247,15 @@ theorem initWith_wp (v : GcmImpl) {cl : Nat} (hcl : 256 ≤ cl) {s : State} (hp 
   · rw [ctxH_eq, gout.1, Spec.Gcm.aes, length_bytesAt, hRd]
     simp
 
+theorem init_fp (v : GcmImpl) : noFp (init v.callees) = true := by
+  refine Code.all_of_allInstrs ?_
+  simp only [init, GcmImpl.callees, Code.allInstrs, v.key.fp, v.ctr.fp, Bool.and_true, Bool.true_and]
+  decide
+
 /-- `vg_aes_gcm_init`. -/
 theorem init_wp (v : GcmImpl) {s : State} (hp : Proof.AesGcm.initX86_64.pre s) :
     WP isa (init v.callees) s fun s' => gprPreserved s s' ∧ Proof.AesGcm.initX86_64.post s s' := by
+  refine WP.gprPreserved_fp (init_fp v) ?_
   have hw : s.wr = [⟨s.gpr .rdx, 256⟩, ⟨s.gpr .rcx, 2560⟩] := hp.2.1
   refine initWith_wp v (Nat.le_refl _) hp fun s₅ D => WP.mono (exit_ok D.r15 D.rsp (covers_left (by
     rw [D.wr, hw]; exact covers_of_mem (List.mem_cons_of_mem _ (List.mem_singleton_self _)))) D.saved D.ret)
@@ -268,6 +275,7 @@ bytes it writes (`initPreF`): the scratch pointers it passes the two
 theorem initF_wp (v : GcmImpl) (fk : KeyFree v.key.fn.code) (fc : Proof.Aes.X86_64.Ctr32Free v.ctr.callee)
     {s : State} (hp : Proof.AesGcm.initX86_64F.pre s) :
     WP isa (init v.callees) s fun s' => gprPreserved s s' ∧ Proof.AesGcm.initX86_64F.post s s' := by
+  refine WP.gprPreserved_fp (init_fp v) ?_
   simp only [Proof.AesGcm.initX86_64F, Proof.AesGcm.initPreF, Proof.AesGcm.ret, Proof.AesGcm.stk] at hp
   obtain ⟨hrd, hwr, d_kc, d_ks, d_cs, r_c, r_s, k_k, k_c, k_s, wc, ws, hL⟩ := hp
   obtain wSub : ∀ {d n : Nat}, d + n ≤ 176 → Region.Sub ⟨s.gpr .rcx + BitVec.ofNat 64 d, n⟩ ⟨s.gpr .rcx, 176⟩ :=

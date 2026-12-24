@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -676,7 +677,7 @@ theorem cryptEntry_ok {s : State} {Ctx St W SP D : Addr} {n : Nat} (hCtx : s.gpr
   have hsv₁' : SavedAt s₁.mem W s := by
     intro p hp; rw [hsv₁ p hp]
     simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact hg₀ _ (by decide)
+    rcases hp with rfl | rfl | rfl | rfl | rfl <;> exact hg₀ _ (by decide)
   have w₂ := in_off hperm.w (show 184 + 8 ≤ 768 by decide) (by decide)
   have w₃ := in_off hperm.w (show 192 + 8 ≤ 768 by decide) (by decide)
   have w₄ := in_off hperm.w (show 200 + 8 ≤ 768 by decide) (by decide)
@@ -836,7 +837,7 @@ the state represents, with ciphertext `c₀` so far. -/
 theorem streamText_run (v : GcmImpl) (enc : Bool) {s : State} (hp : Proof.Sm4Gcm.streamCryptPre s)
     {iv a c₀ : List Byte} (hA : s.gpr .rdx = BitVec.ofNat 64 a.length) (hT : (s.gpr .rcx).toNat = c₀.length) :
     WP isa (.seq (.block cryptEntry) (.seq (streamText v.callees enc) (.block restore))) s fun s' =>
-      gprPreserved s s' ∧
+      gprPreservedButFp s s' ∧
       let ciph := ctxCiph s.mem (s.gpr .rdi)
       let h := ctxH s.mem (s.gpr .rdi)
       (StreamRepr s.mem (s.gpr .rsi) ciph h iv a c₀ →
@@ -902,9 +903,9 @@ theorem streamText_run (v : GcmImpl) (enc : Bool) {s : State} (hp : Proof.Sm4Gcm
 
 /-- `vg_sm4_gcm_stream_encrypt`. -/
 theorem streamEncrypt_wp (v : GcmImpl) {s : State} (hp : Proof.Sm4Gcm.streamEncryptX86_64.pre s) :
-    WP isa (streamEncrypt v.callees) s fun s' => gprPreserved s s' ∧ Proof.Sm4Gcm.streamEncryptX86_64.post s s' := by
+    WP isa (streamEncrypt v.callees) s fun s' => gprPreservedButFp s s' ∧ Proof.Sm4Gcm.streamEncryptX86_64.post s s' := by
   obtain run : ∀ {iv a p : List Byte}, s.gpr .rdx = BitVec.ofNat 64 a.length → (s.gpr .rcx).toNat = p.length →
-      WP isa (streamEncrypt v.callees) s fun s' => gprPreserved s s' ∧
+      WP isa (streamEncrypt v.callees) s fun s' => gprPreservedButFp s s' ∧
         let ciph := ctxCiph s.mem (s.gpr .rdi)
         let h := ctxH s.mem (s.gpr .rdi)
         (StreamRepr s.mem (s.gpr .rsi) ciph h iv a (gctr ciph (inc32 (Spec.Gcm.j0 h iv)) p) →
@@ -921,7 +922,7 @@ theorem streamEncrypt_wp (v : GcmImpl) {s : State} (hp : Proof.Sm4Gcm.streamEncr
   have h := WP.forall_det
     (P := fun i : List Byte × List Byte × List Byte =>
       s.gpr .rdx = BitVec.ofNat 64 i.2.1.length ∧ (s.gpr .rcx).toNat = i.2.2.length)
-    (R := gprPreserved s)
+    (R := gprPreservedButFp s)
     (WP.mono (run (iv := []) (a := List.replicate (s.gpr .rdx).toNat 0)
       (p := List.replicate (s.gpr .rcx).toNat 0) (by simp) (by simp)) fun _ h => h.1)
     fun i hi => WP.mono (run (iv := i.1) hi.1 hi.2) fun _ h => h.2
@@ -929,9 +930,9 @@ theorem streamEncrypt_wp (v : GcmImpl) {s : State} (hp : Proof.Sm4Gcm.streamEncr
 
 /-- `vg_sm4_gcm_stream_decrypt`. -/
 theorem streamDecrypt_wp (v : GcmImpl) {s : State} (hp : Proof.Sm4Gcm.streamDecryptX86_64.pre s) :
-    WP isa (streamDecrypt v.callees) s fun s' => gprPreserved s s' ∧ Proof.Sm4Gcm.streamDecryptX86_64.post s s' := by
+    WP isa (streamDecrypt v.callees) s fun s' => gprPreservedButFp s s' ∧ Proof.Sm4Gcm.streamDecryptX86_64.post s s' := by
   obtain run : ∀ {iv a c : List Byte}, s.gpr .rdx = BitVec.ofNat 64 a.length → (s.gpr .rcx).toNat = c.length →
-      WP isa (streamDecrypt v.callees) s fun s' => gprPreserved s s' ∧
+      WP isa (streamDecrypt v.callees) s fun s' => gprPreservedButFp s s' ∧
         let ciph := ctxCiph s.mem (s.gpr .rdi)
         let h := ctxH s.mem (s.gpr .rdi)
         (StreamRepr s.mem (s.gpr .rsi) ciph h iv a c →
@@ -949,7 +950,7 @@ theorem streamDecrypt_wp (v : GcmImpl) {s : State} (hp : Proof.Sm4Gcm.streamDecr
   have h := WP.forall_det
     (P := fun i : List Byte × List Byte × List Byte =>
       s.gpr .rdx = BitVec.ofNat 64 i.2.1.length ∧ (s.gpr .rcx).toNat = i.2.2.length)
-    (R := gprPreserved s)
+    (R := gprPreservedButFp s)
     (WP.mono (run (iv := []) (a := List.replicate (s.gpr .rdx).toNat 0)
       (c := List.replicate (s.gpr .rcx).toNat 0) (by simp) (by simp)) fun _ h => h.1)
     fun i hi => WP.mono (run (iv := i.1) hi.1 hi.2) fun _ h => h.2
@@ -1228,7 +1229,7 @@ theorem blockAt_eq_ofFn (m : Mem) (p : Addr) :
 
 /-- `vg_sm4_gcm_init`. -/
 theorem init_wp {s : State} (hp : Proof.Sm4Gcm.initX86_64.pre s) :
-    WP isa init s fun s' => gprPreserved s s' ∧ Proof.Sm4Gcm.initX86_64.post s s' := by
+    WP isa init s fun s' => gprPreservedButFp s s' ∧ Proof.Sm4Gcm.initX86_64.post s s' := by
   simp only [Proof.Sm4Gcm.initX86_64, Proof.Sm4Gcm.ret, Proof.Sm4Gcm.stk, Proof.Sm4Gcm.spOk] at hp ⊢
   obtain ⟨hrd, hwr, d_kc, d_ks, d_cs, r_c, r_s, k_k, k_c, k_s, wk, wc, ws, hsp⟩ := hp
   generalize hK : s.gpr .rdi = K at *
@@ -1431,7 +1432,11 @@ open VG.Proof.AesGcm.X86_64 (GcmImpl)
 
 theorem ctrFn_mx : ctrFn.code.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
 
+theorem ctrFn_fp : ctrFn.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true := by lit_decide
+
 theorem keyFn_mx : keyFn.code.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
+
+theorem keyFn_fp : keyFn.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true := by lit_decide
 
 theorem ctrFn_spSafe : ctrFn.code.all (fun i => !X86_64.isa.writesSp i) = true := by
   apply Code.all_of_allInstrs
@@ -1454,6 +1459,11 @@ theorem init_mx : init.allInstrs (fun i => !loadsMxcsr i) = true := by
   rw [ctrFn_mx, keyFn_mx]
   decide +kernel
 
+theorem init_fp : init.allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  simp only [init, Code.allInstrs]
+  rw [ctrFn_fp, keyFn_fp]
+  decide +kernel
+
 theorem init_spSafe : init.all (fun i => !X86_64.isa.writesSp i) = true := by
   simp only [init, Code.all]
   rw [ctrFn_spSafe, keyFn_spSafe]
@@ -1468,7 +1478,7 @@ theorem init_xdepth : init.x86_64Depth ≤ stkN := by
 theorem init_correct (s : State) (hs : Proof.Sm4Gcm.initX86_64.pre s) :
     ∃ t s', Exec isa init s t s' ∧ abiPreserved s s' ∧ Proof.Sm4Gcm.initX86_64.post s s' := by
   obtain ⟨t, s', he, hg, hp⟩ := init_wp hs
-  exact ⟨t, s', he, abiPreserved_of_exec init_mx he hg, hp⟩
+  exact ⟨t, s', he, abiPreserved_of_exec_fp init_mx (Code.all_of_allInstrs init_fp) he hg, hp⟩
 
 /-- A state satisfying `vg_sm4_gcm_init`'s precondition. -/
 def initSat : State where
@@ -1502,6 +1512,14 @@ theorem streamEncrypt_mx : (streamEncrypt v.callees).allInstrs (fun i => !loadsM
   rw [ctrFn_mx]
   decide +kernel
 
+theorem streamEncrypt_fp : (streamEncrypt v.callees).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  simp only [streamEncrypt, streamDecrypt, streamText, streamFinish, streamVerify, «seal», «open», cryptWhole,
+    cryptTail, crypt, cryptAl, tag, finTag, oneCrypt, oneTag, cryptHead, absorb, absorbPad, absorbHead,
+    absorbWhole, absorbTail, padTail, ghash1, lens, flush, j0, j0hash, recv, cmp, tagOut, tagLenOk, partWith,
+    firstFlush, oneAad, xorLoop, xorLoopG, minLen, copyLoop, Impl.AesGcm.X86_64.copyTag, GcmImpl.callees, ↓reduceIte, Bool.false_eq_true, Code.allInstrs, ctrFn_fp, v.gh.fp, Bool.true_and, Bool.and_true]
+  rw [ctrFn_fp]
+  decide +kernel
+
 theorem streamEncrypt_spSafe : (streamEncrypt v.callees).all (fun i => !X86_64.isa.writesSp i) = true := by
   simp only [streamEncrypt, streamDecrypt, streamText, streamFinish, streamVerify, «seal», «open», cryptWhole,
     cryptTail, crypt, cryptAl, tag, finTag, oneCrypt, oneTag, cryptHead, absorb, absorbPad, absorbHead,
@@ -1521,7 +1539,7 @@ theorem streamEncrypt_xdepth : (streamEncrypt v.callees).x86_64Depth ≤ stkN :=
 theorem streamEncrypt_correct (s : State) (hs : Proof.Sm4Gcm.streamEncryptX86_64.pre s) :
     ∃ t s', Exec isa (streamEncrypt v.callees) s t s' ∧ abiPreserved s s' ∧ Proof.Sm4Gcm.streamEncryptX86_64.post s s' := by
   obtain ⟨t, s', he, hg, hp⟩ := streamEncrypt_wp v hs
-  exact ⟨t, s', he, abiPreserved_of_exec (streamEncrypt_mx v) he hg, hp⟩
+  exact ⟨t, s', he, abiPreserved_of_exec_fp (streamEncrypt_mx v) (Code.all_of_allInstrs (streamEncrypt_fp v)) he hg, hp⟩
 
 theorem streamDecrypt_mx : (streamDecrypt v.callees).allInstrs (fun i => !loadsMxcsr i) = true := by
   simp only [streamEncrypt, streamDecrypt, streamText, streamFinish, streamVerify, «seal», «open», cryptWhole,
@@ -1529,6 +1547,14 @@ theorem streamDecrypt_mx : (streamDecrypt v.callees).allInstrs (fun i => !loadsM
     absorbWhole, absorbTail, padTail, ghash1, lens, flush, j0, j0hash, recv, cmp, tagOut, tagLenOk, partWith,
     firstFlush, oneAad, xorLoop, xorLoopG, minLen, copyLoop, Impl.AesGcm.X86_64.copyTag, GcmImpl.callees, ↓reduceIte, Bool.false_eq_true, Code.allInstrs, ctrFn_mx, v.gh.mxcsr, Bool.true_and, Bool.and_true]
   rw [ctrFn_mx]
+  decide +kernel
+
+theorem streamDecrypt_fp : (streamDecrypt v.callees).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  simp only [streamEncrypt, streamDecrypt, streamText, streamFinish, streamVerify, «seal», «open», cryptWhole,
+    cryptTail, crypt, cryptAl, tag, finTag, oneCrypt, oneTag, cryptHead, absorb, absorbPad, absorbHead,
+    absorbWhole, absorbTail, padTail, ghash1, lens, flush, j0, j0hash, recv, cmp, tagOut, tagLenOk, partWith,
+    firstFlush, oneAad, xorLoop, xorLoopG, minLen, copyLoop, Impl.AesGcm.X86_64.copyTag, GcmImpl.callees, ↓reduceIte, Bool.false_eq_true, Code.allInstrs, ctrFn_fp, v.gh.fp, Bool.true_and, Bool.and_true]
+  rw [ctrFn_fp]
   decide +kernel
 
 theorem streamDecrypt_spSafe : (streamDecrypt v.callees).all (fun i => !X86_64.isa.writesSp i) = true := by
@@ -1550,7 +1576,7 @@ theorem streamDecrypt_xdepth : (streamDecrypt v.callees).x86_64Depth ≤ stkN :=
 theorem streamDecrypt_correct (s : State) (hs : Proof.Sm4Gcm.streamDecryptX86_64.pre s) :
     ∃ t s', Exec isa (streamDecrypt v.callees) s t s' ∧ abiPreserved s s' ∧ Proof.Sm4Gcm.streamDecryptX86_64.post s s' := by
   obtain ⟨t, s', he, hg, hp⟩ := streamDecrypt_wp v hs
-  exact ⟨t, s', he, abiPreserved_of_exec (streamDecrypt_mx v) he hg, hp⟩
+  exact ⟨t, s', he, abiPreserved_of_exec_fp (streamDecrypt_mx v) (Code.all_of_allInstrs (streamDecrypt_fp v)) he hg, hp⟩
 
 theorem streamFinish_mx : (streamFinish v.callees).allInstrs (fun i => !loadsMxcsr i) = true := by
   simp only [streamEncrypt, streamDecrypt, streamText, streamFinish, streamVerify, «seal», «open», cryptWhole,
@@ -1558,6 +1584,14 @@ theorem streamFinish_mx : (streamFinish v.callees).allInstrs (fun i => !loadsMxc
     absorbWhole, absorbTail, padTail, ghash1, lens, flush, j0, j0hash, recv, cmp, tagOut, tagLenOk, partWith,
     firstFlush, oneAad, xorLoop, xorLoopG, minLen, copyLoop, Impl.AesGcm.X86_64.copyTag, GcmImpl.callees, ↓reduceIte, Bool.false_eq_true, Code.allInstrs, ctrFn_mx, v.gh.mxcsr, Bool.true_and, Bool.and_true]
   rw [ctrFn_mx]
+  decide +kernel
+
+theorem streamFinish_fp : (streamFinish v.callees).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  simp only [streamEncrypt, streamDecrypt, streamText, streamFinish, streamVerify, «seal», «open», cryptWhole,
+    cryptTail, crypt, cryptAl, tag, finTag, oneCrypt, oneTag, cryptHead, absorb, absorbPad, absorbHead,
+    absorbWhole, absorbTail, padTail, ghash1, lens, flush, j0, j0hash, recv, cmp, tagOut, tagLenOk, partWith,
+    firstFlush, oneAad, xorLoop, xorLoopG, minLen, copyLoop, Impl.AesGcm.X86_64.copyTag, GcmImpl.callees, ↓reduceIte, Bool.false_eq_true, Code.allInstrs, ctrFn_fp, v.gh.fp, Bool.true_and, Bool.and_true]
+  rw [ctrFn_fp]
   decide +kernel
 
 theorem streamFinish_spSafe : (streamFinish v.callees).all (fun i => !X86_64.isa.writesSp i) = true := by
@@ -1579,7 +1613,7 @@ theorem streamFinish_xdepth : (streamFinish v.callees).x86_64Depth ≤ stkN := b
 theorem streamFinish_correct (s : State) (hs : Proof.Sm4Gcm.streamFinishX86_64.pre s) :
     ∃ t s', Exec isa (streamFinish v.callees) s t s' ∧ abiPreserved s s' ∧ Proof.Sm4Gcm.streamFinishX86_64.post s s' := by
   obtain ⟨t, s', he, hg, hp⟩ := streamFinish_wp v hs
-  exact ⟨t, s', he, abiPreserved_of_exec (streamFinish_mx v) he hg, hp⟩
+  exact ⟨t, s', he, abiPreserved_of_exec_fp (streamFinish_mx v) (Code.all_of_allInstrs (streamFinish_fp v)) he hg, hp⟩
 
 theorem streamVerify_mx : (streamVerify v.callees).allInstrs (fun i => !loadsMxcsr i) = true := by
   simp only [streamEncrypt, streamDecrypt, streamText, streamFinish, streamVerify, «seal», «open», cryptWhole,
@@ -1587,6 +1621,14 @@ theorem streamVerify_mx : (streamVerify v.callees).allInstrs (fun i => !loadsMxc
     absorbWhole, absorbTail, padTail, ghash1, lens, flush, j0, j0hash, recv, cmp, tagOut, tagLenOk, partWith,
     firstFlush, oneAad, xorLoop, xorLoopG, minLen, copyLoop, Impl.AesGcm.X86_64.copyTag, GcmImpl.callees, ↓reduceIte, Bool.false_eq_true, Code.allInstrs, ctrFn_mx, v.gh.mxcsr, Bool.true_and, Bool.and_true]
   rw [ctrFn_mx]
+  decide +kernel
+
+theorem streamVerify_fp : (streamVerify v.callees).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  simp only [streamEncrypt, streamDecrypt, streamText, streamFinish, streamVerify, «seal», «open», cryptWhole,
+    cryptTail, crypt, cryptAl, tag, finTag, oneCrypt, oneTag, cryptHead, absorb, absorbPad, absorbHead,
+    absorbWhole, absorbTail, padTail, ghash1, lens, flush, j0, j0hash, recv, cmp, tagOut, tagLenOk, partWith,
+    firstFlush, oneAad, xorLoop, xorLoopG, minLen, copyLoop, Impl.AesGcm.X86_64.copyTag, GcmImpl.callees, ↓reduceIte, Bool.false_eq_true, Code.allInstrs, ctrFn_fp, v.gh.fp, Bool.true_and, Bool.and_true]
+  rw [ctrFn_fp]
   decide +kernel
 
 theorem streamVerify_spSafe : (streamVerify v.callees).all (fun i => !X86_64.isa.writesSp i) = true := by
@@ -1608,7 +1650,7 @@ theorem streamVerify_xdepth : (streamVerify v.callees).x86_64Depth ≤ stkN := b
 theorem streamVerify_correct (s : State) (hs : Proof.Sm4Gcm.streamVerifyX86_64.pre s) :
     ∃ t s', Exec isa (streamVerify v.callees) s t s' ∧ abiPreserved s s' ∧ Proof.Sm4Gcm.streamVerifyX86_64.post s s' := by
   obtain ⟨t, s', he, hg, hp⟩ := streamVerify_wp v hs
-  exact ⟨t, s', he, abiPreserved_of_exec (streamVerify_mx v) he hg, hp⟩
+  exact ⟨t, s', he, abiPreserved_of_exec_fp (streamVerify_mx v) (Code.all_of_allInstrs (streamVerify_fp v)) he hg, hp⟩
 
 theorem seal_mx : («seal» v.callees).allInstrs (fun i => !loadsMxcsr i) = true := by
   simp only [streamEncrypt, streamDecrypt, streamText, streamFinish, streamVerify, «seal», «open», cryptWhole,
@@ -1616,6 +1658,14 @@ theorem seal_mx : («seal» v.callees).allInstrs (fun i => !loadsMxcsr i) = true
     absorbWhole, absorbTail, padTail, ghash1, lens, flush, j0, j0hash, recv, cmp, tagOut, tagLenOk, partWith,
     firstFlush, oneAad, xorLoop, xorLoopG, minLen, copyLoop, Impl.AesGcm.X86_64.copyTag, GcmImpl.callees, ↓reduceIte, Bool.false_eq_true, Code.allInstrs, ctrFn_mx, v.gh.mxcsr, Bool.true_and, Bool.and_true]
   rw [ctrFn_mx]
+  decide +kernel
+
+theorem seal_fp : («seal» v.callees).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  simp only [streamEncrypt, streamDecrypt, streamText, streamFinish, streamVerify, «seal», «open», cryptWhole,
+    cryptTail, crypt, cryptAl, tag, finTag, oneCrypt, oneTag, cryptHead, absorb, absorbPad, absorbHead,
+    absorbWhole, absorbTail, padTail, ghash1, lens, flush, j0, j0hash, recv, cmp, tagOut, tagLenOk, partWith,
+    firstFlush, oneAad, xorLoop, xorLoopG, minLen, copyLoop, Impl.AesGcm.X86_64.copyTag, GcmImpl.callees, ↓reduceIte, Bool.false_eq_true, Code.allInstrs, ctrFn_fp, v.gh.fp, Bool.true_and, Bool.and_true]
+  rw [ctrFn_fp]
   decide +kernel
 
 theorem seal_spSafe : («seal» v.callees).all (fun i => !X86_64.isa.writesSp i) = true := by
@@ -1637,7 +1687,7 @@ theorem seal_xdepth : («seal» v.callees).x86_64Depth ≤ stkN := by
 theorem seal_correct (s : State) (hs : Proof.Sm4Gcm.sealX86_64.pre s) :
     ∃ t s', Exec isa («seal» v.callees) s t s' ∧ abiPreserved s s' ∧ Proof.Sm4Gcm.sealX86_64.post s s' := by
   obtain ⟨t, s', he, hg, hp⟩ := seal_wp v hs
-  exact ⟨t, s', he, abiPreserved_of_exec (seal_mx v) he hg, hp⟩
+  exact ⟨t, s', he, abiPreserved_of_exec_fp (seal_mx v) (Code.all_of_allInstrs (seal_fp v)) he hg, hp⟩
 
 theorem open_mx : («open» v.callees).allInstrs (fun i => !loadsMxcsr i) = true := by
   simp only [streamEncrypt, streamDecrypt, streamText, streamFinish, streamVerify, «seal», «open», cryptWhole,
@@ -1645,6 +1695,14 @@ theorem open_mx : («open» v.callees).allInstrs (fun i => !loadsMxcsr i) = true
     absorbWhole, absorbTail, padTail, ghash1, lens, flush, j0, j0hash, recv, cmp, tagOut, tagLenOk, partWith,
     firstFlush, oneAad, xorLoop, xorLoopG, minLen, copyLoop, Impl.AesGcm.X86_64.copyTag, GcmImpl.callees, ↓reduceIte, Bool.false_eq_true, Code.allInstrs, ctrFn_mx, v.gh.mxcsr, Bool.true_and, Bool.and_true]
   rw [ctrFn_mx]
+  decide +kernel
+
+theorem open_fp : («open» v.callees).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  simp only [streamEncrypt, streamDecrypt, streamText, streamFinish, streamVerify, «seal», «open», cryptWhole,
+    cryptTail, crypt, cryptAl, tag, finTag, oneCrypt, oneTag, cryptHead, absorb, absorbPad, absorbHead,
+    absorbWhole, absorbTail, padTail, ghash1, lens, flush, j0, j0hash, recv, cmp, tagOut, tagLenOk, partWith,
+    firstFlush, oneAad, xorLoop, xorLoopG, minLen, copyLoop, Impl.AesGcm.X86_64.copyTag, GcmImpl.callees, ↓reduceIte, Bool.false_eq_true, Code.allInstrs, ctrFn_fp, v.gh.fp, Bool.true_and, Bool.and_true]
+  rw [ctrFn_fp]
   decide +kernel
 
 theorem open_spSafe : («open» v.callees).all (fun i => !X86_64.isa.writesSp i) = true := by
@@ -1666,7 +1724,7 @@ theorem open_xdepth : («open» v.callees).x86_64Depth ≤ stkN := by
 theorem open_correct (s : State) (hs : Proof.Sm4Gcm.openX86_64.pre s) :
     ∃ t s', Exec isa («open» v.callees) s t s' ∧ abiPreserved s s' ∧ Proof.Sm4Gcm.openX86_64.post s s' := by
   obtain ⟨t, s', he, hg, hp⟩ := open_wp v hs
-  exact ⟨t, s', he, abiPreserved_of_exec (open_mx v) he hg, hp⟩
+  exact ⟨t, s', he, abiPreserved_of_exec_fp (open_mx v) (Code.all_of_allInstrs (open_fp v)) he hg, hp⟩
 
 end
 

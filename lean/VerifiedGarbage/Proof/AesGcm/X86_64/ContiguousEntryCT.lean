@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Sig
 public import VerifiedGarbage.Proof.AesGcm.SealBuffers
@@ -79,7 +80,7 @@ def EntryPost (s t : State) : Prop :=
 
 theorem entry_ok {M : CtxMode} {body : Prog isa} (h : RecordOk M body) {s : State} (p : EntryPre M s) :
     WP isa (.seq (.block (oneEntry 40 16 24)) (.seq body (.seq (.block (tagOut (at_ .rsp 32))) (.block restore)))) s
-      fun t => gprPreserved s t ∧ EntryPost s t := by
+      fun t => gprPreservedButFp s t ∧ EntryPost s t := by
   have C := p.ctx
   refine WP.seq ((oneEntryAt_okL (id:=1) (il:=2) (wo:=40) (by decide) (by decide) C rfl rfl rfl rfl rfl rfl
     (C.args 4 (by decide))).mono fun u ⟨E,_⟩ => ?_)
@@ -188,13 +189,14 @@ memory, outputs and public ABI arguments have been identified. -/
 theorem rawVerified {contract : Contract isa} {M : CtxMode} {body : Prog isa}
     (hw : RecordOk M body) (hc : RecordCT M body)
     (mx : (Contiguous.core body).allInstrs (fun i => !loadsMxcsr i)=true)
+    (fp : (Contiguous.core body).allInstrs (fun i => !Taint.clobbers i .rbp)=true)
     (inputs : ∀ s,contract.pre s → EntryPre M s)
     (outputs : ∀ s t,contract.pre s → EntryPost s t → contract.post s t)
     (publicArgs : ∀ s t,contract.pub s t → EntryPublic s t)
     (sat : ∃ s,contract.pre s) : Verified X86_64.target (Contiguous.core body) contract := by
   refine ⟨fun s hs => ?_,fun s t _ _ _ _ hs ht pb ex ey => ?_,sat⟩
   · obtain ⟨tr,t,run,regs,post⟩ := entry_ok hw (inputs s hs)
-    exact ⟨tr,t,run,abiPreserved_of_exec mx run regs,outputs s t hs post⟩
+    exact ⟨tr,t,run,abiPreserved_of_exec_fp mx (Code.all_of_allInstrs fp) run regs,outputs s t hs post⟩
   · exact (entry_ct hw hc (inputs s hs) (inputs t ht) (publicArgs s t pb) s t _ _ _ _ ⟨rfl,rfl⟩ ex ey).1
 
 end VG.Proof.AesGcm.X86_64.ContiguousSeal
@@ -248,12 +250,14 @@ open VG.Spec.Gcm
 
 open VG.Impl.AesGcm.X86_64.Contiguous
 abbrev Sp (c : Prog isa) := c.all (fun i => !isa.writesSp i)=true
+abbrev Fp (c : Prog isa) := c.allInstrs (fun i => !Taint.clobbers i .rbp)=true
 
 /-- Properties needed before assigning a private work area to the raw entry. -/
 structure CoreSafe (record : Prog isa) : Prop where
   sp : Sp (core record)
   depth : (core record).x86_64Depth ≤ 24
   mx : (core record).allInstrs (fun i => !loadsMxcsr i)=true
+  fp : Fp (core record)
 
 /-- One functional, leakage and stack certificate for an AES-GCM record body. -/
 structure RecordProof (M : CtxMode) (p : Prog isa) : Prop where
@@ -377,7 +381,7 @@ theorem framedVerified {P : Condition} {M : CtxMode} {body : Prog isa} (p : Reco
     _ (by decide) (by decide) (by decide) p.safe.sp (Nat.le_trans p.safe.depth (by decide))
     (fun vs a b hl hb _ => preLocal (P:=P) locality vs a b hl hb)
     (fun vs a b m r hl hb _ => SealBuffers.postInputs vs a b m r hl hb) ⟨_,publicSat inh⟩
-  apply rawVerified (contract:=workContract P) p.ok p.ct p.safe.mx
+  apply rawVerified (contract:=workContract P) p.ok p.ct p.safe.mx p.safe.fp
     (fun _ h => entryPre input h) (fun _ _ _ => entryPost) (fun _ _ => entryPublic) ⟨_,workSat inh⟩
 
 def preparedP : Condition := fun k r m => plainP k r m ∧ PreparedRepr m k

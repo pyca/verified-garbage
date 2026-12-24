@@ -46,6 +46,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Syms
 public import VerifiedGarbage.Proof.AesGcm.X86_64.ScrubStub
 public import VerifiedGarbage.Impl.AesGcm.X86_64.Fn
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Aes.X86_64.CodeLit
 
 /-!
 # AES-GCM on x86-64: the prepared, streaming and one-shot functions, without secret residue
@@ -1361,34 +1362,66 @@ private theorem sp_general (v : GcmImpl) (ctr : Fn) (f : Option Fn)
     simp only [general,pieces,Option.map_some,Option.getD_some,bulk,callSeal,whole,Code.all,bf,ht,aa,tg,tail,Bool.true_and,Bool.and_true]
     decide +kernel
 
+private theorem fp_general (v : GcmImpl) (ctr : Fn) (f : Option Fn)
+    (ht : ctr.code.allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp)=true)
+    (hf : ∀ b∈f,b.code.allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp)=true) :
+    (general v.callees ctr f).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp)=true := by
+  have a := seal_fp v
+  simp only [Impl.AesGcm.X86_64.«seal»,Code.allInstrs,Bool.and_eq_true] at a
+  obtain ⟨_,aa,_,_,⟨tg,_⟩,_⟩ := a
+  have tail : (Impl.AesGcm.X86_64.cryptTailG v.callees true Impl.AesGcm.X86_64.DirectGather.pieceSrcO).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp)=true := by
+    simp only [Impl.AesGcm.X86_64.cryptTailG,Code.allInstrs,GcmImpl.callees,v.ctr.fp]
+    decide +kernel
+  cases f with
+  | none =>
+    simp only [general,pieces,Option.map_none,Option.getD_none,whole,Code.allInstrs,ht,aa,tg,tail,Bool.true_and,Bool.and_true]
+    decide +kernel
+  | some b =>
+    have bf := hf b rfl
+    simp only [general,pieces,Option.map_some,Option.getD_some,bulk,callSeal,whole,Code.allInstrs,bf,ht,aa,tg,tail,Bool.true_and,Bool.and_true]
+    decide +kernel
+
 private theorem baseStub_ok : stubCallee baseStub 0 (fun _=>24) 56 = true := by lit_decide
 private theorem readyStub_ok : stubCallee readyStub 1 (fun _=>24) 56 = true := by lit_decide
 
 private theorem of_side {p : Prog isa} {k : Nat} (sp : (Finished p).all (fun i => !isa.writesSp i)=true)
+    (fp : (Finished p).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp)=true)
     (hc : calleeSide (Finished p) k 56=true) : CoreSafe p := by
   simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true,decide_eq_true_eq] at hc
-  refine ⟨sp,hc.1.1,?_⟩
+  refine ⟨sp,hc.1.1,?_,fp⟩
   have both := (Code.allInstrs_eq _ _).symm.trans hc.1.2
   exact (Code.allInstrs_eq _ _).trans (List.all_eq_true.mpr (fun i hi => (Bool.and_eq_true_iff.mp (List.all_eq_true.mp both i hi)).2))
 
 theorem baseSafe (v : GcmImpl) (ctr : Fn) {k : Nat} (hs : CalleesSide k v.callees)
-    (ht : calleeSide ctr.code k 24=true) (sp : ctr.code.all (fun i => !isa.writesSp i)=true) :
+    (ht : calleeSide ctr.code k 24=true) (sp : ctr.code.all (fun i => !isa.writesSp i)=true)
+    (ft : ctr.code.allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp)=true) :
     CoreSafe (baseCore v.callees ctr) := by
-  apply of_side _ (calleeSide_of_fill (fillBase hs ht) (Nat.zero_le _) baseStub_ok)
+  apply of_side _ _ (calleeSide_of_fill (fillBase hs ht) (Nat.zero_le _) baseStub_ok)
   have g := sp_general v ctr none sp (by simp)
   simp only [baseCore,enter,Code.all,g,Bool.and_true]
+  decide +kernel
+  have g := fp_general v ctr none ft (by simp)
+  simp only [baseCore,enter,Code.allInstrs,g,Bool.and_true]
   decide +kernel
 
 theorem preparedSafe (v : GcmImpl) (ctr f : Fn) {k : Nat} (hk : 1≤k) (hc : CalleesSide k v.callees)
     (ht : calleeSide ctr.code k 24=true) (hf : calleeSide f.code k 24=true)
-    (sp : ctr.code.all (fun i => !isa.writesSp i)=true) (fp : f.code.all (fun i => !isa.writesSp i)=true) :
+    (sp : ctr.code.all (fun i => !isa.writesSp i)=true)
+    (ft : ctr.code.allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp)=true) (fp : f.code.all (fun i => !isa.writesSp i)=true)
+    (ff : f.code.allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp)=true) :
     CoreSafe (readyCore v.callees ctr f) := by
-  apply of_side _ (calleeSide_of_fill (fillReady hc ht hf) hk readyStub_ok)
+  apply of_side _ _ (calleeSide_of_fill (fillReady hc ht hf) hk readyStub_ok)
   have g := sp_general v ctr (some f) sp (fun b hb => (Option.mem_some_iff.mp hb) ▸ fp)
   have q : (quick f).all (fun i => !isa.writesSp i)=true := by
     simp only [quick,firstBlocks,callSeal,Code.all,fp,Bool.and_true]
     decide +kernel
   simp only [readyCore,dispatch,enter,Code.all,g,q,Bool.and_true]
+  decide +kernel
+  have g := fp_general v ctr (some f) ft (fun b hb => (Option.mem_some_iff.mp hb) ▸ ff)
+  have q : (quick f).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp)=true := by
+    simp only [quick,firstBlocks,callSeal,Code.allInstrs,ff,Bool.and_true]
+    decide +kernel
+  simp only [readyCore,dispatch,enter,Code.allInstrs,g,q,Bool.and_true]
   decide +kernel
 
 private theorem frameFill {k : Nat} {a b : Prog isa} (f : Fill k (fun _=>24) a b) :
@@ -1449,17 +1482,31 @@ private theorem bounded_sp {p : Prog isa} (h : p.all (fun i => !isa.writesSp i)=
   simp only [withBounded, Code.all, h, Bool.true_and]
   decide +kernel
 
+private theorem bounded_fp {p : Prog isa} (h : p.allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp)=true) :
+    (withBounded p).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp)=true := by
+  simp only [withBounded, Code.allInstrs, h, Bool.true_and]
+  decide +kernel
+
 theorem boundedSafe (v : GcmImpl) (ctr f : Fn) {k : Nat} (hk : 2≤k) (hc : CalleesSide k v.callees)
     (ht : calleeSide ctr.code k 24=true) (hf : calleeSide f.code k 24=true)
-    (sp : ctr.code.all (fun i => !isa.writesSp i)=true) (fp : f.code.all (fun i => !isa.writesSp i)=true) :
+    (sp : ctr.code.all (fun i => !isa.writesSp i)=true)
+    (ft : ctr.code.allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp)=true) (fp : f.code.all (fun i => !isa.writesSp i)=true)
+    (ff : f.code.allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp)=true) :
     CoreSafe (boundedCore v.callees ctr f) := by
-  apply of_side _ (calleeSide_of_fill (fillBounded hc ht hf) hk boundedStub_ok)
+  apply of_side _ _ (calleeSide_of_fill (fillBounded hc ht hf) hk boundedStub_ok)
   have g := bounded_sp (sp_general v ctr (some f) sp (fun b hb => (Option.mem_some_iff.mp hb) ▸ fp))
   have q : (quick f).all (fun i => !isa.writesSp i)=true := by
     simp only [quick,firstBlocks,callSeal,Code.all,fp,Bool.and_true]
     decide +kernel
   have bq := bounded_sp q
   simp only [boundedCore,dispatch,enter,Code.all,g,bq,Bool.and_true]
+  decide +kernel
+  have g := bounded_fp (fp_general v ctr (some f) ft (fun b hb => (Option.mem_some_iff.mp hb) ▸ ff))
+  have q : (quick f).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp)=true := by
+    simp only [quick,firstBlocks,callSeal,Code.allInstrs,ff,Bool.and_true]
+    decide +kernel
+  have bq := bounded_fp q
+  simp only [boundedCore,dispatch,enter,Code.allInstrs,g,bq,Bool.and_true]
   decide +kernel
 
 theorem bounded_scrub {c : Callees} {ctr b : Fn} (lv : VecLevel) (hk : 2≤lv.level)
@@ -1548,7 +1595,7 @@ theorem ctr_side (v : GcmVariant) :
   calleeSide_mono (level_join_right _ _) (Nat.zero_le _) v.ctrTo.side
 
 theorem plain_safe (v : GcmVariant) : CoreSafe (baseCore v.impl.callees (ctrFn v)) :=
-  baseSafe v.impl (ctrFn v) (callees_sideTW v) (ctr_side v) v.ctrTo.spSafe
+  baseSafe v.impl (ctrFn v) (callees_sideTW v) (ctr_side v) v.ctrTo.spSafe v.ctrTo.fp
 
 /-- The key-context-only gather clears the stack and registers used by its counter backend. -/
 theorem base_verified (v : GcmVariant) :
@@ -1567,7 +1614,7 @@ private theorem ready_safe (v : GcmVariant) {n : Nat} (b : BlocksTo.SealFn (CtxM
     (bt : calleeSide b.fn.code v.lvG.level 24=true) : CoreSafe (readyCore v.impl.callees (ctrFn v) b.fn) :=
   preparedSafe v.impl (ctrFn v) b.fn v.one_le_lvT (callees_sideT v)
     (calleeSide_mono v.lvTW_le_lvT (Nat.le_refl _) (ctr_side v))
-    (calleeSide_mono (lvG_le_T v) (Nat.le_refl _) bt) v.ctrTo.spSafe b.spAll
+    (calleeSide_mono (lvG_le_T v) (Nat.le_refl _) bt) v.ctrTo.spSafe v.ctrTo.fp b.spAll b.fp
 
 /-- A prepared context can use the fixed-shape and general direct entries; both preserve its public contract. -/
 theorem prepared_verified (v : GcmVariant) (n : Nat) (hn : n=16 ∨ n=48) (b : BlocksTo.SealFn (CtxMode.flaggedT n))
@@ -1620,7 +1667,7 @@ theorem boundedSelected (v : GcmVariant) (leaf : Option (BlocksTo.SealFn (VG.Pro
       have cs := X86_64.Scrub.calleeSide_mono v.lvTW_le_lvT (Nat.le_refl _) (DirectGather.ctr_side v)
       have bs := X86_64.Scrub.calleeSide_mono (DirectGather.lvG_le_T v) (Nat.le_refl _) bt
       have ws := DirectGather.plain_safe v
-      have rs := DirectGather.boundedSafe v.impl (DirectGather.ctrFn v) b.fn level (callees_sideT v) cs bs v.ctrTo.spSafe b.spAll
+      have rs := DirectGather.boundedSafe v.impl (DirectGather.ctrFn v) b.fn level (callees_sideT v) cs bs v.ctrTo.spSafe v.ctrTo.fp b.spAll b.fp
       have h := DirectGather.prepared_public (.inr rfl)
         (DirectGather.bounded_rounds Short.shortFacts b (DirectGather.readyProof v b) rs)
         (DirectGather.plain_rounds (DirectGather.plainProof v) ws)
@@ -1737,10 +1784,36 @@ private theorem spDeferred (v : GcmImpl) {ctr : Fn} (ct : Sp ctr.code) :
   simp only [core,deferredBody,bulk,Impl.AesGcm.X86_64.Contiguous.call,Code.all,ct,aa,tail,tg.2,Bool.true_and,Bool.and_true]
   decide +kernel
 
-private theorem rawSafe {r : Prog isa} {k : Nat} (sp : Sp (core r)) (h : calleeSide (core r) k 24=true) :
+private theorem fpParts (v : GcmImpl) :
+    Fp (Impl.AesGcm.X86_64.oneAad v.callees) ∧ Fp (Impl.AesGcm.X86_64.cryptTailG v.callees true Impl.AesGcm.X86_64.auxO) ∧
+    Fp (Impl.AesGcm.X86_64.oneTag v.callees 0) := by
+  have a := seal_fp v
+  simp only [Impl.AesGcm.X86_64.«seal»,Code.allInstrs,Bool.and_eq_true] at a
+  obtain ⟨_,aa,_,_,⟨tg,_⟩,_⟩ := a
+  refine ⟨aa,?_,tg⟩
+  simp only [Fp,Impl.AesGcm.X86_64.cryptTailG,Code.allInstrs,GcmImpl.callees,v.ctr.fp]
+  decide +kernel
+
+private theorem fpBody (v : GcmImpl) {p : Prog isa} (hp : Fp p) (vec wide prep : Bool) :
+    Fp (core (body v.callees vec wide prep p)) := by
+  obtain ⟨aa,tail,tg⟩ := fpParts v
+  unfold Fp at *
+  cases vec <;> cases wide <;> cases prep <;>
+    simp only [core,body,aad,bulk,finishScalar,Code.allInstrs,hp,aa,tail,tg,Bool.true_and,Bool.and_true,ite_true,ite_false,
+      Bool.false_eq_true,Bool.false_and] <;> decide +kernel
+
+private theorem fpDeferred (v : GcmImpl) {ctr : Fn} (ct : Fp ctr.code) :
+    Fp (core (deferredBody v.callees ctr)) := by
+  obtain ⟨aa,tail,tg⟩ := fpParts v
+  unfold Fp at *
+  simp only [Impl.AesGcm.X86_64.oneTag,Code.allInstrs,Bool.and_eq_true] at tg
+  simp only [core,deferredBody,bulk,Impl.AesGcm.X86_64.Contiguous.call,Code.allInstrs,ct,aa,tail,tg.2,Bool.true_and,Bool.and_true]
+  decide +kernel
+
+private theorem rawSafe {r : Prog isa} {k : Nat} (sp : Sp (core r)) (fp : Fp (core r)) (h : calleeSide (core r) k 24=true) :
     CoreSafe r := by
   simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true,decide_eq_true_eq] at h
-  refine ⟨sp,h.1.1,?_⟩
+  refine ⟨sp,h.1.1,?_,fp⟩
   have both := (Code.allInstrs_eq _ _).symm.trans h.1.2
   exact (Code.allInstrs_eq _ _).trans (List.all_eq_true.mpr fun i hi =>
     (Bool.and_eq_true_iff.mp (List.all_eq_true.mp both i hi)).2)
@@ -1765,21 +1838,29 @@ private theorem fusedSp {f : Fn} (h : Sp f.code) : Sp (fused f) := by
   simp only [Sp,fused,Impl.AesGcm.X86_64.Contiguous.call,Code.all,h,Bool.and_true]
   decide +kernel
 
+private theorem separateFp (v : GcmImpl) {ctr : Fn} (ct : Fp ctr.code) : Fp (separate ctr v.callees.gh) := by
+  simp only [Fp,separate,Impl.AesGcm.X86_64.Contiguous.call,Code.allInstrs,GcmImpl.callees,v.gh.fp,ct,Bool.true_and,Bool.and_true]
+  decide +kernel
+
+private theorem fusedFp {f : Fn} (h : Fp f.code) : Fp (fused f) := by
+  simp only [Fp,fused,Impl.AesGcm.X86_64.Contiguous.call,Code.allInstrs,h,Bool.and_true]
+  decide +kernel
+
 theorem separateSafe (v : GcmImpl) (vec wide : Bool) {ctr : Fn} {k : Nat} (hs : CalleesSide k v.callees)
-    (hc : calleeSide ctr.code k 8=true) (sp : Sp ctr.code) (hk : (if vec then (if wide then 2 else 1) else 0)≤k) :
+    (hc : calleeSide ctr.code k 8=true) (sp : Sp ctr.code) (fp : Fp ctr.code) (hk : (if vec then (if wide then 2 else 1) else 0)≤k) :
     CoreSafe (body v.callees vec wide false (separate ctr v.callees.gh)) :=
-  rawSafe (spBody v (separateSp v sp) vec wide false)
+  rawSafe (spBody v (separateSp v sp) vec wide false) (fpBody v (separateFp v fp) vec wide false)
     (calleeSide_of_fill (fillBody hs (fillSeparate hc hs.gh) vec wide false) hk (separateCoreSide vec wide))
 
 theorem fusedSafe (v : GcmImpl) (wide : Bool) {f : Fn} {k : Nat} (hs : CalleesSide k v.callees)
-    (hf : calleeSide f.code k 8=true) (sp : Sp f.code) (hk : (if wide then 2 else 1)≤k) :
+    (hf : calleeSide f.code k 8=true) (sp : Sp f.code) (fp : Fp f.code) (hk : (if wide then 2 else 1)≤k) :
     CoreSafe (body v.callees true wide true (fused f)) :=
-  rawSafe (spBody v (fusedSp sp) true wide true)
+  rawSafe (spBody v (fusedSp sp) true wide true) (fpBody v (fusedFp fp) true wide true)
     (calleeSide_of_fill (fillBody hs (fillFused hf) true wide true) hk (fusedCoreSide wide))
 
 theorem delayedSafe (v : GcmImpl) {ctr : Fn} {k : Nat} (hs : CalleesSide k v.callees)
-    (hc : calleeSide ctr.code k 8=true) (sp : Sp ctr.code) : CoreSafe (deferredBody v.callees ctr) :=
-  rawSafe (spDeferred v sp) (calleeSide_of_fill (fillDeferred hs hc) (Nat.zero_le _) delayedCoreSide)
+    (hc : calleeSide ctr.code k 8=true) (sp : Sp ctr.code) (fp : Fp ctr.code) : CoreSafe (deferredBody v.callees ctr) :=
+  rawSafe (spDeferred v sp) (fpDeferred v fp) (calleeSide_of_fill (fillDeferred hs hc) (Nat.zero_le _) delayedCoreSide)
 
 theorem selectedSp (v : GcmImpl) {ctr : Fn} (defer wide : Bool) (n : Nat) {b : Option Fn}
     (ct : Sp ctr.code) (hb : ∀ f∈b, Sp f.code) : Sp (selected defer wide n v.callees ctr b) := by
@@ -1806,9 +1887,9 @@ theorem plainProof (v : GcmVariant) (defer vec wide : Bool) {k : Nat} (backend :
       fun h o a b c => separate_bulk_ok v.ctrTo v.impl.gh h o a b c
     exact ⟨plain_ok Short.shortFacts v.impl vec wide _ bulk,plain_ct Short.shortFacts v.impl vec wide bulk
       (separate_ct v.ctrTo v.impl.gh) (separate_keeps v.ctrTo v.impl.gh),
-      separateSafe v.impl vec wide ((callees_sideTW v).mono backend) side v.ctrTo.spSafe level⟩
+      separateSafe v.impl vec wide ((callees_sideTW v).mono backend) side v.ctrTo.spSafe v.ctrTo.fp level⟩
   · exact ⟨deferred_ok v.impl v.ctrTo,deferred_ct v.impl v.ctrTo,
-      delayedSafe v.impl ((callees_sideTW v).mono backend) side v.ctrTo.spSafe⟩
+      delayedSafe v.impl ((callees_sideTW v).mono backend) side v.ctrTo.spSafe v.ctrTo.fp⟩
 
 private theorem preparedProof {np : Nat} {hn : 8≤np ∧ np≤24} (v : GcmVariant) (wide : Bool)
     (leaf : BlocksTo.SealFn (CtxMode.preparedN np hn))
@@ -1818,7 +1899,7 @@ private theorem preparedProof {np : Nat} {hn : 8≤np ∧ np≤24} (v : GcmVaria
   have bulk : BulkOk _ (Impl.AesGcm.X86_64.Contiguous.bulk (fused leaf.fn)) := fun h o a b c => fused_bulk_ok leaf h o a b c
   exact ⟨prepared_ok Short.shortFacts v.impl wide pow _ bulk,prepared_ct Short.shortFacts v.impl wide pow
     (fun _ => Short.powersP_ct) bulk (fused_ct leaf) (fused_keeps leaf),fusedSafe v.impl wide (callees_sideT v)
-    side leaf.spAll level⟩
+    side leaf.spAll leaf.fp level⟩
 
 theorem ready16Proof (v : GcmVariant) {leaf} (selected : leaf∈sealLeafR16 v) (level : 1≤v.lvT.level) :
     RecordProof CtxMode.prepared16 (body v.impl.callees true false true (fused leaf.fn)) :=
@@ -1903,6 +1984,19 @@ private theorem spMasks (v : GcmImpl) {ctr : Fn} (ct : Sp ctr.code) : Sp (core (
     VG.Impl.AesGcm.X86_64.Contiguous.maskXor,maskAuth,Code.all,aa,sep,enc,pad,lens,Bool.true_and,Bool.and_true]
   decide +kernel
 
+private theorem fpMasks (v : GcmImpl) {ctr : Fn} (ct : Fp ctr.code) : Fp (core (softwareBody v.callees ctr maskAES)) := by
+  obtain ⟨aa,_,tag⟩ := fpParts v
+  have sep := separateFp (ctr:=ctr) v ct
+  have enc : Fp maskAES.code := by unfold Fp maskAES; lit_decide
+  have gh : Fp v.callees.gh.code := v.gh.fp
+  unfold Fp at *
+  simp only [Impl.AesGcm.X86_64.oneTag,Impl.AesGcm.X86_64.tag,Code.allInstrs,Bool.and_eq_true] at tag
+  have pad := tag.2.1
+  have lens := tag.2.2.2.1
+  simp only [core,softwareBody,chooseBatch,batchMasks,batchKeys,batchText,batchAuth,gh,maskFinish,maskChoice,alignedTag,directEcbTag,VG.Impl.AesGcm.X86_64.Contiguous.oneMask,bulk,finishMasks,VG.Impl.AesGcm.X86_64.Contiguous.makeMasks,VG.Impl.AesGcm.X86_64.Contiguous.call,
+    VG.Impl.AesGcm.X86_64.Contiguous.maskXor,maskAuth,Code.allInstrs,aa,sep,enc,pad,lens,Bool.true_and,Bool.and_true]
+  decide +kernel
+
 /-- The software AES backends share one bounded counter batch for both layouts. -/
 theorem masks (v : GcmVariant) : Certificate (preparedMasks v.lvTW v.impl.callees (ctrFn v)) := by
   let ctr := ctrFn v
@@ -1912,7 +2006,7 @@ theorem masks (v : GcmVariant) : Certificate (preparedMasks v.lvTW v.impl.callee
     calleeSide_mono (Nat.zero_le _) (show 0≤8 by decide) Proof.Aes.X86_64.BlocksImpl.scalar.encSide
   have fill := masksFill (callees_sideTW v) hc enc
   have sp := spMasks (ctr:=ctr) v.impl v.ctrTo.spSafe
-  have safe := rawSafe sp (calleeSide_of_fill fill (Nat.zero_le _) masksCoreSide)
+  have safe := rawSafe sp (fpMasks (ctr:=ctr) v.impl v.ctrTo.fp) (calleeSide_of_fill fill (Nat.zero_le _) masksCoreSide)
   have p : RecordProof CtxMode.base (softwareBody v.impl.callees ctr maskAES) :=
     ⟨softwareRecord_ok v.impl v.ctrTo,softwareRecord_ct v.impl v.ctrTo,safe⟩
   have raw := plainPublic (framedVerified (P:=preparedP) p preparedLocal (fun h => ⟨h.1,trivial⟩) prepInhabited)

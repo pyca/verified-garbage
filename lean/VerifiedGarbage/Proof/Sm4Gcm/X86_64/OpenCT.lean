@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.AesGcm.X86_64.Cmp
 import VerifiedGarbage.Proof.AesGcm.X86_64.OpenCT
 import VerifiedGarbage.Proof.AesGcm.X86_64.FinTagCT
@@ -516,7 +517,7 @@ theorem oneEntry_ok {s : State} {k : Nat} (hk : 1 ≤ k) {Ctx W SP Np A D : Addr
   have hsv₁' : SavedAt s₁.mem W s := by
     intro p hp; rw [hsv₁ p hp]
     simp only [VG.Impl.AesGcm.X86_64.saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact hg₀ _ (by decide)
+    rcases hp with rfl | rfl | rfl | rfl | rfl <;> exact hg₀ _ (by decide)
   have w₁ := in_off C.perm.w (show 232 + 8 ≤ 2560 by decide) (by decide)
   have w₂ := in_off C.perm.w (show 184 + 8 ≤ 2560 by decide) (by decide)
   have w₃ := in_off C.perm.w (show 200 + 8 ≤ 2560 by decide) (by decide)
@@ -1127,7 +1128,7 @@ theorem WP.reassoc_seal {a b c d e : Prog isa} {s : State} {Q : State → Prop}
 
 /-- `vg_sm4_gcm_seal`. -/
 theorem seal_wp (v : GcmImpl) {s : State} (hp : Proof.Sm4Gcm.sealX86_64.pre s) :
-    WP isa («seal» v.callees) s fun s' => gprPreserved s s' ∧ Proof.Sm4Gcm.sealX86_64.post s s' := by
+    WP isa («seal» v.callees) s fun s' => gprPreservedButFp s s' ∧ Proof.Sm4Gcm.sealX86_64.post s s' := by
   obtain ⟨C, hTw, d_td, d_tw, r_t, -⟩ := OneCtx.ofSeal hp
   have hW' : s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 24) 64 = stackArg s 2 := rfl
   have hT' : s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 16) 64 = stackArg s 1 := rfl
@@ -1997,7 +1998,7 @@ theorem openOk_ok (v : GcmImpl) {s s₂ : State}
 
 /-- `vg_sm4_gcm_open`. -/
 theorem open_wp (v : GcmImpl) {s : State} (hp : Proof.Sm4Gcm.openX86_64.pre s) :
-    WP isa («open» v.callees) s fun s' => gprPreserved s s' ∧ Proof.Sm4Gcm.openX86_64.post s s' := by
+    WP isa («open» v.callees) s fun s' => gprPreservedButFp s s' ∧ Proof.Sm4Gcm.openX86_64.post s s' := by
   obtain ⟨C, hTr, d_td, d_tw, t_t⟩ := OneCtx.ofOpen hp
   have hW' : s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 32) 64 = stackArg s 3 := rfl
   have hTa : s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 16) 64 = stackArg s 1 := rfl

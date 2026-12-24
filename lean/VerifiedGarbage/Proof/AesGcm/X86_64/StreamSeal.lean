@@ -255,6 +255,13 @@ theorem streamEncryptTo_mx : (streamEncryptTo (v.withBlk B) T.fn).allInstrs (fun
     Bool.and_true]
   decide +kernel
 
+theorem streamEncryptTo_fp : (streamEncryptTo (v.withBlk B) T.fn).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  have e := T.fp
+  have d := B.decFp
+  simp only [e, d, ↓reduceIte, Bool.false_eq_true, init, streamInit, streamAad, streamEncrypt, streamEncryptTo, streamBlocksTo, streamDecrypt, streamFinish, streamVerify, «seal», «open», openBody, ghash1, absorbHead, absorbWhole, absorbTail, absorb, absorbPad, padTail, flush, lens, cryptHead, cryptWhole, cryptTail, cryptTailG, crypt, cryptAl, tag, j0hash, j0, firstFlush, streamText, streamTextP, streamLoad, streamSmall, streamHead, headPart, partWith, streamNext, streamBlocks, streamBlocksP, blocksCall, finTag, oneAad, oneTag, oneCrypt, oneCryptG, oneCryptBlk, Code.allInstrs, GcmImpl.withBlk, GcmImpl.callees, v.ctr.fp, v.key.fp, v.gh.fp, Bool.true_and,
+    Bool.and_true]
+  decide +kernel
+
 theorem streamEncryptTo_spSafe : (streamEncryptTo (v.withBlk B) T.fn).all (fun i => !X86_64.isa.writesSp i) = true := by
   have e := T.spAll
   have d := B.decSp
@@ -275,7 +282,7 @@ theorem streamEncryptTo_correct (s : State) (hs : (Proof.AesGcm.streamEncryptX86
     ∃ t s', Exec isa (streamEncryptTo (v.withBlk B) T.fn) s t s' ∧ abiPreserved s s' ∧
       Proof.AesGcm.streamEncryptX86_64.post s s' := by
   obtain ⟨t, s', he, hg, hp⟩ := streamEncryptMP_wp v B (fun L => sealCall_callOk L T) hs
-  exact ⟨t, s', he, abiPreserved_of_exec (streamEncryptTo_mx v B T) he hg, hp⟩
+  exact ⟨t, s', he, abiPreserved_of_exec_fp (streamEncryptTo_mx v B T) (Code.all_of_allInstrs (streamEncryptTo_fp v B T)) he hg, hp⟩
 
 /-- `streamEncryptTo` in constant time, as `streamEncrypt`. -/
 theorem streamEncryptTo_ct :

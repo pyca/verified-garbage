@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.Call
 public import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.Post
 public import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.Semantics
@@ -54,7 +55,7 @@ theorem BodyDone.tagAt {M : CtxMode} {s t : State} (h : Layout M s) (f : BodyDon
 
 theorem return_wp {M : CtxMode} {s t : State} (h : Layout M s) (f : BodyDone M s t) :
     WP isa (.block (tagOut (at_ .rsp 40) ++ restore)) t fun u =>
-      gprPreserved s u ∧ Proof.AesGcm.sealGatherPostG s u := by
+      gprPreservedButFp s u ∧ Proof.AesGcm.sealGatherPostG s u := by
   have ⟨_, addr, canRead⟩ := f.tagAt h
   obtain ⟨u, run, tag, fr, regs, rd, wr⟩ := tagOut_ok f.env.r15 addr canRead f.env.perm.w
     (by rw [f.wr, h.wr]; exact covers_of_mem (r := tgR s) (by simp))
@@ -582,12 +583,13 @@ theorem work_verified {p : Prog isa} {M : CtxMode} {words : Nat} {P : Condition}
     (body : ∀ {s}, Layout M s → WP isa p s (BodyDone M s))
     (timing : ∀ {s t}, Layout M s → Layout M t → Pub s t →
       RelCT isa (fun a b => a = s ∧ b = t) p (fun _ _ => True))
-    (mx : (Finished p).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (mx : (Finished p).allInstrs (fun i => !loadsMxcsr i) = true)
+    (fp : (Finished p).allInstrs (fun i => !Taint.clobbers i .rbp) = true) :
     Verified X86_64.target (Finished p) (workContract words P) := by
   refine ⟨fun s hs => ?_, fun s t _ _ _ _ hs ht pub e f => ?_, sat⟩
   · have h := layouts s hs
     obtain ⟨tr, z, run, regs, post⟩ := WP.seq (WP.mono (body h) fun _ done => return_wp h done)
-    exact ⟨tr, z, run, abiPreserved_of_exec mx run regs, post_of_work post⟩
+    exact ⟨tr, z, run, abiPreserved_of_exec_fp mx (Code.all_of_allInstrs fp) run regs, post_of_work post⟩
   · have h := layouts s hs
     have k := layouts t ht
     have pb := Pub.of (pub_of_work pub)
@@ -608,6 +610,7 @@ structure CoreSafe (p : Prog isa) : Prop where
   sp : (Finished p).all (fun i => !isa.writesSp i) = true
   depth : (Finished p).x86_64Depth ≤ 56
   mx : (Finished p).allInstrs (fun i => !loadsMxcsr i) = true
+  fp : (Finished p).allInstrs (fun i => !Taint.clobbers i .rbp) = true
 
 theorem plain_framed {p : Prog isa} (body : Functional CtxMode.base p) (ct : Timing CtxMode.base p)
     (guard : CoreSafe p) : Verified X86_64.target (Impl.AesGcm.X86_64.DirectGather.framed p)
@@ -618,7 +621,7 @@ theorem plain_framed {p : Prog isa} (body : Functional CtxMode.base p) (ct : Tim
       (Proof.AesGcm.sealGatherPostOut_local _) vs m a b r hl hb) _ (by decide) (by decide) (by decide)
     guard.sp guard.depth (Proof.AesGcm.sealGatherPre_local _) (Proof.AesGcm.sealGatherPost_local _)
     (frameSat_of_le (sig := Spec.Gcm.sealGatherSig) (by decide) (by decide) (by decide) gatherFrameSat_pre)
-  apply work_verified (words := 32) (P := plainCondition) _ plain_work_sat body ct guard.mx
+  apply work_verified (words := 32) (P := plainCondition) _ plain_work_sat body ct guard.mx guard.fp
   intro s h
   apply layout_of_work (words := 32) (nwords := rfl) _ h
   intro v
@@ -635,7 +638,7 @@ theorem ready_framed {t : Nat} (ht : t ≤ 48) {p : Prog isa}
     _ (by decide) (by decide) (by decide) guard.sp guard.depth (Proof.AesGcm.Flag.sealGatherFlaggedPre_local _ _)
     (Proof.AesGcm.Flag.sealGatherFlaggedPost_local _)
     (frameSat_of_le (sig := Spec.Gcm.sealGatherPreparedSig) (by decide) (by decide) (by decide) (gatherFrameSatFlagged_pre ht))
-  apply work_verified (words := 129) (P := readyCondition t) _ (ready_work_sat ht) body ct guard.mx
+  apply work_verified (words := 129) (P := readyCondition t) _ (ready_work_sat ht) body ct guard.mx guard.fp
   intro s h
   exact layout_of_work rfl (fun v => ⟨v.1, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2.1, v.2.2.2.2.2.1⟩) h
 

@@ -82,6 +82,8 @@ structure GhashImpl where
   features : List String
   /-- Its contract without a scratch buffer, if it never touches one. -/
   free : Option (GhashFree fn.code) := none
+  /-- It never writes `rbp`. -/
+  fp : fn.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true := by lit_decide
 
 /-- What an implementation of `vg_aes_expand_key_scratch` that never touches
 its scratch buffer gives: the contract of `vg_aes_expand_key`, which has none
@@ -110,6 +112,8 @@ structure KeyImpl where
   that level (`X86_64.Scrub.calleeSide`), evaluated here, once. -/
   side : X86_64.Scrub.calleeSide fn.code level.level 0 = true := by lit_decide
   features : List String
+  /-- It never writes `rbp`. -/
+  fp : fn.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true := by lit_decide
 
 theorem nosp_of {c : Prog isa} (h : ((instrs c).all fun i => !Taint.clobbers i .rsp) = true) : NoSp c :=
   fun i hi => by simpa using List.all_eq_true.mp h i hi
@@ -783,6 +787,8 @@ structure Piece (code : Prog isa) (aligned : Bool := false) (full : Bool := fals
   ct : ∃ hc, ((taint.check (Taint.ofRegs [.r11, .rdi, .rsi, .rdx, .rcx, .r8, .r9, .rsp])
     (Blocks.stitchPart code aligned full) hc).map fun τ' => (RegSet.ofList [Reg.rsp]).subset τ'.regs &&
       (!false || τ'.flags)) = some true
+  /-- It never writes `rbp`. -/
+  fp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
 
 /-- Loops that interleave counter mode and GHASH on groups of 16 blocks, for
 `vg_aes_gcm_encrypt_blocks` and `_decrypt_blocks` (`Gcm.X86_64.Stitch.SPre`).

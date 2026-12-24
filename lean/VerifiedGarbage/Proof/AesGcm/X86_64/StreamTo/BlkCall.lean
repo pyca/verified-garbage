@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Framework.X86_64.Frame
 import VerifiedGarbage.Proof.Framework.X86_64.CallSp
 import VerifiedGarbage.Proof.AesGcm.X86_64.Env
@@ -61,6 +62,7 @@ structure BlkToFn (M : CtxMode) where
   sp : SpSafe fn.code
   xd : fn.code.x86_64Depth ≤ 24
   mx : fn.code.allInstrs (fun i => !loadsMxcsr i) = true
+  fp : fn.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
   spAll : fn.code.all (fun i => !X86_64.isa.writesSp i) = true
 
 end VG.Proof.AesGcm.X86_64.StreamTo

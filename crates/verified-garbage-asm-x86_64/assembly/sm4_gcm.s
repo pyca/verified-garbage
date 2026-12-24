@@ -10,7 +10,6 @@ vg_sm4_gcm_init:
 	mov rdx, rsp
 	add rdx, 8
 	mov QWORD PTR [rdx+128], rbx
-	mov QWORD PTR [rdx+136], rbp
 	mov QWORD PTR [rdx+144], r12
 	mov QWORD PTR [rdx+152], r13
 	mov QWORD PTR [rdx+160], r14
@@ -31,7 +30,6 @@ vg_sm4_gcm_init:
 	mov ecx, 1
 	call {vg_sm4_ctr32}
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -109,7 +107,6 @@ vg_sm4_gcm_seal_vpclmul:
 	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+24]
 	mov QWORD PTR [rax+128], rbx
-	mov QWORD PTR [rax+136], rbp
 	mov QWORD PTR [rax+144], r12
 	mov QWORD PTR [rax+152], r13
 	mov QWORD PTR [rax+160], r14
@@ -403,7 +400,6 @@ vg_sm4_gcm_seal_vpclmul:
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rdx
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -484,7 +480,6 @@ vg_sm4_gcm_open_vpclmul:
 	mov QWORD PTR [rsp+32], rax
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rax+128], rbx
-	mov QWORD PTR [rax+136], rbp
 	mov QWORD PTR [rax+144], r12
 	mov QWORD PTR [rax+152], r13
 	mov QWORD PTR [rax+160], r14
@@ -852,7 +847,6 @@ vg_sm4_gcm_open_vpclmul:
 	xor eax, eax
 24:
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -927,7 +921,6 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+128], rbx
-	mov QWORD PTR [rax+136], rbp
 	mov QWORD PTR [rax+144], r12
 	mov QWORD PTR [rax+152], r13
 	mov QWORD PTR [rax+160], r14
@@ -1134,7 +1127,6 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 213:
 20:
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -1193,7 +1185,6 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+128], rbx
-	mov QWORD PTR [rax+136], rbp
 	mov QWORD PTR [rax+144], r12
 	mov QWORD PTR [rax+152], r13
 	mov QWORD PTR [rax+160], r14
@@ -1400,7 +1391,6 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 215:
 20:
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -1457,7 +1447,6 @@ vg_sm4_gcm_stream_finish_vpclmul:
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
-	mov QWORD PTR [r9+136], rbp
 	mov QWORD PTR [r9+144], r12
 	mov QWORD PTR [r9+152], r13
 	mov QWORD PTR [r9+160], r14
@@ -1545,7 +1534,6 @@ vg_sm4_gcm_stream_finish_vpclmul:
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rdx
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -1603,7 +1591,6 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+128], rbx
-	mov QWORD PTR [rax+136], rbp
 	mov QWORD PTR [rax+144], r12
 	mov QWORD PTR [rax+152], r13
 	mov QWORD PTR [rax+160], r14
@@ -1759,7 +1746,6 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	xor eax, eax
 24:
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -1822,7 +1808,6 @@ vg_sm4_gcm_seal_pclmul:
 	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+24]
 	mov QWORD PTR [rax+128], rbx
-	mov QWORD PTR [rax+136], rbp
 	mov QWORD PTR [rax+144], r12
 	mov QWORD PTR [rax+152], r13
 	mov QWORD PTR [rax+160], r14
@@ -2116,7 +2101,6 @@ vg_sm4_gcm_seal_pclmul:
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rdx
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -2194,7 +2178,6 @@ vg_sm4_gcm_open_pclmul:
 	mov QWORD PTR [rsp+32], rax
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rax+128], rbx
-	mov QWORD PTR [rax+136], rbp
 	mov QWORD PTR [rax+144], r12
 	mov QWORD PTR [rax+152], r13
 	mov QWORD PTR [rax+160], r14
@@ -2562,7 +2545,6 @@ vg_sm4_gcm_open_pclmul:
 	xor eax, eax
 24:
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -2634,7 +2616,6 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+128], rbx
-	mov QWORD PTR [rax+136], rbp
 	mov QWORD PTR [rax+144], r12
 	mov QWORD PTR [rax+152], r13
 	mov QWORD PTR [rax+160], r14
@@ -2841,7 +2822,6 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 213:
 20:
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -2901,7 +2881,6 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+128], rbx
-	mov QWORD PTR [rax+136], rbp
 	mov QWORD PTR [rax+144], r12
 	mov QWORD PTR [rax+152], r13
 	mov QWORD PTR [rax+160], r14
@@ -3108,7 +3087,6 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 215:
 20:
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -3166,7 +3144,6 @@ vg_sm4_gcm_stream_finish_pclmul:
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
-	mov QWORD PTR [r9+136], rbp
 	mov QWORD PTR [r9+144], r12
 	mov QWORD PTR [r9+152], r13
 	mov QWORD PTR [r9+160], r14
@@ -3254,7 +3231,6 @@ vg_sm4_gcm_stream_finish_pclmul:
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rdx
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -3313,7 +3289,6 @@ vg_sm4_gcm_stream_verify_pclmul:
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+128], rbx
-	mov QWORD PTR [rax+136], rbp
 	mov QWORD PTR [rax+144], r12
 	mov QWORD PTR [rax+152], r13
 	mov QWORD PTR [rax+160], r14
@@ -3469,7 +3444,6 @@ vg_sm4_gcm_stream_verify_pclmul:
 	xor eax, eax
 24:
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -3533,7 +3507,6 @@ vg_sm4_gcm_seal:
 	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+24]
 	mov QWORD PTR [rax+128], rbx
-	mov QWORD PTR [rax+136], rbp
 	mov QWORD PTR [rax+144], r12
 	mov QWORD PTR [rax+152], r13
 	mov QWORD PTR [rax+160], r14
@@ -3827,7 +3800,6 @@ vg_sm4_gcm_seal:
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rdx
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -3905,7 +3877,6 @@ vg_sm4_gcm_open:
 	mov QWORD PTR [rsp+32], rax
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rax+128], rbx
-	mov QWORD PTR [rax+136], rbp
 	mov QWORD PTR [rax+144], r12
 	mov QWORD PTR [rax+152], r13
 	mov QWORD PTR [rax+160], r14
@@ -4273,7 +4244,6 @@ vg_sm4_gcm_open:
 	xor eax, eax
 24:
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -4345,7 +4315,6 @@ vg_sm4_gcm_stream_encrypt:
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+128], rbx
-	mov QWORD PTR [rax+136], rbp
 	mov QWORD PTR [rax+144], r12
 	mov QWORD PTR [rax+152], r13
 	mov QWORD PTR [rax+160], r14
@@ -4552,7 +4521,6 @@ vg_sm4_gcm_stream_encrypt:
 213:
 20:
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -4612,7 +4580,6 @@ vg_sm4_gcm_stream_decrypt:
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+128], rbx
-	mov QWORD PTR [rax+136], rbp
 	mov QWORD PTR [rax+144], r12
 	mov QWORD PTR [rax+152], r13
 	mov QWORD PTR [rax+160], r14
@@ -4819,7 +4786,6 @@ vg_sm4_gcm_stream_decrypt:
 215:
 20:
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -4877,7 +4843,6 @@ vg_sm4_gcm_stream_finish:
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
-	mov QWORD PTR [r9+136], rbp
 	mov QWORD PTR [r9+144], r12
 	mov QWORD PTR [r9+152], r13
 	mov QWORD PTR [r9+160], r14
@@ -4965,7 +4930,6 @@ vg_sm4_gcm_stream_finish:
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rdx
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
@@ -5024,7 +4988,6 @@ vg_sm4_gcm_stream_verify:
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+128], rbx
-	mov QWORD PTR [rax+136], rbp
 	mov QWORD PTR [rax+144], r12
 	mov QWORD PTR [rax+152], r13
 	mov QWORD PTR [rax+160], r14
@@ -5180,7 +5143,6 @@ vg_sm4_gcm_stream_verify:
 	xor eax, eax
 24:
 	mov rbx, QWORD PTR [r15+128]
-	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]

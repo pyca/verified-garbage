@@ -135,7 +135,7 @@ def scrO : Nat := 512
 def bScrO : Nat := 448
 
 def saved : List (Reg × Nat) :=
-  [(.rbx, 128), (.rbp, 136), (.r12, 144), (.r13, 152), (.r14, 160), (.r15, 168)]
+  [(.rbx, 128), (.r12, 144), (.r13, 152), (.r14, 160), (.r15, 168)]
 
 /-- Saves our caller's registers at `b + 128`. -/
 def save (b : Reg) : List Instr := saved.map fun (r, d) => .store (at_ b d) r

@@ -40,6 +40,8 @@ structure PieceTo (code : Prog isa) (aligned : Bool := false) (full : Bool := fa
   ct : ∃ hc, ((taint.check (Taint.ofRegs [.r10, .r11, .rdi, .rsi, .rdx, .rcx, .r8, .r9, .rsp])
     (BlocksTo.stitchPart code aligned full minimum) hc).map fun τ' => (RegSet.ofList [Reg.rsp]).subset τ'.regs &&
       (!false || τ'.flags)) = some true
+  /-- It never writes `rbp`. -/
+  fp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
 
 open Gcm.X86_64.Stitch (CtxMode StitchToOkM) in
 /-- Out-of-place interleaved loops for a key context of kind `M`, with their

@@ -59,24 +59,24 @@ def stitch : Proof.AesGcm.X86_64.StitchPart := by
     name := .vaesAvx512
     suffix := "_avx512"
     features := ["avx512f", "avx512bw"]
-    encP := ((⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.StitchZ.enc))
-    decP := ((⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.StitchZ.dec))
+    encP := ((⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩, ?_⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.StitchZ.enc))
+    decP := ((⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩, ?_⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.StitchZ.dec))
     pieceP := (some
-      ⟨(⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.StitchZP.enc),
-       (⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.StitchZP.dec)⟩)
+      ⟨(⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩, ?_⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.StitchZP.enc),
+       (⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩, ?_⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.StitchZP.dec)⟩)
     pieceR := (some
-      ⟨(⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.StitchZH.encR true true),
-       (⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.StitchZH.decR true true)⟩)
+      ⟨(⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩, ?_⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.StitchZH.encR true true),
+       (⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩, ?_⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.StitchZH.decR true true)⟩)
     toPart := some
       { name := .vaesAvx512
         piece := (⟨?_, ?_, ?_, ?_, ?_,
-          ⟨?_, ?_⟩⟩)
+          ⟨?_, ?_⟩, ?_⟩)
         pieceP := (some ⟨⟨?_, ?_, ?_, ?_, ?_,
-          ⟨?_, ?_⟩⟩⟩)
+          ⟨?_, ?_⟩, ?_⟩⟩)
         pieceR := (some ⟨⟨?_, ?_, ?_, ?_, ?_,
-          ⟨?_, ?_⟩⟩⟩)
+          ⟨?_, ?_⟩, ?_⟩⟩)
         pieceToDecR := (some ⟨⟨?_, ?_, ?_, ?_, ?_,
-          ⟨?_, ?_⟩⟩⟩) } }
+          ⟨?_, ?_⟩, ?_⟩⟩) } }
   taint_decide_all
 
 def variant : Proof.AesGcm.X86_64.GcmVariant := ⟨.vaes, .aesni, .vpclmul, some stitch⟩

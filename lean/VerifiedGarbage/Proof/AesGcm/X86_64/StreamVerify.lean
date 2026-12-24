@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Ghash1
 public import VerifiedGarbage.Proof.AesGcm.X86_64.StreamFinish
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.AesGcm.X86_64.Absorb
 import VerifiedGarbage.Proof.AesGcm.X86_64.FinTag
 import VerifiedGarbage.Proof.AesGcm.X86_64.Cmp
@@ -235,6 +236,11 @@ theorem ver_lay {N : Nat} {s : State} (hp : Proof.AesGcm.verifyPre N s) (hN : 27
   have := in_off pa (d := 8) (n := 8) (by decide) (by decide)
   rwa [add_ofNat_assoc] at this
 
+theorem streamVerify_fp (v : GcmImpl) : noFp (streamVerify v.callees) = true := by
+  refine Code.all_of_allInstrs ?_
+  simp only [init, streamInit, streamAad, streamEncrypt, streamDecrypt, streamFinish, streamVerify, «seal», «open», openBody, ghash1, absorbHead, absorbWhole, absorbTail, absorb, absorbPad, padTail, flush, lens, cryptHead, cryptWhole, cryptTail, cryptTailG, crypt, cryptAl, tag, j0hash, j0, firstFlush, streamText, streamTextP, streamLoad, streamSmall, streamHead, headPart, partWith, streamNext, streamBlocks, streamBlocksP, blocksCall, finTag, oneAad, oneBlocks, oneTag, oneCrypt, oneCryptG, oneCryptBlk, oneUndo, ↓reduceIte, Bool.false_eq_true, Code.allInstrs, GcmImpl.callees, v.ctr.fp, v.key.fp, v.gh.fp, Bool.true_and, Bool.and_true]
+  decide
+
 /-- One run of `vg_aes_gcm_stream_verify`, for the input `x` GHASH has. -/
 theorem streamVerify_run (v : GcmImpl) {N gs : Nat} [G : GhFits v N gs] (TC : TagCall v N) (hN : 272 ≤ N) (hN' : N < 2 ^ 64) {s : State}
     (hp : (Proof.AesGcm.streamVerifyX86_64 N).pre s) {x : List Byte}
@@ -245,6 +251,7 @@ theorem streamVerify_run (v : GcmImpl) {N gs : Nat} [G : GhFits v N gs] (TC : Ta
         let t := (stackArg s 0).toNat
         if Spec.Gcm.tagLenOk t ∧ T.take t = bytesAt s.mem (s.gpr .r9) t then s'.gpr .rax = 1
         else s'.gpr .rax = 0) := by
+  refine WP.gprPreserved_fp (streamVerify_fp v) ?_
   obtain ⟨L, hperm, ha, hta, dA, hTr, dTW, r_s, r_w, d_sw, hR⟩ := ver_lay hp hN hN'
   have hW : s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 16) 64 = stackArg s 1 := rfl
   generalize hCtx : s.gpr .rdi = Ctx at *

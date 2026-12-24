@@ -222,6 +222,10 @@ variable {any : Bool}
 theorem fastCond_mx (any : Bool) :
     (Impl.AesGcm.X86_64.Fast.cond any : Prog isa).allInstrs (fun i => !loadsMxcsr i) = true := by
   cases any <;> decide +kernel
+theorem fastCond_fp (any : Bool) :
+    (Impl.AesGcm.X86_64.Fast.cond any : Prog isa).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  cases any <;> decide +kernel
+
 theorem fastCond_spSafe (any : Bool) :
     (Impl.AesGcm.X86_64.Fast.cond any : Prog isa).all (fun i => !X86_64.isa.writesSp i) = true := by
   cases any <;> decide +kernel
@@ -229,6 +233,9 @@ theorem fastCond_xdepth (any : Bool) : (Impl.AesGcm.X86_64.Fast.cond any : Prog 
   cases any <;> decide +kernel
 theorem fastAad_mx : (Impl.AesGcm.X86_64.Fast.aad : Prog isa).allInstrs (fun i => !loadsMxcsr i) = true := by
   decide +kernel
+theorem fastAad_fp : (Impl.AesGcm.X86_64.Fast.aad : Prog isa).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  decide +kernel
+
 theorem fastAad_spSafe : (Impl.AesGcm.X86_64.Fast.aad : Prog isa).all (fun i => !X86_64.isa.writesSp i) = true := by
   decide +kernel
 theorem fastAad_xdepth : (Impl.AesGcm.X86_64.Fast.aad : Prog isa).x86_64Depth = 0 := by decide +kernel

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenSplit.Prefix
 import VerifiedGarbage.Proof.AesGcm.X86_64.CTBase
 import VerifiedGarbage.Proof.AesGcm.X86_64.Cmp
@@ -148,6 +149,7 @@ structure SealFn (M : CtxMode) where
   depth : fn.code.depth = 1
   xd : fn.code.x86_64Depth ≤ 8
   mx : fn.code.allInstrs (fun i => !loadsMxcsr i) = true
+  fp : fn.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
   spAll : fn.code.all (fun i => !isa.writesSp i) = true
 
 /-- A constant-time certificate for the fused portion of a two-pointer seal. -/
@@ -164,11 +166,11 @@ def SealFn.ofFull {M : CtxMode} {piece : Prog isa} (name : String)
   have nc : v.callee.code.allInstrs (fun i => !Taint.clobbers i .rsp) = true := by
     rw [Code.allInstrs_eq, List.all_eq_true]; intro i hi; simp [v.nosp i hi]
   refine ⟨⟨name,code⟩, fun _ h => BlocksToDec.sealPrepared_wp h cut ok g v, BlocksToDec.sealPrepared_ct cut ct.checked g v,
-    nosp_of_all ?_, ?_, ?_, ?_, ?_⟩
+    nosp_of_all ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals
     simp only [code, Impl.AesGcm.X86_64.BlocksToDec.sealPrepared, Impl.AesGcm.X86_64.BlocksToDec.encryptShort,
       Code.allInstrs, Code.all, Code.depth, Code.x86_64Depth, v.depth, g.depth, pc.depth, pc.nosp, nc,
-      gh_nosp_all g, v.spSafe, g.spSafe, pc.spSafe, v.mxcsr, g.mxcsr, pc.mxcsr, v.noStack, g.noStack, pc.xdepth]
+      gh_nosp_all g, v.spSafe, g.spSafe, pc.spSafe, v.mxcsr, g.mxcsr, pc.mxcsr, v.fp, g.fp, pc.fp, v.noStack, g.noStack, pc.xdepth]
     rcases cut with (rfl | rfl) | rfl <;> decide +kernel
 
 end VG.Proof.AesGcm.X86_64.BlocksTo

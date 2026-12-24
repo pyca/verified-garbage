@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Split.PrefixOk
 public import VerifiedGarbage.Impl.AesGcm.X86_64.OpenSplit
 import VerifiedGarbage.Proof.Framework.Omega
@@ -1560,6 +1561,7 @@ structure BlkToDecFn (M : CtxMode) where
   sp : SpSafe fn.code
   xd : fn.code.x86_64Depth ≤ 24
   mx : fn.code.allInstrs (fun i => !loadsMxcsr i) = true
+  fp : fn.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
   spAll : fn.code.all (fun i => !X86_64.isa.writesSp i) = true
 
 section
@@ -1569,6 +1571,12 @@ theorem headFrom_mx : (BlocksTo.head (st.map (·.dec)) aligned false).allInstrs 
   rcases st with _ | ⟨dec, ok, P⟩
   · rfl
   · simp only [Option.map, BlocksTo.head, BlocksTo.stitchPart, Code.allInstrs, P.mxcsr]
+    cases aligned <;> rfl
+
+theorem headFrom_fp : (BlocksTo.head (st.map (·.dec)) aligned false).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  rcases st with _ | ⟨dec, ok, P⟩
+  · rfl
+  · simp only [Option.map, BlocksTo.head, BlocksTo.stitchPart, Code.allInstrs, P.fp]
     cases aligned <;> rfl
 
 theorem headFrom_spSafe : (BlocksTo.head (st.map (·.dec)) aligned false).all (fun i => !X86_64.isa.writesSp i) = true := by
@@ -1586,6 +1594,12 @@ theorem headFrom_xdepth : (BlocksTo.head (st.map (·.dec)) aligned false).x86_64
 theorem decryptTo_mx : (BlocksToDec.decrypt B.dec (st.map (·.dec)) aligned).allInstrs (fun i => !loadsMxcsr i) = true := by
   have e := B.decMx
   simp only [BlocksToDec.decrypt, BlocksTo.encrypt, BlocksTo.tail, BlocksTo.copyBlocks, Code.allInstrs, headFrom_mx st, e,
+    Bool.true_and, Bool.and_true]
+  decide +kernel
+
+theorem decryptTo_fp : (BlocksToDec.decrypt B.dec (st.map (·.dec)) aligned).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  have e := B.decFp
+  simp only [BlocksToDec.decrypt, BlocksTo.encrypt, BlocksTo.tail, BlocksTo.copyBlocks, Code.allInstrs, headFrom_fp st, e,
     Bool.true_and, Bool.and_true]
   decide +kernel
 
@@ -1621,6 +1635,7 @@ def BlkToDecFn.ofBlocks {M : CtxMode} (n : String) (B : BlkFn M) {aligned : Bool
   sp := SpSafe.of_all (decryptTo_spSafe st B)
   xd := decryptTo_xdepth st B
   mx := decryptTo_mx st B
+  fp := decryptTo_fp st B
   spAll := decryptTo_spSafe st B
 
 section
@@ -1630,6 +1645,13 @@ theorem decryptToTo_mx :
     (BlocksToDec.decryptTo g.fn ⟨v.callee.name, v.callee.code⟩).allInstrs (fun i => !loadsMxcsr i) = true := by
   have e₁ := g.mxcsr
   have e₂ := v.mxcsr
+  simp only [BlocksToDec.decryptTo, BlocksToDec.tailTo, Code.allInstrs, e₁, e₂, Bool.true_and, Bool.and_true]
+  decide +kernel
+
+theorem decryptToTo_fp :
+    (BlocksToDec.decryptTo g.fn ⟨v.callee.name, v.callee.code⟩).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  have e₁ := g.fp
+  have e₂ := v.fp
   simp only [BlocksToDec.decryptTo, BlocksToDec.tailTo, Code.allInstrs, e₁, e₂, Bool.true_and, Bool.and_true]
   decide +kernel
 
@@ -1661,6 +1683,7 @@ def BlkToDecFn.ofTo {M : CtxMode} (n : String) (g : GhashImpl) (v : Proof.Aes.X8
   sp := SpSafe.of_all (decryptToTo_spSafe g v)
   xd := decryptToTo_xdepth g v
   mx := decryptToTo_mx g v
+  fp := decryptToTo_fp g v
   spAll := decryptToTo_spSafe g v
 
 end VG.Proof.AesGcm.X86_64

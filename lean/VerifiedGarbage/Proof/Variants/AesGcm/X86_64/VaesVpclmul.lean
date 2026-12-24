@@ -61,19 +61,19 @@ def stitch : Proof.AesGcm.X86_64.StitchPart := by
     name := .vaes
     suffix := ""
     features := []
-    encP := ((⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.Stitch.enc))
-    decP := ((⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.Stitch.dec))
+    encP := ((⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩, ?_⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.Stitch.enc))
+    decP := ((⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩, ?_⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.Stitch.dec))
     pieceR := (some
-      ⟨(⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.StitchR.encR true true),
-       (⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.StitchR.decR true true)⟩)
+      ⟨(⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩, ?_⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.StitchR.encR true true),
+       (⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩, ?_⟩ : Proof.AesGcm.X86_64.Piece Impl.Gcm.X86_64.StitchR.decR true true)⟩)
     toPart := some
       { name := .vaes
         piece := (⟨?_, ?_, ?_, ?_, ?_,
-          ⟨?_, ?_⟩⟩)
+          ⟨?_, ?_⟩, ?_⟩)
         pieceR := (some ⟨⟨?_, ?_, ?_, ?_, ?_,
-          ⟨?_, ?_⟩⟩⟩)
+          ⟨?_, ?_⟩, ?_⟩⟩)
         pieceToDecR := (some ⟨⟨?_, ?_, ?_, ?_, ?_,
-          ⟨?_, ?_⟩⟩⟩) } }
+          ⟨?_, ?_⟩, ?_⟩⟩) } }
   taint_decide_all
 
 def variant : Proof.AesGcm.X86_64.GcmVariant := ⟨.vaes, .aesni, .vpclmul, some stitch⟩

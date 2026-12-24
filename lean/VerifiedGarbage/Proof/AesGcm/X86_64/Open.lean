@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Seal
 import VerifiedGarbage.Proof.AesGcm.X86_64.Cmp
@@ -991,7 +992,7 @@ theorem openSkel_ok {w : Nat} {entry : List Instr} {mid : Prog isa} {s : State}
       WP isa mid s₂ fun s₅ => Env Ctx (W + BitVec.ofNat 64 16) W SP s₅ ∧ SavedAt s₅.mem W s ∧
         s₅.mem.readW SP 64 = s.mem.readW SP 64 ∧ Res s₅) :
     WP isa (.seq (.block entry) (.seq tagLenOk (.seq (.ite .e (.block [.alu32 .xor .rax (.reg .rax)]) mid) (.block restore)))) s
-      fun s' => gprPreserved s s' ∧ Res s' := by
+      fun s' => gprPreservedButFp s s' ∧ Res s' := by
   have L := C.lay
   refine WP.seq (WP.mono hentry fun s₁ ⟨E₁, hbx₁, hE₁⟩ => ?_)
   refine WP.seq (WP.mono (tagLenOk_ok s₁ hbx₁ ht) fun s₂ ⟨hz₂, k₂⟩ => ?_)
@@ -1039,7 +1040,7 @@ theorem openM_of {M : Gcm.X86_64.Stitch.CtxMode} {mid : Prog isa} {s : State}
       WP isa mid s₂ (OpenOkPost s Ctx W SP Np A D T nl al n t)) :
     WP isa (.seq (.block (oneEntry 40 ++ ([.mov .r8 (.mem (at_ .rsp 32)), .store (at_ .r15 tlO) .r8] : List Instr)))
       (.seq tagLenOk (.seq (.ite .e (.block [.alu32 .xor .rax (.reg .rax)]) mid) (.block restore)))) s
-      fun s' => gprPreserved s s' ∧ Proof.AesGcm.openX86_64.post s s' := by
+      fun s' => gprPreservedButFp s s' ∧ Proof.AesGcm.openX86_64.post s s' := by
   obtain X := CtxExt.ofOpen hp.1 hp.2
   obtain ⟨C, hTr, d_td, d_tw, t_t⟩ := OneCtx.ofOpen hp.1 M.ge
   have hW' : s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 40) 64 = stackArg s 4 := rfl
@@ -1089,13 +1090,13 @@ theorem openM_of {M : Gcm.X86_64.Stitch.CtxMode} {mid : Prog isa} {s : State}
 /-- `vg_aes_gcm_open`, for a key context of kind `M`. -/
 theorem openM_wp (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) {s : State}
     (hp : (Proof.AesGcm.openX86_64M M).pre s) :
-    WP isa («open» (v.withBlk B)) s fun s' => gprPreserved s s' ∧ Proof.AesGcm.openX86_64.post s s' :=
+    WP isa («open» (v.withBlk B)) s fun s' => gprPreservedButFp s s' ∧ Proof.AesGcm.openX86_64.post s s' :=
   openM_of hp fun C X E hNp hnl hal _ hTa hTar hTr oT oA htl hok =>
     openOk_ok v B C X E hNp hnl hal hTa hTar hTr oT oA htl hok
 
 /-- `vg_aes_gcm_open`. -/
 theorem open_wp (v : GcmImpl) {s : State} (hp : Proof.AesGcm.openX86_64.pre s) :
-    WP isa («open» v.callees) s fun s' => gprPreserved s s' ∧ Proof.AesGcm.openX86_64.post s s' :=
+    WP isa («open» v.callees) s fun s' => gprPreservedButFp s s' ∧ Proof.AesGcm.openX86_64.post s s' :=
   openM_wp v v.blkB ⟨hp, trivial⟩
 
 end VG.Proof.AesGcm.X86_64
