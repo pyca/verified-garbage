@@ -179,17 +179,25 @@ def keptK (ins : List Nat) (o : OutV) : Bool :=
   (List.range ins.length).any fun v => ins.getD v 0 == o.b &&
     (List.range 4).all fun k => o.ls.getD k [] == [⟨v, k, 1, false⟩]
 
+/-- The outputs a linear block computes, in order: outputs into registers that are inputs last, so that they can go
+there straight. -/
+def genTodo (ins : List Nat) (outs : List OutV) : List OutV :=
+  let todo0 := outs.filter fun o => !keptK ins o
+  let regOut (o : OutV) : Bool := o.b < 32 && ins.contains o.b
+  todo0.filter (fun o => !regOut o) ++ todo0.filter regOut
+
+/-- Its two masks of several lanes. -/
+def genM6 (ins : List Nat) (outs : List OutV) : Nat := (multiMasks (genTodo ins outs)).getD 0 16
+def genM7 (ins : List Nat) (outs : List OutV) : Nat := (multiMasks (genTodo ins outs)).getD 1 16
+
+/-- Its work, after the masks are set. -/
+def genBody (ins : List Nat) (outs : List OutV) : List Instr :=
+  peep ((List.range 8).flatMap (limbK .rdi ins (genTodo ins outs) (genM6 ins outs) (genM7 ins outs)))
+
 /-- The code of a linear block, as `Lanes.genLin`'s (`mb` unused). -/
 def genLinK (_mb : Nat) (ins : List Nat) (outs : List OutV) : List Instr :=
-  let todo0 := outs.filter fun o => !keptK ins o
-  -- outputs into registers that are inputs last, so that they can go there straight
-  let regOut (o : OutV) : Bool := o.b < 32 && ins.contains o.b
-  let todo := todo0.filter (fun o => !regOut o) ++ todo0.filter regOut
-  let mm := multiMasks todo
-  let m6 := mm.getD 0 16
-  let m7 := mm.getD 1 16
-  (if m6 < 16 then setK .k6 m6 else []) ++ (if m7 < 16 then setK .k7 m7 else []) ++
-    peep ((List.range 8).flatMap (limbK .rdi ins todo m6 m7))
+  (if genM6 ins outs < 16 then setK .k6 (genM6 ins outs) else []) ++
+    (if genM7 ins outs < 16 then setK .k7 (genM7 ins outs) else []) ++ genBody ins outs
 
 /-! ## Prototype: a block as a loop over the limbs, with the products' operands and result in slots -/
 

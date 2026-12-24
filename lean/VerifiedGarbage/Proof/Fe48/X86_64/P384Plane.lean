@@ -2,6 +2,9 @@ module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384N
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+public import VerifiedGarbage.Proof.Fe48.X86_64.FldLGen
+import VerifiedGarbage.Proof.Framework.KernelRfl
+import all Init.Data.Nat.Bitwise.Basic
 import VerifiedGarbage.Proof.Fe48.X86_64.LinLoop
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
 import VerifiedGarbage.Proof.X25519.X86_64.Iter
@@ -34,6 +37,8 @@ theorem parP_sub : SubZ parP.zs zN := by decide
 
 theorem prodsP : ProdsS parP Spec.P384.p 8 8 U 7 14 0 zN sqrNI mulNI := prodsC parP_sub
 
+theorem parL_P : ParL parP := ⟨by decide +kernel, rfl, fun _ _ => rfl⟩
+
 /-- The bias in all four lanes of its slot. -/
 def bK : List EntS := (List.range 4).map fun k => ⟨pB, k, 8, -7⟩
 
@@ -44,9 +49,12 @@ def ptK : List EntS := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 0⟩, ⟨0, 2, 1, 0⟩, �
 def out1 : List Out := [⟨0, 0, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩, ⟨5, 1, false⟩]⟩, ⟨0, 2, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨0, 3, [⟨2, 1, false⟩, ⟨7, 1, false⟩]⟩, ⟨8, 0, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨8, 1, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨8, 2, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨8, 3, [⟨2, 1, false⟩, ⟨7, 1, false⟩]⟩, ⟨60, 0, [⟨0, 1, false⟩]⟩, ⟨60, 1, [⟨1, 1, false⟩]⟩, ⟨60, 2, [⟨2, 1, false⟩]⟩, ⟨60, 3, [⟨3, 1, false⟩]⟩, ⟨52, 0, [⟨4, 1, false⟩]⟩, ⟨52, 1, [⟨5, 1, false⟩]⟩, ⟨52, 2, [⟨6, 1, false⟩]⟩, ⟨52, 3, [⟨7, 1, false⟩]⟩]
 def out2 : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨5, 1, false⟩]⟩, ⟨0, 2, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨10, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩, ⟨8, 0, [⟨1, 1, false⟩]⟩, ⟨8, 1, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨9, 1, false⟩]⟩, ⟨8, 2, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨10, 1, false⟩]⟩, ⟨8, 3, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨11, 1, false⟩]⟩, ⟨52, 0, [⟨8, 1, false⟩]⟩, ⟨52, 1, [⟨9, 1, false⟩]⟩, ⟨52, 2, [⟨10, 1, false⟩]⟩, ⟨52, 3, [⟨11, 1, false⟩]⟩]
 
-def dblB : List Blk := [.lin out1 (lin1 pS pB), .mul, .lin out2 (lin2 pS pB), .mul]
+def dblL : List BlkL :=
+  [.lin out1 5 16 ((List.range 8).flatMap (lin1Limb pS pB)), .prod false 0 0 0, .lin out2 16 16 (lin2 pS pB), .prod false 0 0 0]
 
-theorem dbl_run : RunS parP 8 8 7 14 0 16 zN ptK dblB ptK := by decide +kernel
+theorem dbl_run : RunL parP 8 7 14 0 16 zN ptK dblL ptK := by decide +kernel
+
+theorem dblCode_eq : dblP.inlineAll = seqCL sqrNI mulNI dblL := by kernel_rfl
 
 /-- A point in the slope plane: `(s, η, t, H)`. -/
 structure PS (m : Nat) where
@@ -72,11 +80,11 @@ def psV {m : Nat} [NeZero m] (S : PS m) (i : Nat) : Fin m :=
   | _ => 0
 
 /-- A doubling's values. -/
-theorem dblX {m : Nat} [NeZero m] (S : PS m) : ∀ i < 8, seqX (psV S) dblB i = psV S.dbl i := by
+theorem dblX {m : Nat} [NeZero m] (S : PS m) : ∀ i < 8, seqX (psV S) (dblL.map BlkL.blk) i = psV S.dbl i := by
   intro i hi
   obtain ⟨s, eta, t, H⟩ := S
   rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals simp only [dblB, seqX, Blk.val, outX, out1, out2,
+  all_goals simp only [dblL, List.map_cons, List.map_nil, BlkL.blk, seqX, Blk.val, outX, out1, out2,
       evF, ml4, List.getD_cons_zero, List.getD_cons_succ, psV, PS.dbl, Bool.cond_true, Bool.cond_false, Nat.reduceLT, ite_true, ite_false,
       Nat.reduceSub, Nat.reduceAdd, fin1, Fin.zero_add, Fin.one_mul]
   all_goals grind -lia
@@ -97,11 +105,11 @@ def eo3 : List Out := [⟨0, 0, [⟨5, 1, false⟩]⟩, ⟨0, 1, [⟨0, 1, false
 
 def eo4 : List Out := [⟨0, 0, [⟨1, 1, false⟩]⟩, ⟨0, 1, [⟨5, 2, false⟩]⟩, ⟨0, 2, [⟨0, 2, false⟩, ⟨6, 1, true⟩, ⟨9, 1, false⟩]⟩, ⟨0, 3, [⟨0, 2, false⟩, ⟨6, 1, true⟩, ⟨10, 1, false⟩]⟩, ⟨8, 0, [⟨4, 1, false⟩]⟩, ⟨8, 1, [⟨0, 2, false⟩, ⟨6, 1, true⟩, ⟨8, 1, false⟩]⟩, ⟨8, 2, [⟨0, 2, false⟩, ⟨6, 1, true⟩, ⟨9, 1, false⟩]⟩, ⟨8, 3, [⟨6, 1, false⟩]⟩, ⟨52, 0, [⟨7, 1, false⟩]⟩, ⟨52, 1, [⟨8, 1, false⟩]⟩, ⟨52, 2, [⟨9, 1, false⟩]⟩, ⟨52, 3, [⟨10, 1, false⟩]⟩]
 
-def entB : List Blk := [.lin eo0 (VG.Impl.Fe48.X86_64.Lanes.genLin mb entIn0 entOut0), .mul, .lin eo1 (VG.Impl.Fe48.X86_64.Lanes.genLin mb entIn1 entOut1), .mul,
-  .lin eo2 (VG.Impl.Fe48.X86_64.Lanes.genLin mb entIn2 entOut2), .mul, .lin eo3 (VG.Impl.Fe48.X86_64.Lanes.genLin mb entIn3 entOut3), .mul,
-  .lin eo4 (VG.Impl.Fe48.X86_64.Lanes.genLin mb entIn4 entOut4), .mul]
+def entL : List BlkL := [.gen eo0 entIn0 entOut0, .prod false 0 0 0, .gen eo1 entIn1 entOut1, .prod false 0 0 0,
+  .gen eo2 entIn2 entOut2, .prod false 0 0 0, .gen eo3 entIn3 entOut3, .prod false 0 0 0,
+  .gen eo4 entIn4 entOut4, .prod false 0 0 0]
 
-theorem ent_run : RunS parP 8 8 7 14 0 16 zN entK entB ptK := by decide +kernel
+theorem ent_run : RunL parP 8 7 14 0 16 zN entK entL ptK := by decide +kernel
 
 /-- The entry's values: crypto-notes' tangent coordinates, with `H = N q² = 2 m N - N²`. -/
 def entPS {m : Nat} [NeZero m] (x y : Fin m) : PS m :=
@@ -121,16 +129,16 @@ def entV {m : Nat} [NeZero m] (X Y Ri : Fin m) (i : Nat) : Fin m :=
   | 3 => 1
   | _ => 0
 
-theorem entX {m : Nat} [NeZero m] (X Y Ri : Fin m) : ∀ i < 8, seqX (entV X Y Ri) entB i = psV (entPS (X * Ri) (Y * Ri)) i := by
+theorem entX {m : Nat} [NeZero m] (X Y Ri : Fin m) : ∀ i < 8, seqX (entV X Y Ri) (entL.map BlkL.blk) i = psV (entPS (X * Ri) (Y * Ri)) i := by
   intro i hi
   rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals simp only [entB, seqX, Blk.val, outX, eo0, eo1, eo2, eo3, eo4,
+  all_goals simp only [entL, List.map_cons, List.map_nil, BlkL.blk, BlkL.gen, seqX, Blk.val, outX, eo0, eo1, eo2, eo3, eo4,
       evF, ml4, List.getD_cons_zero, List.getD_cons_succ, psV, entPS, entV, Bool.cond_true, Bool.cond_false, Nat.reduceLT, ite_true, ite_false,
       Nat.reduceSub, Nat.reduceAdd, fin1, Fin.zero_add, Fin.one_mul]
   all_goals grind -lia
 
 /-- The entry's code is the blocks'. -/
-theorem entCode_eq : entCode.inlineAll = seqC sqrNI mulNI entB := rfl
+theorem entCode_eq : entCode.inlineAll = seqCL sqrNI mulNI entL := by kernel_rfl
 
 /-! ## The loop of doublings -/
 
@@ -148,9 +156,11 @@ theorem parQ_sub : SubZ parQ.zs zN := by decide
 
 theorem prodsQ : ProdsS parQ Spec.P384.p 8 8 U 7 14 0 zN sqrNI mulNI := prodsC parQ_sub
 
+theorem parL_Q : ParL parQ := ⟨by decide +kernel, rfl, fun _ _ => rfl⟩
+
 theorem ctxP_of {s : State} (hc : Ctx parQ s) : Ctx parP s := Ctx.zs (P := parQ) (zs := zP) (by decide) (by decide) hc
 
-theorem vsQ_of {s₀ s : State} (h : Vs parP s₀ s) : Vs parQ s₀ s := Vs.mono (P := parQ) (zs := zP) (by decide) h
+theorem vsQ_of {s₀ s : State} (h : VsL parP s₀ s) : VsL parQ s₀ s := VsL.mono (P := parQ) (zs := zP) (by decide) h
 
 /-- Elements, in states with the same vectors, memory and `rdi`. -/
 theorem holdsS_vk {m n U : Nat} [NeZero m] {s t : State} (hv : ∀ r k, (envOf t).v r k = (envOf s).v r k) (hm : t.mem = s.mem)
@@ -164,9 +174,9 @@ theorem holdsS_vk {m n U : Nat} [NeZero m] {s t : State} (hv : ∀ r k, (envOf t
   exact ⟨fun j hj => by rw [e]; exact h'.bd j hj, by simp only [e]; exact h'.val⟩
 
 /-- Elements in slots apart from the doubling's stores. -/
-theorem keepS {m : Nat} [NeZero m] {s₀ s : State} (v : Vs parP s₀ s) {Sv : List EntS} (hS : ∀ a ∈ Sv, Slot 0 8 zP a.ent)
-    {sv : Nat → Fin m} (h : HoldsS U 0 8 s₀ Sv sv) : HoldsS U 0 8 s Sv sv := fun i hi =>
-  HdS.keep (P := parC) (zs := zP) v (hS _ (by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]; exact List.getElem_mem hi)) (h i hi)
+theorem keepS {m : Nat} [NeZero m] {s₀ s : State} (v : VsL parP s₀ s) {Sv : List EntS} (hS : ∀ a ∈ Sv, Slot 0 8 zP a.ent)
+    {sv : Nat → Fin m} (h : HoldsS U 0 8 s₀ Sv sv) : HoldsS U 0 8 s Sv sv :=
+  HoldsS.keepL (P := parC) (zs := zP) v hS h
 
 /-- Scalar code that keeps all but `rbx` keeps the context. -/
 theorem ctx_keeps {s t : State} (hc : Ctx parQ s) (k : Keeps [.rbx] s t) : Ctx parQ t :=
@@ -178,30 +188,34 @@ def PS.dbls {m : Nat} [NeZero m] (S : PS m) : Nat → PS m
   | k + 1 => (S.dbls k).dbl
 
 /-- One doubling. -/
-theorem dbl_ok {S : PS Spec.P384.p} {s₀ : State} (hc : Ctx parP s₀) (hH : HoldsS U 0 8 s₀ ptK (psV S)) :
-    WP isa dblP.inlineAll s₀ fun s => Vs parP s₀ s ∧ Ctx parP s ∧ HoldsS U 0 8 s ptK (psV S.dbl) :=
-  run_okS prodsP (by decide) (by decide) dbl_run hc hH fun i hi => dblX S i hi
+theorem dbl_ok {S : PS Spec.P384.p} {s₀ : State} (hc : Ctx parP s₀) (hk : KOk kFix s₀) (hH : HoldsS U 0 8 s₀ ptK (psV S)) :
+    WP isa dblP.inlineAll s₀ fun s => VsL parP s₀ s ∧ Ctx parP s ∧ KOk kFix s ∧ HoldsS U 0 8 s ptK (psV S.dbl) := by
+  rw [dblCode_eq]
+  exact run_okL parL_P (by decide) (by decide) prodsP dbl_run hc hk hH fun i hi => dblX S i hi
 
 /-- One doubling, keeping other elements in slots. -/
 theorem dbl_okF {S : PS Spec.P384.p} {s₀ : State} {Sv : List EntS} (hS : ∀ a ∈ Sv, Slot 0 8 zP a.ent) {sv : Nat → Fin Spec.P384.p}
-    (hc : Ctx parQ s₀) (hH : HoldsS U 0 8 s₀ ptK (psV S)) (hV : HoldsS U 0 8 s₀ Sv sv) :
-    WP isa dblP.inlineAll s₀ fun s => Vs parQ s₀ s ∧ Ctx parQ s ∧ HoldsS U 0 8 s ptK (psV S.dbl) ∧ HoldsS U 0 8 s Sv sv :=
-  WP.mono (dbl_ok (ctxP_of hc) hH) fun _ ⟨v, _, H⟩ => ⟨vsQ_of v, hc.vs prodsQ.cst (vsQ_of v), H, keepS v hS hV⟩
+    (hc : Ctx parQ s₀) (hk : KOk kFix s₀) (hH : HoldsS U 0 8 s₀ ptK (psV S)) (hV : HoldsS U 0 8 s₀ Sv sv) :
+    WP isa dblP.inlineAll s₀ fun s => VsL parQ s₀ s ∧ Ctx parQ s ∧ KOk kFix s ∧ HoldsS U 0 8 s ptK (psV S.dbl) ∧
+      HoldsS U 0 8 s Sv sv :=
+  WP.mono (dbl_ok (ctxP_of hc) hk hH) fun _ ⟨v, _, k, H⟩ => ⟨vsQ_of v, Ctx.vsL parL_Q hc (vsQ_of v), k, H, keepS v hS hV⟩
 
 /-- What the loop keeps: the context, the memory outside `zQ`, and every general register but `rbx`. -/
 structure LoopK (s₀ s : State) : Prop where
   ctx : Ctx parQ s
+  kk : KOk kFix s
   mem : Unch (s₀.gpr .rdi) zQ s₀.mem s.mem
-  gpr : ∀ r, r ≠ .rbx → s.gpr r = s₀.gpr r
+  gpr : ∀ r, scr r = false → r ≠ .rbx → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
-theorem LoopK.of_vs {s₀ s : State} (hc : Ctx parQ s) (v : Vs parQ s₀ s) : LoopK s₀ s :=
-  ⟨hc, v.mem, fun r _ => by rw [v.gpr], v.rd, v.wr⟩
+theorem LoopK.of_vs {s₀ s : State} (hc : Ctx parQ s) (hk : KOk kFix s) (v : VsL parQ s₀ s) : LoopK s₀ s :=
+  ⟨hc, hk, v.mem, fun r h _ => v.gpr r h, v.rd, v.wr⟩
 
 theorem LoopK.trans {s₀ s₁ s₂ : State} (h : LoopK s₀ s₁) (h' : LoopK s₁ s₂) : LoopK s₀ s₂ := by
-  have hd : s₁.gpr .rdi = s₀.gpr .rdi := h.gpr _ (by decide)
-  refine ⟨h'.ctx, fun x hx => ?_, fun r hr => by rw [h'.gpr r hr, h.gpr r hr], by rw [h'.rd, h.rd], by rw [h'.wr, h.wr]⟩
+  have hd : s₁.gpr .rdi = s₀.gpr .rdi := h.gpr _ rfl (by decide)
+  refine ⟨h'.ctx, h'.kk, fun x hx => ?_, fun r hs hr => by rw [h'.gpr r hs hr, h.gpr r hs hr], by rw [h'.rd, h.rd],
+    by rw [h'.wr, h.wr]⟩
   rw [h'.mem x (by rw [hd]; exact hx), h.mem x hx]
 
 /-- The count of the loop. -/
@@ -218,24 +232,25 @@ theorem decTest_ok (s : State) {j : Nat} (hj : 1 ≤ j) (hj' : j < 2 ^ 32) (hb :
 
 /-- `n` doublings, keeping other elements in slots. -/
 theorem dblLoop_ok {n : Nat} (hn : 1 ≤ n) (hn' : n < 2 ^ 31) {S : PS Spec.P384.p} {s₀ : State} {Sv : List EntS}
-    (hS : ∀ a ∈ Sv, Slot 0 8 zP a.ent) {sv : Nat → Fin Spec.P384.p} (hc : Ctx parQ s₀)
+    (hS : ∀ a ∈ Sv, Slot 0 8 zP a.ent) {sv : Nat → Fin Spec.P384.p} (hc : Ctx parQ s₀) (hk : KOk kFix s₀)
     (hH : HoldsS U 0 8 s₀ ptK (psV S)) (hV : HoldsS U 0 8 s₀ Sv sv) :
     WP isa (dblLoop n).inlineAll s₀ fun s => LoopK s₀ s ∧ HoldsS U 0 8 s ptK (psV (S.dbls n)) ∧ HoldsS U 0 8 s Sv sv := by
   show WP isa (.seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 n))])
     (.loop (.seq dblP.inlineAll (.block [.alu .sub .rbx (.imm 1), .alu .test .rbx (.reg .rbx)])) .ne)) s₀ _
-  refine WP.seq (WP.mono (vk rfl (movRbx_ok s₀ _)) fun s₁ ⟨⟨hb₁, k₁⟩, v₁⟩ => ?_)
+  refine WP.seq (WP.mono (WP.kregAlu rfl (vk rfl (movRbx_ok s₀ _))) fun s₁ ⟨⟨⟨hb₁, k₁⟩, v₁⟩, kr₁⟩ => ?_)
   let Inv (j : Nat) (s : State) : Prop :=
     LoopK s₀ s ∧ HoldsS U 0 8 s ptK (psV (S.dbls (n - j))) ∧ HoldsS U 0 8 s Sv sv ∧ s.gpr .rbx = BitVec.ofNat 64 j
   refine countLoop_ok (Inv := Inv) (fun j s hj hjn ⟨L, H, V, hb⟩ => ?_) (fun s ⟨L, H, V, _⟩ => ⟨L, H, V⟩) hn ?_
-  · refine WP.seq (WP.mono (dbl_okF hS L.ctx H V) fun s' ⟨v', c', H', V'⟩ => ?_)
-    have hb' : s'.gpr .rbx = BitVec.ofNat 64 j := by rw [v'.gpr]; exact hb
-    have hk : ∀ {t : State}, Keeps [.rbx] s' t → LoopK s' t := fun k =>
-      ⟨ctx_keeps c' k, fun x _ => by rw [k.2.1], fun r hr => k.1 r (by simpa using hr), k.2.2.1, k.2.2.2⟩
-    refine WP.mono (decTest_ok s' hj (by omega) hb') fun t ⟨⟨hbt, hz, k⟩, vt⟩ =>
-      ⟨⟨L.trans ((LoopK.of_vs c' v').trans (hk k)), ?_, holdsS_vk vt k.2.1 (k.1 _ (by decide)) V', hbt⟩, hz⟩
+  · refine WP.seq (WP.mono (dbl_okF hS L.ctx L.kk H V) fun s' ⟨v', c', k', H', V'⟩ => ?_)
+    have hb' : s'.gpr .rbx = BitVec.ofNat 64 j := by rw [v'.gpr _ rfl]; exact hb
+    have hk : ∀ {t : State}, Keeps [.rbx] s' t → t.kreg = s'.kreg → LoopK s' t := fun k kr =>
+      ⟨ctx_keeps c' k, KOk.kreg k' kr, fun x _ => by rw [k.2.1], fun r _ hr => k.1 r (by simpa using hr), k.2.2.1, k.2.2.2⟩
+    refine WP.mono (WP.kregAlu rfl (decTest_ok s' hj (by omega) hb')) fun t ⟨⟨⟨hbt, hz, k⟩, vt⟩, kr⟩ =>
+      ⟨⟨L.trans ((LoopK.of_vs c' k' v').trans (hk k kr)), ?_, holdsS_vk vt k.2.1 (k.1 _ (by decide)) V', hbt⟩, hz⟩
     rw [show n - (j - 1) = (n - j) + 1 by omega]
     exact holdsS_vk vt k.2.1 (k.1 _ (by decide)) H'
-  · refine ⟨⟨ctx_keeps hc k₁, fun x _ => by rw [k₁.2.1], fun r hr => k₁.1 r (by simpa using hr), k₁.2.2.1, k₁.2.2.2⟩, ?_,
+  · refine ⟨⟨ctx_keeps hc k₁, KOk.kreg hk kr₁, fun x _ => by rw [k₁.2.1], fun r _ hr => k₁.1 r (by simpa using hr), k₁.2.2.1,
+      k₁.2.2.2⟩, ?_,
       holdsS_vk v₁ k₁.2.1 (k₁.1 _ (by decide)) hV, ?_⟩
     · rw [Nat.sub_self]; exact holdsS_vk v₁ k₁.2.1 (k₁.1 _ (by decide)) hH
     · rw [hb₁]
@@ -267,12 +282,13 @@ theorem outX_idOuts {m : Nat} [NeZero m] (x : Nat → Fin m) (K : List EntS) (nw
       ← List.getD_eq_getElem?_getD]
 
 /-- A block that keeps its elements `K` and adds `Kn`. -/
-theorem keepApp_ok {K Kn : List EntS} {nw : List Out} {code : List Instr}
-    (r : RunS parQ 8 8 7 14 0 16 zN K [.lin (idOuts K ++ nw) code] (K ++ Kn)) {s₀ : State} (hc : Ctx parQ s₀)
-    {x y : Nat → Fin Spec.P384.p} (hH : HoldsS U 0 8 s₀ K x) (hy : ∀ i < Kn.length, outX x nw i = y i) :
-    WP isa (.block code) s₀ fun s => Vs parQ s₀ s ∧ Ctx parQ s ∧ HoldsS U 0 8 s K x ∧ HoldsS U 0 8 s Kn y := by
-  refine WP.mono (run_okS prodsQ (by decide) (by decide) r hc hH (y := fun i => if i < K.length then x i else y (i - K.length))
-    fun i hi => ?_) fun s ⟨v, c, H⟩ => ⟨v, c, ?_⟩
+theorem keepApp_ok {K Kn : List EntS} {nw : List Out} {m6 m7 : Nat} {code : List Instr}
+    (r : RunL parQ 8 7 14 0 16 zN K [.lin (idOuts K ++ nw) m6 m7 code] (K ++ Kn)) {s₀ : State} (hc : Ctx parQ s₀)
+    (hk : KOk kFix s₀) {x y : Nat → Fin Spec.P384.p} (hH : HoldsS U 0 8 s₀ K x) (hy : ∀ i < Kn.length, outX x nw i = y i) :
+    WP isa (.block (kpre m6 m7 ++ code)) s₀ fun s => VsL parQ s₀ s ∧ Ctx parQ s ∧ KOk kFix s ∧ HoldsS U 0 8 s K x ∧
+      HoldsS U 0 8 s Kn y := by
+  refine WP.mono (run_okL parL_Q (by decide) (by decide) prodsQ r hc hk hH
+    (y := fun i => if i < K.length then x i else y (i - K.length)) fun i hi => ?_) fun s ⟨v, c, k, H⟩ => ⟨v, c, k, ?_⟩
   · show outX x (idOuts K ++ nw) i = _
     rw [outX_idOuts]
     by_cases h : i < K.length
@@ -304,18 +320,20 @@ theorem outX_eO {m : Nat} [NeZero m] (S : PS m) (v : Nat → Fin m) (j : Nat) :
   grind
 
 /-- Part `j`'s blocks, from the elements `pre` kept before it. -/
-def blkA (j : Nat) (pre : List EntS) : Blk := .lin (idOuts (ptK ++ pre) ++ aO (pA j)) (saveSt (pA j))
-def blkE (j : Nat) (pre : List EntS) : Blk := .lin (idOuts (ptK ++ (pre ++ stK (pA j))) ++ [eO j]) (saveE j)
-def blkQ (j : Nat) (pre : List EntS) : Blk := .lin (idOuts (ptK ++ (pre ++ stK (pA j) ++ [eK j])) ++ aO (pQ j)) (saveSt (pQ j))
+def blkA (j : Nat) (pre : List EntS) : BlkL := .gen (idOuts (ptK ++ pre) ++ aO (pA j)) [0] [⟨pA j, idLanes 0⟩]
+def blkE (j : Nat) (pre : List EntS) : BlkL :=
+  .gen (idOuts (ptK ++ (pre ++ stK (pA j))) ++ [eO j]) (if j = 0 then [0, pB] else [0, pB, pE]) [⟨pE, eLanes j⟩]
+def blkQ (j : Nat) (pre : List EntS) : BlkL :=
+  .gen (idOuts (ptK ++ (pre ++ stK (pA j) ++ [eK j])) ++ aO (pQ j)) [0] [⟨pQ j, idLanes 0⟩]
 
 /-- What part `j` stores. -/
 def svK (j : Nat) : List EntS := stK (pA j) ++ [eK j] ++ stK (pQ j)
 
 /-- The checks of part `j`'s blocks. -/
 structure PartOk (j : Nat) (pre : List EntS) : Prop where
-  a : RunS parQ 8 8 7 14 0 16 zN (ptK ++ pre) [blkA j pre] (ptK ++ (pre ++ stK (pA j)))
-  e : RunS parQ 8 8 7 14 0 16 zN (ptK ++ (pre ++ stK (pA j))) [blkE j pre] (ptK ++ (pre ++ stK (pA j) ++ [eK j]))
-  q : RunS parQ 8 8 7 14 0 16 zN (ptK ++ (pre ++ stK (pA j) ++ [eK j])) [blkQ j pre]
+  a : RunL parQ 8 7 14 0 16 zN (ptK ++ pre) [blkA j pre] (ptK ++ (pre ++ stK (pA j)))
+  e : RunL parQ 8 7 14 0 16 zN (ptK ++ (pre ++ stK (pA j))) [blkE j pre] (ptK ++ (pre ++ stK (pA j) ++ [eK j]))
+  q : RunL parQ 8 7 14 0 16 zN (ptK ++ (pre ++ stK (pA j) ++ [eK j])) [blkQ j pre]
     (ptK ++ (pre ++ stK (pA j) ++ [eK j] ++ stK (pQ j)))
   slot : ∀ a ∈ pre ++ svK j, Slot 0 8 zP a.ent
 
@@ -342,38 +360,38 @@ theorem ptK_length : ptK.length = 8 := rfl
 
 /-- Part `j`: the states of `P_j`, `2 P_j` and `4 P_j`. -/
 theorem part_ok {j : Nat} {pre : List EntS} (ok : PartOk j pre) {S : PS Spec.P384.p} {pv : Nat → Fin Spec.P384.p} {s₀ : State}
-    (hc : Ctx parQ s₀) (hH : HoldsS U 0 8 s₀ ptK (psV S)) (hP : HoldsS U 0 8 s₀ pre pv) :
-    WP isa (part j).inlineAll s₀ fun s => Vs parQ s₀ s ∧ Ctx parQ s ∧ HoldsS U 0 8 s ptK (psV (S.dbls 2)) ∧
+    (hc : Ctx parQ s₀) (hk : KOk kFix s₀) (hH : HoldsS U 0 8 s₀ ptK (psV S)) (hP : HoldsS U 0 8 s₀ pre pv) :
+    WP isa (part j).inlineAll s₀ fun s => VsL parQ s₀ s ∧ Ctx parQ s ∧ KOk kFix s ∧ HoldsS U 0 8 s ptK (psV (S.dbls 2)) ∧
       HoldsS U 0 8 s (pre ++ svK j) (cat pre.length pv (svV S)) := by
   have sl : ∀ {l : List EntS}, (∀ a ∈ l, a ∈ pre ++ svK j) → ∀ a ∈ l, Slot 0 8 zP a.ent := fun h a ha => ok.slot a (h a ha)
-  show WP isa (.seq (.block (saveSt (pA j))) (.seq dblP.inlineAll (.seq (.block (saveE j))
-    (.seq dblP.inlineAll (.block (saveSt (pQ j))))))) s₀ _
+  show WP isa (.seq ((blkA j pre).prog sqrNI mulNI) (.seq dblP.inlineAll (.seq ((blkE j pre).prog sqrNI mulNI)
+    (.seq dblP.inlineAll ((blkQ j pre).prog sqrNI mulNI))))) s₀ _
   -- the state of `P_j`
   have hA := holdsS_cat hH hP
   rw [ptK_length] at hA
-  refine WP.seq (WP.mono (keepApp_ok ok.a hc hA (y := psV S) fun i hi => ?_) fun s₁ ⟨v₁, c₁, H₁, A₁⟩ => ?_)
+  refine WP.seq (WP.mono (keepApp_ok ok.a hc hk hA (y := psV S) fun i hi => ?_) fun s₁ ⟨v₁, c₁, k₁, H₁, A₁⟩ => ?_)
   · rw [outX_aO _ _ i (by simpa [stK] using hi)]; simp only [cat, show i < 8 by simp [stK] at hi; omega, ↓reduceIte]
   obtain ⟨H₁, P₁⟩ := holdsS_uncat (ptK_length ▸ H₁)
   have W₁ := holdsS_cat P₁ A₁
   -- `2 P_j`
-  refine WP.seq (WP.mono (dbl_okF (sl (by intro a ha; simp only [svK, List.mem_append] at ha ⊢; rcases ha with h | h <;> simp [h])) c₁ H₁ W₁)
-    fun s₂ ⟨v₂, c₂, H₂, W₂⟩ => ?_)
+  refine WP.seq (WP.mono (dbl_okF (sl (by intro a ha; simp only [svK, List.mem_append] at ha ⊢; rcases ha with h | h <;> simp [h])) c₁ k₁ H₁ W₁)
+    fun s₂ ⟨v₂, c₂, k₂, H₂, W₂⟩ => ?_)
   have hE := holdsS_cat H₂ W₂
   rw [ptK_length] at hE
-  refine WP.seq (WP.mono (keepApp_ok ok.e c₂ hE (y := fun _ => eOf S.dbl) fun i hi => ?_) fun s₃ ⟨v₃, c₃, H₃, E₃⟩ => ?_)
+  refine WP.seq (WP.mono (keepApp_ok ok.e c₂ k₂ hE (y := fun _ => eOf S.dbl) fun i hi => ?_) fun s₃ ⟨v₃, c₃, k₃, H₃, E₃⟩ => ?_)
   · obtain rfl : i = 0 := by simpa using hi
     exact outX_eO _ _ _
   obtain ⟨H₃, P₃⟩ := holdsS_uncat (ptK_length ▸ H₃)
   have W₃ := holdsS_cat P₃ E₃
   -- `4 P_j`
-  refine WP.seq (WP.mono (dbl_okF (sl (by intro a ha; simp only [svK, List.mem_append] at ha ⊢; rcases ha with (h | h) | h <;> simp [h])) c₃ H₃ W₃)
-    fun s₄ ⟨v₄, c₄, H₄, W₄⟩ => ?_)
+  refine WP.seq (WP.mono (dbl_okF (sl (by intro a ha; simp only [svK, List.mem_append] at ha ⊢; rcases ha with (h | h) | h <;> simp [h])) c₃ k₃ H₃ W₃)
+    fun s₄ ⟨v₄, c₄, k₄, H₄, W₄⟩ => ?_)
   have hQ := holdsS_cat H₄ W₄
   rw [ptK_length] at hQ
-  refine WP.mono (keepApp_ok ok.q c₄ hQ (y := psV S.dbl.dbl) fun i hi => ?_) fun s₅ ⟨v₅, c₅, H₅, Q₅⟩ => ?_
+  refine WP.mono (keepApp_ok ok.q c₄ k₄ hQ (y := psV S.dbl.dbl) fun i hi => ?_) fun s₅ ⟨v₅, c₅, k₅, H₅, Q₅⟩ => ?_
   · rw [outX_aO _ _ i (by simpa [stK] using hi)]; simp only [cat, show i < 8 by simp [stK] at hi; omega, ↓reduceIte]
   obtain ⟨H₅, P₅⟩ := holdsS_uncat (ptK_length ▸ H₅)
-  refine ⟨v₁.trans (v₂.trans (v₃.trans (v₄.trans v₅))), c₅, H₅, ?_⟩
+  refine ⟨v₁.trans (v₂.trans (v₃.trans (v₄.trans v₅))), c₅, k₅, H₅, ?_⟩
   have W₅ := holdsS_cat P₅ Q₅
   refine (show pre ++ svK j = pre ++ stK (pA j) ++ [eK j] ++ stK (pQ j) by simp [svK]) ▸ W₅.congr fun i hi => ?_
   simp only [cat, svV, List.length_append, stK, List.length_map, List.length_range, List.length_cons, List.length_nil]
@@ -404,34 +422,36 @@ def preV {m : Nat} [NeZero m] (S : PS m) : Nat → Nat → Fin m
 theorem holdsS_nil {s : State} {x : Nat → Fin Spec.P384.p} : HoldsS U 0 8 s [] x := fun _ h => absurd h (Nat.not_lt_zero _)
 
 /-- After part `j`, and the 94 doublings to the next part's point. -/
-theorem partLoop_ok {j : Nat} (ok : PartOk j (preK j)) {S : PS Spec.P384.p} {s₀ : State} (hc : Ctx parQ s₀)
+theorem partLoop_ok {j : Nat} (ok : PartOk j (preK j)) {S : PS Spec.P384.p} {s₀ : State} (hc : Ctx parQ s₀) (hk : KOk kFix s₀)
     (hH : HoldsS U 0 8 s₀ ptK (psV (S.dbls (96 * j)))) (hP : HoldsS U 0 8 s₀ (preK j) (preV S j)) {c : Prog isa}
     {Q : State → Prop} (k : ∀ s, LoopK s₀ s → HoldsS U 0 8 s ptK (psV (S.dbls (96 * (j + 1)))) →
       HoldsS U 0 8 s (preK (j + 1)) (preV S (j + 1)) → WP isa c s Q) :
     WP isa (.seq (part j).inlineAll (.seq (dblLoop 94).inlineAll c)) s₀ Q := by
-  refine WP.seq (WP.mono (part_ok ok hc hH hP) fun s₁ ⟨v₁, c₁, H₁, P₁⟩ => ?_)
-  refine WP.seq (WP.mono (dblLoop_ok (by decide) (by decide) ok.slot c₁ H₁ P₁) fun s ⟨L, H, P⟩ => k s ((LoopK.of_vs c₁ v₁).trans L) ?_ P)
+  refine WP.seq (WP.mono (part_ok ok hc hk hH hP) fun s₁ ⟨v₁, c₁, k₁, H₁, P₁⟩ => ?_)
+  refine WP.seq (WP.mono (dblLoop_ok (by decide) (by decide) ok.slot c₁ k₁ H₁ P₁) fun s ⟨L, H, P⟩ =>
+    k s ((LoopK.of_vs c₁ k₁ v₁).trans L) ?_ P)
   rw [PS.dbls_add, PS.dbls_add, show 96 * j + 2 + 94 = 96 * (j + 1) by omega] at H
   exact H
 
 /-- The plane's phase, from `x R`, `y R`, `R⁻¹` and 1 in the slot at `pC`, and the bias: the states of `P_j` and `4 P_j`, and
 `e` of `2 P_j`, of the entry's state's `96 j`-fold doubles. -/
-theorem plane_ok {X Y Ri : Fin Spec.P384.p} {s₀ : State} (hc : Ctx parQ s₀) (hE : HoldsS U 0 8 s₀ entK (entV X Y Ri)) :
+theorem plane_ok {X Y Ri : Fin Spec.P384.p} {s₀ : State} (hc : Ctx parQ s₀) (hk : KOk kFix s₀)
+    (hE : HoldsS U 0 8 s₀ entK (entV X Y Ri)) :
     WP isa plane.inlineAll s₀ fun s => LoopK s₀ s ∧ HoldsS U 0 8 s ptK (psV ((entPS (X * Ri) (Y * Ri)).dbls 290)) ∧
       HoldsS U 0 8 s (preK 4) (preV (entPS (X * Ri) (Y * Ri)) 4) := by
   show WP isa (.seq entCode.inlineAll (.seq (part 0).inlineAll (.seq (dblLoop 94).inlineAll (.seq (part 1).inlineAll
     (.seq (dblLoop 94).inlineAll (.seq (part 2).inlineAll (.seq (dblLoop 94).inlineAll (part 3).inlineAll))))))) s₀ _
   rw [entCode_eq]
-  refine WP.seq (WP.mono (run_okS prodsP (by decide) (by decide) ent_run (ctxP_of hc) hE fun i hi => entX X Y Ri i hi)
-    fun s₁ ⟨v₁, _, H₁⟩ => ?_)
-  have c₁ : Ctx parQ s₁ := hc.vs prodsQ.cst (vsQ_of v₁)
-  have L₁ := LoopK.of_vs c₁ (vsQ_of v₁)
+  refine WP.seq (WP.mono (run_okL parL_P (by decide) (by decide) prodsP ent_run (ctxP_of hc) hk hE fun i hi => entX X Y Ri i hi)
+    fun s₁ ⟨v₁, _, k₁, H₁⟩ => ?_)
+  have c₁ : Ctx parQ s₁ := Ctx.vsL parL_Q hc (vsQ_of v₁)
+  have L₁ := LoopK.of_vs c₁ k₁ (vsQ_of v₁)
   generalize entPS (X * Ri) (Y * Ri) = S at H₁ ⊢
-  refine partLoop_ok part0_ok c₁ H₁ holdsS_nil fun s₂ L₂ H₂ P₂ => ?_
-  refine partLoop_ok part1_ok L₂.ctx H₂ P₂ fun s₃ L₃ H₃ P₃ => ?_
-  refine partLoop_ok part2_ok L₃.ctx H₃ P₃ fun s₄ L₄ H₄ P₄ => ?_
-  refine WP.mono (part_ok part3_ok L₄.ctx H₄ P₄) fun s ⟨v, c, H, P⟩ =>
-    ⟨L₁.trans (L₂.trans (L₃.trans (L₄.trans (LoopK.of_vs c v)))), ?_, P⟩
+  refine partLoop_ok part0_ok c₁ k₁ H₁ holdsS_nil fun s₂ L₂ H₂ P₂ => ?_
+  refine partLoop_ok part1_ok L₂.ctx L₂.kk H₂ P₂ fun s₃ L₃ H₃ P₃ => ?_
+  refine partLoop_ok part2_ok L₃.ctx L₃.kk H₃ P₃ fun s₄ L₄ H₄ P₄ => ?_
+  refine WP.mono (part_ok part3_ok L₄.ctx L₄.kk H₄ P₄) fun s ⟨v, c, k, H, P⟩ =>
+    ⟨L₁.trans (L₂.trans (L₃.trans (L₄.trans (LoopK.of_vs c k v)))), ?_, P⟩
   rw [PS.dbls_add] at H
   exact H
 

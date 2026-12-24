@@ -16,7 +16,7 @@ bytes, counting down in `rcx`:
 
 where the body's vector instructions address memory only through `r11`. Pass `j` does what the body does with
 every such address rebased to `rdi`, 32 `j` bytes on (`rbI`): so the loop does what the eight rebased bodies do one
-after the other (`unroll`, `loop_ok`), but for `r11`, `rcx` and the flags. A checker of straight-line blocks then
+after the other (`unroll`, `limbLoop_ok`), but for `r11`, `rcx` and the flags. A checker of straight-line blocks then
 checks the loop's work on `unroll`.
 -/
 
@@ -197,7 +197,7 @@ def LoopEnd (s t u : State) : Prop :=
     ∀ r, r ≠ .r11 → r ≠ .rcx → g r = s.gpr r
 
 /-- The loop does what its eight passes written out do, but for `r11`, `rcx` and the flags. -/
-theorem loop_ok {body : List Instr} (hs : body.all (safeI .r11) = true) {s : State} (h11 : s.gpr .r11 = s.gpr .rdi)
+theorem limbLoop_ok {body : List Instr} (hs : body.all (safeI .r11) = true) {s : State} (h11 : s.gpr .r11 = s.gpr .rdi)
     (hcx : s.gpr .rcx = BitVec.ofNat 64 8) {Q : State → Prop} (hU : WP isa (.block (unroll body)) s Q) :
     WP isa (limbLoop body) s fun u => ∃ t, Q t ∧ LoopEnd s t u := by
   let Inv (m : Nat) (u : State) : Prop := ∃ j, m = 8 - j ∧ j < 8 ∧ ∃ t g c z sg o, u = Sc t g c z sg o ∧ t.gpr = s.gpr ∧

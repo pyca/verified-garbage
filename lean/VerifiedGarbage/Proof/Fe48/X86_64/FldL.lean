@@ -324,7 +324,7 @@ theorem stR_safe : LanesK.stR.all (safeI .rdx) = true := by decide
 
 theorem setWidth_eight : (8 : BitVec 32).setWidth 64 = BitVec.ofNat 64 8 := by decide
 
-theorem ea_at (s : State) (d : Nat) : s.ea (at_ .rdi d) = s.gpr .rdi + BitVec.ofInt 64 (d : Int) := rfl
+theorem ea_atL (s : State) (d : Nat) : s.ea (at_ .rdi d) = s.gpr .rdi + BitVec.ofInt 64 (d : Int) := rfl
 
 theorem leaL_ok : ∀ (l : List (Reg × Nat)), (l.map Prod.fst).Nodup → (∀ p ∈ l, p.1 ≠ .rdi) → ∀ (s : State),
     WP isa (.block (leaL l)) s fun u => Lt s u ∧ u.kreg = s.kreg ∧ (∀ r, (∀ p ∈ l, p.1 ≠ r) → u.gpr r = s.gpr r) ∧
@@ -342,7 +342,7 @@ theorem leaL_ok : ∀ (l : List (Reg × Nat)), (l.map Prod.fst).Nodup → (∀ p
       simp only [State.setReg, Ne.symm (hr' (r, d) List.mem_cons_self), ↓reduceIte]
     · rcases List.mem_cons.1 hp with rfl | hq
       · rw [hg r fun q hq e => hn.1 (e ▸ List.mem_map_of_mem hq)]
-        simp only [State.setReg, ↓reduceIte, ea_at]
+        simp only [State.setReg, ↓reduceIte, ea_atL]
       · rw [hpp p hq, e1]
 
 theorem prodLeas_nodup (s : Bool) (a b o : Nat) : ((prodLeas s a b o).map Prod.fst).Nodup := by
@@ -438,7 +438,7 @@ theorem ld_ok (hX : X * U < 2 ^ 63) (hal : P.al < 32) {s : Bool} {a b : Nat} {s�
     exact WP.mono (block_rb_kp ldA_safe (h8 ha) hw) fun t ⟨hq, hp⟩ => post t hq hp
 
 /-- A product's store. -/
-theorem st_ok (hX : X * U < 2 ^ 63) (hal : P.al < 32) {o : Nat} {s₂ : State} (hc : Ctx P s₂) {K : List EntS}
+theorem stL_ok (hX : X * U < 2 ^ 63) (hal : P.al < 32) {o : Nat} {s₂ : State} (hc : Ctx P s₂) {K : List EntS}
     {x : Nat → Fin m} (hH : HoldsS U P.al n s₂ K x)
     (hk : o ≠ 0 → linChkS P n X K (stOuts (o / 32 + 32) K) (LanesK.stR.map (rbI (o : Int))) = some ())
     (hd : o ≠ 0 → s₂.gpr .rdx = s₂.gpr .rdi + BitVec.ofInt 64 (o : Int)) :
@@ -497,7 +497,7 @@ theorem prodL_ok (h : ProdsS P m n 8 U Ys Y Yl zs sq ml) {s₀ : State} (hc : Ct
   have c₂ := ct.vs hp.cst v₂
   have hd' : o ≠ 0 → t₂.gpr .rdx = t₂.gpr .rdi + BitVec.ofInt 64 (o : Int) := fun ho => by
     rw [v₂.gpr, kt.1]; exact hd ho
-  refine WP.mono (st_ok hX hal c₂ H₂ hst hd') fun t₃ ⟨v₃, _, H₃⟩ => ?_
+  refine WP.mono (stL_ok hX hal c₂ H₂ hst hd') fun t₃ ⟨v₃, _, H₃⟩ => ?_
   have V := v₁.trans (vt.trans (v₂.trans v₃)).vsL
   exact ⟨V, Ctx.vsL hp hc V, KOk.vsL hk₀ V, H₃⟩
 
@@ -531,7 +531,7 @@ theorem loopL_ok {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : L
   have hl₂ : Lt u u₂ := ⟨u₂.gpr, u.cf, u.zf, u.sf, u.of, u.kreg, by rw [← hu₂]; rfl, g .rdi (by decide) (by decide)⟩
   have h11 : u₂.gpr .r11 = u₂.gpr .rdi := by
     rw [g .rdi (by decide) (by decide), ← hu₂]
-    simp only [State.setReg32, State.setReg, show Reg.r11 ≠ Reg.rcx by decide, ↓reduceIte, ea_at, Int.natCast_zero,
+    simp only [State.setReg32, State.setReg, show Reg.r11 ≠ Reg.rcx by decide, ↓reduceIte, ea_atL, Int.natCast_zero,
       BitVec.ofInt_ofNat, BitVec.add_zero]
   have hcx : u₂.gpr .rcx = BitVec.ofNat 64 8 := by
     rw [← hu₂]; simp only [State.setReg32, State.setReg, ↓reduceIte]; exact setWidth_eight
@@ -539,7 +539,7 @@ theorem loopL_ok {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : L
     (fun _ _ _ => by rw [← hu₂]; rfl)
   have c₂ := Ctx.vsL hp hc v₂
   have hk₂ : KOk (kmL m6 m7) u₂ := by rw [← hu₂]; exact hku
-  refine WP.mono (loop_ok hs h11 hcx (lin_okSK hX hal c₂ hk₂ ((hH.lt hl).lt hl₂) hb))
+  refine WP.mono (limbLoop_ok hs h11 hcx (lin_okSK hX hal c₂ hk₂ ((hH.lt hl).lt hl₂) hb))
     fun v ⟨t, ⟨⟨_, r⟩, Ht⟩, hgt, g', c, z, sg, of, hv, g11, gcx, gr⟩ => ?_
   have vt := (r.vs c₂.small).vsL
   have hl₃ : Lt t v := ⟨g', c, z, sg, of, t.kreg, hv, (gr .rdi (by decide) (by decide)).trans (congrFun hgt .rdi).symm⟩
