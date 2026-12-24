@@ -137,51 +137,78 @@ def RowTaint (P : KemLay) (i : Nat) : Prop :=
   ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x1, .x25, .x26, .x27])
     (.seq (.block (ptrTo .x0 .x27 (TP P) ++ ptrTo .x1 .x1 (384 * P.k + 384 * i))) (.call "vg_mlkem_encode12" Impl.MlKem.AArch64.VecCodec.encode12.code)) h).isSome = true
 
-/-- Both runs after `n` entries, `r` rows and `h` blocks, with the same symbols. -/
-def KR (P : KemLay) (σ τ : State) (n r h : Nat) (s u : State) : Prop :=
-  IL P σ n r h s ∧ IL P τ n r h u ∧ s.syms "VG_MLKEM_REJ_SHUFFLE" = u.syms "VG_MLKEM_REJ_SHUFFLE" ∧
+/-- Both runs, from `σ` and from `τ`, keep `I`, with the same symbols. -/
+def Both (σ τ : State) (I : State → State → Prop) (s u : State) : Prop :=
+  I σ s ∧ I τ u ∧ s.syms "VG_MLKEM_REJ_SHUFFLE" = u.syms "VG_MLKEM_REJ_SHUFFLE" ∧
     ∀ name ∈ restSymbols, s.syms name = u.syms name
 
-theorem KR.syms {σ τ s u t v : State} {n r h n' r' h' : Nat} (H : KR P σ τ n r h s u)
+theorem Both.syms {σ τ s u t v : State} {I J : State → State → Prop} (H : Both σ τ I s u)
     {tr ur : List Leak} {c : Prog isa} (et : Exec isa c s tr t) (eu : Exec isa c u ur v)
-    (ht : IL P σ n' r' h' t) (hv : IL P τ n' r' h' v) : KR P σ τ n' r' h' t v :=
+    (ht : J σ t) (hv : J τ v) : Both σ τ J t v :=
   ⟨ht, hv, by rw [Exec.syms et, Exec.syms eu]; exact H.2.2.1,
     fun name hn => by rw [Exec.syms et, Exec.syms eu]; exact H.2.2.2 name hn⟩
 
-/-- **A row of `t̂`** leaks only the pointers. -/
-theorem row_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.Room P) (sm : SameK P σ τ)
-    {n r h : Nat} (hrk : r < P.k) (hn : P.k * (r + 1) ≤ n) (hrow : RowTaint P r) :
-    RelCT isa (KR P σ τ n r h) (Kem16.kgRow P r) (KR P σ τ n (r + 1) h) := by
-  intro s u tr ur t v H et eu
-  have ks := H.1.b.kb
-  have ku := H.2.1.b.kb
-  have post := H.syms et eu (Paired.exec_post (row_step hp hr hrk hn H.1) et)
-    (Paired.exec_post (row_step hq hr hrk hn H.2.1) eu)
+/-- Both runs with `c` polynomials of the error, `n` entries and `r` rows. -/
+abbrev KC (P : KemLay) (σ τ : State) (L : Prop) (c n r : Nat) : State → State → Prop :=
+  Both σ τ fun s₀ => IC P s₀ L c n r
+
+/-- Both runs after `n` entries, `r` rows and `h` blocks. -/
+abbrev KRL (P : KemLay) (σ τ : State) (L : Prop) (n r h : Nat) : State → State → Prop :=
+  Both σ τ fun s₀ => ILG P s₀ L n r h
+
+/-- `KRL` with nothing to keep in the final entry's place. -/
+abbrev KR (P : KemLay) (σ τ : State) : Nat → Nat → Nat → State → State → Prop := KRL P σ τ False
+
+/-- What a row of `t̂` leaks. -/
+theorem row_leaks {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.Room P) (sm : SameK P σ τ) {L : Prop}
+    {c n r : Nat} (hrc : r < c) (hn : P.k * (r + 1) ≤ n) (hrow : RowTaint P r) {s u t v : State} {tr ur : List Leak}
+    (hs : IC P σ L c n r s) (hu : IC P τ L c n r u) (sy : ∀ name ∈ restSymbols, s.syms name = u.syms name)
+    (et : Exec isa (Kem16.kgRow P r) s tr t) (eu : Exec isa (Kem16.kgRow P r) u ur v) : tr = ur := by
+  have ks := hs.b.kb
+  have ku := hu.b.kb
   obtain ⟨m, ta, tb, rfl, ea, eb⟩ := Paired.seq_parts et
   obtain ⟨m', ua, ub, rfl, fa, fb⟩ := Paired.seq_parts eu
-  have km := (Paired.exec_post (row_step' hp hr hrk hn H.1) ea).1
-  have km' := (Paired.exec_post (row_step' hq hr hrk hn H.2.1) fa).1
-  refine ⟨?_, post⟩
-  rw [symbol_taint [.x25, .x26, .x27] (by rw [ks.sp, ku.sp, sm.sp]) (kb_regs sm ks ku) H.2.2.2 hrow.1 ea fa,
-    dk_taint sm km km' (fun n hn => by rw [Exec.syms ea, Exec.syms fa]; exact H.2.2.2 n hn)
-      hrow.2 eb fb]
+  have km := (Paired.exec_post (row_core hp hr hrc hn hs) ea).1
+  have km' := (Paired.exec_post (row_core hq hr hrc hn hu) fa).1
+  rw [symbol_taint [.x25, .x26, .x27] (by rw [ks.sp, ku.sp, sm.sp]) (kb_regs sm ks ku) sy hrow.1 ea fa,
+    dk_taint sm km km' (fun n hn => by rw [Exec.syms ea, Exec.syms fa]; exact sy n hn) hrow.2 eb fb]
 
-theorem seeds_eq {σ τ s u : State} (hw : P.Wf) (sm : SameK P σ τ) {n r h n' r' h' : Nat}
-    (hs : IL P σ n r h s) (hu : IL P τ n' r' h' u) (i : Nat) :
+/-- **A row of `t̂`** leaks only the pointers. -/
+theorem row_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.Room P) (sm : SameK P σ τ) {L : Prop}
+    {n r h : Nat} (hrk : r < P.k) (hn : P.k * (r + 1) ≤ n) (hrow : RowTaint P r) :
+    RelCT isa (KRL P σ τ L n r h) (Kem16.kgRow P r) (KRL P σ τ L n (r + 1) h) :=
+  fun _ _ _ _ _ _ H et eu =>
+    ⟨row_leaks hp hq hr sm hrk hn hrow H.1.toIC H.2.1.toIC H.2.2.2 et eu,
+      H.syms et eu (Paired.exec_post (row_step hp hr hrk hn H.1) et) (Paired.exec_post (row_step hq hr hrk hn H.2.1) eu)⟩
+
+/-- **A row of `t̂`** before any block of `ek` is absorbed leaks only the pointers. -/
+theorem rowC_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.Room P) (sm : SameK P σ τ) {L : Prop}
+    {c n r : Nat} (hrc : r < c) (hn : P.k * (r + 1) ≤ n) (hrow : RowTaint P r) :
+    RelCT isa (KC P σ τ L c n r) (Kem16.kgRow P r) (KC P σ τ L c n (r + 1)) :=
+  fun _ _ _ _ _ _ H et eu =>
+    ⟨row_leaks hp hq hr sm hrc hn hrow H.1 H.2.1 H.2.2.2 et eu,
+      H.syms et eu (Paired.exec_post (row_stepC hp hr hrc hn H.1) et) (Paired.exec_post (row_stepC hq hr hrc hn H.2.1) eu)⟩
+
+theorem seedBytes_same {σ τ s u : State} (sm : SameK P σ τ) {n n' : Nat} (hs : BInvW P σ n s) (hu : BInvW P τ n' u)
+    (i : Nat) : Paired.seedBytes s.mem (kA σ 3+BitVec.ofNat 64 SB) i P.k =
+      Paired.seedBytes u.mem (kA σ 3+BitVec.ofNat 64 SB) i P.k := by
+  unfold Paired.seedBytes
+  rw [hs.rho, sm.ptr 3, hu.rho, sm.rho]
+
+theorem seeds_eq {σ τ s u : State} (hw : P.Wf) (sm : SameK P σ τ) {n n' : Nat}
+    (hs : BInvW P σ n s) (hu : BInvW P τ n' u) (i : Nat) :
     Paired.seedState s.mem (kA σ 3+BitVec.ofNat 64 SB) i P.k =
       Paired.seedState u.mem (kA σ 3+BitVec.ofNat 64 SB) i P.k := by
-  rw [Paired.seedState_eq _ _ (by lom) (by lom), Paired.seedState_eq _ _ (by lom) (by lom)]
-  unfold Paired.seedBytes
-  rw [hs.b.rho, sm.ptr 3, hu.b.rho, sm.rho]
+  rw [Paired.seedState_eq _ _ (by lom) (by lom), Paired.seedState_eq _ _ (by lom) (by lom), seedBytes_same sm hs hu]
 
 /-- **A hashing pair** leaks only the pointers and `ρ`. -/
 theorem pairH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128K P σ) (hk' : Stk128K P τ)
-    (hr : Noise.Room P) (sm : SameK P σ τ) {p r h m : Nat}
+    (hr : Noise.Room P) (sm : SameK P σ τ) {L : Prop} {p r h m : Nat} (hL : L → 2*p+2 < P.k*P.k)
     (he : 2*p+1 < P.k*P.k) (hm : m ≤ 3) (hb : ∀ k < m, 136*(h+k) < P.ekLen) (hhr : 136*(h+m) ≤ 384*r)
     (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x27])
       (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true) :
-    RelCT isa (KR P σ τ (2*p) r h) (Hybrid.pairM sha3 SB SS AH P (Kem16.kgSrc P) (2*p) h m)
-      (KR P σ τ (2*p+2) r (h+m)) := by
+    RelCT isa (KRL P σ τ L (2*p) r h) (Hybrid.pairM sha3 SB SS AH P (Kem16.kgSrc P) (2*p) h m)
+      (KRL P σ τ L (2*p+2) r (h+m)) := by
   intro s u tr ur t v H et eu
   have hw := hp.wf
   have hf := hw.facts
@@ -202,37 +229,120 @@ theorem pairH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128
   rw [← sm.ptr 3, ← sm.ptr 1] at hash₂
   have ct := Hybrid.pairMCode_relCT (sha3 := sha3) (a := 2*p) (j := h) (m := m) P (Kem16.kgSrc P) (srcOkK hw)
     (by decide) (by decide) hoa hob ps hs pu hu (fun k hk _ => hb k hk) H.1.hash rfl hash₂ rfl
-    (by rw [ks.sp, ku.sp, sm.sp]) (seeds_eq hw sm H.1 H.2.1 (2*p)) (seeds_eq hw sm H.1 H.2.1 (2*p+1)) habs
+    (by rw [ks.sp, ku.sp, sm.sp]) (seeds_eq hw sm H.1.b H.2.1.b (2*p)) (seeds_eq hw sm H.1.b H.2.1.b (2*p+1)) habs
   exact ⟨(ct _ _ _ _ _ _ ⟨rfl, rfl⟩ (Hybrid.pairM_exec (sha3 := sha3) et) (Hybrid.pairM_exec (sha3 := sha3) eu)).1,
-    H.syms et eu (Paired.exec_post (pair_step (sha3 := sha3) hp hk hr he hm hb hhr H.1) et)
-      (Paired.exec_post (pair_step (sha3 := sha3) hq hk' hr he hm hb hhr H.2.1) eu)⟩
+    H.syms et eu (Paired.exec_post (pair_step (sha3 := sha3) hp hk hr hL he hm hb hhr H.1) et)
+      (Paired.exec_post (pair_step (sha3 := sha3) hq hk' hr hL he hm hb hhr H.2.1) eu)⟩
 
 /-- **The final entry** of an odd matrix leaks only the pointers and `ρ`. -/
-theorem lastH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.Room P) (sm : SameK P σ τ)
-    {r h : Nat} (hodd : P.k * P.k % 2 = 1) :
-    RelCT isa (KR P σ τ (P.k*P.k-1) r h) (Paired.lastSample sha3 P true) (KR P σ τ (P.k*P.k) r h) := by
+theorem lastX_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.Room P) (sm : SameK P σ τ)
+    (h3 : P.k = 3) {r h : Nat} :
+    RelCT isa (KRL P σ τ True (P.k*P.k-1) r h) (Impl.MlKem.AArch64.Kem16P.kgLast sha3 P) (KR P σ τ (P.k*P.k) r h) := by
   intro s u tr ur t v H et eu
   have hw := hp.wf
-  have he : P.k * P.k - 1 < P.k * P.k := by omega_arith
+  obtain ⟨he, xs⟩ := H.1.last trivial
+  have xu := (H.2.1.last trivial).2
   have ks := H.1.b.kb
   have ku := H.2.1.b.kb
   have ps := last_input hp he ks (matrixTable_of hp ks H.1.tables)
   have pu := last_input hq he ku (matrixTable_of hq ku H.2.1.tables)
   rw [← sm.ptr 3, ← H.2.2.1] at pu
-  have seed : Paired.seedBytes s.mem (kA σ 3+BitVec.ofNat 64 SB) (P.k*P.k-1) P.k =
-      Paired.seedBytes u.mem (kA σ 3+BitVec.ofNat 64 SB) (P.k*P.k-1) P.k := by
-    unfold Paired.seedBytes
-    rw [H.1.b.rho, sm.ptr 3, H.2.1.b.rho, sm.rho]
-  have ct := Paired.lastCode_relCT (sha3 := sha3) (by decide) (by decide) (by decide) (by lom) (by lom) (by lom)
+  have c4 : 4096 ≤ AH + 544 * (P.k * P.k - 1) := by
+    rw [h3]; decide
+  have hx : ∀ i < 504, u.mem (kA σ 3 + BitVec.ofNat 64 (AH + 544 * (P.k * P.k - 1)) + BitVec.ofNat 64 i) =
+      xofByte (Paired.seedBytes u.mem (kA σ 3 + BitVec.ofNat 64 SB) (P.k * P.k - 1) P.k) i := by
+    rw [sm.ptr 3]; intro i hi
+    simp only [Paired.seedBytes, H.2.1.b.rho]
+    exact xu i hi
+  have ct := Kem16P.kgLastCode_relCT (sha3 := sha3) (by decide) (by decide) (by decide) (by lom) c4 (by lom) (by lom)
     ps pu (hp.args.rdisj (b₁:=3) (b₂:=3) (o₁:=SB) (l₁:=32) (o₂:=AH+544*(P.k*P.k-1)) (l₂:=544)
       (by decide) (by decide) (by kl) (matrixEntry_fit hw he) (by lom))
-    (by rw [ks.sp, ku.sp, sm.sp]) (by rw [ks.x27, ku.x27, sm.ptr 3]) seed
-  have ht := Paired.exec_post (last_step (sha3 := sha3) hp hr hodd H.1) et
-  have hv := Paired.exec_post (last_step (sha3 := sha3) hq hr hodd H.2.1) eu
-  have hsy := H.syms et eu ht hv
-  rw [Paired.lastSample_eq] at et eu
-  simp only [ite_true] at et eu
+    (by rw [ks.sp, ku.sp, sm.sp]) (by rw [ks.x27, ku.x27, sm.ptr 3]) (seedBytes_same sm H.1.b H.2.1.b _)
+    (fun i hi => by simp only [Paired.seedBytes, H.1.b.rho]; exact xs i hi) hx
+  have hsy := H.syms et eu (J := fun s₀ => IL P s₀ (P.k*P.k) r h)
+    (Paired.exec_post (lastX_step (sha3 := sha3) hp hr H.1) et) (Paired.exec_post (lastX_step (sha3 := sha3) hq hr H.2.1) eu)
+  rw [Kem16P.kgLast_eq] at et eu
   exact ⟨(ct _ _ _ _ _ _ ⟨rfl, rfl⟩ et eu).1, hsy⟩
+
+/-- What both runs hold after the third pair of an odd matrix. -/
+abbrev AfterMix (P : KemLay) (s₀ s : State) : Prop :=
+  IC P s₀ True 2 6 1 s ∧ PrfK P s₀ s.mem 5 ∧
+    stateAt s.mem (kA s₀ 3) = Hybrid.hstate (bytesAt s.mem (kA s₀ 1) P.ekLen) 2 (Hybrid.dB (Kem16.kgSrc P))
+
+/-- **The third pair of an odd matrix** leaks only the pointers and `ρ`. -/
+theorem mix_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128K P σ) (hk' : Stk128K P τ)
+    (hr : Noise.Room P) (sm : SameK P σ τ) (h3 : P.k = 3)
+    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x27])
+      (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true) :
+    RelCT isa (KC P σ τ True 2 4 1) (Impl.MlKem.AArch64.Kem16P.kgPairMix sha3 P) (Both σ τ (AfterMix P)) := by
+  intro s u tr ur t v H et eu
+  have hw := hp.wf
+  obtain ⟨-, h9⟩ := lastIdx_facts h3
+  have he : 4 + 1 < P.k * P.k := by omega_using [h9]
+  have ks := H.1.b.kb
+  have ku := H.2.1.b.kb
+  have ms := matrixTable_of hp ks H.1.tables
+  have mu := matrixTable_of hq ku H.2.1.tables
+  have ps := pair_input hp he ks ms
+  have pu := pair_input hq he ku mu
+  have ls := mix_layK hp hk h3 ks H.1.tstk ms
+  have lu := mix_layK hq hk' h3 ku H.2.1.tstk mu
+  have hsv := hp.sv
+  have sv : SV P = TP P + 1088 := rfl
+  have tp : TP P = AH + 544 * 9 + 544 * 3 + 544 := by
+    rw [show TP P = AH + 544 * (P.k * P.k) + 544 * P.k + 544 from rfl, h9, h3]
+  have fx3 : TP P + 168 * 5 + 128 ≤ kL P 3 := by omega_using [sv, hsv]
+  have hx : AH + 544 * (4 + 2) ≤ TP P + 168 * 5 := by omega_using [tp]
+  have is := inputX_K hp hk he hx fx3 ks H.1.tstk ms
+  have iu := inputX_K hq hk' he hx fx3 ku H.2.1.tstk mu
+  have hbo : Impl.MlKem.AArch64.Kem16P.bufOff (TP P) 5 < 65536 := by
+    simp only [Impl.MlKem.AArch64.Kem16P.bufOff, tp]; decide
+  have h4 : 4096 ≤ Impl.MlKem.AArch64.Kem16P.bufOff (TP P) 5 := by
+    simp only [Impl.MlKem.AArch64.Kem16P.bufOff, tp]; decide
+  have hlen : 136 * 1 < (Kem16.kgSrc P).len := by simp only [Kem16.kgSrc, KemLay.ekLen, h3]; decide
+  rw [← sm.ptr 3, ← H.2.2.1] at pu
+  simp only [← sm.ptr 3, ← sm.ptr 1] at lu
+  have iu' : Kem16P.InputX (kA σ 3 + BitVec.ofNat 64 SS) (kA σ 3 + BitVec.ofNat 64 (AH + 544 * 4))
+      (kA σ 3 + BitVec.ofNat 64 (AH + 544 * (4 + 1))) (s.syms "VG_MLKEM_REJ_SHUFFLE") (kA σ 3)
+      (R (kA σ) 3 (TP P + 168 * 5) 128) u := by
+    simp only [R, sm.ptr 3, H.2.2.1]; exact iu
+  have sp : s.sp = u.sp := by rw [ks.sp, ku.sp, sm.sp]
+  have e := Kem16P.pairOf_relCT (sha3 := sha3) P (a := 4) (sq := Kem16P.sqMix sha3 (Kem16.kgSrc P) (TP P) 5)
+    (by decide) (by decide) ps is pu iu'
+    (J₁ := Kem16P.MixJ (Kem16.kgSrc P) (kA σ 3) (kA σ 3 + BitVec.ofNat 64 SG)
+      (kA σ 3 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) 5)) 5 s.mem
+      (bytesAt s.mem (kA σ 1) (Kem16.kgSrc P).len))
+    (J₂ := Kem16P.MixJ (Kem16.kgSrc P) (kA σ 3) (kA σ 3 + BitVec.ofNat 64 SG)
+      (kA σ 3 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) 5)) 5 u.mem
+      (bytesAt u.mem (kA σ 1) (Kem16.kgSrc P).len))
+    (fun m _ => ⟨fun h => absurd h (by decide), fun h => absurd h (by decide)⟩)
+    (fun m _ => ⟨fun h => absurd h (by decide), fun h => absurd h (by decide)⟩)
+    (fun m m' hf hj => mixJ_frame hp h3 m m' (by rw [ks.sp] at hf; exact hf) hj)
+    (by
+      rw [sm.ptr 3]
+      exact fun m m' hf hj => mixJ_frame hq h3 m m' (by rw [ku.sp] at hf; exact hf) hj)
+    (fun k hk v hv => Kem16P.sqMix_ok (TP P) (by decide) hbo (srcOkK hw) hlen rfl ls hk hv)
+    (fun k hk v hv => Kem16P.sqMix_ok (TP P) (by decide) hbo (srcOkK hw) hlen rfl lu hk hv)
+    (fun k hk v₁ v₂ h₁ h₂ => Kem16P.sqMix_relCT (TP P) (by decide) h4 (srcOkK hw) hlen ls lu sp hk h₁ h₂
+      fun b hb => habs b (by omega_using [hb, hlen]))
+    sp (seeds_eq hw sm H.1.b H.2.1.b 4) (seeds_eq hw sm H.1.b H.2.1.b (4 + 1)) et eu
+  exact ⟨e, H.syms et eu (Paired.exec_post (mix_step (sha3 := sha3) hp hk hr h3 H.1) et)
+    (Paired.exec_post (mix_step (sha3 := sha3) hq hk' hr h3 H.2.1) eu)⟩
+
+/-- The taint check of `e[2]`'s polynomial, of an odd matrix. -/
+def Out5Taint (P : KemLay) : Prop :=
+  ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25, .x26, .x27])
+    (Impl.MlKem.AArch64.Kem16P.kgOut P 5) h).isSome = true
+
+theorem out5_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.Room P) (sm : SameK P σ τ) (h3 : P.k = 3)
+    (ho : Out5Taint P) :
+    RelCT isa (Both σ τ (AfterMix P)) (Impl.MlKem.AArch64.Kem16P.kgOut P 5) (KRL P σ τ True 6 1 2) := by
+  intro s u tr ur t v H et eu
+  have ks := H.1.1.b.kb
+  have ku := H.2.1.1.b.kb
+  exact ⟨symbol_taint [.x25, .x26, .x27] (by rw [ks.sp, ku.sp, sm.sp]) (kb_regs sm ks ku) H.2.2.2 ho et eu,
+    H.syms et eu (Paired.exec_post (out5_step hp hr h3 H.1.1 H.1.2.1 H.1.2.2) et)
+      (Paired.exec_post (out5_step hq hr h3 H.2.1.1 H.2.1.2.1 H.2.1.2.2) eu)⟩
 
 /-- `n` steps, each a list of programs, by a relational invariant `I i` before step `i`. -/
 theorem relcts_flatMap_range {f : Nat → List (Prog isa)} {I : Nat → State → State → Prop} :
@@ -276,7 +386,7 @@ theorem pairRows_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk
   have hle := rowsBy_le P (p + 1)
   have hrk := rowsBy_le P p
   have pc := pairH_relCT (sha3 := sha3) hp hq hk hk' hr sm (p := p) (r := rowsBy P p) (h := hashedBy P p)
-    (m := hashedBy P (p + 1) - hashedBy P p) (by omega_arith)
+    (m := hashedBy P (p + 1) - hashedBy P p) False.elim (by omega_arith)
     (by simp only [hashedBy]; omega_arith) (fun k hk' => by
       have := Nat.mul_le_mul_left 384 hrk
       have h3 := hashed_le P (p + 1)
@@ -299,7 +409,7 @@ theorem matrixRows_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : S
     (hr : Noise.Room P) (sm : SameK P σ τ) (hk3 : 3 ≤ P.k)
     (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x27])
       (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true)
-    (hrow : ∀ i < P.k, RowTaint P i) :
+    (hrow : ∀ i < P.k, RowTaint P i) (hs : Impl.MlKem.AArch64.Kem16P.single P = false) :
     RelCTs (KR P σ τ 4 0 0) (Impl.MlKem.AArch64.Kem16P.kgMatrixRows sha3 P)
       (KR P σ τ (P.k * P.k) P.k (hashedBy P (P.k * P.k / 2))) := by
   have hw := hp.wf
@@ -316,29 +426,45 @@ theorem matrixRows_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : S
   simp only [e2] at pairs
   rw [show 2 * (0 + 2) = 4 from rfl, show (0 : Nat) + 2 = 2 from rfl, h2] at pairs
   unfold Impl.MlKem.AArch64.Kem16P.kgMatrixRows Impl.MlKem.AArch64.Kem16P.pairs
-    Impl.MlKem.AArch64.Kem16P.single
-  refine RelCTs.append (RelCTs.append first pairs) ?_
-  have hle := rowsBy_le P (P.k * P.k / 2)
-  by_cases ho : P.k * P.k % 2 = 1
-  · rw [show decide (P.k * P.k % 2 = 1) = true from decide_eq_true ho, ite_eq_left rfl]
-    have e : 2 * (P.k * P.k / 2) = P.k * P.k - 1 := by omega_arith
-    refine ⟨KR P σ τ (P.k * P.k) (rowsBy P (P.k * P.k / 2)) (hashedBy P (P.k * P.k / 2)), ?_,
-      rows_relCT hp hq hr sm hrow _ _ P.k rfl hle (Nat.le_refl _) (Nat.le_refl _)⟩
-    rw [e]
-    exact lastH_relCT (sha3 := sha3) hp hq hr sm ho
-  · rw [show decide (P.k * P.k % 2 = 1) = false from decide_eq_false ho, ite_eq_right Bool.false_ne_true]
-    have e : 2 * (P.k * P.k / 2) = P.k * P.k := by omega_arith
-    have er : rowsBy P (P.k * P.k / 2) = P.k := by
-      simp only [rowsBy, e, Nat.mul_div_cancel_left _ (show 0 < P.k by omega_arith), Nat.min_self]
-    intro s u h
-    rwa [e, er] at h
+  rw [hs, ite_eq_right Bool.false_ne_true]
+  have he : P.k * P.k % 2 ≠ 1 := of_decide_eq_false hs
+  have e : 2 * (P.k * P.k / 2) = P.k * P.k := by omega_using [he]
+  have er : rowsBy P (P.k * P.k / 2) = P.k := by
+    simp only [rowsBy, e, Nat.mul_div_cancel_left _ (show 0 < P.k by omega_arith), Nat.min_self]
+  rw [e, er] at pairs
+  exact RelCTs.append first pairs
+
+/-- **An odd matrix after its first two pairs, and the rows of `t̂`,** leak only the pointers and `ρ`. -/
+theorem matrixRows_odd_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128K P σ) (hk' : Stk128K P τ)
+    (hr : Noise.Room P) (sm : SameK P σ τ) (h3 : P.k = 3)
+    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x27])
+      (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true)
+    (hrow : ∀ i < P.k, RowTaint P i) (ho : Out5Taint P) (hs : Impl.MlKem.AArch64.Kem16P.single P = true) :
+    RelCTs (KC P σ τ True 2 4 0) (Impl.MlKem.AArch64.Kem16P.kgMatrixRows sha3 P)
+      (KR P σ τ (P.k * P.k) P.k (hashedBy P (P.k * P.k / 2))) := by
+  obtain ⟨-, h9⟩ := lastIdx_facts h3
+  obtain ⟨b3, b4⟩ := hashed_odd h3
+  obtain r0 := rowC_relCT hp hq hr sm (L := True) (c := 2) (n := 4) (r := 0) (by decide) (by omega_using [h3])
+    (hrow 0 (by omega_using [h3]))
+  obtain r1 := row_relCT hp hq hr sm (L := True) (n := 6) (r := 1) (h := 2) (by omega_using [h3]) (by omega_using [h3])
+    (hrow 1 (by omega_using [h3]))
+  obtain p3 := pairH_relCT (sha3 := sha3) hp hq hk hk' hr sm (L := True) (p := 3) (r := 2) (h := 2) (m := 3)
+    (fun _ => by omega_using [h9]) (by omega_using [h9]) (by decide)
+    (fun k hk' => by simp only [KemLay.ekLen, h3]; omega_using [hk']) (by decide) habs
+  obtain l := lastX_relCT (sha3 := sha3) hp hq hr sm h3 (r := 2) (h := 5)
+  obtain r2 := row_relCT hp hq hr sm (L := False) (n := P.k * P.k) (r := 2) (h := 5) (by omega_using [h3])
+    (by rw [h3]) (hrow 2 (by omega_using [h3]))
+  rw [show P.k * P.k - 1 = 2 * 3 + 2 by rw [h9]] at l
+  rw [show (2 : Nat) + 1 = P.k by rw [h3]] at r2
+  unfold Impl.MlKem.AArch64.Kem16P.kgMatrixRows kgPair
+  rw [hs, ite_eq_left rfl, b3, b4, show P.k * P.k / 2 = 4 by rw [h9], b4]
+  exact ⟨_, r0, _, mix_relCT (sha3 := sha3) hp hq hk hk' hr sm h3 habs, _, out5_relCT hp hq hr sm h3 ho,
+    _, r1, _, p3, _, l, _, r2, fun _ _ h => h⟩
 
 /-! ## The first two pairs -/
 
-/-- Both runs after `G`, `n` entries of `Â` and the first `c` PRF outputs, with the same symbols. -/
-def KF (P : KemLay) (σ τ : State) (n c : Nat) (s u : State) : Prop :=
-  FInv P σ n c s ∧ FInv P τ n c u ∧ s.syms "VG_MLKEM_REJ_SHUFFLE" = u.syms "VG_MLKEM_REJ_SHUFFLE" ∧
-    ∀ name ∈ restSymbols, s.syms name = u.syms name
+/-- Both runs after `G`, `n` entries of `Â` and the first `c` PRF outputs. -/
+abbrev KF (P : KemLay) (σ τ : State) (n c : Nat) : State → State → Prop := Both σ τ fun s₀ => FInv P s₀ n c
 
 /-- **Pair `p < 2`** computing PRF outputs leaks only the pointers and `ρ`. -/
 theorem firstK_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128K P σ) (hk' : Stk128K P τ)
@@ -372,21 +498,63 @@ theorem firstK_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk12
   have hs := prf_inputK hp hk he hN ks H.1.tstk ms
   have hu := prf_inputK hq hk' he hN ku H.2.1.tstk mu
   rw [← sm.ptr 3, ← H.2.2.1] at pu hu
-  have seeds : ∀ j, Paired.seedState s.mem (kA σ 3 + BitVec.ofNat 64 SB) j P.k =
-      Paired.seedState u.mem (kA σ 3 + BitVec.ofNat 64 SB) j P.k := by
-    intro j
-    rw [Paired.seedState_eq _ _ (by lom) (by lom), Paired.seedState_eq _ _ (by lom) (by lom)]
-    unfold Paired.seedBytes
-    rw [H.1.b.rho, sm.ptr 3, H.2.1.b.rho, sm.rho]
   have ct := Kem16P.pairPCode_relCT (sha3 := sha3) P SG (TP P) (a := 2 * p) (N₀ := 3 * p) (m := 3) (by omega_arith)
     hbo h4 (by decide) (by decide) hoa hob ps hs pu hu rfl (by decide) rfl
-    (by rw [ks.sp, ku.sp, sm.sp]) (seeds _) (seeds _)
+    (by rw [ks.sp, ku.sp, sm.sp]) (seeds_eq hw sm H.1.b H.2.1.b _) (seeds_eq hw sm H.1.b H.2.1.b _)
   have ht := Paired.exec_post (first_step (sha3 := sha3) hp hk hp2 hk3 H.1) et
   have hv := Paired.exec_post (first_step (sha3 := sha3) hq hk' hp2 hk3 H.2.1) eu
+  have hsy := H.syms et eu (J := fun s₀ => FInv P s₀ (2 * p + 2) (3 * p + 3)) ht hv
   unfold Impl.MlKem.AArch64.Kem16P.kgPairP at et eu
-  exact ⟨(ct _ _ _ _ _ _ ⟨rfl, rfl⟩ (Kem16P.pairP_exec (sha3 := sha3) et) (Kem16P.pairP_exec (sha3 := sha3) eu)).1, ht, hv,
-    by rw [Exec.syms et, Exec.syms eu]; exact H.2.2.1,
-    fun name hn => by rw [Exec.syms et, Exec.syms eu]; exact H.2.2.2 name hn⟩
+  exact ⟨(ct _ _ _ _ _ _ ⟨rfl, rfl⟩ (Kem16P.pairP_exec (sha3 := sha3) et) (Kem16P.pairP_exec (sha3 := sha3) eu)).1, hsy⟩
+
+/-- **The second pair of an odd matrix**, squeezing the final entry's stream, leaks only the pointers and `ρ`. -/
+theorem xof_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128K P σ) (hk' : Stk128K P τ)
+    (sm : SameK P σ τ) (h3 : P.k = 3) :
+    RelCT isa (KF P σ τ 2 3) (Impl.MlKem.AArch64.Kem16P.kgPairXof sha3 P)
+      (Both σ τ fun s₀ s => FInv P s₀ 4 3 s ∧ XofK P s₀ s.mem) := by
+  intro s u tr ur t v H et eu
+  have hw := hp.wf
+  obtain ⟨hl, h9⟩ := lastIdx_facts h3
+  have he : 2 + 1 < P.k * P.k := by omega_using [h9]
+  have ks := H.1.b.kb
+  have ku := H.2.1.b.kb
+  have ms := matrixTable_of hp ks H.1.tables
+  have mu := matrixTable_of hq ku H.2.1.tables
+  have ps := pair_input hp he ks ms
+  have pu := pair_input hq he ku mu
+  have ls := xof_layK hp hk h3 ks H.1.tstk ms
+  have lu := xof_layK hq hk' h3 ku H.2.1.tstk mu
+  have fA : AH + 544 * Impl.MlKem.AArch64.Kem16P.lastIdx P + 544 ≤ kL P 3 := by
+    rw [hl]; exact matrixEntry_fit (e := 8) hw (by omega_using [h9])
+  have fx3 : AH + 544 * Impl.MlKem.AArch64.Kem16P.lastIdx P + 504 ≤ kL P 3 := by omega_using [fA]
+  have hx : AH + 544 * (2 + 2) ≤ AH + 544 * Impl.MlKem.AArch64.Kem16P.lastIdx P := by rw [hl]; decide
+  have is := inputX_K hp hk he hx fx3 ks H.1.tstk ms
+  have iu := inputX_K hq hk' he hx fx3 ku H.2.1.tstk mu
+  rw [← sm.ptr 3, ← H.2.2.1] at pu
+  simp only [← sm.ptr 3, ← sm.ptr 1] at lu
+  have iu' : Kem16P.InputX (kA σ 3 + BitVec.ofNat 64 SS) (kA σ 3 + BitVec.ofNat 64 (AH + 544 * 2))
+      (kA σ 3 + BitVec.ofNat 64 (AH + 544 * (2 + 1))) (s.syms "VG_MLKEM_REJ_SHUFFLE") (kA σ 3)
+      (R (kA σ) 3 (AH + 544 * Impl.MlKem.AArch64.Kem16P.lastIdx P) 504) u := by
+    simp only [R, sm.ptr 3, H.2.2.1]; exact iu
+  have sp : s.sp = u.sp := by rw [ks.sp, ku.sp, sm.sp]
+  have e := Kem16P.pairOf_relCT (sha3 := sha3) P (a := 2) (sq := Kem16P.sqXof sha3 P)
+    (by decide) (by decide) ps is pu iu'
+    (J₁ := Kem16P.XofJ (kA σ 3) (kA σ 3 + BitVec.ofNat 64 (AH + 544 * Impl.MlKem.AArch64.Kem16P.lastIdx P))
+      (Paired.seedState s.mem (kA σ 3 + BitVec.ofNat 64 SB) (Impl.MlKem.AArch64.Kem16P.lastIdx P) P.k))
+    (J₂ := Kem16P.XofJ (kA σ 3) (kA σ 3 + BitVec.ofNat 64 (AH + 544 * Impl.MlKem.AArch64.Kem16P.lastIdx P))
+      (Paired.seedState u.mem (kA σ 3 + BitVec.ofNat 64 SB) (Impl.MlKem.AArch64.Kem16P.lastIdx P) P.k))
+    (fun m _ => ⟨fun j hj => absurd hj (Nat.not_lt_zero j), fun h => absurd h (by decide)⟩)
+    (fun m _ => ⟨fun j hj => absurd hj (Nat.not_lt_zero j), fun h => absurd h (by decide)⟩)
+    (fun m m' hf hj => xofJ_frame hp h3 m m' (by rw [ks.sp] at hf; exact hf) hj)
+    (by
+      rw [sm.ptr 3]
+      exact fun m m' hf hj => xofJ_frame hq h3 m m' (by rw [ku.sp] at hf; exact hf) hj)
+    (fun k hk v hv => Kem16P.sqXof_ok P (by rw [hl]; decide) rfl ls hk hv)
+    (fun k hk v hv => Kem16P.sqXof_ok P (by rw [hl]; decide) rfl lu hk hv)
+    (fun k hk v₁ v₂ h₁ h₂ => Kem16P.sqXof_relCT P (by rw [hl]; decide) ls lu sp hk h₁ h₂)
+    sp (seeds_eq hw sm H.1.b H.2.1.b 2) (seeds_eq hw sm H.1.b H.2.1.b (2 + 1)) et eu
+  exact ⟨e, H.syms et eu (Paired.exec_post (xof_step (sha3 := sha3) hp hk h3 H.1) et)
+    (Paired.exec_post (xof_step (sha3 := sha3) hq hk' h3 H.2.1) eu)⟩
 
 end VG.Proof.MlKem.AArch64.KeyGen
 
@@ -446,56 +614,89 @@ theorem preKS {s : State} (h : (keyGenAArch64S P).pre s) :
 
 /-! ## The noise and `ŝ` -/
 
-/-- The noise, before `ŝ`'s encodings into `dk` (`Kem16P.kgPre`). -/
-abbrev kgNoise (sha3 : Impl.Sha3.AArch64.PairKernel) (P : KemLay) : List (Prog isa) :=
-  ((List.range 6).map (Kem16P.kgOut P)) ++
-    ((List.range (P.k - 3)).map fun i => Noise.noisePairWith sha3 Ntt16.Readonly.nttAtWithW P true (6 + 2 * i))
-
 /-- The taint checks of `Kem16P.kgPre`: the noise, from the pointers; each encoding of `ŝ`, from
-the pointers and `dk`'s, loaded into `x1`; and the all-zero third state. -/
+the pointers and `dk`'s, loaded into `x1`; the all-zero third state; and, of an odd matrix, the
+polynomial of the noise computed later. -/
 def PreTaint (sha3 : Impl.Sha3.AArch64.PairKernel) (P : KemLay) : Prop :=
   (∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25, .x26, .x27])
-    (seqs (kgNoise sha3 P)) h).isSome = true) ∧
+    (seqs (Kem16P.kgNoise sha3 P)) h).isSome = true) ∧
   (∀ j < P.k, ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x1, .x25, .x26, .x27])
     (.seq (.block (ptrTo .x0 .x27 (sOff P j) ++ ptrTo .x1 .x1 (384 * j))) (.call "vg_mlkem_encode12" Impl.MlKem.AArch64.VecCodec.encode12.code)) h).isSome = true) ∧
-  ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25, .x26, .x27])
-    (.block (zeroState .x27 ST)) h).isSome = true
+  (∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25, .x26, .x27])
+    (.block (zeroState .x27 ST)) h).isSome = true) ∧
+  (Kem16P.single P = true → Out5Taint P)
 
 /-- Both runs while `ŝ` is encoded, with the same symbols. -/
-def KE (P : KemLay) (σ τ : State) (j : Nat) (s u : State) : Prop :=
-  (∃ mB mN w, EncodeInvW P σ mB mN w 4 j s) ∧ (∃ mB mN w, EncodeInvW P τ mB mN w 4 j u) ∧
+def KE (P : KemLay) (σ τ : State) (c j : Nat) (s u : State) : Prop :=
+  (∃ mB mN w, EncodeInvW P σ c mB mN w 4 j s) ∧ (∃ mB mN w, EncodeInvW P τ c mB mN w 4 j u) ∧
     ∀ name ∈ restSymbols, s.syms name = u.syms name
 
 /-- **The noise, `ŝ` into `dk` and the all-zero third state** leak only the pointers. -/
 theorem pre_leaks {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.Room P) (hk3 : 3 ≤ P.k)
-    (sm : SameK P σ τ) (hpre : PreTaint sha3 P) {s u t v : State} (H : KF P σ τ 4 6 s u) {tr ur : List Leak}
+    (sm : SameK P σ τ) (hpre : PreTaint sha3 P) {c : Nat} (hck : c ≤ P.k) {s u t v : State}
+    (ks : KB P σ s) (ku : KB P τ u) (sy : ∀ name ∈ restSymbols, s.syms name = u.syms name)
+    (ns : WPs (Kem16P.kgNoise sha3 P) s (NK P σ s (P.k + c))) (nu : WPs (Kem16P.kgNoise sha3 P) u (NK P τ u (P.k + c)))
+    {tr ur : List Leak}
     (et : Exec isa (Kem16P.kgPre sha3 P) s tr t) (eu : Exec isa (Kem16P.kgPre sha3 P) u ur v) : tr = ur := by
-  have ks := H.1.b.kb
-  have ku := H.2.1.b.kb
-  have e : Kem16P.kgPre sha3 P = seqs (kgNoise sha3 P ++ (((List.range P.k).map fun j =>
-      Kem16.enc12WArg (sOff P j) (DK P) (384 * j)) ++ [.block (zeroState .x27 ST)])) := by
-    unfold Kem16P.kgPre
-    rw [List.append_assoc]
-  rw [e] at et eu
-  have hn : kgNoise sha3 P ≠ [] := by simp [kgNoise]
-  obtain ⟨m, ta, tb, rfl, ea, eb⟩ := seqs_append_parts hn (by simp) et
-  obtain ⟨m', ua, ub, rfl, fa, fb⟩ := seqs_append_parts hn (by simp) eu
-  have nm := Paired.exec_post (WPs.seqs hn (noiseK_ok (sha3 := sha3) hp hr hk3 H.1)) ea
-  have nm' := Paired.exec_post (WPs.seqs hn (noiseK_ok (sha3 := sha3) hq hr hk3 H.2.1)) fa
-  have rel : RelCTs (KE P σ τ 0) (((List.range P.k).map fun j => Kem16.enc12WArg (sOff P j) (DK P) (384 * j)) ++
-      [.block (zeroState .x27 ST)]) fun _ _ => True := by
-    refine RelCTs.append (RelCTs.range (I := KE P σ τ) fun j hj => ?_) ⟨fun _ _ => True, ?_, fun _ _ _ => trivial⟩
+  unfold Kem16P.kgPre at et eu
+  rw [List.append_assoc] at et eu
+  have hn : Kem16P.kgNoise sha3 P ≠ [] := by unfold Kem16P.kgNoise; split <;> simp
+  have hn' : ((List.range P.k).map fun j => Kem16.enc12WArg (sOff P j) (DK P) (384 * j)) ++
+      (if Kem16P.single P then [] else [.block (zeroState .x27 ST)]) ≠ [] := fun h => by
+    have := List.range_eq_nil.mp (List.map_eq_nil_iff.mp (List.append_eq_nil_iff.mp h).1)
+    omega_using [this, hk3]
+  obtain ⟨m, ta, tb, rfl, ea, eb⟩ := seqs_append_parts hn hn' et
+  obtain ⟨m', ua, ub, rfl, fa, fb⟩ := seqs_append_parts hn hn' eu
+  have nm := Paired.exec_post (WPs.seqs hn ns) ea
+  have nm' := Paired.exec_post (WPs.seqs hn nu) fa
+  have rel : RelCTs (KE P σ τ c 0) (((List.range P.k).map fun j => Kem16.enc12WArg (sOff P j) (DK P) (384 * j)) ++
+      (if Kem16P.single P then [] else [.block (zeroState .x27 ST)])) fun _ _ => True := by
+    refine RelCTs.append (R := KE P σ τ c P.k) (Q := fun _ _ => True) (RelCTs.range (n := P.k) (I := KE P σ τ c)
+      (f := fun j => Kem16.enc12WArg (sOff P j) (DK P) (384 * j)) fun j hj => ?_) ?_
     · intro s u tr ur t v ⟨⟨_, _, _, hs⟩, ⟨_, _, _, hu⟩, sy⟩ et eu
       exact ⟨dk_taint sm hs.c.kb hu.c.kb (t := .x1) sy (hpre.2.1 j hj) et eu,
-        ⟨_, _, _, Paired.exec_post (encode_stepW hp hr hj hs) et⟩,
-        ⟨_, _, _, Paired.exec_post (encode_stepW hq hr hj hu) eu⟩,
+        ⟨_, _, _, Paired.exec_post (encode_stepW hp hr hck hj hs) et⟩,
+        ⟨_, _, _, Paired.exec_post (encode_stepW hq hr hck hj hu) eu⟩,
         fun n hn => by rw [Exec.syms et, Exec.syms eu]; exact sy n hn⟩
-    · intro s u tr ur t v ⟨⟨_, _, _, hs⟩, ⟨_, _, _, hu⟩, sy⟩ et eu
-      exact ⟨symbol_taint [.x25, .x26, .x27] (by rw [hs.c.kb.sp, hu.c.kb.sp, sm.sp])
-        (kb_regs sm hs.c.kb hu.c.kb) sy hpre.2.2 et eu, trivial⟩
-  rw [symbol_taint [.x25, .x26, .x27] (by rw [ks.sp, ku.sp, sm.sp]) (kb_regs sm ks ku) H.2.2.2 hpre.1 ea fa,
-    ((RelCTs.seqs (by simp) rel) _ _ _ _ _ _ ⟨⟨_, _, _, nm.encode⟩, ⟨_, _, _, nm'.encode⟩,
-      fun n hn => by rw [Exec.syms ea, Exec.syms fa]; exact H.2.2.2 n hn⟩ eb fb).1]
+    · split
+      · exact fun _ _ _ => trivial
+      · refine ⟨fun _ _ => True, ?_, fun _ _ _ => trivial⟩
+        intro s u tr ur t v ⟨⟨_, _, _, hs⟩, ⟨_, _, _, hu⟩, sy⟩ et eu
+        exact ⟨symbol_taint [.x25, .x26, .x27] (by rw [hs.c.kb.sp, hu.c.kb.sp, sm.sp])
+          (kb_regs sm hs.c.kb hu.c.kb) sy hpre.2.2.1 et eu, trivial⟩
+  rw [symbol_taint [.x25, .x26, .x27] (by rw [ks.sp, ku.sp, sm.sp]) (kb_regs sm ks ku) sy hpre.1 ea fa,
+    ((RelCTs.seqs hn' rel) _ _ _ _ _ _ ⟨⟨_, _, _, nm.encode⟩, ⟨_, _, _, nm'.encode⟩,
+      fun n hn => by rw [Exec.syms ea, Exec.syms fa]; exact sy n hn⟩ eb fb).1]
+
+/-- **After `G` and the first pair**, up to the tail, the key generation leaks only the pointers and `ρ`. -/
+theorem middle_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128K P σ) (hk' : Stk128K P τ)
+    (hr : Noise.Room P) (sm : SameK P σ τ) (hk3 : 3 ≤ P.k)
+    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 4) (hpre : PreTaint sha3 P) (hrow : ∀ i < P.k, RowTaint P i)
+    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x27])
+      (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true) :
+    RelCTs (KF P σ τ 2 3) [Kem16P.kgPair1 sha3 P, Kem16P.kgPre sha3 P, seqs (Kem16P.kgMatrixRows sha3 P)]
+      (KR P σ τ (P.k * P.k) P.k (Kem16.hashedBy P (P.k * P.k / 2))) := by
+  unfold Kem16P.kgPair1
+  cases hs : Kem16P.single P
+  · rw [ite_eq_right Bool.false_ne_true]
+    refine ⟨KF P σ τ 4 6, firstK_relCT (sha3 := sha3) hp hq hk hk' sm hk3 (p := 1) (by decide), KR P σ τ 4 0 0, ?_, _,
+      RelCTs.seqs (matrixRows_ne_nil (sha3 := sha3) P hk3)
+        (matrixRows_relCT (sha3 := sha3) hp hq hk hk' hr sm hk3 habs hrow hs), fun _ _ h => h⟩
+    intro s u tr ur t v H et eu
+    exact ⟨pre_leaks hp hq hr hk3 sm hpre (Nat.le_refl _) H.1.b.kb H.2.1.b.kb H.2.2.2
+        (noiseK_ok hp hr hk3 hs H.1) (noiseK_ok hq hr hk3 hs H.2.1) et eu,
+      H.syms et eu (Paired.exec_post (pre_ok (sha3 := sha3) hp hr hk3 hs H.1 depthP) et)
+        (Paired.exec_post (pre_ok (sha3 := sha3) hq hr hk3 hs H.2.1 depthP) eu)⟩
+  · have h3 := three_of_single hp.wf hk3 hs
+    rw [ite_eq_left rfl]
+    refine ⟨_, xof_relCT (sha3 := sha3) hp hq hk hk' sm h3, KC P σ τ True 2 4 0, ?_, _,
+      RelCTs.seqs (matrixRows_ne_nil (sha3 := sha3) P hk3)
+        (matrixRows_odd_relCT (sha3 := sha3) hp hq hk hk' hr sm h3 habs hrow (hpre.2.2.2 hs) hs), fun _ _ h => h⟩
+    intro s u tr ur t v H et eu
+    exact ⟨pre_leaks hp hq hr hk3 sm hpre (by omega_using [h3]) H.1.1.b.kb H.2.1.1.b.kb H.2.2.2
+        (noiseK_odd hp hr h3 hs H.1.1) (noiseK_odd hq hr h3 hs H.2.1.1) et eu,
+      H.syms et eu (Paired.exec_post (pre_odd (sha3 := sha3) hp hr h3 hs H.1.1 H.1.2 depthP) et)
+        (Paired.exec_post (pre_odd (sha3 := sha3) hq hr h3 hs H.2.1.1 H.2.1.2 depthP) eu)⟩
 
 /-! ## The tail -/
 
@@ -578,10 +779,10 @@ theorem keyGenWith_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.
   intro s u tr ur t w h et eu
   rcases h with ⟨hs, hu⟩; subst s; subst u
   have et' : Exec isa (.seq (FixedHashCallers.kgAUsing hash P) (.seq (Kem16P.kgPairP sha3 P 0)
-      (.seq (Kem16P.kgPairP sha3 P 1) (.seq (Kem16P.kgPre sha3 P)
+      (.seq (Kem16P.kgPair1 sha3 P) (.seq (Kem16P.kgPre sha3 P)
       (.seq (seqs (Kem16P.kgMatrixRows sha3 P)) tl))))) σ tr t := et
   have eu' : Exec isa (.seq (FixedHashCallers.kgAUsing hash P) (.seq (Kem16P.kgPairP sha3 P 0)
-      (.seq (Kem16P.kgPairP sha3 P 1) (.seq (Kem16P.kgPre sha3 P)
+      (.seq (Kem16P.kgPair1 sha3 P) (.seq (Kem16P.kgPre sha3 P)
       (.seq (seqs (Kem16P.kgMatrixRows sha3 P)) tl))))) τ ur w := eu
   obtain ⟨sA, ta, tb, rfl, ea, eb⟩ := Paired.seq_parts et'
   obtain ⟨uA, ua, ub, rfl, fa, fb⟩ := Paired.seq_parts eu'
@@ -607,30 +808,22 @@ theorem keyGenWith_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.
   have r0 := firstK_relCT (sha3 := sha3) hp hq hk hk' sm hk3 (p := 0) (by decide) sA uA tc uc s₁ u₁ k0 ec fc
   obtain ⟨s₂, te, tf, rfl, ee, ef⟩ := Paired.seq_parts ed
   obtain ⟨u₂, ue, uf, rfl, fe, ff⟩ := Paired.seq_parts fd
-  have r1 := firstK_relCT (sha3 := sha3) hp hq hk hk' sm hk3 (p := 1) (by decide) s₁ u₁ te ue s₂ u₂ r0.2 ee fe
-  have k2 : KF P σ τ 4 6 s₂ u₂ := r1.2
   obtain ⟨sB, tg, th, rfl, eg, eh⟩ := Paired.seq_parts ef
   obtain ⟨uB, ug, uh, rfl, fg, fh⟩ := Paired.seq_parts ff
-  have ks := k2.1.b.kb
-  have ku := k2.2.1.b.kb
-  have beq := pre_leaks hp hq hr hk3 sm hpre k2 eg fg
-  have hsB := Paired.exec_post (pre_ok (sha3 := sha3) hp hr hk3 k2.1 depthP) eg
-  have huB := Paired.exec_post (pre_ok (sha3 := sha3) hq hr hk3 k2.2.1 depthP) fg
   obtain ⟨sC, ti, tj, rfl, ei, ej⟩ := Paired.seq_parts eh
   obtain ⟨uC, ui, uj, rfl, fi, fj⟩ := Paired.seq_parts fh
-  have mr := RelCTs.seqs (matrixRows_ne_nil (sha3 := sha3) P hk3)
-    (matrixRows_relCT (sha3 := sha3) hp hq hk hk' hr sm hk3 habs hrow) sB uB ti ui sC uC
-    ⟨hsB, huB, by rw [Exec.syms eg, Exec.syms fg]; exact k2.2.2.1,
-      fun name hn => by rw [Exec.syms eg, Exec.syms fg]; exact k2.2.2.2 name hn⟩ ei fi
-  have hsC := mr.2.1.b.kb
-  have huC := mr.2.2.1.b.kb
+  obtain ⟨_, m1, _, m2, _, m3, m4⟩ := middle_relCT (sha3 := sha3) hp hq hk hk' hr sm hk3 depthP hpre hrow habs
+  have r1 := m1 _ _ _ _ _ _ r0.2 ee fe
+  have r2 := m2 _ _ _ _ _ _ r1.2 eg fg
+  have r3 := m3 _ _ _ _ _ _ r2.2 ei fi
+  have mr := m4 _ _ r3.2
   have ysC : sC.syms = σ.syms := by
     rw [Exec.syms ei, Exec.syms eg, Exec.syms ee, Exec.syms ec, Exec.syms ea]
   have yuC : uC.syms = τ.syms := by
     rw [Exec.syms fi, Exec.syms fg, Exec.syms fe, Exec.syms fc, Exec.syms fa]
-  have deq := htl sC uC tj uj t w mr.2 (dσ.of mr.2.1.b.kb.vcs ysC) (dτ.of mr.2.2.1.b.kb.vcs yuC)
+  have deq := htl sC uC tj uj t w mr (dσ.of mr.1.b.kb.vcs ysC) (dτ.of mr.2.1.b.kb.vcs yuC)
     (by rw [ysC, yuC]; exact called) ej fj
-  exact ⟨by rw [aeq, r0.1, r1.1, beq, mr.1, deq], trivial⟩
+  exact ⟨by rw [aeq, r0.1, r1.1, r2.1, r3.1, deq], trivial⟩
 
 end VG.Proof.MlKem.AArch64.KeyGen
 
@@ -666,9 +859,13 @@ theorem habsK1024 : ∀ blk, 136 * blk < (Kem16.kgSrc Impl.MlKem1024.AArch64.lay
       (.block (Hybrid.absorbBlock (Kem16.kgSrc Impl.MlKem1024.AArch64.lay1024) blk)) h).isSome = true :=
   habs_of _ ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩
 
+theorem kgOut768_taint : Out5Taint lay768 := by
+  unfold Out5Taint
+  exact ⟨_, by taint_decide⟩
+
 theorem kgPre768_taint : PreTaint sha3 lay768 := by
   unfold PreTaint
-  refine ⟨?_, fun j hj => ?_, ⟨_, by taint_decide⟩⟩
+  refine ⟨?_, fun j hj => ?_, ⟨_, by taint_decide⟩, fun _ => kgOut768_taint⟩
   · cases sha3
     · exact ⟨_, by taint_decide⟩
     · exact ⟨_, by taint_decide⟩
@@ -681,12 +878,12 @@ theorem kgPre768_taint : PreTaint sha3 lay768 := by
 literals: the check of the code as its generator gives it reads no literal of the code it calls
 (`rw_lit` looks for constants with a literal, and the paired Keccak's is of `X2.code .general`), so
 the kernel built the function's two permutations before analysing them. -/
-materialize_code kgNoise1024Scalar := seqs (kgNoise .general Impl.MlKem1024.AArch64.lay1024)
-materialize_code kgNoise1024Sha3 := seqs (kgNoise .simd Impl.MlKem1024.AArch64.lay1024)
+materialize_code kgNoise1024Scalar := seqs (Kem16P.kgNoise .general Impl.MlKem1024.AArch64.lay1024)
+materialize_code kgNoise1024Sha3 := seqs (Kem16P.kgNoise .simd Impl.MlKem1024.AArch64.lay1024)
 
 theorem kgPre1024_taint : PreTaint sha3 Impl.MlKem1024.AArch64.lay1024 := by
   unfold PreTaint
-  refine ⟨?_, fun j hj => ?_, ⟨_, by taint_decide⟩⟩
+  refine ⟨?_, fun j hj => ?_, ⟨_, by taint_decide⟩, fun h => absurd h (by decide)⟩
   · cases sha3
     · exact ⟨_, by taint_decide⟩
     · exact ⟨_, by taint_decide⟩
