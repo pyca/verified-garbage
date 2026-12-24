@@ -66,7 +66,7 @@ vg_mlkem768_last_prf_3:
 	add x20, x19, #400
 	add x21, x19, #904
 	movz x22, #3, lsl #0
-	movz x21, #18064, lsl #0
+	movz x21, #11344, lsl #0
 	add x21, x27, x21
 	ldr x9, [x27, #944]
 	str x9, [x19, #8]
@@ -280,7 +280,7 @@ vg_mlkem768_last_prf_3:
 	str x9, [x19, #1408]
 	adrp x16, {VG_MLKEM_REJ_SHUFFLE}
 	add x16, x16, {VG_MLKEM_REJ_SHUFFLE}
-	movz x3, #12440, lsl #0
+	movz x3, #8120, lsl #0
 	add x3, x27, x3
 	add x2, x19, #400
 	movz x4, #256, lsl #0
@@ -479,7 +479,7 @@ vg_mlkem768_last_prf_3:
 	add x16, x16, {VG_MLKEM_REJ_SHUFFLE}
 	movz x9, #0, lsl #0
 	str x9, [x19, #1240]
-	movz x3, #12440, lsl #0
+	movz x3, #8120, lsl #0
 	add x3, x27, x3
 	add x2, x19, #400
 	movz x4, #256, lsl #0

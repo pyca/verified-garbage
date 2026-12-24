@@ -79,9 +79,9 @@ vg_mlkem1024_pair_14:
 	ldr x30, [x19, #1664]
 	sub x22, x22, #1
 	cbnz x22, 20b
-	movz x21, #18584, lsl #0
+	movz x21, #11384, lsl #0
 	add x21, x27, x21
-	movz x23, #19608, lsl #0
+	movz x23, #11928, lsl #0
 	add x23, x27, x23
 	add x20, x19, #400
 	add x1, x19, #1680

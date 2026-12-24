@@ -24,7 +24,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_pair_14() {
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xd10006d6
 cbnz x22, 20b
-.inst 0xd2891315,0x8b150375,0xd2899317,0x8b170377,0x91064274,0x911a4261,0xd2800036,0xf903427e
+.inst 0xd2858f15,0x8b150375,0xd285d317,0x8b170377,0x91064274,0x911a4261,0xd2800036,0xf903427e
 bl {vg_mlkem_reject_both_w16}
 .inst 0xf943427e
 cbz x6, 21f

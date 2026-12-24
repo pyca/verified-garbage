@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_mlkem_dot4_1024_1024.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_mlkem_dot4_2048_544.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_mlkem_dot4_1024_1024:
+vg_mlkem_dot4_2048_544:
 	add x0, x15, #0
 	movz x9, #3329, lsl #0
 	movz x10, #55259, lsl #0
@@ -42,28 +42,8 @@ vg_mlkem_dot4_1024_1024:
 	umlal2 v27.4s, v6.8h, v20.8h
 	umlal v23.4s, v7.4h, v19.4h
 	umlal2 v27.4s, v7.8h, v19.8h
-	add x1, x13, #1024
-	add x2, x14, #1024
-	add x1, x1, x12
-	add x2, x2, x12
-	ldr q0, [x1, #0]
-	ldr q1, [x1, #16]
-	ldr q4, [x2, #0]
-	ldr q5, [x2, #16]
-	uzp1 v6.8h, v0.8h, v1.8h
-	uzp2 v7.8h, v0.8h, v1.8h
-	uzp1 v19.8h, v4.8h, v5.8h
-	uzp2 v20.8h, v4.8h, v5.8h
-	umlal v21.4s, v6.4h, v19.4h
-	umlal2 v25.4s, v6.8h, v19.8h
-	umlal v22.4s, v7.4h, v20.4h
-	umlal2 v26.4s, v7.8h, v20.8h
-	umlal v23.4s, v6.4h, v20.4h
-	umlal2 v27.4s, v6.8h, v20.8h
-	umlal v23.4s, v7.4h, v19.4h
-	umlal2 v27.4s, v7.8h, v19.8h
 	add x1, x13, #2048
-	add x2, x14, #2048
+	add x2, x14, #544
 	add x1, x1, x12
 	add x2, x2, x12
 	ldr q0, [x1, #0]
@@ -82,8 +62,30 @@ vg_mlkem_dot4_1024_1024:
 	umlal2 v27.4s, v6.8h, v20.8h
 	umlal v23.4s, v7.4h, v19.4h
 	umlal2 v27.4s, v7.8h, v19.8h
-	add x1, x13, #3072
-	add x2, x14, #3072
+	movz x1, #4096, lsl #0
+	add x1, x13, x1
+	add x2, x14, #1088
+	add x1, x1, x12
+	add x2, x2, x12
+	ldr q0, [x1, #0]
+	ldr q1, [x1, #16]
+	ldr q4, [x2, #0]
+	ldr q5, [x2, #16]
+	uzp1 v6.8h, v0.8h, v1.8h
+	uzp2 v7.8h, v0.8h, v1.8h
+	uzp1 v19.8h, v4.8h, v5.8h
+	uzp2 v20.8h, v4.8h, v5.8h
+	umlal v21.4s, v6.4h, v19.4h
+	umlal2 v25.4s, v6.8h, v19.8h
+	umlal v22.4s, v7.4h, v20.4h
+	umlal2 v26.4s, v7.8h, v20.8h
+	umlal v23.4s, v6.4h, v20.4h
+	umlal2 v27.4s, v6.8h, v20.8h
+	umlal v23.4s, v7.4h, v19.4h
+	umlal2 v27.4s, v7.8h, v19.8h
+	movz x1, #6144, lsl #0
+	add x1, x13, x1
+	add x2, x14, #1632
 	add x1, x1, x12
 	add x2, x2, x12
 	ldr q0, [x1, #0]

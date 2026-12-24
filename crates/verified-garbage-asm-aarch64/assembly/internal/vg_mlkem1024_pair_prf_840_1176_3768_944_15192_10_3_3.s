@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_3_3.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3:
+vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_3_3:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	add x2, x27, #1176
@@ -16,13 +16,13 @@ vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3:
 	str x30, [x2, #1840]
 	add x19, x2, #0
 	add x8, x27, #840
-	movz x9, #512, lsl #0
-	movz x10, #513, lsl #0
+	movz x9, #514, lsl #0
+	movz x10, #515, lsl #0
 	str x30, [x19, #1664]
 	bl {vg_mlkem_pair_init}
 	ldr x30, [x19, #1664]
 	add x1, x27, #944
-	movz x2, #7936, lsl #0
+	movz x2, #7939, lsl #0
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_block}
 	ldr x30, [x19, #1664]
@@ -36,13 +36,13 @@ vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3:
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
 	ldr x30, [x19, #1664]
-	movz x2, #17560, lsl #0
+	movz x2, #15696, lsl #0
 	add x2, x27, x2
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_out}
 	ldr x30, [x19, #1664]
 	add x1, x27, #944
-	movz x2, #7937, lsl #0
+	movz x2, #7940, lsl #0
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_block}
 	ldr x30, [x19, #1664]
@@ -56,13 +56,13 @@ vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3:
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
 	ldr x30, [x19, #1664]
-	movz x2, #17728, lsl #0
+	movz x2, #15864, lsl #0
 	add x2, x27, x2
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_out}
 	ldr x30, [x19, #1664]
 	add x1, x27, #944
-	movz x2, #7938, lsl #0
+	movz x2, #7941, lsl #0
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_block}
 	ldr x30, [x19, #1664]
@@ -76,14 +76,14 @@ vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3:
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
 	ldr x30, [x19, #1664]
-	movz x2, #17896, lsl #0
+	movz x2, #16032, lsl #0
 	add x2, x27, x2
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_out}
 	ldr x30, [x19, #1664]
-	movz x21, #10392, lsl #0
+	movz x21, #9208, lsl #0
 	add x21, x27, x21
-	movz x23, #11416, lsl #0
+	movz x23, #9752, lsl #0
 	add x23, x27, x23
 	add x20, x19, #400
 	add x1, x19, #1680

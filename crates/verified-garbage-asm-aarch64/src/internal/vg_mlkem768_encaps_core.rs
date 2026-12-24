@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_encaps_core() {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xf92a6c98,0xf92a709e,0xf92a7499,0xf92a789a,0xf92a7c9b,0xf92a8083
+        r".inst 0xa9bf7bfd,0x910003fd,0xf91aa498,0xf91aa89e,0xf91aac99,0xf91ab09a,0xf91ab49b,0xf91ab883
 .inst 0x91000019,0x9100005a,0x9100009b,0xd2800038,0xf9400029,0xf901cb69,0xf9400429,0xf901cf69
 .inst 0xf9400829,0xf901d369,0xf9400c29,0xf901d769,0x91000360,0xd2800009,0xa9002409,0xa9012409
 .inst 0xa9022409,0xa9032409,0xa9042409,0xa9052409,0xa9062409,0xa9072409,0xa9082409,0xa9092409
@@ -34,8 +34,7 @@ bl {vg_mlkem_absorb_136}
 .inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000361,0xf9400ff0,0xd63f0200,0xf943427e
 .inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
-.inst 0xf943427e,0xd2821315,0x8b150375,0xd2829317,0x8b170377,0x91064274,0x911a4261,0xd2800036
-.inst 0xf903427e
+.inst 0xf943427e,0x913ae375,0xd2821b17,0x8b170377,0x91064274,0x911a4261,0xd2800036,0xf903427e
 bl {vg_mlkem_reject_both_w16}
 .inst 0xf943427e
 cbz x6, 20f
@@ -62,7 +61,7 @@ bl {vg_mlkem_absorb_136}
 .inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000361,0xf9400ff0,0xd63f0200,0xf943427e
 .inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
-.inst 0xf943427e,0xd2831315,0x8b150375,0xd2839317,0x8b170377,0x91064274,0x911a4261,0xd2800036
+.inst 0xf943427e,0xd2825f15,0x8b150375,0xd282a317,0x8b170377,0x91064274,0x911a4261,0xd2800036
 .inst 0xf903427e
 bl {vg_mlkem_reject_both_w16}
 .inst 0xf943427e
@@ -95,7 +94,7 @@ bl {vg_mlkem_squeeze_pair}
 .inst 0x39021f69,0x91180262,0xf900405e,0x91000260,0x91000361,0xf9400ff0,0xd63f0200,0xf943427e
 .inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
-.inst 0xf943427e,0xd2841315,0x8b150375,0xd2849317,0x8b170377,0x91064274,0x911a4261,0xd2800036
+.inst 0xf943427e,0xd282e715,0x8b150375,0xd2832b17,0x8b170377,0x91064274,0x911a4261,0xd2800036
 .inst 0xf903427e
 bl {vg_mlkem_reject_both_w16}
 .inst 0xf943427e
@@ -106,10 +105,10 @@ bl {vg_mlkem_extra_pair_w16}
 25:
 .inst 0xf9439a7e,0xf9439677,0xf9439276,0xf9438e75,0xf9438a74,0xf9438673
 bl {vg_mlkem768_last_g_6_0}
-bl {vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3}
-.inst 0xf96a8361,0x91000320
+bl {vg_mlkem768_pair_prf_840_1176_3768_944_10840_7_4_3}
+.inst 0xf95abb61,0x91000320
 bl {vg_mlkem768_enc_rest_7}
-.inst 0x91000300,0xf96a6f78,0xf96a737e,0xf96a7779,0xf96a7b7a,0xf96a7f7b,0xa8c17bfd,0xd65f03c0
+.inst 0x91000300,0xf95aa778,0xf95aab7e,0xf95aaf79,0xf95ab37a,0xf95ab77b,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mlkem_pair_init = sym crate::mlkem1024::vg_mlkem_pair_init::vg_mlkem_pair_init,
         vg_mlkem_absorb_136 = sym crate::mlkem1024::vg_mlkem_absorb_136::vg_mlkem_absorb_136,
@@ -117,7 +116,7 @@ bl {vg_mlkem768_enc_rest_7}
         vg_mlkem_reject_both_w16 = sym crate::mlkem1024::vg_mlkem_reject_both_w16::vg_mlkem_reject_both_w16,
         vg_mlkem_extra_pair_w16 = sym crate::mlkem1024::vg_mlkem_extra_pair_w16::vg_mlkem_extra_pair_w16,
         vg_mlkem768_last_g_6_0 = sym crate::mlkem768::vg_mlkem768_last_g_6_0::vg_mlkem768_last_g_6_0,
-        vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3 = sym crate::mlkem768::vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3::vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3,
+        vg_mlkem768_pair_prf_840_1176_3768_944_10840_7_4_3 = sym crate::mlkem768::vg_mlkem768_pair_prf_840_1176_3768_944_10840_7_4_3::vg_mlkem768_pair_prf_840_1176_3768_944_10840_7_4_3,
         vg_mlkem768_enc_rest_7 = sym crate::mlkem768::vg_mlkem768_enc_rest_7::vg_mlkem768_enc_rest_7,
     )
 }
