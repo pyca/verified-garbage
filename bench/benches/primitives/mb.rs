@@ -1,6 +1,10 @@
 //! Prototype, not for merging: searches for the fastest order of the instructions
 //! of the Keccak permutations on the CPU it runs on.
 const FILES: &[(&str, &str)] = &[
+    ("ci2.py", include_str!("../../mb/ci2.py")),
+    ("cands_x1.json", include_str!("../../mb/cands_x1.json")),
+    ("cands_x2.json", include_str!("../../mb/cands_x2.json")),
+    ("cands_x3.json", include_str!("../../mb/cands_x3.json")),
     ("ah.c", include_str!("../../mb/ah.c")),
     ("ar.py", include_str!("../../mb/ar.py")),
     ("ci.py", include_str!("../../mb/ci.py")),
@@ -19,9 +23,9 @@ pub fn run() {
     for (n, t) in FILES {
         std::fs::write(format!("{d}/{n}"), t).unwrap();
     }
-    let seed = std::process::id().to_string();
-    let mut c = std::process::Command::new("python3");
-    let o = c.args(["ci.py", "600", &seed]).current_dir(d).output();
+    let mut c = std::process::Command::new("sh");
+    let cmd = "python3 ci2.py x1 1; python3 ci2.py x2 1; python3 ci2.py x3 1";
+    let o = c.args(["-c", cmd]).current_dir(d).output();
     let o = o.unwrap();
     eprintln!("{}", String::from_utf8_lossy(&o.stdout));
     let e = String::from_utf8_lossy(&o.stderr);
