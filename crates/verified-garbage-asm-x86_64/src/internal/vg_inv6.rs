@@ -311,13 +311,17 @@ shl rbx, 38
 shr rbx, 31
 bts rbx, 60
 xor ebp, ebp
-mov r10d, 1
+mov r10d, 0
 mov r11d, 63
 .p2align 5
 20:
-bzhi rax, r9, rbx
-sarx rcx, rbx, r10
-sarx rdx, rbp, r11
+mov rax, r9
+test rbx, 128
+cmovz rax, r10
+mov rcx, rbx
+sar rcx, 1
+mov rdx, rbp
+sar rdx, 63
 lea rsi, [rbp+1]
 mov r8, rbp
 neg r8
@@ -328,9 +332,13 @@ xor rax, rdx
 sub rcx, rax
 lea r13, [r12+r12*2]
 xor r13, 2
-bzhi rbx, r9, rcx
-sarx rbp, rcx, r10
-sarx rax, rsi, r11
+mov rbx, r9
+test rcx, 128
+cmovz rbx, r10
+mov rbp, rcx
+sar rbp, 1
+mov rax, rsi
+sar rax, 63
 lea rdx, [rsi+1]
 mov r8, rsi
 neg r8
@@ -376,9 +384,13 @@ imul r14, r13
 neg r14
 add r14, 2
 imul r13, r14
-bzhi rcx, r9, rbp
-sarx rsi, rbp, r10
-sarx rbx, rdx, r11
+mov rcx, r9
+test rbp, 128
+cmovz rcx, r10
+mov rsi, rbp
+sar rsi, 1
+mov rbx, rdx
+sar rbx, 63
 lea rax, [rdx+1]
 mov r8, rdx
 neg r8
@@ -392,9 +404,13 @@ imul r14, r13
 neg r14
 add r14, 2
 imul r13, r14
-bzhi rbp, r9, rsi
-sarx rdx, rsi, r10
-sarx rcx, rax, r11
+mov rbp, r9
+test rsi, 128
+cmovz rbp, r10
+mov rdx, rsi
+sar rdx, 1
+mov rcx, rax
+sar rcx, 63
 lea rbx, [rax+1]
 mov r8, rax
 neg r8
@@ -408,9 +424,13 @@ imul r14, r13
 neg r14
 add r14, 2
 imul r13, r14
-bzhi rsi, r9, rdx
-sarx rax, rdx, r10
-sarx rbp, rbx, r11
+mov rsi, r9
+test rdx, 128
+cmovz rsi, r10
+mov rax, rdx
+sar rax, 1
+mov rbp, rbx
+sar rbp, 63
 lea rcx, [rbx+1]
 mov r8, rbx
 neg r8
@@ -433,9 +453,13 @@ vpsraq ymm21, ymm22, 52
 vpandq ymm10, ymm22, QWORD PTR [rsp+80]{{1to4}}
 vmovdqu64 YMMWORD PTR [rsp+608], ymm10
 mov QWORD PTR [rsp+144], r13
-bzhi rdx, r9, rax
-sarx rbx, rax, r10
-sarx rsi, rcx, r11
+mov rdx, r9
+test rax, 128
+cmovz rdx, r10
+mov rbx, rax
+sar rbx, 1
+mov rsi, rcx
+sar rsi, 63
 lea rbp, [rcx+1]
 mov r8, rcx
 neg r8
@@ -447,9 +471,13 @@ sub rbx, rdx
 mov r14, QWORD PTR [rsp+120]
 imul r14, r13
 imul r14, QWORD PTR [rsp+128]
-bzhi rax, r9, rbx
-sarx rcx, rbx, r10
-sarx rdx, rbp, r11
+mov rax, r9
+test rbx, 128
+cmovz rax, r10
+mov rcx, rbx
+sar rcx, 1
+mov rdx, rbp
+sar rdx, 63
 lea rsi, [rbp+1]
 mov r8, rbp
 neg r8
@@ -461,9 +489,13 @@ sub rcx, rax
 mov r15, QWORD PTR [rsp+136]
 sub r15, r14
 and r15d, 0x1ffffff
-bzhi rbx, r9, rcx
-sarx rbp, rcx, r10
-sarx rax, rsi, r11
+mov rbx, r9
+test rcx, 128
+cmovz rbx, r10
+mov rbp, rcx
+sar rbp, 1
+mov rax, rsi
+sar rax, 63
 lea rdx, [rsi+1]
 mov r8, rsi
 neg r8
@@ -489,9 +521,13 @@ shl r15, 6
 mov QWORD PTR [rsp+152], r15
 add r15, r15
 mov QWORD PTR [rsp+160], r15
-bzhi rcx, r9, rbp
-sarx rsi, rbp, r10
-sarx rbx, rdx, r11
+mov rcx, r9
+test rbp, 128
+cmovz rcx, r10
+mov rsi, rbp
+sar rsi, 1
+mov rbx, rdx
+sar rbx, 63
 lea rax, [rdx+1]
 mov r8, rdx
 neg r8
@@ -500,9 +536,13 @@ cmovc r9, rsi
 cmovc rax, r8
 xor rcx, rbx
 sub rsi, rcx
-bzhi rbp, r9, rsi
-sarx rdx, rsi, r10
-sarx rcx, rax, r11
+mov rbp, r9
+test rsi, 128
+cmovz rbp, r10
+mov rdx, rsi
+sar rdx, 1
+mov rcx, rax
+sar rcx, 63
 lea rbx, [rax+1]
 mov r8, rax
 neg r8
@@ -511,9 +551,13 @@ cmovc r9, rdx
 cmovc rbx, r8
 xor rbp, rcx
 sub rdx, rbp
-bzhi rsi, r9, rdx
-sarx rax, rdx, r10
-sarx rbp, rbx, r11
+mov rsi, r9
+test rdx, 128
+cmovz rsi, r10
+mov rax, rdx
+sar rax, 1
+mov rbp, rbx
+sar rbp, 63
 lea rcx, [rbx+1]
 mov r8, rbx
 neg r8
@@ -534,9 +578,13 @@ vpmadd52luq ymm22, ymm20, QWORD PTR [rsp+480]{{1to4}}
 vpaddq ymm22, ymm22, ymm21
 vpsraq ymm21, ymm22, 52
 vpandq ymm12, ymm22, QWORD PTR [rsp+80]{{1to4}}
-bzhi rdx, r9, rax
-sarx rbx, rax, r10
-sarx rsi, rcx, r11
+mov rdx, r9
+test rax, 128
+cmovz rdx, r10
+mov rbx, rax
+sar rbx, 1
+mov rsi, rcx
+sar rsi, 63
 lea rbp, [rcx+1]
 mov r8, rcx
 neg r8
@@ -545,9 +593,13 @@ cmovc r9, rbx
 cmovc rbp, r8
 xor rdx, rsi
 sub rbx, rdx
-bzhi rax, r9, rbx
-sarx rcx, rbx, r10
-sarx rdx, rbp, r11
+mov rax, r9
+test rbx, 128
+cmovz rax, r10
+mov rcx, rbx
+sar rcx, 1
+mov rdx, rbp
+sar rdx, 63
 lea rsi, [rbp+1]
 mov r8, rbp
 neg r8
@@ -556,9 +608,13 @@ cmovc r9, rcx
 cmovc rsi, r8
 xor rax, rdx
 sub rcx, rax
-bzhi rbx, r9, rcx
-sarx rbp, rcx, r10
-sarx rax, rsi, r11
+mov rbx, r9
+test rcx, 128
+cmovz rbx, r10
+mov rbp, rcx
+sar rbp, 1
+mov rax, rsi
+sar rax, 63
 lea rdx, [rsi+1]
 mov r8, rsi
 neg r8
@@ -579,9 +635,13 @@ vpmadd52luq ymm22, ymm20, QWORD PTR [rsp+488]{{1to4}}
 vpaddq ymm22, ymm22, ymm21
 vpsraq ymm21, ymm22, 52
 vpandq ymm13, ymm22, QWORD PTR [rsp+80]{{1to4}}
-bzhi rcx, r9, rbp
-sarx rsi, rbp, r10
-sarx rbx, rdx, r11
+mov rcx, r9
+test rbp, 128
+cmovz rcx, r10
+mov rsi, rbp
+sar rsi, 1
+mov rbx, rdx
+sar rbx, 63
 lea rax, [rdx+1]
 mov r8, rdx
 neg r8
@@ -590,9 +650,13 @@ cmovc r9, rsi
 cmovc rax, r8
 xor rcx, rbx
 sub rsi, rcx
-bzhi rbp, r9, rsi
-sarx rdx, rsi, r10
-sarx rcx, rax, r11
+mov rbp, r9
+test rsi, 128
+cmovz rbp, r10
+mov rdx, rsi
+sar rdx, 1
+mov rcx, rax
+sar rcx, 63
 lea rbx, [rax+1]
 mov r8, rax
 neg r8
@@ -601,9 +665,13 @@ cmovc r9, rdx
 cmovc rbx, r8
 xor rbp, rcx
 sub rdx, rbp
-bzhi rsi, r9, rdx
-sarx rax, rdx, r10
-sarx rbp, rbx, r11
+mov rsi, r9
+test rdx, 128
+cmovz rsi, r10
+mov rax, rdx
+sar rax, 1
+mov rbp, rbx
+sar rbp, 63
 lea rcx, [rbx+1]
 mov r8, rbx
 neg r8
@@ -624,9 +692,13 @@ vpmadd52luq ymm22, ymm20, QWORD PTR [rsp+496]{{1to4}}
 vpaddq ymm22, ymm22, ymm21
 vpsraq ymm21, ymm22, 52
 vpandq ymm14, ymm22, QWORD PTR [rsp+80]{{1to4}}
-bzhi rdx, r9, rax
-sarx rbx, rax, r10
-sarx rsi, rcx, r11
+mov rdx, r9
+test rax, 128
+cmovz rdx, r10
+mov rbx, rax
+sar rbx, 1
+mov rsi, rcx
+sar rsi, 63
 lea rbp, [rcx+1]
 mov r8, rcx
 neg r8
@@ -635,9 +707,13 @@ cmovc r9, rbx
 cmovc rbp, r8
 xor rdx, rsi
 sub rbx, rdx
-bzhi rax, r9, rbx
-sarx rcx, rbx, r10
-sarx rdx, rbp, r11
+mov rax, r9
+test rbx, 128
+cmovz rax, r10
+mov rcx, rbx
+sar rcx, 1
+mov rdx, rbp
+sar rdx, 63
 lea rsi, [rbp+1]
 mov r8, rbp
 neg r8
@@ -646,9 +722,13 @@ cmovc r9, rcx
 cmovc rsi, r8
 xor rax, rdx
 sub rcx, rax
-bzhi rbx, r9, rcx
-sarx rbp, rcx, r10
-sarx rax, rsi, r11
+mov rbx, r9
+test rcx, 128
+cmovz rbx, r10
+mov rbp, rcx
+sar rbp, 1
+mov rax, rsi
+sar rax, 63
 lea rdx, [rsi+1]
 mov r8, rsi
 neg r8
@@ -669,9 +749,13 @@ vpmadd52luq ymm22, ymm20, QWORD PTR [rsp+504]{{1to4}}
 vpaddq ymm22, ymm22, ymm21
 vpsraq ymm21, ymm22, 52
 vpandq ymm15, ymm22, QWORD PTR [rsp+80]{{1to4}}
-bzhi rcx, r9, rbp
-sarx rsi, rbp, r10
-sarx rbx, rdx, r11
+mov rcx, r9
+test rbp, 128
+cmovz rcx, r10
+mov rsi, rbp
+sar rsi, 1
+mov rbx, rdx
+sar rbx, 63
 lea rax, [rdx+1]
 mov r8, rdx
 neg r8
@@ -680,9 +764,13 @@ cmovc r9, rsi
 cmovc rax, r8
 xor rcx, rbx
 sub rsi, rcx
-bzhi rbp, r9, rsi
-sarx rdx, rsi, r10
-sarx rcx, rax, r11
+mov rbp, r9
+test rsi, 128
+cmovz rbp, r10
+mov rdx, rsi
+sar rdx, 1
+mov rcx, rax
+sar rcx, 63
 lea rbx, [rax+1]
 mov r8, rax
 neg r8
@@ -691,9 +779,13 @@ cmovc r9, rdx
 cmovc rbx, r8
 xor rbp, rcx
 sub rdx, rbp
-bzhi rsi, r9, rdx
-sarx rax, rdx, r10
-sarx rbp, rbx, r11
+mov rsi, r9
+test rdx, 128
+cmovz rsi, r10
+mov rax, rdx
+sar rax, 1
+mov rbp, rbx
+sar rbp, 63
 lea rcx, [rbx+1]
 mov r8, rbx
 neg r8
@@ -709,9 +801,13 @@ vpmadd52huq ymm22, ymm18, ymm24
 vpmadd52huq ymm22, ymm20, QWORD PTR [rsp+504]{{1to4}}
 vpsubq ymm22, ymm22, ymm19
 vpaddq ymm16, ymm22, ymm21
-bzhi rdx, r9, rax
-sarx rbx, rax, r10
-sarx rsi, rcx, r11
+mov rdx, r9
+test rax, 128
+cmovz rdx, r10
+mov rbx, rax
+sar rbx, 1
+mov rsi, rcx
+sar rsi, 63
 lea rbp, [rcx+1]
 mov r8, rcx
 neg r8
@@ -720,9 +816,13 @@ cmovc r9, rbx
 cmovc rbp, r8
 xor rdx, rsi
 sub rbx, rdx
-bzhi rax, r9, rbx
-sarx rcx, rbx, r10
-sarx rdx, rbp, r11
+mov rax, r9
+test rbx, 128
+cmovz rax, r10
+mov rcx, rbx
+sar rcx, 1
+mov rdx, rbp
+sar rdx, 63
 lea rsi, [rbp+1]
 mov r8, rbp
 neg r8
@@ -731,9 +831,13 @@ cmovc r9, rcx
 cmovc rsi, r8
 xor rax, rdx
 sub rcx, rax
-bzhi rbx, r9, rcx
-sarx rbp, rcx, r10
-sarx rax, rsi, r11
+mov rbx, r9
+test rcx, 128
+cmovz rbx, r10
+mov rbp, rcx
+sar rbp, 1
+mov rax, rsi
+sar rax, 63
 lea rdx, [rsi+1]
 mov r8, rsi
 neg r8
@@ -763,9 +867,13 @@ bts rcx, 60
 shr r15, 6
 shr r12, 7
 mov QWORD PTR [rsp+168], r12
-bzhi rsi, r9, rcx
-sarx rbx, rcx, r10
-sarx rax, rdx, r11
+mov rsi, r9
+test rcx, 128
+cmovz rsi, r10
+mov rbx, rcx
+sar rbx, 1
+mov rax, rdx
+sar rax, 63
 lea r8, [rdx+1]
 mov rbp, rdx
 neg rbp
@@ -777,9 +885,13 @@ sub rbx, rsi
 lea r12, [r13+r13]
 neg r12
 mov QWORD PTR [rsp+200], r12
-bzhi rcx, r9, rbx
-sarx rdx, rbx, r10
-sarx rsi, r8, r11
+mov rcx, r9
+test rbx, 128
+cmovz rcx, r10
+mov rdx, rbx
+sar rdx, 1
+mov rsi, r8
+sar rsi, 63
 lea rax, [r8+1]
 mov rbp, r8
 neg rbp
@@ -791,9 +903,13 @@ sub rdx, rcx
 lea r12, [r14+r14]
 neg r12
 mov QWORD PTR [rsp+208], r12
-bzhi rbx, r9, rdx
-sarx r8, rdx, r10
-sarx rcx, rax, r11
+mov rbx, r9
+test rdx, 128
+cmovz rbx, r10
+mov r8, rdx
+sar r8, 1
+mov rcx, rax
+sar rcx, 63
 lea rsi, [rax+1]
 mov rbp, rax
 neg rbp
@@ -807,9 +923,13 @@ mov r12, QWORD PTR [rsp+216]
 and r12, -64
 shl r12, 20
 sub r12, r13
-bzhi rdx, r9, r8
-sarx rax, r8, r10
-sarx rbx, rsi, r11
+mov rdx, r9
+test r8, 128
+cmovz rdx, r10
+mov rax, r8
+sar rax, 1
+mov rbx, rsi
+sar rbx, 63
 lea rcx, [rsi+1]
 mov rbp, rsi
 neg rbp
@@ -823,9 +943,13 @@ movsxd r12, r12d
 add r12, r12
 neg r12
 mov QWORD PTR [rsp+184], r12
-bzhi r8, r9, rax
-sarx rsi, rax, r10
-sarx rdx, rcx, r11
+mov r8, r9
+test rax, 128
+cmovz r8, r10
+mov rsi, rax
+sar rsi, 1
+mov rdx, rcx
+sar rdx, 63
 lea rbx, [rcx+1]
 mov rbp, rcx
 neg rbp
@@ -839,9 +963,13 @@ mov r12, QWORD PTR [rsp+224]
 and r12, -128
 shl r12, 19
 sub r12, r14
-bzhi rax, r9, rsi
-sarx rcx, rsi, r10
-sarx r8, rbx, r11
+mov rax, r9
+test rsi, 128
+cmovz rax, r10
+mov rcx, rsi
+sar rcx, 1
+mov r8, rbx
+sar r8, 63
 lea rdx, [rbx+1]
 mov rbp, rbx
 neg rbp
@@ -855,9 +983,13 @@ movsxd r12, r12d
 add r12, r12
 neg r12
 mov QWORD PTR [rsp+192], r12
-bzhi rsi, r9, rcx
-sarx rbx, rcx, r10
-sarx rax, rdx, r11
+mov rsi, r9
+test rcx, 128
+cmovz rsi, r10
+mov rbx, rcx
+sar rbx, 1
+mov rax, rdx
+sar rax, 63
 lea r8, [rdx+1]
 mov rbp, rdx
 neg rbp
@@ -868,9 +1000,13 @@ xor rsi, rax
 sub rbx, rsi
 lea r13, [r15+r15*2]
 xor r13, 2
-bzhi rcx, r9, rbx
-sarx rdx, rbx, r10
-sarx rsi, r8, r11
+mov rcx, r9
+test rbx, 128
+cmovz rcx, r10
+mov rdx, rbx
+sar rdx, 1
+mov rsi, r8
+sar rsi, 63
 lea rax, [r8+1]
 mov rbp, r8
 neg rbp
@@ -884,9 +1020,13 @@ imul r14, r13
 neg r14
 add r14, 2
 imul r13, r14
-bzhi rbx, r9, rdx
-sarx r8, rdx, r10
-sarx rcx, rax, r11
+mov rbx, r9
+test rdx, 128
+cmovz rbx, r10
+mov r8, rdx
+sar r8, 1
+mov rcx, rax
+sar rcx, 63
 lea rsi, [rax+1]
 mov rbp, rax
 neg rbp
@@ -900,9 +1040,13 @@ imul r14, r13
 neg r14
 add r14, 2
 imul r13, r14
-bzhi rdx, r9, r8
-sarx rax, r8, r10
-sarx rbx, rsi, r11
+mov rdx, r9
+test r8, 128
+cmovz rdx, r10
+mov rax, r8
+sar rax, 1
+mov rbx, rsi
+sar rbx, 63
 lea rcx, [rsi+1]
 mov rbp, rsi
 neg rbp
@@ -916,9 +1060,13 @@ imul r14, r13
 neg r14
 add r14, 2
 imul r13, r14
-bzhi r8, r9, rax
-sarx rsi, rax, r10
-sarx rdx, rcx, r11
+mov r8, r9
+test rax, 128
+cmovz r8, r10
+mov rsi, rax
+sar rsi, 1
+mov rdx, rcx
+sar rdx, 63
 lea rbx, [rcx+1]
 mov rbp, rcx
 neg rbp
@@ -928,9 +1076,13 @@ cmovc rbx, rbp
 xor r8, rdx
 sub rsi, r8
 mov QWORD PTR [rsp+176], r13
-bzhi rax, r9, rsi
-sarx rcx, rsi, r10
-sarx r8, rbx, r11
+mov rax, r9
+test rsi, 128
+cmovz rax, r10
+mov rcx, rsi
+sar rcx, 1
+mov r8, rbx
+sar r8, 63
 lea rdx, [rbx+1]
 mov rbp, rbx
 neg rbp
@@ -947,9 +1099,13 @@ vmovdqa64 ymm5, ymm13
 vmovdqa64 ymm6, ymm14
 vmovdqa64 ymm7, ymm15
 vmovdqa64 ymm8, ymm16
-bzhi rsi, r9, rcx
-sarx rbx, rcx, r10
-sarx rax, rdx, r11
+mov rsi, r9
+test rcx, 128
+cmovz rsi, r10
+mov rbx, rcx
+sar rbx, 1
+mov rax, rdx
+sar rax, 63
 lea r8, [rdx+1]
 mov rbp, rdx
 neg rbp
@@ -958,9 +1114,13 @@ cmovc r9, rbx
 cmovc r8, rbp
 xor rsi, rax
 sub rbx, rsi
-bzhi rcx, r9, rbx
-sarx rdx, rbx, r10
-sarx rsi, r8, r11
+mov rcx, r9
+test rbx, 128
+cmovz rcx, r10
+mov rdx, rbx
+sar rdx, 1
+mov rsi, r8
+sar rsi, 63
 lea rax, [r8+1]
 mov rbp, r8
 neg rbp
@@ -969,9 +1129,13 @@ cmovc r9, rdx
 cmovc rax, rbp
 xor rcx, rsi
 sub rdx, rcx
-bzhi rbx, r9, rdx
-sarx r8, rdx, r10
-sarx rcx, rax, r11
+mov rbx, r9
+test rdx, 128
+cmovz rbx, r10
+mov r8, rdx
+sar r8, 1
+mov rcx, rax
+sar rcx, 63
 lea rsi, [rax+1]
 mov rbp, rax
 neg rbp
@@ -980,9 +1144,13 @@ cmovc r9, r8
 cmovc rsi, rbp
 xor rbx, rcx
 sub r8, rbx
-bzhi rdx, r9, r8
-sarx rax, r8, r10
-sarx rbx, rsi, r11
+mov rdx, r9
+test r8, 128
+cmovz rdx, r10
+mov rax, r8
+sar rax, 1
+mov rbx, rsi
+sar rbx, 63
 lea rcx, [rsi+1]
 mov rbp, rsi
 neg rbp
@@ -991,9 +1159,13 @@ cmovc r9, rax
 cmovc rcx, rbp
 xor rdx, rbx
 sub rax, rdx
-bzhi r8, r9, rax
-sarx rsi, rax, r10
-sarx rdx, rcx, r11
+mov r8, r9
+test rax, 128
+cmovz r8, r10
+mov rsi, rax
+sar rsi, 1
+mov rdx, rcx
+sar rdx, 63
 lea rbx, [rcx+1]
 mov rbp, rcx
 neg rbp
@@ -1002,9 +1174,13 @@ cmovc r9, rsi
 cmovc rbx, rbp
 xor r8, rdx
 sub rsi, r8
-bzhi rax, r9, rsi
-sarx rcx, rsi, r10
-sarx r8, rbx, r11
+mov rax, r9
+test rsi, 128
+cmovz rax, r10
+mov rcx, rsi
+sar rcx, 1
+mov r8, rbx
+sar r8, 63
 lea rdx, [rbx+1]
 mov rbp, rbx
 neg rbp
@@ -1013,9 +1189,13 @@ cmovc r9, rcx
 cmovc rdx, rbp
 xor rax, r8
 sub rcx, rax
-bzhi rsi, r9, rcx
-sarx rbx, rcx, r10
-sarx rax, rdx, r11
+mov rsi, r9
+test rcx, 128
+cmovz rsi, r10
+mov rbx, rcx
+sar rbx, 1
+mov rax, rdx
+sar rax, 63
 lea r8, [rdx+1]
 mov rbp, rdx
 neg rbp
@@ -1024,9 +1204,13 @@ cmovc r9, rbx
 cmovc r8, rbp
 xor rsi, rax
 sub rbx, rsi
-bzhi rcx, r9, rbx
-sarx rdx, rbx, r10
-sarx rsi, r8, r11
+mov rcx, r9
+test rbx, 128
+cmovz rcx, r10
+mov rdx, rbx
+sar rdx, 1
+mov rsi, r8
+sar rsi, 63
 lea rax, [r8+1]
 mov rbp, r8
 neg rbp
@@ -1035,9 +1219,13 @@ cmovc r9, rdx
 cmovc rax, rbp
 xor rcx, rsi
 sub rdx, rcx
-bzhi rbx, r9, rdx
-sarx r8, rdx, r10
-sarx rcx, rax, r11
+mov rbx, r9
+test rdx, 128
+cmovz rbx, r10
+mov r8, rdx
+sar r8, 1
+mov rcx, rax
+sar rcx, 63
 lea rsi, [rax+1]
 mov rbp, rax
 neg rbp
@@ -1046,9 +1234,13 @@ cmovc r9, r8
 cmovc rsi, rbp
 xor rbx, rcx
 sub r8, rbx
-bzhi rdx, r9, r8
-sarx rax, r8, r10
-sarx rbx, rsi, r11
+mov rdx, r9
+test r8, 128
+cmovz rdx, r10
+mov rax, r8
+sar rax, 1
+mov rbx, rsi
+sar rbx, 63
 lea rcx, [rsi+1]
 mov rbp, rsi
 neg rbp
@@ -1057,9 +1249,13 @@ cmovc r9, rax
 cmovc rcx, rbp
 xor rdx, rbx
 sub rax, rdx
-bzhi r8, r9, rax
-sarx rsi, rax, r10
-sarx rdx, rcx, r11
+mov r8, r9
+test rax, 128
+cmovz r8, r10
+mov rsi, rax
+sar rsi, 1
+mov rdx, rcx
+sar rdx, 63
 lea rbx, [rcx+1]
 mov rbp, rcx
 neg rbp
@@ -1068,9 +1264,13 @@ cmovc r9, rsi
 cmovc rbx, rbp
 xor r8, rdx
 sub rsi, r8
-bzhi rax, r9, rsi
-sarx rcx, rsi, r10
-sarx r8, rbx, r11
+mov rax, r9
+test rsi, 128
+cmovz rax, r10
+mov rcx, rsi
+sar rcx, 1
+mov r8, rbx
+sar r8, 63
 lea rdx, [rbx+1]
 mov rbp, rbx
 neg rbp
@@ -1079,9 +1279,13 @@ cmovc r9, rcx
 cmovc rdx, rbp
 xor rax, r8
 sub rcx, rax
-bzhi rsi, r9, rcx
-sarx rbx, rcx, r10
-sarx rax, rdx, r11
+mov rsi, r9
+test rcx, 128
+cmovz rsi, r10
+mov rbx, rcx
+sar rbx, 1
+mov rax, rdx
+sar rax, 63
 lea r8, [rdx+1]
 mov rbp, rdx
 neg rbp
