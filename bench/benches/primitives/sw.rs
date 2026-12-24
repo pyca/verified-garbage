@@ -12,6 +12,14 @@ unsafe extern "C" {
     fn sw_n64(f: *mut i32, w: *const u32, e: *const u8, tau: usize, group: usize, bias: u32);
     fn sw_n64u(f: *mut i32, w: *const u32, e: *const u8, tau: usize, group: usize, bias: u32);
     fn sw_p32(f: *mut i32, w: *const u32, e: *const u8, tau: usize, group: usize, bias: u32);
+    fn sw_cur_ldr(f: *mut i32, w: *const u32, e: *const u8, tau: usize, group: usize, bias: u32);
+    fn sw_cur_ld1(f: *mut i32, w: *const u32, e: *const u8, tau: usize, group: usize, bias: u32);
+    fn sw_n32_ldr(f: *mut i32, w: *const u32, e: *const u8, tau: usize, group: usize, bias: u32);
+    fn sw_n64_ldr(f: *mut i32, w: *const u32, e: *const u8, tau: usize, group: usize, bias: u32);
+    fn sw_n64_ld1(f: *mut i32, w: *const u32, e: *const u8, tau: usize, group: usize, bias: u32);
+    fn sw_p32_ldr(f: *mut i32, w: *const u32, e: *const u8, tau: usize, group: usize, bias: u32);
+    fn sw_n32g(f: *mut i32, w: *const u32, e: *const u8, tau: usize, group: usize, bias: u32);
+    fn sw_loads_ldr(f: *mut i32, w: *const u32, e: *const u8, tau: usize, group: usize, bias: u32);
     fn sw_loads(f: *mut i32, w: *const u32, e: *const u8, tau: usize, group: usize, bias: u32);
     fn sw_adds(f: *mut i32, w: *const u32, e: *const u8, tau: usize, group: usize, bias: u32);
 }
@@ -52,16 +60,16 @@ pub fn run() {
         let mut want = vec![-(bias as i32); 256];
         w.iter().for_each(|&w| (0..256).for_each(|i| want[i] += e.0[w as usize + i] as i32));
         let mut d = vec![0i32; 1024];
-        let v: &[(&str, F)] = &[("cur", sw_cur), ("wide", sw_wide), ("pairs", sw_pairs), ("nib", sw_nib), ("n32", sw_n32), ("n32u", sw_n32u), ("n64", sw_n64), ("n64u", sw_n64u), ("p32", sw_p32), ("loads", sw_loads), ("adds", sw_adds)];
+        let v: &[(&str, F)] = &[("cur", sw_cur), ("wide", sw_wide), ("pairs", sw_pairs), ("nib", sw_nib), ("n32", sw_n32), ("n32u", sw_n32u), ("n64", sw_n64), ("n64u", sw_n64u), ("p32", sw_p32), ("cur_ldr", sw_cur_ldr), ("cur_ld1", sw_cur_ld1), ("n32_ldr", sw_n32_ldr), ("n64_ldr", sw_n64_ldr), ("n64_ld1", sw_n64_ld1), ("p32_ldr", sw_p32_ldr), ("n32g", sw_n32g), ("loads_ldr", sw_loads_ldr), ("loads", sw_loads), ("adds", sw_adds)];
         for (name, f) in v {
             let nib = *name == "nib" || name.starts_with(['n', 'p']) && *name != "pairs";
-            let t = if *name == "p32" { n7.0.as_ptr() } else if nib { n.0.as_ptr() } else { e.0.as_ptr() };
+            let t = if matches!(*name, "p32" | "p32_ldr" | "n32g") { n7.0.as_ptr() } else if nib { n.0.as_ptr() } else { e.0.as_ptr() };
             let ns = best(500, || unsafe { f(d.as_mut_ptr(), w.as_ptr(), t, tau, group, bias) });
             if matches!(*name, "cur" | "wide" | "pairs") {
                 assert!(d[..256] == want[..], "{name}");
             }
             if nib {
-                let n = if *name == "p32" { &n7 } else { &n };
+                let n = if matches!(*name, "p32" | "p32_ldr" | "n32g") { &n7 } else { &n };
                 let second = if *name == "nib" { 512 } else { 256 };
                 for i in 0..256 {
                     let (l, h) = w.iter().fold((0, 0), |a, &w| {
