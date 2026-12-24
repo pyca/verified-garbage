@@ -11,409 +11,2274 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_with_cache_body() {
     core::arch::naked_asm!(
-        r#".base64 "SYmYSAMAAEmJqFADAABNiaBYAwAATYmoYAMAAE2JsGgDAABNibhwAwAATInDSYn9SYn0SYnOQb8BAAAATYmIuAMAAE2JkLADAABIid9IgcdQBAAASInWSIPGALkCAAAA"
+        r#"mov QWORD PTR [r8+840], rbx
+mov QWORD PTR [r8+848], rbp
+mov QWORD PTR [r8+856], r12
+mov QWORD PTR [r8+864], r13
+mov QWORD PTR [r8+872], r14
+mov QWORD PTR [r8+880], r15
+mov rbx, r8
+mov r13, rdi
+mov r12, rsi
+mov r14, rcx
+mov r15d, 1
+mov QWORD PTR [r8+952], r9
+mov QWORD PTR [r8+944], r10
+mov rdi, rbx
+add rdi, 1104
+mov rsi, rdx
+add rsi, 0
+mov ecx, 2
 20:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
 jne 20b
-.base64 "SIuDuAMAAEiFwA=="
+mov rax, QWORD PTR [rbx+952]
+test rax, rax
 jne 21f
-.base64 "SInfSIHHgAQAAEyJ7kiDxgC5AgAAAA=="
+mov rdi, rbx
+add rdi, 1152
+mov rsi, r13
+add rsi, 0
+mov ecx, 2
 23:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
 jne 23b
-.base64 "SInfSIHHogQAAEyJ7kiDxgC5AgAAAA=="
+mov rdi, rbx
+add rdi, 1186
+mov rsi, r13
+add rsi, 0
+mov ecx, 2
 24:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
 jne 24b
-.base64 "SInfSIHHxAQAAEyJ7kiDxgC5AgAAAA=="
+mov rdi, rbx
+add rdi, 1220
+mov rsi, r13
+add rsi, 0
+mov ecx, 2
 25:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
 jne 25b
-.base64 "SInfSIHH5gQAAEyJ7kiDxgC5AgAAAA=="
+mov rdi, rbx
+add rdi, 1254
+mov rsi, r13
+add rsi, 0
+mov ecx, 2
 26:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
 jne 26b
-.base64 "SInfSIHHCAUAAEyJ7kiDxgC5AgAAAA=="
+mov rdi, rbx
+add rdi, 1288
+mov rsi, r13
+add rsi, 0
+mov ecx, 2
 27:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
 jne 27b
-.base64 "SInfSIHHKgUAAEyJ7kiDxgC5AgAAAA=="
+mov rdi, rbx
+add rdi, 1322
+mov rsi, r13
+add rsi, 0
+mov ecx, 2
 28:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
 jne 28b
-.base64 "SInfSIHHTAUAAEyJ7kiDxgC5AgAAAA=="
+mov rdi, rbx
+add rdi, 1356
+mov rsi, r13
+add rsi, 0
+mov ecx, 2
 29:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
 jne 29b
-.base64 "SInfSIHHbgUAAEyJ7kiDxgC5AgAAAA=="
+mov rdi, rbx
+add rdi, 1390
+mov rsi, r13
+add rsi, 0
+mov ecx, 2
 210:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
 jne 210b
-.base64 "McCIg6AEAAAxwIiDoQQAALgBAAAAiIPCBAAAMcCIg8MEAAC4AgAAAIiD5AQAADHAiIPlBAAAuAMAAACIgwYFAAAxwIiDBwUAALgEAAAAiIMoBQAAMcCIgykFAAC4BQAAAIiDSgUAADHAiINLBQAAuAYAAACIg2wFAAAxwIiDbQUAADHAiIOOBQAAuAEAAACIg48FAABIid9IgceABAAASIneSIHGAPwAAEiJ2kiBwgDcAQBMi1wkOEH/00Ehx7gBAAAAiIOgBAAAuAEAAACIg6EEAAC4AgAAAIiDwgQAALgBAAAAiIPDBAAAuAMAAACIg+QEAAC4AQAAAIiD5QQAALgEAAAAiIMGBQAAuAEAAACIgwcFAAC4BQAAAIiDKAUAALgBAAAAiIMpBQAAuAYAAACIg0oFAAC4AQAAAIiDSwUAADHAiINsBQAAuAIAAACIg20FAAC4AQAAAIiDjgUAALgCAAAAiIOPBQAASInfSIHHgAQAAEiJ3kiBxgAcAQBIidpIgcIA3AEATItcJDhB/9NBIce4AgAAAIiDoAQAALgCAAAAiIOhBAAAuAMAAACIg8IEAAC4AgAAAIiDwwQAALgEAAAAiIPkBAAAuAIAAACIg+UEAAC4BQAAAIiDBgUAALgCAAAAiIMHBQAAuAYAAACIgygFAAC4AgAAAIiDKQUAADHAiINKBQAAuAMAAACIg0sFAAC4AQAAAIiDbAUAALgDAAAAiINtBQAAuAIAAACIg44FAAC4AwAAAIiDjwUAAEiJ30iBx4AEAABIid5IgcYAPAEASInaSIHCANwBAEyLXCQ4Qf/TQSHHuAMAAACIg6AEAAC4AwAAAIiDoQQAALgEAAAAiIPCBAAAuAMAAACIg8MEAAC4BQAAAIiD5AQAALgDAAAAiIPlBAAAuAYAAACIgwYFAAC4AwAAAIiDBwUAADHAiIMoBQAAuAQAAACIgykFAAC4AQAAAIiDSgUAALgEAAAAiINLBQAAuAIAAACIg2wFAAC4BAAAAIiDbQUAALgDAAAAiIOOBQAAuAQAAACIg48FAABIid9IgceABAAASIneSIHGAFwBAEiJ2kiBwgDcAQBMi1wkOEH/00Ehx7gEAAAAiIOgBAAAuAQAAACIg6EEAAC4BQAAAIiDwgQAALgEAAAAiIPDBAAAuAYAAACIg+QEAAC4BAAAAIiD5QQAADHAiIMGBQAAuAUAAACIgwcFAAC4AQAAAIiDKAUAALgFAAAAiIMpBQAAuAIAAACIg0oFAAC4BQAAAIiDSwUAALgDAAAAiINsBQAAuAUAAACIg20FAAC4BAAAAIiDjgUAALgFAAAAiIOPBQAASInfSIHHgAQAAEiJ3kiBxgB8AQBIidpIgcIA3AEATItcJDhB/9NBIce4BQAAAIiDoAQAALgFAAAAiIOhBAAAuAYAAACIg8IEAAC4BQAAAIiDwwQAADHAiIPkBAAAuAYAAACIg+UEAAC4AQAAAIiDBgUAALgGAAAAiIMHBQAAuAIAAACIgygFAAC4BgAAAIiDKQUAALgDAAAAiINKBQAAuAYAAACIg0sFAAC4BAAAAIiDbAUAALgGAAAAiINtBQAAuAUAAACIg44FAAC4BgAAAIiDjwUAAEiJ30iBx4AEAABIid5IgcYAnAEASInaSIHCANwBAEyLXCQ4Qf/TQSHHuAYAAACIg6AEAAC4BgAAAIiDoQQAADHAiIPCBAAAuAcAAACIg8MEAAC4AQAAAIiD5AQAALgHAAAAiIPlBAAAuAIAAACIgwYFAAC4BwAAAIiDBwUAALgDAAAAiIMoBQAAuAcAAACIgykFAAC4BAAAAIiDSgUAALgHAAAAiINLBQAAuAUAAACIg2wFAAC4BwAAAIiDbQUAALgGAAAAiIOOBQAAuAcAAACIg48FAABIid9IgceABAAASIneSIHGALwBAEiJ2kiBwgDcAQBMi1wkOEH/00Ehxw=="
+xor eax, eax
+mov BYTE PTR [rbx+1184], al
+xor eax, eax
+mov BYTE PTR [rbx+1185], al
+mov eax, 1
+mov BYTE PTR [rbx+1218], al
+xor eax, eax
+mov BYTE PTR [rbx+1219], al
+mov eax, 2
+mov BYTE PTR [rbx+1252], al
+xor eax, eax
+mov BYTE PTR [rbx+1253], al
+mov eax, 3
+mov BYTE PTR [rbx+1286], al
+xor eax, eax
+mov BYTE PTR [rbx+1287], al
+mov eax, 4
+mov BYTE PTR [rbx+1320], al
+xor eax, eax
+mov BYTE PTR [rbx+1321], al
+mov eax, 5
+mov BYTE PTR [rbx+1354], al
+xor eax, eax
+mov BYTE PTR [rbx+1355], al
+mov eax, 6
+mov BYTE PTR [rbx+1388], al
+xor eax, eax
+mov BYTE PTR [rbx+1389], al
+xor eax, eax
+mov BYTE PTR [rbx+1422], al
+mov eax, 1
+mov BYTE PTR [rbx+1423], al
+mov rdi, rbx
+add rdi, 1152
+mov rsi, rbx
+add rsi, 64512
+mov rdx, rbx
+add rdx, 121856
+mov r11, QWORD PTR [rsp+56]
+call r11
+and r15d, eax
+mov eax, 1
+mov BYTE PTR [rbx+1184], al
+mov eax, 1
+mov BYTE PTR [rbx+1185], al
+mov eax, 2
+mov BYTE PTR [rbx+1218], al
+mov eax, 1
+mov BYTE PTR [rbx+1219], al
+mov eax, 3
+mov BYTE PTR [rbx+1252], al
+mov eax, 1
+mov BYTE PTR [rbx+1253], al
+mov eax, 4
+mov BYTE PTR [rbx+1286], al
+mov eax, 1
+mov BYTE PTR [rbx+1287], al
+mov eax, 5
+mov BYTE PTR [rbx+1320], al
+mov eax, 1
+mov BYTE PTR [rbx+1321], al
+mov eax, 6
+mov BYTE PTR [rbx+1354], al
+mov eax, 1
+mov BYTE PTR [rbx+1355], al
+xor eax, eax
+mov BYTE PTR [rbx+1388], al
+mov eax, 2
+mov BYTE PTR [rbx+1389], al
+mov eax, 1
+mov BYTE PTR [rbx+1422], al
+mov eax, 2
+mov BYTE PTR [rbx+1423], al
+mov rdi, rbx
+add rdi, 1152
+mov rsi, rbx
+add rsi, 72704
+mov rdx, rbx
+add rdx, 121856
+mov r11, QWORD PTR [rsp+56]
+call r11
+and r15d, eax
+mov eax, 2
+mov BYTE PTR [rbx+1184], al
+mov eax, 2
+mov BYTE PTR [rbx+1185], al
+mov eax, 3
+mov BYTE PTR [rbx+1218], al
+mov eax, 2
+mov BYTE PTR [rbx+1219], al
+mov eax, 4
+mov BYTE PTR [rbx+1252], al
+mov eax, 2
+mov BYTE PTR [rbx+1253], al
+mov eax, 5
+mov BYTE PTR [rbx+1286], al
+mov eax, 2
+mov BYTE PTR [rbx+1287], al
+mov eax, 6
+mov BYTE PTR [rbx+1320], al
+mov eax, 2
+mov BYTE PTR [rbx+1321], al
+xor eax, eax
+mov BYTE PTR [rbx+1354], al
+mov eax, 3
+mov BYTE PTR [rbx+1355], al
+mov eax, 1
+mov BYTE PTR [rbx+1388], al
+mov eax, 3
+mov BYTE PTR [rbx+1389], al
+mov eax, 2
+mov BYTE PTR [rbx+1422], al
+mov eax, 3
+mov BYTE PTR [rbx+1423], al
+mov rdi, rbx
+add rdi, 1152
+mov rsi, rbx
+add rsi, 80896
+mov rdx, rbx
+add rdx, 121856
+mov r11, QWORD PTR [rsp+56]
+call r11
+and r15d, eax
+mov eax, 3
+mov BYTE PTR [rbx+1184], al
+mov eax, 3
+mov BYTE PTR [rbx+1185], al
+mov eax, 4
+mov BYTE PTR [rbx+1218], al
+mov eax, 3
+mov BYTE PTR [rbx+1219], al
+mov eax, 5
+mov BYTE PTR [rbx+1252], al
+mov eax, 3
+mov BYTE PTR [rbx+1253], al
+mov eax, 6
+mov BYTE PTR [rbx+1286], al
+mov eax, 3
+mov BYTE PTR [rbx+1287], al
+xor eax, eax
+mov BYTE PTR [rbx+1320], al
+mov eax, 4
+mov BYTE PTR [rbx+1321], al
+mov eax, 1
+mov BYTE PTR [rbx+1354], al
+mov eax, 4
+mov BYTE PTR [rbx+1355], al
+mov eax, 2
+mov BYTE PTR [rbx+1388], al
+mov eax, 4
+mov BYTE PTR [rbx+1389], al
+mov eax, 3
+mov BYTE PTR [rbx+1422], al
+mov eax, 4
+mov BYTE PTR [rbx+1423], al
+mov rdi, rbx
+add rdi, 1152
+mov rsi, rbx
+add rsi, 89088
+mov rdx, rbx
+add rdx, 121856
+mov r11, QWORD PTR [rsp+56]
+call r11
+and r15d, eax
+mov eax, 4
+mov BYTE PTR [rbx+1184], al
+mov eax, 4
+mov BYTE PTR [rbx+1185], al
+mov eax, 5
+mov BYTE PTR [rbx+1218], al
+mov eax, 4
+mov BYTE PTR [rbx+1219], al
+mov eax, 6
+mov BYTE PTR [rbx+1252], al
+mov eax, 4
+mov BYTE PTR [rbx+1253], al
+xor eax, eax
+mov BYTE PTR [rbx+1286], al
+mov eax, 5
+mov BYTE PTR [rbx+1287], al
+mov eax, 1
+mov BYTE PTR [rbx+1320], al
+mov eax, 5
+mov BYTE PTR [rbx+1321], al
+mov eax, 2
+mov BYTE PTR [rbx+1354], al
+mov eax, 5
+mov BYTE PTR [rbx+1355], al
+mov eax, 3
+mov BYTE PTR [rbx+1388], al
+mov eax, 5
+mov BYTE PTR [rbx+1389], al
+mov eax, 4
+mov BYTE PTR [rbx+1422], al
+mov eax, 5
+mov BYTE PTR [rbx+1423], al
+mov rdi, rbx
+add rdi, 1152
+mov rsi, rbx
+add rsi, 97280
+mov rdx, rbx
+add rdx, 121856
+mov r11, QWORD PTR [rsp+56]
+call r11
+and r15d, eax
+mov eax, 5
+mov BYTE PTR [rbx+1184], al
+mov eax, 5
+mov BYTE PTR [rbx+1185], al
+mov eax, 6
+mov BYTE PTR [rbx+1218], al
+mov eax, 5
+mov BYTE PTR [rbx+1219], al
+xor eax, eax
+mov BYTE PTR [rbx+1252], al
+mov eax, 6
+mov BYTE PTR [rbx+1253], al
+mov eax, 1
+mov BYTE PTR [rbx+1286], al
+mov eax, 6
+mov BYTE PTR [rbx+1287], al
+mov eax, 2
+mov BYTE PTR [rbx+1320], al
+mov eax, 6
+mov BYTE PTR [rbx+1321], al
+mov eax, 3
+mov BYTE PTR [rbx+1354], al
+mov eax, 6
+mov BYTE PTR [rbx+1355], al
+mov eax, 4
+mov BYTE PTR [rbx+1388], al
+mov eax, 6
+mov BYTE PTR [rbx+1389], al
+mov eax, 5
+mov BYTE PTR [rbx+1422], al
+mov eax, 6
+mov BYTE PTR [rbx+1423], al
+mov rdi, rbx
+add rdi, 1152
+mov rsi, rbx
+add rsi, 105472
+mov rdx, rbx
+add rdx, 121856
+mov r11, QWORD PTR [rsp+56]
+call r11
+and r15d, eax
+mov eax, 6
+mov BYTE PTR [rbx+1184], al
+mov eax, 6
+mov BYTE PTR [rbx+1185], al
+xor eax, eax
+mov BYTE PTR [rbx+1218], al
+mov eax, 7
+mov BYTE PTR [rbx+1219], al
+mov eax, 1
+mov BYTE PTR [rbx+1252], al
+mov eax, 7
+mov BYTE PTR [rbx+1253], al
+mov eax, 2
+mov BYTE PTR [rbx+1286], al
+mov eax, 7
+mov BYTE PTR [rbx+1287], al
+mov eax, 3
+mov BYTE PTR [rbx+1320], al
+mov eax, 7
+mov BYTE PTR [rbx+1321], al
+mov eax, 4
+mov BYTE PTR [rbx+1354], al
+mov eax, 7
+mov BYTE PTR [rbx+1355], al
+mov eax, 5
+mov BYTE PTR [rbx+1388], al
+mov eax, 7
+mov BYTE PTR [rbx+1389], al
+mov eax, 6
+mov BYTE PTR [rbx+1422], al
+mov eax, 7
+mov BYTE PTR [rbx+1423], al
+mov rdi, rbx
+add rdi, 1152
+mov rsi, rbx
+add rsi, 113664
+mov rdx, rbx
+add rdx, 121856
+mov r11, QWORD PTR [rsp+56]
+call r11
+and r15d, eax
 jmp 22f
 21:
-.base64 "SInfSIHHAPwAAEyJ7kiBxkAXAAC5cAAAAA=="
+mov rdi, rbx
+add rdi, 64512
+mov rsi, r13
+add rsi, 5952
+mov ecx, 112
 211:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
 jne 211b
-.base64 "SInfSIHHABgBAEyJ7kiBxkA3AAC5cAAAAA=="
+mov rdi, rbx
+add rdi, 71680
+mov rsi, r13
+add rsi, 14144
+mov ecx, 112
 212:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
 jne 212b
-.base64 "SInfSIHHADQBAEyJ7kiBxkBXAAC5cAAAAA=="
+mov rdi, rbx
+add rdi, 78848
+mov rsi, r13
+add rsi, 22336
+mov ecx, 112
 213:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
 jne 213b
-.base64 "SInfSIHHAFABAEyJ7kiBxkB3AAC5cAAAAA=="
+mov rdi, rbx
+add rdi, 86016
+mov rsi, r13
+add rsi, 30528
+mov ecx, 112
 214:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
 jne 214b
-.base64 "SInfSIHHAGwBAEyJ7kiBxkCXAAC5cAAAAA=="
+mov rdi, rbx
+add rdi, 93184
+mov rsi, r13
+add rsi, 38720
+mov ecx, 112
 215:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
 jne 215b
-.base64 "SInfSIHHAIgBAEyJ7kiBxkC3AAC5cAAAAA=="
+mov rdi, rbx
+add rdi, 100352
+mov rsi, r13
+add rsi, 46912
+mov ecx, 112
 216:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
 jne 216b
-.base64 "SInfSIHHAKQBAEyJ7kiBxkDXAAC5cAAAAA=="
+mov rdi, rbx
+add rdi, 107520
+mov rsi, r13
+add rsi, 55104
+mov ecx, 112
 217:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
 jne 217b
-.base64 "SInfSIHHAMABAEyJ7kiBxkD3AAC5cAAAAA=="
+mov rdi, rbx
+add rdi, 114688
+mov rsi, r13
+add rsi, 63296
+mov ecx, 112
 218:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
 jne 218b
 22:
-.base64 "RYX/"
+test r15d, r15d
 jne 219f
 jmp 220f
 219:
-.base64 "TInvSIHHgAAAAEiJ3kiBxgCgAAA="
+mov rdi, r13
+add rdi, 128
+mov rsi, rbx
+add rsi, 40960
 call {vg_mldsa_small_table2}
-.base64 "TInvSIHH4AAAAEiJ3kiBxgCkAAA="
+mov rdi, r13
+add rdi, 224
+mov rsi, rbx
+add rsi, 41984
 call {vg_mldsa_small_table2}
-.base64 "TInvSIHHQAEAAEiJ3kiBxgCoAAA="
+mov rdi, r13
+add rdi, 320
+mov rsi, rbx
+add rsi, 43008
 call {vg_mldsa_small_table2}
-.base64 "TInvSIHHoAEAAEiJ3kiBxgCsAAA="
+mov rdi, r13
+add rdi, 416
+mov rsi, rbx
+add rsi, 44032
 call {vg_mldsa_small_table2}
-.base64 "TInvSIHHAAIAAEiJ3kiBxgCwAAA="
+mov rdi, r13
+add rdi, 512
+mov rsi, rbx
+add rsi, 45056
 call {vg_mldsa_small_table2}
-.base64 "TInvSIHHYAIAAEiJ3kiBxgC0AAA="
+mov rdi, r13
+add rdi, 608
+mov rsi, rbx
+add rsi, 46080
 call {vg_mldsa_small_table2}
-.base64 "TInvSIHHwAIAAEiJ3kiBxgC4AAA="
+mov rdi, r13
+add rdi, 704
+mov rsi, rbx
+add rsi, 47104
 call {vg_mldsa_small_table2}
-.base64 "TInvSIHHIAMAAEiJ3kiBxgC8AAA="
+mov rdi, r13
+add rdi, 800
+mov rsi, rbx
+add rsi, 48128
 call {vg_mldsa_small_table2}
-.base64 "TInvSIHHgAMAAEiJ3kiBxgDAAAA="
+mov rdi, r13
+add rdi, 896
+mov rsi, rbx
+add rsi, 49152
 call {vg_mldsa_small_table2}
-.base64 "TInvSIHH4AMAAEiJ3kiBxgDEAAA="
+mov rdi, r13
+add rdi, 992
+mov rsi, rbx
+add rsi, 50176
 call {vg_mldsa_small_table2}
-.base64 "TInvSIHHQAQAAEiJ3kiBxgDIAAA="
+mov rdi, r13
+add rdi, 1088
+mov rsi, rbx
+add rsi, 51200
 call {vg_mldsa_small_table2}
-.base64 "TInvSIHHoAQAAEiJ3kiBxgDMAAA="
+mov rdi, r13
+add rdi, 1184
+mov rsi, rbx
+add rsi, 52224
 call {vg_mldsa_small_table2}
-.base64 "TInvSIHHAAUAAEiJ3kiBxgDQAAA="
+mov rdi, r13
+add rdi, 1280
+mov rsi, rbx
+add rsi, 53248
 call {vg_mldsa_small_table2}
-.base64 "TInvSIHHYAUAAEiJ3kiBxgDUAAA="
+mov rdi, r13
+add rdi, 1376
+mov rsi, rbx
+add rsi, 54272
 call {vg_mldsa_small_table2}
-.base64 "TInvSIHHwAUAAEiJ3kiBxgDYAAA="
+mov rdi, r13
+add rdi, 1472
+mov rsi, rbx
+add rsi, 55296
 call {vg_mldsa_small_table2}
-.base64 "SIuDuAMAAEiFwA=="
+xor eax, eax
+mov QWORD PTR [rbx], rax
+mov QWORD PTR [rbx+8], rax
+mov QWORD PTR [rbx+16], rax
+mov QWORD PTR [rbx+24], rax
+mov QWORD PTR [rbx+32], rax
+mov QWORD PTR [rbx+40], rax
+mov QWORD PTR [rbx+48], rax
+mov QWORD PTR [rbx+56], rax
+mov QWORD PTR [rbx+64], rax
+mov QWORD PTR [rbx+72], rax
+mov QWORD PTR [rbx+80], rax
+mov QWORD PTR [rbx+88], rax
+mov QWORD PTR [rbx+96], rax
+mov QWORD PTR [rbx+104], rax
+mov QWORD PTR [rbx+112], rax
+mov QWORD PTR [rbx+120], rax
+mov QWORD PTR [rbx+128], rax
+mov QWORD PTR [rbx+136], rax
+mov QWORD PTR [rbx+144], rax
+mov QWORD PTR [rbx+152], rax
+mov QWORD PTR [rbx+160], rax
+mov QWORD PTR [rbx+168], rax
+mov QWORD PTR [rbx+176], rax
+mov QWORD PTR [rbx+184], rax
+mov QWORD PTR [rbx+192], rax
+mov rdi, rbx
+add rdi, 0
+mov esi, 136
+xor edx, edx
+mov rcx, r13
+add rcx, 32
+mov r8d, 32
+mov r9, rbx
+add r9, 200
+mov r11, QWORD PTR [rsp+128]
+call r11
+mov rdi, rbx
+add rdi, 0
+mov esi, 136
+mov edx, 32
+mov rcx, rbx
+add rcx, 1104
+mov r8d, 32
+mov r9, rbx
+add r9, 200
+mov r11, QWORD PTR [rsp+128]
+call r11
+mov rdi, rbx
+add rdi, 0
+mov esi, 136
+mov edx, 64
+mov rcx, r12
+add rcx, 0
+mov r8d, 64
+mov r9, rbx
+add r9, 200
+mov r11, QWORD PTR [rsp+128]
+call r11
+mov rdi, rbx
+add rdi, 0
+mov esi, 136
+mov edx, 128
+mov ecx, 31
+mov r8, rbx
+add r8, 200
+mov r11, QWORD PTR [rsp+136]
+call r11
+mov rdi, rbx
+add rdi, 0
+mov esi, 136
+xor edx, edx
+mov rcx, rbx
+add rcx, 960
+mov r8d, 64
+mov r9, rbx
+add r9, 200
+mov r11, QWORD PTR [rsp+144]
+call r11
+xor eax, eax
+mov QWORD PTR [rbx+896], rax
+mov eax, 814
+mov QWORD PTR [rbx+888], rax
+mov rax, QWORD PTR [rbx+944]
+test rax, rax
 jne 221f
-.base64 "TInvSIHHIAYAAL6gAQAAuv8PAAC5ABAAAEmJ2EmBwADcAABMi1wkcEH/00iJ30iBxwDcAABIid5IgcYADAAATItcJAhB/9NMie9IgcfABwAAvqABAAC6/w8AALkAEAAASYnYSYHAAOAAAEyLXCRwQf/TSInfSIHHAOAAAEiJ3kiBxgAMAABMi1wkCEH/00yJ70iBx2AJAAC+oAEAALr/DwAAuQAQAABJidhJgcAA5AAATItcJHBB/9NIid9IgccA5AAASIneSIHGAAwAAEyLXCQIQf/TTInvSIHHAAsAAL6gAQAAuv8PAAC5ABAAAEmJ2EmBwADoAABMi1wkcEH/00iJ30iBxwDoAABIid5IgcYADAAATItcJAhB/9NMie9IgcegDAAAvqABAAC6/w8AALkAEAAASYnYSYHAAOwAAEyLXCRwQf/TSInfSIHHAOwAAEiJ3kiBxgAMAABMi1wkCEH/00yJ70iBx0AOAAC+oAEAALr/DwAAuQAQAABJidhJgcAA8AAATItcJHBB/9NIid9IgccA8AAASIneSIHGAAwAAEyLXCQIQf/TTInvSIHH4A8AAL6gAQAAuv8PAAC5ABAAAEmJ2EmBwAD0AABMi1wkcEH/00iJ30iBxwD0AABIid5IgcYADAAATItcJAhB/9NMie9IgceAEQAAvqABAAC6/w8AALkAEAAASYnYSYHAAPgAAEyLXCRwQf/TSInfSIHHAPgAAEiJ3kiBxgAMAABMi1wkCEH/0w=="
 jmp 222f
 221:
-.base64 "SInfSIHHANwAAEyJ7kiBxkATAAC5EAAAAA=="
+mov rdi, rbx
+add rdi, 1984
+mov rsi, r12
+add rsi, 0
+mov ecx, 4
 223:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
 jne 223b
-.base64 "SInfSIHHAOAAAEyJ7kiBxkAzAAC5EAAAAA=="
-224:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 224b
-.base64 "SInfSIHHAOQAAEyJ7kiBxkBTAAC5EAAAAA=="
-225:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 225b
-.base64 "SInfSIHHAOgAAEyJ7kiBxkBzAAC5EAAAAA=="
-226:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 226b
-.base64 "SInfSIHHAOwAAEyJ7kiBxkCTAAC5EAAAAA=="
-227:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 227b
-.base64 "SInfSIHHAPAAAEyJ7kiBxkCzAAC5EAAAAA=="
-228:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 228b
-.base64 "SInfSIHHAPQAAEyJ7kiBxkDTAAC5EAAAAA=="
-229:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 229b
-.base64 "SInfSIHHAPgAAEyJ7kiBxkDzAAC5EAAAAA=="
-230:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 230b
+xor eax, eax
+mov QWORD PTR [rbx+1024], rax
+mov rdi, rbx
+add rdi, 960
+mov rsi, rbx
+add rsi, 1984
+mov rdx, rbx
+add rdx, 121856
+mov rcx, rbx
+add rcx, 0
+mov r8, rbx
+add r8, 128384
+mov r11, QWORD PTR [rsp+64]
+call r11
 222:
-.base64 "McBIiQNIiUMISIlDEEiJQxhIiUMgSIlDKEiJQzBIiUM4SIlDQEiJQ0hIiUNQSIlDWEiJQ2BIiUNoSIlDcEiJQ3hIiYOAAAAASImDiAAAAEiJg5AAAABIiYOYAAAASImDoAAAAEiJg6gAAABIiYOwAAAASImDuAAAAEiJg8AAAABIid9Ig8cAvogAAAAx0kyJ6UiDwSBBuCAAAABJidlJgcHIAAAATIucJIAAAABB/9NIid9Ig8cAvogAAAC6IAAAAEiJ2UiBwVAEAABBuCAAAABJidlJgcHIAAAATIucJIAAAABB/9NIid9Ig8cAvogAAAC6QAAAAEyJ4UiDwQBBuEAAAABJidlJgcHIAAAATIucJIAAAABB/9NIid9Ig8cAvogAAAC6gAAAALkfAAAASYnYSYHAyAAAAEyLnCSIAAAAQf/TSInfSIPHAL6IAAAAMdJIidlIgcHAAwAAQbhAAAAASYnZSYHByAAAAEyLnCSQAAAAQf/TMcBIiYOAAwAAuC4DAABIiYN4AwAASIuDsAMAAEiFwA=="
-jne 231f
-jmp 232f
+224:
+mov rax, QWORD PTR [rbx+944]
+test rax, rax
+jne 225f
+mov rdi, rbx
+add rdi, 3072
+mov rsi, rbx
+add rsi, 960
+mov ecx, 4
+227:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
+jne 227b
+mov rax, QWORD PTR [rbx+896]
+add rax, 0
+mov BYTE PTR [rbx+3136], al
+shr rax, 8
+mov BYTE PTR [rbx+3137], al
+mov rdi, rbx
+add rdi, 3138
+mov rsi, rbx
+add rsi, 960
+mov ecx, 4
+228:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
+jne 228b
+mov rax, QWORD PTR [rbx+896]
+add rax, 1
+mov BYTE PTR [rbx+3202], al
+shr rax, 8
+mov BYTE PTR [rbx+3203], al
+mov rdi, rbx
+add rdi, 3204
+mov rsi, rbx
+add rsi, 960
+mov ecx, 4
+229:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
+jne 229b
+mov rax, QWORD PTR [rbx+896]
+add rax, 2
+mov BYTE PTR [rbx+3268], al
+shr rax, 8
+mov BYTE PTR [rbx+3269], al
+mov rdi, rbx
+add rdi, 3270
+mov rsi, rbx
+add rsi, 960
+mov ecx, 4
+230:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
+jne 230b
+mov rax, QWORD PTR [rbx+896]
+add rax, 3
+mov BYTE PTR [rbx+3334], al
+shr rax, 8
+mov BYTE PTR [rbx+3335], al
+mov rdi, rbx
+add rdi, 3336
+mov rsi, rbx
+add rsi, 960
+mov ecx, 4
 231:
-.base64 "SInfSIHHwAcAAEyJ5kiDxgC5BAAAAA=="
-233:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
-jne 233b
-.base64 "McBIiYMABAAASInfSIHHwAMAAEiJ3kiBxsAHAABIidpIgcIA3AEASInZSIPBAEmJ2EmBwID1AQBMi1wkQEH/0w=="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
+jne 231b
+mov rax, QWORD PTR [rbx+896]
+add rax, 4
+mov BYTE PTR [rbx+3400], al
+shr rax, 8
+mov BYTE PTR [rbx+3401], al
+mov rdi, rbx
+add rdi, 3402
+mov rsi, rbx
+add rsi, 960
+mov ecx, 4
 232:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
+jne 232b
+mov rax, QWORD PTR [rbx+896]
+add rax, 5
+mov BYTE PTR [rbx+3466], al
+shr rax, 8
+mov BYTE PTR [rbx+3467], al
+mov rdi, rbx
+add rdi, 3468
+mov rsi, rbx
+add rsi, 960
+mov ecx, 4
+233:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
+jne 233b
+mov rax, QWORD PTR [rbx+896]
+add rax, 6
+mov BYTE PTR [rbx+3532], al
+shr rax, 8
+mov BYTE PTR [rbx+3533], al
+mov rdi, rbx
+add rdi, 3534
+mov rsi, rbx
+add rsi, 960
+mov ecx, 4
 234:
-.base64 "SIuDsAMAAEiFwA=="
-jne 235f
-.base64 "SInfSIHHAAwAAEiJ3kiBxsADAAC5BAAAAA=="
-237:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
-jne 237b
-.base64 "SIuDgAMAAEiDwACIg0AMAABIwegIiINBDAAASInfSIHHQgwAAEiJ3kiBxsADAAC5BAAAAA=="
-238:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
-jne 238b
-.base64 "SIuDgAMAAEiDwAGIg4IMAABIwegIiIODDAAASInfSIHHhAwAAEiJ3kiBxsADAAC5BAAAAA=="
-239:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
-jne 239b
-.base64 "SIuDgAMAAEiDwAKIg8QMAABIwegIiIPFDAAASInfSIHHxgwAAEiJ3kiBxsADAAC5BAAAAA=="
-240:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
-jne 240b
-.base64 "SIuDgAMAAEiDwAOIgwYNAABIwegIiIMHDQAASInfSIHHCA0AAEiJ3kiBxsADAAC5BAAAAA=="
-241:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
-jne 241b
-.base64 "SIuDgAMAAEiDwASIg0gNAABIwegIiINJDQAASInfSIHHSg0AAEiJ3kiBxsADAAC5BAAAAA=="
-242:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
-jne 242b
-.base64 "SIuDgAMAAEiDwAWIg4oNAABIwegIiIOLDQAASInfSIHHjA0AAEiJ3kiBxsADAAC5BAAAAA=="
-243:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
-jne 243b
-.base64 "SIuDgAMAAEiDwAaIg8wNAABIwegIiIPNDQAASInfSIHHzg0AAEiJ3kiBxsADAAC5BAAAAA=="
-244:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
-jne 244b
-.base64 "SIuDgAMAAEiDwAeIgw4OAABIwegIiIMPDgAASInfSIHHAAwAAL4AAAgASInaSIHCAEgAAEiJ2UiBwQDcAQBMi1wkQEH/00iJ30iBxwBkAABIid5IgcYASAAAuRAAAAA="
-245:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 245b
-.base64 "SInfSIHHAGQAAEiJ3kiBxgAMAABMi1wkCEH/00iJ30iBxwBoAABIid5IgcYATAAAuRAAAAA="
-246:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 246b
-.base64 "SInfSIHHAGgAAEiJ3kiBxgAMAABMi1wkCEH/00iJ30iBxwBsAABIid5IgcYAUAAAuRAAAAA="
-247:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 247b
-.base64 "SInfSIHHAGwAAEiJ3kiBxgAMAABMi1wkCEH/00iJ30iBxwBwAABIid5IgcYAVAAAuRAAAAA="
-248:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 248b
-.base64 "SInfSIHHAHAAAEiJ3kiBxgAMAABMi1wkCEH/00iJ30iBxwB0AABIid5IgcYAWAAAuRAAAAA="
-249:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 249b
-.base64 "SInfSIHHAHQAAEiJ3kiBxgAMAABMi1wkCEH/00iJ30iBxwB4AABIid5IgcYAXAAAuRAAAAA="
-250:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 250b
-.base64 "SInfSIHHAHgAAEiJ3kiBxgAMAABMi1wkCEH/00iJ30iBxwB8AABIid5IgcYAYAAAuRAAAAA="
-251:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 251b
-.base64 "SInfSIHHAHwAAEiJ3kiBxgAMAABMi1wkCEH/0w=="
-jmp 236f
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
+jne 234b
+mov rax, QWORD PTR [rbx+896]
+add rax, 7
+mov BYTE PTR [rbx+3598], al
+shr rax, 8
+mov BYTE PTR [rbx+3599], al
+mov rdi, rbx
+add rdi, 3072
+mov esi, 524288
+mov rdx, rbx
+add rdx, 18432
+mov rcx, rbx
+add rcx, 121856
+mov r11, QWORD PTR [rsp+64]
+call r11
+mov rdi, rbx
+add rdi, 25600
+mov rsi, rbx
+add rsi, 18432
+mov ecx, 16
 235:
-.base64 "SInfSIHHqN4BAL6AAgAAuv//BwC5AAAIAEmJ2EmBwABIAABMi1wkcEH/00iJ30iBxwBkAABIid5IgcYASAAAuRAAAAA="
-252:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 252b
-.base64 "SInfSIHHAGQAAEiJ3kiBxgAMAABMi1wkCEH/00iJ30iBx1DhAQC+gAIAALr//wcAuQAACABJidhJgcAATAAATItcJHBB/9NIid9IgccAaAAASIneSIHGAEwAALkQAAAA"
-253:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 253b
-.base64 "SInfSIHHAGgAAEiJ3kiBxgAMAABMi1wkCEH/00iJ30iBx/jjAQC+gAIAALr//wcAuQAACABJidhJgcAAUAAATItcJHBB/9NIid9IgccAbAAASIneSIHGAFAAALkQAAAA"
-254:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 254b
-.base64 "SInfSIHHAGwAAEiJ3kiBxgAMAABMi1wkCEH/00iJ30iBx6DmAQC+gAIAALr//wcAuQAACABJidhJgcAAVAAATItcJHBB/9NIid9IgccAcAAASIneSIHGAFQAALkQAAAA"
-255:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 255b
-.base64 "SInfSIHHAHAAAEiJ3kiBxgAMAABMi1wkCEH/00iJ30iBx0jpAQC+gAIAALr//wcAuQAACABJidhJgcAAWAAATItcJHBB/9NIid9IgccAdAAASIneSIHGAFgAALkQAAAA"
-256:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 256b
-.base64 "SInfSIHHAHQAAEiJ3kiBxgAMAABMi1wkCEH/00iJ30iBx/DrAQC+gAIAALr//wcAuQAACABJidhJgcAAXAAATItcJHBB/9NIid9IgccAeAAASIneSIHGAFwAALkQAAAA"
-257:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 257b
-.base64 "SInfSIHHAHgAAEiJ3kiBxgAMAABMi1wkCEH/00iJ30iBx5juAQC+gAIAALr//wcAuQAACABJidhJgcAAYAAATItcJHBB/9NIid9IgccAfAAASIneSIHGAGAAALkQAAAA"
-258:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 258b
-.base64 "SInfSIHHAHwAAEiJ3kiBxgAMAABMi1wkCEH/0w=="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
+jne 235b
+mov rdi, rbx
+add rdi, 25600
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+8]
+call r11
+mov rdi, rbx
+add rdi, 26624
+mov rsi, rbx
+add rsi, 19456
+mov ecx, 16
 236:
-.base64 "SInfSIHHAIAAAEiJ3kiBxgD8AABIidpIgcIAZAAATItcJBhB/9NIid9IgccAgAAASIneSIHGAAwAAEyLXCQQQf/TSInfSIHHAIQAAEiJ3kiBxgAYAQBIidpIgcIAZAAATItcJBhB/9NIid9IgccAhAAASIneSIHGAAwAAEyLXCQQQf/TSInfSIHHAIgAAEiJ3kiBxgA0AQBIidpIgcIAZAAATItcJBhB/9NIid9IgccAiAAASIneSIHGAAwAAEyLXCQQQf/TSInfSIHHAIwAAEiJ3kiBxgBQAQBIidpIgcIAZAAATItcJBhB/9NIid9IgccAjAAASIneSIHGAAwAAEyLXCQQQf/TSInfSIHHAJAAAEiJ3kiBxgBsAQBIidpIgcIAZAAATItcJBhB/9NIid9IgccAkAAASIneSIHGAAwAAEyLXCQQQf/TSInfSIHHAJQAAEiJ3kiBxgCIAQBIidpIgcIAZAAATItcJBhB/9NIid9IgccAlAAASIneSIHGAAwAAEyLXCQQQf/TSInfSIHHAJgAAEiJ3kiBxgCkAQBIidpIgcIAZAAATItcJBhB/9NIid9IgccAmAAASIneSIHGAAwAAEyLXCQQQf/TSInfSIHHAJwAAEiJ3kiBxgDAAQBIidpIgcIAZAAATItcJBhB/9NIid9IgccAnAAASIneSIHGAAwAAEyLXCQQQf/TSInfSIHHAIAAAL4A/wMASInaSIHCAAgAALmAAAAATItcJEhB/9NIid9IgccAhAAAvgD/AwBIidpIgcKACAAAuYAAAABMi1wkSEH/00iJ30iBxwCIAAC+AP8DAEiJ2kiBwgAJAAC5gAAAAEyLXCRIQf/TSInfSIHHAIwAAL4A/wMASInaSIHCgAkAALmAAAAATItcJEhB/9NIid9IgccAkAAAvgD/AwBIidpIgcIACgAAuYAAAABMi1wkSEH/00iJ30iBxwCUAAC+AP8DAEiJ2kiBwoAKAAC5gAAAAEyLXCRIQf/TSInfSIHHAJgAAL4A/wMASInaSIHCAAsAALmAAAAATItcJEhB/9NIid9IgccAnAAAvgD/AwBIidpIgcKACwAAuYAAAABMi1wkSEH/00iLg7ADAABIhcA="
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
+jne 236b
+mov rdi, rbx
+add rdi, 26624
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+8]
+call r11
+mov rdi, rbx
+add rdi, 27648
+mov rsi, rbx
+add rsi, 20480
+mov ecx, 16
+237:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
+jne 237b
+mov rdi, rbx
+add rdi, 27648
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+8]
+call r11
+mov rdi, rbx
+add rdi, 28672
+mov rsi, rbx
+add rsi, 21504
+mov ecx, 16
+238:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
+jne 238b
+mov rdi, rbx
+add rdi, 28672
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+8]
+call r11
+mov rdi, rbx
+add rdi, 29696
+mov rsi, rbx
+add rsi, 22528
+mov ecx, 16
+239:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
+jne 239b
+mov rdi, rbx
+add rdi, 29696
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+8]
+call r11
+mov rdi, rbx
+add rdi, 30720
+mov rsi, rbx
+add rsi, 23552
+mov ecx, 16
+240:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
+jne 240b
+mov rdi, rbx
+add rdi, 30720
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+8]
+call r11
+mov rdi, rbx
+add rdi, 31744
+mov rsi, rbx
+add rsi, 24576
+mov ecx, 16
+241:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
+jne 241b
+mov rdi, rbx
+add rdi, 31744
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+8]
+call r11
+jmp 226f
+225:
+mov rdi, rbx
+add rdi, 122536
+mov esi, 640
+mov edx, 524287
+mov ecx, 524288
+mov r8, rbx
+add r8, 18432
+mov r11, QWORD PTR [rsp+112]
+call r11
+mov rdi, rbx
+add rdi, 25600
+mov rsi, rbx
+add rsi, 18432
+mov ecx, 16
+242:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
+jne 242b
+mov rdi, rbx
+add rdi, 25600
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+8]
+call r11
+mov rdi, rbx
+add rdi, 123216
+mov esi, 640
+mov edx, 524287
+mov ecx, 524288
+mov r8, rbx
+add r8, 19456
+mov r11, QWORD PTR [rsp+112]
+call r11
+mov rdi, rbx
+add rdi, 26624
+mov rsi, rbx
+add rsi, 19456
+mov ecx, 16
+243:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
+jne 243b
+mov rdi, rbx
+add rdi, 26624
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+8]
+call r11
+mov rdi, rbx
+add rdi, 123896
+mov esi, 640
+mov edx, 524287
+mov ecx, 524288
+mov r8, rbx
+add r8, 20480
+mov r11, QWORD PTR [rsp+112]
+call r11
+mov rdi, rbx
+add rdi, 27648
+mov rsi, rbx
+add rsi, 20480
+mov ecx, 16
+244:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
+jne 244b
+mov rdi, rbx
+add rdi, 27648
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+8]
+call r11
+mov rdi, rbx
+add rdi, 124576
+mov esi, 640
+mov edx, 524287
+mov ecx, 524288
+mov r8, rbx
+add r8, 21504
+mov r11, QWORD PTR [rsp+112]
+call r11
+mov rdi, rbx
+add rdi, 28672
+mov rsi, rbx
+add rsi, 21504
+mov ecx, 16
+245:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
+jne 245b
+mov rdi, rbx
+add rdi, 28672
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+8]
+call r11
+mov rdi, rbx
+add rdi, 125256
+mov esi, 640
+mov edx, 524287
+mov ecx, 524288
+mov r8, rbx
+add r8, 22528
+mov r11, QWORD PTR [rsp+112]
+call r11
+mov rdi, rbx
+add rdi, 29696
+mov rsi, rbx
+add rsi, 22528
+mov ecx, 16
+246:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
+jne 246b
+mov rdi, rbx
+add rdi, 29696
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+8]
+call r11
+mov rdi, rbx
+add rdi, 125936
+mov esi, 640
+mov edx, 524287
+mov ecx, 524288
+mov r8, rbx
+add r8, 23552
+mov r11, QWORD PTR [rsp+112]
+call r11
+mov rdi, rbx
+add rdi, 30720
+mov rsi, rbx
+add rsi, 23552
+mov ecx, 16
+247:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
+jne 247b
+mov rdi, rbx
+add rdi, 30720
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+8]
+call r11
+mov rdi, rbx
+add rdi, 126616
+mov esi, 640
+mov edx, 524287
+mov ecx, 524288
+mov r8, rbx
+add r8, 24576
+mov r11, QWORD PTR [rsp+112]
+call r11
+mov rdi, rbx
+add rdi, 31744
+mov rsi, rbx
+add rsi, 24576
+mov ecx, 16
+248:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+16]
+movdqu XMMWORD PTR [rdi+16], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+32]
+movdqu XMMWORD PTR [rdi+32], xmm0
+movdqu xmm0, XMMWORD PTR [rsi+48]
+movdqu XMMWORD PTR [rdi+48], xmm0
+add rdi, 64
+add rsi, 64
+sub rcx, 1
+jne 248b
+mov rdi, rbx
+add rdi, 31744
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+8]
+call r11
+226:
+mov rdi, rbx
+add rdi, 32768
+mov rsi, rbx
+add rsi, 64512
+mov rdx, rbx
+add rdx, 25600
+mov r11, QWORD PTR [rsp+24]
+call r11
+mov rdi, rbx
+add rdi, 32768
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+16]
+call r11
+mov rdi, rbx
+add rdi, 33792
+mov rsi, rbx
+add rsi, 71680
+mov rdx, rbx
+add rdx, 25600
+mov r11, QWORD PTR [rsp+24]
+call r11
+mov rdi, rbx
+add rdi, 33792
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+16]
+call r11
+mov rdi, rbx
+add rdi, 34816
+mov rsi, rbx
+add rsi, 78848
+mov rdx, rbx
+add rdx, 25600
+mov r11, QWORD PTR [rsp+24]
+call r11
+mov rdi, rbx
+add rdi, 34816
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+16]
+call r11
+mov rdi, rbx
+add rdi, 35840
+mov rsi, rbx
+add rsi, 86016
+mov rdx, rbx
+add rdx, 25600
+mov r11, QWORD PTR [rsp+24]
+call r11
+mov rdi, rbx
+add rdi, 35840
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+16]
+call r11
+mov rdi, rbx
+add rdi, 36864
+mov rsi, rbx
+add rsi, 93184
+mov rdx, rbx
+add rdx, 25600
+mov r11, QWORD PTR [rsp+24]
+call r11
+mov rdi, rbx
+add rdi, 36864
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+16]
+call r11
+mov rdi, rbx
+add rdi, 37888
+mov rsi, rbx
+add rsi, 100352
+mov rdx, rbx
+add rdx, 25600
+mov r11, QWORD PTR [rsp+24]
+call r11
+mov rdi, rbx
+add rdi, 37888
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+16]
+call r11
+mov rdi, rbx
+add rdi, 38912
+mov rsi, rbx
+add rsi, 107520
+mov rdx, rbx
+add rdx, 25600
+mov r11, QWORD PTR [rsp+24]
+call r11
+mov rdi, rbx
+add rdi, 38912
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+16]
+call r11
+mov rdi, rbx
+add rdi, 39936
+mov rsi, rbx
+add rsi, 114688
+mov rdx, rbx
+add rdx, 25600
+mov r11, QWORD PTR [rsp+24]
+call r11
+mov rdi, rbx
+add rdi, 39936
+mov rsi, rbx
+add rsi, 3072
+mov r11, QWORD PTR [rsp+16]
+call r11
+mov rdi, rbx
+add rdi, 32768
+mov esi, 261888
+mov rdx, rbx
+add rdx, 2048
+mov ecx, 128
+mov r11, QWORD PTR [rsp+72]
+call r11
+mov rdi, rbx
+add rdi, 33792
+mov esi, 261888
+mov rdx, rbx
+add rdx, 2176
+mov ecx, 128
+mov r11, QWORD PTR [rsp+72]
+call r11
+mov rdi, rbx
+add rdi, 34816
+mov esi, 261888
+mov rdx, rbx
+add rdx, 2304
+mov ecx, 128
+mov r11, QWORD PTR [rsp+72]
+call r11
+mov rdi, rbx
+add rdi, 35840
+mov esi, 261888
+mov rdx, rbx
+add rdx, 2432
+mov ecx, 128
+mov r11, QWORD PTR [rsp+72]
+call r11
+mov rdi, rbx
+add rdi, 36864
+mov esi, 261888
+mov rdx, rbx
+add rdx, 2560
+mov ecx, 128
+mov r11, QWORD PTR [rsp+72]
+call r11
+mov rdi, rbx
+add rdi, 37888
+mov esi, 261888
+mov rdx, rbx
+add rdx, 2688
+mov ecx, 128
+mov r11, QWORD PTR [rsp+72]
+call r11
+mov rdi, rbx
+add rdi, 38912
+mov esi, 261888
+mov rdx, rbx
+add rdx, 2816
+mov ecx, 128
+mov r11, QWORD PTR [rsp+72]
+call r11
+mov rdi, rbx
+add rdi, 39936
+mov esi, 261888
+mov rdx, rbx
+add rdx, 2944
+mov ecx, 128
+mov r11, QWORD PTR [rsp+72]
+call r11
+mov rax, QWORD PTR [rbx+944]
+test rax, rax
+jne 249f
+xor eax, eax
+mov QWORD PTR [rbx], rax
+mov QWORD PTR [rbx+8], rax
+mov QWORD PTR [rbx+16], rax
+mov QWORD PTR [rbx+24], rax
+mov QWORD PTR [rbx+32], rax
+mov QWORD PTR [rbx+40], rax
+mov QWORD PTR [rbx+48], rax
+mov QWORD PTR [rbx+56], rax
+mov QWORD PTR [rbx+64], rax
+mov QWORD PTR [rbx+72], rax
+mov QWORD PTR [rbx+80], rax
+mov QWORD PTR [rbx+88], rax
+mov QWORD PTR [rbx+96], rax
+mov QWORD PTR [rbx+104], rax
+mov QWORD PTR [rbx+112], rax
+mov QWORD PTR [rbx+120], rax
+mov QWORD PTR [rbx+128], rax
+mov QWORD PTR [rbx+136], rax
+mov QWORD PTR [rbx+144], rax
+mov QWORD PTR [rbx+152], rax
+mov QWORD PTR [rbx+160], rax
+mov QWORD PTR [rbx+168], rax
+mov QWORD PTR [rbx+176], rax
+mov QWORD PTR [rbx+184], rax
+mov QWORD PTR [rbx+192], rax
+mov rdi, rbx
+add rdi, 0
+mov esi, 136
+xor edx, edx
+mov rcx, r12
+add rcx, 0
+mov r8d, 64
+mov r9, rbx
+add r9, 200
+mov r11, QWORD PTR [rsp+128]
+call r11
+mov rdi, rbx
+add rdi, 0
+mov esi, 136
+mov edx, 64
+mov rcx, rbx
+add rcx, 2048
+mov r8d, 1024
+mov r9, rbx
+add r9, 200
+mov r11, QWORD PTR [rsp+128]
+call r11
+mov rdi, rbx
+add rdi, 0
+mov esi, 136
+xor edx, edx
+mov ecx, 31
+mov r8, rbx
+add r8, 200
+mov r11, QWORD PTR [rsp+136]
+call r11
+mov rdi, rbx
+add rdi, 0
+mov esi, 136
+xor edx, edx
+mov rcx, rbx
+add rcx, 1040
+mov r8d, 64
+mov r9, rbx
+add r9, 200
+mov r11, QWORD PTR [rsp+144]
+call r11
+jmp 250f
+249:
+mov rax, QWORD PTR [rbx+896]
+add rax, 7
+mov QWORD PTR [rbx+1024], rax
+mov eax, 31
+mov QWORD PTR [rbx+3072], rax
+xor eax, eax
+mov QWORD PTR [rbx+3080], rax
+mov QWORD PTR [rbx+3088], rax
+mov QWORD PTR [rbx+3096], rax
+mov QWORD PTR [rbx+3104], rax
+mov QWORD PTR [rbx+3112], rax
+mov QWORD PTR [rbx+3120], rax
+mov QWORD PTR [rbx+3128], rax
+mov QWORD PTR [rbx+3136], rax
+mov QWORD PTR [rbx+3144], rax
+mov QWORD PTR [rbx+3152], rax
+mov QWORD PTR [rbx+3160], rax
+mov QWORD PTR [rbx+3168], rax
+mov QWORD PTR [rbx+3176], rax
+mov QWORD PTR [rbx+3184], rax
+mov QWORD PTR [rbx+3192], rax
+mov QWORD PTR [rbx+3200], rax
+mov eax, 128
+mov BYTE PTR [rbx+3207], al
+mov rdi, rbx
+add rdi, 960
+mov rsi, rbx
+add rsi, 1984
+mov rdx, rbx
+add rdx, 121856
+mov rcx, rbx
+add rcx, 0
+mov r8, rbx
+add r8, 128384
+mov r11, QWORD PTR [rsp+64]
+call r11
+mov rdi, rbx
+add rdi, 0
+mov esi, 136
+xor edx, edx
+mov rcx, rbx
+add rcx, 1040
+mov r8d, 64
+mov r9, rbx
+add r9, 200
+mov r11, QWORD PTR [rsp+144]
+call r11
+250:
+mov rdi, rbx
+add rdi, 1040
+mov esi, 64
+mov edx, 60
+mov rcx, rbx
+add rcx, 5120
+mov r8, rbx
+add r8, 3072
+mov r11, QWORD PTR [rsp+152]
+call r11
+test eax, eax
+jne 251f
+mov r15d, 0
+mov eax, 1
+mov QWORD PTR [rbx+888], rax
+jmp 252f
+251:
+mov rdi, rbx
+add rdi, 5120
+mov rsi, rbx
+add rsi, 1696
+call {vg_mldsa_windows}
+mov r15d, 1
+xor eax, eax
+mov QWORD PTR [rbx+904], rax
+mov rdi, rbx
+add rdi, 18432
+mov rsi, rbx
+add rsi, 1696
+mov rdx, rbx
+add rdx, 40960
+mov ecx, 60
+mov r8d, 25
+mov r9d, 300
+mov r11, QWORD PTR [rsp+104]
+call r11
+mov rdi, rbx
+add rdi, 18432
+mov esi, 524168
+mov r11, QWORD PTR [rsp+88]
+call r11
+and r15d, eax
+test r15d, r15d
+jne 253f
+jmp 254f
+253:
+mov rdi, rbx
+add rdi, 19456
+mov rsi, rbx
+add rsi, 1696
+mov rdx, rbx
+add rdx, 41984
+mov ecx, 60
+mov r8d, 25
+mov r9d, 300
+mov r11, QWORD PTR [rsp+104]
+call r11
+mov rdi, rbx
+add rdi, 19456
+mov esi, 524168
+mov r11, QWORD PTR [rsp+88]
+call r11
+and r15d, eax
+test r15d, r15d
+jne 255f
+jmp 256f
+255:
+mov rdi, rbx
+add rdi, 20480
+mov rsi, rbx
+add rsi, 1696
+mov rdx, rbx
+add rdx, 43008
+mov ecx, 60
+mov r8d, 25
+mov r9d, 300
+mov r11, QWORD PTR [rsp+104]
+call r11
+mov rdi, rbx
+add rdi, 20480
+mov esi, 524168
+mov r11, QWORD PTR [rsp+88]
+call r11
+and r15d, eax
+test r15d, r15d
+jne 257f
+jmp 258f
+257:
+mov rdi, rbx
+add rdi, 21504
+mov rsi, rbx
+add rsi, 1696
+mov rdx, rbx
+add rdx, 44032
+mov ecx, 60
+mov r8d, 25
+mov r9d, 300
+mov r11, QWORD PTR [rsp+104]
+call r11
+mov rdi, rbx
+add rdi, 21504
+mov esi, 524168
+mov r11, QWORD PTR [rsp+88]
+call r11
+and r15d, eax
+test r15d, r15d
 jne 259f
-.base64 "McBIiQNIiUMISIlDEEiJQxhIiUMgSIlDKEiJQzBIiUM4SIlDQEiJQ0hIiUNQSIlDWEiJQ2BIiUNoSIlDcEiJQ3hIiYOAAAAASImDiAAAAEiJg5AAAABIiYOYAAAASImDoAAAAEiJg6gAAABIiYOwAAAASImDuAAAAEiJg8AAAABIid9Ig8cAvogAAAAx0kyJ4UiDwQBBuEAAAABJidlJgcHIAAAATIucJIAAAABB/9NIid9Ig8cAvogAAAC6QAAAAEiJ2UiBwQAIAABBuAAEAABJidlJgcHIAAAATIucJIAAAABB/9NIid9Ig8cAvogAAAAx0rkfAAAASYnYSYHAyAAAAEyLnCSIAAAAQf/TSInfSIPHAL6IAAAAMdJIidlIgcEQBAAAQbhAAAAASYnZSYHByAAAAEyLnCSQAAAAQf/T"
 jmp 260f
 259:
-.base64 "SIuDgAMAAEiDwAdIiYMABAAAuB8AAABIiYMADAAAMcBIiYMIDAAASImDEAwAAEiJgxgMAABIiYMgDAAASImDKAwAAEiJgzAMAABIiYM4DAAASImDQAwAAEiJg0gMAABIiYNQDAAASImDWAwAAEiJg2AMAABIiYNoDAAASImDcAwAAEiJg3gMAABIiYOADAAAuIAAAACIg4cMAABIid9IgcfAAwAASIneSIHGwAcAAEiJ2kiBwgDcAQBIidlIg8EASYnYSYHAgPUBAEyLXCRAQf/TSInfSIPHAL6IAAAAMdJIidlIgcEQBAAAQbhAAAAASYnZSYHByAAAAEyLnCSQAAAAQf/T"
-260:
-.base64 "SInfSIHHEAQAAL5AAAAAujwAAABIidlIgcEAFAAASYnYSYHAAAwAAEyLnCSYAAAAQf/ThcA="
+mov rdi, rbx
+add rdi, 22528
+mov rsi, rbx
+add rsi, 1696
+mov rdx, rbx
+add rdx, 45056
+mov ecx, 60
+mov r8d, 25
+mov r9d, 300
+mov r11, QWORD PTR [rsp+104]
+call r11
+mov rdi, rbx
+add rdi, 22528
+mov esi, 524168
+mov r11, QWORD PTR [rsp+88]
+call r11
+and r15d, eax
+test r15d, r15d
 jne 261f
-.base64 "Qb8AAAAAuAEAAABIiYN4AwAA"
 jmp 262f
 261:
-.base64 "SInfSIHHABQAAEiJ3kiBxqAGAAA="
-call {vg_mldsa_windows}
-.base64 "Qb8BAAAAMcBIiYOIAwAASInfSIHHAEgAAEiJ3kiBxqAGAABIidpIgcIAoAAAuTwAAABBuBkAAABBuSwBAABMi1wkaEH/00iJ30iBxwBIAAC+iP8HAEyLXCRYQf/TQSHHRYX/"
+mov rdi, rbx
+add rdi, 23552
+mov rsi, rbx
+add rsi, 1696
+mov rdx, rbx
+add rdx, 46080
+mov ecx, 60
+mov r8d, 25
+mov r9d, 300
+mov r11, QWORD PTR [rsp+104]
+call r11
+mov rdi, rbx
+add rdi, 23552
+mov esi, 524168
+mov r11, QWORD PTR [rsp+88]
+call r11
+and r15d, eax
+test r15d, r15d
 jne 263f
 jmp 264f
 263:
-.base64 "SInfSIHHAEwAAEiJ3kiBxqAGAABIidpIgcIApAAAuTwAAABBuBkAAABBuSwBAABMi1wkaEH/00iJ30iBxwBMAAC+iP8HAEyLXCRYQf/TQSHHRYX/"
+mov rdi, rbx
+add rdi, 24576
+mov rsi, rbx
+add rsi, 1696
+mov rdx, rbx
+add rdx, 47104
+mov ecx, 60
+mov r8d, 25
+mov r9d, 300
+mov r11, QWORD PTR [rsp+104]
+call r11
+mov rdi, rbx
+add rdi, 24576
+mov esi, 524168
+mov r11, QWORD PTR [rsp+88]
+call r11
+and r15d, eax
+test r15d, r15d
 jne 265f
-jmp 266f
 265:
-.base64 "SInfSIHHAFAAAEiJ3kiBxqAGAABIidpIgcIAqAAAuTwAAABBuBkAAABBuSwBAABMi1wkaEH/00iJ30iBxwBQAAC+iP8HAEyLXCRYQf/TQSHHRYX/"
-jne 267f
-jmp 268f
-267:
-.base64 "SInfSIHHAFQAAEiJ3kiBxqAGAABIidpIgcIArAAAuTwAAABBuBkAAABBuSwBAABMi1wkaEH/00iJ30iBxwBUAAC+iP8HAEyLXCRYQf/TQSHHRYX/"
-jne 269f
-jmp 270f
-269:
-.base64 "SInfSIHHAFgAAEiJ3kiBxqAGAABIidpIgcIAsAAAuTwAAABBuBkAAABBuSwBAABMi1wkaEH/00iJ30iBxwBYAAC+iP8HAEyLXCRYQf/TQSHHRYX/"
-jne 271f
-jmp 272f
-271:
-.base64 "SInfSIHHAFwAAEiJ3kiBxqAGAABIidpIgcIAtAAAuTwAAABBuBkAAABBuSwBAABMi1wkaEH/00iJ30iBxwBcAAC+iP8HAEyLXCRYQf/TQSHHRYX/"
-jne 273f
-jmp 274f
-273:
-.base64 "SInfSIHHAGAAAEiJ3kiBxqAGAABIidpIgcIAuAAAuTwAAABBuBkAAABBuSwBAABMi1wkaEH/00iJ30iBxwBgAAC+iP8HAEyLXCRYQf/TQSHHRYX/"
-jne 275f
-275:
-274:
-272:
-270:
-268:
-266:
 264:
-.base64 "RYX/"
+262:
+260:
+258:
+256:
+254:
+test r15d, r15d
+jne 266f
+jmp 267f
+266:
+mov rdi, rbx
+add rdi, 32768
+mov rsi, rbx
+add rsi, 1696
+mov rdx, rbx
+add rdx, 48384
+mov ecx, 60
+mov r8d, 25
+mov r9d, 300
+mov r11, QWORD PTR [rsp+104]
+call r11
+mov rdi, rbx
+add rdi, 32768
+mov esi, 261888
+mov rdx, rbx
+add rdx, 10240
+mov r11, QWORD PTR [rsp+80]
+call r11
+mov rdi, rbx
+add rdi, 10240
+mov esi, 261768
+mov r11, QWORD PTR [rsp+88]
+call r11
+and r15d, eax
+test r15d, r15d
+jne 268f
+jmp 269f
+268:
+mov rdi, rbx
+add rdi, 33792
+mov rsi, rbx
+add rsi, 1696
+mov rdx, rbx
+add rdx, 49408
+mov ecx, 60
+mov r8d, 25
+mov r9d, 300
+mov r11, QWORD PTR [rsp+104]
+call r11
+mov rdi, rbx
+add rdi, 33792
+mov esi, 261888
+mov rdx, rbx
+add rdx, 11264
+mov r11, QWORD PTR [rsp+80]
+call r11
+mov rdi, rbx
+add rdi, 11264
+mov esi, 261768
+mov r11, QWORD PTR [rsp+88]
+call r11
+and r15d, eax
+test r15d, r15d
+jne 270f
+jmp 271f
+270:
+mov rdi, rbx
+add rdi, 34816
+mov rsi, rbx
+add rsi, 1696
+mov rdx, rbx
+add rdx, 50432
+mov ecx, 60
+mov r8d, 25
+mov r9d, 300
+mov r11, QWORD PTR [rsp+104]
+call r11
+mov rdi, rbx
+add rdi, 34816
+mov esi, 261888
+mov rdx, rbx
+add rdx, 12288
+mov r11, QWORD PTR [rsp+80]
+call r11
+mov rdi, rbx
+add rdi, 12288
+mov esi, 261768
+mov r11, QWORD PTR [rsp+88]
+call r11
+and r15d, eax
+test r15d, r15d
+jne 272f
+jmp 273f
+272:
+mov rdi, rbx
+add rdi, 35840
+mov rsi, rbx
+add rsi, 1696
+mov rdx, rbx
+add rdx, 51456
+mov ecx, 60
+mov r8d, 25
+mov r9d, 300
+mov r11, QWORD PTR [rsp+104]
+call r11
+mov rdi, rbx
+add rdi, 35840
+mov esi, 261888
+mov rdx, rbx
+add rdx, 13312
+mov r11, QWORD PTR [rsp+80]
+call r11
+mov rdi, rbx
+add rdi, 13312
+mov esi, 261768
+mov r11, QWORD PTR [rsp+88]
+call r11
+and r15d, eax
+test r15d, r15d
+jne 274f
+jmp 275f
+274:
+mov rdi, rbx
+add rdi, 36864
+mov rsi, rbx
+add rsi, 1696
+mov rdx, rbx
+add rdx, 52480
+mov ecx, 60
+mov r8d, 25
+mov r9d, 300
+mov r11, QWORD PTR [rsp+104]
+call r11
+mov rdi, rbx
+add rdi, 36864
+mov esi, 261888
+mov rdx, rbx
+add rdx, 14336
+mov r11, QWORD PTR [rsp+80]
+call r11
+mov rdi, rbx
+add rdi, 14336
+mov esi, 261768
+mov r11, QWORD PTR [rsp+88]
+call r11
+and r15d, eax
+test r15d, r15d
 jne 276f
 jmp 277f
 276:
-.base64 "SInfSIHHAIAAAEiJ3kiBxqAGAABIidpIgcIAvQAAuTwAAABBuBkAAABBuSwBAABMi1wkaEH/00iJ30iBxwCAAAC+AP8DAEiJ2kiBwgAcAABMi1wkUEH/00iJ30iBxwAcAAC+iP4DAEyLXCRYQf/TQSHHRYX/"
+mov rdi, rbx
+add rdi, 37888
+mov rsi, rbx
+add rsi, 1696
+mov rdx, rbx
+add rdx, 53504
+mov ecx, 60
+mov r8d, 25
+mov r9d, 300
+mov r11, QWORD PTR [rsp+104]
+call r11
+mov rdi, rbx
+add rdi, 37888
+mov esi, 261888
+mov rdx, rbx
+add rdx, 15360
+mov r11, QWORD PTR [rsp+80]
+call r11
+mov rdi, rbx
+add rdi, 15360
+mov esi, 261768
+mov r11, QWORD PTR [rsp+88]
+call r11
+and r15d, eax
+test r15d, r15d
 jne 278f
 jmp 279f
 278:
-.base64 "SInfSIHHAIQAAEiJ3kiBxqAGAABIidpIgcIAwQAAuTwAAABBuBkAAABBuSwBAABMi1wkaEH/00iJ30iBxwCEAAC+AP8DAEiJ2kiBwgAcAABMi1wkUEH/00iJ30iBxwAcAAC+iP4DAEyLXCRYQf/TQSHHRYX/"
+mov rdi, rbx
+add rdi, 38912
+mov rsi, rbx
+add rsi, 1696
+mov rdx, rbx
+add rdx, 54528
+mov ecx, 60
+mov r8d, 25
+mov r9d, 300
+mov r11, QWORD PTR [rsp+104]
+call r11
+mov rdi, rbx
+add rdi, 38912
+mov esi, 261888
+mov rdx, rbx
+add rdx, 16384
+mov r11, QWORD PTR [rsp+80]
+call r11
+mov rdi, rbx
+add rdi, 16384
+mov esi, 261768
+mov r11, QWORD PTR [rsp+88]
+call r11
+and r15d, eax
+test r15d, r15d
 jne 280f
 jmp 281f
 280:
-.base64 "SInfSIHHAIgAAEiJ3kiBxqAGAABIidpIgcIAxQAAuTwAAABBuBkAAABBuSwBAABMi1wkaEH/00iJ30iBxwCIAAC+AP8DAEiJ2kiBwgAcAABMi1wkUEH/00iJ30iBxwAcAAC+iP4DAEyLXCRYQf/TQSHHRYX/"
+mov rdi, rbx
+add rdi, 39936
+mov rsi, rbx
+add rsi, 1696
+mov rdx, rbx
+add rdx, 55552
+mov ecx, 60
+mov r8d, 25
+mov r9d, 300
+mov r11, QWORD PTR [rsp+104]
+call r11
+mov rdi, rbx
+add rdi, 39936
+mov esi, 261888
+mov rdx, rbx
+add rdx, 17408
+mov r11, QWORD PTR [rsp+80]
+call r11
+mov rdi, rbx
+add rdi, 17408
+mov esi, 261768
+mov r11, QWORD PTR [rsp+88]
+call r11
+and r15d, eax
+test r15d, r15d
 jne 282f
-jmp 283f
 282:
-.base64 "SInfSIHHAIwAAEiJ3kiBxqAGAABIidpIgcIAyQAAuTwAAABBuBkAAABBuSwBAABMi1wkaEH/00iJ30iBxwCMAAC+AP8DAEiJ2kiBwgAcAABMi1wkUEH/00iJ30iBxwAcAAC+iP4DAEyLXCRYQf/TQSHHRYX/"
-jne 284f
-jmp 285f
-284:
-.base64 "SInfSIHHAJAAAEiJ3kiBxqAGAABIidpIgcIAzQAAuTwAAABBuBkAAABBuSwBAABMi1wkaEH/00iJ30iBxwCQAAC+AP8DAEiJ2kiBwgAcAABMi1wkUEH/00iJ30iBxwAcAAC+iP4DAEyLXCRYQf/TQSHHRYX/"
-jne 286f
-jmp 287f
-286:
-.base64 "SInfSIHHAJQAAEiJ3kiBxqAGAABIidpIgcIA0QAAuTwAAABBuBkAAABBuSwBAABMi1wkaEH/00iJ30iBxwCUAAC+AP8DAEiJ2kiBwgAcAABMi1wkUEH/00iJ30iBxwAcAAC+iP4DAEyLXCRYQf/TQSHHRYX/"
-jne 288f
-jmp 289f
-288:
-.base64 "SInfSIHHAJgAAEiJ3kiBxqAGAABIidpIgcIA1QAAuTwAAABBuBkAAABBuSwBAABMi1wkaEH/00iJ30iBxwCYAAC+AP8DAEiJ2kiBwgAcAABMi1wkUEH/00iJ30iBxwAcAAC+iP4DAEyLXCRYQf/TQSHHRYX/"
-jne 290f
-jmp 291f
-290:
-.base64 "SInfSIHHAJwAAEiJ3kiBxqAGAABIidpIgcIA2QAAuTwAAABBuBkAAABBuSwBAABMi1wkaEH/00iJ30iBxwCcAAC+AP8DAEiJ2kiBwgAcAABMi1wkUEH/00iJ30iBxwAcAAC+iP4DAEyLXCRYQf/TQSHHRYX/"
-jne 292f
-292:
-291:
-289:
-287:
-285:
-283:
 281:
 279:
-.base64 "RYX/"
-jne 293f
-jmp 294f
-293:
-.base64 "SInfSIHHABQAAEiJ3kiBxgAMAABMi1wkCEH/00iJ30iBxwAgAABIid5IgcYAFAAASInaSIHCANwAAEyLXCQgQf/TSInfSIHHACAAAEiJ3kiBxgAMAABMi1wkEEH/00iJ30iBxwAgAAC+AP8DAEyLXCRYQf/TQSHHSInfSIHHACQAAEiJ3kiBxgCAAAC5EAAAAA=="
-295:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 295b
-.base64 "SInfSIHHAIAAAEiJ3kiBxgAgAABMi1wkKEH/00iJ30iBxwAkAABIid5IgcYAgAAATItcJDBB/9NIid9IgccAJAAASIneSIHGAIAAALoA/wMASInZSIHBACgAAEyLXCRgQf/Ti4uIAwAAAcFIiYuIAwAASInfSIHHACAAAEiJ3kiBxgAUAABIidpIgcIA4AAATItcJCBB/9NIid9IgccAIAAASIneSIHGAAwAAEyLXCQQQf/TSInfSIHHACAAAL4A/wMATItcJFhB/9NBIcdIid9IgccAJAAASIneSIHGAIQAALkQAAAA"
-296:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 296b
-.base64 "SInfSIHHAIQAAEiJ3kiBxgAgAABMi1wkKEH/00iJ30iBxwAkAABIid5IgcYAhAAATItcJDBB/9NIid9IgccAJAAASIneSIHGAIQAALoA/wMASInZSIHBACwAAEyLXCRgQf/Ti4uIAwAAAcFIiYuIAwAASInfSIHHACAAAEiJ3kiBxgAUAABIidpIgcIA5AAATItcJCBB/9NIid9IgccAIAAASIneSIHGAAwAAEyLXCQQQf/TSInfSIHHACAAAL4A/wMATItcJFhB/9NBIcdIid9IgccAJAAASIneSIHGAIgAALkQAAAA"
-297:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 297b
-.base64 "SInfSIHHAIgAAEiJ3kiBxgAgAABMi1wkKEH/00iJ30iBxwAkAABIid5IgcYAiAAATItcJDBB/9NIid9IgccAJAAASIneSIHGAIgAALoA/wMASInZSIHBADAAAEyLXCRgQf/Ti4uIAwAAAcFIiYuIAwAASInfSIHHACAAAEiJ3kiBxgAUAABIidpIgcIA6AAATItcJCBB/9NIid9IgccAIAAASIneSIHGAAwAAEyLXCQQQf/TSInfSIHHACAAAL4A/wMATItcJFhB/9NBIcdIid9IgccAJAAASIneSIHGAIwAALkQAAAA"
-298:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 298b
-.base64 "SInfSIHHAIwAAEiJ3kiBxgAgAABMi1wkKEH/00iJ30iBxwAkAABIid5IgcYAjAAATItcJDBB/9NIid9IgccAJAAASIneSIHGAIwAALoA/wMASInZSIHBADQAAEyLXCRgQf/Ti4uIAwAAAcFIiYuIAwAASInfSIHHACAAAEiJ3kiBxgAUAABIidpIgcIA7AAATItcJCBB/9NIid9IgccAIAAASIneSIHGAAwAAEyLXCQQQf/TSInfSIHHACAAAL4A/wMATItcJFhB/9NBIcdIid9IgccAJAAASIneSIHGAJAAALkQAAAA"
-299:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 299b
-.base64 "SInfSIHHAJAAAEiJ3kiBxgAgAABMi1wkKEH/00iJ30iBxwAkAABIid5IgcYAkAAATItcJDBB/9NIid9IgccAJAAASIneSIHGAJAAALoA/wMASInZSIHBADgAAEyLXCRgQf/Ti4uIAwAAAcFIiYuIAwAASInfSIHHACAAAEiJ3kiBxgAUAABIidpIgcIA8AAATItcJCBB/9NIid9IgccAIAAASIneSIHGAAwAAEyLXCQQQf/TSInfSIHHACAAAL4A/wMATItcJFhB/9NBIcdIid9IgccAJAAASIneSIHGAJQAALkQAAAA"
-2100:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 2100b
-.base64 "SInfSIHHAJQAAEiJ3kiBxgAgAABMi1wkKEH/00iJ30iBxwAkAABIid5IgcYAlAAATItcJDBB/9NIid9IgccAJAAASIneSIHGAJQAALoA/wMASInZSIHBADwAAEyLXCRgQf/Ti4uIAwAAAcFIiYuIAwAASInfSIHHACAAAEiJ3kiBxgAUAABIidpIgcIA9AAATItcJCBB/9NIid9IgccAIAAASIneSIHGAAwAAEyLXCQQQf/TSInfSIHHACAAAL4A/wMATItcJFhB/9NBIcdIid9IgccAJAAASIneSIHGAJgAALkQAAAA"
-2101:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 2101b
-.base64 "SInfSIHHAJgAAEiJ3kiBxgAgAABMi1wkKEH/00iJ30iBxwAkAABIid5IgcYAmAAATItcJDBB/9NIid9IgccAJAAASIneSIHGAJgAALoA/wMASInZSIHBAEAAAEyLXCRgQf/Ti4uIAwAAAcFIiYuIAwAASInfSIHHACAAAEiJ3kiBxgAUAABIidpIgcIA+AAATItcJCBB/9NIid9IgccAIAAASIneSIHGAAwAAEyLXCQQQf/TSInfSIHHACAAAL4A/wMATItcJFhB/9NBIcdIid9IgccAJAAASIneSIHGAJwAALkQAAAA"
-2102:
-.base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
-jne 2102b
-.base64 "SInfSIHHAJwAAEiJ3kiBxgAgAABMi1wkKEH/00iJ30iBxwAkAABIid5IgcYAnAAATItcJDBB/9NIid9IgccAJAAASIneSIHGAJwAALoA/wMASInZSIHBAEQAAEyLXCRgQf/Ti4uIAwAAAcFIiYuIAwAAi4OIAwAASIPoTEjB6D9BIcc="
-294:
 277:
-.base64 "RYX/"
-jne 2103f
-.base64 "SIuDgAMAAEiDwAdIiYOAAwAA"
-jmp 2104f
-2103:
-.base64 "uAEAAABIiYN4AwAA"
-2104:
-262:
-.base64 "SIuDeAMAAEiD6AFIiYN4AwAA"
-jne 234b
-.base64 "RYX/"
-jne 2105f
-jmp 2106f
-2105:
-.base64 "TIn3SIPHAEiJ3kiBxhAEAAC5BAAAAA=="
-2107:
-.base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
-jne 2107b
-.base64 "SInfSIHHAEgAAL7//wcAugAACABMifFIg8FAQbiAAgAATItcJHhB/9NIid9IgccATAAAvv//BwC6AAAIAEyJ8UiBwcACAABBuIACAABMi1wkeEH/00iJ30iBxwBQAAC+//8HALoAAAgATInxSIHBQAUAAEG4gAIAAEyLXCR4Qf/TSInfSIHHAFQAAL7//wcAugAACABMifFIgcHABwAAQbiAAgAATItcJHhB/9NIid9IgccAWAAAvv//BwC6AAAIAEyJ8UiBwUAKAABBuIACAABMi1wkeEH/00iJ30iBxwBcAAC+//8HALoAAAgATInxSIHBwAwAAEG4gAIAAEyLXCR4Qf/TSInfSIHHAGAAAL7//wcAugAACABMifFIgcFADwAAQbiAAgAATItcJHhB/9NIid9IgccAKAAAvgAIAAC6SwAAAEyJ8UiBwcARAABBuFMAAAA="
+275:
+273:
+271:
+269:
+test r15d, r15d
+jne 283f
+jmp 284f
+283:
+mov rdi, r13
+add rdi, 1568
+mov rsi, rbx
+add rsi, 1696
+mov edx, 60
+mov ecx, 261888
+mov r8, rbx
+add r8, 10240
+mov r9, rbx
+add r9, 32768
+mov r11, QWORD PTR [rsp+96]
+call r11
+mov ecx, DWORD PTR [rbx+904]
+add ecx, eax
+mov QWORD PTR [rbx+904], rcx
+shr rax, 32
+and r15d, eax
+mov rdi, r13
+add rdi, 1984
+mov rsi, rbx
+add rsi, 1696
+mov edx, 60
+mov ecx, 261888
+mov r8, rbx
+add r8, 11264
+mov r9, rbx
+add r9, 33792
+mov r11, QWORD PTR [rsp+96]
+call r11
+mov ecx, DWORD PTR [rbx+904]
+add ecx, eax
+mov QWORD PTR [rbx+904], rcx
+shr rax, 32
+and r15d, eax
+mov rdi, r13
+add rdi, 2400
+mov rsi, rbx
+add rsi, 1696
+mov edx, 60
+mov ecx, 261888
+mov r8, rbx
+add r8, 12288
+mov r9, rbx
+add r9, 34816
+mov r11, QWORD PTR [rsp+96]
+call r11
+mov ecx, DWORD PTR [rbx+904]
+add ecx, eax
+mov QWORD PTR [rbx+904], rcx
+shr rax, 32
+and r15d, eax
+mov rdi, r13
+add rdi, 2816
+mov rsi, rbx
+add rsi, 1696
+mov edx, 60
+mov ecx, 261888
+mov r8, rbx
+add r8, 13312
+mov r9, rbx
+add r9, 35840
+mov r11, QWORD PTR [rsp+96]
+call r11
+mov ecx, DWORD PTR [rbx+904]
+add ecx, eax
+mov QWORD PTR [rbx+904], rcx
+shr rax, 32
+and r15d, eax
+mov rdi, r13
+add rdi, 3232
+mov rsi, rbx
+add rsi, 1696
+mov edx, 60
+mov ecx, 261888
+mov r8, rbx
+add r8, 14336
+mov r9, rbx
+add r9, 36864
+mov r11, QWORD PTR [rsp+96]
+call r11
+mov ecx, DWORD PTR [rbx+904]
+add ecx, eax
+mov QWORD PTR [rbx+904], rcx
+shr rax, 32
+and r15d, eax
+mov rdi, r13
+add rdi, 3648
+mov rsi, rbx
+add rsi, 1696
+mov edx, 60
+mov ecx, 261888
+mov r8, rbx
+add r8, 15360
+mov r9, rbx
+add r9, 37888
+mov r11, QWORD PTR [rsp+96]
+call r11
+mov ecx, DWORD PTR [rbx+904]
+add ecx, eax
+mov QWORD PTR [rbx+904], rcx
+shr rax, 32
+and r15d, eax
+mov rdi, r13
+add rdi, 4064
+mov rsi, rbx
+add rsi, 1696
+mov edx, 60
+mov ecx, 261888
+mov r8, rbx
+add r8, 16384
+mov r9, rbx
+add r9, 38912
+mov r11, QWORD PTR [rsp+96]
+call r11
+mov ecx, DWORD PTR [rbx+904]
+add ecx, eax
+mov QWORD PTR [rbx+904], rcx
+shr rax, 32
+and r15d, eax
+mov rdi, r13
+add rdi, 4480
+mov rsi, rbx
+add rsi, 1696
+mov edx, 60
+mov ecx, 261888
+mov r8, rbx
+add r8, 17408
+mov r9, rbx
+add r9, 39936
+mov r11, QWORD PTR [rsp+96]
+call r11
+mov ecx, DWORD PTR [rbx+904]
+add ecx, eax
+mov QWORD PTR [rbx+904], rcx
+shr rax, 32
+and r15d, eax
+mov eax, DWORD PTR [rbx+904]
+sub rax, 76
+shr rax, 63
+and r15d, eax
+284:
+267:
+test r15d, r15d
+jne 285f
+mov rax, QWORD PTR [rbx+896]
+add rax, 7
+mov QWORD PTR [rbx+896], rax
+jmp 286f
+285:
+mov eax, 1
+mov QWORD PTR [rbx+888], rax
+286:
+252:
+mov rax, QWORD PTR [rbx+888]
+sub rax, 1
+mov QWORD PTR [rbx+888], rax
+jne 224b
+test r15d, r15d
+jne 287f
+jmp 288f
+287:
+mov rdi, r14
+add rdi, 0
+mov rsi, rbx
+add rsi, 1040
+mov ecx, 4
+289:
+movdqu xmm0, XMMWORD PTR [rsi]
+movdqu XMMWORD PTR [rdi], xmm0
+add rdi, 16
+add rsi, 16
+sub rcx, 1
+jne 289b
+mov rdi, rbx
+add rdi, 18432
+mov esi, 524287
+mov edx, 524288
+mov rcx, r14
+add rcx, 64
+mov r8d, 640
+mov r11, QWORD PTR [rsp+120]
+call r11
+mov rdi, rbx
+add rdi, 19456
+mov esi, 524287
+mov edx, 524288
+mov rcx, r14
+add rcx, 704
+mov r8d, 640
+mov r11, QWORD PTR [rsp+120]
+call r11
+mov rdi, rbx
+add rdi, 20480
+mov esi, 524287
+mov edx, 524288
+mov rcx, r14
+add rcx, 1344
+mov r8d, 640
+mov r11, QWORD PTR [rsp+120]
+call r11
+mov rdi, rbx
+add rdi, 21504
+mov esi, 524287
+mov edx, 524288
+mov rcx, r14
+add rcx, 1984
+mov r8d, 640
+mov r11, QWORD PTR [rsp+120]
+call r11
+mov rdi, rbx
+add rdi, 22528
+mov esi, 524287
+mov edx, 524288
+mov rcx, r14
+add rcx, 2624
+mov r8d, 640
+mov r11, QWORD PTR [rsp+120]
+call r11
+mov rdi, rbx
+add rdi, 23552
+mov esi, 524287
+mov edx, 524288
+mov rcx, r14
+add rcx, 3264
+mov r8d, 640
+mov r11, QWORD PTR [rsp+120]
+call r11
+mov rdi, rbx
+add rdi, 24576
+mov esi, 524287
+mov edx, 524288
+mov rcx, r14
+add rcx, 3904
+mov r8d, 640
+mov r11, QWORD PTR [rsp+120]
+call r11
+mov rdi, rbx
+add rdi, 10240
+mov esi, 2048
+mov edx, 75
+mov rcx, r14
+add rcx, 4544
+mov r8d, 83
 call {vg_mldsa_hint_bit_pack}
-2106:
+288:
 220:
-.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAADD"
+mov eax, r15d
+mov r15, QWORD PTR [rbx+880]
+mov r14, QWORD PTR [rbx+872]
+mov r13, QWORD PTR [rbx+864]
+mov r12, QWORD PTR [rbx+856]
+mov rbx, QWORD PTR [rbx+840]
+ret
 .p2align 6"#,
         vg_mldsa_small_table2 = sym crate::mldsa44::vg_mldsa_small_table2::vg_mldsa_small_table2,
         vg_mldsa_windows = sym crate::mldsa44::vg_mldsa_windows::vg_mldsa_windows,
