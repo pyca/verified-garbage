@@ -125,15 +125,17 @@ def SeedOkI (P : InvCfg) (size m : Nat) (mem : Mem) (base : Addr) : Prop :=
       (sd + 8 * P.M.n ≤ P.tbl ∨ P.tbl + invTbl P.M.n ≤ sd) ∧ (md + 8 ≤ P.tbl ∨ P.tbl + invTbl P.M.n ≤ md) ∧
       wordsVal mem base sd P.M.n = P.seedOfI m ∧ word mem base md = P.M.minv
 
-/-- The IFMA inversion leaves `[acc] = [base]^(m - 2)` (in Montgomery form), for six words. -/
+/-- The IFMA inversion leaves `[acc] = [base]^(m - 2)` (in Montgomery form), for six words and
+a prime `m` above `2^364` (`2 ^ (64 n - 20)`). -/
 theorem invI_ok {P : InvCfg} {base : Addr} {size m : Nat} [NeZero m] (hpr : IsPrime m) (hT : InvToM m)
-    (hL : InvLay P size) (hn : P.M.n = 6) (hm364 : 2 ^ 364 < m) (hR : UnitMod m (2 ^ (64 * P.M.n))) {s : State}
+    (hL : InvLay P size) (hn : P.M.n = 6) (hm364 : 2 ^ (64 * P.M.n - 20) < m) (hR : UnitMod m (2 ^ (64 * P.M.n))) {s : State}
     (hs : Scr s base size) (hM : ModOkW P.M size m s.mem base) (hX : wordsVal s.mem base P.base P.M.n < m)
     (hSd : SeedOkI P size m s.mem base) :
     WP isa (InvCfg.invI P) s fun s' => KeepRegs (invClob P.M.n) s s' ∧ Unch base (invW P) s.mem s'.mem ∧
       wordsVal s'.mem base P.acc P.M.n < m ∧
       toM m (2 ^ (64 * P.M.n)) (wordsVal s'.mem base P.acc P.M.n) =
         toM m (2 ^ (64 * P.M.n)) (wordsVal s.mem base P.base P.M.n) ^ (m - 2) := by
+  replace hm364 : 2 ^ 364 < m := Eq.mp (congrArg (fun k => 2 ^ k < m) (show 64 * P.M.n - 20 = 364 by rw [hn])) hm364
   have nw := hs.nowrap
   cases hseed : P.seed with
   | none => simp only [SeedOkI, hseed] at hSd

@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.Weierstrass.Law3
 public import VerifiedGarbage.Proof.Weierstrass.Booth
 public import VerifiedGarbage.Proof.Weierstrass.Hamburg
 public import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
+public import VerifiedGarbage.Proof.Framework.IsPrime
 import VerifiedGarbage.Proof.Mont.X86_64.Wide
 import VerifiedGarbage.Proof.X25519.X86_64.Adx.MulProd
 import VerifiedGarbage.Proof.X25519.X86_64.Adx.SqrProd
@@ -150,6 +151,11 @@ structure BaseCfgOk (c : Cfg) : Prop where
   (`InvOk`), and modulo `n` too. -/
   inv : c.n ≤ 9 → 4 ≤ c.n ∧ InvSound c.C.p ∧ InvOk c.invP c.C.p
   inv_n : c.n ≤ 9 → InvSound c.C.n ∧ InvOk c.invN c.C.n
+  /-- With the IFMA inversion (`Cfg.invIfma`, `invI_ok`): six words, and `p` and `n`
+  primes above `2^364` (`2 ^ (64 n - 20)`). -/
+  invI : c.invIfma = true → c.n = 6 ∧ 2 ^ (64 * c.n - 20) < c.C.p ∧ 2 ^ (64 * c.n - 20) < c.C.n ∧
+      IsPrime c.C.p ∧ IsPrime c.C.n := by
+    intro h; exact absurd h (by decide)
   /-- `a = -3`, for the window method's formulas, and for up to six words an
   even number of them, for its selection of 16 bytes at a time. -/
   window_am3 : c.windows = true → AM3 c.C

@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Window
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Window0
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv
+public import VerifiedGarbage.Impl.Weierstrass.X86_64.InvIfma
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombJ
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombGeneral
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombHJ
@@ -225,6 +226,10 @@ structure Cfg where
   divsteps of each chunk as a call of `vg_divsteps14` (`InvCfg.invD`), as the
   code is emitted, rather than in place (`InvCfg.inv`), as its proofs run it. -/
   divCalls : Bool := false
+  /-- With `invShared`, for six words: whether the inversions are calls of
+  `vg_inv6_ifma` (`InvCfg.invI`), whose updates run in AVX512_IFMA lanes,
+  rather than of `vg_inv6`. -/
+  invIfma : Bool := false
   /-- The curve whose functions the products (`Mod.fn`) and the inversions modulo
   `p` and `n`, for what they share (`InvCfg.invParts`), call, if any. -/
   fns : Option String := none
@@ -704,8 +709,13 @@ def divs : Cfg := { c with divCalls := true }
 def invSharedName : String :=
   if c.n = 4 then "vg_inv4" else if c.n = 6 then "vg_inv6" else "vg_inv9"
 
-/-- `[ACC] = [base]^(m-2)` modulo `M`'s modulus `m`, by a call of the shared inversion. -/
+/-- `[ACC] = [base]^(m-2)` modulo `M`'s modulus `m`, by a call of the shared inversion
+(`vg_inv6_ifma` with `invIfma`). -/
 def invCallS (M : Mod) (m base : Nat) : Prog isa :=
+  if c.invIfma then
+    .seq (.block (c.invArgs M base ++ c.invConsts M ((c.invCfgS M m).seedOfI m)))
+      (.call "vg_inv6_ifma" (invFnX (InvCfg.invI (c.invCfgS M m))))
+  else
   .seq (.block (c.invArgs M base ++ c.invConsts M ((c.invCfgS M m).seedOf m)))
     (.call c.invSharedName (invFnX (if c.divCalls then InvCfg.invD (c.invCfgS M m) else InvCfg.inv (c.invCfgS M m))))
 
