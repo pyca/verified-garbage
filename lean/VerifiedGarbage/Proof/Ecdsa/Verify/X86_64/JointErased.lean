@@ -52,7 +52,7 @@ abbrev jointVerifyP256F : Prog isa :=
 theorem jointVerifyP256_inlineAll : jointVerifyP256.inlineAll = jointVerifyP256F.inline := by kernel_rfl
 
 theorem jointVerifyP256_rspMxcsr :
-    jointVerifyP256.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true :=
+    jointVerifyP256.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
   Code.rspMxcsr_of_erase (show jointVerifyP256Erased.allInstrs _ = true by lit_decide)
 
 /-- `jointVerifyP256Adx` without its displacements, as a literal of shared blocks. -/
@@ -73,7 +73,7 @@ abbrev jointVerifyP256AdxF : Prog isa :=
 theorem jointVerifyP256Adx_inlineAll : jointVerifyP256Adx.inlineAll = jointVerifyP256AdxF.inline := by kernel_rfl
 
 theorem jointVerifyP256Adx_rspMxcsr :
-    jointVerifyP256Adx.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true :=
+    jointVerifyP256Adx.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
   Code.rspMxcsr_of_erase (show jointVerifyP256AdxErased.allInstrs _ = true by lit_decide)
 
 end VG.Proof.Ecdsa.Verify.X86_64

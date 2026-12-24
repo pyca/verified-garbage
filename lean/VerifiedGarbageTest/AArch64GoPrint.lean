@@ -47,6 +47,8 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard [Cond.eq, .ne, .hs, .lo, .hi, .ls, .ge, .lt, .gt, .le].map (fun c => (AArch64Go.printer.branch c "2b").map AArch64Go.arch.goLine) =
   [["BEQ L2"], ["BNE L2"], ["BHS L2"], ["BLO L2"], ["BHI L2"], ["BLS L2"],
     ["BGE L2"], ["BLT L2"], ["BGT L2"], ["BLE L2"]]
+#guard [Cond.bitClear .x3 0, .bitSet .x1 63].map (fun c => (AArch64Go.printer.branch c "2b").map AArch64Go.arch.goLine) =
+  [["TBZ $0, R3, L2"], ["TBNZ $63, R1, L2"]]
 -- `cmp` and `tst` have their operands in the opposite order too, and a `mov`
 -- and a halfword or unscaled load are `MOV`s.
 #guard go (.cmp .x0 .x3) = ["CMP R3, R0"]
@@ -85,6 +87,8 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard go (.ldrd .v1 .x2 8) = ["FMOVD 8(R2), F1"]
 -- Shifted operands, bitfields and 32-bit forms.
 #guard go (.addShift .lsl .x .x0 .x1 .x2 3) = ["ADD R2<<3, R1, R0"]
+#guard go (.subShift .lsr .x .x0 .x1 .x2 2) = ["SUB R2>>2, R1, R0"]
+#guard go (.neg .x0 .x1) = ["NEG R1, R0"]
 #guard go (.cmpShift .lsr .w .x1 .x2 3) = ["CMPW R2>>3, R1"]
 #guard go (.subsImm12 .x .x0 .x1 16) = ["SUBS $(16<<12), R1, R0"]
 #guard go (.ccmpR .w .x1 .x2 4 .ne) = ["CCMPW NE, R1, R2, $4"]

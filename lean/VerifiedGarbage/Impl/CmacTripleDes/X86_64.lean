@@ -43,7 +43,7 @@ namespace VG.Impl.CmacTripleDes.X86_64
 open VG.X86_64
 
 /-- Our caller's callee-saved registers, and their slots. -/
-def saved : List (Reg × Nat) := [(.rbx, 48), (.rbp, 56), (.r12, 64), (.r13, 72), (.r14, 80), (.r15, 88)]
+def saved : List (Reg × Nat) := [(.rbx, 48), (.r12, 64), (.r13, 72), (.r14, 80), (.r15, 88)]
 
 /-- Saves the registers to the scratch buffer at `scr`. -/
 def save (scr : Reg) : List Instr := saved.map fun (r, d) => .store (at_ scr d) r

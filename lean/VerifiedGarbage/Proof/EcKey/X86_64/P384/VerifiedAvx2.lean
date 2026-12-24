@@ -87,7 +87,10 @@ theorem pk_x86_avx2 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.Pri
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by
+        rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [Taint.clobbers_erase]]
+        show publicKeyP384Avx2NoAdxErased.allInstrs _ = true
+        lit_decide))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)

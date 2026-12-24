@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Words
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.MlKem.X86_64.YNttLay
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VMem
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Lazy
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 public import VerifiedGarbage.Proof.MlKem.X86_64.Rel
@@ -25,6 +26,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Words
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.MlKem.X86_64.YNttLay
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VMem
+meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Lazy
 meta import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 meta import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Rel
@@ -46,6 +48,8 @@ namespace VG.Proof.MlDsa.X86_64.Arith.AddWindows
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Arith
 open VG.Impl.MlDsa.X86_64.Arith.Small
 open VG.Proof.MlDsa.Arith
+open VG.Proof.MlDsa.X86_64.Arith.Lazy (dword_pminud)
+open VG.Proof.MlDsa.Arith.Lazy (csubS csubS_toNat caddS)
 open VG.Proof.MlDsa.X86_64.Arith
 open VG.Proof.MlKem.X86_64 (Keep XOnly XKeep YOnly ylanes yconst_ok ifp ifn GOnly add_ofNat_zero lane_setReg lane_setFlags xmm_setXmm
   wp_countdown ofNat64_beq_zero writesIn writesOnly_of ofNat64_pred read_zero WP.keep gprPreserved_of Rel2 relInv relStart taintRel)
@@ -234,23 +238,51 @@ theorem putD_toNat {a x b : BitVec 32} (ha : a.toNat < q) (hx : x.toNat ≤ 4096
   rw [csubL_toNat (by rw [e2]; rw [q_eq] at *; split <;> omega_arith), condSub, e2]; rw [q_eq] at *
   split <;> split <;> omega_arith
 
+/-- What `fixq` computes of a doubleword. -/
+def fixD (y : Bool) (d : BitVec 32) : BitVec 32 := bif y then csubS (caddS d) else csubL (caddL d)
+
+theorem fixD_toNat {a x b : BitVec 32} (ha : a.toNat < q) (hx : x.toNat ≤ 4096) (hb : b.toNat ≤ 4096) :
+    (fixD y (x + a - b)).toNat = (a.toNat + x.toNat + q - b.toNat) % q := by
+  cases y
+  · exact putD_toNat ha hx hb
+  · have e : (x + a - b).toNat = (x.toNat + a.toNat + 2 ^ 32 - b.toNat) % 2 ^ 32 := by
+      rw [BitVec.toNat_sub, BitVec.toNat_add]; rw [q_eq] at ha; omega_using [ha, hx, hb]
+    have e2 : (caddS (x + a - b)).toNat = if b.toNat ≤ x.toNat + a.toNat then x.toNat + a.toNat - b.toNat else x.toNat + a.toNat + q - b.toNat := by
+      rw [caddS, apply_ite BitVec.toNat, BitVec.ult, BitVec.toNat_add, e]; rw [q_eq] at *
+      simp only [decide_eq_true_eq, BitVec.toNat_ofNat]
+      split <;> split <;> omega_arith
+    rw [fixD, Bool.cond_true, csubS_toNat (by rw [e2]; rw [q_eq] at *; split <;> omega_arith), e2]; rw [q_eq] at *
+    split <;> omega_arith
+
 /-- The registers that hold sums of coefficients. -/
 abbrev outRegs : List XReg := [.xmm0, .xmm1, .xmm2, .xmm3, .xmm4, .xmm5, .xmm6, .xmm7]
 
 /-- The end of `put`, on registers. -/
-abbrev putC (r : XReg) : List Instr := xb .psubd r .xmm14 :: vcadd r .xmm13 ++ vcsub r .xmm13
+abbrev putC (y : Bool) (r : XReg) : List Instr := xb .psubd r .xmm14 :: fixq y r
 
-theorem lane_putC : ∀ r ∈ outRegs, laneSseBlock (toY (putC r)) = some (putC r) ∧ sseOnly (putC r) = true := by decide +kernel
+theorem lane_putC : ∀ y, ∀ r ∈ outRegs, laneSseBlock (toY (putC y r)) = some (putC y r) ∧ sseOnly (putC y r) = true := by
+  decide +kernel
 
 theorem putC_ok {r : XReg} (hr : r ∈ outRegs) {t : State} (hq : t.xmm .xmm15 = qV) :
-    WP isa (.block (putC r)) t fun t' => t'.xmm r = csubV (caddV (XBinOp.eval .psubd (t.xmm r) (t.xmm .xmm14))) ∧ XOnly [r, .xmm13] t t' := by
+    WP isa (.block (putC y r)) t fun t' => (∀ i < 4, dword (t'.xmm r) i = fixD y (dword (t.xmm r) i - dword (t.xmm .xmm14) i)) ∧
+      XOnly [r, .xmm13] t t' := by
   have h3 : r ≠ .xmm13 := by rintro rfl; simp at hr
   have h4 : r ≠ .xmm14 := by rintro rfl; simp at hr
   have h5 : r ≠ .xmm15 := by rintro rfl; simp at hr
-  simp only [putC, vcsub, vcadd, xmov, xb, List.cons_append, List.nil_append]
-  vrun [eval_movdqa, h3, h3.symm, h4, h4.symm, h5, h5.symm]
-  rw [hq]
-  exact ⟨rfl, by xonly⟩
+  cases y
+  · simp only [putC, fixq, Bool.cond_false, vcsub, vcadd, xmov, xb, List.cons_append, List.nil_append]
+    vrun [eval_movdqa, h3, h3.symm, h4, h4.symm, h5, h5.symm]
+    rw [hq]
+    exact ⟨fun i hi => by
+      rw [← dword_psubd _ _ hi, fixD, Bool.cond_false, ← dword_caddV _ hi, ← dword_csubV _ hi]; rfl, by xonly⟩
+  · have hs : ∀ d : BitVec 32, (if d.ult (d - qB) then d else d - qB) = csubS d := fun _ => rfl
+    have ha : ∀ d : BitVec 32, (if d.ult (d + qB) then d else d + qB) = caddS d := fun _ => rfl
+    simp only [putC, fixq, Bool.cond_true, xmov, xb]
+    vrun [eval_movdqa, h3, h3.symm, h4, h4.symm, h5, h5.symm]
+    rw [hq]
+    refine ⟨fun i hi => ?_, by xonly⟩
+    rw [dword_pminud _ _ hi, dword_psubd _ _ hi, dword_pminud _ _ hi, dword_paddd _ _ hi, dword_psubd _ _ hi, dword_qV hi, hs, ha,
+      fixD, Bool.cond_true]
 
 /-- The coefficients `X j, …, X (j + 4 Ln - 1)` of `r`, less the bias, added to `f`. -/
 theorem put_ok {r : XReg} (hr : r ∈ outRegs) {o j b : Nat} {f : Addr} {s : State} (hc : Cn y b s) (hb : b ≤ 4096)
@@ -270,7 +302,7 @@ theorem put_ok {r : XReg} (hr : r ∈ outRegs) {o j b : Nat} {f : Addr} {s : Sta
   rw [WP.block_append_iff]
   have e1 : ∀ l < Ln y, (s1.proj l).xmm .xmm15 = qV := fun l hl => by
     rw [State.proj_xmm, o1.lane _ (by simp [h5]) l hl, hc.q l hl]
-  refine WP.mono (em_ok (lane_putC r hr).1 (lane_putC r hr).2 fun l hl => putC_ok hr (e1 l hl)) fun s2 ⟨B, o2⟩ => ?_
+  refine WP.mono (em_ok (lane_putC y r hr).1 (lane_putC y r hr).2 fun l hl => putC_ok hr (e1 l hl)) fun s2 ⟨B, o2⟩ => ?_
   refine WP.mono (stV_ok (y := y) (f := f) (j := j) (by rw [o2.gpr, o1.gpr, ha]) hj (by rw [o2.wr, o1.wr]; exact hw))
     fun s3 ⟨C, hf, g3, r3, w3, l3⟩ => ⟨fun i hi => ?_, by rw [← o1.mem, ← o2.mem]; exact hf, by rw [g3, o2.gpr, o1.gpr],
       by rw [r3, o2.rd, o1.rd], by rw [w3, o2.wr, o1.wr], fun x hx hx' l hl => by
@@ -280,13 +312,13 @@ theorem put_ok {r : XReg} (hr : r ∈ outRegs) {o j b : Nat} {f : Addr} {s : Sta
   · rename_i h
     have hl : (i - j) / 4 < Ln y := by omega_using [h]
     have hd : (i - j) % 4 < 4 := by omega_using []
-    have hB : s2.lane r ((i - j) / 4) = _ := B _ hl
-    rw [hB, dword_csubV _ hd, dword_caddV _ hd, dword_psubd _ _ hd, State.proj_xmm, State.proj_xmm, A _ hl, dword_paddd _ _ hd,
+    have hB : dword (s2.lane r ((i - j) / 4)) ((i - j) % 4) = _ := B _ hl _ hd
+    rw [hB, State.proj_xmm, State.proj_xmm, A _ hl, dword_paddd _ _ hd,
       o1.lane _ (by simp [h4]) _ hl, ha, lane_load, dword_readW _ _ hd, coeffAddr_add, ← coeffAt_eq]
     have hi' : j + 4 * ((i - j) / 4) + (i - j) % 4 = i := by omega_using [h]
     have hx := hX _ hl _ hd
     rw [hi'] at hx ⊢
-    rw [putD_toNat (hF i hi h.1) (by rw [hx]; exact hX' i hi) (by rw [hc.b _ hl _ hd]; exact hb), hx, hc.b _ hl _ hd]
+    rw [fixD_toNat (hF i hi h.1) (by rw [hx]; exact hX' i hi) (by rw [hc.b _ hl _ hd]; exact hb), hx, hc.b _ hl _ hd]
   · rw [o2.mem, o1.mem]
 
 theorem dword_words (x : BitVec 128) {k : Nat} (hk : k < 4) :

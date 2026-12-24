@@ -182,9 +182,9 @@ call {vg_mlkem1024_kpke_keygen_row_avx512}
 232:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 232b
-.base64 "TInvSIHHAAYAAEyJ5kiDxgC5xAAAAA=="
+.base64 "TInvSIHHAAYAAEyJ5kiDxgC5MQAAAA=="
 233:
-.base64 "SIsGSIkHSIPHCEiDxghIg+kB"
+.base64 "SIsGSIkHSItGCEiJRwhIi0YQSIlHEEiLRhhIiUcYSIPHIEiDxiBIg+kB"
 jne 233b
 .base64 "SInfSIPHAEiJ3kiBxkBUAAC5GQAAAA=="
 234:

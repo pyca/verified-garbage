@@ -23,7 +23,7 @@ pub const VG_CMAC_AES_ABSORB_AESNI_FEATURES: verified_garbage_cpu::Features = ve
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cmac_aes_absorb_aesni(state: *mut [u64; 38], rounds: usize, count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsOPYEJABJieFJg8EISYHpgAgAAEmJmYAIAABJiamICAAATYmhkAgAAE2JqZgIAABNibGgCAAATYm5qAgAAEiJ+0mJ9EmJzU2Jxk2Jz0iF0g=="
+        r#".base64 "SIPsOPYEJABJieFJg8EISYHpgAgAAEmJmYAIAABNiaGQCAAATYmpmAgAAE2JsaAIAABNibmoCAAASIn7SYn0SYnNTYnGTYnPSIXS"
 je 20f
 .base64 "SInQSIPoAUiD4A9Ig8AB"
 jmp 21f
@@ -60,7 +60,7 @@ je 28f
 .base64 "Qw+2RBUAQogEEkmDwgFJOco="
 jne 29b
 28:
-.base64 "SYufgAgAAEmLr4gIAABNi6eQCAAATYuvmAgAAE2Lt6AIAABNi7+oCAAASIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7ED2BCQA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg8RASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SYufgAgAAE2Lp5AIAABNi6+YCAAATYu3oAgAAE2Lv6gIAABIg8Q4Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsQPYEJADzD39EJDDzD39EJCDzD39EJBDzD38EJEiDxEBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_cmac_aes_update_aesni = sym super::cmac_aes::vg_cmac_aes_update_aesni::vg_cmac_aes_update_aesni,
     )
@@ -82,7 +82,7 @@ jne 29b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cmac_aes_absorb(state: *mut [u64; 38], rounds: usize, count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsCAcAAPYEJABJieFJg8EISYHpAAIAAEmJmYAIAABJiamICAAATYmhkAgAAE2JqZgIAABNibGgCAAATYm5qAgAAEiJ+0mJ9EmJzU2Jxk2Jz0iF0g=="
+        r#".base64 "SIHsCAcAAPYEJABJieFJg8EISYHpAAIAAEmJmYAIAABNiaGQCAAATYmpmAgAAE2JsaAIAABNibmoCAAASIn7SYn0SYnNTYnGTYnPSIXS"
 je 20f
 .base64 "SInQSIPoAUiD4A9Ig8AB"
 jmp 21f
@@ -119,7 +119,7 @@ je 28f
 .base64 "Qw+2RBUAQogEEkmDwgFJOco="
 jne 29b
 28:
-.base64 "SYufgAgAAEmLr4gIAABNi6eQCAAATYuvmAgAAE2Lt6AIAABNi7+oCAAASIHECAcAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7BAHAAD2BCQAuQAHAAA="
+.base64 "SYufgAgAAE2Lp5AIAABNi6+YCAAATYu3oAgAAE2Lv6gIAABIgcQIBwAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsEAcAAPYEJAC5AAcAAA=="
 210:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 210b

@@ -535,7 +535,7 @@ theorem decompressFinish_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : Stat
   · have hra : Reg.rax ∉ Cfg.saved.map Prod.fst := by decide
     rw [r₆ _ hra, e₅, hrcx₄, mask_bit]
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    rw [r₆ r (by simp [Cfg.saved, hr.2.2.2.2.1, hr.2.2.2.2.2.1, hr.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.1,
+    rw [r₆ r (by simp [Cfg.saved, hr.2.2.2.2.1, hr.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.1,
         hr.2.2.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.2.2]),
       k₅.1 r (by simp [hr.1]), k₄.gpr r (by simp [hr.1, hr.2.2.1]), k₃.gpr r (by simp [hr.1, hr.2.2.1]),
       k₂.gpr r (by simp [hr.1]), k₁.1 r (by simp [hr.2.1, hr.2.2.2.1])]
@@ -1461,6 +1461,7 @@ theorem decompress_correct (c : Cfg) (hc : BaseCfgOk c)
     (root : Fe c.C → Fe c.C) (hroot : CandidateCorrect c root)
     (hi : (Impl.EcKey.Compressed.X86_64.decompress c).InlineOk = true)
     (hmx : (Impl.EcKey.Compressed.X86_64.decompress c).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : (Impl.EcKey.Compressed.X86_64.decompress c).allInstrs (fun i => !Taint.clobbers i .rbp) = true)
     (hx : decompressTailX (Impl.EcKey.Compressed.X86_64.decompress c).inline = true)
     (s : State) (hs : (decompressContract c.C root).pre s) :
     ∃ t s', Exec isa (Impl.EcKey.Compressed.X86_64.decompress c).inline s t s' ∧
@@ -1507,7 +1508,8 @@ theorem decompress_correct (c : Cfg) (hc : BaseCfgOk c)
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsave _ (by decide)
-    · exact hsave _ (by decide)
+    · rw [← Code.allInstrs_inline, Code.allInstrs_eq, List.all_eq_true] at hfp
+      exact Exec.gpr (fun i hi => by simpa using hfp i hi) he
     · exact Exec.gpr (Code.clobbers_rsp_of_inlineOk hi) he
     · exact hsave _ (by decide)
     · exact hsave _ (by decide)

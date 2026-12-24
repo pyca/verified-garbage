@@ -208,17 +208,17 @@ end
 
 /-- Where the prologue saves our caller's registers, `info` and its length. -/
 def savedL : List (Reg × Nat) :=
-  [(.rbx, 0), (.rbp, 8), (.r12, 16), (.r13, 24), (.r14, 32), (.r15, 40), (.rsi, 48), (.rdx, 56)]
+  [(.rbx, 0), (.r12, 16), (.r13, 24), (.r14, 32), (.r15, 40), (.rsi, 48), (.rdx, 56)]
 
 /-- The registers the epilogue restores. -/
-def restL : List (Reg × Nat) := [(.rbx, 0), (.rbp, 8), (.r12, 16), (.r13, 24), (.r14, 32), (.r15, 40)]
+def restL : List (Reg × Nat) := [(.rbx, 0), (.r12, 16), (.r13, 24), (.r14, 32), (.r15, 40)]
 
 theorem saved_slots : Spill.Slots savedL := by decide
 
 theorem saved_in : ∀ q ∈ savedL, q.2 + 8 ≤ 64 := by
   intro q hq
   simp only [savedL, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
 theorem rest_sub : ∀ q ∈ restL, q ∈ savedL := by decide
 
@@ -228,6 +228,7 @@ structure ER (w : MdHash) (s₀ t : State) : Prop where
   wr : t.wr = s₀.wr
   sy : t.syms = s₀.syms
   rsp : t.gpr .rsp = s₀.gpr .rsp
+  rbp : t.gpr .rbp = s₀.gpr .rbp
   rbx : t.gpr .rbx = key s₀
   r13 : t.gpr .r13 = tab s₀
   saved : Spill.Saved t.mem (s₀.gpr .rsp) s₀.gpr savedL
@@ -260,20 +261,22 @@ theorem Wk.ok {r : Region} (h : Wk s₀ r) :
       (by have := saved_in q hq; omega_using [this, hn])
 
 theorem ER.keep {t t' : State} (h : ER w s₀ t) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hsy : t'.syms = t.syms)
-    (hg : ∀ r ∈ [Reg.rsp, .rbx, .r13], t'.gpr r = t.gpr r) {rs : List Region}
+    (hg : ∀ r ∈ [Reg.rsp, .rbp, .rbx, .r13], t'.gpr r = t.gpr r) {rs : List Region}
     (hf : Frame rs t.mem t'.mem) (hw : ∀ r ∈ rs, Wk s₀ r) : ER w s₀ t' :=
-  ⟨hrd.trans h.rd, hwr.trans h.wr, hsy.trans h.sy, (hg _ (by simp)).trans h.rsp, (hg _ (by simp)).trans h.rbx,
+  ⟨hrd.trans h.rd, hwr.trans h.wr, hsy.trans h.sy, (hg _ (by simp)).trans h.rsp,
+    (hg _ (by simp)).trans h.rbp, (hg _ (by simp)).trans h.rbx,
     (hg _ (by simp)).trans h.r13, h.saved.frame hf fun q hq r hr => (Wk.ok hp (hw r hr)).1 q hq,
     h.frame.trans (hf.sub fun r hr => (Wk.ok hp (hw r hr)).2)⟩
 
 omit hp in
 theorem ER.same {t t' : State} (h : ER w s₀ t) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hsy : t'.syms = t.syms)
-    (hg : ∀ r ∈ [Reg.rsp, .rbx, .r13], t'.gpr r = t.gpr r) (hm : t'.mem = t.mem) : ER w s₀ t' :=
-  ⟨hrd.trans h.rd, hwr.trans h.wr, hsy.trans h.sy, (hg _ (by simp)).trans h.rsp, (hg _ (by simp)).trans h.rbx,
+    (hg : ∀ r ∈ [Reg.rsp, .rbp, .rbx, .r13], t'.gpr r = t.gpr r) (hm : t'.mem = t.mem) : ER w s₀ t' :=
+  ⟨hrd.trans h.rd, hwr.trans h.wr, hsy.trans h.sy, (hg _ (by simp)).trans h.rsp,
+    (hg _ (by simp)).trans h.rbp, (hg _ (by simp)).trans h.rbx,
     (hg _ (by simp)).trans h.r13, by rw [hm]; exact h.saved, by rw [hm]; exact h.frame⟩
 
 omit hp in
-theorem ER.upd {t t' : State} (h : ER w s₀ t) {d : Reg} (hd : d ∉ [Reg.rsp, .rbx, .r13]) {v : BitVec 64}
+theorem ER.upd {t t' : State} (h : ER w s₀ t) {d : Reg} (hd : d ∉ [Reg.rsp, .rbp, .rbx, .r13]) {v : BitVec 64}
     (u : Upd t t' d v) : ER w s₀ t' :=
   h.same u.rd u.wr u.syms (fun r hr => u.other r fun e => hd (e ▸ hr)) u.mem
 
@@ -404,6 +407,7 @@ theorem pro_ok : WP isa (.block expandPro) s₀ (EI w s₀ 0) := by
   have e₅ : ER w s₀ t₅ :=
     ⟨by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd], by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr],
       by rw [u₅.syms, u₄.syms, u₃.syms, u₂.syms, u₁.syms],
+      by upd_simp [u₅.other, u₄.other, u₃.other, u₂.other, u₁.other],
       by upd_simp [u₅.other, u₄.other, u₃.other, u₂.other, u₁.other],
       by upd_simp [u₅.other, u₄.other, u₃.other, u₂.other, u₁.gpr, u₁.other]; try rfl,
       by upd_simp [u₅.other, u₄.gpr, u₄.other, u₃.other, u₂.other, u₁.other]; try rfl,
@@ -1594,7 +1598,7 @@ theorem main_ok : WP isa (expandMain f) s₀ fun u => (∀ r ∈ calleeSaved, u.
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact r₁ _ (by decide)
-    · exact r₁ _ (by decide)
+    · rw [r₂ _ (by decide), k₂.rbp]
     · rw [r₂ _ (by decide), k₂.rsp]
     · exact r₁ _ (by decide)
     · exact r₁ _ (by decide)

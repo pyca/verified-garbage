@@ -182,7 +182,7 @@ theorem finish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
   · have hra : Reg.rax ∉ Cfg.saved.map Prod.fst := by decide
     rw [r₅ _ hra, e₄, hrcx₃, mask_bit]
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    rw [r₅ r (by simp [Cfg.saved, hr.2.2.2.2.1, hr.2.2.2.2.2.1, hr.2.2.2.2.2.2.1,
+    rw [r₅ r (by simp [Cfg.saved, hr.2.2.2.2.1, hr.2.2.2.2.2.2.1,
         hr.2.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.2.2]),
       k₄.1 r (by simp [hr.1]), k₃.gpr r (by simp [hr.1, hr.2.2.1]), k₂.gpr r (by simp [hr.1, hr.2.2.1]),
       k₁.1 r (by simp [hr.2.1, hr.2.2.2.1])]

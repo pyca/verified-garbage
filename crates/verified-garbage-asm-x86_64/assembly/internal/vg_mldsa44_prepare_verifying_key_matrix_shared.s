@@ -229,12 +229,18 @@ vg_mldsa44_prepare_verifying_key_matrix_shared:
 	add rdi, 1344
 	mov rsi, rbx
 	add rsi, 27648
-	mov ecx, 320
+	mov ecx, 80
 212:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 212b
 	mov rdi, r14
@@ -253,12 +259,18 @@ vg_mldsa44_prepare_verifying_key_matrix_shared:
 	add rdi, 6464
 	mov rsi, rbx
 	add rsi, 31744
-	mov ecx, 320
+	mov ecx, 80
 213:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 213b
 	mov rdi, r14
@@ -277,12 +289,18 @@ vg_mldsa44_prepare_verifying_key_matrix_shared:
 	add rdi, 11584
 	mov rsi, rbx
 	add rsi, 35840
-	mov ecx, 320
+	mov ecx, 80
 214:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 214b
 	mov rdi, r14
@@ -301,12 +319,18 @@ vg_mldsa44_prepare_verifying_key_matrix_shared:
 	add rdi, 16704
 	mov rsi, rbx
 	add rsi, 39936
-	mov ecx, 320
+	mov ecx, 80
 215:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 215b
 	mov rdi, r12

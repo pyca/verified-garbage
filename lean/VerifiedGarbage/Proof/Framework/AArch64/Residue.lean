@@ -68,8 +68,8 @@ def regOnly : Instr → Bool
   | .csel .. | .tst .. | .cselc .. | .csneg .. | .cset .. | .addImm .. | .subImm .. | .andImm ..
   | .tstImm .. | .cmp .. | .cmpImm .. | .cmnImm .. | .subsImm .. | .mov .. | .movBitmask .. | .movZr ..
   | .cmp32 .. | .cmpImm32 .. | .subsImm32 .. | .cmpImm12 .. | .subsImm12 .. | .addImm12 .. | .subImm12 ..
-  | .addShift .. | .addsShift .. | .cmpShift .. | .logicShift .. | .bic .. | .andImm32 .. | .andsImm .. | .orrImm .. | .eorImm ..
-  | .mov32 .. | .asr .. | .shiftv .. | .ubfx .. | .bfxil ..
+  | .addShift .. | .subShift .. | .addsShift .. | .cmpShift .. | .logicShift .. | .bic .. | .andImm32 .. | .andsImm .. | .orrImm .. | .eorImm ..
+  | .mov32 .. | .neg .. | .asr .. | .shiftv .. | .ubfx .. | .bfxil ..
   | .logic .. | .logicRor .. | .bicRor .. | .ror .. | .extr .. | .lsr .. | .lsl ..
   | .madd .. | .mul .. | .umulh .. | .umaddl .. | .umull .. | .clz .. | .rbit .. | .rev32 ..
   | .rev .. | .movz .. | .movn .. | .movk .. | .addSp .. | .subSp .. | .vop .. | .umov .. | .umovH .. | .fmovDX .. | .fmovXD .. | .align ..

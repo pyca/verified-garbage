@@ -479,12 +479,18 @@ vg_mldsa87_prepare_verifying_key_matrix_shared:
 	add rdi, 2624
 	mov rsi, rbx
 	add rsi, 27648
-	mov ecx, 512
+	mov ecx, 128
 222:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 222b
 	mov rdi, r14
@@ -503,12 +509,18 @@ vg_mldsa87_prepare_verifying_key_matrix_shared:
 	add rdi, 10816
 	mov rsi, rbx
 	add rsi, 34816
-	mov ecx, 512
+	mov ecx, 128
 223:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 223b
 	mov rdi, r14
@@ -527,12 +539,18 @@ vg_mldsa87_prepare_verifying_key_matrix_shared:
 	add rdi, 19008
 	mov rsi, rbx
 	add rsi, 41984
-	mov ecx, 512
+	mov ecx, 128
 224:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 224b
 	mov rdi, r14
@@ -551,12 +569,18 @@ vg_mldsa87_prepare_verifying_key_matrix_shared:
 	add rdi, 27200
 	mov rsi, rbx
 	add rsi, 49152
-	mov ecx, 512
+	mov ecx, 128
 225:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 225b
 	mov rdi, r14
@@ -575,12 +599,18 @@ vg_mldsa87_prepare_verifying_key_matrix_shared:
 	add rdi, 35392
 	mov rsi, rbx
 	add rsi, 56320
-	mov ecx, 512
+	mov ecx, 128
 226:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 226b
 	mov rdi, r14
@@ -599,12 +629,18 @@ vg_mldsa87_prepare_verifying_key_matrix_shared:
 	add rdi, 43584
 	mov rsi, rbx
 	add rsi, 63488
-	mov ecx, 512
+	mov ecx, 128
 227:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 227b
 	mov rdi, r14
@@ -623,12 +659,18 @@ vg_mldsa87_prepare_verifying_key_matrix_shared:
 	add rdi, 51776
 	mov rsi, rbx
 	add rsi, 70656
-	mov ecx, 512
+	mov ecx, 128
 228:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 228b
 	mov rdi, r14
@@ -647,12 +689,18 @@ vg_mldsa87_prepare_verifying_key_matrix_shared:
 	add rdi, 59968
 	mov rsi, rbx
 	add rsi, 77824
-	mov ecx, 512
+	mov ecx, 128
 229:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 229b
 	mov rdi, r12

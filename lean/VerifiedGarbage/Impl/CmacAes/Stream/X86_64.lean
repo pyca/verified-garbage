@@ -26,7 +26,7 @@ called, and `[2176, 2224)` our caller's callee-saved registers.
 
 * `init` expands the key into the state, derives the subkeys after it and
   zeroes the chaining value, keeping the state (`rbx`), the scratch buffer
-  (`rbp`) and the rounds (`r12`) across the calls.
+  (`r13`) and the rounds (`r12`) across the calls.
 * `absorb` keeps the state (`rbx`), the rounds (`r12`), the data left
   (`r13`, `r14` bytes) and the scratch buffer (`r15`) across the calls.
   With `h` bytes held back (`count` modulo 16, but 16 for a multiple of 16
@@ -139,7 +139,7 @@ def copy : Prog isa :=
 /-! ## `vg_cmac_aes_absorb` -/
 
 def saved : List (Reg × Nat) :=
-  [(.rbx, sOff), (.rbp, sOff + 8), (.r12, sOff + 16), (.r13, sOff + 24), (.r14, sOff + 32),
+  [(.rbx, sOff), (.r12, sOff + 16), (.r13, sOff + 24), (.r14, sOff + 32),
    (.r15, sOff + 40)]
 
 /-- Saves the registers and keeps the arguments in them. -/

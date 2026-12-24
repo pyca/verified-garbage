@@ -6,7 +6,6 @@
 
 vg_p192_mul:
 	mov QWORD PTR [rdi+1504], rbx
-	mov QWORD PTR [rdi+1512], rbp
 	mov QWORD PTR [rdi+1520], r12
 	mov QWORD PTR [rdi+1528], r13
 	mov QWORD PTR [rdi+1536], r14
@@ -656,7 +655,6 @@ vg_p192_mul:
 	test rbx, rbx
 	jne 22b
 	mov rbx, QWORD PTR [rdi+1504]
-	mov rbp, QWORD PTR [rdi+1512]
 	mov r12, QWORD PTR [rdi+1520]
 	mov r13, QWORD PTR [rdi+1528]
 	mov r14, QWORD PTR [rdi+1536]

@@ -14,7 +14,7 @@ Each straight-line instruction, and the return, is printed as its machine
 code (`Encode.lean`), `.inst <word>`, after a line `// <the instruction's
 text>`, which the emitter writes in the module's assembly file, not in its code
 (`Rust.assembly`): the
-assembler only copies the words. The branches (`cbz`, `cbnz`, `b.cond`, `b`), the call
+assembler only copies the words. The branches (`cbz`, `cbnz`, `tbz`, `tbnz`, `b.cond`, `b`), the call
 (`bl`), the address of a static (`adrp` and `add`, `symLines`) and
 alignment (`.p2align`) are printed as text, for the assembler and linker to
 lay out.
@@ -360,6 +360,8 @@ def Instr.ins : Instr → List Ins
   | .addImm12 sz d n imm => [.op "add" [.gpr d sz, .gpr n sz, .wide imm 12]]
   | .subImm12 sz d n imm => [.op "sub" [.gpr d sz, .gpr n sz, .wide imm 12]]
   | .addShift st sz d n m sh => [.op "add" [.gpr d sz, .gpr n sz, .shift m sz st sh]]
+  | .subShift st sz d n m sh => [.op "sub" [.gpr d sz, .gpr n sz, .shift m sz st sh]]
+  | .neg d m => [.op "neg" [d.ox, m.ox]]
   | .addsShift st sz d n m sh => [.op "adds" [.gpr d sz, .gpr n sz, .shift m sz st sh]]
   | .cmpShift st sz n m sh => [.op "cmp" [.gpr n sz, .shift m sz st sh]]
   | .cselc sz d n m cond => [.op "csel" [.gpr d sz, .gpr n sz, .gpr m sz, .cond cond]]
@@ -502,6 +504,8 @@ def printer : Printer isa where
   branch c l := match c with
     | .zero sz r => [.text s!"cbz {r.name sz}, {l}"]
     | .nonzero sz r => [.text s!"cbnz {r.name sz}, {l}"]
+    | .bitClear r b => [.text s!"tbz {r.name .x}, #{b}, {l}"]
+    | .bitSet r b => [.text s!"tbnz {r.name .x}, #{b}, {l}"]
     | .eq => [.text s!"b.eq {l}"]
     | .ne => [.text s!"b.ne {l}"]
     | .hs => [.text s!"b.hs {l}"]

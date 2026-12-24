@@ -60,15 +60,25 @@ theorem inRegions_off {rs : List Region} {a : Addr} {n off l : Nat} (h : InRegio
   have := Nat.mod_le ((a - r.base).toNat + off) (2 ^ 64)
   omega_using [hl, hc]
 
-theorem copyBody_ok (s : State) (h0 : InRegions (s.rd ++ s.wr) (s.gpr .rsi) 16)
-    (h1 : InRegions s.wr (s.gpr .rdi) 16) :
-    WP isa (.block [.movdquLoad .xmm0 (VG.Impl.MlKem.X86_64.at_ .rsi 0), .movdquStore (VG.Impl.MlKem.X86_64.at_ .rdi 0) .xmm0,
-      .alu .add .rdi (.imm 16), .alu .add .rsi (.imm 16), .alu .sub .rcx (.imm 1)]) s fun s' =>
-      (s'.mem = s.mem.writeW (s.gpr .rdi) (s.mem.readW (s.gpr .rsi) 128) ∧ s'.gpr .rdi = s.gpr .rdi + 16 ∧
-        s'.gpr .rsi = s.gpr .rsi + 16 ∧ s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0)) ∧
-      Keep [.rdi, .rsi, .rcx] s s' := by
-  refine WP.keep _ ?_ (Proof.MlKem.X86_64.writesOnly_of (by decide))
+/-- Register `i` of an iteration of a copy. -/
+theorem copyPair_ok {i : Nat} (s : State) (h0 : InRegions (s.rd ++ s.wr) (s.gpr .rsi + BitVec.ofNat 64 (16 * i)) 16)
+    (h1 : InRegions s.wr (s.gpr .rdi + BitVec.ofNat 64 (16 * i)) 16) :
+    WP isa (.block [.movdquLoad .xmm0 (VG.Impl.MlKem.X86_64.at_ .rsi (16 * i)),
+      .movdquStore (VG.Impl.MlKem.X86_64.at_ .rdi (16 * i)) .xmm0]) s fun s' =>
+      s'.mem = s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 (16 * i)) (s.mem.readW (s.gpr .rsi + BitVec.ofNat 64 (16 * i)) 128) ∧
+      Keep [] s s' := by
+  refine WP.keep _ ?_ (by rfl)
   vrunm [h0, h1]
+
+/-- The end of an iteration. -/
+theorem copyEnd_ok {u : Nat} (hu : u ≤ 4) (s : State) :
+    WP isa (.block [.alu .add .rdi (.imm (BitVec.ofNat 32 (16 * u))), .alu .add .rsi (.imm (BitVec.ofNat 32 (16 * u))),
+      .alu .sub .rcx (.imm 1)]) s fun s' =>
+      (s'.mem = s.mem ∧ s'.gpr .rdi = s.gpr .rdi + BitVec.ofNat 64 (16 * u) ∧
+        s'.gpr .rsi = s.gpr .rsi + BitVec.ofNat 64 (16 * u) ∧ s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0)) ∧
+      Keep [.rdi, .rsi, .rcx] s s' := by
+  refine WP.keep _ ?_ (by rfl)
+  vrunm [sx_ofNat (show 16 * u < 2 ^ 31 by omega_using [hu])]
 
 /-- Byte `j` of a write of 16 bytes at `p + 16k`, of a read at `q + 16k`. -/
 theorem copy_byte (m m' : Mem) (p q : Addr) {k j : Nat} (hj : j < 2 ^ 62) (hk : 16 * k + 16 < 2 ^ 62) :
@@ -85,6 +95,41 @@ theorem copy_byte (m m' : Mem) (p q : Addr) {k j : Nat} (hj : j < 2 ^ 62) (hk : 
     rw [Offset.sub_toNat' _ (by omega_using [hk]) (by omega_using [hj])]
     split <;> omega_arith
 
+/-- The first `m` registers of iteration `k` of a copy of `n` bytes from `S` to `P`. -/
+theorem copyPairs_ok {P S : Addr} {n k u : Nat} (hu : u ≤ 4) (hk : 16 * u * k + 16 * u ≤ n) (hn : n < 2 ^ 31) {s₀ s : State}
+    (hrd : InRegions (s₀.rd ++ s₀.wr) S n) (hwr : InRegions s₀.wr P n) (hdj : Region.Disjoint ⟨S, n⟩ ⟨P, n⟩)
+    (hdi : s.gpr .rdi = P + BitVec.ofNat 64 (16 * u * k)) (hsi : s.gpr .rsi = S + BitVec.ofNat 64 (16 * u * k))
+    (kk : Keep [.rcx, .rsi, .rdi] s₀ s) (hf : Frame [⟨P, n⟩] s₀.mem s.mem)
+    (hc : ∀ j < 16 * u * k, s.mem (P + BitVec.ofNat 64 j) = s₀.mem (S + BitVec.ofNat 64 j)) : ∀ m ≤ u,
+    WP isa (.block ((List.range m).flatMap fun i => [.movdquLoad .xmm0 (VG.Impl.MlKem.X86_64.at_ .rsi (16 * i)),
+      .movdquStore (VG.Impl.MlKem.X86_64.at_ .rdi (16 * i)) .xmm0])) s fun s' =>
+      Frame [⟨P, n⟩] s₀.mem s'.mem ∧
+        (∀ j < 16 * u * k + 16 * m, s'.mem (P + BitVec.ofNat 64 j) = s₀.mem (S + BitVec.ofNat 64 j)) ∧ Keep [] s s'
+  | 0, _ => by
+    simp only [List.range_zero, List.flatMap_nil]
+    exact WP.block_nil ⟨hf, hc, Keep.refl _ _⟩
+  | m + 1, hm => by
+    rw [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil, WP.block_append_iff]
+    refine WP.mono (copyPairs_ok hu hk hn hrd hwr hdj hdi hsi kk hf hc m (by omega_using [hm])) fun s1 ⟨hf1, hc1, k1⟩ => ?_
+    have hb : 16 * (u * k + m) + 16 ≤ n := by rw [Nat.mul_add, ← Nat.mul_assoc]; omega_using [hk, hm]
+    have eb : 16 * u * k + 16 * m = 16 * (u * k + m) := by rw [Nat.mul_add, ← Nat.mul_assoc]
+    have ed : s1.gpr .rdi + BitVec.ofNat 64 (16 * m) = P + BitVec.ofNat 64 (16 * (u * k + m)) := by
+      rw [k1.gpr (by simp), hdi, off_add, eb]
+    have es : s1.gpr .rsi + BitVec.ofNat 64 (16 * m) = S + BitVec.ofNat 64 (16 * (u * k + m)) := by
+      rw [k1.gpr (by simp), hsi, off_add, eb]
+    refine WP.mono (copyPair_ok s1
+      (by rw [k1.2.1, k1.2.2, kk.2.1, kk.2.2, es]; exact inRegions_off hrd hb (by omega_using [hn]))
+      (by rw [k1.2.2, kk.2.2, ed]; exact inRegions_off hwr hb (by omega_using [hn]))) fun s2 ⟨hm2, k2⟩ =>
+        ⟨?_, fun j hj => ?_, k1.trans k2⟩
+    · rw [hm2, ed]
+      exact hf1.writeW (List.mem_singleton_self _) _ (contains_offset' hb (by omega_using [hn]))
+    · rw [hm2, ed, es, copy_byte _ _ _ _ (by omega_using [hn, hb, hj, eb]) (by omega_using [hn, hb])]
+      split
+      · rename_i h
+        exact hf1.bytes (R := ⟨S, n⟩) (by simpa using hdj) (show n ≤ 2 ^ 64 by omega_using [hn]) (show j < n by omega_using [hb, h])
+      · rename_i h
+        exact hc1 j (by omega_using [h, hj, eb])
+
 theorem copy_ok (dst src : Ptr) (n : Nat) (hn0 : 0 < n ∧ n % 16 = 0) (hn : n < 2 ^ 31) (hd : dst.2 < 2 ^ 31)
     (hs : src.2 < 2 ^ 31) (hsr : src.1 ≠ .rdi) (s : State)
     (hrd : InRegions (s.rd ++ s.wr) (pa s src) n) (hwr : InRegions s.wr (pa s dst) n)
@@ -92,35 +137,37 @@ theorem copy_ok (dst src : Ptr) (n : Nat) (hn0 : 0 < n ∧ n % 16 = 0) (hn : n <
     WP isa (copy dst src n) s fun s' =>
       bytesAt s'.mem (pa s dst) n = bytesAt s.mem (pa s src) n ∧ Frame [⟨pa s dst, n⟩] s.mem s'.mem ∧
         Keep [.rcx, .rsi, .rdi] s s' := by
-  unfold copy lea
+  obtain ⟨u0, u4, N0, eN⟩ := copyBy_spec hn0
+  have hN : n / (16 * copyBy n) ≤ n := Nat.div_le_self _ _
+  unfold copy
+  generalize copyBy n = u at u0 u4 N0 eN hN ⊢
+  generalize n / (16 * u) = N at N0 eN hN ⊢
+  unfold lea
   refine WP.seq (WP.mono (WP.keep [.rdi, .rsi, .rcx] (Q := fun s' => s'.mem = s.mem ∧ s'.gpr .rdi = pa s dst ∧
-      s'.gpr .rsi = pa s src ∧ s'.gpr .rcx = BitVec.ofNat 64 (n / 16))
+      s'.gpr .rsi = pa s src ∧ s'.gpr .rcx = BitVec.ofNat 64 N)
     (by xrun [sx_ofNat hd, sx_ofNat hs, hsr, List.cons_append, List.nil_append,
-      sw_ofNat (show n / 16 < 2 ^ 32 by omega_using [hn])])
+      sw_ofNat (show N < 2 ^ 32 by omega_using [hn, hN])])
     (by rfl)) fun s1 ⟨⟨hm1, hdi1, hsi1, hcx1⟩, k1⟩ => ?_)
-  refine WP.mono (wp_countdown (cnt := .rcx) (N := n / 16) (by omega_using [hn]) (by omega_using [hn0]) (fun k s' =>
-      s'.gpr .rdi = pa s dst + BitVec.ofNat 64 (16 * k) ∧ s'.gpr .rsi = pa s src + BitVec.ofNat 64 (16 * k) ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [⟨pa s dst, n⟩] s.mem s'.mem ∧
-      (∀ j < 16 * k, s'.mem (pa s dst + BitVec.ofNat 64 j) = s.mem (pa s src + BitVec.ofNat 64 j)) ∧
+  refine WP.mono (wp_countdown (cnt := .rcx) (N := N) (by omega_using [hn, hN]) N0 (fun k s' =>
+      s'.gpr .rdi = pa s dst + BitVec.ofNat 64 (16 * u * k) ∧ s'.gpr .rsi = pa s src + BitVec.ofNat 64 (16 * u * k) ∧
+      Frame [⟨pa s dst, n⟩] s.mem s'.mem ∧
+      (∀ j < 16 * u * k, s'.mem (pa s dst + BitVec.ofNat 64 j) = s.mem (pa s src + BitVec.ofNat 64 j)) ∧
       Keep [.rcx, .rsi, .rdi] s s')
-    (fun k hk s' ⟨hdi, hsi, hrd', hwr', hf, hc, kk⟩ _ => ?_) (fun _ h => h)
-    ⟨by rw [hdi1]; simp, by rw [hsi1]; simp, k1.2.1, k1.2.2, by rw [hm1]; exact Frame.refl _ _,
+    (fun k hk s' ⟨hdi, hsi, hf, hc, kk⟩ _ => ?_) (fun _ h => h)
+    ⟨by rw [hdi1]; simp, by rw [hsi1]; simp, by rw [hm1]; exact Frame.refl _ _,
       fun j hj => absurd hj (Nat.not_lt_zero _), k1.mono (by decide)⟩ hcx1)
-    fun s' ⟨_, _, _, _, hf, hc, kk⟩ => ⟨?_, hf, kk⟩
-  · refine WP.mono (copyBody_ok s' (by rw [hrd', hwr', hsi]; exact inRegions_off hrd (by omega_using [hk]) (by omega_using [hn]))
-      (by rw [hwr', hdi]; exact inRegions_off hwr (by omega_using [hk]) (by omega_using [hn]))) fun s'' ⟨⟨hm, hdi', hsi', hcx, hz⟩, k'⟩ =>
-        ⟨⟨by rw [hdi', hdi, show (16 : BitVec 64) = BitVec.ofNat 64 16 from rfl, off_add]; rfl,
-          by rw [hsi', hsi, show (16 : BitVec 64) = BitVec.ofNat 64 16 from rfl, off_add]; rfl,
-          k'.2.1.trans hrd', k'.2.2.trans hwr', ?_, fun j hj => ?_, (kk.trans k').mono (by decide)⟩, hcx, hz⟩
-    · rw [hm, hdi]
-      exact hf.writeW (List.mem_singleton_self _) _ (contains_offset' (by omega_using [hk]) (by omega_using [hn]))
-    · rw [hm, hdi, hsi, copy_byte _ _ _ _ (by omega_using [hn, hk, hj]) (by omega_using [hn, hk])]
-      split
-      · rename_i h
-        exact hf.bytes (R := ⟨pa s src, n⟩) (by simpa using hdj) (show n ≤ 2 ^ 64 by omega_using [hn]) (show j < n by omega_using [hk, hj])
-      · exact hc j (by omega_arith)
-  · simp only [bytesAt]
-    exact List.map_congr_left fun i hi => hc i (by have := List.mem_range.mp hi; omega_using [hn0, this])
+    fun s' ⟨_, _, hf, hc, kk⟩ => ⟨?_, hf, kk⟩
+  · have e1 : 16 * u * (k + 1) = 16 * u * k + 16 * u := Nat.mul_succ _ _
+    have hb : 16 * u * k + 16 * u ≤ n := by rw [← e1, ← eN]; exact Nat.mul_le_mul_left _ hk
+    rw [copyBody, WP.block_append_iff]
+    refine WP.mono (copyPairs_ok u4 hb hn hrd hwr hdj hdi hsi kk hf hc u (Nat.le_refl _)) fun s2 ⟨hf2, hc2, k2⟩ =>
+      WP.mono (copyEnd_ok u4 s2) fun s3 ⟨⟨hm3, hdi3, hsi3, hcx3, hz3⟩, k3⟩ => ?_
+    have g : ∀ r, s2.gpr r = s'.gpr r := fun r => k2.gpr (by simp)
+    exact ⟨⟨by rw [hdi3, g, hdi, off_add, e1], by rw [hsi3, g, hsi, off_add, e1], by rw [hm3]; exact hf2,
+      by rw [hm3, e1]; exact hc2, ((kk.trans k2).trans k3).mono (by decide)⟩, by rw [hcx3, g], by rw [hz3, g]⟩
+  · rw [eN] at hc
+    simp only [bytesAt]
+    exact List.map_congr_left fun i hi => hc i (List.mem_range.mp hi)
 
 section
 variable {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay D SL rbs wbs s)

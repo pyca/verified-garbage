@@ -330,14 +330,17 @@ precompileModules = true
 
 # What the AArch64 cleanup reads off the code of a function that states no
 # registers (`Clear.of`), which the emitter evaluates for every such function
-# with the code of every function it calls, runs as compiled code too.
+# with the code of every function it calls, runs as compiled code too. So do
+# the checks that decide which functions have a frame record
+# (`Impl/Frame/AArch64.lean`), which read every instruction of the same code.
 [[lean_lib]]
 name = "NativeScrubAArch64"
 # Writes the audit records of each module (`NativeAuditRecords`).
 plugins = ["NativeAuditRecords:shared"]
 roots = []
 globs = ["VerifiedGarbage.Impl.Scrub.AArch64.Scrub", "VerifiedGarbage.Impl.Scrub.AArch64.Writes",
-  "VerifiedGarbage.Impl.Scrub.AArch64.WritesL"]
+  "VerifiedGarbage.Impl.Scrub.AArch64.WritesL", "VerifiedGarbage.Impl.Frame.AArch64",
+  "VerifiedGarbage.Impl.Frame.AArch64.Frames"]
 precompileModules = true
 
 # The check of `VerifiedGarbage/TCB/AuditBase.lean`, which `ci/audit_base.py`

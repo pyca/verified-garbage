@@ -349,6 +349,8 @@ theorem sign_x86 (hL : Law Spec.P224.curve) (hI : InvSounds) (s : State)
   have hsp := Code.clobbers_rsp_of_inlineOkN hok
   have hmx : signP224.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=
     Code.allInstrs_inlineAll (by lit_decide)
+  have hfp := Code.clobbers_of_allInstrs (r := .rbp) (c := signP224.inlineAll)
+    (Code.allInstrs_inlineAll (by lit_decide))
   have F := (Exec.regions he (Code.noCalls_inlineAll hok)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec hmx he
@@ -356,7 +358,7 @@ theorem sign_x86 (hL : Law Spec.P224.curve) (hI : InvSounds) (s : State)
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
+    · exact Exec.gpr hfp he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)

@@ -62,6 +62,8 @@ theorem base_inlineOk : base.InlineOk = true := by lit_decide
 
 theorem base_hmx : base.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
 
+theorem base_hfp : base.allInstrs (fun i => !Taint.clobbers i .rbp) = true := by lit_decide
+
 theorem base_tailX : compressTailX base.inline = true := by lit_decide
 
 /-- The code is `base` but for its calls (`Code.joinCalls`). -/
@@ -97,7 +99,7 @@ theorem verified (hI : InvSounds) (adx : Bool) :
     Verified target (code adx) (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract abi 16) := by
   have hc := Inverse.cfg_ok hI
   refine Verified.of_same_ct (b := base.inline) (SameRuns.of_joinCalls code_join) (inlineOk adx) (by decide)
-    (by simpa only [Inverse.cfg_C] using (compress_correct Inverse.cfg hc base_inlineOk base_hmx base_tailX)) (ct adx)
+    (by simpa only [Inverse.cfg_C] using (compress_correct Inverse.cfg hc base_inlineOk base_hmx base_hfp base_tailX)) (ct adx)
     (compress_implies Spec.EcKey.BrainpoolP512r1.inst sat) (fun _ hs => Sig.clearN_of_pre (d := 1) hs) ?_
   intro s b hv u hs hp
   exact compress_post_patch _ s b hv u (compress_implies _ sat |>.pre s hs)

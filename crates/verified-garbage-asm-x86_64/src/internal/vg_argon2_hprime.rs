@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_argon2_hprime() {
     core::arch::naked_asm!(
-        r#".base64 "SYmoSAMAAE2JoFADAABNiahYAwAATYmwYAMAAE2JuGgDAABJiZhwAwAATInDSYn8SYn1SYnWSYnPiYtAAwAATIn+SIP+QQ=="
+        r#".base64 "TYmgUAMAAE2JqFgDAABNibBgAwAATYm4aAMAAEmJmHADAABMicNJifxJifVJidZJic+Ji0ADAABMif5Ig/5B"
 jb 20f
 .base64 "vkAAAAA="
 20:
@@ -56,7 +56,7 @@ call {vg_blake2b_finalize_scratch}
 26:
 .base64 "D7YKQYgOSIPCAUmDxgFIg+gB"
 jne 26b
-.base64 "SIurSAMAAEyLo1ADAABMi6tYAwAATIuzYAMAAEyLu2gDAABIi5twAwAAww=="
+.base64 "TIujUAMAAEyLq1gDAABMi7NgAwAATIu7aAMAAEiLm3ADAADD"
 .p2align 6"#,
         vg_blake2b_init_core = sym crate::blake2b::vg_blake2b_init_core::vg_blake2b_init_core,
         vg_blake2b_update_scratch = sym crate::blake2b::vg_blake2b_update_scratch::vg_blake2b_update_scratch,

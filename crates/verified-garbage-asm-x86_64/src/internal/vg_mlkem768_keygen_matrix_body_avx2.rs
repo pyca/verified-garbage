@@ -128,9 +128,9 @@ call {vg_mlkem768_kpke_keygen_row}
 222:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 222b
-.base64 "TInvSIHHgAQAAEyJ5kiDxgC5lAAAAA=="
+.base64 "TInvSIHHgAQAAEyJ5kiDxgC5JQAAAA=="
 223:
-.base64 "SIsGSIkHSIPHCEiDxghIg+kB"
+.base64 "SIsGSIkHSItGCEiJRwhIi0YQSIlHEEiLRhhIiUcYSIPHIEiDxiBIg+kB"
 jne 223b
 .base64 "SInfSIPHAEiJ3kiBxkBCAAC5GQAAAA=="
 224:

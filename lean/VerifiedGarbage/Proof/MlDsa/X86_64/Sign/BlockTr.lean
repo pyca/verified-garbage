@@ -146,48 +146,50 @@ theorem execBlock_snoc : ∀ {is : List Instr} {i : Instr} {s s' : State} {t : L
       refine ⟨s₀, (isa.addrs j s).map Leak.addr ++ t₀, ?_, heq.1 ▸ h1⟩
       simp only [execBlock, e, h0, Option.map_some]
 
-/-- The body of a copy's loop. -/
-abbrev cbody : List Instr := [.movdquLoad .xmm0 (at_ .rsi 0), .movdquStore (at_ .rdi 0) .xmm0, .alu .add .rdi (.imm 16),
-  .alu .add .rsi (.imm 16), .alu .sub .rcx (.imm 1)]
-
-theorem cbody_rcx {s s' : State} {t : List Leak} (h : execBlock isa cbody s = some (s', t)) :
+theorem copyBody_rcx {u : Nat} (hu : u = 1 ∨ u = 4) {s s' : State} {t : List Leak} (h : execBlock isa (copyBody u) s = some (s', t)) :
     s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0) := by
-  obtain ⟨s₀, t₀, h0, h1⟩ := execBlock_snoc (is := [.movdquLoad .xmm0 (at_ .rsi 0),
-    .movdquStore (at_ .rdi 0) .xmm0, .alu .add .rdi (.imm 16), .alu .add .rsi (.imm 16)]) h
-  have e := execBlock_gpr (r := .rcx) (fun i hi => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl <;> rfl) h0
+  obtain ⟨is, e, hi⟩ : ∃ is : List Instr, copyBody u = is ++ [.alu .sub .rcx (.imm 1)] ∧ ∀ i ∈ is, Taint.clobbers i .rcx = false := by
+    refine ⟨(copyBody u).dropLast, ?_, ?_⟩ <;> rcases hu with rfl | rfl <;> first | rfl | decide
+  rw [e] at h
+  obtain ⟨s₀, t₀, h0, h1⟩ := execBlock_snoc h
+  have e := execBlock_gpr (r := .rcx) hi h0
   simp only [isa, exec, execAlu, readSrc, Option.bind_some, Option.some.injEq] at h1
   subst h1
   constructor <;> simp [State.setReg, arithFlags, State.setFlags, e]
 
-theorem cbody_taint : ((taint.check (Taint.ofRegs [.rdi, .rsi, .rcx]) (.block cbody)
-    (Taint.hintOf taint (Taint.ofRegs [.rdi, .rsi, .rcx]) (.block cbody))).map fun τ' =>
-      (RegSet.ofList [Reg.rdi, .rsi, .rcx]).subset τ'.regs) = some true := by decide
+theorem copyBody_taint {u : Nat} (hu : u = 1 ∨ u = 4) : ((taint.check (Taint.ofRegs [.rdi, .rsi, .rcx]) (.block (copyBody u))
+    (Taint.hintOf taint (Taint.ofRegs [.rdi, .rsi, .rcx]) (.block (copyBody u)))).map fun τ' =>
+      (RegSet.ofList [Reg.rdi, .rsi, .rcx]).subset τ'.regs) = some true := by
+  rcases hu with rfl | rfl <;> decide
 
 /-- Two runs of a copy from the same addresses leak the same. -/
 theorem copy_tr {dst src : Ptr} {n : Nat} (h0 : 0 < n ∧ n % 16 = 0) (hn : n < 2 ^ 31) (hd : dst.2 < 2 ^ 31)
     (hs : src.2 < 2 ^ 31) (hsr : src.1 ≠ .rdi) {P : State → State → Prop}
     (hP : ∀ x y, P x y → x.gpr dst.1 = y.gpr dst.1 ∧ x.gpr src.1 = y.gpr src.1) :
     RelCT isa P (copy dst src n) fun _ _ => True := by
+  obtain ⟨_, _, N0, eN⟩ := copyBy_spec h0
+  have hN : n / (16 * copyBy n) ≤ n := Nat.div_le_self _ _
+  have hu : copyBy n = 1 ∨ copyBy n = 4 := (copyBy_cases n).imp_right And.left
+  unfold copy
+  generalize copyBy n = u at N0 eN hN hu ⊢
+  generalize n / (16 * u) = N at N0 eN hN ⊢
   let I : Nat → State → State → Prop := fun m x y =>
     (∀ r ∈ [Reg.rdi, .rsi, .rcx], x.gpr r = y.gpr r) ∧ (x.gpr .rcx).toNat = m + 1
-  have pro : ∀ s, WP isa (.block (lea .rdi dst ++ lea .rsi src ++ [.mov32 .rcx (.imm (BitVec.ofNat 32 (n / 16)))])) s
-      fun s' => s'.gpr .rdi = pa s dst ∧ s'.gpr .rsi = pa s src ∧ s'.gpr .rcx = BitVec.ofNat 64 (n / 16) := fun s => by
+  have pro : ∀ s, WP isa (.block (lea .rdi dst ++ lea .rsi src ++ [.mov32 .rcx (.imm (BitVec.ofNat 32 N))])) s
+      fun s' => s'.gpr .rdi = pa s dst ∧ s'.gpr .rsi = pa s src ∧ s'.gpr .rcx = BitVec.ofNat 64 N := fun s => by
     unfold lea
     xrun [sx_ofNat hd, sx_ofNat hs, hsr, List.cons_append, List.nil_append,
-      sw_ofNat (show n / 16 < 2 ^ 32 by omega_arith)]
-  unfold copy
-  refine RelCT.seq (R := I (n / 16 - 1)) (VG.Proof.MlKem.X86_64.RelCT.postDep (block_nomem_tr (nomem_append (nomem_append (lea_nomem _ _)
+      sw_ofNat (show N < 2 ^ 32 by omega_arith)]
+  refine RelCT.seq (R := I (N - 1)) (VG.Proof.MlKem.X86_64.RelCT.postDep (block_nomem_tr (nomem_append (nomem_append (lea_nomem _ _)
     (lea_nomem _ _)) fun i hi s => by simp only [List.mem_singleton] at hi; subst hi; rfl))
     (fun x y _ => ⟨pro x, pro y⟩) fun x y x' y' hp ⟨a1, a2, a3⟩ ⟨b1, b2, b3⟩ => ?_) ?_
-  · refine RelCT.loop (M := isa) I (fun m => ?_) (n / 16 - 1)
+  · refine RelCT.loop (M := isa) I (fun m => ?_) (N - 1)
     intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨hr, hc⟩ e₁ e₂
     obtain ⟨ht, hr'⟩ := RelCT.taintRegs (P := fun x y => ∀ r ∈ [Reg.rdi, .rsi, .rcx], x.gpr r = y.gpr r)
-      (fun _ _ h => Taint.agree_ofRegs h) [.rdi, .rsi, .rcx] cbody_taint _ _ _ _ _ _ hr e₁ e₂
+      (fun _ _ h => Taint.agree_ofRegs h) [.rdi, .rsi, .rcx] (copyBody_taint hu) _ _ _ _ _ _ hr e₁ e₂
     rw [Exec.block_iff] at e₁ e₂
-    obtain ⟨c₁, z₁⟩ := cbody_rcx e₁
-    obtain ⟨c₂, z₂⟩ := cbody_rcx e₂
+    obtain ⟨c₁, z₁⟩ := copyBody_rcx hu e₁
+    obtain ⟨c₂, z₂⟩ := copyBody_rcx hu e₂
     have ec : s₁.gpr .rcx = s₂.gpr .rcx := hr .rcx (by simp)
     have hev : ∀ s : State, isa.eval .ne s = s.zf.map (!·) := fun _ => rfl
     refine ⟨ht, by rw [hev, hev, z₁, z₂, ec], fun _ => trivial, fun hcont => ?_⟩

@@ -81,9 +81,9 @@ theorem Code.allInstrs_of_erase {p : Instr → Bool} (hp : ∀ i, p i.erase = p 
 
 /-- `rsp_mxcsr`'s check of `c`, from that of `Code.erase c`. -/
 theorem Code.rspMxcsr_of_erase {c : Prog isa}
-    (h : (Code.erase c).allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true) :
-    c.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true := by
-  rwa [Code.allInstrs_erase fun i => by rw [Instr.clobbers_erase, Instr.loadsMxcsr_erase]] at h
+    (h : (Code.erase c).allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true) :
+    c.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true := by
+  rwa [Code.allInstrs_erase fun i => by simp only [Instr.clobbers_erase, Instr.loadsMxcsr_erase]] at h
 
 /-- `InlineOk c`, from that of `Code.erase c`. -/
 theorem Code.inlineOk_of_erase {c : Prog isa} (h : (Code.erase c).InlineOk = true) : c.InlineOk = true := by

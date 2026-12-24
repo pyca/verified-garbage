@@ -648,7 +648,7 @@ def pPowI : Prog isa := c.invOf c.invP
 def nPowI : Prog isa := c.invOf c.invN
 
 /-- The callee-saved registers, and where they are saved. -/
-def saved : List (Reg × Nat) := [(.rbx, 0), (.rbp, 8), (.r12, 16), (.r13, 24), (.r14, 32), (.r15, 40)]
+def saved : List (Reg × Nat) := [(.rbx, 0), (.r12, 16), (.r13, 24), (.r14, 32), (.r15, 40)]
 
 /-- Where `vg_<curve>_inv_mod_p` and `_n` keep the callee-saved registers,
 which they change: `PT`'s slot, part of their own working space. -/

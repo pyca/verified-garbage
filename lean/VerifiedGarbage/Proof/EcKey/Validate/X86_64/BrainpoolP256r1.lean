@@ -62,6 +62,8 @@ theorem base_inlineOk : base.InlineOk = true := by lit_decide
 
 theorem base_hmx : base.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
 
+theorem base_hfp : base.allInstrs (fun i => !Taint.clobbers i .rbp) = true := by lit_decide
+
 /-- The code is `base` but for its calls (`Code.joinCalls`). -/
 private theorem code_join : (code false).joinCalls.inlineAll = base.inline := by kernel_rfl
 
@@ -93,7 +95,7 @@ theorem verified (hI : InvSounds) (adx : Bool) :
     Verified target (code adx) (Spec.EcKey.BrainpoolP256r1.inst.validatePublicKeyContract abi 16) := by
   have hc := Inverse.cfg_ok hI false
   refine Verified.of_same_ct (b := base.inline) (SameRuns.of_joinCalls code_join) (inlineOk adx) (by decide)
-    (by simpa only [Inverse.cfg_C] using (correct (Inverse.cfg false) hc base_inlineOk base_hmx)) (ct adx)
+    (by simpa only [Inverse.cfg_C] using (correct (Inverse.cfg false) hc base_inlineOk base_hmx base_hfp)) (ct adx)
     (implies Spec.EcKey.BrainpoolP256r1.inst sat) (fun _ hs => Sig.clearN_of_pre (d := 1) hs) ?_
   intro s b hv u _ hp
   simpa only [keyContract, State.patch_gpr] using hp
