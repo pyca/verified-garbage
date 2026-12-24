@@ -459,33 +459,18 @@ theorem y_ok {A : Arith} (hA : ArithOk A) {C : Ctx rbs wbs} {E : Ptr} (hc : EncC
     WP isa (cbdN K A N) s fun s' => PPost s s' [(rP K N, 512)] ∧ ER16 K C E ek m r (N + 1) s' :=
   WP.mono (y_okA hA hc.rest hN h.toA) fun _ ⟨hP, h'⟩ => ⟨hP, ER16.ofA h.ok h'⟩
 
-/-- The end of K-PKE.Encrypt with the matrix `a`: `r15 = 1`, and the
-ciphertext at `Cp`. -/
-structure EOutA (K : Kem16) (C : Ctx rbs wbs) (Cp : Ptr) (a : Nat → Nat → Poly) (ek m r : List Byte) (s : State) :
-    Prop where
-  out : C.Out s
-  r15 : s.gpr .r15 = 1
-  ct : bytesAt s.mem (pa s Cp) K.L.ctLen = KPke.ct K.L.p a ek m r
-
-theorem rest_okA (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {C : Ctx rbs wbs} {E Cp Ap : Ptr} (hE : NA E) (hAp : NA Ap)
-    (hCp : Cp.1 ∈ calleeSaved) (hk : K.L.k ≤ 4) (hc : RestChks K (rbs ++ wbs) wbs C.chk E Ap)
-    (ht : tailChkA K (rbs ++ wbs) wbs C.chk E Cp Ap = true) {a : Nat → Nat → Poly} {ek m r : List Byte} {s : State}
-    (h : EA0 K C E Ap a ek m r s) :
-    WP isa (encRestA K v.callee E Cp Ap) s (EOutA K C Cp a ek m r) := by
-  unfold encRestA noise
-  refine WP.seq (WP.seq (WP.mono (prfs_okA v hk hc h) fun s₀ h₀ => WP.mono (seqR_ok
-    (I := fun k => EA16 K C E Ap a ek m r k) (2 * K.L.k + 1) 0
-    (fun k _ hk' s hs => WP.mono (y_okA v.arith hc (by omega_using [hk']) hs) fun _ h => h.2) s₀ h₀.2)
-    fun s₁ h₁ => ?_))
-  rw [Nat.zero_add] at h₁
-  exact WP.mono (tail_okA hK hE hAp hCp ht h₁.toT) fun _ ⟨_, ho, h15, hct⟩ => ⟨ho, h15, hct⟩
-
 theorem rest_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E)
     (hCp : Cp.1 ∈ calleeSaved) (hk : K.L.k ≤ 4) (hc : EncChks K (rbs ++ wbs) wbs C.chk E)
     (ht : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true) {ek m r : List Byte} {s : State} (h : ER0 K C E ek m r s) :
-    WP isa (encRest K v.callee E Cp) s (EOut16 K C Cp ek m r) :=
-  WP.mono (rest_okA v hK hE rbx_na hCp hk hc.rest ht h.toA) fun _ h' =>
-    ⟨h'.out, by rw [h'.r15, ifp h.ok], fun _ => h'.ct⟩
+    WP isa (encRest K v.callee E Cp) s (EOut16 K C Cp ek m r) := by
+  unfold encRest noise
+  refine WP.seq (WP.seq (WP.mono (prfs_okA v hk hc.rest h.toA) fun s₀ h₀ => WP.mono (seqR_ok
+    (I := fun k => EA16 K C E (sc K.oA) (aHat (rhoE K.L ek)) ek m r k) (2 * K.L.k + 1) 0
+    (fun k _ hk' s hs => WP.mono (y_okA v.arith hc.rest (by omega_using [hk']) hs) fun _ h => h.2) s₀ h₀.2)
+    fun s₁ h₁ => ?_))
+  rw [Nat.zero_add] at h₁
+  exact WP.mono (tail_okA hK hE rbx_na hCp ht h₁.toT) fun _ ⟨_, ho, h15, hct⟩ =>
+    ⟨ho, by rw [h15, ifp h.ok], fun _ => hct⟩
 
 theorem encrypt_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {n : String} {c : Prog isa} (hs : v.callee.s16 = some (n, c))
     {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E) (hCp : Cp.1 ∈ calleeSaved) (hk : K.L.k ≤ 4)
@@ -605,19 +590,9 @@ theorem rest_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {C : Ctx rbs wb
     fun k _ hk' => y_tr v.arith hc (by omega_using [hk'])
   rwa [Nat.zero_add] at this
 
-/-- `EA0`, `EA16` and `EAT16` for some matrix and inputs. -/
-abbrev EA0x (K : Kem16) (C : Ctx rbs wbs) (E Ap : Ptr) (s : State) : Prop :=
-  ∃ a ek m r, EA0 K C E Ap a ek m r s
+/-- `EA16` for some matrix and inputs. -/
 abbrev EA16x (K : Kem16) (C : Ctx rbs wbs) (E Ap : Ptr) (n : Nat) (s : State) : Prop :=
   ∃ a ek m r, EA16 K C E Ap a ek m r n s
-
-theorem prfs_trA (v : Sample4Impl) {C : Ctx rbs wbs} {E Ap : Ptr} (hk : K.L.k ≤ 4)
-    (hc : RestChks K (rbs ++ wbs) wbs C.chk E Ap) :
-    RelCT isa (fun x y => LRel rbs wbs x y ∧ EA0x K C E Ap x ∧ EA0x K C E Ap y)
-      (v.callee.prfs 0 (2 * K.L.k + 1) K.oPR (K.oW / 32))
-      (fun x y => LRel rbs wbs x y ∧ EA16x K C E Ap 0 x ∧ EA16x K C E Ap 0 y) :=
-  RelCT.stepL C.bs (RelCT.mono (v.prfs_tr C.bs (by omega_using [hk]) hc.prfs) (fun _ _ h => h.1) fun _ _ h => h)
-    fun _ ⟨a, ek, m, r, hx⟩ => WP.mono (prfs_okA v hk hc hx) fun _ h => ⟨⟨_, h.1.b⟩, a, ek, m, r, h.2⟩
 
 theorem y_trA {A : Arith} (hA : ArithOk A) {C : Ctx rbs wbs} {E Ap : Ptr} (hc : RestChks K (rbs ++ wbs) wbs C.chk E Ap)
     {N : Nat} (hN : N < 2 * K.L.k + 1) :
@@ -625,26 +600,6 @@ theorem y_trA {A : Arith} (hA : ArithOk A) {C : Ctx rbs wbs} {E Ap : Ptr} (hc : 
       (fun x y => LRel rbs wbs x y ∧ EA16x K C E Ap (N + 1) x ∧ EA16x K C E Ap (N + 1) y) :=
   RelCT.stepL C.bs (RelCT.mono (cbd2_16At_trL hA rbx_na (hc.y N hN)) (fun _ _ h => h.1) fun _ _ h => h)
     fun _ ⟨a, ek, m, r, hx⟩ => WP.mono (y_okA hA hc hN hx) fun _ h => ⟨⟨_, h.1.b⟩, a, ek, m, r, h.2⟩
-
-/-- K-PKE.Encrypt after `Â`, with `Â` at `Ap`, leaks only the pointers. -/
-theorem rest_trA (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {C : Ctx rbs wbs} {E Cp Ap : Ptr} (hE : NA E) (hAp : NA Ap)
-    (hk : K.L.k ≤ 4) (hc : RestChks K (rbs ++ wbs) wbs C.chk E Ap)
-    (ht : tailChkA K (rbs ++ wbs) wbs C.chk E Cp Ap = true) :
-    RelCT isa (fun x y => LRel rbs wbs x y ∧ EA0x K C E Ap x ∧ EA0x K C E Ap y) (encRestA K v.callee E Cp Ap)
-      fun _ _ => True := by
-  have ht' := ht
-  simp only [tailChkA, Bool.and_eq_true] at ht'
-  unfold encRestA noise
-  refine RelCT.seq (R := fun x y => LRel rbs wbs x y ∧ EA16x K C E Ap (2 * K.L.k + 1) x ∧
-    EA16x K C E Ap (2 * K.L.k + 1) y) (RelCT.seq (prfs_trA v hk hc) ?_) ?_
-  · have := seqR_tr (R := fun k x y => LRel rbs wbs x y ∧ EA16x K C E Ap k x ∧ EA16x K C E Ap k y) (2 * K.L.k + 1) 0
-      fun k _ hk' => y_trA v.arith hc (by omega_using [hk'])
-    rwa [Nat.zero_add] at this
-  refine RelCT.mono (kpkeEncAt_trL (M := v.callee.mul) hK hAp hE rbx_na rbx_na rbx_na ht'.1) ?_ fun _ _ h => h
-  rintro x y ⟨hl, ⟨_, _, _, _, h₁⟩, ⟨_, _, _, _, h₂⟩⟩
-  have t₁ := EA16.toT h₁
-  have t₂ := EA16.toT h₂
-  exact ⟨hl, ⟨t₁.redA, t₁.redR⟩, ⟨t₂.redA, t₂.redR⟩⟩
 
 theorem encrypt_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {n : String} {c : Prog isa} (hs : v.callee.s16 = some (n, c))
     {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E) (hCp : Cp.1 ∈ calleeSaved) (hk : K.L.k ≤ 4)

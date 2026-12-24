@@ -1003,12 +1003,20 @@ pub(crate) mod vg_mlkem_encode12;
 pub(crate) mod vg_mlkem_encrypt_mul;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem_jg_avx2.rs"]
+pub(crate) mod vg_mlkem_jg_avx2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem_jg_avx512.rs"]
 pub(crate) mod vg_mlkem_jg_avx512;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_keygen_mul.rs"]
 pub(crate) mod vg_mlkem_keygen_mul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_prf3j_avx2.rs"]
+pub(crate) mod vg_mlkem_prf3j_avx2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_prf7j_avx512.rs"]

@@ -81,11 +81,6 @@ def encMat (s8 : Bool) (p : String × Prog isa) (E : Ptr) (c : Bool := false) : 
 def encRest (c : Callee4) (E Cp : Ptr) : Prog isa :=
   .seq (noise K c (2 * K.L.k + 1)) (K.L.kpkeEncAt c.mul Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ))
 
-/-- K-PKE.Encrypt after `Â`, of the key at `E` and the message at `M`, to
-`Cp`, with `Â` at `Ap`. -/
-def encRestA (c : Callee4) (E Cp Ap : Ptr) : Prog isa :=
-  .seq (noise K c (2 * K.L.k + 1)) (K.L.kpkeEncAt c.mul Cp Ap E (sc K.oR) (sc oM) (sc K.oZ))
-
 /-- K-PKE.Encrypt of the key at `E` and the message at `M`, with the randomness at `G + 32`, to `Cp`. -/
 def encrypt (c : Callee4) (p : String × Prog isa) (E Cp : Ptr) : Prog isa :=
   .seq (encMat K c.s8 p E c.cmp) (ifOk (encRest K c E Cp))
@@ -110,17 +105,6 @@ open EncapsH in
 def kemEncapsH16 (K : Kem16) (c : Callee4) (p : String × Prog isa) : Prog isa :=
   .seq (.block pro) (.seq hCopy (.seq (mCopy .rdx) (.seq (hashes c.keccak) (.seq (Top16.encrypt K c p (.r14, 0) (.r13, 0))
     (.seq (copy (.r12, 0) (sc oG) 32) (.block topEpi))))))
-
-open Decaps in
-/-- The decapsulation of the parameter set of `K`, with 16-bit polynomials,
-with `Â` given after the key in `dk`, as 16-bit polynomials from
-`dk + dkLen` (`Spec.MlKem.matrixBytes`): `m'`, `G(m' ‖ h)` and `J(z ‖ c)`,
-the re-encryption with that `Â`, writing `c'` to `oCT16`, and the choice of
-the key. -/
-def kemDecapsMat (K : Kem16) (c : Callee4) : Prog isa :=
-  .seq (.block pro) (.seq (K.L.kpkeDecAt c.mul (sc oM) (.r13, 0) (.r14, 0) (sc K.oZ)) (.seq (hashesWith K.L c.keccak)
-    (.seq (Top16.encRestA K c (.r13, 384 * K.L.k) (sc K.oCT16) (.r13, K.L.dkLen))
-      (.seq (selectAt K.oCT16 K.L.ctLen) (.block topEpi)))))
 
 /-! ## The top-level functions of each implementation
 
