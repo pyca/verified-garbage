@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Backend
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ExpImpl
 public import VerifiedGarbage.Impl.Ffdh.X86_64.CheckDomain
@@ -135,5 +136,9 @@ theorem domainCode_sp (v : RoundImpl) (e : ExpImpl) :
   rw [← allInstrs_inline, domainCode_inline]
   exact template_instrs _ _ _ (by decide +kernel) (mul_and_right v.arithSafe)
     (e.spSafe _ (mul_and_right v.arithSafe) _ _ ⟨rfl, rfl⟩)
+
+/-- It never writes `rbp`. -/
+theorem domainInline_fp (v : RoundImpl) (e : ExpImpl) : noFp (domainInline v e) = true :=
+  Code.all_of_allInstrs (template_instrs _ _ _ (by decide +kernel) v.montFp (e.fp _ v.montFp _ _ ⟨rfl, rfl⟩))
 
 end VG.Proof.Ffdh.X86_64.CheckDomain

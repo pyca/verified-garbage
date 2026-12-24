@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.Main
 meta import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.Main
@@ -1538,7 +1539,7 @@ given that its code never loads MXCSR (which the registration file
 evaluates). -/
 theorem crtCodeP_correct (M : Mont) (E : CrtExpL M)
     (hmx : (Crt.codeP M.mm E.code).allInstrs (fun i => !loadsMxcsr i) = true)
-    (s : State) (h : crtContractP.pre s) :
+    (hfp : noFp (Crt.codeP M.mm E.code) = true) (s : State) (h : crtContractP.pre s) :
     ∃ t s', Exec isa (Crt.codeP M.mm E.code) s t s' ∧ abiPreserved s s' ∧ crtContractP.post s s' := by
   obtain ⟨c, hv, hp, hpq⟩ := crtCtxP_of h
   clear h
@@ -1548,6 +1549,7 @@ theorem crtCodeP_correct (M : Mont) (E : CrtExpL M)
   suffices hwp : WP isa (Crt.codeP M.mm E.code) s fun s' => gprPreserved s s' ∧ crtContract.post s s' by
     obtain ⟨t, s', he, hg, hp⟩ := hwp
     exact ⟨t, s', he, abiPreserved_of_exec hmx he hg, hp⟩
+  refine WP.gprPreserved_fp hfp ?_
   unfold Crt.codeP
   refine WP.seq ?_
   rw [WP.block_append_iff]

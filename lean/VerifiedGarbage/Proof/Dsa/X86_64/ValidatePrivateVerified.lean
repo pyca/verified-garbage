@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Bignum.X86_64.MontSq
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlots
@@ -255,7 +256,7 @@ theorem privateShape_ok {p : PrivateInput} {s0 : State} (h : PrivatePre p s0) :
 
 def PrivatePost (p : PrivateInput) (original t : State) : Prop :=
   t.gpr .rax = BitVec.ofNat 64 (if Spec.Dsa.validatePrivateKeyBytes p.pLen p.qLen p.key then 1 else 0) ∧
-  (∀ i < 6, t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
+  (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
   InScr p.base usedBytes original.mem t.mem ∧ Keep coreRegs original t
 
 theorem privateRejected_ok {p : PrivateInput} {original s : State} (h : PrivatePre p original)
@@ -272,7 +273,7 @@ theorem privateRejected_ok {p : PrivateInput} {original s : State} (h : PrivateP
     fun t ⟨hret, hsave, hmem, hk⟩ => ?_
   unfold PrivatePost
   rw [hv]
-  exact ⟨hret, fun i hi => (hsave i hi).trans (hs.saved i hi),
+  exact ⟨hret, fun i hi hne => (hsave i hi hne).trans (hs.saved i hi),
     by rw [hmem]; exact hs.frame, (hs.keep.trans hk).mono (by decide)⟩
 
 /-- After the workspaces: the key's operands, with x as the nonce. -/
@@ -371,7 +372,7 @@ theorem privateSuccess_ok (M : Mont) (Sq : MontS) {p : PrivateInput} {original s
     hmw.trans (congrArg mask ((privateAccepted_signingKey L p.values p.components.y true hp1 hpf).trans
       (p.validate_eq ha)))
   refine WP.mono (result_ok hw.scratch hw.parent.rdi (by decide) hmv) fun v ⟨hret, hsave, hmem, hkv⟩ => ?_
-  refine ⟨?_, fun i hi => ((hsave i hi).trans ((hfu.trans hfw).word (Or.inl (by omega_using [hi])) (by omega_using [hi]))).trans (hsv i hi),
+  refine ⟨?_, fun i hi hne => ((hsave i hi hne).trans ((hfu.trans hfw).word (Or.inl (by omega_using [hi])) (by omega_using [hi]))).trans (hsv i hi),
     ?_, (((hkeep.trans hku).trans hkw).trans hkv).mono (by decide)⟩
   · rw [hret]; exact toNat_ofNat_if _
   · rw [hmem]; exact hframe.trans (InScr.of_outside (hfu.trans hfw) (by decide))
@@ -729,19 +730,19 @@ theorem PrivateABI.pre {s : State} (h : PrivateABI s) : PrivatePre h.input s := 
 def PrivateABI.call {s : State} (h : PrivateABI s) : PrivateCall := ⟨h.input, s, h.pre⟩
 
 theorem privateGprPreserved {s t : State} (h : PrivateABI s) (hp : PrivatePost h.input s t) :
-    gprPreserved s t := by
+    gprPreservedButFp s t := by
   obtain ⟨_, hsaved, hf, hk⟩ := hp
   refine ⟨?_, Mem.readW_congr fun i hi => ?_⟩
-  · intro reg hr
+  · intro reg hr hne
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hsaved 0 (by decide)
-    · exact hsaved 1 (by decide)
+    · exact hsaved 0 (by decide) (by decide)
+    · exact absurd rfl hne
     · exact hk.gpr (by decide)
-    · exact hsaved 2 (by decide)
-    · exact hsaved 3 (by decide)
-    · exact hsaved 4 (by decide)
-    · exact hsaved 5 (by decide)
+    · exact hsaved 2 (by decide) (by decide)
+    · exact hsaved 3 (by decide) (by decide)
+    · exact hsaved 4 (by decide) (by decide)
+    · exact hsaved 5 (by decide) (by decide)
   · exact hf _ (Nat.le_trans h.used (out_scr h.retScratch
       (contains_byte (s.gpr .rsp) (i := i) (len := 8) hi (by decide))))
 
@@ -754,12 +755,13 @@ theorem privateSharedPost {s t : State} (h : PrivateABI s) (hp : PrivatePost h.i
 
 theorem validatingPrivateCorrect (M : Mont) (Sq : MontS)
     (hmx : (PrevalidatedSign.validate Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (PrevalidatedSign.validate Sq.mm M.mm) = true)
     (s : State) (h : (Spec.Dsa.validatePrivateKeyContract abi).pre s) :
     ∃ trace t, Exec isa (PrevalidatedSign.validate Sq.mm M.mm) s trace t ∧ abiPreserved s t ∧
       (Spec.Dsa.validatePrivateKeyContract abi).post s t := by
   have ha := privateABI_of h
   obtain ⟨trace, t, he, hp⟩ := privateMain_ok M Sq ha.pre
-  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (privateGprPreserved ha hp), privateSharedPost ha hp⟩
+  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (((privateGprPreserved ha hp).of_fp (Exec.fp hfp he))), privateSharedPost ha hp⟩
 
 theorem privatePublicRelated {s₁ s₂ : State} (h₁ : PrivateABI s₁) (h₂ : PrivateABI s₂)
     (h : (Spec.Dsa.validatePrivateKeyContract abi).pub s₁ s₂) : Two PrivateStart s₁ s₂ := by
@@ -828,9 +830,10 @@ theorem validatingPrivateSatisfiable : ∃ s, (Spec.Dsa.validatePrivateKeyContra
     stackArgs_zero] [privateSatState, Mem.readW, Mem.read] using privateSatState
 
 theorem validating_private_verified (M : Mont) (Sq : MontS)
-    (hmx : (PrevalidatedSign.validate Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : (PrevalidatedSign.validate Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (PrevalidatedSign.validate Sq.mm M.mm) = true) :
     Verified target (PrevalidatedSign.validate Sq.mm M.mm) (Spec.Dsa.validatePrivateKeyContract abi) :=
-  ⟨validatingPrivateCorrect M Sq hmx, validatingPrivateConstantTime M Sq, validatingPrivateSatisfiable⟩
+  ⟨validatingPrivateCorrect M Sq hmx hfp, validatingPrivateConstantTime M Sq, validatingPrivateSatisfiable⟩
 
 theorem validatingPrivate_implies8 :
     (Spec.Dsa.validatePrivateKeyContract abi).Implies (Spec.Dsa.validatePrivateKeyContract abi 8) where
@@ -860,9 +863,10 @@ theorem validatingPrivate_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 
 theorem validating_private_slot_verified (M : Mont) (Sq : MontS) {c : Prog isa} {fns : List String}
     (hc : c.InlineOkNS (slotsOf 0 fns) 1 = true) (hm : 8 + 8 * (0 + 1) + 8 * fns.length ≤ 2 ^ 64) (hin : c.inlineAll = PrevalidatedSign.validate Sq.mm M.mm)
-    (hmx : (PrevalidatedSign.validate Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : (PrevalidatedSign.validate Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (PrevalidatedSign.validate Sq.mm M.mm) = true) :
     SlotVerified c (Spec.Dsa.validatePrivateKeyContract abi 8) 0 fns :=
-  SlotVerified.of_inline hc hm (hin ▸ validatingPrivateCorrect M Sq hmx) (hin ▸ validatingPrivateConstantTime M Sq)
+  SlotVerified.of_inline hc hm (hin ▸ validatingPrivateCorrect M Sq hmx hfp) (hin ▸ validatingPrivateConstantTime M Sq)
     validatingPrivate_implies8 (fun _ h => Sig.clear_of_pre h) (fun _ _ _ _ h => Sig.rsp_of_pub h)
     (fun s b hv u _ _ hp => validatingPrivate_patch s b hv u hp)
 

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Bignum.X86_64.MontSq
 public import VerifiedGarbage.Impl.Dsa.X86_64.Prevalidated
 public import VerifiedGarbage.Proof.Bignum.X86_64.CrtSel
@@ -126,19 +127,19 @@ theorem ParametersABI.pre {s : State} (h : ParametersABI s) : ParametersPre h.in
 def ParametersABI.call {s : State} (h : ParametersABI s) : ParametersCall := ⟨h.input, s, h.pre⟩
 
 theorem parametersGprPreserved {s t : State} (h : ParametersABI s) (hp : ParametersPost h.input s t) :
-    gprPreserved s t := by
+    gprPreservedButFp s t := by
   obtain ⟨_, hsaved, hf, hk⟩ := hp
   refine ⟨?_, Mem.readW_congr fun i hi => ?_⟩
-  · intro reg hr
+  · intro reg hr hne
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hsaved 0 (by decide)
-    · exact hsaved 1 (by decide)
+    · exact hsaved 0 (by decide) (by decide)
+    · exact absurd rfl hne
     · exact hk.gpr (by decide)
-    · exact hsaved 2 (by decide)
-    · exact hsaved 3 (by decide)
-    · exact hsaved 4 (by decide)
-    · exact hsaved 5 (by decide)
+    · exact hsaved 2 (by decide) (by decide)
+    · exact hsaved 3 (by decide) (by decide)
+    · exact hsaved 4 (by decide) (by decide)
+    · exact hsaved 5 (by decide) (by decide)
   · exact hf _ (Nat.le_trans h.used (out_scr h.retScratch
       (contains_byte (s.gpr .rsp) (i := i) (len := 8) hi (by decide))))
 
@@ -151,12 +152,13 @@ theorem parametersSharedPost {s t : State} (h : ParametersABI s) (hp : Parameter
 
 theorem parametersCorrect (M : Mont) (Sq : MontS)
     (hmx : (Generate.checkParameters Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Generate.checkParameters Sq.mm M.mm) = true)
     (s : State) (h : (Proof.Dsa.checkParametersContract abi).pre s) :
     ∃ trace t, Exec isa (Generate.checkParameters Sq.mm M.mm) s trace t ∧ abiPreserved s t ∧
       (Proof.Dsa.checkParametersContract abi).post s t := by
   have ha := parametersABI_of h
   obtain ⟨trace, t, he, hp⟩ := parametersMain_ok M Sq ha.pre
-  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (parametersGprPreserved ha hp), parametersSharedPost ha hp⟩
+  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (((parametersGprPreserved ha hp).of_fp (Exec.fp hfp he))), parametersSharedPost ha hp⟩
 
 theorem parametersPublicRelated {s₁ s₂ : State} (h₁ : ParametersABI s₁) (h₂ : ParametersABI s₂)
     (h : (Proof.Dsa.checkParametersContract abi).pub s₁ s₂) : Two ParametersStart s₁ s₂ := by
@@ -237,7 +239,7 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 
 def VerifyingPost (p : VerifyingInput) (original t : State) : Prop :=
   t.gpr .rax = BitVec.ofNat 64 (Spec.Dsa.verifyBytes p.pLen p.qLen p.key p.signature p.digest).toNat ∧
-  (∀ i < 6, t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
+  (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
   InScr p.base usedBytes original.mem t.mem ∧ Keep coreRegs original t
 
 theorem verifyingAccepted_ok (M : Mont) (Sq : MontS) {p : VerifyingInput} {original s : State} (h : VerifyingPre p original)
@@ -259,7 +261,7 @@ theorem verifyingAccepted_ok (M : Mont) (Sq : MontS) {p : VerifyingInput} {origi
   refine WP.mono (verifyBody_spec M Sq (L := L) hr p.values ho hsize hpodd hqodd hpf hqf
     p.keyLength p.signatureLength hkey rfl rfl hqn rfl hm)
     fun t ⟨hret, hsaved, hframe, hkeep⟩ => ?_
-  exact ⟨hret, fun i hi => (hsaved i hi).trans (hsave i hi),
+  exact ⟨hret, fun i hi hne => (hsaved i hi hne).trans (hsave i hi),
     hf.trans (InScr.of_outside hframe (by decide)), (hk.trans hkeep).mono (by decide)⟩
 
 theorem verifyingRejected_ok {p : VerifyingInput} {original s : State} (h : VerifyingPre p original)
@@ -273,7 +275,7 @@ theorem verifyingRejected_ok {p : VerifyingInput} {original s : State} (h : Veri
     fun t ⟨hret, hsave, hmem, hk⟩ => ?_
   unfold VerifyingPost
   rw [hfalse]
-  exact ⟨hret, fun i hi => (hsave i hi).trans (hs.saved i hi),
+  exact ⟨hret, fun i hi hne => (hsave i hi hne).trans (hs.saved i hi),
     by rw [hmem]; exact hs.frame, (hs.keep.trans hk).mono (by decide)⟩
 
 end VG.Proof.Dsa.X86_64
@@ -377,7 +379,7 @@ theorem prevalidatedBody_ok (M : Mont) (Sq : MontS) {L : ExecutionLayout} {s0 : 
     {valid : Bool} (hm : word s0.mem L.base Field.mask.offset = mask valid) :
     WP isa (prevalidatedBody Sq.mm M.mm) s0 fun t =>
       t.gpr .rax = BitVec.ofNat 64 (prevalidatedAccepted L data valid).toNat ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
       Outside L.base 128 (usedBytes - 128) s0.mem t.mem ∧ Keep coreRegs s0 t := by
   unfold prevalidatedBody
   refine WP.seq (WP.mono (prevalidatedCompute_ok M Sq h0 hp hq hop hoq hpf hqf data h.generator
@@ -386,7 +388,7 @@ theorem prevalidatedBody_ok (M : Mont) (Sq : MontS) {L : ExecutionLayout} {s0 : 
     fun s1 ⟨h1, hm1, hf1, hk1⟩ => ?_)
   refine WP.mono (result_ok h1.scratch h1.parent.rdi (by decide) hm1)
     fun t ⟨ha, hsave, hmem, hk⟩ => ?_
-  exact ⟨ha, fun i hi => (hsave i hi).trans (hf1.word (Or.inl (by omega_using [hi])) (by omega_using [hi])),
+  exact ⟨ha, fun i hi hne => (hsave i hi hne).trans (hf1.word (Or.inl (by omega_using [hi])) (by omega_using [hi])),
     by rw [hmem]; exact hf1, (hk1.trans hk).mono (by decide)⟩
 
 theorem prevalidatedBody_spec (M : Mont) (Sq : MontS) {L : ExecutionLayout} {s0 : State} (h0 : Ready L s0)
@@ -403,7 +405,7 @@ theorem prevalidatedBody_spec (M : Mont) (Sq : MontS) {L : ExecutionLayout} {s0 
     (hm : word s0.mem L.base Field.mask.offset = mask true) :
     WP isa (prevalidatedBody Sq.mm M.mm) s0 fun t =>
       t.gpr .rax = BitVec.ofNat 64 (Spec.Dsa.verifyBytes L.pLen L.qLen key signature digest).toNat ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
       Outside L.base 128 (usedBytes - 128) s0.mem t.mem ∧ Keep coreRegs s0 t := by
   obtain ⟨hp, hq, _⟩ := VG.Proof.Dsa.supported_bounds hsize
   obtain hv' : publicAccepted L data.generator data.publicValue true = true := by
@@ -437,7 +439,7 @@ theorem prevalidatedAccepted_ok (M : Mont) (Sq : MontS) {p : VerifyingInput} {or
   refine WP.mono (prevalidatedBody_spec M Sq (L := L) hr p.values ho hsize hpodd hqodd hpf hqf
     p.keyLength p.signatureLength hkey rfl rfl hqn rfl hv hm)
     fun t ⟨hret, hsaved, hframe, hkeep⟩ => ?_
-  exact ⟨hret, fun i hi => (hsaved i hi).trans (hsave i hi),
+  exact ⟨hret, fun i hi hne => (hsaved i hi hne).trans (hsave i hi),
     hf.trans (InScr.of_outside hframe (by decide)), (hk.trans hkeep).mono (by decide)⟩
 
 theorem prevalidatedMain_ok (M : Mont) (Sq : MontS) {p : VerifyingInput} {s0 : State} (h : VerifyingPre p s0)
@@ -744,7 +746,7 @@ theorem validatingInitialize_ok {p : VerifyingInput} {original s : State} (h : V
 
 def ValidatingPost (p : VerifyingInput) (original t : State) : Prop :=
   t.gpr .rax = BitVec.ofNat 64 (Spec.Dsa.validatePublicKeyBytes p.pLen p.qLen p.key).toNat ∧
-  (∀ i < 6, t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
+  (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
   InScr p.base usedBytes original.mem t.mem ∧ Keep coreRegs original t
 
 theorem validatingBody_ok (M : Mont) (Sq : MontS) {p : VerifyingInput} {original s : State}
@@ -773,9 +775,9 @@ theorem validatingBody_ok (M : Mont) (Sq : MontS) {p : VerifyingInput} {original
     p.components.gLength p.components.yLength p.components.qLength rfl hm)
     fun t ⟨ht, hmask, _, hframe, hkeep⟩ => ?_)
   refine WP.mono (result_ok ht.scratch ht.parent.rdi (by decide) hmask) fun u ⟨hret, hsaved, hmem, hku⟩ => ?_
-  refine ⟨?_, fun i hi => ?_, ?_, ((hk.trans hkeep).trans hku).mono (by decide)⟩
+  refine ⟨?_, fun i hi hne => ?_, ?_, ((hk.trans hkeep).trans hku).mono (by decide)⟩
   · rw [he]; exact hret
-  · exact ((hsaved i hi).trans (hframe.word (Or.inl (by omega_using [hi])) (by omega_using [hi]))).trans (hsave i hi)
+  · exact ((hsaved i hi hne).trans (hframe.word (Or.inl (by omega_using [hi])) (by omega_using [hi]))).trans (hsave i hi)
   · rw [hmem]
     exact hf.trans (InScr.of_outside hframe (by decide))
 
@@ -795,7 +797,7 @@ theorem validatingMain_ok (M : Mont) (Sq : MontS) {p : VerifyingInput} {s0 : Sta
         simp only [hp, decide_false, Bool.false_and]
       refine WP.mono (verifyFailure_ok hs.scratch hs.rdi (by decide))
         fun t ⟨hret, hsave, hmem, hk⟩ => ?_
-      exact ⟨by rw [hv]; exact hret, fun i hi => (hsave i hi).trans (hs.saved i hi),
+      exact ⟨by rw [hv]; exact hret, fun i hi hne => (hsave i hi hne).trans (hs.saved i hi),
         by rw [hmem]; exact hs.frame, (hs.keep.trans hk).mono (by decide)⟩
   · refine WP.ite false ?_ (fun h => Bool.noConfusion h) (fun _ => ?_)
     · change eval .e s = some false
@@ -1343,19 +1345,19 @@ open VG.Impl.Dsa.Layout VG.Impl.Dsa.X86_64
 open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 
 theorem verifyingGprPreserved {s t : State} (h : VerifyingABI s) (hp : VerifyingPost h.input s t) :
-    gprPreserved s t := by
+    gprPreservedButFp s t := by
   obtain ⟨_, hsaved, hf, hk⟩ := hp
   refine ⟨?_, Mem.readW_congr fun i hi => ?_⟩
-  · intro reg hr
+  · intro reg hr hne
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hsaved 0 (by decide)
-    · exact hsaved 1 (by decide)
+    · exact hsaved 0 (by decide) (by decide)
+    · exact absurd rfl hne
     · exact hk.gpr (by decide)
-    · exact hsaved 2 (by decide)
-    · exact hsaved 3 (by decide)
-    · exact hsaved 4 (by decide)
-    · exact hsaved 5 (by decide)
+    · exact hsaved 2 (by decide) (by decide)
+    · exact hsaved 3 (by decide) (by decide)
+    · exact hsaved 4 (by decide) (by decide)
+    · exact hsaved 5 (by decide) (by decide)
   · exact hf _ (Nat.le_trans h.used (out_scr h.retScratch
       (contains_byte (s.gpr .rsp) (i := i) (len := 8) hi (by decide))))
 
@@ -1459,19 +1461,19 @@ theorem ValidatingABI.pre {s : State} (h : ValidatingABI s) : ValidatingPre h.in
 def ValidatingABI.call {s : State} (h : ValidatingABI s) : ValidatingCall := ⟨h.input, s, h.pre⟩
 
 theorem validatingGprPreserved {s t : State} (h : ValidatingABI s) (hp : ValidatingPost h.input s t) :
-    gprPreserved s t := by
+    gprPreservedButFp s t := by
   obtain ⟨_, hsaved, hf, hk⟩ := hp
   refine ⟨?_, Mem.readW_congr fun i hi => ?_⟩
-  · intro reg hr
+  · intro reg hr hne
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hsaved 0 (by decide)
-    · exact hsaved 1 (by decide)
+    · exact hsaved 0 (by decide) (by decide)
+    · exact absurd rfl hne
     · exact hk.gpr (by decide)
-    · exact hsaved 2 (by decide)
-    · exact hsaved 3 (by decide)
-    · exact hsaved 4 (by decide)
-    · exact hsaved 5 (by decide)
+    · exact hsaved 2 (by decide) (by decide)
+    · exact hsaved 3 (by decide) (by decide)
+    · exact hsaved 4 (by decide) (by decide)
+    · exact hsaved 5 (by decide) (by decide)
   · exact hf _ (Nat.le_trans h.used (out_scr h.retScratch
       (contains_byte (s.gpr .rsp) (i := i) (len := 8) hi (by decide))))
 
@@ -1484,12 +1486,13 @@ theorem validatingSharedPost {s t : State} (h : ValidatingABI s) (hp : Validatin
 
 theorem validatingCorrect (M : Mont) (Sq : MontS)
     (hmx : (Prevalidated.validate Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Prevalidated.validate Sq.mm M.mm) = true)
     (s : State) (h : (Spec.Dsa.validatePublicKeyContract abi).pre s) :
     ∃ trace t, Exec isa (Prevalidated.validate Sq.mm M.mm) s trace t ∧ abiPreserved s t ∧
       (Spec.Dsa.validatePublicKeyContract abi).post s t := by
   have ha := validatingABI_of h
   obtain ⟨trace, t, he, hp⟩ := validatingMain_ok M Sq ha.pre
-  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (validatingGprPreserved ha hp), validatingSharedPost ha hp⟩
+  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (((validatingGprPreserved ha hp).of_fp (Exec.fp hfp he))), validatingSharedPost ha hp⟩
 
 theorem validatingPublicRelated {s₁ s₂ : State} (h₁ : ValidatingABI s₁) (h₂ : ValidatingABI s₂)
     (h : (Spec.Dsa.validatePublicKeyContract abi).pub s₁ s₂) : Two ValidatingStart s₁ s₂ := by
@@ -1539,9 +1542,10 @@ theorem validatingSatisfiable : ∃ s, (Spec.Dsa.validatePublicKeyContract abi).
     [validatingSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using validatingSatState
 
 theorem validating_verified (M : Mont) (Sq : MontS)
-    (hmx : (Prevalidated.validate Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : (Prevalidated.validate Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Prevalidated.validate Sq.mm M.mm) = true) :
     Verified target (Prevalidated.validate Sq.mm M.mm) (Spec.Dsa.validatePublicKeyContract abi) :=
-  ⟨validatingCorrect M Sq hmx, validatingConstantTime M Sq, validatingSatisfiable⟩
+  ⟨validatingCorrect M Sq hmx hfp, validatingConstantTime M Sq, validatingSatisfiable⟩
 
 theorem prevalidatedABI_of {s : State} (h : (Spec.Dsa.verifyPrevalidatedContract abi).pre s) :
     VerifyingABI s ∧ Spec.Dsa.validatePublicKeyBytes (s.gpr .rdx).toNat (s.gpr .rcx).toNat
@@ -1577,12 +1581,13 @@ theorem prevalidatedSharedPost {s t : State} (h : VerifyingABI s) (hp : Verifyin
 
 theorem prevalidatedCorrect (M : Mont) (Sq : MontS)
     (hmx : (Prevalidated.verify Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Prevalidated.verify Sq.mm M.mm) = true)
     (s : State) (h : (Spec.Dsa.verifyPrevalidatedContract abi).pre s) :
     ∃ trace t, Exec isa (Prevalidated.verify Sq.mm M.mm) s trace t ∧ abiPreserved s t ∧
       (Spec.Dsa.verifyPrevalidatedContract abi).post s t := by
   obtain ⟨ha, hv⟩ := prevalidatedABI_of h
   obtain ⟨trace, t, he, hp⟩ := prevalidatedMain_ok M Sq ha.pre hv
-  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (verifyingGprPreserved ha hp), prevalidatedSharedPost ha hp⟩
+  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (((verifyingGprPreserved ha hp).of_fp (Exec.fp hfp he))), prevalidatedSharedPost ha hp⟩
 
 theorem prevalidatedConstantTime (M : Mont) (Sq : MontS) :
     ConstantTime isa (Spec.Dsa.verifyPrevalidatedContract abi).pre
@@ -1646,9 +1651,10 @@ theorem prevalidatedSatisfiable8 : ∃ s, (Spec.Dsa.verifyPrevalidatedContract a
   exact ⟨_, prevalidatedPre_of h prevalidatedSat_valid⟩
 
 theorem prevalidated_verified (M : Mont) (Sq : MontS)
-    (hmx : (Prevalidated.verify Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : (Prevalidated.verify Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Prevalidated.verify Sq.mm M.mm) = true) :
     Verified target (Prevalidated.verify Sq.mm M.mm) (Spec.Dsa.verifyPrevalidatedContract abi) :=
-  ⟨prevalidatedCorrect M Sq hmx, prevalidatedConstantTime M Sq, prevalidatedSatisfiable⟩
+  ⟨prevalidatedCorrect M Sq hmx hfp, prevalidatedConstantTime M Sq, prevalidatedSatisfiable⟩
 
 theorem validating_implies8 :
     (Spec.Dsa.validatePublicKeyContract abi).Implies (Spec.Dsa.validatePublicKeyContract abi 8) where
@@ -1678,9 +1684,10 @@ theorem validating_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 
 theorem validating_slot_verified (M : Mont) (Sq : MontS) {c : Prog isa} {fns : List String}
     (hc : c.InlineOkNS (slotsOf 0 fns) 1 = true) (hm : 8 + 8 * (0 + 1) + 8 * fns.length ≤ 2 ^ 64) (hin : c.inlineAll = Prevalidated.validate Sq.mm M.mm)
-    (hmx : (Prevalidated.validate Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : (Prevalidated.validate Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Prevalidated.validate Sq.mm M.mm) = true) :
     SlotVerified c (Spec.Dsa.validatePublicKeyContract abi 8) 0 fns :=
-  SlotVerified.of_inline hc hm (hin ▸ validatingCorrect M Sq hmx) (hin ▸ validatingConstantTime M Sq)
+  SlotVerified.of_inline hc hm (hin ▸ validatingCorrect M Sq hmx hfp) (hin ▸ validatingConstantTime M Sq)
     validating_implies8 (fun _ h => Sig.clear_of_pre h) (fun _ _ _ _ h => Sig.rsp_of_pub h)
     (fun s b hv u _ _ hp => validating_patch s b hv u hp)
 
@@ -1715,9 +1722,10 @@ theorem prevalidated_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 
 theorem prevalidated_slot_verified (M : Mont) (Sq : MontS) {c : Prog isa} {fns : List String}
     (hc : c.InlineOkNS (slotsOf 4 fns) 1 = true) (hm : 8 + 8 * (4 + 1) + 8 * fns.length ≤ 2 ^ 64) (hin : c.inlineAll = Prevalidated.verify Sq.mm M.mm)
-    (hmx : (Prevalidated.verify Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : (Prevalidated.verify Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Prevalidated.verify Sq.mm M.mm) = true) :
     SlotVerified c (Spec.Dsa.verifyPrevalidatedContract abi 8) 4 fns :=
-  SlotVerified.of_inline hc hm (hin ▸ prevalidatedCorrect M Sq hmx) (hin ▸ prevalidatedConstantTime M Sq)
+  SlotVerified.of_inline hc hm (hin ▸ prevalidatedCorrect M Sq hmx hfp) (hin ▸ prevalidatedConstantTime M Sq)
     prevalidated_implies8 (fun _ h => Sig.clear_of_pre h) (fun _ _ _ _ h => Sig.rsp_of_pub h)
     (fun s b hv u _ _ hp => prevalidated_patch s b hv u hp)
 

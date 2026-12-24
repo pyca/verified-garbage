@@ -1321,27 +1321,27 @@ termination_by structural L => L
 theorem keyExit_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {c : Bool}
     (hm : word s.mem B (8 * kOk) = mask c) :
     WP isa (.block (([.mov .rax (.mem (hdr kOk)), .alu .and .rax (.imm 1)] : List Instr) ++ exit)) s
-      fun t => t.gpr .rax = BitVec.ofNat 64 c.toNat ∧ (∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
-        t.mem = s.mem ∧ Keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] s t := by
+      fun t => t.gpr .rax = BitVec.ofNat 64 c.toNat ∧ (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
+        t.mem = s.mem ∧ Keep [.rax, .rbx, .r12, .r13, .r14, .r15] s t := by
   have hs := h.scr
   have hn := hs.nowrap
   have h256 := h.h256
   obtain hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi => hs.ld (by omega_arith)
   rw [exit_eq]
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
       t.gpr .rax = BitVec.ofNat 64 c.toNat ∧ t.gpr .rbx = word s.mem B (8 * 0) ∧
-      t.gpr .rbp = word s.mem B (8 * 1) ∧ t.gpr .r12 = word s.mem B (8 * 2) ∧
+      t.gpr .r12 = word s.mem B (8 * 2) ∧
       t.gpr .r13 = word s.mem B (8 * 3) ∧ t.gpr .r14 = word s.mem B (8 * 4) ∧
       t.gpr .r15 = word s.mem B (8 * 5) ∧ t.mem = s.mem) (by
     simp only [List.cons_append, List.nil_append]
     xrun [State.ea, hdr, h.rdi, hdrOff, hl kOk (by decide), hm, mask_and1,
-      hl 0 (by decide), hl 1 (by decide), hl 2 (by decide), hl 3 (by decide), hl 4 (by decide),
+      hl 0 (by decide), hl 2 (by decide), hl 3 (by decide), hl 4 (by decide),
       hl 5 (by decide)]) rfl)
-    fun t ⟨⟨hax, h0, h1, h2, h3, h4, h5, hm'⟩, k⟩ => ⟨hax, ?_, hm', k⟩
-  intro i hi
+    fun t ⟨⟨hax, h0, h2, h3, h4, h5, hm'⟩, k⟩ => ⟨hax, ?_, hm', k⟩
+  intro i hi hne
   rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_arith) with rfl | rfl | rfl | rfl | rfl | rfl
   · exact h0
-  · exact h1
+  · exact absurd rfl hne
   · exact h2
   · exact h3
   · exact h4
@@ -1833,7 +1833,7 @@ def TailPost (I : KIn) (s t : State) (ok : Bool) : Prop :=
      Spec.Rsa.bytesAt t.mem I.pDp I.pl = Spec.Rsa.i2osp (if c then av I s.mem aDd % dv (I.P - 1) else 0) I.pl ∧
      Spec.Rsa.bytesAt t.mem I.pDq I.pl = Spec.Rsa.i2osp (if c then av I s.mem aDd % dv (I.Q - 1) else 0) I.pl ∧
      Spec.Rsa.bytesAt t.mem I.pQi I.pl = Spec.Rsa.i2osp (if c then x else 0) I.pl) ∧
-    (∀ i < 6, t.gpr (saved.getD i .rax) = I.sv i) ∧
+    (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = I.sv i) ∧
     (∀ y, I.Z ≤ ofs I.B y → (∀ o ∈ outsL I, ∀ i < o.2, y ≠ o.1 + BitVec.ofNat 64 i) → t.mem y = s.mem y) ∧
     t.gpr .rsp = I.sp
 
@@ -1929,7 +1929,7 @@ theorem keyPart_k [InvLaw] {I : KIn} {m₀ : Mem} {s : State} (h : Front I m₀ 
         Spec.Rsa.i2osp (if cv then w' else 0) len → w' = v →
       Spec.Rsa.bytesAt u.mem o len = Spec.Rsa.i2osp (if cv = true then v else 0) len := fun hb hw => by
     simp only [Spec.Rsa.bytesAt]; rw [hmu, hb, hw]
-  refine ⟨x, hdv₁, hx₁, ?_, fun i hi => ?_, fun y hy hny => ?_, ?_⟩
+  refine ⟨x, hdv₁, hx₁, ?_, fun i hi hne => ?_, fun y hy hny => ?_, ?_⟩
   · dsimp only
     rw [hc]
     refine ⟨hax, iv bN ?_, iv bD ?_, iv bP ?_, iv bQ ?_, iv bDp ?_, iv bDq ?_, iv bQi ?_⟩
@@ -1946,7 +1946,7 @@ theorem keyPart_k [InvLaw] {I : KIn} {m₀ : Mem} {s : State} (h : Front I m₀ 
     · rw [hlen]
       refine wv_of_av hv (by rw [f₄.av hokO (by decide) (by decide) hZ, f₃.av hokN (by decide) (by decide) hZ,
         f₂.av hokC (by decide) (by decide) hZ, hx]) (by omega_using [hx₁, hqm])
-  · rw [hsv i hi, frm_word ft ht.h256 (by omega_using [hi])]; exact h₄.args.saved i hi
+  · rw [hsv i hi hne, frm_word ft ht.h256 (by omega_using [hi])]; exact h₄.args.saved i hi
   · have hy' : ∀ e ∈ storeL I, ∀ i < e.len, y ≠ e.out + BitVec.ofNat 64 i := fun e he i hi =>
       hny (e.out, e.len) (by rw [← storeL_outs]; exact List.mem_map_of_mem he) i hi
     rw [hmu, xt y hy', h₄.inScr y hy, hk.inScr y hy]
@@ -1956,26 +1956,26 @@ theorem keyPart_k [InvLaw] {I : KIn} {m₀ : Mem} {s : State} (h : Front I m₀ 
 theorem stExit_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) (st : Nat) :
     WP isa (.block (([.mov32 .rax (.imm (BitVec.ofNat 32 st))] : List Instr) ++ exit)) s
       fun t => t.gpr .rax = (BitVec.ofNat 32 st).setWidth 64 ∧
-        (∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
-        t.mem = s.mem ∧ Keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] s t := by
+        (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
+        t.mem = s.mem ∧ Keep [.rax, .rbx, .r12, .r13, .r14, .r15] s t := by
   have hs := h.scr
   have hn := hs.nowrap
   have h256 := h.h256
   obtain hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi => hs.ld (by omega_using [h256, hi])
   rw [exit_eq]
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
       t.gpr .rax = (BitVec.ofNat 32 st).setWidth 64 ∧ t.gpr .rbx = word s.mem B (8 * 0) ∧
-      t.gpr .rbp = word s.mem B (8 * 1) ∧ t.gpr .r12 = word s.mem B (8 * 2) ∧
+      t.gpr .r12 = word s.mem B (8 * 2) ∧
       t.gpr .r13 = word s.mem B (8 * 3) ∧ t.gpr .r14 = word s.mem B (8 * 4) ∧
       t.gpr .r15 = word s.mem B (8 * 5) ∧ t.mem = s.mem) (by
     simp only [List.cons_append, List.nil_append]
-    xrun [State.ea, hdr, h.rdi, hdrOff, hl 0 (by decide), hl 1 (by decide), hl 2 (by decide), hl 3 (by decide),
+    xrun [State.ea, hdr, h.rdi, hdrOff, hl 0 (by decide), hl 2 (by decide), hl 3 (by decide),
       hl 4 (by decide), hl 5 (by decide)]) rfl)
-    fun t ⟨⟨hax, h0, h1, h2, h3, h4, h5, hm'⟩, k⟩ => ⟨hax, ?_, hm', k⟩
-  intro i hi
+    fun t ⟨⟨hax, h0, h2, h3, h4, h5, hm'⟩, k⟩ => ⟨hax, ?_, hm', k⟩
+  intro i hi hne
   rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi]) with rfl | rfl | rfl | rfl | rfl | rfl
   · exact h0
-  · exact h1
+  · exact absurd rfl hne
   · exact h2
   · exact h3
   · exact h4
@@ -1985,7 +1985,7 @@ theorem stExit_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) (st : Nat)
 def ZerosPost (I : KIn) (s t : State) : Prop :=
   t.gpr .rax = (BitVec.ofNat 32 2).setWidth 64 ∧
     (∀ o ∈ outsL I, Spec.Rsa.bytesAt t.mem o.1 o.2 = List.replicate o.2 0) ∧
-    (∀ i < 6, t.gpr (saved.getD i .rax) = I.sv i) ∧
+    (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = I.sv i) ∧
     (∀ y, I.Z ≤ ofs I.B y → (∀ o ∈ outsL I, ∀ i < o.2, y ≠ o.1 + BitVec.ofNat 64 i) → t.mem y = s.mem y) ∧
     t.gpr .rsp = I.sp
 
@@ -1996,14 +1996,14 @@ theorem zerosPart_k {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) (L : KL
   refine zeros_ok (storeL I) _ s (by simp) h.ws (storeL_ok h L O) (storeL_pairwise O)
     fun t ht ft zt xt kt => ?_
   simp only [seqs]
-  refine WP.mono (stExit_ok ht 2) fun u ⟨hax, hsv, hmu, ku⟩ => ⟨hax, fun o ho => ?_, fun i hi => ?_,
+  refine WP.mono (stExit_ok ht 2) fun u ⟨hax, hsv, hmu, ku⟩ => ⟨hax, fun o ho => ?_, fun i hi hne => ?_,
     fun y hy hny => ?_, ?_⟩
   · rw [← storeL_outs] at ho
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho
     refine List.eq_replicate_iff.mpr ⟨by simp [Spec.Rsa.bytesAt], fun b hb => ?_⟩
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hb
     rw [hmu]; exact zt e he i (List.mem_range.mp hi)
-  · rw [hsv i hi, frm_word ft ht.h256 (by omega_using [hi])]; exact h.args.saved i hi
+  · rw [hsv i hi hne, frm_word ft ht.h256 (by omega_using [hi])]; exact h.args.saved i hi
   · have hy' : ∀ e ∈ storeL I, ∀ i < e.len, y ≠ e.out + BitVec.ofNat 64 i := fun e he i hi =>
       hny (e.out, e.len) (by rw [← storeL_outs]; exact List.mem_map_of_mem he) i hi
     rw [hmu, xt y hy']

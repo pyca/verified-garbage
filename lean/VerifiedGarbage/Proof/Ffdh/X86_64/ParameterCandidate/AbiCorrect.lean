@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.PrepareCall
 
 public import VerifiedGarbage.Impl.Ffdh.X86_64.ParameterCandidate.Core
@@ -157,7 +158,7 @@ theorem finishTail_ok {p : CandidateP} {used status : Nat} {s₀ s : State}
       fun t => t.gpr .rax = BitVec.ofNat 64 status ∧
         word t.mem p.up 0 = BitVec.ofNat 64 (if status = 0 then 0 else used) ∧
         Spec.Rsa.bytesAt t.mem p.op p.k = Spec.Rsa.bytesAt s.mem p.op p.k ∧
-        (∀ r ∈ saved, t.gpr r = s₀.gpr r) ∧
+        (∀ r ∈ saved, r ≠ .rbp → t.gpr r = s₀.gpr r) ∧
         Keep (saved ++ ([.rax, .rdx, .rcx] : List Reg)) s t := by
   rw [WP.block_append_iff]
   refine WP.mono (writeUsed_ok h hdi hs hstatus)
@@ -194,7 +195,7 @@ theorem finish_ok {p : CandidateP} {used status : Nat} {s₀ s : State}
       word t.mem p.up 0 = BitVec.ofNat 64 (if status = 0 then 0 else used) ∧
       Spec.Rsa.bytesAt t.mem p.op p.k =
         (if status = 1 then Spec.Rsa.bytesAt s.mem p.op p.k else List.replicate p.k 0) ∧
-      (∀ r ∈ saved, t.gpr r = s₀.gpr r) ∧ Keep (.rdi :: mmRegs) s t := by
+      (∀ r ∈ saved, r ≠ .rbp → t.gpr r = s₀.gpr r) ∧ Keep (.rdi :: mmRegs) s t := by
   have hrd := h.base.scr.ld (show 8 * oStatus + 8 ≤ p.Z by
     change 160 ≤ p.Z; omega_using [h.base.header_room])
   have heq : (BitVec.ofNat 64 status == 1) = decide (status = 1) := by
@@ -297,7 +298,7 @@ private theorem finish_result {p : CandidateP} {used : Nat} {s t : State}
 
 theorem correct_ok (U : Muls) (R : Preparation) (K : Kernel) {s : State} (c : PcCtx s) :
     WP isa (VG.Impl.Ffdh.X86_64.ParameterCandidate.code U.mm R.code K.run) s fun t => pcPost s t ∧
-      (∀ r ∈ saved, t.gpr r = s.gpr r) ∧ Keep (.rdi :: mmRegs) s t := by
+      (∀ r ∈ saved, r ≠ .rbp → t.gpr r = s.gpr r) ∧ Keep (.rdi :: mmRegs) s t := by
   unfold VG.Impl.Ffdh.X86_64.ParameterCandidate.code
   refine WP.seq (WP.mono (body_ok U R K c) fun u ⟨used, hu, hdu, hr, hout, hsaved, ku⟩ => ?_)
   let p := candidateOfState s
@@ -351,6 +352,7 @@ theorem pc_correct (U : Muls) (R : Preparation) (K : Kernel)
     (hs : SpSafe (VG.Impl.Ffdh.X86_64.ParameterCandidate.code U.mm R.code K.run))
     (hd : (VG.Impl.Ffdh.X86_64.ParameterCandidate.code U.mm R.code K.run).x86_64Depth ≤ 128)
     (hmx : ctlOk (VG.Impl.Ffdh.X86_64.ParameterCandidate.code U.mm R.code K.run) = true)
+    (hfp : noFp (VG.Impl.Ffdh.X86_64.ParameterCandidate.code U.mm R.code K.run) = true)
     (s : State) (h : pcContract.pre s) :
     ∃ tr t, Exec isa (VG.Impl.Ffdh.X86_64.ParameterCandidate.code U.mm R.code K.run) s tr t ∧
       abiPreserved s t ∧ pcContract.post s t := by
@@ -360,13 +362,13 @@ theorem pc_correct (U : Muls) (R : Preparation) (K : Kernel)
     intro r hr
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hregs _ (by decide)
-    · exact hregs _ (by decide)
+    · exact hregs _ (by decide) (by decide)
+    · exact Exec.fp hfp he
     · exact k.gpr (by decide)
-    · exact hregs _ (by decide)
-    · exact hregs _ (by decide)
-    · exact hregs _ (by decide)
-    · exact hregs _ (by decide)
+    · exact hregs _ (by decide) (by decide)
+    · exact hregs _ (by decide) (by decide)
+    · exact hregs _ (by decide) (by decide)
+    · exact hregs _ (by decide) (by decide)
   exact ⟨tr, t, he, abiPreserved_of_ctl hmx he hg, hp⟩
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate

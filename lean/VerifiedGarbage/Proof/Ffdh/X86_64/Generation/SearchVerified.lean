@@ -240,7 +240,7 @@ theorem search_candidate_run (v : RoundImpl)
   have hr := search_call_reads h k.2.1 k.2.2
   have hp := search_call_pre h ha hm k
   have hcorrect := pc_correct (Muls.of v) (Preparation.shared ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) (Muls.of v)) (Kernel.called v)
-    (SpSafe.of_all (candidateCode_sp v)) (candidateCode_depth v) (candidateCode_ctl v)
+    (SpSafe.of_all (candidateCode_sp v)) (candidateCode_depth v) (candidateCode_ctl v) (candidateCode_fp v)
   refine WP.mono (inline_stack (k := pcContract) hcorrect
     (SpSafe.of_all (candidateCode_sp v)) (candidateCode_depth v) (by decide) hp
     (hr.append_left hw.right) hw) fun t ⟨htr, htw, habi, hf, hpost⟩ => ?_
@@ -385,7 +385,7 @@ theorem search_candidate_inline_ct (v : RoundImpl) :
     RelCT isa (Two SearchCallCT) (candidateCode v) (fun _ _ => True) := by
   intro s₁ s₂ tr₁ tr₂ t₁ t₂ ⟨p, h₁, h₂⟩ he₁ he₂
   have hc := pc_correct (Muls.of v) (Preparation.shared ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) (Muls.of v)) (Kernel.called v)
-    (SpSafe.of_all (candidateCode_sp v)) (candidateCode_depth v) (candidateCode_ctl v)
+    (SpSafe.of_all (candidateCode_sp v)) (candidateCode_depth v) (candidateCode_ctl v) (candidateCode_fp v)
   have ct := inline_constantTime (k := pcContract)
     (fun s h => by obtain ⟨tr, t, he, _, _⟩ := hc s h; exact ⟨tr, t, he⟩)
     (pc_constantTime (Muls.of v) (Preparation.shared ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) (Muls.of v)) (Kernel.called v))

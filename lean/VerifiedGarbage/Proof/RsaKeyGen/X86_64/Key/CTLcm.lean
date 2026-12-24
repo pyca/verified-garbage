@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.RsaKeyGen.X86_64.Key.Lcm
 import VerifiedGarbage.Proof.RsaKeyGen.X86_64.CTBase
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtRows
@@ -294,22 +295,22 @@ theorem keyStart_k {s : State} (c : KCtx s) :
 
 /-- The postcondition, from the results against `keyOp`. -/
 theorem keyPost_of {s t₃ t : State} (c : KCtx s) (hi : InScr (arg s 10) ((arg s 11).toNat * 8) s.mem t₃.mem)
-    (R : OutsRes (keyIn s) t.mem (t.gpr .rax)) (hsv : ∀ i < 6, t.gpr (saved.getD i .rax) = (keyIn s).sv i)
+    (R : OutsRes (keyIn s) t.mem (t.gpr .rax)) (hsv : ∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = (keyIn s).sv i)
     (hf : ∀ y, (keyIn s).Z ≤ ofs (keyIn s).B y →
       (∀ o ∈ outsL (keyIn s), ∀ i < o.2, y ≠ o.1 + BitVec.ofNat 64 i) → t.mem y = t₃.mem y)
     (hsp : t.gpr .rsp = (keyIn s).sp) :
-    gprPreserved s t ∧ keyPost s t := by
+    gprPreservedButFp s t ∧ keyPost s t := by
   have ho : keyOuts s = outsL (keyIn s) := by simp only [keyOuts, outsL, keyIn, c.rsi]
-  refine ⟨⟨fun reg hreg => ?_, Mem.readW_congr fun b hb => ?_⟩, ?_⟩
+  refine ⟨⟨fun reg hreg hne => ?_, Mem.readW_congr fun b hb => ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hreg
     rcases hreg with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hsv 0 (by decide)
-    · exact hsv 1 (by decide)
+    · exact hsv 0 (by decide) (by decide)
+    · exact absurd rfl hne
     · exact hsp
-    · exact hsv 2 (by decide)
-    · exact hsv 3 (by decide)
-    · exact hsv 4 (by decide)
-    · exact hsv 5 (by decide)
+    · exact hsv 2 (by decide) (by decide)
+    · exact hsv 3 (by decide) (by decide)
+    · exact hsv 4 (by decide) (by decide)
+    · exact hsv 5 (by decide) (by decide)
   · obtain ⟨hZb, hnb⟩ := c.hret b (by omega_arith)
     rw [hf _ hZb hnb, hi _ hZb]
   · unfold keyPost keyRes
@@ -317,7 +318,7 @@ theorem keyPost_of {s t₃ t : State} (c : KCtx s) (hi : InScr (arg s 10) ((arg 
     exact R
 
 /-- `code` computes `keyOp`. -/
-theorem keyCode_wp [InvLaw] (s : State) (h : keyPre s) : WP isa code s fun t => gprPreserved s t ∧ keyPost s t := by
+theorem keyCode_wp [InvLaw] (s : State) (h : keyPre s) : WP isa code s fun t => gprPreservedButFp s t ∧ keyPost s t := by
   have c := keyCtx_of h
   rw [code_eq]
   refine wp_seqs_append (by simp) (by simp) (WP.mono (keyStart_k c) fun t₁ k₁ => ?_)

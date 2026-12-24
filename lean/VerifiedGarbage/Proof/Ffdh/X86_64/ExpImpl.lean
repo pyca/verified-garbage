@@ -53,6 +53,9 @@ structure ExpImpl where
     (codeI mul sp sl).all (fun c => c.allInstrs (fun i => !isa.writesSp i)) = true
   ctl : ∀ mul, (∀ o a b, (mul o a b).allInstrs (fun i => !loadsMxcsr i) = true) → ∀ sp sl, ExpSlots sp sl →
     (codeI mul sp sl).all ctlOk = true
+  /-- It never writes `rbp`, given that its multiplication does not. -/
+  fp : ∀ mul, (∀ o a b, (mul o a b).allInstrs (fun i => !Taint.clobbers i .rbp) = true) → ∀ sp sl, ExpSlots sp sl →
+    (codeI mul sp sl).all (fun c => c.allInstrs (fun i => !Taint.clobbers i .rbp)) = true
   ctX : ∀ M, ExpCTL (E M) sX sXl
   /-- The level of its own vector instructions. -/
   level : Impl.Scrub.X86_64.VecLevel
@@ -206,6 +209,12 @@ theorem base_spSafe (mul : Nat → Nat → Nat → Prog isa)
   obtain ⟨rfl, rfl⟩ := hs
   exact base_instrs _ mul (by decide +kernel) hm
 
+theorem base_fp (mul : Nat → Nat → Nat → Prog isa)
+    (hm : ∀ o a b, (mul o a b).allInstrs (fun i => !Taint.clobbers i .rbp) = true) (sp sl : Nat) (hs : ExpSlots sp sl) :
+    (Crt.expLoop mul Crt.tabSelect sp sl).all (fun c => c.allInstrs (fun i => !Taint.clobbers i .rbp)) = true := by
+  obtain ⟨rfl, rfl⟩ := hs
+  exact base_instrs _ mul (by decide +kernel) hm
+
 theorem base_ctl (mul : Nat → Nat → Nat → Prog isa)
     (hm : ∀ o a b, (mul o a b).allInstrs (fun i => !loadsMxcsr i) = true) (sp sl : Nat) (hs : ExpSlots sp sl) :
     (Crt.expLoop mul Crt.tabSelect sp sl).all ctlOk = true := by
@@ -239,6 +248,7 @@ def ExpImpl.base : ExpImpl where
   inlineOk := base_inlineOk'
   spSafe := base_spSafe
   ctl := base_ctl
+  fp := base_fp
   ctX := base_ctX
   level := .sse
   side := base_side

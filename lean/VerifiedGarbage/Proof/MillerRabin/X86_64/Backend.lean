@@ -1241,8 +1241,12 @@ structure RoundArith where
   mxSafe : (round mm).allInstrs (fun i => !touchesMxcsr i) = true
   /-- The round never writes `rbp`. -/
   fpSafe : noFp (round mm) = true
+  /-- Nor does its multiplication. -/
+  mmFp : ∀ o a b, noFp (mm o a b) = true
   arithDepth : ∀ o a b, (mont.mm o a b).x86_64Depth = 0
   arithSafe : ∀ o a b, (mont.mm o a b).allInstrs (fun i => !loadsMxcsr i && !isa.writesSp i) = true
+  /-- Its arithmetic inline never writes `rbp`. -/
+  montFp : ∀ o a b, (mont.mm o a b).allInstrs (fun i => !Taint.clobbers i .rbp) = true
 
 theorem RoundArith.body_inlineOk (v : RoundArith) : (body v.mm).InlineOk = true :=
   VG.Proof.MillerRabin.X86_64.body_inlineOk v.mm v.mmOk
@@ -1324,6 +1328,8 @@ structure RoundImpl extends RoundArith where
   spSafe : code.all (fun i => !isa.writesSp i) = true
   depth : code.x86_64Depth ≤ 120
   ctl : ctlOk code = true
+  /-- It never writes `rbp`. -/
+  codeFp : noFp code = true
   /-- It never touches MXCSR, so its callers' runs need not agree on it
   (`Contract.mxFree`). -/
   noMx : code.allInstrs (fun i => !touchesMxcsr i) = true
@@ -1357,6 +1363,7 @@ def RoundImpl.ofArith (a : RoundArith) (spSafe : (round a.mm).all (fun i => !isa
     spSafe := spSafe
     depth := depth
     ctl := ctlOk_of_noLoad (noLoad_of_noTouch a.mxSafe)
+    codeFp := a.fpSafe
     noMx := a.mxSafe
     correct := a.round_correct
     ct := a.round_ct

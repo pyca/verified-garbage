@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Rsa.X86_64.InvLaw
 public import VerifiedGarbage.Proof.Bignum.X86_64.CrtContract
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
@@ -173,9 +174,10 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Impl.Rsa.X86_64
 
 theorem pc_call_verified (M : Mont) (r : R2Impl M) {c : Prog isa} (hc : c.InlineOk = true)
     (hin : c.inline = Precompute.code M.mm r.code)
-    (hmx : (Precompute.code M.mm r.code).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : (Precompute.code M.mm r.code).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Precompute.code M.mm r.code) = true) :
     Verified target c (Spec.Rsa.publicPrecomputeContract abi 8) :=
-  Verified.of_inline_sig hc (hin ▸ pcCode_correct M r hmx) (hin ▸ pcCode_constantTime M r) precompute_implies8
+  Verified.of_inline_sig hc (hin ▸ pcCode_correct M r hmx hfp) (hin ▸ pcCode_constantTime M r) precompute_implies8
     (fun _ h => Sig.clear_of_pre h) (fun _ _ _ _ h => Sig.rsp_of_pub h) pc_patch
 
 /-! ## `vg_rsa_private_crt` -/

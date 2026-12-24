@@ -452,7 +452,6 @@ vg_rsa_public_precompute:
 	jne 226b
 	mov eax, 1
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -474,7 +473,6 @@ vg_rsa_public_precompute:
 	sub rcx, 1
 	jne 227b
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -1288,7 +1286,6 @@ vg_rsa_public_precompute_adx:
 	jne 238b
 	mov eax, 1
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -1310,7 +1307,6 @@ vg_rsa_public_precompute_adx:
 	sub rcx, 1
 	jne 239b
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -2403,7 +2399,6 @@ vg_rsa_crt_values:
 	mov rax, QWORD PTR [rdi+176]
 	and rax, 1
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -2436,7 +2431,6 @@ vg_rsa_crt_values:
 	jne 220b
 	xor eax, eax
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -6966,7 +6960,6 @@ vg_rsa_recover_primes_det:
 	mov rax, QWORD PTR [rdi+176]
 	and rax, 1
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -6991,7 +6984,6 @@ vg_rsa_recover_primes_det:
 	jne 254b
 	xor eax, eax
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -7523,7 +7515,6 @@ vg_rsa_check_key:
 	mov rax, QWORD PTR [rdi+176]
 	and rax, 1
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -7532,7 +7523,6 @@ vg_rsa_check_key:
 23:
 	xor eax, eax
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -7542,7 +7532,6 @@ vg_rsa_check_key:
 21:
 	xor eax, eax
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]

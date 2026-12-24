@@ -974,7 +974,6 @@ vg_ffdh_generate_key_precompute_adx:
 	mov eax, 0
 281:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -1970,7 +1969,6 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 0
 281:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -2737,7 +2735,6 @@ vg_ffdh_check_public_mr_adx_exp_ifma:
 	mov eax, 0
 21:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -3246,7 +3243,6 @@ vg_ffdh_exchange_mr_adx_exp_ifma:
 	mov eax, 0
 21:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -3930,7 +3926,6 @@ vg_ffdh_check_private_mr_adx_exp_ifma:
 	mov eax, 0
 21:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -4606,7 +4601,6 @@ vg_ffdh_derive_public_mr_adx_exp_ifma:
 	mov eax, 0
 22:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -6109,7 +6103,6 @@ vg_ffdh_check_domain_mr_adx_exp_ifma:
 	mov eax, 0
 283:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -6810,7 +6803,6 @@ vg_ffdh_check_public_mr_adx:
 	mov eax, 0
 21:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -7433,7 +7425,6 @@ vg_ffdh_exchange_mr_adx:
 	mov eax, 0
 21:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -8231,7 +8222,6 @@ vg_ffdh_check_private_mr_adx:
 	mov eax, 0
 21:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -9021,7 +9011,6 @@ vg_ffdh_derive_public_mr_adx:
 	mov eax, 0
 22:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -10638,7 +10627,6 @@ vg_ffdh_check_domain_mr_adx:
 	mov eax, 0
 283:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -11238,7 +11226,6 @@ vg_ffdh_check_public:
 	mov eax, 0
 21:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -11608,7 +11595,6 @@ vg_ffdh_exchange:
 	mov eax, 0
 21:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -12153,7 +12139,6 @@ vg_ffdh_check_private:
 	mov eax, 0
 21:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -12690,7 +12675,6 @@ vg_ffdh_derive_public:
 	mov eax, 0
 22:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -14311,7 +14295,6 @@ vg_ffdh_check_domain:
 	mov eax, 0
 283:
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]

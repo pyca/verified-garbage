@@ -277,7 +277,7 @@ structure PcPost (s t : State) (B : Addr) (Z w : Nat) (op : Addr) (ws : List (Bi
     Prop where
   words : Spec.Rsa.wordsAt t.mem op (2 * w) = ws
   rax : t.gpr .rax = BitVec.ofNat 64 c.toNat
-  saved : ∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)
+  saved : ∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)
   frame : ∀ x, Z ≤ ofs B x → 16 * w ≤ ofs op x → t.mem x = s.mem x
   keep : Keep mmRegs s t
 
@@ -352,17 +352,17 @@ theorem pcOut_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} {op : Add
   obtain hl₄ : ∀ i < 32, InRegions (t₄.rd ++ t₄.wr) (off B (8 * i)) 8 := fun i hi => by
     rw [k14.2.1, k14.2.2]; exact hl i hi
   rw [seqs_one, exit_eq]
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
       t.gpr .rax = BitVec.ofNat 64 1 ∧ t.gpr .rbx = word s.mem B (8 * 0) ∧
-      t.gpr .rbp = word s.mem B (8 * 1) ∧ t.gpr .r12 = word s.mem B (8 * 2) ∧
+      t.gpr .r12 = word s.mem B (8 * 2) ∧
       t.gpr .r13 = word s.mem B (8 * 3) ∧ t.gpr .r14 = word s.mem B (8 * 4) ∧
       t.gpr .r15 = word s.mem B (8 * 5) ∧ t.mem = t₄.mem) (by
     simp only [List.cons_append, List.nil_append]
-    xrun [State.ea, hdr, hdi₄, hdrOff, hl₄ 0 (by decide), hl₄ 1 (by decide), hl₄ 2 (by decide),
+    xrun [State.ea, hdr, hdi₄, hdrOff, hl₄ 0 (by decide), hl₄ 2 (by decide),
       hl₄ 3 (by decide), hl₄ 4 (by decide), hl₄ 5 (by decide), hword₄ (8 * 0) (by omega_arith),
-      hword₄ (8 * 1) (by omega_arith), hword₄ (8 * 2) (by omega_arith), hword₄ (8 * 3) (by omega_arith),
+      hword₄ (8 * 2) (by omega_arith), hword₄ (8 * 3) (by omega_arith),
       hword₄ (8 * 4) (by omega_arith), hword₄ (8 * 5) (by omega_arith)]) rfl)
-    fun t ⟨⟨hax, h0, h1, h2, h3, h4, h5, hm⟩, k₅⟩ => ⟨?_, hax, ?_, ?_, (k14.trans k₅).mono (by decide)⟩
+    fun t ⟨⟨hax, h0, h2, h3, h4, h5, hm⟩, k₅⟩ => ⟨?_, hax, ?_, ?_, (k14.trans k₅).mono (by decide)⟩
   · rw [hm]
     refine wordsAt_two (fun i hi => ?_) (fun i hi => ?_)
     · have h := hc₂ i hi
@@ -371,10 +371,10 @@ theorem pcOut_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} {op : Add
       exact word_eq_ofNat _ _ _ _ hi
     · rw [hc₄ i hi, hword₂ _ (by omega_arith), ← hr]
       exact word_eq_ofNat _ _ _ _ hi
-  · intro i hi
+  · intro i hi hne
     rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_arith) with rfl | rfl | rfl | rfl | rfl | rfl
     · exact h0
-    · exact h1
+    · exact absurd rfl hne
     · exact h2
     · exact h3
     · exact h4
@@ -414,7 +414,7 @@ theorem pcMain_ok (M : Mont) (r : R2Impl M) {s : State} {B : Addr} {Z k : Nat} {
     (by rw [f₂.r2_wv hn' (by decide) (by decide) (by decide) (by decide)]; exact hn₁) hR
     (fun i hi => by rw [k₁₂.2.2]; exact hpw i hi) hps)
     fun t hp => ⟨_, publicPrecompute_some hnl hv, hp.words, hp.rax,
-      fun i hi => by rw [hp.saved i hi]; exact x₁₂ i (by omega_arith),
+      fun i hi hne => by rw [hp.saved i hi hne]; exact x₁₂ i (by omega_arith),
       fun x hx hx' => by rw [hp.frame x hx hx', i₁₂ x hx], (k₁₂.trans hp.keep).mono (by decide)⟩
 
 end VG.Proof.Bignum.X86_64

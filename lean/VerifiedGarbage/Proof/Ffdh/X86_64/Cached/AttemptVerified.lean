@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Cached
 public import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTDefs
 public import VerifiedGarbage.Proof.Bignum.X86_64.R2Impl
@@ -1170,7 +1171,8 @@ theorem cgBody_ok (Mo : Mont) (R : R2Impl Mo) {s : State} (hpre : cgPre s) :
 
 theorem cg_correct (Mo : Mont) (R : R2Impl Mo)
     (hmx : (VG.Impl.Ffdh.X86_64.Cached.Generate.code Mo.mm (.seq (.block r2Head) R.code)).allInstrs
-      (fun i => !loadsMxcsr i) = true) (s : State) (h : cgContract.pre s) :
+      (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (VG.Impl.Ffdh.X86_64.Cached.Generate.code Mo.mm (.seq (.block r2Head) R.code)) = true) (s : State) (h : cgContract.pre s) :
     ∃ tr t, Exec isa (VG.Impl.Ffdh.X86_64.Cached.Generate.code Mo.mm (.seq (.block r2Head) R.code)) s tr t ∧
       abiPreserved s t ∧ cgContract.post s t := by
   have hpre := h
@@ -1178,25 +1180,25 @@ theorem cg_correct (Mo : Mont) (R : R2Impl Mo)
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
     hRetX, hRetY, _, _, hRetScr, _⟩ := h
   suffices hw : WP isa (VG.Impl.Ffdh.X86_64.Cached.Generate.code Mo.mm (.seq (.block r2Head) R.code)) s
-      fun t => gprPreserved s t ∧ cgContract.post s t by
+      fun t => gprPreservedButFp s t ∧ cgContract.post s t by
     obtain ⟨tr, t, he, hg, hp⟩ := hw
-    exact ⟨tr, t, he, abiPreserved_of_exec hmx he hg, hp⟩
+    exact ⟨tr, t, he, abiPreserved_of_exec hmx he (hg.of_fp (Exec.fp hfp he)), hp⟩
   unfold VG.Impl.Ffdh.X86_64.Cached.Generate.code
   refine WP.seq (WP.mono (cgBody_ok Mo R hpre) fun u ⟨hp, hd, hf, hs, k⟩ => ?_)
   have hZ := c.hZ
   have hk := c.k1
   refine WP.mono (exit_ok (c.hs.congr k.2.2) hd (by omega_using [hZ]) hs)
     fun t ⟨hRestore, hm, kk⟩ => ⟨⟨?_, ?_⟩, ?_⟩
-  · intro r hr
+  · intro r hr hne
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact absurd rfl hne
     · exact (kk.gpr (by decide)).trans (k.gpr (by decide))
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact hRestore _ (by decide) (by decide)
   · rw [hm]
     apply Mem.readW_congr
     intro i hi
@@ -2035,6 +2037,10 @@ theorem attemptInline_mx (v : RoundImpl) :
   rw [Code.allInstrs_eq] at h ⊢
   exact List.all_eq_true.mpr fun i hi => ((Bool.and_eq_true _ _).mp (List.all_eq_true.mp h i hi)).1
 
+/-- It never writes `rbp`. -/
+theorem attemptInline_fp (v : RoundImpl) : noFp (attemptInline v) = true :=
+  Code.all_of_allInstrs (template_instrs _ _ (by decide +kernel) v.montFp)
+
 theorem attemptCode_sp (v : RoundImpl) :
     (attemptCode v).all (fun i => !isa.writesSp i) = true := by
   apply Code.all_of_allInstrs
@@ -2044,7 +2050,7 @@ theorem attemptCode_sp (v : RoundImpl) :
 
 theorem attemptInline_verified (v : RoundImpl) :
     Verified target (attemptInline v) (Proof.Ffdh.cachedGenerateKeyContract abi) :=
-  Verified.of_correct (cg_correct v.mont (R2Impl.words v.mont) (attemptInline_mx v))
+  Verified.of_correct (cg_correct v.mont (R2Impl.words v.mont) (attemptInline_mx v) (attemptInline_fp v))
     (cg_constantTime v.mont (R2Impl.words v.mont)) cg_implies
 
 end VG.Proof.Ffdh.X86_64.Cached

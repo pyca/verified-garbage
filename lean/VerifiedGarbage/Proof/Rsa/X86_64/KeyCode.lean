@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Rsa.X86_64.KeyMain
 public import VerifiedGarbage.Proof.Bignum.X86_64.CrtEntry
 public import VerifiedGarbage.Impl.Rsa.X86_64.CheckKeyCore
@@ -303,23 +304,23 @@ theorem keyArgs_of {s : State} (h : keyContract.pre s) : KeyArgs s := by
 /-- `fail`: 0, and the saved registers restored. -/
 theorem failK_ok {t : State} {B : Addr} {Z : Nat} (hs : Scr t B Z) (hdi : t.gpr .rdi = B) (hZ : 8 * 32 ≤ Z) :
     WP isa (.block fail) t fun t' => t'.gpr .rax = BitVec.ofNat 64 (false).toNat ∧
-      (∀ i < 6, t'.gpr (saved.getD i .rax) = word t.mem B (8 * i)) ∧ t'.mem = t.mem ∧ Keep mmRegs t t' := by
+      (∀ i < 6, i ≠ 1 → t'.gpr (saved.getD i .rax) = word t.mem B (8 * i)) ∧ t'.mem = t.mem ∧ Keep mmRegs t t' := by
   have hl : ∀ i < 32, InRegions (t.rd ++ t.wr) (off B (8 * i)) 8 := fun i hi => hs.ld (by omega_arith)
   unfold fail
   rw [exit_eq]
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t' =>
+  refine WP.mono (WP.keep [.rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun t' =>
       t'.gpr .rax = BitVec.ofNat 64 (false).toNat ∧ t'.gpr .rbx = word t.mem B (8 * 0) ∧
-      t'.gpr .rbp = word t.mem B (8 * 1) ∧ t'.gpr .r12 = word t.mem B (8 * 2) ∧
+      t'.gpr .r12 = word t.mem B (8 * 2) ∧
       t'.gpr .r13 = word t.mem B (8 * 3) ∧ t'.gpr .r14 = word t.mem B (8 * 4) ∧
       t'.gpr .r15 = word t.mem B (8 * 5) ∧ t'.mem = t.mem) (by
     simp only [List.cons_append, List.nil_append]
-    xrun [State.ea, hdr, hdi, hdrOff, hl 0 (by decide), hl 1 (by decide), hl 2 (by decide), hl 3 (by decide),
+    xrun [State.ea, hdr, hdi, hdrOff, hl 0 (by decide), hl 2 (by decide), hl 3 (by decide),
       hl 4 (by decide), hl 5 (by decide)]) rfl)
-    fun t' ⟨⟨hax, h0, h1, h2, h3, h4, h5, hm⟩, k⟩ => ⟨hax, ?_, hm, k.mono (by decide)⟩
-  intro i hi
+    fun t' ⟨⟨hax, h0, h2, h3, h4, h5, hm⟩, k⟩ => ⟨hax, ?_, hm, k.mono (by decide)⟩
+  intro i hi hne
   rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_arith) with rfl | rfl | rfl | rfl | rfl | rfl
   · exact h0
-  · exact h1
+  · exact absurd rfl hne
   · exact h2
   · exact h3
   · exact h4
@@ -328,19 +329,19 @@ theorem failK_ok {t : State} {B : Addr} {Z : Nat} (hs : Scr t B Z) (hdi : t.gpr 
 /-- What `code` leaves, from the result `cb` and the saved registers. -/
 theorem keyFin {s t₁ t : State} (c : KeyArgs s) (h₁ : EntryPost s (stackArg s 10) t₁) {cb : Bool}
     (hax : t.gpr .rax = BitVec.ofNat 64 cb.toNat)
-    (hsv : ∀ i < 6, t.gpr (saved.getD i .rax) = word t₁.mem (stackArg s 10) (8 * i))
+    (hsv : ∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word t₁.mem (stackArg s 10) (8 * i))
     (hsp : t.gpr .rsp = s.gpr .rsp) (hin : InScr (stackArg s 10) ((stackArg s 11).toNat * 8) s.mem t.mem)
-    (hcb : cb = keyOf s) : gprPreserved s t ∧ keyContract.post s t := by
-  refine ⟨⟨fun reg hreg => ?_, Mem.readW_congr fun b hb => ?_⟩, ?_⟩
+    (hcb : cb = keyOf s) : gprPreservedButFp s t ∧ keyContract.post s t := by
+  refine ⟨⟨fun reg hreg hne => ?_, Mem.readW_congr fun b hb => ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hreg
     rcases hreg with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact (hsv 0 (by decide)).trans (h₁.saved 0 (by decide))
-    · exact (hsv 1 (by decide)).trans (h₁.saved 1 (by decide))
+    · exact (hsv 0 (by decide) (by decide)).trans (h₁.saved 0 (by decide))
+    · exact absurd rfl hne
     · exact hsp
-    · exact (hsv 2 (by decide)).trans (h₁.saved 2 (by decide))
-    · exact (hsv 3 (by decide)).trans (h₁.saved 3 (by decide))
-    · exact (hsv 4 (by decide)).trans (h₁.saved 4 (by decide))
-    · exact (hsv 5 (by decide)).trans (h₁.saved 5 (by decide))
+    · exact (hsv 2 (by decide) (by decide)).trans (h₁.saved 2 (by decide))
+    · exact (hsv 3 (by decide) (by decide)).trans (h₁.saved 3 (by decide))
+    · exact (hsv 4 (by decide) (by decide)).trans (h₁.saved 4 (by decide))
+    · exact (hsv 5 (by decide) (by decide)).trans (h₁.saved 5 (by decide))
   · rw [hin _ (c.hret b hb)]
   · show (t.gpr .rax).setWidth 32 = if keyOf s then 1 else 0
     rw [hax, setWidth_flag, hcb]
@@ -523,13 +524,15 @@ theorem AfterInv.mainPre {s t₁ t₂ t₃ t₄ : State} (c : KeyArgs s) (h : Af
 
 /-- `vg_rsa_check_key`, given that its code never loads MXCSR (which the
 registration file evaluates). -/
-theorem keyCode_correct (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true) (s : State)
+theorem keyCode_correct (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp code = true) (s : State)
     (h : keyContract.pre s) : ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ keyContract.post s s' := by
   have c := keyArgs_of h
   clear h
   suffices hwp : WP isa code s fun s' => gprPreserved s s' ∧ keyContract.post s s' by
     obtain ⟨t, s', he, hg, hp⟩ := hwp
     exact ⟨t, s', he, abiPreserved_of_exec hmx he hg, hp⟩
+  refine WP.gprPreserved_fp hfp ?_
   have hZ := c.hZ
   have hn := c.hs.nowrap
   have := c.k1
@@ -543,7 +546,7 @@ theorem keyCode_correct (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true) (
   refine WP.ite (!Spec.Rsa.exponentValid (Spec.Rsa.os2ip (keyE s))) (by simp [eval, hz₂]) (fun hb => ?_) (fun hb => ?_)
   · have hv : Spec.Rsa.exponentValid (Spec.Rsa.os2ip (keyE s)) = false := by simpa using hb
     refine WP.mono (failK_ok (e.scr c) e.rdi (by omega_arith)) fun t ⟨hax, hsv, hm, k⟩ =>
-      keyFin c h₁ hax (fun i hi => (hsv i hi).trans (by rw [hm₂])) ((k.gpr (by decide)).trans
+      keyFin c h₁ hax (fun i hi hne => (hsv i hi hne).trans (by rw [hm₂])) ((k.gpr (by decide)).trans
         ((h₁.keep.trans k₂).gpr (by decide))) (by rw [hm, hm₂]; exact in₁) ?_
     simp only [keyOf, Spec.Rsa.checkKey, Spec.Rsa.keyValid, hv, Bool.and_false, Bool.false_and]
   · have hv : Spec.Rsa.exponentValid (Spec.Rsa.os2ip (keyE s)) = true := by simpa using hb
@@ -556,12 +559,12 @@ theorem keyCode_correct (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true) (
       (fun hb => ?_) (fun hb => ?_)
     · have hm : Spec.Rsa.modulusValid (Spec.Rsa.os2ip (keyN s)) (s.gpr .rsi).toNat = false := by simpa using hb
       refine WP.mono (failK_ok (h₄.scr c) h₄.rdi (by omega_arith)) fun t ⟨hax, hsv, hmt, k⟩ =>
-        keyFin c h₁ hax (fun i hi => (hsv i hi).trans (h₄.saved i hi)) ((k.gpr (by decide)).trans rsp₄)
+        keyFin c h₁ hax (fun i hi hne => (hsv i hi hne).trans (h₄.saved i hi)) ((k.gpr (by decide)).trans rsp₄)
           (by rw [hmt]; exact h₄.inScr c) ?_
       simp only [keyOf, Spec.Rsa.checkKey, Spec.Rsa.keyValid, bytesAt_length, hm, Bool.false_and]
     · have hm : Spec.Rsa.modulusValid (Spec.Rsa.os2ip (keyN s)) (s.gpr .rsi).toNat = true := by simpa using hb
       refine WP.mono (main_ok (h₄.mainPre c hv hm) hv) fun t ⟨hax, hsv, hin, _, _, kk⟩ =>
-        keyFin c h₁ hax (fun i hi => (hsv i hi).trans (h₄.saved i hi)) ((kk.gpr (by decide)).trans rsp₄)
+        keyFin c h₁ hax (fun i hi hne => (hsv i hi hne).trans (h₄.saved i hi)) ((kk.gpr (by decide)).trans rsp₄)
           ((h₄.inScr c).trans hin) ?_
       simp only [keyOf, Spec.Rsa.checkKey, bytesAt_length]
 

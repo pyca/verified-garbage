@@ -282,10 +282,10 @@ call {vg_dsa_store_6_20_21}
 262:
 .base64 "D7YGRA+2CkwxyEkJwEiDxgFIg8IBSIPpAQ=="
 jne 262b
-.base64 "SYP4AUgZwEgjh2gBAABIiYdoAQAASIuHaAEAAEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KA=="
+.base64 "SYP4AUgZwEgjh2gBAABIiYdoAQAASIuHaAEAAEiD4AFIix9Mi2cQTItvGEyLdyBMi38o"
 jmp 21f
 20:
-.base64 "McBIix9Ii28ITItnEEyLbxhMi3cgTIt/KA=="
+.base64 "McBIix9Mi2cQTItvGEyLdyBMi38o"
 21:
 .base64 "ww=="
 .p2align 6"#,

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Bignum.X86_64.PubCode
@@ -1167,6 +1168,7 @@ theorem body_ok (Mo : Mont) (R : R2Impl Mo) {s : State} (g : PcG s) :
 
 theorem pc_correct (Mo : Mont) (R : R2Impl Mo)
     (hmx : (Precompute.code Mo.mm (.seq (.block r2Head) R.code)).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Precompute.code Mo.mm (.seq (.block r2Head) R.code)) = true)
     (s : State) (h : pcContract.pre s) :
     ∃ tr t, Exec isa (Precompute.code Mo.mm (.seq (.block r2Head) R.code)) s tr t ∧
       abiPreserved s t ∧ pcContract.post s t := by
@@ -1174,23 +1176,23 @@ theorem pc_correct (Mo : Mont) (R : R2Impl Mo)
   have hZ := g.hZ
   have hk := g.k1
   suffices hw : WP isa (Precompute.code Mo.mm (.seq (.block r2Head) R.code)) s
-      fun t => gprPreserved s t ∧ pcContract.post s t by
+      fun t => gprPreservedButFp s t ∧ pcContract.post s t by
     obtain ⟨tr, t, he, hg, hp⟩ := hw
-    exact ⟨tr, t, he, abiPreserved_of_exec hmx he hg, hp⟩
+    exact ⟨tr, t, he, abiPreserved_of_exec hmx he (hg.of_fp (Exec.fp hfp he)), hp⟩
   unfold Precompute.code
   refine WP.seq (WP.mono (body_ok Mo R g) fun u ⟨hr, hd, hw, hs, ho, k⟩ => ?_)
   refine WP.mono (exit_ok (g.scr.congr k.2.2) hd (by dsimp only [pcOf] at hZ ⊢; omega_using [hZ]) hs)
     fun t ⟨hRestore, hm, kk⟩ => ⟨⟨?_, ?_⟩, ?_, ?_⟩
-  · intro r hr
+  · intro r hr hne
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact absurd rfl hne
     · exact (kk.gpr (by decide)).trans (k.gpr (by decide))
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact hRestore _ (by decide) (by decide)
   · rw [hm]
     apply Mem.readW_congr
     intro i hi

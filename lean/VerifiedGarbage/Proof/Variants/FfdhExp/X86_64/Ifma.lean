@@ -55,7 +55,9 @@ def LOk (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (sp sl : Nat) : Prop :=
     (Code.block (VG.Impl.Ffdh.X86_64.Ifma.fits l sl) : Prog isa).allInstrs (fun i => !isa.writesSp i) = true ∧
     (seqs (VG.Impl.Ffdh.X86_64.Ifma.exp l sp sl)).allInstrs (fun i => !isa.writesSp i) = true ∧
     ctlOk (Code.block (VG.Impl.Ffdh.X86_64.Ifma.fits l sl) : Prog isa) = true ∧
-    ctlOk (seqs (VG.Impl.Ffdh.X86_64.Ifma.exp l sp sl)) = true
+    ctlOk (seqs (VG.Impl.Ffdh.X86_64.Ifma.exp l sp sl)) = true ∧
+    (Code.block (VG.Impl.Ffdh.X86_64.Ifma.fits l sl) : Prog isa).allInstrs (fun i => !Taint.clobbers i .rbp) = true ∧
+    (seqs (VG.Impl.Ffdh.X86_64.Ifma.exp l sp sl)).allInstrs (fun i => !Taint.clobbers i .rbp) = true
 
 /-- `Ifma.exp l sp sl`, unfolded: a statement the kernel evaluates names the
 vector code `vec l`, so that it is read from its literal
@@ -70,24 +72,25 @@ instructions in one walk, with one match for each instruction
 (`Proof/Framework/X86_64/InstrBits.lean`). -/
 theorem LOk.of_bits {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} {sp sl : Nat}
     (h : (expU% l sp sl).all Code.noCalls = true ∧
-      (Code.block (VG.Impl.Ffdh.X86_64.Ifma.fits l sl) : Prog isa).InlineOkB (bMx + bSp) = true ∧
-      (seqs (expU% l sp sl)).InlineOkB (bMx + bSp) = true) : LOk l sp sl :=
+      (Code.block (VG.Impl.Ffdh.X86_64.Ifma.fits l sl) : Prog isa).InlineOkB (bMx + bSp + bFp) = true ∧
+      (seqs (expU% l sp sl)).InlineOkB (bMx + bSp + bFp) = true) : LOk l sp sl :=
   ⟨h.1, Code.inlineOk_of_B h.2.1, Code.inlineOk_of_B h.2.2,
     Code.sp_of_bits rfl (Code.allInstrs_of_inlineOkB h.2.1), Code.sp_of_bits rfl (Code.allInstrs_of_inlineOkB h.2.2),
     ctlOk_of_noLoad (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkB h.2.1)),
-    ctlOk_of_noLoad (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkB h.2.2))⟩
+    ctlOk_of_noLoad (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkB h.2.2)),
+    Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkB h.2.1), Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkB h.2.2)⟩
 
 /-- The tests of the three layouts' code, in one declaration. -/
 theorem loks :
     ((expU% PubIfma.pay2048 sX sXl).all Code.noCalls = true ∧
-      (Code.block (VG.Impl.Ffdh.X86_64.Ifma.fits PubIfma.pay2048 sXl) : Prog isa).InlineOkB (bMx + bSp) = true ∧
-      (seqs (expU% PubIfma.pay2048 sX sXl)).InlineOkB (bMx + bSp) = true) ∧
+      (Code.block (VG.Impl.Ffdh.X86_64.Ifma.fits PubIfma.pay2048 sXl) : Prog isa).InlineOkB (bMx + bSp + bFp) = true ∧
+      (seqs (expU% PubIfma.pay2048 sX sXl)).InlineOkB (bMx + bSp + bFp) = true) ∧
     ((expU% PubIfma.pay3072 sX sXl).all Code.noCalls = true ∧
-      (Code.block (VG.Impl.Ffdh.X86_64.Ifma.fits PubIfma.pay3072 sXl) : Prog isa).InlineOkB (bMx + bSp) = true ∧
-      (seqs (expU% PubIfma.pay3072 sX sXl)).InlineOkB (bMx + bSp) = true) ∧
+      (Code.block (VG.Impl.Ffdh.X86_64.Ifma.fits PubIfma.pay3072 sXl) : Prog isa).InlineOkB (bMx + bSp + bFp) = true ∧
+      (seqs (expU% PubIfma.pay3072 sX sXl)).InlineOkB (bMx + bSp + bFp) = true) ∧
     ((expU% PubIfma.pay4096 sX sXl).all Code.noCalls = true ∧
-      (Code.block (VG.Impl.Ffdh.X86_64.Ifma.fits PubIfma.pay4096 sXl) : Prog isa).InlineOkB (bMx + bSp) = true ∧
-      (seqs (expU% PubIfma.pay4096 sX sXl)).InlineOkB (bMx + bSp) = true) := by
+      (Code.block (VG.Impl.Ffdh.X86_64.Ifma.fits PubIfma.pay4096 sXl) : Prog isa).InlineOkB (bMx + bSp + bFp) = true ∧
+      (seqs (expU% PubIfma.pay4096 sX sXl)).InlineOkB (bMx + bSp + bFp) = true) := by
   lit_decide
 
 theorem lok2048X : LOk PubIfma.pay2048 sX sXl := .of_bits loks.1
@@ -251,8 +254,18 @@ theorem ifma_ctl (mul : Nat → Nat → Nat → Prog isa)
   simp only [ExpImpl.base] at hb
   obtain ⟨a, b, c⟩ := lok hs
   rw [code_eq, List.all_cons, List.all_nil, Bool.and_true]
-  exact ctlOk_seq_of a.2.2.2.2.2.1 (ctlOk_ite_of a.2.2.2.2.2.2 (ctlOk_seq_of b.2.2.2.2.2.1
-    (ctlOk_ite_of b.2.2.2.2.2.2 (ctlOk_seq_of c.2.2.2.2.2.1 (ctlOk_ite_of c.2.2.2.2.2.2 (ctlOk_seqs_of hb))))))
+  exact ctlOk_seq_of a.2.2.2.2.2.1 (ctlOk_ite_of a.2.2.2.2.2.2.1 (ctlOk_seq_of b.2.2.2.2.2.1
+    (ctlOk_ite_of b.2.2.2.2.2.2.1 (ctlOk_seq_of c.2.2.2.2.2.1 (ctlOk_ite_of c.2.2.2.2.2.2.1 (ctlOk_seqs_of hb))))))
+
+theorem ifma_fp (mul : Nat → Nat → Nat → Prog isa)
+    (hm : ∀ o a b, (mul o a b).allInstrs (fun i => !Taint.clobbers i .rbp) = true) (sp sl : Nat) (hs : ExpSlots sp sl) :
+    (VG.Impl.Ffdh.X86_64.Ifma.code mul sp sl).all (fun c => c.allInstrs (fun i => !Taint.clobbers i .rbp)) = true := by
+  have hb := ExpImpl.base.fp mul hm sp sl hs
+  simp only [ExpImpl.base] at hb
+  obtain ⟨a, b, c⟩ := lok hs
+  rw [code_eq, List.all_cons, List.all_nil, Bool.and_true]
+  exact in_seq a.2.2.2.2.2.2.2.1 (in_ite a.2.2.2.2.2.2.2.2 (in_seq b.2.2.2.2.2.2.2.1 (in_ite b.2.2.2.2.2.2.2.2
+    (in_seq c.2.2.2.2.2.2.2.1 (in_ite c.2.2.2.2.2.2.2.2 ((all_seqs _ _).trans hb))))))
 
 private theorem ifma_fill (mul : Nat → Nat → Nat → Prog isa) (k : Nat)
     (hm : ∀ o a b, X86_64.Scrub.calleeSide (mul o a b) k 8 = true) (sp sl : Nat) :
@@ -282,6 +295,7 @@ def variant : ExpImpl where
   inlineOk := ifma_inlineOk
   spSafe := ifma_spSafe
   ctl := ifma_ctl
+  fp := ifma_fp
   ctX := ifma_ctX
   level := .evex
   side := ifma_side

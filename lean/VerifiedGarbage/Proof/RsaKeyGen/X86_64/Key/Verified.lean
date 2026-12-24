@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.RsaKeyGen.X86_64.Key.CTLcm
 public import VerifiedGarbage.Proof.RsaKeyGen.Contract
 import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -942,9 +943,9 @@ namespace VG.Proof.RsaKeyGen.X86_64.Key
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 
 theorem keyCode_correct (hmx : VG.Impl.RsaKeyGen.X86_64.Key.code.allInstrs (fun i => !loadsMxcsr i) = true)
-    (s : State) (h : keyCtr.pre s) :
+    (hfp : noFp VG.Impl.RsaKeyGen.X86_64.Key.code = true) (s : State) (h : keyCtr.pre s) :
     ∃ t s', Exec isa VG.Impl.RsaKeyGen.X86_64.Key.code s t s' ∧ abiPreserved s s' ∧ keyCtr.post s s' := by
-  obtain ⟨t, s', he, hg, hp⟩ := keyCode_wp s h
+  obtain ⟨t, s', he, hg, hp⟩ := WP.gprPreserved_fp hfp (keyCode_wp s h)
   exact ⟨t, s', he, abiPreserved_of_exec hmx he hg, hp⟩
 
 /-- Inlined, with the code of its calls of `vg_divsteps14` in place, the code as
@@ -992,16 +993,16 @@ theorem keyCall_correct (_hmx : VG.Impl.RsaKeyGen.X86_64.Key.codeCall.allInstrs 
     ∀ s, (keyCtr.clearN 3).pre s → ∃ t s', Exec isa VG.Impl.RsaKeyGen.X86_64.Key.codeCall s t s' ∧
       abiPreserved s s' ∧ keyCtr.post s s' := by
   refine ok_of_inlineAll key_inlineOk (by decide) (fun s hs => ?_) key_patch
-  obtain ⟨t, s', he, h⟩ := keyCode_correct (by lit_decide) s hs
+  obtain ⟨t, s', he, h⟩ := keyCode_correct (by lit_decide) (by lit_decide) s hs
   exact ⟨t, s', SameRuns.of_joinCallsTo key_inline s t s' he, h⟩
 
 theorem keyCall_constantTime :
     ConstantTime isa (keyCtr.clearN 3).pre keyCtr.pub VG.Impl.RsaKeyGen.X86_64.Key.codeCall := by
   refine ct_of_inlineAll key_inlineOk (by decide) (fun s hs => ?_) (fun _ _ h => h.2.2.2.2.2.2.1) ?_
-  · obtain ⟨t, s', he, -⟩ := keyCode_correct (by decide +kernel) s hs
+  · obtain ⟨t, s', he, -⟩ := keyCode_correct (by decide +kernel) (by decide +kernel) s hs
     exact ⟨t, s', SameRuns.of_joinCallsTo key_inline s t s' he⟩
   · exact ConstantTime.of_same (SameRuns.of_joinCallsTo key_inline)
-      (fun s hs => let ⟨t, s', he, _⟩ := keyCode_correct (by decide +kernel) s hs; ⟨t, s', he⟩) keyCode_constantTime
+      (fun s hs => let ⟨t, s', he, _⟩ := keyCode_correct (by decide +kernel) (by decide +kernel) s hs; ⟨t, s', he⟩) keyCode_constantTime
 
 instance keyProof : KeyProof := ⟨keyCall_correct, keyCall_constantTime⟩
 

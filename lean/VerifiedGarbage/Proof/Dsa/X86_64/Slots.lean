@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlots
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Dsa.X86_64.PrevalidatedVerified
 public import VerifiedGarbage.Proof.Dsa.X86_64.ValidatePrivateVerified
 public import VerifiedGarbage.Proof.Dsa.X86_64.DeriveCheckedVerified
@@ -289,11 +290,12 @@ public, in 72 bytes of stack. -/
 theorem signer_verified (M : Mont) (Sq : MontS) {k : Nat} {nm ns : String} {bm bs : Prog isa}
     (e : EntryOkM k 56 5 72 "vg_dsa_sign_prevalidated_shared" (PrevalidatedSign.sign (sh := .call)) nm ns bm bs)
     (hin : (Fn.slotBody 5 (PrevalidatedSign.sign (sh := .call)) nm ns bm bs).inlineAll = PrevalidatedSign.sign Sq.mm M.mm)
-    (hmx : (PrevalidatedSign.sign Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : (PrevalidatedSign.sign Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (PrevalidatedSign.sign Sq.mm M.mm) = true) :
     Verified target (Fn.signerS nm ns bm bs)
       (signContractWith Spec.Dsa.validatePrivateKeyBytes (abi.withFns [nm, ns]) 72) := by
   have hb := prevalidated_sign_slot_verified (fns := [nm, ns]) M Sq e.inl
-    (by simp only [List.length_cons, List.length_nil]; decide) hin hmx
+    (by simp only [List.length_cons, List.length_nil]; decide) hin hmx hfp
   exact Verified.forwardS (sig := Spec.Dsa.signSig) (bytes := 56) hb (by decide)
     (by simp only [List.length_cons, List.length_nil]; decide) (by decide) e.sp e.depth
     (fun
@@ -343,10 +345,11 @@ theorem parametersSat72 : ∃ s, (Proof.Dsa.checkParametersContract abi 72).pre 
 theorem parameters_verified (M : Mont) (Sq : MontS) {k : Nat} {nm ns : String} {bm bs : Prog isa}
     (e : EntryOkM k 56 0 72 "vg_dsa_check_parameters_shared" (Generate.checkParameters (sh := .call)) nm ns bm bs)
     (hin : (Fn.slotBody 0 (Generate.checkParameters (sh := .call)) nm ns bm bs).inlineAll = Generate.checkParameters Sq.mm M.mm)
-    (hmx : (Generate.checkParameters Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : (Generate.checkParameters Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Generate.checkParameters Sq.mm M.mm) = true) :
     Verified target (Fn.checkS nm ns bm bs) (Proof.Dsa.checkParametersContract (abi.withFns [nm, ns]) 72) := by
   have hb := parameters_slot_verified (fns := [nm, ns]) M Sq e.inl
-    (by simp only [List.length_cons, List.length_nil]; decide) hin hmx
+    (by simp only [List.length_cons, List.length_nil]; decide) hin hmx hfp
   exact Verified.forwardS (sig := Proof.Dsa.checkParametersSig) (bytes := 56) hb (by decide)
     (by simp only [List.length_cons, List.length_nil]; decide) (by decide) e.sp e.depth
     (fun | [_, _, _, _, _, _], _, _, _, _, _, h => h)
@@ -385,11 +388,12 @@ theorem deriveCheckedSat72 : ∃ s, (Spec.Dsa.deriveKeyDomainCheckedContract abi
 theorem deriveChecked_verified (M : Mont) (Sq : MontS) {k : Nat} {nm ns : String} {bm bs : Prog isa}
     (e : EntryOkM k 56 3 72 "vg_dsa_derive_key_checked_shared" (Generate.deriveChecked (sh := .call)) nm ns bm bs)
     (hin : (Fn.slotBody 3 (Generate.deriveChecked (sh := .call)) nm ns bm bs).inlineAll = Generate.deriveChecked Sq.mm M.mm)
-    (hmx : (Generate.deriveChecked Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : (Generate.deriveChecked Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Generate.deriveChecked Sq.mm M.mm) = true) :
     Verified target (Fn.deriveCheckedS nm ns bm bs)
       (Spec.Dsa.deriveKeyDomainCheckedContract (abi.withFns [nm, ns]) 72) := by
   have hb := derive_checked_slot_verified (fns := [nm, ns]) M Sq e.inl
-    (by simp only [List.length_cons, List.length_nil]; decide) hin hmx
+    (by simp only [List.length_cons, List.length_nil]; decide) hin hmx hfp
   exact Verified.forwardS (sig := Spec.Dsa.deriveKeySig) (bytes := 56) hb (by decide)
     (by simp only [List.length_cons, List.length_nil]; decide) (by decide) e.sp e.depth
     (fun
@@ -450,6 +454,10 @@ structure SlotBackend where
   verifyMx : (Prevalidated.verify Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true
   validatePrivateMx : (PrevalidatedSign.validate Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true
   deriveMx : (Generate.deriveKey Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true
+  validateFp : noFp (Prevalidated.validate Sq.mm M.mm) = true
+  verifyFp : noFp (Prevalidated.verify Sq.mm M.mm) = true
+  validatePrivateFp : noFp (PrevalidatedSign.validate Sq.mm M.mm) = true
+  deriveFp : noFp (Generate.deriveKey Sq.mm M.mm) = true
 
 /-- Its multiplication's name. -/
 abbrev SlotBackend.nm (A : SlotBackend) : String := A.backend.nm
@@ -479,7 +487,7 @@ theorem verify_scrubbed (A : SlotBackend) :
       (Spec.Dsa.verifyPrevalidatedApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 72) 32 := by
   have e := A.ok.verify
   have hb := prevalidated_slot_verified (fns := [A.nm, A.ns]) A.M A.Sq e.inl
-    (by simp only [List.length_cons, List.length_nil]; decide) A.verifyIn A.verifyMx
+    (by simp only [List.length_cons, List.length_nil]; decide) A.verifyIn A.verifyMx A.verifyFp
   have hw : Verified target (Fn.slotted 56 4 "vg_dsa_verify_prevalidated_shared" (Prevalidated.verify (sh := .call)) A.nm A.ns A.bm A.bs)
       (Spec.Dsa.verifyPrevalidatedContract (abi.withFns [A.nm, A.ns]) 72) :=
     Verified.forwardS (sig := Spec.Dsa.verifySig) (bytes := 56) hb (by decide)
@@ -527,7 +535,7 @@ theorem validatePublic_scrubbed (A : SlotBackend) :
       (Spec.Dsa.validatePublicKeyApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 40) 32 := by
   have e := A.ok.validate
   have hb := validating_slot_verified (fns := [A.nm, A.ns]) A.M A.Sq e.inl
-    (by simp only [List.length_cons, List.length_nil]; decide) A.validateIn A.validateMx
+    (by simp only [List.length_cons, List.length_nil]; decide) A.validateIn A.validateMx A.validateFp
   have hw : Verified target (Fn.slotted 24 0 "vg_dsa_validate_public_key_shared" (Prevalidated.validate (sh := .call)) A.nm A.ns A.bm A.bs)
       (Spec.Dsa.validatePublicKeyContract (abi.withFns [A.nm, A.ns]) 40) :=
     Verified.forwardS (sig := Spec.Dsa.validatePublicKeySig) (bytes := 24) hb (by decide)
@@ -567,7 +575,7 @@ theorem validatePrivate_scrubbed (A : SlotBackend) :
       (Spec.Dsa.validatePrivateKeyApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 40) 32 := by
   have e := A.ok.validatePrivate
   have hb := validating_private_slot_verified (fns := [A.nm, A.ns]) A.M A.Sq e.inl
-    (by simp only [List.length_cons, List.length_nil]; decide) A.validatePrivateIn A.validatePrivateMx
+    (by simp only [List.length_cons, List.length_nil]; decide) A.validatePrivateIn A.validatePrivateMx A.validatePrivateFp
   have hw : Verified target (Fn.slotted 24 0 "vg_dsa_validate_private_key_shared" (PrevalidatedSign.validate (sh := .call)) A.nm A.ns A.bm A.bs)
       (Spec.Dsa.validatePrivateKeyContract (abi.withFns [A.nm, A.ns]) 40) :=
     Verified.forwardS (sig := Spec.Dsa.validatePrivateKeySig) (bytes := 24) hb (by decide)
@@ -607,7 +615,7 @@ theorem deriveKey_scrubbed (A : SlotBackend) :
       (Spec.Dsa.deriveKeyApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 56) 32 := by
   have e := A.ok.derive
   have hb := derive_slot_verified (fns := [A.nm, A.ns]) A.M A.Sq e.inl
-    (by simp only [List.length_cons, List.length_nil]; decide) A.deriveIn A.deriveMx
+    (by simp only [List.length_cons, List.length_nil]; decide) A.deriveIn A.deriveMx A.deriveFp
   have hw : Verified target (Fn.slotted 40 3 "vg_dsa_derive_key_shared" (Generate.deriveKey (sh := .call)) A.nm A.ns A.bm A.bs)
       (Spec.Dsa.deriveKeyContract (abi.withFns [A.nm, A.ns]) 56) :=
     Verified.forwardS (sig := Spec.Dsa.deriveKeySig) (bytes := 40) hb (by decide)

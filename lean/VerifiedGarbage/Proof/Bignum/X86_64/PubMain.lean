@@ -58,7 +58,7 @@ outside the working space and `out` unchanged. -/
 structure MainPost (s t : State) (B : Addr) (Z k : Nat) (op : Addr) (r : Nat) (c : Bool) : Prop where
   bytes : (List.range k).map (fun i => t.mem (op + BitVec.ofNat 64 i)) = Spec.Rsa.i2osp r k
   rax : t.gpr .rax = BitVec.ofNat 64 c.toNat
-  saved : ∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)
+  saved : ∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)
   frame : ∀ x, Z ≤ ofs B x → (∀ j < k, x ≠ op + BitVec.ofNat 64 j) → t.mem x = s.mem x
   keep : Keep mmRegs s t
 
@@ -119,7 +119,7 @@ theorem main_ok {s : State} {B : Addr} {Z k : Nat} {op np ep ip : Addr} {L : Nat
     exact so.mask
   refine WP.mono (outPhase_ok hg₃ hZ (by omega_using [hk1]) (by omega_using [hk2]) hY₃ (by rw [x₁₃ sOut (by decide)]; exact h.hO)
     (by rw [x₁₃ sK (by decide)]; exact h.hK) hM₃ (fun j hj => by rw [k₁₃.2.2]; exact h.out j hj) h.outSep)
-    fun t ⟨hb, hax, hsv, hfr, k₄⟩ => ⟨?_, hax, fun i hi => by rw [hsv i hi]; exact x₁₃ i (by omega_using [hi]),
+    fun t ⟨hb, hax, hsv, hfr, k₄⟩ => ⟨?_, hax, fun i hi hne => by rw [hsv i hi hne]; exact x₁₃ i (by omega_using [hi]),
       fun x hx hx' => by rw [hfr x hx', i₃ x hx, i₂ x hx, i₁ x hx], (k₁₃.trans k₄).mono (by decide)⟩
   rw [hb]
   by_cases hc : Spec.Rsa.os2ip xb < Spec.Rsa.os2ip nb <;> simp [hc]

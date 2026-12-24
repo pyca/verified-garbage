@@ -295,7 +295,7 @@ theorem finPart_ok {s t₂ : State} {B : Addr} {Z k : Nat} {op np ip pp qp dpp d
   refine WP.mono (outPhaseArr_ok (j := Public.aAcc) (by decide) hg₃ hZ (by omega_using [hwq2, hwq]) (by omega_using [hk2]) rfl
     (by rw [hfx _ (by decide) (by decide)]; exact h.hO) (by rw [hfx _ (by decide) (by decide)]; exact h.hK) hM₃
     (fun j hj => by rw [k03.2.2]; exact h.out j hj) h.outSep) fun t ⟨hbytes, hax, hsv, hfr, k₄⟩ => ?_
-  refine ⟨?_, hax, fun i hi => by rw [hsv i hi]; exact hfx i (by omega_using [hi]) (by
+  refine ⟨?_, hax, fun i hi hne => by rw [hsv i hi hne]; exact hfx i (by omega_using [hi]) (by
       rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi]) with
         rfl | rfl | rfl | rfl | rfl | rfl <;> decide),
     fun x hx hx' => by rw [hfr x hx', i03 x hx], (k03.trans k₄).mono (by decide)⟩

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Bignum.X86_64.PrivPre.Out
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Proof.Bignum.X86_64.PubMain
@@ -585,21 +586,21 @@ theorem wordsAt_zero {m : Mem} {D : Addr} {L : Nat} (h : ∀ j < L * 8, m (D + B
 entry wrote and the memory outside `pre` and the working space. -/
 theorem gpr_of {s t₃ t₄ t : State} (c : PPCtx s) (h : PPHead s t₃) (hm : t₄.mem = t₃.mem)
     (k : Keep [.rax, .r8, .rsi] t₃ t₄)
-    (hsv : ∀ i < 6, t.gpr (saved.getD i .rax) = word t₄.mem (stackArg s 2) (8 * i))
+    (hsv : ∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word t₄.mem (stackArg s 2) (8 * i))
     (hrsp : t.gpr .rsp = t₄.gpr .rsp)
     (hfr : ∀ x, (stackArg s 3).toNat * 8 ≤ ofs (stackArg s 2) x →
       (∀ j < (s.gpr .rsi).toNat * 8, x ≠ s.gpr .rdi + BitVec.ofNat 64 j) → t.mem x = t₄.mem x) :
-    gprPreserved s t := by
-  refine ⟨fun reg hreg => ?_, Mem.readW_congr fun b hb => ?_⟩
+    gprPreservedButFp s t := by
+  refine ⟨fun reg hreg hne => ?_, Mem.readW_congr fun b hb => ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hreg
     rcases hreg with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact (hsv 0 (by decide)).trans (by rw [hm]; exact h.saved 0 (by decide))
-    · exact (hsv 1 (by decide)).trans (by rw [hm]; exact h.saved 1 (by decide))
+    · exact (hsv 0 (by decide) (by decide)).trans (by rw [hm]; exact h.saved 0 (by decide))
+    · exact absurd rfl hne
     · exact hrsp.trans ((k.gpr (by decide)).trans (h.keep.gpr (by decide)))
-    · exact (hsv 2 (by decide)).trans (by rw [hm]; exact h.saved 2 (by decide))
-    · exact (hsv 3 (by decide)).trans (by rw [hm]; exact h.saved 3 (by decide))
-    · exact (hsv 4 (by decide)).trans (by rw [hm]; exact h.saved 4 (by decide))
-    · exact (hsv 5 (by decide)).trans (by rw [hm]; exact h.saved 5 (by decide))
+    · exact (hsv 2 (by decide) (by decide)).trans (by rw [hm]; exact h.saved 2 (by decide))
+    · exact (hsv 3 (by decide) (by decide)).trans (by rw [hm]; exact h.saved 3 (by decide))
+    · exact (hsv 4 (by decide) (by decide)).trans (by rw [hm]; exact h.saved 4 (by decide))
+    · exact (hsv 5 (by decide) (by decide)).trans (by rw [hm]; exact h.saved 5 (by decide))
   · obtain ⟨hZx, hne⟩ := c.hret b hb
     rw [hfr _ hZx (fun j hj he => hne j hj he), hm, h.frame _ (fun j hj he => hne j hj he) hZx]
 
@@ -609,7 +610,7 @@ theorem fail_post {s t₃ t₄ t : State} (c : PPCtx s) (h : PPHead s t₃) (hm 
     (hp : MainPost t₄ t (stackArg s 2) ((stackArg s 3).toNat * 8) (s.gpr .rcx).toNat (s.gpr .rdi) 0 false)
     (hv : Spec.Rsa.modulusValid (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat))
       (s.gpr .rcx).toNat = false) :
-    gprPreserved s t ∧ ppContract.post s t := by
+    gprPreservedButFp s t ∧ ppContract.post s t := by
   have hL := c.hL
   have hk1 := c.hk1
   have hk2 := c.hk2
@@ -661,8 +662,8 @@ theorem main_post {s t₃ t₄ t₆ u : State} (c : PPCtx s) (h : PPHead s t₃)
     (ho : OutPost t₆ u (stackArg s 2) (s.gpr .rdi) (((s.gpr .rcx).toNat + 7) / 8) (wsWords (s.gpr .r9).toNat)
       (wsWords (stackArg s 1).toNat) ((s.gpr .rsi).toNat * 8) (offP (((s.gpr .rcx).toNat + 7) / 8))
       (offQ (((s.gpr .rcx).toNat + 7) / 8) (s.gpr .r9).toNat) Mk) :
-    gprPreserved s u ∧ ppContract.post s u := by
-  refine ⟨gpr_of c h hm k (fun i hi => (ho.saved i hi).trans (hR.hfix i (by omega_using [hi]) (by simp [hFixed, hi])))
+    gprPreservedButFp s u ∧ ppContract.post s u := by
+  refine ⟨gpr_of c h hm k (fun i hi hne => (ho.saved i hi hne).trans (hR.hfix i (by omega_using [hi]) (by simp [hFixed, hi])))
     (ho.rsp.trans (hR.keep.gpr (by decide))) fun x hx hne => ?_, ?_⟩
   · rw [ho.frame x (Nat.le_of_not_lt fun h' => hne _ h' (eq_add_ofs _ x)), hR.iscr x hx]
   have hL := preWords c
@@ -720,7 +721,7 @@ theorem main_post {s t₃ t₄ t₆ u : State} (c : PPCtx s) (h : PPHead s t₃)
 /-- `PrivPre.code` with Montgomery multiplication `M`, from a state its
 contract allows. -/
 theorem code_wp (M : Mont) {s : State} (c : PPCtx s) :
-    WP isa (PrivPre.code M.mm) s fun s' => gprPreserved s s' ∧ ppContract.post s s' := by
+    WP isa (PrivPre.code M.mm) s fun s' => gprPreservedButFp s s' ∧ ppContract.post s s' := by
   have hZ := c.hZ
   have hk1 := c.hk1
   have hk2 := c.hk2
@@ -756,8 +757,8 @@ theorem code_wp (M : Mont) {s : State} (c : PPCtx s) :
 /-- `vg_rsa_private_precompute` with Montgomery multiplication `M`, given
 that its code never loads MXCSR (which the registration file evaluates). -/
 theorem code_correct (M : Mont) (hmx : (PrivPre.code M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
-    (s : State) (h : ppContract.pre s) :
+    (hfp : noFp (PrivPre.code M.mm) = true) (s : State) (h : ppContract.pre s) :
     ∃ t s', Exec isa (PrivPre.code M.mm) s t s' ∧ abiPreserved s s' ∧ ppContract.post s s' := by
-  obtain ⟨t, s', he, hg, hp⟩ := code_wp M (ppCtx_of h)
+  obtain ⟨t, s', he, hg, hp⟩ := WP.gprPreserved_fp hfp (code_wp M (ppCtx_of h))
   exact ⟨t, s', he, abiPreserved_of_exec hmx he hg, hp⟩
 end VG.Proof.Bignum.X86_64.PrivPre

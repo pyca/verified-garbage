@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Backend
 public import VerifiedGarbage.Impl.MillerRabin.X86_64.Caller
 public import VerifiedGarbage.Impl.Ffdh.X86_64.ParameterCandidate.Core
@@ -106,6 +107,17 @@ private theorem call_sp (v : RoundImpl) :
   have hv : v.code.all (fun i => !isa.writesSp i) = true := v.spSafe
   simpa only [Bool.true_and, Bool.and_true] using hv
 
+private theorem call_fp (v : RoundImpl) :
+    (VG.Impl.MillerRabin.X86_64.Caller.call v.name v.code).all (fun i => !Taint.clobbers i .rbp) = true := by
+  unfold VG.Impl.MillerRabin.X86_64.Caller.call
+  rw [all_seq, all_seq, all_call,
+    show (Code.block VG.Impl.MillerRabin.X86_64.Caller.save : Prog isa).all (fun i => !Taint.clobbers i .rbp) = true
+      from by decide,
+    show (Code.block VG.Impl.MillerRabin.X86_64.Caller.restore : Prog isa).all (fun i => !Taint.clobbers i .rbp) = true
+      from by decide]
+  have hv : v.code.all (fun i => !Taint.clobbers i .rbp) = true := v.codeFp
+  simpa only [Bool.true_and, Bool.and_true] using hv
+
 /-- The candidate loads MXCSR only where the round restores it. -/
 theorem candidateCode_ctlC (v : RoundImpl) : ctlC (candidateCode v) = true := by
   apply template_ctlC _ _ _ (by
@@ -131,5 +143,11 @@ theorem candidateCode_sp (v : RoundImpl) : (candidateCode v).all (fun i => !isa.
   rw [← v.mmInline, Bignum.X86_64.allInstrs_inline] at h
   rw [Code.allInstrs_eq] at h ⊢
   exact List.all_eq_true.mpr fun i hi => ((Bool.and_eq_true _ _).mp (List.all_eq_true.mp h i hi)).2
+
+/-- The candidate never writes `rbp`. -/
+theorem candidateCode_fp (v : RoundImpl) : noFp (candidateCode v) = true :=
+  template_all _ _ _ _ (by
+    change (codeWith "" (fun _ _ _ => .block []) (.block [])).all (fun i => !Taint.clobbers i .rbp) = true
+    decide +kernel) (fun o a b => v.mmFp o a b) (call_fp v)
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Backend
 import VerifiedGarbage.Proof.Bignum.X86_64.Template
 import VerifiedGarbage.Proof.Bignum.X86_64.CallPost
@@ -701,6 +702,10 @@ theorem precomputeInline_mx (v : RoundImpl) :
   rw [Code.allInstrs_eq] at h ⊢
   exact List.all_eq_true.mpr fun i hi => ((Bool.and_eq_true _ _).mp (List.all_eq_true.mp h i hi)).1
 
+/-- It never writes `rbp`. -/
+theorem precomputeInline_fp (v : RoundImpl) : noFp (precomputeInline v) = true :=
+  Code.all_of_allInstrs (template_instrs _ _ (by decide +kernel) v.montFp)
+
 theorem precomputeCode_sp (v : RoundImpl) :
     (precomputeCode v).all (fun i => !isa.writesSp i) = true := by
   apply Code.all_of_allInstrs
@@ -709,7 +714,7 @@ theorem precomputeCode_sp (v : RoundImpl) :
   exact List.all_eq_true.mpr fun i hi => ((Bool.and_eq_true _ _).mp (List.all_eq_true.mp h i hi)).2
 
 theorem precomputeInline_verified (v : RoundImpl) : Verified target (precomputeInline v) pcContract := by
-  refine ⟨pc_correct v.mont (R2Impl.words v.mont) (precomputeInline_mx v),
+  refine ⟨pc_correct v.mont (R2Impl.words v.mont) (precomputeInline_mx v) (precomputeInline_fp v),
     pc_constantTime v.mont (R2Impl.words v.mont), ?_⟩
   obtain ⟨s, hs⟩ := precompute_sat
   exact ⟨s, pc_implies.pre s hs⟩

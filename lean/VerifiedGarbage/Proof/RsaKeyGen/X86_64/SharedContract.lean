@@ -951,7 +951,7 @@ structure SharedKEnd (s t : State) (B sp : Addr) (Z : Nat) (op up : Addr)
   out : outBytes t.mem op k = match outv with
     | some c => Spec.Rsa.i2osp c k
     | none => outBytes s.mem op k
-  saved : ∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)
+  saved : ∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)
   frame : ∀ x, ¬(below sp 128).Contains x 1 → Z ≤ ofs B x →
     (∀ b < 8, x ≠ up + BitVec.ofNat 64 b) → (∀ j < k, x ≠ op + BitVec.ofNat 64 j) →
     t.mem x = s.mem x
@@ -969,7 +969,7 @@ theorem SharedKEnd.trans_pre {s₀ s t : State} {B sp : Addr} {Z : Nat} {op up :
     (hhi : ∀ x, ¬(below sp 128).Contains x 1 → Z ≤ ofs B x → s.mem x = s₀.mem x)
     (hout : ∀ j < k, s.mem (op + BitVec.ofNat 64 j) = s₀.mem (op + BitVec.ofNat 64 j))
     (hk : Keep mmRegs s₀ s) : SharedKEnd s₀ t B sp Z op up k st u outv := by
-  refine ⟨h.rax, h.used, ?_, fun i hi => (h.saved i hi).trans (hlo i hi),
+  refine ⟨h.rax, h.used, ?_, fun i hi hne => (h.saved i hi hne).trans (hlo i hi),
     fun x he hx hu ho => (h.frame x he hx hu ho).trans (hhi x he hx),
     (hk.trans h.keep).mono (by decide)⟩
   rw [h.out]

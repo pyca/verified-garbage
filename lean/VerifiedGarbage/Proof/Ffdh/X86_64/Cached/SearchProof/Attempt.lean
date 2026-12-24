@@ -42,7 +42,7 @@ def attemptCall (v : RoundImpl) : Prog isa :=
 
 private theorem inline_correct (v : RoundImpl) (s : State) (h : cgContract.pre s) :
     ∃ tr t, Exec isa (attemptInline v) s tr t ∧ abiPreserved s t ∧ cgContract.post s t :=
-  cg_correct v.mont (R2Impl.words v.mont) (attemptInline_mx v) s h
+  cg_correct v.mont (R2Impl.words v.mont) (attemptInline_mx v) (attemptInline_fp v) s h
 
 theorem attempt_correct (v : RoundImpl) (s : State) (h : attemptContract.pre s) :
     ∃ tr t, Exec isa (attemptCode v) s tr t ∧ abiPreserved s t ∧ attemptContract.post s t := by

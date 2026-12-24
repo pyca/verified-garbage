@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Proof.Bignum.X86_64.PcMain
 import VerifiedGarbage.Proof.Bignum.X86_64.PubCode
@@ -166,15 +167,14 @@ theorem pcFail_ok {s : State} {B : Addr} {Z k : Nat} {op : Addr} (hs : Scr s B Z
     rw [k12.2.1, k12.2.2]; exact hl i hi
   have hdi₂ : t₂.gpr .rdi = B := (k12.gpr (by decide)).trans hdi
   rw [exit_eq]
-  refine WP.mono (WP.keep [.rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
       t.gpr .rbx = word s.mem B (8 * 0) ∧
-      t.gpr .rbp = word s.mem B (8 * 1) ∧ t.gpr .r12 = word s.mem B (8 * 2) ∧
+      t.gpr .r12 = word s.mem B (8 * 2) ∧
       t.gpr .r13 = word s.mem B (8 * 3) ∧ t.gpr .r14 = word s.mem B (8 * 4) ∧
       t.gpr .r15 = word s.mem B (8 * 5) ∧ t.mem = t₂.mem) (by
-    xrun [State.ea, hdr, hdi₂, hdrOff, hl₂ 0 (by decide), hl₂ 1 (by decide), hl₂ 2 (by decide),
-      hl₂ 3 (by decide), hl₂ 4 (by decide), hl₂ 5 (by decide), hw₂ 0 (by decide), hw₂ 1 (by decide),
-      hw₂ 2 (by decide), hw₂ 3 (by decide), hw₂ 4 (by decide), hw₂ 5 (by decide)]) rfl)
-    fun t ⟨⟨h0, h1, h2, h3, h4, h5, hm⟩, k₃⟩ => ⟨?_, ?_, ?_, ?_, (k12.trans k₃).mono (by decide)⟩
+    xrun [State.ea, hdr, hdi₂, hdrOff, hl₂ 0 (by decide), hl₂ 2 (by decide),
+      hl₂ 3 (by decide), hl₂ 4 (by decide), hl₂ 5 (by decide), hw₂ 0 (by decide), hw₂ 2 (by decide), hw₂ 3 (by decide), hw₂ 4 (by decide), hw₂ 5 (by decide)]) rfl)
+    fun t ⟨⟨h0, h2, h3, h4, h5, hm⟩, k₃⟩ => ⟨?_, ?_, ?_, ?_, (k12.trans k₃).mono (by decide)⟩
   · rw [Spec.Rsa.wordsAt, List.eq_replicate_iff]
     refine ⟨by simp, fun x hx => ?_⟩
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
@@ -183,10 +183,10 @@ theorem pcFail_ok {s : State} {B : Addr} {Z k : Nat} {op : Addr} (hs : Scr s B Z
     rw [hm, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
     exact hI.bytes _ (by omega_arith)
   · rw [k₃.gpr (by decide), hI.keep.gpr (by decide), hax]; rfl
-  · intro i hi
+  · intro i hi hne
     rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_arith) with rfl | rfl | rfl | rfl | rfl | rfl
     · exact h0
-    · exact h1
+    · exact absurd rfl hne
     · exact h2
     · exact h3
     · exact h4
@@ -237,7 +237,8 @@ theorem pcCtx_of {s : State} (h : pcContract.pre s) : PcCtx s := by
   exact ⟨out_scr dRs hc, hp8 ▸ out_scr dRp hc⟩
 
 theorem pcCode_correct (M : Mont) (r : R2Impl M)
-    (hmx : (Precompute.code M.mm r.code).allInstrs (fun i => !loadsMxcsr i) = true) (s : State)
+    (hmx : (Precompute.code M.mm r.code).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Precompute.code M.mm r.code) = true) (s : State)
     (h : pcContract.pre s) :
     ∃ t s', Exec isa (Precompute.code M.mm r.code) s t s' ∧ abiPreserved s s' ∧ pcContract.post s s' := by
   have c := pcCtx_of h
@@ -248,6 +249,7 @@ theorem pcCode_correct (M : Mont) (r : R2Impl M)
   suffices hwp : WP isa (Precompute.code M.mm r.code) s fun s' => gprPreserved s s' ∧ pcContract.post s s' by
     obtain ⟨t, s', he, hg, hp⟩ := hwp
     exact ⟨t, s', he, abiPreserved_of_exec hmx he hg, hp⟩
+  refine WP.gprPreserved_fp hfp ?_
   unfold Precompute.code
   refine WP.seq ?_
   rw [WP.block_append_iff]
@@ -271,18 +273,18 @@ theorem pcCode_correct (M : Mont) (r : R2Impl M)
       (Spec.Rsa.publicPrecompute (Spec.Rsa.bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat) =
         if cb then some ws else none) →
       (cb = false → ws = List.replicate (2 * (((s.gpr .rcx).toNat + 7) / 8)) 0) →
-      gprPreserved s t ∧ pcContract.post s t := by
+      gprPreservedButFp s t ∧ pcContract.post s t := by
     intro t ws cb hp hpc hws
-    refine ⟨⟨fun reg hreg => ?_, Mem.readW_congr fun b hb => ?_⟩, ?_⟩
+    refine ⟨⟨fun reg hreg hne => ?_, Mem.readW_congr fun b hb => ?_⟩, ?_⟩
     · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hreg
       rcases hreg with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · exact (hp.saved 0 (by decide)).trans (by rw [hm₂]; exact h0)
-      · exact (hp.saved 1 (by decide)).trans (by rw [hm₂]; exact h1)
+      · exact (hp.saved 0 (by decide) (by decide)).trans (by rw [hm₂]; exact h0)
+      · exact absurd rfl hne
       · exact (hp.keep.gpr (by decide)).trans (kk.gpr (by decide))
-      · exact (hp.saved 2 (by decide)).trans (by rw [hm₂]; exact h2)
-      · exact (hp.saved 3 (by decide)).trans (by rw [hm₂]; exact h3)
-      · exact (hp.saved 4 (by decide)).trans (by rw [hm₂]; exact h4)
-      · exact (hp.saved 5 (by decide)).trans (by rw [hm₂]; exact h5)
+      · exact (hp.saved 2 (by decide) (by decide)).trans (by rw [hm₂]; exact h2)
+      · exact (hp.saved 3 (by decide) (by decide)).trans (by rw [hm₂]; exact h3)
+      · exact (hp.saved 4 (by decide) (by decide)).trans (by rw [hm₂]; exact h4)
+      · exact (hp.saved 5 (by decide) (by decide)).trans (by rw [hm₂]; exact h5)
     · obtain ⟨hZx, hPx⟩ := c.hret b hb
       rw [hp.frame _ hZx hPx, i₂ _ hZx]
     · simp only [pcContract]

@@ -214,7 +214,7 @@ jmp 21f
 20:
 .base64 "uAAAAAA="
 21:
-.base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyjD"
+.base64 "SIsfTItnEEyLbxhMi3cgTIt/KMM="
 .p2align 6"#,
         vg_bignum_doubles_r2 = sym crate::dsa::vg_bignum_doubles_r2::vg_bignum_doubles_r2,
         vg_bignum_recip = sym crate::dsa::vg_bignum_recip::vg_bignum_recip,

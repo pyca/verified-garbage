@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Rsa.X86_64.InvLaw
 
 public import VerifiedGarbage.Proof.Rsa.X86_64.CvMain
@@ -383,29 +384,30 @@ theorem cvPre_of {s t₁ t : State} (c : CvCtx s) (h : CvHeadPost s t₁) (hm : 
 
 /-- The saved registers and the return address, from what `fail` or `main`
 leaves. -/
-theorem cvGpr_of {s t₂ t : State} (c : CvCtx s) (hsv : ∀ i < 6, t.gpr (saved.getD i .rax) = (cvIn s).sv i)
+theorem cvGpr_of {s t₂ t : State} (c : CvCtx s) (hsv : ∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = (cvIn s).sv i)
     (hsp : t.gpr .rsp = t₂.gpr .rsp) (hsp₂ : t₂.gpr .rsp = s.gpr .rsp)
     (hfr : ∀ x, (stackArg s 9).toNat * 8 ≤ ofs (stackArg s 8) x →
       (∀ i < (stackArg s 3).toNat, x ≠ s.gpr .r8 + BitVec.ofNat 64 i) →
       (∀ i < (stackArg s 3).toNat, x ≠ s.gpr .rdi + BitVec.ofNat 64 i) →
       (∀ i < (stackArg s 5).toNat, x ≠ s.gpr .rdx + BitVec.ofNat 64 i) → t.mem x = s.mem x) :
-    gprPreserved s t := by
-  refine ⟨fun reg hreg => ?_, Mem.readW_congr fun b hb => ?_⟩
+    gprPreservedButFp s t := by
+  refine ⟨fun reg hreg hne => ?_, Mem.readW_congr fun b hb => ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hreg
     rcases hreg with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hsv 0 (by decide)
-    · exact hsv 1 (by decide)
+    · exact hsv 0 (by decide) (by decide)
+    · exact absurd rfl hne
     · exact hsp.trans hsp₂
-    · exact hsv 2 (by decide)
-    · exact hsv 3 (by decide)
-    · exact hsv 4 (by decide)
-    · exact hsv 5 (by decide)
+    · exact hsv 2 (by decide) (by decide)
+    · exact hsv 3 (by decide) (by decide)
+    · exact hsv 4 (by decide) (by decide)
+    · exact hsv 5 (by decide) (by decide)
   · obtain ⟨hZx, n1, n2, n3⟩ := c.hret b hb
     exact hfr _ hZx n1 n2 n3
 
 /-- `vg_rsa_crt_values`, given that its code never loads MXCSR (which the
 registration file evaluates). -/
 theorem cvCode_correct [InvLaw] (hmx : CrtValues.code.allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp CrtValues.code = true)
     (s : State) (h : cvContract.pre s) :
     ∃ t s', Exec isa CrtValues.code s t s' ∧ abiPreserved s s' ∧ cvContract.post s s' := by
   have c := cvCtx_of h
@@ -415,6 +417,7 @@ theorem cvCode_correct [InvLaw] (hmx : CrtValues.code.allInstrs (fun i => !loads
   suffices hwp : WP isa CrtValues.code s fun s' => gprPreserved s s' ∧ cvContract.post s s' by
     obtain ⟨t, s', he, hg, hp⟩ := hwp
     exact ⟨t, s', he, abiPreserved_of_exec hmx he hg, hp⟩
+  refine WP.gprPreserved_fp hfp ?_
   unfold CrtValues.code
   refine WP.seq ?_
   rw [WP.block_append_iff]

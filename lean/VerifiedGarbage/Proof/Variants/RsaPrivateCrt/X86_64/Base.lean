@@ -124,9 +124,9 @@ def variant : CrtImpl where
     (Impl.Rsa.X86_64.Crt.expLoopS (CallMont.base.mm Impl.Bignum.X86_64.Public.aY Impl.Bignum.X86_64.Public.aY Impl.Bignum.X86_64.Public.aY) CallMont.base.mm Impl.Rsa.X86_64.Crt.tabSelect)
   depthP := by decide +kernel
   okP := crtP_call_ok2 (by decide +kernel)
-    (crtCodeP_correct Mont.fnBase (CrtExpL.w4S Mont.fnBase Mont.fnBase.toS) (by decide +kernel))
+    (crtCodeP_correct Mont.fnBase (CrtExpL.w4S Mont.fnBase Mont.fnBase.toS) (by decide +kernel) (by decide +kernel))
   ctP := crtP_call_ct2 (by decide +kernel)
-    (crtCodeP_correct Mont.fnBase (CrtExpL.w4S Mont.fnBase Mont.fnBase.toS) (by decide +kernel))
+    (crtCodeP_correct Mont.fnBase (CrtExpL.w4S Mont.fnBase Mont.fnBase.toS) (by decide +kernel) (by decide +kernel))
     (crtCodeP_constantTime Mont.fnBase (CrtExpL.w4S Mont.fnBase Mont.fnBase.toS) (CrtExpL.w4S_ct Mont.fnBase Mont.fnBase.toS))
   nospP := noSp_of (by decide +kernel)
   spSafeP := Code.all_of_spTest (by decide +kernel)

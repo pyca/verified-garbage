@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Bignum.X86_64.R2Impl
 public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Start
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
@@ -205,32 +206,32 @@ theorem body_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {s : State} (hpre : kp
     exact mainStatus_eq hb' hm hp
 
 theorem kp_correct (M : Mont) (E : CrtExpL M) (R : R2Impl M)
-    (hmx : ctlOk (VG.Impl.Ffdh.X86_64.Domain.CheckPrivate.code M.mm E.code (.seq (.block r2Head) R.code)) = true) (s : State) (h : kpContract.pre s) :
+    (hmx : ctlOk (VG.Impl.Ffdh.X86_64.Domain.CheckPrivate.code M.mm E.code (.seq (.block r2Head) R.code)) = true) (hfp : noFp (VG.Impl.Ffdh.X86_64.Domain.CheckPrivate.code M.mm E.code (.seq (.block r2Head) R.code)) = true) (s : State) (h : kpContract.pre s) :
     ∃ tr t, Exec isa (VG.Impl.Ffdh.X86_64.Domain.CheckPrivate.code M.mm E.code (.seq (.block r2Head) R.code)) s tr t ∧
       abiPreserved s t ∧ kpContract.post s t := by
   have hpre := h
   have c := kpCtx_of h
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hRetScr, _⟩ := h
   suffices hw : WP isa (VG.Impl.Ffdh.X86_64.Domain.CheckPrivate.code M.mm E.code (.seq (.block r2Head) R.code)) s
-      fun t => gprPreserved s t ∧ kpContract.post s t by
+      fun t => gprPreservedButFp s t ∧ kpContract.post s t by
     obtain ⟨tr, t, he, hg, hp⟩ := hw
-    exact ⟨tr, t, he, abiPreserved_of_ctl hmx he hg, hp⟩
+    exact ⟨tr, t, he, abiPreserved_of_ctl hmx he (hg.of_fp (Exec.fp hfp he)), hp⟩
   unfold VG.Impl.Ffdh.X86_64.Domain.CheckPrivate.code
   refine WP.seq (WP.mono (body_ok M E R hpre) fun u ⟨hp, hd, hf, hs, k⟩ => ?_)
   have hZ := c.hZ
   have hk := c.k1
   refine WP.mono (exit_ok (c.hs.congr k.2.2) hd (by omega_using [hZ]) hs)
     fun t ⟨hRestore, hm, kk⟩ => ⟨⟨?_, ?_⟩, ?_⟩
-  · intro r hr
+  · intro r hr hne
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact absurd rfl hne
     · exact (kk.gpr (by decide)).trans (k.gpr (by decide))
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact hRestore _ (by decide) (by decide)
   · rw [hm]
     apply Mem.readW_congr
     intro i hi

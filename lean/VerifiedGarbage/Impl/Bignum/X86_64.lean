@@ -28,7 +28,7 @@ The registers: `rdi` the working space; `r8` the accumulator, `r9` `b`,
 `r10` `m`, `r11` `a`; `r12` `w`; `r13`, `r14` counters; `r15` `-m⁻¹`;
 `rcx` a word of `a` or the multiple `u` of `m`; `r15` a carry or a borrow
 mask; `rax`, `rdx`, `rsi`, `rbx` temporaries. `-m⁻¹` stays in its header
-slot, and `rbp` is never written but saved and restored.
+slot, and `rbp` is never written, so `exit` does not restore it.
 -/
 
 @[expose] public section
@@ -278,8 +278,9 @@ def entry : List Instr :=
     .store { base := .r11, disp := 8 * sElen } .r9, .mov .rax (.mem { base := .rsp, disp := 8 }),
     .store { base := .r11, disp := 8 * sIn } .rax, .mov .rdi (.reg .r11)] : List Instr)
 
-/-- Restore the callee-saved registers. -/
-def exit : List Instr := saved.zipIdx.map fun (r, i) => .mov r (.mem (hdr i))
+/-- Restore the callee-saved registers but `rbp`, which no function writes
+(slot 1 holds it, unused). -/
+def exit : List Instr := (saved.zipIdx.filter fun (r, _) => r != .rbp).map fun (r, i) => .mov r (.mem (hdr i))
 
 /-- `r8` all ones if `m` (`k` bytes at `rdx`, `k` in `rcx`) is not a valid
 modulus: its first byte is zero, it is even, or it is below `2^511`, which

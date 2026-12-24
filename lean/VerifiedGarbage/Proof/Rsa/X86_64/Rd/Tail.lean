@@ -52,7 +52,7 @@ theorem factors_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {k : Nat}
         Spec.Rsa.i2osp (if c then (b + y) % 2 ^ (64 * w) / 2 else 0) k ∧
       (List.range k).map (fun i => t.mem (pQ + BitVec.ofNat 64 i)) =
         Spec.Rsa.i2osp (if c then wsub (64 * w) b y / 2 else 0) k ∧
-      t.gpr .rax = BitVec.ofNat 64 c.toNat ∧ (∀ i < 6, t.gpr (saved.getD i .rax) = sv i) ∧
+      t.gpr .rax = BitVec.ofNat 64 c.toNat ∧ (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = sv i) ∧
       (∀ x, (∀ i < k, x ≠ pP + BitVec.ofNat 64 i) → (∀ i < k, x ≠ pQ + BitVec.ofNat 64 i) →
         Z ≤ ofs B x → t.mem x = s.mem x) ∧
       Keep mmRegs s t := by
@@ -128,7 +128,7 @@ theorem factors_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {k : Nat}
   refine WP.mono (cvExit_ok h₈ hm₈) fun t ⟨hax, hsv', hmt, k₉⟩ => ?_
   rw [hmt]
   have wk : (k + 7) / 8 ≤ w := by omega_arith
-  refine ⟨?_, ?_, hax, fun i hi => ?_, fun x n1 n2 hx => ?_, (((k16.trans k₇).trans k₈).trans k₉).mono (by decide)⟩
+  refine ⟨?_, ?_, hax, fun i hi hne => ?_, fun x n1 n2 hx => ?_, (((k16.trans k₇).trans k₈).trans k₉).mono (by decide)⟩
   · have eP : (if c = true then wv t₆.mem B (slot w 10) ((k + 7) / 8) else 0) =
         (if c = true then (b + y) % 2 ^ (64 * w) / 2 else 0) := by
       cases c
@@ -148,7 +148,7 @@ theorem factors_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {k : Nat}
           wv_low_of_lt (v := (k + 7) / 8) (w := w) wk (by rw [v6]; exact hQ rfl), v6]
     rw [← eQ]
     exact b₈
-  · rw [hsv' i hi, fw f₈ _ (by omega_arith), fw f₇ _ (by omega_arith), hh _ (by omega_arith)]
+  · rw [hsv' i hi hne, fw f₈ _ (by omega_arith), fw f₇ _ (by omega_arith), hh _ (by omega_arith)]
     exact hsv i hi
   · rw [x₈ x n2, x₇ x n1]
     exact f6 x (by simp only [FcP, Bignum.slot, hdrBytes] at hx ⊢; omega_arith)

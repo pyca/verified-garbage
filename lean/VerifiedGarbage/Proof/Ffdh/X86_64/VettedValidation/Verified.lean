@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Impl.Ffdh.X86_64.CheckDomain
 public import VerifiedGarbage.Impl.Ffdh.X86_64.VettedValidation
 public import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTDefs
@@ -406,31 +407,31 @@ open VG.Impl.Ffdh.X86_64.Domain
 open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 
 theorem cd_correct (M : Mont) (E : CrtExpL M) (R : R2Impl M)
-    (hmx : ctlOk (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.code M.mm E.code (.seq (.block r2Head) R.code)) = true) (s : State) (h : cdContract.pre s) :
+    (hmx : ctlOk (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.code M.mm E.code (.seq (.block r2Head) R.code)) = true) (hfp : noFp (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.code M.mm E.code (.seq (.block r2Head) R.code)) = true) (s : State) (h : cdContract.pre s) :
     ∃ tr t, Exec isa (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.code M.mm E.code (.seq (.block r2Head) R.code)) s tr t ∧
       abiPreserved s t ∧ cdContract.post s t := by
   have c := cdCtx_of h
   obtain ⟨_, _, _, _, _, _, hRetScr, _⟩ := h
   suffices hw : WP isa (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.code M.mm E.code (.seq (.block r2Head) R.code)) s
-      fun t => gprPreserved s t ∧ cdContract.post s t by
+      fun t => gprPreservedButFp s t ∧ cdContract.post s t by
     obtain ⟨tr, t, he, hg, hp⟩ := hw
-    exact ⟨tr, t, he, abiPreserved_of_ctl hmx he hg, hp⟩
+    exact ⟨tr, t, he, abiPreserved_of_ctl hmx he (hg.of_fp (Exec.fp hfp he)), hp⟩
   unfold VG.Impl.Ffdh.X86_64.Domain.CheckDomain.code
   refine WP.seq (WP.mono (cd_body_ok M E R c) fun u ⟨hp, hdi, hf, hsaved, k₁⟩ => ?_)
   have hZ := c.hZ
   have hk := c.k1
   refine WP.mono (exit_ok (c.scr.congr k₁.2.2) hdi (by omega_using [hZ]) hsaved)
     fun t ⟨hRestore, hm, k₂⟩ => ⟨⟨?_, ?_⟩, ?_⟩
-  · intro r hr
+  · intro r hr hne
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact absurd rfl hne
     · exact (k₂.gpr (by decide)).trans (k₁.gpr (by decide))
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact hRestore _ (by decide) (by decide)
   · rw [hm]
     apply Mem.readW_congr
     intro i hi
@@ -455,10 +456,10 @@ namespace VG.Proof.Ffdh.X86_64.CheckDomain
 open VG VG.X86_64 VG.Proof.Bignum.X86_64 VG.Impl.Ffdh.X86_64.Domain
 
 theorem cd_verified (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sX sXl)
-    (hmx : ctlOk (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.code M.mm E.code (.seq (.block r2Head) R.code)) = true) :
+    (hmx : ctlOk (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.code M.mm E.code (.seq (.block r2Head) R.code)) = true) (hfp : noFp (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.code M.mm E.code (.seq (.block r2Head) R.code)) = true) :
     Verified target (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.code M.mm E.code (.seq (.block r2Head) R.code))
       (Spec.Ffdh.checkDomainContract abi) := by
-  exact Verified.of_correct (cd_correct M E R hmx) (cd_constantTime M E R hE) cd_implies
+  exact Verified.of_correct (cd_correct M E R hmx hfp) (cd_constantTime M E R hE) cd_implies
 
 end VG.Proof.Ffdh.X86_64.CheckDomain
 
@@ -476,7 +477,7 @@ theorem domainInline_verified (v : RoundImpl) (e : ExpImpl) : Verified target (d
     (Spec.Ffdh.checkDomainContract abi) := by
   have h := cd_verified v.mont (e.E v.mont) (R2Impl.words v.mont) (e.ctX v.mont)
   rw [e.code_eq] at h
-  exact h (domainInline_ctl v e)
+  exact h (domainInline_ctl v e) (domainInline_fp v e)
 
 theorem cdSatisfiable8 : ∃ s, (Spec.Ffdh.checkDomainContract abi 8).pre s := by
   sig_implies_sat [Spec.Ffdh.checkDomainContract, Spec.Ffdh.checkDomainSig, abi, argRegs, List.append_eq,

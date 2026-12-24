@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Domain
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Fn
 public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Backend
@@ -143,6 +144,10 @@ theorem publicCode_sp (v : RoundImpl) (e : ExpImpl) :
   exact template_instrs _ _ _ (by decide +kernel) (mul_and_right v.arithSafe)
     (e.spSafe _ (mul_and_right v.arithSafe) _ _ ⟨rfl, rfl⟩)
 
+/-- It never writes `rbp`. -/
+theorem publicInline_fp (v : RoundImpl) (e : ExpImpl) : noFp (publicInline v e) = true :=
+  Code.all_of_allInstrs (template_instrs _ _ _ (by decide +kernel) v.montFp (e.fp _ v.montFp _ _ ⟨rfl, rfl⟩))
+
 end VG.Proof.Ffdh.X86_64.CheckPublic
 
 end
@@ -161,7 +166,7 @@ theorem publicInline_verified (v : RoundImpl) (e : ExpImpl) : Verified target (p
     (Spec.Ffdh.checkPublicContract abi) := by
   have h := cp_verified v.mont (e.E v.mont) (R2Impl.words v.mont) (e.ctX v.mont)
   rw [e.code_eq] at h
-  exact h (publicInline_ctl v e)
+  exact h (publicInline_ctl v e) (publicInline_fp v e)
 
 theorem cpSatisfiable8 : ∃ s, (Spec.Ffdh.checkPublicContract abi 8).pre s := by
   sig_implies_sat [Spec.Ffdh.checkPublicContract, Spec.Ffdh.checkPublicSig, abi, argRegs, stackArgs_one, List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid]

@@ -44,10 +44,13 @@ abbrev bSp : Nat := 2
 abbrev bNs : Nat := 4
 /-- The mask of the test that an instruction does not touch `rsp` (`Instr.rspFree`). -/
 abbrev bFree : Nat := 8
+/-- The mask of the test that an instruction never writes `rbp`. -/
+abbrev bFp : Nat := 16
 
 /-- The tests of an instruction, as the bits of a number. -/
 def instrBits (i : Instr) : Nat :=
-  (!touchesMxcsr i).toNat + 2 * (Taint.keepsSp i).toNat + 4 * (!Taint.clobbers i .rsp).toNat + 8 * i.rspFree.toNat
+  (!touchesMxcsr i).toNat + 2 * (Taint.keepsSp i).toNat + 4 * (!Taint.clobbers i .rsp).toNat + 8 * i.rspFree.toNat +
+    16 * (!Taint.clobbers i .rbp).toNat
 
 /-- `instrBits`, in one match with its cases closed. -/
 def instrBitsK : Instr → Nat := inline_match% instrBits touchesMxcsr Taint.keepsSp Taint.clobbers Taint.dstOf Instr.rspFree
@@ -70,9 +73,11 @@ theorem testBit_of_hasBits {m : Nat} {i : Instr} (k : Nat) (hm : m.testBit k = t
 /-- Each test is its bit of `instrBits`. -/
 theorem instrBits_bits (i : Instr) :
     (instrBits i).testBit 0 = !touchesMxcsr i ∧ (instrBits i).testBit 1 = Taint.keepsSp i ∧
-    (instrBits i).testBit 2 = !Taint.clobbers i .rsp ∧ (instrBits i).testBit 3 = i.rspFree := by
+    (instrBits i).testBit 2 = !Taint.clobbers i .rsp ∧ (instrBits i).testBit 3 = i.rspFree ∧
+    (instrBits i).testBit 4 = !Taint.clobbers i .rbp := by
   unfold instrBits
-  cases touchesMxcsr i <;> cases Taint.keepsSp i <;> cases Taint.clobbers i .rsp <;> cases i.rspFree <;> decide
+  cases touchesMxcsr i <;> cases Taint.keepsSp i <;> cases Taint.clobbers i .rsp <;> cases i.rspFree <;>
+    cases Taint.clobbers i .rbp <;> decide
 
 theorem noTouchMx_of_hasBits {m : Nat} {i : Instr} (hm : m.testBit 0 = true) (h : hasBits m i = true) :
     (!touchesMxcsr i) = true :=
@@ -96,7 +101,11 @@ theorem noRsp_of_hasBits {m : Nat} {i : Instr} (hm : m.testBit 2 = true) (h : ha
 
 theorem rspFree_of_hasBits {m : Nat} {i : Instr} (hm : m.testBit 3 = true) (h : hasBits m i = true) :
     i.rspFree = true :=
-  (instrBits_bits i).2.2.2.symm.trans (testBit_of_hasBits 3 hm h)
+  (instrBits_bits i).2.2.2.1.symm.trans (testBit_of_hasBits 3 hm h)
+
+theorem noFp_of_hasBits {m : Nat} {i : Instr} (hm : m.testBit 4 = true) (h : hasBits m i = true) :
+    (!Taint.clobbers i .rbp) = true :=
+  (instrBits_bits i).2.2.2.2.symm.trans (testBit_of_hasBits 4 hm h)
 
 /-- The tests of `m`, from those of a mask with more. -/
 theorem hasBits_of_lor {a m : Nat} {i : Instr} (h : hasBits (Nat.lor a m) i = true) : hasBits m i = true := by
@@ -150,6 +159,11 @@ theorem Code.noRsp_of_bits (hm : m.testBit 2 = true) (h : c.allInstrs (hasBits m
 theorem Code.rspFree_of_bits (hm : m.testBit 3 = true) (h : c.allInstrs (hasBits m) = true) :
     c.allInstrs Instr.rspFree = true :=
   Code.allInstrs_mono (fun _ => rspFree_of_hasBits hm) h
+
+/-- No instruction writes `rbp`, for `bFp`. -/
+theorem Code.noRbp_of_bits (hm : m.testBit 4 = true) (h : c.allInstrs (hasBits m) = true) :
+    c.allInstrs (fun i => !Taint.clobbers i .rbp) = true :=
+  Code.allInstrs_mono (fun _ => noFp_of_hasBits hm) h
 
 /-- `Code.InlineOk`, and the tests of `m` of every instruction of the code and
 of the functions it calls, in one walk of the code and one match for each

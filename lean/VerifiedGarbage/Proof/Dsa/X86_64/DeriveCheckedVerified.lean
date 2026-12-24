@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Bignum.X86_64.MontSq
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlots
@@ -991,7 +992,7 @@ theorem deriveCheckedSuccess_ok (M : Mont) (Sq : MontS) {p : DeriveInput} {origi
     rfl
   obtain hlen : p.outLen = p.params.length + p.yb.length + p.x.length := by
     rw [p.paramsLength, VG.Proof.Dsa.encodeBE_length, p.xLength]; unfold DeriveInput.outLen; omega_arith
-  refine ⟨?_, ?_, fun i hi => (hsave i hi).trans ((hwv _ (by unfold deriveExtent derivedY usedBytes; omega_using [hi])).trans
+  refine ⟨?_, ?_, fun i hi hne => (hsave i hi hne).trans ((hwv _ (by unfold deriveExtent derivedY usedBytes; omega_using [hi])).trans
       ((hfv.word (Or.inl (by omega_using [hi])) (by omega_using [hi])).trans (hsv i hi))), ?_,
     ((hkeep'.trans hkw).trans hkt).mono (by decide)⟩
   · rw [hret]
@@ -1235,19 +1236,19 @@ theorem DeriveABI.pre {s : State} (h : DeriveABI s) : DerivePre h.input s := by
 def DeriveABI.call {s : State} (h : DeriveABI s) : DeriveCall := ⟨h.input, s, h.pre⟩
 
 theorem deriveGprPreserved {s t : State} (h : DeriveABI s) (hp : DerivePost h.input s t) :
-    gprPreserved s t := by
+    gprPreservedButFp s t := by
   obtain ⟨_, _, hsaved, hf, hk⟩ := hp
   refine ⟨?_, Mem.readW_congr fun i hi => ?_⟩
-  · intro reg hr
+  · intro reg hr hne
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hsaved 0 (by decide)
-    · exact hsaved 1 (by decide)
+    · exact hsaved 0 (by decide) (by decide)
+    · exact absurd rfl hne
     · exact hk.gpr (by decide)
-    · exact hsaved 2 (by decide)
-    · exact hsaved 3 (by decide)
-    · exact hsaved 4 (by decide)
-    · exact hsaved 5 (by decide)
+    · exact hsaved 2 (by decide) (by decide)
+    · exact hsaved 3 (by decide) (by decide)
+    · exact hsaved 4 (by decide) (by decide)
+    · exact hsaved 5 (by decide) (by decide)
   · refine hf _ (Nat.le_trans h.used (out_scr h.retScratch
       (contains_byte (s.gpr .rsp) (i := i) (len := 8) hi (by decide)))) fun j hj => ?_
     have hol : h.input.outLen = (s.gpr .rsi).toNat := h.outLength.symm
@@ -1268,12 +1269,13 @@ theorem deriveSharedPost {s t : State} (h : DeriveABI s) (hp : DerivePost h.inpu
 
 theorem deriveCorrect (M : Mont) (Sq : MontS)
     (hmx : (Generate.deriveKey Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Generate.deriveKey Sq.mm M.mm) = true)
     (s : State) (h : (Spec.Dsa.deriveKeyContract abi).pre s) :
     ∃ trace t, Exec isa (Generate.deriveKey Sq.mm M.mm) s trace t ∧ abiPreserved s t ∧
       (Spec.Dsa.deriveKeyContract abi).post s t := by
   have ha := deriveABI_of h
   obtain ⟨trace, t, he, hp⟩ := deriveMain_ok M Sq ha.pre
-  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (deriveGprPreserved ha hp), deriveSharedPost ha hp⟩
+  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (((deriveGprPreserved ha hp).of_fp (Exec.fp hfp he))), deriveSharedPost ha hp⟩
 
 theorem ExecutionLayout.ext' {L₁ L₂ : ExecutionLayout} (hb : L₁.base = L₂.base) (hp : L₁.pLen = L₂.pLen)
     (hq : L₁.qLen = L₂.qLen) (hm : L₁.modulus = L₂.modulus) (hs : L₁.subgroup = L₂.subgroup)
@@ -1400,17 +1402,19 @@ theorem derive_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 theorem parameters_slot_verified (M : Mont) (Sq : MontS) {c : Prog isa} {fns : List String}
     (hc : c.InlineOkNS (slotsOf 0 fns) 1 = true) (hm : 8 + 8 * (0 + 1) + 8 * fns.length ≤ 2 ^ 64)
     (hin : c.inlineAll = Generate.checkParameters Sq.mm M.mm)
-    (hmx : (Generate.checkParameters Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : (Generate.checkParameters Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Generate.checkParameters Sq.mm M.mm) = true) :
     SlotVerified c (Proof.Dsa.checkParametersContract abi 8) 0 fns :=
-  SlotVerified.of_inline hc hm (hin ▸ parametersCorrect M Sq hmx) (hin ▸ parametersConstantTime M Sq)
+  SlotVerified.of_inline hc hm (hin ▸ parametersCorrect M Sq hmx hfp) (hin ▸ parametersConstantTime M Sq)
     parameters_implies8 (fun _ h => Sig.clear_of_pre h) (fun _ _ _ _ h => Sig.rsp_of_pub h)
     (fun s b hv u _ _ hp => parameters_patch s b hv u hp)
 
 theorem derive_slot_verified (M : Mont) (Sq : MontS) {c : Prog isa} {fns : List String}
     (hc : c.InlineOkNS (slotsOf 3 fns) 1 = true) (hm : 8 + 8 * (3 + 1) + 8 * fns.length ≤ 2 ^ 64) (hin : c.inlineAll = Generate.deriveKey Sq.mm M.mm)
-    (hmx : (Generate.deriveKey Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : (Generate.deriveKey Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Generate.deriveKey Sq.mm M.mm) = true) :
     SlotVerified c (Spec.Dsa.deriveKeyContract abi 8) 3 fns :=
-  SlotVerified.of_inline hc hm (hin ▸ deriveCorrect M Sq hmx) (hin ▸ deriveConstantTime M Sq)
+  SlotVerified.of_inline hc hm (hin ▸ deriveCorrect M Sq hmx hfp) (hin ▸ deriveConstantTime M Sq)
     derive_implies8 (fun _ h => Sig.clear_of_pre h) (fun _ _ _ _ h => Sig.rsp_of_pub h)
     derive_patch
 
@@ -1468,13 +1472,14 @@ theorem deriveChecked_of_pre {s : State} {stack : Nat} (h : (Spec.Dsa.deriveKeyC
 
 theorem deriveCheckedCorrect (M : Mont) (Sq : MontS)
     (hmx : (Generate.deriveChecked Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Generate.deriveChecked Sq.mm M.mm) = true)
     (s : State) (h : (Spec.Dsa.deriveKeyDomainCheckedContract abi).pre s) :
     ∃ trace t, Exec isa (Generate.deriveChecked Sq.mm M.mm) s trace t ∧ abiPreserved s t ∧
       (Spec.Dsa.deriveKeyDomainCheckedContract abi).post s t := by
   obtain ⟨hd, hc⟩ := deriveChecked_pre h
   have ha := deriveABI_of hd
   obtain ⟨trace, t, he, hp⟩ := deriveCheckedMain_ok M Sq ha.pre hc
-  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (deriveGprPreserved ha hp), deriveSharedPost ha hp⟩
+  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (((deriveGprPreserved ha hp).of_fp (Exec.fp hfp he))), deriveSharedPost ha hp⟩
 
 theorem deriveCheckedConstantTime (M : Mont) (Sq : MontS) :
     ConstantTime isa (Spec.Dsa.deriveKeyDomainCheckedContract abi).pre
@@ -1561,9 +1566,10 @@ theorem deriveChecked_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 theorem derive_checked_slot_verified (M : Mont) (Sq : MontS) {c : Prog isa} {fns : List String}
     (hc : c.InlineOkNS (slotsOf 3 fns) 1 = true) (hm : 8 + 8 * (3 + 1) + 8 * fns.length ≤ 2 ^ 64)
     (hin : c.inlineAll = Generate.deriveChecked Sq.mm M.mm)
-    (hmx : (Generate.deriveChecked Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : (Generate.deriveChecked Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (Generate.deriveChecked Sq.mm M.mm) = true) :
     SlotVerified c (Spec.Dsa.deriveKeyDomainCheckedContract abi 8) 3 fns :=
-  SlotVerified.of_inline hc hm (hin ▸ deriveCheckedCorrect M Sq hmx) (hin ▸ deriveCheckedConstantTime M Sq)
+  SlotVerified.of_inline hc hm (hin ▸ deriveCheckedCorrect M Sq hmx hfp) (hin ▸ deriveCheckedConstantTime M Sq)
     deriveChecked_implies8 (fun _ h => Sig.clear_of_pre h) (fun _ _ _ _ h => Sig.rsp_of_pub h)
     deriveChecked_patch
 

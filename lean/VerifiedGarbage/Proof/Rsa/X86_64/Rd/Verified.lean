@@ -1,6 +1,7 @@
 module
 
 -- separate module: it builds in parallel with the batched inverse's proofs (`InvInstance`, which imports the divstep algebra), which only `Instances` brings in
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Framework.Sig
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Impl.Rsa.X86_64.KeyCalls
@@ -143,6 +144,7 @@ theorem rdWritten_of {m : Mem} {pp pq : Addr} {rax : BitVec 64} {nb eb db : List
     exact ⟨rfl, by rw [b1, b2]⟩
 
 theorem rdCode_correct [InvLaw] (hmx : Impl.Rsa.X86_64.Keys.RecoverDet.code.allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp Impl.Rsa.X86_64.Keys.RecoverDet.code = true)
     (s : State) (h : rdContract.pre s) :
     ∃ t s', Exec isa Impl.Rsa.X86_64.Keys.RecoverDet.code s t s' ∧ abiPreserved s s' ∧ rdContract.post s s' := by
   obtain ⟨h, hel8⟩ := rd_rp h
@@ -153,6 +155,7 @@ theorem rdCode_correct [InvLaw] (hmx : Impl.Rsa.X86_64.Keys.RecoverDet.code.allI
   suffices hwp : WP isa Impl.Rsa.X86_64.Keys.RecoverDet.code s fun s' => gprPreserved s s' ∧ rdContract.post s s' by
     obtain ⟨t, s', he, hg, hp⟩ := hwp
     exact ⟨t, s', he, abiPreserved_of_exec hmx he hg, hp⟩
+  refine WP.gprPreserved_fp hfp ?_
   unfold Impl.Rsa.X86_64.Keys.RecoverDet.code
   refine WP.seq ?_
   rw [WP.block_append_iff]
@@ -2093,12 +2096,12 @@ theorem rd_nf : (Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall.joinCallsTo "vg_di
 
 /-- `vg_rsa_recover_primes_det`, given the checks of its code that the registration file evaluates. -/
 theorem rd_verified [InvLaw] (hc : Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall.InlineOkN 2 = true)
-    (hmx : RecoverDet.code.allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : RecoverDet.code.allInstrs (fun i => !loadsMxcsr i) = true) (hfp : noFp RecoverDet.code = true) :
     Verified target Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall (Spec.Rsa.recoverPrimesDetContract abi 16) :=
   Verified.of_inlineAll hc (by decide)
-    (fun s hs => let ⟨t, s', e, h⟩ := rdCode_correct hmx s hs; ⟨t, s', exec_of_join_nf rd_nf e, h⟩)
+    (fun s hs => let ⟨t, s', e, h⟩ := rdCode_correct hmx hfp s hs; ⟨t, s', exec_of_join_nf rd_nf e, h⟩)
     (ConstantTime.of_same (sameRuns_of_join_nf rd_nf)
-      (fun s hs => let ⟨t, s', e, _⟩ := rdCode_correct hmx s hs; ⟨t, s', e⟩) rdCode_constantTime) rd_implies
+      (fun s hs => let ⟨t, s', e, _⟩ := rdCode_correct hmx hfp s hs; ⟨t, s', e⟩) rdCode_constantTime) rd_implies
     (fun _ h => Sig.clearN_of_pre (d := 1) h)
     (fun s b hv u hs hp => rd_patch s b hv u (rd_implies.pre s hs) (Sig.clearN_of_pre (d := 1) hs) hp)
     (fun _ _ _ _ h => Sig.rsp_of_pub h)

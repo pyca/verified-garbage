@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTDefs
 public import VerifiedGarbage.Impl.Rsa.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
@@ -136,12 +137,12 @@ theorem cv_nf : (Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall.joinCallsTo "vg_div
 
 /-- `vg_rsa_crt_values`, given the checks of its code that the registration file evaluates. -/
 theorem cv_verified [InvLaw] (hc : Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall.InlineOkN 3 = true)
-    (hmx : CrtValues.code.allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : CrtValues.code.allInstrs (fun i => !loadsMxcsr i) = true) (hfp : noFp CrtValues.code = true) :
     Verified target Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall (Spec.Rsa.crtValuesContract abi 24) :=
   Verified.of_inlineAll hc (by decide)
-    (fun s hs => let ⟨t, s', e, h⟩ := cvCode_correct hmx s hs; ⟨t, s', Rd.exec_of_join_nf cv_nf e, h⟩)
+    (fun s hs => let ⟨t, s', e, h⟩ := cvCode_correct hmx hfp s hs; ⟨t, s', Rd.exec_of_join_nf cv_nf e, h⟩)
     (ConstantTime.of_same (Rd.sameRuns_of_join_nf cv_nf)
-      (fun s hs => let ⟨t, s', e, _⟩ := cvCode_correct hmx s hs; ⟨t, s', e⟩) cvCode_constantTime) cv_implies
+      (fun s hs => let ⟨t, s', e, _⟩ := cvCode_correct hmx hfp s hs; ⟨t, s', e⟩) cvCode_constantTime) cv_implies
     (fun _ h => Sig.clearN_of_pre (d := 2) h)
     (fun s b hv u hs hp => cv_patch s b hv u (cv_implies.pre s hs) (Sig.clearN_of_pre (d := 2) hs) hp)
     (fun _ _ _ _ h => Sig.rsp_of_pub h)
@@ -311,10 +312,10 @@ theorem key_nf : Impl.Rsa.X86_64.KeyCalls.CheckKey.codeCall.inlineAll.nf = code.
 
 /-- `vg_rsa_check_key`, given the checks of its code that the registration file evaluates. -/
 theorem key_verified (hc : Impl.Rsa.X86_64.KeyCalls.CheckKey.codeCall.InlineOkN 2 = true)
-    (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true) (hfp : noFp code = true) :
     Verified target Impl.Rsa.X86_64.KeyCalls.CheckKey.codeCall (Spec.Rsa.checkKeyContract abi 16) :=
   Verified.of_inlineAll hc (by decide)
-    (fun s hs => let ⟨t, s', e, h⟩ := keyCode_correct hmx s hs; ⟨t, s', (Exec.iff_of_nf_eq key_nf).mpr e, h⟩)
+    (fun s hs => let ⟨t, s', e, h⟩ := keyCode_correct hmx hfp s hs; ⟨t, s', (Exec.iff_of_nf_eq key_nf).mpr e, h⟩)
     (ConstantTime.of_nf_eq key_nf keyCode_constantTime)
     key_implies (fun _ h => Sig.clearN_of_pre (d := 1) h) (fun _ _ _ _ _ hp => hp) (fun _ _ _ _ h => Sig.rsp_of_pub h)
 
@@ -343,29 +344,29 @@ theorem precompute_verified :
     Verified target (Impl.Rsa.X86_64.Precompute.code Proof.Rsa.X86_64.CallMont.base.mm)
       (Spec.Rsa.publicPrecomputeContract abi 8) :=
   pc_call_verified Proof.Bignum.X86_64.Mont.fnBase (Proof.Bignum.X86_64.R2Impl.words _)
-    (by decide +kernel) rfl (by decide +kernel)
+    (by decide +kernel) rfl (by decide +kernel) (by decide +kernel)
 
 theorem precomputeAdx_verified :
     Verified target (Impl.Rsa.X86_64.Precompute.code Proof.Rsa.X86_64.CallMont.adx.mm
       (Impl.Bignum.X86_64.R2Adx.choice Proof.Rsa.X86_64.CallMont.adx.mm))
       (Spec.Rsa.publicPrecomputeContract abi 8) :=
   pc_call_verified Proof.Bignum.X86_64.Mont.fnAdx (Proof.Bignum.X86_64.R2Impl.adx _)
-    (by decide +kernel) rfl (by decide +kernel)
+    (by decide +kernel) rfl (by decide +kernel) (by decide +kernel)
 
 theorem crtValues_verified :
     Verified target (Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall)
       (Spec.Rsa.crtValuesContract abi 24) :=
-  cv_verified (by lit_decide) (by decide +kernel)
+  cv_verified (by lit_decide) (by decide +kernel) (by decide +kernel)
 
 theorem checkKey_verified :
     Verified target (Impl.Rsa.X86_64.KeyCalls.CheckKey.codeCall)
       (Spec.Rsa.checkKeyContract abi 16) :=
-  Key.key_verified (by decide +kernel) (by decide +kernel)
+  Key.key_verified (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 /-- `vg_rsa_recover_primes_det`, with the batched inverse's instance. -/
 theorem recoverDet_verified :
     Verified target Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall (Spec.Rsa.recoverPrimesDetContract abi 16) :=
-  Rd.rd_verified (by decide +kernel) (by decide +kernel)
+  Rd.rd_verified (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 end VG.Proof.Rsa.X86_64.Instances
 

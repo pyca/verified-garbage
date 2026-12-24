@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Dsa.X86_64.Generate
 public import VerifiedGarbage.Impl.Dsa.X86_64.Prevalidated
 public import VerifiedGarbage.Impl.Dsa.X86_64.PrevalidatedSign
 public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubChecks
 
 /-!
@@ -33,7 +34,7 @@ def entries : List (Prog isa → (Nat → Nat → Nat → Prog isa) → Prog isa
     PrevalidatedSign.sign, PrevalidatedSign.validate, Generate.deriveChecked]
 
 /-- That each function over the arithmetic `sqI` and `mulI`, inlined, never
-loads MXCSR. -/
+loads MXCSR or writes `rbp`. -/
 structure Checks (sqI : Prog isa) (mulI : Nat → Nat → Nat → Prog isa) : Prop where
   validate : (Prevalidated.validate sqI mulI).allInstrs (fun i => !loadsMxcsr i) = true
   verify : (Prevalidated.verify sqI mulI).allInstrs (fun i => !loadsMxcsr i) = true
@@ -42,13 +43,25 @@ structure Checks (sqI : Prog isa) (mulI : Nat → Nat → Nat → Prog isa) : Pr
   prevalidatedSign : (PrevalidatedSign.sign sqI mulI).allInstrs (fun i => !loadsMxcsr i) = true
   validatePrivate : (PrevalidatedSign.validate sqI mulI).allInstrs (fun i => !loadsMxcsr i) = true
   deriveChecked : (Generate.deriveChecked sqI mulI).allInstrs (fun i => !loadsMxcsr i) = true
+  /-- Nor does any write `rbp`. -/
+  validateFp : noFp (Prevalidated.validate sqI mulI) = true
+  verifyFp : noFp (Prevalidated.verify sqI mulI) = true
+  parametersFp : noFp (Generate.checkParameters sqI mulI) = true
+  deriveFp : noFp (Generate.deriveKey sqI mulI) = true
+  prevalidatedSignFp : noFp (PrevalidatedSign.sign sqI mulI) = true
+  validatePrivateFp : noFp (PrevalidatedSign.validate sqI mulI) = true
+  deriveCheckedFp : noFp (Generate.deriveChecked sqI mulI) = true
 
 /-- `Checks`, by one evaluation: `.of_eval (by decide +kernel)`. -/
 theorem Checks.of_eval {sqI : Prog isa} {mulI : Nat → Nat → Nat → Prog isa}
-    (h : (entries.all fun f => (f sqI mulI).allInstrs (hasBits bMx)) = true) : Checks sqI mulI := by
+    (h : (entries.all fun f => (f sqI mulI).allInstrs (hasBits (bMx + bFp))) = true) : Checks sqI mulI := by
   simp only [entries, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true] at h
   obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇⟩ := h
   exact ⟨Code.noMx_of_bits rfl h₁, Code.noMx_of_bits rfl h₂, Code.noMx_of_bits rfl h₃, Code.noMx_of_bits rfl h₄,
-    Code.noMx_of_bits rfl h₅, Code.noMx_of_bits rfl h₆, Code.noMx_of_bits rfl h₇⟩
+    Code.noMx_of_bits rfl h₅, Code.noMx_of_bits rfl h₆, Code.noMx_of_bits rfl h₇,
+    Code.all_of_allInstrs (Code.noRbp_of_bits rfl h₁), Code.all_of_allInstrs (Code.noRbp_of_bits rfl h₂),
+    Code.all_of_allInstrs (Code.noRbp_of_bits rfl h₃), Code.all_of_allInstrs (Code.noRbp_of_bits rfl h₄),
+    Code.all_of_allInstrs (Code.noRbp_of_bits rfl h₅), Code.all_of_allInstrs (Code.noRbp_of_bits rfl h₆),
+    Code.all_of_allInstrs (Code.noRbp_of_bits rfl h₇)⟩
 
 end VG.Proof.Variants.DsaArithmetic.X86_64

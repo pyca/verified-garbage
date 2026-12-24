@@ -196,10 +196,10 @@ call {vg_dsa_load_1_16_17}
 243:
 .base64 "SosE80kJx0mDxgFNOeY="
 jne 243b
-.base64 "SYP/AUgZwEiLv4AAAABII4doAQAASImHaAEAAEiLh2gBAABIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyg="
+.base64 "SYP/AUgZwEiLv4AAAABII4doAQAASImHaAEAAEiLh2gBAABIg+ABSIsfTItnEEyLbxhMi3cgTIt/KA=="
 jmp 21f
 20:
-.base64 "McBIix9Ii28ITItnEEyLbxhMi3cgTIt/KA=="
+.base64 "McBIix9Mi2cQTItvGEyLdyBMi38o"
 21:
 .base64 "ww=="
 .p2align 6"#,

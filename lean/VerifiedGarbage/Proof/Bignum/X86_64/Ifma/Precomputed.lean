@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.Main
 public import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTCode
 public import VerifiedGarbage.Impl.Rsa.X86_64.CrtIfma
@@ -178,7 +179,7 @@ theorem codeP_correct {l2 : VG.Impl.Rsa.X86_64.CrtIfma.Lay} (h2 : Lay2 l2) (M : 
     (hpre : (seqs (CrtIfma.preP M.mm)).allInstrs (fun i => !loadsMxcsr i) = true)
     (hpost : (seqs (CrtIfma.postP M.mm)).allInstrs (fun i => !loadsMxcsr i) = true)
     (hcrt : (seqs (qPhase M.mm (CrtExpL.w4 M).code ++ pPhase M.mm (CrtExpL.w4 M).code)).allInstrs (fun i => !loadsMxcsr i) = true)
-    (s : State) (h : crtContractP.pre s) :
+    (hfp : noFp (CrtIfma.codeP l2 M.mm) = true) (s : State) (h : crtContractP.pre s) :
     ∃ t s', Exec isa (CrtIfma.codeP l2 M.mm) s t s' ∧ abiPreserved s s' ∧ crtContractP.post s s' := by
   obtain ⟨c, hv, hp, hpq⟩ := crtCtxP_of h
   obtain ⟨hpP, hpQ⟩ := crtPrimes_of h
@@ -186,10 +187,11 @@ theorem codeP_correct {l2 : VG.Impl.Rsa.X86_64.CrtIfma.Lay} (h2 : Lay2 l2) (M : 
   have hZ' := c.hZ
   have hk1 := c.hk1
   have hk2 := c.hk2
-  suffices hwp : WP isa (CrtIfma.codeP l2 M.mm) s fun s' => (gprPreserved s s' ∧ crtContract.post s s') ∧
+  suffices hwp : WP isa (CrtIfma.codeP l2 M.mm) s fun s' => (gprPreservedButFp s s' ∧ crtContract.post s s') ∧
       s'.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10 by
     obtain ⟨t, s', he, ⟨hg, hp⟩, hmx⟩ := hwp
-    exact ⟨t, s', he, ⟨hg.1, hg.2, hmx⟩, hp⟩
+    have hg' := hg.of_fp (Exec.fp hfp he)
+    exact ⟨t, s', he, ⟨hg'.1, hg'.2, hmx⟩, hp⟩
   unfold CrtIfma.codeP
   refine WP.seq ?_
   rw [WP.block_append_iff]

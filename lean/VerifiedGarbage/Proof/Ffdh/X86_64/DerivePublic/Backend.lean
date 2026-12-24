@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Spec.Ffdh.DerivePublicContract
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
@@ -720,32 +721,32 @@ theorem body_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {s : State} (hpre : dv
     exact spec
 
 theorem dv_correct (M : Mont) (E : CrtExpL M) (R : R2Impl M)
-    (hmx : ctlOk (VG.Impl.Ffdh.X86_64.Domain.DerivePublic.code M.mm E.code (.seq (.block r2Head) R.code)) = true) (s : State) (h : dvContract.pre s) :
+    (hmx : ctlOk (VG.Impl.Ffdh.X86_64.Domain.DerivePublic.code M.mm E.code (.seq (.block r2Head) R.code)) = true) (hfp : noFp (VG.Impl.Ffdh.X86_64.Domain.DerivePublic.code M.mm E.code (.seq (.block r2Head) R.code)) = true) (s : State) (h : dvContract.pre s) :
     ∃ tr t, Exec isa (VG.Impl.Ffdh.X86_64.Domain.DerivePublic.code M.mm E.code (.seq (.block r2Head) R.code)) s tr t ∧
       abiPreserved s t ∧ dvContract.post s t := by
   have hpre := h
   have c := dvCtx_of h
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hRetY, _, _, hRetScr, _⟩ := h
   suffices hw : WP isa (VG.Impl.Ffdh.X86_64.Domain.DerivePublic.code M.mm E.code (.seq (.block r2Head) R.code)) s
-      fun t => gprPreserved s t ∧ dvContract.post s t by
+      fun t => gprPreservedButFp s t ∧ dvContract.post s t by
     obtain ⟨tr, t, he, hg, hp⟩ := hw
-    exact ⟨tr, t, he, abiPreserved_of_ctl hmx he hg, hp⟩
+    exact ⟨tr, t, he, abiPreserved_of_ctl hmx he (hg.of_fp (Exec.fp hfp he)), hp⟩
   unfold VG.Impl.Ffdh.X86_64.Domain.DerivePublic.code
   refine WP.seq (WP.mono (body_ok M E R hpre) fun u ⟨hp, hd, hf, hs, k⟩ => ?_)
   have hZ := c.hZ
   have hk := c.k1
   refine WP.mono (exit_ok (c.hs.congr k.2.2) hd (by omega_arith) hs)
     fun t ⟨hRestore, hm, kk⟩ => ⟨⟨?_, ?_⟩, ?_⟩
-  · intro r hr
+  · intro r hr hne
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact absurd rfl hne
     · exact (kk.gpr (by decide)).trans (k.gpr (by decide))
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
-    · exact hRestore _ (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact hRestore _ (by decide) (by decide)
+    · exact hRestore _ (by decide) (by decide)
   · rw [hm]
     apply Mem.readW_congr
     intro i hi
@@ -990,10 +991,10 @@ namespace VG.Proof.Ffdh.X86_64.DerivePublic
 open VG VG.X86_64 VG.Proof.Bignum.X86_64 VG.Impl.Ffdh.X86_64.Domain
 
 theorem dv_verified (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sX sXl)
-    (hmx : ctlOk (VG.Impl.Ffdh.X86_64.Domain.DerivePublic.code M.mm E.code (.seq (.block r2Head) R.code)) = true) :
+    (hmx : ctlOk (VG.Impl.Ffdh.X86_64.Domain.DerivePublic.code M.mm E.code (.seq (.block r2Head) R.code)) = true) (hfp : noFp (VG.Impl.Ffdh.X86_64.Domain.DerivePublic.code M.mm E.code (.seq (.block r2Head) R.code)) = true) :
     Verified target (VG.Impl.Ffdh.X86_64.Domain.DerivePublic.code M.mm E.code (.seq (.block r2Head) R.code))
       (Spec.Ffdh.derivePublicContract abi) := by
-  exact Verified.of_correct (dv_correct M E R hmx) (dv_constantTime M E R hE) dv_implies
+  exact Verified.of_correct (dv_correct M E R hmx hfp) (dv_constantTime M E R hE) dv_implies
 
 end VG.Proof.Ffdh.X86_64.DerivePublic
 
@@ -1111,6 +1112,10 @@ theorem deriveCode_sp (v : RoundImpl) (e : ExpImpl) :
   exact template_instrs _ _ _ (by decide +kernel) (mul_and_right v.arithSafe)
     (e.spSafe _ (mul_and_right v.arithSafe) _ _ ⟨rfl, rfl⟩)
 
+/-- It never writes `rbp`. -/
+theorem deriveInline_fp (v : RoundImpl) (e : ExpImpl) : noFp (deriveInline v e) = true :=
+  Code.all_of_allInstrs (template_instrs _ _ _ (by decide +kernel) v.montFp (e.fp _ v.montFp _ _ ⟨rfl, rfl⟩))
+
 end VG.Proof.Ffdh.X86_64.DerivePublic
 
 end
@@ -1129,7 +1134,7 @@ theorem deriveInline_verified (v : RoundImpl) (e : ExpImpl) : Verified target (d
     (Spec.Ffdh.derivePublicContract abi) := by
   have h := dv_verified v.mont (e.E v.mont) (R2Impl.words v.mont) (e.ctX v.mont)
   rw [e.code_eq] at h
-  exact h (deriveInline_ctl v e)
+  exact h (deriveInline_ctl v e) (deriveInline_fp v e)
 
 theorem dvSatisfiable8 : ∃ s, (Spec.Ffdh.derivePublicContract abi 8).pre s := by
   sig_implies_sat [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, abi, argRegs, stackArgs_three, List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid]

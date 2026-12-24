@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Impl.MillerRabin.X86_64.Caller
 public import VerifiedGarbage.Impl.RsaKeyGen.X86_64.Search
 public import VerifiedGarbage.Impl.RsaKeyGen.X86_64.SharedCandidate
@@ -42,25 +43,25 @@ private theorem sharedCandEnd_post {s t₃ t : State} (c : KCtx s)
     (hext : ∀ b < 8, ¬(below (s.gpr .rsp) 128).Contains (s.gpr .rsp + BitVec.ofNat 64 b) 1)
     (h : SharedCandEnd t₃ t (arg s 3) (s.gpr .rsp) ((arg s 4).toNat * 8) (s.gpr .rdi) (s.gpr .rdx) (s.gpr .rsi).toNat
       (Spec.Rsa.bytesAt s.mem (arg s 1) (arg s 2).toNat) (candRes s)) :
-    gprPreserved s t ∧ candPost s t := by
+    gprPreservedButFp s t ∧ candPost s t := by
   have key : ∀ {st u : Nat} {outv : Option Nat}, st < 4 →
       SharedKEnd t₃ t (arg s 3) (s.gpr .rsp) ((arg s 4).toNat * 8) (s.gpr .rdi) (s.gpr .rdx) (s.gpr .rsi).toNat st u outv →
-      gprPreserved s t ∧ ((t.gpr .rax).setWidth 32).toNat = st ∧
+      gprPreservedButFp s t ∧ ((t.gpr .rax).setWidth 32).toNat = st ∧
       Spec.Rsa.bytesAt t.mem (s.gpr .rdi) (s.gpr .rsi).toNat = (match outv with
         | some c => Spec.Rsa.i2osp c (s.gpr .rsi).toNat
         | none => List.replicate (s.gpr .rsi).toNat 0) ∧
       Spec.Rsa.wordsAt t.mem (s.gpr .rdx) 1 = [BitVec.ofNat 64 u] := by
     intro st u outv hst hk
-    refine ⟨⟨fun reg hreg => ?_, Mem.readW_congr fun b hb => ?_⟩, ?_, ?_, ?_⟩
+    refine ⟨⟨fun reg hreg hne => ?_, Mem.readW_congr fun b hb => ?_⟩, ?_, ?_, ?_⟩
     · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hreg
       rcases hreg with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · exact (hk.saved 0 (by decide)).trans (hsv 0 (by decide))
-      · exact (hk.saved 1 (by decide)).trans (hsv 1 (by decide))
+      · exact (hk.saved 0 (by decide) (by decide)).trans (hsv 0 (by decide))
+      · exact absurd rfl hne
       · exact (hk.keep.gpr (by decide)).trans hsp
-      · exact (hk.saved 2 (by decide)).trans (hsv 2 (by decide))
-      · exact (hk.saved 3 (by decide)).trans (hsv 3 (by decide))
-      · exact (hk.saved 4 (by decide)).trans (hsv 4 (by decide))
-      · exact (hk.saved 5 (by decide)).trans (hsv 5 (by decide))
+      · exact (hk.saved 2 (by decide) (by decide)).trans (hsv 2 (by decide))
+      · exact (hk.saved 3 (by decide) (by decide)).trans (hsv 3 (by decide))
+      · exact (hk.saved 4 (by decide) (by decide)).trans (hsv 4 (by decide))
+      · exact (hk.saved 5 (by decide) (by decide)).trans (hsv 5 (by decide))
     · obtain ⟨hZx, hnu, hno⟩ := c.hret b (by omega_using [hb])
       rw [hk.frame _ (hext b (by omega_using [hb])) hZx hnu hno, hret b (by omega_using [hb])]
     · rw [hk.rax, BitVec.toNat_setWidth, BitVec.toNat_ofNat]; omega_using [hst]
@@ -84,13 +85,15 @@ private theorem sharedCandEnd_post {s t₃ t : State} (c : KCtx s)
   · obtain ⟨hg, hst, hb, hw⟩ := key (by decide) h
     exact ⟨hg, by rw [hst]; rfl, hb, by rw [hw, bytesAt_length]⟩
 
-theorem sharedCode_correct (M : Mont) {mm : Nat → Nat → Nat → Prog isa} (hmc : MmCalls M mm) (R : Kernel) (hmx : ctlOk (VG.Impl.RsaKeyGen.X86_64.Candidate.codeWith mm R.run) = true) (s : State)
+theorem sharedCode_correct (M : Mont) {mm : Nat → Nat → Nat → Prog isa} (hmc : MmCalls M mm) (R : Kernel) (hmx : ctlOk (VG.Impl.RsaKeyGen.X86_64.Candidate.codeWith mm R.run) = true)
+    (hfp : noFp (VG.Impl.RsaKeyGen.X86_64.Candidate.codeWith mm R.run) = true) (s : State)
     (h : sharedCandContract.pre s) : ∃ t s', Exec isa (VG.Impl.RsaKeyGen.X86_64.Candidate.codeWith mm R.run) s t s' ∧ abiPreserved s s' ∧ sharedCandContract.post s s' := by
   have c := kctx_of h.1
   have henv := h.2
   suffices hwp : WP isa (VG.Impl.RsaKeyGen.X86_64.Candidate.codeWith mm R.run) s fun s' => gprPreserved s s' ∧ candPost s s' by
     obtain ⟨t, s', he, hg, hp⟩ := hwp
     exact ⟨t, s', he, abiPreserved_of_ctl hmx he hg, hp⟩
+  refine WP.gprPreserved_fp hfp ?_
   have hext : ∀ b < 8, ¬(below (s.gpr .rsp) 128).Contains (s.gpr .rsp + BitVec.ofNat 64 b) 1 := by
     intro b hb
     exact Offset.base_disjoint_below (s.gpr .rsp) (n := 128) (k := 8) (by decide) _
@@ -257,6 +260,14 @@ theorem sharedCandidate_ctlC (v : RoundImpl) : ctlC (sharedCandidateCode v) = tr
 
 theorem sharedCandidate_ctl (v : RoundImpl) : ctlOk (sharedCandidateCode v) = true :=
   ctlOk_of_ctlC (sharedCandidate_ctlC v)
+
+/-- The candidate never writes `rbp`. -/
+theorem sharedCandidate_fp (v : RoundImpl) : noFp (sharedCandidateCode v) = true := by
+  show (sharedCandidateCode v).all (fun i => !Taint.clobbers i .rbp) = true
+  apply template_all _ _ _ (by decide +kernel) v.mmFp
+  have h : v.code.all (fun i => !Taint.clobbers i .rbp) = true := v.codeFp
+  simp only [VG.Impl.MillerRabin.X86_64.Caller.call, Code.all, h]
+  decide +kernel
 
 theorem sharedCandidate_sp (v : RoundImpl) :
     (sharedCandidateCode v).all (fun i => !isa.writesSp i) = true := by
@@ -946,7 +957,7 @@ theorem search_candidate_run (v : RoundImpl) {p : SearchPublic} {original s : St
   obtain hd := sharedCandidate_depth v
   obtain hmc : MmCalls v.mont v.mm := ⟨v.mmOk, v.mmInline⟩
   refine WP.callF (k := sharedCandContract)
-    (sharedCode_correct v.mont hmc (Kernel.called v) (sharedCandidate_ctl v))
+    (sharedCode_correct v.mont hmc (Kernel.called v) (sharedCandidate_ctl v) (sharedCandidate_fp v))
     (SpSafe.of_all (sharedCandidate_sp v))
     (by change (sharedCandidateCode v).x86_64Depth + 16 < 2 ^ 64; omega_using [hd]) hpre
     (call_covers_reads h k.2.1 k.2.2) (call_covers_writes h k.2.2) ?_

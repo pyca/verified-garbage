@@ -395,7 +395,7 @@ call {vg_rsa_store_be}
 call {vg_rsa_store_be}
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAASIu32AAAAEiLj7gAAABMi7/4AAAA"
 call {vg_rsa_store_be}
-.base64 "SIuH+AAAAEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KA=="
+.base64 "SIuH+AAAAEiD4AFIix9Mi2cQTItvGEyLdyBMi38o"
 jmp 234f
 233:
 .base64 "SIu3gAAAAEiLj4gAAAAxwA=="
@@ -426,7 +426,7 @@ jne 240b
 241:
 .base64 "iAZIg8YBSIPpAQ=="
 jne 241b
-.base64 "uAIAAABIix9Ii28ITItnEEyLbxhMi3cgTIt/KA=="
+.base64 "uAIAAABIix9Mi2cQTItvGEyLdyBMi38o"
 234:
 .base64 "ww=="
 .p2align 6"#,

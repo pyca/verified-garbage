@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Rsa.X86_64.CvStore
 public import VerifiedGarbage.Proof.Rsa.X86_64.Rd.Args
 import VerifiedGarbage.Proof.Rsa.X86_64.CvFail
@@ -46,7 +47,7 @@ theorem rpFail_ok {s : State} {B : Addr} {Z : Nat} (hs : Scr s B Z) (hdi : s.gpr
     (oP : OutOk s B Z pP k) (oQ : OutOk s B Z pQ k) (a : Apart pP k pQ k) :
     WP isa fail s fun t =>
       (∀ i < k, t.mem (pP + BitVec.ofNat 64 i) = 0) ∧ (∀ i < k, t.mem (pQ + BitVec.ofNat 64 i) = 0) ∧
-      t.gpr .rax = 0 ∧ (∀ i < 6, t.gpr (saved.getD i .rax) = sv i) ∧
+      t.gpr .rax = 0 ∧ (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = sv i) ∧
       (∀ x, (∀ i < k, x ≠ pP + BitVec.ofNat 64 i) → (∀ i < k, x ≠ pQ + BitVec.ofNat 64 i) → t.mem x = s.mem x) ∧
       t.gpr .rsp = s.gpr .rsp := by
   have hn := hs.nowrap
@@ -71,25 +72,24 @@ theorem rpFail_ok {s : State} {B : Addr} {Z : Nat} (hs : Scr s B Z) (hdi : s.gpr
   have hw : ∀ i < 32, word s₂.mem B (8 * i) = word s.mem B (8 * i) := fun i hi => by
     rw [w₂ i hi, w₁ i hi]
   rw [exit_eq]
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
       t.gpr .rax = 0 ∧ t.gpr .rbx = word s.mem B (8 * 0) ∧
-      t.gpr .rbp = word s.mem B (8 * 1) ∧ t.gpr .r12 = word s.mem B (8 * 2) ∧
+      t.gpr .r12 = word s.mem B (8 * 2) ∧
       t.gpr .r13 = word s.mem B (8 * 3) ∧ t.gpr .r14 = word s.mem B (8 * 4) ∧
       t.gpr .r15 = word s.mem B (8 * 5) ∧ t.mem = s₂.mem) (by
     simp only [List.cons_append, List.nil_append]
-    xrun [State.ea, hdr, hdi₂, hdrOff, hl₂ 0 (by decide), hl₂ 1 (by decide), hl₂ 2 (by decide),
-      hl₂ 3 (by decide), hl₂ 4 (by decide), hl₂ 5 (by decide), hw 0 (by decide), hw 1 (by decide),
-      hw 2 (by decide), hw 3 (by decide), hw 4 (by decide), hw 5 (by decide)]) rfl)
-    fun t ⟨⟨hax, h0, h1, h2, h3, h4, h5, hm⟩, k₃⟩ => ?_
+    xrun [State.ea, hdr, hdi₂, hdrOff, hl₂ 0 (by decide), hl₂ 2 (by decide),
+      hl₂ 3 (by decide), hl₂ 4 (by decide), hl₂ 5 (by decide), hw 0 (by decide), hw 2 (by decide), hw 3 (by decide), hw 4 (by decide), hw 5 (by decide)]) rfl)
+    fun t ⟨⟨hax, h0, h2, h3, h4, h5, hm⟩, k₃⟩ => ?_
   have kk := (k₁.trans k₂).trans k₃
   rw [hm]
-  refine ⟨fun i hi => ?_, z₂, hax, fun i hi => ?_, fun x n1 n2 => by rw [x₂ x n2, x₁ x n1],
+  refine ⟨fun i hi => ?_, z₂, hax, fun i hi hne => ?_, fun x n1 n2 => by rw [x₂ x n2, x₁ x n1],
     kk.gpr (by decide)⟩
   · rw [x₂ _ (fun j hj => a i hi j hj)]
     exact z₁ i hi
   · rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi]) with rfl | rfl | rfl | rfl | rfl | rfl
     · exact h0.trans (ha.saved 0 (by decide))
-    · exact h1.trans (ha.saved 1 (by decide))
+    · exact absurd rfl hne
     · exact h2.trans (ha.saved 2 (by decide))
     · exact h3.trans (ha.saved 3 (by decide))
     · exact h4.trans (ha.saved 4 (by decide))
@@ -395,22 +395,22 @@ theorem rpPre_of {s t₁ t : State} (c : RpCtx s) (h : RpHeadPost s t₁) (hm : 
 
 /-- The saved registers and the return address, from what `fail` or `main`
 leaves. -/
-theorem rpGpr_of {s t₂ t : State} (c : RpCtx s) (hsv : ∀ i < 6, t.gpr (saved.getD i .rax) = (rpIn s).sv i)
+theorem rpGpr_of {s t₂ t : State} (c : RpCtx s) (hsv : ∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = (rpIn s).sv i)
     (hsp : t.gpr .rsp = t₂.gpr .rsp) (hsp₂ : t₂.gpr .rsp = s.gpr .rsp)
     (hfr : ∀ x, (stackArg s 5).toNat * 8 ≤ ofs (stackArg s 4) x →
       (∀ i < (s.gpr .r9).toNat, x ≠ s.gpr .rdi + BitVec.ofNat 64 i) →
       (∀ i < (s.gpr .r9).toNat, x ≠ s.gpr .rdx + BitVec.ofNat 64 i) → t.mem x = s.mem x) :
-    gprPreserved s t := by
-  refine ⟨fun reg hreg => ?_, Mem.readW_congr fun b hb => ?_⟩
+    gprPreservedButFp s t := by
+  refine ⟨fun reg hreg hne => ?_, Mem.readW_congr fun b hb => ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hreg
     rcases hreg with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hsv 0 (by decide)
-    · exact hsv 1 (by decide)
+    · exact hsv 0 (by decide) (by decide)
+    · exact absurd rfl hne
     · exact hsp.trans hsp₂
-    · exact hsv 2 (by decide)
-    · exact hsv 3 (by decide)
-    · exact hsv 4 (by decide)
-    · exact hsv 5 (by decide)
+    · exact hsv 2 (by decide) (by decide)
+    · exact hsv 3 (by decide) (by decide)
+    · exact hsv 4 (by decide) (by decide)
+    · exact hsv 5 (by decide) (by decide)
   · obtain ⟨hZx, n1, n2⟩ := c.hret b hb
     exact hfr _ hZx n1 n2
 

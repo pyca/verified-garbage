@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Bignum.X86_64.PubEntry
 public import VerifiedGarbage.Spec.Rsa.Contract
@@ -206,19 +207,19 @@ theorem code_fin {s t₁ t₂ t : State} (c : CodeCtx s) (h : HeadPost s t₁) (
           Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat) else 0)
     (hf : Spec.Rsa.modulusValid (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat))
         (s.gpr .rcx).toNat = false → cb = false ∧ r = 0) :
-    gprPreserved s t ∧ pubContract.post s t := by
-  refine ⟨⟨fun reg hreg => ?_, Mem.readW_congr fun b hb => ?_⟩,
+    gprPreservedButFp s t ∧ pubContract.post s t := by
+  refine ⟨⟨fun reg hreg hne => ?_, Mem.readW_congr fun b hb => ?_⟩,
     written_of (bytesAt_length _ _ _) hp.bytes hp.rax hc hf⟩
   · have kk := h.keep.trans k
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hreg
     rcases hreg with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact (hp.saved 0 (by decide)).trans (by rw [hm]; exact h.saved 0 (by decide))
-    · exact (hp.saved 1 (by decide)).trans (by rw [hm]; exact h.saved 1 (by decide))
+    · exact (hp.saved 0 (by decide) (by decide)).trans (by rw [hm]; exact h.saved 0 (by decide))
+    · exact absurd rfl hne
     · exact (hp.keep.gpr (by decide)).trans (kk.gpr (by decide))
-    · exact (hp.saved 2 (by decide)).trans (by rw [hm]; exact h.saved 2 (by decide))
-    · exact (hp.saved 3 (by decide)).trans (by rw [hm]; exact h.saved 3 (by decide))
-    · exact (hp.saved 4 (by decide)).trans (by rw [hm]; exact h.saved 4 (by decide))
-    · exact (hp.saved 5 (by decide)).trans (by rw [hm]; exact h.saved 5 (by decide))
+    · exact (hp.saved 2 (by decide) (by decide)).trans (by rw [hm]; exact h.saved 2 (by decide))
+    · exact (hp.saved 3 (by decide) (by decide)).trans (by rw [hm]; exact h.saved 3 (by decide))
+    · exact (hp.saved 4 (by decide) (by decide)).trans (by rw [hm]; exact h.saved 4 (by decide))
+    · exact (hp.saved 5 (by decide) (by decide)).trans (by rw [hm]; exact h.saved 5 (by decide))
   · obtain ⟨hZx, hne⟩ := c.hret b hb
     rw [hp.frame _ hZx hne, hm, h.inScr _ hZx]
 
@@ -231,6 +232,7 @@ theorem code_correct (s : State) (h : pubContract.pre s) :
   suffices hwp : WP isa code s fun s' => gprPreserved s s' ∧ pubContract.post s s' by
     obtain ⟨t, s', he, hg, hp⟩ := hwp
     exact ⟨t, s', he, abiPreserved_of_exec (by decide +kernel) he hg, hp⟩
+  refine WP.gprPreserved_fp (by decide +kernel) ?_
   unfold code
   refine WP.seq ?_
   rw [WP.block_append_iff]

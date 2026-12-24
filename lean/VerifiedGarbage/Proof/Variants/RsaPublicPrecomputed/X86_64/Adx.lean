@@ -33,11 +33,11 @@ theorem code_bits : code.InlineOkB (bMx + bSp + bNs) = true := by unfold code; d
 
 theorem ok : ∀ s, pdContract.clear.pre s → ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ pdChkContract.post s s' :=
   ok_of_inline (k := ⟨pdContract.pre, pdChkContract.post, pdContract.pub, none⟩) (Code.inlineOk_of_B code_bits)
-    (inlined ▸ FoldedPublic.checked_correct Mont.fnAdx (by decide +kernel)) pdChk_patch
+    (inlined ▸ FoldedPublic.checked_correct Mont.fnAdx (by decide +kernel) (by decide +kernel)) pdChk_patch
 
 theorem ct : ConstantTime isa pdContract.clear.pre pdContract.pub code :=
   ct_of_inline (k := pdContract) (Code.inlineOk_of_B code_bits)
-    (fun s h => let ⟨t, s', e, _⟩ := FoldedPublic.checked_correct Mont.fnAdx (by decide +kernel) s h
+    (fun s h => let ⟨t, s', e, _⟩ := FoldedPublic.checked_correct Mont.fnAdx (by decide +kernel) (by decide +kernel) s h
       ⟨t, s', inlined ▸ e⟩)
     (fun _ _ h => h.1 .rsp (by simp))
     (inlined ▸ FoldedPublic.checked_ct _ Mont.fnAdx_final_ct)

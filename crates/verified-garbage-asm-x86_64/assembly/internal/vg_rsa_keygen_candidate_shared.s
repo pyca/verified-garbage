@@ -849,7 +849,6 @@ vg_rsa_keygen_candidate_shared:
 	mov QWORD PTR [rdx], rax
 	mov eax, 3
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -885,7 +884,6 @@ vg_rsa_keygen_candidate_shared:
 	jne 260b
 	mov eax, 1
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -898,7 +896,6 @@ vg_rsa_keygen_candidate_shared:
 	mov QWORD PTR [rdx], rax
 	mov eax, 0
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -911,7 +908,6 @@ vg_rsa_keygen_candidate_shared:
 	mov QWORD PTR [rdx], rax
 	mov eax, 3
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -924,7 +920,6 @@ vg_rsa_keygen_candidate_shared:
 	mov QWORD PTR [rdx], rax
 	mov eax, 3
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -937,7 +932,6 @@ vg_rsa_keygen_candidate_shared:
 	mov QWORD PTR [rdx], rax
 	mov eax, 2
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -950,7 +944,6 @@ vg_rsa_keygen_candidate_shared:
 	mov QWORD PTR [rdx], rax
 	mov eax, 0
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]

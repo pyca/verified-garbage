@@ -36,6 +36,13 @@ def gprPreservedButFp (s s' : State) : Prop :=
   (∀ r ∈ calleeSaved, r ≠ .rbp → s'.gpr r = s.gpr r) ∧
     s'.mem.readW (s.gpr .rsp) 64 = s.mem.readW (s.gpr .rsp) 64
 
+theorem gprPreservedButFp.of_fp {s s' : State} (h : gprPreservedButFp s s') (hbp : s'.gpr .rbp = s.gpr .rbp) :
+    gprPreserved s s' := by
+  refine ⟨fun r hr => ?_, h.2⟩
+  by_cases e : r = .rbp
+  · rw [e, hbp]
+  · exact h.1 r hr e
+
 theorem WP.gprPreserved_fp {c : Prog isa} (hc : noFp c = true) {s : State} {Q : State → Prop}
     (h : WP isa c s fun s' => gprPreservedButFp s s' ∧ Q s') : WP isa c s fun s' => gprPreserved s s' ∧ Q s' := by
   refine WP.of_fp hc (WP.mono h fun s' ⟨⟨hr, hm⟩, q⟩ hbp => ⟨⟨fun r hr' => ?_, hm⟩, q⟩)

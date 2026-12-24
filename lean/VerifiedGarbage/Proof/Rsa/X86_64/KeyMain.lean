@@ -388,25 +388,25 @@ theorem outK_ok {t : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : Good
     (hZ : slot w 8 ≤ Z) {c : Bool} (hM : word t.mem B (8 * sMask) = mask c) :
     WP isa (.block (([.mov .rax (.mem (hdr sMask)), .alu .and .rax (.imm 1)] : List Instr) ++ exit)) t
       fun t' => t'.gpr .rax = BitVec.ofNat 64 c.toNat ∧
-        (∀ i < 6, t'.gpr (saved.getD i .rax) = word t.mem B (8 * i)) ∧ t'.mem = t.mem ∧ Keep mmRegs t t' := by
+        (∀ i < 6, i ≠ 1 → t'.gpr (saved.getD i .rax) = word t.mem B (8 * i)) ∧ t'.mem = t.mem ∧ Keep mmRegs t t' := by
   have hn := hg.scr.nowrap
   obtain hl : ∀ i < 32, InRegions (t.rd ++ t.wr) (off B (8 * i)) 8 := fun i hi =>
     hg.scr.ld (by have := hdr_lt_slot w 8 hi; omega_arith)
   rw [exit_eq]
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t' =>
+  refine WP.mono (WP.keep [.rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun t' =>
       t'.gpr .rax = BitVec.ofNat 64 c.toNat ∧ t'.gpr .rbx = word t.mem B (8 * 0) ∧
-      t'.gpr .rbp = word t.mem B (8 * 1) ∧ t'.gpr .r12 = word t.mem B (8 * 2) ∧
+      t'.gpr .r12 = word t.mem B (8 * 2) ∧
       t'.gpr .r13 = word t.mem B (8 * 3) ∧ t'.gpr .r14 = word t.mem B (8 * 4) ∧
       t'.gpr .r15 = word t.mem B (8 * 5) ∧ t'.mem = t.mem) (by
     simp only [List.cons_append, List.nil_append]
     xrun [State.ea, hdr, hg.rdi, hdrOff, hl sMask (by decide), hM, mask_and1,
-      hl 0 (by decide), hl 1 (by decide), hl 2 (by decide), hl 3 (by decide), hl 4 (by decide),
+      hl 0 (by decide), hl 2 (by decide), hl 3 (by decide), hl 4 (by decide),
       hl 5 (by decide)]) rfl)
-    fun t' ⟨⟨hax, h0, h1, h2, h3, h4, h5, hm⟩, k⟩ => ⟨hax, ?_, hm, k.mono (by decide)⟩
-  intro i hi
+    fun t' ⟨⟨hax, h0, h2, h3, h4, h5, hm⟩, k⟩ => ⟨hax, ?_, hm, k.mono (by decide)⟩
+  intro i hi hne
   rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_arith) with rfl | rfl | rfl | rfl | rfl | rfl
   · exact h0
-  · exact h1
+  · exact absurd rfl hne
   · exact h2
   · exact h3
   · exact h4
@@ -535,7 +535,7 @@ theorem main_ok {s : State} {B : Addr} {Z k : Nat} {np pd pp pq pdp pdq pqi : Ad
       t.gpr .rax = BitVec.ofNat 64 (Spec.Rsa.keyValid k (Spec.Rsa.os2ip nb) ev (Spec.Rsa.os2ip db)
         (Spec.Rsa.os2ip pb) (Spec.Rsa.os2ip qb) (Spec.Rsa.os2ip dpb) (Spec.Rsa.os2ip dqb)
         (Spec.Rsa.os2ip qib)).toNat ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
       InScr B Z s.mem t.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ Keep mmRegs s t := by
   have := hp.k1
   have := hp.k2
@@ -570,10 +570,10 @@ theorem main_ok {s : State} {B : Addr} {Z k : Nat} {np pd pp pq pdp pdq pqi : Ad
       (by simpa only [beq_iff_eq] using hb) h₃ m₂) (fun _ => bitChecks_ok hp he hw sr hE h₃ m₂))
     fun t₅ ⟨h₅, m₅⟩ => ?_
   refine WP.mono (outK_ok h₅.good h₅.hZ m₅) fun t ⟨hax, hsv, hm, kk⟩ =>
-    ⟨hax, fun i hi => ?_, ?_, kk.2.1.trans (h₅.rd.trans rd₀), kk.2.2.trans (h₅.wr.trans wr₀),
+    ⟨hax, fun i hi hne => ?_, ?_, kk.2.1.trans (h₅.rd.trans rd₀), kk.2.2.trans (h₅.wr.trans wr₀),
       ((k₀.trans h₅.keep).trans kk).mono (by decide)⟩
-  · rw [hsv i hi, h₅.hdr i (by omega_arith) (by unfold sMask sFn; omega_arith)]
-    exact hw i (by omega_arith) (by revert hi; revert i; decide)
+  · rw [hsv i hi hne, h₅.hdr i (by omega_arith) (by unfold sMask sFn; omega_arith)]
+    exact hw i (by omega_arith) (by clear hne; revert hi; revert i; decide)
   · rw [hm]; exact in₀.trans h₅.ins
 
 end VG.Proof.Rsa.X86_64.Key

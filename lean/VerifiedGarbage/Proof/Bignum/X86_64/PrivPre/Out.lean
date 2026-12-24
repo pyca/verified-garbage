@@ -951,7 +951,7 @@ structure OutPost (t u : State) (B D : Addr) (w wp wq L8 : Nat) (op oq : Nat) (M
   segQ : ∀ i < wq, word u.mem D (16 * w + 8 * wp + 8 * i) =
     word t.mem (off B oq) (slot wq aY + 8 * i) &&& mask M
   rax : u.gpr .rax = BitVec.ofNat 64 M.toNat
-  saved : ∀ i < 6, u.gpr (saved.getD i .rax) = word t.mem B (8 * i)
+  saved : ∀ i < 6, i ≠ 1 → u.gpr (saved.getD i .rax) = word t.mem B (8 * i)
   frame : ∀ x, L8 ≤ ofs D x → u.mem x = t.mem x
   rsp : u.gpr .rsp = t.gpr .rsp
 
@@ -1038,20 +1038,19 @@ theorem out_ok {σ t : State} {B D : Addr} {Z w pl ql L8 : Nat} {minv mp mq : Bi
   obtain hl₄ : ∀ i < 32, InRegions (s₄.rd ++ s₄.wr) (off B (8 * i)) 8 := fun i hi => by
     rw [k₄.2.1, k₄.2.2, k₃.2.1, k₃.2.2, k₂.2.1, k₂.2.2, k₁.2.1, k₁.2.2, k₀.2.1, k₀.2.2]; exact hl i hi
   -- The result and the saved registers.
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun u =>
+  refine WP.mono (WP.keep [.rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun u =>
       u.gpr .rax = BitVec.ofNat 64 M.toNat ∧ u.gpr .rbx = word t.mem B (8 * 0) ∧
-      u.gpr .rbp = word t.mem B (8 * 1) ∧ u.gpr .r12 = word t.mem B (8 * 2) ∧
+      u.gpr .r12 = word t.mem B (8 * 2) ∧
       u.gpr .r13 = word t.mem B (8 * 3) ∧ u.gpr .r14 = word t.mem B (8 * 4) ∧
       u.gpr .r15 = word t.mem B (8 * 5) ∧ u.mem = s₄.mem) (by
     xrun [exit_eq, List.cons_append, List.nil_append, State.ea, hdr, hdi₄, hdrOff, hl₄ sMask (by decide),
-      hwd₄ (8 * sMask) (by unfold sMask sFn; omega_using [h8, hZ]), hR.msk, mask_and1, hl₄ 0 (by decide), hl₄ 1 (by decide),
-      hl₄ 2 (by decide), hl₄ 3 (by decide), hl₄ 4 (by decide), hl₄ 5 (by decide), hwd₄ (8 * 0) (by omega_using [h8, hZ]),
-      hwd₄ (8 * 1) (by omega_using [h8, hZ]), hwd₄ (8 * 2) (by omega_using [h8, hZ]), hwd₄ (8 * 3) (by omega_using [h8, hZ]), hwd₄ (8 * 4) (by omega_using [h8, hZ]),
+      hwd₄ (8 * sMask) (by unfold sMask sFn; omega_using [h8, hZ]), hR.msk, mask_and1, hl₄ 0 (by decide), hl₄ 2 (by decide), hl₄ 3 (by decide), hl₄ 4 (by decide), hl₄ 5 (by decide), hwd₄ (8 * 0) (by omega_using [h8, hZ]),
+      hwd₄ (8 * 2) (by omega_using [h8, hZ]), hwd₄ (8 * 3) (by omega_using [h8, hZ]), hwd₄ (8 * 4) (by omega_using [h8, hZ]),
       hwd₄ (8 * 5) (by omega_using [h8, hZ])]) rfl)
-    fun u ⟨⟨hax, h0, h1, h2, h3, h4, h5, hm⟩, k₅⟩ => ?_
+    fun u ⟨⟨hax, h0, h2, h3, h4, h5, hm⟩, k₅⟩ => ?_
   -- Each part of `pre`, kept by the later copies.
   have o12 := ho₂
-  refine ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, hax, fun i hi => ?_, fun x hx => ?_, ?_⟩
+  refine ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, hax, fun i hi hne => ?_, fun x hx => ?_, ?_⟩
   · rw [hm, ho₄.word (by omega_using [hi]) (by omega_using [hw', hi]), ho₃.word (by omega_using [hi]) (by omega_using [hw', hi]), ho₂.word (by omega_using [hi]) (by omega_using [hw', hi]),
       show 8 * i = 0 + 8 * i by omega_using [], hd₁ i hi, hm₀, Nat.zero_add]
   · rw [hm, ho₄.word (by omega_using [hi]) (by omega_using [hw', hi]), ho₃.word (by omega_using [hi]) (by omega_using [hw', hi]),
@@ -1064,7 +1063,7 @@ theorem out_ok {σ t : State} {B D : Addr} {Z w pl ql L8 : Nat} {minv mp mq : Bi
       word_off, word_off, hwd₃ _ (by have := slot_le (w := wsWords ql) (show aY < 8 by decide); omega_using [hZq, hi, this])]
   · rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi]) with rfl | rfl | rfl | rfl | rfl | rfl
     · exact h0
-    · exact h1
+    · exact absurd rfl hne
     · exact h2
     · exact h3
     · exact h4

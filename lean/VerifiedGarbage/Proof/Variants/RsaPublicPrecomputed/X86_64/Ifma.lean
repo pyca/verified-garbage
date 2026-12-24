@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.Rsa.X86_64.PublicImpl
 public import VerifiedGarbage.Proof.Bignum.X86_64.FoldedBackend
@@ -13,6 +14,7 @@ import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.PubLit
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Bignum.X86_64.CallPost
+import VerifiedGarbage.Proof.Bignum.X86_64.Template
 
 /-! ### `Bignum.X86_64.Ifma.PubCode`, which only this module used -/
 
@@ -32,9 +34,13 @@ open VG.Proof.MlKem.X86_64
 /-- `vg_rsa_public_precomputed_checked_ifma`: the code runs only for a valid `e`. -/
 theorem checked_correct (M : Mont)
     (hmx : (seqs (phases M)).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (PubIfma.checked M.mm) = true)
     (s : State) (h : pdContract.pre s) :
     ∃ tr t, Exec isa (PubIfma.checked M.mm) s tr t ∧ abiPreserved s t ∧ pdChkContract.post s t := by
-  refine guarded_correct (fun s h hv => codeWith_correct (PubIfma.rest M.mm) (fun hp => rest_ok M hp hmx) s h
+  have hfp' : noFp (PubIfma.code M.mm) = true := by
+    simp only [noFp, PubIfma.checked, Checked.guarded, Code.all, Bool.and_eq_true] at hfp
+    exact hfp.2.2
+  refine guarded_correct (fun s h hv => codeWith_correct (PubIfma.rest M.mm) (fun hp => rest_ok M hp hmx) hfp' s h
       (by simpa only [eValid, eBytes] using hv))
     (fun _ h => pdGeom h) (fun s t hs h => (pdPre_same hs).symm ▸ h) ?_ ?_ s h
   · intro s t s' _ hs hv hp nB hl hpre
@@ -78,17 +84,23 @@ theorem inlined : code.inline = Impl.Rsa.X86_64.PubIfma.checked Mont.fnAdx.mm :=
   unfold code; kernel_rfl
 
 /-- The tests of the code's instructions, in one walk. -/
-theorem code_bits : code.InlineOkB (bMx + bSp + bNs) = true ∧ code.depth ≤ 1 ∧ code.x86_64Depth ≤ 8 ∧
+theorem code_bits : code.InlineOkB (bMx + bSp + bNs + bFp) = true ∧ code.depth ≤ 1 ∧ code.x86_64Depth ≤ 8 ∧
     (UpperLock.inames code).isEmpty = true := by
   unfold code; lit_decide
 
+/-- The code, inlined, never writes `rbp`. -/
+theorem code_fp : noFp (Impl.Rsa.X86_64.PubIfma.checked Mont.fnAdx.mm) = true := by
+  rw [← inlined]
+  exact Code.all_of_allInstrs (by
+    rw [allInstrs_inline]; exact Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkB code_bits.1))
+
 theorem ok : ∀ s, pdContract.clear.pre s → ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ pdChkContract.post s s' :=
   ok_of_inline (k := ⟨pdContract.pre, pdChkContract.post, pdContract.pub, none⟩) (Code.inlineOk_of_B code_bits.1)
-    (inlined ▸ Ifma.Pub.checked_correct Mont.fnAdx (by decide +kernel)) pdChk_patch
+    (inlined ▸ Ifma.Pub.checked_correct Mont.fnAdx (by decide +kernel) code_fp) pdChk_patch
 
 theorem ct : ConstantTime isa pdContract.clear.pre pdContract.pub code :=
   ct_of_inline (k := pdContract) (Code.inlineOk_of_B code_bits.1)
-    (fun s h => let ⟨t, s', e, _⟩ := Ifma.Pub.checked_correct Mont.fnAdx (by decide +kernel) s h
+    (fun s h => let ⟨t, s', e, _⟩ := Ifma.Pub.checked_correct Mont.fnAdx (by decide +kernel) code_fp s h
       ⟨t, s', inlined ▸ e⟩)
     (fun _ _ h => h.1 .rsp (by simp))
     (inlined ▸ Ifma.Pub.checked_ct _ Mont.fnAdx_final_ct)

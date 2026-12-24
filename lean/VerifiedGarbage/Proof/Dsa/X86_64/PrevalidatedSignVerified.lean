@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignCall
 public import VerifiedGarbage.Proof.Bignum.X86_64.MontSq
 public import VerifiedGarbage.Proof.Bignum.X86_64.CrtSel
@@ -166,7 +167,7 @@ theorem signFailure_ok {s : State} {B : Addr} {Z k q : Nat} {op : Addr} (hs : Sc
     (hsep : ∀ j < k, Z ≤ ofs B (op + BitVec.ofNat 64 j)) :
     WP isa SignVerify.signFailure s fun t =>
       (List.range k).map (fun i => t.mem (op + BitVec.ofNat 64 i)) = Spec.Rsa.i2osp 0 k ∧
-      t.gpr .rax = 0 ∧ (∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
+      t.gpr .rax = 0 ∧ (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
       (∀ x, (∀ j < k, x ≠ op + BitVec.ofNat 64 j) → t.mem x = s.mem x) ∧ Keep mmRegs s t := by
   have hn := hs.nowrap
   have h256 : 256 ≤ Z := Nat.le_trans (by decide) hZ
@@ -213,22 +214,21 @@ theorem signFailure_ok {s : State} {B : Addr} {Z k q : Nat} {op : Addr} (hs : Sc
     rw [k12.2.1, k12.2.2]; exact hl i hi
   have hdi₂ : t₂.gpr .rdi = B := (k12.gpr (by decide)).trans hdi
   rw [exit_eq]
-  refine WP.mono (WP.keep [.rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
       t.gpr .rbx = word s.mem B (8 * 0) ∧
-      t.gpr .rbp = word s.mem B (8 * 1) ∧ t.gpr .r12 = word s.mem B (8 * 2) ∧
+      t.gpr .r12 = word s.mem B (8 * 2) ∧
       t.gpr .r13 = word s.mem B (8 * 3) ∧ t.gpr .r14 = word s.mem B (8 * 4) ∧
       t.gpr .r15 = word s.mem B (8 * 5) ∧ t.mem = t₂.mem) (by
-    xrun [State.ea, hdr, hdi₂, hdrOff, hl₂ 0 (by decide), hl₂ 1 (by decide), hl₂ 2 (by decide),
-      hl₂ 3 (by decide), hl₂ 4 (by decide), hl₂ 5 (by decide), hw₂ 0 (by decide), hw₂ 1 (by decide),
-      hw₂ 2 (by decide), hw₂ 3 (by decide), hw₂ 4 (by decide), hw₂ 5 (by decide)]) rfl)
-    fun t ⟨⟨h0, h1, h2, h3, h4, h5, hm⟩, k₃⟩ => ⟨?_, ?_, ?_, ?_, (k12.trans k₃).mono (by decide)⟩
+    xrun [State.ea, hdr, hdi₂, hdrOff, hl₂ 0 (by decide), hl₂ 2 (by decide),
+      hl₂ 3 (by decide), hl₂ 4 (by decide), hl₂ 5 (by decide), hw₂ 0 (by decide), hw₂ 2 (by decide), hw₂ 3 (by decide), hw₂ 4 (by decide), hw₂ 5 (by decide)]) rfl)
+    fun t ⟨⟨h0, h2, h3, h4, h5, hm⟩, k₃⟩ => ⟨?_, ?_, ?_, ?_, (k12.trans k₃).mono (by decide)⟩
   · rw [i2osp_zero]
     exact List.map_congr_left fun i hi => by rw [hm]; exact hI.bytes i (List.mem_range.mp hi)
   · rw [k₃.gpr (by decide), hI.keep.gpr (by decide), hax]
-  · intro i hi
+  · intro i hi hne
     rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi]) with rfl | rfl | rfl | rfl | rfl | rfl
     · exact h0
-    · exact h1
+    · exact absurd rfl hne
     · exact h2
     · exact h3
     · exact h4
@@ -257,7 +257,7 @@ def SigningPost (p : SigningInput) (original t : State) : Prop :=
   let result := Spec.Dsa.signBytes p.pLen p.qLen p.key p.nonce p.digest
   t.gpr .rax = BitVec.ofNat 64 (Spec.Dsa.signStatus result) ∧
   Spec.Rsa.bytesAt t.mem (original.gpr .rdi) (2 * p.qLen) = result.getD (List.replicate (2 * p.qLen) 0) ∧
-  (∀ i < 6, t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
+  (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
   (∀ x, usedBytes ≤ ofs p.base x → (∀ i < 2 * p.qLen, x ≠ original.gpr .rdi + BitVec.ofNat 64 i) →
     t.mem x = original.mem x) ∧ Keep coreRegs original t
 
@@ -280,7 +280,7 @@ theorem signingAccepted_ok (M : Mont) (Sq : MontS) {p : SigningInput} {original 
   refine WP.mono (signBody_spec M Sq hr p.values ho hsize hpodd hqodd hpf hqf p.keyLength hkey hqn rfl hm
     (fun i hi => by rw [hk.2.2]; exact h.writable i hi) h.separate)
     fun t ⟨hret, hout, hsaved, hframe, hkeep⟩ => ?_
-  exact ⟨hret, hout, fun i hi => (hsaved i hi).trans (hsave i hi),
+  exact ⟨hret, hout, fun i hi hne => (hsaved i hi hne).trans (hsave i hi),
     fun x hx ho => (hframe x hx ho).trans (hf x hx), (hk.trans hkeep).mono (by decide)⟩
 
 theorem signingRejected_ok {p : SigningInput} {original s : State} (h : SigningPre p original)
@@ -297,7 +297,7 @@ theorem signingRejected_ok {p : SigningInput} {original s : State} (h : SigningP
     fun t ⟨hout, hret, hsave, hframe, hk⟩ => ?_
   unfold SigningPost
   rw [hnone]
-  refine ⟨?_, ?_, fun i hi => (hsave i hi).trans (hs.saved i hi),
+  refine ⟨?_, ?_, fun i hi hne => (hsave i hi hne).trans (hs.saved i hi),
     fun x hx ho => (hframe x ho).trans (hs.frame x hx), (hs.keep.trans hk).mono (by decide)⟩
   · exact hret
   · rw [i2osp_zero'] at hout
@@ -412,7 +412,7 @@ theorem prevalidatedSignBody_ok (M : Mont) (Sq : MontS) {L : ExecutionLayout} {s
       Spec.Rsa.bytesAt t.mem (L.fields .out) (2 * L.qLen) =
         (if prevalidatedSignAccepted L data valid then Spec.Dsa.encodeBE L.qLen (data.r L) ++
           Spec.Dsa.encodeBE L.qLen (data.s L) else List.replicate (2 * L.qLen) 0) ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
       (∀ x, usedBytes ≤ ofs L.base x → (∀ i < 2 * L.qLen, x ≠ L.fields .out + BitVec.ofNat 64 i) →
         t.mem x = s0.mem x) ∧ Keep coreRegs s0 t := by
   unfold prevalidatedSignBody
@@ -424,8 +424,8 @@ theorem prevalidatedSignBody_ok (M : Mont) (Sq : MontS) {L : ExecutionLayout} {s
   refine ⟨ha, ?_, ?_, ?_, (hk1.trans hk).mono (by decide)⟩
   · rw [hr1, hs1] at hb
     exact hb
-  · intro i hi
-    exact (hsave i hi).trans (hf1.word (Or.inl (by omega_using [hi])) (by omega_using [hi]))
+  · intro i hi hne
+    exact (hsave i hi hne).trans (hf1.word (Or.inl (by omega_using [hi])) (by omega_using [hi]))
   · intro x hx ho
     exact (hf x ho).trans (hf1 x (Or.inr (by
       have hu : 128 ≤ usedBytes := by decide
@@ -468,7 +468,7 @@ theorem prevalidatedSignBody_spec (M : Mont) (Sq : MontS) {L : ExecutionLayout} 
       let result := Spec.Dsa.signBytes L.pLen L.qLen key data.nonce digest
       t.gpr .rax = BitVec.ofNat 64 (Spec.Dsa.signStatus result) ∧
       Spec.Rsa.bytesAt t.mem (L.fields .out) (2 * L.qLen) = result.getD (List.replicate (2 * L.qLen) 0) ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s0.mem L.base (8 * i)) ∧
       (∀ x, usedBytes ≤ ofs L.base x → (∀ i < 2 * L.qLen, x ≠ L.fields .out + BitVec.ofNat 64 i) →
         t.mem x = s0.mem x) ∧ Keep coreRegs s0 t := by
   obtain ⟨hp, hq, _⟩ := VG.Proof.Dsa.supported_bounds hsize
@@ -501,7 +501,7 @@ theorem prevalidatedSignAccepted_ok (M : Mont) (Sq : MontS) {p : SigningInput} {
   refine WP.mono (prevalidatedSignBody_spec M Sq hr p.values ho hsize hpodd hqodd hpf hqf p.keyLength hkey
     hqn rfl hv hm (fun i hi => by rw [hk.2.2]; exact h.writable i hi) h.separate)
     fun t ⟨hret, hout, hsaved, hframe, hkeep⟩ => ?_
-  exact ⟨hret, hout, fun i hi => (hsaved i hi).trans (hsave i hi),
+  exact ⟨hret, hout, fun i hi hne => (hsaved i hi hne).trans (hsave i hi),
     fun x hx ho => (hframe x hx ho).trans (hf x hx), (hk.trans hkeep).mono (by decide)⟩
 
 theorem prevalidatedSignSuccess_ok (M : Mont) (Sq : MontS) {p : SigningInput} {original st : State}
@@ -1130,19 +1130,19 @@ open VG.Impl.Dsa.Layout VG.Impl.Dsa.X86_64
 open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 
 theorem signingGprPreserved {s t : State} (h : SigningABI s) (hp : SigningPost h.input s t) :
-    gprPreserved s t := by
+    gprPreservedButFp s t := by
   obtain ⟨_, _, hsaved, hf, hk⟩ := hp
   refine ⟨?_, Mem.readW_congr fun i hi => ?_⟩
-  · intro reg hr
+  · intro reg hr hne
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hsaved 0 (by decide)
-    · exact hsaved 1 (by decide)
+    · exact hsaved 0 (by decide) (by decide)
+    · exact absurd rfl hne
     · exact hk.gpr (by decide)
-    · exact hsaved 2 (by decide)
-    · exact hsaved 3 (by decide)
-    · exact hsaved 4 (by decide)
-    · exact hsaved 5 (by decide)
+    · exact hsaved 2 (by decide) (by decide)
+    · exact hsaved 3 (by decide) (by decide)
+    · exact hsaved 4 (by decide) (by decide)
+    · exact hsaved 5 (by decide) (by decide)
   · have hret := contains_byte (s.gpr .rsp) (i := i) (len := 8) hi (by decide)
     apply hf _ (Nat.le_trans h.used (out_scr h.retScratch hret))
     intro j hj he
@@ -1167,12 +1167,13 @@ theorem signingSharedPost {s t : State} (h : SigningABI s) (hp : SigningPost h.i
 
 theorem signingCorrect (M : Mont) (Sq : MontS)
     (hmx : (SignVerify.sign Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (SignVerify.sign Sq.mm M.mm) = true)
     (s : State) (h : (Spec.Dsa.signContract abi).pre s) :
     ∃ trace t, Exec isa (SignVerify.sign Sq.mm M.mm) s trace t ∧ abiPreserved s t ∧
       (Spec.Dsa.signContract abi).post s t := by
   have ha := signingABI_of h
   obtain ⟨trace, t, he, hp⟩ := signingMain_ok M Sq ha.pre
-  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (signingGprPreserved ha hp), signingSharedPost ha hp⟩
+  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (((signingGprPreserved ha hp).of_fp (Exec.fp hfp he))), signingSharedPost ha hp⟩
 
 end VG.Proof.Dsa.X86_64
 
@@ -1260,13 +1261,14 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64 VG.Proof.Rsa.X
 
 theorem prevalidatedSigningCorrect (M : Mont) (Sq : MontS)
     (hmx : (PrevalidatedSign.sign Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (PrevalidatedSign.sign Sq.mm M.mm) = true)
     (s : State) (h : (signContractWith Spec.Dsa.validatePrivateKeyBytes abi).pre s) :
     ∃ trace t, Exec isa (PrevalidatedSign.sign Sq.mm M.mm) s trace t ∧ abiPreserved s t ∧
       (signContractWith Spec.Dsa.validatePrivateKeyBytes abi).post s t := by
   obtain ⟨hs, hv⟩ := signWith_pre h
   have ha := signingABI_of hs
   obtain ⟨trace, t, he, hp⟩ := prevalidatedSignMain_ok M Sq ha.pre hv
-  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (signingGprPreserved ha hp),
+  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (((signingGprPreserved ha hp).of_fp (Exec.fp hfp he))),
     signWith_post (signingSharedPost ha hp)⟩
 
 theorem prevalidatedSigningConstantTime (M : Mont) (Sq : MontS) :
@@ -1319,9 +1321,10 @@ theorem prevalidatedSignSatisfiable8 :
   exact ⟨_, signWith_of_pre h prevalidatedSignSat_valid⟩
 
 theorem prevalidated_sign_verified (M : Mont) (Sq : MontS)
-    (hmx : (PrevalidatedSign.sign Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : (PrevalidatedSign.sign Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (PrevalidatedSign.sign Sq.mm M.mm) = true) :
     Verified target (PrevalidatedSign.sign Sq.mm M.mm) (signContractWith Spec.Dsa.validatePrivateKeyBytes abi) :=
-  ⟨prevalidatedSigningCorrect M Sq hmx, prevalidatedSigningConstantTime M Sq,
+  ⟨prevalidatedSigningCorrect M Sq hmx hfp, prevalidatedSigningConstantTime M Sq,
     prevalidatedSignSatisfiable⟩
 
 theorem prevalidatedSign_implies8 : (signContractWith Spec.Dsa.validatePrivateKeyBytes abi).Implies
@@ -1349,9 +1352,10 @@ theorem prevalidatedSign_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 theorem prevalidated_sign_slot_verified (M : Mont) (Sq : MontS) {c : Prog isa} {fns : List String}
     (hc : c.InlineOkNS (slotsOf 5 fns) 1 = true) (hm : 8 + 8 * (5 + 1) + 8 * fns.length ≤ 2 ^ 64)
     (hin : c.inlineAll = PrevalidatedSign.sign Sq.mm M.mm)
-    (hmx : (PrevalidatedSign.sign Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : (PrevalidatedSign.sign Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : noFp (PrevalidatedSign.sign Sq.mm M.mm) = true) :
     SlotVerified c (signContractWith Spec.Dsa.validatePrivateKeyBytes abi 8) 5 fns :=
-  SlotVerified.of_inline hc hm (hin ▸ prevalidatedSigningCorrect M Sq hmx) (hin ▸ prevalidatedSigningConstantTime M Sq)
+  SlotVerified.of_inline hc hm (hin ▸ prevalidatedSigningCorrect M Sq hmx hfp) (hin ▸ prevalidatedSigningConstantTime M Sq)
     prevalidatedSign_implies8 (fun _ h => Sig.clear_of_pre h) (fun _ _ _ _ h => Sig.rsp_of_pub h)
     prevalidatedSign_patch
 

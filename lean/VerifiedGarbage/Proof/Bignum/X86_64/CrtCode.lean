@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtEntry
 import VerifiedGarbage.Proof.Bignum.CrtResult
@@ -174,19 +175,19 @@ theorem crtCode_fin {s t₁ t₂ t : State} (c : CrtCtx s) (h : CrtHeadPost s t�
           (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .r8) (s.gpr .rcx).toNat)) else 0)
     (hf : Spec.Rsa.modulusValid (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat))
         (s.gpr .rcx).toNat = false → cb = false ∧ r = 0) :
-    gprPreserved s t ∧ crtContract.post s t := by
-  refine ⟨⟨fun reg hreg => ?_, Mem.readW_congr fun b hb => ?_⟩,
+    gprPreservedButFp s t ∧ crtContract.post s t := by
+  refine ⟨⟨fun reg hreg hne => ?_, Mem.readW_congr fun b hb => ?_⟩,
     crtWritten_of (bytesAt_length _ _ _) hp.bytes hp.rax hc hf⟩
   · have kk := h.keep.trans k
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hreg
     rcases hreg with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact (hp.saved 0 (by decide)).trans (by rw [hm]; exact h.saved 0 (by decide))
-    · exact (hp.saved 1 (by decide)).trans (by rw [hm]; exact h.saved 1 (by decide))
+    · exact (hp.saved 0 (by decide) (by decide)).trans (by rw [hm]; exact h.saved 0 (by decide))
+    · exact absurd rfl hne
     · exact (hp.keep.gpr (by decide)).trans (kk.gpr (by decide))
-    · exact (hp.saved 2 (by decide)).trans (by rw [hm]; exact h.saved 2 (by decide))
-    · exact (hp.saved 3 (by decide)).trans (by rw [hm]; exact h.saved 3 (by decide))
-    · exact (hp.saved 4 (by decide)).trans (by rw [hm]; exact h.saved 4 (by decide))
-    · exact (hp.saved 5 (by decide)).trans (by rw [hm]; exact h.saved 5 (by decide))
+    · exact (hp.saved 2 (by decide) (by decide)).trans (by rw [hm]; exact h.saved 2 (by decide))
+    · exact (hp.saved 3 (by decide) (by decide)).trans (by rw [hm]; exact h.saved 3 (by decide))
+    · exact (hp.saved 4 (by decide) (by decide)).trans (by rw [hm]; exact h.saved 4 (by decide))
+    · exact (hp.saved 5 (by decide) (by decide)).trans (by rw [hm]; exact h.saved 5 (by decide))
   · obtain ⟨hZx, hne⟩ := c.hret b hb
     rw [hp.frame _ hZx hne, hm, h.inScr _ hZx]
 

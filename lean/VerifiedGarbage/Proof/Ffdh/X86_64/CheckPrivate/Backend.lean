@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Spec.Ffdh.Contract
 import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Start
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
@@ -43,10 +44,11 @@ namespace VG.Proof.Ffdh.X86_64.CheckPrivate
 open VG VG.X86_64 VG.Proof.Bignum.X86_64 VG.Impl.Ffdh.X86_64.Domain
 
 theorem kp_verified (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sX sXl)
-    (hmx : ctlOk (VG.Impl.Ffdh.X86_64.Domain.CheckPrivate.code M.mm E.code (.seq (.block r2Head) R.code)) = true) :
+    (hmx : ctlOk (VG.Impl.Ffdh.X86_64.Domain.CheckPrivate.code M.mm E.code (.seq (.block r2Head) R.code)) = true)
+    (hfp : noFp (VG.Impl.Ffdh.X86_64.Domain.CheckPrivate.code M.mm E.code (.seq (.block r2Head) R.code)) = true) :
     Verified target (VG.Impl.Ffdh.X86_64.Domain.CheckPrivate.code M.mm E.code (.seq (.block r2Head) R.code))
       (Spec.Ffdh.checkPrivateContract abi) := by
-  exact Verified.of_correct (kp_correct M E R hmx) (kp_constantTime M E R hE) kp_implies
+  exact Verified.of_correct (kp_correct M E R hmx hfp) (kp_constantTime M E R hE) kp_implies
 
 end VG.Proof.Ffdh.X86_64.CheckPrivate
 
@@ -176,6 +178,10 @@ theorem privateCode_sp (v : RoundImpl) (e : ExpImpl) :
   exact template_instrs _ _ _ (by decide +kernel) (mul_and_right v.arithSafe)
     (e.spSafe _ (mul_and_right v.arithSafe) _ _ ⟨rfl, rfl⟩)
 
+/-- It never writes `rbp`. -/
+theorem privateInline_fp (v : RoundImpl) (e : ExpImpl) : noFp (privateInline v e) = true :=
+  Code.all_of_allInstrs (template_instrs _ _ _ (by decide +kernel) v.montFp (e.fp _ v.montFp _ _ ⟨rfl, rfl⟩))
+
 end VG.Proof.Ffdh.X86_64.CheckPrivate
 
 end
@@ -194,7 +200,7 @@ theorem privateInline_verified (v : RoundImpl) (e : ExpImpl) : Verified target (
     (Spec.Ffdh.checkPrivateContract abi) := by
   have h := kp_verified v.mont (e.E v.mont) (R2Impl.words v.mont) (e.ctX v.mont)
   rw [e.code_eq] at h
-  exact h (privateInline_ctl v e)
+  exact h (privateInline_ctl v e) (privateInline_fp v e)
 
 theorem kpSatisfiable8 : ∃ s, (Spec.Ffdh.checkPrivateContract abi 8).pre s := by
   sig_implies_sat [Spec.Ffdh.checkPrivateContract, Spec.Ffdh.checkPrivateSig, abi, argRegs, stackArgs_three, List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid]

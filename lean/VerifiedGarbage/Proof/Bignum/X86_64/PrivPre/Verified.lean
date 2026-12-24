@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Bignum.X86_64.PrivPre.Correct
 public import VerifiedGarbage.Proof.Rsa.X86_64.CallMont
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
@@ -1082,9 +1083,9 @@ theorem pp_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : ppContra
   exact hp
 
 theorem pp_call_verified (M : Mont) {c : Prog isa} (hc : c.InlineOk = true) (hin : c.inline = PrivPre.code M.mm)
-    (hmx : (PrivPre.code M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
+    (hmx : (PrivPre.code M.mm).allInstrs (fun i => !loadsMxcsr i) = true) (hfp : noFp (PrivPre.code M.mm) = true) :
     Verified target c (Spec.Rsa.privatePrecomputeContract abi 8) :=
-  Proof.Rsa.X86_64.Verified.of_inline_sig hc (hin ▸ code_correct M hmx) (hin ▸ code_constantTime M) pp_implies
+  Proof.Rsa.X86_64.Verified.of_inline_sig hc (hin ▸ code_correct M hmx hfp) (hin ▸ code_constantTime M) pp_implies
     (fun _ h => Sig.clear_of_pre h) (fun _ _ _ _ h => Sig.rsp_of_pub h) pp_patch
 
 /-- `n` words at `q` are the same in two memories that agree on the `N`
@@ -1138,11 +1139,11 @@ theorem pp_postOut (stack : Nat) :
 theorem pp_verified :
     Verified target (Impl.Rsa.X86_64.PrivPre.code Proof.Rsa.X86_64.CallMont.base.mm)
       (Spec.Rsa.privatePrecomputeContract abi 8) :=
-  pp_call_verified Mont.fnBase (by decide +kernel) rfl (by decide +kernel)
+  pp_call_verified Mont.fnBase (by decide +kernel) rfl (by decide +kernel) (by decide +kernel)
 
 theorem ppAdx_verified :
     Verified target (Impl.Rsa.X86_64.PrivPre.code Proof.Rsa.X86_64.CallMont.adx.mm)
       (Spec.Rsa.privatePrecomputeContract abi 8) :=
-  pp_call_verified Mont.fnAdx (by decide +kernel) rfl (by decide +kernel)
+  pp_call_verified Mont.fnAdx (by decide +kernel) rfl (by decide +kernel) (by decide +kernel)
 
 end VG.Proof.Bignum.X86_64.PrivPre

@@ -39,26 +39,25 @@ theorem verifyFailure_ok {s : State} {B : Addr} {Z : Nat}
     :
     WP isa (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)) s fun t =>
       t.gpr .rax = 0 ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
-      t.mem = s.mem ∧ Keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] s t := by
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
+      t.mem = s.mem ∧ Keep [.rax, .rbx, .r12, .r13, .r14, .r15] s t := by
   have hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 :=
     fun i hi => hs.ld (Nat.le_trans (show 8 * i + 8 ≤ pWorkspace by change 8 * i + 8 ≤ 3456; omega_using [hi]) hZ)
   rw [exit_eq]
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
     t.gpr .rax = 0 ∧
-    t.gpr .rbx = word s.mem B 0 ∧ t.gpr .rbp = word s.mem B 8 ∧
-    t.gpr .r12 = word s.mem B 16 ∧ t.gpr .r13 = word s.mem B 24 ∧
+    t.gpr .rbx = word s.mem B 0 ∧ t.gpr .r12 = word s.mem B 16 ∧ t.gpr .r13 = word s.mem B 24 ∧
     t.gpr .r14 = word s.mem B 32 ∧ t.gpr .r15 = word s.mem B 40 ∧ t.mem = s.mem) ?_ rfl)
-    fun t ⟨⟨ht, h0, h1, h2, h3, h4, h5, hmem⟩, hk⟩ => ?_
+    fun t ⟨⟨ht, h0, h2, h3, h4, h5, hmem⟩, hk⟩ => ?_
   · simp only [List.cons_append, List.nil_append]
     xrun [State.ea, hdr, hdi, hdrOff, Core.field, fieldAddress,
      
-      hl 0 (by decide), hl 1 (by decide), hl 2 (by decide), hl 3 (by decide), hl 4 (by decide), hl 5 (by decide)]
+      hl 0 (by decide), hl 2 (by decide), hl 3 (by decide), hl 4 (by decide), hl 5 (by decide)]
   · refine ⟨ht, ?_, hmem, hk⟩
-    intro i hi
+    intro i hi hne
     rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi]) with rfl | rfl | rfl | rfl | rfl | rfl
     · exact h0
-    · exact h1
+    · exact absurd rfl hne
     · exact h2
     · exact h3
     · exact h4
@@ -477,7 +476,7 @@ theorem parametersShape_ok {p : ParametersInput} {s0 : State} (h : ParametersPre
 
 def ParametersPost (p : ParametersInput) (original t : State) : Prop :=
   t.gpr .rax = BitVec.ofNat 64 (if Spec.Dsa.checkParametersBytes p.pLen p.qLen p.params then 1 else 0) ∧
-  (∀ i < 6, t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
+  (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
   InScr p.base usedBytes original.mem t.mem ∧ Keep coreRegs original t
 
 theorem ParametersInput.check_eq (p : ParametersInput) :
@@ -503,7 +502,7 @@ theorem parametersRejected_ok {p : ParametersInput} {original s : State} (h : Pa
     fun t ⟨hret, hsave, hmem, hk⟩ => ?_
   unfold ParametersPost
   rw [p.check_eq, ha, Bool.false_and]
-  exact ⟨hret, fun i hi => (hsave i hi).trans (hs.saved i hi),
+  exact ⟨hret, fun i hi hne => (hsave i hi hne).trans (hs.saved i hi),
     by rw [hmem]; exact hs.frame, (hs.keep.trans hk).mono (by decide)⟩
 
 /-- After the workspaces: the domain's operands, with the public value g. -/
@@ -554,12 +553,12 @@ theorem parametersBody_ok (M : Mont) (Sq : MontS) {L : ExecutionLayout} {p : Par
     (hm : word s.mem L.base Field.mask.offset = mask true) :
     WP isa (.seq (Checks.signingKey Sq.mm M.mm) (.block SignVerify.result)) s fun t =>
       t.gpr .rax = BitVec.ofNat 64 (signingKeyAccepted L p.gb p.gb true).toNat ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem L.base (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem L.base (8 * i)) ∧
       Outside L.base 128 (usedBytes - 128) s.mem t.mem ∧ Keep coreRegs s t := by
   refine WP.seq (WP.mono (signingKey_ok M Sq hr hp hq hpo hqo hpf hqf ho.generator ho.publicValue
     ho.subgroup hgl hgl hql hqv hm) fun u ⟨hu, hmu, _, hfu, hku⟩ => ?_)
   refine WP.mono (result_ok hu.scratch hu.parent.rdi (by decide) hmu) fun v ⟨hret, hsave, hmem, hkv⟩ => ?_
-  exact ⟨hret, fun i hi => (hsave i hi).trans (hfu.word (Or.inl (by omega_using [hi])) (by omega_using [hi])),
+  exact ⟨hret, fun i hi hne => (hsave i hi hne).trans (hfu.word (Or.inl (by omega_using [hi])) (by omega_using [hi])),
     by rw [hmem]; exact hfu, (hku.trans hkv).mono (by decide)⟩
 
 theorem parametersSuccess_ok (M : Mont) (Sq : MontS) {p : ParametersInput} {original st : State}
@@ -576,7 +575,7 @@ theorem parametersSuccess_ok (M : Mont) (Sq : MontS) {p : ParametersInput} {orig
     have hh := VG.Proof.Dsa.decodeBE_lt p.qb; rw [p.qbLength] at hh; exact Nat.le_of_lt hh
   refine WP.mono (parametersBody_ok M Sq hr ho hp1 hq255 hpo hqo hpf hqf p.gbLength p.qbLength rfl hm)
     fun v ⟨hret, hsave, hfu, hkv⟩ => ?_
-  refine ⟨?_, fun i hi => (hsave i hi).trans (hsv i hi),
+  refine ⟨?_, fun i hi hne => (hsave i hi hne).trans (hsv i hi),
     hframe.trans (InScr.of_outside hfu (by decide)), (hkeep.trans hkv).mono (by decide)⟩
   rw [hret, p.check_eq, ha, Bool.true_and]
   exact toNat_ofNat_if _

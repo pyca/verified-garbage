@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.Variants.RsaPublicPrecomputed.X86_64.Ifma
 public import VerifiedGarbage.Proof.Rsa.X86_64.PrivImpl
@@ -143,12 +144,19 @@ theorem codeP_noMx :
       pPhase Mont.fnAdx.mm (CrtExpL.w4 Mont.fnAdx).code)).allInstrs (fun i => !loadsMxcsr i) = true := by
   decide +kernel
 
+/-- Neither instance's code with the calls inlined writes `rbp`. -/
+theorem codeP_fp :
+    noFp (CrtIfma.codeP CrtIfma.lay2048 Mont.fnAdx.mm) = true ∧
+    noFp (CrtIfma.codeP CrtIfma.lay2048z Mont.fnAdx.mm) = true := by
+  decide +kernel
+
 /-- What `l2`'s instance needs of its code with the calls inlined. -/
 theorem codeP_inlined {l2 : CrtIfma.Lay} (h2 : Lay2 l2) :
     (∀ s, crtContractP.pre s → ∃ t s', Exec isa (CrtIfma.codeP l2 Mont.fnAdx.mm) s t s' ∧ abiPreserved s s' ∧
       crtContractP.post s s') ∧
     ConstantTime isa crtContractP.pre crtContractP.pub (CrtIfma.codeP l2 Mont.fnAdx.mm) :=
-  ⟨Ifma.codeP_correct h2 Mont.fnAdx codeP_noMx.1 codeP_noMx.2.1 codeP_noMx.2.2.1 codeP_noMx.2.2.2,
+  ⟨Ifma.codeP_correct h2 Mont.fnAdx codeP_noMx.1 codeP_noMx.2.1 codeP_noMx.2.2.1 codeP_noMx.2.2.2
+    (by rcases h2 with rfl | rfl; exacts [codeP_fp.1, codeP_fp.2]),
     Ifma.codeP_constantTime Mont.fnAdx h2 codeP_noMx.2.1 codeP_noMx.2.2.1⟩
 
 theorem inline2048 :

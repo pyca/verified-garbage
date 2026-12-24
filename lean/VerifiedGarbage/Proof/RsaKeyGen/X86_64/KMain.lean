@@ -112,7 +112,7 @@ unchanged. -/
 structure FinPost (s t : State) (B : Addr) (Z : Nat) (up : Addr) (st u : Nat) : Prop where
   rax : t.gpr .rax = BitVec.ofNat 64 st
   used : t.mem.readW up 64 = BitVec.ofNat 64 u
-  saved : ∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)
+  saved : ∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)
   frame : ∀ x, Z ≤ ofs B x → (∀ b < 8, x ≠ up + BitVec.ofNat 64 b) → t.mem x = s.mem x
   keep : Keep mmRegs s t
 
@@ -131,7 +131,7 @@ theorem up_sep {B up : Addr} {Z : Nat} (hn : B.toNat + Z ≤ 2 ^ 64) (hZ : 8 * 3
   omega_arith
 
 theorem finish_eq (st : Nat) : finish st = [.mov .rdx (.mem (hdr kUsedP)), .store (at0 .rdx) .rax,
-    .mov32 .rax (.imm (BitVec.ofNat 32 st)), .mov .rbx (.mem (hdr 0)), .mov .rbp (.mem (hdr 1)),
+    .mov32 .rax (.imm (BitVec.ofNat 32 st)), .mov .rbx (.mem (hdr 0)),
     .mov .r12 (.mem (hdr 2)), .mov .r13 (.mem (hdr 3)), .mov .r14 (.mem (hdr 4)), .mov .r15 (.mem (hdr 5))] := rfl
 
 /-- `finish st` with `u` in `rax`. -/
@@ -144,23 +144,23 @@ theorem finish_ok {s : State} {B : Addr} {Z : Nat} {up : Addr} {st u : Nat} (hs 
   have hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi => hs.ld (by omega_using [hZ, hi])
   have hw : ∀ i < 32, ∀ v : BitVec 64, word (s.mem.writeW up v) B (8 * i) = word s.mem B (8 * i) := fun i hi v =>
     Mem.readW_writeW_sep (up_sep hn hZ hupZ hi) (by decide)
-  refine WP.mono (WP.keep [.rdx, .rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rdx, .rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
       t.gpr .rax = BitVec.ofNat 64 st ∧ t.mem = s.mem.writeW up (BitVec.ofNat 64 u) ∧
-      t.gpr .rbx = word s.mem B (8 * 0) ∧ t.gpr .rbp = word s.mem B (8 * 1) ∧ t.gpr .r12 = word s.mem B (8 * 2) ∧
+      t.gpr .rbx = word s.mem B (8 * 0) ∧ t.gpr .r12 = word s.mem B (8 * 2) ∧
       t.gpr .r13 = word s.mem B (8 * 3) ∧ t.gpr .r14 = word s.mem B (8 * 4) ∧ t.gpr .r15 = word s.mem B (8 * 5)) (by
     rw [finish_eq]
     xrun [State.ea, hdr, at0, hdi, hdrOff, hl kUsedP (by decide), hU, show BitVec.ofInt 64 0 = 0#64 from rfl,
-      BitVec.add_zero, hupw, hax, hl 0 (by decide), hl 1 (by decide), hl 2 (by decide), hl 3 (by decide),
-      hl 4 (by decide), hl 5 (by decide), hw 0 (by decide), hw 1 (by decide), hw 2 (by decide), hw 3 (by decide),
+      BitVec.add_zero, hupw, hax, hl 0 (by decide), hl 2 (by decide), hl 3 (by decide),
+      hl 4 (by decide), hl 5 (by decide), hw 0 (by decide), hw 2 (by decide), hw 3 (by decide),
       hw 4 (by decide), hw 5 (by decide)]
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using []),
-      Nat.mod_eq_of_lt (by omega_using [hst]), Nat.mod_eq_of_lt (by omega_using [hst])]) rfl) fun t ⟨⟨hax', hm, h0, h1, h2, h3, h4, h5⟩, k⟩ => ⟨hax', ?_, ?_, ?_, k.mono (by decide)⟩
+      Nat.mod_eq_of_lt (by omega_using [hst]), Nat.mod_eq_of_lt (by omega_using [hst])]) rfl) fun t ⟨⟨hax', hm, h0, h2, h3, h4, h5⟩, k⟩ => ⟨hax', ?_, ?_, ?_, k.mono (by decide)⟩
   · rw [hm]; exact Mem.readW_writeW_self64 _ _ _
-  · intro i hi
+  · intro i hi hne
     rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi]) with rfl | rfl | rfl | rfl | rfl | rfl
     · exact h0
-    · exact h1
+    · exact absurd rfl hne
     · exact h2
     · exact h3
     · exact h4
@@ -182,7 +182,7 @@ theorem finNone_ok {s : State} {B : Addr} {Z : Nat} {up : Addr} (hs : Scr s B Z)
     fun s₁ ⟨⟨hax, hm₁⟩, k₁⟩ => ?_
   refine WP.mono (finish_ok (hs.congr k₁.2.2) ((k₁.gpr (by decide)).trans hdi) hZ (by decide) hax
     (by rw [hm₁]; exact hU) (by rw [k₁.2.2]; exact hupw) hupZ) fun t h => ?_
-  exact ⟨h.rax, h.used, fun i hi => (h.saved i hi).trans (by rw [hm₁]), fun x hx hx' => (h.frame x hx hx').trans
+  exact ⟨h.rax, h.used, fun i hi hne => (h.saved i hi hne).trans (by rw [hm₁]), fun x hx hx' => (h.frame x hx hx').trans
     (by rw [hm₁]), (k₁.trans h.keep).mono (by decide)⟩
 
 /-- `finUsed st`: `kUsed` to `used`, status `st`. -/
@@ -200,11 +200,11 @@ theorem finUsed_ok {s : State} {B : Addr} {Z : Nat} {up : Addr} {st u : Nat} (hs
     fun s₁ ⟨⟨hax, hm₁⟩, k₁⟩ => ?_
   refine WP.mono (finish_ok (hs.congr k₁.2.2) ((k₁.gpr (by decide)).trans hdi) hZ hst hax
     (by rw [hm₁]; exact hU) (by rw [k₁.2.2]; exact hupw) hupZ) fun t h => ?_
-  exact ⟨h.rax, h.used, fun i hi => (h.saved i hi).trans (by rw [hm₁]), fun x hx hx' => (h.frame x hx hx').trans
+  exact ⟨h.rax, h.used, fun i hi hne => (h.saved i hi hne).trans (by rw [hm₁]), fun x hx hx' => (h.frame x hx hx').trans
     (by rw [hm₁]), (k₁.trans h.keep).mono (by decide)⟩
 
 theorem exit_eq : [Instr.mov32 .rax (.imm 1)] ++ exit = [.mov32 .rax (.imm 1),
-    .mov .rbx (.mem (hdr 0)), .mov .rbp (.mem (hdr 1)), .mov .r12 (.mem (hdr 2)), .mov .r13 (.mem (hdr 3)),
+    .mov .rbx (.mem (hdr 0)), .mov .r12 (.mem (hdr 2)), .mov .r13 (.mem (hdr 3)),
     .mov .r14 (.mem (hdr 4)), .mov .r15 (.mem (hdr 5))] := rfl
 
 theorem sxm1'' : BitVec.signExtend 64 (BitVec.ofInt 32 (-1)) = mask true := by decide
@@ -224,7 +224,7 @@ theorem finPrime_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} {op up :
       (List.range (8 * w)).map (fun i => t.mem (op + BitVec.ofNat 64 i)) =
         Spec.Rsa.i2osp (wv s.mem B (slot w aN) w) (8 * w) ∧
       t.gpr .rax = BitVec.ofNat 64 1 ∧ t.mem.readW up 64 = BitVec.ofNat 64 u ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
       (∀ x, Z ≤ ofs B x → (∀ b < 8, x ≠ up + BitVec.ofNat 64 b) → (∀ j < 8 * w, x ≠ op + BitVec.ofNat 64 j) →
         t.mem x = s.mem x) ∧ Keep mmRegs s t := by
   have hn := hg.scr.nowrap
@@ -260,13 +260,13 @@ theorem finPrime_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} {op up :
   have hl₂ : ∀ i < 32, InRegions (s₂.rd ++ s₂.wr) (off B (8 * i)) 8 := fun i hi =>
     hs₂.ld (by have := hdr_lt_slot w 8 hi; omega_using [hZ8, hi])
   -- Status 1, and the saved registers.
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
       t.gpr .rax = BitVec.ofNat 64 1 ∧ t.mem = s₂.mem ∧
-      t.gpr .rbx = word s₂.mem B (8 * 0) ∧ t.gpr .rbp = word s₂.mem B (8 * 1) ∧ t.gpr .r12 = word s₂.mem B (8 * 2) ∧
+      t.gpr .rbx = word s₂.mem B (8 * 0) ∧ t.gpr .r12 = word s₂.mem B (8 * 2) ∧
       t.gpr .r13 = word s₂.mem B (8 * 3) ∧ t.gpr .r14 = word s₂.mem B (8 * 4) ∧ t.gpr .r15 = word s₂.mem B (8 * 5)) (by
     rw [exit_eq]
-    xrun [State.ea, hdr, hdi₂, hdrOff, hl₂ 0 (by decide), hl₂ 1 (by decide), hl₂ 2 (by decide), hl₂ 3 (by decide),
-      hl₂ 4 (by decide), hl₂ 5 (by decide)]) rfl) fun t ⟨⟨hax, hm, h0, h1, h2, h3, h4, h5⟩, k⟩ => ⟨?_, hax, ?_, fun i hi => ?_, fun x hx hx' hx'' => ?_,
+    xrun [State.ea, hdr, hdi₂, hdrOff, hl₂ 0 (by decide), hl₂ 2 (by decide), hl₂ 3 (by decide),
+      hl₂ 4 (by decide), hl₂ 5 (by decide)]) rfl) fun t ⟨⟨hax, hm, h0, h2, h3, h4, h5⟩, k⟩ => ⟨?_, hax, ?_, fun i hi hne => ?_, fun x hx hx' hx'' => ?_,
       ((k₁.trans k₂).trans k).mono (by decide)⟩
   · rw [hm, ← hwv₁, ← hb₂]
   · rw [hm]
@@ -274,7 +274,7 @@ theorem finPrime_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} {op up :
     rw [hm₁]; exact Mem.readW_writeW_self64 _ _ _
   · rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi]) with rfl | rfl | rfl | rfl | rfl | rfl
     · exact h0.trans (hw₂ _ (by omega_using [hZ8]))
-    · exact h1.trans (hw₂ _ (by omega_using [hZ8]))
+    · exact absurd rfl hne
     · exact h2.trans (hw₂ _ (by omega_using [hZ8]))
     · exact h3.trans (hw₂ _ (by omega_using [hZ8]))
     · exact h4.trans (hw₂ _ (by omega_using [hZ8]))
@@ -316,7 +316,7 @@ structure KEnd (s t : State) (B : Addr) (Z : Nat) (op up : Addr) (k st u : Nat) 
   out : outBytes t.mem op k = match outv with
     | some c => Spec.Rsa.i2osp c k
     | none => outBytes s.mem op k
-  saved : ∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)
+  saved : ∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)
   frame : ∀ x, Z ≤ ofs B x → (∀ b < 8, x ≠ up + BitVec.ofNat 64 b) → (∀ j < k, x ≠ op + BitVec.ofNat 64 j) →
     t.mem x = s.mem x
   keep : Keep mmRegs s t
@@ -345,7 +345,7 @@ theorem KEnd.trans_pre {s₀ s t : State} {B : Addr} {Z : Nat} {op up : Addr} {k
     (hhi : ∀ x, Z ≤ ofs B x → s.mem x = s₀.mem x) (k₀ : Keep mmRegs s₀ s)
     (hoZ : ∀ j < k, Z ≤ ofs B (op + BitVec.ofNat 64 j)) :
     KEnd s₀ t B Z op up k st u outv := by
-  refine ⟨h.rax, h.used, ?_, fun i hi => (h.saved i hi).trans (hlo i hi), fun x hx hx' hx'' =>
+  refine ⟨h.rax, h.used, ?_, fun i hi hne => (h.saved i hi hne).trans (hlo i hi), fun x hx hx' hx'' =>
     (h.frame x hx hx' hx'').trans (hhi x hx), (k₀.trans h.keep).mono (by decide)⟩
   rw [h.out]
   cases outv
@@ -423,7 +423,7 @@ theorem mrResult_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} {c : Nat
       refine WP.mono (finPrime_ok (u := r.length - rest.length) hg₂ hZ hw hw' (by rw [hm₂]; exact hu) (by rw [hm₂]; exact hO)
         (by rw [hm₂]; exact hK) (by rw [hm₂]; exact hU) ho₂.upw ho₂.upZ ho₂.outw ho₂.outZ ho₂.ou)
         fun t ⟨hb, hax, hus, hsv, hfr, k⟩ => ?_
-      refine ⟨hax, hus, by rw [hm₂, hn] at hb; exact hb, fun i hi => by rw [hsv i hi, hm₂],
+      refine ⟨hax, hus, by rw [hm₂, hn] at hb; exact hb, fun i hi hne => by rw [hsv i hi hne, hm₂],
         fun x hx hx' hx'' => by rw [hfr x hx hx' hx'', hm₂], (k12.trans k).mono (by decide)⟩
     · subst hb
       refine WP.mono (finUsed_ok (u := r.length - rest.length) hs₂ hdi₂ h8 (by decide) (by rw [hm₂]; exact hu) (by rw [hm₂]; exact hU)

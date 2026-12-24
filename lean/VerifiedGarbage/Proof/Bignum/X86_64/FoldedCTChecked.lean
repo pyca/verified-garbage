@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Impl.Rsa.X86_64.Folded
 public import VerifiedGarbage.Proof.Bignum.X86_64.PdCode
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -475,7 +476,7 @@ theorem wordOutPhaseArr_ok {s : State} {B : Addr} {Z k : Nat} {minv : BitVec 64}
     WP isa (seqs (wordOutStepsArr j)) s fun t =>
       (List.range k).map (fun i => t.mem (out + BitVec.ofNat 64 i)) = Spec.Rsa.i2osp (if c then Y else 0) k ∧
       t.gpr .rax = BitVec.ofNat 64 c.toNat ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
       (∀ x, (∀ j < k, x ≠ out + BitVec.ofNat 64 j) → t.mem x = s.mem x) ∧
       Keep mmRegs s t := by
   have hs := hg.scr
@@ -503,22 +504,22 @@ theorem wordOutPhaseArr_ok {s : State} {B : Addr} {Z k : Nat} {minv : BitVec 64}
     rw [hrd₂, hwr₂, k₁.2.1, k₁.2.2]; exact hl i hi
   have hdi₂ : t₂.gpr .rdi = B := (k₂.gpr (by decide)).trans ((k₁.gpr (by decide)).trans hg.rdi)
   rw [exit_eq]
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun t =>
+  refine WP.mono (WP.keep [.rax, .rbx, .r12, .r13, .r14, .r15] (Q := fun t =>
       t.gpr .rax = BitVec.ofNat 64 c.toNat ∧ t.gpr .rbx = word s.mem B (8 * 0) ∧
-      t.gpr .rbp = word s.mem B (8 * 1) ∧ t.gpr .r12 = word s.mem B (8 * 2) ∧
+      t.gpr .r12 = word s.mem B (8 * 2) ∧
       t.gpr .r13 = word s.mem B (8 * 3) ∧ t.gpr .r14 = word s.mem B (8 * 4) ∧
       t.gpr .r15 = word s.mem B (8 * 5) ∧ t.mem = t₂.mem) (by
     simp only [List.cons_append, List.nil_append]
     xrun [State.ea, hdr, hdi₂, hdrOff, hl₂ sMask (by decide), hw₂ sMask (by decide), hM, mask_and1,
-      hl₂ 0 (by decide), hl₂ 1 (by decide), hl₂ 2 (by decide), hl₂ 3 (by decide), hl₂ 4 (by decide),
-      hl₂ 5 (by decide), hw₂ 0 (by decide), hw₂ 1 (by decide), hw₂ 2 (by decide), hw₂ 3 (by decide),
+      hl₂ 0 (by decide), hl₂ 2 (by decide), hl₂ 3 (by decide), hl₂ 4 (by decide),
+      hl₂ 5 (by decide), hw₂ 0 (by decide), hw₂ 2 (by decide), hw₂ 3 (by decide),
       hw₂ 4 (by decide), hw₂ 5 (by decide)]) rfl)
-    fun t ⟨⟨hax, h0, h1, h2, h3, h4, h5, hm⟩, k₃⟩ => ⟨by rw [hm]; exact hb₂, hax, ?_,
+    fun t ⟨⟨hax, h0, h2, h3, h4, h5, hm⟩, k₃⟩ => ⟨by rw [hm]; exact hb₂, hax, ?_,
       fun x hx => by rw [hm, hf₂ x hx, hm₁], ((k₁.trans k₂).trans k₃).mono (by decide)⟩
-  intro i hi
+  intro i hi hne
   rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_arith) with rfl | rfl | rfl | rfl | rfl | rfl
   · exact h0
-  · exact h1
+  · exact absurd rfl hne
   · exact h2
   · exact h3
   · exact h4
@@ -534,7 +535,7 @@ theorem wordOutPhase_ok {s : State} {B : Addr} {Z k : Nat} {minv : BitVec 64} {Y
     WP isa (seqs (wordOutStepsArr aY)) s fun t =>
       (List.range k).map (fun i => t.mem (out + BitVec.ofNat 64 i)) = Spec.Rsa.i2osp (if c then Y else 0) k ∧
       t.gpr .rax = BitVec.ofNat 64 c.toNat ∧
-      (∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
+      (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
       (∀ x, (∀ j < k, x ≠ out + BitVec.ofNat 64 j) → t.mem x = s.mem x) ∧
       Keep mmRegs s t :=
   wordOutPhaseArr_ok (by decide) hg hZ hk1 hk' hY hO hK hM hout hsep
@@ -630,7 +631,7 @@ theorem restWith_ok (Es : List (Prog isa)) (hEs : Es ≠ []) {s : State} {B : Ad
     (by rw [keep.2.2]; exact h.outSpan) h.outSep)
     fun t ⟨bytes,rax,saved,frame,kt⟩ mxt =>
       ⟨if Spec.Rsa.os2ip xb < N then y else Spec.Rsa.os2ip xb ^ Spec.Rsa.os2ip eb % N, ?_, ⟨?_,rax,
-      fun i hi => by rw [saved i hi]; exact fixed i (by omega_arith),
+      fun i hi hne => by rw [saved i hi hne]; exact fixed i (by omega_arith),
       fun y hy hy' => by rw [frame y hy',InScr.of_frm fac hle y hy],
       (keep.trans kt).mono (by decide)⟩, by rw [mxt, mxd, mxa]⟩
   · intro hRR
@@ -1355,6 +1356,8 @@ theorem codeWith_correct (rest : Prog isa)
         (R % N = 2^(64*((k+7)/8)) * 2^(64*((k+7)/8)) % N → y = Spec.Rsa.os2ip xb ^ Spec.Rsa.os2ip eb % N) ∧
         MainPost t t' B Z k op (if Spec.Rsa.os2ip xb < N then y else 0) (decide (Spec.Rsa.os2ip xb < N)) ∧
         t'.mxcsr.extractLsb' 6 10 = t.mxcsr.extractLsb' 6 10)
+    (hfp : noFp (.seq (.block Precomputed.entry) (.seq (seqs (Precomputed.loadWith Compare8.code))
+      (.ite .e fail rest))) = true)
     (s : State) (h : pdContract.pre s)
     (hev : Spec.Rsa.exponentValid (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .r8) (s.gpr .r9).toNat)) = true) :
     ∃ t s', Exec isa (.seq (.block Precomputed.entry) (.seq (seqs (Precomputed.loadWith Compare8.code))
@@ -1365,10 +1368,11 @@ theorem codeWith_correct (rest : Prog isa)
   have hk2 := c.hk2
   have hn := c.hs.nowrap
   suffices hwp : WP isa (.seq (.block Precomputed.entry) (.seq (seqs (Precomputed.loadWith Compare8.code))
-      (.ite .e fail rest))) s fun s' => (gprPreserved s s' ∧ pdContract.post s s') ∧
+      (.ite .e fail rest))) s fun s' => (gprPreservedButFp s s' ∧ pdContract.post s s') ∧
         s'.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10 by
     obtain ⟨t, s', he, ⟨hg, hp⟩, hx⟩ := hwp
-    exact ⟨t, s', he, ⟨hg.1, hg.2, hx⟩, hp⟩
+    have hg' := hg.of_fp (Exec.fp hfp he)
+    exact ⟨t, s', he, ⟨hg'.1, hg'.2, hx⟩, hp⟩
   have hw : ∀ i < 22, InRegions s.wr (off (stackArg s 2) (8 * i)) 8 := fun i hi => c.hs.st (by omega_using [hZ', hi])
   refine WP.seq (WP.mono_mx (by decide +kernel) (pdEntry_ok rfl hw c.ha0 c.ha2 c.hsep) fun t₁ ⟨hdi, h0, h1, h2, h3, h4, h5, hO, hN, hK,
     hE, hL, hIn, ho₁, k₁⟩ mx₁ => ?_)
@@ -1402,18 +1406,18 @@ theorem codeWith_correct (rest : Prog isa)
         r = if Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (stackArg s 0) (s.gpr .rsi).toNat) < Spec.Rsa.os2ip nB then
           Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (stackArg s 0) (s.gpr .rsi).toNat) ^
             Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .r8) (s.gpr .r9).toNat) % Spec.Rsa.os2ip nB else 0) →
-      gprPreserved s t ∧ pdContract.post s t := by
+      gprPreservedButFp s t ∧ pdContract.post s t := by
     intro t r cb hp H
-    refine ⟨⟨fun reg hreg => ?_, Mem.readW_congr fun b hb => ?_⟩, fun nB hl hpp => ?_⟩
+    refine ⟨⟨fun reg hreg hne => ?_, Mem.readW_congr fun b hb => ?_⟩, fun nB hl hpp => ?_⟩
     · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hreg
       rcases hreg with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · exact (hp.saved 0 (by decide)).trans ((x₂ 0 (by decide)).trans h0)
-      · exact (hp.saved 1 (by decide)).trans ((x₂ 1 (by decide)).trans h1)
+      · exact (hp.saved 0 (by decide) (by decide)).trans ((x₂ 0 (by decide)).trans h0)
+      · exact absurd rfl hne
       · exact (hp.keep.gpr (by decide)).trans (kk.gpr (by decide))
-      · exact (hp.saved 2 (by decide)).trans ((x₂ 2 (by decide)).trans h2)
-      · exact (hp.saved 3 (by decide)).trans ((x₂ 3 (by decide)).trans h3)
-      · exact (hp.saved 4 (by decide)).trans ((x₂ 4 (by decide)).trans h4)
-      · exact (hp.saved 5 (by decide)).trans ((x₂ 5 (by decide)).trans h5)
+      · exact (hp.saved 2 (by decide) (by decide)).trans ((x₂ 2 (by decide)).trans h2)
+      · exact (hp.saved 3 (by decide) (by decide)).trans ((x₂ 3 (by decide)).trans h3)
+      · exact (hp.saved 4 (by decide) (by decide)).trans ((x₂ 4 (by decide)).trans h4)
+      · exact (hp.saved 5 (by decide) (by decide)).trans ((x₂ 5 (by decide)).trans h5)
     · obtain ⟨hZx, hne⟩ := c.hret b hb
       rw [hp.frame _ hZx hne, i₂ _ hZx]
     · rw [c.hpl] at hpp
@@ -1448,7 +1452,8 @@ theorem codeWith_correct (rest : Prog isa)
 
 /-- The code after the check of `e`, for a valid `e`. -/
 theorem code_correct (M : Mont)
-    (hmx : (Folded.code M.mm).allInstrs (fun i => !loadsMxcsr i) = true) (s : State) (h : pdContract.pre s)
+    (hmx : (Folded.code M.mm).allInstrs (fun i => !loadsMxcsr i) = true) (hfp : noFp (Folded.code M.mm) = true)
+    (s : State) (h : pdContract.pre s)
     (hev : Spec.Rsa.exponentValid (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .r8) (s.gpr .r9).toNat)) = true) :
     ∃ t s', Exec isa (Folded.code M.mm) s t s' ∧ abiPreserved s s' ∧ pdContract.post s s' := by
   have h' := hmx
@@ -1462,7 +1467,7 @@ theorem code_correct (M : Mont)
         (by simp [wordOutStepsArr]), Bool.and_eq_true, Bool.and_eq_true] at h''
     exact h''.2.1
   exact codeWith_correct (Folded.rest M.mm) (fun hp => WP.mono_mx hr (rest_ok M hp hmxp)
-    fun t ⟨y, hy, hq⟩ mxt => ⟨y, hy, hq, by rw [mxt]⟩) s h hev
+    fun t ⟨y, hy, hq⟩ mxt => ⟨y, hy, hq, by rw [mxt]⟩) hfp s h hev
 
 end VG.Proof.Bignum.X86_64.FoldedPublic
 
@@ -1480,10 +1485,10 @@ open VG.Proof.MlKem.X86_64
 
 /-- `vg_rsa_public_precomputed_checked`: the code runs only for a valid `e`. -/
 theorem checked_correct (M : Mont)
-    (hmx : (Folded.code M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hmx : (Folded.code M.mm).allInstrs (fun i => !loadsMxcsr i) = true) (hfp : noFp (Folded.code M.mm) = true)
     (s : State) (h : pdContract.pre s) :
     ∃ tr t, Exec isa (Folded.checked M.mm) s tr t ∧ abiPreserved s t ∧ pdChkContract.post s t := by
-  refine guarded_correct (fun s h hv => code_correct M hmx s h (by simpa only [eValid, eBytes] using hv))
+  refine guarded_correct (fun s h hv => code_correct M hmx hfp s h (by simpa only [eValid, eBytes] using hv))
     (fun _ h => pdGeom h) (fun s t hs h => (pdPre_same hs).symm ▸ h) ?_ ?_ s h
   · intro s t s' _ hs hv hp nB hl hpre
     simp only [pdContract, stackArg_same hs, hs.rdi, hs.rsi, hs.rdx, hs.rcx, hs.r8, hs.r9, hs.mem] at hp

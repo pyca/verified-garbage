@@ -36,8 +36,10 @@ def arith : RoundArith where
   mmNoMx := by intro o a b; rfl
   mxSafe := by decide +kernel
   fpSafe := by decide +kernel
+  mmFp := by intro o a b; rfl
   arithDepth := by intro o a b; rfl
   arithSafe := by intro o a b; rfl
+  montFp := by intro o a b; rfl
 
 
 def variant : RoundImpl := RoundImpl.ofArith arith (by decide +kernel) (by decide +kernel) .sse (by lit_decide)

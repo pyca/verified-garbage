@@ -81,15 +81,15 @@ def variant : Backend where
   ns := CallMont.base.name
   bm := CallMont.base.body
   bs := Impl.Bignum.X86_64.MontFn.mulBase
-  parametersVerified := Slots.parameters_verified Mont.fnBase Mont.fnBase.toS slotOk.parameters rfl checks.parameters
+  parametersVerified := Slots.parameters_verified Mont.fnBase Mont.fnBase.toS slotOk.parameters rfl checks.parameters checks.parametersFp
   parametersSp := forwardS_spSafe slotOk.parameters.sp
   parametersMx := slotOk.parameters.mx
   parametersDepth := slotOk.parameters.wdepth
-  prevalidatedSignVerified := Slots.signer_verified Mont.fnBase Mont.fnBase.toS slotOk.sign rfl checks.prevalidatedSign
+  prevalidatedSignVerified := Slots.signer_verified Mont.fnBase Mont.fnBase.toS slotOk.sign rfl checks.prevalidatedSign checks.prevalidatedSignFp
   prevalidatedSignSp := forwardS_spSafe slotOk.sign.sp
   prevalidatedSignMx := slotOk.sign.mx
   prevalidatedSignDepth := slotOk.sign.wdepth
-  deriveCheckedVerified := Slots.deriveChecked_verified Mont.fnBase Mont.fnBase.toS slotOk.deriveChecked rfl checks.deriveChecked
+  deriveCheckedVerified := Slots.deriveChecked_verified Mont.fnBase Mont.fnBase.toS slotOk.deriveChecked rfl checks.deriveChecked checks.deriveCheckedFp
   deriveCheckedSp := forwardS_spSafe slotOk.deriveChecked.sp
   deriveCheckedMx := slotOk.deriveChecked.mx
   deriveCheckedDepth := slotOk.deriveChecked.wdepth
@@ -111,5 +111,9 @@ def slotVariant : Slots.SlotBackend where
   verifyMx := checks.verify
   validatePrivateMx := checks.validatePrivate
   deriveMx := checks.derive
+  validateFp := checks.validateFp
+  verifyFp := checks.verifyFp
+  validatePrivateFp := checks.validatePrivateFp
+  deriveFp := checks.deriveFp
 
 end VG.Proof.Variants.DsaArithmetic.X86_64.Base
