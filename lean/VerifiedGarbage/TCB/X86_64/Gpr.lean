@@ -8,9 +8,10 @@ public import VerifiedGarbage.TCB.X86_64.State
 **Trusted.** The semantics of the general-purpose (integer) instructions of
 the x86-64 model in `TCB/X86_64/Isa.lean`: source operands, the ALU
 operations and their flags, shifts (by an immediate, by CL, and BMI2's
-`shlx` and `shrx`), rotates (including BMI2's `rorx`), BMI1's
+`shlx` and `shrx`), rotates (by an immediate, by CL, and BMI2's `rorx`), BMI1's
 `andn`, byte swaps, `inc`, `dec`, `neg`, `mul`, `imul` (two- and three-operand),
-`shld`, `bt`, `bts`, `btr`, `popcnt`, the bit scans `bsf`, `bsr` and `tzcnt`, comparisons of registers and memory of every size, BMI2's `mulx` and ADX's `adcx` and `adox`.
+`shld`, `bt`, `bts`, `btr`, `popcnt`, the bit scans `bsf`, `bsr` and `tzcnt`, BMI2's `bzhi` and BMI1's `bextr`,
+arithmetic on a quadword of memory, comparisons of registers and memory of every size, BMI2's `mulx` and ADX's `adcx` and `adox`.
 (`cmovcc`, which reads the flags through a branch condition, is in
 `Isa.lean`, with the conditions.)
 -/
@@ -52,6 +53,10 @@ def ShiftxOp.var : ShiftxOp → VarShiftOp
 /-- The searches of a register for its lowest (`bsf`, BMI1's `tzcnt`) or
 highest (`bsr`) set bit. -/
 inductive BitScan | bsf | bsr | tzcnt
+  deriving DecidableEq, Repr
+
+/-- The operations of a register on a quadword of memory (`aluStore`). -/
+inductive StoreOp | add | sub | or
   deriving DecidableEq, Repr
 
 /-- Read a source operand. Immediates are sign-extended from 32 bits. -/
@@ -555,6 +560,95 @@ def execBts32 (dst src : Reg) (s : State) : State :=
   let a := (s.gpr dst).setWidth 32
   let n := (s.gpr src).toNat % 32
   (s.setFlags (some (a.getLsbD n)) none s.zf none).setReg32 dst (a ||| (1 : BitVec 32) <<< n)
+
+/-- The 64-bit form of `execBts32`, `BTS r/m64, r64` (`REX.W + 0F AB /r`) with
+a register destination: the bit offset is that of `src` modulo 64. -/
+def execBts (dst src : Reg) (s : State) : State :=
+  let a := s.gpr dst
+  let n := (s.gpr src).toNat % 64
+  (s.setFlags (some (a.getLsbD n)) none s.zf none).setReg dst (a ||| (1 : BitVec 64) <<< n)
+
+/-- SDM Vol. 2, "RCL/RCR/ROL/ROR—Rotate", the form `ROL r/m64, CL` (`REX.W + D3
+/0`) with a register destination. The count is CL masked to 6 bits, `n`:
+`tempCOUNT` times `tempCF := MSB(tempDEST); tempDEST := (tempDEST ∗ 2) +
+tempCF`; `IF (COUNT & COUNTMASK) ≠ 0 THEN CF := LSB(tempDEST); FI; IF (COUNT &
+COUNTMASK) = 1 THEN OF := MSB(tempDEST) XOR CF; ELSE OF is undefined; FI;`.
+"For ROL and ROR instructions, if the masked count is 0, the flags are not
+affected." "The SF, ZF, AF, and PF flags are always unaffected." (AF and PF
+are not modelled.) The count is read before the destination is written, so
+`rcx` may be the destination. -/
+def execRolCl (dst : Reg) (s : State) : State :=
+  let n := (s.gpr .rcx).toNat % 64
+  let r := (s.gpr dst).rotateLeft n
+  let c := r.getLsbD 0
+  (s.setFlags (if n = 0 then s.cf else some c)
+    (if n = 0 then s.of else if n = 1 then some (r.msb ^^ c) else none) s.zf s.sf).setReg dst r
+
+/-- SDM Vol. 2, "BZHI—Zero High Bits Starting with Specified Bit Position", for
+64-bit operands with a register source (`VEX.LZ.0F38.W1 F5 /r`, `BZHI r64a,
+r/m64, r64b`): `N := SRC2[7:0]; DEST := SRC1; IF (N < OperandSize)
+DEST[OperandSize-1:N] := 0 FI; IF (N > OperandSize - 1) CF := 1 ELSE CF := 0
+FI`. "ZF and SF flags are updated based on the result. CF flag is set as
+specified in the Operation section. OF flag is cleared. AF and PF flags are
+undefined." (AF and PF are not modelled.) `src` is `SRC1`, in `r/m`, and `idx`
+`SRC2`, in VEX.vvvv. -/
+def execBzhi (dst src idx : Reg) (s : State) : State :=
+  let n := (s.gpr idx).toNat % 256
+  let r := if n < 64 then s.gpr src &&& ((1 : BitVec 64) <<< n - 1) else s.gpr src
+  (arithFlags s r (63 < n) false).setReg dst r
+
+/-- SDM Vol. 2, "BEXTR—Bit Field Extract", for 64-bit operands with a register
+source (`VEX.LZ.0F38.W1 F7 /r`, `BEXTR r64a, r/m64, r64b`): `START :=
+SRC2[7:0]; LEN := SRC2[15:8]; TEMP := ZERO_EXTEND_TO_512 (SRC1); DEST :=
+ZERO_EXTEND(TEMP[START+LEN-1: START]); ZF := (DEST = 0);`. "ZF is updated based
+on the result. AF, SF, and PF are undefined. All other flags are cleared." (AF
+and PF are not modelled.) "The destination register is cleared if no bits are
+extracted." `src` is `SRC1`, in `r/m`, and `ctl` `SRC2`, in VEX.vvvv. -/
+def execBextr (dst src ctl : Reg) (s : State) : State :=
+  let start := (s.gpr ctl).toNat % 256
+  let n := (s.gpr ctl).toNat / 256 % 256
+  let a := s.gpr src >>> start
+  let r := if n < 64 then a &&& ((1 : BitVec 64) <<< n - 1) else a
+  (s.setFlags (some false) (some false) (some (r == 0)) none).setReg dst r
+
+/-- SDM Vol. 2, "MOVZX—Move With Zero-Extend", the form `MOVZX r32, r/m8` (`0F
+B6 /r`) with the source `AH`, bits 15:8 of `rax`: `DEST := ZeroExtend(SRC)`,
+zero-extended to 64 bits (SDM Vol. 1 §3.4.1.1). "Flags Affected: None." "With a
+REX prefix in 64-bit mode, attempts to access AH, BH, CH, or DH will instead
+access SPL, DIL, BPL, or SIL, respectively", and `r8`–`r15` need one: such a
+destination faults. -/
+def execMovzxAh (dst : Reg) (s : State) : Option State :=
+  if dst.ctorIdx < 8 then some (s.setReg dst ((s.gpr .rax >>> 8) &&& 0xFF)) else none
+
+/-- SDM Vol. 2, "ADD—Add", "SUB—Subtract" and "OR—Logical Inclusive OR", the
+forms `ADD r/m64, r64` (`REX.W + 01 /r`), `SUB r/m64, r64` (`REX.W + 29 /r`) and
+`OR r/m64, r64` (`REX.W + 09 /r`) with a memory destination: `DEST := DEST +
+SRC`, `DEST := DEST – SRC`, `DEST := DEST OR SRC`, the flags as `execAlu`'s.
+The 8 bytes at `m` are read and then written, so it faults unless they are
+writable. -/
+def execAluStore (op : StoreOp) (m : MemOp) (b : BitVec 64) (s : State) : Option State :=
+  (s.load64 (s.ea m)).bind fun a =>
+  match op with
+  | .add => let r := a + b
+    (arithFlags s r (2 ^ 64 ≤ a.toNat + b.toNat) (addOverflow a b r)).store64 (s.ea m) r
+  | .sub => let r := a - b
+    (arithFlags s r (a.toNat < b.toNat) (subOverflow a b r)).store64 (s.ea m) r
+  | .or => let r := a ||| b
+    (arithFlags s r false false).store64 (s.ea m) r
+
+/-- `execInc` for a memory operand, `INC r/m64` (`REX.W + FF /0`): the 8 bytes
+at `m` are read and then written. -/
+def execIncMem (m : MemOp) (s : State) : Option State :=
+  (s.load64 (s.ea m)).bind fun a =>
+    let r := a + 1
+    (s.setFlags s.cf (some (addOverflow a 1 r)) (some (r == 0)) (some r.msb)).store64 (s.ea m) r
+
+/-- `execDec` for a memory operand, `DEC r/m64` (`REX.W + FF /1`): the 8 bytes
+at `m` are read and then written. -/
+def execDecMem (m : MemOp) (s : State) : Option State :=
+  (s.load64 (s.ea m)).bind fun a =>
+    let r := a - 1
+    (s.setFlags s.cf (some (subOverflow a 1 r)) (some (r == 0)) (some r.msb)).store64 (s.ea m) r
 
 /-- SDM Vol. 2, "MULX—Unsigned Multiply Without Affecting Flags", for 64-bit
 operands (`VEX.LZ.F2.0F38.W1 F6 /r`, `MULX r64a, r64b, r/m64`): `SRC1 :=

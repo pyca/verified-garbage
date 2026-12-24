@@ -82,7 +82,7 @@ theorem exec_mem_pres (i : Instr) (s : State) (h : writesMem i = false) :
     simp only [reduceExec]; apply Pres.map'; intro _; rw [Taint.setVz_eq]
   all_goals simp only [reduceExec, execAlu, execAluW, execAlu32, execShift32, execShift, execRorx32,
       execRorx, execShld, execBtr, execMulx, execAdcx, execAdox, execCmov, execCmov32, execBt32, execShl8,
-      execBitScan]
+      execBitScan, execMovzxAh]
   all_goals uk_go
 
 theorem exec_mem {i : Instr} {s s' : State} (h : writesMem i = false) (e : exec i s = some s') :
@@ -106,6 +106,18 @@ theorem exec_store {i : Instr} {m : MemOp} {w : Nat} (hi : storeW i = some (m, w
        cases e
        exact writeW_out (by omega_using [hy]))
     | skip
+  case aluStore =>
+    obtain ⟨rfl, rfl⟩ := hi
+    obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execAluStore_some e; exact writeW_out (by omega_using [hy])
+  case orStoreImm v =>
+    obtain ⟨rfl, rfl⟩ := hi
+    obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execAluStore_some (op := .or) (b := v.signExtend 64) e; exact writeW_out (by omega_using [hy])
+  case incMem =>
+    obtain ⟨rfl, rfl⟩ := hi
+    obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execIncMem_some e; exact writeW_out (by omega_using [hy])
+  case decMem =>
+    obtain ⟨rfl, rfl⟩ := hi
+    obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execDecMem_some e; exact writeW_out (by omega_using [hy])
   case movdqaStore =>
     obtain ⟨rfl, rfl⟩ := hi
     simp only [reduceExec, State.store128] at e
@@ -2701,7 +2713,7 @@ theorem stepFn_eq (i : Instr) (τ : FT) : (stepFn i).run τ = step τ i := by
                (fun _ => rfl) (fun τ => ?_) rfl (pbStore_eq rfl hx fun _ => rfl) τ
              · simp only [special]
              · rw [← mbStore_eq hx]; unfold mbAfter mbStoreM; simp only [storeW]; rfl)
-      case movdqaStore m x | vmovdqu32Store m x | evStore m x | e5ExtractStore m x k | e5Store m x | stmxcsr m =>
+      case movdqaStore m x | movupsStore m x | vmovdqu32Store m x | evStore m x | e5ExtractStore m x k | e5Store m x | stmxcsr m =>
         cases hx : m.index
         · simp only [hx, Option.isNone_none, Bool.cond_true]
           refine fastStore_eq hsp (fun τ => baseStep_store (p := false) ?_ (fun _ => rfl) rfl) (fun _ => rfl) rfl

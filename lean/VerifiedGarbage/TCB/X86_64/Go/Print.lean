@@ -114,6 +114,7 @@ def Opnd.go : Opnd → Option String
   | .gpr r 8 => r.go8
   | .gpr r _ => r.go
   | .cl => "CX"
+  | .ah => "AH"
   | .vec n 128 => s!"X{n}"
   | .vec n 256 => s!"Y{n}"
   | .vec n _ => s!"Z{n}"
@@ -150,6 +151,8 @@ def Ins.goName (i : Ins) : String :=
   match i.mnem, i.ops with
   | "movzx", [_, .mem _ b _] => s!"MOV{sizeSuffix b}LZX"
   | "movzx", [_, .gpr _ b] => s!"MOV{sizeSuffix b}{sizeSuffix i.size}ZX"
+  | "movzx", [_, .ah] => "MOVBLZX"
+  | "movsx", [_, .mem _ b _] => s!"MOV{sizeSuffix b}{sizeSuffix i.size}SX"
   | "imul", [_, _, _] => "IMUL3Q"
   | "cmove", _ => s!"CMOV{sizeSuffix i.size}EQ"
   | "cmovne", _ => s!"CMOV{sizeSuffix i.size}NE"
@@ -157,10 +160,15 @@ def Ins.goName (i : Ins) : String :=
   | "cmovae", _ => s!"CMOV{sizeSuffix i.size}CC"
   | "cmova", _ => s!"CMOV{sizeSuffix i.size}HI"
   | "cmovbe", _ => s!"CMOV{sizeSuffix i.size}LS"
+  | "cmovs", _ => s!"CMOV{sizeSuffix i.size}MI"
+  | "cmovns", _ => s!"CMOV{sizeSuffix i.size}PL"
   | "cmovl", _ => s!"CMOV{sizeSuffix i.size}LT"
   | "cmovge", _ => s!"CMOV{sizeSuffix i.size}GE"
   | "cmovle", _ => s!"CMOV{sizeSuffix i.size}LE"
   | "cmovg", _ => s!"CMOV{sizeSuffix i.size}GT"
+  | "sete", _ => "SETEQ" | "setne", _ => "SETNE" | "setb", _ => "SETCS" | "setae", _ => "SETCC"
+  | "seta", _ => "SETHI" | "setbe", _ => "SETLS" | "sets", _ => "SETMI" | "setns", _ => "SETPL"
+  | "setl", _ => "SETLT" | "setge", _ => "SETGE" | "setle", _ => "SETLE" | "setg", _ => "SETGT"
   | m, _ => ((goRenames.lookup m).getD m.toUpper) ++ sizeSuffix i.size
 
 /-- The instruction in Go's syntax (see the module docs), or `none` if Go's
@@ -228,6 +236,7 @@ def goLabel (ref : String) : String :=
 /-- Go's name of a conditional branch. -/
 def Cond.go : Cond → String
   | .e => "JEQ" | .ne => "JNE" | .b => "JCS" | .ae => "JCC" | .a => "JHI" | .be => "JLS"
+  | .s => "JMI" | .ns => "JPL"
   | .l => "JLT" | .ge => "JGE" | .le => "JLE" | .g => "JGT"
 
 def printer : Printer isa where

@@ -705,7 +705,8 @@ into a register (`pbPost`, `post`, `argPost`), no bound (`ubNew`) or flags
 (`flOf`), no zeroing idiom, and no write of registers other than
 `Taint.dstOf`'s. -/
 def isPlain : Instr → Bool
-  | .store .. | .storeImm .. | .storeImm8 .. | .movdqaStore .. | .store32 .. | .store8 .. | .store16 .. | .movdquStore .. | .vmovdquStore ..
+  | .aluStore .. | .orStoreImm .. | .incMem _ | .decMem _
+  | .store .. | .storeImm .. | .storeImm8 .. | .movdqaStore .. | .movupsStore .. | .store32 .. | .store8 .. | .store16 .. | .movdquStore .. | .vmovdquStore ..
   | .vmovdqu32Store .. | .evStore .. | .e5ExtractStore .. | .e5Store .. | .stmxcsr _ | .kStore .. | .kStore8 .. => false
   | .mov _ (.mem _) | .mov _ (.imm _) | .mov32 _ (.imm _) | .mov32 _ (.mem _) => false
   | .alu .and _ (.imm _) | .alu32 .and _ (.imm _) => false
@@ -975,7 +976,7 @@ def stepFn (i : Instr) : RStep :=
     | .store8 m r => bif m.index.isNone then fastStore m 1 (pub · r) none else ⟨(step · i)⟩
     | .store16 m r => bif m.index.isNone then fastStore m 2 (pub · r) none else ⟨(step · i)⟩
     | .movdquStore m x => bif m.index.isNone then fastStore m 16 (xpub · x) none else ⟨(step · i)⟩
-    | .movdqaStore m _ | .vmovdquStore .l128 m _ => bif m.index.isNone then fastStore m 16 (fun _ => false) none else fastStoreI m 16
+    | .movdqaStore m _ | .movupsStore m _ | .vmovdquStore .l128 m _ => bif m.index.isNone then fastStore m 16 (fun _ => false) none else fastStoreI m 16
     | .vmovdquStore .l256 m _ => bif m.index.isNone then fastStore m 32 (fun _ => false) none else fastStoreI m 32
     | .vmovdqu32Store m _ | .e5Store m _ => bif m.index.isNone then fastStore m 64 (fun _ => false) none else fastStoreI m 64
     | .evStore m _ | .e5ExtractStore m _ _ =>
@@ -1052,7 +1053,7 @@ def stepFn1 (i : Instr) : RStep :=
     bif x == x' then fastG (Taint.stepKeepFn i) (insX x) none fun _ ub => ub
     else fastG (Taint.stepKeepFn i) id none fun _ ub => ub
   | .movdquStore m x => bif m.index.isNone then fastStore m 16 (xpub · x) none else slowFn i
-  | .movdqaStore m _ | .vmovdquStore .l128 m _ => bif m.index.isNone then fastStore m 16 (fun _ => false) none else fastStoreI m 16
+  | .movdqaStore m _ | .movupsStore m _ | .vmovdquStore .l128 m _ => bif m.index.isNone then fastStore m 16 (fun _ => false) none else fastStoreI m 16
   | .vmovdquStore .l256 m _ => bif m.index.isNone then fastStore m 32 (fun _ => false) none else fastStoreI m 32
   | .vmovdqu32Store m _ | .e5Store m _ => bif m.index.isNone then fastStore m 64 (fun _ => false) none else fastStoreI m 64
   | .evStore m _ | .e5ExtractStore m _ _ =>
@@ -1060,7 +1061,7 @@ def stepFn1 (i : Instr) : RStep :=
   | .stmxcsr m => bif m.index.isNone then fastStore m 4 (fun _ => false) none else fastStoreI m 4
   -- Not plain, and without a step of their own.
   | .kStore .. | .kStore8 .. | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn
-  | .callr _ | .callm _ =>
+  | .callr _ | .callm _ | .aluStore .. | .orStoreImm .. | .incMem _ | .decMem _ =>
     bif isa.writesSp i then ⟨fun _ => none⟩ else slowFn i
   -- Plain or not by their operands.
   | .alu .xor d (.reg d') | .alu32 .xor d (.reg d') =>
@@ -1074,6 +1075,7 @@ def stepFn1 (i : Instr) : RStep :=
   | .vpmovmskb _ d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .kmovwR d _ | .movqR d _ | .imul d _ | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .bitScan _ d _
   | .movLow8 d _ | .movLow16 d _ | .movzx8r d _ | .movzx16r d _ | .movzx16rq d _ | .shl8 d _ | .lea32 d _
   | .inc32 d | .dec32 d | .neg d | .imul32 d _ | .bts32 d _ | .cmov32 _ d _
+  | .bzhi d .. | .bextr d .. | .bts d _ | .rolCl d | .movzxAh d | .movsx16 d _ | .setcc _ d
   | .aluTbl _ d .. => bif isSp d then ⟨fun _ => none⟩ else fastFn (Taint.stepKeepFn i) (some d)
   -- Plain, writing no general-purpose register.
   | _ => fastFn (Taint.stepKeepFn i) none

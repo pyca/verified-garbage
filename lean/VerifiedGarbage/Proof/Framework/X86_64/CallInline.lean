@@ -281,6 +281,30 @@ theorem exec_patch (hc : Clear H s) (i : Instr) :
   | movdqaStore m r =>
     simp only [reduceExec, show (s.patch H hv u).ea m = s.ea m from rfl]
     split <;> [exact store128_patch hc _ _; rfl]
+  | aluStore op m r =>
+    simp only [reduceExec, execAluStore, Option.map_bind]
+    rw [show (s.patch H hv u).ea m = s.ea m from rfl, load64_patch hc]
+    congr 1; funext a; cases op <;> exact store64_patch (s := arithFlags s _ _ _) hc _ _
+  | orStoreImm m v =>
+    simp only [reduceExec, execAluStore, Option.map_bind]
+    rw [show (s.patch H hv u).ea m = s.ea m from rfl, load64_patch hc]
+    congr 1; funext a; exact store64_patch (s := arithFlags s _ _ _) hc _ _
+  | incMem m =>
+    simp only [reduceExec, execIncMem, Option.map_bind]
+    rw [show (s.patch H hv u).ea m = s.ea m from rfl, load64_patch hc]
+    congr 1; funext a
+    exact store64_patch (s := s.setFlags s.cf (some (addOverflow a 1 (a + 1))) (some (a + 1 == 0)) (some (a + 1).msb)) hc _ _
+  | decMem m =>
+    simp only [reduceExec, execDecMem, Option.map_bind]
+    rw [show (s.patch H hv u).ea m = s.ea m from rfl, load64_patch hc]
+    congr 1; funext a
+    exact store64_patch (s := s.setFlags s.cf (some (subOverflow a 1 (a - 1))) (some (a - 1 == 0)) (some (a - 1).msb)) hc _ _
+  | movzxAh d => simp only [reduceExec, execMovzxAh]; split <;> rfl
+  | setcc cc d => simp only [reduceExec, Option.map_map, eval_patch]; rfl
+  | cmpMemImm m v => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load64_patch hc]; rfl
+  | movsx16 d m => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load16_patch hc]; rfl
+  | movupsLoad d m => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load128_patch hc]; rfl
+  | movupsStore m r => exact store128_patch hc _ _
   | movLow8 d m => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load8_patch hc]; rfl
   | movLow16 d m => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load16_patch hc]; rfl
   | cmpMem sz m r =>
@@ -442,9 +466,9 @@ def Src.noRsp : Src → Bool
   | .mem m => m.noRsp
 
 /-- A vector operation that does not touch `rsp`: those of vector registers
-alone, and `vmovq` from a register but `rsp`. -/
+alone, and `vmovd` and `vmovq` from a register but `rsp`. -/
 def VOp.rspFree : VOp → Bool
-  | .vmovq _ r => r != .rsp
+  | .vmovd _ r | .vmovq _ r => r != .rsp
   | _ => true
 
 /-- An `EVEX` operation that does not touch `rsp`: all but `vmovq` from
@@ -790,7 +814,7 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
   | vop op =>
     simp only [reduceExec, Option.map_some]; congr 1
     cases op <;> simp only [reduceRspFree, VOp.rspFree, bne_iff_ne, ne_eq] at hi
-    case vmovq d r => simp only [VOp.exec, setRsp_gpr hi]; rfl
+    case vmovd d r | vmovq d r => simp only [VOp.exec, setRsp_gpr hi]; rfl
     case vinserti128 d a b n => simp only [VOp.exec]; split <;> rfl
     all_goals rfl
   | vbinLoad op len d a m =>

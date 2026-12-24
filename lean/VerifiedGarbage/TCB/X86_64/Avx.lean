@@ -28,6 +28,7 @@ inductive VBinOp
   | vaesenc | vaesenclast | vaesdec | vaesdeclast
   | vpcmpeqd
   | vpmuldq | vpmulld | vpminud | vpaddb
+  | vpminub | vpmaxub | vpcmpeqb | vpsadbw
   deriving DecidableEq, Repr
 
 /-- AVX2 shifts of each element by the count in the corresponding element
@@ -62,6 +63,9 @@ inductive VOp
   | vpblendvb (len : VLen) (dst src1 src2 mask : XReg)
   /-- `vop dst, src1, src2` (`vpsllvd`, `vpsrlvd`, `vpsllvq`, `vpsrlvq`) -/
   | vvar (op : VVarOp) (len : VLen) (dst src1 src2 : XReg)
+  /-- `vpbroadcastb dst, xmm` (`VEX.256.66.0F38.W0 78 /r`, `VEX.128` for
+  `.l128`) -/
+  | vpbroadcastb (len : VLen) (dst src : XReg)
   /-- `vpbroadcastd dst, xmm` -/
   | vpbroadcastd (len : VLen) (dst src : XReg)
   /-- `vpbroadcastq dst, xmm` -/
@@ -77,6 +81,8 @@ inductive VOp
   | vinserti128 (dst src1 src2 : XReg) (sel : BitVec 8)
   /-- `vextracti128 xmm1, ymm2, imm8` -/
   | vextracti128 (dst src : XReg) (sel : BitVec 8)
+  /-- `vmovd xmm, r32` (`VEX.128.66.0F.W0 6E /r`) -/
+  | vmovd (dst : XReg) (src : Reg)
   /-- `vmovq xmm, r64` (`VEX.128.66.0F.W1 6E /r`) -/
   | vmovq (dst : XReg) (src : Reg)
   /-- `vzeroupper` -/
@@ -130,10 +136,10 @@ into `DEST[127:0]`, then of `SRC1[255:128]` and `SRC2[255:128]` into
 VPADDD, VPADDQ, VPXOR, VPOR, VPAND, VPANDN, VPSHUFB, VPMULUDQ,
 VPUNPCK{L,H}{DQ,QDQ}, VPADDW, VPSUBW, VPSUBD, VPMULLW, VPMULHW, VPACKSSDW,
 VPUNPCK{L,H}WD, VPSUBQ, VPCMPEQD, VPMADDWD, VPMULHRSW, VPCMPGTW, VPACKSSWB,
-VPMULDQ, VPMINUD and VPADDB are, lane by lane, PADDD, PADDQ, PXOR,
+VPMULDQ, VPMINUD, VPADDB, VPMINUB, VPMAXUB, VPCMPEQB and VPSADBW are, lane by lane, PADDD, PADDQ, PXOR,
 POR, PAND, PANDN, PSHUFB, PMULUDQ, PUNPCK{L,H}{DQ,QDQ}, PADDW, PSUBW, PSUBD,
 PMULLW, PMULHW, PACKSSDW, PUNPCK{L,H}WD, PSUBQ, PCMPEQD, PMADDWD, PMULHRSW, PCMPGTW,
-PACKSSWB, PMULDQ, PMINUD and PADDB
+PACKSSWB, PMULDQ, PMINUD, PADDB, PMINUB, PMAXUB, PCMPEQB and PSADBW
 (SDM Vol. 2, each
 instruction's "VEX.256 encoded version" pseudocode, with `SRC1` in place of
 the destination; VPACKSSDW, VPACKSSWB and VPUNPCK{L,H}WD pack and interleave within
@@ -150,6 +156,7 @@ def VBinOp.sse : VBinOp → XBinOp
   | .vaesdeclast => .aesdeclast | .vpcmpeqd => .pcmpeqd | .vpmaddwd => .pmaddwd
   | .vpmulhrsw => .pmulhrsw | .vpcmpgtw => .pcmpgtw | .vpacksswb => .packsswb
   | .vpmuldq => .pmuldq | .vpmulld => .pmulld | .vpminud => .pminud | .vpaddb => .paddb
+  | .vpminub => .pminub | .vpmaxub => .pmaxub | .vpcmpeqb => .pcmpeqb | .vpsadbw => .psadbw
 
 /-! ### Vector AES and carry-less multiplication
 
@@ -392,8 +399,8 @@ Vol. 2 (no flags are affected; `VEX.128` versions zero `DEST[MAXVL-1:128]`):
   multiplication description above.
 * VMOVDQA (register form): `DEST[255:0] := SRC[255:0]` (`VEX.128`:
   `DEST[127:0] := SRC[127:0]`).
-* VPBROADCASTD/VPBROADCASTQ (register source): every doubleword
-  (quadword) of `DEST` is `SRC[31:0]` (`SRC[63:0]`).
+* VPBROADCASTB/VPBROADCASTD/VPBROADCASTQ (register source): every byte
+  (doubleword, quadword) of `DEST` is `SRC[7:0]` (`SRC[31:0]`, `SRC[63:0]`).
 * VPERMQ: see `permQwords`. VPERMD: see `permDwords` (`DEST[MAXVL-1:256]
   := 0`). VPERM2I128: see `perm2Lanes`.
 * VINSERTI128: `TEMP[255:0] := SRC1[255:0]; CASE (imm8[0]) OF 0:
@@ -402,6 +409,7 @@ Vol. 2 (no flags are affected; `VEX.128` versions zero `DEST[MAXVL-1:128]`):
 * VEXTRACTI128 (register destination): `CASE (imm8[0]) OF 0: DEST[127:0]
   := SRC1[127:0]; 1: DEST[127:0] := SRC1[255:128]; DEST[MAXVL-1:128] := 0`.
 * VMOVQ xmm, r64: `DEST[63:0] := SRC[63:0]; DEST[MAXVL-1:64] := 0`.
+* VMOVD xmm, r32: `DEST[31:0] := SRC[31:0]; DEST[MAXVL-1:32] := 0`.
 * VZEROUPPER: in 64-bit mode, `YMM0[MAXVL-1:128] := 0` … `YMM15[MAXVL-1:128]
   := 0` (bits 255:128 and 511:256 of each).
 * VSHA512RNDS2, VSHA512MSG1 and VSHA512MSG2: see `sha512Rnds2`,
@@ -433,6 +441,10 @@ def VOp.exec : VOp → State → State
       (blendvBytes (s.lane a 1) (s.lane b 1) (s.lane m 1))
   | .vvar op len d a b, s =>
     s.setV len d (op.eval (s.lane a 0) (s.lane b 0)) (op.eval (s.lane a 1) (s.lane b 1))
+  | .vpbroadcastb len d r, s =>
+    let v := byte (s.xmm r) 0
+    let x := ofBytes fun _ => v
+    s.setV len d x x
   | .vpbroadcastd len d r, s =>
     let v := dword (s.xmm r) 0
     let x := ofDwords v v v v
@@ -452,6 +464,7 @@ def VOp.exec : VOp → State → State
     if n.getLsbD 0 then s.setV .l256 d (s.lane a 0) (s.xmm b)
     else s.setV .l256 d (s.xmm b) (s.lane a 1)
   | .vextracti128 d r n, s => s.setV .l128 d (s.lane r (if n.getLsbD 0 then 1 else 0)) 0
+  | .vmovd d r, s => s.setV .l128 d (((s.gpr r).setWidth 32).setWidth 128) 0
   | .vmovq d r, s => s.setV .l128 d ((0 : BitVec 64) ++ s.gpr r) 0
   | .vzeroupper, s => { s with ymmHi := fun _ => 0, zmmHi := fun _ => 0 }
   | .vsha512rnds2 d a b, s =>

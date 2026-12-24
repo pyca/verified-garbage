@@ -191,6 +191,39 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     rw [show (s.withRegions rd wr).ea m = s.ea m from rfl]
     split at h <;> [skip; cases h]
     rename_i ha; rw [ite_eq_left ha]; exact store128_widen hw h
+  | aluStore op m r =>
+    simp only [reduceExec, execAluStore, Option.bind_eq_some_iff] at h ⊢
+    obtain ⟨a, ha, h⟩ := h
+    exact ⟨a, load64_widen hc ha, by cases op <;> exact store64_widen (s := arithFlags s _ _ _) hw h⟩
+  | orStoreImm m v =>
+    simp only [reduceExec, execAluStore, Option.bind_eq_some_iff] at h ⊢
+    obtain ⟨a, ha, h⟩ := h
+    exact ⟨a, load64_widen hc ha, store64_widen (s := arithFlags s _ _ _) hw h⟩
+  | incMem m | decMem m =>
+    simp only [reduceExec, execIncMem, execDecMem, Option.bind_eq_some_iff] at h ⊢
+    obtain ⟨a, ha, h⟩ := h
+    exact ⟨a, load64_widen hc ha, by refine store64_widen ?_ h; exact hw⟩
+  | movzxAh d =>
+    simp only [reduceExec, execMovzxAh] at h ⊢
+    split at h <;> [skip; cases h]
+    rename_i hd; rw [ite_eq_left hd]; cases h; rfl
+  | setcc cc d =>
+    simp only [reduceExec, Option.map_eq_some_iff] at h ⊢
+    obtain ⟨c, hc', rfl⟩ := h
+    exact ⟨c, by cases cc <;> exact hc', rfl⟩
+  | cmpMemImm m v =>
+    simp only [reduceExec, Option.map_eq_some_iff] at h ⊢
+    obtain ⟨a, ha, rfl⟩ := h
+    exact ⟨a, load64_widen hc ha, rfl⟩
+  | movsx16 d m =>
+    simp only [reduceExec, Option.map_eq_some_iff] at h ⊢
+    obtain ⟨a, ha, rfl⟩ := h
+    exact ⟨a, load16_widen hc ha, rfl⟩
+  | movupsLoad d m =>
+    simp only [reduceExec, Option.map_eq_some_iff] at h ⊢
+    obtain ⟨a, ha, rfl⟩ := h
+    exact ⟨a, load128_widen hc ha, rfl⟩
+  | movupsStore m r => exact store128_widen hw h
   | movLow8 d m =>
     simp only [reduceExec, Option.map_eq_some_iff] at h
     obtain ⟨v, hv, rfl⟩ := h
@@ -269,7 +302,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
   | leaSym d name => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | lea d m => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | inc d | dec d | lea32 d m | inc32 d | dec32 d | neg d | movzx8r d r | movzx16r d r | movzx16rq d r | cmp8 a b
-  | imul32 d r | bts32 d r => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
+  | imul32 d r | bts32 d r | bts d r | rolCl d | bzhi d r i | bextr d r i | cmpImm16 a v => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | aluTbl op d m n ws =>
     have e : ∀ b, execAluW op d b (s.withRegions rd wr) = (execAluW op d b s).map (·.withRegions rd wr) := by
       intro b; cases op <;> first | rfl | (simp only [execAluW, Option.map_map]; rfl)
@@ -558,11 +591,17 @@ theorem exec_frame {i : Instr} (h : exec i s = some s') : Frame s.wr s.mem s'.me
     split at h <;> [skip; cases h]
     split at h <;> cases h
     rename_i hi; obtain ⟨r, hr, hc⟩ := hi; exact (Frame.refl _ _).writeW hr _ hc
-  | cmp8 a b => simp only [reduceExec, Option.some.injEq] at h; subst h; exact Frame.refl _ _
+  | aluStore op m r => obtain ⟨_, _, _, _, _, ⟨_, hr, hc⟩, rfl⟩ := Taint.execAluStore_some h; exact (Frame.refl _ _).writeW hr _ hc
+  | orStoreImm m v => obtain ⟨_, _, _, _, _, ⟨_, hr, hc⟩, rfl⟩ := Taint.execAluStore_some (op := .or) (b := v.signExtend 64) h; exact (Frame.refl _ _).writeW hr _ hc
+  | incMem m => obtain ⟨_, _, _, _, _, ⟨_, hr, hc⟩, rfl⟩ := Taint.execIncMem_some h; exact (Frame.refl _ _).writeW hr _ hc
+  | decMem m => obtain ⟨_, _, _, _, _, ⟨_, hr, hc⟩, rfl⟩ := Taint.execDecMem_some h; exact (Frame.refl _ _).writeW hr _ hc
+  | cmp8 a b | cmpImm16 a v => simp only [reduceExec, Option.some.injEq] at h; subst h; exact Frame.refl _ _
+  | cmpMemImm m v | movupsLoad d m =>
+    simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; exact Frame.refl _ _
   | cmpMem sz m r =>
     cases sz <;> simp only [reduceExec, Option.map_eq_some_iff] at h <;> obtain ⟨_, _, rfl⟩ := h <;> exact Frame.refl _ _
   | bt32 r n => simp only [reduceExec, execBt32] at h; split at h <;> cases h; exact Frame.refl _ _
-  | movdquStore m r =>
+  | movdquStore m r | movupsStore m r =>
     simp only [reduceExec, State.store128] at h; split at h <;> cases h
     rename_i hi; obtain ⟨r, hr, hc⟩ := hi; exact (Frame.refl _ _).writeW hr _ hc
   | movdquLoad d m =>
@@ -921,6 +960,14 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : Taint.clobbers i r = false) {s s' :
       simp only [reduceExec, Option.some.injEq] at h; subst h
       exact Taint.execMul_gpr q s hi.1 hi.2
     · simp only [reduceExec, execBt32] at h; split at h <;> cases h; rfl
+    · simp only [reduceExec, Option.some.injEq] at h; subst h; rfl
+    · simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; rfl
+    · obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execAluStore_some h; rfl
+    · rename_i v; obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execAluStore_some (op := .or) (b := v.signExtend 64) h; rfl
+    · obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execIncMem_some h; rfl
+    · obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execDecMem_some h; rfl
+    · simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; rfl
+    · simp only [reduceExec, State.store128] at h; split at h <;> cases h; rfl
     · rename_i hi' lo src
       simp only [Taint.clobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hi
       simp only [reduceExec, execMulx] at h; split at h

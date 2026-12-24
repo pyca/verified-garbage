@@ -72,6 +72,24 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
   [["CMOVLLT CX, DX"], ["CMOVLGE CX, DX"], ["CMOVLLE CX, DX"], ["CMOVLGT CX, DX"]]
 #guard ([Cond.l, .ge, .le, .g].flatMap fun c => X86_64Go.printer.branch c "2b").map X86_64Go.arch.goLine =
   ["JLT L2", "JGE L2", "JLE L2", "JGT L2"]
+#guard [Instr.setcc .s .rsi, .setcc .ns .rax, .cmov .s .rdx (.reg .rcx), .cmov .ns .rdx (.reg .rcx)].flatMap go =
+  ["SETMI SIB", "SETPL AL", "CMOVQMI CX, DX", "CMOVQPL CX, DX"]
+#guard ([Cond.s, .ns].flatMap fun c => X86_64Go.printer.branch c "2b").map X86_64Go.arch.goLine = ["JMI L2", "JPL L2"]
+#guard go (.movzxAh .rcx) = ["MOVBLZX AH, CX"]
+#guard go (.movsx16 .rcx { base := .rax }) = ["MOVWQSX (AX), CX"]
+#guard go (.cmpImm16 .rcx 255) = ["CMPW CX, $-1"]
+#guard go (.cmpMemImm { base := .rax } 7) = ["CMPQ (AX), $7"]
+#guard [Instr.aluStore .add { base := .rax } .rcx, .aluStore .sub { base := .rax } .rcx, .aluStore .or { base := .rax } .rcx].flatMap go =
+  ["ADDQ CX, (AX)", "SUBQ CX, (AX)", "ORQ CX, (AX)"]
+#guard [Instr.orStoreImm { base := .rax } 0xffffffff, .incMem { base := .rax }, .decMem { base := .rax }].flatMap go =
+  ["ORQ $-1, (AX)", "INCQ (AX)", "DECQ (AX)"]
+#guard [Instr.bzhi .rax .rcx .rdx, .bextr .rax .rcx .rdx, .bts .rax .rcx, .rolCl .rdx].flatMap go =
+  ["BZHIQ DX, CX, AX", "BEXTRQ DX, CX, AX", "BTSQ CX, AX", "ROLQ CX, DX"]
+#guard [Instr.movupsLoad .xmm1 { base := .rax }, .movupsStore { base := .rax } .xmm1].flatMap go = ["MOVUPS (AX), X1", "MOVUPS X1, (AX)"]
+#guard [VOp.vmovd .xmm1 .rcx, .vpbroadcastb .l256 .xmm0 .xmm1, .vbin .vpsadbw .l256 .xmm0 .xmm1 .xmm2].flatMap (go <| .vop ·) =
+  ["VMOVD CX, X1", "VPBROADCASTB X1, Y0", "VPSADBW Y2, Y1, Y0"]
+#guard [XBinOp.pminub, .pmaxub, .pcmpeqb, .psadbw].flatMap (fun op => go (.xop (.bin op .xmm1 .xmm2))) =
+  ["PMINUB X2, X1", "PMAXUB X2, X1", "PCMPEQB X2, X1", "PSADBW X2, X1"]
 #guard go (.shift32 .rol .rdx 1) = ["ROLL $1, DX"]
 #guard go (.shift .sar .rdx 63) = ["SARQ $63, DX"]
 #guard go (.vop (.vpblendvb .l256 .xmm0 .xmm1 .xmm2 .xmm3)) = ["VPBLENDVB Y3, Y2, Y1, Y0"]

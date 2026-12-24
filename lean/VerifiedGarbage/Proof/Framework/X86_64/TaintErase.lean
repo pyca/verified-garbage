@@ -59,6 +59,12 @@ def Instr.erase : Instr → Instr
   | .movLow8 d m => .movLow8 d m.erase
   | .movLow16 d m => .movLow16 d m.erase
   | .cmpMem sz m r => .cmpMem sz m.erase r
+  | .movsx16 d m => .movsx16 d m.erase
+  | .cmpMemImm m _ => .cmpMemImm m.erase 0
+  | .aluStore op m r => .aluStore op m.erase r
+  | .orStoreImm m _ => .orStoreImm m.erase 0
+  | .incMem m => .incMem m.erase
+  | .decMem m => .decMem m.erase
   | .mulx hi lo s => .mulx hi lo s.erase
   | .adcx d s => .adcx d s.erase
   | .adox d s => .adox d s.erase
@@ -138,6 +144,8 @@ theorem stepKD_erase (h : τ.bases = []) (i : Instr) : stepKD τ i.erase = stepK
   | store16 m r => simp only [Instr.erase, stepKD, stepKDFn, storeStepKD_erase h]
   | alu op d s => simp only [Instr.erase, stepKD, stepKDFn, aluStepK_erase h]
   | alu32 op d s => simp only [Instr.erase, stepKD, stepKDFn, aluStepK_erase h]
+  | aluStore op m r | orStoreImm m v | incMem m | decMem m =>
+    exact storeStepKD_erase (τ := { τ with flags := false }) h _ _ _
   | movzx8 d m => rfl
   | movzx16 d m => rfl
   | mulx hi lo s => simp only [Instr.erase, stepKD, stepKDFn, mulxStepK, srcOkK_erase, srcPub_erase]
@@ -191,6 +199,9 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | shld d _ _ => cases hs; exact k d
   | btr d _ => cases hs; exact k d
   | popcnt d r => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
+  | bzhi d _ _ | bextr d _ _ => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
+  | aluStore _ m _ | orStoreImm m _ | incMem m | decMem m =>
+    exact storeStepKD_nil (τ := { τ with flags := false }) h hs
   | bitScan _ d r => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
   | vpcompressw _ _ _ => cases hs
   | kBroadcastLoad _ _ m | kAddSubBcst _ _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
@@ -198,15 +209,16 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | leaSym d _ => cases hs; exact k d
   | lea d _ => cases hs; exact k d
   | inc d | dec d | shl8 d _ | inc32 d | dec32 d | neg d | lea32 d _ | imul32 d _ | bts32 d _ | cmov32 _ d _
-  | movzx8r d _ | movzx16r d _ | movzx16rq d _ => cases hs; exact k d
+  | movzx8r d _ | movzx16r d _ | movzx16rq d _
+  | bts d _ | rolCl d | movzxAh d | setcc _ d => cases hs; exact k d
   | movzx8 d m => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
-  | movzx16 d m | movLow8 d m | movLow16 d m => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
+  | movzx16 d m | movsx16 d m | movLow8 d m | movLow16 d m => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
   | aluTbl _ d m _ _ => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
   | vpmovmskb _ d _ => cases hs; exact k d
   | vpcmpltuw d _ _ | evCmpUq _ d _ _ | kmovwR d _ => cases hs; exact k d
   | movqR d _ => cases hs; exact k d
-  | movdquLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact h
-  | movdquStore m _ | movdqaStore m _ => exact storeStepKD_nil h hs
+  | movdquLoad _ m | movupsLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact h
+  | movdquStore m _ | movdqaStore m _ | movupsStore m _ => exact storeStepKD_nil h hs
   | xop op => cases op <;> (cases hs; exact h)
   | vop o => cases hs; exact (vopT_bases τ o).trans h
   | vmovdquLoad _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact h
@@ -236,8 +248,8 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
     · exact storeStepKD_nil (τ := { τ with kregs := τ.kregs.insert .k1 }) h hs
   | stmxcsr m => exact storeStepKD_nil h hs
   | ldmxcsr m => obtain ⟨-, rfl⟩ := some_cond hs; exact h
-  | lfence | kmovwK _ _ | kxorw _ _ _ | cmp8 _ _ | bt32 _ _ => cases hs; exact h
-  | cmpMem _ m _ => obtain ⟨-, rfl⟩ := some_cond hs; exact h
+  | lfence | kmovwK _ _ | kxorw _ _ _ | cmp8 _ _ | bt32 _ _ | cmpImm16 _ _ => cases hs; exact h
+  | cmpMem _ m _ | cmpMemImm m _ => obtain ⟨-, rfl⟩ := some_cond hs; exact h
   | mul r => cases hs; simp only [mulStepKD_eq, mulStep, kill, h, List.filter_nil]
   | mulx hi lo s =>
     obtain ⟨-, rfl⟩ := some_cond hs

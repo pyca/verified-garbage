@@ -215,9 +215,10 @@ def evex (pp map : Nat) (w : Bool) (ll v op r : Nat) (rm : RM) (n : Nat := 1)
 and `DIL` (without REX their numbers name `AH`–`BH`). -/
 def byteRex (r : Reg) : Bool := 4 ≤ reg r && reg r < 8
 
-/-- `CMOVcc`'s condition, the low 4 bits of its opcode (`0F 40+cc`). -/
+/-- `CMOVcc`'s and `SETcc`'s condition, the low 4 bits of their opcodes (`0F 40+cc`,
+`0F 90+cc`). -/
 def cc : Cond → Nat
-  | .b => 2 | .ae => 3 | .e => 4 | .ne => 5 | .be => 6 | .a => 7 | .l => 12 | .ge => 13
+  | .b => 2 | .ae => 3 | .e => 4 | .ne => 5 | .be => 6 | .a => 7 | .s => 8 | .ns => 9 | .l => 12 | .ge => 13
   | .le => 14 | .g => 15
 
 /-- `L` of a VEX vector length. -/
@@ -287,6 +288,8 @@ def XBinOp.opc : XBinOp → Nat × Nat × Nat
   | .aesdec => (1, 2, 0xDE) | .aesdeclast => (1, 2, 0xDF) | .aesimc => (1, 2, 0xDB)
   | .pcmpeqd => (1, 1, 0x76) | .pmuldq => (1, 2, 0x28) | .pmulld => (1, 2, 0x40)
   | .pminud => (1, 2, 0x3B) | .paddb => (1, 1, 0xFC)
+  | .pminub => (1, 1, 0xDA) | .pmaxub => (1, 1, 0xDE) | .pcmpeqb => (1, 1, 0x74)
+  | .psadbw => (1, 1, 0xF6)
 
 /-- The opcode and `/digit` of each shift by an immediate (`66 0F 71`, `72`,
 `73`): "PSLLW/PSLLD/PSLLQ" (`/6`), "PSRLW/PSRLD/PSRLQ" (`/2`),
@@ -340,6 +343,8 @@ def VBinOp.opc : VBinOp → Nat × Nat × Nat × Bool
   | .vaesdeclast => (1, 2, 0xDF, false) | .vpcmpeqd => (1, 1, 0x76, true)
   | .vpmuldq => (1, 2, 0x28, false) | .vpmulld => (1, 2, 0x40, false)
   | .vpminud => (1, 2, 0x3B, false) | .vpaddb => (1, 1, 0xFC, true)
+  | .vpminub => (1, 1, 0xDA, true) | .vpmaxub => (1, 1, 0xDE, true)
+  | .vpcmpeqb => (1, 1, 0x74, true) | .vpsadbw => (1, 1, 0xF6, true)
 
 /-- `op dst, src1, src2` of a VEX instruction of `pp`, `map` and opcode `o`
 between registers 0–15, its sources swapped when it is commutative and that
@@ -388,19 +393,21 @@ def VOp.encode : VOp → Option (List Nat)
       | .vpsllvd => (0x47, false) | .vpsllvq => (0x47, true)
       | .vpsrlvd => (0x45, false) | .vpsrlvq => (0x45, true)
     vex 1 2 w (len l) (xreg a) o (xreg d) (.reg (xreg b))
-  -- "VPBROADCAST" (`VEX.66.0F38.W0 58 /r`, `59 /r`).
+  -- "VPBROADCAST" (`VEX.66.0F38.W0 78 /r`, `58 /r`, `59 /r`).
+  | .vpbroadcastb l d s => vex 1 2 false (len l) 0 0x78 (xreg d) (.reg (xreg s))
   | .vpbroadcastd l d s => vex 1 2 false (len l) 0 0x58 (xreg d) (.reg (xreg s))
   | .vpbroadcastq l d s => vex 1 2 false (len l) 0 0x59 (xreg d) (.reg (xreg s))
   -- "VPERMQ" (`VEX.256.66.0F3A.W1 00 /r ib`), "VPERMD" (`VEX.256.66.0F38.W0
   -- 36 /r`), "VPERM2I128" (`VEX.256.66.0F3A.W0 46 /r ib`), "VINSERTI128"
   -- (`VEX.256.66.0F3A.W0 38 /r ib`), "VEXTRACTI128" (`VEX.256.66.0F3A.W0 39
-  -- /r ib`, the destination in `r/m`), "MOVQ" (`VEX.128.66.0F.W1 6E /r`),
+  -- /r ib`, the destination in `r/m`), "MOVD/MOVQ" (`VEX.128.66.0F.W0`/`W1 6E /r`),
   -- "VZEROUPPER" (`VEX.128.0F.WIG 77`).
   | .vpermq d s o => vex 1 3 true 1 0 0x00 (xreg d) (.reg (xreg s)) [o.toNat]
   | .vpermd d i s => vex 1 2 false 1 (xreg i) 0x36 (xreg d) (.reg (xreg s))
   | .vperm2i128 d a b n => vex 1 3 false 1 (xreg a) 0x46 (xreg d) (.reg (xreg b)) [n.toNat]
   | .vinserti128 d a b n => vex 1 3 false 1 (xreg a) 0x38 (xreg d) (.reg (xreg b)) [n.toNat]
   | .vextracti128 d s n => vex 1 3 false 1 0 0x39 (xreg s) (.reg (xreg d)) [n.toNat]
+  | .vmovd d r => vex 1 1 false 0 0 0x6E (xreg d) (.reg (reg r))
   | .vmovq d r => vex 1 1 true 0 0 0x6E (xreg d) (.reg (reg r))
   | .vzeroupper => some [0xC5, 0xF8, 0x77]
   -- "VSHA512RNDS2" (`VEX.256.F2.0F38.W0 CB /r`), "VSHA512MSG1" (`CC /r`),
@@ -823,6 +830,35 @@ def Instr.encode : Instr → Option (List (List Nat))
   -- "BT" (`0F BA /4 ib`), "BTS" (`0F AB /r`, the destination in `r/m`).
   | .bt32 r n => do return [← legacy [] false [0x0F, 0xBA] 4 (.reg (reg r)) (← ib n)]
   | .bts32 d r => (legacy [] false [0x0F, 0xAB] (reg r) (.reg (reg d))).map ([·])
+  | .bts d r => (legacy [] true [0x0F, 0xAB] (reg r) (.reg (reg d))).map ([·])
+  -- "BZHI" (`VEX.LZ.0F38.W1 F5 /r`) and "BEXTR" (`VEX.LZ.0F38.W1 F7 /r`), the
+  -- index and the control in `vvvv`.
+  | .bzhi d r i => (vex 0 2 true 0 (reg i) 0xF5 (reg d) (.reg (reg r))).map ([·])
+  | .bextr d r c => (vex 0 2 true 0 (reg c) 0xF7 (reg d) (.reg (reg r))).map ([·])
+  -- "ROL" (`REX.W D3 /0`), "MOVZX" (`0F B6 /r`, whose `r/m` 4 is `AH` without
+  -- REX), "MOVSX" (`REX.W 0F BF /r`).
+  | .rolCl d => (legacy [] true [0xD3] 0 (.reg (reg d))).map ([·])
+  | .movzxAh d => if reg d < 8 then (legacy [] false [0x0F, 0xB6] (reg d) (.reg 4)).map ([·]) else none
+  | .movsx16 d m => (legacy [] true [0x0F, 0xBF] (reg d) (.mem m)).map ([·])
+  -- "CMP" (`66 83 /7 ib`; `REX.W 83 /7 ib`, `REX.W 81 /7 id`), "OR" (`REX.W 83
+  -- /1 ib`, `REX.W 81 /1 id`), "ADD", "SUB" and "OR" (`REX.W 01`, `29`, `09 /r`),
+  -- "INC" and "DEC" (`REX.W FF /0`, `/1`).
+  | .cmpImm16 a v => (legacy [0x66] false [0x83] 7 (.reg (reg a)) [v.toNat]).map ([·])
+  | .cmpMemImm m v =>
+    if fitsI8 v.toInt then (legacy [] true [0x83] 7 (.mem m) [i8 v.toInt]).map ([·])
+    else (legacy [] true [0x81] 7 (.mem m) (le 4 v.toNat)).map ([·])
+  | .orStoreImm m v =>
+    if fitsI8 v.toInt then (legacy [] true [0x83] 1 (.mem m) [i8 v.toInt]).map ([·])
+    else (legacy [] true [0x81] 1 (.mem m) (le 4 v.toNat)).map ([·])
+  | .aluStore op m r =>
+    let o := match op with | .add => 0x01 | .sub => 0x29 | .or => 0x09
+    (legacy [] true [o] (reg r) (.mem m)).map ([·])
+  | .incMem m => (legacy [] true [0xFF] 0 (.mem m)).map ([·])
+  | .decMem m => (legacy [] true [0xFF] 1 (.mem m)).map ([·])
+  -- "SETcc" (`0F 90+cc /r`), "MOVUPS" (`NP 0F 10 /r`, `NP 0F 11 /r`).
+  | .setcc c d => (legacy [] false [0x0F, 0x90 + cc c] 0 (.reg (reg d)) (rex := byteRex d)).map ([·])
+  | .movupsLoad d m => (sse 0 1 0x10 (xreg d) (.mem m)).map ([·])
+  | .movupsStore m r => (sse 0 1 0x11 (xreg r) (.mem m)).map ([·])
   -- "MULX" (`VEX.LZ.F2.0F38.W1 F6 /r`, `vvvv` the low half), "ADCX" (`66
   -- REX.W 0F 38 F6 /r`), "ADOX" (`F3 REX.W 0F 38 F6 /r`), "CMOVcc" (`REX.W 0F
   -- 4x /r`, and `0F 4x /r`, 32-bit; `x` as in `Enc.cc`).

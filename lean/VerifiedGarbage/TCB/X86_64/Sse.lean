@@ -25,6 +25,7 @@ inductive XBinOp
   | aesenc | aesenclast | aesdec | aesdeclast | aesimc
   | pcmpeqd
   | pmuldq | pmulld | pminud | paddb
+  | pminub | pmaxub | pcmpeqb | psadbw
   deriving DecidableEq, Repr
 
 /-- SSE2 shifts by an immediate count: of each word (`psllw`, `psrlw`,
@@ -102,6 +103,15 @@ def byte (x : BitVec 128) (i : Nat) : BitVec 8 := x.extractLsb' (8 * i) 8
 def ofBytes (f : Nat → BitVec 8) : BitVec 128 :=
   f 15 ++ f 14 ++ f 13 ++ f 12 ++ f 11 ++ f 10 ++ f 9 ++ f 8 ++
     f 7 ++ f 6 ++ f 5 ++ f 4 ++ f 3 ++ f 2 ++ f 1 ++ f 0
+
+/-- SDM Vol. 2, "PSADBW", for quadword `i`: the sum of the absolute differences
+of the 8 unsigned bytes of `a` and `b` there, at most 8 · 255. -/
+def sadBytes (a b : BitVec 128) (i : Nat) : BitVec 64 :=
+  let d (j : Nat) : BitVec 64 :=
+    let x := byte a (8 * i + j)
+    let y := byte b (8 * i + j)
+    (if x.ult y then y - x else x - y).setWidth 64
+  d 0 + d 1 + d 2 + d 3 + d 4 + d 5 + d 6 + d 7
 
 /-! The SHA-256 functions used, but not defined, by the SDM's pseudocode for
 the SHA extensions: those of the SHA-256 standard, FIPS 180-4 §4.1.2, where
@@ -376,6 +386,16 @@ bits above 127 unmodified; no flags are affected):
   likewise for doublewords 1–3 (an unsigned comparison).
 * PADDB ("PADDB/PADDW/PADDD/PADDQ"): `DEST[7:0] := DEST[7:0] + SRC[7:0]`, and
   likewise for bytes 1–15 (wrapping; no carry between bytes).
+* PMINUB ("PMINUB/PMINUW"): `IF DEST[7:0] < SRC[7:0] THEN DEST[7:0] :=
+  DEST[7:0]; ELSE DEST[7:0] := SRC[7:0]; FI;`, and likewise for bytes 1–15 (an
+  unsigned comparison). PMAXUB ("PMAXUB/PMAXUW"): the same with `>`.
+* PCMPEQB ("PCMPEQB/PCMPEQW/PCMPEQD"): "If a pair of data elements is equal,
+  the corresponding data element in the destination operand is set to all 1s;
+  otherwise, it is set to all 0s", for each byte.
+* PSADBW: `TEMP0 := ABS(DEST[7:0] − SRC[7:0])`, … `TEMP15 := ABS(DEST[127:120]
+  − SRC[127:120]); DEST[15:0] := SUM(TEMP0:TEMP7); DEST[63:16] :=
+  000000000000H; DEST[79:64] := SUM(TEMP8:TEMP15); DEST[127:80] :=
+  000000000000H` (the absolute differences of unsigned bytes; see `sadBytes`).
 
 (`SRC1` is the destination, `SRC2` the source.) -/
 def XBinOp.eval : XBinOp → BitVec 128 → BitVec 128 → BitVec 128
@@ -448,6 +468,10 @@ def XBinOp.eval : XBinOp → BitVec 128 → BitVec 128 → BitVec 128
     let min (i : Nat) : BitVec 32 := if (dword a i).ult (dword b i) then dword a i else dword b i
     ofDwords (min 0) (min 1) (min 2) (min 3)
   | .paddb, a, b => ofBytes fun i => byte a i + byte b i
+  | .pminub, a, b => ofBytes fun i => if (byte a i).ult (byte b i) then byte a i else byte b i
+  | .pmaxub, a, b => ofBytes fun i => if (byte b i).ult (byte a i) then byte a i else byte b i
+  | .pcmpeqb, a, b => ofBytes fun i => if byte a i = byte b i then 0xFF else 0
+  | .psadbw, a, b => sadBytes a b 1 ++ sadBytes a b 0
 
 /-- SDM Vol. 2, the forms with an immediate count (no flags are affected):
 
