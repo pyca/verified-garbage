@@ -379,4 +379,85 @@ theorem gsel_of {b : Nat → Bool} {B : Nat} (hb : ∀ t < 384, b (1 + t) = B.te
 
 end
 
+/-! ## From the chain to its end -/
+
+section
+open VG.Proof.Fe48.X86_64.P384ChainExit (xK0 xS0 xEnv xVal)
+open VG.Proof.Fe48.X86_64.P384ChainLoop (kR kRv wv)
+variable {m : Nat} [NeZero m]
+
+theorem xK0_kR : ∀ i < 15, xK0.getD i .zero = kR.getD i .zero := by decide +kernel
+
+theorem xK0_len : xK0.length = 22 := by decide +kernel
+
+theorem kR_len : kR.length = 24 := by decide +kernel
+
+theorem xK0_tail : ∀ i < 7, xK0.getD (15 + i) .zero =
+    [⟨160, 0, 1, 0⟩, ⟨160, 1, 1, 0⟩, ⟨160, 2, 1, 0⟩, ⟨142, 0, 2, -1⟩, ⟨142, 1, 2, -1⟩, ⟨142, 2, 2, -1⟩,
+      ⟨142, 3, 2, -1⟩].getD i .zero := by decide +kernel
+
+theorem x_vals (W : P384Chain.WinIn m) (kb kr : Fin m) : ∀ i < 22, evF (xEnv (exitOf W kb kr)) (xS0.getD i []) =
+    [W.X, W.N, W.H, W.L, W.xc, W.nc, W.zc, W.U0, W.C, W.U2, W.U3, 0, 0, 0, 0, kb, 3, kr, 0, 0, 0, 0].getD i 0 := by
+  intro i hi
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨
+    i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 ∨ i = 16 ∨ i = 17 ∨ i = 18 ∨ i = 19 ∨ i = 20 ∨ i = 21) with
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+      rfl | rfl <;>
+  simp only [xS0, List.getD_cons_succ, List.getD_cons_zero, evF, xEnv, xVal, exitOf, Bool.cond_false, fin1,
+    Fin.one_mul, Fin.zero_add] <;> rfl
+
+/-- The chain's end's inputs: the chain's last window, the constants `3 b`, 3 and `KR` in place 160, the bias. -/
+theorem exit_in {s : State} {W : P384Chain.WinIn m} {G : Nat → Nat → Fin m} {kb kr : Fin m}
+    (Hk : HoldsS U 0 8 s kR (kRv W G)) (H160 : ∀ k < 3, HdS U 0 8 s ⟨160, k, 1, 0⟩ ([kb, 3, kr].getD k 0))
+    (HB : ∀ k < 4, HdS U 0 8 s ⟨142, k, 2, -1⟩ (0 : Fin m)) :
+    HoldsS U 0 8 s xK0 fun i => evF (xEnv (exitOf W kb kr)) (xS0.getD i []) := by
+  intro i hi
+  rw [xK0_len] at hi
+  show HdS U 0 8 s _ (evF (xEnv (exitOf W kb kr)) (xS0.getD i []))
+  rw [x_vals W kb kr i hi]
+  by_cases h15 : i < 15
+  · rw [xK0_kR i h15]
+    have := Hk i (by rw [kR_len]; omega)
+    have e : kRv W G i = [W.X, W.N, W.H, W.L, W.xc, W.nc, W.zc, W.U0, W.C, W.U2, W.U3, 0, 0, 0, 0, kb, 3, kr, 0, 0, 0,
+        0].getD i 0 := by
+      simp only [kRv, h15, ↓reduceIte, wv]
+      rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨
+        i = 11 ∨ i = 12 ∨ i = 13 ∨ i = 14) with
+        rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+    rw [← e]; exact this
+  · obtain ⟨j, rfl⟩ : ∃ j, i = 15 + j := ⟨i - 15, by omega⟩
+    rw [xK0_tail j (by omega)]
+    rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact H160 0 (by decide)
+    · exact H160 1 (by decide)
+    · exact H160 2 (by decide)
+    · exact HB 0 (by decide)
+    · exact HB 1 (by decide)
+    · exact HB 2 (by decide)
+    · exact HB 3 (by decide)
+
+end
+
+/-! ## The vector code -/
+
+/-- `cExit`: `3 b`, 3 and `2^384` modulo `p` in lanes 0 to 2 of place 160. -/
+theorem cExit_ok {base : Addr} {s : State} (hs : Scr s base 8192) :
+    WP isa (.block VG.Impl.Fe48.X86_64.P384Ecdh.cExit) s fun t => (∀ k < 3, HdS U 0 8 t ⟨160, k, 1, 0⟩
+      ([Fin.ofNat Spec.P384.p VG.Impl.Fe48.X86_64.P384Ecdh.b3, 3,
+        Fin.ofNat Spec.P384.p VG.Impl.Fe48.X86_64.P384Ecdh.rModP].getD k 0)) ∧
+      KeepRegs [.rax] s t ∧ VG.Proof.Weierstrass.Unch base [(4096, 256)] s.mem t.mem := by
+  rw [VG.Impl.Fe48.X86_64.P384Ecdh.cExit, setConst_eq]
+  refine WP.mono (constSteps_ok hs 32 (by decide)) fun t ⟨⟨hw, _⟩, k, O⟩ => ?_
+  have hdi : t.gpr .rdi = base := (hs.of_keepRegs k (by decide)).rdi
+  exact ⟨fun l hl => hdS_words hdi hw (q := 160) (i0 := 0) (by decide) (by decide) (by omega) (by decide)
+    (VG.Proof.Fe48.X86_64.P384Ecdh.ex_lanes l hl).1 (VG.Proof.Fe48.X86_64.P384Ecdh.ex_lanes l hl).2, k, O.unch⟩
+
+theorem holdsS_unchZ {m : Nat} [NeZero m] {base : Addr} {zs : List (Nat × Nat)} {s t : State} {K : List EntS}
+    {x : Nat → Fin m} (hs : s.gpr .rdi = base) (ht : t.gpr .rdi = base)
+    (hm : VG.Proof.Weierstrass.Unch base zs s.mem t.mem) (hK : ∀ a ∈ K, Slot 0 8 zs a.ent) (H : HoldsS U 0 8 s K x) :
+    HoldsS U 0 8 t K x := fun i hi =>
+  hdS_carry hs ht hm (hK _ (by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
+    exact List.getElem_mem hi)) (H i hi)
+
 end VG.Proof.Fe48.X86_64.P384EcdhWin
