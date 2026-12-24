@@ -591,4 +591,27 @@ theorem batchLast_ok {base : Addr} {size D m mi : Nat} {x c : Int} {j n N : Nat}
   · rw [mt, o1.word (Or.inr (by simp only [oCW, oBS]; omega)) (by simp only [oBS]; omega)]
     exact B.bs
 
+/-- The top of the batch with `k` full batches left, from `s₀`. -/
+def LInv (base : Addr) (size D m mi : Nat) (x c : Int) (s₀ : State) (k : Nat) (t : State) : Prop :=
+  ∃ (j n N : Nat) (d f g a b : Int), BInv base size D m mi x c j n N d f g a b t ∧ j + k = 17 ∧
+    n + N + 51 * k = 867 ∧ word t.mem base (oCnt D) = BitVec.ofNat 64 k ∧
+    (∀ r, r ∉ chunkRegsR → t.gpr r = s₀.gpr r) ∧ Outside base (oCW D) 152 s₀.mem t.mem ∧
+    t.rd = s₀.rd ∧ t.wr = s₀.wr
+
+/-- The full batches, counted down in memory. -/
+theorem loop_ok {base : Addr} {size D m mi : Nat} {x c : Int} {s₀ s : State} (G : IGlob base size D m mi x)
+    {k : Nat} (hk1 : 1 ≤ k) (hk : k ≤ 17) (h : LInv base size D m mi x c s₀ k s) :
+    WP isa (.loop (.block (batchFull D)) .ne) s (LInv base size D m mi x c s₀ 0) := by
+  refine WP.loop (M := isa) (fun k t => 1 ≤ k ∧ k ≤ 17 ∧ LInv base size D m mi x c s₀ k t) ?_ k s ⟨hk1, hk, h⟩
+  intro k t ⟨h1, h17, j, n, N, d, f, g, a, b, B, hj, hn, hc, kg, ko, krd, kwr⟩
+  refine WP.mono (batchFull_ok G B h1 (by omega) hc (by omega))
+    fun t' ⟨a', b', B', hc', ev, kg', ko', rd', wr'⟩ => ?_
+  have L : ∀ k', k' = k - 1 → LInv base size D m mi x c s₀ k' t' := fun k' hk' => by
+    subst hk'
+    exact ⟨j + 1, n + N, 51, _, _, _, a', b', B', by omega, by omega, hc', fun r hr => by rw [kg' r hr, kg r hr],
+      ko.trans ko', by rw [rd', krd], by rw [wr', kwr]⟩
+  by_cases hz : k - 1 = 0
+  · exact Or.inl ⟨by rw [ev]; simp [hz], L 0 hz.symm⟩
+  · exact Or.inr ⟨by rw [ev]; simp [hz], k - 1, by omega, by omega, by omega, L _ rfl⟩
+
 end VG.Proof.Weierstrass.X86_64.IV
