@@ -138,4 +138,97 @@ theorem fmask_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
   · rw [k.2.2.1, e1]
   · rw [k.2.2.2, e1]
 
+/-- `a`'s words from its limbs `L j` (`L 7` biased by `2^51`). -/
+def aW (L : Nat → BitVec 64) : Nat → BitVec 64
+  | 0 => L 0 ||| L 1 <<< 52
+  | 1 => L 1 >>> 12 ||| L 2 <<< 40
+  | 2 => L 2 >>> 24 ||| L 3 <<< 28
+  | 3 => L 3 >>> 36 ||| L 4 <<< 16
+  | 4 => (L 4 >>> 48 ||| L 5 <<< 4) ||| L 6 <<< 56
+  | 5 => L 6 >>> 8 ||| (L 7 - 2 ^ 51) <<< 44
+  | _ => (L 7 - 2 ^ 51).sshiftRight 20
+
+/-- An `aWord` without its store. -/
+def aB (P : InvCfg) (i : Nat) : List Instr :=
+  let L (j : Nat) : Src := .mem (sc (oXE P.tbl + 32 * j + 16))
+  match i with
+  | 0 => [.mov .r8 (.mem (sc (oXE P.tbl + 16))), .mov .rax (L 1), .shift .shl .rax 52, .alu .or .r8 (.reg .rax)]
+  | 1 => [.mov .r8 (L 1), .shift .shr .r8 12, .mov .rax (L 2), .shift .shl .rax 40, .alu .or .r8 (.reg .rax)]
+  | 2 => [.mov .r8 (L 2), .shift .shr .r8 24, .mov .rax (L 3), .shift .shl .rax 28, .alu .or .r8 (.reg .rax)]
+  | 3 => [.mov .r8 (L 3), .shift .shr .r8 36, .mov .rax (L 4), .shift .shl .rax 16, .alu .or .r8 (.reg .rax)]
+  | 4 => [.mov .r8 (L 4), .shift .shr .r8 48, .mov .rax (L 5), .shift .shl .rax 4, .alu .or .r8 (.reg .rax),
+      .mov .rax (L 6), .shift .shl .rax 56, .alu .or .r8 (.reg .rax)]
+  | 5 => [.mov .rcx (L 7), .alu .sub .rcx (.reg .r9), .mov .r8 (L 6), .shift .shr .r8 8, .mov .rax (.reg .rcx),
+      .shift .shl .rax 44, .alu .or .r8 (.reg .rax)]
+  | _ => [.mov .r8 (.reg .rcx), .shift .sar .r8 20]
+
+theorem aWord_eq (P : InvCfg) {i : Nat} (hi : i < 7) : aWord P i = aB P i ++ [.store (sc (P.sA + 8 * i)) .r8] := by
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6) with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rfl
+
+/-- The registers an `aWord` keeps. -/
+theorem keeps_close {s t : State} {l : List Reg} (h : ∀ r, r ∉ l → t.gpr r = s.gpr r) (hm : t.mem = s.mem)
+    (hr : t.rd = s.rd) (hw : t.wr = s.wr) : Keeps l s t := ⟨h, hm, hr, hw⟩
+
+section
+variable (P : InvCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+  (hX : oXE P.tbl + 32 * 7 + 24 ≤ size)
+include hs hX
+
+/-- Limb `j` of `a`. -/
+abbrev aL (s : State) (base : Addr) (P : InvCfg) (j : Nat) : BitVec 64 := word s.mem base (oXE P.tbl + 32 * j + 16)
+
+theorem aB0_ok : WP isa (.block (aB P 0)) s fun t => t.gpr .r8 = aW (aL s base P) 0 ∧ Keeps [.rax, .r8] s t := by
+  simp only [aB]
+  irun [load_sc hs (d := oXE P.tbl + 16) (by omega), load_sc hs (d := oXE P.tbl + 32 * 1 + 16) (by omega),
+    ea_setReg_sc _ _ _ (by decide : Reg.r8 ≠ .rdi), load64_setReg]
+  refine ⟨rfl, fun r hr => ?_, rfl, rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_arithFlags, hr.1, hr.2, ite_false]
+
+theorem aBk_ok (k : Nat) (hk : k < 4) (hk0 : 0 < k) :
+    WP isa (.block [.mov .r8 (.mem (sc (oXE P.tbl + 32 * k + 16))), .shift .shr .r8 (12 * k),
+      .mov .rax (.mem (sc (oXE P.tbl + 32 * (k + 1) + 16))), .shift .shl .rax (52 - 12 * (k + 1)),
+      .alu .or .r8 (.reg .rax)]) s fun t =>
+      t.gpr .r8 = (aL s base P k >>> (12 * k) ||| aL s base P (k + 1) <<< (52 - 12 * (k + 1))) ∧
+        Keeps [.rax, .r8] s t := by
+  have c1 : 1 ≤ 12 * k ∧ 12 * k ≤ 63 := by omega
+  have c2 : 1 ≤ 52 - 12 * (k + 1) ∧ 52 - 12 * (k + 1) ≤ 63 := by omega
+  irun [load_sc hs (d := oXE P.tbl + 32 * k + 16) (by omega), load_sc hs (d := oXE P.tbl + 32 * (k + 1) + 16) (by omega),
+    ea_setReg_sc _ _ _ (by decide : Reg.r8 ≠ .rdi), ea_setFlags_sc, load64_setReg, load64_setFlags, c1, c2, ↓reduceIte]
+  refine ⟨fun r hr => ?_, rfl, rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_arithFlags, hr.1, hr.2, ite_false]
+
+theorem aB4_ok : WP isa (.block (aB P 4)) s fun t => t.gpr .r8 = aW (aL s base P) 4 ∧ Keeps [.rax, .r8] s t := by
+  simp only [aB]
+  irun [load_sc hs (d := oXE P.tbl + 32 * 4 + 16) (by omega), load_sc hs (d := oXE P.tbl + 32 * 5 + 16) (by omega),
+    load_sc hs (d := oXE P.tbl + 32 * 6 + 16) (by omega),
+    ea_setReg_sc _ _ _ (by decide : Reg.r8 ≠ .rdi), ea_setReg_sc _ _ _ (by decide : Reg.rax ≠ .rdi), ea_setFlags_sc,
+    ea_arithFlags_sc, load64_setReg, load64_setFlags, load64_arithFlags]
+  refine ⟨rfl, fun r hr => ?_, rfl, rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_arithFlags, hr.1, hr.2, ite_false]
+
+theorem aB5_ok (h9 : s.gpr .r9 = 2 ^ 51) : WP isa (.block (aB P 5)) s fun t =>
+    t.gpr .r8 = aW (aL s base P) 5 ∧ t.gpr .rcx = aL s base P 7 - 2 ^ 51 ∧ Keeps [.rax, .rcx, .r8] s t := by
+  simp only [aB]
+  irun [load_sc hs (d := oXE P.tbl + 32 * 7 + 16) (by omega), load_sc hs (d := oXE P.tbl + 32 * 6 + 16) (by omega),
+    ea_setReg_sc _ _ _ (by decide : Reg.rcx ≠ .rdi), ea_setReg_sc _ _ _ (by decide : Reg.r8 ≠ .rdi), ea_arithFlags_sc,
+    load64_setReg, load64_arithFlags, h9]
+  refine ⟨rfl, fun r hr => ?_, rfl, rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_arithFlags, hr.1, hr.2.1, hr.2.2, ite_false]
+
+omit hs hX in
+theorem aB6_ok (hc : s.gpr .rcx = aL s base P 7 - 2 ^ 51) : WP isa (.block (aB P 6)) s fun t =>
+    t.gpr .r8 = aW (aL s base P) 6 ∧ Keeps [.r8] s t := by
+  simp only [aB]
+  irun [hc]
+  refine ⟨rfl, fun r hr => ?_, rfl, rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hr, ite_false]
+
+end
+
 end VG.Proof.Weierstrass.X86_64.IV
