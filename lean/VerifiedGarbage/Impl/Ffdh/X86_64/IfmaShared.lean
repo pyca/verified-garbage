@@ -57,6 +57,9 @@ def checkPrivateIfma : Prog isa := scrubAll .evex 32 16 (IfmaShared.privateCode 
 def derivePublicIfma : Prog isa := scrubAll .evex 32 16 (IfmaShared.deriveCode mul)
 
 /-- `Spec.Ffdh.checkDomainApi`'s function, as `checkPublicIfma`. -/
-def checkDomainIfma : Prog isa := scrubAll .evex 32 16 (IfmaShared.domainCode mul)
+def checkDomainIfma.body : Prog isa := scrubAll .evex 32 16 (IfmaShared.domainCode mul)
+
+/-- `checkDomainIfma.body` saving its own frame record. -/
+def checkDomainIfma : Prog isa := Impl.Frame.X86_64.framed (checkDomainIfma.body mul)
 
 end VG.Impl.Ffdh.X86_64.Fn

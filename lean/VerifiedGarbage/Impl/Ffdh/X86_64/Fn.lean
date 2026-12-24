@@ -10,6 +10,7 @@ public import VerifiedGarbage.Impl.Ffdh.X86_64.Generation.Search
 public import VerifiedGarbage.Impl.Ffdh.X86_64.ParameterCandidate.Core
 public import VerifiedGarbage.Impl.MillerRabin.X86_64.Caller
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Exchange
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Ffdh.X86_64.CheckPrivate
 public import VerifiedGarbage.Impl.Ffdh.X86_64.DerivePublic
 public import VerifiedGarbage.Impl.Ffdh.X86_64.CheckDomain
@@ -123,7 +124,11 @@ def derivePublic (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : N
 /-- `Spec.Ffdh.checkDomainApi`'s function as emitted, over the Montgomery
 multiplication `mul` and the exponentiation `ex`, its cleanup at the level
 `v`. -/
-def checkDomain (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
+def checkDomain.body (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
   scrubAll v 32 8 (VettedValidation.code (Domain.CheckDomain.code mul ex (r2 mul .call)))
+
+/-- `checkDomain.body` saving its own frame record. -/
+def checkDomain (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
+  Impl.Frame.X86_64.framed (checkDomain.body v mul ex)
 
 end VG.Impl.Ffdh.X86_64.Fn

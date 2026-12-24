@@ -12,6 +12,7 @@ public import VerifiedGarbage.Proof.Ffdh.X86_64.VettedValidation.Verified
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Backend
 public import VerifiedGarbage.Spec.Ffdh.Contract
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTExp
 import VerifiedGarbage.Proof.Bignum.X86_64.Template
 import VerifiedGarbage.Proof.Ffdh.X86_64.CheckDomain.Safety
@@ -21,6 +22,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Semantics
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 import VerifiedGarbage.Proof.RsaKeyGen.Hdr
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
@@ -374,8 +376,8 @@ theorem domain_fill (v : RoundImpl) (e : ExpImpl) :
 
 /-- `Spec.Ffdh.checkDomainApi`'s function as emitted over `v` and `e` meets its contract in
 constant time and returns without secret residue. -/
-theorem domain_scrubbed (v : RoundImpl) (e : ExpImpl) :
-    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkDomain (level v e) v.mm (e.code v.mm))
+theorem domain_scrubbed.body (v : RoundImpl) (e : ExpImpl) :
+    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkDomain.body (level v e) v.mm (e.code v.mm))
       (Spec.Ffdh.checkDomainApi.contract (X86_64.abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 8) 32 :=
   verifiedScrubbedAllFillG (api := Spec.Ffdh.checkDomainApi)
     { code := VettedValidation.emittedCode v e
@@ -383,8 +385,38 @@ theorem domain_scrubbed (v : RoundImpl) (e : ExpImpl) :
       spSafe := VettedValidation.sp_safe v e } _ (Proof.Ffdh.X86_64.Scrub.checkDomainOut 8 Impl.Ffdh.X86_64.VettedValidation.tableConsts)
     (domain_fill v e) (Nat.zero_le _) (Nat.le_refl _) (ha := domain_stub)
 
+/-- The depth and indirect calls of code filled from a stub, from the stub's
+side check. -/
+theorem fillG_facts {k ks : Nat} {n : String → Nat} {a b : Prog isa} {stack : Nat} (hf : FillG k n a b)
+    (ha : stubSideG a ks n stack [] = true) :
+    b.x86_64Depth ≤ stack ∧ (UpperLock.inames b).isEmpty = true := by
+  simp only [stubSideG, ble_depthGK, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha
+  obtain ⟨⟨hd, -⟩, ht⟩ := ha
+  refine ⟨Nat.le_trans hf.depth_le hd, ?_⟩
+  rw [hf.inames_eq]
+  unfold tablesCall at ht
+  cases h : UpperLock.inames a with
+  | nil => rfl
+  | cons f fs =>
+    rw [h] at ht
+    simp [tableFns] at ht
+
+theorem domain_scrubbed (v : RoundImpl) (e : ExpImpl) :
+    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkDomain (level v e) v.mm (e.code v.mm))
+      (Spec.Ffdh.checkDomainApi.contract (X86_64.abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) (8 + 16)) 32 := by
+  have hf := fillG_facts (domain_fill v e) domain_stub
+  unfold Impl.Ffdh.X86_64.Fn.checkDomain
+  exact X86_64.Scrub.framed_scrubKs (c := VettedValidation.emittedCode v e) (n := 8) (domain_scrubbed.body v e)
+    (Proof.Ffdh.X86_64.Scrub.checkDomainOut 8 Impl.Ffdh.X86_64.VettedValidation.tableConsts)
+    (VettedValidation.sp_safe v e) hf.1 (Nat.le_refl _) hf.2
+    (hsat := by exact VG.X86_64.sat_constsOf [0, 128, 64, 0, 1056] (by decide) (by decide) (by decide +kernel)
+                    (by decide +kernel) (by decide +kernel) (by exact ⟨⟨(by decide), (by decide)⟩, (Or.inl (by decide)), (by decide)⟩))
+
 theorem domain_spSafe (v : RoundImpl) (e : ExpImpl) :
-    (Impl.Ffdh.X86_64.Fn.checkDomain (level v e) v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (VettedValidation.sp_safe v e)
+    (Impl.Ffdh.X86_64.Fn.checkDomain (level v e) v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true := by
+  unfold Impl.Ffdh.X86_64.Fn.checkDomain
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.Ffdh.X86_64.Fn.checkDomain.body
+  exact scrubKs_spSafe (VettedValidation.sp_safe v e)
 
 end VG.Proof.Ffdh.X86_64.DomainScrub
