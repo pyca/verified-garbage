@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Impl.TripleDes.X86_64.Batch
@@ -27,79 +28,124 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubSel scrubAll)
 
 /-- `Spec.TripleDes.expandKeyApi`'s function as emitted. -/
-def expandKey : Prog isa :=
+def expandKey.body : Prog isa :=
   scrubSel .sse 0 528 [(8, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 520 .rcx 64 Impl.TripleDes.X86_64.Key.expandKeyCall)
 
+/-- `expandKey.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def expandKey : Prog isa := Impl.Frame.X86_64.framed expandKey.body
+
 /-- `Spec.TripleDes.cbcEncryptChainedApi`'s function as emitted. -/
-def cbcEncrypt : Prog isa :=
+def cbcEncrypt.body : Prog isa :=
   scrubSel .sse 0 984 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 976 .r8 121 Impl.TripleDes.X86_64.cbcEncryptChained)
 
+/-- `cbcEncrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def cbcEncrypt : Prog isa := Impl.Frame.X86_64.framed cbcEncrypt.body
+
 /-- `Spec.TripleDes.cfbEncryptApi`'s function as emitted. -/
-def cfbEncrypt : Prog isa :=
+def cfbEncrypt.body : Prog isa :=
   scrubSel .sse 0 984 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 976 .r8 121 Impl.TripleDes.X86_64.cfbEncrypt)
 
+/-- `cfbEncrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def cfbEncrypt : Prog isa := Impl.Frame.X86_64.framed cfbEncrypt.body
+
 /-- `Spec.TripleDes.cfbEncryptFinalApi`'s function as emitted. -/
-def cfbEncryptFinal : Prog isa :=
+def cfbEncryptFinal.body : Prog isa :=
   scrubSel .sse 0 984 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 976 .r8 121 Impl.TripleDes.X86_64.cfbEncryptFinal)
 
+/-- `cfbEncryptFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def cfbEncryptFinal : Prog isa := Impl.Frame.X86_64.framed cfbEncryptFinal.body
+
 /-- `Spec.TripleDes.cfbDecryptFinalApi`'s function as emitted. -/
-def cfbDecryptFinal : Prog isa :=
+def cfbDecryptFinal.body : Prog isa :=
   scrubSel .sse 0 984 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 976 .r8 121 Impl.TripleDes.X86_64.cfbDecryptFinal)
 
+/-- `cfbDecryptFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def cfbDecryptFinal : Prog isa := Impl.Frame.X86_64.framed cfbDecryptFinal.body
+
 /-- `Spec.TripleDes.cfb8EncryptApi`'s function as emitted. -/
-def cfb8Encrypt : Prog isa :=
+def cfb8Encrypt.body : Prog isa :=
   scrubSel .sse 0 984 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 976 .r8 121 Impl.TripleDes.X86_64.cfb8Encrypt)
 
+/-- `cfb8Encrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def cfb8Encrypt : Prog isa := Impl.Frame.X86_64.framed cfb8Encrypt.body
+
 /-- `Spec.TripleDes.cfb8DecryptApi`'s function as emitted. -/
-def cfb8Decrypt : Prog isa :=
+def cfb8Decrypt.body : Prog isa :=
   scrubSel .sse 0 984 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 976 .r8 121 Impl.TripleDes.X86_64.cfb8Decrypt)
 
+/-- `cfb8Decrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def cfb8Decrypt : Prog isa := Impl.Frame.X86_64.framed cfb8Decrypt.body
+
 /-- `Spec.TripleDes.ofbApi`'s function as emitted. -/
-def ofb : Prog isa :=
+def ofb.body : Prog isa :=
   scrubSel .sse 0 984 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 976 .r8 121 Impl.TripleDes.X86_64.ofb)
 
+/-- `ofb.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def ofb : Prog isa := Impl.Frame.X86_64.framed ofb.body
+
 /-- `Spec.TripleDes.ofbFinalApi`'s function as emitted. -/
-def ofbFinal : Prog isa :=
+def ofbFinal.body : Prog isa :=
   scrubSel .sse 0 984 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 976 .r8 121 Impl.TripleDes.X86_64.ofbFinal)
 
+/-- `ofbFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def ofbFinal : Prog isa := Impl.Frame.X86_64.framed ofbFinal.body
+
 /-- `Spec.TripleDes.ecbEncryptApi`'s function (`_avx512`) as emitted. -/
-def ecbEncryptAvx512 : Prog isa :=
+def ecbEncryptAvx512.body : Prog isa :=
   scrubSel .avx 0 1048 [(16, 40), (672, 24)]
     (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.avx512 .encrypt))
 
+/-- `ecbEncryptAvx512.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def ecbEncryptAvx512 : Prog isa := Impl.Frame.X86_64.framed ecbEncryptAvx512.body
+
 /-- `Spec.TripleDes.ecbEncryptApi`'s function (`_avx2`) as emitted. -/
-def ecbEncryptAvx2 : Prog isa :=
+def ecbEncryptAvx2.body : Prog isa :=
   scrubSel .avx 0 1048 [(16, 40), (672, 24)]
     (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.avx2 .encrypt))
 
+/-- `ecbEncryptAvx2.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def ecbEncryptAvx2 : Prog isa := Impl.Frame.X86_64.framed ecbEncryptAvx2.body
+
 /-- `Spec.TripleDes.ecbEncryptApi`'s function as emitted. -/
-def ecbEncryptSse : Prog isa :=
+def ecbEncryptSse.body : Prog isa :=
   scrubSel .sse 0 1048 [(16, 40), (672, 24)]
     (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.sse .encrypt))
 
+/-- `ecbEncryptSse.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def ecbEncryptSse : Prog isa := Impl.Frame.X86_64.framed ecbEncryptSse.body
+
 /-- `Spec.TripleDes.ecbDecryptApi`'s function (`_avx512`) as emitted. -/
-def ecbDecryptAvx512 : Prog isa :=
+def ecbDecryptAvx512.body : Prog isa :=
   scrubSel .avx 0 1048 [(16, 40), (672, 24)]
     (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.avx512 .decrypt))
 
+/-- `ecbDecryptAvx512.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def ecbDecryptAvx512 : Prog isa := Impl.Frame.X86_64.framed ecbDecryptAvx512.body
+
 /-- `Spec.TripleDes.ecbDecryptApi`'s function (`_avx2`) as emitted. -/
-def ecbDecryptAvx2 : Prog isa :=
+def ecbDecryptAvx2.body : Prog isa :=
   scrubSel .avx 0 1048 [(16, 40), (672, 24)]
     (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.avx2 .decrypt))
 
+/-- `ecbDecryptAvx2.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def ecbDecryptAvx2 : Prog isa := Impl.Frame.X86_64.framed ecbDecryptAvx2.body
+
 /-- `Spec.TripleDes.ecbDecryptApi`'s function as emitted. -/
-def ecbDecryptSse : Prog isa :=
+def ecbDecryptSse.body : Prog isa :=
   scrubSel .sse 0 1048 [(16, 40), (672, 24)]
     (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.sse .decrypt))
+
+/-- `ecbDecryptSse.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def ecbDecryptSse : Prog isa := Impl.Frame.X86_64.framed ecbDecryptSse.body
 
 /-- `Spec.TripleDes.cbcDecryptChainedApi`'s function as emitted, over the
 ECB function `code` of the name `name`, at the level `v` of its vector

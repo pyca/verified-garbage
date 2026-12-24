@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.CmacTripleDes.Stream.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.StackScratch.X86_64
@@ -22,18 +23,27 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubSel scrubAll)
 
 /-- `Spec.Cmac.tdesStreamInitApi`'s function as emitted. -/
-def init : Prog isa :=
+def init.body : Prog isa :=
   scrubSel .sse 0 136 [(0, 8), (128, 1)]
     (Impl.StackScratch.X86_64.withStackScratch 128 .rcx Impl.CmacTripleDes.Stream.X86_64.streamInit)
 
+/-- `init.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def init : Prog isa := Impl.Frame.X86_64.framed init.body
+
 /-- `Spec.Cmac.tdesAbsorbApi`'s function as emitted. -/
-def absorb : Prog isa :=
+def absorb.body : Prog isa :=
   scrubSel .sse 0 176 [(8, 10), (168, 1)]
     (Impl.StackScratch.X86_64.withStackScratch 168 .r8 Impl.CmacTripleDes.Stream.X86_64.absorb)
 
+/-- `absorb.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def absorb : Prog isa := Impl.Frame.X86_64.framed absorb.body
+
 /-- `Spec.Cmac.tdesFinishApi`'s function as emitted. -/
-def finish : Prog isa :=
+def finish.body : Prog isa :=
   scrubSel .sse 0 136 [(0, 8), (128, 1)]
     (Impl.StackScratch.X86_64.withStackScratch 128 .rcx Impl.CmacTripleDes.Stream.X86_64.finish)
+
+/-- `finish.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def finish : Prog isa := Impl.Frame.X86_64.framed finish.body
 
 end VG.Impl.CmacTripleDes.X86_64.Fn

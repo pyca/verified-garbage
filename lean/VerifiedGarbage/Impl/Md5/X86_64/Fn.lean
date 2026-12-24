@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Md5.X86_64.Stream
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.StackScratch.X86_64
@@ -28,16 +29,22 @@ def init : Prog isa :=
 
 /-- `Spec.Md5.updateApi`'s function as emitted: a call of `vg_md5_update_scratch`,
 which HMAC-MD5's functions call too, with its working space in a frame of its own. -/
-def update : Prog isa :=
+def update.body : Prog isa :=
   scrubSel .sse 0 72 []
     (Impl.StackScratch.X86_64.withStackScratch 56 .r8
       (.call "vg_md5_update_scratch" Impl.Md5.X86_64.Stream.update))
 
+/-- `update.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def update : Prog isa := Impl.Frame.X86_64.framed update.body
+
 /-- `Spec.Md5.finalizeApi`'s function as emitted: a call of `vg_md5_finalize_scratch`,
 which HMAC-MD5's functions call too, with its working space in a frame of its own. -/
-def finalize : Prog isa :=
+def finalize.body : Prog isa :=
   scrubSel .sse 0 72 []
     (Impl.StackScratch.X86_64.withStackScratch 56 .rcx
       (.call "vg_md5_finalize_scratch" Impl.Md5.X86_64.Stream.finalize))
+
+/-- `finalize.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def finalize : Prog isa := Impl.Frame.X86_64.framed finalize.body
 
 end VG.Impl.Md5.X86_64.Fn

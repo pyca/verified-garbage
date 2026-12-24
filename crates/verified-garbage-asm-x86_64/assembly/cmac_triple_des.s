@@ -5,6 +5,9 @@
 // gives.
 
 vg_cmac_triple_des_stream_init:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	add rsp, -128
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -3019,10 +3022,15 @@ vg_cmac_triple_des_stream_init:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_cmac_triple_des_absorb:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 168
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -3222,10 +3230,15 @@ vg_cmac_triple_des_absorb:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_cmac_triple_des_finish:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	add rsp, -128
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -3326,5 +3339,7 @@ vg_cmac_triple_des_finish:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

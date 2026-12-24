@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Sm3.X86_64.Stream
 public import VerifiedGarbage.Impl.StackScratch.X86_64
@@ -27,13 +28,19 @@ def init : Prog isa :=
     (Impl.Sm3.X86_64.Stream.init)
 
 /-- `Spec.Sm3.updateApi`'s function as emitted. -/
-def update : Prog isa :=
+def update.body : Prog isa :=
   scrubSel .sse 0 176 [(8, 5)]
     (Impl.StackScratch.X86_64.withStackScratch 168 .r8 Impl.Sm3.X86_64.Stream.update)
 
+/-- `update.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def update : Prog isa := Impl.Frame.X86_64.framed update.body
+
 /-- `Spec.Sm3.finalizeApi`'s function as emitted. -/
-def finalize : Prog isa :=
+def finalize.body : Prog isa :=
   scrubSel .sse 0 176 [(8, 5)]
     (Impl.StackScratch.X86_64.withStackScratch 168 .rcx Impl.Sm3.X86_64.Stream.finalize)
+
+/-- `finalize.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def finalize : Prog isa := Impl.Frame.X86_64.framed finalize.body
 
 end VG.Impl.Sm3.X86_64.Fn

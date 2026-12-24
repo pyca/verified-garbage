@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Sm4.X86_64.Cbc
 public import VerifiedGarbage.Impl.Sm4.X86_64.Ctr
@@ -37,66 +38,105 @@ def keyCall : Prog isa :=
 
 /-- `Spec.Sm4.expandKeyApi`'s function as emitted, clearing the core's
 frame, return-address slot and alignment slot. -/
-def expandKey : Prog isa := scrubAll .sse 0 3168 keyCall
+def expandKey.body : Prog isa := scrubAll .sse 0 3168 keyCall
+
+/-- `expandKey.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def expandKey : Prog isa := Impl.Frame.X86_64.framed expandKey.body
 
 /-- `Spec.Sm4.ecbEncryptApi`'s function as emitted. -/
-def ecbEncrypt : Prog isa :=
+def ecbEncrypt.body : Prog isa :=
   scrubAll .sse 0 3144
     (Impl.StackScratch.X86_64.withStackScratch 3128 .rcx (Impl.Sm4.X86_64.Shared.ecb .encrypt))
 
+/-- `ecbEncrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def ecbEncrypt : Prog isa := Impl.Frame.X86_64.framed ecbEncrypt.body
+
 /-- `Spec.Sm4.ecbDecryptApi`'s function as emitted. -/
-def ecbDecrypt : Prog isa :=
+def ecbDecrypt.body : Prog isa :=
   scrubAll .sse 0 3144
     (Impl.StackScratch.X86_64.withStackScratch 3128 .rcx (Impl.Sm4.X86_64.Shared.ecb .decrypt))
 
+/-- `ecbDecrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def ecbDecrypt : Prog isa := Impl.Frame.X86_64.framed ecbDecrypt.body
+
 /-- `Spec.Sm4.cbcEncryptChainedApi`'s function as emitted. -/
-def cbcEncrypt : Prog isa :=
+def cbcEncrypt.body : Prog isa :=
   scrubAll .sse 0 3224
     (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.cbcEncryptChained)
 
+/-- `cbcEncrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def cbcEncrypt : Prog isa := Impl.Frame.X86_64.framed cbcEncrypt.body
+
 /-- `Spec.Sm4.cbcDecryptChainedApi`'s function as emitted. -/
-def cbcDecrypt : Prog isa :=
+def cbcDecrypt.body : Prog isa :=
   scrubAll .sse 0 3224
     (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.cbcDecryptChained)
 
+/-- `cbcDecrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def cbcDecrypt : Prog isa := Impl.Frame.X86_64.framed cbcDecrypt.body
+
 /-- `Spec.Sm4.cfbEncryptApi`'s function as emitted. -/
-def cfbEncrypt : Prog isa :=
+def cfbEncrypt.body : Prog isa :=
   scrubAll .sse 0 3224
     (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.cfbEncrypt)
 
+/-- `cfbEncrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def cfbEncrypt : Prog isa := Impl.Frame.X86_64.framed cfbEncrypt.body
+
 /-- `Spec.Sm4.cfbEncryptFinalApi`'s function as emitted. -/
-def cfbEncryptFinal : Prog isa :=
+def cfbEncryptFinal.body : Prog isa :=
   scrubAll .sse 0 3224
     (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.cfbEncryptFinal)
 
+/-- `cfbEncryptFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def cfbEncryptFinal : Prog isa := Impl.Frame.X86_64.framed cfbEncryptFinal.body
+
 /-- `Spec.Sm4.cfbDecryptApi`'s function as emitted. -/
-def cfbDecrypt : Prog isa :=
+def cfbDecrypt.body : Prog isa :=
   scrubAll .sse 0 3224
     (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.cfbDecrypt)
 
+/-- `cfbDecrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def cfbDecrypt : Prog isa := Impl.Frame.X86_64.framed cfbDecrypt.body
+
 /-- `Spec.Sm4.cfbDecryptFinalApi`'s function as emitted. -/
-def cfbDecryptFinal : Prog isa :=
+def cfbDecryptFinal.body : Prog isa :=
   scrubAll .sse 0 3224
     (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.cfbDecryptFinal)
 
+/-- `cfbDecryptFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def cfbDecryptFinal : Prog isa := Impl.Frame.X86_64.framed cfbDecryptFinal.body
+
 /-- `Spec.Sm4.ofbApi`'s function as emitted. -/
-def ofb : Prog isa :=
+def ofb.body : Prog isa :=
   scrubAll .sse 0 3224
     (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.ofb)
 
+/-- `ofb.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def ofb : Prog isa := Impl.Frame.X86_64.framed ofb.body
+
 /-- `Spec.Sm4.ofbFinalApi`'s function as emitted. -/
-def ofbFinal : Prog isa :=
+def ofbFinal.body : Prog isa :=
   scrubAll .sse 0 3224
     (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.ofbFinal)
 
+/-- `ofbFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def ofbFinal : Prog isa := Impl.Frame.X86_64.framed ofbFinal.body
+
 /-- `Spec.Sm4.ctrApi`'s function as emitted. -/
-def ctr : Prog isa :=
+def ctr.body : Prog isa :=
   scrubAll .sse 0 3224
     (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.ctr)
 
+/-- `ctr.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def ctr : Prog isa := Impl.Frame.X86_64.framed ctr.body
+
 /-- `Spec.Sm4.ctrFinalApi`'s function as emitted. -/
-def ctrFinal : Prog isa :=
+def ctrFinal.body : Prog isa :=
   scrubAll .sse 0 3304
     (Impl.StackScratch.X86_64.withStackScratch 72 .r8 Impl.Sm4.X86_64.ctrFinal)
+
+/-- `ctrFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def ctrFinal : Prog isa := Impl.Frame.X86_64.framed ctrFinal.body
 
 end VG.Impl.Sm4.X86_64.Fn
