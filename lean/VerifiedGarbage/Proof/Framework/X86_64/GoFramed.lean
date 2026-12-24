@@ -2,6 +2,9 @@ module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.Framed
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFns
+public import VerifiedGarbage.Proof.Framework.X86_64.ForwardRegs
+public import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.Inline
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
@@ -680,6 +683,84 @@ theorem goFramed_scrubKs {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptr
     VerifiedScrubbed target (goFramed C) K' rb :=
   goFramed_scrubKsS h hpost hsp hd hn
     (fun _ _ _ _ hf => absurd (List.isEmpty_iff.mp hi ▸ hf) List.not_mem_nil) hC hK hK' hF hsat hk h64
+
+/-- `Abi.withFns`, whose functions' addresses are public, changes nothing
+`goFramed` needs. -/
+theorem goAbi_fns (x : String) (xs : List String) : GoAbi (abi.withFns (x :: xs)) :=
+  { scrubAbi_fns x xs with
+    wfIn := GoAbi.plain.wfIn
+    pubIn := fun s₁ s₂ h => ⟨GoAbi.plain.pubIn _ _ h.1, fun f hf => by
+      show (GoFramed.goInner s₁).syms f = (GoFramed.goInner s₂).syms f
+      rw [goInner_syms, goInner_syms]; exact h.2 f hf⟩
+    rdIn := GoAbi.plain.rdIn
+    mono := GoAbi.plain.mono }
+
+/-- A function that stores the addresses of the functions it calls in its
+frame and calls its body (`verifiedScrubbedSlottedR`), in Go's frame. -/
+theorem goFramedSlottedR {lm : Nat} {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
+    {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+    {c c' : Prog isa} {name x : String} {xs : List String} {v : VecLevel} {rb k stack bytes j : Nat}
+    (hb : VerifiedScrubbed target
+      (scrubAll v rb (stack + bytes + 8) (Impl.ForwardCall.X86_64.forwardAt bytes j (x :: xs) name c') (lm := lm))
+      (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8) leak) rb)
+    (hc : Slotted (slotOffs j (x :: xs)) 0 c c') (hsp : c'.all (fun i => !isa.writesSp i) = true)
+    (hside : calleeSide c k stack = true)
+    (hpost : PostOut (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8) leak) rb)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8 + 16) leak).pre s)
+    (hk : (sig.words abi.ptrBits).length ≤ 6) (h64 : stack + bytes + 8 + 24 ≤ 2 ^ 64) :
+    VerifiedScrubbed target
+      (goFramed (scrubAll v rb (stack + bytes + 8)
+        (Impl.ForwardCall.X86_64.forwardAt bytes j (x :: xs) name c') (lm := lm)))
+      (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8 + 16) leak) rb := by
+  simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hside
+  obtain ⟨⟨hd, -⟩, hn⟩ := hside
+  refine goFramed_scrubKsS (A := abi.withFns (x :: xs)) hb hpost (forwardAt_spSafe hsp) ?_ (Nat.le_refl _) ?_
+    rfl rfl rfl (goAbi_fns x xs) hsat hk h64
+  · simp only [Impl.ForwardCall.X86_64.forwardAt, Code.x86_64Depth, hc.depth, Instr.frameBytes]
+    exact Nat.le_trans (Nat.add_le_add_right (Nat.max_le.mpr ⟨Nat.zero_le _, Nat.add_le_add_right hd 8⟩) bytes)
+      (Nat.le_of_eq (Nat.add_right_comm stack 8 bytes))
+  · intro _ _ hp f hf
+    have := hc.inames hn f (by simpa [Impl.ForwardCall.X86_64.forwardAt, UpperLock.inames] using hf)
+    exact (show _ ∧ ∀ g ∈ x :: xs, _ from hp).2 f (by simpa [slotOffs, List.mem_map, Function.comp_def] using this)
+
+/-- `verifiedScrubbedSlottedR` in Go's frame: the same conditions, with a
+state that meets the contract with the frame's 16 more bytes. -/
+theorem goVerifiedScrubbedSlottedR {lm : Nat} {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
+    {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+    {stack bytes j : Nat} {name x : String} {xs : List String} {c c' : Prog isa} (v : VecLevel) {rb : Nat}
+    (h : Verified target c (sig.contract abi pre post wa stack leak))
+    (hc : Slotted (slotOffs j (x :: xs)) 0 c c')
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hside : calleeSide c v.level stack = true)
+    (hk : (sig.words abi.ptrBits).length ≤ 6) (hln : Sig.noLists sig.params = true)
+    (hb : 8 * (j + (x :: xs).length) ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0)
+    (hst : stack + bytes + 8 + 24 ≤ 2 ^ 64)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₂ →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
+    (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8 + 16) leak).pre s)
+    (hleak : LeakLocalP pre leak)
+    (hrb : sig.retBits 64 = rb := by rfl) (hl : litSide (stack + bytes + 8) rb = true := by decide) :
+    VerifiedScrubbed target
+      (goFramed (scrubAll v rb (stack + bytes + 8)
+        (Impl.ForwardCall.X86_64.forwardAt bytes j (x :: xs) name c') (lm := lm)))
+      (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8 + 16) leak) rb := by
+  have hsat' : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s :=
+    hsat.elim fun s hs => ⟨s, FrameAbi.plain.preMono hk (Nat.le_add_right _ 16) hs⟩
+  have hv := verifiedScrubbedSlottedR (lm := lm) (name := name) v h hc hsp hside hk hln hb (by omega) hpre hpost
+    hpostOut hsat' hleak hrb hl
+  subst hrb
+  exact goFramedSlottedR hv hc (hc.all (fun _ => rfl) hsp) hside
+    (PostOut.withFns (postOut_of_local_pre ScrubAbi.plain hpostOut)) hsat hk hst
 
 end
 

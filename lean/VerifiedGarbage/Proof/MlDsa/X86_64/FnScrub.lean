@@ -18,6 +18,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Leak
+import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 
 /-!
 # ML-DSA on x86-64, without secret residue
@@ -386,8 +387,8 @@ theorem frame_ok (P : Prims) (p : Spec.MlDsa.Params) :
 
 theorem keyGen_sat {p : Spec.MlDsa.Params}
     (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
-    ∃ s, (Spec.MlDsa.keyGenContract p X86_64.abi (32 + frame p + 8)).pre s := by
-  have hc : Sig.check abi (Spec.MlDsa.keyGenSig p) true (32 + frame p + 8) (satRegs (Spec.MlDsa.keyGenSig p)) = true := by
+    ∃ s, (Spec.MlDsa.keyGenContract p X86_64.abi (32 + frame p + 8 + 16)).pre s := by
+  have hc : Sig.check abi (Spec.MlDsa.keyGenSig p) true (32 + frame p + 8 + 16) (satRegs (Spec.MlDsa.keyGenSig p)) = true := by
     rcases hp with rfl | rfl | rfl <;> decide +kernel
   exact sat_regs (sig := Spec.MlDsa.keyGenSig p) (pre := fun _ _ _ _ _ => True)
     (post := fun _ _ _ _ _ _ _ => True) (by show 4 ≤ 6; decide) (by rcases hp with rfl | rfl | rfl <;> decide) hc trivial
@@ -401,8 +402,8 @@ theorem keyGen_scrubbed (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) {p
     (ha : stubCalleeG (Impl.MlDsa.X86_64.KeyGen.keyGen Proof.MlDsa.X86_64.KeyGen.primsEmpty p) VecLevel.sse.level
       stubStack 32 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.keyGen n (vlevel v V) v.code V.callee p)
-      (Spec.MlDsa.keyGenContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) (32 + frame p + 8)) 32 := by
-  refine verifiedScrubbedSlottedR (sig := Spec.MlDsa.keyGenSig p) (stack := 32) (bytes := frame p) (vlevel v V)
+      (Spec.MlDsa.keyGenContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) (32 + frame p + 8 + 16)) 32 := by
+  refine goVerifiedScrubbedSlottedR (sig := Spec.MlDsa.keyGenSig p) (stack := 32) (bytes := frame p) (vlevel v V)
     (keyGenR_verified v V hp) (keyGen_slotted _ p) (keyGenR_spSafe v V hp)
     (calleeSide_of_fillG (he ▸ fillG_of (sigmaKR_side v V) _) (Nat.zero_le _) ha) (by show 4 ≤ 6; decide) rfl (frame_ok _ p)
     (by rcases hp with rfl | rfl | rfl <;> decide) (fun vs m₁ m₂ hl hb h => ?_) (fun vs m₁ m₂ m' r hl hp hb h => ?_) (fun vs m m₁ m₂ r hl hp hb h => ?_)
@@ -434,7 +435,7 @@ theorem keyGen_scrubbed (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) {p
 theorem keyGen_spSafe (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) {p : Spec.MlDsa.Params} (n : String)
     (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
     (Impl.MlDsa.X86_64.Fn.keyGen n (vlevel v V) v.code V.callee p).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardAt_spSafe ((keyGen_slotted _ p).all (fun _ => rfl) (keyGenR_spSafe v V hp)))
+  goFramed_spSafe <| scrubKs_spSafe (forwardAt_spSafe ((keyGen_slotted _ p).all (fun _ => rfl) (keyGenR_spSafe v V hp)))
 
 end
 
@@ -510,7 +511,7 @@ theorem prepare_side (v : ArithImpl) {p : Spec.MlDsa.Params} (hp : p ∈ params)
 
 theorem prepare_spSafe (v : ArithImpl) {p : Spec.MlDsa.Params} (hp : p ∈ params) (n : String) (k : KeyKind) :
     (Impl.MlDsa.X86_64.Fn.prepare n v.level (primsWith v.code) p k).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardAt_spSafe ((prepare_slotted _ p k).all (fun _ => rfl) (prepareR_spSafe v hp k)))
+  goFramed_spSafe <| scrubKs_spSafe (forwardAt_spSafe ((prepare_slotted _ p k).all (fun _ => rfl) (prepareR_spSafe v hp k)))
 
 theorem keyB_lt : ∀ p ∈ params, ∀ k ∈ kinds, Proof.MlDsa.Prepare.keyB p k < 2 ^ 64 := by decide
 
@@ -523,8 +524,8 @@ theorem prepared_out {p : Spec.MlDsa.Params} (hp : p ∈ params) {k : KeyKind} {
 
 theorem public_scrubbed (v : ArithImpl) {p : Spec.MlDsa.Params} (hp : p ∈ params) (n : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.prepare n v.level (primsWith v.code) p .verifying)
-      (publicContract p (X86_64.abi.withFns (slotNames (primsWith v.code) .verifying)) 64) 0 := by
-  refine verifiedScrubbedSlottedR (sig := Spec.MlDsa.preparePublicKeyMatrixSig p) (stack := 32) (bytes := 24) v.level
+      (publicContract p (X86_64.abi.withFns (slotNames (primsWith v.code) .verifying)) 80) 0 := by
+  refine goVerifiedScrubbedSlottedR (sig := Spec.MlDsa.preparePublicKeyMatrixSig p) (stack := 32) (bytes := 24) v.level
     (prepare_viaR _ hp .verifying ▸
       Proof.MlDsa.X86_64.Verify.Prepare.public_verified (Lea.verifyPrimsOk (prims_okWith v)) hp)
     (prepare_slotted _ p .verifying) (prepareR_spSafe v hp .verifying) (prepare_side v hp .verifying)
@@ -555,8 +556,8 @@ theorem public_scrubbed (v : ArithImpl) {p : Spec.MlDsa.Params} (hp : p ∈ para
 
 theorem secret_scrubbed (v : ArithImpl) {p : Spec.MlDsa.Params} (hp : p ∈ params) (n : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.prepare n v.level (primsWith v.code) p .signing)
-      (secretContract p (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 64) 0 := by
-  refine verifiedScrubbedSlottedR (sig := Spec.MlDsa.prepareSecretKeyMatrixSig p) (stack := 32) (bytes := 24) v.level
+      (secretContract p (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 80) 0 := by
+  refine goVerifiedScrubbedSlottedR (sig := Spec.MlDsa.prepareSecretKeyMatrixSig p) (stack := 32) (bytes := 24) v.level
     (prepare_viaR _ hp .signing ▸
       Proof.MlDsa.X86_64.Verify.Prepare.secret_verified (Lea.verifyPrimsOk (prims_okWith v)) hp)
     (prepare_slotted _ p .signing) (prepareR_spSafe v hp .signing) (prepare_side v hp .signing)
@@ -590,21 +591,21 @@ theorem secret_scrubbed (v : ArithImpl) {p : Spec.MlDsa.Params} (hp : p ∈ para
 secret residue. -/
 theorem preparePublic_scrubbed (v : ArithImpl) {p : Spec.MlDsa.Params} (hp : p ∈ params) (n : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.prepare n v.level (primsWith v.code) p .verifying)
-      (Spec.MlDsa.preparePublicKeyMatrixContract p (X86_64.abi.withFns (slotNames (primsWith v.code) .verifying)) 64) 0 :=
+      (Spec.MlDsa.preparePublicKeyMatrixContract p (X86_64.abi.withFns (slotNames (primsWith v.code) .verifying)) 80) 0 :=
   (public_scrubbed v hp n).post_mono id fun _ _ _ _ _ _ h => h.public
 
 /-- `Fn.prepare` of a private key over `v` meets its contract in constant time and returns without
 secret residue. -/
 theorem prepareSecret_scrubbed (v : ArithImpl) {p : Spec.MlDsa.Params} (hp : p ∈ params) (n : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.prepare n v.level (primsWith v.code) p .signing)
-      (Spec.MlDsa.prepareSecretKeyMatrixContract p (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 64) 0 :=
+      (Spec.MlDsa.prepareSecretKeyMatrixContract p (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 80) 0 :=
   (secret_scrubbed v hp n).post_mono id fun _ _ _ _ _ _ h => h.secret
 
 /-- The flag of the private matrix key that `Fn.prepare` writes is public. -/
 theorem prepareSecret_public (v : ArithImpl) {p : Spec.MlDsa.Params} (hp : p ∈ params) (n : String) :
     (Spec.MlDsa.prepareSecretKeyMatrixOut p).Of (X86_64.abi.withFns (slotNames (primsWith v.code) .signing))
       (Impl.MlDsa.X86_64.Fn.prepare n v.level (primsWith v.code) p .signing)
-      (Spec.MlDsa.prepareSecretKeyMatrixContract p (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 64) :=
+      (Spec.MlDsa.prepareSecretKeyMatrixContract p (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 80) :=
   Proof.MlDsa.Prepare.secret_public (secret_scrubbed v hp n).verified
 
 /-- `Spec.MlDsa.preparePublicKeyMatrix44Api`'s function as emitted over `v` meets its contract in constant
@@ -612,7 +613,7 @@ time and returns without secret residue. -/
 theorem preparePublic44_scrubbed (v : ArithImpl) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.prepare "vg_mldsa44_prepare_verifying_key_matrix_shared"
       v.level (primsWith v.code) Spec.MlDsa.mlDsa44 .verifying)
-      (Spec.MlDsa.preparePublicKeyMatrix44Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .verifying)) 64) 0 :=
+      (Spec.MlDsa.preparePublicKeyMatrix44Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .verifying)) 80) 0 :=
   preparePublic_scrubbed v (List.mem_cons_self ..) _
 
 theorem preparePublic44_spSafe (v : ArithImpl) :
@@ -626,7 +627,7 @@ time and returns without secret residue. -/
 theorem prepareSecret44_scrubbed (v : ArithImpl) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.prepare "vg_mldsa44_prepare_signing_key_matrix_shared"
       v.level (primsWith v.code) Spec.MlDsa.mlDsa44 .signing)
-      (Spec.MlDsa.prepareSecretKeyMatrix44Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 64) 0 :=
+      (Spec.MlDsa.prepareSecretKeyMatrix44Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 80) 0 :=
   prepareSecret_scrubbed v (List.mem_cons_self ..) _
 
 theorem prepareSecret44_spSafe (v : ArithImpl) :
@@ -641,7 +642,7 @@ theorem prepareSecret44_public (v : ArithImpl) :
       o.Of (X86_64.abi.withFns (slotNames (primsWith v.code) .signing))
         (Impl.MlDsa.X86_64.Fn.prepare "vg_mldsa44_prepare_signing_key_matrix_shared"
       v.level (primsWith v.code) Spec.MlDsa.mlDsa44 .signing)
-        (Spec.MlDsa.prepareSecretKeyMatrix44Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 64) :=
+        (Spec.MlDsa.prepareSecretKeyMatrix44Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 80) :=
   prepareSecret_public v (List.mem_cons_self ..) _
 
 /-- `Spec.MlDsa.preparePublicKeyMatrix65Api`'s function as emitted over `v` meets its contract in constant
@@ -649,7 +650,7 @@ time and returns without secret residue. -/
 theorem preparePublic65_scrubbed (v : ArithImpl) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.prepare "vg_mldsa65_prepare_verifying_key_matrix_shared"
       v.level (primsWith v.code) Spec.MlDsa.mlDsa65 .verifying)
-      (Spec.MlDsa.preparePublicKeyMatrix65Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .verifying)) 64) 0 :=
+      (Spec.MlDsa.preparePublicKeyMatrix65Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .verifying)) 80) 0 :=
   preparePublic_scrubbed v (List.mem_cons_of_mem _ (List.mem_cons_self ..)) _
 
 theorem preparePublic65_spSafe (v : ArithImpl) :
@@ -663,7 +664,7 @@ time and returns without secret residue. -/
 theorem prepareSecret65_scrubbed (v : ArithImpl) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.prepare "vg_mldsa65_prepare_signing_key_matrix_shared"
       v.level (primsWith v.code) Spec.MlDsa.mlDsa65 .signing)
-      (Spec.MlDsa.prepareSecretKeyMatrix65Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 64) 0 :=
+      (Spec.MlDsa.prepareSecretKeyMatrix65Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 80) 0 :=
   prepareSecret_scrubbed v (List.mem_cons_of_mem _ (List.mem_cons_self ..)) _
 
 theorem prepareSecret65_spSafe (v : ArithImpl) :
@@ -678,7 +679,7 @@ theorem prepareSecret65_public (v : ArithImpl) :
       o.Of (X86_64.abi.withFns (slotNames (primsWith v.code) .signing))
         (Impl.MlDsa.X86_64.Fn.prepare "vg_mldsa65_prepare_signing_key_matrix_shared"
       v.level (primsWith v.code) Spec.MlDsa.mlDsa65 .signing)
-        (Spec.MlDsa.prepareSecretKeyMatrix65Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 64) :=
+        (Spec.MlDsa.prepareSecretKeyMatrix65Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 80) :=
   prepareSecret_public v (List.mem_cons_of_mem _ (List.mem_cons_self ..)) _
 
 /-- `Spec.MlDsa.preparePublicKeyMatrix87Api`'s function as emitted over `v` meets its contract in constant
@@ -686,7 +687,7 @@ time and returns without secret residue. -/
 theorem preparePublic87_scrubbed (v : ArithImpl) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.prepare "vg_mldsa87_prepare_verifying_key_matrix_shared"
       v.level (primsWith v.code) Spec.MlDsa.mlDsa87 .verifying)
-      (Spec.MlDsa.preparePublicKeyMatrix87Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .verifying)) 64) 0 :=
+      (Spec.MlDsa.preparePublicKeyMatrix87Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .verifying)) 80) 0 :=
   preparePublic_scrubbed v (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) _
 
 theorem preparePublic87_spSafe (v : ArithImpl) :
@@ -700,7 +701,7 @@ time and returns without secret residue. -/
 theorem prepareSecret87_scrubbed (v : ArithImpl) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.prepare "vg_mldsa87_prepare_signing_key_matrix_shared"
       v.level (primsWith v.code) Spec.MlDsa.mlDsa87 .signing)
-      (Spec.MlDsa.prepareSecretKeyMatrix87Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 64) 0 :=
+      (Spec.MlDsa.prepareSecretKeyMatrix87Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 80) 0 :=
   prepareSecret_scrubbed v (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) _
 
 theorem prepareSecret87_spSafe (v : ArithImpl) :
@@ -715,7 +716,7 @@ theorem prepareSecret87_public (v : ArithImpl) :
       o.Of (X86_64.abi.withFns (slotNames (primsWith v.code) .signing))
         (Impl.MlDsa.X86_64.Fn.prepare "vg_mldsa87_prepare_signing_key_matrix_shared"
       v.level (primsWith v.code) Spec.MlDsa.mlDsa87 .signing)
-        (Spec.MlDsa.prepareSecretKeyMatrix87Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 64) :=
+        (Spec.MlDsa.prepareSecretKeyMatrix87Api.contract (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 80) :=
   prepareSecret_public v (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) _
 
 end
@@ -733,7 +734,7 @@ in constant time and returns without secret residue. -/
 theorem keyGen44_scrubbed (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa44_keygen_shared" (vlevel v V) v.code V.callee Spec.MlDsa.mlDsa44)
       (Spec.MlDsa.keyGen44Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.KeyGen.slotNames
-        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code V.callee) Spec.MlDsa.mlDsa44)) 128) 32 :=
+        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code V.callee) Spec.MlDsa.mlDsa44)) 144) 32 :=
   keyGen_scrubbed v V _ (.inl rfl) (keyGen44_eq v V.callee) keyGen44_stub
 
 theorem keyGen44_spSafe (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :
@@ -765,7 +766,7 @@ in constant time and returns without secret residue. -/
 theorem keyGen65_scrubbed (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa65_keygen_shared" (vlevel v V) v.code V.callee Spec.MlDsa.mlDsa65)
       (Spec.MlDsa.keyGen65Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.KeyGen.slotNames
-        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code V.callee) Spec.MlDsa.mlDsa65)) 136) 32 :=
+        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code V.callee) Spec.MlDsa.mlDsa65)) 152) 32 :=
   keyGen_scrubbed v V _ (.inr (.inl rfl)) (keyGen65_eq v V.callee) keyGen65_stub
 
 theorem keyGen65_spSafe (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :
@@ -797,7 +798,7 @@ in constant time and returns without secret residue. -/
 theorem keyGen87_scrubbed (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa87_keygen_shared" (vlevel v V) v.code V.callee Spec.MlDsa.mlDsa87)
       (Spec.MlDsa.keyGen87Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.KeyGen.slotNames
-        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code V.callee) Spec.MlDsa.mlDsa87)) 144) 32 :=
+        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code V.callee) Spec.MlDsa.mlDsa87)) 160) 32 :=
   keyGen_scrubbed v V _ (.inr (.inr rfl)) (keyGen87_eq v V.callee) keyGen87_stub
 
 theorem keyGen87_spSafe (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :

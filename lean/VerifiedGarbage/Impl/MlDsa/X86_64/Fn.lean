@@ -9,6 +9,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Message
 public import VerifiedGarbage.Impl.MlDsa.X86_64.PkTr
 public import VerifiedGarbage.Impl.MlDsa.X86_64.PreparedKey
 public import VerifiedGarbage.Impl.ForwardCall.X86_64
+public import VerifiedGarbage.Impl.Frame.X86_64
 
 /-! # ML-DSA on x86-64: the functions as emitted
 
@@ -26,6 +27,12 @@ namespace VG.Impl.MlDsa.X86_64.Fn
 
 open VG.X86_64
 open VG.Impl.Scrub.X86_64 (VecLevel scrubAll loopMin loopMinCold)
+open VG.Impl.Frame.X86_64 (goFramed)
+
+/-- `keyGen`'s code and cleanup, without its frame record. -/
+def keyGen.body (n : String) (v : VecLevel) (B : Arith.Backend) (K : Impl.Sha3.X86_64.Stream.Callee)
+    (p : Spec.MlDsa.Params) : Prog isa :=
+  scrubAll v 32 (32 + KeyGen.frame p + 8) (KeyGen.entry n (KeyGen.primsWith B K) p)
 
 /-- `Spec.MlDsa.keyGenApi p`'s function as emitted, over the arithmetic `B`
 and the Keccak-f[1600] permutation `K`: it stores the addresses of their
@@ -33,7 +40,7 @@ functions and calls the code every variant shares, `n`. Its frame, its
 call (8 bytes) and `n` (32) use 128, 136 and 144 bytes of stack for ML-DSA-44, -65 and -87. -/
 def keyGen (n : String) (v : VecLevel) (B : Arith.Backend) (K : Impl.Sha3.X86_64.Stream.Callee)
     (p : Spec.MlDsa.Params) : Prog isa :=
-  scrubAll v 32 (32 + KeyGen.frame p + 8) (KeyGen.entry n (KeyGen.primsWith B K) p)
+  goFramed (keyGen.body n v B K p)
 
 /-- `vg_mldsa*_pk_tr` with the permutation `c` as emitted, at the level of
 `c`'s vector instructions. -/
@@ -115,10 +122,14 @@ def verifyMessage (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlD
   scrubAll v 32 368 (ForwardCall.X86_64.forwardS 120 2 (Verify.slotNames P p) e
     (Message.verifyMessageCached n (verifyShared P p) p key)) (lm := verifyLm p v)
 
+/-- `prepare`'s code and cleanup, without its frame record. -/
+def prepare.body (n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (k : KeyKind) : Prog isa :=
+  scrubAll v 0 64 (PreparedKey.entry n P p k)
+
 /-- `vg_mldsa*_prepare_verifying_key_matrix` or `vg_mldsa*_prepare_signing_key_matrix` (by the
 kind of the key, `k`) as emitted: it calls `n`, which every variant shares, with the addresses of
 `P`'s functions in a frame of 24 bytes. The frame, its call (8) and `n` (32) use 64 bytes of stack. -/
 def prepare (n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (k : KeyKind) : Prog isa :=
-  scrubAll v 0 64 (PreparedKey.entry n P p k)
+  goFramed (prepare.body n v P p k)
 
 end VG.Impl.MlDsa.X86_64.Fn
