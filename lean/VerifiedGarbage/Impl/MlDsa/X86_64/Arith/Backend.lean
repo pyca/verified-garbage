@@ -1,10 +1,10 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Ntt
-public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Mul
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Dot
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.AddSub
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Small
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.T0
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Round.Round
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Round.W1
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Round.RowPack
@@ -20,9 +20,8 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.RejBounded
 
 Key generation, signing and verification call the polynomial arithmetic of
 one implementation, a `Backend`: the code of `vg_mldsa_ntt`,
-`vg_mldsa_inv_ntt`, `vg_mldsa_multiply_ntt`,
-`vg_mldsa_add`, `vg_mldsa_sub` and `vg_mldsa_add_windows`, of `vg_mldsa_high_pack`, `vg_mldsa_low_bits`,
-`vg_mldsa_norm_lt`, `vg_mldsa_make_hint`, `vg_mldsa_use_hint_pack` and `vg_mldsa_row_pack`, of `vg_mldsa_bit_unpack`,
+`vg_mldsa_inv_ntt`, `vg_mldsa_sub` and `vg_mldsa_add_windows`, of `vg_mldsa_high_pack`, `vg_mldsa_low_bits`,
+`vg_mldsa_norm_lt`, `vg_mldsa_hint_t0`, `vg_mldsa_use_hint_pack` and `vg_mldsa_row_pack`, of `vg_mldsa_bit_unpack`,
 `vg_mldsa_unpack_t1` and `vg_mldsa_bit_pack`, of `vg_mldsa_rej_bounded_poly`, and of
 `vg_mldsa_rej_ntt_poly8` and `vg_mldsa_expand_mask_poly4` (which sample eight and four polynomials at once) and
 `vg_mldsa_bounded_streams4` (which may start the hashes of four), whose names end with `sfx` (e.g.
@@ -42,13 +41,11 @@ open VG.X86_64
 structure Backend where
   ntt : Prog isa
   invNtt : Prog isa
-  mul : Prog isa
-  add : Prog isa
   sub : Prog isa
   highPack : Prog isa
   lowBits : Prog isa
   normLt : Prog isa
-  makeHint : Prog isa
+  hintT0 : Prog isa
   useHintPack : Prog isa
   rej8 : Prog isa
   expandMask4 : Prog isa
@@ -74,8 +71,8 @@ structure Backend where
   /-- What the names of its functions but those that hash several messages at once (`rej8`,
   `expandMask4`, `streams4`) end with: `sfx` but for an implementation that shares another's functions, under that other's names. -/
   asfx : String
-  /-- What the names of `vg_mldsa_ntt`, `vg_mldsa_inv_ntt`, `vg_mldsa_add_windows`, `vg_mldsa_dot4` to `8`, the product,
-  `vg_mldsa_add`, `vg_mldsa_sub`, `vg_mldsa_low_bits`, `vg_mldsa_norm_lt`, `vg_mldsa_make_hint` and `vg_mldsa_bit_unpack`
+  /-- What the names of `vg_mldsa_ntt`, `vg_mldsa_inv_ntt`, `vg_mldsa_add_windows`, `vg_mldsa_dot4` to `8`,
+  `vg_mldsa_sub`, `vg_mldsa_low_bits`, `vg_mldsa_norm_lt`, `vg_mldsa_hint_t0` and `vg_mldsa_bit_unpack`
   end with: `asfx`, but for an implementation that shares the other functions of `asfx` and not these. -/
   nsfx : String
   /-- `vg_mldsa_expand_mask_poly8`: eight polynomials of `ExpandMask` (named with `sfx`). -/
@@ -89,8 +86,8 @@ structure Backend where
 
 /-- The SSE2 code. -/
 def Backend.sse2 : Backend :=
-  ⟨Arith.ntt, Arith.nttInv, Arith.mul, Arith.add, Arith.sub, Round.W1.highPack false,
-    Round.lowBits, Round.normLt, Round.makeHint, Round.W1.useHintPack false, Sample.Rej8.rej8 none,
+  ⟨Arith.ntt, Arith.nttInv, Arith.sub, Round.W1.highPack false,
+    Round.lowBits, Round.normLt, T0.hintT0 .sse, Round.W1.useHintPack false, Sample.Rej8.rej8 none,
     Sample.Mask4.expandMask4, Sample.Streams4.streams4, "", false, dotSse2 4, dotSse2 5, dotSse2 6, dotSse2 7, dotSse2 8,
     Small.addWindows false, Pack.bitUnpack, Pack.unpackT1, Round.RowPack.rowPack false, Pack.bitPack,
     Sample.rejBoundedShort, "", "", Sample.Mask8.expandMask8 none, fun _ => none, Sample.Rej8.rejh none .eight,
@@ -108,7 +105,7 @@ abbrev Backend.dotV (B : Backend) (c : Nat) : Prog isa :=
 backend never write `rsp` (and load MXCSR only to restore it) evaluate in
 its place. -/
 def Backend.empty : Backend :=
-  ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [],
+  ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [],
     .block [], .block [], .block [], .block [], "", false, .block [], .block [], .block [], .block [], .block [], .block [],
     .block [], .block [], .block [], .block [], .block [], "", "", .block [], fun _ => none, .block [], .block []⟩
 

@@ -5,7 +5,7 @@
 // gives.
 
 vg_mldsa87_sign_with_cache:
-	sub rsp, 152
+	sub rsp, 136
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt}
 	mov QWORD PTR [rsp], rax
@@ -13,40 +13,34 @@ vg_mldsa87_sign_with_cache:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_dot7}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_mldsa_multiply_ntt}
-	mov QWORD PTR [rsp+24], rax
-	lea rax, {vg_mldsa_add}
-	mov QWORD PTR [rsp+32], rax
-	lea rax, {vg_mldsa_sub}
-	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8}
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_mldsa_expand_mask_poly8}
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+32], rax
 	lea rax, {vg_mldsa_high_pack}
-	mov QWORD PTR [rsp+64], rax
+	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_low_bits}
-	mov QWORD PTR [rsp+72], rax
+	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_mldsa_norm_lt}
-	mov QWORD PTR [rsp+80], rax
-	lea rax, {vg_mldsa_make_hint}
-	mov QWORD PTR [rsp+88], rax
+	mov QWORD PTR [rsp+56], rax
+	lea rax, {vg_mldsa_hint_t0}
+	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_add_windows}
-	mov QWORD PTR [rsp+96], rax
+	mov QWORD PTR [rsp+72], rax
 	lea rax, {vg_mldsa_bit_unpack}
-	mov QWORD PTR [rsp+104], rax
+	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_mldsa_bit_pack}
-	mov QWORD PTR [rsp+112], rax
+	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_keccak_absorb_scratch}
-	mov QWORD PTR [rsp+120], rax
+	mov QWORD PTR [rsp+96], rax
 	lea rax, {vg_keccak_pad_scratch}
-	mov QWORD PTR [rsp+128], rax
+	mov QWORD PTR [rsp+104], rax
 	lea rax, {vg_keccak_squeeze_scratch}
-	mov QWORD PTR [rsp+136], rax
+	mov QWORD PTR [rsp+112], rax
 	lea rax, {vg_mldsa_sample_in_ball}
-	mov QWORD PTR [rsp+144], rax
+	mov QWORD PTR [rsp+120], rax
 	mov r10d, 0
 	call {vg_mldsa87_sign_with_cache_body}
-	add rsp, 152
+	add rsp, 136
 	ret
 	.p2align 6

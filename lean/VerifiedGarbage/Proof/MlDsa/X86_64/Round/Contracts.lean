@@ -354,24 +354,6 @@ def normLtK : Contract isa where
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsp = s₂.gpr .rsp ∧
     (s₁.gpr .rsi).setWidth 32 = (s₂.gpr .rsi).setWidth 32
 
-/-- `a = rdi, b = rsi, gamma2 = edx, out = rcx`, with the precondition
-`pre'` on the memory and the postcondition `post`. -/
-def hintK (pre' : State → Prop) (post : State → State → Prop) : Contract isa where
-  pre s :=
-    s.rd = [pR (s.gpr .rdi), pR (s.gpr .rsi)] ∧ s.wr = [pR (s.gpr .rcx)] ∧
-    (pR (s.gpr .rdi)).Disjoint (pR (s.gpr .rcx)) ∧ (pR (s.gpr .rsi)).Disjoint (pR (s.gpr .rcx)) ∧
-    (retR s).Disjoint (pR (s.gpr .rdi)) ∧ (retR s).Disjoint (pR (s.gpr .rsi)) ∧
-    (retR s).Disjoint (pR (s.gpr .rcx)) ∧ arg32 s .rdx ∈ gamma2s ∧ pre' s
-  post := post
-  pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧
-    s₁.gpr .rsp = s₂.gpr .rsp ∧ (s₁.gpr .rdx).setWidth 32 = (s₂.gpr .rdx).setWidth 32
-
-/-- `vg_mldsa_make_hint(z = rdi, r = rsi, gamma2 = edx, h = rcx)`. -/
-def makeHintK : Contract isa :=
-  hintK (fun s => Reduced s.mem (s.gpr .rdi) ∧ Reduced s.mem (s.gpr .rsi)) fun s s' =>
-    let hint := Vector.zipWith (makeHint (arg32 s .rdx)) (polyAt s.mem (s.gpr .rdi)) (polyAt s.mem (s.gpr .rsi))
-    HintIs s'.mem (s.gpr .rcx) 1 [hint] ∧ ((s'.gpr .rax).setWidth 32).toNat = hintOnes [hint]
-
 /-- The taint in which the registers `rs` are public, and the low halves of
 `los` (public 32-bit arguments). -/
 def regsLo (rs los : List Reg) : X86_64.Taint.T :=

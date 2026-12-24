@@ -19,7 +19,7 @@ section
 
 `c = SampleInBall(c̃)` at `ĉ` (`ball_ok`), and, if it succeeded, the windows of `c`
 (`cwin_ok`) and each check of the iteration, their results ANDed into `r15`: the norm of
-each `z[r]` (`zR_ok`), of each `r₀[i]` (`r0R_ok`) and, with `ĉ = NTT(c)`, of each `ct₀[i]`, with
+each `z[r]` (`zR_ok`), of each `r₀[i]` (`r0R_ok`) and of each `ct₀[i]`, with
 each hint `h[i]` and the number of its 1s summed at `ONES` (`hR_ok`), and that
 sum against `ω` (`onesOk_ok`); so `r15` is 1 exactly when the iteration passes
 (`checks_ok`).
@@ -46,12 +46,11 @@ variable (p : Params)
 abbrev cV (σ : State) (κ : Nat) : IPoly :=
   (sampleInBall p.τ maxBounds.ball (CTv p σ κ)).getD (Vector.replicate n 0)
 
-/-- `z[r]`, `r₀[i]`, `ct₀[i]`, `w[i] - cs₂[i]`, `w[i] - cs₂[i] + ct₀[i]` and `h[i]`. -/
+/-- `z[r]`, `r₀[i]`, `ct₀[i]`, `w[i] - cs₂[i]` and `h[i]`. -/
 abbrev Zv (σ : State) (κ r : Nat) : Poly := zF p (S1v p σ) (rppOf p σ) κ (cV p σ κ) r
 abbrev R0v (σ : State) (κ i : Nat) : Poly := r0F p (Am p σ) (S2v p σ) (rppOf p σ) κ (cV p σ κ) i
 abbrev CT0v (σ : State) (κ i : Nat) : Poly := ct0F (T0v p σ) (cV p σ κ) i
 abbrev W'v (σ : State) (κ i : Nat) : Poly := w'F p (Am p σ) (S2v p σ) (rppOf p σ) κ (cV p σ κ) i
-abbrev W''v (σ : State) (κ i : Nat) : Poly := w''F p (Am p σ) (S2v p σ) (T0v p σ) (rppOf p σ) κ (cV p σ κ) i
 abbrev Hv (σ : State) (κ i : Nat) : Vector Bool n := hF p (Am p σ) (S2v p σ) (T0v p σ) (rppOf p σ) κ (cV p σ κ) i
 
 /-- Whether the iteration with counter `κ` passes, once `SampleInBall` succeeded. -/
@@ -164,24 +163,17 @@ structure KB (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s
   some : (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ * t))).isSome
   nx : aheadSL SL = true → AhT p σ (t + 1) s
 
-/-- Those of `z` and `r₀`: the challenge `c` at `ĉ`, and its windows. -/
+/-- The challenge `c` at `ĉ`, and its windows. -/
 structure KW (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s : State) : Prop
     extends KB p D SL σ t s where
   cc : Pl s 0 (toRq (cV p σ (p.ℓ * t)))
   win : WinAt s.mem (pa s (sc oWN)) (cV p σ (p.ℓ * t))
-
-/-- Those of `ct₀`: `ĉ = NTT(c)`. -/
-structure KC (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s : State) : Prop
-    extends KB p D SL σ t s where
-  c : Pl s 0 (chF (cV p σ (p.ℓ * t)))
 
 def kbChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
   ilChk p ws && keepB (sgB p) ws (sc oCT) (cLen p) && ahChk p ws
 
 def kwChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
   kbChk p ws && keepB (sgB p) ws cP 1024 && keepB (sgB p) ws (sc oWN) 244 && decide (p.τ ≤ 60)
-
-def kcChk (p : Params) (ws : List (Ptr × Nat)) : Bool := kbChk p ws && keepB (sgB p) ws cP 1024
 
 theorem kwKb {p : Params} {ws : List (Ptr × Nat)} (h : kwChk p ws = true) : kbChk p ws = true ∧ p.τ ≤ 60 := by
   simp only [kwChk, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -208,11 +200,6 @@ theorem KW.step {p : Params} {D : Nat} {σ s s' : State} {t : Nat} (h : KW p D S
   have hk := L.keepBytes hP h3
   rw [hP.pa (sc_bases _)] at hk ⊢
   exact h.win.congr (chal_of hτ h.some) (by omega_using [hτ]) (bytes_of_bytesAt hk)
-
-theorem KC.step {p : Params} {D : Nat} {σ s s' : State} {t : Nat} (h : KC p D SL σ t s) {ws : List (Ptr × Nat)}
-    (hP : PPostB D s s' ws) (hc : kcChk p ws = true) : KC p D SL σ t s' := by
-  simp only [kcChk, Bool.and_eq_true] at hc
-  exact ⟨h.toKB.step hP hc.1, h.l.st.lay.keepPoly hP hc.2 h.c⟩
 
 /-! ## `z` -/
 
@@ -278,10 +265,12 @@ theorem zR_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : Sta
 
 /-! ## `r₀` -/
 
-/-- The checks of `r₀[j]` for `j < i` (`w[j]` is `w[j] - cs₂[j]`), with `z` checked and `ONES = 0`. -/
-structure IRb (p : Params) (D : Nat) (SL : List String) (σ : State) (t i : Nat) (s : State) : Prop where
+/-- The checks of `r₀[j]` for `j < i` (`w[j]` is `w[j] - cs₂[j]`), with `z` checked and `ONES = 0`, and `r₀[j]` for
+`j < c` where the hints go. -/
+structure IRb (p : Params) (D : Nat) (SL : List String) (σ : State) (t i c : Nat) (s : State) : Prop where
   b : KW p D SL σ t s
   z : Fam s (yBase p) p.ℓ (Zv p σ (p.ℓ * t))
+  low : Fam s 1 c (R0v p σ (p.ℓ * t))
   w' : Fam s (wBase p) i (W'v p σ (p.ℓ * t))
   w : Fam s (wBase p + i) (p.k - i) fun j => Wv p σ (p.ℓ * t) (i + j)
   ones : s.mem.readW (pa s (sc oONES)) 64 = 0
@@ -290,34 +279,35 @@ structure IRb (p : Params) (D : Nat) (SL : List String) (σ : State) (t i : Nat)
 abbrev ZOk (p : Params) (σ : State) (κ : Nat) : Prop := ∀ j < p.ℓ, normRq [Zv p σ κ j] < p.γ₁ - p.β
 
 def IR (p : Params) (D : Nat) (SL : List String) (σ : State) (t i : Nat) (s : State) : Prop :=
-  IRb p D SL σ t i s ∧
+  IRb p D SL σ t i i s ∧
     s.gpr .r15 = bit (ZOk p σ (p.ℓ * t) ∧ ∀ j < i, normRq [R0v p σ (p.ℓ * t) j] < p.γ₂ - p.β)
 
-def rfam (p : Params) (ws : List (Ptr × Nat)) (i : Nat) : Bool :=
-  kwChk p ws && famChk (sgB p) ws (yBase p) p.ℓ && famChk (sgB p) ws (wBase p) i && keepB (sgB p) ws (sc oONES) 8
+def rfam (p : Params) (ws : List (Ptr × Nat)) (i c : Nat) : Bool :=
+  kwChk p ws && (famChk (sgB p) ws (yBase p) p.ℓ && famChk (sgB p) ws 1 c) && famChk (sgB p) ws (wBase p) i &&
+    keepB (sgB p) ws (sc oONES) 8
 
-theorem IRb.step {p : Params} {D : Nat} {σ s s' : State} {t i : Nat} (h : IRb p D SL σ t i s)
-    {ws : List (Ptr × Nat)} (hP : PPostB D s s' ws) (hc : rfam p ws i = true)
-    (hw : famChk (sgB p) ws (wBase p + i) (p.k - i) = true) : IRb p D SL σ t i s' := by
+theorem IRb.step {p : Params} {D : Nat} {σ s s' : State} {t i c : Nat} (h : IRb p D SL σ t i c s)
+    {ws : List (Ptr × Nat)} (hP : PPostB D s s' ws) (hc : rfam p ws i c = true)
+    (hw : famChk (sgB p) ws (wBase p + i) (p.k - i) = true) : IRb p D SL σ t i c s' := by
   simp only [rfam, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hc
+  obtain ⟨⟨⟨h1, h2, h5⟩, h3⟩, h4⟩ := hc
   have L := h.b.l.st.lay
-  exact ⟨h.b.step hP h1, Fam.keep L hP h2 h.z, Fam.keep L hP h3 h.w', Fam.keep L hP hw h.w,
+  exact ⟨h.b.step hP h1, Fam.keep L hP h2 h.z, Fam.keep L hP h5 h.low, Fam.keep L hP h3 h.w', Fam.keep L hP hw h.w,
     (L.keepW hP h4).trans h.ones⟩
 
 /-- What `r₀[i]` needs of the layout. -/
 def rChk (p : Params) (i : Nat) : Bool :=
   let w3 : List (Ptr × Nat) := [(wP p i, 1024)]
-  let w4 : List (Ptr × Nat) := [(t2P, 1024)]
+  let w4 : List (Ptr × Nat) := [(hP i, 1024)]
   csChk p (sgB p) (sgW p) true (wP p i) (s2P p i) &&
-    rwChk (sgB p) (sgW p) (wP p i) 1024 t2P 1024 && normChk (sgB p) t2P &&
-    rfam p w3 i && rfam p w4 (i + 1) && rfam p [] (i + 1) &&
+    rwChk (sgB p) (sgW p) (wP p i) 1024 (hP i) 1024 && normChk (sgB p) (hP i) &&
+    rfam p w3 i i && rfam p w4 (i + 1) i && rfam p [] (i + 1) (i + 1) &&
     famChk (sgB p) w3 (wBase p + (i + 1)) (p.k - (i + 1)) && famChk (sgB p) w4 (wBase p + (i + 1)) (p.k - (i + 1)) &&
     famChk (sgB p) [] (wBase p + (i + 1)) (p.k - (i + 1)) &&
     decide (p.γ₂ - p.β < 2 ^ 32) && decide (p.γ₂ ∈ gamma2s) && decide (i < p.k)
 
 /-- What the check of `r₀[i]` finds for `csAt`. -/
-theorem IRb.csIn {p : Params} {D : Nat} {σ s : State} {t i : Nat} (h : IRb p D SL σ t i s) (hi : i < p.k) :
+theorem IRb.csIn {p : Params} {D : Nat} {σ s : State} {t i : Nat} (h : IRb p D SL σ t i i s) (hi : i < p.k) :
     Pl s (wBase p + i) (Wv p σ (p.ℓ * t) i) ∧ CsIn p (cV p σ (p.ℓ * t)) (wP p i) (s2P p i) (S2b p σ i) s := by
   obtain hw : Pl s (wBase p + i) (Wv p σ (p.ℓ * t) i) := h.w 0 (by omega_using [hi])
   exact ⟨hw, hw.1, h.b.win, h.b.l.k.d.s2 i hi⟩
@@ -329,43 +319,31 @@ theorem r0R_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : St
   obtain ⟨h, h15⟩ := h
   have L := h.b.l.st.lay
   obtain ⟨hw, hcs⟩ := h.csIn hi
-  simp only [rfam, Bool.and_eq_true] at z3 z4 z5
+  simp only [rfam, Bool.and_eq_true] at z3 z4
   unfold r0R
   refine WP.seq (WP.mono (csAt_ok hP.addWin hP.sl L cc (chal_of (kwKb z3.1.1.1).2 h.b.some) hcs hw) fun s3 ⟨hP3, hcs3, hq3⟩ => ?_)
   obtain hw3 : Pl s3 (wBase p + i) (W'v p σ (p.ℓ * t) i) := by
     show PolyIs _ _ _
     rw [hP3.pa (pS_bases _)]
     exact hq3
-  obtain J3 : IRb p D SL σ t (i + 1) s3 := ⟨h.b.step hP3 z3.1.1.1, Fam.keep L hP3 z3.1.1.2 h.z,
+  obtain J3 : IRb p D SL σ t (i + 1) i s3 := ⟨h.b.step hP3 z3.1.1.1, Fam.keep L hP3 z3.1.1.2.1 h.z, Fam.keep L hP3 z3.1.1.2.2 h.low,
     Fam.snoc (Fam.keep L hP3 z3.1.2 h.w') hw3, Fam.keep L hP3 y3 (h.w.shift hi), (L.keepW hP3 z3.2).trans h.ones⟩
   refine WP.seq (WP.mono (lowBitsAt_ok hP J3.b.l.st.lay hγ cl hw3.1) fun s4 ⟨hP4, hcs4, hq4⟩ => ?_)
   rw [hw3.2] at hq4
   have L3 := J3.b.l.st.lay
-  obtain J4 : IRb p D SL σ t (i + 1) s4 := ⟨J3.b.step hP4 z4.1.1.1, Fam.keep L3 hP4 z4.1.1.2 J3.z,
+  obtain J4 : IRb p D SL σ t (i + 1) (i + 1) s4 := ⟨J3.b.step hP4 z4.1.1.1, Fam.keep L3 hP4 z4.1.1.2.1 J3.z,
+    Fam.snoc (Fam.keep L3 hP4 z4.1.1.2.2 J3.low) (by show PolyIs _ _ _; rw [hP4.pa (pS_bases _)]; exact hq4),
     Fam.keep L3 hP4 z4.1.2 J3.w', Fam.keep L3 hP4 y4 J3.w, (L3.keepW hP4 z4.2).trans J3.ones⟩
   obtain e15 : s4.gpr .r15 = s.gpr .r15 := by
     rw [hcs4 _ (by decide), hcs3 _ (by decide)]
-  refine WP.mono (normAt_okB hP J4.b.l.st.lay hB cn (by rw [hP4.pa (by decide)]; exact hq4.1) (e15.trans h15))
+  refine WP.mono (normAt_okB hP J4.b.l.st.lay hB cn (by rw [hP4.pa (pS_bases _)]; exact hq4.1) (e15.trans h15))
     fun s5 ⟨hP5, _, h5⟩ => ?_
-  have L4 := J4.b.l.st.lay
-  refine ⟨⟨J4.b.step hP5 z5.1.1.1, Fam.keep L4 hP5 z5.1.1.2 J4.z, Fam.keep L4 hP5 z5.1.2 J4.w',
-    Fam.keep L4 hP5 y5 J4.w, (L4.keepW hP5 z5.2).trans J4.ones⟩, ?_⟩
-  rw [h5, hP4.pa (by decide), hq4.2]
+  refine ⟨J4.step hP5 z5 y5, ?_⟩
+  rw [h5, hP4.pa (pS_bases _), hq4.2]
   exact bit_congr ⟨fun ⟨⟨a, b⟩, c⟩ => ⟨a, forall_lt_succ.mp ⟨b, c⟩⟩,
     fun ⟨a, b⟩ => ⟨⟨a, (forall_lt_succ.mpr b).1⟩, (forall_lt_succ.mpr b).2⟩⟩
 
 /-! ## Hints and their 1s -/
-
-theorem zq_sub_add (a b : Zq) : a - (a + b) = -b := by
-  apply Fin.ext
-  obtain ha := a.isLt; have hb := b.isLt
-  simp only [Fin.sub_def, Fin.add_def, Fin.neg_def, q] at *
-  omega_arith
-
-theorem sub_add_neg (a b : Poly) : sub a (add a b) = neg b := by
-  apply Vector.ext
-  intro j hj
-  simp only [sub, add, neg, Vector.getElem_zipWith, Vector.getElem_map, zq_sub_add]
 
 theorem hintIs_congr {m m' : Mem} {a : Addr} {h : List (Vector Bool n)}
     (hb : ∀ k < 1024, m' (a + BitVec.ofNat 64 k) = m (a + BitVec.ofNat 64 k)) (H : HintIs m a 1 h) :
@@ -410,49 +388,58 @@ theorem onesSum_succ (f : Nat → Vector Bool n) (i : Nat) : onesSum f (i + 1) =
   simp only [onesSum, List.range_succ, List.map_append, List.map_cons, List.map_nil, List.sum_append,
     List.sum_cons, List.sum_nil, Nat.add_zero]
 
-/-- The block after `vg_mldsa_make_hint`: its result added to `ONES`. -/
+/-- The block after `vg_mldsa_hint_t0`: the hint's 1s added to `ONES`, and the check of `ct₀` into `r15`. -/
 abbrev onesAdd : List Instr :=
   [.mov32 .rcx (.mem (VG.Impl.MlKem.X86_64.at_ .rbx oONES)), .alu32 .add .rcx (.reg .rax),
-    .store (VG.Impl.MlKem.X86_64.at_ .rbx oONES) .rcx]
+    .store (VG.Impl.MlKem.X86_64.at_ .rbx oONES) .rcx, .shift .shr .rax 32, .alu32 .and .r15 (.reg .rax)]
 
 theorem onesAdd_ok (s : State) (h1 : InRegions (s.rd ++ s.wr) (pa s (sc oONES)) 4)
     (h2 : InRegions s.wr (pa s (sc oONES)) 8) :
-    WP isa (.block onesAdd) s fun s' => s'.mem = s.mem.writeW (pa s (sc oONES))
-      (BitVec.setWidth 64 (s.mem.readW (pa s (sc oONES)) 32 + (s.gpr .rax).setWidth 32)) ∧ Keep [.rcx] s s' := by
-  refine WP.keep [.rcx] ?_ (by rfl)
+    WP isa (.block onesAdd) s fun s' => (s'.mem = s.mem.writeW (pa s (sc oONES))
+        (BitVec.setWidth 64 (s.mem.readW (pa s (sc oONES)) 32 + (s.gpr .rax).setWidth 32)) ∧
+      s'.gpr .r15 = BitVec.setWidth 64 ((s.gpr .r15).setWidth 32 &&& (s.gpr .rax >>> 32).setWidth 32)) ∧
+      Keep [.rcx, .rax, .r15] s s' := by
+  refine WP.keep [.rcx, .rax, .r15] ?_ (by rfl)
   xrun [h1, h2]
+
+/-- The two halves of what `vg_mldsa_hint_t0` returns. -/
+theorem hint_ret {S : Nat} (hS : S < 2 ^ 32) {a : Prop} [Decidable a] {x : BitVec 64}
+    (hx : x = BitVec.ofNat 64 (S + if a then 4294967296 else 0)) :
+    x.setWidth 32 = BitVec.ofNat 32 S ∧ (x >>> 32).setWidth 32 = if a then 1 else 0 := by
+  subst hx
+  constructor
+  · apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+    split <;> omega_using [hS]
+  · apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_setWidth, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+    split
+    · rw [show (1 : BitVec 32).toNat = 1 from rfl]; omega_using [hS]
+    · rw [show (0 : BitVec 32).toNat = 0 from rfl]; omega_using [hS]
 
 /-! ## `ct₀` and the hint -/
 
 /-- `r₀` passed. -/
 abbrev R0Ok (p : Params) (σ : State) (κ : Nat) : Prop := ∀ j < p.k, normRq [R0v p σ κ j] < p.γ₂ - p.β
 
-/-- The checks of `ct₀[j]` for `j < a`, where `w[j]` is `w[j] - cs₂[j] + ct₀[j]`, and the hints `h[j]` for
-`j < c`, their 1s summed at `ONES`. -/
-structure IHb (p : Params) (D : Nat) (SL : List String) (σ : State) (t a c : Nat) (s : State) : Prop where
-  b : KC p D SL σ t s
+/-- The checks of `ct₀[j]` for `j < i`, and the hints `h[j]` for `j < i`, their 1s summed at `ONES`; `w[j]` is
+`w[j] - cs₂[j]`, and `h[j]` its low bits for the other `j`. -/
+structure IHb (p : Params) (D : Nat) (SL : List String) (σ : State) (t i : Nat) (s : State) : Prop where
+  b : KW p D SL σ t s
   z : Fam s (yBase p) p.ℓ (Zv p σ (p.ℓ * t))
-  w'' : Fam s (wBase p) a (W''v p σ (p.ℓ * t))
-  w' : Fam s (wBase p + a) (p.k - a) fun j => W'v p σ (p.ℓ * t) (a + j)
-  h : HFam s 5 c (Hv p σ (p.ℓ * t))
-  ones : s.mem.readW (pa s (sc oONES)) 64 = BitVec.ofNat 64 (onesSum (Hv p σ (p.ℓ * t)) c)
+  w' : Fam s (wBase p) p.k (W'v p σ (p.ℓ * t))
+  low : Fam s (1 + i) (p.k - i) fun j => R0v p σ (p.ℓ * t) (i + j)
+  h : HFam s 1 i (Hv p σ (p.ℓ * t))
+  ones : s.mem.readW (pa s (sc oONES)) 64 = BitVec.ofNat 64 (onesSum (Hv p σ (p.ℓ * t)) i)
 
 def IH (p : Params) (D : Nat) (SL : List String) (σ : State) (t i : Nat) (s : State) : Prop :=
-  IHb p D SL σ t i i s ∧ s.gpr .r15 = bit ((ZOk p σ (p.ℓ * t) ∧ R0Ok p σ (p.ℓ * t)) ∧
+  IHb p D SL σ t i s ∧ s.gpr .r15 = bit ((ZOk p σ (p.ℓ * t) ∧ R0Ok p σ (p.ℓ * t)) ∧
     ∀ j < i, normRq [CT0v p σ (p.ℓ * t) j] < p.γ₂)
 
-def hfam (p : Params) (ws : List (Ptr × Nat)) (a c : Nat) : Bool :=
-  kcChk p ws && famChk (sgB p) ws (yBase p) p.ℓ && famChk (sgB p) ws (wBase p) a &&
-    famChk (sgB p) ws (wBase p + a) (p.k - a) && famChk (sgB p) ws 5 c
-
-theorem IHb.step {p : Params} {D : Nat} {σ s s' : State} {t a c : Nat} (h : IHb p D SL σ t a c s)
-    {ws : List (Ptr × Nat)} (hP : PPostB D s s' ws) (hc : hfam p ws a c = true)
-    (ho : keepB (sgB p) ws (sc oONES) 8 = true) : IHb p D SL σ t a c s' := by
-  simp only [hfam, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := hc
-  have L := h.b.l.st.lay
-  exact ⟨h.b.step hP h1, Fam.keep L hP h2 h.z, Fam.keep L hP h3 h.w'', Fam.keep L hP h4 h.w',
-    HFam.keep L hP h5 h.h, (L.keepW hP ho).trans h.ones⟩
+/-- A piece that writes `ws` keeps `IHb` with the low bits from `i` and the hints before `c`, but for `ONES`. -/
+def hfam (p : Params) (ws : List (Ptr × Nat)) (i c : Nat) : Bool :=
+  kwChk p ws && famChk (sgB p) ws (yBase p) p.ℓ && famChk (sgB p) ws (wBase p) p.k &&
+    famChk (sgB p) ws (1 + i) (p.k - i) && famChk (sgB p) ws 1 c
 
 theorem ones32 {m : Mem} {a : Addr} {x : Nat} (h : m.readW a 64 = BitVec.ofNat 64 x) :
     m.readW a 32 = BitVec.ofNat 32 x := by
@@ -463,111 +450,68 @@ theorem ones32 {m : Mem} {a : Addr} {x : Nat} (h : m.readW a 64 = BitVec.ofNat 6
   simp only [BitVec.extractLsb'_toNat, BitVec.toNat_ofNat]
   omega_arith
 
+/-- The packed `t₀[i]`. -/
+abbrev t0V (p : Params) (i : Nat) : Ptr := (.r13, skT0 p i)
+
 /-- What `h[i]` needs of the layout. -/
 def hChk2 (p : Params) (i : Nat) : Bool :=
-  let w1 : List (Ptr × Nat) := [(t3P, 1024)]
-  let w2 : List (Ptr × Nat) := [(t3P, 1024), (sc oPS, 1024)]
-  let w4 : List (Ptr × Nat) := [(t4P, 1024)]
-  let w5 : List (Ptr × Nat) := [(wP p i, 1024)]
-  let w7 : List (Ptr × Nat) := [(hP i, 1024)]
-  let w8 : List (Ptr × Nat) := [(sc oONES, 8)]
-  mulChk (sgB p) (sgW p) t3P cP (t0P p i) && ipChk (sgB p) (sgW p) t3P && normChk (sgB p) t3P &&
-    copyChk (sgB p) (sgW p) t4P (wP p i) 1024 && accChk (sgB p) (sgW p) (wP p i) t3P &&
-    accChk (sgB p) (sgW p) t4P (wP p i) && hintChk (sgB p) (sgW p) t4P (wP p i) (hP i) &&
-    hfam p w1 i i && hfam p w2 i i && hfam p [] i i && hfam p w4 i i &&
-    (kcChk p w5 && famChk (sgB p) w5 (yBase p) p.ℓ && famChk (sgB p) w5 5 i) &&
-    hfam p w4 (i + 1) i && hfam p w7 (i + 1) i && hfam p w8 (i + 1) (i + 1) &&
-    famChk (sgB p) w5 (wBase p) i && famChk (sgB p) w5 (wBase p + (i + 1)) (p.k - (i + 1)) &&
-    keepB (sgB p) w1 (sc oONES) 8 && keepB (sgB p) w2 (sc oONES) 8 && keepB (sgB p) [] (sc oONES) 8 &&
-    keepB (sgB p) w4 (sc oONES) 8 && keepB (sgB p) w5 (sc oONES) 8 && keepB (sgB p) w7 (sc oONES) 8 &&
-    keepB (sgB p) [] t3P 1024 && keepB (sgB p) w4 t3P 1024 &&
-    keepB (sgB p) w5 t4P 1024 && keepB (sgB p) w1 (t0P p i) 1024 &&
-    inB (sgB p) (sc oONES) 4 && inB (sgW p) (sc oONES) 8 &&
-    decide (p.γ₂ < 2 ^ 32) && decide (p.γ₂ ∈ gamma2s) && decide (i < p.k) && decide (256 * p.k < 2 ^ 32)
+  let w1 : List (Ptr × Nat) := [(hwP, 1856), (hP i, 1024)]
+  let w2 : List (Ptr × Nat) := [(sc oONES, 8)]
+  hintChk p (sgB p) (sgW p) (t0V p i) (hP i) (wP p i) && hfam p w1 (i + 1) i && hfam p w2 (i + 1) (i + 1) &&
+    keepB (sgB p) w1 (sc oONES) 8 && inB (sgB p) (sc oONES) 4 && inB (sgW p) (sc oONES) 8 &&
+    decide (skT0 p i + 416 ≤ p.skLen) && decide (i < p.k) && decide (256 * p.k < 2 ^ 32)
 
-theorem pa_sc {s s' : State} (h : s'.gpr .rbx = s.gpr .rbx) (o : Nat) : pa s' (sc o) = pa s (sc o) := by
-  simp only [pa, h]
+/-- What the call finds. -/
+theorem IHb.hintIn {p : Params} {D : Nat} {σ s : State} {t i : Nat} (h : IHb p D SL σ t i s) (hi : i < p.k) (hτ : p.τ ≤ 60) :
+    HintIn p (cV p σ (p.ℓ * t)) (W'v p σ (p.ℓ * t) i) (hP i) (wP p i) s :=
+  ⟨chal_of hτ h.b.some, h.b.win, h.low 0 (by omega_using [hi]), h.w' i hi⟩
+
+/-- The hints of `w - cs₂`, from its value and `ct₀`. -/
+theorem hint_value (p : Params) (σ : State) (κ i : Nat) :
+    Vector.zipWith (fun ci fi => makeHint p.γ₂ (-ci) (fi + ci)) (CT0v p σ κ i) (W'v p σ κ i) = Hv p σ κ i := by
+  apply Vector.ext
+  intro j hj
+  simp only [Hv, hF, w''F, neg, add, Vector.getElem_zipWith, Vector.getElem_map]
 
 theorem hR_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {t i : Nat}
     (hc : hChk2 p i = true) {s : State} (h : IH p D SL σ t i s) : WP isa (hR P p i) s (IH p D SL σ t (i + 1)) := by
-  simp only [hChk2, Bool.and_eq_true, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨cm, ci⟩, cn⟩, cc⟩, ca⟩, cs⟩, ch⟩, g1⟩, g2⟩, g3⟩, g4⟩, g5⟩, g6⟩, g7⟩, g8⟩, f5a⟩, f5b⟩, o1⟩, o2⟩, o3⟩, o4⟩, o5⟩, o7⟩, t3⟩, t4⟩, u5⟩, v1⟩, i1⟩, i2⟩, hγ'⟩, hγ⟩, hi⟩, hk⟩ := hc
+  simp only [hChk2, hfam, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨ch, g1⟩, g2⟩, o1⟩, i1⟩, i2⟩, hsk⟩, hi⟩, hk⟩ := hc
   obtain ⟨h, h15⟩ := h
   have L := h.b.l.st.lay
-  obtain ht0 := h.b.l.k.d.t0 i hi
-  unfold hR
-  -- `ĉ t̂₀[i]`
-  refine WP.seq (WP.mono (mulAt_ok hP.mul hP.sl L cm h.b.c.1 ht0.1) fun s1 ⟨hP1, hcs1, hq1⟩ => ?_)
-  rw [h.b.c.2, ht0.2] at hq1
-  obtain I1 := h.step hP1 g1 o1
-  obtain b1 : s1.gpr .rbx = s.gpr .rbx := hP1.bs _ (by decide)
-  -- `ct₀[i]`
-  refine WP.seq (WP.mono (ipAt_ok (t := inverse P.montgomery) hP.invNtt hP.sl.invNtt I1.b.l.st.lay ci (by rw [pa_sc b1]; exact hq1.1))
-    fun s2 ⟨hP2, hcs2, hq2⟩ => ?_)
-  rw [pa_sc b1, hq1.2, inverse_product] at hq2
-  obtain I2 := I1.step hP2 g2 o2
-  obtain b2 : s2.gpr .rbx = s.gpr .rbx := (hP2.bs _ (by decide)).trans b1
-  obtain q2 : Pl s2 3 (CT0v p σ (p.ℓ * t) i) := by show PolyIs _ _ _; rw [pa_sc b2]; exact hq2
-  -- its norm
-  obtain e2 : s2.gpr .r15 = s.gpr .r15 := by rw [hcs2 _ (by decide), hcs1 _ (by decide)]
-  refine WP.seq (WP.mono (normAt_okB hP I2.b.l.st.lay hγ' cn q2.1 (e2.trans h15)) fun s3 ⟨hP3, hcs3, h3⟩ => ?_)
-  rw [q2.2] at h3
-  obtain I3 := I2.step hP3 g3 o3
-  obtain q3 : Pl s3 3 (CT0v p σ (p.ℓ * t) i) := I2.b.l.st.lay.keepPoly hP3 t3 q2
-  -- `T4 ← w[i] - cs₂[i]`
-  obtain hw3 : Pl s3 (wBase p + i) (W'v p σ (p.ℓ * t) i) := I3.w' 0 (by omega_arith)
-  refine WP.seq (WP.mono (copy_okB I3.b.l.st.lay cc) fun s4 ⟨hP4, hcs4, hb4⟩ => ?_)
-  obtain I4 := I3.step hP4 g4 o4
-  obtain q4 : Pl s4 3 (CT0v p σ (p.ℓ * t) i) := I3.b.l.st.lay.keepPoly hP4 t4 q3
-  obtain r4 : Pl s4 4 (W'v p σ (p.ℓ * t) i) := by
-    show PolyIs _ _ _; rw [hP4.pa (pS_bases 4)]; exact polyIs_of_bytes hb4 hw3
-  obtain hw4 : Pl s4 (wBase p + i) (W'v p σ (p.ℓ * t) i) := I4.w' 0 (by omega_arith)
-  -- `w[i] ← w[i] - cs₂[i] + ct₀[i]`
-  refine WP.seq (WP.mono (addAt_ok hP I4.b.l.st.lay ca hw4.1 q4.1) fun s5 ⟨hP5, hcs5, hq5⟩ => ?_)
-  rw [hw4.2, q4.2] at hq5
-  have L4 := I4.b.l.st.lay
-  obtain hw5 : Pl s5 (wBase p + i) (W''v p σ (p.ℓ * t) i) := by
-    show PolyIs _ _ _; rw [hP5.pa (pS_bases _)]; exact hq5
-  obtain J5 : IHb p D SL σ t (i + 1) i s5 := ⟨I4.b.step hP5 g5.1.1, Fam.keep L4 hP5 g5.1.2 I4.z,
-    Fam.snoc (Fam.keep L4 hP5 f5a I4.w'') hw5, Fam.keep L4 hP5 f5b (I4.w'.shift hi), HFam.keep L4 hP5 g5.2 I4.h,
-    (L4.keepW hP5 o5).trans I4.ones⟩
-  obtain r5 : Pl s5 4 (W'v p σ (p.ℓ * t) i) := L4.keepPoly hP5 u5 r4
-  -- `T4 ← -ct₀[i]`
-  refine WP.seq (WP.mono (subAt_ok hP J5.b.l.st.lay cs r5.1 hw5.1) fun s6 ⟨hP6, hcs6, hq6⟩ => ?_)
-  rw [r5.2, hw5.2, show W''v p σ (p.ℓ * t) i = add (W'v p σ (p.ℓ * t) i) (CT0v p σ (p.ℓ * t) i) from rfl,
-    sub_add_neg] at hq6
-  obtain J6 := J5.step hP6 g6 o4
-  obtain r6 : Pl s6 4 (neg (CT0v p σ (p.ℓ * t) i)) := by show PolyIs _ _ _; rw [hP6.pa (pS_bases 4)]; exact hq6
-  obtain hw6 : Pl s6 (wBase p + i) (W''v p σ (p.ℓ * t) i) := J6.w'' i (by omega_arith)
-  -- the hint
-  refine WP.seq (WP.mono (hintCall_ok hP hP.sl.makeHint J6.b.l.st.lay hγ ch r6.1 hw6.1) fun s7 ⟨hP7, hcs7, hq7, he7⟩ => ?_)
-  rw [r6.2, hw6.2] at hq7 he7
-  obtain J7 := J6.step hP7 g7 o7
-  obtain hh7 : HFam s7 5 (i + 1) (Hv p σ (p.ℓ * t)) :=
-    HFam.snoc J7.h (by rw [hP7.pa (pS_bases _)]; exact hq7)
-  -- `ONES`
-  obtain ho7 : s7.mem.readW (pa s7 (sc oONES)) 32 = BitVec.ofNat 32 (onesSum (Hv p σ (p.ℓ * t)) i) := ones32 J7.ones
-  have L7 := J7.b.l.st.lay
-  refine WP.mono_syms (onesAdd_ok s7 (L7.iR i1) (L7.iW i2)) fun s8 ⟨hm8, k8⟩ hy8 => ?_
-  obtain hf : Frame [⟨pa s7 (sc oONES), 8⟩] s7.mem s8.mem := by
-    rw [hm8]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
-  obtain ⟨hP8, hcs8⟩ := postB_of_keep (D := D) k8 (by decide) hf hy8 (L7.cW i2)
-  have hP8' : PPostB D s7 s8 [(sc oONES, 8)] := hP8
-  simp only [hfam, Bool.and_eq_true] at g8
+  unfold hR hintT0At
+  refine WP.seq (WP.mono (hintCall_ok hP L ch (h.hintIn hi (kwKb g1.1.1.1.1).2)) fun s1 ⟨hP1, hcs1, hq1, he1⟩ => ?_)
+  have et : HintT0.ct0 s.mem (pa s (t0V p i)) (cV p σ (p.ℓ * t)) = CT0v p σ (p.ℓ * t) i := by
+    have e : skT0 p i = 128 + lenS p * p.ℓ + lenS p * p.k + 32 * 13 * i := by
+      unfold skT0 lenS sLen; rw [Nat.mul_add]; omega_using []
+    unfold HintT0.ct0
+    rw [sk_slice h.b.l.st hsk, e]
+    rfl
+  rw [et, hint_value] at hq1 he1
   obtain hS := onesSum_le (Hv p σ (p.ℓ * t)) i
   obtain hS1 := hintOnes_le (Hv p σ (p.ℓ * t) i)
   obtain hik : 256 * (i + 1) ≤ 256 * p.k := Nat.mul_le_mul_left _ hi
-  refine ⟨⟨J7.b.step hP8' g8.1.1.1.1, Fam.keep L7 hP8' g8.1.1.1.2 J7.z, Fam.keep L7 hP8' g8.1.1.2 J7.w'',
-    Fam.keep L7 hP8' g8.1.2 J7.w', HFam.keep L7 hP8' g8.2 hh7, ?_⟩, ?_⟩
-  · rw [hP8'.pa (sc_bases _), hm8, Mem.readW_writeW_self64, ho7, onesSum_succ]
-    have he7' : ((s7.gpr .rax).setWidth 32).toNat = hintOnes [Hv p σ (p.ℓ * t) i] := he7
-    obtain ea : (s7.gpr .rax).setWidth 32 = BitVec.ofNat 32 (hintOnes [Hv p σ (p.ℓ * t) i]) := by
-      apply BitVec.eq_of_toNat_eq; rw [he7', BitVec.toNat_ofNat]; omega_arith
-    obtain hlt : onesSum (Hv p σ (p.ℓ * t)) i + hintOnes [Hv p σ (p.ℓ * t) i] < 2 ^ 32 := by omega_arith
-    rw [ea, ← BitVec.ofNat_add, sw_ofNat hlt]
-  · have e8 : s8.gpr .r15 = s3.gpr .r15 := by
-      rw [hcs8 _ (by decide), hcs7 _ (by decide), hcs6 _ (by decide), hcs5 _ (by decide), hcs4 _ (by decide)]
-    rw [e8, h3]
+  obtain ⟨r1, r2⟩ := hint_ret (by omega_using [hS1]) he1
+  obtain ho1 : s1.mem.readW (pa s1 (sc oONES)) 32 = BitVec.ofNat 32 (onesSum (Hv p σ (p.ℓ * t)) i) :=
+    ones32 ((L.keepW hP1 o1).trans h.ones)
+  obtain J1 := h.b.step hP1 g1.1.1.1.1
+  obtain hh1 : HFam s1 1 (i + 1) (Hv p σ (p.ℓ * t)) :=
+    HFam.snoc (HFam.keep L hP1 g1.2 h.h) (by rw [hP1.pa (pS_bases _)]; exact hq1)
+  have L1 := J1.l.st.lay
+  refine WP.mono_syms (onesAdd_ok s1 (L1.iR i1) (L1.iW i2)) fun s2 ⟨⟨hm2, h152⟩, k2⟩ hy2 => ?_
+  obtain hf : Frame [⟨pa s1 (sc oONES), 8⟩] s1.mem s2.mem := by
+    rw [hm2]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  obtain hP2 : PPostB D s1 s2 [(sc oONES, 8)] := ⟨k2.2.1, k2.2.2, fun r hr => k2.gpr (by
+      simp only [bases, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide), k2.gpr (by decide),
+    hf.mono fun r hr => List.mem_append_left _ hr, hy2,
+    Frame.covers (X := [below (s1.gpr .rsp) D]) (hf.mono fun r hr => List.mem_append_left _ hr) (L1.cW i2)⟩
+  refine ⟨⟨J1.step hP2 g2.1.1.1.1, Fam.keep L1 hP2 g2.1.1.1.2 (Fam.keep L hP1 g1.1.1.1.2 h.z),
+    Fam.keep L1 hP2 g2.1.1.2 (Fam.keep L hP1 g1.1.1.2 h.w'),
+    Fam.keep L1 hP2 g2.1.2 (Fam.keep L hP1 g1.1.2 (h.low.shift hi)), HFam.keep L1 hP2 g2.2 hh1, ?_⟩, ?_⟩
+  · obtain hlt : onesSum (Hv p σ (p.ℓ * t)) i + hintOnes [Hv p σ (p.ℓ * t) i] < 2 ^ 32 := by omega_using [hS, hS1, hik, hk]
+    rw [hP2.pa (sc_bases _), hm2, Mem.readW_writeW_self64, ho1, onesSum_succ, r1, ← BitVec.ofNat_add, sw_ofNat hlt]
+  · rw [h152, bit_and ((hcs1 _ (by decide)).trans h15) r2]
     exact bit_congr ⟨fun ⟨⟨a, b⟩, c⟩ => ⟨a, forall_lt_succ.mp ⟨b, c⟩⟩,
       fun ⟨a, b⟩ => ⟨⟨a, (forall_lt_succ.mpr b).1⟩, (forall_lt_succ.mpr b).2⟩⟩
 
@@ -612,7 +556,7 @@ structure EP (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s
   k : IK p D SL σ s
   ct : bytesAt s.mem (pa s (sc oCT)) (cLen p) = CTv p σ (p.ℓ * t)
   z : Fam s (yBase p) p.ℓ (Zv p σ (p.ℓ * t))
-  h : HFam s 5 p.k (Hv p σ (p.ℓ * t))
+  h : HFam s 1 p.k (Hv p σ (p.ℓ * t))
   some : (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ * t))).isSome
   pass : PassV p σ (p.ℓ * t)
   r15 : s.gpr .r15 = 1
@@ -646,8 +590,8 @@ def ksChk (p : Params) : Bool :=
     (List.range p.ℓ).all (zChk p) && (List.range p.k).all (rChk p) && (List.range p.k).all (hChk2 p) &&
     inB (sgB p) (sc oONES) 4 && inB (sgW p) (sc oCNT) 8 && inB (sgW p) (sc oKAP) 8 &&
     kwChk p [] &&
-    famChk (sgB p) [(sc oCNT, 8)] (yBase p) p.ℓ && famChk (sgB p) [(sc oCNT, 8)] 5 p.k &&
-    famChk (sgB p) [] (yBase p) p.ℓ && famChk (sgB p) [] 5 p.k &&
+    famChk (sgB p) [(sc oCNT, 8)] (yBase p) p.ℓ && famChk (sgB p) [(sc oCNT, 8)] 1 p.k &&
+    famChk (sgB p) [] (yBase p) p.ℓ && famChk (sgB p) [] 1 p.k &&
     ikChk p [(sc oCNT, 8)] && ikChk p [(sc oKAP, 8)] && keepB (sgB p) [(sc oKAP, 8)] (sc oCNT) 8 &&
     keepB (sgB p) [(sc oCNT, 8)] (sc oCT) (cLen p) && decide (p.ω + 1 < 2 ^ 31) && decide (p.ℓ < 2 ^ 31) &&
     decide (256 * p.k < 2 ^ 32) && decide (0 < p.ℓ) && famChk (sgB p) [] (wBase p) p.k && inB (sgB p) (sc oKAP) 8
@@ -674,8 +618,8 @@ theorem ksChk_spec {p : Params} (hc : ksChk p = true) : ∀ {Q : Prop}, (wnChk p
     (∀ r < p.ℓ, zChk p r = true) → (∀ i < p.k, rChk p i = true) → (∀ i < p.k, hChk2 p i = true) →
     inB (sgB p) (sc oONES) 4 = true → inB (sgW p) (sc oCNT) 8 = true → inB (sgW p) (sc oKAP) 8 = true →
     kwChk p [] = true → famChk (sgB p) [(sc oCNT, 8)] (yBase p) p.ℓ = true →
-    famChk (sgB p) [(sc oCNT, 8)] 5 p.k = true → famChk (sgB p) [] (yBase p) p.ℓ = true →
-    famChk (sgB p) [] 5 p.k = true → ikChk p [(sc oCNT, 8)] = true → ikChk p [(sc oKAP, 8)] = true →
+    famChk (sgB p) [(sc oCNT, 8)] 1 p.k = true → famChk (sgB p) [] (yBase p) p.ℓ = true →
+    famChk (sgB p) [] 1 p.k = true → ikChk p [(sc oCNT, 8)] = true → ikChk p [(sc oKAP, 8)] = true →
     keepB (sgB p) [(sc oKAP, 8)] (sc oCNT) 8 = true → keepB (sgB p) [(sc oCNT, 8)] (sc oCT) (cLen p) = true →
     p.ω + 1 < 2 ^ 31 → p.ℓ < 2 ^ 31 → 256 * p.k < 2 ^ 32 → 0 < p.ℓ → famChk (sgB p) [] (wBase p) p.k = true →
     inB (sgB p) (sc oKAP) 8 = true → Q) → Q := by
@@ -721,30 +665,17 @@ theorem kInit_ok {D : Nat} {p : Params} (hc : ksChk p = true) {σ : State} {t : 
     by rw [hcs3 _ (by decide), h152]; exact (bit_one.mpr fun _ h => absurd h (Nat.not_lt_zero _)).symm⟩
 
 theorem IZ.ir {p : Params} {D : Nat} {σ : State} {t : Nat} {s : State} (h : IZ p D SL σ t p.ℓ s) : IR p D SL σ t 0 s :=
-  ⟨⟨h.1.b, h.1.z, fun _ h => absurd h (Nat.not_lt_zero _), h.1.w.zero, h.1.ones⟩,
+  ⟨⟨h.1.b, h.1.z, fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _), h.1.w.zero, h.1.ones⟩,
     by rw [h.2]; exact bit_congr ⟨fun h => ⟨h, fun _ h => absurd h (Nat.not_lt_zero _)⟩, fun h => h.1⟩⟩
 
-/-- What `ĉ = NTT(c)` and the branches between the groups of checks need of the layout. -/
-def ksChk2 (p : Params) : Bool :=
-  let w : List (Ptr × Nat) := [(cP, 1024), (sc oPS, 1024)]
-  zfam p [] p.ℓ && famChk (sgB p) [] (yBase p + p.ℓ) (p.ℓ - p.ℓ) && rfam p [] p.k &&
-    famChk (sgB p) [] (wBase p + p.k) (p.k - p.k) &&
-    (ipChk (sgB p) (sgW p) cP && kbChk p w && famChk (sgB p) w (yBase p) p.ℓ && famChk (sgB p) w (wBase p) p.k &&
-      keepB (sgB p) w (sc oONES) 8)
+theorem IR.ih {p : Params} {D : Nat} {σ : State} {t : Nat} {s : State} (h : IR p D SL σ t p.k s) : IH p D SL σ t 0 s :=
+  ⟨⟨h.1.b, h.1.z, h.1.w', h.1.low.zero, fun _ h => absurd h (Nat.not_lt_zero _), h.1.ones⟩,
+    by rw [h.2]; exact bit_congr ⟨fun h => ⟨h, fun _ h => absurd h (Nat.not_lt_zero _)⟩, fun h => h.1⟩⟩
 
-theorem cntt_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : ksChk2 p = true) {σ : State} {t : Nat}
-    {s : State} (h : IR p D SL σ t p.k s) : WP isa (nttAt P cP) s (IH p D SL σ t 0) := by
-  simp only [ksChk2, Bool.and_eq_true] at hc
-  obtain ⟨_, ⟨⟨⟨c1, c2⟩, c3⟩, c4⟩, c5⟩ := hc
-  obtain ⟨h, h15⟩ := h
-  have L := h.b.l.st.lay
-  refine WP.mono (ipAt_ok (t := ntt) hP.ntt hP.sl.ntt L c1 h.b.cc.1) fun s1 ⟨hP1, hcs1, hq1⟩ => ?_
-  rw [h.b.cc.2] at hq1
-  refine ⟨⟨⟨h.b.toKB.step hP1 c2, by show PolyIs _ _ _; rw [hP1.pa (by decide)]; exact hq1⟩, Fam.keep L hP1 c3 h.z,
-    fun _ h => absurd h (Nat.not_lt_zero _), (Fam.keep L hP1 c4 h.w').zero, fun _ h => absurd h (Nat.not_lt_zero _),
-    by rw [L.keepW hP1 c5, h.ones]; rfl⟩, ?_⟩
-  rw [hcs1 _ (by decide), h15]
-  exact bit_congr ⟨fun h => ⟨h, fun _ h => absurd h (Nat.not_lt_zero _)⟩, fun h => h.1⟩
+/-- What the branches between the groups of checks need of the layout. -/
+def ksChk2 (p : Params) : Bool :=
+  zfam p [] p.ℓ && famChk (sgB p) [] (yBase p + p.ℓ) (p.ℓ - p.ℓ) && rfam p [] p.k p.k &&
+    famChk (sgB p) [] (wBase p + p.k) (p.k - p.k)
 
 /-- What the branches of the checks need two runs to agree on: whether the
 first `r` polynomials of `z` passed, for each `r` (the checks stop at the
@@ -763,7 +694,7 @@ abbrev ChecksAgree (p : Params) (t : Nat) (σ₁ σ₂ : State) : Prop :=
 structure KO (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s : State) : Prop where
   b : KB p D SL σ t s
   z : PassV p σ (p.ℓ * t) → Fam s (yBase p) p.ℓ (Zv p σ (p.ℓ * t))
-  h : PassV p σ (p.ℓ * t) → HFam s 5 p.k (Hv p σ (p.ℓ * t))
+  h : PassV p σ (p.ℓ * t) → HFam s 1 p.k (Hv p σ (p.ℓ * t))
   r15 : s.gpr .r15 = bit (PassV p σ (p.ℓ * t))
 
 theorem onesOk_ok {D : Nat} {p : Params} (hc : ksChk p = true) {σ : State} {t : Nat} {s : State}
@@ -877,7 +808,7 @@ theorem checksR0_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc
   refine ksChk_spec hc fun _ _ _ _ _ _ _ _ hr hh _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_
   have hc2' := hc2
   simp only [ksChk2, Bool.and_eq_true] at hc2'
-  obtain ⟨⟨⟨⟨_, _⟩, d3⟩, d4⟩, _⟩ := hc2'
+  obtain ⟨⟨_, d3⟩, d4⟩ := hc2'
   unfold checksR0
   refine WP.seq (WP.mono (seqOk_ok (D := D) (I := fun i => IR p D SL σ t i) p.k 0
     (fun i hi hi' s s₁ h hP hcs _ => IR.stable hc (by omega_using [hi]) (by omega_using [hi']) h hP hcs)
@@ -888,9 +819,8 @@ theorem checksR0_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc
   · have hik : i = p.k := hd.resolve_right hne
     subst hik
     obtain I7 : IR p D SL σ t p.k s7 := ⟨hs6.1.step hP7 d3 d4, by rw [hcs7 _ (by decide), hs6.2]⟩
-    refine WP.seq (WP.mono (cntt_ok hP hc2 I7) fun s7' I7' => ?_)
     refine WP.seq (WP.mono (seqR_ok (I := fun i => IH p D SL σ t i) p.k 0 (fun i _ hi s hs => hR_ok hP (hh i (by omega_arith)) hs)
-      s7' I7') fun s8 hs8 => ?_)
+      s7 I7.ih) fun s8 hs8 => ?_)
     rw [Nat.zero_add] at hs8
     exact onesOk_ok hc hs8
   · exact WP.block_nil_iff.mpr (kFail_ko hc hs6.1.b.toKB h15 (fun hp => ⟨hp.1, hp.2.1⟩) hP7 hcs7 he)
@@ -902,7 +832,7 @@ theorem checks_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc :
   refine ksChk_spec hc fun _ _ _ _ _ _ _ hz _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_
   have hc2' := hc2
   simp only [ksChk2, Bool.and_eq_true] at hc2'
-  obtain ⟨⟨⟨⟨d1, d2⟩, _⟩, _⟩, _⟩ := hc2'
+  obtain ⟨⟨⟨d1, d2⟩, _⟩, _⟩ := hc2'
   unfold checks
   refine WP.seq (WP.mono (cwin_ok hP hc h) fun s1 h1 => ?_)
   refine WP.seq (WP.mono (kInit_ok hc h1) fun s3 I3 => ?_)
@@ -1001,7 +931,7 @@ theorem r0R_trL {t i : Nat} (hc : rChk p i = true) (c : IPoly) :
   have hτ := (kwKb z3.1.1.1).2
   unfold r0R
   refine seqL (J := fun s => Reduced s.mem (pa s (wP p i))) ?_ ?_
-    (seqL (J := fun s => Reduced s.mem (pa s t2P)) ?_ ?_ (normAt_trL hP hB cn))
+    (seqL (J := fun s => Reduced s.mem (pa s (Impl.MlDsa.X86_64.Sign.hP i))) ?_ ?_ (normAt_trL hP hB cn))
   · exact RelCT.mono (csAt_tr hP.addWin hP.sl cc) (fun x y ⟨R, ⟨_, e, I₁⟩, ⟨_, e', I₂⟩⟩ =>
       ⟨R, c, e ▸ chal_of hτ I₁.1.b.some, ⟨_, e ▸ (I₁.1.csIn hi).2⟩, ⟨_, e' ▸ (I₂.1.csIn hi).2⟩⟩) fun _ _ h => h
   · rintro x L ⟨σ, _, I⟩
@@ -1010,59 +940,22 @@ theorem r0R_trL {t i : Nat} (hc : rChk p i = true) (c : IPoly) :
   · exact lowBitsAt_tr hP hγ cl
   · intro x L r1
     exact WP.mono (lowBitsAt_ok hP L hγ cl r1) fun x' ⟨hP', _, hq⟩ =>
-      ⟨⟨_, hP'⟩, by rw [hP'.pa (pS_bases 2)]; exact hq.1⟩
+      ⟨⟨_, hP'⟩, by rw [hP'.pa (pS_bases _)]; exact hq.1⟩
 
 /-! ## `ct₀` and `h` -/
 
-theorem hR_trL {t i : Nat} (hc : hChk2 p i = true) :
-    RelCT isa (fun x y => LRel D SL (sgR p) (sgW p) x y ∧ (∃ σ, IH p D SL σ t i x) ∧ ∃ σ, IH p D SL σ t i y) (hR P p i)
-      fun _ _ => True := by
-  simp only [hChk2, Bool.and_eq_true, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨cm, ci⟩, cn⟩, cc⟩, ca⟩, cs⟩, ch⟩, g1⟩, g2⟩, g3⟩, g4⟩, _⟩, g6⟩, _⟩, _⟩,
-    _⟩, _⟩, o1⟩, o2⟩, o3⟩, o4⟩, _⟩, _⟩, t3⟩, t4⟩, u5⟩, _⟩, _⟩, _⟩, hγ'⟩, hγ⟩, hi⟩, _⟩ := hc
-  have hcc := copyChk_spec cc
-  have f6 : keepB (sgB p) [(t4P, 1024)] (wP p i) 1024 = true := by
-    simp only [hfam, Bool.and_eq_true] at g6
-    exact famChk_one (b := wBase p) g6.1.1.2 (show i < i + 1 by omega_using [])
-  let J : State → Prop := fun s => (∃ σ, IHb p D SL σ t i i s) ∧ Reduced s.mem (pa s t3P)
-  unfold hR
-  refine seqL (J := J) ?_ ?_ (seqL (J := J) ?_ ?_ (seqL (J := J) ?_ ?_
-    (seqL (J := fun s => J s ∧ Reduced s.mem (pa s t4P)) ?_ ?_
-      (seqL (J := fun s => Reduced s.mem (pa s t4P) ∧ Reduced s.mem (pa s (wP p i))) ?_ ?_
-        (seqL (J := fun s => Reduced s.mem (pa s t4P) ∧ Reduced s.mem (pa s (wP p i))) ?_ ?_
-          (seqL (J := fun _ => True) ?_ ?_ ?_))))))
-  · exact RelCT.mono (mulAt_tr hP.mul hP.sl cm) (fun x y ⟨R, ⟨_, I₁⟩, ⟨_, I₂⟩⟩ =>
-      ⟨R, ⟨I₁.1.b.c.1, (I₁.1.b.l.k.d.t0 i hi).1⟩, ⟨I₂.1.b.c.1, (I₂.1.b.l.k.d.t0 i hi).1⟩⟩) fun _ _ h => h
-  · rintro x L ⟨σ, I⟩
-    exact WP.mono (mulAt_ok hP.mul hP.sl L cm I.1.b.c.1 (I.1.b.l.k.d.t0 i hi).1) fun x' ⟨hP', _, hq⟩ =>
-      ⟨⟨_, hP'⟩, ⟨σ, I.1.step hP' g1 o1⟩, by rw [hP'.pa (pS_bases 3)]; exact hq.1⟩
-  · exact RelCT.mono (ipAt_tr (t := inverse P.montgomery) hP.invNtt hP.sl.invNtt ci) (fun x y h => ⟨h.1, h.2.1.2, h.2.2.2⟩) fun _ _ h => h
-  · rintro x L ⟨⟨σ, I⟩, r1⟩
-    exact WP.mono (ipAt_ok (t := inverse P.montgomery) hP.invNtt hP.sl.invNtt L ci r1) fun x' ⟨hP', _, hq⟩ =>
-      ⟨⟨_, hP'⟩, ⟨σ, I.step hP' g2 o2⟩, by rw [hP'.pa (pS_bases 3)]; exact hq.1⟩
-  · exact RelCT.mono (normAt_trL hP hγ' cn) (fun x y h => ⟨h.1, h.2.1.2, h.2.2.2⟩) fun _ _ h => h
-  · rintro x L ⟨⟨σ, I⟩, r1⟩
-    exact WP.mono (normAt_post hP L hγ' cn r1) fun x' hP' => ⟨⟨_, hP'⟩, ⟨σ, I.step hP' g3 o3⟩, L.keepRed hP' t3 r1⟩
-  · exact RelCT.mono (copy_tr hcc.2.2.2.1 hcc.2.2.2.2.1 hcc.2.2.2.2.2.1 hcc.2.2.2.2.2.2.1 hcc.2.2.2.2.2.2.2
-      fun x y h => ⟨lrel_rbx h.1 _ (List.mem_singleton_self _), lrel_rbx h.1 _ (List.mem_singleton_self _)⟩)
-      (fun _ _ h => h) fun _ _ h => h
-  · rintro x L ⟨⟨σ, I⟩, r3⟩
-    exact WP.mono (copy_okB L cc) fun x' ⟨hP', _, hb⟩ => ⟨⟨_, hP'⟩, ⟨⟨σ, I.step hP' g4 o4⟩, L.keepRed hP' t4 r3⟩,
-      by rw [hP'.pa (pS_bases 4)]; exact reduced_congr₂ (bytes_of_bytesAt hb) (I.w' 0 (by omega_using [hi])).1⟩
-  · exact RelCT.mono (addAt_tr hP ca) (fun x y ⟨R, ⟨⟨⟨_, I₁⟩, r₁⟩, _⟩, ⟨⟨⟨_, I₂⟩, r₂⟩, _⟩⟩ =>
-      ⟨R, ⟨(I₁.w' 0 (by omega_using [hi])).1, r₁⟩, ⟨(I₂.w' 0 (by omega_using [hi])).1, r₂⟩⟩) fun _ _ h => h
-  · rintro x L ⟨⟨⟨σ, I⟩, r3⟩, r4⟩
-    exact WP.mono (addAt_ok hP L ca (I.w' 0 (by omega_using [hi])).1 r3) fun x' ⟨hP', _, hq⟩ =>
-      ⟨⟨_, hP'⟩, L.keepRed hP' u5 r4, by rw [hP'.pa (pS_bases _)]; exact hq.1⟩
-  · exact RelCT.mono (subAt_tr hP cs) (fun x y ⟨R, ⟨a₁, b₁⟩, ⟨a₂, b₂⟩⟩ => ⟨R, ⟨a₁, b₁⟩, ⟨a₂, b₂⟩⟩) fun _ _ h => h
-  · rintro x L ⟨r4, rw⟩
-    exact WP.mono (subAt_ok hP L cs r4 rw) fun x' ⟨hP', _, hq⟩ =>
-      ⟨⟨_, hP'⟩, by rw [hP'.pa (pS_bases 4)]; exact hq.1, L.keepRed hP' f6 rw⟩
-  · exact RelCT.mono (hintCall_tr hP hP.sl.makeHint hγ ch) (fun x y ⟨R, ⟨a₁, b₁⟩, ⟨a₂, b₂⟩⟩ => ⟨R, ⟨a₁, b₁⟩, ⟨a₂, b₂⟩⟩)
-      fun _ _ h => h
-  · rintro x L ⟨r4, rw⟩
-    exact WP.mono (hintCall_ok hP hP.sl.makeHint L hγ ch r4 rw) fun x' ⟨hP', _, _⟩ => ⟨⟨_, hP'⟩, trivial⟩
-  · exact block_tr rfl fun x y h => lrel_rbx h.1
+theorem hR_trL {t i : Nat} (hc : hChk2 p i = true) (c : IPoly) :
+    RelCT isa (fun x y => LRel D SL (sgR p) (sgW p) x y ∧ (∃ σ, cV p σ (p.ℓ * t) = c ∧ IH p D SL σ t i x) ∧
+      ∃ σ, cV p σ (p.ℓ * t) = c ∧ IH p D SL σ t i y) (hR P p i) fun _ _ => True := by
+  simp only [hChk2, hfam, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨ch, g1⟩, _⟩, _⟩, _⟩, _⟩, _⟩, hi⟩, _⟩ := hc
+  have hτ := (kwKb g1.1.1.1.1).2
+  unfold hR hintT0At
+  refine seqL (J := fun _ => True) (RelCT.mono (hintCall_tr hP ch) (fun x y ⟨R, ⟨_, e, I₁⟩, ⟨_, e', I₂⟩⟩ =>
+      ⟨R, c, ⟨_, e ▸ I₁.1.hintIn hi hτ⟩, ⟨_, e' ▸ I₂.1.hintIn hi hτ⟩⟩) fun _ _ h => h) ?_
+    (block_tr rfl fun x y h => lrel_rbx h.1)
+  rintro x L ⟨σ, _, I⟩
+  exact WP.mono (hintCall_ok hP L ch (I.1.hintIn hi hτ)) fun x' ⟨hP', _⟩ => ⟨⟨_, hP'⟩, trivial⟩
 
 /-! ## The checks -/
 
@@ -1145,7 +1038,7 @@ theorem checksR0_tr (hc : ksChk p = true) (hc2 : ksChk2 p = true) {E : State →
   refine ksChk_spec hc fun _ _ _ _ _ _ _ _ hr hh _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_
   have hc2' := hc2
   simp only [ksChk2, Bool.and_eq_true] at hc2'
-  obtain ⟨⟨⟨⟨_, _⟩, d3⟩, d4⟩, ⟨⟨⟨c1, _⟩, _⟩, _⟩, _⟩ := hc2'
+  obtain ⟨⟨_, d3⟩, d4⟩ := hc2'
   unfold checksR0
   refine RelCT.seq (seqOk_RS (I := fun i σ s => IR p D SL σ t i s) p.k 0
     (fun i hi hi' σ₁ σ₂ x y _ _ _ he i₁ i₂ => by
@@ -1167,12 +1060,11 @@ theorem checksR0_tr (hc : ksChk p = true) (hc2 : ksChk2 p = true) {E : State →
     (fun σ x x₁ ⟨i, _, hi, I, hd⟩ hP hcs _ he => by
       rw [Nat.zero_add] at hi hd
       exact kFail_ko hc I.1.b.toKB (IR.done hi I hd) (fun hp => ⟨hp.1, hp.2.1⟩) hP hcs he) ?_ nil_tr
-  refine RelCT.seq (R := RS p D SL E fun σ s => IH p D SL σ t 0 s) (liftL (T := fun s => Reduced s.mem (pa s cP))
-    (fun σ s h => ⟨h.1.b.l.st, h.1.b.cc.1⟩) (fun _ _ _ h => cntt_ok hP hc2 h) (ipAt_tr (t := ntt) hP.ntt hP.sl.ntt c1)) ?_
   refine RelCT.seq (R := RS p D SL E fun σ s => IH p D SL σ t p.k s) (RelCT.mono (seqR_tr (R := fun i => RS p D SL E
-    fun σ s => IH p D SL σ t i s) p.k 0 fun i _ hi => liftL (T := fun s => ∃ σ, IH p D SL σ t i s)
-      (fun σ s h => ⟨h.1.b.l.st, σ, h⟩) (fun _ _ _ h => hR_ok hP (hh i (by omega_using [hi])) h) (hR_trL hP (hh i (by omega_using [hi]))))
-    (fun _ _ h => h) fun x y h => by rwa [Nat.zero_add] at h) ?_
+    fun σ s => IH p D SL σ t i s) p.k 0 fun i _ hi => liftC (T := fun c s => ∃ σ, cV p σ (p.ℓ * t) = c ∧ IH p D SL σ t i s)
+      (fun σ₁ σ₂ _ _ he i₁ i₂ => (hE σ₁ σ₂ he i₁.1.b.some i₂.1.b.some).2.2.2)
+      (fun σ s h => ⟨h.1.b.l.st, σ, rfl, h⟩) (fun _ _ _ h => hR_ok hP (hh i (by omega_using [hi])) h) (hR_trL hP (hh i (by omega_using [hi]))))
+    (fun _ _ h => h.mono (fun _ _ h => h) fun _ _ h => h.ih) fun x y h => by rwa [Nat.zero_add] at h) ?_
   exact liftT (fun _ _ h => h.1.b.l.st) (fun _ _ _ h => onesOk_ok hc h) (block_tr rfl fun x y h => lrel_rbx h)
 
 theorem checks_tr (hc : ksChk p = true) (hc2 : ksChk2 p = true) {E : State → State → Prop} {t : Nat}
@@ -1183,7 +1075,7 @@ theorem checks_tr (hc : ksChk p = true) (hc2 : ksChk2 p = true) {E : State → S
   refine ksChk_spec hc fun c1 _ _ _ _ _ _ hz _ _ _ _ _ c13 _ _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_
   have hc2' := hc2
   simp only [ksChk2, Bool.and_eq_true] at hc2'
-  obtain ⟨⟨⟨⟨d1, d2⟩, _⟩, _⟩, _⟩ := hc2'
+  obtain ⟨⟨⟨d1, d2⟩, _⟩, _⟩ := hc2'
   simp only [wnChk, Bool.and_eq_true] at c1
   unfold checks
   refine RelCT.seq (R := RS p D SL E fun σ s => KN p D SL σ t s)

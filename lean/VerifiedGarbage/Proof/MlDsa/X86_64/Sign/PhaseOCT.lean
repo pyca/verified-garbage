@@ -96,7 +96,7 @@ structure XS (p : Params) (D : Nat) (SL : List String) (σ : State) (s : State) 
   pass : s.gpr .r15 = 1 → ∃ t < 814, RejT p σ t ∧
     (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ * t))).isSome ∧ PassV p σ (p.ℓ * t) ∧
     bytesAt s.mem (pa s (sc oCT)) (cLen p) = CTv p σ (p.ℓ * t) ∧ Fam s (yBase p) p.ℓ (Zv p σ (p.ℓ * t)) ∧
-    HFam s 5 p.k (Hv p σ (p.ℓ * t))
+    HFam s 1 p.k (Hv p σ (p.ℓ * t))
   fail : s.gpr .r15 = 0 → loopF p σ minBounds minBounds.sign 0 = none
 
 /-- `SampleInBall` did not finish within `minBounds`: `r15 = 0`, `CNT = 1`. -/
@@ -126,7 +126,7 @@ def lChk (p : Params) : Bool :=
   inB (sgW p) (sc oCNT) 8 && inB (sgB p) (sc oCNT) 8 && ikChk p [(sc oCNT, 8)] &&
     (keepB (sgB p) [(sc oCNT, 8)] (sc oKAP) 8 && ahChk p [(sc oCNT, 8)]) &&
     keepB (sgB p) [(sc oCNT, 8)] (sc oCT) (cLen p) && famChk (sgB p) [(sc oCNT, 8)] (yBase p) p.ℓ &&
-    famChk (sgB p) [(sc oCNT, 8)] 5 p.k && icwChk p [] p.k && (keepB (sgB p) [] (sc oCT) (cLen p) && ahChk p []) &&
+    famChk (sgB p) [(sc oCNT, 8)] 1 p.k && icwChk p [] p.k && (keepB (sgB p) [] (sc oCT) (cLen p) && ahChk p []) &&
     keepB (sgB p) [] cP 1024 && ikChk p [] &&
     keepB (sgB p) [(sc oKAP, 8)] (sc oCNT) 8 && inB (sgW p) (sc oKAP) 8 && ikChk p [(sc oKAP, 8)]
 
@@ -230,7 +230,7 @@ theorem decF {D : Nat} {p : Params} (hc : lChk p = true) {σ : State} {s : State
       .store (VG.Impl.MlKem.X86_64.at_ .rbx oCNT) .rax]) s fun s' =>
       s'.zf = some (s.mem.readW (pa s (sc oCNT)) 64 - 1 == 0) ∧ s'.gpr .r15 = s.gpr .r15 ∧
       bytesAt s'.mem (pa s' (sc oCT)) (cLen p) = bytesAt s.mem (pa s (sc oCT)) (cLen p) ∧
-      ∀ f, HFam s 5 p.k f → HFam s' 5 p.k f := by
+      ∀ f, HFam s 1 p.k f → HFam s' 1 p.k f := by
   simp only [lChk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨w1, r1⟩, -⟩, -⟩, k3⟩, -⟩, f2⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hc
   have L := hk.d.im.st.lay
@@ -536,7 +536,7 @@ theorem LP.xs {p : Params} {D : Nat} {σ : State} {t : Nat} {s : State} (h : LP 
 abbrev OX (p : Params) (D : Nat) (SL : List String) (x y : State) : Prop :=
   RS p D SL (fun _ _ => True) (XS p D SL) x y ∧ x.gpr .r15 = y.gpr .r15 ∧
     (x.gpr .r15 = 1 → bytesAt x.mem (pa x (sc oCT)) (cLen p) = bytesAt y.mem (pa y (sc oCT)) (cLen p) ∧
-      ∃ f, HFam x 5 p.k f ∧ HFam y 5 p.k f)
+      ∃ f, HFam x 1 p.k f ∧ HFam y 1 p.k f)
 
 /-- After iteration `t` of two runs: both continue, leaking the same from then on, or both end. -/
 abbrev IX (p : Params) (D : Nat) (SL : List String) (t : Nat) (x y : State) : Prop :=
@@ -746,9 +746,9 @@ theorem hintOnes_map (k : Nat) (f : Nat → Vector Bool n) :
 /-! ## The signature -/
 
 theorem pS_hint (s : State) (i : Nat) :
-    pa s (pS (5 + i)) = pa s (Impl.MlDsa.X86_64.Sign.hP 0) + BitVec.ofNat 64 (1024 * i) := by
-  show s.gpr .rbx + BitVec.ofNat 64 (oP (5 + i)) = s.gpr .rbx + BitVec.ofNat 64 (oP (5 + 0)) + BitVec.ofNat 64 (1024 * i)
-  rw [VG.Proof.MlKem.X86_64.off_add, show oP (5 + 0) + 1024 * i = oP (5 + i) by simp only [oP]; omega_using []]
+    pa s (pS (1 + i)) = pa s (Impl.MlDsa.X86_64.Sign.hP 0) + BitVec.ofNat 64 (1024 * i) := by
+  show s.gpr .rbx + BitVec.ofNat 64 (oP (1 + i)) = s.gpr .rbx + BitVec.ofNat 64 (oP (1 + 0)) + BitVec.ofNat 64 (1024 * i)
+  rw [VG.Proof.MlKem.X86_64.off_add, show oP (1 + 0) + 1024 * i = oP (1 + i) by simp only [oP]; omega_using []]
 
 theorem r14_bases (o : Nat) : ((.r14, o) : Ptr).1 ∈ bases := by
   show Reg.r14 ∈ bases; decide
@@ -761,12 +761,12 @@ abbrev zEnc (p : Params) (σ : State) (κ r : Nat) : List Byte :=
 structure OS (p : Params) (D : Nat) (SL : List String) (σ : State) (κ r : Nat) (s : State) : Prop where
   k : IK p D SL σ s
   z : Fam s (yBase p) p.ℓ (Zv p σ κ)
-  h : HFam s 5 p.k (Hv p σ κ)
+  h : HFam s 1 p.k (Hv p σ κ)
   sig : bytesAt s.mem (pa s (.r14, 0)) (cLen p + zLen p * r) = CTv p σ κ ++ zEnc p σ κ r
   r15 : s.gpr .r15 = 1
 
 def ofam (p : Params) (ws : List (Ptr × Nat)) : Bool :=
-  ikChk p ws && famChk (sgB p) ws (yBase p) p.ℓ && famChk (sgB p) ws 5 p.k
+  ikChk p ws && famChk (sgB p) ws (yBase p) p.ℓ && famChk (sgB p) ws 1 p.k
 
 theorem OS.step {p : Params} {D : Nat} {σ s s' : State} {κ r : Nat} (h : OS p D SL σ κ r s)
     {ws : List (Ptr × Nat)} (hP : PPostB D s s' ws) (hc : ofam p ws = true)
@@ -801,9 +801,9 @@ include hc
 
 omit hPO in
 theorem outCopy_ok {s : State} (hk : IK p D SL σ s) (hct : bytesAt s.mem (pa s (sc oCT)) (cLen p) = CTv p σ κ)
-    (hz : Fam s (yBase p) p.ℓ (Zv p σ κ)) (hh : HFam s 5 p.k (Hv p σ κ)) (h15 : s.gpr .r15 = 1) :
+    (hz : Fam s (yBase p) p.ℓ (Zv p σ κ)) (hh : HFam s 1 p.k (Hv p σ κ)) (h15 : s.gpr .r15 = 1) :
     WP isa (copy (.r14, 0) (sc oCT) (cLen p)) s fun s1 =>
-      OS p D SL σ κ 0 s1 ∧ ∀ f, HFam s 5 p.k f → HFam s1 5 p.k f := by
+      OS p D SL σ κ 0 s1 ∧ ∀ f, HFam s 1 p.k f → HFam s1 1 p.k f := by
   simp only [oChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨cc, c0⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hc
   have L := hk.d.im.st.lay
@@ -816,7 +816,7 @@ theorem outCopy_ok {s : State} (hk : IK p D SL σ s) (hct : bytesAt s.mem (pa s 
 
 include hPO in
 theorem packZ_ok {r : Nat} (hr : r < p.ℓ) {s : State} (h : OS p D SL σ κ r s) (hpass : PassV p σ κ) :
-    WP isa (packZ P p r) s fun s' => OS p D SL σ κ (r + 1) s' ∧ ∀ f, HFam s 5 p.k f → HFam s' 5 p.k f := by
+    WP isa (packZ P p r) s fun s' => OS p D SL σ κ (r + 1) s' ∧ ∀ f, HFam s 1 p.k f → HFam s' 1 p.k f := by
   simp only [oChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨-, -⟩, cz⟩, -⟩, -⟩, hbp⟩, hzl⟩, -⟩, -⟩, -⟩ := hc
   obtain ⟨⟨c1, c2⟩, c3⟩ := cz r hr
@@ -857,7 +857,7 @@ theorem hpack_ok {s : State} (h2 : OS p D SL σ κ p.ℓ s) (hpass : PassV p σ 
 
 include hPO in
 theorem output_ok {s : State} (hk : IK p D SL σ s) (hct : bytesAt s.mem (pa s (sc oCT)) (cLen p) = CTv p σ κ)
-    (hz : Fam s (yBase p) p.ℓ (Zv p σ κ)) (hh : HFam s 5 p.k (Hv p σ κ)) (hpass : PassV p σ κ)
+    (hz : Fam s (yBase p) p.ℓ (Zv p σ κ)) (hh : HFam s 1 p.k (Hv p σ κ)) (hpass : PassV p σ κ)
     (h15 : s.gpr .r15 = 1) :
     WP isa (output P p) s fun s' => IK p D SL σ s' ∧ bytesAt s'.mem (pa s' (.r14, 0)) p.sigLen = sigV p σ κ ∧
       s'.gpr .r15 = 1 := by
@@ -958,7 +958,7 @@ structure FS (p : Params) (D : Nat) (SL : List String) (σ s : State) : Prop whe
 /-- What the function needs of the layout, besides its pieces. -/
 def fChk (p : Params) : Bool :=
   stChk p [] && famChk (sgB p) [] (aBase p) (p.k * p.ℓ) && ikChk p [] && famChk (sgB p) [] (yBase p) p.ℓ &&
-    famChk (sgB p) [] 5 p.k && keepB (sgB p) [] (sc oCT) (cLen p) &&
+    famChk (sgB p) [] 1 p.k && keepB (sgB p) [] (sc oCT) (cLen p) &&
     (List.range 6).all (fun k => inB (sgB p) (sc (oSV + 8 * k)) 8) &&
     decide (scrLen p < 2 ^ 32 ∧ p.skLen < 2 ^ 32 ∧ p.sigLen < 2 ^ 32)
 
@@ -997,7 +997,7 @@ theorem rest_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h3 : O
   have hp := paramsOk h3
   have hA := expandA_max h.ok
   unfold rest
-  refine WP.seq (WP.mono (decode_ok hP hd (pkChk_ok h3) hpre h) fun s1 h1 => ?_)
+  refine WP.seq (WP.mono (decode_ok hP hd h) fun s1 h1 => ?_)
   refine WP.seq (WP.mono (signLoop_ok hP hp hdot hc1 hb hks (ksChk2_ok h3) hl (ahiChk_ok h3) hpre h1) fun s2 h2 => ?_)
   have L2 := h2.k.d.im.st.lay
   unfold ifOk
@@ -1161,13 +1161,13 @@ open VG.Proof.MlDsa.Sign
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
-theorem hint_coeffs {x y : State} {k : Nat} {f : Nat → Vector Bool n} (hx : HFam x 5 k f) (hy : HFam y 5 k f) :
+theorem hint_coeffs {x y : State} {k : Nat} {f : Nat → Vector Bool n} (hx : HFam x 1 k f) (hy : HFam y 1 k f) :
     (List.range (256 * k)).map (fun i => (coeffAt x.mem (pa x (Impl.MlDsa.X86_64.Sign.hP 0)) i).toNat) =
       (List.range (256 * k)).map (fun i => (coeffAt y.mem (pa y (Impl.MlDsa.X86_64.Sign.hP 0)) i).toNat) := by
   refine List.map_congr_left fun i hi => ?_
   rw [List.mem_range] at hi
   have e : ∀ s : State, coeffAt s.mem (pa s (Impl.MlDsa.X86_64.Sign.hP 0)) i =
-      coeffAt s.mem (pa s (pS (5 + i / 256))) (i % 256) := fun s => by
+      coeffAt s.mem (pa s (pS (1 + i / 256))) (i % 256) := fun s => by
     rw [pS_hint s (i / 256)]
     simp only [coeffAt]
     rw [VG.Proof.MlKem.X86_64.off_add (pa s _) (1024 * (i / 256)), show 1024 * (i / 256) + 4 * (i % 256) = 4 * i by omega_using []]
@@ -1181,13 +1181,13 @@ theorem hint_coeffs {x y : State} {k : Nat} {f : Nat → Vector Bool n} (hx : HF
 /-- Before the signature: an iteration passed, with `c̃`, `z` and `h`. -/
 def IOi (p : Params) (D : Nat) (SL : List String) (σ s : State) : Prop :=
   ∃ κ, IK p D SL σ s ∧ bytesAt s.mem (pa s (sc oCT)) (cLen p) = CTv p σ κ ∧ Fam s (yBase p) p.ℓ (Zv p σ κ) ∧
-    HFam s 5 p.k (Hv p σ κ) ∧ PassV p σ κ ∧ s.gpr .r15 = 1
+    HFam s 1 p.k (Hv p σ κ) ∧ PassV p σ κ ∧ s.gpr .r15 = 1
 
 /-- `c̃` and the first `r` polynomials of `z` in `sig`, of an iteration that passed. -/
 def IOr (p : Params) (D : Nat) (SL : List String) (r : Nat) (σ s : State) : Prop := ∃ κ, OS p D SL σ κ r s ∧ PassV p σ κ
 
 /-- Two runs agree on their hints. -/
-abbrev HJ (p : Params) (x y : State) : Prop := ∃ f, HFam x 5 p.k f ∧ HFam y 5 p.k f
+abbrev HJ (p : Params) (x y : State) : Prop := ∃ f, HFam x 1 p.k f ∧ HFam y 1 p.k f
 
 section
 variable {p : Params} {D : Nat} {SL : List String}
@@ -1206,7 +1206,7 @@ theorem output_tr {P : Prims} (hP : PrimsOk P D SL) (hc : oChk p = true) {E : St
   have hcc := copyChk_spec cc
   unfold output
   refine RelCT.seq (R := fun x y => RS p D SL E (IOr p D SL 0) x y ∧ HJ p x y) (liftQ
-    (F := fun s s' => ∀ f, HFam s 5 p.k f → HFam s' 5 p.k f)
+    (F := fun s s' => ∀ f, HFam s 1 p.k f → HFam s' 1 p.k f)
     (fun σ s _ ⟨κ, hk, hct, hz, hh, hpass, h15⟩ =>
       WP.mono (outCopy_ok hc hk hct hz hh h15) fun _ h => ⟨⟨κ, h.1, hpass⟩, h.2⟩)
     (RelCT.mono (copy_tr hcc.2.2.2.1 hcc.2.2.2.2.1 hcc.2.2.2.2.2.1 hcc.2.2.2.2.2.2.1 hcc.2.2.2.2.2.2.2
@@ -1217,7 +1217,7 @@ theorem output_tr {P : Prims} (hP : PrimsOk P D SL) (hc : oChk p = true) {E : St
       ⟨⟨σ₁, σ₂, p₁, p₂, hpub, he, j₁, j₂⟩, f, g₁ f hx, g₂ f hy⟩) ?_
   refine RelCT.seq (R := fun x y => RS p D SL E (IOr p D SL p.ℓ) x y ∧ HJ p x y) (RelCT.mono (seqR_tr
     (R := fun r x y => RS p D SL E (IOr p D SL r) x y ∧ HJ p x y) p.ℓ 0 fun r _ hr => liftQ
-      (F := fun s s' => ∀ f, HFam s 5 p.k f → HFam s' 5 p.k f)
+      (F := fun s s' => ∀ f, HFam s 1 p.k f → HFam s' 1 p.k f)
       (fun σ s _ ⟨κ, h, hpass⟩ => WP.mono (packZ_ok hP hc (by omega_using [hr]) h hpass) fun _ h => ⟨⟨κ, h.1, hpass⟩, h.2⟩)
       (RelCT.mono (bpAt_tr hP hbp hzl (cz r (by omega_using [hr])).1.1) (fun x y ⟨h, _⟩ =>
         ⟨h.lrel fun σ s ⟨_, h, _⟩ => h.k.d.im.st, by
@@ -1251,7 +1251,7 @@ theorem rest_tr {P : Prims} (hP : PrimsOk P D SL) (h3 : Ok3 p) (hdot : DotSl P p
   obtain ⟨⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, -⟩, f5⟩, -⟩, -⟩, -⟩ := hf'
   have hp := paramsOk h3
   unfold rest
-  refine RelCT.seq (decode_tr hP hd (pkChk_ok h3)) (RelCT.seq (signLoop_tr hP hp hdot hc1 hb hks (ksChk2_ok h3) hl (ahiChk_ok h3)) ?_)
+  refine RelCT.seq (decode_tr hP hd) (RelCT.seq (signLoop_tr hP hp hdot hc1 hb hks (ksChk2_ok h3) hl (ahiChk_ok h3)) ?_)
   unfold ifOk
   refine ifOkElse_tr (D := D) (fun x y h => by rw [h.2.1]) (RelCT.mono (output_tr hP ho (E := fun _ _ => True))
     (fun x y ⟨x₀, y₀, ⟨⟨σ₁, σ₂, p₁, p₂, hpub, _, s₁, s₂⟩, h15, hj⟩, ⟨hPx, hcx, _⟩, ⟨hPy, hcy, _⟩, hne⟩ => ?_)

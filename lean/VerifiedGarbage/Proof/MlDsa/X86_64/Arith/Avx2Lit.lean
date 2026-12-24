@@ -42,31 +42,27 @@ materialize_code Arith.Shoup.ntt
 materialize_code Arith.Shoup.nttInv
 materialize_code Arith.Avx512.ntt
 materialize_code Arith.Avx512.nttInv
-materialize_code Arith.montMulAvx2
 materialize_code Arith.dot4Avx2 := Arith.dotAvx2 4
 materialize_code Arith.dot5Avx2 := Arith.dotAvx2 5
 materialize_code Arith.dot6Avx2 := Arith.dotAvx2 6
 materialize_code Arith.dot7Avx2 := Arith.dotAvx2 7
 materialize_code Arith.dot8Avx2 := Arith.dotAvx2 8
-materialize_code Arith.dot1Avx512 := Arith.Avx512.dot 1
 materialize_code Arith.dot4Avx512 := Arith.Avx512.dot 4
 materialize_code Arith.dot5Avx512 := Arith.Avx512.dot 5
 materialize_code Arith.dot6Avx512 := Arith.Avx512.dot 6
 materialize_code Arith.dot7Avx512 := Arith.Avx512.dot 7
 materialize_code Arith.dot8Avx512 := Arith.Avx512.dot 8
 materialize_code Arith.Small.addWindowsAvx2 := Arith.Small.addWindows true
-materialize_code Arith.addAvx2
 materialize_code Arith.subAvx2
 materialize_code Round.highPackAvx2 := Round.W1.highPack true
 materialize_code Round.lowBitsAvx2
 materialize_code Round.normLtAvx2
-materialize_code Round.makeHintAvx2
+materialize_code Arith.T0.hintT0Avx2 := Arith.T0.hintT0 .avx2
 materialize_code Round.useHintPackAvx2 := Round.W1.useHintPack true
-materialize_code Round.Avx512.addZ
 materialize_code Round.Avx512.subZ
 materialize_code Round.Avx512.lowBitsZ
 materialize_code Round.Avx512.normLtZ
-materialize_code Round.Avx512.makeHintZ
+materialize_code Arith.T0.hintT0Avx512 := Arith.T0.hintT0 .avx512
 materialize_code Pack.Avx512.bitUnpackZ
 materialize_code Sample.Rej8.rej8Avx2 := Sample.Rej8.rej8 (some false)
 materialize_code Sample.Rej8.rej8Avx512 := Sample.Rej8.rej8 (some true)

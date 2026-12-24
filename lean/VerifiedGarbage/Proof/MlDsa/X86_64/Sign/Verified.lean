@@ -176,7 +176,7 @@ theorem matrix_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc :
     (hk : pkChk p = true) :
     RelCT isa (RR p D SL (fun σ s => St p D SL σ s ∧ s.gpr .r15 = 1) fun _ _ => True)
       (Impl.MlDsa.X86_64.Sign.matrix P p) (RA p D SL (p.k * p.ℓ)) := by
-  obtain ⟨-, -, hin, -⟩ := pkChk_spec hk
+  obtain ⟨hin, -⟩ := pkChk_spec hk
   unfold Impl.MlDsa.X86_64.Sign.matrix
   refine RelCT.seq (R := RR p D SL (fun σ s => (St p D SL σ s ∧ s.gpr .r15 = 1) ∧ s.zf = some (σ.gpr .r9 == 0)) fun _ _ => True)
     (stepRR (F := fun _ _ => True) (fun σ s _ h => WP.mono (testFlag_ok (D := D) h.1.top (h.1.lay.iR hin))
@@ -336,9 +336,8 @@ and the stack pointer (`sign_spSafe`) are checked by evaluating signing
 with no implementation of it. -/
 
 theorem sign_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h1 : mc B.ntt = true)
-    (h2 : mc B.invNtt = true) (h3 : mc B.mul = true) (h5 : mc B.add = true)
-    (h6 : mc B.sub = true) (h7 : mc B.rej8 = true) (h8 : mc B.expandMask4 = true) (h9 : mc B.highPack = true)
-    (h10 : mc B.lowBits = true) (h11 : mc B.normLt = true) (h12 : mc B.makeHint = true)
+    (h2 : mc B.invNtt = true) (h7 : mc B.rej8 = true) (h8 : mc B.expandMask4 = true) (h9 : mc B.highPack = true)
+    (h10 : mc B.lowBits = true) (h11 : mc B.normLt = true) (h12 : mc B.hintT0 = true)
     (h13 : mc B.dot4 = true) (h14 : mc B.dot5 = true) (h15 : mc B.dot7 = true)
     (h16 : mc B.addWin = true) (h18 : mc B.bitPack = true)
     (h19 : mc B.bitUnpack = true) (h20 : mc B.expandMask8 = true) {K : Impl.Sha3.X86_64.Stream.Callee}
@@ -399,9 +398,8 @@ variable (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Params} (h3 : 
 include h3
 
 theorem sign_ctl : ctlOk (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p) = true :=
-  ctlOk_of_ctlC (Same.ok (sign_same Comp.ctlC v.ok.ntt.ctl v.ok.invNtt.ctl v.ok.mul.ctl
-    v.ok.add.ctl v.ok.sub.ctl v.ok.rej8.ctl v.ok.expandMask4.ctl v.ok.highPack.ctl v.ok.lowBits.ctl
-    v.ok.normLt.ctl v.ok.makeHint.ctl (v.ok.dot 4 (.inl rfl)).ctl (v.ok.dot 5 (.inr (.inl rfl))).ctl
+  ctlOk_of_ctlC (Same.ok (sign_same Comp.ctlC v.ok.ntt.ctl v.ok.invNtt.ctl v.ok.rej8.ctl v.ok.expandMask4.ctl v.ok.highPack.ctl v.ok.lowBits.ctl
+    v.ok.normLt.ctl v.ok.hintT0.ctl (v.ok.dot 4 (.inl rfl)).ctl (v.ok.dot 5 (.inr (.inl rfl))).ctl
     (v.ok.dot 7 (.inr (.inr rfl))).ctl v.ok.addWin.ctl v.ok.bitPack.ctl v.ok.bitUnpack.ctl v.ok.expandMask8.ctl
     (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).1)
     (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).2.1)
@@ -409,12 +407,10 @@ theorem sign_ctl : ctlOk (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.c
 
 theorem sign_spSafe : (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p).all (fun i => !isa.writesSp i) = true :=
   Code.all_of_allInstrs (Same.ok (sign_same (Comp.all _) (Code.allInstrs_of_all v.ok.ntt.sp)
-    (Code.allInstrs_of_all v.ok.invNtt.sp) (Code.allInstrs_of_all v.ok.mul.sp)
-    (Code.allInstrs_of_all v.ok.add.sp)
-    (Code.allInstrs_of_all v.ok.sub.sp) (Code.allInstrs_of_all v.ok.rej8.sp)
+    (Code.allInstrs_of_all v.ok.invNtt.sp) (Code.allInstrs_of_all v.ok.rej8.sp)
     (Code.allInstrs_of_all v.ok.expandMask4.sp)
     (Code.allInstrs_of_all v.ok.highPack.sp) (Code.allInstrs_of_all v.ok.lowBits.sp)
-    (Code.allInstrs_of_all v.ok.normLt.sp) (Code.allInstrs_of_all v.ok.makeHint.sp)
+    (Code.allInstrs_of_all v.ok.normLt.sp) (Code.allInstrs_of_all v.ok.hintT0.sp)
     (Code.allInstrs_of_all (v.ok.dot 4 (.inl rfl)).sp) (Code.allInstrs_of_all (v.ok.dot 5 (.inr (.inl rfl))).sp)
     (Code.allInstrs_of_all (v.ok.dot 7 (.inr (.inr rfl))).sp)
     (Code.allInstrs_of_all v.ok.addWin.sp)

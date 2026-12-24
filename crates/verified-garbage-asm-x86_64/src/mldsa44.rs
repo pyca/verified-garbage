@@ -2119,18 +2119,6 @@ pub(crate) mod vg_mldsa44_verify_shared;
 pub(crate) mod vg_mldsa44_verify_with_cache_shared;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_add.rs"]
-pub(crate) mod vg_mldsa_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_add_avx2.rs"]
-pub(crate) mod vg_mldsa_add_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_add_avx512.rs"]
-pub(crate) mod vg_mldsa_add_avx512;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mldsa_add_windows.rs"]
 pub(crate) mod vg_mldsa_add_windows;
 
@@ -2223,6 +2211,18 @@ pub(crate) mod vg_mldsa_hint_bit_pack;
 pub(crate) mod vg_mldsa_hint_bit_unpack;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_hint_t0.rs"]
+pub(crate) mod vg_mldsa_hint_t0;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_hint_t0_avx2.rs"]
+pub(crate) mod vg_mldsa_hint_t0_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_hint_t0_avx512.rs"]
+pub(crate) mod vg_mldsa_hint_t0_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_inv_ntt.rs"]
 pub(crate) mod vg_mldsa_inv_ntt;
 
@@ -2237,18 +2237,6 @@ pub(crate) mod vg_mldsa_low_bits_avx2;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_low_bits_avx512.rs"]
 pub(crate) mod vg_mldsa_low_bits_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_make_hint.rs"]
-pub(crate) mod vg_mldsa_make_hint;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_make_hint_avx2.rs"]
-pub(crate) mod vg_mldsa_make_hint_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_make_hint_avx512.rs"]
-pub(crate) mod vg_mldsa_make_hint_avx512;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_mask.rs"]
@@ -2277,18 +2265,6 @@ pub(crate) mod vg_mldsa_montgomery_inv_ntt_avx2;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_montgomery_inv_ntt_avx512.rs"]
 pub(crate) mod vg_mldsa_montgomery_inv_ntt_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_montgomery_multiply_ntt_avx2.rs"]
-pub(crate) mod vg_mldsa_montgomery_multiply_ntt_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_montgomery_multiply_ntt_avx512.rs"]
-pub(crate) mod vg_mldsa_montgomery_multiply_ntt_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_multiply_ntt.rs"]
-pub(crate) mod vg_mldsa_multiply_ntt;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_norm_lt.rs"]

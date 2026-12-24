@@ -17,10 +17,9 @@ import VerifiedGarbage.Proof.Sha3.X86_64.Round
 section
 
 /-!
-# ML-DSA signing on x86-64: calls of addition, subtraction and the samplers
+# ML-DSA signing on x86-64: calls of the samplers
 
-As `Prims.lean`, for `vg_mldsa_add`, `vg_mldsa_sub`, `vg_mldsa_rej_ntt_poly`,
-`vg_mldsa_expand_mask_poly` and `vg_mldsa_sample_in_ball`. The samplers'
+As `Prims.lean`, for `vg_mldsa_rej_ntt_poly`, `vg_mldsa_expand_mask_poly` and `vg_mldsa_sample_in_ball`. The samplers'
 results are public in two runs whose seeds agree (`rejCall_tr`,
 `ballCall_tr`), and they succeed only if the algorithm finishes within
 `maxBounds` (`rejCall_ok`, `ballCall_ok`).
@@ -51,105 +50,6 @@ theorem hv_with {c : Prog isa} {k : Contract isa} {X : State → State → Prop}
 
 section
 variable {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)}
-
-/-! ## Addition and subtraction -/
-
-/-- The contract of `vg_mldsa_add` (`t = add`) or `vg_mldsa_sub` (`t = sub`). -/
-abbrev accC (t : Poly → Poly → Poly) (S : Nat) : Contract isa :=
-  accSig.contract X86_64.abi
-    (pre := fun f g m => Reduced m f ∧ Reduced m g)
-    (post := fun f g m m' _ => PolyIs m' f (t (polyAt m f) (polyAt m g)))
-    (writeArgs := true)
-    (stack := S)
-
-/-- What a call of `vg_mldsa_add` or `vg_mldsa_sub` on `f`, `g` needs of the layout. -/
-def accChk (bs wbs : List (Reg × Nat)) (f g : Ptr) : Bool :=
-  inB wbs f 1024 && inB bs f 1024 && inB bs g 1024 && sepB bs f 1024 g 1024 && decide (f.1 ∈ bases) &&
-    decide (f.2 < 2 ^ 31) && decide (g.1 ∈ bases) && decide (g.2 < 2 ^ 31)
-
-theorem accChk_spec {bs wbs : List (Reg × Nat)} {f g : Ptr} (hc : accChk bs wbs f g = true) :
-    inB wbs f 1024 = true ∧ inB bs f 1024 = true ∧ inB bs g 1024 = true ∧ sepB bs f 1024 g 1024 = true ∧
-      ([Arg.ptr f, .ptr g].all Arg.ok) = true := by
-  simp only [accChk, Bool.and_eq_true, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩ := hc
-  exact ⟨h1, h2, h3, h4, by simp [Arg.ok, h5, h6, h7, h8]⟩
-
-theorem accPre {t : Poly → Poly → Poly} {S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1)
-    {f g : Ptr} (hc : accChk (rbs ++ wbs) wbs f g = true) (hA : ArgsIn [.ptr f, .ptr g] s s1)
-    (rf : Reduced s.mem (pa s f)) (rg : Reduced s.mem (pa s g)) :
-    (accC t S).pre (s1.callEntry.withRegions [pR (pa s g)] [pR (pa s f)]) := by
-  obtain ⟨_, i1, i2, d12, _⟩ := accChk_spec hc
-  obtain ⟨e1, e2⟩ := argsIn2 hA
-  have hD : 8 ≤ D := by omega_arith
-  have hwf := ce_wfS (ws := [64, 64]) (by decide) hS (A.rsp ▸ A.L.sp) [pR (pa s g)] [pR (pa s f)]
-  sig_pre [accSig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [e1, e2, Arg.val]
-  refine ⟨hwf, trivial, trivial, A.L.disj d12, A.ret i1 hD, ?_, A.L.nwp i1, A.L.nwp i2, A.red' i1 hD rf,
-    A.red' i2 hD rg⟩
-  refine Sig.conj_cons.mpr ⟨A.ret i2 hD, conj_stk [pR (pa s f), pR (pa s g)] ?_⟩
-  simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
-  exact ⟨A.stk hS i1, A.stk hS i2⟩
-
-theorem accAt_ok {t : Poly → Poly → Poly} {v : Bool} {i : Nat} {n : String} {c : Prog isa} (C : Callee (fun S => accC t S) D c)
-    (hsl : v = true → SL[i]? = some n)
-    {s : State} (L : Lay D SL rbs wbs s) {f g : Ptr} (hc : accChk (rbs ++ wbs) wbs f g = true)
-    (rf : Reduced s.mem (pa s f)) (rg : Reduced s.mem (pa s g)) :
-    WP isa (callV v i n c [.ptr f, .ptr g]) s fun s' => PPostB D s s' [(f, 1024)] ∧
-      (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
-      PolyIs s'.mem (pa s f) (t (polyAt s.mem (pa s f)) (polyAt s.mem (pa s g))) := by
-  obtain ⟨w1, i1, i2, _, ok⟩ := accChk_spec hc
-  have hD : 8 ≤ D := by have := C.hS; omega_arith
-  refine WP.mono (callV_ok C.ver.1 C.nosp C.depth L.dsm ok L hsl
-    (fun s1 hA hm k => accPre C.hS (At.of L hm k) hc hA rf rg)
-    (Covers.append_left (L.cR i2) (Covers.right (L.cW w1))) (L.cW w1))
-    fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, hcs, ?_⟩
-  have A := At.of L hm k
-  obtain ⟨e1, e2⟩ := argsIn2 hA
-  sig_post [accSig, X86_64.abi, VG.X86_64.argRegs] at hq
-  simp only [e1, e2, Arg.val, hm₂, A.poly' i1 hD, A.poly' i2 hD] at hq
-  exact hq
-
-theorem accAt_tr {t : Poly → Poly → Poly} {v : Bool} {i : Nat} {n : String} {c : Prog isa} (C : Callee (fun S => accC t S) D c)
-    (hsl : v = true → SL[i]? = some n)
-    {f g : Ptr} (hc : accChk (rbs ++ wbs) wbs f g = true) :
-    RelCT isa (fun x y => LRel D SL rbs wbs x y ∧ (Reduced x.mem (pa x f) ∧ Reduced x.mem (pa x g)) ∧
-      (Reduced y.mem (pa y f) ∧ Reduced y.mem (pa y g))) (callV v i n c [.ptr f, .ptr g]) fun _ _ => True := by
-  obtain ⟨w1, i1, i2, _, ok⟩ := accChk_spec hc
-  refine callV_tr C.okMx (C.ctMx fun _ _ h => h) ok (fun _ _ h => h.1) hsl
-    fun x y x1 y1 ⟨R, ⟨rfx, rgx⟩, ⟨rfy, rgy⟩⟩ ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
-      ⟨_, _, _, _, accPre (t := t) C.hS (At.of R.lx hmx kx) hc hAx rfx rgx, accPre (t := t) C.hS (At.of R.ly hmy ky) hc hAy rfy rgy, ?_,
-        by rw [kx.2.1, kx.2.2]; exact Covers.append_left (R.lx.cR i2) (Covers.right (R.lx.cW w1)),
-        by rw [kx.2.2]; exact R.lx.cW w1,
-        by rw [ky.2.1, ky.2.2]; exact Covers.append_left (R.ly.cR i2) (Covers.right (R.ly.cW w1)),
-        by rw [ky.2.2]; exact R.ly.cW w1,
-        by rw [(At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp]⟩
-  obtain ⟨hx1, hx2⟩ := argsIn2 hAx
-  obtain ⟨hy1, hy2⟩ := argsIn2 hAy
-  sig_pub [Contract.mxFree, accSig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [hx1, hx2, hy1, hy2, Arg.val, R.pa i1, R.pa i2,
-    (At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp, and_self]
-
-theorem addAt_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL rbs wbs s) {f g : Ptr}
-    (hc : accChk (rbs ++ wbs) wbs f g = true) (rf : Reduced s.mem (pa s f)) (rg : Reduced s.mem (pa s g)) :
-    WP isa (addAt P f g) s fun s' => PPostB D s s' [(f, 1024)] ∧ (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
-      PolyIs s'.mem (pa s f) (add (polyAt s.mem (pa s f)) (polyAt s.mem (pa s g))) :=
-  accAt_ok (t := add) hP.add hP.sl.add L hc rf rg
-
-theorem subAt_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL rbs wbs s) {f g : Ptr}
-    (hc : accChk (rbs ++ wbs) wbs f g = true) (rf : Reduced s.mem (pa s f)) (rg : Reduced s.mem (pa s g)) :
-    WP isa (subAt P f g) s fun s' => PPostB D s s' [(f, 1024)] ∧ (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
-      PolyIs s'.mem (pa s f) (sub (polyAt s.mem (pa s f)) (polyAt s.mem (pa s g))) :=
-  accAt_ok (t := sub) hP.sub hP.sl.sub L hc rf rg
-
-theorem addAt_tr {P : Prims} (hP : PrimsOk P D SL) {f g : Ptr} (hc : accChk (rbs ++ wbs) wbs f g = true) :
-    RelCT isa (fun x y => LRel D SL rbs wbs x y ∧ (Reduced x.mem (pa x f) ∧ Reduced x.mem (pa x g)) ∧
-      (Reduced y.mem (pa y f) ∧ Reduced y.mem (pa y g))) (addAt P f g) fun _ _ => True :=
-  accAt_tr (t := add) hP.add hP.sl.add hc
-
-theorem subAt_tr {P : Prims} (hP : PrimsOk P D SL) {f g : Ptr} (hc : accChk (rbs ++ wbs) wbs f g = true) :
-    RelCT isa (fun x y => LRel D SL rbs wbs x y ∧ (Reduced x.mem (pa x f) ∧ Reduced x.mem (pa x g)) ∧
-      (Reduced y.mem (pa y f) ∧ Reduced y.mem (pa y g))) (subAt P f g) fun _ _ => True :=
-  accAt_tr (t := sub) hP.sub hP.sl.sub hc
 
 /-! ## `RejNTTPoly` eight times -/
 
@@ -199,7 +99,7 @@ theorem At.seeds34 {s s1 : State} (A : At D SL rbs wbs s s1) (hi : inB (rbs ++ w
 only if `RejNTTPoly` finishes within `maxBounds` on each seed. -/
 theorem rej8Call_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL rbs wbs s) {a w : Ptr}
     (hc : rej8Chk (rbs ++ wbs) wbs a w = true) :
-    WP isa (callV P.viaSlots 6 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8 [.ptr (sc oRS8), .ptr a, .ptr w]) s fun s' =>
+    WP isa (callV P.viaSlots 3 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8 [.ptr (sc oRS8), .ptr a, .ptr w]) s fun s' =>
       PPostB D s s' [(a, 8192), (w, 9216)] ∧ (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       ((s'.gpr .rax).setWidth 32 = 1 → ∀ k < 8, Reduced s'.mem (poly4 (pa s a) k)) ∧
       (((s'.gpr .rax).setWidth 32 = 1 ∧ ∀ k < 8, ∃ b : Bounds,
@@ -230,7 +130,7 @@ theorem rej8Call_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL 
 theorem rej8Call_tr {P : Prims} (hP : PrimsOk P D SL) {a w : Ptr} (hc : rej8Chk (rbs ++ wbs) wbs a w = true) :
     RelCT isa (fun x y => LRel D SL rbs wbs x y ∧
         bytesAt x.mem (pa x (sc oRS8)) 272 = bytesAt y.mem (pa y (sc oRS8)) 272)
-      (callV P.viaSlots 6 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8 [.ptr (sc oRS8), .ptr a, .ptr w])
+      (callV P.viaSlots 3 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8 [.ptr (sc oRS8), .ptr a, .ptr w])
       fun x y => (x.gpr .rax).setWidth 32 = (y.gpr .rax).setWidth 32 := by
   obtain ⟨w1, w2, i1, i2, i3, _, _, _, ok⟩ := rej8Chk_spec hc
   have hD : 8 ≤ D := by have := hP.rej8.hS; omega_arith
@@ -296,7 +196,7 @@ theorem At.seeds66 {s s1 : State} (A : At D SL rbs wbs s s1) (hi : inB (rbs ++ w
 
 /-- The call of `vg_mldsa_expand_mask_poly4`. -/
 theorem mask4Call_ok {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} (ha : P.ahead ℓ = none)
-    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {s : State} (L : Lay D SL rbs wbs s)
+    (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {s : State} (L : Lay D SL rbs wbs s)
     {γ : Nat} {a w : Ptr} (hγ : γ = 2 ^ 17 ∨ γ = 2 ^ 19) (hc : mask4Chk (rbs ++ wbs) wbs a w = true) :
     WP isa (mask4At P ℓ γ a w) s fun s' => PPostB D s s' [(a, 4096), (w, 8192)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ ∀ k < 4,
@@ -320,7 +220,7 @@ theorem mask4Call_ok {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} (ha : P.ahead
   exact fun k hk => by rw [← A.seeds66 i1 hD hk]; exact hq k hk
 
 theorem mask4Call_tr {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} (ha : P.ahead ℓ = none)
-    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {γ : Nat} {a w : Ptr}
+    (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {γ : Nat} {a w : Ptr}
     (hγ : γ = 2 ^ 17 ∨ γ = 2 ^ 19) (hc : mask4Chk (rbs ++ wbs) wbs a w = true) :
     RelCT isa (LRel D SL rbs wbs) (mask4At P ℓ γ a w) fun _ _ => True := by
   unfold mask4At
@@ -390,7 +290,7 @@ theorem At.seeds66x8 {s s1 : State} (A : At D SL rbs wbs s s1) (hi : inB (rbs ++
 
 /-- The call of `vg_mldsa_expand_mask_poly8`. -/
 theorem mask8Call_ok {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} (ha : P.ahead ℓ = none)
-    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8).1) {s : State} (L : Lay D SL rbs wbs s)
+    (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8).1) {s : State} (L : Lay D SL rbs wbs s)
     {γ : Nat} {a w : Ptr} (hγ : γ = 2 ^ 17 ∨ γ = 2 ^ 19) (hc : mask8Chk (rbs ++ wbs) wbs a w = true) :
     WP isa (mask8At P ℓ γ a w) s fun s' => PPostB D s s' [(a, 8192), (w, 7840)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ ∀ k < 8,
@@ -414,7 +314,7 @@ theorem mask8Call_ok {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} (ha : P.ahead
   exact fun k hk => by rw [← A.seeds66x8 i1 hD hk]; exact hq k hk
 
 theorem mask8Call_tr {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} (ha : P.ahead ℓ = none)
-    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8).1) {γ : Nat} {a w : Ptr}
+    (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8).1) {γ : Nat} {a w : Ptr}
     (hγ : γ = 2 ^ 17 ∨ γ = 2 ^ 19) (hc : mask8Chk (rbs ++ wbs) wbs a w = true) :
     RelCT isa (LRel D SL rbs wbs) (mask8At P ℓ γ a w) fun _ _ => True := by
   unfold mask8At
@@ -522,7 +422,7 @@ theorem aheadArgs_ok {msg w : Ptr} (b1 : msg.1 ∈ bases) (b2 : msg.2 < 2 ^ 31) 
 /-- The call of `aheadFn ℓ`: the outputs of the seeds of the masks from the counter at `KN`, and
 the state that absorbed the message. -/
 theorem aheadCall_ok {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} {c : Prog isa} (ha : P.ahead ℓ = some c)
-    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead ℓ (maskName ℓ) (P.mask ℓ)).1) {s : State} (L : Lay D SL rbs wbs s)
+    (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead ℓ (maskName ℓ) (P.mask ℓ)).1) {s : State} (L : Lay D SL rbs wbs s)
     {msg w : Ptr} (hc : aheadChk (rbs ++ wbs) wbs (136 * (schedOf ℓ).blocks) msg w = true)
     (hκ : (s.mem.readW (pa s (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) :
     WP isa (aheadAt P ℓ msg w) s fun s' => PPostB D s s' [(w, 6528), (sc 0, 200), ((w.1, w.2 + 6528), 3968)] ∧
@@ -563,7 +463,7 @@ theorem aheadCall_ok {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} {c : Prog isa
   exact ⟨q1, q2⟩
 
 theorem aheadCall_tr {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} {c : Prog isa} (ha : P.ahead ℓ = some c)
-    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead ℓ (maskName ℓ) (P.mask ℓ)).1)
+    (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead ℓ (maskName ℓ) (P.mask ℓ)).1)
     {msg w : Ptr} (hc : aheadChk (rbs ++ wbs) wbs (136 * (schedOf ℓ).blocks) msg w = true) :
     RelCT isa (fun x y => LRel D SL rbs wbs x y ∧ (x.mem.readW (pa x (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16 ∧
       (y.mem.readW (pa y (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) (aheadAt P ℓ msg w) fun _ _ => True := by
@@ -728,7 +628,7 @@ section
 variable (p : Params)
 
 /-- The slot of `Â[0, 0]`; entry `e = ℓi + j` is in slot `aBase + e`. -/
-abbrev aBase : Nat := 5 + 4 * p.k + 3 * p.ℓ
+abbrev aBase : Nat := 1 + 3 * p.k + 3 * p.ℓ
 
 /-- `ρ`. -/
 abbrev rhoOf (σ : State) : List Byte := (skOf p σ).take 32
@@ -742,7 +642,7 @@ abbrev aVal (σ : State) (e : Nat) : Poly := aF maxBounds.rejNTT (rhoOf p σ) (e
 end
 
 theorem aP_eq (p : Params) (e : Nat) : aP p (e / p.ℓ) (e % p.ℓ) = pS (aBase p + e) := by
-  show pS (5 + 4 * p.k + 3 * p.ℓ + p.ℓ * (e / p.ℓ) + e % p.ℓ) = pS (5 + 4 * p.k + 3 * p.ℓ + e)
+  show pS (1 + 3 * p.k + 3 * p.ℓ + p.ℓ * (e / p.ℓ) + e % p.ℓ) = pS (1 + 3 * p.k + 3 * p.ℓ + e)
   rw [Nat.add_assoc _ (p.ℓ * _), Nat.div_add_mod]
 
 theorem Fam.snoc {s : State} {b m : Nat} {f : Nat → Poly} (h : Fam s b m f) (h' : Pl s (b + m) (f m)) :

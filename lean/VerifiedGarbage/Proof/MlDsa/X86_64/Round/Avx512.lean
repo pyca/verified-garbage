@@ -15,7 +15,7 @@ meta import VerifiedGarbage.Proof.MlDsa.X86_64.Round.Bits
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Backend
 
 /-!
-# ML-DSA on x86-64: sums, rounding and hints with AVX-512
+# ML-DSA on x86-64: differences and rounding with AVX-512
 
 Most of the code does the same to each doubleword of its registers, whatever
 the others hold: `eval` runs it on the values of one doubleword of each
@@ -403,25 +403,6 @@ theorem fold4_ok {o : ZBinOp} {f : BitVec 32 → BitVec 32 → BitVec 32} (hf : 
       simp (disch := decide) only [w3, w2, w1, f16, Nat.zero_add, Nat.reduceAdd],
       (((a1.trans a2).trans a3).trans a4).mono (by simp)⟩
 
-theorem f16_add {x : Nat → BitVec 32} {y : Nat → Nat} (h : ∀ e < 16, (x e).toNat = y e) (hy : ∀ e < 16, y e ≤ 16) :
-    (f16 (· + ·) x).toNat = csum y 16 := by
-  have a : ∀ {u v : BitVec 32} {m n : Nat}, u.toNat = m → v.toNat = n → m + n < 4294967296 → (u + v).toNat = m + n := by
-    intro u v m n h1 h2 h3; subst h1; subst h2; rw [BitVec.toNat_add]; exact Nat.mod_eq_of_lt h3
-  have g : ∀ e < 4, (((x e) + (x (e + 8))) + ((x (e + 4)) + (x (e + 12)))).toNat = (y e + y (e + 8)) + (y (e + 4) + y (e + 12)) := fun e he => by
-    have h1 := hy e (by omega_using [he]); have h2 := hy (e + 8) (by omega_using [he])
-    have h3 := hy (e + 4) (by omega_using [he]); have h4 := hy (e + 12) (by omega_using [he])
-    exact a (a (h _ (by omega_using [he])) (h _ (by omega_using [he])) (by omega_using [h1, h2]))
-      (a (h _ (by omega_using [he])) (h _ (by omega_using [he])) (by omega_using [h3, h4])) (by omega_using [h1, h2, h3, h4])
-  have b : ∀ e < 4, (y e + y (e + 8)) + (y (e + 4) + y (e + 12)) ≤ 64 := fun e he => by
-    have h1 := hy e (by omega_using [he]); have h2 := hy (e + 8) (by omega_using [he])
-    have h3 := hy (e + 4) (by omega_using [he]); have h4 := hy (e + 12) (by omega_using [he])
-    omega_using [h1, h2, h3, h4]
-  have b0 := b 0 (by decide); have b1 := b 1 (by decide); have b2 := b 2 (by decide); have b3 := b 3 (by decide)
-  refine (a (a (g 0 (by decide)) (g 2 (by decide)) (by omega_using [b0, b2])) (a (g 1 (by decide)) (g 3 (by decide))
-    (by omega_using [b1, b3])) (by omega_using [b0, b1, b2, b3])).trans ?_
-  simp only [csum, Nat.reduceAdd]
-  omega_using []
-
 theorem minD_le {b : Nat} {u v : BitVec 32} : b ≤ (minD u v).toNat ↔ b ≤ u.toNat ∧ b ≤ v.toNat := by
   unfold minD
   split <;> rename_i h <;> rw [BitVec.ult, decide_eq_true_iff] at h <;> omega_using [h]
@@ -446,15 +427,6 @@ open VG.Proof.MlDsa.Round hiding pR coeffAddr polyIs_of_toNat coeffAt_frame n_eq
 open VG.Impl.MlDsa.X86_64.Round (g32 g88 dMod qImm)
 open VG.Proof.MlDsa (gamma2s)
 open VG.Spec.MlDsa (q)
-
-/-- `s` less than `2q`, reduced. -/
-theorem minD_csub {s : BitVec 32} (h : s.toNat < 2 * q) : minD s (s - qImm) = csubL s := by
-  apply BitVec.eq_of_toNat_eq
-  rw [csubL_toNat h, condSub, minD, show q = 8380417 from rfl]
-  rw [show q = 8380417 from rfl] at h
-  have e : (s - qImm).toNat = (s.toNat + 4286586879) % 4294967296 := by
-    rw [BitVec.toNat_sub, show qImm.toNat = 8380417 from rfl]; omega_using []
-  split <;> rename_i h1 <;> rw [BitVec.ult, decide_eq_true_iff, e] at h1 <;> [skip; rw [e]] <;> split <;> omega_arith
 
 /-- A difference of values less than `q`, reduced. -/
 theorem minD_cadd {d : BitVec 32} (h : d.toNat < q ∨ 2 ^ 32 - q ≤ d.toNat) : minD d (d + qImm) = caddL d := by
@@ -618,16 +590,6 @@ theorem acc_ok {t : Poly → Poly → Poly} {is : List Instr} {f : BitVec 32 →
   exact ⟨tr, s', he, abiPreserved_of_exec hm he (gprPreserved_of hk (by decide) hf (by simpa using hs.2.2.2.1)),
     VG.Proof.MlDsa.Arith.polyIs_of_toNat fun k hk => by rw [hco k hk]; exact hv k hk⟩
 
-theorem add_correct (s : State) (hs : (accK Spec.MlDsa.add).pre s) :
-    ∃ t s', Exec isa addZ s t s' ∧ abiPreserved s s' ∧ (accK Spec.MlDsa.add).post s s' :=
-  acc_ok (f := fun a b => minD (a + b) (a + b - qImm))
-    (is := [zb .vpaddd .xmm0 .xmm0 .xmm1, zb .vpsubd .xmm1 .xmm0 .xmm15, zb .vpminud .xmm0 .xmm0 .xmm1]) s hs
-    (by decide) (fun _ => rfl) (fun x h => by rw [← h]; rfl) (fun k hk => by
-      have ha := hs.2.2.2.2.2.1 k hk; have hb := hs.2.2.2.2.2.2 k hk
-      rw [minD_csub (by rw [BitVec.toNat_add]; exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) (by omega_using [ha, hb])), add_get _ _ hk,
-        addD_toNat ha hb, ← polyAt_val hs.2.2.2.2.2.1 hk, ← polyAt_val hs.2.2.2.2.2.2 hk, val_add])
-    rfl (by decide +kernel) (by decide +kernel)
-
 theorem sub_correct (s : State) (hs : (accK Spec.MlDsa.sub).pre s) :
     ∃ t s', Exec isa subZ s t s' ∧ abiPreserved s s' ∧ (accK Spec.MlDsa.sub).post s s' :=
   acc_ok (f := fun a b => minD (a - b) (a - b + qImm))
@@ -637,11 +599,6 @@ theorem sub_correct (s : State) (hs : (accK Spec.MlDsa.sub).pre s) :
       rw [minD_cadd (sub_range ha (Nat.le_of_lt hb)), sub_get _ _ hk,
         subD_toNat ha hb, ← polyAt_val hs.2.2.2.2.2.1 hk, ← polyAt_val hs.2.2.2.2.2.2 hk, val_sub])
     rfl (by decide +kernel) (by decide +kernel)
-
-theorem add_verified : Verified X86_64.target addZ (Proof.MlDsa.addContract X86_64.abi) :=
-  Verified.of_correct add_correct (VG.Taint.constantTime (A := taint) accτ acc_agree (by taint_decide)) (by
-    mldsa_implies [Proof.MlDsa.addContract, Proof.MlDsa.accSig, accK, X86_64.abi, X86_64.argRegs]
-      [accSat] using accSat)
 
 theorem sub_verified : Verified X86_64.target subZ (Proof.MlDsa.subContract X86_64.abi) :=
   Verified.of_correct sub_correct (VG.Taint.constantTime (A := taint) accτ acc_agree (by taint_decide)) (by
@@ -876,11 +833,6 @@ theorem normLt_correct (s₀ : State) (hp : normLtK.pre s₀) :
   obtain ⟨t, s', he, ⟨hv, hf⟩, hk⟩ := WP.keep [.rax, .rcx, .rsi, .rdi] hW (writesOnly_of (by decide +kernel))
   exact ⟨t, s', he, abiPreserved_of_exec (by decide +kernel) he (gprPreserved_of hk (by decide) hf (by simp)), hv⟩
 
-/-! ### `vg_mldsa_make_hint_avx512` -/
-
-theorem condSub_lt' {x : Nat} (h : x < 2 * q) : condSub x < q := by
-  rw [condSub]; rw [show q = 8380417 from rfl] at *; split <;> omega_arith
-
 theorem eval_append : ∀ {l l' : List Instr}, ops l = true → ∀ x, eval (l ++ l') x = eval l' (eval l x)
   | [], _, _, _ => rfl
   | i :: l, l', h, x => by
@@ -888,58 +840,6 @@ theorem eval_append : ∀ {l l' : List Instr}, ops l = true → ∀ x, eval (l +
     obtain ⟨⟨d, f⟩, hi⟩ := Option.isSome_iff_exists.mp h.1
     rw [List.cons_append, eval, eval, hi]
     exact eval_append h.2 _
-
-theorem high_eval3 {g : Nat} (h : g ∈ gamma2s) (x : XReg → BitVec 32) {r : XReg} (hr : r ≠ .xmm2) :
-    eval (high g .xmm3 .xmm0 .xmm2) x r = if r = .xmm3 then hiD g (x .xmm15) (x .xmm14) (x .xmm13) (x .xmm0) else x r := by
-  rcases mem_gamma2s h with rfl | rfl <;> cases r <;> first | exact absurd rfl hr | rfl
-
-theorem high_eval0 {g : Nat} (h : g ∈ gamma2s) (x : XReg → BitVec 32) {r : XReg} (hr : r ≠ .xmm2) :
-    eval (high g .xmm0 .xmm1 .xmm2) x r = if r = .xmm0 then hiD g (x .xmm15) (x .xmm14) (x .xmm13) (x .xmm1) else x r := by
-  rcases mem_gamma2s h with rfl | rfl <;> cases r <;> first | exact absurd rfl hr | rfl
-
-def mhA : List Instr := [zb .vpaddd .xmm1 .xmm1 .xmm0, zb .vpsubd .xmm2 .xmm1 .xmm12, zb .vpminud .xmm1 .xmm1 .xmm2]
-def mhZ : List Instr :=
-  [zb .vpxord .xmm0 .xmm0 .xmm3, zb .vpaddd .xmm0 .xmm0 .xmm11, zsh .vpsrld .xmm0 .xmm0 6, zb .vpaddd .xmm10 .xmm10 .xmm0]
-
-def mhIs (g : Nat) : List Instr :=
-  mhA ++ (high g .xmm3 .xmm0 .xmm2 ++ (high g .xmm0 .xmm1 .xmm2 ++ mhZ))
-
-theorem mh_eval {g : Nat} (h : g ∈ gamma2s) {x : XReg → BitVec 32} (hc : ∀ c ∈ hcs g ++ [(.xmm11, 63)], x c.1 = c.2)
-    (h0 : (x .xmm0).toNat < q) (h1 : (x .xmm1).toNat < q) :
-    (∀ c ∈ hcs g ++ [(.xmm11, 63)], eval (mhIs g) x c.1 = c.2) ∧ eval (mhIs g) x .xmm0 = mhL g (x .xmm1) (x .xmm0) ∧
-      eval (mhIs g) x .xmm10 = x .xmm10 + mhL g (x .xmm1) (x .xmm0) := by
-  have h15 := hc (.xmm15, BitVec.ofNat 32 (g - 1)) (by simp [hcs]); have h14 := hc (.xmm14, BitVec.ofNat 32 (qMul g)) (by simp [hcs])
-  have h13 := hc (.xmm13, k13 g) (by simp [hcs]); have h12 := hc (.xmm12, qImm) (by simp [hcs])
-  have h11 := hc (.xmm11, 63) (by simp [hcs])
-  dsimp only at h15 h14 h13 h12 h11
-  have hs : (x .xmm1 + x .xmm0).toNat < 2 * q := by
-    rw [BitVec.toNat_add]; exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) (by omega_using [h0, h1])
-  have hs' : (csubL (x .xmm1 + x .xmm0)).toNat < q := by
-    rw [csubL_toNat hs]; exact condSub_lt' hs
-  have e : ((hiD g (x .xmm15) (x .xmm14) (x .xmm13) (minD (x .xmm1 + x .xmm0) (x .xmm1 + x .xmm0 - x .xmm12)) ^^^
-      hiD g (x .xmm15) (x .xmm14) (x .xmm13) (x .xmm0)) + x .xmm11) >>> 6 = mhL g (x .xmm1) (x .xmm0) := by
-    rw [h15, h14, h13, h12, h11, minD_csub hs, hiD_eq h hs', hiD_eq h h0, mhL, BitVec.add_comm (x .xmm1)]; rfl
-  have o1 : ops (high g .xmm3 .xmm0 .xmm2) = true := by rcases mem_gamma2s h with rfl | rfl <;> decide
-  have o2 : ops (high g .xmm0 .xmm1 .xmm2) = true := by rcases mem_gamma2s h with rfl | rfl <;> decide
-  obtain ⟨y, hy⟩ : ∃ y, y = eval (high g .xmm0 .xmm1 .xmm2) (eval (high g .xmm3 .xmm0 .xmm2) (eval mhA x)) := ⟨_, rfl⟩
-  have hY : ∀ r, r ≠ .xmm2 → r ≠ .xmm0 → r ≠ .xmm3 → r ≠ .xmm1 → y r = x r := fun r n2 n0 n3 n1 => by
-    rw [hy, high_eval0 h _ n2, ifn n0, high_eval3 h _ n2, ifn n3]
-    cases r <;> first | exact absurd rfl n1 | exact absurd rfl n2 | rfl
-  have y0 : y .xmm0 = hiD g (x .xmm15) (x .xmm14) (x .xmm13) (minD (x .xmm1 + x .xmm0) (x .xmm1 + x .xmm0 - x .xmm12)) := by
-    rw [hy, high_eval0 h _ (by decide), ifp rfl]
-    simp only [high_eval3 h _ (show XReg.xmm15 ≠ .xmm2 by decide), high_eval3 h _ (show XReg.xmm14 ≠ .xmm2 by decide),
-      high_eval3 h _ (show XReg.xmm13 ≠ .xmm2 by decide), high_eval3 h _ (show XReg.xmm1 ≠ .xmm2 by decide), reduceCtorEq, ite_false]
-    rfl
-  have y3 : y .xmm3 = hiD g (x .xmm15) (x .xmm14) (x .xmm13) (x .xmm0) := by
-    rw [hy, high_eval0 h _ (by decide), ifn (by decide), high_eval3 h _ (by decide), ifp rfl]; rfl
-  rw [mhIs, eval_append (by decide), eval_append o1, eval_append o2, ← hy]
-  refine ⟨fun c hc' => ?_, ?_, ?_⟩
-  · refine Eq.trans ?_ (hc c hc')
-    simp only [hcs, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hc'
-    rcases hc' with rfl | rfl | rfl | rfl | rfl <;> exact hY _ XReg.noConfusion XReg.noConfusion XReg.noConfusion XReg.noConfusion
-  · rw [← e, ← y0, ← y3, ← hY .xmm11 (by decide) (by decide) (by decide) (by decide)]; rfl
-  · rw [← e, ← y0, ← y3, ← hY .xmm11 (by decide) (by decide) (by decide) (by decide),
-      ← hY .xmm10 (by decide) (by decide) (by decide) (by decide)]; rfl
 
 theorem normLt_ct : ConstantTime isa normLtK.pre normLtK.pub normLtZ :=
   VG.Taint.constantTime (A := X86_64.taint) (regsLo [.rdi, .rsp] [.rsi])
@@ -953,119 +853,6 @@ theorem normLt_ct : ConstantTime isa normLtK.pre normLtK.pub normLtZ :=
 theorem normLt_verified : Verified X86_64.target normLtZ (Proof.MlDsa.normLtContract X86_64.abi) :=
   Verified.of_correct normLt_correct normLt_ct (by
     round_implies [Proof.MlDsa.normLtContract, Proof.MlDsa.normLtSig, normLtK, X86_64.abi, X86_64.argRegs] [normSat] using normSat)
-
-/-- A sum over the sixteen lanes' sums. -/
-theorem csum_split (f : Nat → Nat) : ∀ m, csum f (16 * m) = csum (fun e => csum (fun j => f (16 * j + e)) m) 16
-  | 0 => rfl
-  | m + 1 => by
-    have ih := csum_split f m
-    simp only [csum] at ih ⊢
-    rw [Nat.mul_succ]
-    simp only [csum, ih, Nat.add_zero]
-    omega_using []
-
-theorem makeHint_correct (s₀ : State) (hp : makeHintK.pre s₀) :
-    ∃ t s', Exec isa makeHintZ s₀ t s' ∧ abiPreserved s₀ s' ∧ makeHintK.post s₀ s' := by
-  have hg : arg32 s₀ .rdx ∈ gamma2s := hp.2.2.2.2.2.2.2.1
-  have hz : Reduced s₀.mem (s₀.gpr .rdi) := hp.2.2.2.2.2.2.2.2.1
-  have hr : Reduced s₀.mem (s₀.gpr .rsi) := hp.2.2.2.2.2.2.2.2.2
-  let F : Nat → BitVec 32 := fun k => mhL (arg32 s₀ .rdx) (coeffAt s₀.mem (s₀.gpr .rdi) k) (coeffAt s₀.mem (s₀.gpr .rsi) k)
-  have hF : ∀ k < 256, (F k).toNat ≤ 1 := fun k hk => mhL_le hg (hz k (by rw [n_eq]; exact hk)) (hr k (by rw [n_eq]; exact hk))
-  have hW : WP isa makeHintZ s₀ fun s' => Frame [pR (s₀.gpr .rcx)] s₀.mem s'.mem ∧
-      (∀ k < 256, coeffAt s'.mem (s₀.gpr .rcx) k = F k) ∧ ((s'.gpr .rax).setWidth 32).toNat = csum (fun k => (F k).toNat) 256 := by
-    refine byGamma_ok (.inr ⟨rfl, rfl⟩) hg (P := fun s' => Frame [pR (s₀.gpr .rcx)] s₀.mem s'.mem ∧
-      (∀ k < 256, coeffAt s'.mem (s₀.gpr .rcx) k = F k) ∧
-      ∀ e < 16, (s'.zdword .xmm10 e).toNat = csum (fun j => (F (16 * j + e)).toNat) 16)
-      (fun g hg' hge s h10 hm hk => ?_) fun s ⟨hf, hc, hv⟩ => ?_
-    · refine WP.seq (WP.mono (show WP isa (.block (csts (hcs g ++ [(.xmm11, 63), (.xmm10, 0)]))) s _ from csts_ok (by simp [hcs]) s)
-        fun s1 ⟨c1, _, k1, m1⟩ => ?_)
-      have g1 : s1.gpr .rdi = s₀.gpr .rdi := by rw [k1.gpr (by decide), hk.gpr (by decide)]
-      have g3 : s1.gpr .rsi = s₀.gpr .rsi := by rw [k1.gpr (by decide), hk.gpr (by decide)]
-      have g2 : s1.gpr .r10 = s₀.gpr .rcx := by rw [k1.gpr (by decide), h10]
-      have hb : ([zld .xmm0 .rsi, zld .xmm1 .rdi, zb .vpaddd .xmm1 .xmm1 .xmm0, zb .vpsubd .xmm2 .xmm1 .xmm12, zb .vpminud .xmm1 .xmm1 .xmm2] ++
-          high g .xmm3 .xmm0 .xmm2 ++ high g .xmm0 .xmm1 .xmm2 ++
-          [zb .vpxord .xmm0 .xmm0 .xmm3, zb .vpaddd .xmm0 .xmm0 .xmm11, zsh .vpsrld .xmm0 .xmm0 6, zb .vpaddd .xmm10 .xmm10 .xmm0,
-            zst .r10 .xmm0, zadd .rdi 1, zadd .rsi 1, zadd .r10 1]) =
-          lds [(.xmm0, .rsi), (.xmm1, .rdi)] ++ (mhIs g ++ (sto (some (.r10, .xmm0)) ++ adds [.rdi, .rsi, .r10])) := by
-        rcases mem_gamma2s hg' with rfl | rfl <;> rfl
-      rw [hb]
-      refine WP.mono (zloop_ok (o := some (.r10, .xmm0)) (v := F)
-        (K := fun i e x => (∀ c ∈ hcs g ++ [(.xmm11, 63)], x c.1 = c.2) ∧ (x .xmm10).toNat = csum (fun j => (F (16 * j + e)).toNat) i)
-        (by decide) (by decide) (fun l hl => ?_) (fun w hw => ?_) (by rcases mem_gamma2s hg' with rfl | rfl <;> decide)
-        (fun e he => ⟨fun c hc => c1 e he c (by
-          rcases List.mem_append.mp hc with hc | hc
-          · exact List.mem_append_left _ hc
-          · cases List.mem_singleton.mp hc; simp), by
-          show (s1.zdword .xmm10 e).toNat = 0
-          rw [show s1.zdword .xmm10 e = 0 from c1 e he (.xmm10, 0) (by simp)]; rfl⟩)
-        fun i hi' e he x hx => ?_) fun s2 hI => ?_
-      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hl
-        rcases hl with rfl | rfl
-        · exact ⟨by decide, by rw [g3, k1.2.1, hk.2.1, hp.1]; simp, fun w hw => by cases hw; exact .inr (by rw [g3, g2]; exact hp.2.2.2.1)⟩
-        · exact ⟨by decide, by rw [g1, k1.2.1, hk.2.1, hp.1]; simp, fun w hw => by cases hw; exact .inr (by rw [g1, g2]; exact hp.2.2.1)⟩
-      · cases hw; exact ⟨by decide, by rw [g2, k1.2.2, hk.2.2, hp.2.1]; simp⟩
-      · obtain ⟨y, hy⟩ : ∃ y, y = ldv s1.mem s1.gpr (16 * i + e) [(.xmm0, .rsi), (.xmm1, .rdi)] x := ⟨_, rfl⟩
-        have h0 : y .xmm0 = coeffAt s₀.mem (s₀.gpr .rsi) (16 * i + e) := by rw [hy, ← hm, ← m1, ← g3]; rfl
-        have h1 : y .xmm1 = coeffAt s₀.mem (s₀.gpr .rdi) (16 * i + e) := by rw [hy, ← hm, ← m1, ← g1]; rfl
-        have hlt : 16 * i + e < 256 := by omega_using [hi', he]
-        obtain ⟨a, b, c⟩ := mh_eval hg' (x := y) (fun c hc => by
-          refine Eq.trans ?_ (hx.1 c hc)
-          simp only [hcs, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hc
-          rcases hc with rfl | rfl | rfl | rfl | rfl <;> (rw [hy]; rfl)) (by rw [h0]; exact hr _ (by rw [n_eq]; exact hlt))
-          (by rw [h1]; exact hz _ (by rw [n_eq]; exact hlt))
-        have e1 : mhL g (y .xmm1) (y .xmm0) = F (16 * i + e) := by rw [h0, h1, ← hge]
-        have h10' : y .xmm10 = x .xmm10 := by rw [hy]; rfl
-        rw [← hy]
-        refine ⟨⟨a, ?_⟩, fun w hw => by cases hw; exact b.trans e1⟩
-        rw [c, e1, h10', BitVec.toNat_add, hx.2, csum]
-        refine Nat.mod_eq_of_lt ?_
-        have := Arith.YHintL.csum_le (f := fun j => (F (16 * j + e)).toNat) (m := i) fun j hj => hF _ (by omega_using [hj, he, hi'])
-        have h2 := hF _ hlt
-        omega_using [this, h2, hi']
-      · have hf := hI.frame; have hc := hI.coeff _ rfl
-        rw [Option.map_some, Option.toList_some, m1, hm, g2] at hf
-        dsimp only at hc
-        rw [g2] at hc
-        exact ⟨hf, fun k hk => by rw [hc k hk, ifp hk], fun e he => (hI.regs e he).2⟩
-    · rw [show (total .xmm10 .xmm0 ++ [.movqR .rax .xmm10, .mov32 .rax (.reg .rax)] ++ yepi) = fold4 .vpaddd .xmm10 .xmm0 ++
-        (([.movqR .rax .xmm10, .mov32 .rax (.reg .rax)] : List Instr) ++ yepi) from rfl, WP.block_append_iff]
-      refine WP.mono (fold4_ok (f := (· + ·)) rfl (by decide) s) fun s3 ⟨v3, a3⟩ => ?_
-      rw [WP.block_append_iff]
-      refine WP.mono (Q := fun (s4 : State) => s4.gpr .rax = BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.extractLsb' 0 64 (s3.xmm .xmm10))) ∧ s4.mem = s3.mem)
-        (by xrun; first | done | exact ⟨rfl, rfl⟩ | rfl) fun s4 ⟨h4, m4⟩ => WP.mono (yepi_ok s4) fun s5 ⟨m5, g5⟩ => ?_
-      rw [m5, m4, a3.mem, g5, h4, VG.Proof.MlDsa.X86_64.Round.sw3264, movq_low, v3, f16_add hv fun e he =>
-        Arith.YHintL.csum_le (m := 16) fun j hj => hF _ (by omega_using [he, hj])]
-      exact ⟨hf, hc, (csum_split (fun k => (F k).toNat) 16).symm⟩
-  obtain ⟨t, s', he, ⟨hf, hv, hax⟩, hk⟩ := WP.keep [.rax, .rcx, .rdx, .rsi, .rdi, .r10] hW (writesOnly_of (by decide +kernel))
-  refine ⟨t, s', he, abiPreserved_of_exec (by decide +kernel) he (gprPreserved_of hk (by decide) hf (by simpa using hp.2.2.2.2.2.2.1)), ?_, ?_⟩
-  · refine hintIs_of_toNat fun k hk' => ?_
-    apply BitVec.eq_of_toNat_eq
-    rw [hv k hk', mhL_toNat hg (hz k hk') (hr k hk'), zipWith_get _ _ _ hk', VG.Proof.MlDsa.Round.polyAt_get _ _ hk', VG.Proof.MlDsa.Round.polyAt_get _ _ hk']
-    simp only [BitVec.natCast_eq_ofNat, BitVec.toNat_ofNat]
-    exact (Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (Bool.toNat_le _) (by decide))).symm
-  · have e := csum_onesFrom (Vector.zipWith (Spec.MlDsa.makeHint (arg32 s₀ .rdx)) (polyAt s₀.mem (s₀.gpr .rdi))
-      (polyAt s₀.mem (s₀.gpr .rsi))) (fun k => (F k).toNat) (fun k hk' => by
-        rw [zipWith_get _ _ _ (by rw [n_eq]; exact hk'), VG.Proof.MlDsa.Round.polyAt_get _ _ (by rw [n_eq]; exact hk'),
-          VG.Proof.MlDsa.Round.polyAt_get _ _ (by rw [n_eq]; exact hk')]
-        exact mhL_toNat hg (hz k (by rw [n_eq]; exact hk')) (hr k (by rw [n_eq]; exact hk'))) 256 (Nat.le_refl _)
-    obtain e0 : onesFrom (Vector.zipWith (Spec.MlDsa.makeHint (arg32 s₀ .rdx)) (polyAt s₀.mem (s₀.gpr .rdi))
-        (polyAt s₀.mem (s₀.gpr .rsi))) 256 = 0 := onesFrom_n _
-    rw [hax, hintOnes_single]
-    omega_using [e, e0]
-
-theorem makeHint_ct : ConstantTime isa makeHintK.pre makeHintK.pub makeHintZ :=
-  VG.Taint.constantTime (A := X86_64.taint) (regsLo [.rdi, .rsi, .rcx, .rsp] [.rdx])
-    (fun _ _ _ _ hp => agree_regsLo (fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
-      exacts [hp.1, hp.2.1, hp.2.2.1, hp.2.2.2.1]) fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact hp.2.2.2.2)
-    (by taint_decide)
-
-theorem makeHint_verified : Verified X86_64.target makeHintZ (Proof.MlDsa.makeHintContract X86_64.abi) :=
-  Verified.of_correct makeHint_correct makeHint_ct (by
-    round_implies [Proof.MlDsa.makeHintContract, Proof.MlDsa.makeHintSig, makeHintK, hintK, X86_64.abi, X86_64.argRegs] [hintSat]
-      using hintSat)
 
 end
 

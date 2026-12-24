@@ -4,10 +4,10 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx512
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Round.Round
 
 /-!
-# ML-DSA on x86-64: sums, rounding and hints with AVX-512
+# ML-DSA on x86-64: differences and rounding with AVX-512
 
-`vg_mldsa_add_avx512`, `vg_mldsa_sub_avx512`, `vg_mldsa_low_bits_avx512`,
-`vg_mldsa_norm_lt_avx512` and `vg_mldsa_make_hint_avx512` compute what the
+`vg_mldsa_sub_avx512`, `vg_mldsa_low_bits_avx512` and
+`vg_mldsa_norm_lt_avx512` compute what the
 functions of `AddSub.lean` and `Round.lean` do, on sixteen coefficients at a
 time, in the doublewords of `zmm` registers.
 
@@ -38,11 +38,7 @@ def zsh (op : ZShiftOp) (d a : XReg) (n : Nat) : Instr := .zop (.vshift op d a (
 def zld (d : XReg) (p : Reg) : Instr := .vmovdqu32Load d (at_ p 0)
 def zst (p : Reg) (r : XReg) : Instr := .vmovdqu32Store (at_ p 0) r
 
-/-! ## Sums and differences -/
-
-def addZ : Prog isa :=
-  .seq (.block (zconst .xmm15 qImm)) (.seq (rcxLoop 16 [zld .xmm0 .rdi, zld .xmm1 .rsi, zb .vpaddd .xmm0 .xmm0 .xmm1,
-    zb .vpsubd .xmm1 .xmm0 .xmm15, zb .vpminud .xmm0 .xmm0 .xmm1, zst .rdi .xmm0, zadd .rdi 1, zadd .rsi 1]) (.block yepi))
+/-! ## Differences -/
 
 def subZ : Prog isa :=
   .seq (.block (zconst .xmm15 qImm)) (.seq (rcxLoop 16 [zld .xmm0 .rdi, zld .xmm1 .rsi, zb .vpsubd .xmm0 .xmm0 .xmm1,
@@ -100,20 +96,5 @@ def normLtZ : Prog isa :=
   .seq (rcxLoop 16 [zld .xmm1 .rdi, zb .vpsubd .xmm1 .xmm1 .xmm15, zb .vpminud .xmm0 .xmm0 .xmm1, zadd .rdi 1]) <|
   .block (least .xmm0 .xmm1 ++ [.movqR .rax .xmm0, .mov32 .rax (.reg .rax), .alu .add .rsi (.reg .rsi), .alu .add .rax (.reg .rsi),
     .alu .sub .rax (.imm 8380418), .shift .shr .rax 63, .alu .xor .rax (.imm 1)] ++ yepi)
-
-/-! ## The hints -/
-
-/-- The sum of the doublewords of `zmm r` to all of them, through `t`. -/
-def total (r t : XReg) : List Instr :=
-  [.zop (.vshufi32x4 t r r 0x4E), zb .vpaddd r r t, .zop (.vshufi32x4 t r r 0xB1), zb .vpaddd r r t,
-    .zop (.vpshufd t r 0x4E), zb .vpaddd r r t, .zop (.vpshufd t r 0xB1), zb .vpaddd r r t]
-
-def makeHintZ : Prog isa :=
-  byGamma .rdx .rcx (fun g => highCst g ++ zconst .xmm12 qImm ++ zconst .xmm11 63 ++ zconst .xmm10 0)
-    (fun g => [zld .xmm0 .rsi, zld .xmm1 .rdi, zb .vpaddd .xmm1 .xmm1 .xmm0, zb .vpsubd .xmm2 .xmm1 .xmm12, zb .vpminud .xmm1 .xmm1 .xmm2] ++
-      high g .xmm3 .xmm0 .xmm2 ++ high g .xmm0 .xmm1 .xmm2 ++
-      [zb .vpxord .xmm0 .xmm0 .xmm3, zb .vpaddd .xmm0 .xmm0 .xmm11, zsh .vpsrld .xmm0 .xmm0 6, zb .vpaddd .xmm10 .xmm10 .xmm0,
-        zst .r10 .xmm0, zadd .rdi 1, zadd .rsi 1, zadd .r10 1])
-    (total .xmm10 .xmm0 ++ [.movqR .rax .xmm10, .mov32 .rax (.reg .rax)] ++ yepi)
 
 end VG.Impl.MlDsa.X86_64.Round.Avx512

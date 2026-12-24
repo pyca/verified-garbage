@@ -775,7 +775,7 @@ end
 
 The verified x86-64 implementations of the primitives (`prims`), and what the
 proofs of signing need of them, with any implementation `v` of the polynomial
-arithmetic (`prims_okWith`), with 32 bytes of stack for each call: their
+arithmetic (`prims_okWith`), with 48 bytes of stack for each call: their
 contracts, and, of the samplers whose result signing branches on, that it
 depends only on their public data and that they succeed only if the algorithm
 finishes within `maxBounds` (from what their own proofs say they return,
@@ -796,14 +796,11 @@ open VG.Proof.MlDsa.X86_64 (FnOk ArithImpl)
 def prims : Prims where
   ntt := Impl.MlDsa.X86_64.Arith.ntt
   invNtt := Impl.MlDsa.X86_64.Arith.nttInv
-  mul := Impl.MlDsa.X86_64.Arith.mul
-  add := Impl.MlDsa.X86_64.Arith.add
-  sub := Impl.MlDsa.X86_64.Arith.sub
   ball := Impl.MlDsa.X86_64.Sample.sampleInBall .scalar
   highPack := Impl.MlDsa.X86_64.Round.W1.highPack false
   lowBits := Impl.MlDsa.X86_64.Round.lowBits
   normLt := Impl.MlDsa.X86_64.Round.normLt
-  makeHint := Impl.MlDsa.X86_64.Round.makeHint
+  hintT0 := Impl.MlDsa.X86_64.Arith.T0.hintT0 .sse
   bitPack := Impl.MlDsa.X86_64.Pack.bitPack
   bitUnpack := Impl.MlDsa.X86_64.Pack.bitUnpack
   hintBitPack := Impl.MlDsa.X86_64.Pack.hintBitPack
@@ -828,9 +825,6 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false)
     ball := Impl.MlDsa.X86_64.Sample.sampleInBall K
     ntt := B.ntt
     invNtt := B.invNtt
-    mul := B.mul
-    add := B.add
-    sub := B.sub
     rej8 := B.rej8
     expandMask4 := B.expandMask4
     expandMask8 := B.expandMask8
@@ -838,7 +832,7 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false)
     highPack := B.highPack
     lowBits := B.lowBits
     normLt := B.normLt
-    makeHint := B.makeHint
+    hintT0 := B.hintT0
     sfx := B.sfx
     asfx := B.asfx
     nsfx := B.nsfx
@@ -861,7 +855,7 @@ theorem nosp_of {c : Prog isa} (h : c.allInstrs (fun i => !Taint.clobbers i .rsp
   simpa using List.all_eq_true.mp h i hi
 
 /-- The stack signing gives each call. -/
-abbrev signStack : Nat := 32
+abbrev signStack : Nat := 48
 
 /-! ## The samplers' results -/
 
@@ -904,9 +898,6 @@ def prims_okWithS (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) (vs : Bool
   keccak := Proof.MlKem.X86_64.SpongeOk.of_permutation Q
   ntt := calleeOf v.ok.ntt
   invNtt := calleeOf v.ok.invNtt
-  mul := calleeOf v.ok.mul
-  add := calleeOf v.ok.add
-  sub := calleeOf v.ok.sub
   ball := ⟨16, by decide, Proof.MlDsa.X86_64.Sample.sampleInBall_verified Q, Proof.MlDsa.X86_64.Sample.sampleInBall_nosp Q,
     Proof.MlDsa.X86_64.Sample.sampleInBall_noTouch Q, by
       show 8 * ((Impl.MlDsa.X86_64.Sample.sampleInBall Q.callee).depth + 1) ≤ signStack
@@ -914,7 +905,7 @@ def prims_okWithS (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) (vs : Bool
   highPack := calleeOf v.ok.highPack
   lowBits := calleeOf v.ok.lowBits
   normLt := calleeOf v.ok.normLt
-  makeHint := calleeOf v.ok.makeHint
+  hintT0 := calleeOf v.ok.hintT0
   bitPack := calleeOf v.ok.bitPack
   bitUnpack := calleeOf v.ok.bitUnpack
   hintBitPack := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.hintBitPack) (by decide +kernel)
@@ -966,11 +957,8 @@ theorem slotNames_ok (P : Prims) (ℓ : Nat) : SlotsOk P (slotNames P ℓ) := fu
   | 1, _, _ => rfl
   | 2, h, _ => absurd rfl h
   | 3, _, _ => rfl
-  | 4, _, _ => rfl
-  | 5, _, _ => rfl
-  | 6, _, _ => rfl
-  | 7, _, h => absurd rfl h
-  | _ + 8, _, _ => rfl
+  | 4, _, h => absurd rfl h
+  | _ + 5, _, _ => rfl
 
 /-- The primitives, with the polynomial arithmetic of `v`, called by their
 addresses, which the slots hold for the parameter set's `ℓ`. -/

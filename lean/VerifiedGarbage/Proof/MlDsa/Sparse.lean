@@ -153,9 +153,12 @@ theorem sampleInBall_chal {τ b : Nat} (hτ : τ ≤ 256) {ρ : List Byte} {c : 
 def WinAt (m : Mem) (w : Addr) (c : IPoly) : Prop :=
   ∀ k < (winOffs (chal c) 256).length, (coeffAt m w k).toNat = (winOffs (chal c) 256).getD k 0
 
-/-- The windows at `e` are of `s`, plus `b`. -/
-def WinOf (m : Mem) (e : Addr) (b : Nat) (s : Nat → Zq) : Prop :=
-  ∀ i < 768, ofNat (m (e + BitVec.ofNat 64 i)).toNat = ofNat b + if i / 256 % 2 = 0 then -s (i % 256) else s (i % 256)
+/-- The windows of the values `V` are of `s`, plus `b`. -/
+def WinFn (V : Nat → Nat) (b : Nat) (s : Nat → Zq) : Prop :=
+  ∀ i < 768, ofNat (V i) = ofNat b + if i / 256 % 2 = 0 then -s (i % 256) else s (i % 256)
+
+/-- The windows of the bytes at `e` are of `s`, plus `b`. -/
+abbrev WinOf (m : Mem) (e : Addr) (b : Nat) (s : Nat → Zq) : Prop := WinFn (fun i => (m (e + BitVec.ofNat 64 i)).toNat) b s
 
 theorem ofNat_add (a b : Nat) : ofNat (a + b) = ofNat a + ofNat b := Fin.ext (by
   rw [val_ofNat, val_add', val_ofNat, val_ofNat, ← Nat.add_mod])
@@ -172,9 +175,9 @@ theorem winOffs_le (c : Nat → Nat) : ∀ n ≤ 256, ∀ x ∈ winOffs c n, x �
         subst h
         split <;> omega_using []
 
-theorem win_rot {m : Mem} {e : Addr} {b : Nat} {s : Nat → Zq} (h : WinOf m e b s) {i j : Nat} (hi : i < 256) (hj : j < 256) :
-    ofNat (winByte m e (256 - i) j) = ofNat b + rot s i j ∧ ofNat (winByte m e (512 - i) j) = ofNat b - rot s i j := by
-  unfold winByte rot
+theorem win_rot {V : Nat → Nat} {b : Nat} {s : Nat → Zq} (h : WinFn V b s) {i j : Nat} (hi : i < 256) (hj : j < 256) :
+    ofNat (V (256 - i + j)) = ofNat b + rot s i j ∧ ofNat (V (512 - i + j)) = ofNat b - rot s i j := by
+  unfold rot
   constructor
   · rw [h _ (by omega_using [hi, hj])]
     by_cases hij : i ≤ j
@@ -188,9 +191,9 @@ theorem win_rot {m : Mem} {e : Addr} {b : Nat} {s : Nat → Zq} (h : WinOf m e b
       grind
 
 /-- The windows of the first `n` coefficients. -/
-theorem windows_sum {m : Mem} {e : Addr} {b : Nat} {s : Nat → Zq} (h : WinOf m e b s) (C : Nat → Zq)
+theorem windows_sum {V : Nat → Nat} {b : Nat} {s : Nat → Zq} (h : WinFn V b s) (C : Nat → Zq)
     (hC : ∀ i < 256, C i = 0 ∨ C i = 1 ∨ C i = -1) {j : Nat} (hj : j < 256) : ∀ n ≤ 256,
-    ofNat (sumNat (fun k => winByte m e ((winOffs (fun i => (C i).val) n).getD k 0) j) (winOffs (fun i => (C i).val) n).length) =
+    ofNat (sumNat (fun k => V ((winOffs (fun i => (C i).val) n).getD k 0 + j)) (winOffs (fun i => (C i).val) n).length) =
       ofNat (b * (winOffs (fun i => (C i).val) n).length) + sumN (fun i => C i * rot s i j) n
   | 0, _ => by
     rw [winOffs, List.length_nil, sumNat, sumN, Nat.mul_zero]
@@ -200,10 +203,10 @@ theorem windows_sum {m : Mem} {e : Addr} {b : Nat} {s : Nat → Zq} (h : WinOf m
     obtain ⟨hp, hm⟩ := win_rot h (i := n) hn hj
     rw [winOffs, sumN]
     generalize winOffs (fun i => (C i).val) n = l at ih ⊢
-    have key : ∀ x, ofNat (sumNat (fun k => winByte m e ((l ++ [x]).getD k 0) j) (l ++ [x]).length) =
-        ofNat (b * l.length) + sumN (fun i => C i * rot s i j) n + ofNat (winByte m e x j) := fun x => by
+    have key : ∀ x, ofNat (sumNat (fun k => V ((l ++ [x]).getD k 0 + j)) (l ++ [x]).length) =
+        ofNat (b * l.length) + sumN (fun i => C i * rot s i j) n + ofNat (V (x + j)) := fun x => by
       rw [List.length_append, List.length_singleton, sumNat, ofNat_add, ← ih,
-        sumNat_congr (h := fun k => winByte m e (l.getD k 0) j) fun k hk => by
+        sumNat_congr (h := fun k => V (l.getD k 0 + j)) fun k hk => by
           simp only [List.getD_eq_getElem?_getD, List.getElem?_append_left hk]]
       simp only [List.getD_eq_getElem?_getD, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero, Option.getD_some]
     have len : ∀ x, ofNat (b * (l ++ [x]).length) = ofNat (b * l.length) + ofNat b := fun x => by
@@ -230,14 +233,14 @@ theorem Chal.len {τ : Nat} {c : IPoly} (h : Chal τ c) : (winOffs (chal c) 256)
   rw [toRq_get c hi]
   rcases h.co i hi with e | e | e <;> rw [e] <;> rfl
 
-private theorem ofNat_int {N b : Nat} {v : Int} (h : (N : Int) = b + v) : ofNat N = ofNat b + ofInt v := Fin.ext (by
+theorem ofNat_int {N b : Nat} {v : Int} (h : (N : Int) = b + v) : ofNat N = ofNat b + ofInt v := Fin.ext (by
   have := KeyGen.ofInt_val v
   rw [val_add', val_ofNat, val_ofNat]
   generalize (ofInt v).val = x at this ⊢
   rw [q_eq]
   omega_using [h, this])
 
-private theorem ofInt_neg (v : Int) : ofInt (-v) = -ofInt v := Fin.ext (by
+theorem ofInt_neg (v : Int) : ofInt (-v) = -ofInt v := Fin.ext (by
   have h := KeyGen.ofInt_val v
   have h' := KeyGen.ofInt_val (-v)
   rw [val_neg]
@@ -260,6 +263,7 @@ theorem TableOf.win {m : Mem} {e : Addr} {b : Nat} {v : IPoly} (h : TableOf 1024
 theorem TableOf.win256 {m : Mem} {e : Addr} {b : Nat} {v : IPoly} (h : TableOf 1024 m e b fun i => v[i]!) :
     WinOf m (e + 256) b (fun i => -(toRq v)[i]!) := fun i hi => by
   have := ofNat_int (h (256 + i) (by omega_using [hi]))
+  dsimp only
   rw [show e + 256 + BitVec.ofNat 64 i = e + BitVec.ofNat 64 (256 + i) by rw [BitVec.ofNat_add, BitVec.add_assoc]; rfl, this]
   simp only [toRq_get v (Nat.mod_lt i (by decide : 256 > 0)), Nat.add_mod_left]
   by_cases h2 : i / 256 % 2 = 0
@@ -277,19 +281,24 @@ theorem mulR_neg (c s : Nat → Zq) (j : Nat) : mulR c (fun i => -s i) j = -mulR
   grind
 
 /-- The sum of a challenge's windows, in `R_q`. -/
-theorem winSum_get {m : Mem} {w e : Addr} {τ b : Nat} {c : IPoly} {s : Nat → Zq} (hc : Chal τ c) (hw : WinAt m w c)
-    (hs : WinOf m e b s) {j : Nat} (hj : j < 256) : ofNat (winSum m w e τ j) = ofNat (b * τ) + mulR ((toRq c)[·]!) s j := by
+theorem winFn_get {m : Mem} {w : Addr} {V : Nat → Nat} {τ b : Nat} {c : IPoly} {s : Nat → Zq} (hc : Chal τ c) (hw : WinAt m w c)
+    (hs : WinFn V b s) {j : Nat} (hj : j < 256) : ofNat (sumNat (fun k => V ((coeffAt m w k).toNat + j)) τ) = ofNat (b * τ) + mulR ((toRq c)[·]!) s j := by
   have h := windows_sum hs (fun i => (toRq c)[i]!) (fun i hi => by
     rw [toRq_get c hi]
     rcases hc.co i hi with e | e | e <;> rw [e]
     · exact .inl rfl
     · exact .inr (.inl rfl)
     · exact .inr (.inr rfl)) hj 256 (Nat.le_refl _)
-  have e : winSum m w e τ j = sumNat (fun k => winByte m e ((winOffs (chal c) 256).getD k 0) j) (winOffs (chal c) 256).length := by
-    unfold winSum
+  have e : sumNat (fun k => V ((coeffAt m w k).toNat + j)) τ =
+      sumNat (fun k => V ((winOffs (chal c) 256).getD k 0 + j)) (winOffs (chal c) 256).length := by
     rw [hc.len]
     exact sumNat_congr fun k hk => by rw [hw k (by rw [hc.len]; exact hk)]
   rwa [show winOffs (fun i => ((toRq c)[i]!).val) 256 = winOffs (chal c) 256 from rfl, ← e, hc.len] at h
+
+/-- The sum of a challenge's windows of bytes, in `R_q`. -/
+theorem winSum_get {m : Mem} {w e : Addr} {τ b : Nat} {c : IPoly} {s : Nat → Zq} (hc : Chal τ c) (hw : WinAt m w c)
+    (hs : WinOf m e b s) {j : Nat} (hj : j < 256) : ofNat (winSum m w e τ j) = ofNat (b * τ) + mulR ((toRq c)[·]!) s j :=
+  winFn_get hc hw hs hj
 
 /-- What `vg_mldsa_add_windows` writes, in `R_q`. -/
 theorem addWindows_get {m m' : Mem} {f w e : Addr} {τ b : Nat} {c : IPoly} {s : Nat → Zq} (hc : Chal τ c) (hw : WinAt m w c)

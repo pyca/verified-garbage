@@ -55,9 +55,9 @@ structure KOk (P : Prims) (SL : List String) : Prop where
   absorb : SpongeFn P.absorb Proof.Sha3.absorbX86_64
   pad : SpongeFn P.pad Proof.Sha3.padX86_64
   squeeze : SpongeFn P.squeeze Proof.Sha3.squeezeX86_64
-  absorbSl : P.viaSlots = true → SL[15]? = some ("vg_keccak_absorb_scratch" ++ P.ksfx)
-  padSl : P.viaSlots = true → SL[16]? = some ("vg_keccak_pad_scratch" ++ P.ksfx)
-  squeezeSl : P.viaSlots = true → SL[17]? = some ("vg_keccak_squeeze_scratch" ++ P.ksfx)
+  absorbSl : P.viaSlots = true → SL[12]? = some ("vg_keccak_absorb_scratch" ++ P.ksfx)
+  padSl : P.viaSlots = true → SL[13]? = some ("vg_keccak_pad_scratch" ++ P.ksfx)
+  squeezeSl : P.viaSlots = true → SL[14]? = some ("vg_keccak_squeeze_scratch" ++ P.ksfx)
 
 /-! ## Checks -/
 
