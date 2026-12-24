@@ -349,6 +349,7 @@ mov rax, QWORD PTR [rdi+24752]
 mov QWORD PTR [rdi+1584], rax
 mov rax, QWORD PTR [rdi+24760]
 mov QWORD PTR [rdi+1592], rax
+mov BYTE PTR [rdi+8184], 1
 call {vg_p384_mul_base_ifma}
 mov r12, rsi
 mov esi, 736
