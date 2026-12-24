@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Fe48.X86_64.P384LanesK
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Lanes
 
 /-!
@@ -49,17 +50,13 @@ place `pB`, `[e, s, w, t] + B` into `ymm j` and `[e, e, w, t] + B` into `ymm (8 
 def lin1Limb (pS pB j : Nat) : List Instr :=
   [.evStore (at_ .rdi (slotOff pS + 32 * j)) (vreg j),
    .eop (.vpermq (vreg 16) (vreg j) 179),
-   .eop (.vpermq (vreg 17) (vreg j) 0),
-   .eop (.bin .vpandq (vreg 17) (vreg 17) (vreg 28)),
-   .eop (.bin .vpsubq (vreg 16) (vreg 16) (vreg 17)),
-   .eop (.vpermq (vreg 18) (vreg j) 2),
-   .eop (.bin .vpandq (vreg 18) (vreg 18) (vreg 29)),
-   .eop (.bin .vpsubq (vreg 16) (vreg 16) (vreg 18)),
+   .kAddSubBcst true (vreg 16) .k6 (vreg 16) (at_ .rdi (slotOff pS + 32 * j)),
+   .kAddSubBcst true (vreg 16) .k2 (vreg 16) (at_ .rdi (slotOff pS + 32 * j + 16)),
    .evLoad (vreg 19) (at_ .rdi (slotOff pB + 32 * j)),
    .eop (.bin .vpaddq (vreg j) (vreg 16) (vreg 19)),
    .eop (.vpermq (vreg (8 + j)) (vreg j) 224)]
 
-def lin1 (pS pB : Nat) : List Instr := ldMasks ++ (List.range 8).flatMap (lin1Limb pS pB)
+def lin1 (pS pB : Nat) : List Instr := LanesK.setK .k6 5 ++ (List.range 8).flatMap (lin1Limb pS pB)
 
 /-- The second round's factors, limb `j`: from the first round's results `[e², G, u, t²]` in `ymm j`, `η` (lane 1 at
 place `pS`) and the bias, `[e², η, F + B, t²]` into `ymm j` and `[G, F + B, F + B, F + B]` into `ymm (8 + j)`. -/
@@ -140,9 +137,9 @@ def entOut4 : List Lanes.OutV := [⟨0, [[⟨0, 1, 1, false⟩], [⟨1, 1, 2, fa
 
 /-- The entry's code. -/
 def entCode : Prog isa :=
-  .seq (.block (Lanes.genLin mb entIn0 entOut0)) <| .seq mulP <| .seq (.block (Lanes.genLin mb entIn1 entOut1)) <| .seq mulP <|
-  .seq (.block (Lanes.genLin mb entIn2 entOut2)) <| .seq mulP <| .seq (.block (Lanes.genLin mb entIn3 entOut3)) <| .seq mulP <|
-  .seq (.block (Lanes.genLin mb entIn4 entOut4)) mulP
+  .seq (.block (LanesK.genLinK mb entIn0 entOut0)) <| .seq mulP <| .seq (.block (LanesK.genLinK mb entIn1 entOut1)) <| .seq mulP <|
+  .seq (.block (LanesK.genLinK mb entIn2 entOut2)) <| .seq mulP <| .seq (.block (LanesK.genLinK mb entIn3 entOut3)) <| .seq mulP <|
+  .seq (.block (LanesK.genLinK mb entIn4 entOut4)) mulP
 
 /-! ## The states the tables are made from
 
@@ -159,14 +156,14 @@ def pE : Nat := 102
 def idLanes (v : Nat) : List (List Lanes.LT) := (List.range 4).map fun k => [⟨v, k, 1, false⟩]
 
 /-- The state into the slot at `p`. -/
-def saveSt (p : Nat) : List Instr := Lanes.genLin mb [0] [⟨p, idLanes 0⟩]
+def saveSt (p : Nat) : List Instr := LanesK.genLinK mb [0] [⟨p, idLanes 0⟩]
 
 /-- Lane `j` of the slot at `pE`: `H - s - t + B`, the lanes below kept. -/
 def eLanes (j : Nat) : List (List Lanes.LT) :=
   (List.range 4).map fun k => if k < j then [⟨2, k, 1, false⟩] else if k = j then
     [⟨0, 3, 1, false⟩, ⟨0, 0, 1, true⟩, ⟨0, 2, 1, true⟩, ⟨1, 0, 1, false⟩] else []
 
-def saveE (j : Nat) : List Instr := Lanes.genLin mb (if j = 0 then [0, pB] else [0, pB, pE]) [⟨pE, eLanes j⟩]
+def saveE (j : Nat) : List Instr := LanesK.genLinK mb (if j = 0 then [0, pB] else [0, pB, pE]) [⟨pE, eLanes j⟩]
 
 /-- Part `j`'s states. -/
 def part (j : Nat) : Prog isa :=

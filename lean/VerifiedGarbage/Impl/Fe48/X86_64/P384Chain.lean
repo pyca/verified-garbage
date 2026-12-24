@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Fe48.X86_64.P384LanesK
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Odd
 
 /-!
@@ -188,36 +189,36 @@ def wOut13 : List Lanes.OutV := [⟨150, [[⟨1, 0, 1, false⟩, ⟨1, 2, 1, tru
 
 /-- Part 0 of a window. -/
 def wC0 : Prog isa :=
-  .seq (.block (Lanes.genLin mb wIn0 wOut0)) <|
+  .seq (.block (LanesK.genLinK mb wIn0 wOut0)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb wIn1 wOut1)) <|
+  .seq (.block (LanesK.genLinK mb wIn1 wOut1)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb wIn2 wOut2)) <|
+  .seq (.block (LanesK.genLinK mb wIn2 wOut2)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb wIn3 wOut3)) <|
+  .seq (.block (LanesK.genLinK mb wIn3 wOut3)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb wIn4 wOut4)) <|
+  .seq (.block (LanesK.genLinK mb wIn4 wOut4)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb wIn5 wOut5)) <|
+  .seq (.block (LanesK.genLinK mb wIn5 wOut5)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb wIn6 wOut6)) <|
+  .seq (.block (LanesK.genLinK mb wIn6 wOut6)) <|
   mulP
 
 /-- Part 1 of a window. -/
 def wC1 : Prog isa :=
-  .seq (.block (Lanes.genLin mb wIn7 wOut7)) <|
+  .seq (.block (LanesK.genLinK mb wIn7 wOut7)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb wIn8 wOut8)) <|
+  .seq (.block (LanesK.genLinK mb wIn8 wOut8)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb wIn9 wOut9)) <|
+  .seq (.block (LanesK.genLinK mb wIn9 wOut9)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb wIn10 wOut10)) <|
+  .seq (.block (LanesK.genLinK mb wIn10 wOut10)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb wIn11 wOut11)) <|
+  .seq (.block (LanesK.genLinK mb wIn11 wOut11)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb wIn12 wOut12)) <|
+  .seq (.block (LanesK.genLinK mb wIn12 wOut12)) <|
   .seq (mulP) <|
-  .block (Lanes.genLin mb wIn13 wOut13)
+  .block (LanesK.genLinK mb wIn13 wOut13)
 
 /-- A window. -/
 def winCode : Prog isa := .seq wC0 wC1

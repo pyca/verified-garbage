@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Fe48.X86_64.P384LanesK
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Chain
 
 /-!
@@ -218,43 +219,43 @@ def xOut15 : List Lanes.OutV := [⟨126, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, f
 
 /-- Part 0 of the chain's end. -/
 def xC0 : Prog isa :=
-  .seq (.block (Lanes.genLin mb xIn0 xOut0)) <|
+  .seq (.block (LanesK.genLinK mb xIn0 xOut0)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb xIn1 xOut1)) <|
+  .seq (.block (LanesK.genLinK mb xIn1 xOut1)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb xIn2 xOut2)) <|
+  .seq (.block (LanesK.genLinK mb xIn2 xOut2)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb xIn3 xOut3)) <|
+  .seq (.block (LanesK.genLinK mb xIn3 xOut3)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb xIn4 xOut4)) <|
+  .seq (.block (LanesK.genLinK mb xIn4 xOut4)) <|
   mulP
 
 /-- Part 1 of the chain's end. -/
 def xC1 : Prog isa :=
-  .seq (.block (Lanes.genLin mb xIn5 xOut5)) <|
+  .seq (.block (LanesK.genLinK mb xIn5 xOut5)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb xIn6 xOut6)) <|
+  .seq (.block (LanesK.genLinK mb xIn6 xOut6)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb xIn7 xOut7)) <|
+  .seq (.block (LanesK.genLinK mb xIn7 xOut7)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb xIn8 xOut8)) <|
+  .seq (.block (LanesK.genLinK mb xIn8 xOut8)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb xIn9 xOut9)) <|
+  .seq (.block (LanesK.genLinK mb xIn9 xOut9)) <|
   mulP
 
 /-- Part 2 of the chain's end. -/
 def xC2 : Prog isa :=
-  .seq (.block (Lanes.genLin mb xIn10 xOut10)) <|
+  .seq (.block (LanesK.genLinK mb xIn10 xOut10)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb xIn11 xOut11)) <|
+  .seq (.block (LanesK.genLinK mb xIn11 xOut11)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb xIn12 xOut12)) <|
+  .seq (.block (LanesK.genLinK mb xIn12 xOut12)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb xIn13 xOut13)) <|
+  .seq (.block (LanesK.genLinK mb xIn13 xOut13)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb xIn14 xOut14)) <|
+  .seq (.block (LanesK.genLinK mb xIn14 xOut14)) <|
   .seq (mulP) <|
-  .block (Lanes.genLin mb xIn15 xOut15)
+  .block (LanesK.genLinK mb xIn15 xOut15)
 
 /-- The chain's end. -/
 def exitCode : Prog isa := .seq xC0 (.seq xC1 xC2)

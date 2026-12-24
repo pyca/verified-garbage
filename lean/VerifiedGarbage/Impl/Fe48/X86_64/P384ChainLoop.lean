@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Fe48.X86_64.P384LanesK
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384ChainInit
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Group
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Chain
@@ -28,7 +29,7 @@ def cpOut (l : Nat) : List Lanes.OutV :=
    ⟨92, [[⟨2, 0, 1, false⟩], [⟨2, 1, 1, false⟩], [⟨2, 2, 1, false⟩], [⟨2, l, 1, false⟩]]⟩]
 
 /-- Column `l` copied to lane 3. -/
-def cpCol (l : Nat) : List Instr := Lanes.genLin P384Plane.mb [68, 84, 92] (cpOut l)
+def cpCol (l : Nat) : List Instr := LanesK.genLinK P384Plane.mb [68, 84, 92] (cpOut l)
 
 /-- Where the digits' masks are: group `v`'s part `j` at `DM + 32 v + 8 j` (`P384Sel.digits`). -/
 def DM : Nat := 1408

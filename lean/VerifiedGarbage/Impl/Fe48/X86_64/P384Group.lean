@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Fe48.X86_64.P384LanesK
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Odd
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Sel
 
@@ -855,81 +856,81 @@ def gOut29 : List Lanes.OutV := [⟨52, [[⟨3, 0, 1, false⟩], [⟨3, 1, 1, fa
 
 /-- Part 0 of the code. -/
 def gC0 : Prog isa :=
-  .block (Lanes.genLin mb gIn0 gOut0)
+  .block (LanesK.genLinK mb gIn0 gOut0)
 
 /-- Part 1 of the code. -/
 def gC1 : Prog isa :=
-  .block (Lanes.genLin mb gIn1 gOut1)
+  .block (LanesK.genLinK mb gIn1 gOut1)
 
 /-- Part 2 of the code. -/
 def gC2 : Prog isa :=
-  .block (Lanes.genLin mb gIn2 gOut2)
+  .block (LanesK.genLinK mb gIn2 gOut2)
 
 /-- Part 3 of the code. -/
 def gC3 : Prog isa :=
-  .block (Lanes.genLin mb gIn3 gOut3)
+  .block (LanesK.genLinK mb gIn3 gOut3)
 
 /-- Part 4 of the code. -/
 def gC4 : Prog isa :=
-  .seq (.block (Lanes.genLin mb gIn4 gOut4)) <|
+  .seq (.block (LanesK.genLinK mb gIn4 gOut4)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb gIn5 gOut5)) <|
+  .seq (.block (LanesK.genLinK mb gIn5 gOut5)) <|
   .seq (sqrP) <|
-  .seq (.block (Lanes.genLin mb gIn6 gOut6)) <|
+  .seq (.block (LanesK.genLinK mb gIn6 gOut6)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb gIn7 gOut7)) <|
+  .seq (.block (LanesK.genLinK mb gIn7 gOut7)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb gIn8 gOut8)) <|
+  .seq (.block (LanesK.genLinK mb gIn8 gOut8)) <|
   .seq (mulP) <|
-  .block (Lanes.genLin mb gIn9 gOut9)
+  .block (LanesK.genLinK mb gIn9 gOut9)
 
 /-- Part 5 of the code. -/
 def gC5 : Prog isa :=
-  .block (Lanes.genLin mb gIn10 gOut10)
+  .block (LanesK.genLinK mb gIn10 gOut10)
 
 /-- Part 6 of the code. -/
 def gC6 : Prog isa :=
-  .seq (.block (Lanes.genLin mb gIn11 gOut11)) <|
+  .seq (.block (LanesK.genLinK mb gIn11 gOut11)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb gIn12 gOut12)) <|
+  .seq (.block (LanesK.genLinK mb gIn12 gOut12)) <|
   .seq (sqrP) <|
-  .seq (.block (Lanes.genLin mb gIn13 gOut13)) <|
+  .seq (.block (LanesK.genLinK mb gIn13 gOut13)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb gIn14 gOut14)) <|
+  .seq (.block (LanesK.genLinK mb gIn14 gOut14)) <|
   .seq (mulP) <|
-  .block (Lanes.genLin mb gIn15 gOut15)
+  .block (LanesK.genLinK mb gIn15 gOut15)
 
 /-- Part 7 of the code. -/
 def gC7 : Prog isa :=
-  .block (Lanes.genLin mb gIn16 gOut16)
+  .block (LanesK.genLinK mb gIn16 gOut16)
 
 /-- Part 8 of the code. -/
 def gC8 : Prog isa :=
-  .seq (.block (Lanes.genLin mb gIn17 gOut17)) <|
+  .seq (.block (LanesK.genLinK mb gIn17 gOut17)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb gIn18 gOut18)) <|
+  .seq (.block (LanesK.genLinK mb gIn18 gOut18)) <|
   .seq (sqrP) <|
-  .seq (.block (Lanes.genLin mb gIn19 gOut19)) <|
+  .seq (.block (LanesK.genLinK mb gIn19 gOut19)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb gIn20 gOut20)) <|
+  .seq (.block (LanesK.genLinK mb gIn20 gOut20)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb gIn21 gOut21)) <|
+  .seq (.block (LanesK.genLinK mb gIn21 gOut21)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb gIn22 gOut22)) <|
+  .seq (.block (LanesK.genLinK mb gIn22 gOut22)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb gIn23 gOut23)) <|
+  .seq (.block (LanesK.genLinK mb gIn23 gOut23)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb gIn24 gOut24)) <|
+  .seq (.block (LanesK.genLinK mb gIn24 gOut24)) <|
   .seq (sqrP) <|
-  .seq (.block (Lanes.genLin mb gIn25 gOut25)) <|
+  .seq (.block (LanesK.genLinK mb gIn25 gOut25)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb gIn26 gOut26)) <|
+  .seq (.block (LanesK.genLinK mb gIn26 gOut26)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb gIn27 gOut27)) <|
+  .seq (.block (LanesK.genLinK mb gIn27 gOut27)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb gIn28 gOut28)) <|
+  .seq (.block (LanesK.genLinK mb gIn28 gOut28)) <|
   .seq (mulP) <|
-  .block (Lanes.genLin mb gIn29 gOut29)
+  .block (LanesK.genLinK mb gIn29 gOut29)
 
 /-- A column group's code, from the masks at `MKF`. -/
 def grpCode : Prog isa :=

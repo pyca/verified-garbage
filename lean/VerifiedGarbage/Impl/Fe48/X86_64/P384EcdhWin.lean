@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Fe48.X86_64.P384LanesK
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Ecdh
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Sel
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384ChainLoop
@@ -42,7 +43,7 @@ def MK : Nat := 1408
 `K.P`. `out` is kept in `rsi` while the vector code runs (`vzOut` brings it back to `xmm10`). -/
 def combWin (K : JacWinCfg) : Prog isa :=
   .seq (P384Sel.digits WB MK) <|
-  .seq (.block ([.movqR .rsi .xmm10, .leaSym .r10 constsName] ++ P384Ecdh.cLo ++ P384Ecdh.cHi ++
+  .seq (.block ([.movqR .rsi .xmm10, .leaSym .r10 constsName] ++ LanesK.kInit ++ P384Ecdh.cLo ++ P384Ecdh.cHi ++
     P384Ecdh.entryP K.P.x K.P.y)) <|
   .seq P384Plane.plane <| .seq P384Odd.oddCode <| .seq P384ChainLoop.chain <| .seq (.block P384Ecdh.cExit) <|
   .seq P384ChainExit.exitCode <|

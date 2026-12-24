@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Fe48.X86_64.P384LanesK
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Chain
 
 /-!
@@ -58,13 +59,13 @@ def iOut3 : List Lanes.OutV := [⟨150, [[⟨1, 0, 1, false⟩], [⟨1, 1, 1, fa
 
 /-- Part 0 of a window. -/
 def iC0 : Prog isa :=
-  .seq (.block (Lanes.genLin mb iIn0 iOut0)) <|
+  .seq (.block (LanesK.genLinK mb iIn0 iOut0)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb iIn1 iOut1)) <|
+  .seq (.block (LanesK.genLinK mb iIn1 iOut1)) <|
   .seq (mulP) <|
-  .seq (.block (Lanes.genLin mb iIn2 iOut2)) <|
+  .seq (.block (LanesK.genLinK mb iIn2 iOut2)) <|
   .seq (mulP) <|
-  .block (Lanes.genLin mb iIn3 iOut3)
+  .block (LanesK.genLinK mb iIn3 iOut3)
 
 /-- The chain's start. -/
 def iniCode : Prog isa := iC0
