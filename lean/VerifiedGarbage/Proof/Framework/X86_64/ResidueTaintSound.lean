@@ -1937,12 +1937,14 @@ theorem push_sound {τ τ' : FT} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha
     · exact inv.aFree k hk r hr
 
 /-- What the free of a frame of `b` bytes (`addRsp`) does to the state: the
-frame's bytes are `lose`'s, as the unknowns say, and the flags undefined. -/
+frame's bytes are `lose`'s, as the unknowns say, and the flags those of
+`add rsp` (`addRspFlags`), a function of `rsp`. -/
 structure FreeFx (b : Nat) (s s' : State) : Prop where
   head : s.wr = ⟨s.gpr .rsp, b⟩ :: s'.wr
   sp : s'.gpr .rsp = s.gpr .rsp + BitVec.ofNat 64 b
   gpr : ∀ r, r ≠ .rsp → s'.gpr r = s.gpr r
-  flags : s'.cf = none ∧ s'.zf = none ∧ s'.sf = none ∧ s'.of = none
+  flags : s'.cf = (addRspFlags s b).cf ∧ s'.zf = (addRspFlags s b).zf ∧ s'.sf = (addRspFlags s b).sf ∧
+    s'.of = (addRspFlags s b).of
   xmm : s'.xmm = s.xmm
   unk : s'.unknowns = fun n => s.unknowns (n + b / 4)
   mem : s'.mem = lose s.mem (s.gpr .rsp) b s.unknowns
@@ -2100,7 +2102,7 @@ theorem pop_sound {τ τ' : FT} {j : Instr} {a₁ a₂ b₁ b₂ c₁ c₂ : Sta
       · rw [c₁'.gpr r h, c₂'.gpr r h]; exact inv.base.rf.1 r hr
     · rw [c₁'.flags.1, c₂'.flags.1, c₁'.flags.2.1, c₂'.flags.2.1, c₁'.flags.2.2.1, c₂'.flags.2.2.1,
         c₁'.flags.2.2.2, c₂'.flags.2.2.2]
-      exact ⟨rfl, rfl, rfl, rfl⟩
+      exact addRspFlags_congr (by rw [inv.rsp]) b
     · intro sl hsl
       simp only [shiftOut, List.mem_filterMap] at hsl
       obtain ⟨q, hq, hq'⟩ := hsl

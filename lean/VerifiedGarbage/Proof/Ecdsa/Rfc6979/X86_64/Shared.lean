@@ -796,7 +796,7 @@ theorem wrap_exec (c : Cfg) {s : State} (hs : c.wrapBytes + 8 ≤ (s.gpr .rsp).t
       simp [allocState, State.setReg, State.setFlags]
     simp only [isa, pop]
     rw [ite_eq_left ⟨by omega, (show c.wrapBytes ≤ frameMax by unfold frameMax; omega_using [hb]), by omega, h4, h5, h6⟩]
-    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions, ite_true]
+    simp only [fwdFinal, State.setReg, addRspFlags_gpr, State.withRegions, ite_true]
     rfl
   have hx := Exec.frame (wpush c hs hb) (Exec.seq (Exec.block (wstores c hs))
     (Exec.call (name := c.driverName) (call_callEntry (wstate c s)) he hr)) hpop
@@ -1089,11 +1089,11 @@ def tabKW (R : RfcCurve) (T : Spec.Ecdsa.Rfc6979.TableInstance) (vs : List MdHas
       (entryOf w s₁) (entryOf w s₂) ∧ s₁.syms fn = s₂.syms fn
 
 theorem fwdFinal_gpr (B : Nat) (s k' : State) {q : Reg} (h : q ≠ .rsp) : (fwdFinal B s k').gpr q = k'.gpr q := by
-  simp [fwdFinal, State.setReg, State.setFlags, h]
+  simp [fwdFinal, State.setReg, h]
 
 theorem fwdFinal_rsp (B : Nat) (s k' : State) :
     (fwdFinal B s k').gpr .rsp = k'.gpr .rsp + 8 + BitVec.ofNat 64 B := by
-  simp [fwdFinal, State.setReg, State.setFlags]
+  simp [fwdFinal, State.setReg]
 
 theorem fwdFinal_mem (B : Nat) (s k' : State) :
     (fwdFinal B s k').mem = lose k'.mem (k'.gpr .rsp + 8) B k'.unknowns := rfl

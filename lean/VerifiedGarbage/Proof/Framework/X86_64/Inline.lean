@@ -796,8 +796,8 @@ theorem pop_eq {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = som
     split at h <;> cases h
     rename_i hc
     refine ⟨hc.2.2.2.2.1, rfl, rfl, fun r hr _ => ?_, hc.2.2.2.1, _, hc.2.2.2.2.2, ?_⟩
-    · simp only [State.setReg, State.setFlags, hr, ite_false]
-    · simp only [State.setReg, State.setFlags, ite_true, hc.2.2.2.1]
+    · simp only [State.setReg, addRspFlags, State.setFlags, hr, ite_false]
+    · simp only [State.setReg, addRspFlags, State.setFlags, ite_true, hc.2.2.2.1]
   case freeDyn =>
     cases hd : s₁.wr.head? with
     | none => simp only [hd, reduceCtorEq] at h

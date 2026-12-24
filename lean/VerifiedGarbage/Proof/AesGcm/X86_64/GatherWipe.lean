@@ -228,7 +228,7 @@ theorem enterWipe (s : State) : execBlock isa preCode s = some (start s,[]) := b
   rfl
 /-- The pop of a frame by `add rsp` leaves the same state whatever the flags. -/
 theorem pop_zeroed (n : Nat) (s t : State) : isa.pop (.addRsp n) s (zeroed t) = isa.pop (.addRsp n) s t := by
-  simp only [isa, pop, zeroed, State.setFlags]; rfl
+  simp only [isa, pop, zeroed]; rfl
 
 theorem chunk_agrees (f : AlignedWipe.Frame) (s : State) (hr : ⟨s.gpr .rsp,f.inner⟩ ∈ s.wr)
     (hx : s.xmm .xmm0=0) (hh : s.ymmHi .xmm0=0) (hg : s.gpr .r11=0) :

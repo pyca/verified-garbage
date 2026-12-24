@@ -3,6 +3,7 @@ public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.TCB.X86_64.Isa
 public import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.X86_64.FrameAlloc
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 
 /-! # Private outgoing stack frames for generation controllers -/
@@ -18,7 +19,7 @@ def allocated (bytes : Nat) (s : State) : State :=
     wr := ⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr }
 
 def freed (bytes : Nat) (s : State) : State :=
-  { (s.setFlags none none none none).setReg .rsp (s.gpr .rsp + BitVec.ofNat 64 bytes) with
+  { (addRspFlags s bytes).setReg .rsp (s.gpr .rsp + BitVec.ofNat 64 bytes) with
     wr := s.wr.tail }
 
 theorem allocated_rsp (bytes : Nat) (s : State) :

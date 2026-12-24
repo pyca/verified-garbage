@@ -43,3 +43,38 @@ dsimproc reduceVOpExec (VOp.exec _ _) := fun e => do
   return .visit e'
 
 end VG.X86_64
+
+end
+
+/-! ## What `add rsp` leaves but the flags
+
+`addRspFlags` (the flags of `addRsp`, `TCB/X86_64/Isa.lean`) changes only the
+flags: these keep its flags folded, as a function of `rsp`. -/
+
+@[expose] public section
+
+namespace VG.X86_64
+
+variable (s : State) (b : Nat)
+
+@[simp] theorem addRspFlags_gpr : (addRspFlags s b).gpr = s.gpr := rfl
+@[simp] theorem addRspFlags_xmm : (addRspFlags s b).xmm = s.xmm := rfl
+@[simp] theorem addRspFlags_ymmHi : (addRspFlags s b).ymmHi = s.ymmHi := rfl
+@[simp] theorem addRspFlags_zmmHi : (addRspFlags s b).zmmHi = s.zmmHi := rfl
+@[simp] theorem addRspFlags_ymmH : (addRspFlags s b).ymmH = s.ymmH := rfl
+@[simp] theorem addRspFlags_zmmHiH : (addRspFlags s b).zmmHiH = s.zmmHiH := rfl
+@[simp] theorem addRspFlags_mxcsr : (addRspFlags s b).mxcsr = s.mxcsr := rfl
+@[simp] theorem addRspFlags_kreg : (addRspFlags s b).kreg = s.kreg := rfl
+@[simp] theorem addRspFlags_mem : (addRspFlags s b).mem = s.mem := rfl
+@[simp] theorem addRspFlags_rd : (addRspFlags s b).rd = s.rd := rfl
+@[simp] theorem addRspFlags_wr : (addRspFlags s b).wr = s.wr := rfl
+@[simp] theorem addRspFlags_unknowns : (addRspFlags s b).unknowns = s.unknowns := rfl
+@[simp] theorem addRspFlags_syms : (addRspFlags s b).syms = s.syms := rfl
+
+/-- The flags depend on `rsp` alone. -/
+theorem addRspFlags_congr {s t : State} (h : s.gpr .rsp = t.gpr .rsp) (b : Nat) :
+    (addRspFlags s b).cf = (addRspFlags t b).cf ∧ (addRspFlags s b).zf = (addRspFlags t b).zf ∧
+      (addRspFlags s b).sf = (addRspFlags t b).sf ∧ (addRspFlags s b).of = (addRspFlags t b).of := by
+  simp only [addRspFlags, State.setFlags, h, and_self]
+
+end VG.X86_64

@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.Frame
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # A scratch buffer on the stack, for code that reads tables of constants (x86-64)
@@ -220,7 +221,7 @@ theorem withStackScratchK_run {c : Prog isa} (hk : (sig.words abi.ptrBits).lengt
   simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] at hex
   refine ⟨hex, ⟨fun q hq => ?_, ?_, ?_⟩, by show Frame _ _ (lose _ _ _ _); rw [hrsp₃]; exact lose_frame _ _ _ _, ?_⟩
   · -- The callee-saved registers.
-    simp only [popState, State.setReg, State.setFlags, State.withRegions_gpr]
+    simp only [popState, State.setReg, addRspFlags_gpr, State.withRegions_gpr]
     by_cases hqs : q = .rsp
     · subst hqs; simp only [ite_true, hrsp₃, BitVec.sub_add_cancel]
     · simp only [hqs, ite_false]
@@ -248,7 +249,7 @@ theorem withStackScratchK_run {c : Prog isa} (hk : (sig.words abi.ptrBits).lengt
       rwa [BitVec.sub_add_cancel] at this
   · -- MXCSR.
     exact ha.2.2
-  · simp [popState, State.setReg, State.setFlags]
+  · simp [popState, State.setReg]
 
 /-- Code verified for a function whose last argument, in a register, is a
 scratch buffer, and which reads the tables `c₀ :: cs`, is verified for the

@@ -359,8 +359,9 @@ structure Arch where
   cpu : String
   /-- Who sets the mode of the target (`Abi.mode`) for code Go calls. -/
   mode : ModeOwner
-  /-- The flags of a file-local function's `TEXT`. -/
-  textFlags : String
+  /-- The flags of a file-local function's `TEXT`, which declares a frame
+  (`frame`) or not. -/
+  textFlags : (framed : Bool) → String
   /-- Of code that is one frame of the instructions Go's assembler writes for
   the frame a `TEXT` declares: the bytes to declare, and the code in it. -/
   frame : Prog target.isa → Option (Nat × Prog target.isa) := fun _ => none
@@ -443,8 +444,8 @@ frame the code is (`Arch.frame`), those of the code in it are, under a `TEXT`
 that declares it. -/
 def Arch.text (name : String) (c : Prog A.target.isa) (lines : List Line) : Except String Text := do
   let (framed, t, body) := match A.frame c with
-    | none => (false, ⟨name, A.textFlags, 0, lines⟩, c)
-    | some (n, b) => (true, ⟨name, A.textFlags, n, A.target.printer.function b⟩, b)
+    | none => (false, ⟨name, A.textFlags false, 0, lines⟩, c)
+    | some (n, b) => (true, ⟨name, A.textFlags true, n, A.target.printer.function b⟩, b)
   if let some why := A.refuseCode framed body then throw s!"{A.target.name}: {name}: {why}"
   return t
 

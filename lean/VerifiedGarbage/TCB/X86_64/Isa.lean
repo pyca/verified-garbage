@@ -1687,15 +1687,33 @@ def lose (m : Mem) (a : Addr) (n : Nat) (u : Nat → BitVec 64) : Mem :=
       else (u (2 * (d / 8) + 1)).extractLsb' (8 * (d % 8)) 8
     else m x
 
+/-- The flags of the pop of a frame of `bytes` bytes (`addRsp`): SDM Vol. 2,
+"ADD—Add", `DEST := DEST + SRC`, the immediate sign-extended to 64 bits, and
+"The OF, SF, ZF, AF, CF, and PF flags are set according to the result"; for
+128 bytes `sub rsp, -128`, "SUB—Subtract", `DEST := (DEST − SRC)`, which sets
+them by its own result. AF and PF
+are not modelled. (`subRsp` still leaves them undefined: a coarser model,
+which only accepts less code.) Go's
+assembler ends the frame a `TEXT` declares with this instruction, after
+the function's code (`TCB/X86_64/Go/Emit.lean`), so it decides the flags a
+function returns. -/
+def addRspFlags (s : State) (bytes : Nat) : State :=
+  let a := s.gpr .rsp
+  let sub := bytes = 128
+  let b : BitVec 64 := if sub then (BitVec.ofInt 32 (-128)).signExtend 64 else BitVec.ofNat 64 bytes
+  let r := if sub then a - b else a + b
+  s.setFlags (some (if sub then a.toNat < b.toNat else 2 ^ 64 ≤ a.toNat + b.toNat))
+    (some (if sub then subOverflow a b r else addOverflow a b r)) (some (r == 0)) (some r.msb)
+
 /-- The pop of a frame: `pop r`, `k` times (`popReg`), so that `r` holds the
 last quadword of the frame. Faults if `k = 0` or `r` is `rsp`, and unless
 `rsp` and the writable regions are those the push left (`s₁`), and the
 frame, the region at their head, has `8 * k` bytes; it removes the frame.
 
-Or `add rsp, bytes` (`addRsp`; for 128 bytes `sub rsp, -128`, "SUB" and
-"ADD" as for `subRsp`), with the same conditions on `bytes` as `subRsp` and
-on `rsp` and the writable regions as `pop`, the frame having `bytes` bytes;
-it changes no other register, and leaves the flags undefined.
+Or `add rsp, bytes` (`addRsp`; for 128 bytes `sub rsp, -128`), with the
+same conditions on `bytes` as `subRsp` and on `rsp` and the writable regions
+as `pop`, the frame having `bytes` bytes; it changes no other register, and
+sets the flags as that instruction does (`addRspFlags`).
 
 Or `pop rsp` (`freeDyn`), the pop of a frame of `allocDyn`: SDM Vol. 2,
 "POP", "The POP ESP instruction increments the stack pointer (ESP) before
@@ -1723,7 +1741,7 @@ def pop : Instr → State → State → Option State
   | .addRsp bytes, s₁, s₂ =>
     if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 8 = 0 ∧ s₂.gpr .rsp = s₁.gpr .rsp ∧ s₂.wr = s₁.wr ∧
         s₁.wr.head? = some ⟨s₁.gpr .rsp, bytes⟩ then
-      some { (s₂.setFlags none none none none).setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with
+      some { (addRspFlags s₂ bytes).setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with
         wr := s₂.wr.tail, mem := lose s₂.mem (s₂.gpr .rsp) bytes s₂.unknowns,
         unknowns := fun n => s₂.unknowns (n + bytes / 4) }
     else none

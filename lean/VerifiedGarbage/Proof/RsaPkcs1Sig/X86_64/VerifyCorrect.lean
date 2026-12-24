@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.FrameAlloc
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Verify
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # `vg_rsa_pkcs1_verify` on x86-64: correctness
@@ -335,7 +336,7 @@ theorem pubArgs_ok {s A : State} (hp : PreV s) (hA : Keep [.rax] (allocState fra
 
 /-- The state after the frame's pop, from the state `s₂` its body ends in. -/
 def freed (bytes : Nat) (s₂ : State) : State :=
-  { (s₂.setFlags none none none none).setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with
+  { (addRspFlags s₂ bytes).setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with
     wr := s₂.wr.tail }
 
 /-- The frame: its body runs from `allocState frameBytes s` and ends with
