@@ -312,6 +312,7 @@ theorem exec_setQ {i : Instr} (hq : q = .rsp ∨ q = .rbp) (hi : i.regFree q = t
     simp only [reduceExec, Option.map_some]; congr 1
     cases op <;> simp only [reduceRegFree, VOp.regFree, bne_iff_ne, ne_eq] at hi
     case vmovq d r => simp only [VOp.exec, setQ_gpr hi]; rfl
+    case vmovd d r => simp only [VOp.exec, setQ_gpr hi]; rfl
     case vinserti128 d a b n => simp only [VOp.exec]; split <;> rfl
     all_goals rfl
   | vbinLoad op len d a m =>

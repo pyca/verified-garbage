@@ -43,9 +43,10 @@ def _root_.VG.X86_64.Src.noReg (q : Reg) : Src → Bool
   | .mem m => m.noReg q
 
 /-- A vector operation that does not touch `q`: those of vector registers
-alone, and `vmovq` from a register but `q`. -/
+alone, and `vmovq` and `vmovd` from a register but `q`. -/
 def _root_.VG.X86_64.VOp.regFree (q : Reg) : VOp → Bool
   | .vmovq _ r => r != q
+  | .vmovd _ r => r != q
   | _ => true
 
 /-- An `EVEX` operation that does not touch `q`: all but `vmovq` from
