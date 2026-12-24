@@ -45,15 +45,13 @@ abbrev Ptr := Reg × Nat
 structure Prims where
   ntt : Prog isa
   invNtt : Prog isa
-  mul : Prog isa
-  add : Prog isa
-  sub : Prog isa
   ball : Prog isa
   /-- `vg_mldsa_high_pack` -/
   highPack : Prog isa
   lowBits : Prog isa
   normLt : Prog isa
-  makeHint : Prog isa
+  /-- `vg_mldsa_hint_t0` -/
+  hintT0 : Prog isa
   bitPack : Prog isa
   bitUnpack : Prog isa
   hintBitPack : Prog isa
@@ -217,17 +215,17 @@ variable (P : Prims)
 
 /-- Absorb the `len` bytes at `src`, at position `pos` of the block of `rate` bytes. -/
 def kabs (src : Ptr) (len rate pos : Nat) : Prog isa :=
-  callV P.viaSlots 15 ("vg_keccak_absorb_scratch" ++ P.ksfx) P.absorb
+  callV P.viaSlots 12 ("vg_keccak_absorb_scratch" ++ P.ksfx) P.absorb
     [.ptr (sc 0), .imm rate, .imm pos, .ptr src, .imm len, .ptr (sc 200)]
 
 /-- Pad, at position `pos`, with the suffix `suffix`. -/
 def kpad (rate pos suffix : Nat) : Prog isa :=
-  callV P.viaSlots 16 ("vg_keccak_pad_scratch" ++ P.ksfx) P.pad
+  callV P.viaSlots 13 ("vg_keccak_pad_scratch" ++ P.ksfx) P.pad
     [.ptr (sc 0), .imm rate, .imm pos, .imm suffix, .ptr (sc 200)]
 
 /-- Squeeze `len` bytes from position 0 to `dst`. -/
 def ksqz (rate : Nat) (dst : Ptr) (len : Nat) : Prog isa :=
-  callV P.viaSlots 17 ("vg_keccak_squeeze_scratch" ++ P.ksfx) P.squeeze
+  callV P.viaSlots 14 ("vg_keccak_squeeze_scratch" ++ P.ksfx) P.squeeze
     [.ptr (sc 0), .imm rate, .imm 0, .ptr dst, .imm len, .ptr (sc 200)]
 
 /-- Absorb the pieces `ps`, from position `pos` of the block. -/
@@ -275,24 +273,17 @@ abbrev dotName (c : Nat) : String :=
 def dotAt (c : Nat) (h f g : Ptr) : Prog isa :=
   callV P.viaSlots 2 (dotName c ++ P.nsfx) (P.dot c) [.ptr h, .ptr f, .ptr g]
 
-def mulAt (h f g : Ptr) : Prog isa := callV P.viaSlots 3 ((if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.nsfx) P.mul [.ptr h, .ptr f, .ptr g]
-
-
-def addAt (f g : Ptr) : Prog isa := callV P.viaSlots 4 ("vg_mldsa_add" ++ P.nsfx) P.add [.ptr f, .ptr g]
-
-def subAt (f g : Ptr) : Prog isa := callV P.viaSlots 5 ("vg_mldsa_sub" ++ P.nsfx) P.sub [.ptr f, .ptr g]
-
 /-- `RejNTTPoly` of the eight seeds at `RS8` to the eight polynomials from `a`, with the working
 space `w`, and `r15 ← r15 ∧ result`. -/
 def rej8At (a w : Ptr) : Prog isa :=
-  .seq (callV P.viaSlots 6 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8 [.ptr (sc oRS8), .ptr a, .ptr w])
+  .seq (callV P.viaSlots 3 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8 [.ptr (sc oRS8), .ptr a, .ptr w])
     (.block [.alu32 .and .r15 (.reg .rax)])
 
 /-- The name of the function that samples `ℓ` masks beside the commitment hash. -/
 def aheadFn (ℓ : Nat) : String :=
   if ℓ = 4 then "vg_mldsa_masks_ahead4" else if ℓ = 5 then "vg_mldsa_masks_ahead5" else "vg_mldsa_masks_ahead7"
 
-/-- The name and the code of slot 7's callee: `aheadFn ℓ` for a variant that has it, and
+/-- The name and the code of slot 4's callee: `aheadFn ℓ` for a variant that has it, and
 otherwise `c`, named `n`. -/
 def Prims.orAhead (ℓ : Nat) (n : String) (c : Prog isa) : String × Prog isa :=
   match P.ahead ℓ with
@@ -303,46 +294,50 @@ def Prims.orAhead (ℓ : Nat) (n : String) (c : Prog isa) : String × Prog isa :
 with the working space `w`. -/
 def mask4At (ℓ gamma1 : Nat) (a w : Ptr) : Prog isa :=
   let f := P.orAhead ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4
-  callV P.viaSlots 7 f.1 f.2 [.ptr (sc oMS4), .imm gamma1, .ptr a, .ptr w]
+  callV P.viaSlots 4 f.1 f.2 [.ptr (sc oMS4), .imm gamma1, .ptr a, .ptr w]
 
 /-- `vg_mldsa_expand_mask_poly8` from the seeds at `MS8`, to the eight polynomials from `a`, with the
 working space `w`. -/
 def mask8At (ℓ gamma1 : Nat) (a w : Ptr) : Prog isa :=
   let f := P.orAhead ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8
-  callV P.viaSlots 7 f.1 f.2 [.ptr (sc oMS8), .imm gamma1, .ptr a, .ptr w]
+  callV P.viaSlots 4 f.1 f.2 [.ptr (sc oMS8), .imm gamma1, .ptr a, .ptr w]
 
 /-- `SampleInBall` of the `len` bytes at `CT` to `c`. -/
 def ballAt (len tau : Nat) (c : Ptr) : Prog isa :=
-  callV P.viaSlots 18 ("vg_mldsa_sample_in_ball" ++ P.ksfx) P.ball [.ptr (sc oCT), .imm len, .imm tau, .ptr c, .ptr (sc oPS)]
+  callV P.viaSlots 15 ("vg_mldsa_sample_in_ball" ++ P.ksfx) P.ball [.ptr (sc oCT), .imm len, .imm tau, .ptr c, .ptr (sc oPS)]
 
 /-- `HighBits` of `r`, packed to the `len` bytes at `out`. -/
 def highPackAt (r : Ptr) (gamma2 : Nat) (out : Ptr) (len : Nat) : Prog isa :=
-  callV P.viaSlots 8 ("vg_mldsa_high_pack" ++ P.asfx) P.highPack [.ptr r, .imm gamma2, .ptr out, .imm len]
+  callV P.viaSlots 5 ("vg_mldsa_high_pack" ++ P.asfx) P.highPack [.ptr r, .imm gamma2, .ptr out, .imm len]
 
 def lowBitsAt (r : Ptr) (gamma2 : Nat) (out : Ptr) : Prog isa :=
-  callV P.viaSlots 9 ("vg_mldsa_low_bits" ++ P.nsfx) P.lowBits [.ptr r, .imm gamma2, .ptr out]
+  callV P.viaSlots 6 ("vg_mldsa_low_bits" ++ P.nsfx) P.lowBits [.ptr r, .imm gamma2, .ptr out]
 
 /-- `‖f‖∞ < bound`, and `r15 ← r15 ∧ result`. -/
 def normAt (f : Ptr) (bound : Nat) : Prog isa :=
-  .seq (callV P.viaSlots 10 ("vg_mldsa_norm_lt" ++ P.nsfx) P.normLt [.ptr f, .imm bound]) (.block [.alu32 .and .r15 (.reg .rax)])
+  .seq (callV P.viaSlots 7 ("vg_mldsa_norm_lt" ++ P.nsfx) P.normLt [.ptr f, .imm bound]) (.block [.alu32 .and .r15 (.reg .rax)])
 
-/-- `MakeHint` of `z` and `r` to `h`, and the number of 1s added to `ONES`. -/
-def makeHintAt (z r : Ptr) (gamma2 : Nat) (h : Ptr) : Prog isa :=
-  .seq (callV P.viaSlots 11 ("vg_mldsa_make_hint" ++ P.nsfx) P.makeHint [.ptr z, .ptr r, .imm gamma2, .ptr h])
-    (.block [.mov32 .rcx (.mem (at_ .rbx oONES)), .alu32 .add .rcx (.reg .rax), .store (at_ .rbx oONES) .rcx])
+/-- `h = MakeHint(-ct₀, w - cs₂ + ct₀)` to `low`, for the `t₀` whose encoding is at `v`, the challenge's
+windows at `WN`, `LowBits(w - cs₂)` at `low` and `w - cs₂` at `u`; the number of 1s added to `ONES`, and
+`r15 ← r15 ∧ (‖ct₀‖∞ < γ₂)`. It works in the 3,232 bytes from `WN`, which hold the windows, `W1` and `PS`, and
+keeps the windows. -/
+def hintT0At (v : Ptr) (tau gamma2 : Nat) (low u : Ptr) : Prog isa :=
+  .seq (callV P.viaSlots 8 ("vg_mldsa_hint_t0" ++ P.nsfx) P.hintT0 [.ptr v, .ptr (sc oWN), .imm tau, .imm gamma2, .ptr low, .ptr u])
+    (.block [.mov32 .rcx (.mem (at_ .rbx oONES)), .alu32 .add .rcx (.reg .rax), .store (at_ .rbx oONES) .rcx,
+      .shift .shr .rax 32, .alu32 .and .r15 (.reg .rax)])
 
 def bitPackAt (f : Ptr) (a b : Nat) (out : Ptr) (len : Nat) : Prog isa :=
-  callV P.viaSlots 14 ("vg_mldsa_bit_pack" ++ P.asfx) P.bitPack [.ptr f, .imm a, .imm b, .ptr out, .imm len]
+  callV P.viaSlots 11 ("vg_mldsa_bit_pack" ++ P.asfx) P.bitPack [.ptr f, .imm a, .imm b, .ptr out, .imm len]
 
 def bitUnpackAt (v : Ptr) (len a b : Nat) (f : Ptr) : Prog isa :=
-  callV P.viaSlots 13 ("vg_mldsa_bit_unpack" ++ P.nsfx) P.bitUnpack [.ptr v, .imm len, .imm a, .imm b, .ptr f]
+  callV P.viaSlots 10 ("vg_mldsa_bit_unpack" ++ P.nsfx) P.bitUnpack [.ptr v, .imm len, .imm a, .imm b, .ptr f]
 
 def hintBitPackAt (h : Ptr) (hlen omega : Nat) (y : Ptr) (len : Nat) : Prog isa :=
   callP "vg_mldsa_hint_bit_pack" P.hintBitPack [.ptr h, .imm hlen, .imm omega, .ptr y, .imm len]
 
 /-- The sum of `f` and the windows at the offsets at `WN` of the table at `e`, less `bias`, to `f`. -/
 def addWinAt (f e : Ptr) (tau group bias : Nat) : Prog isa :=
-  callV P.viaSlots 12 ("vg_mldsa_add_windows" ++ P.nsfx) P.addWin
+  callV P.viaSlots 9 ("vg_mldsa_add_windows" ++ P.nsfx) P.addWin
     [.ptr f, .ptr (sc oWN), .ptr e, .imm tau, .imm group, .imm bias]
 
 /-- The windows of the challenge `c` to `WN`. -/
@@ -368,7 +363,7 @@ def Prims.mask (ℓ : Nat) : Prog isa := if ℓ % 4 = 3 then P.expandMask8 else 
 working space, at `w`, and the first state to the Keccak state. -/
 def aheadAt (ℓ : Nat) (msg w : Ptr) : Prog isa :=
   let f := P.orAhead ℓ (maskName ℓ) (P.mask ℓ)
-  callV P.viaSlots 7 f.1 f.2 [.ptr (sc oMS), .ptr msg, .ptr w, .ptr (sc 0), .ptr (w.1, w.2 + 6528)]
+  callV P.viaSlots 4 f.1 f.2 [.ptr (sc oMS), .ptr msg, .ptr w, .ptr (sc 0), .ptr (w.1, w.2 + 6528)]
 
 /-- 1 if masks are sampled ahead, and otherwise 0. -/
 def Prims.aheadBit (ℓ : Nat) : Nat := if (P.ahead ℓ).isSome then 1 else 0
@@ -386,11 +381,9 @@ def slotNames (ℓ : Nat) : List String :=
   ["vg_mldsa_ntt" ++ P.nsfx,
     (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx,
     dotName ℓ ++ P.nsfx,
-    (if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.nsfx,
-    "vg_mldsa_add" ++ P.nsfx, "vg_mldsa_sub" ++ P.nsfx,
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, (P.orAhead ℓ (maskName ℓ) (P.mask ℓ)).1,
     "vg_mldsa_high_pack" ++ P.asfx, "vg_mldsa_low_bits" ++ P.nsfx, "vg_mldsa_norm_lt" ++ P.nsfx,
-    "vg_mldsa_make_hint" ++ P.nsfx, "vg_mldsa_add_windows" ++ P.nsfx, "vg_mldsa_bit_unpack" ++ P.nsfx,
+    "vg_mldsa_hint_t0" ++ P.nsfx, "vg_mldsa_add_windows" ++ P.nsfx, "vg_mldsa_bit_unpack" ++ P.nsfx,
     "vg_mldsa_bit_pack" ++ P.asfx, "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx,
     "vg_keccak_squeeze_scratch" ++ P.ksfx, "vg_mldsa_sample_in_ball" ++ P.ksfx]
 

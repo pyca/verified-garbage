@@ -3,9 +3,9 @@ module
 public import VerifiedGarbage.TCB.X86_64.Isa
 
 /-!
-# ML-DSA on x86-64: rounding and hints
+# ML-DSA on x86-64: rounding and norms
 
-`vg_mldsa_low_bits`, `vg_mldsa_norm_lt` and `vg_mldsa_make_hint` each run one loop over the 256 coefficients (`mapLoop`), with `rcx` counting down
+`vg_mldsa_low_bits` and `vg_mldsa_norm_lt` each run one loop over the 256 coefficients (`mapLoop`), with `rcx` counting down
 from 256: iteration `rcx` handles coefficient `rcx - 1` of each polynomial
 `p`, at `[p + 4·rcx - 4]` (`cf p`). There is no branch on data: a
 conditional step is a subtraction whose borrow `sbb` turns into a mask
@@ -23,11 +23,9 @@ branch on it once, to one loop for each value.
 * `normLt(f = rdi, bound = esi)`: the top bit of `r9` stays set while every
   coefficient `a` so far has `a < bound` or `q - a < bound` (both
   differences, in 64 bits, negative for one of them); it is the result.
-* `makeHint(z = rdi, r = rsi, gamma2 = edx, h = rcx → r10)`: `r₁` of `r` (kept
-  in `r11`) and of `r + z mod q`, xored, is nonzero (`(x + 63) >> 6`, as
-  `x < 64`) exactly when the hint is 1; `r9` counts the 1s.
 
-`HighBits` and `UseHint`, whose results are packed at once, are in `W1.lean`.
+`HighBits` and `UseHint`, whose results are packed at once, are in `W1.lean`, and the hints of signing in
+`Arith/T0.lean`.
 -/
 
 @[expose] public section
@@ -97,16 +95,5 @@ def nlBody : List Instr :=
 def normLt : Prog isa :=
   .seq (.block [.mov32 .rsi (.reg .rsi), .mov .r9 (.imm 0xFFFFFFFF)])
     (.seq (mapLoop nlBody) (.block [.mov .rax (.reg .r9), .shift .shr .rax 63]))
-
-def mhBody (g : Nat) : List Instr :=
-  ([.mov32 .rax (.mem (cf .rsi))] : List Instr) ++ hb g ++
-    ([.mov .r11 (.reg .rax), .mov32 .rax (.mem (cf .rsi)), .alu32 .add .rax (.mem (cf .rdi))] : List Instr) ++
-    condAdd .rax (.imm qImm) .r8 qImm ++ hb g ++
-    ([.alu .xor .rax (.reg .r11), .alu .add .rax (.imm 63), .shift .shr .rax 6, .store32 (cf .r10) .rax,
-      .alu .add .r9 (.reg .rax)] : List Instr)
-
-def makeHint : Prog isa :=
-  .seq (.block (gammaCmp .rdx ++ ([.mov .r10 (.reg .rcx), .mov32 .r9 (.imm 0)] : List Instr)))
-    (.seq (.ite .e (mapLoop (mhBody g32)) (mapLoop (mhBody g88))) (.block [.mov .rax (.reg .r9)]))
 
 end VG.Impl.MlDsa.X86_64.Round

@@ -51,13 +51,11 @@ each with the name the code over `B` calls it by. -/
 def table (B : Impl.MlDsa.X86_64.Arith.Backend) : List (String × String × Prog isa) := [
   ("vg_mldsa_ntt", "vg_mldsa_ntt" ++ B.nsfx, B.ntt),
   ("vg_mldsa_inv_ntt", (if B.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ B.nsfx, B.invNtt),
-  ("vg_mldsa_multiply_ntt", (if B.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ B.nsfx, B.mul),
-  ("vg_mldsa_add", "vg_mldsa_add" ++ B.nsfx, B.add),
   ("vg_mldsa_sub", "vg_mldsa_sub" ++ B.nsfx, B.sub),
   ("vg_mldsa_high_pack", "vg_mldsa_high_pack" ++ B.asfx, B.highPack),
   ("vg_mldsa_low_bits", "vg_mldsa_low_bits" ++ B.nsfx, B.lowBits),
   ("vg_mldsa_norm_lt", "vg_mldsa_norm_lt" ++ B.nsfx, B.normLt),
-  ("vg_mldsa_make_hint", "vg_mldsa_make_hint" ++ B.nsfx, B.makeHint),
+  ("vg_mldsa_hint_t0", "vg_mldsa_hint_t0" ++ B.nsfx, B.hintT0),
   ("vg_mldsa_use_hint_pack", "vg_mldsa_use_hint_pack" ++ B.asfx, B.useHintPack),
   ("vg_mldsa_rej_ntt_poly8", "vg_mldsa_rej_ntt_poly8" ++ B.sfx, B.rej8),
   ("vg_mldsa_rej_ntt_poly7_absorb", "vg_mldsa_rej_ntt_poly7_absorb" ++ B.sfx, B.rej7),
@@ -90,9 +88,9 @@ theorem mem_of_lookup {f : String} {p : String × Prog isa} :
 theorem table_side (v : ArithImpl) :
     ∀ f g d, (g, d) ∈ (table v.code).map Prod.snd → calleeSide (.call g d) v.level.level (stubStack f) = true := by
   intro f g d hm
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, _, h20, h21, h22, h23, h24, h25⟩ := v.sides
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, _, h18, h19, h20, h21, h22, h23⟩ := v.sides
   simp only [table, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm
-  rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+  rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     exact FillG.calleeSide_call _ (by assumption)
 
 theorem sigma_side (v : ArithImpl) :

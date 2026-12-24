@@ -18,6 +18,9 @@ open Spec.MlDsa VG.Proof.MlDsa
 
 example : montgomeryR * montgomeryRInv = 1 := by decide +kernel
 
+/-- The product as Montgomery multiplication leaves it. -/
+private def montgomeryMultiplyNTT (f g : Poly) : Poly := (multiplyNTT f g).map (· * montgomeryRInv)
+
 private def patterns : List Poly :=
   [Vector.replicate n 0, Vector.replicate n 1, Vector.replicate n (-1),
     Vector.ofFn (fun i => if i.val = 0 then 1 else 0),

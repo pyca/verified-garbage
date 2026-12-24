@@ -148,7 +148,7 @@ def J8 (p : Params) (D : Nat) (SL : List String) (e : Nat) (σ s : State) : Prop
 
 theorem callG_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {e : Nat}
     (hc : callChk p e = true) {s : State} (h : GS p D SL σ e 8 s) :
-    WP isa (callV P.viaSlots 6 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8 [.ptr (sc oRS8), .ptr (pS (aBase p + e)), .ptr (r8P p)]) s
+    WP isa (callV P.viaSlots 3 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8 [.ptr (sc oRS8), .ptr (pS (aBase p + e)), .ptr (r8P p)]) s
       fun s' => J8 p D SL e σ s' ∧ s'.gpr .r15 = s.gpr .r15 := by
   simp only [callChk, Bool.and_eq_true] at hc
   exact WP.mono (rej8Call_ok hP h.ia8.ia.st.lay hc.2) fun s' h' => ⟨⟨s, h, h'⟩, h'.2.1 _ (by decide)⟩
@@ -333,7 +333,7 @@ theorem copyRow_ok {p : Params} {D : Nat} {σ s : State} (hpre : (signKS p D SL)
     (hD : D < 2 ^ 32) (hc : mxChk p = true) (hk : pkChk p = true) {r : Nat} (hr : r < p.k) (h : IRow p D SL r σ s) :
     WP isa (copyRow p r) s (IRow p D SL (r + 1) σ) := by
   obtain ⟨hcp, hst, hfam⟩ := (mxChk_spec hc).1 r hr
-  obtain ⟨-, -, -, hsz⟩ := pkChk_spec hk
+  obtain ⟨-, hsz⟩ := pkChk_spec hk
   refine WP.mono (copyPolys_ok (b := aBase p + p.ℓ * r) hpre hf hD hsz hr (by omega_using []) hcp h.1.st)
     fun s' ⟨hP, hcs, hq⟩ => ?_
   have e15 : s'.gpr .r15 = 1 := (hcs _ (by decide)).trans h.2
@@ -365,7 +365,7 @@ theorem copyRow_ok {p : Params} {D : Nat} {σ s : State} (hpre : (signKS p D SL)
 theorem matrix_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : aChk p = true) (hm : mxChk p = true)
     (hk : pkChk p = true) {σ s : State} (hpre : (signKS p D SL).pre σ) (hs : St p D SL σ s) (h15 : s.gpr .r15 = 1) :
     WP isa (Impl.MlDsa.X86_64.Sign.matrix P p) s (IA p D SL σ (p.k * p.ℓ)) := by
-  obtain ⟨-, -, hin, -⟩ := pkChk_spec hk
+  obtain ⟨hin, -⟩ := pkChk_spec hk
   unfold Impl.MlDsa.X86_64.Sign.matrix
   refine WP.seq (WP.mono (testFlag_ok (D := D) hs.top (hs.lay.iR hin)) fun s1 ⟨hP1, hcs, _, hz⟩ => ?_)
   have h1 := hs.step hP1 (mxChk_spec hm).2
@@ -423,11 +423,11 @@ variable (p : Params)
 abbrev Am (σ : State) (i j : Nat) : Poly := aF maxBounds.rejNTT (rhoOf p σ) i j
 
 /-- The slots of `h`, `y`, `ŷ` and `w`. -/
-abbrev yBase : Nat := 5 + p.k
-abbrev yhBase : Nat := 5 + p.k + p.ℓ
-abbrev wBase : Nat := 5 + p.k + 2 * p.ℓ
+abbrev yBase : Nat := 1 + p.k
+abbrev yhBase : Nat := 1 + p.k + p.ℓ
+abbrev wBase : Nat := 1 + p.k + 2 * p.ℓ
 /-- The slots of the last polynomials of `y` of four iterations. -/
-abbrev kpBase : Nat := 5 + 4 * p.k + 3 * p.ℓ + p.k * p.ℓ + 8
+abbrev kpBase : Nat := 1 + 3 * p.k + 3 * p.ℓ + p.k * p.ℓ + 8
 
 /-- `y[r]`, `ŷ[r]`, `w[i]` and `c̃` of the iteration with counter `κ`. -/
 abbrev Yv (σ : State) (κ r : Nat) : Poly := toRq (yF p (rppOf p σ) κ r)
@@ -496,7 +496,7 @@ structure IL (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s
 
 /-- A piece that writes `ws` keeps what decoding left (but `KAP` and `CNT`). -/
 def ik0Chk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
-  idChk p ws p.ℓ p.k p.k && keepB (sgB p) ws (sc oMS) 64
+  idChk p ws p.ℓ p.k && keepB (sgB p) ws (sc oMS) 64
 
 /-- … and the last polynomials of `y` of four iterations. -/
 def ikChk (p : Params) (ws : List (Ptr × Nat)) : Bool := ik0Chk p ws && famChk (sgB p) ws (kpBase p) 4
@@ -745,7 +745,7 @@ theorem m4Chk_spec {p : Params} {g : Nat} (hc : m4Chk p g = true) :
 
 /-- The call of `vg_mldsa_expand_mask_poly4`, from the four seeds of `MS4`. -/
 theorem m4call_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha : P.ahead p.ℓ = none)
-    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {σ : State} {t g : Nat}
+    (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {σ : State} {t g : Nat}
     (hγ : p.γ₁ = 2 ^ 17 ∨ p.γ₁ = 2 ^ 19) (cm : mask4Chk (sgB p) (sgW p) (yP p (4 * g)) (r8P p) = true)
     (c2 : icmChk p [(yP p (4 * g), 4096), (r8P p, 8192)] (4 * g) = true) {s : State} (h : SD p D SL σ t oMS4 g 4 s) :
     WP isa (mask4At P p.ℓ p.γ₁ (yP p (4 * g)) (r8P p)) s (ICy p D SL σ t (4 * g + 4) (4 * g)) := by
@@ -762,7 +762,7 @@ theorem m4call_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha :
     exact hq
 
 theorem mask4_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha : P.ahead p.ℓ = none)
-    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {σ : State} {t g : Nat}
+    (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {σ : State} {t g : Nat}
     (hc : m4Chk p g = true) {s : State} (h : ICm p D SL σ t (4 * g) s) :
     WP isa (mask4 P p g) s (ICm p D SL σ t (4 * (g + 1))) := by
   obtain ⟨hcp, cm, c2, hyh, hγ⟩ := m4Chk_spec hc
@@ -794,7 +794,7 @@ theorem m8Chk_spec {p : Params} (hc : m8Chk p = true) :
 
 /-- The call of `vg_mldsa_expand_mask_poly8`, from the eight seeds of `MS8`. -/
 theorem m8call_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha : P.ahead p.ℓ = none)
-    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8).1) {σ : State} {t : Nat}
+    (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8).1) {σ : State} {t : Nat}
     (hγ : p.γ₁ = 2 ^ 17 ∨ p.γ₁ = 2 ^ 19) (cm : mask8Chk (sgB p) (sgW p) (yP p 0) (r8P p) = true)
     (c2 : icmChk p [(yP p 0, 8192), (r8P p, 7840)] 0 = true) (hl : p.ℓ ≤ 8) {s : State} (h : SD p D SL σ t oMS8 0 8 s) :
     WP isa (mask8At P p.ℓ p.γ₁ (yP p 0) (r8P p)) s (ICy p D SL σ t p.ℓ 0) := by
@@ -809,7 +809,7 @@ theorem m8call_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha :
   exact hq
 
 theorem mask8_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha : P.ahead p.ℓ = none)
-    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8).1) {σ : State} {t : Nat}
+    (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8).1) {σ : State} {t : Nat}
     (hc : m8Chk p = true) {s : State} (h : ICm p D SL σ t 0 s) :
     WP isa (mask8 P p) s (ICm p D SL σ t p.ℓ) := by
   obtain ⟨hcp, cm, c2, hyh, hγ, hl⟩ := m8Chk_spec hc
@@ -896,7 +896,7 @@ theorem kapMod_ok {p : Params} {D : Nat} {σ : State} {t : Nat} (hl : p.ℓ % 4 
 
 /-- The call of `refill`. -/
 theorem kpCall_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha : P.ahead p.ℓ = none)
-    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {σ : State} {t : Nat}
+    (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {σ : State} {t : Nat}
     (ho : aheadSL SL = false) (hc : rfChk p = true) (ht : t % 4 = 0) {s : State} (h : SK p D SL σ t 4 s) :
     WP isa (mask4At P p.ℓ p.γ₁ (kpP p 0) (r8P p)) s (IL p D SL σ t) := by
   simp only [rfChk, Bool.and_eq_true, decide_eq_true_eq] at hc
@@ -1201,8 +1201,8 @@ theorem ICw.step {p : Params} {D : Nat} {σ s s' : State} {t i : Nat} (h : ICw p
   exact ⟨I.l, I.y, I.yh, Fam.keep h.l.st.lay hP hc.2 h.w⟩
 
 theorem aP_ij (p : Params) (i j : Nat) : aP p i j = pS (aBase p + (p.ℓ * i + j)) := by
-  show pS (5 + 4 * p.k + 3 * p.ℓ + p.ℓ * i + j) = _
-  rw [Nat.add_assoc (5 + 4 * p.k + 3 * p.ℓ)]
+  show pS (1 + 3 * p.k + 3 * p.ℓ + p.ℓ * i + j) = _
+  rw [Nat.add_assoc (1 + 3 * p.k + 3 * p.ℓ)]
 
 theorem famP_aP (p : Params) (i j : Nat) : famP (aP p i 0) j = aP p i j := by
   simp only [famP, aP, pS, sc, oP, Prod.mk.injEq, true_and]; omega_using []
@@ -1631,7 +1631,7 @@ theorem yhR_trL {P : Prims} {D : Nat} {SL : List String} (hP : PrimsOk P D SL) {
     (ipAt_tr (t := ntt) hP.ntt hP.sl.ntt ci)
 
 theorem mask4_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha : P.ahead p.ℓ = none)
-    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {g : Nat} (hc : m4Chk p g = true)
+    (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {g : Nat} (hc : m4Chk p g = true)
     {E : State → State → Prop} {t : Nat} :
     RelCT isa (RS p D SL E fun σ s => ICm p D SL σ t (4 * g) s) (mask4 P p g)
       (RS p D SL E fun σ s => ICm p D SL σ t (4 * (g + 1)) s) := by
@@ -1652,7 +1652,7 @@ theorem mask4_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha : 
 /-! ## `y` and `ŷ`, eight at a time -/
 
 theorem mask8_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha : P.ahead p.ℓ = none)
-    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8).1) (hc : m8Chk p = true)
+    (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8).1) (hc : m8Chk p = true)
     {E : State → State → Prop} {t : Nat} :
     RelCT isa (RS p D SL E fun σ s => ICm p D SL σ t 0 s) (mask8 P p) (RS p D SL E fun σ s => ICm p D SL σ t p.ℓ s) := by
   obtain ⟨hcp, cm, c2, hyh, hγ, hl⟩ := m8Chk_spec hc

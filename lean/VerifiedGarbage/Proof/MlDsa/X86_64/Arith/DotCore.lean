@@ -36,36 +36,10 @@ open VG.Impl.MlKem.X86_64 (xb xmov toY)
 open VG.Spec.MlDsa (q Zq)
 open VG.Proof.MlDsa (montgomeryRInv)
 
-def montMulV (x y : BitVec 128) : BitVec 128 := csubV (montV x y (shufDwords y 0xF5))
-
 theorem mont_inverse (x : Nat) : mont x % q = x * 8265825 % q := by
   apply cancel_R
   rw [mont_mod, Nat.mul_assoc, Nat.mul_mod, show 8265825 * 2 ^ 32 % q = 1 by decide,
     Nat.mul_one, Nat.mod_mod]
-
-theorem montMul_lane {x y : BitVec 128} {a b : Nat → Zq} (hx : DLanes x a) (hy : DLanes y b)
-    {i : Nat} (hi : i < 4) : (dword (montMulV x y) i).toNat = (a i * b i * montgomeryRInv).val := by
-  have hzo : ZOdd y (shufDwords y 0xF5) := fun j hj => by
-    rw [dword_shufDwords _ _ (by omega_using [hj])]
-    rcases (by omega_using [hj] : j = 0 ∨ j = 1) with rfl | rfl <;> rfl
-  have hb : ∀ i < 4, (dword x i).toNat * (dword y i).toNat < q * 2 ^ 32 := fun i hi => by
-    rw [hx i hi, hy i hi]
-    exact Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_lt_of_le (val_lt (a i)) (Nat.le_of_lt (val_lt (b i)))
-      (by decide)) (by decide)
-  rw [montMulV, dword_csubV _ hi, csubL_toNat (by rw [dword_montV hzo hb hi]; exact mont_lt (hb i hi)),
-    dword_montV hzo hb hi, condSub_mont (hb i hi), mont_inverse, hx i hi, hy i hi,
-    val_mul, val_mul, Nat.mod_mul_mod]
-  rfl
-
-theorem montMulCore_ok {s : State} (hc : VConsts s) :
-    WP isa (.block montMulCore) s fun s' =>
-      s'.xmm .xmm3 = montMulV (s.xmm .xmm3) (s.xmm .xmm13) ∧ XOnly [.xmm12, .xmm3, .xmm2, .xmm4] s s' := by
-  simp only [montMulCore, vmont, vredc, vcsub, vcadd, xmov, xb, List.cons_append, List.nil_append]
-  vrun [eval_movdqa]
-  rw [hc.q, hc.qinv]
-  exact ⟨rfl, by xonly⟩
-
-theorem lane_montMulCore : laneSseBlock (toY montMulCore) = some montMulCore := by decide +kernel
 
 end VG.Proof.MlDsa.X86_64.Arith
 
@@ -94,6 +68,12 @@ open VG.Proof.MlKem.X86_64 (XOnly)
 open VG.Impl.MlKem.X86_64 (xb xmov)
 open VG.Spec.MlDsa (q n Poly Zq)
 open VG.Proof.MlDsa (coeffAt polyAt PolyIs montgomeryRInv)
+
+/-- `2⁶⁴ mod q` in each doubleword, as the prologue leaves it in `xmm11`. -/
+def r2V : BitVec 128 := shufDwords ((0 : BitVec 64) ++ BitVec.setWidth 64 2365951#32) 0
+
+theorem dword_r2V {i : Nat} (hi : i < 4) : dword r2V i = 2365951#32 := by
+  rcases cases4 hi with rfl | rfl | rfl | rfl <;> decide
 
 /-- The quadwords of `x` plus `m · q` (`vredc`). -/
 def vredcV (x : BitVec 128) : BitVec 128 :=

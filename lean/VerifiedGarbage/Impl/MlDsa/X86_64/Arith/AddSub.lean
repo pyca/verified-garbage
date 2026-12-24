@@ -3,13 +3,13 @@ module
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Vec
 
 /-!
-# ML-DSA on x86-64: `vg_mldsa_add` and `vg_mldsa_sub`
+# ML-DSA on x86-64: `vg_mldsa_sub`
 
-`add(f = rdi, g = rsi)` and `sub(f = rdi, g = rsi)` compute on four
+`sub(f = rdi, g = rsi)` computes on four
 coefficients at a time, as doublewords of SSE registers (see `Vec.lean`),
 with `rdi` and `rsi` pointing at coefficient `4i` of `f` and `g`, and
-`rcx = 64 - i` counting down: `f + g`, less than `2q`, is reduced with
-`vcsub` (for `sub`, `f - g`, in `(-q, q)`, with `vcadd`) and stored to `f`,
+`rcx = 64 - i` counting down: `f - g`, in `(-q, q)`, is reduced with
+`vcadd` and stored to `f`,
 with `q` in the doublewords of `xmm15`. Every address and branch depends
 only on the pointers.
 -/
@@ -28,15 +28,9 @@ def qPro : List Instr := [.mov32 .rax (.imm 8380417), .xop (.movq .xmm15 .rax), 
 def accTail : List Instr :=
   [.movdquStore (at_ .rdi 0) .xmm0, .alu .add .rdi (.imm 16), .alu .add .rsi (.imm 16)]
 
-def addBody : List Instr :=
-  ([.movdquLoad .xmm0 (at_ .rdi 0), .movdquLoad .xmm1 (at_ .rsi 0), xb .paddd .xmm0 .xmm1] : List Instr) ++
-    vcsub .xmm0 .xmm2 ++ accTail
-
 def subBody : List Instr :=
   ([.movdquLoad .xmm0 (at_ .rdi 0), .movdquLoad .xmm1 (at_ .rsi 0), xb .psubd .xmm0 .xmm1] : List Instr) ++
     vcadd .xmm0 .xmm2 ++ accTail
-
-def add : Prog isa := .seq (.block qPro) (rcxLoop 64 addBody)
 
 def sub : Prog isa := .seq (.block qPro) (rcxLoop 64 subBody)
 

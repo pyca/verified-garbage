@@ -13,12 +13,6 @@ namespace VG.Impl.MlDsa.X86_64.Arith
 open VG.X86_64
 open VG.Impl.MlKem.X86_64 (xb xmov yconst rcxLoop toY)
 
-/-- Four products scaled by `2⁻³²`, reduced into `[0,q)`. -/
-def montMulCore : List Instr :=
-  ([.xop (.pshufd .xmm12 .xmm13 0xF5)] : List Instr) ++ vmont .xmm3 .xmm13 .xmm12 .xmm2 .xmm4 ++ vcsub .xmm3 .xmm2
-
-def montMulAvx2 : Prog isa := ymulFn montMulCore
-
 /-- `d ← d mod q` for doublewords in `[0, 2q)`, with a temporary `t`. -/
 def vcsubS (d t : XReg) : List Instr := [xmov t d, xb .psubd t .xmm15, xb .pminud d t]
 
@@ -40,8 +34,8 @@ def dotAvx2 (c : Nat) : Prog isa :=
 
 /-- The AVX2 code: products scaled by `2⁻³²`, and an inverse NTT that makes up for it. -/
 def Backend.avx2Combined : Backend :=
-  ⟨Shoup.ntt, Shoup.nttInv, montMulAvx2, addAvx2, subAvx2, Round.W1.highPack true,
-    Round.lowBitsAvx2, Round.normLtAvx2, Round.makeHintAvx2, Round.W1.useHintPack true, Sample.Rej8.rej8 (some false),
+  ⟨Shoup.ntt, Shoup.nttInv, subAvx2, Round.W1.highPack true,
+    Round.lowBitsAvx2, Round.normLtAvx2, T0.hintT0 .avx2, Round.W1.useHintPack true, Sample.Rej8.rej8 (some false),
     Sample.Mask4.expandMask4Avx2, Sample.Streams4.streams4Avx2, "_avx2", true, dotAvx2 4, dotAvx2 5, dotAvx2 6, dotAvx2 7,
     dotAvx2 8, Small.addWindows true, Pack.bitUnpackAvx2, Pack.unpackT1Avx2,
     Round.RowPack.rowPack true, Pack.bitPackAvx2, Sample.rejBoundedAvx2, "_avx2", "_avx2",

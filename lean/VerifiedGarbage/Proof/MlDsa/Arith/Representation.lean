@@ -136,12 +136,6 @@ def encode (mont : Bool) (f : Poly) : Poly :=
 def product (mont : Bool) (f g : Poly) : Poly := encode mont (multiplyNTT f g)
 def inverse (mont : Bool) (f : Poly) : Poly := if mont then montgomeryNttInv f else nttInv f
 
-def productContract {M : ISA} (mont : Bool) (A : Abi M) (stack : Nat := 0) : Contract M :=
-  mulSig.contract A
-    (pre := fun _h f g m => Reduced m f ∧ Reduced m g)
-    (post := fun h f g m m' _ => PolyIs m' h (product mont (polyAt m f) (polyAt m g)))
-    (writeArgs := true) (stack := stack)
-
 def dotSig (count : Nat) : Sig where
   params := [("out", .array true .u32 256), ("a", .array false .u32 (count * 256)),
     ("b", .array false .u32 (count * 256))]

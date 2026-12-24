@@ -14,9 +14,9 @@ public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.AddWindows
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Basic
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.DotCore
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Mul
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Ntt
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.NttInv
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.T0
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLanes
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLay
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.Unpack
@@ -58,7 +58,6 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 meta import VerifiedGarbage.Proof.MlDsa.Arith.Mem
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Basic
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.DotCore
-meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Mul
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Ntt
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.NttInv
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLanes
@@ -623,11 +622,10 @@ end
 section
 
 /-!
-# ML-DSA on x86-64: `vg_mldsa_add` and `vg_mldsa_sub`
+# ML-DSA on x86-64: `vg_mldsa_sub`
 
-Each iteration of the loop stores four coefficients to `f` (`addBody_ok`,
-`subBody_ok`), each `csubL` of the sum (`caddL` of the difference), whose
-value is `addD_toNat` (`subD_toNat`); the loop leaves `f` with all 256
+Each iteration of the loop stores four coefficients to `f` (`subBody_ok`),
+each `caddL` of the difference, whose value is `subD_toNat`; the loop leaves `f` with all 256
 (`AddSub.fn_ok`).
 -/
 
@@ -650,10 +648,6 @@ def addV (x y : BitVec 128) : BitVec 128 := csubV (XBinOp.eval .paddd x y)
 
 /-- What an iteration of `sub` stores. -/
 def subV (x y : BitVec 128) : BitVec 128 := caddV (XBinOp.eval .psubd x y)
-
-theorem dword_addV (x y : BitVec 128) {i : Nat} (hi : i < 4) :
-    dword (addV x y) i = csubL (dword x i + dword y i) := by
-  rw [addV, dword_csubV _ hi, dword_paddd _ _ hi]
 
 theorem dword_subV (x y : BitVec 128) {i : Nat} (hi : i < 4) :
     dword (subV x y) i = caddL (dword x i - dword y i) := by
@@ -686,15 +680,6 @@ theorem accBody_ok {op : XBinOp} {fix : List Instr} {F : BitVec 128 → BitVec 1
   refine ⟨fun r hr => ?_, rfl, rfl⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hr.1, hr.2.1, hr.2.2, ite_false]
-
-theorem addFix_ok (s : State) (hq : s.xmm .xmm15 = qV) :
-    WP isa (.block (xb .paddd .xmm0 .xmm1 :: vcsub .xmm0 .xmm2)) s fun s' =>
-      s'.xmm .xmm0 = addV (s.xmm .xmm0) (s.xmm .xmm1) ∧ s'.gpr = s.gpr ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
-        s'.wr = s.wr ∧ s'.xmm .xmm15 = qV := by
-  simp only [vcsub, vcadd, xmov, xb]
-  vrun [eval_movdqa]
-  rw [hq]
-  exact ⟨rfl, trivial, trivial, trivial, trivial, rfl⟩
 
 theorem subFix_ok (s : State) (hq : s.xmm .xmm15 = qV) :
     WP isa (.block (xb .psubd .xmm0 .xmm1 :: vcadd .xmm0 .xmm2)) s fun s' =>
@@ -818,17 +803,6 @@ end AddSub
 
 /-! ## The functions -/
 
-theorem add_correct (s : State) (hs : (accK Spec.MlDsa.add).pre s) :
-    ∃ t s', Exec isa Impl.MlDsa.X86_64.Arith.add s t s' ∧ abiPreserved s s' ∧ (accK Spec.MlDsa.add).post s s' :=
-  AddSub.fn_ok hs (op := .paddd) (fix := vcsub .xmm0 .xmm2) (L := fun a b => csubL (a + b)) addFix_ok
-    (fun x y e he => dword_addV x y he)
-    (fun k hk => by
-      have hk' : k < n := by rw [n_eq]; exact hk
-      rw [add_get _ _ hk', addD_toNat (by rw [← polyAt_val hs.2.2.2.2.2.1 hk']; exact val_lt _)
-          (by rw [← polyAt_val hs.2.2.2.2.2.2 hk']; exact val_lt _),
-        ← polyAt_val hs.2.2.2.2.2.1 hk', ← polyAt_val hs.2.2.2.2.2.2 hk', val_add])
-    (by decide +kernel) (by decide +kernel)
-
 theorem sub_correct (s : State) (hs : (accK Spec.MlDsa.sub).pre s) :
     ∃ t s', Exec isa Impl.MlDsa.X86_64.Arith.sub s t s' ∧ abiPreserved s s' ∧ (accK Spec.MlDsa.sub).post s s' :=
   AddSub.fn_ok hs (op := .psubd) (fix := vcadd .xmm0 .xmm2) (L := fun a b => caddL (a - b)) subFix_ok
@@ -850,10 +824,6 @@ theorem acc_agree {t : Poly → Poly → Poly} (s₁ s₂ : State) (_ : (accK t)
     rcases hr with rfl | rfl | rfl
     exacts [hp.1, hp.2.1, hp.2.2]
 
-theorem add_ct :
-    ConstantTime isa (accK Spec.MlDsa.add).pre (accK Spec.MlDsa.add).pub Impl.MlDsa.X86_64.Arith.add :=
-  VG.Taint.constantTime (A := taint) accτ acc_agree (by taint_decide)
-
 theorem sub_ct :
     ConstantTime isa (accK Spec.MlDsa.sub).pre (accK Spec.MlDsa.sub).pub Impl.MlDsa.X86_64.Arith.sub :=
   VG.Taint.constantTime (A := taint) accτ acc_agree (by taint_decide)
@@ -869,12 +839,6 @@ def accSat : State where
   mem _ := 0
   rd := [⟨0x2000, 1024⟩]
   wr := [⟨0x1000, 1024⟩]
-
-theorem add_verified :
-    Verified X86_64.target Impl.MlDsa.X86_64.Arith.add (Proof.MlDsa.addContract X86_64.abi) :=
-  Verified.of_correct add_correct add_ct (by
-    mldsa_implies [Proof.MlDsa.addContract, Proof.MlDsa.accSig, accK, X86_64.abi, X86_64.argRegs]
-      [accSat] using accSat)
 
 theorem sub_verified :
     Verified X86_64.target Impl.MlDsa.X86_64.Arith.sub (Proof.MlDsa.subContract X86_64.abi) :=
@@ -985,6 +949,17 @@ theorem dotPlain_ok {s : State} (hc : VConsts s) :
   vrun [eval_movdqa]
   rw [hc.q, hc.qinv]
   exact ⟨rfl, by xonly⟩
+
+theorem mulPro_ok (s : State) :
+    WP isa (.block mulPro) s fun s' => VConsts s' ∧ s'.xmm .xmm11 = r2V ∧ s'.xmm .xmm6 = s.xmm .xmm6 ∧
+      Keep [.rax] s s' ∧ s'.mem = s.mem := by
+  simp only [mulPro, vconsts, List.cons_append, List.nil_append]
+  vrund
+  refine ⟨⟨?_, ?_⟩, ⟨fun r hr => ?_, rfl, rfl⟩⟩
+  · simp only [RegUpd.xmm_setReg, xmm_setXmm, ite_true, ite_false, reduceCtorEq]; decide
+  · simp only [RegUpd.xmm_setReg, xmm_setXmm, ite_true, ite_false, reduceCtorEq]; decide
+  · simp only [List.mem_singleton] at hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setXmm, hr, ite_false]
 
 /-- The sum times `2⁻³²`, times `2⁶⁴` times `2⁻³²`: the sum modulo `q`. -/
 theorem plain_dw {x : BitVec 128} {P : Nat} {e : Nat} (he : e < 4)
@@ -1280,13 +1255,11 @@ structure BoundedOk (c : Prog isa) : Prop where
 structure BackendOk (B : Backend) : Prop where
   ntt : FnOk (fun S => Proof.MlDsa.nttContract X86_64.abi S) B.ntt
   invNtt : FnOk (fun S => Proof.MlDsa.Arith.Representation.inverseContract B.montgomery X86_64.abi S) B.invNtt
-  mul : FnOk (fun S => Proof.MlDsa.Arith.Representation.productContract B.montgomery X86_64.abi S) B.mul
-  add : FnOk (fun S => Proof.MlDsa.addContract X86_64.abi S) B.add
   sub : FnOk (fun S => Proof.MlDsa.subContract X86_64.abi S) B.sub
   highPack : FnOk (fun S => Proof.MlDsa.w1HighContract X86_64.abi S) B.highPack
   lowBits : FnOk (fun S => Proof.MlDsa.lowBitsContract X86_64.abi S) B.lowBits
   normLt : FnOk (fun S => Proof.MlDsa.normLtContract X86_64.abi S) B.normLt
-  makeHint : FnOk (fun S => Proof.MlDsa.makeHintContract X86_64.abi S) B.makeHint
+  hintT0 : FnOk (fun S => Proof.MlDsa.HintT0.hintContract X86_64.abi S) B.hintT0
   useHintPack : FnOk (fun S => Proof.MlDsa.w1HintContract X86_64.abi S) B.useHintPack
   rej8 : Rej8Ok B.rej8
   expandMask4 : Mask4Ok B.expandMask4
@@ -1313,13 +1286,11 @@ instructions of at most that level, no load of MXCSR and no indirect call
 structure ArithSides (B : Impl.MlDsa.X86_64.Arith.Backend) (k : Nat) : Prop where
   ntt : X86_64.Scrub.calleeSide B.ntt k 24 = true
   invNtt : X86_64.Scrub.calleeSide B.invNtt k 24 = true
-  mul : X86_64.Scrub.calleeSide B.mul k 24 = true
-  add : X86_64.Scrub.calleeSide B.add k 24 = true
   sub : X86_64.Scrub.calleeSide B.sub k 24 = true
   highPack : X86_64.Scrub.calleeSide B.highPack k 24 = true
   lowBits : X86_64.Scrub.calleeSide B.lowBits k 24 = true
   normLt : X86_64.Scrub.calleeSide B.normLt k 24 = true
-  makeHint : X86_64.Scrub.calleeSide B.makeHint k 24 = true
+  hintT0 : X86_64.Scrub.calleeSide B.hintT0 k 24 = true
   useHintPack : X86_64.Scrub.calleeSide B.useHintPack k 24 = true
   rej8 : X86_64.Scrub.calleeSide B.rej8 k 24 = true
   expandMask4 : X86_64.Scrub.calleeSide B.expandMask4 k 24 = true
@@ -1394,13 +1365,13 @@ theorem BoundedOk.of_bits {c : Prog isa} (h : Verified X86_64.target c (Sample.r
   have h' := fnOkB_spec hb
   ⟨h, h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2⟩
 
-/-- The tests of the SSE2 code's functions, in one declaration: twenty-three
+/-- The tests of the SSE2 code's functions, in one declaration: twenty-one
 functions, of four tests each. -/
 theorem sse2_checks :
-    fnOkB 2 Backend.sse2.ntt = true ∧ fnOkB 2 Backend.sse2.invNtt = true ∧ fnOkB 2 Backend.sse2.mul = true ∧
-    fnOkB 2 Backend.sse2.add = true ∧ fnOkB 2 Backend.sse2.sub = true ∧
+    fnOkB 2 Backend.sse2.ntt = true ∧ fnOkB 2 Backend.sse2.invNtt = true ∧
+    fnOkB 2 Backend.sse2.sub = true ∧
     fnOkB 2 Backend.sse2.highPack = true ∧ fnOkB 2 Backend.sse2.lowBits = true ∧
-    fnOkB 2 Backend.sse2.normLt = true ∧ fnOkB 2 Backend.sse2.makeHint = true ∧
+    fnOkB 2 Backend.sse2.normLt = true ∧ fnOkB 2 Backend.sse2.hintT0 = true ∧
     fnOkB 2 Backend.sse2.useHintPack = true ∧ fnOkB 3 Backend.sse2.rej8 = true ∧
     fnOkB 3 Backend.sse2.expandMask4 = true ∧ fnOkB 2 Backend.sse2.streams4 = true ∧ fnOkB 2 (Backend.sse2.dot 4) = true ∧
     fnOkB 2 (Backend.sse2.dot 5) = true ∧ fnOkB 2 (Backend.sse2.dot 7) = true ∧
@@ -1412,43 +1383,41 @@ theorem sse2_checks :
 
 /-- The SSE2 code. -/
 theorem sse2_sides : ArithSides .sse2 Impl.Scrub.X86_64.VecLevel.sse.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, (fun _ _ h => nomatch h), by decide +kernel, by decide +kernel⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, (fun _ _ h => nomatch h), by decide +kernel, by decide +kernel⟩
 
 def ArithImpl.sse2 : ArithImpl where
   code := .sse2
   ok :=
     { ntt := FnOk.of_bits Arith.ntt_verified sse2_checks.1
       invNtt := FnOk.of_bits Arith.nttInv_verified sse2_checks.2.1
-      mul := FnOk.of_bits Arith.mul_verified sse2_checks.2.2.1
-      add := FnOk.of_bits Arith.add_verified sse2_checks.2.2.2.1
-      sub := FnOk.of_bits Arith.sub_verified sse2_checks.2.2.2.2.1
-      highPack := FnOk.of_bits (Round.W1.high_verified false) sse2_checks.2.2.2.2.2.1
-      lowBits := FnOk.of_bits Round.lowBits_verified sse2_checks.2.2.2.2.2.2.1
-      normLt := FnOk.of_bits Round.normLt_verified sse2_checks.2.2.2.2.2.2.2.1
-      makeHint := FnOk.of_bits Round.makeHint_verified sse2_checks.2.2.2.2.2.2.2.2.1
-      useHintPack := FnOk.of_bits (Round.W1.hint_verified false) sse2_checks.2.2.2.2.2.2.2.2.2.1
+      sub := FnOk.of_bits Arith.sub_verified sse2_checks.2.2.1
+      highPack := FnOk.of_bits (Round.W1.high_verified false) sse2_checks.2.2.2.1
+      lowBits := FnOk.of_bits Round.lowBits_verified sse2_checks.2.2.2.2.1
+      normLt := FnOk.of_bits Round.normLt_verified sse2_checks.2.2.2.2.2.1
+      hintT0 := FnOk.of_bits (Arith.T0.verified .sse) sse2_checks.2.2.2.2.2.2.1
+      useHintPack := FnOk.of_bits (Round.W1.hint_verified false) sse2_checks.2.2.2.2.2.2.2.1
       rej8 :=
-        have h := fnOkB_spec sse2_checks.2.2.2.2.2.2.2.2.2.2.1
+        have h := fnOkB_spec sse2_checks.2.2.2.2.2.2.2.2.1
         ⟨Rej8.rej8_verified, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2, fun _ _ _ => Rej8.rej8_ret⟩
       expandMask4 :=
-        have h := fnOkB_spec sse2_checks.2.2.2.2.2.2.2.2.2.2.2.1
+        have h := fnOkB_spec sse2_checks.2.2.2.2.2.2.2.2.2.1
         ⟨Mask4.expandMask4_verified, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
-      streams4 := ⟨false, FnOk.of_bits Streams4.streams4_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.1⟩
+      streams4 := ⟨false, FnOk.of_bits Streams4.streams4_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.1⟩
       dot := fun c hc => by
         rcases hc with rfl | rfl | rfl
-        · exact FnOk.of_bits Arith.DotS.sum_verified4 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-        · exact FnOk.of_bits Arith.DotS.sum_verified5 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-        · exact FnOk.of_bits Arith.DotS.sum_verified7 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+        · exact FnOk.of_bits Arith.DotS.sum_verified4 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.1
+        · exact FnOk.of_bits Arith.DotS.sum_verified5 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.1
+        · exact FnOk.of_bits Arith.DotS.sum_verified7 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       dotV := fun c hc => by
         rcases hc with rfl | rfl | rfl
-        · exact FnOk.of_bits Arith.DotS.sum_verified5 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-        · exact FnOk.of_bits Arith.DotS.sum_verified6 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-        · exact FnOk.of_bits Arith.DotS.sum_verified8 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-      addWin := FnOk.of_bits (Arith.AddWindows.verified false) sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      bitUnpack := FnOk.of_bits Pack.bitUnpack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      unpackT1 := FnOk.of_bits Pack.unpackT1_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      rowPack := FnOk.of_bits (Round.RowPack.row_verified false) sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      bitPack := FnOk.of_bits Pack.bitPack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+        · exact FnOk.of_bits Arith.DotS.sum_verified5 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.1
+        · exact FnOk.of_bits Arith.DotS.sum_verified6 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+        · exact FnOk.of_bits Arith.DotS.sum_verified8 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+      addWin := FnOk.of_bits (Arith.AddWindows.verified false) sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      bitUnpack := FnOk.of_bits Pack.bitUnpack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      unpackT1 := FnOk.of_bits Pack.unpackT1_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      rowPack := FnOk.of_bits (Round.RowPack.row_verified false) sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      bitPack := FnOk.of_bits Pack.bitPack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       rejBounded := .of_bits Sample.RejBoundedShort.verified (by decide +kernel)
       expandMask8 :=
         have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.sse2.expandMask8) (by lit_decide)

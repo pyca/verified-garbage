@@ -110,9 +110,9 @@ the names it calls them by. -/
 def tableV (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) (ℓ : Nat) : List (String × String × Prog isa) :=
   (Impl.MlDsa.X86_64.Sign.slotNames (primsE true) ℓ).zip
     ((Impl.MlDsa.X86_64.Sign.slotNames (primsWith B true K) ℓ).zip
-      [B.ntt, B.invNtt, (primsWith B true K).dot ℓ, B.mul, B.add, B.sub, B.rej8,
+      [B.ntt, B.invNtt, (primsWith B true K).dot ℓ, B.rej8,
         ((primsWith B true K).orAhead ℓ (Impl.MlDsa.X86_64.Sign.maskName ℓ) ((primsWith B true K).mask ℓ)).2,
-        B.highPack, B.lowBits, B.normLt, B.makeHint, B.addWin, B.bitUnpack, B.bitPack,
+        B.highPack, B.lowBits, B.normLt, B.hintT0, B.addWin, B.bitUnpack, B.bitPack,
         absorbWith K, padWith K, squeezeWith K, Impl.MlDsa.X86_64.Sample.sampleInBall K])
 
 /-- `tableV`, by the names the body over the stub calls its functions by. -/
@@ -142,7 +142,7 @@ theorem sigmaV_side (v : ArithImpl) (V : Variant) {ℓ : Nat} (hℓ : ℓ = 4 �
         calleeSide d (vlevel v V).level 24 = true := by
   intro f g d h
   have hm := FnScrub.mem_of_lookup h
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ := v.sides
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, -⟩ := v.sides
   have h7' : calleeSide ((primsWith v.code true V.callee).orAhead ℓ (Impl.MlDsa.X86_64.Sign.maskName ℓ)
       ((primsWith v.code true V.callee).mask ℓ)).2 v.level.level 24 = true := by
     unfold Impl.MlDsa.X86_64.Sign.Prims.orAhead
@@ -160,7 +160,7 @@ theorem sigmaV_side (v : ArithImpl) (V : Variant) {ℓ : Nat} (hℓ : ℓ = 4 �
   refine ⟨hg, ?_⟩
   clear hm hg h
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals first
     | exact calleeSide_mono hr (Nat.le_refl _) (by with_reducible assumption)
     | exact calleeSide_mono hl (Nat.le_refl _) (by with_reducible assumption)

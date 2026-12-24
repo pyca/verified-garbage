@@ -477,14 +477,14 @@ theorem argRegs_cs : ∀ r ∈ calleeSaved, r ∉ argRegs := by decide
 
 theorem bases_cs : ∀ r ∈ bases, r ∈ calleeSaved := by decide
 
-/-- Whether the function named `n`, that of slot 7, samples masks ahead
+/-- Whether the function named `n`, that of slot 4, samples masks ahead
 (`Impl.MlDsa.X86_64.Sign.Prims.orAhead`): it is `vg_mldsa_masks_ahead4`, `5` or `7` and not
 `vg_mldsa_expand_mask_poly4` or `8`. -/
 def aheadName (n : String) : Bool := n.toList.getD 9 ' ' == 'm'
 
 /-- Whether the callees `SL` sample the masks of an attempt beside the commitment
 hash of the one before it (`Impl.MlDsa.X86_64.Sign.withAhead`). -/
-def aheadSL (SL : List String) : Bool := aheadName (SL.getD 7 "")
+def aheadSL (SL : List String) : Bool := aheadName (SL.getD 4 "")
 
 /-- Code verified against the contract `k S` for a stack of `S` bytes, with
 8 bytes to spare in `D`, which never writes `rsp` and whose calls nest
@@ -569,18 +569,21 @@ theorem movi_nomem (d : Reg) (v : Nat) : ∀ i ∈ movi d v, ∀ s, isa.addrs i 
 
 /-! ## The stack of a call -/
 
+/-- The return address lies in the stack a call uses. -/
+theorem ret_sub {sp : Addr} {D : Nat} (hD : 8 ≤ D) (hDs : D < 2 ^ 32) : Region.Sub ⟨sp - 8, 8⟩ (below sp D) := fun x hx => by
+  simp only [Region.Contains] at hx ⊢
+  rw [show x - (sp - BitVec.ofNat 64 D) = (x - (sp - 8)) + BitVec.ofNat 64 (D - 8) by
+    rw [show BitVec.ofNat 64 (D - 8) = BitVec.ofNat 64 D - 8 by
+      apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+      have : (8 : BitVec 64).toNat = 8 := rfl
+      rw [this]; omega_using [hD]]
+    bv_omega, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := D - 8) (by omega_using [hDs])]
+  rw [Nat.mod_eq_of_lt (by omega_using [hDs, hx])]
+  omega_using [hD, hx]
+
 theorem ce_ret {sp : Addr} {D : Nat} {R : Region} (h : (below sp D).Disjoint R) (hD : 8 ≤ D) (hDs : D < 2 ^ 32) :
     Region.Disjoint ⟨sp - 8, 8⟩ R :=
-  h.sub_left fun x hx => by
-    simp only [Region.Contains] at hx ⊢
-    rw [show x - (sp - BitVec.ofNat 64 D) = (x - (sp - 8)) + BitVec.ofNat 64 (D - 8) by
-      rw [show BitVec.ofNat 64 (D - 8) = BitVec.ofNat 64 D - 8 by
-        apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-        have : (8 : BitVec 64).toNat = 8 := rfl
-        rw [this]; omega_using [hD]]
-      bv_omega, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := D - 8) (by omega_using [hDs])]
-    rw [Nat.mod_eq_of_lt (by omega_using [hDs, hx])]
-    omega_using [hD, hx]
+  h.sub_left (ret_sub hD hDs)
 
 theorem ce_below {sp : Addr} {D S : Nat} {R : Region} (h : (below sp D).Disjoint R) (hS : S + 8 ≤ D)
     (hDs : D < 2 ^ 32) : (below (sp - 8) S).Disjoint R :=

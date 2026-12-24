@@ -34,21 +34,8 @@ def montgomeryR : Zq := Fin.ofNat q 4294967296
 /-- `R⁻¹ mod q`: `4193792 * 8265825 mod 8380417 = 1`. -/
 def montgomeryRInv : Zq := 8265825
 
-/-- Algorithm 45's coefficientwise product, multiplied by `R⁻¹`. -/
-def montgomeryMultiplyNTT (f g : Poly) : Poly :=
-  (multiplyNTT f g).map (· * montgomeryRInv)
-
 /-- Algorithm 42's inverse transform, multiplied coefficientwise by `R`. -/
 def montgomeryNttInv (f : Poly) : Poly := (nttInv f).map (· * montgomeryR)
-
-/-- Reduced inputs `f` and `g`; a reduced, Montgomery-scaled product in `h`.
-The initial contents of `h` are unrestricted. -/
-def montgomeryMulContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  mulSig.contract A
-    (pre := fun _h f g m => Reduced m f ∧ Reduced m g)
-    (post := fun h f g m m' _ => PolyIs m' h (montgomeryMultiplyNTT (polyAt m f) (polyAt m g)))
-    (writeArgs := true)
-    (stack := stack)
 
 /-- A reduced input, transformed in place to `R * NTT⁻¹(f)`, reduced. -/
 def montgomeryNttInvContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=

@@ -1,6 +1,5 @@
 module
 
-public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Mul
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Ntt
 
 /-!
@@ -26,6 +25,10 @@ namespace VG.Impl.MlDsa.X86_64.Arith
 
 open VG.X86_64
 open VG.Impl.MlKem.X86_64 (xb xmov rcxLoop)
+
+/-- The constants and `2⁶⁴ mod q` in the doublewords of `xmm11`. -/
+def mulPro : List Instr :=
+  vconsts ++ ([.mov32 .rax (.imm 2365951), .xop (.movq .xmm11 .rax), .xop (.pshufd .xmm11 .xmm11 0)] : List Instr)
 
 /-- The products of the doublewords of `xmm0` and `xmm1` in the quadwords of
 `xmm5` (even doublewords) and `xmm6` (odd ones). -/

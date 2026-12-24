@@ -74,8 +74,7 @@ def inPlaceK (t : Poly → Poly) : Contract isa where
   post s s' := PolyIs s'.mem (s.gpr .rdi) (t (polyAt s.mem (s.gpr .rdi)))
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rsp = s₂.gpr .rsp
 
-/-- `vg_mldsa_add(f = rdi, g = rsi)` and `vg_mldsa_sub(f = rdi, g = rsi)`:
-`f` becomes `t f g`. -/
+/-- `vg_mldsa_sub(f = rdi, g = rsi)`: `f` becomes `t f g`. -/
 def accK (t : Poly → Poly → Poly) : Contract isa where
   pre s :=
     s.rd = [pR (s.gpr .rsi)] ∧ s.wr = [pR (s.gpr .rdi)] ∧
@@ -83,20 +82,6 @@ def accK (t : Poly → Poly → Poly) : Contract isa where
     (retR s).Disjoint (pR (s.gpr .rsi)) ∧ Reduced s.mem (s.gpr .rdi) ∧ Reduced s.mem (s.gpr .rsi)
   post s s' := PolyIs s'.mem (s.gpr .rdi) (t (polyAt s.mem (s.gpr .rdi)) (polyAt s.mem (s.gpr .rsi)))
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rsp = s₂.gpr .rsp
-
-/-- `vg_mldsa_multiply_ntt(h = rdi, f = rsi, g = rdx)`: `h` becomes `t h f g`,
-if `hPre` of `h`. -/
-def mulK (t : Poly → Poly → Poly → Poly) (hPre : Mem → Addr → Prop) : Contract isa where
-  pre s :=
-    s.rd = [pR (s.gpr .rsi), pR (s.gpr .rdx)] ∧ s.wr = [pR (s.gpr .rdi)] ∧
-    (pR (s.gpr .rdi)).Disjoint (pR (s.gpr .rsi)) ∧ (pR (s.gpr .rdi)).Disjoint (pR (s.gpr .rdx)) ∧
-    (retR s).Disjoint (pR (s.gpr .rdi)) ∧ (retR s).Disjoint (pR (s.gpr .rsi)) ∧
-    (retR s).Disjoint (pR (s.gpr .rdx)) ∧ hPre s.mem (s.gpr .rdi) ∧
-    Reduced s.mem (s.gpr .rsi) ∧ Reduced s.mem (s.gpr .rdx)
-  post s s' := PolyIs s'.mem (s.gpr .rdi)
-    (t (polyAt s.mem (s.gpr .rdi)) (polyAt s.mem (s.gpr .rsi)) (polyAt s.mem (s.gpr .rdx)))
-  pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
-    s₁.gpr .rsp = s₂.gpr .rsp
 
 /-! ## Satisfiability -/
 
