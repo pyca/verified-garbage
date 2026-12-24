@@ -55,8 +55,6 @@ mod cmac_triple_des;
 mod dit;
 #[cfg(target_arch = "x86_64")]
 mod mb;
-#[cfg(target_arch = "x86_64")]
-mod mb4;
 mod dsa;
 mod dsa_parameters;
 mod ec_compressed;

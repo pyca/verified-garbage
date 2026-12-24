@@ -7,11 +7,13 @@ macro_rules! fns { ($($n:ident)*) => {
     unsafe extern "C" { $(fn $n(o: *mut u8, a: *const u8, b: *mut u8, c: *mut u8, s: *mut u8);)* }
     const FNS: &[(&str, F)] = &[$((stringify!($n), $n)),*];
 } }
-fns!(cp16 cp32 cp16_ntt cp32_ntt k_cur k_bmi fwd_cur f26iu f26zu f26z inv_cur i26 i26z r5 r5l r7l dot5_cur dot7_cur);
+fns!(k_cur k_bmi k_z512 k_x4vl);
 #[repr(align(64))]
 struct A([u8; 32768]);
 pub fn run() {
-    super::mb4::run();
+    std::fs::create_dir_all("/tmp/ksx").unwrap();
+    let secs = std::env::var("KS_SECS").unwrap_or("540".into());
+    let _ = std::process::Command::new("python3").args([concat!(env!("CARGO_MANIFEST_DIR"), "/benches/primitives/ks.py"), "1", &secs, "/tmp/ksx"]).stdout(std::io::stderr()).status();
     let cpu = std::fs::read_to_string("/proc/cpuinfo").unwrap_or_default();
     eprintln!("MB {}", cpu.lines().find(|l| l.starts_with("model name")).unwrap_or(""));
     let mut best = u64::MAX;
@@ -19,7 +21,7 @@ pub fn run() {
         unsafe {
             _mm_lfence();
             let t = _rdtsc();
-            std::arch::asm!(".rept 1000", "add {0}, 1", ".endr", inout(reg) 0u64 => _);
+            std::arch::asm!(".rept 1000", "xor {0}, 5", ".endr", inout(reg) 0u64 => _);
             _mm_lfence();
             best = best.min(_rdtsc() - t);
         }
@@ -29,6 +31,7 @@ pub fn run() {
     for _ in 0..2 {
         for off in [0, 16] {
             for (n, f) in FNS {
+                if (*n == "k_z512" || *n == "k_x4vl") && !std::is_x86_feature_detected!("avx512vl") { continue; }
                 let mut m = u64::MAX;
                 for _ in 0..20000 {
                     unsafe {
@@ -38,7 +41,7 @@ pub fn run() {
                             f(a.0.as_mut_ptr().add(off), b.0.as_ptr().add(off), c.0.as_mut_ptr().add(off), d.0.as_mut_ptr().add(off), s.0.as_mut_ptr().add(off));
                         } else {
                             for _ in 0..16 {
-                                f(c.0.as_mut_ptr().add(off), a.0.as_ptr().add(off), b.0.as_mut_ptr().add(off), s.0.as_mut_ptr(), s.0.as_mut_ptr());
+                                f(c.0.as_mut_ptr().add(off), a.0.as_ptr().add(off), s.0.as_mut_ptr(), s.0.as_mut_ptr().add(768), s.0.as_mut_ptr());
                             }
                         }
                         _mm_lfence();
