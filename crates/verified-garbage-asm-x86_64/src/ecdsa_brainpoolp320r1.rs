@@ -17,11 +17,11 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public`, `digest` or `sig` (distinct Rust objects never do).
-/// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 128 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_brainpoolp320r1_verify(public: *const [u8; 81], digest: *const u8, digest_len: usize, sig: *const [u8; 80], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsWPYEJABJieFJg8EISIP6KA=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsWPYEJABJieFJg8EISIP6KA=="
 jb 20f
 .base64 "TYnLuigAAAA="
 22:
@@ -81,7 +81,7 @@ call {vg_brainpoolp320r1_mul_p}
 call {vg_brainpoolp320r1_mul_p}
 .base64 "TImvuAUAAEyJt8AFAABMiYfIBQAATImP0AUAAEyJl9gFAABJx8C4BQAAScfB0AEAAA=="
 call {vg_brainpoolp320r1_mul_n}
-.base64 "TImvMAYAAEyJtzgGAABMiYdABgAATImPSAYAAEyJl1AGAABMi4cwBgAATIuPOAYAAEyLl0AGAABMi59IBgAATIunUAYAAEwrh1gGAABMG49gBgAATBuXaAYAAEwbn3AGAABMG6d4BgAASBnASItXaEghwkiJl5AAAABIi1dwSCHCSImXmAAAAEiLV3hIIcJIiZegAAAASIuXgAAAAEghwkiJl6gAAABIi5eIAAAASCHCSImXsAAAAEwDh5AAAABME4+YAAAATBOXoAAAAEwTn6gAAABME6ewAAAATImHgAYAAEyJj4gGAABMiZeQBgAATImfmAYAAEyJp6AGAABIi5fAAgAASAuXyAIAAEgLl9ACAABIC5fYAgAASAuX4AIAADHJSCnRSBnSSIuHIAcAAEgh0EiJhyAHAABIi5eABgAASAuXiAYAAEgLl5AGAABIC5eYBgAASAuXoAYAAEiD+gFIGdJIi4cgBwAASCHQSImHIAcAAEiLhyAHAABIg+ABSIsfTItnEEyLbxhMi3cgTIt/KEiDxFhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+xo9gQkAPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIg8RoSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "TImvMAYAAEyJtzgGAABMiYdABgAATImPSAYAAEyJl1AGAABMi4cwBgAATIuPOAYAAEyLl0AGAABMi59IBgAATIunUAYAAEwrh1gGAABMG49gBgAATBuXaAYAAEwbn3AGAABMG6d4BgAASBnASItXaEghwkiJl5AAAABIi1dwSCHCSImXmAAAAEiLV3hIIcJIiZegAAAASIuXgAAAAEghwkiJl6gAAABIi5eIAAAASCHCSImXsAAAAEwDh5AAAABME4+YAAAATBOXoAAAAEwTn6gAAABME6ewAAAATImHgAYAAEyJj4gGAABMiZeQBgAATImfmAYAAEyJp6AGAABIi5fAAgAASAuXyAIAAEgLl9ACAABIC5fYAgAASAuX4AIAADHJSCnRSBnSSIuHIAcAAEgh0EiJhyAHAABIi5eABgAASAuXiAYAAEgLl5AGAABIC5eYBgAASAuXoAYAAEiD+gFIGdJIi4cgBwAASCHQSImHIAcAAEiLhyAHAABIg+ABSIsfTItnEEyLbxhMi3cgTIt/KEiDxFhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+xo9gQkAPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIg8RoSIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_brainpoolp320r1_setup = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_setup::vg_brainpoolp320r1_setup,
         vg_brainpoolp320r1_peer = sym super::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_peer::vg_brainpoolp320r1_peer,

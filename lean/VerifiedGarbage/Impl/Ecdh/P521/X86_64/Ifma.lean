@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Ecdh.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.P521.X86_64
@@ -43,9 +44,15 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ecdh_p521_ifma` as emitted: its code, then its cleanup. -/
-def exchangeP521Ifma : Prog isa := scrubAll .evex 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP521Ifma
+def exchangeP521Ifma.body : Prog isa := scrubAll .evex 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP521Ifma
+
+/-- `exchangeP521Ifma.body` in a frame record of Go's shape (`Impl.Frame.X86_64.goFramed`). -/
+def exchangeP521Ifma : Prog isa := Impl.Frame.X86_64.goFramed exchangeP521Ifma.body
 
 /-- `exchangeP521Avx2NoAdx` as emitted: its code, then its cleanup. -/
-def exchangeP521Avx2NoAdx : Prog isa := scrubAll .avx 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP521Avx2NoAdx
+def exchangeP521Avx2NoAdx.body : Prog isa := scrubAll .avx 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP521Avx2NoAdx
+
+/-- `exchangeP521Avx2NoAdx.body` in a frame record of Go's shape (`Impl.Frame.X86_64.goFramed`). -/
+def exchangeP521Avx2NoAdx : Prog isa := Impl.Frame.X86_64.goFramed exchangeP521Avx2NoAdx.body
 
 end VG.Impl.Ecdh.X86_64.Fn

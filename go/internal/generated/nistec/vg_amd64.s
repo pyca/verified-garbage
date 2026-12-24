@@ -39546,7 +39546,7 @@ DATA VG_P521_GTAB<>+18416(SB)/8, $0x5b7476ca9a346e6c
 DATA VG_P521_GTAB<>+18424(SB)/8, $0x00000000000000b1
 GLOBL VG_P521_GTAB<>(SB), RODATA|NOPTR, $18432
 
-TEXT vg_ec_p384_public_key_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ec_p384_public_key_ifma<>(SB), NOSPLIT, $8-0
 	MOVQ DX, R8
 	MOVQ SI, CX
 	MOVQ SI, DX
@@ -39762,7 +39762,7 @@ TEXT vg_ec_p384_public_key_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_ec_p384_public_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ec_p384_public_key_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ DX, R8
 	MOVQ SI, CX
 	MOVQ SI, DX
@@ -39963,7 +39963,7 @@ TEXT vg_ec_p384_public_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_ec_p384_public_key<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ec_p384_public_key<>(SB), NOSPLIT, $8-0
 	MOVQ DX, R8
 	MOVQ SI, CX
 	MOVQ SI, DX
@@ -40163,7 +40163,7 @@ TEXT vg_ec_p384_public_key<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_ec_p521_public_key_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ec_p521_public_key_ifma<>(SB), NOSPLIT, $8-0
 	MOVQ DX, R8
 	MOVQ SI, CX
 	MOVQ SI, DX
@@ -40276,7 +40276,7 @@ TEXT vg_ec_p521_public_key_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_ec_p521_public_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ec_p521_public_key_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ DX, R8
 	MOVQ SI, CX
 	MOVQ SI, DX
@@ -40536,7 +40536,7 @@ TEXT vg_ec_p521_public_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_ec_p521_public_key<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ec_p521_public_key<>(SB), NOSPLIT, $8-0
 	MOVQ DX, R8
 	MOVQ SI, CX
 	MOVQ SI, DX
@@ -40796,7 +40796,7 @@ TEXT vg_ec_p521_public_key<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_ecdh_p384_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ecdh_p384_ifma<>(SB), NOSPLIT, $8-0
 	MOVQ CX, R8
 	MOVQ DX, R9
 	MOVQ SI, CX
@@ -42232,7 +42232,7 @@ L25:
 	XORL R10, R10
 	RET
 
-TEXT vg_ecdh_p384_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ecdh_p384_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ CX, R8
 	MOVQ DX, R9
 	MOVQ SI, CX
@@ -43651,7 +43651,7 @@ L25:
 	XORL R10, R10
 	RET
 
-TEXT vg_ecdh_p384<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ecdh_p384<>(SB), NOSPLIT, $8-0
 	MOVQ CX, R8
 	MOVQ DX, R9
 	MOVQ SI, CX
@@ -47082,7 +47082,7 @@ L25:
 	XORL R10, R10
 	RET
 
-TEXT vg_ecdh_p521_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ecdh_p521_ifma<>(SB), NOSPLIT, $8-0
 	MOVQ CX, R8
 	MOVQ DX, R9
 	MOVQ SI, CX
@@ -48950,7 +48950,7 @@ L24:
 	XORL R10, R10
 	RET
 
-TEXT vg_ecdh_p521_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ecdh_p521_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ CX, R8
 	MOVQ DX, R9
 	MOVQ SI, CX
@@ -50582,7 +50582,7 @@ L24:
 	XORL R10, R10
 	RET
 
-TEXT vg_ecdh_p521<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ecdh_p521<>(SB), NOSPLIT, $8-0
 	MOVQ CX, R8
 	MOVQ DX, R9
 	MOVQ SI, CX
@@ -53791,7 +53791,7 @@ L25:
 	XORL R10, R10
 	RET
 
-TEXT vg_ecdsa_p384_verify_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ecdsa_p384_verify_ifma<>(SB), NOSPLIT, $8-0
 	ADJSP $88
 	MOVQ SP, R9
 	ADDQ $8, R9
@@ -55022,7 +55022,7 @@ L220:
 	XORL R10, R10
 	RET
 
-TEXT vg_ecdsa_p384_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ecdsa_p384_verify_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $88
 	MOVQ SP, R9
 	ADDQ $8, R9
@@ -56268,7 +56268,7 @@ L220:
 	XORL R10, R10
 	RET
 
-TEXT vg_ecdsa_p384_verify<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ecdsa_p384_verify<>(SB), NOSPLIT, $8-0
 	ADJSP $88
 	MOVQ SP, R9
 	ADDQ $8, R9
@@ -56743,7 +56743,7 @@ L212:
 	XORL R10, R10
 	RET
 
-TEXT vg_ecdsa_p521_verify_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ecdsa_p521_verify_ifma<>(SB), NOSPLIT, $8-0
 	ADJSP $88
 	MOVQ SP, R9
 	ADDQ $8, R9
@@ -58281,7 +58281,7 @@ L221:
 	XORL R10, R10
 	RET
 
-TEXT vg_ecdsa_p521_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ecdsa_p521_verify_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $88
 	MOVQ SP, R9
 	ADDQ $8, R9
@@ -59715,7 +59715,7 @@ L221:
 	XORL R10, R10
 	RET
 
-TEXT vg_ecdsa_p521_verify<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_ecdsa_p521_verify<>(SB), NOSPLIT, $8-0
 	ADJSP $88
 	MOVQ SP, R9
 	ADDQ $8, R9

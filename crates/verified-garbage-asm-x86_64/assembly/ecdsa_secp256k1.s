@@ -5,6 +5,10 @@
 // gives.
 
 vg_ecdsa_secp256k1_verify:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 88
 	test byte ptr [rsp], 0
 	mov r9, rsp
@@ -1561,6 +1565,8 @@ vg_ecdsa_secp256k1_verify:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 

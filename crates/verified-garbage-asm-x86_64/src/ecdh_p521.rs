@@ -20,12 +20,12 @@ pub const VG_ECDH_P521_IFMA_FEATURES: verified_garbage_cpu::Features = verified_
 /// * `scratch` must be valid for reads and writes of 16384 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
-/// * None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx512f`, `avx512vl`, `bmi2`, `avx`, `avx2`, `adx` and `avx512ifma` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdh_p521_ifma(out: *mut [u8; 66], d: *const [u8; 66], peer: *const [u8; 133], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SYnISYnRSInxSIPCAQ=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASYnISYnRSInxSIPCAQ=="
 call {vg_p521_setup}
 .base64 "Mds="
 20:
@@ -94,7 +94,7 @@ call {vg_inv9}
 call {vg_p521_mul_mod_p_adx}
 .base64 "TInmSYn0vhgKAAC60AkAALlgAQAA"
 call {vg_p521_mul_mod_p_adx}
-.base64 "TInmSIuXQAkAAEgrl4gAAABIi5dICQAASBuXkAAAAEiLl1AJAABIG5eYAAAASIuXWAkAAEgbl6AAAABIi5dgCQAASBuXqAAAAEiLl2gJAABIG5ewAAAASIuXcAkAAEgbl7gAAABIi5d4CQAASBuXwAAAAEiLl4AJAABIG5fIAAAASBnASIuXQAkAAEgLl0gJAABIC5dQCQAASAuXWAkAAEgLl2AJAABIC5doCQAASAuXcAkAAEgLl3gJAABIC5eACQAAMclIKdFIGdJIIcJIi4egDAAASCHQSImHoAwAAEiLl8AEAABIC5fIBAAASAuX0AQAAEgLl9gEAABIC5fgBAAASAuX6AQAAEgLl/AEAABIC5f4BAAASAuXAAUAADHJSCnRSBnSSIuHoAwAAEgh0EiJh6AMAABmTA9+1kiLj6AMAABIi4cYCgAASCHISA/ISIlGOkiLhyAKAABIIchID8hIiUYySIuHKAoAAEghyEgPyEiJRipIi4cwCgAASCHISA/ISIlGIkiLhzgKAABIIchID8hIiUYaSIuHQAoAAEghyEgPyEiJRhJIi4dICgAASCHISA/ISIlGCkiLh1AKAABIIchID8hIiUYCSIuHWAoAAEghyEiJwkjB6giIFkiJwohWAUiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "TInmSIuXQAkAAEgrl4gAAABIi5dICQAASBuXkAAAAEiLl1AJAABIG5eYAAAASIuXWAkAAEgbl6AAAABIi5dgCQAASBuXqAAAAEiLl2gJAABIG5ewAAAASIuXcAkAAEgbl7gAAABIi5d4CQAASBuXwAAAAEiLl4AJAABIG5fIAAAASBnASIuXQAkAAEgLl0gJAABIC5dQCQAASAuXWAkAAEgLl2AJAABIC5doCQAASAuXcAkAAEgLl3gJAABIC5eACQAAMclIKdFIGdJIIcJIi4egDAAASCHQSImHoAwAAEiLl8AEAABIC5fIBAAASAuX0AQAAEgLl9gEAABIC5fgBAAASAuX6AQAAEgLl/AEAABIC5f4BAAASAuXAAUAADHJSCnRSBnSSIuHoAwAAEgh0EiJh6AMAABmTA9+1kiLj6AMAABIi4cYCgAASCHISA/ISIlGOkiLhyAKAABIIchID8hIiUYySIuHKAoAAEghyEgPyEiJRipIi4cwCgAASCHISA/ISIlGIkiLhzgKAABIIchID8hIiUYaSIuHQAoAAEghyEgPyEiJRhJIi4dICgAASCHISA/ISIlGCkiLh1AKAABIIchID8hIiUYCSIuHWAoAAEghyEiJwkjB6giIFkiJwohWAUiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
         vg_p521_peer = sym super::ec_p521_compressed::vg_p521_peer::vg_p521_peer,
@@ -131,12 +131,12 @@ pub const VG_ECDH_P521_AVX2_FEATURES: verified_garbage_cpu::Features = verified_
 /// * `scratch` must be valid for reads and writes of 16384 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
-/// * None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2` and `bmi2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdh_p521_avx2(out: *mut [u8; 66], d: *const [u8; 66], peer: *const [u8; 133], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SYnISYnRSInxSIPCAQ=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASYnISYnRSInxSIPCAQ=="
 call {vg_p521_setup}
 .base64 "Mds="
 20:
@@ -205,7 +205,7 @@ call {vg_inv9}
 call {vg_p521_mul_mod_p}
 .base64 "TInmSYn0vhgKAAC60AkAALlgAQAA"
 call {vg_p521_mul_mod_p}
-.base64 "TInmSIuXQAkAAEgrl4gAAABIi5dICQAASBuXkAAAAEiLl1AJAABIG5eYAAAASIuXWAkAAEgbl6AAAABIi5dgCQAASBuXqAAAAEiLl2gJAABIG5ewAAAASIuXcAkAAEgbl7gAAABIi5d4CQAASBuXwAAAAEiLl4AJAABIG5fIAAAASBnASIuXQAkAAEgLl0gJAABIC5dQCQAASAuXWAkAAEgLl2AJAABIC5doCQAASAuXcAkAAEgLl3gJAABIC5eACQAAMclIKdFIGdJIIcJIi4egDAAASCHQSImHoAwAAEiLl8AEAABIC5fIBAAASAuX0AQAAEgLl9gEAABIC5fgBAAASAuX6AQAAEgLl/AEAABIC5f4BAAASAuXAAUAADHJSCnRSBnSSIuHoAwAAEgh0EiJh6AMAABmTA9+1kiLj6AMAABIi4cYCgAASCHISA/ISIlGOkiLhyAKAABIIchID8hIiUYySIuHKAoAAEghyEgPyEiJRipIi4cwCgAASCHISA/ISIlGIkiLhzgKAABIIchID8hIiUYaSIuHQAoAAEghyEgPyEiJRhJIi4dICgAASCHISA/ISIlGCkiLh1AKAABIIchID8hIiUYCSIuHWAoAAEghyEiJwkjB6giIFkiJwohWAUiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "TInmSIuXQAkAAEgrl4gAAABIi5dICQAASBuXkAAAAEiLl1AJAABIG5eYAAAASIuXWAkAAEgbl6AAAABIi5dgCQAASBuXqAAAAEiLl2gJAABIG5ewAAAASIuXcAkAAEgbl7gAAABIi5d4CQAASBuXwAAAAEiLl4AJAABIG5fIAAAASBnASIuXQAkAAEgLl0gJAABIC5dQCQAASAuXWAkAAEgLl2AJAABIC5doCQAASAuXcAkAAEgLl3gJAABIC5eACQAAMclIKdFIGdJIIcJIi4egDAAASCHQSImHoAwAAEiLl8AEAABIC5fIBAAASAuX0AQAAEgLl9gEAABIC5fgBAAASAuX6AQAAEgLl/AEAABIC5f4BAAASAuXAAUAADHJSCnRSBnSSIuHoAwAAEgh0EiJh6AMAABmTA9+1kiLj6AMAABIi4cYCgAASCHISA/ISIlGOkiLhyAKAABIIchID8hIiUYySIuHKAoAAEghyEgPyEiJRipIi4cwCgAASCHISA/ISIlGIkiLhzgKAABIIchID8hIiUYaSIuHQAoAAEghyEgPyEiJRhJIi4dICgAASCHISA/ISIlGCkiLh1AKAABIIchID8hIiUYCSIuHWAoAAEghyEiJwkjB6giIFkiJwohWAUiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
         vg_p521_peer = sym super::ec_p521_compressed::vg_p521_peer::vg_p521_peer,
@@ -239,11 +239,11 @@ call {vg_p521_mul_mod_p}
 /// * `scratch` must be valid for reads and writes of 16384 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
-/// * None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdh_p521(out: *mut [u8; 66], d: *const [u8; 66], peer: *const [u8; 133], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SYnISYnRSInxSIPCAQ=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASYnISYnRSInxSIPCAQ=="
 call {vg_p521_setup}
 .base64 "Mds="
 20:
@@ -409,7 +409,7 @@ call {vg_inv9}
 call {vg_p521_mul_mod_p}
 .base64 "TInmSYn0vhgKAAC60AkAALlgAQAA"
 call {vg_p521_mul_mod_p}
-.base64 "TInmSIuXQAkAAEgrl4gAAABIi5dICQAASBuXkAAAAEiLl1AJAABIG5eYAAAASIuXWAkAAEgbl6AAAABIi5dgCQAASBuXqAAAAEiLl2gJAABIG5ewAAAASIuXcAkAAEgbl7gAAABIi5d4CQAASBuXwAAAAEiLl4AJAABIG5fIAAAASBnASIuXQAkAAEgLl0gJAABIC5dQCQAASAuXWAkAAEgLl2AJAABIC5doCQAASAuXcAkAAEgLl3gJAABIC5eACQAAMclIKdFIGdJIIcJIi4egDAAASCHQSImHoAwAAEiLl8AEAABIC5fIBAAASAuX0AQAAEgLl9gEAABIC5fgBAAASAuX6AQAAEgLl/AEAABIC5f4BAAASAuXAAUAADHJSCnRSBnSSIuHoAwAAEgh0EiJh6AMAABmTA9+1kiLj6AMAABIi4cYCgAASCHISA/ISIlGOkiLhyAKAABIIchID8hIiUYySIuHKAoAAEghyEgPyEiJRipIi4cwCgAASCHISA/ISIlGIkiLhzgKAABIIchID8hIiUYaSIuHQAoAAEghyEgPyEiJRhJIi4dICgAASCHISA/ISIlGCkiLh1AKAABIIchID8hIiUYCSIuHWAoAAEghyEiJwkjB6giIFkiJwohWAUiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "TInmSIuXQAkAAEgrl4gAAABIi5dICQAASBuXkAAAAEiLl1AJAABIG5eYAAAASIuXWAkAAEgbl6AAAABIi5dgCQAASBuXqAAAAEiLl2gJAABIG5ewAAAASIuXcAkAAEgbl7gAAABIi5d4CQAASBuXwAAAAEiLl4AJAABIG5fIAAAASBnASIuXQAkAAEgLl0gJAABIC5dQCQAASAuXWAkAAEgLl2AJAABIC5doCQAASAuXcAkAAEgLl3gJAABIC5eACQAAMclIKdFIGdJIIcJIi4egDAAASCHQSImHoAwAAEiLl8AEAABIC5fIBAAASAuX0AQAAEgLl9gEAABIC5fgBAAASAuX6AQAAEgLl/AEAABIC5f4BAAASAuXAAUAADHJSCnRSBnSSIuHoAwAAEgh0EiJh6AMAABmTA9+1kiLj6AMAABIi4cYCgAASCHISA/ISIlGOkiLhyAKAABIIchID8hIiUYySIuHKAoAAEghyEgPyEiJRipIi4cwCgAASCHISA/ISIlGIkiLhzgKAABIIchID8hIiUYaSIuHQAoAAEghyEgPyEiJRhJIi4dICgAASCHISA/ISIlGCkiLh1AKAABIIchID8hIiUYCSIuHWAoAAEghyEiJwkjB6giIFkiJwohWAUiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
         vg_p521_peer = sym super::ec_p521_compressed::vg_p521_peer::vg_p521_peer,

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.EcKey.P384.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64.Avx2
@@ -23,6 +24,9 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ec_p384_public_key_avx2` without ADX, as emitted: its code, then its cleanup. -/
-def publicKeyP384Avx2NoAdx : Prog isa := scrubAll .avx 32 32 _root_.VG.Impl.EcKey.X86_64.publicKeyP384Avx2NoAdx
+def publicKeyP384Avx2NoAdx.body : Prog isa := scrubAll .avx 32 32 _root_.VG.Impl.EcKey.X86_64.publicKeyP384Avx2NoAdx
+
+/-- `publicKeyP384Avx2NoAdx.body` in a frame record of Go's shape (`Impl.Frame.X86_64.goFramed`). -/
+def publicKeyP384Avx2NoAdx : Prog isa := Impl.Frame.X86_64.goFramed publicKeyP384Avx2NoAdx.body
 
 end VG.Impl.EcKey.X86_64.Fn
