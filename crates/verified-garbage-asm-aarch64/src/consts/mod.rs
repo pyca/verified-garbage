@@ -120,6 +120,8 @@ pub use vg_mlkem16_ntt_zetas::VG_MLKEM16_NTT_ZETAS;
 
 #[rustfmt::skip]
 mod vg_mlkem_gamma;
+mod vg_mlkem_gamma_r;
+pub use vg_mlkem_gamma_r::VG_MLKEM_GAMMA_R;
 pub use vg_mlkem_gamma::VG_MLKEM_GAMMA;
 
 #[rustfmt::skip]
