@@ -11,100 +11,28 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa_sum_windows() {
     core::arch::naked_asm!(
-        r"movz w9, #4096, lsl #0
-dup v24.4s, w9
-movi v25.2d, #0
-add x11, x0, #1024
-movz x10, #8, lsl #0
+        r".inst 0x4e040cb8,0x6f00e419,0xd280008a
 20:
-ldp q16, q17, [x5, #0]
-ldp q18, q19, [x5, #32]
-mov v20.16b, v16.16b
-mov v21.16b, v17.16b
-mov v22.16b, v18.16b
-mov v23.16b, v19.16b
-add x8, x3, #0
+.inst 0x6f00e410,0x6f00e414,0x6f00e411,0x6f00e415,0x6f00e412,0x6f00e416,0x6f00e413,0x6f00e417
+.inst 0x91000068
 21:
-movi v0.2d, #0
-movi v1.2d, #0
-movi v2.2d, #0
-movi v3.2d, #0
-subs x9, x8, x4
-csel x7, x4, x8, hs
-sub x8, x8, x7
+.inst 0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0xeb040109,0x9a882087,0xcb070108
 22:
-ldr w6, [x1, #0]
-add x1, x1, #4
-add x6, x6, x2
-ldp q4, q5, [x6, #0]
-add v0.16b, v0.16b, v4.16b
-usra v2.16b, v4.16b, #4
-add v1.16b, v1.16b, v5.16b
-usra v3.16b, v5.16b, #4
-sub x7, x7, #1
+.inst 0xb9400026,0x91001021,0x8b0200c6,0xad4014c4,0xad411cc6,0x4e648400,0x4e658421,0x4e668442
+.inst 0x4e678463,0xd10004e7
 cbnz x7, 22b
-shl v4.16b, v2.16b, #4
-sub v0.16b, v0.16b, v4.16b
-uaddw v16.8h, v16.8h, v0.8b
-uaddw2 v17.8h, v17.8h, v0.16b
-uaddw v20.8h, v20.8h, v2.8b
-uaddw2 v21.8h, v21.8h, v2.16b
-shl v4.16b, v3.16b, #4
-sub v1.16b, v1.16b, v4.16b
-uaddw v18.8h, v18.8h, v1.8b
-uaddw2 v19.8h, v19.8h, v1.16b
-uaddw v22.8h, v22.8h, v3.8b
-uaddw2 v23.8h, v23.8h, v3.16b
+.inst 0x4e608610,0x6f181414,0x4e618631,0x6f181435,0x4e628652,0x6f181456,0x4e638673,0x6f181477
 cbnz x8, 21b
-zip1 v4.8h, v16.8h, v25.8h
-zip2 v5.8h, v16.8h, v25.8h
-sub v4.4s, v4.4s, v24.4s
-sub v5.4s, v5.4s, v24.4s
-stp q4, q5, [x0, #0]
-zip1 v4.8h, v17.8h, v25.8h
-zip2 v5.8h, v17.8h, v25.8h
-sub v4.4s, v4.4s, v24.4s
-sub v5.4s, v5.4s, v24.4s
-stp q4, q5, [x0, #32]
-zip1 v4.8h, v18.8h, v25.8h
-zip2 v5.8h, v18.8h, v25.8h
-sub v4.4s, v4.4s, v24.4s
-sub v5.4s, v5.4s, v24.4s
-stp q4, q5, [x0, #64]
-zip1 v4.8h, v19.8h, v25.8h
-zip2 v5.8h, v19.8h, v25.8h
-sub v4.4s, v4.4s, v24.4s
-sub v5.4s, v5.4s, v24.4s
-stp q4, q5, [x0, #96]
-zip1 v4.8h, v20.8h, v25.8h
-zip2 v5.8h, v20.8h, v25.8h
-sub v4.4s, v4.4s, v24.4s
-sub v5.4s, v5.4s, v24.4s
-stp q4, q5, [x11, #0]
-zip1 v4.8h, v21.8h, v25.8h
-zip2 v5.8h, v21.8h, v25.8h
-sub v4.4s, v4.4s, v24.4s
-sub v5.4s, v5.4s, v24.4s
-stp q4, q5, [x11, #32]
-zip1 v4.8h, v22.8h, v25.8h
-zip2 v5.8h, v22.8h, v25.8h
-sub v4.4s, v4.4s, v24.4s
-sub v5.4s, v5.4s, v24.4s
-stp q4, q5, [x11, #64]
-zip1 v4.8h, v23.8h, v25.8h
-zip2 v5.8h, v23.8h, v25.8h
-sub v4.4s, v4.4s, v24.4s
-sub v5.4s, v5.4s, v24.4s
-stp q4, q5, [x11, #96]
-lsl x6, x3, #2
-sub x1, x1, x6
-add x2, x2, #32
-add x5, x5, #64
-add x0, x0, #128
-add x11, x11, #128
-sub x10, x10, #1
+.inst 0x4f185680,0x6e608600,0x4e543801,0x4e547802,0x4e593823,0x4e597824,0x4e593845,0x4e597846
+.inst 0x6eb88463,0x6eb88484,0x6eb884a5,0x6eb884c6,0xad001003,0xad011805,0x4f1856a0,0x6e608620
+.inst 0x4e553801,0x4e557802,0x4e593823,0x4e597824,0x4e593845,0x4e597846,0x6eb88463,0x6eb88484
+.inst 0x6eb884a5,0x6eb884c6,0xad021003,0xad031805,0x4f1856c0,0x6e608640,0x4e563801,0x4e567802
+.inst 0x4e593823,0x4e597824,0x4e593845,0x4e597846,0x6eb88463,0x6eb88484,0x6eb884a5,0x6eb884c6
+.inst 0xad041003,0xad051805,0x4f1856e0,0x6e608660,0x4e573801,0x4e577802,0x4e593823,0x4e597824
+.inst 0x4e593845,0x4e597846,0x6eb88463,0x6eb88484,0x6eb884a5,0x6eb884c6,0xad061003,0xad071805
+.inst 0xd37ef466,0xcb060021,0x91010042,0x91040000,0xd100054a
 cbnz x10, 20b
-ret
+.inst 0xd65f03c0
 .p2align 6",
     )
 }

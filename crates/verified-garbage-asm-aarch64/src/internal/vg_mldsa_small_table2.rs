@@ -67,6 +67,7 @@ sub x8, x6, x7
 str x7, [x2, #0]
 str x8, [x2, #256]
 str x7, [x2, #512]
+str xzr, [x2, #768]
 add x2, x2, #8
 sub x11, x11, #1
 cbnz x11, 20b

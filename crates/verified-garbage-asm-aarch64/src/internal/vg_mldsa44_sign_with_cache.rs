@@ -538,13 +538,10 @@ b 216f
 movz x0, #5120, lsl #0
 add x0, x26, x0
 add x1, x26, #3072
+add x2, x26, #3328
+movz x3, #4018, lsl #0
+movz x4, #3, lsl #0
 bl {vg_mldsa_windows}
-movz x0, #5120, lsl #0
-add x0, x26, x0
-add x1, x26, #3328
-movz x2, #4018, lsl #0
-movz x3, #3, lsl #0
-bl {vg_mldsa_window_bias}
 movz x24, #1, lsl #0
 movz x9, #0, lsl #0
 str x9, [x26, #912]
@@ -553,10 +550,10 @@ add x0, x26, x0
 add x1, x26, #3072
 movz x2, #26624, lsl #0
 add x2, x26, x2
-movz x3, #39, lsl #0
-movz x4, #36, lsl #0
+movz x3, #20, lsl #0
+movz x4, #17, lsl #0
 add x5, x26, #3328
-bl {vg_mldsa_sum_windows}
+bl {vg_mldsa_sum_windows2}
 movz x0, #14336, lsl #0
 add x0, x26, x0
 movz x1, #6144, lsl #0
@@ -584,10 +581,10 @@ add x0, x26, x0
 add x1, x26, #3072
 movz x2, #27648, lsl #0
 add x2, x26, x2
-movz x3, #39, lsl #0
-movz x4, #36, lsl #0
+movz x3, #20, lsl #0
+movz x4, #17, lsl #0
 add x5, x26, #3328
-bl {vg_mldsa_sum_windows}
+bl {vg_mldsa_sum_windows2}
 movz x0, #16384, lsl #0
 add x0, x26, x0
 movz x1, #6144, lsl #0
@@ -623,10 +620,10 @@ add x0, x26, x0
 add x1, x26, #3072
 movz x2, #28672, lsl #0
 add x2, x26, x2
-movz x3, #39, lsl #0
-movz x4, #36, lsl #0
+movz x3, #20, lsl #0
+movz x4, #17, lsl #0
 add x5, x26, #3328
-bl {vg_mldsa_sum_windows}
+bl {vg_mldsa_sum_windows2}
 movz x0, #22528, lsl #0
 add x0, x26, x0
 movz x1, #6144, lsl #0
@@ -662,10 +659,10 @@ add x0, x26, x0
 add x1, x26, #3072
 movz x2, #29696, lsl #0
 add x2, x26, x2
-movz x3, #39, lsl #0
-movz x4, #36, lsl #0
+movz x3, #20, lsl #0
+movz x4, #17, lsl #0
 add x5, x26, #3328
-bl {vg_mldsa_sum_windows}
+bl {vg_mldsa_sum_windows2}
 movz x0, #24576, lsl #0
 add x0, x26, x0
 movz x1, #6144, lsl #0
@@ -871,8 +868,7 @@ ret
         vg_mldsa_signed_add_norm = sym crate::mldsa44::vg_mldsa_signed_add_norm::vg_mldsa_signed_add_norm,
         vg_mldsa_signed_sub_low_norm = sym crate::mldsa44::vg_mldsa_signed_sub_low_norm::vg_mldsa_signed_sub_low_norm,
         vg_mldsa_small_table2 = sym crate::mldsa44::vg_mldsa_small_table2::vg_mldsa_small_table2,
-        vg_mldsa_sum_windows = sym crate::mldsa44::vg_mldsa_sum_windows::vg_mldsa_sum_windows,
-        vg_mldsa_window_bias = sym crate::mldsa44::vg_mldsa_window_bias::vg_mldsa_window_bias,
+        vg_mldsa_sum_windows2 = sym crate::mldsa44::vg_mldsa_sum_windows2::vg_mldsa_sum_windows2,
         vg_mldsa_windows = sym crate::mldsa44::vg_mldsa_windows::vg_mldsa_windows,
     )
 }
