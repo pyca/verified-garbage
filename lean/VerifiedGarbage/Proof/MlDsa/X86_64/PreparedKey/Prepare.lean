@@ -7,12 +7,14 @@ import VerifiedGarbage.Proof.MlDsa.X86_64.Lea
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Instrs
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Blocks
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Same
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLanes
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.BlockTr
 import VerifiedGarbage.Proof.MlDsa.Verify.Mem
 import VerifiedGarbage.Proof.MlDsa.Sign.Mem
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Mono
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Leak
 import VerifiedGarbage.Proof.Framework.X86_64.ForwardRegs
+import VerifiedGarbage.Proof.Framework.X86_64.CallBody
 import VerifiedGarbage.Proof.MlDsa.Sample.RejNtt
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlKem.X86_64.TopBase
@@ -31,7 +33,8 @@ the key at `rdi`. The layout: `key` (in `r14`) read, `prepared` (in `r12`) and
 `scratch` (in `rbx`) written. `r15` is 1 exactly if each entry's seed has 256
 coefficients in its first 1008 bytes of output (`Full`), so it is a function of
 `ρ`, and then each entry is `RejNTTPoly`'s within that bound, and so within
-`maxBounds` (`SP`). Each row is made in `scratch`, and copied (`RI`).
+`maxBounds` (`SP`). Each row is made in `scratch`, its transform reduced
+(`canonAt_ok`), and copied (`RI`).
 
 Everything is public but the bytes of the key after `ρ`.
 -/
@@ -41,7 +44,7 @@ Everything is public but the bytes of the key after `ρ`.
 namespace VG.Proof.MlDsa.X86_64.Verify.Prepare
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64 VG.Impl.MlDsa.X86_64.Verify VG.Impl.MlDsa.X86_64.PreparedKey
-open VG.Impl.MlKem.X86_64 (at_)
+open VG.Impl.MlKem.X86_64 (at_ xb xmov)
 open VG.Proof.MlKem.X86_64
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
@@ -513,6 +516,193 @@ theorem matrix_ok {s : State} (h : TP p k σ s) (h15 : s.gpr .r15 = flag True) :
 
 end
 
+/-! ## The canonical coefficients -/
+
+/-- What `canonBody` makes of a coefficient. -/
+def canon (x : BitVec 32) : BitVec 32 :=
+  Arith.csubL (((x + 92184587#32) <<< 9) >>> 9 - (x + 92184587#32) >>> 23 + ((x + 92184587#32) >>> 23) <<< 13)
+
+theorem canon_toNat {x : BitVec 32} (h : -(11 * (q : Int)) < x.toInt ∧ x.toInt < 11 * q) :
+    (canon x).toNat < q ∧ ((canon x).toNat : Int) = x.toInt % q := by
+  have hq : (q : Int) = 8380417 := by decide
+  rw [hq] at h ⊢
+  obtain ⟨y, hy, hyx⟩ : ∃ y : Nat, (x + 92184587#32).toNat = y ∧ (y : Int) = x.toInt + 92184587 := by
+    refine ⟨_, rfl, ?_⟩
+    have hx := x.isLt
+    rw [BitVec.toInt_eq_toNat_cond] at h ⊢
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+    split at h <;> rename_i hs
+    · rw [ite_eq_left hs]; omega_using [h, hs, hx]
+    · rw [ite_eq_right hs]; omega_using [h, hs, hx]
+  unfold canon
+  generalize x + 92184587#32 = z at hy
+  have hr : (z <<< 9 >>> 9 - z >>> 23 + z >>> 23 <<< 13).toNat = y % 8388608 + 8191 * (y / 8388608) := by
+    have h1 : (z <<< 9 >>> 9).toNat = y % 8388608 := by
+      rw [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, hy, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
+      omega_using []
+    have h2 : (z >>> 23).toNat = y / 8388608 := by
+      rw [BitVec.toNat_ushiftRight, hy, Nat.shiftRight_eq_div_pow]
+    have h3 : (z >>> 23 <<< 13).toNat = 8192 * (y / 8388608) := by
+      rw [BitVec.toNat_shiftLeft, h2, Nat.shiftLeft_eq]
+      omega_using [hyx, h]
+    rw [BitVec.toNat_add, BitVec.toNat_sub, h1, h2, h3]
+    omega_using [hyx, h]
+  have hq' : q = 8380417 := rfl
+  rw [Arith.csubL_toNat (by rw [hr, hq']; omega_using [hyx, h]), hr, Arith.condSub, hq']
+  split <;> rename_i hs <;> exact ⟨by omega_using [hyx, h, hs], by omega_using [hyx, h, hs]⟩
+
+/-- `11 q` in each doubleword. -/
+def boundV : BitVec 128 := 0x057EA00B057EA00B057EA00B057EA00B#128
+
+theorem dword_boundV {i : Nat} (hi : i < 4) : dword boundV i = 92184587#32 := by
+  rcases cases4 hi with rfl | rfl | rfl | rfl <;> decide
+
+/-- `xmm2` and `xmm3` hold `canonBody`'s constants. -/
+def CanonK (s : State) : Prop := s.xmm .xmm2 = Arith.qV ∧ s.xmm .xmm3 = boundV
+
+theorem canonPre_ok (s : State) :
+    WP isa (.block canonPre) s fun s' => (s'.mem = s.mem ∧ CanonK s' ∧ s'.gpr .rcx = 64) ∧ Keep [.rcx] s s' := by
+  refine WP.keep _ ?_ (Proof.MlKem.X86_64.writesOnly_of (by decide))
+  unfold canonPre CanonK
+  vrunm
+
+theorem canonBody_ok (s : State) (hK : CanonK s) (h0 : InRegions (s.rd ++ s.wr) (s.gpr .rdi) 16)
+    (h1 : InRegions s.wr (s.gpr .rdi) 16) :
+    WP isa (.block canonBody) s fun s' =>
+      ((∃ v, s'.mem = s.mem.writeW (s.gpr .rdi) v ∧
+          ∀ j < 4, dword v j = canon (dword (s.mem.readW (s.gpr .rdi) 128) j)) ∧
+        s'.gpr .rdi = s.gpr .rdi + 16 ∧ s'.gpr .rcx = s.gpr .rcx - 1 ∧ CanonK s' ∧
+        s'.zf = some (s.gpr .rcx - 1 == 0)) ∧ Keep [.rdi, .rcx] s s' := by
+  refine WP.keep _ ?_ (Proof.MlKem.X86_64.writesOnly_of (by decide))
+  unfold canonBody
+  simp only [xb, xmov]
+  vrunm [h0, h1, Arith.eval_movdqa]
+  rw [hK.1, hK.2]
+  refine ⟨⟨_, rfl, fun j hj => ?_⟩, hK.1, hK.2⟩
+  refine (Arith.dword_csubV _ hj).trans (congrArg Arith.csubL ?_)
+  rw [dword_paddd _ _ hj, Arith.dword_psubd _ _ hj, dword_pslld _ _ (by decide) hj, dword_psrld _ _ (by decide) hj,
+    dword_psrld _ _ (by decide) hj, dword_pslld _ _ (by decide) hj, dword_paddd _ _ hj, dword_boundV hj]
+  rfl
+
+/-- `vg_mldsa_canonical`: each coefficient reduced. -/
+theorem canonFn_ok {s : State} {a : Addr} (hdi : s.gpr .rdi = a) (hrd : InRegions (s.rd ++ s.wr) a 1024)
+    (hwr : InRegions s.wr a 1024) :
+    WP isa canonFn s fun s' => (Frame [⟨a, 1024⟩] s.mem s'.mem ∧
+      ∀ i < n, coeffAt s'.mem a i = canon (coeffAt s.mem a i)) ∧ Keep [.rdi, .rcx] s s' := by
+  unfold canonFn
+  refine WP.seq (WP.mono (canonPre_ok s) fun s1 ⟨⟨hm1, hx1, e2⟩, k₀⟩ => ?_)
+  have e1 : s1.gpr .rdi = a := (k₀.gpr (by decide)).trans hdi
+  refine WP.mono (wp_countdown (cnt := .rcx) (N := 64) (by decide) (by decide) (fun k s' =>
+      s'.gpr .rdi = a + BitVec.ofNat 64 (16 * k) ∧ CanonK s' ∧
+      Frame [⟨a, 1024⟩] s.mem s'.mem ∧
+      (∀ i < 256, coeffAt s'.mem a i = if i < 4 * k then canon (coeffAt s.mem a i) else coeffAt s.mem a i) ∧
+      Keep [.rdi, .rcx] s s')
+    (fun k hk s' ⟨hdi, hK, hf, hc, kk⟩ _ => ?_) (fun _ h => h)
+    ⟨by rw [e1]; simp, hx1, by rw [hm1]; exact Frame.refl _ _, fun i _ => by rw [hm1, ifn (Nat.not_lt_zero _)],
+      k₀.mono (by simp)⟩ e2)
+    fun s' ⟨_, _, hf, hc, kk⟩ => ⟨⟨hf, fun i hi => by rw [hc i hi, ifp hi]⟩, kk⟩
+  refine WP.mono (canonBody_ok s' hK (by rw [kk.2.1, kk.2.2, hdi]; exact inRegions_sub hrd (by omega_using [hk]) (by decide))
+      (by rw [kk.2.2, hdi]; exact inRegions_sub hwr (by omega_using [hk]) (by decide)))
+    fun s'' ⟨⟨⟨v, hm, hv⟩, hdi', hcx, hK', hz⟩, k'⟩ => ⟨⟨?_, hK', ?_, fun i hi => ?_,
+      (kk.trans k').mono (by simp)⟩, hcx, hz⟩
+  · rw [hdi', hdi, show (16 : BitVec 64) = BitVec.ofNat 64 16 from rfl, BitVec.add_assoc, ← BitVec.ofNat_add,
+      show 16 * k + 16 = 16 * (k + 1) by omega_using []]
+  · rw [hm, hdi]
+    exact hf.writeW (List.mem_singleton_self _) _ (contains_offset' (by omega_using [hk]) (by decide))
+  · rw [hm, hdi, coeffAt_writeW16 _ _ (N := 256) (by decide) hi (by omega_using [hk])]
+    split
+    · rename_i h
+      rw [hv _ (by omega_using [h]), hdi, dword_readW _ _ (by omega_using [h]), VG.Offset.add_add,
+        show 16 * k + 4 * (i - 4 * k) = 4 * i by omega_using [h]]
+      refine (congrArg canon ((coeffAt_def _ _ _).trans (hc i hi))).trans ?_
+      rw [ifn (by omega_using [h]), ifp (by omega_using [h])]
+    · rename_i h
+      rw [hc i hi]
+      by_cases h' : i < 4 * k
+      · rw [ifp h', ifp (by omega_using [h'])]
+      · rw [ifn h', ifn (by omega_using [h, h'])]
+
+/-- A call of `vg_mldsa_canonical`, on a polynomial apart from the stack it uses. -/
+theorem canonCall_ok {s : State} {a : Addr} (hdi : s.gpr .rdi = a) (hrd : InRegions (s.rd ++ s.wr) a 1024)
+    (hwr : InRegions s.wr a 1024) (hdj : (below (s.gpr .rsp) 32).Disjoint ⟨a, 1024⟩) :
+    WP isa (.call "vg_mldsa_canonical" canonFn) s fun s' => (Frame ([⟨a, 1024⟩] ++ [below (s.gpr .rsp) 32]) s.mem s'.mem ∧
+      ∀ i < n, coeffAt s'.mem a i = canon (coeffAt s.mem a i)) ∧ Keep [.rdi, .rcx] s s' := by
+  have hd8 : Region.Disjoint ⟨s.gpr .rsp - 8, 8⟩ ⟨a, 1024⟩ := by
+    simpa only [retR, State.callEntry_rsp] using ret_disj s hdj
+  have hc : ∀ i < n, coeffAt s.callEntry.mem a i = coeffAt s.mem a i := fun i hi => by
+    rw [State.callEntry_mem]
+    exact Arith.coeffAt_frame (Frame.writeW (Frame.refl [⟨s.gpr .rsp - 8, 8⟩] _) (List.mem_singleton_self _) _
+      (Region.contains_self _ _)) (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd8.symm) hi
+  refine WP.callBody (WP.mono (canonFn_ok ((s.callEntry_gpr (by decide)).trans hdi) hrd hwr) fun u ⟨⟨hf, hu⟩, k⟩ => ?_)
+  refine ⟨(k.gpr (by decide)).trans s.callEntry_rsp, ?_, ⟨?_, fun i hi => ?_⟩, ?_, k.2.1, k.2.2⟩
+  · rw [hf.readW (r := ⟨s.gpr .rsp - 8, 8⟩) (Region.contains_self _ _)
+      (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd8) (by decide), State.callEntry_mem,
+      Mem.readW_writeW_self64]
+  · rw [RegUpd.mem_setReg]
+    refine Frame.trans ?_ (hf.mono fun r hr => List.mem_append_left _ hr)
+    rw [State.callEntry_mem]
+    exact Frame.writeW (Frame.refl _ _) (List.mem_append_right _ (List.mem_singleton_self _)) _
+      (below_call _ (by decide) (by decide))
+  · rw [RegUpd.mem_setReg, hu i hi, hc i hi]
+  · intro r hr
+    by_cases h : r = .rsp
+    · subst h; exact RegUpd.gpr_setReg_self _ _ _
+    · rw [RegUpd.gpr_setReg_of_ne _ _ h, k.1 r hr, s.callEntry_gpr h]
+
+/-- What a forward transform leaves, reduced. -/
+theorem canon_polyIs {mont : Bool} {m m' : Mem} {a : Addr} {f : Poly} (h : (Arith.Representation.hat mont).Is m a f)
+    (hc : ∀ i < n, coeffAt m' a i = canon (coeffAt m a i)) : PolyIs m' a f := by
+  have hs : (Arith.Representation.Form.signed 11).Is m a f := by
+    cases mont
+    · exact Arith.Representation.Form.of_polyIs _ (fun b hb => by cases hb; decide) h
+    · exact h
+  have hv : ∀ i < n, (coeffAt m' a i).toNat < q ∧ ((coeffAt m' a i).toNat : Int) = (coeffAt m a i).toInt % q :=
+    fun i hi => by rw [hc i hi]; exact canon_toNat (hs.1 i hi)
+  refine ⟨fun i hi => (hv i hi).1, ?_⟩
+  rw [← hs.2]
+  apply Arith.ext_getElem!
+  intro i hi
+  simp only [Arith.Representation.Form.val]
+  rw [Arith.polyAt_get _ _ hi, Arith.Representation.signedPolyAt_get _ _ hi, ofInt, ← (hv i hi).2, Int.toNat_natCast]
+
+theorem canonGlue_wp {a : Ptr} (hok : (Arg.ptr a).Ok) (s : State) :
+    WP isa (.block (glue [(.rdi, .ptr a)])) s fun s' =>
+      (s'.gpr .rdi = pa s a ∧ s'.mem = s.mem) ∧ Keep [.rdi] s s' := by
+  have hok' : ∀ x ∈ ([(.rdi, .ptr a)] : List (Reg × Arg)), x.2.Ok ∧ x.1 ∈ argRegs := by
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    exact ⟨hok, by decide⟩
+  exact WP.mono (glue_ok _ hok' (by simp only [List.map_cons, List.map_nil]; decide) s) fun s1 ⟨⟨hv, hm⟩, k⟩ =>
+    ⟨⟨by rw [hv _ (List.mem_cons_self ..)]; simp only [Arg.val, pa], hm⟩, k.mono (by simp)⟩
+
+theorem canonAt_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {a : Ptr}
+    (hi : inB (rbs ++ wbs) a 1024 = true) (hw : inB wbs a 1024 = true) :
+    WP isa (canonAt a) s fun s' => PPostB s s' [(a, 1024)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
+      ∀ i < n, coeffAt s'.mem (pa s a) i = canon (coeffAt s.mem (pa s a) i) := by
+  unfold canonAt
+  refine WP.seq (WP.mono (canonGlue_wp (ptr_ok L.ok hi) s) fun s1 ⟨⟨e1, hm1⟩, k1⟩ => ?_)
+  have hsp : s1.gpr .rsp = s.gpr .rsp := k1.gpr (by simp)
+  refine WP.mono (canonCall_ok e1 (by rw [k1.2.1, k1.2.2]; exact L.inR hi) (by rw [k1.2.2]; exact L.inW hw)
+    (by rw [hsp]; exact L.stkD hi)) fun s' ⟨⟨hf, hc⟩, k2⟩ => ?_
+  have kk : Keep [.rdi, .rcx] s s' := (k1.trans k2).mono (by simp)
+  rw [hm1, hsp] at hf
+  refine ⟨⟨kk.2.1, kk.2.2, fun r hr => kk.gpr ?_, kk.gpr (by decide), kk.gpr (by decide), by simpa using hf⟩, kk.gpr (by decide),
+    fun i hi => by rw [hc i hi, hm1]⟩
+  simp only [bases, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+  rcases hr with rfl | rfl | rfl | rfl <;> decide
+
+theorem canonAt_tr {a : Ptr} (hok : (Arg.ptr a).Ok) (hb : a.1 ∈ bases) {P : State → State → Prop}
+    (hP : ∀ x y, P x y → SameB x y) : RelCT isa P (canonAt a) fun _ _ => True := by
+  unfold canonAt
+  refine RelCT.seq (R := fun x y : State => x.gpr .rdi = y.gpr .rdi ∧ x.gpr .rsp = y.gpr .rsp)
+    (RelCT.postDep (block_nomem_tr (glue_nomem _)) (fun x y _ => ⟨canonGlue_wp hok x, canonGlue_wp hok y⟩)
+      fun x y x' y' hp hx hy => ⟨by rw [hx.1.1, hy.1.1]; exact (hP x y hp).arg hb,
+        by rw [hx.2.gpr (by decide), hy.2.gpr (by decide)]; exact (hP x y hp).2⟩)
+    (RelCT.callBody (R := fun x y : State => ∀ r ∈ [Reg.rdi], x.gpr r = y.gpr r)
+      (taintRel [.rdi] (fun _ _ h => h) (by taint_decide))
+      (fun x y h r hr => by
+        rw [List.mem_singleton.mp hr, x.callEntry_gpr (by decide), y.callEntry_gpr (by decide), h.1])
+      fun _ _ h => h.2)
+
 /-! ## The rows -/
 
 /-- Polynomial `i` of row `r` of the matrix key. -/
@@ -601,15 +791,28 @@ theorem unpack_ok {s : State} (h : RP p k r σ s) :
 
 include C in
 theorem ntt_ok {s : State} (h : RT p k r (keyPoly0 p k (key p k σ) r) σ s) :
-    WP isa (nttAt P (pT p.ℓ r)) s (RT p k r (keyPoly p k (key p k σ) r) σ) := by
+    WP isa (nttAt P (pT p.ℓ r)) s fun s' => RP p k r σ s' ∧
+      (Arith.Representation.hat P.montgomery).Is s'.mem (pa s' (pT p.ℓ r)) (keyPoly p k (key p k σ) r) := by
   have hc := rowChk_all p hp k (mem_kinds k) r hr
   simp only [rowChk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨_, ci⟩, _⟩, _⟩, c2⟩, k2⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hc
   refine WP.mono (ipAt_ok C.ntt (h.rp.t.lay hp hv) ci h.poly.1) fun s' ⟨hP, h15, hq⟩ =>
     ⟨h.rp.keep hp hv hP (h.rp.t.stepS hp hv hP c2) h15 k2, ?_⟩
-  rw [hP.pa (show Reg.rbx ∈ bases by decide), ← keyPoly_eq]
-  rw [h.poly.2] at hq
+  rw [show Arith.Representation.Form.canonical.val s.mem (pa s (pT p.ℓ r)) = _ from h.poly.2, keyPoly_eq] at hq
+  rw [hP.pa (show Reg.rbx ∈ bases by decide)]
   exact hq
+
+theorem canonRow_ok {mont : Bool} {s : State} (h : RP p k r σ s ∧
+      (Arith.Representation.hat mont).Is s.mem (pa s (pT p.ℓ r)) (keyPoly p k (key p k σ) r)) :
+    WP isa (canonAt (pT p.ℓ r)) s (RT p k r (keyPoly p k (key p k σ) r) σ) := by
+  have hc := rowChk_all p hp k (mem_kinds k) r hr
+  simp only [rowChk, Bool.and_eq_true] at hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨_, ci⟩, c1⟩, k1⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hc
+  simp only [ipChk, Bool.and_eq_true] at ci
+  refine WP.mono (canonAt_ok (h.1.t.lay hp hv) ci.1.1.1.2 ci.1.2) fun s' ⟨hP, h15, hq⟩ =>
+    ⟨h.1.keep hp hv hP (h.1.t.stepS hp hv hP c1) h15 k1, ?_⟩
+  rw [hP.pa (show Reg.rbx ∈ bases by decide)]
+  exact canon_polyIs h.2 hq
 
 theorem copyRow_ok {s : State} (h : RT p k r (keyPoly p k (key p k σ) r) σ s) :
     WP isa (Impl.MlDsa.X86_64.Sign.copy (pRow p k r) (pT p.ℓ r) (1024 * (p.ℓ + 1))) s (RP p k (r + 1) σ) := by
@@ -657,7 +860,8 @@ theorem copyRow_ok {s : State} (h : RT p k r (keyPoly p k (key p k σ) r) σ s) 
 
 include C in
 theorem row_ok {s : State} (h : RP p k r σ s) : WP isa (PreparedKey.row P p k direct r) s (RP p k (r + 1) σ) :=
-  WP.seq (WP.mono (WP.seq (WP.mono (unpack_ok hp hv C hr h) fun _ h₁ => ntt_ok hp hv C hr h₁))
+  WP.seq (WP.mono (WP.seq (WP.mono (unpack_ok hp hv C hr h) fun _ h₁ =>
+      WP.seq (WP.mono (ntt_ok hp hv C hr h₁) fun _ h₂ => canonRow_ok hp hv hr h₂)))
     fun _ h₂ => copyRow_ok hp hv hr h₂)
 
 end
@@ -851,10 +1055,16 @@ theorem row_tr {r : Nat} (hr : r < p.k) :
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨cu, ci⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, co⟩, co'⟩ := hc
   have hl := kl_le p hp
   have hS := layOkP hp k
+  have ci' : inB (pR p k ++ pW p k) (pT p.ℓ r) 1024 = true := by
+    simp only [ipChk, Bool.and_eq_true] at ci; exact ci.1.1.1.2
   refine RelCT.seq (R := RVP p k fun σ s => RT p k r (keyPoly p k (key p k σ) r) σ s)
     (RelCT.seq (R := RVP p k fun σ s => RT p k r (keyPoly0 p k (key p k σ) r) σ s)
     (relInv (fun σ s hv h => unpack_ok hp hv C hr h) ?_)
-    (relInv (fun σ s hv h => ntt_ok hp hv C hr h) (ipAt_tr C.ntt hS ci fun x y h => ?_)))
+    (RelCT.seq (R := RVP p k fun σ s => RP p k r σ s ∧
+        (Arith.Representation.hat P.montgomery).Is s.mem (pa s (pT p.ℓ r)) (keyPoly p k (key p k σ) r))
+      (relInv (fun σ s hv h => ntt_ok hp hv C hr h) (ipAt_tr C.ntt hS ci fun x y h => ?_))
+      (relInv (fun σ s hv h => canonRow_ok hp hv hr h) (canonAt_tr (ptr_ok hS ci') (show Reg.rbx ∈ bases by decide)
+        fun x y h => (RVP.lrel hp (fun _ _ h => h.1.t) h).2.2))))
     (relInv (fun σ s hv h => copyRow_ok hp hv hr h)
       (Sign.copy_tr (by omega_using []) (by omega_using [hl]) co co' (show Reg.rbx ≠ .rdi by decide) fun x y h => ?_))
   · cases k
@@ -909,7 +1119,7 @@ theorem prepare_q {q : Instr → Bool} (hn : P.ntt.allInstrs q = true) (h8 : P.r
   have un : ∀ r, SameQ q (unpack P p k direct r) (unpack P0 p k direct r) := fun r => by
     cases k <;> exact SameQ.call hu _
   exact SameQ.seq rfl ((SameQ.seq rfl ((SameQ.seqR (fun g => oct (8 * g)) _ _).seq (SameQ.seqR (fun _ => oct _) _ _))).seq
-    ((SameQ.seqR (fun r => ((un r).seq (SameQ.call hn _)).seq rfl) _ _).seq rfl))
+    ((SameQ.seqR (fun r => ((un r).seq ((SameQ.call hn _).seq rfl)).seq rfl) _ _).seq rfl))
 
 theorem prepare_c (hn : ctlOk P.ntt = true) (h8 : ctlOk P.rej8 = true) (hu : ctlOk (unpackCode P k) = true) :
     SameC (prepare P p k) (prepare P0 p k) := by
@@ -917,7 +1127,7 @@ theorem prepare_c (hn : ctlOk P.ntt = true) (h8 : ctlOk P.rej8 = true) (hu : ctl
   have un : ∀ r, SameC (unpack P p k direct r) (unpack P0 p k direct r) := fun r => by
     cases k <;> exact SameC.call hu _
   exact SameC.seq rfl ((SameC.seq rfl ((SameC.seqR (fun g => oct (8 * g)) _ _).seq (SameC.seqR (fun _ => oct _) _ _))).seq
-    ((SameC.seqR (fun r => ((un r).seq (SameC.call hn _)).seq rfl) _ _).seq rfl))
+    ((SameC.seqR (fun r => ((un r).seq ((SameC.call hn _).seq rfl)).seq rfl) _ _).seq rfl))
 
 theorem prepare0_sp : ∀ p ∈ params, ∀ k ∈ kinds, (prepare P0 p k).allInstrs (fun i => !isa.writesSp i) = true := by
   decide +kernel

@@ -57,19 +57,27 @@ jmp 211f
 .base64 "SInfSIHHAJAAALkAAgAA"
 call {vg_mldsa_mask}
 211:
-.base64 "TIn3SIPHIEiJ3kiBxgBsAABMi1wkGEH/00iJ30iBxwBsAABIid5IgcYAEAAATItcJAhB/9NMiedIgcdABQAASIneSIHGAGwAALlQAAAA"
+.base64 "TIn3SIPHIEiJ3kiBxgBsAABMi1wkGEH/00iJ30iBxwBsAABIid5IgcYAEAAATItcJAhB/9NIid9IgccAbAAA"
+call {vg_mldsa_canonical}
+.base64 "TInnSIHHQAUAAEiJ3kiBxgBsAAC5UAAAAA=="
 212:
 .base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
 jne 212b
-.base64 "TIn3SIHHYAEAAEiJ3kiBxgB8AABMi1wkGEH/00iJ30iBxwB8AABIid5IgcYAEAAATItcJAhB/9NMiedIgcdAGQAASIneSIHGAHwAALlQAAAA"
+.base64 "TIn3SIHHYAEAAEiJ3kiBxgB8AABMi1wkGEH/00iJ30iBxwB8AABIid5IgcYAEAAATItcJAhB/9NIid9IgccAfAAA"
+call {vg_mldsa_canonical}
+.base64 "TInnSIHHQBkAAEiJ3kiBxgB8AAC5UAAAAA=="
 213:
 .base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
 jne 213b
-.base64 "TIn3SIHHoAIAAEiJ3kiBxgCMAABMi1wkGEH/00iJ30iBxwCMAABIid5IgcYAEAAATItcJAhB/9NMiedIgcdALQAASIneSIHGAIwAALlQAAAA"
+.base64 "TIn3SIHHoAIAAEiJ3kiBxgCMAABMi1wkGEH/00iJ30iBxwCMAABIid5IgcYAEAAATItcJAhB/9NIid9IgccAjAAA"
+call {vg_mldsa_canonical}
+.base64 "TInnSIHHQC0AAEiJ3kiBxgCMAAC5UAAAAA=="
 214:
 .base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
 jne 214b
-.base64 "TIn3SIHH4AMAAEiJ3kiBxgCcAABMi1wkGEH/00iJ30iBxwCcAABIid5IgcYAEAAATItcJAhB/9NMiedIgcdAQQAASIneSIHGAJwAALlQAAAA"
+.base64 "TIn3SIHH4AMAAEiJ3kiBxgCcAABMi1wkGEH/00iJ30iBxwCcAABIid5IgcYAEAAATItcJAhB/9NIid9IgccAnAAA"
+call {vg_mldsa_canonical}
+.base64 "TInnSIHHQEEAAEiJ3kiBxgCcAAC5UAAAAA=="
 215:
 .base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
 jne 215b
@@ -80,5 +88,6 @@ jne 216b
 .base64 "TYm8JCAFAABEifhMi7twAwAATIurYAMAAEyLo1gDAABMi7NQAwAASIubSAMAAMM="
 .p2align 6"#,
         vg_mldsa_mask = sym crate::mldsa44::vg_mldsa_mask::vg_mldsa_mask,
+        vg_mldsa_canonical = sym crate::mldsa44::vg_mldsa_canonical::vg_mldsa_canonical,
     )
 }

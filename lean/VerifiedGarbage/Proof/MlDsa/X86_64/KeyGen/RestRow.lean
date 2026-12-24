@@ -57,10 +57,19 @@ structure Cur where
   e : Nat
   h : Option Nat
 
-variable {c : Cur}
+variable {c : Cur} {mont : Bool}
+
+/-- The form of `s₁[j]` once the first `nj` are transformed. -/
+def s1Form (mont : Bool) (nj j : Nat) : Proof.MlDsa.Arith.Representation.Form :=
+  if j < nj then Proof.MlDsa.Arith.Representation.hat mont else .canonical
+
+theorem s1Form_lt {mont : Bool} {nj j : Nat} (h : j < nj) : s1Form mont nj j = Proof.MlDsa.Arith.Representation.hat mont :=
+  ite_eq_left h
+
+theorem s1Form_ge {mont : Bool} {nj j : Nat} (h : ¬ j < nj) : s1Form mont nj j = .canonical := ite_eq_right h
 
 /-- After the samplers: the keys from `A`, `S` and `R`, so far. -/
-structure KR (p : Params) (c : Cur) (σ : State) (A : Nat → Poly) (S : Nat → IPoly) (R : BitVec 64) (np nj nr : Nat)
+structure KR (mont : Bool) (p : Params) (c : Cur) (σ : State) (A : Nat → Poly) (S : Nat → IPoly) (R : BitVec 64) (np nj nr : Nat)
     (s : State) : Prop where
   kc : KC p σ s
   r15 : s.gpr .r15 = R
@@ -69,7 +78,7 @@ structure KR (p : Params) (c : Cur) (σ : State) (A : Nat → Poly) (S : Nat →
   small : ∀ r < p.ℓ + p.k, Small p.η (S r)
   aS : ∀ e < c.e, PolyIs s.mem (pa s (aP e)) (A e)
   s2 : ∀ i < p.k, PolyIs s.mem (pa s (sP p (p.ℓ + i))) (toRq (S (p.ℓ + i)))
-  s1 : ∀ j < p.ℓ, PolyIs s.mem (pa s (sP p j)) (if j < nj then ntt (toRq (S j)) else toRq (S j))
+  s1 : ∀ j < p.ℓ, (s1Form mont nj j).Is s.mem (pa s (sP p j)) (if j < nj then ntt (toRq (S j)) else toRq (S j))
   pk0 : bytesAt s.mem (pa s (.r12, 0)) 32 = rhoOf p σ
   sk0 : bytesAt s.mem (pa s (.r13, 0)) 32 = rhoOf p σ
   sk1 : bytesAt s.mem (pa s (.r13, 32)) 32 = kOf p σ
@@ -283,14 +292,14 @@ theorem hs_keep {p : Params} {nr : Nat} {s s' : State} (L : Lay kgR (kgW p) s)
   exact repr_congr hz hR
 
 theorem KR.keepR {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ) {A : Nat → Poly} {S : Nat → IPoly}
-    {R : BitVec 64} {np nj nr : Nat} {s s' : State} (h : KR p c σ A S R np nj nr s) {ws : List (Ptr × Nat)}
+    {R : BitVec 64} {np nj nr : Nat} {s s' : State} (h : KR mont p c σ A S R np nj nr s) {ws : List (Ptr × Nat)}
     (hP : PPostB s s' ws) (hx : MX s' = MX s) {R' : BitVec 64} (h15 : s'.gpr .r15 = R')
     (hG : Good p σ c.e (p.ℓ + p.k) A S R') (hc : KRChk p c np nj nr ws) :
-    KR p c σ A S R' np nj nr s' := by
+    KR mont p c σ A S R' np nj nr s' := by
   have L := h.kc.lay hF hp
   exact ⟨h.kc.step hF hp hP hx hc.kc, h15, h.he, hG, h.small,
     fun e he => polyIs_frame' L hP (hc.aS e he) (h.aS e he), fun i hi => polyIs_frame' L hP (hc.s2 i hi) (h.s2 i hi),
-    fun j hj => polyIs_frame' L hP (hc.s1 j hj) (h.s1 j hj), by rw [L.keepBytes hP hc.pk0]; exact h.pk0,
+    fun j hj => formIs_frame' L hP (hc.s1 j hj) (h.s1 j hj), by rw [L.keepBytes hP hc.pk0]; exact h.pk0,
     by rw [L.keepBytes hP hc.sk0]; exact h.sk0, by rw [L.keepBytes hP hc.sk1]; exact h.sk1,
     fun r hr => by rw [L.keepBytes hP (hc.packs r hr)]; exact h.packs r hr,
     fun i hi => ⟨by rw [L.keepBytes hP (hc.rows i hi).1]; exact (h.rows i hi).1,
@@ -298,9 +307,9 @@ theorem KR.keepR {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ)
     fun k hk => by rw [L.keepBytes hP (hc.sa k hk)]; exact h.sa k hk, hs_keep L h.hs hP hc.pks hc.st⟩
 
 theorem KR.keep {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ) {A : Nat → Poly} {S : Nat → IPoly}
-    {R : BitVec 64} {np nj nr : Nat} {s s' : State} (h : KR p c σ A S R np nj nr s) {ws : List (Ptr × Nat)}
+    {R : BitVec 64} {np nj nr : Nat} {s s' : State} (h : KR mont p c σ A S R np nj nr s) {ws : List (Ptr × Nat)}
     (hP : PPostB s s' ws) (hx : MX s' = MX s) (h15 : s'.gpr .r15 = s.gpr .r15) (hc : KRChk p c np nj nr ws) :
-    KR p c σ A S R np nj nr s' :=
+    KR mont p c σ A S R np nj nr s' :=
   h.keepR hF hp hP hx (h15.trans h.r15) h.good hc
 
 /-! ## `ρ` and `K` to the keys -/
@@ -309,10 +318,10 @@ theorem r13_bases (o n : Nat) : ∀ w ∈ [(((.r13, o) : Ptr), n)], w.1.1 ∈ ba
   rw [List.mem_singleton] at hw; subst hw; show Reg.r13 ∈ bases; decide
 
 /-- After the copies, for some `A`, `S` and `R`. -/
-abbrev KR0 (p : Params) (e : Nat) (σ s : State) : Prop := ∃ A S R, KR p ⟨e, none⟩ σ A S R 0 0 0 s
+abbrev KR0 (mont : Bool) (p : Params) (e : Nat) (σ s : State) : Prop := ∃ A S R, KR mont p ⟨e, none⟩ σ A S R 0 0 0 s
 
 theorem copies_ok {p : Params} (hF : PFacts p) {e : Nat} (he : e ≤ p.k * p.ℓ) {σ : State} (hp : (kgK p).pre σ) {s : State}
-    (h : KSamp p σ e (p.ℓ + p.k) s) : WP isa copies s (KR0 p e σ) := by
+    (h : KSamp p σ e (p.ℓ + p.k) s) : WP isa copies s (KR0 mont p e σ) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   have L := h.k1.kc.lay hF hp
   unfold copies
@@ -348,7 +357,7 @@ theorem copies_ok {p : Params} (hF : PFacts p) {e : Nat} (he : e ≤ p.k * p.ℓ
   refine ⟨A, S, s.gpr .r15, ⟨h.k1.kc.step hF hp hP hx hc.1, h15, he, hG, fun r hr => (hS r hr).2,
     fun e' he' => polyIs_frame' L hP (hc.2.1 e' (Nat.lt_of_lt_of_le he' he)) (hA e' he'),
     fun i hi => polyIs_frame' L hP (hc.2.2.1 _ (by omega_using [hi])) (hS (p.ℓ + i) (by omega_using [hi])).1,
-    fun j hj => by rw [ifn (Nat.not_lt_zero j)]; exact polyIs_frame' L hP (hc.2.2.1 j (by omega_using [hj])) (hS j (by omega_using [hj])).1,
+    fun j hj => by rw [s1Form_ge (Nat.not_lt_zero j), ifn (Nat.not_lt_zero j)]; exact polyIs_frame' L hP (hc.2.2.1 j (by omega_using [hj])) (hS j (by omega_using [hj])).1,
     ?_, ?_, ?_, fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _),
     fun k hk => by rw [L.keepBytes hP (hc.2.2.2 k hk)]; exact h.k1.sa k hk, fun _ h => nomatch h⟩⟩
   · rw [L₂.keepBytes hP₃.b (by layd),
@@ -359,7 +368,7 @@ theorem copies_ok {p : Params} (hF : PFacts p) {e : Nat} (he : e ≤ p.k * p.ℓ
   · rw [hP₃.pa (by decide), hb₃, e2]
 
 theorem copies_piece {p : Params} (hF : PFacts p) {e : Nat} (he : e ≤ p.k * p.ℓ) :
-    Piece p (fun σ s => KSamp p σ e (p.ℓ + p.k) s) (KR0 p e) copies :=
+    Piece p (fun σ s => KSamp p σ e (p.ℓ + p.k) s) (KR0 mont p e) copies :=
   ⟨fun _ _ hp h => copies_ok hF he hp h,
     rel_of (Q := Two p) (taintRel [.rbx, .r12, .r13] (fun x y h r hr => h.regs r (by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -390,7 +399,7 @@ open VG.Spec.MlDsa (Params Poly IPoly toRq ntt bitPack)
 open VG.Proof.MlDsa (polyAt coeffAt Reduced PolyIs)
 open VG.Spec.Sha3 (bytesAt)
 
-variable {c : Cur}
+variable {c : Cur} {mont : Bool}
 
 /-! ## The coefficients of a small polynomial -/
 
@@ -426,9 +435,9 @@ theorem lenS_eq (p : Params) : lenS p = 32 * Spec.MlDsa.bitlen (p.η + p.η) := 
 
 /-- The entry `r` of `s₁ ‖ s₂`, before `NTT`. -/
 theorem KR.sPoly {p : Params} {σ : State} {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {np nr : Nat} {s : State}
-    (h : KR p c σ A S R np 0 nr s) {r : Nat} (hr : r < p.ℓ + p.k) : PolyIs s.mem (pa s (sP p r)) (toRq (S r)) := by
+    (h : KR mont p c σ A S R np 0 nr s) {r : Nat} (hr : r < p.ℓ + p.k) : PolyIs s.mem (pa s (sP p r)) (toRq (S r)) := by
   by_cases hl : r < p.ℓ
-  · have := h.s1 r hl; rwa [ifn (Nat.not_lt_zero r)] at this
+  · have := h.s1 r hl; rw [s1Form_ge (Nat.not_lt_zero r), ifn (Nat.not_lt_zero r)] at this; exact this
   · have := h.s2 (r - p.ℓ) (by omega_using [hr, hl]); rwa [show p.ℓ + (r - p.ℓ) = r by omega_using [hl]] at this
 
 /-! ## `BitPack` of `s₁ ‖ s₂` -/
@@ -442,7 +451,7 @@ theorem chk_packS {p : Params} (hF : PFacts p) (he : c.e ≤ p.k * p.ℓ) {r : N
 
 theorem packS_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ)
     {r : Nat} (hr : r < p.ℓ + p.k) {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
-    (h : KR p c σ A S R r 0 0 s) : WP isa (packS P p r) s (KR p c σ A S R (r + 1) 0 0) := by
+    (h : KR P.montgomery p c σ A S R r 0 0 s) : WP isa (packS P p r) s (KR P.montgomery p c σ A S R (r + 1) 0 0) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   have S₀ := h.kc.site hF hp
   have hS := h.sPoly hr
@@ -461,10 +470,10 @@ theorem packS_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ :
     · rw [hP'.pa (show Reg.r13 ∈ calleeSaved by decide), hb, hS.2, Proof.MlDsa.KeyGen.modPm_toRq (small_big (eta_le hF) (h.small r' hr))]
 
 /-- The states after the copies, and the first `np` entries packed, `nj` in the NTT domain and `nr` rows. -/
-abbrev KRx (p : Params) (c : Cur) (np nj nr : Nat) (σ s : State) : Prop := ∃ A S R, KR p c σ A S R np nj nr s
+abbrev KRx (mont : Bool) (p : Params) (c : Cur) (np nj nr : Nat) (σ s : State) : Prop := ∃ A S R, KR mont p c σ A S R np nj nr s
 
 theorem packS_tr {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {r : Nat} (hr : r < p.ℓ + p.k) :
-    RelCT isa (R p (KRx p c r 0 0)) (packS P p r) fun _ _ => True := by
+    RelCT isa (R p (KRx P.montgomery p c r 0 0)) (packS P p r) fun _ _ => True := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   refine rel_of (Q := fun x y => Two p x y ∧ PackIn x.mem (pa x (sP p r)) p.η p.η ∧
     PackIn y.mem (pa y (sP p r)) p.η p.η) ?_ fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩ =>
@@ -477,20 +486,20 @@ theorem packS_tr {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {r : 
     (by layd) hP.bitPack (show Reg.rbx ∈ kgRegs by decide) (show Reg.r13 ∈ kgRegs by decide)
 
 theorem packS_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {r : Nat} (hr : r < p.ℓ + p.k) :
-    Piece p (KRx p c r 0 0) (KRx p c (r + 1) 0 0) (packS P p r) :=
+    Piece p (KRx P.montgomery p c r 0 0) (KRx P.montgomery p c (r + 1) 0 0) (packS P p r) :=
   ⟨fun _ _ hp ⟨A, S, R, h⟩ => WP.mono (packS_ok hP hF hp hr h) fun _ h => ⟨A, S, R, h⟩, packS_tr hP hF hr⟩
 
 /-! ## `NTT` of `s₁` -/
 
 theorem nttS_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ)
     {j : Nat} (hj : j < p.ℓ) {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
-    (h : KR p c σ A S R (p.ℓ + p.k) j 0 s) : WP isa (nttS P p j) s (KR p c σ A S R (p.ℓ + p.k) (j + 1) 0) := by
+    (h : KR P.montgomery p c σ A S R (p.ℓ + p.k) j 0 s) : WP isa (nttS P p j) s (KR P.montgomery p c σ A S R (p.ℓ + p.k) (j + 1) 0) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   have S₀ := h.kc.site hF hp
   have hS := h.s1 j hj
-  rw [ifn (Nat.lt_irrefl j)] at hS
+  rw [s1Form_ge (Nat.lt_irrefl j), ifn (Nat.lt_irrefl j)] at hS
   unfold nttS nttAt
-  refine WP.mono (ipAt_ok (t := ntt) (f := sP p j) (sc_ok _ (by simp only [oP]; omega_using [hj, hkl, hl])) (by layd) (by layd) (by layd)
+  refine WP.mono (ipAt_ok (f := sP p j) (sc_ok _ (by simp only [oP]; omega_using [hj, hkl, hl])) (by layd) (by layd) (by layd)
     hP.ntt S₀ hS.1) fun s' ⟨hP', hx, hb⟩ => ?_
   have hP'' : PPostB s s' [(sP p j, 1024), (sc VG.Impl.MlKem.X86_64.oSS, 1024)] := hP'.b
   have L := S₀.lay
@@ -499,12 +508,14 @@ theorem nttS_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
     h.small, fun e he => polyIs_frame' L hP'' (by have he' := Nat.lt_of_lt_of_le he h.he; clear he; layd) (h.aS e he),
     fun i hi => polyIs_frame' L hP'' (by layd) (h.s2 i hi),
     fun j' hj' => if e : j' = j then by
-        subst e; rw [ifp (Nat.lt_succ_self j'), hP''.pa (p := sP p j') rbx_bases, ← hS.2]; exact hb
+        subst e; rw [s1Form_lt (Nat.lt_succ_self j'), ifp (Nat.lt_succ_self j'), hP''.pa (p := sP p j') rbx_bases, ← hS.2]; exact hb
       else by
-        have := polyIs_frame' L hP'' (by layd) (h.s1 j' hj')
+        have := formIs_frame' L hP'' (by layd) (h.s1 j' hj')
         by_cases hlt : j' < j
-        · rwa [ifp hlt, ← ifp (show j' < j + 1 by omega_using [hlt]) (ntt (toRq (S j'))) (toRq (S j'))] at this
-        · rwa [ifn hlt, ← ifn (show ¬ j' < j + 1 by omega_using [e, hlt]) (ntt (toRq (S j'))) (toRq (S j'))] at this,
+        · rw [s1Form_lt hlt, ifp hlt] at this
+          rw [s1Form_lt (show j' < j + 1 by omega_using [hlt]), ifp (show j' < j + 1 by omega_using [hlt])]; exact this
+        · rw [s1Form_ge hlt, ifn hlt] at this
+          rw [s1Form_ge (show ¬ j' < j + 1 by omega_using [e, hlt]), ifn (show ¬ j' < j + 1 by omega_using [e, hlt])]; exact this,
     by rw [L.keepBytes hP'' (by layd)]; exact h.pk0,
     by rw [L.keepBytes hP'' (by layd)]; exact h.sk0,
     by rw [L.keepBytes hP'' (by layd)]; exact h.sk1,
@@ -515,17 +526,18 @@ theorem nttS_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
     hs_keep L h.hs hP'' (by layd) fun _ => by layd⟩
 
 theorem nttS_tr {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {j : Nat} (hj : j < p.ℓ) :
-    RelCT isa (R p (KRx p c (p.ℓ + p.k) j 0)) (nttS P p j) fun _ _ => True := by
+    RelCT isa (R p (KRx P.montgomery p c (p.ℓ + p.k) j 0)) (nttS P p j) fun _ _ => True := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   refine rel_of (Q := fun x y => Two p x y ∧ Reduced x.mem (pa x (sP p j)) ∧ Reduced y.mem (pa y (sP p j))) ?_
-    fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩ => ⟨kc_two hF p₁ p₂ pub h₁.kc h₂.kc, (h₁.s1 j hj).1,
-      (h₂.s1 j hj).1⟩
+    fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩ => ⟨kc_two hF p₁ p₂ pub h₁.kc h₂.kc, 
+      by have := (h₁.s1 j hj).1; rw [s1Form_ge (Nat.lt_irrefl j)] at this; exact this,
+      by have := (h₂.s1 j hj).1; rw [s1Form_ge (Nat.lt_irrefl j)] at this; exact this⟩
   unfold nttS nttAt
-  exact ipAt_tr (t := ntt) (f := sP p j) (sc_ok _ (by simp only [oP]; omega_using [hj, hkl, hl])) (by layd) (by layd) (by layd) hP.ntt
+  exact ipAt_tr (F := .canonical) (f := sP p j) (sc_ok _ (by simp only [oP]; omega_using [hj, hkl, hl])) (by layd) (by layd) (by layd) hP.ntt
     (show Reg.rbx ∈ kgRegs by decide)
 
 theorem nttS_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {j : Nat} (hj : j < p.ℓ) :
-    Piece p (KRx p c (p.ℓ + p.k) j 0) (KRx p c (p.ℓ + p.k) (j + 1) 0) (nttS P p j) :=
+    Piece p (KRx P.montgomery p c (p.ℓ + p.k) j 0) (KRx P.montgomery p c (p.ℓ + p.k) (j + 1) 0) (nttS P p j) :=
   ⟨fun _ _ hp ⟨A, S, R, h⟩ => WP.mono (nttS_ok hP hF hp hj h) fun _ h => ⟨A, S, R, h⟩, nttS_tr hP hF hj⟩
 
 end VG.Proof.MlDsa.X86_64.KeyGen
@@ -546,7 +558,8 @@ one call (`dot_ok`), then in another `s₂[i]` added, `Power2Round`, and
 
 namespace VG.Proof.MlDsa.X86_64.KeyGen
 
-open VG.Proof.MlDsa.Arith.Representation
+open VG.Proof.MlDsa.Arith
+open VG.Proof.MlDsa.Arith.Representation hiding row
 
 open VG.Impl.MlDsa.X86_64.Sample.Rej8 (Count)
 open VG VG.X86_64 VG.Proof.MlKem.X86_64
@@ -565,34 +578,34 @@ theorem idx_lt {p : Params} {i j : Nat} (hi : i < p.k) (hj : j < p.ℓ) : p.ℓ 
 theorem idx_e {p : Params} {e i j : Nat} (hi : p.ℓ * (i + 1) ≤ e) (hj : j < p.ℓ) : p.ℓ * i + j < e := by
   rw [Nat.mul_succ] at hi; omega_using [hi, hj]
 
-variable {c : Cur}
+variable {c : Cur} {mont : Bool}
 
 /-- The `t` so far. -/
-abbrev tIs (p : Params) (g : (Nat → Poly) → (Nat → IPoly) → Poly) (A : Nat → Poly) (S : Nat → IPoly) (s : State) :
-    Prop := PolyIs s.mem (pa s (tP p)) (g A S)
+abbrev tIs (F : Form) (p : Params) (g : (Nat → Poly) → (Nat → IPoly) → Poly) (A : Nat → Poly) (S : Nat → IPoly) (s : State) :
+    Prop := F.Is s.mem (pa s (tP p)) (g A S)
 
 theorem KR.polyA {p : Params} {σ : State} {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {np nj nr : Nat}
-    {s : State} (h : KR p c σ A S R np nj nr s) {i j : Nat} (hi : p.ℓ * (i + 1) ≤ c.e) (hj : j < p.ℓ) :
+    {s : State} (h : KR mont p c σ A S R np nj nr s) {i j : Nat} (hi : p.ℓ * (i + 1) ≤ c.e) (hj : j < p.ℓ) :
     PolyIs s.mem (pa s (aP (p.ℓ * i + j))) (A (p.ℓ * i + j)) := h.aS _ (idx_e hi hj)
 
 theorem KR.polyS {p : Params} {σ : State} {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {np nr : Nat}
-    {s : State} (h : KR p c σ A S R np p.ℓ nr s) {j : Nat} (hj : j < p.ℓ) :
-    PolyIs s.mem (pa s (sP p j)) (ntt (toRq (S j))) := by
-  have := h.s1 j hj; rwa [ifp hj] at this
+    {s : State} (h : KR mont p c σ A S R np p.ℓ nr s) {j : Nat} (hj : j < p.ℓ) :
+    (hat mont).Is s.mem (pa s (sP p j)) (ntt (toRq (S j))) := by
+  have := h.s1 j hj; rwa [s1Form_lt hj, ifp hj] at this
 
 theorem famP_sc (b j : Nat) : famP (sc (oP b)) j = sc (oP (b + j)) := by
   simp only [famP, sc, oP, Nat.mul_add, Nat.add_assoc]
 
 /-- Entry `j` of row `i` of `Â`, as polynomial `j` of the row. -/
 theorem KR.famA {p : Params} {σ : State} {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {np nj nr : Nat}
-    {s : State} (h : KR p c σ A S R np nj nr s) {i j : Nat} (hi : p.ℓ * (i + 1) ≤ c.e) (hj : j < p.ℓ) :
+    {s : State} (h : KR mont p c σ A S R np nj nr s) {i j : Nat} (hi : p.ℓ * (i + 1) ≤ c.e) (hj : j < p.ℓ) :
     PolyIs s.mem (pa s (famP (aP (p.ℓ * i)) j)) (A (p.ℓ * i + j)) := by
   rw [famP_sc]; exact h.aS _ (idx_e hi hj)
 
 /-- `ŝ₁[j]`, as polynomial `j` of `ŝ₁`. -/
 theorem KR.famS {p : Params} {σ : State} {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {np nr : Nat}
-    {s : State} (h : KR p c σ A S R np p.ℓ nr s) {j : Nat} (hj : j < p.ℓ) :
-    PolyIs s.mem (pa s (famP (sP p 0) j)) (ntt (toRq (S j))) := by
+    {s : State} (h : KR mont p c σ A S R np p.ℓ nr s) {j : Nat} (hj : j < p.ℓ) :
+    (hat mont).Is s.mem (pa s (famP (sP p 0) j)) (ntt (toRq (S j))) := by
   rw [famP_sc, Nat.add_zero]; exact h.polyS hj
 
 theorem l457 {p : Params} (hF : PFacts p) : p.ℓ = 4 ∨ p.ℓ = 5 ∨ p.ℓ = 7 := by
@@ -638,38 +651,38 @@ include hP hF hp hi
 
 
 /-- `t = Σⱼ Â[i, j] ŝ₁[j]`. -/
-theorem dot_ok (hie : p.ℓ * (i + 1) ≤ c.e) {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State} (h : KR p c σ A S R (p.ℓ + p.k) p.ℓ i s) :
+theorem dot_ok (hie : p.ℓ * (i + 1) ≤ c.e) {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State} (h : KR P.montgomery p c σ A S R (p.ℓ + p.k) p.ℓ i s) :
     WP isa (dotAt P.nsfx (P.dot p.ℓ) p.ℓ (tP p) (aP (p.ℓ * i)) (sP p 0)) s fun s' =>
-      KR p c σ A S R (p.ℓ + p.k) p.ℓ i s' ∧ tIs p (fun A S => encode P.montgomery (dotK p A S i p.ℓ)) A S s' := by
+      KR P.montgomery p c σ A S R (p.ℓ + p.k) p.ℓ i s' ∧ tIs (sum P.montgomery) p (fun A S => encode P.montgomery (dotK p A S i p.ℓ)) A S s' := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   have hx0 := idx_lt (j := 0) hi (by omega_arith)
   rw [Nat.add_zero] at hx0
   have S₀ := h.kc.site hF hp
   refine WP.mono (dotAt_ok (tP_ok hF) (sc_ok _ (by simp only [oP]; omega_arith))
     (sc_ok _ (by simp only [oP]; omega_arith)) (by clear hie; layd) (hP.dot p.ℓ (l457 hF)) S₀
-    (fun j hj => (h.famA hie hj).1) (fun j hj => (h.famS hj).1)) fun s' ⟨hP', hx, hb⟩ => ?_
+    (fun j hj => (row_of j (h.famA hie hj)).1) (fun j hj => (h.famS hj).1)) fun s' ⟨hP', hx, hb⟩ => ?_
   have hP'' : PPostB s s' [(tP p, 1024)] := hP'.b
   refine ⟨h.keep hF hp hP'' hx (hP'.cs .r15 (by decide)) (chk_t hF h.he hi), ?_⟩
   rw [tIs, hP''.pa (p := tP p) rbx_bases]
-  have he : Proof.MlDsa.dotNTT (fun j => polyAt s.mem (pa s (famP (aP (p.ℓ * i)) j)))
-      (fun j => polyAt s.mem (pa s (famP (sP p 0) j))) p.ℓ = dotK p A S i p.ℓ := by
+  have he : Proof.MlDsa.dotNTT (fun j => (Representation.row P.montgomery j).val s.mem (pa s (famP (aP (p.ℓ * i)) j)))
+      (fun j => (hat P.montgomery).val s.mem (pa s (famP (sP p 0) j))) p.ℓ = dotK p A S i p.ℓ := by
     unfold Proof.MlDsa.dotNTT dotK
     refine congrArg (List.foldl Spec.MlDsa.add Spec.MlDsa.zero) (List.map_congr_left fun j hj => ?_)
     rw [List.mem_range] at hj
     dsimp only
-    rw [(h.famA hie hj).2, (h.famS hj).2]
+    rw [(row_of j (h.famA hie hj)).2, (h.famS hj).2]
   rwa [he] at hb
 
 /-- `t = NTT⁻¹(t)`. -/
 theorem inv_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
-    (h : KR p c σ A S R (p.ℓ + p.k) p.ℓ i s) (ht : tIs p (fun A S => encode P.montgomery (dotK p A S i p.ℓ)) A S s) :
+    (h : KR P.montgomery p c σ A S R (p.ℓ + p.k) p.ℓ i s) (ht : tIs (sum P.montgomery) p (fun A S => encode P.montgomery (dotK p A S i p.ℓ)) A S s) :
     WP isa (invNttAt P.invNttName P.invNtt (tP p)) s fun s' =>
-      KR p c σ A S R (p.ℓ + p.k) p.ℓ i s' ∧ tIs p (fun A S => nttInv (dotK p A S i p.ℓ)) A S s' := by
+      KR P.montgomery p c σ A S R (p.ℓ + p.k) p.ℓ i s' ∧ tIs .canonical p (fun A S => nttInv (dotK p A S i p.ℓ)) A S s' := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   dsimp only [tIs] at ht
   have S₀ := h.kc.site hF hp
   unfold invNttAt
-  refine WP.mono (ipAt_ok (t := inverse P.montgomery) (f := tP p) (tP_ok hF) (by layd) (by layd) (by layd) hP.invNtt S₀ ht.1)
+  refine WP.mono (ipAt_ok (f := tP p) (tP_ok hF) (by layd) (by layd) (by layd) hP.invNtt S₀ ht.1)
     fun s' ⟨hP', hx, hb⟩ => ?_
   have hP'' : PPostB s s' [(tP p, 1024), (sc VG.Impl.MlKem.X86_64.oSS, 1024)] := hP'.b
   refine ⟨h.keep hF hp hP'' hx (hP'.cs .r15 (by decide)) (chk_inv hF h.he hi), ?_⟩
@@ -678,9 +691,9 @@ theorem inv_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State
 
 /-- `t = t + s₂[i]`, `Power2Round`, and `t₁[i]` to `pk` and `t₀[i]` to `sk`. -/
 theorem rp_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
-    (h : KR p c σ A S R (p.ℓ + p.k) p.ℓ i s) (ht : tIs p (fun A S => nttInv (dotK p A S i p.ℓ)) A S s) :
+    (h : KR P.montgomery p c σ A S R (p.ℓ + p.k) p.ℓ i s) (ht : tIs .canonical p (fun A S => nttInv (dotK p A S i p.ℓ)) A S s) :
     WP isa (rowPackAt P.asfx P.rowPack (tP p) (sP p (p.ℓ + i)) (.r12, 32 + 320 * i) (.r13, oT0 p + 416 * i)) s
-      (KR p c σ A S R (p.ℓ + p.k) p.ℓ (i + 1)) := by
+      (KR P.montgomery p c σ A S R (p.ℓ + p.k) p.ℓ (i + 1)) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   dsimp only [tIs] at ht
   have S₀ := h.kc.site hF hp
@@ -696,7 +709,7 @@ theorem rp_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
   have hk' := h.keep hF hp hP'' hx (hP'.cs .r15 (by decide))
     ((chk_sbp hF h.he hi).append (ws₁ := [_]) (chk_bp hF h.he hi))
   have e : add (polyAt s.mem (pa s (tP p))) (polyAt s.mem (pa s (sP p (p.ℓ + i)))) = tK p A S i := by
-    rw [Proof.MlDsa.KeyGen.tK, ← hS.2, ← ht.2]
+    rw [Proof.MlDsa.KeyGen.tK, ← hS.2, ← ht.2]; rfl
   refine ⟨hk'.kc, hk'.r15, hk'.he, hk'.good, hk'.small, hk'.aS, hk'.s2, hk'.s1, hk'.pk0, hk'.sk0, hk'.sk1, hk'.packs,
     fun i' hi' => ?_, hk'.sa, fun d hd => ⟨by have := (hk'.hs d hd).1; omega_using [this], (hk'.hs d hd).2⟩⟩
   rcases (by omega_arith : i' < i ∨ i' = i) with hi' | rfl
@@ -710,40 +723,40 @@ end
 /-! ## The pieces of a row -/
 
 /-- In row `i`, with `f` holding of the memory. -/
-abbrev RowI (p : Params) (c : Cur) (i : Nat) (f : (Nat → Poly) → (Nat → IPoly) → State → Prop) (σ s : State) : Prop :=
-  ∃ A S R, KR p c σ A S R (p.ℓ + p.k) p.ℓ i s ∧ f A S s
+abbrev RowI (mont : Bool) (p : Params) (c : Cur) (i : Nat) (f : (Nat → Poly) → (Nat → IPoly) → State → Prop) (σ s : State) : Prop :=
+  ∃ A S R, KR mont p c σ A S R (p.ℓ + p.k) p.ℓ i s ∧ f A S s
 
 section
 variable {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k)
 include hP hF hi
 
-theorem dot_piece (hie : p.ℓ * (i + 1) ≤ c.e) : Piece p (KRx p c (p.ℓ + p.k) p.ℓ i) (RowI p c i (tIs p fun A S => encode P.montgomery (dotK p A S i p.ℓ)))
+theorem dot_piece (hie : p.ℓ * (i + 1) ≤ c.e) : Piece p (KRx P.montgomery p c (p.ℓ + p.k) p.ℓ i) (RowI P.montgomery p c i (tIs (sum P.montgomery) p fun A S => encode P.montgomery (dotK p A S i p.ℓ)))
     (dotAt P.nsfx (P.dot p.ℓ) p.ℓ (tP p) (aP (p.ℓ * i)) (sP p 0)) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   have hx0 := idx_lt (j := 0) hi (by omega_arith)
   rw [Nat.add_zero] at hx0
   refine ⟨fun _ _ hp ⟨A, S, R, h⟩ => WP.mono (dot_ok hP hF hp hi hie h) fun _ h => ⟨A, S, R, h⟩, ?_⟩
   refine rel_of (Q := fun x y => Two p x y ∧
-    ((∀ j < p.ℓ, Reduced x.mem (pa x (famP (aP (p.ℓ * i)) j))) ∧ ∀ j < p.ℓ, Reduced x.mem (pa x (famP (sP p 0) j))) ∧
-    ((∀ j < p.ℓ, Reduced y.mem (pa y (famP (aP (p.ℓ * i)) j))) ∧ ∀ j < p.ℓ, Reduced y.mem (pa y (famP (sP p 0) j))))
+    ((∀ j < p.ℓ, (Representation.row P.montgomery j).Ok x.mem (pa x (famP (aP (p.ℓ * i)) j))) ∧ ∀ j < p.ℓ, (hat P.montgomery).Ok x.mem (pa x (famP (sP p 0) j))) ∧
+    ((∀ j < p.ℓ, (Representation.row P.montgomery j).Ok y.mem (pa y (famP (aP (p.ℓ * i)) j))) ∧ ∀ j < p.ℓ, (hat P.montgomery).Ok y.mem (pa y (famP (sP p 0) j))))
     ?_ fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩ =>
-      ⟨kc_two hF p₁ p₂ pub h₁.kc h₂.kc, ⟨fun j hj => (h₁.famA hie hj).1, fun j hj => (h₁.famS hj).1⟩,
-        ⟨fun j hj => (h₂.famA hie hj).1, fun j hj => (h₂.famS hj).1⟩⟩
+      ⟨kc_two hF p₁ p₂ pub h₁.kc h₂.kc, ⟨fun j hj => (row_of j (h₁.famA hie hj)).1, fun j hj => (h₁.famS hj).1⟩,
+        ⟨fun j hj => (row_of j (h₂.famA hie hj)).1, fun j hj => (h₂.famS hj).1⟩⟩
   exact dotAt_tr (tP_ok hF) (sc_ok _ (by simp only [oP]; omega_arith)) (sc_ok _ (by simp only [oP]; omega_arith))
     (by clear hie; layd) (hP.dot p.ℓ (l457 hF)) (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide)
     (show Reg.rbx ∈ kgRegs by decide)
 
-theorem inv_piece : Piece p (RowI p c i (tIs p fun A S => encode P.montgomery (dotK p A S i p.ℓ)))
-    (RowI p c i (tIs p fun A S => nttInv (dotK p A S i p.ℓ))) (invNttAt P.invNttName P.invNtt (tP p)) := by
+theorem inv_piece : Piece p (RowI P.montgomery p c i (tIs (sum P.montgomery) p fun A S => encode P.montgomery (dotK p A S i p.ℓ)))
+    (RowI P.montgomery p c i (tIs .canonical p fun A S => nttInv (dotK p A S i p.ℓ))) (invNttAt P.invNttName P.invNtt (tP p)) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   refine ⟨fun _ _ hp ⟨A, S, R, h, ht⟩ => WP.mono (inv_ok hP hF hp hi h ht) fun _ h => ⟨A, S, R, h⟩, ?_⟩
-  refine rel_of (Q := fun x y => Two p x y ∧ Reduced x.mem (pa x (tP p)) ∧ Reduced y.mem (pa y (tP p))) ?_
+  refine rel_of (Q := fun x y => Two p x y ∧ (sum P.montgomery).Ok x.mem (pa x (tP p)) ∧ (sum P.montgomery).Ok y.mem (pa y (tP p))) ?_
     fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁, t₁⟩ ⟨_, _, _, h₂, t₂⟩ => ⟨kc_two hF p₁ p₂ pub h₁.kc h₂.kc, t₁.1, t₂.1⟩
   unfold invNttAt
-  exact ipAt_tr (t := inverse P.montgomery) (f := tP p) (tP_ok hF) (by layd) (by layd) (by layd) hP.invNtt
+  exact ipAt_tr (f := tP p) (tP_ok hF) (by layd) (by layd) (by layd) hP.invNtt
     (show Reg.rbx ∈ kgRegs by decide)
 
-theorem rp_piece : Piece p (RowI p c i (tIs p fun A S => nttInv (dotK p A S i p.ℓ))) (KRx p c (p.ℓ + p.k) p.ℓ (i + 1))
+theorem rp_piece : Piece p (RowI P.montgomery p c i (tIs .canonical p fun A S => nttInv (dotK p A S i p.ℓ))) (KRx P.montgomery p c (p.ℓ + p.k) p.ℓ (i + 1))
     (rowPackAt P.asfx P.rowPack (tP p) (sP p (p.ℓ + i)) (.r12, 32 + 320 * i) (.r13, oT0 p + 416 * i)) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   refine ⟨fun _ _ hp ⟨A, S, R, h, ht⟩ => WP.mono (rp_ok hP hF hp hi h ht) fun _ h => ⟨A, S, R, h⟩, ?_⟩
@@ -779,26 +792,26 @@ theorem Good.lower {p : Params} {σ : State} {e e' r : Nat} (he : e' ≤ e) {A :
 
 /-- What holds of more entries holds of fewer. -/
 theorem KR.lower {p : Params} {σ : State} {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {np nj nr : Nat} {s : State}
-    (h : KR p c σ A S R np nj nr s) {e : Nat} (he : e ≤ c.e) : KR p ⟨e, c.h⟩ σ A S R np nj nr s :=
+    (h : KR mont p c σ A S R np nj nr s) {e : Nat} (he : e ≤ c.e) : KR mont p ⟨e, c.h⟩ σ A S R np nj nr s :=
   ⟨h.kc, h.r15, Nat.le_trans he h.he, h.good.lower he, h.small, fun x hx => h.aS x (Nat.lt_of_lt_of_le hx he), h.s2, h.s1,
     h.pk0, h.sk0, h.sk1, h.packs, h.rows, h.sa, h.hs⟩
 
 /-- `KR` without the state of the hash. -/
 theorem KR.drop {p : Params} {σ : State} {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {np nj nr : Nat} {s : State}
-    (h : KR p c σ A S R np nj nr s) : KR p ⟨c.e, none⟩ σ A S R np nj nr s :=
+    (h : KR mont p c σ A S R np nj nr s) : KR mont p ⟨c.e, none⟩ σ A S R np nj nr s :=
   ⟨h.kc, h.r15, h.he, h.good, h.small, h.aS, h.s2, h.s1, h.pk0, h.sk0, h.sk1, h.packs, h.rows, h.sa, fun _ h => nomatch h⟩
 
 /-- `KR` with the state of the hash. -/
 theorem KR.withH {p : Params} {σ : State} {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {np nj nr : Nat} {s : State}
-    {e : Nat} (h : KR p ⟨e, none⟩ σ A S R np nj nr s) {d : Nat} (hd : 136 * d ≤ 32 + 320 * nr)
+    {e : Nat} (h : KR mont p ⟨e, none⟩ σ A S R np nj nr s) {d : Nat} (hd : 136 * d ≤ 32 + 320 * nr)
     (hR : Spec.Sha3.Repr s.mem (pa s (sc 0)) 136 (bytesAt s.mem (pa s (.r12, 0)) (136 * d))) :
-    KR p ⟨e, some d⟩ σ A S R np nj nr s :=
+    KR mont p ⟨e, some d⟩ σ A S R np nj nr s :=
   ⟨h.kc, h.r15, h.he, h.good, h.small, h.aS, h.s2, h.s1, h.pk0, h.sk0, h.sk1, h.packs, h.rows, h.sa,
     fun _ hd' => by cases hd'; exact ⟨hd, hR⟩⟩
 
 /-- The state of the hash, all zeros: no blocks absorbed. -/
 theorem kzero_piece {p : Params} (hF : PFacts p) {e np nj nr : Nat} (hnp : np ≤ p.ℓ + p.k) (hnr : nr ≤ p.k) :
-    Piece p (KRx p ⟨e, none⟩ np nj nr) (KRx p ⟨e, some 0⟩ np nj nr) (.block VG.Impl.MlKem.X86_64.kzero) := by
+    Piece p (KRx mont p ⟨e, none⟩ np nj nr) (KRx mont p ⟨e, some 0⟩ np nj nr) (.block VG.Impl.MlKem.X86_64.kzero) := by
   refine ⟨fun σ s hp ⟨A, S, R, h⟩ => ?_, rel_of (Q := Two p) (kzero_tr fun _ _ h => two_rbx h _ (List.mem_singleton_self _))
     fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩ => kc_two hF p₁ p₂ pub h₁.kc h₂.kc⟩
   have L := h.kc.lay hF hp
@@ -811,7 +824,7 @@ theorem kzero_piece {p : Params} (hF : PFacts p) {e np nj nr : Nat} (hnp : np �
 
 /-- Setting the seeds' indices keeps the keys so far. -/
 theorem KRx.seedInv {p : Params} (hF : PFacts p) {np nj nr : Nat} (hnp : np ≤ p.ℓ + p.k) (hnr : nr ≤ p.k) :
-    SeedInv p (KRx p c np nj nr) := by
+    SeedInv p (KRx mont p c np nj nr) := by
   refine ⟨fun ⟨_, _, _, h⟩ => h.kc, fun ⟨_, _, _, h⟩ => h.sa, fun {σ s s'} hp ⟨A, S, R, h⟩ j hj hP hx => ⟨A, S, R, ?_⟩⟩
   have hs : 8192 ≤ scrLen p := by simp only [scrLen, Spec.MlDsa.keyGenScratchWords]; omega_using []
   have one : ∀ t < 2, KRChk p c np nj nr [((.rbx, oSA8 + 34 * j + 32 + t), 1)] := fun t ht =>
@@ -826,9 +839,9 @@ variable {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {N : Count} {
 include hP hF hg hi hℓ hm0 hm5 hd
 
 theorem callh_ok {σ : State} (hp : (kgK p).pre σ) {s : State}
-    (h : GS (KRx p ⟨e + 1, some d⟩ (p.ℓ + p.k) p.ℓ i) p σ e 8 s) :
+    (h : GS (KRx P.montgomery p ⟨e + 1, some d⟩ (p.ℓ + p.k) p.ℓ i) p σ e 8 s) :
     WP isa (.seq (rejhAt N (P.rejh N) P.sfx (aP e) (sc (oR8 p)) (.r12, 136 * d) m) (maskPub (aP (e + 1)) (256 * (N.num - 1)))) s
-      (KRx p ⟨e + N.num, some (d + m)⟩ (p.ℓ + p.k) p.ℓ i σ) := by
+      (KRx P.montgomery p ⟨e + N.num, some (d + m)⟩ (p.ℓ + p.k) p.ℓ i σ) := by
   have h8 := N.num_le; have h4 := N.le_num; have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hpk := hF.pk
   obtain ⟨A, S', R, hR⟩ := h.ks
   have S := hR.kc.site hF hp
@@ -906,7 +919,7 @@ theorem callh_ok {σ : State} (hp : (kgK p).pre σ) {s : State}
         exact .inr ⟨rfl, Proof.MlDsa.KeyGen.keyGenInternal_none_A hq (Nat.mod_lt _ (by omega_using [hl])) hn⟩
     · rw [ifn (fun h => by rw [h.1] at h0; exact absurd h0 (by decide))]
       exact .inr ⟨rfl, hn⟩
-  have kn : KR p ⟨e + 1, none⟩ σ A S' (s₃.gpr .r15) (p.ℓ + p.k) p.ℓ i s₃ :=
+  have kn : KR P.montgomery p ⟨e + 1, none⟩ σ A S' (s₃.gpr .r15) (p.ℓ + p.k) p.ℓ i s₃ :=
     R₁.keepR hF hp hP₁₃ (hx₃.trans hx₂) rfl
       (G.imp_left fun ⟨h1, b, hb, hbS⟩ => ⟨h1, b, fun x hx => by
         rw [← old x hx]; exact hb x (by omega_using [show x < e + 1 from hx, h4]), hbS⟩)
@@ -939,11 +952,11 @@ theorem callh_ok {σ : State} (hp : (kgK p).pre σ) {s : State}
       show pa s (.r12, 0) + BitVec.ofNat 64 (136 * d) = pa s (.r12, 136 * d) by simp only [pa, add_ofNat_zero]]
     exact repr_congr h₃ h₂
 
-theorem callh_piece : Piece p (fun σ s => GS (KRx p ⟨e + 1, some d⟩ (p.ℓ + p.k) p.ℓ i) p σ e 8 s)
-    (KRx p ⟨e + N.num, some (d + m)⟩ (p.ℓ + p.k) p.ℓ i)
+theorem callh_piece : Piece p (fun σ s => GS (KRx P.montgomery p ⟨e + 1, some d⟩ (p.ℓ + p.k) p.ℓ i) p σ e 8 s)
+    (KRx P.montgomery p ⟨e + N.num, some (d + m)⟩ (p.ℓ + p.k) p.ℓ i)
     (.seq (rejhAt N (P.rejh N) P.sfx (aP e) (sc (oR8 p)) (.r12, 136 * d) m) (maskPub (aP (e + 1)) (256 * (N.num - 1)))) := by
   have h8 := N.num_le; have h4 := N.le_num; have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hpk := hF.pk
-  have kc : ∀ {σ s}, GS (KRx p ⟨e + 1, some d⟩ (p.ℓ + p.k) p.ℓ i) p σ e 8 s → KC p σ s := fun h => by
+  have kc : ∀ {σ s}, GS (KRx P.montgomery p ⟨e + 1, some d⟩ (p.ℓ + p.k) p.ℓ i) p σ e 8 s → KC p σ s := fun h => by
     obtain ⟨_, _, _, h⟩ := h.ks; exact h.kc
   refine ⟨fun _ _ hp h => callh_ok hP hF hg hi hℓ hm0 hm5 hd hp h, rel_of (Q := fun x y => Two p x y ∧
       bytesAt x.mem (pa x (sc oSA8)) 272 = bytesAt y.mem (pa y (sc oSA8)) 272) ?_
@@ -974,9 +987,9 @@ theorem callh_piece : Piece p (fun σ s => GS (KRx p ⟨e + 1, some d⟩ (p.ℓ 
 
 /-- Entries `e + 1, …, e + N - 1` of `Â`, where there were at least `e + 1`, and `m` blocks of `pk`, already written. -/
 theorem expAh_piece {e₀ : Nat} (he : e + 1 ≤ e₀) :
-    Piece p (KRx p ⟨e₀, some d⟩ (p.ℓ + p.k) p.ℓ i) (KRx p ⟨e + N.num, some (d + m)⟩ (p.ℓ + p.k) p.ℓ i) (expAh P p N e d m) := by
+    Piece p (KRx P.montgomery p ⟨e₀, some d⟩ (p.ℓ + p.k) p.ℓ i) (KRx P.montgomery p ⟨e + N.num, some (d + m)⟩ (p.ℓ + p.k) p.ℓ i) (expAh P p N e d m) := by
   unfold expAh
-  exact Piece.mono ((Piece.seqR (I := fun j σ s => GS (KRx p ⟨e + 1, some d⟩ (p.ℓ + p.k) p.ℓ i) p σ e j s) 8 0
+  exact Piece.mono ((Piece.seqR (I := fun j σ s => GS (KRx P.montgomery p ⟨e + 1, some d⟩ (p.ℓ + p.k) p.ℓ i) p σ e j s) 8 0
       fun j _ hj => slot_piece hF (KRx.seedInv hF (Nat.le_refl _) hi) hg (by omega_using [hj])).seq
         (callh_piece hP hF hg hi hℓ hm0 hm5 hd))
     (fun _ _ _ ⟨A, S, R, h⟩ => ⟨⟨A, S, R, h.lower he⟩, fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun _ _ _ h => h

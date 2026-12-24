@@ -325,6 +325,9 @@ vg_mldsa65_prepare_verifying_key_matrix_shared:
 	add rsi, 4096
 	mov r11, QWORD PTR [rsp+8]
 	call r11
+	mov rdi, rbx
+	add rdi, 27648
+	call {vg_mldsa_canonical}
 	mov rdi, r12
 	add rdi, 1984
 	mov rsi, rbx
@@ -355,6 +358,9 @@ vg_mldsa65_prepare_verifying_key_matrix_shared:
 	add rsi, 4096
 	mov r11, QWORD PTR [rsp+8]
 	call r11
+	mov rdi, rbx
+	add rdi, 32768
+	call {vg_mldsa_canonical}
 	mov rdi, r12
 	add rdi, 8128
 	mov rsi, rbx
@@ -385,6 +391,9 @@ vg_mldsa65_prepare_verifying_key_matrix_shared:
 	add rsi, 4096
 	mov r11, QWORD PTR [rsp+8]
 	call r11
+	mov rdi, rbx
+	add rdi, 37888
+	call {vg_mldsa_canonical}
 	mov rdi, r12
 	add rdi, 14272
 	mov rsi, rbx
@@ -415,6 +424,9 @@ vg_mldsa65_prepare_verifying_key_matrix_shared:
 	add rsi, 4096
 	mov r11, QWORD PTR [rsp+8]
 	call r11
+	mov rdi, rbx
+	add rdi, 43008
+	call {vg_mldsa_canonical}
 	mov rdi, r12
 	add rdi, 20416
 	mov rsi, rbx
@@ -445,6 +457,9 @@ vg_mldsa65_prepare_verifying_key_matrix_shared:
 	add rsi, 4096
 	mov r11, QWORD PTR [rsp+8]
 	call r11
+	mov rdi, rbx
+	add rdi, 48128
+	call {vg_mldsa_canonical}
 	mov rdi, r12
 	add rdi, 26560
 	mov rsi, rbx
@@ -475,6 +490,9 @@ vg_mldsa65_prepare_verifying_key_matrix_shared:
 	add rsi, 4096
 	mov r11, QWORD PTR [rsp+8]
 	call r11
+	mov rdi, rbx
+	add rdi, 53248
+	call {vg_mldsa_canonical}
 	mov rdi, r12
 	add rdi, 32704
 	mov rsi, rbx

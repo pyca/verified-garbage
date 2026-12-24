@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.Framework.Contract
 public meta import VerifiedGarbage.Proof.Framework.TacticTemplate
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 public import VerifiedGarbage.Proof.MlDsa.Arith.Zq
+public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
 
 /-!
 # ML-DSA on x86-64: the contracts
@@ -106,6 +107,8 @@ tactic_template "mldsa_implies " "[" ls:Lean.Parser.Tactic.simpLemma,* "]"
         | decide
         | exact Region.disjoint_of_sep (by decide)
         | exact reduced_zero _
+        | exact (Representation.hat_of ⟨reduced_zero _, rfl⟩).1
+        | exact (Representation.sum_of ⟨reduced_zero _, rfl⟩).1
         | (intro a h₁ h₂
            set_option linter.unusedSimpArgs false in
            simp only [Region.Contains, $ws,*] at h₁ h₂

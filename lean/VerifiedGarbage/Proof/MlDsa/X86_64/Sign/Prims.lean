@@ -152,8 +152,8 @@ theorem aheadName_orAhead (P : Prims) (ℓ : Nat) :
 /-- What the proofs need of the implementations `P` of the primitives, with
 `D` bytes of stack for each call. -/
 structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
-  ntt : Callee (fun S => nttContract X86_64.abi S) D P.ntt
-  invNtt : Callee (fun S => inverseContract P.montgomery X86_64.abi S) D P.invNtt
+  ntt : Callee (fun S => Arith.Representation.nttContract P.montgomery X86_64.abi S) D P.ntt
+  invNtt : Callee (fun S => Arith.Representation.inverseContract P.montgomery X86_64.abi S) D P.invNtt
   ball : Callee (fun S => sampleInBallContract X86_64.abi S) D P.ball
   highPack : Callee (fun S => w1HighContract X86_64.abi S) D P.highPack
   lowBits : Callee (fun S => lowBitsContract X86_64.abi S) D P.lowBits
@@ -276,6 +276,14 @@ theorem At.red' {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (hD : 8 ≤ D) (h
     Reduced (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s p) :=
   (A.red h hD).mpr hr
 
+theorem At.formOk {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (hD : 8 ≤ D) {F : Form} (hF : F.Ok s.mem (pa s p)) :
+    F.Ok (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s p) :=
+  F.ok_congr (fun _ hi => A.coeff' h hD hi) hF
+
+theorem At.formVal {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (hD : 8 ≤ D) (F : Form) :
+    F.val (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s p) = F.val s.mem (pa s p) :=
+  F.val_congr fun _ hi => A.coeff' h hD hi
+
 end
 
 /-! ## `NTT` and `NTT⁻¹` in place -/
@@ -294,29 +302,29 @@ theorem ipChk_spec {bs wbs : List (Reg × Nat)} {f : Ptr} (h : ipChk bs wbs f = 
   simp only [ipChk, Bool.and_eq_true, decide_eq_true_eq] at h
   exact ⟨h.1.1.1.1.1.1, h.1.1.1.1.1.2, h.1.1.1.1.2, h.1.1.1.2, h.1.1.2, h.1.2, h.2⟩
 
-theorem ipPre {t : Poly → Poly} {S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {f : Ptr}
+theorem ipPre {F G : Form} {t : Poly → Poly} {S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {f : Ptr}
     (hc : ipChk (rbs ++ wbs) wbs f = true) (hA : ArgsIn [.ptr f, .ptr (sc oPS)] s s1)
-    (hr : Reduced s.mem (pa s f)) :
-    (inPlaceContract X86_64.abi t S).pre (s1.callEntry.withRegions [] [pR (pa s f), pR (pa s (sc oPS))]) := by
+    (hr : F.Ok s.mem (pa s f)) :
+    (transformContract F G X86_64.abi t S).pre (s1.callEntry.withRegions [] [pR (pa s f), pR (pa s (sc oPS))]) := by
   obtain ⟨_, _, i1, i2, d12, _, _⟩ := ipChk_spec hc
   obtain ⟨h1, h2⟩ := argsIn2 hA
   have hD : 8 ≤ D := by omega_using [hS]
   have hwf := ce_wfS (ws := [64, 64]) (by decide) hS (A.rsp ▸ A.L.sp) [] [pR (pa s f), pR (pa s (sc oPS))]
-  sig_pre [inPlaceContract, inPlaceSig, X86_64.abi, VG.X86_64.argRegs]
+  sig_pre [transformContract, inPlaceSig, X86_64.abi, VG.X86_64.argRegs]
   simp only [h1, h2, Arg.val]
   refine ⟨hwf, trivial, A.L.disj d12, A.ret i1 hD, ?_, A.L.nwp i1, A.L.nwp i2, ?_⟩
   · refine Sig.conj_cons.mpr ⟨A.ret i2 hD, ?_⟩
     exact conj_stk [pR (pa s f), pR (pa s (sc oPS))] (by
       simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
       exact ⟨A.stk hS i1, A.stk hS i2⟩)
-  · exact (A.red i1 hD).mpr hr
+  · exact A.formOk i1 hD hr
 
-theorem ipAt_ok {t : Poly → Poly} {v : Bool} {i : Nat} {n : String} {c : Prog isa}
-    (C : Callee (fun S => inPlaceContract X86_64.abi t S) D c) (hsl : v = true → SL[i]? = some n)
+theorem ipAt_ok {F G : Form} {t : Poly → Poly} {v : Bool} {i : Nat} {n : String} {c : Prog isa}
+    (C : Callee (fun S => transformContract F G X86_64.abi t S) D c) (hsl : v = true → SL[i]? = some n)
     {s : State} (L : Lay D SL rbs wbs s) {f : Ptr} (hc : ipChk (rbs ++ wbs) wbs f = true)
-    (hr : Reduced s.mem (pa s f)) :
+    (hr : F.Ok s.mem (pa s f)) :
     WP isa (callV v i n c [.ptr f, .ptr (sc oPS)]) s fun s' => PPostB D s s' [(f, 1024), (sc oPS, 1024)] ∧
-      (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ PolyIs s'.mem (pa s f) (t (polyAt s.mem (pa s f))) := by
+      (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ G.Is s'.mem (pa s f) (t (F.val s.mem (pa s f))) := by
   obtain ⟨w1, w2, i1, _, _, b1, o1⟩ := ipChk_spec hc
   have hD : 8 ≤ D := by have := C.hS; omega_using [this]
   refine WP.mono (callV_ok C.ver.1 C.nosp C.depth L.dsm (by simp [Arg.ok, b1, o1]; decide) L hsl
@@ -325,19 +333,20 @@ theorem ipAt_ok {t : Poly → Poly} {v : Bool} {i : Nat} {n : String} {c : Prog 
     fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, hcs, ?_⟩
   have A := At.of L hm k
   obtain ⟨h1, _⟩ := argsIn2 hA
-  sig_post [inPlaceContract, inPlaceSig, X86_64.abi, VG.X86_64.argRegs] at hq
-  simp only [h1, Arg.val, hm₂, ← State.callEntry_mem, A.poly i1 hD] at hq
+  sig_post [transformContract, inPlaceSig, X86_64.abi, VG.X86_64.argRegs] at hq
+  simp only [h1, Arg.val, hm₂, ← State.callEntry_mem] at hq
+  rw [show F.val s1.callEntry.mem (pa s f) = F.val s.mem (pa s f) from A.formVal i1 hD F] at hq
   exact hq
 
-theorem ipAt_tr {t : Poly → Poly} {v : Bool} {i : Nat} {n : String} {c : Prog isa}
-    (C : Callee (fun S => inPlaceContract X86_64.abi t S) D c) (hsl : v = true → SL[i]? = some n)
+theorem ipAt_tr {F G : Form} {t : Poly → Poly} {v : Bool} {i : Nat} {n : String} {c : Prog isa}
+    (C : Callee (fun S => transformContract F G X86_64.abi t S) D c) (hsl : v = true → SL[i]? = some n)
     {f : Ptr} (hc : ipChk (rbs ++ wbs) wbs f = true) :
-    RelCT isa (fun x y => LRel D SL rbs wbs x y ∧ Reduced x.mem (pa x f) ∧ Reduced y.mem (pa y f))
+    RelCT isa (fun x y => LRel D SL rbs wbs x y ∧ F.Ok x.mem (pa x f) ∧ F.Ok y.mem (pa y f))
       (callV v i n c [.ptr f, .ptr (sc oPS)]) fun _ _ => True := by
   obtain ⟨w1, w2, i1, i2, _, b1, o1⟩ := ipChk_spec hc
   refine callV_tr C.okMx (C.ctMx fun _ _ h => h) (by simp [Arg.ok, b1, o1]; decide) (fun _ _ h => h.1) hsl
     fun x y x1 y1 ⟨R, rx, ry⟩ ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
-      ⟨_, _, _, _, ipPre (t := t) C.hS (At.of R.lx hmx kx) hc hAx rx, ipPre (t := t) C.hS (At.of R.ly hmy ky) hc hAy ry, ?_,
+      ⟨_, _, _, _, ipPre (F := F) (G := G) (t := t) C.hS (At.of R.lx hmx kx) hc hAx rx, ipPre (F := F) (G := G) (t := t) C.hS (At.of R.ly hmy ky) hc hAy ry, ?_,
         by rw [kx.2.1, kx.2.2]; exact Covers.right (Covers.cons (R.lx.cW w1) (R.lx.cW w2)),
         by rw [kx.2.2]; exact Covers.cons (R.lx.cW w1) (R.lx.cW w2),
         by rw [ky.2.1, ky.2.2]; exact Covers.right (Covers.cons (R.ly.cW w1) (R.ly.cW w2)),
@@ -345,7 +354,7 @@ theorem ipAt_tr {t : Poly → Poly} {v : Bool} {i : Nat} {n : String} {c : Prog 
         by rw [(At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp]⟩
   obtain ⟨hx1, hx2⟩ := argsIn2 hAx
   obtain ⟨hy1, hy2⟩ := argsIn2 hAy
-  sig_pub [Contract.mxFree, inPlaceContract, inPlaceSig, X86_64.abi, VG.X86_64.argRegs]
+  sig_pub [Contract.mxFree, transformContract, inPlaceSig, X86_64.abi, VG.X86_64.argRegs]
   simp only [hx1, hx2, hy1, hy2, Arg.val, R.pa i1, R.pa i2,
     (At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp, and_self]
 
@@ -377,7 +386,8 @@ theorem dotChk_spec {bs wbs : List (Reg × Nat)} {h f g : Ptr} {c : Nat} (hc : d
 
 theorem dotPre {c S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {h f g : Ptr}
     (hc : dotChk (rbs ++ wbs) wbs h f g c = true) (hA : ArgsIn [.ptr h, .ptr f, .ptr g] s s1)
-    (rf : ∀ j < c, Reduced s.mem (pa s (famP f j))) (rg : ∀ j < c, Reduced s.mem (pa s (famP g j))) :
+    (rf : ∀ j < c, (row P.montgomery j).Ok s.mem (pa s (famP f j)))
+    (rg : ∀ j < c, (hat P.montgomery).Ok s.mem (pa s (famP g j))) :
     (dotContract c P.montgomery X86_64.abi S).pre (s1.callEntry.withRegions [⟨pa s f, c * 256 * 4⟩, ⟨pa s g, c * 256 * 4⟩]
       [pR (pa s h)]) := by
   obtain ⟨_, i1, i3, i4, d1, d2, hfam, _⟩ := dotChk_spec hc
@@ -387,13 +397,9 @@ theorem dotPre {c S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wb
     [⟨pa s f, c * 256 * 4⟩, ⟨pa s g, c * 256 * 4⟩] [pR (pa s h)]
   sig_pre [dotContract, dotSig, X86_64.abi, VG.X86_64.argRegs]
   simp only [e1, e2, e3, Arg.val]
-  have pos : ∀ {p : Ptr}, (∀ j < c, inB (rbs ++ wbs) (famP p j) 1024 = true) → (∀ j < c, Reduced s.mem (pa s (famP p j))) →
-      ∀ j < c, PositiveReduced (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s p + BitVec.ofNat 64 (1024 * j)) :=
-    fun hi hr j hj k hk => by
-      rw [← pa_famP, A.coeff' (hi j hj) hD (by exact hk)]
-      exact Nat.lt_trans (hr j hj k hk) (by decide)
   refine ⟨hwf, trivial, trivial, A.L.disj d1, A.L.disj d2, A.ret i1 hD, A.ret i3 hD, ?_, A.L.nwp i1, A.L.nwp i3, A.L.nwp i4,
-    pos (fun j hj => (hfam j hj).1) rf, pos (fun j hj => (hfam j hj).2) rg⟩
+    fun j hj => by rw [← pa_famP]; exact A.formOk (hfam j hj).1 hD (rf j hj),
+    fun j hj => by rw [← pa_famP]; exact A.formOk (hfam j hj).2 hD (rg j hj)⟩
   refine Sig.conj_cons.mpr ⟨A.ret i4 hD, conj_stk [pR (pa s h), ⟨pa s f, c * 256 * 4⟩, ⟨pa s g, c * 256 * 4⟩] ?_⟩
   simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
   exact ⟨A.stk hS i1, A.stk hS i3, A.stk hS i4⟩
@@ -402,11 +408,13 @@ theorem dotPre {c S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wb
 theorem dotAt_ok {P : Prims} {c : Nat} (C : Callee (fun S => dotContract c P.montgomery X86_64.abi S) D (P.dot c))
     (hsl : P.viaSlots = true → SL[2]? = some (dotName c ++ P.nsfx))
     {s : State} (L : Lay D SL rbs wbs s) {h f g : Ptr} (hc : dotChk (rbs ++ wbs) wbs h f g c = true)
-    (rf : ∀ j < c, Reduced s.mem (pa s (famP f j))) (rg : ∀ j < c, Reduced s.mem (pa s (famP g j))) :
+    (rf : ∀ j < c, (row P.montgomery j).Ok s.mem (pa s (famP f j)))
+    (rg : ∀ j < c, (hat P.montgomery).Ok s.mem (pa s (famP g j))) :
     WP isa (dotAt P c h f g) s fun s' => PPostB D s s' [(h, 1024)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
-      PolyIs s'.mem (pa s h) (encode P.montgomery (dotNTT (fun j => polyAt s.mem (pa s (famP f j)))
-        (fun j => polyAt s.mem (pa s (famP g j))) c)) := by
+      (sum P.montgomery).Is s'.mem (pa s h) (encode P.montgomery
+        (dotNTT (fun j => (row P.montgomery j).val s.mem (pa s (famP f j)))
+          (fun j => (hat P.montgomery).val s.mem (pa s (famP g j))) c)) := by
   obtain ⟨w1, i1, i3, i4, _, _, hfam, ok⟩ := dotChk_spec hc
   have hD : 8 ≤ D := by have := C.hS; omega_using [this]
   refine WP.mono (callV_ok C.ver.1 C.nosp C.depth L.dsm ok L hsl
@@ -418,16 +426,18 @@ theorem dotAt_ok {P : Prims} {c : Nat} (C : Callee (fun S => dotContract c P.mon
   obtain ⟨e1, e2, e3⟩ := argsIn3 hA
   sig_post [dotContract, dotSig, X86_64.abi, VG.X86_64.argRegs] at hq
   simp only [e1, e2, e3, Arg.val, hm₂] at hq
-  rw [VG.Proof.MlDsa.Arith.dotNTT_congr (fun j hj => by rw [← pa_famP, A.poly' (hfam j hj).1 hD])
-    (fun j hj => by rw [← pa_famP, A.poly' (hfam j hj).2 hD])] at hq
+  rw [VG.Proof.MlDsa.Arith.dotNTT_congr (fun j hj => by rw [← pa_famP, A.formVal (hfam j hj).1 hD])
+    (fun j hj => by rw [← pa_famP, A.formVal (hfam j hj).2 hD])] at hq
   exact hq
 
 theorem dotAt_tr {P : Prims} {c : Nat} (C : Callee (fun S => dotContract c P.montgomery X86_64.abi S) D (P.dot c))
     (hsl : P.viaSlots = true → SL[2]? = some (dotName c ++ P.nsfx))
     {h f g : Ptr} (hc : dotChk (rbs ++ wbs) wbs h f g c = true) :
     RelCT isa (fun x y => LRel D SL rbs wbs x y ∧
-      ((∀ j < c, Reduced x.mem (pa x (famP f j))) ∧ ∀ j < c, Reduced x.mem (pa x (famP g j))) ∧
-      ((∀ j < c, Reduced y.mem (pa y (famP f j))) ∧ ∀ j < c, Reduced y.mem (pa y (famP g j))))
+      ((∀ j < c, (row P.montgomery j).Ok x.mem (pa x (famP f j))) ∧
+        ∀ j < c, (hat P.montgomery).Ok x.mem (pa x (famP g j))) ∧
+      ((∀ j < c, (row P.montgomery j).Ok y.mem (pa y (famP f j))) ∧
+        ∀ j < c, (hat P.montgomery).Ok y.mem (pa y (famP g j))))
       (dotAt P c h f g) fun _ _ => True := by
   obtain ⟨w1, i1, i3, i4, _, _, _, ok⟩ := dotChk_spec hc
   refine callV_tr C.okMx (C.ctMx fun _ _ h => h) ok (fun _ _ h => h.1) hsl

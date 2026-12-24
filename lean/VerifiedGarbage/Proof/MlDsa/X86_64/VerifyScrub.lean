@@ -147,9 +147,9 @@ theorem body_slotted (P : Prims) (p : Spec.MlDsa.Params) {off j : Nat} (ho : off
       (.seq (.seq (.refl _) (h₁₂ _)) (.refl _))
   have compute : Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.compute P p viaR)
       (Impl.MlDsa.X86_64.Verify.compute P p (slots 104)) :=
-    .seq (slotted_seqR (fun i => .seq (.refl _) (h₀ _)) _ _) (.seq (.seq (.refl _) (h₀ _))
-      (.seq (.seq (.refl _) (.seq (.refl _) (h₃ _))) (.seq (slotted_seqR row _ _) (.seq (.seq (.refl _) (.seq (.seq (.refl _) (h₉ _))
-        (.seq (.seq (.refl _) (h₉ _)) (.seq (.seq (.refl _) (h₁₀ _)) (.seq (.refl _) (h₁₁ _)))))) (.refl _)))))
+    .seq (slotted_seqR (fun i => .seq (.refl _) (h₀ _)) _ _)
+      (.seq (.seq (.refl _) (.seq (.seq (.refl _) (h₃ _)) (.seq (.refl _) (h₀ _)))) (.seq (slotted_seqR row _ _) (.seq (.seq (.refl _) (.seq (.seq (.refl _) (h₉ _))
+        (.seq (.seq (.refl _) (h₉ _)) (.seq (.seq (.refl _) (h₁₀ _)) (.seq (.refl _) (h₁₁ _)))))) (.refl _))))
   exact .seq (.refl _) (.seq (.seq (.refl _) (.seq (.refl _) (.ite _ (.seq (slotted_seqR z _ _)
     (.seq (.refl _) (.ite _ (.seq samples compute) (.refl _)))) (.refl _)))) (.refl _))
 

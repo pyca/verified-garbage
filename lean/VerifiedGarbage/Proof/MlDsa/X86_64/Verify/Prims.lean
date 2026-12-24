@@ -71,9 +71,9 @@ theorem S2.flag {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ) {
   exact ⟨hs.t.step hp hv hP (tChk_nil p hp), L.keepHint hP kh hs.hint,
     fun i hi => L.keepPoly hP (kz i (by omega_using [hj, hi])) (hs.z i hi), by rw [e]; exact hs.r15⟩
 
-theorem S4.toSC {p : Params} {h : List (Vector Bool n)} {σ s : State} (hv : VPre p σ) (hs : S4 p h σ s) {q : Bool}
+theorem S4.toSC {mont : Bool} {p : Params} {h : List (Vector Bool n)} {σ s : State} (hv : VPre p σ) (hs : S4 p h σ s) {q : Bool}
     (h15 : s.gpr .r15 = flag (q = true)) :
-    SC p h (entryA p σ s) (q = true) 0 (polyAt s.mem (pa s pC)) 0 σ s :=
+    SC mont p h (entryA p σ s) (q = true) 0 (polyAt s.mem (pa s pC)) 0 σ s :=
   ⟨hs.t, hs.hint, fun h8 r hr _ c hc => ⟨hs.red h8 r hr c hc, by rw [entryA, ifp h8]⟩,
     fun h8 r hr c hc => ⟨(hv.key h8).2.1 r hr c hc, by rw [entryA, ifn h8]⟩,
     fun i hi => by rw [iteN (Nat.not_lt_zero _)]; exact hs.z i hi, ⟨hs.redC, rfl⟩,
@@ -85,7 +85,7 @@ theorem cs_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ :
     (hn : ∀ i < p.ℓ, normRq [toRq (vZ p (vSig p σ) i)] < p.γ₁ - p.β) {s : State} (hs : S4 p h σ s) :
     WP isa (compute P p) s (Fin p σ) := by
   obtain ⟨q, h15, hok, hbad⟩ := hs.ok
-  have hSC := hs.toSC hv h15
+  have hSC := hs.toSC (mont := P.montgomery) hv h15
   refine WP.mono (compute_ok C hp hv hSC) fun s' ⟨ht, h15'⟩ => ⟨ht, ?_⟩
   cases q with
   | false =>
@@ -109,7 +109,7 @@ theorem cs_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ :
     have e := verifyMu_rows p ⟨0, 0, nA, bB.ball⟩ (vPk p σ) (vMu σ) (vSig p σ) hh hl hnA hcc
     obtain ⟨hg, hβ, _, _⟩ := parChk p hp
     rw [decide_eq_true ((normR_vZ_iff hβ p hg _).mpr hn), hcc', Bool.true_and] at e
-    by_cases hE : H (vMu σ ++ w1Enc p σ h (entryA p σ s) (ntt (polyAt s.mem (pa s pC))))
+    by_cases hE : H (vMu σ ++ w1Enc p σ h (entryA p σ s) (polyAt s.mem (pa s pC)))
         p.ctildeLen = vCt p (vSig p σ)
     · exact .inl ⟨by rw [h15']; exact flag_congr (by simp [hE]),
         ⟨_, e.trans (congrArg some (beq_iff_eq.mpr hE.symm))⟩⟩
@@ -285,11 +285,11 @@ theorem prims_okWith (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation := .scal
     PrimsOk (primsWith v.code Q.callee) where
   ntt := by
     have h := v.ok.ntt
-    unfold Proof.MlDsa.nttContract Proof.MlDsa.inPlaceContract at h ⊢
+    unfold Proof.MlDsa.Arith.Representation.nttContract Proof.MlDsa.Arith.Representation.transformContract at h ⊢
     exact calleeOf h
   invNtt := by
     have h := v.ok.invNtt
-    unfold Proof.MlDsa.Arith.Representation.inverseContract Proof.MlDsa.inPlaceContract at h ⊢
+    unfold Proof.MlDsa.Arith.Representation.inverseContract Proof.MlDsa.Arith.Representation.transformContract at h ⊢
     exact calleeOf h
   dot c hc := calleeOf (v.ok.dotV c hc)
   sub := calleeOf v.ok.sub

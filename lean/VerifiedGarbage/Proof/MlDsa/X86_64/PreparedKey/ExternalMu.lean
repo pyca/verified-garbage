@@ -108,12 +108,12 @@ theorem verify_same : Same m (Impl.MlDsa.X86_64.Verify.verify P p) (Impl.MlDsa.X
   have samples : Same m (samples P p) (samples P0 p) :=
     Same.seq hm (Same.seq hm rfl (Same.ite hm rfl matrix)) (Same.sampled hm (Same.callAt hm hP.ball _ _ _) _)
   have compute : Same m (compute P p) (compute P0 p) :=
-    Same.seq hm (Same.seqRV hm (fun _ => Same.callAt hm hP.ntt _ _ _) _ _) (Same.seq hm (Same.callAt hm hP.ntt _ _ _)
-      (Same.seq hm (Same.seq hm rfl (Same.callAt hm hP.sub _ _ _))
+    Same.seq hm (Same.seqRV hm (fun _ => Same.callAt hm hP.ntt _ _ _) _ _) (Same.seq hm
+      (Same.seq hm rfl (Same.seq hm (Same.callAt hm hP.sub _ _ _) (Same.callAt hm hP.ntt _ _ _)))
         (Same.seq hm (Same.seqRV hm row _ _)
           (Same.seq hm (Same.seq hm rfl (Same.seq hm (Same.callAt hm hP.absorb _ _ _)
             (Same.seq hm (Same.callAt hm hP.absorb _ _ _) (Same.seq hm (Same.callAt hm hP.pad _ _ _)
-              (Same.callAt hm hP.squeeze _ _ _))))) rfl))))
+              (Same.callAt hm hP.squeeze _ _ _))))) rfl)))
   have zOne : ∀ i, Same m (zOne P p i) (zOne P0 p i) := fun _ =>
     Same.seq hm (Same.callAt hm hP.bitUnpack _ _ _) (Same.seq hm (Same.callAt hm hP.normLt _ _ _) rfl)
   exact Same.seq hm rfl (Same.seq hm (Same.seq hm (Same.seq hm (Same.callAt hm hP.hintUnpack _ _ _) rfl)

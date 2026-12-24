@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.ICall
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 public import VerifiedGarbage.Proof.Framework.RelCT
+public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
 public import VerifiedGarbage.Proof.MlDsa.Sign.Mem
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 public import VerifiedGarbage.Proof.Framework.X86_64.ModeSim
@@ -384,6 +385,11 @@ theorem Lay.keepPoly {f : Poly} (hP : PPostB D s s' ws) (hc : keepB (rbs ++ wbs)
     (h : PolyIs s.mem (pa s p) f) : PolyIs s'.mem (pa s' p) f := by
   rw [hP.pa (keepB_cs hc)]
   exact polyIs_frame hP.frame (L.fdisj hc) h
+
+theorem Lay.keepForm {F : Arith.Representation.Form} {f : Poly} (hP : PPostB D s s' ws)
+    (hc : keepB (rbs ++ wbs) ws p 1024 = true) (h : F.Is s.mem (pa s p) f) : F.Is s'.mem (pa s' p) f := by
+  rw [hP.pa (keepB_cs hc)]
+  exact h.frame hP.frame (L.fdisj hc)
 
 theorem Lay.keepRed (hP : PPostB D s s' ws) (hc : keepB (rbs ++ wbs) ws p 1024 = true)
     (h : Reduced s.mem (pa s p)) : Reduced s'.mem (pa s' p) := by

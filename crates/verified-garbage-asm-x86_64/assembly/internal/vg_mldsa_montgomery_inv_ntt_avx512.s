@@ -9,11 +9,11 @@ vg_mldsa_montgomery_inv_ntt_avx512:
 	vmovdqu32 zmm15, ZMMWORD PTR [r9]
 	vmovdqu32 zmm9, ZMMWORD PTR [r9+64]
 	mov rdx, rdi
-	mov r8d, 7744
-	vmovdqu32 zmm5, ZMMWORD PTR [r9+640]
-	vmovdqu32 zmm6, ZMMWORD PTR [r9+704]
-	vmovdqu32 zmm7, ZMMWORD PTR [r9+384]
-	vmovdqu32 zmm8, ZMMWORD PTR [r9+448]
+	mov r8d, 7616
+	vmovdqu32 zmm5, ZMMWORD PTR [r9+512]
+	vmovdqu32 zmm6, ZMMWORD PTR [r9+576]
+	vmovdqu32 zmm7, ZMMWORD PTR [r9+256]
+	vmovdqu32 zmm8, ZMMWORD PTR [r9+320]
 	mov ecx, 8
 20:
 	vmovdqu32 zmm0, ZMMWORD PTR [rdx]
@@ -76,7 +76,7 @@ vg_mldsa_montgomery_inv_ntt_avx512:
 	sub rax, 1
 	jne 21b
 	mov rdx, rdi
-	mov r8d, 2304
+	mov r8d, 2176
 	mov ecx, 4
 23:
 	vmovdqu32 zmm7, ZMMWORD PTR [r9+r8*1]
@@ -134,13 +134,13 @@ vg_mldsa_montgomery_inv_ntt_avx512:
 	sub rcx, 1
 	jne 23b
 	mov rdx, rdi
-	vmovdqu32 zmm10, ZMMWORD PTR [r9+896]
-	vmovdqu32 zmm11, ZMMWORD PTR [r9+960]
-	vmovdqu32 zmm12, ZMMWORD PTR [r9+1024]
-	vmovdqu32 zmm13, ZMMWORD PTR [r9+1088]
-	vmovdqu32 zmm7, ZMMWORD PTR [r9+2688]
-	vmovdqu32 zmm8, ZMMWORD PTR [r9+2752]
-	vmovdqu32 zmm14, ZMMWORD PTR [r9+2816]
+	vmovdqu32 zmm10, ZMMWORD PTR [r9+768]
+	vmovdqu32 zmm11, ZMMWORD PTR [r9+832]
+	vmovdqu32 zmm12, ZMMWORD PTR [r9+896]
+	vmovdqu32 zmm13, ZMMWORD PTR [r9+960]
+	vmovdqu32 zmm7, ZMMWORD PTR [r9+2560]
+	vmovdqu32 zmm8, ZMMWORD PTR [r9+2624]
+	vmovdqu32 zmm14, ZMMWORD PTR [r9+2688]
 	mov ecx, 4
 24:
 	vmovdqu32 zmm0, ZMMWORD PTR [rdx]
@@ -183,7 +183,7 @@ vg_mldsa_montgomery_inv_ntt_avx512:
 	vpmulld zmm5, zmm5, zmm7
 	vpmulld zmm2, zmm2, zmm15
 	vpsubd zmm5, zmm5, zmm2
-	vmovdqu32 zmm1, ZMMWORD PTR [r9+2880]
+	vmovdqu32 zmm1, ZMMWORD PTR [r9+2752]
 	vpsrlq zmm4, zmm0, 32
 	vpmuldq zmm2, zmm0, zmm1
 	vpmuldq zmm4, zmm4, zmm1

@@ -333,12 +333,6 @@ vg_mldsa44_verify_with_cache_shared:
 	add rsi, 4096
 	mov r11, QWORD PTR [rsp+104]
 	call r11
-	mov rdi, rbx
-	add rdi, 24576
-	mov rsi, rbx
-	add rsi, 4096
-	mov r11, QWORD PTR [rsp+104]
-	call r11
 	mov eax, 0
 	mov rdi, rbx
 	add rdi, 16384
@@ -349,6 +343,12 @@ vg_mldsa44_verify_with_cache_shared:
 	mov rsi, rbx
 	add rsi, 24576
 	mov r11, QWORD PTR [rsp+128]
+	call r11
+	mov rdi, rbx
+	add rdi, 16384
+	mov rsi, rbx
+	add rsi, 4096
+	mov r11, QWORD PTR [rsp+104]
 	call r11
 	mov rax, QWORD PTR [rbx+888]
 	test rax, rax

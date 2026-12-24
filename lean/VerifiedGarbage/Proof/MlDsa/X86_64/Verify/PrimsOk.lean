@@ -51,7 +51,7 @@ def rej8K : Contract isa :=
 
 /-- Implementations of the primitives, correct and constant time. -/
 structure PrimsOk (P : Prims) : Prop where
-  ntt : CalleeOk P.ntt (nttContract X86_64.abi 16)
+  ntt : CalleeOk P.ntt (Arith.Representation.nttContract P.montgomery X86_64.abi 16)
   invNtt : CalleeOk P.invNtt (inverseContract P.montgomery X86_64.abi 16)
   dot : ∀ c, c = 5 ∨ c = 6 ∨ c = 8 → CalleeOk (P.dot c) (dotContract c P.montgomery X86_64.abi 16)
   sub : CalleeOk P.sub (subContract X86_64.abi 16)

@@ -1108,6 +1108,7 @@ theorem sum_correct {c : Nat} (hc0 : 0 < c) (hc8 : c ≤ 8)
     (hk : Code.allInstrs (writesIn [.rax, .rcx, .rdx, .r8, .r10]) (dotSse2 c) = true)
     (hctl : ctlOk (dotSse2 c) = true) (s : State) (hs : (sumK false c).pre s) :
     ∃ t s', Exec isa (dotSse2 c) s t s' ∧ abiPreserved s s' ∧ (sumK false c).post s s' := by
+  simp only [sumK, Representation.row_false] at hs ⊢
   obtain ⟨hrd, hwr, d1, d2, r1, pa, pb⟩ := hs
   have hW : WP isa (dotSse2 c) s fun s' => PolyIs s'.mem (s.gpr .rdi) (Representation.encode false (Proof.MlDsa.dotNTT
       (fun j => polyAt s.mem (s.gpr .rsi + BitVec.ofNat 64 (1024 * j)))
@@ -1129,8 +1130,8 @@ theorem sum_correct {c : Nat} (hc0 : 0 < c) (hc8 : c ≤ 8)
     refine WP.mono (pass_ok (s₀ := s3) hc0 hc8 (by rw [k3.2.2, hwr]; exact List.mem_singleton_self _)
       (hr _ (by rw [hrd]; simp)) (hr _ (by rw [hrd]; simp))
       (fun j hj => (d1.sub_right (fam_sub _ hj)).symm) (fun j hj => (d2.sub_right (fam_sub _ hj)).symm)
-      (fun j hj k hk => by rw [famV, m3]; exact pa j hj k (by rw [n_eq]; exact hk))
-      (fun j hj k hk => by rw [famV, m3]; exact pb j hj k (by rw [n_eq]; exact hk))
+      (fun j hj k hk => by rw [famV, m3]; exact Nat.lt_trans (pa j hj k (by rw [n_eq]; exact hk)) (by decide))
+      (fun j hj k hk => by rw [famV, m3]; exact Nat.lt_trans (pb j hj k (by rw [n_eq]; exact hk)) (by decide))
       h8 h10 (k3.gpr (by decide)) c3 x3) fun u ⟨hP, _, fu⟩ => ⟨?_, by rw [← m3]; exact fu⟩
     rw [dotP_eq (m := s.mem) (fun _ _ _ _ => by rw [m3]) (fun _ _ _ _ => by rw [m3])] at hP
     exact hP
@@ -1253,7 +1254,7 @@ structure BoundedOk (c : Prog isa) : Prop where
 
 /-- Each function of the backend `B` meets its contract, and is safe to call. -/
 structure BackendOk (B : Backend) : Prop where
-  ntt : FnOk (fun S => Proof.MlDsa.nttContract X86_64.abi S) B.ntt
+  ntt : FnOk (fun S => Proof.MlDsa.Arith.Representation.nttContract B.montgomery X86_64.abi S) B.ntt
   invNtt : FnOk (fun S => Proof.MlDsa.Arith.Representation.inverseContract B.montgomery X86_64.abi S) B.invNtt
   sub : FnOk (fun S => Proof.MlDsa.subContract X86_64.abi S) B.sub
   highPack : FnOk (fun S => Proof.MlDsa.w1HighContract X86_64.abi S) B.highPack

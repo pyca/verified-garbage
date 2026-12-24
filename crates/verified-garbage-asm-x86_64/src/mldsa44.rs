@@ -2163,6 +2163,10 @@ pub(crate) mod vg_mldsa_bounded_streams4_avx2;
 pub(crate) mod vg_mldsa_bounded_streams4_avx512;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_canonical.rs"]
+pub(crate) mod vg_mldsa_canonical;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_dot4.rs"]
 pub(crate) mod vg_mldsa_dot4;
 

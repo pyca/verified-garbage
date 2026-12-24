@@ -8,7 +8,7 @@ vg_mldsa_ntt_avx2:
 	lea r9, {VG_MLDSA_ZETAS_AVX2}
 	vmovdqu ymm15, YMMWORD PTR [r9]
 	mov rdx, rdi
-	mov r8d, 96
+	mov r8d, 32
 	vmovdqu ymm7, YMMWORD PTR [r9+r8*1]
 	vmovdqu ymm9, YMMWORD PTR [r9+r8*1+32]
 	vmovdqu ymm11, YMMWORD PTR [r9+r8*1+64]
@@ -209,8 +209,6 @@ vg_mldsa_ntt_avx2:
 	sub rcx, 1
 	jne 25b
 	mov rdx, rdi
-	vmovdqu ymm11, YMMWORD PTR [r9+32]
-	vmovdqu ymm10, YMMWORD PTR [r9+64]
 	mov ecx, 16
 26:
 	vmovdqu ymm5, YMMWORD PTR [rdx]
@@ -232,20 +230,6 @@ vg_mldsa_ntt_avx2:
 	vpsubd ymm1, ymm1, ymm2
 	vpsubd ymm3, ymm0, ymm1
 	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm0, ymm0, ymm11
-	vpsrld ymm2, ymm0, 23
-	vpand ymm0, ymm0, ymm10
-	vpmaddwd ymm2, ymm2, ymm15
-	vpsubd ymm0, ymm0, ymm2
-	vpsubd ymm2, ymm0, ymm15
-	vpminud ymm0, ymm0, ymm2
-	vpaddd ymm3, ymm3, ymm11
-	vpsrld ymm2, ymm3, 23
-	vpand ymm3, ymm3, ymm10
-	vpmaddwd ymm2, ymm2, ymm15
-	vpsubd ymm3, ymm3, ymm2
-	vpsubd ymm2, ymm3, ymm15
-	vpminud ymm3, ymm3, ymm2
 	vpunpckldq ymm5, ymm0, ymm3
 	vpunpckhdq ymm6, ymm0, ymm3
 	vperm2i128 ymm0, ymm5, ymm6, 32

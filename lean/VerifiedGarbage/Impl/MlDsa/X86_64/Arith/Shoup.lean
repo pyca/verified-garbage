@@ -6,7 +6,8 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx2
 # ML-DSA on x86-64: the NTT and its inverse with AVX2
 
 Eight signed coefficients in each register, in `(-b q, b q)` for a `b` that
-grows with the layers, so that only the last layer reduces them.
+grows with the layers. `NTT` leaves its output so, in `(-11q, 11q)`, which the
+sums of products take (`dotAvx2`); only `NTT⁻¹` reduces its own.
 
 A coefficient `x` is multiplied by `ζ` as Shoup does by a constant: with
 `z = ζ` in `(-q/2, q/2)`, and `z' = z · 2³² / q` rounded from the table too,
@@ -15,7 +16,7 @@ of which the low doublewords suffice, is the product, in `(-q/4, 5q/4)` for any
 `x` (`mul`). Only `h` needs the products of quadwords, of the even doublewords
 and of the odd ones. The AVX-512 code (`Avx512.lean`) does the same.
 
-The table (`tab`) has 100 rows of 32 bytes, and `r9` its address. A row holds
+The table (`tab`) has 98 rows of 32 bytes, and `r9` its address. A row holds
 both constants of its zetas (`packed`): `z'` in the even doublewords, where
 `vpmuldq` reads it, and `z` in the odd ones, which `vpshufd` copies to the even
 ones too. The last layer, whose zetas differ within a pair of doublewords, has
@@ -42,14 +43,8 @@ open VG.Impl.MlKem.X86_64 (rcxLoop)
 inductive Cst
   /-- `q`. -/
   | q
-  /-- `11 q`. -/
-  | q11
-  /-- `2²³ - 1`. -/
-  | m23
   /-- The index `i` of a permutation. -/
   | ix (i : Nat)
-  /-- The multiple of `q` subtracted from an `x` with `⌊x / 2²³⌋ = i` modulo 32: `i q`, or for a negative `x` `(i - 33) q`. -/
-  | kq (i : Nat)
   /-- The constant `zc k`, in `(-q/2, q/2)`. -/
   | z (k : Nat)
   /-- `z k` times `2³² / q`, rounded. -/
@@ -67,10 +62,7 @@ def quot (c : Nat) : Nat := (2 ^ 33 * c + 8380417) / 16760834 % 2 ^ 32
 
 def Cst.val : Cst → Nat
   | .q => 8380417
-  | .q11 => 92184587
-  | .m23 => 8388607
   | .ix i => i
-  | .kq i => (if i < 16 then i * 8380417 else 2 ^ 32 - (33 - i) * 8380417)
   | .z k => centered (zc k)
   | .zn k => quot (zc k)
 
@@ -81,10 +73,10 @@ namespace Shoup
 /-- The row of the zetas `f 0`, …, `f 3`, one for each pair of doublewords. -/
 def packed (f : Nat → Nat) : List Cst := (List.range 4).flatMap fun i => [.zn (f i), .z (f i)]
 
-/-- The rows of the table: the constants; the zetas of two layers at a time, `m`, `2 m` and `2 m + 1`; those of the
+/-- The rows of the table: `q`; the zetas of two layers at a time, `m`, `2 m` and `2 m + 1`; those of the
 layers with `len` of 8, 4, 2 and 1; and the two of the last layer of `NTT⁻¹`. -/
 def rows : List (List Cst) :=
-  [List.replicate 8 .q, List.replicate 8 .q11, List.replicate 8 .m23] ++
+  [List.replicate 8 .q] ++
   [1, 4, 5, 6, 7].flatMap (fun m => [m, 2 * m, 2 * m + 1].map fun k => packed fun _ => k) ++
   (List.range 16).map (fun b => packed fun _ => 16 + b) ++
   (List.range 16).map (fun b => packed fun i => 32 + 2 * b + i / 2) ++
@@ -134,12 +126,6 @@ def bf (a b o z n n' : XReg) : List Instr := mul b z n n' ++ [yb .vpsubd o a b, 
 
 /-- Those of Algorithm 42, `a ← a + b` and `o ← ζ (b - a)`. -/
 def ibf (a b o z n n' : XReg) : List Instr := [yb .vpsubd o b a, yb .vpaddd a a b] ++ mul o z n n'
-
-/-- `x ← x mod q` for `x` in `(-11q, 11q)`: for `y = x + 11 q` and `k = ⌊y / 2²³⌋`, `y - k q` is in `[0, 2q)`, and is
-`y mod 2²³ + 8191 k`, of which `vpmaddwd` by `q`, whose low word is `-8191`, gives the second term. -/
-def red (x : XReg) : List Instr :=
-  [yb .vpaddd x x .xmm11, .vop (.vshift .psrld .l256 .xmm2 x 23), yb .vpand x x .xmm10, yb .vpmaddwd .xmm2 .xmm2 .xmm15,
-    yb .vpsubd x x .xmm2, yb .vpsubd .xmm2 x .xmm15, yb .vpminud x x .xmm2]
 
 /-- `x ← x mod q` for `x` in `(-q, 2q)`. -/
 def cadd (x : XReg) : List Instr :=
@@ -196,15 +182,15 @@ def trn (d e a b : XReg) : List Instr :=
 /-- A group of the last layer, whose zetas differ within a pair. -/
 def fwd1 : List Instr :=
   [load .xmm5 0, load .xmm6 1] ++ trn .xmm0 .xmm1 .xmm5 .xmm6 ++ [row8 .xmm13 0, row8 .xmm12 1, odd .xmm14 .xmm12] ++
-    bf .xmm0 .xmm1 .xmm3 .xmm13 .xmm12 .xmm14 ++ red .xmm0 ++ red .xmm3 ++
+    bf .xmm0 .xmm1 .xmm3 .xmm13 .xmm12 .xmm14 ++
     [yb .vpunpckldq .xmm5 .xmm0 .xmm3, yb .vpunpckhdq .xmm6 .xmm0 .xmm3, lanes0 .xmm0 .xmm5 .xmm6, lanes1 .xmm1 .xmm5 .xmm6,
       store 0 .xmm0, store 1 .xmm1, fwdBy .rdx 2, fwdBy .r8 2]
 
 def ntt : Prog isa :=
-  .seq (.block (pro 3 ++ zetas3)) <| .seq (rcxLoop 8 (fwdQuad 8 ++ [fwdBy .rdx 1])) <| .seq (.block [first]) <|
+  .seq (.block (pro 1 ++ zetas3)) <| .seq (rcxLoop 8 (fwdQuad 8 ++ [fwdBy .rdx 1])) <| .seq (.block [first]) <|
   .seq (raxLoop 4 (.seq (.block (fwdBy .r8 3 :: zetas3)) (.seq (rcxLoop 2 (fwdQuad 2 ++ [fwdBy .rdx 1])) (.block [fwdBy .rdx 6])))) <|
   .seq (.block [first, fwdBy .r8 3]) <| .seq (rcxLoop 16 fwd8) <| .seq (.block [first]) <| .seq (rcxLoop 16 fwd4) <|
-  .seq (.block [first]) <| .seq (rcxLoop 16 fwd2) <| .seq (.block [first, row .xmm11 1, row .xmm10 2]) <|
+  .seq (.block [first]) <| .seq (rcxLoop 16 fwd2) <| .seq (.block [first]) <|
   .seq (rcxLoop 16 fwd1) (.block yepi)
 
 /-! ## `NTT⁻¹` -/
@@ -241,11 +227,11 @@ def invLast : List Instr :=
     cadd .xmm5 ++ store4 8 ++ [fwdBy .rdx 1]
 
 def nttInv : Prog isa :=
-  .seq (.block (pro 96)) <| .seq (rcxLoop 16 inv1) <| .seq (.block [first, fwdBy .r8 1]) <| .seq (rcxLoop 16 inv2) <|
+  .seq (.block (pro 94)) <| .seq (rcxLoop 16 inv1) <| .seq (.block [first, fwdBy .r8 1]) <| .seq (rcxLoop 16 inv2) <|
   .seq (.block [first]) <| .seq (rcxLoop 16 inv4) <| .seq (.block [first]) <| .seq (rcxLoop 16 inv8) <|
   .seq (.block [first, back 2]) <|
   .seq (raxLoop 4 (.seq (.block zetas3) (.seq (rcxLoop 2 (invQuad 2 ++ store4 2 ++ [fwdBy .rdx 1])) (.block [fwdBy .rdx 6, back 3])))) <|
-  .seq (.block [first, row .xmm7 98, row .xmm9 4, row .xmm11 5, row .xmm13 99, odd .xmm8 .xmm7, odd .xmm10 .xmm9,
+  .seq (.block [first, row .xmm7 96, row .xmm9 2, row .xmm11 3, row .xmm13 97, odd .xmm8 .xmm7, odd .xmm10 .xmm9,
     odd .xmm12 .xmm11, odd .xmm14 .xmm13]) <|
   .seq (rcxLoop 8 invLast) (.block yepi)
 

@@ -328,6 +328,9 @@ vg_mldsa65_prepare_signing_key_matrix_shared:
 	add rsi, 4096
 	mov r11, QWORD PTR [rsp+8]
 	call r11
+	mov rdi, rbx
+	add rdi, 27648
+	call {vg_mldsa_canonical}
 	mov rdi, r12
 	add rdi, 4096
 	mov rsi, rbx
@@ -361,6 +364,9 @@ vg_mldsa65_prepare_signing_key_matrix_shared:
 	add rsi, 4096
 	mov r11, QWORD PTR [rsp+8]
 	call r11
+	mov rdi, rbx
+	add rdi, 32768
+	call {vg_mldsa_canonical}
 	mov rdi, r12
 	add rdi, 10240
 	mov rsi, rbx
@@ -394,6 +400,9 @@ vg_mldsa65_prepare_signing_key_matrix_shared:
 	add rsi, 4096
 	mov r11, QWORD PTR [rsp+8]
 	call r11
+	mov rdi, rbx
+	add rdi, 37888
+	call {vg_mldsa_canonical}
 	mov rdi, r12
 	add rdi, 16384
 	mov rsi, rbx
@@ -427,6 +436,9 @@ vg_mldsa65_prepare_signing_key_matrix_shared:
 	add rsi, 4096
 	mov r11, QWORD PTR [rsp+8]
 	call r11
+	mov rdi, rbx
+	add rdi, 43008
+	call {vg_mldsa_canonical}
 	mov rdi, r12
 	add rdi, 22528
 	mov rsi, rbx
@@ -460,6 +472,9 @@ vg_mldsa65_prepare_signing_key_matrix_shared:
 	add rsi, 4096
 	mov r11, QWORD PTR [rsp+8]
 	call r11
+	mov rdi, rbx
+	add rdi, 48128
+	call {vg_mldsa_canonical}
 	mov rdi, r12
 	add rdi, 28672
 	mov rsi, rbx
@@ -493,6 +508,9 @@ vg_mldsa65_prepare_signing_key_matrix_shared:
 	add rsi, 4096
 	mov r11, QWORD PTR [rsp+8]
 	call r11
+	mov rdi, rbx
+	add rdi, 53248
+	call {vg_mldsa_canonical}
 	mov rdi, r12
 	add rdi, 34816
 	mov rsi, rbx

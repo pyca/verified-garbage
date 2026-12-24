@@ -13,7 +13,7 @@ These are separate functions from `multiplyNTT` and `nttInv`: with
 `R = 2^32 mod q`, products retain a factor of `R⁻¹` and the inverse
 transform multiplies by `R`. A caller can accumulate products and take their
 inverse transform without converting each product to the ordinary
-representation. All stored coefficients are still reduced to `[0, q)`.
+representation.
 
 The underlying operations are FIPS 204 Algorithms 42, 44 and 45. The
 Montgomery factors are an internal representation choice, not a change to
@@ -36,9 +36,5 @@ def montgomeryRInv : Zq := 8265825
 
 /-- Algorithm 42's inverse transform, multiplied coefficientwise by `R`. -/
 def montgomeryNttInv (f : Poly) : Poly := (nttInv f).map (· * montgomeryR)
-
-/-- A reduced input, transformed in place to `R * NTT⁻¹(f)`, reduced. -/
-def montgomeryNttInvContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  inPlaceContract A montgomeryNttInv stack
 
 end VG.Proof.MlDsa

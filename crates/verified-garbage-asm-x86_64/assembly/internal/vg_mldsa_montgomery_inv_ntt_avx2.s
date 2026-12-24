@@ -8,7 +8,7 @@ vg_mldsa_montgomery_inv_ntt_avx2:
 	lea r9, {VG_MLDSA_ZETAS_AVX2}
 	vmovdqu ymm15, YMMWORD PTR [r9]
 	mov rdx, rdi
-	mov r8d, 3072
+	mov r8d, 3008
 	mov ecx, 16
 20:
 	vmovdqu ymm5, YMMWORD PTR [rdx]
@@ -184,10 +184,10 @@ vg_mldsa_montgomery_inv_ntt_avx2:
 	sub rax, 1
 	jne 24b
 	mov rdx, rdi
-	vmovdqu ymm7, YMMWORD PTR [r9+3136]
-	vmovdqu ymm9, YMMWORD PTR [r9+128]
-	vmovdqu ymm11, YMMWORD PTR [r9+160]
-	vmovdqu ymm13, YMMWORD PTR [r9+3168]
+	vmovdqu ymm7, YMMWORD PTR [r9+3072]
+	vmovdqu ymm9, YMMWORD PTR [r9+64]
+	vmovdqu ymm11, YMMWORD PTR [r9+96]
+	vmovdqu ymm13, YMMWORD PTR [r9+3104]
 	vpshufd ymm8, ymm7, 245
 	vpshufd ymm10, ymm9, 245
 	vpshufd ymm12, ymm11, 245

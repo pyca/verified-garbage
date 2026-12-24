@@ -211,11 +211,11 @@ def sumK (mont : Bool) (c : Nat) : Contract isa where
     s.rd = [famR (s.gpr .rsi) c, famR (s.gpr .rdx) c] ∧ s.wr = [pR (s.gpr .rdi)] ∧
     (pR (s.gpr .rdi)).Disjoint (famR (s.gpr .rsi) c) ∧ (pR (s.gpr .rdi)).Disjoint (famR (s.gpr .rdx) c) ∧
     (retR s).Disjoint (pR (s.gpr .rdi)) ∧
-    (∀ j < c, Proof.MlDsa.PositiveReduced s.mem (s.gpr .rsi + BitVec.ofNat 64 (1024 * j))) ∧
-    (∀ j < c, Proof.MlDsa.PositiveReduced s.mem (s.gpr .rdx + BitVec.ofNat 64 (1024 * j)))
-  post s s' := PolyIs s'.mem (s.gpr .rdi) (Representation.encode mont (Proof.MlDsa.dotNTT
-    (fun j => polyAt s.mem (s.gpr .rsi + BitVec.ofNat 64 (1024 * j)))
-    (fun j => polyAt s.mem (s.gpr .rdx + BitVec.ofNat 64 (1024 * j))) c))
+    (∀ j < c, (Representation.row mont j).Ok s.mem (s.gpr .rsi + BitVec.ofNat 64 (1024 * j))) ∧
+    (∀ j < c, (Representation.hat mont).Ok s.mem (s.gpr .rdx + BitVec.ofNat 64 (1024 * j)))
+  post s s' := (Representation.sum mont).Is s'.mem (s.gpr .rdi) (Representation.encode mont (Proof.MlDsa.dotNTT
+    (fun j => (Representation.row mont j).val s.mem (s.gpr .rsi + BitVec.ofNat 64 (1024 * j)))
+    (fun j => (Representation.hat mont).val s.mem (s.gpr .rdx + BitVec.ofNat 64 (1024 * j))) c))
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
     s₁.gpr .rsp = s₂.gpr .rsp
 
@@ -258,6 +258,7 @@ tactic_template "sum_implies " c:term : tactic => `(tactic| exact
         | rfl
         | decide
         | exact Region.disjoint_of_sep (by decide)
-        | (intro _ _ i hi; exact Nat.lt_trans (reduced_zero _ i hi) (by decide)) })
+        | exact fun j _ => (Representation.row_of j ⟨reduced_zero _, rfl⟩).1
+        | exact fun _ _ => (Representation.hat_of ⟨reduced_zero _, rfl⟩).1 })
 
 end VG.Proof.MlDsa.X86_64.Arith

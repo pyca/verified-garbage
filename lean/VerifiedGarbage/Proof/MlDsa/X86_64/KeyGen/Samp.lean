@@ -45,6 +45,13 @@ theorem polyIs_frame' {f : Poly} (h : PolyIs s.mem (pa s q) f) : PolyIs s'.mem (
   rw [hP.pa (keepB_cs hc)] at this
   exact Proof.MlDsa.KeyGen.polyIs_congr (Proof.MlDsa.KeyGen.bytes_of_bytesAt this) h
 
+theorem formIs_frame' {F : Proof.MlDsa.Arith.Representation.Form} {f : Poly} (h : F.Is s.mem (pa s q) f) :
+    F.Is s'.mem (pa s' q) f := by
+  rw [hP.pa (keepB_cs hc)]
+  have := L.keepBytes hP hc
+  rw [hP.pa (keepB_cs hc)] at this
+  exact h.congr fun _ hi => Proof.MlDsa.KeyGen.coeffAt_congr (Proof.MlDsa.KeyGen.bytes_of_bytesAt this) hi
+
 end
 
 /-! ## What the samplers leave -/

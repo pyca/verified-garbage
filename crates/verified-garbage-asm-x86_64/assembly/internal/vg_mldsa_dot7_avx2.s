@@ -19,67 +19,65 @@ vg_mldsa_dot7_avx2:
 	vmovdqu ymm1, YMMWORD PTR [rdx]
 	vpshufd ymm6, ymm0, 245
 	vpshufd ymm3, ymm1, 245
-	vpmuludq ymm6, ymm6, ymm3
-	vpmuludq ymm0, ymm0, ymm1
+	vpmuldq ymm6, ymm6, ymm3
+	vpmuldq ymm0, ymm0, ymm1
 	vmovdqa ymm5, ymm0
 	vmovdqu ymm0, YMMWORD PTR [r10+1024]
 	vmovdqu ymm1, YMMWORD PTR [rdx+1024]
 	vpshufd ymm2, ymm0, 245
 	vpshufd ymm3, ymm1, 245
-	vpmuludq ymm2, ymm2, ymm3
-	vpmuludq ymm0, ymm0, ymm1
+	vpmuldq ymm2, ymm2, ymm3
+	vpmuldq ymm0, ymm0, ymm1
 	vpaddq ymm5, ymm5, ymm0
 	vpaddq ymm6, ymm6, ymm2
 	vmovdqu ymm0, YMMWORD PTR [r10+2048]
 	vmovdqu ymm1, YMMWORD PTR [rdx+2048]
 	vpshufd ymm2, ymm0, 245
 	vpshufd ymm3, ymm1, 245
-	vpmuludq ymm2, ymm2, ymm3
-	vpmuludq ymm0, ymm0, ymm1
+	vpmuldq ymm2, ymm2, ymm3
+	vpmuldq ymm0, ymm0, ymm1
 	vpaddq ymm5, ymm5, ymm0
 	vpaddq ymm6, ymm6, ymm2
 	vmovdqu ymm0, YMMWORD PTR [r10+3072]
 	vmovdqu ymm1, YMMWORD PTR [rdx+3072]
 	vpshufd ymm2, ymm0, 245
 	vpshufd ymm3, ymm1, 245
-	vpmuludq ymm2, ymm2, ymm3
-	vpmuludq ymm0, ymm0, ymm1
+	vpmuldq ymm2, ymm2, ymm3
+	vpmuldq ymm0, ymm0, ymm1
 	vpaddq ymm5, ymm5, ymm0
 	vpaddq ymm6, ymm6, ymm2
 	vmovdqu ymm0, YMMWORD PTR [r10+4096]
 	vmovdqu ymm1, YMMWORD PTR [rdx+4096]
 	vpshufd ymm2, ymm0, 245
 	vpshufd ymm3, ymm1, 245
-	vpmuludq ymm2, ymm2, ymm3
-	vpmuludq ymm0, ymm0, ymm1
+	vpmuldq ymm2, ymm2, ymm3
+	vpmuldq ymm0, ymm0, ymm1
 	vpaddq ymm5, ymm5, ymm0
 	vpaddq ymm6, ymm6, ymm2
 	vmovdqu ymm0, YMMWORD PTR [r10+5120]
 	vmovdqu ymm1, YMMWORD PTR [rdx+5120]
 	vpshufd ymm2, ymm0, 245
 	vpshufd ymm3, ymm1, 245
-	vpmuludq ymm2, ymm2, ymm3
-	vpmuludq ymm0, ymm0, ymm1
+	vpmuldq ymm2, ymm2, ymm3
+	vpmuldq ymm0, ymm0, ymm1
 	vpaddq ymm5, ymm5, ymm0
 	vpaddq ymm6, ymm6, ymm2
 	vmovdqu ymm0, YMMWORD PTR [r10+6144]
 	vmovdqu ymm1, YMMWORD PTR [rdx+6144]
 	vpshufd ymm2, ymm0, 245
 	vpshufd ymm3, ymm1, 245
-	vpmuludq ymm2, ymm2, ymm3
-	vpmuludq ymm0, ymm0, ymm1
+	vpmuldq ymm2, ymm2, ymm3
+	vpmuldq ymm0, ymm0, ymm1
 	vpaddq ymm5, ymm5, ymm0
 	vpaddq ymm6, ymm6, ymm2
 	vpmuludq ymm2, ymm5, ymm14
-	vpmuludq ymm2, ymm2, ymm15
+	vpmuldq ymm2, ymm2, ymm15
 	vpaddq ymm5, ymm5, ymm2
 	vpsrlq ymm5, ymm5, 32
 	vpmuludq ymm2, ymm6, ymm14
-	vpmuludq ymm2, ymm2, ymm15
+	vpmuldq ymm2, ymm2, ymm15
 	vpaddq ymm6, ymm6, ymm2
 	vpor ymm5, ymm5, ymm6
-	vpsubd ymm2, ymm5, ymm15
-	vpminud ymm5, ymm5, ymm2
 	vmovdqu YMMWORD PTR [r8], ymm5
 	add r8, 32
 	add r10, 32

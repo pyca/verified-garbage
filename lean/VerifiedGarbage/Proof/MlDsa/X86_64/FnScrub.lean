@@ -482,7 +482,7 @@ theorem prepare_slotted (P : Prims) (p : Spec.MlDsa.Params) (k : KeyKind) :
     · exact .seq (.refl _) (.slotR _ (.tail _ (.tail _ (.head _))))
     · exact .seq (.refl _) (.slotR _ (.tail _ (.tail _ (.head _))))
   exact .seq (.refl _) (.seq (.seq (.refl _) (.seq (seqR (fun g => oct _) _ _) (seqR (fun _ => oct _) _ _)))
-    (.seq (seqR (fun r => .seq (.seq (un r) (.seq (.refl _) (h₀ _))) (.refl _)) _ _) (.refl _)))
+    (.seq (seqR (fun r => .seq (.seq (un r) (.seq (.seq (.refl _) (h₀ _)) (.refl _))) (.refl _)) _ _) (.refl _)))
 
 /-- The preparation calling each function with its address in `r11` (`viaR`) is
 the preparation over `P.lea`. -/

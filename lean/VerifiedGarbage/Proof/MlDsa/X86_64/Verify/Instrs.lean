@@ -119,9 +119,9 @@ theorem hash2_q (a : Ptr) (la : Nat) (b : Ptr) (lb : Nat) (out : Ptr) (len : Nat
     ((SameQ.call hP.pad _).seq (SameQ.call hP.squeeze _))))
 
 theorem compute_q : SameQ q (compute P p) (compute P0 p) :=
-  (SameQ.seqR (fun _ => SameQ.call hP.ntt _) _ _).seq ((SameQ.call hP.ntt _).seq
-    ((SameQ.seq rfl (SameQ.call hP.sub _)).seq ((SameQ.seqR (row_q hP p) _ _).seq
-      ((hash2_q hP _ _ _ _ _ _).seq rfl))))
+  (SameQ.seqR (fun _ => SameQ.call hP.ntt _) _ _).seq
+    ((SameQ.seq rfl ((SameQ.call hP.sub _).seq (SameQ.call hP.ntt _))).seq ((SameQ.seqR (row_q hP p) _ _).seq
+      ((hash2_q hP _ _ _ _ _ _).seq rfl)))
 
 theorem verify_q : SameQ q (verify P p) (verify P0 p) :=
   SameQ.seq rfl (((hint_q hP p).seq (SameQ.ifOk ((SameQ.seqR (zOne_q hP p) _ _).seq
@@ -199,10 +199,10 @@ theorem verify_c : SameC (verify P p) (verify P0 p) := by
     (SameC.seq rfl (SameC.ite rfl (SameC.seq rfl ((SameC.seqR (fun g => aOct (8 * g)) _ _).seq
       (SameC.seqR (fun _ => aOct _) _ _))))).seq (SameC.sampled (SameC.call hP.ball _) _)
   have compute : SameC (compute P p) (compute P0 p) :=
-    (SameC.seqR (fun _ => SameC.call hP.ntt _) _ _).seq ((SameC.call hP.ntt _).seq
-      ((SameC.seq rfl (SameC.call hP.sub _)).seq ((SameC.seqR row _ _).seq
+    (SameC.seqR (fun _ => SameC.call hP.ntt _) _ _).seq
+      ((SameC.seq rfl ((SameC.call hP.sub _).seq (SameC.call hP.ntt _))).seq ((SameC.seqR row _ _).seq
         ((SameC.seq rfl ((SameC.call hP.absorb _).seq ((SameC.call hP.absorb _).seq
-          ((SameC.call hP.pad _).seq (SameC.call hP.squeeze _))))).seq rfl))))
+          ((SameC.call hP.pad _).seq (SameC.call hP.squeeze _))))).seq rfl)))
   have zOne : ∀ i, SameC (zOne P p i) (zOne P0 p i) := fun _ =>
     (SameC.call hP.bitUnpack _).seq ((SameC.call hP.normLt _).seq rfl)
   exact SameC.seq rfl ((((SameC.call hP.hintUnpack _).seq rfl).seq (SameC.ifOk ((SameC.seqR zOne _ _).seq

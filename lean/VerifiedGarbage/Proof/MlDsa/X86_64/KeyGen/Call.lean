@@ -339,7 +339,7 @@ theorem KeccakOk.of_permutation {P : Prims} (Q : Proof.Sha3.X86_64.Permutation)
 
 /-- Verified implementations of the primitives key generation calls. -/
 structure PrimsOk (P : Prims) : Prop where
-  ntt : Callee P.ntt (fun stk => Proof.MlDsa.nttContract X86_64.abi stk)
+  ntt : Callee P.ntt (fun stk => Proof.MlDsa.Arith.Representation.nttContract P.montgomery X86_64.abi stk)
   rejBounded : Callee P.rejBounded (fun stk => Sample.rejBoundedContract X86_64.abi stk)
   rowPack : Callee P.rowPack (fun stk => Proof.MlDsa.rowPackContract X86_64.abi stk)
   bitPack : Callee P.bitPack (fun stk => Proof.MlDsa.bitPackContract X86_64.abi stk)
@@ -542,6 +542,12 @@ theorem ce_reduced {q : Addr} (h : (below (s1.gpr .rsp) 32).Disjoint ⟨q, 1024�
   ⟨Proof.MlDsa.KeyGen.reduced_congr fun k hk => (ceM_bytes h k hk).symm,
     Proof.MlDsa.KeyGen.reduced_congr (ceM_bytes h)⟩
 
+theorem ce_formOk {q : Addr} (h : (below (s1.gpr .rsp) 32).Disjoint ⟨q, 1024⟩) {F : Proof.MlDsa.Arith.Representation.Form}
+    (hF : F.Ok s1.mem q) : F.Ok (ceM s1) q := F.ok_congr (fun _ hi => ce_coeffAt h hi) hF
+
+theorem ce_formVal {q : Addr} (h : (below (s1.gpr .rsp) 32).Disjoint ⟨q, 1024⟩) (F : Proof.MlDsa.Arith.Representation.Form) :
+    F.val (ceM s1) q = F.val s1.mem q := F.val_congr fun _ hi => ce_coeffAt h hi
+
 theorem ce_bytesAt' {q : Addr} {n : Nat} (hn : n < 2 ^ 64) (h : (below (s1.gpr .rsp) 32).Disjoint ⟨q, n⟩) :
     bytesAt (ceM s1) q n = bytesAt s1.mem q n := callEntry_bytesAt s1 hn (k16 s1 h)
 
@@ -697,15 +703,15 @@ variable {p : Params} {f : Ptr} (hf : PtrOk f) (h1 : sepB (kgB p) f 1024 (sc oSS
   (w1 : inB (kgW p) f 1024 = true) (w2 : inB (kgW p) (sc oSS) 1024 = true)
 
 include h1 in
-theorem ip_pre {t : Spec.MlDsa.Poly → Spec.MlDsa.Poly} {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
-    (red : Proof.MlDsa.Reduced s.mem (pa s f)) (hv : s1.gpr .rdi = pa s f ∧ s1.gpr .rsi = pa s (sc oSS))
+theorem ip_pre {F G : Proof.MlDsa.Arith.Representation.Form} {t : Spec.MlDsa.Poly → Spec.MlDsa.Poly} {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
+    (red : F.Ok s.mem (pa s f)) (hv : s1.gpr .rdi = pa s f ∧ s1.gpr .rsi = pa s (sc oSS))
     (hm : s1.mem = s.mem) (k : Keep MlKem.X86_64.argRegs s s1) :
-    (Proof.MlDsa.inPlaceContract X86_64.abi t stk).pre
+    (Proof.MlDsa.Arith.Representation.transformContract F G X86_64.abi t stk).pre
       (s1.callEntry.withRegions [] [⟨pa s f, 1024⟩, ⟨pa s (sc oSS), 1024⟩]) := by
   obtain ⟨i1, i2, _⟩ := sepB_spec h1
   have L := S.lay
   have hsp := keep_rsp k
-  sig_pre [Proof.MlDsa.inPlaceContract, Proof.MlDsa.inPlaceSig, X86_64.abi, VG.X86_64.argRegs]
+  sig_pre [Proof.MlDsa.Arith.Representation.transformContract, Proof.MlDsa.inPlaceSig, X86_64.abi, VG.X86_64.argRegs]
   simp only [Sig.conj_cons, and_assoc]
   simp only [hv.1, hv.2]
   cpre L hsp S.h24
@@ -717,39 +723,39 @@ theorem ip_pre {t : Spec.MlDsa.Poly → Spec.MlDsa.Poly} {stk : Nat} (hstk : stk
     · simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil,
         Sig.conj_cons, Sig.conj]
       cpre L hsp S.h24
-  exact (ce_reduced (by rw [hsp]; exact L.stkD i1)).mpr (hm ▸ red)
+  exact ce_formOk (by rw [hsp]; exact L.stkD i1) (by rw [hm]; exact red)
 
 include hf h1 w1 w2 in
-theorem ipAt_ok {t : Spec.MlDsa.Poly → Spec.MlDsa.Poly} {c : Prog isa} {n : String}
-    (hc : Callee c fun stk => Proof.MlDsa.inPlaceContract X86_64.abi t stk) {s : State} (S : Site p s)
-    (red : Proof.MlDsa.Reduced s.mem (pa s f)) :
+theorem ipAt_ok {F G : Proof.MlDsa.Arith.Representation.Form} {t : Spec.MlDsa.Poly → Spec.MlDsa.Poly} {c : Prog isa} {n : String}
+    (hc : Callee c fun stk => Proof.MlDsa.Arith.Representation.transformContract F G X86_64.abi t stk) {s : State} (S : Site p s)
+    (red : F.Ok s.mem (pa s f)) :
     WP isa (.seq (.block (lea .rdi f ++ lea .rsi (sc oSS))) (.call n c)) s fun s' =>
       Post s s' [⟨pa s f, 1024⟩, ⟨pa s (sc oSS), 1024⟩] ∧ MX s' = MX s ∧
-      Proof.MlDsa.PolyIs s'.mem (pa s f) (t (Proof.MlDsa.polyAt s.mem (pa s f))) := by
+      G.Is s'.mem (pa s f) (t (F.val s.mem (pa s f))) := by
   obtain ⟨i1, i2, _⟩ := sepB_spec h1
   have L := S.lay
   refine WP.mono (primOk hc (noLd_append (lea_noLd _ _) (lea_noLd _ _)) (glue2_ok hf (sc_ok oSS (by decide)) s)
-    (fun stk hs s1 hv hm k => ip_pre h1 hs S red hv hm k) (covers_nil_wr (covers2 L w1 w2)) (covers2 L w1 w2))
+    (fun stk hs s1 hv hm k => ip_pre (F := F) (G := G) h1 hs S red hv hm k) (covers_nil_wr (covers2 L w1 w2)) (covers2 L w1 w2))
     fun s' ⟨hP, hx, stk, _, s1, hv, hm, k, s₂, hm₂, _, hpost⟩ => ⟨hP, hx, ?_⟩
   have hsp := keep_rsp k
-  sig_post [Proof.MlDsa.inPlaceContract, Proof.MlDsa.inPlaceSig, X86_64.abi, VG.X86_64.argRegs] at hpost
+  sig_post [Proof.MlDsa.Arith.Representation.transformContract, Proof.MlDsa.inPlaceSig, X86_64.abi, VG.X86_64.argRegs] at hpost
   simp only [hv.1, hm₂] at hpost
-  rwa [ce_polyAt (by rw [hsp]; exact L.stkD i1), hm] at hpost
+  rwa [ce_formVal (by rw [hsp]; exact L.stkD i1), hm] at hpost
 
 include hf h1 w1 w2 in
-theorem ipAt_tr {t : Spec.MlDsa.Poly → Spec.MlDsa.Poly} {c : Prog isa} {n : String}
-    (hc : Callee c fun stk => Proof.MlDsa.inPlaceContract X86_64.abi t stk) (hb : f.1 ∈ kgRegs) :
-    RelCT isa (fun x y => Two p x y ∧ Proof.MlDsa.Reduced x.mem (pa x f) ∧ Proof.MlDsa.Reduced y.mem (pa y f))
+theorem ipAt_tr {F G : Proof.MlDsa.Arith.Representation.Form} {t : Spec.MlDsa.Poly → Spec.MlDsa.Poly} {c : Prog isa} {n : String}
+    (hc : Callee c fun stk => Proof.MlDsa.Arith.Representation.transformContract F G X86_64.abi t stk) (hb : f.1 ∈ kgRegs) :
+    RelCT isa (fun x y => Two p x y ∧ F.Ok x.mem (pa x f) ∧ F.Ok y.mem (pa y f))
       (.seq (.block (lea .rdi f ++ lea .rsi (sc oSS))) (.call n c)) fun _ _ => True := by
   have g := fun s => glue2_ok hf (sc_ok oSS (by decide)) s
   refine primTr hc (nomem_append (lea_nomem _ _) (lea_nomem _ _)) (fun x y _ => ⟨g x, g y⟩)
     fun stk hs x y x1 y1 ⟨T, rx, ry⟩ ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩ =>
-      ⟨[], _, [], _, ip_pre h1 hs T.sx rx hv1 hm1 k1, ip_pre h1 hs T.sy ry hv2 hm2 k2, ?_,
+      ⟨[], _, [], _, ip_pre (F := F) (G := G) h1 hs T.sx rx hv1 hm1 k1, ip_pre (F := F) (G := G) h1 hs T.sy ry hv2 hm2 k2, ?_,
         by rw [k1.2.1, k1.2.2]; exact covers_nil_wr (covers2 T.sx.lay w1 w2),
         by rw [k1.2.2]; exact covers2 T.sx.lay w1 w2,
         by rw [k2.2.1, k2.2.2]; exact covers_nil_wr (covers2 T.sy.lay w1 w2),
         by rw [k2.2.2]; exact covers2 T.sy.lay w1 w2, by rw [keep_rsp k1, keep_rsp k2, T.rsp]⟩
-  sig_pub [Contract.mxFree, Proof.MlDsa.inPlaceContract, Proof.MlDsa.inPlaceSig, X86_64.abi, VG.X86_64.argRegs]
+  sig_pub [Contract.mxFree, Proof.MlDsa.Arith.Representation.transformContract, Proof.MlDsa.inPlaceSig, X86_64.abi, VG.X86_64.argRegs]
   simp only [hv1.1, hv1.2, hv2.1, hv2.2, keep_rsp k1, keep_rsp k2, T.rsp, T.pa hb, T.pa (q := sc oSS) (by decide),
     and_self]
 
@@ -785,8 +791,8 @@ variable {p : Params} {c : Nat} {h f g : Ptr} {mont : Bool} (hh : PtrOk h) (hf :
 
 include hc in
 theorem dot_pre {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
-    (rf : ∀ j < c, Proof.MlDsa.Reduced s.mem (pa s (famP f j)))
-    (rg : ∀ j < c, Proof.MlDsa.Reduced s.mem (pa s (famP g j)))
+    (rf : ∀ j < c, (Proof.MlDsa.Arith.Representation.row mont j).Ok s.mem (pa s (famP f j)))
+    (rg : ∀ j < c, (Proof.MlDsa.Arith.Representation.hat mont).Ok s.mem (pa s (famP g j)))
     (hv : s1.gpr .rdi = pa s h ∧ s1.gpr .rsi = pa s f ∧ s1.gpr .rdx = pa s g)
     (hm : s1.mem = s.mem) (k : Keep MlKem.X86_64.argRegs s s1) :
     (Proof.MlDsa.Arith.Representation.dotContract c mont X86_64.abi stk).pre
@@ -795,20 +801,15 @@ theorem dot_pre {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
   have i3 := inB_mono w1
   have L := S.lay
   have hsp := keep_rsp k
-  have pos : ∀ {q : Ptr}, (∀ j < c, inB (kgB p) (famP q j) 1024 = true) →
-      (∀ j < c, Proof.MlDsa.Reduced s.mem (pa s (famP q j))) →
-      ∀ j < c, Proof.MlDsa.PositiveReduced (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0))
-        (pa s q + BitVec.ofNat 64 (1024 * j)) :=
-    fun hi hr j hj k hk => by
-      rw [← pa_famP, ce_coeffAt (by rw [hsp]; exact L.stkD (hi j hj)) hk, hm]
-      exact Nat.lt_trans (hr j hj k hk) (by decide)
   sig_pre [Proof.MlDsa.Arith.Representation.dotContract, Proof.MlDsa.Arith.Representation.dotSig, X86_64.abi, VG.X86_64.argRegs]
   simp only [Sig.conj_cons, and_assoc]
   simp only [hv.1, hv.2.1, hv.2.2]
   cpre L hsp S.h24
   all_goals first
-    | exact pos (fun j hj => (hfam j hj).1) rf
-    | exact pos (fun j hj => (hfam j hj).2) rg
+    | exact fun j hj => by
+        rw [← pa_famP]; exact ce_formOk (by rw [hsp]; exact L.stkD (hfam j hj).1) (by rw [hm]; exact rf j hj)
+    | exact fun j hj => by
+        rw [← pa_famP]; exact ce_formOk (by rw [hsp]; exact L.stkD (hfam j hj).2) (by rw [hm]; exact rg j hj)
     | (rcases stk with _ | n
        · trivial
        · exact ceWf hsp S.h24 hstk)
@@ -821,11 +822,12 @@ theorem dot_pre {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
 include hh hf hg hc in
 theorem dotAt_ok {sfx : String} {cd : Prog isa}
     (hcd : Callee cd fun stk => Proof.MlDsa.Arith.Representation.dotContract c mont X86_64.abi stk) {s : State}
-    (S : Site p s) (rf : ∀ j < c, Proof.MlDsa.Reduced s.mem (pa s (famP f j)))
-    (rg : ∀ j < c, Proof.MlDsa.Reduced s.mem (pa s (famP g j))) :
+    (S : Site p s) (rf : ∀ j < c, (Proof.MlDsa.Arith.Representation.row mont j).Ok s.mem (pa s (famP f j)))
+    (rg : ∀ j < c, (Proof.MlDsa.Arith.Representation.hat mont).Ok s.mem (pa s (famP g j))) :
     WP isa (dotAt sfx cd c h f g) s fun s' => Post s s' [⟨pa s h, 1024⟩] ∧ MX s' = MX s ∧
-      Proof.MlDsa.PolyIs s'.mem (pa s h) (Proof.MlDsa.Arith.Representation.encode mont (Proof.MlDsa.dotNTT
-        (fun j => Proof.MlDsa.polyAt s.mem (pa s (famP f j))) (fun j => Proof.MlDsa.polyAt s.mem (pa s (famP g j))) c)) := by
+      (Proof.MlDsa.Arith.Representation.sum mont).Is s'.mem (pa s h) (Proof.MlDsa.Arith.Representation.encode mont (Proof.MlDsa.dotNTT
+        (fun j => (Proof.MlDsa.Arith.Representation.row mont j).val s.mem (pa s (famP f j)))
+        (fun j => (Proof.MlDsa.Arith.Representation.hat mont).val s.mem (pa s (famP g j))) c)) := by
   obtain ⟨w1, i1, i2, _, _, hfam⟩ := dotChk_spec hc
   have L := S.lay
   refine WP.mono (primOk hcd (noLd_append (noLd_append (lea_noLd _ _) (lea_noLd _ _)) (lea_noLd _ _))
@@ -838,8 +840,8 @@ theorem dotAt_ok {sfx : String} {cd : Prog isa}
   sig_post [Proof.MlDsa.Arith.Representation.dotContract, Proof.MlDsa.Arith.Representation.dotSig, X86_64.abi, VG.X86_64.argRegs] at hpost
   simp only [hv.1, hv.2.1, hv.2.2, hm₂] at hpost
   rw [VG.Proof.MlDsa.Arith.dotNTT_congr
-    (fun j hj => by rw [← pa_famP, ce_polyAt (by rw [hsp]; exact L.stkD (hfam j hj).1), hm])
-    (fun j hj => by rw [← pa_famP, ce_polyAt (by rw [hsp]; exact L.stkD (hfam j hj).2), hm])] at hpost
+    (fun j hj => by rw [← pa_famP, ce_formVal (by rw [hsp]; exact L.stkD (hfam j hj).1), hm])
+    (fun j hj => by rw [← pa_famP, ce_formVal (by rw [hsp]; exact L.stkD (hfam j hj).2), hm])] at hpost
   exact hpost
 
 include hh hf hg hc in
@@ -847,8 +849,8 @@ theorem dotAt_tr {sfx : String} {cd : Prog isa}
     (hcd : Callee cd fun stk => Proof.MlDsa.Arith.Representation.dotContract c mont X86_64.abi stk)
     (hbh : h.1 ∈ kgRegs) (hbf : f.1 ∈ kgRegs) (hbg : g.1 ∈ kgRegs) :
     RelCT isa (fun x y => Two p x y ∧
-      ((∀ j < c, Proof.MlDsa.Reduced x.mem (pa x (famP f j))) ∧ ∀ j < c, Proof.MlDsa.Reduced x.mem (pa x (famP g j))) ∧
-      ((∀ j < c, Proof.MlDsa.Reduced y.mem (pa y (famP f j))) ∧ ∀ j < c, Proof.MlDsa.Reduced y.mem (pa y (famP g j))))
+      ((∀ j < c, (Proof.MlDsa.Arith.Representation.row mont j).Ok x.mem (pa x (famP f j))) ∧ ∀ j < c, (Proof.MlDsa.Arith.Representation.hat mont).Ok x.mem (pa x (famP g j))) ∧
+      ((∀ j < c, (Proof.MlDsa.Arith.Representation.row mont j).Ok y.mem (pa y (famP f j))) ∧ ∀ j < c, (Proof.MlDsa.Arith.Representation.hat mont).Ok y.mem (pa y (famP g j))))
       (dotAt sfx cd c h f g) fun _ _ => True := by
   obtain ⟨w1, i1, i2, _, _, _⟩ := dotChk_spec hc
   have cov : ∀ {x : State}, Lay kgR (kgW p) x → Covers ([⟨pa x f, c * 256 * 4⟩, ⟨pa x g, c * 256 * 4⟩] ++

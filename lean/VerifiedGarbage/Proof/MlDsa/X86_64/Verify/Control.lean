@@ -555,48 +555,50 @@ theorem ip_cov : Covers ([] ++ [⟨pa s f, 1024⟩, ⟨pa s (sc oSS), 1024⟩]) 
   simp only [ipChk, Bool.and_eq_true] at hc
   exact ⟨Covers.right (Covers.cons (L.cW hc.1.2) (L.cW hc.2)), Covers.cons (L.cW hc.1.2) (L.cW hc.2)⟩
 
-theorem ip_pre {t : Poly → Poly} (hr : Reduced s.mem (pa s f)) {s1 : State} (h1 : Args (ipArgs f) s s1) :
-    (inPlaceContract X86_64.abi (t : Poly → Poly) 16).pre
+theorem ip_pre {F G : Form} {t : Poly → Poly} (hr : F.Ok s.mem (pa s f)) {s1 : State} (h1 : Args (ipArgs f) s s1) :
+    (transformContract F G X86_64.abi t 16).pre
       (s1.callEntry.withRegions [] [⟨pa s f, 1024⟩, ⟨pa s (sc oSS), 1024⟩]) := by
   simp only [ipChk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨c1, c2⟩, c3⟩, _⟩, _⟩ := hc
   have g1 : s1.gpr .rdi = pa s f := h1.r0
   have g2 : s1.gpr .rsi = pa s (sc oSS) := h1.r1
-  sig_pre [inPlaceContract, inPlaceSig, X86_64.abi, VG.X86_64.argRegs]
+  sig_pre [transformContract, inPlaceSig, X86_64.abi, VG.X86_64.argRegs]
   rw [g1, g2, h1.rsp, h1.1.2]
   exact ⟨L.sp16, rfl, L.disj c1, L.ret8 c2, L.ret8 c3, L.stk16 c2, L.stk16 c3, L.nwp c2, L.nwp c3,
-    L.wreduced c2 _ hr⟩
+    L.wformOk c2 _ hr⟩
 
 end
 
-theorem ipAt_ok {t : Poly → Poly} {n : String} {c : Prog isa} (C : CalleeOk c (inPlaceContract X86_64.abi t 16))
+theorem ipAt_ok {F G : Form} {t : Poly → Poly} {n : String} {c : Prog isa}
+    (C : CalleeOk c (transformContract F G X86_64.abi t 16))
     {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {f : Ptr} (hc : ipChk (rbs ++ wbs) wbs f = true)
-    (hr : Reduced s.mem (pa s f)) :
+    (hr : F.Ok s.mem (pa s f)) :
     WP isa (callAt n c (ipArgs f)) s fun s' => PPostB s s' [(f, 1024), (sc oSS, 1024)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
-      PolyIs s'.mem (pa s f) (t (polyAt s.mem (pa s f))) := by
+      G.Is s'.mem (pa s f) (t (F.val s.mem (pa s f))) := by
   refine WP.mono (callAt_ok C.correct C.nosp C.depth (ip_args L.ok hc) (by simp only [List.map_cons, List.map_nil]; decide)
     (fun s1 h1 => ip_pre L hc hr h1) (ip_cov L hc).1 (ip_cov L hc).2)
     fun s' ⟨hP, s1, h1, s₂, hm, _, hq⟩ => ⟨hP.b, hP.cs .r15 (by decide), ?_⟩
   have g1 : s1.gpr .rdi = pa s f := h1.r0
   have c2 : inB (rbs ++ wbs) f 1024 = true := by
     simp only [ipChk, Bool.and_eq_true] at hc; exact hc.1.1.1.2
-  sig_post [inPlaceContract, inPlaceSig, X86_64.abi, VG.X86_64.argRegs] at hq
-  rw [g1, hm, h1.rsp, h1.1.2, L.wpolyAt c2] at hq
+  sig_post [transformContract, inPlaceSig, X86_64.abi, VG.X86_64.argRegs] at hq
+  rw [g1, hm, h1.rsp, h1.1.2, L.wformVal c2] at hq
   exact hq
 
-theorem ipAt_tr {t : Poly → Poly} {n : String} {c : Prog isa} (C : CalleeOk c (inPlaceContract X86_64.abi t 16))
+theorem ipAt_tr {F G : Form} {t : Poly → Poly} {n : String} {c : Prog isa}
+    (C : CalleeOk c (transformContract F G X86_64.abi t 16))
     {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs)) {f : Ptr} (hc : ipChk (rbs ++ wbs) wbs f = true)
     {P : State → State → Prop}
-    (hP : ∀ x y, P x y → Lay rbs wbs x ∧ Lay rbs wbs y ∧ Reduced x.mem (pa x f) ∧ Reduced y.mem (pa y f) ∧ SameB x y) :
+    (hP : ∀ x y, P x y → Lay rbs wbs x ∧ Lay rbs wbs y ∧ F.Ok x.mem (pa x f) ∧ F.Ok y.mem (pa y f) ∧ SameB x y) :
     RelCT isa P (callAt n c (ipArgs f)) fun _ _ => True := by
   refine callAt_tr C.okMx (C.ctMx fun _ _ h => h) (ip_args hS hc) (by simp only [List.map_cons, List.map_nil]; decide) ?_
   · intro x y x1 y1 hp h1 h2
     obtain ⟨Lx, Ly, rx, ry, e⟩ := hP x y hp
-    refine ⟨_, _, _, _, ip_pre (t := t) Lx hc rx h1, ip_pre (t := t) Ly hc ry h2, ?_, (ip_cov Lx hc).1, (ip_cov Lx hc).2,
+    refine ⟨_, _, _, _, ip_pre (F := F) (G := G) (t := t) Lx hc rx h1, ip_pre (F := F) (G := G) (t := t) Ly hc ry h2, ?_, (ip_cov Lx hc).1, (ip_cov Lx hc).2,
       (ip_cov Ly hc).1, (ip_cov Ly hc).2, e.2⟩
     have hb : f.1 ∈ bases := by
       simp only [ipChk, Bool.and_eq_true] at hc; exact ptr_bs hS hc.1.1.1.2
-    sig_pub [Contract.mxFree, inPlaceContract, inPlaceSig, X86_64.abi, VG.X86_64.argRegs]
+    sig_pub [Contract.mxFree, transformContract, inPlaceSig, X86_64.abi, VG.X86_64.argRegs]
     rw [h1.r0, h2.r0, h1.r1,
       h2.r1, h1.rsp, h2.rsp]
     exact ⟨by rw [e.2], by simp only [Arg.val]; rw [e.pa hb], by simp only [Arg.val]; rw [e.pa (by decide)]⟩
@@ -650,7 +652,8 @@ theorem dot_cov : Covers ([⟨pa s f, c * 256 * 4⟩, ⟨pa s g, c * 256 * 4⟩]
   obtain ⟨⟨⟨⟨⟨_, c3⟩, c4⟩, c5⟩, c6⟩, _⟩ := hc
   exact ⟨Covers.append_left (Covers.cons (L.cR c4) (L.cR c5)) (L.cR c3), L.cW c6⟩
 
-theorem dot_pre (hf : ∀ j < c, Reduced s.mem (pa s (famP f j))) (hg : ∀ j < c, Reduced s.mem (pa s (famP g j)))
+theorem dot_pre (hf : ∀ j < c, (row mont j).Ok s.mem (pa s (famP f j)))
+    (hg : ∀ j < c, (hat mont).Ok s.mem (pa s (famP g j)))
     {s1 : State} (h1 : Args (dotArgs h f g) s s1) :
     (dotContract c mont X86_64.abi 16).pre
       (s1.callEntry.withRegions [⟨pa s f, c * 256 * 4⟩, ⟨pa s g, c * 256 * 4⟩] [⟨pa s h, 1024⟩]) := by
@@ -662,24 +665,21 @@ theorem dot_pre (hf : ∀ j < c, Reduced s.mem (pa s (famP f j))) (hg : ∀ j < 
   have g3 : s1.gpr .rdx = pa s g := h1.r2
   sig_pre [dotContract, dotSig, X86_64.abi, VG.X86_64.argRegs]
   rw [g1, g2, g3, h1.rsp, h1.1.2]
-  have pos : ∀ {p : Ptr} (v : BitVec 64), (∀ j < c, inB (rbs ++ wbs) (famP p j) 1024 = true) →
-      (∀ j < c, Reduced s.mem (pa s (famP p j))) →
-      ∀ j < c, PositiveReduced (s.mem.writeW (s.gpr .rsp - 8) v) (pa s p + BitVec.ofNat 64 (1024 * j)) :=
-    fun v hi hr j hj k hk => by
-      rw [← pa_famP]
-      exact Nat.lt_trans (L.wreduced (hi j hj) v (hr j hj) k hk) (by decide)
   exact ⟨L.sp16, rfl, rfl, L.disj c1, L.disj c2, L.ret8 c3, L.ret8 c4, L.ret8 c5, L.stk16 c3, L.stk16 c4,
-    L.stk16 c5, L.nwp c3, L.nwp c4, L.nwp c5, pos _ (fun j hj => (fam j hj).1) hf, pos _ (fun j hj => (fam j hj).2) hg⟩
+    L.stk16 c5, L.nwp c3, L.nwp c4, L.nwp c5,
+    fun j hj => by rw [← pa_famP]; exact L.wformOk (fam j hj).1 _ (hf j hj),
+    fun j hj => by rw [← pa_famP]; exact L.wformOk (fam j hj).2 _ (hg j hj)⟩
 
 end
 
 theorem dotAt_ok {P : Prims} {c : Nat} (C : CalleeOk (P.dot c) (dotContract c P.montgomery X86_64.abi 16))
     {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {h f g : Ptr}
-    (hc : dotChk (rbs ++ wbs) wbs c h f g = true) (hf : ∀ j < c, Reduced s.mem (pa s (famP f j)))
-    (hg : ∀ j < c, Reduced s.mem (pa s (famP g j))) :
+    (hc : dotChk (rbs ++ wbs) wbs c h f g = true) (hf : ∀ j < c, (row P.montgomery j).Ok s.mem (pa s (famP f j)))
+    (hg : ∀ j < c, (hat P.montgomery).Ok s.mem (pa s (famP g j))) :
     WP isa (dotAt P c h f g) s fun s' => PPostB s s' [(h, 1024)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
-      PolyIs s'.mem (pa s h) (encode P.montgomery (dotNTT (fun j => polyAt s.mem (pa s (famP f j)))
-        (fun j => polyAt s.mem (pa s (famP g j))) c)) := by
+      (sum P.montgomery).Is s'.mem (pa s h) (encode P.montgomery
+        (dotNTT (fun j => (row P.montgomery j).val s.mem (pa s (famP f j)))
+          (fun j => (hat P.montgomery).val s.mem (pa s (famP g j))) c)) := by
   refine WP.mono (callAt_ok C.correct C.nosp C.depth (dot_args L.ok hc) (by simp only [List.map_cons, List.map_nil]; decide)
     (fun s1 h1 => dot_pre L hc hf hg h1) (dot_cov L hc).1 (dot_cov L hc).2)
     fun s' ⟨hP, s1, h1, s₂, hm, _, hq⟩ => ⟨hP.b, hP.cs .r15 (by decide), ?_⟩
@@ -687,16 +687,18 @@ theorem dotAt_ok {P : Prims} {c : Nat} (C : CalleeOk (P.dot c) (dotContract c P.
   sig_post [dotContract, dotSig, X86_64.abi, VG.X86_64.argRegs] at hq
   rw [h1.r0, h1.r1, h1.r2, hm, h1.rsp, h1.1.2] at hq
   simp only [Arg.val] at hq
-  rw [VG.Proof.MlDsa.Arith.dotNTT_congr (fun j hj => by rw [← pa_famP, L.wpolyAt (fam j hj).1])
-    (fun j hj => by rw [← pa_famP, L.wpolyAt (fam j hj).2])] at hq
+  rw [VG.Proof.MlDsa.Arith.dotNTT_congr (fun j hj => by rw [← pa_famP, L.wformVal (fam j hj).1])
+    (fun j hj => by rw [← pa_famP, L.wformVal (fam j hj).2])] at hq
   exact hq
 
 theorem dotAt_tr {P : Prims} {c : Nat} (C : CalleeOk (P.dot c) (dotContract c P.montgomery X86_64.abi 16))
     {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs)) {h f g : Ptr}
     (hc : dotChk (rbs ++ wbs) wbs c h f g = true) {Q : State → State → Prop}
     (hQ : ∀ x y, Q x y → Lay rbs wbs x ∧ Lay rbs wbs y ∧
-      ((∀ j < c, Reduced x.mem (pa x (famP f j))) ∧ ∀ j < c, Reduced x.mem (pa x (famP g j))) ∧
-      ((∀ j < c, Reduced y.mem (pa y (famP f j))) ∧ ∀ j < c, Reduced y.mem (pa y (famP g j))) ∧ SameB x y) :
+      ((∀ j < c, (row P.montgomery j).Ok x.mem (pa x (famP f j))) ∧
+        ∀ j < c, (hat P.montgomery).Ok x.mem (pa x (famP g j))) ∧
+      ((∀ j < c, (row P.montgomery j).Ok y.mem (pa y (famP f j))) ∧
+        ∀ j < c, (hat P.montgomery).Ok y.mem (pa y (famP g j))) ∧ SameB x y) :
     RelCT isa Q (dotAt P c h f g) fun _ _ => True := by
   refine callAt_tr C.okMx (C.ctMx fun _ _ h => h) (dot_args hS hc) (by simp only [List.map_cons, List.map_nil]; decide) ?_
   intro x y x1 y1 hp h1 h2

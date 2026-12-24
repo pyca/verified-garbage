@@ -20,10 +20,6 @@ namespace VG.Proof.MlDsa
 
 open VG.Spec VG.Spec.MlDsa
 
-/-- Nonnegative representatives below `3 * q`, which x86-64's sums of products take. -/
-def PositiveReduced (m : Mem) (p : Addr) : Prop :=
-  ∀ i<n, (coeffAt m p i).toNat<3*q
-
 /-- Interpret each stored 32-bit coefficient as a signed integer modulo q. -/
 def signedPolyAt (m : Mem) (p : Addr) : Poly :=
   Vector.ofFn fun i => ofInt (coeffAt m p i.val).toInt

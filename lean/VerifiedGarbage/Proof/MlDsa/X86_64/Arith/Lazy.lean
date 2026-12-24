@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Mxcsr
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
 public import VerifiedGarbage.Proof.MlDsa.Arith.Ntt
 public import VerifiedGarbage.Proof.MlDsa.Arith.Lazy
+public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
 public import VerifiedGarbage.Proof.MlDsa.Arith.Mont
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx2
 public import VerifiedGarbage.Proof.MlDsa.Arith.Mem
@@ -80,9 +81,6 @@ theorem bv_toNat (x : Word) : (bv x).toNat = x.val := by
 
 theorem bv_ofBv (b : BitVec 32) : bv (ofBv b) = b := BitVec.eq_of_toNat_eq (bv_toNat _)
 
-theorem eq_bv {b : BitVec 32} {x : Word} (h : b.toNat = x.val) : b = bv x :=
-  BitVec.eq_of_toNat_eq (h.trans (bv_toNat x).symm)
-
 /-- The signed value of a coefficient. -/
 def sval (x : Word) : Int := (bv x).toInt
 
@@ -108,11 +106,6 @@ theorem sval_sub {x y : Word} (h : -2147483648 ≤ sval x - sval y) (h' : sval x
 
 /-! ## Reductions -/
 
-/-- `pmaddwd` by `q` on a doubleword. -/
-def maddQ (k : BitVec 32) : BitVec 32 :=
-  (k.extractLsb' 0 16).signExtend 32 * (0xE001#16).signExtend 32 +
-    (k.extractLsb' 16 16).signExtend 32 * (0x007F#16).signExtend 32
-
 /-- `d - q` if it is not negative, as `psubd` and `pminud` compute it. -/
 def csubS (r : BitVec 32) : BitVec 32 := if r.ult (r - 8380417#32) then r else r - 8380417#32
 
@@ -134,6 +127,7 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Arith
 open VG.Proof.MlDsa.Arith hiding bfly blockN layF
 open VG.Proof.MlDsa.Arith.Lazy
 open VG.Proof.MlDsa (coeffAt)
+open VG.Proof.MlDsa.Arith.Representation (Form signedPolyAt_get)
 open VG.Spec.MlDsa (q Zq n)
 
 /-! ## Polynomials -/
@@ -142,23 +136,44 @@ open VG.Spec.MlDsa (q Zq n)
 def Rel (b : Nat) (F : Poly) (f : VG.Spec.MlDsa.Poly) : Prop :=
   ∀ i < 256, Below b F[i]! ∧ residue F[i]! = f[i]!
 
-/-- The canonical coefficients as doublewords. -/
-def lift (f : VG.Spec.MlDsa.Poly) : Poly := f.map fun x => ⟨x.val, Nat.lt_trans x.isLt (by decide)⟩
+/-- The stored doublewords of a polynomial. -/
+def raw (m : VG.Mem) (p : Addr) : Poly := Vector.ofFn fun i => ofBv (coeffAt m p i.val)
 
-theorem lift_rel (f : VG.Spec.MlDsa.Poly) : Rel 1 (lift f) f := by
-  intro i hi
-  have he : (lift f)[i]!.val = f[i]!.val := by
-    rw [getElem!_pos (lift f) i hi, lift, Vector.getElem_map, getElem!_pos f i hi]
-  have hf : f[i]!.val < 8380417 := f[i]!.isLt
-  have hs : sval (lift f)[i]! = f[i]!.val := by rw [sval_eq, he]; omega_using [hf]
-  refine ⟨⟨by omega_using [hs, hf], by omega_using [hs, hf]⟩, Fin.ext ?_⟩
-  rw [residue_val, hs]; omega_using [hf]
+theorem raw_bv (m : VG.Mem) (p : Addr) {i : Nat} (hi : i < 256) : coeffAt m p i = bv (raw m p)[i]! := by
+  rw [getElem!_pos (raw m p) i hi, raw, Vector.getElem_ofFn, bv_ofBv]
 
-theorem lift_mem {m : Mem} {p : Addr} {f : VG.Spec.MlDsa.Poly} (hp : VG.Proof.MlDsa.PolyIs m p f) :
-    ∀ i < 256, (coeffAt m p i).toNat = (lift f)[i]!.val := by
+theorem ofInt_eq (x : Int) : VG.Spec.MlDsa.ofInt x = toZq x := by
+  apply Fin.ext
+  change (x % 8380417).toNat % 8380417 = (x % 8380417).toNat
+  omega
+
+/-- Signed coefficients in memory. -/
+theorem raw_signed {b : Nat} {m : VG.Mem} {p : Addr} (h : (Form.signed b).Ok m p) :
+    Rel b (raw m p) ((Form.signed b).val m p) := by
   intro i hi
-  rw [VG.Proof.MlDsa.Arith.polyIs_toNat hp hi, getElem!_pos (lift f) i hi, lift, Vector.getElem_map,
-    getElem!_pos f i hi]
+  have e : sval (raw m p)[i]! = (coeffAt m p i).toInt := by rw [sval, ← raw_bv m p hi]
+  have hb : -((b : Int) * (q : Int)) < (coeffAt m p i).toInt ∧ (coeffAt m p i).toInt < (b : Int) * (q : Int) := h i hi
+  have hq : (q : Int) = 8380417 := by decide
+  refine ⟨by rw [Below, e, ← hq]; exact hb, ?_⟩
+  rw [residue, e, ← ofInt_eq]
+  exact (signedPolyAt_get m p hi).symm
+
+/-- Canonical ones. -/
+theorem raw_canonical {m : VG.Mem} {p : Addr} (h : Form.canonical.Ok m p) :
+    Rel 1 (raw m p) (Form.canonical.val m p) := by
+  obtain ⟨h1, h2⟩ := Form.of_polyIs (.signed (1 : Nat)) (fun b hb => by cases hb; decide) ⟨h, rfl⟩
+  have h3 := raw_signed h1
+  rw [h2] at h3
+  exact h3
+
+/-- What a transform stores without reducing it. -/
+theorem signed_of_rel {b : Nat} {F : Poly} {f : VG.Spec.MlDsa.Poly} (hF : Rel b F f) {m : VG.Mem} {p : Addr}
+    (h : ∀ i < 256, coeffAt m p i = bv F[i]!) : (Form.signed b).Is m p f := by
+  have hq : (q : Int) = 8380417 := by decide
+  refine ⟨fun i hi => by rw [h i hi, hq]; exact (hF i hi).1, ext_getElem! fun i hi => ?_⟩
+  refine (signedPolyAt_get m p hi).trans ?_
+  rw [h i hi, ofInt_eq, ← (hF i hi).2]
+  rfl
 
 /-! ## Vector instructions -/
 
@@ -171,20 +186,6 @@ theorem qword_pmuldq (x y : BitVec 128) {j : Nat} (hj : j < 2) :
 theorem dword_psrld (a : BitVec 128) (k : BitVec 8) (hk : k.toNat < 32) {i : Nat} (hi : i < 4) :
     dword (XShiftOp.eval .psrld a k) i = dword a i >>> k.toNat := by
   rcases cases4 hi with rfl | rfl | rfl | rfl <;> simp [XShiftOp.eval, show ¬ 31 < k.toNat by omega_using [hk]]
-
-theorem dword_pmaddwd_q (a : BitVec 128) {i : Nat} (hi : i < 4) :
-    dword (XBinOp.eval .pmaddwd a qV) i = maddQ (dword a i) := by
-  have hw : ∀ k < 2, word a (2 * i + k) = (dword a i).extractLsb' (16 * k) 16 := fun k hk => by
-    apply BitVec.eq_of_getLsbD_eq
-    intro b hb
-    simp only [word, dword, BitVec.getLsbD_extractLsb', hb, decide_true, Bool.true_and,
-      show 16 * k + b < 32 by omega_using [hk, hb], show 16 * (2 * i + k) + b = 32 * i + (16 * k + b) by omega_using []]
-  have hq : ∀ i < 4, word qV (2 * i) = 0xE001#16 ∧ word qV (2 * i + 1) = 0x007F#16 := by decide
-  have e : dword (XBinOp.eval .pmaddwd a qV) i = mulWordsSigned (word a (2 * i)) (word qV (2 * i)) +
-      mulWordsSigned (word a (2 * i + 1)) (word qV (2 * i + 1)) := by
-    rcases cases4 hi with rfl | rfl | rfl | rfl <;> simp [XBinOp.eval]
-  rw [e, (hq i hi).1, (hq i hi).2, hw 1 (by decide), show word a (2 * i) = _ from hw 0 (by decide)]
-  rfl
 
 theorem dword_pminud (a b : BitVec 128) {i : Nat} (hi : i < 4) :
     dword (XBinOp.eval .pminud a b) i = if (dword a i).ult (dword b i) then dword a i else dword b i := by
@@ -204,21 +205,37 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Arith
 open VG.Proof.MlDsa.Arith
 open VG.Proof.MlKem.X86_64 (writesIn writesOnly_of Keep WP.keep gprPreserved_of mxR)
 open VG.Spec.MlDsa (Poly)
-open VG.Proof.MlDsa (polyAt PolyIs)
+open VG.Proof.MlDsa.Arith.Representation (Form)
 
 /-! ## The frame of a transform -/
 
+/-- `vg_mldsa_ntt(f = rdi, scratch = rsi)` and `vg_mldsa_inv_ntt`: `f`, in the
+form `F`, becomes `t f`, in the form `G`. -/
+def transK (F G : Form) (t : Poly → Poly) : Contract isa where
+  pre s :=
+    s.rd = [] ∧ s.wr = [pR (s.gpr .rdi), pR (s.gpr .rsi)] ∧ (pR (s.gpr .rdi)).Disjoint (pR (s.gpr .rsi)) ∧
+    (retR s).Disjoint (pR (s.gpr .rdi)) ∧ (retR s).Disjoint (pR (s.gpr .rsi)) ∧ F.Ok s.mem (s.gpr .rdi)
+  post s s' := G.Is s'.mem (s.gpr .rdi) (t (F.val s.mem (s.gpr .rdi)))
+  pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rsp = s₂.gpr .rsp
+
+theorem trans_agree {F G : Form} {t : Poly → Poly} (s₁ s₂ : State) (_ : (transK F G t).pre s₁) (_ : (transK F G t).pre s₂)
+    (hp : (transK F G t).pub s₁ s₂) : X86_64.Taint.Agree (X86_64.Taint.ofRegs [.rdi, .rsi, .rsp]) s₁ s₂ :=
+  X86_64.Taint.agree_ofRegs fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    exacts [hp.1, hp.2.1, hp.2.2]
+
 /-- A transform in place whose body, run after `noMx_ok`'s prologue, computes
 `t` and writes only its two buffers meets the contract and the ABI. -/
-theorem ymx_correct {t : Poly → Poly} {c : Prog isa} (s : State) (hs : (inPlaceK t).pre s)
+theorem ymx_correct {F G : Form} {t : Poly → Poly} {c : Prog isa} (s : State) (hs : (transK F G t).pre s)
     (hctl : ctlOk c = true)
     (hk' : Code.allInstrs (writesIn [.rax, .rcx, .rdx, .r8, .r9, .r11])
       c = true)
     (hl : ∀ s1, Keep [.rax, .r11] s s1 → Frame [mxR (s.gpr .rsi)] s.mem s1.mem →
-      WP isa c s1 fun s' => PolyIs s'.mem (s.gpr .rdi) (t (polyAt s.mem (s.gpr .rdi))) ∧
+      WP isa c s1 fun s' => G.Is s'.mem (s.gpr .rdi) (t (F.val s.mem (s.gpr .rdi))) ∧
         Frame [pR (s.gpr .rdi), pR (s.gpr .rsi)] s.mem s'.mem) :
     ∃ tr s', Exec isa c s tr s' ∧
-      abiPreserved s s' ∧ (inPlaceK t).post s s' := by
+      abiPreserved s s' ∧ (transK F G t).post s s' := by
   have hd : (pR (s.gpr .rdi)).Disjoint (pR (s.gpr .rsi)) := hs.2.2.1
   have hW := noMx_ok hl
   obtain ⟨tr, s', he, ⟨s2, ⟨hP, hf⟩, hf', -⟩, hk⟩ := WP.keep [.rax, .rcx, .rdx, .r8, .r9, .r11] hW (writesOnly_of hk')
@@ -226,7 +243,7 @@ theorem ymx_correct {t : Poly → Poly} {c : Prog isa} (s : State) (hs : (inPlac
     (hf.trans (hf'.sub fun r hr => ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), ?_⟩))
     (by simpa using ⟨hs.2.2.2.1, hs.2.2.2.2.1⟩)), ?_⟩
   · rw [List.mem_singleton.mp hr]; exact mx_sub' _
-  · exact polyIs_frame hf' (fun r hr => by
+  · exact Form.Is.frame hf' (fun r hr => by
       rw [List.mem_singleton.mp hr]; exact hd.sub_right (mx_sub' _)) hP
 
 end VG.Proof.MlDsa.X86_64.Arith

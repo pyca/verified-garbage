@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.MlKem.X86_64.Rel
 public import VerifiedGarbage.Proof.Framework.X86_64.Call
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8Contract
+public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Verify.Frag
 import VerifiedGarbage.Proof.MlKem.X86_64.Bytes
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -417,6 +418,11 @@ theorem Lay.keepRed (hP : PPostB s s' ws) (hc : keepB (rbs ++ wbs) ws p 1024 = t
   rw [hP.pa (keepB_bs hc)]
   exact Proof.MlDsa.Verify.reduced_frame hP.frame (L.fdisj hc) h
 
+theorem Lay.keepForm {F : Proof.MlDsa.Arith.Representation.Form} {f : Spec.MlDsa.Poly} (hP : PPostB s s' ws)
+    (hc : keepB (rbs ++ wbs) ws p 1024 = true) (h : F.Is s.mem (pa s p) f) : F.Is s'.mem (pa s' p) f := by
+  rw [hP.pa (keepB_bs hc)]
+  exact h.frame hP.frame (L.fdisj hc)
+
 theorem Lay.keepHint {k : Nat} {h : List (Vector Bool Spec.MlDsa.n)} (hP : PPostB s s' ws)
     (hc : keepB (rbs ++ wbs) ws p (1024 * k) = true)
     (hh : Proof.MlDsa.HintIs s.mem (pa s p) k h) : Proof.MlDsa.HintIs s'.mem (pa s' p) k h := by
@@ -746,6 +752,16 @@ theorem Lay.wpolyAt {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (v : BitVec 6
 theorem Lay.wcoeffAt {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (v : BitVec 64) {i : Nat} (hi : i < n) :
     coeffAt (s.mem.writeW (s.gpr .rsp - 8) v) (pa s p) i = coeffAt s.mem (pa s p) i :=
   Proof.MlDsa.Verify.coeffAt_congr (L.wbytes h v) hi
+
+theorem Lay.wformOk {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (v : BitVec 64)
+    {F : Proof.MlDsa.Arith.Representation.Form} (hF : F.Ok s.mem (pa s p)) :
+    F.Ok (s.mem.writeW (s.gpr .rsp - 8) v) (pa s p) :=
+  F.ok_congr (fun _ hi => L.wcoeffAt h v hi) hF
+
+theorem Lay.wformVal {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (v : BitVec 64)
+    (F : Proof.MlDsa.Arith.Representation.Form) :
+    F.val (s.mem.writeW (s.gpr .rsp - 8) v) (pa s p) = F.val s.mem (pa s p) :=
+  F.val_congr fun _ hi => L.wcoeffAt h v hi
 
 theorem Lay.whintAt {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (v : BitVec 64) :
     hintAt (s.mem.writeW (s.gpr .rsp - 8) v) (pa s p) 1 = hintAt s.mem (pa s p) 1 := by

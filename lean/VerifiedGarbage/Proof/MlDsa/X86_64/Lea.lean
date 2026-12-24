@@ -157,7 +157,7 @@ theorem calleeh {n : String} {N : Impl.MlDsa.X86_64.Sample.Rej8.Count} {c : Prog
 
 theorem primsOk {P : Impl.MlDsa.X86_64.KeyGen.Prims} (h : PrimsOk P) : PrimsOk P.lea where
   ntt := callee (fun _ => by
-    unfold Proof.MlDsa.nttContract Proof.MlDsa.inPlaceContract; exact Insens.sig abiInsens) h.ntt
+    unfold Proof.MlDsa.Arith.Representation.nttContract Proof.MlDsa.Arith.Representation.transformContract; exact Insens.sig abiInsens) h.ntt
   rejBounded := callee (fun _ => Insens.sig abiInsens) h.rejBounded
   rowPack := callee (fun _ => Insens.sig abiInsens) h.rowPack
   bitPack := callee (fun _ => Insens.sig abiInsens) h.bitPack
@@ -173,7 +173,7 @@ theorem primsOk {P : Impl.MlDsa.X86_64.KeyGen.Prims} (h : PrimsOk P) : PrimsOk P
     · exact callee (fun _ => Insens.sig abiInsens) (h.dot 5 (.inr (.inl rfl)))
     · exact callee (fun _ => Insens.sig abiInsens) (h.dot 7 (.inr (.inr rfl)))
   invNtt := callee (fun _ => by
-    unfold Proof.MlDsa.Arith.Representation.inverseContract Proof.MlDsa.inPlaceContract
+    unfold Proof.MlDsa.Arith.Representation.inverseContract Proof.MlDsa.Arith.Representation.transformContract
     exact Insens.sig abiInsens) h.invNtt
   keccak := spongeOk h.keccak
 
@@ -196,9 +196,9 @@ theorem rej8K_insens : Insens rej8K :=
     rwa [hs.mem, hs.gpr (by decide) (by decide)] at this⟩, h.pub⟩
 
 theorem verifyPrimsOk {P : Impl.MlDsa.X86_64.Verify.Prims} (h : PrimsOk P) : PrimsOk P.lea where
-  ntt := calleeOk (by unfold Proof.MlDsa.nttContract Proof.MlDsa.inPlaceContract; exact Insens.sig abiInsens) h.ntt
+  ntt := calleeOk (by unfold Proof.MlDsa.Arith.Representation.nttContract Proof.MlDsa.Arith.Representation.transformContract; exact Insens.sig abiInsens) h.ntt
   invNtt := calleeOk (by
-    unfold Proof.MlDsa.Arith.Representation.inverseContract Proof.MlDsa.inPlaceContract
+    unfold Proof.MlDsa.Arith.Representation.inverseContract Proof.MlDsa.Arith.Representation.transformContract
     exact Insens.sig abiInsens) h.invNtt
   dot c hc := by
     rcases hc with rfl | rfl | rfl

@@ -133,14 +133,15 @@ def row (r : Nat) (cl : Caller := direct) : Prog isa :=
 /-- 0 to `N`, masking it by 0. -/
 def zeroN : Prog isa := .seq (.block [.mov32 .rax (.imm 0)]) (mask pN)
 
-/-- `-ĉ` to `N`. -/
-def negC (cl : Caller := direct) : Prog isa := .seq zeroN (subAt P pN pC cl)
+/-- `-ĉ` to `N`: the transform of `-c`, since it leaves coefficients that
+`vg_mldsa_sub` does not take. -/
+def negC (cl : Caller := direct) : Prog isa := .seq zeroN (.seq (subAt P pN pC cl) (nttAt P pN cl))
 
-/-- The NTTs of `z` and `c`, the rows, the hash and the comparison. -/
+/-- The NTTs of `z` and `-c`, the rows, the hash and the comparison. -/
 def compute (cl : Caller := direct) : Prog isa :=
-  .seq (seqR (fun i => nttAt P (pZ i) cl) 0 p.ℓ) (.seq (nttAt P pC cl) (.seq (negC P cl) (.seq (seqR (row P p · cl) 0 p.k)
+  .seq (seqR (fun i => nttAt P (pZ i) cl) 0 p.ℓ) (.seq (negC P cl) (.seq (seqR (row P p · cl) 0 p.k)
     (.seq (hash2 P (.r12, 0) 64 (sc oB) (p.k * w1Len p) (sc oCT) p.ctildeLen cl)
-      (cmpAnd (sc oCT) (.r13, 0) p.ctildeLen)))))
+      (cmpAnd (sc oCT) (.r13, 0) p.ctildeLen))))
 
 def body (cl : Caller := direct) : Prog isa :=
   .seq (hint P p) (ifOk (.seq (seqR (zOne P p · cl) 0 p.ℓ) (ifOk (.seq (samples P p cl) (compute P p cl)))))

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.Arith.Ntt
+public import VerifiedGarbage.Proof.MlDsa.Arith.Mem
 public import VerifiedGarbage.Proof.MlDsa.MontgomeryContract
 public import VerifiedGarbage.Proof.MlDsa.FusedInverseContract
 import VerifiedGarbage.Proof.MlDsa.Arith.Zq
@@ -136,6 +137,126 @@ def encode (mont : Bool) (f : Poly) : Poly :=
 def product (mont : Bool) (f g : Poly) : Poly := encode mont (multiplyNTT f g)
 def inverse (mont : Bool) (f : Poly) : Poly := if mont then montgomeryNttInv f else nttInv f
 
+/-! ## The forms of the coefficients
+
+Between the forward transform, the products and the inverse transform the
+Montgomery-scaled functions leave signed coefficients: each reduction to
+`[0, q)` that they skip is one that the next function's products or butterflies
+do not need. The others keep canonical ones. -/
+
+/-- How the coefficients of a polynomial represent it. -/
+inductive Form
+  /-- In `[0, q)`. -/
+  | canonical
+  /-- Signed, less than `b * q` in size. -/
+  | signed (b : Int)
+
+/-- The coefficients at `p` have the form. -/
+def Form.Ok : Form → Mem → Addr → Prop
+  | .canonical, m, p => Reduced m p
+  | .signed b, m, p => ∀ i < n, -(b * q) < (coeffAt m p i).toInt ∧ (coeffAt m p i).toInt < b * q
+
+/-- The polynomial that the coefficients at `p` represent in the form. -/
+def Form.val : Form → Mem → Addr → Poly
+  | .canonical, m, p => polyAt m p
+  | .signed _, m, p => signedPolyAt m p
+
+/-- `f` is stored at `p` in the form. -/
+def Form.Is (F : Form) (m : Mem) (p : Addr) (f : Poly) : Prop := F.Ok m p ∧ F.val m p = f
+
+/-- What the forward transform leaves. -/
+def hat (mont : Bool) : Form := if mont then .signed 11 else .canonical
+
+/-- What a sum of products has, and the inverse transform takes. -/
+def sum (mont : Bool) : Form := if mont then .signed 1 else .canonical
+
+/-- The first factor `j` of a sum of products. Only that of the first product
+may be a forward transform's output, as all the second factors are, so that
+eight products fit their reduction. -/
+def row (mont : Bool) (j : Nat) : Form := if j = 0 then hat mont else sum mont
+
+theorem row_false (j : Nat) : row false j = .canonical := by unfold row; split <;> rfl
+
+theorem signedPolyAt_get (m : Mem) (p : Addr) {i : Nat} (hi : i < n) :
+    (signedPolyAt m p)[i]! = ofInt (coeffAt m p i).toInt := by
+  rw [getElem!_pos (signedPolyAt m p) i hi, signedPolyAt, Vector.getElem_ofFn]
+
+theorem Form.ok_congr (F : Form) {m m' : Mem} {p p' : Addr} (h : ∀ i < n, coeffAt m' p' i = coeffAt m p i) :
+    F.Ok m p → F.Ok m' p' := by
+  cases F
+  · exact fun ho i hi => by rw [h i hi]; exact ho i hi
+  · exact fun ho i hi => by rw [h i hi]; exact ho i hi
+
+theorem Form.val_congr (F : Form) {m m' : Mem} {p p' : Addr} (h : ∀ i < n, coeffAt m' p' i = coeffAt m p i) :
+    F.val m' p' = F.val m p := by
+  apply ext_getElem!
+  intro i hi
+  cases F
+  · simp only [Form.val]; rw [polyAt_get _ _ hi, polyAt_get _ _ hi, h i hi]
+  · simp only [Form.val]; rw [signedPolyAt_get _ _ hi, signedPolyAt_get _ _ hi, h i hi]
+
+theorem Form.Is.congr {F : Form} {m m' : Mem} {p p' : Addr} {f : Poly}
+    (h : ∀ i < n, coeffAt m' p' i = coeffAt m p i) (hf : F.Is m p f) : F.Is m' p' f :=
+  ⟨F.ok_congr h hf.1, (F.val_congr h).trans hf.2⟩
+
+theorem Form.Is.frame {F : Form} {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr} {f : Poly}
+    (hd : ∀ r ∈ rs, (polyRegion p).Disjoint r) (h : F.Is m p f) : F.Is m' p f :=
+  h.congr fun _ hi => coeffAt_frame hf hd hi
+
+/-- Canonical coefficients have every form of at least `q`. -/
+theorem Form.of_polyIs (F : Form) (hF : ∀ b, F = .signed b → 1 ≤ b) {m : Mem} {p : Addr} {f : Poly}
+    (h : PolyIs m p f) : F.Is m p f := by
+  cases F with
+  | canonical => exact h
+  | signed b =>
+    have hb := hF b rfl
+    have hi : ∀ i < n, (coeffAt m p i).toInt = ((coeffAt m p i).toNat : Int) := fun i hi => by
+      have hr := h.1 i hi
+      simp only [q] at hr
+      rw [BitVec.toInt_eq_toNat_of_lt (by omega_using [hr])]
+    refine ⟨fun i hn => ?_, ?_⟩
+    · have hr := h.1 i hn
+      rw [hi i hn]
+      simp only [q] at hr ⊢
+      omega
+    · rw [← h.2]
+      apply ext_getElem!
+      intro i hn
+      simp only [Form.val]
+      rw [signedPolyAt_get _ _ hn, polyAt_get _ _ hn, hi i hn]
+      apply Fin.ext
+      simp only [ofInt, Fin.val_ofNat, q]
+      omega
+
+theorem hat_of {mont : Bool} {m : Mem} {p : Addr} {f : Poly} (h : PolyIs m p f) : (hat mont).Is m p f :=
+  Form.of_polyIs _ (fun b hb => by cases mont <;> cases hb; decide) h
+
+theorem sum_of {mont : Bool} {m : Mem} {p : Addr} {f : Poly} (h : PolyIs m p f) : (sum mont).Is m p f :=
+  Form.of_polyIs _ (fun b hb => by cases mont <;> cases hb; decide) h
+
+theorem row_of {mont : Bool} (j : Nat) {m : Mem} {p : Addr} {f : Poly} (h : PolyIs m p f) : (row mont j).Is m p f := by
+  unfold row
+  split
+  · exact hat_of h
+  · exact sum_of h
+
+/-! ## The contracts -/
+
+/-- A polynomial in the form `F`, transformed in place to one in the form `G`. -/
+def transformContract {M : ISA} (F G : Form) (A : Abi M) (t : Poly → Poly) (stack : Nat := 0) : Contract M :=
+  inPlaceSig.contract A
+    (pre := fun f _scratch m => F.Ok m f)
+    (post := fun f _scratch m m' _ => G.Is m' f (t (F.val m f)))
+    (writeArgs := true) (stack := stack)
+
+/-- The forward transform, of canonical coefficients. -/
+def nttContract {M : ISA} (mont : Bool) (A : Abi M) (stack : Nat := 0) : Contract M :=
+  transformContract .canonical (hat mont) A ntt stack
+
+/-- The inverse transform, to canonical coefficients. -/
+def inverseContract {M : ISA} (mont : Bool) (A : Abi M) (stack : Nat := 0) : Contract M :=
+  transformContract (sum mont) .canonical A (inverse mont) stack
+
 def dotSig (count : Nat) : Sig where
   params := [("out", .array true .u32 256), ("a", .array false .u32 (count * 256)),
     ("b", .array false .u32 (count * 256))]
@@ -144,15 +265,12 @@ def dotSig (count : Nat) : Sig where
 def dotContract {M : ISA} (count : Nat) (mont : Bool) (A : Abi M) (stack : Nat := 0) : Contract M :=
   (dotSig count).contract A
     (pre := fun _out a b m =>
-      (∀ j < count, PositiveReduced m (a + BitVec.ofNat 64 (1024 * j))) ∧
-      (∀ j < count, PositiveReduced m (b + BitVec.ofNat 64 (1024 * j))))
-    (post := fun out a b m m' _ => PolyIs m' out
-      (encode mont (dotNTT (fun j => polyAt m (a + BitVec.ofNat 64 (1024 * j)))
-        (fun j => polyAt m (b + BitVec.ofNat 64 (1024 * j))) count)))
+      (∀ j < count, (row mont j).Ok m (a + BitVec.ofNat 64 (1024 * j))) ∧
+      (∀ j < count, (hat mont).Ok m (b + BitVec.ofNat 64 (1024 * j))))
+    (post := fun out a b m m' _ => (sum mont).Is m' out
+      (encode mont (dotNTT (fun j => (row mont j).val m (a + BitVec.ofNat 64 (1024 * j)))
+        (fun j => (hat mont).val m (b + BitVec.ofNat 64 (1024 * j))) count)))
     (writeArgs := true) (stack := stack)
-
-def inverseContract {M : ISA} (mont : Bool) (A : Abi M) (stack : Nat := 0) : Contract M :=
-  inPlaceContract A (inverse mont) stack
 
 theorem inverse_encode (mont : Bool) (f : Poly) : inverse mont (encode mont f) = nttInv f := by
   cases mont

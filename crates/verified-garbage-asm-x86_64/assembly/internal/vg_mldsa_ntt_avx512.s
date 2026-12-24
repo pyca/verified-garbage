@@ -9,7 +9,7 @@ vg_mldsa_ntt_avx512:
 	vmovdqu32 zmm15, ZMMWORD PTR [r9]
 	vmovdqu32 zmm9, ZMMWORD PTR [r9+64]
 	mov rdx, rdi
-	mov r8d, 768
+	mov r8d, 640
 	vmovdqu32 zmm7, ZMMWORD PTR [r9+r8*1]
 	vmovdqu32 zmm8, ZMMWORD PTR [r9+r8*1+64]
 	vmovdqu32 zmm10, ZMMWORD PTR [r9+r8*1+128]
@@ -66,7 +66,7 @@ vg_mldsa_ntt_avx512:
 	sub rcx, 1
 	jne 20b
 	mov rdx, rdi
-	mov r8d, 1152
+	mov r8d, 1024
 	mov ecx, 4
 21:
 	vmovdqu32 zmm7, ZMMWORD PTR [r9+r8*1]
@@ -123,9 +123,9 @@ vg_mldsa_ntt_avx512:
 	add r8, 384
 	sub rcx, 1
 	jne 21b
-	vmovdqu32 zmm5, ZMMWORD PTR [r9+256]
-	vmovdqu32 zmm6, ZMMWORD PTR [r9+320]
-	mov r8d, 2944
+	vmovdqu32 zmm5, ZMMWORD PTR [r9+128]
+	vmovdqu32 zmm6, ZMMWORD PTR [r9+192]
+	mov r8d, 2816
 	mov eax, 3
 22:
 	mov rdx, rdi
@@ -156,12 +156,10 @@ vg_mldsa_ntt_avx512:
 	add r8, 128
 	sub rax, 1
 	jne 22b
-	vmovdqu32 zmm5, ZMMWORD PTR [r9+384]
-	vmovdqu32 zmm6, ZMMWORD PTR [r9+448]
-	vmovdqu32 zmm7, ZMMWORD PTR [r9+512]
-	vmovdqu32 zmm8, ZMMWORD PTR [r9+576]
-	vmovdqu32 zmm10, ZMMWORD PTR [r9+128]
-	vmovdqu32 zmm11, ZMMWORD PTR [r9+192]
+	vmovdqu32 zmm5, ZMMWORD PTR [r9+256]
+	vmovdqu32 zmm6, ZMMWORD PTR [r9+320]
+	vmovdqu32 zmm7, ZMMWORD PTR [r9+384]
+	vmovdqu32 zmm8, ZMMWORD PTR [r9+448]
 	mov rdx, rdi
 	mov ecx, 8
 24:
@@ -182,18 +180,6 @@ vg_mldsa_ntt_avx512:
 	vpsubd zmm1, zmm1, zmm2
 	vpsubd zmm3, zmm0, zmm1
 	vpaddd zmm0, zmm0, zmm1
-	vpsrlq zmm4, zmm0, 23
-	vmovdqa64 zmm2, zmm10
-	vpermt2d zmm2, zmm4, zmm11
-	vpsubd zmm0, zmm0, zmm2
-	vpsubd zmm2, zmm0, zmm15
-	vpminud zmm0, zmm0, zmm2
-	vpsrlq zmm4, zmm3, 23
-	vmovdqa64 zmm2, zmm10
-	vpermt2d zmm2, zmm4, zmm11
-	vpsubd zmm3, zmm3, zmm2
-	vpsubd zmm2, zmm3, zmm15
-	vpminud zmm3, zmm3, zmm2
 	vmovdqa64 zmm1, zmm0
 	vpermt2d zmm1, zmm8, zmm3
 	vpermt2d zmm0, zmm7, zmm3
