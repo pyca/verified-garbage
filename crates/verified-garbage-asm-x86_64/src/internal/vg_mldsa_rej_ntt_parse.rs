@@ -11,52 +11,69 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_rej_ntt_parse() {
     core::arch::naked_asm!(
-        r#".base64 "TYn5SYn3SIn+vwAAAABBuiAAAAA="
+        r#"mov r9, r15
+mov r15, rsi
+mov rsi, rdi
+lea r10, [rdi+808]
+mov edi, 0
 lea r11, [rip + {VG_MLDSA_PARSE_TBL}]
-.base64 "xMF+bxPEwX5vWyDEwX5vY0A="
+vmovdqu ymm2, YMMWORD PTR [r11]
+vmovdqu ymm3, YMMWORD PTR [r11+32]
+vmovdqu ymm4, YMMWORD PTR [r11+64]
 20:
-.base64 "xf5vBsTj/QDAlMTifQDCxf3bw8X9+szF/dfBJYiIiIg9iIiIiA=="
-je 21f
-.base64 "uQgAAAA="
-23:
-.base64 "D7YGD7ZWAUQPtkYCQYPgf0HByBDByhhBAdBBAcBIgf8AAQAA"
-jb 24f
-jmp 25f
-24:
-.base64 "QYH4AeB/AA=="
-jb 26f
-jmp 27f
-26:
-.base64 "RYkEv0iDxwE="
-27:
-25:
-.base64 "SIPGA0iD6QE="
-jne 23b
-jmp 22f
-21:
-.base64 "xMF+fwS/SIPHCEiDxhg="
-22:
-.base64 "SYPqAQ=="
-jne 20b
-.base64 "SIH/AAEAAA=="
+vmovdqu ymm0, YMMWORD PTR [rsi]
+vpermq ymm0, ymm0, 148
+vpshufb ymm0, ymm0, ymm2
+vpand ymm0, ymm0, ymm3
+vpsubd ymm1, ymm0, ymm4
+vpmovmskb eax, ymm1
+and eax, -2004318072
+cmp eax, -2004318072
+vmovdqu YMMWORD PTR [r15+rdi*4], ymm0
+jne 21f
+add rdi, 8
+add rsi, 24
+22:cmp rsi, r10
+ja 25f
+cmp rdi, 248
+jbe 20b
+25:cmp rdi, 256
 je 28f
-.base64 "uRgAAAA="
+lea r10,[r10+32]
 29:
-.base64 "D7YGD7ZWAUQPtkYCQYPgf0HByBDByhhBAdBBAcBIgf8AAQAA"
-jb 210f
-jmp 211f
-210:
-.base64 "QYH4AeB/AA=="
-jb 212f
-jmp 213f
-212:
-.base64 "RYkEv0iDxwE="
-213:
-211:
-.base64 "SIPGA0iD6QE="
-jne 29b
+movzx eax, BYTE PTR [rsi]
+movzx edx, BYTE PTR [rsi+1]
+movzx r8d, BYTE PTR [rsi+2]
+and r8d, 127
+ror r8d, 16
+ror edx, 24
+add r8d, edx
+add r8d, eax
+add rsi, 3
+cmp r8d, 8380417
+jae 27f
+mov DWORD PTR [r15+rdi*4], r8d
+add rdi, 1
+27:
+cmp rdi, 256
+je 28f
+cmp rsi, r10
+jb 29b
+jmp 28f
+21:
+xor eax, -2004318072
+bsf eax,eax
+shr eax,2
+add rdi, rax
+lea rax,[rax+rax*2]
+lea rsi,[rsi+rax+3]
+jmp 22b
 28:
-.base64 "SIn4SMHoCE2Jz8X4d8M="
+mov rax, rdi
+shr rax, 8
+mov r15, r9
+vzeroupper
+ret
 .p2align 6"#,
         VG_MLDSA_PARSE_TBL = sym crate::consts::VG_MLDSA_PARSE_TBL,
     )
