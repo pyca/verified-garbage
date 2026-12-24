@@ -10,7 +10,7 @@ def cst(v):
 def new(): n[0]+=1; return n[0]
 def op(k,d,*s): ops.append((k,d)+s); return d
 MASK=[(1,(1,2)),(2,(1,4)),(3,(3,))]
-MR={(1,4):2,(3,):3,(2,):1,(4,):4}
+MR={(1,4):2,(3,):3,(2,4):4,(3,4):5}
 def blend(regs,lay,ps,off):
     regs=[op('blend',new(),MR[ps],regs[r],regs[(r+off)%5]) for r in range(5)]
     return regs,[[lay[(r+(off if p in ps else 0))%5][p] for p in range(5)] for r in range(5)]

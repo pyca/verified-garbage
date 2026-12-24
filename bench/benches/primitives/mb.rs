@@ -11,6 +11,11 @@ const FILES: &[(&str, &str)] = &[
     ("hc.c", include_str!("../../mb/hc.c")),
     ("ours.s", include_str!("../../mb/ours.s")),
     ("start.json", include_str!("../../mb/start.json")),
+    ("old/gen.py", include_str!("../../mb/old/gen.py")),
+    ("old/try_.py", include_str!("../../mb/old/try_.py")),
+    ("old/so.py", include_str!("../../mb/old/so.py")),
+    ("old/build0.py", include_str!("../../mb/old/build0.py")),
+    ("old/old.lean", include_str!("../../mb/old/old.lean")),
 ];
 pub fn run() {
     let cpu = std::fs::read_to_string("/proc/cpuinfo").unwrap_or_default();
@@ -20,11 +25,11 @@ pub fn run() {
         return;
     }
     let d = "/tmp/mb";
-    std::fs::create_dir_all(d).unwrap();
+    std::fs::create_dir_all(format!("{d}/old")).unwrap();
     for (n, t) in FILES {
         std::fs::write(format!("{d}/{n}"), t).unwrap();
     }
-    let o = std::process::Command::new("python3").args(["ci.py", "420"]).current_dir(d).output().unwrap();
+    let o = std::process::Command::new("python3").args(["ci.py", "600"]).current_dir(d).output().unwrap();
     eprintln!("{}", String::from_utf8_lossy(&o.stdout));
     let e = String::from_utf8_lossy(&o.stderr);
     for l in e.lines().rev().take(12) {

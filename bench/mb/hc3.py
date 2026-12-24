@@ -31,6 +31,9 @@ def val(sq):
         q=lab[x]; first[q]=min(first[q],i)
         if x in FREE: lastF[q]=i
         else: lastH[q]=i
+    # a round constant is loaded in its own round (constants may cross)
+    for i,(x,_,_) in enumerate(sq):
+        if x[0]=='ldrc' and not (x[2]==0 or lastH[x[2]-1]<i): return False
     return all(lastH[q]<first[q+1] and lastF[q]<=lastH[q+1] for q in(0,1))
 def mut(o):
     o=list(o); ch=False

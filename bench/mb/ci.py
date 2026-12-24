@@ -3,8 +3,8 @@ os.environ['S']='40'
 def tup(x): return tuple(tup(i) for i in x) if isinstance(x,list) else x
 S=json.load(open('start.json')); C={}
 for k,(t,o,m) in S.items():
-    o=[tup(x) for x in o]; m=[tup(x) for x in m]; pickle.dump((t,o,m),open(f's{k}.pkl','wb')); C['i'+k]=(o,m)
-subprocess.check_call('gcc -O1 -c hc.c',shell=True)
+    o=[tup(x) for x in o]; m=[tup(x) for x in m]; pickle.dump((t,o,m),open(f's{k}.pkl','wb')); C[k]=(o,m)
+subprocess.check_call('gcc -O1 -c hc.c && cp hc.o old/',shell=True)
 A=sys.argv; sys.argv=['x','99','1']
 import hc3
 sys.argv=A
@@ -20,11 +20,12 @@ def ev(C,cpu=0):
     for _ in range(2):
         t=[float(x)/4 for x in subprocess.check_output(['taskset','-c',str(cpu),f'./{D}/b'],text=True).split()]
         print('MB',' '.join(f'{k}={v:.0f}' for k,v in zip(['ours']+ks,t)),flush=True)
-ev(C)
+    return dict(zip(ks,t))
+t=ev(C); b=min(t,key=lambda k:t[k])
 secs=A[1]
-P=[subprocess.Popen(['python3','hc3.py',str(s),secs,f's{st}.pkl',str(c),md],stdout=subprocess.DEVNULL) for s,st,c,md in ((11,'1',0,'0'),(12,'2',2,'0'))]
+P=[subprocess.Popen(['python3','hc3.py','11',secs,f's{b}.pkl','0','0'],stdout=subprocess.DEVNULL),
+   subprocess.Popen(['python3','so.py','12',secs,'-','2'],stdout=open('so.log','w'),cwd='old')]
 for p in P: p.wait()
-for s in (11,12):
-    p=pickle.load(open(f'b3_{s}.pkl','rb')); C[f'n{s}']=(p[1],p[2])
-ev(C)
-for s in (11,12): print('MBDATA',s,base64.b64encode(zlib.compress(json.dumps(C[f'n{s}']).encode())).decode())
+print('MB',[l for l in open('so.log')][-1].strip())
+for n,f in (('new','b3_11.pkl'),('old','old/o_12.pkl')):
+    p=pickle.load(open(f,'rb')); print('MB',n,p[0]); print('MBDATA',n,base64.b64encode(zlib.compress(json.dumps([p[1],p[2]]).encode())).decode())
