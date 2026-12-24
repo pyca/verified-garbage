@@ -7,7 +7,7 @@ macro_rules! fns { ($($n:ident)*) => {
     unsafe extern "C" { $(fn $n(o: *mut u8, a: *const u8, b: *mut u8, c: *mut u8, s: *mut u8);)* }
     const FNS: &[(&str, F)] = &[$((stringify!($n), $n)),*];
 } }
-fns!(k_cur k_bmi fwd_cur f26iu f26zu f26z inv_cur i26 i26z r5 r5l r7l dot5_cur dot7_cur);
+fns!(cp16 cp32 cp16_ntt cp32_ntt k_cur k_bmi fwd_cur f26iu f26zu f26z inv_cur i26 i26z r5 r5l r7l dot5_cur dot7_cur);
 #[repr(align(64))]
 struct A([u8; 32768]);
 pub fn run() {

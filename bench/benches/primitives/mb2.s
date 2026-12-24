@@ -5282,3 +5282,70 @@ mov r15, [rsi+432]
 ret
 .p2align 6
 .text
+
+.globl cp16
+.p2align 6
+cp16:
+mov ecx,16
+xor eax,eax
+20:
+movdqu xmm0,XMMWORD PTR [rsi+rax+0]
+movdqu XMMWORD PTR [rdi+rax+0],xmm0
+movdqu xmm0,XMMWORD PTR [rsi+rax+16]
+movdqu XMMWORD PTR [rdi+rax+16],xmm0
+movdqu xmm0,XMMWORD PTR [rsi+rax+32]
+movdqu XMMWORD PTR [rdi+rax+32],xmm0
+movdqu xmm0,XMMWORD PTR [rsi+rax+48]
+movdqu XMMWORD PTR [rdi+rax+48],xmm0
+add rax,64
+sub ecx,1
+jne 20b
+ret
+.globl cp32
+.p2align 6
+cp32:
+mov ecx,16
+xor eax,eax
+20:
+vmovdqu ymm0,YMMWORD PTR [rsi+rax+0]
+vmovdqu YMMWORD PTR [rdi+rax+0],ymm0
+vmovdqu ymm0,YMMWORD PTR [rsi+rax+32]
+vmovdqu YMMWORD PTR [rdi+rax+32],ymm0
+add rax,64
+sub ecx,1
+jne 20b
+vzeroupper
+ret
+.globl cp16_ntt
+.p2align 6
+cp16_ntt:
+mov ecx,16
+xor eax,eax
+20:
+movdqu xmm0,XMMWORD PTR [rsi+rax+0]
+movdqu XMMWORD PTR [rdi+rax+0],xmm0
+movdqu xmm0,XMMWORD PTR [rsi+rax+16]
+movdqu XMMWORD PTR [rdi+rax+16],xmm0
+movdqu xmm0,XMMWORD PTR [rsi+rax+32]
+movdqu XMMWORD PTR [rdi+rax+32],xmm0
+movdqu xmm0,XMMWORD PTR [rsi+rax+48]
+movdqu XMMWORD PTR [rdi+rax+48],xmm0
+add rax,64
+sub ecx,1
+jne 20b
+jmp fwd_cur
+.globl cp32_ntt
+.p2align 6
+cp32_ntt:
+mov ecx,16
+xor eax,eax
+20:
+vmovdqu ymm0,YMMWORD PTR [rsi+rax+0]
+vmovdqu YMMWORD PTR [rdi+rax+0],ymm0
+vmovdqu ymm0,YMMWORD PTR [rsi+rax+32]
+vmovdqu YMMWORD PTR [rdi+rax+32],ymm0
+add rax,64
+sub ecx,1
+jne 20b
+jmp fwd_cur
+.text
