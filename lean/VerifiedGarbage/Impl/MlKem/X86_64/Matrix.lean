@@ -56,6 +56,10 @@ def lastRow (K : Kem16) (c : Callee4) (i hd : Nat) : Prog isa :=
 abbrev kemKeyGenH16M (K : Kem16) (c : Callee4) (b : Nat → Prog isa) (p : Prog isa) : Prog isa :=
   kemKeyGenH16With K c b p (lastRow K c 2 5)
 
+/-- `kemKeyGenH16M` with eight Keccak states. -/
+abbrev kemKeyGenH8M (K : Kem16) (c : Callee4) (b : Nat → Prog isa) : Prog isa :=
+  kemKeyGenH8With K c b (lastRow K c 2 3)
+
 /-- ML-KEM-1024's key generation hashing `ek` in the matrix's fragments, keeping `Â` after the key. -/
 abbrev kemKeyGenH1024M (K : Kem16) (c : Callee4) (p : String × Prog isa) (b : Nat → Prog isa) : Prog isa :=
   kemKeyGenH1024With K c p b (lastRow K c 3 8)
@@ -63,6 +67,12 @@ abbrev kemKeyGenH1024M (K : Kem16) (c : Callee4) (p : String × Prog isa) (b : N
 /-- ML-KEM-768's layout of `scratch` for key generation that keeps `Â` after
 the key: `kem768w`'s with room for four entries of `Â`, not nine. -/
 def kem768k : Kem16 := { kem768w with oR := 4096, oZ := 7168, oW := 7168, oPR := 15360, oSH := 15360, oEH := 18432 }
+
+/-- ML-KEM-768's layout of `scratch` for key generation with eight Keccak states:
+two working spaces of the samplers, from 5120, before which are the noise, read
+before the last entries of `Â` are sampled to its place, and, in the second one's place
+once the noise is sampled, `ŝ` and `ê`. -/
+def kem768k8 : Kem16 := { kem768k with oR := 2048, oZ := 5120, oW := 5120 }
 
 /-- ML-KEM-1024's layout of `scratch` for key generation that keeps `Â` after
 the key: `kem1024w`'s with room for four entries of `Â`, not sixteen, and
@@ -72,11 +82,12 @@ def kem1024k : Kem16 :=
     oR := 4096, oZ := 8192, oW := 8192, oPR := 16384, oSH := 16384, oEH := 20480 }
 
 /-- `vg_mlkem768_keygen_matrix`'s body: hashing `ek` in the matrix's fragments,
-keeping `Â`, where the implementation has them, and `kemKeyGen` otherwise,
+keeping `Â`, where the implementation has them (with eight Keccak states where it
+has their functions), and `kemKeyGen` otherwise,
 which leaves the bytes after the key as they were. -/
 def keyGenM (c : Callee4) : Prog isa :=
   match c.batchHM16, c.batchP16 with
-  | some b, some p => kemKeyGenH16M kem768k c b p
+  | some b, some p => if c.s8 = true then kemKeyGenH8M kem768k8 c b else kemKeyGenH16M kem768k c b p
   | _, _ => kemKeyGen kem768 c
 
 /-- `vg_mlkem1024_keygen_matrix`'s body, as `keyGenM`. -/

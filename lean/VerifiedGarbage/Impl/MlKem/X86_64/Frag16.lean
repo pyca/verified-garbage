@@ -89,6 +89,11 @@ def squeezeG16 (oz os : Nat) : Prog isa :=
   .seq (.block (lea .rdi (sc oz) ++ lea .rsi (sc (oz + 8192)) ++ lea .rdx (sc os)))
     (.call "vg_mlkem16_sample8_squeeze_g_avx512" Sample8.squeezeG8)
 
+/-- `Sample8.squeezeP8` of the working spaces `sc oz` and `sc (oz + 8192)`, with `σ` at `sc os`. -/
+def squeezeP16 (oz os : Nat) : Prog isa :=
+  .seq (.block (lea .rdi (sc oz) ++ lea .rsi (sc (oz + 8192)) ++ lea .rdx (sc os)))
+    (.call "vg_mlkem16_sample8_squeeze_p_avx512" Sample8.squeezeP8)
+
 /-- `Sample8.fin3` of the first three of the four seeds at `sc os` to the polynomials from `a`,
 with the working space `sc oz`, and `r15 ← r15 ∧ result`. -/
 def fin3At (os : Nat) (a : Ptr) (oz : Nat) (c : Bool := false) : Prog isa :=

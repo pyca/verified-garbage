@@ -190,6 +190,7 @@ elab "closedH_in " v:ident b:ident p:ident : tactic => withMainContext do
     let e ← elabTerm x none
     if g.containsFVar e.fvarId! then throwError "the goal mentions {e}"
   let calls := [``Impl.MlKem.X86_64.kemKeyGenH16With, ``Impl.MlKem.X86_64.KeyGenH16.rowsThen,
+    ``Impl.MlKem.X86_64.kemKeyGenH8With, ``Impl.MlKem.X86_64.KeyGenH16.sixThen,
     ``Impl.MlKem.X86_64.KeyGenH16.nttAt, ``Impl.MlKem.X86_64.KeyGenH16.rowAt,
     ``Impl.MlKem.X86_64.Kem.kgNttAt, ``Impl.MlKem.X86_64.Kem.kgRowAt,
     ``Impl.MlKem.X86_64.KMul.kgNtt, ``Impl.MlKem.X86_64.KMul.kgRow]
@@ -364,7 +365,7 @@ structure PairWf : Prop where
   bk : qkeep K (halfW (sc (K.oA + 1536)) (K.oW + 8192)) 3 4 = true
   aB : keepB (ecB K.L) (halfW (sc K.oA) K.oW) (wB K) 4384 = true
   bA : keepB (ecB K.L) (halfW (sc (K.oA + 1536)) (K.oW + 8192)) (wA K) 4384 = true
-  q : sqPChk (ecB K.L) (ecW K.L) K.oW oG = true
+  q : sqPChk (ecB K.L) (ecW K.L) K.oW oG 64 = true
   qk : qkeep K (sqW K.oW) 0 0 = true
   kr : krChk K (K.oW + (Sample4.oBuf + 504 * 3)) 0 [] = true
   krK : s8keep K [(sc oG, 64)] = true
@@ -561,9 +562,6 @@ theorem rhoE_length (W : EcWfB K.L) {σ s : State} {g : List Byte × List Byte} 
     (ρE K σ).length = 32 := by
   rw [← h.sd.sb]; simp only [bytesAt, List.length_map, List.length_range]
 
-theorem sd4_length {ρ : List Byte} (h : ρ.length = 32) (n e k : Nat) : (sd4 ρ n e k).length = 34 := by
-  simp only [matSeed, List.length_append, h, List.length_cons, List.length_nil]
-
 variable {W : EcWfB K.L} {σ : State} {g : List Byte × List Byte}
 
 /-- A piece writing `ws` keeps the seeds. -/
@@ -598,12 +596,6 @@ structure FR (W : EcWfB K.L) (σ : State) (g : List Byte × List Byte) (n c : Na
 structure FT (W : EcWfB K.L) (σ : State) (g : List Byte × List Byte) (c : Nat) (s : State) : Prop extends FR W σ g 3 c s where
   pA : PO s.mem (pa s (wA K)) (ecG K.L σ).2 2 3
   pB : PO s.mem (pa s (wB K)) (ecG K.L σ).2 4 3
-
-theorem Lay.keepPO {rbs wbs : List (Reg × Nat)} {s s' : State} (L : Lay rbs wbs s) {ws : List (Ptr × Nat)} (hP : PPostB s s' ws) {p : Ptr}
-    (hc : keepB (rbs ++ wbs) ws p 4384 = true) {sg : List Byte} {N : Nat} (h : PO s.mem (pa s p) sg N 3) :
-    PO s'.mem (pa s' p) sg N 3 := by
-  rw [hP.pa (keepB_cs hc)]
-  exact h.frame (Nat.le_refl _) hP.frame fun r hr => (L.fdisj hc r hr).sub_left (Offset.sub_base _ (by decide))
 
 variable (V : EcP16Wf K)
 include V
@@ -642,7 +634,7 @@ theorem krQ_ok {s : State} (h : FT V.toEcWfB σ (gI K σ) 0 s) (k : KO s.mem (pa
   have hs := V.pr.kr
   simp only [krChk, Bool.and_eq_true] at hs
   exact ⟨⟨⟨f, seeds_keep L₀ hP.b h.q.sd (mkeep_spec hs.1.2).1 V.pr.krK⟩, L₀.keepSq hP.b V.pr.krA (by decide) (by decide) h.a,
-    L₀.keepSq hP.b V.pr.krB (by decide) (by decide) h.b⟩, Lay.keepPO L₀ hP.b V.pr.krA h.pA, Lay.keepPO L₀ hP.b V.pr.krB h.pB⟩
+    L₀.keepSq hP.b V.pr.krB (by decide) (by decide) h.b⟩, L₀.keepPrf hP.b V.pr.krA h.pA, L₀.keepPrf hP.b V.pr.krB h.pB⟩
 
 theorem cbdQ_ok {A : Arith} (hA : ArithOk A) {j : Nat} (hj : j < 4) {s : State} (h : FT V.toEcWfB σ (ecG K.L σ) j s) :
     WP isa (EncapsHP16.cbd8 K A j) s (FT V.toEcWfB σ (ecG K.L σ) (j + 1)) := by
@@ -661,7 +653,7 @@ theorem cbdQ_ok {A : Arith} (hA : ArithOk A) {j : Nat} (hj : j < 4) {s : State} 
   refine WP.mono (h.q.fe.cbd hA hcb hk e) fun s' ⟨hP, f⟩ => ?_
   rw [← pl_succ] at f
   exact ⟨⟨⟨f, seeds_keep L₀ hP.b h.q.sd (pkeep_spec hk).2.1 hs⟩, L₀.keepSq hP.b kA (by decide) (by decide) h.a,
-    L₀.keepSq hP.b kB (by decide) (by decide) h.b⟩, Lay.keepPO L₀ hP.b kA h.pA, Lay.keepPO L₀ hP.b kB h.pB⟩
+    L₀.keepSq hP.b kB (by decide) (by decide) h.b⟩, L₀.keepPrf hP.b kA h.pA, L₀.keepPrf hP.b kB h.pB⟩
 
 theorem finQA_ok {cm : Bool} {s : State} (h : FT V.toEcWfB σ g 4 s) : WP isa (fin3At 0 (sc K.oA) K.oW cm) s fun s' =>
     FQ V.toEcWfB σ g 3 4 s' ∧ Sq3 s'.mem (pa s' (wB K)) (sB K σ 3) 3 := by
@@ -1032,8 +1024,8 @@ theorem startQB_tr : RelCT isa (R K.L fun σ s => FQ V.toEcWfB σ (g σ) 0 0 s �
 
 theorem squeezeQ_tr : RelCT isa (R K.L fun σ s => FR V.toEcWfB σ (g σ) 0 0 s) (squeezeG16 K.oW oG) fun _ _ => True := by
   refine RelCT.mono (RelCT.exists_ (P := fun (ρ : {ρ : List Byte // ρ.length = 32}) (x y : State) =>
-      (SqP K.oW oG x ∧ S8.Sq3 x.mem (pa x (wA K)) (sd4 ρ.1 3 0) 0 ∧ S8.Sq3 x.mem (pa x (wB K)) (sd4 ρ.1 3 3) 0) ∧
-      (SqP K.oW oG y ∧ S8.Sq3 y.mem (pa y (wA K)) (sd4 ρ.1 3 0) 0 ∧ S8.Sq3 y.mem (pa y (wB K)) (sd4 ρ.1 3 3) 0) ∧
+      (SqP K.oW oG 64 x ∧ S8.Sq3 x.mem (pa x (wA K)) (sd4 ρ.1 3 0) 0 ∧ S8.Sq3 x.mem (pa x (wB K)) (sd4 ρ.1 3 3) 0) ∧
+      (SqP K.oW oG 64 y ∧ S8.Sq3 y.mem (pa y (wA K)) (sd4 ρ.1 3 0) 0 ∧ S8.Sq3 y.mem (pa y (wB K)) (sd4 ρ.1 3 3) 0) ∧
       x.gpr .rbx = y.gpr .rbx ∧ x.gpr .rsp = y.gpr .rsp) (Q := fun _ _ => True) fun ρ =>
         squeezeG16_tr (sd4_length ρ.2 3 0) (sd4_length ρ.2 3 3)) ?_ fun _ _ h => h
   rintro x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩

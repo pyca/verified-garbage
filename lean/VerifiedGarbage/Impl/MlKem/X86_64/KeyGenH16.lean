@@ -33,6 +33,11 @@ and `nttAt`; then row 0 of `t̂`, row 1 of `Â` with blocks 0 and 1 of `ek`
 (bytes 0 to 272), row 1 of `t̂`, row 2 of `Â` with blocks 2 to 4 (to byte
 680), row 2 of `t̂` and the tail.
 
+With the functions of eight states (`Callee4.s8`), ML-KEM-768 samples rows 0
+and 1 of `Â` and all the noise at once (`six`, `sixThen`), in a layout with room
+for two working spaces; then rows 0 and 1 of `t̂`, and row 2 of `Â` with blocks 0
+to 2 of `ek` (to byte 408).
+
 ML-KEM-1024 (`kemKeyGenH1024With`): the same prologue; the first eight entries
 of `Â`, which are its rows 0 and 1, eight or four at a time (`first8`); the
 noise; the sponge's state zeroed, `nttAt`, and rows 0 and 1 of `t̂`; then
@@ -122,6 +127,28 @@ def rowsThen (c : Callee4) (b : Nat → Prog isa) (p : Prog isa) (fin : Prog isa
   .seq (frag0 K c.prfName p) (.seq (.block (Encaps16.hzero K)) (.seq (cbdP K c.arith 0) (.seq (cbdP K c.arith 1) (.seq (nttAt K c.mul)
     (.seq (ifOk (rowAt K c.mul 0)) (.seq (frag K c b ⟨3, 2, 0⟩) (.seq (ifOk (rowAt K c.mul 1)) (.seq (fragCopy K c b ⟨6, 3, 2⟩) fin))))))))
 
+/-- `SamplePolyCBD₂(PRF₂(σ, N))` to polynomial `N`, from the output of the
+eight-way squeezes, which the fourth state of the first group (`N < 3`) or of
+the second has in its buffer. -/
+def cbd8 (A : Arith) (N : Nat) : Prog isa :=
+  cbd2_16At A (sc (K.oW + 8192 * (N / 3) + (Sample4.oBuf + 504 * 3 + 168 * (N % 3)))) (Top16.rP K N)
+
+/-- Rows 0 and 1 of ML-KEM-768's `Â` and the noise with eight Keccak states: the
+seeds (of which entry 3's is also the fourth of the first group), the squeezes of
+their six entries and of `PRF₂(σ, 0)` to `PRF₂(σ, 5)`, the polynomials sampled
+from those, before the working space they are in is used again, and the entries. -/
+def six (A : Arith) (c : Bool) : Prog isa :=
+  .seq (seqR (fun k => seedAt k (k / 3) (k % 3)) 0 8)
+    (.seq (start16 0 (kP K 0) K.oW) (.seq (start16 102 (kP K 3) (K.oW + 8192)) (.seq (squeezeP16 K.oW (oG + 32))
+      (.seq (seqR (cbd8 K A) 0 6) (.seq (fin3At 0 (kP K 0) K.oW c) (fin3At 102 (kP K 3) (K.oW + 8192) c))))))
+
+/-- ML-KEM-768's matrix and noise with eight Keccak states (`six`), the sponge's
+state zeroed, `nttAt`, rows 0 and 1 of `t̂`, and the last three entries of `Â` with
+the matrix's fragments `b`, then `fin`, for the last row and what follows. -/
+def sixThen (c : Callee4) (b : Nat → Prog isa) (fin : Prog isa) : Prog isa :=
+  .seq (six K c.arith c.cmp) (.seq (.block (Encaps16.hzero K)) (.seq (nttAt K c.mul) (.seq (ifOk (rowAt K c.mul 0))
+    (.seq (ifOk (rowAt K c.mul 1)) (.seq (fragCopy K c b ⟨6, 3, 0⟩) fin)))))
+
 /-- The first eight entries of `Â`, with the samplers `p` (an implementation's
 `Callee4.s16`), or, with `s8`, all at once. -/
 def first8 (s8 : Bool) (p : String × Prog isa) (cm : Bool) : Prog isa :=
@@ -146,6 +173,11 @@ for the last one and what follows. -/
 def kemKeyGenH16With (K : Kem16) (c : Callee4) (b : Nat → Prog isa) (p : Prog isa) (fin : Prog isa) : Prog isa :=
   .seq (.block pro) (.seq (gRho K.L c.keccak) (.seq (c.prfs 2 4 (K.oPR + 256) (K.oW / 32))
     (.seq (seqR (Top16.cbdN K c.arith) 2 4) (.seq (rowsThen K c b p fin) (.block topEpi)))))
+
+open KeyGen KeyGenH16 in
+/-- `kemKeyGenH16With` with eight Keccak states (`sixThen`). -/
+def kemKeyGenH8With (K : Kem16) (c : Callee4) (b : Nat → Prog isa) (fin : Prog isa) : Prog isa :=
+  .seq (.block pro) (.seq (gRho K.L c.keccak) (.seq (sixThen K c b fin) (.block topEpi)))
 
 open KeyGen KeyGenH16 in
 /-- ML-KEM-1024's key generation with 16-bit polynomials, hashing `ek` with

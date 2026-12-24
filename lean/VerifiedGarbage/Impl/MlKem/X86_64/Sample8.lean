@@ -25,6 +25,8 @@ in the first permutation, and `PRF₂(r, 3)` to `PRF₂(r, 6)` in the others:
 
 * `squeezeG8(p = rdi, q = rsi, m = rdx)` is `squeeze8` with those, which it
   leaves in the buffers of the fourth states;
+* `squeezeP8(p = rdi, q = rsi, σ = rdx)` is `squeeze8` with `PRF₂(σ, 0)` to
+  `PRF₂(σ, 5)` in the fourth states, left in their buffers too;
 * `fin3(seeds = rdi, a = rsi, scratch = rdx) -> eax` is `fin` for the first
   three seeds of a group.
 
@@ -107,6 +109,12 @@ def squeezeG8 (st : Prog isa := stepCall) : Prog isa :=
   .seq (.block (.mov .r11 (.reg .rdx) :: init8)) (.seq (.block (gload .rdi)) (.seq st (.seq (.block gnext)
     (.loop (.seq (.block (pload .rdi 0x1f05 ++ pload .rsi 0x1f07))
       (.seq st (.block [.alu .sub .r10 (.imm 1)]))) .ne))))
+
+/-- Three blocks of each of the eight states, the fourth of the first group computing `PRF₂(σ, N)` for
+`N` 0 to 2, of the `σ` at `rdx`, and that of the second for `N` 3 to 5. -/
+def squeezeP8 (st : Prog isa := stepCall) : Prog isa :=
+  .seq (.block (.mov .r11 (.reg .rdx) :: init8)) (.loop (.seq (.block (pload .rdi 0x1f03 ++ pload .rsi 0x1f06))
+    (.seq st (.block [.alu .sub .r10 (.imm 1)]))) .ne)
 
 /-! ## Three blocks of a sponge
 

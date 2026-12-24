@@ -97,6 +97,39 @@ theorem kemKeyGenH16M_ct {K : Kem16} {V : KgRep} (v : Sample4Impl) (hK : KgRowsO
   exact RelCT.mono epi_trM (fun _ _ h => h) fun _ _ _ => trivial
 
 open KeyGen KeyGenM KeyGenH KeyGenH16 in
+theorem kemKeyGenH8M_correct {K : Kem16} {V : KgRep} (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul)
+    (W : KgH8Wf K) (WM : KgMWf K (tailWs K.L)) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b)
+    (hctl : ctlOk (kemKeyGenH8M K v.callee b) = true) (σ : State) (hp : (keyGenKM K.L).pre σ) :
+    ∃ t s', Exec isa (kemKeyGenH8M K v.callee b) σ t s' ∧ abiPreserved σ s' ∧ (keyGenKM K.L).post σ s' := by
+  have Wb := W.toKgWfB
+  have k3 := W.k3
+  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok Wb hp) fun s₁ ⟨h₁, h15⟩ =>
+    WP.seq (WP.mono (gRho_ok v.keccak v.hkeccak Wb hp h₁ h15) fun s₂ ⟨h₂, h15'⟩ =>
+      WP.seq (WP.mono (sixThen_ok W hp v hK hb (fun _ h₉ =>
+          lastM_ok Wb WM W.r2 W.tl v.callee (by rw [k3]) (by rw [k3]) hp hK v.keccak v.hkeccak h₉) (h₂.ke h15')) fun s₃ h₃ =>
+        WP.mono (topEpi_ok h₃.top (h₃.hin Wb hp)) fun s₄ ⟨hr, hg, hm⟩ =>
+          (⟨hg, post_ofM Wb h₃ hr hm⟩ : gprPreserved σ s₄ ∧ (keyGenKM K.L).post σ s₄))))
+  exact ⟨t, s', he, abiPreserved_of_ctl hctl he hF.1, hF.2⟩
+
+open KeyGen KeyGenM KeyGenH KeyGenH16 in
+theorem kemKeyGenH8M_ct {K : Kem16} {V : KgRep} (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul) (W : KgH8Wf K)
+    (WM : KgMWf K (tailWs K.L)) (T : KgH8T K) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b) :
+    ConstantTime isa (keyGenKM K.L).pre (keyGenKM K.L).pub (kemKeyGenH8M K v.callee b) := by
+  have Wb := W.toKgWfB
+  have k3 := W.k3
+  refine relStart (Q := fun _ _ => True) ?_
+  unfold kemKeyGenH8M kemKeyGenH8With
+  refine RelCT.seq (relInv (I' := fun σ s => KC K.L σ s ∧ s.gpr .r15 = 1)
+    (fun σ s hp hs => by subst hs; exact pro_ok Wb hp) pro_tr) ?_
+  refine RelCT.seq (relInv (I' := KE K 0 0)
+    (fun σ s hp hs => WP.mono (gRho_ok v.keccak v.hkeccak Wb hp hs.1 hs.2) fun _ h => h.1.ke h.2)
+    (gRho_tr Wb v.keccak v.hkeccak)) ?_
+  refine RelCT.seq (sixThen_tr W T v hK hb (Q := KEndM K.L)
+    (fun _ _ hp hs => lastM_ok Wb WM W.r2 W.tl v.callee (by rw [k3]) (by rw [k3]) hp hK v.keccak v.hkeccak hs)
+    (lastM_tr Wb WM W.r2 W.tl v.callee hK T.toKgHT v.keccak v.hkeccak)) ?_
+  exact RelCT.mono epi_trM (fun _ _ h => h) fun _ _ _ => trivial
+
+open KeyGen KeyGenM KeyGenH KeyGenH16 in
 theorem kemKeyGenH1024M_correct {K : Kem16} {V : KgRep} (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul)
     (W : KgH1024Wf K) (WM : KgMWf K (tailWs K.L)) {m : String} {c : Prog isa} (S : S16Ok c)
     {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b) (hctl : ctlOk (kemKeyGenH1024M K v.callee (m, c) b) = true)
@@ -205,6 +238,17 @@ theorem keyGenH16M_narrow {K : Kem16} {V : KgRep} {n : Nat} (hn : n ≤ K.L.scr)
     (kemKeyGenH16M_ct (K := narrowK K n) v hK W WM T hb hpb)
     (.refl (hsat.elim fun _ hs => ⟨_, keyGenKM_pre hn hs⟩))
 
+/-- With eight Keccak states. -/
+theorem keyGenH8M_narrow {K : Kem16} {V : KgRep} {n : Nat} (hn : n ≤ K.L.scr) (v : Sample4Impl)
+    (hK : KgRowsOk V (narrowL K.L n) v.callee.mul) (W : KeyGenH.KgH8Wf (narrowK K n))
+    (WM : KeyGenM.KgMWf (narrowK K n) (KeyGenH.tailWs (narrowL K.L n))) (T : KeyGenH.KgH8T (narrowK K n))
+    {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b)
+    (hctl : ctlOk (kemKeyGenH8M K v.callee b) = true) (hsat : ∃ s, (keyGenKM K.L).pre s) :
+    Verified target (kemKeyGenH8M K v.callee b) (keyGenKM (narrowL K.L n)) :=
+  Verified.of_correct (kemKeyGenH8M_correct (K := narrowK K n) v hK W WM hb hctl)
+    (kemKeyGenH8M_ct (K := narrowK K n) v hK W WM T hb)
+    (.refl (hsat.elim fun _ hs => ⟨_, keyGenKM_pre hn hs⟩))
+
 /-- Code verified against the first `n` bytes of `scratch` leaves the bytes after them as they were. -/
 theorem keyGenKM_keep {L : Kem} {n : Nat} (hn : n ≤ L.scr) {c : Prog isa} (h : Verified target c (keyGenKM (narrowL L n)))
     (hsp : SpSafe c) (hd : c.x86_64Depth ≤ 32) {s : State} (hp : (keyGenKM L).pre s) {t : List Leak} {s' : State}
@@ -240,6 +284,11 @@ abbrev bodyKG (F : List Byte → List Byte → List Byte) : Contract isa :=
 /-- `kem768k`, with the 4616 bytes of `Â` and the flag after the key. -/
 def kem768km : Kem16 := { kem768k with L := kem768m.L }
 
+/-- `kem768k8`, with those. -/
+def kem768k8m : Kem16 := { kem768k8 with L := kem768m.L }
+
+theorem kemKeyGenH8M_m (c : Callee4) (b : Nat → Prog isa) : kemKeyGenH8M kem768k8m c b = kemKeyGenH8M kem768k8 c b := rfl
+
 /-- The code does not depend on the bytes after the key. -/
 theorem kemKeyGenH16M_m (c : Callee4) (b : Nat → Prog isa) (p : Prog isa) :
     kemKeyGenH16M kem768km c b p = kemKeyGenH16M kem768k c b p := rfl
@@ -262,6 +311,24 @@ theorem kgMWf768mn : KeyGenM.KgMWf (narrowK kem768km scrKg768) (KeyGenH.tailWs (
     flT := by decide +kernel, flE := by decide +kernel, flD := by decide +kernel, flM := by decide +kernel,
     oT := ⟨_, by taint_decide⟩, zT := ⟨_, by taint_decide⟩ }
 
+theorem kgH8Wf768mn : KeyGenH.KgH8Wf (narrowK kem768k8m scrKg768) :=
+  { kgWf768mn with
+    k3 := by decide, sd := by decide +kernel, sk := by decide +kernel, a := by decide +kernel, b := by decide +kernel,
+    ak := by decide +kernel, bk := by decide +kernel, aB := by decide +kernel, bA := by decide +kernel, q := by decide +kernel,
+    qk := by decide +kernel, c := by decide +kernel, hz := by decide +kernel, nt := by kgh_wf, r0 := by kgh_wf, r1 := by kgh_wf,
+    f2 := ⟨by kgh_wf, by decide +kernel⟩, r2 := by kgh_wf, tl := by kgh_wf }
+
+theorem kgMWf768k8 : KeyGenM.KgMWf (narrowK kem768k8m scrKg768) (KeyGenH.tailWs (narrowL kem768km.L scrKg768)) :=
+  { dx := by decide, tm := by decide +kernel, zr := by decide +kernel, fl := by decide +kernel, zrT := by decide +kernel,
+    flT := by decide +kernel, flE := by decide +kernel, flD := by decide +kernel, flM := by decide +kernel,
+    oT := ⟨_, by taint_decide⟩, zT := ⟨_, by taint_decide⟩ }
+
+theorem kgH8T768mn : KeyGenH.KgH8T (narrowK kem768k8m scrKg768) where
+  zT := ⟨_, by taint_decide⟩
+  sT := ⟨_, by taint_decide⟩
+  c2 := ⟨_, by taint_decide⟩
+  y2 := ⟨_, by taint_decide⟩
+
 /-- The taint checks of the pieces of key generation hashing `ek` in the matrix's fragments. -/
 theorem kgH16T768mn : KeyGenH.KgH16T (narrowK kem768km scrKg768) where
   zT := ⟨_, by taint_decide⟩
@@ -273,19 +340,66 @@ theorem kgH16T768mn : KeyGenH.KgH16T (narrowK kem768km scrKg768) where
 
 private theorem kgRows768mn {M : KMul} : KgRowsOk Z.kgRep (narrowL kem768km.L scrKg768) M := ⟨kgRows768.ntt, kgRows768.row⟩
 
+private theorem kgRows768k8 {M : KMul} : KgRowsOk Z.kgRep kem768k8.L M := ⟨kgRows768.ntt, kgRows768.row⟩
+
 /-- `kgRows768`, for the layout keeping `Â`. -/
 private theorem kgRows768k {M : KMul} : KgRowsOk Z.kgRep kem768k.L M := ⟨kgRows768.ntt, kgRows768.row⟩
 
 theorem keyGenH16M_ctl (v : Sample4Impl) {b : Nat → Prog isa} (B : ∀ m ≤ 3, BatchHMOk16 m (b m)) {p : Prog isa}
     (P : BatchPOk16 p) : ctlOk (kemKeyGenH16M kem768k v.callee b p) = true := by kgh_ctl v b p B P kgRows768k
 
-/-- Key generation keeping `Â`, against its contract with `scratch` narrowed to what it writes. -/
-theorem keyGenM_n (v : Sample4Impl) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b) {p : Prog isa}
+theorem six_ctl {A : Arith} (hA : ArithOk A) (cm : Bool) : ctlOk (KeyGenH16.six kem768k8 A cm) = true := by
+  cases cm
+  all_goals repeat' (first
+    | with_reducible exact hA.cbd16.ctl | decide +kernel
+    | (code_whnf; with_reducible apply ctlOk_seq) | (code_whnf; with_reducible apply ctlOk_call) | rfl)
+
+theorem six_sp {A : Arith} (hA : ArithOk A) (cm : Bool) :
+    (KeyGenH16.six kem768k8 A cm).all (fun i => !isa.writesSp i) = true := by
+  cases cm
+  all_goals repeat' (first
+    | with_reducible exact hA.cbd16.sp | exact Code.all_of_spTest (by decide +kernel)
+    | (code_whnf; with_reducible apply all_seq) | (code_whnf; with_reducible apply all_call) | rfl)
+
+seal KeyGenH16.six in
+theorem keyGenH8M_ctl (v : Sample4Impl) {b : Nat → Prog isa} (B : ∀ m ≤ 3, BatchHMOk16 m (b m)) :
+    ctlOk (kemKeyGenH8M kem768k8 v.callee b) = true := by
+  kgh_ctl v b b B B kgRows768k8
+  all_goals exact six_ctl v.arith _
+
+seal KeyGenH16.six in
+/-- Neither key generation writes `rsp`. -/
+theorem keyGenMB_sp (v : Sample4Impl) {b : Nat → Prog isa} (B : ∀ m ≤ 3, BatchHMOk16 m (b m)) {p : Prog isa}
+    (P : BatchPOk16 p) :
+    (if v.callee.s8 = true then kemKeyGenH8M kem768k8 v.callee b else kemKeyGenH16M kem768k v.callee b p).all
+      (fun i => !isa.writesSp i) = true := by
+  split
+  · kgh_sp v b b B B kgRows768k8
+    all_goals exact six_sp v.arith _
+  · kgh_sp v b p B P kgRows768k
+
+/-- Key generation with eight Keccak states, against its contract with `scratch` narrowed to what it writes. -/
+theorem keyGenM_n8 (v : Sample4Impl) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b)
+    (hsat : ∃ s, (keyGenKM kem768km.L).pre s) : Verified target (kemKeyGenH8M kem768k8 v.callee b) (keyGenKM (narrowL kem768km.L scrKg768)) := by
+  rw [← kemKeyGenH8M_m]
+  exact keyGenH8M_narrow (K := kem768k8m) (by decide) v kgRows768mn kgH8Wf768mn kgMWf768k8 kgH8T768mn hb
+    (by rw [kemKeyGenH8M_m]; exact keyGenH8M_ctl v (v.batchHM16 b hb)) hsat
+
+/-- Key generation with four Keccak states, against its contract with `scratch` narrowed to what it writes. -/
+theorem keyGenM_n16 (v : Sample4Impl) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b) {p : Prog isa}
     (hpb : v.callee.batchP16 = some p) (hsat : ∃ s, (keyGenKM kem768km.L).pre s) :
     Verified target (kemKeyGenH16M kem768k v.callee b p) (keyGenKM (narrowL kem768km.L scrKg768)) := by
   rw [← kemKeyGenH16M_m]
   exact keyGenH16M_narrow (by decide) v kgRows768mn kgH16Wf768mn kgMWf768mn kgH16T768mn hb hpb
     (by rw [kemKeyGenH16M_m]; exact keyGenH16M_ctl v (v.batchHM16 b hb) (v.batchP16 p hpb)) hsat
+
+/-- Either of the two (`Impl.MlKem.X86_64.keyGenM`). -/
+theorem keyGenM_n (v : Sample4Impl) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b) {p : Prog isa}
+    (hpb : v.callee.batchP16 = some p) (hsat : ∃ s, (keyGenKM kem768km.L).pre s) :
+    Verified target (if v.callee.s8 = true then kemKeyGenH8M kem768k8 v.callee b else kemKeyGenH16M kem768k v.callee b p)
+      (keyGenKM (narrowL kem768km.L scrKg768)) := by
+  split
+  exacts [keyGenM_n8 v hb hsat, keyGenM_n16 v hb hpb hsat]
 
 theorem keyGenImpM (hsat : ∃ s, (bodyKG fun ρ _ => kgF 3 ρ).pre s) :
     (keyGenKM kem768km.L).Implies (bodyKG fun ρ _ => kgF 3 ρ) where
@@ -317,10 +431,7 @@ theorem keyGenM_spSafe (v : Sample4Impl) :
     (Impl.MlKem.X86_64.keyGenM v.callee).all (fun i => !isa.writesSp i) = true := by
   unfold Impl.MlKem.X86_64.keyGenM
   match hb : v.callee.batchHM16, hpb : v.callee.batchP16 with
-  | some b, some p =>
-    have B := v.batchHM16 b hb
-    have P := v.batchP16 p hpb
-    kgh_sp v b p B P kgRows768k
+  | some b, some p => exact keyGenMB_sp v (v.batchHM16 b hb) (v.batchP16 p hpb)
   | none, _ => s4_sp v
   | some _, none => s4_sp v
 
