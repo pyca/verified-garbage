@@ -545,23 +545,23 @@ theorem SlotVerified.of_slotted {c c' : Prog isa} {K : Contract isa} {m : Nat} {
 open VG.Impl.ForwardCall.X86_64 in
 /-- The blocks of `forwardS` have no vector instruction and load no MXCSR. -/
 theorem forwardS_side {k bytes m : Nat} {fns : List String} {name : String} {c : Prog isa}
-    (h : c.allInstrs (fun i => decide (i.vecLevelR ≤ k) && !loadsMxcsr i) = true) :
-    (forwardS bytes m fns name c).allInstrs (fun i => decide (i.vecLevelR ≤ k) && !loadsMxcsr i) = true := by
-  have hc : (copies bytes m).all (fun i => decide (i.vecLevelR ≤ k) && !loadsMxcsr i) = true :=
+    (h : c.allInstrs (fun i => (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true) :
+    (forwardS bytes m fns name c).allInstrs (fun i => (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true := by
+  have hc : (copies bytes m).all (fun i => (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true :=
     List.all_eq_true.mpr fun i hi => by
       obtain ⟨j, -, hj⟩ := List.mem_flatMap.mp hi
       simp only [copyDown, List.mem_cons, List.not_mem_nil, or_false] at hj
-      rcases hj with rfl | rfl <;> simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr]
-  have hs : ∀ j, (storeAddrs j fns).all (fun i => decide (i.vecLevelR ≤ k) && !loadsMxcsr i) = true := by
+      rcases hj with rfl | rfl <;> simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf]
+  have hs : ∀ j, (storeAddrs j fns).all (fun i => (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true := by
     induction fns with
     | nil => intro j; rfl
     | cons n ns ih =>
       intro j
       simp only [storeAddrs, List.all_append, ih, Bool.and_true]
-      simp [storeAddr, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr]
+      simp [storeAddr, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf]
   rw [Code.allInstrs_eq] at h ⊢
   simp only [forwardS, instrs, List.all_append, List.all_cons, List.all_nil, hc, hs, h, Bool.and_true]
-  simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr]
+  simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers]
 
 section
 variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
@@ -606,13 +606,13 @@ theorem verifiedScrubbedSlotted {lm : Nat} {name x : String} {xs : List String} 
   have hslot : SlotVerified c' (sig.contract abi pre post wa stack leak) (nStack sig) (x :: xs) :=
     SlotVerified.of_slotted hc (SpSafe.of_all hsp) hn hd (by omega) h.1 h.2.1
       fun s₁ s₂ _ _ hp => ((pubL_args hk).mp hp).1.1.1
-  have hi' : c'.allInstrs (fun i => decide (i.vecLevelR ≤ v.level) && !loadsMxcsr i) = true :=
-    hc.allInstrs (fun _ => by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr]) hi
-  obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (forwardS_side (bytes := bytes) (m := nStack sig)
+  have hi' : c'.allInstrs (fun i => (decide (i.vecLevelR ≤ v.level) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true :=
+    hc.allInstrs (fun _ => by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf]) hi
+  obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (Nat.le_refl _) (forwardS_side (bytes := bytes) (m := nStack sig)
     (fns := x :: xs) (name := name) hi')
   refine verifiedScrubbedAllFns v (Verified.forwardSP hslot hk hb hst hsp' (by rw [hc.depth]; exact hd) hpre hpost
     (fun vs m m₁ m₂ r hl hp hb _ => hpostOut vs m m₁ m₂ r hl hp hb) hsat hleak)
-    (PostOut.withFns (postOut_of_local_pre ScrubAbi.plain hpostOut)) (forwardS_spSafe hsp') ?_ hlv (mxSame_of_noLoad hmx) ?_ rfl hl
+    (PostOut.withFns (postOut_of_local_pre ScrubAbi.plain hpostOut)) (forwardS_spSafe hsp') ?_ hlv (mxSame_of_noLoad hmx) ?_ hfp rfl hl
   · simp only [forwardS, Code.x86_64Depth, hc.depth, Instr.frameBytes]
     omega
   · intro n hn'

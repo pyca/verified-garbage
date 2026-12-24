@@ -167,7 +167,7 @@ theorem upCallee_fillCallsG {n : String → Nat} {m : Nat}
       (UpperLock.inames a).isEmpty = true) :
     upCallee (fillCallsG σ a) m = true := by
   have hσ' : ∀ f g d, σ f = some (g, d) → (Code.call g d : Prog isa).x86_64Depth ≤ n f ∧
-      d.allInstrs (fun i => decide (i.vecLevel ≤ 1)) = true ∧ UpperLock.up d true = true ∧
+      d.allInstrs (fun i => decide (i.vecLevel ≤ 1) && !Taint.clobbers i .rbp) = true ∧ UpperLock.up d true = true ∧
       UpperLock.inames d = [] := by
     intro f g d h
     have := hσ f g d h
@@ -238,17 +238,17 @@ theorem verifiedScrubbedOrUpFill {lm : Nat} {api : Api} (r : Unscrubbed api targ
       VerifiedScrubbed target (scrubAll v rb stack r.code (lm := lm)) r.contract rb := by
     have hg : FillG v.level n a (fillCallsG σ a) := fillG_of hσ a
     rw [lvAll_eq] at hl1
-    obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (hf.all (fun c h => by
+    obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (Nat.le_refl _) (hf.all (fun c h => by
       simp only [upCallee, Bool.and_eq_true, lvAll_eq] at h
       exact side_mono hv h.1.1.2) (hg.side (side_mono hv hl1)))
     subst hn hb
     exact verifiedScrubbedAllF r v hpost (Nat.le_trans hf.depth_le (Nat.le_trans hg.depth_le hd)) hlv
-      (mxSame_of_noLoad hmx) hic hl rfl rfl
+      (mxSame_of_noLoad hmx) hic hfp hl rfl rfl
   cases v with
   | sse =>
     have hσ := hσu rfl
     have hσ' : ∀ f g d, σ f = some (g, d) → (Code.call g d : Prog isa).x86_64Depth ≤ n f ∧
-        d.allInstrs (fun i => decide (i.vecLevel ≤ 1)) = true ∧ UpperLock.up d true = true := by
+        d.allInstrs (fun i => decide (i.vecLevel ≤ 1) && !Taint.clobbers i .rbp) = true ∧ UpperLock.up d true = true := by
       intro f g d h
       have := hσ f g d h
       simp only [upCallee, lvAll_one, upF_eq, Bool.and_eq_true, decide_eq_true_eq] at this

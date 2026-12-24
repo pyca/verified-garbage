@@ -9,6 +9,7 @@ public import VerifiedGarbage.Impl.Scrub.X86_64
 public import VerifiedGarbage.TCB.X86_64.Residue
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 
 /-! # Pipeline self-test: x86-64 proof -/
 
@@ -119,6 +120,6 @@ theorem addScrubbed_retAbi :
 /-- The function as its registration binds it. -/
 theorem addScrubbed_scrubbed :
     VerifiedScrubbed X86_64.target addScrubbed (Spec.Selftest.addContract X86_64.abi) 64 :=
-  ⟨addScrubbed_verified, addScrubbed_noResidue, addScrubbed_retAbi, Code.fpSafe_of_forall (fun _ => rfl) _⟩
+  ⟨addScrubbed_verified, addScrubbed_noResidue, addScrubbed_retAbi, VG.X86_64.fpSafe_of_noFp (by decide)⟩
 
 end VG.Proof.Selftest.X86_64

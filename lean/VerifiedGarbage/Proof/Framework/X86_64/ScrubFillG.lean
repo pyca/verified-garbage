@@ -164,8 +164,8 @@ theorem side_foldr (p : Instr → Bool) (ds : List (Prog isa)) (b : Prog isa)
 /-- What `a`'s instructions meet, `b`'s do, if what fills its holes meets it
 too: a level of the vector instructions, and no load of MXCSR. -/
 theorem side (h : FillG k n a b)
-    (ha : a.allInstrs (fun i => decide (i.vecLevelR ≤ k) && !loadsMxcsr i) = true) :
-    b.allInstrs (fun i => decide (i.vecLevelR ≤ k) && !loadsMxcsr i) = true := by
+    (ha : a.allInstrs (fun i => (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true) :
+    b.allInstrs (fun i => (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true := by
   induction h with
   | block => exact ha
   | hole _ hd =>
@@ -280,9 +280,9 @@ theorem verifiedScrubbedAllFillG {lm : Nat} {api : Api} (r : Unscrubbed api targ
   subst hn hb htb
   simp only [stubSideG, ble_depthGK, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha
   obtain ⟨⟨hd, hs⟩, ht⟩ := ha
-  obtain ⟨hlv, hmx⟩ := allInstrs_level hk (hf.side (side_mono hks hs))
+  obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level hk (hf.side (side_mono hks hs))
   have hic : tablesCall r.code r.tables = true := by rw [tablesCall, hf.inames_eq]; exact ht
-  exact verifiedScrubbedAllF r v hpost (Nat.le_trans hf.depth_le hd) hlv (mxSame_of_noLoad hmx) hic hl rfl rfl
+  exact verifiedScrubbedAllF r v hpost (Nat.le_trans hf.depth_le hd) hlv (mxSame_of_noLoad hmx) hic hfp hl rfl rfl
 
 /-- Code generic over code it inlines or calls meets `calleeSide`, as an
 implementation that others call, from `stubCalleeG` of its code with a

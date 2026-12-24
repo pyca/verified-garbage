@@ -19,7 +19,8 @@ open VG.X86_64
 /-- An implementation followed by a block meets `calleeSide` if both do. -/
 theorem calleeSide_seqBlock {c : Prog isa} {b : List Instr} {k n : Nat}
     (h : calleeSide c k n = true)
-    (hb : (Code.block b : Prog isa).allInstrs (fun i => decide (i.vecLevelR ≤ k) && !loadsMxcsr i) = true) :
+    (hb : (Code.block b : Prog isa).allInstrs
+      (fun i => (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true) :
     calleeSide (.seq c (.block b)) k n = true := by
   simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
   refine ⟨⟨?_, ?_⟩, ?_⟩

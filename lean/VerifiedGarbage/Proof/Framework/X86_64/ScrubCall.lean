@@ -102,8 +102,8 @@ theorem depth_leH (h : Fill k n a b) : b.x86_64Depth ≤ depthH n a := by
 /-- What `a`'s instructions meet, `b`'s do, if what fills its holes meets it
 too: a level of the vector instructions, and no load of MXCSR. -/
 theorem side (h : Fill k n a b)
-    (ha : a.allInstrs (fun i => decide (i.vecLevelR ≤ k) && !loadsMxcsr i) = true) :
-    b.allInstrs (fun i => decide (i.vecLevelR ≤ k) && !loadsMxcsr i) = true := by
+    (ha : a.allInstrs (fun i => (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true) :
+    b.allInstrs (fun i => (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true := by
   induction h with
   | block => exact ha
   | hole _ _ hd =>
@@ -153,29 +153,32 @@ end Fill
 /-- The level of the vector instructions of `b` is at most `v`'s, `k`, and
 `b` loads no MXCSR, from what `a`'s stub and its implementations meet. -/
 theorem allInstrs_level {b : Prog isa} {k : Nat} {v : VecLevel} (hk : k ≤ v.level)
-    (h : b.allInstrs (fun i => decide (i.vecLevelR ≤ k) && !loadsMxcsr i) = true) :
+    (h : b.allInstrs (fun i => (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true) :
     b.allInstrs (fun i => decide (i.vecLevelR ≤ v.level)) = true ∧
-      b.allInstrs (fun i => !loadsMxcsr i) = true := by
+      b.allInstrs (fun i => !loadsMxcsr i) = true ∧ noFp b = true := by
   have hI := (Code.allInstrs_eq _ b).symm.trans h
   refine ⟨(Code.allInstrs_eq _ b).trans (List.all_eq_true.mpr fun i hi => ?_),
-    (Code.allInstrs_eq _ b).trans (List.all_eq_true.mpr fun i hi => ?_)⟩
+    (Code.allInstrs_eq _ b).trans (List.all_eq_true.mpr fun i hi => ?_), noFp_of_instrs fun i hi => ?_⟩
   · have := List.all_eq_true.mp hI i hi
     simp only [Bool.and_eq_true, decide_eq_true_eq] at this
-    exact decide_eq_true (Nat.le_trans this.1 hk)
+    exact decide_eq_true (Nat.le_trans this.1.1 hk)
   · have := List.all_eq_true.mp hI i hi
     simp only [Bool.and_eq_true] at this
-    exact this.2
+    exact this.1.2
+  · have := List.all_eq_true.mp hI i hi
+    simp only [Bool.and_eq_true] at this
+    simpa using this.2
 
 /-- What `a`'s instructions meet at the level `ks`, they meet at any level
 `k` above it. -/
 theorem side_mono {a : Prog isa} {ks k : Nat} (hk : ks ≤ k)
-    (h : a.allInstrs (fun i => decide (i.vecLevelR ≤ ks) && !loadsMxcsr i) = true) :
-    a.allInstrs (fun i => decide (i.vecLevelR ≤ k) && !loadsMxcsr i) = true := by
+    (h : a.allInstrs (fun i => (decide (i.vecLevelR ≤ ks) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true) :
+    a.allInstrs (fun i => (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true := by
   have hI := (Code.allInstrs_eq _ a).symm.trans h
   refine (Code.allInstrs_eq _ a).trans (List.all_eq_true.mpr fun i hi => ?_)
   have := List.all_eq_true.mp hI i hi
   simp only [Bool.and_eq_true, decide_eq_true_eq] at this ⊢
-  exact ⟨Nat.le_trans this.1 hk, this.2⟩
+  exact ⟨⟨Nat.le_trans this.1.1 hk, this.1.2⟩, this.2⟩
 
 /-- Code generic over the implementations it calls meets `calleeSide`, as
 an implementation of a function that others call, from `stubCallee` of its
@@ -217,9 +220,9 @@ theorem verifiedScrubbedAllFill {lm : Nat} {api : Api} (r : Unscrubbed api targe
   subst hn hb htb
   simp only [stubSide, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha
   obtain ⟨⟨hd, hs⟩, ht⟩ := ha
-  obtain ⟨hlv, hmx⟩ := allInstrs_level hk (hf.side (side_mono hks hs))
+  obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level hk (hf.side (side_mono hks hs))
   have hic : tablesCall r.code r.tables = true := by rw [tablesCall, hf.inames_eq]; exact ht
-  exact verifiedScrubbedAllF r v hpost (Nat.le_trans hf.depth_leH hd) hlv (mxSame_of_noLoad hmx) hic hl rfl rfl
+  exact verifiedScrubbedAllF r v hpost (Nat.le_trans hf.depth_leH hd) hlv (mxSame_of_noLoad hmx) hic hfp hl rfl rfl
 
 /-- `r`'s code, an implementation's alone (`calleeSide` of it at the level
 `k`, which it proves where it is defined), followed by `scrubAll v rb
@@ -233,11 +236,11 @@ theorem verifiedScrubbedAllSide {lm : Nat} {api : Api} (r : Unscrubbed api targe
   subst hn hb
   simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at hs
   obtain ⟨⟨hd, hi⟩, hn⟩ := hs
-  obtain ⟨hlv, hmx⟩ := allInstrs_level hk hi
+  obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level hk hi
   have hic : tablesCall r.code r.tables = true := by
     rw [htb]; unfold tablesCall
     simp only [List.isEmpty_iff] at hn; simp [hn]
-  exact verifiedScrubbedAllF r v hpost hd hlv (mxSame_of_noLoad hmx) hic hl rfl rfl
+  exact verifiedScrubbedAllF r v hpost hd hlv (mxSame_of_noLoad hmx) hic hfp hl rfl rfl
 
 /-- Proves `Fill k n a b` of a function's code with a stub (`a`) and with
 implementations (`b`), from hypotheses `calleeSide c k n = true` of each

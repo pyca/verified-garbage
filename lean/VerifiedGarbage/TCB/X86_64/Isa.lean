@@ -1694,6 +1694,13 @@ abbrev isa : ISA where
   writesSp i := match i with
     | .mulx hi lo _ => hi == .rsp || lo == .rsp
     | _ => i.dst == some .rsp
+  -- psABI §3.2.1, Figure 3.4, on `%rbp`: "callee-saved register; optionally
+  -- used as frame pointer". Stack walkers that follow frame pointers (Linux
+  -- `perf`, Go's execution tracer) go from each frame to its caller's through
+  -- `rbp`, so a function that writes it as data hides its callers.
+  -- `Code.fpSafe`, with no instruction that sets or saves it, says that no
+  -- instruction writes it.
+  fp s := s.gpr .rbp
   push := push
   pop := pop
   requires := Instr.requires

@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubChecks
 import VerifiedGarbage.Proof.Framework.X86_64.Depth
 import VerifiedGarbage.Proof.Framework.X86_64.Inline
+import VerifiedGarbage.Proof.Framework.Semantics
 
 /-!
 # Code that leaves `rbp` alone
@@ -24,6 +25,45 @@ def noFp (c : Prog isa) : Bool := c.all fun i => !Taint.clobbers i .rbp
 theorem Exec.fp {c : Prog isa} (hc : noFp c = true) {s s' : State} {t : List Leak} (h : Exec isa c s t s') :
     s'.gpr .rbp = s.gpr .rbp :=
   Exec.gpr (fun i hi => by simpa using Code.all_instrs hc i hi) h
+
+/-- `noFp`, from every instruction. -/
+theorem noFp_of_instrs {c : Prog isa} (h : ∀ i ∈ instrs c, Taint.clobbers i .rbp = false) : noFp c = true :=
+  Code.all_of_allInstrs (by
+    rw [Code.allInstrs_eq, List.all_eq_true]
+    exact fun i hi => by rw [h i hi]; rfl)
+
+/-- A test of every instruction that includes `noFp`'s, split. -/
+theorem allInstrs_and_fp {c : Prog isa} {p : Instr → Bool}
+    (h : c.allInstrs (fun i => p i && !Taint.clobbers i .rbp) = true) : c.allInstrs p = true ∧ noFp c = true := by
+  rw [Code.allInstrs_eq, List.all_eq_true] at h
+  refine ⟨(Code.allInstrs_eq _ c).trans (List.all_eq_true.mpr fun i hi => ?_), noFp_of_instrs fun i hi => ?_⟩
+  · have := h i hi; simp only [Bool.and_eq_true] at this; exact this.1
+  · have := h i hi; simp only [Bool.and_eq_true] at this; simpa using this.2
+
+/-- An instruction that does not write `rbp` leaves the frame pointer as it
+was, in a block or as the push or pop of a frame. -/
+theorem keepsFp_of {i : Instr} (h : Taint.clobbers i .rbp = false) : isa.KeepsFp i where
+  exec _ _ e := exec_gpr h e
+  push _ _ e := by
+    obtain ⟨_, _, _, hg, _⟩ := push_eq e
+    exact hg .rbp h
+  pop _ _ _ e := (pop_eq e).2.2.2.1 .rbp (by decide) h
+
+/-- Code of which no instruction writes `rbp` keeps the frame pointer, the
+caller's, at every instruction and on return. -/
+theorem fpSafe_of_noFp {c : Prog isa} {k : Contract isa} (h : noFp c = true) : FpSafe isa c k where
+  sets := Code.fpSafe_of_instrs fun i hi => ⟨keepsFp_of (by simpa using Code.all_instrs h i hi), rfl⟩
+  kept _ _ _ _ e := Exec.fp h e
+
+/-- `FpSafe` of verified code from its instructions alone (`Code.fpSafe`):
+it returns with the caller's `rbp`, as the calling convention preserves it. -/
+theorem fpSafe_of_verified {c : Prog isa} {k : Contract isa} (hv : Verified target c k)
+    (hs : c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false) : FpSafe isa c k where
+  sets := hs
+  kept s _ _ hp e := by
+    obtain ⟨_, _, e', ha, _⟩ := hv.1 s hp
+    obtain ⟨-, rfl⟩ := Exec.det e e'
+    exact ha.1 .rbp (by decide)
 
 /-- What code that never writes `rbp` leaves may be shown from `rbp` being as it was. -/
 theorem WP.of_fp {c : Prog isa} (hc : noFp c = true) {s : State} {Q : State → Prop}

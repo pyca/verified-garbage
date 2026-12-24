@@ -84,7 +84,7 @@ theorem verifiedScrubbedAllFns {lm : Nat} {c : Prog isa} (v : VecLevel) {rb : Na
     (hpost : PostOut (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak) rb)
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
     (hlv : c.allInstrs (fun i => decide (i.vecLevelR ≤ v.level)) = true) (hmx : MxSame c)
-    (hin : ∀ n ∈ UpperLock.inames c, n ∈ x :: xs)
+    (hin : ∀ n ∈ UpperLock.inames c, n ∈ x :: xs) (hfp : noFp c = true)
     (hb : sig.retBits 64 = rb := by rfl) (hl : litSide stack rb = true := by decide) :
     VerifiedScrubbed target (scrubAll v rb stack c (lm := lm)) (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak)
       rb := by
@@ -119,7 +119,7 @@ theorem verifiedScrubbedAllFns {lm : Nat} {c : Prog isa} (v : VecLevel) {rb : Na
     hcs hst hcv' hlv' (fun _ => hmx) hrb hpost hres ht (.inl mem_xregs)
     (fun _ => mem_xregs) (fun _ _ e => absurd e (by decide)) hgk
   exact VerifiedScrubbed.kSeq key.1 (key.2 fun s₁ s₂ hp n hn => fns_pub hp n (hin n hn))
-    (fun ty _ h => by cases ty <;> cases h) hpost
+    (fun ty _ h => by cases ty <;> cases h) hpost (scrubWith_fp _ _ _ _ _ _ _ ht.psOk ht.gsOk hfp)
 
 end
 

@@ -46,7 +46,7 @@ open VG VG.X86_64 VG.X86_64.Scrub VG.Impl.Scrub.X86_64 VG.Proof.Bignum.X86_64 VG
 
 /-- What the cleanup needs of the instructions of code: vector instructions of
 at most the level `k`, and no load of MXCSR. -/
-abbrev Ins (k : Nat) : Instr → Bool := fun i => decide (i.vecLevelR ≤ k) && !loadsMxcsr i
+abbrev Ins (k : Nat) : Instr → Bool := fun i => (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp
 
 /-- The calling convention with the functions `x :: xs` of public address
 is one the cleanup takes: `Abi.withFns` changes only what is public. -/
@@ -75,7 +75,7 @@ theorem scrubbedFns {lm : Nat} {sig : Sig} {pre : Curry (sig.words abi.ptrBits) 
   obtain ⟨⟨⟨hst, hcs⟩, hcv⟩, -⟩ := hl
   have hcv' : ∀ b ∈ chunksA stack, 0 < b ∧ b < 4096 ∧ b % 8 = 0 :=
     fun b hb => of_decide_eq_true (List.all_eq_true.mp hcv b hb)
-  obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) hins
+  obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (Nat.le_refl _) hins
   have hlv' : ∀ i ∈ instrs c, i.vecLevelR ≤ v.level := fun i hi => by
     simpa using List.all_eq_true.mp ((Code.allInstrs_eq _ c).symm.trans hlv) i hi
   let ks := wipeKs (chunksA stack)
@@ -102,7 +102,7 @@ theorem scrubbedFns {lm : Nat} {sig : Sig} {pre : Curry (sig.words abi.ptrBits) 
     hcs hst hcv' hlv' (fun _ => mxSame_of_noLoad hmx) (.inl (by rw [hrb'])) hpost hres ht (.inl mem_xregs)
     (fun _ => mem_xregs) (fun _ _ e => absurd e (by decide)) hgk
   exact VerifiedScrubbed.kSeq key.1 (key.2 fun s₁ s₂ hp n hn => (pub_withFns.mp hp).2 n (hin n hn))
-    (fun ty _ h => by cases ty <;> cases h) hpost
+    (fun ty _ h => by cases ty <;> cases h) hpost (scrubWith_fp _ _ _ _ _ _ _ ht.psOk ht.gsOk hfp)
 
 /-- The functions of public address of code that calls the multiplication
 `x` and the squaring `y` indirectly, each listed once: `y` is `x` where the

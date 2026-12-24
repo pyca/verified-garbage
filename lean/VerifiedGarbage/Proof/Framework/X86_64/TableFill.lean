@@ -44,11 +44,13 @@ theorem stepIK_eq (a : Bool) (i : Instr) : stepIK i a = UpperLock.stepI a i := b
   | vop op => cases op <;> rfl
   | _ => rfl
 
-/-- `i.vecLevel ≤ 1`, as the kernel evaluates it (`lvOk`). -/
+/-- `i.vecLevel ≤ 1` and no write of `rbp`, as the kernel evaluates it (`lvOk`). -/
 theorem lvAll_one (c : Prog isa) :
-    lvAll 1 c = c.allInstrs (fun i => decide (i.vecLevel ≤ 1)) := by
+    lvAll 1 c = c.allInstrs (fun i => decide (i.vecLevel ≤ 1) && !Taint.clobbers i .rbp) := by
   refine congrArg (Code.allInstrs · c) (funext fun i => (lvOkK_eq i 1).trans ?_)
-  cases i <;> first | exact Bool.and_true _ | exact Bool.and_false _
+  have h : (decide (i.vecLevelR ≤ 1) && !loadsMxcsr i) = decide (i.vecLevel ≤ 1) := by
+    cases i <;> first | exact Bool.and_true _ | exact Bool.and_false _
+  rw [h]
 
 /-- `UpperLock.stepI` along `is` from `a`, each step's answer evaluated
 before the next (`UpperLock.up`'s `foldl` leaves the kernel a chain of them,
@@ -122,7 +124,7 @@ namespace TFill
 variable {m : Nat} {N : List String}
 
 theorem upCallee_parts {c : Prog isa} (h : upCallee c m = true) :
-    c.x86_64Depth ≤ m ∧ c.allInstrs (fun i => decide (i.vecLevel ≤ 1)) = true ∧
+    c.x86_64Depth ≤ m ∧ c.allInstrs (fun i => decide (i.vecLevel ≤ 1) && !Taint.clobbers i .rbp) = true ∧
       UpperLock.up c true = true ∧ UpperLock.inames c = [] := by
   simp only [upCallee, lvAll_one, upF_eq, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at h
   exact ⟨h.1.1.1, h.1.1.2, h.1.2, h.2⟩

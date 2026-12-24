@@ -24,38 +24,55 @@ open VG.X86_64
 Each is one match on the instruction, its cases closed (`inline_match%`):
 what the checks below state of the instructions of code is equal to it. -/
 
-/-- `decide (i.vecLevelR ≤ k) && !loadsMxcsr i`, in one match. -/
+/-- `(decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp`,
+in one match. -/
 def lvOkFn : Instr → Nat → Bool
   | .ldmxcsr _ => fun _ => false
-  | i => fun k => Nat.ble i.vecLevel k
+  | i => fun k => Nat.ble i.vecLevel k && !Taint.clobbers i .rbp
 
 /-- `lvOkFn`, with its cases closed. -/
-def lvOkK : Instr → Nat → Bool := inline_match% VG.X86_64.Scrub.lvOkFn VG.X86_64.Instr.vecLevel
+def lvOkK : Instr → Nat → Bool :=
+  inline_match% VG.X86_64.Scrub.lvOkFn VG.X86_64.Instr.vecLevel VG.X86_64.Taint.clobbers VG.X86_64.Taint.dstOf
 
-theorem lvOkK_eq (i : Instr) (k : Nat) : lvOkK i k = (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) := by
+theorem lvOkK_eq (i : Instr) (k : Nat) :
+    lvOkK i k = ((decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp) := by
   have h : lvOkK i = lvOkFn i := by cases i <;> rfl
   have hb : ∀ n, Nat.ble n k = decide (n ≤ k) := fun n => by
     by_cases hn : n ≤ k
     · rw [Nat.ble_eq_true_of_le hn, decide_eq_true hn]
     · rw [decide_eq_false hn]; exact Bool.eq_false_iff.mpr fun e => hn (Nat.le_of_ble_eq_true e)
   rw [h]
-  cases i <;> first
-    | exact (Bool.and_false _).symm
-    | exact (hb _).trans (Bool.and_true _).symm
+  unfold lvOkFn
+  split
+  · simp [loadsMxcsr]
+  · next hne =>
+    have hl : loadsMxcsr i = false := by
+      cases i <;> first | rfl | exact absurd rfl (hne _)
+    simp only [hl, hb, Instr.vecLevelR, Bool.not_false, Bool.and_true, Bool.false_eq_true, ↓reduceIte]
 
-/-- What the cleanup needs of an instruction at the level `k`. -/
+/-- What the cleanup needs of an instruction at the level `k`: also that it
+leaves `rbp`, the caller's frame pointer, alone (`FpSafe`). -/
 def lvOk (k : Nat) (i : Instr) : Bool := lvOkK i k
 
 /-- `lvOk k` of every instruction of `c`. Only the kernel evaluates it. -/
 noncomputable def lvAll (k : Nat) (c : Prog isa) : Bool := c.allInstrs (lvOk k)
 
 theorem lvAll_eq (k : Nat) (c : Prog isa) :
-    lvAll k c = c.allInstrs (fun i => decide (i.vecLevelR ≤ k) && !loadsMxcsr i) :=
+    lvAll k c = c.allInstrs (fun i => (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp) :=
   congrArg (Code.allInstrs · c) (funext fun i => lvOkK_eq i k)
+
+/-- `lvAll` splits into what it asks of the level and MXCSR, and `noFp`. -/
+theorem lvAll_split {k : Nat} {c : Prog isa} (h : lvAll k c = true) :
+    c.allInstrs (fun i => decide (i.vecLevelR ≤ k) && !loadsMxcsr i) = true ∧ noFp c = true := by
+  rw [lvAll_eq, Code.allInstrs_eq, List.all_eq_true] at h
+  refine ⟨(Code.allInstrs_eq _ c).trans (List.all_eq_true.mpr fun i hi => ?_),
+    noFp_of_instrs fun i hi => ?_⟩
+  · have := h i hi; simp only [Bool.and_eq_true] at this ⊢; exact this.1
+  · have := h i hi; simp only [Bool.and_eq_true] at this; simpa using this.2
 
 /-- What the cleanup of a function that calls `c` needs of it: at most `n`
 bytes of stack, vector instructions of at most the level `k`, no load of
-MXCSR, and no indirect call. Only the kernel evaluates it. -/
+MXCSR, no write of `rbp`, and no indirect call. Only the kernel evaluates it. -/
 noncomputable def calleeSide (c : Prog isa) (k n : Nat) : Bool :=
   Nat.ble (depthK c) n && CodeWalk.sideAll (lvOk k) [] c
 
@@ -75,13 +92,15 @@ theorem calleeSide_call {c : Prog isa} {k n : Nat} (h : calleeSide c k n = true)
 /-- `calleeSide` at the level of EVEX, which every instruction is within: of code whose depth is
 known and which is known to load no MXCSR, without asking its instructions. -/
 theorem calleeSide_evex {c : Prog isa} {n : Nat} (hd : c.x86_64Depth ≤ n)
-    (hm : c.allInstrs (fun i => !loadsMxcsr i) = true) (hn : (UpperLock.inames c).isEmpty = true) :
+    (hm : c.allInstrs (fun i => !loadsMxcsr i) = true) (hn : (UpperLock.inames c).isEmpty = true)
+    (hf : noFp c = true) :
     calleeSide c 2 n = true := by
   have hl : lvAll 2 c = true := by
     rw [lvAll_eq]
     rw [Code.allInstrs_eq] at hm ⊢
     refine List.all_eq_true.mpr fun i hi => ?_
-    rw [List.all_eq_true.mp hm i hi, Bool.and_true, decide_eq_true_eq]
+    have hfi : Taint.clobbers i .rbp = false := by simpa using Code.all_instrs hf i hi
+    rw [List.all_eq_true.mp hm i hi, hfi, Bool.and_true, Bool.not_false, Bool.and_true, decide_eq_true_eq]
     unfold Instr.vecLevelR Instr.vecLevel
     split
     · decide

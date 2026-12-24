@@ -142,9 +142,10 @@ theorem initFn_scrubbed (v : MdHash) (lv : VecLevel) (hS : v.I.S.stateBytes < 2 
       ((Spec.Hmac.initSig v.I.S).retBits 64) :=
   have s := verifiedScrubbedAll (lm := Impl.Scrub.X86_64.loopMin) v.shortPlain lv (hmacInitOut v.I v.reprLocal hS _) h₁
   have l := verifiedScrubbedAll (lm := Impl.Scrub.X86_64.loopMin) v.anyPlain lv (hmacInitAnyOut v.I v.reprLocal hS _) h₂
-  ⟨initEntry_verified s.verified l.verified (by omega_using []) hn v.hBlock v.hmacInitF.2.2,
-    initEntry_noResidue s.noResidue l.noResidue (by omega_using []) hn v.hBlock, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_forall (fun _ => rfl) _⟩
+  have hv := initEntry_verified s.verified l.verified (by omega_using []) hn v.hBlock v.hmacInitF.2.2
+  ⟨hv, initEntry_noResidue s.noResidue l.noResidue (by omega_using []) hn v.hBlock,
+    (fun ty _ h => by cases ty <;> cases h),
+    VG.X86_64.fpSafe_of_verified hv ⟨⟨VG.X86_64.keepsFp_of rfl, fun _ h => nomatch h⟩, rfl, ⟨⟨rfl, rfl⟩, l.fpSafe.sets⟩, s.fpSafe.sets⟩⟩
 
 theorem initFn_spSafe (v : MdHash) (lv : VecLevel) :
     (Impl.Pbkdf2.Md.X86_64.Fn.hmacInit lv v.I.S.H.blockSize v.H).all (fun i => !isa.writesSp i) = true := by

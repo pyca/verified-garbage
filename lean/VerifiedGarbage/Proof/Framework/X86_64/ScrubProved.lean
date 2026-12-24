@@ -48,10 +48,11 @@ one (`vec`); otherwise `xmm0` if the wipe stores it (`ks` not empty). -/
 def xsFor (vec : Bool) (ks : List Nat) : List XReg :=
   if vec then xregs else if ks = [] then [] else [.xmm0]
 
-/-- The caller-saved registers the tail leaves as the code left them: those
-it clears neither as `gs` nor for the wipe. -/
+/-- The registers the code must not write: `rbp`, the caller's frame pointer
+(`FpSafe`), and the caller-saved registers the tail leaves as the code left
+them, those it clears neither as `gs` nor for the wipe. -/
 def keptG (ks : List Nat) (gs : List Reg) : List Reg :=
-  scratchRegs.filter fun r => !gs.contains r && !(psOf ks).contains r
+  .rbp :: scratchRegs.filter fun r => !gs.contains r && !(psOf ks).contains r
 
 /-- What the scrub needs of an instruction: its vector registers are at a
 level of at most `k`, it writes none unless the tail clears them all
@@ -167,14 +168,14 @@ theorem sideI_facts {c : Prog isa} {k : Nat} {vec : Bool} {ks : List Nat} {gs : 
     TailOk rb (xsFor vec ks) (psOf ks) gs ks ∧
       ((∀ x, x ∈ xsFor vec ks) ∨ ∀ i ∈ instrs c, writesVec i = false) ∧
       (∀ q ∈ scratchRegs, q ∉ gs → q ∉ psOf ks → ∀ i ∈ instrs c, Taint.clobbers i q = false) ∧
-      ∀ i ∈ instrs c, i.vecLevelR ≤ k := by
+      (∀ i ∈ instrs c, i.vecLevelR ≤ k) ∧ noFp c = true := by
   have hI : ∀ i ∈ instrs c, sideI k vec (keptG ks gs) i = true :=
     fun i hi => List.all_eq_true.mp ((Code.allInstrs_eq _ c).symm.trans hall) i hi
   have hgs' : ∀ q ∈ gs, q ∈ scratchRegs := fun q hq => by
     simpa using List.all_eq_true.mp hgs q hq
   have hps : ∀ q ∈ psOf ks, q ∈ scratchRegs := fun q hq => by
     unfold psOf at hq; split at hq <;> simp_all [scratchRegs]
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, noFp_of_instrs fun i hi => ?_⟩
   · exact
       { x0 := fun hk => by
           unfold xsFor; split
@@ -194,12 +195,15 @@ theorem sideI_facts {c : Prog isa} {k : Nat} {vec : Bool} {ks : List Nat} {gs : 
   · intro q hq hng hnp i hi
     have h1 := hI i hi
     simp only [sideI, sideOk_eq, Bool.and_eq_true] at h1
-    have hk : q ∈ keptG ks gs := List.mem_filter.mpr ⟨hq, by simp [hng, hnp]⟩
+    have hk : q ∈ keptG ks gs := List.mem_cons_of_mem _ (List.mem_filter.mpr ⟨hq, by simp [hng, hnp]⟩)
     simpa using List.all_eq_true.mp h1.2 q hk
   · intro i hi
     have h1 := hI i hi
     simp only [sideI, sideOk_eq, Bool.and_eq_true, decide_eq_true_eq] at h1
     exact h1.1.1
+  · have h1 := hI i hi
+    simp only [sideI, sideOk_eq, Bool.and_eq_true] at h1
+    simpa using List.all_eq_true.mp h1.2 .rbp List.mem_cons_self
 
 /-- `scrubSide` for a stack wiped in the chunks `cs` (from the top), at any
 level, of code that leaves the same MXCSR along a path (`mxSameB`): what
@@ -232,12 +236,14 @@ theorem scrubSideG_ok {lm : Nat} {api : Api} (r : Unscrubbed api target) (v f : 
     (hres : ResOk r.code r.contract r.stack ks cs) (hne : f ≠ .evex) :
     Verified target (scrubWith v (retBitsOf r) (xsFor vec ks) (psOf ks) gs ks cs r.code f (lm := lm)) r.contract ∧
       NoResidueBut (kRegsOf r.code) (scrubWith v (retBitsOf r) (xsFor vec ks) (psOf ks) gs ks cs r.code f (lm := lm)) r.contract
-        (retBitsOf r) := by
+        (retBitsOf r) ∧
+      noFp (scrubWith v (retBitsOf r) (xsFor vec ks) (psOf ks) gs ks cs r.code f (lm := lm)) = true := by
   obtain ⟨hcs, hcv⟩ := scrubSideG_cs hs
   simp only [scrubSideG, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq, Nat.ble_eq, depthK_eq] at hs
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨hd, hst⟩, -⟩, -⟩, hrb⟩, hgs⟩, hgne⟩, hxv⟩, hall⟩ := hs
   obtain ⟨hmx, hall, hic⟩ := of_sidesB hall
-  obtain ⟨ht, hxs, hgk, hlv⟩ := sideI_facts (retBitsOf r) hall hgs hgne
+  obtain ⟨ht, hxs, hgk, hlv, hfp⟩ := sideI_facts (retBitsOf r) hall hgs hgne
+  have hfp' := scrubWith_fp v (retBitsOf r) (xsFor vec ks) (psOf ks) gs ks cs (f := f) (lm := lm) ht.psOk ht.gsOk hfp
   have hxe : v = .evex → ∀ x, x ∈ xsFor vec ks := fun e x => by
     have hv : vec = true := hxv.resolve_left (fun h => h e)
     unfold xsFor; simp only [hv, ↓reduceIte]; exact mem_xregs x
@@ -246,11 +252,11 @@ theorem scrubSideG_ok {lm : Nat} {api : Api} (r : Unscrubbed api target) (v f : 
   have hv := r.verified
   have hp := hpost
   have hr := hres
-  unfold retBitsOf at hrb' hp ht ⊢
+  unfold retBitsOf at hrb' hp ht hfp' ⊢
   rw [e] at hv hp hr ⊢
   have key := Verified.scrubM (f := f) (lm := lm) (ScrubAbi.of r.consts api.sig r.tables) hv (SpSafe.of_all r.spSafe) hd
     hcs hst hcv hlv (fun _ => hmx) hrb' hp hr ht hxs hxe (fun _ _ e => absurd e hne) hgk
-  exact ⟨key.1, key.2 (tablesCall_syms hic rfl)⟩
+  exact ⟨key.1, key.2 (tablesCall_syms hic rfl), hfp'⟩
 
 /-! ## The cleanup as part of the code -/
 
@@ -274,7 +280,7 @@ theorem verifiedScrubbedKs {lm : Nat} {api : Api} (r : Unscrubbed api target) (v
     VerifiedScrubbed target (scrubKs v rb n ks r.code (lm := lm)) r.contract rb := by
   subst hn hb
   have h := scrubSideG_ok (lm := lm) r v .avx true ks (chunksA r.stack) (gsAll ks) hs hpost hres (by decide)
-  exact VerifiedScrubbed.kSeq h.1 h.2 (fun ty _ h => by cases ty <;> cases h) hpost
+  exact VerifiedScrubbed.kSeq h.1 h.2.1 (fun ty _ h => by cases ty <;> cases h) hpost h.2.2
 
 /-- What the cleanup `scrubKs v rb n ks` needs of its literals alone, the
 stack `n` of the code and the result's bits `rb`: the chunks `chunksA n`
@@ -297,7 +303,8 @@ theorem gsAll_cover (ks : List Nat) : ∀ q ∈ scratchRegs, q ∈ gsAll ks ∨ 
 /-- `verifiedScrubbedKs`, from what the cleanup needs of the code one fact
 at a time rather than as `scrubSideG`: its depth (`hd`), the level of its
 vector instructions (`hlv`), that it leaves MXCSR as two runs found it
-(`hmx`) and that it calls indirectly only its tables' functions (`hic`).
+(`hmx`), that it calls indirectly only its tables' functions (`hic`) and
+that it never writes `rbp` (`hfp`).
 For code generic over an implementation it calls, whose facts follow from
 the implementation's own (`ScrubCall.lean`), without evaluating it with
 the code. -/
@@ -306,7 +313,7 @@ theorem verifiedScrubbedKsF {lm : Nat} {api : Api} (r : Unscrubbed api target) (
     (hres : ResOk r.code r.contract r.stack ks (chunksA r.stack))
     (hd : r.code.x86_64Depth ≤ r.stack)
     (hlv : r.code.allInstrs (fun i => decide (i.vecLevelR ≤ v.level)) = true)
-    (hmx : MxSame r.code) (hic : tablesCall r.code r.tables = true)
+    (hmx : MxSame r.code) (hic : tablesCall r.code r.tables = true) (hfp : noFp r.code = true)
     (hl : litSide r.stack (retBitsOf r) = true)
     (hn : r.stack = n) (hb : retBitsOf r = rb) :
     VerifiedScrubbed target (scrubKs v rb n ks r.code (lm := lm)) r.contract rb := by
@@ -340,6 +347,7 @@ theorem verifiedScrubbedKsF {lm : Nat} {api : Api} (r : Unscrubbed api target) (
     hcs hst hcv' hlv' (fun _ => hmx) hrb' hp hr ht (.inl mem_xregs) (fun _ => mem_xregs)
     (fun _ _ e => absurd e (by decide)) hgk
   exact VerifiedScrubbed.kSeq key.1 (key.2 (tablesCall_syms hic rfl)) (fun ty _ h => by cases ty <;> cases h) hp
+    (scrubWith_fp _ _ _ _ _ _ _ ht.psOk ht.gsOk hfp)
 
 /-- `verifiedScrubbedKsF` for `scrubAll v rb n`, which wipes every granule
 of the stack: for code generic over an implementation it calls. -/
@@ -347,7 +355,7 @@ theorem verifiedScrubbedAllF {lm : Nat} {api : Api} (r : Unscrubbed api target) 
     (hpost : PostOut r.contract (retBitsOf r))
     (hd : r.code.x86_64Depth ≤ r.stack)
     (hlv : r.code.allInstrs (fun i => decide (i.vecLevelR ≤ v.level)) = true)
-    (hmx : MxSame r.code) (hic : tablesCall r.code r.tables = true)
+    (hmx : MxSame r.code) (hic : tablesCall r.code r.tables = true) (hfp : noFp r.code = true)
     (hl : litSide r.stack (retBitsOf r) = true := by decide)
     (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl) :
     VerifiedScrubbed target (scrubAll v rb n r.code (lm := lm)) r.contract rb := by
@@ -358,7 +366,7 @@ theorem verifiedScrubbedAllF {lm : Nat} {api : Api} (r : Unscrubbed api target) 
     exact RScrub.resOk_allC _ _ (fun b hb => (of_decide_eq_true (List.all_eq_true.mp hl'.1.2 b hb)).2.2)
       hl'.1.1.2
   subst hn
-  exact verifiedScrubbedKsF r v _ hpost hres hd hlv hmx hic hl rfl hb
+  exact verifiedScrubbedKsF r v _ hpost hres hd hlv hmx hic hfp hl rfl hb
 
 /-- `r`'s code followed by `scrubAll v rb n`, which wipes every granule of
 its `n` bytes of stack, meets `r`'s contract in constant time and returns

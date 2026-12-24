@@ -41,7 +41,7 @@ def noLdFn : Instr → Bool
 /-- `Nat.ble i.vecLevelR k`. -/
 def lvRFn : Instr → Nat → Bool
   | .ldmxcsr _ => fun k => Nat.ble 0 k
-  | i => fun k => Nat.ble i.vecLevel k
+  | i => fun k => Nat.ble i.vecLevel k && !Taint.clobbers i .rbp
 
 /-- `!loadsMxcsr i`, as the kernel evaluates it, its cases closed. -/
 def noLd : Instr → Bool := inline_match% VG.X86_64.Scrub.noLdFn
@@ -49,19 +49,26 @@ def noLd : Instr → Bool := inline_match% VG.X86_64.Scrub.noLdFn
 theorem noLd_eq (i : Instr) : noLd i = !loadsMxcsr i := by cases i <;> rfl
 
 /-- `decide (i.vecLevelR ≤ k)`, the same. -/
-def lvRK : Instr → Nat → Bool := inline_match% VG.X86_64.Scrub.lvRFn VG.X86_64.Instr.vecLevel
+def lvRK : Instr → Nat → Bool :=
+  inline_match% VG.X86_64.Scrub.lvRFn VG.X86_64.Instr.vecLevel VG.X86_64.Taint.clobbers VG.X86_64.Taint.dstOf
 
 /-- `decide (i.vecLevelR ≤ k)`, as the kernel evaluates it. -/
 def lvR (k : Nat) (i : Instr) : Bool := lvRK i k
 
-theorem lvR_eq (k : Nat) (i : Instr) : lvR k i = decide (i.vecLevelR ≤ k) := by
+theorem lvR_eq (k : Nat) (i : Instr) : lvR k i = (decide (i.vecLevelR ≤ k) && !Taint.clobbers i .rbp) := by
   have h : lvRK i = lvRFn i := by cases i <;> rfl
   have hb : ∀ n, Nat.ble n k = decide (n ≤ k) := fun n => by
     by_cases hn : n ≤ k
     · rw [Nat.ble_eq_true_of_le hn, decide_eq_true hn]
     · rw [decide_eq_false hn]; exact Bool.eq_false_iff.mpr fun e => hn (Nat.le_of_ble_eq_true e)
   rw [lvR, h]
-  cases i <;> exact hb _
+  unfold lvRFn
+  split
+  · simp [hb, Instr.vecLevelR, loadsMxcsr, Taint.clobbers, Taint.dstOf]
+  · next hne =>
+    have hl : loadsMxcsr i = false := by
+      cases i <;> first | rfl | exact absurd rfl (hne _)
+    simp only [hb, Instr.vecLevelR, hl, Bool.false_eq_true, ↓reduceIte]
 
 theorem allInstrs_noLd (c : Prog isa) : c.allInstrs noLd = c.allInstrs (fun i => !loadsMxcsr i) :=
   congrArg (Code.allInstrs · c) (funext noLd_eq)
@@ -70,7 +77,7 @@ theorem allInstrs_noLd (c : Prog isa) : c.allInstrs noLd = c.allInstrs (fun i =>
 noncomputable def lvRAll (k : Nat) (c : Prog isa) : Bool := c.allInstrs (lvR k)
 
 theorem lvRAll_eq (k : Nat) (c : Prog isa) :
-    lvRAll k c = c.allInstrs (fun i => decide (i.vecLevelR ≤ k)) :=
+    lvRAll k c = c.allInstrs (fun i => decide (i.vecLevelR ≤ k) && !Taint.clobbers i .rbp) :=
   congrArg (Code.allInstrs · c) (funext (lvR_eq k))
 
 /-- Whether `c` loads MXCSR only in functions it calls that meet
@@ -302,7 +309,7 @@ theorem mxCalls {a b : Prog isa} (hf : Fill k n a b) (h : mxCallsS a = true) : m
     simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true] at hd
     have hn : _ := (Code.allInstrs_eq _ _).trans (List.all_eq_true.mpr fun i hi => by
       have := List.all_eq_true.mp ((Code.allInstrs_eq _ _).symm.trans hd.1.2) i hi
-      simp only [Bool.and_eq_true] at this; exact this.2)
+      simp only [Bool.and_eq_true] at this; exact this.1.2)
     simp only [List.isEmpty_iff] at hd
     simp only [VG.X86_64.Scrub.mxCalls, mxCalls_of_side hn hd.2, Bool.true_or]
   | seq _ _ iha ihb | ite _ _ _ iha ihb =>
@@ -322,8 +329,8 @@ theorem mxCalls {a b : Prog isa} (hf : Fill k n a b) (h : mxCallsS a = true) : m
 /-- The level of `a`'s vector instructions, which are `b`'s but those its
 implementations run, is `b`'s, if theirs is at most it. -/
 theorem level {a b : Prog isa} (hf : Fill k n a b)
-    (ha : a.allInstrs (fun i => decide (i.vecLevelR ≤ k)) = true) :
-    b.allInstrs (fun i => decide (i.vecLevelR ≤ k)) = true := by
+    (ha : a.allInstrs (fun i => decide (i.vecLevelR ≤ k) && !Taint.clobbers i .rbp) = true) :
+    b.allInstrs (fun i => decide (i.vecLevelR ≤ k) && !Taint.clobbers i .rbp) = true := by
   induction hf with
   | block => exact ha
   | hole _ _ hd =>
@@ -331,7 +338,7 @@ theorem level {a b : Prog isa} (hf : Fill k n a b)
     simp only [Code.allInstrs]
     exact (Code.allInstrs_eq _ _).trans (List.all_eq_true.mpr fun i hi => by
       have := List.all_eq_true.mp ((Code.allInstrs_eq _ _).symm.trans hd.1.2) i hi
-      simp only [Bool.and_eq_true] at this; exact this.1)
+      simp only [Bool.and_eq_true] at this ⊢; exact ⟨this.1.1, this.2⟩)
   | seq _ _ iha ihb | ite _ _ _ iha ihb =>
     simp only [Code.allInstrs, Bool.and_eq_true] at ha ⊢; exact ⟨iha ha.1, ihb ha.2⟩
   | loop _ _ ih | call _ _ _ ih => simp only [Code.allInstrs] at ha ⊢; exact ih ha
@@ -343,11 +350,11 @@ theorem level {a b : Prog isa} (hf : Fill k n a b)
 end Fill
 
 theorem allInstrs_level_mono {a : Prog isa} {ks k : Nat} (hk : ks ≤ k)
-    (h : a.allInstrs (fun i => decide (i.vecLevelR ≤ ks)) = true) :
-    a.allInstrs (fun i => decide (i.vecLevelR ≤ k)) = true :=
+    (h : a.allInstrs (fun i => decide (i.vecLevelR ≤ ks) && !Taint.clobbers i .rbp) = true) :
+    a.allInstrs (fun i => decide (i.vecLevelR ≤ k) && !Taint.clobbers i .rbp) = true :=
   (Code.allInstrs_eq _ a).trans (List.all_eq_true.mpr fun i hi => by
     have := List.all_eq_true.mp ((Code.allInstrs_eq _ a).symm.trans h) i hi
-    simp only [decide_eq_true_eq] at this ⊢; omega)
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at this ⊢; exact ⟨by omega, this.2⟩)
 
 /-- What the cleanup of a function needs of its code `a` with a stub for
 the implementations it calls, which need at most `n` bytes of stack, where
@@ -372,9 +379,9 @@ theorem verifiedScrubbedAllFillM {lm : Nat} {api : Api} (r : Unscrubbed api targ
   subst hn hb htb
   simp only [stubSideM, lvRAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha
   obtain ⟨⟨⟨hd, hs⟩, hm⟩, ht⟩ := ha
-  have hlv := allInstrs_level_mono hk (hf.level (allInstrs_level_mono hks hs))
+  obtain ⟨hlv, hfp⟩ := allInstrs_and_fp (allInstrs_level_mono hk (hf.level (allInstrs_level_mono hks hs)))
   have hic : tablesCall r.code r.tables = true := by rw [tablesCall, hf.inames_eq]; exact ht
   exact verifiedScrubbedAllF r v hpost (Nat.le_trans hf.depth_leH hd) hlv
-    (mxSame_of_mxCalls (hf.mxCalls hm)) hic hl rfl rfl
+    (mxSame_of_mxCalls (hf.mxCalls hm)) hic hfp hl rfl rfl
 
 end VG.X86_64.Scrub

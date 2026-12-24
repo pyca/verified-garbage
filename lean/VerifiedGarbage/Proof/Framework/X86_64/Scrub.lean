@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ResidueKeep
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubPaths
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.X86_64.Inline
@@ -2424,6 +2425,84 @@ theorem scrubWith_spSafe {c : Prog isa} (v : VecLevel) (rb : Nat) (xs : List XRe
   rw [h, hv, hm, wipe_spSafe lm (gs.contains .rcx) v.wide ks cs, hg]
   rfl
 
+theorem stores16_fp (w : Bool) (ks : List Nat) (off base : Nat) :
+    ∀ k, (stores16 w ks off base k).all (fun i => !Taint.clobbers i .rbp) = true
+  | 0 => rfl
+  | 1 => by simp only [stores16, store1]; split <;> rfl
+  | k + 2 => by
+    simp only [stores16, store1]
+    split
+    · simp only [List.all_cons, stores16_fp w ks off base k, Bool.and_true]; rfl
+    · simp only [List.all_append, stores16_fp w ks off base (k + 1), Bool.and_true]; split <;> rfl
+
+theorem zeroRuns_fp (lm : Nat) (w : Bool) (ks : List Nat) (off base : Nat) :
+    ∀ f k, (zeroRuns lm w ks off base f k).all (fun i => !Taint.clobbers i .rbp) = true
+  | 0, k => stores16_fp w ks off base k
+  | f + 1, k => by
+    simp only [zeroRuns]
+    split
+    · rfl
+    · split
+      · simp only [zeroLoop, loopBody, Code.all, zeroRuns_fp lm w ks off base f, Bool.and_true]
+        cases w <;> rfl
+      · simp only [Code.all, stores16_fp, zeroRuns_fp lm w ks off base f, Bool.and_self]
+
+theorem store8s_fp (ks : List Nat) (off b : Nat) :
+    (store8s ks off b).all (fun i => !Taint.clobbers i .rbp) = true := by
+  unfold store8s; split <;> rfl
+
+theorem chunk_fp (lm : Nat) (lp w : Bool) (ks : List Nat) (off b : Nat) :
+    (chunk lm lp w ks off b).all (fun i => !Taint.clobbers i .rbp) = true := by
+  unfold chunk
+  split
+  · exact Bool.and_eq_true_iff.mpr ⟨zeroRuns_fp .., store8s_fp ..⟩
+  · exact List.all_append.trans (Bool.and_eq_true_iff.mpr ⟨stores16_fp .., store8s_fp ..⟩)
+
+theorem wipe_fp (lm : Nat) (lp w : Bool) (ks : List Nat) :
+    ∀ cs : List Nat, (wipe lm lp w ks cs).all (fun i => !Taint.clobbers i .rbp) = true
+  | [] => rfl
+  | b :: bs => by
+    have h : (Code.seq (chunk lm lp w ks bs.sum b) (wipe lm lp w ks bs)).all (fun i => !Taint.clobbers i .rbp) = true :=
+      Bool.and_eq_true_iff.mpr ⟨chunk_fp .., wipe_fp lm lp w ks bs⟩
+    unfold wipe Code.all
+    rw [h]
+    rfl
+
+theorem zeroR_fp : ∀ r ∈ scratchRegs, (!Taint.clobbers (zeroR r) .rbp) = true := by decide
+
+/-- No instruction of the clearing writes `rbp`, so `scrubWith` writes it
+nowhere `c` does not. -/
+theorem scrubWith_fp {c : Prog isa} (v : VecLevel) (rb : Nat) (xs : List XReg) (ps gs : List Reg)
+    (ks cs : List Nat) {f : VecLevel} {lm : Nat} (hps : ∀ r ∈ ps, r ∈ scratchRegs) (hgs : ∀ r ∈ gs, r ∈ scratchRegs)
+    (h : noFp c = true) :
+    noFp (scrubWith v rb xs ps gs ks cs c f lm) = true := by
+  unfold noFp at h ⊢
+  have hx : (xs.map (zeroX v)).all (fun i => !Taint.clobbers i .rbp) = true := by
+    simp only [List.all_map, List.all_eq_true]
+    exact fun x _ => by cases v <;> rfl
+  have hp : (ps.map zeroR).all (fun i => !Taint.clobbers i .rbp) = true := by
+    simp only [List.all_map, List.all_eq_true]
+    exact fun r hr => zeroR_fp r (hps r hr)
+  have hh : (clearHigh v).all (fun i => !Taint.clobbers i .rbp) = true := by cases v <;> rfl
+  have hm : (mxFix f).all (fun i => !Taint.clobbers i .rbp) = true := by cases f <;> rfl
+  have hv : (xs.map (zeroX v) ++ clearHigh v ++ ps.map zeroR).all (fun i => !Taint.clobbers i .rbp) = true := by
+    rw [List.all_append, List.all_append, hx, hh, hp]; rfl
+  have hg : (retFix rb ++ gs.map zeroR).all (fun i => !Taint.clobbers i .rbp) = true := by
+    simp only [List.all_append, List.all_map, Bool.and_eq_true, List.all_eq_true]
+    refine ⟨?_, fun r hr => zeroR_fp r (hgs r hr)⟩
+    unfold retFix
+    split
+    · intro i hi; simp at hi; subst hi; rfl
+    · split
+      · intro i hi; simp at hi; subst hi; rfl
+      · split
+        · intro i hi; simp at hi; subst hi; rfl
+        · intro i hi; simp at hi
+  rw [scrubWith, scrubTail]
+  simp only [Code.all]
+  rw [h, hv, hm, wipe_fp lm (gs.contains .rcx) v.wide ks cs, hg]
+  rfl
+
 /-! ## What `scrub` clears, from the code -/
 
 /-! ## Wiping every granule
@@ -2617,16 +2696,45 @@ theorem kSeq_of_exec {c : Prog isa} (kc : List KReg) {s u : State} {t : List Lea
     rw [← List.append_nil t]
     exact .seq h (.block (execBlock_kClear _ _))
 
+/-- `kSeq c kc` writes `rbp` nowhere `c` does not. -/
+theorem kSeq_fp {c : Prog isa} (kc : List KReg) (h : noFp c = true) : noFp (Impl.Scrub.X86_64.kSeq c kc) = true := by
+  cases kc with
+  | nil => exact h
+  | cons k kc =>
+    unfold noFp at h ⊢
+    show (c.all _ && (kClear (k :: kc)).all _) = true
+    rw [h, Bool.true_and, List.all_eq_true]
+    intro i hi
+    simp only [kClear, List.mem_map] at hi
+    obtain ⟨_, _, rfl⟩ := hi
+    rfl
+
+/-- `Code.fpSafe` of `kSeq c kc` is `c`'s: the zeroing of opmask registers
+leaves `rbp` alone. -/
+theorem kSeq_fpSafe {c : Prog isa} (kc : List KReg) :
+    (Impl.Scrub.X86_64.kSeq c kc).fpSafe isa.KeepsFp isa.setsFp isa.savesFp false ↔
+      c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false := by
+  cases kc with
+  | nil => exact Iff.rfl
+  | cons k kc =>
+    have hk : (Code.block (kClear (k :: kc)) : Prog isa).fpSafe isa.KeepsFp isa.setsFp isa.savesFp false :=
+      Code.fpSafe_of_instrs fun i hi => by
+        simp only [instrs, kClear, List.mem_map] at hi
+        obtain ⟨_, _, rfl⟩ := hi
+        exact ⟨keepsFp_of rfl, rfl⟩
+    exact ⟨fun h => h.1, fun h => ⟨h, hk⟩⟩
+
 /-- Code followed by the zeroing of the opmask registers `kc` proves what
 the code proves, of a contract whose postcondition reads the state on return
 only in the memory of the buffers and the result's bits (`PostOut`), and
 returns without secret residue if the code does but for those registers
 (`NoResidueBut kc`), which both runs then end with zero. -/
 theorem VerifiedScrubbed.kSeq {c : Prog isa} {k : Contract isa} {rb : Nat} {kc : List KReg}
-    (hv : Verified target c k) (hnr : NoResidueBut kc c k rb) (hret : RetAbi target c k) (hpost : PostOut k rb) :
+    (hv : Verified target c k) (hnr : NoResidueBut kc c k rb) (hret : RetAbi target c k) (hpost : PostOut k rb)
+    (hfp : noFp c = true) :
     VerifiedScrubbed target (Impl.Scrub.X86_64.kSeq c kc) k rb := by
   obtain ⟨hcor, hct, hsat⟩ := hv
-  refine ⟨⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩, ?_, ?_, Code.fpSafe_of_forall (fun _ => rfl) _⟩
+  refine ⟨⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩, ?_, ?_, fpSafe_of_noFp (kSeq_fp kc hfp)⟩
   · obtain ⟨t, u, he, ha, hq⟩ := hcor s hs
     refine ⟨t, kZeroed kc u, kSeq_of_exec kc he, ?_, ?_⟩
     · rw [kZeroed_eq]; exact ha

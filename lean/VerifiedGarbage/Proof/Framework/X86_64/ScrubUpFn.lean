@@ -30,16 +30,17 @@ registers, the caller-saved registers but the result's `rb` bits and every
 granule of the `n` bytes of stack, meets `r`'s contract in constant time and
 returns without secret residue: for code below the level `evex` whose upper
 halves agree after it if they did before (`hup`), which calls indirectly only
-its tables' functions (`hic`). -/
+its tables' functions (`hic`) and never writes `rbp` (in `hl1`). -/
 theorem verifiedScrubbedAllUp {lm : Nat} {api : Api} (r : Unscrubbed api target) {n rb : Nat}
     (hpost : PostOut r.contract (retBitsOf r))
     (hd : r.code.x86_64Depth ≤ r.stack)
-    (hl1 : r.code.allInstrs (fun i => decide (i.vecLevel ≤ 1)) = true)
+    (hl1 : r.code.allInstrs (fun i => decide (i.vecLevel ≤ 1) && !Taint.clobbers i .rbp) = true)
     (hup : UpperLock.up r.code true = true) (hic : tablesCall r.code r.tables = true)
     (hl : litSide r.stack (retBitsOf r) = true := by decide)
     (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl) :
     VerifiedScrubbed target (scrubAll .sse rb n r.code (lm := lm)) r.contract rb := by
   subst hn hb
+  obtain ⟨hl1, hfp⟩ := allInstrs_and_fp hl1
   simp only [litSide, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at hl
   obtain ⟨⟨⟨hst, hcs⟩, hcv⟩, hrb⟩ := hl
   have hcv' : ∀ b ∈ chunksA r.stack, 0 < b ∧ b < 4096 ∧ b % 8 = 0 :=
@@ -76,5 +77,6 @@ theorem verifiedScrubbedAllUp {lm : Nat} {api : Api} (r : Unscrubbed api target)
     hrb' hp hr ht (.inl mem_xregs) (fun e => absurd e (by decide)) (fun _ _ e => absurd e (by decide)) hgk
     (fun s₁ s₂ h f hf => tables_pub_syms (contract_pub h) f (hnames f hf))
   exact VerifiedScrubbed.kSeq key.1 key.2 (fun ty _ h => by cases ty <;> cases h) hp
+    (scrubWith_fp _ _ _ _ _ _ _ ht.psOk ht.gsOk hfp)
 
 end VG.X86_64.Scrub
