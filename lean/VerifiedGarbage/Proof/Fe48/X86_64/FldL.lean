@@ -364,6 +364,37 @@ theorem prodLeas_scr (s : Bool) (a b o : Nat) : ∀ p ∈ prodLeas s a b o, scr 
   rcases hp with (hp | hp) | hp <;> (split at hp <;> simp only [List.not_mem_nil, List.mem_singleton] at hp) <;>
     (rw [hp]; rfl)
 
+/-! ## Programs -/
+
+/-- Blocks one after the other. -/
+def seqCL (sq ml : List Instr) : List BlkL → Prog isa
+  | [] => .block []
+  | [b] => b.prog sq ml
+  | b :: l => .seq (b.prog sq ml) (seqCL sq ml l)
+
+def seqKL (K : List EntS) : List BlkL → List EntS
+  | [] => K
+  | b :: l => seqKL (b.ents K) l
+
+def SeqOkL (P : Par) (n : Nat) (Ys Y Yl : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) : List BlkL → Prop
+  | [] => True
+  | b :: l => b.Ok P n Ys Y Yl X zs K ∧ SeqOkL P n Ys Y Yl X zs (b.ents K) l
+
+noncomputable instance SeqOkL.dec (P : Par) (n : Nat) (Ys Y Yl : Int) (X : Nat) (zs : List (Nat × Nat)) :
+    (K : List EntS) → (l : List BlkL) → Decidable (SeqOkL P n Ys Y Yl X zs K l)
+  | _, [] => inferInstanceAs (Decidable True)
+  | K, b :: l => @instDecidableAnd _ _ _ (SeqOkL.dec P n Ys Y Yl X zs (b.ents K) l)
+
+/-- From the elements `K` the blocks can run, and give the elements `K'`. -/
+structure RunL (P : Par) (n : Nat) (Ys Y Yl : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) (l : List BlkL)
+    (K' : List EntS) : Prop where
+  ok : SeqOkL P n Ys Y Yl X zs K l
+  le : LeKS (seqKL K l) K'
+
+noncomputable instance (P : Par) (n : Nat) (Ys Y Yl : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) (l : List BlkL)
+    (K' : List EntS) : Decidable (RunL P n Ys Y Yl X zs K l K') :=
+  decidable_of_iff (SeqOkL P n Ys Y Yl X zs K l ∧ LeKS (seqKL K l) K') ⟨fun ⟨a, b⟩ => ⟨a, b⟩, fun ⟨a, b⟩ => ⟨a, b⟩⟩
+
 section
 variable {m : Nat} [NeZero m] {U : Nat} {P : Par} {n : Nat} {Ys Y Yl : Int} {X : Nat} {zs : List (Nat × Nat)}
   {sq ml : List Instr}
@@ -512,6 +543,21 @@ theorem blkL_ok (h : ProdsS P m n 8 U Ys Y Yl zs sq ml) {s₀ : State} (hc : Ctx
   | .lin .., hb => linL_ok hp hX hal hc hk₀ hH hb
   | .loop .., hb => loopL_ok hp hX hal hc hk₀ hH hb.1 hb.2
   | .prod .., hb => prodL_ok hp hX hal h hc hk₀ hH hb
+
+theorem seq_okL (h : ProdsS P m n 8 U Ys Y Yl zs sq ml) : ∀ (l : List BlkL) {s₀ : State}, Ctx P s₀ → KOk kFix s₀ →
+    ∀ {K : List EntS} {x : Nat → Fin m}, HoldsS U P.al n s₀ K x → SeqOkL P n Ys Y Yl X zs K l →
+    WP isa (seqCL sq ml l) s₀ fun s => VsL P s₀ s ∧ Ctx P s ∧ KOk kFix s ∧ HoldsS U P.al n s (seqKL K l) (seqX x (l.map BlkL.blk))
+  | [], _, hc, hk, _, _, hH, _ => WP.block_nil ⟨VsL.refl _ _, hc, hk, hH⟩
+  | [_], _, hc, hk, _, _, hH, hl => blkL_ok hp hX hal h hc hk hH hl.1
+  | _ :: b :: l, _, hc, hk, _, _, hH, hl => WP.seq (WP.mono (blkL_ok hp hX hal h hc hk hH hl.1) fun _ ⟨v, c, k, H⟩ =>
+      WP.mono (seq_okL h (b :: l) c k H hl.2) fun _ ⟨v', c', k', H'⟩ => ⟨v.trans v', c', k', H'⟩)
+
+/-- What blocks do to the field elements. -/
+theorem run_okL (h : ProdsS P m n 8 U Ys Y Yl zs sq ml) {l : List BlkL} {K K' : List EntS}
+    (r : RunL P n Ys Y Yl X zs K l K') {s₀ : State} (hc : Ctx P s₀) (hk : KOk kFix s₀) {x y : Nat → Fin m}
+    (hH : HoldsS U P.al n s₀ K x) (hy : ∀ i < K'.length, seqX x (l.map BlkL.blk) i = y i) :
+    WP isa (seqCL sq ml l) s₀ fun s => VsL P s₀ s ∧ Ctx P s ∧ KOk kFix s ∧ HoldsS U P.al n s K' y :=
+  WP.mono (seq_okL hp hX hal h l hc hk hH r.ok) fun _ ⟨v, c, k, H⟩ => ⟨v, c, k, holds_leS H r.le hy⟩
 
 end
 
