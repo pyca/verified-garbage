@@ -24,7 +24,7 @@ open VG VG.X86_64
 open VG.Proof.P256.X86_64.Ifma
 open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384N VG.Proof.Fe48.X86_64.P384Chain
 open VG.Impl.Fe48.X86_64.P384Chain
-open VG.Impl.Fe48.X86_64.P384ChainLoop VG.Impl.Fe48.X86_64
+open VG.Impl.Fe48.X86_64.P384ChainLoop VG.Impl.Fe48.X86_64 VG.Impl.Fe48.X86_64.P384N
 open VG.Proof.Fe48.X86_64.P384Group (parG prodsG hdS_slot GV)
 open VG.Proof.Weierstrass (Unch Unch.refl)
 
@@ -38,9 +38,12 @@ def cpO (l : Nat) : List Out :=
     let e := kR.getD i .zero
     ⟨e.b, e.k, [⟨if i = 4 ∨ i = 5 ∨ i = 6 then 15 + 3 * (i - 4) + l else i, 1, false⟩]⟩
 
-theorem cp_run0 : RunS parG 8 8 7 14 0 16 zN kR [.lin (cpO 0) (cpCol 0)] kR := by decide +kernel
-theorem cp_run1 : RunS parG 8 8 7 14 0 16 zN kR [.lin (cpO 1) (cpCol 1)] kR := by decide +kernel
-theorem cp_run2 : RunS parG 8 8 7 14 0 16 zN kR [.lin (cpO 2) (cpCol 2)] kR := by decide +kernel
+/-- The copy, as a block. -/
+def cpL (l : Nat) : List BlkL := [.gen (cpO l) [68, 84, 92] (cpOut l)]
+
+theorem cp_run0 : RunL parG 8 7 14 0 16 zN kR (cpL 0) kR := by decide +kernel
+theorem cp_run1 : RunL parG 8 7 14 0 16 zN kR (cpL 1) kR := by decide +kernel
+theorem cp_run2 : RunL parG 8 7 14 0 16 zN kR (cpL 2) kR := by decide +kernel
 
 local notation "pp" => Spec.P384.p
 
@@ -48,17 +51,18 @@ local notation "pp" => Spec.P384.p
 def cpX {m : Nat} [NeZero m] (l : Nat) (x : Nat → Fin m) (i : Nat) : Fin m :=
   if i = 4 ∨ i = 5 ∨ i = 6 then x (15 + 3 * (i - 4) + l) else x i
 
-theorem cpRun {l : Nat} (hl : l < 3) : RunS parG 8 8 7 14 0 16 zN kR [.lin (cpO l) (cpCol l)] kR := by
+theorem cpRun {l : Nat} (hl : l < 3) : RunL parG 8 7 14 0 16 zN kR (cpL l) kR := by
   rcases (by omega : l = 0 ∨ l = 1 ∨ l = 2) with rfl | rfl | rfl
   exacts [cp_run0, cp_run1, cp_run2]
 
 /-- Column `l` copied to lane 3. -/
-theorem cp_wp {l : Nat} (hl : l < 3) {s₀ : State} (hc : Ctx parG s₀) {x : Nat → Fin pp}
+theorem cp_wp {l : Nat} (hl : l < 3) {s₀ : State} (hc : Ctx parG s₀) (hk : KOk kFix s₀) {x : Nat → Fin pp}
     (hH : HoldsS U 0 8 s₀ kR x) :
-    WP isa (.block (cpCol l)) s₀ fun s => Vs parG s₀ s ∧ Ctx parG s ∧ HoldsS U 0 8 s kR (cpX l x) :=
-  run_okS prodsG (by decide) (by decide) (cpRun hl) hc hH fun i hi => by
+    WP isa (.block (cpCol l)) s₀ fun s => VsL parG s₀ s ∧ Ctx parG s ∧ KOk kFix s ∧ HoldsS U 0 8 s kR (cpX l x) := by
+  rw [show (.block (cpCol l) : Prog isa) = seqCL sqrNI mulNI (cpL l) by rw [cpCol, genLinK_eq]; rfl]
+  exact run_okL P384Group.parL_G (by decide) (by decide) prodsG (cpRun hl) hc hk hH fun i hi => by
     have hi' : i < 24 := hi
-    simp only [seqX, Blk.val, outX, cpO, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi',
+    simp only [cpL, List.map_cons, List.map_nil, BlkL.blk, BlkL.gen, seqX, Blk.val, outX, cpO, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi',
       Option.map_some, Option.getD_some, evF, Bool.cond_false, fin1, Fin.one_mul, Fin.zero_add, cpX]
     split <;> rfl
 
@@ -66,42 +70,60 @@ theorem cp_wp {l : Nat} (hl : l < 3) {s₀ : State} (hc : Ctx parG s₀) {x : Na
 
 /-- What the chain writes: the scale's slot and the group's `x`, from the group's `n` to the masks' copy, and the
 chain's point. -/
-def zA : List (Nat × Nat) := [(896, 512), (1664, 512), (2240, 1088), (3776, 256)]
+def zA : List (Nat × Nat) := [(384, 256), (896, 512), (1664, 512), (2240, 1088), (3776, 256)]
 
 def parA : Par := { parC with zs := zA }
 
 /-- What the chain keeps: the general registers but `rax`, the regions, and memory outside `zA`. -/
-structure CK (s₀ s : State) : Prop where
-  gpr : ∀ r, r ≠ .rax → s.gpr r = s₀.gpr r
+structure CK0 (s₀ s : State) : Prop where
+  gpr : ∀ r, scr r = false → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   mem : Unch (s₀.gpr .rdi) zA s₀.mem s.mem
 
-theorem CK.refl (s : State) : CK s s := ⟨fun _ _ => rfl, rfl, rfl, Unch.refl _ _ _⟩
-
-theorem CK.trans {s₀ s₁ s₂ : State} (h : CK s₀ s₁) (h' : CK s₁ s₂) : CK s₀ s₂ := by
+theorem CK0.trans {s₀ s₁ s₂ : State} (h : CK0 s₀ s₁) (h' : CK0 s₁ s₂) : CK0 s₀ s₂ := by
   refine ⟨fun r hr => (h'.gpr r hr).trans (h.gpr r hr), h'.rd.trans h.rd, h'.wr.trans h.wr, ?_⟩
   have m' := h'.mem
   rw [h.gpr _ (by decide)] at m'
   exact (h.mem.trans m').mono fun w hw => by
     rcases List.mem_append.1 hw with hw | hw <;> exact hw
 
-theorem CK.of_unch {s₀ s : State} {zs : List (Nat × Nat)} (hs : SubZ zA zs) (hg : ∀ r, r ≠ .rax → s.gpr r = s₀.gpr r)
-    (hd : s.rd = s₀.rd) (hw : s.wr = s₀.wr) (hm : Unch (s₀.gpr .rdi) zs s₀.mem s.mem) : CK s₀ s :=
+theorem CK0.of_unch {s₀ s : State} {zs : List (Nat × Nat)} (hs : SubZ zA zs)
+    (hg : ∀ r, scr r = false → s.gpr r = s₀.gpr r)
+    (hd : s.rd = s₀.rd) (hw : s.wr = s₀.wr) (hm : Unch (s₀.gpr .rdi) zs s₀.mem s.mem) : CK0 s₀ s :=
   ⟨hg, hd, hw, fun x hx => hm x fun w hw => by
     obtain ⟨z, hz, h1⟩ := hs w hw
     have := hx z hz
     omega⟩
 
-theorem CK.of_vs {s₀ s : State} {zs : List (Nat × Nat)} (hs : SubZ zA zs) (v : Vs { parC with zs } s₀ s) : CK s₀ s :=
-  CK.of_unch hs (fun r _ => by rw [v.gpr]) v.rd v.wr v.mem
+/-- What the chain keeps, and the fixed opmasks. -/
+structure CK (s₀ s : State) : Prop extends CK0 s₀ s where
+  kk : KOk kFix s
+
+theorem CK.trans {s₀ s₁ s₂ : State} (h : CK s₀ s₁) (h' : CK s₁ s₂) : CK s₀ s₂ := ⟨h.toCK0.trans h'.toCK0, h'.kk⟩
+
+theorem CK.of_unch {s₀ s : State} {zs : List (Nat × Nat)} (hs : SubZ zA zs)
+    (hg : ∀ r, scr r = false → s.gpr r = s₀.gpr r)
+    (hd : s.rd = s₀.rd) (hw : s.wr = s₀.wr) (hm : Unch (s₀.gpr .rdi) zs s₀.mem s.mem) (hk : KOk kFix s) : CK s₀ s :=
+  ⟨CK0.of_unch hs hg hd hw hm, hk⟩
+
+theorem CK.of_vs {s₀ s : State} {zs : List (Nat × Nat)} (hs : SubZ zA zs) (v : VsL { parC with zs } s₀ s)
+    (hk : KOk kFix s) : CK s₀ s :=
+  CK.of_unch hs v.gpr v.rd v.wr v.mem hk
+
+/-- What the chain's steps start from: the context and the fixed opmasks. -/
+structure CA (s : State) : Prop where
+  c : Ctx parA s
+  k : KOk kFix s
 
 /-- The context, kept. -/
-theorem ctxA {s₀ s : State} (hc : Ctx parA s₀) (h : CK s₀ s) : Ctx parA s := by
+theorem ctxA0 {s₀ s : State} (hc : Ctx parA s₀) (h : CK0 s₀ s) : Ctx parA s := by
   have v : Vs parA s₀ (vm s₀ s) := ⟨rfl, h.mem⟩
   have c := hc.vs prodsG.cst v
   exact VG.Proof.Fe48.X86_64.ctx_of_cst (fun _ => rfl) c (by rw [h.gpr _ (by decide)]; rfl)
     (by rw [h.gpr _ (by decide)]; rfl) (by rw [h.rd]; rfl) (by rw [h.wr]; rfl) fun _ _ => rfl
+
+theorem ctxA {s₀ s : State} (hc : CA s₀) (h : CK s₀ s) : CA s := ⟨ctxA0 hc.c h.toCK0, h.kk⟩
 
 /-- An element in a slot outside the parts written. -/
 theorem hdS_unch {m : Nat} [NeZero m] {zs : List (Nat × Nat)} {s₀ s : State} {a : EntS} {x : Fin m}
@@ -141,7 +163,7 @@ theorem kX_slotW : ∀ a ∈ kX, Slot 0 8 zW a.ent := by decide
 
 theorem subAW : SubZ zA zW := by decide
 
-theorem ctxW {s : State} (hc : Ctx parA s) : Ctx parW s := Ctx.zs (P := parA) (zs := zW) subAW (by decide) hc
+theorem ctxW {s : State} (hc : CA s) : Ctx parW s := Ctx.zs (P := parA) (zs := zW) subAW (by decide) hc.c
 
 theorem kRv_split {I : WinIn pp} {G : Nat → Nat → Fin pp} {s : State} (h : HoldsS U 0 8 s kR (kRv I G)) :
     HoldsS U 0 8 s wK0 (fun i => evF (wEnv I) (wS0.getD i [])) ∧ HoldsS U 0 8 s kX fun i => kRv I G (15 + i) := by
@@ -165,15 +187,15 @@ theorem kRv_win (I : WinIn pp) (G : Nat → Nat → Fin pp) (i : Nat) (hi : 15 �
   simp only [kRv, show ¬ i < 15 by omega, ↓reduceIte]
 
 /-- A window, between windows: the window's elements move on (`winNext`), the group's lanes stay. -/
-theorem win_step (I : WinIn pp) (G : Nat → Nat → Fin pp) {s₀ : State} (hc : Ctx parA s₀)
+theorem win_step (I : WinIn pp) (G : Nat → Nat → Fin pp) {s₀ : State} (hc : CA s₀)
     (hH : HoldsS U 0 8 s₀ kR (kRv I G)) :
     WP isa winP.inlineAll s₀ fun s => CK s₀ s ∧ HoldsS U 0 8 s kR (kRv (winNext I) G) := by
   obtain ⟨h1, h2⟩ := kRv_split hH
-  refine WP.mono (win_wp I (ctxW hc) h1) fun s ⟨v, _, H⟩ => ⟨CK.of_vs subAW v, kRv_join
+  refine WP.mono (win_wp I (ctxW hc) hc.k h1) fun s ⟨v, _, kk, H⟩ => ⟨CK.of_vs subAW v kk, kRv_join
     (H.congr fun i hi => win_next I i hi) fun i hi => ?_⟩
   dsimp only
   rw [kRv_win I G _ (by omega)]
-  exact hdS_unch (by rw [v.gpr]) v.mem (kX_slotW _ (by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]; exact List.getElem_mem hi)) (h2 i hi)
+  exact hdS_unch v.rdi v.mem (kX_slotW _ (by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]; exact List.getElem_mem hi)) (h2 i hi)
 
 /-- The window's column from lane `l` of the group. -/
 def withCol {m : Nat} [NeZero m] (I : WinIn m) (G : Nat → Nat → Fin m) (l : Nat) : WinIn m :=
@@ -197,15 +219,15 @@ theorem cpX_kRv (I : WinIn pp) (G : Nat → Nat → Fin pp) {l : Nat} (hl : l < 
 
 theorem subAG : SubZ zA P384Group.zG := by decide
 
-theorem ctxG {s : State} (hc : Ctx parA s) : Ctx parG s := Ctx.zs (P := parA) (zs := P384Group.zG) subAG (by decide) hc
+theorem ctxG {s : State} (hc : CA s) : Ctx parG s := Ctx.zs (P := parA) (zs := P384Group.zG) subAG (by decide) hc.c
 
 /-- Column `l < 3` to lane 3, and its window. -/
-theorem winL_step {l : Nat} (hl : l < 3) (I : WinIn pp) (G : Nat → Nat → Fin pp) {s₀ : State} (hc : Ctx parA s₀)
+theorem winL_step {l : Nat} (hl : l < 3) (I : WinIn pp) (G : Nat → Nat → Fin pp) {s₀ : State} (hc : CA s₀)
     (hH : HoldsS U 0 8 s₀ kR (kRv I G)) :
     WP isa (winL l).inlineAll s₀ fun s => CK s₀ s ∧ HoldsS U 0 8 s kR (kRv (winNext (withCol I G l)) G) := by
   show WP isa (.seq (.block (cpCol l)) winP.inlineAll) s₀ _
-  refine WP.seq (WP.mono (cp_wp hl (ctxG hc) hH) fun s ⟨v, _, H⟩ => ?_)
-  have k := CK.of_vs subAG v
+  refine WP.seq (WP.mono (cp_wp hl (ctxG hc) hc.k hH) fun s ⟨v, _, kk, H⟩ => ?_)
+  have k := CK.of_vs subAG v kk
   exact WP.mono (win_step _ G (ctxA hc k) (H.congr (cpX_kRv I G hl))) fun t ⟨k', H'⟩ => ⟨k.trans k', H'⟩
 
 /-! ## A group's masks, copied -/
@@ -251,7 +273,7 @@ def MInv (v n : Nat) (s t : State) : Prop :=
     ∀ j < n, ∀ k < 8, t.mem (s.gpr .rdi + BitVec.ofNat 64 (3296 + 8 * j + k)) =
       s.mem (s.gpr .rdi + BitVec.ofNat 64 (DM + 32 * v + 8 * j + k))
 
-theorem masksN_ok {v : Nat} (hv : v < 6) {s : State} (hc : Ctx parA s) :
+theorem masksN_ok {v : Nat} (hv : v < 6) {s : State} (hc : CA s) :
     ∀ n ≤ 4, WP isa (.block (masksN v n)) s (MInv v n s)
   | 0, _ => WP.block_nil ⟨⟨fun _ _ => rfl, rfl, rfl⟩, Unch.refl _ _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩
   | n + 1, hn => by
@@ -259,9 +281,9 @@ theorem masksN_ok {v : Nat} (hv : v < 6) {s : State} (hc : Ctx parA s) :
     simp only [masksN] at ih ⊢
     rw [List.range_succ, List.flatMap_append, WP.block_append_iff]
     refine WP.mono ih fun t ⟨tk, tu, tb⟩ => ?_
-    have hct : Ctx parA t := ctxA hc (CK.of_unch (zs := [(3296, 8 * n)]) (by
+    have hct : Ctx parA t := ctxA0 hc.c (CK0.of_unch (zs := [(3296, 8 * n)]) (by
       intro w hw; simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; subst hw
-      exact ⟨(1664, 1664), by decide, by simp only; omega⟩) (fun r hr => tk.1 r (by simpa using hr)) tk.2.1 tk.2.2 tu)
+      exact ⟨(2240, 1088), by decide, by simp only; omega⟩) (fun r hr => tk.1 r (by simpa using P384Group.ne_rax hr)) tk.2.1 tk.2.2 tu)
     have hd : t.gpr .rdi = s.gpr .rdi := tk.1 _ (by decide)
     simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
     refine WP.mono (mv_ok hct (by simp only [DM]; omega) (by simp only [P384Group.MKF]; omega)) fun u ⟨um, uk⟩ => ?_
@@ -379,23 +401,26 @@ theorem subAM : SubZ zA [(3296, 32)] := by decide
 
 theorem masks_eq (v : Nat) : masks v = masksN v 4 := rfl
 
-theorem ck_minv {v : Nat} {s t : State} (h : MInv v 4 s t) : CK s t :=
-  CK.of_unch subAM (fun r hr => h.1.1 r (by simpa using hr)) h.1.2.1 h.1.2.2 h.2.1
+theorem ck_minv {v : Nat} {s t : State} (h : MInv v 4 s t) (hk : KOk kFix t) : CK s t :=
+  CK.of_unch subAM (fun r hr => h.1.1 r (by simpa using P384Group.ne_rax hr)) h.1.2.1 h.1.2.2 h.2.1 hk
+
+theorem masks_alu (v : Nat) : (masksN v 4).all aluI = true := by
+  simp [masksN, aluI]
 
 /-- A group, between windows: its masks, its sums; the column in lane 3 is the window's next. -/
 theorem grp_step {v : Nat} (hv : v < 6) (I : WinIn pp) (G : Nat → Nat → Fin pp) (IG : GrpIn pp) {F : Nat → Nat → Nat}
-    {s₀ : State} (hc : Ctx parA s₀) (hH : HoldsS U 0 8 s₀ kR (kRv I G)) (hS : HoldsS U 0 8 s₀ kSt (stV IG))
+    {s₀ : State} (hc : CA s₀) (hH : HoldsS U 0 8 s₀ kR (kRv I G)) (hS : HoldsS U 0 8 s₀ kSt (stV IG))
     (hu : I.U0 = IG.u 0) (hG : GSel0 IG s₀ v F) :
     WP isa (grpRun v).inlineAll s₀ fun s => CK s₀ s ∧ HoldsS U 0 8 s kR (kRv (withCol I (grpG IG) 3) (grpG IG)) := by
   show WP isa (.seq (.block (masks v)) P384Group.grpCode.inlineAll) s₀ _
   rw [masks_eq]
-  refine WP.seq (WP.mono (masksN_ok hv hc 4 (Nat.le_refl _)) fun s₁ h₁ => ?_)
-  have k₁ := ck_minv h₁
+  refine WP.seq (WP.mono (WP.kregAlu (masks_alu v) (masksN_ok hv hc 4 (Nat.le_refl _))) fun s₁ ⟨h₁, e₁⟩ => ?_)
+  have k₁ := ck_minv h₁ (KOk.kreg hc.k e₁)
   have hd₁ : s₁.gpr .rdi = s₀.gpr .rdi := k₁.gpr _ (by decide)
   have hH₁ : HoldsS U 0 8 s₁ kR (kRv I G) := fun i hi => hdS_unch hd₁ h₁.2.1 (kR_slotM _ (getD_mem' hi)) (hH i hi)
   have hS₁ : HoldsS U 0 8 s₁ kSt (stV IG) := fun i hi => hdS_unch hd₁ h₁.2.1 (kSt_slotM _ (getD_mem' hi)) (hS i hi)
-  refine WP.mono (grp_ok IG (hG.gsel h₁) (ctxG (ctxA hc k₁)) (gIn_holds hu hH₁ hS₁)) fun s₂ ⟨g, _, H⟩ => ?_
-  have k₂ : CK s₁ s₂ := CK.of_unch subAG g.gpr g.rd g.wr g.mem
+  refine WP.mono (grp_ok IG (hG.gsel h₁) (ctxG (ctxA hc k₁)) k₁.kk (gIn_holds hu hH₁ hS₁)) fun s₂ ⟨g, _, kk, H⟩ => ?_
+  have k₂ : CK s₁ s₂ := CK.of_unch subAG g.gpr g.rd g.wr g.mem kk
   refine ⟨k₁.trans k₂, fun i hi => ?_⟩
   have hi' : i < 24 := hi
   by_cases e : i = 4 ∨ i = 5 ∨ i = 6 ∨ 15 ≤ i
@@ -429,7 +454,7 @@ theorem CK.byte {s₀ s : State} (h : CK s₀ s) {d : Nat} (hd : 1408 ≤ d) (hd
     w.1 + w.2 ≤ (s₀.gpr .rdi + BitVec.ofNat 64 d - s₀.gpr .rdi).toNat
   rw [Mem.sub_ofNat_toNat _ (by omega)]
   simp only [zA, List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl | rfl <;> simp only <;> omega
+  rcases hw with rfl | rfl | rfl | rfl | rfl <;> simp only <;> omega
 
 theorem GSel0.ck {I : GrpIn pp} {s₀ s : State} {v : Nat} {F : Nat → Nat → Nat} (hv : v < 6) (G : GSel0 I s₀ v F)
     (h : CK s₀ s) : GSel0 I s v F := by
@@ -461,7 +486,7 @@ theorem run4_u (I : WinIn m) (G : Nat → Nat → Fin m) : (run4 I G).U0 = I.U0 
 end
 
 /-- The windows on lanes 2, 1 and 0. -/
-theorem run3_step (I : WinIn pp) (G : Nat → Nat → Fin pp) {s₀ : State} (hc : Ctx parA s₀)
+theorem run3_step (I : WinIn pp) (G : Nat → Nat → Fin pp) {s₀ : State} (hc : CA s₀)
     (hH : HoldsS U 0 8 s₀ kR (kRv I G)) :
     WP isa (.seq (winL 2).inlineAll (.seq (winL 1).inlineAll (winL 0).inlineAll)) s₀ fun s =>
       CK s₀ s ∧ HoldsS U 0 8 s kR (kRv (run3 I G) G) := by
@@ -472,7 +497,7 @@ theorem run3_step (I : WinIn pp) (G : Nat → Nat → Fin pp) {s₀ : State} (hc
 
 /-- A group between groups, and its four windows. -/
 theorem mid_step {v : Nat} (hv : v < 6) (I : WinIn pp) (G : Nat → Nat → Fin pp) (IG : GrpIn pp) {F : Nat → Nat → Nat}
-    {s₀ : State} (hc : Ctx parA s₀) (hH : HoldsS U 0 8 s₀ kR (kRv I G)) (hS : HoldsS U 0 8 s₀ kSt (stV IG))
+    {s₀ : State} (hc : CA s₀) (hH : HoldsS U 0 8 s₀ kR (kRv I G)) (hS : HoldsS U 0 8 s₀ kSt (stV IG))
     (hu : I.U0 = IG.u 0) (hG : GSel0 IG s₀ v F) :
     WP isa (chainMid v).inlineAll s₀ fun s => CK s₀ s ∧ HoldsS U 0 8 s kR (kRv (run4 I (grpG IG)) (grpG IG)) := by
   show WP isa (.seq (grpRun v).inlineAll (.seq winP.inlineAll (.seq (winL 2).inlineAll
@@ -493,7 +518,7 @@ end
 
 /-- The last group: three windows, then its lane 0 copied to lane 3. -/
 theorem last_step (I : WinIn pp) (G : Nat → Nat → Fin pp) (IG : GrpIn pp) {F : Nat → Nat → Nat}
-    {s₀ : State} (hc : Ctx parA s₀) (hH : HoldsS U 0 8 s₀ kR (kRv I G)) (hS : HoldsS U 0 8 s₀ kSt (stV IG))
+    {s₀ : State} (hc : CA s₀) (hH : HoldsS U 0 8 s₀ kR (kRv I G)) (hS : HoldsS U 0 8 s₀ kSt (stV IG))
     (hu : I.U0 = IG.u 0) (hG : GSel0 IG s₀ 0 F) :
     WP isa chainLast.inlineAll s₀ fun s => CK s₀ s ∧ HoldsS U 0 8 s kR (kRv (runL I (grpG IG)) (grpG IG)) := by
   show WP isa (.seq (grpRun 0).inlineAll (.seq winP.inlineAll (.seq (winL 2).inlineAll
@@ -505,8 +530,8 @@ theorem last_step (I : WinIn pp) (G : Nat → Nat → Fin pp) (IG : GrpIn pp) {F
   have k₁₃ := k₁₂.trans k₃
   refine WP.seq (WP.mono (winL_step (by decide) _ _ (ctxA hc k₁₃) H₃) fun s₄ ⟨k₄, H₄⟩ => ?_)
   have k₁₄ := k₁₃.trans k₄
-  exact WP.mono (cp_wp (by decide) (ctxG (ctxA hc k₁₄)) H₄) fun s ⟨v, _, H⟩ =>
-    ⟨k₁₄.trans (CK.of_vs subAG v), H.congr (cpX_kRv _ _ (by decide))⟩
+  exact WP.mono (cp_wp (by decide) (ctxG (ctxA hc k₁₄)) (ctxA hc k₁₄).k H₄) fun s ⟨v, _, kk, H⟩ =>
+    ⟨k₁₄.trans (CK.of_vs subAG v kk), H.congr (cpX_kRv _ _ (by decide))⟩
 
 /-! ## The top group and the chain's start -/
 
@@ -565,20 +590,20 @@ theorem gIn_holdsT {IG : GrpIn pp} {s : State} {u2 u3 : Fin pp}
     exact this
 
 /-- The top group: its masks and its sums, the start's elements kept. -/
-theorem grp_top (IG : GrpIn pp) {F : Nat → Nat → Nat} {s₀ : State} (hc : Ctx parA s₀) {u2 u3 : Fin pp}
+theorem grp_top (IG : GrpIn pp) {F : Nat → Nat → Nat} {s₀ : State} (hc : CA s₀) {u2 u3 : Fin pp}
     (hT : HoldsS U 0 8 s₀ kT (tV (IG.u 0) u2 u3)) (hS : HoldsS U 0 8 s₀ kSt (stV IG)) (hG : GSel0 IG s₀ 5 F) :
     WP isa (grpRun 5).inlineAll s₀ fun s => CK s₀ s ∧ HoldsS U 0 8 s kT (tV (IG.u 0) u2 u3) ∧
       HoldsS U 0 8 s gKe8 fun i => evF (gEnv IG) (gSe8.getD i []) := by
   show WP isa (.seq (.block (masks 5)) P384Group.grpCode.inlineAll) s₀ _
   rw [masks_eq]
-  refine WP.seq (WP.mono (masksN_ok (by decide) hc 4 (Nat.le_refl _)) fun s₁ h₁ => ?_)
-  have k₁ := ck_minv h₁
+  refine WP.seq (WP.mono (WP.kregAlu (masks_alu 5) (masksN_ok (by decide) hc 4 (Nat.le_refl _))) fun s₁ ⟨h₁, e₁⟩ => ?_)
+  have k₁ := ck_minv h₁ (KOk.kreg hc.k e₁)
   have hd₁ : s₁.gpr .rdi = s₀.gpr .rdi := k₁.gpr _ (by decide)
   have hT₁ : HoldsS U 0 8 s₁ kT (tV (IG.u 0) u2 u3) :=
     fun i hi => hdS_unch hd₁ h₁.2.1 (kT_slotM _ (getD_mem' hi)) (hT i hi)
   have hS₁ : HoldsS U 0 8 s₁ kSt (stV IG) := fun i hi => hdS_unch hd₁ h₁.2.1 (kSt_slotM _ (getD_mem' hi)) (hS i hi)
-  refine WP.mono (grp_ok IG (hG.gsel h₁) (ctxG (ctxA hc k₁)) (gIn_holdsT hT₁ hS₁)) fun s₂ ⟨g, _, H⟩ => ?_
-  exact ⟨k₁.trans (CK.of_unch subAG g.gpr g.rd g.wr g.mem),
+  refine WP.mono (grp_ok IG (hG.gsel h₁) (ctxG (ctxA hc k₁)) k₁.kk (gIn_holdsT hT₁ hS₁)) fun s₂ ⟨g, _, kk, H⟩ => ?_
+  exact ⟨k₁.trans (CK.of_unch subAG g.gpr g.rd g.wr g.mem kk),
     fun i hi => hdS_unch (g.gpr _ (by decide)) g.mem (kT_slotG _ (getD_mem' hi)) (hT₁ i hi), H⟩
 
 theorem iniV_g (IG : GrpIn pp) (u2 u3 : Fin pp) :
@@ -596,7 +621,7 @@ theorem iniV_t (IG : GrpIn pp) (u2 u3 : Fin pp) :
       VG.Proof.Fe48.X86_64.fin1, Fin.one_mul, Fin.zero_add, List.getD_nil] <;> rfl
 
 /-- The chain's start, on the top group's lane 3, with the group's other lanes kept. -/
-theorem ini_top (IG : GrpIn pp) {s₀ : State} (hc : Ctx parA s₀) {u2 u3 : Fin pp}
+theorem ini_top (IG : GrpIn pp) {s₀ : State} (hc : CA s₀) {u2 u3 : Fin pp}
     (hT : HoldsS U 0 8 s₀ kT (tV (IG.u 0) u2 u3)) (H : HoldsS U 0 8 s₀ gKe8 fun i => evF (gEnv IG) (gSe8.getD i [])) :
     WP isa P384ChainInit.iniCode.inlineAll s₀ fun s => CK s₀ s ∧
       HoldsS U 0 8 s kR (kRv (iniWin (iniOf IG u2 u3)) (grpG IG)) := by
@@ -617,12 +642,12 @@ theorem ini_top (IG : GrpIn pp) {s₀ : State} (hc : Ctx parA s₀) {u2 u3 : Fin
     rw [kX_g i hi']
     simp only [kRv, show ¬ 15 + i < 15 by omega, ↓reduceIte, show 15 + i - 15 = i by omega, grpG]
     exact H _ (by have := gKe8_len; omega)
-  refine WP.mono (ini_wp _ (ctxW hc) hI) fun s ⟨v, _, H'⟩ => ⟨CK.of_vs subAW v, kRv_join
+  refine WP.mono (ini_wp _ (ctxW hc) hc.k hI) fun s ⟨v, _, kk, H'⟩ => ⟨CK.of_vs subAW v kk, kRv_join
     (H'.congr fun i hi => ini_next _ i hi) fun i hi => ?_⟩
-  exact hdS_unch (by rw [v.gpr]) v.mem (kX_slotW _ (getD_mem' hi)) (hX i hi)
+  exact hdS_unch v.rdi v.mem (kX_slotW _ (getD_mem' hi)) (hX i hi)
 
 /-- The top group: its sums, the chain's start on its lane 3, and windows on its other lanes. -/
-theorem top_step (IG : GrpIn pp) {F : Nat → Nat → Nat} {s₀ : State} (hc : Ctx parA s₀) {u2 u3 : Fin pp}
+theorem top_step (IG : GrpIn pp) {F : Nat → Nat → Nat} {s₀ : State} (hc : CA s₀) {u2 u3 : Fin pp}
     (hT : HoldsS U 0 8 s₀ kT (tV (IG.u 0) u2 u3)) (hS : HoldsS U 0 8 s₀ kSt (stV IG)) (hG : GSel0 IG s₀ 5 F) :
     WP isa chainTop.inlineAll s₀ fun s => CK s₀ s ∧
       HoldsS U 0 8 s kR (kRv (run3 (iniWin (iniOf IG u2 u3)) (grpG IG)) (grpG IG)) := by
@@ -646,7 +671,7 @@ def chainW (IG : Nat → GrpIn m) (u2 u3 : Fin m) : WinIn m :=
 end
 
 /-- The chain, run: from the tables, the scale, the bias and the digits' masks. -/
-theorem chain_run (IG : Nat → GrpIn pp) {F : Nat → Nat → Nat → Nat} {s₀ : State} (hc : Ctx parA s₀) {u2 u3 : Fin pp}
+theorem chain_run (IG : Nat → GrpIn pp) {F : Nat → Nat → Nat → Nat} {s₀ : State} (hc : CA s₀) {u2 u3 : Fin pp}
     (hT : HoldsS U 0 8 s₀ kT (tV ((IG 5).u 0) u2 u3)) (hS : ∀ v < 6, HoldsS U 0 8 s₀ kSt (stV (IG v)))
     (hu : ∀ v < 6, (IG v).u 0 = (IG 5).u 0) (hG : ∀ v < 6, GSel0 (IG v) s₀ v (F v)) :
     WP isa chain.inlineAll s₀ fun s => CK s₀ s ∧ HoldsS U 0 8 s kR (kRv (chainW IG u2 u3) (grpG (IG 0))) := by

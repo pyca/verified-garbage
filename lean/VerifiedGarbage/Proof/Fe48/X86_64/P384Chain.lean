@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Chain
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384N
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldSym
+public import VerifiedGarbage.Proof.Fe48.X86_64.FldLGen
+import all Init.Data.Nat.Bitwise.Basic
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: a window's code is a program of checked blocks
@@ -22,7 +24,7 @@ open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384N
 open VG.Impl.Fe48.X86_64.P384Chain VG.Impl.Fe48.X86_64.P384Plane VG.Impl.Fe48.X86_64.P384N VG.Impl.Fe48.X86_64
 
 /-- What a window writes: its working slots, the products' spill, and the chain's slots. -/
-def zW : List (Nat × Nat) := [(896, 256), (2240, 1056), (3776, 256)]
+def zW : List (Nat × Nat) := [(384, 256), (896, 256), (2240, 1056), (3776, 256)]
 
 def parW : Par := { parC with zs := zW }
 
@@ -70,36 +72,36 @@ def wo12 : List Out := [⟨0, 0, [⟨5, 1, false⟩, ⟨6, 1, true⟩, ⟨23, 1,
 
 def wo13 : List Out := [⟨150, 0, [⟨4, 1, false⟩, ⟨6, 1, true⟩, ⟨5, 2, true⟩, ⟨19, 1, false⟩]⟩, ⟨150, 1, [⟨0, 2, true⟩, ⟨1, 2, true⟩, ⟨20, 1, false⟩]⟩, ⟨150, 2, [⟨9, 1, false⟩, ⟨10, 1, true⟩, ⟨21, 1, false⟩]⟩, ⟨150, 3, [⟨2, 3, false⟩]⟩, ⟨68, 3, [⟨12, 1, false⟩]⟩, ⟨84, 3, [⟨13, 1, false⟩]⟩, ⟨92, 3, [⟨14, 1, false⟩]⟩, ⟨60, 0, [⟨15, 1, false⟩]⟩, ⟨60, 1, [⟨3, 2, false⟩]⟩, ⟨60, 2, [⟨17, 1, false⟩]⟩, ⟨60, 3, [⟨18, 1, false⟩]⟩, ⟨52, 0, [⟨19, 1, false⟩]⟩, ⟨52, 1, [⟨20, 1, false⟩]⟩, ⟨52, 2, [⟨21, 1, false⟩]⟩, ⟨52, 3, [⟨22, 1, false⟩]⟩]
 
-def wB0 : List Blk := [.lin wo0 (Lanes.genLin mb wIn0 wOut0),
-  .mul,
-  .lin wo1 (Lanes.genLin mb wIn1 wOut1),
-  .mul,
-  .lin wo2 (Lanes.genLin mb wIn2 wOut2),
-  .mul,
-  .lin wo3 (Lanes.genLin mb wIn3 wOut3),
-  .mul,
-  .lin wo4 (Lanes.genLin mb wIn4 wOut4),
-  .mul,
-  .lin wo5 (Lanes.genLin mb wIn5 wOut5),
-  .mul,
-  .lin wo6 (Lanes.genLin mb wIn6 wOut6),
-  .mul]
+def wL0 : List BlkL := [.loop (renO 110 102 wo0) (LanesK.loopM6 0 2496 2240 wIn0 wOut0) (LanesK.loopM7 0 2496 2240 wIn0 wOut0) (LanesK.loopBody 0 2496 2240 wIn0 wOut0),
+  .prod false 2496 2240 2496,
+  .loop (renO 118 126 wo1) (LanesK.loopM6 2496 2752 3008 wIn1 wOut1) (LanesK.loopM7 2496 2752 3008 wIn1 wOut1) (LanesK.loopBody 2496 2752 3008 wIn1 wOut1),
+  .prod false 2752 3008 2752,
+  .loop (renO 126 44 wo2) (LanesK.loopM6 2752 3008 384 wIn2 wOut2) (LanesK.loopM7 2752 3008 384 wIn2 wOut2) (LanesK.loopBody 2752 3008 384 wIn2 wOut2),
+  .prod false 3008 384 3008,
+  .loop (renO 150 44 wo3) (LanesK.loopM6 3008 3776 384 wIn3 wOut3) (LanesK.loopM7 3008 3776 384 wIn3 wOut3) (LanesK.loopBody 3008 3776 384 wIn3 wOut3),
+  .prod false 3776 384 3776,
+  .loop (renO 126 44 wo4) (LanesK.loopM6 3776 3008 384 wIn4 wOut4) (LanesK.loopM7 3776 3008 384 wIn4 wOut4) (LanesK.loopBody 3776 3008 384 wIn4 wOut4),
+  .prod false 3008 384 3008,
+  .loop (renO 150 44 wo5) (LanesK.loopM6 3008 3776 384 wIn5 wOut5) (LanesK.loopM7 3008 3776 384 wIn5 wOut5) (LanesK.loopBody 3008 3776 384 wIn5 wOut5),
+  .prod false 3776 384 0,
+  .gen wo6 wIn6 wOut6,
+  .prod false 0 0 0]
 
 def wIds0 : List Nat := [15, 16, 17, 18, 19, 20, 21]
 
-def wB1 : List Blk := [.lin wo7 (Lanes.genLin mb wIn7 wOut7),
-  .mul,
-  .lin wo8 (Lanes.genLin mb wIn8 wOut8),
-  .mul,
-  .lin wo9 (Lanes.genLin mb wIn9 wOut9),
-  .mul,
-  .lin wo10 (Lanes.genLin mb wIn10 wOut10),
-  .mul,
-  .lin wo11 (Lanes.genLin mb wIn11 wOut11),
-  .mul,
-  .lin wo12 (Lanes.genLin mb wIn12 wOut12),
-  .mul,
-  .lin wo13 (Lanes.genLin mb wIn13 wOut13)]
+def wL1 : List BlkL := [.gen wo7 wIn7 wOut7,
+  .prod false 0 0 0,
+  .gen wo8 wIn8 wOut8,
+  .prod false 0 0 0,
+  .gen wo9 wIn9 wOut9,
+  .prod false 0 0 0,
+  .gen wo10 wIn10 wOut10,
+  .prod false 0 0 2496,
+  .loop (renO 118 44 wo11) (LanesK.loopM6 2496 2752 384 wIn11 wOut11) (LanesK.loopM7 2496 2752 384 wIn11 wOut11) (LanesK.loopBody 2496 2752 384 wIn11 wOut11),
+  .prod false 2752 384 0,
+  .gen wo12 wIn12 wOut12,
+  .prod false 0 0 2240,
+  .loop (renO 0 8 wo13) (LanesK.loopM6 2240 0 0 wIn13 wOut13) (LanesK.loopM7 2240 0 0 wIn13 wOut13) (LanesK.loopBody 2240 0 0 wIn13 wOut13)]
 
 def wIds1 : List Nat := [22, 23, 24, 25, 26, 27]
 
@@ -557,20 +559,20 @@ theorem win_ok1 (I : WinIn m) : ∀ q ∈ wO1, wEnv I q.1 = evF (wEnv I) q.2.1 *
 
 end
 
-theorem win_run0 : RunS parW 8 8 7 14 0 16 zN wK0 wB0 wK1 := by decide +kernel
+theorem win_run0 : RunL parW 8 7 14 0 16 zN wK0 wL0 wK1 := by decide +kernel
 
-theorem win_run1 : RunS parW 8 8 7 14 0 16 zN wK1 wB1 wK0 := by decide +kernel
+theorem win_run1 : RunL parW 8 7 14 0 16 zN wK1 wL1 wK0 := by decide +kernel
 
-theorem win_num0 : numbered wB0 wIds0 = true := by decide +kernel
+theorem win_num0 : numbered (wL0.map BlkL.blk) wIds0 = true := by decide +kernel
 
-theorem win_sym0 : symRun wS0 wB0 wIds0 = wS1 := by decide +kernel
+theorem win_sym0 : symRun wS0 (wL0.map BlkL.blk) wIds0 = wS1 := by decide +kernel
 
-theorem win_num1 : numbered wB1 wIds1 = true := by decide +kernel
+theorem win_num1 : numbered (wL1.map BlkL.blk) wIds1 = true := by decide +kernel
 
-theorem win_sym1 : symRun wS1 wB1 wIds1 = wS2 := by decide +kernel
+theorem win_sym1 : symRun wS1 (wL1.map BlkL.blk) wIds1 = wS2 := by decide +kernel
 
-theorem win_obl0 : oblig wS0 wB0 wIds0 = wO0 := by decide +kernel
+theorem win_obl0 : oblig wS0 (wL0.map BlkL.blk) wIds0 = wO0 := by decide +kernel
 
-theorem win_obl1 : oblig wS1 wB1 wIds1 = wO1 := by decide +kernel
+theorem win_obl1 : oblig wS1 (wL1.map BlkL.blk) wIds1 = wO1 := by decide +kernel
 
 end VG.Proof.Fe48.X86_64.P384Chain

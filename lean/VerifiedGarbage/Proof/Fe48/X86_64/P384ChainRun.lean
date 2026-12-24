@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P384Chain
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384ChainInit
 public import VerifiedGarbage.Proof.Weierstrass.Tangent
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+import VerifiedGarbage.Proof.Framework.KernelRfl
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: a window of the chain, run
@@ -27,30 +28,35 @@ local notation "pp" => Spec.P384.p
 
 theorem prodsW : ProdsS parW pp 8 8 U 7 14 0 zN sqrNI mulNI := prodsC (by decide)
 
-theorem wC0_eq : wC0.inlineAll = seqC sqrNI mulNI wB0 := rfl
+theorem parL_W : ParL parW := ⟨by decide +kernel, rfl, fun _ _ => rfl⟩
 
-theorem wC1_eq : wC1.inlineAll = seqC sqrNI mulNI wB1 := rfl
+theorem wC0_eq : wC0.inlineAll = seqCL sqrNI mulNI wL0 := by kernel_rfl
+
+theorem wC1_eq : wC1.inlineAll = seqCL sqrNI mulNI wL1 := by kernel_rfl
 
 /-- One part of a window, from its checks. -/
-theorem chunk_okW (env : Nat → Fin pp) {Kc Kn : List EntS} {Sc Sn : List (List Tm)} {l : List Blk}
-    {ids : List Nat} {Oc : List (Nat × List Tm × List Tm)} (r : RunS parW 8 8 7 14 0 16 zN Kc l Kn)
-    (hn : numbered l ids = true) (hs : symRun Sc l ids = Sn) (ho : oblig Sc l ids = Oc)
-    (hok : ∀ q ∈ Oc, env q.1 = evF env q.2.1 * evF env q.2.2) {s₀ s : State} (g : Vs parW s₀ s) (hc : Ctx parW s)
-    (hH : HoldsS U 0 8 s Kc fun i => evF env (Sc.getD i [])) :
-    WP isa (seqC sqrNI mulNI l) s fun t => Vs parW s₀ t ∧ Ctx parW t ∧ HoldsS U 0 8 t Kn fun i => evF env (Sn.getD i []) :=
-  WP.mono (run_okS prodsW (by decide) (by decide) r hc hH fun i _ => by
-    rw [seqX_sym env l Sc ids hn (by rw [ho]; exact hok), hs]) fun _ ⟨v, c, H⟩ => ⟨g.trans v, c, H⟩
+theorem chunk_okW (env : Nat → Fin pp) {Kc Kn : List EntS} {Sc Sn : List (List Tm)} {l : List BlkL}
+    {ids : List Nat} {Oc : List (Nat × List Tm × List Tm)} (r : RunL parW 8 7 14 0 16 zN Kc l Kn)
+    (hn : numbered (l.map BlkL.blk) ids = true) (hs : symRun Sc (l.map BlkL.blk) ids = Sn)
+    (ho : oblig Sc (l.map BlkL.blk) ids = Oc)
+    (hok : ∀ q ∈ Oc, env q.1 = evF env q.2.1 * evF env q.2.2) {s₀ s : State} (g : VsL parW s₀ s) (hc : Ctx parW s)
+    (hk : KOk kFix s) (hH : HoldsS U 0 8 s Kc fun i => evF env (Sc.getD i [])) :
+    WP isa (seqCL sqrNI mulNI l) s fun t => VsL parW s₀ t ∧ Ctx parW t ∧ KOk kFix t ∧
+      HoldsS U 0 8 t Kn fun i => evF env (Sn.getD i []) :=
+  WP.mono (run_okL parL_W (by decide) (by decide) prodsW r hc hk hH fun i _ => by
+    rw [seqX_sym env (l.map BlkL.blk) Sc ids hn (by rw [ho]; exact hok), hs])
+    fun _ ⟨v, c, k, H⟩ => ⟨g.trans v, c, k, H⟩
 
 /-- A window, run: from the elements `wK0` with the atoms' values back to them. -/
-theorem win_wp (I : WinIn pp) {s₀ : State} (hc : Ctx parW s₀)
+theorem win_wp (I : WinIn pp) {s₀ : State} (hc : Ctx parW s₀) (hk : KOk kFix s₀)
     (hH : HoldsS U 0 8 s₀ wK0 fun i => evF (wEnv I) (wS0.getD i [])) :
-    WP isa winCode.inlineAll s₀ fun s => Vs parW s₀ s ∧ Ctx parW s ∧
+    WP isa winCode.inlineAll s₀ fun s => VsL parW s₀ s ∧ Ctx parW s ∧ KOk kFix s ∧
       HoldsS U 0 8 s wK0 fun i => evF (wEnv I) (wS2.getD i []) := by
   show WP isa (.seq wC0.inlineAll wC1.inlineAll) s₀ _
   rw [wC0_eq, wC1_eq]
-  refine WP.seq (WP.mono (chunk_okW (wEnv I) win_run0 win_num0 win_sym0 win_obl0 (win_ok0 I) (Vs.refl _ s₀) hc hH)
-    fun s ⟨g, c, H⟩ => ?_)
-  exact chunk_okW (wEnv I) win_run1 win_num1 win_sym1 win_obl1 (win_ok1 I) g c H
+  refine WP.seq (WP.mono (chunk_okW (wEnv I) win_run0 win_num0 win_sym0 win_obl0 (win_ok0 I) (VsL.refl _ s₀) hc hk hH)
+    fun s ⟨g, c, k, H⟩ => ?_)
+  exact chunk_okW (wEnv I) win_run1 win_num1 win_sym1 win_obl1 (win_ok1 I) g c k H
 
 section
 variable {m : Nat} [NeZero m]
@@ -151,16 +157,16 @@ end
 
 open VG.Proof.Fe48.X86_64.P384ChainInit VG.Impl.Fe48.X86_64.P384ChainInit
 
-theorem iC0_eq : iC0.inlineAll = seqC sqrNI mulNI iB0 := rfl
+theorem iC0_eq : iC0.inlineAll = seqCL sqrNI mulNI iL0 := by kernel_rfl
 
 /-- The chain's start, run: from the column to a window's elements. -/
-theorem ini_wp (I : IniIn pp) {s₀ : State} (hc : Ctx parW s₀)
+theorem ini_wp (I : IniIn pp) {s₀ : State} (hc : Ctx parW s₀) (hk : KOk kFix s₀)
     (hH : HoldsS U 0 8 s₀ iK0 fun i => evF (iEnv I) (iS0.getD i [])) :
-    WP isa iniCode.inlineAll s₀ fun s => Vs parW s₀ s ∧ Ctx parW s ∧
+    WP isa iniCode.inlineAll s₀ fun s => VsL parW s₀ s ∧ Ctx parW s ∧ KOk kFix s ∧
       HoldsS U 0 8 s wK0 fun i => evF (iEnv I) (iS1.getD i []) := by
   show WP isa iC0.inlineAll s₀ _
   rw [iC0_eq]
-  exact chunk_okW (iEnv I) ini_run0 ini_num0 ini_sym0 ini_obl0 (ini_ok0 I) (Vs.refl _ s₀) hc hH
+  exact chunk_okW (iEnv I) ini_run0 ini_num0 ini_sym0 ini_obl0 (ini_ok0 I) (VsL.refl _ s₀) hc hk hH
 
 section
 variable {m : Nat} [NeZero m]

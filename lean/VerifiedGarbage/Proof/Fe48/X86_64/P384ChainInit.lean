@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384ChainInit
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Chain
+import all Init.Data.Nat.Bitwise.Basic
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the chain's start is a program of checked blocks
@@ -38,13 +39,13 @@ def io2 : List Out := [⟨0, 0, [⟨3, 1, false⟩]⟩, ⟨0, 1, []⟩, ⟨0, 2,
 
 def io3 : List Out := [⟨150, 0, [⟨4, 1, false⟩]⟩, ⟨150, 1, [⟨5, 1, false⟩]⟩, ⟨150, 2, [⟨10, 1, false⟩]⟩, ⟨150, 3, [⟨0, 3, false⟩]⟩, ⟨68, 3, [⟨8, 1, false⟩]⟩, ⟨84, 3, [⟨9, 1, false⟩]⟩, ⟨92, 3, [⟨10, 1, false⟩]⟩, ⟨60, 0, [⟨11, 1, false⟩]⟩, ⟨60, 1, [⟨10, 1, false⟩]⟩, ⟨60, 2, [⟨12, 1, false⟩]⟩, ⟨60, 3, [⟨13, 1, false⟩]⟩, ⟨52, 0, [⟨14, 1, false⟩]⟩, ⟨52, 1, [⟨15, 1, false⟩]⟩, ⟨52, 2, [⟨16, 1, false⟩]⟩, ⟨52, 3, [⟨17, 1, false⟩]⟩]
 
-def iB0 : List Blk := [.lin io0 (Lanes.genLin mb iIn0 iOut0),
-  .mul,
-  .lin io1 (Lanes.genLin mb iIn1 iOut1),
-  .mul,
-  .lin io2 (Lanes.genLin mb iIn2 iOut2),
-  .mul,
-  .lin io3 (Lanes.genLin mb iIn3 iOut3)]
+def iL0 : List BlkL := [.gen io0 iIn0 iOut0,
+  .prod false 0 0 0,
+  .gen io1 iIn1 iOut1,
+  .prod false 0 0 0,
+  .gen io2 iIn2 iOut2,
+  .prod false 0 0 0,
+  .gen io3 iIn3 iOut3]
 
 def iIds0 : List Nat := [10, 11, 12]
 
@@ -159,12 +160,12 @@ theorem ini_ok0 (I : IniIn m) : ∀ q ∈ iO0, iEnv I q.1 = evF (iEnv I) q.2.1 *
 
 end
 
-theorem ini_run0 : RunS parW 8 8 7 14 0 16 zN iK0 iB0 P384Chain.wK0 := by decide +kernel
+theorem ini_run0 : RunL parW 8 7 14 0 16 zN iK0 iL0 P384Chain.wK0 := by decide +kernel
 
-theorem ini_num0 : numbered iB0 iIds0 = true := by decide +kernel
+theorem ini_num0 : numbered (iL0.map BlkL.blk) iIds0 = true := by decide +kernel
 
-theorem ini_sym0 : symRun iS0 iB0 iIds0 = iS1 := by decide +kernel
+theorem ini_sym0 : symRun iS0 (iL0.map BlkL.blk) iIds0 = iS1 := by decide +kernel
 
-theorem ini_obl0 : oblig iS0 iB0 iIds0 = iO0 := by decide +kernel
+theorem ini_obl0 : oblig iS0 (iL0.map BlkL.blk) iIds0 = iO0 := by decide +kernel
 
 end VG.Proof.Fe48.X86_64.P384ChainInit

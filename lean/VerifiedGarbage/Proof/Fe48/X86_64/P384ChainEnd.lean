@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P384ChainExit
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384ChainRun
 public import VerifiedGarbage.Proof.Weierstrass.Tangent
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384ChainMath
+import VerifiedGarbage.Proof.Framework.KernelRfl
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the chain's end, run
@@ -27,24 +28,24 @@ open VG.Impl.Fe48.X86_64.P384ChainExit VG.Impl.Fe48.X86_64.P384Plane VG.Impl.Fe4
 
 local notation "pp" => Spec.P384.p
 
-theorem xC0_eq : xC0.inlineAll = seqC sqrNI mulNI xB0 := rfl
+theorem xC0_eq : xC0.inlineAll = seqCL sqrNI mulNI xL0 := by kernel_rfl
 
-theorem xC1_eq : xC1.inlineAll = seqC sqrNI mulNI xB1 := rfl
+theorem xC1_eq : xC1.inlineAll = seqCL sqrNI mulNI xL1 := by kernel_rfl
 
-theorem xC2_eq : xC2.inlineAll = seqC sqrNI mulNI xB2 := rfl
+theorem xC2_eq : xC2.inlineAll = seqCL sqrNI mulNI xL2 := by kernel_rfl
 
 /-- The chain's end, run: from the elements `xK0` with the atoms' values to the sum's coordinates. -/
-theorem exit_wp (I : ExitIn pp) {s₀ : State} (hc : Ctx parW s₀)
+theorem exit_wp (I : ExitIn pp) {s₀ : State} (hc : Ctx parW s₀) (hk : KOk kFix s₀)
     (hH : HoldsS U 0 8 s₀ xK0 fun i => evF (xEnv I) (xS0.getD i [])) :
-    WP isa exitCode.inlineAll s₀ fun s => Vs parW s₀ s ∧ Ctx parW s ∧
+    WP isa exitCode.inlineAll s₀ fun s => VsL parW s₀ s ∧ Ctx parW s ∧ KOk kFix s ∧
       HoldsS U 0 8 s xKE fun i => evF (xEnv I) (xS3.getD i []) := by
   show WP isa (.seq xC0.inlineAll (.seq xC1.inlineAll xC2.inlineAll)) s₀ _
   rw [xC0_eq, xC1_eq, xC2_eq]
-  refine WP.seq (WP.mono (chunk_okW (xEnv I) exit_run0 exit_num0 exit_sym0 exit_obl0 (exit_ok0 I) (Vs.refl _ s₀) hc hH)
-    fun s ⟨g, c, H⟩ => ?_)
-  refine WP.seq (WP.mono (chunk_okW (xEnv I) exit_run1 exit_num1 exit_sym1 exit_obl1 (exit_ok1 I) g c H)
-    fun s ⟨g, c, H⟩ => ?_)
-  exact chunk_okW (xEnv I) exit_run2 exit_num2 exit_sym2 exit_obl2 (exit_ok2 I) g c H
+  refine WP.seq (WP.mono (chunk_okW (xEnv I) exit_run0 exit_num0 exit_sym0 exit_obl0 (exit_ok0 I) (VsL.refl _ s₀) hc hk hH)
+    fun s ⟨g, c, k, H⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_okW (xEnv I) exit_run1 exit_num1 exit_sym1 exit_obl1 (exit_ok1 I) g c k H)
+    fun s ⟨g, c, k, H⟩ => ?_)
+  exact chunk_okW (xEnv I) exit_run2 exit_num2 exit_sym2 exit_obl2 (exit_ok2 I) g c k H
 
 section
 variable {m : Nat} [NeZero m]

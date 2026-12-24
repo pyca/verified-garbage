@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384ChainExit
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Chain
+import all Init.Data.Nat.Bitwise.Basic
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the chain's end is a program of checked blocks
@@ -71,43 +72,43 @@ def xo14 : List Out := [⟨0, 0, [⟨5, 1, false⟩, ⟨1, 1, true⟩, ⟨22, 1,
 
 def xo15 : List Out := [⟨126, 0, [⟨0, 1, false⟩]⟩, ⟨126, 1, [⟨1, 1, false⟩]⟩, ⟨126, 2, [⟨2, 1, false⟩]⟩]
 
-def xB0 : List Blk := [.lin xo0 (Lanes.genLin mb xIn0 xOut0),
-  .mul,
-  .lin xo1 (Lanes.genLin mb xIn1 xOut1),
-  .mul,
-  .lin xo2 (Lanes.genLin mb xIn2 xOut2),
-  .mul,
-  .lin xo3 (Lanes.genLin mb xIn3 xOut3),
-  .mul,
-  .lin xo4 (Lanes.genLin mb xIn4 xOut4),
-  .mul]
+def xL0 : List BlkL := [.loop (renO 110 102 xo0) (LanesK.loopM6 0 2496 2240 xIn0 xOut0) (LanesK.loopM7 0 2496 2240 xIn0 xOut0) (LanesK.loopBody 0 2496 2240 xIn0 xOut0),
+  .prod false 2496 2240 2496,
+  .loop (renO 118 126 xo1) (LanesK.loopM6 2496 2752 3008 xIn1 xOut1) (LanesK.loopM7 2496 2752 3008 xIn1 xOut1) (LanesK.loopBody 2496 2752 3008 xIn1 xOut1),
+  .prod false 2752 3008 2752,
+  .loop (renO 126 44 xo2) (LanesK.loopM6 2752 3008 384 xIn2 xOut2) (LanesK.loopM7 2752 3008 384 xIn2 xOut2) (LanesK.loopBody 2752 3008 384 xIn2 xOut2),
+  .prod false 3008 384 3008,
+  .loop (renO 150 44 xo3) (LanesK.loopM6 3008 3776 384 xIn3 xOut3) (LanesK.loopM7 3008 3776 384 xIn3 xOut3) (LanesK.loopBody 3008 3776 384 xIn3 xOut3),
+  .prod false 3776 384 3776,
+  .loop (renO 126 44 xo4) (LanesK.loopM6 3776 3008 384 xIn4 xOut4) (LanesK.loopM7 3776 3008 384 xIn4 xOut4) (LanesK.loopBody 3776 3008 384 xIn4 xOut4),
+  .prod false 3008 384 3008]
 
 def xIds0 : List Nat := [22, 23, 24, 25, 26]
 
-def xB1 : List Blk := [.lin xo5 (Lanes.genLin mb xIn5 xOut5),
-  .mul,
-  .lin xo6 (Lanes.genLin mb xIn6 xOut6),
-  .mul,
-  .lin xo7 (Lanes.genLin mb xIn7 xOut7),
-  .mul,
-  .lin xo8 (Lanes.genLin mb xIn8 xOut8),
-  .mul,
-  .lin xo9 (Lanes.genLin mb xIn9 xOut9),
-  .mul]
+def xL1 : List BlkL := [.loop (renO 150 118 xo5) (LanesK.loopM6 3008 3776 2752 xIn5 xOut5) (LanesK.loopM7 3008 3776 2752 xIn5 xOut5) (LanesK.loopBody 3008 3776 2752 xIn5 xOut5),
+  .prod false 3776 2752 3776,
+  .loop (renO 126 44 xo6) (LanesK.loopM6 3776 3008 384 xIn6 xOut6) (LanesK.loopM7 3776 3008 384 xIn6 xOut6) (LanesK.loopBody 3776 3008 384 xIn6 xOut6),
+  .prod false 3008 384 3008,
+  .loop (renO 150 44 xo7) (LanesK.loopM6 3008 3776 384 xIn7 xOut7) (LanesK.loopM7 3008 3776 384 xIn7 xOut7) (LanesK.loopBody 3008 3776 384 xIn7 xOut7),
+  .prod false 3776 384 0,
+  .gen xo8 xIn8 xOut8,
+  .prod false 0 0 2752,
+  .loop (renO 150 44 xo9) (LanesK.loopM6 2752 3776 384 xIn9 xOut9) (LanesK.loopM7 2752 3776 384 xIn9 xOut9) (LanesK.loopBody 2752 3776 384 xIn9 xOut9),
+  .prod false 3776 384 3776]
 
 def xIds1 : List Nat := [27, 28, 29, 30, 31]
 
-def xB2 : List Blk := [.lin xo10 (Lanes.genLin mb xIn10 xOut10),
-  .mul,
-  .lin xo11 (Lanes.genLin mb xIn11 xOut11),
-  .mul,
-  .lin xo12 (Lanes.genLin mb xIn12 xOut12),
-  .mul,
-  .lin xo13 (Lanes.genLin mb xIn13 xOut13),
-  .mul,
-  .lin xo14 (Lanes.genLin mb xIn14 xOut14),
-  .mul,
-  .lin xo15 (Lanes.genLin mb xIn15 xOut15)]
+def xL2 : List BlkL := [.loop (renO 44 126 xo10) (LanesK.loopM6 3776 384 3008 xIn10 xOut10) (LanesK.loopM7 3776 384 3008 xIn10 xOut10) (LanesK.loopBody 3776 384 3008 xIn10 xOut10),
+  .prod false 384 3008 0,
+  .gen xo11 xIn11 xOut11,
+  .prod false 0 0 2496,
+  .loop (renO 118 150 xo12) (LanesK.loopM6 2496 2752 3776 xIn12 xOut12) (LanesK.loopM7 2496 2752 3776 xIn12 xOut12) (LanesK.loopBody 2496 2752 3776 xIn12 xOut12),
+  .prod false 2752 3776 2752,
+  .loop (renO 150 44 xo13) (LanesK.loopM6 2752 3776 384 xIn13 xOut13) (LanesK.loopM7 2752 3776 384 xIn13 xOut13) (LanesK.loopBody 2752 3776 384 xIn13 xOut13),
+  .prod false 3776 384 3776,
+  .loop (renO 102 118 xo14) (LanesK.loopM6 3776 2240 2752 xIn14 xOut14) (LanesK.loopM7 3776 2240 2752 xIn14 xOut14) (LanesK.loopBody 3776 2240 2752 xIn14 xOut14),
+  .prod false 2240 2752 2240,
+  .loop (renO 0 8 xo15) (LanesK.loopM6 2240 0 0 xIn15 xOut15) (LanesK.loopM7 2240 0 0 xIn15 xOut15) (LanesK.loopBody 2240 0 0 xIn15 xOut15)]
 
 def xIds2 : List Nat := [32, 33, 34, 35, 36]
 
@@ -650,28 +651,28 @@ theorem exit_ok2 (I : ExitIn m) : ∀ q ∈ xO2, xEnv I q.1 = evF (xEnv I) q.2.1
 
 end
 
-theorem exit_run0 : RunS parW 8 8 7 14 0 16 zN xK0 xB0 xK1 := by decide +kernel
+theorem exit_run0 : RunL parW 8 7 14 0 16 zN xK0 xL0 (renK 126 xK1) := by decide +kernel
 
-theorem exit_run1 : RunS parW 8 8 7 14 0 16 zN xK1 xB1 xK2 := by decide +kernel
+theorem exit_run1 : RunL parW 8 7 14 0 16 zN (renK 126 xK1) xL1 (renK 150 xK2) := by decide +kernel
 
-theorem exit_run2 : RunS parW 8 8 7 14 0 16 zN xK2 xB2 xKE := by decide +kernel
+theorem exit_run2 : RunL parW 8 7 14 0 16 zN (renK 150 xK2) xL2 xKE := by decide +kernel
 
-theorem exit_num0 : numbered xB0 xIds0 = true := by decide +kernel
+theorem exit_num0 : numbered (xL0.map BlkL.blk) xIds0 = true := by decide +kernel
 
-theorem exit_sym0 : symRun xS0 xB0 xIds0 = xS1 := by decide +kernel
+theorem exit_sym0 : symRun xS0 (xL0.map BlkL.blk) xIds0 = xS1 := by decide +kernel
 
-theorem exit_num1 : numbered xB1 xIds1 = true := by decide +kernel
+theorem exit_num1 : numbered (xL1.map BlkL.blk) xIds1 = true := by decide +kernel
 
-theorem exit_sym1 : symRun xS1 xB1 xIds1 = xS2 := by decide +kernel
+theorem exit_sym1 : symRun xS1 (xL1.map BlkL.blk) xIds1 = xS2 := by decide +kernel
 
-theorem exit_num2 : numbered xB2 xIds2 = true := by decide +kernel
+theorem exit_num2 : numbered (xL2.map BlkL.blk) xIds2 = true := by decide +kernel
 
-theorem exit_sym2 : symRun xS2 xB2 xIds2 = xS3 := by decide +kernel
+theorem exit_sym2 : symRun xS2 (xL2.map BlkL.blk) xIds2 = xS3 := by decide +kernel
 
-theorem exit_obl0 : oblig xS0 xB0 xIds0 = xO0 := by decide +kernel
+theorem exit_obl0 : oblig xS0 (xL0.map BlkL.blk) xIds0 = xO0 := by decide +kernel
 
-theorem exit_obl1 : oblig xS1 xB1 xIds1 = xO1 := by decide +kernel
+theorem exit_obl1 : oblig xS1 (xL1.map BlkL.blk) xIds1 = xO1 := by decide +kernel
 
-theorem exit_obl2 : oblig xS2 xB2 xIds2 = xO2 := by decide +kernel
+theorem exit_obl2 : oblig xS2 (xL2.map BlkL.blk) xIds2 = xO2 := by decide +kernel
 
 end VG.Proof.Fe48.X86_64.P384ChainExit

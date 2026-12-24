@@ -71,7 +71,7 @@ theorem VsL.mono {P : Par} {zs : List (Nat × Nat)} (hl : SubZ P.zs zs) {s₀ s 
 
 /-- Instructions of `alu` (general-purpose arithmetic). -/
 def aluI : Instr → Bool
-  | .alu .. | .mov32 .. => true
+  | .alu .. | .mov32 .. | .mov .. | .store .. => true
   | _ => false
 
 theorem exec_kreg {i : Instr} (hi : aluI i = true) {s t : State} (h : exec i s = some t) : t.kreg = s.kreg := by
@@ -80,6 +80,7 @@ theorem exec_kreg {i : Instr} (hi : aluI i = true) {s t : State} (h : exec i s =
   all_goals first
     | (obtain ⟨v, -, rfl⟩ := h; rfl)
     | (simp only [Option.some.injEq] at h; subst h; rfl)
+    | (unfold State.store64 at h; split at h <;> simp only [Option.some.injEq, reduceCtorEq] at h; subst h; rfl)
     | (unfold execAlu at h
        simp only [Option.bind_eq_some_iff] at h
        obtain ⟨b, -, h⟩ := h
