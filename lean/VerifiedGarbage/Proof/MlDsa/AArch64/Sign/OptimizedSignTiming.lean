@@ -166,7 +166,7 @@ variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
 theorem lazySeed_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : Ok3 p) {E : State → State → Prop} :
-    RelCT isa (RootRS p S E (LazyID p S · (nTab p) p.k))
+    RelCT isa (RootRS p S E (LazyID p S · (nTab p)))
       (maskSeed keccak.callee) (RootRS p S E (LazyIK p S)) :=
   liftRootT (fun _ _ h => ⟨h.im.st,h.roots⟩) (fun _ _ _ h => lazySeed_ok hP hp h)
     (vector_lrel_tr (fun _ _ h => h.1) keccak.mldsaSignDecodeTaint.choose_spec)

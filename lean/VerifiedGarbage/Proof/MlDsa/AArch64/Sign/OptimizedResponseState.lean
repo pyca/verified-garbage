@@ -34,22 +34,7 @@ theorem SignedFam.snoc {s : State} {b m : Nat} {f : Nat → Poly} {lo hi : Int}
   · exact h j hj
   · exact ht
 
-/-- The challenge in the form the hints take it. -/
-structure LazyKB (p : Params) (S : Nat) (σ : State) (t : Nat) (s : State) : Prop where
-  l : LazyIL p S σ t s
-  ct : bytesAt s.mem (pa s (sc oCT)) (cLen p)=CTv p σ (p.ℓ*t)
-  c : LazyPl s 0 (VG.Proof.MlDsa.Sign.chF (cV p σ (p.ℓ*t)))
-  sampled : (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ*t))).isSome
-
-theorem LazyKB.step {p : Params} {S : Nat} {σ s u : State} {t : Nat}
-    (h : LazyKB p S σ t s) {ws : List (Ptr × Nat)}
-    (hP : PPostB S s u ws) (hy : u.syms=s.syms) (hc : kbChk p ws=true)
-    (hw : ∀w∈ws,inB (sgW p) w.1 w.2=true) : LazyKB p S σ t u := by
-  simp only [kbChk,Bool.and_eq_true] at hc
-  exact ⟨h.l.step hP hy hc.1.1 hw,(h.l.st.lay.keepBytes hP hc.1.2).trans h.ct,
-    h.c.keep h.l.st.lay hP hc.2,h.sampled⟩
-
-/-- The challenge and its windows, as `z` and `r₀` take them. -/
+/-- The challenge and its windows, as the checks take them. -/
 structure LazyKW (p : Params) (S : Nat) (σ : State) (t : Nat) (s : State) : Prop where
   l : LazyIL p S σ t s
   ct : bytesAt s.mem (pa s (sc oCT)) (cLen p)=CTv p σ (p.ℓ*t)
@@ -73,7 +58,7 @@ theorem LazyKW.step {p : Params} {S : Nat} {σ s u : State} {t : Nat}
     (h : LazyKW p S σ t s) {ws : List (Ptr × Nat)}
     (hP : PPostB S s u ws) (hy : u.syms=s.syms) (hc : kwChk p ws=true)
     (hw : ∀w∈ws,inB (sgW p) w.1 w.2=true) : LazyKW p S σ t u := by
-  simp only [kwChk,kbChk,Bool.and_eq_true] at hc
+  simp only [kwChk,Bool.and_eq_true] at hc
   have L := h.l.st.lay
   exact ⟨h.l.step hP hy hc.1.1.1.1 hw,(L.keepBytes hP hc.1.1.1.2).trans h.ct,
     L.keepPoly hP hc.1.1.2 h.c,h.sampled,h.chal,keepWin L hP hc.1.2 hc.2 h.chal h.win⟩

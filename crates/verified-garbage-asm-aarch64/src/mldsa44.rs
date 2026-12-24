@@ -2373,10 +2373,6 @@ pub(crate) mod vg_mldsa_expand_mask_pair_sha3;
 pub(crate) mod vg_mldsa_expand_mask_poly;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_fused_pair_h.rs"]
-pub(crate) mod vg_mldsa_fused_pair_h;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mldsa_high_pack6.rs"]
 pub(crate) mod vg_mldsa_high_pack6;
 
@@ -2387,6 +2383,10 @@ pub(crate) mod vg_mldsa_hint_bit_pack;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_hint_bit_unpack.rs"]
 pub(crate) mod vg_mldsa_hint_bit_unpack;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_hint_t0.rs"]
+pub(crate) mod vg_mldsa_hint_t0;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_mask3.rs"]

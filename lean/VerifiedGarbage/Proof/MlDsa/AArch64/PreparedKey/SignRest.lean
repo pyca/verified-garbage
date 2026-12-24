@@ -11,9 +11,7 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedArtifactDepth
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedPairedChecksCorrect
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseK
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseOCT
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRoots
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEnd
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRootsExec
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.CachedVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Three
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Inst
@@ -31,21 +29,14 @@ open VG.Impl.MlDsa.AArch64.Sign
 
 theorem selectedPairedSignLoop_ok (v : Proof.Sha3.AArch64.Permutation)
     {p : Params} (hp : Ok3 p) {σ s : State}
-    (h : LazyIK p 80 σ s) (roots : PairedRoots 80 s) :
+    (h : LazyIK p 80 σ s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.signLoopWith v.callee (primsWith v.callee) p
-      (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) s fun u=>
-      LazyXS p 80 σ u ∧ PairedRoots 80 u := by
+      (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) s
+      (LazyXS p 80 σ) := by
   apply pairedSignLoop_ok (keccak:=v) (prims_okWith (keccak:=v)) hp (bChk_ok hp)
-    (checks:=Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p) _ _ _ h roots
-  · have hd := (Message.pairedCommit_dle v hp).le
-    change 16 * _ ≤ 80
-    omega_using [hd]
-  · have hd := (Message.pairedBall_dle v p).le
-    change 16 * _ ≤ 80
-    omega_using [hd]
-  · intro σ s t hi ri h1
-    exact lazyPairedChecks_ok hp (by rcases hp with rfl|rfl|rfl <;> decide)
-      (by decide) (by decide) ri hi h1
+    (checks:=Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p) _ h
+  intro σ s t hi h1
+  exact lazyPairedChecks_ok hp (ksChk_ok hp) hi h1
 
 end VG.Proof.MlDsa.AArch64.Sign
 
@@ -60,30 +51,6 @@ open VG.Proof.MlDsa.AArch64.Optimized
 /-- The rows of the private matrix key at `x21`. -/
 abbrev SecretCache (p : Params) (S : Nat) (σ s : State) : Prop :=
   ReadCache (MatrixOk p (rhoOf p σ)) (p.k * (p.ℓ + 1)) S (rowF p (T0v p σ) (Am p σ)) s
-
-theorem copy_t0 {p : Params} {S : Nat} {σ s : State} {i : Nat}
-    (hc : dChk p = true) (hi : i < p.k)
-    (h : LazyID p S σ (nTab p) i s) (cache : SecretCache p S σ s) :
-    WP isa (Impl.MlDsa.AArch64.PreparedKey.copy (t0P p i) (Impl.MlDsa.AArch64.PreparedKey.rowP p i 0) 1024) s
-      fun t => LazyID p S σ (nTab p) (i + 1) t ∧ SecretCache p S σ t := by
-  obtain ⟨hd, _⟩ := (dChk_spec hc).2.1 i hi
-  simp only [decChk, Bool.and_eq_true] at hd
-  obtain ⟨⟨⟨hbu, _⟩, hid⟩, _⟩ := hd
-  have hw := (rw_parts hbu).2.2
-  refine WP.mono_syms (cache.copy_poly (pS_bases (t0Base p + i)) (h.im.st.lay.inW hw) (rowIdx_lt hi (Nat.succ_pos _)))
-    fun t ⟨ht, _, hc', hv⟩ hy => ?_
-  have hs := h.step ht hy hid (fun w hw' => by obtain rfl := List.mem_singleton.mp hw'; exact hw)
-  rw [rowF_zero] at hv
-  exact ⟨⟨hs.im, hs.roots, hs.tabs, hs.t0.snoc (LazyPolyIs.of_canonical hv)⟩, hc'⟩
-
-theorem restoreT0_ok {p : Params} {S : Nat} {σ s : State}
-    (hc : dChk p = true) (h : LazyID p S σ (nTab p) 0 s) (cache : SecretCache p S σ s) :
-    WP isa (Impl.MlDsa.AArch64.PreparedKey.Sign.restoreT0 p) s (LazyID p S σ (nTab p) p.k) := by
-  unfold Impl.MlDsa.AArch64.PreparedKey.Sign.restoreT0
-  refine WP.mono (seqR_ok
-    (I := fun i s => LazyID p S σ (nTab p) i s ∧ SecretCache p S σ s) p.k 0
-    (fun i _ hi s hs => copy_t0 hc (by omega_using [hi]) hs.1 hs.2) s ⟨h, cache⟩) fun t ht => ?_
-  simpa only [Nat.zero_add] using ht.1
 
 /-- After the first `r` rows of `Â`, copied from the key's. -/
 structure RestA (p : Params) (S : Nat) (σ : State) (r : Nat) (s : State) : Prop where
@@ -182,10 +149,10 @@ theorem restoreA_rows {p : Params} (hp : Ok3 p) {S : Nat} {σ s : State}
 theorem restoreA_ok {p : Params} (hp : Ok3 p) {S : Nat} {σ s : State}
     (h : St p S σ s) (roots : StaticRoots S s) (h24 : s.gpr .x24 = 1) (cache : SecretCache p S σ s) :
     WP isa (Impl.MlDsa.AArch64.PreparedKey.Sign.restoreA p) s
-      fun t => (MA p S σ t ∧ StaticRoots S t) ∧ SecretCache p S σ t := by
+      fun t => MA p S σ t ∧ StaticRoots S t := by
   refine WP.mono (restoreA_rows hp h roots h24 cache) fun t ht => ?_
-  refine ⟨⟨⟨ht.st, .inr ht.x24, fun _ => ⟨fun e he => ?_, by rw [Nat.mul_comm p.k]; exact ht.a⟩,
-    fun h0 => absurd (h0.symm.trans ht.x24) (by decide)⟩, ht.roots⟩, ht.cache⟩
+  refine ⟨⟨ht.st, .inr ht.x24, fun _ => ⟨fun e he => ?_, by rw [Nat.mul_comm p.k]; exact ht.a⟩,
+    fun h0 => absurd (h0.symm.trans ht.x24) (by decide)⟩, ht.roots⟩
   have hl : 0 < p.ℓ := by rcases hp with rfl | rfl | rfl <;> decide
   have hv := ht.cache.fact (e / p.ℓ) (Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)) (e % p.ℓ) (Nat.mod_lt _ hl)
   exact Option.isSome_iff_exists.mpr ⟨_, hv⟩
@@ -195,13 +162,11 @@ theorem matrix_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok
     (h : St p S σ s) (roots : StaticRoots S s) (h24 : s.gpr .x24 = 1)
     (cache : s.gpr .x22 ≠ 0 → SecretCache p S σ s) :
     WP isa (Impl.MlDsa.AArch64.PreparedKey.Sign.matrix P p) s
-      fun t => (MA p S σ t ∧ StaticRoots S t) ∧ (t.gpr .x22 ≠ 0 → SecretCache p S σ t) := by
+      fun t => MA p S σ t ∧ StaticRoots S t := by
   unfold Impl.MlDsa.AArch64.PreparedKey.Sign.matrix
   refine WP.ite (M := isa) (s.gpr .x22 != 0) rfl (fun hn => ?_) (fun hn => ?_)
-  · exact WP.mono (restoreA_ok hp h roots h24 (cache (bne_iff_ne.mp hn))) fun t ht => ⟨ht.1, fun _ => ht.2⟩
-  · have hz : s.gpr .x22 = 0 := by simpa using hn
-    refine WP.mono (rooted_expandA_ok hP hp (aChk_ok hp) ⟨h, roots⟩ h24) fun t ht => ⟨⟨ma_of_ia ht.1, ht.2⟩, fun hne => ?_⟩
-    exact absurd (((ht.1.st.top.cs .x22 (by decide)).trans (h.top.cs .x22 (by decide)).symm).trans hz) hne
+  · exact restoreA_ok hp h roots h24 (cache (bne_iff_ne.mp hn))
+  · exact WP.mono (rooted_expandA_ok hP hp (aChk_ok hp) ⟨h, roots⟩ h24) fun t ht => ⟨ma_of_ia ht.1, ht.2⟩
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
@@ -214,31 +179,13 @@ open VG.Proof.MlDsa.AArch64.Sign
 
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
-/-- After the tables of `s₁` and `s₂`, with the prepared key if there is one. -/
-def CachedID (p : Params) (S : Nat) (σ s : State) : Prop :=
-  LazyID p S σ (nTab p) 0 s ∧ (s.gpr .x22 ≠ 0 → SecretCache p S σ s)
-
-theorem cachedTables_ok {S : Nat} {p : Params} (hp : Ok3 p) (hstk : 80 ≤ S) {σ s : State} (h : IM p S σ s)
-    (roots : StaticRoots S s) (hcache : s.gpr .x22 ≠ 0 → SecretCache p S σ s) :
-    WP isa (secretTables p) s (CachedID p S σ) := by
-  have hd := (Message.secretTables_dle hp).le
-  exact WP.optionalCache (secretTables_ok (dChk_ok hp)
-    ⟨h, roots, by intro j hj; omega, by intro j hj; omega⟩) hcache
-    (by omega_using [hd, hstk]) h.st.lay.s64
-    (fun t ht => (ht.im.st.top.cs .x21 (by decide)).trans (h.st.top.cs .x21 (by decide)).symm)
-    (fun t ht => (ht.im.st.top.cs .x22 (by decide)).trans (h.st.top.cs .x22 (by decide)).symm)
-
 theorem initialization_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
-    (hp : Ok3 p) (hstk : 80 ≤ S) {σ s : State} (h : IM p S σ s) (roots : StaticRoots S s)
-    (hcache : s.gpr .x22 ≠ 0 → SecretCache p S σ s) :
-    WP isa (Impl.MlDsa.AArch64.PreparedKey.Sign.initialization keccak.callee P p) s
+    (hp : Ok3 p) {σ s : State} (h : IM p S σ s) (roots : StaticRoots S s) :
+    WP isa (Impl.MlDsa.AArch64.PreparedKey.Sign.initialization keccak.callee p) s
       (LazyIK p S σ) := by
   unfold Impl.MlDsa.AArch64.PreparedKey.Sign.initialization
-  refine WP.seq (WP.mono (cachedTables_ok hp hstk h roots hcache) fun a ha => ?_)
-  refine WP.seq (WP.mono ?_ fun t ht => lazySeed_ok hP hp ht)
-  exact WP.ite (M := isa) (a.gpr .x22 != 0) rfl
-    (fun hne => restoreT0_ok (dChk_ok hp) ha.1 (ha.2 (bne_iff_ne.mp hne)))
-    (fun _ => decodeT0_ok hP (dChk_ok hp) ha.1)
+  exact WP.seq (WP.mono (secretTables_ok (dChk_ok hp) ⟨h, roots, fun j hj => absurd hj (Nat.not_lt_zero _)⟩)
+    fun a ha => lazySeed_ok hP hp ha)
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
@@ -255,9 +202,8 @@ theorem copy_dle (dst src : Ptr) (bytes : Nat) : DLe 5 (copy dst src bytes) := b
 
 theorem initialization_dle (v : VG.Proof.Sha3.AArch64.Permutation) {p : Spec.MlDsa.Params}
     (hp : VG.Proof.MlDsa.AArch64.Sign.Ok3 p) :
-    DLe 5 (Sign.initialization v.callee (VG.Proof.MlDsa.AArch64.Sign.primsWith v.callee) p) :=
-  .seq (secretTables_dle hp) (.seq (.ite (.seqR (fun _ => copy_dle _ _ _) _ _) (decodeT0_dle v p))
-    (maskSeed_dle v))
+    DLe 5 (Sign.initialization v.callee p) :=
+  .seq (secretTables_dle hp) (maskSeed_dle v)
 
 theorem matrix_dle (v : VG.Proof.Sha3.AArch64.Permutation) (p : Spec.MlDsa.Params) :
     DLe 5 (Sign.matrix (VG.Proof.MlDsa.AArch64.Sign.primsWith v.callee) p) :=
@@ -281,14 +227,11 @@ def selectedLoop (v : VG.Proof.Sha3.AArch64.Permutation) (p : Params) : Prog isa
   else Optimized.signLoopWith v.callee (primsWith v.callee) p (Optimized.pairedChecks p)
 
 theorem selectedLoop_ok (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p)
-    {σ s : State} (h : LazyIK p 80 σ s) (rp : PairedRoots 80 s) :
-    WP isa (selectedLoop v p) s fun t => LazyXS p 80 σ t ∧ PairedRoots 80 t := by
+    {σ s : State} (h : LazyIK p 80 σ s) :
+    WP isa (selectedLoop v p) s (LazyXS p 80 σ) := by
   unfold selectedLoop
   split
-  · apply Three.signLoop_ok (prims_okWith (keccak := v)) hp _ h rp
-    have hd := (Three.commit_dle (keccak := v) hp).le
-    change 16 * _ ≤ 80
-    omega_using [hd]
+  · exact Three.signLoop_ok (prims_okWith (keccak := v)) hp h
   split
   · rename_i hpair
     simp only [Bool.and_eq_true] at hpair
@@ -299,17 +242,14 @@ theorem selectedLoop_ok (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp
         exact absurd rfl hk
       · exact .inl h65
       · exact .inr h87
-    apply Cached.signLoop_concrete_ok (prims_okWith (keccak := v)) hp' _ h rp
-    have hd := (Message.cachedCommit_dle v hp').le
-    change 16 * _ ≤ 80
-    omega_using [hd]
-  · exact selectedPairedSignLoop_ok v hp h rp
+    exact Cached.signLoop_concrete_ok (prims_okWith (keccak := v)) hp' h
+  · exact selectedPairedSignLoop_ok v hp h
 
 theorem afterInitialization_ok (v : VG.Proof.Sha3.AArch64.Permutation)
-    {p : Params} (hp : Ok3 p) {σ s : State} (h : LazyIK p 80 σ s) (rp : PairedRoots 80 s) :
+    {p : Params} (hp : Ok3 p) {σ s : State} (h : LazyIK p 80 σ s) :
     WP isa (.seq (selectedLoop v p) (ifOk (Optimized.output (primsWith v.callee) p))) s (FS p 80 σ) := by
   have hA := expandA_max h.d.im.ok
-  refine WP.seq (WP.mono (selectedLoop_ok v hp h rp) fun b ⟨hb, _⟩ => ?_)
+  refine WP.seq (WP.mono (selectedLoop_ok v hp h) fun b hb => ?_)
   unfold ifOk
   refine ifOkElse_ok (fun hne => ?_) fun he => ?_
   · have h1 := x24_one hb.r01 hne
@@ -326,16 +266,10 @@ theorem afterInitialization_ok (v : VG.Proof.Sha3.AArch64.Permutation)
       fun h1 => absurd (h1.symm.trans h0) (by decide), fun _ => signMu_min_L hA (hb.fail h0)⟩
 
 theorem rest_ok (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p)
-    {σ s : State} (h : IM p 80 σ s) (roots : StaticRoots 80 s) (rp : PairedRoots 80 s)
-    (hcache : s.gpr .x22 ≠ 0 → SecretCache p 80 σ s) :
-    WP isa (.seq (Impl.MlDsa.AArch64.PreparedKey.Sign.initialization v.callee (primsWith v.callee) p)
+    {σ s : State} (h : IM p 80 σ s) (roots : StaticRoots 80 s) :
+    WP isa (.seq (Impl.MlDsa.AArch64.PreparedKey.Sign.initialization v.callee p)
       (.seq (selectedLoop v p) (ifOk (Optimized.output (primsWith v.callee) p)))) s (FS p 80 σ) := by
-  have hd : 16 * (Impl.MlDsa.AArch64.PreparedKey.Sign.initialization v.callee
-      (primsWith v.callee) p).aarch64Depth ≤ 80 := by
-    have := (initialization_dle v hp).le
-    omega_using [this]
-  refine WP.seq (WP.mono (WP.pairedRoots
-    (initialization_ok (keccak := v) (prims_okWith (keccak := v)) hp (by decide) h roots hcache)
-    rp hd (by decide)) fun t ⟨ht, rt⟩ => afterInitialization_ok v hp ht rt)
+  exact WP.seq (WP.mono (initialization_ok (keccak := v) (prims_okWith (keccak := v)) hp h roots)
+    fun t ht => afterInitialization_ok v hp ht)
 
 end VG.Proof.MlDsa.AArch64.PreparedKey

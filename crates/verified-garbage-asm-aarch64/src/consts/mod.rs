@@ -91,10 +91,6 @@ mod vg_mldsa_inv_folded;
 pub use vg_mldsa_inv_folded::VG_MLDSA_INV_FOLDED;
 
 #[rustfmt::skip]
-mod vg_mldsa_inv_pair;
-pub use vg_mldsa_inv_pair::VG_MLDSA_INV_PAIR;
-
-#[rustfmt::skip]
 mod vg_mldsa_ntt_expanded;
 pub use vg_mldsa_ntt_expanded::VG_MLDSA_NTT_EXPANDED;
 

@@ -1,15 +1,11 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedChecks
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRoots
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChecksEnd
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedZ
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedPairedHints
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRootsExec
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedHints
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedHintState
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedZTiming
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRootsTiming
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedLowCorrect
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ntt
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedHintFinish
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedResponse
@@ -21,9 +17,6 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedHintState
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedZTiming
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRootsTiming
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedLowCorrect
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRootsExec
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedCommitmentTiming
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
 meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
@@ -35,7 +28,6 @@ meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedResponse
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLow
 import Mathlib.Tactic.FinCases
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRoots
 meta import VerifiedGarbage.Proof.Framework.AArch64.Syms
 meta import Mathlib.Tactic.FinCases
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEnd
@@ -556,64 +548,6 @@ theorem lazyChallenge_tr {p : Params} {S : Nat} (hp : Ok3 p)
   rw [← hc] at fy
   exact ⟨lrel_of pub hx.1.c.masks.l.st hy.1.c.masks.l.st,_,chal_of hp hs,fx,fy⟩
 
-/-- The transform of the challenge for the hints. -/
-theorem hintChallenge_tr {p : Params} {S : Nat} (hp : Ok3 p) {t : Nat} {E : State → State → Prop} :
-    RelCT isa (RootRS p S E (LazyIR p S · t p.k))
-      (callAt "vg_mldsa_ntt_lazy" Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt
-        (lazyNttArgs cP)) (RootRS p S E (LazyIH p S · t 0)) := by
-  refine liftRootR (fun _ _ _ h=>hintChallenge_ok hp h) ?_
-  have hc := hintChallengeChk_ok hp
-  simp only [hintChallengeChk,Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨hr,hw⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩ := hc
-  apply lazyNttAt_tr (S := S) (ptr_ok (by decide))
-  intro x y h
-  obtain ⟨σ,τ,_,_,pub,_,hx,hy⟩ := h.1
-  have L := lrel_of pub hx.1.b.l.st hy.1.b.l.st
-  have ready (σ s : State) (hs : LazyIR p S σ t p.k s) : NttCallReady cP s := by
-    have ls := hs.1.b.l.st.lay
-    have roots := hs.1.b.l.k.d.roots
-    exact ⟨ls.nwp hr,roots.nttTableAt (ls.inW hw),hs.1.b.c.1,
-      Covers.cons roots.forward.readable (ls.cR hr),ls.cW hw⟩
-  exact ⟨ready σ x hx,ready τ y hy,L.pa (by decide),L.sp,h.2.1⟩
-
-end VG.Proof.MlDsa.AArch64.Sign
-
-end
-
-/-! ## From `OptimizedPairedChecksPrefix.lean` -/
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Sign
-open VG VG.AArch64 VG.Spec.MlDsa
-open VG.Impl.MlDsa.AArch64.Sign
-open VG.Impl.MlDsa.AArch64.Call (callAt)
-open VG.Proof.MlDsa.AArch64.Optimized
-
-theorem lazyPairedChallenge_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
-    (hp : Ok3 p) (roots : PairedRoots S s)
-    (h : LazyIB p S σ t s) (h1 : (s.gpr .x0).setWidth 32=1) :
-    WP isa (windowsAt p cP) s fun u=>LazyChallenge p S σ t u ∧ PairedRoots S u := by
-  apply WP.pairedRoots (lazyChallenge_ok hp h h1) roots _ h.c.masks.l.st.lay.s64
-  have hd : (windowsAt p cP).aarch64Depth=0 := rfl
-  rw [hd]
-  exact Nat.zero_le _
-
-theorem pairedHintChallenge_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
-    (hp : Ok3 p) (hstk : 64 ≤ S) (roots : PairedRoots S s) (h : LazyIR p S σ t p.k s) :
-    WP isa (callAt "vg_mldsa_ntt_lazy" Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt
-      (lazyNttArgs cP)) s fun u=>LazyIH p S σ t 0 u ∧ PairedRoots S u := by
-  apply WP.pairedRoots (hintChallenge_ok hp h) roots _ h.1.b.l.st.lay.s64
-  exact le_trans (by decide +kernel) hstk
-
-theorem lazyPairedChecksInit_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
-    (hp : Ok3 p) (hc : ksChk p=true) (roots : PairedRoots S s)
-    (h : LazyChallenge p S σ t s) :
-    WP isa (.block kInit) s fun u=>LazyIZ p S σ t 0 u ∧ PairedRoots S u := by
-  apply WP.pairedRoots (lazyChecksInit_ok hp hc h) roots _ h.c.masks.l.st.lay.s64
-  change 0≤S
-  exact Nat.zero_le _
-
 end VG.Proof.MlDsa.AArch64.Sign
 
 end
@@ -644,30 +578,6 @@ theorem seqOk_ok {c : Nat → Prog isa} {I : Nat → State → Prop} :
       exact ⟨k,by omega_using [hk],by omega_using [hk'],hi,hd.imp (fun _ => by omega_arith) id⟩
     · exact WP.block_nil ⟨a+1,by omega_using [],by omega_using [],hu,.inr hz⟩
 
-theorem prodAt_depth (p : Params) (g : Nat) : (prodAt p g).aarch64Depth=0 := by
-  unfold prodAt
-  split <;> rfl
-
-theorem earlyZ_step {p:Params} {S:Nat} {σ s:State} {t r:Nat}
-    (hp:Ok3 p) (hstk : 64 ≤ S) (hS:S<2^64) (hr:r<p.ℓ)
-    (h:LazyIZ p S σ t r s ∧ PairedRoots S s) :
-    WP isa (Impl.MlDsa.AArch64.Sign.Optimized.zR p r) s
-      fun u=>LazyIZ p S σ t (r+1) u ∧ PairedRoots S u := by
-  have hd:(Impl.MlDsa.AArch64.Sign.Optimized.zR p r).aarch64Depth=0:=by
-    rw [Impl.MlDsa.AArch64.Sign.Optimized.zR,Code.aarch64Depth,prodAt_depth]
-    rfl
-  exact WP.pairedRoots (optimizedZ_ok hp hr h.1) h.2 (by rw [hd];omega) hS
-
-theorem earlyR0_step {p:Params} {S:Nat} {σ s:State} {t r:Nat}
-    (hp:Ok3 p) (hstk : 64 ≤ S) (hS:S<2^64) (hr:r<p.k)
-    (h:LazyIR p S σ t r s ∧ PairedRoots S s) :
-    WP isa (Impl.MlDsa.AArch64.Sign.Optimized.r0R p r) s
-      fun u=>LazyIR p S σ t (r+1) u ∧ PairedRoots S u := by
-  have hd:(Impl.MlDsa.AArch64.Sign.Optimized.r0R p r).aarch64Depth=0:=by
-    rw [Impl.MlDsa.AArch64.Sign.Optimized.r0R,Code.aarch64Depth,prodAt_depth]
-    rfl
-  exact WP.pairedRoots (optimizedR0_ok hp hr h.1) h.2 (by rw [hd];omega) hS
-
 theorem LazyIZ.done {p:Params} {S:Nat} {σ s:State} {t k:Nat}
     (hk:k≤p.ℓ) (h:LazyIZ p S σ t k s) (hd:k=p.ℓ ∨ (s.gpr .x24).setWidth 32=0) :
     s.gpr .x24=bit (ZOk p σ (p.ℓ*t)) := by
@@ -687,47 +597,43 @@ theorem LazyIR.done {p:Params} {S:Nat} {σ s:State} {t k:Nat}
     rw [bit_zero.mpr hn,bit_zero.mpr (fun ha=>hn ⟨ha.1,fun j hj=>ha.2 j (by omega_using [hk, hj])⟩)]
 
 theorem lazyPairedChecks_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
-    (hp : Ok3 p) (hc : ksChk p=true) (hstk : 64 ≤ S) (hS : S<2^64)
-    (roots : PairedRoots S s) (h : LazyIB p S σ t s)
+    (hp : Ok3 p) (hc : ksChk p=true) (h : LazyIB p S σ t s)
     (h1 : (s.gpr .x0).setWidth 32=1) :
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p) s fun u=>
-      (LazyEP p S σ t u ∨ LazyEF p S σ t u) ∧ PairedRoots S u := by
+      LazyEP p S σ t u ∨ LazyEF p S σ t u := by
   unfold Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks
-  refine WP.seq (WP.seq (WP.mono (lazyPairedChallenge_ok hp roots h h1) fun a ha=>?_))
-  refine WP.seq (WP.mono (lazyPairedChecksInit_ok hp hc ha.2 ha.1) fun b hb=>?_)
-  refine WP.mono (seqOk_ok (I:=fun r u=>LazyIZ p S σ t r u ∧ PairedRoots S u) p.ℓ 0
-    (fun r _ hr s h=>earlyZ_step hp hstk hS (by omega_using [hr]) h) b hb) fun c ⟨nz,_,hnz,hz,hdz⟩=>?_
+  refine WP.seq (WP.seq (WP.mono (lazyChallenge_ok hp h h1) fun a ha=>?_))
+  refine WP.seq (WP.mono (lazyChecksInit_ok hp hc ha) fun b hb=>?_)
+  refine WP.mono (seqOk_ok (I:=fun r u=>LazyIZ p S σ t r u) p.ℓ 0
+    (fun r _ hr s h=>optimizedZ_ok hp (by omega_using [hr]) h) b hb) fun c ⟨nz,_,hnz,hz,hdz⟩=>?_
   rw [Nat.zero_add] at hnz hdz
-  have zflag:=LazyIZ.done hnz hz.1 hdz
+  have zflag:=LazyIZ.done hnz hz hdz
   refine ifOkElse_ok (fun hzpass=>?_) fun hzfail=>?_
   · have he:nz=p.ℓ:=hdz.resolve_right hzpass
     subst he
-    refine WP.seq (WP.mono (seqOk_ok (I:=fun r u=>LazyIR p S σ t r u ∧ PairedRoots S u) p.k 0
-      (fun r _ hr s h=>earlyR0_step hp hstk hS (by omega_using [hr]) h) c ⟨lazyIR_of_IZ hz.1,hz.2⟩)
+    refine WP.seq (WP.mono (seqOk_ok (I:=fun r u=>LazyIR p S σ t r u) p.k 0
+      (fun r _ hr s h=>optimizedR0_ok hp (by omega_using [hr]) h) c (lazyIR_of_IZ hz))
       fun d ⟨nr,_,hnr,hr,hdr⟩=>?_)
     rw [Nat.zero_add] at hnr hdr
-    have rflag:=LazyIR.done hnr hr.1 hdr
+    have rflag:=LazyIR.done hnr hr hdr
     refine ifOkElse_ok (fun hrpass=>?_) fun hrfail=>?_
     · have he:nr=p.k:=hdr.resolve_right hrpass
       subst he
-      refine WP.seq (WP.mono (pairedHintChallenge_ok hp hstk hr.2 hr.1) fun c' hc'=>?_)
-      refine WP.seq (WP.mono (optimizedHint_paired_vector_ok hp hc'.2 hc'.1) fun e he=>?_)
-      refine WP.seq (WP.mono (WP.pairedRoots (lazyOnesOk_ok hc he.1) he.2 (Nat.zero_le _) hS) fun f hf=>?_)
-      exact WP.pairedRoots (lazyKBranch_ok hp hc hf.1) hf.2 (Nat.zero_le _) hS
+      refine WP.seq (WP.mono (hintVector_ok hp (lazyIH_of_IR hr)) fun e he=>?_)
+      refine WP.seq (WP.mono (lazyOnesOk_ok hc he) fun f hf=>?_)
+      exact lazyKBranch_ok hp hc hf
     · have flag : d.gpr .x24=0 := by
         rw [rflag]; exact bit_zero.mpr (fun h=>(bit_ne.mpr h) (by rw [←rflag]; exact hrfail))
       have fail : ¬ PassV p σ (p.ℓ*t) := by
         intro hpass
         exact (bit_ne.mpr (show ZOk p σ (p.ℓ*t) ∧ R0Ok p σ (p.ℓ*t) from ⟨hpass.1,hpass.2.1⟩))
           (by rw [←rflag]; exact hrfail)
-      exact WP.mono (WP.pairedRoots (lazyReject_ok hp hc hr.1.1.b.l hr.1.1.b.sampled fail flag)
-        hr.2 (Nat.zero_le _) hS) fun _ hu=>⟨.inr hu.1,hu.2⟩
+      exact WP.mono (lazyReject_ok hp hc hr.1.b.l hr.1.b.sampled fail flag) fun _ hu=>.inr hu
   · have flag : c.gpr .x24=0 := by
       rw [zflag]; exact bit_zero.mpr (fun h=>(bit_ne.mpr h) (by rw [←zflag]; exact hzfail))
     have fail : ¬ PassV p σ (p.ℓ*t) := by
       intro hpass
       exact (bit_ne.mpr hpass.1) (by rw [←zflag]; exact hzfail)
-    exact WP.mono (WP.pairedRoots (lazyReject_ok hp hc hz.1.1.b.l hz.1.1.b.sampled fail flag)
-      hz.2 (Nat.zero_le _) hS) fun _ hu=>⟨.inr hu.1,hu.2⟩
+    exact WP.mono (lazyReject_ok hp hc hz.1.b.l hz.1.b.sampled fail flag) fun _ hu=>.inr hu
 
 end VG.Proof.MlDsa.AArch64.Sign

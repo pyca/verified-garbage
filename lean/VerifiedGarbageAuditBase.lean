@@ -100,8 +100,6 @@ import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 import Mathlib.Basic.IsEmpty.Basic
 import Mathlib.Basic.Logic.Basic
 import Mathlib.Data.BitVec
-import Mathlib.Data.Fin.Basic
-import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.Int.Basic
@@ -159,7 +157,6 @@ import Mathlib.Tactic.Positivity.Finset
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Ring.RingNF
 import Mathlib.Tactic.Set
-import Mathlib.Tactic.SetNotationForOrder
 import Mathlib.Tactic.SplitIfs
 import Mathlib.Tactic.Tauto
 import Mathlib.Tactic.ToAdditive
