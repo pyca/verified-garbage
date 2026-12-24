@@ -18,12 +18,12 @@ pub const VG_HMAC_SHA512_224_INIT_SHANI_FEATURES: verified_garbage_cpu::Features
 /// * `outer` must be valid for reads and writes of 192 bytes.
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `inner` and `outer` must not overlap each other or `key` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `key` may overlap the return address on the stack or the 1808 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `key` may overlap the return address on the stack or the 1824 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2` and `sha512` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha512_224_init_shani(inner: *mut [u8; 192], outer: *mut [u8; 192], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIH5gQAAAA=="
+        r#".base64 "VUiJ5VNIgfmBAAAA"
 jae 20f
 .base64 "SIPsaPYEJABJieBJg8AISYlYME2JYEBNiWhITYlwUE2JeFhIiftJifRNicdJidZJic1Iid8="
 call {vg_sha512_224_init_core}
@@ -47,7 +47,7 @@ call {vg_sha512_compress_shani}
 call {vg_sha512_compress_shani}
 .base64 "SIn7SYnPSYtfME2LZ0BNi29ITYt3UE2Lf1hIg8RoxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIPscPYEJADF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiDxHBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0g=="
 21:
-.base64 "ww=="
+.base64 "W13D"
 20:
 .base64 "SIHs+AYAAPYEJABJieBJg8AISYmY8AAAAE2JoAABAABNiagIAQAATYmwEAEAAE2JuBgBAABNicdIidNJic5JifxJifVJgf6BAAAA"
 jae 26f
@@ -94,12 +94,12 @@ pub const VG_HMAC_SHA512_224_INIT_AVX512_FEATURES: verified_garbage_cpu::Feature
 /// * `outer` must be valid for reads and writes of 192 bytes.
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `inner` and `outer` must not overlap each other or `key` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `key` may overlap the return address on the stack or the 3136 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `key` may overlap the return address on the stack or the 3152 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi1`, `bmi2`, `avx512f` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha512_224_init_avx512(inner: *mut [u8; 192], outer: *mut [u8; 192], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIH5gQAAAA=="
+        r#".base64 "VUiJ5VNIgfmBAAAA"
 jae 20f
 .base64 "SIHsmAUAAPYEJABJieBJg8AISYmYYAUAAE2JoHAFAABNiah4BQAATYmwgAUAAE2JuIgFAABIiftJifRNicdJidZJic1Iid8="
 call {vg_sha512_224_init_core}
@@ -125,7 +125,7 @@ call {vg_sha512_compress2_avx512}
 jne 26b
 .base64 "xf5/BCRIgcSgBQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdI="
 21:
-.base64 "ww=="
+.base64 "W13D"
 20:
 .base64 "SIHsKAwAAPYEJABJieBJg8AISYmYIAYAAE2JoDAGAABNiag4BgAATYmwQAYAAE2JuEgGAABNicdIidNJic5JifxJifVJgf6BAAAA"
 jae 27f
@@ -172,12 +172,12 @@ pub const VG_HMAC_SHA512_224_INIT_AVX2_FEATURES: verified_garbage_cpu::Features 
 /// * `outer` must be valid for reads and writes of 192 bytes.
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `inner` and `outer` must not overlap each other or `key` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `key` may overlap the return address on the stack or the 3136 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `key` may overlap the return address on the stack or the 3152 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi1` and `bmi2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha512_224_init_avx2(inner: *mut [u8; 192], outer: *mut [u8; 192], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIH5gQAAAA=="
+        r#".base64 "VUiJ5VNIgfmBAAAA"
 jae 20f
 .base64 "SIHsmAUAAPYEJABJieBJg8AISYmYYAUAAE2JoHAFAABNiah4BQAATYmwgAUAAE2JuIgFAABIiftJifRNicdJidZJic1Iid8="
 call {vg_sha512_224_init_core}
@@ -205,7 +205,7 @@ call {vg_sha512_compress_avx2}
 jne 26b
 .base64 "xf5/BCRIgcSgBQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdI="
 21:
-.base64 "ww=="
+.base64 "W13D"
 20:
 .base64 "SIHsKAwAAPYEJABJieBJg8AISYmYIAYAAE2JoDAGAABNiag4BgAATYmwQAYAAE2JuEgGAABNicdIidNJic5JifxJifVJgf6BAAAA"
 jae 27f
@@ -249,11 +249,11 @@ jmp 21b
 /// * `outer` must be valid for reads and writes of 192 bytes.
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `inner` and `outer` must not overlap each other or `key` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `key` may overlap the return address on the stack or the 2000 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `key` may overlap the return address on the stack or the 2016 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha512_224_init(inner: *mut [u8; 192], outer: *mut [u8; 192], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIH5gQAAAA=="
+        r#".base64 "VUiJ5VNIgfmBAAAA"
 jae 20f
 .base64 "SIHsKAEAAPYEJABJieBJg8AISYmY8AAAAE2JoAABAABNiagIAQAATYmwEAEAAE2JuBgBAABIiftJifRNicdJidZJic1Iid8="
 call {vg_sha512_224_init_core}
@@ -277,7 +277,7 @@ call {vg_sha512_compress}
 call {vg_sha512_compress}
 .base64 "SIn7SYnPSYuf8AAAAE2LpwABAABNi68IAQAATYu3EAEAAE2LvxgBAABIgcQoAQAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsMAEAAPYEJADzD3+EJCABAADzD3+EJBABAADzD3+EJAABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxDABAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0g=="
 21:
-.base64 "ww=="
+.base64 "W13D"
 20:
 .base64 "SIHsuAcAAPYEJABJieBJg8AISYmYsAEAAE2JoMABAABNiajIAQAATYmw0AEAAE2JuNgBAABNicdIidNJic5JifxJifVJgf6BAAAA"
 jae 26f
@@ -325,16 +325,16 @@ pub const VG_HMAC_SHA512_224_FINALIZE_SHANI_FEATURES: verified_garbage_cpu::Feat
 /// * `out` must be valid for reads and writes of 28 bytes.
 /// * The contents of `inner` on return are unspecified.
 /// * `inner` and `out` must not overlap each other or `outer` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `out` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `out` may overlap the return address on the stack or the 280 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2` and `sha512` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha512_224_finalize_shani(inner: *mut [u8; 192], outer: *const [u8; 192], count: u64, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHs+AAAAPYEJABJieBJg8AISYlYME2JYEBNiWhITYlwUE2JeFhIiftJifRJic1NicdIidZMifpIg8JgTIn5"
+        r#".base64 "VUiJ5VNIgez4AAAA9gQkAEmJ4EmDwAhJiVgwTYlgQE2JaEhNiXBQTYl4WEiJ+0mJ9EmJzU2Jx0iJ1kyJ+kiDwmBMifk="
 call {vg_sha512_finalize_scratch_shani}
 .base64 "80EPbwQk8w9/A/NBD29EJBDzD39DEPNBD29EJCDzD39DIPNBD29EJDDzD39DMPNBD29HYPMPf0NASYtHcEiJQ1BBi0d4iUNYSYnbSYPDQLiAAAAAQYlDHDHAZg/vwPNBD39DIPNBD39DMPNBD39DQPNBD39DUPNBD39DYEG8nAAAAEyJ4EjB6D1ID8hmSA9u+EyJ4EgBwEgBwEgBwEgPyGZMD27AZkEPbPjzQQ9/e3BMid5Iid+6AQAAAEyJ+Q=="
 call {vg_sha512_compress_shani}
-.base64 "SIn7SYnPSYnbSYPDQEiLA0gPyEmJA0iLQwhID8hJiUMISItDEEgPyEmJQxBIi0MYSA/ISYlDGEiLQyBID8hJiUMgSItDKEgPyEmJQyhIi0MwSA/ISYlDMEiLQzhID8hJiUM480EPbwPzQQ9/RQBJi0MQSYlFEEGLQxhBiUUYSYtfME2LZ0BNi29ITYt3UE2Lf1hIgcT4AAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABIgewAAQAA9gQkAMX+f4QkoAAAAMX+f4QkgAAAAPMPf0QkcEiBxAABAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIn7SYnPSYnbSYPDQEiLA0gPyEmJA0iLQwhID8hJiUMISItDEEgPyEmJQxBIi0MYSA/ISYlDGEiLQyBID8hJiUMgSItDKEgPyEmJQyhIi0MwSA/ISYlDMEiLQzhID8hJiUM480EPbwPzQQ9/RQBJi0MQSYlFEEGLQxhBiUUYSYtfME2LZ0BNi29ITYt3UE2Lf1hIgcT4AAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABIgewAAQAA9gQkAMX+f4QkoAAAAMX+f4QkgAAAAPMPf0QkcEiBxAABAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_sha512_finalize_scratch_shani = sym super::sha512::vg_sha512_finalize_scratch_shani::vg_sha512_finalize_scratch_shani,
         vg_sha512_compress_shani = sym super::sha512::vg_sha512_compress_shani::vg_sha512_compress_shani,
@@ -357,16 +357,16 @@ pub const VG_HMAC_SHA512_224_FINALIZE_AVX2_FEATURES: verified_garbage_cpu::Featu
 /// * `out` must be valid for reads and writes of 28 bytes.
 /// * The contents of `inner` on return are unspecified.
 /// * `inner` and `out` must not overlap each other or `outer` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `out` may overlap the return address on the stack or the 1592 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `out` may overlap the return address on the stack or the 1608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi1` and `bmi2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha512_224_finalize_avx2(inner: *mut [u8; 192], outer: *const [u8; 192], count: u64, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsKAYAAPYEJABJieBJg8AISYmYYAUAAE2JoHAFAABNiah4BQAATYmwgAUAAE2JuIgFAABIiftJifRJic1NicdIidZMifpIgcKQBQAATIn5"
+        r#".base64 "VUiJ5VNIgewoBgAA9gQkAEmJ4EmDwAhJiZhgBQAATYmgcAUAAE2JqHgFAABNibCABQAATYm4iAUAAEiJ+0mJ9EmJzU2Jx0iJ1kyJ+kiBwpAFAABMifk="
 call {vg_sha512_finalize_scratch_avx2}
 .base64 "80EPbwQk8w9/A/NBD29EJBDzD39DEPNBD29EJCDzD39DIPNBD29EJDDzD39DMPNBD2+HkAUAAPMPf0NASYuHoAUAAEiJQ1BBi4eoBQAAiUNYSYnbSYPDQLiAAAAAQYlDHDHAZg/vwPNBD39DIPNBD39DMPNBD39DQPNBD39DUPNBD39DYEG8nAAAAEyJ4EjB6D1ID8hmSA9u+EyJ4EgBwEgBwEgBwEgPyGZMD27AZkEPbPjzQQ9/e3BMid5Iid+6AQAAAEyJ+Q=="
 call {vg_sha512_compress_avx2}
-.base64 "SIn7SYnPSYnbSYPDQEiLA0gPyEmJA0iLQwhID8hJiUMISItDEEgPyEmJQxBIi0MYSA/ISYlDGEiLQyBID8hJiUMgSItDKEgPyEmJQyhIi0MwSA/ISYlDMEiLQzhID8hJiUM480EPbwPzQQ9/RQBJi0MQSYlFEEGLQxhBiUUYSYufYAUAAE2Lp3AFAABNi694BQAATYu3gAUAAE2Lv4gFAABIgcQoBgAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABIgewwBgAA9gQkAMX+f4Qk0AUAAMX+f4QksAUAAPMPf4QkoAUAAMX+f4QkAAEAAMX+f4Qk4AAAAMX+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIPMPf0QkEEiBxDAGAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIn7SYnPSYnbSYPDQEiLA0gPyEmJA0iLQwhID8hJiUMISItDEEgPyEmJQxBIi0MYSA/ISYlDGEiLQyBID8hJiUMgSItDKEgPyEmJQyhIi0MwSA/ISYlDMEiLQzhID8hJiUM480EPbwPzQQ9/RQBJi0MQSYlFEEGLQxhBiUUYSYufYAUAAE2Lp3AFAABNi694BQAATYu3gAUAAE2Lv4gFAABIgcQoBgAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABIgewwBgAA9gQkAMX+f4Qk0AUAAMX+f4QksAUAAPMPf4QkoAUAAMX+f4QkAAEAAMX+f4Qk4AAAAMX+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIPMPf0QkEEiBxDAGAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_sha512_finalize_scratch_avx2 = sym super::sha512::vg_sha512_finalize_scratch_avx2::vg_sha512_finalize_scratch_avx2,
         vg_sha512_compress_avx2 = sym super::sha512::vg_sha512_compress_avx2::vg_sha512_compress_avx2,
@@ -386,15 +386,15 @@ call {vg_sha512_compress_avx2}
 /// * `out` must be valid for reads and writes of 28 bytes.
 /// * The contents of `inner` on return are unspecified.
 /// * `inner` and `out` must not overlap each other or `outer` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `out` may overlap the return address on the stack or the 456 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `out` may overlap the return address on the stack or the 472 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha512_224_finalize(inner: *mut [u8; 192], outer: *const [u8; 192], count: u64, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsuAEAAPYEJABJieBJg8AISYmY8AAAAE2JoAABAABNiagIAQAATYmwEAEAAE2JuBgBAABIiftJifRJic1NicdIidZMifpIgcIgAQAATIn5"
+        r#".base64 "VUiJ5VNIgey4AQAA9gQkAEmJ4EmDwAhJiZjwAAAATYmgAAEAAE2JqAgBAABNibAQAQAATYm4GAEAAEiJ+0mJ9EmJzU2Jx0iJ1kyJ+kiBwiABAABMifk="
 call {vg_sha512_finalize_scratch}
 .base64 "80EPbwQk8w9/A/NBD29EJBDzD39DEPNBD29EJCDzD39DIPNBD29EJDDzD39DMPNBD2+HIAEAAPMPf0NASYuHMAEAAEiJQ1BBi4c4AQAAiUNYSYnbSYPDQLiAAAAAQYlDHDHAZg/vwPNBD39DIPNBD39DMPNBD39DQPNBD39DUPNBD39DYEG8nAAAAEyJ4EjB6D1ID8hmSA9u+EyJ4EgBwEgBwEgBwEgPyGZMD27AZkEPbPjzQQ9/e3BMid5Iid+6AQAAAEyJ+Q=="
 call {vg_sha512_compress}
-.base64 "SIn7SYnPSYnbSYPDQEiLA0gPyEmJA0iLQwhID8hJiUMISItDEEgPyEmJQxBIi0MYSA/ISYlDGEiLQyBID8hJiUMgSItDKEgPyEmJQyhIi0MwSA/ISYlDMEiLQzhID8hJiUM480EPbwPzQQ9/RQBJi0MQSYlFEEGLQxhBiUUYSYuf8AAAAE2LpwABAABNi68IAQAATYu3EAEAAE2LvxgBAABIgcS4AQAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIgezAAQAA9gQkAPMPf4QkcAEAAPMPf4QkYAEAAPMPf4QkUAEAAPMPf4QkQAEAAPMPf4QkMAEAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEEiBxMABAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIn7SYnPSYnbSYPDQEiLA0gPyEmJA0iLQwhID8hJiUMISItDEEgPyEmJQxBIi0MYSA/ISYlDGEiLQyBID8hJiUMgSItDKEgPyEmJQyhIi0MwSA/ISYlDMEiLQzhID8hJiUM480EPbwPzQQ9/RQBJi0MQSYlFEEGLQxhBiUUYSYuf8AAAAE2LpwABAABNi68IAQAATYu3EAEAAE2LvxgBAABIgcS4AQAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIgezAAQAA9gQkAPMPf4QkcAEAAPMPf4QkYAEAAPMPf4QkUAEAAPMPf4QkQAEAAPMPf4QkMAEAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEEiBxMABAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,

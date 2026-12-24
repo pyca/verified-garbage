@@ -15,11 +15,11 @@
 /// * `outer` must be valid for reads and writes of 80 bytes.
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `inner` and `outer` must not overlap each other or `key` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `key` may overlap the return address on the stack or the 800 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `key` may overlap the return address on the stack or the 816 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_md5_init(inner: *mut [u8; 80], outer: *mut [u8; 80], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIP5QQ=="
+        r#".base64 "VUiJ5VNIg/lB"
 jae 20f
 .base64 "SIPsaPYEJABJieBJg8AISYlYME2JYEBNiWhITYlwUE2JeFhIiftJifRNicdJidZJic1Iid8="
 call {vg_md5_init_core}
@@ -43,7 +43,7 @@ call {vg_md5_compress}
 call {vg_md5_compress}
 .base64 "SIn7SYnPSYtfME2LZ0BNi29ITYt3UE2Lf1hIg8RoZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPscPYEJADzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiDxHBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0g=="
 21:
-.base64 "ww=="
+.base64 "W13D"
 20:
 .base64 "SIHsCAMAAPYEJABJieBJg8AISYmYgAAAAE2JoJAAAABNiaiYAAAATYmwoAAAAE2JuKgAAABNicdIidNJic5JifxJifVJg/5B"
 jae 26f
@@ -84,15 +84,15 @@ jmp 21b
 /// * `out` must be valid for reads and writes of 16 bytes.
 /// * The contents of `inner` on return are unspecified.
 /// * `inner` and `out` must not overlap each other or `outer` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `out` may overlap the return address on the stack or the 152 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `out` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_md5_finalize(inner: *mut [u8; 80], outer: *const [u8; 80], count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAAAAPYEJABJieBJg8AISYlYME2JYEBNiWhITYlwUE2JeFhIiftJifRJic1NicdIidZMifpIg8JgTIn5"
+        r#".base64 "VUiJ5VNIgeyIAAAA9gQkAEmJ4EmDwAhJiVgwTYlgQE2JaEhNiXBQTYl4WEiJ+0mJ9EmJzU2Jx0iJ1kyJ+kiDwmBMifk="
 call {vg_md5_finalize_scratch}
 .base64 "QYsEJIkDQYtEJASJQwRBi0QkCIlDCEGLRCQMiUMMQYtHYIlDEEGLR2SJQxRBi0doiUMYQYtHbIlDHEmJ20mDwxC4gAAAAEGJQxAxwEGJQxRBiUMYQYlDHEGJQyBBiUMkQYlDKEGJQyxBiUMwQYlDNEG8UAAAAEyJ4EgBwEgBwEgBwEiJQ0hMid5Iid+6AQAAAEyJ+Q=="
 call {vg_md5_compress}
-.base64 "SIn7SYnPTYnriwNBiQOLQwRBiUMEi0MIQYlDCItDDEGJQwxJi18wTYtnQE2Lb0hNi3dQTYt/WEiBxIgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiB7JAAAAD2BCQA8w9/hCSAAAAA8w9/RCRwSIHEkAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIn7SYnPTYnriwNBiQOLQwRBiUMEi0MIQYlDCItDDEGJQwxJi18wTYtnQE2Lb0hNi3dQTYt/WEiBxIgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiB7JAAAAD2BCQA8w9/hCSAAAAA8w9/RCRwSIHEkAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
         vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,

@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Pbkdf2.Md.X86_64
 public import VerifiedGarbage.Impl.Pbkdf2.Md.AnyKey.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Impl.Frame.X86_64
 
 /-!
 # HMAC and PBKDF2 over a Merkle–Damgård hash function on x86-64: the functions as emitted
@@ -30,18 +31,26 @@ open VG.Impl.Scrub.X86_64 (VecLevel loopMin loopMinCold)
 bytes, as emitted: for a key of at most a block, HMAC's `init` with
 `H.stream.W + 6` words of working space; for a key of any length, its
 `init` for any key with `H.W + H.S` words, which the cleanup wipes. -/
-def hmacInit (lv : VecLevel) (B : Nat) (H : Hash) : Prog isa :=
+def hmacInit.body (lv : VecLevel) (B : Nat) (H : Hash) : Prog isa :=
   Impl.Pbkdf2.Md.X86_64.initEntry B
     (Impl.Scrub.X86_64.scrubAll lv 0 (16 + (8 + 8 * (H.stream.W + 6)))
       (Impl.StackScratch.X86_64.withStackScratch (8 + 8 * (H.stream.W + 6)) .r8 H.hmacInit))
     (Impl.Scrub.X86_64.scrubAll lv 0 (24 + (8 + 8 * (H.W + H.S)))
       (Impl.StackScratch.X86_64.withStackScratch (8 + 8 * (H.W + H.S)) .r8 H.hmacInitAny))
 
+/-- `hmacInit.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def hmacInit (lv : VecLevel) (B : Nat) (H : Hash) : Prog isa :=
+  Impl.Frame.X86_64.framed (hmacInit.body lv B H)
+
 /-- `vg_hmac_<hash>_finalize` over `H`, as emitted: HMAC's `finalize` with
 `H.W` words of working space. -/
-def hmacFinalize (lv : VecLevel) (runs : List (Nat × Nat)) (H : Hash) : Prog isa :=
+def hmacFinalize.body (lv : VecLevel) (runs : List (Nat × Nat)) (H : Hash) : Prog isa :=
   Impl.Scrub.X86_64.scrubSel lv 0 (16 + (8 + 8 * H.W)) runs
     (Impl.StackScratch.X86_64.withStackScratch (8 + 8 * H.W) .r8 H.hmacFin)
+
+/-- `hmacFinalize.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def hmacFinalize (lv : VecLevel) (runs : List (Nat × Nat)) (H : Hash) : Prog isa :=
+  Impl.Frame.X86_64.framed (hmacFinalize.body lv runs H)
 
 /-- The fewest granules a loop of `pbkdf2`'s cleanup zeroes: `loopMinCold`,
 but for MD5's and the baseline SHA-1's, `vg_pbkdf2_hmac_md5` and

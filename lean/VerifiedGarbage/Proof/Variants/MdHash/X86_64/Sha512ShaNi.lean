@@ -314,7 +314,8 @@ theorem fin384_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
   VG.X86_64.Scrub.SelScrub.ok_of [(112, 5)] (by taint_decide_lit)
 
 /-- HMAC's `finalize` over `variant384`, with what its cleanup needs. -/
-def fin384 : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant384, by decide, ⟨.avx, [(112, 5)], fin384_ok, fin_sides.1⟩⟩
+def fin384 : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant384, by decide, ⟨.avx, [(112, 5)], fin384_ok, fin_sides.1⟩,
+    by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)), by decide⟩
 
 theorem fin512_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init variant512.I.finalizeApi.sig (16 + Proof.Pbkdf2.Md.X86_64.hmacFrame variant512.H) [])
@@ -324,7 +325,8 @@ theorem fin512_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
   VG.X86_64.Scrub.SelScrub.ok_of [(112, 5)] (by taint_decide_lit)
 
 /-- HMAC's `finalize` over `variant512`, with what its cleanup needs. -/
-def fin512 : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant512, by decide, ⟨.avx, [(112, 5)], fin512_ok, fin_sides.2.1⟩⟩
+def fin512 : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant512, by decide, ⟨.avx, [(112, 5)], fin512_ok, fin_sides.2.1⟩,
+    by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)), by decide⟩
 
 theorem fin512_224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init variant512_224.I.finalizeApi.sig (16 + Proof.Pbkdf2.Md.X86_64.hmacFrame variant512_224.H) [])
@@ -334,7 +336,8 @@ theorem fin512_224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
   VG.X86_64.Scrub.SelScrub.ok_of [(112, 5)] (by taint_decide_lit)
 
 /-- HMAC's `finalize` over `variant512_224`, with what its cleanup needs. -/
-def fin512_224 : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant512_224, by decide, ⟨.avx, [(112, 5)], fin512_224_ok, fin_sides.2.2.1⟩⟩
+def fin512_224 : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant512_224, by decide, ⟨.avx, [(112, 5)], fin512_224_ok, fin_sides.2.2.1⟩,
+    by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)), by decide⟩
 
 theorem fin512_256_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init variant512_256.I.finalizeApi.sig (16 + Proof.Pbkdf2.Md.X86_64.hmacFrame variant512_256.H) [])
@@ -344,6 +347,7 @@ theorem fin512_256_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
   VG.X86_64.Scrub.SelScrub.ok_of [(112, 5)] (by taint_decide_lit)
 
 /-- HMAC's `finalize` over `variant512_256`, with what its cleanup needs. -/
-def fin512_256 : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant512_256, by decide, ⟨.avx, [(112, 5)], fin512_256_ok, fin_sides.2.2.2⟩⟩
+def fin512_256 : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant512_256, by decide, ⟨.avx, [(112, 5)], fin512_256_ok, fin_sides.2.2.2⟩,
+    by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)), by decide⟩
 
 end VG.Proof.Variants.MdHash.X86_64.Sha512ShaNi

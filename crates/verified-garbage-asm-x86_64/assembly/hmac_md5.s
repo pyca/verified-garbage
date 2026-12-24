@@ -5,6 +5,9 @@
 // gives.
 
 vg_hmac_md5_init:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	cmp rcx, 65
 	jae 20f
 	sub rsp, 104
@@ -138,6 +141,8 @@ vg_hmac_md5_init:
 	xor r9d, r9d
 	xor r10d, r10d
 21:
+	pop rbx
+	pop rbp
 	ret
 20:
 	sub rsp, 776
@@ -277,6 +282,9 @@ vg_hmac_md5_init:
 	.p2align 6
 
 vg_hmac_md5_finalize:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 136
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -386,5 +394,7 @@ vg_hmac_md5_finalize:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
