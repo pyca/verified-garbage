@@ -264,7 +264,7 @@ macro_rules
       simp only [vy_setVy, q_add, q_sub, q_and, q_xor, q_mad, q_perm, q_sra, q_srl, q_sll, q_or, q_mov, q_madd,
         q_bcast, sel4_lt, rSum, rTmp, rLow, rP2, rD, rA, rT, vr, rMD, rMA, rCarry, rMask, rO1, rO2, rUnb, rUnb6,
         VReg.hi.injEq, VReg.lo.injEq, reduceCtorEq, ite_true, ite_false, BitVec.xor_self,
-        BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, BitVec.ofNat_eq_ofNat, min52, $ls,*]))
+        BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, BitVec.ofNat_eq_ofNat, min52, Nat.reduceLT, $ls,*]))
 
 /-- Reads a register the block does not write through `vrun`'s state. -/
 syntax "vframe" (" [" Lean.Parser.Tactic.simpLemma,* "]")? : tactic
@@ -360,5 +360,266 @@ theorem limb7_ok (s : State) (D : Nat) (h0 : InRegions (s.rd ++ s.wr) (s.ea (sc 
   · vread [hk, X, ltop, Nat.reduceAdd, Nat.reduceMul]
   · simp only [rSum, rTmp, rLow, rP2, vr, X] at t1 t2 t3 t4 t5
     vframe [t1, t2, t3, t4, t5, X]
+
+/-! ## The update's limbs in turn -/
+
+section
+variable (s₀ : State) (D k : Nat)
+
+/-- Lane `k` of limb `j` before the update. -/
+def xq (j : Nat) : BitVec 64 := qword256 (s₀.vy (X j)) k
+/-- The other lane of the pair (`f` with `g`, `a` with `b`). -/
+def yq (j : Nat) : BitVec 64 := qword256 (s₀.vy (X j)) (sel4 177 k)
+/-- Lane `k` of `m`'s limb `j`. -/
+def mq (j : Nat) : BitVec 64 := qword256 (s₀.mem.readW (s₀.ea (sc (oMT D + 32 * j))) 256) k
+/-- A register's lane `k`. -/
+def rq (r : VReg) : BitVec 64 := qword256 (s₀.vy r) k
+/-- Lane `k` of `m'`. -/
+def iq : BitVec 64 := qword256 (s₀.mem.readW (s₀.ea (sc (oMI D))) 256) k
+/-- Limb `0`'s low halves, from `2^52 - 1`. -/
+def lowq : BitVec 64 := mad52 false (mad52 false (rq s₀ k rMask) (rq s₀ k rD) (xq s₀ k 0)) (rq s₀ k rA) (yq s₀ k 0)
+/-- `T`: `m'` times the low halves, plus `m'`. -/
+def tq : BitVec 64 := mad52 false (iq s₀ D k) (lowq s₀ k) (iq s₀ D k)
+/-- Limb `j`'s sum (`j < 7`), less `UNB6` at limb `6`. -/
+def sq (j : Nat) : BitVec 64 :=
+  lsum (xq s₀ k j) (yq s₀ k j) (xq s₀ k (j + 1)) (yq s₀ k (j + 1)) (rq s₀ k rD) (rq s₀ k rA) (tq s₀ D k)
+    (mq s₀ D k j) (mq s₀ D k (j + 1)) (rq s₀ k rMD) (rq s₀ k rMA) - (if j = 6 then rq s₀ k rUnb6 else 0)
+/-- The carry into limb `j`. -/
+def cq : Nat → BitVec 64
+  | 0 => lowq s₀ k >>> 52
+  | j + 1 => (sq s₀ D k j + cq j).sshiftRight 52
+/-- Limb `j` of the update. -/
+def oq (j : Nat) : BitVec 64 :=
+  if j < 7 then (sq s₀ D k j + cq s₀ D k j) &&& rq s₀ k rMask
+  else ltop (xq s₀ k 7) (yq s₀ k 7) (rq s₀ k rD) (rq s₀ k rA) (tq s₀ D k) (mq s₀ D k 7) (rq s₀ k rMD)
+    (rq s₀ k rMA) - rq s₀ k rUnb + cq s₀ D k 7
+
+end
+
+/-- The registers the update reads and does not write. -/
+def keptRegs : List VReg := [rD, rA, rMD, rMA, rMask, rUnb, rUnb6]
+
+/-- The state before limb `j` of the update from `s₀`. -/
+structure UInv (s₀ : State) (D j : Nat) (s : State) : Prop where
+  hi : ∀ i, j ≤ i → i < 8 → s.vy (X i) = s₀.vy (X i)
+  sw : ∀ k < 4, qword256 (s.vy (oReg j)) k = yq s₀ k j
+  kept : ∀ r ∈ keptRegs, s.vy r = s₀.vy r
+  t : ∀ k < 4, qword256 (s.vy rT) k = tq s₀ D k
+  c : ∀ k < 4, qword256 (s.vy rCarry) k = cq s₀ D k j
+  lo : ∀ i < j, ∀ k < 4, qword256 (s.vy (X i)) k = oq s₀ D k i
+  gp : GV.gp s = GV.gp s₀
+  mem : s.mem = s₀.mem
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+
+theorem sub0 (x : BitVec 64) : x - 0 = x := by simp
+
+theorem X_ne : ∀ i < 8, ∀ j < 8, i ≠ j → X i ≠ X j := by decide
+
+theorem oReg_cases (j : Nat) : oReg j = rO1 ∧ oReg (j + 1) = rO2 ∨ oReg j = rO2 ∧ oReg (j + 1) = rO1 := by
+  unfold oReg
+  by_cases h : j % 2 = 0
+  · left; simp only [h, ite_true, show ¬ (j + 1) % 2 = 0 by omega, ite_false, and_self]
+  · right; simp only [h, ite_false, show (j + 1) % 2 = 0 by omega, ite_true, and_self]
+
+theorem oReg_ne (j : Nat) : ∀ i < 8, oReg j ≠ X i := by
+  intro i hi
+  rcases (oReg_cases j) with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h] <;> revert i <;> decide
+
+theorem kept_ne : ∀ r ∈ keptRegs, r ≠ rTmp ∧ r ≠ rLow ∧ r ≠ rSum ∧ r ≠ rP2 ∧ r ≠ rO1 ∧ r ≠ rO2 ∧ r ≠ rCarry ∧
+    r ≠ rT ∧ ∀ i < 8, r ≠ X i := by decide
+
+theorem X_scr : ∀ i < 8, X i ≠ rTmp ∧ X i ≠ rLow ∧ X i ≠ rSum ∧ X i ≠ rP2 ∧ X i ≠ rO1 ∧ X i ≠ rO2 ∧
+    X i ≠ rCarry ∧ X i ≠ rT := by decide
+
+theorem oReg_ne_o (j : Nat) : oReg j ≠ oReg (j + 1) := by
+  rcases oReg_cases j with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2] <;> decide
+
+theorem oReg_scr (j : Nat) : oReg j ≠ rTmp ∧ oReg j ≠ rLow ∧ oReg j ≠ rSum ∧ oReg j ≠ rP2 ∧ oReg j ≠ rCarry := by
+  rcases oReg_cases j with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h] <;> decide
+
+/-- Limb `j < 6` keeps the invariant. -/
+theorem limb_step {s₀ s : State} {D j : Nat} (hj : j < 6) (h : UInv s₀ D j s)
+    (hR : ∀ i < 8, InRegions (s₀.rd ++ s₀.wr) (s₀.ea (sc (oMT D + 32 * i))) 32) :
+    WP isa (.block (limb D j (oReg j) (oReg (j + 1)))) s (UInv s₀ D (j + 1)) := by
+  have ea_eq : ∀ o, s.ea (sc o) = s₀.ea (sc o) := fun o => by
+    simp only [State.ea, show s.gpr = s₀.gpr from congrArg GV.GP.gpr h.gp]
+  have hR' (i) (hi : i < 8) : InRegions (s.rd ++ s.wr) (s.ea (sc (oMT D + 32 * i))) 32 := by
+    rw [h.rd, h.wr, ea_eq]
+    exact hR i hi
+  refine WP.mono (limb_ok s D j hj (oReg_cases j) (hR' j (by omega)) (hR' (j + 1) (by omega))) ?_
+  rintro s' ⟨hX, hC, hO, hF, hgp, hm, hrd, hwr⟩
+  have mq_eq : ∀ i k, qword256 (s.mem.readW (s.ea (sc (oMT D + 32 * i))) 256) k = mq s₀ D k i := fun i k => by
+    rw [h.mem, ea_eq]; rfl
+  have vx : ∀ k, qword256 (s.vy (X j)) k = xq s₀ k j := fun k => by rw [h.hi j (Nat.le_refl j) (by omega)]; rfl
+  have vx1 : ∀ k, qword256 (s.vy (X (j + 1))) k = xq s₀ k (j + 1) := fun k => by
+    rw [h.hi (j + 1) (by omega) (by omega)]; rfl
+  have vk : ∀ r ∈ keptRegs, ∀ k, qword256 (s.vy r) k = rq s₀ k r := fun r hr k => by rw [h.kept r hr]; rfl
+  have kF : ∀ r ∈ keptRegs, s'.vy r = s.vy r := fun r hr => by
+    obtain ⟨n1, n2, n3, n4, n5, n6, n7, -, n9⟩ := kept_ne r hr
+    refine hF r n1 n2 n3 n4 ?_ n7 (n9 j (by omega))
+    rcases oReg_cases j with ⟨-, e⟩ | ⟨-, e⟩ <;> rw [e] <;> assumption
+  have hsum : ∀ k < 4, lsum (qword256 (s.vy (X j)) k) (qword256 (s.vy (oReg j)) k) (qword256 (s.vy (X (j + 1))) k)
+        (qword256 (s.vy (X (j + 1))) (sel4 177 k)) (qword256 (s.vy rD) k) (qword256 (s.vy rA) k)
+        (qword256 (s.vy rT) k) (qword256 (s.mem.readW (s.ea (sc (oMT D + 32 * j))) 256) k)
+        (qword256 (s.mem.readW (s.ea (sc (oMT D + 32 * (j + 1)))) 256) k)
+        (qword256 (s.vy rMD) k) (qword256 (s.vy rMA) k) + qword256 (s.vy rCarry) k = sq s₀ D k j + cq s₀ D k j := by
+    intro k hk
+    rw [vx, h.sw k hk, vx1, vx1, h.t k hk, mq_eq, mq_eq, h.c k hk, vk rD (by decide), vk rA (by decide),
+      vk rMD (by decide), vk rMA (by decide)]
+    simp only [sq, show ¬ j = 6 by omega, ite_false, sub0]
+    rfl
+  refine ⟨fun i hi1 hi2 => ?_, fun k hk => ?_, fun r hr => ?_, fun k hk => ?_, fun k hk => ?_, fun i hi k hk => ?_,
+    hgp.trans h.gp, hm.trans h.mem, hrd.trans h.rd, hwr.trans h.wr⟩
+  · obtain ⟨n1, n2, n3, n4, n5, n6, n7, -⟩ := X_scr i hi2
+    rw [hF _ n1 n2 n3 n4 (oReg_ne (j + 1) i hi2).symm n7 (X_ne i hi2 j (by omega) (by omega))]
+    exact h.hi i (by omega) hi2
+  · rw [hO k hk, h.hi (j + 1) (by omega) (by omega)]; rfl
+  · rw [kF r hr]; exact h.kept r hr
+  · obtain ⟨-, -, -, -, -, -, -, n8⟩ := X_scr 0 (by decide)
+    have e : s'.vy rT = s.vy rT := by
+      obtain ⟨n1, n2, n3, n4, n5⟩ := oReg_scr (j + 1)
+      exact hF rT (by decide) (by decide) (by decide) (by decide) (by
+        rcases oReg_cases j with ⟨-, e⟩ | ⟨-, e⟩ <;> rw [e] <;> decide) (by decide)
+        (by obtain ⟨-, -, -, -, -, -, -, m8⟩ := X_scr j (by omega); exact m8.symm)
+    rw [e]; exact h.t k hk
+  · rw [hC k hk, hsum k hk]; rfl
+  · by_cases hij : i = j
+    · subst hij
+      rw [hX k hk, hsum k hk, vk rMask (by decide)]
+      simp only [oq, show i < 7 by omega, ite_true]
+    · obtain ⟨n1, n2, n3, n4, n5, n6, n7, -⟩ := X_scr i (by omega)
+      rw [hF _ n1 n2 n3 n4 (oReg_ne (j + 1) i (by omega)).symm n7 (X_ne i (by omega) j (by omega) hij)]
+      exact h.lo i (by omega) k hk
+
+/-- The update's first instructions: the swapped limb `0`, the low halves, `T` and the first carry. -/
+def uhead (D : Nat) : List Instr :=
+  [vperm rO1 (X 0) 0xb1, .eop (.vmovdqa64 rLow rMask), mlo rLow rD (X 0), mlo rLow rA rO1, vsrl rCarry rLow 52,
+    .evLoad rT (sc (oMI D)), mloM rT rLow (oMI D)]
+
+theorem update_eq (D : Nat) : update D = uhead D ++
+    (limb D 0 (oReg 0) (oReg 1) ++ limb D 1 (oReg 1) (oReg 2) ++ limb D 2 (oReg 2) (oReg 3) ++
+      limb D 3 (oReg 3) (oReg 4) ++ limb D 4 (oReg 4) (oReg 5) ++ limb D 5 (oReg 5) (oReg 6)) ++
+    limb D 6 rO1 rO2 ++ limb D 7 rO2 rO1 := by
+  simp only [update, uhead, List.range, List.range.loop, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+    List.append_assoc, List.cons_append, oReg, Nat.reduceMod, Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false]
+
+theorem uhead_ok (s : State) (D : Nat) (hI : InRegions (s.rd ++ s.wr) (s.ea (sc (oMI D))) 32) :
+    WP isa (.block (uhead D)) s (UInv s D 0) := by
+  vrun [uhead, hI]
+  refine ⟨fun i _ hi => ?_, fun k hk => ?_, fun r hr => ?_, fun k hk => ?_, fun k hk => ?_, fun i hi => absurd hi
+    (Nat.not_lt_zero _), ?_, ?_, ?_, ?_⟩
+  rotate_left 5
+  all_goals try simp only [setVy_gp, EOp.exec_gp, setVy_mem, EOp.exec_mem, setVy_rd, EOp.exec_rd, setVy_wr,
+    EOp.exec_wr]
+  · obtain ⟨-, n2, -, -, n5, -, n7, n8⟩ := X_scr i hi
+    simp only [rLow, rO1, rCarry, rT, vr] at n2 n5 n7 n8
+    vframe [n2, n5, n7, n8]
+  · vread [hk, oReg, X, Nat.reduceMod, yq]
+  · obtain ⟨-, n2, -, -, n5, -, n7, n8, -⟩ := kept_ne r hr
+    simp only [rLow, rO1, rCarry, rT, vr] at n2 n5 n7 n8
+    vframe [n2, n5, n7, n8]
+  · vread [hk, X, tq, lowq, iq, rq, xq, yq]
+  · vread [hk, X, cq, lowq, rq, xq, yq]
+
+/-- Limb `6` keeps the invariant. -/
+theorem limb6_step {s₀ s : State} {D : Nat} (h : UInv s₀ D 6 s)
+    (hR : ∀ i < 8, InRegions (s₀.rd ++ s₀.wr) (s₀.ea (sc (oMT D + 32 * i))) 32) :
+    WP isa (.block (limb D 6 rO1 rO2)) s (UInv s₀ D 7) := by
+  have ea_eq : ∀ o, s.ea (sc o) = s₀.ea (sc o) := fun o => by
+    simp only [State.ea, show s.gpr = s₀.gpr from congrArg GV.GP.gpr h.gp]
+  have hR' (i) (hi : i < 8) : InRegions (s.rd ++ s.wr) (s.ea (sc (oMT D + 32 * i))) 32 := by
+    rw [h.rd, h.wr, ea_eq]
+    exact hR i hi
+  refine WP.mono (limb6_ok s D (hR' 6 (by omega)) (hR' 7 (by omega))) ?_
+  rintro s' ⟨hX, hC, hO, hF, hgp, hm, hrd, hwr⟩
+  have mq_eq : ∀ i k, qword256 (s.mem.readW (s.ea (sc (oMT D + 32 * i))) 256) k = mq s₀ D k i := fun i k => by
+    rw [h.mem, ea_eq]; rfl
+  have vx : ∀ i, 6 ≤ i → i < 8 → ∀ k, qword256 (s.vy (X i)) k = xq s₀ k i := fun i h1 h2 k => by
+    rw [h.hi i h1 h2]; rfl
+  have vk : ∀ r ∈ keptRegs, ∀ k, qword256 (s.vy r) k = rq s₀ k r := fun r hr k => by rw [h.kept r hr]; rfl
+  have hsum : ∀ k < 4, lsum (qword256 (s.vy (X 6)) k) (qword256 (s.vy rO1) k) (qword256 (s.vy (X (6 + 1))) k)
+        (qword256 (s.vy (X (6 + 1))) (sel4 177 k)) (qword256 (s.vy rD) k) (qword256 (s.vy rA) k)
+        (qword256 (s.vy rT) k) (qword256 (s.mem.readW (s.ea (sc (oMT D + 32 * 6))) 256) k)
+        (qword256 (s.mem.readW (s.ea (sc (oMT D + 32 * (6 + 1)))) 256) k)
+        (qword256 (s.vy rMD) k) (qword256 (s.vy rMA) k) - qword256 (s.vy rUnb6) k + qword256 (s.vy rCarry) k =
+        sq s₀ D k 6 + cq s₀ D k 6 := by
+    intro k hk
+    have sw := h.sw k hk
+    simp only [oReg, Nat.reduceMod, ite_true] at sw
+    rw [vx 6 (by omega) (by omega), sw, vx 7 (by omega) (by omega), vx 7 (by omega) (by omega), h.t k hk, mq_eq,
+      mq_eq, h.c k hk, vk rD (by decide), vk rA (by decide), vk rMD (by decide), vk rMA (by decide),
+      vk rUnb6 (by decide)]
+    simp only [sq, ite_true]
+    rfl
+  refine ⟨fun i hi1 hi2 => ?_, fun k hk => ?_, fun r hr => ?_, fun k hk => ?_, fun k hk => ?_, fun i hi k hk => ?_,
+    hgp.trans h.gp, hm.trans h.mem, hrd.trans h.rd, hwr.trans h.wr⟩
+  · obtain rfl : i = 7 := by omega
+    rw [hF _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+    exact h.hi 7 (by omega) (by omega)
+  · simp only [oReg, Nat.reduceMod, Nat.one_ne_zero, ite_false]
+    rw [hO k hk, h.hi 7 (by omega) (by omega)]; rfl
+  · obtain ⟨n1, n2, n3, n4, -, n6, n7, -, n9⟩ := kept_ne r hr
+    rw [hF r n1 n2 n3 n4 n6 n7 (n9 6 (by omega))]; exact h.kept r hr
+  · rw [hF rT (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h.t k hk
+  · rw [hC k hk, hsum k hk]; rfl
+  · by_cases hij : i = 6
+    · subst hij
+      rw [hX k hk, hsum k hk, vk rMask (by decide)]
+      simp only [oq, Nat.reduceLT, ite_true]
+    · obtain ⟨n1, n2, n3, n4, -, n6, n7, -⟩ := X_scr i (by omega)
+      rw [hF _ n1 n2 n3 n4 n6 n7 (X_ne i (by omega) 6 (by omega) hij)]
+      exact h.lo i (by omega) k hk
+
+/-- After the update from `s₀`: limb `j` is `oq … j`, and the other registers it reads are kept. -/
+structure UOut (s₀ : State) (D : Nat) (s : State) : Prop where
+  out : ∀ i < 8, ∀ k < 4, qword256 (s.vy (X i)) k = oq s₀ D k i
+  kept : ∀ r ∈ keptRegs, s.vy r = s₀.vy r
+  gp : GV.gp s = GV.gp s₀
+  mem : s.mem = s₀.mem
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+
+/-- Limb `7` ends the update. -/
+theorem limb7_step {s₀ s : State} {D : Nat} (h : UInv s₀ D 7 s)
+    (hR : ∀ i < 8, InRegions (s₀.rd ++ s₀.wr) (s₀.ea (sc (oMT D + 32 * i))) 32) :
+    WP isa (.block (limb D 7 rO2 rO1)) s (UOut s₀ D) := by
+  have ea_eq : ∀ o, s.ea (sc o) = s₀.ea (sc o) := fun o => by
+    simp only [State.ea, show s.gpr = s₀.gpr from congrArg GV.GP.gpr h.gp]
+  have h7 : InRegions (s.rd ++ s.wr) (s.ea (sc (oMT D + 32 * 7))) 32 := by
+    rw [h.rd, h.wr, ea_eq]; exact hR 7 (by omega)
+  refine WP.mono (limb7_ok s D h7) ?_
+  rintro s' ⟨hX, hF, hgp, hm, hrd, hwr⟩
+  have vk : ∀ r ∈ keptRegs, ∀ k, qword256 (s.vy r) k = rq s₀ k r := fun r hr k => by rw [h.kept r hr]; rfl
+  refine ⟨fun i hi k hk => ?_, fun r hr => ?_, hgp.trans h.gp, hm.trans h.mem, hrd.trans h.rd, hwr.trans h.wr⟩
+  · by_cases hij : i = 7
+    · subst hij
+      have sw := h.sw k hk
+      simp only [oReg, Nat.reduceMod, Nat.one_ne_zero, ite_false] at sw
+      rw [hX k hk, h.hi 7 (by omega) (by omega), sw, h.t k hk, h.c k hk, vk rD (by decide), vk rA (by decide),
+        vk rMD (by decide), vk rMA (by decide), vk rUnb (by decide), h.mem, ea_eq]
+      simp only [oq, Nat.lt_irrefl, ite_false]
+      rfl
+    · obtain ⟨n1, n2, n3, n4, -⟩ := X_scr i (by omega)
+      rw [hF _ n1 n2 n3 n4 (X_ne i (by omega) 7 (by omega) hij)]
+      exact h.lo i (by omega) k hk
+  · obtain ⟨n1, n2, n3, n4, -, -, -, -, n9⟩ := kept_ne r hr
+    rw [hF r n1 n2 n3 n4 (n9 7 (by omega))]; exact h.kept r hr
+
+/-- The update. -/
+theorem update_ok (s : State) (D : Nat)
+    (hR : ∀ i < 8, InRegions (s.rd ++ s.wr) (s.ea (sc (oMT D + 32 * i))) 32)
+    (hI : InRegions (s.rd ++ s.wr) (s.ea (sc (oMI D))) 32) :
+    WP isa (.block (update D)) s (UOut s D) := by
+  rw [update_eq]
+  refine WP.block_append_iff.mpr (WP.mono ?_ fun s8 h8 => limb7_step h8 hR)
+  refine WP.block_append_iff.mpr (WP.mono ?_ fun s7 h7 => limb6_step h7 hR)
+  refine WP.block_append_iff.mpr (WP.mono (uhead_ok s D hI) fun s1 h1 => ?_)
+  refine WP.block_append_iff.mpr (WP.mono ?_ fun s6 h6 => limb_step (by decide) h6 hR)
+  refine WP.block_append_iff.mpr (WP.mono ?_ fun s5 h5 => limb_step (by decide) h5 hR)
+  refine WP.block_append_iff.mpr (WP.mono ?_ fun s4 h4 => limb_step (by decide) h4 hR)
+  refine WP.block_append_iff.mpr (WP.mono ?_ fun s3 h3 => limb_step (by decide) h3 hR)
+  refine WP.block_append_iff.mpr (WP.mono ?_ fun s2 h2 => limb_step (by decide) h2 hR)
+  exact limb_step (by decide) h1 hR
 
 end VG.Proof.Weierstrass.X86_64.IV
