@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Argon2.X86_64.HPrime.Correct
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Blake2.X86_64.Stream.CT
@@ -855,6 +856,23 @@ theorem spSafe (v : Proof.Blake2.X86_64.Backend) : (code (hash v)).all (fun i =>
     lit_decide
   have update : (hash v).update.all (fun i => !isa.writesSp i) = true := v.updateSpSafe
   have finalize : (hash v).finalize.all (fun i => !isa.writesSp i) = true := v.finalizeSpSafe
+  simp only [code, setup, saved, first, chooseLength, Impl.Argon2.X86_64.HPrime.init,
+    initArgs, absorbFixed, fixedArgs, Impl.Argon2.X86_64.HPrime.update, updateArgs,
+    absorbInput, inputArgs, finishInput, Impl.Argon2.X86_64.HPrime.finalize, finalizeArgs,
+    finishOutput, extendDigest, emitPrefix, copy, copyByte, chain, next, copyRemaining,
+    restore, Impl.Argon2.X86_64.Caller.call, Code.all]
+  rw [init, update, finalize]
+  decide +kernel
+
+/-- H′ never writes `rbp`, nor do the BLAKE2b functions it calls. -/
+theorem fp (v : Proof.Blake2.X86_64.Backend) : noFp (code (hash v)) = true := by
+  have init : noFp (hash v).init = true := by
+    apply Code.all_of_allInstrs
+    change (Impl.Blake2.X86_64.Stream.init Spec.Blake2.b).allInstrs _ = true
+    lit_decide
+  have update : noFp (hash v).update = true := v.updateFp
+  have finalize : noFp (hash v).finalize = true := v.finalizeFp
+  unfold noFp at init update finalize ⊢
   simp only [code, setup, saved, first, chooseLength, Impl.Argon2.X86_64.HPrime.init,
     initArgs, absorbFixed, fixedArgs, Impl.Argon2.X86_64.HPrime.update, updateArgs,
     absorbInput, inputArgs, finishInput, Impl.Argon2.X86_64.HPrime.finalize, finalizeArgs,

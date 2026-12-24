@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Blake2.X86_64.Stream.Common
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Spec.Blake2.Contract
@@ -54,6 +55,10 @@ structure Backend where
     ⟨"vg_blake2b_compress" ++ suffix, code⟩).all (fun i => !isa.writesSp i) = true
   finalizeSpSafe : (Impl.Blake2.X86_64.Stream.finalize b
     ⟨"vg_blake2b_compress" ++ suffix, code⟩).all (fun i => !isa.writesSp i) = true
+  /-- Neither streaming function, nor the compression function they call,
+  writes `rbp`. -/
+  updateFp : noFp (Impl.Blake2.X86_64.Stream.update b ⟨"vg_blake2b_compress" ++ suffix, code⟩) = true
+  finalizeFp : noFp (Impl.Blake2.X86_64.Stream.finalize b ⟨"vg_blake2b_compress" ++ suffix, code⟩) = true
   /-- The stack the streaming functions use, so that `update` and `finalize`
   can keep their working space in a frame of their own. -/
   updateDepth : (Impl.Blake2.X86_64.Stream.update b

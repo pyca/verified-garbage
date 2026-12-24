@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Argon2.X86_64.Taint
 public import VerifiedGarbage.Proof.Framework.X86_64.Call
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
@@ -38,6 +39,8 @@ class CompressImpl where
   depth : code.depth = 0
   ctl : ctlOk code = true
   spSafe : code.all (fun i => !isa.writesSp i) = true
+  /-- It never writes `rbp`. -/
+  fp : noFp code = true
   /-- The level of its vector instructions. -/
   level : Impl.Scrub.X86_64.VecLevel
   /-- What the cleanup of a function that calls it needs of its code, at
@@ -105,6 +108,9 @@ instance [c : CompressImpl] : Impl.Argon2.X86_64.Compressor :=
 theorem compressor_spSafe [CompressImpl] :
     (Impl.Argon2.X86_64.Compressor.code : Prog isa).all (fun i => !isa.writesSp i) = true :=
   CompressImpl.spSafe
+
+theorem compressor_fp [CompressImpl] : noFp (Impl.Argon2.X86_64.Compressor.code : Prog isa) = true :=
+  CompressImpl.fp
 
 theorem compressor_ctl [CompressImpl] : ctlOk (Impl.Argon2.X86_64.Compressor.code : Prog isa) = true :=
   CompressImpl.ctl

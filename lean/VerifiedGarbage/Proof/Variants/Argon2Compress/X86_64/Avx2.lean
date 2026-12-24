@@ -44,5 +44,6 @@ open VG VG.X86_64 VG.Proof.Argon2.X86_64
   depth := by lit_decide
   ctl := Avx2.compress_ctl
   spSafe := by lit_decide
+  fp := by lit_decide
 
 end VG.Proof.Variants.Argon2Compress.X86_64.Avx2

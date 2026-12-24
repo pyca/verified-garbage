@@ -6,7 +6,7 @@
 
 vg_argon2_shared:
 	push rbx
-	push rbp
+	push r11
 	push r12
 	push r13
 	push r14
@@ -1493,7 +1493,7 @@ vg_argon2_shared:
 	pop r14
 	pop r13
 	pop r12
-	pop rbp
+	pop r11
 	pop rbx
 	ret
 	.p2align 6

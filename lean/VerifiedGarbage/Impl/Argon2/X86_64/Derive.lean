@@ -14,7 +14,10 @@ variable [Compressor] [Caller]
 open VG VG.X86_64
 open VG.Impl.Argon2.X86_64.HPrime (at_)
 
-def saved : List Reg := [.rbx, .rbp, .r12, .r13, .r14, .r15]
+/-- The registers the entry pushes, one frame each: the callee-saved ones but
+`rbp`, which no code here writes, and `r11` in its place, which keeps the
+frame's layout. -/
+def saved : List Reg := [.rbx, .r11, .r12, .r13, .r14, .r15]
 
 def normalize (offset : Nat) : List Instr :=
   [.mov .rax (.mem (at_ .rsp offset)), .mov32 .rax (.reg .rax), .store (at_ .rsp offset) .rax]

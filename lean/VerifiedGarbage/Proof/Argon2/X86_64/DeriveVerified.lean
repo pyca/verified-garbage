@@ -206,6 +206,79 @@ theorem code_spSafe [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : Str
   rw [initial_spSafe v, memory_spSafe v name, HPrime.spSafe v, fill_spSafe]
   lit_decide
 
+local notation "noBp" => (fun i => !Taint.clobbers i Reg.rbp)
+
+theorem initial_fp (v : Proof.Blake2.X86_64.Backend) :
+    (Impl.Argon2.X86_64.Initial.code (HPrime.hash v)).all noBp = true := by
+  have init : (HPrime.hash v).init.all noBp = true := by
+    apply Code.all_of_allInstrs
+    change (Impl.Blake2.X86_64.Stream.init Spec.Blake2.b).allInstrs _ = true
+    lit_decide
+  have update : (HPrime.hash v).update.all noBp = true := v.updateFp
+  have finalize : (HPrime.hash v).finalize.all noBp = true := v.finalizeFp
+  simp only [Impl.Argon2.X86_64.Initial.code, Impl.Argon2.X86_64.Initial.start,
+    Impl.Argon2.X86_64.Initial.absorb, Impl.Argon2.X86_64.Initial.finish,
+    Impl.Argon2.X86_64.HPrime.init, Impl.Argon2.X86_64.HPrime.absorbFixed,
+    Impl.Argon2.X86_64.HPrime.update, Impl.Argon2.X86_64.HPrime.finalize,
+    Impl.Argon2.X86_64.Caller.call, Code.all]
+  rw [init, update, finalize]
+  lit_decide
+
+theorem memory_fp (v : Proof.Blake2.X86_64.Backend) (name : String) :
+    (Impl.Argon2.X86_64.MemoryInit.code name (HPrime.hash v)).all noBp = true := by
+  have h := HPrime.fp v
+  unfold noFp at h
+  simp only [Impl.Argon2.X86_64.MemoryInit.code, Impl.Argon2.X86_64.MemoryInit.clear,
+    Impl.Argon2.X86_64.MemoryInit.lane, Impl.Argon2.X86_64.MemoryInit.block,
+    Impl.Argon2.X86_64.Caller.call, Code.all]
+  rw [h]
+  lit_decide
+
+theorem frame_fp (body : Prog isa) (rs : List Reg) (h : body.all noBp = true)
+    (safe : ∀ r ∈ rs, r ≠ .rbp) :
+    (Impl.Argon2.X86_64.Derive.frame body rs).all noBp = true := by
+  induction rs with
+  | nil =>
+    change (true && body.all noBp && true) = true
+    rw [h]; rfl
+  | cons r rs ih =>
+    change (true && (Impl.Argon2.X86_64.Derive.frame body rs).all noBp && noBp (.pop r 1)) = true
+    rw [ih (fun q hq => safe q (List.mem_cons_of_mem _ hq))]
+    simp only [Bool.true_and]
+    have hr := safe r (List.mem_cons_self ..)
+    revert hr; cases r <;> decide
+
+theorem fill_fp [CompressImpl] : Impl.Argon2.X86_64.FillIterations.loop.all noBp = true := by
+  have h : (Impl.Argon2.X86_64.Compressor.code : Prog isa).all noBp = true := compressor_fp
+  simp only [Impl.Argon2.X86_64.FillIterations.loop, Impl.Argon2.X86_64.FillIterations.body,
+    Impl.Argon2.X86_64.FillIteration.code, Impl.Argon2.X86_64.FillSlices.loop,
+    Impl.Argon2.X86_64.FillSlices.body, Impl.Argon2.X86_64.FillSlice.code,
+    Impl.Argon2.X86_64.FillLanes.loop, Impl.Argon2.X86_64.FillLanes.body,
+    Impl.Argon2.X86_64.SegmentSetup.code, Impl.Argon2.X86_64.FillSegment.loop,
+    Impl.Argon2.X86_64.FillSegment.body, Impl.Argon2.X86_64.FillBlock.code,
+    Impl.Argon2.X86_64.RandomSource.code, Impl.Argon2.X86_64.AddressCache.code,
+    Impl.Argon2.X86_64.AddressCache.select, Impl.Argon2.X86_64.AddressCalls.code,
+    Impl.Argon2.X86_64.AddressCalls.calls, Impl.Argon2.X86_64.AddressCalls.stage,
+    Impl.Argon2.X86_64.FillKernel.code, Impl.Argon2.X86_64.FillCompress.code,
+    Impl.Argon2.X86_64.FillCompress.operation,
+    Impl.Argon2.X86_64.Caller.call, Code.all]
+  rw [h]
+  lit_decide
+
+/-- The derivation never writes `rbp`, nor do the functions it calls. -/
+theorem code_fp [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) :
+    noFp (Impl.Argon2.X86_64.Derive.code name (HPrime.hash v)) = true := by
+  have h := HPrime.fp v
+  unfold noFp at h
+  unfold noFp Impl.Argon2.X86_64.Derive.code
+  apply frame_fp (safe := by decide)
+  simp only [Impl.Argon2.X86_64.Derive.body, Impl.Argon2.X86_64.InitialBody.code,
+    Impl.Argon2.X86_64.InitFill.code, Impl.Argon2.X86_64.FillFinish.code,
+    Impl.Argon2.X86_64.Finish.code, Impl.Argon2.X86_64.FinalOutput.code,
+    Impl.Argon2.X86_64.Caller.call, Code.all]
+  rw [initial_fp v, memory_fp v name, h, fill_fp]
+  lit_decide
+
 end VG.Proof.Argon2.X86_64.Derive
 
 end
@@ -1136,20 +1209,22 @@ theorem code_wp [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String)
       (Spec.Argon2.deriveContract X86_64.abi 344).post s t ∧
       (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ Frame (wholeWrites s) s.mem t.mem := by
   have h := abi_environment s pre
+  refine WP.of_fp (code_fp v name) ?_
   unfold Impl.Argon2.X86_64.Derive.code
   apply frame_ok s Impl.Argon2.X86_64.Derive.saved _ _ (by decide)
     (by have space := h.stack; change 320 ≤ (s.gpr .rsp).toNat; omega_using [space])
   refine (body_ok v name s h).mono ?_
   intro t done
-  refine ⟨done.sp, done.wr, fun m u fm => ⟨return_post_lost h done fm, ?_, ?_⟩⟩
+  refine ⟨done.sp, done.wr, fun m u fm hbp => ⟨return_post_lost h done fm, ?_, ?_⟩⟩
   · have restored := frame_restored s t Impl.Argon2.X86_64.Derive.saved (by decide) (by decide)
       (by have space := h.stack; change 320 ≤ (s.gpr .rsp).toNat; omega_using [space]) done.sp
       (fun j hj => done.saved h j hj)
     have stack := (frameEnd_metadata s t Impl.Argon2.X86_64.Derive.saved done.sp done.wr).1
     intro r hr
-    have member : ∀ r ∈ calleeSaved, r = .rsp ∨ r ∈ Impl.Argon2.X86_64.Derive.saved := by decide
-    rcases member r hr with rfl | hr
+    have member : ∀ r ∈ calleeSaved, r = .rsp ∨ r = .rbp ∨ r ∈ Impl.Argon2.X86_64.Derive.saved := by decide
+    rcases member r hr with rfl | rfl | hr
     · exact stack
+    · exact hbp
     · exact restored r hr
   · refine (done.whole_frame h).trans (fm.sub ?_)
     intro r hr

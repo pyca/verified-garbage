@@ -40,5 +40,6 @@ open VG VG.X86_64 VG.Proof.Argon2.X86_64
   depth := by lit_decide
   ctl := ctlOk_of_allInstrs (by lit_decide)
   spSafe := by lit_decide
+  fp := by lit_decide
 
 end VG.Proof.Variants.Argon2Compress.X86_64.Scalar
