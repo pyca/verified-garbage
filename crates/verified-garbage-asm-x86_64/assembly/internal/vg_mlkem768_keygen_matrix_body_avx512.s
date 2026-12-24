@@ -94,29 +94,29 @@ vg_mlkem768_keygen_matrix_body_avx512:
 	add rsi, 8
 	sub rcx, 1
 	jne 20b
-	call {vg_mlkem16_prf4_2_4_18688_320_avx512}
+	call {vg_mlkem16_prf4_2_4_15616_224_avx512}
 	mov rdi, rbx
-	add rdi, 18688
+	add rdi, 15616
 	mov rsi, rbx
-	add rsi, 7680
+	add rsi, 5120
 	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
-	add rdi, 18816
+	add rdi, 15744
 	mov rsi, rbx
-	add rsi, 8192
+	add rsi, 5632
 	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
-	add rdi, 18944
+	add rdi, 15872
 	mov rsi, rbx
-	add rsi, 8704
+	add rsi, 6144
 	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
-	add rdi, 19072
+	add rdi, 16000
 	mov rsi, rbx
-	add rsi, 9216
+	add rsi, 6656
 	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
-	add rdi, 17160
+	add rdi, 14088
 	mov rsi, rbx
 	add rsi, 1056
 	mov ecx, 4
@@ -193,59 +193,59 @@ vg_mlkem768_keygen_matrix_body_avx512:
 	mov BYTE PTR [rbx+135], al
 	mov rdi, rbx
 	add rdi, 0
-	mov rsi, rbx
-	add rsi, 2048
+	mov rsi, r13
+	add rsi, 2400
 	mov rdx, rbx
-	add rdx, 10240
+	add rdx, 7168
 	mov r9d, 7936
 	call {vg_mlkem16_sample_prf_avx512}
 	and r15d, eax
 	xor eax, eax
-	mov QWORD PTR [rbx+16960], rax
-	mov QWORD PTR [rbx+16968], rax
-	mov QWORD PTR [rbx+16976], rax
-	mov QWORD PTR [rbx+16984], rax
-	mov QWORD PTR [rbx+16992], rax
-	mov QWORD PTR [rbx+17000], rax
-	mov QWORD PTR [rbx+17008], rax
-	mov QWORD PTR [rbx+17016], rax
-	mov QWORD PTR [rbx+17024], rax
-	mov QWORD PTR [rbx+17032], rax
-	mov QWORD PTR [rbx+17040], rax
-	mov QWORD PTR [rbx+17048], rax
-	mov QWORD PTR [rbx+17056], rax
-	mov QWORD PTR [rbx+17064], rax
-	mov QWORD PTR [rbx+17072], rax
-	mov QWORD PTR [rbx+17080], rax
-	mov QWORD PTR [rbx+17088], rax
-	mov QWORD PTR [rbx+17096], rax
-	mov QWORD PTR [rbx+17104], rax
-	mov QWORD PTR [rbx+17112], rax
-	mov QWORD PTR [rbx+17120], rax
-	mov QWORD PTR [rbx+17128], rax
-	mov QWORD PTR [rbx+17136], rax
-	mov QWORD PTR [rbx+17144], rax
-	mov QWORD PTR [rbx+17152], rax
+	mov QWORD PTR [rbx+13888], rax
+	mov QWORD PTR [rbx+13896], rax
+	mov QWORD PTR [rbx+13904], rax
+	mov QWORD PTR [rbx+13912], rax
+	mov QWORD PTR [rbx+13920], rax
+	mov QWORD PTR [rbx+13928], rax
+	mov QWORD PTR [rbx+13936], rax
+	mov QWORD PTR [rbx+13944], rax
+	mov QWORD PTR [rbx+13952], rax
+	mov QWORD PTR [rbx+13960], rax
+	mov QWORD PTR [rbx+13968], rax
+	mov QWORD PTR [rbx+13976], rax
+	mov QWORD PTR [rbx+13984], rax
+	mov QWORD PTR [rbx+13992], rax
+	mov QWORD PTR [rbx+14000], rax
+	mov QWORD PTR [rbx+14008], rax
+	mov QWORD PTR [rbx+14016], rax
+	mov QWORD PTR [rbx+14024], rax
+	mov QWORD PTR [rbx+14032], rax
+	mov QWORD PTR [rbx+14040], rax
+	mov QWORD PTR [rbx+14048], rax
+	mov QWORD PTR [rbx+14056], rax
+	mov QWORD PTR [rbx+14064], rax
+	mov QWORD PTR [rbx+14072], rax
+	mov QWORD PTR [rbx+14080], rax
 	mov rdi, rbx
-	add rdi, 17664
+	add rdi, 14592
 	mov rsi, rbx
-	add rsi, 6656
+	add rsi, 4096
 	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, rbx
-	add rdi, 17792
+	add rdi, 14720
 	mov rsi, rbx
-	add rsi, 7168
+	add rsi, 4608
 	call {vg_mlkem16_cbd2_avx512}
 	mov rdi, r13
 	add rdi, 0
 	mov rsi, rbx
-	add rsi, 18432
+	add rsi, 15360
 	mov rdx, rbx
-	add rdx, 21504
+	add rdx, 18432
 	mov rcx, rbx
-	add rcx, 6656
+	add rcx, 4096
 	mov r8, rbx
-	add r8, 10240
+	add r8, 7168
 	call {vg_mlkem768_kpke_keygen_ntt_avx512}
 	test r15d, r15d
 	jne 26f
@@ -253,18 +253,18 @@ vg_mlkem768_keygen_matrix_body_avx512:
 26:
 	mov rdi, r12
 	add rdi, 0
-	mov rsi, rbx
-	add rsi, 2048
+	mov rsi, r13
+	add rsi, 2400
 	mov rdx, rbx
-	add rdx, 18432
+	add rdx, 15360
 	mov rcx, rbx
-	add rcx, 21504
+	add rcx, 18432
 	mov r8, rbx
-	add r8, 10240
+	add r8, 7168
 	call {vg_mlkem768_kpke_keygen_row_avx512}
 27:
 	mov rdi, rbx
-	add rdi, 17160
+	add rdi, 14088
 	mov rsi, r12
 	add rsi, 0
 	mov ecx, 34
@@ -341,10 +341,10 @@ vg_mlkem768_keygen_matrix_body_avx512:
 	mov BYTE PTR [rbx+135], al
 	mov rdi, rbx
 	add rdi, 0
-	mov rsi, rbx
-	add rsi, 3584
+	mov rsi, r13
+	add rsi, 3936
 	mov rdx, rbx
-	add rdx, 10240
+	add rdx, 7168
 	call {vg_mlkem16_sample_hash2_avx512}
 	and r15d, eax
 	test r15d, r15d
@@ -353,18 +353,18 @@ vg_mlkem768_keygen_matrix_body_avx512:
 213:
 	mov rdi, r12
 	add rdi, 384
-	mov rsi, rbx
-	add rsi, 3584
+	mov rsi, r13
+	add rsi, 3936
 	mov rdx, rbx
-	add rdx, 18432
+	add rdx, 15360
 	mov rcx, rbx
-	add rcx, 22528
+	add rcx, 19456
 	mov r8, rbx
-	add r8, 10240
+	add r8, 7168
 	call {vg_mlkem768_kpke_keygen_row_avx512}
 214:
 	mov rdi, rbx
-	add rdi, 17160
+	add rdi, 14088
 	mov rsi, r12
 	add rsi, 272
 	mov ecx, 51
@@ -442,44 +442,67 @@ vg_mlkem768_keygen_matrix_body_avx512:
 	mov rdi, rbx
 	add rdi, 0
 	mov rsi, rbx
-	add rsi, 5120
+	add rsi, 2048
 	mov rdx, rbx
-	add rdx, 10240
+	add rdx, 7168
 	call {vg_mlkem16_sample_hash_avx512}
 	and r15d, eax
-	test r15d, r15d
-	jne 220f
-	jmp 221f
+	mov rdi, r13
+	add rdi, 5472
+	mov rsi, rbx
+	add rsi, 2048
+	mov ecx, 48
 220:
+	vmovdqu ymm0, YMMWORD PTR [rsi]
+	vmovdqu YMMWORD PTR [rdi], ymm0
+	add rdi, 32
+	add rsi, 32
+	sub rcx, 1
+	jne 220b
+	test r15d, r15d
+	jne 221f
+	mov rdi, r13
+	add rdi, 2400
+	mov ecx, 144
+	vpxor ymm0, ymm0, ymm0
+223:
+	vmovdqu YMMWORD PTR [rdi], ymm0
+	add rdi, 32
+	sub rcx, 1
+	jne 223b
+	xor eax, eax
+	mov QWORD PTR [r13+7008], rax
+	jmp 222f
+221:
 	mov rdi, r12
 	add rdi, 768
-	mov rsi, rbx
-	add rsi, 5120
+	mov rsi, r13
+	add rsi, 5472
 	mov rdx, rbx
-	add rdx, 18432
+	add rdx, 15360
 	mov rcx, rbx
-	add rcx, 23552
+	add rcx, 20480
 	mov r8, rbx
-	add r8, 10240
+	add r8, 7168
 	call {vg_mlkem768_kpke_keygen_row_avx512}
 	mov rdi, r12
 	add rdi, 1152
 	mov rsi, rbx
 	add rsi, 1024
 	mov ecx, 4
-222:
+224:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	add rsi, 8
 	sub rcx, 1
-	jne 222b
+	jne 224b
 	mov rdi, r13
 	add rdi, 1152
 	mov rsi, r12
 	add rsi, 0
 	mov ecx, 37
-223:
+225:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	mov rax, QWORD PTR [rsi+8]
@@ -491,19 +514,19 @@ vg_mlkem768_keygen_matrix_body_avx512:
 	add rdi, 32
 	add rsi, 32
 	sub rcx, 1
-	jne 223b
+	jne 225b
 	mov rdi, rbx
 	add rdi, 0
 	mov rsi, rbx
-	add rsi, 16960
+	add rsi, 13888
 	mov ecx, 25
-224:
+226:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	add rsi, 8
 	sub rcx, 1
-	jne 224b
+	jne 226b
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
@@ -537,28 +560,16 @@ vg_mlkem768_keygen_matrix_body_avx512:
 	mov rsi, r14
 	add rsi, 32
 	mov ecx, 4
-225:
+227:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	add rsi, 8
 	sub rcx, 1
-	jne 225b
-	mov rdi, r13
-	add rdi, 2400
-	mov rsi, rbx
-	add rsi, 2048
-	mov ecx, 144
-226:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	add rdi, 32
-	add rsi, 32
-	sub rcx, 1
-	jne 226b
+	jne 227b
 	mov eax, 1
 	mov QWORD PTR [r13+7008], rax
-221:
+222:
 	mov eax, r15d
 	mov r15, QWORD PTR [rbx+880]
 	mov r14, QWORD PTR [rbx+872]

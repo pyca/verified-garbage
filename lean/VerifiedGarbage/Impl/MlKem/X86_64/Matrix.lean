@@ -13,15 +13,15 @@ public import VerifiedGarbage.Impl.MlKem1024.X86_64.Kem
 a flag, a 64-bit word that is 0 or 1 (`Kem16.flagAt`). The code here is
 written once for both parameter sets.
 
-Key generation with 16-bit polynomials keeps `Â`: once the keys are written,
-where every `SampleNTT` succeeded, it copies `Â` from `scratch` after the
-key and sets the flag (`keepMat`), whichever way it computes the keys
-(`kemKeyGen16M`, and `kemKeyGenH16M` and `kemKeyGenH1024M`, which hash `ek`
-in the matrix's fragments). Decapsulation reads the flag (`onWord`): where it is 1, `Â` is there,
-as 16-bit polynomials, and decapsulation reads it (`kemDecapsMatSel`,
-`DecapsLanes.lean`) rather than sample it; where it is 0, it is decapsulation's
-code. Implementations without 16-bit polynomials keep no matrix and read
-none: their functions are `keygen`'s and `decaps`'s.
+Key generation with 16-bit polynomials (`kemKeyGenH16M` and
+`kemKeyGenH1024M`, which hash `ek` in the matrix's fragments) samples `Â`
+straight to its place after the key, and sets the flag once the keys are
+written, where every `SampleNTT` succeeded (`lastRow`). Decapsulation reads
+the flag (`onWord`): where it is 1, `Â` is there, as 16-bit polynomials, and
+decapsulation reads it (`kemDecapsMatSel`, `DecapsLanes.lean`) rather than
+sample it; where it is 0, it is decapsulation's code. Implementations without
+16-bit polynomials keep no matrix and read none: their functions are
+`keygen`'s and `decaps`'s.
 -/
 
 @[expose] public section
@@ -43,55 +43,47 @@ def onWord (off t : Nat) (c₁ c₂ : Prog isa) : Prog isa :=
 bytes each. -/
 def Kem16.flagAt (K : Kem16) : Nat := K.L.dkLen + 512 * K.L.k * K.L.k
 
-/-- One step of `copyY`: 32 bytes from `rsi` to `rdi` through `ymm0`. -/
-def copyYStep : List Instr :=
-  [.vmovdquLoad .l256 .xmm0 (at_ .rsi 0), .vmovdquStore .l256 (at_ .rdi 0) .xmm0, .alu .add .rdi (.imm 32),
-    .alu .add .rsi (.imm 32), .alu .sub .rcx (.imm 1)]
+/-- The last row of `t̂` (`i`), the tail, `hd` blocks of `ek` absorbed, and the
+flag set to 1, where every `SampleNTT` succeeded; where one did not, the
+room for `Â` and the flag zeroed, so that what is there does not depend on
+where it failed. -/
+def lastRow (K : Kem16) (c : Callee4) (i hd : Nat) : Prog isa :=
+  ifOkElse
+    (.seq (KeyGenH16.rowAt K c.mul i) (.seq (KeyGenH16.tail K c.keccak hd) (.block (setW (.r13, K.flagAt) 1))))
+    (.seq (zeroY (.r13, K.L.dkLen) (512 * K.L.k * K.L.k)) (.block (setW (.r13, K.flagAt) 0)))
 
-/-- Copy `n` bytes (a multiple of 32) from `src` to `dst`, 32 at a time through `ymm0`. -/
-def copyY (dst src : Ptr) (n : Nat) : Prog isa :=
-  .seq (.block (lea .rdi dst ++ lea .rsi src ++ [.mov32 .rcx (.imm (BitVec.ofNat 32 (n / 32)))]))
-    (.loop (.block copyYStep) .ne)
-
-/-- `Â`, from `scratch`, to the `512 k²` bytes after the key in `dk`, and the
-flag after them set to 1. -/
-def keepMat (K : Kem16) : Prog isa :=
-  .seq (copyY (.r13, K.L.dkLen) (sc K.oA) (512 * K.L.k * K.L.k)) (.block (setW (.r13, K.flagAt) 1))
-
-open KeyGen Top16 in
-/-- `kemKeyGen16`, keeping `Â` after the key (`keepMat`) once the keys are written. -/
-abbrev kemKeyGen16M (K : Kem16) (c : Callee4) (p : String × Prog isa) : Prog isa :=
-  kemKeyGen16With K c p (.seq (Top16.kgRest K c) (keepMat K))
-
-/-- `kemKeyGenH16`, keeping `Â` after the key (`keepMat`) once the keys are written. -/
+/-- ML-KEM-768's key generation hashing `ek` in the matrix's fragments, keeping `Â` after the key. -/
 abbrev kemKeyGenH16M (K : Kem16) (c : Callee4) (b : Nat → Prog isa) (p : Prog isa) : Prog isa :=
-  kemKeyGenH16With K c b p (.seq (KeyGenH16.tail K c.keccak 5) (keepMat K))
+  kemKeyGenH16With K c b p (lastRow K c 2 5)
 
-/-- ML-KEM-1024's key generation hashing `ek` in the matrix's fragments,
-keeping `Â` after the key (`keepMat`) once the keys are written. -/
+/-- ML-KEM-1024's key generation hashing `ek` in the matrix's fragments, keeping `Â` after the key. -/
 abbrev kemKeyGenH1024M (K : Kem16) (c : Callee4) (p : String × Prog isa) (b : Nat → Prog isa) : Prog isa :=
-  kemKeyGenH1024With K c p b (.seq (KeyGenH16.tail K c.keccak 8) (keepMat K))
+  kemKeyGenH1024With K c p b (lastRow K c 3 8)
 
-/-- Key generation keeping `Â` with 16-bit polynomials (`kemKeyGen16M`), and
-`kemKeyGen` otherwise, which leaves the bytes after the key as they were. -/
-def kemKeyGenSelM (K : Kem16) (c : Callee4) : Prog isa :=
-  match c.s16 with
-  | some p => kemKeyGen16M K c p
-  | none => kemKeyGen K.L c
+/-- ML-KEM-768's layout of `scratch` for key generation that keeps `Â` after
+the key: `kem768w`'s with room for four entries of `Â`, not nine. -/
+def kem768k : Kem16 := { kem768w with oR := 4096, oZ := 7168, oW := 7168, oPR := 15360, oSH := 15360, oEH := 18432 }
 
-/-- `vg_mlkem768_keygen_matrix`'s body: `keygen`'s (`kemKeyGenHSel`), keeping `Â`. -/
+/-- ML-KEM-1024's layout of `scratch` for key generation that keeps `Â` after
+the key: `kem1024w`'s with room for four entries of `Â`, not sixteen, and
+eight other polynomials, not nine. -/
+def kem1024k : Kem16 :=
+  { VG.Impl.MlKem1024.X86_64.kem1024w with
+    oR := 4096, oZ := 8192, oW := 8192, oPR := 16384, oSH := 16384, oEH := 20480 }
+
+/-- `vg_mlkem768_keygen_matrix`'s body: hashing `ek` in the matrix's fragments,
+keeping `Â`, where the implementation has them, and `kemKeyGen` otherwise,
+which leaves the bytes after the key as they were. -/
 def keyGenM (c : Callee4) : Prog isa :=
   match c.batchHM16, c.batchP16 with
-  | some b, some p => kemKeyGenH16M kem768w c b p
-  | _, _ => kemKeyGenSelM kem768w c
+  | some b, some p => kemKeyGenH16M kem768k c b p
+  | _, _ => kemKeyGen kem768 c
 
-/-- `vg_mlkem1024_keygen_matrix`'s body: hashing `ek` in the matrix's
-fragments where the implementation has them, `keygen`'s (`kemKeyGenSel`)
-otherwise, keeping `Â` with 16-bit polynomials. -/
+/-- `vg_mlkem1024_keygen_matrix`'s body, as `keyGenM`. -/
 def keyGen1024M (c : Callee4) : Prog isa :=
   match c.s16, c.batchHM16 with
-  | some p, some b => kemKeyGenH1024M VG.Impl.MlKem1024.X86_64.kem1024w c p b
-  | _, _ => kemKeyGenSelM VG.Impl.MlKem1024.X86_64.kem1024w c
+  | some p, some b => kemKeyGenH1024M kem1024k c p b
+  | _, _ => kemKeyGen VG.Impl.MlKem1024.X86_64.kem1024 c
 
 /-- The name of the body of `vg_mlkem<256k>_<fn>_matrix`: that of `<fn>`'s
 body where it keeps or reads no matrix (`keeps`), its code then being that
@@ -100,10 +92,10 @@ def matrixName (k : Nat) (fn : String) (keeps : Bool) : String :=
   if keeps then s!"vg_mlkem{256 * k}_{fn}_matrix_body" else s!"vg_mlkem{256 * k}_{fn}_body"
 
 /-- Whether `keyGenM c` keeps `Â`. -/
-def keyGenKeeps (c : Callee4) : Bool :=
-  match c.batchHM16, c.batchP16 with
-  | some _, some _ => true
-  | _, _ => c.s16.isSome
+def keyGenKeeps (c : Callee4) : Bool := c.batchHM16.isSome && c.batchP16.isSome
+
+/-- Whether `keyGen1024M c` keeps `Â`. -/
+def keyGen1024Keeps (c : Callee4) : Bool := c.s16.isSome && c.batchHM16.isSome
 
 /-- `vg_mlkem*_decaps_matrix`'s body, of the parameter set of `K`: for an
 implementation with 16-bit polynomials (`Callee4.s16`), with `Â` from `dk`
