@@ -87,8 +87,12 @@ def clobbers (i : Instr) (r : Reg) : Bool :=
   match i with
   | .mul _ => r == .rax || r == .rdx
   | .mulx hi lo _ => r == hi || r == lo
-  -- The push and pop of a frame move `rsp`, and the pop loads `d`.
-  | .push _ | .subRsp _ | .addRsp _ => r == .rsp
+  -- The push and pop of a frame move `rsp`, and the pop loads `d`. A push of
+  -- `rbp` alone saves a frame record (`isa.savesFp`), which only a function's
+  -- own frame may: it counts as writing `rbp`, so that code that writes no
+  -- `rbp` (`noFp`) saves no record either.
+  | .push rs => r == .rsp || (rs == [.rbp] && r == .rbp)
+  | .subRsp _ | .addRsp _ => r == .rsp
   | .pop d _ => r == .rsp || r == d
   -- A frame whose size is in a register keeps it, and leaves its scratch
   -- register the back chain.

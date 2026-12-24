@@ -1795,9 +1795,15 @@ abbrev isa : ISA where
   -- used as frame pointer". Stack walkers that follow frame pointers (Linux
   -- `perf`, Go's execution tracer) go from each frame to its caller's through
   -- `rbp`, so a function that writes it as data hides its callers.
-  -- `Code.fpSafe`, with no instruction that sets or saves it, says that no
-  -- instruction writes it.
   fp s := s.gpr .rbp
+  -- `mov rbp, rsp`, right after the push that saved the record.
+  setsFp i := i matches .mov .rbp (.reg .rsp)
+  -- psABI §3.2.2, Figure 3.3, "Stack Frame with Base Pointer": the return
+  -- address at `8(%rbp)` and the "Previous %rbp value" at `0(%rbp)`. A
+  -- function's first push, `push rbp`, stores the caller's `rbp` right below
+  -- the return address its call stored; the pop of that frame, `pop rbp`,
+  -- loads it back.
+  savesFp i := i matches .push [.rbp] | .pop .rbp 1
   push := push
   pop := pop
   requires := Instr.requires

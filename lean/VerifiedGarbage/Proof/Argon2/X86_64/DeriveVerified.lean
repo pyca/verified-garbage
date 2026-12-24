@@ -239,12 +239,11 @@ theorem frame_fp (body : Prog isa) (rs : List Reg) (h : body.all noBp = true)
     (Impl.Argon2.X86_64.Derive.frame body rs).all noBp = true := by
   induction rs with
   | nil =>
-    change (true && body.all noBp && true) = true
-    rw [h]; rfl
+    simp only [Impl.Argon2.X86_64.Derive.frame, Code.all, h, Bool.and_true]
+    decide
   | cons r rs ih =>
-    change (true && (Impl.Argon2.X86_64.Derive.frame body rs).all noBp && noBp (.pop r 1)) = true
-    rw [ih (fun q hq => safe q (List.mem_cons_of_mem _ hq))]
-    simp only [Bool.true_and]
+    simp only [Impl.Argon2.X86_64.Derive.frame, Code.all, ih (fun q hq => safe q (List.mem_cons_of_mem _ hq)),
+      Bool.and_true]
     have hr := safe r (List.mem_cons_self ..)
     revert hr; cases r <;> decide
 

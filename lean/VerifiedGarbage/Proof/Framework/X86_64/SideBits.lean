@@ -40,7 +40,8 @@ def clobBits (i : Instr) : Nat :=
   match i with
   | .mul _ => Nat.lor (regBit .rax) (regBit .rdx)
   | .mulx hi lo _ => Nat.lor (regBit hi) (regBit lo)
-  | .push _ | .subRsp _ | .addRsp _ => regBit .rsp
+  | .push rs => Nat.lor (regBit .rsp) (if rs == [.rbp] then regBit .rbp else 0)
+  | .subRsp _ | .addRsp _ => regBit .rsp
   | .pop d _ => Nat.lor (regBit .rsp) (regBit d)
   | .allocDyn _ t _ => Nat.lor (regBit .rsp) (regBit t)
   | .freeDyn => regBit .rsp
@@ -122,6 +123,7 @@ theorem testBit_optBit (o : Option Reg) (q : Reg) : (optBit o).testBit q.ctorIdx
 theorem testBit_clobBits (i : Instr) (q : Reg) : (clobBits i).testBit q.ctorIdx = Taint.clobbers i q := by
   unfold clobBits Taint.clobbers
   split <;> simp only [testBit_lor, testBit_regBit_reg, testBit_optBit]
+  split <;> simp only [testBit_regBit_reg, Nat.zero_testBit, Bool.true_and, Bool.false_and, *]
 
 theorem optBit_high (o : Option Reg) {n : Nat} (hn : 16 ≤ n) : (optBit o).testBit n = false := by
   cases o with
@@ -131,7 +133,8 @@ theorem optBit_high (o : Option Reg) {n : Nat} (hn : 16 ≤ n) : (optBit o).test
 theorem clobBits_high (i : Instr) {n : Nat} (hn : 16 ≤ n) : (clobBits i).testBit n = false := by
   have h (r : Reg) : (regBit r).testBit n = false := optBit_high (some r) hn
   unfold clobBits
-  split <;> simp only [testBit_lor, h, optBit_high _ hn, Bool.or_self]
+  split <;> simp only [testBit_lor, h, optBit_high _ hn, Bool.or_self, Bool.false_or]
+  split <;> simp only [h, Nat.zero_testBit]
 
 theorem testBit_levelMx (i : Instr) : ∀ n, n < 16 ∨ n = 16 → (levelMx i).testBit n = false := by
   have h (i : Instr) (n : Nat) (hn : n < 16 ∨ n = 16) : (levelBits i).testBit n = false := by

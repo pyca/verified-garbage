@@ -49,10 +49,25 @@ theorem keepsFp_of {i : Instr} (h : Taint.clobbers i .rbp = false) : isa.KeepsFp
     exact hg .rbp h
   pop _ _ _ e := (pop_eq e).2.2.2.1 .rbp (by decide) h
 
+/-- An instruction that does not write `rbp` saves no frame record: a push of
+`rbp` alone counts as writing it (`Taint.clobbers`), and its pop does write it. -/
+theorem savesFp_of {i : Instr} (h : Taint.clobbers i .rbp = false) : isa.savesFp i = false := by
+  cases i with
+  | push rs =>
+    rcases rs with _ | ⟨r, _ | ⟨_, _⟩⟩
+    · rfl
+    · cases r <;> first | rfl | exact absurd h (by decide)
+    · cases r <;> rfl
+  | pop d k =>
+    cases d <;> first | rfl | exact absurd h (by simp [Taint.clobbers]) | (rcases k with _ | _ | _ <;> rfl)
+  | _ => rfl
+
 /-- Code of which no instruction writes `rbp` keeps the frame pointer, the
 caller's, at every instruction and on return. -/
 theorem fpSafe_of_noFp {c : Prog isa} {k : Contract isa} (h : noFp c = true) : FpSafe isa c k where
-  sets := Code.fpSafe_of_instrs fun i hi => ⟨keepsFp_of (by simpa using Code.all_instrs h i hi), rfl⟩
+  sets := Code.fpSafe_of_instrs fun i hi =>
+    have hi : Taint.clobbers i .rbp = false := by simpa using Code.all_instrs h i hi
+    ⟨keepsFp_of hi, savesFp_of hi⟩
   kept _ _ _ _ e := Exec.fp h e
 
 /-- `FpSafe` of verified code from its instructions alone (`Code.fpSafe`):
