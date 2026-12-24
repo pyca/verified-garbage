@@ -11,6 +11,7 @@ fns!(k_cur k_bmi fwd_cur f26iu f26zu f26z inv_cur i26 i26z r5 r5l r7l dot5_cur d
 #[repr(align(64))]
 struct A([u8; 32768]);
 pub fn run() {
+    super::mb4::run();
     let cpu = std::fs::read_to_string("/proc/cpuinfo").unwrap_or_default();
     eprintln!("MB {}", cpu.lines().find(|l| l.starts_with("model name")).unwrap_or(""));
     let mut best = u64::MAX;
