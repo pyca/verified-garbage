@@ -524,4 +524,125 @@ theorem pre_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {D 
   · rw [k6.2.2.1, setVy_rd, kr4.rd, k3.2.2.1, kr2.rd, k1.2.2.1]
   · rw [k6.2.2.2, setVy_wr, kr4.wr, k3.2.2.2, kr2.wr, k1.2.2.2]
 
+theorem top_limb {V : Nat} (h : V < 2 ^ 384) : V / 2 ^ (52 * 7) % 2 ^ 52 = V / 2 ^ 364 := by
+  rw [show 52 * 7 = 364 from rfl]; omega
+
+/-- What `stage` leaves, for `m`, `x`, the seed and `m'` read from `mo`, `bs`, `sd` and `md`. -/
+structure SOut (base : Addr) (size D : Nat) (Vm Vx Vc mi : Nat) (t : State) : Prop where
+  scr : Scr t base size
+  x : ∀ j < 8, ∀ k < 4, qword256 (t.vy (X j)) k = BitVec.ofNat 64 (laneV Vm Vx Vc j k)
+  mask : ∀ k < 4, qword256 (t.vy rMask) k = 0xFFFFFFFFFFFFF
+  cw : ∀ j < 3, ∀ k < 4, word t.mem base (oCW D + 32 * j + 8 * k) = qword256 (t.vy (X j)) k
+  tb : TblOk t D Vm mi
+  bs : word t.mem base (oBS D) = 2 ^ 51
+
+theorem stage_eq (P : InvCfg) (sd md : Nat) : stage P sd md =
+    [.movImm64 .rax (2 ^ 51), .store (sc (oBS P.tbl)) .rax, .movImm64 .rax (2 ^ 52 - 1),
+      .store (sc (oMS P.tbl)) .rax, .evBroadcastLoad rMask (sc (oMS P.tbl)), .movImm64 .rcx (2 ^ 52 - 1),
+      .movImm64 .r8 (2 ^ 51)] ++ (List.range 8).flatMap (stBody P.tbl P.M.mo P.base sd) ++
+    (List.range 8).map (fun j => .evLoad (X j) (sc (P.tbl + 32 * j))) ++ cwStores P.tbl ++
+    (List.range 8).flatMap (mtBody P.tbl) ++
+    [.mov .rax (.mem (sc md)), .store (sc (oMI P.tbl + 16)) .rax, .store (sc (oMI P.tbl + 24)) .rax,
+      .alu32 .xor .rax (.reg .rax), .store (sc (oMI P.tbl)) .rax, .store (sc (oMI P.tbl + 8)) .rax] := rfl
+
+/-- `stage`: `m`, `x` and the seed in lanes, `CW`, `m`'s table and `m'`. -/
+theorem stage_ok (P : InvCfg) {sd md : Nat} {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+    (hD : oCnt P.tbl + 8 ≤ size) (hmo : P.M.mo + 48 ≤ size) (hbs : P.base + 48 ≤ size) (hsd : sd + 48 ≤ size)
+    (hmd : md + 8 ≤ size) (amo : P.M.mo + 48 ≤ P.tbl ∨ P.tbl + 448 ≤ P.M.mo)
+    (abs : P.base + 48 ≤ P.tbl ∨ P.tbl + 448 ≤ P.base) (asd : sd + 48 ≤ P.tbl ∨ P.tbl + 448 ≤ sd)
+    (amd : md + 8 ≤ P.tbl ∨ P.tbl + 448 ≤ md) :
+    WP isa (.block (stage P sd md)) s fun t =>
+      SOut base size P.tbl (wordsVal s.mem base P.M.mo 6) (wordsVal s.mem base P.base 6) (wordsVal s.mem base sd 6)
+        (word s.mem base md).toNat t ∧
+      Outside base P.tbl 440 s.mem t.mem ∧ (∀ r, r ∉ [Reg.rax, .rcx, .rdx, .r8] → t.gpr r = s.gpr r) ∧
+      t.rd = s.rd ∧ t.wr = s.wr := by
+  have nw := hs.nowrap
+  set D := P.tbl with hDdef
+  simp only [oCnt] at hD
+  set Vm := wordsVal s.mem base P.M.mo 6
+  set Vx := wordsVal s.mem base P.base 6
+  set Vc := wordsVal s.mem base sd 6
+  have hVm : Vm < 2 ^ 384 := by have := wordsVal_lt s.mem base P.M.mo 6; omega
+  rw [stage_eq]
+  simp only [List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (pre_ok hs (D := D) (by simp only [oMS]; omega)) fun s₁ ⟨bs1, mk1, c1, r1, O1, g1, rd1, wr1⟩ => ?_
+  have hs₁ : Scr s₁ base size := ⟨by rw [g1 _ (by decide)]; exact hs.rdi, wr1 ▸ hs.wr, nw⟩
+  have v1 : ∀ src, src + 48 ≤ size → src + 48 ≤ D ∨ D + 448 ≤ src →
+      wordsVal s₁.mem base src 6 = wordsVal s.mem base src 6 :=
+    fun src h0 h => O1.wordsVal (by simp only [oBS]; omega) (by omega)
+  rw [WP.block_append_iff]
+  refine WP.mono (vk_keep _ rfl (stLoop_ok hs₁ (D := D) (mo := P.M.mo) (bs := P.base) (sd := sd) (by omega) hmo hbs
+    hsd (by omega) (by omega) (by omega) c1 r1 8 le_rfl)) fun s₂ ⟨⟨w2, O2, g2, rd2, wr2⟩, vy2⟩ => ?_
+  rw [v1 _ hmo amo, v1 _ hbs abs, v1 _ hsd asd] at w2
+  have hs₂ : Scr s₂ base size := ⟨by rw [g2 _ (by decide) (by decide)]; exact hs₁.rdi, wr2 ▸ hs₁.wr, nw⟩
+  rw [WP.block_append_iff]
+  refine WP.mono (evLoads_ok hs₂ (D := D) (by omega) 8 le_rfl) fun s₃ ⟨q3, v3, g3, m3, rd3, wr3⟩ => ?_
+  have hs₃ : Scr s₃ base size := ⟨by rw [g3]; exact hs₂.rdi, wr3 ▸ hs₂.wr, nw⟩
+  have x3 : ∀ j < 8, ∀ k < 4, qword256 (s₃.vy (X j)) k = BitVec.ofNat 64 (laneV Vm Vx Vc j k) :=
+    fun j hj k hk => by rw [q3 j hj k hk, w2 j hj k hk]
+  rw [WP.block_append_iff]
+  refine WP.mono (cwStores_ok hs₃ D (by simp only [oCW]; omega)) fun s₄ ⟨e4, cw4, O4⟩ => ?_
+  have hs₄ : Scr s₄ base size := by rw [e4]; exact ⟨hs₃.rdi, hs₃.wr, nw⟩
+  have vy4 : ∀ r, s₄.vy r = s₃.vy r := fun r => by rw [e4]; rfl
+  have hv : ∀ i < 8, word s₄.mem base (D + 32 * i) = BitVec.ofNat 64
+      (if i = 7 then (fun j => if j = 7 then Vm / 2 ^ 364 else limbN Vm j) i + 2 ^ 51
+        else (fun j => if j = 7 then Vm / 2 ^ 364 else limbN Vm j) i) := fun i hi => by
+    rw [O4.word (Or.inl (by simp only [oCW]; omega)) (by omega), m3]
+    have := w2 i hi 0 (by decide)
+    rw [Nat.mul_zero, Nat.add_zero] at this
+    rw [this]; simp only [laneV]
+    by_cases h7 : i = 7
+    · subst h7; simp only [limbN, ↓reduceIte]; rfl
+    · simp only [h7, ↓reduceIte]; rfl
+  have hv' : ∀ i < 8, (fun j => if j = 7 then Vm / 2 ^ 364 else limbN Vm j) i < 2 ^ 52 := fun i hi => by
+    by_cases h7 : i = 7
+    · subst h7; simp only [↓reduceIte]; omega
+    · simp only [h7, ↓reduceIte]; exact limbN_lt (by omega) i
+  rw [WP.block_append_iff]
+  refine WP.mono (vk_keep _ rfl (mtLoop_ok hs₄ (D := D) (by omega) hv hv'
+    (by rw [e4, g3, g2 _ (by decide) (by decide), r1]) 8 le_rfl)) fun s₅ ⟨⟨w5, O5, g5, rd5, wr5⟩, vy5⟩ => ?_
+  have hs₅ : Scr s₅ base size := ⟨by rw [g5 _ (by decide)]; exact hs₄.rdi, wr5 ▸ hs₄.wr, nw⟩
+  refine WP.mono (vk_keep _ rfl (miBody_ok hs₅ (D := D) (md := md) (by simp only [oMI]; omega) hmd))
+    fun t ⟨⟨w6, O6, g6, rd6, wr6⟩, vy6⟩ => ?_
+  have md6 : word s₅.mem base md = word s.mem base md := by
+    rw [O5.word (by omega) (by omega), O4.word (by simp only [oCW]; omega) (by omega), m3,
+      O2.word (by omega) (by omega),
+      O1.word (by simp only [oBS]; omega) (by omega)]
+  have vyt : ∀ r, t.vy r = s₃.vy r := fun r => by rw [vy6, vy5, vy4]
+  refine ⟨⟨⟨by rw [g6 _ (by decide)]; exact hs₅.rdi, wr6 ▸ hs₅.wr, nw⟩, fun j hj k hk => by rw [vyt]; exact x3 j hj k hk,
+    fun k hk => ?_, fun j hj k hk => ?_, ⟨fun j hj k hk => ?_, fun k hk => ?_⟩, ?_⟩, ?_, fun r hr => ?_, ?_, ?_⟩
+  · rw [vyt, v3 _ (fun j hj => by
+      have : ∀ j < 8, rMask ≠ X j := by decide
+      exact this j hj), vy2]; exact mk1 k hk
+  · rw [O6.word (Or.inr (by simp only [oMI, oCW]; omega)) (by simp only [oCW] at *; omega),
+      O5.word (Or.inr (by simp only [oCW]; omega)) (by simp only [oCW] at *; omega), cw4 j hj k hk, vyt]
+  · rw [ea_sc, show t.gpr .rdi = base by rw [g6 _ (by decide)]; exact hs₅.rdi, q_read _ _ _ hk,
+      O6.word (Or.inl (by simp only [oMI, oMT]; omega)) (by simp only [oMT]; omega)]
+    simp only [oMT] at w5 ⊢
+    rw [w5 j hj k hk]
+    by_cases h7 : j = 7
+    · subst h7; simp only [↓reduceIte]
+      split
+      · rfl
+      · congr 1; omega
+    · simp only [h7, ↓reduceIte, limbN]
+  · rw [ea_sc, show t.gpr .rdi = base by rw [g6 _ (by decide)]; exact hs₅.rdi, q_read _ _ _ hk, w6 k hk, md6]
+    split <;> simp
+  · rw [O6.word (Or.inr (by simp only [oMI, oBS]; omega)) (by simp only [oBS]; omega),
+      O5.word (Or.inr (by simp only [oBS]; omega)) (by simp only [oBS]; omega), e4,
+      O4.word (Or.inr (by simp only [oCW, oBS]; omega)) (by simp only [oBS]; omega), m3,
+      O2.word (Or.inr (by simp only [oBS]; omega)) (by simp only [oBS]; omega), bs1]
+  · have O4' : Outside base D 440 s₂.mem s₄.mem := by
+      rw [← m3]; exact O4.mono (by simp only [oCW]; omega) (by simp only [oCW]; omega)
+    have O56 : Outside base D 440 s₄.mem t.mem :=
+      (O5.mono le_rfl (by omega)).trans (O6.mono (by simp only [oMI]; omega) (by simp only [oMI]; omega))
+    exact (O1.mono (by simp only [oBS]; omega) (by simp only [oBS]; omega)).trans
+      ((O2.mono le_rfl (by omega)).trans (O4'.trans O56))
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    rw [g6 r hr.1, g5 r hr.1, e4, g3, g2 r hr.1 hr.2.2.1, g1 r (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨hr.1, hr.2.1, hr.2.2.2⟩)]
+  · rw [rd6, rd5, e4]; exact (show s₃.rd = s.rd by rw [rd3, rd2, rd1])
+  · rw [wr6, wr5, e4]; exact (show s₃.wr = s.wr by rw [wr3, wr2, wr1])
+
 end VG.Proof.Weierstrass.X86_64.IV
