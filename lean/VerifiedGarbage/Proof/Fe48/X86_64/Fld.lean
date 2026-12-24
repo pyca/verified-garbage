@@ -91,18 +91,20 @@ theorem ev_smul (v : Nat → Int) (n : Nat) : ∀ a : LF, ev v (LF.smul n a) = n
 def kIn (i : Nat) : Nat := 1 + i
 def kPr (i j : Nat) : Nat := 64 + (32 * i + j)
 def kHi (c i j : Nat) : Nat := 2048 * c + (32 * i + j)
-def kQ (id n : Nat) : Nat := 65536 + 2 * (64 * id + n)
+def kQ (id n : Nat) : Nat := 65536 + 4 * (64 * id + n)
 def kM (i j : Nat) : Nat := 65537 + 2 * (4096 * i + j)
+def kHM (i j : Nat) : Nat := 65538 + 4 * (4096 * i + j)
 
 /-- What a key stands for: one; a limb `x i`; the product of two; the high half of `c` times that; the number
-`V id` divided by a power of two; and the product of two of these. -/
+`V id` divided by a power of two; the product of two of these; and the high half of that product. -/
 def val (x V : Nat → Int) (k : Nat) : Int :=
   if k = 0 then 1
   else if k < 64 then x (k - 1)
   else if k < 2048 then x ((k - 64) / 32) * x ((k - 64) % 32)
   else if k < 65536 then (k / 2048 : Nat) * (x (k % 2048 / 32) * x (k % 32)) / 2 ^ 52
-  else if k % 2 = 0 then V ((k - 65536) / 2 / 64) / 2 ^ ((k - 65536) / 2 % 64)
-  else V ((k - 65537) / 2 / 4096) * V ((k - 65537) / 2 % 4096)
+  else if k % 2 = 1 then V ((k - 65537) / 2 / 4096) * V ((k - 65537) / 2 % 4096)
+  else if k % 4 = 0 then V ((k - 65536) / 4 / 64) / 2 ^ ((k - 65536) / 4 % 64)
+  else V ((k - 65538) / 4 / 4096) * V ((k - 65538) / 4 % 4096) / 2 ^ 52
 
 theorem val_in {x V : Nat → Int} {i : Nat} (h : i < 32) : val x V (kIn i) = x i := by
   unfold val kIn
@@ -122,13 +124,20 @@ theorem val_hi {x V : Nat → Int} {c i j : Nat} (hi : i < 32) (hj : j < 32) (h0
 
 theorem val_q {x V : Nat → Int} {id n : Nat} (hn : n < 64) : val x V (kQ id n) = V id / 2 ^ n := by
   unfold val kQ
-  rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega),
-    Nat.add_sub_cancel_left, show 2 * (64 * id + n) / 2 / 64 = id by omega, show 2 * (64 * id + n) / 2 % 64 = n by omega]
+  rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+    ite_eq_left (by omega), Nat.add_sub_cancel_left, show 4 * (64 * id + n) / 4 / 64 = id by omega,
+    show 4 * (64 * id + n) / 4 % 64 = n by omega]
 
 theorem val_m {x V : Nat → Int} {i j : Nat} (hj : j < 4096) : val x V (kM i j) = V i * V j := by
   unfold val kM
-  rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+  rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega),
     Nat.add_sub_cancel_left, show 2 * (4096 * i + j) / 2 / 4096 = i by omega, show 2 * (4096 * i + j) / 2 % 4096 = j by omega]
+
+theorem val_hm {x V : Nat → Int} {i j : Nat} (hj : j < 4096) : val x V (kHM i j) = V i * V j / 2 ^ 52 := by
+  unfold val kHM
+  rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+    ite_eq_right (by omega), Nat.add_sub_cancel_left, show 4 * (4096 * i + j) / 4 / 4096 = i by omega,
+    show 4 * (4096 * i + j) / 4 % 4096 = j by omega]
 
 /-! ## The run -/
 
@@ -189,7 +198,7 @@ noncomputable def quoA (n : Nat) (x : AV) : Nat :=
 
 noncomputable def shrA (id n : Nat) (x : AV) : Option AV :=
   match shrOf x.t n with
-  | .shr a b => if x.sh = 0 ∧ n < 64 then some ⟨.shr a b, id, 0, [(Nat.add 65536 (Nat.mul 2 (quoA n x)), 1)], ivShr x.iv n, 0, Nat.add 64 (quoA n x)⟩ else none
+  | .shr a b => if x.sh = 0 ∧ n < 64 then some ⟨.shr a b, id, 0, [(Nat.add 65536 (Nat.mul 4 (quoA n x)), 1)], ivShr x.iv n, 0, Nat.add 64 (quoA n x)⟩ else none
   | .slr a m b =>
     if x.sh ≤ n ∧ n < 64 ∧ inU 64 x.iv then
       some ⟨.slr a m b, id, 0, [(kQ x.id (Nat.sub n x.sh), 1)], some (ivO, Nat.add (Nat.div (2 ^ 64 - 1) (Nat.pow 2 n)) ivO), 0, 0⟩
@@ -197,12 +206,12 @@ noncomputable def shrA (id n : Nat) (x : AV) : Option AV :=
   | _ => none
 
 noncomputable def sraA (id n : Nat) (x : AV) : Option AV :=
-  if x.sh ≤ n ∧ n < 64 then some ⟨.sra x.t n, id, 0, [(Nat.add 65536 (Nat.mul 2 (quoA n x)), 1)], ivSra x.iv n, 0, Nat.add 64 (quoA n x)⟩ else none
+  if x.sh ≤ n ∧ n < 64 then some ⟨.sra x.t n, id, 0, [(Nat.add 65536 (Nat.mul 4 (quoA n x)), 1)], ivSra x.iv n, 0, Nat.add 64 (quoA n x)⟩ else none
 
 noncomputable def maskA (M id : Nat) (x : AV) (j : Nat × Nat × Nat × Nat) : Option AV :=
   if x.sh ≤ j.1 ∧ j.1 < 64 ∧ j.2.1 = j.1 ∧ j.2.2.1 = j.1 ∧ j.2.2.2 = j.1 then
     some ⟨.mask x.t j.1 j.1 j.1 j.1, id, 0,
-      LF.add x.lf [(Nat.add 65536 (Nat.mul 2 (quoA j.1 x)), Nat.mul (Nat.sub M 1) (Nat.pow 2 j.1))], ivMask x.iv j.1, 0, 0⟩
+      LF.add x.lf [(Nat.add 65536 (Nat.mul 4 (quoA j.1 x)), Nat.mul (Nat.sub M 1) (Nat.pow 2 j.1))], ivMask x.iv j.1, 0, 0⟩
   else none
 
 noncomputable def shufA (M id : Nat) (x y : AV) : Option AV :=
@@ -230,8 +239,8 @@ noncomputable def madP (M id : Nat) (h : Bool) (w x y u c : AV) : Option AV :=
   | .lit a b c d =>
     if a = b ∧ a = c ∧ a = d ∧ 2 ^ lg2 52 0 a = a ∧ lg2 52 0 a < 52 ∧ u.sh ≤ 52 - lg2 52 0 a ∧ (h = false ∨ inU 52 u.iv = true) then
       some ⟨.mad h w.t x.t y.t, id, 0,
-        bif h then LF.add w.lf [(Nat.add 65536 (Nat.mul 2 (quoA (52 - lg2 52 0 a) u)), 1)]
-        else LF.add w.lf (LF.add (LF.smul a u.lf) [(Nat.add 65536 (Nat.mul 2 (quoA (52 - lg2 52 0 a) u)), Nat.mul (Nat.sub M 1) (2 ^ 52))]),
+        bif h then LF.add w.lf [(Nat.add 65536 (Nat.mul 4 (quoA (52 - lg2 52 0 a) u)), 1)]
+        else LF.add w.lf (LF.add (LF.smul a u.lf) [(Nat.add 65536 (Nat.mul 4 (quoA (52 - lg2 52 0 a) u)), Nat.mul (Nat.sub M 1) (2 ^ 52))]),
         ivMad h w.iv x.iv y.iv, 0, 0⟩
     else none
   | _ => none
@@ -240,9 +249,32 @@ noncomputable def madP (M id : Nat) (h : Bool) (w x y u c : AV) : Option AV :=
 noncomputable def madC (M id : Nat) (h : Bool) (w x y : AV) : Option AV :=
   Option.rec (madP M id h w x y x y) some (madA M id h w x y)
 
-/-- A product of two limbs (`madA`), or of a value and a constant power of two (`madP`, either way round). -/
+/-- Whether every key of a linear form is one or a limb (`kIn i` for `i < 32`). -/
+noncomputable def inKs (a : LF) : Bool := List.rec (motive := fun _ => Bool) true (fun (x : Nat × Nat) _ ih => Nat.blt x.1 33 && ih) a
+
+/-- The key of the product of the values of two keys that are one or limbs. -/
+def kMul (a b : Nat) : Nat :=
+  bif Nat.beq a 0 then b else bif Nat.beq b 0 then a else kPr (min (a - 1) (b - 1)) (max (a - 1) (b - 1))
+
+/-- The product of two linear forms in one and the limbs, as a linear form in the limbs and their products. -/
+noncomputable def LF.bil (a b : LF) : LF :=
+  List.rec (motive := fun _ => LF) []
+    (fun (x : Nat × Nat) _ ih => LF.add (List.rec (motive := fun _ => LF) [] (fun (y : Nat × Nat) _ ih2 => LF.add [(kMul x.1 y.1, Nat.mul x.2 y.2)] ih2) b) ih) a
+
+/-- A product of two sums of limbs and a constant (Karatsuba's factors), each its number unshifted: its high half
+is a key of its own, of the two numbers' product. -/
+noncomputable def madS (M id : Nat) (h : Bool) (w x y : AV) : Option AV :=
+  if inU 52 x.iv ∧ inU 52 y.iv ∧ x.sh = 0 ∧ y.sh = 0 ∧ inKs x.lf = true ∧ inKs y.lf = true ∧ y.id < 4096 then
+    some ⟨.mad h w.t x.t y.t, id, 0,
+      bif h then LF.add w.lf [(kHM x.id y.id, 1)]
+      else LF.add w.lf (LF.add (LF.bil x.lf y.lf) [(kHM x.id y.id, Nat.mul (Nat.sub M 1) (2 ^ 52))]),
+      ivMad h w.iv x.iv y.iv, 0, 0⟩
+  else none
+
+/-- A product of two limbs (`madA`), of a value and a constant power of two (`madP`, either way round), or of two
+sums of limbs (`madS`). -/
 noncomputable def madB (M id : Nat) (h : Bool) (w x y : AV) : Option AV :=
-  Option.rec (madP M id h w x y y x) some (madC M id h w x y)
+  Option.rec (Option.rec (madS M id h w x y) some (madP M id h w x y y x)) some (madC M id h w x y)
 
 noncomputable def mulA (id : Nat) (x y : AV) : Option AV :=
   if x.id < 4096 ∧ y.id < 4096 then
@@ -419,7 +451,7 @@ theorem quo_ok {x : AV} {n : Nat} (hx : Inv s₀ B M tr x k) (h : x.sh ≤ n) (h
           Int.ediv_ediv_of_nonneg (Int.le_of_lt (Int.pow_pos (by decide)))]
 
 theorem quo_val {x : AV} {n : Nat} (hx : Inv s₀ B M tr x k) (h : x.sh ≤ n) (hn : n < 64) :
-    val (fun i => (envOf s₀).v i k) (fun i => (tr i).int (envOf s₀) k) (Nat.add 65536 (Nat.mul 2 (quoA n x))) = x.t.int (envOf s₀) k / 2 ^ n := by
+    val (fun i => (envOf s₀).v i k) (fun i => (tr i).int (envOf s₀) k) (Nat.add 65536 (Nat.mul 4 (quoA n x))) = x.t.int (envOf s₀) k / 2 ^ n := by
   obtain ⟨id, m, e, hm, h⟩ := quo_ok hx h hn
   rw [e, h]
   exact val_q hm
@@ -432,7 +464,7 @@ theorem quo_quo {x : AV} {n : Nat} (hx : Inv s₀ B M tr x k) (h : x.sh ≤ n) (
 
 theorem shr_lf {x : AV} {n : Nat} (hx : Inv s₀ B M tr x k) (h0 : x.sh ≤ n) (hn : n < 64) :
     (M : Int) ∣ x.t.int (envOf s₀) k / 2 ^ n -
-      ev (val (fun i => (envOf s₀).v i k) fun i => (tr i).int (envOf s₀) k) [(Nat.add 65536 (Nat.mul 2 (quoA n x)), 1)] := by
+      ev (val (fun i => (envOf s₀).v i k) fun i => (tr i).int (envOf s₀) k) [(Nat.add 65536 (Nat.mul 4 (quoA n x)), 1)] := by
   refine dvd_eq (Int.dvd_zero _) ?_
   simp only [ev]
   rw [quo_val hx h0 hn]; omega
@@ -771,11 +803,21 @@ theorem madC_t {id : Nat} {h : Bool} {w x y v : AV} (e : madC M id h w x y = som
   | some u => rw [e1] at e; cases e; exact madA_t e1
   | none => rw [e1] at e; exact madP_t e
 
+theorem madS_t {id : Nat} {h : Bool} {w x y v : AV} (e : madS M id h w x y = some v) : v.t = .mad h w.t x.t y.t := by
+  unfold madS at e
+  split at e
+  · cases e; rfl
+  · cases e
+
 theorem madB_t {id : Nat} {h : Bool} {w x y v : AV} (e : madB M id h w x y = some v) : v.t = .mad h w.t x.t y.t := by
   unfold madB at e
   cases e1 : madC M id h w x y with
   | some u => rw [e1] at e; cases e; exact madC_t e1
-  | none => rw [e1] at e; exact madP_t e
+  | none =>
+    rw [e1] at e
+    cases e2 : madP M id h w x y y x with
+    | some u => rw [e2] at e; cases e; exact madP_t e2
+    | none => rw [e2] at e; exact madS_t e
 
 /-- `madC`, of a second factor that is right or is no limb (a constant). -/
 theorem madC_inv {id : Nat} {h : Bool} {w x y v : AV} (hB : EnvOK s₀ B) (hk : k < 4) (hM : 1 ≤ M)
@@ -794,13 +836,124 @@ theorem madC_inv {id : Nat} {h : Bool} {w x y v : AV} (hB : EnvOK s₀ B) (hk : 
       · cases e1
   | none => rw [e1] at e; exact madP_inv hB hk hM hw hx.iv hyi hx rfl e ht
 
+theorem val_kMul {x V : Nat → Int} {a b : Nat} (ha : a < 33) (hb : b < 33) :
+    val x V (kMul a b) = val x V a * val x V b := by
+  unfold kMul
+  by_cases h0 : a = 0
+  · subst h0
+    show val x V b = val x V 0 * val x V b
+    rw [show val x V 0 = 1 by unfold val; rfl, Int.one_mul]
+  · by_cases h1 : b = 0
+    · subst h1
+      rw [show Nat.beq a 0 = false from Bool.eq_false_iff.mpr fun h => h0 (Nat.eq_of_beq_eq_true h)]
+      show val x V a = val x V a * val x V 0
+      rw [show val x V 0 = 1 by unfold val; rfl, Int.mul_one]
+    · rw [show Nat.beq a 0 = false from Bool.eq_false_iff.mpr fun h => h0 (Nat.eq_of_beq_eq_true h), show Nat.beq b 0 = false from Bool.eq_false_iff.mpr fun h => h1 (Nat.eq_of_beq_eq_true h)]
+      show val x V (kPr (min (a - 1) (b - 1)) (max (a - 1) (b - 1))) = _
+      rw [val_pr (by omega) (by omega), min_max_mul]
+      have va : val x V a = x (a - 1) := by unfold val; rw [ite_eq_right h0, ite_eq_left (by omega)]
+      have vb : val x V b = x (b - 1) := by unfold val; rw [ite_eq_right h1, ite_eq_left (by omega)]
+      rw [va, vb]
+
+theorem inKs_cons {k c : Nat} {l : LF} (h : inKs ((k, c) :: l) = true) : k < 33 ∧ inKs l = true := by
+  have h : (Nat.blt k 33 && inKs l) = true := h
+  rw [Bool.and_eq_true] at h
+  exact ⟨Nat.blt_eq.mp h.1, h.2⟩
+
+theorem ev_bil (v : Nat → Int) (hv : ∀ a b, a < 33 → b < 33 → v (kMul a b) = v a * v b) :
+    ∀ a b : LF, inKs a = true → inKs b = true → ev v (LF.bil a b) = ev v a * ev v b
+  | [], _, _, _ => by show (0 : Int) = 0 * _; rw [Int.zero_mul]
+  | (k, c) :: a, b, ha, hb => by
+    obtain ⟨hk, ha⟩ := inKs_cons ha
+    have row : ∀ b : LF, inKs b = true →
+        ev v (List.rec (motive := fun _ => LF) [] (fun (y : Nat × Nat) _ ih2 => LF.add [(kMul k y.1, Nat.mul c y.2)] ih2) b) =
+          (c * v k) * ev v b := by
+      intro b hb
+      induction b with
+      | nil => show (0 : Int) = _ * 0; rw [Int.mul_zero]
+      | cons y b ih =>
+        obtain ⟨hy, hb⟩ := inKs_cons (k := y.1) (c := y.2) (l := b) hb
+        show ev v (LF.add [(kMul k y.1, Nat.mul c y.2)] _) = (c * v k) * (y.2 * v y.1 + ev v b)
+        rw [ev_add, ih hb]
+        simp only [ev]
+        rw [hv k y.1 hk hy, show ((Nat.mul c y.2 : Nat) : Int) = (c : Int) * y.2 from Int.natCast_mul c y.2]
+        grind
+    show ev v (LF.add _ (LF.bil a b)) = (c * v k + ev v a) * ev v b
+    rw [ev_add, row b hb, ev_bil v hv a b ha hb, Int.add_mul]
+
+theorem madS_inv {id : Nat} {h : Bool} {w x y v : AV} (hB : EnvOK s₀ B) (hk : k < 4) (hM : 1 ≤ M)
+    (hw : Inv s₀ B M tr w k) (hx : Inv s₀ B M tr x k) (hy : Inv s₀ B M tr y k) (e : madS M id h w x y = some v)
+    (ht : tr id = v.t) : v.t = .mad h w.t x.t y.t ∧ Inv s₀ B M tr v k := by
+  unfold madS at e
+  split at e
+  case isFalse => cases e
+  rename_i hh
+  obtain ⟨c1, c2, c3, c4, c5, c6, c7⟩ := hh
+  cases e
+  obtain ⟨x0, x1⟩ := inU_ok hB hk hx c1
+  obtain ⟨y0, y1⟩ := inU_ok hB hk hy c2
+  have ex := hx.id
+  have ey := hy.id
+  rw [c3, Int.pow_zero, Int.mul_one] at ex
+  rw [c4, Int.pow_zero, Int.mul_one] at ey
+  have hm := val_hm (x := fun i => (envOf s₀).v i k) (V := fun i => (tr i).int (envOf s₀) k) (i := x.id) c7
+  rw [← ex, ← ey] at hm
+  have hbil := ev_bil (val (fun i => (envOf s₀).v i k) fun i => (tr i).int (envOf s₀) k) (fun a b ha hb => val_kMul ha hb)
+    x.lf y.lf c5 c6
+  have hxy : (M : Int) ∣ x.t.int (envOf s₀) k * y.t.int (envOf s₀) k -
+      ev (val (fun i => (envOf s₀).v i k) fun i => (tr i).int (envOf s₀) k) (LF.bil x.lf y.lf) := by
+    rw [hbil]
+    have := Int.dvd_add (Int.dvd_trans hy.lf (Int.dvd_mul_left (x.t.int (envOf s₀) k) _))
+      (Int.dvd_trans hx.lf (Int.dvd_mul_right _ (ev (val (fun i => (envOf s₀).v i k) fun i => (tr i).int (envOf s₀) k) y.lf)))
+    exact dvd_eq this (by rw [Int.mul_sub, Int.sub_mul]; omega)
+  refine ⟨rfl, ?_, ?_, ?_, fun h => absurd h (Nat.lt_irrefl 0), fun h => absurd h (show ¬ 64 ≤ 0 by decide)⟩
+  · intro p hp
+    have hp : ivMad h w.iv x.iv y.iv = some p := hp
+    show ivMad h (w.t.ivN B k) (x.t.ivN B k) (y.t.ivN B k) = some p
+    cases e1 : x.iv with
+    | none => rw [e1] at c1; cases c1
+    | some q1 =>
+      cases e2 : y.iv with
+      | none => rw [e2] at c2; cases c2
+      | some q2 =>
+        rw [hx.iv _ e1, hy.iv _ e2]
+        rw [e1, e2] at hp
+        exact iv1 (f := fun u => ivMad h u (some q1) (some q2)) hw.iv (by cases h <;> rfl) p hp
+  · show _ = (tr id).int _ k * 2 ^ 0
+    rw [ht, Int.pow_zero, Int.mul_one]
+  · cases h with
+    | true =>
+      show (M : Int) ∣ w.t.int _ k + x.t.int _ k % 2 ^ 52 * (y.t.int _ k % 2 ^ 52) / 2 ^ 52 - ev _ (LF.add w.lf [(_, 1)])
+      rw [ev_add, Int.emod_eq_of_lt x0 x1, Int.emod_eq_of_lt y0 y1]
+      simp only [ev]
+      rw [hm]
+      exact dvd_eq hw.lf (by omega)
+    | false =>
+      show (M : Int) ∣ w.t.int _ k + x.t.int _ k % 2 ^ 52 * (y.t.int _ k % 2 ^ 52) % 2 ^ 52 -
+        ev _ (LF.add w.lf (LF.add (LF.bil x.lf y.lf) [(_, _)]))
+      rw [ev_add, ev_add, Int.emod_eq_of_lt x0 x1, Int.emod_eq_of_lt y0 y1]
+      simp only [ev]
+      rw [hm, Int.emod_def]
+      have hc : ((Nat.mul (Nat.sub M 1) (2 ^ 52) : Nat) : Int) = (M - 1) * 2 ^ 52 := by
+        show (((M - 1) * 2 ^ 52 : Nat) : Int) = _
+        rw [Int.natCast_mul, pred_cast hM]; rfl
+      rw [hc]
+      generalize x.t.int (envOf s₀) k * y.t.int (envOf s₀) k = p at hxy ⊢
+      generalize ev (val (fun i => (envOf s₀).v i k) fun i => (tr i).int (envOf s₀) k) (LF.bil x.lf y.lf) = q at hxy ⊢
+      generalize p / 2 ^ 52 = r
+      exact dvd_eq (Int.dvd_sub (Int.dvd_add hw.lf hxy) (Int.dvd_mul_right (M : Int) (2 ^ 52 * r))) (by grind)
+
 theorem madB_inv {id : Nat} {h : Bool} {w x y v : AV} (hB : EnvOK s₀ B) (hk : k < 4) (hM : 1 ≤ M)
     (hw : Inv s₀ B M tr w k) (hx : Inv s₀ B M tr x k) (hy : Inv s₀ B M tr y k) (e : madB M id h w x y = some v)
     (ht : tr id = v.t) : v.t = .mad h w.t x.t y.t ∧ Inv s₀ B M tr v k := by
   unfold madB at e
   cases e1 : madC M id h w x y with
   | some u => rw [e1] at e; cases e; exact madC_inv hB hk hM hw hx (.inl hy) hy.iv e1 ht
-  | none => rw [e1] at e; exact madP_inv hB hk hM hw hx.iv hy.iv hy (Int.mul_comm _ _) e ht
+  | none =>
+    rw [e1] at e
+    cases e2 : madP M id h w x y y x with
+    | some u => rw [e2] at e; cases e; exact madP_inv hB hk hM hw hx.iv hy.iv hy (Int.mul_comm _ _) e2 ht
+    | none => rw [e2] at e; exact madS_inv hB hk hM hw hx hy e ht
 
 theorem mul_inv {id : Nat} {x y v : AV} (hx : Inv s₀ B M tr x k) (hy : Inv s₀ B M tr y k) (e : mulA id x y = some v) (ht : tr id = v.t) :
     v.t = .mul x.t y.t ∧ Inv s₀ B M tr v k := by
