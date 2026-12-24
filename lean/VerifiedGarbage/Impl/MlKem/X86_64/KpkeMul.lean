@@ -101,8 +101,9 @@ def Bodies.sse : Bodies := ⟨nttOB, nttInvB, zeroB, [], mulAccB, X86_64.add, mu
 namespace KpkeMul
 
 /-- The callee-saved registers and where in `scratch` they are saved (`rbx`,
-through which they are loaded back, last). -/
-def slots : List (Reg × Nat) := [(.rbp, 3072), (.r12, 3080), (.r13, 3088), (.r14, 3096), (.r15, 3104), (.rbx, 3112)]
+through which they are loaded back, last), but `rbp`, which the functions
+never write. -/
+def slots : List (Reg × Nat) := [(.r12, 3080), (.r13, 3088), (.r14, 3096), (.r15, 3104), (.rbx, 3112)]
 
 /-- Save them through `rcx` (`scratch`). -/
 def save : List Instr := slots.map fun p => .store (at_ .rcx p.2) p.1

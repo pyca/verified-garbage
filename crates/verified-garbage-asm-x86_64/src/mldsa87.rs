@@ -271,7 +271,7 @@ call {vg_keccak_absorb_scratch_bmi2}
 call {vg_keccak_pad_scratch_bmi2}
 .base64 "SInfSIPHAL6IAAAAMdJMielIg8EAQbhAAAAASYnZSYHByAAAAA=="
 call {vg_keccak_squeeze_scratch_bmi2}
-.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsGPYEJADzD39EJAhMiRwkSIPEGEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wY9gQkAPMPf0QkCEyJHCRIg8QYSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_keccak_absorb_scratch_bmi2 = sym super::mldsa44::vg_keccak_absorb_scratch_bmi2::vg_keccak_absorb_scratch_bmi2,
         vg_keccak_pad_scratch_bmi2 = sym super::mldsa44::vg_keccak_pad_scratch_bmi2::vg_keccak_pad_scratch_bmi2,

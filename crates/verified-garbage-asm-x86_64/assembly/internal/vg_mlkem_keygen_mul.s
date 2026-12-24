@@ -5,7 +5,6 @@
 // gives.
 
 vg_mlkem_keygen_mul:
-	mov QWORD PTR [r8+3072], rbp
 	mov QWORD PTR [r8+3080], r12
 	mov QWORD PTR [r8+3088], r13
 	mov QWORD PTR [r8+3096], r14
@@ -1317,7 +1316,6 @@ vg_mlkem_keygen_mul:
 	shl rax, 16
 	cmp r14, rax
 	jne 229b
-	mov rbp, QWORD PTR [rbx+3072]
 	mov r12, QWORD PTR [rbx+3080]
 	mov r13, QWORD PTR [rbx+3088]
 	mov r14, QWORD PTR [rbx+3096]

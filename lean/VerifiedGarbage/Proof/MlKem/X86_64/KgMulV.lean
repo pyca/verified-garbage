@@ -349,8 +349,9 @@ theorem rowStepS_ok (hk2 : 2 ≤ k) {i : Nat} (hi : i < k) {s : State} (hI : RIn
     exact decide_eq_decide.mpr ⟨fun h => by omega_using [h, hi], fun h => by omega_using [h, hi]⟩
 
 set_option linter.unusedSimpArgs false in
-theorem wp_allS (hk0 : 2 ≤ k) (h9 : s₀.gpr .r9 = BitVec.ofNat 64 k) :
+theorem wp_allS (hk0 : 2 ≤ k) (h9 : s₀.gpr .r9 = BitVec.ofNat 64 k) (hfp : noFp (keygenMulS B) = true) :
     WP isa (keygenMulS B) s₀ fun s' => gprPreserved s₀ s' ∧ (kgMulK k).post s₀ s' := by
+  refine WP.of_fp hfp ?_
   obtain hEl : (vecAt s₀.mem (eP s₀) k).length = k := vecAt_length _ _ _
   obtain hM : (matAt s₀.mem (aP s₀) k).length = k := by simp [matAt]
   obtain hrA : ∀ i < k, (matAt s₀.mem (aP s₀) k).getD i [] = rowA k s₀ i := fun i hi => by
@@ -418,7 +419,8 @@ theorem wp_allS (hk0 : 2 ≤ k) (h9 : s₀.gpr .r9 = BitVec.ofNat 64 k) :
         (by have := (DecMul.slots_bound p hp').2; omega_arith))
     rw [DecMul.restore_eq]
     refine WP.mono (Spill.restore_ok .rbx KpkeMul.slots s₀.gpr s5 (by decide) (fun p hp' => ?_) hs5)
-      fun s' ⟨g1, g2, hm', _, _⟩ => ⟨⟨Spill.calleeSaved_ok g1 g2 (by decide) (by rw [k5.gpr (by decide), hb4.rsp]), ?_⟩,
+      fun s' ⟨g1, g2, hm', _, _⟩ hbp =>
+        ⟨⟨DecMul.calleeSaved_okFp g1 g2 (by decide) (by rw [k5.gpr (by decide), hb4.rsp]) hbp, ?_⟩,
         ⟨by rw [List.length_map, vecAt_length], fun j hj => ?_⟩, ⟨?_, fun i hi => ?_⟩⟩
     · rw [h5bx, k5.2.1, k5.2.2, hb4.rd, hb4.wr]
       exact ⟨_, List.mem_append_right _ hcw, in_c (by have := DecMul.slots_bound p hp'; omega_arith)⟩
@@ -438,9 +440,10 @@ end
 end KgMul
 
 theorem kgMulS_correct {B : Bodies} {R : AccRep} {T : TabRep} (hB : BodiesOk B R T) {k : Nat} (hk : k ≤ 4)
-    (hk2 : 2 ≤ k) (hctl : ctlOk (keygenMulS B) = true) (s : State) (hs : (kgMulRK k).pre s) :
+    (hk2 : 2 ≤ k) (hctl : ctlOk (keygenMulS B) = true) (hfp : noFp (keygenMulS B) = true) (s : State)
+    (hs : (kgMulRK k).pre s) :
     ∃ t s', Exec isa (keygenMulS B) s t s' ∧ abiPreserved s s' ∧ (kgMulRK k).post s s' := by
-  obtain ⟨t, s', he, hg, hpost⟩ := KgMul.wp_allS hs.1 hk hB hk2 hs.2
+  obtain ⟨t, s', he, hg, hpost⟩ := KgMul.wp_allS hs.1 hk hB hk2 hs.2 hfp
   exact ⟨t, s', he, abiPreserved_of_ctl hctl he hg, hpost⟩
 
 /-- Both states have `k` in `r9`, so the rank is public too. -/
@@ -456,11 +459,13 @@ theorem kgMulS_agree {k : Nat} (s₁ s₂ : State) (h₁ : (kgMulRK k).pre s₁)
 
 theorem kgMulSse_ctl : ctlOk (keygenMulS .sse) = true := by lit_decide
 
+theorem kgMulSse_fp : noFp (keygenMulS .sse) = true := by lit_decide
+
 theorem kgMulSse_ct (k : Nat) : ConstantTime isa (kgMulRK k).pre (kgMulRK k).pub (keygenMulS .sse) :=
   VG.Taint.constantTime (A := taint) _ kgMulS_agree (by taint_decide)
 
 theorem kgMulSse_correct {k : Nat} (hk : k = 3 ∨ k = 4) : ∀ s, (kgMulRK k).pre s →
     ∃ t s', Exec isa (keygenMulS .sse) s t s' ∧ abiPreserved s s' ∧ (kgMulRK k).post s s' :=
-  kgMulS_correct BodiesOk.sse (by omega) (by omega) kgMulSse_ctl
+  kgMulS_correct BodiesOk.sse (by omega) (by omega) kgMulSse_ctl kgMulSse_fp
 
 end VG.Proof.MlKem.X86_64

@@ -26,9 +26,9 @@ open VG VG.X86_64 VG.Impl.MlKem.X86_64
 open VG.Spec.MlKem
 
 theorem decMul_correct {B : Bodies} {R : AccRep} {T : TabRep} (hB : BodiesOk B R T) {k : Nat} (hk : k ≤ 4) (hk0 : 0 < k)
-    (hctl : ctlOk (decryptMul B) = true) (s : State) (hs : (decMulRK k).pre s) :
+    (hctl : ctlOk (decryptMul B) = true) (hfp : noFp (decryptMul B) = true) (s : State) (hs : (decMulRK k).pre s) :
     ∃ t s', Exec isa (decryptMul B) s t s' ∧ abiPreserved s s' ∧ (decMulRK k).post s s' := by
-  obtain ⟨t, s', he, hg, hpost⟩ := DecMul.wp_all hs.1 hk hB hk0 hs.2
+  obtain ⟨t, s', he, hg, hpost⟩ := DecMul.wp_all hs.1 hk hB hk0 hs.2 hfp
   exact ⟨t, s', he, abiPreserved_of_ctl hctl he hg, hpost⟩
 
 /-- Both states have `k` in `r8`, so the rank is public too. -/
@@ -49,8 +49,10 @@ the inlined code writes, which depends only on the backend, and the loads of MXC
 
 theorem decMulSse_ctl : ctlOk (decryptMul .sse) = true := by lit_decide
 
+theorem decMulSse_fp : noFp (decryptMul .sse) = true := by lit_decide
+
 theorem decMulSse_correct {k : Nat} (hk : k = 3 ∨ k = 4) : ∀ s, (decMulRK k).pre s →
     ∃ t s', Exec isa (decryptMul .sse) s t s' ∧ abiPreserved s s' ∧ (decMulRK k).post s s' :=
-  decMul_correct BodiesOk.sse (by omega) (by omega) decMulSse_ctl
+  decMul_correct BodiesOk.sse (by omega) (by omega) decMulSse_ctl decMulSse_fp
 
 end VG.Proof.MlKem.X86_64

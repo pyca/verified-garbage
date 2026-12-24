@@ -919,8 +919,9 @@ variable {k : Nat} {s₀ : State} (hp : (encMulK k).pre s₀) (hk : k ≤ 4) {B 
   (hB : BodiesOk B R T)
 include hp hk hB
 
-theorem wp_all (hk0 : 0 < k) (h9 : s₀.gpr .r9 = BitVec.ofNat 64 k) :
+theorem wp_all (hk0 : 0 < k) (h9 : s₀.gpr .r9 = BitVec.ofNat 64 k) (hfp : noFp (encryptMul B) = true) :
     WP isa (encryptMul B) s₀ fun s' => gprPreserved s₀ s' ∧ (encMulK k).post s₀ s' := by
+  refine WP.of_fp hfp ?_
   obtain hcw : cR (cP s₀) ∈ s₀.wr := by rw [hp.2.1]; simp
   unfold encryptMul
   refine WP.seq ?_
@@ -991,7 +992,8 @@ theorem wp_all (hk0 : 0 < k) (h9 : s₀.gpr .r9 = BitVec.ofNat 64 k) :
         (by have := (DecMul.slots_bound p hp').2; omega_using [this]))
     rw [DecMul.restore_eq]
     refine WP.mono (Spill.restore_ok .rbx KpkeMul.slots s₀.gpr s5 (by decide) (fun p hp' => ?_) hs5)
-      fun s' ⟨g1, g2, hm', _, _⟩ => ⟨⟨Spill.calleeSaved_ok g1 g2 (by decide) (by rw [k5.gpr (by decide), hb4.rsp]), ?_⟩, ?_⟩
+      fun s' ⟨g1, g2, hm', _, _⟩ hbp =>
+        ⟨⟨DecMul.calleeSaved_okFp g1 g2 (by decide) (by rw [k5.gpr (by decide), hb4.rsp]) hbp, ?_⟩, ?_⟩
     · rw [h5bx, k5.2.1, k5.2.2, hb4.rd, hb4.wr]
       exact ⟨_, List.mem_append_right _ hcw, in_c (by have := DecMul.slots_bound p hp'; omega_using [this])⟩
     · rw [hm']

@@ -5,7 +5,6 @@
 // gives.
 
 vg_mlkem_decrypt_mul:
-	mov QWORD PTR [rcx+3072], rbp
 	mov QWORD PTR [rcx+3080], r12
 	mov QWORD PTR [rcx+3088], r13
 	mov QWORD PTR [rcx+3096], r14
@@ -1069,7 +1068,6 @@ vg_mlkem_decrypt_mul:
 	add rdx, 16
 	sub rcx, 1
 	jne 232b
-	mov rbp, QWORD PTR [rbx+3072]
 	mov r12, QWORD PTR [rbx+3080]
 	mov r13, QWORD PTR [rbx+3088]
 	mov r14, QWORD PTR [rbx+3096]

@@ -28,9 +28,9 @@ open VG VG.X86_64 VG.Impl.MlKem.X86_64
 open VG.Spec.MlKem
 
 theorem encMul_correct {B : Bodies} {R : AccRep} {T : TabRep} (hB : BodiesOk B R T) {k : Nat} (hk : k ≤ 4) (hk0 : 0 < k)
-    (hctl : ctlOk (encryptMul B) = true) (s : State) (hs : (encMulRK k).pre s) :
+    (hctl : ctlOk (encryptMul B) = true) (hfp : noFp (encryptMul B) = true) (s : State) (hs : (encMulRK k).pre s) :
     ∃ t s', Exec isa (encryptMul B) s t s' ∧ abiPreserved s s' ∧ (encMulRK k).post s s' := by
-  obtain ⟨t, s', he, hg, hpost⟩ := EncMul.wp_all hs.1 hk hB hk0 hs.2
+  obtain ⟨t, s', he, hg, hpost⟩ := EncMul.wp_all hs.1 hk hB hk0 hs.2 hfp
   exact ⟨t, s', he, abiPreserved_of_ctl hctl he hg, hpost⟩
 
 /-- Both states have `k` in `r9`, so the rank is public too. -/
@@ -46,11 +46,13 @@ theorem encMul_agree {k : Nat} (s₁ s₂ : State) (h₁ : (encMulRK k).pre s₁
 
 theorem encMulSse_ctl : ctlOk (encryptMul .sse) = true := by lit_decide
 
+theorem encMulSse_fp : noFp (encryptMul .sse) = true := by lit_decide
+
 theorem encMulSse_ct (k : Nat) : ConstantTime isa (encMulRK k).pre (encMulRK k).pub (encryptMul .sse) :=
   VG.Taint.constantTime (A := taint) _ encMul_agree (by taint_decide)
 
 theorem encMulSse_correct {k : Nat} (hk : k = 3 ∨ k = 4) : ∀ s, (encMulRK k).pre s →
     ∃ t s', Exec isa (encryptMul .sse) s t s' ∧ abiPreserved s s' ∧ (encMulRK k).post s s' :=
-  encMul_correct BodiesOk.sse (by omega) (by omega) encMulSse_ctl
+  encMul_correct BodiesOk.sse (by omega) (by omega) encMulSse_ctl encMulSse_fp
 
 end VG.Proof.MlKem.X86_64

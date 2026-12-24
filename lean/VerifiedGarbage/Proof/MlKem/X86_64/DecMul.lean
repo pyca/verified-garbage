@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.MlKem.X86_64.KpkeAcc
 public import VerifiedGarbage.Proof.Framework.X86_64.Spill
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.MlKem.KpkeMulContract
 import VerifiedGarbage.Proof.MlKem.X86_64.VMxcsr
 import VerifiedGarbage.Proof.Framework.Offset
@@ -191,6 +192,20 @@ theorem u_frame {m : Mem} (hf : Frame [pR (wP s₀), cR (cP s₀)] s₀.mem m) {
 end
 
 theorem sx1024 : BitVec.signExtend 64 (1024 : BitVec 32) = BitVec.ofNat 64 1024 := by decide
+/-- `Spill.calleeSaved_ok` for registers saved but `rbp`, which is unchanged. -/
+theorem calleeSaved_okFp {l : List (Reg × Nat)} {g : Reg → BitVec 64} {s s' : State}
+    (h₁ : ∀ r ∈ l.map Prod.fst, s'.gpr r = g r) (h₂ : ∀ r, r ∉ l.map Prod.fst → s'.gpr r = s.gpr r)
+    (hl : ∀ r ∈ calleeSaved, r ≠ .rsp → r ≠ .rbp → r ∈ l.map Prod.fst) (hsp : s.gpr .rsp = g .rsp)
+    (hbp : s'.gpr .rbp = g .rbp) : ∀ r ∈ calleeSaved, s'.gpr r = g r := by
+  intro r hr
+  by_cases hb : r = .rbp
+  · subst hb; exact hbp
+  · by_cases hm : r ∈ l.map Prod.fst
+    · exact h₁ r hm
+    · by_cases hsp' : r = .rsp
+      · subst hsp'; rw [h₂ _ hm, hsp]
+      · exact absurd (hl r hr hsp' hb) hm
+
 theorem slots_bound : ∀ p ∈ KpkeMul.slots, 3072 ≤ p.2 ∧ p.2 + 8 ≤ 3120 := by decide
 
 /-- The saved registers stay in their slots across writes that miss them. -/
@@ -459,8 +474,9 @@ theorem start_ok {s : State} (hbx : s.gpr .rbx = cP s₀) (hbp : s.gpr .r11 = wP
     exact (dis_wc hp (by decide)).symm
 
 /-- The whole function. -/
-theorem wp_all (hk0 : 0 < k) (hr8 : s₀.gpr .r8 = BitVec.ofNat 64 k) :
+theorem wp_all (hk0 : 0 < k) (hr8 : s₀.gpr .r8 = BitVec.ofNat 64 k) (hfp : noFp (decryptMul B) = true) :
     WP isa (decryptMul B) s₀ fun s' => gprPreserved s₀ s' ∧ (decMulK k).post s₀ s' := by
+  refine WP.of_fp hfp ?_
   obtain hcw : cR (cP s₀) ∈ s₀.wr := by rw [hp.2.1]; simp
   unfold decryptMul
   refine WP.seq ?_
@@ -524,7 +540,8 @@ theorem wp_all (hk0 : 0 < k) (hr8 : s₀.gpr .r8 = BitVec.ofNat 64 k) :
       exact Offset.disjoint _ (.inr (by omega_using [h3])) (by omega_using [h8]) (by omega_using [])
     rw [restore_eq]
     refine WP.mono (Spill.restore_ok .rbx KpkeMul.slots s₀.gpr s5 (by decide) (fun p hp' => ?_) hs5)
-      fun s' ⟨g1, g2, hm', _, _⟩ => ⟨⟨Spill.calleeSaved_ok g1 g2 (by decide) (by rw [k5.gpr (by decide), h4sp]), ?_⟩, ?_⟩
+      fun s' ⟨g1, g2, hm', _, _⟩ hbp =>
+        ⟨⟨calleeSaved_okFp g1 g2 (by decide) (by rw [k5.gpr (by decide), h4sp]) hbp, ?_⟩, ?_⟩
     · rw [h5bx, k5.2.1, k5.2.2, h4rd, h4wr]
       exact ⟨_, List.mem_append_right _ hcw, in_c (by have := slots_bound p hp'; omega_using [this])⟩
     · rw [hm']
