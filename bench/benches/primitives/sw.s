@@ -877,3 +877,485 @@ sw_adds:
 	.p2align 6
 
 
+.globl sw_n32
+.p2align 6
+sw_n32:
+	sub sp, sp, #64
+	stp d8, d9, [sp]
+	stp d10, d11, [sp, #16]
+	stp d12, d13, [sp, #32]
+	stp d14, d15, [sp, #48]
+	mov x4, #17
+	movz x10, #8
+	mov x12, x0
+	add x13, x0, #512
+20:
+	movi v24.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	movi v28.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
+	movi v31.2d, #0
+	add x8, x3, #0
+21:
+	movi v0.2d, #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	movi v3.2d, #0
+	subs x9, x8, x4
+	csel x7, x4, x8, hs
+	sub x8, x8, x7
+22:
+	ldr w6, [x1], #4
+	add x6, x6, x2
+	ldp q4, q5, [x6, #0]
+	add v0.16b, v0.16b, v4.16b
+	usra v2.16b, v4.16b, #4
+	add v1.16b, v1.16b, v5.16b
+	usra v3.16b, v5.16b, #4
+	sub x7, x7, #1
+	cbnz x7, 22b
+	shl v4.16b, v2.16b, #4
+	sub v0.16b, v0.16b, v4.16b
+	uaddw v24.8h, v24.8h, v0.8b
+	uaddw2 v25.8h, v25.8h, v0.16b
+	uaddw v28.8h, v28.8h, v2.8b
+	uaddw2 v29.8h, v29.8h, v2.16b
+	shl v4.16b, v3.16b, #4
+	sub v1.16b, v1.16b, v4.16b
+	uaddw v26.8h, v26.8h, v1.8b
+	uaddw2 v27.8h, v27.8h, v1.16b
+	uaddw v30.8h, v30.8h, v3.8b
+	uaddw2 v31.8h, v31.8h, v3.16b
+	cbnz x8, 21b
+	stp q24, q25, [x12, #0]
+	stp q26, q27, [x12, #32]
+	add x12, x12, #64
+	stp q28, q29, [x13, #0]
+	stp q30, q31, [x13, #32]
+	add x13, x13, #64
+	lsl x6, x3, #2
+	sub x1, x1, x6
+	add x2, x2, #32
+	sub x10, x10, #1
+	cbnz x10, 20b
+	ldp d8, d9, [sp]
+	ldp d10, d11, [sp, #16]
+	ldp d12, d13, [sp, #32]
+	ldp d14, d15, [sp, #48]
+	add sp, sp, #64
+	ret
+
+.globl sw_n32u
+.p2align 6
+sw_n32u:
+	sub sp, sp, #64
+	stp d8, d9, [sp]
+	stp d10, d11, [sp, #16]
+	stp d12, d13, [sp, #32]
+	stp d14, d15, [sp, #48]
+	mov x4, #17
+	movz x10, #8
+	mov x12, x0
+	add x13, x0, #512
+20:
+	movi v24.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	movi v28.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
+	movi v31.2d, #0
+	add x8, x3, #0
+21:
+	movi v0.2d, #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	movi v3.2d, #0
+	subs x9, x8, x4
+	csel x7, x4, x8, hs
+	sub x8, x8, x7
+	tbz x7, #0, 23f
+	ldr w6, [x1], #4
+	add x6, x6, x2
+	ldp q4, q5, [x6, #0]
+	add v0.16b, v0.16b, v4.16b
+	usra v2.16b, v4.16b, #4
+	add v1.16b, v1.16b, v5.16b
+	usra v3.16b, v5.16b, #4
+	sub x7, x7, #1
+	cbz x7, 24f
+23:
+	ldr w6, [x1], #4
+	add x6, x6, x2
+	ldp q4, q5, [x6, #0]
+	add v0.16b, v0.16b, v4.16b
+	usra v2.16b, v4.16b, #4
+	add v1.16b, v1.16b, v5.16b
+	usra v3.16b, v5.16b, #4
+	ldr w6, [x1], #4
+	add x6, x6, x2
+	ldp q4, q5, [x6, #0]
+	add v0.16b, v0.16b, v4.16b
+	usra v2.16b, v4.16b, #4
+	add v1.16b, v1.16b, v5.16b
+	usra v3.16b, v5.16b, #4
+	sub x7, x7, #2
+	cbnz x7, 23b
+24:
+	shl v4.16b, v2.16b, #4
+	sub v0.16b, v0.16b, v4.16b
+	uaddw v24.8h, v24.8h, v0.8b
+	uaddw2 v25.8h, v25.8h, v0.16b
+	uaddw v28.8h, v28.8h, v2.8b
+	uaddw2 v29.8h, v29.8h, v2.16b
+	shl v4.16b, v3.16b, #4
+	sub v1.16b, v1.16b, v4.16b
+	uaddw v26.8h, v26.8h, v1.8b
+	uaddw2 v27.8h, v27.8h, v1.16b
+	uaddw v30.8h, v30.8h, v3.8b
+	uaddw2 v31.8h, v31.8h, v3.16b
+	cbnz x8, 21b
+	stp q24, q25, [x12, #0]
+	stp q26, q27, [x12, #32]
+	add x12, x12, #64
+	stp q28, q29, [x13, #0]
+	stp q30, q31, [x13, #32]
+	add x13, x13, #64
+	lsl x6, x3, #2
+	sub x1, x1, x6
+	add x2, x2, #32
+	sub x10, x10, #1
+	cbnz x10, 20b
+	ldp d8, d9, [sp]
+	ldp d10, d11, [sp, #16]
+	ldp d12, d13, [sp, #32]
+	ldp d14, d15, [sp, #48]
+	add sp, sp, #64
+	ret
+
+.globl sw_n64
+.p2align 6
+sw_n64:
+	sub sp, sp, #64
+	stp d8, d9, [sp]
+	stp d10, d11, [sp, #16]
+	stp d12, d13, [sp, #32]
+	stp d14, d15, [sp, #48]
+	mov x4, #17
+	movz x10, #4
+	mov x12, x0
+	add x13, x0, #512
+20:
+	movi v16.2d, #0
+	movi v17.2d, #0
+	movi v18.2d, #0
+	movi v19.2d, #0
+	movi v20.2d, #0
+	movi v21.2d, #0
+	movi v22.2d, #0
+	movi v23.2d, #0
+	movi v24.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	movi v28.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
+	movi v31.2d, #0
+	add x8, x3, #0
+21:
+	movi v0.2d, #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	movi v3.2d, #0
+	movi v4.2d, #0
+	movi v5.2d, #0
+	movi v6.2d, #0
+	movi v7.2d, #0
+	subs x9, x8, x4
+	csel x7, x4, x8, hs
+	sub x8, x8, x7
+22:
+	ldr w6, [x1], #4
+	add x6, x6, x2
+	ldp q8, q9, [x6, #0]
+	ldp q10, q11, [x6, #32]
+	add v0.16b, v0.16b, v8.16b
+	usra v4.16b, v8.16b, #4
+	add v1.16b, v1.16b, v9.16b
+	usra v5.16b, v9.16b, #4
+	add v2.16b, v2.16b, v10.16b
+	usra v6.16b, v10.16b, #4
+	add v3.16b, v3.16b, v11.16b
+	usra v7.16b, v11.16b, #4
+	sub x7, x7, #1
+	cbnz x7, 22b
+	shl v8.16b, v4.16b, #4
+	sub v0.16b, v0.16b, v8.16b
+	uaddw v16.8h, v16.8h, v0.8b
+	uaddw2 v17.8h, v17.8h, v0.16b
+	uaddw v24.8h, v24.8h, v4.8b
+	uaddw2 v25.8h, v25.8h, v4.16b
+	shl v8.16b, v5.16b, #4
+	sub v1.16b, v1.16b, v8.16b
+	uaddw v18.8h, v18.8h, v1.8b
+	uaddw2 v19.8h, v19.8h, v1.16b
+	uaddw v26.8h, v26.8h, v5.8b
+	uaddw2 v27.8h, v27.8h, v5.16b
+	shl v8.16b, v6.16b, #4
+	sub v2.16b, v2.16b, v8.16b
+	uaddw v20.8h, v20.8h, v2.8b
+	uaddw2 v21.8h, v21.8h, v2.16b
+	uaddw v28.8h, v28.8h, v6.8b
+	uaddw2 v29.8h, v29.8h, v6.16b
+	shl v8.16b, v7.16b, #4
+	sub v3.16b, v3.16b, v8.16b
+	uaddw v22.8h, v22.8h, v3.8b
+	uaddw2 v23.8h, v23.8h, v3.16b
+	uaddw v30.8h, v30.8h, v7.8b
+	uaddw2 v31.8h, v31.8h, v7.16b
+	cbnz x8, 21b
+	stp q16, q17, [x12, #0]
+	stp q18, q19, [x12, #32]
+	stp q20, q21, [x12, #64]
+	stp q22, q23, [x12, #96]
+	add x12, x12, #128
+	stp q24, q25, [x13, #0]
+	stp q26, q27, [x13, #32]
+	stp q28, q29, [x13, #64]
+	stp q30, q31, [x13, #96]
+	add x13, x13, #128
+	lsl x6, x3, #2
+	sub x1, x1, x6
+	add x2, x2, #64
+	sub x10, x10, #1
+	cbnz x10, 20b
+	ldp d8, d9, [sp]
+	ldp d10, d11, [sp, #16]
+	ldp d12, d13, [sp, #32]
+	ldp d14, d15, [sp, #48]
+	add sp, sp, #64
+	ret
+
+.globl sw_n64u
+.p2align 6
+sw_n64u:
+	sub sp, sp, #64
+	stp d8, d9, [sp]
+	stp d10, d11, [sp, #16]
+	stp d12, d13, [sp, #32]
+	stp d14, d15, [sp, #48]
+	mov x4, #17
+	movz x10, #4
+	mov x12, x0
+	add x13, x0, #512
+20:
+	movi v16.2d, #0
+	movi v17.2d, #0
+	movi v18.2d, #0
+	movi v19.2d, #0
+	movi v20.2d, #0
+	movi v21.2d, #0
+	movi v22.2d, #0
+	movi v23.2d, #0
+	movi v24.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	movi v28.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
+	movi v31.2d, #0
+	add x8, x3, #0
+21:
+	movi v0.2d, #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	movi v3.2d, #0
+	movi v4.2d, #0
+	movi v5.2d, #0
+	movi v6.2d, #0
+	movi v7.2d, #0
+	subs x9, x8, x4
+	csel x7, x4, x8, hs
+	sub x8, x8, x7
+	tbz x7, #0, 23f
+	ldr w6, [x1], #4
+	add x6, x6, x2
+	ldp q8, q9, [x6, #0]
+	ldp q10, q11, [x6, #32]
+	add v0.16b, v0.16b, v8.16b
+	usra v4.16b, v8.16b, #4
+	add v1.16b, v1.16b, v9.16b
+	usra v5.16b, v9.16b, #4
+	add v2.16b, v2.16b, v10.16b
+	usra v6.16b, v10.16b, #4
+	add v3.16b, v3.16b, v11.16b
+	usra v7.16b, v11.16b, #4
+	sub x7, x7, #1
+	cbz x7, 24f
+23:
+	ldr w6, [x1], #4
+	add x6, x6, x2
+	ldp q8, q9, [x6, #0]
+	ldp q10, q11, [x6, #32]
+	add v0.16b, v0.16b, v8.16b
+	usra v4.16b, v8.16b, #4
+	add v1.16b, v1.16b, v9.16b
+	usra v5.16b, v9.16b, #4
+	add v2.16b, v2.16b, v10.16b
+	usra v6.16b, v10.16b, #4
+	add v3.16b, v3.16b, v11.16b
+	usra v7.16b, v11.16b, #4
+	ldr w6, [x1], #4
+	add x6, x6, x2
+	ldp q8, q9, [x6, #0]
+	ldp q10, q11, [x6, #32]
+	add v0.16b, v0.16b, v8.16b
+	usra v4.16b, v8.16b, #4
+	add v1.16b, v1.16b, v9.16b
+	usra v5.16b, v9.16b, #4
+	add v2.16b, v2.16b, v10.16b
+	usra v6.16b, v10.16b, #4
+	add v3.16b, v3.16b, v11.16b
+	usra v7.16b, v11.16b, #4
+	sub x7, x7, #2
+	cbnz x7, 23b
+24:
+	shl v8.16b, v4.16b, #4
+	sub v0.16b, v0.16b, v8.16b
+	uaddw v16.8h, v16.8h, v0.8b
+	uaddw2 v17.8h, v17.8h, v0.16b
+	uaddw v24.8h, v24.8h, v4.8b
+	uaddw2 v25.8h, v25.8h, v4.16b
+	shl v8.16b, v5.16b, #4
+	sub v1.16b, v1.16b, v8.16b
+	uaddw v18.8h, v18.8h, v1.8b
+	uaddw2 v19.8h, v19.8h, v1.16b
+	uaddw v26.8h, v26.8h, v5.8b
+	uaddw2 v27.8h, v27.8h, v5.16b
+	shl v8.16b, v6.16b, #4
+	sub v2.16b, v2.16b, v8.16b
+	uaddw v20.8h, v20.8h, v2.8b
+	uaddw2 v21.8h, v21.8h, v2.16b
+	uaddw v28.8h, v28.8h, v6.8b
+	uaddw2 v29.8h, v29.8h, v6.16b
+	shl v8.16b, v7.16b, #4
+	sub v3.16b, v3.16b, v8.16b
+	uaddw v22.8h, v22.8h, v3.8b
+	uaddw2 v23.8h, v23.8h, v3.16b
+	uaddw v30.8h, v30.8h, v7.8b
+	uaddw2 v31.8h, v31.8h, v7.16b
+	cbnz x8, 21b
+	stp q16, q17, [x12, #0]
+	stp q18, q19, [x12, #32]
+	stp q20, q21, [x12, #64]
+	stp q22, q23, [x12, #96]
+	add x12, x12, #128
+	stp q24, q25, [x13, #0]
+	stp q26, q27, [x13, #32]
+	stp q28, q29, [x13, #64]
+	stp q30, q31, [x13, #96]
+	add x13, x13, #128
+	lsl x6, x3, #2
+	sub x1, x1, x6
+	add x2, x2, #64
+	sub x10, x10, #1
+	cbnz x10, 20b
+	ldp d8, d9, [sp]
+	ldp d10, d11, [sp, #16]
+	ldp d12, d13, [sp, #32]
+	ldp d14, d15, [sp, #48]
+	add sp, sp, #64
+	ret
+
+.globl sw_p32
+.p2align 6
+sw_p32:
+	sub sp, sp, #64
+	stp d8, d9, [sp]
+	stp d10, d11, [sp, #16]
+	stp d12, d13, [sp, #32]
+	stp d14, d15, [sp, #48]
+	mov x4, #36
+	movz x10, #8
+	mov x12, x0
+	add x13, x0, #512
+20:
+	movi v24.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	movi v28.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
+	movi v31.2d, #0
+	add x8, x3, #0
+21:
+	movi v0.2d, #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	movi v3.2d, #0
+	subs x9, x8, x4
+	csel x7, x4, x8, hs
+	sub x8, x8, x7
+	tbz x7, #0, 23f
+	ldr w6, [x1], #4
+	add x6, x6, x2
+	ldp q4, q5, [x6, #0]
+	add v0.16b, v0.16b, v4.16b
+	usra v2.16b, v4.16b, #4
+	add v1.16b, v1.16b, v5.16b
+	usra v3.16b, v5.16b, #4
+	sub x7, x7, #1
+	cbz x7, 24f
+23:
+	ldp w6, w9, [x1], #8
+	add x6, x6, x2
+	add x9, x9, x2
+	ldp q4, q5, [x6, #0]
+	ldp q6, q7, [x9, #0]
+	add v4.16b, v4.16b, v6.16b
+	add v0.16b, v0.16b, v4.16b
+	usra v2.16b, v4.16b, #4
+	add v5.16b, v5.16b, v7.16b
+	add v1.16b, v1.16b, v5.16b
+	usra v3.16b, v5.16b, #4
+	sub x7, x7, #2
+	cbnz x7, 23b
+24:
+	shl v4.16b, v2.16b, #4
+	sub v0.16b, v0.16b, v4.16b
+	uaddw v24.8h, v24.8h, v0.8b
+	uaddw2 v25.8h, v25.8h, v0.16b
+	uaddw v28.8h, v28.8h, v2.8b
+	uaddw2 v29.8h, v29.8h, v2.16b
+	shl v4.16b, v3.16b, #4
+	sub v1.16b, v1.16b, v4.16b
+	uaddw v26.8h, v26.8h, v1.8b
+	uaddw2 v27.8h, v27.8h, v1.16b
+	uaddw v30.8h, v30.8h, v3.8b
+	uaddw2 v31.8h, v31.8h, v3.16b
+	cbnz x8, 21b
+	stp q24, q25, [x12, #0]
+	stp q26, q27, [x12, #32]
+	add x12, x12, #64
+	stp q28, q29, [x13, #0]
+	stp q30, q31, [x13, #32]
+	add x13, x13, #64
+	lsl x6, x3, #2
+	sub x1, x1, x6
+	add x2, x2, #32
+	sub x10, x10, #1
+	cbnz x10, 20b
+	ldp d8, d9, [sp]
+	ldp d10, d11, [sp, #16]
+	ldp d12, d13, [sp, #32]
+	ldp d14, d15, [sp, #48]
+	add sp, sp, #64
+	ret
+
