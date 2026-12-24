@@ -63,7 +63,7 @@ def kadd (neg : Bool) (d : Nat) (k : KReg) (t : Nat) : Instr := .kAddSub neg (vr
 that has the term) into `d`, with input `v`'s limb in register `src v` or at address `slot v`: by permuting its
 register and one masked addition, or (for an input in a slot, multiple 1) one masked broadcast addition for each of
 its source lanes. -/
-def grpK (m6 m7 : Nat) (isSlot : Nat → Bool) (src : Nat → Option Nat) (slot : Nat → Nat) (d : Nat) (g : Grp) : List Instr :=
+def grpK (bs : Reg) (m6 m7 : Nat) (isSlot : Nat → Bool) (src : Nat → Option Nat) (slot : Nat → Nat) (d : Nat) (g : Grp) : List Instr :=
   let addM (m t : Nat) : List Instr :=
     if m == 15 then [if g.neg then sub d d t else add d d t] else (ksOf m6 m7 m).map fun k => kadd g.neg d k t
   let perm : Option (List Instr) := (src g.v).map fun r =>
@@ -73,7 +73,7 @@ def grpK (m6 m7 : Nat) (isSlot : Nat → Bool) (src : Nat → Option Nat) (slot 
   let lanes : List Nat := ((List.range 4).filterMap fun k => g.src.getD k none).eraseDups
   let bc : Option (List Instr) := if g.c == 1 && isSlot g.v then some (lanes.flatMap fun sl =>
       let m := (List.range 4).foldl (fun m k => if g.src.getD k none == some sl then m + 2 ^ k else m) 0
-      let a := at_ .rdi (slot g.v + 8 * sl)
+      let a := at_ bs (slot g.v + 8 * sl)
       (ksOf m6 m7 m).map fun k => .kAddSubBcst g.neg (vreg d) k (vreg d) a)
     else none
   match perm, bc with
@@ -83,7 +83,7 @@ def grpK (m6 m7 : Nat) (isSlot : Nat → Bool) (src : Nat → Option Nat) (slot 
   | none, none => []
 
 /-- An output's code into `d`. -/
-def outK (m6 m7 : Nat) (isSlot : Nat → Bool) (src : Nat → Option Nat) (slot : Nat → Nat) (d : Nat) (o : OutV) : List Instr :=
+def outK (bs : Reg) (m6 m7 : Nat) (isSlot : Nat → Bool) (src : Nat → Option Nat) (slot : Nat → Nat) (d : Nat) (o : OutV) : List Instr :=
   match groups o.ls with
   | [] => [.eop (.bin .vpxorq (vreg d) (vreg d) (vreg d))]
   | g :: rest =>
@@ -94,8 +94,8 @@ def outK (m6 m7 : Nat) (isSlot : Nat → Bool) (src : Nat → Option Nat) (slot 
         | none => none
       else none
     match first with
-    | some c => c ++ rest.flatMap (grpK m6 m7 isSlot src slot d)
-    | none => [.eop (.bin .vpxorq (vreg d) (vreg d) (vreg d))] ++ (g :: rest).flatMap (grpK m6 m7 isSlot src slot d)
+    | some c => c ++ rest.flatMap (grpK bs m6 m7 isSlot src slot d)
+    | none => [.eop (.bin .vpxorq (vreg d) (vreg d) (vreg d))] ++ (g :: rest).flatMap (grpK bs m6 m7 isSlot src slot d)
 
 /-- Whether a group of an input in a slot is taken by permuting it (as `grpK` chooses). -/
 def wantsReg (g : Grp) : Bool :=
@@ -107,7 +107,7 @@ def wantsReg (g : Grp) : Bool :=
   g.c != 1 || pcost ≤ bcost
 
 /-- Limb `j` of the outputs. -/
-def limbK (ins : List Nat) (outs : List OutV) (m6 m7 j : Nat) : List Instr :=
+def limbK (bs : Reg) (ins : List Nat) (outs : List OutV) (m6 m7 j : Nat) : List Instr :=
   let regIns := ins.filter (· < 32)
   let todo := outs.filter fun o => !o.kept ins
   -- slot inputs some group permutes: loaded into registers from 16
@@ -117,7 +117,7 @@ def limbK (ins : List Nat) (outs : List OutV) (m6 m7 j : Nat) : List Instr :=
   let src (v : Nat) : Option Nat := let b := ins.getD v 0
     if b < 32 then some (b + j) else if ldIns.contains v then some (16 + ldIns.idxOf v) else none
   let slot (v : Nat) : Nat := 32 * (ins.getD v 0 - 32) + 32 * j
-  let loads := ldIns.zipIdx.map fun (v, i) => Instr.evLoad (vreg (16 + i)) (at_ .rdi (slot v))
+  let loads := ldIns.zipIdx.map fun (v, i) => Instr.evLoad (vreg (16 + i)) (at_ bs (slot v))
   let reads (o : OutV) (v : Nat) : Bool := o.ls.any fun l => l.any fun t => t.v == v
   -- an output into a register that is an input can go there straight when no output from it on reads that input
   let free (i : Nat) (o : OutV) : Bool := o.b < 32 && (!regIns.contains o.b ||
@@ -129,16 +129,16 @@ def limbK (ins : List Nat) (outs : List OutV) (m6 m7 j : Nat) : List Instr :=
     match plainOf ins o, decide (o.b < 32) with
     | some v, false =>
       (match src v with
-       | some r => (acc.1 ++ [Instr.evStore (at_ .rdi (32 * (o.b - 32) + 32 * j)) (vreg r)], acc.2)
-       | none => (acc.1 ++ [Instr.evLoad (vreg 30) (at_ .rdi (slot v)), Instr.evStore (at_ .rdi (32 * (o.b - 32) + 32 * j)) (vreg 30)], acc.2))
+       | some r => (acc.1 ++ [Instr.evStore (at_ bs (32 * (o.b - 32) + 32 * j)) (vreg r)], acc.2)
+       | none => (acc.1 ++ [Instr.evLoad (vreg 30) (at_ bs (slot v)), Instr.evStore (at_ bs (32 * (o.b - 32) + 32 * j)) (vreg 30)], acc.2))
     | _, _ =>
       match acc.2.findSome? fun (l, r) => (permOf o.ls l).map fun imm => (r, imm) with
       | some (r, imm) => (acc.1 ++ [.eop (.vpermq (vreg d) (vreg r) (BitVec.ofNat 8 imm))], acc.2 ++ [(o.ls, d)])
-      | none => (acc.1 ++ outK m6 m7 (fun v => decide (32 ≤ ins.getD v 0)) src slot d o, acc.2 ++ [(o.ls, d)])
+      | none => (acc.1 ++ outK bs m6 m7 (fun v => decide (32 ≤ ins.getD v 0)) src slot d o, acc.2 ++ [(o.ls, d)])
   let (body, _) := todo.zipIdx.foldl step ([], [])
   let fin := todo.zipIdx.flatMap fun (o, i) =>
     if dest i o == 16 + nl + i && !(decide (32 ≤ o.b) && (plainOf ins o).isSome) then
-      (if o.b < 32 then [mov (o.b + j) (16 + nl + i)] else [Instr.evStore (at_ .rdi (32 * (o.b - 32) + 32 * j)) (vreg (16 + nl + i))])
+      (if o.b < 32 then [mov (o.b + j) (16 + nl + i)] else [Instr.evStore (at_ bs (32 * (o.b - 32) + 32 * j)) (vreg (16 + nl + i))])
     else []
   loads ++ body ++ fin
 
@@ -166,13 +166,46 @@ def peep : List Instr → List Instr
   | i :: rest => i :: peep rest
   | [] => []
 
+/-- An output that is its own input, unchanged: in a slot (`OutV.kept`) or in registers. -/
+def keptK (ins : List Nat) (o : OutV) : Bool :=
+  (List.range ins.length).any fun v => ins.getD v 0 == o.b &&
+    (List.range 4).all fun k => o.ls.getD k [] == [⟨v, k, 1, false⟩]
+
 /-- The code of a linear block, as `Lanes.genLin`'s (`mb` unused). -/
 def genLinK (_mb : Nat) (ins : List Nat) (outs : List OutV) : List Instr :=
-  let todo := outs.filter fun o => !o.kept ins
+  let todo0 := outs.filter fun o => !keptK ins o
+  -- outputs into registers that are inputs last, so that they can go there straight
+  let regOut (o : OutV) : Bool := o.b < 32 && ins.contains o.b
+  let todo := todo0.filter (fun o => !regOut o) ++ todo0.filter regOut
   let mm := multiMasks todo
   let m6 := mm.getD 0 16
   let m7 := mm.getD 1 16
   (if m6 < 16 then setK .k6 m6 else []) ++ (if m7 < 16 then setK .k7 m7 else []) ++
-    peep ((List.range 8).flatMap (limbK ins todo m6 m7))
+    peep ((List.range 8).flatMap (limbK .rdi ins todo m6 m7))
+
+/-! ## Prototype: a block as a loop over the limbs, with the products' operands and result in slots -/
+
+/-- A block as a loop over the limbs: place 0 read is the slot at `pin`, places 0 and 8 written are the slots at `pa`
+and `pb` (offsets in the working space). -/
+def loopLin (pin pa pb : Nat) (ins : List Nat) (outs : List OutV) : Prog isa :=
+  let plc (off : Nat) : Nat := off / 32 + 32
+  let ins' := ins.map fun b => if b == 0 then plc pin else b
+  let outs' := (outs.filter fun o => (o.b != 8 || pb != 0) && (o.b != 0 || pa != 0)).map fun o =>
+    { o with b := if o.b == 0 then plc pa else if o.b == 8 then plc pb else o.b }
+  let todo0 := outs'.filter fun o => !keptK ins' o
+  let mm := multiMasks todo0
+  let m6 := mm.getD 0 16
+  let m7 := mm.getD 1 16
+  .seq (.block ((if m6 < 16 then setK .k6 m6 else []) ++ (if m7 < 16 then setK .k7 m7 else []) ++
+      [.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 8)]))
+    (.loop (.block (peep (limbK .r11 ins' todo0 m6 m7 0) ++ [.alu .add .r11 (.imm 32), .alu .sub .rcx (.imm 1)])) .ne)
+
+/-- `ymm0`–`ymm7` (and `ymm8`–`ymm15`) from the slots at `r8` (and `r9`). -/
+def ldA : List Instr := (List.range 8).map fun j => Instr.evLoad (vreg j) (at_ .r8 (32 * j))
+def ldB : List Instr := (List.range 8).map fun j => Instr.evLoad (vreg (8 + j)) (at_ .r9 (32 * j))
+/-- `ymm0`–`ymm7` into the slot at `r8`. -/
+def stR : List Instr := (List.range 8).map fun j => Instr.evStore (at_ .rdx (32 * j)) (vreg j)
+/-- `ymm0`–`ymm7` into the slot at `off`. -/
+def stAt (off : Nat) : List Instr := (List.range 8).map fun j => Instr.evStore (at_ .rdi (off + 32 * j)) (vreg j)
 
 end VG.Impl.Fe48.X86_64.LanesK

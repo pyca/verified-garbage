@@ -31,6 +31,20 @@ def MKF : Nat := 3296
 def gSel (c j : Nat) : List Instr :=
   if c = 0 then selCode 4096 j (MKF + 8 * j) else selCode 6144 j (MKF + 8 * j) ++ selSign 3520 (MKF + 8 * j)
 
+/-- Prototype: `gSel c j` as a loop over the limbs, into the slot at `tgt`. -/
+def selLoop (c j tgt : Nat) : Prog isa :=
+  let tb := if c = 0 then 4096 else 6144
+  let mk := MKF + 8 * j
+  let r := VG.Impl.Rsa.X86_64.CrtIfma.vreg
+  let a := VG.Impl.Rsa.X86_64.CrtIfma.at_
+  let body : List Instr := [.evBroadcastLoad (r 0) (a .r11 (tb + 8 * j))] ++
+    ((List.range 7).flatMap fun i => [.movzx8 .rax (a .rdi (mk + i)), .kmovwK .k1 .rax,
+      .evBroadcastLoad (r 8) (a .r11 (tb + 256 * (i + 1) + 8 * j)), .vpblendmq (r 0) .k1 (r 0) (r 8)]) ++
+    (if c = 0 then [] else [.evLoad (r 9) (a .r11 3520), psb 9 9 0, .movzx8 .rax (a .rdi (mk + 7)), .kmovwK .k1 .rax,
+      .vpblendmq (r 0) .k1 (r 9) (r 0)]) ++
+    [.evStore (a .r11 tgt) (r 0), .alu .add .r11 (.imm 32), .alu .sub .rcx (.imm 1)]
+  .seq (.block [.lea .r11 (a .rdi 0), .mov32 .rcx (.imm 8)]) (.loop (.block body) .ne)
+
 def gIn0 : List Nat := [52, 142, 60, 160, 168, 176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 256, 264, 272, 280]
 def gOut0 : List Lanes.OutV := [⟨52, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨0, 3, 1, false⟩]]⟩,
   ⟨142, [[⟨1, 0, 1, false⟩], [⟨1, 1, 1, false⟩], [⟨1, 2, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩,
@@ -856,84 +870,84 @@ def gOut29 : List Lanes.OutV := [⟨52, [[⟨3, 0, 1, false⟩], [⟨3, 1, 1, fa
 
 /-- Part 0 of the code. -/
 def gC0 : Prog isa :=
-  .block (LanesK.genLinK mb gIn0 gOut0)
+  (LanesK.loopLin 0 0 0 gIn0 gOut0)
 
 /-- Part 1 of the code. -/
 def gC1 : Prog isa :=
-  .block (LanesK.genLinK mb gIn1 gOut1)
+  (LanesK.loopLin 1664 0 0 gIn1 gOut1)
 
 /-- Part 2 of the code. -/
 def gC2 : Prog isa :=
-  .block (LanesK.genLinK mb gIn2 gOut2)
+  (LanesK.loopLin 1920 0 0 gIn2 gOut2)
 
 /-- Part 3 of the code. -/
 def gC3 : Prog isa :=
-  .block (LanesK.genLinK mb gIn3 gOut3)
+  (LanesK.loopLin 2240 0 0 gIn3 gOut3)
 
 /-- Part 4 of the code. -/
 def gC4 : Prog isa :=
-  .seq (.block (LanesK.genLinK mb gIn4 gOut4)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb gIn5 gOut5)) <|
-  .seq (sqrP) <|
-  .seq (.block (LanesK.genLinK mb gIn6 gOut6)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb gIn7 gOut7)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb gIn8 gOut8)) <|
-  .seq (mulP) <|
-  .block (LanesK.genLinK mb gIn9 gOut9)
+  .seq ((LanesK.loopLin 2496 0 0 gIn4 gOut4)) <|
+  .seq ((prodX false 1152 1920 2752)) <|
+  .seq ((LanesK.loopLin 2752 0 0 gIn5 gOut5)) <|
+  .seq ((prodX true 2752 0 3008)) <|
+  .seq ((LanesK.loopLin 3008 0 0 gIn6 gOut6)) <|
+  .seq ((prodX false 3008 2496 3008)) <|
+  .seq ((LanesK.loopLin 3008 384 0 gIn7 gOut7)) <|
+  .seq ((prodX false 384 2752 384)) <|
+  .seq ((LanesK.loopLin 384 3008 0 gIn8 gOut8)) <|
+  .seq ((prodX false 3008 2752 3008)) <|
+  (LanesK.loopLin 3008 0 0 gIn9 gOut9)
 
 /-- Part 5 of the code. -/
 def gC5 : Prog isa :=
-  .block (LanesK.genLinK mb gIn10 gOut10)
+  (LanesK.loopLin 384 0 0 gIn10 gOut10)
 
 /-- Part 6 of the code. -/
 def gC6 : Prog isa :=
   .seq (.block (LanesK.genLinK mb gIn11 gOut11)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb gIn12 gOut12)) <|
-  .seq (sqrP) <|
+  .seq ((prodX false 0 0 384)) <|
+  .seq ((LanesK.loopLin 384 0 0 gIn12 gOut12)) <|
+  .seq ((prodX true 384 0 0)) <|
   .seq (.block (LanesK.genLinK mb gIn13 gOut13)) <|
   .seq (mulP) <|
   .seq (.block (LanesK.genLinK mb gIn14 gOut14)) <|
-  .seq (mulP) <|
-  .block (LanesK.genLinK mb gIn15 gOut15)
+  .seq ((prodX false 0 0 384)) <|
+  (LanesK.loopLin 384 0 0 gIn15 gOut15)
 
 /-- Part 7 of the code. -/
 def gC7 : Prog isa :=
-  .block (LanesK.genLinK mb gIn16 gOut16)
+  (LanesK.loopLin 384 0 0 gIn16 gOut16)
 
 /-- Part 8 of the code. -/
 def gC8 : Prog isa :=
   .seq (.block (LanesK.genLinK mb gIn17 gOut17)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb gIn18 gOut18)) <|
-  .seq (sqrP) <|
+  .seq ((prodX false 0 0 384)) <|
+  .seq ((LanesK.loopLin 384 0 0 gIn18 gOut18)) <|
+  .seq ((prodX true 384 0 0)) <|
   .seq (.block (LanesK.genLinK mb gIn19 gOut19)) <|
   .seq (mulP) <|
   .seq (.block (LanesK.genLinK mb gIn20 gOut20)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb gIn21 gOut21)) <|
-  .seq (mulP) <|
+  .seq ((prodX false 0 0 2752)) <|
+  .seq ((LanesK.loopLin 2752 0 0 gIn21 gOut21)) <|
+  .seq ((prodX false 1920 1920 0)) <|
   .seq (.block (LanesK.genLinK mb gIn22 gOut22)) <|
   .seq (mulP) <|
   .seq (.block (LanesK.genLinK mb gIn23 gOut23)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb gIn24 gOut24)) <|
-  .seq (sqrP) <|
+  .seq ((prodX false 0 0 2752)) <|
+  .seq ((LanesK.loopLin 2752 384 0 gIn24 gOut24)) <|
+  .seq ((prodX true 384 0 0)) <|
   .seq (.block (LanesK.genLinK mb gIn25 gOut25)) <|
   .seq (mulP) <|
   .seq (.block (LanesK.genLinK mb gIn26 gOut26)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb gIn27 gOut27)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb gIn28 gOut28)) <|
-  .seq (mulP) <|
-  .block (LanesK.genLinK mb gIn29 gOut29)
+  .seq ((prodX false 0 0 3008)) <|
+  .seq ((LanesK.loopLin 3008 0 0 gIn27 gOut27)) <|
+  .seq ((prodX false 1920 2496 1920)) <|
+  .seq ((LanesK.loopLin 1920 2496 3008 gIn28 gOut28)) <|
+  .seq ((prodX false 2496 3008 2496)) <|
+  (LanesK.loopLin 2496 0 0 gIn29 gOut29)
 
 /-- A column group's code, from the masks at `MKF`. -/
 def grpCode : Prog isa :=
-  .seq gC0 <| .seq (.block (gSel 0 0)) <| .seq gC1 <| .seq (.block (gSel 0 1)) <| .seq gC2 <| .seq (.block (gSel 0 2)) <| .seq gC3 <| .seq (.block (gSel 0 3)) <| .seq gC4 <| .seq (.block (gSel 1 0)) <| .seq gC5 <| .seq (.block (gSel 1 1)) <| .seq gC6 <| .seq (.block (gSel 1 2)) <| .seq gC7 <| .seq (.block (gSel 1 3)) <| gC8
+  .seq gC0 <| .seq (selLoop 0 0 1664) <| .seq gC1 <| .seq (selLoop 0 1 1920) <| .seq gC2 <| .seq (selLoop 0 2 2240) <| .seq gC3 <| .seq (selLoop 0 3 2496) <| .seq gC4 <| .seq (selLoop 1 0 384) <| .seq gC5 <| .seq (.block (gSel 1 1)) <| .seq gC6 <| .seq (selLoop 1 2 384) <| .seq gC7 <| .seq (.block (gSel 1 3)) <| gC8
 
 end VG.Impl.Fe48.X86_64.P384Group

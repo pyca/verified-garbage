@@ -189,18 +189,18 @@ def wOut13 : List Lanes.OutV := [⟨150, [[⟨1, 0, 1, false⟩, ⟨1, 2, 1, tru
 
 /-- Part 0 of a window. -/
 def wC0 : Prog isa :=
-  .seq (.block (LanesK.genLinK mb wIn0 wOut0)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb wIn1 wOut1)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb wIn2 wOut2)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb wIn3 wOut3)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb wIn4 wOut4)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb wIn5 wOut5)) <|
-  .seq (mulP) <|
+  .seq ((LanesK.loopLin 0 2496 2240 wIn0 wOut0)) <|
+  .seq ((prodX false 2496 2240 2496)) <|
+  .seq ((LanesK.loopLin 2496 2752 3008 wIn1 wOut1)) <|
+  .seq ((prodX false 2752 3008 2752)) <|
+  .seq ((LanesK.loopLin 2752 3008 384 wIn2 wOut2)) <|
+  .seq ((prodX false 3008 384 3008)) <|
+  .seq ((LanesK.loopLin 3008 3776 384 wIn3 wOut3)) <|
+  .seq ((prodX false 3776 384 3776)) <|
+  .seq ((LanesK.loopLin 3776 3008 384 wIn4 wOut4)) <|
+  .seq ((prodX false 3008 384 3008)) <|
+  .seq ((LanesK.loopLin 3008 3776 384 wIn5 wOut5)) <|
+  .seq ((prodX false 3776 384 0)) <|
   .seq (.block (LanesK.genLinK mb wIn6 wOut6)) <|
   mulP
 
@@ -213,12 +213,12 @@ def wC1 : Prog isa :=
   .seq (.block (LanesK.genLinK mb wIn9 wOut9)) <|
   .seq (mulP) <|
   .seq (.block (LanesK.genLinK mb wIn10 wOut10)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb wIn11 wOut11)) <|
-  .seq (mulP) <|
+  .seq ((prodX false 0 0 2496)) <|
+  .seq ((LanesK.loopLin 2496 2752 384 wIn11 wOut11)) <|
+  .seq ((prodX false 2752 384 0)) <|
   .seq (.block (LanesK.genLinK mb wIn12 wOut12)) <|
-  .seq (mulP) <|
-  .block (LanesK.genLinK mb wIn13 wOut13)
+  .seq ((prodX false 0 0 2240)) <|
+  (LanesK.loopLin 2240 0 0 wIn13 wOut13)
 
 /-- A window. -/
 def winCode : Prog isa := .seq wC0 wC1

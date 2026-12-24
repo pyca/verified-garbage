@@ -26,6 +26,20 @@ open VG.Impl.Fe48.X86_64.P384N VG.Impl.Fe48.X86_64.P384Plane
 /-- Four squares, as a call. -/
 def sqrP : Prog isa := .call "vg_p384_sqrni_ifma" (.block sqrNI)
 
+/-- Prototype: a product (`sq`: a square) with its operands in the slots at `a` and `b` or in registers (`0`), and
+its result into the slot at `o` or left in registers (`0`); the slots' addresses in `r8` and `r9`. -/
+def prodX (sq : Bool) (a b o : Nat) : Prog isa :=
+  let ld := a != 0
+  let st := o != 0
+  let nm := (if sq then "vg_p384_sqr" else "vg_p384_mul") ++ (if ld then "m" else "r") ++ (if st then "m" else "r") ++ "_ifma"
+  let core : Prog isa := if sq then sqrP else mulP
+  let body : Prog isa := .seq (.block (if ld then LanesK.ldA ++ (if sq then [] else LanesK.ldB) else []))
+    (.seq core (.block (if st then LanesK.stR else [])))
+  let leas : List Instr := (if ld then [.lea .r8 (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi a)] else []) ++
+    (if ld && !sq then [.lea .r9 (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi b)] else []) ++
+    (if st then [.lea .rdx (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi o)] else [])
+  if !ld && !st then core else .seq (.block leas) (.call nm body)
+
 def oIn0 : List Nat := [0, 52, 160, 102, 168, 176, 184, 192, 200, 208, 216, 150, 142]
 def oOut0 : List Lanes.OutV := [⟨0, [[⟨2, 3, 1, false⟩, ⟨2, 0, 1, true⟩, ⟨2, 2, 1, true⟩, ⟨1, 0, 1, false⟩], [⟨5, 3, 1, false⟩, ⟨5, 0, 1, true⟩, ⟨5, 2, 1, true⟩, ⟨1, 1, 1, false⟩], [⟨7, 3, 1, false⟩, ⟨7, 0, 1, true⟩, ⟨7, 2, 1, true⟩, ⟨1, 2, 1, false⟩], [⟨9, 3, 1, false⟩, ⟨9, 0, 1, true⟩, ⟨9, 2, 1, true⟩, ⟨1, 3, 1, false⟩]]⟩,
   ⟨8, [[⟨3, 0, 1, false⟩], [⟨3, 1, 1, false⟩], [⟨3, 2, 1, false⟩], [⟨3, 3, 1, false⟩]]⟩,
@@ -1589,191 +1603,191 @@ def oOut77 : List Lanes.OutV := [⟨52, [[⟨17, 0, 1, false⟩], [⟨17, 1, 1, 
 
 /-- Part 0 of the code. -/
 def oddC0 : Prog isa :=
-  .seq (.block (LanesK.genLinK mb oIn0 oOut0)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn1 oOut1)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn2 oOut2)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn3 oOut3)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn4 oOut4)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn5 oOut5)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn6 oOut6)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn7 oOut7)) <|
-  sqrP
+  .seq ((LanesK.loopLin 896 2496 0 oIn0 oOut0)) <|
+  .seq ((prodX false 2496 2240 2496)) <|
+  .seq ((LanesK.loopLin 2496 0 0 oIn1 oOut1)) <|
+  .seq ((prodX false 2496 1920 2752)) <|
+  .seq ((LanesK.loopLin 2752 3008 0 oIn2 oOut2)) <|
+  .seq ((prodX false 3008 2752 3008)) <|
+  .seq ((LanesK.loopLin 3008 4352 0 oIn3 oOut3)) <|
+  .seq ((prodX false 4352 2240 4352)) <|
+  .seq ((LanesK.loopLin 4352 4864 3008 oIn4 oOut4)) <|
+  .seq ((prodX false 4864 3008 4864)) <|
+  .seq ((LanesK.loopLin 4864 4352 4096 oIn5 oOut5)) <|
+  .seq ((prodX false 4352 4096 4352)) <|
+  .seq ((LanesK.loopLin 4352 4608 0 oIn6 oOut6)) <|
+  .seq ((prodX false 4608 2752 4608)) <|
+  .seq ((LanesK.loopLin 4608 4864 0 oIn7 oOut7)) <|
+  (prodX true 4864 0 4864)
 
 /-- Part 1 of the code. -/
 def oddC1 : Prog isa :=
-  .seq (.block (LanesK.genLinK mb oIn8 oOut8)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn9 oOut9)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn10 oOut10)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn11 oOut11)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn12 oOut12)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn13 oOut13)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn14 oOut14)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn15 oOut15)) <|
-  sqrP
+  .seq ((LanesK.loopLin 4864 4608 5120 oIn8 oOut8)) <|
+  .seq ((prodX false 4608 5120 4608)) <|
+  .seq ((LanesK.loopLin 4608 4864 5120 oIn9 oOut9)) <|
+  .seq ((prodX false 4864 5120 4864)) <|
+  .seq ((LanesK.loopLin 4864 2752 0 oIn10 oOut10)) <|
+  .seq ((prodX false 2752 2496 2752)) <|
+  .seq ((LanesK.loopLin 2752 4096 0 oIn11 oOut11)) <|
+  .seq ((prodX false 4096 2496 4096)) <|
+  .seq ((LanesK.loopLin 4096 0 0 oIn12 oOut12)) <|
+  .seq ((prodX false 896 2496 4608)) <|
+  .seq ((LanesK.loopLin 4608 4864 5120 oIn13 oOut13)) <|
+  .seq ((prodX false 4864 5120 4864)) <|
+  .seq ((LanesK.loopLin 4864 5120 0 oIn14 oOut14)) <|
+  .seq ((prodX false 5120 1152 5120)) <|
+  .seq ((LanesK.loopLin 5120 5376 0 oIn15 oOut15)) <|
+  (prodX true 5376 0 5376)
 
 /-- Part 2 of the code. -/
 def oddC2 : Prog isa :=
-  .seq (.block (LanesK.genLinK mb oIn16 oOut16)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn17 oOut17)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn18 oOut18)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn19 oOut19)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn20 oOut20)) <|
-  .seq (sqrP) <|
-  .seq (.block (LanesK.genLinK mb oIn21 oOut21)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn22 oOut22)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn23 oOut23)) <|
-  mulP
+  .seq ((LanesK.loopLin 5376 5632 0 oIn16 oOut16)) <|
+  .seq ((prodX false 5632 4096 5632)) <|
+  .seq ((LanesK.loopLin 5632 5376 5888 oIn17 oOut17)) <|
+  .seq ((prodX false 5376 5888 5376)) <|
+  .seq ((LanesK.loopLin 5376 5632 0 oIn18 oOut18)) <|
+  .seq ((prodX false 5632 4608 5632)) <|
+  .seq ((LanesK.loopLin 5632 2752 0 oIn19 oOut19)) <|
+  .seq ((prodX false 2752 2496 2752)) <|
+  .seq ((LanesK.loopLin 2752 0 0 oIn20 oOut20)) <|
+  .seq ((prodX true 2752 0 2752)) <|
+  .seq ((LanesK.loopLin 2752 4096 0 oIn21 oOut21)) <|
+  .seq ((prodX false 4096 2752 4096)) <|
+  .seq ((LanesK.loopLin 4096 2496 0 oIn22 oOut22)) <|
+  .seq ((prodX false 2496 4096 2496)) <|
+  .seq ((LanesK.loopLin 2496 0 0 oIn23 oOut23)) <|
+  (prodX false 5120 5120 2496)
 
 /-- Part 3 of the code. -/
 def oddC3 : Prog isa :=
-  .seq (.block (LanesK.genLinK mb oIn24 oOut24)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn25 oOut25)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn26 oOut26)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn27 oOut27)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn28 oOut28)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn29 oOut29)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn30 oOut30)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn31 oOut31)) <|
-  mulP
+  .seq ((LanesK.loopLin 2496 2752 4096 oIn24 oOut24)) <|
+  .seq ((prodX false 2752 4096 2752)) <|
+  .seq ((LanesK.loopLin 2752 4096 5376 oIn25 oOut25)) <|
+  .seq ((prodX false 4096 5376 4096)) <|
+  .seq ((LanesK.loopLin 4096 0 0 oIn26 oOut26)) <|
+  .seq ((prodX false 2496 4096 4096)) <|
+  .seq ((LanesK.loopLin 4096 0 5376 oIn27 oOut27)) <|
+  .seq ((prodX false 4096 5376 5376)) <|
+  .seq ((LanesK.loopLin 5376 0 5632 oIn28 oOut28)) <|
+  .seq ((prodX false 5376 5632 5376)) <|
+  .seq ((LanesK.loopLin 5376 5632 5888 oIn29 oOut29)) <|
+  .seq ((prodX false 5632 5888 5632)) <|
+  .seq ((LanesK.loopLin 5632 5376 0 oIn30 oOut30)) <|
+  .seq ((prodX false 5376 5632 5376)) <|
+  .seq ((LanesK.loopLin 5376 5632 0 oIn31 oOut31)) <|
+  (prodX false 5632 4096 5632)
 
 /-- Part 4 of the code. -/
 def oddC4 : Prog isa :=
-  .seq (.block (LanesK.genLinK mb oIn32 oOut32)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn33 oOut33)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn34 oOut34)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn35 oOut35)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn36 oOut36)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn37 oOut37)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn38 oOut38)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn39 oOut39)) <|
-  sqrP
+  .seq ((LanesK.loopLin 5632 0 4096 oIn32 oOut32)) <|
+  .seq ((prodX false 5632 4096 4096)) <|
+  .seq ((LanesK.loopLin 4096 5376 5632 oIn33 oOut33)) <|
+  .seq ((prodX false 5376 5632 5376)) <|
+  .seq ((LanesK.loopLin 5376 4096 0 oIn34 oOut34)) <|
+  .seq ((prodX false 4096 2496 4096)) <|
+  .seq ((LanesK.loopLin 4096 0 5376 oIn35 oOut35)) <|
+  .seq ((prodX false 1920 5376 4096)) <|
+  .seq ((LanesK.loopLin 4096 5632 5376 oIn36 oOut36)) <|
+  .seq ((prodX false 5632 5376 5632)) <|
+  .seq ((LanesK.loopLin 5632 0 4096 oIn37 oOut37)) <|
+  .seq ((prodX false 2496 4096 4096)) <|
+  .seq ((LanesK.loopLin 4096 5888 5632 oIn38 oOut38)) <|
+  .seq ((prodX false 5888 5632 5888)) <|
+  .seq ((LanesK.loopLin 5888 0 0 oIn39 oOut39)) <|
+  (prodX true 2752 0 4096)
 
 /-- Part 5 of the code. -/
 def oddC5 : Prog isa :=
-  .seq (.block (LanesK.genLinK mb oIn40 oOut40)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn41 oOut41)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn42 oOut42)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn43 oOut43)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn44 oOut44)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn45 oOut45)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn46 oOut46)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn47 oOut47)) <|
-  mulP
+  .seq ((LanesK.loopLin 4096 5888 6144 oIn40 oOut40)) <|
+  .seq ((prodX false 5888 6144 5888)) <|
+  .seq ((LanesK.loopLin 5888 6144 4096 oIn41 oOut41)) <|
+  .seq ((prodX false 6144 4096 6144)) <|
+  .seq ((LanesK.loopLin 6144 0 0 oIn42 oOut42)) <|
+  .seq ((prodX false 2240 4352 5888)) <|
+  .seq ((LanesK.loopLin 5888 0 6400 oIn43 oOut43)) <|
+  .seq ((prodX false 3008 6400 3008)) <|
+  .seq ((LanesK.loopLin 3008 0 5888 oIn44 oOut44)) <|
+  .seq ((prodX false 1664 5888 3008)) <|
+  .seq ((LanesK.loopLin 3008 0 5888 oIn45 oOut45)) <|
+  .seq ((prodX false 5120 5888 3008)) <|
+  .seq ((LanesK.loopLin 3008 0 5120 oIn46 oOut46)) <|
+  .seq ((prodX false 4864 5120 3008)) <|
+  .seq ((LanesK.loopLin 3008 4864 5120 oIn47 oOut47)) <|
+  (prodX false 4864 5120 4864)
 
 /-- Part 6 of the code. -/
 def oddC6 : Prog isa :=
-  .seq (.block (LanesK.genLinK mb oIn48 oOut48)) <|
-  .seq (sqrP) <|
-  .seq (.block (LanesK.genLinK mb oIn49 oOut49)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn50 oOut50)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn51 oOut51)) <|
-  .seq (sqrP) <|
-  .seq (.block (LanesK.genLinK mb oIn52 oOut52)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn53 oOut53)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn54 oOut54)) <|
-  .seq (sqrP) <|
-  .seq (.block (LanesK.genLinK mb oIn55 oOut55)) <|
-  mulP
+  .seq ((LanesK.loopLin 4864 0 0 oIn48 oOut48)) <|
+  .seq ((prodX true 4864 0 4864)) <|
+  .seq ((LanesK.loopLin 4864 5120 5888 oIn49 oOut49)) <|
+  .seq ((prodX false 5120 5888 5120)) <|
+  .seq ((LanesK.loopLin 5120 4864 0 oIn50 oOut50)) <|
+  .seq ((prodX false 4864 5376 4864)) <|
+  .seq ((LanesK.loopLin 4864 0 0 oIn51 oOut51)) <|
+  .seq ((prodX true 4864 0 4864)) <|
+  .seq ((LanesK.loopLin 4864 5120 0 oIn52 oOut52)) <|
+  .seq ((prodX false 5120 4608 5120)) <|
+  .seq ((LanesK.loopLin 5120 4864 0 oIn53 oOut53)) <|
+  .seq ((prodX false 4864 2496 4864)) <|
+  .seq ((LanesK.loopLin 4864 0 0 oIn54 oOut54)) <|
+  .seq ((prodX true 4864 0 5120)) <|
+  .seq ((LanesK.loopLin 5120 5376 0 oIn55 oOut55)) <|
+  (prodX false 5376 4608 5376)
 
 /-- Part 7 of the code. -/
 def oddC7 : Prog isa :=
-  .seq (.block (LanesK.genLinK mb oIn56 oOut56)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn57 oOut57)) <|
-  .seq (sqrP) <|
-  .seq (.block (LanesK.genLinK mb oIn58 oOut58)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn59 oOut59)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn60 oOut60)) <|
-  .seq (sqrP) <|
-  .seq (.block (LanesK.genLinK mb oIn61 oOut61)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn62 oOut62)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn63 oOut63)) <|
-  sqrP
+  .seq ((LanesK.loopLin 5376 5120 0 oIn56 oOut56)) <|
+  .seq ((prodX false 5120 5632 5120)) <|
+  .seq ((LanesK.loopLin 5120 0 0 oIn57 oOut57)) <|
+  .seq ((prodX true 5120 0 5376)) <|
+  .seq ((LanesK.loopLin 5376 7168 0 oIn58 oOut58)) <|
+  .seq ((prodX false 7168 4608 7168)) <|
+  .seq ((LanesK.loopLin 7168 5376 0 oIn59 oOut59)) <|
+  .seq ((prodX false 5376 5632 5376)) <|
+  .seq ((LanesK.loopLin 5376 0 0 oIn60 oOut60)) <|
+  .seq ((prodX true 5376 0 5632)) <|
+  .seq ((LanesK.loopLin 5632 7168 0 oIn61 oOut61)) <|
+  .seq ((prodX false 7168 4608 7168)) <|
+  .seq ((LanesK.loopLin 7168 4608 0 oIn62 oOut62)) <|
+  .seq ((prodX false 4608 2496 4608)) <|
+  .seq ((LanesK.loopLin 4608 0 0 oIn63 oOut63)) <|
+  (prodX true 4608 0 2496)
 
 /-- Part 8 of the code. -/
 def oddC8 : Prog isa :=
-  .seq (.block (LanesK.genLinK mb oIn64 oOut64)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn65 oOut65)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn66 oOut66)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn67 oOut67)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn68 oOut68)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn69 oOut69)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn70 oOut70)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn71 oOut71)) <|
-  mulP
+  .seq ((LanesK.loopLin 2496 4608 5632 oIn64 oOut64)) <|
+  .seq ((prodX false 4608 5632 4608)) <|
+  .seq ((LanesK.loopLin 4608 0 0 oIn65 oOut65)) <|
+  .seq ((prodX false 3008 3776 2496)) <|
+  .seq ((LanesK.loopLin 2496 0 0 oIn66 oOut66)) <|
+  .seq ((prodX false 2752 3776 2496)) <|
+  .seq ((LanesK.loopLin 2496 2752 0 oIn67 oOut67)) <|
+  .seq ((prodX false 2752 3776 2752)) <|
+  .seq ((LanesK.loopLin 2752 2496 0 oIn68 oOut68)) <|
+  .seq ((prodX false 2496 3776 2496)) <|
+  .seq ((LanesK.loopLin 2496 2752 0 oIn69 oOut69)) <|
+  .seq ((prodX false 2752 3776 2752)) <|
+  .seq ((LanesK.loopLin 2752 0 0 oIn70 oOut70)) <|
+  .seq ((prodX false 1664 3776 1664)) <|
+  .seq ((LanesK.loopLin 1664 2496 0 oIn71 oOut71)) <|
+  (prodX false 2496 3776 2496)
 
 /-- Part 9 of the code. -/
 def oddC9 : Prog isa :=
-  .seq (.block (LanesK.genLinK mb oIn72 oOut72)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn73 oOut73)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn74 oOut74)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn75 oOut75)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb oIn76 oOut76)) <|
-  .seq (mulP) <|
-  .block (LanesK.genLinK mb oIn77 oOut77)
+  .seq ((LanesK.loopLin 2496 1664 0 oIn72 oOut72)) <|
+  .seq ((prodX false 1664 3776 1664)) <|
+  .seq ((LanesK.loopLin 1664 2496 0 oIn73 oOut73)) <|
+  .seq ((prodX false 2496 3776 2496)) <|
+  .seq ((LanesK.loopLin 2496 0 0 oIn74 oOut74)) <|
+  .seq ((prodX false 2240 3776 1664)) <|
+  .seq ((LanesK.loopLin 1664 0 0 oIn75 oOut75)) <|
+  .seq ((prodX false 1152 3776 1152)) <|
+  .seq ((LanesK.loopLin 1152 0 0 oIn76 oOut76)) <|
+  .seq ((prodX false 1920 3776 1152)) <|
+  (LanesK.loopLin 1152 0 0 oIn77 oOut77)
 
 /-- The odd tables' code. -/
 def oddCode : Prog isa :=
-  .seq oddC0 <| .seq oddC1 <| .seq oddC2 <| .seq oddC3 <| .seq oddC4 <| .seq oddC5 <| .seq oddC6 <| .seq oddC7 <| .seq oddC8 <| oddC9
+  .seq (.block (LanesK.stAt 896)) <| .seq oddC0 <| .seq oddC1 <| .seq oddC2 <| .seq oddC3 <| .seq oddC4 <| .seq oddC5 <| .seq oddC6 <| .seq oddC7 <| .seq oddC8 <| oddC9
 
 end VG.Impl.Fe48.X86_64.P384Odd

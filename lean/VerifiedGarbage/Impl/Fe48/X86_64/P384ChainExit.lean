@@ -219,43 +219,43 @@ def xOut15 : List Lanes.OutV := [⟨126, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, f
 
 /-- Part 0 of the chain's end. -/
 def xC0 : Prog isa :=
-  .seq (.block (LanesK.genLinK mb xIn0 xOut0)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb xIn1 xOut1)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb xIn2 xOut2)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb xIn3 xOut3)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb xIn4 xOut4)) <|
-  mulP
+  .seq ((LanesK.loopLin 0 2496 2240 xIn0 xOut0)) <|
+  .seq ((prodX false 2496 2240 2496)) <|
+  .seq ((LanesK.loopLin 2496 2752 3008 xIn1 xOut1)) <|
+  .seq ((prodX false 2752 3008 2752)) <|
+  .seq ((LanesK.loopLin 2752 3008 384 xIn2 xOut2)) <|
+  .seq ((prodX false 3008 384 3008)) <|
+  .seq ((LanesK.loopLin 3008 3776 384 xIn3 xOut3)) <|
+  .seq ((prodX false 3776 384 3776)) <|
+  .seq ((LanesK.loopLin 3776 3008 384 xIn4 xOut4)) <|
+  (prodX false 3008 384 3008)
 
 /-- Part 1 of the chain's end. -/
 def xC1 : Prog isa :=
-  .seq (.block (LanesK.genLinK mb xIn5 xOut5)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb xIn6 xOut6)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb xIn7 xOut7)) <|
-  .seq (mulP) <|
+  .seq ((LanesK.loopLin 3008 3776 2752 xIn5 xOut5)) <|
+  .seq ((prodX false 3776 2752 3776)) <|
+  .seq ((LanesK.loopLin 3776 3008 384 xIn6 xOut6)) <|
+  .seq ((prodX false 3008 384 3008)) <|
+  .seq ((LanesK.loopLin 3008 3776 384 xIn7 xOut7)) <|
+  .seq ((prodX false 3776 384 0)) <|
   .seq (.block (LanesK.genLinK mb xIn8 xOut8)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb xIn9 xOut9)) <|
-  mulP
+  .seq ((prodX false 0 0 2752)) <|
+  .seq ((LanesK.loopLin 2752 3776 384 xIn9 xOut9)) <|
+  (prodX false 3776 384 3776)
 
 /-- Part 2 of the chain's end. -/
 def xC2 : Prog isa :=
-  .seq (.block (LanesK.genLinK mb xIn10 xOut10)) <|
-  .seq (mulP) <|
+  .seq ((LanesK.loopLin 3776 384 3008 xIn10 xOut10)) <|
+  .seq ((prodX false 384 3008 0)) <|
   .seq (.block (LanesK.genLinK mb xIn11 xOut11)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb xIn12 xOut12)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb xIn13 xOut13)) <|
-  .seq (mulP) <|
-  .seq (.block (LanesK.genLinK mb xIn14 xOut14)) <|
-  .seq (mulP) <|
-  .block (LanesK.genLinK mb xIn15 xOut15)
+  .seq ((prodX false 0 0 2496)) <|
+  .seq ((LanesK.loopLin 2496 2752 3776 xIn12 xOut12)) <|
+  .seq ((prodX false 2752 3776 2752)) <|
+  .seq ((LanesK.loopLin 2752 3776 384 xIn13 xOut13)) <|
+  .seq ((prodX false 3776 384 3776)) <|
+  .seq ((LanesK.loopLin 3776 2240 2752 xIn14 xOut14)) <|
+  .seq ((prodX false 2240 2752 2240)) <|
+  (LanesK.loopLin 2240 0 0 xIn15 xOut15)
 
 /-- The chain's end. -/
 def exitCode : Prog isa := .seq xC0 (.seq xC1 xC2)
