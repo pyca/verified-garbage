@@ -235,8 +235,7 @@ theorem restores_ok (s : State) :
   simp only [keptRegs, kept, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false,
     not_or] at hr
   simp only [RegUpd.gpr_setReg_of_ne _ _ hr.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.1,
-    RegUpd.gpr_setReg_of_ne _ _ hr.2.2.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.1,
-    RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.2]
+    RegUpd.gpr_setReg_of_ne _ _ hr.2.2.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2]
 
 /-- `fieldCode_frame` for the whole working space. -/
 theorem fieldCodeWideF_ok {s : State} {base : Addr} (hs : Scratch s base) (ops : List FieldOp) :
@@ -269,7 +268,7 @@ theorem fn_ok {s : State} {base : Addr} (hs : Scratch s base) (ops : List FieldO
     have hk' : r ∉ keptRegs := fun h => hr (by
       revert h; simp only [keptRegs, kept, clob, List.map_cons, List.map_nil, List.mem_cons,
         List.not_mem_nil, or_false]
-      rintro (rfl | rfl | rfl | rfl | rfl) <;> simp)
+      rintro (rfl | rfl | rfl | rfl) <;> simp)
     rw [g₃ r hk', k₂.gpr r hr, g₁]
   obtain ⟨t, s', he, h⟩ := hw
   exact ⟨t, s', he, fun r hr => hr.elim (h.1 r) fun hm => Exec.gpr_keeps (hk r hm) he, h.2⟩
@@ -304,7 +303,7 @@ end
 # The point functions keep `rbp` and `r12`–`r15`
 
 Untrusted: everything here is checked by Lean. Each function saves the
-registers in `xmm0`–`xmm4`, runs field code that writes no vector register,
+registers in `xmm1`–`xmm4`, runs field code that writes no vector register,
 and restores them (`fn`), so it keeps them (`fn_keeps`): one pass over the
 code, where `KeepReg.keeps` evaluated on the code would take one for each
 register.
@@ -318,15 +317,15 @@ open VG VG.X86_64 VG.Impl.Ed25519.X86_64 VG.Impl.Ed25519.X86_64.Point64
 
 variable {fld : Arith} [EdArith fld]
 
-/-- The code between a function's saves and restores (`fn`'s five each). -/
+/-- The code between a function's saves and restores (`fn`'s four each). -/
 def midCode : Prog isa → List Instr
-  | .block l => (l.drop 5).take (l.length - 10)
+  | .block l => (l.drop 4).take (l.length - 8)
   | _ => []
 
 theorem midCode_fn (fld : Arith) (ops : List FieldOp) : midCode (fn fld ops) = fieldCode fld ops := by
   simp [midCode, fn, saves, restores, kept]
 
-/-- A function keeps `rbp` and `r12`–`r15` if its field code writes no vector register: one
+/-- A function keeps `r12`–`r15` if its field code writes no vector register: one
 pass over the code, where `KeepReg.keeps` would take one for each register. -/
 theorem fn_keeps {fld : Arith} {ops : List FieldOp}
     (h : (midCode (fn fld ops)).all (fun i => !KeepReg.writesVec i) = true) :

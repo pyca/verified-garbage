@@ -111,7 +111,8 @@ theorem scalarReduce_correct {s : State} (hs : scalarReduceLocal.pre s) :
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact r₅ (.rbx, 0) (by decide)
-    · exact r₅ (.rbp, 8) (by decide)
+    · rw [g₅ _ (by decide), g₄' _ (by decide) (by decide), k₃.1 _ (by decide), k₂.1 _ (by decide),
+        g₁' _ (by decide), g₁]
     · rw [g₅ _ (by decide), g₄' _ (by decide) (by decide), k₃.1 _ (by decide), k₂.1 _ (by decide),
         g₁' _ (by decide), g₁]
     · exact r₅ (.r12, 16) (by decide)

@@ -10,7 +10,7 @@ public import VerifiedGarbage.Spec.Ed25519
 `_add_cached_proj` and `_add_affine_ext` (`Proof/Ed25519/Point64Contract.lean`), each with the baseline's
 field multiplications and with BMI2 and ADX's (`_adx`): `ws` is in `rdi`,
 where the Ed25519 code keeps it. Each keeps the callee-saved registers the
-field arithmetic writes (`rbp`, `r12`–`r15`) in `xmm0`–`xmm4`, which are
+field arithmetic writes (`r12`–`r15`) in `xmm1`–`xmm4`, which are
 caller-saved, runs the field program the code inlined (`dblOps`,
 `addCachedOps`, `pointAddAffineOps`: slots 0–3 are the point, slots 4–7 the cached operand, slots
 8–15 the temporaries), and restores them. It uses no stack and never writes
@@ -52,7 +52,7 @@ namespace Point64
 /-- The callee-saved registers the field arithmetic writes, and the `xmm` register each is
 kept in. -/
 def kept : List (Reg × XReg) :=
-  [(.rbp, .xmm0), (.r12, .xmm1), (.r13, .xmm2), (.r14, .xmm3), (.r15, .xmm4)]
+  [(.r12, .xmm1), (.r13, .xmm2), (.r14, .xmm3), (.r15, .xmm4)]
 
 def saves : List Instr := kept.map fun (r, x) => .xop (.movq x r)
 

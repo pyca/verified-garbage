@@ -699,7 +699,7 @@ def invertCall : Prog isa := .call "vg_gf25519_r64_invert" invertFn
 
 /-- The callee-saved registers we use, and where they are saved. -/
 def saved : List (Reg × Nat) :=
-  [(.rbx, 0), (.rbp, 8), (.r12, 16), (.r13, 24), (.r14, 32), (.r15, 40)]
+  [(.rbx, 0), (.r12, 16), (.r13, 24), (.r14, 32), (.r15, 40)]
 
 /-- Saves them (with the working space in `rcx`). -/
 def save : List Instr := saved.map fun (r, d) => .store (at_ .rcx d) r

@@ -486,16 +486,15 @@ theorem scalarSave_ok {s : State} {base : Addr} (hc : s.gpr .rdx = base)
     fun d hd => ⟨_, hw, Offset.contains_base base hd (by omega_arith)⟩
   apply WP.of_runBlock
   simp only [scalarSave, saved, List.map_cons, List.map_nil, runBlock_cons, runStep_some, runBlock_nil,
-    exec, ea_at, hc, State.store64, w 0 (by omega_arith), w 8 (by omega_arith), w 16 (by omega_arith),
+    exec, ea_at, hc, State.store64, w 0 (by omega_arith), w 16 (by omega_arith),
     w 24 (by omega_arith), w 32 (by omega_arith), w 40 (by omega_arith), ite_true, Option.some.injEq,
     exists_eq_left']
   refine ⟨trivial, trivial, trivial, ?_, fun rd hrd => ?_⟩
-  · exact ((((((Outside.refl base 0 48 s.mem).writeW (by omega_arith) (by omega_arith) (by omega_arith) _).writeW
-      (by omega_arith) (by omega_arith) (by omega_arith) _).writeW (by omega_arith) (by omega_arith) (by omega_arith) _).writeW
+  · exact (((((Outside.refl base 0 48 s.mem).writeW (by omega_arith) (by omega_arith) (by omega_arith) _).writeW (by omega_arith) (by omega_arith) (by omega_arith) _).writeW
       (by omega_arith) (by omega_arith) (by omega_arith) _).writeW (by omega_arith) (by omega_arith) (by omega_arith) _).writeW
       (by omega_arith) (by omega_arith) (by omega_arith) _
   · simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hrd
-    rcases hrd with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases hrd with rfl | rfl | rfl | rfl | rfl <;>
       simp (disch := decide) only [word_writeW_sep, word_writeW_self]
 
 theorem scalarRestore_ok {s : State} {base : Addr} (hb : s.gpr .rdx = base)
@@ -503,7 +502,7 @@ theorem scalarRestore_ok {s : State} {base : Addr} (hb : s.gpr .rdx = base)
     (hsv : Saved base g s.mem) :
     WP isa (.block scalarRestore) s fun s' =>
       (∀ rd ∈ saved, s'.gpr rd.1 = g rd.1) ∧
-      (∀ r, r ∉ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15] → s'.gpr r = s.gpr r) ∧
+      (∀ r, r ∉ [Reg.rbx, .r12, .r13, .r14, .r15] → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   have hr : ∀ d, d + 8 ≤ 8192 → InRegions (s.rd ++ s.wr) (off base d) 8 :=
     fun d hd => ⟨_, List.mem_append_right _ hw, Offset.contains_base base hd (by omega_arith)⟩
@@ -511,16 +510,16 @@ theorem scalarRestore_ok {s : State} {base : Addr} (hb : s.gpr .rdx = base)
   apply WP.of_runBlock
   simp only [scalarRestore, saved, List.map_cons, List.map_nil, runBlock_cons, runStep_some,
     runBlock_nil, exec, readSrc, State.load64, ea_at, RegUpd.gpr_setReg, RegUpd.mem_setReg,
-    RegUpd.rd_setReg, RegUpd.wr_setReg, hb, hr 0 (by omega_arith), hr 8 (by omega_arith),
+    RegUpd.rd_setReg, RegUpd.wr_setReg, hb, hr 0 (by omega_arith),
     hr 16 (by omega_arith), hr 24 (by omega_arith), hr 32 (by omega_arith), hr 40 (by omega_arith), ite_true, ite_false,
     reduceCtorEq, Option.map_some, Option.some.injEq, exists_eq_left']
   refine ⟨fun rd hrd => ?_, fun r hr => ?_, trivial, trivial, trivial⟩
   · have e := v rd hrd
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hrd
-    rcases hrd with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases hrd with rfl | rfl | rfl | rfl | rfl <;>
       simpa only [RegUpd.gpr_setReg, ite_true, ite_false, reduceCtorEq] using e
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2, ite_false]
+    simp only [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2, ite_false]
 
 theorem scalarOut_ok {s : State} {q : Addr} (hq : s.gpr .rdi = q) (hw : (⟨q, 32⟩ : Region) ∈ s.wr) :
     WP isa (.block ([.store (at_ .rdi 0) .r8, .store (at_ .rdi 8) .r9, .store (at_ .rdi 16) .r10,

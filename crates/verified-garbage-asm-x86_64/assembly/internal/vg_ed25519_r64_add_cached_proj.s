@@ -5,7 +5,6 @@
 // gives.
 
 vg_ed25519_r64_add_cached_proj:
-	movq xmm0, rbp
 	movq xmm1, r12
 	movq xmm2, r13
 	movq xmm3, r14
@@ -985,7 +984,6 @@ vg_ed25519_r64_add_cached_proj:
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
 	mov QWORD PTR [rdi+152], r11
-	movq rbp, xmm0
 	movq r12, xmm1
 	movq r13, xmm2
 	movq r14, xmm3

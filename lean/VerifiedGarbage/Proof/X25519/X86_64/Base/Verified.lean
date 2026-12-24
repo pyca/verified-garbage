@@ -363,7 +363,8 @@ theorem x25519BaseWith_correct (eng : Prog isa) (heng : UEngineOk eng)
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact re (.rbx, 0) (by decide)
-    · exact re (.rbp, 8) (by decide)
+    · rw [ge _ (by decide), kd.1 _ (by decide), kc.gpr _ (by decide) (by decide) (by decide),
+        gb _ (by decide), ga]
     · rw [ge _ (by decide), kd.1 _ (by decide), kc.gpr _ (by decide) (by decide) (by decide),
         gb _ (by decide), ga]
     · exact re (.r12, 16) (by decide)

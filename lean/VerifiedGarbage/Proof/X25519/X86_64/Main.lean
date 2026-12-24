@@ -216,7 +216,9 @@ theorem correct_of [DivstepInv] {lad : Prog isa} (hli : lad.inline = lad)
     rw [g']
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact r₉ (.rbx, 0) (by decide)
-    · exact r₉ (.rbp, 8) (by decide)
+    · rw [g₉ _ (by decide), k₁₀.1 _ (by decide), k₈.1 _ (by decide), K₇.gpr _ (by decide),
+        g₆ _ (by decide), kb.1 _ (by decide), K₅.gpr _ (by decide), L.gpr _ (by decide) (by decide),
+        g₃, g₂ _ (by decide), g₁ _ (by decide)]
     · rw [g₉ _ (by decide), k₁₀.1 _ (by decide), k₈.1 _ (by decide), K₇.gpr _ (by decide),
         g₆ _ (by decide), kb.1 _ (by decide), K₅.gpr _ (by decide), L.gpr _ (by decide) (by decide),
         g₃, g₂ _ (by decide), g₁ _ (by decide)]

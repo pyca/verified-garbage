@@ -5,7 +5,6 @@
 // gives.
 
 vg_ed25519_r64_double_ext_adx:
-	movq xmm0, rbp
 	movq xmm1, r12
 	movq xmm2, r13
 	movq xmm3, r14
@@ -721,7 +720,6 @@ vg_ed25519_r64_double_ext_adx:
 	mov QWORD PTR [rdi+168], r9
 	mov QWORD PTR [rdi+176], r10
 	mov QWORD PTR [rdi+184], r11
-	movq rbp, xmm0
 	movq r12, xmm1
 	movq r13, xmm2
 	movq r14, xmm3
