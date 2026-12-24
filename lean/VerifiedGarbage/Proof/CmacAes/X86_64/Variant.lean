@@ -464,6 +464,11 @@ theorem finalize_mx (v : Ctr32Impl) : (finalize v.callee).allInstrs (fun i => !l
     ctrCall_allInstrs (p := fun i => !loadsMxcsr i) (fun _ => rfl) v.mxcsr]
   decide +kernel
 
+theorem update_fp (v : Ctr32Impl) : (update v.callee).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  simp only [update, body, Code.allInstrs,
+    ctrCall_allInstrs (p := fun i => !Taint.clobbers i .rbp) (fun _ => rfl) v.fp]
+  decide
+
 theorem update_spSafe (v : Ctr32Impl) : (update v.callee).all (fun i => !X86_64.isa.writesSp i) = true := by
   simp only [update, body, Code.all,
     ctrCall_all (p := fun i => !X86_64.isa.writesSp i) (fun _ => rfl) v.spSafe]
@@ -613,6 +618,8 @@ structure UpdateImpl where
   spSafe : callee.code.all (fun i => !isa.writesSp i) = true
   /-- It uses at most 8 bytes of stack. -/
   xdepth : callee.code.x86_64Depth ≤ 8
+  /-- It never writes `rbp`. -/
+  fp : callee.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
   /-- What the names of its callers' instances end with (e.g. `_aesni`;
   nothing for the baseline implementation). -/
   suffix : String
@@ -677,6 +684,7 @@ def UpdateImpl.ctr32 (v : Ctr32Impl) : UpdateImpl where
   mxcsr := update_mx v
   spSafe := update_spSafe v
   xdepth := by rw [update_xdepth]
+  fp := update_fp v
   suffix := v.suffix
   features := v.features
   ctr := v
@@ -704,6 +712,7 @@ def UpdateImpl.aesniCbc : UpdateImpl where
   mxcsr := by decide +kernel
   spSafe := Code.all_of_spTest (by decide +kernel)
   xdepth := by decide +kernel
+  fp := by lit_decide
   suffix := "_aesni"
   features := ["aes"]
   ctr := .aesni

@@ -1007,6 +1007,7 @@ def UpdateImpl.keyed : UpdateImpl where
   mxcsr := updateK_mx
   spSafe := Code.all_of_spTest (by lit_decide)
   xdepth := by lit_decide
+  fp := by lit_decide
   suffix := ""
   features := []
   ctr := .scalar

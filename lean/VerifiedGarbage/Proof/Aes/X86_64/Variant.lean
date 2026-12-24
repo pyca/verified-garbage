@@ -116,6 +116,8 @@ structure Ctr32Impl where
   spSafe : callee.code.all (fun i => !isa.writesSp i) = true
   /-- It uses no stack. -/
   noStack : callee.code.x86_64Depth = 0 := by lit_decide
+  /-- It never writes `rbp`. -/
+  fp : callee.code.allInstrs (fun i => !Taint.clobbers i .rbp) = true := by lit_decide
   /-- What the names of its callers' instances end with (e.g. `_aesni`;
   nothing for the baseline implementation). -/
   suffix : String

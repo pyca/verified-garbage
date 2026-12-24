@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.AesCcm.X86_64
 public import VerifiedGarbage.Proof.AesCcm.X86_64.Env
 public import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.AesCcm.X86_64.Run
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
@@ -66,7 +67,6 @@ theorem entry_ok {K W SP : Addr} {s : State} (P : Perm K W s) {R : Nat} {N A D :
   rw [add_ofNat_assoc, show 8 + 0 = 8 from rfl] at a₈
   rw [add_ofNat_assoc] at a₁₆ a₃₂ a₄₀
   obtain w₁ := P.wW (show 112 + 8 ≤ 2560 by decide)
-  obtain w₂ := P.wW (show 120 + 8 ≤ 2560 by decide)
   obtain w₃ := P.wW (show 128 + 8 ≤ 2560 by decide)
   obtain w₄ := P.wW (show 136 + 8 ≤ 2560 by decide)
   obtain w₅ := P.wW (show 144 + 8 ≤ 2560 by decide)
@@ -94,7 +94,7 @@ theorem entry_ok {K W SP : Addr} {s : State} (P : Perm K W s) {R : Nat} {N A D :
       s₁.mem.readW (W + BitVec.ofNat 64 200) 64 = BitVec.ofNat 64 n := by
     obtain cE : ∀ d, 112 ≤ d → d + 8 ≤ 240 → (entryR W).Contains (W + BitVec.ofNat 64 d) (64 / 8) :=
       fun d h₁ h₂ => Offset.contains W h₁ (by omega_using [h₂]) (by decide)
-    refine ⟨_, by crun [save, saved, List.map_cons, List.map_nil, hW, hsp, hD, hn, a₈, a₁₆, a₄₀, w₁, w₂, w₃, w₄,
+    refine ⟨_, by crun [save, saved, List.map_cons, List.map_nil, hW, hsp, hD, hn, a₈, a₁₆, a₄₀, w₁, w₃, w₄,
       w₅, w₆, w₇, w₈, w₉, w₁₀, w₁₁, w₁₂, w₁₄], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, hsp]
     · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]
@@ -106,7 +106,7 @@ theorem entry_ok {K W SP : Addr} {s : State} (P : Perm K W s) {R : Nat} {N A D :
         refine Frame.writeW ?_ (List.mem_singleton_self _) _ (cE _ (by decide) (by decide)))
     · intro p hp
       simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rcases hp with rfl | rfl | rfl | rfl | rfl <;>
         simp (disch := decide) only [mem_setReg, readW_writeW_off, Mem.readW_writeW_self64]
     all_goals simp (disch := decide) only [mem_setReg, readW_writeW_off, Mem.readW_writeW_self64, gpr_setReg,
       ite_true, ite_false, reduceCtorEq, hsi, hdx, hcx, hr8, hr9]
@@ -148,7 +148,7 @@ theorem entry_ok {K W SP : Addr} {s : State} (P : Perm K W s) {R : Nat} {N A D :
   · have hp' := hp
     simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp'
     rw [← sv₁ p hp]
-    rcases hp' with rfl | rfl | rfl | rfl | rfl | rfl <;> exact k (by decide) (by decide)
+    rcases hp' with rfl | rfl | rfl | rfl | rfl <;> exact k (by decide) (by decide)
   · rw [hm₂]
     exact f₁.writeW (List.mem_singleton_self _) _ (Offset.contains W (d := 208) (n := 8) (e := 112) (k := 128)
       (by decide) (by decide) (by decide))
@@ -160,22 +160,20 @@ theorem restore_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {g : Reg → B
       s'.gpr .rsp = s.gpr .rsp ∧ s'.gpr .rax = s.gpr .rax := by
   have h15 := E.r15
   obtain r₁ := E.perm.wR (show 112 + 8 ≤ 2560 by decide)
-  obtain r₂ := E.perm.wR (show 120 + 8 ≤ 2560 by decide)
   obtain r₃ := E.perm.wR (show 128 + 8 ≤ 2560 by decide)
   obtain r₄ := E.perm.wR (show 136 + 8 ≤ 2560 by decide)
   obtain r₅ := E.perm.wR (show 144 + 8 ≤ 2560 by decide)
   obtain r₆ := E.perm.wR (show 152 + 8 ≤ 2560 by decide)
   obtain v₁ := hs (.rbx, 112) (by decide)
-  obtain v₂ := hs (.rbp, 120) (by decide)
   obtain v₃ := hs (.r12, 128) (by decide)
   obtain v₄ := hs (.r13, 136) (by decide)
   obtain v₅ := hs (.r14, 144) (by decide)
   obtain v₆ := hs (.r15, 152) (by decide)
-  refine ⟨_, by crun [restore, saved, List.map_cons, List.map_nil, h15, r₁, r₂, r₃, r₄, r₅, r₆], ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by crun [restore, saved, List.map_cons, List.map_nil, h15, r₁, r₃, r₄, r₅, r₆], ?_, ?_, ?_, ?_⟩
   · intro p hp
     simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, v₁, v₂, v₃, v₄, v₅, v₆]
+    rcases hp with rfl | rfl | rfl | rfl | rfl <;>
+      simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, v₁, v₃, v₄, v₅, v₆]
   · rfl
   · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]
   · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]
@@ -199,7 +197,7 @@ theorem entryRestore_run {s z : State} {K W SP : Addr}
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hg (.rbx, 112) (by decide)
-    · exact hg (.rbp, 120) (by decide)
+    · exact Exec.fp (by decide) he
     · rw [hps, E.rsp, hsp]
     · exact hg (.r12, 128) (by decide)
     · exact hg (.r13, 136) (by decide)
