@@ -476,7 +476,6 @@ vg_ecdsa_p384_verify_tail_adx:
 	mov rax, QWORD PTR [rdi+2176]
 	and rax, 1
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]

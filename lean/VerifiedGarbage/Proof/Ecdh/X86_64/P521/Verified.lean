@@ -96,7 +96,8 @@ private theorem ecdh_tailX : exchangeTailX (exchangeP521.joinCallsTo "vg_divstep
 the proof's postcondition, restoring the callee-saved registers. -/
 theorem ecdh_abi_of {c : Cfg} {code : Prog isa} {s : State}
     (h : WP isa code s fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r) ∧ EPost c s s')
-    (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s') (hsp : ∀ i ∈ instrs code, Taint.clobbers i .rsp = false)
+    (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s')
+    (hsp : ∀ i ∈ instrs code, Taint.clobbers i .rsp = false) (hfp : ∀ i ∈ instrs code, Taint.clobbers i .rbp = false)
     (hn : code.noCalls = true) (hm : code.allInstrs (fun i => !loadsMxcsr i) = true) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpo⟩ := h
@@ -107,7 +108,7 @@ theorem ecdh_abi_of {c : Cfg} {code : Prog isa} {s : State}
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
+    · exact Exec.gpr hfp he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)
@@ -124,9 +125,11 @@ theorem ecdh_abi_of {c : Cfg} {code : Prog isa} {s : State}
 theorem ecdh_x86_of {c : Cfg} {code : Prog isa} {s : State}
     (h : WP isa code.inline s fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r) ∧ EPost c s s')
     (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s') (hi : code.InlineOk = true)
-    (hm : code.allInstrs (fun i => !loadsMxcsr i) = true) (hs : ecdhX86_64.pre s) :
+    (hm : code.allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa code.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
-  ecdh_abi_of h hpost (Code.clobbers_rsp_of_inlineOk hi) (Code.noCalls_inline hi) (by rw [Code.allInstrs_inline]; exact hm) hs
+  ecdh_abi_of h hpost (Code.clobbers_rsp_of_inlineOk hi)
+    (Code.clobbers_of_allInstrs (by rw [Code.allInstrs_inline]; exact hfp)) (Code.noCalls_inline hi) (by rw [Code.allInstrs_inline]; exact hm) hs
 
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (s : State) (hs : ecdhX86_64.pre s) :
@@ -136,7 +139,7 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64
       exact WP.same (SameRuns.of_joinCallsTo ecdh_inlineAll) (exchangeWith_ok (c := p521) (p521_ok hI).toBaseCfgOk hL
         (mulQJ4_ok (p521_ok hI) (by decide) hL hO (by decide +kernel)) (mulQJ4_w (p521_ok hI)) (pre_of hs) true
         (ecdh_inlineAll ▸ ecdh_tailX)))
-    (fun _ _ => post_of) (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk) (Code.noCalls_inlineAll ecdh_inlineOk)
+    (fun _ _ => post_of) (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) (Code.noCalls_inlineAll ecdh_inlineOk)
     (Code.allInstrs_inlineAll (by lit_decide)) hs
 
 theorem ecdh_ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP521 := by

@@ -51,6 +51,9 @@ theorem inlineOk (adx : Bool) : (code adx).InlineOk = true := by
 theorem hmx (adx : Bool) : (code adx).allInstrs (fun i => !loadsMxcsr i) = true := by
   cases adx <;> lit_decide
 
+theorem hfp (adx : Bool) : (code adx).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  cases adx <;> lit_decide
+
 theorem tailX (adx : Bool) : compressTailX (code adx).inline = true := by
   cases adx <;> lit_decide
 
@@ -79,7 +82,7 @@ theorem verified (hI : InvSounds) (adx : Bool) :
     Verified target (code adx) (Spec.EcKey.P256.inst.compressPublicKeyContract abi 8) := by
   have hc := (Inverse.cfg_ok hI adx).toBaseCfgOk
   refine Verified.of_inline_ct (inlineOk adx)
-    (by simpa only [Inverse.cfg_C] using (compress_correct (Inverse.cfg adx) hc (inlineOk adx) (hmx adx) (tailX adx))) (ct adx)
+    (by simpa only [Inverse.cfg_C] using (compress_correct (Inverse.cfg adx) hc (inlineOk adx) (hmx adx) (hfp adx) (tailX adx))) (ct adx)
     (compress_implies Spec.EcKey.P256.inst sat) (fun _ hs => Sig.clear_of_pre hs) ?_
   intro s b hv u hs hp
   exact compress_post_patch _ s b hv u (compress_implies _ sat |>.pre s hs)

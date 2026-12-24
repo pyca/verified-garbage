@@ -177,12 +177,12 @@ theorem post_of {s s' : State} (h : EPost p256 s s') : ecdhX86_64.post s s' := b
 /-- The exchange `code` of a curve `c` (P-256, with either multiplication)
 that the proof supports, with a scalar multiplication `mq` that computes
 `[d]P` (`MulOk`, writing only `W`: `MulW`), whose precondition the
-contract's gives (`hpre`), never writing `rsp`, restoring MXCSR around every load of it
+contract's gives (`hpre`), never writing `rsp` or `rbp`, restoring MXCSR around every load of it
 (`ctlOk`), its calls inlined (which its literal decides), given the exchange's correctness (`hwp`). -/
 theorem ecdh_x86_of_wp {c : Cfg} {mq code : Prog isa}
     (hpre : ∀ s, ecdhX86_64.pre s → EPre c s) (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s')
     (hcode : Impl.Ecdh.X86_64.Cfg.exchangeWith c mq = code)
-    (hsp : code.allInstrs (fun i => !Taint.clobbers i .rsp) = true)
+    (hsp : code.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp) = true)
     (hnc : code.InlineOk = true) (hctl : ctlOk code = true)
     (hwp : ∀ {s₀ : State}, EPre c s₀ → WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq).inline s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost c s₀ s') (s : State)
@@ -190,10 +190,11 @@ theorem ecdh_x86_of_wp {c : Cfg} {mq code : Prog isa}
     ∃ t s', Exec isa code.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
   subst hcode
   obtain ⟨t, s', he, hsv, hpost'⟩ := hwp (hpre s hs)
-  have hsp : ∀ i ∈ instrs (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq).inline, Taint.clobbers i .rsp = false := by
-    rw [← Code.allInstrs_inline, Code.allInstrs_eq, List.all_eq_true] at hsp
-    intro i hi
-    simpa using hsp i hi
+  rw [← Code.allInstrs_inline, Code.allInstrs_eq, List.all_eq_true] at hsp
+  have hfp : ∀ i ∈ instrs (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq).inline, Taint.clobbers i .rbp = false :=
+    fun i hi => by simpa using (by simpa using hsp i hi : _ ∧ _).2
+  replace hsp : ∀ i ∈ instrs (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq).inline, Taint.clobbers i .rsp = false :=
+    fun i hi => by simpa using (by simpa using hsp i hi : _ ∧ _).1
   have F := (Exec.regions he (Code.noCalls_inline hnc)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, hro, hrs, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_ctl (ctlOk_inline hctl) he ⟨fun r hr => ?_, ?_⟩,
@@ -201,7 +202,7 @@ theorem ecdh_x86_of_wp {c : Cfg} {mq code : Prog isa}
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
+    · exact Exec.gpr hfp he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)
@@ -217,13 +218,13 @@ theorem ecdh_x86_of_wp {c : Cfg} {mq code : Prog isa}
 /-- The exchange `code` of a curve `c` (P-256, with either multiplication)
 that the proof supports, with a scalar multiplication `mq` that computes
 `[d]P` (`MulOk`, writing only `W`: `MulW`), whose precondition the
-contract's gives (`hpre`), never writing `rsp`, restoring MXCSR around every load of it
+contract's gives (`hpre`), never writing `rsp` or `rbp`, restoring MXCSR around every load of it
 (`ctlOk`), its calls inlined (which its literal decides). -/
 theorem ecdh_x86_of_ctl {c : Cfg} {mq code : Prog isa} {W : List (Nat × Nat)} (hc : CfgOk c)
     (hL : Weierstrass.Law c.C) (hmq : MulOk c mq W) (hW : MulW c W)
     (hpre : ∀ s, ecdhX86_64.pre s → EPre c s) (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s')
     (hcode : Impl.Ecdh.X86_64.Cfg.exchangeWith c mq = code)
-    (hsp : code.allInstrs (fun i => !Taint.clobbers i .rsp) = true)
+    (hsp : code.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp) = true)
     (hnc : code.InlineOk = true) (hctl : ctlOk code = true) (hx : exchangeTailX code.inline = true) (s : State)
     (hs : ecdhX86_64.pre s) (hci : CheckInl c false := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
     ∃ t s', Exec isa code.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
@@ -236,7 +237,7 @@ theorem ecdh_x86_of_ctlV {c : Cfg} {mq code : Prog isa} {W : List (Nat × Nat)} 
     (hL : Weierstrass.Law c.C) (hmq : MulOk c mq W) (hW : MulW c W)
     (hpre : ∀ s, ecdhX86_64.pre s → EPre c s) (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s')
     (hcode : Impl.Ecdh.X86_64.Cfg.exchangeWith c mq = code)
-    (hsp : code.allInstrs (fun i => !Taint.clobbers i .rsp) = true)
+    (hsp : code.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp) = true)
     (hnc : code.InlineOk = true) (hctl : ctlOk code = true) (hk : exchangeParkM code.inline = true)
     (hx : exchangeTailK code.inline = true) (s : State)
     (hs : ecdhX86_64.pre s) (hci : CheckInl c false := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
@@ -249,7 +250,7 @@ theorem ecdh_x86_of {c : Cfg} {mq code : Prog isa} {W : List (Nat × Nat)} (hc :
     (hL : Weierstrass.Law c.C) (hmq : MulOk c mq W) (hW : MulW c W)
     (hpre : ∀ s, ecdhX86_64.pre s → EPre c s) (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s')
     (hcode : Impl.Ecdh.X86_64.Cfg.exchangeWith c mq = code)
-    (hsp : code.allInstrs (fun i => !Taint.clobbers i .rsp) = true)
+    (hsp : code.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp) = true)
     (hnc : code.InlineOk = true) (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true)
     (hx : exchangeTailX code.inline = true) (s : State)
     (hs : ecdhX86_64.pre s) (hci : CheckInl c false := by first | rfl | decide | (cases ‹Bool› <;> decide)) :

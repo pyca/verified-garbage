@@ -1063,6 +1063,10 @@ theorem hmx (adx : Bool) : (code adx).allInstrs (fun i => !loadsMxcsr i) = true 
   rw [show code adx = code false from rfl]
   lit_decide
 
+theorem hfp (adx : Bool) : (code adx).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  rw [show code adx = code false from rfl]
+  lit_decide
+
 theorem tailX (adx : Bool) : decompressTailX (code adx).inline = true := by
   rw [show code adx = code false from rfl]
   lit_decide
@@ -1094,8 +1098,8 @@ theorem verified (hL : Law Spec.P224.curve) (hI : InvSounds) (adx : Bool) :
   refine Verified.of_inline_ct (inlineOk adx)
     (by
       cases adx
-      · exact decompress_correct _ hc _ (candidateTonelli_correct hc hp hn9 hq hodd) (inlineOk false) (hmx false) (tailX false)
-      · exact decompress_correct _ hc _ (candidateTonelli_correct hc hp hn9 hq hodd) (inlineOk true) (hmx true) (tailX true))
+      · exact decompress_correct _ hc _ (candidateTonelli_correct hc hp hn9 hq hodd) (inlineOk false) (hmx false) (hfp false) (tailX false)
+      · exact decompress_correct _ hc _ (candidateTonelli_correct hc hp hn9 hq hodd) (inlineOk true) (hmx true) (hfp true) (tailX true))
     (ct adx) himp (fun _ hs => Sig.clear_of_pre hs) ?_
   intro s b hv u hs hp
   exact decompress_post_patch _ _ s b hv u (himp.pre s hs) (Sig.clear_of_pre hs) hp

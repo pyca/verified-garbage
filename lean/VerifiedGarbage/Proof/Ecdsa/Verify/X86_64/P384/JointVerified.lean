@@ -130,7 +130,7 @@ open VG.Impl.P384.X86_64 (p384v)
 theorem verify_abi_of_wp {code : Prog isa} {s : State} (hs : verifyX86_64.pre s)
     (hw : WP isa code s fun t =>
       (∀ r∈Cfg.saved.map Prod.fst,t.gpr r=s.gpr r) ∧ verifyX86_64.post s t)
-    (hc : code.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i)=true)
+    (hc : code.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i)=true)
     (hnc : code.noCalls=true) :
     ∃ t s',Exec isa code s t s' ∧ abiPreserved s s' ∧ verifyX86_64.post s s' := by
   obtain ⟨t,s',he,hsv,hpost⟩ := hw
@@ -138,7 +138,11 @@ theorem verify_abi_of_wp {code : Prog isa} {s : State} (hs : verifyX86_64.pre s)
   have hsp : ∀ i∈instrs code,Taint.clobbers i .rsp=false := fun i hi => by
     have := hc i hi
     simp only [Bool.and_eq_true,Bool.not_eq_eq_eq_not,Bool.not_true] at this
-    exact this.1
+    exact this.1.1
+  have hfp : ∀ i∈instrs code,Taint.clobbers i .rbp=false := fun i hi => by
+    have := hc i hi
+    simp only [Bool.and_eq_true,Bool.not_eq_eq_eq_not,Bool.not_true] at this
+    exact this.1.2
   have hmx : code.allInstrs (fun i => !loadsMxcsr i)=true := by
     rw [Code.allInstrs_eq,List.all_eq_true]
     intro i hi
@@ -151,7 +155,7 @@ theorem verify_abi_of_wp {code : Prog isa} {s : State} (hs : verifyX86_64.pre s)
   · simp only [calleeSaved,List.mem_cons,List.not_mem_nil,or_false] at hr
     rcases hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl
     · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
+    · exact Exec.gpr hfp he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)

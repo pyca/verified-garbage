@@ -54,7 +54,7 @@ abbrev jointVerifyP224F : Prog isa :=
 theorem jointVerifyP224_inlineAll : jointVerifyP224.inlineAll = jointVerifyP224F.inline := by kernel_rfl
 
 theorem jointVerifyP224_rspMxcsr :
-    jointVerifyP224.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true :=
+    jointVerifyP224.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
   Code.rspMxcsr_of_erase (show jointVerifyP224Erased.allInstrs _ = true by lit_decide)
 
 end VG.Proof.Ecdsa.Verify.X86_64.P224

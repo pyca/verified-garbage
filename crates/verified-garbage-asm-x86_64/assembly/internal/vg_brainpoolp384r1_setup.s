@@ -6,7 +6,6 @@
 
 vg_brainpoolp384r1_setup:
 	mov QWORD PTR [r8], rbx
-	mov QWORD PTR [r8+8], rbp
 	mov QWORD PTR [r8+16], r12
 	mov QWORD PTR [r8+24], r13
 	mov QWORD PTR [r8+32], r14

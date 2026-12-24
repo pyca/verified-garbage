@@ -293,6 +293,7 @@ theorem sign_x86_of {c : Cfg} {code : Prog isa} (hc : CfgOk c) (hL : Law c.C) (h
     (hpre : ∀ s, signX86_64.pre s → Pre c s) (hpost : ∀ s s', SignPost c s s' → signX86_64.post s s')
     (hcode : code.inlineAll = signI c)
     (hnc : code.InlineOkN 2 = true) (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true)
     (hx : tailX code.inlineAll = true) (s : State) (hs : signX86_64.pre s) :
     ∃ t s', Exec isa code.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost'⟩ := sign_okI hc.toBaseCfgOk hL hT (hpre s hs) hmb
@@ -305,7 +306,7 @@ theorem sign_x86_of {c : Cfg} {code : Prog isa} (hc : CfgOk c) (hL : Law c.C) (h
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll hfp)) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)
@@ -329,7 +330,7 @@ theorem sign_x86 (hL : Law Spec.P256.curve) (hI : InvSounds) (s : State)
     (hs : signX86_64.pre s) :
     ∃ t s', Exec isa signP256.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
   sign_x86_of (p256_ok hI) hL p256_tbls (p256_mulBase hL hI) (fun _ => pre_of) (fun _ _ => id) sign_inlineAll
-    sign_inlineOk (by lit_decide) (by lit_decide) s hs
+    sign_inlineOk (by lit_decide) (by lit_decide) (by lit_decide) s hs
 
 /-- `signP256` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses

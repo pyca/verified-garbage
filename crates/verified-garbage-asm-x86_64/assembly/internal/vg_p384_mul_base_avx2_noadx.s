@@ -6,7 +6,6 @@
 
 vg_p384_mul_base_avx2_noadx:
 	mov QWORD PTR [rdi+6080], rbx
-	mov QWORD PTR [rdi+6088], rbp
 	mov QWORD PTR [rdi+6096], r12
 	mov QWORD PTR [rdi+6104], r13
 	mov QWORD PTR [rdi+6112], r14
@@ -1493,7 +1492,6 @@ vg_p384_mul_base_avx2_noadx:
 	xor rax, rdx
 	mov QWORD PTR [rdi+872], rax
 	mov rbx, QWORD PTR [rdi+6080]
-	mov rbp, QWORD PTR [rdi+6088]
 	mov r12, QWORD PTR [rdi+6096]
 	mov r13, QWORD PTR [rdi+6104]
 	mov r14, QWORD PTR [rdi+6112]

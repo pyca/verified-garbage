@@ -6,7 +6,6 @@
 
 vg_p521_mul_base:
 	mov QWORD PTR [rdi+2152], rbx
-	mov QWORD PTR [rdi+2160], rbp
 	mov QWORD PTR [rdi+2168], r12
 	mov QWORD PTR [rdi+2176], r13
 	mov QWORD PTR [rdi+2184], r14
@@ -1602,7 +1601,6 @@ vg_p521_mul_base:
 	or rax, QWORD PTR [rdi+1208]
 	mov QWORD PTR [rdi+1208], rax
 	mov rbx, QWORD PTR [rdi+2152]
-	mov rbp, QWORD PTR [rdi+2160]
 	mov r12, QWORD PTR [rdi+2168]
 	mov r13, QWORD PTR [rdi+2176]
 	mov r14, QWORD PTR [rdi+2184]

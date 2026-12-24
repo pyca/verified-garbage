@@ -57,7 +57,7 @@ abbrev jointVerifyP384F : Prog isa :=
 theorem jointVerifyP384_inlineAll : (jointVerifyP384.joinCallsTo "vg_divsteps14").inlineAll = jointVerifyP384F.inline := by kernel_rfl
 
 theorem jointVerifyP384_rspMxcsr :
-    jointVerifyP384.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true :=
+    jointVerifyP384.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
   Code.rspMxcsr_of_erase (show jointVerifyP384Erased.allInstrs _ = true by lit_decide)
 
 end VG.Proof.Ecdsa.Verify.X86_64.P384

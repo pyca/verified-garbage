@@ -522,22 +522,27 @@ around every load of it (`ctlOk`). -/
 theorem verify_abi_of_wp_ctl {code : Prog isa} {s : State} (hs : verifyGX86_64.pre s)
     (hw : WP isa code s fun t =>
       (∀ r∈Cfg.saved.map Prod.fst,t.gpr r=s.gpr r) ∧ verifyGX86_64.post s t)
-    (hc : code.allInstrs (fun i => !Taint.clobbers i .rsp)=true) (hctl : ctlOk code=true)
+    (hc : code.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp)=true)
+    (hctl : ctlOk code=true)
     (hnc : code.noCalls=true) :
     ∃ t s',Exec isa code s t s' ∧ abiPreserved s s' ∧ verifyGX86_64.post s s' := by
   obtain ⟨t,s',he,hsv,hpost⟩ := hw
   rw [Code.allInstrs_eq,List.all_eq_true] at hc
   have hsp : ∀ i∈instrs code,Taint.clobbers i .rsp=false := fun i hi => by
     have := hc i hi
-    simp only [Bool.not_eq_eq_eq_not,Bool.not_true] at this
-    exact this
+    simp only [Bool.and_eq_true,Bool.not_eq_eq_eq_not,Bool.not_true] at this
+    exact this.1
+  have hfp : ∀ i∈instrs code,Taint.clobbers i .rbp=false := fun i hi => by
+    have := hc i hi
+    simp only [Bool.and_eq_true,Bool.not_eq_eq_eq_not,Bool.not_true] at this
+    exact this.2
   have F := (Exec.regions he hnc).2.2
   obtain ⟨-,hwr,-,-,-,hrs,-,-⟩ := hs
   refine ⟨t,s',he,abiPreserved_of_ctl hctl he ⟨fun r hr => ?_,?_⟩,hpost⟩
   · simp only [calleeSaved,List.mem_cons,List.not_mem_nil,or_false] at hr
     rcases hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl
     · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
+    · exact Exec.gpr hfp he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)
@@ -552,7 +557,7 @@ theorem verify_abi_of_wp_ctl {code : Prog isa} {s : State} (hs : verifyGX86_64.p
 theorem verify_abi_of_wp {code : Prog isa} {s : State} (hs : verifyGX86_64.pre s)
     (hw : WP isa code s fun t =>
       (∀ r∈Cfg.saved.map Prod.fst,t.gpr r=s.gpr r) ∧ verifyGX86_64.post s t)
-    (hc : code.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i)=true)
+    (hc : code.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i)=true)
     (hnc : code.noCalls=true) :
     ∃ t s',Exec isa code s t s' ∧ abiPreserved s s' ∧ verifyGX86_64.post s s' := by
   rw [Code.allInstrs_eq,List.all_eq_true] at hc
@@ -560,7 +565,7 @@ theorem verify_abi_of_wp {code : Prog isa} {s : State} (hs : verifyGX86_64.pre s
   · rw [Code.allInstrs_eq,List.all_eq_true]
     intro i hi
     have := hc i hi
-    simp only [Bool.and_eq_true] at this
+    simp only [Bool.and_eq_true] at this ⊢
     exact this.1
   · rw [Code.allInstrs_eq,List.all_eq_true]
     intro i hi

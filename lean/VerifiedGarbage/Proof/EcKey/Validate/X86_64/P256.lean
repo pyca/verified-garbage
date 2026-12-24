@@ -51,6 +51,9 @@ theorem inlineOk (adx : Bool) : (code adx).InlineOk = true := by
 theorem hmx (adx : Bool) : (code adx).allInstrs (fun i => !loadsMxcsr i) = true := by
   cases adx <;> lit_decide
 
+theorem hfp (adx : Bool) : (code adx).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  cases adx <;> lit_decide
+
 theorem ct (adx : Bool) : ConstantTime isa (keyContract Spec.P256.curve).pre
     (keyContract Spec.P256.curve).pub (code adx) := by
   cases adx <;> apply VG.Taint.constantTime (A := X86_64.taint) (Taint.ofRegs [.rdi, .rsi, .rsp])
@@ -75,7 +78,7 @@ theorem verified (hI : InvSounds) (adx : Bool) :
     Verified target (code adx) (Spec.EcKey.P256.inst.validatePublicKeyContract abi 8) := by
   have hc := (Inverse.cfg_ok hI adx).toBaseCfgOk
   refine Verified.of_inline_ct (inlineOk adx)
-    (by simpa only [Inverse.cfg_C] using (correct (Inverse.cfg adx) hc (inlineOk adx) (hmx adx))) (ct adx)
+    (by simpa only [Inverse.cfg_C] using (correct (Inverse.cfg adx) hc (inlineOk adx) (hmx adx) (hfp adx))) (ct adx)
     (implies Spec.EcKey.P256.inst sat) (fun _ hs => Sig.clear_of_pre hs) ?_
   intro s b hv u _ hp
   simpa only [keyContract, State.patch_gpr] using hp
