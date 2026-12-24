@@ -98,8 +98,10 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard go (.bfxil .x0 .x1 8 16) = ["BFXIL $8, R1, $16, R0"]
 #guard go (.mov32 .x0 .x1) = ["MOVWU R1, R0"]
 #guard go (.vop (.tbl8 .v1 .v2 .v3)) = ["VTBL V3.B8, [V2.B16], V1.B8"]
--- Go 1.27's vector forms of `umlal`, `mul`, `mls` and `cmhs` are Go's.
+-- Go 1.27's vector forms of `umlal`, `smull`, `smlal`, `mul`, `mls` and `cmhs` are Go's.
 #guard go (.vop (.umlal true .v19 .v16 .v17)) = ["VUMLAL2 V17.S4, V16.S4, V19.D2"]
+#guard go (.vop (.smull false .v18 .v16 .v17)) = ["VSMULL V17.S2, V16.S2, V18.D2"]
+#guard go (.vop (.smlal true .v19 .v16 .v17)) = ["VSMLAL2 V17.S4, V16.S4, V19.D2"]
 #guard go (.vop (.mulH .mls .v5 .v4 .v0)) = ["VMLS V0.H8, V4.H8, V5.H8"]
 #guard go (.vop (.cmp .hs .s4 .v1 .v2 .v3)) = ["VCMHS V3.S4, V2.S4, V1.S4"]
 -- What Go 1.27's assembler does not have is its word, with its text: an
