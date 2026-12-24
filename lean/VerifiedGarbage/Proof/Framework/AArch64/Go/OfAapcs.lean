@@ -2,7 +2,10 @@ module
 
 public import VerifiedGarbage.TCB.Go
 public import VerifiedGarbage.TCB.AArch64.Go.Target
+public import VerifiedGarbage.Impl.Frame.AArch64.Go
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.Framework.AArch64.Syms
+public import VerifiedGarbage.Proof.Framework.Registration
 
 /-! # From the AAPCS64 target to the Go ABI0 target
 
@@ -22,7 +25,14 @@ binds no proof of its own: its artifacts are those of AArch64 ones
 (`Artifact.toGoAArch64s`), as on x86-64
 (`Proof/Framework/X86_64/Go/OfSysV.lean`). That the code
 never names `x28`, which Go also needs, is the Go printer's to check
-(`TCB/AArch64/Go/Print.lean`). -/
+(`TCB/AArch64/Go/Print.lean`).
+
+A function with Go's frames (`Impl.Frame.AArch64.goCalls`) makes calls only in
+frames that hold a frame record if its code without them does once the
+functions it calls have theirs (`callsFramed_goCalls`): `calls_framed` proves
+it so where this module is imported, from that code, which has a literal,
+where the kernel would else build and evaluate the code with every frame in
+it. -/
 
 @[expose] public section
 
@@ -43,6 +53,27 @@ theorem verified_of_aapcs {c : Prog AArch64.isa} {k : Contract AArch64.isa}
   refine ⟨fun s hs => ?_, h₂, h₃⟩
   obtain ⟨t, s', he, ha, hp⟩ := h₁ s hs
   exact ⟨t, s', he, abiPreserved_of_aapcs ha (Exec.dit_of_noSet hc he), hp⟩
+
+open VG.Impl.Frame.AArch64 VG.Impl.Scrub.AArch64 in
+theorem callsFramed_goBody {rb : Nat} {cl : Clear} {c : Prog isa} {f : Bool} (h : CallsFramed.P f c) :
+    CallsFramed.P f (goBody rb cl c) :=
+  CallsFramed.seq (CallsFramed.seq h CallsFramed.block) CallsFramed.block
+
+open VG.Impl.Frame.AArch64 in
+/-- Go's frames hold the frame records of the calls in them: what `calls_framed` checks of the
+code `c` without them is that the functions it calls hold theirs, nested at most `d` deep. -/
+theorem callsFramed_goCalls {rb d : Nat} {c : Prog isa}
+    (h : (decide (d < 1022) && CallsFramed.recFramed false d true c) = true) :
+    (goCalls rb d c).callsFramed isa.savesFp false = true := by
+  rw [Bool.and_eq_true, decide_eq_true_eq] at h
+  have h := CallsFramed.rec_ok (j := 0) (by rw [Nat.zero_add]; exact h.1) h.2
+  unfold goCalls goEntry
+  split
+  · exact CallsFramed.goFrame (CallsFramed.toGo (callsFramed_goBody h))
+  · exact CallsFramed.goData (CallsFramed.toGo (callsFramed_goBody h))
+
+macro_rules
+  | `(tactic| calls_framed) => `(tactic| exact fun _ => callsFramed_goCalls (by lit_decide))
 
 /-- An AAPCS64 artifact's proof, on the Go target. -/
 theorem ofAapcs {c : Prog AArch64.isa} {k : Contract AArch64.isa} {b : Nat}
