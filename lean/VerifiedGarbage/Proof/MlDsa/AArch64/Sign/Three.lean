@@ -638,7 +638,7 @@ theorem signLoop_dle {p : Params} (hp : Ok3 p) : DLe 5 (Three.signLoop keccak.ca
     (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) := by
   have hc := commit_dle (keccak := keccak) hp
   have hb := pairedBall_dle keccak p
-  have hk := pairedChecks_dle p
+  have hk := pairedChecks_dle hp
   have he := entry_dle p 0
   unfold Three.signLoop Impl.MlDsa.AArch64.Sign.Cached.iter
   dle_tac

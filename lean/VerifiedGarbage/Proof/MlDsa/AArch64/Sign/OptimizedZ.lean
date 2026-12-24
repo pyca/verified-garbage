@@ -14,15 +14,16 @@ open VG.Impl.MlDsa.AArch64.Call (sc)
 open VG.Proof.MlDsa.AArch64.Optimized
 
 def optimizedZChk (p : Params) (r : Nat) : Bool :=
-  let wp := [(t1P,1024)]
+  let wp := [(t1P,2048)]
   let wz := [(yP p r,1024)]
-  inB (sgB p) (yP p r) 1024 && inB (sgB p) t1P 1024 &&
-  inB (sgW p) (yP p r) 1024 && sepB (sgR p) (sgW p) (yP p r) 1024 t1P 1024 &&
+  inB (sgB p) (yP p r) 1024 && inB (sgB p) (prodP r) 1024 &&
+  inB (sgW p) (yP p r) 1024 && sepB (sgR p) (sgW p) (yP p r) 1024 (prodP r) 1024 &&
   decide (1≤p.γ₁-p.β ∧ p.γ₁-p.β≤524288) &&
   zfam p wp r && famChk (sgR p) (sgW p) wp (yBase p+r) (p.ℓ-r) &&
   zfam p wz r && famChk (sgR p) (sgW p) wz (yBase p+(r+1)) (p.ℓ-(r+1)) &&
   zfam p [] (r+1) && famChk (sgR p) (sgW p) [] (yBase p+(r+1)) (p.ℓ-(r+1)) &&
-  wp.all (fun w => inB (sgW p) w.1 w.2) && csChk p (sgR p) (sgW p) t1P (s1P p r)
+  wp.all (fun w => inB (sgW p) w.1 w.2) && prodChk p r &&
+  keepB (sgR p) (sgW p) wz (pS 2) 1024 && keepB (sgR p) (sgW p) [] (pS 2) 1024
 
 theorem optimizedZChk_ok {p : Params} (hp : Ok3 p) : ∀r<p.ℓ,optimizedZChk p r=true := by
   rcases hp with rfl | rfl | rfl <;> decide +kernel
@@ -32,17 +33,16 @@ theorem optimizedZ_ok {p : Params} {S : Nat} {σ s : State} {t r : Nat}
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.zR p r) s (PositiveIZ p S σ t (r+1)) := by
   have hc := optimizedZChk_ok hp r hr
   simp only [optimizedZChk,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hyr,hcr⟩,hyw⟩,hsep⟩,hb⟩,zp⟩,yp⟩,zz⟩,yz⟩,ze⟩,ye⟩,hwp⟩,hcs⟩ := hc
-  obtain ⟨h,hflag⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hyr,hcr⟩,hyw⟩,hsep⟩,hb⟩,zp⟩,yp⟩,zz⟩,yz⟩,ze⟩,ye⟩,hwp⟩,hcs⟩,ho1⟩,ho2⟩ := hc
+  obtain ⟨h,hflag,hodd⟩ := h
   unfold Impl.MlDsa.AArch64.Sign.Optimized.zR
-  refine WP.seq (WP.mono_syms (challengeProduct_ok h.b hcs (h.b.l.k.d.s1 r hr)) fun a ⟨hpa,h24a,hprod,_⟩ hsa => ?_)
+  refine WP.seq (WP.mono_syms (challengeProduct_ok h.b (by omega_using [hr]) hcs hodd) fun a ⟨hpa,h24a,hprod,ha'⟩ hsa => ?_)
   have ha := h.step hpa hsa zp yp hwp
   have hy : PolyIs a.mem (pa a (yP p r)) (Yv p σ (p.ℓ*t) r) := by
     have hv := ha.y 0 (by omega_using [hr])
     simpa only [Nat.add_zero] using hv
-  have hraw : RawPolyIs a.mem (pa a t1P)
-      (nttInv (multiplyNTT (VG.Proof.MlDsa.Sign.chF (cV p σ (p.ℓ*t))) (S1v p σ r))) := by
-    rw [hpa.pa (by decide)]; exact hprod
+  have hraw : RawPolyIs a.mem (pa a (prodP r))
+      (nttInv (multiplyNTT (VG.Proof.MlDsa.Sign.chF (cV p σ (p.ℓ*t))) (S1v p σ r))) := hprod.raw
   have ready := addNormReady_layout ha.b.l.st.lay hyr hcr hyw hsep hy.1 hraw.1 hb.1 hb.2
   refine WP.seq (WP.mono_syms (addNormAt_field_layout ha.b.l.st.lay hyr hcr ready hy hraw)
     fun b ⟨hpb,h24b,hz,hret⟩ hsb => ?_)
@@ -58,7 +58,8 @@ theorem optimizedZ_ok {p : Params} {S : Nat} {σ s : State} {t r : Nat}
       ha.w.keep ha.b.l.st.lay hpb zz.1.2,(ha.b.l.st.lay.keepW hpb zz.2).trans ha.ones⟩
   refine WP.mono_syms (and24_ok b) fun c ⟨hkc,hflagc⟩ hsc => ?_
   have hpc : PPostB S b c [] := postB24 hkc []
-  refine ⟨hbstate.step hpc hsc ze ye (by simp),?_⟩
+  refine ⟨hbstate.step hpc hsc ze ye (by simp),?_,
+    (ha'.keep ha.b.l.st.lay hpb ho1).keep hbstate.b.l.st.lay hpc ho2⟩
   rw [hflagc,bit_and (h24b.trans (h24a.trans hflag)) hret]
   exact bit_congr forall_lt_succ
 

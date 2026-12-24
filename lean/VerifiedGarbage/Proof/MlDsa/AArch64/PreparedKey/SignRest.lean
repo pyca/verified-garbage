@@ -63,10 +63,10 @@ abbrev SecretCache (p : Params) (S : Nat) (σ s : State) : Prop :=
 
 theorem copy_t0 {p : Params} {S : Nat} {σ s : State} {i : Nat}
     (hc : dChk p = true) (hi : i < p.k)
-    (h : PositiveID p S σ p.ℓ p.k i s) (cache : SecretCache p S σ s) :
+    (h : PositiveID p S σ (nTab p) i s) (cache : SecretCache p S σ s) :
     WP isa (Impl.MlDsa.AArch64.PreparedKey.copy (t0P p i) (Impl.MlDsa.AArch64.PreparedKey.rowP p i 0) 1024) s
-      fun t => PositiveID p S σ p.ℓ p.k (i + 1) t ∧ SecretCache p S σ t := by
-  obtain ⟨hd, _⟩ := (dChk_spec hc).2.2.1 i hi
+      fun t => PositiveID p S σ (nTab p) (i + 1) t ∧ SecretCache p S σ t := by
+  obtain ⟨hd, _⟩ := (dChk_spec hc).2.1 i hi
   simp only [decChk, Bool.and_eq_true] at hd
   obtain ⟨⟨⟨hbu, _⟩, hid⟩, _⟩ := hd
   have hw := (rw_parts hbu).2.2
@@ -74,14 +74,14 @@ theorem copy_t0 {p : Params} {S : Nat} {σ s : State} {i : Nat}
     fun t ⟨ht, _, hc', hv⟩ hy => ?_
   have hs := h.step ht hy hid (fun w hw' => by obtain rfl := List.mem_singleton.mp hw'; exact hw)
   rw [rowF_zero] at hv
-  exact ⟨⟨hs.im, hs.roots, hs.s1, hs.s2, hs.t0.snoc (PosPolyIs.of_canonical hv)⟩, hc'⟩
+  exact ⟨⟨hs.im, hs.roots, hs.tabs, hs.t0.snoc (PosPolyIs.of_canonical hv)⟩, hc'⟩
 
 theorem restoreT0_ok {p : Params} {S : Nat} {σ s : State}
-    (hc : dChk p = true) (h : PositiveID p S σ p.ℓ p.k 0 s) (cache : SecretCache p S σ s) :
-    WP isa (Impl.MlDsa.AArch64.PreparedKey.Sign.restoreT0 p) s (PositiveID p S σ p.ℓ p.k p.k) := by
+    (hc : dChk p = true) (h : PositiveID p S σ (nTab p) 0 s) (cache : SecretCache p S σ s) :
+    WP isa (Impl.MlDsa.AArch64.PreparedKey.Sign.restoreT0 p) s (PositiveID p S σ (nTab p) p.k) := by
   unfold Impl.MlDsa.AArch64.PreparedKey.Sign.restoreT0
   refine WP.mono (seqR_ok
-    (I := fun i s => PositiveID p S σ p.ℓ p.k i s ∧ SecretCache p S σ s) p.k 0
+    (I := fun i s => PositiveID p S σ (nTab p) i s ∧ SecretCache p S σ s) p.k 0
     (fun i _ hi s hs => copy_t0 hc (by omega_using [hi]) hs.1 hs.2) s ⟨h, cache⟩) fun t ht => ?_
   simpa only [Nat.zero_add] using ht.1
 
@@ -216,14 +216,14 @@ variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
 /-- After the tables of `s₁` and `s₂`, with the prepared key if there is one. -/
 def CachedID (p : Params) (S : Nat) (σ s : State) : Prop :=
-  PositiveID p S σ p.ℓ p.k 0 s ∧ (s.gpr .x22 ≠ 0 → SecretCache p S σ s)
+  PositiveID p S σ (nTab p) 0 s ∧ (s.gpr .x22 ≠ 0 → SecretCache p S σ s)
 
 theorem cachedTables_ok {S : Nat} {p : Params} (hp : Ok3 p) (hstk : 80 ≤ S) {σ s : State} (h : IM p S σ s)
     (roots : StaticRoots S s) (hcache : s.gpr .x22 ≠ 0 → SecretCache p S σ s) :
     WP isa (secretTables p) s (CachedID p S σ) := by
   have hd := (Message.secretTables_dle hp).le
   exact WP.optionalCache (secretTables_ok (dChk_ok hp)
-    ⟨h, roots, by intro j hj; omega, by intro j hj; omega, by intro j hj; omega⟩) hcache
+    ⟨h, roots, by intro j hj; omega, by intro j hj; omega⟩) hcache
     (by omega_using [hd, hstk]) h.st.lay.s64
     (fun t ht => (ht.im.st.top.cs .x21 (by decide)).trans (h.st.top.cs .x21 (by decide)).symm)
     (fun t ht => (ht.im.st.top.cs .x22 (by decide)).trans (h.st.top.cs .x22 (by decide)).symm)

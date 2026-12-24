@@ -244,7 +244,7 @@ open VG.Proof.MlDsa.AArch64.Optimized
 theorem positivePairedChallenge_tr {p : Params} {S : Nat} (hp : Ok3 p)
     {t : Nat} {E : State → State → Prop} (hC : ∀σ τ,E σ τ → CTv p σ (p.ℓ*t)=CTv p τ (p.ℓ*t)) :
     RelCT isa (PairedRS p S E fun σ s=>PositiveIB p S σ t s ∧ (s.gpr .x0).setWidth 32=1)
-      (windowsAt cP) (PairedRS p S E (PositiveChallenge p S · t)) :=
+      (windowsAt p cP) (PairedRS p S E (PositiveChallenge p S · t)) :=
   liftPairedR (fun _ _ _ h roots=>positivePairedChallenge_ok hp roots h.1 h.2)
     (RelCT.mono (positiveChallenge_tr hp hC) (fun _ _ h=>h.root) (fun _ _ _=>trivial))
 
@@ -426,7 +426,7 @@ theorem positivePairedChecks_tr {p : Params} {S : Nat} (hp : Ok3 p) (hc : ksChk 
     (RelCT.seq (positivePairedChecksInit_tr hp hc) (seqOk_tr (I:=fun r σ s=>PositiveIZ p S σ t r s) p.ℓ 0
       (fun r _ hr x y h=>by
         obtain ⟨σ,τ,_,_,_,he,hx,hy⟩:=h.1.1
-        rw [hx.1.2,hy.1.2]
+        rw [hx.1.2.1,hy.1.2.1]
         exact congrArg (BitVec.setWidth 32) (bit_congr ((hE σ τ he hx.1.1.b.sampled hy.1.1.b.sampled).1 r (by omega_using [hr]))))
       (fun r _ hr=>earlyZ_tr hp hstk hS (by omega_using [hr]) hC)))) ?_
   refine earlyIf_tr (fun x y h=>?_) ?_ ?_
@@ -438,7 +438,7 @@ theorem positivePairedChecks_tr {p : Params} {S : Nat} (hp : Ok3 p) (hc : ksChk 
       (seqOk_tr (I:=fun i σ s=>PositiveIR p S σ t i s) p.k 0
         (fun i _ hi x y h=>by
           obtain ⟨σ,τ,_,_,_,he,hx,hy⟩:=h.1.1
-          rw [hx.1.2,hy.1.2]
+          rw [hx.1.2.1,hy.1.2.1]
           exact congrArg (BitVec.setWidth 32) (bit_congr ((hE σ τ he hx.1.1.b.sampled hy.1.1.b.sampled).2.1 i (by omega_using [hi]))))
         (fun i _ hi=>earlyR0_tr hp hstk hS (by omega_using [hi]) hC)) ?_)
       (fun _ _ h=>h.mono fun σ s ⟨⟨i,_,hi,h,hd⟩,hn⟩=>by

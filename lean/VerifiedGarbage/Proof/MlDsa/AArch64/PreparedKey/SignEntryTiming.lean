@@ -2226,7 +2226,7 @@ theorem cachedTables_tr {S : Nat} {p : Params} (hp : Ok3 p) (hstk : 80 ≤ S) {E
       RootRS p S E (CachedID p S) x y ∧ SameIn [.x21, .x22] x y := by
   intro x y tx ty x' y' h ex ey
   have ht := secretTables_tr (S := S) (E := E) (dChk_ok hp) _ _ _ _ _ _
-    ⟨h.1.1.mono (fun _ _ h => h) (fun _ _ h => ⟨h.1, h.2.1, by intro j hj; omega, by intro j hj; omega,
+    ⟨h.1.1.mono (fun _ _ h => h) (fun _ _ h => ⟨h.1, h.2.1, by intro j hj; omega,
       by intro j hj; omega⟩), h.1.2⟩ ex ey
   obtain ⟨σ, τ, hs, ht', hpub, he, hx, hy⟩ := h.1.1
   obtain ⟨_, u, eu, hu⟩ := cachedTables_ok hp hstk hx.1 hx.2.1 hx.2.2
@@ -2244,7 +2244,7 @@ theorem initialization_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
       (Impl.MlDsa.AArch64.PreparedKey.Sign.initialization keccak.callee P p)
       (RootRS p S E (PositiveIK p S)) := by
   unfold Impl.MlDsa.AArch64.PreparedKey.Sign.initialization
-  refine RelCT.seq (cachedTables_tr hp hstk) (RelCT.seq (R := RootRS p S E (PositiveID p S · p.ℓ p.k p.k))
+  refine RelCT.seq (cachedTables_tr hp hstk) (RelCT.seq (R := RootRS p S E (PositiveID p S · (nTab p) p.k))
     (RelCT.ite ?_ ?_ ?_) (positiveSeed_tr hP hp))
   · intro x y h
     change some (x.gpr .x22 != 0) = some (y.gpr .x22 != 0)

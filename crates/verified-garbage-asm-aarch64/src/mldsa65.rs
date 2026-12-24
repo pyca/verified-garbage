@@ -2291,3 +2291,7 @@ pub(crate) mod vg_mldsa_montgomery_dot6;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_small_table4.rs"]
 pub(crate) mod vg_mldsa_small_table4;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_sum_windows4.rs"]
+pub(crate) mod vg_mldsa_sum_windows4;

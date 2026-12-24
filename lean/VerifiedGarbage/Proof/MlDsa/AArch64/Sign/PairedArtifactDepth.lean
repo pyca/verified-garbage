@@ -123,13 +123,13 @@ theorem secretTables_dle {p : Spec.MlDsa.Params} (hp : Sign.Ok3 p) :
     DLe 5 (Impl.MlDsa.AArch64.Sign.secretTables p) := by
   have h2 : DLe 5 (Impl.MlDsa.AArch64.Optimized.Small.smallTable 2) := ⟨by decide +kernel, by lit_decide⟩
   have h4 : DLe 5 (Impl.MlDsa.AArch64.Optimized.Small.smallTable 4) := ⟨by decide +kernel, by lit_decide⟩
-  have h (v t) : DLe 5 (Impl.MlDsa.AArch64.Sign.smallTableAt p v t) := by
+  have h (j) : DLe 5 (Impl.MlDsa.AArch64.Sign.smallTableAt p j) := by
     refine DLe.seq (by dle_tac) ?_
     rcases hp with rfl|rfl|rfl
     · exact DLe.call _ h2
     · exact DLe.call _ h4
     · exact DLe.call _ h2
-  exact DLe.seq (DLe.seqR (fun _ => h _ _) _ _) (DLe.seqR (fun _ => h _ _) _ _)
+  exact DLe.seqR h _ _
 
 theorem decodeT0_dle (v : Proof.Sha3.AArch64.Permutation) (p : Spec.MlDsa.Params) :
     DLe 5 (Impl.MlDsa.AArch64.Sign.decodeT0 (Sign.primsWith v.callee) p) := by
@@ -163,18 +163,30 @@ theorem seqOk_dle {c : Nat → Prog isa} (h : ∀ k, DLe 5 (c k)) :
   | 0,_ => DLe.block [] rfl
   | n+1,a => DLe.seq (h a) (DLe.ite (seqOk_dle h n (a+1)) (DLe.block [] rfl))
 
-theorem pairedChecks_dle (p : Spec.MlDsa.Params) :
+theorem pairedChecks_dle {p : Spec.MlDsa.Params} (hp : Sign.Ok3 p) :
     DLe 5 (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p) := by
   have hn : DLe 5 Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt := ⟨by decide +kernel, by lit_decide⟩
   have hw : DLe 5 Impl.MlDsa.AArch64.Optimized.Small.windows := ⟨by decide +kernel, by lit_decide⟩
-  have hs : DLe 5 Impl.MlDsa.AArch64.Optimized.Small.sumWindows := ⟨by decide +kernel, by lit_decide⟩
+  have hs (j) : DLe 5 (Impl.MlDsa.AArch64.Sign.sumWindowsAt p j) := by
+    have h2 : DLe 5 (Impl.MlDsa.AArch64.Optimized.Small.sumWindows 2) := ⟨by decide +kernel, by lit_decide⟩
+    have h4 : DLe 5 (Impl.MlDsa.AArch64.Optimized.Small.sumWindows 4) := ⟨by decide +kernel, by lit_decide⟩
+    refine DLe.seq (by dle_tac) ?_
+    rcases hp with rfl|rfl|rfl
+    · exact DLe.call _ h2
+    · exact DLe.call _ h4
+    · exact DLe.call _ h2
+  have hm (g) : DLe 5 (Impl.MlDsa.AArch64.Sign.prodAt p g) := by
+    unfold Impl.MlDsa.AArch64.Sign.prodAt
+    split
+    · exact hs _
+    · exact DLe.block [] rfl
   have hz : DLe 5 Impl.MlDsa.AArch64.Optimized.Response.addNorm := ⟨by decide +kernel, by lit_decide⟩
   have hl : DLe 5 Impl.MlDsa.AArch64.Optimized.Response.subLowNorm := ⟨by decide +kernel, by lit_decide⟩
   have ph : DLe 5 Impl.MlDsa.AArch64.Optimized.Paired.code := ⟨by decide +kernel, by lit_decide⟩
   unfold Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks
   dle_tac
-  · exact seqOk_dle (fun r => by unfold Impl.MlDsa.AArch64.Sign.Optimized.zR; dle_tac) _ _
-  · exact seqOk_dle (fun r => by unfold Impl.MlDsa.AArch64.Sign.Optimized.r0R; dle_tac) _ _
+  · exact seqOk_dle (fun r => by unfold Impl.MlDsa.AArch64.Sign.Optimized.zR; exact DLe.seq (hm _) (by dle_tac)) _ _
+  · exact seqOk_dle (fun r => by unfold Impl.MlDsa.AArch64.Sign.Optimized.r0R; exact DLe.seq (hm _) (by dle_tac)) _ _
 
 theorem pairedSignLoop_dle (v : Proof.Sha3.AArch64.Permutation)
     {p : Spec.MlDsa.Params} (hp3 : Sign.Ok3 p) :
@@ -182,7 +194,7 @@ theorem pairedSignLoop_dle (v : Proof.Sha3.AArch64.Permutation)
       (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) := by
   have hcommit := pairedCommit_dle v hp3
   have hb := pairedBall_dle v p
-  have hc := pairedChecks_dle p
+  have hc := pairedChecks_dle hp3
   unfold Impl.MlDsa.AArch64.Sign.Optimized.signLoopWith Impl.MlDsa.AArch64.Sign.Optimized.iterWith
   dle_tac
 

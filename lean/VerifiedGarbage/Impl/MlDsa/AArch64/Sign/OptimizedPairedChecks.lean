@@ -18,7 +18,7 @@ def seqOk (c : Nat → Prog isa) (a : Nat) : Nat → Prog isa
 /-- Stop at the first polynomial of `z` or of the low parts that fails, every
 coefficient of which is checked. Only the hints need `ĉ`. -/
 def pairedChecks (p : Params) : Prog isa :=
-  .seq (.seq (windowsAt cP)
+  .seq (.seq (windowsAt p cP)
     (.seq (.block (([.movz .x .x24 1 0] : List Instr)++setQ (sc oONES) 0)) (seqOk (zR p) 0 p.ℓ)))
     (ifOkElse
       (.seq (seqOk (r0R p) 0 p.k)

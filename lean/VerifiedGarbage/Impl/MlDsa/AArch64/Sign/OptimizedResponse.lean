@@ -12,8 +12,8 @@ open VG.Impl.MlDsa.AArch64.Call
 
 /-- No rejection branch: every response polynomial contributes to x24. -/
 def zR (p : Params) (r : Nat) : Prog isa :=
-  .seq (sumWindowsAt p t1P (s1P p r))
+  .seq (prodAt p r)
     (.seq (callAt "vg_mldsa_signed_add_norm" VG.Impl.MlDsa.AArch64.Optimized.Response.addNorm
-      [(.x0,.ptr (yP p r)),(.x1,.ptr t1P),(.x2,.imm (p.γ₁-p.β))]) (.block and24))
+      [(.x0,.ptr (yP p r)),(.x1,.ptr (prodP r)),(.x2,.imm (p.γ₁-p.β))]) (.block and24))
 
 end VG.Impl.MlDsa.AArch64.Sign.Optimized

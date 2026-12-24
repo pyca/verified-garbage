@@ -44,21 +44,19 @@ theorem optimizedZ_trace {p : Params} {S : Nat} (hp : Ok3 p) {t r : Nat} (hr : r
       (Impl.MlDsa.AArch64.Sign.Optimized.zR p r) fun _ _=>True := by
   have hc := optimizedZChk_ok hp r hr
   simp only [optimizedZChk,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hyr,hcr⟩,hyw⟩,hsep⟩,hb⟩,zp⟩,yp⟩,_⟩,_⟩,_⟩,_⟩,hwp⟩,hcs⟩ := hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hyr,hcr⟩,hyw⟩,hsep⟩,hb⟩,zp⟩,yp⟩,_⟩,_⟩,_⟩,_⟩,hwp⟩,hcs⟩,_⟩,_⟩ := hc
   let I := fun c s => ∃σ,PositiveIZ p S σ t r s ∧ cV p σ (p.ℓ*t)=c
-  let J := fun s => (∃σ,PositiveIZb p S σ t r s) ∧ RawReduced s.mem (pa s t1P)
+  let J := fun s => (∃σ,PositiveIZb p S σ t r s) ∧ RawReduced s.mem (pa s (prodP r))
   have ht (c : IPoly) : RelCT isa (fun x y=>LRel S (sgR p) (sgW p) x y ∧ I c x ∧ I c y)
       (Impl.MlDsa.AArch64.Sign.Optimized.zR p r) fun _ _=>True := by
     unfold Impl.MlDsa.AArch64.Sign.Optimized.zR
     refine seqL (I := I c) (J := J) ?_ ?_ (seqL (J := fun _=>True) ?_ ?_ ?_)
-    · apply challengeProduct_tr (t := t) hcs
+    · apply challengeProduct_tr (S := S) (t := t) (by omega_using [hr]) hcs
       intro x y ⟨L,⟨σ,hx,ex⟩,⟨τ,hy,ey⟩⟩
-      exact ⟨L,σ,τ,hx.1.b,hy.1.b,ex.trans ey.symm,⟨_,hx.1.b.l.k.d.s1 r hr⟩,_,hy.1.b.l.k.d.s1 r hr⟩
+      exact ⟨L,σ,τ,hx.1.b,hy.1.b,ex.trans ey.symm⟩
     · rintro x L ⟨σ,hx,_⟩
-      refine WP.mono_syms (challengeProduct_ok hx.1.b hcs (hx.1.b.l.k.d.s1 r hr)) fun a ⟨hpa,_,hprod,_⟩ hsa => ?_
-      refine ⟨⟨_,hpa⟩,⟨σ,hx.1.step hpa hsa zp yp hwp⟩,?_⟩
-      rw [hpa.pa (by decide)]
-      exact hprod.1
+      refine WP.mono_syms (challengeProduct_ok hx.1.b (by omega_using [hr]) hcs hx.2.2) fun a ⟨hpa,_,hprod,_⟩ hsa => ?_
+      exact ⟨⟨_,hpa⟩,⟨σ,hx.1.step hpa hsa zp yp hwp⟩,hprod.raw.1⟩
     · apply Response.addNormAt_tr (S := S) (inB_argOk hyr) (inB_argOk hcr)
       intro x y ⟨L,⟨⟨σ,hx⟩,rx⟩,⟨⟨τ,hy⟩,ry⟩⟩
       have fx : Reduced x.mem (pa x (yP p r)) := by

@@ -57,30 +57,30 @@ structure PositiveChallenge (p : Params) (S : Nat) (σ : State) (t : Nat) (s : S
   ct : bytesAt s.mem (pa s (sc oCT)) (cLen p)=CTv p σ (p.ℓ*t)
   challenge : Pl s 0 (toRq (cV p σ (p.ℓ*t)))
   sampled : (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ*t))).isSome
-  win : WinAt s.mem (pa s (sc oPS)) (cV p σ (p.ℓ*t))
+  win : PairWin p.η p.τ s.mem (pa s (sc oPS)) (pa s (sc oWB)) (cV p σ (p.ℓ*t))
 
 def positiveChallengeChk (p : Params) : Bool :=
-  winChk (sgR p) (sgW p) cP && icwChk p [(sc oPS,244)] p.k &&
-  keepB (sgR p) (sgW p) [(sc oPS,244)] (sc oCT) (cLen p) && keepB (sgR p) (sgW p) [(sc oPS,244)] cP 1024 &&
-  decide (p.τ≤60)
+  let ws := [(sc oPS,244),(sc oWB,512)]
+  winChk p (sgR p) (sgW p) cP && icwChk p ws p.k &&
+  keepB (sgR p) (sgW p) ws (sc oCT) (cLen p) && keepB (sgR p) (sgW p) ws cP 1024
 
 theorem positiveChallengeChk_ok {p : Params} (hp : Ok3 p) : positiveChallengeChk p=true := by
   rcases hp with rfl | rfl | rfl <;> decide +kernel
 
 theorem positiveChallenge_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
     (hp : Ok3 p) (h : PositiveIB p S σ t s) (h1 : (s.gpr .x0).setWidth 32=1) :
-    WP isa (windowsAt cP) s (PositiveChallenge p S σ t) := by
+    WP isa (windowsAt p cP) s (PositiveChallenge p S σ t) := by
   have hc := positiveChallengeChk_ok hp
-  simp only [positiveChallengeChk,Bool.and_eq_true,decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨hw,hk⟩,hct⟩,hcP⟩,hτ⟩ := hc
+  simp only [positiveChallengeChk,Bool.and_eq_true] at hc
+  obtain ⟨⟨⟨hw,hk⟩,hct⟩,hcP⟩ := hc
   obtain ⟨hf,hsampled⟩ := h.ok h1
   have L := h.c.masks.l.st.lay
   have hw' := hw
   simp only [winChk,Bool.and_eq_true] at hw'
-  refine WP.mono_syms (windowsAt_ok L hw (chal_of hp hsampled) hτ hf) fun u ⟨hP,_,hv⟩ hy => ?_
-  refine ⟨h.c.step hP hy hk (by simpa using hw'.1.1.1),(L.keepBytes hP hct).trans h.ct,
+  refine WP.mono_syms (windowsAt_ok L hw (chal_of hp hsampled) hf) fun u ⟨hP,_,hv⟩ hy => ?_
+  refine ⟨h.c.step hP hy hk (by simpa using hw'.1.1.1.1.1.1.1),(L.keepBytes hP hct).trans h.ct,
     L.keepPoly hP hcP hf,hsampled,?_⟩
-  rw [hP.pa (by decide)]
+  rw [hP.pa (by decide),hP.pa (by decide)]
   exact hv
 
 end VG.Proof.MlDsa.AArch64.Sign

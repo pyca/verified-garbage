@@ -109,7 +109,7 @@ def kbChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
 
 /-- The windows of the challenge are kept too. -/
 def kwChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
-  kbChk p ws && keepB (sgR p) (sgW p) ws (sc oPS) 244
+  kbChk p ws && keepB (sgR p) (sgW p) ws (sc oPS) 244 && keepB (sgR p) (sgW p) ws (sc oWB) 512
 
 theorem chal_of {p : Params} (hp : Ok3 p) {σ : State} {κ : Nat}
     (h : (sampleInBall p.τ maxBounds.ball (CTv p σ κ)).isSome) : Chal p.τ (cV p σ κ) := by

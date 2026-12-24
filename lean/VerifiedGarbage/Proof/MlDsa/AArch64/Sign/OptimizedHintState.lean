@@ -57,7 +57,7 @@ structure PositiveIRb (p : Params) (S : Nat) (σ : State) (t i : Nat) (s : State
 
 def PositiveIR (p : Params) (S : Nat) (σ : State) (t i : Nat) (s : State) : Prop :=
   PositiveIRb p S σ t i s ∧
-    s.gpr .x24=bit (ZOk p σ (p.ℓ*t) ∧ ∀j<i,normRq [R0v p σ (p.ℓ*t) j]<p.γ₂-p.β)
+    s.gpr .x24=bit (ZOk p σ (p.ℓ*t) ∧ ∀j<i,normRq [R0v p σ (p.ℓ*t) j]<p.γ₂-p.β) ∧ OddProd p σ t (p.ℓ+i) s
 
 def positiveRfam (p : Params) (ws : List (Ptr × Nat)) (i : Nat) : Bool :=
   kwChk p ws && famChk (sgR p) (sgW p) ws (yBase p) p.ℓ &&
@@ -77,9 +77,9 @@ theorem PositiveIRb.step {p : Params} {S : Nat} {σ s u : State} {t i : Nat}
 
 theorem positiveIR_of_IZ {p : Params} {S : Nat} {σ s : State} {t : Nat}
     (h : PositiveIZ p S σ t p.ℓ s) : PositiveIR p S σ t 0 s := by
-  refine ⟨⟨h.1.b,h.1.z,by intro j hj; omega,by intro j hj; omega,?_,h.1.ones⟩,?_⟩
+  refine ⟨⟨h.1.b,h.1.z,by intro j hj; omega,by intro j hj; omega,?_,h.1.ones⟩,?_,h.2.2⟩
   · simpa using h.1.w
-  · rw [h.2]
+  · rw [h.2.1]
     apply bit_congr
     simp [ZOk]
 
@@ -209,7 +209,7 @@ theorem hintChallenge_ok {p : Params} {S : Nat} {σ s : State} {t : Nat} (hp : O
   have hc := hintChallengeChk_ok hp
   simp only [hintChallengeChk,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨hr,hw⟩,hl⟩,hct⟩,hy⟩,hh⟩,hlow⟩,ho⟩ := hc
-  obtain ⟨b,h24⟩ := h
+  obtain ⟨b,h24,_⟩ := h
   have L := b.b.l.st.lay
   have ht : ForwardRoots s (pa s cP) := ⟨b.b.l.k.d.roots.nttTableAt (L.inW hw),b.b.l.k.d.roots.forward.readable⟩
   refine WP.mono_syms (positiveNttAt_layout L hr hw ht b.b.c.1) fun u ⟨hP,h24u,hv⟩ hs => ?_

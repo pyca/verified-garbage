@@ -26,7 +26,7 @@ open VG.Spec.Sha3 (bytesAt)
 
 /-- The tables of the secret vectors, `t̂₀` and the mask seed `ρ″`. -/
 structure PositiveIK (p : Params) (S : Nat) (σ s : State) : Prop where
-  d : PositiveID p S σ p.ℓ p.k p.k s
+  d : PositiveID p S σ (nTab p) p.k s
   rpp : bytesAt s.mem (pa s (sc oMS)) 64=rppOf p σ
 
 theorem seedWrites_ok {p : Params} (hp : Ok3 p) :
@@ -36,9 +36,9 @@ theorem seedWrites_ok {p : Params} (hp : Ok3 p) :
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
 theorem positiveSeed_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
-    (hp : Ok3 p) {σ s : State} (hs : PositiveID p S σ p.ℓ p.k p.k s) :
+    (hp : Ok3 p) {σ s : State} (hs : PositiveID p S σ (nTab p) p.k s) :
     WP isa (maskSeed keccak.callee) s (PositiveIK p S σ) := by
-  obtain ⟨_,_,_,hc,hkeep,_,hsk⟩ := dChk_spec (dChk_ok hp)
+  obtain ⟨_,_,hc,hkeep,_,hsk⟩ := dChk_spec (dChk_ok hp)
   refine WP.mono_syms (shake_ok hP.stk hP.s64 hs.im.st.lay (by simp) hc)
     fun t ⟨hpt,_,hb⟩ hy => ⟨hs.step hpt hy hkeep (seedWrites_ok hp),?_⟩
   rw [hpt.pa (by decide),hb]
