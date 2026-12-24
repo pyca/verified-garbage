@@ -59,7 +59,7 @@ theorem mulQJEG_with (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
     (hVt : ∀ w ∈ V, bitsAt c.n 0 + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n 0)
     (hwnd : ∀ {P : Point c.C}, onCurve c.C P = true → ∀ {k : Nat}, k ≤ 2 * 32 ^ ((jwQO c).J - 1) →
       ∀ {base : Addr} {s : State}, Scr s base size → ModOkW (jwQO c).M size c.C.p s.mem base → G base s →
-      JacWinFixedO (jwQO c) c.C base s P k →
+      ∀ {g : Reg → BitVec 64}, Fixed c base g s.mem → JacWinFixedO (jwQO c) c.C base s P k →
       WP isa wnd.inline s fun s' => KeepRegs (powClob (jwQO c).M.n) s s' ∧
         Unch base (jwW (jwQO c) ++ V) s.mem s'.mem ∧ ModOkW (jwQO c).M size c.C.p s'.mem base ∧
         (∀ x ∈ [(jwQO c).R.x, (jwQO c).R.y, (jwQO c).R.z], wordsVal s'.mem base x (jwQO c).M.n < c.C.p) ∧
@@ -168,7 +168,7 @@ theorem mulQJEG_with (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
         rw [List.mem_singleton.mp hi]; exact sl_le c h7 (by decide)
   obtain hkJ : kO + e ≤ 2 * 32 ^ ((jwQO c).J - 1) := by
     rw [hJ]; omega_arith
-  refine WP.seq (WP.mono (hwnd hP hkJ hs₃ hM₃ hG₃ hF) fun s₄ ⟨K₄, U₄, M₄, L₄, R₄⟩ => ?_)
+  refine WP.seq (WP.mono (hwnd hP hkJ hs₃ hM₃ hG₃ F₃ hF) fun s₄ ⟨K₄, U₄, M₄, L₄, R₄⟩ => ?_)
   rw [show jwW (jwQO c) = jwW (jwQ c) from rfl, jwW_eq] at U₄
   obtain hs₄ := hs₃.of_keepRegs K₄ (rdi_not_powClob _)
   obtain F₄ := F₃.unch h7 hn ((fixedOk_slW (by decide)).append hV) U₄
