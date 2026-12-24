@@ -347,7 +347,7 @@ theorem Exec.kregKeep {c : Prog isa} (hc : ∀ i ∈ instrs c, writesK i = false
 
 /-! ### One opmask register at a time -/
 
-open VG.Impl.Scrub.X86_64 (kWrites kMaskL kMask kRegsOf)
+open VG.Impl.Scrub.X86_64 (kWrites kMaskL kMask kRegsIn kRegsOf)
 
 /-- An instruction keeps every opmask register that `kWrites` does not list. -/
 theorem exec_kregQ {i : Instr} {s s' : State} {q : KReg} (hq : (kWrites i).testBit q.ctorIdx = false)
@@ -457,7 +457,7 @@ theorem testBit_kMask (c : Prog isa) (j : Nat) :
 theorem not_mem_kRegsOf {c : Prog isa} {q : KReg} (h : q ∉ kRegsOf c) :
     ∀ i ∈ instrs c, (kWrites i).testBit q.ctorIdx = false := by
   have hb : (kMask c).testBit q.ctorIdx = false := by
-    unfold kRegsOf at h
+    unfold kRegsOf kRegsIn at h
     simp only [List.mem_filter, not_and, Bool.not_eq_true] at h
     exact h (by cases q <;> decide)
   rw [testBit_kMask, List.any_eq_false] at hb

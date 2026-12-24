@@ -289,10 +289,14 @@ def kMask : Prog isa → Nat
   | .frame i b j => Nat.lor (kWrites i) (Nat.lor (kMask b) (kWrites j))
   | .icall i _ b n => Nat.lor (kWrites i) (Nat.lor (kMask b) (kMask n))
 
-/-- The opmask registers code may write, in order. Irreducible, so that the
-elaborator, unifying two cleanups, compares the code rather than walk it. -/
-@[irreducible] def kRegsOf (c : Prog isa) : List KReg :=
-  [.k0, .k1, .k2, .k3, .k4, .k5, .k6, .k7].filter fun k => Nat.testBit (kMask c) k.ctorIdx
+/-- The opmask registers whose bits `m` has, in order. -/
+def kRegsIn (m : Nat) : List KReg :=
+  [.k0, .k1, .k2, .k3, .k4, .k5, .k6, .k7].filter fun k => Nat.testBit m k.ctorIdx
+
+/-- The opmask registers code may write, in order: `kMask` evaluated once, not
+for each register. Irreducible, so that the elaborator, unifying two cleanups,
+compares the code rather than walk it. -/
+@[irreducible] def kRegsOf (c : Prog isa) : List KReg := kRegsIn (kMask c)
 
 /-- `kxorw k, k, k` of each opmask register of `kc`, which zeroes it. -/
 def kClear (kc : List KReg) : List Instr := kc.map fun k => .kxorw k k k
