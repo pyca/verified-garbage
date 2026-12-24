@@ -881,3 +881,7 @@ pub(crate) mod vg_mlkem768_kpke_keygen_row;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem768_kpke_keygen_row_avx512.rs"]
 pub(crate) mod vg_mlkem768_kpke_keygen_row_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem16_sample8_squeeze_p_avx512.rs"]
+pub(crate) mod vg_mlkem16_sample8_squeeze_p_avx512;
