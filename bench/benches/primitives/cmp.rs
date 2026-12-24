@@ -57,7 +57,7 @@ fn profile(name: &str, mut f: impl FnMut()) {
     let on = [0, 500, 0, 500];
     unsafe { setitimer(2, &on, std::ptr::null_mut()) };
     let t = Instant::now();
-    while t.elapsed().as_secs_f64() < 2.0 {
+    while t.elapsed().as_secs_f64() < 6.0 {
         f();
     }
     unsafe { setitimer(2, &[0; 4], std::ptr::null_mut()) };
@@ -82,6 +82,21 @@ fn profile(name: &str, mut f: impl FnMut()) {
         let s = if i == 0 || p > syms[syms.len() - 1].0 + (1 << 16) { "?" } else { &syms[i - 1].1 };
         let s = s.rfind("vg_").map_or(s, |j| &s[j..]);
         *count.entry(s.to_string()).or_insert(0usize) += 1;
+    }
+    let mut hot = std::collections::HashMap::new();
+    for p in &PCS[..n] {
+        let p = p.load(Ordering::Relaxed).wrapping_sub(base);
+        let i = syms.partition_point(|s| s.0 <= p);
+        if i > 0 {
+            *hot.entry((i - 1, (p - syms[i - 1].0) / 32)).or_insert(0usize) += 1;
+        }
+    }
+    let mut h: Vec<_> = hot.into_iter().filter(|x| x.1 * 1000 >= n).collect();
+    h.sort();
+    for ((i, o), k) in h {
+        if !syms[i].1.contains("keccak") {
+            eprintln!("HOT {name} {:5.2}% {} +{}", 100.0 * k as f64 / n as f64, syms[i].1.rfind("vg_").map_or(&syms[i].1[..], |j| &syms[i].1[j..]), o * 8);
+        }
     }
     let mut c: Vec<_> = count.into_iter().collect();
     c.sort_by_key(|x| std::cmp::Reverse(x.1));
@@ -196,8 +211,11 @@ pub fn run() {
     for l in std::fs::read_to_string("/proc/cpuinfo").unwrap().lines().filter(|l| l.starts_with("model name") || l.starts_with("CPU part")).take(1) {
         eprintln!("CMP {l}");
     }
+    #[cfg(any())]
     dsa!(mldsa44, SigningKey44, VerifyingKey44, fastpq_mldsa44_keygen, fastpq_mldsa44_sign, fastpq_mldsa44_verify, 1312, 2560, 2420);
+    #[cfg(any())]
     dsa!(mldsa65, SigningKey65, VerifyingKey65, fastpq_mldsa65_keygen, fastpq_mldsa65_sign, fastpq_mldsa65_verify, 1952, 4032, 3309);
+    #[cfg(any())]
     dsa!(mldsa87, SigningKey87, VerifyingKey87, fastpq_mldsa87_keygen, fastpq_mldsa87_sign, fastpq_mldsa87_verify, 2592, 4896, 4627);
     let cpu = unsafe { fastpq_cpu() };
     let seed = [9u8; 64];
