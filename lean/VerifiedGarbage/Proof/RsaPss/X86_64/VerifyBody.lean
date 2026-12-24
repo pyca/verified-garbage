@@ -260,7 +260,7 @@ theorem vmid_ok {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Pbkdf2.Md.X86_64.Calls.
     let pos := if ff then db - (W 36).toNat - 1 else if lz dbL < db then lz dbL else 0
     let val := if lz dbL < db then dbL.getD (lz dbL) 0 else 0
     WP isa (seqs [.block acc0, mgfXor H g, .block clearTop, scanCheck H]) u fun u' => Lay u' F S ∧
-      u'.rd = u.rd ∧ u'.wr = u.wr ∧ (∀ r ∈ [Reg.r13, .r14, .r15, .rsp], u'.gpr r = u.gpr r) ∧
+      u'.rd = u.rd ∧ u'.wr = u.wr ∧ (∀ r ∈ [Reg.rbp, .r13, .r14, .r15, .rsp], u'.gpr r = u.gpr r) ∧
       ∃ V' W', Rep u'.mem F S V' W' ∧
         (W' 33 = 0 ↔ acc0V (V (oEm + k - 1)) (V oEm) (V (oEm + lo)) ((0xFF : Byte) >>> z) lo = 0 ∧
           (if ff then (∀ i < pos, dbL.getD i 0 = 0) ∧ dbL.getD pos 0 = 1
@@ -347,7 +347,7 @@ theorem vback_ok (lk : Pbkdf2.Md.X86_64.MgfLink H hH) {dn : String} {f : MdFns} 
     let msg := Spec.RsaPss.zeros 8 ++ (List.range H.D).map (bytesF u.mem dig) ++
       ((List.range db).map fun i => V (oEm + lo + i)).drop (pos + 1)
     WP isa (seqs [clearY, copyDigest H, copyDb H, shift H, .block (verifyNb H), ctHash f H, cmpH H]) u fun u' =>
-      Lay u' F S ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧ (∀ r ∈ [Reg.r13, .r14, .r15, .rsp], u'.gpr r = u.gpr r) ∧
+      Lay u' F S ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧ (∀ r ∈ [Reg.rbp, .r13, .r14, .r15, .rsp], u'.gpr r = u.gpr r) ∧
       (∃ V' W', Rep u'.mem F S V' W' ∧
         ∀ j < nW, j ≠ 28 → j ≠ 29 → j ≠ 30 → j ≠ 44 → j ≠ 45 → j ≠ 46 → W' j = W j) ∧
       u'.gpr .rax = if W 33 = 0 ∧ ∀ i < H.D, (lk.G.hash msg).getD i 0 = V (oEm + lo + db + i) then 1 else 0 := by
@@ -517,7 +517,7 @@ theorem fixedSaltBack_ok (lk : Pbkdf2.Md.X86_64.MgfLink H hH)
       (List.range sl).map (fun i => V (oEm + lo + db - sl + i))
     WP isa (fixedSaltBack f H) u fun u' =>
       Lay u' F S ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧
-      (∀ r ∈ [Reg.r13, .r14, .r15, .rsp], u'.gpr r = u.gpr r) ∧
+      (∀ r ∈ [Reg.rbp, .r13, .r14, .r15, .rsp], u'.gpr r = u.gpr r) ∧
       (∃ V' W', Rep u'.mem F S V' W' ∧
         ∀ j < nW, j ≠ 27 → j ≠ 28 → j ≠ 29 → j ≠ 30 → W' j = W j) ∧
       u'.gpr .rax = if W 33 = 0 ∧ ∀ i < H.D,
@@ -685,7 +685,7 @@ theorem saltBack_ok (lk : Pbkdf2.Md.X86_64.MgfLink H hH) {dn : String} (hdk : Di
       ((List.range db).map fun i => V (oEm + lo + i)).drop (pos + 1)
     WP isa (saltBack f H) u fun u' =>
       Lay u' F S ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧
-      (∀ r ∈ [Reg.r13, .r14, .r15, .rsp], u'.gpr r = u.gpr r) ∧
+      (∀ r ∈ [Reg.rbp, .r13, .r14, .r15, .rsp], u'.gpr r = u.gpr r) ∧
       (∃ V' W', Rep u'.mem F S V' W' ∧
         ∀ j < nW, j ≠ 27 → j ≠ 28 → j ≠ 29 → j ≠ 30 →
           j ≠ 44 → j ≠ 45 → j ≠ 46 → W' j = W j) ∧
@@ -694,7 +694,7 @@ theorem saltBack_ok (lk : Pbkdf2.Md.X86_64.MgfLink H hH) {dn : String} (hdk : Di
   intro msg
   let Q := fun u' : State =>
     Lay u' F S ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧
-      (∀ r ∈ [Reg.r13, .r14, .r15, .rsp], u'.gpr r = u.gpr r) ∧
+      (∀ r ∈ [Reg.rbp, .r13, .r14, .r15, .rsp], u'.gpr r = u.gpr r) ∧
       (∃ V' W', Rep u'.mem F S V' W' ∧
         ∀ j < nW, j ≠ 27 → j ≠ 28 → j ≠ 29 → j ≠ 30 →
           j ≠ 44 → j ≠ 45 → j ≠ 46 → W' j = W j) ∧
@@ -844,9 +844,8 @@ slots. -/
 structure VDone (Hs Gs : Spec.Mgf1.Hash) (s t : State) : Prop where
   L : Lay t (fb s) (stackArg s 4)
   wr : t.wr = frR s :: s.wr
-  cs : ∀ r ∈ [Reg.r13, .r14, .r15], t.gpr r = s.gpr r
+  cs : ∀ r ∈ [Reg.rbp, .r13, .r14, .r15], t.gpr r = s.gpr r
   rbx : t.mem.readW (off (fb s) sRbx) 64 = s.gpr .rbx
-  rbp : t.mem.readW (off (fb s) sRbp) 64 = s.gpr .rbp
   r12 : t.mem.readW (off (fb s) sR12) 64 = s.gpr .r12
   out : (t.gpr .rax).setWidth 32 = if verifyOut Hs Gs s then 1 else 0
 
@@ -907,17 +906,16 @@ variable {tsH tsG : List FnTable} {Hs Gs : Spec.Mgf1.Hash}
 
 theorem vfail_done {s t : State} {V : Nat → Byte} {W : Nat → BitVec 64}
     (L : Lay t (fb s) (stackArg s 4)) (R : Rep t.mem (fb s) (stackArg s 4) V W) (hw : t.wr = frR s :: s.wr)
-    (hcs : ∀ r ∈ [Reg.r13, .r14, .r15], t.gpr r = s.gpr r)
-    (h41 : W 41 = s.gpr .rbx) (h42 : W 42 = s.gpr .rbp) (h43 : W 43 = s.gpr .r12) (hf : verifyOut Hs Gs s = false) :
+    (hcs : ∀ r ∈ [Reg.rbp, .r13, .r14, .r15], t.gpr r = s.gpr r)
+    (h41 : W 41 = s.gpr .rbx) (h43 : W 43 = s.gpr .r12) (hf : verifyOut Hs Gs s = false) :
     WP isa verifyFail t (VDone Hs Gs s) := by
   refine WP.mono (WP.keep [.rax] (Q := fun t' => t'.mem = t.mem ∧ t'.gpr .rax = 0) ?_ rfl)
     fun t' ⟨⟨hm, hax⟩, k⟩ => ?_
   · xrun [verifyFail]
   have R' : Rep t'.mem (fb s) (stackArg s 4) V W := hm ▸ R
-  refine ⟨L.congr (k.gpr (by decide)) k.2.2 (by rw [hm]), k.2.2.trans hw, fun r hr => ?_, ?_, ?_, ?_, ?_⟩
-  · rw [k.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> decide), hcs r hr]
+  refine ⟨L.congr (k.gpr (by decide)) k.2.2 (by rw [hm]), k.2.2.trans hw, fun r hr => ?_, ?_, ?_, ?_⟩
+  · rw [k.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide), hcs r hr]
   · rw [R'.rd (d := sRbx) 41 rfl (by decide), h41]
-  · rw [R'.rd (d := sRbp) 42 rfl (by decide), h42]
   · rw [R'.rd (d := sR12) 43 rfl (by decide), h43]
   · rw [hax, hf]; rfl
 

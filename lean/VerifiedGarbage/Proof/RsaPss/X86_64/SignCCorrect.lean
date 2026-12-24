@@ -149,12 +149,12 @@ regions and below the frame. -/
 theorem tab_read {s : State} (hp : SPre tsH tsG s) {m : Mem} (hM : Frame (wrR s) s.mem m) {i o : Nat}
     (hi : i = 16 ∨ i = 17) (ho : o + 8 ≤ 56) :
     m.readW (off (stackArg s i) o) 64 = s.mem.readW (off (stackArg s i) o) 64 := by
-  obtain hw : (stackArg s i).toNat + 56 ≤ 2 ^ 64 := by rcases hi with rfl | rfl <;> [have := hp.wTH; have := hp.wTG] <;> omega_using [this]
+  obtain hw : (stackArg s i).toNat + 56 ≤ 2 ^ 64 := by rcases hi with rfl | rfl | rfl | rfl <;> [have := hp.wTH; have := hp.wTG] <;> omega_using [this]
   refine hM.readW (r := ⟨stackArg s i, 56⟩) (Offset.contains_base _ (by omega_using [ho]) (by omega_using [ho])) (fun r hr => ?_) (by decide)
   obtain sH : Region.Sub ⟨stackArg s 16, 56⟩ ⟨stackArg s 16, 88⟩ := Region.sub_prefix (by decide)
   obtain sG : Region.Sub ⟨stackArg s 17, 56⟩ ⟨stackArg s 17, 88⟩ := Region.sub_prefix (by decide)
   simp only [wrR, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hi with rfl | rfl <;> rcases hr with rfl | rfl | rfl
+  rcases hi with rfl | rfl | rfl | rfl <;> rcases hr with rfl | rfl | rfl
   · exact (hp.dKtH.sub_right sH).symm
   · exact (hp.dOtH.sub_right sH).symm
   · exact (hp.dstH.sub_right sH).symm
@@ -752,7 +752,7 @@ theorem em_input {m : Mem} {S : Addr} {V : Nat → Byte} {lo el k : Nat} {e : Li
   by_cases hi : i < lo
   · rw [ifn (fun ⟨p, hp, a, b⟩ => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl <;> dsimp only at a b <;> omega_arith)]
+      rcases hp with rfl | rfl | rfl | rfl <;> dsimp only at a b <;> omega_arith)]
     rw [List.getElem_append_left (by simp [Spec.RsaPss.zeros]; omega_using [hi])]
     simp only [upd, Spec.RsaPss.zeros, List.getElem_replicate]
     rw [ifp (by omega_using [hlo, hi])]
@@ -860,7 +860,7 @@ def PStep (args : List Instr) (privN : String) (privC : Prog isa) (s : State) : 
     W 16 = s.gpr .rdi → W 17 = s.gpr .rcx → W 18 = s.gpr .rdx → W 19 = s.gpr .r8 → W 20 = s.gpr .r9 →
     W 22 = stackArg s 15 →
     WP isa (.seq (.block args) (.call privN privC)) u fun u' => ∃ W', Lay u' (fb s) (stackArg s 14) ∧
-      u'.wr = u.wr ∧ (∀ r ∈ [Reg.r13, .r14, .r15], u'.gpr r = u.gpr r) ∧
+      u'.wr = u.wr ∧ (∀ r ∈ [Reg.rbp, .r13, .r14, .r15], u'.gpr r = u.gpr r) ∧
       u'.mxcsr.extractLsb' 6 10 = u.mxcsr.extractLsb' 6 10 ∧ Rep u'.mem (fb s) (stackArg s 14) V W' ∧
       (∀ j, 40 < j → j < nW → W' j = W j) ∧
       Spec.Rsa.writtenOutcome u'.mem (s.gpr .rdi) (s.gpr .rcx).toNat ((u'.gpr .rax).setWidth 32)
@@ -906,11 +906,11 @@ theorem signCWith_ok {f : MdFns} {g : Impl.Mgf1.X86_64.Table.Fns} {privN : Strin
   obtain hw3 : t3.wr = frR s :: s.wr := k3.2.2.trans (k2'.2.2.trans (k2.2.2.trans k1.2.2))
   obtain hrd3 : t3.rd = s.rd := k3.2.1.trans (k2'.2.1.trans (k2.2.1.trans k1.2.1))
   obtain hsy3 : t3.syms = s.syms := sy3.trans (sy2'.trans (sy2.trans sy1))
-  obtain hcs3 : ∀ r ∈ [Reg.r13, .r14, .r15], t3.gpr r = s.gpr r := fun r hr => by
+  obtain hcs3 : ∀ r ∈ [Reg.rbp, .r13, .r14, .r15], t3.gpr r = s.gpr r := fun r hr => by
     have : r ∉ [Reg.r11] ∧ r ∉ [Reg.rsi, .rax] ∧ r ∉ [Reg.rax] := by
-      simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp
+      simp at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp
     rw [k3.gpr this.1, k2'.gpr this.1, k2.gpr this.2.1, k1.gpr this.2.2]
-    simp only [allocState_gpr']; rw [ifn (by simp at hr; rcases hr with rfl | rfl | rfl <;> simp)]
+    simp only [allocState_gpr']; rw [ifn (by simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp)]
   obtain hax3 : t3.gpr .rax = BitVec.ofNat 64 (s.mem (s.gpr .rdx)).toNat := by
     rw [k3.gpr (by decide), k2'.gpr (by decide), hax2]
   refine WP.seq (WP.mono (Q := SDone s) ?_ fun t D => restore_ok hp D)
@@ -925,7 +925,7 @@ theorem signCWith_ok {f : MdFns} {g : Impl.Mgf1.X86_64.Table.Fns} {privN : Strin
   · -- `n₀ = 0`: refused.
     rw [decide_eq_true_eq] at hb
     obtain h0 : n₀ = 0 := BitVec.eq_of_toNat_eq hb
-    refine fail_done hp L3 R3 hw3 hcs3 (by simp [proW, upd]) (by simp [proW, upd]) (by simp [proW, upd])
+    refine fail_done hp L3 R3 hw3 hcs3 (by simp [proW, upd]) (by simp [proW, upd])
       (by simp [proW, upd]) (by simp [proW, upd]) E.hH E.hG ?_ hx3'
     rw [signOut, hnB, h0]; exact RsaPss.sign_zero₂ ..
   rw [decide_eq_false_iff_not] at hb
@@ -1002,17 +1002,17 @@ theorem signCWith_ok {f : MdFns} {g : Impl.Mgf1.X86_64.Table.Fns} {privN : Strin
   obtain hM9 : Frame (wrR s) s.mem t9.mem := by rw [hm9]; exact hM8
   obtain hw9 : t9.wr = frR s :: s.wr := k9.2.2.trans (wr8.trans (k7.2.2.trans hw6))
   obtain hrd9 : t9.rd = s.rd := k9.2.1.trans (rd8.trans (k7.2.1.trans hrd6))
-  obtain hcs9 : ∀ r ∈ [Reg.r13, .r14, .r15], t9.gpr r = s.gpr r := fun r hr => by
-    obtain h1 : r ∈ calleeSaved := by simp at hr; rcases hr with rfl | rfl | rfl <;> decide
-    rw [k9.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp), cs8 r h1, g7,
-      g46 r (by simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp),
-      k4.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp), hcs3 r hr]
+  obtain hcs9 : ∀ r ∈ [Reg.rbp, .r13, .r14, .r15], t9.gpr r = s.gpr r := fun r hr => by
+    obtain h1 : r ∈ calleeSaved := by simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
+    rw [k9.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp), cs8 r h1, g7,
+      g46 r (by simp at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp),
+      k4.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp), hcs3 r hr]
   obtain hmx9 : t9.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10 := by rw [hx9, mx8, hx7]; exact hx6'
   refine WP.ite (M := isa) _ (show isa.eval .e t9 = _ from hz9) (fun hb9 => ?_) (fun hb9 => ?_)
   · -- No encoding: refused.
     rw [decide_eq_true_eq] at hb9
     refine fail_done hp L9 R9 hw9 hcs9 (by simp [hW6, proW1, proW, upd]) (by simp [hW6, proW1, proW, upd])
-      (by simp [hW6, proW1, proW, upd]) (by simp [hW6, proW1, proW, upd]) (by simp [hW6, proW1, proW, upd])
+      (by simp [hW6, proW1, proW, upd]) (by simp [hW6, proW1, proW, upd])
       E.hH E.hG ?_ hmx9
     rw [signOut, RsaPss.sign_encode₂ Hs Gs heb, hHl]
     cases he : Spec.RsaPss.encode Hs Gs (Spec.Rsa.bytesAt s.mem (stackArg s 10) T.H.D)
@@ -1035,10 +1035,9 @@ theorem signCWith_ok {f : MdFns} {g : Impl.Mgf1.X86_64.Table.Fns} {privN : Strin
       (by simp [hW6, proW1, proW, upd]) (by simp [hW6, proW1, proW, upd]) (by simp [hW6, proW1, proW, upd])
       (by simp [hW6, proW1, proW, upd]))
     fun u3 ⟨W2, L3', wr3, cs3, mx3, R3', w, hout3⟩ => ?_
-  refine ⟨L3', wr3.trans hw9, fun r hr => (cs3 r hr).trans (hcs9 r hr), ?_, ?_, ?_, ⟨Hs, Gs, E.hH, E.hG, ?_⟩,
+  refine ⟨L3', wr3.trans hw9, fun r hr => (cs3 r hr).trans (hcs9 r hr), ?_, ?_, ⟨Hs, Gs, E.hH, E.hG, ?_⟩,
     by rw [mx3]; exact hmx9⟩
   · rw [R3'.rd (d := sRbx) 41 rfl (by decide), w 41 (by decide) (by decide)]; simp [hW6, proW1, proW, upd]
-  · rw [R3'.rd (d := sRbp) 42 rfl (by decide), w 42 (by decide) (by decide)]; simp [hW6, proW1, proW, upd]
   · rw [R3'.rd (d := sR12) 43 rfl (by decide), w 43 (by decide) (by decide)]; simp [hW6, proW1, proW, upd]
   · obtain hem : Spec.Rsa.bytesAt t9.mem (off (stackArg s 14) oEm) k = Spec.RsaPss.zeros lo ++ e := by
       rw [bytesAt_off, List.map_congr_left fun i hi => R9.scr _ (by have := List.mem_range.mp hi; unfold oEm oRsa; omega_arith)]

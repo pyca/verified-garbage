@@ -343,9 +343,9 @@ theorem privStepP_ok {privN : String} {privC : Prog isa}
     Rep.bytes_eq R10 R (by unfold oEm oRsa; omega_arith)
   refine ⟨W2, L10.of_rep' R10 R3' rfl (cs3 .rsp (by decide)) wr3, wr3.trans k10.2.2, fun r hr => ?_,
     by rw [mx3, hx10], R3', fun j h hj => hW2b j hj (by omega_arith), by rw [← hem]; exact hout3⟩
-  obtain hr3 : r = .r13 ∨ r = .r14 ∨ r = .r15 := by simpa using hr
-  obtain h1 : r ∈ calleeSaved := by rcases hr3 with rfl | rfl | rfl <;> decide
-  obtain h2 : r ∉ [Reg.rax, .rdi, .rsi, .rdx, .rcx, .r8, .r9] := by rcases hr3 with rfl | rfl | rfl <;> decide
+  obtain hr3 : r = .rbp ∨ r = .r13 ∨ r = .r14 ∨ r = .r15 := by simpa using hr
+  obtain h1 : r ∈ calleeSaved := by rcases hr3 with rfl | rfl | rfl | rfl <;> decide
+  obtain h2 : r ∉ [Reg.rax, .rdi, .rsi, .rdx, .rcx, .r8, .r9] := by rcases hr3 with rfl | rfl | rfl | rfl <;> decide
   rw [cs3 r h1, k10.gpr h2]
 
 /-! ## The function -/

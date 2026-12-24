@@ -48,7 +48,7 @@ pub const VG_RSA_PSS_SIGN_PRECOMPUTED_CRT_IFMA512_FEATURES: verified_garbage_cpu
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pss_sign_precomputed_crt_ifma512(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, digest: *const u8, digest_len: usize, salt: *const u8, salt_len: usize, scratch: *mut u64, scratch_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11], pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEiJrCRQAQAATImkJFgBAABIibwkgAAAAEiJlCSQAAAASImMJIgAAABMiYQkmAAAAEyJjCSgAAAASIuEJOABAABIiYQkKAEAAEiLhCTwAQAASImEJDgBAABIi4Qk+AEAAEiJhCRAAQAASIuEJAACAABIiYQkqAAAAEiLhCQIAgAASImEJLAAAABIi7QkkAAAAA+2BkiFwEyLnCQQAgAATYtbKEyJnCR4AQAA"
+        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEyJpCRYAQAASIm8JIAAAABIiZQkkAAAAEiJjCSIAAAATImEJJgAAABMiYwkoAAAAEiLhCTgAQAASImEJCgBAABIi4Qk8AEAAEiJhCQ4AQAASIuEJPgBAABIiYQkQAEAAEiLhCQAAgAASImEJKgAAABIi4QkCAIAAEiJhCSwAAAASIu0JJAAAAAPtgZIhcBMi5wkEAIAAE2LWyhMiZwkeAEAAA=="
 je 20f
 .base64 "SIuUJIgAAABIweIDSIPqAUiD+AJIg9oASIP4BEiD2gBIg/gISIPaAEiD+BBIg9oASIP4IEiD2gBIg/hASIPaAEg9gAAAAEiD2gBIiZQk2AAAAEiJ0EiDwAdIwegDSImEJOAAAABMi4QkiAAAAEkpwEyJhCTQAAAASIu8JKgAAABIgccACgAAMcCIB0gDvCTQAAAASIu0JOAAAABIi5QkKAEAAEiLjCQ4AQAATIuEJEABAABMi4wk2AAAAEiLhCSoAAAASAUAEAAASIkEJEiLhCSwAAAASC0AAgAASIlEJAhIi4QkEAIAAEiJRCQQSIuEJBgCAABIiUQkGEyLnCR4AQAASYP7AA=="
 je 22f
@@ -111,7 +111,7 @@ jmp 21f
 .base64 "QogEB0mDwAFNOdA="
 jne 219b
 21:
-.base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7FAGAAD2BCQAuQAGAAA="
+.base64 "SIucJEgBAABMi6QkWAEAAEiBxIgBAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIgexQBgAA9gQkALkABgAA"
 220:
 .base64 "xf5/RAwwxf5/RAwQxf5/RAzwxf5/RAzQg8GA"
 jne 220b
@@ -174,7 +174,7 @@ pub const VG_RSA_PSS_SIGN_PRECOMPUTED_CRT_IFMA_FEATURES: verified_garbage_cpu::F
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pss_sign_precomputed_crt_ifma(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, digest: *const u8, digest_len: usize, salt: *const u8, salt_len: usize, scratch: *mut u64, scratch_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11], pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEiJrCRQAQAATImkJFgBAABIibwkgAAAAEiJlCSQAAAASImMJIgAAABMiYQkmAAAAEyJjCSgAAAASIuEJOABAABIiYQkKAEAAEiLhCTwAQAASImEJDgBAABIi4Qk+AEAAEiJhCRAAQAASIuEJAACAABIiYQkqAAAAEiLhCQIAgAASImEJLAAAABIi7QkkAAAAA+2BkiFwEyLnCQQAgAATYtbKEyJnCR4AQAA"
+        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEyJpCRYAQAASIm8JIAAAABIiZQkkAAAAEiJjCSIAAAATImEJJgAAABMiYwkoAAAAEiLhCTgAQAASImEJCgBAABIi4Qk8AEAAEiJhCQ4AQAASIuEJPgBAABIiYQkQAEAAEiLhCQAAgAASImEJKgAAABIi4QkCAIAAEiJhCSwAAAASIu0JJAAAAAPtgZIhcBMi5wkEAIAAE2LWyhMiZwkeAEAAA=="
 je 20f
 .base64 "SIuUJIgAAABIweIDSIPqAUiD+AJIg9oASIP4BEiD2gBIg/gISIPaAEiD+BBIg9oASIP4IEiD2gBIg/hASIPaAEg9gAAAAEiD2gBIiZQk2AAAAEiJ0EiDwAdIwegDSImEJOAAAABMi4QkiAAAAEkpwEyJhCTQAAAASIu8JKgAAABIgccACgAAMcCIB0gDvCTQAAAASIu0JOAAAABIi5QkKAEAAEiLjCQ4AQAATIuEJEABAABMi4wk2AAAAEiLhCSoAAAASAUAEAAASIkEJEiLhCSwAAAASC0AAgAASIlEJAhIi4QkEAIAAEiJRCQQSIuEJBgCAABIiUQkGEyLnCR4AQAASYP7AA=="
 je 22f
@@ -237,7 +237,7 @@ jmp 21f
 .base64 "QogEB0mDwAFNOdA="
 jne 219b
 21:
-.base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7FAGAAD2BCQAuQAGAAA="
+.base64 "SIucJEgBAABMi6QkWAEAAEiBxIgBAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIgexQBgAA9gQkALkABgAA"
 220:
 .base64 "xf5/RAwwxf5/RAwQxf5/RAzwxf5/RAzQg8GA"
 jne 220b
@@ -300,7 +300,7 @@ pub const VG_RSA_PSS_SIGN_PRECOMPUTED_CRT_ADX_FEATURES: verified_garbage_cpu::Fe
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pss_sign_precomputed_crt_adx(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, digest: *const u8, digest_len: usize, salt: *const u8, salt_len: usize, scratch: *mut u64, scratch_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11], pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEiJrCRQAQAATImkJFgBAABIibwkgAAAAEiJlCSQAAAASImMJIgAAABMiYQkmAAAAEyJjCSgAAAASIuEJOABAABIiYQkKAEAAEiLhCTwAQAASImEJDgBAABIi4Qk+AEAAEiJhCRAAQAASIuEJAACAABIiYQkqAAAAEiLhCQIAgAASImEJLAAAABIi7QkkAAAAA+2BkiFwEyLnCQQAgAATYtbKEyJnCR4AQAA"
+        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEyJpCRYAQAASIm8JIAAAABIiZQkkAAAAEiJjCSIAAAATImEJJgAAABMiYwkoAAAAEiLhCTgAQAASImEJCgBAABIi4Qk8AEAAEiJhCQ4AQAASIuEJPgBAABIiYQkQAEAAEiLhCQAAgAASImEJKgAAABIi4QkCAIAAEiJhCSwAAAASIu0JJAAAAAPtgZIhcBMi5wkEAIAAE2LWyhMiZwkeAEAAA=="
 je 20f
 .base64 "SIuUJIgAAABIweIDSIPqAUiD+AJIg9oASIP4BEiD2gBIg/gISIPaAEiD+BBIg9oASIP4IEiD2gBIg/hASIPaAEg9gAAAAEiD2gBIiZQk2AAAAEiJ0EiDwAdIwegDSImEJOAAAABMi4QkiAAAAEkpwEyJhCTQAAAASIu8JKgAAABIgccACgAAMcCIB0gDvCTQAAAASIu0JOAAAABIi5QkKAEAAEiLjCQ4AQAATIuEJEABAABMi4wk2AAAAEiLhCSoAAAASAUAEAAASIkEJEiLhCSwAAAASC0AAgAASIlEJAhIi4QkEAIAAEiJRCQQSIuEJBgCAABIiUQkGEyLnCR4AQAASYP7AA=="
 je 22f
@@ -363,7 +363,7 @@ jmp 21f
 .base64 "QogEB0mDwAFNOdA="
 jne 219b
 21:
-.base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7FAGAAD2BCQAuQAGAAA="
+.base64 "SIucJEgBAABMi6QkWAEAAEiBxIgBAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIgexQBgAA9gQkALkABgAA"
 220:
 .base64 "xf5/RAwwxf5/RAwQxf5/RAzwxf5/RAzQg8GA"
 jne 220b
@@ -422,7 +422,7 @@ jne 220b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pss_sign_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, digest: *const u8, digest_len: usize, salt: *const u8, salt_len: usize, scratch: *mut u64, scratch_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11], pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEiJrCRQAQAATImkJFgBAABIibwkgAAAAEiJlCSQAAAASImMJIgAAABMiYQkmAAAAEyJjCSgAAAASIuEJOABAABIiYQkKAEAAEiLhCTwAQAASImEJDgBAABIi4Qk+AEAAEiJhCRAAQAASIuEJAACAABIiYQkqAAAAEiLhCQIAgAASImEJLAAAABIi7QkkAAAAA+2BkiFwEyLnCQQAgAATYtbKEyJnCR4AQAA"
+        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEyJpCRYAQAASIm8JIAAAABIiZQkkAAAAEiJjCSIAAAATImEJJgAAABMiYwkoAAAAEiLhCTgAQAASImEJCgBAABIi4Qk8AEAAEiJhCQ4AQAASIuEJPgBAABIiYQkQAEAAEiLhCQAAgAASImEJKgAAABIi4QkCAIAAEiJhCSwAAAASIu0JJAAAAAPtgZIhcBMi5wkEAIAAE2LWyhMiZwkeAEAAA=="
 je 20f
 .base64 "SIuUJIgAAABIweIDSIPqAUiD+AJIg9oASIP4BEiD2gBIg/gISIPaAEiD+BBIg9oASIP4IEiD2gBIg/hASIPaAEg9gAAAAEiD2gBIiZQk2AAAAEiJ0EiDwAdIwegDSImEJOAAAABMi4QkiAAAAEkpwEyJhCTQAAAASIu8JKgAAABIgccACgAAMcCIB0gDvCTQAAAASIu0JOAAAABIi5QkKAEAAEiLjCQ4AQAATIuEJEABAABMi4wk2AAAAEiLhCSoAAAASAUAEAAASIkEJEiLhCSwAAAASC0AAgAASIlEJAhIi4QkEAIAAEiJRCQQSIuEJBgCAABIiUQkGEyLnCR4AQAASYP7AA=="
 je 22f
@@ -485,7 +485,7 @@ jmp 21f
 .base64 "QogEB0mDwAFNOdA="
 jne 219b
 21:
-.base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7FAGAAD2BCQAuUAGAAA="
+.base64 "SIucJEgBAABMi6QkWAEAAEiBxIgBAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgexQBgAA9gQkALlABgAA"
 220:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 220b
@@ -540,7 +540,7 @@ pub const VG_RSA_PSS_VERIFY_PRECOMPUTED_RSA_IFMA_FEATURES: verified_garbage_cpu:
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pss_verify_precomputed_rsa_ifma(n: *const u8, n_len: usize, e: *const u8, e_len: usize, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, salt_len: usize, any_salt_len: u32, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEiJrCRQAQAATImkJFgBAABIibwkkAAAAEiJtCSIAAAASImUJJgAAABIiYwkoAAAAEyJhCQoAQAASIuEJJABAABIiYQkMAEAAEiLhCSwAQAASImEJKgAAABIi4QkuAEAAEiJhCSwAAAASIu0JJAAAAAPtgZIhcBMi5wk0AEAAE2LWyhMiZwkeAEAAA=="
+        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEyJpCRYAQAASIm8JJAAAABIibQkiAAAAEiJlCSYAAAASImMJKAAAABMiYQkKAEAAEiLhCSQAQAASImEJDABAABIi4QksAEAAEiJhCSoAAAASIuEJLgBAABIiYQksAAAAEiLtCSQAAAAD7YGSIXATIucJNABAABNi1soTImcJHgBAAA="
 je 20f
 .base64 "SIuUJIgAAABIweIDSIPqAUiD+AJIg9oASIP4BEiD2gBIg/gISIPaAEiD+BBIg9oASIP4IEiD2gBIg/hASIPaAEg9gAAAAEiD2gBIiZQk2AAAAEiJ0EiDwAdIwegDSImEJOAAAABMi4QkiAAAAEkpwEyJhCTQAAAASIuEJDABAABIiQQkSIuEJIgAAABIiUQkCEiLhCSoAAAASAUAIAAASIlEJBBIi4QksAAAAEgtAAQAAEiJRCQYSIu8JKgAAABIi7QkiAAAAEiLlCTAAQAASIuMJMgBAABMi4QkmAAAAEyLjCSgAAAA"
 call {vg_rsa_public_precomputed_checked_ifma}
@@ -592,7 +592,7 @@ jmp 21f
 20:
 .base64 "McA="
 21:
-.base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7CADAAD2BCQAxf5/hCQAAwAAxf5/hCTgAgAAxf5/hCTAAgAAxf5/hCSgAgAAxf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIgcQgAwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIucJEgBAABMi6QkWAEAAEiBxIgBAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIgewgAwAA9gQkAMX+f4QkAAMAAMX+f4Qk4AIAAMX+f4QkwAIAAMX+f4QkoAIAAMX+f4QkgAIAAMX+f4QkYAIAAMX+f4QkQAIAAMX+f4QkIAIAAMX+f4QkAAIAAMX+f4Qk4AEAAMX+f4QkwAEAAMX+f4QkoAEAAMX+f4QkgAEAAMX+f4QkYAEAAMX+f4QkQAEAAMX+f4QkIAEAAMX+f4QkAAEAAMX+f4Qk4AAAAMX+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSIHEIAMAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_rsa_public_precomputed_checked_ifma = sym super::rsa::vg_rsa_public_precomputed_checked_ifma::vg_rsa_public_precomputed_checked_ifma,
         vg_rsa_pss_sha512_256_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_256_check_encoding::vg_rsa_pss_sha512_256_check_encoding,
@@ -643,7 +643,7 @@ pub const VG_RSA_PSS_VERIFY_PRECOMPUTED_RSA_ADX_FEATURES: verified_garbage_cpu::
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pss_verify_precomputed_rsa_adx(n: *const u8, n_len: usize, e: *const u8, e_len: usize, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, salt_len: usize, any_salt_len: u32, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEiJrCRQAQAATImkJFgBAABIibwkkAAAAEiJtCSIAAAASImUJJgAAABIiYwkoAAAAEyJhCQoAQAASIuEJJABAABIiYQkMAEAAEiLhCSwAQAASImEJKgAAABIi4QkuAEAAEiJhCSwAAAASIu0JJAAAAAPtgZIhcBMi5wk0AEAAE2LWyhMiZwkeAEAAA=="
+        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEyJpCRYAQAASIm8JJAAAABIibQkiAAAAEiJlCSYAAAASImMJKAAAABMiYQkKAEAAEiLhCSQAQAASImEJDABAABIi4QksAEAAEiJhCSoAAAASIuEJLgBAABIiYQksAAAAEiLtCSQAAAAD7YGSIXATIucJNABAABNi1soTImcJHgBAAA="
 je 20f
 .base64 "SIuUJIgAAABIweIDSIPqAUiD+AJIg9oASIP4BEiD2gBIg/gISIPaAEiD+BBIg9oASIP4IEiD2gBIg/hASIPaAEg9gAAAAEiD2gBIiZQk2AAAAEiJ0EiDwAdIwegDSImEJOAAAABMi4QkiAAAAEkpwEyJhCTQAAAASIuEJDABAABIiQQkSIuEJIgAAABIiUQkCEiLhCSoAAAASAUAIAAASIlEJBBIi4QksAAAAEgtAAQAAEiJRCQYSIu8JKgAAABIi7QkiAAAAEiLlCTAAQAASIuMJMgBAABMi4QkmAAAAEyLjCSgAAAA"
 call {vg_rsa_public_precomputed_checked_adx}
@@ -695,7 +695,7 @@ jmp 21f
 20:
 .base64 "McA="
 21:
-.base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7CADAAD2BCQAuQADAAA="
+.base64 "SIucJEgBAABMi6QkWAEAAEiBxIgBAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgewgAwAA9gQkALkAAwAA"
 216:
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 216b
@@ -746,7 +746,7 @@ jne 216b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pss_verify_precomputed(n: *const u8, n_len: usize, e: *const u8, e_len: usize, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, salt_len: usize, any_salt_len: u32, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEiJrCRQAQAATImkJFgBAABIibwkkAAAAEiJtCSIAAAASImUJJgAAABIiYwkoAAAAEyJhCQoAQAASIuEJJABAABIiYQkMAEAAEiLhCSwAQAASImEJKgAAABIi4QkuAEAAEiJhCSwAAAASIu0JJAAAAAPtgZIhcBMi5wk0AEAAE2LWyhMiZwkeAEAAA=="
+        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEyJpCRYAQAASIm8JJAAAABIibQkiAAAAEiJlCSYAAAASImMJKAAAABMiYQkKAEAAEiLhCSQAQAASImEJDABAABIi4QksAEAAEiJhCSoAAAASIuEJLgBAABIiYQksAAAAEiLtCSQAAAAD7YGSIXATIucJNABAABNi1soTImcJHgBAAA="
 je 20f
 .base64 "SIuUJIgAAABIweIDSIPqAUiD+AJIg9oASIP4BEiD2gBIg/gISIPaAEiD+BBIg9oASIP4IEiD2gBIg/hASIPaAEg9gAAAAEiD2gBIiZQk2AAAAEiJ0EiDwAdIwegDSImEJOAAAABMi4QkiAAAAEkpwEyJhCTQAAAASIuEJDABAABIiQQkSIuEJIgAAABIiUQkCEiLhCSoAAAASAUAIAAASIlEJBBIi4QksAAAAEgtAAQAAEiJRCQYSIu8JKgAAABIi7QkiAAAAEiLlCTAAQAASIuMJMgBAABMi4QkmAAAAEyLjCSgAAAA"
 call {vg_rsa_public_precomputed_checked}
@@ -798,7 +798,7 @@ jmp 21f
 20:
 .base64 "McA="
 21:
-.base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7CADAAD2BCQAuQADAAA="
+.base64 "SIucJEgBAABMi6QkWAEAAEiBxIgBAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgewgAwAA9gQkALkAAwAA"
 216:
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 216b

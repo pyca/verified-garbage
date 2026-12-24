@@ -466,7 +466,7 @@ theorem fixedHash_gen {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte
     (hn : W 28 = BitVec.ofNat 64 nbm) (hnbm : nbm = lastBlk H.P.B H.P.L ℓ + 1) (hnb : nbm * H.P.B ≤ 2048)
     {dn : String} {f : MdFns} (hT : HT H dn f W t.syms) (hdk : DigOK H) :
     WP isa (fixedHash f H) t fun t' => Lay t' F S ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧
-      (∀ r ∈ [Reg.r13, .r14, .r15, .rsp], t'.gpr r = t.gpr r) ∧
+      (∀ r ∈ [Reg.rbp, .r13, .r14, .r15, .rsp], t'.gpr r = t.gpr r) ∧
       ∃ V' W', Rep t'.mem F S V' W' ∧ (∀ o < oRsa, ctOut o → V' o = V o) ∧
         (∀ k < nW, k ≠ 29 → k ≠ 30 → W' k = W k) ∧
         ∀ msg : List Byte, msg.length = ℓ →
@@ -515,10 +515,10 @@ theorem fixedHash_gen {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte
     k6.2.2.trans (wr5.trans (k4.2.2.trans (k3.2.2.trans wr1))), ?_, _, _, R6, ?_, ?_, ?_⟩
   · intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    obtain hcs : r ∈ calleeSaved := by rcases hr with rfl | rfl | rfl | rfl <;> decide
-    obtain h1 : r ∉ [Reg.rdi, .rsi, .r8, .r9, .r11, .rax] := by rcases hr with rfl | rfl | rfl | rfl <;> decide
-    obtain h2 : r ∉ [Reg.rsi, .rcx, .rax, .r8] := by rcases hr with rfl | rfl | rfl | rfl <;> decide
-    obtain h3 : r ∉ [Reg.rbx, .r12, .rax] := by rcases hr with rfl | rfl | rfl | rfl <;> decide
+    obtain hcs : r ∈ calleeSaved := by rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    obtain h1 : r ∉ [Reg.rdi, .rsi, .r8, .r9, .r11, .rax] := by rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    obtain h2 : r ∉ [Reg.rsi, .rcx, .rax, .r8] := by rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    obtain h3 : r ∉ [Reg.rbx, .r12, .rax] := by rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     rw [k6.gpr h1, cs5 r hcs, k4.gpr h2, k3.gpr h3, cs1 r hcs]
   · intro o ho ⟨h1, h2⟩
     obtain hno : ¬ (oDig ≤ o ∧ o < oDig + H.P.N) := by omega_arith

@@ -18,7 +18,7 @@ verifying.
 Everything runs in a frame of `frameBytes` bytes: at `rsp`, the stack
 arguments of the RSA operation; then the slots, which hold the arguments,
 the values computed from the public key and the counters of the loops (the
-callees keep no caller-saved register), and our caller's `rbx`, `rbp` and
+callees keep no caller-saved register), and our caller's `rbx` and
 `r12`, which the hash function's length field and digest code (`P.len`,
 `P.out`) use. The first 8192 bytes of `scratch` are ours (`oCW`, …); the
 RSA operation gets the rest.
@@ -143,7 +143,6 @@ def sSig : Nat := 304
 def sSalt : Nat := 312
 def sSaltLen : Nat := 320
 def sRbx : Nat := 328
-def sRbp : Nat := 336
 def sR12 : Nat := 344
 def sJ : Nat := 352
 def sA : Nat := 360
@@ -377,12 +376,12 @@ def copyDigest : Prog isa :=
   .seq (.block [.mov .rsi (.mem (sp sDig)), .alu32 .xor .r8 (.reg .r8)])
     (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rcx .r8 8) .rax] (.imm (BitVec.ofNat 32 H.D)))
 
-/-- Our caller's `rbx`, `rbp` and `r12`, saved. -/
-def saveRegs : List Instr := [.store (sp sRbx) .rbx, .store (sp sRbp) .rbp, .store (sp sR12) .r12]
+/-- Our caller's `rbx` and `r12`, saved: no instruction writes `rbp`. -/
+def saveRegs : List Instr := [.store (sp sRbx) .rbx, .store (sp sR12) .r12]
 
 /-- And restored. -/
 def restoreRegs : List Instr :=
-  [.mov .rbx (.mem (sp sRbx)), .mov .rbp (.mem (sp sRbp)), .mov .r12 (.mem (sp sR12))]
+  [.mov .rbx (.mem (sp sRbx)), .mov .r12 (.mem (sp sR12))]
 
 /-! ## Signing
 

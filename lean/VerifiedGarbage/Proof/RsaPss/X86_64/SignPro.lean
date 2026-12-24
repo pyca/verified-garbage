@@ -557,7 +557,7 @@ theorem signEnc_ok (lk : MgfLink H hH) {G : Stream} (hG : StreamOK G) {Gs : Spec
     let saltB := (List.range sl).map (bytesF u.mem q)
     let h := lk.G.hash (Spec.RsaPss.zeros 8 ++ (List.range H.D).map (bytesF u.mem dig) ++ saltB)
     WP isa (signEnc f H g) u fun u' => Lay u' F S ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧
-      (∀ r ∈ [Reg.r13, .r14, .r15, .rsp], u'.gpr r = u.gpr r) ∧
+      (∀ r ∈ [Reg.rbp, .r13, .r14, .r15, .rsp], u'.gpr r = u.gpr r) ∧
       ∃ V' W', Rep u'.mem F S V' W' ∧ (∀ j < nW, j < 23 ∨ 32 < j → W' j = W j) ∧
         ∀ i < k, V' (oEm + i) = RsaPss.emT lo db sl saltB h (Spec.Mgf1.mgf1 Gs h db) c i := by
   intro db saltB h
@@ -854,8 +854,8 @@ end
 /-!
 # RSASSA-PSS signing on x86-64: the prologue
 
-From the entry state, after the frame's push, `signPrologue` saves `rbx`,
-`rbp` and `r12` and the arguments to their slots, and `n0` reads the
+From the entry state, after the frame's push, `signPrologue` saves `rbx`
+and `r12` and the arguments to their slots, and `n0` reads the
 modulus' first byte (`signPro_ok`): the working space and the frame as
 `Rep` says, with nothing else written.
 -/
@@ -930,13 +930,13 @@ theorem frame_w {s : State} (hp : SPre tsH tsG s) {m m' : Mem} (hf : Frame [frR 
 
 /-- The slots `signPrologue` stores to, and what. -/
 def proW (s : State) : Nat → BitVec 64 :=
-  upd (upd (upd (upd (upd (upd (upd (upd (upd (upd (upd (upd (upd (fun k => word s.mem (fb s) (8 * k))
-    41 (s.gpr .rbx)) 42 (s.gpr .rbp)) 43 (s.gpr .r12)) 16 (s.gpr .rdi)) 18 (s.gpr .rdx)) 17 (s.gpr .rcx))
+  upd (upd (upd (upd (upd (upd (upd (upd (upd (upd (upd (upd (fun k => word s.mem (fb s) (8 * k))
+    41 (s.gpr .rbx)) 43 (s.gpr .r12)) 16 (s.gpr .rdi)) 18 (s.gpr .rdx)) 17 (s.gpr .rcx))
     19 (s.gpr .r8)) 20 (s.gpr .r9)) 37 (stackArg s 10)) 39 (stackArg s 12)) 40 (stackArg s 13)) 21 (stackArg s 14))
     22 (stackArg s 15)
 
 theorem signPrologue_eq : signPrologue =
-    ([.store (sp sRbx) .rbx, .store (sp sRbp) .rbp, .store (sp sR12) .r12, .store (sp sOut) .rdi,
+    ([.store (sp sRbx) .rbx, .store (sp sR12) .r12, .store (sp sOut) .rdi,
       .store (sp sN) .rdx, .store (sp sK) .rcx, .store (sp sE) .r8, .store (sp sEl) .r9] : List Instr) ++
     ([.mov .rax (.mem (arg 10)), .store (sp sDig) .rax] : List Instr) ++
     ([.mov .rax (.mem (arg 12)), .store (sp sSalt) .rax] : List Instr) ++
@@ -960,22 +960,22 @@ theorem signPro_ok {s : State} (hp : SPre tsH tsG s) :
       (fun k => word s.mem (fb s) (8 * k)) := ⟨fun _ _ => rfl, fun _ _ => rfl⟩
   rw [signPrologue_eq, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff,
     WP.block_append_iff]
-  have R1 := ((((((((R0.wf G' (k := 41) (by decide) (s.gpr .rbx)).wf G' (k := 42) (by decide) (s.gpr .rbp)).wf G'
+  have R1 := (((((((R0.wf G' (k := 41) (by decide) (s.gpr .rbx)).wf G'
     (k := 43) (by decide) (s.gpr .r12)).wf G' (k := 16) (by decide) (s.gpr .rdi)).wf G' (k := 18) (by decide)
     (s.gpr .rdx)).wf G' (k := 17) (by decide) (s.gpr .rcx)).wf G' (k := 19) (by decide) (s.gpr .r8)).wf G'
     (k := 20) (by decide) (s.gpr .r9))
-  refine WP.mono (WP.keep [] (Q := fun t => t.mem = (((((((s.mem.writeW (off (fb s) (8 * 41)) (s.gpr .rbx)).writeW
-      (off (fb s) (8 * 42)) (s.gpr .rbp)).writeW (off (fb s) (8 * 43)) (s.gpr .r12)).writeW (off (fb s) (8 * 16))
+  refine WP.mono (WP.keep [] (Q := fun t => t.mem = ((((((s.mem.writeW (off (fb s) (8 * 41)) (s.gpr .rbx)).writeW
+      (off (fb s) (8 * 43)) (s.gpr .r12)).writeW (off (fb s) (8 * 16))
       (s.gpr .rdi)).writeW (off (fb s) (8 * 18)) (s.gpr .rdx)).writeW (off (fb s) (8 * 17)) (s.gpr .rcx)).writeW
       (off (fb s) (8 * 19)) (s.gpr .r8)).writeW (off (fb s) (8 * 20)) (s.gpr .r9)) ?_ rfl) fun t1 ⟨hm1, k1⟩ => ?_
-  · xrun [ea_sp, hsp, hsc.st (d := sRbx) (by decide), hsc.st (d := sRbp) (by decide), hsc.st (d := sR12) (by decide),
+  · xrun [ea_sp, hsp, hsc.st (d := sRbx) (by decide), hsc.st (d := sR12) (by decide),
       hsc.st (d := sOut) (by decide), hsc.st (d := sN) (by decide), hsc.st (d := sK) (by decide),
       hsc.st (d := sE) (by decide), hsc.st (d := sEl) (by decide), allocState_gpr']
     rfl
   have f1 : Frame [frR s] s.mem t1.mem := by
     rw [hm1]
-    exact frame_w hp (frame_w hp (frame_w hp (frame_w hp (frame_w hp (frame_w hp (frame_w hp (frame_w hp
-      (Frame.refl _ _) (by decide) _) (by decide) _) (by decide) _) (by decide) _) (by decide) _) (by decide) _)
+    exact frame_w hp (frame_w hp (frame_w hp (frame_w hp (frame_w hp (frame_w hp (frame_w hp
+      (Frame.refl _ _) (by decide) _) (by decide) _) (by decide) _) (by decide) _) (by decide) _)
       (by decide) _) (by decide) _
   have sp1 : t1.gpr .rsp = fb s := k1.gpr (by decide)
   refine WP.mono (copy1_ok hp sp1 (k1.2.2 ▸ hfr) k1.2.1 f1 (j := 10) (d := sDig) (by decide) (by decide))

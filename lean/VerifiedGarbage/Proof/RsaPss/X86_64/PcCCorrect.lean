@@ -308,10 +308,10 @@ theorem vtab_read {s : State} (hp : Pre tsH tsG s) {m : Mem} (hM : Frame (vwrR s
     m.readW (off (stackArg s i) o) 64 = s.mem.readW (off (stackArg s i) o) 64 := by
   obtain sH : Region.Sub ⟨stackArg s 8, 56⟩ ⟨stackArg s 8, 88⟩ := Region.sub_prefix (by decide)
   obtain sG : Region.Sub ⟨stackArg s 9, 56⟩ ⟨stackArg s 9, 88⟩ := Region.sub_prefix (by decide)
-  obtain hw : (stackArg s i).toNat + 56 ≤ 2 ^ 64 := by rcases hi with rfl | rfl <;> [have := hp.wTH; have := hp.wTG] <;> omega_using [this]
+  obtain hw : (stackArg s i).toNat + 56 ≤ 2 ^ 64 := by rcases hi with rfl | rfl | rfl | rfl <;> [have := hp.wTH; have := hp.wTG] <;> omega_using [this]
   refine hM.readW (r := ⟨stackArg s i, 56⟩) (Offset.contains_base _ (by omega_using [ho]) (by omega_using [ho])) (fun r hr => ?_) (by decide)
   simp only [vwrR, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hi with rfl | rfl <;> rcases hr with rfl | rfl
+  rcases hi with rfl | rfl | rfl | rfl <;> rcases hr with rfl | rfl
   · exact (hp.dKtH.sub_right sH).symm
   · exact (hp.dstH.sub_right sH).symm
   · exact (hp.dKtG.sub_right sG).symm
@@ -945,9 +945,8 @@ registers in their slots. -/
 structure CDone (s t : State) : Prop where
   L : Lay t (fb s) (stackArg s 4)
   wr : t.wr = frR s :: s.wr
-  cs : ∀ r ∈ [Reg.r13, .r14, .r15], t.gpr r = s.gpr r
+  cs : ∀ r ∈ [Reg.rbp, .r13, .r14, .r15], t.gpr r = s.gpr r
   rbx : t.mem.readW (off (fb s) sRbx) 64 = s.gpr .rbx
-  rbp : t.mem.readW (off (fb s) sRbp) 64 = s.gpr .rbp
   r12 : t.mem.readW (off (fb s) sR12) 64 = s.gpr .r12
   out : ∃ H G, Spec.MdHashTable.hashAt 64 s.mem (stackArg s 8) = some H ∧
     Spec.MdHashTable.hashAt 64 s.mem (stackArg s 9) = some G ∧ (validCache s →
@@ -957,10 +956,10 @@ theorem restoreC_ok {s t : State} (D : CDone s t) :
     WP isa (.block restoreRegs) t fun t' => t'.gpr .rsp = fb s ∧ t'.wr = (allocState frameBytes s).wr ∧
       ∀ m u, Frame [⟨fb s, frameBytes⟩] t'.mem m →
         (∀ r ∈ calleeSaved, ({ freedF t' with mem := m, unknowns := u } : State).gpr r = s.gpr r) ∧ (verifyK tsH tsG).post s ({ freedF t' with mem := m, unknowns := u } : State) := by
-  refine WP.mono (WP.keep [.rbx, .rbp, .r12] (Q := fun t' => t'.mem = t.mem ∧ t'.gpr .rbx = s.gpr .rbx ∧
-      t'.gpr .rbp = s.gpr .rbp ∧ t'.gpr .r12 = s.gpr .r12) ?_ rfl) fun t' ⟨⟨hm, h1, h2, h3⟩, k⟩ => ?_
-  · xrun [restoreRegs, ea_sp, D.L.rsp, D.L.ld (d := sRbx) (by decide), D.L.ld (d := sRbp) (by decide),
-      D.L.ld (d := sR12) (by decide), D.rbx, D.rbp, D.r12]
+  refine WP.mono (WP.keep [.rbx, .r12] (Q := fun t' => t'.mem = t.mem ∧ t'.gpr .rbx = s.gpr .rbx ∧
+      t'.gpr .r12 = s.gpr .r12) ?_ rfl) fun t' ⟨⟨hm, h1, h3⟩, k⟩ => ?_
+  · xrun [restoreRegs, ea_sp, D.L.rsp, D.L.ld (d := sRbx) (by decide),
+      D.L.ld (d := sR12) (by decide), D.rbx, D.r12]
   obtain hsp : t'.gpr .rsp = fb s := (k.gpr (by decide)).trans D.L.rsp
   refine ⟨hsp, k.2.2.trans D.wr, fun _ _ _ => ⟨fun r hr => ?_, ?_⟩⟩
   · show (freedF t').gpr r = s.gpr r
@@ -971,7 +970,7 @@ theorem restoreC_ok {s t : State} (D : CDone s t) :
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · exact h1
-      · exact h2
+      · rw [k.gpr (by decide)]; exact D.cs _ (by simp)
       · exact absurd rfl hr'
       · exact h3
       · rw [k.gpr (by decide)]; exact D.cs _ (by simp)
@@ -980,7 +979,7 @@ theorem restoreC_ok {s t : State} (D : CDone s t) :
   · obtain ⟨H, G, hH, hG, out⟩ := D.out
     refine ⟨H, G, hH, hG, fun hc => ?_⟩
     show (t'.gpr .rax).setWidth 32 = _
-    rw [k.gpr (show Reg.rax ∉ [Reg.rbx, .rbp, .r12] by decide)]
+    rw [k.gpr (show Reg.rax ∉ [Reg.rbx, .r12] by decide)]
     exact out hc
 
 /-- What verification needs of the tables in the entry state `s`: the
@@ -1124,10 +1123,10 @@ theorem codeC_ok {f : MdFns} {g : Impl.Mgf1.X86_64.Table.Fns}
   obtain hrd3 : t3.rd = s.rd := k3.2.1.trans (k2'.2.1.trans (k2.2.1.trans k1.2.1))
   obtain hsy3 : t3.syms = s.syms := sy3.trans (sy2'.trans (sy2.trans sy1))
   obtain e3 : t3.mxcsr = s.mxcsr := hmx3.trans (hmx2'.trans (hmx2.trans hmx1))
-  obtain hcs3 : ∀ r ∈ [Reg.r13, .r14, .r15], t3.gpr r = s.gpr r := fun r hr => by
-    have : r ∉ [Reg.r11] ∧ r ∉ [Reg.rsi, .rax] := by simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp
-    rw [k3.gpr this.1, k2'.gpr this.1, k2.gpr this.2, k1.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp)]
-    simp only [allocState_gpr']; rw [ifn (by simp at hr; rcases hr with rfl | rfl | rfl <;> simp)]
+  obtain hcs3 : ∀ r ∈ [Reg.rbp, .r13, .r14, .r15], t3.gpr r = s.gpr r := fun r hr => by
+    have : r ∉ [Reg.r11] ∧ r ∉ [Reg.rsi, .rax] := by simp at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp
+    rw [k3.gpr this.1, k2'.gpr this.1, k2.gpr this.2, k1.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp)]
+    simp only [allocState_gpr']; rw [ifn (by simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp)]
   obtain hax3 : t3.gpr .rax = BitVec.ofNat 64 (s.mem (s.gpr .rdi)).toNat := by
     rw [k3.gpr (by decide), k2'.gpr (by decide), hax2]
   refine WP.seq (WP.mono (Q := fun (t3 : State) => CDone s t3 ∧
@@ -1148,8 +1147,8 @@ theorem codeC_ok {f : MdFns} {g : Impl.Mgf1.X86_64.Table.Fns}
     obtain h0 : n₀ = 0 := BitVec.eq_of_toNat_eq hb
     obtain hf : verifyOut Hs Gs s = false := by rw [verifyOut, hnB, h0]; exact RsaPss.verify_zero₂ ..
     refine WP.mono_mx (by decide) (vfail_done L3 R3 hw3 hcs3 (by simp [vproW, upd]) (by simp [vproW, upd])
-      (by simp [vproW, upd]) hf) fun _ D hm' =>
-        ⟨⟨D.L, D.wr, D.cs, D.rbx, D.rbp, D.r12, Hs, Gs, E.hH, E.hG, fun _ => D.out⟩, by rw [hm', e3]⟩
+      hf) fun _ D hm' =>
+        ⟨⟨D.L, D.wr, D.cs, D.rbx, D.r12, Hs, Gs, E.hH, E.hG, fun _ => D.out⟩, by rw [hm', e3]⟩
   rw [decide_eq_false_iff_not] at hb
   obtain h0 : n₀ ≠ 0 := fun h => hb (by rw [h]; rfl)
   obtain hl8 := RsaPss.log2_lt8 n₀
@@ -1240,14 +1239,13 @@ theorem codeC_ok {f : MdFns} {g : Impl.Mgf1.X86_64.Table.Fns}
     rw [g4 j hj' (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)]
     simp only [vproW1, upd]; rw [ifn h47]
   refine ⟨⟨L8.congr (k9.gpr (by decide)) k9.2.2 (by rw [hm9]), k9.2.2.trans (wr8.trans (k7.2.2.trans
-      (k6'.2.2.trans (k6.2.2.trans (wr5.trans hw4))))), fun r hr => ?_, ?_, ?_, ?_, ⟨Hs, Gs, E.hH, E.hG, fun hc => ?_⟩⟩, ?_⟩
-  · have h1 : r ∈ calleeSaved := by simp at hr; rcases hr with rfl | rfl | rfl <;> decide
-    rw [k9.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp), cs8 r h1,
-      g7 r (by simp at hr; rcases hr with rfl | rfl | rfl <;> decide),
-      k6.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp), cs5 r h1,
-      k4.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp), hcs3 r hr]
+      (k6'.2.2.trans (k6.2.2.trans (wr5.trans hw4))))), fun r hr => ?_, ?_, ?_, ⟨Hs, Gs, E.hH, E.hG, fun hc => ?_⟩⟩, ?_⟩
+  · have h1 : r ∈ calleeSaved := by simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
+    rw [k9.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp), cs8 r h1,
+      g7 r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide),
+      k6.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp), cs5 r h1,
+      k4.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp), hcs3 r hr]
   · rw [R9.rd (d := sRbx) 41 rfl (by decide), w 41 (by decide) (by decide) (by decide)]; simp [vproW, upd]
-  · rw [R9.rd (d := sRbp) 42 rfl (by decide), w 42 (by decide) (by decide) (by decide)]; simp [vproW, upd]
   · rw [R9.rd (d := sR12) 43 rfl (by decide), w 43 (by decide) (by decide) (by decide)]; simp [vproW, upd]
   · obtain hbx := written_getD (hout5 hc)
     set x := (Spec.Rsa.publicOpChecked (Spec.Rsa.bytesAt s.mem (s.gpr .rdi) k)

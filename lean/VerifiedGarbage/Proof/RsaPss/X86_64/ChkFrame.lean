@@ -13,7 +13,7 @@ frame and the prologue
 
 `Pre` names the facts of `chkK.pre`; the frame is the `frameBytes` bytes
 below `rsp` (`fb`), within the stack the function uses (`stkR`). From the
-entry state, after the frame's push, `chkPrologue` saves `rbx`, `rbp` and
+entry state, after the frame's push, `chkPrologue` saves `rbx` and
 `r12`, the arguments to their slots, and the mask and `lo = 0`
 (`chkPro_ok`).
 -/
@@ -171,8 +171,8 @@ theorem frame_w {s : State} (hp : Pre T s) {m m' : Mem} (hf : Frame [frR s] m m'
 
 /-- The slots `chkPrologue` stores to, and what, before the mask. -/
 def proW (s : State) : Nat → BitVec 64 :=
-  upd (upd (upd (upd (upd (upd (upd (upd (fun k => word s.mem (fb s) (8 * k))
-    41 (s.gpr .rbx)) 42 (s.gpr .rbp)) 43 (s.gpr .r12)) 37 (s.gpr .rdi)) 38 (s.gpr .rsi)) 17 (s.gpr .rdx))
+  upd (upd (upd (upd (upd (upd (upd (fun k => word s.mem (fb s) (8 * k))
+    41 (s.gpr .rbx)) 43 (s.gpr .r12)) 37 (s.gpr .rdi)) 38 (s.gpr .rsi)) 17 (s.gpr .rdx))
     36 (s.gpr .r8)) 21 (stackArg s 0)
 
 /-- And after it. -/
@@ -199,7 +199,7 @@ theorem copy1_ok {s : State} (hp : Pre T s) {u : State} (hsp : u.gpr .rsp = fb s
   xrun [arg, ea_sp, hsp, hin, arg_read hp hf hj, hsc.st (d := d) hd]
 
 theorem chkPrologue_eq : chkPrologue =
-    ([.store (sp sRbx) .rbx, .store (sp sRbp) .rbp, .store (sp sR12) .r12, .store (sp sDig) .rdi,
+    ([.store (sp sRbx) .rbx, .store (sp sR12) .r12, .store (sp sDig) .rdi,
       .store (sp sSig) .rsi, .store (sp sK) .rdx, .store (sp sSlen) .r8] : List Instr) ++
     ([.mov .rax (.mem (arg 0)), .store (sp sScr) .rax] : List Instr) ++ maskBits .rcx := rfl
 
@@ -219,21 +219,21 @@ theorem chkPro_ok {s : State} (hp : Pre T s) :
   have R0 : Rep s.mem (fb s) (stackArg s 0) (fun o => s.mem (off (stackArg s 0) o))
       (fun k => word s.mem (fb s) (8 * k)) := ⟨fun _ _ => rfl, fun _ _ => rfl⟩
   rw [chkPrologue_eq, WP.block_append_iff, WP.block_append_iff]
-  have R1 := (((((((R0.wf G' (k := 41) (by decide) (s.gpr .rbx)).wf G' (k := 42) (by decide) (s.gpr .rbp)).wf G'
+  have R1 := ((((((R0.wf G' (k := 41) (by decide) (s.gpr .rbx)).wf G'
     (k := 43) (by decide) (s.gpr .r12)).wf G' (k := 37) (by decide) (s.gpr .rdi)).wf G' (k := 38) (by decide)
     (s.gpr .rsi)).wf G' (k := 17) (by decide) (s.gpr .rdx)).wf G' (k := 36) (by decide) (s.gpr .r8))
-  refine WP.mono (WP.keep [] (Q := fun t => t.mem = ((((((s.mem.writeW (off (fb s) (8 * 41)) (s.gpr .rbx)).writeW
-      (off (fb s) (8 * 42)) (s.gpr .rbp)).writeW (off (fb s) (8 * 43)) (s.gpr .r12)).writeW (off (fb s) (8 * 37))
+  refine WP.mono (WP.keep [] (Q := fun t => t.mem = (((((s.mem.writeW (off (fb s) (8 * 41)) (s.gpr .rbx)).writeW
+      (off (fb s) (8 * 43)) (s.gpr .r12)).writeW (off (fb s) (8 * 37))
       (s.gpr .rdi)).writeW (off (fb s) (8 * 38)) (s.gpr .rsi)).writeW (off (fb s) (8 * 17)) (s.gpr .rdx)).writeW
       (off (fb s) (8 * 36)) (s.gpr .r8)) ?_ rfl) fun t1 ⟨hm1, k1⟩ => ?_
-  · xrun [ea_sp, hsp, hsc.st (d := sRbx) (by decide), hsc.st (d := sRbp) (by decide),
+  · xrun [ea_sp, hsp, hsc.st (d := sRbx) (by decide),
       hsc.st (d := sR12) (by decide), hsc.st (d := sDig) (by decide), hsc.st (d := sSig) (by decide),
       hsc.st (d := sK) (by decide), hsc.st (d := sSlen) (by decide), allocState_gpr']
     rfl
   have f1 : Frame [frR s] s.mem t1.mem := by
     rw [hm1]
-    exact frame_w hp (frame_w hp (frame_w hp (frame_w hp (frame_w hp (frame_w hp (frame_w hp
-      (Frame.refl _ _) (by decide) _) (by decide) _) (by decide) _) (by decide) _) (by decide) _) (by decide) _)
+    exact frame_w hp (frame_w hp (frame_w hp (frame_w hp (frame_w hp (frame_w hp
+      (Frame.refl _ _) (by decide) _) (by decide) _) (by decide) _) (by decide) _) (by decide) _)
       (by decide) _
   have sp1 : t1.gpr .rsp = fb s := k1.gpr (by decide)
   refine WP.mono (copy1_ok hp sp1 (k1.2.2 ▸ hfr) k1.2.1 f1 (j := 0) (d := sScr) (by decide) (by decide))

@@ -142,7 +142,7 @@ theorem compCall_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} 
       (hcs .rsp (by decide)) hwr
     refine ⟨L', hrd.trans hk.2.1, hwr.trans hk.2.2, fun r hr => (hcs r hr).trans (hk.gpr ?_), R', ?_⟩
     · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     rw [hpost]
     obtain RE := Rep.callEntry Lv Rv
     rw [stateAt_rep hH Rv RE (o := oSt) (by unfold oSt oRsa; omega_using [hN]) (fun _ _ => rfl), hm]
@@ -507,7 +507,7 @@ theorem ctHashWith_gen (padding : Prog isa) {t : State} {F S : Addr} (L : Lay t 
       W' 28 = BitVec.ofNat 64 nbm → WP isa padding u (PadResult u F' S' V' W' ℓ (nbm * H.P.B)))
     {dn : String} {f : MdFns} (hT : HT H dn f W t.syms) (hdk : DigOK H) :
     WP isa (ctHashWith f H padding) t fun t' => Lay t' F S ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧
-      (∀ r ∈ [Reg.r13, .r14, .r15, .rsp], t'.gpr r = t.gpr r) ∧
+      (∀ r ∈ [Reg.rbp, .r13, .r14, .r15, .rsp], t'.gpr r = t.gpr r) ∧
       ∃ V' W', Rep t'.mem F S V' W' ∧ (∀ o < oRsa, ctOut o → V' o = V o) ∧
         (∀ k < nW, k ≠ 29 → k ≠ 30 → W' k = W k) ∧
         ∀ msg : List Byte, msg.length = ℓ → (∀ i < nbm * H.P.B, V (oY + i) = msg.getD i 0) →
@@ -558,12 +558,12 @@ theorem ctHashWith_gen (padding : Prog isa) {t : State} {F S : Addr} (L : Lay t 
     k6.2.2.trans (wr5.trans (O.keep.2.2.trans (k3.2.2.trans (P.keep.2.2.trans wr1)))), ?_, _, _, R6, ?_, ?_, ?_⟩
   · intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    have hcs : r ∈ calleeSaved := by rcases hr with rfl | rfl | rfl | rfl <;> decide
-    have h1 : r ∉ [Reg.rdi, .rsi, .r8, .r9, .r11, .rax] := by rcases hr with rfl | rfl | rfl | rfl <;> decide
+    have hcs : r ∈ calleeSaved := by rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    have h1 : r ∉ [Reg.rdi, .rsi, .r8, .r9, .r11, .rax] := by rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     have h2 : r ∉ [Reg.rcx, .rsi, .rdx, .r10, .r8, .r11, .r9, .rax, .rdi] := by
-      rcases hr with rfl | rfl | rfl | rfl <;> decide
-    have h3 : r ∉ [Reg.rbx, .r12, .rax] := by rcases hr with rfl | rfl | rfl | rfl <;> decide
-    have h4 : r ∉ [Reg.rcx, .rdx, .r10, .r8, .rax, .r9] := by rcases hr with rfl | rfl | rfl | rfl <;> decide
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    have h3 : r ∉ [Reg.rbx, .r12, .rax] := by rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    have h4 : r ∉ [Reg.rcx, .rdx, .r10, .r8, .rax, .r9] := by rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     rw [k6.gpr h1, cs5 r hcs, O.keep.gpr h2, k3.gpr h3, P.keep.gpr h4, cs1 r hcs]
   · intro o ho ⟨h1, h2⟩
     have hno : ¬ (oDig ≤ o ∧ o < oDig + H.P.N) := by omega_using [hfit, hnb, hB, hB0, hN, hL, hNL, hDN, hfbB, c1, c2, c3, hfbB', ho, h1, h2]
@@ -595,7 +595,7 @@ theorem ctHash_gen {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte} {
     (hn : W 28 = BitVec.ofNat 64 nbm) (hfit : ℓ + 1 + H.P.L ≤ nbm * H.P.B) (hnb : nbm * H.P.B ≤ 2048)
     {dn : String} {f : MdFns} (hT : HT H dn f W t.syms) (hdk : DigOK H) :
     WP isa (ctHash f H) t fun t' => Lay t' F S ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧
-      (∀ r ∈ [Reg.r13, .r14, .r15, .rsp], t'.gpr r = t.gpr r) ∧
+      (∀ r ∈ [Reg.rbp, .r13, .r14, .r15, .rsp], t'.gpr r = t.gpr r) ∧
       ∃ V' W', Rep t'.mem F S V' W' ∧ (∀ o < oRsa, ctOut o → V' o = V o) ∧
         (∀ k < nW, k ≠ 29 → k ≠ 30 → W' k = W k) ∧
         ∀ msg : List Byte, msg.length = ℓ → (∀ i < nbm * H.P.B, V (oY + i) = msg.getD i 0) →
@@ -613,7 +613,7 @@ theorem ctHash_ok {t : State} {F S : Addr} (L : Lay t F S) {V : Nat → Byte} {W
     (hY : ∀ i < nbm * H.P.B, V (oY + i) = msg.getD i 0) {dn : String} {f : MdFns} (hT : HT H dn f W t.syms)
     (hdk : DigOK H) :
     WP isa (ctHash f H) t fun t' => Lay t' F S ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧
-      (∀ r ∈ [Reg.r13, .r14, .r15, .rsp], t'.gpr r = t.gpr r) ∧
+      (∀ r ∈ [Reg.rbp, .r13, .r14, .r15, .rsp], t'.gpr r = t.gpr r) ∧
       ∃ V' W', Rep t'.mem F S V' W' ∧ (∀ o < oRsa, ctOut o → V' o = V o) ∧
         (∀ k < nW, k ≠ 29 → k ≠ 30 → W' k = W k) ∧
         (List.range H.D).map (fun i => V' (oDig + i)) = hH.SH.H.hash msg :=

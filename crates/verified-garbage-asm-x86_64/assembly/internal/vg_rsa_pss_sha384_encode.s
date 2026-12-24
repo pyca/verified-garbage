@@ -8,7 +8,6 @@ vg_rsa_pss_sha384_encode:
 	sub rsp, 392
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+328], rbx
-	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
 	mov QWORD PTR [rsp+128], rdi
 	mov QWORD PTR [rsp+136], rsi
@@ -353,7 +352,6 @@ vg_rsa_pss_sha384_encode:
 	xor eax, eax
 21:
 	mov rbx, QWORD PTR [rsp+328]
-	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
 	ret

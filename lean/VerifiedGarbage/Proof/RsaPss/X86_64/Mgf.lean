@@ -74,7 +74,7 @@ theorem repr_congr {R : Mem → Addr → List Byte → Prop} {m : Mem} {p : Addr
     (hr : R m p a) : R m p b := h ▸ hr
 
 theorem keep_cs {u v : State} {rs : List Reg} (k : Keep rs u v)
-    (h : ∀ r ∈ [Reg.r13, .r14, .r15, .rsp], r ∉ rs) : ∀ r ∈ [Reg.r13, .r14, .r15, .rsp], v.gpr r = u.gpr r :=
+    (h : ∀ r ∈ [Reg.rbp, .r13, .r14, .r15, .rsp], r ∉ rs) : ∀ r ∈ [Reg.rbp, .r13, .r14, .r15, .rsp], v.gpr r = u.gpr r :=
   fun r hr => k.gpr (h r hr)
 
 theorem keep_cs' {u v : State} {rs : List Reg} (k : Keep rs u v)
@@ -531,7 +531,7 @@ theorem mgfXor_ok {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = hG.SH.H.hash x
     {W : Nat → BitVec 64} (R : Rep u.mem F S V W) (T : GT G g W u.syms) {e db : Nat} (hd : DbAt H.D e db)
     (he : W 23 = off S e) (hdb : W 24 = BitVec.ofNat 64 db) :
     WP isa (mgfXor H g) u fun u' => Lay u' F S ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧
-      (∀ r ∈ [Reg.r13, .r14, .r15, .rsp], u'.gpr r = u.gpr r) ∧
+      (∀ r ∈ [Reg.rbp, .r13, .r14, .r15, .rsp], u'.gpr r = u.gpr r) ∧
       ∃ V' W', Rep u'.mem F S V' W' ∧ (∀ k < nW, k < 27 ∨ 32 < k → W' k = W k) ∧
         ∀ o < oRsa, ctOut o →
           V' o = mixV V (Spec.Mgf1.mgf1 Gs ((List.range H.D).map fun i => V (e + db + i)) db) e db o := by

@@ -62,26 +62,24 @@ slots. -/
 structure CDone (result : Bool) (s t : State) : Prop where
   L : Lay t (fb s) (stackArg s 0)
   wr : t.wr = frR s :: s.wr
-  cs : ∀ r ∈ [Reg.r13, .r14, .r15], t.gpr r = s.gpr r
+  cs : ∀ r ∈ [Reg.rbp, .r13, .r14, .r15], t.gpr r = s.gpr r
   rbx : t.mem.readW (off (fb s) sRbx) 64 = s.gpr .rbx
-  rbp : t.mem.readW (off (fb s) sRbp) 64 = s.gpr .rbp
   r12 : t.mem.readW (off (fb s) sR12) 64 = s.gpr .r12
   out : (t.gpr .rax).setWidth 32 = if result then 1 else 0
 
 /-- A refusal: 0. -/
 theorem ret0_done {s t : State} {V : Nat → Byte} {W : Nat → BitVec 64}
     (L : Lay t (fb s) (stackArg s 0)) (R : Rep t.mem (fb s) (stackArg s 0) V W) (hw : t.wr = frR s :: s.wr)
-    (hcs : ∀ r ∈ [Reg.r13, .r14, .r15], t.gpr r = s.gpr r)
-    (h41 : W 41 = s.gpr .rbx) (h42 : W 42 = s.gpr .rbp) (h43 : W 43 = s.gpr .r12) :
+    (hcs : ∀ r ∈ [Reg.rbp, .r13, .r14, .r15], t.gpr r = s.gpr r)
+    (h41 : W 41 = s.gpr .rbx) (h43 : W 43 = s.gpr .r12) :
     WP isa ret0 t (CDone false s) := by
   refine WP.mono (WP.keep [.rax] (Q := fun t' => t'.mem = t.mem ∧ t'.gpr .rax = 0) ?_ rfl)
     fun t' ⟨⟨hm, hax⟩, k⟩ => ?_
   · xrun [ret0]
   obtain R' : Rep t'.mem (fb s) (stackArg s 0) V W := hm ▸ R
   refine ⟨L.congr (k.gpr (by decide)) k.2.2 (by rw [hm]), k.2.2.trans hw,
-    fun r hr => (k.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> decide)).trans (hcs r hr), ?_, ?_, ?_, ?_⟩
+    fun r hr => (k.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)).trans (hcs r hr), ?_, ?_, ?_⟩
   · rw [R'.rd (d := sRbx) 41 rfl (by decide), h41]
-  · rw [R'.rd (d := sRbp) 42 rfl (by decide), h42]
   · rw [R'.rd (d := sR12) 43 rfl (by decide), h43]
   · rw [hax]; rfl
 
@@ -170,14 +168,14 @@ theorem cpadding_done (lk : Pbkdf2.Md.X86_64.MgfLink T.H hH)
     (L3 : Lay u3 (fb s) (stackArg s 0)) (R1 : Rep u3.mem (fb s) (stackArg s 0) V1 W1)
     (hT : HT T.H T.dn T.f W1 u3.syms) (hGT : GT T.G T.g W1 u3.syms)
     (hw : u3.wr = frR s :: s.wr) (hrd : u3.rd = s.rd)
-    (hcs : ∀ r ∈ [Reg.r13, .r14, .r15], u3.gpr r = s.gpr r) (hM3 : Frame (wrR s) s.mem u3.mem)
+    (hcs : ∀ r ∈ [Reg.rbp, .r13, .r14, .r15], u3.gpr r = s.gpr r) (hM3 : Frame (wrR s) s.mem u3.mem)
     {lo z : Nat} {fixed result : Bool} (x : List Byte) (hxl : x.length = (s.gpr .rdx).toNat)
     (hV1 : ∀ i < (s.gpr .rdx).toNat, V1 (oEm + i) = x.getD i 0)
     (h17 : W1 17 = s.gpr .rdx) (h23 : W1 23 = off (stackArg s 0) (oEm + lo))
     (h24 : W1 24 = BitVec.ofNat 64 ((s.gpr .rdx).toNat - lo - lk.G.len - 1))
     (h25 : W1 25 = BitVec.setWidth 64 ((0xFF : Byte) >>> z)) (h26 : W1 26 = BitVec.ofNat 64 lo)
     (h35 : W1 35 = if fixed then 0 else 1) (h36 : W1 36 = s.gpr .r8) (h37 : W1 37 = s.gpr .rdi)
-    (h41 : W1 41 = s.gpr .rbx) (h42 : W1 42 = s.gpr .rbp) (h43 : W1 43 = s.gpr .r12)
+    (h41 : W1 41 = s.gpr .rbx) (h43 : W1 43 = s.gpr .r12)
     (hlo : lo ≤ 1) (hfit : T.H.D + 2 ≤ (s.gpr .rdx).toNat - lo)
     (hspec : result = true ↔ (lo = 1 → x.getD 0 0 = 0) ∧
       EncOk₂ Gs lk.G (Spec.Rsa.bytesAt s.mem (s.gpr .rdi) lk.G.len) (x.drop lo) ((s.gpr .rdx).toNat - lo) z
@@ -264,12 +262,11 @@ theorem cpadding_done (lk : Pbkdf2.Md.X86_64.MgfLink T.H hH)
   obtain g3 : ∀ j, j < nW → 34 < j → W3 j = W1 j := fun j hj h => hW3 j hj (.inr h)
   obtain g5 : ∀ j, j < nW → 34 < j → j ≠ 44 → j ≠ 45 → j ≠ 46 → W5 j = W1 j := fun j hj h a b c =>
     (hW5 j hj (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) a b c).trans (g3 j hj h)
-  refine ⟨L5, by rw [wr5, hwr4], fun r hr => ?_, ?_, ?_, ?_, ?_⟩
-  · have hr' : r ∈ [Reg.r13, .r14, .r15, .rsp] := by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp
+  refine ⟨L5, by rw [wr5, hwr4], fun r hr => ?_, ?_, ?_, ?_⟩
+  · have hr' : r ∈ [Reg.rbp, .r13, .r14, .r15, .rsp] := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp
     rw [cs5 r hr', cs4 r hr', hcs r hr]
   · rw [R5.rd (d := sRbx) 41 rfl (by decide), g5 41 (by decide) (by decide) (by decide) (by decide) (by decide), h41]
-  · rw [R5.rd (d := sRbp) 42 rfl (by decide), g5 42 (by decide) (by decide) (by decide) (by decide) (by decide), h42]
   · rw [R5.rd (d := sR12) 43 rfl (by decide), g5 43 (by decide) (by decide) (by decide) (by decide) (by decide), h43]
   -- The result.
   obtain hmsg1 : (List.range T.H.D).map (bytesF u4.mem (s.gpr .rdi)) = Spec.Rsa.bytesAt s.mem (s.gpr .rdi) lk.G.len := by
@@ -358,10 +355,10 @@ theorem restore_ok {Hs : Spec.Mgf1.Hash} {s t : State} (D : CDone (chkOut T.H.D 
     WP isa (.block restoreRegs) t fun t' => t'.gpr .rsp = fb s ∧ t'.wr = (allocState frameBytes s).wr ∧
       ∀ m u, Frame [⟨fb s, frameBytes⟩] t'.mem m →
         (∀ r ∈ calleeSaved, ({ freedF t' with mem := m, unknowns := u } : State).gpr r = s.gpr r) ∧ (chkK T Hs Gs).post s ({ freedF t' with mem := m, unknowns := u } : State) := by
-  refine WP.mono (WP.keep [.rbx, .rbp, .r12] (Q := fun t' => t'.mem = t.mem ∧ t'.gpr .rbx = s.gpr .rbx ∧
-      t'.gpr .rbp = s.gpr .rbp ∧ t'.gpr .r12 = s.gpr .r12) ?_ rfl) fun t' ⟨⟨hm, h1, h2, h3⟩, k⟩ => ?_
-  · xrun [restoreRegs, ea_sp, D.L.rsp, D.L.ld (d := sRbx) (by decide), D.L.ld (d := sRbp) (by decide),
-      D.L.ld (d := sR12) (by decide), D.rbx, D.rbp, D.r12]
+  refine WP.mono (WP.keep [.rbx, .r12] (Q := fun t' => t'.mem = t.mem ∧ t'.gpr .rbx = s.gpr .rbx ∧
+      t'.gpr .r12 = s.gpr .r12) ?_ rfl) fun t' ⟨⟨hm, h1, h3⟩, k⟩ => ?_
+  · xrun [restoreRegs, ea_sp, D.L.rsp, D.L.ld (d := sRbx) (by decide),
+      D.L.ld (d := sR12) (by decide), D.rbx, D.r12]
   obtain hsp : t'.gpr .rsp = fb s := (k.gpr (by decide)).trans D.L.rsp
   refine ⟨hsp, k.2.2.trans D.wr, fun _ _ _ => ⟨fun r hr => ?_, ?_⟩⟩
   · show (freedF t').gpr r = s.gpr r
@@ -372,7 +369,7 @@ theorem restore_ok {Hs : Spec.Mgf1.Hash} {s t : State} (D : CDone (chkOut T.H.D 
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · exact h1
-      · exact h2
+      · rw [k.gpr (by decide)]; exact D.cs _ (by simp)
       · exact absurd rfl hr'
       · exact h3
       · rw [k.gpr (by decide)]; exact D.cs _ (by simp)
@@ -443,12 +440,12 @@ theorem chk_ok (lk : Pbkdf2.Md.X86_64.MgfLink T.H hH) {s : State} (h : (chkK T l
   obtain hM4 : Frame (wrR s) s.mem t4.mem := hm4 ▸ hM3
   obtain hw4 : t4.wr = frR s :: s.wr := k4.2.2.trans hw3
   obtain hrd4 : t4.rd = s.rd := k4.2.1.trans (k3.2.1.trans (k2.2.1.trans k1.2.1))
-  obtain hcs4 : ∀ r ∈ [Reg.r13, .r14, .r15], t4.gpr r = s.gpr r := fun r hr => by
+  obtain hcs4 : ∀ r ∈ [Reg.rbp, .r13, .r14, .r15], t4.gpr r = s.gpr r := fun r hr => by
     have : r ∉ [Reg.rax] ∧ r ∉ [Reg.rax, .rdx] ∧ r ∉ [Reg.rcx, .rsi, .r10, .rax, .r8] ∧
         r ∉ [Reg.rax, .rcx, .r11] := by
-      simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp
+      simp at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp
     rw [k4.gpr this.1, k3.gpr this.2.1, k2.gpr this.2.2.1, k1.gpr this.2.2.2]
-    simp only [allocState_gpr']; rw [ifn (by simp at hr; rcases hr with rfl | rfl | rfl <;> simp)]
+    simp only [allocState_gpr']; rw [ifn (by simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp)]
   obtain sy4' : t4.syms = s.syms := sy4.trans (sy3.trans (sy2.trans sy1))
   refine WP.seq (WP.mono (Q := CDone (chkOut T.H.D lk.G Gs s) s) ?_ fun t D => restore_ok D)
   set fixed := decide ((s.gpr .r9).setWidth 32 = 0) with hfixed
@@ -463,13 +460,13 @@ theorem chk_ok (lk : Pbkdf2.Md.X86_64.MgfLink T.H hH) {s : State} (h : (chkK T l
     rw [ifp (Or.inr (Or.inr (by rw [← hel]; exact h)))]
   obtain hfail : ∀ {t : State} {V : Nat → Byte} {W : Nat → BitVec 64}, Lay t (fb s) (stackArg s 0) →
       Rep t.mem (fb s) (stackArg s 0) V W → t.wr = frR s :: s.wr →
-      (∀ r ∈ [Reg.r13, .r14, .r15], t.gpr r = s.gpr r) →
-      W 41 = s.gpr .rbx → W 42 = s.gpr .rbp → W 43 = s.gpr .r12 → chkOut T.H.D lk.G Gs s = false →
-      WP isa ret0 t (CDone (chkOut T.H.D lk.G Gs s) s) := fun L R hw hcs a b c hf => by
-    rw [hf]; exact ret0_done L R hw hcs a b c
+      (∀ r ∈ [Reg.rbp, .r13, .r14, .r15], t.gpr r = s.gpr r) →
+      W 41 = s.gpr .rbx → W 43 = s.gpr .r12 → chkOut T.H.D lk.G Gs s = false →
+      WP isa ret0 t (CDone (chkOut T.H.D lk.G Gs s) s) := fun L R hw hcs a b hf => by
+    rw [hf]; exact ret0_done L R hw hcs a b
   refine WP.ite (M := isa) _ (show isa.eval .b t4 = _ from hc4) (fun hb => ?_) (fun hb => ?_)
   · rw [decide_eq_true_eq] at hb
-    exact hfail L4 R4 hw4 hcs4 (by simp [upd, proW', proW]) (by simp [upd, proW', proW])
+    exact hfail L4 R4 hw4 hcs4 (by simp [upd, proW', proW])
       (by simp [upd, proW', proW]) (hshort (by rw [hGl']; omega_using [hb]))
   rw [decide_eq_false_iff_not] at hb
   obtain hdx3' : t4.gpr .rdx = BitVec.ofNat 64 (sLen.getD 0) := by
@@ -502,14 +499,14 @@ theorem chk_ok (lk : Pbkdf2.Md.X86_64.MgfLink T.H hH) {s : State} (h : (chkK T l
   obtain R7 := hm74 ▸ R4
   obtain hw7 : t7.wr = frR s :: s.wr := k7.2.2.trans (k6.2.2.trans hw4)
   obtain hrd7 : t7.rd = s.rd := k7.2.1.trans (k6.2.1.trans hrd4)
-  obtain hcs7 : ∀ r ∈ [Reg.r13, .r14, .r15], t7.gpr r = s.gpr r := fun r hr => by
-    rw [k7.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp),
-      k6.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp), hcs4 r hr]
+  obtain hcs7 : ∀ r ∈ [Reg.rbp, .r13, .r14, .r15], t7.gpr r = s.gpr r := fun r hr => by
+    rw [k7.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp),
+      k6.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp), hcs4 r hr]
   obtain hM7 : Frame (wrR s) s.mem t7.mem := hm74 ▸ hM4
   obtain sy7' : t7.syms = s.syms := sy7.trans (sy6.trans sy4')
   refine WP.ite (M := isa) _ (show isa.eval .b t7 = _ from hc7) (fun hb7 => ?_) (fun hb7 => ?_)
   · rw [decide_eq_true_eq] at hb7
-    exact hfail L7 R7 hw7 hcs7 (by simp [upd, proW', proW]) (by simp [upd, proW', proW])
+    exact hfail L7 R7 hw7 hcs7 (by simp [upd, proW', proW])
       (by simp [upd, proW', proW]) (hshort (by rw [hGl']; omega_using [hb7]))
   rw [decide_eq_false_iff_not] at hb7
   -- `DB`'s slots, and the checks.
@@ -529,13 +526,13 @@ theorem chk_ok (lk : Pbkdf2.Md.X86_64.MgfLink T.H hH) {s : State} (h : (chkK T l
   have tb := hp.tabs
   obtain sy8' : u1.syms = s.syms := sy8.trans sy7'
   refine cpadding_done hH K hG hGh hGl hGv hf hg hdk lk hp L8 R8 ?_ ?_ (k8.2.2.trans hw7) (k8.2.1.trans hrd7)
-    (fun r hr => (k8.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp)).trans (hcs7 r hr)) hM8
+    (fun r hr => (k8.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp)).trans (hcs7 r hr)) hM8
     (lo := 0) (z := 8 * (s.gpr .rdx).toNat - (s.gpr .rcx).toNat) (fixed := fixed)
     (Spec.Rsa.bytesAt s.mem (s.gpr .rsi) (s.gpr .rdx).toNat) hlenE
     (fun i hi => ?_) (by simp [upd, proW', proW]) (by simp [upd]) (by simp only [upd]; simp; congr 1; omega_using [hGl', hb])
     (by simp [upd, proW', hel]) (by simp [upd, proW']) (by simp [upd, hfixed])
     (by simp [upd, proW', proW]) (by simp [upd, proW', proW]) (by simp [upd, proW', proW])
-    (by simp [upd, proW', proW]) (by simp [upd, proW', proW]) (Nat.zero_le 1) (by omega_using [hb]) ?_ hsl
+    (by simp [upd, proW', proW]) (Nat.zero_le 1) (by omega_using [hb]) ?_ hsl
   · rw [sy8']
     exact tb.hf.ht (by simpa [upd] using tb.h0) (by simpa [upd] using tb.h3) (by simpa [upd] using tb.h4)
   · rw [sy8']
@@ -742,6 +739,6 @@ theorem dig_safe : ∀ i ∈ idxs, (Impl.MdHashTable.X86_64.digest (shapeOf i).1
     (Impl.MdHashTable.X86_64.digest (shapeOf i).1).x86_64Depth ≤ 0 := by
   intro i hi
   simp only [idxs, List.mem_cons, List.not_mem_nil, or_false] at hi
-  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide⟩
+  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide⟩
 
 end VG.Proof.RsaPss.X86_64

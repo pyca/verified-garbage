@@ -623,9 +623,8 @@ slots. -/
 structure SDone (s t : State) : Prop where
   L : Lay t (fb s) (stackArg s 14)
   wr : t.wr = frR s :: s.wr
-  cs : ∀ r ∈ [Reg.r13, .r14, .r15], t.gpr r = s.gpr r
+  cs : ∀ r ∈ [Reg.rbp, .r13, .r14, .r15], t.gpr r = s.gpr r
   rbx : t.mem.readW (off (fb s) sRbx) 64 = s.gpr .rbx
-  rbp : t.mem.readW (off (fb s) sRbp) 64 = s.gpr .rbp
   r12 : t.mem.readW (off (fb s) sR12) 64 = s.gpr .r12
   out : ∃ H G, Spec.MdHashTable.hashAt 64 s.mem (stackArg s 16) = some H ∧
     Spec.MdHashTable.hashAt 64 s.mem (stackArg s 17) = some G ∧
@@ -635,8 +634,8 @@ structure SDone (s t : State) : Prop where
 
 theorem fail_done {s t : State} (hp : SPre tsH tsG s) {V : Nat → Byte} {W : Nat → BitVec 64}
     (L : Lay t (fb s) (stackArg s 14)) (R : Rep t.mem (fb s) (stackArg s 14) V W) (hw : t.wr = frR s :: s.wr)
-    (hcs : ∀ r ∈ [Reg.r13, .r14, .r15], t.gpr r = s.gpr r)
-    (h16 : W 16 = s.gpr .rdi) (h17 : W 17 = s.gpr .rcx) (h41 : W 41 = s.gpr .rbx) (h42 : W 42 = s.gpr .rbp)
+    (hcs : ∀ r ∈ [Reg.rbp, .r13, .r14, .r15], t.gpr r = s.gpr r)
+    (h16 : W 16 = s.gpr .rdi) (h17 : W 17 = s.gpr .rcx) (h41 : W 41 = s.gpr .rbx)
     (h43 : W 43 = s.gpr .r12) {H G : Spec.Mgf1.Hash}
     (hH : Spec.MdHashTable.hashAt 64 s.mem (stackArg s 16) = some H)
     (hG : Spec.MdHashTable.hashAt 64 s.mem (stackArg s 17) = some G) (hinv : signOut H G s = .invalid)
@@ -651,10 +650,9 @@ theorem fail_done {s t : State} (hp : SPre tsH tsG s) {V : Nat → Byte} {W : Na
     ((by rw [← hp.hsi]; exact hp.dOs : (⟨s.gpr .rdi, (s.gpr .rcx).toNat⟩ : Region).Disjoint
       ⟨stackArg s 14, (stackArg s 15).toNat * 8⟩).sub_right (Region.sub_prefix (by have := hp.hsl; unfold oRsa; omega_arith)))
     (hO.sub_right (frame_sub s))) fun t' ⟨L', k', R', hax, hz, _⟩ hm => ?_
-  refine ⟨L', k'.2.2.trans hw, fun r hr => (k'.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> decide)).trans
-    (hcs r hr), ?_, ?_, ?_, ?_, by rw [hm]; exact hmx⟩
+  refine ⟨L', k'.2.2.trans hw, fun r hr => (k'.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)).trans
+    (hcs r hr), ?_, ?_, ?_, by rw [hm]; exact hmx⟩
   · rw [R'.rd (d := sRbx) 41 rfl (by decide), h41]
-  · rw [R'.rd (d := sRbp) 42 rfl (by decide), h42]
   · rw [R'.rd (d := sR12) 43 rfl (by decide), h43]
   · refine ⟨H, G, hH, hG, ?_⟩
     rw [hinv]
@@ -716,10 +714,10 @@ theorem restore_ok {s t : State} (hp : SPre tsH tsG s) (D : SDone s t) :
         (∀ r ∈ calleeSaved, ({ freedF t' with mem := m, unknowns := u } : State).gpr r = s.gpr r) ∧ (signK tsH tsG).post s ({ freedF t' with mem := m, unknowns := u } : State) ∧
         ({ freedF t' with mem := m, unknowns := u } : State).mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10 := by
   have hF := fb_toNat hp
-  refine WP.mono_mx (by decide) (WP.keep [.rbx, .rbp, .r12] (Q := fun t' => t'.mem = t.mem ∧ t'.gpr .rbx = s.gpr .rbx ∧
-      t'.gpr .rbp = s.gpr .rbp ∧ t'.gpr .r12 = s.gpr .r12) ?_ rfl) fun t' ⟨⟨hm, h1, h2, h3⟩, k⟩ hmx => ?_
-  · xrun [restoreRegs, ea_sp, D.L.rsp, D.L.ld (d := sRbx) (by decide), D.L.ld (d := sRbp) (by decide),
-      D.L.ld (d := sR12) (by decide), D.rbx, D.rbp, D.r12]
+  refine WP.mono_mx (by decide) (WP.keep [.rbx, .r12] (Q := fun t' => t'.mem = t.mem ∧ t'.gpr .rbx = s.gpr .rbx ∧
+      t'.gpr .r12 = s.gpr .r12) ?_ rfl) fun t' ⟨⟨hm, h1, h3⟩, k⟩ hmx => ?_
+  · xrun [restoreRegs, ea_sp, D.L.rsp, D.L.ld (d := sRbx) (by decide),
+      D.L.ld (d := sR12) (by decide), D.rbx, D.r12]
   have hsp : t'.gpr .rsp = fb s := (k.gpr (by decide)).trans D.L.rsp
   refine ⟨hsp, k.2.2.trans D.wr, fun m u fm => ⟨fun r hr => ?_, ?_,
     by show t'.mxcsr.extractLsb' 6 10 = _; rw [hmx]; exact D.mx⟩⟩
@@ -731,7 +729,7 @@ theorem restore_ok {s t : State} (hp : SPre tsH tsG s) (D : SDone s t) :
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · exact h1
-      · exact h2
+      · rw [k.gpr (by decide)]; exact D.cs _ (by simp)
       · exact absurd rfl hr'
       · exact h3
       · rw [k.gpr (by decide)]; exact D.cs _ (by simp)
@@ -745,7 +743,7 @@ theorem restore_ok {s t : State} (hp : SPre tsH tsG s) (D : SDone s t) :
       simp only [List.mem_singleton] at hq; subst hq
       have := (hp.dKo.sub_left (frame_sub s)).symm
       rwa [hsi] at this) ?_
-    rw [hm, k.gpr (show Reg.rax ∉ [Reg.rbx, .rbp, .r12] by decide)]
+    rw [hm, k.gpr (show Reg.rax ∉ [Reg.rbx, .r12] by decide)]
     exact outcome
 
 end VG.Proof.RsaPss.X86_64

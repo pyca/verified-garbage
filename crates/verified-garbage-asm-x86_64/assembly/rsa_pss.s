@@ -8,7 +8,6 @@ vg_rsa_pss_sign_precomputed_crt_ifma512:
 	sub rsp, 392
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+328], rbx
-	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
 	mov QWORD PTR [rsp+128], rdi
 	mov QWORD PTR [rsp+144], rdx
@@ -190,7 +189,6 @@ vg_rsa_pss_sign_precomputed_crt_ifma512:
 	jne 219b
 21:
 	mov rbx, QWORD PTR [rsp+328]
-	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
 	vpxor xmm0, xmm0, xmm0
@@ -260,7 +258,6 @@ vg_rsa_pss_sign_precomputed_crt_ifma:
 	sub rsp, 392
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+328], rbx
-	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
 	mov QWORD PTR [rsp+128], rdi
 	mov QWORD PTR [rsp+144], rdx
@@ -442,7 +439,6 @@ vg_rsa_pss_sign_precomputed_crt_ifma:
 	jne 219b
 21:
 	mov rbx, QWORD PTR [rsp+328]
-	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
 	vpxor xmm0, xmm0, xmm0
@@ -512,7 +508,6 @@ vg_rsa_pss_sign_precomputed_crt_adx:
 	sub rsp, 392
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+328], rbx
-	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
 	mov QWORD PTR [rsp+128], rdi
 	mov QWORD PTR [rsp+144], rdx
@@ -694,7 +689,6 @@ vg_rsa_pss_sign_precomputed_crt_adx:
 	jne 219b
 21:
 	mov rbx, QWORD PTR [rsp+328]
-	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
 	vpxor xmm0, xmm0, xmm0
@@ -747,7 +741,6 @@ vg_rsa_pss_sign_precomputed:
 	sub rsp, 392
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+328], rbx
-	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
 	mov QWORD PTR [rsp+128], rdi
 	mov QWORD PTR [rsp+144], rdx
@@ -929,7 +922,6 @@ vg_rsa_pss_sign_precomputed:
 	jne 219b
 21:
 	mov rbx, QWORD PTR [rsp+328]
-	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
 	pxor xmm0, xmm0
@@ -980,7 +972,6 @@ vg_rsa_pss_verify_precomputed_rsa_ifma:
 	sub rsp, 392
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+328], rbx
-	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
 	mov QWORD PTR [rsp+144], rdi
 	mov QWORD PTR [rsp+136], rsi
@@ -1121,7 +1112,6 @@ vg_rsa_pss_verify_precomputed_rsa_ifma:
 	xor eax, eax
 21:
 	mov rbx, QWORD PTR [rsp+328]
-	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
 	vpxor xmm0, xmm0, xmm0
@@ -1204,7 +1194,6 @@ vg_rsa_pss_verify_precomputed_rsa_adx:
 	sub rsp, 392
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+328], rbx
-	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
 	mov QWORD PTR [rsp+144], rdi
 	mov QWORD PTR [rsp+136], rsi
@@ -1345,7 +1334,6 @@ vg_rsa_pss_verify_precomputed_rsa_adx:
 	xor eax, eax
 21:
 	mov rbx, QWORD PTR [rsp+328]
-	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
 	pxor xmm0, xmm0
@@ -1397,7 +1385,6 @@ vg_rsa_pss_verify_precomputed:
 	sub rsp, 392
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+328], rbx
-	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
 	mov QWORD PTR [rsp+144], rdi
 	mov QWORD PTR [rsp+136], rsi
@@ -1538,7 +1525,6 @@ vg_rsa_pss_verify_precomputed:
 	xor eax, eax
 21:
 	mov rbx, QWORD PTR [rsp+328]
-	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
 	pxor xmm0, xmm0
