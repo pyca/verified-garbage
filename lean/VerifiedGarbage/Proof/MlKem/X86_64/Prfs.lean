@@ -253,56 +253,12 @@ theorem BEnv.writeO {s s' : State} (he : BEnv b wl o m s₀ s) {e n : Nat} (hn :
 
 end
 
-/-! ## The round constants -/
-
-/-- The table of the round constants, from lane 50 of the states. -/
-abbrev Tbl (p : Addr) (n : Nat) (mem : Mem) : Prop := ∀ r < n, ∀ k < 4, mem.readW (la p (50 + r) k) 64 = RC r
-
-theorem rc_step {b : Addr} {wl o m : Nat} {s₀ : State} (hp : BPre b wl o m s₀) {r : Nat} (hr : r < 24) {s : State}
-    (h : BEnv b wl o m s₀ s ∧ Tbl (sP b wl) r s.mem) :
-    WP isa (.block [.movImm64 .rax (RC r), .vop (.vmovq .xmm0 .rax),
-      .vop (.vpbroadcastq .l256 .xmm0 .xmm0), Impl.Sha3.X86_64.X4.st .rbx (wl + 50 + r) .xmm0]) s
-      (fun s' => BEnv b wl o m s₀ s' ∧ Tbl (sP b wl) (r + 1) s'.mem) := by
-  obtain ⟨he, ht⟩ := h
-  have hbx := he.rbx hp
-  have := hp.small
-  refine wp_movi64 fun s₁ u₁ => wp_vmovq fun s₂ u₂ => wp_vbcast fun s₃ u₃ =>
-    wp_vst (a := sP b wl + BitVec.ofNat 64 (32 * (50 + r)))
-      (by rw [VG.Proof.Sha3.X86_64.ea_at, u₃.gpr, u₂.gpr, u₁.other _ (by decide), hbx]; exact at_w b (by bdd_omega))
-      (by rw [u₃.wr, u₂.wr, u₁.wr]; exact in_w hp he (by bdd_omega))
-      fun s₄ g₄ _ m₄ r₄ w₄ => wp_nil ?_
-  have hv : ∀ k < 4, q4 s₃ .xmm0 k = RC r := fun k hk => by
-    rw [u₃.val k hk, u₂.val 0 (by decide), ite_eq_left rfl, u₁.gpr]
-  have hm : s₄.mem = s.mem.writeW (sP b wl + BitVec.ofNat 64 (32 * (50 + r))) (s₃.ymm .xmm0) := by
-    rw [m₄, u₃.mem, u₂.mem, u₁.mem]
-  refine ⟨he.write (n := 32) (by bdd_omega) hm (by rw [r₄, u₃.rd, u₂.rd, u₁.rd]) (by rw [w₄, u₃.wr, u₂.wr, u₁.wr])
-    fun g hg => by rw [g₄, u₃.gpr, u₂.gpr, u₁.other g (rax_ncs g hg)], fun r' hr' k hk => ?_⟩
-  rw [hm]
-  by_cases e : r' = r
-  · subst e
-    rw [la, ← Offset.add_add, readW_write256 _ _ _ hk, q4_ymm _ _ hk, hv k hk]
-  · have e := readW_writeW_off s.mem (sP b wl) (s₃.ymm .xmm0) (d := 32 * (50 + r') + 8 * k)
-      (e := 32 * (50 + r)) (n := 8) (by bdd_omega) (by bdd_omega) (by bdd_omega)
-    exact e.trans (ht r' (by bdd_omega) k hk)
-
-theorem rcTable_eq (wl : Nat) : Impl.Sha3.X86_64.X4.rcTable .rbx (wl + 50) = (List.range 24).flatMap fun r =>
-    [.movImm64 .rax (Spec.Sha3.RC r), .vop (.vmovq .xmm0 .rax), .vop (.vpbroadcastq .l256 .xmm0 .xmm0),
-      Impl.Sha3.X86_64.X4.st .rbx (wl + 50 + r) .xmm0] := rfl
-
-theorem rc_ok {b : Addr} {wl o m : Nat} {s₀ : State} (hp : BPre b wl o m s₀) {s : State}
-    (he : BEnv b wl o m s₀ s) :
-    WP isa (.block (Impl.Sha3.X86_64.X4.rcTable .rbx (wl + 50))) s
-      (fun s' => BEnv b wl o m s₀ s' ∧ Tbl (sP b wl) 24 s'.mem) := by
-  rw [rcTable_eq]
-  exact wp_range_flatMap (M := isa) (fun r s => BEnv b wl o m s₀ s ∧ Tbl (sP b wl) r s.mem)
-    (fun r s hr h => rc_step hp hr h) 24 (Nat.le_refl _) s ⟨he, fun _ h => absurd h (by bdd_omega)⟩
-
 /-! ## The padded inputs, byte by byte -/
 
 /-- The four states at `p` hold `F`. -/
 def SB (p : Addr) (mem : Mem) (F : Nat → Nat → Byte) : Prop := ∀ k < 4, ∀ q < 200, mem (ba p k q) = F k q
 
-/-- While the states are written, after the table (in `m₁`). -/
+/-- While the states are written, from `m₁`. -/
 structure AI (b : Addr) (wl o m : Nat) (s₀ : State) (m₁ : Mem) (s : State) : Prop where
   env : BEnv b wl o m s₀ s
   fr : Frame [⟨sP b wl, 800⟩] m₁ s.mem
@@ -563,40 +519,31 @@ theorem pads_ok {b : Addr} {wl o m : Nat} {s₀ : State} (hp : BPre b wl o m s�
 /-! ## The setup -/
 
 theorem setup_eq (wl : Nat) : setup wl =
-    Impl.Sha3.X86_64.X4.rcTable .rbx (wl + 50) ++ (zero wl ++ (sigLanes wl ++ (nonces wl ++ (pads wl ++ args wl)))) := by
+    zero wl ++ (sigLanes wl ++ (nonces wl ++ (pads wl ++ args wl))) := by
   simp only [setup, List.append_assoc]
 
 theorem args_ok {b : Addr} {wl o m : Nat} {s₀ : State} (hp : BPre b wl o m s₀) {s : State}
     (he : BEnv b wl o m s₀ s) :
     WP isa (.block (args wl)) s fun s' => (s'.mem = s.mem ∧ s'.gpr .rdi = sP b wl ∧
-      s'.gpr .rsi = sP b wl + BitVec.ofNat 64 800 ∧ s'.gpr .rdx = sP b wl + BitVec.ofNat 64 1600 ∧
-      s'.gpr .rcx = sP b wl + BitVec.ofNat 64 2368) ∧ Keep [.rdi, .rsi, .rdx, .rcx] s s' := by
+      s'.gpr .rsi = sP b wl + BitVec.ofNat 64 800) ∧ Keep [.rdi, .rsi] s s' := by
   have := hp.small
   have e1 : b + BitVec.ofNat 64 (32 * (wl + 25)) = sP b wl + BitVec.ofNat 64 800 := at_w b (by bdd_omega)
-  have e2 : b + BitVec.ofNat 64 (32 * (wl + 50)) = sP b wl + BitVec.ofNat 64 1600 := at_w b (by bdd_omega)
-  have e3 : b + BitVec.ofNat 64 (32 * (wl + 74)) = sP b wl + BitVec.ofNat 64 2368 := at_w b (by bdd_omega)
   refine WP.keep _ ?_ (by kernel_rfl)
   unfold args
-  xrun [he.rbx hp, sx_ofNat (show 32 * wl < 2 ^ 31 by bdd_omega), sx_ofNat (show 32 * (wl + 25) < 2 ^ 31 by bdd_omega),
-    sx_ofNat (show 32 * (wl + 50) < 2 ^ 31 by bdd_omega), sx_ofNat (show 32 * (wl + 74) < 2 ^ 31 by bdd_omega), e1, e2, e3]
+  xrun [he.rbx hp, sx_ofNat (show 32 * wl < 2 ^ 31 by bdd_omega), sx_ofNat (show 32 * (wl + 25) < 2 ^ 31 by bdd_omega), e1]
 
-/-- After the setup: the table, the padded inputs, and the arguments of the permutation. -/
+/-- After the setup: the padded inputs, and the arguments of the permutation. -/
 structure SetupPost (b : Addr) (wl o m N₀ : Nat) (s₀ s : State) : Prop where
   env : BEnv b wl o m s₀ s
-  tbl : Tbl (sP b wl) 24 s.mem
   lanes : Lanes4 s.mem (sP b wl) fun k => P0 (sig b s₀) (BitVec.ofNat 8 (N₀ + k))
   rdi : s.gpr .rdi = sP b wl
   rsi : s.gpr .rsi = sP b wl + BitVec.ofNat 64 800
-  rdx : s.gpr .rdx = sP b wl + BitVec.ofNat 64 1600
-  rcx : s.gpr .rcx = sP b wl + BitVec.ofNat 64 2368
 
 theorem setup_ok {b : Addr} {wl o m : Nat} {s₀ : State} (hp : BPre b wl o m s₀) {N₀ : Nat} (hN : N₀ + 4 ≤ 256)
     (h9 : s₀.gpr .r9 = BitVec.ofNat 64 N₀) :
     WP isa (.block (setup wl)) s₀ (SetupPost b wl o m N₀ s₀) := by
   rw [setup_eq, WP.block_append_iff]
-  refine WP.mono (rc_ok hp (BEnv.refl (b := b) (wl := wl) (o := o) (m := m) (s₀ := s₀))) fun s₁ ⟨e₁, t₁⟩ => ?_
-  have a₁ : AI b wl o m s₀ s₁.mem s₁ := ⟨e₁, Frame.refl _ _⟩
-  rw [WP.block_append_iff]
+  have a₁ : AI b wl o m s₀ s₀.mem s₀ := ⟨BEnv.refl, Frame.refl _ _⟩
   refine WP.mono (zero_ok hp a₁) fun s₂ h₂ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (sigLanes_ok hp h₂) fun s₃ h₃ => ?_
@@ -604,14 +551,10 @@ theorem setup_ok {b : Addr} {wl o m : Nat} {s₀ : State} (hp : BPre b wl o m s�
   refine WP.mono (nonces_ok hp hN ((h₃.1.env.cs .r9 (by decide)).trans h9) h₃) fun s₄ h₄ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (pads_ok hp h₄) fun s₅ ⟨a₅, b₅⟩ => ?_
-  refine WP.mono (args_ok hp a₅.env) fun s₆ ⟨⟨hm, hdi, hsi, hdx, hcx⟩, k⟩ => ?_
+  refine WP.mono (args_ok hp a₅.env) fun s₆ ⟨⟨hm, hdi, hsi⟩, k⟩ => ?_
   refine ⟨⟨k.2.1.trans a₅.env.rd, k.2.2.trans a₅.env.wr,
       fun r hr => (k.gpr (by revert hr; decide +revert)).trans (a₅.env.cs r hr), by rw [hm]; exact a₅.env.frame⟩,
-    fun r hr j hj => ?_, ?_, hdi, hsi, hdx, hcx⟩
-  · rw [hm, a₅.fr.readW (Region.contains_self _ _) (by
-      simpa using Offset.disjoint_base (sP b wl) (k := 800) (d := 32 * (50 + r) + 8 * j) (n := 8) (by bdd_omega)
-        (by bdd_omega)) (by decide)]
-    exact t₁ r hr j hj
+    ?_, hdi, hsi⟩
   · rw [hm]
     exact lanes4_of_bytes fun k hk q hq => by rw [b₅ k hk q hq, byteOf_P0 (sig_length b s₀) _ hq]
 
@@ -622,18 +565,12 @@ theorem perm_ok {fast : Bool} {b : Addr} {wl o m N₀ : Nat} {s₀ : State} (hp 
     WP isa (Impl.Sha3.X86_64.X4.permute4 fast) s fun s' => BEnv b wl o m s₀ s' ∧
       Lanes4 s'.mem (sP b wl) fun k => keccakF (P0 (sig b s₀) (BitVec.ofNat 8 (N₀ + k))) := by
   have := hp.small
-  have pre : Pre4 s (sP b wl) (sP b wl + BitVec.ofNat 64 800) (sP b wl + BitVec.ofNat 64 1600) :=
+  have pre : Pre4 s (sP b wl) (sP b wl + BitVec.ofNat 64 800) :=
     ⟨fun i _ => in_w hp h.env (by bdd_omega),
       fun i _ => by rw [Offset.add_add]; exact in_w hp h.env (by bdd_omega),
-      fun r _ => by rw [Offset.add_add]; exact in_w' hp h.env (by bdd_omega),
-      Offset.base_disjoint _ (by bdd_omega) (by bdd_omega),
-      Offset.base_disjoint _ (by bdd_omega) (by bdd_omega),
-      Offset.disjoint _ (by bdd_omega) (by bdd_omega) (by bdd_omega),
-      fun r hr k hk => by
-        rw [la, Offset.add_add, show 1600 + (32 * r + 8 * k) = 32 * (50 + r) + 8 * k by bdd_omega]
-        exact h.tbl r hr k hk⟩
-  refine WP.mono (permute4_ok (fast := fast) pre h.rdi h.rsi h.rdx (by rw [h.rcx, Offset.add_add (sP b wl) 1600 768]) h.lanes)
-    fun s' ⟨hl, hf, hrd, hwr, _, hg⟩ => ⟨⟨hrd.trans h.env.rd, hwr.trans h.env.wr, fun r hr => ?_,
+      Offset.base_disjoint _ (by bdd_omega) (by bdd_omega)⟩
+  refine WP.mono (permute4_ok (fast := fast) pre h.rdi h.rsi h.lanes)
+    fun s' ⟨hl, hf, hrd, hwr, hg⟩ => ⟨⟨hrd.trans h.env.rd, hwr.trans h.env.wr, fun r hr => ?_,
       h.env.frame.trans (hf.sub fun r hr => ⟨wR b wl, by simp, ?_⟩)⟩, hl⟩
   · rw [hg r (rax_ncs r hr) (by revert hr; decide +revert)]; exact h.env.cs r hr
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -731,9 +668,9 @@ theorem batch_tr {fast : Bool} {P : State → State → Prop}
       rcases (by bdd_omega : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4) with rfl | rfl | rfl | rfl | rfl <;> kernel_rfl
     unfold batch
     refine RelCT.seq (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .r8, .r9, .rsp])
-      (fun x y h => X86_64.Taint.agree_ofRegs (hP x y h)) [.rbx, .r8, .r9, .rsp, .rdi, .rsi, .rdx, .rcx]
+      (fun x y h => X86_64.Taint.agree_ofRegs (hP x y h)) [.rbx, .r8, .r9, .rsp, .rdi, .rsi]
       (hc := .block []) (by kernel_rfl)) ?_
-    refine RelCT.seq (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .r8, .r9, .rsp, .rdi, .rsi, .rdx, .rcx])
+    refine RelCT.seq (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .r8, .r9, .rsp, .rdi, .rsi])
       (fun x y h => X86_64.Taint.agree_ofRegs h) [.rbx, .r8, .r9, .rsp] (by taint_decide)) ?_
     exact RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .r8, .r9, .rsp]) (fun x y h => X86_64.Taint.agree_ofRegs h)
       [.rbx, .r8, .r9, .rsp] hx

@@ -170,10 +170,6 @@ vg_slhdsa_shake_thash4_n16:
 	mov rdi, r8
 	mov rsi, r8
 	add rsi, 800
-	mov rdx, r8
-	add rdx, 1600
-	mov rcx, r8
-	add rcx, 2368
 	mov ecx, 0
 	movq xmm8, r9
 	movq xmm9, r10

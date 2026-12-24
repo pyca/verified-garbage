@@ -31,15 +31,14 @@ namespace VG.Impl.MlDsa.X86_64.Sample.Ahead
 
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
-open VG.Impl.Sha3.X86_64.X4 (vb rcTable)
+open VG.Impl.Sha3.X86_64.X4 (vb)
 open VG.Impl.Sha3.X86_64.Shake34 (sOff zero xorBlock)
 
 /-- The pointers: `r11` to the message, `r8` to the output, `r9` to the first
-state's result, `rdi` to the first four states, `rsi` to the four after them and
-`rcx` to the end of the table of the round constants, after those; `r10` to the seed. -/
+state's result, `rdi` to the first four states and `rsi` to the four after them; `r10` to the seed. -/
 def args : List Instr :=
   [.mov .r10 (.reg .rdi), .mov .r11 (.reg .rsi), .mov .r9 (.reg .rcx), .mov .rdi (.reg .r8), .mov .rsi (.reg .r8),
-    .alu .add .rsi (.imm 800), .mov .rcx (.reg .r8), .alu .add .rcx (.imm 2368), .mov .r8 (.reg .rdx)]
+    .alu .add .rsi (.imm 800), .mov .r8 (.reg .rdx)]
 
 /-- `rax` to lane `i` of the seven states of the seeds, and 0 to that of the first. -/
 def lane7 (i : Nat) : List Instr :=
@@ -61,7 +60,7 @@ def extract : List Instr :=
 
 /-- Absorb a block, permute the states with `perm`, and write a block of each output. -/
 def block (perm : Prog isa) : Prog isa :=
-  .seq (.block (xorBlock ++ ([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm 1600)] : List Instr)))
+  .seq (.block xorBlock)
     (.seq perm
       (.block (extract ++ ([.alu .add .r8 (.imm 136), .alu .add .r11 (.imm 136), .alu .sub .r10 (.imm 1)] : List Instr))))
 
@@ -71,7 +70,7 @@ def result : List Instr :=
 
 /-- `vg_mldsa_masks_ahead`, with the states permuted by `perm`. -/
 def masksAheadWith (perm : Prog isa) : Prog isa :=
-  .seq (.block (args ++ rcTable .rdi 50 ++ absorb ++ ([.mov32 .r10 (.imm 5)] : List Instr)))
+  .seq (.block (args ++ absorb ++ ([.mov32 .r10 (.imm 5)] : List Instr)))
     (.seq (.loop (block perm) .ne) (.block (result ++ ([.vop .vzeroupper] : List Instr))))
 
 /-- `vg_mldsa_masks_ahead`. -/

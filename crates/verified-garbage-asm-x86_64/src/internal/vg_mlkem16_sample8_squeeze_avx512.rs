@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem16_sample8_squeeze_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "SIn5SIHBQAkAAEmJyEmJ8UmBwUAJAABBugMAAAA="
+        r#".base64 "SYn4SYHAQAkAAEmJ8UmBwUAJAABBugMAAAA="
 20:
 call {vg_mlkem16_sample8_step_avx512}
 .base64 "SYPqAQ=="

@@ -31,20 +31,11 @@ section
 variable {σ : State} (hp : PreW w16 σ)
 include hp
 
-/-- The prologue, the round constants and the padded seeds. -/
-theorem start_ok : WP isa (.block (pro ++ Impl.Sha3.X86_64.X4.rcTable .rbx (oRc / 32) ++ absorb4)) σ (SqInvW w16 σ 0) := by
-  rw [WP.block_append_iff, WP.block_append_iff]
-  refine WP.mono (pro_ok hp) fun s₁ h₁ => WP.mono (rc_ok hp h₁.env) fun s₂ h₂ => ?_
-  have he₂ : EnvW w16 σ s₂ := EnvW.low h₁.env (rs := [⟨at' σ oRc, 768⟩]) (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact Offset.sub_base _ (by simp only [oRc, oSave]; omega_using []))
-    h₂.frame h₂.keep.2.1 h₂.keep.2.2 fun r hr => h₂.keep.gpr (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)
-  refine WP.mono (absorb_ok hp (m₁ := s₂.mem) ⟨he₂, by rw [h₂.keep.gpr (by decide), h₁.r14], Frame.refl _ _⟩)
-    fun s₃ ⟨a₃, b₃⟩ => ⟨a₃.env, a₃.r14, fun r hr k hk => ?_, lanes_A0 b₃, fun _ _ p hp' => absurd hp' (by omega_using [])⟩
-  rw [a₃.frame.readW (Region.contains_self _ _) (by
-    simpa using Offset.disjoint_base (scr σ) (k := 800) (d := 32 * (50 + r) + 8 * k) (n := 8) (by omega_using []) (by omega_using [hr, hk]))
-    (by decide)]
-  exact h₂.rc r hr k hk
+/-- The prologue and the padded seeds. -/
+theorem start_ok : WP isa (.block (pro ++ absorb4)) σ (SqInvW w16 σ 0) := by
+  rw [WP.block_append_iff]
+  exact WP.mono (pro_ok hp) fun s₁ h₁ => WP.mono (absorb_ok hp (m₁ := s₁.mem) ⟨h₁.env, h₁.r14, Frame.refl _ _⟩)
+    fun s₂ ⟨a₂, b₂⟩ => ⟨a₂.env, a₂.r14, lanes_A0 b₂, fun _ _ p hp' => absurd hp' (by omega_using [])⟩
 
 omit hp in
 theorem epi_eq : epi = [.mov32 .rax (.reg .r14), .mov .r14 (.mem (at_ .rbx 4416)), .mov .r13 (.mem (at_ .rbx 4408)),

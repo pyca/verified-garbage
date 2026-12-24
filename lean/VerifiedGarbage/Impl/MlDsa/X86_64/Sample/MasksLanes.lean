@@ -40,7 +40,7 @@ namespace VG.Impl.MlDsa.X86_64.Sample.Lanes
 
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
-open VG.Impl.Sha3.X86_64.X4 (vb vbl st rcTable permute4 permute4C tr4)
+open VG.Impl.Sha3.X86_64.X4 (vb vbl st permute4 permute4C tr4)
 
 /-- What changes places before a permutation: a lane and a slot, if anything does. -/
 abbrev Swap := Option (Nat × Nat)
@@ -56,7 +56,7 @@ def planWord : List Swap → Nat
   | j :: js => swapBits j + 32 * planWord js
 
 /-- The pointers: `r10` to the seed, `r11` to the message, `r8` to the output, `rdi` to the lanes,
-`rcx` to the slots, which is the end of the table of the round constants, and `r9` to `st`; `rsi` holds the plan. -/
+`rcx` to the slots and `r9` to `st`; `rsi` holds the plan. -/
 def args : List Instr :=
   [.mov .r10 (.reg .rdi), .mov .r11 (.reg .rsi), .mov .rsi (.reg .r9), .mov .r9 (.reg .rcx), .mov .rdi (.reg .r8),
     .mov .rcx (.reg .r8), .alu .add .rcx (.imm 2368), .mov .r8 (.reg .rdx)]
@@ -106,14 +106,13 @@ def step (perm : Prog isa) : Prog isa :=
     (.seq (.ite .ne xorBlock (.block []))
       (.seq (.block [.alu32 .test .r10 (.imm 1)])
         (.seq (.ite .ne swap (.block []))
-          (.seq (.block ([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm 1600)] : List Instr))
-            (.seq perm
-              (.seq extract (.block ([.alu .add .r8 (.imm 8), .shift .shr .r10 5, .alu .cmp .r10 (.imm 1)] : List Instr))))))))
+          (.seq perm
+            (.seq extract (.block ([.alu .add .r8 (.imm 8), .shift .shr .r10 5, .alu .cmp .r10 (.imm 1)] : List Instr)))))))
 
 /-- `vg_mldsa_masks_core(rho = rdi, msg = rsi, out = rdx, st = rcx, scratch = r8, plan = r9)`, with the lanes
 permuted by `perm`. It leaves `rdi` at `scratch`, `r9` at `st` and `r8` after the last block of lane 0. -/
 def coreWith (perm : Prog isa) : Prog isa :=
-  .seq (.block (args ++ rcTable .rdi 50 ++ ([vb .vpxor .xmm0 .xmm0 .xmm0] : List Instr)))
+  .seq (.block (args ++ ([vb .vpxor .xmm0 .xmm0 .xmm0] : List Instr)))
     (.seq (loopN 25 32 .rdi [st .rdx 0 .xmm0])
       (.seq (loopN 50 32 .rcx [st .rdx 0 .xmm0])
         (.seq (.block (seeds ++ ([.mov .r10 (.reg .rsi), .mov .rsi (.reg .rdi), .alu .add .rsi (.imm 800)] : List Instr)))

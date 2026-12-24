@@ -351,7 +351,7 @@ theorem reset_ok {s : State} (h : CheckedW w16 σ s) : WP isa (.block [.mov32 .r
     (by xrun) (by decide)) fun s₁ ⟨⟨hm, hr⟩, hk⟩ => ?_
   have hm₁ : s₁.mem = s₀.mem := hm.trans hm₀
   have hk₁ : Keep [.rax, .r14] s₀ s₁ := (hk₀.trans hk).mono (by simp)
-  exact ⟨⟨h₀.sq.env.keep hm₁ hk₁ (by simp), hr, by rw [hm₁]; exact h₀.sq.rc, by rw [hm₁]; exact h₀.sq.lanes,
+  exact ⟨⟨h₀.sq.env.keep hm₁ hk₁ (by simp), hr, by rw [hm₁]; exact h₀.sq.lanes,
     fun _ _ p hp' => absurd hp' (by omega_arith)⟩, by rw [hm₁]; exact h₀.j,
     by rw [hm₁]; exact h₀.st⟩
 

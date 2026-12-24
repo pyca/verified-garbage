@@ -37,7 +37,6 @@ vg_slhdsa_shake_256s_keygen_shared:
 	mov QWORD PTR [rbx+3248], rax
 	mov rax, QWORD PTR [rdi+88]
 	mov QWORD PTR [rbx+3256], rax
-	call {vg_slhdsa_shake_rc_table}
 	mov rax, QWORD PTR [rbx+3232]
 	mov QWORD PTR [rbx+3296], rax
 	mov rax, QWORD PTR [rbx+3240]

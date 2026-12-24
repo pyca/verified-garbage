@@ -55,6 +55,8 @@ vg_keccak_f1600x8_avx512:
 	vinserti64x4 zmm30, zmm30, YMMWORD PTR [rsi+704], 1
 	vinserti64x4 zmm8, zmm8, YMMWORD PTR [rsi+736], 1
 	vinserti64x4 zmm9, zmm9, YMMWORD PTR [rsi+768], 1
+	lea rdx, {VG_KECCAK_RC_X8}
+	mov rax, -1536
 20:
 	vmovdqa64 zmm12, zmm18
 	vmovdqa64 zmm14, zmm17
@@ -100,7 +102,7 @@ vg_keccak_f1600x8_avx512:
 	vprorq zmm20, zmm26, 43
 	vprorq zmm26, zmm9, 50
 	vpternlogq zmm23, zmm13, zmm10, 150
-	vbroadcasti32x4 zmm15, XMMWORD PTR [rdx]
+	vmovdqu32 zmm15, ZMMWORD PTR [rdx+rax*1+1536]
 	vpternlogq zmm2, zmm13, zmm10, 150
 	vprorq zmm10, zmm6, 19
 	vprorq zmm6, zmm17, 36
@@ -187,7 +189,7 @@ vg_keccak_f1600x8_avx512:
 	vpternlogq zmm30, zmm11, zmm31, 150
 	vpternlogq zmm14, zmm18, zmm25, 150
 	vpternlogq zmm18, zmm11, zmm31, 150
-	vbroadcasti32x4 zmm15, XMMWORD PTR [rdx+32]
+	vmovdqu32 zmm15, ZMMWORD PTR [rdx+rax*1+1600]
 	vpternlogq zmm20, zmm11, zmm31, 150
 	vpternlogq zmm25, zmm11, zmm31, 150
 	vprorq zmm11, zmm13, 63
@@ -268,8 +270,7 @@ vg_keccak_f1600x8_avx512:
 	vpternlogq zmm4, zmm13, zmm10, 210
 	vpternlogq zmm8, zmm12, zmm11, 210
 	vpternlogq zmm6, zmm14, zmm31, 210
-	add rdx, 64
-	cmp rdx, rcx
+	add rax, 128
 	jne 20b
 	vmovdqu64 YMMWORD PTR [rdi], ymm0
 	vmovdqu64 YMMWORD PTR [rdi+32], ymm1

@@ -217,7 +217,7 @@ open VG.Proof.Sha3.X86_64.X4 (Lanes4 la KState Pre4 permute4_ok q4 VUpd wp_vxor 
 open VG.Proof.Sha3 (byteOf xorAt xorByte Rep rep_nil rep_append absorb_pad)
 open VG.Spec.Sha3 (bytesAt keccakF RC)
 open VG.Proof.SlhDsa (finalState)
-open VG.Proof.SlhDsa.X86_64 (shakeFam Thash4Pre msg outAt thash4Changes RcTable workLen ba lanes4_of_bytes
+open VG.Proof.SlhDsa.X86_64 (shakeFam Thash4Pre msg outAt thash4Changes workLen ba lanes4_of_bytes
   byte_of_lanes4 lanes4_xorLane ea_at' ea_base ea_rowLane sx_ofNat add_ofNat)
 
 /-! ## Registers -/
@@ -349,22 +349,6 @@ theorem len_eq (hp : Thash4Pre shakeFam n stk σ) : L σ = 8 * nw σ := by
   have h := hp.len_mod
   show (σ.gpr .rdx).toNat = 8 * ((σ.gpr .rdx).toNat / 8)
   omega_using [h]
-
-/-- The table of round constants, as `permute4` reads it. -/
-theorem rc_of {m : Mem} (hp : Thash4Pre shakeFam n stk σ) (hf : Frame (wf σ stk) σ.mem m) :
-    ∀ r < 24, ∀ k < 4, m.readW (la (W σ + BitVec.ofNat 64 1600) r k) 64 = RC r := by
-  intro r hr k hk
-  have e : la (W σ + BitVec.ofNat 64 1600) r k = W σ + BitVec.ofNat 64 (1600 + 32 * r + 8 * k) := by
-    rw [la, add_ofNat, Nat.add_assoc]
-  obtain ⟨_, hrc₀⟩ := hp.rc
-  have hrc : σ.mem.readW (W σ + BitVec.ofNat 64 (1600 + 32 * r + 8 * k)) 64 = RC r := hrc₀ r hr k hk
-  rw [e, ← hrc]
-  refine readW_frame hf fun x hx => ?_
-  simp only [wf, List.mem_cons, List.not_mem_nil, or_false] at hx
-  rcases hx with rfl | rfl | rfl
-  · exact disj_base _ (by omega_using []) (by omega_using [hr, hk])
-  · exact Offset.disjoint _ (Or.inl (by omega_using [hr, hk])) (by omega_using [hr, hk]) (by simp [workLen])
-  · exact hp.stk_work.symm.sub_left (sub_off _ (by simp [workLen]; omega_using [hr, hk]))
 
 /-! ## The invariant of the loop -/
 
@@ -640,38 +624,27 @@ theorem row_ok (hp : Thash4Pre shakeFam n stk σ) {w : Nat} (hw : w + 1 ≤ nw �
 
 theorem permArgs_ok {t : State} {Q : State → Prop}
     (k : ∀ u, u.gpr .rdi = t.gpr .r8 → u.gpr .rsi = t.gpr .r8 + BitVec.ofNat 64 800 →
-      u.gpr .rdx = t.gpr .r8 + BitVec.ofNat 64 1600 → u.gpr .rcx = t.gpr .r8 + BitVec.ofNat 64 2368 →
-      (∀ g, g ≠ .rdi → g ≠ .rsi → g ≠ .rdx → g ≠ .rcx → u.gpr g = t.gpr g) → u.mem = t.mem → u.rd = t.rd →
+      (∀ g, g ≠ .rdi → g ≠ .rsi → u.gpr g = t.gpr g) → u.mem = t.mem → u.rd = t.rd →
       u.wr = t.wr → Q u) :
     WP isa (.block permArgs) t Q := by
-  refine Steps.wp_mov fun u₁ v₁ => Steps.wp_mov fun u₂ v₂ => Steps.wp_addi fun u₃ v₃ => Steps.wp_mov fun u₄ v₄ =>
-    Steps.wp_addi fun u₅ v₅ => Steps.wp_mov fun u₆ v₆ => Steps.wp_addi fun u₇ v₇ => WP.block_nil ?_
-  refine k u₇ ?_ ?_ ?_ ?_ (fun g h1 h2 h3 h4 => ?_) ?_ ?_ ?_
-  · rw [v₇.other _ (by decide), v₆.other _ (by decide), v₅.other _ (by decide), v₄.other _ (by decide),
-      v₃.other _ (by decide), v₂.other _ (by decide), v₁.gpr]
-  · rw [v₇.other _ (by decide), v₆.other _ (by decide), v₅.other _ (by decide), v₄.other _ (by decide),
-      v₃.gpr, v₂.gpr, v₁.other _ (by decide), sx_ofNat (by decide)]; rfl
-  · rw [v₇.other _ (by decide), v₆.other _ (by decide), v₅.gpr, v₄.gpr,
-      v₃.other _ (by decide), v₂.other _ (by decide), v₁.other _ (by decide), sx_ofNat (by decide)]; rfl
-  · rw [v₇.gpr, v₆.gpr, v₅.other _ (by decide), v₄.other _ (by decide),
-      v₃.other _ (by decide), v₂.other _ (by decide), v₁.other _ (by decide), sx_ofNat (by decide)]; rfl
-  · rw [v₇.other _ h4, v₆.other _ h4, v₅.other _ h3, v₄.other _ h3, v₃.other _ h2, v₂.other _ h2, v₁.other _ h1]
-  · rw [v₇.mem, v₆.mem, v₅.mem, v₄.mem, v₃.mem, v₂.mem, v₁.mem]
-  · rw [v₇.rd, v₆.rd, v₅.rd, v₄.rd, v₃.rd, v₂.rd, v₁.rd]
-  · rw [v₇.wr, v₆.wr, v₅.wr, v₄.wr, v₃.wr, v₂.wr, v₁.wr]
+  refine Steps.wp_mov fun u₁ v₁ => Steps.wp_mov fun u₂ v₂ => Steps.wp_addi fun u₃ v₃ => WP.block_nil ?_
+  refine k u₃ ?_ ?_ (fun g h1 h2 => ?_) ?_ ?_ ?_
+  · rw [v₃.other _ (by decide), v₂.other _ (by decide), v₁.gpr]
+  · rw [v₃.gpr, v₂.gpr, v₁.other _ (by decide), sx_ofNat (by decide)]; rfl
+  · rw [v₃.other _ h2, v₂.other _ h2, v₁.other _ h1]
+  · rw [v₃.mem, v₂.mem, v₁.mem]
+  · rw [v₃.rd, v₂.rd, v₁.rd]
+  · rw [v₃.wr, v₂.wr, v₁.wr]
 
 /-- What the proof needs of the permutation `perm`, from the entry state `σ`
 with `stk` bytes of stack: from a state with the regions and the stack
-pointer of `σ`, its arguments (the states, the second buffer, the table and
-its end) and the table of round constants, it applies Keccak-f[1600] to each
-of the four states, changes memory only in the states and the second buffer
+pointer of `σ` and its arguments (the states and the second buffer), it
+applies Keccak-f[1600] to each of the four states, changes memory only in the states and the second buffer
 (`work[0..1600)`) and the `stk` bytes below the stack pointer, and keeps the
 regions, `r8`–`r11` and the callee-saved registers. -/
 def PermOk (perm : Prog isa) (σ : State) (stk : Nat) : Prop :=
   ∀ (u : State) (X : Nat → KState), u.rd = σ.rd → u.wr = σ.wr → u.gpr .rsp = σ.gpr .rsp → u.gpr .r8 = W σ →
-    u.gpr .rdi = W σ → u.gpr .rsi = W σ + BitVec.ofNat 64 800 → u.gpr .rdx = W σ + BitVec.ofNat 64 1600 →
-    u.gpr .rcx = W σ + BitVec.ofNat 64 2368 → Lanes4 u.mem (W σ) X →
-    (∀ r < 24, ∀ k < 4, u.mem.readW (la (W σ + BitVec.ofNat 64 1600) r k) 64 = RC r) →
+    u.gpr .rdi = W σ → u.gpr .rsi = W σ + BitVec.ofNat 64 800 → Lanes4 u.mem (W σ) X →
     WP isa perm u fun v => Lanes4 v.mem (W σ) (fun k => keccakF (X k)) ∧
       Frame [⟨W σ, 1600⟩, below (σ.gpr .rsp) stk] u.mem v.mem ∧ v.rd = u.rd ∧ v.wr = u.wr ∧
       (∀ g, g = .r8 ∨ g = .r9 ∨ g = .r10 ∨ g = .r11 ∨ g = .rsp → v.gpr g = u.gpr g) ∧
@@ -679,17 +652,13 @@ def PermOk (perm : Prog isa) (σ : State) (stk : Nat) : Prop :=
 
 /-- `permute4` meets it. -/
 theorem permOk_V (hp : Thash4Pre shakeFam n stk σ) (fast : Bool) : PermOk (permute4 fast) σ stk := by
-  intro u X _ hwr _ _ hdi hsi hdx hcx hl hrc
+  intro u X _ hwr _ _ hdi hsi hl
   have hW := hp.work_fit
-  have p4 : Pre4 u (W σ) (W σ + BitVec.ofNat 64 800) (W σ + BitVec.ofNat 64 1600) :=
+  have p4 : Pre4 u (W σ) (W σ + BitVec.ofNat 64 800) :=
     { src_in := fun i hi => wr_work hp hwr (by simp [workLen]; omega_using [hi])
       oth_in := fun i hi => by rw [add_ofNat]; exact wr_work hp hwr (by simp [workLen]; omega_using [hi])
-      tbl_in := fun r hr => by rw [add_ofNat]; exact rw_work hp hwr (by simp [workLen]; omega_using [hr])
-      src_oth := (disj_base _ (by decide) (by simp [workLen] at hW; omega_using [hW])).symm
-      src_tbl := (disj_base _ (by decide) (by simp [workLen] at hW; omega_using [hW])).symm
-      oth_tbl := Offset.disjoint _ (Or.inl (by decide)) (by decide) (by decide)
-      rc := hrc }
-  refine WP.mono (permute4_ok p4 hdi hsi hdx (by rw [hcx, add_ofNat]) hl fast) fun v ⟨l, f, r, w, _, g⟩ =>
+      src_oth := (disj_base _ (by decide) (by simp [workLen] at hW; omega_using [hW])).symm }
+  refine WP.mono (permute4_ok p4 hdi hsi hl fast) fun v ⟨l, f, r, w, g⟩ =>
     ⟨l, f.sub fun r hr => ?_, r, w, fun g' hg' => g g' (by rcases hg' with rfl | rfl | rfl | rfl | rfl <;> decide)
       (by rcases hg' with rfl | rfl | rfl | rfl | rfl <;> decide),
     fun g' hg' => g g' (cs_ne hg').1 (cs_ne hg').2.2.1⟩
@@ -735,13 +704,12 @@ theorem permKeep_ok (hp : Thash4Pre shakeFam n stk σ) {perm : Prog isa} (hperm 
     simp only [List.mem_singleton] at hr; subst hr
     exact (Offset.disjoint (W σ) (d := 0) (n := 800) (e := 2368) (k := 24) (Or.inl (by decide)) (by decide)
       (by decide)) |> fun h => by simpa using h
-  refine permArgs_ok fun u gdi gsi gdx gcx go um urd uwr => ?_
-  have hu8 : u.gpr .r8 = W σ := by rw [go _ (by decide) (by decide) (by decide) (by decide), g₃', h8]
-  have hf₃ : Frame (wf σ stk) σ.mem s₃.mem := hf.trans (wl_wf fsl)
+  refine permArgs_ok fun u gdi gsi go um urd uwr => ?_
+  have hu8 : u.gpr .r8 = W σ := by rw [go _ (by decide) (by decide), g₃', h8]
   refine WP.seq (WP.mono (hperm u X (by rw [urd, r₃, r₂, r₁, hrd]) (by rw [uwr, w₃, w₂, w₁, hwr])
-    (by rw [go _ (by decide) (by decide) (by decide) (by decide), g₃', hsp]) hu8
-    (by rw [gdi, g₃', h8]) (by rw [gsi, g₃', h8]) (by rw [gdx, g₃', h8]) (by rw [gcx, g₃', h8])
-    (by rw [um]; exact lanes4_frame hl fs hsl) (by rw [um]; exact rc_of hp hf₃))
+    (by rw [go _ (by decide) (by decide), g₃', hsp]) hu8
+    (by rw [gdi, g₃', h8]) (by rw [gsi, g₃', h8])
+    (by rw [um]; exact lanes4_frame hl fs hsl))
     fun v ⟨lv, fv, rv, wv, gv, cv⟩ => ?_)
   have hv8 : v.gpr .r8 = W σ := by rw [gv _ (Or.inl rfl), hu8]
   have slot : ∀ d, oPtr ≤ d → d + 8 ≤ oPtr + 24 →
@@ -786,9 +754,9 @@ theorem permKeep_ok (hp : Thash4Pre shakeFam n stk σ) {perm : Prog isa} (hperm 
   · have h1 : g ≠ .rcx ∧ g ≠ .rsi ∧ g ≠ .rdx ∧ g ≠ .rdi := by
       rcases hg with rfl | rfl | rfl | rfl | rfl <;> decide
     rw [y₄.other _ h1.1, y₃.other _ h1.2.1, y₂.other _ h1.2.2.1, y₁.other _ h1.2.2.2, gv _ hg,
-      go _ h1.2.2.2 h1.2.1 h1.2.2.1 h1.1, g₃']
+      go _ h1.2.2.2 h1.2.1, g₃']
   · obtain ⟨-, hcx, hdx, hsi, hdi, -⟩ := cs_ne hg
-    rw [y₄.other _ hcx, y₃.other _ hsi, y₂.other _ hdx, y₁.other _ hdi, cv g hg, go _ hdi hsi hdx hcx, g₃']
+    rw [y₄.other _ hcx, y₃.other _ hsi, y₂.other _ hdx, y₁.other _ hdi, cv g hg, go _ hdi hsi, g₃']
 
 /-! ## The loop -/
 

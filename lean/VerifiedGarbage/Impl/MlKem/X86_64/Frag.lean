@@ -293,13 +293,12 @@ def prfsScalar (N₀ n o _wl : Nat) (c : Impl.Sha3.X86_64.Stream.Callee := .scal
 
 namespace Prf4
 
-open VG.Impl.Sha3.X86_64.X4 (vb st rcTable)
+open VG.Impl.Sha3.X86_64.X4 (vb st)
 
 /-! Four instances of `PRF₂` at once, in the four 64-bit elements of `ymm`
-registers (`Impl/Sha3/X86_64/X4.lean`), in 2368 bytes of working space
+registers (`Impl/Sha3/X86_64/X4.lean`), in 1600 bytes of working space
 from lane `wl` of `scratch` (byte `32 wl`): the four states (interleaved,
-800 bytes), the second buffer of the permutation (800 bytes) and the table
-of the round constants (768 bytes). The input `σ ‖ N` is 33 bytes, and the
+800 bytes) and the second buffer of the permutation (800 bytes). The input `σ ‖ N` is 33 bytes, and the
 128 bytes of output fewer than the rate of SHAKE256 (136), so the padded
 input is one block and the output its permutation's first 128 bytes. -/
 
@@ -326,18 +325,16 @@ def pads (wl : Nat) : List Instr :=
 /-- The arguments of `permute4`. -/
 def args (wl : Nat) : List Instr :=
   [.mov .rdi (.reg .rbx), .alu .add .rdi (.imm (BitVec.ofNat 32 (32 * wl))), .mov .rsi (.reg .rbx),
-    .alu .add .rsi (.imm (BitVec.ofNat 32 (32 * (wl + 25)))), .mov .rdx (.reg .rbx),
-    .alu .add .rdx (.imm (BitVec.ofNat 32 (32 * (wl + 50)))), .mov .rcx (.reg .rbx),
-    .alu .add .rcx (.imm (BitVec.ofNat 32 (32 * (wl + 74))))]
+    .alu .add .rsi (.imm (BitVec.ofNat 32 (32 * (wl + 25))))]
 
 /-- The first 128 bytes of states `0, …, m - 1` to `r8 + 128 k`. -/
 def extract (m wl : Nat) : List Instr :=
   (List.range m).flatMap fun k => (List.range 16).flatMap fun i =>
     [.mov .rax (.mem (at_ .rbx (32 * (wl + i) + 8 * k))), .store (at_ .r8 (128 * k + 8 * i)) .rax]
 
-/-- The table, the padded inputs and the arguments of the permutation. -/
+/-- The padded inputs and the arguments of the permutation. -/
 def setup (wl : Nat) : List Instr :=
-  rcTable .rbx (wl + 50) ++ zero wl ++ sigLanes wl ++ nonces wl ++ pads wl ++ args wl
+  zero wl ++ sigLanes wl ++ nonces wl ++ pads wl ++ args wl
 
 /-- `PRF₂(σ, N₀ + k)` to `r8 + 128 k` for each `k < m` (at most four), at
 once, for `N₀` in `r9`, with the states permuted by `perm` (which keeps `r8`–`r10`). After the
@@ -397,13 +394,13 @@ def prfsAvx2 (fast : Bool) (N₀ n o wl : Nat) : Prog isa :=
 
 namespace Prf8
 
-open VG.Impl.Sha3.X86_64.X4 (vb st rcTable)
+open VG.Impl.Sha3.X86_64.X4 (vb st)
 
 /-! Up to eight instances of `PRF₂` at once, in the eight 64-bit elements of `zmm`
 registers (`X4.permute8C`): `prf8(w = rdi, σ = rsi, n = rdx, out = r8, v = r9)`
 writes `PRF₂(σ, N)`, `PRF₂(σ, N + 1)`, … (`n` of them, at most eight) to `out`,
-for `v = 0x1f00 + N`. The 2368 bytes at `w` are working space: four states, the four
-others, and the round constants. Output `i` is of the state at `8 (i / 2)` into the first
+for `v = 0x1f00 + N`. The 1600 bytes at `w` are working space: four states and the four
+others. Output `i` is of the state at `8 (i / 2)` into the first
 four if `i` is even and into the others otherwise. -/
 
 /-- Lane `j` of every state: the elements of `xmm0`. -/
@@ -423,10 +420,10 @@ def fill : List Instr :=
     (List.range 4).flatMap fun k => [.store (at_ .rdi (128 + 8 * k)) .r9, .alu .add .r9 (.imm 1),
       .store (at_ .rdi (928 + 8 * k)) .r9, .alu .add .r9 (.imm 1)]
 
-/-- The arguments of the permutation, and `n` in `r10`. -/
+/-- The arguments of the permutation, `n` in `r10`, and 2368 bytes past the working space's start in `rcx`,
+which the permutation keeps (`Lanes.back`). -/
 def args : List Instr :=
-  [.mov .r10 (.reg .rdx), .mov .rsi (.reg .rdi), .alu .add .rsi (.imm 800), .mov .rdx (.reg .rdi),
-    .alu .add .rdx (.imm 1600), .mov .rcx (.reg .rdi), .alu .add .rcx (.imm 2368)]
+  [.mov .r10 (.reg .rdx), .mov .rsi (.reg .rdi), .alu .add .rsi (.imm 800), .mov .rcx (.reg .rdi), .alu .add .rcx (.imm 2368)]
 
 /-- The first 128 bytes of the state at `rdi` to `r8`. -/
 def out : List Instr :=
@@ -442,7 +439,7 @@ end Prf8
 open Prf8 in
 /-- `vg_mlkem_prf8_avx512`, with the states permuted by `perm`: see above. -/
 def prf8With (perm : Prog isa) : Prog isa :=
-  .seq (.block (Impl.Sha3.X86_64.X4.rcTable .rdi 50 ++ fill ++ args)) (.seq perm
+  .seq (.block (fill ++ args)) (.seq perm
     (.seq (.loop (.block (out ++ next)) .ne) (.block [.vop .vzeroupper])))
 
 /-- `vg_mlkem_prf8_avx512`. -/

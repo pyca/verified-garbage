@@ -25,8 +25,7 @@ lane `PK.seed ‖ ADRS ‖ M` with its output over the start of `M`:
 `out = in + n + 32`, and `n + 32 + n ≤ stride`; each message lies within its
 lane (`len ≤ stride`). `work` is a writable region of
 `workLen` bytes whose bytes 1600 to 2367 hold what the family needs for
-some key `PK.seed` (`Tab`): for SHAKE the table of the round constants of the
-four-way permutation (`RcTable`), for SHA2 the hash value of SHA-256 after
+some key `PK.seed` (`Tab`): for SHAKE nothing, for SHA2 the hash value of SHA-256 after
 the block `PK.seed ‖ toByte(0, 64 − n)` (`MidTable`), which the function only
 reads: it may change the rest of `work`, and of the lanes only the outputs,
 each the family's `th` of its message with that key. The message lengths
@@ -40,23 +39,10 @@ messages are not.
 namespace VG.Proof.SlhDsa.X86_64
 
 open VG VG.X86_64
-open VG.Spec.Sha3 (bytesAt RC shake256)
+open VG.Spec.Sha3 (bytesAt shake256)
 
 /-- The size of `work`. -/
 def workLen : Nat := 2400
-
-/-- The table of the round constants in `work`: round constant `r` in each of
-the four quadwords at `work + 1600 + 32 r`. -/
-def RcTable (m : Mem) (work : Addr) : Prop :=
-  ∀ r < 24, ∀ k < 4, m.readW (work + BitVec.ofNat 64 (1600 + 32 * r + 8 * k)) 64 = RC r
-
-theorem rcTable_congr {m m' : Mem} {w : Addr} (h : RcTable m w)
-    (hk : ∀ q, 1600 ≤ q → q < 2368 → m' (w + BitVec.ofNat 64 q) = m (w + BitVec.ofNat 64 q)) : RcTable m' w :=
-  fun r hr k hk' => by
-    rw [← h r hr k hk']
-    refine Mem.readW_congr fun i hi => ?_
-    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
-    exact hk _ (by omega_using []) (by omega_using [hr, hk', hi])
 
 /-- The hash value of SHA-256 after the block `pk ‖ toByte(0, 64 − |pk|)`,
 at `work + 1600`. -/
@@ -127,27 +113,14 @@ structure Thash4Fam where
   sat : Nat → Nat → Byte
   sat_tab : ∀ n w, Tab (List.replicate n 0) (tabMem (sat n) w) w
 
-/-- The table of the round constants: byte `i` of its 768. -/
-def rcBytes (i : Nat) : Byte := (Spec.Sha3.RC (i / 32)).extractLsb' (8 * (i % 8)) 8
-
-theorem rcTable_sat (w : Addr) : RcTable (tabMem rcBytes w) w := by
-  intro r hr k hk
-  simp only [Mem.readW, Nat.reduceDiv]
-  rw [read_tabMem rcBytes w (o := 1600 + 32 * r + 8 * k) (k := 8) (by omega_using []) (by omega_using [hr, hk])
-    (v := Spec.Sha3.RC r) fun i hi => by
-      simp only [rcBytes]
-      rw [show (1600 + 32 * r + 8 * k - 1600 + i) / 32 = r by omega_using [hk, hi],
-        show (1600 + 32 * r + 8 * k - 1600 + i) % 8 = i by omega_using [hi]]]
-  exact BitVec.setWidth_eq _
-
-/-- SHAKE's: the round constants, `SHAKE256` of every message. -/
+/-- SHAKE's: no table, `SHAKE256` of every message. -/
 def shakeFam : Thash4Fam where
-  Tab _ m w := RcTable m w
-  tab_congr h hk := rcTable_congr h hk
+  Tab _ _ _ := True
+  tab_congr _ _ := trivial
   th := shakeTh
   LenOk _ _ := True
-  sat _ := rcBytes
-  sat_tab _ w := rcTable_sat w
+  sat _ _ := 0
+  sat_tab _ _ := trivial
 
 /-- SHA2's (security category 1): the hash value after `PK.seed`'s block,
 and messages that hold an address and at most 560 bytes after it, which

@@ -439,11 +439,7 @@ theorem load4_ok {σ : State} {Y P : Spec.Sha3.State} {n : Nat} {s : State}
     rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by simp only [oSave]; omega_arith)
   refine ⟨EnvW.low h.env hsub h'.fr h'.rd h'.wr fun r hr => h'.gpr r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide),
-    by rw [h'.gpr _ (by decide), h.r14], fun r hr k hk => ?_, fun j hj k hk => ?_, fun k hk p hp' => ?_⟩
-  · rw [h'.fr.readW (Region.contains_self _ _) (by
-      simpa using Offset.disjoint_base (scr σ) (k := 800) (d := 32 * (50 + r) + 8 * k) (n := 8) (by omega_arith) (by omega_arith))
-      (by decide)]
-    exact h.rc r hr k hk
+    by rw [h'.gpr _ (by decide), h.r14], fun j hj k hk => ?_, fun k hk p hp' => ?_⟩
   · rw [h'.w j hj k hk]
     by_cases e : k = 3
     · subst e
@@ -721,20 +717,19 @@ theorem HP.stab (σ : State) {N₀ m : Nat} (hm : m ≤ 3) : Stab σ (HP σ N₀
   exact h N hN
 
 open VG.Proof.Sha3.X86_64 (wp_mov wp_addi wp_mov32i wp_nil) in
-/-- The prologue, the round constants, the padded seeds, and `r8`. -/
+/-- The prologue, the padded seeds, and `r8`. -/
 theorem startP_ok {σ : State} (hp : PreW true σ) {N₀ : Nat} (h9 : σ.gpr .r9 = BitVec.ofNat 64 (0x1f00 + N₀)) :
-    WP isa (.block (pro ++ Impl.Sha3.X86_64.X4.rcTable .rbx (oRc / 32) ++ absorb4 ++
+    WP isa (.block (pro ++ absorb4 ++
       ([.mov .r8 (.reg .rbx), .alu .add .r8 (.imm (BitVec.ofNat 32 oPO))] : List Instr))) σ
       (PI true σ N₀ 0) := by
-  rw [show ∀ (a b c d : List Instr), a ++ b ++ c ++ d = (a ++ b ++ c) ++ d from fun _ _ _ _ => by
-    simp only [List.append_assoc], WP.block_append_iff]
+  rw [WP.block_append_iff]
   refine WP.mono (WP.keep [.rax, .rbx, .r15, .r12, .r13, .r14] (startF_ok hp) (by decide +kernel))
     fun s₁ ⟨⟨h₁, r₁⟩, k₁⟩ => wp_mov fun s₂ u₂ => wp_addi fun s₄ u₄ => wp_nil ?_
   have hm : s₄.mem = s₁.mem := u₄.mem.trans u₂.mem
   have k : Keep [.r8] s₁ s₄ := ⟨fun r hr => by
       rw [u₄.other r (by simp at hr; exact hr), u₂.other r (by simp at hr; exact hr)],
     u₄.rd.trans u₂.rd, u₄.wr.trans u₂.wr⟩
-  refine ⟨⟨h₁.env.keep hm k (by decide), by rw [k.gpr (by decide), h₁.r14], by rw [hm]; exact h₁.rc,
+  refine ⟨⟨h₁.env.keep hm k (by decide), by rw [k.gpr (by decide), h₁.r14],
       fun j hj c hc => ?_, fun _ _ p hp' => absurd hp' (by omega_arith)⟩, by rw [hm]; exact r₁, ?_, ?_,
     fun _ hN => absurd hN (by omega_arith)⟩
   · rw [hm, h₁.lanes j hj c hc]
@@ -843,7 +838,7 @@ abbrev PE (N₀ : Nat) (σ s : State) : Prop := s = σ ∧ σ.gpr .r9 = BitVec.o
 /-- The start. -/
 theorem startP_ct {N₀ : Nat} :
     RelCT isa (S4.R4W true (PE N₀))
-    (.block (pro ++ Impl.Sha3.X86_64.X4.rcTable .rbx (oRc / 32) ++ absorb4 ++
+    (.block (pro ++ absorb4 ++
       ([.mov .r8 (.reg .rbx), .alu .add .r8 (.imm (BitVec.ofNat 32 oPO))] : List Instr)))
     (S4.R4W true fun σ s => PI true σ N₀ 0 s) :=
   relInv (fun σ s hp h => by obtain ⟨rfl, h9⟩ := h; exact startP_ok (preW_of hp) h9)

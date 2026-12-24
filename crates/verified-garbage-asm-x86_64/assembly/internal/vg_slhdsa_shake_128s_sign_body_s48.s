@@ -79,7 +79,6 @@ vg_slhdsa_shake_128s_sign_body_s48:
 	mov QWORD PTR [rbx+10432], rax
 	mov rax, QWORD PTR [rbx+3240]
 	mov QWORD PTR [rbx+10440], rax
-	call {vg_slhdsa_shake_rc_table}
 	mov eax, 0
 	mov QWORD PTR [rbx+30560], rax
 	mov QWORD PTR [rbx+30568], rax

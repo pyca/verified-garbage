@@ -30,6 +30,6 @@ theorem tabAddr_ok (s : State) :
 theorem tabT_ok {σ : State} {t b : Nat} {s : State} (h : SqTW w16 σ t b s) :
     WP isa (.block tabAddr) s fun s' => SqTW w16 σ t b s' ∧ TabOK s' ∧ s'.mem = s.mem :=
   WP.mono (tabAddr_ok s) fun s' ⟨hm, k, ht⟩ => ⟨⟨h.env.keep hm k (by decide), by rw [k.gpr (by decide), h.r14],
-    by rw [hm]; exact h.rc, by rw [hm]; exact h.lanes, by rw [hm]; exact h.buf⟩, ht, hm⟩
+    by rw [hm]; exact h.lanes, by rw [hm]; exact h.buf⟩, ht, hm⟩
 
 end VG.Proof.MlKem.X86_64.S4

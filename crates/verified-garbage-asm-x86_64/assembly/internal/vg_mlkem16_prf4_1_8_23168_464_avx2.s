@@ -10,102 +10,6 @@ vg_mlkem16_prf4_1_8_23168_464_avx2:
 	mov r9d, 1
 	mov r10d, 2
 20:
-	mov rax, 1
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16448], ymm0
-	mov rax, 32898
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16480], ymm0
-	movabs rax, -9223372036854742902
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16512], ymm0
-	movabs rax, -9223372034707259392
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16544], ymm0
-	mov rax, 32907
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16576], ymm0
-	movabs rax, 2147483649
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16608], ymm0
-	movabs rax, -9223372034707259263
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16640], ymm0
-	movabs rax, -9223372036854743031
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16672], ymm0
-	mov rax, 138
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16704], ymm0
-	mov rax, 136
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16736], ymm0
-	movabs rax, 2147516425
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16768], ymm0
-	movabs rax, 2147483658
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16800], ymm0
-	movabs rax, 2147516555
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16832], ymm0
-	movabs rax, -9223372036854775669
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16864], ymm0
-	movabs rax, -9223372036854742903
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16896], ymm0
-	movabs rax, -9223372036854743037
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16928], ymm0
-	movabs rax, -9223372036854743038
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16960], ymm0
-	movabs rax, -9223372036854775680
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+16992], ymm0
-	mov rax, 32778
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+17024], ymm0
-	movabs rax, -9223372034707292150
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+17056], ymm0
-	movabs rax, -9223372034707259263
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+17088], ymm0
-	movabs rax, -9223372036854742912
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+17120], ymm0
-	movabs rax, 2147483649
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+17152], ymm0
-	movabs rax, -9223372034707259384
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rbx+17184], ymm0
 	vpxor ymm0, ymm0, ymm0
 	vmovdqu YMMWORD PTR [rbx+14848], ymm0
 	vmovdqu YMMWORD PTR [rbx+14880], ymm0
@@ -175,10 +79,6 @@ vg_mlkem16_prf4_1_8_23168_464_avx2:
 	add rdi, 14848
 	mov rsi, rbx
 	add rsi, 15648
-	mov rdx, rbx
-	add rdx, 16448
-	mov rcx, rbx
-	add rcx, 17216
 	call {vg_keccak_f1600x4_avx2}
 	mov rax, QWORD PTR [rbx+14848]
 	mov QWORD PTR [r8], rax

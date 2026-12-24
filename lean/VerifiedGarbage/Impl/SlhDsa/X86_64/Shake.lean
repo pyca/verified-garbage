@@ -26,12 +26,8 @@ public import VerifiedGarbage.Spec.SlhDsa
   XMSS signatures of the hypertree (`xmssTree` for each layer, each signing
   the root of the one below, the first the FORS public key, at `oMsg`).
 
-Both keep their working space in `scratch` (`rbx`), save their caller's
-callee-saved registers (at `oKgSave`),
-and write the table of the round constants of the four-way permutation once,
-by calling `vg_slhdsa_shake_rc_table` (`rcCall`, its scalar stores, which
-every `thash4` can use, one copy that every function of every parameter set
-and variant calls). The indices `idx_tree` and `idx_leaf` (variables 0 and 1,
+Both keep their working space in `scratch` (`rbx`) and save their caller's
+callee-saved registers (at `oKgSave`). The indices `idx_tree` and `idx_leaf` (variables 0 and 1,
 after the saved registers, then the layer `j`, 2, and the next XMSS signature, 3) and the
 digits of every layer are secret: they reach only the data of the addresses
 and the masks of `xmssTree`, `forsSign` and `levels`.
@@ -87,19 +83,6 @@ def oKgSave : Nat := Layout.oSigTmp + 2432
 /-- Variable `i` of signing, after the saved registers. -/
 def var (i : Nat) : MemOp := at_ .rbx (oKgSave + 48 + 8 * i)
 
-/-- The table of the round constants of `thash4`, with scalar stores. -/
-def rcTable : List Instr :=
-  (List.range 24).flatMap fun r =>
-    .movImm64 .rax (Spec.Sha3.RC r) :: (List.range 4).map fun k => .store (at_ .rbx (1600 + 32 * r + 8 * k)) .rax
-
-/-- The internal function that writes `rcTable` at `rbx`: it writes only
-`rax` and the table, which every variant's `thash4` reads, so one copy
-serves every caller. -/
-def rcName : String := "vg_slhdsa_shake_rc_table"
-
-/-- Its call. -/
-def rcCall : Prog isa := .call rcName (.block rcTable)
-
 /-- `PK.seed` (at `oPkSeed`) to every lane of `A` and `B`. -/
 def seedLanes : List Instr :=
   (List.range 4).flatMap fun k =>
@@ -137,16 +120,13 @@ def kgRestore : List Instr :=
   (List.range 5).reverse.map fun i => .mov (savedRegs.getD i .rbx) (.mem (at_ .rbx (oKgSave + 8 * i)))
 
 /-- The prologue of `keyGen`: the saves, the arguments and the seeds, then
-the table (`rcCall`, after the last read of the seeds, which may lie
-anywhere the call's return address may), the lanes, and the arguments of
-`xmssTree`. -/
+the lanes, and the arguments of `xmssTree`. -/
 def keyGenPro : Prog isa :=
-  .seq (.block (kgSave .rcx ++ [.mov .rbx (.reg .rcx), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx)] ++
-      (List.range 3).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rdi (p.n * c) (p.n / 8))))
-    (.seq rcCall
-      (.block (seedLanes p ++ [.mov32 .r10 (.imm (BitVec.ofNat 32 (p.d - 1))), .mov32 .r9 (.imm 0)] ++
-        treeLanes p .r10 .r9 ++ [.mov .rdi (.reg .rbx), .mov32 .rsi (.imm 0xffffffff), .mov .rdx (.reg .rbx),
-          .alu .add .rdx (.imm (BitVec.ofNat 32 Layout.oSigTmp))])))
+  .block (kgSave .rcx ++ [.mov .rbx (.reg .rcx), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx)] ++
+      (List.range 3).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rdi (p.n * c) (p.n / 8)) ++
+    (seedLanes p ++ [.mov32 .r10 (.imm (BitVec.ofNat 32 (p.d - 1))), .mov32 .r9 (.imm 0)] ++
+      treeLanes p .r10 .r9 ++ [.mov .rdi (.reg .rbx), .mov32 .rsi (.imm 0xffffffff), .mov .rdx (.reg .rbx),
+        .alu .add .rdx (.imm (BitVec.ofNat 32 Layout.oSigTmp))]))
 
 /-- `keygen` for `p`. -/
 def keyGen : Prog isa :=
@@ -268,10 +248,10 @@ def signTail : Prog isa :=
 /-- The body of the frame: the keys and the lanes, `R`, the digest, FORS
 and the hypertree. -/
 def signBody : Prog isa :=
-  .seq (.seq (.block ([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] ++ kgSave .rdi ++
+  .seq (.block ([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] ++ kgSave .rdi ++
       [.mov .rbx (.reg .rdi), .mov .rsi (.mem (stk fKey))] ++
       (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
-      seedLanes p)) rcCall)
+      seedLanes p))
     (.seq (hashM' p [.scr Layout.oSkPrf, .slot fRnd] (.slot fSig) p.n)
       (.seq (hashM' p [.slot fSig, .scr Layout.oPkSeed, .scr Layout.oPkRoot] (.scr Layout.oDigest) p.m)
         (signTail p f)))

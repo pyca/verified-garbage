@@ -108,7 +108,7 @@ theorem pub_B {k : Nat} (hk : k < 4) : B σ₁ k = B σ₂ k := by
 end
 
 theorem start_ct : RelCT isa (R4W w16 fun σ s => s = σ)
-    (.block (pro ++ Impl.Sha3.X86_64.X4.rcTable .rbx (oRc / 32) ++ absorb4)) (R4W w16 fun σ s => SqInvW w16 σ 0 s) :=
+    (.block (pro ++ absorb4)) (R4W w16 fun σ s => SqInvW w16 σ 0 s) :=
   relInv (fun σ s hp h => by subst h; exact start_ok (preW_of hp))
     (taintRel [.rdi, .rsi, .rdx] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
       subst h₁ h₂

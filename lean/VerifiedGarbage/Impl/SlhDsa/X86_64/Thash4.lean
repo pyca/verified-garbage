@@ -18,9 +18,9 @@ message is read before any output is written.
 The four Keccak states run at once in the four 64-bit elements of `ymm`
 registers (`permute4`, `Impl/Sha3/X86_64/X4.lean`; with `fast`, AVX-512VL's
 `permute4R`; one function, which the code calls), interleaved in `work[0..800)`: lane `j` of state `k` at byte
-`32 j + 8 k`. `work[800..1600)` is the permutation's second buffer, and
-`work[1600..2368)` holds the table of its round constants, which the caller
-writes (`rcTable`) and the code only reads.
+`32 j + 8 k`. `work[800..1600)` is the permutation's second buffer. The code
+does not use `work[1600..2368)`, where the SHA2 parameter sets' `thash4`
+finds its table.
 
 It keeps the lanes' addresses in `rdi`, `r9`, `r10` and `r11`, zeroes the
 states, then, in one loop, XORs the messages into them a word of each at a
@@ -52,11 +52,9 @@ open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
 open VG.Impl.Sha3.X86_64.X4 (vb st permute4 permute4C)
 
-/-- The offsets in `work`: the second buffer of the permutation, the table
-of the round constants, and the slots of `rdi`, the bytes left and the
+/-- The offsets in `work`: the second buffer of the permutation, and the slots of `rdi`, the bytes left and the
 position. -/
 def oTmp : Nat := 800
-def oRc : Nat := 1600
 def oPtr : Nat := 2368
 def oLeft : Nat := 2376
 def oPos : Nat := 2384
@@ -92,12 +90,9 @@ def row : List Instr :=
   (List.range 4).flatMap xorLane ++
     [.alu .add .rsi (.imm 8), .alu .add .rcx (.imm 32), .alu .sub .rdx (.imm 8), .alu .cmp .rcx (.imm 544)]
 
-/-- The arguments of `permute4`: the states, the second buffer, and the
-table and its end. -/
+/-- The arguments of `permute4`: the states and the second buffer. -/
 def permArgs : List Instr :=
-  [.mov .rdi (.reg .r8), .mov .rsi (.reg .r8), .alu .add .rsi (.imm (BitVec.ofNat 32 oTmp)),
-    .mov .rdx (.reg .r8), .alu .add .rdx (.imm (BitVec.ofNat 32 oRc)), .mov .rcx (.reg .r8),
-    .alu .add .rcx (.imm (BitVec.ofNat 32 oPtr))]
+  [.mov .rdi (.reg .r8), .mov .rsi (.reg .r8), .alu .add .rsi (.imm (BitVec.ofNat 32 oTmp))]
 
 /-- Permute the states with `perm`, keeping `rdi`, the bytes left and the
 position in `work`, and start the next block at row 0. -/

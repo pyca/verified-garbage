@@ -168,7 +168,6 @@ structure La (σ : State) (N c : Nat) (s : State) : Prop where
   fr : Frame [⟨σ.gpr .rdi, 2368⟩] σ.mem s.mem
   st : ∀ i < 8, ∀ j < 25, (i = 7 → j < c) →
     s.mem.readW (σ.gpr .rdi + BitVec.ofNat 64 (ofs i + 32 * j)) 64 = (A7 σ N i)[j]!
-  rc : ∀ r < 24, ∀ k < 4, s.mem.readW (la (σ.gpr .rdi) (50 + r) k) 64 = RC r
 
 theorem lane_ok {c : Nat} (hc : c < 25) (h : La σ N c s) : WP isa (.block (lane c)) s (La σ N (c + 1)) := by
   have eJ : s.mem.readW (σ.gpr .r11 + BitVec.ofNat 64 (8 * c)) 64 = σ.mem.readW (σ.gpr .r11 + BitVec.ofNat 64 (8 * c)) 64 :=
@@ -178,8 +177,7 @@ theorem lane_ok {c : Nat} (hc : c < 25) (h : La σ N c s) : WP isa (.block (lane
       WP isa (.block [.store (at_ .rdi (824 + 32 * c)) .rax]) s₁ (La σ N (c + 1)) := fun s₁ m₁ k₁ e₁ => by
     refine wp_store (a := σ.gpr .rdi + BitVec.ofNat 64 (824 + 32 * c)) (by rw [ea_at, k₁.gpr (by decide), h.keep.gpr (by decide)])
       ⟨_, by rw [k₁.2.2, h.keep.2.2]; exact hp.wW, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
-      fun s₂ g₂ m₂ r₂ w₂ => wp_nil ⟨((h.keep.trans k₁).trans (rs' := []) ⟨fun r _ => by rw [g₂], r₂, w₂⟩).mono (by decide), ?_, fun i hi j hj hl => ?_,
-        fun r hr k hk => ?_⟩
+      fun s₂ g₂ m₂ r₂ w₂ => wp_nil ⟨((h.keep.trans k₁).trans (rs' := []) ⟨fun r _ => by rw [g₂], r₂, w₂⟩).mono (by decide), ?_, fun i hi j hj hl => ?_⟩
     · rw [m₂, m₁]
       exact h.fr.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_arith) (by omega_arith))
     · rw [m₂, m₁, e₁]
@@ -190,8 +188,6 @@ theorem lane_ok {c : Nat} (hc : c < 25) (h : La σ N c s) : WP isa (.block (lane
         have h' := Prf8.ofs_le hi
         exact (readW_writeW_off s.mem (σ.gpr .rdi) _ (n := 8) (by omega_arith) (by omega_arith) (by omega_arith)).trans
           (h.st i hi j hj fun e7 => by have := hl e7; omega_arith)
-    · rw [m₂, m₁, la]
-      exact (readW_writeW_off s.mem (σ.gpr .rdi) _ (n := 8) (by omega_arith) (by omega_arith) (by omega_arith)).trans (h.rc r hr k hk)
   refine wp_movm (a := σ.gpr .r11 + BitVec.ofNat 64 (8 * c)) (by rw [ea_at, h.keep.gpr (by decide)])
     ⟨_, List.mem_append_right _ (by rw [h.keep.2.2]; exact hp.wJ), Offset.contains_base _ (by omega_arith) (by omega_arith)⟩ fun s₁ u₁ => ?_
   have k₁ : Keep [.rax] s s₁ := ⟨fun r hr => u₁.other r (by rintro rfl; exact hr (by decide)), u₁.rd, u₁.wr⟩
@@ -215,7 +211,7 @@ theorem lanes_ok (hN : N + 8 ≤ 256) {v : BitVec 64} (f : Fl σ N v (fun _ _ =>
     WP isa (.block ((List.range 25).flatMap lane)) s (Fd σ (A7 σ N)) := by
   have d := f.fd hN
   refine WP.mono (wp_range_flatMap (M := isa) (La σ N) (fun c s hc h => lane_ok hp hc h) 25 (Nat.le_refl _) s
-    ⟨d.keep, d.fr, fun i hi j hj h => ?_, d.rc⟩) fun s h => ⟨h.keep, h.fr, fun i hi j hj => h.st i hi j hj fun _ => hj, h.rc⟩
+    ⟨d.keep, d.fr, fun i hi j hj h => ?_⟩) fun s h => ⟨h.keep, h.fr, fun i hi j hj => h.st i hi j hj fun _ => hj⟩
   have : i ≠ 7 := fun e => absurd (h e) (Nat.not_lt_zero _)
   rw [d.st i hi j hj, A7, ite_eq_right this]
 
@@ -472,12 +468,11 @@ structure EnvG (σ : State) : Prop where
   dJ : Region.Disjoint ⟨σ.gpr .rdi, 2368⟩ ⟨σ.gpr .r9, 200⟩
   dGJ : Region.Disjoint ⟨σ.gpr .r8, 64⟩ ⟨σ.gpr .r9, 200⟩
 
-/-- While `jg`'s working space is filled: the words `F r k` of the states, and the round constants. -/
+/-- While `jg`'s working space is filled: the words `F r k` of the states. -/
 structure Jf (σ : State) (F : Nat → Nat → BitVec 64) (s : State) : Prop where
   keep : Keep [.rax] σ s
   fr : Frame [⟨σ.gpr .rdi, 2368⟩] σ.mem s.mem
   st : ∀ r < 25, ∀ k < 4, s.mem.readW (la (σ.gpr .rdi) r k) 64 = F r k
-  rc : ∀ r < 24, ∀ k < 4, s.mem.readW (la (σ.gpr .rdi) (50 + r) k) 64 = RC r
 
 section
 variable {σ s : State} (hp : EnvG σ)
@@ -498,30 +493,26 @@ theorem piece_ok {F : Nat → Nat → BitVec 64} (h : Jf σ F s) {b : Reg} {R a 
         (fun r hr => by rw [List.mem_singleton.mp hr]; exact dR.symm) (by decide))
     (fun i hi => dR.symm.sub_left (Offset.sub_base _ (by rw [hf]; omega_arith)))
     (fun i hi => by rw [hg]; omega_arith) fun i hi j hj => by rw [hg, hg]; omega_arith)
-    fun s' w => ⟨(h.keep.trans w.keep).mono (by decide), h.fr.trans w.fr, fun r hr k hk' => ?_, fun r hr k hk' => ?_⟩
+    fun s' w => ⟨(h.keep.trans w.keep).mono (by decide), h.fr.trans w.fr, fun r hr k hk' => ?_⟩
   · by_cases e : k = k₀ ∧ r₀ ≤ r ∧ r < r₀ + m
     · rw [ite_eq_left e, ← w.val (r - r₀) (by omega_arith), hg, la, show 32 * (r₀ + (r - r₀)) + 8 * k₀ = 32 * r + 8 * k by omega_arith]
     · rw [ite_eq_right e, ← h.st r hr k hk']
       exact w.oth _ (by omega_arith) fun i hi => by rw [hg]; omega_arith
-  · rw [← h.rc r hr k hk']
-    exact w.oth _ (by omega_arith) fun i hi => by rw [hg]; omega_arith
 
-theorem jgZero_ok {v : BitVec 64} (f : Fl σ 0 v (fun r _ => 50 ≤ r) s) (k : Keep [.rax] σ s) : WP isa (.block jgZero) s (Jf σ F0) := by
+theorem jgZero_ok (k : Keep [.rax] σ s) (f : Frame [⟨σ.gpr .rdi, 2368⟩] σ.mem s.mem) : WP isa (.block jgZero) s (Jf σ F0) := by
   unfold jgZero
   rw [List.cons_append]
   refine wp_vxor fun s₁ u₁ => ?_
   rw [WP.block_append_iff]
   have k₁ : Keep [.rax] σ s₁ := (k.trans (rs' := []) ⟨fun r _ => by rw [u₁.gpr], u₁.rd, u₁.wr⟩).mono (by decide)
   refine WP.mono (wp_range_flatMap (M := isa) (fun i s => (Keep [.rax] σ s ∧ Frame [⟨σ.gpr .rdi, 2368⟩] σ.mem s.mem ∧ ∀ k < 4, q4 s .xmm0 k = 0) ∧
-      (∀ r < i, ∀ k < 4, s.mem.readW (la (σ.gpr .rdi) r k) 64 = 0) ∧
-      ∀ r < 24, ∀ k < 4, s.mem.readW (la (σ.gpr .rdi) (50 + r) k) 64 = RC r) (fun i s hi ⟨⟨k, fr, q⟩, z, rc⟩ => ?_) 25 (Nat.le_refl _) s₁
-    ⟨⟨k₁, u₁.mem ▸ f.fr, fun k hk => by rw [u₁.val k hk, BitVec.xor_self]; rfl⟩, fun _ h => absurd h (Nat.not_lt_zero _), fun r hr k hk => by
-      rw [u₁.mem, f.done (50 + r) (by omega_arith) k hk (by omega_arith), Prf8.G, ite_eq_right (by omega_arith), ite_eq_right (by omega_arith), Nat.add_sub_cancel_left]⟩)
-    fun s₂ ⟨⟨k₂, fr₂, _⟩, z₂, rc₂⟩ => ?_
+      (∀ r < i, ∀ k < 4, s.mem.readW (la (σ.gpr .rdi) r k) 64 = 0)) (fun i s hi ⟨⟨k, fr, q⟩, z⟩ => ?_) 25 (Nat.le_refl _) s₁
+    ⟨⟨k₁, u₁.mem ▸ f, fun k hk => by rw [u₁.val k hk, BitVec.xor_self]; rfl⟩, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
+    fun s₂ ⟨⟨k₂, fr₂, _⟩, z₂⟩ => ?_
   · refine wp_vst (a := σ.gpr .rdi + BitVec.ofNat 64 (32 * i)) (by rw [VG.Proof.Sha3.X86_64.ea_at, k.gpr (by decide)])
       (by rw [k.2.2]; exact ⟨_, hp.wW, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩)
       fun s' g q' m r w => wp_nil ⟨⟨(k.trans (rs' := []) ⟨fun r _ => by rw [g], r, w⟩).mono (by decide), ?_, fun k hk => (q' _ _).trans (q k hk)⟩,
-        fun r hr j hj => ?_, fun r hr j hj => ?_⟩
+        fun r hr j hj => ?_⟩
     · rw [m]
       exact fr.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_arith) (by omega_arith))
     · rw [m]
@@ -530,13 +521,10 @@ theorem jgZero_ok {v : BitVec 64} (f : Fl σ 0 v (fun r _ => 50 ≤ r) s) (k : K
         rw [la, ← Offset.add_add, readW_write256 _ _ _ hj, q4_ymm _ _ hj, q j hj]
       · exact (readW_writeW_off s.mem (σ.gpr .rdi) (s.ymm .xmm0) (d := 32 * r + 8 * j)
           (e := 32 * i) (n := 8) (by omega_arith) (by omega_arith) (by omega_arith)).trans (z r (by omega_arith) j hj)
-    · rw [m]
-      exact (readW_writeW_off s.mem (σ.gpr .rdi) (s.ymm .xmm0) (d := 32 * (50 + r) + 8 * j)
-          (e := 32 * i) (n := 8) (by omega_arith) (by omega_arith) (by omega_arith)).trans (rc r hr j hj)
   · refine wp_movi64 fun s₃ u₃ => wp_store (a := la (σ.gpr .rdi) 8 0) (by rw [ea_at, u₃.other _ (by decide), k₂.gpr (by decide), la])
       (by rw [u₃.wr, k₂.2.2]; exact ⟨_, hp.wW, Offset.contains_base _ (by decide) (by decide)⟩)
       fun s₄ g m r w => wp_nil ⟨(k₂.trans (rs' := [.rax]) ⟨fun r hr => by rw [g]; exact u₃.other r (by simpa using hr), r.trans u₃.rd, w.trans u₃.wr⟩).mono (by decide),
-        ?_, fun r hr j hj => ?_, fun r hr j hj => ?_⟩
+        ?_, fun r hr j hj => ?_⟩
     · rw [m, u₃.mem]
       exact fr₂.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
     · rw [m, u₃.mem, u₃.gpr, F0]
@@ -546,9 +534,6 @@ theorem jgZero_ok {v : BitVec 64} (f : Fl σ 0 v (fun r _ => 50 ≤ r) s) (k : K
       · rw [ite_eq_right e]
         exact (readW_writeW_off s₂.mem (σ.gpr .rdi) _ (d := 32 * r + 8 * j)
           (e := 32 * 8 + 8 * 0) (n := 8) (by omega_arith) (by omega_arith) (by omega_arith)).trans (z₂ r hr j hj)
-    · rw [m, u₃.mem]
-      exact (readW_writeW_off s₂.mem (σ.gpr .rdi) _ (d := 32 * (50 + r) + 8 * j)
-          (e := 32 * 8 + 8 * 0) (n := 8) (by omega_arith) (by omega_arith) (by omega_arith)).trans (rc₂ r hr j hj)
 
 theorem jgFill_ok (h : Jf σ F0 s) : WP isa (.block jgFill) s (Jf σ (F4 σ)) := by
   unfold jgFill
@@ -594,23 +579,19 @@ theorem jgI_ok (σ : State) (hp : jgK.pre σ) : ∃ t s', Exec isa jgI σ t s' �
       dM, dH, dC, dG, dJ, dGJ]
   have h : WP isa jgI σ fun s' => gprPreserved σ s' ∧ jgK.post σ s' := by
     refine WP.seq ?_
-    rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
-    refine WP.mono (WP.keep (rs := [.rax]) (Prf8.rc_ok E.wW (N := 0) (v := σ.gpr .r9) (D := fun _ _ => False)
-      ⟨Keep.refl _ _, rfl, Frame.refl _ _, fun _ _ _ _ h => h.elim⟩) (by decide)) fun s₁ ⟨f₁, k₁⟩ => ?_
-    refine WP.mono (jgZero_ok E f₁ k₁) fun s₂ f₂ => WP.mono (jgFill_ok E f₂) fun s₃ f₃ => ?_
+    rw [WP.block_append_iff]
+    refine WP.mono (jgZero_ok E (Keep.refl _ _) (Frame.refl _ _)) fun s₂ f₂ => WP.mono (jgFill_ok E f₂) fun s₃ f₃ => ?_
     have edi : s₃.gpr .rdi = σ.gpr .rdi := f₃.keep.gpr (by decide)
-    refine WP.mono (WP.keep (rs := [.rdx, .rcx]) (Q := fun s' : State => s'.mem = s₃.mem ∧ s'.gpr .rdx = σ.gpr .rdi + BitVec.ofNat 64 1600 ∧
-        s'.gpr .rcx = σ.gpr .rdi + BitVec.ofNat 64 2368) (by unfold jgArgs; xrun [edi]; exact ⟨rfl, rfl⟩) (by decide)) fun s₄ ⟨⟨m₄, edx, ecx⟩, k₄⟩ => ?_
-    have mW : (⟨σ.gpr .rdi, 2368⟩ : Region) ∈ s₄.wr := by rw [k₄.2.2, f₃.keep.2.2]; exact E.wW
-    refine WP.seq (WP.mono (VG.Proof.Sha3.X86_64.X4R.permute4R_ok (Prf8.pre4_of mW fun r hr k hk => by rw [m₄]; exact f₃.rc r hr k hk) (A := B4 σ)
-      (by rw [k₄.gpr (by decide), edi]) edx (by rw [ecx, Offset.add_add]) fun i hi k hk => by rw [m₄, f₃.st i hi k hk, b4_lane σ hi])
-      fun s₅ ⟨l₅, fr₅, rd₅, wr₅, _, g₅⟩ => ?_)
-    have k₅ : Keep [.rax, .rdx] s₄ s₅ := ⟨fun r hr => by
+    have mW : (⟨σ.gpr .rdi, 2368⟩ : Region) ∈ s₃.wr := by rw [f₃.keep.2.2]; exact E.wW
+    refine WP.seq (WP.mono (VG.Proof.Sha3.X86_64.X4R.permute4R_ok (Prf8.pre4_of mW) (A := B4 σ)
+      edi fun i hi k hk => by rw [f₃.st i hi k hk, b4_lane σ hi])
+      fun s₅ ⟨l₅, fr₅, rd₅, wr₅, g₅⟩ => ?_)
+    have k₅ : Keep [.rax, .rdx] s₃ s₅ := ⟨fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
       exact g₅ r hr.1 hr.2, rd₅, wr₅⟩
-    have K₅ := (f₃.keep.trans k₄).trans k₅
+    have K₅ := f₃.keep.trans k₅
     have F₅ : Frame [⟨σ.gpr .rdi, 2368⟩] σ.mem s₅.mem := by
-      refine f₃.fr.trans ((m₄ ▸ fr₅).sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩)
+      refine f₃.fr.trans (fr₅.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       exacts [Region.sub_prefix (by decide), Offset.sub_base _ (by decide)]

@@ -71,6 +71,10 @@ mod vg_gcm_consts;
 pub use vg_gcm_consts::VG_GCM_CONSTS;
 
 #[rustfmt::skip]
+mod vg_keccak_rc_x8;
+pub use vg_keccak_rc_x8::VG_KECCAK_RC_X8;
+
+#[rustfmt::skip]
 mod vg_keccak_zmm_tbl;
 pub use vg_keccak_zmm_tbl::VG_KECCAK_ZMM_TBL;
 

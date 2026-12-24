@@ -5,8 +5,6 @@
 // gives.
 
 vg_mlkem16_sample8_step_avx512:
-	mov rdx, rdi
-	add rdx, 1600
 	call {vg_keccak_f1600x8_avx512}
 	vmovdqu ymm0, YMMWORD PTR [rdi]
 	vmovdqu ymm1, YMMWORD PTR [rdi+64]

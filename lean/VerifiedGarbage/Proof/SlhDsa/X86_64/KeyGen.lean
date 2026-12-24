@@ -395,8 +395,7 @@ theorem keys_disj {p : Params} (hn32 : p.n ≤ 32) (S : Addr) {o l : Nat} (h₁ 
 /-! ## The function -/
 
 theorem pro_nm (p : Params) : (proCode p).allInstrs (fun i => !loadsMxcsr i) = true := by
-  simp [Code.allInstrs_eq, instrs, proCode, Impl.SlhDsa.X86_64.Shake.keyGenPro, Impl.SlhDsa.X86_64.Shake.rcCall,
-    kgSave, Impl.SlhDsa.X86_64.Shake.rcTable,
+  simp [Code.allInstrs_eq, instrs, proCode, Impl.SlhDsa.X86_64.Shake.keyGenPro, kgSave,
     Impl.SlhDsa.X86_64.Shake.seedLanes, Impl.SlhDsa.X86_64.Shake.treeLanes, Impl.SlhDsa.X86_64.setField,
     Impl.SlhDsa.X86_64.setFieldR, copyWords, List.all_flatMap, List.all_map, loadsMxcsr]
 
@@ -549,10 +548,8 @@ theorem keyGen_wp {p : Params} (hfs : p.family = .shake) (hz : Wots4.Sz p) (hh :
   have hw : (⟨S, 2 ^ 16⟩ : Region) ∈ σ.wr := by rw [hK.wr, hS]; simp [scratchLen]
   have hr : (⟨X, 3 * p.n⟩ : Region) ∈ σ.rd := by rw [hK.rd, hX]; simp
   have hdis : Region.Disjoint ⟨X, 3 * p.n⟩ ⟨S, 2 ^ 16⟩ := by rw [← hX, ← hS]; exact hK.d_seed_scr
-  have dS : (below (σ.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩ := by rw [← hS]; exact hK.stk_scr
   unfold Impl.SlhDsa.X86_64.Shake.keyGen
-  refine WP.seq (WP.mono_mx (pro_nm p) (pro_ok hfs hn32 hn8 hd hS hX hw hr (by rw [← hX]; exact hK.f_seed) hdis
-    (dS.sub_left (below_sub (by omega) (by omega))))
+  refine WP.seq (WP.mono_mx (pro_nm p) (pro_ok hfs hn32 hn8 hd hS hX hw hr (by rw [← hX]; exact hK.f_seed) hdis)
     fun u hu hmu => kg_after hz hh T ht hst hs63 hK hS hX hu hmu)
 
 end VG.Proof.SlhDsa.X86_64.KeyGen

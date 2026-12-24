@@ -62,12 +62,11 @@ theorem keyGen_nosp {p : Params} (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n)
     rw [Impl.SlhDsa.X86_64.Shake.xmssCode, ht]; rfl
   unfold Impl.SlhDsa.X86_64.Shake.keyGen Impl.SlhDsa.X86_64.Shake.keyGenPro
   rw [hcode]
-  refine Levels.nosp_seq (Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq rcCall_nosp (Levels.nosp_block ?_)))
+  refine Levels.nosp_seq (Levels.nosp_block ?_)
     (Levels.nosp_seq (fun i hi => ?_) (Levels.nosp_block ?_))
-  · simp [Impl.SlhDsa.X86_64.Shake.kgSave, Impl.SlhDsa.X86_64.copyWords, List.all_flatMap, List.all_map,
-      Taint.clobbers, Taint.dstOf]
-  · simp [Impl.SlhDsa.X86_64.Shake.seedLanes, Impl.SlhDsa.X86_64.Shake.treeLanes, Impl.SlhDsa.X86_64.setField,
-      Impl.SlhDsa.X86_64.setFieldR, Impl.SlhDsa.X86_64.copyWords, List.all_flatMap, Taint.clobbers, Taint.dstOf]
+  · simp [Impl.SlhDsa.X86_64.Shake.kgSave, Impl.SlhDsa.X86_64.Shake.seedLanes, Impl.SlhDsa.X86_64.Shake.treeLanes,
+      Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.setFieldR, Impl.SlhDsa.X86_64.copyWords, List.all_flatMap,
+      List.all_map, Taint.clobbers, Taint.dstOf]
   · exact XmssTree.xmss_nosp hz f.t4name f.wotsName f.levelsName T.nosp i hi
   · simp [Impl.SlhDsa.X86_64.Shake.writeKeys, Impl.SlhDsa.X86_64.Shake.kgRestore, Impl.SlhDsa.X86_64.copyWords, List.all_flatMap,
       List.all_map, Taint.clobbers, Taint.dstOf]

@@ -13,10 +13,11 @@ register of its own (`lreg`, between iterations), and seven temporaries,
 each on 256 bits (four 64-bit elements, one per state). A register is copied
 with `vmovdqa64` (`Op.cp`), which a processor does as it renames registers,
 without executing anything. `permute4R` loads the 25 lanes, runs the rounds,
-two per iteration of its loop, and stores them back; it reads the table of
-round constants at `rdx` (each in the four elements of a `u256`, as
-`X4.rcTable` stores it) up to `rcx`, and so has the interface of
-`X4.permute4` (it does not use the second buffer at `rsi`).
+two per iteration of its loop, and stores them back. The round constants
+are a `static`'s (`rcTab`, each eight times, so that a row fills a `zmm`
+register), whose address it puts in `rdx`; `rax` is the offset of the next
+row from the table's end. It has the interface of `X4.permute4` (it does not
+use the second buffer at `rsi`).
 
 `permute8R` is the same code on eight states, with the `zmm` registers (each
 definition below with `w`): the first four are in the low halves, from the
@@ -44,9 +45,9 @@ byte shuffles are rotations here and whose embedded broadcasts are loads;
 `rounds8` was then reordered by a search that timed each order on Sapphire
 Rapids, and so was `rounds4`.
 
-It writes only `rdx`, the flags and the vector registers. Every address is
-a pointer plus a constant, and the only branch is the round loop's, so only
-the pointers can affect timing.
+It writes only `rax`, `rdx`, the flags and the vector registers. Every
+address is a pointer plus a constant or, in the table, the round's, and the
+only branch is the round loop's, so only the pointers can affect timing.
 -/
 
 @[expose] public section
@@ -77,6 +78,21 @@ def lreg (i : Nat) : VReg := vreg (lnum i)
 /-- The temporary that the round constants are loaded into. -/
 def T : VReg := vreg 15
 
+/-- The name of the table of round constants. -/
+def rcName : String := "VG_KECCAK_RC_X8"
+
+/-- The round constants, each in the eight elements of a row of 64 bytes. -/
+def rcTab : List (BitVec 64) := (List.range 24).flatMap fun r => List.replicate 8 (Spec.Sha3.RC r)
+
+/-- Row `r` of the table, from the one that is `rax` bytes before its end. -/
+def rcAt (r : Nat) : MemOp := { base := .rdx, index := some .rax, disp := ((1536 + 64 * r : Nat) : Int) }
+
+/-- `rdx` to the table, and `rax` to its first row. -/
+def rcInit : List Instr := [.leaSym .rdx rcName, .mov .rax (.imm (-1536))]
+
+/-- To the row after the next (setting ZF after the last). -/
+def rcNext : List Instr := [.alu .add .rax (.imm 128)]
+
 section
 variable (w : Bool)
 
@@ -94,8 +110,9 @@ def ror (d a : VReg) (n : Nat) : Instr :=
 /-- `d := a`: `vmovdqa64 d, a`. -/
 def copy (d a : VReg) : Instr := bif w then .e5op (.vmovdqa64 d a) else .eop (.vmovdqa64 d a)
 
-/-- The round constant at `rdx + off`, in each element of `T`. -/
-def rcLoad (off : Nat) : Instr := bif w then .vbroadcasti32x4 .xmm15 (at_ .rdx off) else .evLoad T (at_ .rdx off)
+/-- The round constant of row `r`, in each element of `T`. -/
+def rcLoad (r : Nat) : Instr :=
+  bif w then .vmovdqu32Tbl .xmm15 (rcAt r) rcName rcTab else .vmovdquTbl .xmm15 (rcAt r) rcName rcTab
 
 end
 
@@ -109,8 +126,8 @@ inductive Op
   | chi0 (d a b : Nat)
   /-- `d := ROTR^n(a)`. -/
   | ror (d a n : Nat)
-  /-- `T` := the round constant at `rdx + off`. -/
-  | rc (off : Nat)
+  /-- `T` := the round constant of row `r`. -/
+  | rc (r : Nat)
   /-- `d := d ⊕ T`. -/
   | xorT (d : Nat)
 
@@ -119,7 +136,7 @@ def Op.instr (w : Bool) : Op → Instr
   | .xor3 d a b => tern w (vreg d) (vreg a) (vreg b) 0x96
   | .chi0 d a b => tern w (vreg d) (vreg a) (vreg b) 0xD2
   | .ror d a n => X4R.ror w (vreg d) (vreg a) n
-  | .rc off => rcLoad w off
+  | .rc r => rcLoad w r
   | .xorT d => eb w .vpxorq (vreg d) (vreg d) T
 
 /-- Two rounds, in the order for eight states. -/
@@ -141,7 +158,7 @@ def rounds8 : List Op :=
     .chi0 3 25 31, .chi0 25 31 12, .cp 12 26, .xor3 12 21 28, .chi0 19 14 11, .cp 11 9, .cp 14 20, .xor3 12 22 16,
     .xor3 13 17 27, .xor3 13 19 29, .xor3 10 6 2, .xor3 11 5 1, .xor3 10 8 4, .xor3 11 7 3, .ror 31 11 63,
     .xor3 17 10 31, .xor3 27 10 31, .xor3 29 10 31, .xor3 19 10 31, .xor3 23 10 31, .ror 31 12 63, .xor3 14 30 24,
-    .xor3 24 11 31, .xor3 30 11 31, .xor3 14 18 25, .xor3 18 11 31, .rc 32, .xor3 20 11 31, .xor3 25 11 31,
+    .xor3 24 11 31, .xor3 30 11 31, .xor3 14 18 25, .xor3 18 11 31, .rc 1, .xor3 20 11 31, .xor3 25 11 31,
     .ror 11 13 63, .xor3 8 12 11, .xor3 4 12 11, .ror 31 14 63, .xor3 2 12 11, .ror 2 2 61, .xor3 0 12 11,
     .xor3 6 12 11, .ror 12 10 63, .ror 10 19 19, .xor3 26 14 12, .ror 19 20 36, .xor3 21 14 12, .ror 20 21 44,
     .xor3 3 13 31, .ror 21 3 3, .xor3 16 14 12, .ror 11 17 20, .ror 17 18 43, .ror 18 16 50, .ror 4 4 46,
@@ -176,7 +193,7 @@ def rounds4 : List Op :=
     .xor3 14 30 24, .xor3 30 11 31, .xor3 14 18 25, .ror 10 10 63, .xor3 16 14 10, .xor3 25 11 31, .xor3 18 11 31,
     .xor3 20 11 31, .xor3 24 11 31, .ror 11 14 63, .xor3 3 13 11, .ror 31 29 62, .xor3 22 14 10, .ror 29 13 63,
     .xor3 6 12 29, .xor3 0 12 29, .xor3 28 14 10, .xor3 21 14 10, .xor3 26 14 10, .ror 10 19 19, .ror 19 20 36,
-    .ror 20 21 44, .ror 21 3 3, .xor3 4 12 29, .xor3 2 12 29, .ror 2 2 61, .rc 32, .xor3 8 12 29, .ror 12 23 63,
+    .ror 20 21 44, .ror 21 3 3, .xor3 4 12 29, .xor3 2 12 29, .ror 2 2 61, .rc 1, .xor3 8 12 29, .ror 12 23 63,
     .ror 29 17 20, .ror 17 18 43, .ror 4 4 46, .xor3 1 13 11, .ror 18 16 50, .ror 16 1 21, .xor3 5 13 11,
     .cp 3 10, .chi0 3 21 19, .ror 23 24 39, .ror 24 22 56, .ror 22 5 58, .cp 5 16, .ror 14 27 54, .cp 1 29,
     .chi0 1 16 17, .chi0 16 17 18, .xor3 9 13 11, .chi0 17 18 0, .xor3 7 13 11, .chi0 18 0 29, .chi0 0 29 5,
@@ -189,9 +206,8 @@ def rounds4 : List Op :=
 /-- Two rounds. -/
 def rounds2 (w : Bool) : List Op := bif w then rounds8 else rounds4
 
-/-- An iteration: two rounds, and the next round constants (setting ZF after the last). -/
-def body (w : Bool) : List Instr :=
-  (rounds2 w).map (Op.instr w) ++ [.alu .add .rdx (.imm 64), .alu .cmp .rdx (.reg .rcx)]
+/-- An iteration: two rounds, and the next round constants. -/
+def body (w : Bool) : List Instr := (rounds2 w).map (Op.instr w) ++ rcNext
 
 /-- The 25 lanes of the four states at `rdi` into their registers. -/
 def load : List Instr := (List.range 25).map fun i => .evLoad (lreg i) (at_ .rdi (32 * i))
@@ -205,12 +221,11 @@ def loadH : List Instr := (List.range 25).map fun i => .e5InsertLoad (lreg i) (l
 /-- The 25 lanes of the high halves back to the four states at `rsi`. -/
 def storeH : List Instr := (List.range 25).map fun i => .e5ExtractStore (at_ .rsi (32 * i)) (lreg i) 1
 
-/-- The 24 rounds on the four states at `rdi`, with the table at `rdx` and
-its end in `rcx`. -/
-def permute4R : Prog isa := .seq (.block load) (.seq (.loop (.block (body false)) .ne) (.block store))
+/-- The 24 rounds on the four states at `rdi`. -/
+def permute4R : Prog isa := .seq (.block (load ++ rcInit)) (.seq (.loop (.block (body false)) .ne) (.block store))
 
 /-- The 24 rounds on the eight states at `rdi` and `rsi`. -/
 def permute8R : Prog isa :=
-  .seq (.block (load ++ loadH)) (.seq (.loop (.block (body true)) .ne) (.block (store ++ storeH)))
+  .seq (.block (load ++ loadH ++ rcInit)) (.seq (.loop (.block (body true)) .ne) (.block (store ++ storeH)))
 
 end VG.Impl.Sha3.X86_64.X4R
