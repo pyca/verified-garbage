@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.MlKem1024.AArch64.KeyGen
 public import VerifiedGarbage.Proof.MlKem.AArch64.Kem16P.DecapsMat
 public import VerifiedGarbage.Spec.MlKem.Matrix
 public import VerifiedGarbage.Proof.MlKem.MatrixWiden
+public import VerifiedGarbage.Proof.MlKem.AArch64.Short
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.MlKem.Bits
@@ -824,16 +825,16 @@ open VG.Spec.Sha3 (bytesAt)
 
 /-- The body's contract without the tables, with `Q` of `ρ` and the bytes after the key. -/
 abbrev bodyB768 (Q : List Byte → List Byte → Prop) : Contract isa :=
-  Proof.MlKem.Scrubbed.decapsMatrixBodyContract abi 128 Q
+  Short.decapsMatrixBodyContract abi 128 Q
 
 /-- The body's contract, over the permutation `nm` it calls by the address in `d8`. -/
 abbrev bodyK768 (nm : String) : Contract isa :=
-  Proof.Sha3.AArch64.Contract.d8 nm (Proof.MlKem.Scrubbed.decapsMatrixBodyContract (abi.withConsts constants) 128)
+  Proof.Sha3.AArch64.Contract.d8 nm (Short.decapsMatrixBodyContract (abi.withConsts constants) 128)
 
 theorem baseM768_pre (Q : List Byte → List Byte → Prop) :
     ∀ s, (bodyB768 Q).pre s → (decapsAArch64M lay768 Q).pre s := by
   intro s h
-  sig_pre [bodyB768, Proof.MlKem.Scrubbed.decapsMatrixBodyContract, Spec.MlKem.decapsMatrixSig,
+  sig_pre [bodyB768, Short.decapsMatrixBodyContract, Short.decapsMatrixSig,
     Spec.MlKem.decapsMatrixSigOf, decapsAArch64M, lay768, KemLay.params, Spec.MlKem.mlKem768, KemLay.dkLen,
     KemLay.ctLen, KemLay.k, mLenD, AArch64.abi, AArch64.argRegs, Spec.MlKem.Params.dkMatrixLen,
     Spec.MlKem.Params.dkLen, Spec.MlKem.Params.matrixLen] at h
@@ -842,13 +843,13 @@ theorem baseM768_pre (Q : List Byte → List Byte → Prop) :
 
 theorem baseM768_post (Q : List Byte → List Byte → Prop) :
     ∀ s s', (bodyB768 Q).pre s → (decapsAArch64 lay768).post s s' → (bodyB768 Q).post s s' := by
-  sig_implies_post [bodyB768, Proof.MlKem.Scrubbed.decapsMatrixBodyContract, Proof.MlKem.Scrubbed.decapsPost,
-    Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, decapsAArch64, lay768, KemLay.params,
+  sig_implies_post [bodyB768, Short.decapsMatrixBodyContract, Proof.MlKem.Scrubbed.decapsPost,
+    Short.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, decapsAArch64, lay768, KemLay.params,
     Spec.MlKem.mlKem768, KemLay.dkLen, KemLay.ctLen, AArch64.abi, AArch64.argRegs]
 
 theorem baseM768_pub (Q : List Byte → List Byte → Prop) {s₁ s₂ : State} (h : (bodyB768 Q).pub s₁ s₂) :
     (decapsAArch64 lay768).pub s₁ s₂ ∧ tailOf lay768 s₁ = tailOf lay768 s₂ := by
-  sig_pub [bodyB768, Proof.MlKem.Scrubbed.decapsMatrixBodyContract, Spec.MlKem.decapsMatrixSig,
+  sig_pub [bodyB768, Short.decapsMatrixBodyContract, Short.decapsMatrixSig,
     Spec.MlKem.decapsMatrixSigOf, AArch64.abi, AArch64.argRegs] at h
   obtain ⟨hsp, hb, h0, h1, h2, h3⟩ := h
   obtain ⟨h₁, h₂⟩ := List.append_inj' hb
@@ -859,22 +860,22 @@ theorem body768_pre {nm : String} {s : State} (h : (bodyK768 nm).pre s) :
     (entryContractS (decapsAArch64M lay768 (Spec.MlKem.MatrixGiven lay768.params))).pre s ∧
       Proof.Sha3.AArch64.D8 nm s := by
   obtain ⟨h, d⟩ := h
-  unfold Proof.MlKem.Scrubbed.decapsMatrixBodyContract constants at h
+  unfold Short.decapsMatrixBodyContract constants at h
   have hp := pre_consts.mp h
   exact ⟨⟨baseM768_pre _ _ hp.1, hp.2⟩, d⟩
 
 theorem body768_post {nm : String} {s t : State} (h : (bodyK768 nm).pre s)
     (hp : (decapsAArch64 lay768).post s t) : (bodyK768 nm).post s t := by
   obtain ⟨h, -⟩ := h
-  unfold Proof.MlKem.Scrubbed.decapsMatrixBodyContract constants at h
-  unfold bodyK768 Proof.Sha3.AArch64.Contract.d8 Proof.MlKem.Scrubbed.decapsMatrixBodyContract constants
+  unfold Short.decapsMatrixBodyContract constants at h
+  unfold bodyK768 Proof.Sha3.AArch64.Contract.d8 Short.decapsMatrixBodyContract constants
   exact baseM768_post _ (stripConsts _ s) t (pre_consts.mp h).1 hp
 
 theorem body768_pub {nm : String} {s t : State} (hp : (bodyK768 nm).pub s t) :
     (entryContractS (decapsAArch64 lay768)).pub s t ∧ s.syms nm = t.syms nm ∧ s.gpr .x0 = t.gpr .x0 ∧
       tailOf lay768 s = tailOf lay768 t := by
   obtain ⟨hp, hn⟩ := hp
-  unfold Proof.MlKem.Scrubbed.decapsMatrixBodyContract constants at hp
+  unfold Short.decapsMatrixBodyContract constants at hp
   have hpp := pub_consts.mp hp
   obtain ⟨a, b⟩ := baseM768_pub _ hpp.1
   exact ⟨⟨a, hpp.2⟩, hn, a.1, b⟩
@@ -897,16 +898,16 @@ open VG.Spec.Sha3 (bytesAt)
 
 /-- The body's contract without the tables, with `Q` of `ρ` and the bytes after the key. -/
 abbrev bodyB1024 (Q : List Byte → List Byte → Prop) : Contract isa :=
-  Proof.MlKem.Scrubbed.decapsMatrix1024BodyContract abi 128 Q
+  Short.decapsMatrix1024BodyContract abi 128 Q
 
 /-- The body's contract, over the permutation `nm` it calls by the address in `d8`. -/
 abbrev bodyK1024 (nm : String) : Contract isa :=
-  Proof.Sha3.AArch64.Contract.d8 nm (Proof.MlKem.Scrubbed.decapsMatrix1024BodyContract (abi.withConsts constants) 128)
+  Proof.Sha3.AArch64.Contract.d8 nm (Short.decapsMatrix1024BodyContract (abi.withConsts constants) 128)
 
 theorem baseM1024_pre (Q : List Byte → List Byte → Prop) :
     ∀ s, (bodyB1024 Q).pre s → (decapsAArch64M Impl.MlKem1024.AArch64.lay1024 Q).pre s := by
   intro s h
-  sig_pre [bodyB1024, Proof.MlKem.Scrubbed.decapsMatrix1024BodyContract, Spec.MlKem1024.decapsMatrixSig,
+  sig_pre [bodyB1024, Short.decapsMatrix1024BodyContract, Short.decapsMatrix1024Sig,
     Spec.MlKem.decapsMatrixSigOf, decapsAArch64M, Impl.MlKem1024.AArch64.lay1024, KemLay.params,
     Spec.MlKem.mlKem1024, KemLay.dkLen, KemLay.ctLen, KemLay.k, mLenD, AArch64.abi, AArch64.argRegs,
     Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen, Spec.MlKem.Params.matrixLen] at h
@@ -916,15 +917,15 @@ theorem baseM1024_pre (Q : List Byte → List Byte → Prop) :
 theorem baseM1024_post (Q : List Byte → List Byte → Prop) :
     ∀ s s', (bodyB1024 Q).pre s → (decapsAArch64 Impl.MlKem1024.AArch64.lay1024).post s s' →
       (bodyB1024 Q).post s s' := by
-  sig_implies_post [bodyB1024, Proof.MlKem.Scrubbed.decapsMatrix1024BodyContract,
-    Proof.MlKem.Scrubbed.decaps1024Post, Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
+  sig_implies_post [bodyB1024, Short.decapsMatrix1024BodyContract,
+    Proof.MlKem.Scrubbed.decaps1024Post, Short.decapsMatrix1024Sig, Spec.MlKem.decapsMatrixSigOf,
     decapsAArch64, Impl.MlKem1024.AArch64.lay1024, KemLay.params, Spec.MlKem.mlKem1024, KemLay.dkLen,
     KemLay.ctLen, AArch64.abi, AArch64.argRegs]
 
 theorem baseM1024_pub (Q : List Byte → List Byte → Prop) {s₁ s₂ : State} (h : (bodyB1024 Q).pub s₁ s₂) :
     (decapsAArch64 Impl.MlKem1024.AArch64.lay1024).pub s₁ s₂ ∧
       tailOf Impl.MlKem1024.AArch64.lay1024 s₁ = tailOf Impl.MlKem1024.AArch64.lay1024 s₂ := by
-  sig_pub [bodyB1024, Proof.MlKem.Scrubbed.decapsMatrix1024BodyContract, Spec.MlKem1024.decapsMatrixSig,
+  sig_pub [bodyB1024, Short.decapsMatrix1024BodyContract, Short.decapsMatrix1024Sig,
     Spec.MlKem.decapsMatrixSigOf, AArch64.abi, AArch64.argRegs] at h
   obtain ⟨hsp, hb, h0, h1, h2, h3⟩ := h
   obtain ⟨h₁, h₂⟩ := List.append_inj' hb
@@ -935,22 +936,22 @@ theorem body1024_pre {nm : String} {s : State} (h : (bodyK1024 nm).pre s) :
     (entryContractS (decapsAArch64M Impl.MlKem1024.AArch64.lay1024
       (Spec.MlKem.MatrixGiven Impl.MlKem1024.AArch64.lay1024.params))).pre s ∧ Proof.Sha3.AArch64.D8 nm s := by
   obtain ⟨h, d⟩ := h
-  unfold Proof.MlKem.Scrubbed.decapsMatrix1024BodyContract constants at h
+  unfold Short.decapsMatrix1024BodyContract constants at h
   have hp := pre_consts.mp h
   exact ⟨⟨baseM1024_pre _ _ hp.1, hp.2⟩, d⟩
 
 theorem body1024_post {nm : String} {s t : State} (h : (bodyK1024 nm).pre s)
     (hp : (decapsAArch64 Impl.MlKem1024.AArch64.lay1024).post s t) : (bodyK1024 nm).post s t := by
   obtain ⟨h, -⟩ := h
-  unfold Proof.MlKem.Scrubbed.decapsMatrix1024BodyContract constants at h
-  unfold bodyK1024 Proof.Sha3.AArch64.Contract.d8 Proof.MlKem.Scrubbed.decapsMatrix1024BodyContract constants
+  unfold Short.decapsMatrix1024BodyContract constants at h
+  unfold bodyK1024 Proof.Sha3.AArch64.Contract.d8 Short.decapsMatrix1024BodyContract constants
   exact baseM1024_post _ (stripConsts _ s) t (pre_consts.mp h).1 hp
 
 theorem body1024_pub {nm : String} {s t : State} (hp : (bodyK1024 nm).pub s t) :
     (entryContractS (decapsAArch64 Impl.MlKem1024.AArch64.lay1024)).pub s t ∧ s.syms nm = t.syms nm ∧
       s.gpr .x0 = t.gpr .x0 ∧ tailOf Impl.MlKem1024.AArch64.lay1024 s = tailOf Impl.MlKem1024.AArch64.lay1024 t := by
   obtain ⟨hp, hn⟩ := hp
-  unfold Proof.MlKem.Scrubbed.decapsMatrix1024BodyContract constants at hp
+  unfold Short.decapsMatrix1024BodyContract constants at hp
   have hpp := pub_consts.mp hp
   obtain ⟨a, b⟩ := baseM1024_pub _ hpp.1
   exact ⟨⟨a, hpp.2⟩, hn, a.1, b⟩

@@ -27,7 +27,7 @@ has): `MatrixWiden.lean` moves them to the longer `dk` of `keygen_matrix`
 and `decaps_matrix` (`Spec/MlKem/Matrix.lean`).
 
 Each target's `callWipe` zeroes all of `scratch` once the function's code
-returns (but x86-64's, which zeroes only what that code may write), so the
+returns (but x86-64's and AArch64's, which zero only what that code may write), so the
 clause follows from the bytes it zeroes (`keyGen_wiped`, …:
 `WipedBy.of_zeros`). Each function as emitted, with its cleanup, has three
 theorems in its target's files: that it meets the contract here

@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.PrfUsing
 public import VerifiedGarbage.Impl.MlKem.AArch64.FixedHash
 import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.ShapesCorrect
 public import VerifiedGarbage.Proof.MlKem.Scrubbed
+public import VerifiedGarbage.Proof.MlKem.AArch64.Short
 public import VerifiedGarbage.Proof.MlKem.AArch64.Hybrid.Top
 meta import VerifiedGarbage.Proof.MlKem.AArch64.Common
 meta import VerifiedGarbage.Proof.MlKem.AArch64.Encaps
@@ -16,7 +17,7 @@ import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.Hole
 section
 
 /-!
-# The hashing encapsulations meet `Proof.MlKem.Scrubbed.encapsBodyContract` with 128 bytes of stack
+# The hashing encapsulations meet `Short.encapsBodyContract` with 128 bytes of stack
 
 As `Optimized/Contracts.lean` and `ContractSat.lean`, for the stack of the
 x3 calls.
@@ -33,12 +34,12 @@ open VG.Proof.MlKem
 
 /-! ## ML-KEM-768 -/
 
-theorem encapsS768_base : (encapsAArch64S lay768).Implies (Proof.MlKem.Scrubbed.encapsBodyContract abi 128) := by
-  mlkem_implies [Proof.MlKem.Scrubbed.encapsBodyContract, Spec.MlKem.encapsSig, encapsAArch64S, encapsAArch64, lay768,
+theorem encapsS768_base : (encapsAArch64S lay768).Implies (Short.encapsBodyContract abi 128) := by
+  mlkem_implies [Short.encapsBodyContract, Short.encapsSig, encapsAArch64S, encapsAArch64, lay768,
       KemLay.params, Spec.MlKem.mlKem768, KemLay.ekLen, KemLay.ctLen, AArch64.abi, AArch64.argRegs]
-      [VG.Proof.MlKem.AArch64.Encaps.sat] using VG.Proof.MlKem.AArch64.Encaps.sat
+      [VG.Proof.MlKem.AArch64.Encaps.sat] using (VG.Proof.MlKem.AArch64.Encaps.sat 15360)
 
-def encapsH768Base := Proof.MlKem.Scrubbed.encapsBodyContract (abi.withConsts constants) 128
+def encapsH768Base := Short.encapsBodyContract (abi.withConsts constants) 128
 
 /-- The contract of the body over the permutation `n` it calls by the address
 in `d8`. -/
@@ -46,37 +47,37 @@ def encapsH768Contract (n : String) := Proof.Sha3.AArch64.Contract.d8 n encapsH7
 
 theorem encapsH768_entry {s : State} (h : encapsH768Base.pre s) :
     (entryContractS (encapsAArch64S lay768)).pre s := by
-  unfold encapsH768Base Proof.MlKem.Scrubbed.encapsBodyContract constants at h
+  unfold encapsH768Base Short.encapsBodyContract constants at h
   have hp := (pre_consts.mp h)
   exact ⟨encapsS768_base.pre _ hp.1,hp.2⟩
 
 theorem encapsH768_post {s t : State} (h : encapsH768Base.pre s)
     (hp : (encapsAArch64S lay768).post s t) : encapsH768Base.post s t := by
-  unfold encapsH768Base Proof.MlKem.Scrubbed.encapsBodyContract constants at h ⊢
+  unfold encapsH768Base Short.encapsBodyContract constants at h ⊢
   have hh := pre_consts.mp h
   exact encapsS768_base.post (stripConsts constants s) t hh.1 hp
 
 theorem encapsH768_pub {s t : State} (hs : encapsH768Base.pre s) (ht : encapsH768Base.pre t)
     (hp : encapsH768Base.pub s t) : (entryContractS (encapsAArch64S lay768)).pub s t := by
-  unfold encapsH768Base Proof.MlKem.Scrubbed.encapsBodyContract constants at hs ht hp
+  unfold encapsH768Base Short.encapsBodyContract constants at hs ht hp
   have hsp := pre_consts.mp hs
   have htp := pre_consts.mp ht
   have hpp := pub_consts.mp hp
   exact ⟨encapsS768_base.pub (stripConsts constants s) (stripConsts constants t) hsp.1 htp.1 hpp.1,hpp.2⟩
 
-theorem encapsH768_baseSat : encapsH768Base.pre (addTables VG.Proof.MlKem.AArch64.Encaps.sat) := by
-  unfold encapsH768Base Proof.MlKem.Scrubbed.encapsBodyContract constants
+theorem encapsH768_baseSat : encapsH768Base.pre (addTables (VG.Proof.MlKem.AArch64.Encaps.sat 15360)) := by
+  unfold encapsH768Base Short.encapsBodyContract constants
   apply pre_consts.mpr
   constructor
-  · change (Proof.MlKem.Scrubbed.encapsBodyContract abi 128).pre (stripConsts constants (addTables VG.Proof.MlKem.AArch64.Encaps.sat))
+  · change (Short.encapsBodyContract abi 128).pre (stripConsts constants (addTables (VG.Proof.MlKem.AArch64.Encaps.sat 15360)))
     rw [strip_addTables]
-    sig_pre [Spec.MlKem.encapsSig,abi,argRegs]
+    sig_pre [Short.encapsSig,abi,argRegs]
     and_intros
     all_goals first
      | rfl
      | decide
      | exact Region.disjoint_of_sep (by decide)
-  · change ConstsOk constants 128 (addTables VG.Proof.MlKem.AArch64.Encaps.sat)
+  · change ConstsOk constants 128 (addTables (VG.Proof.MlKem.AArch64.Encaps.sat 15360))
     refine ⟨?_,tableMem_held,?_,?_⟩
     · rfl
     · intro r hr
@@ -86,7 +87,7 @@ theorem encapsH768_baseSat : encapsH768Base.pre (addTables VG.Proof.MlKem.AArch6
        | contradiction
        | (refine ⟨by decide,?_,?_⟩
           · intro q hq
-            change q∈VG.Proof.MlKem.AArch64.Encaps.sat.wr at hq
+            change q∈(VG.Proof.MlKem.AArch64.Encaps.sat 15360).wr at hq
             simp only [VG.Proof.MlKem.AArch64.Encaps.sat,List.mem_cons,List.not_mem_nil,or_false] at hq
             rcases hq with rfl|rfl|rfl <;> exact Region.disjoint_of_sep (by decide)
           · intro q hq
@@ -101,13 +102,13 @@ theorem encapsH768_baseSat : encapsH768Base.pre (addTables VG.Proof.MlKem.AArch6
 /-! ## ML-KEM-1024 -/
 
 theorem encapsS1024_base :
-    (encapsAArch64S Impl.MlKem1024.AArch64.lay1024).Implies (Proof.MlKem.Scrubbed.encaps1024BodyContract abi 128) := by
-  mlkem_implies [Proof.MlKem.Scrubbed.encaps1024BodyContract, Spec.MlKem1024.encapsSig, encapsAArch64S, encapsAArch64,
+    (encapsAArch64S Impl.MlKem1024.AArch64.lay1024).Implies (Short.encaps1024BodyContract abi 128) := by
+  mlkem_implies [Short.encaps1024BodyContract, Short.encaps1024Sig, encapsAArch64S, encapsAArch64,
       Impl.MlKem1024.AArch64.lay1024, KemLay.params, Spec.MlKem.mlKem1024, KemLay.ekLen, KemLay.ctLen,
       AArch64.abi, AArch64.argRegs] [VG.Proof.MlKem1024.AArch64.Encaps.sat]
-      using VG.Proof.MlKem1024.AArch64.Encaps.sat
+      using (VG.Proof.MlKem1024.AArch64.Encaps.sat 20736)
 
-def encapsH1024Base := Proof.MlKem.Scrubbed.encaps1024BodyContract (abi.withConsts constants) 128
+def encapsH1024Base := Short.encaps1024BodyContract (abi.withConsts constants) 128
 
 /-- The contract of the body over the permutation `n` it calls by the address
 in `d8`. -/
@@ -115,39 +116,39 @@ def encapsH1024Contract (n : String) := Proof.Sha3.AArch64.Contract.d8 n encapsH
 
 theorem encapsH1024_entry {s : State} (h : encapsH1024Base.pre s) :
     (entryContractS (encapsAArch64S Impl.MlKem1024.AArch64.lay1024)).pre s := by
-  unfold encapsH1024Base Proof.MlKem.Scrubbed.encaps1024BodyContract constants at h
+  unfold encapsH1024Base Short.encaps1024BodyContract constants at h
   have hp := (pre_consts.mp h)
   exact ⟨encapsS1024_base.pre _ hp.1,hp.2⟩
 
 theorem encapsH1024_post {s t : State} (h : encapsH1024Base.pre s)
     (hp : (encapsAArch64S Impl.MlKem1024.AArch64.lay1024).post s t) : encapsH1024Base.post s t := by
-  unfold encapsH1024Base Proof.MlKem.Scrubbed.encaps1024BodyContract constants at h ⊢
+  unfold encapsH1024Base Short.encaps1024BodyContract constants at h ⊢
   have hh := pre_consts.mp h
   exact encapsS1024_base.post (stripConsts constants s) t hh.1 hp
 
 theorem encapsH1024_pub {s t : State} (hs : encapsH1024Base.pre s) (ht : encapsH1024Base.pre t)
     (hp : encapsH1024Base.pub s t) :
     (entryContractS (encapsAArch64S Impl.MlKem1024.AArch64.lay1024)).pub s t := by
-  unfold encapsH1024Base Proof.MlKem.Scrubbed.encaps1024BodyContract constants at hs ht hp
+  unfold encapsH1024Base Short.encaps1024BodyContract constants at hs ht hp
   have hsp := pre_consts.mp hs
   have htp := pre_consts.mp ht
   have hpp := pub_consts.mp hp
   exact ⟨encapsS1024_base.pub (stripConsts constants s) (stripConsts constants t) hsp.1 htp.1 hpp.1,hpp.2⟩
 
-theorem encapsH1024_baseSat : encapsH1024Base.pre (addTables VG.Proof.MlKem1024.AArch64.Encaps.sat) := by
-  unfold encapsH1024Base Proof.MlKem.Scrubbed.encaps1024BodyContract constants
+theorem encapsH1024_baseSat : encapsH1024Base.pre (addTables (VG.Proof.MlKem1024.AArch64.Encaps.sat 20736)) := by
+  unfold encapsH1024Base Short.encaps1024BodyContract constants
   apply pre_consts.mpr
   constructor
-  · change (Proof.MlKem.Scrubbed.encaps1024BodyContract abi 128).pre
-      (stripConsts constants (addTables VG.Proof.MlKem1024.AArch64.Encaps.sat))
+  · change (Short.encaps1024BodyContract abi 128).pre
+      (stripConsts constants (addTables (VG.Proof.MlKem1024.AArch64.Encaps.sat 20736)))
     rw [strip_addTables]
-    sig_pre [Spec.MlKem1024.encapsSig,abi,argRegs]
+    sig_pre [Short.encaps1024Sig,abi,argRegs]
     and_intros
     all_goals first
      | rfl
      | decide
      | exact Region.disjoint_of_sep (by decide)
-  · change ConstsOk constants 128 (addTables VG.Proof.MlKem1024.AArch64.Encaps.sat)
+  · change ConstsOk constants 128 (addTables (VG.Proof.MlKem1024.AArch64.Encaps.sat 20736))
     refine ⟨?_,tableMem_held,?_,?_⟩
     · rfl
     · intro r hr
@@ -157,7 +158,7 @@ theorem encapsH1024_baseSat : encapsH1024Base.pre (addTables VG.Proof.MlKem1024.
        | contradiction
        | (refine ⟨by decide,?_,?_⟩
           · intro q hq
-            change q∈VG.Proof.MlKem1024.AArch64.Encaps.sat.wr at hq
+            change q∈(VG.Proof.MlKem1024.AArch64.Encaps.sat 20736).wr at hq
             simp only [VG.Proof.MlKem1024.AArch64.Encaps.sat,List.mem_cons,List.not_mem_nil,or_false] at hq
             rcases hq with rfl|rfl|rfl <;> exact Region.disjoint_of_sep (by decide)
           · intro q hq

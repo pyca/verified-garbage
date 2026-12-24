@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.MlKem.AArch64.Ntt
 
 `vg_mlkem768_*` and `vg_mlkem1024_*` are the same code for different
 parameters (`KemLay`): `k`, the widths `d_u` and `d_v` of the ciphertext,
-and the size of `scratch`. The buffers in `scratch`
+and the part of `scratch` they use. The buffers in `scratch`
 (`KG`, `KEM`) follow from `k` and the ciphertext's length, and the code
 unrolls its loops over `k` with `seqs`.
 -/
@@ -33,7 +33,7 @@ structure KemLay where
   du : Nat
   /-- The width of `v`'s coefficients in the ciphertext. -/
   dv : Nat
-  /-- The size of `scratch`, in bytes. -/
+  /-- The size of the part of `scratch` the code uses, its first bytes. -/
   scl : Nat
 
 namespace KemLay
@@ -49,11 +49,11 @@ abbrev dkLen (L : KemLay) : Nat := 768 * L.k + 96
 
 end KemLay
 
-/-- ML-KEM-768: `k = 3`, `d_u = 10`, `d_v = 4`, 32 KiB of `scratch`. -/
+/-- ML-KEM-768: `k = 3`, `d_u = 10`, `d_v = 4`, the first 15360 bytes of `scratch`. -/
 def lay768 : KemLay where
   k := 3
   du := 10
   dv := 4
-  scl := 32768
+  scl := 15360
 
 end VG.Impl.MlKem.AArch64

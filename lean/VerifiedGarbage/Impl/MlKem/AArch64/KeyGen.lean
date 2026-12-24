@@ -30,9 +30,11 @@ Returns 1 if every `SampleNTT` finished within 280 iterations, and 0 if not
 
 `scratch` holds, at these offsets: the Keccak state (0) and working space
 (200), `ρ ‖ j ‖ i` (840), `σ ‖ N` (880), the byte `k` (920), `PRF`'s output
-(928), `sample_ntt`'s working space (1056), the NTT's (3104), `Â` (4128, row
-by row), and after it `ŝ`, `ê[i]`, `t̂[i]`, a product and the saved
-registers (`KG`; for ML-KEM-768 at 13344, 16416, 17440, 18464 and 19488).
+(928), `sample_ntt`'s working space (1056), the NTT's (3104), `Â` (3648, row
+by row), and after it `ŝ`, `ê[i]`, `t̂[i]` (whose place also holds six blocks
+of SHAKE's output while `Â` is sampled) and the saved registers (`KG`; for
+ML-KEM-768 at 8544, 10176, 10720 and 11808). Each polynomial has 544 bytes, of
+which 512 are its coefficients.
 
 Only the calls of `sample_ntt` depend on `ρ` (which the contract declares
 that the function may leak); every other address and branch depends only on

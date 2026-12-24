@@ -24,7 +24,7 @@ public import VerifiedGarbage.Proof.Sha3.AArch64.Stream.Squeeze
 
 The proofs of `keygen`, `encaps` and `decaps` are stated once for a
 parameter set `P` (`KemLay`) that is well formed (`KemLay.Wf`): the facts
-about `k`, the widths and the size of `scratch` that the buffers in
+about `k`, the widths and the size of the part of `scratch` in use that the buffers in
 `scratch` need, each decided for ML-KEM-768 and ML-KEM-1024 on their
 literals; and whose functions at the widths `d_u` and `d_v` meet their
 contracts (`KemLay.Calls`). `lom` does the arithmetic on the offsets.

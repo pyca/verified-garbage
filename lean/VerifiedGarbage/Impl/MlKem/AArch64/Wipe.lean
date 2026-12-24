@@ -11,9 +11,9 @@ public import VerifiedGarbage.Impl.Frame.AArch64
 
 Each function of ML-KEM-768 and ML-KEM-1024 taking `scratch` calls the
 function named for it and `sfx` (the suffix of its instance), then
-`vg_zeroize` on all of `scratch` (`callWipe`): 32768 bytes for ML-KEM-768
-and 49152 for ML-KEM-1024, none of whose implementations has a smaller bound
-on what it writes there. Each body calls its core with the address of the single-state permutation
+`vg_zeroize` on what these functions use of `scratch` (`KemLay.scl`,
+`callWipe`): its first 15360 bytes for ML-KEM-768 and 20736 for ML-KEM-1024.
+Each body calls its core with the address of the single-state permutation
 `p` in `d8` and those of the two- and three-state permutations `L` in its frame (`entryS`), by
 which the core calls them (`callAs`): one core for every instance.
 Each function saves its frame record (`framed`); a body, which keeps those addresses
@@ -66,31 +66,31 @@ def wipedH (frames : Impl.Frame.AArch64.Frames) (n : Nat) (fn sfx p : String) (L
 
 /-- `vg_mlkem768_keygen_matrix`. -/
 def keyGenM (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
-  wiped frames .x3 32768 "vg_mlkem768_keygen_matrix" sfx p L body
+  wiped frames .x3 15360 "vg_mlkem768_keygen_matrix" sfx p L body
 
 /-- `vg_mlkem768_encaps_h`. -/
-def encapsH (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wipedH frames 32768 "vg_mlkem768_encaps" sfx p L body
+def encapsH (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wipedH frames 15360 "vg_mlkem768_encaps" sfx p L body
 
 /-- `vg_mlkem768_encaps`. -/
-def encaps (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wiped frames .x4 32768 "vg_mlkem768_encaps" sfx p L body
+def encaps (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wiped frames .x4 15360 "vg_mlkem768_encaps" sfx p L body
 
 /-- `vg_mlkem768_decaps_matrix`. -/
 def decapsM (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
-  wiped frames .x3 32768 "vg_mlkem768_decaps_matrix" sfx p L body
+  wiped frames .x3 15360 "vg_mlkem768_decaps_matrix" sfx p L body
 
 /-- `vg_mlkem1024_keygen_matrix`. -/
 def keyGenM1024 (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
-  wiped frames .x3 49152 "vg_mlkem1024_keygen_matrix" sfx p L body
+  wiped frames .x3 20736 "vg_mlkem1024_keygen_matrix" sfx p L body
 
 /-- `vg_mlkem1024_encaps_h`. -/
 def encapsH1024 (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
-  wipedH frames 49152 "vg_mlkem1024_encaps" sfx p L body
+  wipedH frames 20736 "vg_mlkem1024_encaps" sfx p L body
 
 /-- `vg_mlkem1024_encaps`. -/
-def encaps1024 (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wiped frames .x4 49152 "vg_mlkem1024_encaps" sfx p L body
+def encaps1024 (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wiped frames .x4 20736 "vg_mlkem1024_encaps" sfx p L body
 
 /-- `vg_mlkem1024_decaps_matrix`. -/
 def decapsM1024 (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
-  wiped frames .x3 49152 "vg_mlkem1024_decaps_matrix" sfx p L body
+  wiped frames .x3 20736 "vg_mlkem1024_decaps_matrix" sfx p L body
 
 end VG.Impl.MlKem.AArch64.Wipe

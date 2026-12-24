@@ -18,10 +18,10 @@ ciphertext wherever the caller says, for the parameter set `L` (`KemLay`).
 `scratch` holds, at these offsets: the Keccak state (0) and working space
 (200), `ρ ‖ j ‖ i` (840), `H(ek)` (880), `m'` (912), `r ‖ N` (944), `K'`
 (984), `K̄` (1016), `PRF`'s output (1048), `sample_ntt`'s working space
-(1176), the NTT's (3224), `Â` (4248, row by row), and after it `ŷ`, a noise
-polynomial, a sum of products, a product, `t̂[j]`, `c'` and the saved
-registers (`KEM`; for ML-KEM-768 at 13464, 16536, 17560, 18584, 19608, 20632
-and 21720).
+(1176), the NTT's (3224), `Â` (3768, row by row), and after it `ŷ`, a noise
+polynomial, a sum of products (whose place also holds ten blocks of SHAKE's
+output while `Â` is sampled), `c'` and the saved registers (`KEM`; for
+ML-KEM-768 at 8664, 10296, 10840, 12552 and 13640).
 -/
 
 @[expose] public section

@@ -10,7 +10,7 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
 room for the matrix `Â` and a flag, a 64-bit word. Key generation with
 16-bit polynomials (`Kem16P.keyGen`) keeps `Â` there: once the keys are
 written, and before the epilogue, where every `SampleNTT` succeeded (`x24` is
-1) it copies each entry of `Â`, 512 bytes in the first half of its 544-byte
+1) it copies each entry of `Â`, the first 512 bytes of its 544-byte
 slot of `scratch`, to the bytes after the key, and sets the flag
 (`keepMat`).
 

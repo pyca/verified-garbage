@@ -13,8 +13,8 @@ import VerifiedGarbage.Impl.MlKem.AArch64.Kem
 The paired whole-KEM functions, with the hashing of `FixedHashCallers` and
 `FixedHashDecaps` and the `Hybrid` matrix (hashing `ek` in encapsulation,
 `z ‖ c`, copied to `scratch`, in decapsulation), with the matrix,
-the noise and the products stored with 16-bit coefficients, in the first half
-of each 544-byte slot of `scratch`: the sampler and the CBD write halfwords, the transforms are
+the noise and the products stored with 16-bit coefficients, in the first 512
+bytes of each 544-byte slot of `scratch`: the sampler and the CBD write halfwords, the transforms are
 `Ntt16.Readonly.nttAtWithW` and `nttInvAtWithW`, the dot products `DotW.rowDot`
 and the sums `AddSubW.addW`. Keys and ciphertexts are encoded and decoded by the
 functions of `VecCodec`, which read and write halfwords: a row of `u` is

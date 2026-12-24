@@ -14,6 +14,7 @@ public import VerifiedGarbage.Proof.MlKem.AArch64.KemCommon
 public import VerifiedGarbage.Proof.MlKem.AArch64.Encaps
 public import VerifiedGarbage.Proof.MlKem.AArch64.Decaps
 public import VerifiedGarbage.Proof.MlKem.Scrubbed
+public import VerifiedGarbage.Proof.MlKem.AArch64.Short
 public import VerifiedGarbage.Proof.MlKem.AArch64.Hybrid.Top
 import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Readonly
 public import VerifiedGarbage.Proof.MlKem.AArch64.Dot.Table
@@ -804,8 +805,8 @@ theorem encapsP768_verified (v : Proof.Sha3.AArch64.Permutation) : Verified AArc
   · exact encapsP768_correct (sha3 := sha3) v
   · exact ⟨fun _ h => ⟨encapsH768_entry h.1, h.2⟩, fun _ _ h hp => encapsH768_post h.1 hp,
       fun _ _ hs ht hp => ⟨encapsH768_pub hs.1 ht.1 hp.1, hp.2⟩,
-      Proof.Sha3.AArch64.Contract.d8_sat (s := addTables VG.Proof.MlKem.AArch64.Encaps.sat)
-        (show encapsH768Base.pre ((addTables VG.Proof.MlKem.AArch64.Encaps.sat).setV .v8 _) from encapsH768_baseSat)⟩
+      Proof.Sha3.AArch64.Contract.d8_sat (s := addTables (VG.Proof.MlKem.AArch64.Encaps.sat 15360))
+        (show encapsH768Base.pre ((addTables (VG.Proof.MlKem.AArch64.Encaps.sat 15360)).setV .v8 _) from encapsH768_baseSat)⟩
 
 theorem e2G768_taint (c : Impl.Sha3.AArch64.Callee)
     (hS : Taint.AllOk (VectorSymbols.analysis restSymbols) (Proof.Sha3.AArch64.Callers.sums c)) :
@@ -867,8 +868,8 @@ theorem encapsG768_verified (v : Proof.Sha3.AArch64.Permutation) : Verified AArc
   · exact encapsG768_correct (sha3 := sha3) v
   · exact ⟨fun _ h => ⟨encapsH768_entry h.1, h.2⟩, fun _ _ h hp => encapsH768_post h.1 hp,
       fun _ _ hs ht hp => ⟨encapsH768_pub hs.1 ht.1 hp.1, hp.2⟩,
-      Proof.Sha3.AArch64.Contract.d8_sat (s := addTables VG.Proof.MlKem.AArch64.Encaps.sat)
-        (show encapsH768Base.pre ((addTables VG.Proof.MlKem.AArch64.Encaps.sat).setV .v8 _) from encapsH768_baseSat)⟩
+      Proof.Sha3.AArch64.Contract.d8_sat (s := addTables (VG.Proof.MlKem.AArch64.Encaps.sat 15360))
+        (show encapsH768Base.pre ((addTables (VG.Proof.MlKem.AArch64.Encaps.sat 15360)).setV .v8 _) from encapsH768_baseSat)⟩
 
 /-! ## ML-KEM-1024 -/
 
@@ -902,8 +903,8 @@ theorem encapsP1024_verified (v : Proof.Sha3.AArch64.Permutation) : Verified AAr
   · exact encapsP1024_correct (sha3 := sha3) v
   · exact ⟨fun _ h => ⟨encapsH1024_entry h.1, h.2⟩, fun _ _ h hp => encapsH1024_post h.1 hp,
       fun _ _ hs ht hp => ⟨encapsH1024_pub hs.1 ht.1 hp.1, hp.2⟩,
-      Proof.Sha3.AArch64.Contract.d8_sat (s := addTables VG.Proof.MlKem1024.AArch64.Encaps.sat)
-        (show encapsH1024Base.pre ((addTables VG.Proof.MlKem1024.AArch64.Encaps.sat).setV .v8 _) from encapsH1024_baseSat)⟩
+      Proof.Sha3.AArch64.Contract.d8_sat (s := addTables (VG.Proof.MlKem1024.AArch64.Encaps.sat 20736))
+        (show encapsH1024Base.pre ((addTables (VG.Proof.MlKem1024.AArch64.Encaps.sat 20736)).setV .v8 _) from encapsH1024_baseSat)⟩
 
 end VG.Proof.MlKem.AArch64.Kem16P
 
@@ -1282,9 +1283,9 @@ def satH (ekLen ctLen scr : Nat) : State where
 open VG.Proof.MlKem.AArch64.Hybrid (encapsAArch64S entryContractS)
 open VG.Proof.MlKem.AArch64.Optimized (constants)
 
-theorem baseS768 {s : State} (h : (Proof.MlKem.Scrubbed.encapsHBodyContract AArch64.abi 128).pre s) :
+theorem baseS768 {s : State} (h : (Short.encapsHBodyContract AArch64.abi 128).pre s) :
     (encapsAArch64S lay768).pre (shiftH s) := by
-  sig_pre [Proof.MlKem.Scrubbed.encapsHBodyContract, Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, AArch64.abi,
+  sig_pre [Short.encapsHBodyContract, Short.encapsHSig, Spec.MlKem.encapsHSigOf, AArch64.abi,
     AArch64.argRegs] at h
   obtain ⟨h0, rd, wr, d03, d04, d05, -, -, -, d23, d24, d25, d34, d35, d45, b0, -, b2, b3, b4, b5,
     -, -, -, -, -, -, -⟩ := h
@@ -1337,20 +1338,20 @@ theorem strip_satHT (ekLen ctLen scr : Nat) : stripConsts constants (satHT ekLen
   simp only [stripConsts, satHT, rdT, satH, State.withRegions, List.length_append, hl, Nat.add_sub_cancel,
     List.take_left]
 
-theorem satP768 : (Proof.MlKem.Scrubbed.encapsHBodyContract (AArch64.abi.withConsts constants) 128).pre (satHT 1184 1088 32768) := by
-  unfold Proof.MlKem.Scrubbed.encapsHBodyContract constants
+theorem satP768 : (Short.encapsHBodyContract (AArch64.abi.withConsts constants) 128).pre (satHT 1184 1088 15360) := by
+  unfold Short.encapsHBodyContract constants
   apply pre_consts.mpr
   constructor
-  · change (Proof.MlKem.Scrubbed.encapsHBodyContract AArch64.abi 128).pre (stripConsts constants (satHT 1184 1088 32768))
+  · change (Short.encapsHBodyContract AArch64.abi 128).pre (stripConsts constants (satHT 1184 1088 15360))
     rw [strip_satHT]
-    sig_pre [Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, AArch64.abi, AArch64.argRegs]
+    sig_pre [Short.encapsHSig, Spec.MlKem.encapsHSigOf, AArch64.abi, AArch64.argRegs]
     and_intros
     all_goals first
       | exact VG.Proof.MlKem.hMem_h_of (n := 1184) (by decide) tabMemH_low
       | rfl
       | decide
       | exact Region.disjoint_of_sep (by decide)
-  · change ConstsOk constants 128 (satHT 1184 1088 32768)
+  · change ConstsOk constants 128 (satHT 1184 1088 15360)
     refine ⟨?_, tabMemH_held 1184, ?_, ?_⟩
     · rfl
     · intro r hr
@@ -1360,7 +1361,7 @@ theorem satP768 : (Proof.MlKem.Scrubbed.encapsHBodyContract (AArch64.abi.withCon
         | contradiction
         | (refine ⟨by decide, ?_, ?_⟩
            · intro q hq
-             change q ∈ (satH 1184 1088 32768).wr at hq
+             change q ∈ (satH 1184 1088 15360).wr at hq
              simp only [satH, List.mem_cons, List.not_mem_nil, or_false] at hq
              rcases hq with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
            · intro q hq
@@ -1373,22 +1374,22 @@ theorem satP768 : (Proof.MlKem.Scrubbed.encapsHBodyContract (AArch64.abi.withCon
       all_goals first | contradiction | decide
 
 theorem impliesP768 : (afterH shiftH (entryContractS (encapsAArch64S lay768))).Implies
-    (Proof.MlKem.Scrubbed.encapsHBodyContract (AArch64.abi.withConsts constants) 128) where
+    (Short.encapsHBodyContract (AArch64.abi.withConsts constants) 128) where
   pre s h := by
-    unfold Proof.MlKem.Scrubbed.encapsHBodyContract constants at h
+    unfold Short.encapsHBodyContract constants at h
     have hp := pre_consts.mp h
     exact ⟨baseS768 hp.1, hp.2⟩
   post s t h hp := by
-    unfold Proof.MlKem.Scrubbed.encapsHBodyContract constants at h ⊢
-    show (Proof.MlKem.Scrubbed.encapsHBodyContract AArch64.abi 128).post (stripConsts constants s) t
-    sig_post [Proof.MlKem.Scrubbed.encapsHBodyContract, Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, AArch64.abi,
+    unfold Short.encapsHBodyContract constants at h ⊢
+    show (Short.encapsHBodyContract AArch64.abi 128).post (stripConsts constants s) t
+    sig_post [Short.encapsHBodyContract, Short.encapsHSig, Spec.MlKem.encapsHSigOf, AArch64.abi,
       AArch64.argRegs]
     exact hp
   pub s₁ s₂ h₁ h₂ hp := by
-    unfold Proof.MlKem.Scrubbed.encapsHBodyContract constants at h₁ h₂ hp
+    unfold Short.encapsHBodyContract constants at h₁ h₂ hp
     have hpp := pub_consts.mp hp
     have hb := hpp.1
-    sig_pub [Proof.MlKem.Scrubbed.encapsHBodyContract, Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, AArch64.abi,
+    sig_pub [Short.encapsHBodyContract, Short.encapsHSig, Spec.MlKem.encapsHSigOf, AArch64.abi,
       AArch64.argRegs] at hb
     obtain ⟨hsp, hl, g0, -, g2, g3, g4, g5⟩ := hb
     exact ⟨⟨g0, g2, g3, g4, g5, hsp, hl⟩, hpp.2⟩
@@ -1398,49 +1399,49 @@ theorem encapsHP768_verified (v : Proof.Sha3.AArch64.Permutation) :
     Verified AArch64.target
       (Impl.MlKem.AArch64.Kem16P.encapsH sha3 (FixedHash.fixedHash v.callee) (FixedHash.prfW v.callee) lay768)
       (Proof.Sha3.AArch64.Contract.d8 v.callee.name
-        (Proof.MlKem.Scrubbed.encapsHBodyContract (AArch64.abi.withConsts constants) 128)) :=
+        (Short.encapsHBodyContract (AArch64.abi.withConsts constants) 128)) :=
   Verified.of_correct (correctH (Kem16P.encapsP768_correct (sha3 := sha3) v))
     (ctH (Kem16P.encapsP768_ct (sha3 := sha3) v))
-    (impliesD8 _ impliesP768 (Proof.Sha3.AArch64.Contract.d8_sat (s := satHT 1184 1088 32768)
-      (show (Proof.MlKem.Scrubbed.encapsHBodyContract (AArch64.abi.withConsts constants) 128).pre
-        ((satHT 1184 1088 32768).setV .v8 _) from satP768)))
+    (impliesD8 _ impliesP768 (Proof.Sha3.AArch64.Contract.d8_sat (s := satHT 1184 1088 15360)
+      (show (Short.encapsHBodyContract (AArch64.abi.withConsts constants) 128).pre
+        ((satHT 1184 1088 15360).setV .v8 _) from satP768)))
 
 theorem encapsHG768_verified (v : Proof.Sha3.AArch64.Permutation) :
     Verified AArch64.target
       (Impl.MlKem.AArch64.Kem16P.encapsHG sha3 (FixedHash.prfW v.callee) lay768)
       (Proof.Sha3.AArch64.Contract.d8 v.callee.name
-        (Proof.MlKem.Scrubbed.encapsHBodyContract (AArch64.abi.withConsts constants) 128)) :=
+        (Short.encapsHBodyContract (AArch64.abi.withConsts constants) 128)) :=
   Verified.of_correct (correctH (Kem16P.encapsG768_correct (sha3 := sha3) v))
     (ctH (Kem16P.encapsG768_ct (sha3 := sha3) v))
-    (impliesD8 _ impliesP768 (Proof.Sha3.AArch64.Contract.d8_sat (s := satHT 1184 1088 32768)
-      (show (Proof.MlKem.Scrubbed.encapsHBodyContract (AArch64.abi.withConsts constants) 128).pre
-        ((satHT 1184 1088 32768).setV .v8 _) from satP768)))
+    (impliesD8 _ impliesP768 (Proof.Sha3.AArch64.Contract.d8_sat (s := satHT 1184 1088 15360)
+      (show (Short.encapsHBodyContract (AArch64.abi.withConsts constants) 128).pre
+        ((satHT 1184 1088 15360).setV .v8 _) from satP768)))
 
 /-! ## ML-KEM-1024, the paired instances -/
 
-theorem baseS1024 {s : State} (h : (Proof.MlKem.Scrubbed.encapsH1024BodyContract AArch64.abi 128).pre s) :
+theorem baseS1024 {s : State} (h : (Short.encapsH1024BodyContract AArch64.abi 128).pre s) :
     (encapsAArch64S Impl.MlKem1024.AArch64.lay1024).pre (shiftH s) := by
-  sig_pre [Proof.MlKem.Scrubbed.encapsH1024BodyContract, Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, AArch64.abi,
+  sig_pre [Short.encapsH1024BodyContract, Short.encapsH1024Sig, Spec.MlKem.encapsHSigOf, AArch64.abi,
     AArch64.argRegs] at h
   obtain ⟨h0, rd, wr, d03, d04, d05, -, -, -, d23, d24, d25, d34, d35, d45, b0, -, b2, b3, b4, b5,
     -, -, -, -, -, -, -⟩ := h
   exact ⟨by show _ ∈ s.rd; rw [rd]; exact .head _, by show _ ∈ s.rd; rw [rd]; exact .tail _ (.tail _ (.head _)),
     wr, d03, d04, d05, d23, d24, d25, d34, d35, d45, h0, b0, b2, b3, b4, b5⟩
 
-theorem satP1024 : (Proof.MlKem.Scrubbed.encapsH1024BodyContract (AArch64.abi.withConsts constants) 128).pre (satHT 1568 1568 49152) := by
-  unfold Proof.MlKem.Scrubbed.encapsH1024BodyContract constants
+theorem satP1024 : (Short.encapsH1024BodyContract (AArch64.abi.withConsts constants) 128).pre (satHT 1568 1568 20736) := by
+  unfold Short.encapsH1024BodyContract constants
   apply pre_consts.mpr
   constructor
-  · change (Proof.MlKem.Scrubbed.encapsH1024BodyContract AArch64.abi 128).pre (stripConsts constants (satHT 1568 1568 49152))
+  · change (Short.encapsH1024BodyContract AArch64.abi 128).pre (stripConsts constants (satHT 1568 1568 20736))
     rw [strip_satHT]
-    sig_pre [Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, AArch64.abi, AArch64.argRegs]
+    sig_pre [Short.encapsH1024Sig, Spec.MlKem.encapsHSigOf, AArch64.abi, AArch64.argRegs]
     and_intros
     all_goals first
       | exact VG.Proof.MlKem.hMem_h_of (n := 1568) (by decide) tabMemH_low
       | rfl
       | decide
       | exact Region.disjoint_of_sep (by decide)
-  · change ConstsOk constants 128 (satHT 1568 1568 49152)
+  · change ConstsOk constants 128 (satHT 1568 1568 20736)
     refine ⟨?_, tabMemH_held 1568, ?_, ?_⟩
     · rfl
     · intro r hr
@@ -1450,7 +1451,7 @@ theorem satP1024 : (Proof.MlKem.Scrubbed.encapsH1024BodyContract (AArch64.abi.wi
         | contradiction
         | (refine ⟨by decide, ?_, ?_⟩
            · intro q hq
-             change q ∈ (satH 1568 1568 49152).wr at hq
+             change q ∈ (satH 1568 1568 20736).wr at hq
              simp only [satH, List.mem_cons, List.not_mem_nil, or_false] at hq
              rcases hq with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
            · intro q hq
@@ -1463,22 +1464,22 @@ theorem satP1024 : (Proof.MlKem.Scrubbed.encapsH1024BodyContract (AArch64.abi.wi
       all_goals first | contradiction | decide
 
 theorem impliesP1024 : (afterH shiftH (entryContractS (encapsAArch64S Impl.MlKem1024.AArch64.lay1024))).Implies
-    (Proof.MlKem.Scrubbed.encapsH1024BodyContract (AArch64.abi.withConsts constants) 128) where
+    (Short.encapsH1024BodyContract (AArch64.abi.withConsts constants) 128) where
   pre s h := by
-    unfold Proof.MlKem.Scrubbed.encapsH1024BodyContract constants at h
+    unfold Short.encapsH1024BodyContract constants at h
     have hp := pre_consts.mp h
     exact ⟨baseS1024 hp.1, hp.2⟩
   post s t h hp := by
-    unfold Proof.MlKem.Scrubbed.encapsH1024BodyContract constants at h ⊢
-    show (Proof.MlKem.Scrubbed.encapsH1024BodyContract AArch64.abi 128).post (stripConsts constants s) t
-    sig_post [Proof.MlKem.Scrubbed.encapsH1024BodyContract, Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, AArch64.abi,
+    unfold Short.encapsH1024BodyContract constants at h ⊢
+    show (Short.encapsH1024BodyContract AArch64.abi 128).post (stripConsts constants s) t
+    sig_post [Short.encapsH1024BodyContract, Short.encapsH1024Sig, Spec.MlKem.encapsHSigOf, AArch64.abi,
       AArch64.argRegs]
     exact hp
   pub s₁ s₂ h₁ h₂ hp := by
-    unfold Proof.MlKem.Scrubbed.encapsH1024BodyContract constants at h₁ h₂ hp
+    unfold Short.encapsH1024BodyContract constants at h₁ h₂ hp
     have hpp := pub_consts.mp hp
     have hb := hpp.1
-    sig_pub [Proof.MlKem.Scrubbed.encapsH1024BodyContract, Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, AArch64.abi,
+    sig_pub [Short.encapsH1024BodyContract, Short.encapsH1024Sig, Spec.MlKem.encapsHSigOf, AArch64.abi,
       AArch64.argRegs] at hb
     obtain ⟨hsp, hl, g0, -, g2, g3, g4, g5⟩ := hb
     exact ⟨⟨g0, g2, g3, g4, g5, hsp, hl⟩, hpp.2⟩
@@ -1488,12 +1489,12 @@ theorem encapsHP1024_verified (v : Proof.Sha3.AArch64.Permutation) :
     Verified AArch64.target
       (Impl.MlKem.AArch64.Kem16P.encapsH sha3 (FixedHash.fixedHash v.callee) (FixedHash.prfW v.callee) Impl.MlKem1024.AArch64.lay1024)
       (Proof.Sha3.AArch64.Contract.d8 v.callee.name
-        (Proof.MlKem.Scrubbed.encapsH1024BodyContract (AArch64.abi.withConsts constants) 128)) :=
+        (Short.encapsH1024BodyContract (AArch64.abi.withConsts constants) 128)) :=
   Verified.of_correct (correctH (Kem16P.encapsP1024_correct (sha3 := sha3) v))
     (ctH (Kem16P.encapsP1024_ct (sha3 := sha3) v))
-    (impliesD8 _ impliesP1024 (Proof.Sha3.AArch64.Contract.d8_sat (s := satHT 1568 1568 49152)
-      (show (Proof.MlKem.Scrubbed.encapsH1024BodyContract (AArch64.abi.withConsts constants) 128).pre
-        ((satHT 1568 1568 49152).setV .v8 _) from satP1024)))
+    (impliesD8 _ impliesP1024 (Proof.Sha3.AArch64.Contract.d8_sat (s := satHT 1568 1568 20736)
+      (show (Short.encapsH1024BodyContract (AArch64.abi.withConsts constants) 128).pre
+        ((satHT 1568 1568 20736).setV .v8 _) from satP1024)))
 
 end VG.Proof.MlKem.AArch64.EncapsH
 
@@ -1740,17 +1741,17 @@ theorem vs6 {vs : List (BitVec 64)} (h : vs.length = 6) : ∃ a b c d e f, vs = 
 /-- `vg_mlkem768_keygen_matrix`, keeping `G ρ B` after the key. -/
 theorem keyGenMatrix_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames} (hA : CallWipeSOk fr A p L) (sfx : String) {body : Prog isa}
     {G : List Byte → List Byte → List Byte}
-    (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.keyGenMatrixWriteBodyContract A 128 G)))
+    (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Short.keyGenMatrixWriteBodyContract A 128 G)))
     (ho : BodyOk p body)
-    (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenMatrixWriteContract (A.withFns (p :: L)) (192 + entryBytes fr + 32) 32768 G).pre s) :
+    (hsat : ∃ s, (Short.keyGenMatrixWriteContract (A.withFns (p :: L)) (192 + entryBytes fr + 32) G).pre s) :
     Verified target (Impl.MlKem.AArch64.Wipe.keyGenM fr sfx p L body)
-      (Scrubbed.keyGenMatrixWriteContract (A.withFns (p :: L)) (192 + entryBytes fr + 32) 32768 G) :=
-  hA (ps₁ := Spec.MlKem.keyGenMatrixSig.params.dropLast) (ps₂ := []) (i := 3) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
+      (Short.keyGenMatrixWriteContract (A.withFns (p :: L)) (192 + entryBytes fr + 32) G) :=
+  hA (ps₁ := Short.keyGenMatrixSig.params.dropLast) (ps₂ := []) (i := 3) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide)
     (by
       intro vs m₁ m₂ hlen hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      simp only [Short.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
         Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768] at hb
@@ -1764,7 +1765,7 @@ theorem keyGenMatrix_wipe {A : Abi isa} {p : String} {L : List String} {fr : Fra
     (by
       intro vs m₁ m₂ m' x hlen hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      simp only [Short.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
         Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768] at hb
@@ -1780,7 +1781,7 @@ theorem keyGenMatrix_wipe {A : Abi isa} {p : String} {L : List String} {fr : Fra
     (by
       intro vs m m₁ m₂ x hlen hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      simp only [Short.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
         Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768] at hb
@@ -1793,12 +1794,12 @@ theorem keyGenMatrix_wipe {A : Abi isa} {p : String} {L : List String} {fr : Fra
       rw [← bytesAt_agree0 (hb.2.1 (by decide)) (by decide) (n := 1184) (by decide),
         ← bytesAt_agree0 hdk (by decide) (n := 2400) (by decide), ← e]
       exact h)
-    (Scrubbed.keyGenMatrixWrite_wiped _ _)
+    (Scrubbed.wiped4 15360 (Scrubbed.keyGenMatrixWritePost _ _))
     hsat
     (by
       intro vs m₁ m₂ hlen hb
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      simp only [Short.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
         Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768] at hb
@@ -1812,17 +1813,17 @@ theorem keyGenMatrix_wipe {A : Abi isa} {p : String} {L : List String} {fr : Fra
 /-- `vg_mlkem768_encaps_h`. -/
 theorem encapsH_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames}
     (hF : frameDS L.length 1 < 4096) (hA : CallWipeSOk fr A p L) (sfx : String) {body : Prog isa}
-    (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.encapsHBodyContract A 128)))
+    (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Short.encapsHBodyContract A 128)))
     (ho : BodyOk p body)
-    (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
-    Verified target (Impl.MlKem.AArch64.Wipe.encapsH fr sfx p L body) (Scrubbed.encapsHContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
-  EncapsH.verified_wipedH fr 32768 "vg_mlkem768_encaps" sfx p hF <|
-  hA (ps₁ := Spec.MlKem.encapsHSig.params.dropLast) (ps₂ := []) (i := 5) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
+    (hsat : ∃ s, (Short.encapsHContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
+    Verified target (Impl.MlKem.AArch64.Wipe.encapsH fr sfx p L body) (Short.encapsHContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
+  EncapsH.verified_wipedH fr 15360 "vg_mlkem768_encaps" sfx p hF <|
+  hA (ps₁ := Short.encapsHSig.params.dropLast) (ps₂ := []) (i := 5) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide)
     (by
       intro vs m₁ m₂ hlen hb h
       obtain ⟨a, b, c, d, e, f, rfl⟩ := vs6 hlen
-      simp only [Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Short.encapsHSig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → Prop) [.addr, .addr, .addr, .addr, .addr, .addr] _ _ m₁ at h
       change Curry.apply (α := Mem → Prop) [.addr, .addr, .addr, .addr, .addr, .addr] _ _ m₂
@@ -1833,7 +1834,7 @@ theorem encapsH_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames}
     (by
       intro vs m₁ m₂ m' x hlen hb h
       obtain ⟨a, b, c, d, e, f, rfl⟩ := vs6 hlen
-      simp only [Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Short.encapsHSig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr, .addr, .addr] _ _ m₁ m' x at h
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr, .addr, .addr] _ _ m₂ m' x
@@ -1844,7 +1845,7 @@ theorem encapsH_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames}
     (by
       intro vs m m₁ m₂ x hlen hb h
       obtain ⟨a, b, c, d, e, f, rfl⟩ := vs6 hlen
-      simp only [Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Short.encapsHSig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr, .addr, .addr] _ _ m m₁ x at h
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr, .addr, .addr] _ _ m m₂ x
@@ -1854,12 +1855,12 @@ theorem encapsH_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames}
         ← bytesAt_agree0 (hb.2.2.2.2.1 (by decide)) (by decide)
           (n := 1088) (by decide)]
       exact h)
-    (Scrubbed.encapsH_wiped _)
+    (Scrubbed.wiped6 15360 (Scrubbed.encapsHPost _))
     hsat
     (by
       intro vs m₁ m₂ hlen hb
       obtain ⟨a, b, c, d, e, f, rfl⟩ := vs6 hlen
-      simp only [Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Short.encapsHSig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr, .addr, .addr] _ _ m₁ = Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr, .addr, .addr] _ _ m₂
       dsimp only [Curry.apply, ArgWord.ofRaw]
@@ -1867,11 +1868,11 @@ theorem encapsH_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames}
 
 /-- `vg_mlkem768_encaps`. -/
 theorem encaps_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames} (hA : CallWipeSOk fr A p L) (sfx : String) {body : Prog isa}
-    (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.encapsBodyContract A 128)))
+    (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Short.encapsBodyContract A 128)))
     (ho : BodyOk p body)
-    (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsBodyContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
-    Verified target (Impl.MlKem.AArch64.Wipe.encaps fr sfx p L body) (Scrubbed.encapsContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
-  hA (ps₁ := Spec.MlKem.encapsSig.params.dropLast) (ps₂ := []) (i := 4) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
+    (hsat : ∃ s, (Short.encapsContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
+    Verified target (Impl.MlKem.AArch64.Wipe.encaps fr sfx p L body) (Short.encapsContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
+  hA (ps₁ := Short.encapsSig.params.dropLast) (ps₂ := []) (i := 4) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide)
     (by
       intro vs m₁ m₂ _ _ h
@@ -1879,7 +1880,7 @@ theorem encaps_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames} (
     (by
       intro vs m₁ m₂ m' x hlen hb h
       obtain ⟨a, b, c, d, e, rfl⟩ := vs5 hlen
-      simp only [Spec.MlKem.encapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Short.encapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr, .addr] _ _ m₁ m' x at h
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr, .addr] _ _ m₂ m' x
@@ -1890,7 +1891,7 @@ theorem encaps_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames} (
     (by
       intro vs m m₁ m₂ x hlen hb h
       obtain ⟨a, b, c, d, e, rfl⟩ := vs5 hlen
-      simp only [Spec.MlKem.encapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Short.encapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr, .addr] _ _ m m₁ x at h
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr, .addr] _ _ m m₂ x
@@ -1900,12 +1901,12 @@ theorem encaps_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames} (
         ← bytesAt_agree0 (hb.2.2.2.1 (by decide)) (by decide)
           (n := 1088) (by decide)]
       exact h)
-    (Scrubbed.encaps_wiped _)
+    (Scrubbed.wiped5 15360 (Scrubbed.encapsPost _))
     hsat
     (by
       intro vs m₁ m₂ hlen hb
       obtain ⟨a, b, c, d, e, rfl⟩ := vs5 hlen
-      simp only [Spec.MlKem.encapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Short.encapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr, .addr] _ _ m₁ = Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr, .addr] _ _ m₂
       dsimp only [Curry.apply, ArgWord.ofRaw]
@@ -1913,17 +1914,17 @@ theorem encaps_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames} (
 
 /-- `vg_mlkem768_decaps_matrix`. -/
 theorem decapsMatrix_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames} (hA : CallWipeSOk fr A p L) (sfx : String) {body : Prog isa}
-    (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.decapsMatrixBodyContract A 128)))
+    (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Short.decapsMatrixBodyContract A 128)))
     (ho : BodyOk p body)
-    (hsat : ∃ s, (Proof.MlKem.Scrubbed.decapsMatrixBodyContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
+    (hsat : ∃ s, (Short.decapsMatrixContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
     Verified target (Impl.MlKem.AArch64.Wipe.decapsM fr sfx p L body)
-      (Scrubbed.decapsMatrixContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
-  hA (ps₁ := Spec.MlKem.decapsMatrixSig.params.dropLast) (ps₂ := []) (i := 3) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
+      (Short.decapsMatrixContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
+  hA (ps₁ := Short.decapsMatrixSig.params.dropLast) (ps₂ := []) (i := 3) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide)
     (by
       intro vs m₁ m₂ hlen hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      simp only [Short.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
         Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768] at hb
@@ -1937,7 +1938,7 @@ theorem decapsMatrix_wipe {A : Abi isa} {p : String} {L : List String} {fr : Fra
     (by
       intro vs m₁ m₂ m' x hlen hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      simp only [Short.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
         Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768] at hb
@@ -1950,7 +1951,7 @@ theorem decapsMatrix_wipe {A : Abi isa} {p : String} {L : List String} {fr : Fra
     (by
       intro vs m m₁ m₂ x hlen hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      simp only [Short.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
         Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768] at hb
@@ -1960,12 +1961,12 @@ theorem decapsMatrix_wipe {A : Abi isa} {p : String} {L : List String} {fr : Fra
       rw [← bytesAt_agree0 (hb.2.2.1 (by decide)) (by decide)
           (n := 32) (by decide)]
       exact h)
-    (Scrubbed.wiped4 32768 (Scrubbed.decapsPost _))
+    (Scrubbed.wiped4 15360 (Scrubbed.decapsPost _))
     hsat
     (by
       intro vs m₁ m₂ hlen hb
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      simp only [Short.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
         Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768] at hb
@@ -1979,17 +1980,17 @@ theorem decapsMatrix_wipe {A : Abi isa} {p : String} {L : List String} {fr : Fra
 /-- `vg_mlkem1024_encaps_h`. -/
 theorem encapsH1024_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames}
     (hF : frameDS L.length 1 < 4096) (hA : CallWipeSOk fr A p L) (sfx : String) {body : Prog isa}
-    (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.encapsH1024BodyContract A 128)))
+    (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Short.encapsH1024BodyContract A 128)))
     (ho : BodyOk p body)
-    (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
-    Verified target (Impl.MlKem.AArch64.Wipe.encapsH1024 fr sfx p L body) (Scrubbed.encapsH1024Contract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
-  EncapsH.verified_wipedH fr 49152 "vg_mlkem1024_encaps" sfx p hF <|
-  hA (ps₁ := Spec.MlKem1024.encapsHSig.params.dropLast) (ps₂ := []) (i := 5) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
+    (hsat : ∃ s, (Short.encapsH1024Contract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
+    Verified target (Impl.MlKem.AArch64.Wipe.encapsH1024 fr sfx p L body) (Short.encapsH1024Contract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
+  EncapsH.verified_wipedH fr 20736 "vg_mlkem1024_encaps" sfx p hF <|
+  hA (ps₁ := Short.encapsH1024Sig.params.dropLast) (ps₂ := []) (i := 5) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide)
     (by
       intro vs m₁ m₂ hlen hb h
       obtain ⟨a, b, c, d, e, f, rfl⟩ := vs6 hlen
-      simp only [Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Short.encapsH1024Sig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → Prop) [.addr, .addr, .addr, .addr, .addr, .addr] _ _ m₁ at h
       change Curry.apply (α := Mem → Prop) [.addr, .addr, .addr, .addr, .addr, .addr] _ _ m₂
@@ -2000,7 +2001,7 @@ theorem encapsH1024_wipe {A : Abi isa} {p : String} {L : List String} {fr : Fram
     (by
       intro vs m₁ m₂ m' x hlen hb h
       obtain ⟨a, b, c, d, e, f, rfl⟩ := vs6 hlen
-      simp only [Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Short.encapsH1024Sig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr, .addr, .addr] _ _ m₁ m' x at h
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr, .addr, .addr] _ _ m₂ m' x
@@ -2011,7 +2012,7 @@ theorem encapsH1024_wipe {A : Abi isa} {p : String} {L : List String} {fr : Fram
     (by
       intro vs m m₁ m₂ x hlen hb h
       obtain ⟨a, b, c, d, e, f, rfl⟩ := vs6 hlen
-      simp only [Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Short.encapsH1024Sig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr, .addr, .addr] _ _ m m₁ x at h
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr, .addr, .addr] _ _ m m₂ x
@@ -2021,12 +2022,12 @@ theorem encapsH1024_wipe {A : Abi isa} {p : String} {L : List String} {fr : Fram
         ← bytesAt_agree0 (hb.2.2.2.2.1 (by decide)) (by decide)
           (n := 1568) (by decide)]
       exact h)
-    (Scrubbed.encapsH1024_wiped _)
+    (Scrubbed.wiped6 20736 (Scrubbed.encapsH1024Post _))
     hsat
     (by
       intro vs m₁ m₂ hlen hb
       obtain ⟨a, b, c, d, e, f, rfl⟩ := vs6 hlen
-      simp only [Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Short.encapsH1024Sig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr, .addr, .addr] _ _ m₁ = Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr, .addr, .addr] _ _ m₂
       dsimp only [Curry.apply, ArgWord.ofRaw]
@@ -2034,11 +2035,11 @@ theorem encapsH1024_wipe {A : Abi isa} {p : String} {L : List String} {fr : Fram
 
 /-- `vg_mlkem1024_encaps`. -/
 theorem encaps1024_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames} (hA : CallWipeSOk fr A p L) (sfx : String) {body : Prog isa}
-    (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.encaps1024BodyContract A 128)))
+    (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Short.encaps1024BodyContract A 128)))
     (ho : BodyOk p body)
-    (hsat : ∃ s, (Proof.MlKem.Scrubbed.encaps1024BodyContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
-    Verified target (Impl.MlKem.AArch64.Wipe.encaps1024 fr sfx p L body) (Scrubbed.encaps1024Contract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
-  hA (ps₁ := Spec.MlKem1024.encapsSig.params.dropLast) (ps₂ := []) (i := 4) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
+    (hsat : ∃ s, (Short.encaps1024Contract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
+    Verified target (Impl.MlKem.AArch64.Wipe.encaps1024 fr sfx p L body) (Short.encaps1024Contract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
+  hA (ps₁ := Short.encaps1024Sig.params.dropLast) (ps₂ := []) (i := 4) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide)
     (by
       intro vs m₁ m₂ _ _ h
@@ -2046,7 +2047,7 @@ theorem encaps1024_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frame
     (by
       intro vs m₁ m₂ m' x hlen hb h
       obtain ⟨a, b, c, d, e, rfl⟩ := vs5 hlen
-      simp only [Spec.MlKem1024.encapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Short.encaps1024Sig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr, .addr] _ _ m₁ m' x at h
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr, .addr] _ _ m₂ m' x
@@ -2057,7 +2058,7 @@ theorem encaps1024_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frame
     (by
       intro vs m m₁ m₂ x hlen hb h
       obtain ⟨a, b, c, d, e, rfl⟩ := vs5 hlen
-      simp only [Spec.MlKem1024.encapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Short.encaps1024Sig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr, .addr] _ _ m m₁ x at h
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr, .addr] _ _ m m₂ x
@@ -2067,12 +2068,12 @@ theorem encaps1024_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frame
         ← bytesAt_agree0 (hb.2.2.2.1 (by decide)) (by decide)
           (n := 1568) (by decide)]
       exact h)
-    (Scrubbed.encaps1024_wiped _)
+    (Scrubbed.wiped5 20736 (Scrubbed.encaps1024Post _))
     hsat
     (by
       intro vs m₁ m₂ hlen hb
       obtain ⟨a, b, c, d, e, rfl⟩ := vs5 hlen
-      simp only [Spec.MlKem1024.encapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Short.encaps1024Sig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr, .addr] _ _ m₁ = Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr, .addr] _ _ m₂
       dsimp only [Curry.apply, ArgWord.ofRaw]
@@ -2081,17 +2082,17 @@ theorem encaps1024_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frame
 /-- `vg_mlkem1024_keygen_matrix`. -/
 theorem keyGenMatrix1024_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames} (hA : CallWipeSOk fr A p L) (sfx : String) {body : Prog isa}
     {G : List Byte → List Byte → List Byte}
-    (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.keyGenMatrix1024WriteBodyContract A 128 G)))
+    (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Short.keyGenMatrix1024WriteBodyContract A 128 G)))
     (ho : BodyOk p body)
-    (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenMatrix1024WriteContract (A.withFns (p :: L)) (192 + entryBytes fr + 32) 49152 G).pre s) :
+    (hsat : ∃ s, (Short.keyGenMatrix1024WriteContract (A.withFns (p :: L)) (192 + entryBytes fr + 32) G).pre s) :
     Verified target (Impl.MlKem.AArch64.Wipe.keyGenM1024 fr sfx p L body)
-      (Scrubbed.keyGenMatrix1024WriteContract (A.withFns (p :: L)) (192 + entryBytes fr + 32) 49152 G) :=
-  hA (ps₁ := Spec.MlKem1024.keyGenMatrixSig.params.dropLast) (ps₂ := []) (i := 3) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
+      (Short.keyGenMatrix1024WriteContract (A.withFns (p :: L)) (192 + entryBytes fr + 32) G) :=
+  hA (ps₁ := Short.keyGenMatrix1024Sig.params.dropLast) (ps₂ := []) (i := 3) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide)
     (by
       intro vs m₁ m₂ hlen hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      simp only [Short.keyGenMatrix1024Sig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
         Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem1024] at hb
@@ -2105,7 +2106,7 @@ theorem keyGenMatrix1024_wipe {A : Abi isa} {p : String} {L : List String} {fr :
     (by
       intro vs m₁ m₂ m' x hlen hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      simp only [Short.keyGenMatrix1024Sig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
         Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem1024] at hb
@@ -2121,7 +2122,7 @@ theorem keyGenMatrix1024_wipe {A : Abi isa} {p : String} {L : List String} {fr :
     (by
       intro vs m m₁ m₂ x hlen hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      simp only [Short.keyGenMatrix1024Sig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
         Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem1024] at hb
@@ -2134,12 +2135,12 @@ theorem keyGenMatrix1024_wipe {A : Abi isa} {p : String} {L : List String} {fr :
       rw [← bytesAt_agree0 (hb.2.1 (by decide)) (by decide) (n := 1568) (by decide),
         ← bytesAt_agree0 hdk (by decide) (n := 3168) (by decide), ← e]
       exact h)
-    (Scrubbed.keyGenMatrix1024Write_wiped _ _)
+    (Scrubbed.wiped4 20736 (Scrubbed.keyGenMatrix1024WritePost _ _))
     hsat
     (by
       intro vs m₁ m₂ hlen hb
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      simp only [Short.keyGenMatrix1024Sig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
         Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem1024] at hb
@@ -2152,17 +2153,17 @@ theorem keyGenMatrix1024_wipe {A : Abi isa} {p : String} {L : List String} {fr :
 
 /-- `vg_mlkem1024_decaps_matrix`. -/
 theorem decapsMatrix1024_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames} (hA : CallWipeSOk fr A p L) (sfx : String) {body : Prog isa}
-    (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.decapsMatrix1024BodyContract A 128)))
+    (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Short.decapsMatrix1024BodyContract A 128)))
     (ho : BodyOk p body)
-    (hsat : ∃ s, (Proof.MlKem.Scrubbed.decapsMatrix1024BodyContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
+    (hsat : ∃ s, (Short.decapsMatrix1024Contract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
     Verified target (Impl.MlKem.AArch64.Wipe.decapsM1024 fr sfx p L body)
-      (Scrubbed.decapsMatrix1024Contract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
-  hA (ps₁ := Spec.MlKem1024.decapsMatrixSig.params.dropLast) (ps₂ := []) (i := 3) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
+      (Short.decapsMatrix1024Contract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
+  hA (ps₁ := Short.decapsMatrix1024Sig.params.dropLast) (ps₂ := []) (i := 3) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide)
     (by
       intro vs m₁ m₂ hlen hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      simp only [Short.decapsMatrix1024Sig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
         Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem1024] at hb
@@ -2176,7 +2177,7 @@ theorem decapsMatrix1024_wipe {A : Abi isa} {p : String} {L : List String} {fr :
     (by
       intro vs m₁ m₂ m' x hlen hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      simp only [Short.decapsMatrix1024Sig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
         Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem1024] at hb
@@ -2189,7 +2190,7 @@ theorem decapsMatrix1024_wipe {A : Abi isa} {p : String} {L : List String} {fr :
     (by
       intro vs m m₁ m₂ x hlen hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      simp only [Short.decapsMatrix1024Sig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
         Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem1024] at hb
@@ -2199,12 +2200,12 @@ theorem decapsMatrix1024_wipe {A : Abi isa} {p : String} {L : List String} {fr :
       rw [← bytesAt_agree0 (hb.2.2.1 (by decide)) (by decide)
           (n := 32) (by decide)]
       exact h)
-    (Scrubbed.wiped4 49152 (Scrubbed.decaps1024Post _))
+    (Scrubbed.wiped4 20736 (Scrubbed.decaps1024Post _))
     hsat
     (by
       intro vs m₁ m₂ hlen hb
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      simp only [Short.decapsMatrix1024Sig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
         Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem1024] at hb
@@ -2319,26 +2320,26 @@ macro "wipe_consts " wr:term " held " h:term " at " st:term : tactic => `(tactic
      all_goals first | contradiction | decide))
 
 theorem encapsP768_sat336 : ∃ s, (Proof.MlKem.Scrubbed.encapsBodyContract (abi.withConsts Optimized.constants) 336).pre s := by
-  refine ⟨Optimized.addTables Proof.MlKem.AArch64.Encaps.sat, ?_⟩
+  refine ⟨Optimized.addTables (Proof.MlKem.AArch64.Encaps.sat 32768), ?_⟩
   unfold Proof.MlKem.Scrubbed.encapsBodyContract Optimized.constants
   apply pre_consts.mpr
   constructor
-  · change (Proof.MlKem.Scrubbed.encapsBodyContract abi 336).pre (stripConsts Optimized.constants (Optimized.addTables Proof.MlKem.AArch64.Encaps.sat))
+  · change (Proof.MlKem.Scrubbed.encapsBodyContract abi 336).pre (stripConsts Optimized.constants (Optimized.addTables (Proof.MlKem.AArch64.Encaps.sat 32768)))
     rw [Optimized.strip_addTables]
     wipe_pre [Spec.MlKem.encapsSig, abi, argRegs]
-  · change ConstsOk Optimized.constants 336 (Optimized.addTables Proof.MlKem.AArch64.Encaps.sat)
-    wipe_consts (Proof.MlKem.AArch64.Encaps.sat).wr held Optimized.tableMem_held at 336
+  · change ConstsOk Optimized.constants 336 (Optimized.addTables (Proof.MlKem.AArch64.Encaps.sat 32768))
+    wipe_consts (Proof.MlKem.AArch64.Encaps.sat 32768).wr held Optimized.tableMem_held at 336
 
 theorem encapsP1024_sat336 : ∃ s, (Proof.MlKem.Scrubbed.encaps1024BodyContract (abi.withConsts Optimized.constants) 336).pre s := by
-  refine ⟨Optimized.addTables Proof.MlKem1024.AArch64.Encaps.sat, ?_⟩
+  refine ⟨Optimized.addTables (Proof.MlKem1024.AArch64.Encaps.sat 49152), ?_⟩
   unfold Proof.MlKem.Scrubbed.encaps1024BodyContract Optimized.constants
   apply pre_consts.mpr
   constructor
-  · change (Proof.MlKem.Scrubbed.encaps1024BodyContract abi 336).pre (stripConsts Optimized.constants (Optimized.addTables Proof.MlKem1024.AArch64.Encaps.sat))
+  · change (Proof.MlKem.Scrubbed.encaps1024BodyContract abi 336).pre (stripConsts Optimized.constants (Optimized.addTables (Proof.MlKem1024.AArch64.Encaps.sat 49152)))
     rw [Optimized.strip_addTables]
     wipe_pre [Spec.MlKem1024.encapsSig, abi, argRegs]
-  · change ConstsOk Optimized.constants 336 (Optimized.addTables Proof.MlKem1024.AArch64.Encaps.sat)
-    wipe_consts (Proof.MlKem1024.AArch64.Encaps.sat).wr held Optimized.tableMem_held at 336
+  · change ConstsOk Optimized.constants 336 (Optimized.addTables (Proof.MlKem1024.AArch64.Encaps.sat 49152))
+    wipe_consts (Proof.MlKem1024.AArch64.Encaps.sat 49152).wr held Optimized.tableMem_held at 336
 
 theorem encapsHP768_sat336 : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract (abi.withConsts Optimized.constants) 336).pre s := by
   refine ⟨Proof.MlKem.AArch64.EncapsH.satHT 1184 1088 32768, ?_⟩
@@ -2376,22 +2377,6 @@ theorem encapsHP1024_sat336 : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContra
   · change ConstsOk Optimized.constants 336 (Proof.MlKem.AArch64.EncapsH.satHT 1568 1568 49152)
     wipe_consts (Proof.MlKem.AArch64.EncapsH.satH 1568 1568 49152).wr held Proof.MlKem.AArch64.EncapsH.tabMemH_held 1568 at 336
 
-theorem encapsP768_sat {n : Nat} (hn : n ≤ 336) :
-    ∃ s, (Proof.MlKem.Scrubbed.encapsBodyContract (abi.withConsts Optimized.constants) n).pre s :=
-  (RecAbi.abi.withConsts _).stackMono hn encapsP768_sat336
-
-theorem encapsP1024_sat {n : Nat} (hn : n ≤ 336) :
-    ∃ s, (Proof.MlKem.Scrubbed.encaps1024BodyContract (abi.withConsts Optimized.constants) n).pre s :=
-  (RecAbi.abi.withConsts _).stackMono hn encapsP1024_sat336
-
-theorem encapsHP768_sat {n : Nat} (hn : n ≤ 336) :
-    ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract (abi.withConsts Optimized.constants) n).pre s :=
-  (RecAbi.abi.withConsts _).stackMono hn encapsHP768_sat336
-
-theorem encapsHP1024_sat {n : Nat} (hn : n ≤ 336) :
-    ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract (abi.withConsts Optimized.constants) n).pre s :=
-  (RecAbi.abi.withConsts _).stackMono hn encapsHP1024_sat336
-
 /-! ## The instances -/
 
 section
@@ -2402,33 +2387,41 @@ theorem stack_le (fr : Frames) : 192 + entryBytes fr + 32 ≤ 336 := by cases fr
 
 /-! The paired instances, named `sfx`, their bodies `xsfx`. -/
 
-theorem encapsHG768_scrubbed (fr : Frames) (sfx : String) :
+theorem encapsHG768_scrubbed (fr : Frames) (sfx : String)
+    (hs : ∃ s, (Short.encapsHContract ((abi.withConsts Optimized.constants).withFns (v.callee.name :: perms sha3))
+      (192 + entryBytes fr + 32)).pre s) :
     Verified target (Impl.MlKem.AArch64.Wipe.encapsH fr sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.encapsHG sha3 (prfW v.callee) Impl.MlKem.AArch64.lay768))
-      (Scrubbed.encapsHContract ((abi.withConsts Optimized.constants).withFns (v.callee.name :: perms sha3))
+      (Short.encapsHContract ((abi.withConsts Optimized.constants).withFns (v.callee.name :: perms sha3))
         (192 + entryBytes fr + 32)) :=
   encapsH_wipe (Nat.lt_of_le_of_lt (Nat.le_of_eq (frame_eq sha3)) (by decide)) (callWipeSOk_consts fr (frame_eq sha3)) sfx (Proof.MlKem.AArch64.EncapsH.encapsHG768_verified (sha3 := sha3) v)
-    (encapsHG768_ok (sha3 := sha3) v) (encapsHP768_sat (stack_le fr))
+    (encapsHG768_ok (sha3 := sha3) v) hs
 
-theorem encapsG768_scrubbed (fr : Frames) (sfx : String) :
+theorem encapsG768_scrubbed (fr : Frames) (sfx : String)
+    (hs : ∃ s, (Short.encapsContract ((abi.withConsts Optimized.constants).withFns (v.callee.name :: perms sha3))
+      (192 + entryBytes fr + 32)).pre s) :
     Verified target (Impl.MlKem.AArch64.Wipe.encaps fr sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.encapsG sha3 (prfW v.callee) Impl.MlKem.AArch64.lay768))
-      (Scrubbed.encapsContract ((abi.withConsts Optimized.constants).withFns (v.callee.name :: perms sha3))
+      (Short.encapsContract ((abi.withConsts Optimized.constants).withFns (v.callee.name :: perms sha3))
         (192 + entryBytes fr + 32)) :=
   encaps_wipe (callWipeSOk_consts fr (frame_eq sha3)) sfx (Proof.MlKem.AArch64.Kem16P.encapsG768_verified (sha3 := sha3) v)
-    (encapsG768_ok (sha3 := sha3) v) (encapsP768_sat (stack_le fr))
+    (encapsG768_ok (sha3 := sha3) v) hs
 
-theorem encapsHP1024_scrubbed (fr : Frames) (sfx : String) :
+theorem encapsHP1024_scrubbed (fr : Frames) (sfx : String)
+    (hs : ∃ s, (Short.encapsH1024Contract ((abi.withConsts Optimized.constants).withFns (v.callee.name :: perms sha3))
+      (192 + entryBytes fr + 32)).pre s) :
     Verified target (Impl.MlKem.AArch64.Wipe.encapsH1024 fr sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.encapsH sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem1024.AArch64.lay1024))
-      (Scrubbed.encapsH1024Contract ((abi.withConsts Optimized.constants).withFns (v.callee.name :: perms sha3))
+      (Short.encapsH1024Contract ((abi.withConsts Optimized.constants).withFns (v.callee.name :: perms sha3))
         (192 + entryBytes fr + 32)) :=
   encapsH1024_wipe (Nat.lt_of_le_of_lt (Nat.le_of_eq (frame_eq sha3)) (by decide)) (callWipeSOk_consts fr (frame_eq sha3)) sfx (Proof.MlKem.AArch64.EncapsH.encapsHP1024_verified (sha3 := sha3) v)
-    (encapsHP1024_ok (sha3 := sha3) v) (encapsHP1024_sat (stack_le fr))
+    (encapsHP1024_ok (sha3 := sha3) v) hs
 
-theorem encapsP1024_scrubbed (fr : Frames) (sfx : String) :
+theorem encapsP1024_scrubbed (fr : Frames) (sfx : String)
+    (hs : ∃ s, (Short.encaps1024Contract ((abi.withConsts Optimized.constants).withFns (v.callee.name :: perms sha3))
+      (192 + entryBytes fr + 32)).pre s) :
     Verified target (Impl.MlKem.AArch64.Wipe.encaps1024 fr sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.encaps sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem1024.AArch64.lay1024))
-      (Scrubbed.encaps1024Contract ((abi.withConsts Optimized.constants).withFns (v.callee.name :: perms sha3))
+      (Short.encaps1024Contract ((abi.withConsts Optimized.constants).withFns (v.callee.name :: perms sha3))
         (192 + entryBytes fr + 32)) :=
   encaps1024_wipe (callWipeSOk_consts fr (frame_eq sha3)) sfx (Proof.MlKem.AArch64.Kem16P.encapsP1024_verified (sha3 := sha3) v)
-    (encapsP1024_ok (sha3 := sha3) v) (encapsP1024_sat (stack_le fr))
+    (encapsP1024_ok (sha3 := sha3) v) hs
 
 end
 
