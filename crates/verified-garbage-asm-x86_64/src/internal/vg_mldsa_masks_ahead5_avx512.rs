@@ -11,13 +11,102 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_masks_ahead5_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "SYmYQAkAAE2JoEgJAABNiahQCQAATInDSYnMSYn1"
+        r#"add r8, 1360
+mov QWORD PTR [r8+4040], rbx
+mov QWORD PTR [r8+4048], r12
+mov QWORD PTR [r8+4056], r13
+mov rbx, r8
+mov r12, rcx
+mov r13, rsi
+mov rax, QWORD PTR [rdi+64]
+and rax, 1
+je 20f
+mov r8, rdx
+vmovdqu ymm0, YMMWORD PTR [r8+4080]
+vmovdqu YMMWORD PTR [r8+680], ymm0
+mov rdx, r8
+mov eax, 42
+22:
+vmovdqu ymm0, YMMWORD PTR [rdx+4096]
+vmovdqu YMMWORD PTR [rdx+696], ymm0
+add rdx, 32
+sub rax, 1
+jne 22b
+vmovdqu ymm0, YMMWORD PTR [rdi]
+vmovdqu ymm1, YMMWORD PTR [rdi+32]
+mov rax, QWORD PTR [rdi+64]
+add rax, 2
+vmovdqu YMMWORD PTR [rbx+3968], ymm0
+vmovdqu YMMWORD PTR [rbx+4000], ymm1
+mov QWORD PTR [rbx+4032], rax
+mov rdi, rbx
+add rdi, 3968
+mov rdx, r8
+add rdx, 1360
+mov r8, rbx
+add rdx, 680
+mov r9, 33554432
+call {vg_mldsa_masks_core_avx512}
+mov rdx, rdi
+mov eax, 25
+23:
+mov r11, QWORD PTR [rdx]
+mov QWORD PTR [r9], r11
+add r9, 8
+add rdx, 32
+sub rax, 1
+jne 23b
+sub r8, 1360
+vmovdqu ymm0, YMMWORD PTR [r8+5168]
+vmovdqu YMMWORD PTR [r8+680], ymm0
+mov rdx, r8
+mov eax, 21
+24:
+vmovdqu ymm0, YMMWORD PTR [rdx+5176]
+vmovdqu YMMWORD PTR [rdx+688], ymm0
+add rdx, 32
+sub rax, 1
+jne 24b
+vmovdqu ymm0, YMMWORD PTR [r8+3672]
+vmovdqu YMMWORD PTR [r8+1360], ymm0
+mov rdx, r8
+mov eax, 21
+25:
+vmovdqu ymm0, YMMWORD PTR [rdx+3680]
+vmovdqu YMMWORD PTR [rdx+1368], ymm0
+add rdx, 32
+sub rax, 1
+jne 25b
+vmovdqu ymm0, YMMWORD PTR [r8+2176]
+vmovdqu YMMWORD PTR [r8+2040], ymm0
+mov rdx, r8
+mov eax, 21
+26:
+vmovdqu ymm0, YMMWORD PTR [rdx+2184]
+vmovdqu YMMWORD PTR [rdx+2048], ymm0
+add rdx, 32
+sub rax, 1
+jne 26b
+vzeroupper
+jmp 21f
+20:
 call {vg_mldsa_masks_ahead8_avx512}
-.base64 "TInnvogAAAC6AAAAAEyJ6UiBwagCAABBuBABAABJidk="
+21:
+mov rdi, r12
+mov esi, 136
+mov edx, 0
+mov rcx, r13
+add rcx, 680
+mov r8d, 272
+mov r9, rbx
 call {vg_keccak_absorb_scratch_avx512}
-.base64 "SInaSIuaQAkAAEyLokgJAABMi6pQCQAAww=="
-.p2align 6"#,
+mov rdx, rbx
+mov rbx, QWORD PTR [rdx+4040]
+mov r12, QWORD PTR [rdx+4048]
+mov r13, QWORD PTR [rdx+4056]
+ret"#,
         vg_mldsa_masks_ahead8_avx512 = sym crate::mldsa65::vg_mldsa_masks_ahead8_avx512::vg_mldsa_masks_ahead8_avx512,
+        vg_mldsa_masks_core_avx512 = sym crate::mldsa44::vg_mldsa_masks_core_avx512::vg_mldsa_masks_core_avx512,
         vg_keccak_absorb_scratch_avx512 = sym crate::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
     )
 }
