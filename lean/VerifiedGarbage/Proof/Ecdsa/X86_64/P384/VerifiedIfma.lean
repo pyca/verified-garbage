@@ -209,6 +209,13 @@ theorem p384xs_ok (hI : InvSounds) : CfgOk p384xs where
     exact Proof.P384.prime_39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319),
     InvOk.ofMod (by decide +kernel) (by decide)⟩
   inv_n _ := ⟨@hI _ p384xs.C.n_ne_zero Proof.P384.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
+  invI _ := ⟨rfl, by decide +kernel, by decide +kernel, by
+    show IsPrime Spec.P384.curve.p
+    rw [show Spec.P384.curve.p =
+      39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319
+      by decide +kernel]
+    exact Proof.P384.prime_39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319,
+    Proof.P384.n_prime⟩
   window_am3 := fun _ => by unfold AM3; decide +kernel
   comb_am3 := fun _ h => by cases h
   am3 := by unfold AM3; decide +kernel

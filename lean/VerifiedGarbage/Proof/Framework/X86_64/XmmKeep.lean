@@ -23,8 +23,26 @@ register saved in `x` around code that uses it) need not state of every step.
 
 namespace VG.X86_64
 
+/-- The register an `EVEX.256` operation writes (`EOp.exec`). -/
+def EOp.dstV : EOp → VReg
+  | .bin _ d _ _ | .shift _ d _ _ | .vpermq d _ _ | .valignq d _ _ _ | .vpbroadcastq d _ | .vmovq d _
+  | .vmovqx d _ | .vpmadd52 _ d _ _ | .vpternlogq d _ _ _ | .vprorq d _ _ | .vpsraq d _ _
+  | .vmovdqa64 d _ => d
+
+theorem EOp.exec_setVy (o : EOp) (s : State) : ∃ v, o.exec s = s.setVy o.dstV v := by
+  cases o <;> exact ⟨_, rfl⟩
+
+theorem State.xmm_setVy_ne (s : State) {d : VReg} {x : XReg} (h : d ≠ .lo x) (v : BitVec 256) :
+    (s.setVy d v).xmm x = s.xmm x := by
+  cases d with
+  | lo r =>
+    have hr : x ≠ r := fun e => h (by rw [e])
+    simp only [State.setVy, RegUpd.xmm_setV, hr, ↓reduceIte]
+  | hi r => rfl
+
 /-- The instructions that leave `xmm` register `x` as it is: `scalarI`'s, the SSE and AVX
-operations and the loads of another register (`VOp.dst?`), `vzeroupper`, and the stores. -/
+operations and the loads of another register (`VOp.dst?`), `vzeroupper`, the `EVEX.256` operations
+and loads of another register (`EOp.dstV`), `neg`, `lea`, `shld`, `dec` of memory, and the stores. -/
 def keepsXI (x : XReg) : Instr → Bool
   | .xop op => op.dst != x
   | .movdquLoad d _ => d != x
@@ -34,6 +52,12 @@ def keepsXI (x : XReg) : Instr → Bool
   | .vbinLoad _ _ d _ _ => d != x
   | .vmovdquLoad _ d _ => d != x
   | .vmovdquStore .. => true
+  | .eop o => o.dstV != .lo x
+  | .evLoad d _ => d != .lo x
+  | .evStore .. => true
+  | .evMadd52Load _ d _ _ => d != .lo x
+  | .evBroadcastLoad d _ => d != .lo x
+  | .neg _ | .lea .. | .shld .. | .decMem _ => true
   | i => scalarI i
 
 /-- Whether every instruction of `c`, and of the functions it calls, is in `keepsXI x`, with no
@@ -90,6 +114,49 @@ theorem exec_keepsX {x : XReg} {i : Instr} (hi : keepsXI x i = true) {s t : Stat
   case vmovdquStore len m r =>
     cases len <;> simp only [reduceExec, State.store128, State.store256] at h <;> split at h <;>
       first | (cases h; rfl) | cases h
+  case eop o =>
+    simp only [keepsXI, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, Option.some.injEq] at h
+    obtain ⟨v, e⟩ := o.exec_setVy s
+    rw [← h, e]; exact State.xmm_setVy_ne s hi v
+  case evLoad d m =>
+    simp only [keepsXI, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, Option.map_eq_some_iff] at h
+    obtain ⟨v, -, rfl⟩ := h
+    exact State.xmm_setVy_ne s hi v
+  case evStore m r =>
+    simp only [reduceExec, State.store256] at h
+    split at h
+    · cases h; rfl
+    · cases h
+  case evMadd52Load hb d a m =>
+    simp only [keepsXI, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, Option.map_eq_some_iff] at h
+    obtain ⟨v, -, rfl⟩ := h
+    exact State.xmm_setVy_ne s hi _
+  case evBroadcastLoad d m =>
+    simp only [keepsXI, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, Option.map_eq_some_iff] at h
+    obtain ⟨v, -, rfl⟩ := h
+    exact State.xmm_setVy_ne s hi _
+  case neg d =>
+    simp only [reduceExec, Option.some.injEq] at h
+    rw [← h]; rfl
+  case lea d m =>
+    simp only [reduceExec, Option.some.injEq] at h
+    rw [← h]; rfl
+  case shld d r n =>
+    simp only [reduceExec, execShld] at h
+    split at h
+    · cases h; rfl
+    · cases h
+  case decMem m =>
+    simp only [reduceExec, execDecMem, Option.bind_eq_some_iff] at h
+    obtain ⟨a, -, h⟩ := h
+    simp only [State.store64] at h
+    split at h
+    · cases h; rfl
+    · cases h
   all_goals exact congrFun (exec_vec (by simpa only [keepsXI] using hi) h).1 x
 
 theorem execBlock_keepsX {x : XReg} : ∀ {is : List Instr}, is.all (keepsXI x) = true → ∀ {s s' : State}
