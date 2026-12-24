@@ -109,6 +109,8 @@ mod idea_ofb;
 mod md5;
 mod mldsa44;
 mod mldsa65;
+#[cfg(target_arch = "aarch64")]
+mod sw;
 mod mldsa87;
 mod mlkem;
 mod mlkem1024;
