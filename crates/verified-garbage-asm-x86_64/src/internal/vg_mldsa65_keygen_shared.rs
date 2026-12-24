@@ -204,215 +204,6 @@ add rdi, 8
 add rsi, 8
 sub rcx, 1
 jne 28b
-mov rdi, rbx
-add rdi, 1216
-mov esi, 0
-mov rdx, rbx
-add rdx, 4096
-mov rcx, rbx
-add rcx, 49152
-mov r8d, 2
-mov r11, QWORD PTR [rsp+40]
-call r11
-mov r14d, eax
-xor eax, eax
-mov BYTE PTR [rbx+1280], al
-mov rdi, rbx
-add rdi, 1216
-mov esi, 4
-mov rdx, rbx
-add rdx, 34816
-mov rcx, rbx
-add rcx, 4096
-mov r8d, r14d
-mov r11, QWORD PTR [rsp+64]
-call r11
-and r15d, eax
-mov rdi, rbx
-add rdi, 34816
-mov ecx, 64
-call {vg_mldsa_mask}
-mov eax, 1
-mov BYTE PTR [rbx+1280], al
-mov rdi, rbx
-add rdi, 1216
-mov esi, 4
-mov rdx, rbx
-add rdx, 35840
-mov rcx, rbx
-add rcx, 6144
-mov r8d, r14d
-mov r11, QWORD PTR [rsp+64]
-call r11
-and r15d, eax
-mov rdi, rbx
-add rdi, 35840
-mov ecx, 64
-call {vg_mldsa_mask}
-mov eax, 2
-mov BYTE PTR [rbx+1280], al
-mov rdi, rbx
-add rdi, 1216
-mov esi, 4
-mov rdx, rbx
-add rdx, 36864
-mov rcx, rbx
-add rcx, 8192
-mov r8d, r14d
-mov r11, QWORD PTR [rsp+64]
-call r11
-and r15d, eax
-mov rdi, rbx
-add rdi, 36864
-mov ecx, 64
-call {vg_mldsa_mask}
-mov eax, 3
-mov BYTE PTR [rbx+1280], al
-mov rdi, rbx
-add rdi, 1216
-mov esi, 4
-mov rdx, rbx
-add rdx, 37888
-mov rcx, rbx
-add rcx, 10240
-mov r8d, r14d
-mov r11, QWORD PTR [rsp+64]
-call r11
-and r15d, eax
-mov rdi, rbx
-add rdi, 37888
-mov ecx, 64
-call {vg_mldsa_mask}
-mov eax, 4
-mov BYTE PTR [rbx+1280], al
-mov rdi, rbx
-add rdi, 1216
-mov esi, 4
-mov rdx, rbx
-add rdx, 38912
-mov rcx, rbx
-add rcx, 12288
-mov r8d, r14d
-mov r11, QWORD PTR [rsp+64]
-call r11
-and r15d, eax
-mov rdi, rbx
-add rdi, 38912
-mov ecx, 64
-call {vg_mldsa_mask}
-mov eax, 5
-mov BYTE PTR [rbx+1280], al
-mov rdi, rbx
-add rdi, 1216
-mov esi, 4
-mov rdx, rbx
-add rdx, 39936
-mov rcx, rbx
-add rcx, 14336
-mov r8d, r14d
-mov r11, QWORD PTR [rsp+64]
-call r11
-and r15d, eax
-mov rdi, rbx
-add rdi, 39936
-mov ecx, 64
-call {vg_mldsa_mask}
-mov eax, 6
-mov BYTE PTR [rbx+1280], al
-mov rdi, rbx
-add rdi, 1216
-mov esi, 4
-mov rdx, rbx
-add rdx, 40960
-mov rcx, rbx
-add rcx, 16384
-mov r8d, r14d
-mov r11, QWORD PTR [rsp+64]
-call r11
-and r15d, eax
-mov rdi, rbx
-add rdi, 40960
-mov ecx, 64
-call {vg_mldsa_mask}
-mov eax, 7
-mov BYTE PTR [rbx+1280], al
-mov rdi, rbx
-add rdi, 1216
-mov esi, 4
-mov rdx, rbx
-add rdx, 41984
-mov rcx, rbx
-add rcx, 18432
-mov r8d, r14d
-mov r11, QWORD PTR [rsp+64]
-call r11
-and r15d, eax
-mov rdi, rbx
-add rdi, 41984
-mov ecx, 64
-call {vg_mldsa_mask}
-mov rdi, rbx
-add rdi, 1216
-mov esi, 8
-mov rdx, rbx
-add rdx, 4096
-mov rcx, rbx
-add rcx, 49152
-mov r8d, 1
-mov r11, QWORD PTR [rsp+40]
-call r11
-mov r14d, eax
-mov eax, 8
-mov BYTE PTR [rbx+1280], al
-mov rdi, rbx
-add rdi, 1216
-mov esi, 4
-mov rdx, rbx
-add rdx, 43008
-mov rcx, rbx
-add rcx, 4096
-mov r8d, r14d
-mov r11, QWORD PTR [rsp+64]
-call r11
-and r15d, eax
-mov rdi, rbx
-add rdi, 43008
-mov ecx, 64
-call {vg_mldsa_mask}
-mov eax, 9
-mov BYTE PTR [rbx+1280], al
-mov rdi, rbx
-add rdi, 1216
-mov esi, 4
-mov rdx, rbx
-add rdx, 44032
-mov rcx, rbx
-add rcx, 6144
-mov r8d, r14d
-mov r11, QWORD PTR [rsp+64]
-call r11
-and r15d, eax
-mov rdi, rbx
-add rdi, 44032
-mov ecx, 64
-call {vg_mldsa_mask}
-mov eax, 10
-mov BYTE PTR [rbx+1280], al
-mov rdi, rbx
-add rdi, 1216
-mov esi, 4
-mov rdx, rbx
-add rdx, 45056
-mov rcx, rbx
-add rcx, 8192
-mov r8d, r14d
-mov r11, QWORD PTR [rsp+64]
-call r11
-and r15d, eax
-mov rdi, rbx
-add rdi, 45056
-mov ecx, 64
-call {vg_mldsa_mask}
 xor eax, eax
 mov BYTE PTR [rbx+1440], al
 xor eax, eax
@@ -513,6 +304,215 @@ add rdi, 12288
 mov ecx, 512
 call {vg_mldsa_mask}
 212:
+mov rdi, rbx
+add rdi, 1216
+mov esi, 7
+mov rdx, rbx
+add rdx, 49152
+mov rcx, rbx
+add rcx, 58368
+mov r8d, 2
+mov r11, QWORD PTR [rsp+40]
+call r11
+mov r14d, eax
+xor eax, eax
+mov BYTE PTR [rbx+1280], al
+mov rdi, rbx
+add rdi, 1216
+mov esi, 4
+mov rdx, rbx
+add rdx, 34816
+mov rcx, rbx
+add rcx, 57216
+mov r8d, r14d
+mov r11, QWORD PTR [rsp+64]
+call r11
+and r15d, eax
+mov rdi, rbx
+add rdi, 34816
+mov ecx, 64
+call {vg_mldsa_mask}
+mov eax, 1
+mov BYTE PTR [rbx+1280], al
+mov rdi, rbx
+add rdi, 1216
+mov esi, 4
+mov rdx, rbx
+add rdx, 35840
+mov rcx, rbx
+add rcx, 56064
+mov r8d, r14d
+mov r11, QWORD PTR [rsp+64]
+call r11
+and r15d, eax
+mov rdi, rbx
+add rdi, 35840
+mov ecx, 64
+call {vg_mldsa_mask}
+mov eax, 2
+mov BYTE PTR [rbx+1280], al
+mov rdi, rbx
+add rdi, 1216
+mov esi, 4
+mov rdx, rbx
+add rdx, 36864
+mov rcx, rbx
+add rcx, 54912
+mov r8d, r14d
+mov r11, QWORD PTR [rsp+64]
+call r11
+and r15d, eax
+mov rdi, rbx
+add rdi, 36864
+mov ecx, 64
+call {vg_mldsa_mask}
+mov eax, 3
+mov BYTE PTR [rbx+1280], al
+mov rdi, rbx
+add rdi, 1216
+mov esi, 4
+mov rdx, rbx
+add rdx, 37888
+mov rcx, rbx
+add rcx, 53760
+mov r8d, r14d
+mov r11, QWORD PTR [rsp+64]
+call r11
+and r15d, eax
+mov rdi, rbx
+add rdi, 37888
+mov ecx, 64
+call {vg_mldsa_mask}
+mov eax, 4
+mov BYTE PTR [rbx+1280], al
+mov rdi, rbx
+add rdi, 1216
+mov esi, 4
+mov rdx, rbx
+add rdx, 38912
+mov rcx, rbx
+add rcx, 52608
+mov r8d, r14d
+mov r11, QWORD PTR [rsp+64]
+call r11
+and r15d, eax
+mov rdi, rbx
+add rdi, 38912
+mov ecx, 64
+call {vg_mldsa_mask}
+mov eax, 5
+mov BYTE PTR [rbx+1280], al
+mov rdi, rbx
+add rdi, 1216
+mov esi, 4
+mov rdx, rbx
+add rdx, 39936
+mov rcx, rbx
+add rcx, 51456
+mov r8d, r14d
+mov r11, QWORD PTR [rsp+64]
+call r11
+and r15d, eax
+mov rdi, rbx
+add rdi, 39936
+mov ecx, 64
+call {vg_mldsa_mask}
+mov eax, 6
+mov BYTE PTR [rbx+1280], al
+mov rdi, rbx
+add rdi, 1216
+mov esi, 4
+mov rdx, rbx
+add rdx, 40960
+mov rcx, rbx
+add rcx, 50304
+mov r8d, r14d
+mov r11, QWORD PTR [rsp+64]
+call r11
+and r15d, eax
+mov rdi, rbx
+add rdi, 40960
+mov ecx, 64
+call {vg_mldsa_mask}
+mov eax, 7
+mov BYTE PTR [rbx+1280], al
+mov rdi, rbx
+add rdi, 1216
+mov esi, 4
+mov rdx, rbx
+add rdx, 41984
+mov rcx, rbx
+add rcx, 49152
+mov r8d, r14d
+mov r11, QWORD PTR [rsp+64]
+call r11
+and r15d, eax
+mov rdi, rbx
+add rdi, 41984
+mov ecx, 64
+call {vg_mldsa_mask}
+mov rdi, rbx
+add rdi, 1216
+mov esi, 11
+mov rdx, rbx
+add rdx, 53760
+mov rcx, rbx
+add rcx, 58368
+mov r8d, 1
+mov r11, QWORD PTR [rsp+40]
+call r11
+mov r14d, eax
+mov eax, 8
+mov BYTE PTR [rbx+1280], al
+mov rdi, rbx
+add rdi, 1216
+mov esi, 4
+mov rdx, rbx
+add rdx, 43008
+mov rcx, rbx
+add rcx, 57216
+mov r8d, r14d
+mov r11, QWORD PTR [rsp+64]
+call r11
+and r15d, eax
+mov rdi, rbx
+add rdi, 43008
+mov ecx, 64
+call {vg_mldsa_mask}
+mov eax, 9
+mov BYTE PTR [rbx+1280], al
+mov rdi, rbx
+add rdi, 1216
+mov esi, 4
+mov rdx, rbx
+add rdx, 44032
+mov rcx, rbx
+add rcx, 56064
+mov r8d, r14d
+mov r11, QWORD PTR [rsp+64]
+call r11
+and r15d, eax
+mov rdi, rbx
+add rdi, 44032
+mov ecx, 64
+call {vg_mldsa_mask}
+mov eax, 10
+mov BYTE PTR [rbx+1280], al
+mov rdi, rbx
+add rdi, 1216
+mov esi, 4
+mov rdx, rbx
+add rdx, 45056
+mov rcx, rbx
+add rcx, 54912
+mov r8d, r14d
+mov r11, QWORD PTR [rsp+64]
+call r11
+and r15d, eax
+mov rdi, rbx
+add rdi, 45056
+mov ecx, 64
+call {vg_mldsa_mask}
 mov rdi, r12
 add rdi, 0
 mov rsi, rbx
