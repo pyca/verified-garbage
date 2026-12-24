@@ -554,6 +554,9 @@ vg_ecdsa_brainpoolp224r1_verify:
 	.p2align 6
 
 vg_ecdsa_brainpoolp224r1_sign:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 48
 	test byte ptr [rsp], 0
 	lea rax, {vg_ecdsa_brainpoolp224r1_sign_k}
@@ -645,5 +648,7 @@ vg_ecdsa_brainpoolp224r1_sign:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

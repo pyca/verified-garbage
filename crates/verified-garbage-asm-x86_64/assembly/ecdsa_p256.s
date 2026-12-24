@@ -12152,6 +12152,9 @@ vg_ecdsa_p256_verify_adx:
 	.p2align 6
 
 vg_ecdsa_p256_sign:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 48
 	test byte ptr [rsp], 0
 	lea rax, {vg_ecdsa_p256_sign_k}
@@ -12243,10 +12246,15 @@ vg_ecdsa_p256_sign:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ecdsa_p256_sign_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 48
 	test byte ptr [rsp], 0
 	lea rax, {vg_ecdsa_p256_sign_k_adx}
@@ -12338,5 +12346,7 @@ vg_ecdsa_p256_sign_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

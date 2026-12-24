@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.TableSat
 public import VerifiedGarbage.Proof.Framework.X86_64.TableFill
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubUp
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Scrub
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -1371,6 +1372,23 @@ theorem all_pub_syms {cs : List (String × List (BitVec 64))} {x : String} {sig 
     | nil => exact h.2 x (List.mem_singleton_self _)
     | cons t ts => exact h.1.2 x (List.mem_singleton_self _)
 
+/-- `Abi.withFns` changes only what is public, which a frame record keeps. -/
+theorem frameAbi_withFns {A : Abi isa} (hA : FrameAbi A) (x : String) (xs : List String) :
+    FrameAbi (A.withFns (x :: xs)) :=
+  { scrubAbi_withFns hA.toScrubAbi x xs with
+    wfIn := hA.wfIn
+    pubIn := fun s₁ s₂ h => ⟨hA.pubIn _ _ h.1, fun f hf => by
+      show (VG.X86_64.Framed.inner s₁).syms f = (VG.X86_64.Framed.inner s₂).syms f
+      rw [VG.X86_64.Framed.inner_syms, VG.X86_64.Framed.inner_syms]; exact h.2 f hf⟩
+    rdIn := hA.rdIn
+    mono := hA.mono }
+
+/-- `scrubAbi_all`'s calling convention keeps what a frame record needs. -/
+theorem frameAbi_all (cs : List (String × List (BitVec 64))) (x : String) (sig : Sig)
+    (hk : (sig.words 64).length ≤ 6) (ts : List (String × List FnTable)) :
+    FrameAbi (((abi.withConsts cs).withFns [x]).withTables sig ts) :=
+  (frameAbi_withFns (FrameAbi.consts cs) x []).tables sig hk ts
+
 section
 variable {sig : Sig} {cs : List (String × List (BitVec 64))} {x : String} {ts : List (String × List FnTable)}
   {pre : Curry (sig.words (((abi.withConsts cs).withFns [x]).withTables sig ts).ptrBits) (Mem → Prop)}
@@ -1818,6 +1836,14 @@ theorem stack_le (R : RfcCurve) (tries : Nat) (vs : List MdHash) (hb : (cfgT R t
   show 256 + 8 * 48 + R.xs + 8 + _ ≤ _
   omega
 
+/-- `stack_le` with room for a frame record. -/
+theorem stack_le16 (R : RfcCurve) (tries : Nat) (vs : List MdHash) (hb : (cfgS R tries).wrapBytes < 4096) :
+    Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R tries vs) + 16 ≤ 65536 := by
+  have := R.hxs
+  have hb' : (cfgT R tries vs).wrapBytes < 4096 := hb
+  show 256 + 8 * 48 + R.xs + 8 + _ + 16 ≤ _
+  omega
+
 /-- The wrapper's code meets its contract, given the driver's depth. -/
 theorem wrap_verifiedS (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hv : ∀ w ∈ vs, HmacUp w) (hcore : UpperLock.inames R.coreC = [])
@@ -1844,10 +1870,10 @@ theorem wrap_verifiedS (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK 
 /-- `vg_ecdsa_<curve>_sign` on the curve `R`, with the tables of `vs`, as
 emitted (`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign`), its cleanup included, meets its contract in constant
 time and returns without secret residue. -/
-theorem wrapT_scrubbed (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK vs) (ht : T.tries < 2 ^ 32)
+theorem wrapT_scrubbed.body (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
     (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStub R T.tries) :
-    VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT R T.tries vs))
+    VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign.body (cfgT R T.tries vs))
       (specKW T R.E.combConsts vs R.coreN (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs))) 32 := by
   obtain ⟨hup, hl, hb, hcore⟩ := hs
   have hf := wrap_tfill R T.tries vs hv hcore
@@ -1883,26 +1909,83 @@ theorem wrapTV_scrubbed (v : VecLevel) (hv1 : 1 ≤ v.level) (hC : CurveT R T) (
       · exact List.mem_append_left _ (hmac_tables (ts := [("hmac", tables vs)]) rfl h)
       · exact List.mem_append_right _ h) hfp rfl (by rw [e3]; exact hl)
 
-/-- `wrapTV_scrubbed` for `Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signAvx`. -/
+/-- A signing function's code and cleanup `hb`, in a frame with a record. -/
+theorem framedT {v : VecLevel} (ht : T.tries < 2 ^ 32)
+    (hb : VerifiedScrubbed target (scrubAll v 32 (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs)) (cfgT R T.tries vs).wrapper)
+      (specKW T R.E.combConsts vs R.coreN (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs))) 32)
+    (hd : (cfgT R T.tries vs).wrapper.x86_64Depth ≤ Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs))
+    (hic : ∀ f ∈ UpperLock.inames (cfgT R T.tries vs).wrapper, f ∈ tableFns [("hmac", tables vs)] ++ [R.coreN])
+    (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
+    (hk : (T.signSig.words 64).length ≤ 6)
+    (hS : Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs) + 16 ≤ 65536) :
+    VerifiedScrubbed target
+      (Impl.Frame.X86_64.framed (scrubAll v 32 (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs)) (cfgT R T.tries vs).wrapper))
+      (specKW T R.E.combConsts vs R.coreN (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs) + 16)) 32 :=
+  framed_scrubKsS hb (signOutW T R.E.combConsts R.coreN (tables vs) _) (wrapper_sp _ ht (signCode_sp R T.tries vs))
+    hd (Nat.le_refl _) (fun _ _ hp f hf => all_pub_syms hp f (hic f hf))
+    (hF := frameAbi_all _ _ _ hk _) (hsat := hsat _ (by omega)) (hk := hk) (h64 := by omega)
+
+/-- `wrapT_scrubbed.body` in a frame with a record: `vg_ecdsa_<curve>_sign` as emitted. -/
+theorem wrapT_scrubbed (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK vs) (ht : T.tries < 2 ^ 32)
+    (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
+    (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStub R T.tries)
+    (hk : (T.signSig.words 64).length ≤ 6 := by decide) :
+    VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT R T.tries vs))
+      (specKW T R.E.combConsts vs R.coreN (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs) + 16)) 32 := by
+  have hb := wrapT_scrubbed.body hC hsw hO ht hsat hv hs
+  obtain ⟨hup, hl, hwb, hcore⟩ := hs
+  have hS := stack_le16 R T.tries vs hwb
+  have hf := wrap_tfill R T.tries vs hv hcore
+  simp only [stubUp, lvAll_one, Bool.and_eq_true, decide_eq_true_eq] at hup
+  obtain ⟨⟨hd, -⟩, -⟩ := hup
+  have e3 : Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs) = Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgS R T.tries) := rfl
+  exact framedT ht hb (by rw [e3]; exact Nat.le_trans hf.depth_le hd) (fun f h => by
+      rcases List.mem_append.mp (hf.inames f h) with h | h
+      · exact List.mem_append_left _ (hmac_tables (ts := [("hmac", tables vs)]) rfl h)
+      · exact List.mem_append_right _ h) hsat hk hS
+
+/-- `wrapTV_scrubbed` in a frame with a record. -/
+theorem wrapTVF_scrubbed (v : VecLevel) (hv1 : 1 ≤ v.level) (hC : CurveT R T) (hsw : T.scratchWords = 1024)
+    (hO : OK vs) (ht : T.tries < 2 ^ 32) (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
+    (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStubV v R T.tries)
+    (hk : (T.signSig.words 64).length ≤ 6) :
+    VerifiedScrubbed target
+      (Impl.Frame.X86_64.framed (scrubAll v 32 (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs)) (cfgT R T.tries vs).wrapper))
+      (specKW T R.E.combConsts vs R.coreN (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs) + 16)) 32 := by
+  have hb := wrapTV_scrubbed v hv1 hC hsw hO ht hsat hv hs
+  obtain ⟨h1, -, hwb, hcore⟩ := hs
+  have hS := stack_le16 R T.tries vs hwb
+  have hf := wrap_tfill R T.tries vs hv hcore
+  simp only [Bool.and_eq_true, Nat.ble_eq, depthK_eq, lvAll_eq] at h1
+  have e3 : Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs) = Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgS R T.tries) := rfl
+  exact framedT ht hb (by rw [e3]; exact Nat.le_trans hf.depth_le h1.1) (fun f h => by
+      rcases List.mem_append.mp (hf.inames f h) with h | h
+      · exact List.mem_append_left _ (hmac_tables (ts := [("hmac", tables vs)]) rfl h)
+      · exact List.mem_append_right _ h) hsat hk hS
+
+/-- `wrapTVF_scrubbed` for `Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signAvx`. -/
 theorem wrapTA_scrubbed (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
-    (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStubV .avx R T.tries) :
+    (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStubV .avx R T.tries)
+    (hk : (T.signSig.words 64).length ≤ 6 := by decide) :
     VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signAvx (cfgT R T.tries vs))
-      (specKW T R.E.combConsts vs R.coreN (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs))) 32 :=
-  wrapTV_scrubbed .avx (by decide) hC hsw hO ht hsat hv hs
+      (specKW T R.E.combConsts vs R.coreN (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs) + 16)) 32 :=
+  wrapTVF_scrubbed .avx (by decide) hC hsw hO ht hsat hv hs hk
 
-/-- `wrapTV_scrubbed` for `Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signEvex`. -/
+/-- `wrapTVF_scrubbed` for `Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signEvex`. -/
 theorem wrapTE_scrubbed (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
-    (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStubV .evex R T.tries) :
+    (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStubV .evex R T.tries)
+    (hk : (T.signSig.words 64).length ≤ 6 := by decide) :
     VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signEvex (cfgT R T.tries vs))
-      (specKW T R.E.combConsts vs R.coreN (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs))) 32 :=
-  wrapTV_scrubbed .evex (by decide) hC hsw hO ht hsat hv hs
+      (specKW T R.E.combConsts vs R.coreN (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs) + 16)) 32 :=
+  wrapTVF_scrubbed .evex (by decide) hC hsw hO ht hsat hv hs hk
 
 /-- The code as emitted, at any level, moves `rsp` only in its frames. -/
 theorem wrapT_spSafe (R : RfcCurve) (tries : Nat) (vs : List MdHash) (ht : tries < 2 ^ 32) (v : VecLevel) :
-    (scrubAll v 32 (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R tries vs)) (cfgT R tries vs).wrapper).all (fun i => !isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (wrapper_sp _ ht (signCode_sp R tries vs))
+    (Impl.Frame.X86_64.framed (scrubAll v 32 (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R tries vs)) (cfgT R tries vs).wrapper)).all
+      (fun i => !isa.writesSp i) = true :=
+  VG.X86_64.Scrub.framed_spSafe (X86_64.Scrub.scrubKs_spSafe (wrapper_sp _ ht (signCode_sp R tries vs)))
 
 end
 

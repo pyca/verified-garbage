@@ -158,7 +158,7 @@ theorem p256T_scrubbed (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hI :
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs))
       (Shared.specKW Spec.Ecdsa.Rfc6979.Curves.p256 Impl.Ecdsa.X86_64.p256.combConsts vs (p256Of adx hL hI).coreN
-        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs))) 32 := by
+        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs) + 16)) 32 := by
   have hsat := fun fn => Shared.sat_twoW (T := Spec.Ecdsa.Rfc6979.Curves.p256) h.1 Proof.Ecdsa.X86_64.satMem h.2.1 h.2.2 (by decide)
     (by rw [Proof.Ecdsa.X86_64.p256W_length]; decide) (by rw [Proof.Ecdsa.X86_64.p256TW_length]; decide)
     Proof.Ecdsa.X86_64.satMem_held Proof.Ecdsa.X86_64.satMem_heldT (by decide) rfl fn

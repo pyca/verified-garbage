@@ -89,7 +89,7 @@ theorem secp256k1T_scrubbed (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : We
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (secp256k1 hL hI) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vs))
       (Shared.specKW Spec.Ecdsa.Rfc6979.Curves.secp256k1 Impl.Ecdsa.X86_64.secp256k1.combConsts vs (secp256k1 hL hI).coreN
-        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (secp256k1 hL hI) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vs))) 32 :=
+        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (secp256k1 hL hI) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vs) + 16)) 32 :=
   Shared.Scrub.wrapT_scrubbed (R := (secp256k1 hL hI)) (T := Spec.Ecdsa.Rfc6979.Curves.secp256k1) ⟨rfl, by decide, by decide⟩ rfl h (by decide)
     (fun k hk => Shared.sat_nilW (T := Spec.Ecdsa.Rfc6979.Curves.secp256k1) h (by decide) rfl _ k hk) hu (secp256k1_stub hL hI)
 

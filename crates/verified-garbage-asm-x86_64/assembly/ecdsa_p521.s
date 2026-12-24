@@ -3180,6 +3180,9 @@ vg_ecdsa_p521_verify:
 	.p2align 6
 
 vg_ecdsa_p521_sign_ifma:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	lea rax, {vg_ecdsa_p521_sign_k_ifma}
@@ -3257,10 +3260,15 @@ vg_ecdsa_p521_sign_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ecdsa_p521_sign_avx2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	lea rax, {vg_ecdsa_p521_sign_k_avx2_noadx}
@@ -3322,10 +3330,15 @@ vg_ecdsa_p521_sign_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ecdsa_p521_sign:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	lea rax, {vg_ecdsa_p521_sign_k}
@@ -3407,5 +3420,7 @@ vg_ecdsa_p521_sign:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
