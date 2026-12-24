@@ -57,12 +57,12 @@ pub const VG_TRIPLE_DES_CBC_DECRYPT_CHAINED_AVX512_FEATURES: verified_garbage_cp
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 3184 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 3200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_triple_des_cbc_decrypt_chained_avx512(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsUAgAAPYEJABJieBJg8AITYnBSYmZCAgAAE2JoRAIAABNiakYCAAATYmxIAgAAE2JuSgIAABIiwZJiQFIhck="
+        r#".base64 "VUiJ5VNIgexQCAAA9gQkAEmJ4EmDwAhNicFJiZkICAAATYmhEAgAAE2JqRgIAABNibEgCAAATYm5KAgAAEiLBkmJAUiFyQ=="
 je 20f
 .base64 "SInISIPoAUjB4ANIAdBIixhIiR4="
 20:
@@ -98,7 +98,7 @@ jne 22b
 29:
 .base64 "xf5/RAxIxf5/RAwoxf5/RAwIxf5/RAzog8GA"
 jne 29b
-.base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxGgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxGgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_triple_des_ecb_decrypt_avx512_core = sym super::triple_des::vg_triple_des_ecb_decrypt_avx512_core::vg_triple_des_ecb_decrypt_avx512_core,
     )
@@ -119,12 +119,12 @@ pub const VG_TRIPLE_DES_CBC_DECRYPT_CHAINED_AVX2_FEATURES: verified_garbage_cpu:
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 3184 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 3200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_triple_des_cbc_decrypt_chained_avx2(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsUAgAAPYEJABJieBJg8AITYnBSYmZCAgAAE2JoRAIAABNiakYCAAATYmxIAgAAE2JuSgIAABIiwZJiQFIhck="
+        r#".base64 "VUiJ5VNIgexQCAAA9gQkAEmJ4EmDwAhNicFJiZkICAAATYmhEAgAAE2JqRgIAABNibEgCAAATYm5KAgAAEiLBkmJAUiFyQ=="
 je 20f
 .base64 "SInISIPoAUjB4ANIAdBIixhIiR4="
 20:
@@ -160,7 +160,7 @@ jne 22b
 29:
 .base64 "xf5/RAxIxf5/RAwoxf5/RAwIxf5/RAzog8GA"
 jne 29b
-.base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxGgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxGgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_triple_des_ecb_decrypt_avx2_core = sym super::triple_des::vg_triple_des_ecb_decrypt_avx2_core::vg_triple_des_ecb_decrypt_avx2_core,
     )
@@ -178,11 +178,11 @@ jne 29b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 3184 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 3200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_triple_des_cbc_decrypt_chained(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsUAgAAPYEJABJieBJg8AITYnBSYmZCAgAAE2JoRAIAABNiakYCAAATYmxIAgAAE2JuSgIAABIiwZJiQFIhck="
+        r#".base64 "VUiJ5VNIgexQCAAA9gQkAEmJ4EmDwAhNicFJiZkICAAATYmhEAgAAE2JqRgIAABNibEgCAAATYm5KAgAAEiLBkmJAUiFyQ=="
 je 20f
 .base64 "SInISIPoAUjB4ANIAdBIixhIiR4="
 20:
@@ -218,7 +218,7 @@ jne 22b
 29:
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 29b
-.base64 "8w9/RCQY8w9/RCQITIkcJEiBxGgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "8w9/RCQY8w9/RCQITIkcJEiBxGgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_triple_des_ecb_decrypt_core = sym super::triple_des::vg_triple_des_ecb_decrypt_core::vg_triple_des_ecb_decrypt_core,
     )

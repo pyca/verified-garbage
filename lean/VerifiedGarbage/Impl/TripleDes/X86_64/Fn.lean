@@ -150,15 +150,23 @@ def ecbDecryptSse : Prog isa := Impl.Frame.X86_64.framed ecbDecryptSse.body
 /-- `Spec.TripleDes.cbcDecryptChainedApi`'s function as emitted, over the
 ECB function `code` of the name `name`, at the level `v` of its vector
 instructions: its whole frame wiped. -/
-def cbcDecrypt (v : Impl.Scrub.X86_64.VecLevel) (name : String) (code : Prog isa) : Prog isa :=
+def cbcDecrypt.body (v : Impl.Scrub.X86_64.VecLevel) (name : String) (code : Prog isa) : Prog isa :=
   scrubAll v 0 3184
     (Impl.StackScratch.X86_64.withStackScratch 2128 .r8 (Impl.TripleDes.X86_64.Batch.decrypt false name code))
+
+/-- `cbcDecrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def cbcDecrypt (v : Impl.Scrub.X86_64.VecLevel) (name : String) (code : Prog isa) : Prog isa :=
+  Impl.Frame.X86_64.framed (cbcDecrypt.body v name code)
 
 /-- `Spec.TripleDes.cfbDecryptApi`'s function as emitted, over the ECB
 function `code` of the name `name`, at the level `v`: its whole frame
 wiped. -/
-def cfbDecrypt (v : Impl.Scrub.X86_64.VecLevel) (name : String) (code : Prog isa) : Prog isa :=
+def cfbDecrypt.body (v : Impl.Scrub.X86_64.VecLevel) (name : String) (code : Prog isa) : Prog isa :=
   scrubAll v 0 3184
     (Impl.StackScratch.X86_64.withStackScratch 2128 .r8 (Impl.TripleDes.X86_64.Batch.decrypt true name code))
+
+/-- `cfbDecrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def cfbDecrypt (v : Impl.Scrub.X86_64.VecLevel) (name : String) (code : Prog isa) : Prog isa :=
+  Impl.Frame.X86_64.framed (cfbDecrypt.body v name code)
 
 end VG.Impl.TripleDes.X86_64.Fn
