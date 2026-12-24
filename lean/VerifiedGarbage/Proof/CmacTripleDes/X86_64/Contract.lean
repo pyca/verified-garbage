@@ -765,13 +765,12 @@ theorem readW_writeW_other (m : Mem) (b : Addr) {d e : Nat} (v : BitVec 64) (h :
 /-- The saved registers, read back. -/
 theorem savedMem_read (s : State) (S : Addr) :
     (savedMem s S).readW (S + BitVec.ofNat 64 48) 64 = s.gpr .rbx ∧
-    (savedMem s S).readW (S + BitVec.ofNat 64 56) 64 = s.gpr .rbp ∧
     (savedMem s S).readW (S + BitVec.ofNat 64 64) 64 = s.gpr .r12 ∧
     (savedMem s S).readW (S + BitVec.ofNat 64 72) 64 = s.gpr .r13 ∧
     (savedMem s S).readW (S + BitVec.ofNat 64 80) 64 = s.gpr .r14 ∧
     (savedMem s S).readW (S + BitVec.ofNat 64 88) 64 = s.gpr .r15 :=
   have h := Spill.saveMem_saved s.mem S s.gpr saved (by decide)
-  ⟨h (.rbx, 48) (by decide), h (.rbp, 56) (by decide), h (.r12, 64) (by decide), h (.r13, 72) (by decide),
+  ⟨h (.rbx, 48) (by decide), h (.r12, 64) (by decide), h (.r13, 72) (by decide),
     h (.r14, 80) (by decide), h (.r15, 88) (by decide)⟩
 
 theorem slot_contains (b : Addr) {d : Nat} (h₁ : 48 ≤ d) (h₂ : d + 8 ≤ 96) :
@@ -788,7 +787,7 @@ theorem restore_ok (s : State) {B : Addr} (hb : s.gpr .r15 = B)
     (hr : ∀ d, 48 ≤ d → d + 8 ≤ 96 → InRegions (s.rd ++ s.wr) (B + BitVec.ofNat 64 d) 8) :
     ∃ s', runBlock isa restore s = some s' ∧
       s'.gpr .rbx = s.mem.readW (B + BitVec.ofNat 64 48) 64 ∧
-      s'.gpr .rbp = s.mem.readW (B + BitVec.ofNat 64 56) 64 ∧
+      s'.gpr .rbp = s.gpr .rbp ∧
       s'.gpr .r12 = s.mem.readW (B + BitVec.ofNat 64 64) 64 ∧
       s'.gpr .r13 = s.mem.readW (B + BitVec.ofNat 64 72) 64 ∧
       s'.gpr .r14 = s.mem.readW (B + BitVec.ofNat 64 80) 64 ∧
@@ -798,7 +797,7 @@ theorem restore_ok (s : State) {B : Addr} (hb : s.gpr .r15 = B)
     simp only [reduceCtorEq, ↓reduceIte, restore, saved, List.map, runBlock_cons, runStep_some,
       runBlock_nil, at_, exec, readSrc, State.load64, State.ea, offset_nat, gpr_setReg, mem_setReg,
       rd_setReg, wr_setReg, Option.map_some, hb,
-      hr 48 (by decide) (by decide), hr 56 (by decide) (by decide), hr 64 (by decide) (by decide),
+      hr 48 (by decide) (by decide), hr 64 (by decide) (by decide),
       hr 72 (by decide) (by decide), hr 80 (by decide) (by decide), hr 88 (by decide) (by decide)]
     rfl, ?_⟩
   simp only [reduceCtorEq, ↓reduceIte, and_self, gpr_setReg, mem_setReg]
@@ -808,19 +807,19 @@ were saved, the stack pointer kept: `gprPreserved`. -/
 theorem restored {s₀ s s' : State} {S : Addr} (hm : ∀ d, 48 ≤ d → d + 8 ≤ 96 →
       s.mem.readW (S + BitVec.ofNat 64 d) 64 = (savedMem s₀ S).readW (S + BitVec.ofNat 64 d) 64)
     (h : s'.gpr .rbx = s.mem.readW (S + BitVec.ofNat 64 48) 64 ∧
-      s'.gpr .rbp = s.mem.readW (S + BitVec.ofNat 64 56) 64 ∧
+      s'.gpr .rbp = s.gpr .rbp ∧
       s'.gpr .r12 = s.mem.readW (S + BitVec.ofNat 64 64) 64 ∧
       s'.gpr .r13 = s.mem.readW (S + BitVec.ofNat 64 72) 64 ∧
       s'.gpr .r14 = s.mem.readW (S + BitVec.ofNat 64 80) 64 ∧
       s'.gpr .r15 = s.mem.readW (S + BitVec.ofNat 64 88) 64)
-    (hsp : s'.gpr .rsp = s₀.gpr .rsp) : ∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r := by
-  obtain ⟨a, b, c, d, e, f⟩ := savedMem_read s₀ S
+    (hsp : s'.gpr .rsp = s₀.gpr .rsp) (hbp : s.gpr .rbp = s₀.gpr .rbp) : ∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r := by
+  obtain ⟨a, c, d, e, f⟩ := savedMem_read s₀ S
   obtain ⟨ha, hb, hc, hd, he, hf⟩ := h
   intro r hr
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · rw [ha, hm 48 (by decide) (by decide), a]
-  · rw [hb, hm 56 (by decide) (by decide), b]
+  · rw [hb, hbp]
   · exact hsp
   · rw [hc, hm 64 (by decide) (by decide), c]
   · rw [hd, hm 72 (by decide) (by decide), d]

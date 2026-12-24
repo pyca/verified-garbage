@@ -11,7 +11,6 @@ vg_cmac_aes_absorb_aesni:
 	add r9, 8
 	sub r9, 2176
 	mov QWORD PTR [r9+2176], rbx
-	mov QWORD PTR [r9+2184], rbp
 	mov QWORD PTR [r9+2192], r12
 	mov QWORD PTR [r9+2200], r13
 	mov QWORD PTR [r9+2208], r14
@@ -100,7 +99,6 @@ vg_cmac_aes_absorb_aesni:
 	jne 29b
 28:
 	mov rbx, QWORD PTR [r15+2176]
-	mov rbp, QWORD PTR [r15+2184]
 	mov r12, QWORD PTR [r15+2192]
 	mov r13, QWORD PTR [r15+2200]
 	mov r14, QWORD PTR [r15+2208]
@@ -152,7 +150,6 @@ vg_cmac_aes_absorb:
 	add r9, 8
 	sub r9, 512
 	mov QWORD PTR [r9+2176], rbx
-	mov QWORD PTR [r9+2184], rbp
 	mov QWORD PTR [r9+2192], r12
 	mov QWORD PTR [r9+2200], r13
 	mov QWORD PTR [r9+2208], r14
@@ -241,7 +238,6 @@ vg_cmac_aes_absorb:
 	jne 29b
 28:
 	mov rbx, QWORD PTR [r15+2176]
-	mov rbp, QWORD PTR [r15+2184]
 	mov r12, QWORD PTR [r15+2192]
 	mov r13, QWORD PTR [r15+2200]
 	mov r14, QWORD PTR [r15+2208]

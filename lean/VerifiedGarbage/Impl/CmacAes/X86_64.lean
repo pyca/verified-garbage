@@ -26,7 +26,7 @@ need not set them aside.
   doubles it there (`K1`) and into the second block (`K2`): the block as a
   big-endian 128-bit integer in `rax:rdx`, shifted left by one bit, and
   XORed with `0x87` masked by the bit shifted out. `rbx` holds `subkeys`
-  and `rbp` the scratch buffer across the call.
+  and `r12` the scratch buffer across the call.
 * `update` keeps its arguments in `rbx` (schedule), `r12` (state), `r13`
   (data), `r14` (blocks left) and `r15` (scratch) across the calls, and the
   rounds in the scratch buffer, from which it loads them for each call;

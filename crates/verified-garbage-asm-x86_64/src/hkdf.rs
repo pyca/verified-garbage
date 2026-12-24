@@ -81,7 +81,7 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hkdf_expand(key: *const [u8; 384], info: *const u8, info_len: usize, out: *mut u8, out_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsmAgAAPYEJABIiRwkSIlsJAhMiWQkEEyJbCQYTIl0JCBMiXwkKEiJdCQwSIlUJDhIiftJic5NicRNic24AQAAAIiEJEABAABFMf9NheQ="
+        r#".base64 "SIHsmAgAAPYEJABIiRwkTIlkJBBMiWwkGEyJdCQgTIl8JChIiXQkMEiJVCQ4SIn7SYnOTYnETYnNuAEAAACIhCRAAQAARTH/TYXk"
 jne 20f
 jmp 21f
 20:
@@ -99,7 +99,7 @@ jne 25b
 .base64 "SQHGSSnETYt9IA+2jCRAAQAASIPBAYiMJEABAABNheQ="
 jne 22b
 21:
-.base64 "SIscJEiLbCQITItkJBBMi2wkGEyLdCQgTIt8JChIgcSYCAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHssAgAAPYEJAC5gAgAAA=="
+.base64 "SIscJEyLZCQQTItsJBhMi3QkIEyLfCQoSIHEmAgAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7LAIAAD2BCQAuYAIAAA="
 26:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 26b

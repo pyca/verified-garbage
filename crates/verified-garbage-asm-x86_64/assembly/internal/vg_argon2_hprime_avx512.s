@@ -5,7 +5,6 @@
 // gives.
 
 vg_argon2_hprime_avx512:
-	mov QWORD PTR [r8+840], rbp
 	mov QWORD PTR [r8+848], r12
 	mov QWORD PTR [r8+856], r13
 	mov QWORD PTR [r8+864], r14
@@ -133,7 +132,6 @@ vg_argon2_hprime_avx512:
 	add r14, 1
 	sub rax, 1
 	jne 26b
-	mov rbp, QWORD PTR [rbx+840]
 	mov r12, QWORD PTR [rbx+848]
 	mov r13, QWORD PTR [rbx+856]
 	mov r14, QWORD PTR [rbx+864]

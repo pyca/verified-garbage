@@ -82,18 +82,12 @@ def absSavedMem (s : State) (S : Addr) : Mem :=
 
 theorem absSaved_read (s : State) (S : Addr) :
     (absSavedMem s S).readW (S + BitVec.ofNat 64 2176) 64 = s.gpr .rbx ∧
-    (absSavedMem s S).readW (S + BitVec.ofNat 64 2184) 64 = s.gpr .rbp ∧
     (absSavedMem s S).readW (S + BitVec.ofNat 64 2192) 64 = s.gpr .r12 ∧
     (absSavedMem s S).readW (S + BitVec.ofNat 64 2200) 64 = s.gpr .r13 ∧
     (absSavedMem s S).readW (S + BitVec.ofNat 64 2208) 64 = s.gpr .r14 ∧
     (absSavedMem s S).readW (S + BitVec.ofNat 64 2216) 64 = s.gpr .r15 := by
   simp only [absSavedMem, saved, sOff, List.foldl, Nat.reduceAdd]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [readW_writeW_other _ _ _ (by decide) (by decide) (by decide),
-      readW_writeW_other _ _ _ (by decide) (by decide) (by decide),
-      readW_writeW_other _ _ _ (by decide) (by decide) (by decide),
-      readW_writeW_other _ _ _ (by decide) (by decide) (by decide),
-      readW_writeW_other _ _ _ (by decide) (by decide) (by decide), Mem.readW_writeW_self64]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · rw [readW_writeW_other _ _ _ (by decide) (by decide) (by decide),
       readW_writeW_other _ _ _ (by decide) (by decide) (by decide),
       readW_writeW_other _ _ _ (by decide) (by decide) (by decide),
@@ -116,8 +110,7 @@ theorem slot_contains (b : Addr) {d : Nat} (h₁ : 2176 ≤ d) (h₂ : d + 8 ≤
 theorem absSavedMem_frame (s : State) (S : Addr) :
     Frame [⟨S + BitVec.ofNat 64 2176, 48⟩] s.mem (absSavedMem s S) := by
   simp only [absSavedMem, saved, sOff, List.foldl, Nat.reduceAdd]
-  exact (((((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (slot_contains _ (by decide) (by decide))).writeW
-    (List.mem_singleton_self _) _ (slot_contains _ (by decide) (by decide))).writeW
+  exact ((((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (slot_contains _ (by decide) (by decide))).writeW
     (List.mem_singleton_self _) _ (slot_contains _ (by decide) (by decide))).writeW (List.mem_singleton_self _) _
     (slot_contains _ (by decide) (by decide))).writeW
     (List.mem_singleton_self _) _ (slot_contains _ (by decide) (by decide))).writeW (List.mem_singleton_self _) _
@@ -128,26 +121,26 @@ theorem save_ok (s : State) {S : Addr} (hS : s.gpr .r9 = S)
     ∃ s', runBlock isa save s = some s' ∧
       s'.gpr .rbx = s.gpr .rdi ∧ s'.gpr .r12 = s.gpr .rsi ∧ s'.gpr .r13 = s.gpr .rcx ∧
       s'.gpr .r14 = s.gpr .r8 ∧ s'.gpr .r15 = S ∧ s'.gpr .rdx = s.gpr .rdx ∧
-      s'.gpr .rsp = s.gpr .rsp ∧ s'.zf = some (s.gpr .rdx == 0) ∧
+      s'.gpr .rsp = s.gpr .rsp ∧ s'.gpr .rbp = s.gpr .rbp ∧ s'.zf = some (s.gpr .rdx == 0) ∧
       s'.mem = absSavedMem s S ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine ⟨_, by
     simp only [save, saved, sOff, List.map, List.cons_append, List.nil_append, runBlock_cons,
       runStep_some, runBlock_nil, at_, exec, readSrc, State.store64, State.ea, offset_nat, hS, Nat.reduceAdd,
-      hw 2176 (by decide) (by decide), hw 2184 (by decide) (by decide), hw 2192 (by decide) (by decide),
+      hw 2176 (by decide) (by decide), hw 2192 (by decide) (by decide),
       hw 2200 (by decide) (by decide), hw 2208 (by decide) (by decide), hw 2216 (by decide) (by decide),
       ite_true, Option.map_some, execAlu, Option.bind_some]
     rfl, ?_⟩
   simp only [reduceCtorEq, ↓reduceIte, and_self, gpr_setReg, gpr_arithFlags, zf_arithFlags, mem_setReg,
     mem_arithFlags, rd_setReg, rd_arithFlags, wr_setReg, wr_arithFlags, 
     BitVec.and_self, hS]
-  refine ⟨trivial, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_, trivial⟩
+  refine ⟨trivial, trivial, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_, trivial⟩
   simp only [absSavedMem, saved, sOff, List.foldl, Nat.reduceAdd]
 
 theorem restore_ok (s : State) {B : Addr} (hb : s.gpr .r15 = B)
     (hr : ∀ d, 2176 ≤ d → d + 8 ≤ 2224 → InRegions (s.rd ++ s.wr) (B + BitVec.ofNat 64 d) 8) :
     ∃ s', runBlock isa restore s = some s' ∧
       s'.gpr .rbx = s.mem.readW (B + BitVec.ofNat 64 2176) 64 ∧
-      s'.gpr .rbp = s.mem.readW (B + BitVec.ofNat 64 2184) 64 ∧
+      s'.gpr .rbp = s.gpr .rbp ∧
       s'.gpr .r12 = s.mem.readW (B + BitVec.ofNat 64 2192) 64 ∧
       s'.gpr .r13 = s.mem.readW (B + BitVec.ofNat 64 2200) 64 ∧
       s'.gpr .r14 = s.mem.readW (B + BitVec.ofNat 64 2208) 64 ∧
@@ -157,7 +150,7 @@ theorem restore_ok (s : State) {B : Addr} (hb : s.gpr .r15 = B)
     simp only [reduceCtorEq, ↓reduceIte, restore, saved, sOff, List.map, runBlock_cons, runStep_some,
       runBlock_nil, at_, exec, readSrc, State.load64, State.ea, offset_nat, gpr_setReg, mem_setReg,
       rd_setReg, wr_setReg, Option.map_some, hb, Nat.reduceAdd,
-      hr 2176 (by decide) (by decide), hr 2184 (by decide) (by decide), hr 2192 (by decide) (by decide),
+      hr 2176 (by decide) (by decide), hr 2192 (by decide) (by decide),
       hr 2200 (by decide) (by decide), hr 2208 (by decide) (by decide), hr 2216 (by decide) (by decide)]
     rfl, ?_⟩
   simp only [reduceCtorEq, ↓reduceIte, and_self, gpr_setReg, mem_setReg]
@@ -590,6 +583,7 @@ structure AMid₁ (s₀ : State) (St D S : Addr) (Z : Region) (L R : Nat) (s : S
   r14 : s.gpr .r14 = BitVec.ofNat 64 (leftOf (s₀.gpr .rdx).toNat L)
   r15 : s.gpr .r15 = S
   rsp : s.gpr .rsp = s₀.gpr .rsp
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   mem : s.mem = m4 s₀ St D S (s₀.gpr .rdx).toNat L
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -603,7 +597,7 @@ theorem absorbPre_wp {s₀ : State} {St D S : Addr} {Z : Region} {L R : Nat} (hp
   have hw := hp.wSt
   have ⟨hfL, hfh⟩ := f_le c L
   obtain hh := held_le c
-  obtain ⟨s₁, run₁, rbx₁, rbp₁, r13₁, r14₁, r15₁, rdx₁, rsp₁, zf₁, m₁, rd₁, wr₁⟩ :=
+  obtain ⟨s₁, run₁, rbx₁, rbp₁, r13₁, r14₁, r15₁, rdx₁, rsp₁, bp₁, zf₁, m₁, rd₁, wr₁⟩ :=
     save_ok s₀ hp.r9 fun d h₁ h => hp.inS h₁ h
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   refine WP.seq (WP.mono (held_wp hcl (by rw [rdx₁, hdx]) (by rw [zf₁, rdx₁])) fun s₂ ⟨ax₂, g₂, m₂, rd₂, wr₂⟩ => ?_)
@@ -644,7 +638,8 @@ theorem absorbPre_wp {s₀ : State} {St D S : Addr} {Z : Region} {L R : Nat} (hp
       ⟨⟨St, 304⟩, by simp, 288, rfl, by simp; omega_using [hb1]⟩,
     by rw [k _ (by simp [calleeSaved]) (by decide) (by decide), rbx₁, hp.rdi],
     by rw [k _ (by simp [calleeSaved]) (by decide) (by decide), rbp₁],
-    r13₅, by rw [r14₅]; rfl, by rw [k _ (by simp [calleeSaved]) (by decide) (by decide), r15₁], hsp, m₀, hrd,
+    r13₅, by rw [r14₅]; rfl, by rw [k _ (by simp [calleeSaved]) (by decide) (by decide), r15₁], hsp,
+    by rw [k _ (by simp [calleeSaved]) (by decide) (by decide), bp₁], m₀, hrd,
     hwr⟩
 
 end VG.Proof.CmacAes.Stream.X86_64
@@ -696,7 +691,7 @@ theorem absorb_wpG {u : Impl.CmacAes.X86_64.Update} {Zf Xf : Addr → Region} (h
   obtain hsum := nb_le c L
   obtain hh := held_le c
   refine WP.seq (WP.mono (absorbPre_wp hp) fun s₅ h₅ => ?_)
-  obtain ⟨args₅, rbx₅, rbp₅, r13₅, r14₅, r15₅, rsp₅, m₅, rd₅, wr₅⟩ := h₅
+  obtain ⟨args₅, rbx₅, rbp₅, r13₅, r14₅, r15₅, rsp₅, bp₅, m₅, rd₅, wr₅⟩ := h₅
   rw [hc] at args₅ r13₅ r14₅ m₅
   refine WP.seq (WP.mono (hcall.call args₅) fun s₆ h₆ => ?_)
   have k₆ (r : Reg) (hr : r ∈ calleeSaved) : s₆.gpr r = s₅.gpr r := h₆.saved r hr
@@ -820,11 +815,12 @@ theorem absorb_wpG {u : Impl.CmacAes.X86_64.Update} {Zf Xf : Addr → Region} (h
       · exact (hcall.slotX S).sub_left (slot_in S h₁ h₂)
       · exact hp.stk_s.symm.sub_left sub
       · exact (hp.st_s.sub_left (Offset.sub_base St (by omega_using [hrr]))).symm.sub_left sub
-    obtain ⟨a₁, a₂, a₃, a₄, a₅, a₆⟩ := absSaved_read s₀ S
+    obtain ⟨a₁, a₃, a₄, a₅, a₆⟩ := absSaved_read s₀ S
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · rw [rbx₁₁, slot 2176 (by decide) (by decide), a₁]
-    · rw [rbp₁₁, slot 2184 (by decide) (by decide), a₂]
+    · rw [rbp₁₁, h₁₀.other _ (by decide) (by decide), sv₉ _ (by simp [calleeSaved]),
+        k₈ _ (by simp [calleeSaved]), k₇ _ (by simp [calleeSaved]) (by decide) (by decide), bp₅]
     · rw [rsp₁₁, h₁₀.other _ (by decide) (by decide), sv₉ _ (by simp [calleeSaved]),
         k₈ _ (by simp [calleeSaved]), hsp₇]
     · rw [r12₁₁, slot 2192 (by decide) (by decide), a₃]

@@ -10,7 +10,7 @@ The variable-length hash calls a supplied BLAKE2b streaming backend. All
 hashing, the length prefix, chaining and output copying are assembly code.
 The caller's 16 KiB scratch contains the 192-byte hash state at offset 0,
 576 bytes of BLAKE2b scratch at 192, the digest at 768, the four-byte
-length prefix at 832, and saved registers at 840. The remaining scratch
+length prefix at 832, and saved registers at 848. The remaining scratch
 is available to the enclosing Argon2 derivation.
 -/
 
@@ -32,7 +32,7 @@ structure Hash where
 def at_ (r : Reg) (d : Nat := 0) : MemOp := { base := r, disp := d }
 
 def saved : List (Reg × Nat) :=
-  [(.rbp, 840), (.r12, 848), (.r13, 856), (.r14, 864), (.r15, 872), (.rbx, 880)]
+  [(.r12, 848), (.r13, 856), (.r14, 864), (.r15, 872), (.rbx, 880)]
 
 /-- Preserve the caller and retain all input arguments across hash calls. -/
 def setup : List Instr :=
