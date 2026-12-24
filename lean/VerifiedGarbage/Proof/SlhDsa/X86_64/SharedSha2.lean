@@ -250,7 +250,7 @@ theorem signSha2_scrubbed (V : Sha2Impl) :
     (frameCall_side (sign2_side' V) (List.all_eq_true.mpr fun i hi => by
       obtain ⟨j, -, hj⟩ := List.mem_flatMap.mp hi
       simp only [Impl.ForwardCall.X86_64.copyDown, List.mem_cons, List.not_mem_nil, or_false] at hj
-      rcases hj with rfl | rfl <;> simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr]) (by decide))
+      rcases hj with rfl | rfl <;> simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf]) (by decide))
     (by show 6 ≤ 8; decide) (by show 8 * (2 + 4) ≤ 48 ∧ 48 < 4096 ∧ 48 % 8 = 0; decide) (by decide)
     (fun vs m₁ m₂ hl _ _ h => by
       match vs, hl with
@@ -355,7 +355,7 @@ theorem signDeterministicSha2_scrubbed (V : Sha2Impl) :
       (SpSafe.of_all (SignTop.sign2_spSafe V "128s")) (SignDet.depth_of_side (sign2_side' V)))
     (slotSha2_slotted _ _ 1 [signBodySlottedSha2 "128s"] _) (detCode2_spSafe V)
     (frameCall_side (sign2_side' V) (by
-      simp [Impl.SlhDsa.X86_64.Fn.signDetArgs, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr]) (by decide))
+      simp [Impl.SlhDsa.X86_64.Fn.signDetArgs, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf]) (by decide))
     (by show 6 ≤ 7; decide) (by show 8 * (1 + 5) ≤ 48 ∧ 48 < 4096 ∧ 48 % 8 = 0; decide) (by decide)
     (fun vs m₁ m₂ hl _ _ h => by
       match vs, hl with

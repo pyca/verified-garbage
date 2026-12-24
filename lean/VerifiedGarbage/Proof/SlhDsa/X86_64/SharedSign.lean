@@ -121,7 +121,7 @@ theorem signFwd_side (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (set :
   frameCall_side (sign_side' hp T set) (List.all_eq_true.mpr fun i hi => by
     obtain ⟨j, -, hj⟩ := List.mem_flatMap.mp hi
     simp only [Impl.ForwardCall.X86_64.copyDown, List.mem_cons, List.not_mem_nil, or_false] at hj
-    rcases hj with rfl | rfl <;> simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr]) (by decide)
+    rcases hj with rfl | rfl <;> simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf]) (by decide)
 
 theorem signFwd_spSafe (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     (signFwd p (fnsOf p T set) set).all (fun i => !isa.writesSp i) = true :=
@@ -205,7 +205,7 @@ theorem det_verified (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (set :
 theorem det_side (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     calleeSide (detCode p (fnsOf p T set) set) T.level.level 144 = true :=
   frameCall_side (sign_side' hp T set) (by
-    simp [Impl.SlhDsa.X86_64.Fn.signDetArgs, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr]) (by decide)
+    simp [Impl.SlhDsa.X86_64.Fn.signDetArgs, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf]) (by decide)
 
 theorem det_spSafe' (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     (detCode p (fnsOf p T set) set).all (fun i => !isa.writesSp i) = true := by

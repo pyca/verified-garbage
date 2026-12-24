@@ -1390,7 +1390,7 @@ private theorem of_side {p : Prog isa} {k : Nat} (sp : (Finished p).all (fun i =
   simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true,decide_eq_true_eq] at hc
   refine ⟨sp,hc.1.1,?_,fp⟩
   have both := (Code.allInstrs_eq _ _).symm.trans hc.1.2
-  exact (Code.allInstrs_eq _ _).trans (List.all_eq_true.mpr (fun i hi => (Bool.and_eq_true_iff.mp (List.all_eq_true.mp both i hi)).2))
+  exact (Code.allInstrs_eq _ _).trans (List.all_eq_true.mpr (fun i hi => (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp (List.all_eq_true.mp both i hi)).1).2))
 
 theorem baseSafe (v : GcmImpl) (ctr : Fn) {k : Nat} (hs : CalleesSide k v.callees)
     (ht : calleeSide ctr.code k 24=true) (sp : ctr.code.all (fun i => !isa.writesSp i)=true)
@@ -1816,7 +1816,7 @@ private theorem rawSafe {r : Prog isa} {k : Nat} (sp : Sp (core r)) (fp : Fp (co
   refine ⟨sp,h.1.1,?_,fp⟩
   have both := (Code.allInstrs_eq _ _).symm.trans h.1.2
   exact (Code.allInstrs_eq _ _).trans (List.all_eq_true.mpr fun i hi =>
-    (Bool.and_eq_true_iff.mp (List.all_eq_true.mp both i hi)).2)
+    (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp (List.all_eq_true.mp both i hi)).1).2)
 
 private theorem separateCoreSide (vec wide : Bool) :
     stubCallee (core (body stub5 vec wide false (separate ctrToStub stub5.gh)))

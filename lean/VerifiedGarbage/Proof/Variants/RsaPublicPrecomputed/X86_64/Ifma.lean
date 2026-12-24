@@ -116,6 +116,7 @@ def variant : PublicImpl where
   level := .evex
   side := X86_64.Scrub.calleeSide_evex code_bits.2.2.1
     (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkB code_bits.1)) code_bits.2.2.2
+    (Code.all_of_allInstrs (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkB code_bits.1)))
   up := fun h => by cases h
   suffix := "_ifma"
   features := ["avx", "avx512f", "avx512ifma", "avx512vl", "bmi2", "adx"]

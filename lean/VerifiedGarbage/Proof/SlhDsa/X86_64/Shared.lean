@@ -76,7 +76,7 @@ theorem slotC_slotted {t : String} {m : Nat} (c : Prog isa) (d : Nat) :
 /-- A frame of `sub rsp` around a block of scalar instructions and a call:
 `calleeSide` of the callee's, at a level and with a stack that cover it. -/
 theorem frameCall_side {k n N b : Nat} {l : List Instr} {name : String} {body : Prog isa}
-    (h : calleeSide body k n = true) (hl : l.all (fun i => decide (i.vecLevelR ≤ k) && !loadsMxcsr i) = true)
+    (h : calleeSide body k n = true) (hl : l.all (fun i => (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true)
     (hN : b + 8 + n ≤ N) :
     calleeSide (.frame (.subRsp b) (.seq (.block l) (.call name body)) (.addRsp b)) k N = true := by
   simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at h ⊢
@@ -87,7 +87,7 @@ theorem frameCall_side {k n N b : Nat} {l : List Instr} {name : String} {body : 
       (by rw [show n + 8 + b = b + 8 + n by ac_rfl]; exact hN)
   · rw [Code.allInstrs_eq] at hi ⊢
     simp only [instrs, List.all_append, List.all_cons, List.all_nil, hi, hl, Bool.and_true]
-    simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr]
+    simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers]
   · simpa [UpperLock.inames] using hn
 
 /-! ## Key generation -/

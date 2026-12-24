@@ -410,10 +410,9 @@ theorem verified (f : AlignedWipe.Frame) {c : Prog isa} {k : Contract isa} (safe
     obtain ⟨ht,hs'⟩ := Exec.det e new
     subst w
     exact ⟨o,l,u,original,raw,ht⟩
+  have tailNoFp : noFp (AlignedWipe.tail f) = true := by cases f <;> decide
   have tailFp : (AlignedWipe.tail f).fpSafe isa.KeepsFp isa.setsFp isa.savesFp false :=
-    Code.fpSafe_of_instrs fun i hi =>
-      ⟨keepsFp_of (by simpa using Code.all_instrs (c := AlignedWipe.tail f)
-        (p := fun i => !Taint.clobbers i .rbp) (by cases f <;> decide) i hi), rfl⟩
+    Code.fpSafe_of_instrs fun i hi => ⟨keepsFp_of (by simpa using Code.all_instrs tailNoFp i hi), rfl⟩
   have fp : FpSafe isa (AlignedWipe.scrub f c) k :=
     { sets := (kSeq_fpSafe _).mpr ⟨((kSeq_fpSafe _).mp old.fpSafe.sets).1, tailFp⟩
       kept := fun s t v hs e =>

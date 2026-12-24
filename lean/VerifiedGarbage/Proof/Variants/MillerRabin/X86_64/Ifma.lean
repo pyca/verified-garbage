@@ -31,7 +31,7 @@ def variant : RoundImpl :=
     ct := Proof.MillerRabin.X86_64.Ifma.code_ct Adx.arith
     level := .evex
     side := X86_64.Scrub.calleeSide_evex (Proof.MillerRabin.X86_64.Ifma.code_depth Adx.arith (by decide +kernel))
-      (noLoad_of_noTouch (Proof.MillerRabin.X86_64.Ifma.code_noMx Adx.arith)) (by lit_decide)
+      (noLoad_of_noTouch (Proof.MillerRabin.X86_64.Ifma.code_noMx Adx.arith)) (by lit_decide) (by lit_decide)
     mmSide := by intro o a b; rfl
     montSide := by intro o a b; rfl
     inlineSide := Adx.inlineSide _

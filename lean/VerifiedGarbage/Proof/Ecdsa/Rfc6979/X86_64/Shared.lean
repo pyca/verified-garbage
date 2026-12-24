@@ -1872,7 +1872,7 @@ theorem wrapTV_scrubbed (v : VecLevel) (hv1 : 1 ≤ v.level) (hC : CurveT R T) (
   obtain ⟨h1, hl, hb, hcore⟩ := hs
   have hf := wrap_tfill R T.tries vs hv hcore
   simp only [Bool.and_eq_true, Nat.ble_eq, depthK_eq, lvAll_eq] at h1
-  obtain ⟨hlv, hmx⟩ := allInstrs_level (v := v) (Nat.le_refl _) (hf.all (fun c h => by
+  obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (v := v) (Nat.le_refl _) (hf.all (fun c h => by
     simp only [upCallee, Bool.and_eq_true, lvAll_eq] at h
     exact side_mono hv1 h.1.1.2) h1.2)
   have e3 : Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs) = Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgS R T.tries) := rfl
@@ -1881,7 +1881,7 @@ theorem wrapTV_scrubbed (v : VecLevel) (hv1 : 1 ≤ v.level) (hC : CurveT R T) (
     (by rw [e3]; exact Nat.le_trans hf.depth_le h1.1) hlv (mxSame_of_noLoad hmx) (fun f h => by
       rcases List.mem_append.mp (hf.inames f h) with h | h
       · exact List.mem_append_left _ (hmac_tables (ts := [("hmac", tables vs)]) rfl h)
-      · exact List.mem_append_right _ h) rfl (by rw [e3]; exact hl)
+      · exact List.mem_append_right _ h) hfp rfl (by rw [e3]; exact hl)
 
 /-- `wrapTV_scrubbed` for `Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signAvx`. -/
 theorem wrapTA_scrubbed (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK vs) (ht : T.tries < 2 ^ 32)
