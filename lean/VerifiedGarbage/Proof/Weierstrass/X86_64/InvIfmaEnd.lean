@@ -292,4 +292,69 @@ theorem aWords_ok (P : InvCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr 
       · simp only [h5, ↓reduceIte]; exact c6 (by omega)
     · rw [gv, ku.1 r hr, g r hr]
 
+theorem or_shl' (z y : BitVec 64) {b : Nat} (hb : b ≤ 64) (hz : z.toNat < 2 ^ b) :
+    (z ||| y <<< b).toNat = z.toNat + y.toNat * 2 ^ b % 2 ^ 64 := by
+  obtain h : z &&& y <<< b = 0#64 := by
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    simp only [BitVec.getLsbD_and, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_zero]
+    by_cases hj' : j < b
+    · simp [hj']
+    · rw [BitVec.getLsbD, Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hz (Nat.pow_le_pow_right (by decide)
+        (by omega)))]
+      simp
+  rw [← BitVec.add_eq_or_of_and_eq_zero _ _ h, BitVec.toNat_add, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
+  have e : 2 ^ 64 = 2 ^ b * 2 ^ (64 - b) := by rw [← Nat.pow_add]; congr 1; omega
+  have hm : y.toNat * 2 ^ b % 2 ^ 64 = 2 ^ b * (y.toNat % 2 ^ (64 - b)) := by
+    rw [e, Nat.mul_comm y.toNat, Nat.mul_mod_mul_left]
+  have := Nat.mod_lt y.toNat (Nat.two_pow_pos (64 - b))
+  have : 2 ^ b * (y.toNat % 2 ^ (64 - b)) + 2 ^ b ≤ 2 ^ b * 2 ^ (64 - b) := by
+    rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ this
+  rw [hm, Nat.add_comm, Nat.mod_eq_of_lt (by omega), Nat.add_comm]
+
+theorem shr_lt (x : BitVec 64) (a : Nat) {b : Nat} (hx : x.toNat < 2 ^ (a + b)) : (x >>> a).toNat < 2 ^ b := by
+  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _), ← Nat.pow_add,
+    Nat.add_comm]
+  exact hx
+
+/-- `a`'s words: its value modulo `2^448`. -/
+theorem aW_val (L : Nat → BitVec 64) (hL : ∀ j < 8, (L j).toNat < 2 ^ 52) : ∃ c : Int,
+    ((((aW L 0).toNat + 2 ^ 64 * ((aW L 1).toNat + 2 ^ 64 * ((aW L 2).toNat + 2 ^ 64 * ((aW L 3).toNat +
+      2 ^ 64 * ((aW L 4).toNat + 2 ^ 64 * ((aW L 5).toNat + 2 ^ 64 * ((aW L 6).toNat + 2 ^ 64 * 0))))))) : Nat) : Int) =
+      V8 (fun j => ((L j).toNat : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7 + 2 ^ 448 * c := by
+  have h0 := hL 0 (by decide); have h1 := hL 1 (by decide); have h2 := hL 2 (by decide)
+  have h3 := hL 3 (by decide); have h4 := hL 4 (by decide); have h5 := hL 5 (by decide)
+  have h6 := hL 6 (by decide); have h7 := hL 7 (by decide)
+  have e0 : (aW L 0).toNat = (L 0).toNat + (L 1).toNat * 2 ^ 52 % 2 ^ 64 := or_shl' _ _ (by decide) h0
+  have e1 : (aW L 1).toNat = (L 1).toNat / 2 ^ 12 + (L 2).toNat * 2 ^ 40 % 2 ^ 64 := by
+    rw [aW, or_shl' _ _ (by decide) (shr_lt _ 12 h1), BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+  have e2 : (aW L 2).toNat = (L 2).toNat / 2 ^ 24 + (L 3).toNat * 2 ^ 28 % 2 ^ 64 := by
+    rw [aW, or_shl' _ _ (by decide) (shr_lt _ 24 h2), BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+  have e3 : (aW L 3).toNat = (L 3).toNat / 2 ^ 36 + (L 4).toNat * 2 ^ 16 % 2 ^ 64 := by
+    rw [aW, or_shl' _ _ (by decide) (shr_lt _ 36 h3), BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+  have i4 : (L 4 >>> 48 ||| L 5 <<< 4).toNat = (L 4).toNat / 2 ^ 48 + (L 5).toNat * 2 ^ 4 % 2 ^ 64 := by
+    rw [or_shl' _ _ (by decide) (shr_lt _ 48 h4), BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+  have e4 : (aW L 4).toNat = (L 4).toNat / 2 ^ 48 + (L 5).toNat * 2 ^ 4 % 2 ^ 64 + (L 6).toNat * 2 ^ 56 % 2 ^ 64 := by
+    rw [aW, or_shl' _ _ (by decide) (by rw [i4]; omega), i4]
+  have et : (L 7 - 2 ^ 51 : BitVec 64).toNat = (2 ^ 64 - 2 ^ 51 + (L 7).toNat) % 2 ^ 64 := by
+    rw [BitVec.toNat_sub]; rfl
+  have e5 : (aW L 5).toNat = (L 6).toNat / 2 ^ 8 + (2 ^ 64 - 2 ^ 51 + (L 7).toNat) % 2 ^ 64 * 2 ^ 44 % 2 ^ 64 := by
+    rw [aW, or_shl' _ _ (by decide) (shr_lt _ 8 h6), BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, et]
+  have ti : (L 7 - 2 ^ 51 : BitVec 64).toInt = ((L 7).toNat : Int) - 2 ^ 51 := by
+    rw [BitVec.toInt_eq_toNat_cond, et]
+    split <;> omega
+  have e6 : ∃ c : Int, ((aW L 6).toNat : Int) = (((L 7).toNat : Int) - 2 ^ 51) / 2 ^ 20 + 2 ^ 64 * c := by
+    have hi : (aW L 6).toInt = (((L 7).toNat : Int) - 2 ^ 51) / 2 ^ 20 := by
+      rw [show aW L 6 = (L 7 - 2 ^ 51).sshiftRight 20 from rfl, BitVec.toInt_sshiftRight, ti,
+        Int.shiftRight_eq_div_pow]
+      norm_cast
+    rw [BitVec.toInt_eq_toNat_cond] at hi
+    split at hi
+    · exact ⟨0, by omega⟩
+    · exact ⟨1, by omega⟩
+  obtain ⟨c, hc⟩ := e6
+  refine ⟨c, ?_⟩
+  simp only [V8]
+  omega
+
 end VG.Proof.Weierstrass.X86_64.IV
