@@ -255,8 +255,19 @@ and r9d, 1
 shl r9d, 4
 or edx, r9d
 sub rax, 1
-vpbroadcastq ymm16, rdx
 vpbroadcastq ymm25, rax
+cmp BYTE PTR [rdi+24008], 0
+je 1960f
+shl rdx, 7
+lea r9, [rdi+9216]
+add r9, rdx
+vmovdqu64 ymm20, YMMWORD PTR [r9+0]
+vmovdqu64 ymm21, YMMWORD PTR [r9+32]
+vmovdqu64 ymm22, YMMWORD PTR [r9+64]
+vmovdqu64 ymm23, YMMWORD PTR [r9+96]
+jmp 1961f
+1960:
+vpbroadcastq ymm16, rdx
 vpxorq ymm17, ymm17, ymm17
 mov eax, 1
 vpbroadcastq ymm18, rax
@@ -278,6 +289,7 @@ vpaddq ymm17, ymm17, ymm18
 add r9, 256
 sub r11d, 1
 jne 70b
+1961:
 vpxorq ymm22, ymm22, ymm25
 vpsubq ymm22, ymm22, ymm25
 vpxorq ymm23, ymm23, ymm25

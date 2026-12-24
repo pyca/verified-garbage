@@ -194,7 +194,9 @@ mov rax, QWORD PTR [rdi+1776]
 mov QWORD PTR [rdi+1584], rax
 mov rax, QWORD PTR [rdi+1784]
 mov QWORD PTR [rdi+1592], rax
+mov BYTE PTR [rdi+24008], 1
 call {vg_comb384_full}
+mov BYTE PTR [rdi+24008], 0
 movabs rax, -17179869182
 mov QWORD PTR [rdi+928], rax
 movabs rax, 17179869185
