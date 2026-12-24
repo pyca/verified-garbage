@@ -391,12 +391,12 @@ theorem rowStep_ok {v blocks k off n : Nat} {σ s : State} {L : Nat → List Zq}
     (hn : off+3*n≤168*blocks) (hmod : n%4=0) (variant : Nat) :
     WP isa (Impl.MlDsa.AArch64.Optimized.ResidentRej.segment variant n) s fun t =>
       Rows v blocks σ (updateRow L k (rowResult σ k off n (L k))) t ∧
-      Ptrs σ off (k+1) t ∧ t.gpr .x27=s.gpr .x27-BitVec.ofNat 64 1 := by
+      Ptrs σ off (k+1) t ∧ t.gpr .x27=s.gpr .x27-BitVec.ofNat 64 1 ∧ Frame (segmentWrites σ k) s.mem t.mem := by
   refine WP.mono (segmentEnv_ok hp h.env hk hptr (by have:=h.blockBound; omega_using [hn, this]) hmod
     (h.length k hk) (h.counts k hk) (h.stored k hk) variant)
     fun t ⟨he,hf,hc,hs,hptr',h27⟩ => ?_
   rw [segmentResult_rows h hk hn] at hc hs
-  refine ⟨⟨he,h.blockBound,?_,(segment_third_keep hp hk hf).trans h.third,?_,?_,?_,?_⟩,hptr',h27⟩
+  refine ⟨⟨he,h.blockBound,?_,fun h3 => (segment_third_keep hp hk hf).trans (h.third h3),?_,?_,?_,?_⟩,hptr',h27,hf⟩
   · intro p hpv
     exact segment_pair_keep hp hk hpv hf (h.pairs p hpv)
   · intro j hj d hd
@@ -598,7 +598,8 @@ theorem start_ok {σ : State} (hp : Pre 3 σ) : WP isa (.block start) σ (Rows 3
       (by decide), hf4.read (pair_contains (stateP σ 0) hi) (fun r hr => by rw [List.mem_singleton.mp hr]; exact d01)
       (by decide)]
     exact hp3 i hi
-  · rw [stateAt_frame hf5 (fun r hr => by
+  · intro _
+    rw [stateAt_frame hf5 (fun r hr => by
       rw [List.mem_singleton.mp hr]
       exact Offset.disjoint (scr σ) (d := 400 * 1) (e := 7904) (n := 200) (k := 32) (by decide) (by decide) (by decide)), hs4]
     rfl
@@ -624,7 +625,7 @@ theorem Rows.congr {v blocks : Nat} {σ s : State} {L R : Nat → List Zq}
 def doneRows (σ : State) (off n k : Nat) (L : Nat → List Zq) : Nat → List Zq :=
   fun j => if j<k then rowResult σ j off n (L j) else L j
 
-private theorem ofNat_bne_zero {k : Nat} (h : k<2^64) :
+theorem ofNat_bne_zero {k : Nat} (h : k<2^64) :
     (BitVec.ofNat 64 k != 0)=decide (k≠0) := by
   by_cases hk : k=0
   · subst hk; rfl
@@ -667,15 +668,22 @@ theorem segAt_init {v blocks off count : Nat} {σ ρ s : State} {L : Nat → Lis
     simp only [BitVec.toNat_setWidth,BitVec.natCast_eq_ofNat,BitVec.toNat_ofNat]
     omega_using [hv, hv4]
 
+theorem segmentsInit_mem {off : Nat} (count : Nat) (s : State) (ho : off≤1008) :
+    WP isa (.block (segmentsInit off count)) s fun t => t.mem=s.mem := by
+  unfold segmentsInit
+  exact wp_addImm (by omega_using [ho]) fun a ha _ => wp_mov fun b hb _ =>
+    wp_addImm (by decide) fun c hc _ => wp_addImm (by decide) fun d hd _ =>
+    wp_movz fun e he _ => wp_nil (he.mem.trans (hd.mem.trans (hc.mem.trans (hb.mem.trans ha.mem))))
+
 /-- One stream's segment, with `ρ`'s results equal to `σ`'s. -/
-theorem segAt_step {v blocks off n k : Nat} {σ ρ s : State} {L : Nat → List Zq}
+theorem segAt_step_frame {v blocks off n k : Nat} {σ ρ s : State} {L : Nat → List Zq}
     (hp : Pre v σ) (hr : ∀j<v,∀M,rowResult σ j off n M=rowResult ρ j off n M) (hk : k<v)
     (hn : off+3*n≤168*blocks) (hmod : n%4=0) (variant : Nat)
     (h : SegAt v blocks off n σ ρ L k s) :
     WP isa (Impl.MlDsa.AArch64.Optimized.ResidentRej.segment variant n) s
-      (SegAt v blocks off n σ ρ L (k+1)) := by
-  refine WP.mono (rowStep_ok hp h.1 hk h.2.1 hn hmod variant) fun t ⟨ht,hptr,h27⟩ => ?_
-  refine ⟨ht.congr fun j _ => ?_,hptr,?_⟩
+      fun t => SegAt v blocks off n σ ρ L (k+1) t ∧ Frame (segmentWrites σ k) s.mem t.mem := by
+  refine WP.mono (rowStep_ok hp h.1 hk h.2.1 hn hmod variant) fun t ⟨ht,hptr,h27,hf⟩ => ?_
+  refine ⟨⟨ht.congr fun j _ => ?_,hptr,?_⟩,hf⟩
   · unfold updateRow doneRows
     by_cases hj : j=k
     · subst hj; simp [hr j hk]
@@ -684,6 +692,14 @@ theorem segAt_step {v blocks off n k : Nat} {σ ρ s : State} {L : Nat → List 
       · simp [hj,hjk,show ¬j<k+1 by omega_using [hj, hjk]]
   · rw [h27,h.2.2,show v-k=(v-(k+1))+1 by omega_using [hk],BitVec.ofNat_add]
     exact BitVec.add_sub_cancel _ _
+
+theorem segAt_step {v blocks off n k : Nat} {σ ρ s : State} {L : Nat → List Zq}
+    (hp : Pre v σ) (hr : ∀j<v,∀M,rowResult σ j off n M=rowResult ρ j off n M) (hk : k<v)
+    (hn : off+3*n≤168*blocks) (hmod : n%4=0) (variant : Nat)
+    (h : SegAt v blocks off n σ ρ L k s) :
+    WP isa (Impl.MlDsa.AArch64.Optimized.ResidentRej.segment variant n) s
+      (SegAt v blocks off n σ ρ L (k+1)) :=
+  WP.mono (segAt_step_frame hp hr hk hn hmod variant h) fun _ h => h.1
 
 theorem segAt_eval {v blocks off n k : Nat} {σ ρ s : State} {L : Nat → List Zq}
     (h : SegAt v blocks off n σ ρ L k s) (hk : k≤v) (hv : v≤4) :
@@ -698,27 +714,43 @@ theorem SegAt.last {v blocks off n : Nat} {σ ρ s : State} {L : Nat → List Zq
   h.1.congr fun j hj => by simp [doneRows,hj]
 
 /-- The segment loop parses the same range of each of the first `count`
-streams' buffers. -/
-theorem segments_ok {v blocks off n count : Nat} {σ s : State} {L : Nat → List Zq}
+streams' buffers, and writes only the outputs and the counts. -/
+theorem segments_frame {v blocks off n count : Nat} {σ s : State} {L : Nat → List Zq}
     (hp : Pre v σ) (h : Rows v blocks σ L s) (hv : count=v)
     (hn : off+3*n≤168*blocks) (hmod : n%4=0) (variant : Nat) :
-    WP isa (segments variant off n count) s
-      (Rows v blocks σ (fun k => rowResult σ k off n (L k))) := by
+    WP isa (segments variant off n count) s fun t =>
+      Rows v blocks σ (fun k => rowResult σ k off n (L k)) t ∧ Frame [aR v σ,countR σ] s.mem t.mem := by
   have hv4 : v≤4 := by have:=hp.streams; omega_using [this]
   have hb := h.blockBound
   unfold segments
-  refine WP.seq (WP.mono (segAt_init (ρ := σ) n hp h hv (by omega_using [hn, hb])) fun e he => ?_)
-  refine WP.loop (M := isa) (fun m t => ∃ k, k<v ∧ m=v-k ∧ SegAt v blocks off n σ σ L k t)
-    (fun m t ⟨k,hk,hm,ht⟩ => ?_) v e ⟨0,by have:=hp.streams; omega_using [this],by omega_using [],he⟩
+  refine WP.seq (WP.mono (WP.and (segAt_init (ρ := σ) n hp h hv (by omega_using [hn, hb]))
+    (segmentsInit_mem count s (by omega_using [hn, hb]))) fun e ⟨he,hm₀⟩ => ?_)
+  refine WP.loop (M := isa) (fun m t => ∃ k, k<v ∧ m=v-k ∧ SegAt v blocks off n σ σ L k t ∧
+      Frame [aR v σ,countR σ] s.mem t.mem)
+    (fun m t ⟨k,hk,hm,ht,hf⟩ => ?_) v e ⟨0,by have:=hp.streams; omega_using [this],by omega_using [],he,
+      by rw [hm₀]; exact Frame.refl _ _⟩
   subst hm
-  refine WP.mono (segAt_step hp (fun _ _ _ => rfl) hk hn hmod variant ht) fun t' ht' => ?_
+  refine WP.mono (segAt_step_frame hp (fun _ _ _ => rfl) hk hn hmod variant ht) fun t' ⟨ht',hf₁⟩ => ?_
+  have hf' : Frame [aR v σ,countR σ] s.mem t'.mem := hf.trans (hf₁.sub fun r hr => by
+    simp only [segmentWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨aR v σ,by simp,poly_sub hk⟩
+    · exact ⟨countR σ,by simp,Offset.sub (scr σ) (d := Impl.MlDsa.AArch64.Optimized.ResidentRej.counts+8*k)
+        (n := 8) (e := Impl.MlDsa.AArch64.Optimized.ResidentRej.counts) (k := 32) (by omega_using [])
+        (by omega_using [hk, hv4])⟩)
   rw [segAt_eval ht' (by omega_using [hk]) hv4]
   by_cases hl : k+1=v
   · left
     subst hl
-    exact ⟨by simp,ht'.last⟩
+    exact ⟨by simp,ht'.last,hf'⟩
   · right
-    exact ⟨by simp; omega_using [hk, hl],v-(k+1),by omega_using [hk],k+1,by omega_using [hk, hl],rfl,ht'⟩
+    exact ⟨by simp; omega_using [hk, hl],v-(k+1),by omega_using [hk],k+1,by omega_using [hk, hl],rfl,ht',hf'⟩
+
+theorem segments_ok {v blocks off n count : Nat} {σ s : State} {L : Nat → List Zq}
+    (hp : Pre v σ) (h : Rows v blocks σ L s) (hv : count=v)
+    (hn : off+3*n≤168*blocks) (hmod : n%4=0) (variant : Nat) :
+    WP isa (segments variant off n count) s (Rows v blocks σ (fun k => rowResult σ k off n (L k))) :=
+  WP.mono (segments_frame hp h hv hn hmod variant) fun _ h => h.1
 
 end segments
 
@@ -881,7 +913,7 @@ theorem serialize_ok {σ s : State} {b : Nat} {A B : Spec.Sha3.State} (hp : Pre 
   · rw [ht.get .x24, ef, hke.gpr _ (by decide), hd.gpr _ (by decide) (by decide), e24]; exact adv _ _ (by omega)
   · rw [et, hf.get .x22, hke.gpr _ (by decide), hd.gpr _ (by decide) (by decide), hkc.gpr _ (by decide)]; rfl
 
-theorem callAt {σ s : State} (hp : Pre 3 σ) (he : Env 3 σ s) :
+theorem callAt {v : Nat} {σ s : State} (hp : Pre v σ) (he : Env v σ s) :
     Sha3.AArch64.Hybrid.X3.CallAt .x19 400 3872 (stateP σ 0) (stateP σ 1) (scr σ + BitVec.ofNat 64 3872) s where
   base := he.x19.trans (stateP_zero σ).symm
   hst := stateP_one σ
@@ -940,7 +972,7 @@ theorem stepWrites_low {σ : State} {b : Nat} (hb : b < 6) :
   · exact .inl (blk_low σ hb (by decide))
   · exact .inr rfl
 
-theorem save_stk {σ : State} (hp : Pre 3 σ) : (saveR σ).Disjoint ⟨σ.sp - 48, 48⟩ :=
+theorem save_stk {v : Nat} {σ : State} (hp : Pre v σ) : (saveR σ).Disjoint ⟨σ.sp - 48, 48⟩ :=
   hp.stk_scr.sub_left (Offset.sub_base (scr σ) (d := Impl.MlDsa.AArch64.Sample.Rej4.oSave) (n := 144) (by decide))
 
 theorem step_ok {sha3 : Impl.Sha3.AArch64.PairKernel} {σ s : State} {b : Nat} {L : Nat → List Zq} (hp : Pre 3 σ) (h : Rows 3 b σ L s) (hb : b < 6)
@@ -976,8 +1008,9 @@ theorem step_ok {sha3 : Impl.Sha3.AArch64.PairKernel} {σ s : State} {b : Nat} {
     intro i hi
     rw [hft.read (pair_contains (stateP σ 0) hi) (low (400 * 0) 400 (by decide)) (by decide)]
     exact hPa i hi
-  · refine Eq.trans (b := stateAt a.mem (stateP σ 1)) (stateAt_frame hft (low (400 * 1) 200 (by decide))) ?_
-    rw [hta, h.third]; rfl
+  · intro h3
+    refine Eq.trans (b := stateAt a.mem (stateP σ 1)) (stateAt_frame hft (low (400 * 1) 200 (by decide))) ?_
+    rw [hta, h.third h3]; rfl
   · by_cases hj' : j < 168 * b
     · rw [← h.bytes k hk j hj']
       apply hf
@@ -989,7 +1022,7 @@ theorem step_ok {sha3 : Impl.Sha3.AArch64.PairKernel} {σ s : State} {b : Nat} {
         rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2) with rfl | rfl | rfl
         · exact hr.1
         · exact hr.2.1
-        · have := hr.2.2; rw [hta, h.third] at this; exact this
+        · have := hr.2.2; rw [hta, h.third rfl] at this; exact this
       have hx := hrk.byte (j := j - 168 * b) (by omega)
       unfold blk at hx
       rw [Offset.add_add, Resident.permuted_eq_iterF] at hx
@@ -1065,9 +1098,9 @@ structure Result (v : Nat) (σ t : State) : Prop where
   stored : ∀k<v,Stored t.mem (polyP σ k) (prefixRow σ k 1008)
   status : t.gpr .x0=if (∀k<v,(prefixRow σ k 1008).length=256) then 1#64 else 0#64
 
-theorem finish_ok {v : Nat} {σ s : State} (hp : Pre v σ) (h : Done v σ s) :
+theorem finish_mem {v : Nat} {σ s : State} (hp : Pre v σ) (h : Done v σ s) :
     WP isa (.block (([.subImm .x .x27 .x27 1,.lsr .x .x27 .x27 63] : List Instr)++
-      Impl.MlDsa.AArch64.Sample.Rej4.epi)) s (Result v σ) := by
+      Impl.MlDsa.AArch64.Sample.Rej4.epi)) s fun t => Result v σ t ∧ t.mem=s.mem := by
   refine wp_subImm (by decide) fun a ha ea => wp_lsr (by decide) fun b hb eb => ?_
   have he : Env v σ b := h.env.lowStep (rs := [])
     (by rw [hb.mem,ha.mem]; exact Frame.refl _ _) (by simp)
@@ -1083,9 +1116,14 @@ theorem finish_ok {v : Nat} {σ s : State} (hp : Pre v σ) (h : Done v σ s) :
     · simp only [ite_eq_left hz,ite_eq_left (h.flags.zero.mp hz)]
     · simp only [ite_eq_right hz,ite_eq_right (fun he => hz (h.flags.zero.mpr he))]
   refine WP.mono (epi_with he (fun d n hn => in_scr_rd hp he.wr hn)) fun t ht => ?_
-  exact ⟨ht.1,by rw [ht.2.1]; exact he.frame,ht.2.2.2.1.trans he.rd,
+  exact ⟨⟨ht.1,by rw [ht.2.1]; exact he.frame,ht.2.2.2.1.trans he.rd,
     ht.2.2.2.2.trans he.wr,by simpa only [ht.2.1,hb.mem,ha.mem] using h.stored,
-    ht.2.2.1.trans eflag⟩
+    ht.2.2.1.trans eflag⟩,ht.2.1.trans (hb.mem.trans ha.mem)⟩
+
+theorem finish_ok {v : Nat} {σ s : State} (hp : Pre v σ) (h : Done v σ s) :
+    WP isa (.block (([.subImm .x .x27 .x27 1,.lsr .x .x27 .x27 63] : List Instr)++
+      Impl.MlDsa.AArch64.Sample.Rej4.epi)) s (Result v σ) :=
+  WP.mono (finish_mem hp h) fun _ h => h.1
 
 theorem three_ok {sha3 : Impl.Sha3.AArch64.PairKernel} {σ : State} (hp : Pre 3 σ) : WP isa (rejNTT3Main sha3) σ (Result 3 σ) := by
   refine WP.seq (WP.mono (start_ok hp) fun a ha => WP.seq ?_)

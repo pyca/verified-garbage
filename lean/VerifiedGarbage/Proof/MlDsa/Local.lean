@@ -27,6 +27,12 @@ theorem rejNTT3_local {M : ISA} (A : Abi M) : LocalContract A rejNTT3Sig fun n =
   entry_local [rejNTT3Sig]
   all_goals bounds
 
+theorem rejNTT2Absorb_local {M : ISA} (A : Abi M) :
+    LocalContract A rejNTT2AbsorbSig fun n => rejNTT2AbsorbContract A n := by
+  simp only [rejNTT2AbsorbContract, seed4, poly4]
+  entry_local [rejNTT2AbsorbSig]
+  all_goals bounds
+
 theorem expandMask_local {M : ISA} (A : Abi M) : LocalContract A expandMaskSig fun n => expandMaskContract A n := by
   entry_local [expandMaskSig]
   all_goals bounds

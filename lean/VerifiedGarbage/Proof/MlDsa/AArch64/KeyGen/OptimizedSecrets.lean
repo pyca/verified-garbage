@@ -493,7 +493,7 @@ structure Seeded (p : Params) (σ s : State) : Prop where
 
 /-- After the numbers are set, from `r`. -/
 structure Fed (p : Params) (σ : State) (r : Nat) (s : State) : Prop where
-  ks : KSamp p σ (p.k*p.ℓ) r s
+  ks : KSamp p σ 0 r s
   sd : Seeded p σ s
   nr : ∀j<3,bytesAt s.mem (pa s (sc (secretSlot j+64))) 1=[BitVec.ofNat 8 (r+j)]
 
@@ -589,8 +589,8 @@ theorem secretCopy_ok {S : Nat} {p : Params} (hF : PFacts p) {s : State} (L : La
   rw [hlo,hb2,hb3,hhi,h1.mem]
 
 theorem secretInit_ok {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp : kgPre p S σ) {r : Nat} (hr : r≤p.ℓ+p.k)
-    {s : State} (h : KSamp p σ (p.k*p.ℓ) r s) :
-    WP isa (.block secretInit) s fun t => KSamp p σ (p.k*p.ℓ) r t ∧ Seeded p σ t := by
+    {s : State} (h : KSamp p σ 0 r s) :
+    WP isa (.block secretInit) s fun t => KSamp p σ 0 r t ∧ Seeded p σ t := by
   have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
   have L:=h.k1.kc.lay hF hp
   have cw : inB (kgW p) (sc 2048) 680=true := by layd
@@ -626,7 +626,7 @@ theorem secretInit_ok {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp : 
     · show bytesAt s4.mem (pa s4 (sc 1539)) 1=[0]
       rw [sc_pa P4,m4,b1]; rfl
     · exact (L3.keepBytes P4 (by layd)).trans ((L2.keepBytes P3 (by layd)).trans t2)
-  refine WP.mono (wp_range_flatMap (M := isa) (N := 3) (fun j t => KSamp p σ (p.k*p.ℓ) r t ∧
+  refine WP.mono (wp_range_flatMap (M := isa) (N := 3) (fun j t => KSamp p σ 0 r t ∧
       (∀j<3,bytesAt t.mem (pa t (sc (secretSlot j+65))) (tailLen j)=tail j) ∧
       ∀i<j,bytesAt t.mem (pa t (sc (secretSlot i))) 64=rho'Of p σ) (fun j a hj ⟨ha,ta,ra⟩ => ?_) 3 (Nat.le_refl _) s4
       ⟨h4,t4,fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun t ⟨ht,tt,rt⟩ => ⟨ht,rt,tt⟩
@@ -638,10 +638,10 @@ theorem secretInit_ok {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp : 
   · exact (La.keepBytes Pb (by layd)).trans (ra i (by omega_using [hi, e]))
 
 theorem secretNumbers_ok {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp : kgPre p S σ) {r : Nat} (hr : r+3≤p.ℓ+p.k)
-    {s : State} (h : KSamp p σ (p.k*p.ℓ) r s) (hs : Seeded p σ s) :
+    {s : State} (h : KSamp p σ 0 r s) (hs : Seeded p σ s) :
     WP isa (.block (secretNumbers r)) s (Fed p σ r) := by
   have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
-  refine WP.mono (wp_range_flatMap (M := isa) (N := 3) (fun j t => KSamp p σ (p.k*p.ℓ) r t ∧ Seeded p σ t ∧
+  refine WP.mono (wp_range_flatMap (M := isa) (N := 3) (fun j t => KSamp p σ 0 r t ∧ Seeded p σ t ∧
       ∀i<j,bytesAt t.mem (pa t (sc (secretSlot i+64))) 1=[BitVec.ofNat 8 (r+i)]) (fun j a hj ⟨ha,sa,na⟩ => ?_) 3 (Nat.le_refl _) s
       ⟨h,hs,fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun t ⟨ht,st,nt⟩ => ⟨ht,st,nt⟩
   have La:=ha.k1.kc.lay hF hp
@@ -812,16 +812,16 @@ theorem _root_.VG.Proof.MlDsa.AArch64.KeyGen.KSamp.down {p : Params} {σ s : Sta
 def secretUpdate (r : Nat) (old fresh : Nat → IPoly) (i : Nat) : IPoly := if r≤i then fresh (i-r) else old i
 
 /-- What holds between the groups. -/
-abbrev GI (p : Params) (r : Nat) (σ s : State) : Prop := KSamp p σ (p.k*p.ℓ) r s ∧ Seeded p σ s
+abbrev GI (p : Params) (r : Nat) (σ s : State) : Prop := KSamp p σ 0 r s ∧ Seeded p σ s
 
 /-- The group's polynomials are there, but not in `sk` yet. -/
 structure Joined (p : Params) (σ : State) (r : Nat) (s : State) : Prop where
   k1 : K1 p σ s
   sd : Seeded p σ s
-  ex : ∃ (A : Nat → Poly) (T : Nat → IPoly),(∀e'<p.k*p.ℓ,PolyIs s.mem (pa s (aP e')) (A e')) ∧
+  ex : ∃ (A : Nat → Poly) (T : Nat → IPoly),(∀e'<0,PolyIs s.mem (pa s (aP e')) (A e')) ∧
     (∀r'<r+3,PolyIs s.mem (pa s (sP p r')) (toRq (T r')) ∧ Small p.η (T r')) ∧
     (∀r'<r,bytesAt s.mem (pa s (.x27,128+lenS p*r')) (lenS p)=bitPack (T r') p.η p.η) ∧
-    (∀i<3,Halves p s i (T (r+i))) ∧ Good p σ (p.k*p.ℓ) (r+3) A T (s.gpr .x24)
+    (∀i<3,Halves p s i (T (r+i))) ∧ Good p σ 0 (r+3) A T (s.gpr .x24)
 
 theorem Grouped.and_ok {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp : kgPre p S σ) {r : Nat} (hr : r+3≤p.ℓ+p.k)
     {s : State} (h : Grouped p σ r s) : WP isa (.block and24) s (Joined p σ r) := by
@@ -901,14 +901,14 @@ theorem group_piece {p : Params} (hF : PFacts p) {S r r' : Nat} (hstk : 64 ≤ S
     (Piece.seq ⟨fun σ s hp h => h.and_ok hF hp hr,block_nomem_tr fun i hi _ => by
       simp only [and24,List.mem_singleton] at hi; subst i; rfl⟩ (packGroup_piece hF hr))))
 
-theorem init_piece {p : Params} (hF : PFacts p) {S : Nat} : Piece p S (KSamp p · (p.k*p.ℓ) 0) (GI p 0) (.block secretInit) := by
+theorem init_piece {p : Params} (hF : PFacts p) {S : Nat} : Piece p S (KSamp p · 0 0) (GI p 0) (.block secretInit) := by
   refine ⟨fun σ s hp h => secretInit_ok hF hp (Nat.zero_le _) h,?_⟩
   have hc : ∃h,(taint.check (Taint.ofRegs [.x26]) (.block secretInit) h).isSome=true := ⟨.block [],by with_unfolding_all rfl⟩
   obtain ⟨_,hc⟩ := hc
   exact rel_of (taintRel [.x26] (fun _ _ h=>Two.x26 h) hc) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.k1.kc h₂.k1.kc
 
 theorem secrets_piece (c : Impl.Sha3.AArch64.Callee) {p : Params} (hF : PFacts p) (S : Nat) (hstk : 64 ≤ S) :
-    Piece p S (KSamp p · (p.k*p.ℓ) 0) (KSamp p · (p.k*p.ℓ) (p.ℓ+p.k)) (secretsWith c p) := by
+    Piece p S (KSamp p · 0 0) (KSamp p · 0 (p.ℓ+p.k)) (secretsWith c p) := by
   have hN : 3≤p.ℓ+p.k := by rcases hF.mem with rfl|rfl|rfl <;> decide
   refine (init_piece hF).seq ((Piece.seqR (I := fun g => GI p (min (3*g) (p.ℓ+p.k))) ((p.ℓ+p.k+2)/3) 0 fun g _ hg => ?_).mono
     (fun _ _ _ h => by simpa using h) fun _ _ _ h => ?_)

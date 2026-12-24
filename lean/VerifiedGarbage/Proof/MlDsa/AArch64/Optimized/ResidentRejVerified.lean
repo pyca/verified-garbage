@@ -1256,13 +1256,13 @@ theorem squeezeN_relCT {sha3 : Impl.Sha3.AArch64.PairKernel} {σ τ : State} {b 
   exact (ct.wp fun s t h => ⟨squeezeN_ok hp h.1 hn hb, squeezeN_ok hq h.2 hn hb⟩).mono (fun _ _ h => h) fun _ _ h => h.2
 
 /-- What the prefixes of the streams give, in two runs. -/
-abbrev PrefixPair (blocks n : Nat) (σ τ s t : State) :=
-  Rows 3 blocks σ (fun k => prefixRow σ k n) s ∧ Rows 3 blocks τ (fun k => prefixRow τ k n) t
+abbrev PrefixPair (v blocks n : Nat) (σ τ s t : State) :=
+  Rows v blocks σ (fun k => prefixRow σ k n) s ∧ Rows v blocks τ (fun k => prefixRow τ k n) t
 
-theorem prefix_relCT {blocks off n : Nat} {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3 τ) (pub : Pub 3 σ τ)
+theorem prefix_relCT {v blocks off n : Nat} {σ τ : State} (hp : Pre v σ) (hq : Pre v τ) (pub : Pub v σ τ)
     (hn : off + 3 * n ≤ 168 * blocks) (hmod : n % 4 = 0) (ho : off % 3 = 0) (checks : SegmentChecks n)
-    (init : InitCheck off 3) :
-    RelCT isa (PrefixPair blocks off σ τ) (segments 0 off n 3) (PrefixPair blocks (off + 3 * n) σ τ) := by
+    (init : InitCheck off v) :
+    RelCT isa (PrefixPair v blocks off σ τ) (segments 0 off n v) (PrefixPair v blocks (off + 3 * n) σ τ) := by
   refine (segments_relCT (L := fun k => prefixRow σ k off) hp hq pub rfl hn hmod 0 checks init).mono ?_ ?_
   · intro s t h
     exact ⟨h.1, h.2.congr fun k hk => (pub.prefix hk off).symm⟩
@@ -1280,24 +1280,24 @@ theorem flags_zero_eq {v n : Nat} {σ τ s t : State} (pub : Pub v σ τ)
   · intro h k hk; rw [←pub.prefix hk n]; exact h k hk
   · intro h k hk; rw [pub.prefix hk n]; exact h k hk
 
-abbrev Flagged (blocks n : Nat) (σ s : State) :=
-  Rows 3 blocks σ (fun k => prefixRow σ k n) s ∧ Flags 3 (fun k => prefixRow σ k n) s
+abbrev Flagged (v blocks n : Nat) (σ s : State) :=
+  Rows v blocks σ (fun k => prefixRow σ k n) s ∧ Flags v (fun k => prefixRow σ k n) s
 
 theorem flags_relCT {blocks n : Nat} {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3 τ) (pub : Pub 3 σ τ) :
-    RelCT isa (PrefixPair blocks n σ τ) (.block flags) (fun s t => Flagged blocks n σ s ∧ Flagged blocks n τ t) :=
+    RelCT isa (PrefixPair 3 blocks n σ τ) (.block flags) (fun s t => Flagged 3 blocks n σ s ∧ Flagged 3 blocks n τ t) :=
   env_relCT pub (fun _ h => h.env) (fun _ h => h.env)
     (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x19]) (fun _ _ _ _ h => h) (by taint_decide))
     (fun _ h => flagsSemantic_ok hp h) (fun _ h => flagsSemantic_ok hq h)
 
 theorem sixth_relCT {sha3 : Impl.Sha3.AArch64.PairKernel} {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3 τ) (pub : Pub 3 σ τ) :
-    RelCT isa (fun s t => Flagged 5 840 σ s ∧ Flagged 5 840 τ t) (sixth sha3) (fun s t => Done 3 σ s ∧ Done 3 τ t) := by
-  have ct : RelCT isa (fun s t => Flagged 5 840 σ s ∧ Flagged 5 840 τ t) (sixth sha3) (fun _ _ => True) := by
+    RelCT isa (fun s t => Flagged 3 5 840 σ s ∧ Flagged 3 5 840 τ t) (sixth sha3) (fun s t => Done 3 σ s ∧ Done 3 τ t) := by
+  have ct : RelCT isa (fun s t => Flagged 3 5 840 σ s ∧ Flagged 3 5 840 τ t) (sixth sha3) (fun _ _ => True) := by
     apply RelCT.ite
     · intro s t h
       rw [eval_zero, eval_zero]
       exact congrArg some (flags_zero_eq pub h.1.2 h.2.2)
     · exact RelCT.block_nil fun _ _ _ => True.intro
-    · refine RelCT.seq (R := PrefixPair 6 840 σ τ) ?_ ?_
+    · refine RelCT.seq (R := PrefixPair 3 6 840 σ τ) ?_ ?_
       · exact (squeezeN_relCT (b := 5) (n := 1) hp hq pub (by decide) (by decide) ⟨_, by taint_decide⟩).mono
           (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) fun _ _ h => h
       · refine RelCT.seq (prefix_relCT hp hq pub (by decide : 840 + 3 * 56 ≤ 168 * 6) (by decide) (by decide)
@@ -1333,7 +1333,7 @@ theorem pre_three {S : Nat} (hS : 48 ≤ S) (hS' : S < 2 ^ 64) {σ : State}
       VG.Proof.MlDsa.AArch64.Sample.Rej4.seedP,VG.Proof.MlDsa.AArch64.Sample.Rej4.aP,
       VG.Proof.MlDsa.AArch64.Sample.Rej4.scr,VG.Proof.MlDsa.AArch64.Sample.Rej4.scrR]
   obtain ⟨hr,hw,hsa,hss,has,hsp,k1,k2,k3⟩ := hp σ (pre_stack hS hS' h)
-  exact ⟨rfl,hr,hw,hsa,hss,has,hsp,k1.symm,k2.symm,k3.symm⟩
+  exact ⟨by decide,by rw [hr]; exact List.mem_singleton_self _,hw,hsa,hss,has,hsp,k1.symm,k2.symm,k3.symm⟩
 
 theorem pub_three {S : Nat} {σ τ : State} (h : (Proof.MlDsa.rejNTT3Contract AArch64.abi S).pub σ τ) :
     Pub 3 σ τ := by
@@ -1342,20 +1342,20 @@ theorem pub_three {S : Nat} {σ τ : State} (h : (Proof.MlDsa.rejNTT3Contract AA
   exact ⟨h0,h1,h2,hsp,VG.Proof.MlKem.map_toNat_inj hb⟩
 
 /-- The result depends only on the seeds. -/
-theorem Result.status_pub {σ τ t u : State} (h : Result 3 σ t) (h' : Result 3 τ u) (pub : Pub 3 σ τ) :
+theorem Result.status_pub {v : Nat} {σ τ t u : State} (h : Result v σ t) (h' : Result v τ u) (pub : Pub v σ τ) :
     t.gpr .x0 = u.gpr .x0 := by
-  have e : ∀k<3,(prefixRow σ k 1008).length = (prefixRow τ k 1008).length := fun k hk => by
+  have e : ∀k<v,(prefixRow σ k 1008).length = (prefixRow τ k 1008).length := fun k hk => by
     rw [prefixRow_spec,prefixRow_spec]
     exact congrArg (fun b => (VG.Proof.MlDsa.Sample.rnFold [] (Spec.MlDsa.G b 1008)).length) (pub.seed hk)
   rw [h.status,h'.status]
-  by_cases hall : ∀k<3,(prefixRow σ k 1008).length=256
+  by_cases hall : ∀k<v,(prefixRow σ k 1008).length=256
   · rw [ite_eq_left hall,ite_eq_left fun k hk => (e k hk).symm.trans (hall k hk)]
   · rw [ite_eq_right hall,ite_eq_right fun hh => hall fun k hk => (e k hk).trans (hh k hk)]
 
 /-- The sampler succeeds only if `RejNTTPoly` does within `maxBounds`. -/
-theorem Result.status_max {σ t : State} (h : Result 3 σ t) (h1 : (t.gpr .x0).setWidth 32 = 1) {k : Nat} (hk : k<3) :
+theorem Result.status_max {v : Nat} {σ t : State} (h : Result v σ t) (h1 : (t.gpr .x0).setWidth 32 = 1) {k : Nat} (hk : k<v) :
     (Spec.MlDsa.rejNTTPoly Spec.MlDsa.maxBounds.rejNTT (Proof.MlDsa.seed4 σ.mem (seedP σ) k)).isSome := by
-  by_cases hall : ∀k<3,(prefixRow σ k 1008).length=256
+  by_cases hall : ∀k<v,(prefixRow σ k 1008).length=256
   · have hs := hall k hk
     rw [prefixRow_spec] at hs
     rw [Proof.MlDsa.KeyGen.rejNTTPoly_mono (by decide) (VG.Proof.MlDsa.Sample.rejNTT_some hs)]; rfl

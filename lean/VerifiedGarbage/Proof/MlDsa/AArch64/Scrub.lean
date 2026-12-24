@@ -1436,15 +1436,15 @@ variable (v : Proof.Sha3.AArch64.Permutation)
 
 /-- `vg_mldsa<n>_keygen` over `v`, as emitted. -/
 theorem keyGen {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (fr : Frames) {f : String} {fs : List String}
-    (ha : keyGenAddrs v.callee p = f :: fs)
-    (hF : Impl.Sha3.AArch64.frameDS (keyGenAddrs v.callee p).length 0 = 16 * 4) :
+    (ha : keyGenAddrs v.callee = f :: fs)
+    (hF : Impl.Sha3.AArch64.frameDS (keyGenAddrs v.callee).length 0 = 16 * 4) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.keyGen v.callee p fr)
-      (keyGenContract p ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns (keyGenAddrs v.callee p))
+      (keyGenContract p ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns (keyGenAddrs v.callee))
         (if fr = .go then 256 else 176)) 32 := by
   have hb := keyGen_ok (callsOk v) hp
   have hB := bufs_keyGen (p := p)
   have hsat := fun N (hN : N ≤ 256) => (hB.ok []).sat hN ⟨_, Proof.MlDsa.AArch64.KeyGen.Optimized.keyGen_sat hp (.inr rfl)⟩
-  have hc := CodeOk.of_side (S := keyGenAddrs v.callee p) hb.side hb.depth
+  have hc := CodeOk.of_side (S := keyGenAddrs v.callee) hb.side hb.depth
   refine emittedV fr (hB.ok _) (entryV (L := []) hB ha (Proof.MlDsa.AArch64.KeyGen.Optimized.keyGen_verified v hp).lr
       nofun hc hF (by decide) rfl (by decide) (by decide) (hsat _ (by decide))).lr (hc.framed.entryS hF)
     (fun _ => goable_entryS hF (by decide) hb.data hb.go (Nat.le_trans hb.depth (by decide)))
@@ -1677,20 +1677,20 @@ variable (v : Proof.Sha3.AArch64.Permutation)
 theorem keyGen44 (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.keyGen v.callee mlDsa44 fr)
       (keyGenContract mlDsa44 ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
-        (keyGenAddrs v.callee mlDsa44)) (if fr = .go then 256 else 176)) 32 :=
-  keyGen v (.inl rfl) fr rfl (by rw [show (keyGenAddrs v.callee mlDsa44).length = 6 from rfl]; decide)
+        (keyGenAddrs v.callee)) (if fr = .go then 256 else 176)) 32 :=
+  keyGen v (.inl rfl) fr rfl (by rw [show (keyGenAddrs v.callee).length = 6 from rfl]; decide)
 
 theorem keyGen65 (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.keyGen v.callee mlDsa65 fr)
       (keyGenContract mlDsa65 ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
-        (keyGenAddrs v.callee mlDsa65)) (if fr = .go then 256 else 176)) 32 :=
-  keyGen v (.inr (.inl rfl)) fr rfl (by rw [show (keyGenAddrs v.callee mlDsa65).length = 5 from rfl]; decide)
+        (keyGenAddrs v.callee)) (if fr = .go then 256 else 176)) 32 :=
+  keyGen v (.inr (.inl rfl)) fr rfl (by rw [show (keyGenAddrs v.callee).length = 6 from rfl]; decide)
 
 theorem keyGen87 (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.keyGen v.callee mlDsa87 fr)
       (keyGenContract mlDsa87 ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
-        (keyGenAddrs v.callee mlDsa87)) (if fr = .go then 256 else 176)) 32 :=
-  keyGen v (.inr (.inr rfl)) fr rfl (by rw [show (keyGenAddrs v.callee mlDsa87).length = 6 from rfl]; decide)
+        (keyGenAddrs v.callee)) (if fr = .go then 256 else 176)) 32 :=
+  keyGen v (.inr (.inr rfl)) fr rfl (by rw [show (keyGenAddrs v.callee).length = 6 from rfl]; decide)
 
 theorem preparePublic44 (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.prepare v.callee mlDsa44 "mldsa44" .verifying fr)
