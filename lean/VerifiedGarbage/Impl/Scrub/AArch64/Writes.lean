@@ -32,8 +32,8 @@ def dstOf : Instr → Option Reg
   | .ldrLrPost _ => some .x30
   | .ldurFp => some .x29
   | .cselc _ d .. | .csneg _ d .. | .subsImm d .. | .mov d _ | .movBitmask d .. | .movZr d | .ldrh d .. | .ldurh d .. => some d
-  | .subsImm32 d .. | .subsImm12 _ d .. | .addImm12 _ d .. | .subImm12 _ d .. | .addShift _ _ d .. | .addsShift _ _ d ..
-  | .logicShift _ _ _ d .. | .bic _ d .. | .andImm32 d .. | .andsImm d .. | .orrImm d .. | .mov32 d _ | .asr _ d ..
+  | .subsImm32 d .. | .subsImm12 _ d .. | .addImm12 _ d .. | .subImm12 _ d .. | .addShift _ _ d .. | .subShift _ _ d .. | .addsShift _ _ d ..
+  | .logicShift _ _ _ d .. | .bic _ d .. | .andImm32 d .. | .andsImm d .. | .orrImm d .. | .mov32 d _ | .neg d _ | .asr _ d ..
   | .shiftv _ _ d .. | .ubfx d .. | .bfxil d .. | .ldur _ d .. | .ldrR _ d .. => some d
   | .ldpqPost _ _ d _ | .stpqPost _ _ d _ => some d
   | .str .. | .strb .. | .strSp .. | .alloc _ | .free _ | .push _ | .vop _ | .ldrq .. | .ldrqTbl .. | .strq .. | .ldpq .. | .stpq .. | .tst .. | .ccmp ..

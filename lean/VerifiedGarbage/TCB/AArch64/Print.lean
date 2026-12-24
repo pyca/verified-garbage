@@ -354,6 +354,8 @@ def Instr.ins : Instr → List Ins
   | .addImm12 sz d n imm => [.op "add" [.gpr d sz, .gpr n sz, .wide imm 12]]
   | .subImm12 sz d n imm => [.op "sub" [.gpr d sz, .gpr n sz, .wide imm 12]]
   | .addShift st sz d n m sh => [.op "add" [.gpr d sz, .gpr n sz, .shift m sz st sh]]
+  | .subShift st sz d n m sh => [.op "sub" [.gpr d sz, .gpr n sz, .shift m sz st sh]]
+  | .neg d m => [.op "neg" [d.ox, m.ox]]
   | .addsShift st sz d n m sh => [.op "adds" [.gpr d sz, .gpr n sz, .shift m sz st sh]]
   | .cmpShift st sz n m sh => [.op "cmp" [.gpr n sz, .shift m sz st sh]]
   | .cselc sz d n m cond => [.op "csel" [.gpr d sz, .gpr n sz, .gpr m sz, .cond cond]]

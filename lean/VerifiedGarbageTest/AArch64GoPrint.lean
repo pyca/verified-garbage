@@ -77,6 +77,8 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard go (.ldrd .v1 .x2 8) = ["FMOVD 8(R2), F1"]
 -- Shifted operands, bitfields and 32-bit forms.
 #guard go (.addShift .lsl .x .x0 .x1 .x2 3) = ["ADD R2<<3, R1, R0"]
+#guard go (.subShift .lsr .x .x0 .x1 .x2 2) = ["SUB R2>>2, R1, R0"]
+#guard go (.neg .x0 .x1) = ["NEG R1, R0"]
 #guard go (.cmpShift .lsr .w .x1 .x2 3) = ["CMPW R2>>3, R1"]
 #guard go (.subsImm12 .x .x0 .x1 16) = ["SUBS $(16<<12), R1, R0"]
 #guard go (.ccmpR .w .x1 .x2 4 .ne) = ["CCMPW NE, R1, R2, $4"]

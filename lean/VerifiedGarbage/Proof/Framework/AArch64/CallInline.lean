@@ -91,7 +91,7 @@ def vuses : VOp → Nat
 def uses : Instr → Nat
   | .add _ _ n m | .sub _ _ n m | .adds _ _ n m | .subs _ _ n m | .tst _ n m | .cmp n m | .logic _ _ _ n m
   | .logicRor _ _ _ n m _ | .bicRor _ _ n m _ | .extr _ _ n m _ | .mul _ _ n m | .umulh _ n m | .umull _ n m
-  | .cmp32 n m | .addShift _ _ _ n m _ | .addsShift _ _ _ n m _ | .cmpShift _ _ n m _ | .logicShift _ _ _ _ n m _
+  | .cmp32 n m | .addShift _ _ _ n m _ | .subShift _ _ _ n m _ | .addsShift _ _ _ n m _ | .cmpShift _ _ n m _ | .logicShift _ _ _ _ n m _
   | .bic _ _ n m | .shiftv _ _ _ n m | .bfxil n m _ _ | .ldrR _ _ n m _ => g2 n m
   | .adcs _ _ n m | .sbcs _ _ n m | .adc _ _ n m | .sbc _ _ n m | .csel _ _ n m | .cselc _ _ n m _
   | .csneg _ _ n m _ => Nat.lor FL (g2 n m)
@@ -101,7 +101,7 @@ def uses : Instr → Nat
   | .rev32 _ n | .rev _ n | .ldr _ _ n _ | .ldrb _ n _ | .ldp _ _ n _ | .ldrTbl _ _ n _ _ _ | .strz n _ | .stpz n _
   | .tstImm n _ _ _ | .cmpImm n _ | .subsImm _ n _ | .mov _ n | .ldrh _ n _ | .ldurh _ n _
   | .cmpImm32 n _ | .subsImm32 _ n _ | .cmpImm12 _ n _ | .subsImm12 _ _ n _ | .addImm12 _ _ n _ | .subImm12 _ _ n _
-  | .andImm32 _ n _ _ | .andsImm _ n _ _ _ | .orrImm _ n _ _ _ | .mov32 _ n | .asr _ _ n _ | .ubfx _ n _ _
+  | .andImm32 _ n _ _ | .andsImm _ n _ _ _ | .orrImm _ n _ _ _ | .mov32 _ n | .neg _ n | .asr _ _ n _ | .ubfx _ n _ _
   | .ldur _ _ n _ => g1 n
   | .madd _ _ n m a | .umaddl _ n m a => g3 n m a
   | .movk _ d _ _ => g1 d
@@ -132,8 +132,8 @@ def defs : Instr → Nat
   | .umulh d _ _ | .umaddl d _ _ _ | .umull d _ _ | .clz _ d _ | .rbit _ d _ | .rev32 d _ | .rev d _ | .movz _ d _ _ | .movn _ d _ _
   | .movk _ d _ _ | .ldr _ d _ _ | .ldrb d _ _ | .ldrSp d _ | .addSp d _ | .subSp d _ | .ldrTbl _ d _ _ _ _ | .umov _ d _ _ | .fmovXD d _
   | .mrsDit d | .mov d _ | .movBitmask d _ _ _ | .movZr d | .ldrh d _ _ | .ldurh d _ _
-  | .addImm12 _ d _ _ | .subImm12 _ d _ _ | .addShift _ _ d _ _ _ | .logicShift _ _ _ d _ _ _ | .bic _ d _ _
-  | .andImm32 d _ _ _ | .orrImm d _ _ _ _ | .mov32 d _ | .asr _ d _ _ | .shiftv _ _ d _ _ | .ubfx d _ _ _
+  | .addImm12 _ d _ _ | .subImm12 _ d _ _ | .addShift _ _ d _ _ _ | .subShift _ _ d _ _ _ | .logicShift _ _ _ d _ _ _ | .bic _ d _ _
+  | .andImm32 d _ _ _ | .orrImm d _ _ _ _ | .mov32 d _ | .neg d _ | .asr _ d _ _ | .shiftv _ _ d _ _ | .ubfx d _ _ _
   | .bfxil d _ _ _ | .ldur _ d _ _ | .ldrR _ d _ _ _ => g1 d
   | .ldp d1 d2 _ _ => g2 d1 d2
   | .str .. | .strb .. | .strh .. | .stur .. | .strR .. | .sturq .. | .ldrd .. | .fmovDX .. | .ldrPost .. | .ldpqPost .. | .stpqPost ..
@@ -1010,7 +1010,7 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     simp only [reduceExec, State.read, h.g hn, h.g hm] at he ⊢
     cases he
     exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
-  case logicRor op sz d n m sh | bicRor sz d n m sh | extr sz d n m sh | addShift st sz d n m sh
+  case logicRor op sz d n m sh | bicRor sz d n m sh | extr sz d n m sh | addShift st sz d n m sh | subShift st sz d n m sh
     | logicShift op st sz d n m sh | bfxil n m lsb width =>
     obtain ⟨hn, hm⟩ := Clean.lor hc
     simp only [reduceExec, State.read, h.g hn, h.g hm] at he ⊢
@@ -1034,7 +1034,7 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]
     cases he
     exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
-  case clz sz d n | rbit sz d n | rev32 d n | rev d n | mov d n | mov32 d n =>
+  case clz sz d n | rbit sz d n | rev32 d n | rev d n | mov d n | mov32 d n | neg d n =>
     simp only [reduceExec, State.read, h.g hc] at he ⊢
     cases he
     exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩

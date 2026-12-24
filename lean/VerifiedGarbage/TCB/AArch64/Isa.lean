@@ -597,6 +597,12 @@ inductive Instr
   | subImm12 (sz : Size) (d n : Reg) (imm : Nat)
   /-- `add d, n, m, lsl #sh` / `lsr #sh` (ADD (shifted register)), `sh < size`. -/
   | addShift (st : RegShift) (sz : Size) (d n m : Reg) (sh : Nat)
+  /-- `sub d, n, m, lsl #sh` / `lsr #sh` (SUB (shifted register)), `sh < size`. -/
+  | subShift (st : RegShift) (sz : Size) (d n m : Reg) (sh : Nat)
+  /-- `neg xd, xm` (NEG (shifted register), 64-bit, no shift, the alias of SUB
+  (shifted register) with the zero register as the first source): `-m`; the
+  flags are not set. -/
+  | neg (d m : Reg)
   /-- `adds d, n, m, lsl #sh` / `lsr #sh` (ADDS (shifted register)), `sh < size`. -/
   | addsShift (st : RegShift) (sz : Size) (d n m : Reg) (sh : Nat)
   /-- `cmp n, m, lsl #sh` / `lsr #sh` (CMP (shifted register): SUBS with the
@@ -1505,10 +1511,15 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
   `imm = imm12::Zeros(12)`, and otherwise as with `sh = 0`; and the 32-bit
   forms of "SUBS (immediate)" and "SUBS (shifted register)" (`subsImm32`,
   `cmpImm32`, `cmp32`): the same with `datasize = 32`;
-* "ADD", "ADDS" and "SUBS (shifted register)" with a shift (`addShift`,
-  `addsShift`, and `cmpShift`, the alias of the last with `Rd = '11111'`):
-  `operand2 = ShiftReg(m, shift_type, shift_amount)` (`RegShift.eval`); for
+* "ADD", "SUB", "ADDS" and "SUBS (shifted register)" with a shift (`addShift`,
+  `subShift`, `addsShift`, and `cmpShift`, the alias of the last with `Rd = '11111'`):
+  `operand2 = ShiftReg(m, shift_type, shift_amount)` (`RegShift.eval`), and its
+  complement for "SUB" and "SUBS"; for
   the 32-bit forms `imm6<5> = 1` is undefined, hence `sh < datasize`;
+* "NEG (shifted register)", 64-bit, no shift (`neg`), the alias of "SUB (shifted
+  register)" with `Rn = '11111'`: `operand1 = X(31)`, zero, `operand2 = NOT X(m)`,
+  `(result, -) = AddWithCarry(operand1, operand2, '1')`, so `X(d) = -X(m)`, the
+  flags not set (DDI 0602, A64 ISA XML 2026-09);
 * "CCMP (register)": as "CCMP (immediate)", below, with `operand2 = X(m)`;
 * "CCMP (immediate)": `if ConditionHolds(cond) then operand2 = NOT(imm5);
   (-, flags) = AddWithCarry(operand1, operand2, '1')` (the flags of
@@ -1714,6 +1725,9 @@ def exec : Instr → State → Option State
     if imm < 4096 then some (s.write sz d (s.read sz n - BitVec.ofNat _ (imm * 4096))) else none
   | .addShift st sz d n m sh, s =>
     if sh < sz.bits then some (s.write sz d (s.read sz n + st.eval (s.read sz m) sh)) else none
+  | .subShift st sz d n m sh, s =>
+    if sh < sz.bits then some (s.write sz d (s.read sz n - st.eval (s.read sz m) sh)) else none
+  | .neg d m, s => some (s.write .x d (-s.read .x m))
   | .addsShift st sz d n m sh, s =>
     if sh < sz.bits then some (s.addWithCarry sz d (s.read sz n) (st.eval (s.read sz m) sh) false)
     else none

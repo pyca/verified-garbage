@@ -52,14 +52,14 @@ def plainI : Instr → Bool
   | .add _ d n m | .sub _ d n m | .adds _ d n m | .adcs _ d n m | .subs _ d n m | .sbcs _ d n m | .adc _ d n m
   | .sbc _ d n m | .csel _ d n m | .cselc _ d n m _ | .csneg _ d n m _ | .logic _ _ d n m | .logicRor _ _ d n m _
   | .bicRor _ d n m _ | .extr _ d n m _ | .mul _ d n m | .umulh d n m | .umull d n m | .ldp d n m _
-  | .stp d n m _ | .addShift _ _ d n m _ | .addsShift _ _ d n m _ | .logicShift _ _ _ d n m _ | .bic _ d n m
+  | .stp d n m _ | .addShift _ _ d n m _ | .subShift _ _ d n m _ | .addsShift _ _ d n m _ | .logicShift _ _ _ d n m _ | .bic _ d n m
   | .shiftv _ _ d n m | .ldrR _ d n m _ | .strR _ d n m _ => !(d.isFp || n.isFp || m.isFp)
   | .madd _ d n m a | .umaddl d n m a => !(d.isFp || n.isFp || m.isFp || a.isFp)
   | .addImm _ d n _ | .subImm _ d n _ | .andImm d n _ _ _ | .subsImm d n _ | .cmp d n | .mov d n | .ror _ d n _ | .lsr _ d n _ | .lsl _ d n _ | .clz _ d n
   | .rbit _ d n | .rev32 d n | .rev d n | .ldr _ d n _ | .str _ d n _ | .ldrb d n _ | .strb d n _ | .tst _ d n
   | .ldrh d n _ | .strh d n _ | .ldurh d n _ | .ldur _ d n _ | .stur _ d n _ | .ldrPost _ d n _
   | .ccmpR _ d n _ _ | .cmp32 d n | .cmpShift _ _ d n _ | .subsImm32 d n _ | .subsImm12 _ d n _ | .addImm12 _ d n _
-  | .subImm12 _ d n _ | .andImm32 d n _ _ | .andsImm d n _ _ _ | .orrImm d n _ _ _ | .mov32 d n | .asr _ d n _
+  | .subImm12 _ d n _ | .andImm32 d n _ _ | .andsImm d n _ _ _ | .orrImm d n _ _ _ | .mov32 d n | .neg d n | .asr _ d n _
   | .ubfx d n _ _ | .bfxil d n _ _
   | .ldrTbl _ d n _ _ _ => !(d.isFp || n.isFp)
   | .adrSym d _ | .movz _ d _ _ | .movn _ d _ _ | .movk _ d _ _ | .umov _ d _ _ | .ldrq _ d _ | .strq _ d _

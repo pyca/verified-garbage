@@ -19,7 +19,7 @@ section C6.2 ("Alphabetical list of A64 base instructions") for the general
 purpose ones and C7.2 ("Alphabetical list of A64 Advanced SIMD and
 floating-point instructions") for the vector ones, by the name in each
 definition's docs, with the SVE2 `XAR` of the SVE chapter (C8.2). Where an
-alias is printed (`mov`, `cmp`, `tst`, `ror`, `lsl`, `lsr`, `asr`, `ubfx`, `bfxil`, `mul`, `umull`, `not`)
+alias is printed (`mov`, `cmp`, `tst`, `neg`, `ror`, `lsl`, `lsr`, `asr`, `ubfx`, `bfxil`, `mul`, `umull`, `not`)
 the encoding is the instruction it stands for, as its section says ("This
 instruction is an alias of …"). Every encoding is the one the assembler
 gives the printed text: `ldr`, `str`, `ldrb`, `strb`, `ldrh`, `strh` with an offset are
@@ -361,9 +361,12 @@ def Instr.encode : Instr → Option (List Nat)
   | .subsImm12 sz d n imm => (addSubImm 0x71400000 sz d.index n.index imm).map ([·])
   | .addImm12 sz d n imm => (addSubImm 0x11400000 sz d.index n.index imm).map ([·])
   | .subImm12 sz d n imm => (addSubImm 0x51400000 sz d.index n.index imm).map ([·])
-  -- "ADD", "ADDS" and "SUBS" (as "CMP") "(shifted register)": `sf op S 01011
+  -- "ADD", "SUB", "ADDS" and "SUBS" (as "CMP") "(shifted register)": `sf op S 01011
   -- shift 0 Rm imm6 Rn Rd`.
   | .addShift st sz d n m sh => shifted 0x0B000000 st sz d.index n.index m.index sh
+  | .subShift st sz d n m sh => shifted 0x4B000000 st sz d.index n.index m.index sh
+  -- "NEG (shifted register)", 64-bit, no shift: SUB with `Rn = 31`.
+  | .neg d m => some [0x4B000000 ||| sf .x ||| rdnm d.index r31 m.index]
   | .addsShift st sz d n m sh => shifted 0x2B000000 st sz d.index n.index m.index sh
   | .cmpShift st sz n m sh => shifted 0x6B000000 st sz r31 n.index m.index sh
   -- "ADD (immediate)", "SUB (immediate)".

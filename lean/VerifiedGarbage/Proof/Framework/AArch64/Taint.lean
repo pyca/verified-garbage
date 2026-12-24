@@ -53,7 +53,7 @@ can share this result between checks of the instruction from different taints. -
 def stepFn : Instr → Step
   | .add _ d n m | .sub _ d n m | .adds _ d n m | .subs _ d n m
   | .logic _ _ d n m | .logicRor _ _ d n m _ | .bicRor _ d n m _ | .extr _ d n m _
-  | .mul _ d n m | .umulh d n m | .umull d n m | .addShift _ _ d n m _ | .addsShift _ _ d n m _
+  | .mul _ d n m | .umulh d n m | .umull d n m | .addShift _ _ d n m _ | .subShift _ _ d n m _ | .addsShift _ _ d n m _
   | .logicShift _ _ _ d n m _ | .bic _ d n m | .shiftv _ _ d n m => ⟨fun τ =>
     some (set τ d (pub τ n && pub τ m))⟩
   -- This register-only domain conservatively treats the carry as secret.
@@ -70,7 +70,7 @@ def stepFn : Instr → Step
   | .addImm _ d n _ | .subImm _ d n _ | .andImm d n _ _ _ | .ror _ d n _ | .lsr _ d n _ | .lsl _ d n _ | .rev32 d n
   | .rev d n | .clz _ d n | .rbit _ d n | .subsImm d n _ | .mov d n
   | .addImm12 _ d n _ | .subImm12 _ d n _ | .subsImm32 d n _ | .subsImm12 _ d n _ | .andImm32 d n _ _ | .andsImm d n _ _ _
-  | .orrImm d n _ _ _ | .mov32 d n | .asr _ d n _ | .ubfx d n _ _ => ⟨fun τ => some (set τ d (pub τ n))⟩
+  | .orrImm d n _ _ _ | .mov32 d n | .neg d n | .asr _ d n _ | .ubfx d n _ _ => ⟨fun τ => some (set τ d (pub τ n))⟩
   | .bfxil d n _ _ => ⟨fun τ => some (set τ d (pub τ d && pub τ n))⟩
   | .addSp d _ | .subSp d _ | .movz _ d _ _ | .movn _ d _ _ | .movBitmask d _ _ _ | .movZr d => ⟨fun τ => some (set τ d true)⟩
   | .movk _ d _ _ => ⟨fun τ => some (set τ d (pub τ d))⟩
@@ -273,7 +273,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     refine ⟨rfl, ha.write sz d fun hp => ?_⟩
     simp only [Bool.and_eq_true] at hp
     rw [ha.read hp.1, ha.read hp.2]
-  | logicRor op sz d n m sh | bicRor sz d n m sh | extr sz d n m sh | addShift st sz d n m sh | addsShift st sz d n m sh
+  | logicRor op sz d n m sh | bicRor sz d n m sh | extr sz d n m sh | addShift st sz d n m sh | subShift st sz d n m sh | addsShift st sz d n m sh
   | logicShift op st sz d n m sh =>
     obtain rfl := Option.some.inj hs
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
@@ -362,7 +362,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write .w d fun hp => by rw [ha.read hp]⟩
-  | rev d n | mov d n =>
+  | rev d n | mov d n | neg d n =>
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write .x d fun hp => by rw [ha.read hp]⟩

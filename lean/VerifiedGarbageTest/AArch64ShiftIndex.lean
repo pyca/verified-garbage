@@ -117,7 +117,7 @@ def run (f : Nat) (g : List (Reg × BitVec 64)) (i : Instr) (v : List (VReg × B
 #guard run 0x8 [(.x21, 0xffffffffff8e3fff)] (.subImm12 .w .x21 .x21 1820) == "8 x21=ff1c7fff"
 #guard run 0x3 [(.x1, 0x9061ac3beb68859b), (.x10, 0x982df4724845cb7f)] (.subImm12 .x .x1 .x10 1690) == "3 x1=982df47247dc2b7f"
 
-/-! ## Shifted registers, and `bic` -/
+/-! ## Shifted registers, `neg` and `bic` -/
 
 #guard run 0xd [(.x8, 0xf44a8fb95ae19af7), (.x16, 0xf87ca1b4035f1e92), (.x27, 0x6)] (.addShift .lsr .x .x27 .x8 .x16 9) == "d x27=f4c6ce0a34e34a86"
 #guard run 0x3 [(.x1, 0xfffffffffffffffa), (.x6, 0xb2c5bc0818057565), (.x7, 0xd983f69f4469abcd)] (.addShift .lsr .w .x6 .x1 .x7 24) == "3 x6=3e"
@@ -125,6 +125,26 @@ def run (f : Nat) (g : List (Reg × BitVec 64)) (i : Instr) (v : List (VReg × B
 #guard run 0x8 [(.x3, 0xfffffffffffffffa), (.x4, 0xdb027b0880d749ae), (.x28, 0x7ed622a44587cc99)] (.addShift .lsl .w .x3 .x28 .x4 13) == "8 x3=2ebd8c99"
 #guard run 0x0 [(.x7, 0x7cce2b27bc7cd457), (.x26, 0x4), (.x28, 0x7fffffff)] (.addShift .lsr .x .x26 .x28 .x7 48) == "0 x26=80007ccd"
 #guard run 0xa [(.x1, 0x82bfb8348078da9d), (.x11, 0xaf23ba85551abc08), (.x24, 0x6b68890746b88931)] (.addShift .lsl .x .x11 .x24 .x1 44) == "a x11=f912590746b88931"
+#guard run 0x2 [(.x13, 0xb770465cfe0e2ce4), (.x14, 0x100000000)] (.subShift .lsr .x .x14 .x13 .x14 2) == "2 x14=b770465cbe0e2ce4"
+#guard run 0x5 [(.x13, 0xfffffffffffffffa), (.x14, 0xb7e026b93376ac9a)] (.subShift .lsr .x .x14 .x13 .x14 2) == "5 x14=d207f651b32254d4"
+#guard run 0x7 [(.x0, 0x7fffffffffffffff), (.x16, 0xa136016ba4187c63), (.x22, 0x6d657ee3e97bd1be)] (.subShift .lsr .x .x0 .x22 .x16 7) == "7 x0=6c2312e11233a0c6"
+#guard run 0x5 [(.x2, 0xd8c78fe791f23435), (.x20, 0xc18bfe3cb2a8db42), (.x24, 0x882df7d2ea44ebbe)] (.subShift .lsr .x .x20 .x2 .x24 28) == "5 x20=d8c78fdf0f12b707"
+#guard run 0xb [(.x0, 0x80000000), (.x4, 0xe1dfcd78db52a12d), (.x9, 0x8f12dd8916c5d816)] (.subShift .lsr .x .x0 .x9 .x4 49) == "b x0=8f12dd8916c56727"
+#guard run 0xc [(.x12, 0x8000000000000001), (.x16, 0xd02f50d2896c55ae), (.x24, 0xa4103c3b269471e9)] (.subShift .lsr .w .x16 .x24 .x12 3) == "c x16=269471e9"
+#guard run 0x9 [(.x7, 0x80d55af6aac3b655), (.x20, 0x9dadac516e93c855), (.x27, 0x70d32cad0ae9147f)] (.subShift .lsr .w .x20 .x27 .x7 14) == "9 x20=ae66971"
+#guard run 0x0 [(.x0, 0xd85fb0cf52896b9b), (.x24, 0xc3fed4953819380f)] (.subShift .lsr .w .x24 .x0 .x24 24) == "0 x24=52896b63"
+#guard run 0xa [(.x8, 0x9802440e3fb6f4d0), (.x20, 0x671cffc7c9cc236a), (.x30, 0x654ee97bb8285c5f)] (.subShift .lsl .x .x20 .x8 .x30 7) == "a x20=f08d86322b88c550"
+#guard run 0xf [(.x2, 0x815c40d27aaebaa7), (.x20, 0xc69619bd73c4aacc), (.x24, 0xbdef77b9590ed0fd)] (.subShift .lsl .x .x20 .x2 .x24 28) == "f x20=ebcb53c2aaaebaa7"
+#guard run 0x3 [(.x22, 0x84d0589768d3e6f7), (.x23, 0xeaa1c0b1e4e78a2f)] (.subShift .lsl .x .x23 .x23 .x22 49) == "3 x23=1cb3c0b1e4e78a2f"
+#guard run 0xb [(.x6, 0xaa8e4611ae19e2d9), (.x28, 0xfffffffffffffffa), (.x30, 0xe37a53c0db46d086)] (.subShift .lsl .w .x28 .x6 .x30 3) == "b x28=d3e35ea9"
+#guard run 0x7 [(.x0, 0x948db6f8e0108ab2), (.x9, 0x74decd6b065785ab), (.x25, 0xbc2079f664fba63c)] (.subShift .lsl .w .x0 .x9 .x25 14) == "7 x0=1cc885ab"
+#guard run 0x3 [(.x0, 0xfb4fdd79e92e7a64), (.x24, 0xb0f63f3fe4f6ac5c)] (.subShift .lsl .w .x24 .x0 .x24 24) == "3 x24=8d2e7a64"
+#guard run 0xe [(.x0, 0xa64e7a246353aeb5)] (.neg .x0 .x0) == "e x0=59b185db9cac514b"
+#guard run 0x1 [(.x0, 0x2), (.x5, 0x8000000000000000)] (.neg .x0 .x5) == "1 x0=8000000000000000"
+#guard run 0xf [(.x3, 0x0)] (.neg .x3 .x3) == "f"
+#guard run 0x7 [(.x3, 0xa5588198e579621c), (.x11, 0xb9c59196e0dbe00a)] (.neg .x3 .x11) == "7 x3=463a6e691f241ff6"
+#guard run 0x7 [(.x11, 0xf2a885a9a31a67e2), (.x13, 0x63905707ff5564ef)] (.neg .x13 .x11) == "7 x13=d577a565ce5981e"
+#guard run 0xa [(.x10, 0x6), (.x24, 0xdb318f6c25c63bdb)] (.neg .x24 .x10) == "a x24=fffffffffffffffa"
 #guard run 0x0 [(.x8, 0x6c34c3e0182394fc), (.x13, 0xd238c0e89c61b485), (.x26, 0x858023a4f9b5e684)] (.addsShift .lsr .x .x13 .x8 .x26 4) == "0 x13=748cc61a67bef364"
 #guard run 0x7 [(.x1, 0x8000000000000000), (.x6, 0xb1661f19fda2696d), (.x13, 0xb92c29063b2fa47a)] (.addsShift .lsr .x .x1 .x6 .x13 0) == "3 x1=6a92482038d20de7"
 #guard run 0x7 [(.x2, 0x9d0254ef44074782), (.x12, 0xac5965953e159047), (.x13, 0x2)] (.addsShift .lsl .w .x12 .x2 .x13 26) == "0 x12=4c074782"
@@ -292,6 +312,10 @@ def code (i : Instr) (text : String) (word : Nat) : Bool := i.asm == [text] && i
 #guard code (.subImm12 .w .x3 .x4 4095) "sub w3, w4, #4095, lsl #12" 0x517ffc83
 #guard code (.addShift .lsl .x .x0 .x1 .x2 63) "add x0, x1, x2, lsl #63" 0x8b02fc20
 #guard code (.addsShift .lsr .w .x0 .x1 .x2 31) "adds w0, w1, w2, lsr #31" 0x2b427c20
+#guard code (.subShift .lsr .x .x0 .x1 .x2 2) "sub x0, x1, x2, lsr #2" 0xcb420820
+#guard code (.subShift .lsl .w .x3 .x4 .x5 31) "sub w3, w4, w5, lsl #31" 0x4b057c83
+#guard code (.neg .x3 .x1) "neg x3, x1" 0xcb0103e3
+#guard code (.neg .x30 .x0) "neg x30, x0" 0xcb0003fe
 #guard code (.cmpShift .lsr .x .x9 .x10 7) "cmp x9, x10, lsr #7" 0xeb4a1d3f
 #guard code (.logicShift .eor .lsr .x .x5 .x6 .x7 33) "eor x5, x6, x7, lsr #33" 0xca4784c5
 #guard code (.logicShift .orr .lsl .w .x5 .x6 .x7 8) "orr w5, w6, w7, lsl #8" 0x2a0720c5
@@ -332,7 +356,8 @@ UNPREDICTABLE, and accesses outside the regions. -/
 
 def ok (i : Instr) (s : State) : Bool := (exec i s).isSome
 
-#guard [Instr.addShift .lsl .w .x0 .x1 .x2 32, .addsShift .lsr .w .x0 .x1 .x2 32, .cmpShift .lsl .x .x1 .x2 64,
+#guard [Instr.addShift .lsl .w .x0 .x1 .x2 32, .subShift .lsr .w .x0 .x1 .x2 32, .subShift .lsl .x .x0 .x1 .x2 64,
+    .addsShift .lsr .w .x0 .x1 .x2 32, .cmpShift .lsl .x .x1 .x2 64,
     .logicShift .and .lsr .x .x0 .x1 .x2 64, .asr .w .x0 .x1 32, .asr .x .x0 .x1 64, .ubfx .x0 .x1 0 0, .ubfx .x0 .x1 1 64,
     .bfxil .x0 .x1 63 2, .bfxil .x0 .x1 0 0, .cmpImm32 .x1 4096, .subsImm32 .x0 .x1 4096, .cmpImm12 .x .x1 4096,
     .subsImm12 .x .x0 .x1 4096, .addImm12 .w .x0 .x1 4096, .subImm12 .x .x0 .x1 4096, .ccmpR .x .x1 .x2 16 .eq,
@@ -369,13 +394,14 @@ def bounds (a : BitVec 64) : State :=
 
 def all : List Instr := [.ccmpR .x .x1 .x2 0 .eq, .cmpShift .lsl .x .x1 .x2 3, .addShift .lsl .x .x0 .x1 .x2 3, .bic .x .x0 .x1 .x2,
   .shiftv .lsl .x .x0 .x1 .x2, .ubfx .x0 .x1 3 4, .bfxil .x0 .x1 3 4, .stur .x .x0 .x1 0, .ldrR .x .x0 .x1 .x2 true,
-  .strR .x .x0 .x1 .x2 true, .ldrPost .x .x0 .x1 8, .ldrd .v0 .x1 8, .ldpqPost .v0 .v1 .x1 32, .stpqPost .v0 .v1 .x1 32]
+  .strR .x .x0 .x1 .x2 true, .ldrPost .x .x0 .x1 8, .ldrd .v0 .x1 8, .ldpqPost .v0 .v1 .x1 32, .stpqPost .v0 .v1 .x1 32,
+  .subShift .lsr .x .x0 .x1 .x2 2, .neg .x0 .x1]
 
 #guard all.all (·.requires.isEmpty)
 -- A post-index access also writes its base, and a pair two vector registers.
-#guard all.map dsts == [[], [], [.x0], [.x0], [.x0], [.x0], [.x0], [], [.x0], [], [.x0, .x1], [], [.x1], [.x1]]
+#guard all.map dsts == [[], [], [.x0], [.x0], [.x0], [.x0], [.x0], [], [.x0], [], [.x0, .x1], [], [.x1], [.x1], [.x0], [.x0]]
 #guard all.map (fun i => [VReg.v0, .v1].map (vclobbers i)) ==
-  List.replicate 11 [false, false] ++ [[true, false], [true, true], [false, false]]
+  List.replicate 11 [false, false] ++ [[true, false], [true, true], [false, false], [false, false], [false, false]]
 
 /-- Whether `x0` is public after each instruction, if the registers `rs` were
 before it; `none` where the analysis refuses the instruction. -/
@@ -384,12 +410,12 @@ def pub (rs : List Reg) : List (Option Bool) :=
 
 -- With public operands only what is loaded is secret.
 #guard pub [.x0, .x1, .x2] == [some true, some true, some true, some true, some true, some true, some true, some true,
-  some false, some true, some false, some true, some true, some true]
+  some false, some true, some false, some true, some true, some true, some true, some true]
 -- With a secret `x2`, what it makes is secret, and an access it indexes is refused.
 #guard pub [.x0, .x1] == [some true, some true, some false, some false, some false, some true, some true, some true,
-  none, none, some false, some true, some true, some true]
+  none, none, some false, some true, some true, some true, some false, some true]
 -- `bfxil` keeps bits of its destination.
 #guard pub [.x1, .x2] == [some false, some false, some true, some true, some true, some true, some false, some false,
-  some false, some false, some false, some false, some false, some false]
+  some false, some false, some false, some false, some false, some false, some true, some true]
 
 end VG.Test.AArch64ShiftIndex
