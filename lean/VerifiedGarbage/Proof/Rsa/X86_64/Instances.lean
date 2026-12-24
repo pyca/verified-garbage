@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTDefs
 public import VerifiedGarbage.Impl.Rsa.X86_64.Fn
@@ -385,29 +387,49 @@ open VG.X86_64 VG.X86_64.Scrub VG.Impl.Rsa.X86_64
 theorem publicPrecompute_codeSp :
     (Precompute.code Fn.mmBase).all (fun i => !isa.writesSp i) = true := by sp_safe
 
-theorem publicPrecompute_scrubbed :
-    VerifiedScrubbed target Fn.publicPrecompute (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi 8) 32 :=
+theorem publicPrecompute_scrubbed.body :
+    VerifiedScrubbed target Fn.publicPrecompute.body (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi 8) 32 :=
   verifiedScrubbedAll (api := Spec.Rsa.publicPrecomputeApi)
     { code := Precompute.code Fn.mmBase, stack := 8
       verified := Proof.Rsa.X86_64.Instances.precompute_verified, spSafe := publicPrecompute_codeSp }
     .sse (Proof.Rsa.X86_64.Scrub.publicPrecomputeOut 8)
 
-theorem publicPrecompute_spSafe : Fn.publicPrecompute.all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe publicPrecompute_codeSp
+/-- `publicPrecompute_scrubbed.body` in a frame with a record. -/
+theorem publicPrecompute_scrubbed :
+    VerifiedScrubbed target Fn.publicPrecompute (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi (8 + 16)) 32 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := Precompute.code Fn.mmBase) (n := 8) publicPrecompute_scrubbed.body
+    (Proof.Rsa.X86_64.Scrub.publicPrecomputeOut 8) publicPrecompute_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_regsOf [0, 16, 0, 64, 0, 112] (by decide) (by decide) (by decide +kernel) (by exact ⟨⟨by decide, by decide⟩, by decide, by decide⟩))
+
+theorem publicPrecompute_spSafe : Fn.publicPrecompute.all (fun i => !isa.writesSp i) = true := by
+  unfold Fn.publicPrecompute
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Fn.publicPrecompute.body
+  exact scrubKs_spSafe publicPrecompute_codeSp
 
 theorem publicPrecomputeAdx_codeSp :
     (Precompute.code Fn.mmAdx (Impl.Bignum.X86_64.R2Adx.choice Fn.mmAdx)).all (fun i => !isa.writesSp i) = true := by
   sp_safe
 
-theorem publicPrecomputeAdx_scrubbed :
-    VerifiedScrubbed target Fn.publicPrecomputeAdx (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi 8) 32 :=
+theorem publicPrecomputeAdx_scrubbed.body :
+    VerifiedScrubbed target Fn.publicPrecomputeAdx.body (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi 8) 32 :=
   verifiedScrubbedAll (api := Spec.Rsa.publicPrecomputeApi)
     { code := Precompute.code Fn.mmAdx (Impl.Bignum.X86_64.R2Adx.choice Fn.mmAdx), stack := 8
       verified := Proof.Rsa.X86_64.Instances.precomputeAdx_verified, spSafe := publicPrecomputeAdx_codeSp }
     .sse (Proof.Rsa.X86_64.Scrub.publicPrecomputeOut 8)
 
-theorem publicPrecomputeAdx_spSafe : Fn.publicPrecomputeAdx.all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe publicPrecomputeAdx_codeSp
+/-- `publicPrecomputeAdx_scrubbed.body` in a frame with a record. -/
+theorem publicPrecomputeAdx_scrubbed :
+    VerifiedScrubbed target Fn.publicPrecomputeAdx (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi (8 + 16)) 32 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := Precompute.code Fn.mmAdx (Impl.Bignum.X86_64.R2Adx.choice Fn.mmAdx)) (n := 8) publicPrecomputeAdx_scrubbed.body
+    (Proof.Rsa.X86_64.Scrub.publicPrecomputeOut 8) publicPrecomputeAdx_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_regsOf [0, 16, 0, 64, 0, 112] (by decide) (by decide) (by decide +kernel) (by exact ⟨⟨by decide, by decide⟩, by decide, by decide⟩))
+
+theorem publicPrecomputeAdx_spSafe : Fn.publicPrecomputeAdx.all (fun i => !isa.writesSp i) = true := by
+  unfold Fn.publicPrecomputeAdx
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Fn.publicPrecomputeAdx.body
+  exact scrubKs_spSafe publicPrecomputeAdx_codeSp
 
 /-- A state meeting `privatePrecomputeContract`'s precondition with the
 stack its function as emitted uses: `ppSatState`. -/
