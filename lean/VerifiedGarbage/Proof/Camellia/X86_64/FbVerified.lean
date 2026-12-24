@@ -297,6 +297,11 @@ theorem ofbFrameSat_pre : ∃ s, (Proof.Camellia.ofbContractSk X86_64.abi 3288).
   implies_sat [Proof.Camellia.ofbContractSk, Spec.Camellia.ofbSig, Spec.Camellia.ofbPre,
     Proof.Camellia.ofbPostSk, X86_64.abi, X86_64.argRegs] [fbFrameSat] using fbFrameSat
 
+/-- `ofbFrameSat_pre` with the 16 bytes of a frame record. -/
+theorem ofbFrameSat_pre16 : ∃ s, (Proof.Camellia.ofbContractSk X86_64.abi (3288 + 16)).pre s := by
+  implies_sat [Proof.Camellia.ofbContractSk, Spec.Camellia.ofbSig, Spec.Camellia.ofbPre,
+    Proof.Camellia.ofbPostSk, X86_64.abi, X86_64.argRegs] [fbFrameSat] using fbFrameSat
+
 theorem cfbEncrypt_ct : ConstantTime isa cfbEncX86_64.pre cfbEncX86_64.pub cfbEncrypt :=
   VG.Taint.constantTime (A := taint) fbTaint (fbTaint_agree blkLen_congr) (by taint_decide)
 
@@ -314,6 +319,11 @@ theorem cfbEncryptFrameSat_pre : ∃ s, (Proof.Camellia.cfbEncryptContractSk X86
   implies_sat [Proof.Camellia.cfbEncryptContractSk, Spec.Camellia.cfbSig, Spec.Camellia.cfbPre,
     Proof.Camellia.cfbEncryptPostSk, X86_64.abi, X86_64.argRegs] [fbFrameSat] using fbFrameSat
 
+/-- `cfbEncryptFrameSat_pre` with the 16 bytes of a frame record. -/
+theorem cfbEncryptFrameSat_pre16 : ∃ s, (Proof.Camellia.cfbEncryptContractSk X86_64.abi (3288 + 16)).pre s := by
+  implies_sat [Proof.Camellia.cfbEncryptContractSk, Spec.Camellia.cfbSig, Spec.Camellia.cfbPre,
+    Proof.Camellia.cfbEncryptPostSk, X86_64.abi, X86_64.argRegs] [fbFrameSat] using fbFrameSat
+
 theorem cfbDecrypt_ct : ConstantTime isa cfbDecX86_64.pre cfbDecX86_64.pub cfbDecrypt :=
   VG.Taint.constantTime (A := taint) fbTaint (fbTaint_agree blkLen_congr) (by taint_decide)
 
@@ -328,6 +338,11 @@ theorem cfbDecrypt_verified :
       X86_64.argRegs, slots, tailSlot, endSlot, keySlot] [fbSat] using fbSat)
 
 theorem cfbDecryptFrameSat_pre : ∃ s, (Proof.Camellia.cfbDecryptContractSk X86_64.abi 3288).pre s := by
+  implies_sat [Proof.Camellia.cfbDecryptContractSk, Spec.Camellia.cfbSig, Spec.Camellia.cfbPre,
+    Proof.Camellia.cfbDecryptPostSk, X86_64.abi, X86_64.argRegs] [fbFrameSat] using fbFrameSat
+
+/-- `cfbDecryptFrameSat_pre` with the 16 bytes of a frame record. -/
+theorem cfbDecryptFrameSat_pre16 : ∃ s, (Proof.Camellia.cfbDecryptContractSk X86_64.abi (3288 + 16)).pre s := by
   implies_sat [Proof.Camellia.cfbDecryptContractSk, Spec.Camellia.cfbSig, Spec.Camellia.cfbPre,
     Proof.Camellia.cfbDecryptPostSk, X86_64.abi, X86_64.argRegs] [fbFrameSat] using fbFrameSat
 

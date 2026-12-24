@@ -47,17 +47,17 @@ jne 23b
 /// * `schedule` must be valid for reads of 128 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 1112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 1128 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_seed_ecb_encrypt(schedule: *const [u8; 128], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsSAQAAPYEJABIieFIg8EI"
+        r#".base64 "VUiJ5VNIgexIBAAA9gQkAEiJ4UiDwQg="
 call {vg_seed_encrypt_blocks}
 .base64 "SIHESAQAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7FAEAAD2BCQAuUAEAAA="
 20:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 20b
-.base64 "SIHEUAQAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIHEUAQAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_seed_encrypt_blocks = sym super::seed::vg_seed_encrypt_blocks::vg_seed_encrypt_blocks,
     )
@@ -74,17 +74,17 @@ jne 20b
 /// * `schedule` must be valid for reads of 128 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 1112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 1128 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_seed_ecb_decrypt(schedule: *const [u8; 128], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsSAQAAPYEJABIieFIg8EI"
+        r#".base64 "VUiJ5VNIgexIBAAA9gQkAEiJ4UiDwQg="
 call {vg_seed_decrypt_blocks}
 .base64 "SIHESAQAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7FAEAAD2BCQAuUAEAAA="
 20:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 20b
-.base64 "SIHEUAQAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIHEUAQAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_seed_decrypt_blocks = sym super::seed::vg_seed_decrypt_blocks::vg_seed_decrypt_blocks,
     )

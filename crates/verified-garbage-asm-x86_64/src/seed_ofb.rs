@@ -15,11 +15,11 @@
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 1560 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 1576 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_seed_ofb(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsCAYAAPYEJABJieBJg8AITYnBSYmZwAUAAE2JocgFAABNianQBQAATYmx2AUAAE2JueAFAABmTA9u/kmJ1EmJzUiLB0mJgUAFAABIi0cISYmBSAUAAEiLRxBJiYFQBQAASItHGEmJgVgFAABIi0cgSYmBYAUAAEiLRyhJiYFoBQAASItHMEmJgXAFAABIi0c4SYmBeAUAAEiLR0BJiYGABQAASItHSEmJgYgFAABIi0dQSYmBkAUAAEiLR1hJiYGYBQAASItHYEmJgaAFAABIi0doSYmBqAUAAEiLR3BJiYGwBQAASItHeEmJgbgFAABmTA9++EyLGE2JmUAEAABMi1gITYmZSAQAAE2F7Q=="
+        r#".base64 "VUiJ5VNIgewIBgAA9gQkAEmJ4EmDwAhNicFJiZnABQAATYmhyAUAAE2JqdAFAABNibHYBQAATYm54AUAAGZMD27+SYnUSYnNSIsHSYmBQAUAAEiLRwhJiYFIBQAASItHEEmJgVAFAABIi0cYSYmBWAUAAEiLRyBJiYFgBQAASItHKEmJgWgFAABIi0cwSYmBcAUAAEiLRzhJiYF4BQAASItHQEmJgYAFAABIi0dISYmBiAUAAEiLR1BJiYGQBQAASItHWEmJgZgFAABIi0dgSYmBoAUAAEiLR2hJiYGoBQAASItHcEmJgbAFAABIi0d4SYmBuAUAAGZMD374TIsYTYmZQAQAAEyLWAhNiZlIBAAATYXt"
 je 20f
 21:
 .base64 "Zk0PbuFmTQ9u7GZND271TInPSIHHQAUAAEyJzkiBxkAEAABIx8IQAAAATInJ"
@@ -31,7 +31,7 @@ jne 21b
 22:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 22b
-.base64 "SIHEEAYAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIHEEAYAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_seed_encrypt_blocks = sym super::seed::vg_seed_encrypt_blocks::vg_seed_encrypt_blocks,
     )
@@ -49,11 +49,11 @@ jne 22b
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 1560 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 1576 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_seed_ofb_final(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsCAYAAPYEJABJieBJg8AITYnBSYmZwAUAAE2JocgFAABNianQBQAATYmx2AUAAE2JueAFAABmTA9u/kmJ1EmJzUiLB0mJgUAFAABIi0cISYmBSAUAAEiLRxBJiYFQBQAASItHGEmJgVgFAABIi0cgSYmBYAUAAEiLRyhJiYFoBQAASItHMEmJgXAFAABIi0c4SYmBeAUAAEiLR0BJiYGABQAASItHSEmJgYgFAABIi0dQSYmBkAUAAEiLR1hJiYGYBQAASItHYEmJgaAFAABIi0doSYmBqAUAAEiLR3BJiYGwBQAASItHeEmJgbgFAABmTA9++EyLGE2JmUAEAABMi1gITYmZSAQAAE2F7Q=="
+        r#".base64 "VUiJ5VNIgewIBgAA9gQkAEmJ4EmDwAhNicFJiZnABQAATYmhyAUAAE2JqdAFAABNibHYBQAATYm54AUAAGZMD27+SYnUSYnNSIsHSYmBQAUAAEiLRwhJiYFIBQAASItHEEmJgVAFAABIi0cYSYmBWAUAAEiLRyBJiYFgBQAASItHKEmJgWgFAABIi0cwSYmBcAUAAEiLRzhJiYF4BQAASItHQEmJgYAFAABIi0dISYmBiAUAAEiLR1BJiYGQBQAASItHWEmJgZgFAABIi0dgSYmBoAUAAEiLR2hJiYGoBQAASItHcEmJgbAFAABIi0d4SYmBuAUAAGZMD374TIsYTYmZQAQAAEyLWAhNiZlIBAAATYXt"
 je 20f
 21:
 .base64 "Zk0PbuFmTQ9u7GZND271TInPSIHHQAUAAEyJzkiBxkAEAABIx8IQAAAATInJ"
@@ -74,7 +74,7 @@ jne 21b
 25:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 25b
-.base64 "SIHEEAYAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIHEEAYAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_seed_encrypt_blocks = sym super::seed::vg_seed_encrypt_blocks::vg_seed_encrypt_blocks,
     )

@@ -16,11 +16,11 @@
 /// * `key_len` must be 16, 24 or 32.
 /// * For a key of 16 bytes, the last 64 bytes of `schedule` are unspecified on return.
 /// * `schedule` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may overlap the return address on the stack or the 3224 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may overlap the return address on the stack or the 3240 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_camellia_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHskAwAAPYEJABIieFIg8EISYnJSYmZmAsAAE2JoaALAABNiamoCwAATYmxsAsAAE2JubgLAABJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb4AAAAAAP//AE2JsZABAABJx8YA//8ATYmxmAEAAEm+AAAA//8AAABNibGgAQAASYmxiAsAAEyJzkiBxgADAABIuAD/AAAAAP//SIkGSLgA//8A/wD//0iJRghIuAAA////AP8ASIlGEEi4AP///wAA//9IiUYYSLgA//8AAP//AEiJRiBIuP//AAD/AP8ASIlGKEi4AAAA//8A/wBIiUYwSLj/AP//AP8A/0iJRjhIg8ZASLgAAAAAAP8AAEiJBki4/wD//wD/AP9IiUYISMfA//8AAEiJRhBIuAD/////AP8ASIlGGEi4/wD/AAD///9IiUYgSLj/AP////8A/0iJRihIuAD//wD///8ASIlGMEi4/wAA//8AAP9IiUY4SIPGQEi4AP////8A/wBIiQZIx8D/AP//SIlGCEi4/wD///8A//9IiUYQSLgA////AAD//0iJRhhIuAAAAAD/AAD/SIlGIEi4AP//AP8A//9IiUYoSLj/////AAAAAEiJRjBIuP///wAA/wD/SIlGOEiDxkBIuAD///////8ASIkGSLgAAP////8AAEiJRghIuP8A/wAA////SIlGEEi4AAD/AAD/AP9IiUYYSLj//////wAA/0iJRiBIuAD//wAA//8ASIlGKEi4////////AABIiUYwSLgA////AAD/AEiJRjhIg8ZASLgAAP8A//8A/0iJBki4AP8AAP8A/wBIiUYISLgA//8A//8A/0iJRhBIuAD/AP8A////SIlGGEi4//8AAAAA//9IiUYgSLgAAP//////AEiJRihIuAD///8AAP8ASIlGMEi4AP//AAAA/wBIiUY4SIPGQEi4AP8AAAD/AP9IiQZIuAD///8AAP8ASIlGCEi4AAD//wAAAP9IiUYQSLgAAAAA/wAA/0iJRhhIuP///wAAAAD/SIlGIEi4//8A/wAAAP9IiUYoSLgAAP//AP///0iJRjBIx8D//wD/SIlGOEiDxkBJi7GICwAASIsHSYmByAsAAEiLRwhJiYHQCwAASIP+EA=="
+        r#".base64 "VUiJ5VNIgeyQDAAA9gQkAEiJ4UiDwQhJiclJiZmYCwAATYmhoAsAAE2JqagLAABNibGwCwAATYm5uAsAAEm+/wD/AP8A/wBNibGAAQAASb4A/wD/AP8A/02JsYgBAABJvgAAAAAA//8ATYmxkAEAAEnHxgD//wBNibGYAQAASb4AAAD//wAAAE2JsaABAABJibGICwAATInOSIHGAAMAAEi4AP8AAAAA//9IiQZIuAD//wD/AP//SIlGCEi4AAD///8A/wBIiUYQSLgA////AAD//0iJRhhIuAD//wAA//8ASIlGIEi4//8AAP8A/wBIiUYoSLgAAAD//wD/AEiJRjBIuP8A//8A/wD/SIlGOEiDxkBIuAAAAAAA/wAASIkGSLj/AP//AP8A/0iJRghIx8D//wAASIlGEEi4AP////8A/wBIiUYYSLj/AP8AAP///0iJRiBIuP8A/////wD/SIlGKEi4AP//AP///wBIiUYwSLj/AAD//wAA/0iJRjhIg8ZASLgA/////wD/AEiJBkjHwP8A//9IiUYISLj/AP///wD//0iJRhBIuAD///8AAP//SIlGGEi4AAAAAP8AAP9IiUYgSLgA//8A/wD//0iJRihIuP////8AAAAASIlGMEi4////AAD/AP9IiUY4SIPGQEi4AP///////wBIiQZIuAAA/////wAASIlGCEi4/wD/AAD///9IiUYQSLgAAP8AAP8A/0iJRhhIuP//////AAD/SIlGIEi4AP//AAD//wBIiUYoSLj///////8AAEiJRjBIuAD///8AAP8ASIlGOEiDxkBIuAAA/wD//wD/SIkGSLgA/wAA/wD/AEiJRghIuAD//wD//wD/SIlGEEi4AP8A/wD///9IiUYYSLj//wAAAAD//0iJRiBIuAAA//////8ASIlGKEi4AP///wAA/wBIiUYwSLgA//8AAAD/AEiJRjhIg8ZASLgA/wAAAP8A/0iJBki4AP///wAA/wBIiUYISLgAAP//AAAA/0iJRhBIuAAAAAD/AAD/SIlGGEi4////AAAAAP9IiUYgSLj//wD/AAAA/0iJRihIuAAA//8A////SIlGMEjHwP//AP9IiUY4SIPGQEmLsYgLAABIiwdJiYHICwAASItHCEmJgdALAABIg/4Q"
 je 20f
 .base64 "SItHEEmJgdgLAABIg/4Y"
 je 22f
@@ -73,7 +73,7 @@ jmp 210f
 211:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 211b
-.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_camellia_key_spread = sym super::camellia::vg_camellia_key_spread::vg_camellia_key_spread,
         vg_camellia_key_f = sym super::camellia::vg_camellia_key_f::vg_camellia_key_f,
@@ -93,11 +93,11 @@ jne 211b
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 3224 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 3240 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_camellia_ecb_encrypt(schedule: *const [u8; 272], rounds: usize, data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHskAwAAPYEJABJieBJg8AITYnBSYnISYmZmAsAAE2JoaALAABNiamoCwAATYmxsAsAAE2JubgLAABJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb4AAAAAAP//AE2JsZABAABJx8YA//8ATYmxmAEAAEm+AAAA//8AAABNibGgAQAASIP+EmZND27w"
+        r#".base64 "VUiJ5VNIgeyQDAAA9gQkAEmJ4EmDwAhNicFJichJiZmYCwAATYmhoAsAAE2JqagLAABNibGwCwAATYm5uAsAAEm+/wD/AP8A/wBNibGAAQAASb4A/wD/AP8A/02JsYgBAABJvgAAAAAA//8ATYmxkAEAAEnHxgD//wBNibGYAQAASb4AAAD//wAAAE2JsaABAABIg/4SZk0PbvA="
 je 20f
 call {vg_camellia_table_encrypt_24}
 jmp 21f
@@ -142,7 +142,7 @@ jne 23b
 212:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 212b
-.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_camellia_table_encrypt_24 = sym super::camellia::vg_camellia_table_encrypt_24::vg_camellia_table_encrypt_24,
         vg_camellia_table_encrypt_18 = sym super::camellia::vg_camellia_table_encrypt_18::vg_camellia_table_encrypt_18,
@@ -162,11 +162,11 @@ jne 212b
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 3224 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 3240 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_camellia_ecb_decrypt(schedule: *const [u8; 272], rounds: usize, data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHskAwAAPYEJABJieBJg8AITYnBSYnISYmZmAsAAE2JoaALAABNiamoCwAATYmxsAsAAE2JubgLAABJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb4AAAAAAP//AE2JsZABAABJx8YA//8ATYmxmAEAAEm+AAAA//8AAABNibGgAQAASIP+EmZND27w"
+        r#".base64 "VUiJ5VNIgeyQDAAA9gQkAEmJ4EmDwAhNicFJichJiZmYCwAATYmhoAsAAE2JqagLAABNibGwCwAATYm5uAsAAEm+/wD/AP8A/wBNibGAAQAASb4A/wD/AP8A/02JsYgBAABJvgAAAAAA//8ATYmxkAEAAEnHxgD//wBNibGYAQAASb4AAAD//wAAAE2JsaABAABIg/4SZk0PbvA="
 je 20f
 call {vg_camellia_table_decrypt_24}
 jmp 21f
@@ -211,7 +211,7 @@ jne 23b
 212:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 212b
-.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_camellia_table_decrypt_24 = sym super::camellia::vg_camellia_table_decrypt_24::vg_camellia_table_decrypt_24,
         vg_camellia_table_decrypt_18 = sym super::camellia::vg_camellia_table_decrypt_18::vg_camellia_table_decrypt_18,

@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Framework.X86_64.Framed
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.Framework.SigRfl
+public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 public import VerifiedGarbage.Proof.Framework.X86_64.TableFill
 
 /-!
@@ -147,7 +149,7 @@ theorem framedAll {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLev
       (try dsimp only [VG.X86_64.Scrub.retBitsOf]); lit_decide)
     (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl)
     (he : r.contract = api.sig.contract ((abi.withConsts r.consts).withTables api.sig r.tables) pre post
-      api.writeArgs r.stack leak := by rfl)
+      api.writeArgs r.stack leak := by sig_rfl)
     (hk : (api.sig.words 64).length ≤ 6 := by decide) (h64 : n + 24 ≤ 2 ^ 64 := by decide) :
     VerifiedScrubbed target (framed (scrubAll v rb n r.code (lm := lm)))
       (api.sig.contract ((abi.withConsts r.consts).withTables api.sig r.tables) pre post
@@ -172,7 +174,7 @@ theorem framedAllUpFill {lm : Nat} {api : Api} (r : Unscrubbed api target) {a : 
     (ha : stubUp a stack = true := by lit_decide)
     (hl : litSide stack rb = true := by decide)
     (he : r.contract = api.sig.contract ((abi.withConsts r.consts).withTables api.sig r.tables) pre post
-      api.writeArgs r.stack leak := by rfl)
+      api.writeArgs r.stack leak := by sig_rfl)
     (hk : (api.sig.words 64).length ≤ 6 := by decide) (h64 : stack + 24 ≤ 2 ^ 64 := by decide) :
     VerifiedScrubbed target (framed (scrubAll .sse rb stack r.code (lm := lm)))
       (api.sig.contract ((abi.withConsts r.consts).withTables api.sig r.tables) pre post
@@ -185,5 +187,49 @@ theorem framedAllUpFill {lm : Nat} {api : Api} (r : Unscrubbed api target) {a : 
     exact List.all_eq_true.mpr fun f hf' => decide_eq_true (hN f (hf.inames f hf'))
   subst hb
   exact framedKs r he h hpost (hn ▸ Nat.le_trans hf.depth_le ha'.1.1) hn hic hk hsat h64
+
+/-- `framed_scrubbedS` of code with a cleanup `scrubKs` (`scrubAll`,
+`scrubSel`), from its proof: the depth, the indirect calls and `SpSafe` of the
+code without its cleanup. -/
+theorem framed_scrubKsS {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
+    {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
+    {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {K K' : Contract isa}
+    {lm : Nat} {v : VecLevel} {rb n : Nat} {ks : List Nat} {c C : Prog isa}
+    (h : VerifiedScrubbed target C K rb)
+    (hpost : PostOut K rb)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ n) (hn : n ≤ stack)
+    (hcs : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ f ∈ UpperLock.inames c, s₁.syms f = s₂.syms f)
+    (hC : C = scrubKs v rb n ks c (lm := lm) := by rfl)
+    (hK : K = sig.contract A pre post wa stack leak := by sig_rfl)
+    (hK' : K' = sig.contract A pre post wa (stack + 16) leak := by sig_rfl)
+    (hF : FrameAbi A := by
+      first | exact FrameAbi.plain | exact FrameAbi.consts _ | exact FrameAbi.of _ _ (by decide) _)
+    (hsat : ∃ s, (sig.contract A pre post wa (stack + 16) leak).pre s)
+    (hk : (sig.words A.ptrBits).length ≤ 6 := by decide) (h64 : stack + 24 ≤ 2 ^ 64 := by decide) :
+    VerifiedScrubbed target (framed C) K' rb := by
+  subst hC hK hK'
+  obtain ⟨hdep, hin⟩ := scrubKs_depth (v := v) (rb := rb) (ks := ks) (lm := lm) hd
+  exact framed_scrubbedS hF h (by rw [hin]; exact hcs) hk (SpSafe.of_all (scrubKs_spSafe hsp))
+    (Nat.le_trans hdep hn) hpost hsat h64
+
+/-- `framed_scrubKsS` of code that calls nothing indirectly. -/
+theorem framed_scrubKs {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
+    {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
+    {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {K K' : Contract isa}
+    {lm : Nat} {v : VecLevel} {rb n : Nat} {ks : List Nat} {c C : Prog isa}
+    (h : VerifiedScrubbed target C K rb)
+    (hpost : PostOut K rb)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ n) (hn : n ≤ stack)
+    (hi : (UpperLock.inames c).isEmpty = true)
+    (hC : C = scrubKs v rb n ks c (lm := lm) := by rfl)
+    (hK : K = sig.contract A pre post wa stack leak := by sig_rfl)
+    (hK' : K' = sig.contract A pre post wa (stack + 16) leak := by sig_rfl)
+    (hF : FrameAbi A := by
+      first | exact FrameAbi.plain | exact FrameAbi.consts _ | exact FrameAbi.of _ _ (by decide) _)
+    (hsat : ∃ s, (sig.contract A pre post wa (stack + 16) leak).pre s)
+    (hk : (sig.words A.ptrBits).length ≤ 6 := by decide) (h64 : stack + 24 ≤ 2 ^ 64 := by decide) :
+    VerifiedScrubbed target (framed C) K' rb :=
+  framed_scrubKsS h hpost hsp hd hn
+    (fun _ _ _ _ hf => absurd (List.isEmpty_iff.mp hi ▸ hf) List.not_mem_nil) hC hK hK' hF hsat hk h64
 
 end VG.X86_64.Scrub

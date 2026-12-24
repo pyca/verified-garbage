@@ -15,11 +15,11 @@
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 192 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_idea_cfb64_encrypt(schedule: *const [u8; 104], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsuAAAAPYEJABJieBJg8AITYnBSYlZcE2JYXhNiamAAAAATYmxiAAAAE2JuZAAAABmTA9u/kmJ1EmJzQ=="
+        r#".base64 "VUiJ5VNIgey4AAAA9gQkAEmJ4EmDwAhNicFJiVlwTYlheE2JqYAAAABNibGIAAAATYm5kAAAAGZMD27+SYnUSYnN"
 call {vg_idea_mode_prepare}
 .base64 "ZkwPfvhMixhNiRlNhe0="
 je 20f
@@ -28,7 +28,7 @@ call {vg_idea_mode_crypt}
 .base64 "SYsEJEkzAUmJBCRJiwQkSYkBSYPECEmD7QE="
 jne 21b
 20:
-.base64 "ZkwPfvhNixlMiRhJi1lwTYtheE2LqYAAAABNi7GIAAAATYu5kAAAAGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEjzD39EJFjzD39EJGjzD39EJHjzD3+EJIgAAADzD3+EJJgAAADzD3+EJKgAAABIgcS4AAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIgey4AAAA9gQkAPMPf0QkCEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "ZkwPfvhNixlMiRhJi1lwTYtheE2LqYAAAABNi7GIAAAATYu5kAAAAGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEjzD39EJFjzD39EJGjzD39EJHjzD3+EJIgAAADzD3+EJJgAAADzD3+EJKgAAABIgcS4AAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIgey4AAAA9gQkAPMPf0QkCEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_idea_mode_prepare = sym super::idea::vg_idea_mode_prepare::vg_idea_mode_prepare,
         vg_idea_mode_crypt = sym super::idea::vg_idea_mode_crypt::vg_idea_mode_crypt,
@@ -47,11 +47,11 @@ jne 21b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 192 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_idea_cfb64_decrypt(schedule: *const [u8; 104], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsuAAAAPYEJABJieBJg8AITYnBSYlZcE2JYXhNiamAAAAATYmxiAAAAE2JuZAAAABmTA9u/kmJ1EmJzQ=="
+        r#".base64 "VUiJ5VNIgey4AAAA9gQkAEmJ4EmDwAhNicFJiVlwTYlheE2JqYAAAABNibGIAAAATYm5kAAAAGZMD27+SYnUSYnN"
 call {vg_idea_mode_prepare}
 .base64 "ZkwPfvhMixhNiRlNhe0="
 je 20f
@@ -60,7 +60,7 @@ call {vg_idea_mode_crypt}
 .base64 "SYsEJEkzAUmJBCRJiwFJMwQkSYkBSYPECEmD7QE="
 jne 21b
 20:
-.base64 "ZkwPfvhNixlMiRhJi1lwTYtheE2LqYAAAABNi7GIAAAATYu5kAAAAGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEjzD39EJFjzD39EJGjzD39EJHjzD3+EJIgAAADzD3+EJJgAAADzD3+EJKgAAABIgcS4AAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIgey4AAAA9gQkAPMPf0QkCEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "ZkwPfvhNixlMiRhJi1lwTYtheE2LqYAAAABNi7GIAAAATYu5kAAAAGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEjzD39EJFjzD39EJGjzD39EJHjzD3+EJIgAAADzD3+EJJgAAADzD3+EJKgAAABIgcS4AAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIgey4AAAA9gQkAPMPf0QkCEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_idea_mode_prepare = sym super::idea::vg_idea_mode_prepare::vg_idea_mode_prepare,
         vg_idea_mode_crypt = sym super::idea::vg_idea_mode_crypt::vg_idea_mode_crypt,
@@ -79,11 +79,11 @@ jne 21b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 192 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_idea_cfb64_encrypt_final(schedule: *const [u8; 104], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsuAAAAPYEJABJieBJg8AITYnBSYlZcE2JYXhNiamAAAAATYmxiAAAAE2JuZAAAABmTA9u/kmJ1EmJzQ=="
+        r#".base64 "VUiJ5VNIgey4AAAA9gQkAEmJ4EmDwAhNicFJiVlwTYlheE2JqYAAAABNibGIAAAATYm5kAAAAGZMD27+SYnUSYnN"
 call {vg_idea_mode_prepare}
 .base64 "ZkwPfvhMixhNiRlNhe0="
 je 20f
@@ -101,7 +101,7 @@ jne 24b
 23:
 jne 21b
 20:
-.base64 "ZkwPfvhNixlMiRhJi1lwTYtheE2LqYAAAABNi7GIAAAATYu5kAAAAGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEjzD39EJFjzD39EJGjzD39EJHjzD3+EJIgAAADzD3+EJJgAAADzD3+EJKgAAABIgcS4AAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIgey4AAAA9gQkAPMPf0QkCEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "ZkwPfvhNixlMiRhJi1lwTYtheE2LqYAAAABNi7GIAAAATYu5kAAAAGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEjzD39EJFjzD39EJGjzD39EJHjzD3+EJIgAAADzD3+EJJgAAADzD3+EJKgAAABIgcS4AAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIgey4AAAA9gQkAPMPf0QkCEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_idea_mode_prepare = sym super::idea::vg_idea_mode_prepare::vg_idea_mode_prepare,
         vg_idea_mode_crypt = sym super::idea::vg_idea_mode_crypt::vg_idea_mode_crypt,
@@ -120,11 +120,11 @@ jne 21b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 192 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_idea_cfb64_decrypt_final(schedule: *const [u8; 104], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsuAAAAPYEJABJieBJg8AITYnBSYlZcE2JYXhNiamAAAAATYmxiAAAAE2JuZAAAABmTA9u/kmJ1EmJzQ=="
+        r#".base64 "VUiJ5VNIgey4AAAA9gQkAEmJ4EmDwAhNicFJiVlwTYlheE2JqYAAAABNibGIAAAATYm5kAAAAGZMD27+SYnUSYnN"
 call {vg_idea_mode_prepare}
 .base64 "ZkwPfvhMixhNiRlNhe0="
 je 20f
@@ -142,7 +142,7 @@ jne 24b
 23:
 jne 21b
 20:
-.base64 "ZkwPfvhNixlMiRhJi1lwTYtheE2LqYAAAABNi7GIAAAATYu5kAAAAGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEjzD39EJFjzD39EJGjzD39EJHjzD3+EJIgAAADzD3+EJJgAAADzD3+EJKgAAABIgcS4AAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIgey4AAAA9gQkAPMPf0QkCEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "ZkwPfvhNixlMiRhJi1lwTYtheE2LqYAAAABNi7GIAAAATYu5kAAAAGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEjzD39EJFjzD39EJGjzD39EJHjzD3+EJIgAAADzD3+EJJgAAADzD3+EJKgAAABIgcS4AAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIgey4AAAA9gQkAPMPf0QkCEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_idea_mode_prepare = sym super::idea::vg_idea_mode_prepare::vg_idea_mode_prepare,
         vg_idea_mode_crypt = sym super::idea::vg_idea_mode_crypt::vg_idea_mode_crypt,

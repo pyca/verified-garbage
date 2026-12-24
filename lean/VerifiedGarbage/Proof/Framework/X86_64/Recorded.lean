@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.RegFree
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedRun
+public import VerifiedGarbage.Proof.Framework.X86_64.Framed
 public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubPaths
 public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
@@ -3064,5 +3065,43 @@ theorem recorded {A : Abi isa} {sig : Sig} {K : Nat → Contract isa} {stack d r
   exact Recs.scrubbed (recordCalls_recs skip d c) (fun e => (Exec.recs e (recordCalls_recs skip d c) hs hn).1) h
     (by omega) h64 (hA.ghostOk hl (Nat.le_add_right _ _) hsat) fun s₁ s₂ hp => hy s₁ s₂ (Scrub.contract_pub hp)
 
+
+theorem Recs.inames {c c' : Prog isa} (h : Recs c c') : UpperLock.inames c' = UpperLock.inames c := by
+  induction h with
+  | block => rfl
+  | seq _ _ ih₁ ih₂ => simp only [UpperLock.inames, ih₁, ih₂]
+  | ite _ _ ih₁ ih₂ => simp only [UpperLock.inames, ih₁, ih₂]
+  | loop _ ih => simp only [UpperLock.inames, ih]
+  | call _ ih => simp only [UpperLock.inames, ih]
+  | callRec _ _ ih => simp only [UpperLock.inames, framedP, ih, List.nil_append]
+  | frame _ ih => simp only [UpperLock.inames, ih]
+  | icall _ _ ih₁ ih₂ => simp only [UpperLock.inames, ih₁, ih₂]
+  | icallRec _ _ _ ih₁ ih₂ => simp only [UpperLock.inames, framedP, ih₁, ih₂, List.nil_append]
+
+/-- `recorded`, with the function itself in a frame with a record (`framed`):
+a function's proof with stack `n` gives one of `framed (recordCalls d c)`
+with stack `n + 8 * d + 16`, for a function whose arguments are all in
+registers. -/
+theorem recordedFramed {A : Abi isa} {sig : Sig} {K : Nat → Contract isa} {stack d : Nat}
+    {c : Prog isa} {skip : List String} (hA : RecAbi A) (hF : FrameAbi A) (hl : LocalContract A sig K)
+    (h : VerifiedScrubbed target c (K stack) (sig.retBits A.ptrBits))
+    (hs : SpSafe c) (hn : noFp c = true) (hd : c.x86_64Depth ≤ stack)
+    (hy : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n)
+    (hk : (sig.words A.ptrBits).length ≤ 6)
+    (hsat : ∃ s, (K (stack + 8 * d + 16)).pre s) (h64 : stack + 8 * d + 24 ≤ 2 ^ 64) :
+    VerifiedScrubbed target (framed (recordCalls d c skip)) (K (stack + 8 * d + 16)) (sig.retBits A.ptrBits) := by
+  have hl' := hl
+  obtain ⟨pre, post, wa, leak, hK, he⟩ := hl'
+  have hsat' : ∃ s, (K (stack + 8 * d)).pre s := by
+    obtain ⟨s, hs⟩ := hsat
+    rw [hK] at hs ⊢
+    exact ⟨s, hF.preMono hk (Nat.le_add_right _ _) hs⟩
+  have hr := recorded (skip := skip) hA hl h hs hn hd hy hsat' (by omega)
+  have hR := recordCalls_recs skip d c
+  rw [hK] at hr hsat ⊢
+  exact framed_scrubbedS hF hr (by rw [hR.inames]; exact hy) hk (hR.spSafe hs)
+    (Nat.le_trans (recordCalls_depth skip d c) (by omega))
+    (Scrub.postOut_of_local_pre hF.toScrubAbi fun vs m m₁ m₂ r hl hp hb hq => he.onExit vs m m₁ m₂ r hl hb hp hq)
+    hsat h64
 
 end VG.X86_64

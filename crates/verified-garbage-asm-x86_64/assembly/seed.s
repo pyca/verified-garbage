@@ -1010,6 +1010,9 @@ vg_seed_expand_key:
 	.p2align 6
 
 vg_seed_ecb_encrypt:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1096
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -1056,10 +1059,15 @@ vg_seed_ecb_encrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_seed_ecb_decrypt:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1096
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -1106,5 +1114,7 @@ vg_seed_ecb_decrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
