@@ -10,8 +10,9 @@ public import VerifiedGarbage.Impl.Bignum.X86_64.BaseSquare
 are given by their indices, in `edx`, `ecx` and `r8d`, and the working space
 by `rdi`, as the code that calls it has them. It uses no stack, so that
 calls of it run as their code inlined would (`Proof/Framework/X86_64/CallInline.lean`):
-it keeps `rbx`, `rbp` and `r12`–`r15` in the low quadwords of `xmm8`–`xmm13`
-(caller-saved) while it runs, and moves them back from there, without
+it keeps `rbx` and `r12`–`r15` in the low quadwords of `xmm8` and
+`xmm10`–`xmm13` (caller-saved) while it runs, and moves them back from
+there, without
 writing them to memory and loading them back, which costs a stalled
 store-to-load forwarding on some cores. It never writes `rdi`. For `a = b`
 it squares (`BaseSquare.square`), which keeps what it needs in `xmm0`–`xmm3`,

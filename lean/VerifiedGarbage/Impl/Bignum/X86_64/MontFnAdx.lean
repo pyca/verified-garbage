@@ -20,8 +20,9 @@ and `xmm7`, and 22–27, which hold the tiles' multipliers with 19–21, in
 returns, so that it changes only `aAcc`, `aTmp` and `o`. Squares (`a = b`, which the
 indices tell, and so publicly) take the triangular tiles.
 
-As `vg_rsa_mont_mul`, it uses no stack and keeps `rbx`, `rbp` and `r12`–`r15`
-in `xmm8`–`xmm13` while it runs, and moves them back from there.
+As `vg_rsa_mont_mul`, it uses no stack and keeps `rbx` and `r12`–`r15` in
+`xmm8` and `xmm10`–`xmm13` while it runs, and moves them back from there
+(it never writes `rbp`).
 -/
 
 @[expose] public section
