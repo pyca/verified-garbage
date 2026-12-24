@@ -690,6 +690,14 @@ pub(crate) mod vg_mlkem_jprf2;
 pub(crate) mod vg_mlkem_pair_init;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_pair_g_8.rs"]
+pub(crate) mod vg_mlkem1024_pair_g_8;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_pair_prf_14_2_1.rs"]
+pub(crate) mod vg_mlkem1024_pair_prf_14_2_1;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem_prf_block.rs"]
 pub(crate) mod vg_mlkem_prf_block;
 
