@@ -23,26 +23,9 @@ register saved in `x` around code that uses it) need not state of every step.
 
 namespace VG.X86_64
 
-/-- The register an `EVEX.256` operation writes (`EOp.exec`). -/
-def EOp.dstV : EOp → VReg
-  | .bin _ d _ _ | .shift _ d _ _ | .vpermq d _ _ | .valignq d _ _ _ | .vpbroadcastq d _ | .vmovq d _
-  | .vmovqx d _ | .vpmadd52 _ d _ _ | .vpternlogq d _ _ _ | .vprorq d _ _ | .vpsraq d _ _
-  | .vmovdqa64 d _ => d
-
-theorem EOp.exec_setVy (o : EOp) (s : State) : ∃ v, o.exec s = s.setVy o.dstV v := by
-  cases o <;> exact ⟨_, rfl⟩
-
-theorem State.xmm_setVy_ne (s : State) {d : VReg} {x : XReg} (h : d ≠ .lo x) (v : BitVec 256) :
-    (s.setVy d v).xmm x = s.xmm x := by
-  cases d with
-  | lo r =>
-    have hr : x ≠ r := fun e => h (by rw [e])
-    simp only [State.setVy, RegUpd.xmm_setV, hr, ↓reduceIte]
-  | hi r => rfl
-
 /-- The instructions that leave `xmm` register `x` as it is: `scalarI`'s, the SSE and AVX
 operations and the loads of another register (`VOp.dst?`), `vzeroupper`, the `EVEX.256` operations
-and loads of another register (`EOp.dstV`), `neg`, `lea`, `shld`, `dec` of memory, and the stores. -/
+and loads of another register (`EOp.dstV`), `neg`, `lea`, `shld`, and the stores. -/
 def keepsXI (x : XReg) : Instr → Bool
   | .xop op => op.dst != x
   | .movdquLoad d _ => d != x
@@ -57,7 +40,7 @@ def keepsXI (x : XReg) : Instr → Bool
   | .evStore .. => true
   | .evMadd52Load _ d _ _ => d != .lo x
   | .evBroadcastLoad d _ => d != .lo x
-  | .neg _ | .lea .. | .shld .. | .decMem _ => true
+  | .neg _ | .lea .. | .shld .. => true
   | i => scalarI i
 
 /-- Whether every instruction of `c`, and of the functions it calls, is in `keepsXI x`, with no
@@ -147,13 +130,6 @@ theorem exec_keepsX {x : XReg} {i : Instr} (hi : keepsXI x i = true) {s t : Stat
     rw [← h]; rfl
   case shld d r n =>
     simp only [reduceExec, execShld] at h
-    split at h
-    · cases h; rfl
-    · cases h
-  case decMem m =>
-    simp only [reduceExec, execDecMem, Option.bind_eq_some_iff] at h
-    obtain ⟨a, -, h⟩ := h
-    simp only [State.store64] at h
     split at h
     · cases h; rfl
     · cases h

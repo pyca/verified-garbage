@@ -245,7 +245,7 @@ theorem TblOk.congr {s t : State} {D m mi : Nat} (h : TblOk s D m mi) (hm : t.me
 
 /-- Instructions of general-purpose registers, flags and memory alone. -/
 def vkI : Instr → Bool
-  | .neg _ | .shld .. | .decMem _ => true
+  | .neg _ | .shld .. => true
   | i => scalarI i
 
 theorem exec_vk {i : Instr} (hi : vkI i = true) {s t : State} (h : exec i s = some t) : ∀ r, t.vy r = s.vy r := by
@@ -261,8 +261,6 @@ theorem exec_vk {i : Instr} (hi : vkI i = true) {s t : State} (h : exec i s = so
     split at h
     · cases h; intro r; cases r <;> rfl
     · cases h
-  case decMem m =>
-    obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execDecMem_some h; intro r; cases r <;> rfl
   all_goals (revert hi; simp only [vkI]; intro hi; exact sc hi)
 
 theorem vk_keep : ∀ (b : List Instr), b.all vkI = true → ∀ {s : State} {Q : State → Prop},
@@ -279,7 +277,7 @@ theorem lowWords_vk (D : Nat) : (lowWords D).all vkI = true := rfl
 
 theorem shl33_vk : shl33.all vkI = true := rfl
 
-theorem decMem_vk (d : Nat) : [Instr.decMem (sc d)].all vkI = true := rfl
+theorem cntDec_vk (D : Nat) : (cntDec D).all vkI = true := rfl
 
 /-- `f` modulo `2^128` from its first three limbs. -/
 theorem l3_mod (z : Nat → Int) :
@@ -298,24 +296,29 @@ theorem l3_mod (z : Nat → Int) :
         P ^ 3 * Q ^ 4 * z 6 + P ^ 4 * Q ^ 5 * z 7 - 2 ^ 27 * P ^ 5 * Q ^ 5) by ring,
     Int.add_mul_emod_self_left]
 
-theorem decMem_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d k : Nat} (hd : d + 8 ≤ size)
-    (hk : 1 ≤ k) (hk' : k < 2 ^ 64) (hv : word s.mem base d = BitVec.ofNat 64 k) :
-    WP isa (.block [.decMem (sc d)]) s fun t => t.mem = s.mem.writeW (off base d) (BitVec.ofNat 64 (k - 1)) ∧
-      isa.eval .ne t = some (decide (k - 1 ≠ 0)) ∧ t.gpr = s.gpr ∧ (∀ r, t.vy r = s.vy r) ∧ t.rd = s.rd ∧
-      t.wr = s.wr := by
+theorem cntDec_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {D k : Nat} (hd : oCnt D + 8 ≤ size)
+    (hk : 1 ≤ k) (hk' : k < 2 ^ 64) (hv : word s.mem base (oCnt D) = BitVec.ofNat 64 k) :
+    WP isa (.block (cntDec D)) s fun t => t.mem = s.mem.writeW (off base (oCnt D)) (BitVec.ofNat 64 (k - 1)) ∧
+      isa.eval .ne t = some (decide (k - 1 ≠ 0)) ∧ (∀ r, r ≠ .rax → t.gpr r = s.gpr r) ∧
+      (∀ r, t.vy r = s.vy r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   have e : BitVec.ofNat 64 k - 1 = BitVec.ofNat 64 (k - 1) := by
     obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
     rw [Nat.add_sub_cancel, BitVec.ofNat_add]
     exact BitVec.add_sub_cancel _ _
-  refine WP.block_cons_iff.mpr ⟨{ s.setFlags s.cf (some (subOverflow (BitVec.ofNat 64 k) 1 (BitVec.ofNat 64 (k - 1))))
-    (some (BitVec.ofNat 64 (k - 1) == 0)) (some (BitVec.ofNat 64 (k - 1)).msb) with
-      mem := s.mem.writeW (off base d) (BitVec.ofNat 64 (k - 1)) }, ?_, ?_⟩
-  · show execDecMem (sc d) s = some _
-    rw [execDecMem, load_sc hs hd, Option.bind_some, hv, e]
-    exact store_sc (s := s.setFlags s.cf (some (subOverflow (BitVec.ofNat 64 k) 1 (BitVec.ofNat 64 (k - 1))))
-      (some (BitVec.ofNat 64 (k - 1) == 0)) (some (BitVec.ofNat 64 (k - 1)).msb)) ⟨hs.rdi, hs.wr, hs.nowrap⟩ hd _
-  refine WP.block_nil ⟨rfl, ?_, rfl, fun _ => rfl, rfl, rfl⟩
-  · show (some (BitVec.ofNat 64 (k - 1) == 0)).map (!·) = _
+  refine WP.mono (vk_keep _ (cntDec_vk D) (Q := fun t =>
+    t.mem = s.mem.writeW (off base (oCnt D)) (BitVec.ofNat 64 (k - 1)) ∧ isa.eval .ne t = some (decide (k - 1 ≠ 0)) ∧
+      (∀ r, r ≠ .rax → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr) ?_)
+    fun t ⟨h, v⟩ => ⟨h.1, h.2.1, h.2.2.1, v, h.2.2.2⟩
+  rw [cntDec, show [Instr.mov .rax (.mem (sc (oCnt D))), .alu .sub .rax (.imm 1), .store (sc (oCnt D)) .rax] =
+    [.mov .rax (.mem (sc (oCnt D))), .alu .sub .rax (.imm 1)] ++ [.store (sc (oCnt D)) .rax] from rfl,
+    WP.block_append_iff]
+  have h1 : WP isa (.block [.mov .rax (.mem (sc (oCnt D))), .alu .sub .rax (.imm 1)]) s fun t =>
+      t.gpr .rax = BitVec.ofNat 64 (k - 1) ∧ isa.eval .ne t = some (decide (k - 1 ≠ 0)) ∧
+        (∀ r, r ≠ .rax → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+    irun [load_sc hs hd]
+    refine ⟨by rw [hv, e], ?_, fun r hr => by simp only [hr, ↓reduceIte]⟩
+    rw [hv, e]
+    show (some (BitVec.ofNat 64 (k - 1) == 0)).map (!·) = _
     simp only [Option.map_some, Option.some.injEq]
     by_cases h : k - 1 = 0
     · simp [h]
@@ -325,6 +328,11 @@ theorem decMem_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
         omega
       rw [show (BitVec.ofNat 64 (k - 1) == 0) = false from beq_eq_false_iff_ne.mpr this]
       simp [h]
+  refine WP.mono h1 fun t₁ ⟨r1, ev1, g1, m1, rd1, wr1⟩ => ?_
+  have hs₁ : Scr t₁ base size := ⟨by rw [g1 .rdi (by decide)]; exact hs.rdi, wr1 ▸ hs.wr, hs.nowrap⟩
+  refine WP.block_cons_iff.mpr ⟨{ t₁ with mem := t₁.mem.writeW (off base (oCnt D)) (t₁.gpr .rax) },
+    by simp only [reduceExec]; exact store_sc hs₁ hd _, WP.block_nil
+    ⟨by rw [r1, m1], ev1, fun r hr => g1 r (by simpa using hr), rd1, wr1⟩⟩
 
 /-- A batch's update and steps on the numbers: the update gives `-M (f, g)` of
 the pending matrix `M` and a run one update on, its limbs in `CW`. -/
@@ -469,10 +477,10 @@ theorem batchFull_ok {base : Addr} {size D m mi : Nat} {x c : Int} {j n N : Nat}
     rw [m4, k3.2.1, o2.word (Or.inr (by simp only [oST, oCnt]; omega)) (by simp only [oCnt]; omega),
       o1.word (Or.inr (by simp only [oCW, oCnt]; omega)) (by simp only [oCnt]; omega)]
     exact hc
-  refine WP.mono (decMem_ok hs₄ (d := oCnt D) (by simp only [oCnt]; omega) hk1 hk hc4)
+  refine WP.mono (cntDec_ok hs₄ (D := D) (by simp only [oCnt]; omega) hk1 hk hc4)
     fun t₅ ⟨m5, ev5, g5, v5, rd5, wr5⟩ => ?_
-  have hs₅ : Scr t₅ base size := ⟨by rw [g5]; exact hs₄.rdi, wr5 ▸ hs₄.wr, nw⟩
-  have gr : ∀ r, t₅.gpr r = t₃.gpr r := fun r => by rw [g5, g4]
+  have hs₅ : Scr t₅ base size := ⟨by rw [g5 .rdi (by decide)]; exact hs₄.rdi, wr5 ▸ hs₄.wr, nw⟩
+  have gr : ∀ r, r ≠ .rax → t₅.gpr r = t₃.gpr r := fun r hr => by rw [g5 r hr, g4]
   have O5 : Outside base (oCnt D) 8 t₄.mem t₅.mem := by
     rw [m5]; exact writeW_outside _ _ _ (by simp only [oCnt]; omega)
   have vx : ∀ j < 8, t₅.vy (X j) = t.vy (X j) := fun j hj => by rw [v5, x4 j hj, v3, v2]
@@ -495,10 +503,10 @@ theorem batchFull_ok {base : Addr} {size D m mi : Nat} {x c : Int} {j n N : Nat}
       (by simp only [oBS]; omega), m4, k3.2.1, o2.word (Or.inr (by simp only [oST, oBS]; omega))
       (by simp only [oBS]; omega), o1.word (Or.inr (by simp only [oCW, oBS]; omega)) (by simp only [oBS]; omega)]
     exact B.bs
-  · rw [gr, k3.1 .rbx (by decide), kg2 .rbx (by decide), rb]
-  · rw [gr, k3.1 .r14 (by decide), e14, Int.emod_emod_of_dvd _ (dvd_refl _)]
-  · rw [gr, k3.1 .r15 (by decide), e15, Int.emod_emod_of_dvd _ (dvd_refl _)]
-  · rw [gr, k3.1 r (s9 r hr), kg2 r (slw r hr), kp r hr]
+  · rw [gr _ (by decide), k3.1 .rbx (by decide), kg2 .rbx (by decide), rb]
+  · rw [gr _ (by decide), k3.1 .r14 (by decide), e14, Int.emod_emod_of_dvd _ (dvd_refl _)]
+  · rw [gr _ (by decide), k3.1 .r15 (by decide), e15, Int.emod_emod_of_dvd _ (dvd_refl _)]
+  · rw [gr r (by rintro rfl; exact hr (by decide)), k3.1 r (s9 r hr), kg2 r (slw r hr), kp r hr]
   · exact (o1.mono le_rfl (by omega)).trans ((o2.mono (by simp only [oCW, oST]; omega)
       (by simp only [oCW, oST]; omega)).trans (O5'.mono (by simp only [oCW, oCnt]; omega)
       (by simp only [oCW, oCnt]; omega)))

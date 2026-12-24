@@ -504,7 +504,7 @@ def Instr.rspFree : Instr → Bool
   | .leaSym d _ => d != .rsp
   | .storeImm m _ | .storeImm8 m _ => m.noRsp
   | .lea d m => d != .rsp && m.noRsp
-  | .inc d | .dec d => d != .rsp
+  | .inc d | .dec d | .neg d => d != .rsp
   | .vop op => op.rspFree
   | .vbinLoad _ _ _ _ m | .vmovdquStore _ m _ => m.noRsp
   | .zop _ => true
@@ -811,6 +811,9 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
   | dec d =>
     simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
     simp only [reduceExec, execDec, Option.map_some, setRsp_gpr hi, setFlags_setRsp, setReg_setRsp hi]; rfl
+  | neg d =>
+    simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, execNeg, Option.map_some, setRsp_gpr hi, arithFlags_setRsp, setReg_setRsp hi]
   | vop op =>
     simp only [reduceExec, Option.map_some]; congr 1
     cases op <;> simp only [reduceRspFree, VOp.rspFree, bne_iff_ne, ne_eq] at hi

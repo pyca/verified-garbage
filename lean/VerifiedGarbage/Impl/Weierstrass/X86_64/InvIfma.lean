@@ -228,9 +228,14 @@ def stepsLast : List Instr := chunkR 15 true false ++ chunkR 3 false true
 def iter (D : Nat) (steps : List Instr) : List Instr :=
   [.alu .xor .rbx (.imm (-1))] ++ Impl.Weave.weave (update D ++ cwStores D) steps ++ [.alu .xor .rbx (.imm (-1))]
 
+/-- The count of full batches left, at `oCnt`, less one, through `rax`: loaded and stored back
+rather than decremented in memory, so that its flags are as public as the count. -/
+def cntDec (D : Nat) : List Instr :=
+  [.mov .rax (.mem (sc (oCnt D))), .alu .sub .rax (.imm 1), .store (sc (oCnt D)) .rax]
+
 /-- A batch of `51` steps, then the next's low words and matrix, and the count. -/
 def batchFull (D : Nat) : List Instr :=
-  iter D stepsFull ++ lowWords D ++ negs ++ build D ++ [.decMem (sc (oCnt D))]
+  iter D stepsFull ++ lowWords D ++ negs ++ build D ++ cntDec D
 
 /-- The batch of `18` steps. -/
 def batchLast (D : Nat) : List Instr := iter D stepsLast ++ shl33 ++ negs ++ build D
