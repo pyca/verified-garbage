@@ -91,21 +91,20 @@ theorem finish_ok {u : State} {B S : Addr} (hB : u.gpr .rbx = B) (hS : u.gpr .rs
     (h0 : InRegions (u.rd ++ u.wr) S 8) (h8 : InRegions (u.rd ++ u.wr) (S + BitVec.ofNat 64 8) 8)
     (h16 : InRegions (u.rd ++ u.wr) (S + BitVec.ofNat 64 16) 8)
     (h24 : InRegions (u.rd ++ u.wr) (S + BitVec.ofNat 64 24) 8)
-    (h32 : InRegions (u.rd ++ u.wr) (S + BitVec.ofNat 64 32) 8)
     (h40 : InRegions (u.rd ++ u.wr) (S + BitVec.ofNat 64 40) 8) :
     WP isa (.block (finish l)) u fun t => t.gpr .rax = word u.mem B (oF l) &&& 1 ∧
       t.gpr .r15 = u.mem.readW S 64 ∧ t.gpr .r14 = u.mem.readW (S + 8#64) 64 ∧
       t.gpr .r13 = u.mem.readW (S + 16#64) 64 ∧ t.gpr .r12 = u.mem.readW (S + 24#64) 64 ∧
-      t.gpr .rbp = u.mem.readW (S + 32#64) 64 ∧ t.gpr .rbx = u.mem.readW (S + 40#64) 64 ∧ t.mem = u.mem ∧
-      Keep [.rax, .r15, .r14, .r13, .r12, .rbp, .rbx] u t := by
-  refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rax, .r15, .r14, .r13, .r12, .rbp, .rbx] (Q := fun t =>
+      t.gpr .rbx = u.mem.readW (S + 40#64) 64 ∧ t.mem = u.mem ∧
+      Keep [.rax, .r15, .r14, .r13, .r12, .rbx] u t := by
+  refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rax, .r15, .r14, .r13, .r12, .rbx] (Q := fun t =>
     t.gpr .rax = word u.mem B (oF l) &&& 1 ∧
       t.gpr .r15 = u.mem.readW S 64 ∧ t.gpr .r14 = u.mem.readW (S + 8#64) 64 ∧
       t.gpr .r13 = u.mem.readW (S + 16#64) 64 ∧ t.gpr .r12 = u.mem.readW (S + 24#64) 64 ∧
-      t.gpr .rbp = u.mem.readW (S + 32#64) 64 ∧ t.gpr .rbx = u.mem.readW (S + 40#64) 64 ∧ t.mem = u.mem) (by
+      t.gpr .rbx = u.mem.readW (S + 40#64) 64 ∧ t.mem = u.mem) (by
     unfold finish
-    xrun [ea_at'', ea_rsp, BitVec.ofInt_ofNat, hB, hS, hF, h0, h8, h16, h24, h32, h40]) rfl)
-    fun t ⟨⟨a, b, c, d, e, f, g, m⟩, k⟩ => ⟨a, b, c, d, e, f, g, m, k⟩
+    xrun [ea_at'', ea_rsp, BitVec.ofInt_ofNat, hB, hS, hF, h0, h8, h16, h24, h40]) rfl)
+    fun t ⟨⟨a, b, c, d, e, g, m⟩, k⟩ => ⟨a, b, c, d, e, g, m, k⟩
 
 /-! ## The vector code -/
 
@@ -186,13 +185,12 @@ theorem mid_ok (hl : MrOk l) {s : State} {H : Addr} {n c b : Nat}
     (h8 : InRegions (s.rd ++ s.wr) (s.gpr .rsp + 8#64) 8)
     (h16 : InRegions (s.rd ++ s.wr) (s.gpr .rsp + 16#64) 8)
     (h24 : InRegions (s.rd ++ s.wr) (s.gpr .rsp + 24#64) 8)
-    (h32 : InRegions (s.rd ++ s.wr) (s.gpr .rsp + 32#64) 8)
     (h40 : InRegions (s.rd ++ s.wr) (s.gpr .rsp + 40#64) 8) :
     WP isa (VG.Impl.Bignum.X86_64.seqs (setup l ++ [vec l, .block (finish l)])) s fun t =>
       t.gpr .rax = mask (wEnd c (kRun 2 c b (mrE c) (32 * l.W) (32 * l.W))).2 &&& 1 ∧
       t.gpr .r15 = t.mem.readW (s.gpr .rsp) 64 ∧ t.gpr .r14 = t.mem.readW (s.gpr .rsp + 8#64) 64 ∧
       t.gpr .r13 = t.mem.readW (s.gpr .rsp + 16#64) 64 ∧ t.gpr .r12 = t.mem.readW (s.gpr .rsp + 24#64) 64 ∧
-      t.gpr .rbp = t.mem.readW (s.gpr .rsp + 32#64) 64 ∧ t.gpr .rbx = t.mem.readW (s.gpr .rsp + 40#64) 64 ∧
+      t.gpr .rbx = t.mem.readW (s.gpr .rsp + 40#64) 64 ∧
       t.gpr .rsp = s.gpr .rsp ∧ t.wr = s.wr ∧
       Frm H [(arr l aT0, 16 * (8 * (l.W + 2)))] s.mem t.mem := by
   obtain hs : Scr s H (8 * n) := Scr.of_mem hwr hn
@@ -229,10 +227,10 @@ theorem mid_ok (hl : MrOk l) {s : State} {H : Addr} {n c b : Nat}
       (by decide) (by decide) (by decide) (by decide) (by decide)]
   obtain e : t₃.rd ++ t₃.wr = s.rd ++ s.wr := by rw [rd₃, wr₃, rd₂, wr₂]
   refine WP.mono (finish_ok (l := l) bx₃ sp ((hsB.congr wr₃).ld hF8) (by rw [e]; exact h0)
-    (by rw [e]; exact h8) (by rw [e]; exact h16) (by rw [e]; exact h24) (by rw [e]; exact h32)
-    (by rw [e]; exact h40)) fun t ⟨ax, r15, r14, r13, r12, bp, bx, mt, k⟩ => ?_
+    (by rw [e]; exact h8) (by rw [e]; exact h16) (by rw [e]; exact h24)
+    (by rw [e]; exact h40)) fun t ⟨ax, r15, r14, r13, r12, bx, mt, k⟩ => ?_
   rw [mt]
-  refine ⟨by rw [ax, fl], r15, r14, r13, r12, bp, bx, (k.gpr (by decide)).trans sp, by rw [k.2.2, wr₃, wr₂], ?_⟩
+  refine ⟨by rw [ax, fl], r15, r14, r13, r12, bx, (k.gpr (by decide)).trans sp, by rw [k.2.2, wr₃, wr₂], ?_⟩
   exact F₂.trans (frm_area F₃ hBd hd hd' hn' (one_r (p := fun r => r.1 + r.2 ≤ size l) (by omega_arith)))
 
 /-! ## The frame -/
@@ -282,7 +280,7 @@ open VG.Proof.Bignum.X86_64.MontFn (numAt_eq)
 theorem ifma_ok (hl : MrOk l) {s : State} (h : roundPre s)
     (hw : Proof.Rsa.Mont.wOf s.mem (s.gpr .rdi) = l.W) :
     WP isa (ifma l) s fun t =>
-      (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ roundPost s t ∧
+      (∀ r ∈ calleeSaved, r ≠ .rbp → t.gpr r = s.gpr r) ∧ roundPost s t ∧
       Frame [⟨s.gpr .rsp - 56#64, 56⟩, ⟨s.gpr .rdi, (s.gpr .rsi).toNat * 8⟩] s.mem t.mem := by
   obtain ⟨hdim, bm, hctx, hE, hodd, h3, hx⟩ := initial_ctx h
   obtain ⟨hrd, hwr, hn, hsp, hret, hstack, -, -⟩ := h
@@ -358,12 +356,12 @@ theorem ifma_ok (hl : MrOk l) {s : State} (h : roundPre s)
   obtain hmid := mid_ok hl (pushed_gpr _ _ (by decide)) (by rw [wr₁]; simp [Nat.mul_comm]) hn8 hsz hc₁ h3 hodd
     hinv₁ hr1₁ hx₁ hE₁ (by rw [sp₁, rd₁, wr₁]; exact frame_head) (by rw [sp₁, rd₁, wr₁]; exact frame_at 8 (by decide))
     (by rw [sp₁, rd₁, wr₁]; exact frame_at 16 (by decide)) (by rw [sp₁, rd₁, wr₁]; exact frame_at 24 (by decide))
-    (by rw [sp₁, rd₁, wr₁]; exact frame_at 32 (by decide)) (by rw [sp₁, rd₁, wr₁]; exact frame_at 40 (by decide))
+    (by rw [sp₁, rd₁, wr₁]; exact frame_at 40 (by decide))
   rw [← bodyC_inline] at hmid
   unfold ifma
   refine WP.frame (by decide) (by decide) (by decide) h48 ?_
   refine WP.mono (WP.of_inline (bodyC_ok hl) hclear hmid)
-    fun _ ⟨t, hv, unk, ht, _, ax, r15, r14, r13, r12, bp, bx, spt, wrt, Ft⟩ => ?_
+    fun _ ⟨t, hv, unk, ht, _, ax, r15, r14, r13, r12, bx, spt, wrt, Ft⟩ => ?_
   subst ht
   refine ⟨spt, wrt, fun m u fm => ?_⟩
   obtain F : Frame [⟨s.gpr .rdi, (s.gpr .rsi).toNat * 8⟩] (pushed [.rbx, .rbp, .r12, .r13, .r14, .r15] s).mem
@@ -373,7 +371,7 @@ theorem ifma_ok (hl : MrOk l) {s : State} (h : roundPre s)
     (stack_word F hstack hj).trans (hpv j (by simpa using hj))
   obtain st : ∀ j (hj : j < 6), t.mem.readW (s.gpr .rsp - 48#64 + BitVec.ofNat 64 (40 - 8 * j)) 64 =
       s.gpr [Reg.rbx, .rbp, .r12, .r13, .r14, .r15][j] := fun j hj => by rw [sub48 _ j hj]; exact sv j hj
-  rw [sp₁] at r15 r14 r13 r12 bp bx
+  rw [sp₁] at r15 r14 r13 r12 bx
   obtain hEl : mrE c < (2 ^ 2) ^ (32 * l.W) := by
     rw [← hE.e, ← Nat.pow_mul, show 2 * (32 * l.W) = 64 * l.W by omega_arith]
     exact VG.Proof.Bignum.wv_lt _ _ _ _
@@ -384,11 +382,11 @@ theorem ifma_ok (hl : MrOk l) {s : State} (h : roundPre s)
   obtain hF : Region.Disjoint ⟨s.gpr .rsp - 48#64, 48⟩ ⟨s.gpr .rdi, (s.gpr .rsi).toNat * 8⟩ :=
     hstack.sub_left (VG.Offset.sub_below _ (by omega_arith) (by omega_arith))
   dsimp only
-  refine ⟨fun r hr => ?_, ?_, ?_⟩
+  refine ⟨fun r hr hne => ?_, ?_, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · rw [popped_gpr _ _ _ (by decide) (by decide), State.patch_gpr, bx]; exact st 0 (by decide)
-    · rw [popped_gpr _ _ _ (by decide) (by decide), State.patch_gpr, bp]; exact st 1 (by decide)
+    · exact absurd rfl hne
     · rw [popped_rsp, State.patch_gpr, spt, sp₁]; exact BitVec.sub_add_cancel _ _
     · rw [popped_gpr _ _ _ (by decide) (by decide), State.patch_gpr, r12]; exact st 2 (by decide)
     · rw [popped_gpr _ _ _ (by decide) (by decide), State.patch_gpr, r13]; exact st 3 (by decide)
@@ -470,13 +468,18 @@ def Out (s t : State) : Prop :=
   (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ t.mem.readW (s.gpr .rsp) 64 = s.mem.readW (s.gpr .rsp) 64 ∧
     roundPost s t
 
+/-- A layout's round never writes `rbp`. -/
+theorem ifma_fp (hl : MrOk l) : noFp (ifma l) = true := by
+  rcases hl with rfl | rfl | rfl | rfl | rfl <;> lit_decide
+
 /-- A layout's round, from a state of the dispatch. -/
 theorem ifma_out (hl : MrOk l) {s u : State} (h : roundPre s) (hm : u.mem = s.mem) (k : Keep [.rax] s u)
     (hw : Proof.Rsa.Mont.wOf s.mem (s.gpr .rdi) = l.W) : WP isa (ifma l) u (Out s) := by
   obtain hu := pre_congr hm k h
   obtain hsp : u.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
-  refine WP.mono (ifma_ok hl hu (by rw [hm, k.gpr (by decide)]; exact hw)) fun t ⟨hr, hp, hf⟩ => ?_
-  refine ⟨fun r hr' => (hr r hr').trans (k.gpr fun h' => by
+  refine WP.of_fp (ifma_fp hl) (WP.mono (ifma_ok hl hu (by rw [hm, k.gpr (by decide)]; exact hw))
+    fun t ⟨hr, hp, hf⟩ hbp => ?_)
+  refine ⟨fun r hr' => (if hne : r = .rbp then by rw [hne]; exact hbp else hr r hr' hne).trans (k.gpr fun h' => by
     simp only [List.mem_singleton] at h'; subst h'; revert hr'; decide), ?_, post_congr hm k hp⟩
   rw [← hm, ← hsp]
   refine hf.readW (r := ⟨u.gpr .rsp, 8⟩) (Region.contains_self _ _) (fun r hr' => ?_) (by decide)

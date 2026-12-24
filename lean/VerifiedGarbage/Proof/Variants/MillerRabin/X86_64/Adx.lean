@@ -158,6 +158,7 @@ def arith : RoundArith where
   mmInline _ _ _ := rfl
   mmNoMx := by intro o a b; rfl
   mxSafe := by decide +kernel
+  fpSafe := by decide +kernel
   arithDepth := by intro o a b; rfl
   arithSafe := by intro o a b; rfl
 

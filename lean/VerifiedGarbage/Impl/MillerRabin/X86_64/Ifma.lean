@@ -262,12 +262,12 @@ def withVzu (c : Prog isa) : Prog isa := .seq c (.block [.vop .vzeroupper])
 def vec (mul : Prog isa := ammMul l) : Prog isa := withVzu (seqs (table l mul :: windows l mul))
 
 /-- The passing flag into `rax`, and the callee-saved registers back from
-the frame (`rbx` pushed first). -/
+the frame (`rbx` pushed first), but `rbp`, which nothing writes. -/
 def finish : List Instr :=
   [.mov .rax (.mem (at_ .rbx (oF l))), .alu .and .rax (.imm 1),
     .mov .r15 (.mem { base := .rsp, disp := 0 }), .mov .r14 (.mem { base := .rsp, disp := 8 }),
     .mov .r13 (.mem { base := .rsp, disp := 16 }), .mov .r12 (.mem { base := .rsp, disp := 24 }),
-    .mov .rbp (.mem { base := .rsp, disp := 32 }), .mov .rbx (.mem { base := .rsp, disp := 40 })]
+    .mov .rbx (.mem { base := .rsp, disp := 40 })]
 
 /-- The frame's body: its multiplications and conversions into limbs are
 calls of `ammCall`'s and `to52Call`'s functions. -/

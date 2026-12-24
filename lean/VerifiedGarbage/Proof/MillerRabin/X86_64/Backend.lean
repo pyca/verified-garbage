@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 public import VerifiedGarbage.Proof.Framework.X86_64.CalleeSide
 public import VerifiedGarbage.Proof.Framework.X86_64.Depth
 public import VerifiedGarbage.Proof.Framework.X86_64.Frame
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Framework.X86_64.ModeSim
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 public import VerifiedGarbage.Proof.MillerRabin.Contract
@@ -409,7 +410,7 @@ namespace VG.Proof.MillerRabin.X86_64
 
 open VG VG.X86_64
 
-def exited (s : State) : State := popped .r11 13 (popped .rbp 1 s)
+def exited (s : State) : State := popped .r11 13 (popped .r11 1 s)
 
 theorem exited_mem (s : State) : (exited s).mem = s.mem := by simp only [exited, popped_mem]
 
@@ -417,13 +418,9 @@ theorem exited_rsp (s : State) : (exited s).gpr .rsp = s.gpr .rsp + 112#64 := by
   simp only [exited, popped_rsp]
   bv_omega
 
-theorem exited_gpr (s : State) {r : Reg} (hsp : r ≠ .rsp) (hbp : r ≠ .rbp) (h11 : r ≠ .r11) :
+theorem exited_gpr (s : State) {r : Reg} (hsp : r ≠ .rsp) (h11 : r ≠ .r11) :
     (exited s).gpr r = s.gpr r :=
-  (popped_gpr _ _ _ hsp h11).trans (popped_gpr _ _ _ hsp hbp)
-
-theorem exited_rbp (s : State) : (exited s).gpr .rbp = s.mem.readW (s.gpr .rsp) 64 := by
-  unfold exited
-  rw [popped_gpr _ _ _ (by decide : Reg.rbp ≠ Reg.rsp) (by decide : Reg.rbp ≠ Reg.r11), popped_rbp]
+  (popped_gpr _ _ _ hsp h11).trans (popped_gpr _ _ _ hsp h11)
 
 end VG.Proof.MillerRabin.X86_64
 
@@ -470,7 +467,7 @@ private theorem framec_clear {p : BodyPub} {s : State} (h : FramePreC p s) :
 theorem frames_call_ct (M : Mont) {code : Prog isa} (hi : code.InlineOk = true)
     (hcode : code.inline = VG.Impl.MillerRabin.X86_64.body M.mm) :
     RelCT isa (Two FramePreC)
-      (.frame (.push saved) (.frame (.push [.rbp]) code (.pop .rbp 1)) (.pop .r11 13)) fun _ _ => True := by
+      (.frame (.push saved) (.frame (.push [.rbp]) code (.pop .r11 1)) (.pop .r11 13)) fun _ _ => True := by
   apply RelCT.frame (fun _ _ h => framec_sp h)
   apply RelCT.frame (fun a b h => by
     obtain ⟨s, t, hp, rfl, rfl⟩ := h
@@ -502,9 +499,9 @@ private theorem inputPub_eq {s t : State} (hp : roundPub s t) : inputPub s = inp
 theorem round_call_ct (M : Mont) {code : Prog isa} (hi : code.InlineOk = true)
     (hcode : code.inline = VG.Impl.MillerRabin.X86_64.body M.mm) :
     ConstantTime isa roundPre roundPub
-      (.seq (.block stage) (.frame (.push saved) (.frame (.push [.rbp]) code (.pop .rbp 1)) (.pop .r11 13))) := by
+      (.seq (.block stage) (.frame (.push saved) (.frame (.push [.rbp]) code (.pop .r11 1)) (.pop .r11 13))) := by
   have hrel : RelCT isa (Two RoundState)
-      (.seq (.block stage) (.frame (.push saved) (.frame (.push [.rbp]) code (.pop .rbp 1)) (.pop .r11 13)))
+      (.seq (.block stage) (.frame (.push saved) (.frame (.push [.rbp]) code (.pop .r11 1)) (.pop .r11 13)))
       fun _ _ => True := by
     refine RelCT.seq (two_post (Ψ := FramePreC) ?_ ?_) (frames_call_ct M hi hcode)
     · refine stage_ct.mono ?_ (fun _ _ h => h)
@@ -851,39 +848,29 @@ namespace VG.Proof.MillerRabin.X86_64
 
 open VG VG.X86_64 VG.Impl.MillerRabin.X86_64
 
-theorem exited_registers {s t : State} {writes : List Region}
+theorem exited_registers {s t : State}
     (hs : 120 ≤ (s.gpr .rsp).toNat)
-    (hd : ∀ r ∈ writes, Region.Disjoint ⟨s.gpr .rsp - 112#64, 112⟩ r)
-    (hf : Frame writes (entered s).mem t.mem)
     (hsp : t.gpr .rsp = (entered s).gpr .rsp)
     (hbx : t.gpr .rbx = (entered s).mem.readW ((entered s).gpr .rsp + 104#64) 64)
     (h12 : t.gpr .r12 = (entered s).mem.readW ((entered s).gpr .rsp + 96#64) 64)
     (h13 : t.gpr .r13 = (entered s).mem.readW ((entered s).gpr .rsp + 88#64) 64)
     (h14 : t.gpr .r14 = (entered s).mem.readW ((entered s).gpr .rsp + 80#64) 64)
     (h15 : t.gpr .r15 = (entered s).mem.readW ((entered s).gpr .rsp + 72#64) 64) :
-    ∀ r ∈ calleeSaved, (exited t).gpr r = s.gpr r := by
-  have hbp : t.mem.readW (t.gpr .rsp) 64 = s.gpr .rbp := by
-    rw [hsp, entered_rsp]
-    refine Eq.trans ?_ (entered_rbp s hs)
-    apply hf.readW (r := ⟨s.gpr .rsp - 112#64, 112⟩)
-    · simpa only [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero] using
-        Offset.contains_base (s.gpr .rsp - 112#64) (d := 0) (n := 8) (k := 112) (by decide) (by decide)
-    · exact hd
-    · decide
+    ∀ r ∈ calleeSaved, r ≠ .rbp → (exited t).gpr r = s.gpr r := by
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false]
-  rintro r (rfl | rfl | rfl | rfl | rfl | rfl | rfl)
-  · rw [exited_gpr _ (by decide) (by decide) (by decide), hbx]
+  rintro r (rfl | rfl | rfl | rfl | rfl | rfl | rfl) hne
+  · rw [exited_gpr _ (by decide) (by decide), hbx]
     exact entered_saved_at s hs (j := 0) (by decide +kernel)
-  · exact (exited_rbp t).trans hbp
+  · exact absurd rfl hne
   · rw [exited_rsp, hsp, entered_rsp]
     bv_omega
-  · rw [exited_gpr _ (by decide) (by decide) (by decide), h12]
+  · rw [exited_gpr _ (by decide) (by decide), h12]
     exact entered_saved_at s hs (j := 1) (by decide +kernel)
-  · rw [exited_gpr _ (by decide) (by decide) (by decide), h13]
+  · rw [exited_gpr _ (by decide) (by decide), h13]
     exact entered_saved_at s hs (j := 2) (by decide +kernel)
-  · rw [exited_gpr _ (by decide) (by decide) (by decide), h14]
+  · rw [exited_gpr _ (by decide) (by decide), h14]
     exact entered_saved_at s hs (j := 3) (by decide +kernel)
-  · rw [exited_gpr _ (by decide) (by decide) (by decide), h15]
+  · rw [exited_gpr _ (by decide) (by decide), h15]
     exact entered_saved_at s hs (j := 4) (by decide +kernel)
 
 end VG.Proof.MillerRabin.X86_64
@@ -907,7 +894,7 @@ theorem round_frames {s : State} {body : Prog isa} {Q : State → Prop}
     (hb : WP isa body (entered s) fun t =>
       t.gpr .rsp = (entered s).gpr .rsp ∧ t.wr = (entered s).wr ∧ ∀ m u,
         Frame [⟨(entered s).gpr .rsp, 112⟩] t.mem m → Q { exited t with mem := m, unknowns := u }) :
-    WP isa (.frame (.push saved) (.frame (.push [.rbp]) body (.pop .rbp 1))
+    WP isa (.frame (.push saved) (.frame (.push [.rbp]) body (.pop .r11 1))
       (.pop .r11 13)) s Q := by
   have hn : saved.length = 13 := by decide +kernel
   have h104 : 8 * saved.length ≤ (s.gpr .rsp).toNat := by rw [hn]; omega_arith
@@ -933,12 +920,12 @@ theorem round_frames {s : State} {body : Prog isa} {Q : State → Prop}
   · -- The outer pop reads its own frame, which the inner frame's loss leaves
     -- alone, and both frames are in the 112 bytes below `rsp`.
     rw [hE] at f₁
-    have hP : (popped .rbp ([Reg.rbp] : List Reg).length t).gpr .rsp = (entered s).gpr .rsp + 8 := by
+    have hP : (popped .r11 ([Reg.rbp] : List Reg).length t).gpr .rsp = (entered s).gpr .rsp + 8 := by
       rw [popped_rsp, hsp]; rfl
     have hr : ∀ i < saved.length,
-        m₁.readW ((popped .rbp ([Reg.rbp] : List Reg).length t).gpr .rsp + BitVec.ofNat 64 (8 * i)) 64 =
-          (popped .rbp ([Reg.rbp] : List Reg).length t).mem.readW
-            ((popped .rbp ([Reg.rbp] : List Reg).length t).gpr .rsp + BitVec.ofNat 64 (8 * i)) 64 := by
+        m₁.readW ((popped .r11 ([Reg.rbp] : List Reg).length t).gpr .rsp + BitVec.ofNat 64 (8 * i)) 64 =
+          (popped .r11 ([Reg.rbp] : List Reg).length t).mem.readW
+            ((popped .r11 ([Reg.rbp] : List Reg).length t).gpr .rsp + BitVec.ofNat 64 (8 * i)) 64 := by
       intro i hi'
       rw [hn] at hi'
       rw [popped_mem, hP, show (entered s).gpr .rsp + 8 + BitVec.ofNat 64 (8 * i) =
@@ -985,10 +972,10 @@ theorem framed_call_ok (M : Mont) {code : Prog isa} {s : State} {B : Addr}
     (hd : Region.Disjoint ⟨B, 8 * n⟩ ⟨s.gpr .rsp - 112#64, 112⟩)
     (hv : ∀ p ∈ restoreSlots, (entered s).mem.readW
       ((entered s).gpr .rsp + BitVec.ofNat 64 p.2) 64 = word (entered s).mem B (8 * p.1)) :
-    WP isa (.frame (.push saved) (.frame (.push [.rbp]) code (.pop .rbp 1))
+    WP isa (.frame (.push saved) (.frame (.push [.rbp]) code (.pop .r11 1))
       (.pop .r11 13)) s fun t =>
       t.gpr .rax = BitVec.ofNat 64 (Proof.MillerRabin.Round.round c b).toNat ∧
-      (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧
+      (∀ r ∈ calleeSaved, r ≠ .rbp → t.gpr r = s.gpr r) ∧
       Proof.MillerRabin.Round.Keeps Proof.MillerRabin.Round.extended B n w s.mem t.mem ∧
       Frame [⟨s.gpr .rsp - 120#64, 120⟩, ⟨B, 8 * n⟩] s.mem t.mem := by
   apply round_frames hs
@@ -1012,18 +999,9 @@ theorem framed_call_ok (M : Mont) {code : Prog isa} {s : State} {B : Addr}
     rw [entered_rsp]; exact Offset.sub_below _ (by decide) (by decide)
   dsimp only
   refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [exited_gpr _ (by decide) (by decide) (by decide)]
+  · rw [exited_gpr _ (by decide) (by decide)]
     exact hr
-  · apply exited_registers hs ?_ hf hsp hbx h12 h13 h14 h15
-    intro r hr'
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
-    rcases hr' with rfl | rfl
-    · rw [hole, entered_rsp]
-      change Region.Disjoint ⟨s.gpr .rsp - 112#64, 112⟩ ⟨s.gpr .rsp - 112#64 - 8#64, 8⟩
-      have heq : s.gpr .rsp - 112#64 - 8#64 = s.gpr .rsp - 120#64 := by bv_omega_arith
-      rw [heq, Offset.sub_ofNat_eq (s.gpr .rsp) (by decide : 112 ≤ 120)]
-      exact Offset.disjoint_base _ (by decide) (by decide)
-    · exact hd.symm
+  · exact exited_registers hs hsp hbx h12 h13 h14 h15
   · intro i hi' hh ha ht
     refine (hB i hi').trans ((hp i hi' hh ha ht).trans ?_)
     apply (entered_frame s hs).bytes (R := ⟨B, 8 * n⟩) ?_ ?_ hi'
@@ -1085,9 +1063,9 @@ private theorem result32' (p : Bool) :
 
 theorem round_call_math_ok (M : Mont) {code : Prog isa} (hi : code.InlineOk = true)
     (hcode : code.inline = VG.Impl.MillerRabin.X86_64.body M.mm) {s : State} (hpre : roundPre s) :
-    WP isa (.seq (.block stage) (.frame (.push saved) (.frame (.push [.rbp]) code (.pop .rbp 1)) (.pop .r11 13)))
+    WP isa (.seq (.block stage) (.frame (.push saved) (.frame (.push [.rbp]) code (.pop .r11 1)) (.pop .r11 13)))
       s fun t =>
-      (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ roundPost s t ∧
+      (∀ r ∈ calleeSaved, r ≠ .rbp → t.gpr r = s.gpr r) ∧ roundPost s t ∧
       Frame [⟨s.gpr .rsp - 120#64, 120⟩, ⟨s.gpr .rdi, (s.gpr .rsi).toNat * 8⟩] s.mem t.mem := by
   obtain ⟨hdim, bm, hc, he, hodd, h3, hx⟩ := initial_ctx hpre
   rcases hpre with ⟨hrd, hwr, hn, hsp, hret, hstack, hL, hP⟩
@@ -1130,7 +1108,7 @@ theorem round_call_math_ok (M : Mont) {code : Prog isa} (hi : code.InlineOk = tr
   refine WP.mono (framed_call_ok M hi hcode hclear hhole hsu hce hdim hee hodd h3 hXe hdu.symm
     (entered_saved_headers hv hm hsu hc.good.scr.nowrap hz hdu)) ?_
   rintro t ⟨hout, hregs, hkeep, hframe⟩
-  refine ⟨fun r hr => (hregs r hr).trans (hk.gpr (by revert r; decide)), ⟨?_, ?_⟩, ?_⟩
+  refine ⟨fun r hr hne => (hregs r hr hne).trans (hk.gpr (by revert r; decide)), ⟨?_, ?_⟩, ?_⟩
   · intro b' hb'
     have heq : Proof.MillerRabin.Round.round c b = Proof.MillerRabin.Round.round c b' := by
       apply round_eq_of_mont (by have hc3 : 3 ≤ c := h3; omega_arith) hR
@@ -1148,14 +1126,19 @@ theorem round_call_math_ok (M : Mont) {code : Prog isa} (hi : code.InlineOk = tr
 theorem round_call_correct (M : Mont) {code : Prog isa} (hi : code.InlineOk = true)
     (hcode : code.inline = VG.Impl.MillerRabin.X86_64.body M.mm)
     (hload : ∀ i ∈ instrs (.seq (.block stage)
-      (.frame (.push saved) (.frame (.push [.rbp]) code (.pop .rbp 1)) (.pop .r11 13)) : Prog isa),
+      (.frame (.push saved) (.frame (.push [.rbp]) code (.pop .r11 1)) (.pop .r11 13)) : Prog isa),
         loadsMxcsr i = false)
+    (hfp : noFp (.seq (.block stage)
+      (.frame (.push saved) (.frame (.push [.rbp]) code (.pop .r11 1)) (.pop .r11 13)) : Prog isa) = true)
     (s : State) (h : roundPre s) :
     ∃ tr t, Exec isa (.seq (.block stage)
-      (.frame (.push saved) (.frame (.push [.rbp]) code (.pop .rbp 1)) (.pop .r11 13))) s tr t ∧
+      (.frame (.push saved) (.frame (.push [.rbp]) code (.pop .r11 1)) (.pop .r11 13))) s tr t ∧
       abiPreserved s t ∧ roundPost s t := by
   obtain ⟨tr, t, he, hregs, hp, hf⟩ := round_call_math_ok M hi hcode h
-  refine ⟨tr, t, he, ⟨hregs, ?_, ?_⟩, hp⟩
+  refine ⟨tr, t, he, ⟨fun r hr => ?_, ?_, ?_⟩, hp⟩
+  · by_cases hne : r = .rbp
+    · rw [hne]; exact Exec.fp hfp he
+    · exact hregs r hr hne
   · apply hf.readW (r := ⟨s.gpr .rsp, 8⟩)
     · simp only [Region.Contains, BitVec.sub_self]
       decide
@@ -1256,6 +1239,8 @@ structure RoundArith where
   mmNoMx : ∀ o a b, (mm o a b).allInstrs (fun i => !touchesMxcsr i) = true
   /-- The round never touches MXCSR (so never loads it). -/
   mxSafe : (round mm).allInstrs (fun i => !touchesMxcsr i) = true
+  /-- The round never writes `rbp`. -/
+  fpSafe : noFp (round mm) = true
   arithDepth : ∀ o a b, (mont.mm o a b).x86_64Depth = 0
   arithSafe : ∀ o a b, (mont.mm o a b).allInstrs (fun i => !loadsMxcsr i && !isa.writesSp i) = true
 
@@ -1289,7 +1274,7 @@ theorem RoundArith.no_mx_load (v : RoundArith) : ∀ i ∈ instrs (round v.mm), 
 /-- `round v.mm` is correct. -/
 theorem RoundArith.round_correct (v : RoundArith) (s : State) (h : roundPre s) :
     ∃ tr t, Exec isa (round v.mm) s tr t ∧ abiPreserved s t ∧ roundPost s t :=
-  round_call_correct v.mont v.body_inlineOk v.body_inline v.no_mx_load s h
+  round_call_correct v.mont v.body_inlineOk v.body_inline v.no_mx_load v.fpSafe s h
 
 theorem RoundArith.round_ct (v : RoundArith) : ConstantTime isa roundPre roundPub (round v.mm) :=
   round_call_ct v.mont v.body_inlineOk v.body_inline

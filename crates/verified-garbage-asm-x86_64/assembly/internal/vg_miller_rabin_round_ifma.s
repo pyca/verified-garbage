@@ -1007,7 +1007,7 @@ vg_miller_rabin_round_ifma:
 	mov r15, QWORD PTR [rsp+72]
 	mov rax, QWORD PTR [rdi+176]
 	and rax, 1
-	pop rbp
+	pop r11
 	pop r11
 	pop r11
 	pop r11
@@ -1722,7 +1722,6 @@ vg_miller_rabin_round_ifma:
 	mov r14, QWORD PTR [rsp+8]
 	mov r13, QWORD PTR [rsp+16]
 	mov r12, QWORD PTR [rsp+24]
-	mov rbp, QWORD PTR [rsp+32]
 	mov rbx, QWORD PTR [rsp+40]
 	pop r11
 	pop r11
@@ -2372,7 +2371,6 @@ vg_miller_rabin_round_ifma:
 	mov r14, QWORD PTR [rsp+8]
 	mov r13, QWORD PTR [rsp+16]
 	mov r12, QWORD PTR [rsp+24]
-	mov rbp, QWORD PTR [rsp+32]
 	mov rbx, QWORD PTR [rsp+40]
 	pop r11
 	pop r11
@@ -2962,7 +2960,6 @@ vg_miller_rabin_round_ifma:
 	mov r14, QWORD PTR [rsp+8]
 	mov r13, QWORD PTR [rsp+16]
 	mov r12, QWORD PTR [rsp+24]
-	mov rbp, QWORD PTR [rsp+32]
 	mov rbx, QWORD PTR [rsp+40]
 	pop r11
 	pop r11
@@ -3528,7 +3525,6 @@ vg_miller_rabin_round_ifma:
 	mov r14, QWORD PTR [rsp+8]
 	mov r13, QWORD PTR [rsp+16]
 	mov r12, QWORD PTR [rsp+24]
-	mov rbp, QWORD PTR [rsp+32]
 	mov rbx, QWORD PTR [rsp+40]
 	pop r11
 	pop r11
@@ -4058,7 +4054,6 @@ vg_miller_rabin_round_ifma:
 	mov r14, QWORD PTR [rsp+8]
 	mov r13, QWORD PTR [rsp+16]
 	mov r12, QWORD PTR [rsp+24]
-	mov rbp, QWORD PTR [rsp+32]
 	mov rbx, QWORD PTR [rsp+40]
 	pop r11
 	pop r11

@@ -23,7 +23,8 @@ def bookkeeping : List (Nat × Reg) :=
     (kRandLen, .r9), (kChecks, .rax), (kI, .r10), (kUsed, .r11)]
 
 /-- The outer frame's eight caller-saved values and five callee-saved registers.
-`rbp` occupies the inner frame. -/
+The inner frame's word keeps the stack aligned for the calls; nothing
+writes `rbp`, so it is not restored. -/
 def saved : List Reg := [.rbx, .r12, .r13, .r14, .r15] ++ bookkeeping.map (·.2)
 
 def stage : List Instr := bookkeeping.map fun e => .mov e.2 (.mem (hdr e.1))
@@ -52,7 +53,7 @@ def restorePairs (ps : List (Nat × Nat)) : List Instr :=
 def restoreBookkeeping : List Instr := restorePairs restoreSlots
 
 /-- Restore five callee-saved registers and return the passing flag.
-The sixth, `rbp`, is restored by the inner frame's pop. -/
+The sixth, `rbp`, is never written. -/
 def restoreAndReturn : List Instr :=
   [.mov .rbx (.mem { base := .rsp, disp := 104 }), .mov .r12 (.mem { base := .rsp, disp := 96 }),
     .mov .r13 (.mem { base := .rsp, disp := 88 }), .mov .r14 (.mem { base := .rsp, disp := 80 }),
@@ -69,7 +70,7 @@ def round (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
     (.frame (.push saved)
       (.frame (.push [.rbp])
         (body mul)
-        (.pop .rbp 1))
+        (.pop .r11 1))
       (.pop .r11 13))
 
 end VG.Impl.MillerRabin.X86_64

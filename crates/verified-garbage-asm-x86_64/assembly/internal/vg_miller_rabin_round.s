@@ -992,7 +992,7 @@ vg_miller_rabin_round:
 	mov r15, QWORD PTR [rsp+72]
 	mov rax, QWORD PTR [rdi+176]
 	and rax, 1
-	pop rbp
+	pop r11
 	pop r11
 	pop r11
 	pop r11
