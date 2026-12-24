@@ -101,9 +101,15 @@ def order (k : Nat) : List Instr :=
 /-- The registers that then hold the sums of consecutive coefficients. -/
 def outs (y : Bool) (k : Nat) : List XReg := bif y then [.xmm3, .xmm1, .xmm0, .xmm2] else [.xmm0, .xmm1, .xmm2, rE k]
 
+/-- `d ← d mod q` for the doublewords of `d` in `[-q, 2q)`. SSE2 has no `pminud`, with which an `x` below 0 is
+the larger of `x` and `x + q`. -/
+def fixq (y : Bool) (d : XReg) : List Instr :=
+  bif y then [xmov .xmm13 d, xb .paddd .xmm13 .xmm15, xb .pminud d .xmm13, xmov .xmm13 d, xb .psubd .xmm13 .xmm15, xb .pminud d .xmm13]
+  else vcadd d .xmm13 ++ vcsub d .xmm13
+
 /-- `r`, less `bias`, added to the coefficients at `[rdi + o]`. -/
 def put (y : Bool) (r : XReg) (o : Nat) : List Instr :=
-  opM y .paddd .vpaddd r (at_ .rdi o) ++ em y (xb .psubd r .xmm14 :: vcadd r .xmm13 ++ vcsub r .xmm13) ++ stV y (at_ .rdi o) r
+  opM y .paddd .vpaddd r (at_ .rdi o) ++ em y (xb .psubd r .xmm14 :: fixq y r) ++ stV y (at_ .rdi o) r
 
 /-- The sums `k` added to `f`. -/
 def fin (y : Bool) (k : Nat) : List Instr :=

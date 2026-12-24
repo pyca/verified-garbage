@@ -79,43 +79,31 @@ vg_mldsa_add_windows_avx2:
 	vperm2i128 ymm2, ymm2, ymm4, 49
 	vpaddd ymm3, ymm3, YMMWORD PTR [rdi]
 	vpsubd ymm3, ymm3, ymm14
-	vpsrad ymm13, ymm3, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm3, ymm3, ymm13
-	vpsubd ymm3, ymm3, ymm15
-	vpsrad ymm13, ymm3, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm3, ymm3, ymm13
+	vpaddd ymm13, ymm3, ymm15
+	vpminud ymm3, ymm3, ymm13
+	vpsubd ymm13, ymm3, ymm15
+	vpminud ymm3, ymm3, ymm13
 	vmovdqu YMMWORD PTR [rdi], ymm3
 	vpaddd ymm1, ymm1, YMMWORD PTR [rdi+32]
 	vpsubd ymm1, ymm1, ymm14
-	vpsrad ymm13, ymm1, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm1, ymm1, ymm13
-	vpsubd ymm1, ymm1, ymm15
-	vpsrad ymm13, ymm1, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm1, ymm1, ymm13
+	vpaddd ymm13, ymm1, ymm15
+	vpminud ymm1, ymm1, ymm13
+	vpsubd ymm13, ymm1, ymm15
+	vpminud ymm1, ymm1, ymm13
 	vmovdqu YMMWORD PTR [rdi+32], ymm1
 	vpaddd ymm0, ymm0, YMMWORD PTR [rdi+64]
 	vpsubd ymm0, ymm0, ymm14
-	vpsrad ymm13, ymm0, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm0, ymm0, ymm13
-	vpsubd ymm0, ymm0, ymm15
-	vpsrad ymm13, ymm0, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm0, ymm0, ymm13
+	vpaddd ymm13, ymm0, ymm15
+	vpminud ymm0, ymm0, ymm13
+	vpsubd ymm13, ymm0, ymm15
+	vpminud ymm0, ymm0, ymm13
 	vmovdqu YMMWORD PTR [rdi+64], ymm0
 	vpaddd ymm2, ymm2, YMMWORD PTR [rdi+96]
 	vpsubd ymm2, ymm2, ymm14
-	vpsrad ymm13, ymm2, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm2, ymm2, ymm13
-	vpsubd ymm2, ymm2, ymm15
-	vpsrad ymm13, ymm2, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm2, ymm2, ymm13
+	vpaddd ymm13, ymm2, ymm15
+	vpminud ymm2, ymm2, ymm13
+	vpsubd ymm13, ymm2, ymm15
+	vpminud ymm2, ymm2, ymm13
 	vmovdqu YMMWORD PTR [rdi+96], ymm2
 	vpunpcklwd ymm0, ymm5, ymm9
 	vpunpckhwd ymm5, ymm5, ymm9
@@ -131,43 +119,31 @@ vg_mldsa_add_windows_avx2:
 	vperm2i128 ymm2, ymm2, ymm5, 49
 	vpaddd ymm3, ymm3, YMMWORD PTR [rdi+128]
 	vpsubd ymm3, ymm3, ymm14
-	vpsrad ymm13, ymm3, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm3, ymm3, ymm13
-	vpsubd ymm3, ymm3, ymm15
-	vpsrad ymm13, ymm3, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm3, ymm3, ymm13
+	vpaddd ymm13, ymm3, ymm15
+	vpminud ymm3, ymm3, ymm13
+	vpsubd ymm13, ymm3, ymm15
+	vpminud ymm3, ymm3, ymm13
 	vmovdqu YMMWORD PTR [rdi+128], ymm3
 	vpaddd ymm1, ymm1, YMMWORD PTR [rdi+160]
 	vpsubd ymm1, ymm1, ymm14
-	vpsrad ymm13, ymm1, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm1, ymm1, ymm13
-	vpsubd ymm1, ymm1, ymm15
-	vpsrad ymm13, ymm1, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm1, ymm1, ymm13
+	vpaddd ymm13, ymm1, ymm15
+	vpminud ymm1, ymm1, ymm13
+	vpsubd ymm13, ymm1, ymm15
+	vpminud ymm1, ymm1, ymm13
 	vmovdqu YMMWORD PTR [rdi+160], ymm1
 	vpaddd ymm0, ymm0, YMMWORD PTR [rdi+192]
 	vpsubd ymm0, ymm0, ymm14
-	vpsrad ymm13, ymm0, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm0, ymm0, ymm13
-	vpsubd ymm0, ymm0, ymm15
-	vpsrad ymm13, ymm0, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm0, ymm0, ymm13
+	vpaddd ymm13, ymm0, ymm15
+	vpminud ymm0, ymm0, ymm13
+	vpsubd ymm13, ymm0, ymm15
+	vpminud ymm0, ymm0, ymm13
 	vmovdqu YMMWORD PTR [rdi+192], ymm0
 	vpaddd ymm2, ymm2, YMMWORD PTR [rdi+224]
 	vpsubd ymm2, ymm2, ymm14
-	vpsrad ymm13, ymm2, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm2, ymm2, ymm13
-	vpsubd ymm2, ymm2, ymm15
-	vpsrad ymm13, ymm2, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm2, ymm2, ymm13
+	vpaddd ymm13, ymm2, ymm15
+	vpminud ymm2, ymm2, ymm13
+	vpsubd ymm13, ymm2, ymm15
+	vpminud ymm2, ymm2, ymm13
 	vmovdqu YMMWORD PTR [rdi+224], ymm2
 	vpunpcklwd ymm0, ymm6, ymm10
 	vpunpckhwd ymm6, ymm6, ymm10
@@ -183,43 +159,31 @@ vg_mldsa_add_windows_avx2:
 	vperm2i128 ymm2, ymm2, ymm6, 49
 	vpaddd ymm3, ymm3, YMMWORD PTR [rdi+256]
 	vpsubd ymm3, ymm3, ymm14
-	vpsrad ymm13, ymm3, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm3, ymm3, ymm13
-	vpsubd ymm3, ymm3, ymm15
-	vpsrad ymm13, ymm3, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm3, ymm3, ymm13
+	vpaddd ymm13, ymm3, ymm15
+	vpminud ymm3, ymm3, ymm13
+	vpsubd ymm13, ymm3, ymm15
+	vpminud ymm3, ymm3, ymm13
 	vmovdqu YMMWORD PTR [rdi+256], ymm3
 	vpaddd ymm1, ymm1, YMMWORD PTR [rdi+288]
 	vpsubd ymm1, ymm1, ymm14
-	vpsrad ymm13, ymm1, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm1, ymm1, ymm13
-	vpsubd ymm1, ymm1, ymm15
-	vpsrad ymm13, ymm1, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm1, ymm1, ymm13
+	vpaddd ymm13, ymm1, ymm15
+	vpminud ymm1, ymm1, ymm13
+	vpsubd ymm13, ymm1, ymm15
+	vpminud ymm1, ymm1, ymm13
 	vmovdqu YMMWORD PTR [rdi+288], ymm1
 	vpaddd ymm0, ymm0, YMMWORD PTR [rdi+320]
 	vpsubd ymm0, ymm0, ymm14
-	vpsrad ymm13, ymm0, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm0, ymm0, ymm13
-	vpsubd ymm0, ymm0, ymm15
-	vpsrad ymm13, ymm0, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm0, ymm0, ymm13
+	vpaddd ymm13, ymm0, ymm15
+	vpminud ymm0, ymm0, ymm13
+	vpsubd ymm13, ymm0, ymm15
+	vpminud ymm0, ymm0, ymm13
 	vmovdqu YMMWORD PTR [rdi+320], ymm0
 	vpaddd ymm2, ymm2, YMMWORD PTR [rdi+352]
 	vpsubd ymm2, ymm2, ymm14
-	vpsrad ymm13, ymm2, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm2, ymm2, ymm13
-	vpsubd ymm2, ymm2, ymm15
-	vpsrad ymm13, ymm2, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm2, ymm2, ymm13
+	vpaddd ymm13, ymm2, ymm15
+	vpminud ymm2, ymm2, ymm13
+	vpsubd ymm13, ymm2, ymm15
+	vpminud ymm2, ymm2, ymm13
 	vmovdqu YMMWORD PTR [rdi+352], ymm2
 	vpunpcklwd ymm0, ymm7, ymm11
 	vpunpckhwd ymm7, ymm7, ymm11
@@ -235,43 +199,31 @@ vg_mldsa_add_windows_avx2:
 	vperm2i128 ymm2, ymm2, ymm7, 49
 	vpaddd ymm3, ymm3, YMMWORD PTR [rdi+384]
 	vpsubd ymm3, ymm3, ymm14
-	vpsrad ymm13, ymm3, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm3, ymm3, ymm13
-	vpsubd ymm3, ymm3, ymm15
-	vpsrad ymm13, ymm3, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm3, ymm3, ymm13
+	vpaddd ymm13, ymm3, ymm15
+	vpminud ymm3, ymm3, ymm13
+	vpsubd ymm13, ymm3, ymm15
+	vpminud ymm3, ymm3, ymm13
 	vmovdqu YMMWORD PTR [rdi+384], ymm3
 	vpaddd ymm1, ymm1, YMMWORD PTR [rdi+416]
 	vpsubd ymm1, ymm1, ymm14
-	vpsrad ymm13, ymm1, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm1, ymm1, ymm13
-	vpsubd ymm1, ymm1, ymm15
-	vpsrad ymm13, ymm1, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm1, ymm1, ymm13
+	vpaddd ymm13, ymm1, ymm15
+	vpminud ymm1, ymm1, ymm13
+	vpsubd ymm13, ymm1, ymm15
+	vpminud ymm1, ymm1, ymm13
 	vmovdqu YMMWORD PTR [rdi+416], ymm1
 	vpaddd ymm0, ymm0, YMMWORD PTR [rdi+448]
 	vpsubd ymm0, ymm0, ymm14
-	vpsrad ymm13, ymm0, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm0, ymm0, ymm13
-	vpsubd ymm0, ymm0, ymm15
-	vpsrad ymm13, ymm0, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm0, ymm0, ymm13
+	vpaddd ymm13, ymm0, ymm15
+	vpminud ymm0, ymm0, ymm13
+	vpsubd ymm13, ymm0, ymm15
+	vpminud ymm0, ymm0, ymm13
 	vmovdqu YMMWORD PTR [rdi+448], ymm0
 	vpaddd ymm2, ymm2, YMMWORD PTR [rdi+480]
 	vpsubd ymm2, ymm2, ymm14
-	vpsrad ymm13, ymm2, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm2, ymm2, ymm13
-	vpsubd ymm2, ymm2, ymm15
-	vpsrad ymm13, ymm2, 31
-	vpand ymm13, ymm13, ymm15
-	vpaddd ymm2, ymm2, ymm13
+	vpaddd ymm13, ymm2, ymm15
+	vpminud ymm2, ymm2, ymm13
+	vpsubd ymm13, ymm2, ymm15
+	vpminud ymm2, ymm2, ymm13
 	vmovdqu YMMWORD PTR [rdi+480], ymm2
 	mov rax, rcx
 	shl rax, 2

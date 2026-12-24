@@ -149,11 +149,19 @@ def setB (p : Ptr) (v : Nat) : List Instr := [Impl.MlKem.X86_64.loadImm .rax (Bi
 /-- The 8 bytes `v` to `p`. -/
 def setQ (p : Ptr) (v : Nat) : List Instr := [Impl.MlKem.X86_64.loadImm .rax (BitVec.ofNat 32 v), .store (at_ p.1 p.2) .rax]
 
-/-- Copy `n` bytes, a multiple of 16, from `src` to `dst`, 16 at a time. -/
+/-- How many registers of 16 bytes an iteration of `copy` copies. -/
+def copyBy (n : Nat) : Nat := bif n % 1024 == 0 then 4 else 1
+
+/-- An iteration of `copy`: `u` registers from `[rsi]` to `[rdi]`. -/
+def copyBody (u : Nat) : List Instr :=
+  (List.range u).flatMap (fun i => [.movdquLoad .xmm0 (at_ .rsi (16 * i)), .movdquStore (at_ .rdi (16 * i)) .xmm0]) ++
+    [.alu .add .rdi (.imm (BitVec.ofNat 32 (16 * u))), .alu .add .rsi (.imm (BitVec.ofNat 32 (16 * u))), .alu .sub .rcx (.imm 1)]
+
+/-- Copy `n` bytes, a multiple of 16, from `src` to `dst`: 64 at a time for polynomials (`n` a multiple
+of 1024), and otherwise 16. -/
 def copy (dst src : Ptr) (n : Nat) : Prog isa :=
-  .seq (.block (lea .rdi dst ++ lea .rsi src ++ ([.mov32 .rcx (.imm (BitVec.ofNat 32 (n / 16)))] : List Instr)))
-    (.loop (.block [.movdquLoad .xmm0 (at_ .rsi 0), .movdquStore (at_ .rdi 0) .xmm0, .alu .add .rdi (.imm 16),
-      .alu .add .rsi (.imm 16), .alu .sub .rcx (.imm 1)]) .ne)
+  .seq (.block (lea .rdi dst ++ lea .rsi src ++ ([.mov32 .rcx (.imm (BitVec.ofNat 32 (n / (16 * copyBy n))))] : List Instr)))
+    (.loop (.block (copyBody (copyBy n))) .ne)
 
 /-! ## Calls
 
