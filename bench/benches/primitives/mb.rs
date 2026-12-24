@@ -1,38 +1,28 @@
 //! Prototype, not for merging: searches for the fastest order of the instructions
-//! of a one-state Keccak permutation with AVX-512 on the CPU it runs on.
+//! of the Keccak permutations on the CPU it runs on.
 const FILES: &[(&str, &str)] = &[
-    ("gen.py", include_str!("../../mb/gen.py")),
-    ("try_.py", include_str!("../../mb/try_.py")),
-    ("build.py", include_str!("../../mb/build.py")),
-    ("sched.py", include_str!("../../mb/sched.py")),
-    ("hc.py", include_str!("../../mb/hc.py")),
-    ("hc3.py", include_str!("../../mb/hc3.py")),
+    ("ah.c", include_str!("../../mb/ah.c")),
+    ("ar.py", include_str!("../../mb/ar.py")),
     ("ci.py", include_str!("../../mb/ci.py")),
-    ("hc.c", include_str!("../../mb/hc.c")),
-    ("ours.s", include_str!("../../mb/ours.s")),
-    ("start.json", include_str!("../../mb/start.json")),
-    ("old/gen.py", include_str!("../../mb/old/gen.py")),
-    ("old/try_.py", include_str!("../../mb/old/try_.py")),
-    ("old/so.py", include_str!("../../mb/old/so.py")),
-    ("old/build0.py", include_str!("../../mb/old/build0.py")),
-    ("old/so2.py", include_str!("../../mb/old/so2.py")),
-    ("old/ci2.py", include_str!("../../mb/old/ci2.py")),
-    ("old/cands.json", include_str!("../../mb/old/cands.json")),
-    ("old/old.lean", include_str!("../../mb/old/old.lean")),
+    ("rc.py", include_str!("../../mb/rc.py")),
+    ("vg_keccak_f1600.s", include_str!("../../mb/vg_keccak_f1600.s")),
+    ("vg_keccak_f1600_lanes.s", include_str!("../../mb/vg_keccak_f1600_lanes.s")),
+    ("vg_keccak_f1600_x2_sha3.s", include_str!("../../mb/vg_keccak_f1600_x2_sha3.s")),
+    ("vg_keccak_f1600_x3_sha3.s", include_str!("../../mb/vg_keccak_f1600_x3_sha3.s")),
 ];
 pub fn run() {
     let cpu = std::fs::read_to_string("/proc/cpuinfo").unwrap_or_default();
-    eprintln!("MB {}", cpu.lines().find(|l| l.starts_with("model name")).unwrap_or(""));
-    if !std::is_x86_feature_detected!("avx512f") {
-        eprintln!("MB no AVX-512");
-        return;
-    }
+    let part = cpu.lines().find(|l| l.starts_with("CPU part"));
+    eprintln!("MB {}", part.unwrap_or(""));
     let d = "/tmp/mb";
-    std::fs::create_dir_all(format!("{d}/old")).unwrap();
+    std::fs::create_dir_all(d).unwrap();
     for (n, t) in FILES {
         std::fs::write(format!("{d}/{n}"), t).unwrap();
     }
-    let o = std::process::Command::new("sh").args(["-c", "gcc -O1 -c hc.c -o old/hc.o && cd old && python3 ci2.py"]).current_dir(d).output().unwrap();
+    let seed = std::process::id().to_string();
+    let mut c = std::process::Command::new("python3");
+    let o = c.args(["ci.py", "600", &seed]).current_dir(d).output();
+    let o = o.unwrap();
     eprintln!("{}", String::from_utf8_lossy(&o.stdout));
     let e = String::from_utf8_lossy(&o.stderr);
     for l in e.lines().rev().take(12) {

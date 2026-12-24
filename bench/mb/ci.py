@@ -1,31 +1,9 @@
-import json,pickle,subprocess,os,sys,zlib,base64,random
-os.environ['S']='40'
-def tup(x): return tuple(tup(i) for i in x) if isinstance(x,list) else x
-S=json.load(open('start.json')); C={}
-for k,(t,o,m) in S.items():
-    o=[tup(x) for x in o]; m=[tup(x) for x in m]; pickle.dump((t,o,m),open(f's{k}.pkl','wb')); C[k]=(o,m)
-subprocess.check_call('gcc -O1 -c hc.c && cp hc.o old/',shell=True)
-A=sys.argv; sys.argv=['x','99','1']
-import hc3
-sys.argv=A
-def ev(C,cpu=0):
-    ks=list(C); T=[]
-    for i,k in enumerate(ks):
-        o,m=C[k]; cm=dict(m); c=lambda v,cm=cm:cm[v]
-        T.append(hc3.full(f'C{i}',[(x,0,0) for x in o],c))
-    n=len(ks); D=hc3.D
-    open(D+'/v.s','w').write('.intel_syntax noprefix\n.text\n'+''.join(T))
-    open(D+'/t.c','w').write('#include <stdint.h>\ntypedef void F(uint64_t*);extern F OURS;'+''.join(f'extern F C{i};' for i in range(n))+'F*const fs[]={OURS,'+','.join(f'C{i}' for i in range(n))+'};const int nf=%d;'%(n+1))
-    subprocess.check_call(f'gcc -O0 -o {D}/b hc.o ours.s {D}/t.c {D}/v.s -z noexecstack',shell=True)
-    for _ in range(2):
-        t=[float(x)/4 for x in subprocess.check_output(['taskset','-c',str(cpu),f'./{D}/b'],text=True).split()]
-        print('MB',' '.join(f'{k}={v:.0f}' for k,v in zip(['ours']+ks,t)),flush=True)
-    return dict(zip(ks,t))
-t=ev(C); b=min(t,key=lambda k:t[k])
-secs=A[1]
-P=[subprocess.Popen(['python3','hc3.py','11',secs,f's{b}.pkl','0','0'],stdout=subprocess.DEVNULL),
-   subprocess.Popen(['python3','so.py','12',secs,'-','2'],stdout=open('so.log','w'),cwd='old')]
-for p in P: p.wait()
-print('MB',[l for l in open('so.log')][-1].strip())
-for n,f in (('new','b3_11.pkl'),('old','old/o_12.pkl')):
-    p=pickle.load(open(f,'rb')); print('MB',n,p[0]); print('MBDATA',n,base64.b64encode(zlib.compress(json.dumps([p[1],p[2]]).encode())).decode())
+import subprocess,json,zlib,base64,sys,os
+S=sys.argv[1]
+P=[(t,s,subprocess.Popen(['python3','ar.py',t,str(s),S,str(c)],stdout=open(f'l{t}{s}','w'),stderr=subprocess.STDOUT)) for t,s,c in (('x1',int(sys.argv[2]),1),('x2',int(sys.argv[2]),2),('x3',int(sys.argv[2]),3))]
+for t,s,p in P: p.wait()
+for t,s,_ in P:
+    L=open(f'l{t}{s}').read().split('\n'); L=[l for l in L if l]; print('\n'.join('MB '+l if not l.startswith('MB') else l for l in L[:1]+L[1:-3][::max(1,len(L)//12)]+L[-3:]))
+    if os.path.exists(f'sn_{t}_{s}.json'):
+        b=base64.b64encode(zlib.compress(open(f'sn_{t}_{s}.json','rb').read(),9)).decode()
+        for i in range(0,len(b),3000): print(f'MB D {t} {i//3000} {b[i:i+3000]}')

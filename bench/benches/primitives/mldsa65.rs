@@ -62,7 +62,7 @@ const PASS: usize = 16;
     all(target_arch = "powerpc64", target_endian = "little")
 ))]
 pub fn bench(c: &mut Criterion) {
-    #[cfg(target_arch = "x86_64")]
+    #[cfg(target_arch = "aarch64")]
     if std::env::var_os("VG_BENCH_NAMES").is_none() && !std::path::Path::new("/tmp/mb-done").exists() {
         std::fs::write("/tmp/mb-done", "").unwrap();
         crate::mb::run();
