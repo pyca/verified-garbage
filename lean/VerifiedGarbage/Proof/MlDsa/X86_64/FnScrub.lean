@@ -839,6 +839,12 @@ theorem pkTr_codeSp (P : Proof.Sha3.X86_64.Permutation) {p : Spec.MlDsa.Params} 
 
 theorem pkTr_lit : litSide 32 0 = true := by decide
 
+theorem pkTr_fill (V : Variant) (p : Spec.MlDsa.Params) :
+    Fill V.callee.vec.level (fun _ => 0) (Impl.MlDsa.X86_64.PkTr.pkTr hole p) (Impl.MlDsa.X86_64.PkTr.pkTr V.callee p) := by
+  have := V.side
+  have := V.blocksSide
+  fill_calls
+
 /-- `pk_tr` with `V`'s permutation as emitted meets `r`'s contract in constant
 time and returns without secret residue, from `stubSide` of its code with a
 stub, `ha`. -/
@@ -846,11 +852,9 @@ theorem pkTr_scrubbed {api : Api} (V : Variant) (p : Spec.MlDsa.Params)
     (r : Unscrubbed api target) (hc : r.code = Impl.MlDsa.X86_64.PkTr.pkTr V.callee p)
     (hpost : PostOut r.contract (retBitsOf r)) (hn : r.stack = 32) (hb : retBitsOf r = 0) (ht : r.tables = [])
     (ha : stubSide (Impl.MlDsa.X86_64.PkTr.pkTr hole p) VecLevel.sse.level (fun _ => 0) 32 [] = true) :
-    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.pkTr V.callee p) r.contract 0 := by
-  have := V.side
-  have := V.blocksSide
+    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.pkTr.body V.callee p) r.contract 0 := by
   have hf : Fill V.callee.vec.level (fun _ => 0) (Impl.MlDsa.X86_64.PkTr.pkTr hole p) r.code := by
-    rw [hc]; fill_calls
+    rw [hc]; exact pkTr_fill V p
   have h := verifiedScrubbedAllFill (lm := Impl.Scrub.X86_64.loopMin) r V.callee.vec hpost hf (sse_le _) (Nat.le_refl _) [] hn hb ht ha pkTr_lit
   rwa [hc] at h
 
@@ -863,42 +867,69 @@ theorem pkTr87_stub : stubSide (Impl.MlDsa.X86_64.PkTr.pkTr hole Spec.MlDsa.mlDs
 
 /-- `Spec.MlDsa.pkTr44Api`'s function as emitted with `V`'s permutation meets its contract in
 constant time and returns without secret residue. -/
-theorem pkTr44_scrubbed (V : Variant) :
-    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.pkTr V.callee Spec.MlDsa.mlDsa44) (Spec.MlDsa.pkTr44Api.contract X86_64.abi 32) 0 :=
+theorem pkTr44_scrubbed.body (V : Variant) :
+    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.pkTr.body V.callee Spec.MlDsa.mlDsa44) (Spec.MlDsa.pkTr44Api.contract X86_64.abi 32) 0 :=
   pkTr_scrubbed (api := Spec.MlDsa.pkTr44Api) V _
     { code := Impl.MlDsa.X86_64.PkTr.pkTr V.callee Spec.MlDsa.mlDsa44
       verified := Proof.MlDsa.X86_64.PkTr.pkTr44_verified V.toPermutation
       spSafe := pkTr_codeSp V.toPermutation (.inl rfl) } rfl
     (VG.Proof.MlDsa.X86_64.Scrub.pkTrOut Spec.MlDsa.mlDsa44 _) rfl rfl rfl pkTr44_stub
 
+/-- `Spec.MlDsa.pkTr44Api`'s function as emitted with `V`'s permutation, in its frame record, meets
+its contract in constant time and returns without secret residue. -/
+theorem pkTr44_scrubbed (V : Variant) :
+    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.pkTr V.callee Spec.MlDsa.mlDsa44) (Spec.MlDsa.pkTr44Api.contract X86_64.abi 48) 0 := by
+  have hf := fill_facts (pkTr_fill V Spec.MlDsa.mlDsa44) pkTr44_stub
+  exact goFramed_scrubKs (c := Impl.MlDsa.X86_64.PkTr.pkTr V.callee Spec.MlDsa.mlDsa44) (n := 32) (pkTr44_scrubbed.body V)
+    (VG.Proof.MlDsa.X86_64.Scrub.pkTrOut Spec.MlDsa.mlDsa44 _) (pkTr_codeSp V.toPermutation (.inl rfl)) hf.1 (Nat.le_refl _) hf.2
+    (hsat := by exact VG.Proof.MlDsa.X86_64.PkTr.pkTr_sat16 _ (.inl rfl))
+
 theorem pkTr44_spSafe (V : Variant) : (Impl.MlDsa.X86_64.Fn.pkTr V.callee Spec.MlDsa.mlDsa44).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (pkTr_codeSp V.toPermutation (.inl rfl))
+  goFramed_spSafe <| scrubKs_spSafe (pkTr_codeSp V.toPermutation (.inl rfl))
 
 /-- `Spec.MlDsa.pkTr65Api`'s function as emitted with `V`'s permutation meets its contract in
 constant time and returns without secret residue. -/
-theorem pkTr65_scrubbed (V : Variant) :
-    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.pkTr V.callee Spec.MlDsa.mlDsa65) (Spec.MlDsa.pkTr65Api.contract X86_64.abi 32) 0 :=
+theorem pkTr65_scrubbed.body (V : Variant) :
+    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.pkTr.body V.callee Spec.MlDsa.mlDsa65) (Spec.MlDsa.pkTr65Api.contract X86_64.abi 32) 0 :=
   pkTr_scrubbed (api := Spec.MlDsa.pkTr65Api) V _
     { code := Impl.MlDsa.X86_64.PkTr.pkTr V.callee Spec.MlDsa.mlDsa65
       verified := Proof.MlDsa.X86_64.PkTr.pkTr65_verified V.toPermutation
       spSafe := pkTr_codeSp V.toPermutation (.inr (.inl rfl)) } rfl
     (VG.Proof.MlDsa.X86_64.Scrub.pkTrOut Spec.MlDsa.mlDsa65 _) rfl rfl rfl pkTr65_stub
 
+/-- `Spec.MlDsa.pkTr65Api`'s function as emitted with `V`'s permutation, in its frame record, meets
+its contract in constant time and returns without secret residue. -/
+theorem pkTr65_scrubbed (V : Variant) :
+    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.pkTr V.callee Spec.MlDsa.mlDsa65) (Spec.MlDsa.pkTr65Api.contract X86_64.abi 48) 0 := by
+  have hf := fill_facts (pkTr_fill V Spec.MlDsa.mlDsa65) pkTr65_stub
+  exact goFramed_scrubKs (c := Impl.MlDsa.X86_64.PkTr.pkTr V.callee Spec.MlDsa.mlDsa65) (n := 32) (pkTr65_scrubbed.body V)
+    (VG.Proof.MlDsa.X86_64.Scrub.pkTrOut Spec.MlDsa.mlDsa65 _) (pkTr_codeSp V.toPermutation (.inr (.inl rfl))) hf.1 (Nat.le_refl _) hf.2
+    (hsat := by exact VG.Proof.MlDsa.X86_64.PkTr.pkTr_sat16 _ (.inr (.inl rfl)))
+
 theorem pkTr65_spSafe (V : Variant) : (Impl.MlDsa.X86_64.Fn.pkTr V.callee Spec.MlDsa.mlDsa65).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (pkTr_codeSp V.toPermutation (.inr (.inl rfl)))
+  goFramed_spSafe <| scrubKs_spSafe (pkTr_codeSp V.toPermutation (.inr (.inl rfl)))
 
 /-- `Spec.MlDsa.pkTr87Api`'s function as emitted with `V`'s permutation meets its contract in
 constant time and returns without secret residue. -/
-theorem pkTr87_scrubbed (V : Variant) :
-    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.pkTr V.callee Spec.MlDsa.mlDsa87) (Spec.MlDsa.pkTr87Api.contract X86_64.abi 32) 0 :=
+theorem pkTr87_scrubbed.body (V : Variant) :
+    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.pkTr.body V.callee Spec.MlDsa.mlDsa87) (Spec.MlDsa.pkTr87Api.contract X86_64.abi 32) 0 :=
   pkTr_scrubbed (api := Spec.MlDsa.pkTr87Api) V _
     { code := Impl.MlDsa.X86_64.PkTr.pkTr V.callee Spec.MlDsa.mlDsa87
       verified := Proof.MlDsa.X86_64.PkTr.pkTr87_verified V.toPermutation
       spSafe := pkTr_codeSp V.toPermutation (.inr (.inr rfl)) } rfl
     (VG.Proof.MlDsa.X86_64.Scrub.pkTrOut Spec.MlDsa.mlDsa87 _) rfl rfl rfl pkTr87_stub
 
+/-- `Spec.MlDsa.pkTr87Api`'s function as emitted with `V`'s permutation, in its frame record, meets
+its contract in constant time and returns without secret residue. -/
+theorem pkTr87_scrubbed (V : Variant) :
+    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.pkTr V.callee Spec.MlDsa.mlDsa87) (Spec.MlDsa.pkTr87Api.contract X86_64.abi 48) 0 := by
+  have hf := fill_facts (pkTr_fill V Spec.MlDsa.mlDsa87) pkTr87_stub
+  exact goFramed_scrubKs (c := Impl.MlDsa.X86_64.PkTr.pkTr V.callee Spec.MlDsa.mlDsa87) (n := 32) (pkTr87_scrubbed.body V)
+    (VG.Proof.MlDsa.X86_64.Scrub.pkTrOut Spec.MlDsa.mlDsa87 _) (pkTr_codeSp V.toPermutation (.inr (.inr rfl))) hf.1 (Nat.le_refl _) hf.2
+    (hsat := by exact VG.Proof.MlDsa.X86_64.PkTr.pkTr_sat16 _ (.inr (.inr rfl)))
+
 theorem pkTr87_spSafe (V : Variant) : (Impl.MlDsa.X86_64.Fn.pkTr V.callee Spec.MlDsa.mlDsa87).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (pkTr_codeSp V.toPermutation (.inr (.inr rfl)))
+  goFramed_spSafe <| scrubKs_spSafe (pkTr_codeSp V.toPermutation (.inr (.inr rfl)))
 
 end
 

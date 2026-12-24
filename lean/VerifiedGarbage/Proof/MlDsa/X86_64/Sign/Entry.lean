@@ -131,6 +131,22 @@ theorem matrixSign_sat {p : Params} (h3 : Ok3 p) : ∃ s, (matrixSignContract p 
     sig_pre [matrixSignContract, matrixSignSig, X86_64.abi, X86_64.argRegs] <;> sig_and_intros
   all_goals first | exact hk | rfl | decide | exact Region.disjoint_of_sep (by decide)
 
+/-- `matrixSign_sat` with the 16 bytes more that a frame record takes. -/
+theorem matrixSign_sat16 {p : Params} (h3 : Ok3 p) : ∃ s, (matrixSignContract p X86_64.abi 216).pre s := by
+  refine ⟨matrixSignSat p, ?_⟩
+  have hk : MatrixSecretKey p (matrixSignSat p).mem 0x100000 := .inl (keyFlag_zero _ _)
+  rcases h3 with rfl | rfl | rfl <;>
+    sig_pre [matrixSignContract, matrixSignSig, X86_64.abi, X86_64.argRegs] <;> sig_and_intros
+  all_goals first | exact hk | rfl | decide | exact Region.disjoint_of_sep (by decide)
+
+/-- A state that meets `signContract`'s precondition with the 16 bytes more
+that a frame record takes. -/
+theorem sign_sat16 {p : Params} (h3 : Ok3 p) : ∃ s, (signContract p X86_64.abi 216).pre s := by
+  rcases h3 with rfl | rfl | rfl
+  · sig_implies_sat [signContract, signSig, X86_64.abi, X86_64.argRegs] [signSat] using signSat mlDsa44
+  · sig_implies_sat [signContract, signSig, X86_64.abi, X86_64.argRegs] [signSat] using signSat mlDsa65
+  · sig_implies_sat [signContract, signSig, X86_64.abi, X86_64.argRegs] [signSat] using signSat mlDsa87
+
 theorem matrixSignKE_implies {p : Params} (h3 : Ok3 p) :
     (signKE p .matrix 200).Implies (matrixSignContract p X86_64.abi 200) where
   pre s h := by

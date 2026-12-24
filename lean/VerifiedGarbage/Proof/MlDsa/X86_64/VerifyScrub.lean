@@ -19,6 +19,7 @@ import VerifiedGarbage.Proof.MlKem.X86_64.Lit
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Prims
 public import VerifiedGarbage.Proof.MlDsa.X86_64.PreparedKey.Prepare
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 public import VerifiedGarbage.Proof.MlDsa.X86_64.PreparedKey.ExternalMu
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Verified
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Sign
@@ -238,13 +239,13 @@ theorem verifyEntry_scrubbed (hp : p ∈ Verify.params)
     (hs : calleeSide (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) .encoded p)
       (vlevel v V).level 40 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyEntry e n (vlevel v V) (primsWith v.code V.callee) p .encoded)
-      (Spec.MlDsa.verifyContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 248) 32 := by
-  refine verifiedScrubbedSlottedR (sig := Spec.MlDsa.verifySig p) (stack := 40) (bytes := 200) (j := 11) (vlevel v V)
+      (Spec.MlDsa.verifyContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 264) 32 := by
+  refine goVerifiedScrubbedSlottedR (sig := Spec.MlDsa.verifySig p) (stack := 40) (bytes := 200) (j := 11) (vlevel v V)
     (verifyR_entry v V hp n) (entry_slotted _ p n .encoded)
     (Proof.MlDsa.X86_64.Message.verifyEntry_spSafe (verifyR_spSafe v V hp) .encoded)
     hs (by show 4 ≤ 6; decide) rfl (by simp only [List.length_cons, List.length_nil]; decide)
     (by decide) (fun vs m₁ m₂ hl hb h => ?_) (fun vs m₁ m₂ m' r hl hp hb h => ?_)
-    (fun vs m m₁ m₂ r hl hp hb h => ?_) (Verify.verify_sat p hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
+    (fun vs m m₁ m₂ r hl hp hb h => ?_) (Verify.verify_sat16 p hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
   · match vs, hl with
     | [pk, mu, sig, sc], _ =>
       exact h
@@ -277,13 +278,13 @@ theorem matrixVerifyEntry_scrubbed (hp : p ∈ Verify.params)
     (hs : calleeSide (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) .matrix p)
       (vlevel v V).level 40 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyEntry e n (vlevel v V) (primsWith v.code V.callee) p .matrix)
-      (Spec.MlDsa.matrixVerifyContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 248) 32 := by
-  refine verifiedScrubbedSlottedR (sig := Spec.MlDsa.matrixVerifySig p) (stack := 40) (bytes := 200) (j := 11) (vlevel v V)
+      (Spec.MlDsa.matrixVerifyContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 264) 32 := by
+  refine goVerifiedScrubbedSlottedR (sig := Spec.MlDsa.matrixVerifySig p) (stack := 40) (bytes := 200) (j := 11) (vlevel v V)
     (verifyR_matrixEntry v V hp n) (entry_slotted _ p n .matrix)
     (Proof.MlDsa.X86_64.Message.verifyEntry_spSafe (verifyR_spSafe v V hp) .matrix)
     hs (by show 4 ≤ 6; decide) rfl (by simp only [List.length_cons, List.length_nil]; decide)
     (by decide) (fun vs m₁ m₂ hl hb h => ?_) (fun vs m₁ m₂ m' r hl hp hb h => ?_)
-    (fun vs m m₁ m₂ r hl hp hb h => ?_) (Verify.matrixVerify_sat hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
+    (fun vs m m₁ m₂ r hl hp hb h => ?_) (Verify.matrixVerify_sat16 hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
   · match vs, hl with
     | [pk, mu, sig, sc], _ =>
       simp only [Spec.MlDsa.matrixVerifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
@@ -404,7 +405,7 @@ theorem matrixVerifyMessage_scrubbed (hp : p ∈ Message.params)
 
 theorem entry_spSafe (hp : p ∈ Verify.params) (key : KeyForm) :
     (Impl.MlDsa.X86_64.Fn.verifyEntry e n (vlevel v V) (primsWith v.code V.callee) p key).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardAt_spSafe ((entry_slotted _ p n key).all (fun _ => rfl)
+  goFramed_spSafe <| scrubKs_spSafe (forwardAt_spSafe ((entry_slotted _ p n key).all (fun _ => rfl)
     (Proof.MlDsa.X86_64.Message.verifyEntry_spSafe (verifyR_spSafe v V hp) key)))
 
 theorem message_spSafe (hp : p ∈ Verify.params) (key : KeyForm) :
@@ -420,7 +421,7 @@ theorem verify44_stub : stubCalleeG (Impl.MlDsa.X86_64.Verify.entry "s" (Impl.Ml
 and returns without secret residue. -/
 theorem verify44_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyEntry "vg_mldsa44_verify_shared" "vg_mldsa44_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa44 .encoded)
-      (Spec.MlDsa.verify44Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa44)) 248) 32 :=
+      (Spec.MlDsa.verify44Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa44)) 264) 32 :=
   verifyEntry_scrubbed v V _ _ (List.mem_cons_self ..)
     (calleeSide_of_fillG (by have hb := FnScrub.verifyBody44_fill v V; unfold Impl.MlDsa.X86_64.Verify.entry; fill_gen) (Nat.zero_le _) verify44_stub)
 
@@ -433,7 +434,7 @@ theorem verify65_stub : stubCalleeG (Impl.MlDsa.X86_64.Verify.entry "s" (Impl.Ml
 and returns without secret residue. -/
 theorem verify65_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyEntry "vg_mldsa65_verify_shared" "vg_mldsa65_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa65 .encoded)
-      (Spec.MlDsa.verify65Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa65)) 248) 32 :=
+      (Spec.MlDsa.verify65Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa65)) 264) 32 :=
   verifyEntry_scrubbed v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
     (calleeSide_of_fillG (by have hb := FnScrub.verifyBody65_fill v V; unfold Impl.MlDsa.X86_64.Verify.entry; fill_gen) (Nat.zero_le _) verify65_stub)
 
@@ -446,7 +447,7 @@ theorem verify87_stub : stubCalleeG (Impl.MlDsa.X86_64.Verify.entry "s" (Impl.Ml
 and returns without secret residue. -/
 theorem verify87_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyEntry "vg_mldsa87_verify_shared" "vg_mldsa87_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa87 .encoded)
-      (Spec.MlDsa.verify87Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa87)) 248) 32 :=
+      (Spec.MlDsa.verify87Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa87)) 264) 32 :=
   verifyEntry_scrubbed v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
     (calleeSide_of_fillG (by have hb := FnScrub.verifyBody87_fill v V; unfold Impl.MlDsa.X86_64.Verify.entry; fill_gen) (Nat.zero_le _) verify87_stub)
 
@@ -459,7 +460,7 @@ theorem matrixVerify44_stub : stubCalleeG (Impl.MlDsa.X86_64.Verify.entry "s" (I
 and returns without secret residue. -/
 theorem matrixVerify44_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyEntry "vg_mldsa44_verify_prepared_matrix_shared" "vg_mldsa44_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa44 .matrix)
-      (Spec.MlDsa.matrixVerify44Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa44)) 248) 32 :=
+      (Spec.MlDsa.matrixVerify44Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa44)) 264) 32 :=
   matrixVerifyEntry_scrubbed v V _ _ (List.mem_cons_self ..)
     (calleeSide_of_fillG (by have hb := FnScrub.verifyBody44_fill v V; unfold Impl.MlDsa.X86_64.Verify.entry; fill_gen) (Nat.zero_le _) matrixVerify44_stub)
 
@@ -472,7 +473,7 @@ theorem matrixVerify65_stub : stubCalleeG (Impl.MlDsa.X86_64.Verify.entry "s" (I
 and returns without secret residue. -/
 theorem matrixVerify65_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyEntry "vg_mldsa65_verify_prepared_matrix_shared" "vg_mldsa65_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa65 .matrix)
-      (Spec.MlDsa.matrixVerify65Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa65)) 248) 32 :=
+      (Spec.MlDsa.matrixVerify65Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa65)) 264) 32 :=
   matrixVerifyEntry_scrubbed v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
     (calleeSide_of_fillG (by have hb := FnScrub.verifyBody65_fill v V; unfold Impl.MlDsa.X86_64.Verify.entry; fill_gen) (Nat.zero_le _) matrixVerify65_stub)
 
@@ -485,7 +486,7 @@ theorem matrixVerify87_stub : stubCalleeG (Impl.MlDsa.X86_64.Verify.entry "s" (I
 and returns without secret residue. -/
 theorem matrixVerify87_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyEntry "vg_mldsa87_verify_prepared_matrix_shared" "vg_mldsa87_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa87 .matrix)
-      (Spec.MlDsa.matrixVerify87Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa87)) 248) 32 :=
+      (Spec.MlDsa.matrixVerify87Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa87)) 264) 32 :=
   matrixVerifyEntry_scrubbed v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
     (calleeSide_of_fillG (by have hb := FnScrub.verifyBody87_fill v V; unfold Impl.MlDsa.X86_64.Verify.entry; fill_gen) (Nat.zero_le _) matrixVerify87_stub)
 

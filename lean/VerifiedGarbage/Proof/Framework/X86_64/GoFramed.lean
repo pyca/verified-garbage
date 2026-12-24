@@ -723,6 +723,26 @@ theorem goFramedSlottedR {lm : Nat} {sig : Sig} {pre : Curry (sig.words abi.ptrB
     have := hc.inames hn f (by simpa [Impl.ForwardCall.X86_64.forwardAt, UpperLock.inames] using hf)
     exact (show _ ∧ ∀ g ∈ x :: xs, _ from hp).2 f (by simpa [slotOffs, List.mem_map, Function.comp_def] using this)
 
+/-- `verifiedScrubbedAllFns` in Go's frame: the same conditions, with a state
+that meets the contract with the frame's 16 more bytes. -/
+theorem goVerifiedScrubbedAllFns {lm : Nat} {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
+    {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+    {stack : Nat} {x : String} {xs : List String} {c : Prog isa} (v : VecLevel) {rb : Nat}
+    (h : Verified target c (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak))
+    (hpost : PostOut (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak) rb)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
+    (hlv : c.allInstrs (fun i => decide (i.vecLevelR ≤ v.level)) = true) (hmx : MxSame c)
+    (hin : ∀ n ∈ UpperLock.inames c, n ∈ x :: xs) (hfp : noFp c = true)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + 16) leak).pre s)
+    (hk : (sig.words abi.ptrBits).length ≤ 6) (h64 : stack + 24 ≤ 2 ^ 64)
+    (hb : sig.retBits 64 = rb := by rfl) (hl : litSide stack rb = true := by decide) :
+    VerifiedScrubbed target (goFramed (scrubAll v rb stack c (lm := lm)))
+      (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + 16) leak) rb :=
+  goFramed_scrubKsS (A := abi.withFns (x :: xs))
+    (verifiedScrubbedAllFns (lm := lm) v h hpost hsp hd hlv hmx hin hfp hb hl) hpost hsp hd (Nat.le_refl _)
+    (fun _ _ hp f hf => (show _ ∧ ∀ g ∈ x :: xs, _ from hp).2 f (hin f hf))
+    rfl rfl rfl (goAbi_fns x xs) hsat hk h64
+
 /-- `verifiedScrubbedSlottedR` in Go's frame: the same conditions, with a
 state that meets the contract with the frame's 16 more bytes. -/
 theorem goVerifiedScrubbedSlottedR {lm : Nat} {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}

@@ -44,8 +44,12 @@ def keyGen (n : String) (v : VecLevel) (B : Arith.Backend) (K : Impl.Sha3.X86_64
 
 /-- `vg_mldsa*_pk_tr` with the permutation `c` as emitted, at the level of
 `c`'s vector instructions. -/
-def pkTr (c : Impl.Sha3.X86_64.Stream.Callee) (p : Spec.MlDsa.Params) : Prog isa :=
+def pkTr.body (c : Impl.Sha3.X86_64.Stream.Callee) (p : Spec.MlDsa.Params) : Prog isa :=
   scrubAll c.vec 0 32 (PkTr.pkTr c p)
+
+/-- `pkTr.body` in a frame record of Go's shape (`goFramed`). -/
+def pkTr (c : Impl.Sha3.X86_64.Stream.Callee) (p : Spec.MlDsa.Params) : Prog isa :=
+  goFramed (pkTr.body c p)
 
 /-- The signing over the functions `P`, called by their addresses
 (`Sign.Prims.viaSlots`): a variant's entry (`Sign.signVia`) that stores
@@ -55,8 +59,13 @@ def signShared (b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) : Prog isa 
 
 /-- `vg_mldsa*_sign` or `vg_mldsa*_sign_prepared_matrix` (by the form of the key, `key`) as
 emitted, calling the signing over the functions `P` as `n`, whose body is `b`. -/
-def signEntry (v : VecLevel) (n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) : Prog isa :=
+def signEntry.body (v : VecLevel) (n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) :
+    Prog isa :=
   scrubAll v 32 200 (Sign.entry n (signShared b P p) key p)
+
+/-- `signEntry.body` in a frame record of Go's shape (`goFramed`). -/
+def signEntry (v : VecLevel) (n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) : Prog isa :=
+  goFramed (signEntry.body v n b P p key)
 
 /-- The fewest granules a loop of `signMessage`'s cleanup zeroes, for the
 parameters `p`, the level `v` and the form of the key `key`:
@@ -109,9 +118,14 @@ def verifyShared (P : Verify.Prims) (p : Spec.MlDsa.Params) : Prog isa :=
 /-- `vg_mldsa*_verify` or `vg_mldsa*_verify_prepared_matrix` as emitted: it calls `e`,
 which every variant shares and which calls the verification `n`, with the
 addresses of `P`'s functions from word 11 of its frame of 200 bytes. -/
-def verifyEntry (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) : Prog isa :=
+def verifyEntry.body (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) :
+    Prog isa :=
   scrubAll v 32 248 (ForwardCall.X86_64.forwardAt 200 11 (Verify.slotNames P p) e
     (Verify.entry n (verifyShared P p) key p))
+
+/-- `verifyEntry.body` in a frame record of Go's shape (`goFramed`). -/
+def verifyEntry (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) : Prog isa :=
+  goFramed (verifyEntry.body e n v P p key)
 
 /-- `vg_mldsa*_verify_message_cached` or `vg_mldsa*_verify_message_prepared_matrix` as emitted:
 it calls `e`, which every variant shares and which calls the verification
