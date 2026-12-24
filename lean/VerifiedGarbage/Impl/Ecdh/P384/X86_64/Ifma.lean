@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Ecdh.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Window
+public import VerifiedGarbage.Impl.Fe48.X86_64.P384EcdhWin
 
 /-! # ECDH over P-384 on x86-64 with AVX512_IFMA, and with AVX2 -/
 
@@ -23,8 +24,8 @@ def mulQP384Vec (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa
   .seq (Impl.Fe48.X86_64.P384.vwindow (Cfg.jwinCfgO c) (Cfg.invJAProg c) (2 * (c.R * c.R) % c.C.p) Impl.Fe48.X86_64.P384.rInv a f)
     (.block (Cfg.fixSign c))
 
-/-- `vg_ecdh_p384_ifma`. -/
-def exchangeP384Ifma : Prog isa := Cfg.exchangeWith p384x.divs (mulQP384Vec .ifma (Impl.Fe48.X86_64.P384.part .ifma) p384x.divs)
+/-- `vg_ecdh_p384_ifma`: the run-time comb (`mulQP384Comb`). -/
+def exchangeP384Ifma : Prog isa := Cfg.exchangeWith p384x.divs mulQP384Comb
 
 /-- `vg_ecdh_p384_avx2` without ADX: its scalar products without BMI2 and ADX (`p384xNoAdx`). -/
 def exchangeP384Avx2NoAdx : Prog isa :=

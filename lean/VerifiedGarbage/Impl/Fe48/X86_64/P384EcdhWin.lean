@@ -32,6 +32,9 @@ def constsName : String := "VG_P384_ECDH_IFMA"
 /-- Its words. -/
 def constsWords : List (BitVec 64) := P384Plane.kwordsP.map (BitVec.ofNat 64)
 
+/-- The table of constants of the functions that run the comb (`Artifact.consts`). -/
+def ecdhConsts : List (String × List (BitVec 64)) := [(constsName, constsWords)]
+
 /-- Where the table of bits starts for the digits: a byte before the window's, so that byte `t` of the digits' table
 is the window's bit `t - 1`. -/
 def WB : Nat := 3568
