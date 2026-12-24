@@ -40,7 +40,8 @@ else:
 RW=[rw(l) for l in body]; N=len(body)
 if tgt=='x1':   # the table is only read
     RW=[({x for x in r if not(isinstance(x,tuple) and x[1]=='x16')},w) for r,w in RW]
-def dep(a,b): return bool(RW[a][1]&(RW[b][0]|RW[b][1]) or RW[a][0]&RW[b][1])
+SEG=(lambda i:sum(i>=k for k in (106,109,215))) if os.environ.get('BAR') else (lambda i:0)
+def dep(a,b): return SEG(a)!=SEG(b) or bool(RW[a][1]&(RW[b][0]|RW[b][1]) or RW[a][0]&RW[b][1])
 D=[[dep(a,b) for b in range(N)] for a in range(N)]
 def fn(k,o):
     if CHUNK: B=[c[i] for c in CHUNK for i in o]
@@ -67,7 +68,7 @@ def mut(o,r):
     return o if ch else None
 if __name__=='__main__':
     DIR=f'w{tgt}{sd}'; os.makedirs(DIR,exist_ok=True); r=random.Random(sd)
-    best=json.load(open(START)) if START else list(range(N)); end=time.time()+secs; bt=None; SN=[]; g=a=0; M=int(os.environ.get('M','70')); keep=best
+    best=json.load(open(START)) if START else list(range(N)); best=sorted(best,key=SEG); end=time.time()+secs; bt=None; SN=[]; g=a=0; M=int(os.environ.get('M','70')); keep=best
     first=None
     while time.time()<end:
         C=[best]
