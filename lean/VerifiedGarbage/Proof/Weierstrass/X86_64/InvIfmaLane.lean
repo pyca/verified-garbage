@@ -4,6 +4,9 @@ public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvIfmaVec
 import VerifiedGarbage.Proof.Framework.Omega
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
+import Mathlib.Algebra.Order.Ring.Abs
+import Mathlib.Data.Int.ModEq
 
 /-! # The IFMA inversion's update, lane by lane, as integers
 
@@ -16,7 +19,8 @@ namespace VG.Proof.Weierstrass.X86_64.IV
 
 open VG VG.X86_64
 open VG.Proof.X25519.X86_64.Ifma (mad52 mad52_toNat)
-open VG.Impl.Weierstrass.X86_64.InvIfma
+open VG.Impl.Weierstrass.X86_64.InvIfma VG.Impl.Mont.X86_64
+open VG.Proof.Poly1305.X86_64.Avx2 (sel4 sel4_lt)
 
 theorem ofInt_sub64 (x y : Int) : BitVec.ofInt 64 (x - y) = BitVec.ofInt 64 x - BitVec.ofInt 64 y := by
   rw [Int.sub_eq_add_neg, BitVec.ofInt_add, BitVec.ofInt_neg, BitVec.sub_eq_add_neg]
@@ -358,6 +362,24 @@ theorem c0_ok (hm : ((mq s₀ D k 0).toNat * (iq s₀ D k).toNat + 1) % 2 ^ 52 =
   generalize (A + B) * (iq s₀ D k).toNat * (mq s₀ D k 0).toNat = V at key ⊢
   omega
 
+/-- Limb `0` where `m`'s lane is `0` and the sum is a multiple of `2^52`. -/
+theorem c0_zero (hm : mq s₀ D k 0 = 0)
+    (hd : ((xq s₀ k 0).toNat * (rq s₀ k rD).toInt + (yq s₀ k 0).toNat * (rq s₀ k rA).toInt) % 2 ^ 52 = 0) :
+    (xq s₀ k 0).toNat * (rq s₀ k rD).toInt % 2 ^ 52 + (yq s₀ k 0).toNat * (rq s₀ k rA).toInt % 2 ^ 52 +
+      lU (tq s₀ D k) (mq s₀ D k 0) = 2 ^ 52 * c0I s₀ k := by
+  have le := low_eq h
+  have l0 : lU (tq s₀ D k) (mq s₀ D k 0) = 0 := by
+    unfold lU; rw [hm, show (0 : BitVec 64).toNat = 0 from rfl, Nat.zero_mod, Nat.mul_zero, Nat.zero_mod]; rfl
+  rw [l0, Int.add_zero]
+  rw [← Int.emod_emod_of_dvd _ (dvd_refl ((2 : Int) ^ 52)), Int.add_emod] at hd
+  rw [← lo_signed (h.x 0 (by decide)) h.d, ← lo_signed (h.y 0 (by decide)) h.a] at hd ⊢
+  generalize hA' : (rq s₀ k rD).toNat % 2 ^ 52 * ((xq s₀ k 0).toNat % 2 ^ 52) % 2 ^ 52 = A at le hd ⊢
+  generalize hB' : (rq s₀ k rA).toNat % 2 ^ 52 * ((yq s₀ k 0).toNat % 2 ^ 52) % 2 ^ 52 = B at le hd ⊢
+  have hA : A < 2 ^ 52 := by rw [← hA']; exact Nat.mod_lt _ (by decide)
+  have hB : B < 2 ^ 52 := by rw [← hB']; exact Nat.mod_lt _ (by decide)
+  unfold c0I; rw [le]
+  omega
+
 end
 
 /-! ## A lane's value -/
@@ -389,7 +411,8 @@ theorem oq_top (hu : -2 ^ 54 ≤ U ∧ U ≤ 2 ^ 54) : (oq s₀ D k 7).toInt =
   unfold topI
   omega
 
-theorem lane_val (hm : ((mq s₀ D k 0).toNat * (iq s₀ D k).toNat + 1) % 2 ^ 52 = 0)
+theorem lane_val (hc0 : (xq s₀ k 0).toNat * (rq s₀ k rD).toInt % 2 ^ 52 +
+      (yq s₀ k 0).toNat * (rq s₀ k rA).toInt % 2 ^ 52 + lU (tq s₀ D k) (mq s₀ D k 0) = 2 ^ 52 * c0I s₀ k)
     (hu : -2 ^ 54 ≤ U ∧ U ≤ 2 ^ 54)
     (hU : 2 ^ 52 * U + U6 = 2 ^ 51 * ((rq s₀ k rD).toInt + (rq s₀ k rA).toInt) - 2 ^ 51 * 2 ^ 52) :
     2 ^ 52 * (V8 (fun j => if j < 7 then ((oq s₀ D k j).toNat : Int) else (oq s₀ D k 7).toInt) -
@@ -398,7 +421,7 @@ theorem lane_val (hm : ((mq s₀ D k 0).toNat * (iq s₀ D k).toNat + 1) % 2 ^ 5
       (rq s₀ k rA).toInt * (V8 (fun j => ((yq s₀ k j).toNat : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7) +
       (((tq s₀ D k).toNat % 2 ^ 52 : Nat) : Int) * V8 (fun j => (((mq s₀ D k j).toNat % 2 ^ 52 : Nat) : Int)) := by
   have e := lane_id (xq s₀ k) (yq s₀ k) (mq s₀ D k) (rq s₀ k rD) (rq s₀ k rA) (tq s₀ D k) U6 U (c0I s₀ k)
-    (c0_ok h hm)
+    hc0
   simp only [V8, Nat.reduceLT, ↓reduceIte, Nat.lt_irrefl]
   rw [oq_lo h (by decide), oq_lo h (by decide), oq_lo h (by decide), oq_lo h (by decide), oq_lo h (by decide),
     oq_lo h (by decide), oq_lo h (by decide), oq_top h hu]
@@ -406,5 +429,317 @@ theorem lane_val (hm : ((mq s₀ D k 0).toNat * (iq s₀ D k).toNat + 1) % 2 ^ 5
   linear_combination e - (2 ^ 52) ^ 7 * hU
 
 end
+
+/-! ## A lane's limbs -/
+
+theorem toNat_of_toInt {x : BitVec 64} (h0 : 0 ≤ x.toInt) (h1 : x.toInt < 2 ^ 52) : (x.toNat : Int) = x.toInt := by
+  rw [BitVec.toInt_eq_toNat_cond] at h0 h1 ⊢
+  split <;> omega
+
+section
+variable {s₀ : State} {D k : Nat} {U6 U : Int} (h : LaneOk s₀ k U6 U)
+include h
+
+/-- A lane's output: limbs below `2^52`, and its value, where that is in `[-2^415, 2^415)`. -/
+theorem lane_out (hc0 : (xq s₀ k 0).toNat * (rq s₀ k rD).toInt % 2 ^ 52 +
+      (yq s₀ k 0).toNat * (rq s₀ k rA).toInt % 2 ^ 52 + lU (tq s₀ D k) (mq s₀ D k 0) = 2 ^ 52 * c0I s₀ k)
+    (hu : -2 ^ 54 ≤ U ∧ U ≤ 2 ^ 54)
+    (hU : 2 ^ 52 * U + U6 = 2 ^ 51 * ((rq s₀ k rD).toInt + (rq s₀ k rA).toInt) - 2 ^ 51 * 2 ^ 52)
+    (hr : -2 ^ 51 * (2 ^ 52) ^ 7 * 2 ^ 52 ≤
+        (rq s₀ k rD).toInt * (V8 (fun j => ((xq s₀ k j).toNat : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7) +
+        (rq s₀ k rA).toInt * (V8 (fun j => ((yq s₀ k j).toNat : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7) +
+        (((tq s₀ D k).toNat % 2 ^ 52 : Nat) : Int) * V8 (fun j => (((mq s₀ D k j).toNat % 2 ^ 52 : Nat) : Int)) ∧
+      (rq s₀ k rD).toInt * (V8 (fun j => ((xq s₀ k j).toNat : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7) +
+        (rq s₀ k rA).toInt * (V8 (fun j => ((yq s₀ k j).toNat : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7) +
+        (((tq s₀ D k).toNat % 2 ^ 52 : Nat) : Int) * V8 (fun j => (((mq s₀ D k j).toNat % 2 ^ 52 : Nat) : Int)) <
+        2 ^ 51 * (2 ^ 52) ^ 7 * 2 ^ 52) :
+    (∀ j < 8, (oq s₀ D k j).toNat < 2 ^ 52) ∧
+      2 ^ 52 * (V8 (fun j => ((oq s₀ D k j).toNat : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7) =
+        (rq s₀ k rD).toInt * (V8 (fun j => ((xq s₀ k j).toNat : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7) +
+        (rq s₀ k rA).toInt * (V8 (fun j => ((yq s₀ k j).toNat : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7) +
+        (((tq s₀ D k).toNat % 2 ^ 52 : Nat) : Int) * V8 (fun j => (((mq s₀ D k j).toNat % 2 ^ 52 : Nat) : Int)) := by
+  have e := lane_val h hc0 hu hU
+  generalize (rq s₀ k rD).toInt * (V8 (fun j => ((xq s₀ k j).toNat : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7) +
+        (rq s₀ k rA).toInt * (V8 (fun j => ((yq s₀ k j).toNat : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7) +
+        (((tq s₀ D k).toNat % 2 ^ 52 : Nat) : Int) * V8 (fun j => (((mq s₀ D k j).toNat % 2 ^ 52 : Nat) : Int))
+    = R at e hr ⊢
+  have lo (j : Nat) (hj : j < 7) : 0 ≤ ((oq s₀ D k j).toNat : Int) ∧ ((oq s₀ D k j).toNat : Int) < 2 ^ 52 := by
+    rw [oq_lo h hj]; exact ⟨Int.emod_nonneg _ (by decide), Int.emod_lt_of_pos _ (by decide)⟩
+  have l0 := lo 0 (by decide); have l1 := lo 1 (by decide); have l2 := lo 2 (by decide)
+  have l3 := lo 3 (by decide); have l4 := lo 4 (by decide); have l5 := lo 5 (by decide)
+  have l6 := lo 6 (by decide)
+  simp only [V8, Nat.reduceLT, ↓reduceIte, Nat.lt_irrefl] at e
+  have t0 : 0 ≤ (oq s₀ D k 7).toInt ∧ (oq s₀ D k 7).toInt < 2 ^ 52 := by
+    generalize (oq s₀ D k 7).toInt = z at e ⊢
+    generalize ((oq s₀ D k 0).toNat : Int) = z0 at e l0
+    generalize ((oq s₀ D k 1).toNat : Int) = z1 at e l1
+    generalize ((oq s₀ D k 2).toNat : Int) = z2 at e l2
+    generalize ((oq s₀ D k 3).toNat : Int) = z3 at e l3
+    generalize ((oq s₀ D k 4).toNat : Int) = z4 at e l4
+    generalize ((oq s₀ D k 5).toNat : Int) = z5 at e l5
+    generalize ((oq s₀ D k 6).toNat : Int) = z6 at e l6
+    omega
+  have t7 := toNat_of_toInt t0.1 t0.2
+  refine ⟨fun j hj => ?_, ?_⟩
+  · rcases (by omega : j < 7 ∨ j = 7) with hj | rfl
+    · have := lo j hj; omega
+    · omega
+  · simp only [V8]; rw [t7]; exact e
+
+end
+
+/-! ## The update on the four numbers -/
+
+/-- `D`'s lanes for the matrix `(u, v, q, r)`. -/
+def dl (u _v _q r : Int) : Nat → Int
+  | 0 => -2 * u | 1 => -2 * r | 2 => -u | _ => -r
+
+/-- `A`'s lanes. -/
+def al (_u v q _r : Int) : Nat → Int
+  | 0 => -2 * v | 1 => -2 * q | 2 => -v | _ => -q
+
+/-- The limbs of `X` hold `w k` in lane `k` (`f`, `g`, `a`, `b`). -/
+structure XRep (s : State) (w : Nat → Int) : Prop where
+  lt : ∀ j < 8, ∀ k < 4, (qword256 (s.vy (X j)) k).toNat < 2 ^ 52
+  val : ∀ k < 4, V8 (fun j => ((qword256 (s.vy (X j)) k).toNat : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7 = w k
+
+/-- The matrix `(u, v, q, r)` in lanes, with what the update needs of it. -/
+structure BuildOk (s : State) (u v q r : Int) : Prop where
+  d : ∀ k < 4, qword256 (s.vy rD) k = BitVec.ofInt 64 (dl u v q r k)
+  a : ∀ k < 4, qword256 (s.vy rA) k = BitVec.ofInt 64 (al u v q r k)
+  md : ∀ k < 4, qword256 (s.vy rMD) k = (qword256 (s.vy rD) k).sshiftRight 63
+  ma : ∀ k < 4, qword256 (s.vy rMA) k = (qword256 (s.vy rA) k).sshiftRight 63
+  unb : ∀ k < 4, qword256 (s.vy rUnb) k = BitVec.ofInt 64 ((dl u v q r k + al u v q r k) / 2 - 2 ^ 51)
+  unb6 : ∀ k < 4, qword256 (s.vy rUnb6) k = BitVec.ofInt 64 ((dl u v q r k + al u v q r k) % 2 * 2 ^ 51)
+  mask : ∀ k < 4, qword256 (s.vy rMask) k = 0xFFFFFFFFFFFFF
+
+/-- `m`'s limbs and `m'` in lanes `2`, `3` of the table. -/
+structure TblOk (s : State) (D m mi : Nat) : Prop where
+  mt : ∀ j < 8, ∀ k < 4, qword256 (s.mem.readW (s.ea (sc (oMT D + 32 * j))) 256) k =
+    if k < 2 then 0 else BitVec.ofNat 64 (m / 2 ^ (52 * j) % 2 ^ 52)
+  mi : ∀ k < 4, qword256 (s.mem.readW (s.ea (sc (oMI D))) 256) k = if k < 2 then 0 else BitVec.ofNat 64 mi
+
+/-- A matrix of the update: rows of at most `2^51`, entries at least `-2^50`. -/
+structure MatOk (u v q r : Int) : Prop where
+  lu : -2 ^ 50 ≤ u
+  lv : -2 ^ 50 ≤ v
+  lq : -2 ^ 50 ≤ q
+  lr : -2 ^ 50 ≤ r
+  r0 : u + v ≤ 2 ^ 51 ∧ u - v ≤ 2 ^ 51 ∧ v - u ≤ 2 ^ 51 ∧ -u - v ≤ 2 ^ 51
+  r1 : q + r ≤ 2 ^ 51 ∧ q - r ≤ 2 ^ 51 ∧ r - q ≤ 2 ^ 51 ∧ -q - r ≤ 2 ^ 51
+
+private theorem abs2 {u v K : Int} (h : u + v ≤ K ∧ u - v ≤ K ∧ v - u ≤ K ∧ -u - v ≤ K) : |u| + |v| ≤ K := by
+  rcases abs_cases u with ⟨hu, -⟩ | ⟨hu, -⟩ <;> rcases abs_cases v with ⟨hv, -⟩ | ⟨hv, -⟩ <;> omega
+
+theorem lin_bnd {u v a b K M : Int} (h : u + v ≤ K ∧ u - v ≤ K ∧ v - u ≤ K ∧ -u - v ≤ K)
+    (ha : -M ≤ a ∧ a ≤ M) (hb : -M ≤ b ∧ b ≤ M) :
+    -(K * M) ≤ u * a + v * b ∧ u * a + v * b ≤ K * M := by
+  have h := abs2 h
+  have ha : |a| ≤ M := abs_le.mpr ha
+  have hb : |b| ≤ M := abs_le.mpr hb
+  suffices |u * a + v * b| ≤ K * M from abs_le.mp this
+  have hM : 0 ≤ M := le_trans (abs_nonneg _) ha
+  calc |u * a + v * b| ≤ |u * a| + |v * b| := abs_add_le _ _
+    _ = |u| * |a| + |v| * |b| := by rw [abs_mul, abs_mul]
+    _ ≤ |u| * M + |v| * M := add_le_add (mul_le_mul_of_nonneg_left ha (abs_nonneg _))
+        (mul_le_mul_of_nonneg_left hb (abs_nonneg _))
+    _ = (|u| + |v|) * M := by ring
+    _ ≤ K * M := mul_le_mul_of_nonneg_right h hM
+
+theorem toInt_ofInt64 {z : Int} (h0 : -2 ^ 63 ≤ z) (h1 : z < 2 ^ 63) : (BitVec.ofInt 64 z).toInt = z := by
+  rw [BitVec.toInt_ofInt, Int.bmod_eq_of_le (by omega) (by omega)]
+
+theorem m_limbs {m : Nat} (hm : m < 2 ^ 416) :
+    V8 (fun j => ((m / 2 ^ (52 * j) % 2 ^ 52 : Nat) : Int)) = m := by
+  simp only [V8, Nat.reduceMul, Nat.pow_zero, Nat.div_one]
+  omega
+
+theorem sel177 {k : Nat} (hk : k < 4) : sel4 177 k = if k = 0 then 1 else if k = 1 then 0 else if k = 2 then 3 else 2 := by
+  rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> decide
+
+theorem dl_rng {u v q r : Int} (h : MatOk u v q r) {k : Nat} (hk : k < 4) :
+    -2 ^ 52 ≤ dl u v q r k ∧ dl u v q r k < 2 ^ 52 := by
+  have := h.r0; have := h.r1; have := h.lu; have := h.lr
+  rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> simp only [dl] <;> omega
+
+theorem al_rng {u v q r : Int} (h : MatOk u v q r) {k : Nat} (hk : k < 4) :
+    -2 ^ 52 ≤ al u v q r k ∧ al u v q r k < 2 ^ 52 := by
+  have := h.r0; have := h.r1; have := h.lv; have := h.lq
+  rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> simp only [al] <;> omega
+
+/-- Lane `k` of the update meets `LaneOk`. -/
+theorem laneOk {s : State} {w : Nat → Int} {u v q r : Int} (hX : XRep s w) (hB : BuildOk s u v q r)
+    (hM : MatOk u v q r) {k : Nat} (hk : k < 4) :
+    LaneOk s k ((dl u v q r k + al u v q r k) % 2 * 2 ^ 51) ((dl u v q r k + al u v q r k) / 2 - 2 ^ 51) where
+  x j hj := hX.lt j hj k hk
+  y j hj := hX.lt j hj _ (sel4_lt _ _)
+  d := by
+    have := dl_rng hM hk
+    show -2 ^ 52 ≤ (qword256 (s.vy rD) k).toInt ∧ (qword256 (s.vy rD) k).toInt < 2 ^ 52
+    rw [hB.d k hk, toInt_ofInt64 (by omega) (by omega)]; exact this
+  a := by
+    have := al_rng hM hk
+    show -2 ^ 52 ≤ (qword256 (s.vy rA) k).toInt ∧ (qword256 (s.vy rA) k).toInt < 2 ^ 52
+    rw [hB.a k hk, toInt_ofInt64 (by omega) (by omega)]; exact this
+  md := hB.md k hk
+  ma := hB.ma k hk
+  mask := hB.mask k hk
+  u6 := hB.unb6 k hk
+  u6r := by
+    have := Int.emod_nonneg (dl u v q r k + al u v q r k) (by decide : (2 : Int) ≠ 0)
+    have := Int.emod_lt_of_pos (dl u v q r k + al u v q r k) (by decide : (0 : Int) < 2)
+    constructor <;> omega
+  u := hB.unb k hk
+
+theorem V8_congr {f g : Nat → Int} (h : ∀ j < 8, f j = g j) : V8 f = V8 g := by
+  simp only [V8]
+  rw [h 0 (by decide), h 1 (by decide), h 2 (by decide), h 3 (by decide), h 4 (by decide), h 5 (by decide),
+    h 6 (by decide), h 7 (by decide)]
+
+/-- A lane's limb `0` is its value modulo `2^52`. -/
+private theorem lane_mod {s : State} {w : Nat → Int} (hX : XRep s w) {k : Nat} (hk : k < 4) :
+    ((qword256 (s.vy (X 0)) k).toNat : Int) ≡ w k [ZMOD 2 ^ 52] := by
+  rw [← hX.val k hk, Int.modEq_iff_dvd]
+  simp only [V8]
+  exact ⟨((qword256 (s.vy (X 1)) k).toNat : Int) + 2 ^ 52 * (qword256 (s.vy (X 2)) k).toNat +
+    (2 ^ 52) ^ 2 * (qword256 (s.vy (X 3)) k).toNat + (2 ^ 52) ^ 3 * (qword256 (s.vy (X 4)) k).toNat +
+    (2 ^ 52) ^ 4 * (qword256 (s.vy (X 5)) k).toNat + (2 ^ 52) ^ 5 * (qword256 (s.vy (X 6)) k).toNat +
+    (2 ^ 52) ^ 6 * (qword256 (s.vy (X 7)) k).toNat - 2 ^ 51 * (2 ^ 52) ^ 6, by ring⟩
+
+/-- Lane `k` of the update, from the numbers' lanes. -/
+theorem lane_num {s t : State} {D : Nat} {w : Nat → Int} {u v q r : Int} {m mi : Nat}
+    (hX : XRep s w) (hB : BuildOk s u v q r) (hT : TblOk s D m mi) (hM : MatOk u v q r)
+    (hmi : (m * mi + 1) % 2 ^ 52 = 0) (hmi64 : mi < 2 ^ 64) (hm : m < 2 ^ 384) (hU : UOut s D t)
+    {k : Nat} (hk : k < 4)
+    (hd : k < 2 → (dl u v q r k * w k + al u v q r k * w (sel4 177 k)) % 2 ^ 52 = 0)
+    (hr : -2 ^ 51 * (2 ^ 52) ^ 7 * 2 ^ 52 ≤ dl u v q r k * w k + al u v q r k * w (sel4 177 k) +
+        (((tq s D k).toNat % 2 ^ 52 : Nat) : Int) * (if k < 2 then 0 else (m : Int)) ∧
+      dl u v q r k * w k + al u v q r k * w (sel4 177 k) +
+        (((tq s D k).toNat % 2 ^ 52 : Nat) : Int) * (if k < 2 then 0 else (m : Int)) < 2 ^ 51 * (2 ^ 52) ^ 7 * 2 ^ 52) :
+    (∀ j < 8, (qword256 (t.vy (X j)) k).toNat < 2 ^ 52) ∧
+      2 ^ 52 * (V8 (fun j => ((qword256 (t.vy (X j)) k).toNat : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7) =
+        dl u v q r k * w k + al u v q r k * w (sel4 177 k) +
+          (((tq s D k).toNat % 2 ^ 52 : Nat) : Int) * (if k < 2 then 0 else (m : Int)) := by
+  have L := laneOk hX hB hM hk
+  have dI : (rq s k rD).toInt = dl u v q r k := by
+    have := dl_rng hM hk
+    show (qword256 (s.vy rD) k).toInt = _
+    rw [hB.d k hk, toInt_ofInt64 (by omega) (by omega)]
+  have aI : (rq s k rA).toInt = al u v q r k := by
+    have := al_rng hM hk
+    show (qword256 (s.vy rA) k).toInt = _
+    rw [hB.a k hk, toInt_ofInt64 (by omega) (by omega)]
+  have vx : V8 (fun j => ((xq s k j).toNat : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7 = w k := hX.val k hk
+  have vy : V8 (fun j => ((yq s k j).toNat : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7 = w (sel4 177 k) :=
+    hX.val _ (sel4_lt _ _)
+  have mt (j : Nat) (hj : j < 8) : mq s D k j = if k < 2 then 0 else BitVec.ofNat 64 (m / 2 ^ (52 * j) % 2 ^ 52) :=
+    hT.mt j hj k hk
+  have vm : V8 (fun j => (((mq s D k j).toNat % 2 ^ 52 : Nat) : Int)) = if k < 2 then 0 else (m : Int) := by
+    by_cases h2 : k < 2
+    · simp only [h2, ↓reduceIte]
+      rw [V8_congr (g := fun _ => 0) fun j hj => by
+        rw [mt j hj]; simp only [h2, ↓reduceIte]; rfl]
+      simp only [V8]; omega
+    · simp only [h2, ↓reduceIte]
+      rw [V8_congr (g := fun j => ((m / 2 ^ (52 * j) % 2 ^ 52 : Nat) : Int)) fun j hj => by
+        rw [mt j hj]; simp only [h2, ↓reduceIte]; rw [BitVec.toNat_ofNat]
+        have : m / 2 ^ (52 * j) % 2 ^ 52 < 2 ^ 52 := Nat.mod_lt _ (by decide)
+        rw [Nat.mod_eq_of_lt (by omega : m / 2 ^ (52 * j) % 2 ^ 52 < 2 ^ 64), Nat.mod_eq_of_lt this]]
+      exact m_limbs (by omega)
+  have hc0 : (xq s k 0).toNat * (rq s k rD).toInt % 2 ^ 52 + (yq s k 0).toNat * (rq s k rA).toInt % 2 ^ 52 +
+      lU (tq s D k) (mq s D k 0) = 2 ^ 52 * c0I s k := by
+    by_cases h2 : k < 2
+    · refine c0_zero L (by rw [mt 0 (by decide)]; simp only [h2, ↓reduceIte]) ?_
+      have ex := lane_mod hX hk; have ey := lane_mod hX (sel4_lt 177 k)
+      have e := (ex.mul_right (rq s k rD).toInt).add (ey.mul_right (rq s k rA).toInt)
+      rw [dI, aI] at e ⊢
+      unfold Int.ModEq at e
+      rw [show (xq s k 0) = qword256 (s.vy (X 0)) k from rfl, show (yq s k 0) = qword256 (s.vy (X 0)) (sel4 177 k)
+        from rfl, e, Int.mul_comm (w k), Int.mul_comm (w (sel4 177 k))]
+      exact hd h2
+    · refine c0_ok L ?_
+      rw [mt 0 (by decide), show iq s D k = qword256 (s.mem.readW (s.ea (sc (oMI D))) 256) k from rfl,
+        hT.mi k hk]
+      simp only [h2, ↓reduceIte]
+      rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mul_zero, Nat.pow_zero, Nat.div_one,
+        Nat.mod_eq_of_lt hmi64, Nat.mod_eq_of_lt (by omega : m % 2 ^ 52 < 2 ^ 64), Nat.add_mod, Nat.mul_mod,
+        Nat.mod_mod, ← Nat.mul_mod, ← Nat.add_mod]
+      exact hmi
+  have hu : -2 ^ 54 ≤ (dl u v q r k + al u v q r k) / 2 - 2 ^ 51 ∧ (dl u v q r k + al u v q r k) / 2 - 2 ^ 51 ≤ 2 ^ 54 := by
+    have := dl_rng hM hk; have := al_rng hM hk; omega
+  have hU' : 2 ^ 52 * ((dl u v q r k + al u v q r k) / 2 - 2 ^ 51) + (dl u v q r k + al u v q r k) % 2 * 2 ^ 51 =
+      2 ^ 51 * ((rq s k rD).toInt + (rq s k rA).toInt) - 2 ^ 51 * 2 ^ 52 := by
+    rw [dI, aI]; omega
+  rw [← vx, ← vy, ← vm, ← dI, ← aI] at hr
+  obtain ⟨lt, e⟩ := lane_out L hc0 hu hU' hr
+  rw [vx, vy, vm, dI, aI] at e
+  refine ⟨fun j hj => ?_, ?_⟩
+  · rw [hU.out j hj k hk]; exact lt j hj
+  · rw [V8_congr (g := fun j => ((oq s D k j).toNat : Int)) fun j hj => by rw [hU.out j hj k hk]]
+    exact e
+
+/-- The numbers in a state's lanes. -/
+def wOf (t : State) (k : Nat) : Int := V8 (fun j => ((qword256 (t.vy (X j)) k).toNat : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7
+
+theorem tm_bnd (T M : Int) (h0 : 0 ≤ T) (h1 : T < 2 ^ 52) (hM : 0 ≤ M) : 0 ≤ T * M ∧ T * M ≤ 2 ^ 52 * M :=
+  ⟨Int.mul_nonneg h0 hM, Int.mul_le_mul_of_nonneg_right h1.le hM⟩
+
+/-- The update on the numbers: `f, g := -M (f, g) / 2^51` exactly, `a, b := (-M (a, b) + c m) / 2^52`. -/
+theorem update_num {s t : State} {D : Nat} {w : Nat → Int} {u v q r : Int} {m mi : Nat}
+    (hX : XRep s w) (hB : BuildOk s u v q r) (hT : TblOk s D m mi) (hM : MatOk u v q r)
+    (hmi : (m * mi + 1) % 2 ^ 52 = 0) (hmi64 : mi < 2 ^ 64) (hm : m < 2 ^ 384)
+    (hf0 : -2 ^ 384 ≤ w 0 ∧ w 0 ≤ 2 ^ 384) (hf1 : -2 ^ 384 ≤ w 1 ∧ w 1 ≤ 2 ^ 384)
+    (ha2 : -(m : Int) < w 2 ∧ w 2 < 2 * m) (ha3 : -(m : Int) < w 3 ∧ w 3 < 2 * m)
+    (h0 : (u * w 0 + v * w 1) % 2 ^ 51 = 0) (h1 : (q * w 0 + r * w 1) % 2 ^ 51 = 0) (hU : UOut s D t) :
+    XRep t (wOf t) ∧ 2 ^ 51 * wOf t 0 = -(u * w 0 + v * w 1) ∧ 2 ^ 51 * wOf t 1 = -(q * w 0 + r * w 1) ∧
+      (∃ c : Int, 0 ≤ c ∧ c < 2 ^ 52 ∧ 2 ^ 52 * wOf t 2 = -(u * w 2 + v * w 3) + c * m) ∧
+      (∃ c : Int, 0 ≤ c ∧ c < 2 ^ 52 ∧ 2 ^ 52 * wOf t 3 = -(q * w 2 + r * w 3) + c * m) := by
+  have b0 := lin_bnd hM.r0 hf0 hf1
+  have b1 := lin_bnd hM.r1 hf0 hf1
+  have b2 := lin_bnd hM.r0 (M := 2 * m) (by omega) (by omega) (a := w 2) (b := w 3)
+  have b3 := lin_bnd hM.r1 (M := 2 * m) (by omega) (by omega) (a := w 2) (b := w 3)
+  have tl (k : Nat) := Nat.mod_lt (tq s D k).toNat (show 0 < 2 ^ 52 by decide)
+  have tb (k : Nat) := tm_bnd ((((tq s D k).toNat % 2 ^ 52 : Nat) : Int)) m (Int.natCast_nonneg _)
+    (by have := tl k; omega) (Int.natCast_nonneg _)
+  have tb2 := tb 2; have tb3 := tb 3
+  have dvd (E : Int) (h : E % 2 ^ 51 = 0) : (-2 * E) % 2 ^ 52 = 0 := by omega
+  have e0 : dl u v q r 0 * w 0 + al u v q r 0 * w (sel4 177 0) +
+      (((tq s D 0).toNat % 2 ^ 52 : Nat) : Int) * (if 0 < 2 then 0 else (m : Int)) = -2 * (u * w 0 + v * w 1) := by
+    simp only [dl, al, show sel4 177 0 = 1 from rfl, Nat.reduceLT, ↓reduceIte]; ring
+  have e1 : dl u v q r 1 * w 1 + al u v q r 1 * w (sel4 177 1) +
+      (((tq s D 1).toNat % 2 ^ 52 : Nat) : Int) * (if 1 < 2 then 0 else (m : Int)) = -2 * (q * w 0 + r * w 1) := by
+    simp only [dl, al, show sel4 177 1 = 0 from rfl, Nat.reduceLT, ↓reduceIte]; ring
+  have e2 : dl u v q r 2 * w 2 + al u v q r 2 * w (sel4 177 2) +
+      (((tq s D 2).toNat % 2 ^ 52 : Nat) : Int) * (if 2 < 2 then 0 else (m : Int)) =
+        -(u * w 2 + v * w 3) + (((tq s D 2).toNat % 2 ^ 52 : Nat) : Int) * m := by
+    simp only [dl, al, show sel4 177 2 = 3 from rfl, Nat.lt_irrefl, ↓reduceIte]; ring
+  have e3 : dl u v q r 3 * w 3 + al u v q r 3 * w (sel4 177 3) +
+      (((tq s D 3).toNat % 2 ^ 52 : Nat) : Int) * (if 3 < 2 then 0 else (m : Int)) =
+        -(q * w 2 + r * w 3) + (((tq s D 3).toNat % 2 ^ 52 : Nat) : Int) * m := by
+    simp only [dl, al, show sel4 177 3 = 2 from rfl, Nat.reduceLT, ↓reduceIte]; ring
+  obtain ⟨l0, v0⟩ := lane_num hX hB hT hM hmi hmi64 hm hU (k := 0) (by decide)
+    (fun _ => by have := e0; simp only [Nat.reduceLT, ↓reduceIte,
+      Int.mul_zero, Int.add_zero] at this; rw [this]; exact dvd _ h0)
+    (by rw [e0]; generalize u * w 0 + v * w 1 = E at b0; omega)
+  obtain ⟨l1, v1⟩ := lane_num hX hB hT hM hmi hmi64 hm hU (k := 1) (by decide)
+    (fun _ => by have := e1; simp only [Nat.reduceLT, ↓reduceIte, Int.mul_zero, Int.add_zero] at this
+                 rw [this]; exact dvd _ h1)
+    (by rw [e1]; generalize q * w 0 + r * w 1 = E at b1; omega)
+  obtain ⟨l2, v2⟩ := lane_num hX hB hT hM hmi hmi64 hm hU (k := 2) (by decide) (fun h => absurd h (by decide))
+    (by rw [e2]; generalize u * w 2 + v * w 3 = E at b2
+        generalize (((tq s D 2).toNat % 2 ^ 52 : Nat) : Int) * m = Tm at tb2; omega)
+  obtain ⟨l3, v3⟩ := lane_num hX hB hT hM hmi hmi64 hm hU (k := 3) (by decide) (fun h => absurd h (by decide))
+    (by rw [e3]; generalize q * w 2 + r * w 3 = E at b3
+        generalize (((tq s D 3).toNat % 2 ^ 52 : Nat) : Int) * m = Tm at tb3; omega)
+  rw [e0] at v0; rw [e1] at v1; rw [e2] at v2; rw [e3] at v3
+  refine ⟨⟨fun j hj k hk => ?_, fun k _ => rfl⟩, ?_, ?_, ⟨_, Int.natCast_nonneg _, by have := tl 2; omega, v2⟩,
+    ⟨_, Int.natCast_nonneg _, by have := tl 3; omega, v3⟩⟩
+  · rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
+    · exact l0 j hj
+    · exact l1 j hj
+    · exact l2 j hj
+    · exact l3 j hj
+  · unfold wOf; omega
+  · unfold wOf; omega
 
 end VG.Proof.Weierstrass.X86_64.IV
