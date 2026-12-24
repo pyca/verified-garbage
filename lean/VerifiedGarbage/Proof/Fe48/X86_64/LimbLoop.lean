@@ -30,18 +30,18 @@ open VG VG.X86_64
 def Sc (t : State) (g : Reg → BitVec 64) (c z sg o : Option Bool) : State :=
   { t with gpr := g, cf := c, zf := z, sf := sg, of := o }
 
-/-- An operand through `r11`, rebased to `rdi`, `δ` bytes on. -/
+/-- An operand through a register, rebased to `rdi`, `δ` bytes on. -/
 def rbM (δ : Int) (m : MemOp) : MemOp := { m with base := .rdi, disp := m.disp + δ }
 
-/-- A vector instruction that reads no general register but `r11`, as its memory operand's base. -/
-def safeI : Instr → Bool
-  | .evLoad _ m | .evStore m _ | .kAddSubBcst _ _ _ _ m => m.base == .r11 && m.index == none
+/-- A vector instruction that reads no general register but `b`, as its memory operand's base. -/
+def safeI (b : Reg) : Instr → Bool
+  | .evLoad _ m | .evStore m _ | .kAddSubBcst _ _ _ _ m => m.base == b && m.index == none
   | .kAddSub .. => true
   | .eop (.vmovq ..) => false
   | .eop _ => true
   | _ => false
 
-/-- An instruction with its operand through `r11` rebased. -/
+/-- An instruction with its memory operand rebased. -/
 def rbI (δ : Int) : Instr → Instr
   | .evLoad d m => .evLoad d (rbM δ m)
   | .evStore m r => .evStore (rbM δ m) r
@@ -60,8 +60,8 @@ def unrollFrom (body : List Instr) (j : Nat) : List Instr :=
 def limbLoop (body : List Instr) : Prog isa :=
   .loop (.block (body ++ [.alu .add .r11 (.imm 32), .alu .sub .rcx (.imm 1)])) .ne
 
-theorem ea_rb {t : State} {g : Reg → BitVec 64} {c z sg o : Option Bool} {δ : Int} {m : MemOp} (hb : m.base = .r11)
-    (hi : m.index = none) (h : g .r11 = t.gpr .rdi + BitVec.ofInt 64 δ) :
+theorem ea_rb {b : Reg} {t : State} {g : Reg → BitVec 64} {c z sg o : Option Bool} {δ : Int} {m : MemOp} (hb : m.base = b)
+    (hi : m.index = none) (h : g b = t.gpr .rdi + BitVec.ofInt 64 δ) :
     (Sc t g c z sg o).ea m = t.ea (rbM δ m) := by
   simp only [State.ea, rbM, hi, hb, Sc, h, BitVec.ofInt_add, BitVec.add_assoc, BitVec.add_comm (BitVec.ofInt 64 δ)]
 
@@ -69,7 +69,7 @@ theorem setVy_Sc (t : State) (g : Reg → BitVec 64) (c z sg o : Option Bool) (d
     (Sc t g c z sg o).setVy d v = Sc (t.setVy d v) g c z sg o := by
   cases d <;> rfl
 
-theorem eop_Sc (t : State) (g : Reg → BitVec 64) (c z sg o : Option Bool) (op : EOp) (hs : safeI (.eop op) = true) :
+theorem eop_Sc {b : Reg} (t : State) (g : Reg → BitVec 64) (c z sg o : Option Bool) (op : EOp) (hs : safeI b (.eop op) = true) :
     op.exec (Sc t g c z sg o) = Sc (op.exec t) g c z sg o := by
   cases op <;> first | (simp only [EOp.exec]; exact setVy_Sc _ _ _ _ _ _ _ _) | cases hs
 
@@ -78,8 +78,8 @@ theorem gpr_setVy' (t : State) (d : VReg) (v : BitVec 256) : (t.setVy d v).gpr =
   cases d <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 /-- A safe instruction, on `t` but for its general registers and flags, does what its rebased form does on `t`. -/
-theorem exec_rb {i : Instr} (hs : safeI i = true) {δ : Int} {t t' : State} {g : Reg → BitVec 64} {c z sg o : Option Bool}
-    (h : g .r11 = t.gpr .rdi + BitVec.ofInt 64 δ) (e : exec (rbI δ i) t = some t') :
+theorem exec_rb {b : Reg} {i : Instr} (hs : safeI b i = true) {δ : Int} {t t' : State} {g : Reg → BitVec 64} {c z sg o : Option Bool}
+    (h : g b = t.gpr .rdi + BitVec.ofInt 64 δ) (e : exec (rbI δ i) t = some t') :
     exec i (Sc t g c z sg o) = some (Sc t' g c z sg o) ∧ t'.gpr = t.gpr := by
   cases i with
   | evLoad d m =>
@@ -127,8 +127,8 @@ theorem exec_rb {i : Instr} (hs : safeI i = true) {δ : Int} {t t' : State} {g :
   | _ => cases hs
 
 /-- A safe block, likewise. -/
-theorem block_rb {δ : Int} {g : Reg → BitVec 64} {c z sg o : Option Bool} :
-    ∀ (is : List Instr), is.all safeI = true → ∀ {t : State} {Q : State → Prop}, g .r11 = t.gpr .rdi + BitVec.ofInt 64 δ →
+theorem block_rb {b : Reg} {δ : Int} {g : Reg → BitVec 64} {c z sg o : Option Bool} :
+    ∀ (is : List Instr), is.all (safeI b) = true → ∀ {t : State} {Q : State → Prop}, g b = t.gpr .rdi + BitVec.ofInt 64 δ →
       WP isa (.block (is.map (rbI δ))) t Q →
       WP isa (.block is) (Sc t g c z sg o) fun u => ∃ t', Q t' ∧ t'.gpr = t.gpr ∧ u = Sc t' g c z sg o
   | [], _, t, _, _, hw => WP.block_nil ⟨t, WP.block_nil_iff.1 hw, rfl, rfl⟩
@@ -167,7 +167,7 @@ def LoopEnd (s t u : State) : Prop :=
     ∀ r, r ≠ .r11 → r ≠ .rcx → g r = s.gpr r
 
 /-- The loop does what its eight passes written out do, but for `r11`, `rcx` and the flags. -/
-theorem loop_ok {body : List Instr} (hs : body.all safeI = true) {s : State} (h11 : s.gpr .r11 = s.gpr .rdi)
+theorem loop_ok {body : List Instr} (hs : body.all (safeI .r11) = true) {s : State} (h11 : s.gpr .r11 = s.gpr .rdi)
     (hcx : s.gpr .rcx = BitVec.ofNat 64 8) {Q : State → Prop} (hU : WP isa (.block (unroll body)) s Q) :
     WP isa (limbLoop body) s fun u => ∃ t, Q t ∧ LoopEnd s t u := by
   let Inv (m : Nat) (u : State) : Prop := ∃ j, m = 8 - j ∧ j < 8 ∧ ∃ t g c z sg o, u = Sc t g c z sg o ∧ t.gpr = s.gpr ∧

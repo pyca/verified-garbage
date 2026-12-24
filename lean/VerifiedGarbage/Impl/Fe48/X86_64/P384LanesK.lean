@@ -186,19 +186,33 @@ def genLinK (_mb : Nat) (ins : List Nat) (outs : List OutV) : List Instr :=
 /-! ## Prototype: a block as a loop over the limbs, with the products' operands and result in slots -/
 
 /-- A block as a loop over the limbs: place 0 read is the slot at `pin`, places 0 and 8 written are the slots at `pa`
-and `pb` (offsets in the working space). -/
+and `pb` (offsets in the working space; 0 drops the output). Its inputs and the outputs it computes. -/
+def loopIns (pin : Nat) (ins : List Nat) : List Nat :=
+  ins.map fun b => if b == 0 then pin / 32 + 32 else b
+
+def loopOuts (pin pa pb : Nat) (ins : List Nat) (outs : List OutV) : List OutV :=
+  ((outs.filter fun o => (o.b != 8 || pb != 0) && (o.b != 0 || pa != 0)).map fun o =>
+    { o with b := if o.b == 0 then pa / 32 + 32 else if o.b == 8 then pb / 32 + 32 else o.b }).filter
+    fun o => !keptK (loopIns pin ins) o
+
+/-- Its two masks of several lanes. -/
+def loopM6 (pin pa pb : Nat) (ins : List Nat) (outs : List OutV) : Nat := (multiMasks (loopOuts pin pa pb ins outs)).getD 0 16
+def loopM7 (pin pa pb : Nat) (ins : List Nat) (outs : List OutV) : Nat := (multiMasks (loopOuts pin pa pb ins outs)).getD 1 16
+
+/-- The masks set, `r11` at the first limb and the count. -/
+def loopPre (pin pa pb : Nat) (ins : List Nat) (outs : List OutV) : List Instr :=
+  let m6 := loopM6 pin pa pb ins outs
+  let m7 := loopM7 pin pa pb ins outs
+  (if m6 < 16 then setK .k6 m6 else []) ++ (if m7 < 16 then setK .k7 m7 else []) ++
+    [.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 8)]
+
+/-- One limb's work, through `r11`. -/
+def loopBody (pin pa pb : Nat) (ins : List Nat) (outs : List OutV) : List Instr :=
+  peep (limbK .r11 (loopIns pin ins) (loopOuts pin pa pb ins outs) (loopM6 pin pa pb ins outs) (loopM7 pin pa pb ins outs) 0)
+
 def loopLin (pin pa pb : Nat) (ins : List Nat) (outs : List OutV) : Prog isa :=
-  let plc (off : Nat) : Nat := off / 32 + 32
-  let ins' := ins.map fun b => if b == 0 then plc pin else b
-  let outs' := (outs.filter fun o => (o.b != 8 || pb != 0) && (o.b != 0 || pa != 0)).map fun o =>
-    { o with b := if o.b == 0 then plc pa else if o.b == 8 then plc pb else o.b }
-  let todo0 := outs'.filter fun o => !keptK ins' o
-  let mm := multiMasks todo0
-  let m6 := mm.getD 0 16
-  let m7 := mm.getD 1 16
-  .seq (.block ((if m6 < 16 then setK .k6 m6 else []) ++ (if m7 < 16 then setK .k7 m7 else []) ++
-      [.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 8)]))
-    (.loop (.block (peep (limbK .r11 ins' todo0 m6 m7 0) ++ [.alu .add .r11 (.imm 32), .alu .sub .rcx (.imm 1)])) .ne)
+  .seq (.block (loopPre pin pa pb ins outs))
+    (.loop (.block (loopBody pin pa pb ins outs ++ [.alu .add .r11 (.imm 32), .alu .sub .rcx (.imm 1)])) .ne)
 
 /-- `ymm0`–`ymm7` (and `ymm8`–`ymm15`) from the slots at `r8` (and `r9`). -/
 def ldA : List Instr := (List.range 8).map fun j => Instr.evLoad (vreg j) (at_ .r8 (32 * j))
