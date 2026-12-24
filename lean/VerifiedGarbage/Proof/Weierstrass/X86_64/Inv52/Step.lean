@@ -1,0 +1,173 @@
+module
+
+public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv52
+public import VerifiedGarbage.Proof.Divstep52.Asm
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvPacked
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.X86_64.Exec
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+
+/-!
+# The P-384 IFMA inversion on x86-64: one step
+
+`doitStep` is crypto-notes' `tenStep` (`Proof/Divstep52`) with `bzhi` replaced
+by `test` and `cmovz`, whose timing does not depend on their operands (both
+are on Intel's DOIT list). Under the representation of a step's registers
+(`ScaledRep`) the two are equal (`doitStep_eq`), and the code of a step
+computes `doitStep` (`stepCode_ok`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Weierstrass.X86_64.Inv52
+
+open VG VG.X86_64 VG.Impl.Weierstrass.X86_64.Inv52
+open VG.Proof.Divstep52 (Regs Word sar cmov carryCmp tenStep)
+local notation "word" => VG.Proof.Divstep52.word
+open VG.Proof.X25519.X86_64 (Keeps)
+
+/-- The step with `t` chosen by bit 7 of `g` (`test g, 128; cmovz t, 0`). -/
+def doitStep (w : Regs Word) : Regs Word :=
+  let t := if w.g &&& 128 == 0 then 0 else w.a
+  let n := sar w.c 63
+  let h := sar w.g 1
+  let swap := carryCmp n t
+  ⟨cmov swap h w.a, h - (t ^^^ n), cmov swap (-w.c) (w.c + 1)⟩
+
+theorem nat_and128 (n : Nat) : n &&& 128 = 0 ↔ n / 128 % 2 = 0 := by
+  have t := @Nat.testBit_eq_decide_div_mod_eq 7 n
+  constructor
+  · intro h
+    have := congrArg (Nat.testBit · 7) h
+    simp only [Nat.testBit_and, show (128 : Nat) = 2 ^ 7 from rfl, Nat.testBit_two_pow, decide_true,
+      Bool.and_true, Nat.zero_testBit, t, decide_eq_false_iff_not] at this
+    omega
+  · intro h
+    apply Nat.eq_of_testBit_eq
+    intro i
+    rw [Nat.testBit_and, show (128 : Nat) = 2 ^ 7 from rfl, Nat.testBit_two_pow, Nat.zero_testBit]
+    by_cases hi : 7 = i
+    · subst hi; rw [t]; simp only [decide_true, Bool.and_true, decide_eq_false_iff_not]; omega
+    · simp only [hi, decide_false, Bool.and_false]
+
+theorem and128_word (x : Int) : (word x &&& 128 == 0) = decide (x % 256 < 128) := by
+  have hw := VG.Proof.Divstep52.word_toNat x
+  have e : ((word x &&& 128) == 0) = decide ((word x).toNat &&& 128 = 0) := by
+    rw [Bool.eq_iff_iff, beq_iff_eq, decide_eq_true_iff, ← BitVec.toNat_inj, BitVec.toNat_and]
+    rfl
+  rw [e, Bool.eq_iff_iff, decide_eq_true_iff, decide_eq_true_iff, nat_and128]
+  omega
+
+/-- Under `ScaledRep`, `test g, 128; cmovz t, 0` gives what `bzhi t, g` gives. -/
+theorem bzhi_doit {f g : Int} {G : Word} (hg : G = word (128 * g) ∨ G = word (128 * g + 1)) :
+    VG.Proof.Divstep52.bzhi (word (64 * f)) G = if G &&& 128 == 0 then 0 else word (64 * f) := by
+  rcases Int.emod_two_eq_zero_or_one g with h2 | h2 <;> rcases hg with rfl | rfl
+  · rw [VG.Proof.Divstep52.bzhi_word_zero _ (by omega), and128_word,
+      ite_eq_left (by simp only [decide_eq_true_iff]; omega)]; rfl
+  · rw [VG.Proof.Divstep52.bzhi_word_one _ (by omega), and128_word,
+      ite_eq_left (by simp only [decide_eq_true_iff]; omega), show 64 * f % 2 = 0 by omega]; rfl
+  · rw [VG.Proof.Divstep52.bzhi_high le_rfl _ (by omega), and128_word,
+      ite_eq_right (by simp only [decide_eq_true_iff]; omega)]
+  · rw [VG.Proof.Divstep52.bzhi_high le_rfl _ (by omega), and128_word,
+      ite_eq_right (by simp only [decide_eq_true_iff]; omega)]
+
+/-- Under `ScaledRep`, the step is crypto-notes' `tenStep`. -/
+theorem doitStep_eq {w : Regs Word} {s : VG.Proof.Divstep52.State} (h : VG.Proof.Divstep52.ScaledRep w s) :
+    doitStep w = tenStep w := by
+  obtain ⟨ha, hg⟩ := h
+  unfold doitStep tenStep
+  rw [ha, bzhi_doit hg]
+
+theorem stepCode_ok (s : State) {B c T H z i m : Reg}
+    (hd : [Reg.r9, .r10, B, c, T, H, z, i, m].Nodup) (h10 : s.gpr .r10 = 0) :
+    WP isa (.block (stepCode B c T H z i m)) s fun s' =>
+      (⟨s'.gpr .r9, s'.gpr H, s'.gpr i⟩ : Regs Word) = doitStep ⟨s.gpr .r9, s.gpr B, s.gpr c⟩ := by
+  have n1 : ¬ Reg.r9 = B := by intro h; simp [h] at hd
+  have m1 : ¬ B = Reg.r9 := fun h => n1 h.symm
+  have n2 : ¬ Reg.r9 = c := by intro h; simp [h] at hd
+  have m2 : ¬ c = Reg.r9 := fun h => n2 h.symm
+  have n3 : ¬ Reg.r9 = T := by intro h; simp [h] at hd
+  have m3 : ¬ T = Reg.r9 := fun h => n3 h.symm
+  have n4 : ¬ Reg.r9 = H := by intro h; simp [h] at hd
+  have m4 : ¬ H = Reg.r9 := fun h => n4 h.symm
+  have n5 : ¬ Reg.r9 = z := by intro h; simp [h] at hd
+  have m5 : ¬ z = Reg.r9 := fun h => n5 h.symm
+  have n6 : ¬ Reg.r9 = i := by intro h; simp [h] at hd
+  have m6 : ¬ i = Reg.r9 := fun h => n6 h.symm
+  have n7 : ¬ Reg.r9 = m := by intro h; simp [h] at hd
+  have m7 : ¬ m = Reg.r9 := fun h => n7 h.symm
+  have n8 : ¬ Reg.r10 = B := by intro h; simp [h] at hd
+  have m8 : ¬ B = Reg.r10 := fun h => n8 h.symm
+  have n9 : ¬ Reg.r10 = c := by intro h; simp [h] at hd
+  have m9 : ¬ c = Reg.r10 := fun h => n9 h.symm
+  have n10 : ¬ Reg.r10 = T := by intro h; simp [h] at hd
+  have m10 : ¬ T = Reg.r10 := fun h => n10 h.symm
+  have n11 : ¬ Reg.r10 = H := by intro h; simp [h] at hd
+  have m11 : ¬ H = Reg.r10 := fun h => n11 h.symm
+  have n12 : ¬ Reg.r10 = z := by intro h; simp [h] at hd
+  have m12 : ¬ z = Reg.r10 := fun h => n12 h.symm
+  have n13 : ¬ Reg.r10 = i := by intro h; simp [h] at hd
+  have m13 : ¬ i = Reg.r10 := fun h => n13 h.symm
+  have n14 : ¬ Reg.r10 = m := by intro h; simp [h] at hd
+  have m14 : ¬ m = Reg.r10 := fun h => n14 h.symm
+  have n15 : ¬ B = c := by intro h; simp [h] at hd
+  have m15 : ¬ c = B := fun h => n15 h.symm
+  have n16 : ¬ B = T := by intro h; simp [h] at hd
+  have m16 : ¬ T = B := fun h => n16 h.symm
+  have n17 : ¬ B = H := by intro h; simp [h] at hd
+  have m17 : ¬ H = B := fun h => n17 h.symm
+  have n18 : ¬ B = z := by intro h; simp [h] at hd
+  have m18 : ¬ z = B := fun h => n18 h.symm
+  have n19 : ¬ B = i := by intro h; simp [h] at hd
+  have m19 : ¬ i = B := fun h => n19 h.symm
+  have n20 : ¬ B = m := by intro h; simp [h] at hd
+  have m20 : ¬ m = B := fun h => n20 h.symm
+  have n21 : ¬ c = T := by intro h; simp [h] at hd
+  have m21 : ¬ T = c := fun h => n21 h.symm
+  have n22 : ¬ c = H := by intro h; simp [h] at hd
+  have m22 : ¬ H = c := fun h => n22 h.symm
+  have n23 : ¬ c = z := by intro h; simp [h] at hd
+  have m23 : ¬ z = c := fun h => n23 h.symm
+  have n24 : ¬ c = i := by intro h; simp [h] at hd
+  have m24 : ¬ i = c := fun h => n24 h.symm
+  have n25 : ¬ c = m := by intro h; simp [h] at hd
+  have m25 : ¬ m = c := fun h => n25 h.symm
+  have n26 : ¬ T = H := by intro h; simp [h] at hd
+  have m26 : ¬ H = T := fun h => n26 h.symm
+  have n27 : ¬ T = z := by intro h; simp [h] at hd
+  have m27 : ¬ z = T := fun h => n27 h.symm
+  have n28 : ¬ T = i := by intro h; simp [h] at hd
+  have m28 : ¬ i = T := fun h => n28 h.symm
+  have n29 : ¬ T = m := by intro h; simp [h] at hd
+  have m29 : ¬ m = T := fun h => n29 h.symm
+  have n30 : ¬ H = z := by intro h; simp [h] at hd
+  have m30 : ¬ z = H := fun h => n30 h.symm
+  have n31 : ¬ H = i := by intro h; simp [h] at hd
+  have m31 : ¬ i = H := fun h => n31 h.symm
+  have n32 : ¬ H = m := by intro h; simp [h] at hd
+  have m32 : ¬ m = H := fun h => n32 h.symm
+  have n33 : ¬ z = i := by intro h; simp [h] at hd
+  have m33 : ¬ i = z := fun h => n33 h.symm
+  have n34 : ¬ z = m := by intro h; simp [h] at hd
+  have m34 : ¬ m = z := fun h => n34 h.symm
+  have n35 : ¬ i = m := by intro h; simp [h] at hd
+  have m35 : ¬ m = i := fun h => n35 h.symm
+  obtain ⟨A, hA⟩ : ∃ A, s.gpr .r9 = A := ⟨_, rfl⟩
+  obtain ⟨G, hG⟩ : ∃ G, s.gpr B = G := ⟨_, rfl⟩
+  obtain ⟨C, hC⟩ : ∃ C, s.gpr c = C := ⟨_, rfl⟩
+  have sx : BitVec.signExtend 64 (128 : BitVec 32) = 128 := by decide
+  have ofInt1 : BitVec.ofInt 64 1 = 1 := by decide
+  unfold doitStep cmov carryCmp
+  rw [hA, hG, hC]
+  by_cases hz : (G &&& 128 == 0) = true
+  · have hc : ((C.sshiftRight 63).toNat < (0 : BitVec 64).toNat) = False := by simp
+    irun [stepCode, execCmov, eval, execNeg, RegUpd.zf_setReg, RegUpd.zf_arithFlags, RegUpd.cf_setReg,
+      RegUpd.cf_arithFlags, RegUpd.cf_setFlags, hA, hG, hC, h10, sx, hz, hc, BitVec.ult, decide_true, decide_false, State.ea, ofInt1, VG.Proof.Divstep52.sar, n1, m1, n2, m2, n3, m3, n4, m4, n5, m5, n6, m6, n7, m7, n8, m8, n9, m9, n10, m10, n11, m11, n12, m12, n13, m13, n14, m14, n15, m15, n16, m16, n17, m17, n18, m18, n19, m19, n20, m20, n21, m21, n22, m22, n23, m23, n24, m24, n25, m25, n26, m26, n27, m27, n28, m28, n29, m29, n30, m30, n31, m31, n32, m32, n33, m33, n34, m34, n35, m35]
+  · by_cases hc : (C.sshiftRight 63).toNat < A.toNat
+    · irun [stepCode, execCmov, eval, execNeg, RegUpd.zf_setReg, RegUpd.zf_arithFlags, RegUpd.cf_setReg,
+        RegUpd.cf_arithFlags, RegUpd.cf_setFlags, hA, hG, hC, h10, sx, hz, hc, BitVec.ult, decide_true, decide_false, State.ea, ofInt1, VG.Proof.Divstep52.sar, n1, m1, n2, m2, n3, m3, n4, m4, n5, m5, n6, m6, n7, m7, n8, m8, n9, m9, n10, m10, n11, m11, n12, m12, n13, m13, n14, m14, n15, m15, n16, m16, n17, m17, n18, m18, n19, m19, n20, m20, n21, m21, n22, m22, n23, m23, n24, m24, n25, m25, n26, m26, n27, m27, n28, m28, n29, m29, n30, m30, n31, m31, n32, m32, n33, m33, n34, m34, n35, m35]
+      rw [show (0 : BitVec 64) - C = -C from BitVec.zero_sub C]
+    · irun [stepCode, execCmov, eval, execNeg, RegUpd.zf_setReg, RegUpd.zf_arithFlags, RegUpd.cf_setReg,
+        RegUpd.cf_arithFlags, RegUpd.cf_setFlags, hA, hG, hC, h10, sx, hz, hc, BitVec.ult, decide_true, decide_false, State.ea, ofInt1, VG.Proof.Divstep52.sar, n1, m1, n2, m2, n3, m3, n4, m4, n5, m5, n6, m6, n7, m7, n8, m8, n9, m9, n10, m10, n11, m11, n12, m12, n13, m13, n14, m14, n15, m15, n16, m16, n17, m17, n18, m18, n19, m19, n20, m20, n21, m21, n22, m22, n23, m23, n24, m24, n25, m25, n26, m26, n27, m27, n28, m28, n29, m29, n30, m30, n31, m31, n32, m32, n33, m33, n34, m34, n35, m35]
+
+end VG.Proof.Weierstrass.X86_64.Inv52
