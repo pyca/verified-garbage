@@ -128,7 +128,7 @@ jne 229b
 230:
 .base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
 jne 230b
-.base64 "TYm8JCATAABEifhMi7twAwAASIuraAMAAEyLq2ADAABMi6NYAwAATIuzUAMAAEiLm0gDAADD"
+.base64 "TYm8JCATAABEifhMi7twAwAATIurYAMAAEyLo1gDAABMi7NQAwAASIubSAMAAMM="
 .p2align 6"#,
         vg_mldsa_mask = sym crate::mldsa44::vg_mldsa_mask::vg_mldsa_mask,
     )

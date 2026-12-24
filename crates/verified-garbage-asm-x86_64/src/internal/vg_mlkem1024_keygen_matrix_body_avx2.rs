@@ -200,7 +200,7 @@ jne 235b
 jne 236b
 .base64 "uAEAAABJiYVgLAAA"
 231:
-.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAAww=="
+.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAADD"
 .p2align 6"#,
         vg_keccak_absorb_scratch_bmi2 = sym crate::mldsa44::vg_keccak_absorb_scratch_bmi2::vg_keccak_absorb_scratch_bmi2,
         vg_keccak_pad_scratch_bmi2 = sym crate::mldsa44::vg_keccak_pad_scratch_bmi2::vg_keccak_pad_scratch_bmi2,

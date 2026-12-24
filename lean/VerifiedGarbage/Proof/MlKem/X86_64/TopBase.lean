@@ -105,6 +105,8 @@ structure Top (m : List (Reg × Reg)) (σ s : State) : Prop where
   rsp : s.gpr .rsp = σ.gpr .rsp
   regs : ∀ p ∈ m, s.gpr p.1 = σ.gpr p.2
   saved : ∀ k < 6, s.mem.readW (pa s (sc (oSV + 8 * k))) 64 = σ.gpr (savedReg k)
+  /-- `rbp` is never written. -/
+  bp : s.gpr .rbp = σ.gpr .rbp
   ret : s.mem.readW (σ.gpr .rsp) 64 = σ.mem.readW (σ.gpr .rsp) 64
 
 /-- The saved registers and the return address are apart from the regions `ws`. -/
@@ -116,7 +118,7 @@ theorem Top.step {m : List (Reg × Reg)} {σ s s' : State} {rbs wbs : List (Reg 
     (hc : topChk (rbs ++ wbs) ws = true) : Top m σ s' := by
   simp only [topChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
   refine ⟨hP.rd.trans h.rd, hP.wr.trans h.wr, hP.rsp.trans h.rsp, fun p hp => (hP.bs _ (hm p hp)).trans (h.regs p hp),
-    fun k hk => ?_, ?_⟩
+    fun k hk => ?_, (hP.bs _ (by decide)).trans h.bp, ?_⟩
   · rw [L.keepW hP (hc.1 k hk)]; exact h.saved k hk
   · have := L.keepRet hP hc.2
     rw [h.rsp] at this
@@ -145,7 +147,7 @@ theorem stores_read (m : Mem) (a : Addr) (v : Nat → BitVec 64) : ∀ k < 6,
 /-! ## The return -/
 
 theorem topEpi_eq : topEpi = [.mov32 .rax (.reg .r15), .mov .r15 (.mem (at_ .rbx 880)), .mov .r14 (.mem (at_ .rbx 872)),
-    .mov .r13 (.mem (at_ .rbx 864)), .mov .r12 (.mem (at_ .rbx 856)), .mov .rbp (.mem (at_ .rbx 848)),
+    .mov .r13 (.mem (at_ .rbx 864)), .mov .r12 (.mem (at_ .rbx 856)),
     .mov .rbx (.mem (at_ .rbx 840))] := rfl
 
 theorem topEpi_ok {m : List (Reg × Reg)} {σ s : State} (h : Top m σ s)
@@ -164,15 +166,15 @@ theorem topEpi_ok {m : List (Reg × Reg)} {σ s : State} (h : Top m σ s)
   rw [show savedReg 4 = .r14 from rfl] at e4; rw [show savedReg 5 = .r15 from rfl] at e5
   simp only [Nat.reduceMul, Nat.reduceAdd] at e0 e1 e2 e3 e4 e5 i0 i1 i2 i3 i4 i5
   rw [topEpi_eq]
-  refine WP.mono (WP.keep [.rax, .r15, .r14, .r13, .r12, .rbp, .rbx] (Q := fun s' =>
+  refine WP.mono (WP.keep [.rax, .r15, .r14, .r13, .r12, .rbx] (Q := fun s' =>
     s'.gpr .rax = BitVec.setWidth 64 ((s.gpr .r15).setWidth 32) ∧ s'.gpr .r15 = σ.gpr .r15 ∧
-    s'.gpr .r14 = σ.gpr .r14 ∧ s'.gpr .r13 = σ.gpr .r13 ∧ s'.gpr .r12 = σ.gpr .r12 ∧ s'.gpr .rbp = σ.gpr .rbp ∧
-    s'.gpr .rbx = σ.gpr .rbx ∧ s'.mem = s.mem) (by xrun [i0, i1, i2, i3, i4, i5, e0, e1, e2, e3, e4, e5]) (by decide))
-    fun s' ⟨⟨hax, h15, h14, h13, h12, hbp, hbx, hm⟩, k⟩ => ⟨?_, ⟨fun r hr => ?_, ?_⟩, hm⟩
+    s'.gpr .r14 = σ.gpr .r14 ∧ s'.gpr .r13 = σ.gpr .r13 ∧ s'.gpr .r12 = σ.gpr .r12 ∧
+    s'.gpr .rbx = σ.gpr .rbx ∧ s'.mem = s.mem) (by xrun [i0, i2, i3, i4, i5, e0, e2, e3, e4, e5]) (by decide))
+    fun s' ⟨⟨hax, h15, h14, h13, h12, hbx, hm⟩, k⟩ => ⟨?_, ⟨fun r hr => ?_, ?_⟩, hm⟩
   · rw [hax]; apply BitVec.eq_of_toNat_eq; simp
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [hbx, hbp, by rw [k.gpr (by decide), h.rsp], h12, h13, h14, h15]
+    exacts [hbx, by rw [k.gpr (by decide), h.bp], by rw [k.gpr (by decide), h.rsp], h12, h13, h14, h15]
   · rw [hm]; exact h.ret
 
 /-! ## The branch on the results of `SampleNTT` -/

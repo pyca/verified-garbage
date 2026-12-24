@@ -148,7 +148,7 @@ theorem kgM0_bases : ∀ q ∈ kgM0, q.1 ∈ bases := by decide
 /-- After the first hash, the pointers but `seed`'s. -/
 theorem topKg {σ s : State} (h : Top kgM0 σ s) : Top kgM σ s :=
   ⟨h.rd, h.wr, h.rsp, fun q hq => h.regs q (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq ⊢; rcases hq with h | h | h <;> simp [h]), h.saved, h.ret⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq ⊢; rcases hq with h | h | h <;> simp [h]), h.saved, h.bp, h.ret⟩
 
 theorem kgLay0 {p : Params} (hF : PFacts p) {σ s : State} (hp : (kgK p).pre σ) (h : Top kgM0 σ s) :
     Lay kgR0 (kgW p) s := by

@@ -158,6 +158,8 @@ structure PostB (s s' : State) (W : List Region) : Prop where
   wr : s'.wr = s.wr
   bs : ∀ r ∈ bases, s'.gpr r = s.gpr r
   rsp : s'.gpr .rsp = s.gpr .rsp
+  /-- `rbp`, which the function never writes. -/
+  bp : s'.gpr .rbp = s.gpr .rbp
   frame : Frame (W ++ [below (s.gpr .rsp) 32]) s.mem s'.mem
 
 theorem Post.rsp {s s' : State} {W : List Region} (h : Post s s' W) : s'.gpr .rsp = s.gpr .rsp :=
@@ -166,15 +168,15 @@ theorem Post.rsp {s s' : State} {W : List Region} (h : Post s s' W) : s'.gpr .rs
 theorem Post.b {s s' : State} {W : List Region} (h : Post s s' W) : PostB s s' W :=
   ⟨h.rd, h.wr, fun r hr => h.cs r (by
     simp only [bases, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> decide), h.rsp, h.frame⟩
+    rcases hr with rfl | rfl | rfl | rfl <;> decide), h.rsp, h.cs .rbp (by decide), h.frame⟩
 
 theorem PostB.refl (s : State) (W : List Region) : PostB s s W :=
-  ⟨rfl, rfl, fun _ _ => rfl, rfl, Frame.refl _ _⟩
+  ⟨rfl, rfl, fun _ _ => rfl, rfl, rfl, Frame.refl _ _⟩
 
 theorem PostB.trans {s s₁ s₂ : State} {W₁ W₂ W : List Region} (h₁ : PostB s s₁ W₁) (h₂ : PostB s₁ s₂ W₂)
     (hw₁ : ∀ r ∈ W₁, r ∈ W) (hw₂ : ∀ r ∈ W₂, r ∈ W) : PostB s s₂ W := by
   refine ⟨h₂.rd.trans h₁.rd, h₂.wr.trans h₁.wr, fun r hr => (h₂.bs r hr).trans (h₁.bs r hr),
-    h₂.rsp.trans h₁.rsp, ?_⟩
+    h₂.rsp.trans h₁.rsp, h₂.bp.trans h₁.bp, ?_⟩
   have f₂ := h₂.frame
   rw [h₁.rsp] at f₂
   refine (h₁.frame.mono fun r hr => ?_).trans (f₂.mono fun r hr => ?_)
@@ -186,9 +188,10 @@ theorem PostB.trans {s s₁ s₂ : State} {W₁ W₂ W : List Region} (h₁ : Po
 /-- A block that keeps the registers `bases` and `rsp` and the permissions,
 and writes within `W`. -/
 theorem postB_of_keep {rs : List Reg} {s s' : State} {W : List Region} (k : Keep rs s s')
-    (hrs : ∀ r ∈ .rsp :: bases, r ∉ rs) (hf : Frame W s.mem s'.mem) : PostB s s' W :=
+    (hrs : ∀ r ∈ .rsp :: bases, r ∉ rs) (hf : Frame W s.mem s'.mem) (hbp : Reg.rbp ∉ rs := by decide) :
+    PostB s s' W :=
   ⟨k.2.1, k.2.2, fun r hr => k.gpr (hrs r (List.mem_cons_of_mem _ hr)), k.gpr (hrs _ (List.mem_cons_self ..)),
-    hf.mono fun _ hr => List.mem_append_left _ hr⟩
+    k.gpr hbp, hf.mono fun _ hr => List.mem_append_left _ hr⟩
 
 theorem PostB.pa {s s' : State} {W : List Region} (hP : PostB s s' W) {p : Ptr} (h : p.1 ∈ bases) :
     pa s' p = pa s p := by

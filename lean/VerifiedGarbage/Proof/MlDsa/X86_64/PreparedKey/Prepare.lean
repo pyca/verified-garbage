@@ -92,6 +92,8 @@ structure TP (p : Params) (k : KeyKind) (σ s : State) : Prop where
   r12 : s.gpr .r12 = σ.gpr .rsi
   r13 : s.gpr .r13 = σ.gpr .rdx
   saved : ∀ j < 6, s.mem.readW (pa s (sc (oSV + 8 * j))) 64 = σ.gpr (savedReg j)
+  /-- `rbp` is never written. -/
+  bp : s.gpr .rbp = σ.gpr .rbp
   ret : s.mem.readW (σ.gpr .rsp) 64 = σ.mem.readW (σ.gpr .rsp) 64
   key : bytesAt s.mem (pa s (.r14, 0)) (k.len p) = Prepare.key p k σ
 
@@ -147,7 +149,7 @@ theorem TP.step {σ s s' : State} (hv : PPre p k σ) (h : TP p k σ s) {ws : Lis
   obtain ⟨hsv, hin⟩ := hc
   refine ⟨hP.rd.trans h.rd, hP.wr.trans h.wr, hP.rsp.trans h.rsp, (hP.bs .rbx (by decide)).trans h.rbx,
     (hP.bs .r14 (by decide)).trans h.r14, (hP.bs .r12 (by decide)).trans h.r12, (hP.bs .r13 (by decide)).trans h.r13,
-    fun j hj => by rw [L.keepW hP (hsv j hj)]; exact h.saved j hj, ?_, hk.trans h.key⟩
+    fun j hj => by rw [L.keepW hP (hsv j hj)]; exact h.saved j hj, hP.bp.trans h.bp, ?_, hk.trans h.key⟩
   have := L.keepRet hP hin
   rw [h.rsp] at this
   rw [this, h.ret]
@@ -223,7 +225,7 @@ theorem pro_ok {σ : State} (hv : PPre p k σ) :
       (List.mem_singleton_self _) _ (c 848 (by omega_using [hb]))).writeW (List.mem_singleton_self _) _ (c 856 (by omega_using [hb]))).writeW
       (List.mem_singleton_self _) _ (c 864 (by omega_using [hb]))).writeW (List.mem_singleton_self _) _ (c 872 (by omega_using [hb]))).writeW
       (List.mem_singleton_self _) _ (c 880 (by omega_using [hb]))
-  refine ⟨K.2.1, K.2.2, K.gpr (by decide), hbx, h14, h12, h13, fun j hj => ?_, ?_, ?_⟩
+  refine ⟨K.2.1, K.2.2, K.gpr (by decide), hbx, h14, h12, h13, fun j hj => ?_, K.gpr (by decide), ?_, ?_⟩
   · simp only [pa, hbx, hm]
     exact stores_read σ.mem (σ.gpr .rdx) (fun j => σ.gpr (savedReg j)) j hj
   · exact hf.readW (Region.contains_self _ _) (by simpa using hv.r3) (by decide)
@@ -248,14 +250,14 @@ theorem epi_ok {σ s : State} (hv : PPre p k σ) (h : TP p k σ s) :
   rw [show savedReg 4 = .rbp from rfl] at e4; rw [show savedReg 5 = .r15 from rfl] at e5
   simp only [Nat.reduceMul, Nat.reduceAdd] at e0 e1 e2 e3 e4 e5 i0 i1 i2 i3 i4 i5
   rw [epi_eq]
-  refine WP.mono (WP.keep [.rax, .r15, .rbp, .r13, .r12, .r14, .rbx] (Q := fun s' =>
+  refine WP.mono (WP.keep [.rax, .r15, .r13, .r12, .r14, .rbx] (Q := fun s' =>
     s'.gpr .r15 = σ.gpr .r15 ∧
-    s'.gpr .rbp = σ.gpr .rbp ∧ s'.gpr .r13 = σ.gpr .r13 ∧ s'.gpr .r12 = σ.gpr .r12 ∧ s'.gpr .r14 = σ.gpr .r14 ∧
-    s'.gpr .rbx = σ.gpr .rbx ∧ s'.mem = s.mem) (by xrun [i0, i1, i2, i3, i4, i5, e0, e1, e2, e3, e4, e5]) (by decide))
-    fun s' ⟨⟨h15, hbp, h13, h12, h14, hbx, hm⟩, K⟩ => ⟨hm, fun r hr => ?_, ?_⟩
+    s'.gpr .r13 = σ.gpr .r13 ∧ s'.gpr .r12 = σ.gpr .r12 ∧ s'.gpr .r14 = σ.gpr .r14 ∧
+    s'.gpr .rbx = σ.gpr .rbx ∧ s'.mem = s.mem) (by xrun [i0, i1, i2, i3, i5, e0, e1, e2, e3, e5]) (by decide))
+    fun s' ⟨⟨h15, h13, h12, h14, hbx, hm⟩, K⟩ => ⟨hm, fun r hr => ?_, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [hbx, hbp, by rw [K.gpr (by decide), h.rsp], h12, h13, h14, h15]
+    exacts [hbx, by rw [K.gpr (by decide), h.bp], by rw [K.gpr (by decide), h.rsp], h12, h13, h14, h15]
   · rw [hm]; exact h.ret
 
 end

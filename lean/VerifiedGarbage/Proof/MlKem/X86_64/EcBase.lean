@@ -369,7 +369,7 @@ theorem pro_ok {L : Kem} (W : EcWfB L) {σ : State} (hp : (encapsK L).pre σ) :
       (List.mem_singleton_self _) _ (c 880 (by omega_using [hsc])))
   have hsp : s.gpr .rsp = σ.gpr .rsp := k.gpr (by decide)
   have hek := W.small (.r14, L.ekLen) (by simp)
-  refine ⟨⟨⟨k.2.1, k.2.2, hsp, fa4 hbx h12 h13 h14, fun j hj => ?_, ?_⟩, ?_⟩, k.gpr (by decide), k.gpr (by decide),
+  refine ⟨⟨⟨k.2.1, k.2.2, hsp, fa4 hbx h12 h13 h14, fun j hj => ?_, k.gpr (by decide), ?_⟩, ?_⟩, k.gpr (by decide), k.gpr (by decide),
     ?_, ?_, h15⟩
   · simp only [pa, hbx, hm]
     exact stores_read σ.mem (σ.gpr .r9) (fun j => σ.gpr (savedReg j)) j hj

@@ -423,10 +423,11 @@ def topPro (scr : Reg) (moves : List (Reg × Reg)) : List Instr :=
   (List.range 6).map (fun k => .store (at_ scr (oSV + 8 * k)) (savedRegs.getD k .rbx)) ++
     ([.mov .rbx (.reg scr)] : List Instr) ++ moves.map (fun m => .mov m.1 (.reg m.2)) ++ ([.mov32 .r15 (.imm 1)] : List Instr)
 
-/-- Return `r15`, and restore the callee-saved registers (`rbx` last). -/
+/-- Return `r15`, and restore the callee-saved registers (`rbx` last) but
+`rbp`, which the function never writes. -/
 def topEpi : List Instr :=
   .mov32 .rax (.reg .r15) ::
-    ((List.range 5).map fun k => .mov (savedRegs.getD (5 - k) .rbx) (.mem (at_ .rbx (oSV + 8 * (5 - k))))) ++
+    ((List.range 4).map fun k => .mov (savedRegs.getD (5 - k) .rbx) (.mem (at_ .rbx (oSV + 8 * (5 - k))))) ++
     ([.mov .rbx (.mem (at_ .rbx oSV))] : List Instr)
 
 end VG.Impl.MlDsa.X86_64.Sign

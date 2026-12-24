@@ -1009,7 +1009,7 @@ theorem pro_ok {L : Kem} (W : KgWfB L) {σ : State} (hp : (keyGenK L).pre σ) :
   have hsp : s.gpr .rsp = σ.gpr .rsp := k.gpr (by decide)
   have hdk : bytesAt s.mem (σ.gpr .rdx) (L.dkLen + L.dkX) = bytesAt σ.mem (σ.gpr .rdx) (L.dkLen + L.dkX) :=
     bytesAt_frame hf (by simpa using d6) (by omega_using [n3])
-  refine ⟨⟨k.2.1, k.2.2, hsp, fa4 hbx hbp h12 h13, fun j hj => ?_, ?_⟩, ?_, ?_, ?_⟩
+  refine ⟨⟨k.2.1, k.2.2, hsp, fa4 hbx hbp h12 h13, fun j hj => ?_, k.gpr (by decide), ?_⟩, ?_, ?_, ?_⟩
   · simp only [pa, hbx, hm]
     exact stores_read σ.mem (σ.gpr .rcx) (fun j => σ.gpr (savedReg j)) j hj
   · exact hf.readW (Region.contains_self _ _) (by simpa using r4) (by decide)

@@ -415,7 +415,7 @@ theorem pro_ok {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ) :
       (List.mem_singleton_self _) _ (c 864 (by omega_arith))).writeW (List.mem_singleton_self _) _ (c 872 (by omega_arith))).writeW
       (List.mem_singleton_self _) _ (c 880 (by omega_arith)))
   have hsp : s.gpr .rsp = σ.gpr .rsp := k.gpr (by decide)
-  refine ⟨⟨k.2.1, k.2.2, hsp, fa4 hbx hbp h12 h13, fun j hj => ?_, ?_⟩, ?_, hx⟩
+  refine ⟨⟨k.2.1, k.2.2, hsp, fa4 hbx hbp h12 h13, fun j hj => ?_, k.gpr (by decide), ?_⟩, ?_, hx⟩
   · simp only [pa, hbx, hm]
     exact stores_read σ.mem (σ.gpr .rcx) (fun j => σ.gpr (savedReg j)) j hj
   · exact hf.readW (Region.contains_self _ _) (by simpa using r4) (by decide)

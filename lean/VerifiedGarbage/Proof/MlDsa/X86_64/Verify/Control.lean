@@ -150,7 +150,8 @@ theorem kabs_ok {P : Prims} (hA : Proof.MlKem.X86_64.SpongeFn P.absorb Proof.Sha
     simp only [bases, List.mem_cons, List.not_mem_nil, or_false] at hr
     rw [hcs r (by rcases hr with rfl | rfl | rfl | rfl <;> decide),
       h1.2.gpr (by rcases hr with rfl | rfl | rfl | rfl <;> decide)]
-  refine ⟨⟨hrd.trans h1.2.2.1, hwr.trans h1.2.2.2, hb, by rw [hcs _ (by decide), hsp], ?_⟩, r15_call h1 hcs,
+  refine ⟨⟨hrd.trans h1.2.2.1, hwr.trans h1.2.2.2, hb, by rw [hcs _ (by decide), hsp],
+    by rw [hcs _ (by decide), h1.2.gpr (by decide)], ?_⟩, r15_call h1 hcs,
     fun msg hm hpo => ?_⟩
   · have f1 : Frame ([⟨pa s (sc 0), 200⟩, ⟨pa s (sc 200), 640⟩] ++ [below (s.gpr .rsp) 16]) s.mem s'.mem := by
       rw [← h1.1.2, ← hsp]; exact hf
@@ -166,7 +167,7 @@ theorem postB_call {s s1 s' : State} {as : List (Reg × Arg)} (h1 : Args as s s1
     (hf : Frame (W ++ [below (s.gpr .rsp) 16]) s.mem s'.mem) : PostB s s' W := by
   have hsp : s1.gpr .rsp = s.gpr .rsp := h1.rsp
   refine ⟨hrd.trans h1.2.2.1, hwr.trans h1.2.2.2, fun r hr => ?_, by rw [hcs _ (by decide), hsp],
-    Frame.below_mono (a := 16) (b := 32) hf (by omega_using []) (by omega_using [])⟩
+    by rw [hcs _ (by decide), h1.2.gpr (by decide)], Frame.below_mono (a := 16) (b := 32) hf (by omega_using []) (by omega_using [])⟩
   simp only [bases, List.mem_cons, List.not_mem_nil, or_false] at hr
   rw [hcs r (by rcases hr with rfl | rfl | rfl | rfl <;> decide),
     h1.2.gpr (by rcases hr with rfl | rfl | rfl | rfl <;> decide)]

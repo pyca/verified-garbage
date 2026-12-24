@@ -274,10 +274,11 @@ def pro : List Instr :=
     ([.mov .rbx (.reg .rcx), .mov .r14 (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx),
       .mov32 .r15 (.imm 1)] : List Instr)
 
-/-- Return `r15`, and restore the callee-saved registers (`rbx` last). -/
+/-- Return `r15`, and restore the callee-saved registers (`rbx` last) but
+`rbp` (slot 4), which the function never writes. -/
 def epi : List Instr :=
   .mov32 .rax (.reg .r15) ::
-    ((List.range 5).map fun k => .mov (savedRegs.getD (5 - k) .rbx) (.mem (at_ .rbx (oSV + 8 * (5 - k))))) ++
+    ([5, 3, 2, 1].map fun k => .mov (savedRegs.getD k .rbx) (.mem (at_ .rbx (oSV + 8 * k)))) ++
     ([.mov .rbx (.mem (at_ .rbx oSV))] : List Instr)
 
 /-- Where the prologue keeps `r8`, which says whether `pk` is a prepared key. -/

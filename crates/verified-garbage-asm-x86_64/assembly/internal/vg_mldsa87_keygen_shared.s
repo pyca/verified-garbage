@@ -1372,7 +1372,6 @@ vg_mldsa87_keygen_shared:
 	mov r14, QWORD PTR [rbx+872]
 	mov r13, QWORD PTR [rbx+864]
 	mov r12, QWORD PTR [rbx+856]
-	mov rbp, QWORD PTR [rbx+848]
 	mov rbx, QWORD PTR [rbx+840]
 	ret
 	.p2align 6

@@ -718,7 +718,6 @@ vg_mldsa87_prepare_verifying_key_matrix_shared:
 	mov QWORD PTR [r12+2592], r15
 	mov eax, r15d
 	mov r15, QWORD PTR [rbx+880]
-	mov rbp, QWORD PTR [rbx+872]
 	mov r13, QWORD PTR [rbx+864]
 	mov r12, QWORD PTR [rbx+856]
 	mov r14, QWORD PTR [rbx+848]

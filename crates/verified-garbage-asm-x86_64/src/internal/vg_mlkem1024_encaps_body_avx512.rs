@@ -170,7 +170,7 @@ call {vg_mlkem1024_kpke_encrypt_avx512}
 226:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 226b
-.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAAww=="
+.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAADD"
 .p2align 6"#,
         vg_mlkem16_sample8_start_avx512 = sym crate::mlkem1024::vg_mlkem16_sample8_start_avx512::vg_mlkem16_sample8_start_avx512,
         vg_mlkem16_sample8_squeeze_j_avx512 = sym crate::mlkem1024::vg_mlkem16_sample8_squeeze_j_avx512::vg_mlkem16_sample8_squeeze_j_avx512,

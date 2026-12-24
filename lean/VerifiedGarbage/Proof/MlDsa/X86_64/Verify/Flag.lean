@@ -228,7 +228,7 @@ theorem maskN_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {
     (by rw [hsp]; exact L.stkD hi)) fun s' ⟨⟨hf, hc⟩, k2⟩ => ?_
   have kk : Keep [.rdx, .rdi, .rcx] s s' := (k1.trans k2).mono (by simp)
   rw [hm1, hsp] at hf
-  refine ⟨⟨kk.2.1, kk.2.2, fun r hr => kk.gpr ?_, kk.gpr (by decide), by simpa using hf⟩, kk.gpr (by decide),
+  refine ⟨⟨kk.2.1, kk.2.2, fun r hr => kk.gpr ?_, kk.gpr (by decide), kk.gpr (by decide), by simpa using hf⟩, kk.gpr (by decide),
     fun i hi => by rw [hc i hi, hm1, k1.gpr (by simp)]⟩
   simp only [bases, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
   rcases hr with rfl | rfl | rfl | rfl <;> decide

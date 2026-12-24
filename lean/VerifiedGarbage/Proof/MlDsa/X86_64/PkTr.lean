@@ -164,7 +164,7 @@ theorem pro_ok {p : Params} (hp' : PS p) {σ : State} (hp : (ptK p).pre σ) :
       (List.mem_singleton_self _) _ (c 864 (by omega_arith))).writeW (List.mem_singleton_self _) _ (c 872 (by omega_arith))).writeW
       (List.mem_singleton_self _) _ (c 880 (by omega_arith)))
   have hsp : s.gpr .rsp = σ.gpr .rsp := k.gpr (by decide)
-  refine ⟨⟨k.2.1, k.2.2, hsp, fa3 hbx h12 h13, fun j hj => ?_, ?_⟩, ?_, hx⟩
+  refine ⟨⟨k.2.1, k.2.2, hsp, fa3 hbx h12 h13, fun j hj => ?_, k.gpr (by decide), ?_⟩, ?_, hx⟩
   · simp only [pa, hbx, hm]
     exact VG.Proof.MlKem.X86_64.stores_read σ.mem (σ.gpr .rdx) (fun j => σ.gpr (savedReg j)) j hj
   · exact hf.readW (Region.contains_self _ _) (by simpa using r3) (by decide)

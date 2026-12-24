@@ -123,7 +123,7 @@ call {vg_mlkem768_kpke_encrypt}
 220:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 220b
-.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAAww=="
+.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAADD"
 .p2align 6"#,
         vg_mlkem16_sample_hash_avx2 = sym crate::mlkem1024::vg_mlkem16_sample_hash_avx2::vg_mlkem16_sample_hash_avx2,
         vg_keccak_absorb_scratch_bmi2 = sym crate::mldsa44::vg_keccak_absorb_scratch_bmi2::vg_keccak_absorb_scratch_bmi2,

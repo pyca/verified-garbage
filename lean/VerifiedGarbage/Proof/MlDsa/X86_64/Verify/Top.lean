@@ -105,6 +105,8 @@ structure T (p : Params) (σ s : State) : Prop where
   r12 : s.gpr .r12 = σ.gpr .rsi
   r13 : s.gpr .r13 = σ.gpr .rdx
   saved : ∀ k < 6, s.mem.readW (pa s (sc (oSV + 8 * k))) 64 = σ.gpr (savedReg k)
+  /-- `rbp` is never written. -/
+  bp : s.gpr .rbp = σ.gpr .rbp
   ret : s.mem.readW (σ.gpr .rsp) 64 = σ.mem.readW (σ.gpr .rsp) 64
   pk : bytesAt s.mem (pa s (.r14, 0)) p.pkLen = vPk p σ
   mu : bytesAt s.mem (pa s (.r12, 0)) 64 = vMu σ
@@ -182,7 +184,7 @@ theorem T.step {p : Params} (hp : p ∈ params) {σ s s' : State} (hv : VPre p �
   obtain ⟨⟨⟨⟨⟨⟨hsv, hin⟩, hpk⟩, hmu⟩, hsig⟩, hfl⟩, hww⟩ := hc
   refine ⟨hP.rd.trans h.rd, hP.wr.trans h.wr, hP.rsp.trans h.rsp, (hP.bs .rbx (by decide)).trans h.rbx,
     (hP.bs .r14 (by decide)).trans h.r14, (hP.bs .r12 (by decide)).trans h.r12, (hP.bs .r13 (by decide)).trans h.r13,
-    fun k hk => ?_, ?_, by rw [L.keepBytes hP hpk]; exact h.pk, by rw [L.keepBytes hP hmu]; exact h.mu,
+    fun k hk => ?_, hP.bp.trans h.bp, ?_, by rw [L.keepBytes hP hpk]; exact h.pk, by rw [L.keepBytes hP hmu]; exact h.mu,
     by rw [L.keepBytes hP hsig]; exact h.sig, by rw [L.keepW hP hfl]; exact h.flag,
     h.fr.trans (Frame.sub hP.frame fun r hr => ?_)⟩
   · rw [L.keepW hP (hsv k hk)]; exact h.saved k hk
@@ -260,7 +262,7 @@ theorem pro_ok {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ) :
       (List.mem_singleton_self _) _ (c 880 (by omega_using [hb]))).writeW (List.mem_singleton_self _) _ (c 888 (by omega_using [hb])))
   have hsp : s.gpr .rsp = σ.gpr .rsp := k.gpr (by decide)
   have z : ∀ x : Addr, x + BitVec.ofNat 64 0 = x := fun x => BitVec.add_zero x
-  refine ⟨k.2.1, k.2.2, hsp, hbx, h14, h12, h13, fun j hj => ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨k.2.1, k.2.2, hsp, hbx, h14, h12, h13, fun j hj => ?_, k.gpr (by decide), ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [pa, hbx, hm]
     rw [readW_writeW_slot _ _ _ (by unfold oSV; omega_using [hj]) (by unfold oSV; omega_using [hj]) (by omega_using [])]
     exact stores_read σ.mem (σ.gpr .rcx) (fun j => σ.gpr (savedReg j)) j hj
@@ -279,7 +281,7 @@ theorem pro_ok {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ) :
       rw [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_append_left _ (by rw [hv.wr]; simp), fun _ h => h⟩
 
-theorem epi_eq : epi = [.mov32 .rax (.reg .r15), .mov .r15 (.mem (at_ .rbx 880)), .mov .rbp (.mem (at_ .rbx 872)),
+theorem epi_eq : epi = [.mov32 .rax (.reg .r15), .mov .r15 (.mem (at_ .rbx 880)),
     .mov .r13 (.mem (at_ .rbx 864)), .mov .r12 (.mem (at_ .rbx 856)), .mov .r14 (.mem (at_ .rbx 848)),
     .mov .rbx (.mem (at_ .rbx 840))] := rfl
 
@@ -304,15 +306,15 @@ theorem epi_ok {p : Params} (hp : p ∈ params) {σ s : State} (hv : VPre p σ) 
   rw [show savedReg 4 = .rbp from rfl] at e4; rw [show savedReg 5 = .r15 from rfl] at e5
   simp only [Nat.reduceMul, Nat.reduceAdd] at e0 e1 e2 e3 e4 e5 i0 i1 i2 i3 i4 i5
   rw [epi_eq]
-  refine WP.mono (WP.keep [.rax, .r15, .rbp, .r13, .r12, .r14, .rbx] (Q := fun s' =>
+  refine WP.mono (WP.keep [.rax, .r15, .r13, .r12, .r14, .rbx] (Q := fun s' =>
     s'.gpr .rax = BitVec.setWidth 64 ((s.gpr .r15).setWidth 32) ∧ s'.gpr .r15 = σ.gpr .r15 ∧
-    s'.gpr .rbp = σ.gpr .rbp ∧ s'.gpr .r13 = σ.gpr .r13 ∧ s'.gpr .r12 = σ.gpr .r12 ∧ s'.gpr .r14 = σ.gpr .r14 ∧
-    s'.gpr .rbx = σ.gpr .rbx ∧ s'.mem = s.mem) (by xrun [i0, i1, i2, i3, i4, i5, e0, e1, e2, e3, e4, e5]) (by decide))
-    fun s' ⟨⟨hax, h15, hbp, h13, h12, h14, hbx, hm⟩, k⟩ => ⟨?_, ⟨fun r hr => ?_, ?_⟩⟩
+    s'.gpr .r13 = σ.gpr .r13 ∧ s'.gpr .r12 = σ.gpr .r12 ∧ s'.gpr .r14 = σ.gpr .r14 ∧
+    s'.gpr .rbx = σ.gpr .rbx ∧ s'.mem = s.mem) (by xrun [i0, i1, i2, i3, i5, e0, e1, e2, e3, e5]) (by decide))
+    fun s' ⟨⟨hax, h15, h13, h12, h14, hbx, hm⟩, k⟩ => ⟨?_, ⟨fun r hr => ?_, ?_⟩⟩
   · simp only [res, hax]; apply BitVec.eq_of_toNat_eq; simp
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [hbx, hbp, by rw [k.gpr (by decide), h.rsp], h12, h13, h14, h15]
+    exacts [hbx, by rw [k.gpr (by decide), h.bp], by rw [k.gpr (by decide), h.rsp], h12, h13, h14, h15]
   · rw [hm]; exact h.ret
 
 end VG.Proof.MlDsa.X86_64.Verify

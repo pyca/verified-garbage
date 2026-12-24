@@ -183,7 +183,7 @@ jne 231b
 232:
 .base64 "RA+2DkQPthdNMdFJIcFNMdFFiAhIg8YBSIPHAUmDwAFIg+kB"
 jne 232b
-.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAA"
+.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAAA="
 21:
 .base64 "ww=="
 20:
@@ -246,7 +246,7 @@ jne 234b
 235:
 .base64 "RA+2DkQPthdNMdFJIcFNMdFFiAhIg8YBSIPHAUmDwAFIg+kB"
 jne 235b
-.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAA"
+.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAAA="
 jmp 21b
 .p2align 6"#,
         vg_mlkem1024_kpke_decrypt = sym crate::mlkem1024::vg_mlkem1024_kpke_decrypt::vg_mlkem1024_kpke_decrypt,

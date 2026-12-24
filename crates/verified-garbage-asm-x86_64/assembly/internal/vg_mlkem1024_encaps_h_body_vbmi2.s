@@ -597,7 +597,6 @@ vg_mlkem1024_encaps_h_body_vbmi2:
 	mov r14, QWORD PTR [rbx+872]
 	mov r13, QWORD PTR [rbx+864]
 	mov r12, QWORD PTR [rbx+856]
-	mov rbp, QWORD PTR [rbx+848]
 	mov rbx, QWORD PTR [rbx+840]
 	ret
 	.p2align 6

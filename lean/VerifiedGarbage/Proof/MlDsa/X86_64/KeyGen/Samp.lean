@@ -363,7 +363,7 @@ theorem KSamp.r14 {p : Params} {σ : State} {e r : Nat} {s s' : State} (h : KSam
   obtain ⟨A, S, hA, hS, hG⟩ := h.ex
   obtain ⟨⟨T, mx⟩, h1, h2, h3, h4⟩ := h.k1
   refine ⟨⟨⟨⟨hrd.trans T.rd, hwr.trans T.wr, (hg _ (by decide)).trans T.rsp, fun q hq => ?_, fun k hk => ?_,
-      by rw [hm]; exact T.ret⟩, hx.trans mx⟩, ?_, ?_, ?_, fun k hk => ?_⟩, A, S, fun e' he' => ?_,
+      (hg _ (by decide)).trans T.bp, by rw [hm]; exact T.ret⟩, hx.trans mx⟩, ?_, ?_, ?_, fun k hk => ?_⟩, A, S, fun e' he' => ?_,
     fun r' hr' => ?_, by rw [hg _ (by decide)]; exact hG⟩
   · rw [hg _ (by revert q; decide)]; exact T.regs q hq
   · rw [hm, hsc]; exact T.saved k hk

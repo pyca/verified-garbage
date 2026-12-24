@@ -172,7 +172,7 @@ jne 243b
 .base64 "SIPqAUgZwEEhxw=="
 23:
 21:
-.base64 "RIn4TIu7cAMAAEiLq2gDAABMi6tgAwAATIujWAMAAEyLs1ADAABIi5tIAwAAww=="
+.base64 "RIn4TIu7cAMAAEyLq2ADAABMi6NYAwAATIuzUAMAAEiLm0gDAADD"
 .p2align 6"#,
         vg_mldsa_hint_bit_unpack = sym crate::mldsa44::vg_mldsa_hint_bit_unpack::vg_mldsa_hint_bit_unpack,
         vg_mldsa_mask = sym crate::mldsa44::vg_mldsa_mask::vg_mldsa_mask,

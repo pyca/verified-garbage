@@ -175,7 +175,7 @@ call {vg_mlkem1024_kpke_encrypt}
 229:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 229b
-.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAAww=="
+.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAADD"
 .p2align 6"#,
         vg_mlkem16_sample_hash_avx2 = sym crate::mlkem1024::vg_mlkem16_sample_hash_avx2::vg_mlkem16_sample_hash_avx2,
         vg_mlkem16_sample_ntt4_avx2 = sym crate::mlkem1024::vg_mlkem16_sample_ntt4_avx2::vg_mlkem16_sample_ntt4_avx2,
