@@ -682,6 +682,14 @@ pub(crate) mod vg_mlkem_extra_pair_w16;
 pub(crate) mod vg_mlkem_extra_pair_w16_nested;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem_jg.rs"]
+pub(crate) mod vg_mlkem_jg;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_enc_rest_dk_7.rs"]
+pub(crate) mod vg_mlkem768_enc_rest_dk_7;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem_jprf2.rs"]
 pub(crate) mod vg_mlkem_jprf2;
 
