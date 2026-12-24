@@ -333,6 +333,15 @@ def vgrp (w16 : Bool := false) : Prog isa :=
 /-- Eight iterations of the loop; `r10` counts down. -/
 def vbody (w16 : Bool := false) : Prog isa := .seq (vgrp w16) (.block [.alu .sub .r10 (.imm 1)])
 
+/-- `j`, at most `r9`. -/
+def capJ : List Instr := [.alu .cmp .rdi (.reg .r9), .cmov .ae .rdi (.reg .r9)]
+
+/-- Eight iterations of the loop with AVX2 for any `j ≤ 256`, for 16-bit
+coefficients with 32 bytes after them that may be written: the two stores
+end by `a[272]`, and `j` is cut to 256 (`r9`); `r10` counts down. -/
+def obody : Prog isa :=
+  .seq (.block vcand) (.seq (.block vput) (.block (capJ ++ ([.alu .sub .r10 (.imm 1)] : List Instr))))
+
 /-- Sixteen iterations of the loop, for 16-bit coefficients: with AVX-512 if
 `j ≤ 224` (so that its stores end by `a[256]`), and otherwise as two `vgrp`. -/
 def zgrp : Prog isa :=
@@ -384,7 +393,9 @@ def epi : List Instr :=
     [.mov .rbx (.mem (at_ .rbx oSave))]
 
 /-- 168 iterations of the loop on the buffer of seed `k`, to polynomial
-`k`, and `j` kept. -/
+`k`, and `j` kept. With AVX2 and 16-bit coefficients, the first three
+polynomials take `obody`, whose stores may run into the polynomial after,
+which is not written yet. -/
 def run1 (k : Nat) (w16 : Bool := false) (z : Bool := false) (c : Bool := false) : Prog isa :=
   if c ∧ w16 then
     .seq (.block (setup k w16 10 ++ zcstLoad))
@@ -392,6 +403,9 @@ def run1 (k : Nat) (w16 : Bool := false) (z : Bool := false) (c : Bool := false)
   else if z ∧ w16 then
     .seq (.block (setup k w16 10 ++ zcstLoad))
       (.seq (.loop zbody .ne) (.seq (vgrp w16) (.block [.store (at_ .rbx (oCnt + 8 * k)) .rdi])))
+  else if w16 ∧ k < 3 then
+    .seq (.block ((setup k w16 ++ cstLoad) ++ ([.mov32 .r9 (.imm 256)] : List Instr)))
+      (.seq (.loop obody .ne) (.block [.store (at_ .rbx (oCnt + 8 * k)) .rdi]))
   else .seq (.block (setup k w16 ++ cstLoad)) (.seq (.loop (vbody w16) .ne) (.block [.store (at_ .rbx (oCnt + 8 * k)) .rdi]))
 
 /-- The setup of the continuation of seed `k`: from `j` kept. -/

@@ -131,6 +131,14 @@ theorem sv_cnt : (⟨at' σ oSave, 40⟩ : Region).Disjoint (cntR σ) :=
   Offset.disjoint (scr σ) (.inl (by simp only [oSave, oCnt]; omega_arith)) (by simp only [oSave]; omega_arith)
     (by simp only [oCnt]; omega_arith)
 
+theorem low_up {K : Nat} (hK : K < 4) : (lowR σ).Disjoint (upR w16 σ K) :=
+  Region.Disjoint.sub_right (Region.Disjoint.sub_left hp.a_scr.symm (Region.sub_prefix (by simp only [oSave]; omega_arith)))
+    (sub_up hK)
+
+omit hp in
+theorem sub_upR {K : Nat} (hK : K < 4) : ∀ r ∈ [upR w16 σ K], ∃ R ∈ [aRW w16 σ, scrR σ, stkR σ], Region.Sub r R :=
+  fun r hr => by rw [List.mem_singleton.mp hr]; exact ⟨aRW w16 σ, by simp, sub_up hK⟩
+
 theorem low_poly {K : Nat} (hK : K < 4) : (lowR σ).Disjoint (cRegion w16 (poly4W w16 (aP σ) K)) :=
   Region.Disjoint.sub_right (Region.Disjoint.sub_left hp.a_scr.symm (Region.sub_prefix (by simp only [oSave]; omega_arith)))
     (sub_poly hK)
@@ -149,11 +157,27 @@ theorem cnt_write {k : Nat} (hk : k < 4) {m : Mem} (v : BitVec 64) :
   (Frame.refl _ _).writeW (List.mem_singleton_self _) v
     (Offset.contains (scr σ) (by omega_arith) (by omega_arith) (by simp only [oCnt]; omega_arith))
 
+/-- A count, apart from writes to the polynomials from `K` on. -/
+theorem cnt_up {K : Nat} (hK : K < 4) {m m' : Mem} (hf : Frame [upR w16 σ K] m m') {k : Nat} (hk : k < 4) :
+    m'.readW (at' σ (oCnt + 8 * k)) 64 = m.readW (at' σ (oCnt + 8 * k)) 64 := by
+  have hd := scr_up hp hK (a := oCnt + 8 * k) (n := 8) (by simp only [oCnt]; omega_arith)
+  exact hf.readW (Region.contains_self _ _) (by simpa using hd) (by decide)
+
 /-- A count, apart from writes to a polynomial. -/
 theorem cnt_poly {K : Nat} (hK : K < 4) {m m' : Mem} (hf : Frame [cRegion w16 (poly4W w16 (aP σ) K)] m m') {k : Nat} (hk : k < 4) :
     m'.readW (at' σ (oCnt + 8 * k)) 64 = m.readW (at' σ (oCnt + 8 * k)) 64 := by
   have hd := scr_poly hp hK (a := oCnt + 8 * k) (n := 8) (by simp only [oCnt]; omega_arith)
   exact hf.readW (Region.contains_self _ _) (by simpa using hd) (by decide)
+
+omit hp in
+/-- A stored polynomial, apart from writes to those from a later one on. -/
+theorem st_up {K k : Nat} (hK : K < 4) (hk : k < K) {m m' : Mem}
+    (hf : Frame [upR w16 σ K] m m') {L : List Zq} (h : Stored w16 m (poly4W w16 (aP σ) k) L) (hL : L.length ≤ 256) :
+    Stored w16 m' (poly4W w16 (aP σ) k) L :=
+  stored_apart hf (fun r hr => by
+    rw [List.mem_singleton.mp hr]
+    exact Offset.disjoint (aP σ) (d := pBytes w16 * k) (n := 256 * (cw w16 / 8)) (e := pBytes w16 * K)
+      (k := (4 - K) * pBytes w16) (by wd_omega) (by wd_omega) (by wd_omega)) hL h
 
 omit hp in
 /-- A stored polynomial, apart from writes to another one. -/
@@ -207,17 +231,19 @@ theorem lb1 {K : Nat} (hK : K < 4) {s : State} (h : P1W w16 σ K s) : LBW w16 σ
   ⟨h.sq.env, rfl, h.tab, fun p hp' _ => by simpa using h.sq.buf K hK p (by omega_arith), Frame.refl _ _⟩
 
 /-- The count of seed `K` kept, after its first 168 iterations. -/
-theorem run1End_ok {K : Nat} (hK : K < 4) {s s₂ : State} (h : P1W w16 σ K s) (h₂ : LAtW w16 σ s K 0 168 s₂) :
+theorem run1End_ok {K : Nat} (hK : K < 4) {s s₁ s₂ : State} (h : P1W w16 σ K s) (u : UpS w16 σ s K s₁)
+    (h₂ : LAtW w16 σ s₁ K 0 168 s₂) :
     WP isa (.block [.store (at_ .rbx (oCnt + 8 * K)) .rdi]) s₂ (P1W w16 σ (K + 1)) := by
   refine WP.mono_syms (keepCnt_ok hp hK h₂) fun s₃ ⟨hm, k⟩ sy => ?_
   have hf₃ : Frame [cntR σ] s₂.mem s₃.mem := by rw [hm]; exact cnt_write hK _
-  have g₂ := env_regs h.sq.env h₂.lb.env h₂.lb.r14
+  have hfr := u.lb hK h₂.lb
+  have g₂ := env_regs h.sq.env h₂.lb.env (h₂.lb.r14.trans u.r14)
   have g₃ : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14], s₃.gpr r = s₂.gpr r := fun r _ => k.gpr (by simp)
   have hL : ∀ k t, (Lt σ k t).length ≤ 256 := fun k t => Lt_le σ k t
-  refine ⟨(h.sq.apart (by decide) h₂.lb.fr (fun r hr => by rw [List.mem_singleton.mp hr]; exact low_poly hp hK)
+  refine ⟨(h.sq.apart (by decide) hfr (fun r hr => by rw [List.mem_singleton.mp hr]; exact low_up hp hK)
       (fun r hr => by
         rw [List.mem_singleton.mp hr]
-        exact scr_poly hp hK (a := oSave) (n := 40) (by simp only [oSave]; omega_arith)) (sub_polyR hK)
+        exact scr_up hp hK (a := oSave) (n := 40) (by simp only [oSave]; omega_arith)) (sub_upR hK)
       (h₂.lb.env.rd.trans h.sq.env.rd.symm) (h₂.lb.env.wr.trans h.sq.env.wr.symm) g₂).apart (by decide) hf₃
       (fun r hr => by rw [List.mem_singleton.mp hr]; exact low_cnt) (fun r hr => by rw [List.mem_singleton.mp hr]; exact sv_cnt)
       sub_cntR k.2.1 k.2.2 g₃,
@@ -225,12 +251,12 @@ theorem run1End_ok {K : Nat} (hK : K < 4) {s s₂ : State} (h : P1W w16 σ K s) 
   · rw [hm]
     by_cases e : k = K
     · subst e; rw [Mem.readW_writeW_self64]
-    · rw [rd64_off (by simp only [oCnt]; omega_arith) (by simp only [oCnt]; omega_arith) (by omega_arith), cnt_poly hp hK h₂.lb.fr (by omega_arith),
+    · rw [rd64_off (by simp only [oCnt]; omega_arith) (by simp only [oCnt]; omega_arith) (by omega_arith), cnt_up hp hK hfr (by omega_arith),
         h.j k (by omega_arith)]
   · refine st_cnt hp (by omega_arith) hf₃ ?_ (hL _ _)
     by_cases e : k = K
     · subst e; exact h₂.stored
-    · exact st_poly hK (by omega_arith) e h₂.lb.fr (h.st k (by omega_arith)) (hL _ _)
+    · exact st_up hK (by omega_arith) hfr (h.st k (by omega_arith)) (hL _ _)
 
 /-- The first 168 iterations on seed `K`, and its count kept. -/
 theorem run1_ok {K : Nat} (hK : K < 4) {z c : Bool} {s : State} (h : P1W w16 σ K s) :
@@ -238,15 +264,18 @@ theorem run1_ok {K : Nat} (hK : K < 4) {z c : Bool} {s : State} (h : P1W w16 σ 
   unfold run1
   split
   · rename_i hz
-    exact run1C_ok hp hz.2 hK (lb1 hK h) fun _ h₂ => run1End_ok hp hK h h₂
+    exact run1C_ok hp hz.2 hK (lb1 hK h) fun _ h₂ => run1End_ok hp hK h (.refl _ _ _) h₂
   split
   · rename_i hz
     exact WP.seq (WP.mono (setupZ_ok hp hK (lb1 hK h)) fun s₁ ⟨h₁, h10⟩ =>
       WP.seq (WP.mono (zloop_ok hp hz.2 hK (N := 10) (by decide) (by decide) (by decide) h₁ h10) fun _ h₂ =>
-        WP.seq (WP.mono (vgrp_ok hp hK (by decide) (by decide) h₂.lv) fun _ ⟨h₃, _⟩ => run1End_ok hp hK h h₃.lat)))
+        WP.seq (WP.mono (vgrp_ok hp hK (by decide) (by decide) h₂.lv) fun _ ⟨h₃, _⟩ => run1End_ok hp hK h (.refl _ _ _) h₃.lat)))
+  split
+  · rename_i hz
+    exact run1O_ok hp hz.1 hz.2 (lb1 hK h) fun _ _ u h₂ => run1End_ok hp hK h u h₂
   · exact WP.seq (WP.mono (setup_ok hp hK (lb1 hK h)) fun s₁ ⟨h₁, h10⟩ =>
       WP.seq (WP.mono (loop_ok hp hK (N := 21) (by decide) (by decide) (by decide) h₁ h10) fun _ h₂ =>
-        run1End_ok hp hK h h₂))
+        run1End_ok hp hK h (.refl _ _ _) h₂))
 
 /-! ## The check -/
 

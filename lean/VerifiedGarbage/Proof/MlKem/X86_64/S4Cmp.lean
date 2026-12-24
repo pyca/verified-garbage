@@ -568,6 +568,114 @@ theorem run1C_ok {w16 : Bool} {σ : State} (hp : PreW w16 σ) (hw : w16 = true) 
     WP.seq (WP.mono (cloop_ok hp hK (N := 10) (by decide) (by decide) (by decide) h₁ h10) fun _ h₂ =>
       WP.seq (WP.mono (chalf_ok hp hK (e := 152) (by decide) (by decide) h₂) fun s' h₃ => k s' (h₃.lat rfl))))
 
+/-! ## Eight iterations with AVX2 and stores past the polynomial -/
+
+section
+variable {σ : State} (hp : PreW true σ)
+include hp
+
+omit hp in
+/-- The end of `obody`'s stores is before that of the four polynomials. -/
+theorem ofit {K : Nat} (hK : K < 3) : 512 * K + 2 * 257 + 30 ≤ 2048 := by omega_arith
+
+omit hp in
+/-- `j` cut to 256. -/
+theorem capJ_ok (s : State) {j : Nat} (h : s.gpr .rdi = BitVec.ofNat 64 j) (h9 : s.gpr .r9 = BitVec.ofNat 64 256)
+    (hj : j < 2 ^ 32) :
+    WP isa (.block capJ) s fun s' => (s'.gpr .rdi = BitVec.ofNat 64 (min 256 j) ∧ s'.mem = s.mem ∧ s'.syms = s.syms ∧
+      ∀ x l, s'.lane x l = s.lane x l) ∧ Keep [.rdi] s s' := by
+  refine WP.keep _ ?_ (by decide)
+  refine (WP.block_append_iff (M := isa) (l₁ := [.alu .cmp .rdi (.reg .r9)])
+    (l₂ := [.cmov .ae .rdi (.reg .r9)])).mpr (WP.mono (Q := fun s' : State => s'.cf = some (decide (j < 256)) ∧
+      s'.gpr .rdi = BitVec.ofNat 64 j ∧ s'.gpr .r9 = BitVec.ofNat 64 256 ∧ s'.mem = s.mem ∧ s'.syms = s.syms ∧
+        ∀ x l, s'.lane x l = s.lane x l) ?_ fun s' ⟨hc, hd, hr, hm, hy, hz⟩ => wp_cmovae hc ?_)
+  · xrun [h, h9]
+    refine ⟨?_, rfl, fun _ _ => rfl⟩
+    rw [show (256#64).toNat = 256 from rfl, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_arith)]
+  · by_cases hb : j < 256
+    · rw [decide_eq_true hb, Nat.min_eq_right (by omega_arith)]
+      exact ⟨hd, hm, hy, hz⟩
+    · rw [decide_eq_false hb, Nat.min_eq_left (by omega_arith)]
+      exact ⟨hr, hm, hy, hz⟩
+
+/-- At iteration `t` of the loop on seed `K` with `obody`, from a state `s₁`. -/
+structure LOW (σ s₁ : State) (K t : Nat) (s : State) : Prop where
+  lat : LAtW true σ s₁ K 0 t s
+  vc : VC s
+  r9 : s.gpr .r9 = BitVec.ofNat 64 256
+
+omit hp in
+/-- Eight iterations cut the coefficients to 256. -/
+theorem Lo_take (σ : State) (K t : Nat) : (Lo σ K 0 t).take 256 = Lt σ K (0 + (t + 8)) := by
+  rw [← Nat.add_assoc, Lo, List.append_assoc]
+  exact ((sampleAfter_take (a := []) (by simp) _ (0 + t) 8).trans
+    (congrArg (fun A => (sampleAfter [] (xofByte (B σ K)) (0 + t) ++ A).take 256) (accN_add _ _ 4 4))).symm
+
+/-- The end of eight iterations: `j` cut to 256. -/
+theorem ocap_ok {s₀ s₁ : State} {K t : Nat} (hK : K < 3) {s s' : State} (u : UpS true σ s₀ K s₁)
+    (h : LAtW true σ s₁ K 0 t s) (v : VOW σ K 0 t s s') (h9 : s'.gpr .r9 = BitVec.ofNat 64 256) :
+    WP isa (.block capJ) s' fun s'' => UpS true σ s₀ K s' ∧ LOW σ s' K (t + 8) s'' ∧ s''.gpr .r10 = s'.gpr .r10 := by
+  have hl : (Lt σ K (0 + t)).length ≤ 256 := sampleAfter_length_le (a := []) (by simp) _ (0 + t)
+  have hL := Lo_length σ K 0 t
+  have hf : Frame [upR true σ K] s.mem s'.mem := v.fr.sub fun r hr => ⟨_, List.mem_singleton_self _, by
+    rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by simp only [pBytes, ↓reduceIte]; omega_arith)⟩
+  have hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14, .r11], s'.gpr r = s.gpr r := fun r hr => v.gpr r
+    (by rintro rfl; simp at hr) (by rintro rfl; simp at hr) (by rintro rfl; simp at hr) (by rintro rfl; simp at hr)
+  have lb := h.lb.up hp (by omega_arith) hf v.rd v.wr hg v.syms
+  refine WP.mono (capJ_ok s' v.rdi h9 (by omega_arith)) fun s'' ⟨⟨hd, hm, sy, hz⟩, k⟩ => ?_
+  refine ⟨⟨by rw [hg .r14 (by simp), h.lb.r14, u.r14], (u.lb (by omega_arith) h.lb).trans hf⟩,
+    ⟨⟨lb.keep hm k sy, by rw [k.gpr (by decide), v.rsi], ?_, ?_, ?_⟩, v.vc.same hz, by rw [k.gpr (by decide), h9]⟩,
+    k.gpr (by decide)⟩
+  · rw [hd, ← Lo_take, List.length_take]
+  · rw [k.gpr (by decide), v.gpr _ (by decide) (by decide) (by decide) (by decide), h.r15]
+  · rw [hm, ← Lo_take]
+    intro i hi
+    rw [List.length_take] at hi
+    rw [v.stored i (by omega_arith)]
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_take, show i < 256 by omega_arith, ↓reduceIte]
+
+/-- `21` iterations of `obody`. -/
+theorem oloop_ok {s₀ s₁ : State} {K : Nat} (hK : K < 3) {s : State} (u : UpS true σ s₀ K s₁) (h : LOW σ s₁ K 0 s)
+    (h10 : s.gpr .r10 = BitVec.ofNat 64 21) :
+    WP isa (.loop obody .ne) s fun s' => ∃ s₂, UpS true σ s₀ K s₂ ∧ LAtW true σ s₂ K 0 168 s' := by
+  refine wp_countdown (cnt := .r10) (N := 21) (by decide) (by decide)
+    (fun i s => ∃ s₂, UpS true σ s₀ K s₂ ∧ LOW σ s₂ K (8 * i) s) (fun i hi s ⟨s₂, u, h⟩ _ => ?_)
+    (fun _ ⟨s₂, u, h⟩ => ⟨s₂, u, h.lat⟩) ⟨s₁, u, h⟩ h10
+  have hl : (Lt σ K (0 + 8 * i)).length ≤ 256 := sampleAfter_length_le (a := []) (by simp) _ (0 + 8 * i)
+  have ht : 8 * i + 8 ≤ 168 := by omega_arith
+  refine WP.seq (WP.mono (WP.gpr (vec1_ok hp (by omega_arith) ht h.lat h.vc (lim := 257) (by omega_arith)) (r := .r9) (by decide))
+    fun s₃ ⟨⟨h₃, d₃⟩, n₃⟩ => WP.seq ?_)
+  rw [show vput = vputA ++ vputB from rfl, WP.block_append_iff]
+  refine WP.mono (WP.gpr (vec2a_ok hp rfl (ofit hK) h₃) (r := .r9) (by decide)) fun s₄ ⟨⟨h₄, d₄⟩, n₄⟩ =>
+    WP.mono (WP.gpr (WP.gpr (vec2v_ok hp rfl (ofit hK) ht (by omega_arith) h₄) (r := .r9) (by decide)) (r := .r10) (by decide))
+      fun s₅ ⟨⟨⟨s, hs, _, v⟩, n₅⟩, d₅⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (ocap_ok hp hK u hs v (by rw [n₅, n₄, n₃, h.r9])) fun s₆ ⟨u₆, h₆, d₆⟩ =>
+    WP.mono_syms (sub10_ok s₆) fun s₇ ⟨⟨hm, d₇, hz, hv⟩, k⟩ sy => ?_
+  have e : s₆.gpr .r10 = _ := d₆.trans (d₅.trans (d₄.trans d₃))
+  exact ⟨⟨s₅, u₆, h₆.lat.same' hm k sy, h₆.vc.same hv, by rw [k.gpr (by decide), h₆.r9]⟩, by rw [d₇, e], by rw [hz, e]⟩
+
+/-- The setup of the loop with `obody`. -/
+theorem setupO_ok {K : Nat} (hK : K < 4) {s : State} (h : LBW true σ s K 0 s) :
+    WP isa (.block ((setup K true ++ cstLoad) ++ ([.mov32 .r9 (.imm 256)] : List Instr))) s fun s' =>
+      LOW σ s K 0 s' ∧ s'.gpr .r10 = BitVec.ofNat 64 21 := by
+  rw [WP.block_append_iff]
+  refine WP.mono (setup_ok hp hK h) fun s₁ ⟨h₁, h10⟩ => WP.mono_syms (WP.keep [.r9] (Q := fun s' => s'.mem = s₁.mem ∧
+      s'.gpr .r9 = BitVec.ofNat 64 256 ∧ ∀ x l, s'.lane x l = s₁.lane x l)
+    (by xrun; exact fun _ _ => rfl) (by decide)) fun s' ⟨⟨hm, h9, hl⟩, k⟩ sy => ?_
+  exact ⟨⟨h₁.lat.same' hm k sy, (h₁.vc rfl (by simp [sampleAfter])).same hl, h9⟩, by rw [k.gpr (by decide), h10]⟩
+
+end
+
+/-- The first 168 iterations on seed `K` with `obody`, then `c`. -/
+theorem run1O_ok {w16 : Bool} {σ : State} (hp : PreW w16 σ) (hw : w16 = true) {K : Nat} (hK : K < 3) {s : State}
+    (h : LBW w16 σ s K 0 s) {c : Prog isa} {Q : State → Prop}
+    (k : ∀ s₁ s', UpS w16 σ s K s₁ → LAtW w16 σ s₁ K 0 168 s' → WP isa c s' Q) :
+    WP isa (.seq (.block ((setup K w16 ++ cstLoad) ++ ([.mov32 .r9 (.imm 256)] : List Instr))) (.seq (.loop obody .ne) c)) s Q := by
+  subst hw
+  exact WP.seq (WP.mono (setupO_ok hp (by omega_arith) h) fun _ ⟨h₁, h10⟩ =>
+    WP.seq (WP.mono (oloop_ok hp hK (UpS.refl σ s K) h₁ h10) fun s' ⟨s₂, u, h₂⟩ => k s₂ s' u h₂))
+
 /-- 112 more iterations on seed `K`, then `c`. -/
 theorem run2C_ok {w16 : Bool} {σ : State} (hp : PreW w16 σ) (hw : w16 = true) {K : Nat} (hK : K < 4) {s : State}
     (h : LBW w16 σ s K 168 s) (hj : s.mem.readW (at' σ (oCnt + 8 * K)) 64 = BitVec.ofNat 64 (Lt σ K 168).length)

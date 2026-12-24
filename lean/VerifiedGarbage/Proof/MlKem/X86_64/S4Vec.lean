@@ -75,7 +75,7 @@ open VG VG.X86_64 VG.Spec.MlKem
 /-- The coefficients `L ++ A` are stored after a write of eight coefficients
 `V` at `a[|L|]`, whose first `|A|` are `A`. -/
 theorem stored_write8 {w16 : Bool} {m : Mem} {aP : Addr} {L A : List Zq} (h : Stored w16 m aP L)
-    (hl : L.length + 8 ≤ 256) (hA : A.length ≤ 8) (V : BitVec (8 * cw w16))
+    (hl : L.length + 8 ≤ 1024) (hA : A.length ≤ 8) (V : BitVec (8 * cw w16))
     (hV : ∀ i < A.length, (V.extractLsb' (cw w16 * i) (cw w16)).toNat = (A.getD i 0).val) :
     Stored w16 (m.writeW (cAddr w16 aP L.length) V) aP (L ++ A) := by
   intro k hk

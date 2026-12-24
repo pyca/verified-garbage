@@ -686,6 +686,9 @@ theorem cnt_hs (σ : State) : (cntR σ).Disjoint (hkR σ) :=
 theorem poly_hs {σ : State} (hp : PreW w16 σ) {K : Nat} (hK : K < 4) : (cRegion w16 (poly4W w16 (aP σ) K)).Disjoint (hkR σ) :=
   (scr_poly hp hK (a := oHS) (n := 1472) (by simp only [oHS]; omega_using [])).symm
 
+theorem up_hs {σ : State} (hp : PreW w16 σ) {K : Nat} (hK : K < 4) : (upR w16 σ K).Disjoint (hkR σ) :=
+  (scr_up hp hK (a := oHS) (n := 1472) (by simp only [oHS]; omega_using [])).symm
+
 /-- After the first 168 iterations on the seeds before `K`. -/
 structure Q1 (w16 : Bool) (σ : State) (Y : Spec.Sha3.State) (H : Mem → Prop) (K : Nat) (s : State) : Prop where
   sq : SqY w16 σ Y 0 3 s
@@ -755,33 +758,34 @@ theorem lbY1 {Y : Spec.Sha3.State} {H : Mem → Prop} {K : Nat} (hK : K < 3) {s 
   ⟨h.sq.env, rfl, h.tab, fun p hp' _ => by simpa using h.sq.buf K hK p (by omega_using [hp']), Frame.refl _ _⟩
 
 /-- The count of seed `K` kept, after its first 168 iterations. -/
-theorem run1EndY_ok {Y : Spec.Sha3.State} {H : Mem → Prop} {K : Nat} (hK : K < 3) {s s₂ : State} (h : Q1 w16 σ Y H K s)
-    (h₂ : LAtW w16 σ s K 0 168 s₂) :
+theorem run1EndY_ok {Y : Spec.Sha3.State} {H : Mem → Prop} {K : Nat} (hK : K < 3) {s s₁ s₂ : State} (h : Q1 w16 σ Y H K s)
+    (u : UpS w16 σ s K s₁) (h₂ : LAtW w16 σ s₁ K 0 168 s₂) :
     WP isa (.block [.store (at_ .rbx (oCnt + 8 * K)) .rdi]) s₂ (Q1 w16 σ Y H (K + 1)) := by
   refine WP.mono_syms (keepCnt_ok hp (by omega_using [hK]) h₂) fun s₃ ⟨hm, k⟩ sy => ?_
   obtain hf₃ : Frame [cntR σ] s₂.mem s₃.mem := by rw [hm]; exact cnt_write (by omega_using [hK]) _
-  obtain g₂ := env_regs h.sq.env h₂.lb.env h₂.lb.r14
+  obtain hfr := u.lb (by omega_using [hK]) h₂.lb
+  obtain g₂ := env_regs h.sq.env h₂.lb.env (h₂.lb.r14.trans u.r14)
   obtain g₃ : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14], s₃.gpr r = s₂.gpr r := fun r _ => k.gpr (by simp)
   obtain hL : ∀ k t, (Lt σ k t).length ≤ 256 := fun k t => Lt_le σ k t
-  refine ⟨(h.sq.apart (by decide) h₂.lb.fr (fun r hr => by rw [List.mem_singleton.mp hr]; exact low_poly hp (by omega_using [hK]))
+  refine ⟨(h.sq.apart (by decide) hfr (fun r hr => by rw [List.mem_singleton.mp hr]; exact low_up hp (by omega_using [hK]))
       (fun r hr => by
         rw [List.mem_singleton.mp hr]
-        exact scr_poly hp (by omega_using [hK]) (a := oSave) (n := 40) (by simp only [oSave]; omega_using [])) (sub_polyR (by omega_using [hK]))
+        exact scr_up hp (by omega_using [hK]) (a := oSave) (n := 40) (by simp only [oSave]; omega_using [])) (sub_upR (by omega_using [hK]))
       (h₂.lb.env.rd.trans h.sq.env.rd.symm) (h₂.lb.env.wr.trans h.sq.env.wr.symm) g₂).apart (by decide) hf₃
       (fun r hr => by rw [List.mem_singleton.mp hr]; exact low_cnt) (fun r hr => by rw [List.mem_singleton.mp hr]; exact sv_cnt)
       sub_cntR k.2.1 k.2.2 g₃,
     h₂.lb.tab.of (k.gpr (by simp)) sy, fun k hk => ?_, fun k hk => ?_,
-    h.stab (h.stab h.hs h₂.lb.fr fun r hr => by rw [List.mem_singleton.mp hr]; exact (poly_hs hp (by omega_using [hK])).symm) hf₃
+    h.stab (h.stab h.hs hfr fun r hr => by rw [List.mem_singleton.mp hr]; exact (up_hs hp (by omega_using [hK])).symm) hf₃
       fun r hr => by rw [List.mem_singleton.mp hr]; exact (cnt_hs σ).symm, h.stab⟩
   · rw [hm]
     by_cases e : k = K
     · subst e; rw [Mem.readW_writeW_self64]
     · rw [rd64_off (by simp only [oCnt]; omega_using [hK, hk]) (by simp only [oCnt]; omega_using [hK]) (by omega_using [e]),
-        cnt_poly hp (by omega_using [hK]) h₂.lb.fr (by omega_using [hK, hk]), h.j k (by omega_using [hk, e])]
+        cnt_up hp (by omega_using [hK]) hfr (by omega_using [hK, hk]), h.j k (by omega_using [hk, e])]
   · refine st_cnt hp (by omega_using [hK, hk]) hf₃ ?_ (hL _ _)
     by_cases e : k = K
     · subst e; exact h₂.stored
-    · exact st_poly (by omega_using [hK]) (by omega_using [hK, hk]) e h₂.lb.fr (h.st k (by omega_using [hk, e])) (hL _ _)
+    · exact st_up (by omega_using [hK]) (by omega_using [hk, e]) hfr (h.st k (by omega_using [hk, e])) (hL _ _)
 
 /-- The first 168 iterations on seed `K`, and its count kept. -/
 theorem run1Y_ok {Y : Spec.Sha3.State} {H : Mem → Prop} {K : Nat} (hK : K < 3) {z c : Bool} {s : State}
@@ -789,16 +793,19 @@ theorem run1Y_ok {Y : Spec.Sha3.State} {H : Mem → Prop} {K : Nat} (hK : K < 3)
   unfold run1
   split
   · rename_i hz
-    exact run1C_ok hp hz.2 (by omega_using [hK]) (lbY1 hK h) fun _ h₂ => run1EndY_ok hp hK h h₂
+    exact run1C_ok hp hz.2 (by omega_using [hK]) (lbY1 hK h) fun _ h₂ => run1EndY_ok hp hK h (.refl _ _ _) h₂
   split
   · rename_i hz
     exact WP.seq (WP.mono (setupZ_ok hp (by omega_using [hK]) (lbY1 hK h)) fun s₁ ⟨h₁, h10⟩ =>
       WP.seq (WP.mono (zloop_ok hp hz.2 (by omega_using [hK]) (N := 10) (by decide) (by decide) (by decide) h₁ h10) fun _ h₂ =>
         WP.seq (WP.mono (vgrp_ok hp (by omega_using [hK]) (by decide) (by decide) h₂.lv) fun _ ⟨h₃, _⟩ =>
-          run1EndY_ok hp hK h h₃.lat)))
+          run1EndY_ok hp hK h (.refl _ _ _) h₃.lat)))
+  split
+  · rename_i hz
+    exact run1O_ok hp hz.1 hz.2 (lbY1 hK h) fun _ _ u h₂ => run1EndY_ok hp hK h u h₂
   · exact WP.seq (WP.mono (setup_ok hp (by omega_using [hK]) (lbY1 hK h)) fun s₁ ⟨h₁, h10⟩ =>
       WP.seq (WP.mono (loop_ok hp (by omega_using [hK]) (N := 21) (by decide) (by decide) (by decide) h₁ h10) fun _ h₂ =>
-        run1EndY_ok hp hK h h₂))
+        run1EndY_ok hp hK h (.refl _ _ _) h₂))
 
 /-! ## The check -/
 
@@ -1223,15 +1230,19 @@ theorem run1Y_ct {K : Nat} (hK : K < 3) {z c : Bool} {h₂ : VG.Taint.Hint X86_6
   split
   · rename_i hz
     exact run1C_ct hz.2 (by omega_using [hK]) (fun σ s _ h => ⟨h.sq.env, lbY1 hK h⟩)
-      (fun σ s₀ s hp h₀ hA => run1EndY_ok (preW_of hp) hK h₀ hA) c₂
+      (fun σ s₀ s hp h₀ hA => run1EndY_ok (preW_of hp) hK h₀ (.refl _ _ _) hA) c₂
   split
   · rename_i hz
     exact run1Z_ct hz.2 (by omega_using [hK]) (fun σ s _ h => ⟨h.sq.env, lbY1 hK h⟩)
-      (fun σ s₀ s hp h₀ hA => run1EndY_ok (preW_of hp) hK h₀ hA) c₂
+      (fun σ s₀ s hp h₀ hA => run1EndY_ok (preW_of hp) hK h₀ (.refl _ _ _) hA) c₂
+  split
+  · rename_i hz
+    exact run1O_ct hz.1 hK (fun σ s _ h => ⟨h.sq.env, lbY1 hK h⟩)
+      (fun σ s₀ s₁ s hp h₀ u hA => run1EndY_ok (preW_of hp) hK h₀ u hA) c₂
   · obtain ⟨⟨_, c₁⟩, _⟩ := setup_taint (by omega_using [hK] : K < 4) w16
     exact run_ct (N := 21) (by omega_using [hK]) (by decide) (by decide) (by decide)
       (fun σ s hp h => ⟨h.sq.env, setup_ok (preW_of hp) (by omega_using [hK]) (lbY1 hK h)⟩)
-      (fun σ s₀ s hp h₀ hA => run1EndY_ok (preW_of hp) hK h₀ hA) c₁ c₂
+      (fun σ s₀ s hp h₀ hA => run1EndY_ok (preW_of hp) hK h₀ (.refl _ _ _) hA) c₁ c₂
 
 theorem run2Y_ct {K : Nat} (hK : K < 3) {z c : Bool} {h₂ : VG.Taint.Hint X86_64.Taint.T}
     (c₂ : (taint.check (X86_64.Taint.ofRegs [.rbx]) (.block [.store (at_ .rbx (oCnt + 8 * K)) .rdi]) h₂).isSome = true) :
