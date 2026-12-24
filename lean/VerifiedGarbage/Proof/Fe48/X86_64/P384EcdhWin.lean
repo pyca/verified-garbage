@@ -147,4 +147,130 @@ theorem cHi_ok {base : Addr} {s : State} (hs : Scr s base 8192) :
     fun l hl => hdS_words hdi hw (q := 150) (i0 := 32) (by decide) (by decide) hl (by decide) (hi_one l hl).1
       (hi_one l hl).2⟩, k, O.unch⟩
 
+/-- The constants survive writes to the working space. -/
+theorem ConstsAt.unch {base T : Addr} {s t : State} (h : ConstsAt base T s) (hy : t.syms = s.syms)
+    (hrd : t.rd ++ t.wr = s.rd ++ s.wr) {W : List (Nat × Nat)} (hU : VG.Proof.Weierstrass.Unch base W s.mem t.mem)
+    (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8192) : ConstsAt base T t := by
+  refine ⟨by rw [hy]; exact h.sym, h.mem.of_unch hrd hU hW fun i hi b hb => ?_, h.nowrap, h.far⟩
+  have hn := h.nowrap
+  rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+  have hc := Offset.contains_base T (d := 8 * i + b) (n := 1) (k := 8 * constsWords.length) (by omega) (by omega)
+  have := h.far _ hc
+  simp only [Region.Contains, Nat.not_le] at this
+  simp only [Mont.ofs]
+  omega
+
+/-- `rsi` from `xmm10`, the static's address in `r10`. -/
+theorem pre_ok (s : State) : WP isa (.block [.movqR .rsi .xmm10, .leaSym .r10 constsName]) s fun t =>
+    (t.gpr .rsi = (s.xmm .xmm10).extractLsb' 0 64 ∧ t.gpr .r10 = s.syms constsName ∧ t.mem = s.mem) ∧
+      KeepRegs [.rsi, .r10] s t := by
+  refine wpk _ ?_ rfl
+  xrun []
+  all_goals rfl
+
+theorem keepRegs_lt {s u : State} (l : Lt s u) (g : ∀ r, r ≠ .rax → u.gpr r = s.gpr r) : KeepRegs [.rax] s u := by
+  obtain ⟨_, _, _, _, _, _, rfl, _⟩ := l
+  exact ⟨fun r hr => g r fun e => hr (e ▸ List.mem_singleton_self _), rfl, rfl⟩
+
+theorem hdS_carry {m : Nat} [NeZero m] {base : Addr} {zs : List (Nat × Nat)} {s t : State} {a : EntS} {x : Fin m}
+    (hs : s.gpr .rdi = base) (ht : t.gpr .rdi = base) (hm : VG.Proof.Weierstrass.Unch base zs s.mem t.mem)
+    (ha : Slot 0 8 zs a.ent) (H : HdS U 0 8 s a x) : HdS U 0 8 t a x :=
+  hdS_unch (ht.trans hs.symm) (by rw [hs]; exact hm) ha H
+
+/-- An element's lane after writes beside it. -/
+theorem hdS_lane {m : Nat} [NeZero m] {s t : State} {base : Addr} {W : List (Nat × Nat)} (hs : s.gpr .rdi = base)
+    (ht : t.gpr .rdi = base) (hU : VG.Proof.Weierstrass.Unch base W s.mem t.mem) {a : EntS}
+    (ha : 32 ≤ a.b ∧ 32 * (a.b - 32) + 8 * a.k + 264 ≤ 2 ^ 64)
+    (hW : ∀ w ∈ W, ∀ j < 8, 32 * (a.b + j - 32) + 8 * a.k + 8 ≤ w.1 ∨ w.1 + w.2 ≤ 32 * (a.b + j - 32) + 8 * a.k)
+    {x : Fin m} (h : HdS U 0 8 s a x) : HdS U 0 8 t a x := by
+  have e : ∀ j < 8, pl 0 t (a.b + j) a.k = pl 0 s (a.b + j) a.k := fun j hj => by
+    rw [pl_slot hs (by omega), pl_slot ht (by omega), hU.word (fun w hw => hW w hw j hj) (by omega)]
+  refine ⟨fun j hj => by rw [e j hj]; exact h.bd j hj, ?_⟩
+  rw [← h.val]
+  exact congrArg _ (sumL_congr fun j hj => e j (List.mem_range.1 hj))
+
+/-- What the set-up writes. -/
+def setW : List (Nat × Nat) := [(640, 768), (3520, 512)] ++ eWP
+
+/-- The set-up: the static's address, the constants of the working space, the point, the fixed masks. -/
+theorem setup_ok {base T : Addr} {s : State} (hs : Scr s base 8192) (hC : ConstsAt base T s) {a b : Nat}
+    (ha : a + 48 ≤ 8192) (ha' : 1408 ≤ a) (ha'' : a + 48 ≤ 3520 ∨ 4032 ≤ a)
+    (hb : b + 48 ≤ 8192) (hb' : 1408 ≤ b) (hb'' : b + 48 ≤ 3520 ∨ 4032 ≤ b) :
+    WP isa (.block ([.movqR .rsi .xmm10, .leaSym .r10 constsName] ++ cLo ++ cHi ++ entryP a b ++
+      VG.Impl.Fe48.X86_64.LanesK.kInit)) s fun t =>
+      Ctx parF t ∧ KOk kFix t ∧ t.gpr .r10 = T ∧ t.gpr .rsi = (s.xmm .xmm10).extractLsb' 0 64 ∧
+      HoldsS U 0 8 t P384Plane.entK (P384Plane.entV (Fin.ofNat Spec.P384.p (wordsVal s.mem base a 6))
+        (Fin.ofNat Spec.P384.p (wordsVal s.mem base b 6)) (Fin.ofNat Spec.P384.p VG.Impl.Fe48.X86_64.P384.rInv)) ∧
+      HoldsS U 0 8 t cK cV ∧ KeepRegs [.rax, .rcx, .rdx, .r8, .r9, .rsi, .r10] s t ∧ t.syms = s.syms ∧
+      VG.Proof.Weierstrass.Unch base setW s.mem t.mem := by
+  have hn := hs.nowrap
+  simp only [List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (pre_ok s) fun s₁ ⟨⟨r1, t1, m1⟩, k1⟩ y1 => ?_
+  have h1 := hs.of_keepRegs k1 (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (cLo_ok h1) fun s₂ ⟨⟨L1, L2, L3⟩, k2, O2⟩ y2 => ?_
+  have h2 := h1.of_keepRegs k2 (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (cHi_ok h2) fun s₃ ⟨⟨H1, H2⟩, k3, O3⟩ y3 => ?_
+  have h3 := h2.of_keepRegs k3 (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (entryP_ok h3 (by decide) ha (Or.inr ha') hb (Or.inr hb')) fun s₄ ⟨⟨E1, E2, O4⟩, k4⟩ y4 => ?_
+  have h4 := h3.of_keepRegs k4 (by decide)
+  refine WP.mono_syms (kInit_ok s₄) fun t ⟨l5, g5, kk⟩ y5 => ?_
+  have k5 := keepRegs_lt l5 g5
+  have ht := h4.of_keepRegs k5 (by decide)
+  have mt : t.mem = s₄.mem := by obtain ⟨_, _, _, _, _, _, rfl, _⟩ := l5; rfl
+  have dt : t.gpr .rdi = s₄.gpr .rdi := by obtain ⟨_, _, _, _, _, _, rfl, e⟩ := l5; exact e
+  -- registers
+  have K : KeepRegs [.rax, .rcx, .rdx, .r8, .r9, .rsi, .r10] s t :=
+    ((((k1.mono (by decide)).trans (k2.mono (by decide))).trans (k3.mono (by decide))).trans (k4.mono (by decide))).trans
+      (k5.mono (by decide))
+  have yt : t.syms = s.syms := by rw [y5, y4, y3, y2, y1]
+  have r10 : t.gpr .r10 = T := by
+    rw [g5 _ (by decide), k4.gpr _ (by decide), k3.gpr _ (by decide), k2.gpr _ (by decide), t1, hC.sym]
+  have U4 : VG.Proof.Weierstrass.Unch base setW s.mem s₄.mem := by
+    rw [← m1]; exact (O2.trans O3).trans O4
+  have Ut : VG.Proof.Weierstrass.Unch base setW s.mem t.mem := by rw [mt]; exact U4
+  have Ct : ConstsAt base T t := hC.unch yt (by rw [K.rd, K.wr]) Ut (by decide)
+  -- the values, carried to the end
+  have c23 {e : EntS} {x : Fin Spec.P384.p} (ha : Slot 0 8 [(3520, 512)] e.ent) (hb : Slot 0 8 eWP e.ent)
+      (H : HdS U 0 8 s₂ e x) : HdS U 0 8 t e x :=
+    P384Group.hdS_slot mt dt (by have := ha.1; exact this) (hdS_carry h3.rdi h4.rdi O4 hb (hdS_carry h2.rdi h3.rdi O3 ha H))
+  have c3 {e : EntS} {x : Fin Spec.P384.p} (hb : Slot 0 8 eWP e.ent) (H : HdS U 0 8 s₃ e x) : HdS U 0 8 t e x :=
+    P384Group.hdS_slot mt dt (by have := hb.1; exact this) (hdS_carry h3.rdi h4.rdi O4 hb H)
+  have wa : wordsVal s₃.mem base a 6 = wordsVal s.mem base a 6 := by
+    rw [O3.wordsVal (by intro w hw; simp only [List.mem_singleton] at hw; subst hw; omega) (by omega),
+      O2.wordsVal (by intro w hw; simp only [List.mem_singleton] at hw; subst hw; omega) (by omega), m1]
+  have wb : wordsVal s₃.mem base b 6 = wordsVal s.mem base b 6 := by
+    rw [O3.wordsVal (by intro w hw; simp only [List.mem_singleton] at hw; subst hw; omega) (by omega),
+      O2.wordsVal (by intro w hw; simp only [List.mem_singleton] at hw; subst hw; omega) (by omega), m1]
+  rw [wa] at E1; rw [wb] at E2
+  refine ⟨ctxF ht r10 Ct, kk, r10, by rw [g5 _ (by decide), k4.gpr _ (by decide), k3.gpr _ (by decide),
+    k2.gpr _ (by decide), r1], ?_, ?_, K, yt, Ut⟩
+  · intro i hi
+    match i, hi with
+    | 0, _ => exact P384Group.hdS_slot mt dt (by decide) E1
+    | 1, _ => exact P384Group.hdS_slot mt dt (by decide) E2
+    | 2, _ => exact P384Group.hdS_slot mt dt (by decide) (hdS_lane h3.rdi h4.rdi O4 (by decide) (by decide)
+        (hdS_carry h2.rdi h3.rdi O3 (by decide) L2))
+    | 3, _ => exact P384Group.hdS_slot mt dt (by decide) (hdS_lane h3.rdi h4.rdi O4 (by decide) (by decide)
+        (hdS_carry h2.rdi h3.rdi O3 (by decide) L3))
+    | 4, _ => exact c23 (by decide) (by decide) (L1 0 (by decide))
+    | 5, _ => exact c23 (by decide) (by decide) (L1 1 (by decide))
+    | 6, _ => exact c23 (by decide) (by decide) (L1 2 (by decide))
+    | 7, _ => exact c23 (by decide) (by decide) (L1 3 (by decide))
+    | n + 8, h => exact absurd h (by show ¬ n + 8 < 8; omega)
+  · intro i hi
+    match i, hi with
+    | 0, _ => exact c3 (by decide) (H2 0 (by decide))
+    | 1, _ => exact c3 (by decide) (H2 1 (by decide))
+    | 2, _ => exact c3 (by decide) (H2 2 (by decide))
+    | 3, _ => exact c3 (by decide) (H2 3 (by decide))
+    | 4, _ => exact c3 (by decide) (H1 0 (by decide))
+    | 5, _ => exact c3 (by decide) (H1 1 (by decide))
+    | 6, _ => exact c3 (by decide) (H1 2 (by decide))
+    | 7, _ => exact c3 (by decide) (H1 3 (by decide))
+    | n + 8, h => exact absurd h (by show ¬ n + 8 < 8; omega)
+
 end VG.Proof.Fe48.X86_64.P384EcdhWin

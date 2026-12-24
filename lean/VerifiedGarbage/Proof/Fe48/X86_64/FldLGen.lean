@@ -71,7 +71,7 @@ theorem VsL.mono {P : Par} {zs : List (Nat × Nat)} (hl : SubZ P.zs zs) {s₀ s 
 
 /-- Instructions of `alu` (general-purpose arithmetic). -/
 def aluI : Instr → Bool
-  | .alu .. | .mov32 .. | .mov .. | .store .. => true
+  | .alu .. | .mov32 .. | .mov .. | .store .. | .shift .. => true
   | _ => false
 
 theorem exec_kreg {i : Instr} (hi : aluI i = true) {s t : State} (h : exec i s = some t) : t.kreg = s.kreg := by
@@ -85,6 +85,10 @@ theorem exec_kreg {i : Instr} (hi : aluI i = true) {s t : State} (h : exec i s =
        simp only [Option.bind_eq_some_iff] at h
        obtain ⟨b, -, h⟩ := h
        split at h <;> (try simp only [Option.map_eq_some_iff] at h) <;> obtain ⟨v, -, rfl⟩ := h <;> rfl)
+    | (unfold execShift at h
+       split at h
+       · split at h <;> simp only [Option.some.injEq] at h <;> subst h <;> rfl
+       · simp only [reduceCtorEq] at h)
 
 theorem execBlock_kreg : ∀ {is : List Instr}, is.all aluI = true → ∀ {s s' : State} {t : List Leak},
     execBlock isa is s = some (s', t) → s'.kreg = s.kreg

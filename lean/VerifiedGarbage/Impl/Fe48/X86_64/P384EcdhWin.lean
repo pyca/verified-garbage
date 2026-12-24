@@ -43,8 +43,8 @@ def MK : Nat := 1408
 `K.P`. `out` is kept in `rsi` while the vector code runs (`vzOut` brings it back to `xmm10`). -/
 def combWin (K : JacWinCfg) : Prog isa :=
   .seq (P384Sel.digits WB MK) <|
-  .seq (.block ([.movqR .rsi .xmm10, .leaSym .r10 constsName] ++ LanesK.kInit ++ P384Ecdh.cLo ++ P384Ecdh.cHi ++
-    P384Ecdh.entryP K.P.x K.P.y)) <|
+  .seq (.block ([.movqR .rsi .xmm10, .leaSym .r10 constsName] ++ P384Ecdh.cLo ++ P384Ecdh.cHi ++
+    P384Ecdh.entryP K.P.x K.P.y ++ LanesK.kInit)) <|
   .seq P384Plane.plane <| .seq P384Odd.oddCode <| .seq P384ChainLoop.chain <| .seq (.block P384Ecdh.cExit) <|
   .seq P384ChainExit.exitCode <|
   .block (vzOut ++ P384.pack K.M 0 K.R.x ++ P384.pack K.M 1 K.R.y ++ P384.pack K.M 2 K.R.z)
