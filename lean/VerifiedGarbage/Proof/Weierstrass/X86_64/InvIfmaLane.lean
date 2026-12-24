@@ -684,6 +684,11 @@ def wOf (t : State) (k : Nat) : Int := V8 (fun j => ((qword256 (t.vy (X j)) k).t
 theorem tm_bnd (T M : Int) (h0 : 0 ≤ T) (h1 : T < 2 ^ 52) (hM : 0 ≤ M) : 0 ≤ T * M ∧ T * M ≤ 2 ^ 52 * M :=
   ⟨Int.mul_nonneg h0 hM, Int.mul_le_mul_of_nonneg_right h1.le hM⟩
 
+theorem pow_int {m e : Nat} (h : m < 2 ^ e) : (m : Int) ≤ 2 ^ e := by
+  have := Int.ofNat_le.mpr h.le
+  rw [Int.natCast_pow] at this
+  exact this
+
 /-- The update on the numbers: `f, g := -M (f, g) / 2^51` exactly, `a, b := (-M (a, b) + c m) / 2^52`. -/
 theorem update_num {s t : State} {D : Nat} {w : Nat → Int} {u v q r : Int} {m mi : Nat}
     (hX : XRep s w) (hB : BuildOk s u v q r) (hT : TblOk s D m mi) (hM : MatOk u v q r)

@@ -16,6 +16,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.ZVecKeep
 import VerifiedGarbage.Proof.Framework.X86_64.Taint
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import Mathlib.Tactic.Ring
+import VerifiedGarbage.Proof.Divstep.Batch
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvBatch
 import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.ESym
 
@@ -185,7 +186,7 @@ structure IGlob (base : Addr) (size D m mi : Nat) (x : Int) : Prop where
   wrap : base.toNat + size ≤ 2 ^ 64
   m2 : m % 2 = 1
   m1 : 1 < m
-  m384 : m < 2 ^ 384
+  m384 : m < @HPow.hPow Nat Nat Nat (@instHPow Nat Nat (@instPowNat Nat instNatPowNat)) 2 384
   hmi : (m * mi + 1) % 2 ^ 52 = 0
   hmi64 : mi < 2 ^ 64
   x0 : 0 ≤ x
@@ -323,5 +324,49 @@ theorem decMem_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
         omega
       rw [show (BitVec.ofNat 64 (k - 1) == 0) = false from beq_eq_false_iff_ne.mpr this]
       simp [h]
+
+/-- A batch's update and steps on the numbers: the update gives `-M (f, g)` of
+the pending matrix `M` and a run one update on, its limbs in `CW`. -/
+theorem iter_num {base : Addr} {size D m mi : Nat} {x c : Int} {j n N : Nat} {d f g a b : Int} {s : State}
+    (G : IGlob base size D m mi x) (B : BInv base size D m mi x c j n N d f g a b s)
+    {steps : List Instr} (hst : steps.all gOk = true) {N' : Nat}
+    (hS : ∀ u : State, (∀ r, r ≠ .rbx → u.gpr r = s.gpr r) → u.gpr .rbx = ~~~s.gpr .rbx →
+      WP isa (.block steps) u
+        (StepsOut N' (MSt.init (pend N d f g).d (-(pend N d f g).f) (-(pend N d f g).g)) u)) :
+    WP isa (.block (iter D steps)) s fun t => ∃ a' b' : Int,
+      XRep t (w4 (-(pend N d f g).f) (-(pend N d f g).g) a' b') ∧
+      RunOk m x c (j + 1) (n + N) (pend N d f g).d (-(pend N d f g).f) (-(pend N d f g).g) a' b' ∧
+      (∀ j < 3, ∀ k < 4, word t.mem base (oCW D + 32 * j + 8 * k) = qword256 (t.vy (X j)) k) ∧
+      Outside base (oCW D) 96 s.mem t.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
+      t.gpr .rbx = BitVec.ofInt 64 (msteps N' (MSt.init (pend N d f g).d (-(pend N d f g).f) (-(pend N d f g).g))).d ∧
+      t.gpr .r9 = BitVec.ofInt 64 (msteps N' (MSt.init (pend N d f g).d (-(pend N d f g).f) (-(pend N d f g).g))).u ∧
+      t.gpr .r10 = BitVec.ofInt 64 (msteps N' (MSt.init (pend N d f g).d (-(pend N d f g).f) (-(pend N d f g).g))).v ∧
+      t.gpr .r11 = BitVec.ofInt 64 (msteps N' (MSt.init (pend N d f g).d (-(pend N d f g).f) (-(pend N d f g).g))).q ∧
+      t.gpr .r12 = BitVec.ofInt 64 (msteps N' (MSt.init (pend N d f g).d (-(pend N d f g).f) (-(pend N d f g).g))).r ∧
+      (∀ r, r ∉ chunkRegsR → t.gpr r = s.gpr r) ∧ (∀ r ∈ keptRegs, t.vy r = s.vy r) := by
+  refine WP.mono (iter_ok B.scr D G.lay hst hS)
+    fun t ⟨s₁, u, v1, m1, rd1, wr1, di1, hu, vt, cw, o, rdt, wrt, rb, r9, r10, r11, r12, kp⟩ => ?_
+  have hm2 : (m : Int) % 2 = 1 := by have := G.m2; omega
+  have hm0 : (0 : Int) < m := by have := G.m1; omega
+  have hf := B.run.f_odd hm2
+  obtain ⟨⟨f0, f1⟩, ⟨g0, g1⟩⟩ := B.run.fg_le hm2 hm0 G.x0 (by have := G.xm; omega)
+  obtain ⟨e0, e1⟩ := rows_dvd (d := d) (g := g) hf B.hN
+  have m384 := pow_int G.m384
+  obtain ⟨xu, n0, n1, ⟨ka, ka0, ka1, hka⟩, ⟨kb, kb0, kb1, hkb⟩⟩ :=
+    update_num (w := w4 f g a b) (m := m) (mi := mi) (D := D) (B.xr.congr (fun j _ => v1 _) fun _ _ => rfl) (B.bo.congr v1)
+      (B.tb.congr m1 di1) (matOk_of d f g B.hN) G.hmi G.hmi64 G.m384 ⟨le_trans (neg_le_neg m384) f0, le_trans f1 m384⟩
+      ⟨le_trans (neg_le_neg m384) g0, le_trans g1 m384⟩ ⟨B.run.a0, B.run.a1⟩ ⟨B.run.b0, B.run.b1⟩
+      (by simp only [w4]; rw [e0]; omega) (by simp only [w4]; rw [e1]; omega) hu
+  simp only [w4] at n0 n1 hka hkb
+  obtain ⟨ef, eg⟩ := fg_next hf B.hN n0 n1
+  have R := upd_run hm2 hm0 B.run B.hN n0 n1 ⟨ka, ka0, ka1, hka⟩ ⟨kb, kb0, kb1, hkb⟩
+  rw [ef, eg] at R
+  refine ⟨wOf u 2, wOf u 3, xu.congr (fun j _ => vt _) fun k hk => ?_, R, fun j hj k hk => by rw [vt]; exact cw j hj k hk,
+    o, rdt, wrt, rb, r9, r10, r11, r12, kp, fun r hr => by rw [vt, hu.kept r hr, v1]⟩
+  · rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
+    · exact ef
+    · exact eg
+    · rfl
+    · rfl
 
 end VG.Proof.Weierstrass.X86_64.IV
