@@ -332,7 +332,9 @@ precompileModules = true
 # registers (`Clear.of`), which the emitter evaluates for every such function
 # with the code of every function it calls, runs as compiled code too. So do
 # the checks that decide which functions have a frame record
-# (`Impl/Frame/AArch64.lean`), which read every instruction of the same code.
+# (`Impl/Frame/AArch64.lean`), which read every instruction of the same code,
+# and what writes Go's frames in place of those (`Impl/Frame/AArch64/Go.lean`),
+# which rewrites every one.
 [[lean_lib]]
 name = "NativeScrubAArch64"
 # Writes the audit records of each module (`NativeAuditRecords`).
@@ -340,7 +342,7 @@ plugins = ["NativeAuditRecords:shared"]
 roots = []
 globs = ["VerifiedGarbage.Impl.Scrub.AArch64.Scrub", "VerifiedGarbage.Impl.Scrub.AArch64.Writes",
   "VerifiedGarbage.Impl.Scrub.AArch64.WritesL", "VerifiedGarbage.Impl.Frame.AArch64",
-  "VerifiedGarbage.Impl.Frame.AArch64.Frames"]
+  "VerifiedGarbage.Impl.Frame.AArch64.Frames", "VerifiedGarbage.Impl.Frame.AArch64.Go"]
 precompileModules = true
 
 # The check of `VerifiedGarbage/TCB/AuditBase.lean`, which `ci/audit_base.py`

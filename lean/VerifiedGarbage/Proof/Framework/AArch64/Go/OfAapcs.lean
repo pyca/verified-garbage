@@ -5,6 +5,7 @@ public import VerifiedGarbage.TCB.AArch64.Go.Target
 public import VerifiedGarbage.Impl.Frame.AArch64.Go
 public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.Framework.AArch64.Syms
+public import VerifiedGarbage.Proof.Framework.CodeOnce
 public import VerifiedGarbage.Proof.Framework.Registration
 
 /-! # From the AAPCS64 target to the Go ABI0 target
@@ -83,11 +84,12 @@ theorem ofAapcs {c : Prog AArch64.isa} {k : Contract AArch64.isa} {b : Nat}
 /-- An AArch64 artifact whose code does not write PSTATE.DIT, as
 one of the Go target: the same code, contract and facts, all of which read
 only what the two targets share (the ISA model and calling convention), and
-`ofAapcs`'s proof. None for other code. -/
+`ofAapcs`'s proof. None for other code. The check follows the code of each
+function once (`Code.allOnce`), not once per call of it, as compiled code (`codeAny`). -/
 def _root_.VG.Artifact.toGoAArch64? (a : Artifact AArch64.target) :
     Option (Artifact AArch64Go.target) :=
-  if hc : a.code.all (fun i => !i.setsDit) = true then
-    some { a with verified := ofAapcs hc a.verified }
+  if hc : Impl.Scrub.AArch64.codeAny Instr.setsDit a.code = false then
+    some { a with verified := ofAapcs ((Code.allOnce_eq (M := AArch64.isa) _ _).symm.trans (Bool.not_inj hc)) a.verified }
   else none
 
 /-- The implementations of the functions `apis` among the AArch64 artifacts
