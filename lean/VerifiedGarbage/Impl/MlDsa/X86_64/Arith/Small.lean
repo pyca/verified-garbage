@@ -17,7 +17,8 @@ which the coefficients of `±Xⁱ · s`, each plus `b`, are the 256 bytes from
   for `η = 4`: any bytes at `v` unpack to coefficients in `[-b, b]`. It takes
   eight coefficients at a time, spread to the bytes of a register.
 * `windows` (`vg_mldsa_windows(c = rdi, w = rsi)`) writes the offsets of the
-  windows of the challenge `c`, as `u32`s.
+  windows of the challenge `c`, as `u32`s: for each 64 coefficients, it makes
+  a mask of those that are not 0 and goes through its bits.
 * `addWindows` (`vg_mldsa_add_windows(f = rdi, w = rsi, e = rdx, tau = rcx,
   group = r8, bias = r9)`) adds the sum of the `tau` windows at the offsets at
   `w`, less `bias = b · tau`, to the polynomial `f`. Four registers add the bytes
@@ -127,15 +128,32 @@ def addWindows (y : Bool) : Prog isa :=
 
 /-! ## The windows of a challenge -/
 
-/-- The offset `rcx - i + 256 (c[i] = q - 1)` of the window of `c[i]` to `[rsi]`, which is kept if `c[i] ≠ 0`. -/
+/-- Eight coefficients, the next at `rdi`: a bit for each, whether it is not 0,
+to the top of `rax`, whose bits move down. `packssdw` and `packsswb` make a
+byte of each, 0 for 0 and odd for `1` and `q - 1`, whose low bit (`xmm3`) the
+product with `r8` moves to bits 56 to 63. -/
+def bitsBody : List Instr :=
+  [.movdquLoad .xmm0 (at_ .rdi 0), .movdquLoad .xmm1 (at_ .rdi 16), xb .packssdw .xmm0 .xmm1, xb .packsswb .xmm0 .xmm0,
+    xb .pand .xmm0 .xmm3, .movqR .rdx .xmm0, .imul .rdx .r8, .shift .shr .rdx 56, .shift .shr .rax 8, .shift .shl .rdx 56,
+    .alu .or .rax (.reg .rdx), .alu .add .rdi (.imm 32), .alu .sub .r10 (.imm 1)]
+
+/-- The offset `r9 - i + 256 (c[i] = q - 1)` of the window of the coefficient `c[i]`
+of the 64 at `rdi`, for the lowest bit `i` of `rax`, which is cleared, to `[rsi]`. -/
 def offBody : List Instr :=
-  [.mov32 .rax (.mem (at_ .rdi 0)), .alu .add .rdi (.imm 4), .mov .rdx (.reg .rax), .shift .shr .rdx 14, .alu .and .rdx (.imm 256),
-    .alu .add .rdx (.reg .rcx), .store32 (at_ .rsi 0) .rdx, .alu .add .rax (.reg .r8), .shift .shr .rax 30,
-    .alu .and .rax (.imm 4), .alu .add .rsi (.reg .rax), .alu .sub .rcx (.imm 1)]
+  [.bitScan .bsf .r11 .rax, .mov32 .rdx (.mem { base := .rdi, index := some .r11, scale := 4 }), .shift .shr .rdx 14,
+    .alu .and .rdx (.imm 256), .alu .add .rdx (.reg .r9), .alu .sub .rdx (.reg .r11), .store32 (at_ .rsi 0) .rdx,
+    .alu .add .rsi (.imm 4), .lea .rdx { base := .rax, disp := -1 }, .alu .and .rax (.reg .rdx)]
+
+/-- 64 coefficients. -/
+def winGroup : Prog isa :=
+  .seq (.block [.mov32 .r10 (.imm 8)]) (.seq (.loop (.block bitsBody) .ne)
+    (.seq (.block [.alu .sub .rdi (.imm 256), .alu .test .rax (.reg .rax)]) (.seq (.ite .e (.block []) (.loop (.block offBody) .ne))
+      (.block [.alu .add .rdi (.imm 256), .alu .sub .r9 (.imm 64), .alu .sub .rcx (.imm 1)]))))
 
 /-- `vg_mldsa_windows` -/
 def windows : Prog isa :=
-  .seq (.block [.mov32 .r8 (.imm 0xffffffff), .mov32 .rcx (.imm 256)]) (.loop (.block offBody) .ne)
+  .seq (.block [.movImm64 .r8 0x0101010101010101, .xop (.movq .xmm3 .r8), .movImm64 .r8 0x0102040810204080, .mov32 .r9 (.imm 256),
+    .mov32 .rcx (.imm 4)]) (.loop winGroup .ne)
 
 /-! ## The table of a secret polynomial -/
 
