@@ -19,11 +19,11 @@ namespace VG.X86_64.Scrub
 
 open VG.Impl.Scrub.X86_64
 
-/-- What `framed_scrubKs` needs of code with the cleanup `SelScrub` checks:
-its depth and that it calls nothing indirectly, from the side check. -/
-theorem SelScrub.facts {sig : Sig} {n rb : Nat} {c : Prog isa} (a : SelScrub sig n rb c) :
+/-- What `framed_scrubKs` needs of code from a cleanup's side check
+(`scrubSideG`): its depth and that it calls nothing indirectly. -/
+theorem scrubSideG_frameFacts {c : Prog isa} {n rb : Nat} {lv : VecLevel} {b : Bool} {ks : List Nat}
+    {cs : List Nat} {gs : List Reg} (hs : scrubSideG c n rb lv b ks cs gs [] = true) :
     c.x86_64Depth ≤ n ∧ (UpperLock.inames c).isEmpty = true := by
-  have hs := a.side
   simp only [scrubSideG, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq, Nat.ble_eq,
     depthK_eq] at hs
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨hd, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, hall⟩ := hs
@@ -35,6 +35,12 @@ theorem SelScrub.facts {sig : Sig} {n rb : Nat} {c : Prog isa} (a : SelScrub sig
   | cons f fs =>
     rw [h] at ht
     simp [tableFns] at ht
+
+/-- What `framed_scrubKs` needs of code with the cleanup `SelScrub` checks:
+its depth and that it calls nothing indirectly, from the side check. -/
+theorem SelScrub.facts {sig : Sig} {n rb : Nat} {c : Prog isa} (a : SelScrub sig n rb c) :
+    c.x86_64Depth ≤ n ∧ (UpperLock.inames c).isEmpty = true :=
+  scrubSideG_frameFacts a.side
 
 /-- The registers `keptG` keeps, but `rbp`. -/
 def keptF (ks : List Nat) (gs : List Reg) : List Reg :=

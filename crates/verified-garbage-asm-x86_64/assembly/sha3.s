@@ -5,6 +5,9 @@
 // gives.
 
 vg_sha3_224_update_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -125,10 +128,15 @@ vg_sha3_224_update_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_224_finalize_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 664
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -207,10 +215,15 @@ vg_sha3_224_finalize_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_256_update_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -331,10 +344,15 @@ vg_sha3_256_update_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_256_finalize_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 664
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -413,10 +431,15 @@ vg_sha3_256_finalize_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_384_update_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -537,10 +560,15 @@ vg_sha3_384_update_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_384_finalize_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 664
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -623,10 +651,15 @@ vg_sha3_384_finalize_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_512_update_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -747,10 +780,15 @@ vg_sha3_512_update_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_512_finalize_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 664
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -837,10 +875,15 @@ vg_sha3_512_finalize_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_shake128_update_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -961,10 +1004,15 @@ vg_shake128_update_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_shake128_finalize_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov rdx, rsp
@@ -1035,10 +1083,15 @@ vg_shake128_finalize_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_shake128_squeeze_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -1154,10 +1207,15 @@ vg_shake128_squeeze_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_shake256_finalize_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov rdx, rsp
@@ -1228,10 +1286,15 @@ vg_shake256_finalize_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_shake256_squeeze_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -1347,10 +1410,15 @@ vg_shake256_squeeze_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_224_update_bmi2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -1490,10 +1558,15 @@ vg_sha3_224_update_bmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_224_finalize_bmi2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 664
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -1592,10 +1665,15 @@ vg_sha3_224_finalize_bmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_256_update_bmi2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -1735,10 +1813,15 @@ vg_sha3_256_update_bmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_256_finalize_bmi2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 664
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -1837,10 +1920,15 @@ vg_sha3_256_finalize_bmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_384_update_bmi2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -1980,10 +2068,15 @@ vg_sha3_384_update_bmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_384_finalize_bmi2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 664
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -2086,10 +2179,15 @@ vg_sha3_384_finalize_bmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_512_update_bmi2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -2229,10 +2327,15 @@ vg_sha3_512_update_bmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_512_finalize_bmi2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 664
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -2339,10 +2442,15 @@ vg_sha3_512_finalize_bmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_shake128_update_bmi2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -2482,10 +2590,15 @@ vg_shake128_update_bmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_shake128_finalize_bmi2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov rdx, rsp
@@ -2561,10 +2674,15 @@ vg_shake128_finalize_bmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_shake128_squeeze_bmi2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -2699,10 +2817,15 @@ vg_shake128_squeeze_bmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_shake256_finalize_bmi2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov rdx, rsp
@@ -2778,10 +2901,15 @@ vg_shake256_finalize_bmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_shake256_squeeze_bmi2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -2916,10 +3044,15 @@ vg_shake256_squeeze_bmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_224_update:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -3059,10 +3192,15 @@ vg_sha3_224_update:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_224_finalize:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 664
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -3161,10 +3299,15 @@ vg_sha3_224_finalize:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_256_update:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -3304,10 +3447,15 @@ vg_sha3_256_update:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_256_finalize:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 664
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -3406,10 +3554,15 @@ vg_sha3_256_finalize:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_384_update:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -3549,10 +3702,15 @@ vg_sha3_384_update:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_384_finalize:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 664
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -3655,10 +3813,15 @@ vg_sha3_384_finalize:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_512_update:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -3798,10 +3961,15 @@ vg_sha3_512_update:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sha3_512_finalize:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 664
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -3908,10 +4076,15 @@ vg_sha3_512_finalize:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_shake128_update:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -4051,10 +4224,15 @@ vg_shake128_update:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_shake128_finalize:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov rdx, rsp
@@ -4130,10 +4308,15 @@ vg_shake128_finalize:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_shake128_squeeze:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -4268,10 +4451,15 @@ vg_shake128_squeeze:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_shake256_finalize:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov rdx, rsp
@@ -4347,10 +4535,15 @@ vg_shake256_finalize:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_shake256_squeeze:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 648
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -4485,5 +4678,7 @@ vg_shake256_squeeze:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
