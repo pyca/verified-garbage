@@ -3,17 +3,18 @@
 The [download action](../../.github/actions/sde/action.yml) checks the Intel
 SDE 10.17.0 archive (Linux x86-64, 2026-12-02). The Go amd64 job sets
 `patch-for-go` to `"true"` to patch its own copy. [patch.py](patch.py) checks
-the input and output hashes of `intel64/pinbin` before writing anything.
+the input and output hashes of `intel64/pinbin` before writing anything. It
+assembles [index.S](index.S) with GNU binutils.
 Rust jobs use stock SDE.
 Both jobs pass `-p -assert_on_memory_conflict -p FIXED_ONLY` so Pin accepts
 non-fixed mmap hints that overlap its memory. Linux can map them elsewhere.
 
 Before updating SDE, test an **unmodified** new kit against an unmodified
-10.17.0 kit on the same machine. Prefer an AMD EPYC host. Both failures
-are intermittent. Repeat the tests, especially if the old kit passes too.
-If both failures are gone, remove the action input, its use in the Go job,
+10.17.0 kit on the same machine. Prefer an AMD EPYC host. The slowdown
+during profiling and the hang on exit are intermittent. Repeat their tests,
+especially if the old kit passes too. If all three failures are gone, remove the action input, its use in the Go job,
 and the patch step. Update `ci/rust_arches.py` and `ci/test_check_rust_arches.py`
-to remove the patch script. If either failure remains, recheck the disassembly
+to remove the patch script and `index.S`. If any failure remains, recheck the disassembly
 for that release. Changing the hashes alone can apply the edits to unrelated
 instructions.
 
@@ -133,6 +134,43 @@ that increments the count. It also skips the corresponding ownership flag
 stores. Otherwise Pin would decrement a count it never acquired. This lets
 traces link again sooner and may affect signal delivery latency. Go still
 runs with asynchronous preemption and profiling enabled.
+
+## Slow signals in emulated code
+
+On a host without AVX-512, the Go tests took 8 to 20 minutes under SDE. Go
+stops a goroutine for the garbage collector with SIGURG, and sends it again
+until the goroutine stops, which it cannot do inside the verified code. For
+each signal, Pin (`UnlinkCurrentTrace`, by the symbols of SDE 9.58) twice looks
+for the trace that holds an address: the interrupted one, which is in SDE's
+emulation routine and so in no trace, and then the one that called it.
+`CC_DIR::LookupCCEntryByOaddr` (`0x132c90`) scans every trace for each. With
+26,000 traces a scan took 0.9 ms, and most of Pin's time was in that loop.
+
+`index.S` indexes the traces by address:
+
+- `CODECACHE::InsertRegion` is the only caller of `CC_DIR::Add`, which adds or
+  updates every trace. The patch wraps that call, under the code cache's write
+  lock. It keeps the lowest and highest address of all traces so far, and for
+  each 8 bytes of a trace's code, the trace's key in Pin's map.
+- A lookup outside those bounds finds nothing. Otherwise it takes the key from
+  the table, finds it in Pin's map, and checks that the trace holds the address.
+  If not, it runs Pin's scan. A slot left by a deleted trace, or shared by code
+  128 MiB apart, costs a scan but cannot give a wrong trace. No two traces
+  overlap, so the trace found is the scan's.
+
+To reproduce it on any host, time a test with AVX-512 emulated, from `go/tests`
+with `WYCHEPROOF_ROOT` set:
+
+```sh
+go test -c -o "$tmp/gotests" .
+time "$SDE" -p -assert_on_memory_conflict -p FIXED_ONLY \
+    -force_emulate skx -force_emulate icl -force_emulate icx -icx -- \
+    "$tmp/gotests" -test.short -test.run 'TestMLDSACPUProfile/AVX512'
+```
+
+On a Xeon with four CPUs the test took 128 seconds with the stock kit, and 13
+with the patch. If `GODEBUG=asyncpreemptoff=1` makes it several times faster, the
+kit still has this problem.
 
 ## Hang on exit
 
