@@ -97,9 +97,9 @@ is also the fourth of the first group), the squeezes of their six entries, of `G
 before the working space they are in is used again, and the entries. -/
 def pair (A : Arith) (c : Bool := false) : Prog isa :=
   .seq (seqR (fun k => seedAt k (k / 3) (k % 3)) 0 8)
-    (.seq (start16 0 K.oA K.oW) (.seq (start16 102 (K.oA + 1536) (K.oW + 8192)) (.seq (squeezeG16 K.oW oG)
+    (.seq (start16 0 (sc K.oA) K.oW) (.seq (start16 102 (sc (K.oA + 1536)) (K.oW + 8192)) (.seq (squeezeG16 K.oW oG)
       (.seq (copy (sc oG) (sc (K.oW + (Sample4.oBuf + 504 * 3))) 64)
-        (.seq (seqR (cbd8 K A) 0 4) (.seq (fin3At 0 K.oA K.oW c) (fin3At 102 (K.oA + 1536) (K.oW + 8192) c)))))))
+        (.seq (seqR (cbd8 K A) 0 4) (.seq (fin3At 0 (sc K.oA) K.oW c) (fin3At 102 (sc (K.oA + 1536)) (K.oW + 8192) c)))))))
 
 /-- The rows of `Â` and the noise: the first two at once if the implementation has
 the functions of eight states. -/

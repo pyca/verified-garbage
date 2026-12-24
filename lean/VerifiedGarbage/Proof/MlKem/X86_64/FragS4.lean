@@ -129,13 +129,20 @@ theorem S4H.of {s : State} (L : Lay rbs wbs s) {oa oz : Nat} (hc : s4Chk (rbs ++
     covers_append (covers_cons (L.cR hrs) covers_nil) (covers_cons (L.cR hra) (covers_cons (L.cR hrz) covers_nil)),
     covers_cons (L.cW hwa) (covers_cons (L.cW hwz) covers_nil)⟩
 
-theorem s4Glue_ok (oa oz : Nat) (ha : oa < 2 ^ 31) (hz : oz < 2 ^ 31) (s : State) :
-    WP isa (.block (lea .rdi (sc 0) ++ lea .rsi (sc oa) ++ lea .rdx (sc oz))) s fun s1 =>
-      ((s1.gpr .rdi = pa s (sc 0) ∧ s1.gpr .rsi = pa s (sc oa) ∧ s1.gpr .rdx = pa s (sc oz)) ∧ s1.mem = s.mem) ∧
+/-- A base register of a frame is not the one the first argument is written to. -/
+theorem ne_rdi : ∀ {r : Reg}, r ∈ bases → r ≠ .rdi := by decide
+
+theorem bases_cs : ∀ {r : Reg}, r ∈ bases → r ∈ calleeSaved := by decide
+
+theorem sc_bases (n : Nat) : (sc n).1 ∈ bases := show Reg.rbx ∈ bases by decide
+
+theorem s4Glue_ok (oa : Ptr) (oz : Nat) (hra : oa.1 ∈ bases) (ha : oa.2 < 2 ^ 31) (hz : oz < 2 ^ 31) (s : State) :
+    WP isa (.block (lea .rdi (sc 0) ++ lea .rsi oa ++ lea .rdx (sc oz))) s fun s1 =>
+      ((s1.gpr .rdi = pa s (sc 0) ∧ s1.gpr .rsi = pa s oa ∧ s1.gpr .rdx = pa s (sc oz)) ∧ s1.mem = s.mem) ∧
         Keep argRegs s s1 := by
   refine WP.keep _ ?_ (by rfl)
   unfold lea
-  xrun [sx_ofNat ha, sx_ofNat hz, sx_ofNat (show 0 < 2 ^ 31 by decide), pa_sc0, List.cons_append, List.nil_append]
+  xrun [ne_rdi hra, sx_ofNat ha, sx_ofNat hz, sx_ofNat (show 0 < 2 ^ 31 by decide), pa_sc0, List.cons_append, List.nil_append]
 
 theorem s4Pre {oa oz : Nat} {s s1 : State} (h : S4H oa oz s)
     (hv : s1.gpr .rdi = pa s (sc 0) ∧ s1.gpr .rsi = pa s (sc oa) ∧ s1.gpr .rdx = pa s (sc oz))
@@ -182,7 +189,7 @@ theorem S4Post.b {oa oz : Nat} {s s' : State} (h : S4Post oa oz s s') :
 theorem sample4At_ok (v : Sample4Impl) {oa oz : Nat} {s : State} (h : S4H oa oz s) :
     WP isa (sample4At v.callee (sc oa) (sc oz)) s (S4Post oa oz s) := by
   have hd := v.depth_le
-  refine WP.seq (WP.mono (s4Glue_ok oa oz h.offA h.offZ s) fun s1 ⟨⟨hv, hm⟩, k⟩ => ?_)
+  refine WP.seq (WP.mono (s4Glue_ok (sc oa) oz (sc_bases oa) h.offA h.offZ s) fun s1 ⟨⟨hv, hm⟩, k⟩ => ?_)
   have hsp : s1.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
   refine WP.seq (WP.call v.ok v.nosp (by omega_using [hd]) (s4Pre h hv k) (by rw [k.2.1, k.2.2]; exact h.c)
     (by rw [k.2.2]; exact h.w) fun s2 hrd hwr hcs hf _ ⟨s₂, hm₂, hg₂, hpost⟩ => ?_)
@@ -213,7 +220,7 @@ theorem sample4At_tr (v : Sample4Impl) {oa oz : Nat} :
       (((y1.gpr .rdi = pa y (sc 0) ∧ y1.gpr .rsi = pa y (sc oa) ∧ y1.gpr .rdx = pa y (sc oz)) ∧ y1.mem = y.mem) ∧
         Keep argRegs y y1))
     (block_nomem_tr (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _)) (lea_nomem _ _)))
-    (fun x y ⟨hx, hy, _⟩ => ⟨s4Glue_ok oa oz hx.offA hx.offZ x, s4Glue_ok oa oz hy.offA hy.offZ y⟩)
+    (fun x y ⟨hx, hy, _⟩ => ⟨s4Glue_ok (sc oa) oz (sc_bases oa) hx.offA hx.offZ x, s4Glue_ok (sc oa) oz (sc_bases oa) hy.offA hy.offZ y⟩)
     fun x y _ _ hp h1 h2 => ⟨x, y, hp, h1, h2⟩) (RelCT.seq (RelCT.callEx v.ok v.ct ?_)
       (block_nomem_tr fun i hi s => by simp only [List.mem_singleton] at hi; subst hi; rfl))
   rintro x1 y1 ⟨x, y, ⟨hx, hy, e1, e3, e4⟩, ⟨⟨hv1, hm1⟩, k1⟩, ⟨⟨hv2, hm2⟩, k2⟩⟩

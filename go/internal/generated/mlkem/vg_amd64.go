@@ -953,7 +953,7 @@ func vgMLKEM768EncapsAVX2(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]
 //   - None of seed, ek, dk and scratch may overlap the return address on the
 //     stack or the 56 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
+//   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
 func vgMLKEM768KeygenMatrixAVX2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
@@ -1135,7 +1135,7 @@ func vgMLKEM1024EncapsAVX2(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568
 //   - None of seed, ek, dk and scratch may overlap the return address on the
 //     stack or the 56 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
+//   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
 func vgMLKEM1024KeygenMatrixAVX2(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)

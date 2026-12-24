@@ -50,18 +50,37 @@ def quad16 (p : String × Prog isa) (n e₀ : Nat) (a scr : Ptr) : Prog isa :=
     (.seq (seedAt 2 ((e₀ + 2) / n) ((e₀ + 2) % n)) (.seq (seedAt 3 ((e₀ + 3) / n) ((e₀ + 3) % n))
       (sample4At16 p a scr))))
 
+/-- One step of `copyY`: 32 bytes from `rsi` to `rdi` through `ymm0`. -/
+def copyYStep : List Instr :=
+  [.vmovdquLoad .l256 .xmm0 (at_ .rsi 0), .vmovdquStore .l256 (at_ .rdi 0) .xmm0, .alu .add .rdi (.imm 32),
+    .alu .add .rsi (.imm 32), .alu .sub .rcx (.imm 1)]
+
+/-- Copy `n` bytes (a multiple of 32) from `src` to `dst`, 32 at a time through `ymm0`. -/
+def copyY (dst src : Ptr) (n : Nat) : Prog isa :=
+  .seq (.block (lea .rdi dst ++ lea .rsi src ++ [.mov32 .rcx (.imm (BitVec.ofNat 32 (n / 32)))]))
+    (.loop (.block copyYStep) .ne)
+
+/-- One step of `zeroY`: 32 zero bytes to `rdi` from `ymm0`. -/
+def zeroYStep : List Instr :=
+  [.vmovdquStore .l256 (at_ .rdi 0) .xmm0, .alu .add .rdi (.imm 32), .alu .sub .rcx (.imm 1)]
+
+/-- Zero the `n` bytes (a multiple of 32) at `dst`, 32 at a time from `ymm0`. -/
+def zeroY (dst : Ptr) (n : Nat) : Prog isa :=
+  .seq (.block (lea .rdi dst ++ [.mov32 .rcx (.imm (BitVec.ofNat 32 (n / 32))), .vop (.vbin .vpxor .l256 .xmm0 .xmm0 .xmm0)]))
+    (.loop (.block zeroYStep) .ne)
+
 /-- `Sample8.start` of the four seeds at `sc os`, with the working space `sc oz`. -/
-def start16 (os oa oz : Nat) : Prog isa :=
-  .seq (.block (lea .rdi (sc os) ++ lea .rsi (sc oa) ++ lea .rdx (sc oz))) (.call "vg_mlkem16_sample8_start_avx512" Sample8.start)
+def start16 (os : Nat) (a : Ptr) (oz : Nat) : Prog isa :=
+  .seq (.block (lea .rdi (sc os) ++ lea .rsi a ++ lea .rdx (sc oz))) (.call "vg_mlkem16_sample8_start_avx512" Sample8.start)
 
 /-- `Sample8.squeeze8` of the working spaces `sc oz` and `sc (oz + 8192)`. -/
 def squeeze16 (oz : Nat) : Prog isa :=
   .seq (.block (lea .rdi (sc oz) ++ lea .rsi (sc (oz + 8192)))) (.call "vg_mlkem16_sample8_squeeze_avx512" Sample8.squeeze8)
 
-/-- `Sample8.fin` of the four seeds at `sc os` to the polynomials from `sc oa`,
+/-- `Sample8.fin` of the four seeds at `sc os` to the polynomials from `a`,
 with the working space `sc oz`, and `r15 ← r15 ∧ result`. -/
-def fin16 (os oa oz : Nat) (c : Bool := false) : Prog isa :=
-  .seq (.seq (.block (lea .rdi (sc os) ++ lea .rsi (sc oa) ++ lea .rdx (sc oz)))
+def fin16 (os : Nat) (a : Ptr) (oz : Nat) (c : Bool := false) : Prog isa :=
+  .seq (.seq (.block (lea .rdi (sc os) ++ lea .rsi a ++ lea .rdx (sc oz)))
     (.call (bif c then "vg_mlkem16_sample8_fin_vbmi2" else "vg_mlkem16_sample8_fin_avx512") (Sample8.fin c)))
     (.block [.alu32 .and .r15 (.reg .rax)])
 
@@ -70,19 +89,19 @@ def squeezeG16 (oz os : Nat) : Prog isa :=
   .seq (.block (lea .rdi (sc oz) ++ lea .rsi (sc (oz + 8192)) ++ lea .rdx (sc os)))
     (.call "vg_mlkem16_sample8_squeeze_g_avx512" Sample8.squeezeG8)
 
-/-- `Sample8.fin3` of the first three of the four seeds at `sc os` to the polynomials from `sc oa`,
+/-- `Sample8.fin3` of the first three of the four seeds at `sc os` to the polynomials from `a`,
 with the working space `sc oz`, and `r15 ← r15 ∧ result`. -/
-def fin3At (os oa oz : Nat) (c : Bool := false) : Prog isa :=
-  .seq (.seq (.block (lea .rdi (sc os) ++ lea .rsi (sc oa) ++ lea .rdx (sc oz)))
+def fin3At (os : Nat) (a : Ptr) (oz : Nat) (c : Bool := false) : Prog isa :=
+  .seq (.seq (.block (lea .rdi (sc os) ++ lea .rsi a ++ lea .rdx (sc oz)))
     (.call (bif c then "vg_mlkem16_sample8_fin3_vbmi2" else "vg_mlkem16_sample8_fin3_avx512") (Sample8.fin3 c)))
     (.block [.alu32 .and .r15 (.reg .rax)])
 
-/-- Entries `e₀, …, e₀ + 7` of a matrix of `n` columns, from polynomial `sc oa`,
+/-- Entries `e₀, …, e₀ + 7` of a matrix of `n` columns, from polynomial `a`,
 with `SampleNTT` on the eight seeds at once and 16384 bytes of working space at `sc oz`. -/
-def oct16 (n e₀ oa oz : Nat) (c : Bool := false) : Prog isa :=
+def oct16 (n e₀ : Nat) (a : Ptr) (oz : Nat) (c : Bool := false) : Prog isa :=
   .seq (seqR (fun k => seedAt k ((e₀ + k) / n) ((e₀ + k) % n)) 0 8)
-    (.seq (start16 0 oa oz) (.seq (start16 136 (oa + 2048) (oz + 8192)) (.seq (squeeze16 oz)
-      (.seq (fin16 0 oa oz c) (fin16 136 (oa + 2048) (oz + 8192) c)))))
+    (.seq (start16 0 a oz) (.seq (start16 136 (a.1, a.2 + 2048) (oz + 8192)) (.seq (squeeze16 oz)
+      (.seq (fin16 0 a oz c) (fin16 136 (a.1, a.2 + 2048) (oz + 8192) c)))))
 
 /-- Entries `e, …, e + n - 1` of the `k × k` matrix whose entry `e = k i + j`
 is at `sc (oa + 512 e)`, four at a time and the last `n mod 4` one at a

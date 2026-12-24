@@ -98,7 +98,7 @@ theorem squeezeJ16_ok {K oz os : Nat} (hK : K ≤ 4) {s : State} (h : SqJ oz os 
       (SqX K s'.mem (pa s' (sc oz)) BA 3 3 ∧ Sq3 s'.mem (pa s' (sc (oz + 8192))) BB 3) ∧
       B0 s'.mem (pa s' (sc oz)) (laneS s.mem (pa s (sc oz)) 3) ∧ stateAt s'.mem (pa s' (sc os)) = spA s.mem (pa s (sc os)) 3 := by
   have F := S8.squeezeJ8_fn hK hA hB
-  refine WP.mono (glueCall_ok F.ok F.nosp F.depth_le (s8Glue_ok oz (oz + 8192) os h.oA h.oB h.oS s)
+  refine WP.mono (glueCall_ok F.ok F.nosp F.depth_le (s8Glue_ok oz (sc (oz + 8192)) os h.oA rbx_bases h.oB h.oS s)
     (fun s1 hv hm k => sqJPre hK h qa qb hv hm k) h.c h.w) fun s' ⟨hP, s1, hV, hm, k1, s₂, hm₂, _, hq⟩ => ⟨hP, ?_⟩
   have hsp : s1.gpr .rsp = s.gpr .rsp := k1.gpr (by decide)
   rw [hP.pa rbx_cs, hP.pa rbx_cs, hP.pa rbx_cs]
@@ -114,7 +114,7 @@ theorem squeezeJ16_tr {K oz os : Nat} (hK : K ≤ 4) {BA BB : Nat → List Byte}
         x.gpr .rbx = y.gpr .rbx ∧ x.gpr .rsp = y.gpr .rsp) (squeezeJ16 oz os) fun _ _ => True := by
   have F := S8.squeezeJ8_fn hK hA hB
   refine glueCall_tr F.ok F.ct (block_nomem_tr (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _)) (lea_nomem _ _)))
-    (fun x y ⟨⟨hx, _⟩, ⟨hy, _⟩, _⟩ => ⟨s8Glue_ok oz (oz + 8192) os hx.oA hx.oB hx.oS x, s8Glue_ok oz (oz + 8192) os hy.oA hy.oB hy.oS y⟩) ?_
+    (fun x y ⟨⟨hx, _⟩, ⟨hy, _⟩, _⟩ => ⟨s8Glue_ok oz (sc (oz + 8192)) os hx.oA rbx_bases hx.oB hx.oS x, s8Glue_ok oz (sc (oz + 8192)) os hy.oA rbx_bases hy.oB hy.oS y⟩) ?_
   rintro x y x1 y1 ⟨⟨hx, ax, bx⟩, ⟨hy, ay, byy⟩, e1, e2⟩ ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩
   have hs1 : x1.gpr .rsp = x.gpr .rsp := k1.gpr (by decide)
   have hs2 : y1.gpr .rsp = y.gpr .rsp := k2.gpr (by decide)
@@ -241,12 +241,12 @@ def kp (C : Cx K) (ws : List (Ptr × Nat)) (e : Nat) (rs : List (Ptr × Nat)) : 
 /-- The first `e` entries of `Â`, and the facts `fs`. -/
 structure St (C : Cx K) (σ : State) (e : Nat) (fs : List Fact) (s : State) : Prop where
   dc : C.I σ s
-  m : MatB16 K.L.k K.oA (C.rho σ) e s
+  m : MatB16 K.L.k (sc K.oA) (C.rho σ) e s
   f : Facts fs s
 
 theorem St.next (W : C.Ok) {σ s s' : State} (hp : C.k.pre σ) {e e' : Nat} {fs fs' : List Fact} (h : St C σ e fs s)
     {ws : List (Ptr × Nat)} (hP : PPostB s s' ws) (hc : kp C ws e (fs'.map Fact.r) = true) (hf : Facts fs' s)
-    (hm : (∀ i < e, keepB C.B ws (aP K i) 512 = true) → MatB16 K.L.k K.oA (C.rho σ) e' s') : St C σ e' fs' s' := by
+    (hm : (∀ i < e, keepB C.B ws (aP K i) 512 = true) → MatB16 K.L.k (sc K.oA) (C.rho σ) e' s') : St C σ e' fs' s' := by
   simp only [kp, Bool.and_eq_true] at hc
   exact ⟨W.step hp h.dc hP hc.1.1, hm fun i hi => List.all_eq_true.1 hc.1.2 i (List.mem_range.2 hi), hf.keep (W.lay hp h.dc) hP hc.2⟩
 
@@ -254,7 +254,7 @@ theorem St.next (W : C.Ok) {σ s s' : State} (hp : C.k.pre σ) {e e' : Nat} {fs 
 theorem St.step (W : C.Ok) {σ s s' : State} (hp : C.k.pre σ) {e : Nat} {fs fs' : List Fact} (h : St C σ e fs s)
     {ws : List (Ptr × Nat)} (hP : PPostB s s' ws) (h15 : s'.gpr .r15 = s.gpr .r15) (hc : kp C ws e (fs'.map Fact.r) = true)
     (hf : Facts fs' s) : St C σ e fs' s' :=
-  h.next W hp hP hc hf fun hA => ⟨by rw [h15]; exact h.m.r15, fun i hi f hi' => (W.lay hp h.dc).keepPoly16 hP (hA i hi) (h.m.mat i hi f hi')⟩
+  h.next W hp hP hc hf fun hA => ⟨h.m.rA, by rw [h15]; exact h.m.r15, fun i hi f hi' => (W.lay hp h.dc).keepPoly16 hP (hA i hi) (h.m.mat i hi f hi')⟩
 
 theorem St.add {σ s : State} {e : Nat} {fs : List Fact} (h : St C σ e fs s) {f : Fact} (hf : f.P s.mem (pa s f.p)) :
     St C σ e (f :: fs) s := ⟨h.dc, h.m, hf, h.f⟩
@@ -366,7 +366,7 @@ theorem sd4_length {σ s : State} {a : Nat} (hsb : bytesAt s.mem (pa s (sc oSB))
   simp only [← hsb, matSeed, List.length_append, bytesAt_length, List.length_cons, List.length_nil]
 
 /-- The first three squeezes' start, of the seeds at `os`, of entries `a, …`. -/
-theorem start_pc {os oa oz a : Nat} (hf : ∀ σ s, Facts (fs σ) s → Facts (fs' σ) s) (ho : os < 2 ^ 31) (hc : s4_16Chk C.B C.wbs oa oz os = true)
+theorem start_pc {os oz a : Nat} {oa : Ptr} (hf : ∀ σ s, Facts (fs σ) s → Facts (fs' σ) s) (ho : os < 2 ^ 31) (hc : s4_16Chk C.B C.wbs oa oz os = true)
     (hs : ∀ σ s, St C σ e (fs σ) s → ∀ j < 4, seed4 s.mem (pa s (sc os)) j = sd4 (C.rho σ) K.L.k a j)
     (hk : ∀ σ, kp C (halfW oa oz) e ((fs' σ).map Fact.r) = true) :
     Pc C (start16 os oa oz) e fs e fun σ => fQ 4 (by decide) oz (sd4 (C.rho σ) K.L.k a) 0 (by decide) :: fs' σ := by
@@ -375,7 +375,7 @@ theorem start_pc {os oa oz a : Nat} (hf : ∀ σ s, Facts (fs σ) s → Facts (f
   refine rel2_of (half_tr S8.start_fn rfl ho (P := (S4H16 oa oz · os)) (fun _ h => h) fun _ _ h hv _ k => s4_16Pre h hv k)
     fun σ₁ σ₂ x y p₁ p₂ pub h₁ h₂ => ?_
   have hl := W.lrel p₁ p₂ pub h₁.dc h₂.dc
-  exact ⟨.of hl.1 hc, .of hl.2.1 hc, hl.eq (inS hc), hl.2.2.2, bytes136_eq (hs _ _ h₁) fun j hj => by rw [hs _ _ h₂ j hj, ← W.rho_pub pub]⟩
+  exact ⟨.of hl.1 hc, .of hl.2.1 hc, hl.eq (inS hc), hl.eq (inA hc), hl.2.2.2, bytes136_eq (hs _ _ h₁) fun j hj => by rw [hs _ _ h₂ j hj, ← W.rho_pub pub]⟩
 
 omit W in
 /-- The sponge after three more blocks. -/
@@ -432,7 +432,7 @@ structure FnF (C : Cx K) (k oz os e : Nat) (σ s : State) : Prop where
   q : SqX k s.mem (pa s (sc oz)) (sd4 (C.rho σ) K.L.k e) 3 3
 
 /-- Three entries. -/
-theorem fin3_pc {cm : Bool} {oa oz os : Nat} (hf : ∀ σ s, Facts (fs σ) s → Facts (fs' σ) s) (ho : os < 2 ^ 31) (hoa : oa = K.oA + 512 * e) (hc : s4_16Chk C.B C.wbs oa oz os = true)
+theorem fin3_pc {cm : Bool} {oa : Ptr} {oz os : Nat} (hf : ∀ σ s, Facts (fs σ) s → Facts (fs' σ) s) (ho : os < 2 ^ 31) (hoa : oa = aP K e) (hc : s4_16Chk C.B C.wbs oa oz os = true)
     (hq : ∀ σ s, Facts (fs σ) s → FnF C 3 oz os e σ s) (hk : ∀ σ, kp C (halfW oa oz) e ((fs' σ).map Fact.r) = true) :
     Pc C (fin3At os oa oz cm) e fs (e + 3) fs' := by
   subst hoa
@@ -447,17 +447,17 @@ theorem fin3_pc {cm : Bool} {oa oz os : Nat} (hf : ∀ σ s, Facts (fs σ) s →
   have a₂ := q₂.q
   have b₂ := q₂.h
   rw [hr] at a₂ b₂
-  exact ⟨_, ⟨.of hl.1 hc, q₁.h, q₁.q⟩, ⟨.of hl.2.1 hc, b₂, a₂⟩, hl.eq (p := sc 0) (l := 1) W.in0, hl.2.2.2⟩
+  exact ⟨_, ⟨.of hl.1 hc, q₁.h, q₁.q⟩, ⟨.of hl.2.1 hc, b₂, a₂⟩, hl.eq (p := sc 0) (l := 1) W.in0, hl.eq (inA hc), hl.2.2.2⟩
 
 /-- Four entries. -/
-theorem fin4_pc {cm : Bool} {oa oz os : Nat} (hf : ∀ σ s, Facts (fs σ) s → Facts (fs' σ) s) (ho : os < 2 ^ 31) (hoa : oa = K.oA + 512 * e) (hc : s4_16Chk C.B C.wbs oa oz os = true)
+theorem fin4_pc {cm : Bool} {oa : Ptr} {oz os : Nat} (hf : ∀ σ s, Facts (fs σ) s → Facts (fs' σ) s) (ho : os < 2 ^ 31) (hoa : oa = aP K e) (hc : s4_16Chk C.B C.wbs oa oz os = true)
     (hsb : ∀ σ s, Facts (fs σ) s → bytesAt s.mem (pa s (sc oSB)) 32 = C.rho σ)
     (hq : ∀ σ s, Facts (fs σ) s → FnF C 4 oz os e σ s) (hk : ∀ σ, kp C (halfW oa oz) e ((fs' σ).map Fact.r) = true) :
     Pc C (fin16 os oa oz cm) e fs (e + 4) fs' := by
   subst hoa
   refine ⟨fun σ s hp h => WP.mono (fin16_ok ho (S4H16.of (W.lay hp h.dc) hc) (hq σ s h.f).h (hq σ s h.f).q) fun s' hP =>
     h.next W hp hP.b (hk σ) (hf σ s h.f) fun kA => ?_, ?_⟩
-  · have H := Half.of hP (hq σ s h.f).h
+  · have H := Half.of (rA_of hc) hP (hq σ s h.f).h
     refine MatB16.four h.m (hsb σ s h.f) (W.lay hp h.dc) hP.b kA (by rw [hsb σ s h.f]; exact H.r15) fun t ht f hf' => ?_
     rw [hsb σ s h.f] at hf'
     have := H.res t ht f hf'
@@ -471,7 +471,7 @@ theorem fin4_pc {cm : Bool} {oa oz os : Nat} (hf : ∀ σ s, Facts (fs σ) s →
     have a₂ := q₂.q
     have b₂ := q₂.h
     rw [hr] at a₂ b₂
-    exact ⟨_, ⟨.of hl.1 hc, q₁.h, q₁.q⟩, ⟨.of hl.2.1 hc, b₂, a₂⟩, hl.eq (p := sc 0) (l := 1) W.in0, hl.2.2.2⟩
+    exact ⟨_, ⟨.of hl.1 hc, q₁.h, q₁.q⟩, ⟨.of hl.2.1 hc, b₂, a₂⟩, hl.eq (p := sc 0) (l := 1) W.in0, hl.eq (inA hc), hl.2.2.2⟩
 
 /-- What a sampler that also absorbs three blocks needs of the facts. -/
 structure FzF (C : Cx K) (i : Nat) (σ s : State) : Prop where
@@ -484,9 +484,9 @@ theorem oHS_pa (s : State) : pa s (sc (kJ K).oW) + BitVec.ofNat 64 Sample4.oHS =
 /-- The last three entries, and the next three blocks, with seeds that depend only on `ρ`. -/
 theorem row_pc {n : String} {b : Prog isa} {i : Nat} {B : List Byte → Nat → List Byte} (hf : ∀ σ s, Facts (fs σ) s → Facts (fs' σ) s)
     (M : C.Msg) (hB : BatchHOk16 b) (hi : i < nb K.L)
-    (hc : s4_16Chk C.B C.wbs (K.oA + 512 * e) (kJ K).oW = true) (hq : ∀ σ s, Facts (fs σ) s → FzF C i σ s)
+    (hc : s4_16Chk C.B C.wbs (aP K e) (kJ K).oW = true) (hq : ∀ σ s, Facts (fs σ) s → FzF C i σ s)
     (hs : ∀ σ s, Facts (fs σ) s → ∀ j < 4, seed4 s.mem (pa s (sc 0)) j = B (C.rho σ) j) (h3 : ∀ ρ, ∀ j < 3, B ρ j = sd4 ρ K.L.k e j)
-    (hk : ∀ σ, kp C (halfW (K.oA + 512 * e) (kJ K).oW) e ((fs' σ).map Fact.r) = true) :
+    (hk : ∀ σ, kp C (halfW (sc (K.oA + 512 * e)) (kJ K).oW) e ((fs' σ).map Fact.r) = true) :
     Pc C (Encaps.sampleHAt n b (aP K e) (sc (kJ K).oW)) e fs (e + 3) fun σ => fZ C (3 * i + 3) σ :: fs' σ := by
   refine ⟨fun σ s hp h => WP.mono (sampleHAtM16_ok hB (Nat.le_refl 3) (SHH16.of (W.lay hp h.dc) hc)) fun s' hP => ?_, ?_⟩
   · have hsd : ∀ j < 3, seed4 s.mem (pa s (sc 0)) j = sd4 (C.rho σ) K.L.k e j := fun j hj => (hs σ s h.f j (Nat.lt_succ_of_lt hj)).trans (h3 _ j hj)
@@ -505,7 +505,7 @@ theorem row_pc {n : String} {b : Prog isa} {i : Nat} {B : List Byte → Nat → 
         (show (kJ K).oW + (6920 + 136 * j) = (kJ K).oW + 6720 + (200 + 136 * j) by omega_using [])
   · refine rel2_of (sampleHAtM16_tr hB) fun σ₁ σ₂ x y p₁ p₂ pub h₁ h₂ => ?_
     have hl := W.lrel p₁ p₂ pub h₁.dc h₂.dc
-    exact ⟨.of hl.1 hc, .of hl.2.1 hc, hl.eq (inS hc), hl.2.2.2, bytes136_eq (hs _ _ h₁.f) fun j hj => by rw [hs _ _ h₂.f j hj, ← W.rho_pub pub]⟩
+    exact ⟨.of hl.1 hc, .of hl.2.1 hc, hl.eq (inS hc), hl.eq (inA hc), hl.2.2.2, bytes136_eq (hs _ _ h₁.f) fun j hj => by rw [hs _ _ h₂.f j hj, ← W.rho_pub pub]⟩
 
 end
 
@@ -540,7 +540,7 @@ structure CpWf (dst src : Ptr) (n e : Nat) (rs : List (Ptr × Nat)) : Prop where
   k : kp C [(dst, n)] e rs = true
 
 /-- A call of a function of half of eight seeds. -/
-structure HfWf (oa oz os e : Nat) (rs : List (Ptr × Nat)) : Prop where
+structure HfWf (oa : Ptr) (oz os e : Nat) (rs : List (Ptr × Nat)) : Prop where
   c : s4_16Chk C.B C.wbs oa oz os = true
   k : kp C (halfW oa oz) e rs = true
 
@@ -554,16 +554,16 @@ structure S8Wf : Prop where
 /-- What `seven K e`, keeping `qs`, needs of the layout. -/
 structure SvWf (e : Nat) (qs : List (Ptr × Nat)) : Prop where
   s : kp C [qS 8] e (qJ K :: qZ K :: qR :: qs) = true
-  a : HfWf C (K.oA + 512 * e) K.oW 0 e (qS 8 :: qJ K :: qZ K :: qR :: qs)
-  b : HfWf C (K.oA + 512 * (e + 4)) (K.oW + 8192) 136 e (qA K :: qS 8 :: qJ K :: qZ K :: qR :: qs)
+  a : HfWf C (aP K e) K.oW 0 e (qS 8 :: qJ K :: qZ K :: qR :: qs)
+  b : HfWf C (aP K (e + 4)) (K.oW + 8192) 136 e (qA K :: qS 8 :: qJ K :: qZ K :: qR :: qs)
   qk : kp C (sqjW K.oW (oHS (kJ K))) e (qS 8 :: qR :: qs) = true
-  x : kp C (halfW (K.oA + 512 * e) K.oW) e (qB K :: qS 8 :: qZ K :: qR :: qs) = true
-  y : kp C (halfW (K.oA + 512 * (e + 4)) (K.oW + 8192)) (e + 4) (qD :: qZ K :: qR :: qs) = true
+  x : kp C (halfW (sc (K.oA + 512 * e)) K.oW) e (qB K :: qS 8 :: qZ K :: qR :: qs) = true
+  y : kp C (halfW (sc (K.oA + 512 * (e + 4))) (K.oW + 8192)) (e + 4) (qD :: qZ K :: qR :: qs) = true
 
 /-- What `three K n b e`, keeping `qs`, needs of the layout. -/
 structure ThWf (e : Nat) (qs : List (Ptr × Nat)) : Prop where
   s : kp C [qS 3] e (qD :: qJ K :: qZ K :: qR :: qs) = true
-  w : HfWf C (K.oA + 512 * e) (kJ K).oW 0 e (qD :: qR :: qs)
+  w : HfWf C (aP K e) (kJ K).oW 0 e (qD :: qR :: qs)
 
 end
 
@@ -738,7 +738,7 @@ theorem eMI (F : E8Wf K) {σ s : State} (h : St (ekx K) σ 16 [fB (sc oH) 32 (Sp
     MI16 K σ (K.L.k * K.L.k) s :=
   ⟨h.dc, h.f.2.1, by rw [show K.L.k * K.L.k = 16 by rw [F.k4]]; exact h.m, h.f.1⟩
 
-theorem eSt {σ s : State} (h : Ek.ProOut K.L σ s) : St (ekx K) σ 0 [] s := ⟨h.ec, MatB16.zero _ _ _ h.r15, trivial⟩
+theorem eSt {σ s : State} (h : Ek.ProOut K.L σ s) : St (ekx K) σ 0 [] s := ⟨h.ec, MatB16.zero _ rbx_bases _ h.r15, trivial⟩
 
 end DjP16
 

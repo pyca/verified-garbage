@@ -56,7 +56,7 @@ abbrev rP (N : Nat) : Ptr := sc (K.oR + 512 * N)
 /-- The `k²` entries of `Â`, with the samplers `p` (an implementation's `Callee4.s16`),
 or, if there are 16 and `s8`, eight at a time. -/
 def mat (s8 : Bool) (p : String × Prog isa) (c : Bool := false) : Prog isa :=
-  if K.L.k = 4 ∧ s8 = true then .seq (oct16 4 0 K.oA K.oW c) (oct16 4 8 (K.oA + 4096) K.oW c)
+  if K.L.k = 4 ∧ s8 = true then .seq (oct16 4 0 (sc K.oA) K.oW c) (oct16 4 8 (sc (K.oA + 4096)) K.oW c)
   else samples16 p K.L.k K.oA (sc K.oW)
 
 /-- `SamplePolyCBD₂(PRF₂(σ, N))` to polynomial `N`. -/

@@ -46,6 +46,7 @@ theorem callWipe_fillE {k : Nat} (r : Reg) {n m : Nat} (e : n = m) (name zname :
   subst e; exact callWipe_fill r n name zname hb hz
 
 theorem stub_rcx : stubSide (stub .rcx 32768) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
+theorem stub_rcxj : stubSide (stub .rcx 21504) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
 theorem stub_rcxk : stubSide (stub .rcx 24576) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
 theorem stub_r9 : stubSide (stub .r9 32768) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
 theorem stub_r8 : stubSide (stub .r8 32768) VecLevel.sse.level stubStack 56 [] = true := by lit_decide
@@ -72,8 +73,12 @@ theorem wipedDec1024_cases (c : Impl.MlKem.X86_64.Callee4) :
   unfold Impl.MlKem.X86_64.wipedDec1024; split <;> simp
 
 theorem wipedKg768_cases (c : Impl.MlKem.X86_64.Callee4) :
-    Impl.MlKem.X86_64.wipedKg768 c = 24576 ∨ Impl.MlKem.X86_64.wipedKg768 c = 32768 := by
+    Impl.MlKem.X86_64.wipedKg768 c = 21504 ∨ Impl.MlKem.X86_64.wipedKg768 c = 32768 := by
   unfold Impl.MlKem.X86_64.wipedKg768; split <;> simp
+
+theorem wipedKg1024_cases (c : Impl.MlKem.X86_64.Callee4) :
+    Impl.MlKem.X86_64.wipedKg1024 c = 24576 ∨ Impl.MlKem.X86_64.wipedKg1024 c = 49152 := by
+  unfold Impl.MlKem.X86_64.wipedKg1024; split <;> simp
 
 theorem wipedEnc768_cases (c : Impl.MlKem.X86_64.Callee4) :
     Impl.MlKem.X86_64.wipedEnc768 c = 20544 ∨ Impl.MlKem.X86_64.wipedEnc768 c = 32768 := by

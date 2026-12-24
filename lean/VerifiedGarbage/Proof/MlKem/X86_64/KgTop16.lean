@@ -27,7 +27,7 @@ namespace KeyGen16
 open KeyGen VG.Impl.MlKem.X86_64.Top16
 
 theorem KB16.zero {K : Kem16} {σ s : State} (h : KA K.L σ s) (h15 : s.gpr .r15 = 1) : KB16 K 0 σ s :=
-  ⟨h, MatB16.zero _ _ _ h15⟩
+  ⟨h, MatB16.zero _ rbx_bases _ h15⟩
 
 theorem body_ok {K : Kem16} (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (W : Kg16Wf K) {σ : State}
     (hp : (keyGenK K.L).pre σ) {s : State} (h : KB16 K (K.L.k * K.L.k) σ s) :
@@ -89,7 +89,7 @@ theorem quad_tr {n : String} {c : Prog isa} (v : S16Ok c) {q : Nat} (hq : q < K.
       ⟨h₂.a.sb.trans (rho_pub pub).symm, fun _ h => absurd h (Nat.not_lt_zero _)⟩⟩
 
 theorem oct_tr {cm : Bool} (hk : K.L.k = 4) {q : Nat} (hq : q < 2) :
-    RelCT isa (R K.L (KB16 K (8 * q))) (oct16 4 (8 * q) (K.oA + 512 * (8 * q)) K.oW cm) fun _ _ => True := by
+    RelCT isa (R K.L (KB16 K (8 * q))) (oct16 4 (8 * q) (aP K (8 * q)) K.oW cm) fun _ _ => True := by
   have hc := W.ko hk q hq
   simp only [koChk, Bool.and_eq_true] at hc
   exact rel2_of (RelCT.exists_ fun ρ => oct16_tr (ρ := ρ) (kgB_bases K.L) (.of hc.1) (by omega_using [hq])

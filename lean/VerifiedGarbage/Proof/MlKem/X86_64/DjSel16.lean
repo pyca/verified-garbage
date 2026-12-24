@@ -1239,7 +1239,7 @@ theorem frag16_tr {name : String} (F : Ek16HWf K) (T : EkT16Wf K) {b : Prog isa}
   have hnb := F.nbK
   have c4 := hsm.1
   have hin : inB (ecB K.L) (sc 0) 136 = true := by
-    simp only [s4_16Chk, rdOk, Bool.and_eq_true] at c4; exact c4.1.1.1.1.1.2
+    simp only [s4_16Chk, rdOk, Bool.and_eq_true] at c4; exact c4.1.1.1.1.1.2.2
   refine RelCT.mono (RelCT.exists_ (P := fun ρ x y => LRel (ecR K.L) (ecW K.L) x y ∧ FIρ16 K ρ i x ∧ FIρ16 K ρ i y)
     (Q := fun _ _ => True) fun ρ => ?_) ?_ fun _ _ _ => trivial
   · unfold frag
@@ -1260,6 +1260,7 @@ theorem frag16_tr {name : String} (F : Ek16HWf K) (T : EkT16Wf K) {b : Prog isa}
     refine RelCT.seq (seed_tr (ecB_bases K.L) (K := 3) (by omega_using [hi, h16, hnb]) (by decide) (T.ij i hi 3 (by decide)).1
       (T.ij i hi 3 (by decide)).2 (hsd 3 (by decide)).1.1) ?_
     refine RelCT.mono (sampleHAtM16_tr hB) (fun x y h => ⟨SHH16.of h.1.1 c4, SHH16.of h.1.2.1 c4, h.1.eq W.inBs.1,
+      h.1.eq (p := sc 0) (l := 1) W.inBs.1,
       h.1.2.2.2, ?_⟩) fun _ _ h => h
     rw [bytesAt136, bytesAt136, seed4_eq h.2.1 (k := 0) (by decide), seed4_eq h.2.1 (k := 1) (by decide),
       seed4_eq h.2.1 (k := 2) (by decide), seed4_eq h.2.1 (k := 3) (by decide), seed4_eq h.2.2 (k := 0) (by decide),
@@ -1534,7 +1535,7 @@ def sdChk (i : Nat) : Bool :=
 
 /-- The fragment inlined, of fragment `i`. -/
 def smChk (i : Nat) : Bool :=
-  s4_16Chk (dcB K.L) (dcW K.L) (K.oA + 512 * (3 * i)) K.oW &&
+  s4_16Chk (dcB K.L) (dcW K.L) (sc (K.oA + 512 * (3 * i))) K.oW &&
     fkeep K [(sc (K.oA + 512 * (3 * i)), 2048), (sc K.oW, 8192)] (3 * i)
 
 /-- What the fragments need of the layout, evaluated for each parameter set. -/
@@ -1576,7 +1577,7 @@ theorem FJ.keep {W : DcWfB K.L K.oCT16} {σ : State} {i : Nat} {s s' : State} (h
   obtain ⟨⟨⟨hE, hS⟩, hA⟩, hH⟩ := hc
   have L₀ := (dcXG W σ).lay h.eb.i.out
   exact ⟨⟨h.eb.i.keep hP hE, by rw [L₀.keepBytes hP hS]; exact h.eb.sb,
-    ⟨by rw [h15]; exact h.eb.m.r15, fun e he f hf => L₀.keepPoly16 hP (hA e he) (h.eb.m.mat e he f hf)⟩⟩,
+    ⟨h.eb.m.rA, by rw [h15]; exact h.eb.m.r15, fun e he f hf => L₀.keepPoly16 hP (hA e he) (h.eb.m.mat e he f hf)⟩⟩,
     by rw [stateAt_keep L₀ hP hH]; exact h.hs⟩
 
 theorem dkZ_length (L : Kem) (σ : State) : (KPke.dkZ L.p (dcDk L σ)).length = 32 := by
@@ -1820,7 +1821,7 @@ theorem rhoJ_ok (F : DjHWf K) {σ : State} {s : State} (h : GI F.toDcWfB σ s) :
   have hrC := F.rC
   simp only [Bool.and_eq_true] at hrC
   refine WP.mono (copy_okL L₀ (show Reg.r13 ≠ .rdi by decide) hrC.1) fun s₁ ⟨hP₁, hb₁⟩ =>
-    ⟨h.1.keep hP₁.b hrC.2, ?_, MatB16.zero _ _ _ (by rw [hP₁.cs .r15 (by decide), h.2])⟩
+    ⟨h.1.keep hP₁.b hrC.2, ?_, MatB16.zero _ rbx_bases _ (by rw [hP₁.cs .r15 (by decide), h.2])⟩
   rw [show pa s₁ (sc oSB) = pa s (sc oSB) from hP₁.pa rbx_cs, hb₁]
   exact h.1.rho
 
@@ -1832,7 +1833,7 @@ theorem hzJ_ok (F : DjHWf K) {σ : State} {s : State} (h : EBG F.toDcWfB σ 0 s)
   obtain ⟨hzin, ⟨hzE, hzS⟩, -⟩ := hzC
   exact WP.mono (EkF16.hzero16_ok L₁ hzin) fun s₂ ⟨hP₂, hz⟩ =>
     ⟨⟨h.i.keep hP₂.b hzE, by rw [L₁.keepBytes hP₂.b hzS]; exact h.sb,
-      ⟨by rw [hP₂.cs .r15 (by decide)]; exact h.m.r15, fun _ he => absurd he (Nat.not_lt_zero _)⟩⟩,
+      ⟨rbx_bases, by rw [hP₂.cs .r15 (by decide)]; exact h.m.r15, fun _ he => absurd he (Nat.not_lt_zero _)⟩⟩,
       by rw [hP₂.pa rbx_cs, hz, HSponge.hstate_zero]⟩
 
 /-- `J(z ‖ c)` to `KB`: the inputs move to the re-encryption's context. -/
@@ -1849,7 +1850,7 @@ theorem kbJ_ok (F : DjHWf K) {σ : State} {s : State} (h : FJ F.toDcWfB σ (nb K
   have i₄ := h.eb.i.keep hP₄.b hE
   refine ⟨⟨⟨i₄.out.1, i₄.out.2.dc, i₄.out.2.k, ?_⟩, i₄.ek, i₄.m, i₄.r⟩,
     by rw [L₃.keepBytes hP₄.b hS]; exact h.eb.sb,
-    ⟨by rw [hP₄.cs .r15 (by decide)]; exact h.eb.m.r15,
+    ⟨rbx_bases, by rw [hP₄.cs .r15 (by decide)]; exact h.eb.m.r15,
       fun e he f hf => L₃.keepPoly16 hP₄.b (hA e he) (h.eb.m.mat e he f hf)⟩⟩
   rw [hP₄.pa rbx_cs, hb₄, HSponge.bytesAt_stateAt, h.hs,
     ← HSponge.J_of_hstate (by rw [hlen]; omega_using [hn, hjl])]
@@ -2027,7 +2028,7 @@ theorem fragJ_tr {name : String} (F : DjHWf K) (T : DjTWf K) {b : Prog isa} (hB 
     refine RelCT.seq (seed_tr (dcB_bases K.L) (K := 3) (by omega_using [hi, h16, hnb]) (by decide) (T.ij i hi 3 (by decide)).1
       (T.ij i hi 3 (by decide)).2 (hsd 3 (by decide)).1.1) ?_
     refine RelCT.mono (sampleHAtM16_tr hB) (fun x y h => ⟨SHH16.of h.1.1 c4, SHH16.of h.1.2.1 c4,
-      h.1.2.2.1 (.rbx, K.L.scr) (by simp),
+      h.1.2.2.1 (.rbx, K.L.scr) (by simp), h.1.2.2.1 (.rbx, K.L.scr) (by simp),
       h.1.2.2.2, ?_⟩) fun _ _ h => h
     rw [bytesAt136, bytesAt136, seed4_eq h.2.1 (k := 0) (by decide), seed4_eq h.2.1 (k := 1) (by decide),
       seed4_eq h.2.1 (k := 2) (by decide), seed4_eq h.2.1 (k := 3) (by decide), seed4_eq h.2.2 (k := 0) (by decide),

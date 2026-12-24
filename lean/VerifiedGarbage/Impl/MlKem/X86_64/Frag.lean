@@ -589,6 +589,10 @@ def quad (c : Callee4) (n e₀ : Nat) (a scr : Ptr) : Prog isa :=
 def ifOk (c : Prog isa) : Prog isa :=
   .seq (.block [.alu32 .test .r15 (.reg .r15)]) (.ite .ne c (.block []))
 
+/-- `c` if every `SampleNTT` so far succeeded, `d` if one did not. -/
+def ifOkElse (c d : Prog isa) : Prog isa :=
+  .seq (.block [.alu32 .test .r15 (.reg .r15)]) (.ite .ne c d)
+
 /-! ## Entry and exit -/
 
 /-- The callee-saved registers the top-level functions save, at `scratch + 840 + 8k`. -/
