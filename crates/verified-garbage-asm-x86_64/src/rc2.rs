@@ -16,11 +16,11 @@
 /// * `ctx` must be valid for reads and writes of 144 bytes.
 /// * If the function returns nonzero, the contents of `ctx` on return are unspecified.
 /// * `ctx` must not overlap `key` or `iv` (distinct Rust objects never do).
-/// * None of `key`, `iv` and `ctx` may overlap the return address on the stack or the 616 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `iv` and `ctx` may overlap the return address on the stack or the 632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rc2_cbc_init(key: *const u8, key_len: usize, effective_bits: usize, iv: *const u8, iv_len: usize, ctx: *mut [u8; 144]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsUAIAAPYEJABIieBIg8AQSIlEJAi4AQAAAEmJ8kmD6gFJgfqAAAAA"
+        r#".base64 "VUiJ5VNIgexQAgAA9gQkAEiJ4EiDwBBIiUQkCLgBAAAASYnySYPqAUmB+oAAAAA="
 jae 20f
 .base64 "uAIAAABJidJJg+oBSYH6AAQAAA=="
 jae 21f
@@ -36,7 +36,7 @@ jne 23f
 call {vg_rc2_expand_key}
 .base64 "McA="
 23:
-.base64 "QbsAAAAATIlcJBBMiVwkGEyJXCQgTIlcJChMiVwkMEyJXCQ4TIlcJEBMiVwkSEyJXCRQTIlcJFhMiVwkYEyJXCRoTIlcJHBMiVwkeEyJnCSAAAAATImcJIgAAABMiZwkkAAAAEyJnCSYAAAATImcJKAAAABMiZwkqAAAAEyJnCSwAAAATImcJLgAAABMiZwkwAAAAEyJnCTIAAAATImcJNAAAABMiZwk2AAAAEyJnCTgAAAATImcJOgAAABMiZwk8AAAAEyJnCT4AAAATImcJAABAABMiZwkCAEAAEyJnCQQAQAATImcJBgBAABMiZwkIAEAAEyJnCQoAQAATImcJDABAABMiZwkOAEAAEyJnCRAAQAATImcJEgBAABMiZwkUAEAAEyJnCRYAQAATImcJGABAABMiZwkaAEAAEyJnCRwAQAATImcJHgBAABMiZwkgAEAAEyJnCSIAQAATImcJJABAABMiZwkmAEAAEyJnCSgAQAATImcJKgBAABMiZwksAEAAEyJnCS4AQAATImcJMABAABMiZwkyAEAAEyJnCTQAQAATImcJNgBAABMiZwk4AEAAEyJnCToAQAATImcJPABAABMiZwk+AEAAEyJnCQAAgAATImcJAgCAABMiZwkEAIAAEyJnCQYAgAATImcJCACAABMiZwkKAIAAEyJnCQwAgAATImcJDgCAABMiZwkQAIAAEyJnCRIAgAASIHEUAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQASIHsWAIAAPYEJADzD39EJBjzD39EJAhIgcRYAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "QbsAAAAATIlcJBBMiVwkGEyJXCQgTIlcJChMiVwkMEyJXCQ4TIlcJEBMiVwkSEyJXCRQTIlcJFhMiVwkYEyJXCRoTIlcJHBMiVwkeEyJnCSAAAAATImcJIgAAABMiZwkkAAAAEyJnCSYAAAATImcJKAAAABMiZwkqAAAAEyJnCSwAAAATImcJLgAAABMiZwkwAAAAEyJnCTIAAAATImcJNAAAABMiZwk2AAAAEyJnCTgAAAATImcJOgAAABMiZwk8AAAAEyJnCT4AAAATImcJAABAABMiZwkCAEAAEyJnCQQAQAATImcJBgBAABMiZwkIAEAAEyJnCQoAQAATImcJDABAABMiZwkOAEAAEyJnCRAAQAATImcJEgBAABMiZwkUAEAAEyJnCRYAQAATImcJGABAABMiZwkaAEAAEyJnCRwAQAATImcJHgBAABMiZwkgAEAAEyJnCSIAQAATImcJJABAABMiZwkmAEAAEyJnCSgAQAATImcJKgBAABMiZwksAEAAEyJnCS4AQAATImcJMABAABMiZwkyAEAAEyJnCTQAQAATImcJNgBAABMiZwk4AEAAEyJnCToAQAATImcJPABAABMiZwk+AEAAEyJnCQAAgAATImcJAgCAABMiZwkEAIAAEyJnCQYAgAATImcJCACAABMiZwkKAIAAEyJnCQwAgAATImcJDgCAABMiZwkQAIAAEyJnCRIAgAASIHEUAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQASIHsWAIAAPYEJADzD39EJBjzD39EJAhIgcRYAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_rc2_expand_key = sym super::rc2::vg_rc2_expand_key::vg_rc2_expand_key,
     )

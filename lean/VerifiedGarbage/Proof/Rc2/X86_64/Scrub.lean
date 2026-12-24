@@ -18,6 +18,7 @@ import VerifiedGarbage.Proof.Rc2.X86_64.Stream.Lit
 import VerifiedGarbage.Proof.Rc2.X86_64.SharedLit
 import VerifiedGarbage.Proof.Rc2.X86_64.FnLit
 import VerifiedGarbage.Proof.Framework.EntryLocal
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 meta import VerifiedGarbage.Spec.Rc2.Contract
 meta import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 meta import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -88,7 +89,7 @@ records. -/
 def cbcInitSat : State :=
   { Proof.Rc2.X86_64.Stream.initSatState with rd := [⟨0x1000, 0⟩, ⟨0x2000, 0⟩], wr := [⟨0x3000, 144⟩] }
 
-theorem cbcInitSat_pre : ∃ s, (Spec.Rc2.cbcInitContract X86_64.abi 616).pre s := by
+theorem cbcInitSat_pre : ∃ s, (Spec.Rc2.cbcInitContract X86_64.abi (608 + 8 * 1 + 16)).pre s := by
   implies_sat [Spec.Rc2.cbcInitContract, Spec.Rc2.cbcInitSig, Spec.Rc2.cbcInitPost, X86_64.abi,
     X86_64.argRegs] [cbcInitSat, Proof.Rc2.X86_64.Stream.initSatState] using cbcInitSat
 
@@ -96,14 +97,15 @@ theorem cbcInitSat_pre : ∃ s, (Spec.Rc2.cbcInitContract X86_64.abi 616).pre s 
 expansion in a frame with a record, meets its contract in constant time and
 returns without secret residue. -/
 theorem cbcInit_scrubbed :
-    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcInit (Spec.Rc2.cbcInitApi.contract X86_64.abi 616) 32 :=
-  recorded (K := fun n => Spec.Rc2.cbcInitContract X86_64.abi n) (stack := 608) (d := 1) (skip := [])
-    RecAbi.abi cbcInit_local cbcInit_scrubbed.body (by lit_decide) (by lit_decide) (by lit_decide)
-    (fun _ _ _ n hn => absurd (List.isEmpty_iff.mp (by lit_decide : (UpperLock.inames Impl.Rc2.X86_64.Fn.cbcInit.body).isEmpty = true) ▸ hn) (List.not_mem_nil)) cbcInitSat_pre (by decide)
+    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcInit (Spec.Rc2.cbcInitApi.contract X86_64.abi (608 + 8 + 16)) 32 :=
+  recordedFramed (K := fun n => Spec.Rc2.cbcInitContract X86_64.abi n) (stack := 608) (d := 1) (skip := [])
+    RecAbi.abi FrameAbi.plain cbcInit_local cbcInit_scrubbed.body (by lit_decide) (by lit_decide) (by lit_decide)
+    (fun _ _ _ n hn => absurd (List.isEmpty_iff.mp (by lit_decide : (UpperLock.inames Impl.Rc2.X86_64.Fn.cbcInit.body).isEmpty = true) ▸ hn) (List.not_mem_nil))
+    (by decide) cbcInitSat_pre (by decide)
 
 /-- `vg_rc2_cbc_encrypt_chained` as emitted (`Impl.Rc2.X86_64.Fn.cbcEncryptChained`). -/
-theorem cbcEncryptChained_scrubbed :
-    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcEncryptChained
+theorem cbcEncryptChained_scrubbed.body :
+    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcEncryptChained.body
       (Spec.Rc2.cbcEncryptChainedContract X86_64.abi 528) 0 :=
   verifiedScrubbedSel (api := Spec.Rc2.cbcEncryptChainedApi)
     { code := Impl.StackScratch.X86_64.withStackScratchWiped 520 .r8 64 Impl.Rc2.X86_64.Cbc.encrypt
@@ -111,14 +113,30 @@ theorem cbcEncryptChained_scrubbed :
       verified := Proof.Rc2.X86_64.Cbc.encryptChained_framed } .sse [(8, 1)] cbcEncryptChainedOut
     (RScrub.pubOk_nil _) (by taint_decide)
 
+theorem cbcEncryptChained_scrubbed :
+    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcEncryptChained
+      (Spec.Rc2.cbcEncryptChainedContract X86_64.abi (528 + 16)) 0 :=
+  framed_scrubbedS FrameAbi.plain cbcEncryptChained_scrubbed.body
+    (fun _ _ _ n hn => absurd (List.isEmpty_iff.mp (by lit_decide : (UpperLock.inames Impl.Rc2.X86_64.Fn.cbcEncryptChained.body).isEmpty = true) ▸ hn) (List.not_mem_nil))
+    (by decide) (by lit_decide) (by lit_decide) cbcEncryptChainedOut
+    (VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 /-- `vg_rc2_cbc_decrypt_chained` as emitted (`Impl.Rc2.X86_64.Fn.cbcDecryptChained`). -/
-theorem cbcDecryptChained_scrubbed :
-    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcDecryptChained
+theorem cbcDecryptChained_scrubbed.body :
+    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcDecryptChained.body
       (Spec.Rc2.cbcDecryptChainedContract X86_64.abi 528) 0 :=
   verifiedScrubbedSel (api := Spec.Rc2.cbcDecryptChainedApi)
     { code := Impl.StackScratch.X86_64.withStackScratchWiped 520 .r8 64 Impl.Rc2.X86_64.Cbc.decrypt
       stack := 528
       verified := Proof.Rc2.X86_64.Cbc.decryptChained_framed } .sse [(8, 1)] cbcDecryptChainedOut
     (RScrub.pubOk_nil _) (by taint_decide)
+
+theorem cbcDecryptChained_scrubbed :
+    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcDecryptChained
+      (Spec.Rc2.cbcDecryptChainedContract X86_64.abi (528 + 16)) 0 :=
+  framed_scrubbedS FrameAbi.plain cbcDecryptChained_scrubbed.body
+    (fun _ _ _ n hn => absurd (List.isEmpty_iff.mp (by lit_decide : (UpperLock.inames Impl.Rc2.X86_64.Fn.cbcDecryptChained.body).isEmpty = true) ▸ hn) (List.not_mem_nil))
+    (by decide) (by lit_decide) (by lit_decide) cbcDecryptChainedOut
+    (VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 end VG.Proof.Rc2.X86_64.Scrub
