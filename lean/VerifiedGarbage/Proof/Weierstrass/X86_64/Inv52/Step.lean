@@ -193,4 +193,44 @@ theorem stepCode_ok (s : State) {B c T H z i m : Reg}
       obtain ⟨q1, q2, q3, q4, q5, q6⟩ := hr
       simp only [q2, q3, q4, q5, q6, ↓reduceIte]
 
+/-! ## Steps in a row -/
+
+/-- The registers of the rotation: `B`, `c` and the five free ones, all apart, apart from `r9` and `r10`. -/
+def RotOk (r : Rot) : Prop :=
+  r.F.length = 5 ∧ (Reg.r9 :: .r10 :: r.B :: r.c :: r.F).Nodup
+
+theorem RotOk.step {r : Rot} (h : RotOk r) : RotOk r.step.2 ∧ ∃ T H z i m, r.F = [T, H, z, i, m] := by
+  obtain ⟨hl, hd⟩ := h
+  match hF : r.F, hl with
+  | [T, H, z, i, m], _ =>
+    rw [hF] at hd
+    refine ⟨⟨by simp [Rot.step, hF], ?_⟩, T, H, z, i, m, rfl⟩
+    simp only [Rot.step, hF]
+    exact hd.perm (by
+      refine List.Perm.cons _ (List.Perm.cons _ ?_)
+      exact List.perm_iff_count.mpr fun x => by
+        simp only [List.count_cons, List.count_nil, beq_iff_eq]; omega)
+
+/-- The chain of `a` steps from `w`: `r9`, `B` and `c` hold `doitStep` applied `a` times, `r10 = 0`. -/
+def Chain (w : Regs Word) (a : Nat) (r : Rot) (s : State) : Prop :=
+  RotOk r ∧ s.gpr .r10 = 0 ∧ (⟨s.gpr .r9, s.gpr r.B, s.gpr r.c⟩ : Regs Word) = Nat.repeat doitStep a w
+
+theorem step_ok {w : Regs Word} {a : Nat} {r : Rot} {s : State} (h : Chain w a r s) :
+    WP isa (.block r.step.1) s fun s' =>
+      Chain w (a + 1) r.step.2 s' ∧ GFrame (.r9 :: r.F) s s' := by
+  obtain ⟨hr, h10, hw⟩ := h
+  obtain ⟨hr', T, H, z, i, m, hF⟩ := RotOk.step hr
+  have hd := hr.2
+  rw [hF] at hd
+  have e : r.step = (stepCode r.B r.c T H z i m, ⟨H, i, [r.B, r.c, T, z, m]⟩) := by simp [Rot.step, hF]
+  rw [e] at hr' ⊢
+  refine (stepCode_ok s hd h10).mono fun s' ⟨h1, h2⟩ => ⟨⟨hr', ?_, ?_⟩, by rw [hF]; exact h2⟩
+  · have n10 := (List.nodup_cons.mp (List.nodup_cons.mp hd).2).1
+    rw [h2.2 .r10 fun h => by
+      rcases List.mem_cons.mp h with h | h
+      · exact Reg.noConfusion h
+      · exact n10 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h))]
+    exact h10
+  · rw [Nat.repeat, ← hw]; exact h1
+
 end VG.Proof.Weierstrass.X86_64.Inv52
