@@ -5,6 +5,9 @@
 // gives.
 
 vg_sm4_gcm_init:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 2568
 	test byte ptr [rsp], 0
 	mov rdx, rsp
@@ -92,6 +95,8 @@ vg_sm4_gcm_init:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
@@ -1442,6 +1447,9 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	.p2align 6
 
 vg_sm4_gcm_stream_finish_vpclmul:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 776
 	test byte ptr [rsp], 0
 	mov r9, rsp
@@ -1580,6 +1588,8 @@ vg_sm4_gcm_stream_finish_vpclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
@@ -3139,6 +3149,9 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	.p2align 6
 
 vg_sm4_gcm_stream_finish_pclmul:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 776
 	test byte ptr [rsp], 0
 	mov r9, rsp
@@ -3278,6 +3291,8 @@ vg_sm4_gcm_stream_finish_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
@@ -4838,6 +4853,9 @@ vg_sm4_gcm_stream_decrypt:
 	.p2align 6
 
 vg_sm4_gcm_stream_finish:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 776
 	test byte ptr [rsp], 0
 	mov r9, rsp
@@ -4977,6 +4995,8 @@ vg_sm4_gcm_stream_finish:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 

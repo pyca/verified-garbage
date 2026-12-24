@@ -10,6 +10,7 @@ public import VerifiedGarbage.Impl.AesGcm.X86_64.OpenToSplit
 public import VerifiedGarbage.Impl.AesGcm.X86_64.OpenTo
 public import VerifiedGarbage.Impl.AesGcm.X86_64.SealGather
 public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 
 /-! # AES-GCM on x86-64: the functions as emitted
@@ -30,16 +31,28 @@ open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 open VG.Impl.StackScratch.X86_64 (withStackScratch withStackArgScratch)
 
 /-- `Spec.Gcm.initApi`'s function as emitted, in `n` bytes of stack. -/
-def init (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
+def init.body (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
   scrubAll v 0 n (withStackScratch (n - 8) .rcx (Impl.AesGcm.X86_64.init c))
 
+/-- `init.body` saving its own frame record. -/
+def init (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
+  Impl.Frame.X86_64.framed (init.body v n c)
+
 /-- `Spec.Gcm.streamInitApi`'s function as emitted, in `n` bytes of stack. -/
-def streamInit (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
+def streamInit.body (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
   scrubAll v 0 n (withStackScratch (n - 8) .r8 (Impl.AesGcm.X86_64.streamInit c))
 
+/-- `streamInit.body` saving its own frame record. -/
+def streamInit (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
+  Impl.Frame.X86_64.framed (streamInit.body v n c)
+
 /-- `Spec.Gcm.streamAadApi`'s function as emitted, in `n` bytes of stack. -/
-def streamAad (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
+def streamAad.body (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
   scrubAll v 0 n (withStackScratch (n - 8) .r9 (Impl.AesGcm.X86_64.streamAad c))
+
+/-- `streamAad.body` saving its own frame record. -/
+def streamAad (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
+  Impl.Frame.X86_64.framed (streamAad.body v n c)
 
 /-- `Spec.Gcm.streamFinishApi`'s function as emitted, in `n` bytes of stack. -/
 def streamFinish (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
