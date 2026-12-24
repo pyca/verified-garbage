@@ -26,39 +26,109 @@ pub const VG_MLDSA65_KEYGEN_SHA3_FEATURES: verified_garbage_cpu::Features = veri
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_keygen_sha3(seed: *const [u8; 32], pk: *mut [u8; 1952], sk: *mut [u8; 4032], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_mask3_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_mask3_sha3}")),
-        r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
-        r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
-        r".inst 0xf9000ff0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
-        r".inst 0xf90013f0
+        r"stp x29, x30, [sp, #-16]!
+add x29, sp, #0
+sub sp, sp, #64
+ldr xzr, [sp]
+str x30, [sp, #48]
+adrp x16, {vg_mldsa_mask3_sha3}
+add x16, x16, :lo12:{vg_mldsa_mask3_sha3}
+str x16, [sp, #0]
+adrp x16, {vg_mldsa_rej_ntt_poly3_sha3}
+add x16, x16, :lo12:{vg_mldsa_rej_ntt_poly3_sha3}
+str x16, [sp, #8]
+adrp x16, {vg_keccak_absorb_scratch_sha3}
+add x16, x16, :lo12:{vg_keccak_absorb_scratch_sha3}
+str x16, [sp, #16]
+adrp x16, {vg_keccak_pad_scratch_sha3}
+add x16, x16, :lo12:{vg_keccak_pad_scratch_sha3}
+str x16, [sp, #24]
+adrp x16, {vg_keccak_squeeze_scratch_sha3}
+add x16, x16, :lo12:{vg_keccak_squeeze_scratch_sha3}
+str x16, [sp, #32]
+adrp x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
+add x16, x16, :lo12:{vg_mldsa_rej_ntt_poly2_absorb_sha3}
+str x16, [sp, #40]
 bl {vg_mldsa65_keygen_core}
-.inst 0xf9401bfe,0x910103ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
-.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
-.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
-.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
-.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
-.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd102c3ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
-.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x9102c3ff,0xd65f03c0
+ldr x30, [sp, #48]
+add sp, sp, #64
+ldp x29, x30, [sp], #16
+movz x1, #0, lsl #0
+movz x2, #0, lsl #0
+movz x3, #0, lsl #0
+movz x4, #0, lsl #0
+movz x5, #0, lsl #0
+movz x6, #0, lsl #0
+movz x7, #0, lsl #0
+movz x8, #0, lsl #0
+movz x9, #0, lsl #0
+movz x10, #0, lsl #0
+movz x11, #0, lsl #0
+movz x12, #0, lsl #0
+movz x13, #0, lsl #0
+movz x14, #0, lsl #0
+movz x15, #0, lsl #0
+movz x16, #0, lsl #0
+movz x17, #0, lsl #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+movi v6.2d, #0
+movi v7.2d, #0
+movi v16.2d, #0
+movi v17.2d, #0
+movi v18.2d, #0
+movi v19.2d, #0
+movi v20.2d, #0
+movi v21.2d, #0
+movi v22.2d, #0
+movi v23.2d, #0
+movi v24.2d, #0
+movi v25.2d, #0
+movi v26.2d, #0
+movi v27.2d, #0
+movi v28.2d, #0
+movi v29.2d, #0
+movi v30.2d, #0
+movi v31.2d, #0
+tst x1, x1
+mov v8.d[1], x1
+mov v9.d[1], x1
+mov v10.d[1], x1
+mov v11.d[1], x1
+mov v12.d[1], x1
+mov v13.d[1], x1
+mov v14.d[1], x1
+mov v15.d[1], x1
+add w0, w0, #0
+sub sp, sp, #176
+ldr xzr, [sp]
+movi v31.2d, #0
+add x9, sp, #0
+str q31, [x9, #0]
+str q31, [x9, #16]
+str q31, [x9, #32]
+str q31, [x9, #48]
+str q31, [x9, #64]
+str q31, [x9, #80]
+str q31, [x9, #96]
+str q31, [x9, #112]
+str q31, [x9, #128]
+str q31, [x9, #144]
+str q31, [x9, #160]
+add sp, sp, #176
+ret
 .p2align 6",
-        vg_mldsa65_keygen_core = sym super::mldsa65::vg_mldsa65_keygen_core::vg_mldsa65_keygen_core,
-        vg_mldsa_mask3_sha3 = sym super::mldsa44::vg_mldsa_mask3_sha3::vg_mldsa_mask3_sha3,
-        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
-        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_keccak_absorb_scratch_sha3 = sym crate::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym crate::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym crate::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_mldsa65_keygen_core = sym crate::mldsa65::vg_mldsa65_keygen_core::vg_mldsa65_keygen_core,
+        vg_mldsa_mask3_sha3 = sym crate::mldsa44::vg_mldsa_mask3_sha3::vg_mldsa_mask3_sha3,
+        vg_mldsa_rej_ntt_poly2_absorb_sha3 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly2_absorb_sha3::vg_mldsa_rej_ntt_poly2_absorb_sha3,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
     )
 }
 
@@ -85,39 +155,109 @@ pub const VG_MLDSA65_KEYGEN_X2_SHA3_FEATURES: verified_garbage_cpu::Features = v
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_keygen_x2_sha3(seed: *const [u8; 32], pk: *mut [u8; 1952], sk: *mut [u8; 4032], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_mask3_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_mask3_sha3}")),
-        r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
-        r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
-        r".inst 0xf9000ff0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
-        r".inst 0xf90013f0
+        r"stp x29, x30, [sp, #-16]!
+add x29, sp, #0
+sub sp, sp, #64
+ldr xzr, [sp]
+str x30, [sp, #48]
+adrp x16, {vg_mldsa_mask3_sha3}
+add x16, x16, :lo12:{vg_mldsa_mask3_sha3}
+str x16, [sp, #0]
+adrp x16, {vg_mldsa_rej_ntt_poly3_sha3}
+add x16, x16, :lo12:{vg_mldsa_rej_ntt_poly3_sha3}
+str x16, [sp, #8]
+adrp x16, {vg_keccak_absorb_scratch}
+add x16, x16, :lo12:{vg_keccak_absorb_scratch}
+str x16, [sp, #16]
+adrp x16, {vg_keccak_pad_scratch}
+add x16, x16, :lo12:{vg_keccak_pad_scratch}
+str x16, [sp, #24]
+adrp x16, {vg_keccak_squeeze_scratch}
+add x16, x16, :lo12:{vg_keccak_squeeze_scratch}
+str x16, [sp, #32]
+adrp x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
+add x16, x16, :lo12:{vg_mldsa_rej_ntt_poly2_absorb_sha3}
+str x16, [sp, #40]
 bl {vg_mldsa65_keygen_core}
-.inst 0xf9401bfe,0x910103ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
-.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
-.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
-.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
-.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
-.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd102c3ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
-.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x9102c3ff,0xd65f03c0
+ldr x30, [sp, #48]
+add sp, sp, #64
+ldp x29, x30, [sp], #16
+movz x1, #0, lsl #0
+movz x2, #0, lsl #0
+movz x3, #0, lsl #0
+movz x4, #0, lsl #0
+movz x5, #0, lsl #0
+movz x6, #0, lsl #0
+movz x7, #0, lsl #0
+movz x8, #0, lsl #0
+movz x9, #0, lsl #0
+movz x10, #0, lsl #0
+movz x11, #0, lsl #0
+movz x12, #0, lsl #0
+movz x13, #0, lsl #0
+movz x14, #0, lsl #0
+movz x15, #0, lsl #0
+movz x16, #0, lsl #0
+movz x17, #0, lsl #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+movi v6.2d, #0
+movi v7.2d, #0
+movi v16.2d, #0
+movi v17.2d, #0
+movi v18.2d, #0
+movi v19.2d, #0
+movi v20.2d, #0
+movi v21.2d, #0
+movi v22.2d, #0
+movi v23.2d, #0
+movi v24.2d, #0
+movi v25.2d, #0
+movi v26.2d, #0
+movi v27.2d, #0
+movi v28.2d, #0
+movi v29.2d, #0
+movi v30.2d, #0
+movi v31.2d, #0
+tst x1, x1
+mov v8.d[1], x1
+mov v9.d[1], x1
+mov v10.d[1], x1
+mov v11.d[1], x1
+mov v12.d[1], x1
+mov v13.d[1], x1
+mov v14.d[1], x1
+mov v15.d[1], x1
+add w0, w0, #0
+sub sp, sp, #176
+ldr xzr, [sp]
+movi v31.2d, #0
+add x9, sp, #0
+str q31, [x9, #0]
+str q31, [x9, #16]
+str q31, [x9, #32]
+str q31, [x9, #48]
+str q31, [x9, #64]
+str q31, [x9, #80]
+str q31, [x9, #96]
+str q31, [x9, #112]
+str q31, [x9, #128]
+str q31, [x9, #144]
+str q31, [x9, #160]
+add sp, sp, #176
+ret
 .p2align 6",
-        vg_mldsa65_keygen_core = sym super::mldsa65::vg_mldsa65_keygen_core::vg_mldsa65_keygen_core,
-        vg_mldsa_mask3_sha3 = sym super::mldsa44::vg_mldsa_mask3_sha3::vg_mldsa_mask3_sha3,
-        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa65_keygen_core = sym crate::mldsa65::vg_mldsa65_keygen_core::vg_mldsa65_keygen_core,
+        vg_mldsa_mask3_sha3 = sym crate::mldsa44::vg_mldsa_mask3_sha3::vg_mldsa_mask3_sha3,
+        vg_mldsa_rej_ntt_poly2_absorb_sha3 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly2_absorb_sha3::vg_mldsa_rej_ntt_poly2_absorb_sha3,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
     )
 }
 
@@ -140,39 +280,109 @@ bl {vg_mldsa65_keygen_core}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_keygen(seed: *const [u8; 32], pk: *mut [u8; 1952], sk: *mut [u8; 4032], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_mask3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_mask3}")),
-        r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3}")),
-        r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
-        r".inst 0xf9000ff0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
-        r".inst 0xf90013f0
+        r"stp x29, x30, [sp, #-16]!
+add x29, sp, #0
+sub sp, sp, #64
+ldr xzr, [sp]
+str x30, [sp, #48]
+adrp x16, {vg_mldsa_mask3}
+add x16, x16, :lo12:{vg_mldsa_mask3}
+str x16, [sp, #0]
+adrp x16, {vg_mldsa_rej_ntt_poly3}
+add x16, x16, :lo12:{vg_mldsa_rej_ntt_poly3}
+str x16, [sp, #8]
+adrp x16, {vg_keccak_absorb_scratch}
+add x16, x16, :lo12:{vg_keccak_absorb_scratch}
+str x16, [sp, #16]
+adrp x16, {vg_keccak_pad_scratch}
+add x16, x16, :lo12:{vg_keccak_pad_scratch}
+str x16, [sp, #24]
+adrp x16, {vg_keccak_squeeze_scratch}
+add x16, x16, :lo12:{vg_keccak_squeeze_scratch}
+str x16, [sp, #32]
+adrp x16, {vg_mldsa_rej_ntt_poly2_absorb}
+add x16, x16, :lo12:{vg_mldsa_rej_ntt_poly2_absorb}
+str x16, [sp, #40]
 bl {vg_mldsa65_keygen_core}
-.inst 0xf9401bfe,0x910103ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
-.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
-.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
-.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
-.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
-.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd102c3ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
-.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x9102c3ff,0xd65f03c0
+ldr x30, [sp, #48]
+add sp, sp, #64
+ldp x29, x30, [sp], #16
+movz x1, #0, lsl #0
+movz x2, #0, lsl #0
+movz x3, #0, lsl #0
+movz x4, #0, lsl #0
+movz x5, #0, lsl #0
+movz x6, #0, lsl #0
+movz x7, #0, lsl #0
+movz x8, #0, lsl #0
+movz x9, #0, lsl #0
+movz x10, #0, lsl #0
+movz x11, #0, lsl #0
+movz x12, #0, lsl #0
+movz x13, #0, lsl #0
+movz x14, #0, lsl #0
+movz x15, #0, lsl #0
+movz x16, #0, lsl #0
+movz x17, #0, lsl #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+movi v6.2d, #0
+movi v7.2d, #0
+movi v16.2d, #0
+movi v17.2d, #0
+movi v18.2d, #0
+movi v19.2d, #0
+movi v20.2d, #0
+movi v21.2d, #0
+movi v22.2d, #0
+movi v23.2d, #0
+movi v24.2d, #0
+movi v25.2d, #0
+movi v26.2d, #0
+movi v27.2d, #0
+movi v28.2d, #0
+movi v29.2d, #0
+movi v30.2d, #0
+movi v31.2d, #0
+tst x1, x1
+mov v8.d[1], x1
+mov v9.d[1], x1
+mov v10.d[1], x1
+mov v11.d[1], x1
+mov v12.d[1], x1
+mov v13.d[1], x1
+mov v14.d[1], x1
+mov v15.d[1], x1
+add w0, w0, #0
+sub sp, sp, #176
+ldr xzr, [sp]
+movi v31.2d, #0
+add x9, sp, #0
+str q31, [x9, #0]
+str q31, [x9, #16]
+str q31, [x9, #32]
+str q31, [x9, #48]
+str q31, [x9, #64]
+str q31, [x9, #80]
+str q31, [x9, #96]
+str q31, [x9, #112]
+str q31, [x9, #128]
+str q31, [x9, #144]
+str q31, [x9, #160]
+add sp, sp, #176
+ret
 .p2align 6",
-        vg_mldsa65_keygen_core = sym super::mldsa65::vg_mldsa65_keygen_core::vg_mldsa65_keygen_core,
-        vg_mldsa_mask3 = sym super::mldsa44::vg_mldsa_mask3::vg_mldsa_mask3,
-        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa65_keygen_core = sym crate::mldsa65::vg_mldsa65_keygen_core::vg_mldsa65_keygen_core,
+        vg_mldsa_mask3 = sym crate::mldsa44::vg_mldsa_mask3::vg_mldsa_mask3,
+        vg_mldsa_rej_ntt_poly2_absorb = sym crate::mldsa44::vg_mldsa_rej_ntt_poly2_absorb::vg_mldsa_rej_ntt_poly2_absorb,
+        vg_mldsa_rej_ntt_poly3 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
     )
 }
 

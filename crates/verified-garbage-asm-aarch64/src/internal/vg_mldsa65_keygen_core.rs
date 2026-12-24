@@ -11,206 +11,817 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_keygen_core() {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xf9400009,0xf901c469,0xf9400409,0xf901c869,0xf9400809,0xf901cc69
-.inst 0xf9400c09,0xf901d069,0x91000020,0xf901a478,0xf901a879,0xf901ac7a,0xf901b07b,0xf901b47e
-.inst 0x91000019,0x9100005b,0x9100007a,0xd2800038,0xd28000c9,0x390e0349,0xd28000a9,0x390e0749
-.inst 0x91000340,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409,0xa9052409
-.inst 0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009,0xd2800002
-.inst 0x91000340,0xd2801101,0x91032345,0x910e2343,0xd2800404,0xf94013f0,0xd63f0200,0x91000002
-.inst 0x91000340,0xd2801101,0x91032345,0x910e0343,0xd2800044,0xf94013f0,0xd63f0200,0x91000002
-.inst 0x91000340,0xd2801101,0x91032344,0xd28003e3,0xf94017f0,0xd63f0200,0xd2800002,0x91000340
-.inst 0xd2801101,0x91032345,0x91100343,0xd2801004,0xf9401bf0,0xd63f0200,0xf9420349,0xf9024349
-.inst 0xf9420749,0xf9024749,0xf9420b49,0xf9024b49,0xf9420f49,0xf9024f49,0xf9421349,0xf9026349
-.inst 0xf9421749,0xf9026749,0xf9421b49,0xf9026b49,0xf9421f49,0xf9026f49,0xf9422349,0xf9027349
-.inst 0xf9422749,0xf9027749,0xf9422b49,0xf9027b49,0xf9422f49,0xf9027f49,0xd2800009,0x39140749
-.inst 0x9116034a,0xf9424349,0xf9000149,0xf9424749,0xf9000549,0xf9424b49,0xf9000949,0xf9424f49
-.inst 0xf9000d49,0x91168b4a,0xf9424349,0xf9000149,0xf9424749,0xf9000549,0xf9424b49,0xf9000949
-.inst 0xf9424f49,0xf9000d49,0x9117134a,0xf9424349,0xf9000149,0xf9424749,0xf9000549,0xf9424b49
-.inst 0xf9000949,0xf9424f49,0xf9000d49,0xd2800009,0xf2a00029,0xf2c00049,0xf2e00009
-bl {vg_mldsa_seed_indices}
-.inst 0x91160340,0xd2820001,0x8b010341,0xd2970002,0x8b020342,0xf9400ff0,0xd63f0200,0x0a000318
-cbnz w0, 20f
-.inst 0xd2820001,0x8b010341,0xd2800602
-bl {vg_mldsa_mask_polys}
+        r"stp x29, x30, [sp, #-16]!
+add x29, sp, #0
+ldr x9, [x0, #0]
+str x9, [x3, #904]
+ldr x9, [x0, #8]
+str x9, [x3, #912]
+ldr x9, [x0, #16]
+str x9, [x3, #920]
+ldr x9, [x0, #24]
+str x9, [x3, #928]
+add x0, x1, #0
+str x24, [x3, #840]
+str x25, [x3, #848]
+str x26, [x3, #856]
+str x27, [x3, #864]
+str x30, [x3, #872]
+add x25, x0, #0
+add x27, x2, #0
+add x26, x3, #0
+movz x24, #1, lsl #0
+movz x9, #6, lsl #0
+strb w9, [x26, #896]
+movz x9, #5, lsl #0
+strb w9, [x26, #897]
+add x0, x26, #0
+movz x9, #0, lsl #0
+stp x9, x9, [x0, #0]
+stp x9, x9, [x0, #16]
+stp x9, x9, [x0, #32]
+stp x9, x9, [x0, #48]
+stp x9, x9, [x0, #64]
+stp x9, x9, [x0, #80]
+stp x9, x9, [x0, #96]
+stp x9, x9, [x0, #112]
+stp x9, x9, [x0, #128]
+stp x9, x9, [x0, #144]
+stp x9, x9, [x0, #160]
+stp x9, x9, [x0, #176]
+str x9, [x0, #192]
+movz x2, #0, lsl #0
+add x0, x26, #0
+movz x1, #136, lsl #0
+add x5, x26, #200
+add x3, x26, #904
+movz x4, #32, lsl #0
+ldr x16, [sp, #32]
+blr x16
+add x2, x0, #0
+add x0, x26, #0
+movz x1, #136, lsl #0
+add x5, x26, #200
+add x3, x26, #896
+movz x4, #2, lsl #0
+ldr x16, [sp, #32]
+blr x16
+add x2, x0, #0
+add x0, x26, #0
+movz x1, #136, lsl #0
+add x4, x26, #200
+movz x3, #31, lsl #0
+ldr x16, [sp, #40]
+blr x16
+movz x2, #0, lsl #0
+add x0, x26, #0
+movz x1, #136, lsl #0
+add x5, x26, #200
+add x3, x26, #1024
+movz x4, #128, lsl #0
+ldr x16, [sp, #48]
+blr x16
+ldr x9, [x26, #1024]
+str x9, [x26, #1152]
+ldr x9, [x26, #1032]
+str x9, [x26, #1160]
+ldr x9, [x26, #1040]
+str x9, [x26, #1168]
+ldr x9, [x26, #1048]
+str x9, [x26, #1176]
+ldr x9, [x26, #1056]
+str x9, [x26, #1216]
+ldr x9, [x26, #1064]
+str x9, [x26, #1224]
+ldr x9, [x26, #1072]
+str x9, [x26, #1232]
+ldr x9, [x26, #1080]
+str x9, [x26, #1240]
+ldr x9, [x26, #1088]
+str x9, [x26, #1248]
+ldr x9, [x26, #1096]
+str x9, [x26, #1256]
+ldr x9, [x26, #1104]
+str x9, [x26, #1264]
+ldr x9, [x26, #1112]
+str x9, [x26, #1272]
+movz x9, #0, lsl #0
+strb w9, [x26, #1281]
+movi v0.2d, #0
+str q0, [x26, #2048]
+str q0, [x26, #2064]
+str q0, [x26, #2080]
+str q0, [x26, #2096]
+str q0, [x26, #2112]
+str q0, [x26, #2128]
+str q0, [x26, #2144]
+str q0, [x26, #2160]
+str q0, [x26, #2176]
+str q0, [x26, #2192]
+str q0, [x26, #2208]
+str q0, [x26, #2224]
+str q0, [x26, #2240]
+str q0, [x26, #2256]
+str q0, [x26, #2272]
+str q0, [x26, #2288]
+str q0, [x26, #2304]
+str q0, [x26, #2320]
+str q0, [x26, #2336]
+str q0, [x26, #2352]
+str q0, [x26, #2368]
+str q0, [x26, #2384]
+str q0, [x26, #2400]
+str q0, [x26, #2416]
+str q0, [x26, #2432]
+str q0, [x26, #2448]
+str q0, [x26, #2464]
+str q0, [x26, #2480]
+str q0, [x26, #2496]
+str q0, [x26, #2512]
+str q0, [x26, #2528]
+str q0, [x26, #2544]
+str q0, [x26, #2560]
+str q0, [x26, #2576]
+str q0, [x26, #2592]
+str q0, [x26, #2608]
+str q0, [x26, #2624]
+str q0, [x26, #2640]
+str q0, [x26, #2656]
+str q0, [x26, #2672]
+str q0, [x26, #2688]
+str q0, [x26, #2704]
+movz x9, #0, lsl #0
+str x9, [x26, #2720]
+movz x9, #31, lsl #0
+strb w9, [x26, #2114]
+movz x9, #128, lsl #0
+strb w9, [x26, #2183]
+movz x9, #0, lsl #0
+strb w9, [x26, #1473]
+movz x9, #0, lsl #0
+strb w9, [x26, #1539]
+add x10, x26, #1408
+ldr x9, [x26, #1216]
+str x9, [x10, #0]
+ldr x9, [x26, #1224]
+str x9, [x10, #8]
+ldr x9, [x26, #1232]
+str x9, [x10, #16]
+ldr x9, [x26, #1240]
+str x9, [x10, #24]
+ldr x9, [x26, #1248]
+str x9, [x10, #32]
+ldr x9, [x26, #1256]
+str x9, [x10, #40]
+ldr x9, [x26, #1264]
+str x9, [x10, #48]
+ldr x9, [x26, #1272]
+str x9, [x10, #56]
+add x10, x26, #1474
+ldr x9, [x26, #1216]
+str x9, [x10, #0]
+ldr x9, [x26, #1224]
+str x9, [x10, #8]
+ldr x9, [x26, #1232]
+str x9, [x10, #16]
+ldr x9, [x26, #1240]
+str x9, [x10, #24]
+ldr x9, [x26, #1248]
+str x9, [x10, #32]
+ldr x9, [x26, #1256]
+str x9, [x10, #40]
+ldr x9, [x26, #1264]
+str x9, [x10, #48]
+ldr x9, [x26, #1272]
+str x9, [x10, #56]
+add x10, x26, #2048
+ldr x9, [x26, #1216]
+str x9, [x10, #0]
+ldr x9, [x26, #1224]
+str x9, [x10, #8]
+ldr x9, [x26, #1232]
+str x9, [x10, #16]
+ldr x9, [x26, #1240]
+str x9, [x10, #24]
+ldr x9, [x26, #1248]
+str x9, [x10, #32]
+ldr x9, [x26, #1256]
+str x9, [x10, #40]
+ldr x9, [x26, #1264]
+str x9, [x10, #48]
+ldr x9, [x26, #1272]
+str x9, [x10, #56]
+movz x9, #0, lsl #0
+strb w9, [x26, #1472]
+movz x9, #1, lsl #0
+strb w9, [x26, #1538]
+movz x9, #2, lsl #0
+strb w9, [x26, #2112]
+add x0, x26, #1408
+add x1, x26, #2048
+movz x2, #47104, lsl #0
+add x2, x26, x2
+add x3, x26, #2736
+movz x4, #2, lsl #0
+ldr x16, [sp, #16]
+blr x16
+movz x0, #47104, lsl #0
+add x0, x26, x0
+movz x1, #34816, lsl #0
+add x1, x26, x1
+add x2, x26, #2736
+movz x3, #17, lsl #0
+movz x4, #2, lsl #0
+bl {vg_mldsa_rej_bounded_parse3}
+cbz x0, 20f
+b 21f
 20:
-.inst 0xd2800069,0xf2a00089,0xf2c02009,0xf2e00009
-bl {vg_mldsa_seed_indices}
-.inst 0x91160340,0xd2838001,0x8b010341,0xd2970002,0x8b020342,0xf9400ff0,0xd63f0200,0x0a000318
-cbnz w0, 21f
-.inst 0xd2838001,0x8b010341,0xd2800602
-bl {vg_mldsa_mask_polys}
+add x0, x26, #1408
+add x1, x26, #2048
+movz x2, #47104, lsl #0
+add x2, x26, x2
+add x3, x26, #2736
+movz x4, #4, lsl #0
+ldr x16, [sp, #16]
+blr x16
+movz x0, #47104, lsl #0
+add x0, x26, x0
+movz x1, #34816, lsl #0
+add x1, x26, x1
+add x2, x26, #2736
+movz x3, #34, lsl #0
+movz x4, #2, lsl #0
+bl {vg_mldsa_rej_bounded_parse3}
 21:
-.inst 0xd2802029,0xf2a02049,0xf2c02069,0xf2e00009
-bl {vg_mldsa_seed_indices}
-.inst 0x91160340,0xd2850001,0x8b010341,0xd2970002,0x8b020342,0xf9400ff0,0xd63f0200,0x0a000318
-cbnz w0, 22f
-.inst 0xd2850001,0x8b010341,0xd2800602
-bl {vg_mldsa_mask_polys}
+and w24, w24, w0
+add x0, x26, #2736
+add x1, x27, #128
+bl {vg_mldsa_eta4_pack3}
+movz x9, #3, lsl #0
+strb w9, [x26, #1472]
+movz x9, #4, lsl #0
+strb w9, [x26, #1538]
+movz x9, #5, lsl #0
+strb w9, [x26, #2112]
+add x0, x26, #1408
+add x1, x26, #2048
+movz x2, #47104, lsl #0
+add x2, x26, x2
+add x3, x26, #2736
+movz x4, #2, lsl #0
+ldr x16, [sp, #16]
+blr x16
+movz x0, #47104, lsl #0
+add x0, x26, x0
+movz x1, #37888, lsl #0
+add x1, x26, x1
+add x2, x26, #2736
+movz x3, #17, lsl #0
+movz x4, #2, lsl #0
+bl {vg_mldsa_rej_bounded_parse3}
+cbz x0, 22f
+b 23f
 22:
-.inst 0xd2802089,0xf2a04009,0xf2c04029,0xf2e00009
-bl {vg_mldsa_seed_indices}
-.inst 0x91160340,0xd2868001,0x8b010341,0xd2970002,0x8b020342,0xf9400ff0,0xd63f0200,0x0a000318
-cbnz w0, 23f
-.inst 0xd2868001,0x8b010341,0xd2800602
-bl {vg_mldsa_mask_polys}
+add x0, x26, #1408
+add x1, x26, #2048
+movz x2, #47104, lsl #0
+add x2, x26, x2
+add x3, x26, #2736
+movz x4, #4, lsl #0
+ldr x16, [sp, #16]
+blr x16
+movz x0, #47104, lsl #0
+add x0, x26, x0
+movz x1, #37888, lsl #0
+add x1, x26, x1
+add x2, x26, #2736
+movz x3, #34, lsl #0
+movz x4, #2, lsl #0
+bl {vg_mldsa_rej_bounded_parse3}
 23:
-.inst 0xd2804049,0xf2a04069,0xf2c04089,0xf2e00009
-bl {vg_mldsa_seed_indices}
-.inst 0x91160340,0xd2880001,0x8b010341,0xd2970002,0x8b020342,0xf9400ff0,0xd63f0200,0x0a000318
-cbnz w0, 24f
-.inst 0xd2880001,0x8b010341,0xd2800602
-bl {vg_mldsa_mask_polys}
+and w24, w24, w0
+add x0, x26, #2736
+add x1, x27, #512
+bl {vg_mldsa_eta4_pack3}
+movz x9, #6, lsl #0
+strb w9, [x26, #1472]
+movz x9, #7, lsl #0
+strb w9, [x26, #1538]
+movz x9, #8, lsl #0
+strb w9, [x26, #2112]
+add x0, x26, #1408
+add x1, x26, #2048
+movz x2, #47104, lsl #0
+add x2, x26, x2
+add x3, x26, #2736
+movz x4, #2, lsl #0
+ldr x16, [sp, #16]
+blr x16
+movz x0, #47104, lsl #0
+add x0, x26, x0
+movz x1, #40960, lsl #0
+add x1, x26, x1
+add x2, x26, #2736
+movz x3, #17, lsl #0
+movz x4, #2, lsl #0
+bl {vg_mldsa_rej_bounded_parse3}
+cbz x0, 24f
+b 25f
 24:
-.inst 0xd2806009,0xf2a06029,0xf2c06049,0xf2e00009
-bl {vg_mldsa_seed_indices}
-.inst 0x91160340,0xd2898001,0x8b010341,0xd2970002,0x8b020342,0xf9400ff0,0xd63f0200,0x0a000318
-cbnz w0, 25f
-.inst 0xd2898001,0x8b010341,0xd2800602
-bl {vg_mldsa_mask_polys}
+add x0, x26, #1408
+add x1, x26, #2048
+movz x2, #47104, lsl #0
+add x2, x26, x2
+add x3, x26, #2736
+movz x4, #4, lsl #0
+ldr x16, [sp, #16]
+blr x16
+movz x0, #47104, lsl #0
+add x0, x26, x0
+movz x1, #40960, lsl #0
+add x1, x26, x1
+add x2, x26, #2736
+movz x3, #34, lsl #0
+movz x4, #2, lsl #0
+bl {vg_mldsa_rej_bounded_parse3}
 25:
-.inst 0xd2806069,0xf2a06089,0xf2c08009,0xf2e00009
-bl {vg_mldsa_seed_indices}
-.inst 0x91160340,0xd28b0001,0x8b010341,0xd2970002,0x8b020342,0xf9400ff0,0xd63f0200,0x0a000318
-cbnz w0, 26f
-.inst 0xd28b0001,0x8b010341,0xd2800602
-bl {vg_mldsa_mask_polys}
+and w24, w24, w0
+add x0, x26, #2736
+add x1, x27, #896
+bl {vg_mldsa_eta4_pack3}
+movz x9, #8, lsl #0
+strb w9, [x26, #1472]
+movz x9, #9, lsl #0
+strb w9, [x26, #1538]
+movz x9, #10, lsl #0
+strb w9, [x26, #2112]
+add x0, x26, #1408
+add x1, x26, #2048
+movz x2, #47104, lsl #0
+add x2, x26, x2
+add x3, x26, #2736
+movz x4, #2, lsl #0
+ldr x16, [sp, #16]
+blr x16
+movz x0, #47104, lsl #0
+add x0, x26, x0
+movz x1, #43008, lsl #0
+add x1, x26, x1
+add x2, x26, #2736
+movz x3, #17, lsl #0
+movz x4, #2, lsl #0
+bl {vg_mldsa_rej_bounded_parse3}
+cbz x0, 26f
+b 27f
 26:
-.inst 0xd2808029,0xf2a08049,0xf2c08069,0xf2e00009
-bl {vg_mldsa_seed_indices}
-.inst 0x91160340,0xd28c8001,0x8b010341,0xd2970002,0x8b020342,0xf9400ff0,0xd63f0200,0x0a000318
-cbnz w0, 27f
-.inst 0xd28c8001,0x8b010341,0xd2800602
-bl {vg_mldsa_mask_polys}
+add x0, x26, #1408
+add x1, x26, #2048
+movz x2, #47104, lsl #0
+add x2, x26, x2
+add x3, x26, #2736
+movz x4, #4, lsl #0
+ldr x16, [sp, #16]
+blr x16
+movz x0, #47104, lsl #0
+add x0, x26, x0
+movz x1, #43008, lsl #0
+add x1, x26, x1
+add x2, x26, #2736
+movz x3, #34, lsl #0
+movz x4, #2, lsl #0
+bl {vg_mldsa_rej_bounded_parse3}
 27:
-.inst 0xd2808089,0xf2a0a009,0xf2c0a029,0xf2e00009
+and w24, w24, w0
+add x0, x26, #2736
+add x1, x27, #1152
+bl {vg_mldsa_eta4_pack3}
+ldr x9, [x26, #1024]
+str x9, [x25, #0]
+ldr x9, [x26, #1032]
+str x9, [x25, #8]
+ldr x9, [x26, #1040]
+str x9, [x25, #16]
+ldr x9, [x26, #1048]
+str x9, [x25, #24]
+ldr x9, [x26, #1024]
+str x9, [x27, #0]
+ldr x9, [x26, #1032]
+str x9, [x27, #8]
+ldr x9, [x26, #1040]
+str x9, [x27, #16]
+ldr x9, [x26, #1048]
+str x9, [x27, #24]
+ldr x9, [x26, #1120]
+str x9, [x27, #32]
+ldr x9, [x26, #1128]
+str x9, [x27, #40]
+ldr x9, [x26, #1136]
+str x9, [x27, #48]
+ldr x9, [x26, #1144]
+str x9, [x27, #56]
+movz x0, #34816, lsl #0
+add x0, x26, x0
+bl {vg_mldsa_ntt_positive}
+movz x0, #35840, lsl #0
+add x0, x26, x0
+bl {vg_mldsa_ntt_positive}
+movz x0, #36864, lsl #0
+add x0, x26, x0
+bl {vg_mldsa_ntt_positive}
+movz x0, #37888, lsl #0
+add x0, x26, x0
+bl {vg_mldsa_ntt_positive}
+movz x0, #38912, lsl #0
+add x0, x26, x0
+bl {vg_mldsa_ntt_positive}
+add x10, x26, #1408
+ldr x9, [x26, #1152]
+str x9, [x10, #0]
+ldr x9, [x26, #1160]
+str x9, [x10, #8]
+ldr x9, [x26, #1168]
+str x9, [x10, #16]
+ldr x9, [x26, #1176]
+str x9, [x10, #24]
+add x10, x26, #1442
+ldr x9, [x26, #1152]
+str x9, [x10, #0]
+ldr x9, [x26, #1160]
+str x9, [x10, #8]
+ldr x9, [x26, #1168]
+str x9, [x10, #16]
+ldr x9, [x26, #1176]
+str x9, [x10, #24]
+add x10, x26, #1476
+ldr x9, [x26, #1152]
+str x9, [x10, #0]
+ldr x9, [x26, #1160]
+str x9, [x10, #8]
+ldr x9, [x26, #1168]
+str x9, [x10, #16]
+ldr x9, [x26, #1176]
+str x9, [x10, #24]
+movz x9, #0, lsl #0
+movk x9, #1, lsl #16
+movk x9, #2, lsl #32
+movk x9, #0, lsl #48
 bl {vg_mldsa_seed_indices}
-.inst 0x91160340,0xd28e0001,0x8b010341,0xd2970002,0x8b020342,0xf9400ff0,0xd63f0200,0x0a000318
+add x0, x26, #1408
+movz x1, #4096, lsl #0
+add x1, x26, x1
+movz x2, #47104, lsl #0
+add x2, x26, x2
+ldr x16, [sp, #24]
+blr x16
+and w24, w24, w0
 cbnz w0, 28f
-.inst 0xd28e0001,0x8b010341,0xd2800602
+movz x1, #4096, lsl #0
+add x1, x26, x1
+movz x2, #48, lsl #0
 bl {vg_mldsa_mask_polys}
 28:
-.inst 0xd280a049,0xf2a0a069,0xf2c0a089,0xf2e00009
+movz x9, #3, lsl #0
+movk x9, #4, lsl #16
+movk x9, #256, lsl #32
+movk x9, #0, lsl #48
 bl {vg_mldsa_seed_indices}
-.inst 0x91160340,0xd28f8001,0x8b010341,0xd2970002,0x8b020342,0xf9400ff0,0xd63f0200,0x0a000318
+add x0, x26, #1408
+movz x1, #7168, lsl #0
+add x1, x26, x1
+movz x2, #47104, lsl #0
+add x2, x26, x2
+ldr x16, [sp, #24]
+blr x16
+and w24, w24, w0
 cbnz w0, 29f
-.inst 0xd28f8001,0x8b010341,0xd2800602
+movz x1, #7168, lsl #0
+add x1, x26, x1
+movz x2, #48, lsl #0
 bl {vg_mldsa_mask_polys}
 29:
-.inst 0x6f00e400,0x3d820340,0x3d820740,0x3d820b40,0x3d820f40,0x3d821340,0x3d821740,0x3d821b40
-.inst 0x3d821f40,0x3d822340,0x3d822740,0x3d822b40,0x3d822f40,0x3d823340,0x3d823740,0x3d823b40
-.inst 0x3d823f40,0x3d824340,0x3d824740,0x3d824b40,0x3d824f40,0x3d825340,0x3d825740,0x3d825b40
-.inst 0x3d825f40,0x3d826340,0x3d826740,0x3d826b40,0x3d826f40,0x3d827340,0x3d827740,0x3d827b40
-.inst 0x3d827f40,0x3d828340,0x3d828740,0x3d828b40,0x3d828f40,0x3d829340,0x3d829740,0x3d829b40
-.inst 0x3d829f40,0x3d82a340,0x3d82a740,0xd2800009,0xf9055349,0xd28003e9,0x39210b49,0xd2801009
-.inst 0x39221f49,0xd2800009,0x39170749,0xd2800009,0x39180f49,0x9116034a,0xf9426349,0xf9000149
-.inst 0xf9426749,0xf9000549,0xf9426b49,0xf9000949,0xf9426f49,0xf9000d49,0xf9427349,0xf9001149
-.inst 0xf9427749,0xf9001549,0xf9427b49,0xf9001949,0xf9427f49,0xf9001d49,0x91170b4a,0xf9426349
-.inst 0xf9000149,0xf9426749,0xf9000549,0xf9426b49,0xf9000949,0xf9426f49,0xf9000d49,0xf9427349
-.inst 0xf9001149,0xf9427749,0xf9001549,0xf9427b49,0xf9001949,0xf9427f49,0xf9001d49,0x9120034a
-.inst 0xf9426349,0xf9000149,0xf9426749,0xf9000549,0xf9426b49,0xf9000949,0xf9426f49,0xf9000d49
-.inst 0xf9427349,0xf9001149,0xf9427749,0xf9001549,0xf9427b49,0xf9001949,0xf9427f49,0xf9001d49
-.inst 0xd2800009,0x39170349,0xd2800029,0x39180b49,0xd2800049,0x39210349,0x91160340,0x91200341
-.inst 0xd2970002,0x8b020342,0x912ac343,0xd2800044,0xf9400bf0,0xd63f0200,0xd2970000,0x8b000340
-.inst 0xd2910001,0x8b010341,0x912ac342,0xd2800223,0xd2800044
-bl {vg_mldsa_rej_bounded_parse3}
-cbz x0, 210f
-b 211f
+movz x9, #257, lsl #0
+movk x9, #258, lsl #16
+movk x9, #259, lsl #32
+movk x9, #0, lsl #48
+bl {vg_mldsa_seed_indices}
+add x0, x26, #1408
+movz x1, #10240, lsl #0
+add x1, x26, x1
+movz x2, #47104, lsl #0
+add x2, x26, x2
+ldr x16, [sp, #24]
+blr x16
+and w24, w24, w0
+cbnz w0, 210f
+movz x1, #10240, lsl #0
+add x1, x26, x1
+movz x2, #48, lsl #0
+bl {vg_mldsa_mask_polys}
 210:
-.inst 0x91160340,0x91200341,0xd2970002,0x8b020342,0x912ac343,0xd2800084,0xf9400bf0,0xd63f0200
-.inst 0xd2970000,0x8b000340,0xd2910001,0x8b010341,0x912ac342,0xd2800443,0xd2800044
-bl {vg_mldsa_rej_bounded_parse3}
+movz x9, #260, lsl #0
+movk x9, #512, lsl #16
+movk x9, #513, lsl #32
+movk x9, #0, lsl #48
+bl {vg_mldsa_seed_indices}
+add x0, x26, #1408
+movz x1, #13312, lsl #0
+add x1, x26, x1
+movz x2, #47104, lsl #0
+add x2, x26, x2
+ldr x16, [sp, #24]
+blr x16
+and w24, w24, w0
+cbnz w0, 211f
+movz x1, #13312, lsl #0
+add x1, x26, x1
+movz x2, #48, lsl #0
+bl {vg_mldsa_mask_polys}
 211:
-.inst 0x0a000318,0x912ac340,0x91020361
-bl {vg_mldsa_eta4_pack3}
-.inst 0xd2800069,0x39170349,0xd2800089,0x39180b49,0xd28000a9,0x39210349,0x91160340,0x91200341
-.inst 0xd2970002,0x8b020342,0x912ac343,0xd2800044,0xf9400bf0,0xd63f0200,0xd2970000,0x8b000340
-.inst 0xd2928001,0x8b010341,0x912ac342,0xd2800223,0xd2800044
-bl {vg_mldsa_rej_bounded_parse3}
-cbz x0, 212f
-b 213f
+movz x9, #514, lsl #0
+movk x9, #515, lsl #16
+movk x9, #516, lsl #32
+movk x9, #0, lsl #48
+bl {vg_mldsa_seed_indices}
+add x0, x26, #1408
+movz x1, #16384, lsl #0
+add x1, x26, x1
+movz x2, #47104, lsl #0
+add x2, x26, x2
+ldr x16, [sp, #24]
+blr x16
+and w24, w24, w0
+cbnz w0, 212f
+movz x1, #16384, lsl #0
+add x1, x26, x1
+movz x2, #48, lsl #0
+bl {vg_mldsa_mask_polys}
 212:
-.inst 0x91160340,0x91200341,0xd2970002,0x8b020342,0x912ac343,0xd2800084,0xf9400bf0,0xd63f0200
-.inst 0xd2970000,0x8b000340,0xd2928001,0x8b010341,0x912ac342,0xd2800443,0xd2800044
-bl {vg_mldsa_rej_bounded_parse3}
+movz x9, #768, lsl #0
+movk x9, #769, lsl #16
+movk x9, #770, lsl #32
+movk x9, #0, lsl #48
+bl {vg_mldsa_seed_indices}
+add x0, x26, #1408
+movz x1, #19456, lsl #0
+add x1, x26, x1
+movz x2, #47104, lsl #0
+add x2, x26, x2
+ldr x16, [sp, #24]
+blr x16
+and w24, w24, w0
+cbnz w0, 213f
+movz x1, #19456, lsl #0
+add x1, x26, x1
+movz x2, #48, lsl #0
+bl {vg_mldsa_mask_polys}
 213:
-.inst 0x0a000318,0x912ac340,0x91080361
-bl {vg_mldsa_eta4_pack3}
-.inst 0xd28000c9,0x39170349,0xd28000e9,0x39180b49,0xd2800109,0x39210349,0x91160340,0x91200341
-.inst 0xd2970002,0x8b020342,0x912ac343,0xd2800044,0xf9400bf0,0xd63f0200,0xd2970000,0x8b000340
-.inst 0xd2940001,0x8b010341,0x912ac342,0xd2800223,0xd2800044
-bl {vg_mldsa_rej_bounded_parse3}
-cbz x0, 214f
-b 215f
+movz x9, #771, lsl #0
+movk x9, #772, lsl #16
+movk x9, #1024, lsl #32
+movk x9, #0, lsl #48
+bl {vg_mldsa_seed_indices}
+add x0, x26, #1408
+movz x1, #22528, lsl #0
+add x1, x26, x1
+movz x2, #47104, lsl #0
+add x2, x26, x2
+ldr x16, [sp, #24]
+blr x16
+and w24, w24, w0
+cbnz w0, 214f
+movz x1, #22528, lsl #0
+add x1, x26, x1
+movz x2, #48, lsl #0
+bl {vg_mldsa_mask_polys}
 214:
-.inst 0x91160340,0x91200341,0xd2970002,0x8b020342,0x912ac343,0xd2800084,0xf9400bf0,0xd63f0200
-.inst 0xd2970000,0x8b000340,0xd2940001,0x8b010341,0x912ac342,0xd2800443,0xd2800044
-bl {vg_mldsa_rej_bounded_parse3}
+movz x9, #1025, lsl #0
+movk x9, #1026, lsl #16
+movk x9, #1027, lsl #32
+movk x9, #0, lsl #48
+bl {vg_mldsa_seed_indices}
+add x0, x26, #1408
+movz x1, #25600, lsl #0
+add x1, x26, x1
+movz x2, #47104, lsl #0
+add x2, x26, x2
+ldr x16, [sp, #24]
+blr x16
+and w24, w24, w0
+cbnz w0, 215f
+movz x1, #25600, lsl #0
+add x1, x26, x1
+movz x2, #48, lsl #0
+bl {vg_mldsa_mask_polys}
 215:
-.inst 0x0a000318,0x912ac340,0x910e0361
-bl {vg_mldsa_eta4_pack3}
-.inst 0xd2800109,0x39170349,0xd2800129,0x39180b49,0xd2800149,0x39210349,0x91160340,0x91200341
-.inst 0xd2970002,0x8b020342,0x912ac343,0xd2800044,0xf9400bf0,0xd63f0200,0xd2970000,0x8b000340
-.inst 0xd2950001,0x8b010341,0x912ac342,0xd2800223,0xd2800044
-bl {vg_mldsa_rej_bounded_parse3}
-cbz x0, 216f
-b 217f
+movz x0, #46080, lsl #0
+add x0, x26, x0
+movz x1, #4096, lsl #0
+add x1, x26, x1
+movz x2, #34816, lsl #0
+add x2, x26, x2
+add x3, x26, #2048
+bl {vg_mldsa_dot_inverse5}
+movz x0, #46080, lsl #0
+add x0, x26, x0
+movz x1, #39936, lsl #0
+add x1, x26, x1
+add x2, x25, #32
+add x3, x27, #1536
+bl {vg_mldsa_row_pack}
+movz x0, #46080, lsl #0
+add x0, x26, x0
+movz x1, #9216, lsl #0
+add x1, x26, x1
+movz x2, #34816, lsl #0
+add x2, x26, x2
+add x3, x26, #2048
+bl {vg_mldsa_dot_inverse5}
+movz x0, #46080, lsl #0
+add x0, x26, x0
+movz x1, #40960, lsl #0
+add x1, x26, x1
+add x2, x25, #352
+add x3, x27, #1952
+bl {vg_mldsa_row_pack}
+movz x0, #46080, lsl #0
+add x0, x26, x0
+movz x1, #14336, lsl #0
+add x1, x26, x1
+movz x2, #34816, lsl #0
+add x2, x26, x2
+add x3, x26, #2048
+bl {vg_mldsa_dot_inverse5}
+movz x0, #46080, lsl #0
+add x0, x26, x0
+movz x1, #41984, lsl #0
+add x1, x26, x1
+add x2, x25, #672
+add x3, x27, #2368
+bl {vg_mldsa_row_pack}
+movz x0, #46080, lsl #0
+add x0, x26, x0
+movz x1, #19456, lsl #0
+add x1, x26, x1
+movz x2, #34816, lsl #0
+add x2, x26, x2
+add x3, x26, #2048
+bl {vg_mldsa_dot_inverse5}
+movz x0, #46080, lsl #0
+add x0, x26, x0
+movz x1, #43008, lsl #0
+add x1, x26, x1
+add x2, x25, #992
+add x3, x27, #2784
+bl {vg_mldsa_row_pack}
+add x0, x26, #0
+movz x9, #0, lsl #0
+stp x9, x9, [x0, #0]
+stp x9, x9, [x0, #16]
+stp x9, x9, [x0, #32]
+stp x9, x9, [x0, #48]
+stp x9, x9, [x0, #64]
+stp x9, x9, [x0, #80]
+stp x9, x9, [x0, #96]
+stp x9, x9, [x0, #112]
+stp x9, x9, [x0, #128]
+stp x9, x9, [x0, #144]
+stp x9, x9, [x0, #160]
+stp x9, x9, [x0, #176]
+str x9, [x0, #192]
+movz x9, #1028, lsl #0
+movk x9, #1280, lsl #16
+movk x9, #1281, lsl #32
+movk x9, #0, lsl #48
+bl {vg_mldsa_seed_indices}
+add x0, x26, #1408
+movz x1, #28672, lsl #0
+add x1, x26, x1
+movz x2, #47104, lsl #0
+add x2, x26, x2
+add x3, x25, #0
+movz x4, #5, lsl #0
+add x5, x26, #0
+ldr x16, [sp, #56]
+blr x16
+and w24, w24, w0
+cbnz w0, 216f
+movz x1, #28672, lsl #0
+add x1, x26, x1
+movz x2, #32, lsl #0
+bl {vg_mldsa_mask_polys}
 216:
-.inst 0x91160340,0x91200341,0xd2970002,0x8b020342,0x912ac343,0xd2800084,0xf9400bf0,0xd63f0200
-.inst 0xd2970000,0x8b000340,0xd2950001,0x8b010341,0x912ac342,0xd2800443,0xd2800044
-bl {vg_mldsa_rej_bounded_parse3}
+movz x0, #46080, lsl #0
+add x0, x26, x0
+movz x1, #24576, lsl #0
+add x1, x26, x1
+movz x2, #34816, lsl #0
+add x2, x26, x2
+add x3, x26, #2048
+bl {vg_mldsa_dot_inverse5}
+movz x0, #46080, lsl #0
+add x0, x26, x0
+movz x1, #44032, lsl #0
+add x1, x26, x1
+add x2, x25, #1312
+add x3, x27, #3200
+bl {vg_mldsa_row_pack}
+movz x9, #1281, lsl #0
+movk x9, #1282, lsl #16
+movk x9, #1283, lsl #32
+movk x9, #0, lsl #48
+bl {vg_mldsa_seed_indices}
+add x0, x26, #1408
+movz x1, #30720, lsl #0
+add x1, x26, x1
+movz x2, #47104, lsl #0
+add x2, x26, x2
+add x3, x25, #680
+movz x4, #5, lsl #0
+add x5, x26, #0
+ldr x16, [sp, #56]
+blr x16
+and w24, w24, w0
+cbnz w0, 217f
+movz x1, #30720, lsl #0
+add x1, x26, x1
+movz x2, #32, lsl #0
+bl {vg_mldsa_mask_polys}
 217:
-.inst 0x0a000318,0x912ac340,0x91120361
-bl {vg_mldsa_eta4_pack3}
-.inst 0xf9420349,0xf9000329,0xf9420749,0xf9000729,0xf9420b49,0xf9000b29,0xf9420f49,0xf9000f29
-.inst 0xf9420349,0xf9000369,0xf9420749,0xf9000769,0xf9420b49,0xf9000b69,0xf9420f49,0xf9000f69
-.inst 0xf9423349,0xf9001369,0xf9423749,0xf9001769,0xf9423b49,0xf9001b69,0xf9423f49,0xf9001f69
-.inst 0xd2910000,0x8b000340
-bl {vg_mldsa_ntt_positive}
-.inst 0xd2918000,0x8b000340
-bl {vg_mldsa_ntt_positive}
-.inst 0xd2920000,0x8b000340
-bl {vg_mldsa_ntt_positive}
-.inst 0xd2928000,0x8b000340
-bl {vg_mldsa_ntt_positive}
-.inst 0xd2930000,0x8b000340
-bl {vg_mldsa_ntt_positive}
-.inst 0xd2968000,0x8b000340,0xd2820001,0x8b010341,0xd2910002,0x8b020342,0x91200343
+movz x9, #1283, lsl #0
+movk x9, #1284, lsl #16
+movk x9, #1536, lsl #32
+movk x9, #0, lsl #48
+bl {vg_mldsa_seed_indices}
+add x0, x26, #1408
+movz x1, #32768, lsl #0
+add x1, x26, x1
+movz x2, #47104, lsl #0
+add x2, x26, x2
+add x3, x25, #1360
+movz x4, #2, lsl #0
+add x5, x26, #0
+ldr x16, [sp, #56]
+blr x16
+and w24, w24, w0
+cbnz w0, 218f
+movz x1, #32768, lsl #0
+add x1, x26, x1
+movz x2, #32, lsl #0
+bl {vg_mldsa_mask_polys}
+218:
+movz x0, #46080, lsl #0
+add x0, x26, x0
+movz x1, #29696, lsl #0
+add x1, x26, x1
+movz x2, #34816, lsl #0
+add x2, x26, x2
+add x3, x26, #2048
 bl {vg_mldsa_dot_inverse5}
-.inst 0xd2968000,0x8b000340,0xd2938001,0x8b010341,0x91008322,0x91180363
+movz x0, #46080, lsl #0
+add x0, x26, x0
+movz x1, #45056, lsl #0
+add x1, x26, x1
+add x2, x25, #1632
+add x3, x27, #3616
 bl {vg_mldsa_row_pack}
-.inst 0xd2968000,0x8b000340,0xd2848001,0x8b010341,0xd2910002,0x8b020342,0x91200343
-bl {vg_mldsa_dot_inverse5}
-.inst 0xd2968000,0x8b000340,0xd2940001,0x8b010341,0x91058322,0x911e8363
-bl {vg_mldsa_row_pack}
-.inst 0xd2968000,0x8b000340,0xd2870001,0x8b010341,0xd2910002,0x8b020342,0x91200343
-bl {vg_mldsa_dot_inverse5}
-.inst 0xd2968000,0x8b000340,0xd2948001,0x8b010341,0x910a8322,0x91250363
-bl {vg_mldsa_row_pack}
-.inst 0xd2968000,0x8b000340,0xd2898001,0x8b010341,0xd2910002,0x8b020342,0x91200343
-bl {vg_mldsa_dot_inverse5}
-.inst 0xd2968000,0x8b000340,0xd2950001,0x8b010341,0x910f8322,0x912b8363
-bl {vg_mldsa_row_pack}
-.inst 0xd2968000,0x8b000340,0xd28c0001,0x8b010341,0xd2910002,0x8b020342,0x91200343
-bl {vg_mldsa_dot_inverse5}
-.inst 0xd2968000,0x8b000340,0xd2958001,0x8b010341,0x91148322,0x91320363
-bl {vg_mldsa_row_pack}
-.inst 0xd2968000,0x8b000340,0xd28e8001,0x8b010341,0xd2910002,0x8b020342,0x91200343
-bl {vg_mldsa_dot_inverse5}
-.inst 0xd2968000,0x8b000340,0xd2960001,0x8b010341,0x91198322,0x91388363
-bl {vg_mldsa_row_pack}
-.inst 0x91000340,0xd2800009,0xa9002409,0xa9012409,0xa9022409,0xa9032409,0xa9042409,0xa9052409
-.inst 0xa9062409,0xa9072409,0xa9082409,0xa9092409,0xa90a2409,0xa90b2409,0xf9006009,0xd2800002
-.inst 0x91000340,0xd2801101,0x91032345,0x91000323,0xd280f404,0xf94013f0,0xd63f0200,0x91000002
-.inst 0x91000340,0xd2801101,0x91032344,0xd28003e3,0xf94017f0,0xd63f0200,0xd2800002,0x91000340
-.inst 0xd2801101,0x91032345,0x91010363,0xd2800804,0xf9401bf0,0xd63f0200,0x91000300,0xf941b75e
-.inst 0xf941a758,0xf941ab59,0xf941b35b,0xf941af5a,0xa8c17bfd,0xd65f03c0
+movz x2, #0, lsl #0
+add x0, x26, #0
+movz x1, #136, lsl #0
+add x5, x26, #200
+add x3, x25, #1632
+movz x4, #320, lsl #0
+ldr x16, [sp, #32]
+blr x16
+add x2, x0, #0
+add x0, x26, #0
+movz x1, #136, lsl #0
+add x4, x26, #200
+movz x3, #31, lsl #0
+ldr x16, [sp, #40]
+blr x16
+movz x2, #0, lsl #0
+add x0, x26, #0
+movz x1, #136, lsl #0
+add x5, x26, #200
+add x3, x27, #64
+movz x4, #64, lsl #0
+ldr x16, [sp, #48]
+blr x16
+add x0, x24, #0
+ldr x30, [x26, #872]
+ldr x24, [x26, #840]
+ldr x25, [x26, #848]
+ldr x27, [x26, #864]
+ldr x26, [x26, #856]
+ldp x29, x30, [sp], #16
+ret
 .p2align 6",
-        vg_mldsa_seed_indices = sym crate::mldsa44::vg_mldsa_seed_indices::vg_mldsa_seed_indices,
-        vg_mldsa_mask_polys = sym crate::mldsa44::vg_mldsa_mask_polys::vg_mldsa_mask_polys,
-        vg_mldsa_rej_bounded_parse3 = sym crate::mldsa44::vg_mldsa_rej_bounded_parse3::vg_mldsa_rej_bounded_parse3,
-        vg_mldsa_eta4_pack3 = sym crate::mldsa65::vg_mldsa_eta4_pack3::vg_mldsa_eta4_pack3,
-        vg_mldsa_ntt_positive = sym crate::mldsa44::vg_mldsa_ntt_positive::vg_mldsa_ntt_positive,
         vg_mldsa_dot_inverse5 = sym crate::mldsa65::vg_mldsa_dot_inverse5::vg_mldsa_dot_inverse5,
+        vg_mldsa_eta4_pack3 = sym crate::mldsa65::vg_mldsa_eta4_pack3::vg_mldsa_eta4_pack3,
+        vg_mldsa_mask_polys = sym crate::mldsa44::vg_mldsa_mask_polys::vg_mldsa_mask_polys,
+        vg_mldsa_ntt_positive = sym crate::mldsa44::vg_mldsa_ntt_positive::vg_mldsa_ntt_positive,
+        vg_mldsa_rej_bounded_parse3 = sym crate::mldsa44::vg_mldsa_rej_bounded_parse3::vg_mldsa_rej_bounded_parse3,
         vg_mldsa_row_pack = sym crate::mldsa44::vg_mldsa_row_pack::vg_mldsa_row_pack,
+        vg_mldsa_seed_indices = sym crate::mldsa44::vg_mldsa_seed_indices::vg_mldsa_seed_indices,
     )
 }
