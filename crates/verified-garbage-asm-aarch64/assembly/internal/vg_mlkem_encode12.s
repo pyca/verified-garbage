@@ -25,10 +25,26 @@ vg_mlkem_encode12:
 	movk x9, #7194, lsl #32
 	movk x9, #7709, lsl #48
 	mov v21.d[1], x9
+	movz x9, #20159, lsl #0
+	movk x9, #20159, lsl #16
+	movk x9, #20159, lsl #32
+	movk x9, #20159, lsl #48
+	dup v16.2d, x9
+	movz x9, #3329, lsl #0
+	movk x9, #3329, lsl #16
+	movk x9, #3329, lsl #32
+	movk x9, #3329, lsl #48
+	dup v17.2d, x9
 	movz x11, #16, lsl #0
 20:
 	ldr q0, [x0, #0]
 	ldr q1, [x0, #16]
+	sqrdmulh v4.8h, v0.8h, v16.8h
+	sshr v4.8h, v4.8h, #11
+	mls v0.8h, v4.8h, v17.8h
+	sqrdmulh v5.8h, v1.8h, v16.8h
+	sshr v5.8h, v5.8h, #11
+	mls v1.8h, v5.8h, v17.8h
 	ushr v4.4s, v0.4s, #16
 	ushr v5.4s, v1.4s, #16
 	sli v0.4s, v4.4s, #12

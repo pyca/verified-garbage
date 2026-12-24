@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Proof.MlKem.AArch64.Coeff16
 public import VerifiedGarbage.Proof.MlKem.AArch64.KemOps
 
 import VerifiedGarbage.Proof.MlKem.AArch64.KemB
@@ -85,7 +86,7 @@ structure EInvW (P : KemLay) (L : Layout) (s₀ : State) (M : MatLoc) (kC co : N
   ok : MatOk P L s₀ kC co M
   a : ∀ i < P.k, ∀ j < P.k, ReducedW (cw true) s.mem (M.pos i j) ∧
     polyAtW (cw true) s.mem (M.pos i j) = aMW M mB i j
-  y : ∀ j < nY, PolyIsW (cw true) s.mem (sA L s₀ (yOff P j)) (encY rv j)
+  y : ∀ j < nY, PolyIsNtt s.mem (sA L s₀ (yOff P j)) (encY rv j)
   u : ∀ i < nU, bytesAt s.mem (kA s₀ (L.slot kC) + BitVec.ofNat 64 (co + 32 * P.du * i)) (32 * P.du) =
     compressEncode P.du (KPke.encU P.params (aMW M mB) rv i)
   fr : Frame (encW P L s₀ kC co) mE s.mem
@@ -138,7 +139,7 @@ theorem EInvW.frame {s₀ : State} (hp : Pre P L s₀) {M : MatLoc} {kC co : Nat
   · rw [bytesAt_frame hf (fun r hr => (hW r hr).2.1) (by decide)]; exact h.m
   · have hd : ∀ r ∈ W, (coeffRegion true (M.pos i j)).Disjoint r := fun r hr => h.ok.far (hW r hr) hi hj
     exact ⟨reducedW_frameC hf hd (h.a i hi j hj).1, by rw [polyAtW_frameC hf hd]; exact (h.a i hi j hj).2⟩
-  · exact polyIsW_frame_poly hf (fun r hr => (hW r hr).2.2.2.1.sub_left
+  · exact polyIsS_frame_poly hf (fun r hr => (hW r hr).2.2.2.1.sub_left
       (R.sub2 (by simp only [yOff]; omega_using []) (by simp only [yOff]; omega_using [hj]))) (h.y j hj)
   · rw [bytesAt_frame hf (fun r hr => (hW r hr).2.2.2.2.1.sub_left
       (R.sub2 (by omega_using []) (by have := mul_succ_le (a := 32 * P.du) hi; omega_using [this]))) (by kom)]

@@ -9,11 +9,12 @@ public import VerifiedGarbage.Impl.MlKem.AArch64.Basic
 4, 5, 10 and 11), and `ByteEncode₁₂` and `ByteDecode₁₂`, on eight coefficients per vector.
 Each is a loop (`Codec`) that loads vectors, computes on them (`ops`) and stores them:
 
-* `Compress_d(x)` for `x < 2 q`, not only below `q`, so that a sum need not be reduced first:
-  `SQDMULH` by `2¹⁵ · 2ᵏ / q` and a rounding shift give the quotient, exactly for `d` 1 and 4
-  (`cmpLo`), and at most one too small for the others, where the sign of the remainder
-  corrects it (`cmpHi`). `addCompress d` compresses the sum of two polynomials, and
-  `subCompress1` their difference with `d` 1.
+* `Compress_d(x)` for signed `x` that need not be reduced, so that neither need a sum or a
+  difference: `SQDMULH` by `2¹⁵ · 2ᵏ / q` and a shift give the quotient, rounded and exact
+  for `d` 1 and 4 (`cmpLo`), and rounded down and at most one too small for the others, where
+  the sign of the remainder corrects it (`cmpHi`). `addCompress d` compresses the sum of two
+  polynomials, and `subCompress1` their difference with `d` 1.
+* `ByteEncode₁₂` of signed coefficients, made least residues first (`canon`).
 * Packing (`pack`): the field of each lane at its top (SHL), then neighbours joined, a lane of
   twice the size at a time (TRN1, which copies the lower one next to it, and SRI), and the
   bytes of the result picked by TBL.
@@ -95,16 +96,18 @@ def halves (x : Nat) : Nat := lanes 16 (List.replicate 8 x)
 
 /-! ## Compression -/
 
-/-- `Compress_d` of the lanes of `x`, less than `2 q`, in `t`, plus a multiple of `2ᵈ`, through `u`. -/
+/-- `Compress_d` of the lanes of `x`, signed, from `-q` to 8010, in `t`, plus a multiple of `2ᵈ`, through
+`u`. -/
 def cmpHi (d : Nat) (x t u : VReg) : List VOp :=
-  [.add .h8 t x x, .add .h8 t t t, .mulH .sqdmulh t t .v16, .add .h8 t t .v18,
-   .shift .ushr .h8 t t (13 - d), .shift .shl .h8 u x d, .sub .h8 u .v19 u, .mulH .mla u t .v17,
+  [.add .h8 t x x, .add .h8 t t t, .mulH .sqdmulh t t .v16, .shift .sshr .h8 t t (13 - d),
+   .shift .shl .h8 u x d, .sub .h8 u .v19 u, .mulH .mla u t .v17,
    .shift .usra .h8 t u 15]
 
-def cmpHiConsts (d : Nat) : List (VReg × Nat) :=
-  [(.v16, halves 20158), (.v17, halves 3329), (.v18, halves (2 ^ (12 - d))), (.v19, halves 1664)]
+def cmpHiConsts : List (VReg × Nat) :=
+  [(.v16, halves 20158), (.v17, halves 3329), (.v19, halves 1664)]
 
-/-- `Compress_d` of the lanes of `x`, less than `2 q`, in `t`, plus a multiple of `2ᵈ`. -/
+/-- `Compress_d` of the lanes of `x`, signed, from `-2 q` to 4681 for `d` 4 and to 8010 for `d` 1, in `t`,
+plus a multiple of `2ᵈ`. -/
 def cmpLo (d : Nat) (x t : VReg) : List VOp :=
   [.mulH .sqdmulh t x .v16, .add .h8 t t .v18, .shift .ushr .h8 t t (11 - d)]
 
@@ -168,7 +171,7 @@ def pickStores (b : Reg) (nb : Nat) : List Access := [⟨.v0, b, 0, .q⟩, ⟨.v
 
 def cmpHi2 (d : Nat) : List VOp := cmpHi d .v0 .v22 .v24 ++ cmpHi d .v1 .v23 .v25
 
-def addCompress10 : Codec := encoder 2 20 (cmpHiConsts 10 ++ pickConsts top5)
+def addCompress10 : Codec := encoder 2 20 (cmpHiConsts ++ pickConsts top5)
   (sums 2 ++ cmpHi2 10 ++ (packH 10 .v22 .v24 ++ packH 10 .v23 .v24 ++ pick .v22)) (pickStores .x2 20)
 
 /-- Two groups of 44 bits at the top of the doublewords of `v22`, and of `v23`: each register's
@@ -177,19 +180,23 @@ def merge11 : List VOp :=
   [.perm .uzp1 .d2 .v24 .v22 .v23, .perm .uzp2 .d2 .v27 .v22 .v23, .shift .shl .d2 .v26 .v27 24,
    .shift .sri .d2 .v26 .v24 20]
 
-def addCompress11 : Codec := encoder 2 22 (cmpHiConsts 11 ++ pickConsts top11)
+def addCompress11 : Codec := encoder 2 22 (cmpHiConsts ++ pickConsts top11)
   (sums 2 ++ cmpHi2 11 ++ (packH 11 .v22 .v24 ++ packH 11 .v23 .v24 ++ merge11 ++ pick .v26))
   (pickStores .x2 22)
 
-def addCompress5 : Codec := encoder 4 20 (cmpHiConsts 5 ++ pickConsts top5)
+def addCompress5 : Codec := encoder 4 20 (cmpHiConsts ++ pickConsts top5)
   (sums 4 ++ (cmpHi2 5 ++ cmpHi 5 .v2 .v24 .v26 ++ cmpHi 5 .v3 .v25 .v26) ++
     (packB 5 .v22 .v22 .v23 .v26 ++ packB 5 .v23 .v24 .v25 .v26 ++ pick .v22)) (pickStores .x2 20)
 
 def cmpLo4 (d : Nat) : List VOp :=
   cmpLo d .v0 .v22 ++ cmpLo d .v1 .v23 ++ cmpLo d .v2 .v24 ++ cmpLo d .v3 .v25
 
-def addCompress4 : Codec := encoder 4 16 (cmpLoConsts 4)
-  (sums 4 ++ cmpLo4 4 ++ [.perm .uzp1 .b16 .v22 .v22 .v23, .perm .uzp1 .b16 .v24 .v24 .v25,
+/-- `q` subtracted from the vectors of the first polynomial, from `v17`. -/
+def subQ : List VOp :=
+  [.sub .h8 .v0 .v0 .v17, .sub .h8 .v1 .v1 .v17, .sub .h8 .v2 .v2 .v17, .sub .h8 .v3 .v3 .v17]
+
+def addCompress4 : Codec := encoder 4 16 (cmpLoConsts 4 ++ [(.v17, halves 3329)])
+  (sums 4 ++ subQ ++ cmpLo4 4 ++ [.perm .uzp1 .b16 .v22 .v22 .v23, .perm .uzp1 .b16 .v24 .v24 .v25,
     .perm .uzp1 .b16 .v0 .v22 .v24, .perm .uzp2 .b16 .v1 .v22 .v24, .shift .sli .b16 .v0 .v1 4])
   [⟨.v0, .x2, 0, .q⟩]
 
@@ -201,19 +208,22 @@ def addCompress : Nat → Codec
   | 10 => addCompress10
   | _ => addCompress11
 
-/-- `x + q - y` for the vectors `x` and `y` of `loads2`. -/
+/-- `x - y` for the vectors `x` and `y` of `loads2`. -/
 def diffs : List VOp :=
-  [.add .h8 .v0 .v0 .v17, .add .h8 .v1 .v1 .v17, .add .h8 .v2 .v2 .v17, .add .h8 .v3 .v3 .v17,
-   .sub .h8 .v0 .v0 .v4, .sub .h8 .v1 .v1 .v5, .sub .h8 .v2 .v2 .v6, .sub .h8 .v3 .v3 .v7]
+  [.sub .h8 .v0 .v0 .v4, .sub .h8 .v1 .v1 .v5, .sub .h8 .v2 .v2 .v6, .sub .h8 .v3 .v3 .v7]
 
-def subCompress1 : Codec := encoder 4 4 (cmpLoConsts 1 ++ [(.v17, halves 3329), (.v20, lanes 8 [7, 15, 23, 31])])
+def subCompress1 : Codec := encoder 4 4 (cmpLoConsts 1 ++ [(.v20, lanes 8 [7, 15, 23, 31])])
   (diffs ++ cmpLo4 1 ++ (packB 1 .v22 .v22 .v23 .v26 ++ packB 1 .v23 .v24 .v25 .v26 ++
     [.tblN false 2 .v0 .v22 .v20])) [⟨.v0, .x2, 0, .s⟩]
 
-/-- `ByteEncode₁₂` of the polynomial at `x0` into `x1`. -/
+/-- The least residues of the lanes of `x`, signed and at most `8 q` in absolute value, through `t`. -/
+def canon (x t : VReg) : List VOp :=
+  [.mulH .sqrdmulh t x .v16, .shift .sshr .h8 t t 11, .mulH .mls x t .v17]
+
+/-- `ByteEncode₁₂` of the polynomial at `x0`, whose coefficients are signed, into `x1`. -/
 def encode12 : Codec :=
-  { n := 16, consts := pickConsts low3, loads := vectors .x0 [.v0, .v1]
-    ops := [.shift .ushr .s4 .v4 .v0 16, .shift .ushr .s4 .v5 .v1 16, .shift .sli .s4 .v0 .v4 12,
+  { n := 16, consts := pickConsts low3 ++ [(.v16, halves 20159), (.v17, halves 3329)], loads := vectors .x0 [.v0, .v1]
+    ops := (canon .v0 .v4 ++ canon .v1 .v5) ++ [.shift .ushr .s4 .v4 .v0 16, .shift .ushr .s4 .v5 .v1 16, .shift .sli .s4 .v0 .v4 12,
       .shift .sli .s4 .v1 .v5 12, .tblN false 2 .v4 .v0 .v20, .tblN false 2 .v5 .v0 .v21]
     stores := [⟨.v4, .x1, 0, .q⟩, ⟨.v5, .x1, 8, .q⟩], steps := [(.x0, 32), (.x1, 24)] }
 

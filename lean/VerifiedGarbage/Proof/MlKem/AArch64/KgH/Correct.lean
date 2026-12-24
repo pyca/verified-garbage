@@ -122,6 +122,17 @@ variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Spec.MlKem
 open VG.Spec.Sha3 (bytesAt)
 
+/-- A noise output: `f` as the transform leaves it, or as it is sampled. -/
+def SampledIs : Bool → Mem → Addr → Poly → Prop
+  | true => PolyIsNtt
+  | false => PolyIsW (cw true)
+
+theorem SampledIs.frame {tr : Bool} {rs : List Region} {m m' : Mem} {p : Addr} {f : Poly} (h : SampledIs tr m p f)
+    (hf : Frame rs m m') (hd : ∀ r ∈ rs, (slotRegion p).Disjoint r) : SampledIs tr m' p f := by
+  cases tr
+  · exact polyIsW_frame_poly hf hd h
+  · exact polyIsS_frame_poly hf hd h
+
 def outCodeWith (nttAt : Nat→Nat→Prog isa) (off ns buf : Nat) (tr : Bool) :
     Prog isa :=
  seqs [.block (([.addImm .x .x0 .x19 buf] : List Instr)++ptrTo .x1 .x27 off),
@@ -136,10 +147,10 @@ theorem out_okWith {s : State} {off ns buf : Nat} {b f w : Addr} (transform : Bo
  (hn : ∀v, Kept [⟨f,544⟩,⟨w,544⟩] s v → v.syms=s.syms →
    PolyIsW (cw true) v.mem f (samplePolyCBD 2 (bytesAt s.mem b 128)) →
    WP isa (nttAt off ns) v fun t=> Kept [⟨f,544⟩,⟨w,544⟩] v t ∧
-     PolyIsW (cw true) t.mem f (ntt (samplePolyCBD 2 (bytesAt s.mem b 128)))) :
+     PolyIsNtt t.mem f (ntt (samplePolyCBD 2 (bytesAt s.mem b 128)))) :
  WP isa (outCodeWith nttAt off ns buf transform) s fun t=>
    Kept [⟨f,544⟩,⟨w,544⟩] s t ∧
-   PolyIsW (cw true) t.mem f (if transform then ntt (samplePolyCBD 2 (bytesAt s.mem b 128))
+   SampledIs transform t.mem f (if transform then ntt (samplePolyCBD 2 (bytesAt s.mem b 128))
      else samplePolyCBD 2 (bytesAt s.mem b 128)) := by
  obtain sample : WP isa (.seq (.block (([.addImm .x .x0 .x19 buf] : List Instr)++ptrTo .x1 .x27 off))
      (Impl.MlKem.AArch64.Noise.cbdCall)) s fun v=>Kept [⟨f,544⟩,⟨w,544⟩] s v ∧
@@ -184,7 +195,7 @@ theorem readonly_out_okW {s : State} {off ns buf : Nat} {b f w : Addr} (transfor
  (ht : Ntt16.FwdReady s f w) :
  WP isa (outCodeWith Ntt16.Readonly.nttAtWithW off ns buf transform) s fun t=>
    Kept [⟨f,544⟩,⟨w,544⟩] s t ∧
-   PolyIsW (cw true) t.mem f (if transform then ntt (samplePolyCBD 2 (bytesAt s.mem b 128))
+   SampledIs transform t.mem f (if transform then ntt (samplePolyCBD 2 (bytesAt s.mem b 128))
      else samplePolyCBD 2 (bytesAt s.mem b 128)) := by
  refine out_okWith transform _ hoff hbuf hb hf hbf hc hcw fun v kv sv pv=>?_
  obtain table := ht.frame sv kv.rd kv.wr kv.frame (by
@@ -230,8 +241,8 @@ theorem readonly_pair_tail_ok {initial s : State} {p a f g w : Addr} {off0 off1 
     WP isa (seqs [Impl.MlKem.AArch64.Noise.squeezePair sha3,outCodeWith Ntt16.Readonly.nttAtWithW off0 ns 400 tr0,outCodeWith Ntt16.Readonly.nttAtWithW off1 ns 528 tr1,
       .block (Paired.saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i))]) s fun t =>
       Kept (pairWrites p f g w initial.sp) initial t ∧
-      PolyIsW (cw true) t.mem f (sampled initial.mem a n tr0) ∧
-      PolyIsW (cw true) t.mem g (sampled initial.mem a (n+1) tr1) := by
+      SampledIs tr0 t.mem f (sampled initial.mem a n tr0) ∧
+      SampledIs tr1 t.mem g (sampled initial.mem a (n+1) tr1) := by
   simp only [seqs]
   refine WP.seq (WP.mono_syms (squeezePair_ok (sha3 := sha3) hp ha hb (by rw [hp])
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -263,7 +274,7 @@ theorem readonly_pair_tail_ok {initial s : State} {p a f g w : Addr} {off0 off1 
     (by rw [ku.gpr .x27 (by decide)]; exact hf)
     hs.bufA (by rw [ku.rd,ku.wr]; exact hs.cbdA)
     (by rw [ku.wr]; exact hs.nttA) tab0) fun v ⟨kv,pv⟩ vuSym => ?_)
-  obtain pvv : PolyIsW (cw true) v.mem f (sampled initial.mem a n tr0) := by simpa only [r0,sampled] using pv
+  obtain pvv : SampledIs tr0 v.mem f (sampled initial.mem a n tr0) := by simpa only [r0,sampled] using pv
   obtain pkeep : Partial (pairWrites p f g w initial.sp) initial v := pu.trans ((Partial.of_kept kv).mono (by simp [pairWrites]))
   obtain svv : Saved p initial v.mem := svu.frame kv.frame (by
     intro r hr; apply hs.savedFar r
@@ -282,9 +293,9 @@ theorem readonly_pair_tail_ok {initial s : State} {p a f g w : Addr} {off0 off1 
     (by rw [kv.cs .x27 (by decide) (by decide),ku.gpr .x27 (by decide)]; exact hg)
     hs.bufB (by rw [kv.rd,kv.wr,ku.rd,ku.wr]; exact hs.cbdB)
     (by rw [kv.wr,ku.wr]; exact hs.nttB) tab1v) fun z ⟨kz,pz⟩ => ?_)
-  obtain pzz : PolyIsW (cw true) z.mem g (sampled initial.mem a (n+1) tr1) := by simpa only [r1v,sampled] using pz
-  obtain pfz : PolyIsW (cw true) z.mem f (sampled initial.mem a n tr0) :=
-    Proof.MlKem.polyIsW_frame_poly kz.frame (by simpa using And.intro hs.fg hs.fw) pvv
+  obtain pzz : SampledIs tr1 z.mem g (sampled initial.mem a (n+1) tr1) := by simpa only [r1v,sampled] using pz
+  obtain pfz : SampledIs tr0 z.mem f (sampled initial.mem a n tr0) :=
+    pvv.frame kz.frame (by simpa using And.intro hs.fg hs.fw)
   obtain pkeepz := pkeep.trans ((Partial.of_kept kz).mono (by simp [pairWrites]))
   obtain svz : Saved p initial z.mem := svv.frame kz.frame (by
     intro r hr; apply hs.savedFar r; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr ⊢; exact Or.inr hr)
@@ -310,7 +321,6 @@ namespace VG.Proof.MlKem.AArch64.Noise
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Impl.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Neon
-open VG.Proof.MlKem (PolyIsW)
 open VG.Proof.MlKem (cw)
 
 theorem readonly_noisePair_ok {s : State} {L : KemLay} (kg : Bool) {n : Nat} {p a f g w : Addr}
@@ -332,8 +342,8 @@ theorem readonly_noisePair_ok {s : State} {L : KemLay} (kg : Bool) {n : Nat} {p 
     (hfar : ∀r∈pairWrites p f g w s.sp,(Ntt16.fwdRegion s).Disjoint r) :
     WP isa (Impl.MlKem.AArch64.Noise.noisePairWith sha3 Ntt16.Readonly.nttAtWithW L kg n) s fun t =>
       Kept (pairWrites p f g w s.sp) s t ∧
-      PolyIsW (cw true) t.mem f (sampled s.mem a n (transformed L kg n)) ∧
-      PolyIsW (cw true) t.mem g (sampled s.mem a (n+1) (transformed L kg (n+1))) := by
+      SampledIs (transformed L kg n) t.mem f (sampled s.mem a n (transformed L kg n)) ∧
+      SampledIs (transformed L kg (n+1)) t.mem g (sampled s.mem a (n+1) (transformed L kg (n+1))) := by
   change WP isa (.seq (.block (Impl.MlKem.AArch64.Noise.noiseInit L kg n))
     (seqs [Impl.MlKem.AArch64.Noise.squeezePair sha3,
       outCodeWith Ntt16.Readonly.nttAtWithW (outOff L kg n) (if kg then KG.NS else KEM.NS) 400 (transformed L kg n),
@@ -364,7 +374,6 @@ end
 namespace VG.Proof.MlKem.AArch64.Noise
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Impl.MlKem.AArch64
-open VG.Proof.MlKem (PolyIsW)
 open VG.Proof.MlKem (cw)
 open VG.Proof.Sha3.AArch64.Neon
 
@@ -385,9 +394,9 @@ theorem readonly_noisePair_layout {s : State} {L : KemLay} (wf : L.Wf) (room : R
       Kept (pairWrites (B+BitVec.ofNat 64 (scratchOff kg))
         (B+BitVec.ofNat 64 (outOff L kg n)) (B+BitVec.ofNat 64 (outOff L kg (n+1)))
         (B+BitVec.ofNat 64 (nttOff kg)) s.sp) s t ∧
-      PolyIsW (cw true) t.mem (B+BitVec.ofNat 64 (outOff L kg n))
+      SampledIs (transformed L kg n) t.mem (B+BitVec.ofNat 64 (outOff L kg n))
         (sampled s.mem (B+BitVec.ofNat 64 (seedOff kg)) n (transformed L kg n)) ∧
-      PolyIsW (cw true) t.mem (B+BitVec.ofNat 64 (outOff L kg (n+1)))
+      SampledIs (transformed L kg (n+1)) t.mem (B+BitVec.ofNat 64 (outOff L kg (n+1)))
         (sampled s.mem (B+BitVec.ofNat 64 (seedOff kg)) (n+1) (transformed L kg (n+1))) := by
   obtain lim := layout_limits wf kg
   obtain fit0 := outOff_fits wf room kg (by omega_using [hn] : n<2*L.k)
@@ -538,7 +547,7 @@ theorem kgOut_ok {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) (h : KB 
     WP isa (Impl.MlKem.AArch64.Kem16P.kgOut P N) s fun t => KB P s₀ t ∧
       Frame [R (kA s₀) 3 (Noise.outOff P true N) 544, R (kA s₀) 3 NS 544] s.mem t.mem ∧
       t.gpr .x24 = s.gpr .x24 ∧ t.syms = s.syms ∧
-      PolyIsW 16 t.mem (kA s₀ 3 + BitVec.ofNat 64 (Noise.outOff P true N))
+      PolyIsNtt t.mem (kA s₀ 3 + BitVec.ofNat 64 (Noise.outOff P true N))
         (ntt (samplePolyCBD 2 (bytesAt s.mem (kA s₀ 3 + BitVec.ofNat 64 (TP P + 168 * N)) 128))) := by
   have hw := hp.wf
   obtain ⟨tN, tS, tB, -⟩ := out_far hw hr hN
@@ -603,7 +612,7 @@ structure NK (P : KemLay) (s₀ s : State) (j : Nat) (t : State) : Prop where
   tt : Optimized.TransformTables t
   buf : ∀ N < 6, bytesAt t.mem (kA s₀ 3 + BitVec.ofNat 64 (TP P + 168 * N)) 128 =
     bytesAt s.mem (kA s₀ 3 + BitVec.ofNat 64 (TP P + 168 * N)) 128
-  done : ∀ N < j, PolyIsW 16 t.mem (kA s₀ 3 + BitVec.ofNat 64 (Noise.outOff P true N)) (kgPoly P s₀ N)
+  done : ∀ N < j, PolyIsNtt t.mem (kA s₀ 3 + BitVec.ofNat 64 (Noise.outOff P true N)) (kgPoly P s₀ N)
   xof : XofK P s₀ s.mem → XofK P s₀ t.mem
 
 /-- A region of `scratch` past `NS` and apart from `TP`'s buffers misses `σ`, `ρ`, `Â`, the
@@ -678,7 +687,7 @@ theorem kgOut_step {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P) {j :
     · obtain ⟨tN', tS', -, -⟩ := out_far hw hr (N := N) (by omega_arith)
       obtain fT' : Noise.outOff P true N + 544 ≤ kL P 3 := by omega_using [tS', kl3]
       obtain ord := Noise.outOff_order hw hr true hN
-      refine polyIsW_frame_poly fu (fun r hr' => ?_) (H.done N hN)
+      refine polyIsS_frame_poly fu (fun r hr' => ?_) (H.done N hN)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
       rcases hr' with rfl | rfl
       · exact sdisjK hp fT' fT (.inl ord)
@@ -771,11 +780,11 @@ theorem pairK_step {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P) {n :
     ⟨hi (SV P) 48 hsv (by omega_using [sv, tp, sh, cst]) (by omega_using [oB, oH, sv, tp])
         (by omega_using [oB', oH', sv, tp]) r hr', seed0 r hr'⟩
   have hsig : bytesAt t.mem (kA s₀ 3 + BitVec.ofNat 64 KG.SG) 32 = KPke.kgSigma P.params (dB s₀) := H.c.sig
-  have samp {m : Nat} (hm : m < 2 * P.k) (h' : PolyIsW (cw true) u.mem (kA s₀ 3 + BitVec.ofNat 64 (Noise.outOff P true m))
+  have samp {m : Nat} (hm : m < 2 * P.k) (h' : Noise.SampledIs (Noise.transformed P true m) u.mem (kA s₀ 3 + BitVec.ofNat 64 (Noise.outOff P true m))
       (Noise.sampled t.mem (kA s₀ 3 + BitVec.ofNat 64 (Noise.seedOff true)) m (Noise.transformed P true m))) :
-      PolyIsW 16 u.mem (kA s₀ 3 + BitVec.ofNat 64 (Noise.outOff P true m)) (kgPoly P s₀ m) := by
+      PolyIsNtt u.mem (kA s₀ 3 + BitVec.ofNat 64 (Noise.outOff P true m)) (kgPoly P s₀ m) := by
     rw [kgPoly_eq]
-    simpa only [Noise.sampled, Noise.seedOff, Noise.transformed, Bool.true_or, ite_true, hsig, cw] using h'
+    simpa only [Noise.SampledIs, Noise.sampled, Noise.seedOff, Noise.transformed, Bool.true_or, ite_true, hsig] using h'
   refine ⟨H.c.frame kbu (ku.cs .x24 (by decide) (by decide)) ku.frame fun r hr' =>
       ⟨sc KG.SB 32 (by kl) (by omega_using [cst]) r hr', sc KG.SG 32 (by kl) (by omega_using [cst]) r hr',
         hi AH (544 * (P.k * P.k)) (by kl) (by omega_using [cst]) (by omega_using [oH, sh]) (by omega_using [oH', sh]) r hr'⟩,
@@ -790,7 +799,7 @@ theorem pairK_step {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P) {n :
     exact H.buf N hN
   · rcases (by omega_arith : N < n ∨ N = n ∨ N = n + 1) with hN' | rfl | rfl
     · obtain ⟨-, tS', -, -⟩ := out_far hw hr (N := N) (by omega_arith)
-      exact polyIsW_frame_poly ku.frame (Noise.writes_old_far hw hr true (kA s₀ 3) hn hN'
+      exact polyIsS_frame_poly ku.frame (Noise.writes_old_far hw hr true (kA s₀ 3) hn hN'
         (stk (b := 3) (o := Noise.outOff P true N) (l := 544) (by decide) (by omega_using [tS', kl3]))) (H.done N hN')
     · exact samp (by omega_arith) pu
     · exact samp hn qu
@@ -885,9 +894,9 @@ theorem zero_ok {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) {mB mN : 
     rw [List.mem_singleton.mp hr]; exact st_far hp hb f hs
   refine ⟨⟨h.c.frame kbt (kt.cs .x24 (by decide) (by decide)) kt.frame fun r hr => ⟨far (by decide) (by kl) (.inr (by decide)) r hr,
       far (by decide) (by kl) (.inr (by decide)) r hr, far (by decide) (by kl) (.inr (by lom)) r hr⟩,
-    fun j hj => polyIsW_frame_poly kt.frame (far (by decide) (by kl) (.inr (by lom))) (h.sp j hj),
+    fun j hj => polyIsS_frame_poly kt.frame (far (by decide) (by kl) (.inr (by lom))) (h.sp j hj),
     fun j hj => ?_, fun j hj => ?_, Frame.refl _ _⟩, zt⟩
-  · exact polyIsW_frame_poly kt.frame (far (by decide) (Noise.noise_fits hr hj)
+  · exact polyIsS_frame_poly kt.frame (far (by decide) (Noise.noise_fits hr hj)
       (.inr (by have := Noise.noise_past_kg hr j; lom))) (h.errors j hj)
   · rw [bytesAt_frame kt.frame (far (by decide) (by kl) (.inl (by decide))) (by decide)]
     exact h.dk j hj
@@ -1142,11 +1151,11 @@ theorem out5_step {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) (h3 : P
   obtain mat : ∀ r ∈ [R (kA s₀) 3 (Noise.outOff P true 5) 544, R (kA s₀) 3 KG.NS 544],
       (R (kA s₀) 3 AH (544 * (P.k * P.k))).Disjoint r :=
     two (p := fun r => (R (kA s₀) 3 AH (544 * (P.k * P.k))).Disjoint r) rT.1.2.2 rN.1.2.2
-  have fs {j : Nat} (hj : j < P.k) : PolyIsW 16 t.mem (kA s₀ 3 + BitVec.ofNat 64 (sOff P j)) (KPke.kgS P.params (dB s₀) j) := by
+  have fs {j : Nat} (hj : j < P.k) : PolyIsNtt t.mem (kA s₀ 3 + BitVec.ofNat 64 (sOff P j)) (KPke.kgS P.params (dB s₀) j) := by
     obtain o := out_far hw hr (N := j) (by omega_using [hj])
     obtain l := Noise.outOff_order hw hr true (i := j) (j := 5) (by omega_using [hj, h3])
     simp only [Noise.outOff, hj, ite_true] at o l
-    exact polyIsW_frame_poly fr (poly (by omega_using [o.2.1, kl3]) o.1 (.inl (by simpa only [Noise.outOff, ite_true] using l))) (H.sp j hj)
+    exact polyIsS_frame_poly fr (poly (by omega_using [o.2.1, kl3]) o.1 (.inl (by simpa only [Noise.outOff, ite_true] using l))) (H.sp j hj)
   refine ⟨⟨bt, fun j hj => fs hj, fun j hj => ?_, Nat.le_refl _, fun j hj => ?_, ?_, H.rn, H.le, H.rk, ?_,
     H.tstk.of sy (by rw [kt.sp, kb.sp]), fun _ => ⟨by omega_using [h9], (H.last trivial).2.frame (by omega_using [h9]) fr mat⟩⟩,
     ?_, by decide⟩
@@ -1156,7 +1165,7 @@ theorem out5_step {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) (h3 : P
       obtain eq : Noise.outOff P true (P.k + j) = Impl.MlKem.AArch64.Noise.noiseOff P j := by
         simp only [Noise.outOff, show ¬ P.k + j < P.k by omega_using [], ite_false, ite_true, Nat.add_sub_cancel_left]
       rw [eq] at o l
-      exact polyIsW_frame_poly fr (poly (by omega_using [o.2.1, kl3]) o.1 (.inl l)) (H.errors j hj2)
+      exact polyIsS_frame_poly fr (poly (by omega_using [o.2.1, kl3]) o.1 (.inl l)) (H.errors j hj2)
     · rw [hprf, ← kgPoly_eq, eo] at pt
       simpa only [kgPoly, h3, Nat.reduceLT, ite_false, Nat.reduceSub] using pt
   · rw [bytesAt_frame fr (farK (by decide) (by kl)) (by decide)]

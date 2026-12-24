@@ -289,17 +289,6 @@ theorem vword_dup_s4 (w : BitVec 32) {e : Nat} (he : e < 4) : vword (ofVWords w 
   rw [vword_ofVWords _ _ _ _ he]
   rcases (show e = 0 ∨ e = 1 ∨ e = 2 ∨ e = 3 by bdd_omega) with rfl | rfl | rfl | rfl <;> rfl
 
-/-- SQDMULH on lanes less than `2³¹`: `⌊a · b / 2³¹⌋`, without saturating. -/
-theorem sqdmulhLane_lt {a b : BitVec 32} (ha : a.toNat < 2 ^ 31) (hb : b.toNat < 2 ^ 31) :
-    sqdmulhLane a b = some (BitVec.ofNat 32 (a.toNat * b.toNat / 2 ^ 31)) := by
-  have hne : ¬ (a = 0x80000000#32 ∧ b = 0x80000000#32) := fun h => by
-    rw [h.1] at ha; exact absurd ha (by decide)
-  simp only [sqdmulhLane, hne, ite_false, Option.some.injEq]
-  rw [BitVec.toInt_eq_toNat_of_lt (by bdd_omega), BitVec.toInt_eq_toNat_of_lt (by bdd_omega),
-    show (2 : Int) * a.toNat * b.toNat = ((2 * a.toNat * b.toNat : Nat) : Int) by push_cast; rfl,
-    ← Int.natCast_shiftRight, BitVec.ofInt_natCast, Nat.shiftRight_eq_div_pow,
-    show 2 * a.toNat * b.toNat / 2 ^ 32 = a.toNat * b.toNat / 2 ^ 31 by rw [Nat.mul_assoc]; omega_using []]
-
 /-! ## Instructions -/
 
 /-- `s'` is `s` with the vector register `d` set to `x`. -/
@@ -387,35 +376,6 @@ theorem wp_scalar {is rest : List Instr} {s : State} {P Q : State → Prop}
 
 /-! ## Arithmetic modulo `q` -/
 
-private theorem barrett_sum (t : Nat) :
-    (t * 2147483648 + 2147483648) * 3329 + 3329 * 2147483648 = (t * 3329 + 2 * 3329) * 2147483648 := by
-  omega_using []
-
-/-- Barrett reduction with `M = ⌊2³¹ / q⌋ = 645083`: `t = ⌊x · M / 2³¹⌋` is at
-most `x / q`, and more than `x / q - 2`. -/
-theorem barrett_nat {x : Nat} (hx : x < 2147483648) :
-    x * 645083 / 2147483648 * 3329 ≤ x ∧ x < x * 645083 / 2147483648 * 3329 + 2 * 3329 := by
-  have h1 := Nat.div_mul_le_self (x * 645083) 2147483648
-  have h2 := Nat.lt_div_mul_add (a := x * 645083) (b := 2147483648) (by decide)
-  generalize x * 645083 / 2147483648 = t at h1 h2 ⊢
-  constructor
-  · have : t * 3329 * 2147483648 ≤ x * 2147483648 := by
-      calc t * 3329 * 2147483648 = t * 2147483648 * 3329 := by rw [Nat.mul_right_comm]
-        _ ≤ x * 645083 * 3329 := Nat.mul_le_mul_right _ h1
-        _ ≤ x * 2147483648 := by rw [Nat.mul_assoc]; exact Nat.mul_le_mul_left _ (by decide)
-    exact Nat.le_of_mul_le_mul_right this (by decide)
-  · have : x * 2147483648 < (t * 3329 + 2 * 3329) * 2147483648 := by
-      have e : x * 645083 * 3329 + x * 2341 = x * 2147483648 := by
-        rw [Nat.mul_assoc, ← Nat.mul_add]
-      have h3 : x * 645083 * 3329 < (t * 2147483648 + 2147483648) * 3329 :=
-        Nat.mul_lt_mul_of_pos_right h2 (by decide)
-      have h4 : x * 2341 < 3329 * 2147483648 :=
-        Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right hx (by decide)) (by decide)
-      calc x * 2147483648 = x * 645083 * 3329 + x * 2341 := e.symm
-        _ < (t * 2147483648 + 2147483648) * 3329 + 3329 * 2147483648 := Nat.add_lt_add h3 h4
-        _ = (t * 3329 + 2 * 3329) * 2147483648 := barrett_sum t
-    exact Nat.lt_of_mul_lt_mul_right this
-
 /-! ## Lanes as numbers -/
 
 /-- The lanes of `x` are `f 0`, …, `f 3`. -/
@@ -435,10 +395,6 @@ theorem lanes_sub {x y : BitVec 128} {f g : Nat → Nat} (hx : Lanes x f) (hy : 
     Lanes (VArr.s4.map2 (fun _ a b => a - b) x y) fun e => (2 ^ 32 - g e + f e) % 2 ^ 32 := fun e he => by
   rw [vword_map2 _ _ _ he, BitVec.toNat_sub, hx e he, hy e he]
 
-theorem lanes_mul {x y : BitVec 128} {f g : Nat → Nat} (hx : Lanes x f) (hy : Lanes y g) :
-    Lanes (VArr.s4.map2 (fun _ a b => a * b) x y) fun e => f e * g e % 2 ^ 32 := fun e he => by
-  rw [vword_map2 _ _ _ he, BitVec.toNat_mul, hx e he, hy e he]
-
 theorem lanes_umin {x y : BitVec 128} {f g : Nat → Nat} (hx : Lanes x f) (hy : Lanes y g) :
     Lanes (VArr.s4.map2 (fun _ a b => if a.toNat ≤ b.toNat then a else b) x y) fun e => min (f e) (g e) :=
   fun e he => by
@@ -446,41 +402,8 @@ theorem lanes_umin {x y : BitVec 128} {f g : Nat → Nat} (hx : Lanes x f) (hy :
     rw [vword_map2 _ _ _ he]
     split <;> rename_i h <;> rw [hx e he, hy e he] at * <;> omega_using [h]
 
-theorem lanes_mls {a x y : BitVec 128} {h f g : Nat → Nat} (ha : Lanes a h) (hx : Lanes x f)
-    (hy : Lanes y g) :
-    Lanes (mapWords3 (fun a x y => a - x * y) a x y) fun e => (2 ^ 32 - f e * g e % 2 ^ 32 + h e) % 2 ^ 32 :=
-  fun e he => by
-    rw [vword_mapWords3 _ _ _ _ he, BitVec.toNat_sub, BitVec.toNat_mul, ha e he, hx e he, hy e he]
-
-theorem lanes_mla {a x y : BitVec 128} {h f g : Nat → Nat} (ha : Lanes a h) (hx : Lanes x f)
-    (hy : Lanes y g) :
-    Lanes (mapWords3 (fun a x y => a + x * y) a x y) fun e => (h e + f e * g e % 2 ^ 32) % 2 ^ 32 :=
-  fun e he => by
-    rw [vword_mapWords3 _ _ _ _ he, BitVec.toNat_add, BitVec.toNat_mul, ha e he, hx e he, hy e he]
-
 theorem lanes_dup {w : BitVec 32} : Lanes (ofVWords w w w w) fun _ => w.toNat := fun e he => by
   rw [vword_dup_s4 w he]
-
-theorem eval_sqdmulh {s : State} {d n m : VReg} {f g : Nat → Nat} (hn : Lanes (s.v n) f)
-    (hm : Lanes (s.v m) g) (hf : ∀ e < 4, f e < 2 ^ 31) (hg : ∀ e < 4, g e < 2 ^ 31) :
-    ∃ x, VOp.eval s (.sqdmulh d n m) = some (d, x) ∧ Lanes x fun e => f e * g e / 2 ^ 31 := by
-  have l : ∀ e < 4, sqdmulhLane (vword (s.v n) e) (vword (s.v m) e) =
-      some (BitVec.ofNat 32 (f e * g e / 2 ^ 31)) := fun e he => by
-    rw [sqdmulhLane_lt (by rw [hn e he]; exact hf e he) (by rw [hm e he]; exact hg e he), hn e he, hm e he]
-  refine ⟨ofVWords (BitVec.ofNat 32 (f 0 * g 0 / 2 ^ 31)) (BitVec.ofNat 32 (f 1 * g 1 / 2 ^ 31))
-      (BitVec.ofNat 32 (f 2 * g 2 / 2 ^ 31)) (BitVec.ofNat 32 (f 3 * g 3 / 2 ^ 31)),
-    by simp only [VOp.eval, l 0 (by decide), l 1 (by decide), l 2 (by decide), l 3 (by decide)],
-    fun e he => ?_⟩
-  have hl : f e * g e / 2 ^ 31 < 2 ^ 32 := by
-    have h1 := hf e he
-    have h2 := hg e he
-    exact Nat.lt_of_le_of_lt (Nat.div_le_div_right (c := 2 ^ 31)
-      (Nat.mul_le_mul (Nat.le_of_lt h1) (Nat.le_of_lt h2))) (by decide)
-  rw [vword_ofVWords _ _ _ _ he]
-  rcases (show e = 0 ∨ e = 1 ∨ e = 2 ∨ e = 3 by bdd_omega) with rfl | rfl | rfl | rfl <;>
-    simp only [List.getElem_cons_zero, List.getElem_cons_succ, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hl]
-
-/-! ## The arithmetic of the vector code -/
 
 /-- `s'` is `s` but for the vector registers `rs`. -/
 structure VChg (rs : List VReg) (s s' : State) : Prop where
@@ -523,61 +446,10 @@ theorem VUpd.chg {s s' : State} {d : VReg} {x : BitVec 128} (h : VUpd s s' d x) 
 /-- `q` and `M` in the lanes of `v16` and `v17`. -/
 structure VConsts (s : State) : Prop where
   q : Lanes (s.v .v16) fun _ => 3329
-  m : Lanes (s.v .v17) fun _ => 645083
+  m : Lanes (s.v .v17) fun _ => 645084
 
 theorem VConsts.chg {s s' : State} (h : VConsts s) {rs : List VReg} (hc : VChg rs s s')
     (h16 : VReg.v16 ∉ rs := by decide) (h17 : VReg.v17 ∉ rs := by decide) : VConsts s' :=
   ⟨by rw [hc.get _ h16]; exact h.q, by rw [hc.get _ h17]; exact h.m⟩
-
-section
-variable {rest : List Instr} {s : State} {Q : State → Prop}
-
-/-- `vcsub d t`: `d mod q`, for lanes less than `2q`. -/
-theorem vcsub_ok {d t : VReg} (hdt : d ≠ t := by decide) (hq : Lanes (s.v .v16) fun _ => 3329)
-    {f : Nat → Nat}
-    (hf : Lanes (s.v d) f) (hlt : ∀ e < 4, f e < 2 * 3329)
-    (k : ∀ s', VChg [t, d] s s' → Lanes (s'.v d) (fun e => f e % 3329) → WP isa (.block rest) s' Q) :
-    WP isa (.block (vcsub d t ++ rest)) s Q := by
-  refine wp_vop (d := t) rfl fun s₁ h₁ => wp_vop (d := d) rfl fun s₂ h₂ => k s₂ (h₁.chg.trans h₂.chg) ?_
-  have l₁ := lanes_sub hf hq
-  rw [← h₁.v] at l₁
-  rw [h₂.v]
-  refine (lanes_umin (by rw [h₁.get d hdt]; exact hf) l₁).congr fun e he => ?_
-  have := hlt e he
-  omega_using [this]
-
-/-- `sqdmulh t, d, M; mls d, t, q`: Barrett reduction of lanes `x < 2³¹`, to
-`x - ⌊x · M / 2³¹⌋ · q`, which is less than `2q` and congruent to `x`. -/
-theorem vbar_ok {d t : VReg} (hdt : d ≠ t := by decide) (ht16 : t ≠ .v16 := by decide)
-    (ht17 : t ≠ .v17 := by decide) (hc : VConsts s) {f : Nat → Nat} (hf : Lanes (s.v d) f)
-    (hlt : ∀ e < 4, f e < 2 ^ 31)
-    (k : ∀ s', VChg [t, d] s s' →
-      Lanes (s'.v d) (fun e => f e - f e * 645083 / 2 ^ 31 * 3329) →
-      (∀ e < 4, f e - f e * 645083 / 2 ^ 31 * 3329 < 2 * 3329 ∧
-        (f e - f e * 645083 / 2 ^ 31 * 3329) % 3329 = f e % 3329) → WP isa (.block rest) s' Q) :
-    WP isa (.block (.vop (.sqdmulh t d .v17) :: .vop (.mls d t .v16) :: rest)) s Q := by
-  obtain ⟨x₁, e₁, l₁⟩ := eval_sqdmulh (d := t) hf hc.m hlt (fun _ _ => by decide)
-  refine wp_vop e₁ fun s₁ h₁ => ?_
-  have c₁ := hc.chg h₁.chg (by simpa using ht16.symm) (by simpa using ht17.symm)
-  refine wp_vop (d := d) rfl fun s₂ h₂ => ?_
-  have a₁ : Lanes (s₁.v d) f := by rw [h₁.get d hdt]; exact hf
-  have b₁ : Lanes (s₁.v t) fun e => f e * 645083 / 2 ^ 31 := by rw [h₁.v]; exact l₁
-  have l₂ := lanes_mls a₁ b₁ c₁.q
-  rw [← h₂.v] at l₂
-  have hb : ∀ e < 4, f e * 645083 / 2 ^ 31 * 3329 ≤ f e ∧
-      f e < f e * 645083 / 2 ^ 31 * 3329 + 2 * 3329 := fun e he => barrett_nat (hlt e he)
-  refine k s₂ (h₁.chg.trans h₂.chg) (l₂.congr fun e he => ?_) fun e he => ⟨?_, ?_⟩
-  · show _ = f e - f e * 645083 / 2 ^ 31 * 3329
-    have := hb e he
-    have : f e * 645083 / 2 ^ 31 * 3329 % 2 ^ 32 = f e * 645083 / 2 ^ 31 * 3329 :=
-      Nat.mod_eq_of_lt (by have := hlt e he; omega_using [this])
-    have := hlt e he
-    omega_arith
-  · have := hb e he; omega_using [this]
-  · have hb' := (hb e he).1
-    rw [Nat.mul_comm] at hb'
-    rw [Nat.mul_comm _ 3329, Nat.sub_mul_mod hb']
-
-end
 
 end VG.Proof.MlKem.AArch64

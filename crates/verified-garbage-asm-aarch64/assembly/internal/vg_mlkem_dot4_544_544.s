@@ -7,7 +7,7 @@
 vg_mlkem_dot4_544_544:
 	add x0, x15, #0
 	movz x9, #3329, lsl #0
-	movz x10, #55259, lsl #0
+	movz x10, #55260, lsl #0
 	movk x10, #9, lsl #16
 	dup v16.4s, w9
 	dup v17.4s, w10
@@ -34,14 +34,14 @@ vg_mlkem_dot4_544_544:
 	uzp2 v7.8h, v0.8h, v1.8h
 	uzp1 v19.8h, v4.8h, v5.8h
 	uzp2 v20.8h, v4.8h, v5.8h
-	umlal v21.4s, v6.4h, v19.4h
-	umlal2 v25.4s, v6.8h, v19.8h
-	umlal v22.4s, v7.4h, v20.4h
-	umlal2 v26.4s, v7.8h, v20.8h
-	umlal v23.4s, v6.4h, v20.4h
-	umlal2 v27.4s, v6.8h, v20.8h
-	umlal v23.4s, v7.4h, v19.4h
-	umlal2 v27.4s, v7.8h, v19.8h
+	smlal v21.4s, v6.4h, v19.4h
+	smlal2 v25.4s, v6.8h, v19.8h
+	smlal v22.4s, v7.4h, v20.4h
+	smlal2 v26.4s, v7.8h, v20.8h
+	smlal v23.4s, v6.4h, v20.4h
+	smlal2 v27.4s, v6.8h, v20.8h
+	smlal v23.4s, v7.4h, v19.4h
+	smlal2 v27.4s, v7.8h, v19.8h
 	add x1, x13, #544
 	add x2, x14, #544
 	add x1, x1, x12
@@ -54,14 +54,14 @@ vg_mlkem_dot4_544_544:
 	uzp2 v7.8h, v0.8h, v1.8h
 	uzp1 v19.8h, v4.8h, v5.8h
 	uzp2 v20.8h, v4.8h, v5.8h
-	umlal v21.4s, v6.4h, v19.4h
-	umlal2 v25.4s, v6.8h, v19.8h
-	umlal v22.4s, v7.4h, v20.4h
-	umlal2 v26.4s, v7.8h, v20.8h
-	umlal v23.4s, v6.4h, v20.4h
-	umlal2 v27.4s, v6.8h, v20.8h
-	umlal v23.4s, v7.4h, v19.4h
-	umlal2 v27.4s, v7.8h, v19.8h
+	smlal v21.4s, v6.4h, v19.4h
+	smlal2 v25.4s, v6.8h, v19.8h
+	smlal v22.4s, v7.4h, v20.4h
+	smlal2 v26.4s, v7.8h, v20.8h
+	smlal v23.4s, v6.4h, v20.4h
+	smlal2 v27.4s, v6.8h, v20.8h
+	smlal v23.4s, v7.4h, v19.4h
+	smlal2 v27.4s, v7.8h, v19.8h
 	add x1, x13, #1088
 	add x2, x14, #1088
 	add x1, x1, x12
@@ -74,14 +74,14 @@ vg_mlkem_dot4_544_544:
 	uzp2 v7.8h, v0.8h, v1.8h
 	uzp1 v19.8h, v4.8h, v5.8h
 	uzp2 v20.8h, v4.8h, v5.8h
-	umlal v21.4s, v6.4h, v19.4h
-	umlal2 v25.4s, v6.8h, v19.8h
-	umlal v22.4s, v7.4h, v20.4h
-	umlal2 v26.4s, v7.8h, v20.8h
-	umlal v23.4s, v6.4h, v20.4h
-	umlal2 v27.4s, v6.8h, v20.8h
-	umlal v23.4s, v7.4h, v19.4h
-	umlal2 v27.4s, v7.8h, v19.8h
+	smlal v21.4s, v6.4h, v19.4h
+	smlal2 v25.4s, v6.8h, v19.8h
+	smlal v22.4s, v7.4h, v20.4h
+	smlal2 v26.4s, v7.8h, v20.8h
+	smlal v23.4s, v6.4h, v20.4h
+	smlal2 v27.4s, v6.8h, v20.8h
+	smlal v23.4s, v7.4h, v19.4h
+	smlal2 v27.4s, v7.8h, v19.8h
 	add x1, x13, #1632
 	add x2, x14, #1632
 	add x1, x1, x12
@@ -94,14 +94,14 @@ vg_mlkem_dot4_544_544:
 	uzp2 v7.8h, v0.8h, v1.8h
 	uzp1 v19.8h, v4.8h, v5.8h
 	uzp2 v20.8h, v4.8h, v5.8h
-	umlal v21.4s, v6.4h, v19.4h
-	umlal2 v25.4s, v6.8h, v19.8h
-	umlal v22.4s, v7.4h, v20.4h
-	umlal2 v26.4s, v7.8h, v20.8h
-	umlal v23.4s, v6.4h, v20.4h
-	umlal2 v27.4s, v6.8h, v20.8h
-	umlal v23.4s, v7.4h, v19.4h
-	umlal2 v27.4s, v7.8h, v19.8h
+	smlal v21.4s, v6.4h, v19.4h
+	smlal2 v25.4s, v6.8h, v19.8h
+	smlal v22.4s, v7.4h, v20.4h
+	smlal2 v26.4s, v7.8h, v20.8h
+	smlal v23.4s, v6.4h, v20.4h
+	smlal2 v27.4s, v6.8h, v20.8h
+	smlal v23.4s, v7.4h, v19.4h
+	smlal2 v27.4s, v7.8h, v19.8h
 	ldr q18, [x3, #0]
 	ldr q28, [x3, #16]
 	sqdmulh v24.4s, v22.4s, v17.4s
@@ -109,23 +109,15 @@ vg_mlkem_dot4_544_544:
 	mla v21.4s, v22.4s, v18.4s
 	sqdmulh v24.4s, v21.4s, v17.4s
 	mls v21.4s, v24.4s, v16.4s
-	sub v24.4s, v21.4s, v16.4s
-	umin v21.4s, v21.4s, v24.4s
 	sqdmulh v24.4s, v23.4s, v17.4s
 	mls v23.4s, v24.4s, v16.4s
-	sub v24.4s, v23.4s, v16.4s
-	umin v23.4s, v23.4s, v24.4s
 	sqdmulh v24.4s, v26.4s, v17.4s
 	mls v26.4s, v24.4s, v16.4s
 	mla v25.4s, v26.4s, v28.4s
 	sqdmulh v24.4s, v25.4s, v17.4s
 	mls v25.4s, v24.4s, v16.4s
-	sub v24.4s, v25.4s, v16.4s
-	umin v25.4s, v25.4s, v24.4s
 	sqdmulh v24.4s, v27.4s, v17.4s
 	mls v27.4s, v24.4s, v16.4s
-	sub v24.4s, v27.4s, v16.4s
-	umin v27.4s, v27.4s, v24.4s
 	uzp1 v0.8h, v21.8h, v25.8h
 	uzp1 v1.8h, v23.8h, v27.8h
 	zip1 v2.8h, v0.8h, v1.8h
