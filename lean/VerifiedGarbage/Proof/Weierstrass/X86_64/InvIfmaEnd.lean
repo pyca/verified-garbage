@@ -1,6 +1,10 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvIfmaBatch
+public import VerifiedGarbage.Proof.Weierstrass.Unch
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvSpec
+public import VerifiedGarbage.Proof.Divstep.Tc
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.Pow
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvPacked
 import VerifiedGarbage.Proof.Mont.X86_64.Wide
 import VerifiedGarbage.Proof.Framework.Block
@@ -11,6 +15,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.Omega
 import Mathlib.Tactic.Ring
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvBatch
+import VerifiedGarbage.Proof.Weierstrass.X86_64.InvMain
 
 /-!
 # The IFMA inversion on x86-64: the end
@@ -462,5 +467,122 @@ theorem tail_ok (P : InvCfg) (hn : P.M.n = 6) {u : State} {base : Addr} {size : 
       k₃.1 r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr ⊢; exact hr.2.2.2), g₂, g₁]
   · rw [kr₆.rd, kr₅.rd, r₄, k₃.2.2.1, r₂, e₁]
   · rw [kr₆.wr, kr₅.wr, wr₄, k₃.2.2.2, w₂, e₁]
+
+theorem top_iff (F : Nat → Nat) (hF : ∀ j < 8, F j < 2 ^ 52) {v : Int}
+    (hv : V8 (fun j => (F j : Int)) - 2 ^ 51 * (2 ^ 52) ^ 7 = v) :
+    F 7 = 2 ^ 51 - 1 ↔ (-2 ^ 364 ≤ v ∧ v < 0) := by
+  have := hF 0 (by decide); have := hF 1 (by decide); have := hF 2 (by decide); have := hF 3 (by decide)
+  have := hF 4 (by decide); have := hF 5 (by decide); have := hF 6 (by decide); have := hF 7 (by decide)
+  simp only [V8] at hv
+  omega
+
+theorem unch_of_outside {base : Addr} {o n : Nat} {m m' : Mem} (h : Outside base o n m m') : Unch base [(o, n)] m m' :=
+  fun x hx => h x (hx _ (List.mem_singleton_self _))
+
+/-- The end: the last update, the sign, `a`'s words, the seeded `finish`. -/
+theorem finI_ok (P : InvCfg) (hn : P.M.n = 6) {base : Addr} {size m mi : Nat} {x c : Int} {j n N : Nat}
+    {d f g a b : Int} {s : State} (hL : InvLay P size) (G : IGlob base size P.tbl m mi x)
+    (B : PInv base size P.tbl m mi x c j n N d f g a b s) (hM : ModOkW P.M size m s.mem base) {sd md : Nat}
+    (hS : P.seed = some (sd, md)) :
+    WP isa (.block (finishI P)) s fun t => ∃ d' f' g' a' b' : Int,
+      RunOk m x c (j + 1) (n + N) d' f' g' a' b' ∧ ∃ A : Nat, (A : Int) = Divstep.norm m a' ∧
+      wordsVal t.mem base P.acc P.M.n = (if -2 ^ 364 ≤ f' ∧ f' < 0 then m - A else A) ∧
+      KeepRegs (powClob P.M.n) s t ∧ Unch base (invW P) s.mem t.mem := by
+  have nw := B.scr.nowrap
+  have htbl := hL.tbl; unfold invTbl at htbl; rw [hn] at htbl
+  have eL : P.L = 7 := by simp only [InvCfg.L, hn]
+  have eA : P.sA = P.tbl + 112 := by simp only [InvCfg.sA, eL]
+  have eF : P.sF = P.tbl := rfl
+  have e448 : ((2 ^ (64 * P.L) : Nat) : Int) = 2 ^ 448 := by
+    simp only [Nat.cast_pow, Nat.cast_ofNat]; rw [show 64 * P.L = 448 by rw [eL]]
+  rw [finishI]
+  simp only [List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (updLast_ok G B) fun u ⟨a', b', xu, R, gu, mu, ru, wu⟩ => ?_
+  have gu' : u.gpr = s.gpr := congrArg GV.GP.gpr gu
+  have hu : Scr u base size := ⟨by rw [gu']; exact B.scr.rdi, wu ▸ B.scr.wr, nw⟩
+  rw [WP.block_append_iff]
+  refine WP.mono (fmask_ok hu (D := P.tbl) (by simp only [oBS]; omega) (by rw [mu]; exact B.bs)
+    (xu.lt 7 (by decide) 0 (by decide))) fun u₂ ⟨r10, O₂, g₂, v₂, r₂, w₂⟩ => ?_
+  have hu₂ : Scr u₂ base size := ⟨by rw [g₂ _ (by decide)]; exact hu.rdi, w₂ ▸ hu.wr, nw⟩
+  rw [show ∀ (A B C D F : List Instr), A ++ (B ++ (C ++ (D ++ F))) = (A ++ (B ++ (C ++ D))) ++ F from
+    fun _ _ _ _ _ => by simp only [List.append_assoc], WP.block_append_iff]
+  have T := tail_ok P hn hu₂ htbl fun j hj => by rw [v₂]; exact xu.lt j hj 2 (by decide)
+  refine WP.mono T fun t₃ ⟨⟨ca, hca⟩, w48, w40, O₃, g₃, r₃, wr₃⟩ => ?_
+  have hs₃ : Scr t₃ base size := ⟨by rw [g₃ _ (by decide)]; exact hu₂.rdi, wr₃ ▸ hu₂.wr, nw⟩
+  have U₃ : Unch base [(P.tbl, invTbl P.M.n)] s.mem t₃.mem := by
+    rw [← mu]
+    refine fun y hy => ?_
+    have hy' := hy _ (List.mem_singleton_self _)
+    simp only [invTbl, hn] at hy'
+    rw [O₃ y (by omega), O₂ y (by simp only [oCW]; omega)]
+  have hM₃ : ModOkW P.M size m t₃.mem base := modOk_out hM U₃ (fun w hw => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    subst hw; have := hL.mo_tbl; unfold invTbl at this; exact this) nw
+  -- `f`'s sign.
+  have ha : wOf u₂ 2 = a' := by
+    have h := xu.val 2 (by decide); simp only [w4] at h
+    simp only [wOf, v₂]; exact h
+  have hv0 := xu.val 0 (by decide); simp only [w4] at hv0
+  have hti := top_iff (fun j => (qword256 (u.vy (X j)) 0).toNat) (fun j hj => xu.lt j hj 0 (by decide)) hv0
+  beta_reduce at hti
+  generalize (qword256 (u.vy (X 7)) 0).toNat = T7 at r10 hti
+  obtain ⟨W, hW⟩ : ∃ W : Int, (wordsVal t₃.mem base P.sF 7 : Int) = W := ⟨_, rfl⟩
+  have hWv := wordsVal7 t₃.mem base P.sF
+  have hw : ∀ i < 7, (word t₃.mem base (P.sF + 8 * i)).toNat < 2 ^ 64 := fun i _ => BitVec.isLt _
+  have h5 := hw 0 (by decide); have h6 := hw 1 (by decide); have h7 := hw 2 (by decide)
+  have h8 := hw 3 (by decide); have h9 := hw 4 (by decide)
+  rw [show P.sF + 8 * 5 = P.sF + 40 by omega, show P.sF + 8 * 6 = P.sF + 48 by omega, w48, w40, r10] at hWv
+  obtain ⟨σ, hσ⟩ : ∃ σ : Int, (T7 = 2 ^ 51 - 1 → σ = 1 ∧ 2 ^ 448 - 2 ^ 320 ≤ W ∧ W < 2 ^ 448) ∧
+      (¬ T7 = 2 ^ 51 - 1 → σ = 0 ∧ 0 ≤ W ∧ W < 2 ^ 320) := by
+    by_cases h : T7 = 2 ^ 51 - 1
+    · refine ⟨1, fun _ => ⟨rfl, ?_⟩, fun h' => absurd h h'⟩
+      simp only [h, ↓reduceIte, show (-1 : BitVec 64).toNat = 2 ^ 64 - 1 from rfl] at hWv
+      rw [← hW, hWv]; omega
+    · refine ⟨0, fun h' => absurd h' h, fun _ => ⟨rfl, ?_⟩⟩
+      simp only [h, ↓reduceIte, show (0 : BitVec 64).toNat = 0 from rfl] at hWv
+      rw [← hW, hWv]; omega
+  obtain ⟨Mq, hMq⟩ : ∃ Mq : Int, ((2 ^ (64 * P.L) : Nat) : Int) = Mq := ⟨_, rfl⟩
+  have hMq4 : Mq = 2 ^ 448 := by rw [← hMq]; exact e448
+  have hsg : W - Mq * σ < 0 ↔ T7 = 2 ^ 51 - 1 := by
+    subst hMq4
+    by_cases h : T7 = 2 ^ 51 - 1
+    · have := hσ.1 h; simp only [h, iff_true]; omega
+    · have := hσ.2 h; simp only [h, iff_false]; omega
+  have hb : -2 ^ 384 < W - Mq * σ ∧ W - Mq * σ < 2 ^ 384 := by
+    subst hMq4
+    by_cases h : T7 = 2 ^ 51 - 1
+    · have := hσ.1 h; omega
+    · have := hσ.2 h; omega
+  have hmP : ((2 ^ (64 * P.M.n) : Nat) : Int) = 2 ^ 384 := by
+    simp only [Nat.cast_pow, Nat.cast_ofNat]; rw [show 64 * P.M.n = 384 by rw [hn]]
+  have hI : IInv P base ⟨(t₃.gpr .rbx).toInt, W - Mq * σ, (wordsVal t₃.mem base P.sG P.L : Int), a',
+      (wordsVal t₃.mem base P.sB P.L : Int)⟩ t₃ := by
+    refine ⟨BitVec.ofInt_toInt.symm, ?_, rfl, ?_, rfl⟩
+    · show _ % _ = (W - Mq * σ) % _
+      rw [hMq, eL, hW, Int.sub_mul_emod_self_left]
+    · show _ % _ = a' % _
+      rw [hMq, eL, hca, ha, ← hMq4, Int.add_mul_emod_self_left]
+  refine WP.mono (finishS_ok hL hs₃ hM₃ hI hS R.a0 R.a1 (by rw [hmP]; exact hb.1) (by rw [hmP]; exact hb.2))
+    fun t ⟨A, hA, hacc, K₄, U₄⟩ => ?_
+  dsimp only at hacc
+  refine ⟨_, _, _, a', _, R, A, hA, ?_, ?_, ?_⟩
+  · rw [hacc]
+    by_cases h : T7 = 2 ^ 51 - 1
+    · simp only [hsg.mpr h, hti.mp h, ↓reduceIte, and_self]
+    · simp only [show ¬ (W - Mq * σ < 0) from fun e => h (hsg.mp e),
+        show ¬ (-2 ^ 364 ≤ -(pend N d f g).f ∧ -(pend N d f g).f < 0) from fun e => h (hti.mpr e), ↓reduceIte]
+  · refine ⟨fun r hr => ?_, by rw [K₄.rd, r₃, r₂, ru], by rw [K₄.wr, wr₃, w₂, wu]⟩
+    have hsub : ∀ r' ∈ [Reg.rax, .rcx, .r8, .r9, .r10], r' ∈ powClob P.M.n := by rw [hn]; decide
+    have n3 : r ∉ [Reg.rax, .rcx, .r8, .r9] := fun h => hr (hsub r (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢
+      rcases h with h | h | h | h <;> simp only [h, true_or, or_true]))
+    have n2 : r ∉ [Reg.rax, .r10] := fun h => hr (hsub r (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢
+      rcases h with h | h <;> simp only [h, true_or, or_true]))
+    rw [K₄.gpr r hr, g₃ r n3, g₂ r n2, gu']
+  · refine (U₃.trans U₄).mono fun w hw => ?_
+    simp only [invW, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
+    rcases hw with hw | hw | hw | hw <;> simp only [hw, true_or, or_true]
 
 end VG.Proof.Weierstrass.X86_64.IV
