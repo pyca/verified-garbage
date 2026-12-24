@@ -105,29 +105,17 @@ bl {vg_mldsa_small_table4}
 bl {vg_mldsa_small_table4}
 cbnz x22, 210f
 .inst 0x91180320,0xd2803401,0xd281ffe2,0xd2820003,0xd2958004,0x8b040344
-bl {vg_mldsa_bit_unpack}
 .inst 0xd2958000,0x8b000340
-bl {vg_mldsa_ntt_lazy}
 .inst 0x911e8320,0xd2803401,0xd281ffe2,0xd2820003,0xd2960004,0x8b040344
-bl {vg_mldsa_bit_unpack}
 .inst 0xd2960000,0x8b000340
-bl {vg_mldsa_ntt_lazy}
 .inst 0x91250320,0xd2803401,0xd281ffe2,0xd2820003,0xd2968004,0x8b040344
-bl {vg_mldsa_bit_unpack}
 .inst 0xd2968000,0x8b000340
-bl {vg_mldsa_ntt_lazy}
 .inst 0x912b8320,0xd2803401,0xd281ffe2,0xd2820003,0xd2970004,0x8b040344
-bl {vg_mldsa_bit_unpack}
 .inst 0xd2970000,0x8b000340
-bl {vg_mldsa_ntt_lazy}
 .inst 0x91320320,0xd2803401,0xd281ffe2,0xd2820003,0xd2978004,0x8b040344
-bl {vg_mldsa_bit_unpack}
 .inst 0xd2978000,0x8b000340
-bl {vg_mldsa_ntt_lazy}
 .inst 0x91388320,0xd2803401,0xd281ffe2,0xd2820003,0xd2980004,0x8b040344
-bl {vg_mldsa_bit_unpack}
 .inst 0xd2980000,0x8b000340
-bl {vg_mldsa_ntt_lazy}
 b 211f
 210:
 .inst 0xd2958000,0x8b000340,0x910002a1,0xd2800802
@@ -343,18 +331,26 @@ cbnz w24, 246f
 b 247f
 246:
 .inst 0xd2828000,0x8b000340
-bl {vg_mldsa_ntt_lazy}
 .inst 0xd2828000,0x8b000340,0xd2958001,0x8b010341,0xd2850002,0x8b020342,0xd28d0003,0x8b030343
 .inst 0xd2830004,0x8b040344,0x529fe005,0x72a00065,0x529fe006,0x72a00066
-bl {vg_mldsa_fused_pair_h}
+.inst 0x91000087,0x91000064,0x91000043,0x910000e2,0xd280c000,0x8b000320,0x91300341,0xd2800625
+bl {vg_mldsa_t0_hint}
+.inst 0xf941cb49,0x0b000129,0xf901cb49,0xd360fc00,0x0a000318,0xd2830002,0x8b020342,0xd280f400,0x8b000320,0x91300341
+bl {vg_mldsa_t0_hint}
 .inst 0xf941cb49,0x0b000129,0xf901cb49,0xd360fc00,0x0a000318,0xd2828000,0x8b000340,0xd2968001
 .inst 0x8b010341,0xd2860002,0x8b020342,0xd28e0003,0x8b030343,0xd2830004,0x8b040344,0x529fe005
 .inst 0x72a00065,0x529fe006,0x72a00066
-bl {vg_mldsa_fused_pair_h}
+.inst 0x91000087,0x91000064,0x91000043,0x910000e2,0xd2812800,0x8b000320,0x91300341,0xd2800625
+bl {vg_mldsa_t0_hint}
+.inst 0xf941cb49,0x0b000129,0xf901cb49,0xd360fc00,0x0a000318,0xd2830002,0x8b020342,0xd2815c00,0x8b000320,0x91300341
+bl {vg_mldsa_t0_hint}
 .inst 0xf941cb49,0x0b000129,0xf901cb49,0xd360fc00,0x0a000318,0xd2828000,0x8b000340,0xd2978001
 .inst 0x8b010341,0xd2870002,0x8b020342,0xd28f0003,0x8b030343,0xd2830004,0x8b040344,0x529fe005
 .inst 0x72a00065,0x529fe006,0x72a00066
-bl {vg_mldsa_fused_pair_h}
+.inst 0x91000087,0x91000064,0x91000043,0x910000e2,0xd2819000,0x8b000320,0x91300341,0xd2800625
+bl {vg_mldsa_t0_hint}
+.inst 0xf941cb49,0x0b000129,0xf901cb49,0xd360fc00,0x0a000318,0xd2830002,0x8b020342,0xd281c400,0x8b000320,0x91300341
+bl {vg_mldsa_t0_hint}
 .inst 0xf941cb49,0x0b000129,0xf901cb49,0xd360fc00,0x0a000318,0xf941cb49,0xd100e129,0xd37ffd29
 .inst 0x0a090318
 cbnz w24, 248f
@@ -405,8 +401,6 @@ bl {vg_mldsa_hint_bit_pack}
         vg_mldsa_seed_indices = sym crate::mldsa44::vg_mldsa_seed_indices::vg_mldsa_seed_indices,
         vg_mldsa_rej_ntt_poly3_sha3 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
         vg_mldsa_small_table4 = sym crate::mldsa65::vg_mldsa_small_table4::vg_mldsa_small_table4,
-        vg_mldsa_bit_unpack = sym crate::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
-        vg_mldsa_ntt_lazy = sym crate::mldsa44::vg_mldsa_ntt_lazy::vg_mldsa_ntt_lazy,
         vg_keccak_absorb_scratch_sha3 = sym crate::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym crate::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym crate::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
@@ -421,7 +415,7 @@ bl {vg_mldsa_hint_bit_pack}
         vg_mldsa_sum_windows4 = sym crate::mldsa65::vg_mldsa_sum_windows4::vg_mldsa_sum_windows4,
         vg_mldsa_signed_add_norm = sym crate::mldsa44::vg_mldsa_signed_add_norm::vg_mldsa_signed_add_norm,
         vg_mldsa_signed_sub_low_norm = sym crate::mldsa44::vg_mldsa_signed_sub_low_norm::vg_mldsa_signed_sub_low_norm,
-        vg_mldsa_fused_pair_h = sym crate::mldsa44::vg_mldsa_fused_pair_h::vg_mldsa_fused_pair_h,
+        vg_mldsa_t0_hint = sym crate::mldsa44::vg_mldsa_t0_hint::vg_mldsa_t0_hint,
         vg_mldsa_canonicalize_signed = sym crate::mldsa44::vg_mldsa_canonicalize_signed::vg_mldsa_canonicalize_signed,
         vg_mldsa_bit_pack = sym crate::mldsa44::vg_mldsa_bit_pack::vg_mldsa_bit_pack,
         vg_mldsa_hint_bit_pack = sym crate::mldsa44::vg_mldsa_hint_bit_pack::vg_mldsa_hint_bit_pack,
