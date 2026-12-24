@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv
+public import VerifiedGarbage.Impl.Weave
 
 /-!
 # Short Weierstrass curves on x86-64: inversion with the update in IFMA lanes
@@ -25,7 +26,7 @@ registers, one batch behind them.
   their operand off the high halves (the sign masks `MD`, `MA`), the top
   limb's `2^51` is taken off at limbs `7` and `6` (`UNB`, `UNB6`).
 * The batch's update runs with the next batch's steps spread among them
-  (`spread`); the next batch's low words (`lowWords`) are computed from the
+  (`Impl.Weave.weave`); the next batch's low words (`lowWords`) are computed from the
   matrix and the low limbs of the update, as `-(M F >> 51)`.
 * The first update is by `2^51 I` (the low words `-f`, `-g`), and each
   multiplies `a`'s factor by `2`: the seed is `2^19 R² mod m` (`seedOfI`).
@@ -223,21 +224,9 @@ def stepsFull : List Instr :=
 /-- The last batch's `18` steps. -/
 def stepsLast : List Instr := chunkR 15 true false ++ chunkR 3 false true
 
-/-! ## Spreading the update among the steps -/
-
-/-- How many of `m` instructions come before the `i + 1`-th of `n`. -/
-def spreadAt (m n i : Nat) : Nat := min m (i * m / n + 1)
-
-/-- `U` spread evenly among `S`, each in its order. -/
-def spread (U S : List Instr) : List Instr :=
-  (S.zipIdx.flatMap fun (s, i) =>
-    let a := if i = 0 then 0 else spreadAt U.length S.length (i - 1)
-    (U.drop a).take (spreadAt U.length S.length i - a) ++ [s]) ++
-  U.drop (spreadAt U.length S.length (S.length - 1))
-
 /-- A batch's update (with `CW`) and divsteps. -/
 def iter (D : Nat) (steps : List Instr) : List Instr :=
-  [.alu .xor .rbx (.imm (-1))] ++ spread (update D ++ cwStores D) steps ++ [.alu .xor .rbx (.imm (-1))]
+  [.alu .xor .rbx (.imm (-1))] ++ Impl.Weave.weave (update D ++ cwStores D) steps ++ [.alu .xor .rbx (.imm (-1))]
 
 /-- A batch of `51` steps, then the next's low words and matrix, and the count. -/
 def batchFull (D : Nat) : List Instr :=
