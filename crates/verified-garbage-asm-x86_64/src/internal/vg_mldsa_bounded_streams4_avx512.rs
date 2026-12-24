@@ -12,9 +12,11 @@
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_bounded_streams4_avx512() {
     core::arch::naked_asm!(
         r#"mov r10, rdi
-mov r9d, esi
 mov r11, rdx
-mov rdi, rcx
+mov rdi, rdx
+add rdi, 9216
+mov r9d, esi
+mov r8d, ecx
 cmp r8, 1
 je 20f
 mov rax, QWORD PTR [r10]

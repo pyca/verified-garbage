@@ -309,9 +309,7 @@ add rdi, 1216
 mov esi, 7
 mov rdx, rbx
 add rdx, 49152
-mov rcx, rbx
-add rcx, 58368
-mov r8d, 2
+mov ecx, 2
 mov r11, QWORD PTR [rsp+40]
 call r11
 mov r14d, eax
@@ -455,10 +453,8 @@ mov rdi, rbx
 add rdi, 1216
 mov esi, 11
 mov rdx, rbx
-add rdx, 53760
-mov rcx, rbx
-add rcx, 58368
-mov r8d, 1
+add rdx, 49152
+mov ecx, 1
 mov r11, QWORD PTR [rsp+40]
 call r11
 mov r14d, eax
@@ -470,7 +466,7 @@ mov esi, 4
 mov rdx, rbx
 add rdx, 43008
 mov rcx, rbx
-add rcx, 57216
+add rcx, 52608
 mov r8d, r14d
 mov r11, QWORD PTR [rsp+64]
 call r11
@@ -487,7 +483,7 @@ mov esi, 4
 mov rdx, rbx
 add rdx, 44032
 mov rcx, rbx
-add rcx, 56064
+add rcx, 51456
 mov r8d, r14d
 mov r11, QWORD PTR [rsp+64]
 call r11
@@ -504,7 +500,7 @@ mov esi, 4
 mov rdx, rbx
 add rdx, 45056
 mov rcx, rbx
-add rcx, 54912
+add rcx, 50304
 mov r8d, r14d
 mov r11, QWORD PTR [rsp+64]
 call r11

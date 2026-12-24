@@ -309,9 +309,7 @@ add rdi, 1216
 mov esi, 7
 mov rdx, rbx
 add rdx, 31744
-mov rcx, rbx
-add rcx, 40960
-mov r8d, 2
+mov ecx, 2
 mov r11, QWORD PTR [rsp+40]
 call r11
 mov r14d, eax
