@@ -66,12 +66,12 @@ pub const VG_POLY1305_UPDATE_IFMA_FEATURES: verified_garbage_cpu::Features = ver
 /// * `state` must be valid for reads and writes of 128 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 176 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f` and `avx512ifma` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_poly1305_update_ifma(state: *mut [u64; 16], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAAAAPYEJABJieBJg8AISYkYTYlgEE2JaBhNiXAgTYl4KEmJ9EmD5A9IidZNheQ="
+        r#".base64 "VUiJ5VNIgeyIAAAA9gQkAEmJ4EmDwAhJiRhNiWAQTYloGE2JcCBNiXgoSYn0SYPkD0iJ1k2F5A=="
 je 20f
 .base64 "uBAAAABMKeBIOcE="
 jb 21f
@@ -103,7 +103,7 @@ je 28f
 .base64 "SYPkD0QPti5GiGwnOEiDxgFJg8QBSIPoAQ=="
 jne 29b
 28:
-.base64 "SYsfTYtnEE2LbxhNi3cgTYt/KEiBxIgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9Ig+wI9gQkAEiB7JgAAAD2BCQASIHEmAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
+.base64 "SYsfTYtnEE2LbxhNi3cgTYt/KEiBxIgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9Ig+wI9gQkAEiB7JgAAAD2BCQASIHEmAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbW13D"
 .p2align 6"#,
         vg_poly1305_blocks_ifma = sym super::poly1305::vg_poly1305_blocks_ifma::vg_poly1305_blocks_ifma,
     )
@@ -123,12 +123,12 @@ pub const VG_POLY1305_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = v
 /// * `state` must be valid for reads and writes of 128 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 176 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_poly1305_update_avx512(state: *mut [u64; 16], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAAAAPYEJABJieBJg8AISYkYTYlgEE2JaBhNiXAgTYl4KEmJ9EmD5A9IidZNheQ="
+        r#".base64 "VUiJ5VNIgeyIAAAA9gQkAEmJ4EmDwAhJiRhNiWAQTYloGE2JcCBNiXgoSYn0SYPkD0iJ1k2F5A=="
 je 20f
 .base64 "uBAAAABMKeBIOcE="
 jb 21f
@@ -160,7 +160,7 @@ je 28f
 .base64 "SYPkD0QPti5GiGwnOEiDxgFJg8QBSIPoAQ=="
 jne 29b
 28:
-.base64 "SYsfTYtnEE2LbxhNi3cgTYt/KEiBxIgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9Ig+wI9gQkAEiB7JgAAAD2BCQASIHEmAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
+.base64 "SYsfTYtnEE2LbxhNi3cgTYt/KEiBxIgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9Ig+wI9gQkAEiB7JgAAAD2BCQASIHEmAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbW13D"
 .p2align 6"#,
         vg_poly1305_blocks_avx512 = sym super::poly1305::vg_poly1305_blocks_avx512::vg_poly1305_blocks_avx512,
     )
@@ -180,12 +180,12 @@ pub const VG_POLY1305_UPDATE_AVX2_FEATURES: verified_garbage_cpu::Features = ver
 /// * `state` must be valid for reads and writes of 128 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 176 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_poly1305_update_avx2(state: *mut [u64; 16], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAAAAPYEJABJieBJg8AISYkYTYlgEE2JaBhNiXAgTYl4KEmJ9EmD5A9IidZNheQ="
+        r#".base64 "VUiJ5VNIgeyIAAAA9gQkAEmJ4EmDwAhJiRhNiWAQTYloGE2JcCBNiXgoSYn0SYPkD0iJ1k2F5A=="
 je 20f
 .base64 "uBAAAABMKeBIOcE="
 jb 21f
@@ -217,7 +217,7 @@ je 28f
 .base64 "SYPkD0QPti5GiGwnOEiDxgFJg8QBSIPoAQ=="
 jne 29b
 28:
-.base64 "SYsfTYtnEE2LbxhNi3cgTYt/KEiBxIgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9Ig+wI9gQkAEiB7JgAAAD2BCQASIHEmAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
+.base64 "SYsfTYtnEE2LbxhNi3cgTYt/KEiBxIgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9Ig+wI9gQkAEiB7JgAAAD2BCQASIHEmAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbW13D"
 .p2align 6"#,
         vg_poly1305_blocks_avx2 = sym super::poly1305::vg_poly1305_blocks_avx2::vg_poly1305_blocks_avx2,
     )
@@ -234,11 +234,11 @@ jne 29b
 /// * `state` must be valid for reads and writes of 128 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 176 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_poly1305_update(state: *mut [u64; 16], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAAAAPYEJABJieBJg8AISYkYTYlgEE2JaBhNiXAgTYl4KEmJ9EmD5A9IidZNheQ="
+        r#".base64 "VUiJ5VNIgeyIAAAA9gQkAEmJ4EmDwAhJiRhNiWAQTYloGE2JcCBNiXgoSYn0SYPkD0iJ1k2F5A=="
 je 20f
 .base64 "uBAAAABMKeBIOcE="
 jb 21f
@@ -270,7 +270,7 @@ je 28f
 .base64 "SYPkD0QPti5GiGwnOEiDxgFJg8QBSIPoAQ=="
 jne 29b
 28:
-.base64 "SYsfTYtnEE2LbxhNi3cgTYt/KEiBxIgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9Ig+wI9gQkAEiB7JgAAAD2BCQASIHEmAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
+.base64 "SYsfTYtnEE2LbxhNi3cgTYt/KEiBxIgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9Ig+wI9gQkAEiB7JgAAAD2BCQASIHEmAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbW13D"
 .p2align 6"#,
         vg_poly1305_blocks = sym super::poly1305::vg_poly1305_blocks::vg_poly1305_blocks,
     )

@@ -11,6 +11,9 @@ public import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.ChaCha20.ScrubLocal
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
+import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # ChaCha20's `apply` without secret residue (x86-64)
@@ -65,8 +68,8 @@ theorem applyOut (stack : Nat) : PostOut (applyContract X86_64.abi stack) (apply
 (`Impl.ChaCha20.X86_64.Fn.apply`) meets its contract in constant time and
 returns without secret residue: its code is its code over a stub, with
 `v`'s where it calls it (`Fill`). -/
-theorem apply_scrubbed (v : XorImpl) :
-    VerifiedScrubbed target (Impl.ChaCha20.X86_64.Fn.apply v.level v.callee)
+theorem apply_scrubbed.body (v : XorImpl) :
+    VerifiedScrubbed target (Impl.ChaCha20.X86_64.Fn.apply.body v.level v.callee)
       (Spec.ChaCha20.applyApi.contract X86_64.abi 24) 32 :=
   verifiedScrubbedAllFill (api := Spec.ChaCha20.applyApi) (ks := 0) (n := fun _ => 16)
     (a := Impl.ChaCha20.X86_64.Stream.apply ⟨"", .block [], 0, 0, 0, false⟩)
@@ -77,8 +80,27 @@ theorem apply_scrubbed (v : XorImpl) :
       spSafe := Proof.ChaCha20.X86_64.Stream.apply_spSafe v }
     v.level (applyOut _) (by have := v.side; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
 
+/-- `apply_scrubbed.body` in a frame with a record. -/
+theorem apply_scrubbed (v : XorImpl) :
+    VerifiedScrubbed target (Impl.ChaCha20.X86_64.Fn.apply v.level v.callee)
+      (Spec.ChaCha20.applyApi.contract X86_64.abi (24 + 16)) 32 :=
+  have hf := fill_facts (ks := 0) (k := v.level.level) (n := fun _ => 16) (stack := 24)
+    (a := Impl.ChaCha20.X86_64.Stream.apply ⟨"", .block [], 0, 0, 0, false⟩)
+    (b := Impl.ChaCha20.X86_64.Stream.apply v.callee) (by have := v.side; fill_calls) (by lit_decide)
+  framed_scrubKs (c := Impl.ChaCha20.X86_64.Stream.apply v.callee) (n := 24) (apply_scrubbed.body v)
+    (applyOut _) (Proof.ChaCha20.X86_64.Stream.apply_spSafe v) hf.1 (Nat.le_refl _) hf.2
+    (hsat := by
+      refine VG.X86_64.sat_regsOf [] ?_ ?_ ?_ ?_
+      · decide
+      · decide
+      · decide +kernel
+      · trivial)
+
 theorem apply_spSafeFn (v : XorImpl) :
-    (Impl.ChaCha20.X86_64.Fn.apply v.level v.callee).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.ChaCha20.X86_64.Stream.apply_spSafe v)
+    (Impl.ChaCha20.X86_64.Fn.apply v.level v.callee).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.ChaCha20.X86_64.Fn.apply
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.ChaCha20.X86_64.Fn.apply.body
+  exact scrubKs_spSafe (Proof.ChaCha20.X86_64.Stream.apply_spSafe v)
 
 end VG.Proof.ChaCha20.X86_64.Scrub
