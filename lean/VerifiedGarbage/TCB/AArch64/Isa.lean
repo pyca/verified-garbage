@@ -49,8 +49,8 @@ Modelling choices:
 * The condition flags PSTATE.N, Z, C and V: ADDS/ADCS/SUBS/SBCS, ANDS, CMP, TST and
   CCMP write them; ADCS/SBCS/ADC/SBC and CSEL with the condition HS read C,
   and CCMP, CSEL and CSNEG with a condition code (`CondCode`) read all four.
-  Control flow uses `cbz`/`cbnz`, and `b.cond` with the conditions of `Cond`,
-  which read all four. A call makes NZCV
+  Control flow uses `cbz`/`cbnz`, `tbz`/`tbnz`, and `b.cond` with the conditions of
+  `Cond`, which read all four. A call makes NZCV
   unknown, since it is undefined at a public interface (AAPCS64 §6.1.1).
 * Immediates that the instruction cannot encode make the instruction fault,
   so verified code only ever contains encodable instructions.
@@ -882,6 +882,10 @@ inductive Cond
   | zero (sz : Size) (r : Reg)
   /-- `cbnz r, …`: the register (of the given size) is not zero -/
   | nonzero (sz : Size) (r : Reg)
+  /-- `tbz xr, #b, …`: bit `b` of the register is 0, `b < 64` -/
+  | bitClear (r : Reg) (b : Nat)
+  /-- `tbnz xr, #b, …`: bit `b` of the register is 1, `b < 64` -/
+  | bitSet (r : Reg) (b : Nat)
   /-- `b.eq`: Z = 1 -/
   | eq
   /-- `b.ne`: Z = 0 -/
@@ -2031,12 +2035,18 @@ def addrs : Instr → State → List Addr
   | _, _ => []
 
 /-- DDI 0487 C6.2, "CBZ"/"CBNZ": the branch is taken iff the operand is (not) zero.
+"TBZ": `if operand[bit_pos] == '0' then BranchTo{64}(PC64() + offset, …)`, and
+"TBNZ" with `!=`, with `operand = X{datasize}(t)`, `datasize = 32 << UInt(b5)` and
+`bit_pos = UInt(b5::b40)`, six bits (DDI 0602, A64 ISA XML 2026-09): the branch is
+taken iff bit `bit_pos` of the register is 0 (1), and another bit faults here.
 "B.cond": `if ConditionHolds(condition) then BranchTo{64}(PC64() + offset, …)`,
 with `condition = cond` (DDI 0602, A64 ISA XML 2026-09): it is taken iff
 `CondCode.holds`. Only the conditions of `Cond` are modelled. -/
 def eval : Cond → State → Option Bool
   | .zero sz r, s => some (s.read sz r == 0)
   | .nonzero sz r, s => some (s.read sz r != 0)
+  | .bitClear r b, s => if b < 64 then some (!(s.read .x r).getLsbD b) else none
+  | .bitSet r b, s => if b < 64 then some ((s.read .x r).getLsbD b) else none
   | .eq, s => some (CondCode.holds s .eq)
   | .ne, s => some (CondCode.holds s .ne)
   | .hs, s => some (CondCode.holds s .hs)

@@ -8,12 +8,12 @@ import VerifiedGarbage.Proof.Framework.AArch64.Inline
 meta import VerifiedGarbage.Proof.Framework.AArch64.Inline
 
 /-!
-# AArch64 condition flags: ADDS/SUBS, TST, CCMP, CSEL, CSNEG and B.cond
+# AArch64 condition flags: ADDS/SUBS, TST, CCMP, CSEL, CSNEG and B.cond; and TBZ and TBNZ
 
 Expected results below were produced by the same instructions in a Clang
 inline-assembly probe on an Apple M1 Max (macOS 27), the flags set beforehand
 with `msr nzcv` and read back with `mrs`: NZCV is written as a nibble (N in
-bit 3, V in bit 0). Those of B.cond were produced the same way on an Arm
+bit 3, V in bit 0). Those of B.cond, TBZ and TBNZ were produced the same way on an Arm
 Neoverse-N1 (Linux, in a virtual machine). These are instruction-semantic checks, not cryptographic
 known-answer vectors.
 -/
@@ -242,5 +242,28 @@ def taken (c : Cond) : String :=
 
 -- The flags are not tracked, so no branch on them is public.
 #guard [Cond.eq, .ne, .hs, .lo, .hi, .ls, .ge, .lt, .gt, .le].all fun c => !AArch64.Taint.condPub (AArch64.Taint.ofRegs [.x0, .x1]) c
+
+/-! ## `tbz` and `tbnz` -/
+
+/-- Whether `tbz` and `tbnz` of each bit of `bs` are taken, with `a` in `x1`. -/
+def bits (a : BitVec 64) (bs : List Nat) : List (Option Bool × Option Bool) :=
+  bs.map fun b => (eval (.bitClear .x1 b) (input 0 a 0), eval (.bitSet .x1 b) (input 0 a 0))
+
+def no : Option Bool × Option Bool := (some true, some false)
+def yes : Option Bool × Option Bool := (some false, some true)
+
+#guard bits 0x0000000000000005 [0, 1, 2, 3, 63] == [yes, no, yes, no, no]
+#guard bits 0xfffffffffffffff7 [0, 1, 2, 3, 63] == [yes, yes, yes, no, yes]
+#guard bits 0x8000000100000000 [0, 31, 32, 33, 62, 63] == [no, no, yes, no, no, yes]
+#guard bits 0x7ffffffe80000000 [30, 31, 32, 33, 62, 63] == [no, yes, no, yes, yes, no]
+-- A register has no bit 64, and the instruction no field for it.
+#guard bits 0 [64, 127] == [(none, none), (none, none)] && bits (-1) [64, 127] == [(none, none), (none, none)]
+
+#guard [Cond.bitClear .x3 0, .bitSet .x30 63].map (printer.branch · "2b") ==
+  [[.text "tbz x3, #0, 2b"], [.text "tbnz x30, #63, 2b"]]
+
+-- The branch is on a secret unless its register is public.
+#guard [Cond.bitClear .x1 0, .bitSet .x1 0].all fun c =>
+  AArch64.Taint.condPub (AArch64.Taint.ofRegs [.x1]) c && !AArch64.Taint.condPub (AArch64.Taint.ofRegs [.x0, .x2]) c
 
 end VG.Test.AArch64Flags

@@ -178,7 +178,7 @@ def link : List Instr → Option (Bool × Lane)
 
 /-- The register a branch reads, or the flags. -/
 def creg : Cond → Nat
-  | .zero _ r | .nonzero _ r => gb r
+  | .zero _ r | .nonzero _ r | .bitClear r _ | .bitSet r _ => gb r
   | .eq | .ne | .hs | .lo | .hi | .ls | .ge | .lt | .gt | .le => FL
 
 /-- Every bit of `a` is one of `b`. -/
@@ -1171,6 +1171,7 @@ theorem eval_sim {D : Nat} {r s : State} (h : Sim D r s) {c : Cond} (hc : Nat.be
   cases c with
   | zero sz q => exact congrArg (fun x : BitVec 64 => some (x.setWidth sz.bits == 0)) (h.g hc)
   | nonzero sz q => exact congrArg (fun x : BitVec 64 => some (x.setWidth sz.bits != 0)) (h.g hc)
+  | bitClear q b | bitSet q b => simp only [eval, State.read, h.g hc]
   | eq | ne | hs | lo | hi | ls | ge | lt | gt | le =>
     obtain ⟨c, n, z, v⟩ := h.f hc
     simp only [eval, CondCode.holds, c, n, z, v]

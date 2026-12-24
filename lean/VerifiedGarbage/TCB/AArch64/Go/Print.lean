@@ -78,7 +78,7 @@ instructions is what the assembler and linker must see:
   goroutine's stack between the two ("Go's frames" at `push`). The return
   address is where Go's unwinder reads it, at `0(RSP)`, and the highest word of
   the frame stays the caller's saved frame pointer;
-* the branches (`CBZ`, `CBNZ`, and their 32-bit forms `CBZW`, `CBNZW`, and
+* the branches (`CBZ`, `CBNZ`, and their 32-bit forms `CBZW`, `CBNZW`, `TBZ`, `TBNZ`, and
   `JMP`) to Go labels, local to their `TEXT` (`L20`, … for the structured
   code's `20:`, …, `TCB/Print.lean`), and the call (`BL name<>(SB)`) of a
   file-local function, which the assembler and linker lay out;
@@ -319,6 +319,8 @@ def printer : Printer isa where
     | .zero .w r => [.text s!"CBZW {r.go}, {goLabel l}"]
     | .nonzero .x r => [.text s!"CBNZ {r.go}, {goLabel l}"]
     | .nonzero .w r => [.text s!"CBNZW {r.go}, {goLabel l}"]
+    | .bitClear r b => [.text s!"TBZ ${b}, {r.go}, {goLabel l}"]
+    | .bitSet r b => [.text s!"TBNZ ${b}, {r.go}, {goLabel l}"]
     | .eq => [.text s!"BEQ {goLabel l}"]
     | .ne => [.text s!"BNE {goLabel l}"]
     | .hs => [.text s!"BHS {goLabel l}"]

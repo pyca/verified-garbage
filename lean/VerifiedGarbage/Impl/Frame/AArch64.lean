@@ -73,7 +73,7 @@ def plainI : Instr → Bool
 
 /-- Whether a branch's register, if it reads one, is not the frame pointer. -/
 def plainC : Cond → Bool
-  | .zero _ r | .nonzero _ r => !r.isFp
+  | .zero _ r | .nonzero _ r | .bitClear r _ | .bitSet r _ => !r.isFp
   | .eq | .ne | .hs | .lo | .hi | .ls | .ge | .lt | .gt | .le => true
 
 /-- Whether an instruction loads an argument passed on the stack (or one the

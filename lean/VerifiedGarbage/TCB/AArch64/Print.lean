@@ -14,7 +14,7 @@ Each straight-line instruction, and the return, is printed as its machine
 code (`Encode.lean`), `.inst <word>`, after a line `// <the instruction's
 text>`, which the emitter writes in the module's assembly file, not in its code
 (`Rust.assembly`): the
-assembler only copies the words. The branches (`cbz`, `cbnz`, `b.cond`, `b`), the call
+assembler only copies the words. The branches (`cbz`, `cbnz`, `tbz`, `tbnz`, `b.cond`, `b`), the call
 (`bl`), the address of a static (`adrp` and `add`, `symLines`) and
 alignment (`.p2align`) are printed as text, for the assembler and linker to
 lay out.
@@ -491,6 +491,8 @@ def printer : Printer isa where
   branch c l := match c with
     | .zero sz r => [.text s!"cbz {r.name sz}, {l}"]
     | .nonzero sz r => [.text s!"cbnz {r.name sz}, {l}"]
+    | .bitClear r b => [.text s!"tbz {r.name .x}, #{b}, {l}"]
+    | .bitSet r b => [.text s!"tbnz {r.name .x}, #{b}, {l}"]
     | .eq => [.text s!"b.eq {l}"]
     | .ne => [.text s!"b.ne {l}"]
     | .hs => [.text s!"b.hs {l}"]

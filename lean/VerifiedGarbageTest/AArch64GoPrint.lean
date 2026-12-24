@@ -47,6 +47,8 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard [Cond.eq, .ne, .hs, .lo, .hi, .ls, .ge, .lt, .gt, .le].map (fun c => (AArch64Go.printer.branch c "2b").map AArch64Go.arch.goLine) =
   [["BEQ L2"], ["BNE L2"], ["BHS L2"], ["BLO L2"], ["BHI L2"], ["BLS L2"],
     ["BGE L2"], ["BLT L2"], ["BGT L2"], ["BLE L2"]]
+#guard [Cond.bitClear .x3 0, .bitSet .x1 63].map (fun c => (AArch64Go.printer.branch c "2b").map AArch64Go.arch.goLine) =
+  [["TBZ $0, R3, L2"], ["TBNZ $63, R1, L2"]]
 -- `cmp` and `tst` have their operands in the opposite order too, and a `mov`
 -- and a halfword or unscaled load are `MOV`s.
 #guard go (.cmp .x0 .x3) = ["CMP R3, R0"]
