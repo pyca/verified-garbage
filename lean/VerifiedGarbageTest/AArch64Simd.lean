@@ -141,6 +141,8 @@ def xrun (k : Nat) (i : Instr) : Option (BitVec 64) := (exec i (s k)).map (·.gp
 #guard vrun 0 (.smull true .v0 .v1 .v2) == some 0xfbfef852d7189c24034a7f6999ca8d54#128
 #guard vrun 0 (.smlal false .v0 .v1 .v2) == some 0x3c23669d17c4f9e18a1f4f5cd7f2b3df#128
 #guard vrun 0 (.smlal true .v0 .v1 .v2) == some 0x43bd4d96bd9ce22f8ff57bc349c3a3b7#128
+#guard vrun 0 (.smlalH false .v0 .v1 .v2) == some 0x3c234f7fd740f9e18a1f7a69b128b3df#128
+#guard vrun 0 (.smlalH true .v0 .v1 .v2) == some 0x43bd5d84077ce22f8ff5b6c1a6cba3b7#128
 #guard vrun 0 (.umullH false .v0 .v0 .v3) == some 0x08cb2caa1c980db20e77acac01eef4d4#128
 #guard vrun 0 (.pmull false .v0 .v1 .v2) == some 0x1741493c224e681a0d98ad159b352e7c#128
 #guard vrun 0 (.pmull true .v0 .v1 .v2) == some 0x0be6e7a8b9d9791a2b96e51a9bd89254#128
@@ -220,6 +222,7 @@ def xrun (k : Nat) (i : Instr) : Option (BitVec 64) := (exec i (s k)).map (·.gp
 #guard vrun 0 (.umlalH true .v0 .v0 .v0) == some 0x5bd9464702e9d5945c3c7069c3231adc#128
 #guard vrun 0 (.smull true .v0 .v0 .v0) == some 0x141b20cdd5d98f890289661e12820479#128
 #guard vrun 0 (.smlal true .v0 .v0 .v0) == some 0x5bd97611bc5dd5948f346277c27b1adc#128
+#guard vrun 0 (.smlalH true .v0 .v0 .v0) == some 0x5bd9464702e9d5948f347069c3231adc#128
 #guard vrun 0 (.eor3 .v0 .v0 .v1 .v0) == some 0xd5b39162c1984cc4c9c6de1db050fcb1#128
 #guard xrun 0 (.umov .w .x0 .v1 0) == some 0x00000000b050fcb1#64
 #guard xrun 0 (.umov .w .x0 .v1 1) == some 0x00000000c9c6de1d#64
@@ -308,6 +311,8 @@ def xrun (k : Nat) (i : Instr) : Option (BitVec 64) := (exec i (s k)).map (·.gp
 #guard vrun 1 (.smull true .v0 .v1 .v2) == some 0xf7e5c84fc326ee68098edea60238eb5a#128
 #guard vrun 1 (.smlal false .v0 .v1 .v2) == some 0x5c59ed285a0b5c2447db9b5e7528331f#128
 #guard vrun 1 (.smlal true .v0 .v1 .v2) == some 0x4dd0a368b9f8c67e53619de4f2a6a9c9#128
+#guard vrun 1 (.smlalH false .v0 .v1 .v2) == some 0x5c5a05e6edb25c2447db86e8c4c0331f#128
+#guard vrun 1 (.smlalH true .v0 .v1 .v2) == some 0x4dd08414e3dfc67e5361750eeb9ea9c9#128
 #guard vrun 1 (.umullH false .v0 .v0 .v3) == some 0x0000000014377de014b2c2420b2cf79a#128
 #guard vrun 1 (.pmull false .v0 .v1 .v2) == some 0x7c193c7b7397c25d5a1bf2afa5a486b0#128
 #guard vrun 1 (.pmull true .v0 .v1 .v2) == some 0x103e08f3c079d0fc76eefe90abc383a2#128
@@ -387,6 +392,7 @@ def xrun (k : Nat) (i : Instr) : Option (BitVec 64) := (exec i (s k)).map (·.gp
 #guard vrun 1 (.umlalH true .v0 .v0 .v0) == some 0x72c014fcb253ea5637c915dfa6d2e053#128
 #guard vrun 1 (.smull true .v0 .v0 .v0) == some 0x1cd5ccf33362124000544720d25121e4#128
 #guard vrun 1 (.smlal true .v0 .v0 .v0) == some 0x72c0a80c2a33ea564a27065fc2bee053#128
+#guard vrun 1 (.smlalH true .v0 .v0 .v0) == some 0x72c014fcfc23ea564a2715dff6a6e053#128
 #guard vrun 1 (.eor3 .v0 .v0 .v1 .v0) == some 0xdb26ce183543c96b9f9eb90b2c4563c4#128
 #guard xrun 1 (.umov .w .x0 .v1 0) == some 0x000000002c4563c4#64
 #guard xrun 1 (.umov .w .x0 .v1 1) == some 0x000000009f9eb90b#64
@@ -432,6 +438,7 @@ def others (i : Instr) : Bool :=
 #guard others (.vop (.umlalH true .v0 .v1 .v2))
 #guard others (.vop (.smull true .v0 .v1 .v2))
 #guard others (.vop (.smlal true .v0 .v1 .v2))
+#guard others (.vop (.smlalH true .v0 .v1 .v2))
 #guard others (.umov .x .x0 .v1 1)
 #guard others (.fmovDX .v0 .x1)
 #guard others (.fmovXD .x0 .v1)
@@ -560,6 +567,9 @@ def bytesAt (o : Nat) : BitVec 128 :=
 #guard Instr.asm (.vop (.smlal false .v0 .v1 .v2)) == ["smlal v0.2d, v1.2s, v2.2s"]
 #guard Instr.asm (.vop (.smlal true .v0 .v1 .v2)) == ["smlal2 v0.2d, v1.4s, v2.4s"]
 #guard Instr.asm (.vop (.smlal true .v0 .v0 .v0)) == ["smlal2 v0.2d, v0.4s, v0.4s"]
+#guard Instr.asm (.vop (.smlalH false .v0 .v1 .v2)) == ["smlal v0.4s, v1.4h, v2.4h"]
+#guard Instr.asm (.vop (.smlalH true .v0 .v1 .v2)) == ["smlal2 v0.4s, v1.8h, v2.8h"]
+#guard Instr.asm (.vop (.smlalH true .v0 .v0 .v0)) == ["smlal2 v0.4s, v0.8h, v0.8h"]
 #guard Instr.asm (.vop (.pmull false .v0 .v1 .v2)) == ["pmull v0.1q, v1.1d, v2.1d"]
 #guard Instr.asm (.vop (.pmull true .v0 .v1 .v2)) == ["pmull2 v0.1q, v1.2d, v2.2d"]
 #guard Instr.asm (.vop (.pmull8 false .v0 .v1 .v2)) == ["pmull v0.8h, v1.8b, v2.8b"]
@@ -656,6 +666,8 @@ assembles the printed text to. -/
 #guard Instr.encode (.vop (.smull true .v31 .v9 .v18)) == some [0x4EB2C13F]
 #guard Instr.encode (.vop (.smlal false .v0 .v1 .v2)) == some [0x0EA28020]
 #guard Instr.encode (.vop (.smlal true .v31 .v9 .v18)) == some [0x4EB2813F]
+#guard Instr.encode (.vop (.smlalH false .v0 .v1 .v2)) == some [0x0E628020]
+#guard Instr.encode (.vop (.smlalH true .v31 .v9 .v18)) == some [0x4E72813F]
 #guard Instr.encode (.vop (.sm4ekey .v0 .v1 .v2)) == some [0xCE62C820]
 #guard Instr.encode (.vop (.sm4ekey .v7 .v30 .v18)) == some [0xCE72CBC7]
 #guard Instr.asm (.vop (.sm4e .v31 .v9)) == ["sm4e v31.4s, v9.4s"]
@@ -724,6 +736,7 @@ baseline), assembles the printed text to. -/
 #guard isa.requires (.vop (.umlalH false .v0 .v1 .v2)) == []
 #guard isa.requires (.vop (.smull true .v0 .v1 .v2)) == []
 #guard isa.requires (.vop (.smlal false .v0 .v1 .v2)) == []
+#guard isa.requires (.vop (.smlalH false .v0 .v1 .v2)) == []
 #guard isa.requires (.vop (.umull false .v0 .v1 .v2)) == []
 #guard isa.requires (.ldrq .v0 .x1 0) == []
 #guard isa.requires (.umov .x .x0 .v1 0) == []

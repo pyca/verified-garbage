@@ -284,6 +284,8 @@ def VOp.insn : VOp → Ins
   | .smull true d n m => .op "smull2" [.vec d "2d", .vec n "4s", .vec m "4s"]
   | .smlal false d n m => .op "smlal" [.vec d "2d", .vec n "2s", .vec m "2s"]
   | .smlal true d n m => .op "smlal2" [.vec d "2d", .vec n "4s", .vec m "4s"]
+  | .smlalH false d n m => .op "smlal" [.vec d "4s", .vec n "4h", .vec m "4h"]
+  | .smlalH true d n m => .op "smlal2" [.vec d "4s", .vec n "8h", .vec m "8h"]
   | .uaddw false d n m => .op "uaddw" [.vec d "8h", .vec n "8h", .vec m "8b"]
   | .uaddw true d n m => .op "uaddw2" [.vec d "8h", .vec n "8h", m.ob]
   | .mul d n m => .op "mul" [.vec d "4s", .vec n "4s", .vec m "4s"]

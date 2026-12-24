@@ -425,6 +425,9 @@ inductive VOp
   | smull (hi : Bool) (d n m : VReg)
   /-- `smlal vd.2d, vn.2s, vm.2s`, or `smlal2 vd.2d, vn.4s, vm.4s` if `hi` -/
   | smlal (hi : Bool) (d n m : VReg)
+  /-- `smlal vd.4s, vn.4h, vm.4h`, or `smlal2 vd.4s, vn.8h, vm.8h` if `hi` (SMLAL (vector),
+  `size = 01`) -/
+  | smlalH (hi : Bool) (d n m : VReg)
   /-- `uaddw vd.8h, vn.8h, vm.8b`, or `uaddw2 vd.8h, vn.8h, vm.16b` if `hi` (UADDW, `size = 00`) -/
   | uaddw (hi : Bool) (d n m : VReg)
   /-- `mul vd.4s, vn.4s, vm.4s` (MUL (vector)) -/
@@ -1297,7 +1300,9 @@ def Sha1Op.f : Sha1Op → BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32
 * "SMULL, SMULL2 (vector)", "SMLAL, SMLAL2 (vector)", with `size = 10`: the
   same with `U = 0`, so that each element is `SInt(Elem[operand, e, 32])` and
   the product is signed, 64 bits (`product = (element1 *
-  element2)<2*esize-1:0>`), added modulo `2 ^ 64` (SMLAL);
+  element2)<2*esize-1:0>`), added modulo `2 ^ 64` (SMLAL); with `size = 01`
+  (`esize = 16`, `smlalH`), `SInt` of 16-bit elements, their 32-bit products
+  added modulo `2 ^ 32`;
 * "MUL (vector)", "MLA (vector)", "MLS (vector)" (`.4s`): `product =
   (UInt(element1) * UInt(element2))<esize-1:0>`, and `Elem[result, e] =
   product`, `Elem[operand3, e] + product` or `Elem[operand3, e] - product`
@@ -1440,6 +1445,12 @@ def VOp.eval (s : State) : VOp → Option (VReg × BitVec 128)
     let prod (e : Nat) : BitVec 64 :=
       (vword (s.v n) (p + e)).signExtend 64 * (vword (s.v m) (p + e)).signExtend 64
     some (d, ofVDwords (vdword (s.v d) 0 + prod 0) (vdword (s.v d) 1 + prod 1))
+  | .smlalH hi d n m =>
+    let p := if hi then 4 else 0
+    let prod (e : Nat) : BitVec 32 :=
+      (vhalf (s.v n) (p + e)).signExtend 32 * (vhalf (s.v m) (p + e)).signExtend 32
+    some (d, ofVWords (vword (s.v d) 0 + prod 0) (vword (s.v d) 1 + prod 1)
+      (vword (s.v d) 2 + prod 2) (vword (s.v d) 3 + prod 3))
   | .uaddw hi d n m =>
     let p := if hi then 8 else 0
     some (d, ofVHalves fun e => vhalf (s.v n) e + (vbyte (s.v m) (p + e)).setWidth 16)
