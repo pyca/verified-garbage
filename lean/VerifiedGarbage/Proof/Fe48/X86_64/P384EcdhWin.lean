@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P384ChainEnd
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384OddLink
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384EcdhConst
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombLay
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384EcdhMath
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
@@ -272,5 +273,110 @@ theorem setup_ok {base T : Addr} {s : State} (hs : Scr s base 8192) (hC : Consts
     | 6, _ => exact c3 (by decide) (H1 2 (by decide))
     | 7, _ => exact c3 (by decide) (H1 3 (by decide))
     | n + 8, h => exact absurd h (by show ¬ n + 8 < 8; omega)
+
+/-! ## From the odd tables to the chain -/
+
+theorem holdsS_map {m : Nat} [NeZero m] {s : State} {K K' : List EntS} {x x' : Nat → Fin m} (H : HoldsS U 0 8 s K x)
+    (f : Nat → Nat) (hf : ∀ i < K'.length, f i < K.length ∧ K'.getD i .zero = K.getD (f i) .zero)
+    (hv : ∀ i < K'.length, x' i = x (f i)) : HoldsS U 0 8 s K' x' := fun i hi => by
+  obtain ⟨h1, h2⟩ := hf i hi
+  rw [h2, hv i hi]
+  exact H _ h1
+
+section
+open VG.Proof.Fe48.X86_64.P384Odd (oEnv oS10 oK10 oVal oZ odd_u OddIn)
+open VG.Proof.Fe48.X86_64.P384ChainLoop (kT kSt tV stV)
+variable {m : Nat} [NeZero m]
+
+theorem odd_bias (I : Nat → OddIn m) {i : Nat} (hi : i < 4 ∨ (72 ≤ i ∧ i < 76)) :
+    evF (oEnv I) (oS10.getD i []) = 0 := by
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 72 ∨ i = 73 ∨ i = 74 ∨ i = 75) with
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+  simp only [oS10, List.getD_cons_succ, List.getD_cons_zero, evF, oEnv, Nat.reduceDiv, oVal] <;> grind
+
+theorem gVal_grp (I : Nat → OddIn m) (B v : Nat) {a : Nat} (p : Nat) (h3 : 3 ≤ a) (h18 : a ≤ 18) :
+    P384Group.gVal (grpIn I B v) a p = evF (oEnv I) (oS10.getD (4 * a - 8 + p) []) := by
+  rcases (by omega : a = 3 ∨ a = 4 ∨ a = 5 ∨ a = 6 ∨ a = 7 ∨ a = 8 ∨ a = 9 ∨ a = 10 ∨ a = 11 ∨ a = 12 ∨ a = 13 ∨
+    a = 14 ∨ a = 15 ∨ a = 16 ∨ a = 17 ∨ a = 18) with
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+
+theorem kSt_oK10 : ∀ i < kSt.length, (if i < 4 then 72 + i else i) < oK10.length ∧
+    kSt.getD i .zero = oK10.getD (if i < 4 then 72 + i else i) .zero := by decide +kernel
+
+theorem kT_oK10 : ∀ i < kT.length, [68, 70, 71, 0, 1, 2, 3].getD i 0 < oK10.length ∧
+    kT.getD i .zero = oK10.getD ([68, 70, 71, 0, 1, 2, 3].getD i 0) .zero := by decide +kernel
+
+/-- The chain's group inputs from the odd tables. -/
+theorem kSt_of {s : State} {I : Nat → OddIn m} (H : HoldsS U 0 8 s oK10 fun i => evF (oEnv I) (oS10.getD i []))
+    (B v : Nat) : HoldsS U 0 8 s kSt (stV (grpIn I B v)) :=
+  holdsS_map H _ kSt_oK10 fun i hi => by
+    have hi : i < 68 := by rw [P384ChainLoop.kSt_len] at hi; exact hi
+    by_cases h4 : i < 4
+    · simp only [stV, h4, ↓reduceIte]
+      exact (odd_bias I (Or.inr ⟨by omega, by omega⟩)).symm
+    · simp only [stV, h4, ↓reduceIte]
+      rw [gVal_grp I B v _ (by omega) (by omega), show 4 * ((i + 8) / 4) - 8 + i % 4 = i by omega]
+
+end
+
+section
+open VG.Proof.Fe48.X86_64.P384Odd (oEnv oS10 oK10 oZ odd_u OddIn)
+open VG.Proof.Fe48.X86_64.P384ChainLoop (kT tV GSel0)
+open VG.Proof.Fe48.X86_64.P384Sel (MaskOk Bg eOf)
+
+theorem kT_of {C : Spec.Weierstrass.Curve} {s : State} {I : Nat → OddIn C.p}
+    (H : HoldsS U 0 8 s oK10 fun i => evF (oEnv I) (oS10.getD i [])) :
+    HoldsS U 0 8 s kT (tV (oZ I) (oZ I) (oZ I)) :=
+  holdsS_map H _ kT_oK10 fun i hi => by
+    have hi : i < 7 := by rw [P384ChainLoop.kT_len] at hi; exact hi
+    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact (odd_u I (p := 0) (by decide)).symm
+    · exact (odd_u I (p := 2) (by decide)).symm
+    · exact (odd_u I (p := 3) (by decide)).symm
+    · exact (odd_bias I (i := 0) (Or.inl (by decide))).symm
+    · exact (odd_bias I (i := 1) (Or.inl (by decide))).symm
+    · exact (odd_bias I (i := 2) (Or.inl (by decide))).symm
+    · exact (odd_bias I (i := 3) (Or.inl (by decide))).symm
+
+theorem maskOk_carry {s t : State} {mk : Nat} {f : Nat → Nat} (h : MaskOk s mk f) (hd : t.gpr .rdi = s.gpr .rdi)
+    (hm : ∀ i < 7, t.mem (s.gpr .rdi + BitVec.ofNat 64 (mk + i)) = s.mem (s.gpr .rdi + BitVec.ofNat 64 (mk + i))) :
+    MaskOk t mk f := fun i h1 h8 l hl => by
+  rw [hd, show mk + i - 1 = mk + (i - 1) by omega, hm _ (by omega), ← show mk + i - 1 = mk + (i - 1) by omega]
+  exact h i h1 h8 l hl
+
+/-- The groups' choices: the masks the digits wrote, still in place when the chain starts, choose the entries
+`selF` of `B`, with signs `selS`. -/
+theorem gsel_of {b : Nat → Bool} {B : Nat} (hb : ∀ t < 384, b (1 + t) = B.testBit t)
+    {sd s₀ : State} {v : Nat} (hv : v < 6) (I : Nat → OddIn Spec.P384.p)
+    (hM : ∀ j < 4, MaskOk sd (32 * v + (MK + 8 * j)) (eOf (Bg b v j)) ∧
+      ∀ l < 4, (sd.mem (sd.gpr .rdi + BitVec.ofNat 64 (32 * v + (MK + 8 * j) + 7))).getLsbD l = Bg b v j l 3)
+    (hd : s₀.gpr .rdi = sd.gpr .rdi)
+    (hm : ∀ d, MK ≤ d → d < MK + 192 → s₀.mem (sd.gpr .rdi + BitVec.ofNat 64 d) = sd.mem (sd.gpr .rdi + BitVec.ofNat 64 d)) :
+    GSel0 (grpIn I B v) s₀ v (fun j l => selF B v j l) := by
+  have key : ∀ j < 4, ∀ l < 4, ∀ k < 4, Bg b v j l k = B.testBit (96 * j + 16 * v + 4 * l + k) := fun j hj l hl k hk => by
+    unfold Bg
+    rw [show 1 + 96 * j + 16 * v + 4 * l + k = 1 + (96 * j + 16 * v + 4 * l + k) by omega]
+    exact hb _ (by omega)
+  have ee : ∀ j < 4, eOf (Bg b v j) = fun l => if l < 4 then selF B v j l else eOf (Bg b v j) l := fun j hj => funext fun l => by
+    split
+    · rename_i hl
+      unfold eOf selF
+      rw [key j hj l hl 0 (by decide), key j hj l hl 1 (by decide), key j hj l hl 2 (by decide), key j hj l hl 3 (by decide),
+        Nat.add_zero]
+    · rfl
+  have eD : ∀ j, VG.Impl.Fe48.X86_64.P384ChainLoop.DM + 32 * v + 8 * j = 32 * v + (MK + 8 * j) := fun j => by
+    simp only [VG.Impl.Fe48.X86_64.P384ChainLoop.DM, MK]; omega
+  refine ⟨fun j hj => ?_, fun j _ l _ => dIxB_lt _ _ _ _, fun _ _ _ _ => rfl, fun j hj l hl => ?_⟩
+  · rw [eD]
+    have h := maskOk_carry (hM j hj).1 hd fun i hi => hm _ (by omega) (by omega)
+    intro i h1 h8 l hl
+    have := h i h1 h8 l hl
+    rw [ee j hj] at this
+    simpa only [hl, ↓reduceIte] using this
+  · show (if selS B v j l then _ else _) = if (s₀.mem (s₀.gpr .rdi + BitVec.ofNat 64 (VG.Impl.Fe48.X86_64.P384ChainLoop.DM + 32 * v + 8 * j + 7))).getLsbD l then _ else _
+    rw [eD, hd, hm _ (by omega) (by omega), (hM j hj).2 l hl, key j hj l hl 3 (by decide)]
+    rfl
+
+end
 
 end VG.Proof.Fe48.X86_64.P384EcdhWin
