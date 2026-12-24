@@ -357,4 +357,110 @@ theorem aW_val (L : Nat → BitVec 64) (hL : ∀ j < 8, (L j).toNat < 2 ^ 52) : 
   simp only [V8]
   omega
 
+theorem vzu_ok (s : State) :
+    WP isa (.block [.vop .vzeroupper]) s fun t =>
+      t.mem = s.mem ∧ t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, Option.some.injEq, exists_eq_left',
+    VOp.exec_mem, VOp.exec_gpr, VOp.exec_rd, VOp.exec_wr]
+  exact ⟨trivial, trivial, trivial, trivial⟩
+
+/-- The eight limb vectors into `XE`. -/
+theorem xeStores_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {D : Nat}
+    (hD : oXE D + 256 ≤ size) :
+    ∀ k ≤ 8, WP isa (.block ((List.range k).map (fun j => .evStore (sc (oXE D + 32 * j)) (X j)))) s fun t =>
+      t = { s with mem := t.mem } ∧
+      (∀ j < k, ∀ l < 4, word t.mem base (oXE D + 32 * j + 8 * l) = qword256 (s.vy (X j)) l) ∧
+      Outside base (oXE D) (32 * k) s.mem t.mem
+  | 0, _ => WP.block_nil ⟨rfl, fun _ h => absurd h (Nat.not_lt_zero _), Outside.refl _ _ _ _⟩
+  | k + 1, hk => by
+    have nw := hs.nowrap
+    rw [List.range_succ, List.map_append, List.map_singleton, WP.block_append_iff]
+    refine WP.mono (xeStores_ok hs hD k (by omega)) fun t ⟨et, w, O⟩ => ?_
+    have ht : Scr t base size := by rw [et]; exact ⟨hs.rdi, hs.wr, nw⟩
+    refine WP.mono (evst_ok ht (X k) (d := oXE D + 32 * k) (by omega)) fun u eu => ⟨?_, fun j hj l hl => ?_, ?_⟩
+    · rw [eu]; rw [et]
+    · have hv : t.vy (X k) = s.vy (X k) := by rw [et, vy_mem]
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
+      · rw [eu, word_w256_out _ _ _ (Or.inl (by omega)) (by omega) (by omega)]; exact w j hj l hl
+      · rw [eu, word_w256_in _ _ _ _ hl, hv]
+    · rw [eu]
+      exact (O.mono le_rfl (by omega)).trans ((writeW256_outside' _ _ _ (by omega)).mono (by omega) (by omega))
+
+theorem wordsVal7 (m : Mem) (base : Addr) (d : Nat) : wordsVal m base d 7 =
+    (word m base (d + 8 * 0)).toNat + 2 ^ 64 * ((word m base (d + 8 * 1)).toNat + 2 ^ 64 * ((word m base (d + 8 * 2)).toNat +
+    2 ^ 64 * ((word m base (d + 8 * 3)).toNat + 2 ^ 64 * ((word m base (d + 8 * 4)).toNat +
+    2 ^ 64 * ((word m base (d + 8 * 5)).toNat + 2 ^ 64 * ((word m base (d + 8 * 6)).toNat + 2 ^ 64 * 0)))))) := by
+  simp only [wordsVal, show d + 8 * 0 = d by omega, show d + 8 + 8 = d + 8 * 2 by omega,
+    show d + 8 * 2 + 8 = d + 8 * 3 by omega, show d + 8 * 3 + 8 = d + 8 * 4 by omega,
+    show d + 8 * 4 + 8 = d + 8 * 5 by omega, show d + 8 * 5 + 8 = d + 8 * 6 by omega, show d + 8 = d + 8 * 1 by omega]
+
+/-- After the sign: the limbs into `XE`, `a`'s words into `sA`, the sign into `f`'s top two words. -/
+theorem tail_ok (P : InvCfg) (hn : P.M.n = 6) {u : State} {base : Addr} {size : Nat} (hs : Scr u base size)
+    (hT : P.tbl + 448 ≤ size) (hL : ∀ j < 8, (qword256 (u.vy (X j)) 2).toNat < 2 ^ 52) :
+    WP isa (.block ((List.range 8).map (fun j => .evStore (sc (oXE P.tbl + 32 * j)) (X j)) ++
+      ([.vop .vzeroupper, .movImm64 .r9 (2 ^ 51)] ++ ((List.range 7).flatMap (aWord P) ++
+      [.store (sc (P.sF + 8 * P.M.n)) .r10, .store (sc (P.sF + 8 * P.M.n - 8)) .r10])))) u fun t =>
+      (∃ c : Int, (wordsVal t.mem base P.sA 7 : Int) = wOf u 2 + 2 ^ 448 * c) ∧
+      word t.mem base (P.sF + 48) = u.gpr .r10 ∧ word t.mem base (P.sF + 40) = u.gpr .r10 ∧
+      Outside base P.tbl 448 u.mem t.mem ∧ (∀ r, r ∉ [Reg.rax, .rcx, .r8, .r9] → t.gpr r = u.gpr r) ∧
+      t.rd = u.rd ∧ t.wr = u.wr := by
+  have nw := hs.nowrap
+  have eA : P.sA = P.tbl + 112 := by simp only [InvCfg.sA, InvCfg.L, hn]
+  have eF : P.sF = P.tbl := rfl
+  rw [WP.block_append_iff]
+  refine WP.mono (xeStores_ok hs (D := P.tbl) (by simp only [oXE]; omega) 8 le_rfl) fun t₁ ⟨e₁, w₁, O₁⟩ => ?_
+  have hs₁ : Scr t₁ base size := by rw [e₁]; exact ⟨hs.rdi, hs.wr, nw⟩
+  have g₁ : t₁.gpr = u.gpr := by rw [e₁]
+  rw [List.cons_append, ← List.singleton_append, WP.block_append_iff]
+  refine WP.mono (vzu_ok t₁) fun t₂ ⟨m₂, g₂, r₂, w₂⟩ => ?_
+  have hs₂ : Scr t₂ base size := ⟨by rw [g₂]; exact hs₁.rdi, w₂ ▸ hs₁.wr, nw⟩
+  rw [WP.block_append_iff]
+  have hm : WP isa (.block [.movImm64 .r9 (2 ^ 51)]) t₂ fun t => t.gpr .r9 = 2 ^ 51 ∧ Keeps [.r9] t₂ t := by
+    irun
+    refine ⟨fun r hr => ?_, rfl, rfl, rfl⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp only [RegUpd.gpr_setReg, hr, ite_false]
+  refine WP.mono hm fun t₃ ⟨r9, k₃⟩ => ?_
+  have hs₃ := hs₂.of_keeps k₃ (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (aWords_ok P hs₃ (by simp only [oXE]; omega) (by simp only [oXE, eA]; omega) r9 7 le_rfl)
+    fun t₄ ⟨w₄, O₄, _, g₄, r₄, wr₄⟩ => ?_
+  have hs₄ : Scr t₄ base size := ⟨by rw [g₄ _ (by decide)]; exact hs₃.rdi, wr₄ ▸ hs₃.wr, nw⟩
+  have hL3 : ∀ j < 8, aL t₃ base P j = qword256 (u.vy (X j)) 2 := fun j hj => by
+    simp only [aL]; rw [k₃.2.1, m₂, show oXE P.tbl + 32 * j + 16 = oXE P.tbl + 32 * j + 8 * 2 by omega]
+    exact w₁ j hj 2 (by decide)
+  have r10 : t₄.gpr .r10 = u.gpr .r10 := by
+    rw [g₄ _ (by decide), k₃.1 _ (by decide), g₂, g₁]
+  rw [← List.singleton_append, WP.block_append_iff]
+  refine WP.mono (storeReg_ok hs₄ .r10 (d := P.sF + 8 * P.M.n) (by simp only [eF, hn]; omega))
+    fun t₅ ⟨m₅, g₅, _, kr₅⟩ => ?_
+  have hs₅ : Scr t₅ base size := ⟨by rw [g₅]; exact hs₄.rdi, kr₅.wr ▸ hs₄.wr, nw⟩
+  refine WP.mono (storeReg_ok hs₅ .r10 (d := P.sF + 8 * P.M.n - 8) (by simp only [eF, hn]; omega))
+    fun t ⟨m₆, g₆, _, kr₆⟩ => ⟨?_, ?_, ?_, ?_, fun r hr => ?_, ?_, ?_⟩
+  · obtain ⟨c, hc⟩ := aW_val (aL t₃ base P) fun j hj => by rw [hL3 j hj]; exact hL j hj
+    refine ⟨c, ?_⟩
+    have hw : ∀ i < 7, word t.mem base (P.sA + 8 * i) = aW (aL t₃ base P) i := fun i hi => by
+      rw [m₆, word_wr_ne _ _ _ (Or.inr (by simp only [eA, eF, hn]; omega)) (by simp only [eF, hn]; omega)
+        (by simp only [eA]; omega), m₅, word_wr_ne _ _ _ (Or.inr (by simp only [eA, eF, hn]; omega))
+        (by simp only [eF, hn]; omega) (by simp only [eA]; omega)]
+      exact w₄ i hi
+    rw [wordsVal7, hw 0 (by decide), hw 1 (by decide), hw 2 (by decide), hw 3 (by decide), hw 4 (by decide),
+      hw 5 (by decide), hw 6 (by decide), hc, wOf]
+    rw [V8_congr (fun j (hj : j < 8) => show ((aL t₃ base P j).toNat : Int) = ((qword256 (u.vy (X j)) 2).toNat : Int)
+      by rw [hL3 j hj])]
+  · rw [m₆, word_wr_ne _ _ _ (Or.inr (by simp only [eF, hn]; omega)) (by simp only [eF, hn]; omega) (by omega), m₅,
+      show P.sF + 48 = P.sF + 8 * P.M.n by rw [hn], word_writeW_self, r10]
+  · rw [m₆, show P.sF + 40 = P.sF + 8 * P.M.n - 8 by rw [hn]; omega, word_writeW_self, g₅, r10]
+  · rw [m₆, m₅]
+    refine (((O₁.mono (by simp only [oXE]; omega) (by simp only [oXE]; omega)).trans ?_).trans
+      (O₄.mono (by simp only [eA]; omega) (by simp only [eA]; omega))).trans
+      (((writeW_outside _ _ _ (by omega)).mono (by simp only [eF, hn]; omega) (by simp only [eF, hn]; omega)).trans
+      ((writeW_outside _ _ _ (by omega)).mono (by simp only [eF, hn]; omega) (by simp only [eF, hn]; omega)))
+    rw [k₃.2.1, m₂]; exact Outside.refl _ _ _ _
+  · rw [g₆, g₅, g₄ r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr ⊢; exact ⟨hr.1, hr.2.1, hr.2.2.1⟩),
+      k₃.1 r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr ⊢; exact hr.2.2.2), g₂, g₁]
+  · rw [kr₆.rd, kr₅.rd, r₄, k₃.2.2.1, r₂, e₁]
+  · rw [kr₆.wr, kr₅.wr, wr₄, k₃.2.2.2, w₂, e₁]
+
 end VG.Proof.Weierstrass.X86_64.IV
