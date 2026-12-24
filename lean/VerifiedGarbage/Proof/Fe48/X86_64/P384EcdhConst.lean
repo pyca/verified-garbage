@@ -10,6 +10,8 @@ import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 
+-- separate module: its proofs build in parallel with the odd tables' and the chain's, which `P384EcdhWin` also imports
+
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the comb's constants as elements
 

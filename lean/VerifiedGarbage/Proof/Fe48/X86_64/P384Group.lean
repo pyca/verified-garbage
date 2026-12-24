@@ -7,6 +7,8 @@ public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldLGen
 import all Init.Data.Nat.Bitwise.Basic
 
+-- separate module: its proofs build in parallel with `P384ChainRun`'s, which `P384ChainLoop` also imports
+
 /-!
 # P-384 on x86-64 with AVX512_IFMA: a column group's code is a program of checked blocks
 

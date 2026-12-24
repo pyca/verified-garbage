@@ -26,6 +26,8 @@ public import VerifiedGarbage.Proof.Ecdh.X86_64.Main
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 public import VerifiedGarbage.Proof.Ecdh.X86_64.WinJacOdd
 
+-- separate module: its proofs build in parallel with the comb window's (`P384EcdhWin`), which `Comb` also imports
+
 /-!
 # The odd window method's glue, for any constant and any fact of the start
 

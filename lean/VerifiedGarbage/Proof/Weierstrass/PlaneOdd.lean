@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.Weierstrass.Hamburg
 public import VerifiedGarbage.Proof.Weierstrass.WinJacMath
 import VerifiedGarbage.Proof.Framework.Omega
 
+-- separate module: the field identities, curve-generic and not the target's, build in parallel with `P384Odd` and `P384Plane`, which `P384OddLink` also imports
+
 /-!
 # Odd multiples off the slope plane
 

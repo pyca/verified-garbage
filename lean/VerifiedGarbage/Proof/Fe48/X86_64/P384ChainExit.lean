@@ -4,6 +4,8 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P384ChainExit
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Chain
 import all Init.Data.Nat.Bitwise.Basic
 
+-- separate module: its proofs build in parallel with `P384ChainRun`'s, which `P384ChainEnd` also imports
+
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the chain's end is a program of checked blocks
 

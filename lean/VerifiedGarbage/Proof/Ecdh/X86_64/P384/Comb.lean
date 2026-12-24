@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Proof.Fe48.X86_64.ScratchR
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384EcdhWin
 public import VerifiedGarbage.Proof.Ecdh.X86_64.WinJacOddG
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
@@ -15,6 +15,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.XmmKeep
 import VerifiedGarbage.Proof.Ecdh.X86_64.WinJac
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.VerifiedAdx
+
+-- separate module: the comb's link to the exchange, whose kernel checks no change to the exchange's own proof should repeat
 
 /-!
 # P-384's run-time comb as an ECDH multiplication

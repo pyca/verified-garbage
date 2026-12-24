@@ -517,7 +517,7 @@ theorem linL_ok {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : Li
 theorem loopL_ok {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : List EntS} {x : Nat → Fin m}
     (hH : HoldsS U P.al n s₀ K x) {o : List Out} {m6 m7 : Nat} {body : List Instr} (hs : body.all (safeI .r11) = true)
     (hb : linChkSK P (kmL m6 m7) n X K o (unroll body) = some ()) :
-    WP isa (.seq (.block (kpre m6 m7 ++ [.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 8)])) (limbLoop body)) s₀ fun t =>
+    WP isa (.seq (.block (kpre m6 m7 ++ ([.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 8)] : List Instr))) (limbLoop body)) s₀ fun t =>
       VsL P s₀ t ∧ Ctx P t ∧ KOk kFix t ∧ HoldsS U P.al n t (outKS K o) (outX x o) := by
   refine WP.seq ?_
   rw [WP.block_append_iff]

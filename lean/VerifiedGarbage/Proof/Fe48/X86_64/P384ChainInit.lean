@@ -4,6 +4,8 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P384ChainInit
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Chain
 import all Init.Data.Nat.Bitwise.Basic
 
+-- separate module: the chain's proof is split in a chain of modules, so that a change rebuilds only the modules after it
+
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the chain's start is a program of checked blocks
 

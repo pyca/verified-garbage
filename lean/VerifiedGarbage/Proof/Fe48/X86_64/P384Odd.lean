@@ -8,6 +8,8 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.FldL
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import all Init.Data.Nat.Bitwise.Basic
 
+-- separate module: its kernel checks (about a minute) build in parallel with `P384Plane` and `PlaneOdd`, which `P384OddLink` also imports
+
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the odd tables' code is a program of checked blocks
 

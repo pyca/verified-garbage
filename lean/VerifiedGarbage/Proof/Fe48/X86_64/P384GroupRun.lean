@@ -7,6 +7,8 @@ import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Fe48.X86_64.LinLoop
 import VerifiedGarbage.Proof.Framework.KernelRfl
 
+-- separate module: its proofs build in parallel with `P384ChainRun`'s, which `P384ChainLoop` also imports
+
 /-!
 # P-384 on x86-64 with AVX512_IFMA: a column group's code, run
 
