@@ -6,7 +6,7 @@ macro_rules! fns { ($($n:ident)*) => {
     unsafe extern "C" { $(fn $n(s: *mut u8, t: *mut u8, r: *const u8, e: *const u8);)* }
     const FNS: &[(&str, F)] = &[$((stringify!($n), $n)),*];
 } }
-fns!(kA kB kBs kC kCs kD kB_12_7 kB_20_7 kB_30_7 kB_12_1 kB_20_1 kB_30_1 kC_12_7 kC_20_7 kC_30_7 kC_12_1 kC_20_1 kC_30_1 kD_12_7 kD_20_7 kD_30_7 kD_12_1 kD_20_1 kD_30_1);
+fns!(kF_20_7 kF_30_7 kF_20_1 kF_30_1 kF_45_1 kG_20_7 kG_30_7 kG_20_1 kG_30_1 kG_45_1 kH_20_7 kH_30_7 kH_20_1 kH_30_1 kH_45_1);
 #[repr(align(64))]
 struct A([u8; 32768]);
 pub fn run() {
@@ -17,7 +17,7 @@ pub fn run() {
         unsafe {
             _mm_lfence();
             let t = _rdtsc();
-            std::arch::asm!(".rept 1000", "add {0}, 1", ".endr", inout(reg) 0u64 => _);
+            std::arch::asm!(".rept 1000", "xor {0}, 1", ".endr", inout(reg) 0u64 => _);
             _mm_lfence();
             best = best.min(_rdtsc() - t);
         }
