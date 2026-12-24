@@ -29,15 +29,15 @@ seed of `RejBoundedPoly` at 1216 (`oSB`, 66 bytes); the eight seeds of
 is polynomial `rℓ + s`, `s₁[j]` (then `ŝ₁[j]`) polynomial `kℓ + j`,
 `s₂[i]` polynomial `kℓ + ℓ + i`, and `t`, `t₁` and `t₀` the three after
 them (`t₁` and `t₀` unused); then the working space of `vg_mldsa_rej_ntt_poly8` (9 KiB, `oR8`) and
-of four calls of `vg_mldsa_rej_bounded_poly` (2 KiB each, and what
-`vg_mldsa_bounded_streams4`, which starts them, needs after them).
+of eight calls of `vg_mldsa_rej_bounded_poly` (which overlap, `Streams.oWs`, and what
+`vg_mldsa_bounded_streams`, which starts them, needs after them).
 
 1. `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, and `ρ` and `ρ′` to the seeds.
 2. The first entries of `Â` (`Plan.full`): `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`, eight consecutive entries at a time
    (`vg_mldsa_rej_ntt_poly8`, from the seeds at `oSA8`, each `ρ` with its
    entry's indices), and
    `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)` (`ExpandA`, `ExpandS`), the hashes
-   of four consecutive entries of which `vg_mldsa_bounded_streams4` starts at
+   of eight consecutive entries, or of the last four or fewer, `vg_mldsa_bounded_streams` starts at
    once, where the variant does (`r14` is whether it did). After each
    call, `r15 ← r15 ∧ result`, and the polynomials it sampled are ANDed with
    `-result` (`mask`): they are zero if the sampler failed, so that every
@@ -97,7 +97,7 @@ def imm (r : Reg) (v : Nat) : List Instr := [.mov32 r (.imm (BitVec.ofNat 32 v))
 
 /-- How the functions that differ between the variants are called: which of
 them (0–12: `vg_mldsa_ntt`, `vg_mldsa_dot*`, `vg_mldsa_row_pack`,
-`vg_mldsa_rej_ntt_poly8`, `vg_mldsa_bounded_streams4`, the inverse NTT,
+`vg_mldsa_rej_ntt_poly8`, `vg_mldsa_bounded_streams`, the inverse NTT,
 `vg_mldsa_bit_pack`, `vg_mldsa_rej_bounded_poly`, and
 `vg_keccak_absorb_scratch`, `_pad_scratch`, `_squeeze_scratch`, `vg_mldsa_rej_ntt_poly7_absorb`, and
 `_poly3_absorb`), its name and its code. -/
@@ -180,8 +180,8 @@ def rejhAt (N : Count) (c : Prog isa) (sfx : String) (a w d : Ptr) (m : Nat) (cl
   .seq (.block (lea .rdi (sc oSA8) ++ lea .rsi a ++ lea .rdx w ++ lea .rcx (sc 0) ++ lea .r8 d ++ imm .r9 (5 - m)))
     (cl (rejSlot N) (rejName N ++ sfx) c)
 
-def streams4At (c : Prog isa) (sfx : String) (seed : Ptr) (r : Nat) (w : Ptr) (cl : Caller := direct) : Prog isa :=
-  .seq (.block (lea .rdi seed ++ imm .rsi r ++ lea .rdx w)) (cl 4 ("vg_mldsa_bounded_streams4" ++ sfx) c)
+def streamsAt (c : Prog isa) (sfx : String) (seed : Ptr) (r : Nat) (w : Ptr) (n : Nat) (cl : Caller := direct) : Prog isa :=
+  .seq (.block (lea .rdi seed ++ imm .rsi r ++ lea .rdx w ++ imm .rcx n)) (cl 4 ("vg_mldsa_bounded_streams" ++ sfx) c)
 
 /-- `r14` is whether the working space at `w` is ready. -/
 def rejBoundedAt (sfx : String) (c : Prog isa) (seed : Ptr) (eta : Nat) (a w : Ptr) (cl : Caller := direct) : Prog isa :=
@@ -253,21 +253,25 @@ def plan (p : Params) : Plan :=
 def counts (p : Params) : List Count :=
   [Count.eight, .four].filter fun N => (plan p).batches.any fun b => b.N = N
 
-/-- The working space of the sampler of entry `r` of `s₁ ‖ s₂`. -/
-abbrev wP (p : Params) (r : Nat) : Ptr := sc (oR8 p + 2048 * (r % 4))
+/-- How many times four hashes group `g` of the entries of `s₁ ‖ s₂`, `8g, …, 8g + 7`, takes: two, or one if the
+last group has four entries or fewer. -/
+def fours (p : Params) (g : Nat) : Nat := if p.ℓ + p.k ≤ 8 * g + 4 then 1 else 2
+
+/-- The working space of the sampler of entry `r` of `s₁ ‖ s₂`: in a group, those of later entries are lower. -/
+abbrev wP (p : Params) (r : Nat) : Ptr := sc (oR8 p + 1152 * (4 * fours p (r / 8) - 1 - r % 8))
 
 /-- Entry `r` of `s₁ ‖ s₂`: `RejBoundedPoly(ρ′ ‖ r ‖ 0)`. -/
 def expS (P : Prims) (p : Params) (r : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (.block (setB (sc (oSB + 64)) r))
     (.seq (rejBoundedAt P.asfx P.rejBounded (sc oSB) p.η (sP p r) (wP p r) cl) (mask (sP p r)))
 
-/-- Starts the hashes of entries `4g, …, 4g + 3` of `s₁ ‖ s₂`, or not, and whether it did to `r14`. -/
+/-- Starts the hashes of the entries of `s₁ ‖ s₂` of group `g`, or not, and whether it did to `r14`. -/
 def startS (P : Prims) (p : Params) (g : Nat) (cl : Caller := direct) : Prog isa :=
-  .seq (streams4At P.streams4 P.sfx (sc oSB) (4 * g) (sc (oR8 p)) cl) (.block [.mov32 .r14 (.reg .rax)])
+  .seq (streamsAt P.streams P.sfx (sc oSB) (8 * g + 4 * fours p g - 1) (sc (oR8 p)) (fours p g) cl) (.block [.mov32 .r14 (.reg .rax)])
 
-/-- Entries `4g, …, 4g + 3` of `s₁ ‖ s₂`, those there are. -/
-def expS4 (P : Prims) (p : Params) (g : Nat) (cl : Caller := direct) : Prog isa :=
-  .seq (startS P p g cl) (seqR (expS P p · cl) (4 * g) (min 4 (p.ℓ + p.k - 4 * g)))
+/-- Entries `8g, …, 8g + 7` of `s₁ ‖ s₂`, those there are. -/
+def expS8 (P : Prims) (p : Params) (g : Nat) (cl : Caller := direct) : Prog isa :=
+  .seq (startS P p g cl) (seqR (expS P p · cl) (8 * g) (min 8 (p.ℓ + p.k - 8 * g)))
 
 /-- `ρ` to `pk` and `sk`, and `K` to `sk`. -/
 def copies : Prog isa :=
@@ -305,14 +309,14 @@ def rest (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
 those that differ between the variants by `cl`. -/
 def keyGen (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
   .seq (.block pro) (.seq (seeds P p cl) (.seq (seqR (fun g => expA8 P p (8 * g) cl) 0 (plan p).full)
-    (.seq (seqR (expS4 P p · cl) 0 ((p.ℓ + p.k + 3) / 4)) (.seq (rest P p cl) (.block topEpi)))))
+    (.seq (seqR (expS8 P p · cl) 0 ((p.ℓ + p.k + 7) / 8)) (.seq (rest P p cl) (.block topEpi)))))
 
 /-! ## The code every variant shares -/
 
 /-- The functions that differ between the variants, in their slots' order. -/
 def slotNames (P : Prims) (p : Params) : List String :=
   ("vg_mldsa_ntt" ++ P.nsfx) :: (Sign.dotName p.ℓ ++ P.nsfx) :: ("vg_mldsa_row_pack" ++ P.asfx) ::
-    ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) :: ("vg_mldsa_bounded_streams4" ++ P.sfx) :: P.invNttName ::
+    ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) :: ("vg_mldsa_bounded_streams" ++ P.sfx) :: P.invNttName ::
     ("vg_mldsa_bit_pack" ++ P.asfx) :: ("vg_mldsa_rej_bounded_poly" ++ P.asfx) ::
     ("vg_keccak_absorb_scratch" ++ P.ksfx) :: ("vg_keccak_pad_scratch" ++ P.ksfx) :: ("vg_keccak_squeeze_scratch" ++ P.ksfx) ::
     (counts p).map (rejName · ++ P.sfx)
@@ -342,7 +346,7 @@ def Prims.lea (P : Prims) : Prims :=
     rej8 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8
     rej7 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_ntt_poly7_absorb" ++ P.sfx) P.rej7
     rej3 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_ntt_poly3_absorb" ++ P.sfx) P.rej3
-    streams4 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_bounded_streams4" ++ P.sfx) P.streams4
+    streams := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_bounded_streams" ++ P.sfx) P.streams
     dot4 := VG.Impl.ForwardCall.X86_64.leaCall (Sign.dotName 4 ++ P.nsfx) P.dot4
     dot5 := VG.Impl.ForwardCall.X86_64.leaCall (Sign.dotName 5 ++ P.nsfx) P.dot5
     dot7 := VG.Impl.ForwardCall.X86_64.leaCall (Sign.dotName 7 ++ P.nsfx) P.dot7

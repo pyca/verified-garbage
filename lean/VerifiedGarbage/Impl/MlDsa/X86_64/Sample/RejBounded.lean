@@ -10,7 +10,7 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.Sample4
 `rejBoundedShort(seed = rdi, eta = esi, a = rdx, scratch = rcx, ready = r8d)
 -> eax` (see `Common.lean` for the layout) squeezes 272 bytes of SHAKE256 of
 the 66 bytes of the seed (2 blocks) to `scratch + 840`, unless `ready` says
-that they and the Keccak state are there (`Streams4.lean`), and samples from
+that they and the Keccak state are there (`Streams.lean`), and samples from
 them in two steps, neither of which branches on a half-byte:
 
 1. `rbLoop` copies the half-bytes that `CoeffFromHalfByte` accepts (`b < 15`

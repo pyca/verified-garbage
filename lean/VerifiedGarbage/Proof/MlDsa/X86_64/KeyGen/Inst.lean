@@ -336,7 +336,7 @@ theorem prims_okWith (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation := .scal
   rejh := fun N => match N with
     | .four => ⟨v.ok.rej3.ok, v.ok.rej3.ct, v.ok.rej3.nosp, v.ok.rej3.depth⟩
     | .eight => ⟨v.ok.rej7.ok, v.ok.rej7.ct, v.ok.rej7.nosp, v.ok.rej7.depth⟩
-  streams4 := v.ok.streams4.imp fun _ h => ⟨⟨8, by decide, h.ver⟩, h.nosp, h.mx, h.depth⟩
+  streams := v.ok.streams.imp fun _ h => ⟨⟨8, by decide, h.ver⟩, h.nosp, h.mx, h.depth⟩
   dot := fun c hc => calleeOf (v.ok.dot c hc)
   invNtt := calleeOf v.ok.invNtt
   keccak := .of_permutation Q rfl rfl rfl
@@ -351,7 +351,7 @@ def primsEmpty : Prims :=
 
 theorem keyGen_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h1 : mc B.ntt = true)
     (h5 : mc B.rowPack = true) (h6 : mc B.rej8 = true) (h7 : mc B.dot4 = true) (h8 : mc B.dot5 = true)
-    (h9 : mc B.dot7 = true) (h10 : mc B.streams4 = true) (h11 : mc B.invNtt = true)
+    (h9 : mc B.dot7 = true) (h10 : mc B.streams = true) (h11 : mc B.invNtt = true)
     (h13 : mc B.bitPack = true) (h15 : mc B.rejBounded = true) (h14 : mc B.rej7 = true) (h12 : mc B.rej3 = true) {K : Impl.Sha3.X86_64.Stream.Callee}
     (h16 : mc (Impl.Sha3.X86_64.Stream.absorbWith K) = true) (h17 : mc (Impl.Sha3.X86_64.Stream.padWith K) = true)
     (h18 : mc (Impl.Sha3.X86_64.Stream.squeezeWith K) = true) (p : Spec.MlDsa.Params) :
@@ -404,7 +404,7 @@ theorem keyGen_spSafe : (keyGen (primsWith v.code Q.callee) p).all (fun i => !is
   Code.all_of_allInstrs (Same.ok (keyGen_same (Comp.all _) (Code.allInstrs_of_all v.ok.ntt.sp)
     (Code.allInstrs_of_all v.ok.rowPack.sp) (Code.allInstrs_of_all v.ok.rej8.sp)
     (Code.allInstrs_of_all (v.ok.dot 4 (.inl rfl)).sp) (Code.allInstrs_of_all (v.ok.dot 5 (.inr (.inl rfl))).sp)
-    (Code.allInstrs_of_all (v.ok.dot 7 (.inr (.inr rfl))).sp) (v.ok.streams4.elim fun _ h => Code.allInstrs_of_all h.sp)
+    (Code.allInstrs_of_all (v.ok.dot 7 (.inr (.inr rfl))).sp) (v.ok.streams.elim fun _ h => Code.allInstrs_of_all h.sp)
     (Code.allInstrs_of_all v.ok.invNtt.sp) (Code.allInstrs_of_all v.ok.bitPack.sp)
     (Code.allInstrs_of_all v.ok.rejBounded.sp) (Code.allInstrs_of_all v.ok.rej7.sp)
     (Code.allInstrs_of_all v.ok.rej3.sp) (keccak_sp Q).1 (keccak_sp Q).2.1 (keccak_sp Q).2.2 p) (keyGen0_sp hp))

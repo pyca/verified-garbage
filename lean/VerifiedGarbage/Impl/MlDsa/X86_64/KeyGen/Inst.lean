@@ -29,7 +29,7 @@ def prims : Prims where
   rej8 := Sample.Rej8.rej8 none
   rej7 := Sample.Rej8.rejh none .eight
   rej3 := Sample.Rej8.rejh none .four
-  streams4 := Sample.Streams4.streams4
+  streams := Sample.Streams.streamsNone
   dot4 := Arith.dotSse2 4
   dot5 := Arith.dotSse2 5
   dot7 := Arith.dotSse2 7
@@ -43,7 +43,7 @@ def primsWith (B : Arith.Backend) (K : Impl.Sha3.X86_64.Stream.Callee := .scalar
     rej8 := B.rej8
     rej7 := B.rej7
     rej3 := B.rej3
-    streams4 := B.streams4
+    streams := B.streams
     bitPack := B.bitPack
     rowPack := B.rowPack
     rejBounded := B.rejBounded

@@ -35,8 +35,8 @@ structure Prims where
   rej7 : Prog isa
   /-- `vg_mldsa_rej_ntt_poly3_absorb` -/
   rej3 : Prog isa
-  /-- `vg_mldsa_bounded_streams4` -/
-  streams4 : Prog isa
+  /-- `vg_mldsa_bounded_streams` -/
+  streams : Prog isa
   /-- `vg_mldsa_dot4`, `5` and `7`: a row's sum of products -/
   dot4 : Prog isa
   dot5 : Prog isa

@@ -346,7 +346,7 @@ structure PrimsOk (P : Prims) : Prop where
   rej8 : Callee8 P.rej8
   rej8Ret : RetPub (Proof.MlDsa.rejNTT8Contract X86_64.abi 24) P.rej8
   rejh : ∀ N, CalleeH N (P.rejh N)
-  streams4 : ∃ v, Callee P.streams4 (fun stk => Sample.streams4Contract v X86_64.abi stk)
+  streams : ∃ v, Callee P.streams (fun stk => Sample.streamsContract v X86_64.abi stk)
   dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 →
     Callee (P.dot c) (fun stk => Proof.MlDsa.Arith.Representation.dotContract c P.montgomery X86_64.abi stk)
   invNtt : Callee P.invNtt (fun stk => Proof.MlDsa.Arith.Representation.inverseContract P.montgomery X86_64.abi stk)
@@ -1284,15 +1284,6 @@ theorem w32_toNat {v : Nat} (h : v < 2 ^ 32) : (BitVec.setWidth 32 (BitVec.ofNat
 theorem w64_toNat {v : Nat} (h : v < 2 ^ 32) : (BitVec.ofNat 64 v).toNat = v := by
   simp only [BitVec.toNat_ofNat]; omega_using [h]
 
-theorem glueS4_ok {a b : Ptr} (v : Nat) (hv : v < 2 ^ 32) (ha : PtrOk a) (hb : PtrOk b) (s : State) :
-    WP isa (.block (lea .rdi a ++ imm .rsi v ++ lea .rdx b)) s fun s1 =>
-      ((s1.gpr .rdi = pa s a ∧ s1.gpr .rsi = BitVec.ofNat 64 v ∧ s1.gpr .rdx = pa s b) ∧ s1.mem = s.mem) ∧
-        Keep MlKem.X86_64.argRegs s s1 := by
-  refine WP.keep _ ?_ (by rfl)
-  unfold lea imm
-  xrun [sx_ofNat ha.off, sx_ofNat hb.off, imm_eq hv, hb.ne (r := .rdi) (by decide),
-    hb.ne (r := .rsi) (by decide), List.cons_append, List.nil_append]
-
 theorem glueRB_ok {a b c : Ptr} (v : Nat) (hv : v < 2 ^ 32) (ha : PtrOk a) (hb : PtrOk b) (hc : PtrOk c) (s : State) :
     WP isa (.block (lea .rdi a ++ imm .rsi v ++ lea .rdx b ++ lea .rcx c ++ ([.mov32 .r8 (.reg .r14)] : List Instr))) s
       fun s1 => ((s1.gpr .rdi = pa s a ∧ s1.gpr .rsi = BitVec.ofNat 64 v ∧ s1.gpr .rdx = pa s b ∧ s1.gpr .rcx = pa s c ∧
@@ -1323,26 +1314,27 @@ theorem glueBP_ok {a b : Ptr} (u v w : Nat) (hu : u < 2 ^ 32) (hv : v < 2 ^ 32) 
   xrun [sx_ofNat ha.off, sx_ofNat hb.off, imm_eq hu, imm_eq hv, imm_eq hw, hb.ne (r := .rdi) (by decide),
     hb.ne (r := .rsi) (by decide), hb.ne (r := .rdx) (by decide), List.cons_append, List.nil_append]
 
-/-! ## `vg_mldsa_bounded_streams4` -/
+/-! ## `vg_mldsa_bounded_streams` -/
 
 section
-variable {p : Params} {sd w : Ptr} {r : Nat} (hr : r + 4 ≤ 256) (hsd : PtrOk sd) (hw : PtrOk w)
-  (h1 : sepB (kgB p) sd 64 w 10560 = true) (w1 : inB (kgW p) w 10560 = true)
+variable {p : Params} {sd w : Ptr} {r n : Nat} (hr : r < 256 ∧ (n = 1 ∨ n = 2) ∧ 4 * n ≤ r + 1) (hsd : PtrOk sd) (hw : PtrOk w)
+  (h1 : sepB (kgB p) sd 64 w 10912 = true) (w1 : inB (kgW p) w 10912 = true)
 
-theorem r_lt (hr : r + 4 ≤ 256) : r < 2 ^ 32 := by omega_using [hr]
+theorem r_lt (hr : r < 256 ∧ (n = 1 ∨ n = 2) ∧ 4 * n ≤ r + 1) : r < 2 ^ 32 ∧ n < 2 ^ 32 := by omega_using [hr]
 
 include hr h1 in
-theorem s4_pre {v : Bool} {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
-    (hv : s1.gpr .rdi = pa s sd ∧ s1.gpr .rsi = BitVec.ofNat 64 r ∧ s1.gpr .rdx = pa s w)
+theorem str_pre {v : Bool} {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Site p s)
+    (hv : s1.gpr .rdi = pa s sd ∧ s1.gpr .rsi = BitVec.ofNat 64 r ∧ s1.gpr .rdx = pa s w ∧
+      s1.gpr .rcx = BitVec.ofNat 64 n)
     (k : Keep MlKem.X86_64.argRegs s s1) :
-    (Sample.streams4Contract v X86_64.abi stk).pre
-      (s1.callEntry.withRegions [⟨pa s sd, 64⟩] [⟨pa s w, 10560⟩]) := by
+    (Sample.streamsContract v X86_64.abi stk).pre
+      (s1.callEntry.withRegions [⟨pa s sd, 64⟩] [⟨pa s w, 10912⟩]) := by
   obtain ⟨_, _, _⟩ := sepB_spec h1
   have L := S.lay
   have hsp := keep_rsp k
-  sig_pre [Sample.streams4Contract, Sample.streams4Sig, X86_64.abi, VG.X86_64.argRegs]
+  sig_pre [Sample.streamsContract, Sample.streamsSig, X86_64.abi, VG.X86_64.argRegs]
   simp only [Sig.conj_cons, and_assoc]
-  simp only [hv.1, hv.2.1, hv.2.2, w32_toNat (r_lt hr)]
+  simp only [hv.1, hv.2.1, hv.2.2.1, hv.2.2.2, w32_toNat (r_lt hr).1, w32_toNat (r_lt hr).2]
   cpre L hsp S.h24
   · rcases stk with _ | n
     · trivial
@@ -1352,42 +1344,44 @@ theorem s4_pre {v : Bool} {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : Si
     · simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil,
         Sig.conj_cons, Sig.conj]
       cpre L hsp S.h24
-  exact Nat.le_sub_of_add_le hr
+  · exact hr.1
+  · exact hr.2.1
+  · exact hr.2.2
 
 include hr hsd hw h1 w1 in
-theorem s4At_ok {v : Bool} {c : Prog isa} {sfx : String}
-    (hc : Callee c fun stk => Sample.streams4Contract v X86_64.abi stk) {s : State} (S : Site p s) :
-    WP isa (streams4At c sfx sd r w) s fun s' => Post s s' [⟨pa s w, 10560⟩] ∧ MX s' = MX s ∧
-      (s'.gpr .rax).setWidth 32 = (if v then 1 else 0 : BitVec 32) ∧ (v = true → ∀ k < 4,
-        Sample.Started s'.mem (pa s w + BitVec.ofNat 64 (2048 * k))
-          (Sample.seedR (bytesAt s.mem (pa s sd) 64) (r + k))) := by
+theorem strAt_ok {v : Bool} {c : Prog isa} {sfx : String}
+    (hc : Callee c fun stk => Sample.streamsContract v X86_64.abi stk) {s : State} (S : Site p s) :
+    WP isa (streamsAt c sfx sd r w n) s fun s' => Post s s' [⟨pa s w, 10912⟩] ∧ MX s' = MX s ∧
+      (s'.gpr .rax).setWidth 32 = (if v then 1 else 0 : BitVec 32) ∧ (v = true → ∀ k < 4 * n,
+        Sample.Started s'.mem (pa s w + BitVec.ofNat 64 (1152 * k))
+          (Sample.seedR (bytesAt s.mem (pa s sd) 64) (r - k))) := by
   obtain ⟨i1, _, _⟩ := sepB_spec h1
   have L := S.lay
-  refine WP.mono (primOk hc (noLd_append (noLd_append (lea_noLd _ _) (imm_noLd _ _)) (lea_noLd _ _))
-    (glueS4_ok r (r_lt hr) hsd hw s) (fun stk hs s1 hv _ k => s4_pre hr h1 hs S hv k)
+  refine WP.mono (primOk hc (noLd_append (noLd_append (noLd_append (lea_noLd _ _) (imm_noLd _ _)) (lea_noLd _ _)) (imm_noLd _ _))
+    (glueSB_ok r n (r_lt hr).1 (r_lt hr).2 hsd hw s) (fun stk hs s1 hv _ k => str_pre hr h1 hs S hv k)
     (covers_rw L i1 w1)
     (Covers.cons (L.cW w1) Covers.nil))
     fun s' ⟨hP, hx, stk, _, s1, hv, hm, k, s₂, hm₂, hg₂, hpost⟩ => ⟨hP, hx, ?_⟩
   have hsp := keep_rsp k
-  sig_post [Sample.streams4Contract, Sample.streams4Sig, X86_64.abi, VG.X86_64.argRegs] at hpost
-  simp only [hv.1, hv.2.1, hv.2.2, hm₂, hg₂ .rax (by decide), w32_toNat (r_lt hr)] at hpost
+  sig_post [Sample.streamsContract, Sample.streamsSig, X86_64.abi, VG.X86_64.argRegs] at hpost
+  simp only [hv.1, hv.2.1, hv.2.2.1, hv.2.2.2, hm₂, hg₂ .rax (by decide), w32_toNat (r_lt hr).1, w32_toNat (r_lt hr).2] at hpost
   rwa [ce_bytesAt' (by decide) (by rw [hsp]; exact L.stkD i1), hm] at hpost
 
 include hr hsd hw h1 w1 in
-theorem s4At_tr {v : Bool} {c : Prog isa} {sfx : String}
-    (hc : Callee c fun stk => Sample.streams4Contract v X86_64.abi stk) (hbs : sd.1 ∈ kgRegs) (hbw : w.1 ∈ kgRegs) :
-    RelCT isa (Two p) (streams4At c sfx sd r w) fun _ _ => True := by
+theorem strAt_tr {v : Bool} {c : Prog isa} {sfx : String}
+    (hc : Callee c fun stk => Sample.streamsContract v X86_64.abi stk) (hbs : sd.1 ∈ kgRegs) (hbw : w.1 ∈ kgRegs) :
+    RelCT isa (Two p) (streamsAt c sfx sd r w n) fun _ _ => True := by
   obtain ⟨i1, _, _⟩ := sepB_spec h1
-  have g := fun x => glueS4_ok r (r_lt hr) hsd hw x
-  refine primTr hc (nomem_append (nomem_append (lea_nomem _ _) (imm_nomem _ _)) (lea_nomem _ _))
+  have g := fun x => glueSB_ok r n (r_lt hr).1 (r_lt hr).2 hsd hw x
+  refine primTr hc (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (imm_nomem _ _)) (lea_nomem _ _)) (imm_nomem _ _))
     (fun x y _ => ⟨g x, g y⟩)
     fun stk hs x y x1 y1 T ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩ =>
-      ⟨_, _, _, _, s4_pre hr h1 hs T.sx hv1 k1, s4_pre hr h1 hs T.sy hv2 k2, ?_,
+      ⟨_, _, _, _, str_pre hr h1 hs T.sx hv1 k1, str_pre hr h1 hs T.sy hv2 k2, ?_,
         by rw [k1.2.1, k1.2.2]; exact covers_rw T.sx.lay i1 w1, by rw [k1.2.2]; exact Covers.cons (T.sx.lay.cW w1) Covers.nil,
         by rw [k2.2.1, k2.2.2]; exact covers_rw T.sy.lay i1 w1, by rw [k2.2.2]; exact Covers.cons (T.sy.lay.cW w1) Covers.nil,
         by rw [keep_rsp k1, keep_rsp k2, T.rsp]⟩
-  sig_pub [Contract.mxFree, Sample.streams4Contract, Sample.streams4Sig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [hv1.1, hv1.2.1, hv1.2.2, hv2.1, hv2.2.1, hv2.2.2, T.pa hbs, T.pa hbw, and_true]
+  sig_pub [Contract.mxFree, Sample.streamsContract, Sample.streamsSig, X86_64.abi, VG.X86_64.argRegs]
+  simp only [hv1.1, hv1.2.1, hv1.2.2.1, hv1.2.2.2, hv2.1, hv2.2.1, hv2.2.2.1, hv2.2.2.2, T.pa hbs, T.pa hbw, and_true]
   rw [keep_rsp k1, keep_rsp k2, T.rsp]
 
 end
@@ -1445,7 +1439,7 @@ theorem rejB_pre {v : Bool} {stk : Nat} (hstk : stk ≤ 16) {s s1 : State} (S : 
     · exact .inl (R.r14.trans rfl)
     · refine .inr ?_
       have hst := (R.st rfl).congr fun k hk => (ceM_bytesN (s1 := s1) (q := pa s w) (n := 2048) (by decide)
-        (by rw [hsp]; exact L.stkD ‹inB (kgB p) w 2048 = true›) k hk).trans (by rw [hm])
+        (by rw [hsp]; exact L.stkD ‹inB (kgB p) w 2048 = true›) k (Nat.lt_trans hk (by decide))).trans (by rw [hm])
       rw [ce_bytesAt' (by decide) (by rw [hsp]; exact L.stkD ‹inB (kgB p) sd 66 = true›),
         show bytesAt s1.mem (pa s sd) 66 = bytesAt s.mem (pa s sd) 66 by rw [hm]]
       exact hst

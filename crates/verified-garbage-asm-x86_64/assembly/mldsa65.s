@@ -19,7 +19,7 @@ vg_mldsa65_keygen_avx512:
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
 	mov QWORD PTR [rsp+24], rax
-	lea rax, {vg_mldsa_bounded_streams4_avx512}
+	lea rax, {vg_mldsa_bounded_streams_avx512}
 	mov QWORD PTR [rsp+32], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
 	mov QWORD PTR [rsp+40], rax
@@ -110,7 +110,7 @@ vg_mldsa65_keygen_avx2:
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx2}
 	mov QWORD PTR [rsp+24], rax
-	lea rax, {vg_mldsa_bounded_streams4_avx2}
+	lea rax, {vg_mldsa_bounded_streams_avx2}
 	mov QWORD PTR [rsp+32], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
 	mov QWORD PTR [rsp+40], rax
@@ -184,7 +184,7 @@ vg_mldsa65_keygen:
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8}
 	mov QWORD PTR [rsp+24], rax
-	lea rax, {vg_mldsa_bounded_streams4}
+	lea rax, {vg_mldsa_bounded_streams}
 	mov QWORD PTR [rsp+32], rax
 	lea rax, {vg_mldsa_inv_ntt}
 	mov QWORD PTR [rsp+40], rax

@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Backend
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Avx2Lit
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBoundedAvx2
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Streams
 import VerifiedGarbage.Proof.MlDsa.X86_64.CalleeLit
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.PackY
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Lazy
@@ -315,7 +316,7 @@ def ArithImpl.avx2 : ArithImpl where
         have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.avx2Combined.expandMask4) (by lit_decide)
         ⟨Mask4.expandMask4Avx2_verified Pack.UnpackY.unpackerOk (by lit_decide), h.1, h.2,
           by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
-      streams4 := ⟨true, FnOk.of Streams4.streams4Avx2_verified (by lit_decide) (by lit_decide) (by lit_decide)
+      streams := ⟨true, FnOk.of (Streams.streams_verified (fast := false)) (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)⟩
       dot := fun c hc => by
         rcases hc with rfl | rfl | rfl
@@ -372,7 +373,7 @@ abbrev avx512Backend : Backend := { Backend.avx2Combined with
     rej8 := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true)
     rej7 := Impl.MlDsa.X86_64.Sample.Rej8.rejh (some true) .eight
     rej3 := Impl.MlDsa.X86_64.Sample.Rej8.rejh (some true) .four
-    streams4 := Impl.MlDsa.X86_64.Sample.Streams4.streams4Avx2 true
+    streams := Impl.MlDsa.X86_64.Sample.Streams.streams true
     dot4 := Avx512.dot 4
     dot5 := Avx512.dot 5
     dot6 := Avx512.dot 6
@@ -407,7 +408,7 @@ def ArithImpl.avx512 : ArithImpl where
       have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true)) (by lit_decide)
       ⟨Rej8.rej8_verified, h.1, h.2, by lit_decide,
         by lit_decide, Code.all_of_spTest (by lit_decide), fun _ _ _ => Rej8.rej8_ret⟩
-    streams4 := ⟨true, FnOk.of Streams4.streams4Avx2_verified (by lit_decide) (by lit_decide) (by lit_decide)
+    streams := ⟨true, FnOk.of (Streams.streams_verified (fast := true)) (by lit_decide) (by lit_decide) (by lit_decide)
       (by lit_decide)⟩
     dot := fun c hc => by
       rcases hc with rfl | rfl | rfl
