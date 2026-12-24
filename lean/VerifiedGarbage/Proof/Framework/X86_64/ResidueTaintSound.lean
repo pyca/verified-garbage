@@ -636,6 +636,8 @@ theorem _root_.VG.X86_64.Taint.step_lens {τ τ' : Taint.T} {i : Instr} (h : Tai
     | (obtain ⟨-, -, rfl⟩ := h; rfl)
     | (obtain ⟨-, rfl⟩ := h; rfl)
     | (subst h; rfl)
+    | (obtain ⟨-, rfl⟩ := h; exact Taint.eraseXV_lens _ _)
+    | (subst h; exact Taint.eraseXV_lens _ _)
 
 theorem special_lens {τ : FT} {i : Instr} {t' : Taint.T} (h : special τ i = some t') : t'.lens = τ.t.lens := by
   unfold special at h

@@ -9,6 +9,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.Framework.Omega
 
+-- separate module: the lane arithmetic of one vector update, which the lane module composes eight times
+
 /-!
 # The IFMA inversion on x86-64: the update, lane by lane
 
@@ -458,7 +460,7 @@ theorem limb_step {s₀ s : State} {D j : Nat} (hj : j < 6) (h : UInv s₀ D j s
   have kF : ∀ r ∈ keptRegs, s'.vy r = s.vy r := fun r hr => by
     obtain ⟨n1, n2, n3, n4, n5, n6, n7, -, n9⟩ := kept_ne r hr
     refine hF r n1 n2 n3 n4 ?_ n7 (n9 j (by omega))
-    rcases oReg_cases j with ⟨-, e⟩ | ⟨-, e⟩ <;> rw [e] <;> assumption
+    rcases oReg_cases j with ⟨-, e⟩ | ⟨-, e⟩ <;> rw [e] <;> with_reducible assumption
   have hsum : ∀ k < 4, lsum (qword256 (s.vy (X j)) k) (qword256 (s.vy (oReg j)) k) (qword256 (s.vy (X (j + 1))) k)
         (qword256 (s.vy (X (j + 1))) (sel4 177 k)) (qword256 (s.vy rD) k) (qword256 (s.vy rA) k)
         (qword256 (s.vy rT) k) (qword256 (s.mem.readW (s.ea (sc (oMT D + 32 * j))) 256) k)

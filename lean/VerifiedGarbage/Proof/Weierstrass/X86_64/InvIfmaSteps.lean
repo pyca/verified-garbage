@@ -12,6 +12,8 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
+-- separate module: the divsteps of a batch, whose algebra (Ring, Linarith) stays out of the batch's own module
+
 /-!
 # The IFMA inversion on x86-64: a batch's divsteps
 

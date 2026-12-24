@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv
+public import VerifiedGarbage.Impl.Weierstrass.X86_64.InvIfma
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Pow
 public import VerifiedGarbage.Proof.Weierstrass.Law
 public import VerifiedGarbage.Proof.Framework.IsPrime
@@ -93,6 +94,31 @@ def InvSound (m : Nat) [NeZero m] : Prop :=
 /-- Every prime modulus's inversion is sound (`InvMain.lean`'s `invSound_of_toM`
 and `InvArith.lean`'s `invToM_of_prime`). -/
 def InvSounds : Prop := ∀ {m : Nat} [NeZero m], IsPrime m → InvSound m
+
+/-- The IFMA inversion's constants, which its caller stores: the seed
+`2^19 R² mod m` at `sd` and `-m⁻¹ mod 2^64` at `md`, apart from the working area. -/
+def SeedOkI (P : InvCfg) (size m : Nat) (mem : Mem) (base : Addr) : Prop :=
+  match P.seed with
+  | none => False
+  | some (sd, md) => sd + 8 * P.M.n ≤ size ∧ md + 8 ≤ size ∧
+      (sd + 8 * P.M.n ≤ P.tbl ∨ P.tbl + invTbl P.M.n ≤ sd) ∧ (md + 8 ≤ P.tbl ∨ P.tbl + invTbl P.M.n ≤ md) ∧
+      wordsVal mem base sd P.M.n = P.seedOfI m ∧ word mem base md = P.M.minv
+
+/-- The IFMA inversion (`InvCfg.invI`) leaves `[acc] = [base]^(m - 2)` (in Montgomery form), for
+six words and `m` above `2^364` (`2 ^ (64 n - 20)`): `invSoundI_of_prime` for a prime `m`
+(`InvIfmaMain.lean`). -/
+def InvSoundI (m : Nat) [NeZero m] : Prop :=
+  ∀ {P : InvCfg} {base : Addr} {size : Nat}, InvLay P size → P.M.n = 6 → 2 ^ (64 * P.M.n - 20) < m →
+    UnitMod m (2 ^ (64 * P.M.n)) →
+    ∀ {s : State}, Scr s base size → ModOkW P.M size m s.mem base → wordsVal s.mem base P.base P.M.n < m →
+      SeedOkI P size m s.mem base → WP isa (InvCfg.invI P) s fun s' =>
+        KeepRegs (invClob P.M.n) s s' ∧ Unch base (invW P) s.mem s'.mem ∧
+        wordsVal s'.mem base P.acc P.M.n < m ∧
+        toM m (2 ^ (64 * P.M.n)) (wordsVal s'.mem base P.acc P.M.n) =
+          toM m (2 ^ (64 * P.M.n)) (wordsVal s.mem base P.base P.M.n) ^ (m - 2)
+
+/-- The IFMA inversion is sound for every prime modulus (`invSoundsI`, `InvIfmaMain.lean`). -/
+def InvSoundsI : Prop := ∀ {m : Nat} [NeZero m], IsPrime m → InvSoundI m
 
 /-- The group law of `C` and the soundness of the inversions, as a value: what a
 curve's proofs on x86-64 take (`Proof/<Curve>/X86_64/Law.lean`), as `HasLaw` is

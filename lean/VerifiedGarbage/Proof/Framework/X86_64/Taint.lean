@@ -172,6 +172,10 @@ theorem vopT_of_ne (τ : T) {o : VOp} (h : o ≠ .vzeroupper) :
   cases o <;> first | exact absurd rfl h | rfl
 
 theorem eraseX_regs (τ : T) (d : XReg) : (eraseX τ d).regs = τ.regs := rfl
+theorem eraseXV_regs (τ : T) (d : VReg) : (eraseXV τ d).regs = τ.regs := by cases d <;> rfl
+theorem eraseXV_lens (τ : T) (d : VReg) : (eraseXV τ d).lens = τ.lens := by cases d <;> rfl
+theorem eraseXV_bases (τ : T) (d : VReg) : (eraseXV τ d).bases = τ.bases := by cases d <;> rfl
+theorem eraseXV_slots (τ : T) (d : VReg) : (eraseXV τ d).slots = τ.slots := by cases d <;> rfl
 
 /-- Writable region `i`. -/
 def region (s : State) (i : Nat) : Region := s.wr.getD i ⟨0, 0⟩

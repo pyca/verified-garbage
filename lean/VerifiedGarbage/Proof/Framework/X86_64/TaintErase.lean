@@ -234,10 +234,10 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | zbcst _ _ _ m | vpbroadcastdZ _ m | vmovshdupLoad _ m | zbcstd _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | vpmadd52Load _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | vmovdqu32Store m _ | e5Store m _ => exact storeStepKD_nil h hs
-  | eop _ | e5op _ | evMaskAddQ _ _ _ _ | vpblendmq _ _ _ _ | kAddSub _ _ _ _ _ => cases hs; exact nx
-  | evLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
-  | evMadd52Load _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
-  | evBroadcastLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
+  | e5op _ | evMaskAddQ _ _ _ _ | vpblendmq _ _ _ _ | kAddSub _ _ _ _ _ => cases hs; exact nx
+  | eop o => cases hs; exact (eraseXV_bases τ _).trans h
+  | evLoad d m | evMadd52Load _ d _ m | evBroadcastLoad d m =>
+    obtain ⟨-, rfl⟩ := some_cond hs; exact (eraseXV_bases τ _).trans h
   | e5InsertLoad _ _ m _ | e5Load _ m | e5Broadcast _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | evStore m _ | e5ExtractStore m _ _ => exact storeStepKD_nil h hs
   | kLoad _ _ m | kLoad8 _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx

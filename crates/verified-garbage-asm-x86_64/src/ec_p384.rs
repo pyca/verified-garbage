@@ -27,8 +27,8 @@ pub(crate) unsafe extern "sysv64" fn vg_ec_p384_public_key_ifma(out: *mut [u8; 9
         r#".base64 "SYnQSInxSIny"
 call {vg_p384_setup}
 call {vg_p384_mul_base_ifma}
-.base64 "SItHQEiJh3ADAABIi0dISImHeAMAAEiLR1BIiYeAAwAASItHWEiJh4gDAABIi0dgSImHkAMAAEiLR2hIiYeYAwAASIuHQAMAAEiJh6ADAABIi4dIAwAASImHqAMAAEiLh1ADAABIiYewAwAASIuHWAMAAEiJh7gDAABIi4dgAwAASImHwAMAAEiLh2gDAABIiYfIAwAASLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
-call {vg_inv6}
+.base64 "SItHQEiJh3ADAABIi0dISImHeAMAAEiLR1BIiYeAAwAASItHWEiJh4gDAABIi0dgSImHkAMAAEiLR2hIiYeYAwAASIuHQAMAAEiJh6ADAABIi4dIAwAASImHqAMAAEiLh1ADAABIiYewAwAASIuHWAMAAEiJh7gDAABIi4dgAwAASImHwAMAAEiLh2gDAABIiYfIAwAASLgBAAAAAQAAAEiJh9APAABIuAAACAAAAPD/SImH4AUAAEi4//8HAAAAEABIiYfoBQAASLgAAAAAAADw/0iJh/AFAABIuP//BwAAABAASImH+AUAALgAAAgASImHAAYAADHASImHCAYAAA=="
+call {vg_inv6_ifma}
 .base64 "SYn0vqAGAAC64AIAALmwBQAA"
 call {vg_p384_mul_mod_p_adx}
 .base64 "TInmSYn0vtAGAAC6oAYAALkAAQAA"
@@ -41,7 +41,7 @@ call {vg_p384_mul_mod_p_adx}
 .p2align 6"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base_ifma = sym super::ec_p384::vg_p384_mul_base_ifma::vg_p384_mul_base_ifma,
-        vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
+        vg_inv6_ifma = sym super::ec_p384::vg_inv6_ifma::vg_inv6_ifma,
         vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
     )
 }
@@ -127,6 +127,10 @@ call {vg_p384_mul_mod_p}
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_inv6_ifma.rs"]
+pub(crate) mod vg_inv6_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_add.rs"]

@@ -10,8 +10,6 @@ import VerifiedGarbage.Proof.Weierstrass.InvMask
 import VerifiedGarbage.Proof.X25519.X86_64.Step
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
-import VerifiedGarbage.Proof.Weierstrass.X86_64.InvIfmaMain
-import VerifiedGarbage.Proof.Weierstrass.InvArith
 
 /-!
 # ECDSA on x86-64: `Z^(p-2)` and `k^(n-2)`
@@ -545,11 +543,11 @@ theorem invArgs_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base
   · intro w hw
     simpa only [slW, List.map_cons, List.map_nil, List.cons_append, List.nil_append] using hw
 
-/-- The call of the IFMA inversion (`Cfg.invIfma`): `invS_ok`'s result by `invI_ok`, for six
-words and a prime `m` above `2^364`. -/
+/-- The call of the IFMA inversion (`Cfg.invIfma`): `invS_ok`'s result by `InvSoundI`, for six
+words and `m` above `2^364`. -/
 theorem invSI_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} {m : Nat} [NeZero m]
     (hMn : M.n = c.n) {jm : Nat} (hmo : M.mo = c.sl jm) (hjm : jm = MP ∨ jm = MN) (htmp : M.tmp = c.sl TMP)
-    {bs : Nat} (hb : bs = RZ ∨ bs = KM) (h6 : c.n = 6) (h364 : 2 ^ (64 * c.n - 20) < m) (hpr : IsPrime m)
+    {bs : Nat} (hb : bs = RZ ∨ bs = KM) (h6 : c.n = 6) (h364 : 2 ^ (64 * c.n - 20) < m) (hSI : InvSoundI m)
     (hR : UnitMod m (2 ^ (64 * c.n)))
     {base : Addr} {s : State} (hs : Scr s base size)
     (hM : ModOkW M size m s.mem base) (hB : wordsVal s.mem base (c.sl bs) c.n < m) :
@@ -594,11 +592,11 @@ theorem invSI_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} 
   obtain hL := (invLay_of hc h9 h4 (M := { M with mo := c.sl DX }) hMn (jm := DX) rfl (Or.inr (Or.inr rfl)) htmp
     (base := DY) (Or.inr (Or.inr rfl)) m).withSeed (some (c.sl PT, c.sl TMP))
   obtain hmP : m < 2 ^ (64 * c.n) := hMn ▸ (hM.val ▸ wordsVal_lt _ _ _ _)
-  obtain hSd : IV.SeedOkI (c.invCfgS M m)
+  obtain hSd : SeedOkI (c.invCfgS M m)
       size m s₂.mem base := by
     obtain hse : (c.invCfgS M m).seed =
       some (c.sl PT, c.sl TMP) := rfl
-    simp only [IV.SeedOkI, hse]
+    simp only [SeedOkI, hse]
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · show c.sl PT + 8 * M.n ≤ size
       rw [hMn]; exact sl_le c h7 (by decide)
@@ -614,7 +612,7 @@ theorem invSI_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} 
       rw [hMn, v₁, Nat.mod_eq_of_lt]
       exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (by omega_using [hm2])) (Nat.le_of_lt hmP)
     · exact w₁
-  refine WP.mono (IV.invI_ok (m := m) (P := c.invCfgS M m) hpr (invToM_of_prime hpr) hL (hMn.trans h6) (by show 2 ^ (64 * M.n - 20) < m; rw [hMn]; exact h364)
+  refine WP.mono (hSI (P := c.invCfgS M m) hL (hMn.trans h6) (by show 2 ^ (64 * M.n - 20) < m; rw [hMn]; exact h364)
     (show UnitMod m (2 ^ (64 * M.n)) by rw [hMn]; exact hR) hs₂ hM₁
     (show wordsVal s₂.mem base (c.sl DY) M.n < m by rw [hMn, hrz]; exact hB) hSd)
     fun s' ⟨K, U, lt, v⟩ => by
@@ -632,7 +630,7 @@ configuration modulo `m` with the seed in `PT`'s slot and `-m⁻¹ mod 2^64` in
 theorem invS_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} {m : Nat} [NeZero m]
     (hMn : M.n = c.n) {jm : Nat} (hmo : M.mo = c.sl jm) (hjm : jm = MP ∨ jm = MN) (htmp : M.tmp = c.sl TMP)
     {bs : Nat} (hb : bs = RZ ∨ bs = KM) (hS : InvSound m)
-    (hI : c.invIfma = true → c.n = 6 ∧ 2 ^ (64 * c.n - 20) < m ∧ IsPrime m)
+    (hI : c.invIfma = true → c.n = 6 ∧ 2 ^ (64 * c.n - 20) < m ∧ InvSoundI m)
     (hOk : InvOk (InvCfg.ofMod { M with mo := c.sl DX } (c.sl ACC) (c.sl DY) (bitsAt c.n 3) m) m)
     (hm2 : 2 < m) (hR : UnitMod m (2 ^ (64 * c.n)))
     {base : Addr} {s : State} (hs : Scr s base size)
@@ -646,9 +644,9 @@ theorem invS_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} {
   have hn := hs.nowrap
   unfold Cfg.invCallS
   by_cases hif : c.invIfma = true
-  · obtain ⟨h6, h364, hpr⟩ := hI hif
+  · obtain ⟨h6, h364, hSI⟩ := hI hif
     rw [ite_eq_left_of_eq_true _ _ (eq_true hif)]
-    exact invSI_ok hc h9 h4 hMn hmo hjm htmp hb h6 h364 hpr hR hs hM hB
+    exact invSI_ok hc h9 h4 hMn hmo hjm htmp hb h6 h364 hSI hR hs hM hB
   rw [ite_eq_right_of_eq_false _ _ (eq_false hif), hc.divCalls]
   show WP isa (.seq (.block (c.invArgs M bs ++ c.invConsts M _)) (Cfg.invFnX (InvCfg.inv (c.invCfgS M m)))) s _
   refine WP.seq ?_

@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Weierstrass.InvToM
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvIfmaRun
 public import VerifiedGarbage.Proof.Framework.IsPrime
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvIfmaStart
+import VerifiedGarbage.Proof.Weierstrass.InvArith
 import VerifiedGarbage.Proof.Divstep.Iter
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvBatch
 import VerifiedGarbage.Proof.Divstep.TcS
@@ -116,15 +117,6 @@ theorem ifma_arith {m X e : Nat} [NeZero m] (hpr : IsPrime m) (hT : InvToM m) (h
         linear_combination ((2 : Int) ^ e * a0) * hk + ((2 : Int) ^ e * acc) * hq
       exact_mod_cast h'
 
-/-- The IFMA inversion's constants, which its caller stores: the seed
-`2^19 R² mod m` at `sd` and `-m⁻¹ mod 2^64` at `md`, apart from the working area. -/
-def SeedOkI (P : InvCfg) (size m : Nat) (mem : Mem) (base : Addr) : Prop :=
-  match P.seed with
-  | none => False
-  | some (sd, md) => sd + 8 * P.M.n ≤ size ∧ md + 8 ≤ size ∧
-      (sd + 8 * P.M.n ≤ P.tbl ∨ P.tbl + invTbl P.M.n ≤ sd) ∧ (md + 8 ≤ P.tbl ∨ P.tbl + invTbl P.M.n ≤ md) ∧
-      wordsVal mem base sd P.M.n = P.seedOfI m ∧ word mem base md = P.M.minv
-
 /-- The IFMA inversion leaves `[acc] = [base]^(m - 2)` (in Montgomery form), for six words and
 a prime `m` above `2^364` (`2 ^ (64 n - 20)`). -/
 theorem invI_ok {P : InvCfg} {base : Addr} {size m : Nat} [NeZero m] (hpr : IsPrime m) (hT : InvToM m)
@@ -190,5 +182,10 @@ theorem invI_ok {P : InvCfg} {base : Addr} {size m : Nat} [NeZero m] (hpr : IsPr
   · refine (U₃.trans U₄).mono fun w hw => ?_
     simp only [invW, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
     rcases hw with hw | hw | hw | hw <;> simp only [hw, true_or, or_true]
+
+/-- `invI_ok` as `InvSoundsI`: the IFMA inversion is sound for every prime. -/
+theorem invSoundsI : InvSoundsI := by
+  intro _ _ hpr _ _ _ hL hn h364 hR _ hs hM hX hSd
+  exact invI_ok hpr (invToM_of_prime hpr) hL hn h364 hR hs hM hX hSd
 
 end VG.Proof.Weierstrass.X86_64.IV

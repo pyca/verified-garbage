@@ -10,6 +10,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvPacked
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 
+-- separate module: the build of the next batch's operands, whose proof needs the vector framework but not the steps
+
 /-!
 # The IFMA inversion on x86-64: the matrix in lanes
 

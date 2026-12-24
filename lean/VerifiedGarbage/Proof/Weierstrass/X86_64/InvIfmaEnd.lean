@@ -17,6 +17,8 @@ import Mathlib.Tactic.Ring
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvBatch
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvMain
 
+-- separate module: the last update and finish, a long block proof kept apart from the setup's so each rebuilds alone
+
 /-!
 # The IFMA inversion on x86-64: the end
 
@@ -177,7 +179,7 @@ def aB (P : InvCfg) (i : Nat) : List Instr :=
       .shift .shl .rax 44, .alu .or .r8 (.reg .rax)]
   | _ => [.mov .r8 (.reg .rcx), .shift .sar .r8 20]
 
-theorem aWord_eq (P : InvCfg) {i : Nat} (hi : i < 7) : aWord P i = aB P i ++ [.store (sc (P.sA + 8 * i)) .r8] := by
+theorem aWord_eq (P : InvCfg) {i : Nat} (hi : i < 7) : aWord P i = aB P i ++ ([.store (sc (P.sA + 8 * i)) .r8] : List Instr) := by
   rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6) with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     rfl
 
@@ -404,8 +406,8 @@ theorem wordsVal7 (m : Mem) (base : Addr) (d : Nat) : wordsVal m base d 7 =
 theorem tail_ok (P : InvCfg) (hn : P.M.n = 6) {u : State} {base : Addr} {size : Nat} (hs : Scr u base size)
     (hT : P.tbl + 448 ≤ size) (hL : ∀ j < 8, (qword256 (u.vy (X j)) 2).toNat < 2 ^ 52) :
     WP isa (.block ((List.range 8).map (fun j => .evStore (sc (oXE P.tbl + 32 * j)) (X j)) ++
-      ([.vop .vzeroupper, .movImm64 .r9 (2 ^ 51)] ++ ((List.range 7).flatMap (aWord P) ++
-      [.store (sc (P.sF + 8 * P.M.n)) .r10, .store (sc (P.sF + 8 * P.M.n - 8)) .r10])))) u fun t =>
+      (([.vop .vzeroupper, .movImm64 .r9 (2 ^ 51)] : List Instr) ++ ((List.range 7).flatMap (aWord P) ++
+      ([.store (sc (P.sF + 8 * P.M.n)) .r10, .store (sc (P.sF + 8 * P.M.n - 8)) .r10] : List Instr))))) u fun t =>
       (∃ c : Int, (wordsVal t.mem base P.sA 7 : Int) = wOf u 2 + 2 ^ 448 * c) ∧
       word t.mem base (P.sF + 48) = u.gpr .r10 ∧ word t.mem base (P.sF + 40) = u.gpr .r10 ∧
       Outside base P.tbl 448 u.mem t.mem ∧ (∀ r, r ∉ [Reg.rax, .rcx, .r8, .r9] → t.gpr r = u.gpr r) ∧

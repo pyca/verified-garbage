@@ -12,6 +12,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
+-- separate module: the setup up to the loop's entry state, a long block proof kept apart from the end's
+
 /-!
 # The IFMA inversion on x86-64: the start
 
@@ -141,7 +143,7 @@ def laneV (Vm Vx Vc j : Nat) : Nat → Nat
 theorem limbSt_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {src d : Nat} (hsrc : src + 48 ≤ size)
     (hd : d + 8 ≤ size) {j : Nat} (hj : j < 8) (hc : s.gpr .rcx = (2 ^ 52 - 1 : BitVec 64))
     (h8 : s.gpr .r8 = (2 ^ 51 : BitVec 64)) :
-    WP isa (.block (limbOf src j ++ [.store (sc d) .rax])) s fun t =>
+    WP isa (.block (limbOf src j ++ ([.store (sc d) .rax] : List Instr))) s fun t =>
       t.mem = s.mem.writeW (off base d) (BitVec.ofNat 64 (limbN (wordsVal s.mem base src 6) j)) ∧
       (∀ r, r ≠ .rax → r ≠ .rdx → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   rw [WP.block_append_iff]
@@ -540,13 +542,13 @@ structure SOut (base : Addr) (size D : Nat) (Vm Vx Vc mi : Nat) (t : State) : Pr
   bs : word t.mem base (oBS D) = 2 ^ 51
 
 theorem stage_eq (P : InvCfg) (sd md : Nat) : stage P sd md =
-    [.movImm64 .rax (2 ^ 51), .store (sc (oBS P.tbl)) .rax, .movImm64 .rax (2 ^ 52 - 1),
+    ([.movImm64 .rax (2 ^ 51), .store (sc (oBS P.tbl)) .rax, .movImm64 .rax (2 ^ 52 - 1),
       .store (sc (oMS P.tbl)) .rax, .evBroadcastLoad rMask (sc (oMS P.tbl)), .movImm64 .rcx (2 ^ 52 - 1),
-      .movImm64 .r8 (2 ^ 51)] ++ (List.range 8).flatMap (stBody P.tbl P.M.mo P.base sd) ++
+      .movImm64 .r8 (2 ^ 51)] : List Instr) ++ (List.range 8).flatMap (stBody P.tbl P.M.mo P.base sd) ++
     (List.range 8).map (fun j => .evLoad (X j) (sc (P.tbl + 32 * j))) ++ cwStores P.tbl ++
     (List.range 8).flatMap (mtBody P.tbl) ++
-    [.mov .rax (.mem (sc md)), .store (sc (oMI P.tbl + 16)) .rax, .store (sc (oMI P.tbl + 24)) .rax,
-      .alu32 .xor .rax (.reg .rax), .store (sc (oMI P.tbl)) .rax, .store (sc (oMI P.tbl + 8)) .rax] := rfl
+    ([.mov .rax (.mem (sc md)), .store (sc (oMI P.tbl + 16)) .rax, .store (sc (oMI P.tbl + 24)) .rax,
+      .alu32 .xor .rax (.reg .rax), .store (sc (oMI P.tbl)) .rax, .store (sc (oMI P.tbl + 8)) .rax] : List Instr) := rfl
 
 /-- `stage`: `m`, `x` and the seed in lanes, `CW`, `m`'s table and `m'`. -/
 theorem stage_ok (P : InvCfg) {sd md : Nat} {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)

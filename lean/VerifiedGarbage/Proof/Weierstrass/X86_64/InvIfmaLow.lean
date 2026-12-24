@@ -12,6 +12,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvIfmaLane
 import Mathlib.Tactic.Ring
 
+-- separate module: the chunks' low words, which only the batch uses, kept apart so the step proofs rebuild alone
+
 /-!
 # The IFMA inversion on x86-64: the next batch's low words
 
