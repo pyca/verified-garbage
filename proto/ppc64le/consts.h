@@ -1,0 +1,6 @@
+#define P_M {0xffffffffULL, 0x7e00000000000ULL, 0x7fffffbffffffULL, 0x7ffffffffffffULL, 0x7ffffffffffffULL, 0x7ffffffffffffULL, 0x7ffffffffffffULL, 0x7ffffffULL}
+#define P_S {0x7fffe00000001ULL, 0x400000001fffULL, 0x0ULL, 0x7fffffff00ULL, 0x200000ULL, 0x2ULL, 0x0ULL, 0x0ULL}
+#define P_MINV 0x100000001ULL
+#define N_M {0x4196accc52973ULL, 0x6491614ef5d9dULL, 0xdcb77d606836ULL, 0x7ffe3b1a6c0faULL, 0x7ffffffffffffULL, 0x7ffffffffffffULL, 0x7ffffffffffffULL, 0x7ffffffULL}
+#define N_S {0x19b2419b409a9ULL, 0x4bbe3548325a6ULL, 0x2e0a51ffcf607ULL, 0x662de1f241d7eULL, 0x540d49174aab1ULL, 0xb6f4504cd12bULL, 0x4ace6fc84fecULL, 0x642770ULL}
+#define N_MINV 0x46089e88fdc45ULL
