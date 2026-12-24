@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.Pts
+public import VerifiedGarbage.Proof.Fe48.X86_64.SymK
 
 -- separate module: the framework of any field's products from limbs that are not negative, independent of P-384's code
 
@@ -86,29 +87,36 @@ theorem evIS_bound {K : List EntS} {g : Nat → Int} (D : Nat) : ∀ {l : List T
     cases t.s <;> simp only [Bool.cond_true, Bool.cond_false, Int.mul_assoc] at * <;> omega
 
 /-- The check of a linear block: as `linChk`'s, with each element's bounds at most `X` units above and below. -/
+noncomputable def chkS (P : Par) (n X : Nat) (K : List EntS) (outs : List Out) (t : SymRun.Tree T) (st : List (Nat × T)) : Option Unit :=
+  bif List.rec (motive := fun _ => Bool) true (fun o _ ih =>
+    bif Nat.blt o.k 4 then (bif decide (evHS K o.l ≤ X) then (bif decide (evLS K o.l ≤ X) then
+      (bif inK (entsS K) o.l then (bif allLt (limbOk P (entsS K) t st o) n then ih else false) else false) else false) else false) else false) outs
+  then some () else none
+
 noncomputable def linChkS (P : Par) (n X : Nat) (K : List EntS) (outs : List Out) (is : List Instr) : Option Unit :=
-  VSym.runK P is fun t st =>
-    bif List.rec (motive := fun _ => Bool) true (fun o _ ih =>
-      bif Nat.blt o.k 4 then (bif decide (evHS K o.l ≤ X) then (bif decide (evLS K o.l ≤ X) then
-        (bif inK (entsS K) o.l then (bif allLt (limbOk P (entsS K) t st o) n then ih else false) else false) else false) else false) else false) outs
-    then some () else none
+  VSym.runK P is (chkS P n X K outs)
+
+/-- `linChkS` with the masked additions, under the masks `km`. -/
+noncomputable def linChkSK (P : Par) (km : List (KReg × Nat)) (n X : Nat) (K : List EntS) (outs : List Out) (is : List Instr) : Option Unit :=
+  VSym.runKK P km is (chkS P n X K outs)
 
 /-- The elements after a block. -/
 def outKS (K : List EntS) (outs : List Out) : List EntS := outs.map fun o => ⟨o.b, o.k, evHS K o.l, evLS K o.l⟩
 
 /-- What a linear block does to the field elements known. -/
-theorem lin_okS {m : Nat} [NeZero m] {P : Par} {U n X : Nat} (hX : X * U < 2 ^ 63) {K : List EntS} {x : Nat → Fin m} {outs : List Out}
-    {is : List Instr} {s₀ : State} (hal : P.al < 32) (hc : Ctx P s₀) (hH : HoldsS U P.al n s₀ K x) (e : linChkS P n X K outs is = some ()) :
+theorem lin_okS_of {m : Nat} [NeZero m] {P : Par} {U n X : Nat} (hX : X * U < 2 ^ 63) {K : List EntS} {x : Nat → Fin m} {outs : List Out}
+    {is : List Instr} {s₀ : State} (hal : P.al < 32) (hc : Ctx P s₀) (hH : HoldsS U P.al n s₀ K x) {σ : VSym} {t : SymRun.Tree T}
+    (hw : WP isa (.block is) s₀ (SRel P σ s₀)) (h2 : SymRun.Tree.Holds 5 t σ.reg) (h3 : chkS P n X K outs t σ.st = some ()) :
     WP isa (.block is) s₀ fun s => (∃ σ, SRel P σ s₀ s) ∧ HoldsS U P.al n s (outKS K outs) (outX x outs) := by
-  obtain ⟨σ, t, h1, h2, h3⟩ := VSym.runK_ok e
-  refine WP.mono (srun_ok hc is (SRel.init P s₀) h1) fun s hs => ⟨⟨σ, hs⟩, ?_⟩
+  unfold chkS at h3
+  refine WP.mono hw fun s hs => ⟨⟨σ, hs⟩, ?_⟩
   have h4 : ∀ o ∈ outs, o.k < 4 ∧ evHS K o.l ≤ X ∧ evLS K o.l ≤ X ∧ inK (entsS K) o.l = true ∧ ∀ j < n, limbOk P (entsS K) t σ.st o j = true := by
     cases h : (List.rec (motive := fun _ => Bool) true (fun o _ ih =>
       bif Nat.blt o.k 4 then (bif decide (evHS K o.l ≤ X) then (bif decide (evLS K o.l ≤ X) then
         (bif inK (entsS K) o.l then (bif allLt (limbOk P (entsS K) t σ.st o) n then ih else false) else false) else false) else false) else false) outs : Bool) with
     | false => rw [h] at h3; cases h3
     | true =>
-      clear h3 e
+      clear h3
       induction outs with
       | nil => exact fun _ h => absurd h List.not_mem_nil
       | cons o outs ih =>
@@ -182,6 +190,20 @@ theorem lin_okS {m : Nat} [NeZero m] {P : Par} {U n X : Nat} (hX : X * U < 2 ^ 6
     unfold outX; rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; rfl
   rw [e1, e2]
   exact h5 _ (List.getElem_mem hi)
+
+theorem lin_okS {m : Nat} [NeZero m] {P : Par} {U n X : Nat} (hX : X * U < 2 ^ 63) {K : List EntS} {x : Nat → Fin m} {outs : List Out}
+    {is : List Instr} {s₀ : State} (hal : P.al < 32) (hc : Ctx P s₀) (hH : HoldsS U P.al n s₀ K x) (e : linChkS P n X K outs is = some ()) :
+    WP isa (.block is) s₀ fun s => (∃ σ, SRel P σ s₀ s) ∧ HoldsS U P.al n s (outKS K outs) (outX x outs) := by
+  obtain ⟨σ, t, h1, h2, h3⟩ := VSym.runK_ok e
+  exact lin_okS_of hX hal hc hH (srun_ok hc is (SRel.init P s₀) h1) h2 h3
+
+/-- What a linear block with masked additions does, under the masks `km`. -/
+theorem lin_okSK {m : Nat} [NeZero m] {P : Par} {km : List (KReg × Nat)} {U n X : Nat} (hX : X * U < 2 ^ 63) {K : List EntS}
+    {x : Nat → Fin m} {outs : List Out} {is : List Instr} {s₀ : State} (hal : P.al < 32) (hc : Ctx P s₀) (hk : KOk km s₀)
+    (hH : HoldsS U P.al n s₀ K x) (e : linChkSK P km n X K outs is = some ()) :
+    WP isa (.block is) s₀ fun s => (∃ σ, SRel P σ s₀ s) ∧ HoldsS U P.al n s (outKS K outs) (outX x outs) := by
+  obtain ⟨σ, t, h1, h2, h3⟩ := VSym.runKK_ok e
+  exact lin_okS_of hX hal hc hH (srun_okK hc hk is (SRel.init P s₀) h1) h2 h3
 
 /-! ## Products -/
 
