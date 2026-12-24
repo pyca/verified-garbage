@@ -70,11 +70,20 @@ def setB (p : Ptr) (v : Nat) : List Instr := [loadImm .rax (BitVec.ofNat 32 v), 
 /-- Store the 64-bit word `v` at `p`. -/
 def setW (p : Ptr) (v : Nat) : List Instr := [loadImm .rax (BitVec.ofNat 32 v), .store (at_ p.1 p.2) .rax]
 
-/-- Copy `n` bytes (a multiple of 8) from `src` to `dst`, eight at a time. -/
+/-- Copy `m` 64-bit words from `src` to `dst` through `rax`. -/
+def copyWords (dst src : Ptr) (m : Nat) : List Instr :=
+  (List.range m).flatMap fun i => [.mov .rax (.mem (at_ src.1 (src.2 + 8 * i))), .store (at_ dst.1 (dst.2 + 8 * i)) .rax]
+
+/-- How many bytes of `n` one step of `copy` copies. -/
+def copyLen (n : Nat) : Nat := if 512 < n ∧ n % 32 = 0 then 32 else 8
+
+/-- Copy `n` bytes (a multiple of 8) from `src` to `dst`, eight at a time, or 32
+at a time where they are many (a key or a ciphertext). -/
 def copy (dst src : Ptr) (n : Nat) : Prog isa :=
-  .seq (.block (lea .rdi dst ++ lea .rsi src ++ [.mov32 .rcx (.imm (BitVec.ofNat 32 (n / 8)))]))
-    (.loop (.block [.mov .rax (.mem (at_ .rsi 0)), .store (at_ .rdi 0) .rax, .alu .add .rdi (.imm 8),
-      .alu .add .rsi (.imm 8), .alu .sub .rcx (.imm 1)]) .ne)
+  .seq (.block (lea .rdi dst ++ lea .rsi src ++ [.mov32 .rcx (.imm (BitVec.ofNat 32 (n / copyLen n)))]))
+    (.loop (.block (copyWords (.rdi, 0) (.rsi, 0) (copyLen n / 8) ++
+      ([.alu .add .rdi (.imm (BitVec.ofNat 32 (copyLen n))), .alu .add .rsi (.imm (BitVec.ofNat 32 (copyLen n))),
+        .alu .sub .rcx (.imm 1)] : List Instr))) .ne)
 
 /-! ## The sponge -/
 

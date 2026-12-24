@@ -1022,12 +1022,18 @@ vg_mlkem1024_keygen_body:
 	add rdi, 1536
 	mov rsi, r12
 	add rsi, 0
-	mov ecx, 196
+	mov ecx, 49
 220:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
+	mov rax, QWORD PTR [rsi+8]
+	mov QWORD PTR [rdi+8], rax
+	mov rax, QWORD PTR [rsi+16]
+	mov QWORD PTR [rdi+16], rax
+	mov rax, QWORD PTR [rsi+24]
+	mov QWORD PTR [rdi+24], rax
+	add rdi, 32
+	add rsi, 32
 	sub rcx, 1
 	jne 220b
 	xor eax, eax

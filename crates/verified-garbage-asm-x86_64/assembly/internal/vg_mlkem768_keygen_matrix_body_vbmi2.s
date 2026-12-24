@@ -478,12 +478,18 @@ vg_mlkem768_keygen_matrix_body_vbmi2:
 	add rdi, 1152
 	mov rsi, r12
 	add rsi, 0
-	mov ecx, 148
+	mov ecx, 37
 223:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
+	mov rax, QWORD PTR [rsi+8]
+	mov QWORD PTR [rdi+8], rax
+	mov rax, QWORD PTR [rsi+16]
+	mov QWORD PTR [rdi+16], rax
+	mov rax, QWORD PTR [rsi+24]
+	mov QWORD PTR [rdi+24], rax
+	add rdi, 32
+	add rsi, 32
 	sub rcx, 1
 	jne 223b
 	mov rdi, rbx

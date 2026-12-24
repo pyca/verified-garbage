@@ -277,6 +277,10 @@ theorem two_rbx {p : Params} {x y : State} (h : Two p x y) : ∀ r ∈ [Reg.rbx]
 
 /-! ## Pieces with the sponge, a byte or a copy -/
 
+theorem copy_noLd (dst src : Ptr) (n : Nat) : noLd (copy dst src n) = true := by
+  unfold copy Impl.MlKem.X86_64.copyLen
+  split <;> rfl
+
 theorem setB_noLd (q : Ptr) (v : Nat) : noLd (.block (setB q v)) = true := by
   unfold setB
   rcases loadImm_cases .rax (BitVec.ofNat 32 v) with h | ⟨_, h⟩ <;> rw [h] <;> rfl
@@ -293,7 +297,7 @@ theorem setB_okM {q : Ptr} {v : Nat} (hr : q.1 ≠ .rax) (hv : v < 256) (hc : in
 theorem copy_okM {dst src : Ptr} {n : Nat} (hsr : src.1 ≠ .rdi) (hc : copyChk (rbs ++ kgW p) (kgW p) dst src n = true) :
     WP isa (copy dst src n) s fun s' => (PPost s s' [(dst, n)] ∧
       bytesAt s'.mem (pa s dst) n = bytesAt s.mem (pa s src) n) ∧ MX s' = MX s :=
-  WP.mx (noLd_spec (by rfl)) (copy_okL L hsr hc)
+  WP.mx (noLd_spec (copy_noLd _ _ _)) (copy_okL L hsr hc)
 
 end
 

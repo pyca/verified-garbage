@@ -238,9 +238,9 @@ call {vg_mlkem1024_compress_encode}
 220:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 220b
-.base64 "TInvSIPHAEiJ3kiBxgCUAAC5xAAAAA=="
+.base64 "TInvSIPHAEiJ3kiBxgCUAAC5MQAAAA=="
 221:
-.base64 "SIsGSIkHSIPHCEiDxghIg+kB"
+.base64 "SIsGSIkHSItGCEiJRwhIi0YQSIlHEEiLRhhIiUcYSIPHIEiDxiBIg+kB"
 jne 221b
 .base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAAww=="
 .p2align 6"#,
