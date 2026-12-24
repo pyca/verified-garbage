@@ -11,13 +11,14 @@ Its first three layers (`len = 2, 4, 8`) run on one block of sixteen coefficient
 a time (`block`); the others on the sixteen even vectors of eight coefficients, then on the sixteen
 odd ones (`column`), with `len` a distance of 1, 2, 4 and 8 registers.
 
-Coefficients are not reduced before the fourth layer, whose sums and differences are all multiplied
+The input's coefficients are the signed ones that the dot product leaves, between `-q / 14` and
+`q + q / 14`. They are not reduced before the fourth layer, whose sums and differences are all multiplied
 by `128⁻¹` (the differences by it times their zeta), which is both the scaling that ends
 Algorithm 10 and the only reduction of the sums. The first two lanes of the even vectors, sums of
 eight inputs, are up to `8q` then: `8q` is subtracted from their sums, which may wrap around, so
 that they are in range again. The three other layers add up to eight products, less than `8q`. The
-last one's sums are brought to their least residues by `sqrdmulh` and a shift, as in the NTT, and
-its differences, products between `-q` and `q`, by adding `q` to the negative ones.
+last one's sums are reduced as if multiplied by 1, so that the coefficients that the code leaves,
+signed, are all less than `q` in absolute value.
 -/
 
 @[expose] public section
@@ -42,12 +43,12 @@ def blockRows (b : Nat) : List Nat :=
 /-- What is subtracted from the lanes of the even vectors' sums in the fourth layer. -/
 def offsets : List Nat := [26632, 26632, 0, 0, 0, 0, 0, 0]
 
-/-- The 76 rows of the table: those of the blocks' last layer, `qRow`, the columns' five, the offsets,
-`q`, and the blocks' own. -/
+/-- The 75 rows of the table: those of the blocks' last layer, `qRow`, the columns' five, the offsets,
+and the blocks' own. -/
 def rows : List Nat :=
   ((List.range 16).flatMap fun b => pair (zeta (31 - b))) ++ qRow ++
     headRows ++ ((List.range 8).flatMap fun k => pair (zeta (8 + k) * scale % 3329)) ++
-    (List.range 4).flatMap (fun _ => pair scale) ++ offsets ++ List.replicate 8 3329 ++
+    (List.range 4).flatMap (fun _ => pair scale) ++ offsets ++
     (List.range 16).flatMap blockRows
 
 /-- The doublewords of the table. -/
@@ -67,9 +68,9 @@ def rowButterfly (u v d h z t : VReg) (i : Nat) : List Instr :=
 def block (A B C D z t : VReg) (b : Nat) : List Instr :=
   [ldv A (2 * b), ldv B (2 * b + 1),
     .vop (.perm .uzp1 .s4 C A B), .vop (.perm .uzp2 .s4 D A B)] ++
-    rowButterfly C D A B z t (12 + 4 * b) ++
+    rowButterfly C D A B z t (11 + 4 * b) ++
     [.vop (.perm .trn1 .s4 B C A), .vop (.perm .trn2 .s4 D C A)] ++
-    rowButterfly B D A C z t (14 + 4 * b) ++
+    rowButterfly B D A C z t (13 + 4 * b) ++
     [.vop (.perm .trn1 .d2 C B A), .vop (.perm .trn2 .d2 D B A)] ++
     butterfly C D A B (at_ 0 (2 * b)) (at_ 0 (2 * b + 1)) (.lane .v6 0) ++
     [stv C (2 * b), stv A (2 * b + 1)]
@@ -107,20 +108,19 @@ def columnButterfly (u v : VReg) (k : Nat) : List Instr :=
 def columnLayer (d : Nat) : List Instr :=
   (List.range 8).flatMap fun n => columnButterfly (up d n) (lo d n) (16 / d - 1 - n / d)
 
-/-- The last layer, with `q` in the lanes of `v7`. -/
+/-- The last layer. -/
 def lastLayer : List Instr :=
   (List.range 8).flatMap fun n =>
     let u := up 8 n
     let v := lo 8 n
     columnButterfly u v 1 ++
-      [.vop (.mulHE .sqrdmulh .v6 u .v0 1), .vop (.shift .sshr .h8 .v6 .v6 11), mulBy .mls u .v6 qLane,
-        .vop (.shift .sshr .h8 .v6 v 15), .vop (.logic .and .v6 .v6 .v7), .vop (.add .h8 v v .v6)]
+      [mulBy .sqrdmulh .v6 u (.lane .v0 1), mulBy .mls u .v6 qLane]
 
 /-- The last four layers of the vectors `j, j + 2, …, j + 30`. -/
 def column (j : Nat) : List Instr :=
   ((List.range 16).map fun i => ldv (V (16 + i)) (2 * i + j)) ++
     (if j = 0 then [row .v7 10] else []) ++
-    scaleLayer (j = 0) ++ columnLayer 2 ++ columnLayer 4 ++ [row .v7 11] ++ lastLayer ++
+    scaleLayer (j = 0) ++ columnLayer 2 ++ columnLayer 4 ++ lastLayer ++
     (List.range 16).map fun i => stv (V (16 + i)) (2 * i + j)
 
 def body : List Instr :=

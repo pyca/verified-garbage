@@ -366,7 +366,7 @@ abbrev tVW (P : KemLay) (s₀ : State) (mB : Mem) (i : Nat) : Poly := KPke.kgT P
 
 structure TLW (P : KemLay) (s₀ : State) (mB : Mem) (v : BitVec 64) (n i : Nat) (s : State) : Prop where
   c : CInvW P s₀ mB v n s
-  sp : ∀ j < P.k, PolyIsW 16 s.mem (kA s₀ 3 + BitVec.ofNat 64 (sOff P j)) (KPke.kgS P.params (dB s₀) j)
+  sp : ∀ j < P.k, PolyIsNtt s.mem (kA s₀ 3 + BitVec.ofNat 64 (sOff P j)) (KPke.kgS P.params (dB s₀) j)
   dk : ∀ j < P.k, bytesAt s.mem (kA s₀ 2 + BitVec.ofNat 64 (384 * j)) 384 =
     encode12 (KPke.kgS P.params (dB s₀) j)
   ek : ∀ i' < i, bytesAt s.mem (kA s₀ 1 + BitVec.ofNat 64 (384 * i')) 384 = encode12 (tVW P s₀ mB i') ∧
@@ -379,7 +379,7 @@ theorem TLW.frame {s₀ : State} (hp : Pre P s₀) {mB : Mem} {v : BitVec 64} {n
   refine ⟨h.c.frame hk hx hf fun r hr => ⟨(hW r hr).1, (hW r hr).2.1,
     (hW r hr).2.2.1.sub_left (R.sub2 (Nat.le_refl _) (by omega_using []))⟩, fun j hj => ?_, fun j hj => ?_,
     fun i' hi' => ⟨?_, ?_⟩⟩
-  · exact polyIsW_frame_poly hf (fun r hr => (hW r hr).2.2.1.sub_left (R.sub2 (by lom) (by lom))) (h.sp j hj)
+  · exact polyIsS_frame_poly hf (fun r hr => (hW r hr).2.2.1.sub_left (R.sub2 (by lom) (by lom))) (h.sp j hj)
   · rw [bytesAt_frame hf (fun r hr => (hW r hr).2.2.2.2.sub_left (R.sub2 (by omega_using [])
       (by have := mul_succ_le (a := 384) hj; omega_using [hj]))) (by decide)]
     exact h.dk j hj
@@ -532,11 +532,11 @@ theorem fusedW_tl {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {v : BitVec 64} 
     (hT : terms = (DotW.rowTerms k sf sg).map fun fg => (f0 + fg.1, g0 + fg.2))
     {F G : (Nat × Nat) → Poly}
     (hd : DotW.LoopDataW s .x27 .x27 (s.gpr .x27 + BitVec.ofNat 64 (TP P)) (s.syms "VG_MLKEM_GAMMA") terms
-      (Dot.polyValues F) (Dot.polyValues G) Dot.gammaValues) :
+      F G) :
     WP isa (DotW.rowDot .x27 .x27 .x27 (TP P) f0 g0 k sf sg terms) s fun s' =>
       TLW P s₀ mB v n i s' ∧
       Frame [R (kA s₀) 3 (TP P) 544] s.mem s'.mem ∧
-      PolyIsW 16 s'.mem (kA s₀ 3 + BitVec.ofNat 64 (TP P)) (Dot.polySum terms F G) := by
+      PolyIsDot s'.mem (kA s₀ 3 + BitVec.ofNat 64 (TP P)) (Dot.polySum terms F G) := by
   have hw := hp.wf
   refine WP.mono (DotW.rowDot_ok (by decide) (by decide) (by decide) (by decide) (by lom) hf0 hg0 hT hd)
     fun t ⟨hk,hf,hpoly⟩ => ?_
@@ -550,10 +550,10 @@ theorem fusedW_tl {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {v : BitVec 64} 
 
 theorem addW_read_okK {s₀ : State} (hp : Pre P s₀) {f g : Nat} (hf : PolyOff P f) (hg : g + 544 ≤ P.scl)
     (d : f + 544 ≤ g ∨ g + 544 ≤ f) {s : State} (hk : KB P s₀ s)
-    (rf : ReducedW 16 s.mem (kA s₀ 3 + BitVec.ofNat 64 f)) (rg : ReducedW 16 s.mem (kA s₀ 3 + BitVec.ofNat 64 g)) :
+    {F G : Poly} {l u l' u' : Int} (pf : PolyIsS l u s.mem (kA s₀ 3 + BitVec.ofNat 64 f) F)
+    (pg : PolyIsS l' u' s.mem (kA s₀ 3 + BitVec.ofNat 64 g) G) (hl : -32768 ≤ l + l') (hu : u + u' < 32768) :
     WP isa (Kem16.addWAt f g) s fun s' => KB P s₀ s' ∧ Frame [R (kA s₀) 3 f 544] s.mem s'.mem ∧
-      PolyIsW 16 s'.mem (kA s₀ 3 + BitVec.ofNat 64 f)
-        (add (polyAtW 16 s.mem (kA s₀ 3 + BitVec.ofNat 64 f)) (polyAtW 16 s.mem (kA s₀ 3 + BitVec.ofNat 64 g))) ∧
+      PolyIsS (l + l') (u + u') s'.mem (kA s₀ 3 + BitVec.ofNat 64 f) (add F G) ∧
       s'.gpr .x24 = s.gpr .x24 := by
   obtain ⟨hf1, hf2⟩ := hf
   have ff : f + 544 ≤ kL P 3 := by kl
@@ -566,15 +566,15 @@ theorem addW_read_okK {s₀ : State} (hp : Pre P s₀) {f g : Nat} (hf : PolyOff
   have x1 : s₂.gpr .x1 = kA s₀ 3 + BitVec.ofNat 64 g := by rw [e₂, h₁.get .x27, hk.x27]
   have cw := cov_w hp kb₂ (b := 3) (by decide) ff
   have cr := cov_r hp kb₂ (b := 3) (by decide) fg
-  refine WP.mono (AddSubW.addW_ok ⟨fun j hj => ?_, fun j hj => ?_, ?_, ?_, ?_⟩) fun s₃ ⟨k₃,f₃,p₃⟩ => ?_
+  refine WP.mono (AddSubW.addW_ok (F := F) (G := G) ⟨fun j hj => ?_, fun j hj => ?_, ?_, ?_, ?_, hl, hu⟩) fun s₃ ⟨k₃,f₃,p₃⟩ => ?_
   · rw [x0]; exact cw _ _ (in_regions (List.mem_singleton_self _) (contains_off (by omega_using [hj]) (by decide)))
   · rw [x1]; exact cr _ _ (in_regions (List.mem_singleton_self _) (contains_off (by omega_using [hj]) (by decide)))
   · rw [x0, x1]
     exact ((hp.args.rdisj (by decide) (by decide) ff fg (by omega_using [d])).sub_left (half_sub _)).sub_right
       (half_sub _)
-  · rw [x0, m₂]; exact rf
-  · rw [x1, m₂]; exact rg
-  rw [x0, x1, m₂] at p₃
+  · rw [x0, m₂]; exact pf
+  · rw [x1, m₂]; exact pg
+  rw [x0] at p₃
   rw [x0] at f₃
   have f₃' : Frame [R (kA s₀) 3 f 544] s₂.mem s₃.mem :=
     f₃.sub fun r hr => ⟨_, List.mem_singleton_self _, by rw [List.mem_singleton.mp hr]; exact half_sub _⟩
@@ -584,7 +584,7 @@ theorem addW_read_okK {s₀ : State} (hp : Pre P s₀) {f g : Nat} (hf : PolyOff
 
 theorem enc12W_okK {s₀ : State} (hp : Pre P s₀) {off b o : Nat} (ho : PolyOff P off) (hb : b = 1)
     (fo : o + 384 ≤ kL P b) {s : State} (hk : KB P s₀ s) {F : Poly}
-    (hr : PolyIsW 16 s.mem (kA s₀ 3 + BitVec.ofNat 64 off) F) :
+    (hr : PolyIsS (-26632) 26632 s.mem (kA s₀ 3 + BitVec.ofNat 64 off) F) :
     WP isa (Kem16.enc12WAt off (breg b) o) s fun s' => KB P s₀ s' ∧ Frame [R (kA s₀) b o 384] s.mem s'.mem ∧
       bytesAt s'.mem (kA s₀ b + BitVec.ofNat 64 o) 384 = encode12 F ∧ s'.gpr .x24 = s.gpr .x24 := by
   obtain ⟨ho1, ho2⟩ := ho
@@ -615,7 +615,7 @@ theorem enc12W_okK {s₀ : State} (hp : Pre P s₀) {off b o : Nat} (ho : PolyOf
 /-- `enc12W_okK` into `dk`, whose pointer is kept in `scratch` (`DK`). -/
 theorem enc12WArg_okK {s₀ : State} (hp : Pre P s₀) {off o : Nat} (ho : PolyOff P off) (ho4 : o < 4096)
     (fo : o + 384 ≤ kL P 2) {s : State} (hk : KB P s₀ s) {F : Poly}
-    (hr : PolyIsW 16 s.mem (kA s₀ 3 + BitVec.ofNat 64 off) F) :
+    (hr : PolyIsS (-26632) 26632 s.mem (kA s₀ 3 + BitVec.ofNat 64 off) F) :
     WP isa (Kem16.enc12WArg off (DK P) o) s fun s' => KB P s₀ s' ∧ Frame [R (kA s₀) 2 o 384] s.mem s'.mem ∧
       bytesAt s'.mem (kA s₀ 2 + BitVec.ofNat 64 o) 384 = encode12 F ∧ s'.gpr .x24 = s.gpr .x24 := by
   obtain ⟨ho1, ho2⟩ := ho
@@ -669,7 +669,10 @@ open VG.Proof.MlKem.AArch64.Optimized
 variable {P : KemLay}
 
 def rowFW (s₀ s : State) (fg : Nat × Nat) : Poly := polyAtW 16 s.mem (kA s₀ 3+BitVec.ofNat 64 fg.1)
-def rowGW (s₀ s : State) (fg : Nat × Nat) : Poly := polyAtW 16 s.mem (kA s₀ 3+BitVec.ofNat 64 fg.2)
+def rowGW (P : KemLay) (s₀ : State) (fg : Nat × Nat) : Poly := KPke.kgS P.params (dB s₀) ((fg.2-sOff P 0)/544)
+
+theorem rowGW_sOff (s₀ : State) (i j : Nat) : rowGW P s₀ (i, sOff P j) = KPke.kgS P.params (dB s₀) j := by
+  simp [rowGW, sOff]
 
 /-- Entry `j` of row `i` is among the first `n`, once the first `i + 1` rows are. -/
 theorem lt_row {i j n : Nat} (hn : P.k * (i + 1) ≤ n) (hj : j < P.k) : P.k * i + j < n := by
@@ -677,13 +680,13 @@ theorem lt_row {i j n : Nat} (hn : P.k * (i + 1) ≤ n) (hj : j < P.k) : P.k * i
 
 theorem row_sumW {s₀ s : State} {mB : Mem} {v : BitVec 64} {n i : Nat}
     (hn : P.k * (i + 1) ≤ n) (h : TLW P s₀ mB v n i s) :
-    Dot.polySum (rowTerms P i) (rowFW s₀ s) (rowGW s₀ s) =
+    Dot.polySum (rowTerms P i) (rowFW s₀ s) (rowGW P s₀) =
       KPke.dotK (aMW P s₀ mB i) (KPke.kgS P.params (dB s₀)) P.k := by
   apply Optimized.polySum_dotK
   · intro j hj
     exact (h.c.ahat (P.k*i+j) (lt_row hn hj)).2
   · intro j hj
-    exact (h.sp j hj).2
+    exact rowGW_sOff s₀ _ j
 
 theorem row_readyW {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {v : BitVec 64} {n i : Nat}
     (hi : i < P.k) (hn : P.k * (i + 1) ≤ n) (h : TLW P s₀ mB v n i s)
@@ -691,7 +694,7 @@ theorem row_readyW {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {v : BitVec 64}
     (hc : Covers [⟨s.syms "VG_MLKEM_GAMMA",512⟩] (s.rd++s.wr))
     (ha : (slotRegion (s.gpr .x27+BitVec.ofNat 64 (TP P))).Disjoint ⟨s.syms "VG_MLKEM_GAMMA",512⟩) :
     DotW.ReadyW s (s.gpr .x27+BitVec.ofNat 64 (TP P)) (s.syms "VG_MLKEM_GAMMA")
-      (rowTerms P i) (rowFW s₀ s) (rowGW s₀ s) := by
+      (rowTerms P i) (rowFW s₀ s) (rowGW P s₀) := by
   have hw := hp.wf
   have term : ∀ fg ∈ rowTerms P i, ∃ j<P.k, fg=(aOff P i j,sOff P j) := by
     intro fg hf
@@ -708,7 +711,7 @@ theorem row_readyW {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {v : BitVec 64}
   · intro fg hf; obtain ⟨j,hj,rfl⟩ := term fg hf
     have hij := ij_lt hi hj
     rw [h.c.kb.x27]
-    exact ⟨(h.sp j hj).1,rfl⟩
+    rw [rowGW_sOff]; exact h.sp j hj
   · intro fg hf; obtain ⟨j,hj,rfl⟩ := term fg hf
     have hij := ij_lt hi hj
     rw [h.c.kb.x27]
@@ -732,9 +735,9 @@ theorem fused_rowW' {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P)
     {mB : Mem} {v : BitVec 64} {n i : Nat} (hi : i < P.k) (h : TLW P s₀ mB v n i s)
     {F G : (Nat × Nat) → Poly}
     (hd : DotW.LoopDataW s .x27 .x27 (s.gpr .x27+BitVec.ofNat 64 (TP P)) (s.syms "VG_MLKEM_GAMMA")
-      (rowTerms P i) (Dot.polyValues F) (Dot.polyValues G) Dot.gammaValues)
+      (rowTerms P i) F G)
     (hsum : Dot.polySum (rowTerms P i) F G = KPke.dotK (aMW P s₀ mB i) (KPke.kgS P.params (dB s₀)) P.k)
-    (he : PolyIsW 16 s.mem (kA s₀ 3+BitVec.ofNat 64 (noiseOff P i)) (KPke.kgE P.params (dB s₀) i)) :
+    (he : PolyIsNtt s.mem (kA s₀ 3+BitVec.ofNat 64 (noiseOff P i)) (KPke.kgE P.params (dB s₀) i)) :
     WP isa (Impl.MlKem.AArch64.Kem16.kgRowFront P i) s fun m => KB P s₀ m ∧
       WP isa (Impl.MlKem.AArch64.Kem16.enc12WArg (TP P) (DK P) (384 * P.k + 384 * i)) m fun t =>
         TLW P s₀ mB v n (i+1) t ∧ Frame (rowWrites P s₀ i) s.mem t.mem := by
@@ -747,19 +750,19 @@ theorem fused_rowW' {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P)
     (rowTerms_eq P i) hd)
     fun s₂ ⟨tl₂,f₂,t₂⟩ => ?_)
   rw [hsum] at t₂
-  have e₂ : PolyIsW 16 s₂.mem _ _ := polyIsW_frame_poly f₂ (fun r hr' => by
+  have e₂ := polyIsS_frame_poly f₂ (fun r hr' => by
     rw [List.mem_singleton.mp hr']
     exact hp.args.rdisj (by decide) (by decide) eg (by kl) (by lom)) he
   refine WP.seq (WP.mono (addW_read_okK hp (f := TP P) (g := noiseOff P i) (po_TP hw) eg
-    (.inl (by lom)) tl₂.c.kb t₂.1 e₂.1) fun s₇ ⟨kb₇,f₇,t₇,x₇⟩ => ?_)
+    (.inl (by lom)) tl₂.c.kb t₂ e₂ (by decide) (by decide)) fun s₇ ⟨kb₇,f₇,t₇,x₇⟩ => ?_)
   have tl₇ := tl₂.frame hp kb₇ x₇ f₇ (apart_TP hp hi)
-  rw [t₂.2,e₂.2] at t₇
-  have tv : PolyIsW 16 s₇.mem (kA s₀ 3+BitVec.ofNat 64 (TP P)) (tVW P s₀ mB i) := t₇
+  have tv : PolyIsS (-26632) 26632 s₇.mem (kA s₀ 3+BitVec.ofNat 64 (TP P)) (tVW P s₀ mB i) :=
+    t₇.mono (by decide) (by decide)
   refine WP.mono (enc12W_okK hp (off := TP P) (b := 1) (o := 384*i) (po_TP hw) rfl
     (by kl) kb₇ tv) fun s₈ ⟨kb₈,f₈,b₈,x₈⟩ => ⟨kb₈, ?_⟩
   have tl₈ := tl₇.frame hp kb₈ x₈ f₈ fun r hr' => by
     rw [List.mem_singleton.mp hr']; exact apart_ek hp hi
-  have tv₈ : PolyIsW 16 s₈.mem _ _ := polyIsW_frame_poly f₈ (fun r hr' => by
+  have tv₈ := polyIsS_frame_poly f₈ (fun r hr' => by
     rw [List.mem_singleton.mp hr']
     exact hp.args.rdisj (by decide) (by decide) (by kl) (by kl) (.inl (by decide))) tv
   refine WP.mono (enc12WArg_okK hp (off := TP P) (o := 384*P.k+384*i) (po_TP hw) (by kl)
@@ -780,7 +783,7 @@ theorem fused_rowW' {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P)
 
 /-- The first `c` polynomials of the error. -/
 def ErrorsK (P : KemLay) (s₀ : State) (c : Nat) (s : State) : Prop :=
-  ∀ j < c, PolyIsW 16 s.mem (kA s₀ 3+BitVec.ofNat 64 (noiseOff P j)) (KPke.kgE P.params (dB s₀) j)
+  ∀ j < c, PolyIsNtt s.mem (kA s₀ 3+BitVec.ofNat 64 (noiseOff P j)) (KPke.kgE P.params (dB s₀) j)
 
 theorem errors_rowW {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P)
     {i c : Nat} (hi : i < P.k) (hc : c ≤ P.k) (he : ErrorsK P s₀ c s)
@@ -789,7 +792,7 @@ theorem errors_rowW {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P)
   intro j hj
   have eg := Noise.noise_fits hr (Nat.lt_of_lt_of_le hj hc)
   have ep := Noise.noise_past_kg hr j
-  apply polyIsW_frame_poly hf _ (he j hj)
+  apply polyIsS_frame_poly hf _ (he j hj)
   intro r hm
   simp only [rowWrites,List.mem_cons,List.not_mem_nil,or_false] at hm
   rcases hm with rfl | rfl | rfl
@@ -801,9 +804,9 @@ theorem fused_rowW {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P)
     {mB : Mem} {v : BitVec 64} {n i : Nat} (hi : i < P.k) (h : TLW P s₀ mB v n i s)
     {F G : (Nat × Nat) → Poly}
     (hd : DotW.LoopDataW s .x27 .x27 (s.gpr .x27+BitVec.ofNat 64 (TP P)) (s.syms "VG_MLKEM_GAMMA")
-      (rowTerms P i) (Dot.polyValues F) (Dot.polyValues G) Dot.gammaValues)
+      (rowTerms P i) F G)
     (hsum : Dot.polySum (rowTerms P i) F G = KPke.dotK (aMW P s₀ mB i) (KPke.kgS P.params (dB s₀)) P.k)
-    (he : PolyIsW 16 s.mem (kA s₀ 3+BitVec.ofNat 64 (noiseOff P i)) (KPke.kgE P.params (dB s₀) i)) :
+    (he : PolyIsNtt s.mem (kA s₀ 3+BitVec.ofNat 64 (noiseOff P i)) (KPke.kgE P.params (dB s₀) i)) :
     WP isa (Impl.MlKem.AArch64.Kem16.kgRow P i) s fun t =>
       TLW P s₀ mB v n (i+1) t ∧ Frame (rowWrites P s₀ i) s.mem t.mem :=
   WP.seq (WP.mono (fused_rowW' hp hr hi h hd hsum he) fun _ h => h.2)
@@ -839,7 +842,7 @@ theorem fused_row_readyW {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P)
 
 structure EncodeInvW (P : KemLay) (s₀ : State) (ce : Nat) (mB mN : Mem) (v : BitVec 64) (n j : Nat) (s : State) : Prop where
   c : CInvW P s₀ mB v n s
-  sp : ∀ j < P.k, PolyIsW 16 s.mem (kA s₀ 3+BitVec.ofNat 64 (sOff P j)) (KPke.kgS P.params (dB s₀) j)
+  sp : ∀ j < P.k, PolyIsNtt s.mem (kA s₀ 3+BitVec.ofNat 64 (sOff P j)) (KPke.kgS P.params (dB s₀) j)
   errors : ErrorsK P s₀ ce s
   dk : ∀ j' < j, Spec.Sha3.bytesAt s.mem (kA s₀ 2+BitVec.ofNat 64 (384*j')) 384 =
     encode12 (KPke.kgS P.params (dB s₀) j')
@@ -851,14 +854,14 @@ theorem encode_stepW {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) {c :
   have hw := hp.wf
   have fd : 384*j+384 ≤ kL P 2 := by kl
   refine WP.mono (enc12WArg_okK hp (off := sOff P j) (o := 384*j)
-    (po_s hw hj) (by kl) fd h.c.kb (h.sp j hj)) fun t ⟨kt,ft,bt,xt⟩ => ?_
+    (po_s hw hj) (by kl) fd h.c.kb ((h.sp j hj).mono (by decide) (by decide))) fun t ⟨kt,ft,bt,xt⟩ => ?_
   refine ⟨h.c.frame kt xt ft (one_far hp (by decide) fd (.inl (by decide))),?_,?_,?_,?_⟩
   · intro i hi
-    exact polyIsW_frame_poly ft (fun r hh => by
+    exact polyIsS_frame_poly ft (fun r hh => by
       rw [List.mem_singleton.mp hh]
       exact hp.args.rdisj (by decide) (by decide) (by kl) fd (.inl (by decide))) (h.sp i hi)
   · intro i hi
-    exact polyIsW_frame_poly ft (fun r hh => by
+    exact polyIsS_frame_poly ft (fun r hh => by
       rw [List.mem_singleton.mp hh]
       exact hp.args.rdisj (by decide) (by decide) (Noise.noise_fits hr (Nat.lt_of_lt_of_le hi hck)) fd (.inl (by decide))) (h.errors i hi)
   · intro i hi
@@ -953,7 +956,7 @@ def XofK (P : KemLay) (s₀ : State) (m : Mem) : Prop :=
 of `t̂`, and, if `L`, the stream of the final entry, not sampled yet, in its place. -/
 structure IC (P : KemLay) (s₀ : State) (L : Prop) (c n r : Nat) (s : State) : Prop where
   b : BInvW P s₀ n s
-  sp : ∀ j < P.k, PolyIsW 16 s.mem (kA s₀ 3 + BitVec.ofNat 64 (sOff P j)) (KPke.kgS P.params (dB s₀) j)
+  sp : ∀ j < P.k, PolyIsNtt s.mem (kA s₀ 3 + BitVec.ofNat 64 (sOff P j)) (KPke.kgS P.params (dB s₀) j)
   errors : ErrorsK P s₀ c s
   ck : c ≤ P.k
   dk : ∀ j < P.k, bytesAt s.mem (kA s₀ 2 + BitVec.ofNat 64 (384 * j)) 384 =
@@ -1011,12 +1014,12 @@ theorem IC.move {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P) {L L' :
   have tp : TP P = SH P + 544 * P.k + 544 := rfl
   refine ⟨bt, fun j hj => ?_, fun j hj => ?_, H.ck, fun j hj => ?_, ?_, by omega_arith, hle, H.rk, ta, tk,
     fun h' => ?_⟩
-  · exact polyIsW_frame_poly fr (far (by kl) (by lom) (.inl (by
+  · exact polyIsS_frame_poly fr (far (by kl) (by lom) (.inl (by
       have so : sOff P j = SH P + 544 * j := rfl
       omega_using [so, tp, hj]))) (H.sp j hj)
   · have hj' := Nat.lt_of_lt_of_le hj H.ck
     have pa := Noise.noise_past_kg hr j
-    exact polyIsW_frame_poly fr (far (Noise.noise_fits hr hj') (by lom) (.inr (by omega_using [pa])))
+    exact polyIsS_frame_poly fr (far (Noise.noise_fits hr hj') (by lom) (.inr (by omega_using [pa])))
       (H.errors j hj)
   · rw [bytesAt_frame fr (farK (by decide) (by kl)) (by decide)]
     exact H.dk j hj

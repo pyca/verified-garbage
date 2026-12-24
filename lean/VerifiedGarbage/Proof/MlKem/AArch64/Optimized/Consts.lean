@@ -19,7 +19,7 @@ def constants : List (String × List (BitVec 64)) :=
 
 theorem constants_regions (s : State) : constRegs constants s =
  [⟨s.syms "VG_MLKEM_REJ_SHUFFLE",4096⟩,⟨s.syms "VG_MLKEM_GAMMA",512⟩,
-  ⟨s.syms Inverse.name,1216⟩,⟨s.syms Forward.name,1152⟩] := by
+  ⟨s.syms Inverse.name,1200⟩,⟨s.syms Forward.name,1152⟩] := by
  simp only [constRegs,Abi.constRegions,constants,List.map_cons,List.map_nil,
   Rej8.tableWords_length,Ntt16.Readonly.gamma_length,Ntt16.inv_length,Ntt16.fwd_length]
 
@@ -38,7 +38,7 @@ theorem tables_of_consts {s : State} (h : ConstsOk constants 64 s) : Tables s :=
   exact (h.2.2.1 r hr).2.2 _ (by simp [abi,stackBelow])
  have sh : (⟨s.syms "VG_MLKEM_REJ_SHUFFLE",4096⟩:Region)∈constRegs constants s := by rw [constants_regions]; simp
  have ga : (⟨s.syms "VG_MLKEM_GAMMA",512⟩:Region)∈constRegs constants s := by rw [constants_regions]; simp
- have iv : (⟨s.syms Inverse.name,1216⟩:Region)∈constRegs constants s := by rw [constants_regions]; simp
+ have iv : (⟨s.syms Inverse.name,1200⟩:Region)∈constRegs constants s := by rw [constants_regions]; simp
  have fa : (⟨s.syms Forward.name,1152⟩:Region)∈constRegs constants s := by rw [constants_regions]; simp
  have held := h.2.1
  simp only [Abi.constsHeld,constants,List.forall_mem_cons] at held

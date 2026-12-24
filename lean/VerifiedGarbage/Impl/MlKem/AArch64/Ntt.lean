@@ -6,8 +6,7 @@ public import VerifiedGarbage.Impl.MlKem.AArch64.Basic
 # ML-KEM on AArch64: the tables of `ζ` and `γ`, and constants in vectors
 
 * `zetaTable`, `gammaTable`: `ζ^BitRev7(k)` and the `γᵢ` of `MultiplyNTTs`.
-* `vconsts`, `vcsub`: the constants and the reduction of the products of
-  `DotW.lean`. The NTT and its inverse are in `Ntt16.lean`.
+* `vconsts`: the constants of the reduction of the products of `DotW.lean`. The NTT and its inverse are in `Ntt16.lean`.
 -/
 
 @[expose] public section
@@ -44,17 +43,12 @@ def gammaTable : List Nat := [
 
 The products of `DotW.lean` compute on four coefficients at a
 time, in the 32-bit lanes of AdvSIMD registers, with `q` in the lanes of `v16` and
-`M = ⌊2³¹ / q⌋ = 645083` in those of `v17`. A product `x < 2³¹` of two
-coefficients is reduced with `sqdmulh` by `M`, which gives
-`t = ⌊x · M / 2³¹⌋`, `⌊x / q⌋` or one less, so that `x - t · q` (`mls`) is
-less than `2q`; a lane `d < 2q` is reduced to `min(d, d - q)` (`umin`), as
-`d - q` wraps around when `d < q`. -/
+`M = ⌈2³¹ / q⌉ = 645084` in those of `v17`. A sum of products `x`, a signed integer less than
+`2²⁹` in absolute value, is reduced with `sqdmulh` by `M`, which gives
+`t = ⌊x · M / 2³¹⌋`, so that `x - t · q` (`mls`) is between `-q / 14` and `q + q / 14`. -/
 
 /-- `q` in `x9` and in the lanes of `v16`; `M` in `x10` and in those of `v17`. -/
 def vconsts : List Instr :=
-  .movz .x .x9 3329 0 :: movImm .x10 645083 ++ [.vop (.dup .s4 .v16 .x9), .vop (.dup .s4 .v17 .x10)]
-
-/-- `d ← d mod q` for lanes less than `2q`, with a temporary `t`. -/
-def vcsub (d t : VReg) : List Instr := [.vop (.sub .s4 t d .v16), .vop (.umin d d t)]
+  .movz .x .x9 3329 0 :: movImm .x10 645084 ++ [.vop (.dup .s4 .v16 .x9), .vop (.dup .s4 .v17 .x10)]
 
 end VG.Impl.MlKem.AArch64
