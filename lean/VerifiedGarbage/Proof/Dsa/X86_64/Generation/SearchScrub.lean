@@ -126,6 +126,20 @@ theorem stub_sha256 (h : MdHash) (hm : h ∈ VG.Proof.Variants.MdHash.X86_64.sha
   simp only [VG.Proof.Variants.MdHash.X86_64.sha256Variants, List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hp with rfl | rfl <;> rcases hm with rfl | rfl | rfl <;> lit_decide_lit
 
+/-- No SHA-1 implementation the search is emitted for writes `rbp`. -/
+theorem fp_sha1 (h : MdHash) (hm : h ∈ VG.Proof.Variants.MdHash.X86_64.sha1Variants) : VG.Proof.Dsa.X86_64.Generation.HashFp h := by
+  simp only [VG.Proof.Variants.MdHash.X86_64.sha1Variants, List.mem_cons, List.not_mem_nil, or_false] at hm
+  rcases hm with rfl | rfl | rfl <;>
+    exact ⟨Code.all_of_allInstrs (by lit_decide_lit), Code.all_of_allInstrs (by lit_decide_lit),
+      Code.all_of_allInstrs (by lit_decide_lit)⟩
+
+/-- No SHA-256 implementation the search is emitted for writes `rbp`. -/
+theorem fp_sha256 (h : MdHash) (hm : h ∈ VG.Proof.Variants.MdHash.X86_64.sha256Variants) : VG.Proof.Dsa.X86_64.Generation.HashFp h := by
+  simp only [VG.Proof.Variants.MdHash.X86_64.sha256Variants, List.mem_cons, List.not_mem_nil, or_false] at hm
+  rcases hm with rfl | rfl | rfl <;>
+    exact ⟨Code.all_of_allInstrs (by lit_decide_lit), Code.all_of_allInstrs (by lit_decide_lit),
+      Code.all_of_allInstrs (by lit_decide_lit)⟩
+
 theorem body_eq1 (h : MdHash) (hm : h ∈ VG.Proof.Variants.MdHash.X86_64.sha1Variants) (v : RoundImpl) :
     body h v 128 = fillI (ptSigma v) (bodyStub h 128) := by
   simp only [VG.Proof.Variants.MdHash.X86_64.sha1Variants, List.mem_cons, List.not_mem_nil, or_false] at hm
@@ -240,8 +254,9 @@ theorem search_asked (p : Hashes) (v : RoundImpl) :
     (stub_sha256 p.sha256 p.mem256 256 (.inl rfl))
   obtain ⟨i₃, n₃⟩ := body_side p.sha256 v 384 (body_eq256 p.sha256 p.mem256 v 384 (.inr rfl))
     (stub_sha256 p.sha256 p.mem256 384 (.inr rfl))
-  refine scrubbedFns (level p v) (RefillBackend.search_verified p.sha1 p.sha256 v p.h1 p.h256)
-    (RefillBackend.searchCode_spSafe p.sha1 p.sha256 v)
+  refine scrubbedFns (level p v) (RefillBackend.search_verified p.sha1 p.sha256 v p.h1 p.h256
+    (fp_sha1 _ p.mem1) (fp_sha256 _ p.mem256))
+    (RefillBackend.searchCode_spSafe p.sha1 p.sha256 v (fp_sha1 _ p.mem1) (fp_sha256 _ p.mem256))
     (widths_depth (RefillBackend.single_depth _ _ _) (RefillBackend.single_depth _ _ _)
       (RefillBackend.single_depth _ _ _))
     (widths_ins (side_mono (le1 _ _ _) i₁) (side_mono (le2 _ _ _) i₂) (side_mono (le2 _ _ _) i₃)) ?_
@@ -276,6 +291,6 @@ theorem search_spSafe (p : Hashes) (v : RoundImpl) :
     (Impl.Dsa.X86_64.Fn.parameterSearch (level p v) (addrs p.sha1 v) (addrs p.sha256 v) (addrs p.sha256 v)
       (name 128) (name 256) (name 384) (body p.sha1 v 128) (body p.sha256 v 256) (body p.sha256 v 384)).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (RefillBackend.searchCode_spSafe p.sha1 p.sha256 v)
+  scrubKs_spSafe (RefillBackend.searchCode_spSafe p.sha1 p.sha256 v (fp_sha1 _ p.mem1) (fp_sha256 _ p.mem256))
 
 end VG.Proof.Dsa.X86_64.Generation.SearchScrub

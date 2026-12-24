@@ -8,7 +8,6 @@ vg_dsa_parameter_search_2048:
 	sub rsp, 48
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], rbx
-	mov QWORD PTR [rsp+8], rbp
 	mov QWORD PTR [rsp+16], r12
 	mov QWORD PTR [rsp+24], r13
 	mov QWORD PTR [rsp+32], r14
@@ -1448,7 +1447,6 @@ vg_dsa_parameter_search_2048:
 	add rsp, 296
 	add rsp, 32
 	mov rbx, QWORD PTR [rsp]
-	mov rbp, QWORD PTR [rsp+8]
 	mov r12, QWORD PTR [rsp+16]
 	mov r13, QWORD PTR [rsp+24]
 	mov r14, QWORD PTR [rsp+32]

@@ -1,6 +1,7 @@
 module
 
 -- separate module: its proofs (about 2 s) build in parallel with `RefillWidths`' and the backends' depth and safety lemmas (`BackendCorrect`), which `RefillBackend` also imports
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Arith
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.RefillFinish
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Hashes
@@ -44,7 +45,7 @@ open VG VG.X86_64 VG.X86_64.Spill VG.Proof.Bignum VG.Proof.Bignum.X86_64
 open VG.Impl.Dsa.X86_64.Generation
 
 def spillSlots : List (Reg × Nat) :=
-  [(.rbx, 0), (.rbp, 8), (.r12, 16), (.r13, 24), (.r14, 32), (.r15, 40)]
+  [(.rbx, 0), (.r12, 16), (.r13, 24), (.r14, 32), (.r15, 40)]
 
 theorem spillSlots_fit : ∀ p ∈ spillSlots, p.2 + 8 ≤ 48 := by decide
 
@@ -444,7 +445,8 @@ theorem run_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog isa}
     (hA : AttemptOk h N (Impl.Dsa.X86_64.Generation.Refill.refillAttempt G1 G256 check power prime
       pBytes qBytes)) (hN : FnRegs N s₀) :
     WP isa (Impl.Dsa.X86_64.Generation.Refill.code G1 G256 check power prime pBytes qBytes) s₀
-      fun t => RefillRes h t ∧ (∀ r ∈ calleeSaved, t.gpr r = s₀.gpr r) ∧ t.rd = s₀.rd ∧ t.wr = s₀.wr := by
+      fun t => RefillRes h t ∧ (∀ r ∈ calleeSaved, r ≠ .rbp → t.gpr r = s₀.gpr r) ∧ t.rd = s₀.rd ∧
+        t.wr = s₀.wr := by
   unfold Impl.Dsa.X86_64.Generation.Refill.code
   apply sub_frame_ok (by decide) (by have hl : 568 ≤ (s₀.gpr .rsp).toNat := h.stackLower; omega_using [hl])
   refine WP.seq (WP.mono_syms (entrySave_ok (s := allocState 48 s₀) (List.mem_cons_self ..)) ?_)
@@ -472,13 +474,13 @@ theorem run_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog isa}
   refine ⟨tsp, twr, fun m u fm => ⟨RefillRes.lost h (t' := { freeState 48 t.undefFlags with mem := m, unknowns := u })
     (result.congr h rax mem) (by simp [freeState, State.undefFlags, State.setReg, State.setFlags]) fm (Offset.sub_below _ (by decide) (by decide)), ?_,
     rd.trans (rdv.trans hr), freeState_wr twr⟩⟩
-  intro r hr
+  intro r hr hbp
   by_cases hs : r = .rsp
   · subst r; exact freeState_rsp tsp
   · have hin : r ∈ spillSlots.map Prod.fst := by
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      all_goals first | exact False.elim (hs rfl) | decide
+      all_goals first | exact False.elim (hs rfl) | exact False.elim (hbp rfl) | decide
     have he := restore r hin
     simpa only [freeState, State.undefFlags, State.setReg, State.setFlags, hs, ↓reduceIte] using he
 
@@ -507,6 +509,8 @@ theorem refill_correct (H : GenerationHashes) (A : SearchArith) (T : PrimeTest)
       pBytes qBytes).x86_64Depth ≤ refillStack)
     (ctl : ctlOk (Impl.Dsa.X86_64.Generation.Refill.code H.sha1 H.sha256 A.check A.power T.run
       pBytes qBytes) = true)
+    (fp : noFp (Impl.Dsa.X86_64.Generation.Refill.code H.sha1 H.sha256 A.check A.power T.run
+      pBytes qBytes) = true)
     (s : State) (pre : (contractF (fnNames H.sha1 H.sha256 T qBytes) pBytes abi refillStack).pre s) :
     ∃ tr t, Exec isa (Impl.Dsa.X86_64.Generation.Refill.code H.sha1 H.sha256 A.check A.power
         T.run pBytes qBytes) s tr t ∧
@@ -518,7 +522,8 @@ theorem refill_correct (H : GenerationHashes) (A : SearchArith) (T : PrimeTest)
       A.check A.power T.run pBytes (Spec.Dsa.generationQLen pBytes)) :=
     fun hs W t seed hin hm hy hlen hseed h1 used h16 hu => attempt_ok hm hy hin seed hlen hseed h1 h16 hu
   obtain ⟨tr, t, he, result, callee, _, _⟩ := run_ok h rfl hA pre.2
-  refine ⟨tr, t, he, ⟨callee, ?_, VG.X86_64.Exec.ctl ctl he⟩, ?_⟩
+  refine ⟨tr, t, he, ⟨fun r hr => if hb : r = .rbp then hb ▸ Exec.fp fp he else callee r hr hb, ?_,
+    VG.X86_64.Exec.ctl ctl he⟩, ?_⟩
   · have hf := Exec.stackFrame (SpSafe.of_all sp) he (by have : refillStack = 568 := rfl; omega_using [depth, this])
     have hfb := VG.X86_64.Frame.below_mono hf depth (by decide)
     apply hfb.readW (r := ⟨s.gpr .rsp, 8⟩) (Region.contains_self _ _) _ (by decide)

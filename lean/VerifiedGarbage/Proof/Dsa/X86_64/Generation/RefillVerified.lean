@@ -22,9 +22,9 @@ theorem refillCT : RefillCTObligation := fun H A T pBytes hp =>
   VG.Proof.Dsa.X86_64.Generation.refill_ct H A T pBytes _ hp rfl
 
 theorem search_verified (v1 v256 : Proof.Pbkdf2.Md.X86_64.MdHash) (v : RoundImpl)
-    (h1 : v1.mgf.G.rust = "sha1") (h256 : v256.mgf.G.rust = "sha256") :
+    (h1 : v1.mgf.G.rust = "sha1") (h256 : v256.mgf.G.rust = "sha256") (hf1 : HashFp v1) (hf256 : HashFp v256) :
     Verified target (searchCode v1 v256 v) (Proof.Dsa.parameterSearchAskedContract (abi.withFns (fns v1 v256 v)) 632) :=
-  searchCode_verified refillCT v1 v256 v h1 h256
+  searchCode_verified refillCT v1 v256 v h1 h256 hf1 hf256
 
 /-- A SHA-1 and a SHA-256 implementation, as the parameter search takes
 them, and that they are SHA-1 and SHA-256. -/

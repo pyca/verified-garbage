@@ -21,6 +21,7 @@ public import VerifiedGarbage.Proof.Dsa.X86_64.ProbablePrime.Params
 public import VerifiedGarbage.Proof.Framework.X86_64.Depth
 public import VerifiedGarbage.Proof.Framework.X86_64.ModeSim
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Impl.Bignum.X86_64
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtSel
 import VerifiedGarbage.Proof.Framework.Contract
@@ -44,18 +45,20 @@ section
 namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64
 
-/-- Like `Code.allInstrs` of "neither loads MXCSR nor writes `rsp`", but a
-called function need only satisfy `ctlOk` (it may load MXCSR where it restores
-it) and never write `rsp`. -/
+/-- Like `Code.allInstrs` of "neither loads MXCSR, writes `rsp` nor writes
+`rbp`", but a called function need only satisfy `ctlOk` (it may load MXCSR
+where it restores it), never write `rsp` and never write `rbp`. -/
 noncomputable def generationOk : Prog isa → Bool
-  | .block is => List.rec (motive := fun _ => Bool) true (fun i _ ih => (!loadsMxcsr i && !isa.writesSp i) && ih) is
+  | .block is => List.rec (motive := fun _ => Bool) true
+      (fun i _ ih => ((!loadsMxcsr i && !isa.writesSp i) && !Taint.clobbers i .rbp) && ih) is
   | .seq a b => generationOk a && generationOk b
   | .ite _ t e => generationOk t && generationOk e
   | .loop b _ => generationOk b
-  | .call _ b => ctlOk b && b.all (fun i => !isa.writesSp i)
-  | .frame i b j => (!loadsMxcsr i && !isa.writesSp i) && generationOk b && (!loadsMxcsr j && !isa.writesSp j)
-  | .icall i _ b n => (!loadsMxcsr i && !isa.writesSp i) && (ctlOk b && b.all (fun i => !isa.writesSp i)) &&
-      generationOk n
+  | .call _ b => (ctlOk b && b.all (fun i => !isa.writesSp i)) && noFp b
+  | .frame i b j => ((!loadsMxcsr i && !isa.writesSp i) && !Taint.clobbers i .rbp) && generationOk b &&
+      ((!loadsMxcsr j && !isa.writesSp j) && !Taint.clobbers j .rbp)
+  | .icall i _ b n => ((!loadsMxcsr i && !isa.writesSp i) && !Taint.clobbers i .rbp) &&
+      ((ctlOk b && b.all (fun i => !isa.writesSp i)) && noFp b) && generationOk n
 
 def generationSafe (c : Prog isa) : Prop := generationOk c = true
 
@@ -74,19 +77,33 @@ theorem generationSafe.loop {b : Prog isa} (hb : generationSafe b) (cc : Cond) :
 
 /-- A call of a function that restores MXCSR wherever it loads it. -/
 theorem generationSafe.call_of {b : Prog isa} (hc : ctlOk b = true)
-    (hs : b.all (fun i => !isa.writesSp i) = true) (name : String) : generationSafe (.call name b) := by
-  change (_ && _) = true
-  rw [hc, hs]; rfl
+    (hs : b.all (fun i => !isa.writesSp i) = true) (hf : noFp b = true) (name : String) :
+    generationSafe (.call name b) := by
+  change ((_ && _) && _) = true
+  rw [hc, hs, hf]; rfl
+
+/-- The instruction test of `generationOk`'s blocks. -/
+abbrev genI (i : Instr) : Bool := (!loadsMxcsr i && !isa.writesSp i) && !Taint.clobbers i .rbp
+
+theorem genI_mx {i : Instr} (h : genI i = true) : (!loadsMxcsr i) = true := by
+  simp only [genI, Bool.and_eq_true] at h; exact h.1.1
+
+theorem genI_sp {i : Instr} (h : genI i = true) : (!isa.writesSp i) = true := by
+  simp only [genI, Bool.and_eq_true] at h; exact h.1.2
+
+theorem genI_fp {i : Instr} (h : genI i = true) : (!Taint.clobbers i .rbp) = true := by
+  simp only [genI, Bool.and_eq_true] at h; exact h.2
+
+theorem generationOk_block (is : List Instr) :
+    generationOk (.block is : Prog isa) = (Code.block is : Prog isa).allInstrs genI := rfl
 
 /-- Code `generationSafe` accepts satisfies `ctlC`. -/
 theorem generationSafe.ctlC {c : Prog isa} (h : generationSafe c) : ctlC c = true := by
   unfold generationSafe at h
   induction c with
   | block is =>
-    have h' : (Code.block is : Prog isa).allInstrs (fun i => !loadsMxcsr i && !isa.writesSp i) = true := h
-    rw [Code.allInstrs_eq] at h'
-    exact (KList.all_eq _ _).trans
-      (List.all_eq_true.mpr fun i hi => ((Bool.and_eq_true _ _).mp (List.all_eq_true.mp h' i hi)).1)
+    rw [generationOk_block, Code.allInstrs_eq] at h
+    exact (KList.all_eq _ _).trans (List.all_eq_true.mpr fun i hi => genI_mx (List.all_eq_true.mp h i hi))
   | seq _ _ iha ihb =>
     simp only [generationOk, Bool.and_eq_true] at h
     simp only [VG.X86_64.ctlC, iha h.1, ihb h.2, Bool.and_self]
@@ -96,22 +113,46 @@ theorem generationSafe.ctlC {c : Prog isa} (h : generationSafe c) : ctlC c = tru
   | loop _ _ ih => exact ih h
   | call _ _ _ =>
     simp only [generationOk, Bool.and_eq_true] at h
-    exact h.1
+    exact h.1.1
   | frame _ _ _ ih =>
     simp only [generationOk, Bool.and_eq_true] at h
-    simp only [VG.X86_64.ctlC, h.1.1.1, h.2.1, ih h.1.2, Bool.and_self]
+    simp only [VG.X86_64.ctlC, h.1.1.1.1, h.2.1.1, ih h.1.2, Bool.and_self]
   | icall _ _ _ _ _ ihn =>
     simp only [generationOk, Bool.and_eq_true] at h
-    simp only [VG.X86_64.ctlC, h.1.1.1, h.1.2.1, ihn h.2, Bool.and_self]
+    simp only [VG.X86_64.ctlC, h.1.1.1.1, h.1.2.1.1, ihn h.2, Bool.and_self]
 
 theorem generationSafe.sp {c : Prog isa} (h : generationSafe c) :
     c.all (fun i => !isa.writesSp i) = true := by
   unfold generationSafe at h
   induction c with
   | block is =>
-    have h' : (Code.block is : Prog isa).allInstrs (fun i => !loadsMxcsr i && !isa.writesSp i) = true := h
-    rw [Code.allInstrs_eq] at h'
-    exact List.all_eq_true.mpr fun i hi => ((Bool.and_eq_true _ _).mp (List.all_eq_true.mp h' i hi)).2
+    rw [generationOk_block, Code.allInstrs_eq] at h
+    exact List.all_eq_true.mpr fun i hi => genI_sp (List.all_eq_true.mp h i hi)
+  | seq _ _ iha ihb =>
+    simp only [generationOk, Bool.and_eq_true] at h
+    simp only [Code.all, iha h.1, ihb h.2, Bool.and_self]
+  | ite _ _ _ iht ihe =>
+    simp only [generationOk, Bool.and_eq_true] at h
+    simp only [Code.all, iht h.1, ihe h.2, Bool.and_self]
+  | loop _ _ ih => exact ih h
+  | call _ _ _ =>
+    simp only [generationOk, Bool.and_eq_true] at h
+    exact h.1.2
+  | frame _ _ _ ih =>
+    simp only [generationOk, Bool.and_eq_true] at h
+    simp only [Code.all, h.1.1.1.2, h.2.1.2, ih h.1.2, Bool.and_self]
+  | icall _ _ _ _ _ ihn =>
+    simp only [generationOk, Bool.and_eq_true] at h
+    simp only [Code.all, h.1.1.1.2, h.1.2.1.2, ihn h.2, Bool.and_self]
+
+/-- Code `generationSafe` accepts never writes `rbp`, nor do the functions it calls. -/
+theorem generationSafe.fp {c : Prog isa} (h : generationSafe c) : noFp c = true := by
+  unfold generationSafe at h
+  unfold noFp
+  induction c with
+  | block is =>
+    rw [generationOk_block, Code.allInstrs_eq] at h
+    exact List.all_eq_true.mpr fun i hi => genI_fp (List.all_eq_true.mp h i hi)
   | seq _ _ iha ihb =>
     simp only [generationOk, Bool.and_eq_true] at h
     simp only [Code.all, iha h.1, ihb h.2, Bool.and_self]
@@ -127,11 +168,13 @@ theorem generationSafe.sp {c : Prog isa} (h : generationSafe c) :
     simp only [Code.all, h.1.1.2, h.2.2, ih h.1.2, Bool.and_self]
   | icall _ _ _ _ _ ihn =>
     simp only [generationOk, Bool.and_eq_true] at h
-    simp only [Code.all, h.1.1.2, h.1.2.2, ihn h.2, Bool.and_self]
+    have hb : noFp _ = true := h.1.2.2
+    unfold noFp at hb
+    simp only [Code.all, h.1.1.2, hb, ihn h.2, Bool.and_self]
 
 theorem generationSafe.call {b : Prog isa} (hb : generationSafe b) (name : String) :
     generationSafe (.call name b) :=
-  generationSafe.call_of (ctlOk_of_ctlC hb.ctlC) hb.sp name
+  generationSafe.call_of (ctlOk_of_ctlC hb.ctlC) hb.sp hb.fp name
 
 theorem generationSafe.mx {c : Prog isa} (h : generationSafe c) : ctlOk c = true :=
   ctlOk_of_ctlC h.ctlC
@@ -145,9 +188,9 @@ theorem generationOk_seqs (l : List (Prog isa)) :
     | nil => simp only [VG.Impl.Bignum.X86_64.seqs, List.all_cons, List.all_nil, Bool.and_true]
     | cons b l => simp only [VG.Impl.Bignum.X86_64.seqs, generationOk, List.all_cons] at ih ⊢; rw [ih]
 
-/-- Code that neither loads MXCSR nor writes `rsp` is `generationSafe`. -/
+/-- Code that neither loads MXCSR nor writes `rsp` or `rbp` is `generationSafe`. -/
 theorem generationSafe_of_allInstrs {c : Prog isa}
-    (h : c.allInstrs (fun i => !loadsMxcsr i && !isa.writesSp i) = true) : generationSafe c := by
+    (h : c.allInstrs genI = true) : generationSafe c := by
   unfold generationSafe
   induction c with
   | block is => exact h
@@ -159,15 +202,16 @@ theorem generationSafe_of_allInstrs {c : Prog isa}
     simp only [generationOk, iht h.1, ihe h.2, Bool.and_self]
   | loop _ _ ih => exact ih h
   | call _ b _ =>
-    have h' : b.allInstrs (fun i => !loadsMxcsr i && !isa.writesSp i) = true := h
+    have h' : b.allInstrs genI = true := h
     rw [Code.allInstrs_eq] at h'
     have hm : b.allInstrs (fun i => !loadsMxcsr i) = true := by
-      rw [Code.allInstrs_eq]
-      exact List.all_eq_true.mpr fun i hi => ((Bool.and_eq_true _ _).mp (List.all_eq_true.mp h' i hi)).1
+      rw [Code.allInstrs_eq]; exact List.all_eq_true.mpr fun i hi => genI_mx (List.all_eq_true.mp h' i hi)
     have hs : b.allInstrs (fun i => !isa.writesSp i) = true := by
-      rw [Code.allInstrs_eq]
-      exact List.all_eq_true.mpr fun i hi => ((Bool.and_eq_true _ _).mp (List.all_eq_true.mp h' i hi)).2
-    simp only [generationOk, ctlOk_of_noLoad hm, Code.all_of_allInstrs hs, Bool.and_self]
+      rw [Code.allInstrs_eq]; exact List.all_eq_true.mpr fun i hi => genI_sp (List.all_eq_true.mp h' i hi)
+    have hf : b.allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+      rw [Code.allInstrs_eq]; exact List.all_eq_true.mpr fun i hi => genI_fp (List.all_eq_true.mp h' i hi)
+    have hf' : noFp b = true := Code.all_of_allInstrs hf
+    simp only [generationOk, ctlOk_of_noLoad hm, Code.all_of_allInstrs hs, hf', Bool.and_self]
   | frame _ _ _ ih =>
     simp only [Code.allInstrs, Bool.and_eq_true] at h
     simp only [generationOk, h.1.1, h.2, ih h.1.2, Bool.and_self]
@@ -176,12 +220,13 @@ theorem generationSafe_of_allInstrs {c : Prog isa}
     have h' := h.1.2
     rw [Code.allInstrs_eq] at h'
     have hm : b.allInstrs (fun i => !loadsMxcsr i) = true := by
-      rw [Code.allInstrs_eq]
-      exact List.all_eq_true.mpr fun i hi => ((Bool.and_eq_true _ _).mp (List.all_eq_true.mp h' i hi)).1
+      rw [Code.allInstrs_eq]; exact List.all_eq_true.mpr fun i hi => genI_mx (List.all_eq_true.mp h' i hi)
     have hs : b.allInstrs (fun i => !isa.writesSp i) = true := by
-      rw [Code.allInstrs_eq]
-      exact List.all_eq_true.mpr fun i hi => ((Bool.and_eq_true _ _).mp (List.all_eq_true.mp h' i hi)).2
-    simp only [generationOk, h.1.1, ctlOk_of_noLoad hm, Code.all_of_allInstrs hs, ihn h.2, Bool.and_self]
+      rw [Code.allInstrs_eq]; exact List.all_eq_true.mpr fun i hi => genI_sp (List.all_eq_true.mp h' i hi)
+    have hf : b.allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+      rw [Code.allInstrs_eq]; exact List.all_eq_true.mpr fun i hi => genI_fp (List.all_eq_true.mp h' i hi)
+    have hf' : noFp b = true := Code.all_of_allInstrs hf
+    simp only [generationOk, h.1.1, ctlOk_of_noLoad hm, Code.all_of_allInstrs hs, hf', ihn h.2, Bool.and_self]
 
 end VG.Proof.Dsa.X86_64.Generation
 

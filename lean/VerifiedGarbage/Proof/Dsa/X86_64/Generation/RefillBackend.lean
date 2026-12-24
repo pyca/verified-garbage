@@ -135,7 +135,7 @@ open VG VG.X86_64 VG.Proof.MillerRabin.X86_64
 
 theorem roundCode_safe (v : RoundImpl) : generationSafe (Kernel.called v).run := by
   exact (show generationSafe (.block Impl.MillerRabin.X86_64.Caller.save) from rfl).seq
-    ((generationSafe.call_of v.ctl v.spSafe v.name).seq
+    ((generationSafe.call_of v.ctl v.spSafe v.codeFp v.name).seq
       (show generationSafe (.block Impl.MillerRabin.X86_64.Caller.restore) from rfl))
 
 /-- The call of the round never touches MXCSR. -/
@@ -197,7 +197,8 @@ theorem keeps_of_frame {bits : Nat} (hb : Supported bits) {s : State} (A : Prime
   · exact A.wsUsed _ hc hx
 
 theorem correct (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) (S : VG.Proof.Dsa.X86_64.Generation.Preparation)
-    (ctl : ctlOk (code U.mm K.run S.code) = true) (s : State) (pre : contract.pre s) :
+    (ctl : ctlOk (code U.mm K.run S.code) = true) (fp : noFp (code U.mm K.run S.code) = true)
+    (s : State) (pre : contract.pre s) :
     ∃ trace t, Exec isa (code U.mm K.run S.code) s trace t ∧ abiPreserved s t ∧ contract.post s t := by
   obtain ⟨hb, A⟩ := primeABI_of pre
   have hwl : witness + len (s.gpr .r9).toNat ≤ domainCheck := by
@@ -224,7 +225,9 @@ theorem correct (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) 
   · intro r hr
     by_cases h : r = .rsp
     · subst h; exact hsp
-    · exact hgpr r (by revert r; decide)
+    · by_cases hb : r = .rbp
+      · subst hb; exact Exec.fp fp he
+      · exact hgpr r (by revert r; decide)
   · apply hframe.readW (r := ⟨s.gpr .rsp, 8⟩) (Region.contains_self _ _) _ (by decide)
     intro r hr
     simp only [changed, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -569,8 +572,15 @@ abbrev testCode (v : RoundImpl) : Prog isa :=
 
 theorem mm_safe (v : RoundImpl) (o a b : Nat) : Generation.generationSafe (v.mm o a b) :=
   Generation.generationSafe_of_allInstrs (by
-    rw [← VG.Proof.Bignum.X86_64.allInstrs_inline, v.mmInline]
-    exact v.arithSafe o a b)
+    rw [← VG.Proof.Bignum.X86_64.allInstrs_inline, v.mmInline, Code.allInstrs_eq]
+    have h1 := v.arithSafe o a b
+    have h2 := v.montFp o a b
+    rw [Code.allInstrs_eq] at h1 h2
+    exact List.all_eq_true.mpr fun i hi => by
+      have a := List.all_eq_true.mp h1 i hi
+      have b := List.all_eq_true.mp h2 i hi
+      simp only [Bool.and_eq_true] at a ⊢
+      exact ⟨a, b⟩)
 
 theorem testCode_safe (v : RoundImpl) :
     VG.Proof.Dsa.X86_64.Generation.generationSafe (testCode v) := by
@@ -599,7 +609,8 @@ theorem testCode_depth (v : RoundImpl) : (testCode v).x86_64Depth ≤ 184 := by
   omega
 
 theorem verified (v : RoundImpl) : Verified target (testCode v) contract :=
-  ⟨correct (.of v) (Kernel.called v) (Generation.Preparation.forRound v) (testCode_safe v).mx,
+  ⟨correct (.of v) (Kernel.called v) (Generation.Preparation.forRound v) (testCode_safe v).mx
+    (testCode_safe v).fp,
     code_ct (.of v) (Kernel.called v) (Generation.TimedPreparation.forRound v), satisfiable⟩
 
 /-- The test with the round implementation `v`, as parameter generation
@@ -930,9 +941,9 @@ theorem viaSlot_safe {d : Nat} {n : String} {c : Prog isa} (hc : generationSafe 
     generationSafe (viaSlot d n c) := by
   unfold viaSlot
   refine (show generationSafe (.block [.mov .rax (.mem (Impl.Mgf1.X86_64.sp d))]) from rfl).seq ?_
-  change ((!loadsMxcsr (.callr .rax) && !isa.writesSp (.callr .rax)) &&
-    (ctlOk c && c.all (fun i => !isa.writesSp i)) && generationOk (.block [])) = true
-  rw [hc.mx, hc.sp]; rfl
+  change (((!loadsMxcsr (.callr .rax) && !isa.writesSp (.callr .rax)) && !Taint.clobbers (.callr .rax) .rbp) &&
+    ((ctlOk c && c.all (fun i => !isa.writesSp i)) && noFp c) && generationOk (.block [])) = true
+  rw [hc.mx, hc.sp, hc.fp]; rfl
 
 theorem hashLabelI_safe {H : Stream} (h : HashSafety H) (o : Nat) :
     generationSafe (hashLabelI H o) := by
@@ -1040,20 +1051,30 @@ namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Proof.Pbkdf2.Md.X86_64
 
 theorem generationSafe_of_noSp {c : Prog isa} (hs : NoSp c)
-    (hm : c.allInstrs (fun i => !loadsMxcsr i) = true) : generationSafe c := by
+    (hm : c.allInstrs (fun i => !loadsMxcsr i) = true) (hf : noFp c = true) : generationSafe c := by
   have sp := VG.Proof.RsaOaep.X86_64.SpSafe.of_noSp hs
   apply generationSafe_of_allInstrs
   rw [Code.allInstrs_eq]
   rw [Code.allInstrs_eq] at hm
   apply List.all_eq_true.mpr
   intro i hi
-  rw [sp i hi, Bool.not_false, Bool.and_true]
-  exact List.all_eq_true.mp hm i hi
+  have h1 := List.all_eq_true.mp hm i hi
+  have h3 : (!Taint.clobbers i .rbp) = true := Code.all_instrs hf i hi
+  show ((!loadsMxcsr i && !isa.writesSp i) && !Taint.clobbers i .rbp) = true
+  rw [sp i hi, h1, h3]; rfl
 
-theorem hashCode_safe (v : MdHash) : HashSafety v.H.stream :=
-  ⟨generationSafe_of_noSp v.ok.initSp v.K.iMx,
-    generationSafe_of_noSp v.ok.updSp v.ok.updMx,
-    generationSafe_of_noSp v.ok.finSp v.ok.finMx⟩
+/-- The hash function `v`'s streaming functions never write `rbp`: the
+kernel checks it of each implementation the search is emitted for
+(`RefillVerified.lean`'s `Hashes`). -/
+structure HashFp (v : MdHash) : Prop where
+  init : noFp v.H.initC = true
+  update : noFp v.H.updC = true
+  finish : noFp v.H.finC = true
+
+theorem hashCode_safe (v : MdHash) (hf : HashFp v) : HashSafety v.H.stream :=
+  ⟨generationSafe_of_noSp v.ok.initSp v.K.iMx hf.init,
+    generationSafe_of_noSp v.ok.updSp v.ok.updMx hf.update,
+    generationSafe_of_noSp v.ok.finSp v.ok.finMx hf.finish⟩
 
 theorem hashCode_depth (v : MdHash) : HashDepth v.H.stream where
   init := by
@@ -1329,9 +1350,9 @@ abbrev backendCode (G1 G256 : Stream) (v : RoundImpl) (pBytes : Nat) : Prog isa 
   Refill.code G1 G256 searchArith.check searchArith.power
     (VG.Proof.Dsa.X86_64.ProbablePrime.primeTest v).run pBytes (Spec.Dsa.generationQLen pBytes)
 
-theorem backend_safe (v1 v256 : MdHash) (v : RoundImpl) (pBytes : Nat) :
+theorem backend_safe (v1 v256 : MdHash) (v : RoundImpl) (pBytes : Nat) (hf1 : HashFp v1) (hf256 : HashFp v256) :
     generationSafe (backendCode v1.H.stream v256.H.stream v pBytes) :=
-  code_safe (hashCode_safe v1) (hashCode_safe v256) _ _ _
+  code_safe (hashCode_safe v1 hf1) (hashCode_safe v256 hf256) _ _ _
     (by unfold generationSafe; lit_decide) (by unfold generationSafe; lit_decide) (viaSlot_safe (ProbablePrime.testCode_safe v))
     _ _
 
@@ -1370,7 +1391,7 @@ theorem refill_verified (ct : RefillCTObligation) (H : GenerationHashes) (A : Se
       (by
         intro _ _ _ hm hy hin seed hlen hseed h1 _ h16 hu
         exact refillAttempt_ok H A T hm hin seed hlen hseed h1 h16 hu hy)
-      pBytes _ rfl safe.sp depth safe.mx,
+      pBytes _ rfl safe.sp depth safe.mx safe.fp,
     ct H A T pBytes hp,
     let ⟨s, h, a, b, c⟩ := RefillWidths.refill_satFns (S := 504) hp (by decide)
       (fnNames H.sha1 H.sha256 T (Spec.Dsa.generationQLen pBytes)).upd
@@ -1380,12 +1401,13 @@ theorem refill_verified (ct : RefillCTObligation) (H : GenerationHashes) (A : Se
 
 theorem backend_verified (ct : RefillCTObligation) (v1 v256 : MdHash) (v : RoundImpl)
     (h1 : v1.mgf.G.rust = "sha1") (h256 : v256.mgf.G.rust = "sha256") (pBytes : Nat)
-    (hp : pBytes = 128 ∨ pBytes = 256 ∨ pBytes = 384) :
+    (hp : pBytes = 128 ∨ pBytes = 256 ∨ pBytes = 384)
+    (safe : generationSafe (backendCode v1.H.stream v256.H.stream v pBytes)) :
     Verified target (backendCode v1.H.stream v256.H.stream v pBytes)
       (Refill.contractF (fnNames v1.H.stream v256.H.stream (VG.Proof.Dsa.X86_64.ProbablePrime.primeTest v)
         (Spec.Dsa.generationQLen pBytes)) pBytes abi 568) :=
   refill_verified ct (generationHashes v1 v256 h1 h256) searchArith (VG.Proof.Dsa.X86_64.ProbablePrime.primeTest v) pBytes hp
-    (backend_safe v1 v256 v pBytes) (backend_depth v1 v256 v pBytes)
+    safe (backend_depth v1 v256 v pBytes)
 
 /-! ## One hash for each width -/
 
@@ -1394,24 +1416,25 @@ not occur in the code. -/
 private def sha1Witness : MdHash := VG.Proof.Pbkdf2.Md.X86_64.Sha1.variant .scalar
 private def sha256Witness : MdHash := VG.Proof.Variants.MdHash.X86_64.Sha256.variant
 
-theorem sha1_verified (ct : RefillCTObligation) (h : MdHash) (v : RoundImpl) (hh : h.mgf.G.rust = "sha1") :
+theorem sha1_verified (ct : RefillCTObligation) (h : MdHash) (v : RoundImpl) (hh : h.mgf.G.rust = "sha1")
+    (hf : HashFp h) :
     Verified target (backendCode h.H.stream h.H.stream v 128)
       (Refill.contractF ⟨h.H.stream.updN, h.H.stream.finN, (VG.Proof.Dsa.X86_64.ProbablePrime.primeTest v).name⟩
         128 abi 568) :=
-  backend_verified ct h sha256Witness v hh rfl 128 (.inl rfl)
+  backend_verified ct h sha256Witness v hh rfl 128 (.inl rfl) (backend_safe h h v 128 hf hf)
 
 theorem sha256_verified (ct : RefillCTObligation) (h : MdHash) (v : RoundImpl) (hh : h.mgf.G.rust = "sha256")
-    (pBytes : Nat) (hp : pBytes = 256 ∨ pBytes = 384) :
+    (hf : HashFp h) (pBytes : Nat) (hp : pBytes = 256 ∨ pBytes = 384) :
     Verified target (backendCode h.H.stream h.H.stream v pBytes)
       (Refill.contractF ⟨h.H.stream.updN, h.H.stream.finN, (VG.Proof.Dsa.X86_64.ProbablePrime.primeTest v).name⟩
         pBytes abi 568) := by
   rcases hp with rfl | rfl
-  · exact backend_verified ct sha1Witness h v rfl hh 256 (.inr (.inl rfl))
-  · exact backend_verified ct sha1Witness h v rfl hh 384 (.inr (.inr rfl))
+  · exact backend_verified ct sha1Witness h v rfl hh 256 (.inr (.inl rfl)) (backend_safe h h v 256 hf hf)
+  · exact backend_verified ct sha1Witness h v rfl hh 384 (.inr (.inr rfl)) (backend_safe h h v 384 hf hf)
 
-theorem single_safe (h : MdHash) (v : RoundImpl) (pBytes : Nat) :
+theorem single_safe (h : MdHash) (v : RoundImpl) (pBytes : Nat) (hf : HashFp h) :
     (backendCode h.H.stream h.H.stream v pBytes).all (fun i => !isa.writesSp i) = true :=
-  (backend_safe h h v pBytes).sp
+  (backend_safe h h v pBytes hf hf).sp
 
 theorem single_depth (h : MdHash) (v : RoundImpl) (pBytes : Nat) :
     (backendCode h.H.stream h.H.stream v pBytes).x86_64Depth ≤ 568 :=
@@ -1452,20 +1475,21 @@ def searchCode (v1 v256 : MdHash) (v : RoundImpl) : Prog isa :=
     (name 384) (body v1 v 128) (body v256 v 256) (body v256 v 384)
 
 theorem searchCode_verified (ct : RefillCTObligation) (v1 v256 : MdHash) (v : RoundImpl)
-    (h1 : v1.mgf.G.rust = "sha1") (h256 : v256.mgf.G.rust = "sha256") :
+    (h1 : v1.mgf.G.rust = "sha1") (h256 : v256.mgf.G.rust = "sha256") (hf1 : HashFp v1) (hf256 : HashFp v256) :
     Verified target (searchCode v1 v256 v) (Proof.Dsa.parameterSearchAskedContract (abi.withFns (fns v1 v256 v)) 632) :=
   RefillWidths.refillWidths_verified 568 (by decide)
-    (sha1_verified ct v1 v h1) (sha256_verified ct v256 v h256 256 (.inl rfl))
-    (sha256_verified ct v256 v h256 384 (.inr rfl))
+    (sha1_verified ct v1 v h1 hf1) (sha256_verified ct v256 v h256 hf256 256 (.inl rfl))
+    (sha256_verified ct v256 v h256 hf256 384 (.inr rfl))
     (contractF_fn ⟨v1.H.stream.updN, v1.H.stream.finN, _⟩ 128 568)
     (contractF_fn ⟨v256.H.stream.updN, v256.H.stream.finN, _⟩ 256 568)
     (contractF_fn ⟨v256.H.stream.updN, v256.H.stream.finN, _⟩ 384 568)
     (by simp) (by simp) (by simp)
-    (single_safe v1 v 128) (single_safe v256 v 256) (single_safe v256 v 384)
+    (single_safe v1 v 128 hf1) (single_safe v256 v 256 hf256) (single_safe v256 v 384 hf256)
     (single_depth v1 v 128) (single_depth v256 v 256) (single_depth v256 v 384)
 
-theorem searchCode_spSafe (v1 v256 : MdHash) (v : RoundImpl) :
+theorem searchCode_spSafe (v1 v256 : MdHash) (v : RoundImpl) (hf1 : HashFp v1) (hf256 : HashFp v256) :
     (searchCode v1 v256 v).all (fun i => !isa.writesSp i) = true :=
-  RefillWidths.refillWidths_spSafe (single_safe v1 v 128) (single_safe v256 v 256) (single_safe v256 v 384)
+  RefillWidths.refillWidths_spSafe (single_safe v1 v 128 hf1) (single_safe v256 v 256 hf256)
+    (single_safe v256 v 384 hf256)
 
 end VG.Proof.Dsa.X86_64.Generation.RefillBackend

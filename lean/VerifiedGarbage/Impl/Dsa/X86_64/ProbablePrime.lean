@@ -60,7 +60,7 @@ def sp (d : Nat) : MemOp := { base := .rsp, disp := (d : Int) }
 
 /-- The callee-saved registers and their slots in the frame. -/
 def savedRegisters : List (Nat × Reg) :=
-  [(0, .rbx), (8, .rbp), (16, .r12), (24, .r13), (32, .r14), (40, .r15)]
+  [(0, .rbx), (16, .r12), (24, .r13), (32, .r14), (40, .r15)]
 
 def saveRegisters : List Instr := savedRegisters.map fun (offset, reg) => .store (sp offset) reg
 

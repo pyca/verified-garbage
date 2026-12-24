@@ -400,7 +400,7 @@ open VG VG.X86_64 VG.X86_64.Spill VG.Proof.MlKem.X86_64
 open VG.Impl.Dsa.X86_64.ProbablePrime
 
 def spillSlots : List (Reg × Nat) :=
-  [(.rbx, 0), (.rbp, 8), (.r12, 16), (.r13, 24), (.r14, 32), (.r15, 40)]
+  [(.rbx, 0), (.r12, 16), (.r13, 24), (.r14, 32), (.r15, 40)]
 
 theorem spillSlots_fit : ∀ p ∈ spillSlots, p.2 + 8 ≤ 56 := by decide
 
