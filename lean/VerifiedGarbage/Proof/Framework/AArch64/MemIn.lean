@@ -181,7 +181,7 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
       | some v =>
         rw [hl] at h; obtain rfl := Option.some.inj h
         exact runIn_same hm rfl rfl rfl rfl
-    case ld1Post d n =>
+    case ld1Post d n | ld1 d n | ld1PostR d n k =>
       simp only [reduceExec] at h ⊢
       rw [load_in hm]
       cases hl : s.load (s.gpr n) 16 with
@@ -189,6 +189,64 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
       | some v =>
         rw [hl] at h; obtain rfl := Option.some.inj h
         exact runIn_same hm rfl rfl rfl rfl
+    case ld1rPost d n =>
+      simp only [reduceExec] at h ⊢
+      rw [load_in hm]
+      cases hl : s.load (s.gpr n) 2 with
+      | none => rw [hl] at h; cases h
+      | some v =>
+        rw [hl] at h; obtain rfl := Option.some.inj h
+        exact runIn_same hm rfl rfl rfl rfl
+    case ldrdR d n k sc =>
+      simp only [reduceExec] at h ⊢
+      rw [load_in hm, show addrR (s.withM m) .x n k sc = addrR s .x n k sc from rfl]
+      cases hl : s.load (addrR s .x n k sc) 8 with
+      | none => rw [hl] at h; cases h
+      | some v =>
+        rw [hl] at h; obtain rfl := Option.some.inj h
+        exact runIn_same hm rfl rfl rfl rfl
+    case ld1x4 d n | ld1x4Post d n =>
+      simp only [reduceExec] at h ⊢
+      simp only [load_in hm]
+      simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨v₀, h₀, v₁, h₁, v₂, h₂, v₃, h₃, rfl⟩ := h
+      simp only [h₀, h₁, h₂, h₃, Option.bind_some, Option.map_some]
+      exact runIn_same hm rfl rfl rfl rfl
+    case strPost ms d n off =>
+      obtain ⟨hc, h⟩ := Option.ite_none_right_eq_some.mp h
+      obtain ⟨u, hu, rfl⟩ := Option.map_eq_some_iff.mp h
+      obtain ⟨e, r₁, w₁, y₁, i₁, o₁⟩ := store_in hm hu
+      exact ⟨_, (ite_eq_left_of_eq_true _ _ (eq_true hc)).trans (Option.map_eq_some_iff.mpr ⟨_, e, rfl⟩), r₁, w₁, y₁, i₁, o₁⟩
+    case st1Post d n | st1PostR d n k =>
+      obtain ⟨u, hu, rfl⟩ := Option.map_eq_some_iff.mp h
+      obtain ⟨e, r₁, w₁, y₁, i₁, o₁⟩ := store_in hm hu
+      exact ⟨_, Option.map_eq_some_iff.mpr ⟨_, e, rfl⟩, r₁, w₁, y₁, i₁, o₁⟩
+    case st1x4 d n =>
+      obtain ⟨a, ha, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨b, hb, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨c, hc, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨e₁, r₁, w₁, y₁, i₁, o₁⟩ := store_in hm ha
+      obtain ⟨e₂, r₂, w₂, y₂, i₂, o₂⟩ := store_in i₁ hb
+      obtain ⟨e₃, r₃, w₃, y₃, i₃, o₃⟩ := store_in i₂ hc
+      obtain ⟨e₄, r₄, w₄, y₄, i₄, o₄⟩ := store_in i₃ h
+      rw [w₃, w₂, w₁] at o₄; rw [w₂, w₁] at o₃; rw [w₁] at o₂
+      exact ⟨_, Option.bind_eq_some_iff.mpr ⟨_, e₁, Option.bind_eq_some_iff.mpr ⟨_, e₂, Option.bind_eq_some_iff.mpr ⟨_, e₃, e₄⟩⟩⟩,
+        r₄.trans (r₃.trans (r₂.trans r₁)), w₄.trans (w₃.trans (w₂.trans w₁)), y₄.trans (y₃.trans (y₂.trans y₁)), i₄,
+        fun x hx => (o₁ x hx).trans ((o₂ x hx).trans ((o₃ x hx).trans (o₄ x hx)))⟩
+    case st1x4Post d n =>
+      obtain ⟨a, ha, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨b, hb, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨c, hc, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨u, hu, rfl⟩ := Option.map_eq_some_iff.mp h
+      obtain ⟨e₁, r₁, w₁, y₁, i₁, o₁⟩ := store_in hm ha
+      obtain ⟨e₂, r₂, w₂, y₂, i₂, o₂⟩ := store_in i₁ hb
+      obtain ⟨e₃, r₃, w₃, y₃, i₃, o₃⟩ := store_in i₂ hc
+      obtain ⟨e₄, r₄, w₄, y₄, i₄, o₄⟩ := store_in i₃ hu
+      rw [w₃, w₂, w₁] at o₄; rw [w₂, w₁] at o₃; rw [w₁] at o₂
+      exact ⟨_, Option.bind_eq_some_iff.mpr ⟨_, e₁, Option.bind_eq_some_iff.mpr ⟨_, e₂, Option.bind_eq_some_iff.mpr ⟨_, e₃,
+          Option.map_eq_some_iff.mpr ⟨_, e₄, rfl⟩⟩⟩⟩,
+        r₄.trans (r₃.trans (r₂.trans r₁)), w₄.trans (w₃.trans (w₂.trans w₁)), y₄.trans (y₃.trans (y₂.trans y₁)), i₄,
+        fun x hx => (o₁ x hx).trans ((o₂ x hx).trans ((o₃ x hx).trans (o₄ x hx)))⟩
     case ldurq d n imm9 =>
       simp only [reduceExec] at h ⊢
       rw [load_in hm]
@@ -232,7 +290,7 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
           rw [hl] at h; obtain rfl := Option.some.inj h
           exact runIn_same hm rfl rfl rfl rfl
       · cases h
-    case stur | strR | sturq =>
+    case stur | strR | sturq | strdR | strdZr | st1 =>
       simp only [reduceExec] at h ⊢
       exact runIn_store hm h
     case ldrd d n off =>
@@ -259,6 +317,28 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
         | some v =>
           rw [hl] at h; obtain rfl := Option.some.inj h
           exact runIn_same hm rfl rfl rfl rfl
+    case ldrdPost d n off =>
+      simp only [reduceExec] at h ⊢
+      split at h
+      · rename_i hc
+        rw [ite_eq_left_of_eq_true _ _ (eq_true hc), load_in hm]
+        cases hl : s.load (s.gpr n) 8 with
+        | none => rw [hl] at h; cases h
+        | some v =>
+          rw [hl] at h; obtain rfl := Option.some.inj h
+          exact runIn_same hm rfl rfl rfl rfl
+      · cases h
+    case ldrbSp d off =>
+      simp only [reduceExec] at h ⊢
+      split at h
+      · rename_i hc
+        rw [ite_eq_left_of_eq_true _ _ (eq_true hc), load_in hm]
+        cases hl : s.load (s.sp + BitVec.ofNat 64 off) 1 with
+        | none => rw [hl] at h; cases h
+        | some v =>
+          rw [hl] at h; obtain rfl := Option.some.inj h
+          exact runIn_same hm rfl rfl rfl rfl
+      · cases h
     case ldrSp d off =>
       simp only [reduceExec] at h ⊢
       split at h

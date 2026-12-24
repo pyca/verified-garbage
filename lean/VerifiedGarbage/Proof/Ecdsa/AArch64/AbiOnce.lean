@@ -60,19 +60,20 @@ every later cell that holds the instruction. -/
 
 /-- What `restores` and `keepsLane` ask of an instruction: whether it is
 `umov r, v.d[l]` (64 bits), `ins v.d[l], r`, and the vector registers it
-writes (two, `vd` and `vd2`, only for `ldpq` and `ldpqPost`). -/
+writes (`vd`, and `vds` after it for `ldpq`, `ldpqPost`, `ld1x4` and `ld1x4Post`). -/
 structure LaneView where
   umov : Option (Reg × VReg × Nat)
   ins : Option (VReg × Nat × Reg)
   vd : Option VReg
-  vd2 : Option VReg := none
+  vds : List VReg := []
 
 /-- An instruction's `LaneView`. -/
 def laneViewFn : Instr → LaneView
-  | .umov .x r v l => ⟨some (r, v, l), none, none, none⟩
-  | .vop (.ins .d2 v l r) => ⟨none, some (v, l, r), some v, none⟩
-  | .ldpq t1 t2 _ _ | .ldpqPost t1 t2 _ _ => ⟨none, none, some t1, some t2⟩
-  | i => ⟨none, none, vdstOf i, none⟩
+  | .umov .x r v l => ⟨some (r, v, l), none, none, []⟩
+  | .vop (.ins .d2 v l r) => ⟨none, some (v, l, r), some v, []⟩
+  | .ldpq t1 t2 _ _ | .ldpqPost t1 t2 _ _ => ⟨none, none, some t1, [t2]⟩
+  | .ld1x4 t _ | .ld1x4Post t _ => ⟨none, none, some t, [t.succ, t.succ.succ, t.succ.succ.succ]⟩
+  | i => ⟨none, none, vdstOf i, []⟩
 
 /-- `laneViewFn`, with its cases closed (`inline_match%`). -/
 def laneViewK : Instr → LaneView := inline_match% laneViewFn vdstOf VOp.dst
@@ -89,7 +90,7 @@ theorem laneViewK_eq (i : Instr) : laneViewK i = laneViewFn i := by
 def keepsLaneV (v : VReg) (l : Nat) (w : LaneView) : Bool :=
   match w.ins with
   | some (d, l', _) => d != v || l' != l
-  | none => w.vd.all (· != v) && w.vd2.all (· != v)
+  | none => w.vd.all (· != v) && w.vds.all (· != v)
 
 theorem keepsLaneV_eq (v : VReg) (l : Nat) (i : Instr) : keepsLaneV v l (laneViewK i) = keepsLane v l i := by
   rw [laneViewK_eq]
@@ -99,6 +100,10 @@ theorem keepsLaneV_eq (v : VReg) (l : Nat) (i : Instr) : keepsLaneV v l (laneVie
     | ins a d k n => cases a <;> first | rfl | exact b _
     | _ => exact b _
   | umov sz d n k => cases sz <;> rfl
+  | ldpq t1 t2 _ _ | ldpqPost t1 t2 _ _ => exact congrArg (t1 != v && ·) (b _)
+  | ld1x4 t _ | ld1x4Post t _ =>
+    show (t != v && (t.succ != v && (t.succ.succ != v && (t.succ.succ.succ != v && true)))) = _
+    rw [b, ← Bool.and_assoc, ← Bool.and_assoc]; rfl
   | _ => first | rfl | exact b _
 
 /-- `restoresMid`, with `laneViewK`. -/

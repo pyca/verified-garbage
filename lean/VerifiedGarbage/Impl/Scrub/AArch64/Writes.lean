@@ -27,18 +27,20 @@ def dstOf : Instr → Option Reg
   | .adds _ d .. | .adcs _ d .. | .subs _ d .. | .sbcs _ d .. | .adc _ d .. | .sbc _ d .. | .csel _ d .. | .umulh d .. | .umaddl d .. | .umull d .. | .adrSym d _ => some d
   | .add _ d .. | .sub _ d .. | .addImm _ d .. | .subImm _ d .. | .andImm d .. | .logic _ _ d .. | .logicRor _ _ d .. | .bicRor _ d .. | .ror _ d .. | .extr _ d ..
   | .lsr _ d .. | .lsl _ d .. | .madd _ d .. | .mul _ d .. | .rev32 d _ | .rev d _ | .clz _ d _ | .rbit _ d _ | .movz _ d .. | .movn _ d ..
-  | .addSp d _ | .subSp d _ | .movk _ d .. | .ldr _ d .. | .ldrb d .. | .ldrSp d _ | .pop d | .allocDyn _ d _ | .freeDyn d | .umov _ d .. | .umovH d .. | .fmovXD d _ | .mrsDit d => some d
+  | .addSp d _ | .subSp d _ | .movk _ d .. | .ldr _ d .. | .ldrb d .. | .ldrSp d _ | .pop d | .allocDyn _ d _ | .freeDyn d | .umov _ d .. | .umovH d .. | .umovB d .. | .fmovXD d _ | .fmovWS d _ | .mrsDit d => some d
   | .ldrTbl _ d .. => some d
   | .ldrLrPost _ => some .x30
   | .ldurFp => some .x29
-  | .cselc _ d .. | .csneg _ d .. | .cset d _ | .cselz d _ _ | .subsImm d .. | .mov d _ | .movBitmask d .. | .movZr d | .ldrh d .. | .ldrsh d .. | .ldurh d .. => some d
-  | .subsImm32 d .. | .subsImm12 _ d .. | .addImm12 _ d .. | .subImm12 _ d .. | .addShift _ _ d .. | .subShift _ _ d .. | .addsShift _ _ d ..
+  | .cselc _ d .. | .csinc _ d .. | .csneg _ d .. | .cset d _ | .cselz d _ _ | .cselZr d _ _ | .addZr d _ | .subZr d _ | .ldrbSp d _ | .subsImm d .. | .mov d _ | .movBitmask d .. | .movZr d | .ldrh d .. | .ldrsh d .. | .ldurh d .. => some d
+  | .subsImm32 d .. | .subsImm12 _ d .. | .addImm12 _ d .. | .subImm12 _ d .. | .addShift _ _ d .. | .subShift _ _ d .. | .addsShift _ _ d .. | .subsShift _ _ d ..
   | .logicShift _ _ _ d .. | .bic _ d .. | .andImm32 d .. | .andsImm d .. | .orrImm d .. | .eorImm d .. | .mov32 d _ | .neg d _ | .asr _ d ..
   | .shiftv _ _ d .. | .ubfx d .. | .bfxil d .. | .ldur _ d .. | .ldrR _ d .. | .ldrshR d _ _ => some d
   | .ldpqPost _ _ d _ | .stpqPost _ _ d _ | .ld1Post _ d => some d
+  | .strPost _ _ d _ | .ldrdPost _ d _ | .ld1PostR _ d _ | .ld1x4Post _ d | .ld1rPost _ d | .st1Post _ d | .st1PostR _ d _ | .st1x4Post _ d => some d
   | .str .. | .strb .. | .strSp .. | .strbSp .. | .alloc _ | .free _ | .push _ | .vop _ | .ldrq .. | .ldrqTbl .. | .strq .. | .ldpq .. | .stpq .. | .tst .. | .ccmp ..
   | .tstImm .. | .cmp .. | .cmpImm .. | .cmnImm .. | .strh .. | .ldurq ..
-  | .ccmpR .. | .cmp32 .. | .cmpImm32 .. | .cmpImm12 .. | .cmpShift .. | .stur .. | .strR .. | .sturq .. | .ldrd .. | .fmovDX .. | .ldrPost ..
+  | .ccmpR .. | .cmp32 .. | .cmpImm32 .. | .cmpImm12 .. | .cmpShift .. | .stur .. | .strR .. | .sturq .. | .ldrd .. | .fmovDX .. | .fmovSW .. | .ldrPost ..
+  | .ldrdR .. | .strdR .. | .strdZr .. | .ld1 .. | .ld1x4 .. | .st1 .. | .st1x4 ..
   | .ldp .. | .ldpSp .. | .ldpPost .. | .stp .. | .strz .. | .stpz .. | .pushPair .. | .popPair .. | .strLrPre _ | .sturFp | .align _ | .blr _ | .msrDitImm _ | .barrier _ => none
 
 /-- The general-purpose registers instruction `i` writes. -/
@@ -82,6 +84,7 @@ def VOp.dst : VOp → VReg
   | .mov d .. | .movi0 d | .moviB d _ | .dup _ d .. | .ins _ d .. | .dupS d .. => d
   | .logic _ d .. | .not d .. | .add _ d .. | .sub _ d .. | .shift _ _ d .. => d
   | .cmp _ _ d .. | .addv _ d _ | .uaddlv _ d _ => d
+  | .addv8 d _ | .uaddlv8 d _ | .cnt8 d _ | .addpB d .. | .cmtstB d .. | .ushl _ d .. => d
   | .ext d .. | .rev _ d .. | .perm _ _ d .. | .tbl d .. | .tbl8 d .. => d
   | .dupE _ d .. | .insE _ d .. | .cmeq _ d .. | .bsel _ d .. | .tblN _ _ d .. => d
   | .umull _ d .. | .umlal _ d .. | .mul d .. | .mla d .. | .mls d .. => d
@@ -95,19 +98,21 @@ def VOp.dst : VOp → VReg
   | .sm3ss1 d .. | .sm3tt _ d .. | .sm3partw1 d .. | .sm3partw2 d .. => d
   | .eor3 d .. | .bcax d .. | .rax1 d .. | .xar d .. | .xarS d .. => d
 
-/-- The vector register an instruction writes, if any: the first of the two
-`ldpq` and `ldpqPost` write (`vclobbers`). -/
+/-- The vector register an instruction writes, if any: the first of those
+`ldpq`, `ldpqPost`, `ld1x4` and `ld1x4Post` write (`vclobbers`). -/
 def vdstOf : Instr → Option VReg
   | .vop op => some op.dst
   | .ldrq d .. | .ldurq d .. | .ldrd d .. | .fmovDX d _ | .ldrqTbl d .. | .ldpq d .. | .ldpqPost d .. | .ld1Post d _ => some d
+  | .ldrdPost d .. | .ldrdR d .. | .ld1 d _ | .ld1PostR d .. | .ld1x4 d _ | .ld1x4Post d _ | .ld1rPost d _ | .fmovSW d _ => some d
   | _ => none
 
 /-- Whether instruction `i` writes the vector register `r`. The lemmas about
 the vector registers code keeps are stated with it, not with `vdstOf`, which
-names only the first of `ldpq`'s and `ldpqPost`'s. -/
+names only the first of those of `ldpq`, `ldpqPost`, `ld1x4` and `ld1x4Post`. -/
 def vclobbers (i : Instr) (r : VReg) : Bool :=
   match i with
   | .ldpq t1 t2 _ _ | .ldpqPost t1 t2 _ _ => r == t1 || r == t2
+  | .ld1x4 t _ | .ld1x4Post t _ => r == t || r == t.succ || r == t.succ.succ || r == t.succ.succ.succ
   | _ => vdstOf i == some r
 
 end VG.AArch64

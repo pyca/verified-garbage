@@ -168,7 +168,10 @@ inductive Opnd where
   | memR (base m : Reg) (sh : Option Nat)
   /-- `[<base>], #off`: post-index. -/
   | memPost (base : Reg) (off : Nat)
-  /-- Text only Arm's syntax has (a label, a symbol, an SVE register). -/
+  /-- `[<base>], <m>`: post-index by a register. -/
+  | memPostR (base m : Reg)
+  /-- Text only Arm's syntax has (a label, a symbol, an SVE register), or that the
+  Go printer has no form for (`{v<n>.8h}`, `[<base>, xzr]`). -/
   | raw (t : String)
 
 /-- `{vn.16b, …}`: the `len` registers from `n`. -/
@@ -200,6 +203,7 @@ def Opnd.text : Opnd → String
     | some k => s!"[{b.name .x}, {m.name .x}, lsl #{k}]"
     | none => s!"[{b.name .x}, {m.name .x}]"
   | .memPost b off => s!"[{b.name .x}], #{off}"
+  | .memPostR b m => s!"[{b.name .x}], {m.name .x}"
   | .raw t => t
 
 /-- An instruction of the text: its mnemonic and its operands in Arm's
@@ -262,6 +266,12 @@ def VOp.insn : VOp → Ins
   | .sub a d n m => .op "sub" [.vec d a.name, .vec n a.name, .vec m a.name]
   | .addv a d n => .op "addv" [.scalar (a.scalar false) d, .vec n a.name]
   | .uaddlv a d n => .op "uaddlv" [.scalar (a.scalar true) d, .vec n a.name]
+  | .addv8 d n => .op "addv" [.scalar "b" d, .vec n "8b"]
+  | .uaddlv8 d n => .op "uaddlv" [.scalar "h" d, .vec n "8b"]
+  | .cnt8 d n => .op "cnt" [.vec d "8b", .vec n "8b"]
+  | .addpB d n m => .op "addp" [d.ob, n.ob, m.ob]
+  | .cmtstB d n m => .op "cmtst" [d.ob, n.ob, m.ob]
+  | .ushl a d n m => .op "ushl" [.vec d a.name, .vec n a.name, .vec m a.name]
   | .shift op a d n sh => .op op.name [.vec d a.name, .vec n a.name, .imm sh]
   | .ext d n m imm => .op "ext" [d.ob, n.ob, m.ob, .imm imm]
   | .rev .rev32b d n => .op "rev32" [d.ob, n.ob]
@@ -370,8 +380,13 @@ def Instr.ins : Instr → List Ins
   | .neg d m => [.op "neg" [d.ox, m.ox]]
   | .addsShift st sz d n m sh => [.op "adds" [.gpr d sz, .gpr n sz, .shift m sz st sh]]
   | .cmpShift st sz n m sh => [.op "cmp" [.gpr n sz, .shift m sz st sh]]
+  | .subsShift st sz d n m sh => [.op "subs" [.gpr d sz, .gpr n sz, .shift m sz st sh]]
+  | .addZr d n => [.op "add" [d.ox, n.ox, .xzr]]
+  | .subZr d n => [.op "sub" [d.ox, n.ox, .xzr]]
   | .cselc sz d n m cond => [.op "csel" [.gpr d sz, .gpr n sz, .gpr m sz, .cond cond]]
   | .cselz d n cond => [.op "csel" [d.ox, n.ox, .xzr, .cond cond]]
+  | .cselZr d m cond => [.op "csel" [d.ox, .xzr, m.ox, .cond cond]]
+  | .csinc sz d n m cond => [.op "csinc" [.gpr d sz, .gpr n sz, .gpr m sz, .cond cond]]
   | .csneg sz d n m cond => [.op "csneg" [.gpr d sz, .gpr n sz, .gpr m sz, .cond cond]]
   | .cset d cond => [.op "cset" [d.ox, .cond cond]]
   | .adrSym d name => [.op "adrp" [d.ox, .raw name], .op "add" [d.ox, d.ox, .raw s!":lo12:{name}"]]
@@ -427,6 +442,7 @@ def Instr.ins : Instr → List Ins
   | .ldrsh t n off => [.op "ldrsh" [t.ox, .at n off]]
   | .ldrshR t n m => [.op "ldrsh" [t.ox, .memR n m (some 1)]]
   | .ldrPost ms t n off => [.op ("ldr" ++ ms.suffix) [.gpr t ms.reg, .memPost n off]]
+  | .strPost ms t n off => [.op ("str" ++ ms.suffix) [.gpr t ms.reg, .memPost n off]]
   | .ldp t1 t2 n off => [.op "ldp" [t1.ox, t2.ox, .at n off]]
   | .ldpPost t1 t2 n off => [.op "ldp" [t1.ox, t2.ox, .memPost n off]]
   | .stp t1 t2 n off => [.op "stp" [t1.ox, t2.ox, .at n off]]
@@ -453,6 +469,7 @@ def Instr.ins : Instr → List Ins
       s!"str {t}, [sp]"]
   | .freeDyn tmp => [.raw s!"ldr {tmp.name .x}, [sp]", .raw s!"mov sp, {tmp.name .x}"]
   | .ldrSp t off => [.op "ldr" [t.ox, .mem none (some off)]]
+  | .ldrbSp t off => [.op "ldrb" [t.ow, .mem none (some off)]]
   | .ldpSp t1 t2 off => [.op "ldp" [t1.ox, t2.ox, .mem none (some off)]]
   | .strSp t off => [.op "str" [t.ox, .mem none (some off)]]
   | .strbSp t off => [.op "strb" [t.ow, .mem none (some off)]]
@@ -461,6 +478,10 @@ def Instr.ins : Instr → List Ins
   | .ldurq t n imm9 => [.op "ldur" [.q t, .mem (some n) (some imm9.toInt)]]
   | .sturq t n imm9 => [.op "stur" [.q t, .mem (some n) (some imm9.toInt)]]
   | .ldrd t n off => [.op "ldr" [.scalar "d" t, .at n off]]
+  | .ldrdPost t n off => [.op "ldr" [.scalar "d" t, .memPost n off]]
+  | .ldrdR t n m scaled => [.op "ldr" [.scalar "d" t, .memR n m (if scaled then some 3 else none)]]
+  | .strdR t n m scaled => [.op "str" [.scalar "d" t, .memR n m (if scaled then some 3 else none)]]
+  | .strdZr t n => [.op "str" [.scalar "d" t, .raw s!"[{n.name .x}, xzr]"]]
   | .ldrqTbl t n off .. => [.op "ldr" [.q t, .at n off]]
   | .ldrTbl sz t n off .. => [.op "ldr" [.gpr t sz, .at n off]]
   | .strq t n off => [.op "str" [.q t, .at n off]]
@@ -469,11 +490,24 @@ def Instr.ins : Instr → List Ins
   | .ldpqPost t1 t2 n off => [.op "ldp" [.q t1, .q t2, .memPost n off]]
   | .stpqPost t1 t2 n off => [.op "stp" [.q t1, .q t2, .memPost n off]]
   | .ld1Post t n => [.op "ld1" [.list t 1, .memPost n 16]]
+  | .ld1 t n => [.op "ld1" [.list t 1, .mem (some n) none]]
+  | .ld1PostR t n m => [.op "ld1" [.list t 1, .memPostR n m]]
+  | .ld1x4 t n => [.op "ld1" [.list t 4, .mem (some n) none]]
+  | .ld1x4Post t n => [.op "ld1" [.list t 4, .memPost n 64]]
+  | .ld1rPost t n => [.op "ld1r" [.raw ("{" ++ t.arr "8h" ++ "}"), .memPost n 2]]
+  | .st1 t n => [.op "st1" [.list t 1, .mem (some n) none]]
+  | .st1Post t n => [.op "st1" [.list t 1, .memPost n 16]]
+  | .st1PostR t n m => [.op "st1" [.list t 1, .memPostR n m]]
+  | .st1x4 t n => [.op "st1" [.list t 4, .mem (some n) none]]
+  | .st1x4Post t n => [.op "st1" [.list t 4, .memPost n 64]]
   | .umov .w d n i => [.op "umov" [d.ow, .elem n "s" i]]
   | .umov .x d n i => [.op "umov" [d.ox, .elem n "d" i]]
   | .umovH d n i => [.op "umov" [d.ow, .elem n "h" i]]
+  | .umovB d n i => [.op "umov" [d.ow, .elem n "b" i]]
   | .fmovDX d n => [.op "fmov" [.scalar "d" d, n.ox]]
   | .fmovXD d n => [.op "fmov" [d.ox, .scalar "d" n]]
+  | .fmovSW d n => [.op "fmov" [.scalar "s" d, n.ow]]
+  | .fmovWS d n => [.op "fmov" [d.ow, .scalar "s" n]]
   | .mrsDit t => [.raw s!"mrs {t.name .x}, DIT"]
   | .msrDitImm on => [.raw s!"msr DIT, #{on.toNat}"]
   | .barrier .dsbSy => [.op "dsb" [.raw "sy"]]

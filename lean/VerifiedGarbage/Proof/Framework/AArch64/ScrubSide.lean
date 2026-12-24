@@ -48,6 +48,7 @@ def keptV (cl : Clear) : List VReg :=
 def vkeeps (vs : RegSet VReg) (i : Instr) : Bool :=
   match i with
   | .ldpq t1 t2 _ _ | .ldpqPost t1 t2 _ _ => !vs.mem t1 && !vs.mem t2
+  | .ld1x4 t _ | .ld1x4Post t _ => !vs.mem t && !vs.mem t.succ && !vs.mem t.succ.succ && !vs.mem t.succ.succ.succ
   | _ =>
     match vdstOf i with
     | none => true
@@ -66,6 +67,12 @@ theorem vkeeps_ofList (vs : List VReg) (i : Instr) :
     simp only [Bool.not_eq_eq_eq_not, Bool.not_true, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
     exact ⟨fun h w hw => ⟨fun e => h.1 (e ▸ hw), fun e => h.2 (e ▸ hw)⟩,
       fun h => ⟨fun hd => (h _ hd).1 rfl, fun hd => (h _ hd).2 rfl⟩⟩
+  case h_3 | h_4 =>
+    rw [Bool.eq_iff_iff, Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, Bool.not_eq_true', Bool.not_eq_true',
+      Bool.not_eq_true', Bool.not_eq_true', List.all_eq_true, m, m, m, m]
+    simp only [Bool.not_eq_eq_eq_not, Bool.not_true, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
+    exact ⟨fun h w hw => ⟨⟨⟨fun e => h.1.1.1 (e ▸ hw), fun e => h.1.1.2 (e ▸ hw)⟩, fun e => h.1.2 (e ▸ hw)⟩, fun e => h.2 (e ▸ hw)⟩,
+      fun h => ⟨⟨⟨fun hd => (h _ hd).1.1.1 rfl, fun hd => (h _ hd).1.1.2 rfl⟩, fun hd => (h _ hd).1.2 rfl⟩, fun hd => (h _ hd).2 rfl⟩⟩
   cases vdstOf i with
   | none => simp
   | some d =>
@@ -81,6 +88,12 @@ theorem keepsV_of_vkeeps {vs : List VReg} {i : Instr} (h : vkeeps (RegSet.ofList
     simpa using h v (hv v hm)
   unfold keepsV
   split
+  case h_3 t _ | h_4 t _ =>
+    have ht (t : VReg) (hn : ∀ v ∈ [VReg.v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], v ≠ t) : callerV t = true := by
+      revert hn; cases t <;> decide
+    simp only [vclobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hc
+    rw [ht t fun v hm => (hc v hm).1.1.1, ht t.succ fun v hm => (hc v hm).1.1.2, ht t.succ.succ fun v hm => (hc v hm).1.2,
+      ht t.succ.succ.succ fun v hm => (hc v hm).2]; rfl
   case h_1 t1 t2 _ _ | h_2 t1 t2 _ _ =>
     have ht (t : VReg) (hn : ∀ v ∈ [VReg.v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], v ≠ t) : callerV t = true := by
       revert hn; cases t <;> decide
@@ -104,10 +117,14 @@ def sideFn : Instr → RegSet Reg → RegSet VReg → Bool
   | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => fun g _ => !(t1.isFp || t2.isFp) && (!g.mem t1 && !g.mem t2)
   | .pushPair t1 t2 _ => fun _ _ => !(t1.isFp || t2.isFp)
   | .vop op => fun _ v => !v.mem (vopDstK op)
-  | .ldrq d .. | .ldurq d .. | .ldrd d .. | .fmovDX d _ | .ldrqTbl d .. => fun _ v => !v.mem d
+  | .ldrq d .. | .ldurq d .. | .ldrd d .. | .fmovDX d _ | .ldrqTbl d ..
+  | .ldrdR d .. | .ld1 d _ | .fmovSW d _ => fun _ v => !v.mem d
   | .ldpq t1 t2 _ _ => fun _ v => !v.mem t1 && !v.mem t2
   | .ldpqPost t1 t2 n _ => fun g v => (!n.isFp && !g.mem n) && (!v.mem t1 && !v.mem t2)
-  | .ld1Post t n => fun g v => (!n.isFp && !g.mem n) && !v.mem t
+  | .ld1Post t n | .ldrdPost t n _ | .ld1PostR t n _ | .ld1rPost t n => fun g v => (!n.isFp && !g.mem n) && !v.mem t
+  | .ld1x4 t _ => fun _ v => !v.mem t && !v.mem t.succ && !v.mem t.succ.succ && !v.mem t.succ.succ.succ
+  | .ld1x4Post t n => fun g v => (!n.isFp && !g.mem n) &&
+    (!v.mem t && !v.mem t.succ && !v.mem t.succ.succ && !v.mem t.succ.succ.succ)
   | i => match dstOf i with
     | some d => fun g _ => !d.isFp && !g.mem d
     | none => fun _ _ => true

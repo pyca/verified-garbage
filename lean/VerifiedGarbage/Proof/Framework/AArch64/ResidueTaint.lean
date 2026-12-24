@@ -76,19 +76,27 @@ def vstep (τ : VectorTaint.T) : Instr → Option VectorTaint.T
   | .ldpq t1 t2 n off => (Taint.step τ.1 (.ldpq t1 t2 n off)).map fun g => (g, (τ.2.erase t1).erase t2)
   | .ldpqPost t1 t2 n off => (Taint.step τ.1 (.ldpqPost t1 t2 n off)).map fun g => (g, (τ.2.erase t1).erase t2)
   | .ld1Post t n => (Taint.step τ.1 (.ld1Post t n)).map fun g => (g, τ.2.erase t)
+  | .ldrdPost t n off => (Taint.step τ.1 (.ldrdPost t n off)).map fun g => (g, τ.2.erase t)
+  | .ldrdR t n m sc => (Taint.step τ.1 (.ldrdR t n m sc)).map fun g => (g, τ.2.erase t)
+  | .ld1 t n => (Taint.step τ.1 (.ld1 t n)).map fun g => (g, τ.2.erase t)
+  | .ld1PostR t n m => (Taint.step τ.1 (.ld1PostR t n m)).map fun g => (g, τ.2.erase t)
+  | .ld1rPost t n => (Taint.step τ.1 (.ld1rPost t n)).map fun g => (g, τ.2.erase t)
+  | .fmovSW d n => (Taint.step τ.1 (.fmovSW d n)).map fun g => (g, τ.2.erase d)
+  | .ld1x4 t n => (Taint.step τ.1 (.ld1x4 t n)).map fun g => (g, (((τ.2.erase t).erase t.succ).erase t.succ.succ).erase t.succ.succ.succ)
+  | .ld1x4Post t n => (Taint.step τ.1 (.ld1x4Post t n)).map fun g => (g, (((τ.2.erase t).erase t.succ).erase t.succ.succ).erase t.succ.succ.succ)
   | i => VectorTaint.step τ i
 
 /-- The instructions that write the flags. -/
 def setsFlags : Instr → Bool
   | .adds .. | .adcs .. | .subs .. | .sbcs .. | .tst .. | .ccmp ..
   | .tstImm .. | .cmp .. | .cmpImm .. | .cmnImm .. | .subsImm .. | .ccmpR .. | .cmp32 .. | .cmpImm32 .. | .subsImm32 ..
-  | .cmpImm12 .. | .subsImm12 .. | .addsShift .. | .cmpShift .. | .andsImm .. => true
+  | .cmpImm12 .. | .subsImm12 .. | .addsShift .. | .subsShift .. | .cmpShift .. | .andsImm .. => true
   | _ => false
 
 /-- Whether the flags are public after `i`, from the public registers `g`
 before it and whether the flags were. -/
 def fstep (g : Taint.T) (f : Bool) : Instr → Bool
-  | .adds _ _ n m | .subs _ _ n m | .tst _ n m | .cmp n m | .cmp32 n m | .addsShift _ _ _ n m _
+  | .adds _ _ n m | .subs _ _ n m | .tst _ n m | .cmp n m | .cmp32 n m | .addsShift _ _ _ n m _ | .subsShift _ _ _ n m _
   | .cmpShift _ _ n m _ => Taint.pub g n && Taint.pub g m
   | .tstImm n _ _ _ | .cmpImm n _ | .cmnImm n _ | .subsImm _ n _ | .cmpImm32 n _ | .subsImm32 _ n _ | .cmpImm12 _ n _
   | .subsImm12 _ _ n _ | .andsImm _ n _ _ _ => Taint.pub g n
@@ -125,6 +133,16 @@ theorem exec_flags {i : Instr} {s s' : State} (hi : setsFlags i = false) (he : e
   case ld1Post => obtain ⟨_, rfl⟩ := exec_ld1Post_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
   case ldpqPost => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
   case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
+  case strPost => obtain ⟨_, rfl⟩ := exec_strPost_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
+  case ldrdPost => obtain ⟨_, rfl⟩ := exec_ldrdPost_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
+  case ld1PostR => obtain ⟨_, rfl⟩ := exec_ld1PostR_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
+  case ld1rPost => obtain ⟨_, rfl⟩ := exec_ld1rPost_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
+  case ld1x4 => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
+  case ld1x4Post => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
+  case st1Post => obtain ⟨_, rfl⟩ := exec_st1Post_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
+  case st1PostR => obtain ⟨_, rfl⟩ := exec_st1PostR_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
+  case st1x4 => obtain ⟨_, rfl⟩ := exec_st1x4_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
+  case st1x4Post => obtain ⟨_, rfl⟩ := exec_st1x4Post_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
   all_goals
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he
   all_goals
@@ -156,6 +174,16 @@ theorem exec_ud {i : Instr} {s s' : State} (he : exec i s = some s') :
   case ld1Post => obtain ⟨_, rfl⟩ := exec_ld1Post_eq he; exact ⟨rfl, .inl rfl⟩
   case ldpqPost => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq he; exact ⟨rfl, .inl rfl⟩
   case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq he; exact ⟨rfl, .inl rfl⟩
+  case strPost => obtain ⟨_, rfl⟩ := exec_strPost_eq he; exact ⟨rfl, .inl rfl⟩
+  case ldrdPost => obtain ⟨_, rfl⟩ := exec_ldrdPost_eq he; exact ⟨rfl, .inl rfl⟩
+  case ld1PostR => obtain ⟨_, rfl⟩ := exec_ld1PostR_eq he; exact ⟨rfl, .inl rfl⟩
+  case ld1rPost => obtain ⟨_, rfl⟩ := exec_ld1rPost_eq he; exact ⟨rfl, .inl rfl⟩
+  case ld1x4 => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq he; exact ⟨rfl, .inl rfl⟩
+  case ld1x4Post => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq he; exact ⟨rfl, .inl rfl⟩
+  case st1Post => obtain ⟨_, rfl⟩ := exec_st1Post_eq he; exact ⟨rfl, .inl rfl⟩
+  case st1PostR => obtain ⟨_, rfl⟩ := exec_st1PostR_eq he; exact ⟨rfl, .inl rfl⟩
+  case st1x4 => obtain ⟨_, rfl⟩ := exec_st1x4_eq he; exact ⟨rfl, .inl rfl⟩
+  case st1x4Post => obtain ⟨_, rfl⟩ := exec_st1x4Post_eq he; exact ⟨rfl, .inl rfl⟩
   case msrDitImm on =>
     simp only [reduceExec, Option.some.injEq] at he
     subst he; exact ⟨rfl, .inr ⟨on, rfl, rfl⟩⟩
@@ -221,7 +249,7 @@ theorem flags_step {τ : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha : Ag
     subst e₁ e₂
     simp only [State.read, hg.reg hf.1, hg.reg hf.2]
     exact ⟨rfl, rfl, rfl, rfl⟩
-  case addsShift _ _ _ n m _ | cmpShift _ _ n m _ =>
+  case addsShift _ _ _ n m _ | subsShift _ _ _ n m _ | cmpShift _ _ n m _ =>
     simp only [fstep, Bool.and_eq_true] at hf
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
@@ -360,7 +388,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
       obtain ⟨_, -, _, -, rfl⟩ := e₂
       rw [RegUpd.v_setV_of_ne _ _ hw.1, RegUpd.v_setV_of_ne _ _ hw.1]
       exact ha.1.2 w hw.2
-    case ldurq t n imm9 =>
+    case ldurq t n imm9 | ldrdR t n m sc | ld1 t n =>
       simp only [vstep] at hv
       obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hv
       have ht := Taint.step_sound ha.1.1 hg e₁ e₂
@@ -380,6 +408,67 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
       obtain ⟨_, rfl⟩ := exec_ld1Post_eq e₂
       rw [RegUpd.v_write, RegUpd.v_write, RegUpd.v_setV_of_ne _ _ hw.1, RegUpd.v_setV_of_ne _ _ hw.1]
       exact ha.1.2 w hw.2
+    case ldrdPost t n off =>
+      simp only [vstep] at hv
+      obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hv
+      have ht := Taint.step_sound ha.1.1 hg e₁ e₂
+      refine ⟨ht.1, ht.2, fun w hw => ?_⟩
+      rw [RegSet.mem_erase] at hw
+      obtain ⟨_, rfl⟩ := exec_ldrdPost_eq e₁
+      obtain ⟨_, rfl⟩ := exec_ldrdPost_eq e₂
+      rw [RegUpd.v_write, RegUpd.v_write, RegUpd.v_setV_of_ne _ _ hw.1, RegUpd.v_setV_of_ne _ _ hw.1]
+      exact ha.1.2 w hw.2
+    case ld1PostR t n m =>
+      simp only [vstep] at hv
+      obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hv
+      have ht := Taint.step_sound ha.1.1 hg e₁ e₂
+      refine ⟨ht.1, ht.2, fun w hw => ?_⟩
+      rw [RegSet.mem_erase] at hw
+      obtain ⟨_, rfl⟩ := exec_ld1PostR_eq e₁
+      obtain ⟨_, rfl⟩ := exec_ld1PostR_eq e₂
+      rw [RegUpd.v_write, RegUpd.v_write, RegUpd.v_setV_of_ne _ _ hw.1, RegUpd.v_setV_of_ne _ _ hw.1]
+      exact ha.1.2 w hw.2
+    case ld1rPost t n =>
+      simp only [vstep] at hv
+      obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hv
+      have ht := Taint.step_sound ha.1.1 hg e₁ e₂
+      refine ⟨ht.1, ht.2, fun w hw => ?_⟩
+      rw [RegSet.mem_erase] at hw
+      obtain ⟨_, rfl⟩ := exec_ld1rPost_eq e₁
+      obtain ⟨_, rfl⟩ := exec_ld1rPost_eq e₂
+      rw [RegUpd.v_write, RegUpd.v_write, RegUpd.v_setV_of_ne _ _ hw.1, RegUpd.v_setV_of_ne _ _ hw.1]
+      exact ha.1.2 w hw.2
+    case fmovSW d n =>
+      simp only [vstep] at hv
+      obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hv
+      have ht := Taint.step_sound ha.1.1 hg e₁ e₂
+      refine ⟨ht.1, ht.2, fun w hw => ?_⟩
+      rw [RegSet.mem_erase] at hw
+      obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
+      rw [RegUpd.v_setV_of_ne _ _ hw.1, RegUpd.v_setV_of_ne _ _ hw.1]
+      exact ha.1.2 w hw.2
+    case ld1x4 t n =>
+      simp only [vstep] at hv
+      obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hv
+      have ht := Taint.step_sound ha.1.1 hg e₁ e₂
+      refine ⟨ht.1, ht.2, fun w hw => ?_⟩
+      simp only [RegSet.mem_erase] at hw
+      obtain ⟨h₃, h₂, h₁, h₀, hw⟩ := hw
+      obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq e₁
+      obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq e₂
+      simp only [RegUpd.v_setV, h₀, h₁, h₂, h₃, ite_false]
+      exact ha.1.2 w hw
+    case ld1x4Post t n =>
+      simp only [vstep] at hv
+      obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hv
+      have ht := Taint.step_sound ha.1.1 hg e₁ e₂
+      refine ⟨ht.1, ht.2, fun w hw => ?_⟩
+      simp only [RegSet.mem_erase] at hw
+      obtain ⟨h₃, h₂, h₁, h₀, hw⟩ := hw
+      obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq e₁
+      obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq e₂
+      simp only [RegUpd.v_write, RegUpd.v_setV, h₀, h₁, h₂, h₃, ite_false]
+      exact ha.1.2 w hw
     case ldpq t1 t2 n off =>
       simp only [vstep] at hv
       obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hv
@@ -545,6 +634,8 @@ def lstep (τ : RTaint.T) (q : Part) (i : Instr) : Part :=
     put (if τ.1.2.mem d then both q d true else q) (k == 1) d (Taint.pub τ.1.1 n)
   | none => match i with
     | .ldpq d e _ _ | .ldpqPost d e _ _ => both (both q d false) e false
+    | .ld1x4 t _ | .ld1x4Post t _ =>
+      both (both (both (both q t false) t.succ false) t.succ.succ false) t.succ.succ.succ false
     | _ => match vdstOf i with
       | some d => both q d false
       | none => q
@@ -607,6 +698,10 @@ theorem agreeV_other {q : Part} {s₁ s₂ s₁' s₂' : State} (h : AgreeV q s�
   · subst e; exact absurd (mem_both_self.mp hv) (by simp)
   · rw [h₁ v e, h₂ v e]; exact h b v ((mem_both e).mp hv)
 
+theorem agreeV_setV {q : Part} {s₁ s₂ : State} (h : AgreeV q s₁ s₂) (d : VReg) (x y : BitVec 128) :
+    AgreeV (both q d false) (s₁.setV d x) (s₂.setV d y) :=
+  agreeV_other h (fun _ hv => RegUpd.v_setV_of_ne _ _ hv) (fun _ hv => RegUpd.v_setV_of_ne _ _ hv)
+
 theorem agreeV_ins {q : Part} {s₁ s₂ : State} (h : AgreeV q s₁ s₂) (d : VReg) {k : Nat}
     (hk : k < 2) {p : Bool} {x y : BitVec 64} (hp : p = true → x = y) :
     AgreeV (put q (k == 1) d p) (s₁.setV d (setLane (s₁.v d) 64 k x))
@@ -629,6 +724,8 @@ theorem lstep_sound {τ : RTaint.T} {q : Part} {i : Instr} {s₁ s₂ s₁' s₂
   have gen : ∀ (i : Instr), exec i s₁ = some s₁' → exec i s₂ = some s₂' →
       AgreeV (match i with
         | .ldpq d e _ _ | .ldpqPost d e _ _ => both (both q d false) e false
+        | .ld1x4 t _ | .ld1x4Post t _ =>
+          both (both (both (both q t false) t.succ false) t.succ.succ false) t.succ.succ.succ false
         | _ => match vdstOf i with | some d => both q d false | none => q) s₁' s₂' := by
     intro i e₁ e₂
     split
@@ -648,7 +745,15 @@ theorem lstep_sound {τ : RTaint.T} {q : Part} {i : Instr} {s₁ s₂ s₁' s₂
           (fun v hv => by simp only [RegUpd.v_setV, hv, ite_false]))
         (fun v hv => by simp only [RegUpd.v_write, RegUpd.v_setV, hv, ite_false])
         (fun v hv => by simp only [RegUpd.v_write, RegUpd.v_setV, hv, ite_false])
-    · rename_i hp hp'
+    · rename_i t n
+      obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq e₁
+      obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq e₂
+      exact agreeV_setV (agreeV_setV (agreeV_setV (agreeV_setV hq t _ _) t.succ _ _) t.succ.succ _ _) t.succ.succ.succ _ _
+    · rename_i t n
+      obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq e₁
+      obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq e₂
+      exact agreeV_setV (agreeV_setV (agreeV_setV (agreeV_setV hq t _ _) t.succ _ _) t.succ.succ _ _) t.succ.succ.succ _ _
+    · rename_i hp hp' hr hr'
       cases hd : vdstOf i with
       | some d =>
         have hc (v : VReg) (hv : v ≠ d) : vclobbers i v = false := by
@@ -656,6 +761,8 @@ theorem lstep_sound {τ : RTaint.T} {q : Part} {i : Instr} {s₁ s₂ s₁' s₂
           split
           · exact absurd rfl (hp _ _ _ _)
           · exact absurd rfl (hp' _ _ _ _)
+          · exact absurd rfl (hr _ _)
+          · exact absurd rfl (hr' _ _)
           · rw [hd]; simpa using Ne.symm hv
         exact agreeV_other hq (fun v hv => exec_vec (hc v hv) e₁) (fun v hv => exec_vec (hc v hv) e₂)
       | none =>

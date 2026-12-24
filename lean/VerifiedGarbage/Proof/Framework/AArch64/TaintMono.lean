@@ -42,7 +42,7 @@ theorem step_mono {τ σ τ' : T} (i : Instr) (h : τ.subset σ = true) (hs : st
     fun hab => by
       simp only [Bool.and_eq_true] at hab ⊢; exact ⟨pub_mono h hab.1, pub_mono h hab.2⟩
   cases i <;> simp only [step, stepFn, reduceCtorEq] at hs ⊢
-  case ldrR | strR | ldrshR =>
+  case ldrR | strR | ldrshR | ldrdR | strdR =>
     split at hs <;> [rename_i hn; cases hs]
     cases hs
     exact ⟨_, by simp only [and2 hn, ↓reduceIte]; rfl, by first | exact set_mono h _ id | exact h⟩
@@ -58,7 +58,7 @@ theorem step_mono {τ σ τ' : T} (i : Instr) (h : τ.subset σ = true) (hs : st
     | (split at hs <;> [rename_i hn; cases hs]
        cases hs
        exact ⟨_, by simp only [pub_mono h hn, ↓reduceIte]; rfl,
-         (by first | exact set_mono h _ id | exact h | exact set_mono (set_mono h _ id) _ id
+         (by first | exact set_mono h _ id | exact h | exact set_mono h _ (pub_mono h) | exact set_mono (set_mono h _ id) _ id
                    | exact set_mono (set_mono (set_mono h _ id) _ id) _ id)⟩)
 
 theorem condPub_mono {τ σ : T} (c : Cond) (h : τ.subset σ = true)
@@ -85,14 +85,15 @@ theorem pop_mono {τ σ τ' : T} (i : Instr) (h : τ.subset σ = true) (hs : Tai
 def gprDst : Instr → Option Reg
   | .add _ d .. | .sub _ d .. | .adds _ d .. | .subs _ d .. | .logic _ _ d .. | .logicRor _ _ d ..
   | .bicRor _ d .. | .extr _ d .. | .mul _ d .. | .umulh d .. | .umaddl d .. | .umull d .. | .adcs _ d .. | .sbcs _ d ..
-  | .adc _ d .. | .sbc _ d .. | .csel _ d .. | .cselc _ d .. | .csneg _ d .. | .cset d _ | .cselz d _ _ | .adrSym d _
+  | .adc _ d .. | .sbc _ d .. | .csel _ d .. | .cselc _ d .. | .csinc _ d .. | .csneg _ d .. | .cset d _ | .cselz d _ _ | .cselZr d _ _ | .addZr d _ | .subZr d _ | .adrSym d _
   | .madd _ d .. | .addImm _ d .. | .subImm _ d .. | .andImm d .. | .ror _ d .. | .lsr _ d .. | .lsl _ d ..
   | .rev32 d _ | .rev d _ | .clz _ d _ | .rbit _ d _ | .addSp d _ | .subSp d _ | .movz _ d .. | .movn _ d .. | .movk _ d .. | .ldr _ d .. | .ldrb d ..
   | .subsImm d .. | .mov d _ | .movBitmask d .. | .movZr d | .ldrh d .. | .ldrsh d .. | .ldurh d ..
-  | .subsImm32 d .. | .subsImm12 _ d .. | .addImm12 _ d .. | .subImm12 _ d .. | .addShift _ _ d .. | .subShift _ _ d .. | .addsShift _ _ d ..
+  | .subsImm32 d .. | .subsImm12 _ d .. | .addImm12 _ d .. | .subImm12 _ d .. | .addShift _ _ d .. | .subShift _ _ d .. | .addsShift _ _ d .. | .subsShift _ _ d ..
   | .logicShift _ _ _ d .. | .bic _ d .. | .andImm32 d .. | .andsImm d .. | .orrImm d .. | .eorImm d .. | .mov32 d _ | .neg d _ | .asr _ d ..
   | .shiftv _ _ d .. | .ubfx d .. | .bfxil d .. | .ldur _ d .. | .ldrR _ d .. | .ldrshR d _ _ | .ldpqPost _ _ d _ | .stpqPost _ _ d _ | .ld1Post _ d
-  | .ldrSp d _ | .umov _ d .. | .umovH d .. | .fmovXD d _ | .pop d | .mrsDit d | .ldrTbl _ d .. => some d
+  | .strPost _ _ d _ | .ldrdPost _ d _ | .ld1PostR _ d _ | .ld1x4Post _ d | .ld1rPost _ d | .st1Post _ d | .st1PostR _ d _ | .st1x4Post _ d
+  | .ldrSp d _ | .ldrbSp d _ | .umov _ d .. | .umovH d .. | .umovB d .. | .fmovXD d _ | .fmovWS d _ | .pop d | .mrsDit d | .ldrTbl _ d .. => some d
   | _ => none
 
 /-- `i` writes no register of `F`. -/
@@ -280,7 +281,8 @@ theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keeps F i = true) (hΦF :
     simp only [step, Option.some.injEq] at hs; subst hs
     simp only [Taint.keepsI, Taint.gprDst, Bool.not_eq_true'] at hg
     exact le_iff.mpr ⟨Taint.set_keeps hΦF' hΦ' hg _, hΦv⟩
-  | ldrq | ldurq | ldrd | fmovDX | ldpq | ldpqPost | ld1Post => exact ordinary hs (none rfl)
+  | ldrq | ldurq | ldrd | fmovDX | ldpq | ldpqPost | ld1Post
+  | ldrdPost | ldrdR | ld1 | ld1PostR | ld1x4 | ld1x4Post | ld1rPost | fmovSW => exact ordinary hs (none rfl)
   | ldrqTbl t n off name ws =>
     simp only [step, Option.some.injEq] at hs; subst hs
     refine le_iff.mpr ⟨hΦ', ?_⟩

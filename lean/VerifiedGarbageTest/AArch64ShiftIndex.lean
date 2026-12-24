@@ -8,7 +8,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 meta import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 
 /-!
-# AArch64 shifted, bitfield, 32-bit, conditional and byte-vector forms, and register-offset, unscaled and post-index accesses
+# AArch64 shifted, bitfield, 32-bit, conditional and byte-vector forms, and register-offset, unscaled, post-index and structure accesses
 
 Expected results of the cases that name no other source were produced by the
 model's machine code for them on an Arm Neoverse-N1 (r3p1, in a virtual machine),
@@ -423,6 +423,117 @@ def ldpSp (t1 t2 : Reg) (off : Nat) : Option (BitVec 64 × BitVec 64) :=
 #guard ldpSp .x11 .x10 256 == some (0xee9c49f7a55300b, 0x3611ecc7a27d5833)
 #guard ldpSp .x17 .x9 504 == some (0xe6c19c77522d08e3, 0xee9c49f7a55300b)
 
+/-! ## `subs` with a shift, `add` and `sub` of the zero register, `csel` with it first, and `csinc` -/
+
+#guard run 0x9 [(.x1, 0x8ebacef0d1e6d55c), (.x17, 0x2488b5121c33a6e), (.x29, 0xb87a6a40a1395876)] (.subsShift .lsl .w .x29 .x17 .x1 24) == "8 x29=c5c33a6e"
+#guard run 0xb [(.x4, 0x8000000000000000), (.x10, 0x7e835e244eac91d4), (.x22, 0x32d1870bc6b1356a)] (.subsShift .lsr .x .x22 .x4 .x10 42) == "3 x22=7fffffffffe05f29"
+#guard run 0x3 [(.x13, 0xa36de6d22f3c285b), (.x28, 0x7982bd37c45647b1)] (.subsShift .lsl .x .x28 .x13 .x13 45) == "2 x28=1e6286d22f3c285b"
+#guard run 0x0 [(.x4, 0x1e07f33e60eae09), (.x11, 0xb2945e1c1d968b49), (.x28, 0x0)] (.subsShift .lsr .x .x28 .x4 .x11 43) == "2 x28=1e07f33e5f85b7e"
+#guard run 0x3 [(.x12, 0x74f6f0a819658591), (.x23, 0x4b9b086a6325ef5e), (.x27, 0xd349eee1bfd6ff33)] (.subsShift .lsr .w .x23 .x12 .x27 25) == "2 x23=19658532"
+#guard run 0x9 [(.x8, 0xc0dec6e29e33da0), (.x9, 0xec972d508515a692), (.x21, 0x8a6be972eef519a4)] (.subsShift .lsr .w .x9 .x21 .x8 2) == "a x9=e47c4a3c"
+#guard run 0x0 [(.x8, 0x8fe7a35187e787ba), (.x22, 0x7fffffff)] (.subsShift .lsl .x .x8 .x8 .x22 13) == "a x8=8fe7935187e7a7ba"
+#guard run 0x4 [(.x10, 0xc67a16ab7af1ce84), (.x23, 0x6296f65c3a72f709), (.x30, 0xa1af66c2203450b9)] (.subsShift .lsl .w .x10 .x23 .x30 16) == "8 x10=e9b9f709"
+#guard run 0xe [(.x4, 0x9d14051f0af0fa65), (.x13, 0xf58f2226d18b9e83)] (.addZr .x13 .x4) == "e x13=9d14051f0af0fa65"
+#guard run 0x8 [(.x10, 0x2), (.x22, 0x3da9e5e70ee305b4)] (.addZr .x10 .x22) == "8 x10=3da9e5e70ee305b4"
+#guard run 0x4 [(.x3, 0x82bc2208043cd6fb), (.x4, 0xf9659ff017c3c40f)] (.subZr .x4 .x3) == "4 x4=82bc2208043cd6fb"
+#guard run 0x2 [(.x14, 0x0), (.x26, 0x114ec5e646da383c)] (.subZr .x26 .x14) == "2 x26=0"
+#guard run 0x4 [(.x14, 0x418f83a8c90ae60b)] (.cselZr .x14 .x14 .vs) == "4"
+#guard run 0x0 [(.x14, 0x538ff8cdc6b3ecaa), (.x17, 0x70d638367c59965)] (.cselZr .x17 .x14 .le) == "0 x17=538ff8cdc6b3ecaa"
+#guard run 0xc [(.x14, 0xf72fd277b488d8aa), (.x17, 0x1)] (.cselZr .x17 .x14 .vc) == "c x17=0"
+#guard run 0x5 [(.x5, 0x560575a7ddcc10a6), (.x21, 0xfffffffffffffffe)] (.cselZr .x5 .x21 .ls) == "5 x5=0"
+#guard run 0xe [(.x15, 0xa7d74a0423f4c57f), (.x16, 0x94465751121084f1), (.x29, 0x0)] (.csinc .w .x15 .x16 .x29 .ls) == "e x15=121084f1"
+#guard run 0x4 [(.x5, 0x8000000000000001), (.x9, 0x6ce19ca51e3f4022), (.x30, 0x55f9a9724cb4512d)] (.csinc .x .x5 .x9 .x30 .vc) == "4 x5=6ce19ca51e3f4022"
+#guard run 0x2 [(.x3, 0x56b81c0b1df6d528), (.x4, 0x911ea89c021e2841), (.x14, 0x100000000)] (.csinc .w .x14 .x3 .x4 .lt) == "2 x14=21e2842"
+#guard run 0xc [(.x5, 0x8000000000000000), (.x13, 0x130e304707d47d35)] (.csinc .x .x13 .x5 .x5 .vs) == "c x13=8000000000000001"
+#guard run 0x2 [(.x19, 0x5bb6439a280d33fb), (.x30, 0x3bb880cb15b4a196)] (.csinc .x .x30 .x19 .x19 .mi) == "2 x30=5bb6439a280d33fc"
+#guard run 0x5 [(.x0, 0x649cf71e6c24e267), (.x24, 0x910345ba8c0087b3), (.x28, 0x77600291ea42342f)] (.csinc .x .x28 .x0 .x24 .le) == "5 x28=649cf71e6c24e267"
+
+/-! ## `str` with a post-index, and `ldr dt` and `str dt` with a post-index or an offset in a register -/
+
+#guard run 0x3 [(.x12, 0x10000001645), (.x26, 0x2dd3b5504a496248)] (.strPost .b .x26 .x12 81) == "3 x12=10000001696 m1645=48"
+#guard run 0xe [(.x19, 0x1000000cebc), (.x21, 0x80000000)] (.strPost .b .x21 .x19 208) == "e x19=1000000cf8c mcebc=0"
+#guard run 0x4 [(.x7, 0x97c4460f91285af5), (.x24, 0x1000000cf2b)] (.strPost .x .x7 .x24 233) == "4 x24=1000000d014 mcf2b=f5 mcf2c=5a mcf2d=28 mcf2e=91 mcf2f=f mcf30=46 mcf31=c4 mcf32=97"
+#guard run 0xf [(.x27, 0x989f4c2891db77bb), (.x29, 0x1000000b137)] (.strPost .h .x27 .x29 36) == "f x29=1000000b15b mb137=bb mb138=77"
+#guard run 0xa [(.x2, 0x89d02b5b08c2b69a), (.x24, 0x1000000b1b8)] (.strPost .w .x2 .x24 96) == "a x24=1000000b218 mb1b8=9a mb1b9=b6 mb1ba=c2 mb1bb=8"
+#guard run 0xf [(.x2, 0x10000002937), (.x26, 0x25d57001fe23433e)] (.strPost .x .x26 .x2 118) == "f x2=100000029ad m2937=3e m2938=43 m2939=23 m293a=fe m293b=1 m293c=70 m293d=d5 m293e=25"
+#guard run 0x5 [(.x2, 0xe2bd7da1de0d69c7), (.x26, 0x1000000bc73)] (.strPost .h .x2 .x26 145) == "5 x26=1000000bd04 mbc73=c7 mbc74=69"
+#guard run 0x4 [(.x13, 0x4c2208705a65d1), (.x16, 0x1000000ddc3)] (.strPost .w .x13 .x16 70) == "4 x16=1000000de09 mddc3=d1 mddc4=65 mddc5=5a mddc6=70"
+#guard run 0x2 [(.x28, 0x1000000544c)] (.ldrdPost .v14 .x28 79) [(.v14, 0xacd1f97cf4e25e1c655eaf9da5679dfb)] == "2 x28=1000000549b v14=0:ae5c09b76512c07"
+#guard run 0x8 [(.x17, 0x1000000a4ef)] (.ldrdPost .v8 .x17 177) [(.v8, 0x1d42257bdb779231ad3e5774b985a306)] == "8 x17=1000000a5a0 v8=0:99744f2a05e0bb96"
+#guard run 0x4 [(.x5, 0x25), (.x8, 0x1000000e560)] (.ldrdR .v1 .x8 .x5 false) [(.v1, 0xc49dff912bb8f059cfa17cba3773ead1)] == "4 v1=0:4722fdd8b38e6944"
+#guard run 0xf [(.x11, 0x13), (.x16, 0x100000029e0)] (.ldrdR .v2 .x16 .x11 true) [(.v2, 0x48f9ab64255614244a4d3d43ea911c78)] == "f v2=0:66411cf7d2ad8863"
+#guard run 0x7 [(.x1, 0x1a), (.x7, 0x100000061ac)] (.ldrdR .v15 .x7 .x1 false) [(.v15, 0x1a960f53585f7b1b4400c2646e37bcee)] == "7 v15=0:ac87623d18f3cea9"
+#guard run 0xc [(.x12, 0x4f5e25dc29fa12d3), (.x28, 0x850ed21eb02fe04a)] (.ldrdR .v26 .x28 .x12 true) [(.v26, 0xd57d8b901dcc991ad1588ef0d85c89a3)] == "c v26=0:b8936e4924ffdab5"
+#guard run 0xc [(.x8, 0x10000007fd0), (.x21, 0x10)] (.strdR .v17 .x8 .x21 false) [(.v17, 0xc220b09a52e949fb00b19556de117fef)] == "c m7fe0=ef m7fe1=7f m7fe2=11 m7fe3=de m7fe4=56 m7fe5=95 m7fe6=b1 m7fe7=0"
+#guard run 0xb [(.x12, 0x1c), (.x27, 0x1000000fde2)] (.strdR .v15 .x27 .x12 true) [(.v15, 0xa899bfa72533fc629e9177291cd862d0)] == "b mfec2=d0 mfec3=62 mfec4=d8 mfec5=1c mfec6=29 mfec7=77 mfec8=91 mfec9=9e"
+#guard run 0x6 [(.x7, 0x10000002fef), (.x17, 0xa)] (.strdR .v0 .x7 .x17 false) [(.v0, 0xd23acef107e65cf9c41e64d8fc909a98)] == "6 m2ff9=98 m2ffa=9a m2ffb=90 m2ffc=fc m2ffd=d8 m2ffe=64 m2fff=1e m3000=c4"
+#guard run 0xb [(.x6, 0x10000003d4d), (.x7, 0xfffffffffffffffc)] (.strdR .v4 .x6 .x7 true) [(.v4, 0xd27d2d3d5bb5e692a56b952943c429c4)] == "b m3d2d=c4 m3d2e=29 m3d2f=c4 m3d30=43 m3d31=29 m3d32=95 m3d33=6b m3d34=a5"
+#guard run 0xd [(.x0, 0x100000044b0)] (.strdZr .v0 .x0) [(.v0, 0xd1ec24b5b99b10e65262b0321d716f1b)] == "d m44b0=1b m44b1=6f m44b2=71 m44b3=1d m44b4=32 m44b5=b0 m44b6=62 m44b7=52"
+#guard run 0x3 [(.x24, 0x1000000b75e)] (.strdZr .v5 .x24) [(.v5, 0xf713e52fff63bb6abda56d55dc30a95a)] == "3 mb75e=5a mb75f=a9 mb760=30 mb761=dc mb762=55 mb763=6d mb764=a5 mb765=bd"
+
+/-! ## `ld1` and `st1` of one and of four registers, and `ld1r` -/
+
+#guard run 0x8 [(.x10, 0x10000002a55)] (.ld1 .v14 .x10) [(.v14, 0xaea5f14db17b0972c6523fcb39b50276)] == "8 v14=7f5a3510ebc6a17c:57320de8c39e7954"
+#guard run 0x1 [(.x29, 0x100000094c2)] (.ld1 .v3 .x29) [(.v3, 0x47912b738be2a78fa6d0eeebcbd292ca)] == "1 v3=401bf6d1ac87623d:18f3cea9845f3a15"
+#guard run 0x0 [(.x17, 0x10000000d59), (.x25, 0x7fffffffffffffff)] (.ld1PostR .v7 .x17 .x25) [(.v7, 0x2185d0bb149d965a03c08fd33001c971)] == "0 x17=8000010000000d58 v7=13eec9a47f5a3510:ebc6a17c57320de8"
+#guard run 0x9 [(.x20, 0x670559e695c294ee), (.x26, 0x1000000ba91)] (.ld1PostR .v24 .x26 .x20) [(.v24, 0x91a89f452ab736c6d93befc1c737be6c)] == "9 x26=67055ae695c34f7f v24=2b06e1bc97724d28:3deb9946f4a2500"
+#guard run 0xf [(.x3, 0x10000002902)] (.ld1x4 .v7 .x3) [(.v7, 0xaaa1131e92f490d71a303e5bb9f9dbc), (.v8, 0xa8c597fc4e2c2f8a47ed57074bcfda36), (.v9, 0x4817b4e911a91c378a20362ab87c6aee), (.v10, 0x7cebea41ed7c3fae03536f3cb429cf42)] == "f v7=805b3611ecc7a27d:58330ee9c49f7a55 v8=d0ab86613c17f2cd:a8835e3914efcaa5 v9=20fbd6b18c67421d:f8d3ae89643f1af5 v10=704b2601dcb7926d:4823fed9b48f6a45"
+#guard run 0x9 [(.x0, 0x1000000339d)] (.ld1x4 .v28 .x0) [(.v28, 0x389504cc38544c57906d470e153ca335), (.v29, 0xd1338b91c0d1fc4a963e5d901cc16d03), (.v30, 0xfbed0ce8e7c5d9636e00fd31ab44ad57), (.v31, 0xe4d33a62d38b6ed7a7bc0f675d2ef69b)] == "9 v28=e7c29d78532e09e4:bf9a75502b06e1bc v29=3712edc8a37e5934:feac5a07b56310c v30=87623d18f3cea984:5f3a15f0cba6815c v31=d7b28d68431ef9d4:af8a65401bf6d1ac"
+#guard run 0xa [(.x5, 0x1000000e210)] (.ld1x4Post .v3 .x5) [(.v3, 0xfe9519595ea478ec83fa52124c40f358), (.v4, 0x79388cc76b19c9c166ad32527b3c86f0), (.v5, 0x33de0645e8ea2cf239031847f49a58e9), (.v6, 0xfd3aba676042c46cbd1fb038ae3c7ef1)] == "a x5=1000000e250 v3=86613c17f2cda883:5e3914efcaa5805b v4=d6b18c67421df8d3:ae89643f1af5d0ab v5=2601dcb7926d4823:fed9b48f6a4520fb v6=76512c07e2bd9873:4e2904dfba95704b"
+#guard run 0x8 [(.x29, 0x10000002dff)] (.ld1x4Post .v22 .x29) [(.v22, 0x20332739d27865131f302c7c26a96319), (.v23, 0xa422a82d2214816158c872fa703c8f3), (.v24, 0x96cf6a68940f7584d8e86bd37e865d04), (.v25, 0x950e71845e65586b5017d1616d3a7e69)] == "8 x29=10000002e3f v22=11ecc7a27d58330e:e9c49f7a55300be6 v23=613c17f2cda8835e:3914efcaa5805b36 v24=b18c67421df8d3ae:89643f1af5d0ab86 v25=1dcb7926d4823fe:d9b48f6a4520fbd6"
+#guard run 0x4 [(.x14, 0x1000000c4d3)] (.ld1rPost .v21 .x14) [(.v21, 0xcd2736792e6296f36ba18bfc4f25b11d)] == "4 x14=1000000c4d5 v21=af8aaf8aaf8aaf8a:af8aaf8aaf8aaf8a"
+#guard run 0xf [(.x24, 0x1000000cb77)] (.ld1rPost .v1 .x24) [(.v1, 0xed476fca2b172c2bab3fa9ebd83b4f2)] == "f x24=1000000cb79 v1=633e633e633e633e:633e633e633e633e"
+#guard run 0x3 [(.x24, 0x100000076f9)] (.st1 .v14 .x24) [(.v14, 0x468990b5f698f040c9392c42890e182f)] == "3 m76f9=2f m76fa=18 m76fb=e m76fc=89 m76fd=42 m76fe=2c m76ff=39 m7700=c9 m7701=40 m7702=f0 m7703=98 m7704=f6 m7705=b5 m7706=90 m7707=89 m7708=46"
+#guard run 0x7 [(.x1, 0x10000001bc5)] (.st1 .v22 .x1) [(.v22, 0x227b52d0e62ff2f15bfdcc0a6ac7ed68)] == "7 m1bc5=68 m1bc6=ed m1bc7=c7 m1bc8=6a m1bc9=a m1bca=cc m1bcb=fd m1bcc=5b m1bcd=f1 m1bce=f2 m1bcf=2f m1bd0=e6 m1bd1=d0 m1bd2=52 m1bd3=7b m1bd4=22"
+#guard run 0x5 [(.x19, 0x1000000abfc)] (.st1Post .v4 .x19) [(.v4, 0x3667467d360aa2ec98aae25ac0dd7b7f)] == "5 x19=1000000ac0c mabfc=7f mabfd=7b mabfe=dd mabff=c0 mac00=5a mac01=e2 mac02=aa mac03=98 mac04=ec mac05=a2 mac06=a mac07=36 mac08=7d mac09=46 mac0a=67 mac0b=36"
+#guard run 0x4 [(.x9, 0x1000000214b)] (.st1Post .v4 .x9) [(.v4, 0x42ba8464b7c5fcc39a870a01c34afd8c)] == "4 x9=1000000215b m214b=8c m214c=fd m214d=4a m214e=c3 m214f=1 m2150=a m2151=87 m2152=9a m2153=c3 m2154=fc m2155=c5 m2156=b7 m2157=64 m2158=84 m2159=ba m215a=42"
+#guard run 0xf [(.x10, 0x1000000d6aa)] (.st1PostR .v21 .x10 .x10) [(.v21, 0x70d85f0e548142e52af49727d0531251)] == "f x10=2000001ad54 md6aa=51 md6ab=12 md6ac=53 md6ad=d0 md6ae=27 md6af=97 md6b0=f4 md6b1=2a md6b2=e5 md6b3=42 md6b4=81 md6b5=54 md6b6=e md6b7=5f md6b8=d8 md6b9=70"
+#guard run 0x1 [(.x7, 0x1000000d3ea), (.x11, 0xc99a9f9a90af24de)] (.st1PostR .v27 .x7 .x11) [(.v27, 0xb4ab0235b320193fae4d68ff3d6cd171)] == "1 x7=c99aa09a90aff8c8 md3ea=71 md3eb=d1 md3ec=6c md3ed=3d md3ee=ff md3ef=68 md3f0=4d md3f1=ae md3f2=3f md3f3=19 md3f4=20 md3f5=b3 md3f6=35 md3f7=2 md3f8=ab md3f9=b4"
+#guard run 0x5 [(.x2, 0x1000000f5d1)] (.st1x4 .v31 .x2) [(.v0, 0xf4b4b55e39bae16aa2b64e5c495cd198), (.v1, 0x4575ff542fe9ecd98289bf4fbbe0933a), (.v2, 0xef919b10052c2454f6d0d04b447a5b5a), (.v31, 0xa6a24854537116535b2ceea7f9df3c1c)] == "5 mf5d1=1c mf5d2=3c mf5d3=df mf5d4=f9 mf5d5=a7 mf5d6=ee mf5d7=2c mf5d8=5b mf5d9=53 mf5da=16 mf5db=71 mf5dc=53 mf5dd=54 mf5de=48 mf5df=a2 mf5e0=a6 mf5e1=98 mf5e2=d1 mf5e3=5c mf5e4=49 mf5e5=5c mf5e6=4e mf5e7=b6 mf5e8=a2 mf5e9=6a mf5ea=e1 mf5eb=ba mf5ec=39 mf5ed=5e mf5ee=b5 mf5ef=b4 mf5f0=f4 mf5f1=3a mf5f2=93 mf5f3=e0 mf5f4=bb mf5f5=4f mf5f6=bf mf5f7=89 mf5f8=82 mf5f9=d9 mf5fa=ec mf5fb=e9 mf5fc=2f mf5fd=54 mf5fe=ff mf5ff=75 mf600=45 mf601=5a mf602=5b mf604=44 mf605=4b mf606=d0 mf607=d0 mf608=f6 mf609=54 mf60a=24 mf60b=2c mf60c=5 mf60d=10 mf60e=9b mf60f=91 mf610=ef"
+#guard run 0xa [(.x13, 0x10000002ddf)] (.st1x4 .v27 .x13) [(.v27, 0x95997dd4a097600411e588821d8c0f9), (.v28, 0x529ca96cbb57add05f5c1bd7e31096f7), (.v29, 0xcedaf593bb1fee5f634083336239f0c1), (.v30, 0x89ddb0ba571a93f1b5046d84af545f46)] == "a m2ddf=f9 m2de0=c0 m2de1=d8 m2de2=21 m2de3=88 m2de4=58 m2de5=1e m2de6=41 m2de7=0 m2de8=76 m2de9=9 m2dea=4a m2deb=dd m2dec=97 m2ded=59 m2dee=9 m2def=f7 m2df0=96 m2df1=10 m2df2=e3 m2df3=d7 m2df4=1b m2df5=5c m2df6=5f m2df7=d0 m2df8=ad m2df9=57 m2dfa=bb m2dfb=6c m2dfc=a9 m2dfe=52 m2dff=c1 m2e00=f0 m2e01=39 m2e02=62 m2e03=33 m2e04=83 m2e05=40 m2e06=63 m2e07=5f m2e08=ee m2e09=1f m2e0a=bb m2e0b=93 m2e0c=f5 m2e0d=da m2e0e=ce m2e0f=46 m2e10=5f m2e11=54 m2e12=af m2e13=84 m2e14=6d m2e15=4 m2e16=b5 m2e17=f1 m2e18=93 m2e19=1a m2e1a=57 m2e1b=ba m2e1c=b0 m2e1d=dd m2e1e=89"
+#guard run 0x0 [(.x30, 0x100000081e9)] (.st1x4Post .v4 .x30) [(.v4, 0x98d1288ded590253cf4e01641f7ab8a0), (.v5, 0xffffffffffffffffffffffffffffffff), (.v6, 0x21c40e607e756d9e6d2b25fe9a412401), (.v7, 0x56bd368e012fd8be3351ca4c8f8d22c9)] == "0 x30=10000008229 m81e9=a0 m81ea=b8 m81eb=7a m81ec=1f m81ed=64 m81ee=1 m81ef=4e m81f0=cf m81f1=53 m81f2=2 m81f3=59 m81f4=ed m81f5=8d m81f6=28 m81f7=d1 m81f8=98 m81f9=ff m81fa=ff m81fb=ff m81fc=ff m81fd=ff m81fe=ff m81ff=ff m8200=ff m8201=ff m8202=ff m8203=ff m8204=ff m8205=ff m8206=ff m8207=ff m8208=ff m8209=1 m820a=24 m820b=41 m820c=9a m820d=fe m820e=25 m820f=2b m8210=6d m8211=9e m8212=6d m8213=75 m8214=7e m8215=60 m8216=e m8217=c4 m8218=21 m8219=c9 m821a=22 m821b=8d m821c=8f m821d=4c m821e=ca m821f=51 m8220=33 m8221=be m8222=d8 m8223=2f m8224=1 m8225=8e m8226=36 m8227=bd m8228=56"
+#guard run 0xa [(.x22, 0x100000089c1)] (.st1x4Post .v31 .x22) [(.v0, 0x9bd7009303eacb2624a9ed89546f9fe), (.v1, 0xe6042451bc3cab3ffd417920f44f73c6), (.v2, 0x3c5faf283a93c786c928a2d99be50809), (.v31, 0xe63a3ee0dd8da34e4a5b1fef7815fba2)] == "a x22=10000008a01 m89c1=a2 m89c2=fb m89c3=15 m89c4=78 m89c5=ef m89c6=1f m89c7=5b m89c8=4a m89c9=4e m89ca=a3 m89cb=8d m89cc=dd m89cd=e0 m89ce=3e m89cf=3a m89d0=e6 m89d1=fe m89d2=f9 m89d3=46 m89d4=95 m89d5=d8 m89d6=9e m89d7=4a m89d8=62 m89d9=b2 m89da=ac m89db=3e m89dc=30 m89dd=9 m89de=70 m89df=bd m89e0=9 m89e1=c6 m89e2=73 m89e3=4f m89e4=f4 m89e5=20 m89e6=79 m89e7=41 m89e8=fd m89e9=3f m89ea=ab m89eb=3c m89ec=bc m89ed=51 m89ee=24 m89ef=4 m89f0=e6 m89f1=9 m89f2=8 m89f3=e5 m89f4=9b m89f5=d9 m89f6=a2 m89f7=28 m89f8=c9 m89f9=86 m89fa=c7 m89fb=93 m89fc=3a m89fd=28 m89fe=af m89ff=5f m8a00=3c"
+
+/-! ## `umov` of a byte, `fmov` of a word, and more byte and shift operations -/
+
+#guard run 0xc [(.x28, 0x81fceb26a37b614b)] (.umovB .x28 .v10 12) [(.v10, 0xf2dcc33d665f8a3596f7ee42ff9342a7)] == "c x28=3d"
+#guard run 0x2 [(.x30, 0x162400fcaf3006c0)] (.umovB .x30 .v29 15) [(.v29, 0xb4447c52f8930dfce4795b42932690e7)] == "2 x30=b4"
+#guard run 0x5 [(.x3, 0x828daa5dc44870a1)] (.umovB .x3 .v18 15) [(.v18, 0xffff97864e4a2bf4bbc70a44b3ce2cac)] == "5 x3=ff"
+#guard run 0x7 [(.x3, 0xe85a4384b2dcf49f)] (.umovB .x3 .v3 7) [(.v3, 0x739857c05ae6f1616d708c02ad9406f6)] == "7 x3=6d"
+#guard run 0xb [(.x8, 0x7fffffff)] (.fmovSW .v6 .x8) [(.v6, 0x41bf2373c0ccf9538f73a1d24c5246d7)] == "b v6=0:7fffffff"
+#guard run 0x0 [(.x9, 0x8fa7d821dd26c267)] (.fmovSW .v6 .x9) [(.v6, 0x7991634c49a854fc6e9f31734e571214)] == "0 v6=0:dd26c267"
+#guard run 0x8 [(.x11, 0x36a406bdfde08de)] (.fmovWS .x11 .v1) [(.v1, 0x39f96a7ecbf161c4cb512504fb0ddc01)] == "8 x11=fb0ddc01"
+#guard run 0x0 [(.x3, 0x584488170a4587a6)] (.fmovWS .x3 .v19) [(.v19, 0x34f4a71574eb5d3f0dae5da87ba6ab61)] == "0 x3=7ba6ab61"
+#guard run 0x6 [] (.vop (.addv8 .v0 .v6)) [(.v0, 0x6916e48ea56b151e198225f6849c3cab), (.v6, 0xc9c3df4ae9a3210124deb9375c4be60c)] == "6 v0=0:8b"
+#guard run 0xa [] (.vop (.addv8 .v28 .v15)) [(.v15, 0x2f2a52d45bee72cdfc31bf6cbec49cfd), (.v28, 0xbcc89e51b3f8e5b15696074b3c6344a8)] == "a v28=0:73"
+#guard run 0x5 [] (.vop (.uaddlv8 .v22 .v22)) [(.v22, 0xcda7409df2d6f12ae04c825e8d6040bc)] == "5 v22=0:3f5"
+#guard run 0x2 [] (.vop (.uaddlv8 .v24 .v24)) [(.v24, 0x575be4742dc6aa31027263d0969b00d5)] == "2 v24=0:3ad"
+#guard run 0xd [] (.vop (.cnt8 .v27 .v27)) [(.v27, 0xa81ce5d283af5225f1ca5e5119f1b77a)] == "d v27=0:504050303050605"
+#guard run 0x7 [] (.vop (.cnt8 .v23 .v31)) [(.v23, 0x0), (.v31, 0x8d148582f230eeb1f007463d5b290aff)] == "7 v23=0:403030505030208"
+#guard run 0x4 [] (.vop (.addpB .v24 .v17 .v18)) [(.v17, 0xf56a8c3da051700c63b80d012f11ff50), (.v18, 0x97032b23735fa6a1e36240e4e92a723b), (.v24, 0x89175dc58bf6a6f4972060a684ecf610)] == "4 v24=9a4ed247452413ad:5fc9f17c1b0e404f"
+#guard run 0x3 [] (.vop (.addpB .v5 .v5 .v5)) [(.v5, 0x6bb9d5a63c45ac3c069488d1bb4c0d99)] == "3 v5=247b81e89a5907a6:247b81e89a5907a6"
+#guard run 0x9 [] (.vop (.cmtstB .v6 .v1 .v18)) [(.v1, 0x34bdc52b9f30387e4f059a6d2df20db), (.v6, 0x7a4493eb267d5c39182aadfa9e9491b0), (.v18, 0xc588bcb13c490799eaf6a10b8036d800)] == "9 v6=ffffffffffffffff:ffffffffffff0000"
+#guard run 0xe [] (.vop (.cmtstB .v6 .v2 .v25)) [(.v2, 0x1f61c8a50063e05e0b731c69d00d049a), (.v6, 0x849f80868321e4764d8ca713b7504157), (.v25, 0x7e76262f2a985f85ccc8de7012109a21)] == "e v6=ffff00ff0000ffff:ffffffffff000000"
+#guard run 0x0 [] (.vop (.ushl .h8 .v25 .v15 .v19)) [(.v15, 0xbf6755284a18ea611235725be2c4ac4a), (.v19, 0x5ef82309320af9ffa40026ee0e5d26f9), (.v25, 0x2a24c976a8e4b30100dfb8e71b9a99e8)] == "0 v25=bf500060007530:1235000000000158"
+#guard run 0x9 [] (.vop (.ushl .d2 .v1 .v0 .v27)) [(.v0, 0x5fea0d6e41eb64461ae15cb428df9ee9), (.v1, 0xb291e89d26c6c0283b5e12e4b7eeb9ad), (.v27, 0xbfa19717261421c7e7e2c71c015cec36)] == "9 v1=2f:ba40000000000000"
+#guard run 0xb [] (.vop (.ushl .d2 .v21 .v21 .v21)) [(.v21, 0x386ad36fd7ebb8296385868d5984adf9)] == "b v21=d770520000000000:c70b0d1ab3095b"
+#guard run 0x5 [] (.vop (.ushl .b16 .v15 .v10 .v31)) [(.v10, 0x100f4996699d919fa979461519f5068d), (.v15, 0x675583c75f8300239a2f0be1b2b846fd), (.v31, 0x805feff09fbf98e0a000502fcfd5ffd)] == "5 v15=e0124b00040100:79c054011e0011"
+#guard run 0x3 [] (.vop (.ushl .b16 .v4 .v20 .v7)) [(.v4, 0x909f3c48281cf6d051d30a55ee0deab0), (.v7, 0xf81602fef7fd07fafa07f60102fffc04), (.v20, 0x31a4e0acad02c1773e6ba9120486588)] == "3 v4=3802001a0000:100002280240680"
+#guard run 0x2 [] (.vop (.ushl .h8 .v21 .v8 .v19)) [(.v8, 0xae2ca2f4410b1ff880c9c23a9c4d9cab), (.v19, 0xe40c08f4500b0df6de03dc4b9ffa2602), (.v21, 0xba3500bf8c8d1653fd5a73d1915edf78)] == "2 v21=c000000a58000007:6480000027172ac"
+#guard run 0x7 [] (.vop (.ushl .s4 .v19 .v19 .v19)) [(.v19, 0x650558103610fffe4e41fa1e09b01d02)] == "7 v19=581000000d843fff:8000000026c07408"
+#guard run 0x9 [] (.vop (.ushl .s4 .v3 .v3 .v3)) [(.v3, 0xdabc09121632cae0f2e46a17ccb009e0)] == "9 v3=2448000000000000:b80000000000000"
+
+/-! ## `ldrb` at the stack pointer -/
+
+/-- The register that `ldrb wt, [sp, #off]` loads, `sp` the address of the buffer. -/
+def ldrbSp (t : Reg) (off : Nat) : Option (BitVec 64) :=
+  (exec (.ldrbSp t off) { input 0 [] [] with sp := base }).map (·.gpr t)
+
+#guard ldrbSp .x3 0 == some 0xb
+#guard ldrbSp .x30 9 == some 0x58
+#guard ldrbSp .x0 2049 == some 0x30
+#guard ldrbSp .x17 4095 == some 0xe6
+
 /-! ## Machine code
 
 The words LLVM 19's assembler gives for the printed text. -/
@@ -500,6 +611,49 @@ def code (i : Instr) (text : String) (word : Nat) : Bool := i.asm == [text] && i
 #guard code (.ldpSp .x30 .x0 504) "ldp x30, x0, [sp, #504]" 0xa95f83fe
 #guard code (.cselz .x1 .x2 .eq) "csel x1, x2, xzr, eq" 0x9a9f0041
 #guard code (.cselz .x30 .x2 .mi) "csel x30, x2, xzr, mi" 0x9a9f405e
+-- And GNU's assembler, for these, which Go 1.27's gives for its own text of them too.
+#guard code (.subsShift .lsl .x .x1 .x2 .x3 4) "subs x1, x2, x3, lsl #4" 0xeb031041
+#guard code (.subsShift .lsr .w .x1 .x2 .x3 4) "subs w1, w2, w3, lsr #4" 0x6b431041
+#guard code (.addZr .x1 .x2) "add x1, x2, xzr" 0x8b1f0041
+#guard code (.subZr .x1 .x2) "sub x1, x2, xzr" 0xcb1f0041
+#guard code (.cselZr .x16 .x0 .eq) "csel x16, xzr, x0, eq" 0x9a8003f0
+#guard code (.csinc .x .x16 .x5 .x0 .eq) "csinc x16, x5, x0, eq" 0x9a8004b0
+#guard code (.csinc .w .x16 .x5 .x0 .eq) "csinc w16, w5, w0, eq" 0x1a8004b0
+#guard code (.ldrbSp .x3 9) "ldrb w3, [sp, #9]" 0x394027e3
+#guard code (.strPost .x .x1 .x2 8) "str x1, [x2], #8" 0xf8008441
+#guard code (.strPost .w .x1 .x2 8) "str w1, [x2], #8" 0xb8008441
+#guard code (.strPost .h .x1 .x2 8) "strh w1, [x2], #8" 0x78008441
+#guard code (.strPost .b .x1 .x2 8) "strb w1, [x2], #8" 0x38008441
+#guard code (.ldrdPost .v1 .x2 8) "ldr d1, [x2], #8" 0xfc408441
+#guard code (.ldrdR .v1 .x2 .x3 false) "ldr d1, [x2, x3]" 0xfc636841
+#guard code (.ldrdR .v1 .x2 .x3 true) "ldr d1, [x2, x3, lsl #3]" 0xfc637841
+#guard code (.strdR .v1 .x2 .x3 false) "str d1, [x2, x3]" 0xfc236841
+#guard code (.strdR .v1 .x2 .x3 true) "str d1, [x2, x3, lsl #3]" 0xfc237841
+#guard code (.strdZr .v1 .x2) "str d1, [x2, xzr]" 0xfc3f6841
+#guard code (.ld1 .v1 .x2) "ld1 {v1.16b}, [x2]" 0x4c407041
+#guard code (.ld1PostR .v1 .x2 .x3) "ld1 {v1.16b}, [x2], x3" 0x4cc37041
+#guard code (.ld1x4 .v1 .x2) "ld1 {v1.16b, v2.16b, v3.16b, v4.16b}, [x2]" 0x4c402041
+#guard code (.ld1x4Post .v1 .x2) "ld1 {v1.16b, v2.16b, v3.16b, v4.16b}, [x2], #64" 0x4cdf2041
+#guard code (.ld1rPost .v1 .x2) "ld1r {v1.8h}, [x2], #2" 0x4ddfc441
+#guard code (.st1 .v1 .x2) "st1 {v1.16b}, [x2]" 0x4c007041
+#guard code (.st1Post .v1 .x2) "st1 {v1.16b}, [x2], #16" 0x4c9f7041
+#guard code (.st1PostR .v1 .x2 .x3) "st1 {v1.16b}, [x2], x3" 0x4c837041
+#guard code (.st1x4 .v1 .x2) "st1 {v1.16b, v2.16b, v3.16b, v4.16b}, [x2]" 0x4c002041
+#guard code (.st1x4Post .v1 .x2) "st1 {v1.16b, v2.16b, v3.16b, v4.16b}, [x2], #64" 0x4c9f2041
+#guard code (.umovB .x3 .v4 5) "umov w3, v4.b[5]" 0x0e0b3c83
+#guard code (.fmovSW .v1 .x2) "fmov s1, w2" 0x1e270041
+#guard code (.fmovWS .x1 .v2) "fmov w1, s2" 0x1e260041
+#guard code (.vop (.addv8 .v0 .v1)) "addv b0, v1.8b" 0x0e31b820
+#guard code (.vop (.uaddlv8 .v0 .v1)) "uaddlv h0, v1.8b" 0x2e303820
+#guard code (.vop (.cnt8 .v0 .v1)) "cnt v0.8b, v1.8b" 0x0e205820
+#guard code (.vop (.addpB .v1 .v2 .v3)) "addp v1.16b, v2.16b, v3.16b" 0x4e23bc41
+#guard code (.vop (.cmtstB .v1 .v2 .v3)) "cmtst v1.16b, v2.16b, v3.16b" 0x4e238c41
+#guard code (.vop (.ushl .b16 .v1 .v2 .v3)) "ushl v1.16b, v2.16b, v3.16b" 0x6e234441
+#guard code (.vop (.ushl .h8 .v1 .v2 .v3)) "ushl v1.8h, v2.8h, v3.8h" 0x6e634441
+#guard code (.vop (.ushl .s4 .v1 .v2 .v3)) "ushl v1.4s, v2.4s, v3.4s" 0x6ea34441
+#guard code (.vop (.ushl .d2 .v1 .v2 .v3)) "ushl v1.2d, v2.2d, v3.2d" 0x6ee34441
+-- The four registers wrap around, as they are encoded.
+#guard code (.ld1x4 .v30 .x2) "ld1 {v30.16b, v31.16b, v0.16b, v1.16b}, [x2]" 0x4c40205e
 
 /-! ## Faults
 
@@ -516,7 +670,7 @@ def ok (i : Instr) (s : State) : Bool := (exec i s).isSome
     .andImm32 .x0 .x1 0 63, .andsImm .x0 .x1 1 0 63, .orrImm .x0 .x1 0 0 63,
     .eorImm .x0 .x1 0 0 63, .cmnImm .x1 4096, .vop (.moviB .v0 256), .umovH .x0 .v1 8,
     .ldrsh .x0 .x1 1, .ldrsh .x0 .x1 8192, .ldpPost .x0 .x2 .x1 4, .ldpPost .x0 .x2 .x1 512, .ldpSp .x0 .x2 4,
-    .ldpSp .x0 .x2 512].all fun i =>
+    .ldpSp .x0 .x2 512, .subsShift .lsl .w .x0 .x1 .x2 32, .subsShift .lsr .x .x0 .x1 .x2 64, .umovB .x0 .v1 16].all fun i =>
   !ok i (input 0 [] []) && i.encode.isNone
 
 /-- A state with 32 readable bytes and 32 writable ones, `x1` the address `a` and `x2` 2. -/
@@ -551,6 +705,24 @@ def bounds (a : BitVec 64) : State :=
 #guard ok (.ldrsh .x0 .x1 2) (bounds 0x101c) && !ok (.ldrsh .x0 .x1 2) (bounds 0x101d)
 #guard ok (.ldrshR .x0 .x1 .x2) (bounds 0x101a) && !ok (.ldrshR .x0 .x1 .x2) (bounds 0x101b)
 #guard ok (.ldpSp .x0 .x3 16) (bounds 0) && !ok (.ldpSp .x0 .x3 24) (bounds 0) && !ok (.ldpSp .x0 .x0 0) (bounds 0)
+#guard [Instr.strPost .b .x1 .x1 0, .strPost .x .x0 .x1 256, .ldrdPost .v0 .x1 256].all fun i => !ok i (bounds 0x2000) && i.encode.isNone
+#guard ok (.ldrbSp .x0 31) (bounds 0) && !ok (.ldrbSp .x0 32) (bounds 0) && (Instr.ldrbSp .x0 4096).encode.isNone &&
+  !ok (.ldrbSp .x0 4096) { input 0 [] [] with sp := base }
+#guard [MemSize.b, .h, .w, .x].all fun z =>
+  let k := BitVec.ofNat 64 z.bytes
+  ok (.strPost z .x0 .x1 255) (bounds (0x2020 - k)) && !ok (.strPost z .x0 .x1 0) (bounds (0x2021 - k)) && !ok (.strPost z .x0 .x1 0) (bounds 0x1000)
+
+/-- As `bounds`, with 64 readable bytes and 64 writable ones. -/
+def bounds64 (a : BitVec 64) : State := { bounds a with rd := [⟨0x1000, 64⟩], wr := [⟨0x2000, 64⟩] }
+
+-- Each load of `n` bytes, at the last address of a region that has them, and the next.
+#guard [(Instr.ldrdPost .v0 .x1 255, 8), (.ldrdR .v0 .x1 .x2 true, 24), (.ld1 .v0 .x1, 16), (.ld1PostR .v0 .x1 .x2, 16), (.ld1x4 .v0 .x1, 64),
+    (.ld1x4Post .v0 .x1, 64), (.ld1rPost .v0 .x1, 2)].all fun (i, n) =>
+  [0x1040, 0x2040].all fun e : BitVec 64 => ok i (bounds64 (e - n)) && !ok i (bounds64 (e - n + 1))
+-- Each store, the same, but only of the writable region.
+#guard [(Instr.strdR .v0 .x1 .x2 true, 24), (.strdZr .v0 .x1, 8), (.st1 .v0 .x1, 16), (.st1Post .v0 .x1, 16), (.st1PostR .v0 .x1 .x2, 16),
+    (.st1x4 .v0 .x1, 64), (.st1x4Post .v0 .x1, 64)].all fun (i, n) =>
+  ok i (bounds64 (0x2040 - n)) && !ok i (bounds64 (0x2040 - n + 1)) && !ok i (bounds64 (0x1040 - n))
 
 /-! ## The addresses leaked, the features required, and the framework -/
 
@@ -614,5 +786,49 @@ def pubL (rs : List Reg) : List (Option (List Bool)) :=
 -- Loading the frame pointer writes it, as the post-index does.
 #guard [Instr.ldpPost .x29 .x0 .x1 0, .ldpPost .x0 .x29 .x1 0, .ldpPost .x0 .x1 .x29 0, .ldpSp .x29 .x0 0, .ldpSp .x0 .x29 0,
   .ldrsh .x29 .x0 0, .ldrshR .x29 .x0 .x1, .cselz .x29 .x0 .eq].all (·.usesFp)
+
+/-! ## The same of the forms with a post-index, `ld1`, `st1`, and `fmov` of a word -/
+
+#guard [Instr.strPost .w .x0 .x1 4, .ldrdPost .v0 .x1 8, .ld1 .v0 .x1, .ld1PostR .v0 .x1 .x2, .ld1rPost .v0 .x1, .strdZr .v0 .x1, .st1 .v0 .x1,
+  .st1Post .v0 .x1, .st1PostR .v0 .x1 .x2].all fun i => addrs i (bounds 0x2000) == [0x2000]
+#guard addrs (.ldrdR .v0 .x1 .x2 true) (bounds 0x1000) == [0x1010] && addrs (.strdR .v0 .x1 .x2 false) (bounds 0x2000) == [0x2002] &&
+  addrs (.ldrbSp .x0 5) (bounds 0) == [0x1005]
+#guard [Instr.ld1x4 .v0 .x1, .ld1x4Post .v0 .x1, .st1x4 .v0 .x1, .st1x4Post .v0 .x1].all fun i =>
+  addrs i (bounds64 0x2000) == [0x2000, 0x2010, 0x2020, 0x2030]
+-- `fmov` leaks its operand, the word it moves.
+#guard addrs (.fmovSW .v0 .x1) (bounds 0x123456789) == [0x23456789]
+#guard addrs (.fmovWS .x0 .v1) (input 0 [] [(.v1, 0x123456789abcdef0fedcba9876543210)]) == [0x76543210]
+
+def post : List Instr := [.strPost .x .x0 .x1 8, .ldrdPost .v0 .x1 8, .ld1PostR .v0 .x1 .x2, .ld1x4Post .v0 .x1, .ld1rPost .v0 .x1,
+  .st1Post .v0 .x1, .st1PostR .v0 .x1 .x2, .st1x4Post .v0 .x1]
+def noPost : List Instr := [.ldrdR .v0 .x1 .x2 false, .strdR .v0 .x1 .x2 false, .strdZr .v0 .x1, .ld1 .v0 .x1, .ld1x4 .v0 .x1, .st1 .v0 .x1, .st1x4 .v0 .x1,
+  .fmovSW .v0 .x1]
+
+#guard (post ++ noPost).all (·.requires.isEmpty) && post.all (dsts · == [.x1]) && noPost.all (dsts · == [])
+#guard [Instr.subsShift .lsl .x .x0 .x1 .x2 3, .addZr .x0 .x1, .subZr .x0 .x1, .cselZr .x0 .x1 .eq, .csinc .x .x0 .x1 .x2 .eq, .ldrbSp .x0 0, .umovB .x0 .v1 0,
+  .fmovWS .x0 .v1].all fun i => dsts i == [.x0] && i.requires.isEmpty
+-- The vector registers each writes: four, for `ld1` of four, which wrap around.
+#guard (post ++ noPost).map (fun i => [VReg.v0, .v1, .v2, .v3, .v4].map (vclobbers i)) ==
+  let (no, one, four) := ([false, false, false, false, false], [true, false, false, false, false], [true, true, true, true, false])
+  [no, one, one, four, one, no, no, no, one, no, no, one, four, no, no, one]
+#guard vregs.filter (vclobbers (.ld1x4 .v30 .x1)) == [.v0, .v1, .v30, .v31]
+
+/-- Whether `x0` and `x1` are public after each of `is`, if the registers `rs` were. -/
+def pubP (is : List Instr) (rs : List Reg) : List (Option (Bool × Bool)) :=
+  is.map fun i => (AArch64.Taint.step (AArch64.Taint.ofRegs rs) i).map fun t => (AArch64.Taint.pub t .x0, AArch64.Taint.pub t .x1)
+
+-- The base stays public, unless a secret is added to it, and an access at a secret address is refused.
+#guard (pubP (post ++ noPost) [.x0, .x1, .x2]).all (· == some (true, true))
+#guard pubP post [.x1] == [some (false, true), some (false, true), some (false, false), some (false, true), some (false, true),
+  some (false, true), some (false, false), some (false, true)]
+#guard pubP noPost [.x1] == [none, none] ++ List.replicate 6 (some (false, true))
+#guard (pubP (post ++ noPost) [.x0, .x2]).all (· == none)
+-- No vector register is public in this analysis, so none may be moved by `fmov`; what is loaded or selected is secret.
+#guard pubP [.fmovWS .x0 .v1, .ldrbSp .x0 0, .umovB .x0 .v1 0, .cselZr .x0 .x2 .eq, .csinc .x .x0 .x1 .x2 .eq, .addZr .x0 .x1, .subZr .x0 .x3,
+  .subsShift .lsl .x .x0 .x1 .x3 1, .subsShift .lsr .w .x0 .x1 .x2 1] [.x0, .x1, .x2] ==
+  [none] ++ List.replicate 4 (some (false, true)) ++ [some (true, true), some (false, true), some (false, true), some (true, true)]
+-- These write the frame pointer, when it is their destination or the base they update.
+#guard [Instr.strPost .x .x0 .x29 0, .ldrdPost .v0 .x29 0, .ld1PostR .v0 .x29 .x1, .st1x4Post .v0 .x29, .ldrbSp .x29 0, .subsShift .lsl .x .x29 .x0 .x1 1,
+  .cselZr .x29 .x0 .eq, .csinc .x .x29 .x0 .x1 .eq, .addZr .x29 .x0, .subZr .x29 .x0, .umovB .x29 .v0 0, .fmovWS .x29 .v0].all (·.usesFp)
 
 end VG.Test.AArch64ShiftIndex

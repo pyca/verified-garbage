@@ -422,6 +422,12 @@ example : ¬ ConstantTime (M := isa) (fun _ => True) (fun _ _ => True) (.block [
 example : ¬ ConstantTime (M := isa) (fun _ => True) (fun _ _ => True) (.block [.fmovXD .x0 .v1]) := fun h =>
   absurd (h (s 0) (s 1) _ _ _ _ trivial trivial trivial (.block rfl) (.block rfl)) (by decide +kernel)
 
+example : ¬ ConstantTime (M := isa) (fun _ => True) (fun _ _ => True) (.block [.fmovSW .v0 .x1]) := fun h =>
+  absurd (h (s 0) (s 1) _ _ _ _ trivial trivial trivial (.block rfl) (.block rfl)) (by decide +kernel)
+
+example : ¬ ConstantTime (M := isa) (fun _ => True) (fun _ _ => True) (.block [.fmovWS .x0 .v1]) := fun h =>
+  absurd (h (s 0) (s 1) _ _ _ _ trivial trivial trivial (.block rfl) (.block rfl)) (by decide +kernel)
+
 /-! ## Only the destination changes -/
 
 /-- The registers other than `v0` and `x0` after `i` in run 0 are those before. -/

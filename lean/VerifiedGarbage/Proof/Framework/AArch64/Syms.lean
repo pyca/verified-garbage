@@ -31,6 +31,16 @@ theorem exec_syms {i : Instr} {s s' : State} (h : exec i s = some s') : s'.syms 
   case ld1Post => obtain ⟨_, rfl⟩ := exec_ld1Post_eq h; rfl
   case ldpqPost => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h; rfl
   case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq h; rfl
+  case strPost => obtain ⟨_, rfl⟩ := exec_strPost_eq h; rfl
+  case ldrdPost => obtain ⟨_, rfl⟩ := exec_ldrdPost_eq h; rfl
+  case ld1PostR => obtain ⟨_, rfl⟩ := exec_ld1PostR_eq h; rfl
+  case ld1rPost => obtain ⟨_, rfl⟩ := exec_ld1rPost_eq h; rfl
+  case ld1x4 => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq h; rfl
+  case ld1x4Post => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq h; rfl
+  case st1Post => obtain ⟨_, rfl⟩ := exec_st1Post_eq h; rfl
+  case st1PostR => obtain ⟨_, rfl⟩ := exec_st1PostR_eq h; rfl
+  case st1x4 => obtain ⟨_, rfl⟩ := exec_st1x4_eq h; rfl
+  case st1x4Post => obtain ⟨_, rfl⟩ := exec_st1x4Post_eq h; rfl
   case ldp | ldpSp | ldpPost | ldpq =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
@@ -171,6 +181,16 @@ theorem exec_dit {i : Instr} {s s' : State} (hi : i.setsDit = false) (h : exec i
   case ld1Post => obtain ⟨_, rfl⟩ := exec_ld1Post_eq h; rfl
   case ldpqPost => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h; rfl
   case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq h; rfl
+  case strPost => obtain ⟨_, rfl⟩ := exec_strPost_eq h; rfl
+  case ldrdPost => obtain ⟨_, rfl⟩ := exec_ldrdPost_eq h; rfl
+  case ld1PostR => obtain ⟨_, rfl⟩ := exec_ld1PostR_eq h; rfl
+  case ld1rPost => obtain ⟨_, rfl⟩ := exec_ld1rPost_eq h; rfl
+  case ld1x4 => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq h; rfl
+  case ld1x4Post => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq h; rfl
+  case st1Post => obtain ⟨_, rfl⟩ := exec_st1Post_eq h; rfl
+  case st1PostR => obtain ⟨_, rfl⟩ := exec_st1PostR_eq h; rfl
+  case st1x4 => obtain ⟨_, rfl⟩ := exec_st1x4_eq h; rfl
+  case st1x4Post => obtain ⟨_, rfl⟩ := exec_st1x4Post_eq h; rfl
   case ldp | ldpSp | ldpPost | ldpq =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h

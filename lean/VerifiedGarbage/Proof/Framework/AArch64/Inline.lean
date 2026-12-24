@@ -97,6 +97,14 @@ theorem store_widen (hc : Covers s.wr wr) {a : Addr} {n : Nat} {v : BitVec (8 * 
   cases h
   simp only [State.store, State.withRegions_wr, hc _ _ hi, ite_true]; rfl
 
+/-- A store changes memory in the writable regions, and nothing else. -/
+theorem store_regions {s s' : State} {a : Addr} {n : Nat} {v : BitVec (8 * n)} (h : s.store a n v = some s') :
+    s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ ∀ {m : Mem}, Frame s.wr m s.mem → Frame s.wr m s'.mem := by
+  simp only [State.store] at h
+  split at h <;> cases h
+  rename_i hi; obtain ⟨r, hr, hc⟩ := hi
+  exact ⟨rfl, rfl, rfl, fun f => f.write hr _ hc⟩
+
 theorem holds_withRegions (c : CondCode) : c.holds (s.withRegions rd wr) = c.holds s := by
   cases c <;> rfl
 
@@ -115,15 +123,40 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [exec, Option.bind_eq_some_iff] at h ⊢
     obtain ⟨a, ha, hs⟩ := h
     exact ⟨a, ha, store_widen hw hs⟩
-  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m =>
+  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m | ldrdR t n m sc | ld1 t n | ld1PostR t n m | ld1rPost t n =>
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
     exact Option.map_eq_some_iff.mpr ⟨v, load_widen hc hv, rfl⟩
   | strb t n off | strh t n off =>
     simp only [exec, Option.bind_eq_some_iff] at h ⊢
     obtain ⟨a, ha, hs⟩ := h
     exact ⟨a, ha, store_widen hw hs⟩
-  | stur ms t n imm9 | strR ms t n m sc | sturq t n imm9 => exact store_widen hw h
-  | ldrPost ms t n off =>
+  | stur ms t n imm9 | strR ms t n m sc | sturq t n imm9 | strdR t n m sc | strdZr t n | st1 t n => exact store_widen hw h
+  | strPost ms t n off =>
+    obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h
+    obtain ⟨s₁, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
+    exact (ite_eq_left hh).trans (Option.map_eq_some_iff.mpr ⟨_, store_widen hw h₁, rfl⟩)
+  | st1Post t n | st1PostR t n m =>
+    obtain ⟨s₁, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
+    exact Option.map_eq_some_iff.mpr ⟨_, store_widen hw h₁, rfl⟩
+  | ld1x4 t n | ld1x4Post t n =>
+    simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨v₀, h₀, v₁, h₁, v₂, h₂, v₃, h₃, rfl⟩ := h
+    simp only [exec, State.withRegions_gpr, load_widen hc h₀, load_widen hc h₁, load_widen hc h₂, load_widen hc h₃,
+      Option.bind_some, Option.map_some]
+    rfl
+  | st1x4 t n =>
+    simp only [exec, Option.bind_eq_some_iff] at h ⊢
+    obtain ⟨s₁, h₁, s₂, h₂, s₃, h₃, h₄⟩ := h
+    have e₁ := store_regions h₁; have e₂ := store_regions h₂; have e₃ := store_regions h₃
+    have w₁ := e₁.2.1; have w₂ := e₂.2.1.trans w₁; have w₃ := e₃.2.1.trans w₂
+    exact ⟨_, store_widen hw h₁, _, store_widen (w₁ ▸ hw) h₂, _, store_widen (w₂ ▸ hw) h₃, store_widen (w₃ ▸ hw) h₄⟩
+  | st1x4Post t n =>
+    simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
+    obtain ⟨s₁, h₁, s₂, h₂, s₃, h₃, s₄, h₄, rfl⟩ := h
+    have e₁ := store_regions h₁; have e₂ := store_regions h₂; have e₃ := store_regions h₃
+    have w₁ := e₁.2.1; have w₂ := e₂.2.1.trans w₁; have w₃ := e₃.2.1.trans w₂
+    exact ⟨_, store_widen hw h₁, _, store_widen (w₁ ▸ hw) h₂, _, store_widen (w₂ ▸ hw) h₃, _, store_widen (w₃ ▸ hw) h₄, rfl⟩
+  | ldrPost ms t n off | ldrdPost t n off =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
     simp only [exec, hh, ne_eq, not_false_eq_true, and_self, ite_true, State.withRegions_gpr,
@@ -202,7 +235,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     split at h <;> [rename_i hh; cases h]
     simp only [hh, ite_true, Option.some.injEq, holds_withRegions] at h ⊢; subst h
     split <;> rfl
-  | ldrSp t off =>
+  | ldrSp t off | ldrbSp t off =>
     simp only [exec] at h ⊢
     split at h <;> [rename_i ho; cases h]
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
@@ -216,7 +249,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
   | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | eorImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
   | cmpImm32 _ _ | cmpImm12 _ _ _ | cmpShift _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
-  | umov _ _ _ _ | umovH _ _ _ | ldrTbl _ _ _ _ _ _ =>
+  | umov _ _ _ _ | umovH _ _ _ | umovB _ _ _ | subsShift _ _ _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h
     exact ite_eq_left hh
   | _ => obtain rfl := Option.some.inj h; rfl
@@ -240,7 +273,7 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     split at h <;> cases h
     rename_i hi; obtain ⟨r, hr, hc⟩ := hi
     exact ⟨rfl, rfl, rfl, (Frame.refl _ _).write hr _ hc⟩
-  | stur ms t n imm9 | strR ms t n m sc | sturq t n imm9 =>
+  | stur ms t n imm9 | strR ms t n m sc | sturq t n imm9 | strdR t n m sc | strdZr t n | st1 t n =>
     simp only [exec, State.store] at h
     split at h <;> cases h
     rename_i hi; obtain ⟨r, hr, hc⟩ := hi
@@ -260,6 +293,36 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     split at h₂ <;> cases h₂
     rename_i hi₂; obtain ⟨r₂, hr₂, hc₂⟩ := hi₂
     exact ⟨rfl, rfl, rfl, ((Frame.refl _ _).write hr₁ _ hc₁).write hr₂ _ hc₂⟩
+  | strPost ms t n off =>
+    obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
+    obtain ⟨_, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
+    obtain ⟨r₁, w₁, p₁, f₁⟩ := store_regions h₁
+    exact ⟨r₁, w₁, p₁, f₁ (Frame.refl _ _)⟩
+  | st1Post t n | st1PostR t n m =>
+    obtain ⟨_, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
+    obtain ⟨r₁, w₁, p₁, f₁⟩ := store_regions h₁
+    exact ⟨r₁, w₁, p₁, f₁ (Frame.refl _ _)⟩
+  | st1x4 t n | st1x4Post t n =>
+    simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨_, h₁, _, h₂, _, h₃, h⟩ := h
+    obtain ⟨r₁, w₁, p₁, f₁⟩ := store_regions h₁
+    obtain ⟨r₂, w₂, p₂, f₂⟩ := store_regions h₂
+    obtain ⟨r₃, w₃, p₃, f₃⟩ := store_regions h₃
+    have f := f₁ (Frame.refl _ _)
+    rw [← w₁] at f; replace f := f₂ f
+    rw [← w₂] at f; replace f := f₃ f
+    rw [← w₃] at f
+    first
+    | obtain ⟨r₄, w₄, p₄, f₄⟩ := store_regions h
+      exact ⟨r₄.trans (r₃.trans (r₂.trans r₁)), w₄.trans (w₃.trans (w₂.trans w₁)), p₄.trans (p₃.trans (p₂.trans p₁)),
+        w₁ ▸ w₂ ▸ w₃ ▸ f₄ f⟩
+    | obtain ⟨_, h₄, rfl⟩ := h
+      obtain ⟨r₄, w₄, p₄, f₄⟩ := store_regions h₄
+      exact ⟨r₄.trans (r₃.trans (r₂.trans r₁)), w₄.trans (w₃.trans (w₂.trans w₁)), p₄.trans (p₃.trans (p₂.trans p₁)),
+        w₁ ▸ w₂ ▸ w₃ ▸ f₄ f⟩
+  | ldrdPost t n off => obtain ⟨_, rfl⟩ := exec_ldrdPost_eq h; exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
+  | ld1x4 t n => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq h; exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
+  | ld1x4Post t n => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq h; exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
   | strSp t off | strbSp t off =>
     simp only [exec] at h
     split at h <;> [skip; cases h]
@@ -271,7 +334,7 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
-  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m =>
+  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m | ldrdR t n m sc | ld1 t n | ld1PostR t n m | ld1rPost t n =>
     obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h
     exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
   | ldrb t n off | ldrh t n off | ldrsh t n off =>
@@ -322,7 +385,7 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     simp only [exec, Option.map_eq_some_iff] at h
     obtain ⟨⟨_, _⟩, -, rfl⟩ := h
     exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
-  | ldrSp t off =>
+  | ldrSp t off | ldrbSp t off =>
     simp only [exec] at h
     split at h <;> [skip; cases h]
     obtain ⟨v, -, rfl⟩ := Option.map_eq_some_iff.mp h
@@ -340,7 +403,7 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
   | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | eorImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
   | cmpImm32 _ _ | cmpImm12 _ _ _ | cmpShift _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
-  | umov _ _ _ _ | umovH _ _ _ | ldrTbl _ _ _ _ _ _ =>
+  | umov _ _ _ _ | umovH _ _ _ | umovB _ _ _ | subsShift _ _ _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h
     exact ⟨rfl, rfl, rfl, Frame.refl s.wr s.mem⟩
   | _ => obtain rfl := Option.some.inj h; exact ⟨rfl, rfl, rfl, Frame.refl s.wr s.mem⟩
@@ -360,7 +423,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     simp only [exec, Option.bind_eq_some_iff, State.store] at h
     obtain ⟨a, -, h⟩ := h
     split at h <;> cases h; rfl
-  | stur ms t n imm9 | strR ms t n m sc | sturq t n imm9 =>
+  | stur ms t n imm9 | strR ms t n m sc | sturq t n imm9 | strdR t n m sc | strdZr t n | st1 t n =>
     simp only [exec, State.store] at h
     split at h <;> cases h; rfl
   | ldrPost ms t n off =>
@@ -373,6 +436,14 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
   | stpqPost t1 t2 n off =>
     obtain ⟨_, rfl⟩ := exec_stpqPost_eq h
     exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
+  | strPost ms t n off => obtain ⟨_, rfl⟩ := exec_strPost_eq h; exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
+  | ldrdPost t n off => obtain ⟨_, rfl⟩ := exec_ldrdPost_eq h; exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
+  | ld1x4Post t n => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq h; exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
+  | st1Post t n => obtain ⟨_, rfl⟩ := exec_st1Post_eq h; exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
+  | st1PostR t n m => obtain ⟨_, rfl⟩ := exec_st1PostR_eq h; exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
+  | st1x4Post t n => obtain ⟨_, rfl⟩ := exec_st1x4Post_eq h; exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
+  | ld1x4 t n => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq h; rfl
+  | st1x4 t n => obtain ⟨_, rfl⟩ := exec_st1x4_eq h; rfl
   | strSp t off | strbSp t off =>
     simp only [exec] at h
     split at h <;> [skip; cases h]
@@ -382,10 +453,10 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
-  | ld1Post t n | ldurh t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m =>
+  | ld1Post t n | ldurh t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m | ld1PostR t n m | ld1rPost t n =>
     obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h
     exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
-  | ldurq t n imm9 => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
+  | ldurq t n imm9 | ldrdR t n m sc | ld1 t n => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
   | ldrb t n off | ldrh t n off | ldrsh t n off =>
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
@@ -426,7 +497,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     simp only [exec, Option.map_eq_some_iff] at h
     obtain ⟨⟨_, _⟩, -, rfl⟩ := h
     rfl
-  | ldrSp t off =>
+  | ldrSp t off | ldrbSp t off =>
     simp only [exec] at h
     split at h <;> [skip; cases h]
     obtain ⟨v, -, rfl⟩ := Option.map_eq_some_iff.mp h
@@ -447,11 +518,11 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
   | addImm12 _ _ _ _ | subImm12 _ _ _ _ | subsImm32 _ _ _ | subsImm12 _ _ _ _ | addShift _ _ _ _ _ _ | subShift _ _ _ _ _ _ | addsShift _ _ _ _ _ _
   | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | eorImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
-  | umov _ _ _ _ | umovH _ _ _ | ldrTbl _ _ _ _ _ _ =>
+  | umov _ _ _ _ | umovH _ _ _ | umovB _ _ _ | subsShift _ _ _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h
     exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
   | align _ => obtain rfl := Option.some.inj h; rfl
-  | msrDitImm _ | fmovDX _ _ => obtain rfl := Option.some.inj h; rfl
+  | msrDitImm _ | fmovDX _ _ | fmovSW _ _ => obtain rfl := Option.some.inj h; rfl
   | barrier _ => obtain rfl := Option.some.inj h; rfl
   | _ => obtain rfl := Option.some.inj h; exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
 

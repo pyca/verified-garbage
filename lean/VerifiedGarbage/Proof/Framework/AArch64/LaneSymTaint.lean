@@ -61,8 +61,16 @@ def stepFn : Instr → List String → Step
   | .ldrd t n off => fun _ => wr (Taint.stepFn (.ldrd t n off)) t
   | .fmovDX d n => fun _ => wr (Taint.stepFn (.fmovDX d n)) d
   | .ld1Post t n => fun _ => wr (Taint.stepFn (.ld1Post t n)) t
+  | .ldrdPost t n off => fun _ => wr (Taint.stepFn (.ldrdPost t n off)) t
+  | .ldrdR t n m sc => fun _ => wr (Taint.stepFn (.ldrdR t n m sc)) t
+  | .ld1 t n => fun _ => wr (Taint.stepFn (.ld1 t n)) t
+  | .ld1PostR t n m => fun _ => wr (Taint.stepFn (.ld1PostR t n m)) t
+  | .ld1rPost t n => fun _ => wr (Taint.stepFn (.ld1rPost t n)) t
+  | .fmovSW d n => fun _ => wr (Taint.stepFn (.fmovSW d n)) d
   | .ldpq t u n off => fun _ => wr2 (Taint.stepFn (.ldpq t u n off)) t u
   | .ldpqPost t u n off => fun _ => wr2 (Taint.stepFn (.ldpqPost t u n off)) t u
+  | .ld1x4 t n => fun _ => LaneTaint.stepFn (.ld1x4 t n)
+  | .ld1x4Post t n => fun _ => LaneTaint.stepFn (.ld1x4Post t n)
   | i => fun _ => ordinary (Taint.stepFn i) true
 
 /-- `stepFn`, with its cases closed (`inline_match%`). -/
@@ -133,7 +141,8 @@ theorem step_sound' {L : List String} {τ τ' : T} {i : Instr} {s₁ s₂ s₁' 
         | exact wr_sound (fun _ => rfl) o h.1 hs e₁ e₂
         | exact lane_sound (LaneTaint.vopFnK_eq (.ins .d2 d k n)).symm h.1 hs e₁ e₂
     | _ => exact wr_sound (fun _ => rfl) o h.1 hs e₁ e₂
-  | ldrq t n off | ldurq t n imm9 | ldrd t n off | fmovDX t n | ld1Post t n =>
+  | ldrq t n off | ldurq t n imm9 | ldrd t n off | fmovDX t n | ld1Post t n
+  | ldrdPost t n off | ldrdR t n m sc | ld1 t n | ld1PostR t n m | ld1rPost t n | fmovSW t n =>
     exact wr_sound (fun _ => rfl) (fun v hv => by
       simp only [vclobbers, vdstOf, beq_eq_false_iff_ne, ne_eq, Option.some.injEq]; exact fun e => hv e.symm) h.1 hs e₁ e₂
   | ldpq t u n off | ldpqPost t u n off =>
