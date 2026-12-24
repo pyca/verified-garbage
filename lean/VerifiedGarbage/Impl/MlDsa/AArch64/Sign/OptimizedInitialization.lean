@@ -14,7 +14,7 @@ def secretTables (p : Params) : Prog isa := seqR (smallTableAt p) 0 ((p.ℓ + p.
 
 /-- `t̂₀`. -/
 def decodeT0 (P : Prims) (p : Params) : Prog isa :=
-  seqR (fun i => positiveDecode P (.x25,skT0 p i) 416 4095 4096 (5+3*p.k+3*p.ℓ+i)) 0 p.k
+  seqR (fun i => lazyDecode P (.x25,skT0 p i) 416 4095 4096 (5+3*p.k+3*p.ℓ+i)) 0 p.k
 
 /-- `ρ″`. -/
 def maskSeed (c : VG.Impl.Sha3.AArch64.Callee) : Prog isa :=

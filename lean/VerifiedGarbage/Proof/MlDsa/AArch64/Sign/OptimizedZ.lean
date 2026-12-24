@@ -29,8 +29,8 @@ theorem optimizedZChk_ok {p : Params} (hp : Ok3 p) : ∀r<p.ℓ,optimizedZChk p 
   rcases hp with rfl | rfl | rfl <;> decide +kernel
 
 theorem optimizedZ_ok {p : Params} {S : Nat} {σ s : State} {t r : Nat}
-    (hp : Ok3 p) (hr : r<p.ℓ) (h : PositiveIZ p S σ t r s) :
-    WP isa (Impl.MlDsa.AArch64.Sign.Optimized.zR p r) s (PositiveIZ p S σ t (r+1)) := by
+    (hp : Ok3 p) (hr : r<p.ℓ) (h : LazyIZ p S σ t r s) :
+    WP isa (Impl.MlDsa.AArch64.Sign.Optimized.zR p r) s (LazyIZ p S σ t (r+1)) := by
   have hc := optimizedZChk_ok hp r hr
   simp only [optimizedZChk,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hyr,hcr⟩,hyw⟩,hsep⟩,hb⟩,zp⟩,yp⟩,zz⟩,yz⟩,ze⟩,ye⟩,hwp⟩,hcs⟩,ho1⟩,ho2⟩ := hc
@@ -51,7 +51,7 @@ theorem optimizedZ_ok {p : Params} {S : Nat} {σ s : State} {t r : Nat}
     rw [hpb.pa (ha.b.l.st.lay.ptrBs hyr)]
     exact hz
   simp only [zfam,Bool.and_eq_true] at zz
-  have hbstate : PositiveIZb p S σ t (r+1) b :=
+  have hbstate : LazyIZb p S σ t (r+1) b :=
     ⟨ha.b.step hpb hsb zz.1.1.1 (by simpa using hyw),
       (ha.z.keep ha.b.l.st.lay hpb zz.1.1.2).snoc hz',
       (ha.y.shift hr).keep ha.b.l.st.lay hpb yz,

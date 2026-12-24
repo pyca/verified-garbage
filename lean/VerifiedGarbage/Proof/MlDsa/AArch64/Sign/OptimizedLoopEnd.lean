@@ -19,8 +19,8 @@ open VG.Impl.MlDsa.AArch64.Call (sc callAt)
 open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlDsa.AArch64.Optimized
 
-structure PositiveIB (p : Params) (S : Nat) (σ : State) (t : Nat) (s : State) : Prop where
-  c : PositiveICw p S σ t p.k s
+structure LazyIB (p : Params) (S : Nat) (σ : State) (t : Nat) (s : State) : Prop where
+  c : LazyICw p S σ t p.k s
   ct : bytesAt s.mem (pa s (sc oCT)) (cLen p)=CTv p σ (p.ℓ*t)
   r01 : (s.gpr .x0).setWidth 32=0 ∨ (s.gpr .x0).setWidth 32=1
   ok : (s.gpr .x0).setWidth 32=1 → Pl s 0 (toRq (cV p σ (p.ℓ*t))) ∧
@@ -31,9 +31,9 @@ theorem challengeWrites_ok {p : Params} (hp : Ok3 p) :
     ∀w∈[(cP,1024),(sc oPS,2048)],inB (sgW p) w.1 w.2=true := by
   rcases hp with rfl | rfl | rfl <;> decide
 
-theorem positiveBall_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
-    (hp : Ok3 p) (hc : bChk p=true) {σ s : State} {t : Nat} (h : PositiveIC p S σ t s) :
-    WP isa (ballAt P (cLen p) p.τ cP) s (PositiveIB p S σ t) := by
+theorem lazyBall_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
+    (hp : Ok3 p) (hc : bChk p=true) {σ s : State} {t : Nat} (h : LazyIC p S σ t s) :
+    WP isa (ballAt P (cLen p) p.τ cP) s (LazyIB p S σ t) := by
   simp only [bChk,Bool.and_eq_true,decide_eq_true_eq] at hc
   obtain ⟨⟨⟨c1,c2⟩,c3⟩,hbp⟩ := hc
   refine WP.mono_syms (ballCall_ok hP h.c.masks.l.st.lay hbp c1)
@@ -52,26 +52,26 @@ theorem positiveBall_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     · exact Option.map_eq_none_iff.mp hn
 
 /-- The sampled challenge and its windows. -/
-structure PositiveChallenge (p : Params) (S : Nat) (σ : State) (t : Nat) (s : State) : Prop where
-  c : PositiveICw p S σ t p.k s
+structure LazyChallenge (p : Params) (S : Nat) (σ : State) (t : Nat) (s : State) : Prop where
+  c : LazyICw p S σ t p.k s
   ct : bytesAt s.mem (pa s (sc oCT)) (cLen p)=CTv p σ (p.ℓ*t)
   challenge : Pl s 0 (toRq (cV p σ (p.ℓ*t)))
   sampled : (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ*t))).isSome
   win : PairWin p.η p.τ s.mem (pa s (sc oPS)) (pa s (sc oWB)) (cV p σ (p.ℓ*t))
 
-def positiveChallengeChk (p : Params) : Bool :=
+def lazyChallengeChk (p : Params) : Bool :=
   let ws := [(sc oPS,244),(sc oWB,512)]
   winChk p (sgR p) (sgW p) cP && icwChk p ws p.k &&
   keepB (sgR p) (sgW p) ws (sc oCT) (cLen p) && keepB (sgR p) (sgW p) ws cP 1024
 
-theorem positiveChallengeChk_ok {p : Params} (hp : Ok3 p) : positiveChallengeChk p=true := by
+theorem lazyChallengeChk_ok {p : Params} (hp : Ok3 p) : lazyChallengeChk p=true := by
   rcases hp with rfl | rfl | rfl <;> decide +kernel
 
-theorem positiveChallenge_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
-    (hp : Ok3 p) (h : PositiveIB p S σ t s) (h1 : (s.gpr .x0).setWidth 32=1) :
-    WP isa (windowsAt p cP) s (PositiveChallenge p S σ t) := by
-  have hc := positiveChallengeChk_ok hp
-  simp only [positiveChallengeChk,Bool.and_eq_true] at hc
+theorem lazyChallenge_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
+    (hp : Ok3 p) (h : LazyIB p S σ t s) (h1 : (s.gpr .x0).setWidth 32=1) :
+    WP isa (windowsAt p cP) s (LazyChallenge p S σ t) := by
+  have hc := lazyChallengeChk_ok hp
+  simp only [lazyChallengeChk,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨hw,hk⟩,hct⟩,hcP⟩ := hc
   obtain ⟨hf,hsampled⟩ := h.ok h1
   have L := h.c.masks.l.st.lay
@@ -96,8 +96,8 @@ open VG.Impl.MlDsa.AArch64.Call (sc)
 open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlDsa.Sign
 
-structure PositiveXS (p : Params) (D : Nat) (σ : State) (s : State) : Prop where
-  k : PositiveIK p D σ s
+structure LazyXS (p : Params) (D : Nat) (σ : State) (s : State) : Prop where
+  k : LazyIK p D σ s
   r01 : s.gpr .x24 = 0 ∨ s.gpr .x24 = 1
   pass : s.gpr .x24 = 1 → ∃ t < 814, RejT p σ t ∧
     (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ * t))).isSome ∧ PassV p σ (p.ℓ * t) ∧
@@ -106,22 +106,22 @@ structure PositiveXS (p : Params) (D : Nat) (σ : State) (s : State) : Prop wher
   fail : s.gpr .x24 = 0 → loopF p σ minBounds minBounds.sign 0 = none
 
 /-- `SampleInBall` did not finish within `minBounds`: `x24 = 0`, `CNT = 1`. -/
-structure PositiveEB (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop where
-  k : PositiveIK p D σ s
+structure LazyEB (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop where
+  k : LazyIK p D σ s
   none : sampleInBall p.τ minBounds.ball (CTv p σ (p.ℓ * t)) = none
   x24 : s.gpr .x24 = 0
   cnt : s.mem.readW (pa s (sc oCNT)) 64 = 1
   t_lt : t < 814
   rej : RejT p σ t
 
-def PositiveLP (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop :=
-  (s.gpr .x9 ≠ 0 ∧ PositiveIL p D σ (t + 1) s) ∨ (s.gpr .x9 = 0 ∧ PositiveXS p D σ s)
+def LazyLP (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop :=
+  (s.gpr .x9 ≠ 0 ∧ LazyIL p D σ (t + 1) s) ∨ (s.gpr .x9 = 0 ∧ LazyXS p D σ s)
 
-theorem positiveDecEnd {D : Nat} {p : Params} (h3 : Ok3 p) (hp : ParamsOk p) (hc : lChk p = true) {σ : State} {t : Nat} {s : State}
-    (h : PositiveEP p D σ t s ∨ PositiveEF p D σ t s ∨ PositiveEB p D σ t s) : WP isa (.block cntDec) s (PositiveLP p D σ t) := by
+theorem lazyDecEnd {D : Nat} {p : Params} (h3 : Ok3 p) (hp : ParamsOk p) (hc : lChk p = true) {σ : State} {t : Nat} {s : State}
+    (h : LazyEP p D σ t s ∨ LazyEF p D σ t s ∨ LazyEB p D σ t s) : WP isa (.block cntDec) s (LazyLP p D σ t) := by
   simp only [lChk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨w1, r1⟩, k1⟩, k2⟩, k3⟩, f1⟩, f2⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hc
-  have hk : PositiveIK p D σ s := by rcases h with h | h | h <;> exact h.k
+  have hk : LazyIK p D σ s := by rcases h with h | h | h <;> exact h.k
   have L := hk.d.im.st.lay
   refine WP.mono_syms (cntDec_ok s (L.inW w1) (L.inR r1)) fun s' ⟨⟨hm, hz⟩, k⟩ hy => ?_
   have hf : Frame [⟨pa s (sc oCNT), 8⟩] s.mem s'.mem := by
@@ -152,9 +152,9 @@ theorem positiveDecEnd {D : Nat} {p : Params} (h3 : Ok3 p) (hp : ParamsOk p) (hc
     exact .inr ⟨hz, K, .inl (e15.trans h.x24),
       fun h1 => absurd (h1.symm.trans (e15.trans h.x24)) (by decide), fun _ => loop_none_ball h.rej h.none⟩
 
-theorem positiveBallFailure_ok {S : Nat} {p : Params} (hp : Ok3 p) (hc : lChk p=true)
-    {σ s : State} {t : Nat} (h : PositiveIB p S σ t s) (h0 : (s.gpr .x0).setWidth 32=0) :
-    WP isa (.block (([.movz .x .x24 0 0] : List Instr)++setQ (sc oCNT) 1)) s (PositiveEB p S σ t) := by
+theorem lazyBallFailure_ok {S : Nat} {p : Params} (hp : Ok3 p) (hc : lChk p=true)
+    {σ s : State} {t : Nat} (h : LazyIB p S σ t s) (h0 : (s.gpr .x0).setWidth 32=0) :
+    WP isa (.block (([.movz .x .x24 0 0] : List Instr)++setQ (sc oCNT) 1)) s (LazyEB p S σ t) := by
   simp only [lChk,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨w1,_⟩,k1⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,k0⟩,_⟩,_⟩,_⟩ := hc
   have hz : WP isa (.block [.movz .x .x24 0 0]) s fun u =>

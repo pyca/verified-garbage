@@ -193,9 +193,25 @@ namespace VG.Proof.MlDsa.AArch64.Optimized
 open VG VG.AArch64 VG.Proof.MlDsa.Pairs
 open VG.Impl.MlDsa.AArch64.Optimized.Ntt
 
-/-- A uniform signed bound for the eight logical SIMD registers. -/
-def BankBound (v : Vector (BitVec 128) 8) (b : Int) : Prop :=
-  ∀ i : Fin 8, ∀ e<4, -b≤(vword v[i.val] e).toInt ∧ (vword v[i.val] e).toInt≤b
+/-- The bound on a value after `c` layers of butterflies: each adds a product to it, or takes one
+from it, which is at most `q + q / 16` in size. -/
+def layerBound (c : Nat) : Int := 8380417+8904193*c
+
+/-- A signed bound for the eight logical SIMD registers, from the layers each has been through. -/
+def BankBound (v : Vector (BitVec 128) 8) (c : Nat → Nat) : Prop :=
+  ∀ i : Fin 8, ∀ e<4, -layerBound (c i.val)≤(vword v[i.val] e).toInt ∧
+    (vword v[i.val] e).toInt≤layerBound (c i.val)
+
+/-- The layers each register has been through after a group of butterflies. -/
+def groupLayers (gap g : Nat) (c : Nat → Nat) (i : Nat) : Nat :=
+  if 2*gap*g≤i ∧ i<2*gap*g+gap then c i+1
+  else if 2*gap*g+gap≤i ∧ i<2*gap*g+2*gap then c (i-gap)+1 else c i
+
+/-- The layers each register has been through after some groups, if no group's operand has been
+through more than seven. -/
+def stepLayers : (Nat → Nat) → List (Nat × Nat) → Option (Nat → Nat)
+  | c, [] => some c
+  | c, p::ps => if ∀ i : Fin 8, c i.val≤7 then stepLayers (groupLayers p.1 p.2 c) ps else none
 
 theorem afterValues_eq (v : Vector (BitVec 128) 8) (ps : List (Fin 8 × Fin 8)) :
     afterValues v ps = pairsApply (fun a b => (VArr.s4.map2 (fun _ a b => a+b) a b,
@@ -282,10 +298,16 @@ theorem ValidGroup.bounds {gap g : Nat} (hg : ValidGroup gap g) :
   · rcases hg with rfl | rfl <;> decide
   · omega_arith
 
-/-- The coarse group bound keeps every scalar addition exact as a signed word. -/
+/-- A product of a value that has been through at most seven layers. -/
+theorem layer_product {x z : Int} {c : Nat} (hc : c≤7) (hl : -layerBound c≤x) (hh : x≤layerBound c) :
+    -8904193≤fastMul x z ∧ fastMul x z≤8904193 := by
+  unfold layerBound at hl hh
+  exact fastMul_layer (by omega_using [hc, hl]) (by omega_using [hc, hh])
+
+/-- The layers' bound keeps every scalar addition exact as a signed word. -/
 theorem coreValues_int (v : Vector (BitVec 128) 8) {gap g : Nat} (hg : ValidGroup gap g)
-    (z : Nat → Int) {b : Int} (hb : 0≤b) (hs : b+16760834<2147483648)
-    (hv : BankBound v b) (i : Fin 8) {e : Nat} (he : e<4) :
+    (z : Nat → Int) {c : Nat → Nat} (hc : ∀ i<8, c i≤7)
+    (hv : BankBound v c) (i : Fin 8) {e : Nat} (he : e<4) :
     (vword (coreValues v gap g z)[i.val] e).toInt =
       if 2*gap*g≤i.val ∧ i.val<2*gap*g+gap then
         (vword v[i.val] e).toInt + fastMul (vword v[i.val+gap]! e).toInt (z e)
@@ -295,40 +317,57 @@ theorem coreValues_int (v : Vector (BitVec 128) 8) {gap g : Nat} (hg : ValidGrou
   rw [coreValues_word v hg z i he]
   split
   · rename_i hi
+    have hidx : i.val+gap<8 := by have := hg.bounds.2; omega_using [hi, this]
     have ha := hv i e he
-    have hm := fastMul_bounds (z := z e) (BitVec.le_toInt (vword v[i.val+gap]! e))
-      (BitVec.toInt_lt (x := vword v[i.val+gap]! e))
-    rw [addWord_int _ _ (by rw [fastMulWord_int]; omega_arith) (by rw [fastMulWord_int]; omega_arith), fastMulWord_int]
+    have hb := hv ⟨i.val+gap,hidx⟩ e he
+    have hae : v[i.val+gap]! = v[i.val+gap] := getElem!_pos v _ hidx
+    rw [← hae] at hb
+    have hm := layer_product (z := z e) (hc _ hidx) hb.1 hb.2
+    have hci := hc _ i.isLt
+    unfold layerBound at ha
+    rw [addWord_int _ _ (by rw [fastMulWord_int]; omega_using [ha, hm, hci]) (by rw [fastMulWord_int]; omega_using [ha, hm, hci]), fastMulWord_int]
   · split
     · rename_i hi
       have hidx : i.val-gap<8 := by omega_arith
       have ha := hv ⟨i.val-gap,hidx⟩ e he
       have hae : v[i.val-gap]! = v[i.val-gap] := getElem!_pos v _ hidx
       rw [← hae] at ha
-      have hm := fastMul_bounds (z := z e) (BitVec.le_toInt (vword v[i.val] e))
-        (BitVec.toInt_lt (x := vword v[i.val] e))
-      rw [subWord_int _ _ (by rw [fastMulWord_int]; omega_arith) (by rw [fastMulWord_int]; omega_arith), fastMulWord_int]
+      have hb := hv i e he
+      have hm := layer_product (z := z e) (hc _ i.isLt) hb.1 hb.2
+      have hci := hc _ hidx
+      unfold layerBound at ha
+      dsimp only at ha
+      rw [subWord_int _ _ (by rw [fastMulWord_int]; omega_using [ha, hm, hci]) (by rw [fastMulWord_int]; omega_using [ha, hm, hci]), fastMulWord_int]
     · rfl
 
 theorem coreValues_bound (v : Vector (BitVec 128) 8) {gap g : Nat} (hg : ValidGroup gap g)
-    (z : Nat → Int) {b : Int} (hb : 0≤b) (hs : b+16760834<2147483648)
-    (hv : BankBound v b) : BankBound (coreValues v gap g z) (b+16760834) := by
+    (z : Nat → Int) {c : Nat → Nat} (hc : ∀ i<8, c i≤7)
+    (hv : BankBound v c) : BankBound (coreValues v gap g z) (groupLayers gap g c) := by
   intro i e he
-  rw [coreValues_int v hg z hb hs hv i he]
+  rw [coreValues_int v hg z hc hv i he]
+  unfold groupLayers
   split
-  · have ha := hv i e he
-    have hm := fastMul_bounds (z := z e) (BitVec.le_toInt (vword v[i.val+gap]! e))
-      (BitVec.toInt_lt (x := vword v[i.val+gap]! e))
-    omega_arith
+  · rename_i hi
+    have hidx : i.val+gap<8 := by have := hg.bounds.2; omega_using [hi, this]
+    have ha := hv i e he
+    have hb := hv ⟨i.val+gap,hidx⟩ e he
+    have hae : v[i.val+gap]! = v[i.val+gap] := getElem!_pos v _ hidx
+    rw [← hae] at hb
+    have hm := layer_product (z := z e) (hc _ hidx) hb.1 hb.2
+    unfold layerBound at ha ⊢
+    omega_using [ha, hm]
   · split
-    · have hidx : i.val-gap<8 := by omega_arith
+    · rename_i hi
+      have hidx : i.val-gap<8 := by omega_arith
       have ha := hv ⟨i.val-gap,hidx⟩ e he
       have hae : v[i.val-gap]! = v[i.val-gap] := getElem!_pos v _ hidx
       rw [← hae] at ha
-      have hm := fastMul_bounds (z := z e) (BitVec.le_toInt (vword v[i.val] e))
-        (BitVec.toInt_lt (x := vword v[i.val] e))
-      omega_arith
-    · have ha := hv i e he; omega_arith
+      have hb := hv i e he
+      have hm := layer_product (z := z e) (hc _ i.isLt) hb.1 hb.2
+      unfold layerBound at ha ⊢
+      dsimp only at ha
+      omega_using [ha, hm]
+    · exact hv i e he
 
 open VG.Spec.MlDsa VG.Proof.MlDsa.Arith
 
@@ -337,12 +376,12 @@ def BankField (u : Nat) (v : Vector (BitVec 128) 8) (w : Poly) : Prop :=
   ∀ i : Fin 8, ∀ e<4, ofInt (vword v[i.val] e).toInt=w[Traversal.loc u i.val e]!
 
 theorem coreValues_field (v : Vector (BitVec 128) 8) (w : Poly) {gap g u : Nat}
-    (hg : ValidGroup gap g) (hu : u<8) (rootIndex : Nat) {b : Int}
-    (hb : 0≤b) (hs : b+16760834<2147483648) (hv : BankBound v b) (hf : BankField u v w) :
+    (hg : ValidGroup gap g) (hu : u<8) (rootIndex : Nat) {c : Nat → Nat}
+    (hc : ∀ i<8, c i≤7) (hv : BankBound v c) (hf : BankField u v w) :
     BankField u (coreValues v gap g (fun _ => (zetaNat rootIndex : Int)))
       (Traversal.run (Traversal.regGroupSchedule u (2*gap*g) gap rootIndex) w) := by
   intro i e he
-  rw [coreValues_int v hg _ hb hs hv i he,Traversal.run_regGroup,
+  rw [coreValues_int v hg _ hc hv i he,Traversal.run_regGroup,
     Traversal.regBlock_get _ hg.bounds.1 hg.bounds.2 hu (Nat.le_refl _) _ i.isLt he,
     show 2*gap*g+gap+gap=2*gap*g+2*gap by omega_arith]
   by_cases hl : 2*gap*g≤i.val ∧ i.val<2*gap*g+gap
@@ -362,42 +401,51 @@ def outerGroupSchedule (u : Nat) (p : Nat × Nat) : List Traversal.Op :=
   Traversal.regGroupSchedule u (2*p.1*p.2) p.1 (4/p.1+p.2)
 
 theorem outerValues_field (v : Vector (BitVec 128) 8) (w : Poly) (ps : List (Nat × Nat))
-    (hps : ∀ p∈ps,ValidGroup p.1 p.2) {u : Nat} (hu : u<8) {b : Int}
-    (hb : 0≤b) (hs : b+16760834*(ps.length : Int)<2147483648)
-    (hv : BankBound v b) (hf : BankField u v w) :
-    BankBound (outerValues v (fun k => (zetaNat k : Int)) ps) (b+16760834*(ps.length : Int)) ∧
+    (hps : ∀ p∈ps,ValidGroup p.1 p.2) {u : Nat} (hu : u<8) {c c' : Nat → Nat}
+    (hc : stepLayers c ps=some c') (hv : BankBound v c) (hf : BankField u v w) :
+    BankBound (outerValues v (fun k => (zetaNat k : Int)) ps) c' ∧
     BankField u (outerValues v (fun k => (zetaNat k : Int)) ps)
       (Traversal.run (ps.flatMap (outerGroupSchedule u)) w) := by
-  induction ps generalizing v w b with
-  | nil => simpa only [outerValues,List.length_nil,Int.natCast_zero,Int.mul_zero,Int.add_zero,
-      List.flatMap_nil,Traversal.run,List.foldl_nil] using And.intro hv hf
+  induction ps generalizing v w c with
+  | nil =>
+    obtain rfl := Option.some.inj hc
+    simpa only [outerValues,List.flatMap_nil,Traversal.run,List.foldl_nil] using And.intro hv hf
   | cons p ps ih =>
     have hp := hps p (by simp)
-    have hs' : b+16760834<2147483648 := by
-      simp only [List.length_cons,Int.natCast_add,Int.natCast_one] at hs; omega_arith
-    have hb' := coreValues_bound v hp (fun _ => (zetaNat (4/p.1+p.2) : Int)) hb hs' hv
-    have hf' := coreValues_field v w hp hu (4/p.1+p.2) hb hs' hv hf
-    have hh := ih (coreValues v p.1 p.2 (fun _ => (zetaNat (4/p.1+p.2) : Int)))
-      (Traversal.run (outerGroupSchedule u p) w) (fun a ha => hps a (by simp [ha]))
-      (b := b+16760834) (by omega_arith) (by
-        simp only [List.length_cons,Int.natCast_add,Int.natCast_one] at hs
-        omega_arith) hb' hf'
-    simpa only [outerValues,List.length_cons,Int.natCast_add,Int.natCast_one,List.flatMap_cons,
-      Traversal.run_append,show b+16760834*((ps.length : Int)+1)=
-        (b+16760834)+16760834*(ps.length : Int) by omega_arith] using hh
+    rw [stepLayers] at hc
+    split at hc
+    · rename_i hle
+      have h7 : ∀ i<8, c i≤7 := fun i hi => hle ⟨i,hi⟩
+      have hh := ih _ (Traversal.run (outerGroupSchedule u p) w) (fun a ha => hps a (by simp [ha])) hc
+        (coreValues_bound v hp (fun _ => (zetaNat (4/p.1+p.2) : Int)) h7 hv)
+        (coreValues_field v w hp hu (4/p.1+p.2) h7 hv hf)
+      simpa only [outerValues,List.flatMap_cons,Traversal.run_append] using hh
+    · cases hc
 
 theorem outerGroupSchedule_eq (u : Nat) :
     steps.flatMap (outerGroupSchedule u)=Traversal.outerSlice u := by
   simp [steps,outerGroupSchedule,Traversal.regGroupSchedule,Traversal.outerSlice,
     Traversal.loc,List.range_succ,Nat.mul_add,Nat.add_assoc]
 
+theorem BankBound.congr {v : Vector (BitVec 128) 8} {c c' : Nat → Nat} (h : BankBound v c)
+    (he : ∀ i : Fin 8, c i.val=c' i.val) : BankBound v c' := fun i e hk => he i ▸ h i e hk
+
+/-- Every register has been through `n` layers, by evaluation. -/
+theorem layers_of {o : Option (Nat → Nat)} {n : Nat}
+    (h : (o.any fun c => decide (∀ i : Fin 8, c i.val=n))=true) :
+    ∃ c, o=some c ∧ ∀ i : Fin 8, c i.val=n := by
+  cases o with
+  | none => cases h
+  | some c => exact ⟨c,rfl,of_decide_eq_true h⟩
+
 theorem outerThree_field (v : Vector (BitVec 128) 8) (w : Poly) {u : Nat} (hu : u<8)
-    (hv : BankBound v 8380417) (hf : BankField u v w) :
-    BankBound (outerValues v (fun k => (zetaNat k : Int)) steps) (15*8380417) ∧
+    (hv : BankBound v fun _ => 0) (hf : BankField u v w) :
+    BankBound (outerValues v (fun k => (zetaNat k : Int)) steps) (fun _ => 3) ∧
     BankField u (outerValues v (fun k => (zetaNat k : Int)) steps)
       (Traversal.run (Traversal.outerSlice u) w) := by
-  have h := outerValues_field v w steps steps_valid hu (by decide) (by decide) hv hf
+  obtain ⟨c',hc,h3⟩ := layers_of (o := stepLayers (fun _ => 0) steps) (n := 3) (by decide +kernel)
+  have h := outerValues_field v w steps steps_valid hu hc hv hf
   rw [outerGroupSchedule_eq] at h
-  exact h
+  exact ⟨h.1.congr h3,h.2⟩
 
 end VG.Proof.MlDsa.AArch64.Optimized

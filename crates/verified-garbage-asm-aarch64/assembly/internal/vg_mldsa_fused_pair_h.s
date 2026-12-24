@@ -22,8 +22,8 @@ vg_mldsa_fused_pair_h:
 	str q15, [x0, #2160]
 	adrp x1, {VG_MLDSA_INV_PAIR}
 	add x1, x1, {VG_MLDSA_INV_PAIR}
-	movz w10, #57343, lsl #0
-	movk w10, #64639, lsl #16
+	movz w10, #8193, lsl #0
+	movk w10, #896, lsl #16
 	dup v30.4s, w10
 	movz w9, #57345, lsl #0
 	movk w9, #127, lsl #16
@@ -32,156 +32,156 @@ vg_mldsa_fused_pair_h:
 20:
 	ldr q24, [x13, #0]
 	ldr q25, [x14, #0]
-	umull v26.2d, v24.2s, v25.2s
-	umull2 v27.2d, v24.4s, v25.4s
+	smull v26.2d, v24.2s, v25.2s
+	smull2 v27.2d, v24.4s, v25.4s
 	uzp1 v28.4s, v26.4s, v27.4s
-	mul v28.4s, v28.4s, v30.4s
-	umlal v26.2d, v28.2s, v31.2s
-	umlal2 v27.2d, v28.4s, v31.4s
 	uzp2 v0.4s, v26.4s, v27.4s
-	sub v0.4s, v0.4s, v31.4s
-	ldr q25, [x14, #1024]
-	umull v26.2d, v24.2s, v25.2s
-	umull2 v27.2d, v24.4s, v25.4s
-	uzp1 v28.4s, v26.4s, v27.4s
 	mul v28.4s, v28.4s, v30.4s
-	umlal v26.2d, v28.2s, v31.2s
-	umlal2 v27.2d, v28.4s, v31.4s
+	sqdmulh v28.4s, v28.4s, v31.4s
+	sshr v28.4s, v28.4s, #1
+	sub v0.4s, v0.4s, v28.4s
+	ldr q25, [x14, #1024]
+	smull v26.2d, v24.2s, v25.2s
+	smull2 v27.2d, v24.4s, v25.4s
+	uzp1 v28.4s, v26.4s, v27.4s
 	uzp2 v16.4s, v26.4s, v27.4s
-	sub v16.4s, v16.4s, v31.4s
+	mul v28.4s, v28.4s, v30.4s
+	sqdmulh v28.4s, v28.4s, v31.4s
+	sshr v28.4s, v28.4s, #1
+	sub v16.4s, v16.4s, v28.4s
 	ldr q24, [x13, #16]
 	ldr q25, [x14, #16]
-	umull v26.2d, v24.2s, v25.2s
-	umull2 v27.2d, v24.4s, v25.4s
+	smull v26.2d, v24.2s, v25.2s
+	smull2 v27.2d, v24.4s, v25.4s
 	uzp1 v28.4s, v26.4s, v27.4s
-	mul v28.4s, v28.4s, v30.4s
-	umlal v26.2d, v28.2s, v31.2s
-	umlal2 v27.2d, v28.4s, v31.4s
 	uzp2 v1.4s, v26.4s, v27.4s
-	sub v1.4s, v1.4s, v31.4s
-	ldr q25, [x14, #1040]
-	umull v26.2d, v24.2s, v25.2s
-	umull2 v27.2d, v24.4s, v25.4s
-	uzp1 v28.4s, v26.4s, v27.4s
 	mul v28.4s, v28.4s, v30.4s
-	umlal v26.2d, v28.2s, v31.2s
-	umlal2 v27.2d, v28.4s, v31.4s
+	sqdmulh v28.4s, v28.4s, v31.4s
+	sshr v28.4s, v28.4s, #1
+	sub v1.4s, v1.4s, v28.4s
+	ldr q25, [x14, #1040]
+	smull v26.2d, v24.2s, v25.2s
+	smull2 v27.2d, v24.4s, v25.4s
+	uzp1 v28.4s, v26.4s, v27.4s
 	uzp2 v17.4s, v26.4s, v27.4s
-	sub v17.4s, v17.4s, v31.4s
+	mul v28.4s, v28.4s, v30.4s
+	sqdmulh v28.4s, v28.4s, v31.4s
+	sshr v28.4s, v28.4s, #1
+	sub v17.4s, v17.4s, v28.4s
 	ldr q24, [x13, #32]
 	ldr q25, [x14, #32]
-	umull v26.2d, v24.2s, v25.2s
-	umull2 v27.2d, v24.4s, v25.4s
+	smull v26.2d, v24.2s, v25.2s
+	smull2 v27.2d, v24.4s, v25.4s
 	uzp1 v28.4s, v26.4s, v27.4s
-	mul v28.4s, v28.4s, v30.4s
-	umlal v26.2d, v28.2s, v31.2s
-	umlal2 v27.2d, v28.4s, v31.4s
 	uzp2 v2.4s, v26.4s, v27.4s
-	sub v2.4s, v2.4s, v31.4s
-	ldr q25, [x14, #1056]
-	umull v26.2d, v24.2s, v25.2s
-	umull2 v27.2d, v24.4s, v25.4s
-	uzp1 v28.4s, v26.4s, v27.4s
 	mul v28.4s, v28.4s, v30.4s
-	umlal v26.2d, v28.2s, v31.2s
-	umlal2 v27.2d, v28.4s, v31.4s
+	sqdmulh v28.4s, v28.4s, v31.4s
+	sshr v28.4s, v28.4s, #1
+	sub v2.4s, v2.4s, v28.4s
+	ldr q25, [x14, #1056]
+	smull v26.2d, v24.2s, v25.2s
+	smull2 v27.2d, v24.4s, v25.4s
+	uzp1 v28.4s, v26.4s, v27.4s
 	uzp2 v18.4s, v26.4s, v27.4s
-	sub v18.4s, v18.4s, v31.4s
+	mul v28.4s, v28.4s, v30.4s
+	sqdmulh v28.4s, v28.4s, v31.4s
+	sshr v28.4s, v28.4s, #1
+	sub v18.4s, v18.4s, v28.4s
 	ldr q24, [x13, #48]
 	ldr q25, [x14, #48]
-	umull v26.2d, v24.2s, v25.2s
-	umull2 v27.2d, v24.4s, v25.4s
+	smull v26.2d, v24.2s, v25.2s
+	smull2 v27.2d, v24.4s, v25.4s
 	uzp1 v28.4s, v26.4s, v27.4s
-	mul v28.4s, v28.4s, v30.4s
-	umlal v26.2d, v28.2s, v31.2s
-	umlal2 v27.2d, v28.4s, v31.4s
 	uzp2 v3.4s, v26.4s, v27.4s
-	sub v3.4s, v3.4s, v31.4s
-	ldr q25, [x14, #1072]
-	umull v26.2d, v24.2s, v25.2s
-	umull2 v27.2d, v24.4s, v25.4s
-	uzp1 v28.4s, v26.4s, v27.4s
 	mul v28.4s, v28.4s, v30.4s
-	umlal v26.2d, v28.2s, v31.2s
-	umlal2 v27.2d, v28.4s, v31.4s
+	sqdmulh v28.4s, v28.4s, v31.4s
+	sshr v28.4s, v28.4s, #1
+	sub v3.4s, v3.4s, v28.4s
+	ldr q25, [x14, #1072]
+	smull v26.2d, v24.2s, v25.2s
+	smull2 v27.2d, v24.4s, v25.4s
+	uzp1 v28.4s, v26.4s, v27.4s
 	uzp2 v19.4s, v26.4s, v27.4s
-	sub v19.4s, v19.4s, v31.4s
+	mul v28.4s, v28.4s, v30.4s
+	sqdmulh v28.4s, v28.4s, v31.4s
+	sshr v28.4s, v28.4s, #1
+	sub v19.4s, v19.4s, v28.4s
 	ldr q24, [x13, #64]
 	ldr q25, [x14, #64]
-	umull v26.2d, v24.2s, v25.2s
-	umull2 v27.2d, v24.4s, v25.4s
+	smull v26.2d, v24.2s, v25.2s
+	smull2 v27.2d, v24.4s, v25.4s
 	uzp1 v28.4s, v26.4s, v27.4s
-	mul v28.4s, v28.4s, v30.4s
-	umlal v26.2d, v28.2s, v31.2s
-	umlal2 v27.2d, v28.4s, v31.4s
 	uzp2 v4.4s, v26.4s, v27.4s
-	sub v4.4s, v4.4s, v31.4s
-	ldr q25, [x14, #1088]
-	umull v26.2d, v24.2s, v25.2s
-	umull2 v27.2d, v24.4s, v25.4s
-	uzp1 v28.4s, v26.4s, v27.4s
 	mul v28.4s, v28.4s, v30.4s
-	umlal v26.2d, v28.2s, v31.2s
-	umlal2 v27.2d, v28.4s, v31.4s
+	sqdmulh v28.4s, v28.4s, v31.4s
+	sshr v28.4s, v28.4s, #1
+	sub v4.4s, v4.4s, v28.4s
+	ldr q25, [x14, #1088]
+	smull v26.2d, v24.2s, v25.2s
+	smull2 v27.2d, v24.4s, v25.4s
+	uzp1 v28.4s, v26.4s, v27.4s
 	uzp2 v20.4s, v26.4s, v27.4s
-	sub v20.4s, v20.4s, v31.4s
+	mul v28.4s, v28.4s, v30.4s
+	sqdmulh v28.4s, v28.4s, v31.4s
+	sshr v28.4s, v28.4s, #1
+	sub v20.4s, v20.4s, v28.4s
 	ldr q24, [x13, #80]
 	ldr q25, [x14, #80]
-	umull v26.2d, v24.2s, v25.2s
-	umull2 v27.2d, v24.4s, v25.4s
+	smull v26.2d, v24.2s, v25.2s
+	smull2 v27.2d, v24.4s, v25.4s
 	uzp1 v28.4s, v26.4s, v27.4s
-	mul v28.4s, v28.4s, v30.4s
-	umlal v26.2d, v28.2s, v31.2s
-	umlal2 v27.2d, v28.4s, v31.4s
 	uzp2 v5.4s, v26.4s, v27.4s
-	sub v5.4s, v5.4s, v31.4s
-	ldr q25, [x14, #1104]
-	umull v26.2d, v24.2s, v25.2s
-	umull2 v27.2d, v24.4s, v25.4s
-	uzp1 v28.4s, v26.4s, v27.4s
 	mul v28.4s, v28.4s, v30.4s
-	umlal v26.2d, v28.2s, v31.2s
-	umlal2 v27.2d, v28.4s, v31.4s
+	sqdmulh v28.4s, v28.4s, v31.4s
+	sshr v28.4s, v28.4s, #1
+	sub v5.4s, v5.4s, v28.4s
+	ldr q25, [x14, #1104]
+	smull v26.2d, v24.2s, v25.2s
+	smull2 v27.2d, v24.4s, v25.4s
+	uzp1 v28.4s, v26.4s, v27.4s
 	uzp2 v21.4s, v26.4s, v27.4s
-	sub v21.4s, v21.4s, v31.4s
+	mul v28.4s, v28.4s, v30.4s
+	sqdmulh v28.4s, v28.4s, v31.4s
+	sshr v28.4s, v28.4s, #1
+	sub v21.4s, v21.4s, v28.4s
 	ldr q24, [x13, #96]
 	ldr q25, [x14, #96]
-	umull v26.2d, v24.2s, v25.2s
-	umull2 v27.2d, v24.4s, v25.4s
+	smull v26.2d, v24.2s, v25.2s
+	smull2 v27.2d, v24.4s, v25.4s
 	uzp1 v28.4s, v26.4s, v27.4s
-	mul v28.4s, v28.4s, v30.4s
-	umlal v26.2d, v28.2s, v31.2s
-	umlal2 v27.2d, v28.4s, v31.4s
 	uzp2 v6.4s, v26.4s, v27.4s
-	sub v6.4s, v6.4s, v31.4s
-	ldr q25, [x14, #1120]
-	umull v26.2d, v24.2s, v25.2s
-	umull2 v27.2d, v24.4s, v25.4s
-	uzp1 v28.4s, v26.4s, v27.4s
 	mul v28.4s, v28.4s, v30.4s
-	umlal v26.2d, v28.2s, v31.2s
-	umlal2 v27.2d, v28.4s, v31.4s
+	sqdmulh v28.4s, v28.4s, v31.4s
+	sshr v28.4s, v28.4s, #1
+	sub v6.4s, v6.4s, v28.4s
+	ldr q25, [x14, #1120]
+	smull v26.2d, v24.2s, v25.2s
+	smull2 v27.2d, v24.4s, v25.4s
+	uzp1 v28.4s, v26.4s, v27.4s
 	uzp2 v22.4s, v26.4s, v27.4s
-	sub v22.4s, v22.4s, v31.4s
+	mul v28.4s, v28.4s, v30.4s
+	sqdmulh v28.4s, v28.4s, v31.4s
+	sshr v28.4s, v28.4s, #1
+	sub v22.4s, v22.4s, v28.4s
 	ldr q24, [x13, #112]
 	ldr q25, [x14, #112]
-	umull v26.2d, v24.2s, v25.2s
-	umull2 v27.2d, v24.4s, v25.4s
+	smull v26.2d, v24.2s, v25.2s
+	smull2 v27.2d, v24.4s, v25.4s
 	uzp1 v28.4s, v26.4s, v27.4s
-	mul v28.4s, v28.4s, v30.4s
-	umlal v26.2d, v28.2s, v31.2s
-	umlal2 v27.2d, v28.4s, v31.4s
 	uzp2 v7.4s, v26.4s, v27.4s
-	sub v7.4s, v7.4s, v31.4s
-	ldr q25, [x14, #1136]
-	umull v26.2d, v24.2s, v25.2s
-	umull2 v27.2d, v24.4s, v25.4s
-	uzp1 v28.4s, v26.4s, v27.4s
 	mul v28.4s, v28.4s, v30.4s
-	umlal v26.2d, v28.2s, v31.2s
-	umlal2 v27.2d, v28.4s, v31.4s
+	sqdmulh v28.4s, v28.4s, v31.4s
+	sshr v28.4s, v28.4s, #1
+	sub v7.4s, v7.4s, v28.4s
+	ldr q25, [x14, #1136]
+	smull v26.2d, v24.2s, v25.2s
+	smull2 v27.2d, v24.4s, v25.4s
+	uzp1 v28.4s, v26.4s, v27.4s
 	uzp2 v23.4s, v26.4s, v27.4s
-	sub v23.4s, v23.4s, v31.4s
+	mul v28.4s, v28.4s, v30.4s
+	sqdmulh v28.4s, v28.4s, v31.4s
+	sshr v28.4s, v28.4s, #1
+	sub v23.4s, v23.4s, v28.4s
 	ldr q28, [x1, #0]
 	ldr q29, [x1, #16]
 	uzp1 v24.4s, v0.4s, v1.4s

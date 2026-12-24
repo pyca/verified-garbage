@@ -23,7 +23,7 @@ def pairedChecks (p : Params) : Prog isa :=
     (ifOkElse
       (.seq (seqOk (r0R p) 0 p.k)
         (ifOkElse
-          (.seq (callAt "vg_mldsa_ntt_positive" VG.Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt [(.x0,.ptr cP)])
+          (.seq (callAt "vg_mldsa_ntt_lazy" VG.Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt [(.x0,.ptr cP)])
             (.seq (hintPairedVector p)
               (.seq (.block (onesOk p))
                 (ifOkElse (.block (setQ (sc oCNT) 1)) (.block (kapAdd p))))))

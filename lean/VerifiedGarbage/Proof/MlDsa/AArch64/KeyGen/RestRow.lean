@@ -44,9 +44,8 @@ open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen
 open VG.Impl.MlDsa.AArch64.Call (Ptr sc Arg glue callAt setB and24 seqR movV lea)
 open VG.Proof.MlKem.AArch64 (Keep)
 open VG.Spec.MlDsa (Params Poly IPoly toRq ntt bitPack simpleBitPack)
-open VG.Proof.MlDsa (polyAt coeffAt Reduced PolyIs)
+open VG.Proof.MlDsa (polyAt coeffAt Reduced PolyIs LazyPolyIs)
 open VG.Proof.MlDsa.KeyGen (t1K t0K Small ifp ifn)
-open VG.Proof.MlDsa.AArch64.Optimized (PosPolyIs)
 open VG.Spec.Sha3 (bytesAt stateAt absorb)
 
 /-- The first `n` copies of `ρ` in the seeds. -/
@@ -61,7 +60,7 @@ structure Cur where
 
 variable {c : Cur}
 
-/-- After the secrets: the keys from `A`, `S` and `R`, so far. The transforms of `s₁` are any positive
+/-- After the secrets: the keys from `A`, `S` and `R`, so far. The transforms of `s₁` are any signed
 representatives. -/
 structure KR (p : Params) (c : Cur) (σ : State) (A : Nat → Poly) (S : Nat → IPoly) (R : BitVec 64) (nj nr : Nat)
     (s : State) : Prop where
@@ -72,7 +71,7 @@ structure KR (p : Params) (c : Cur) (σ : State) (A : Nat → Poly) (S : Nat →
   small : ∀ r < p.ℓ + p.k, Small p.η (S r)
   aS : ∀ e < c.e, PolyIs s.mem (pa s (aP e)) (A e)
   s2 : ∀ i < p.k, PolyIs s.mem (pa s (sP p (p.ℓ + i))) (toRq (S (p.ℓ + i)))
-  s1 : ∀ j < p.ℓ, if j < nj then PosPolyIs s.mem (pa s (sP p j)) (ntt (toRq (S j)))
+  s1 : ∀ j < p.ℓ, if j < nj then LazyPolyIs s.mem (pa s (sP p j)) (ntt (toRq (S j)))
     else PolyIs s.mem (pa s (sP p j)) (toRq (S j))
   pk0 : bytesAt s.mem (pa s (.x25, 0)) 32 = rhoOf p σ
   sk0 : bytesAt s.mem (pa s (.x27, 0)) 32 = rhoOf p σ
@@ -294,7 +293,7 @@ theorem KR.keepR {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp : kgPr
   · have hv := h.s1 j hj
     by_cases hjn : j < nj
     · simp only [ite_eq_left hjn] at hv ⊢
-      exact Sign.keepPosPoly L hP (hc.s1 j hj) hv
+      exact Sign.keepLazyPoly L hP (hc.s1 j hj) hv
     · simp only [ite_eq_right hjn] at hv ⊢
       exact L.keepPoly hP (hc.s1 j hj) hv
   · obtain ⟨hl, hR⟩ := h.hs d hd

@@ -40,13 +40,13 @@ private theorem inB_argOk {p : Params} {a : Ptr} {n : Nat} (h : inB (sgB p) a n=
 /-- Trace equality uses only the public layout and the public challenge. -/
 theorem optimizedZ_trace {p : Params} {S : Nat} (hp : Ok3 p) {t r : Nat} (hr : r<p.ℓ)
     {E : State → State → Prop} (hE : ∀σ τ,E σ τ → CTv p σ (p.ℓ*t)=CTv p τ (p.ℓ*t)) :
-    RelCT isa (RootRS p S E (PositiveIZ p S · t r))
+    RelCT isa (RootRS p S E (LazyIZ p S · t r))
       (Impl.MlDsa.AArch64.Sign.Optimized.zR p r) fun _ _=>True := by
   have hc := optimizedZChk_ok hp r hr
   simp only [optimizedZChk,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hyr,hcr⟩,hyw⟩,hsep⟩,hb⟩,zp⟩,yp⟩,_⟩,_⟩,_⟩,_⟩,hwp⟩,hcs⟩,_⟩,_⟩ := hc
-  let I := fun c s => ∃σ,PositiveIZ p S σ t r s ∧ cV p σ (p.ℓ*t)=c
-  let J := fun s => (∃σ,PositiveIZb p S σ t r s) ∧ RawReduced s.mem (pa s (prodP r))
+  let I := fun c s => ∃σ,LazyIZ p S σ t r s ∧ cV p σ (p.ℓ*t)=c
+  let J := fun s => (∃σ,LazyIZb p S σ t r s) ∧ RawReduced s.mem (pa s (prodP r))
   have ht (c : IPoly) : RelCT isa (fun x y=>LRel S (sgR p) (sgW p) x y ∧ I c x ∧ I c y)
       (Impl.MlDsa.AArch64.Sign.Optimized.zR p r) fun _ _=>True := by
     unfold Impl.MlDsa.AArch64.Sign.Optimized.zR
@@ -83,8 +83,8 @@ theorem optimizedZ_trace {p : Params} {S : Nat} (hp : Ok3 p) {t r : Nat} (hr : r
 
 theorem optimizedZ_tr {p : Params} {S : Nat} (hp : Ok3 p) {t r : Nat} (hr : r<p.ℓ)
     {E : State → State → Prop} (hE : ∀σ τ,E σ τ → CTv p σ (p.ℓ*t)=CTv p τ (p.ℓ*t)) :
-    RelCT isa (RootRS p S E (PositiveIZ p S · t r))
-      (Impl.MlDsa.AArch64.Sign.Optimized.zR p r) (RootRS p S E (PositiveIZ p S · t (r+1))) :=
+    RelCT isa (RootRS p S E (LazyIZ p S · t r))
+      (Impl.MlDsa.AArch64.Sign.Optimized.zR p r) (RootRS p S E (LazyIZ p S · t (r+1))) :=
   liftRootR (fun _ _ _ h=>optimizedZ_ok hp hr h) (optimizedZ_trace hp hr hE)
 
 end VG.Proof.MlDsa.AArch64.Sign

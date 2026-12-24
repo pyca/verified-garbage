@@ -5,11 +5,8 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Residue
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.GetElem
 import VerifiedGarbage.Proof.Framework.Lit
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Word
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ProductWord
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Butterfly
 import VerifiedGarbage.Proof.Framework.Mem
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Arithmetic
 import VerifiedGarbage.Proof.Framework.PlainSimp
 
 /-! ### `MlDsa.AArch64.Optimized.DotWord`, which this module and modules that import it used -/
@@ -20,71 +17,74 @@ section
 
 namespace VG.Proof.MlDsa.AArch64.Optimized
 open VG VG.Spec.MlDsa VG.Proof.MlDsa.Arith
-open VG.Proof.MlDsa.AArch64.Arith.Neon
 
-def dotNat (a b : Nat → BitVec 32) : Nat → Nat
+/-- The widening signed product of two vector words. -/
+def signedProduct (x z : BitVec 32) : BitVec 64 := x.signExtend 64*z.signExtend 64
+
+def dotInt (a b : Nat → BitVec 32) : Nat → Int
   | 0 => 0
-  | n+1 => dotNat a b n + (a n).toNat*(b n).toNat
+  | n+1 => dotInt a b n + (a n).toInt*(b n).toInt
 
-def dotWord (a b : Nat → BitVec 32) (n : Nat) : BitVec 64 := BitVec.ofNat 64 (dotNat a b n)
-def centeredDot (a b : Nat → BitVec 32) (n : Nat) : BitVec 32 := redc (dotWord a b n)-BitVec.ofNat 32 q
+def dotWord (a b : Nat → BitVec 32) (n : Nat) : BitVec 64 := BitVec.ofInt 64 (dotInt a b n)
 
 theorem dotWord_zero (a b : Nat → BitVec 32) : dotWord a b 0=0 := rfl
 
 theorem dotWord_succ (a b : Nat → BitVec 32) (n : Nat) :
-    dotWord a b (n+1)=dotWord a b n+product (a n) (b n) := by
-  have hp := congrArg (BitVec.ofNat 64) (product_nat (a n) (b n))
-  rw [BitVec.ofNat_toNat] at hp
-  rw [dotWord,dotNat,BitVec.ofNat_add,← hp]
+    dotWord a b (n+1)=dotWord a b n+signedProduct (a n) (b n) := by
+  rw [dotWord,dotInt,BitVec.ofInt_add,BitVec.ofInt_mul]
   rfl
 
-theorem dotNat_congr (a b a' b' : Nat → BitVec 32) (n : Nat)
-    (ha : ∀j<n,a j=a' j) (hb : ∀j<n,b j=b' j) : dotNat a b n=dotNat a' b' n := by
+theorem dotInt_congr (a b a' b' : Nat → BitVec 32) (n : Nat)
+    (ha : ∀j<n,a j=a' j) (hb : ∀j<n,b j=b' j) : dotInt a b n=dotInt a' b' n := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [dotNat,dotNat,ih (fun j hj => ha j (by omega_using [hj])) (fun j hj => hb j (by omega_using [hj])),
+    rw [dotInt,dotInt,ih (fun j hj => ha j (by omega_using [hj])) (fun j hj => hb j (by omega_using [hj])),
       ha n (by omega_using []),hb n (by omega_using [])]
 
-theorem centeredDot_congr (a b a' b' : Nat → BitVec 32) (n : Nat)
-    (ha : ∀j<n,a j=a' j) (hb : ∀j<n,b j=b' j) : centeredDot a b n=centeredDot a' b' n := by
-  unfold centeredDot dotWord
-  rw [dotNat_congr a b a' b' n ha hb]
+/-- The factors `j` of a coefficient of a row's products are as `RowReduced` and `LazyReduced`
+bound them. -/
+structure RowWords (a b : Nat → BitVec 32) (n : Nat) : Prop where
+  row : ∀j<n,-(rowBound j*q)≤(a j).toInt ∧ (a j).toInt≤rowBound j*q
+  lazy : ∀j<n,-(10*(q : Int))≤(b j).toInt ∧ (b j).toInt≤10*q
 
-theorem dotNat_le (a b : Nat → BitVec 32) (n : Nat)
-    (ha : ∀j<n,(a j).toNat<3*q) (hb : ∀j<n,(b j).toNat<3*q) :
-    dotNat a b n≤n*(9*q^2-1) := by
+theorem mul_bounds {x y A B : Int} (hx : -A≤x ∧ x≤A) (hy : -B≤y ∧ y≤B) :
+    -(A*B)≤x*y ∧ x*y≤A*B := by
+  have h := Nat.mul_le_mul (show x.natAbs≤A.natAbs by omega) (show y.natAbs≤B.natAbs by omega)
+  rw [← Int.natAbs_mul,← Int.natAbs_mul] at h
+  have hp := Int.mul_nonneg (show 0≤A by omega) (show 0≤B by omega)
+  omega
+
+/-- The first product is at most `100 * q ^ 2` in size and the others `10 * q ^ 2`. -/
+theorem dotInt_le (a b : Nat → BitVec 32) (n : Nat) (h : RowWords a b (n+1)) :
+    -((100+10*(n : Int))*70231389093889)≤dotInt a b (n+1) ∧
+      dotInt a b (n+1)≤(100+10*(n : Int))*70231389093889 := by
   induction n with
-  | zero => simp only [dotNat,Nat.zero_mul,Nat.le_refl]
+  | zero =>
+    have hp := mul_bounds (h.row 0 (by decide)) (h.lazy 0 (by decide))
+    change -(10*8380417*(10*8380417))≤_ ∧ _≤(10*8380417*(10*8380417) : Int) at hp
+    simp only [dotInt]
+    omega_using [hp]
   | succ n ih =>
-    have hi := ih (fun j hj => ha j (by omega_using [hj])) (fun j hj => hb j (by omega_using [hj]))
-    have hp := product_lt_nine_q2 (ha n (by omega_using [])) (hb n (by omega_using []))
-    simp only [dotNat,Nat.succ_mul]
-    exact Nat.add_le_add hi (by omega_using [hp])
+    have hi := ih ⟨fun j hj => h.row j (by omega_using [hj]),fun j hj => h.lazy j (by omega_using [hj])⟩
+    have hp := mul_bounds (h.row (n+1) (by omega_using [])) (h.lazy (n+1) (by omega_using []))
+    change -(1*8380417*(10*8380417))≤_ ∧ _≤(1*8380417*(10*8380417) : Int) at hp
+    rw [dotInt]
+    omega_using [hi, hp]
 
-theorem dotNat_lt_qR (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8)
-    (ha : ∀j<n,(a j).toNat<3*q) (hb : ∀j<n,(b j).toNat<3*q) :
-    dotNat a b n<q*2^32 := by
-  have h := dotNat_le a b n ha hb
-  have hc : 8*(9*q^2-1)<q*2^32 := by decide
-  exact Nat.lt_of_le_of_lt (Nat.le_trans h (Nat.mul_le_mul_right _ hn)) hc
+/-- What a row of eight products leaves for the reduction: at most `256 * q ^ 2`. -/
+theorem dotInt_bound (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8) (h : RowWords a b n) :
+    -17979235608035584≤dotInt a b n ∧ dotInt a b n≤17979235608035584 := by
+  cases n with
+  | zero => simp only [dotInt]; decide
+  | succ n =>
+    have hh := dotInt_le a b n h
+    omega_using [hh, hn]
 
-theorem dotWord_nat (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8)
-    (ha : ∀j<n,(a j).toNat<3*q) (hb : ∀j<n,(b j).toNat<3*q) :
-    (dotWord a b n).toNat=dotNat a b n := by
-  have h := dotNat_lt_qR a b hn ha hb
-  rw [dotWord,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (Nat.lt_trans h (by decide))]
-
-theorem centeredDot_int (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8)
-    (ha : ∀j<n,(a j).toNat<3*q) (hb : ∀j<n,(b j).toNat<3*q) :
-    (centeredDot a b n).toInt=(mont (dotNat a b n) : Int)-q := by
-  have hw := dotWord_nat a b hn ha hb
-  have hr := redc_nat (dotWord a b n) (by rw [hw]; exact dotNat_lt_qR a b hn ha hb)
-  rw [hw] at hr
-  have hbnd := mont_lt (dotNat_lt_qR a b hn ha hb)
-  unfold centeredDot
-  rw [centeredWord_int _ (by rw [hr]; exact hbnd),hr]
-  rfl
+theorem dotWord_int (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8) (h : RowWords a b n) :
+    (dotWord a b n).toInt=dotInt a b n := by
+  have hb := dotInt_bound a b hn h
+  apply BitVec.toInt_ofInt_eq_self (by decide) <;> omega_using [hb]
 
 /-- `q⁻¹` modulo `2^32`. -/
 def qInv : Nat := 58728449
@@ -95,10 +95,11 @@ def signedRedc (p : BitVec 64) : BitVec 32 :=
   p.extractLsb' 32 32 -
     (BitVec.ofInt 32 ((p.extractLsb' 0 32*BitVec.ofNat 32 qInv).toInt*8380417/2147483648)).sshiftRight 1
 
-theorem signedRedc_int (p : BitVec 64) (hp : p.toNat<q*2^30) :
+theorem signedRedc_int (p : BitVec 64) (hp : -17979235608035584≤p.toInt ∧ p.toInt≤17979235608035584) :
     (signedRedc p).toInt*4294967296=
-      p.toNat-(p.extractLsb' 0 32*BitVec.ofNat 32 qInv).toInt*8380417 ∧
+      p.toInt-(p.extractLsb' 0 32*BitVec.ofNat 32 qInv).toInt*8380417 ∧
     -8380417≤(signedRedc p).toInt ∧ (signedRedc p).toInt<8380417 := by
+  have hpn := BitVec.toInt_eq_toNat_cond p
   have hlo : (p.extractLsb' 0 32).toNat=p.toNat%2^32 := by
     rw [BitVec.extractLsb'_toNat,Nat.shiftRight_zero]
   have hhi : (p.extractLsb' 32 32).toNat=p.toNat/2^32 := by
@@ -107,6 +108,7 @@ theorem signedRedc_int (p : BitVec 64) (hp : p.toNat<q*2^30) :
   have hm : (p.extractLsb' 0 32*BitVec.ofNat 32 qInv).toNat=p.toNat%2^32*58728449%2^32 := by
     rw [BitVec.toNat_mul,hlo]
     rfl
+  have hpl := p.isLt
   unfold signedRedc
   generalize hme : p.extractLsb' 0 32*BitVec.ofNat 32 qInv=m at hm ⊢
   have hmi := BitVec.toInt_eq_toNat_cond m
@@ -118,59 +120,38 @@ theorem signedRedc_int (p : BitVec 64) (hp : p.toNat<q*2^30) :
       m.toInt*8380417/2147483648/2 := by
     rw [BitVec.toInt_sshiftRight,Int.shiftRight_eq_div_pow,hd]
     rfl
-  have hq : p.toNat<8380417*1073741824 := hp
   have hhs := BitVec.toInt_eq_toNat_cond (p.extractLsb' 32 32)
   rw [hhi] at hhs
-  have hh : (p.extractLsb' 32 32).toInt=((p.toNat/4294967296 : Nat) : Int) := by omega_using [hhs, hq]
-  rw [subWord_int _ _ (by rw [hh,hs]; omega_using [hml, hmu, hq]) (by rw [hh,hs]; omega_using [hml, hmu, hq]),hh,hs]
+  have hh : (p.extractLsb' 32 32).toInt=p.toInt/4294967296 := by omega_using [hhs, hpn, hpl, hp]
+  rw [subWord_int _ _ (by rw [hh,hs]; omega_using [hml, hmu, hp]) (by rw [hh,hs]; omega_using [hml, hmu, hp]),hh,hs]
   -- `m q` and `p` have the same low half.
-  have hc : (m.toInt*8380417-p.toNat)%4294967296=0 := by omega_using [hmi, hm]
-  omega_using [hc, hml, hmu, hq]
+  have hc : (m.toInt*8380417-p.toInt)%4294967296=0 := by omega_using [hmi, hm, hpn]
+  omega_using [hc, hml, hmu, hp]
 
 def signedDot (a b : Nat → BitVec 32) (n : Nat) : BitVec 32 := signedRedc (dotWord a b n)
 
 theorem signedDot_congr (a b a' b' : Nat → BitVec 32) (n : Nat)
     (ha : ∀j<n,a j=a' j) (hb : ∀j<n,b j=b' j) : signedDot a b n=signedDot a' b' n := by
   unfold signedDot dotWord
-  rw [dotNat_congr a b a' b' n ha hb]
+  rw [dotInt_congr a b a' b' n ha hb]
 
-theorem dotNat_lt_quarter (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8)
-    (ha : ∀j<n,(a j).toNat<3*q) (hb : ∀j<n,(b j).toNat<3*q) :
-    dotNat a b n<q*2^30 := by
-  have h := dotNat_le a b n ha hb
-  have hc : 8*(9*q^2-1)<q*2^30 := by decide
-  exact Nat.lt_of_le_of_lt (Nat.le_trans h (Nat.mul_le_mul_right _ hn)) hc
-
-theorem signedDot_bound (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8)
-    (ha : ∀j<n,(a j).toNat<3*q) (hb : ∀j<n,(b j).toNat<3*q) :
+theorem signedDot_bound (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8) (h : RowWords a b n) :
     -(q : Int)≤(signedDot a b n).toInt ∧ (signedDot a b n).toInt<(q : Int) :=
-  (signedRedc_int _ (by rw [dotWord_nat a b hn ha hb]; exact dotNat_lt_quarter a b hn ha hb)).2
+  (signedRedc_int _ (by rw [dotWord_int a b hn h]; exact dotInt_bound a b hn h)).2
 
-theorem signedDot_scaled (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8)
-    (ha : ∀j<n,(a j).toNat<3*q) (hb : ∀j<n,(b j).toNat<3*q) :
-    ofInt (signedDot a b n).toInt*ofInt 4294967296=ofInt (dotNat a b n : Int) := by
-  have hw := dotWord_nat a b hn ha hb
-  have h := (signedRedc_int (dotWord a b n) (by rw [hw]; exact dotNat_lt_quarter a b hn ha hb)).1
+/-- The inverse's final factor R cancels the products' Montgomery factor. -/
+theorem signedDot_scaled (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8) (h : RowWords a b n) :
+    ofInt (signedDot a b n).toInt*ofInt 4294967296=ofInt (dotInt a b n) := by
+  have hw := dotWord_int a b hn h
+  have h := (signedRedc_int (dotWord a b n) (by rw [hw]; exact dotInt_bound a b hn h)).1
   rw [hw] at h
   rw [← ofInt_mul]
   unfold signedDot ofInt
   rw [h]
   generalize ((dotWord a b n).extractLsb' 0 32*BitVec.ofNat 32 qInv).toInt=m
-  rw [show ((dotNat a b n : Int)-m*8380417)%(q : Int)=(dotNat a b n : Int)%(q : Int) by
+  rw [show (dotInt a b n-m*8380417)%(q : Int)=dotInt a b n%(q : Int) by
     change _%(8380417 : Int)=_%(8380417 : Int)
     omega_using []]
-
-theorem centeredDot_bound (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8)
-    (ha : ∀j<n,(a j).toNat<3*q) (hb : ∀j<n,(b j).toNat<3*q) :
-    -(q : Int)≤(centeredDot a b n).toInt ∧ (centeredDot a b n).toInt<(q : Int) := by
-  rw [centeredDot_int a b hn ha hb]
-  have h := mont_lt (dotNat_lt_qR a b hn ha hb)
-  omega_using [h]
-
-theorem centeredDot_scaled (a b : Nat → BitVec 32) {n : Nat} (hn : n≤8)
-    (ha : ∀j<n,(a j).toNat<3*q) (hb : ∀j<n,(b j).toNat<3*q) :
-    ofInt (centeredDot a b n).toInt*ofInt 4294967296=ofInt (dotNat a b n : Int) := by
-  rw [centeredDot_int a b hn ha hb,centeredMont_scaled]
 
 end VG.Proof.MlDsa.AArch64.Optimized
 
@@ -191,11 +172,11 @@ theorem dotPoly_succ (f g : Nat → Poly) (count : Nat) :
   simp only [dotPoly,List.range_succ,List.map_append,List.map_cons,List.map_nil,
     List.foldl_append,List.foldl_cons,List.foldl_nil]
 
-theorem dotNat_field (a b : Nat → BitVec 32) (f g : Nat → Poly) (count : Nat)
+theorem dotInt_field (a b : Nat → BitVec 32) (f g : Nat → Poly) (count : Nat)
     {i : Nat} (hi : i<n)
-    (ha : ∀j<count,ofInt ((a j).toNat : Int)=(f j)[i]!)
-    (hb : ∀j<count,ofInt ((b j).toNat : Int)=(g j)[i]!) :
-    ofInt (dotNat a b count : Int)=(dotPoly f g count)[i]! := by
+    (ha : ∀j<count,ofInt (a j).toInt=(f j)[i]!)
+    (hb : ∀j<count,ofInt (b j).toInt=(g j)[i]!) :
+    ofInt (dotInt a b count)=(dotPoly f g count)[i]! := by
   induction count with
   | zero =>
     change ofInt 0=zero[i]!
@@ -203,34 +184,17 @@ theorem dotNat_field (a b : Nat → BitVec 32) (f g : Nat → Poly) (count : Nat
     simp only [zero,Vector.getElem_replicate]
     rfl
   | succ count ih =>
-    rw [dotNat,Int.natCast_add,ofInt_add,Int.natCast_mul,ofInt_mul,
-      dotPoly_succ,add_get _ _ hi,mul_get _ _ hi]
+    rw [dotInt,ofInt_add,ofInt_mul,dotPoly_succ,add_get _ _ hi,mul_get _ _ hi]
     rw [ih (fun j hj => ha j (by omega_using [hj])) (fun j hj => hb j (by omega_using [hj])),
       ha count (by omega_using []),hb count (by omega_using [])]
 
-theorem centeredDot_field (a b : Nat → BitVec 32) (f g : Nat → Poly) {count : Nat}
-    (hc : count≤8) (ha : ∀j<count,(a j).toNat<3*q) (hb : ∀j<count,(b j).toNat<3*q)
-    {i : Nat} (hi : i<n)
-    (hf : ∀j<count,ofInt ((a j).toNat : Int)=(f j)[i]!)
-    (hg : ∀j<count,ofInt ((b j).toNat : Int)=(g j)[i]!) :
-    ofInt (centeredDot a b count).toInt=(Representation.encode true (dotPoly f g count))[i]! := by
-  have hs := centeredDot_scaled a b hc ha hb
-  rw [dotNat_field a b f g count hi hf hg] at hs
-  have heq := congrArg (fun x : Zq => x*montgomeryRInv) hs
-  have hinv : ofInt 4294967296*montgomeryRInv=1 := by decide +kernel
-  rw [Fin.mul_assoc,hinv,Fin.mul_one] at heq
-  change _=(Montgomery.scale montgomeryRInv (dotPoly f g count))[i]!
-  rw [Montgomery.scale_get]
-  exact heq
-
 theorem signedDot_field (a b : Nat → BitVec 32) (f g : Nat → Poly) {count : Nat}
-    (hc : count≤8) (ha : ∀j<count,(a j).toNat<3*q) (hb : ∀j<count,(b j).toNat<3*q)
-    {i : Nat} (hi : i<n)
-    (hf : ∀j<count,ofInt ((a j).toNat : Int)=(f j)[i]!)
-    (hg : ∀j<count,ofInt ((b j).toNat : Int)=(g j)[i]!) :
+    (hc : count≤8) (h : RowWords a b count) {i : Nat} (hi : i<n)
+    (hf : ∀j<count,ofInt (a j).toInt=(f j)[i]!)
+    (hg : ∀j<count,ofInt (b j).toInt=(g j)[i]!) :
     ofInt (signedDot a b count).toInt=(Representation.encode true (dotPoly f g count))[i]! := by
-  have hs := signedDot_scaled a b hc ha hb
-  rw [dotNat_field a b f g count hi hf hg] at hs
+  have hs := signedDot_scaled a b hc h
+  rw [dotInt_field a b f g count hi hf hg] at hs
   have heq := congrArg (fun x : Zq => x*montgomeryRInv) hs
   have hinv : ofInt 4294967296*montgomeryRInv=1 := by decide +kernel
   rw [Fin.mul_assoc,hinv,Fin.mul_one] at heq

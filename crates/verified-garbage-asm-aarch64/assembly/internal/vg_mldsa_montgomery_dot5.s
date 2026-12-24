@@ -5,45 +5,46 @@
 // gives.
 
 vg_mldsa_montgomery_dot5:
+	add x13, x1, #0
+	add x14, x2, #0
+	movz w10, #8193, lsl #0
+	movk w10, #896, lsl #16
+	dup v30.4s, w10
 	movz w9, #57345, lsl #0
 	movk w9, #127, lsl #16
-	movz w10, #57343, lsl #0
-	movk w10, #64639, lsl #16
-	dup v16.4s, w9
-	dup v17.4s, w10
+	dup v31.4s, w9
 	movz x12, #64, lsl #0
 20:
-	ldr q0, [x1, #0]
-	ldr q1, [x2, #0]
-	umull v2.2d, v0.2s, v1.2s
-	umull2 v3.2d, v0.4s, v1.4s
-	ldr q0, [x1, #1024]
-	ldr q1, [x2, #1024]
-	umlal v2.2d, v0.2s, v1.2s
-	umlal2 v3.2d, v0.4s, v1.4s
-	ldr q0, [x1, #2048]
-	ldr q1, [x2, #2048]
-	umlal v2.2d, v0.2s, v1.2s
-	umlal2 v3.2d, v0.4s, v1.4s
-	ldr q0, [x1, #3072]
-	ldr q1, [x2, #3072]
-	umlal v2.2d, v0.2s, v1.2s
-	umlal2 v3.2d, v0.4s, v1.4s
-	ldr q0, [x1, #4096]
-	ldr q1, [x2, #4096]
-	umlal v2.2d, v0.2s, v1.2s
-	umlal2 v3.2d, v0.4s, v1.4s
-	uzp1 v4.4s, v2.4s, v3.4s
-	mul v4.4s, v4.4s, v17.4s
-	umlal v2.2d, v4.2s, v16.2s
-	umlal2 v3.2d, v4.4s, v16.4s
-	uzp2 v0.4s, v2.4s, v3.4s
-	sub v4.4s, v0.4s, v16.4s
-	umin v0.4s, v0.4s, v4.4s
-	str q0, [x0, #0]
+	ldr q16, [x13, #0]
+	ldr q17, [x14, #0]
+	smull v18.2d, v16.2s, v17.2s
+	smull2 v19.2d, v16.4s, v17.4s
+	ldr q16, [x13, #1024]
+	ldr q17, [x14, #1024]
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
+	ldr q16, [x13, #2048]
+	ldr q17, [x14, #2048]
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
+	ldr q16, [x13, #3072]
+	ldr q17, [x14, #3072]
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
+	ldr q16, [x13, #4096]
+	ldr q17, [x14, #4096]
+	smlal v18.2d, v16.2s, v17.2s
+	smlal2 v19.2d, v16.4s, v17.4s
+	uzp1 v20.4s, v18.4s, v19.4s
+	uzp2 v16.4s, v18.4s, v19.4s
+	mul v20.4s, v20.4s, v30.4s
+	sqdmulh v20.4s, v20.4s, v31.4s
+	sshr v20.4s, v20.4s, #1
+	sub v16.4s, v16.4s, v20.4s
+	str q16, [x0, #0]
 	add x0, x0, #16
-	add x1, x1, #16
-	add x2, x2, #16
+	add x13, x13, #16
+	add x14, x14, #16
 	sub x12, x12, #1
 	cbnz x12, 20b
 	ret

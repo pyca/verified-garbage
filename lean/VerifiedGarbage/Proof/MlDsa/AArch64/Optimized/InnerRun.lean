@@ -166,82 +166,8 @@ theorem laneSteps_values (v : Vector (BitVec 128) 8) (zt : Nat → Nat → Nat �
   exact congrArg (fun f => pairAll f v) (funext fun g => funext fun s => funext fun a => funext fun b =>
     laneResult_packed a b (zt g 2) (zt g 1) s)
 
-def positiveVector (v : BitVec 128) : BitVec 128 :=
-  ofVWords (positiveWord (vword v 0)) (positiveWord (vword v 1))
-    (positiveWord (vword v 2)) (positiveWord (vword v 3))
-
-theorem positiveVector_word (v : BitVec 128) {e : Nat} (he : e < 4) :
-    vword (positiveVector v) e = positiveWord (vword v e) := by
-  rw [positiveVector, VG.AArch64.vword_ofVWords _ _ _ _ he]
-  rcases (show e=0 ∨ e=1 ∨ e=2 ∨ e=3 by omega_using [he]) with rfl | rfl | rfl | rfl <;> rfl
-
-/-- Normalizing the complete bank neither assumes nor establishes canonical
-representatives: the exact outputs are positive and below 3q. -/
-theorem positive_many_ok (tmp : VReg) (ht : tmp ≠ .v16) (regs : List VReg) (hd : regs.Nodup)
-    (ha : ∀ d ∈ regs, d ≠ tmp ∧ d ≠ .v16)
-    {s : State} {rest : List Instr} {Q : State → Prop} (hq : Modulus s)
-    (k : ∀ t, VChg (tmp::regs) s t →
-      (∀ d ∈ regs, t.v d = positiveVector (s.v d)) → WP isa (.block rest) t Q) :
-    WP isa (.block (regs.flatMap (fun d => Impl.MlDsa.AArch64.Optimized.positive d tmp .v16) ++ rest)) s Q := by
-  induction regs generalizing s with
-  | nil => exact k s (VChg.refl _ _) (by simp)
-  | cons d regs ih =>
-    simp only [List.flatMap_cons, List.append_assoc]
-    refine positive_ok (ha d (by simp)).1 (ha d (by simp)).2 ht hq fun s₁ hc₁ hv₁ => ?_
-    have hdv : s₁.v d = positiveVector (s.v d) := by
-      apply VG.AArch64.vec_ext
-      intro e he
-      rw [hv₁ e he,positiveVector_word _ he]
-    have hq₁ := hq.keep hc₁ (by simp [(ha d (by simp)).2.symm,ht.symm])
-    refine ih (List.nodup_cons.mp hd).2 (fun d hp => ha d (List.mem_cons_of_mem _ hp)) hq₁
-      fun s₂ hc₂ hv₂ => k s₂ (VChg.mono (hc₁.trans hc₂) ?_) ?_
-    · intro v hv
-      simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at hv ⊢
-      grind only
-    · intro a hm
-      rcases List.mem_cons.mp hm with he | hm
-      · subst a
-        rw [hc₂.get d (by simp [(ha d (by simp)).1, (List.nodup_cons.mp hd).1]),hdv]
-      · rw [hv₂ a hm,hc₁.get a ?_]
-        have had : a ≠ d := by
-          intro he
-          exact (List.nodup_cons.mp hd).1 (he ▸ hm)
-        simp [had,(ha a (List.mem_cons_of_mem _ hm)).1]
-
-theorem positiveBank_ok {L : List VReg} {r : Regs} (hr : Good L r)
-    {s : State} {rest : List Instr} {Q : State → Prop} {v : Vector (BitVec 128) 8}
-    (hb : Bank s r.data v) (hq : Modulus s)
-    (k : ∀ t, VChg L s t → Bank t r.data (v.map positiveVector) → WP isa (.block rest) t Q) :
-    WP isa (.block (r.data.toList.flatMap (fun d => Impl.MlDsa.AArch64.Optimized.positive d r.free .v16) ++ rest)) s Q := by
-  have mem : ∀ w ∈ r.data.toList, ∃ i : Fin 8, w=r.data[i.val] := by
-    intro w hw
-    obtain ⟨i,hi,rfl⟩ := List.mem_iff_getElem.mp hw
-    have hi' : i<8 := by simpa using hi
-    exact ⟨⟨i,hi'⟩,by simp only [Vector.getElem_toList]⟩
-  refine positive_many_ok r.free (hr.ne hr.free).2.2 r.data.toList ?_ ?_ hq fun t hc hv => k t (hc.mono ?_) ?_
-  · refine List.pairwise_iff_getElem.mpr fun a b ha hb hab h => ?_
-    have ha : a<8 := by simpa using ha
-    have hb : b<8 := by simpa using hb
-    have he : r.data[(⟨a,ha⟩ : Fin 8).val]=r.data[(⟨b,hb⟩ : Fin 8).val] := by
-      simpa only [Vector.getElem_toList] using h
-    exact absurd (congrArg Fin.val (hr.injective he)) (Nat.ne_of_lt hab)
-  · intro w hw
-    obtain ⟨i,rfl⟩ := mem w hw
-    exact ⟨hr.apart i,(hr.ne (hr.data i)).2.2⟩
-  · intro w hw
-    rcases List.mem_cons.mp hw with rfl | h
-    · exact hr.free
-    · obtain ⟨i,rfl⟩ := mem w h
-      exact hr.data i
-  · intro i
-    have hm : r.data[i.val] ∈ r.data.toList := by
-      have hi : i.val < r.data.toList.length := by simp
-      simpa only [Vector.getElem_toList] using List.getElem_mem hi
-    rw [hv _ hm,Vector.getElem_map]
-    exact congrArg positiveVector (hb i)
-
 def fiveValues (v : Vector (BitVec 128) 8) (zi zt : Nat → Nat → Nat → Int) : Vector (BitVec 128) 8 :=
-  (tailValues (innerValues v zi steps) zt tailSteps).map positiveVector
+  tailValues (innerValues v zi steps) zt tailSteps
 
 /-! ## One slice -/
 
@@ -288,21 +214,17 @@ theorem innerSlice_ok {L : List VReg} {start o : Nat} (hs : start%16=0 ∧ start
   refine lanesRun_ok ho hr' (Or.inl rfl) _ (by rw [hc₃.gpr,hc₂.gpr,hc₁.gpr]; exact hp) h₃ (hz₂.keep hc₃) hq₃
     fun s₄ hc₄ h₄ => ?_
   rw [hall] at hc₄
-  have hq₄ := hq₃.keep hc₄ hr.modulusApart
   refine unzips_ok hr' _ h₄ fun s₅ hc₅ h₅ => ?_
   rw [laneSteps_values] at h₅
-  have hq₅ := hq₄.keep hc₅ n16
-  refine positiveBank_ok hr.five h₅ hq₅ fun s₆ hc₆ h₆ => ?_
-  refine k s₆ (((((hc₁.trans hc₂).trans hc₃).trans hc₄).trans (hc₅.trans hc₆)).mono ?_) h₆
+  refine k s₅ (((((hc₁.trans hc₂).trans hc₃).trans hc₄).trans hc₅).mono ?_) h₅
   intro w hw
   simp only [List.mem_append] at hw
   have sub : w ∈ L → w ∈ Regs.all L r := fun h => List.mem_append_right _ h
-  rcases hw with (((h | h) | h) | h) | h | h
+  rcases hw with (((h | h) | h) | h) | h
   · exact sub h
   · exact h
   · exact h
   · exact h
-  · exact sub h
   · exact sub h
 
 /-! ## Two slices -/

@@ -23,7 +23,7 @@ def keyRow (P : Prims) (p : Params) (r : Nat) : Prog isa :=
   .ite (.nonzero .x .x22) (Optimized.dotAt p (rowP p r 0))
     (.seq (unpackT1At P (.x25, 32 + 320 * r) (tP p r)) (.seq (Optimized.forward (tP p r)) (Optimized.dot p r)))
 
-/-- Row `r` of `w'₁`, with the positive transform arithmetic, which needs no
+/-- Row `r` of `w'₁`, with the signed transform arithmetic, which needs no
 CPU feature. -/
 def row (P : Prims) (p : Params) (r : Nat) : Prog isa :=
   .seq (keyRow P p r) (.seq (Optimized.inverse (wP p)) (Optimized.hintPack p r))

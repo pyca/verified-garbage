@@ -54,21 +54,21 @@ structure NttCallReady (f : Ptr) (s : State) : Prop where
 
 /-- The call reveals only the output address, stack pointer, and immutable
 root-table address. The transform's coefficient values remain secret. -/
-theorem positiveNttAt_tr {S : Nat} {nm : String} {f : Ptr} (hfok : (Arg.ptr f).Ok)
+theorem lazyNttAt_tr {S : Nat} {nm : String} {f : Ptr} (hfok : (Arg.ptr f).Ok)
     {Q : State → State → Prop}
     (hQ : ∀ x y,Q x y → NttCallReady f x ∧ NttCallReady f y ∧ pa x f=pa y f ∧
       x.sp=y.sp ∧ x.syms "VG_MLDSA_NTT_EXPANDED"=y.syms "VG_MLDSA_NTT_EXPANDED") :
-    RelCT isa Q (callAt nm staticNtt (positiveNttArgs f)) fun _ _ => True := by
-  have hok : ∀ a∈positiveNttArgs f,a.2.Ok ∧ a.1∈argRegs := by
-    simp only [positiveNttArgs,List.mem_singleton]
+    RelCT isa Q (callAt nm staticNtt (lazyNttArgs f)) fun _ _ => True := by
+  have hok : ∀ a∈lazyNttArgs f,a.2.Ok ∧ a.1∈argRegs := by
+    simp only [lazyNttArgs,List.mem_singleton]
     intro a ha; subst a; exact ⟨hfok,by change Reg.x0∈argRegs; decide⟩
-  refine callAtSyms_tr (positiveNtt_callee S) hok (by simp) fun x y x1 y1 hp h1 h2 hy1 hy2 => ?_
+  refine callAtSyms_tr (lazyNtt_callee S) hok (by simp) fun x y x1 y1 hp h1 h2 hy1 hy2 => ?_
   obtain ⟨rx,ry,ep,esp,et⟩ := hQ x y hp
   refine ⟨[expandedRegion (x.syms "VG_MLDSA_NTT_EXPANDED")],[outputRegion (pa x f)],
-    positiveNttAt_pre rx.fit rx.table rx.reduced h1 hy1,?_,?_,rx.readable,rx.writable,?_,?_⟩
+    lazyNttAt_pre rx.fit rx.table rx.reduced h1 hy1,?_,?_,rx.readable,rx.writable,?_,?_⟩
   · rw [ep,et]
-    exact positiveNttAt_pre ry.fit ry.table ry.reduced h2 hy2
-  · sig_pub [positiveNttContract,positiveNttSig,abi,argRegs,Abi.withConsts,nttConsts_eq]
+    exact lazyNttAt_pre ry.fit ry.table ry.reduced h2 hy2
+  · sig_pub [lazyNttContract,lazyNttSig,abi,argRegs,Abi.withConsts,nttConsts_eq]
     rw [hy1,hy2,Args.r0 h1,Args.r0 h2,Args.sp h1,Args.sp h2]
     exact ⟨esp,et,ep⟩
   · rw [ep,et]; exact ry.readable
@@ -85,27 +85,27 @@ structure NttOutCallReady (out f : Ptr) (s : State) : Prop where
     [outputRegion (pa s out)]) (s.rd++s.wr)
   writable : Covers [outputRegion (pa s out)] s.wr
 
-theorem positiveNttOutAt_tr {S : Nat} {nm : String} {out f : Ptr}
+theorem lazyNttOutAt_tr {S : Nat} {nm : String} {out f : Ptr}
     (hook : (Arg.ptr out).Ok) (hfok : (Arg.ptr f).Ok) {Q : State → State → Prop}
     (hQ : ∀ x y,Q x y → NttOutCallReady out f x ∧ NttOutCallReady out f y ∧
       pa x out=pa y out ∧ pa x f=pa y f ∧ x.sp=y.sp ∧
       x.syms "VG_MLDSA_NTT_EXPANDED"=y.syms "VG_MLDSA_NTT_EXPANDED") :
-    RelCT isa Q (callAt nm outNtt (positiveNttOutArgs out f)) fun _ _ => True := by
-  have hok : ∀ a∈positiveNttOutArgs out f,a.2.Ok ∧ a.1∈argRegs := by
-    simp only [positiveNttOutArgs,List.mem_cons,List.not_mem_nil,or_false]
+    RelCT isa Q (callAt nm outNtt (lazyNttOutArgs out f)) fun _ _ => True := by
+  have hok : ∀ a∈lazyNttOutArgs out f,a.2.Ok ∧ a.1∈argRegs := by
+    simp only [lazyNttOutArgs,List.mem_cons,List.not_mem_nil,or_false]
     intro a ha
     rcases ha with rfl | rfl
     · exact ⟨hook,by simp⟩
     · exact ⟨hfok,by simp⟩
-  refine callAtSyms_tr (positiveNttOut_callee S) hok (by simp) fun x y x1 y1 hp h1 h2 hy1 hy2 => ?_
+  refine callAtSyms_tr (lazyNttOut_callee S) hok (by simp) fun x y x1 y1 hp h1 h2 hy1 hy2 => ?_
   obtain ⟨rx,ry,eo,ep,esp,et⟩ := hQ x y hp
   refine ⟨[outputRegion (pa x f),expandedRegion (x.syms "VG_MLDSA_NTT_EXPANDED")],
     [outputRegion (pa x out)],
-    positiveNttOutAt_pre rx.outFit rx.fit rx.table rx.reduced rx.apart h1 hy1,
+    lazyNttOutAt_pre rx.outFit rx.fit rx.table rx.reduced rx.apart h1 hy1,
     ?_,?_,rx.readable,rx.writable,?_,?_⟩
   · rw [eo,ep,et]
-    exact positiveNttOutAt_pre ry.outFit ry.fit ry.table ry.reduced ry.apart h2 hy2
-  · sig_pub [positiveNttOutContract,positiveNttOutSig,abi,argRegs,Abi.withConsts,nttConsts_eq]
+    exact lazyNttOutAt_pre ry.outFit ry.fit ry.table ry.reduced ry.apart h2 hy2
+  · sig_pub [lazyNttOutContract,lazyNttOutSig,abi,argRegs,Abi.withConsts,nttConsts_eq]
     rw [hy1,hy2,Args.r0 h1,Args.r0 h2,Args.r1 h1,Args.r1 h2,Args.sp h1,Args.sp h2]
     exact ⟨esp,et,eo,ep⟩
   · rw [eo,ep,et]; exact ry.readable

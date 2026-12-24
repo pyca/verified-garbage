@@ -143,8 +143,7 @@ def fiveRegs (r : Regs) : Regs := afterUnzips (afterSteps r steps) (List.finRang
 
 def innerSlice (r : Regs) (start o : Nat) : List Instr :=
  loads r .x2 start 16 ++ innerSteps o r steps ++ laneSteps o (afterSteps r steps) ++
- unzips (afterSteps r steps) (List.finRange 4) ++
- (fiveRegs r).data.toList.flatMap fun d => Optimized.positive d (fiveRegs r).free .v16
+ unzips (afterSteps r steps) (List.finRange 4)
 
 def innerPair : List Instr :=
  weave (innerSlice evenRegs 0 0) (innerSlice oddRegs 128 480) ++

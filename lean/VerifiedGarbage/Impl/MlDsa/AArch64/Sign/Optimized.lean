@@ -11,9 +11,9 @@ open VG VG.AArch64 VG.Impl.MlDsa.AArch64.Call
 open VG.Spec.MlDsa
 
 /-- Preserve the sampled mask and transform directly into its working slot.
-The destination coefficients are positive representatives below three q. -/
+The destination coefficients are signed representatives within ten q. -/
 def maskFinish (p : Params) (r : Nat) : Prog isa :=
-  callAt "vg_mldsa_ntt_positive_from" VG.Impl.MlDsa.AArch64.Optimized.Ntt.outNtt
+  callAt "vg_mldsa_ntt_lazy_from" VG.Impl.MlDsa.AArch64.Optimized.Ntt.outNtt
     [(.x0,.ptr (yhP p r)),(.x1,.ptr (yP p r))]
 
 /-- Accumulate a complete matrix row before one compensated inverse. -/

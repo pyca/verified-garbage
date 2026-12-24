@@ -17,28 +17,28 @@ open VG.Proof.MlDsa.AArch64.Optimized
 open VG.Spec.Sha3 (bytesAt)
 
 /-- `Â`, the first `a` tables of `s₁ ‖ s₂`, and `c` polynomials of `t̂₀`, which keep
-the positive representatives of their transforms. -/
-structure PositiveID (p : Params) (S : Nat) (σ : State) (a c : Nat) (s : State) : Prop where
+the signed representatives of their transforms. -/
+structure LazyID (p : Params) (S : Nat) (σ : State) (a c : Nat) (s : State) : Prop where
   im : IM p S σ s
   roots : StaticRoots S s
   tabs : TFam p s a (skB p σ)
   t0 : PosFam s (t0Base p) c (T0v p σ)
 
-theorem PositiveID.step {p : Params} {S : Nat} {σ s t : State} {a c : Nat}
-    (h : PositiveID p S σ a c s) {ws : List (Ptr × Nat)}
+theorem LazyID.step {p : Params} {S : Nat} {σ s t : State} {a c : Nat}
+    (h : LazyID p S σ a c s) {ws : List (Ptr × Nat)}
     (hP : PPostB S s t ws) (hy : t.syms=s.syms) (hc : idChk p ws a c=true)
-    (hw : ∀ w∈ws,inB (sgW p) w.1 w.2=true) : PositiveID p S σ a c t := by
+    (hw : ∀ w∈ws,inB (sgW p) w.1 w.2=true) : LazyID p S σ a c t := by
   simp only [idChk,Bool.and_eq_true] at hc
   obtain ⟨⟨hi,h1⟩,h0⟩ := hc
   exact ⟨h.im.step hP hi,h.roots.step_layout h.im.st.lay hP hy hw,
     h.tabs.keep h.im.st.lay hP h1,h.t0.keep h.im.st.lay hP h0⟩
 
-theorem positiveDecode_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
+theorem lazyDecode_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     {σ s : State} {a c : Nat} {src : Ptr} {len x y j : Nat}
     (hp : (x,y)∈bitPackParams) (hl : len=32*bitlen (x+y))
-    (hc : decChk p a c src len j=true) (h : PositiveID p S σ a c s) :
-    WP isa (positiveDecode P src len x y j) s fun t => PositiveID p S σ a c t ∧
-      PosPl t j (ntt (toRq (bitUnpack (bytesAt s.mem (pa s src) len) x y))) := by
+    (hc : decChk p a c src len j=true) (h : LazyID p S σ a c s) :
+    WP isa (lazyDecode P src len x y j) s fun t => LazyID p S σ a c t ∧
+      LazyPl t j (ntt (toRq (bitUnpack (bytesAt s.mem (pa s src) len) x y))) := by
   simp only [decChk,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨hu,hn⟩,hk⟩,_⟩ := hc
   have hn' := hn
@@ -52,9 +52,9 @@ theorem positiveDecode_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     ⟨I1.roots.nttTableAt (I1.im.st.lay.inW hw),I1.roots.forward.readable⟩
   have hr : Reduced s1.mem (pa s1 (pS j)) := by
     rw [hP1.pa (pS_bases j)]; exact hq1.1
-  refine WP.mono_syms (positiveNttAt_layout I1.im.st.lay hin hw ht hr)
+  refine WP.mono_syms (lazyNttAt_layout I1.im.st.lay hin hw ht hr)
     fun s2 ⟨hP2,_,hq2⟩ hy2 => ⟨I1.step hP2 hy2 hk hws,?_⟩
-  change PosPolyIs s2.mem (pa s2 (pS j)) _
+  change LazyPolyIs s2.mem (pa s2 (pS j)) _
   rw [hP2.pa (pS_bases j)]
   rw [hP1.pa (pS_bases j),hq1.2] at hq2
   rw [hP1.pa (pS_bases j)]
@@ -64,8 +64,8 @@ section
 variable {p : Params} {S : Nat} {σ s : State}
 
 /-- Table `j`. -/
-theorem smallTable_step (hc : dChk p=true) {j : Nat} (hj : j<nTab p) (h : PositiveID p S σ j 0 s) :
-    WP isa (smallTableAt p j) s (PositiveID p S σ (j+1) 0) := by
+theorem smallTable_step (hc : dChk p=true) {j : Nat} (hj : j<nTab p) (h : LazyID p S σ j 0 s) :
+    WP isa (smallTableAt p j) s (LazyID p S σ (j+1) 0) := by
   obtain ⟨c,ck⟩ := (dChk_spec hc).1 j hj
   simp only [tbChk,Bool.and_eq_true] at c
   have hw := c.1
@@ -79,9 +79,9 @@ theorem smallTable_step (hc : dChk p=true) {j : Nat} (hj : j<nTab p) (h : Positi
   rw [← sLen_eq,sk_slice h.im.st (ck i hi)]
 
 /-- The tables of `s₁ ‖ s₂`. -/
-theorem secretTables_ok (hc : dChk p=true) (hs : PositiveID p S σ 0 0 s) :
-    WP isa (secretTables p) s (PositiveID p S σ (nTab p) 0) := by
-  have h := seqR_ok (I := fun j s => PositiveID p S σ j 0 s) (nTab p) 0
+theorem secretTables_ok (hc : dChk p=true) (hs : LazyID p S σ 0 0 s) :
+    WP isa (secretTables p) s (LazyID p S σ (nTab p) 0) := by
+  have h := seqR_ok (I := fun j s => LazyID p S σ j 0 s) (nTab p) 0
     (fun j _ hj s h => smallTable_step hc (by omega_using [hj]) h) s hs
   rw [Nat.zero_add] at h
   exact h
@@ -93,11 +93,11 @@ variable {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
   (hc : dChk p=true) {σ s : State}
 include hP hc
 
-theorem positiveDecodeT0_ok {i : Nat} (hi : i<p.k) (hs : PositiveID p S σ (nTab p) i s) :
-    WP isa (positiveDecode P (.x25,skT0 p i) 416 4095 4096 (t0Base p+i)) s
-      (PositiveID p S σ (nTab p) (i+1)) := by
+theorem lazyDecodeT0_ok {i : Nat} (hi : i<p.k) (hs : LazyID p S σ (nTab p) i s) :
+    WP isa (lazyDecode P (.x25,skT0 p i) 416 4095 4096 (t0Base p+i)) s
+      (LazyID p S σ (nTab p) (i+1)) := by
   obtain ⟨c,ck⟩ := (dChk_spec hc).2.1 i hi
-  refine WP.mono (positiveDecode_ok hP (by decide) (by decide) c hs)
+  refine WP.mono (lazyDecode_ok hP (by decide) (by decide) c hs)
     fun t ⟨I,hq⟩ => ⟨I.im,I.roots,I.tabs,I.t0.snoc ?_⟩
   have e : skT0 p i = 128 + VG.Proof.MlDsa.Sign.lenS p * p.ℓ + VG.Proof.MlDsa.Sign.lenS p * p.k + 32 * 13 * i := by
     unfold skT0 VG.Proof.MlDsa.Sign.lenS sLen; rw [Nat.mul_add]; omega_using []
@@ -105,11 +105,11 @@ theorem positiveDecodeT0_ok {i : Nat} (hi : i<p.k) (hs : PositiveID p S σ (nTab
   exact hq
 
 /-- `t̂₀`. -/
-theorem decodeT0_ok (hs : PositiveID p S σ (nTab p) 0 s) :
-    WP isa (decodeT0 P p) s (PositiveID p S σ (nTab p) p.k) := by
+theorem decodeT0_ok (hs : LazyID p S σ (nTab p) 0 s) :
+    WP isa (decodeT0 P p) s (LazyID p S σ (nTab p) p.k) := by
   unfold decodeT0
-  simpa only [Nat.zero_add] using seqR_ok (I := fun i s => PositiveID p S σ (nTab p) i s) p.k 0
-    (fun i _ hi s h => positiveDecodeT0_ok hP hc (by omega_using [hi]) h) s hs
+  simpa only [Nat.zero_add] using seqR_ok (I := fun i s => LazyID p S σ (nTab p) i s) p.k 0
+    (fun i _ hi s h => lazyDecodeT0_ok hP hc (by omega_using [hi]) h) s hs
 
 end
 

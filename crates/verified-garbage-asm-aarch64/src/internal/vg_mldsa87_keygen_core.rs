@@ -113,19 +113,19 @@ bl {vg_mldsa_eta2_pack3}
 .inst 0xf9000b29,0xf9420f49,0xf9000f29,0xf9420349,0xf9000369,0xf9420749,0xf9000769,0xf9420b49
 .inst 0xf9000b69,0xf9420f49,0xf9000f69,0xf9423349,0xf9001369,0xf9423749,0xf9001769,0xf9423b49
 .inst 0xf9001b69,0xf9423f49,0xf9001f69,0xd29e0000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0xd29e8000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0xd29f0000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0xd29f8000,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0x52800000,0x72a00020,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0x52808000,0x72a00020,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0x52810000,0x72a00020,0x8b000340
-bl {vg_mldsa_ntt_positive}
+bl {vg_mldsa_ntt_lazy}
 .inst 0xd2800009,0xf2a00029,0xf2c00049,0xf2e00009
 bl {vg_mldsa_seed_indices}
 .inst 0x91160340,0xd2820001,0x8b010341,0x52860002,0x72a00022,0x8b020342,0xf9400ff0,0xd63f0200
@@ -332,7 +332,7 @@ bl {vg_mldsa_row_pack}
 .p2align 6",
         vg_mldsa_rej_bounded_parse3 = sym crate::mldsa44::vg_mldsa_rej_bounded_parse3::vg_mldsa_rej_bounded_parse3,
         vg_mldsa_eta2_pack3 = sym crate::mldsa44::vg_mldsa_eta2_pack3::vg_mldsa_eta2_pack3,
-        vg_mldsa_ntt_positive = sym crate::mldsa44::vg_mldsa_ntt_positive::vg_mldsa_ntt_positive,
+        vg_mldsa_ntt_lazy = sym crate::mldsa44::vg_mldsa_ntt_lazy::vg_mldsa_ntt_lazy,
         vg_mldsa_seed_indices = sym crate::mldsa44::vg_mldsa_seed_indices::vg_mldsa_seed_indices,
         vg_mldsa_mask_polys = sym crate::mldsa44::vg_mldsa_mask_polys::vg_mldsa_mask_polys,
         vg_mldsa_dot_inverse7 = sym crate::mldsa87::vg_mldsa_dot_inverse7::vg_mldsa_dot_inverse7,

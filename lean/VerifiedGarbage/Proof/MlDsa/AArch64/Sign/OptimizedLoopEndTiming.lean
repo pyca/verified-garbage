@@ -24,7 +24,7 @@ open VG.Proof.MlDsa.Sign
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
-theorem positiveDecF {D : Nat} {p : Params} (hc : lChk p = true) {σ : State} {s : State} (hk : PositiveIK p D σ s) :
+theorem lazyDecF {D : Nat} {p : Params} (hc : lChk p = true) {σ : State} {s : State} (hk : LazyIK p D σ s) :
     WP isa (.block cntDec) s fun s' =>
       s'.gpr .x9 = s.mem.readW (pa s (sc oCNT)) 64 - BitVec.ofNat 64 1 ∧ s'.gpr .x24 = s.gpr .x24 ∧
       bytesAt s'.mem (pa s' (sc oCT)) (cLen p) = bytesAt s.mem (pa s (sc oCT)) (cLen p) ∧
@@ -60,35 +60,35 @@ theorem liftRootQ {E I J G Q₀ Q F : State → State → Prop} {c : Prog isa}
 
 end
 
-theorem PositiveLP.il {p : Params} {D : Nat} {σ : State} {t : Nat} {s : State} (h : PositiveLP p D σ t s) (hz : s.gpr .x9 ≠ 0) :
-    PositiveIL p D σ (t + 1) s := by
+theorem LazyLP.il {p : Params} {D : Nat} {σ : State} {t : Nat} {s : State} (h : LazyLP p D σ t s) (hz : s.gpr .x9 ≠ 0) :
+    LazyIL p D σ (t + 1) s := by
   rcases h with ⟨_, h⟩ | ⟨h, _⟩
   · exact h
   · exact absurd h hz
 
-theorem PositiveLP.xs {p : Params} {D : Nat} {σ : State} {t : Nat} {s : State} (h : PositiveLP p D σ t s) (hz : s.gpr .x9 = 0) :
-    PositiveXS p D σ s := by
+theorem LazyLP.xs {p : Params} {D : Nat} {σ : State} {t : Nat} {s : State} (h : LazyLP p D σ t s) (hz : s.gpr .x9 = 0) :
+    LazyXS p D σ s := by
   rcases h with ⟨h, _⟩ | ⟨_, h⟩
   · exact absurd hz h
   · exact h
 
-abbrev PositiveOX (p : Params) (D : Nat) (x y : State) : Prop :=
-  RootRS p D (fun _ _ => True) (PositiveXS p D) x y ∧ x.gpr .x24 = y.gpr .x24 ∧
+abbrev LazyOX (p : Params) (D : Nat) (x y : State) : Prop :=
+  RootRS p D (fun _ _ => True) (LazyXS p D) x y ∧ x.gpr .x24 = y.gpr .x24 ∧
     (x.gpr .x24 = 1 → bytesAt x.mem (pa x (sc oCT)) (cLen p) = bytesAt y.mem (pa y (sc oCT)) (cLen p) ∧
       ∃ f, HFam x 5 p.k f ∧ HFam y 5 p.k f)
 
-abbrev PositiveIX (p : Params) (D : Nat) (t : Nat) (x y : State) : Prop :=
+abbrev LazyIX (p : Params) (D : Nat) (t : Nat) (x y : State) : Prop :=
   x.gpr .x9 = y.gpr .x9 ∧
-    (x.gpr .x9 ≠ 0 → RootRS p D (LeakEq p (t + 1)) (fun σ s => PositiveIL p D σ (t + 1) s) x y) ∧
-    (x.gpr .x9 = 0 → PositiveOX p D x y)
+    (x.gpr .x9 ≠ 0 → RootRS p D (LeakEq p (t + 1)) (fun σ s => LazyIL p D σ (t + 1) s) x y) ∧
+    (x.gpr .x9 = 0 → LazyOX p D x y)
 
 section
 variable {p : Params} {D : Nat}
-theorem positiveEndPF_tr (h3 : Ok3 p) (hp : ParamsOk p) (hc : lChk p = true) {t : Nat} :
-    RelCT isa (fun x y => RootRS p D (LeakEq p t) (fun σ s => PositiveEP p D σ t s ∨ PositiveEF p D σ t s) x y ∧ True)
-      (.block cntDec) (PositiveIX p D t) := by
-  refine liftRootQ (J := fun σ s => PositiveLP p D σ t s) (fun σ s _ h => WP.conj (positiveDecEnd h3 hp hc (h.elim .inl (.inr ∘ .inl)))
-      (positiveDecF hc (h.elim (·.k) (·.k))))
+theorem lazyEndPF_tr (h3 : Ok3 p) (hp : ParamsOk p) (hc : lChk p = true) {t : Nat} :
+    RelCT isa (fun x y => RootRS p D (LeakEq p t) (fun σ s => LazyEP p D σ t s ∨ LazyEF p D σ t s) x y ∧ True)
+      (.block cntDec) (LazyIX p D t) := by
+  refine liftRootQ (J := fun σ s => LazyLP p D σ t s) (fun σ s _ h => WP.conj (lazyDecEnd h3 hp hc (h.elim .inl (.inr ∘ .inl)))
+      (lazyDecF hc (h.elim (·.k) (·.k))))
     (lrel_tr (fun x y h => h.1.1.lrel fun σ s h => h.elim (·.k.d.im.st) (·.k.d.im.st)) (by taint_decide)) ?_
   intro σ₁ σ₂ x y x' y' p₁ p₂ hpub he i₁ i₂ _ j₁ j₂ ⟨z₁, r₁, b₁, h₁⟩ ⟨z₂, r₂, b₂, h₂⟩ _ roots
   rcases i₁ with e₁ | f₁ <;> rcases i₂ with e₂ | f₂
@@ -106,9 +106,9 @@ theorem positiveEndPF_tr (h3 : Ok3 p) (hp : ParamsOk p) (hc : lChk p = true) {t 
       j₁.il h, j₂.il (zxy ▸ h)⟩, roots⟩, fun h => ⟨⟨⟨σ₁, σ₂, p₁, p₂, hpub, trivial, j₁.xs h, j₂.xs (zxy ▸ h)⟩, roots⟩,
       by rw [r₁, r₂, f₁.x24, f₂.x24], fun h1 => absurd (h1.symm.trans (r₁.trans f₁.x24)) (by decide)⟩⟩
 
-theorem positiveEndB_tr (h3 : Ok3 p) (hp : ParamsOk p) (hc : lChk p = true) {t : Nat} :
-    RelCT isa (fun x y => RootRS p D (LeakEq p t) (fun σ s => PositiveEB p D σ t s) x y ∧ True) (.block cntDec) (PositiveIX p D t) := by
-  refine liftRootQ (J := fun σ s => PositiveLP p D σ t s) (fun σ s _ h => WP.conj (positiveDecEnd h3 hp hc (.inr (.inr h))) (positiveDecF hc h.k))
+theorem lazyEndB_tr (h3 : Ok3 p) (hp : ParamsOk p) (hc : lChk p = true) {t : Nat} :
+    RelCT isa (fun x y => RootRS p D (LeakEq p t) (fun σ s => LazyEB p D σ t s) x y ∧ True) (.block cntDec) (LazyIX p D t) := by
+  refine liftRootQ (J := fun σ s => LazyLP p D σ t s) (fun σ s _ h => WP.conj (lazyDecEnd h3 hp hc (.inr (.inr h))) (lazyDecF hc h.k))
     (lrel_tr (fun x y h => h.1.1.lrel fun σ s h => h.k.d.im.st) (by taint_decide)) ?_
   intro σ₁ σ₂ x y x' y' p₁ p₂ hpub _ e₁ e₂ _ j₁ j₂ ⟨z₁, r₁, _⟩ ⟨z₂, r₂, _⟩ _ roots
   have zx : x'.gpr .x9 = 0 := by rw [z₁, e₁.cnt, one_sub_one]

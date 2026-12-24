@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_mldsa_ntt_positive_from.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_mldsa_ntt_lazy_from.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_mldsa_ntt_positive_from:
+vg_mldsa_ntt_lazy_from:
 	add x11, x1, #0
 	adrp x1, {VG_MLDSA_NTT_EXPANDED}
 	add x1, x1, {VG_MLDSA_NTT_EXPANDED}
@@ -519,54 +519,6 @@ vg_mldsa_ntt_positive_from:
 	zip1 v29.4s, v23.4s, v24.4s
 	zip2 v4.4s, v3.4s, v4.4s
 	zip2 v24.4s, v23.4s, v24.4s
-	sshr v3.4s, v5.4s, #23
-	sshr v23.4s, v25.4s, #23
-	mls v5.4s, v3.4s, v16.4s
-	mls v25.4s, v23.4s, v16.4s
-	add v5.4s, v5.4s, v16.4s
-	add v25.4s, v25.4s, v16.4s
-	sshr v3.4s, v6.4s, #23
-	sshr v23.4s, v26.4s, #23
-	mls v6.4s, v3.4s, v16.4s
-	mls v26.4s, v23.4s, v16.4s
-	add v6.4s, v6.4s, v16.4s
-	add v26.4s, v26.4s, v16.4s
-	sshr v3.4s, v0.4s, #23
-	sshr v23.4s, v20.4s, #23
-	mls v0.4s, v3.4s, v16.4s
-	mls v20.4s, v23.4s, v16.4s
-	add v0.4s, v0.4s, v16.4s
-	add v20.4s, v20.4s, v16.4s
-	sshr v3.4s, v1.4s, #23
-	sshr v23.4s, v21.4s, #23
-	mls v1.4s, v3.4s, v16.4s
-	mls v21.4s, v23.4s, v16.4s
-	add v1.4s, v1.4s, v16.4s
-	add v21.4s, v21.4s, v16.4s
-	sshr v3.4s, v7.4s, #23
-	sshr v23.4s, v27.4s, #23
-	mls v7.4s, v3.4s, v16.4s
-	mls v27.4s, v23.4s, v16.4s
-	add v7.4s, v7.4s, v16.4s
-	add v27.4s, v27.4s, v16.4s
-	sshr v3.4s, v2.4s, #23
-	sshr v23.4s, v22.4s, #23
-	mls v2.4s, v3.4s, v16.4s
-	mls v22.4s, v23.4s, v16.4s
-	add v2.4s, v2.4s, v16.4s
-	add v22.4s, v22.4s, v16.4s
-	sshr v3.4s, v28.4s, #23
-	sshr v23.4s, v29.4s, #23
-	mls v28.4s, v3.4s, v16.4s
-	mls v29.4s, v23.4s, v16.4s
-	add v28.4s, v28.4s, v16.4s
-	add v29.4s, v29.4s, v16.4s
-	sshr v3.4s, v4.4s, #23
-	sshr v23.4s, v24.4s, #23
-	mls v4.4s, v3.4s, v16.4s
-	mls v24.4s, v23.4s, v16.4s
-	add v4.4s, v4.4s, v16.4s
-	add v24.4s, v24.4s, v16.4s
 	str q5, [x2, #0]
 	str q6, [x2, #16]
 	str q0, [x2, #32]

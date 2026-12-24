@@ -709,9 +709,9 @@ open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (Keep wp_scalar wp_vop)
 
 theorem productConst_ok (s : State) :
-    WP isa (.block (VG.Impl.MlDsa.AArch64.Arith.movW .x10 4236238847 ++
+    WP isa (.block (VG.Impl.MlDsa.AArch64.Arith.movW .x10 58728449 ++
       ([.vop (.dup .s4 .v30 .x10)] : List Instr))) s fun t =>
-    Keep [.x10] s t ∧ t.mem=s.mem ∧ t.v .v30=HighPack.repeatedWord 4236238847 := by
+    Keep [.x10] s t ∧ t.mem=s.mem ∧ t.v .v30=HighPack.repeatedWord 58728449 := by
   refine wp_scalar (by rfl) (VG.Proof.MlDsa.AArch64.Arith.movW_ok .x10 _ s)
     fun a ⟨⟨ha,hm⟩,hk⟩ hv => ?_
   refine wp_vop (d := .v30) rfl fun t ht => WP.block_nil_iff.mpr ?_
@@ -788,7 +788,7 @@ open VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG.Impl.MlDsa.AArch64.Optimized.Inverse (localOffset)
 
 def init : List Instr :=
-  VG.Impl.MlDsa.AArch64.Arith.movW .x10 4236238847 ++ [.vop (.dup .s4 .v30 .x10)] ++
+  VG.Impl.MlDsa.AArch64.Arith.movW .x10 58728449 ++ [.vop (.dup .s4 .v30 .x10)] ++
   VG.Impl.MlDsa.AArch64.Optimized.Paired.vc .v31 8380417 ++ [.movz .x .x11 8 0]
 
 theorem initCounter_ok (s : State) : WP isa (.block [.movz .x .x11 8 0]) s fun t =>
@@ -1184,24 +1184,24 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64 VG.Spec.MlDsa VG.Proof.MlDsa.Arith
 
 theorem productValues_bound {m : Mem} {a b : Addr} {f g : Poly}
-    (hf : PosPolyIs m a f) (hg : PosPolyIs m b g) {u : Nat} (hu : u<8) :
+    (hf : LazyPolyIs m a f) (hg : LazyPolyIs m b g) {u : Nat} (hu : u<8) :
     BankBound (productValues m a b u) 8380417 := by
   intro j e he
   rw [productValues_word _ _ _ _ _ he]
   have hi : 32*u+4*j.val+e<n := by change 32*u+4*j.val+e<256; omega_using [hu, he]
   have h := centeredProduct_bounds _ _ (hf.bound _ hi) (hg.bound _ hi)
   change -8380417≤_ ∧ _≤8380417
-  change -8380417≤_ ∧ _≤147168 at h
+  change -8380417≤_ ∧ _<8380417 at h
   omega_using [h]
 
 theorem productValues_field {m : Mem} {a b : Addr} {f g : Poly}
-    (hf : PosPolyIs m a f) (hg : PosPolyIs m b g) {u : Nat} (hu : u<8) :
+    (hf : LazyPolyIs m a f) (hg : LazyPolyIs m b g) {u : Nat} (hu : u<8) :
     InnerBankField u (productValues m a b u) (Representation.product true f g) := by
   intro j e he
   rw [productValues_word _ _ _ _ _ he]
   have hi : 32*u+4*j.val+e<n := by change 32*u+4*j.val+e<256; omega_using [hu, he]
   have hs := centeredProduct_scaled _ _ (hf.bound _ hi) (hg.bound _ hi)
-  rw [ofInt_nat_eq,ofInt_nat_eq,← polyAt_get _ _ hi,← polyAt_get _ _ hi,hf.value,hg.value] at hs
+  rw [← signedPolyAt_get _ _ hi,← signedPolyAt_get _ _ hi,hf.value,hg.value] at hs
   have hc : ofInt 4294967296 * montgomeryRInv = 1 := by decide +kernel
   have hv := congrArg (fun x : Zq => x * montgomeryRInv) hs
   rw [Fin.mul_assoc,hc,Fin.mul_one] at hv
@@ -1280,8 +1280,8 @@ section
 namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64 VG.Spec.MlDsa VG.Proof.MlDsa.Arith
 
-theorem positiveReduced_is {m : Mem} {p : Addr} (h : PositiveReduced m p) :
-    PosPolyIs m p (polyAt m p) := ⟨h,rfl⟩
+theorem lazyReduced_is {m : Mem} {p : Addr} (h : LazyReduced m p) :
+    LazyPolyIs m p (signedPolyAt m p) := ⟨h,rfl⟩
 
 end VG.Proof.MlDsa.AArch64.Optimized.Inverse
 
@@ -1469,10 +1469,10 @@ def pairPolyPtr (p : Addr) (j : Nat) : Addr := p+BitVec.ofNat 64 (1024*j)
 
 /-- Compose the existing NTT product and inverse-transform specifications. -/
 def pairedProduct (m : Mem) (challenge secret : Addr) (j : Nat) : Poly :=
-  nttInv (multiplyNTT (polyAt m challenge) (polyAt m (pairPolyPtr secret j)))
+  nttInv (multiplyNTT (signedPolyAt m challenge) (signedPolyAt m (pairPolyPtr secret j)))
 
 def pairedProductsReduced (m : Mem) (challenge secret : Addr) : Prop :=
-  PositiveReduced m challenge ∧ ∀j<2,PositiveReduced m (pairPolyPtr secret j)
+  LazyReduced m challenge ∧ ∀j<2,LazyReduced m (pairPolyPtr secret j)
 
 def pairedHintSig : Sig where
   params := [("challenge",.array false .u32 256),("secret",.array false .u32 512),
@@ -1579,9 +1579,9 @@ theorem valuesAt_productValues (m : Mem) (a b : Addr) (u : Nat) (poly : Fin 2) :
 /-- The paired five-layer transform preserves the exact field meaning and
 its signed 32q bound for either polynomial. -/
 theorem fiveValues_field {m : Mem} {a b : Addr} {u : Nat} {poly : Fin 2} {f g : Poly}
-    (hu : u<8) (hf : PosPolyIs m a f)
-    (hg : PosPolyIs m (b+BitVec.ofNat 64 (1024*poly.val)) g) :
-    BankBound (Inverse.fiveValues u
+    (hu : u<8) (hf : LazyPolyIs m a f)
+    (hg : LazyPolyIs m (b+BitVec.ofNat 64 (1024*poly.val)) g) :
+    Inverse.BankBound (Inverse.fiveValues u
       (valuesAt m (a+BitVec.ofNat 64 (128*u)) (b+BitVec.ofNat 64 (128*u)) poly)) 268173344 ∧
     InnerBankField u (Inverse.fiveValues u
       (valuesAt m (a+BitVec.ofNat 64 (128*u)) (b+BitVec.ofNat 64 (128*u)) poly))
@@ -1606,8 +1606,8 @@ result, with the signed range needed by the remaining inverse layers. -/
 theorem firstPass_finalBank_field {m : Mem} {p a b : Addr} {u : Nat} (hu : u<8)
     (ha : (⟨a,1024⟩ : Region).Disjoint ⟨p,2048⟩)
     (hb : (⟨b,2048⟩ : Region).Disjoint ⟨p,2048⟩) (poly : Fin 2) {f g : Poly}
-    (hf : PosPolyIs m a f) (hg : PosPolyIs m (b+BitVec.ofNat 64 (1024*poly.val)) g) :
-    BankBound (readPair (firstPassMem m p a b 8) (p+BitVec.ofNat 64 (16*u)) 128 poly) 268173344 ∧
+    (hf : LazyPolyIs m a f) (hg : LazyPolyIs m (b+BitVec.ofNat 64 (1024*poly.val)) g) :
+    Inverse.BankBound (readPair (firstPassMem m p a b 8) (p+BitVec.ofNat 64 (16*u)) 128 poly) 268173344 ∧
     ∀j : Fin 8, ∀e<4,
       ofInt (vword ((readPair (firstPassMem m p a b 8) (p+BitVec.ofNat 64 (16*u)) 128 poly)[j.val]) e).toInt =
       (InverseTraversal.run InverseTraversal.localSchedule (Representation.product true f g))[32*j.val+4*u+e]! := by
@@ -1641,7 +1641,7 @@ product in the strict signed interval expected by the fused checks. -/
 theorem rawFinal_field {m : Mem} {p a b : Addr} {u : Nat} (hu : u<8)
     (ha : (⟨a,1024⟩ : Region).Disjoint ⟨p,2048⟩)
     (hb : (⟨b,2048⟩ : Region).Disjoint ⟨p,2048⟩) (poly : Fin 2) {f g : Poly}
-    (hf : PosPolyIs m a f) (hg : PosPolyIs m (b+BitVec.ofNat 64 (1024*poly.val)) g)
+    (hf : LazyPolyIs m a f) (hg : LazyPolyIs m (b+BitVec.ofNat 64 (1024*poly.val)) g)
     (i : Fin 8) {e : Nat} (he : e<4) :
     let v := Inverse.rawFinalValues (readPair (firstPassMem m p a b 8) (p+BitVec.ofNat 64 (16*u)) 128 poly);
     -8380417<(vword v[i.val] e).toInt ∧ (vword v[i.val] e).toInt<2*8380417 ∧
@@ -1786,7 +1786,7 @@ theorem pairedSat_coeff_zero {p : Nat} (hp : p≤32768) {i : Nat} (hi : i<n) :
     simp only [constMem,ha,ite_false]
     simp
 
-theorem pairedSat_positive {p : Nat} (hp : p≤32768) : PositiveReduced pairedSatMem (BitVec.ofNat 64 p) := by
+theorem pairedSat_lazy {p : Nat} (hp : p≤32768) : LazyReduced pairedSatMem (BitVec.ofNat 64 p) := by
   intro i hi
   rw [pairedSat_coeff_zero hp hi]
   decide
@@ -1806,9 +1806,9 @@ section
 namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
 open VG VG.AArch64 VG.Spec.MlDsa
 
-theorem positiveReduced_frame {rs : List Region} {m m' : Mem} {p : Addr}
+theorem lazyReduced_frame {rs : List Region} {m m' : Mem} {p : Addr}
     (hf : Frame rs m m') (hd : ∀r∈rs,(⟨p,1024⟩:Region).Disjoint r)
-    (hp : PositiveReduced m p) : PositiveReduced m' p := by
+    (hp : LazyReduced m p) : LazyReduced m' p := by
   intro i hi
   rw [VG.Proof.MlDsa.Verify.coeffAt_congr (VG.Proof.MlKem.bytes_frame hf hd (by decide)) hi]
   exact hp i hi
@@ -1821,8 +1821,8 @@ theorem pairedProduct_frame {rs : List Region} {m m' : Mem} {challenge secret : 
   have hp : ∀r∈rs,(⟨pairPolyPtr secret j,1024⟩:Region).Disjoint r := by
     intro r hr
     exact (hs r hr).sub_left (Offset.sub_base secret (by omega_using [hj]))
-  rw [pairedProduct,VG.Proof.MlDsa.Verify.polyAt_frame hf hc,
-    VG.Proof.MlDsa.Verify.polyAt_frame hf hp]
+  rw [pairedProduct,signedPolyAt_congr fun i hi => VG.Proof.MlDsa.Arith.coeffAt_frame hf hc hi,
+    signedPolyAt_congr fun i hi => VG.Proof.MlDsa.Arith.coeffAt_frame hf hp hi]
   rfl
 
 theorem pairedProductsReduced_frame {rs : List Region} {m m' : Mem} {challenge secret : Addr}
@@ -1830,9 +1830,9 @@ theorem pairedProductsReduced_frame {rs : List Region} {m m' : Mem} {challenge s
     (hc : ∀r∈rs,(⟨challenge,1024⟩:Region).Disjoint r)
     (hs : ∀r∈rs,(⟨secret,2048⟩:Region).Disjoint r)
     (hp : pairedProductsReduced m challenge secret) : pairedProductsReduced m' challenge secret := by
-  refine ⟨positiveReduced_frame hf hc hp.1,?_⟩
+  refine ⟨lazyReduced_frame hf hc hp.1,?_⟩
   intro j hj
-  apply positiveReduced_frame hf _ (hp.2 j hj)
+  apply lazyReduced_frame hf _ (hp.2 j hj)
   intro r hr
   exact (hs r hr).sub_left (Offset.sub_base secret (by omega_using [hj]))
 

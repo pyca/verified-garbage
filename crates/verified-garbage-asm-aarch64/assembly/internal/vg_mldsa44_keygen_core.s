@@ -396,16 +396,16 @@ vg_mldsa44_keygen_core:
 	str x9, [x27, #56]
 	movz x0, #20480, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #21504, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #22528, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #23552, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x9, #0, lsl #0
 	movk x9, #1, lsl #16
 	movk x9, #2, lsl #32

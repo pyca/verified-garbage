@@ -22,12 +22,12 @@ def RootSymbolsEq (x y : State) : Prop :=
 def RootRS (p : Params) (S : Nat) (E I : State → State → Prop) (x y : State) : Prop :=
   RS p S E I x y ∧ RootSymbolsEq x y
 
-theorem positiveDecode_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
+theorem lazyDecode_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     {a c : Nat} {src : Ptr} {len x y j : Nat}
     (hp : (x,y)∈bitPackParams) (hl : len=32*bitlen (x+y))
     (hc : decChk p a c src len j=true) :
     RelCT isa (fun s t => LRel S (sgR p) (sgW p) s t ∧ StaticRoots S s ∧ StaticRoots S t ∧ RootSymbolsEq s t)
-      (positiveDecode P src len x y j) fun _ _ => True := by
+      (lazyDecode P src len x y j) fun _ _ => True := by
   simp only [decChk,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨hu,hn⟩,_⟩,_⟩ := hc
   simp only [ipChkS,ipChk,Bool.and_eq_true] at hn
@@ -37,14 +37,14 @@ theorem positiveDecode_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
   let J := fun tab (s : State) => I tab s ∧ Reduced s.mem (pa s (pS j))
   have ht (tab : Addr) : RelCT isa
       (fun s t => LRel S (sgR p) (sgW p) s t ∧ I tab s ∧ I tab t)
-      (positiveDecode P src len x y j) fun _ _ => True := by
+      (lazyDecode P src len x y j) fun _ _ => True := by
     apply seqL (I := I tab) (J := J tab)
     · exact RelCT.mono (bupAt_tr hP hp hl hu) (fun _ _ h => h.1) (fun _ _ h => h)
     · intro s L h
       exact WP.mono_syms (bupAt_ok hP L hp hl hu) fun t ht hy =>
         ⟨⟨_,ht.1⟩,⟨h.1.step_layout L ht.1 hy hws,by rw [hy]; exact h.2⟩,
           by rw [ht.1.pa (pS_bases j)]; exact ht.2.2.1⟩
-    · apply positiveNttAt_tr (S := S) (ptr_ok (pS_bases j))
+    · apply lazyNttAt_tr (S := S) (ptr_ok (pS_bases j))
       intro s t h
       have ready (z : State) (L : Lay S (sgR p) (sgW p) z) (hz : J tab z) : NttCallReady (pS j) z :=
         ⟨L.nwp hin,hz.1.1.nttTableAt (L.inW hw),hz.2,
@@ -74,10 +74,10 @@ theorem liftRootT {p : Params} {S : Nat} {E I J : State → State → Prop} {cod
 
 /-- The tables of the secret vectors leak only the public layout. -/
 theorem secretTables_tr {S : Nat} {p : Params} (hc : dChk p=true) {E : State → State → Prop} :
-    RelCT isa (RootRS p S E (PositiveID p S · 0 0)) (secretTables p) (RootRS p S E (PositiveID p S · (nTab p) 0)) := by
+    RelCT isa (RootRS p S E (LazyID p S · 0 0)) (secretTables p) (RootRS p S E (LazyID p S · (nTab p) 0)) := by
   unfold secretTables
   simpa only [Nat.zero_add] using
-    seqR_tr (Q := fun j => RootRS p S E (PositiveID p S · j 0)) (nTab p) 0
+    seqR_tr (Q := fun j => RootRS p S E (LazyID p S · j 0)) (nTab p) 0
       (fun j _ hj => liftRootT (fun _ _ h => ⟨h.im.st,h.roots⟩)
         (fun _ _ _ h => smallTable_step hc (by omega_using [hj]) h) (by
           have h := ((dChk_spec hc).1 j (by omega_using [hj])).1
@@ -87,14 +87,14 @@ theorem secretTables_tr {S : Nat} {p : Params} (hc : dChk p=true) {E : State →
 /-- Decoding `t̂₀` leaks only the public layout and artifact addresses. -/
 theorem decodeT0_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hc : dChk p=true) {E : State → State → Prop} :
-    RelCT isa (RootRS p S E (PositiveID p S · (nTab p) 0)) (decodeT0 P p)
-      (RootRS p S E (PositiveID p S · (nTab p) p.k)) := by
+    RelCT isa (RootRS p S E (LazyID p S · (nTab p) 0)) (decodeT0 P p)
+      (RootRS p S E (LazyID p S · (nTab p) p.k)) := by
   have hs := dChk_spec hc
   unfold decodeT0
   simpa only [Nat.zero_add] using
-    seqR_tr (Q := fun i => RootRS p S E (PositiveID p S · (nTab p) i)) p.k 0
+    seqR_tr (Q := fun i => RootRS p S E (LazyID p S · (nTab p) i)) p.k 0
       (fun i _ hi => liftRootT (fun _ _ h => ⟨h.im.st,h.roots⟩)
-        (fun _ _ _ h => positiveDecodeT0_ok hP hc (by omega_using [hi]) h)
-        (positiveDecode_tr hP (by decide) (by decide) (hs.2.1 i (by omega_using [hi])).1))
+        (fun _ _ _ h => lazyDecodeT0_ok hP hc (by omega_using [hi]) h)
+        (lazyDecode_tr hP (by decide) (by decide) (hs.2.1 i (by omega_using [hi])).1))
 
 end VG.Proof.MlDsa.AArch64.Sign

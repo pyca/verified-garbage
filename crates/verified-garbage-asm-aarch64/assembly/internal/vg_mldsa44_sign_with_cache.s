@@ -223,7 +223,7 @@ vg_mldsa44_sign_with_cache:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #34816, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	add x0, x25, #1312
 	movz x1, #416, lsl #0
 	movz x2, #4095, lsl #0
@@ -233,7 +233,7 @@ vg_mldsa44_sign_with_cache:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #35840, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	add x0, x25, #1728
 	movz x1, #416, lsl #0
 	movz x2, #4095, lsl #0
@@ -243,7 +243,7 @@ vg_mldsa44_sign_with_cache:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #36864, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	add x0, x25, #2144
 	movz x1, #416, lsl #0
 	movz x2, #4095, lsl #0
@@ -253,7 +253,7 @@ vg_mldsa44_sign_with_cache:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #37888, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	b 29f
 28:
 	movz x0, #34816, lsl #0
@@ -374,7 +374,7 @@ vg_mldsa44_sign_with_cache:
 	add x0, x26, x0
 	movz x1, #14336, lsl #0
 	add x1, x26, x1
-	bl {vg_mldsa_ntt_positive_from}
+	bl {vg_mldsa_ntt_lazy_from}
 	ldr x9, [x26, #904]
 	add x9, x9, #1
 	strb w9, [x26, #1024]
@@ -391,7 +391,7 @@ vg_mldsa44_sign_with_cache:
 	add x0, x26, x0
 	movz x1, #15360, lsl #0
 	add x1, x26, x1
-	bl {vg_mldsa_ntt_positive_from}
+	bl {vg_mldsa_ntt_lazy_from}
 	ldr x9, [x26, #904]
 	add x9, x9, #2
 	strb w9, [x26, #1024]
@@ -408,7 +408,7 @@ vg_mldsa44_sign_with_cache:
 	add x0, x26, x0
 	movz x1, #16384, lsl #0
 	add x1, x26, x1
-	bl {vg_mldsa_ntt_positive_from}
+	bl {vg_mldsa_ntt_lazy_from}
 	ldr x9, [x26, #904]
 	add x9, x9, #3
 	strb w9, [x26, #1024]
@@ -425,7 +425,7 @@ vg_mldsa44_sign_with_cache:
 	add x0, x26, x0
 	movz x1, #17408, lsl #0
 	add x1, x26, x1
-	bl {vg_mldsa_ntt_positive_from}
+	bl {vg_mldsa_ntt_lazy_from}
 	movz x0, #22528, lsl #0
 	add x0, x26, x0
 	movz x1, #38912, lsl #0
@@ -697,7 +697,7 @@ vg_mldsa44_sign_with_cache:
 233:
 	movz x0, #5120, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #5120, lsl #0
 	add x0, x26, x0
 	movz x1, #34816, lsl #0

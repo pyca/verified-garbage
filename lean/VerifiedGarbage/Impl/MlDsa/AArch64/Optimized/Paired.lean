@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Arithmetic
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Round.Round
 public import VerifiedGarbage.Spec.MlDsa
 
@@ -13,18 +14,14 @@ def vr (i : Nat) : VReg := ([.v0,.v1,.v2,.v3,.v4,.v5,.v6,.v7,.v16,.v17,.v18,.v19
 def z (i : Nat) : Nat := (8380417-1753^Spec.MlDsa.bitRev8 i%8380417)%8380417
 def bar (x : Nat) : Nat := x*2^31/8380417
 def rootPair (off : Nat) : List Instr := [.ldrq .v28 .x1 off,.ldrq .v29 .x1 (off+16)]
-/-- One shared-challenge product, with centered REDC output. -/
+/-- One shared-challenge product, signed and within `q`. -/
 def productMont (d : VReg) : List Instr :=
- [.vop (.umull false .v26 .v24 .v25),.vop (.umull true .v27 .v24 .v25),
-  .vop (.perm .uzp1 .s4 .v28 .v26 .v27),.vop (.mul .v28 .v28 .v30),
-  .vop (.umlal false .v26 .v28 .v31),.vop (.umlal true .v27 .v28 .v31),
-  .vop (.perm .uzp2 .s4 d .v26 .v27)]
-def productCentered (d : VReg) : List Instr :=
- productMont d ++ ([.vop (.sub .s4 d d .v31)] : List Instr)
+ ([.vop (.smull false .v26 .v24 .v25),.vop (.smull true .v27 .v24 .v25)] : List Instr) ++
+ signedReduce .v26 .v27 .v28 d .v30 .v31
 def product (j : Nat) : List Instr :=
  ([.ldrq .v24 .x13 (16*j)] : List Instr) ++
  ([0,1].flatMap fun p =>
- ([.ldrq .v25 .x14 (1024*p+16*j)] : List Instr) ++ productCentered (vr (8*p+j)))
+ ([.ldrq .v25 .x14 (1024*p+16*j)] : List Instr) ++ productMont (vr (8*p+j)))
 def packed (a b : VReg) (len : Nat) : List Instr :=
  let perm := if len=1 then VPermOp.uzp1 else .trn1
  let perm2 := if len=1 then VPermOp.uzp2 else .trn2
@@ -106,7 +103,7 @@ def finish : List Instr :=
  .add .w .x9 .x9 .x10,.logic .orr .x .x0 .x0 .x9] : List Instr) ++
  saved.zipIdx.map (fun (r,i) => .ldrq r .x2 (1920+16*i))
 def kernel : Prog isa :=
- .seq (.block (movW .x10 4236238847 ++ ([.vop (.dup .s4 .v30 .x10)] : List Instr) ++
+ .seq (.block (movW .x10 58728449 ++ ([.vop (.dup .s4 .v30 .x10)] : List Instr) ++
  movW .x9 8380417 ++ ([.vop (.dup .s4 .v31 .x9),.movz .x .x11 8 0] : List Instr))) <|
  .seq (.loop (.block VG.Impl.MlDsa.AArch64.Optimized.PairedBase.firstBlock) (.nonzero .x .x11)) <|
  .seq (.block (([.subImm .x .x0 .x0 1024,mov .x2 .x0,.movz .x .x12 8 0] : List Instr) ++ constants)) <|

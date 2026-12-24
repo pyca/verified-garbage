@@ -371,19 +371,19 @@ vg_mldsa65_verify_with_cache:
 	bl {vg_mldsa_mask_polys}
 	movz x0, #43008, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #44032, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #45056, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #46080, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #47104, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #0, lsl #0
 	movz x1, #41984, lsl #0
 	add x1, x26, x1
@@ -396,13 +396,13 @@ vg_mldsa65_verify_with_cache:
 	bl {vg_mldsa_sub}
 	movz x0, #41984, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	cbnz x22, 215f
 	add x0, x25, #32
 	add x1, x26, #3072
 	bl {vg_mldsa_unpack_t1}
 	add x0, x26, #3072
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #49152, lsl #0
 	add x0, x26, x0
 	add x1, x26, #3072
@@ -437,7 +437,7 @@ vg_mldsa65_verify_with_cache:
 	bl {vg_mldsa_unpack_t1}
 	movz x0, #8192, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #49152, lsl #0
 	add x0, x26, x0
 	movz x1, #8192, lsl #0
@@ -474,7 +474,7 @@ vg_mldsa65_verify_with_cache:
 	bl {vg_mldsa_unpack_t1}
 	movz x0, #13312, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #49152, lsl #0
 	add x0, x26, x0
 	movz x1, #13312, lsl #0
@@ -511,7 +511,7 @@ vg_mldsa65_verify_with_cache:
 	bl {vg_mldsa_unpack_t1}
 	movz x0, #18432, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #49152, lsl #0
 	add x0, x26, x0
 	movz x1, #18432, lsl #0
@@ -548,7 +548,7 @@ vg_mldsa65_verify_with_cache:
 	bl {vg_mldsa_unpack_t1}
 	movz x0, #23552, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #49152, lsl #0
 	add x0, x26, x0
 	movz x1, #23552, lsl #0
@@ -585,7 +585,7 @@ vg_mldsa65_verify_with_cache:
 	bl {vg_mldsa_unpack_t1}
 	movz x0, #28672, lsl #0
 	add x0, x26, x0
-	bl {vg_mldsa_ntt_positive}
+	bl {vg_mldsa_ntt_lazy}
 	movz x0, #49152, lsl #0
 	add x0, x26, x0
 	movz x1, #28672, lsl #0

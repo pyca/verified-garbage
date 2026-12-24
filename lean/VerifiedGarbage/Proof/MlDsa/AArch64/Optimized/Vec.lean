@@ -12,28 +12,6 @@ namespace VG.Proof.MlDsa.AArch64.Optimized
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (VChg wp_vop vword_mapWords3)
 
-/-- Exact execution of the selected three-instruction normalizer. All input
-bit patterns are allowed; output words are positive representatives below 3q. -/
-theorem positive_ok {d tmp qreg : VReg} (hdt : d ≠ tmp) (hdq : d ≠ qreg)
-    (htq : tmp ≠ qreg) {s : State} {rest : List Instr} {Q : State → Prop}
-    (hq : ∀ e < 4, vword (s.v qreg) e = 8380417#32)
-    (k : ∀ s', VChg [tmp,d] s s' →
-      (∀ e < 4, vword (s'.v d) e = positiveWord (vword (s.v d) e)) →
-      WP isa (.block rest) s' Q) :
-    WP isa (.block (VG.Impl.MlDsa.AArch64.Optimized.positive d tmp qreg ++ rest)) s Q := by
-  refine wp_vop (d := tmp) rfl fun s₁ h₁ =>
-    wp_vop (d := d) rfl fun s₂ h₂ => wp_vop (d := d) rfl fun s₃ h₃ => ?_
-  refine k s₃ (VChg.mono ((h₁.chg.trans h₂.chg).trans h₃.chg) ?_) ?_
-  · intro r hr
-    simp only [List.mem_append, List.mem_cons] at *
-    grind only
-  · intro e he
-    rw [h₃.v, VG.AArch64.vword_map2 _ _ _ he, h₂.v, vword_mapWords3 _ _ _ _ he,
-      h₁.get d hdt, h₁.v, VG.AArch64.vword_map2 _ _ _ he,
-      h₁.get qreg (Ne.symm htq), h₂.get qreg (Ne.symm hdq),
-      h₁.get qreg (Ne.symm htq), hq e he]
-    rfl
-
 /-- Lane-level evaluation fact also used by the NTT's scheduled batches,
 where all high products precede all low products. -/
 theorem reciprocal_eval {s : State} {d a b : VReg} {z : Nat → Int}
