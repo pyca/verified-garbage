@@ -242,10 +242,9 @@ structure Plan where
   batches : List Batch
 
 /-- The schedule of a parameter set. ML-DSA-65's matrix leaves two polynomials over from its last batch of eight, where
-the hash takes two seeds' places. ML-DSA-87's leaves none: the hash takes a batch of four more, which would be too much
-for the smaller key of ML-DSA-44. -/
+the hash takes two seeds' places. ML-DSA-44's and ML-DSA-87's leave none: the hash takes a batch of four more. -/
 def plan (p : Params) : Plan :=
-  if p.ℓ = 4 then ⟨2, 4, []⟩
+  if p.ℓ = 4 then ⟨1, 2, [⟨.eight, 7, 4, 1⟩, ⟨.four, 12, 3, 1⟩]⟩
   else if p.ℓ = 5 then ⟨2, 3, [⟨.eight, 15, 5, 1⟩, ⟨.eight, 22, 4, 2⟩]⟩
   else ⟨4, 4, [⟨.eight, 31, 5, 1⟩, ⟨.four, 38, 5, 1⟩, ⟨.eight, 41, 4, 1⟩, ⟨.eight, 48, 2, 1⟩]⟩
 

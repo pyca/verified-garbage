@@ -234,13 +234,13 @@ theorem hashC_slotted (P : Prims) (p : Spec.MlDsa.Params) (ps : List (Impl.MlKem
   exact .seq (.refl _) (.seq (absAllC_slotted P p _ _ _) (.seq (.seq (.refl _) (h₉ _)) (.seq (.refl _) (h₁₀ _))))
 
 /-- The samplers a schedule calls, in the order of their slots. -/
-theorem counts_cases (p : Spec.MlDsa.Params) : counts p = [] ∨ counts p = [.eight] ∨ counts p = [.eight, .four] := by
+theorem counts_cases (p : Spec.MlDsa.Params) : counts p = [.eight] ∨ counts p = [.eight, .four] := by
   unfold counts plan
   split
-  · exact .inl (by decide)
+  · exact .inr (by decide)
   · split
-    · exact .inr (.inl (by decide))
-    · exact .inr (.inr (by decide))
+    · exact .inl (by decide)
+    · exact .inr (by decide)
 
 theorem mem_counts (p : Spec.MlDsa.Params) : ∀ b ∈ (plan p).batches, b.N ∈ counts p := fun b h => by
   unfold counts
@@ -252,8 +252,7 @@ theorem rejh_slotted (P : Prims) (p : Spec.MlDsa.Params) {N : Impl.MlDsa.X86_64.
     Slotted (slotOffs 0 (slotNames P p)) 0 (viaR (rejSlot N) (rejName N ++ P.sfx) c)
       (slots (rejSlot N) (rejName N ++ P.sfx) c) := by
   unfold slotNames
-  rcases counts_cases p with e | e | e <;> rw [e] at h ⊢
-  · exact nomatch h
+  rcases counts_cases p with e | e <;> rw [e] at h ⊢
   · cases h with
     | head => exact .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))))))))
     | tail _ h => exact nomatch h
@@ -384,7 +383,7 @@ theorem keyGenR_spSafe (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) {p 
 theorem frame_ok (P : Prims) (p : Spec.MlDsa.Params) :
     8 * (0 + (slotNames P p).length) ≤ frame p ∧ frame p < 4096 ∧ frame p % 8 = 0 := by
   unfold slotNames frame
-  rcases counts_cases p with e | e | e <;> rw [e] <;> exact ⟨Nat.le_refl _, by decide, by decide⟩
+  rcases counts_cases p with e | e <;> rw [e] <;> exact ⟨Nat.le_refl _, by decide, by decide⟩
 
 theorem keyGen_sat {p : Spec.MlDsa.Params}
     (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
@@ -735,7 +734,7 @@ in constant time and returns without secret residue. -/
 theorem keyGen44_scrubbed (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa44_keygen_shared" (vlevel v V) v.code V.callee Spec.MlDsa.mlDsa44)
       (Spec.MlDsa.keyGen44Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.KeyGen.slotNames
-        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code V.callee) Spec.MlDsa.mlDsa44)) 128) 32 :=
+        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code V.callee) Spec.MlDsa.mlDsa44)) 144) 32 :=
   keyGen_scrubbed v V _ (.inl rfl) (keyGen44_eq v V.callee) keyGen44_stub
 
 theorem keyGen44_spSafe (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :

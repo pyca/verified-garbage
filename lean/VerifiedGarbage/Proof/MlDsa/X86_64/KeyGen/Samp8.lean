@@ -45,11 +45,11 @@ structure GS (I : State → State → Prop) (p : Params) (σ : State) (e j : Nat
   done : ∀ k < j, bytesAt s.mem (pa s (sc (oSA8 + 34 * k))) 34 = seedA (rhoOf p σ) ((e + k) / p.ℓ) ((e + k) % p.ℓ)
 
 theorem slot_ok {p : Params} (hF : PFacts p) {I : State → State → Prop} (hI : SeedInv p I) {σ : State} (hp : (kgK p).pre σ)
-    {e j : Nat} (he : e + 8 ≤ p.k * p.ℓ) (hj : j < 8) {s : State} (h : GS I p σ e j s) :
+    {e j : Nat} (he : e ≤ 56) (hj : j < 8) {s : State} (h : GS I p σ e j s) :
     WP isa (.block (setSR p e j)) s (GS I p σ e (j + 1)) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k
+  have hl := hF.l
   have L := (hI.kc h.ks).lay hF hp
-  have hq : (e + j) / p.ℓ < 256 := Nat.lt_of_le_of_lt (Nat.div_le_self _ _) (by omega_using [he, hj, hkl])
+  have hq : (e + j) / p.ℓ < 256 := Nat.lt_of_le_of_lt (Nat.div_le_self _ _) (by omega_using [he, hj])
   have hr : (e + j) % p.ℓ < 256 := Nat.lt_of_lt_of_le (Nat.mod_lt _ (by omega_using [hl])) (by omega_using [hl])
   unfold setSR
   refine WP.mono (setTwo_ok L (o := oSA8 + 34 * j + 32) hr hq (by layd) (by layd) (by layd))
@@ -61,7 +61,7 @@ theorem slot_ok {p : Params} (hF : PFacts p) {I : State → State → Prop} (hI 
       hP.pa rbx_cs, hb, seedA_eq]
 
 theorem slot_piece {p : Params} (hF : PFacts p) {I : State → State → Prop} (hI : SeedInv p I) {e j : Nat}
-    (he : e + 8 ≤ p.k * p.ℓ) (hj : j < 8) : Piece p (GS I p · e j) (GS I p · e (j + 1)) (.block (setSR p e j)) :=
+    (he : e ≤ 56) (hj : j < 8) : Piece p (GS I p · e j) (GS I p · e (j + 1)) (.block (setSR p e j)) :=
   ⟨fun _ _ hp h => slot_ok hF hI hp he hj h,
     rel_of (Q := Two p) (taintRel [.rbx] (fun x y h => two_rbx h) (hc := .block []) (by
       unfold setSR setB
@@ -220,9 +220,10 @@ theorem call_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {e 
 theorem expA8_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {e : Nat}
     (hg : e + 8 ≤ p.k * p.ℓ) :
     Piece p (KSamp p · e 0) (KSamp p · (e + 8) 0) (expA8 P p e) := by
+  have hkl := hF.kl
   unfold expA8
   exact Piece.mono ((Piece.seqR (I := fun j σ s => GS (KSamp p · e 0) p σ e j s) 8 0
-      fun j _ hj => slot_piece hF (seedInv hF (by omega_using [hg])) hg (by omega_using [hj])).seq (call_piece hP hF hg))
+      fun j _ hj => slot_piece hF (seedInv hF (by omega_using [hg])) (by omega_using [hg, hkl]) (by omega_using [hj])).seq (call_piece hP hF hg))
     (fun _ _ _ h => ⟨h, fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun _ _ _ h => h
 
 /-- The first `8 n` entries of `Â`. -/
