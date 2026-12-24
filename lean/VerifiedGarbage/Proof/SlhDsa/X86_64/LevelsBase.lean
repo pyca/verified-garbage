@@ -220,6 +220,58 @@ theorem in_scr' {rd wr : List Region} {S : Addr} (h : ⟨S, 2 ^ 16⟩ ∈ wr) {o
   obtain ⟨r, hr, hc⟩ := in_scr (wr := wr) h ho
   exact ⟨r, List.mem_append_right _ hr, hc⟩
 
+/-- `restoreRegs f`: the callee-saved registers the code writes, from frame `f`
+of the working space `S` (in `rbx`); `rsp` and `rbp`, which it leaves alone, as
+on entry. -/
+theorem restoreRegs_ok {σ t : State} {S : Addr} {f : Nat} (hf : Impl.SlhDsa.X86_64.Layout.oSave f 4 + 8 ≤ 2 ^ 16)
+    (hbx : t.gpr .rbx = S) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr)
+    (hsv : ∀ i < 5, t.mem.readW ((S + BitVec.ofNat 64 (Impl.SlhDsa.X86_64.Layout.oSave f i))) 64 = σ.gpr (Impl.SlhDsa.X86_64.savedRegs.getD i .rbx))
+    (hsp : t.gpr .rsp = σ.gpr .rsp) (hbp : t.gpr .rbp = σ.gpr .rbp) {Q : State → Prop}
+    (k : ∀ t', t'.mem = t.mem → t'.rd = t.rd → t'.wr = t.wr → t'.mxcsr = t.mxcsr →
+      (∀ r ∈ calleeSaved, t'.gpr r = σ.gpr r) → Q t') :
+    WP isa (.block (Impl.SlhDsa.X86_64.restoreRegs f)) t Q := by
+  have hin : ∀ (u : State), u.rd = t.rd → u.wr = t.wr → ∀ i < 5, InRegions (u.rd ++ u.wr) ((S + BitVec.ofNat 64 (Impl.SlhDsa.X86_64.Layout.oSave f i))) 8 :=
+    fun u hr hw' i hi => by
+      rw [hr, hw']
+      exact in_scr' (o := Impl.SlhDsa.X86_64.Layout.oSave f i) (n := 8) hw (by
+        simp only [Impl.SlhDsa.X86_64.Layout.oSave] at hf ⊢; omega)
+  refine WP.mono_mx rfl (Q := fun u => u.mxcsr = t.mxcsr → Q u) ?_ fun _ h hm => h hm
+  rw [show Impl.SlhDsa.X86_64.restoreRegs f = [Instr.mov .r15 (.mem (Impl.Sha3.X86_64.at_ .rbx (Impl.SlhDsa.X86_64.Layout.oSave f 4))),
+    .mov .r14 (.mem (Impl.Sha3.X86_64.at_ .rbx (Impl.SlhDsa.X86_64.Layout.oSave f 3))), .mov .r13 (.mem (Impl.Sha3.X86_64.at_ .rbx (Impl.SlhDsa.X86_64.Layout.oSave f 2))),
+    .mov .r12 (.mem (Impl.Sha3.X86_64.at_ .rbx (Impl.SlhDsa.X86_64.Layout.oSave f 1))),
+    .mov .rbx (.mem (Impl.Sha3.X86_64.at_ .rbx (Impl.SlhDsa.X86_64.Layout.oSave f 0)))] from rfl]
+  refine Proof.Sha3.X86_64.wp_movm (by rw [Proof.Sha3.X86_64.ea_at, hbx]) (hin t rfl rfl 4 (by decide)) fun t₁ u₁ => ?_
+  refine Proof.Sha3.X86_64.wp_movm (by rw [Proof.Sha3.X86_64.ea_at, u₁.other _ (by decide), hbx]) (hin _ u₁.rd u₁.wr 3 (by decide)) fun t₂ u₂ => ?_
+  refine Proof.Sha3.X86_64.wp_movm (by rw [Proof.Sha3.X86_64.ea_at, u₂.other _ (by decide), u₁.other _ (by decide), hbx])
+    (hin _ (by rw [u₂.rd, u₁.rd]) (by rw [u₂.wr, u₁.wr]) 2 (by decide)) fun t₃ u₃ => ?_
+  refine Proof.Sha3.X86_64.wp_movm (by rw [Proof.Sha3.X86_64.ea_at, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hbx])
+    (hin _ (by rw [u₃.rd, u₂.rd, u₁.rd]) (by rw [u₃.wr, u₂.wr, u₁.wr]) 1 (by decide)) fun t₄ u₄ => ?_
+  refine Proof.Sha3.X86_64.wp_movm (by rw [Proof.Sha3.X86_64.ea_at, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
+      u₁.other _ (by decide), hbx])
+    (hin _ (by rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd]) (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]) 0 (by decide))
+    fun t₅ u₅ => WP.block_nil fun hmx => ?_
+  have hm₁ : t₁.mem = t.mem := u₁.mem
+  have hm₂ : t₂.mem = t.mem := by rw [u₂.mem, hm₁]
+  have hm₃ : t₃.mem = t.mem := by rw [u₃.mem, hm₂]
+  have hm₄ : t₄.mem = t.mem := by rw [u₄.mem, hm₃]
+  refine k t₅ (by rw [u₅.mem, hm₄]) (by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd])
+    (by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]) hmx fun r hr => ?_
+  simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · rw [u₅.gpr, hm₄]; exact hsv 0 (by decide)
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+      u₂.other _ (by decide), u₁.other _ (by decide), hbp]
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+      u₂.other _ (by decide), u₁.other _ (by decide), hsp]
+  · rw [u₅.other _ (by decide), u₄.gpr, hm₃]; exact hsv 1 (by decide)
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, hm₂]
+    exact hsv 2 (by decide)
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, hm₁]
+    exact hsv 3 (by decide)
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+      u₂.other _ (by decide), u₁.gpr]
+    exact hsv 4 (by decide)
+
 /-- The `8w` bytes from `S + b + d₁` copied to `S + a + d₂`, a word at a time
 through `rax` (`copyWords`), the two ranges separate. -/
 theorem copy_ok {S : Addr} {t sr : Reg} (ht : t ≠ .rax) (hsr : sr ≠ .rax) {a b d₁ d₂ : Nat} :

@@ -157,50 +157,47 @@ theorem out_ok {n : Nat} (hn : n ≤ 32) (h8 : n % 8 = 0) {s : State} {S D : Add
 /-! ## The callee-saved registers -/
 
 theorem restore_ok {σ t : State} {S : Addr} (hbx : t.gpr .rbx = S) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr)
-    (hsv : ∀ i < 6, t.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx))
-    (hsp : t.gpr .rsp = σ.gpr .rsp) {Q : State → Prop}
+    (hsv : ∀ i < 5, t.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx))
+    (hsp : t.gpr .rsp = σ.gpr .rsp) (hbp : t.gpr .rbp = σ.gpr .rbp) {Q : State → Prop}
     (k : ∀ t', t'.mem = t.mem → t'.rd = t.rd → t'.wr = t.wr → (∀ r ∈ calleeSaved, t'.gpr r = σ.gpr r) → Q t') :
     WP isa (.block (kgRestore)) t Q := by
-  have hin : ∀ (u : State), u.rd = t.rd → u.wr = t.wr → ∀ i < 6, InRegions (u.rd ++ u.wr) (at' S (oKgSave + 8 * i)) 8 :=
+  have hin : ∀ (u : State), u.rd = t.rd → u.wr = t.wr → ∀ i < 5, InRegions (u.rd ++ u.wr) (at' S (oKgSave + 8 * i)) 8 :=
     fun u hr hw' i hi => by rw [hr, hw']; exact in_scr' hw (by rw [show oKgSave = 34080 from rfl]; omega)
-  rw [show kgRestore = [Instr.mov .r15 (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 5))),
-    .mov .r14 (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 4))), .mov .r13 (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 3))),
-    .mov .r12 (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 2))), .mov .rbp (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 1))),
+  rw [show kgRestore = [Instr.mov .r15 (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 4))),
+    .mov .r14 (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 3))), .mov .r13 (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 2))),
+    .mov .r12 (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 1))),
     .mov .rbx (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 0)))] from rfl]
-  refine wp_movm (by rw [ea_at, hbx]) (hin t rfl rfl 5 (by decide)) fun t₁ u₁ => ?_
-  refine wp_movm (by rw [ea_at, u₁.other _ (by decide), hbx]) (hin _ u₁.rd u₁.wr 4 (by decide)) fun t₂ u₂ => ?_
+  refine wp_movm (by rw [ea_at, hbx]) (hin t rfl rfl 4 (by decide)) fun t₁ u₁ => ?_
+  refine wp_movm (by rw [ea_at, u₁.other _ (by decide), hbx]) (hin _ u₁.rd u₁.wr 3 (by decide)) fun t₂ u₂ => ?_
   refine wp_movm (by rw [ea_at, u₂.other _ (by decide), u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₂.rd, u₁.rd]) (by rw [u₂.wr, u₁.wr]) 3 (by decide)) fun t₃ u₃ => ?_
+    (hin _ (by rw [u₂.rd, u₁.rd]) (by rw [u₂.wr, u₁.wr]) 2 (by decide)) fun t₃ u₃ => ?_
   refine wp_movm (by rw [ea_at, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₃.rd, u₂.rd, u₁.rd]) (by rw [u₃.wr, u₂.wr, u₁.wr]) 2 (by decide)) fun t₄ u₄ => ?_
+    (hin _ (by rw [u₃.rd, u₂.rd, u₁.rd]) (by rw [u₃.wr, u₂.wr, u₁.wr]) 1 (by decide)) fun t₄ u₄ => ?_
   refine wp_movm (by rw [ea_at, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
       u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd]) (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]) 1 (by decide)) fun t₅ u₅ => ?_
-  refine wp_movm (by rw [ea_at, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]) (by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]) 0 (by decide))
-    fun t₆ u₆ => WP.block_nil ?_
+    (hin _ (by rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd]) (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]) 0 (by decide))
+    fun t₅ u₅ => WP.block_nil ?_
   have hm₁ : t₁.mem = t.mem := u₁.mem
   have hm₂ : t₂.mem = t.mem := by rw [u₂.mem, hm₁]
   have hm₃ : t₃.mem = t.mem := by rw [u₃.mem, hm₂]
   have hm₄ : t₄.mem = t.mem := by rw [u₄.mem, hm₃]
-  have hm₅ : t₅.mem = t.mem := by rw [u₅.mem, hm₄]
-  refine k t₆ (by rw [u₆.mem, hm₅]) (by rw [u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd])
-    (by rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]) fun r hr => ?_
+  refine k t₅ (by rw [u₅.mem, hm₄]) (by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd])
+    (by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]) fun r hr => ?_
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rw [u₆.gpr, hm₅]; exact hsv 0 (by decide)
-  · rw [u₆.other _ (by decide), u₅.gpr, hm₄]; exact hsv 1 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+  · rw [u₅.gpr, hm₄]; exact hsv 0 (by decide)
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+      u₂.other _ (by decide), u₁.other _ (by decide), hbp]
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
       u₂.other _ (by decide), u₁.other _ (by decide), hsp]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, hm₃]; exact hsv 2 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, hm₂]
+  · rw [u₅.other _ (by decide), u₄.gpr, hm₃]; exact hsv 1 (by decide)
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, hm₂]
+    exact hsv 2 (by decide)
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, hm₁]
     exact hsv 3 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, hm₁]
-    exact hsv 4 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
       u₂.other _ (by decide), u₁.gpr]
-    exact hsv 5 (by decide)
+    exact hsv 4 (by decide)
 
 
 /-! ## The tail: the keys out -/
@@ -227,8 +224,8 @@ theorem tail_ok {p : Params} (hn : p.n ≤ 32) (h8 : p.n % 8 = 0) {σ w : State}
     (fsk : SK.toNat + 4 * p.n ≤ 2 ^ 64) (fpk : PK.toNat + 2 * p.n ≤ 2 ^ 64)
     (dsk : Region.Disjoint ⟨SK, 4 * p.n⟩ ⟨S, 2 ^ 16⟩) (dpk : Region.Disjoint ⟨PK, 2 * p.n⟩ ⟨S, 2 ^ 16⟩)
     (dskpk : Region.Disjoint ⟨SK, 4 * p.n⟩ ⟨PK, 2 * p.n⟩)
-    (hsv : ∀ i < 6, w.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx))
-    (hsp : w.gpr .rsp = σ.gpr .rsp) {Q : State → Prop}
+    (hsv : ∀ i < 5, w.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx))
+    (hsp : w.gpr .rsp = σ.gpr .rsp) (hbp : w.gpr .rbp = σ.gpr .rbp) {Q : State → Prop}
     (k : ∀ t, t.rd = w.rd → t.wr = w.wr → (∀ r ∈ calleeSaved, t.gpr r = σ.gpr r) →
       bytesAt t.mem SK (4 * p.n) = bytesAt w.mem (at' S Layout.oKeys) p.n ++
         bytesAt w.mem (at' S (Layout.oKeys + 32)) p.n ++ bytesAt w.mem (at' S (Layout.oKeys + 64)) p.n ++
@@ -266,7 +263,8 @@ theorem tail_ok {p : Params} (hn : p.n ≤ 32) (h8 : p.n % 8 = 0) {σ w : State}
       bytesAt_frame f₂ (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact (dsk.sub_right (Levels.sub_scr S h)).symm) (by omega)]
   refine restore_ok (σ := σ) hbt₃ (by rw [w₃, w₂, w₁]; exact hw) (fun i hi => ?_)
-    (by rw [g₃ _ (by decide), g₂ _ (by decide), g₁ _ (by decide), hsp]) fun t hm hr hw' hcs => ?_
+    (by rw [g₃ _ (by decide), g₂ _ (by decide), g₁ _ (by decide), hsp])
+    (by rw [g₃ _ (by decide), g₂ _ (by decide), g₁ _ (by decide), hbp]) fun t hm hr hw' hcs => ?_
   · have d : ∀ r ∈ [(⟨at' S Layout.oPkRoot, p.n⟩ : Region)], Region.Disjoint ⟨at' S (oKgSave + 8 * i), 8⟩ r :=
       fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
@@ -477,7 +475,7 @@ theorem kg_after {p : Params} (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp)
       bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * c)) p.n := fun c hc => by
     rw [bytesAt_frame hF (hkd (.inl ⟨by omega, by omega⟩)) (by omega), hvb (by omega)]
     exact hu.keys c hc
-  have hsv : ∀ i < 6, s'.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx) := fun i hi => by
+  have hsv : ∀ i < 5, s'.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx) := fun i hi => by
     rw [Thash4Avx.readW_frame hF (hkd (.inr ⟨by omega, by omega⟩)), hvw (by omega)]
     exact hu.saved i hi
   have hcs' : ∀ r ∈ calleeSaved, s'.gpr r = u.gpr r := hcs
@@ -485,6 +483,7 @@ theorem kg_after {p : Params} (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp)
   have h12 : s'.gpr .r12 = σ.gpr .rsi := by rw [hcs' _ (by decide), hu.r12]
   have h13 : s'.gpr .r13 = σ.gpr .rdx := by rw [hcs' _ (by decide), hu.r13]
   have hsp' : s'.gpr .rsp = σ.gpr .rsp := by rw [hcs' _ (by decide), hu.sp]
+  have hbp' : s'.gpr .rbp = σ.gpr .rbp := by rw [hcs' _ (by decide), hu.keep _ (.inl rfl)]
   have hwS : (⟨S, 2 ^ 16⟩ : Region) ∈ s'.wr := by rw [hwr, hu.wr]; exact hw
   have hsk : (⟨σ.gpr .rsi, 4 * p.n⟩ : Region) ∈ s'.wr := by rw [hwr, hu.wr, hK.wr]; simp [Params.skLen]
   have hpk : (⟨σ.gpr .rdx, 2 * p.n⟩ : Region) ∈ s'.wr := by rw [hwr, hu.wr, hK.wr]; simp [Params.pkLen]
@@ -493,7 +492,7 @@ theorem kg_after {p : Params} (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp)
   have hsk0 : bytesAt v.mem (at' S Layout.oSkSeed) p.n = bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 0)) p.n := by
     rw [hvb (by rw [show Layout.oSkSeed = 3168 from rfl]; omega)]; exact hu.keys 0 (by decide)
   refine WP.mono_mx (tail_nm p) (Q := fun t => t.mxcsr = s'.mxcsr → abiPreserved σ t ∧ (kgK p stack).post σ t)
-    (tail_ok hn32 hn8 hb' h12 h13 hwS hsk hpk hK.f_sk hK.f_pk dsk dpk hK.d_sk_pk hsv hsp'
+    (tail_ok hn32 hn8 hb' h12 h13 hwS hsk hpk hK.f_sk hK.f_pk dsk dpk hK.d_sk_pk hsv hsp' hbp'
       fun t trd twr tcs tsk tpk tfr => fun hmt => ?_) fun _ h hm => h hm
   refine ⟨⟨tcs, ?_, by rw [hmt, hmx, hmu]⟩, ?_⟩
   · -- the return address

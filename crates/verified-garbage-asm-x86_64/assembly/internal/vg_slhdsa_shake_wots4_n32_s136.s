@@ -6,11 +6,10 @@
 
 vg_slhdsa_shake_wots4_n32_s136:
 	mov QWORD PTR [rdi+2400], rbx
-	mov QWORD PTR [rdi+2408], rbp
-	mov QWORD PTR [rdi+2416], r12
-	mov QWORD PTR [rdi+2424], r13
-	mov QWORD PTR [rdi+2432], r14
-	mov QWORD PTR [rdi+2440], r15
+	mov QWORD PTR [rdi+2408], r12
+	mov QWORD PTR [rdi+2416], r13
+	mov QWORD PTR [rdi+2424], r14
+	mov QWORD PTR [rdi+2432], r15
 	mov rbx, rdi
 	mov r12, rsi
 	mov r15, rcx
@@ -524,11 +523,10 @@ vg_slhdsa_shake_wots4_n32_s136:
 	mov QWORD PTR [rdx+112], rax
 	mov rax, QWORD PTR [rbx+10520]
 	mov QWORD PTR [rdx+120], rax
-	mov r15, QWORD PTR [rbx+2440]
-	mov r14, QWORD PTR [rbx+2432]
-	mov r13, QWORD PTR [rbx+2424]
-	mov r12, QWORD PTR [rbx+2416]
-	mov rbp, QWORD PTR [rbx+2408]
+	mov r15, QWORD PTR [rbx+2432]
+	mov r14, QWORD PTR [rbx+2424]
+	mov r13, QWORD PTR [rbx+2416]
+	mov r12, QWORD PTR [rbx+2408]
 	mov rbx, QWORD PTR [rbx+2400]
 	ret
 	.p2align 6

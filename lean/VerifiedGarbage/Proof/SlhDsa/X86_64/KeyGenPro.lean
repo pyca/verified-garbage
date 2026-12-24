@@ -43,7 +43,7 @@ structure SavePost (s t : State) : Prop where
   gpr : t.gpr = s.gpr
   rd : t.rd = s.rd
   wr : t.wr = s.wr
-  saved : ∀ i < 6, t.mem.readW (at' (s.gpr .rcx) (oKgSave + 8 * i)) 64 = s.gpr (savedRegs.getD i .rbx)
+  saved : ∀ i < 5, t.mem.readW (at' (s.gpr .rcx) (oKgSave + 8 * i)) 64 = s.gpr (savedRegs.getD i .rbx)
   frame : Frame [⟨at' (s.gpr .rcx) oKgSave, 48⟩] s.mem t.mem
 
 theorem save_ok {s : State} (hw : (⟨s.gpr .rcx, 2 ^ 16⟩ : Region) ∈ s.wr) :
@@ -54,7 +54,7 @@ theorem save_ok {s : State} (hw : (⟨s.gpr .rcx, 2 ^ 16⟩ : Region) ∈ s.wr) 
       exact Offset.contains_base _ (by omega) (by omega)
   refine WP.mono (Levels.wp_rangeMap (P := fun j t => t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       (∀ i < j, t.mem.readW (at' (s.gpr .rcx) (oKgSave + 8 * i)) 64 = s.gpr (savedRegs.getD i .rbx)) ∧
-      Frame [⟨at' (s.gpr .rcx) oKgSave, 48⟩] s.mem t.mem) 6
+      Frame [⟨at' (s.gpr .rcx) oKgSave, 48⟩] s.mem t.mem) 5
     ⟨rfl, rfl, rfl, fun _ h => absurd h (by omega), Frame.refl _ _⟩ fun j hj t ⟨g, r, w, sv, f⟩ => ?_)
     fun t ⟨g, r, w, sv, f⟩ => ⟨g, r, w, sv, f⟩
   refine wp_store (a := at' (s.gpr .rcx) (oKgSave + 8 * j)) (by rw [ea_at, g]) (by
@@ -454,7 +454,7 @@ structure KPro (p : Params) (σ : State) (S X : Addr) (s : State) : Prop where
   keep : ∀ r, r = .rbp ∨ r = .r14 ∨ r = .r15 → s.gpr r = σ.gpr r
   rd : s.rd = σ.rd
   wr : s.wr = σ.wr
-  saved : ∀ i < 6, s.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx)
+  saved : ∀ i < 5, s.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx)
   keys : ∀ c < 3, bytesAt s.mem (at' S (Layout.oKeys + 32 * c)) p.n = bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * c)) p.n
   env : Env p s.mem S (bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n) (Proof.SlhDsa.layerTree (p.d - 1) 0)
   /-- `scratch` and the 8 bytes below the stack pointer, which a call takes. -/
@@ -476,7 +476,7 @@ theorem pro_ok {p : Params} (hfs : p.family = .shake) (hn : p.n ≤ 32) (h8 : p.
   refine WP.seq ?_
   rw [List.append_assoc]
   refine WP.block_append (WP.mono (save_ok (s := σ) (by rw [hS]; exact hw)) fun t₁ h₁ => ?_)
-  have sv₁ : ∀ i < 6, t₁.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx) := by
+  have sv₁ : ∀ i < 5, t₁.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx) := by
     rw [← hS]; exact h₁.saved
   have f₁ : Frame [⟨at' S oKgSave, 48⟩] σ.mem t₁.mem := by rw [← hS]; exact h₁.frame
   refine wp_mov fun t₂ u₂ => wp_mov fun t₃ u₃ => wp_mov fun t₄ u₄ => ?_

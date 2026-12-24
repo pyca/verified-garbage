@@ -88,7 +88,7 @@ theorem disj_low {X : Region} {S : Addr} (h : X.Disjoint ⟨S, Layout.oSigTmp⟩
 /-- What a height does. -/
 structure HeightPost (p : Params) (S AP : Addr) (stack : Nat) (pkSeed a16 : List Byte) (t t' : State)
     (no z P ty kp x : Nat) (pk : List Byte) : Prop where
-  keep : ∀ g ∈ [Reg.rbx, .r12, .rsp], t'.gpr g = t.gpr g
+  keep : ∀ g ∈ [Reg.rbx, .r12, .rsp, .rbp], t'.gpr g = t.gpr g
   v1 : t'.mem.readW (at' S (Layout.oVar 4 1)) 64 = AP + BitVec.ofNat 64 p.n
   r14 : t'.gpr .r14 = BitVec.ofNat 64 (z + 1)
   r15 : t'.gpr .r15 = BitVec.ofNat 64 P
@@ -135,9 +135,9 @@ theorem height_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
       (by omega) (by omega_using [hcap, hPn]) h0 h5 hV0 hV5 hau hAd fun t₁ g₁ rd₁ wr₁ by₁ f₁ mx₁ => ?_)
     fun _ hq hmx => hq hmx)
   -- after the scan
-  have hk₁ : ∀ g ∈ [Reg.rbx, .r12, .r14, .r15, .rsp], t₁.gpr g = t.gpr g := fun g hg => by
+  have hk₁ : ∀ g ∈ [Reg.rbx, .r12, .r14, .r15, .rsp, .rbp], t₁.gpr g = t.gpr g := fun g hg => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
-    rcases hg with rfl | rfl | rfl | rfl | rfl <;>
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   have hd3 : ∀ o l, o + l ≤ Layout.oSigTmp → (o + l ≤ Layout.oVar 4 3 ∨ Layout.oVar 4 3 + 8 ≤ o) →
       ∀ r ∈ [(⟨AP, p.n⟩ : Region), ⟨at' S (Layout.oVar 4 3), 8⟩], Region.Disjoint ⟨at' S o, l⟩ r := fun o l h₁ h₂ r hr => by
@@ -170,9 +170,9 @@ theorem height_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
         by rw [v₂.gpr]; rfl, by rw [v₂.mem, v₁.mem], by rw [v₂.rd, v₁.rd], by rw [v₂.wr, v₁.wr]⟩)
     fun u₂ hu mx₂ => ?_)
   obtain ⟨g₂, r15₂, bp₂, m₂, rd₂, wr₂⟩ := hu
-  have hk₂ : ∀ g ∈ [Reg.rbx, .r12, .r14, .rsp], u₂.gpr g = t.gpr g := fun g hg => by
+  have hk₂ : ∀ g ∈ [Reg.rbx, .r12, .r14, .rsp, .rbp], u₂.gpr g = t.gpr g := fun g hg => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
-    rcases hg with rfl | rfl | rfl | rfl <;> rw [g₂ _ (by decide) (by decide), hk₁ _ (by simp)]
+    rcases hg with rfl | rfl | rfl | rfl | rfl <;> rw [g₂ _ (by decide) (by decide), hk₁ _ (by simp)]
   have hvar : ∀ i, i ≠ 3 → i < 42 → u₂.mem.readW (at' S (Layout.oVar 4 i)) 64 = t.mem.readW (at' S (Layout.oVar 4 i)) 64 :=
     fun i h₁ h₂ => by
       rw [m₂, hrd₁ _ (by rw [hv]; omega) (by rw [hv]; omega) (by rw [hv, hv]; omega)]
@@ -183,13 +183,13 @@ theorem height_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
     (by rw [hvar 8 (by decide) (by decide), h8]) hV6 (by rw [wr₂, wr₁]; exact hw) hS
     (by rw [hk₂ .rsp (by simp)]; exact hstk) (by rw [m₂]; exact hE₁) ha) fun v lp => ?_)
   -- `nextHeight`
-  have hkv : ∀ g ∈ [Reg.rbx, .r12, .r14, .r15, .rsp], v.gpr g = u₂.gpr g := lp.keep
+  have hkv : ∀ g ∈ [Reg.rbx, .r12, .r14, .r15, .rsp, .rbp], v.gpr g = u₂.gpr g := lp.keep
   have bxv : v.gpr .rbx = S := by rw [hkv .rbx (by simp), hk₂ .rbx (by simp), hbx]
   have hwv : (⟨S, 2 ^ 16⟩ : Region) ∈ v.wr := by rw [lp.wr, wr₂, wr₁]; exact hw
   have hv1 := hv 1
   simp only [nextHeight, var]
   refine WP.mono_mx (by rfl) (Q := fun w => w.gpr .rbx = v.gpr .rbx ∧ w.gpr .r12 = v.gpr .r12 ∧ w.gpr .rsp = v.gpr .rsp ∧
-      w.gpr .r14 = v.gpr .r14 + 1 ∧ w.gpr .r15 = v.gpr .r15 ∧
+      w.gpr .rbp = v.gpr .rbp ∧ w.gpr .r14 = v.gpr .r14 + 1 ∧ w.gpr .r15 = v.gpr .r15 ∧
       w.zf = some (v.gpr .r15 - 1 == 0) ∧
       w.mem = v.mem.writeW (at' S (Layout.oVar 4 1)) (v.mem.readW (at' S (Layout.oVar 4 1)) 64 + BitVec.ofNat 64 p.n) ∧
       w.rd = v.rd ∧ w.wr = v.wr)
@@ -201,12 +201,13 @@ theorem height_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
       ⟨by rw [g₄, x₃.other _ (by decide), g₂', x₁.other _ (by decide), x₀.other _ (by decide)],
         by rw [g₄, x₃.other _ (by decide), g₂', x₁.other _ (by decide), x₀.other _ (by decide)],
         by rw [g₄, x₃.other _ (by decide), g₂', x₁.other _ (by decide), x₀.other _ (by decide)],
+        by rw [g₄, x₃.other _ (by decide), g₂', x₁.other _ (by decide), x₀.other _ (by decide)],
         by rw [g₄, x₃.gpr, g₂', x₁.other _ (by decide), x₀.other _ (by decide)]; rfl,
         by rw [g₄, x₃.other _ (by decide), g₂', x₁.other _ (by decide), x₀.other _ (by decide)],
         by rw [z₄, x₃.other _ (by decide), g₂', x₁.other _ (by decide), x₀.other _ (by decide)]; rfl,
         by rw [m₄, x₃.mem, m₂', x₁.gpr, x₀.gpr, x₁.mem, x₀.mem, sext_n hn],
         by rw [r₄, x₃.rd, r₂', x₁.rd, x₀.rd], by rw [wr₄, x₃.wr, wr₂', x₁.wr, x₀.wr]⟩)
-    fun w ⟨bx₃, r12₃, sp₃, r14₃, r15₃, zf₃, m₃, rd₃, wr₃⟩ mx₃ => ?_
+    fun w ⟨bx₃, r12₃, sp₃, bp₃, r14₃, r15₃, zf₃, m₃, rd₃, wr₃⟩ mx₃ => ?_
   have fW : Frame [⟨at' S (Layout.oVar 4 1), 8⟩] v.mem w.mem := by
     rw [m₃]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
   have hlowW : ∀ o l, o + l ≤ 2 ^ 16 → (o + l ≤ Layout.oVar 4 1 ∨ Layout.oVar 4 1 + 8 ≤ o) →
@@ -247,10 +248,11 @@ theorem height_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
   refine ⟨fun g hg => ?_, ?_, ?_, ?_, ?_, by rw [rd₃, lp.rd, rd₂, rd₁], by rw [wr₃, lp.wr, wr₂, wr₁],
     by rw [mx₃, lp.mx, mx₂, mx₁], ?_, fun q hq => ?_, ?_, fun o h₁ h₂ h₃ => ?_, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
-    rcases hg with rfl | rfl | rfl
+    rcases hg with rfl | rfl | rfl | rfl
     · rw [bx₃, hkv _ (by simp), hk₂ _ (by simp)]
     · rw [r12₃, hkv _ (by simp), hk₂ _ (by simp)]
     · rw [sp₃, hkv _ (by simp), hk₂ _ (by simp)]
+    · rw [bp₃, hkv _ (by simp), hk₂ _ (by simp)]
   · rw [m₃, Mem.readW_writeW_self64, keep_low hn32 lfr (by omega) (by grind) hstk (by rw [hv]; omega) (by rw [hv]; omega),
       m₂, hrd₁ _ (by rw [hv]; omega) (by rw [hv]; omega) (by rw [hv, hv]; omega), h1]
   · rw [r14₃, hkv _ (by simp), hk₂ _ (by simp), h14, BitVec.ofNat_add]; rfl
@@ -390,6 +392,7 @@ structure HeightsPost (p : Params) (S AU : Addr) (stack : Nat) (pkSeed a16 : Lis
     (no h z₀ ty kp base first idx : Nat) (L : List (List Byte)) : Prop where
   bx : t'.gpr .rbx = t.gpr .rbx
   sp : t'.gpr .rsp = t.gpr .rsp
+  bp : t'.gpr .rbp = t.gpr .rbp
   rd : t'.rd = t.rd
   wr : t'.wr = t.wr
   mx : t'.mxcsr.extractLsb' 6 10 = t.mxcsr.extractLsb' 6 10
@@ -435,7 +438,7 @@ theorem heights_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 
   let Inv : Nat → State → Prop := fun m s => ∃ r, m = h - r ∧ r < h ∧
     s.gpr .rbx = S ∧ s.gpr .r12 = at' S no ∧ s.mem.readW (at' S (Layout.oVar 4 1)) 64 = AU + BitVec.ofNat 64 (r * p.n) ∧
     s.gpr .r14 = BitVec.ofNat 64 (z₀ + r) ∧ s.gpr .r15 = BitVec.ofNat 64 (2 ^ (h - r)) ∧
-    s.gpr .rsp = t.gpr .rsp ∧ s.rd = t.rd ∧ s.wr = t.wr ∧
+    s.gpr .rsp = t.gpr .rsp ∧ s.gpr .rbp = t.gpr .rbp ∧ s.rd = t.rd ∧ s.wr = t.wr ∧
     s.mxcsr.extractLsb' 6 10 = t.mxcsr.extractLsb' 6 10 ∧ Env p s.mem S pkSeed a16 ∧
     (∀ o, 2400 ≤ o → o + 8 ≤ 3296 → (o + 8 ≤ Layout.oVar 4 1 ∨ Layout.oVar 4 3 + 8 ≤ o) →
       s.mem.readW (at' S o) 64 = t.mem.readW (at' S o) 64) ∧
@@ -447,12 +450,12 @@ theorem heights_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 
           (z₀ + r'))) ∧
     Frame (levelsChanges p S (at' S no) (2 ^ h) ++ [⟨AU, r * p.n⟩, below (t.gpr .rsp) stack]) t.mem s.mem
   refine WP.loop (M := isa) Inv (fun m s hI => ?_) h t ⟨0, by omega, hh, hbx, h12, by rw [h1]; simp, by simpa using h14,
-    by simpa using h15, rfl, rfl, rfl, rfl, hE, fun _ _ _ _ => rfl, fun i hi => ?_, fun _ h => absurd h (by omega),
+    by simpa using h15, rfl, rfl, rfl, rfl, rfl, hE, fun _ _ _ _ => rfl, fun i hi => ?_, fun _ h => absurd h (by omega),
     Frame.refl _ _⟩
   rotate_left
   · simp only [upNodes]
     rw [getD_nodesAt _ _ (by simpa using hi), at_add]
-  obtain ⟨r, rfl, hr, hbx', h12', h13', h14', h15', hsp', hrd', hwr', hmx', hE', hvar', hnode', hauth', hfr'⟩ := hI
+  obtain ⟨r, rfl, hr, hbx', h12', h13', h14', h15', hsp', hbp', hrd', hwr', hmx', hE', hvar', hnode', hauth', hfr'⟩ := hI
   -- the numbers of nodes
   obtain ⟨P, hP2⟩ : ∃ P, 2 ^ (h - r) = 2 * P := by
     obtain ⟨k, hk⟩ : ∃ k, h - r = k + 1 := ⟨h - r - 1, by omega⟩
@@ -486,6 +489,7 @@ theorem heights_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 
     omega
   have hPc' : (P + 3) * p.n ≤ (2 ^ h + 8) * p.n := Nat.mul_le_mul_right _ (by omega)
   have hsp₂ : s'.gpr .rsp = t.gpr .rsp := by rw [hp.keep _ (by simp), hsp']
+  have hbp₂ : s'.gpr .rbp = t.gpr .rbp := by rw [hp.keep _ (by simp), hbp']
   have hfr₂ := hp.frame
   rw [hsp'] at hfr₂
   have hnodes : ∀ q < P, bytesAt s'.mem (at' S (no + q * p.n)) p.n =
@@ -554,7 +558,7 @@ theorem heights_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 
   · have hP1' : P = 1 := by rw [hPd, ← hend, Nat.sub_self, Nat.pow_zero]
     refine .inl ⟨by show s'.zf.map (!·) = _; rw [hp.zf]; simp [hP1'], ?_⟩
     subst hend
-    refine ⟨by rw [hp.keep _ (by simp), hbx', hbx], hsp₂, by rw [hp.rd, hrd'], by rw [hp.wr, hwr'],
+    refine ⟨by rw [hp.keep _ (by simp), hbx', hbx], hsp₂, hbp₂, by rw [hp.rd, hrd'], by rw [hp.wr, hwr'],
       by rw [hp.mx, hmx'], hp.env, ?_, hauth, fun o h₁ h₂ => hvars o h₁ (by rw [hv] at h₂; omega) (.inl h₂), hfr₃⟩
     have := hnodes 0 (by omega)
     simpa using this
@@ -569,7 +573,7 @@ theorem heights_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 
     refine .inr ⟨by show s'.zf.map (!·) = _; rw [hp.zf]; simp [hP1'], h - (r + 1), by omega, r + 1, rfl, by omega,
       by rw [hp.keep _ (by simp), hbx'], by rw [hp.keep _ (by simp), h12'],
       by rw [hp.v1, add_add, Nat.add_mul, Nat.one_mul], by rw [hp.r14, Nat.add_assoc],
-      by rw [hp.r15, hPd], hsp₂, by rw [hp.rd, hrd'], by rw [hp.wr, hwr'], by rw [hp.mx, hmx'], hp.env, hvars,
+      by rw [hp.r15, hPd], hsp₂, hbp₂, by rw [hp.rd, hrd'], by rw [hp.wr, hwr'], by rw [hp.mx, hmx'], hp.env, hvars,
       fun i hi => hnodes i (by omega), hauth, hfr₃⟩
 
 end VG.Proof.SlhDsa.X86_64.Levels

@@ -296,7 +296,8 @@ theorem level_step (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 
     rfl rfl rfl g.v6 g.wr g.fit (by rw [g.rsp]; exact g.stk) hE ha) fun s' gp => ?_
   have e : P - (P - 4 * i) + 4 = 4 * i + 4 := by omega
   rw [e]
-  have hk : ∀ r ∈ [Reg.rbx, .r12, .r14, .r15, .rsp], s'.gpr r = s.gpr r := gp.keep
+  have hk : ∀ r ∈ [Reg.rbx, .r12, .r14, .r15, .rsp], s'.gpr r = s.gpr r := fun r hr => gp.keep r (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h | h | h | h <;> simp [h])
   refine ⟨by show s'.cf = _; rw [gp.cf], fun _ => ⟨by rw [hk _ (by simp), g.bx], by rw [hk _ (by simp), g.r14],
     by rw [hk _ (by simp), g.r15], by rw [hk _ (by simp), g.rsp]⟩, fun hc => ?_⟩
   have hc' : 4 * i + 4 < P := of_decide_eq_true hc

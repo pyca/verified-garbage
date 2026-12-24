@@ -312,11 +312,12 @@ structure Base (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (s : State) 
   rd : s.rd = σ.rd
   wr : s.wr = σ.wr
   rsp : s.gpr .rsp = σ.gpr .rsp
+  rbp : s.gpr .rbp = σ.gpr .rbp
   rbx : s.gpr .rbx = S
   r12 : s.gpr .r12 = BitVec.ofNat 64 kp
   idx : s.mem.readW (at' S (Layout.oVar 0 0)) 64 = BitVec.ofNat 64 idx
   r15 : s.gpr .r15 = sig
-  saved : ∀ i < 6, s.mem.readW (at' S (Layout.oSave 0 i)) 64 = σ.gpr (savedRegs.getD i .rbx)
+  saved : ∀ i < 5, s.mem.readW (at' S (Layout.oSave 0 i)) 64 = σ.gpr (savedRegs.getD i .rbx)
   frame : Frame (wch p S sig kp (σ.gpr .rsp) stk) σ.mem s.mem
 
 namespace Entry
@@ -370,8 +371,8 @@ structure SaveInv (σ : State) (S : Addr) (j : Nat) (t : State) : Prop where
   frame : Frame [⟨at' S Layout.oVars, 128⟩] σ.mem t.mem
 
 theorem saves_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) :
-    WP isa (.block (saveRegs 0 .rdi)) σ (SaveInv σ S 6) := by
-  refine wp_range_map 6 ⟨rfl, rfl, rfl, fun i hi => absurd hi (by omega_using []), Frame.refl _ _⟩
+    WP isa (.block (saveRegs 0 .rdi)) σ (SaveInv σ S 5) := by
+  refine wp_range_map 5 ⟨rfl, rfl, rfl, fun i hi => absurd hi (by omega_using []), Frame.refl _ _⟩
     fun j hj t ht => ?_
   refine wp_store (a := at' S (Layout.oSave 0 j)) (by rw [ea_at, ht.gpr, hE.rdi])
     (hE.inScr ht.wr (by rw [oSave_eq]; omega_using [hj])) fun t' u => WP.block_nil ?_
@@ -459,11 +460,11 @@ theorem Sz.n8 (h : Sz p) : p.n % 8 = 0 := by rcases h.nv with e | e | e <;> rw [
 theorem oVar00 : Layout.oVar 0 0 = Layout.oSave 0 6 := rfl
 
 theorem Base.step {hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed} {t t' : State} (hb : Base hE t)
-    (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hg : ∀ r, r ∈ [Reg.rsp, .rbx, .r12, .r15] → t'.gpr r = t.gpr r)
+    (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hg : ∀ r, r ∈ [Reg.rsp, .rbp, .rbx, .r12, .r15] → t'.gpr r = t.gpr r)
     {R : Region} (hR : R ∈ wch p S sig kp (σ.gpr .rsp) stk) {r : Region} (hr : Region.Sub r R)
     (hf : Frame [r] t.mem t'.mem) (hsv : ∀ i < 7, t'.mem.readW (at' S (Layout.oSave 0 i)) 64 =
       t.mem.readW (at' S (Layout.oSave 0 i)) 64) : Base hE t' :=
-  ⟨by rw [hrd, hb.rd], by rw [hwr, hb.wr], by rw [hg _ (by simp), hb.rsp], by rw [hg _ (by simp), hb.rbx],
+  ⟨by rw [hrd, hb.rd], by rw [hwr, hb.wr], by rw [hg _ (by simp), hb.rsp], by rw [hg _ (by simp), hb.rbp], by rw [hg _ (by simp), hb.rbx],
     by rw [hg _ (by simp), hb.r12], by rw [oVar00, hsv 6 (by decide), ← oVar00, hb.idx], by rw [hg _ (by simp), hb.r15],
     fun i hi => by rw [hsv i (by omega_using [hi]), hb.saved i hi], frame_ext hb.frame hR hr hf⟩
 
@@ -482,14 +483,14 @@ theorem frame_cat {rs rs' : List Region} {m₁ m₂ m₃ : Mem} (h₁ : Frame rs
 /-- `Base` through a change of registers only. -/
 theorem Base.regs {hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed} {t t' : State} (hb : Base hE t)
     (hm : t'.mem = t.mem) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr)
-    (hg : ∀ r, r ∈ [Reg.rsp, .rbx, .r12, .r15] → t'.gpr r = t.gpr r) : Base hE t' :=
-  ⟨by rw [hrd, hb.rd], by rw [hwr, hb.wr], by rw [hg _ (by simp), hb.rsp], by rw [hg _ (by simp), hb.rbx],
+    (hg : ∀ r, r ∈ [Reg.rsp, .rbp, .rbx, .r12, .r15] → t'.gpr r = t.gpr r) : Base hE t' :=
+  ⟨by rw [hrd, hb.rd], by rw [hwr, hb.wr], by rw [hg _ (by simp), hb.rsp], by rw [hg _ (by simp), hb.rbp], by rw [hg _ (by simp), hb.rbx],
     by rw [hg _ (by simp), hb.r12], by rw [hm]; exact hb.idx, by rw [hg _ (by simp), hb.r15],
     fun i hi => by rw [hm, hb.saved i hi], by rw [hm]; exact hb.frame⟩
 
-theorem base_regs_ne {r : Reg} (h : r ∈ [Reg.rsp, .rbx, .r12, .r15]) : r ≠ .rax := by
+theorem base_regs_ne {r : Reg} (h : r ∈ [Reg.rsp, .rbp, .rbx, .r12, .r15]) : r ≠ .rax := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl <;> decide
+  rcases h with rfl | rfl | rfl | rfl | rfl <;> decide
 
 /-- A 4-byte range of a lane tail of `A` or `B` is in `wch`. -/
 def InTail (p : Params) (a : Nat) : Prop :=
@@ -694,6 +695,7 @@ theorem setup_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
   have hb : Base hE t₄ := by
     refine ⟨by rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd, ht.rd], by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr, ht.wr],
       by rw [u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), ht.gpr],
+      by rw [u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), ht.gpr],
       by rw [u₄.gpr, hbx₃],
       by rw [u₄.gpr, u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), ht.gpr, hE.rsi],
       by rw [hm₄, Mem.readW_writeW_self64, hE.rdx],
@@ -719,7 +721,7 @@ theorem setup_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
       rcases ha with rfl | rfl | rfl | rfl | rfl <;> simp only [laneA_eq, laneB_eq, oSigTmp_eq] <;>
         omega_using [hj, hn])⟩) fun t ht => ?_)
   refine wp_mov32i fun t' u => WP.block_nil ⟨ht.1.1.regs u.mem u.rd u.wr (fun g hg => u.other g (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hg; rcases hg with rfl | rfl | rfl | rfl <;> decide)),
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hg; rcases hg with rfl | rfl | rfl | rfl | rfl <;> decide)),
     by rw [u.gpr]; rfl, by rw [u.mem]; exact ht.1.2, by rw [u.mem]; exact ht.2⟩
 
 /-! ## What `wotsLeaves4` never changes -/
@@ -787,7 +789,7 @@ theorem Base.digit {hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed} (hz : Sz
 
 /-- `Base` through a change of memory in ranges of `wch` away from frame 0. -/
 theorem Base.ofFrame {hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed} {t t' : State} (hb : Base hE t)
-    (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hg : ∀ r, r ∈ [Reg.rsp, .rbx, .r12, .r15] → t'.gpr r = t.gpr r)
+    (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hg : ∀ r, r ∈ [Reg.rsp, .rbp, .rbx, .r12, .r15] → t'.gpr r = t.gpr r)
     {rs : List Region} (hf : Frame rs t.mem t'.mem) (hs : ∀ r ∈ rs, ∃ R ∈ wch p S sig kp (σ.gpr .rsp) stk, Region.Sub r R)
     (hsv : ∀ r ∈ rs, Region.Disjoint ⟨at' S 2400, 56⟩ r) : Base hE t' :=
   have hk : ∀ i < 7, t'.mem.readW (at' S (Layout.oSave 0 i)) 64 = t.mem.readW (at' S (Layout.oSave 0 i)) 64 :=
@@ -796,7 +798,7 @@ theorem Base.ofFrame {hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed} {t t' 
         rw [oSave_eq]
         show Region.Sub ⟨S + BitVec.ofNat 64 (2400 + 8 * i), 8⟩ ⟨S + BitVec.ofNat 64 2400, 56⟩
         rw [← ofNat_add']; exact Offset.sub_base _ (by omega_using [hi]))) (by decide)
-  ⟨by rw [hrd, hb.rd], by rw [hwr, hb.wr], by rw [hg _ (by simp), hb.rsp], by rw [hg _ (by simp), hb.rbx],
+  ⟨by rw [hrd, hb.rd], by rw [hwr, hb.wr], by rw [hg _ (by simp), hb.rsp], by rw [hg _ (by simp), hb.rbp], by rw [hg _ (by simp), hb.rbx],
     by rw [hg _ (by simp), hb.r12], by rw [oVar00, hk 6 (by decide), ← oVar00, hb.idx], by rw [hg _ (by simp), hb.r15],
     fun i hi => by rw [hk i (by omega_using [hi]), hb.saved i hi], hb.frame.trans (hf.sub hs)⟩
 
@@ -841,10 +843,10 @@ theorem wp_mx {is : List Instr} (h : is.all (fun i => !loadsMxcsr i) = true) {s 
     (hw : WP isa (.block is) s fun t => t.mxcsr = s.mxcsr → Q t) : WP isa (.block is) s Q :=
   WP.mono_mx (by simpa [Code.allInstrs_eq, instrs] using h) hw fun _ h₁ h₂ => h₁ h₂
 
-theorem regs8 {g : Reg} (h : g ∈ [Reg.rsp, .rbx, .r12, .r15]) :
+theorem regs8 {g : Reg} (h : g ∈ [Reg.rsp, .rbp, .rbx, .r12, .r15]) :
     g ≠ .rdi ∧ g ≠ .rsi ∧ g ≠ .rdx ∧ g ≠ .rcx ∧ g ≠ .r8 := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl <;> decide
+  rcases h with rfl | rfl | rfl | rfl | rfl <;> decide
 
 /-- What the arguments of a call of `thash4` on the lanes at `o` leave, from `t`. -/
 structure ArgsPost (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (t u : State) (o st len : Nat) : Prop where
@@ -2343,47 +2345,44 @@ theorem leaves_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz 
 theorem restore_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) {t : State} (hb : Base hE t) {Q : State → Prop}
     (k : ∀ t', t'.mem = t.mem → t'.mxcsr = t.mxcsr → (∀ r ∈ calleeSaved, t'.gpr r = σ.gpr r) → Q t') :
     WP isa (.block (restoreRegs 0)) t Q := by
-  have hin : ∀ i < 6, InRegions (t.rd ++ t.wr) (at' S (Layout.oSave 0 i)) 8 := fun i hi =>
+  have hin : ∀ i < 5, InRegions (t.rd ++ t.wr) (at' S (Layout.oSave 0 i)) 8 := fun i hi =>
     hE.inScr' hb.rd hb.wr (by rw [oSave_eq]; omega_using [hi])
   refine wp_mx rfl ?_
-  rw [show restoreRegs 0 = [Instr.mov .r15 (.mem (at_ .rbx (Layout.oSave 0 5))),
-    .mov .r14 (.mem (at_ .rbx (Layout.oSave 0 4))), .mov .r13 (.mem (at_ .rbx (Layout.oSave 0 3))),
-    .mov .r12 (.mem (at_ .rbx (Layout.oSave 0 2))), .mov .rbp (.mem (at_ .rbx (Layout.oSave 0 1))),
+  rw [show restoreRegs 0 = [Instr.mov .r15 (.mem (at_ .rbx (Layout.oSave 0 4))),
+    .mov .r14 (.mem (at_ .rbx (Layout.oSave 0 3))), .mov .r13 (.mem (at_ .rbx (Layout.oSave 0 2))),
+    .mov .r12 (.mem (at_ .rbx (Layout.oSave 0 1))),
     .mov .rbx (.mem (at_ .rbx (Layout.oSave 0 0)))] from rfl]
-  refine wp_movm (by rw [ea_at, hb.rbx]) (hin 5 (by decide)) fun t₁ u₁ => ?_
-  refine wp_movm (by rw [ea_at, u₁.other _ (by decide), hb.rbx]) (by rw [u₁.rd, u₁.wr]; exact hin 4 (by decide))
+  refine wp_movm (by rw [ea_at, hb.rbx]) (hin 4 (by decide)) fun t₁ u₁ => ?_
+  refine wp_movm (by rw [ea_at, u₁.other _ (by decide), hb.rbx]) (by rw [u₁.rd, u₁.wr]; exact hin 3 (by decide))
     fun t₂ u₂ => ?_
   refine wp_movm (by rw [ea_at, u₂.other _ (by decide), u₁.other _ (by decide), hb.rbx])
-    (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hin 3 (by decide)) fun t₃ u₃ => ?_
+    (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hin 2 (by decide)) fun t₃ u₃ => ?_
   refine wp_movm (by rw [ea_at, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hb.rbx])
-    (by rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hin 2 (by decide)) fun t₄ u₄ => ?_
+    (by rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hin 1 (by decide)) fun t₄ u₄ => ?_
   refine wp_movm (by rw [ea_at, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
       u₁.other _ (by decide), hb.rbx])
-    (by rw [u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hin 1 (by decide)) fun t₅ u₅ => ?_
-  refine wp_movm (by rw [ea_at, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), hb.rbx])
-    (by rw [u₅.rd, u₅.wr, u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hin 0 (by decide))
-    fun t₆ u₆ => WP.block_nil fun hmx => ?_
+    (by rw [u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hin 0 (by decide))
+    fun t₅ u₅ => WP.block_nil fun hmx => ?_
   have hm₁ : t₁.mem = t.mem := u₁.mem
   have hm₂ : t₂.mem = t.mem := by rw [u₂.mem, hm₁]
   have hm₃ : t₃.mem = t.mem := by rw [u₃.mem, hm₂]
   have hm₄ : t₄.mem = t.mem := by rw [u₄.mem, hm₃]
-  have hm₅ : t₅.mem = t.mem := by rw [u₅.mem, hm₄]
-  refine k t₆ (by rw [u₆.mem, hm₅]) hmx fun r hr => ?_
+  refine k t₅ (by rw [u₅.mem, hm₄]) hmx fun r hr => ?_
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rw [u₆.gpr, hm₅]; exact hb.saved 0 (by decide)
-  · rw [u₆.other _ (by decide), u₅.gpr, hm₄]; exact hb.saved 1 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+  · rw [u₅.gpr, hm₄]; exact hb.saved 0 (by decide)
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+      u₂.other _ (by decide), u₁.other _ (by decide), hb.rbp]
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
       u₂.other _ (by decide), u₁.other _ (by decide), hb.rsp]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, hm₃]; exact hb.saved 2 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, hm₂]
+  · rw [u₅.other _ (by decide), u₄.gpr, hm₃]; exact hb.saved 1 (by decide)
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, hm₂]
+    exact hb.saved 2 (by decide)
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, hm₁]
     exact hb.saved 3 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, hm₁]
-    exact hb.saved 4 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
       u₂.other _ (by decide), u₁.gpr]
-    exact hb.saved 5 (by decide)
+    exact hb.saved 4 (by decide)
 
 /-- What `wotsLeaves4` does, from the entry state `σ`. -/
 structure Wots4Post (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (t : State) : Prop where

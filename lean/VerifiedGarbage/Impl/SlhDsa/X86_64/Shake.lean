@@ -130,11 +130,11 @@ def writeKeys : List Instr :=
 
 /-- Save the callee-saved registers at `oKgSave`, with the working space in `b`. -/
 def kgSave (b : Reg) : List Instr :=
-  (List.range 6).map fun i => .store (at_ b (oKgSave + 8 * i)) (savedRegs.getD i .rbx)
+  (List.range 5).map fun i => .store (at_ b (oKgSave + 8 * i)) (savedRegs.getD i .rbx)
 
 /-- Restore them (`rbx`, the base, last). -/
 def kgRestore : List Instr :=
-  (List.range 6).reverse.map fun i => .mov (savedRegs.getD i .rbx) (.mem (at_ .rbx (oKgSave + 8 * i)))
+  (List.range 5).reverse.map fun i => .mov (savedRegs.getD i .rbx) (.mem (at_ .rbx (oKgSave + 8 * i)))
 
 /-- The prologue of `keyGen`: the saves, the arguments and the seeds, then
 the table (`rcCall`, after the last read of the seeds, which may lie

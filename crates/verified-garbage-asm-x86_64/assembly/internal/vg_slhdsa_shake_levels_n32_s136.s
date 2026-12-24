@@ -6,11 +6,10 @@
 
 vg_slhdsa_shake_levels_n32_s136:
 	mov QWORD PTR [rdi+2912], rbx
-	mov QWORD PTR [rdi+2920], rbp
-	mov QWORD PTR [rdi+2928], r12
-	mov QWORD PTR [rdi+2936], r13
-	mov QWORD PTR [rdi+2944], r14
-	mov QWORD PTR [rdi+2952], r15
+	mov QWORD PTR [rdi+2920], r12
+	mov QWORD PTR [rdi+2928], r13
+	mov QWORD PTR [rdi+2936], r14
+	mov QWORD PTR [rdi+2944], r15
 	mov rbx, rdi
 	mov r12, rsi
 	mov r15, rdx
@@ -250,11 +249,10 @@ vg_slhdsa_shake_levels_n32_s136:
 	add r14, 1
 	cmp r15, 1
 	jne 20b
-	mov r15, QWORD PTR [rbx+2952]
-	mov r14, QWORD PTR [rbx+2944]
-	mov r13, QWORD PTR [rbx+2936]
-	mov r12, QWORD PTR [rbx+2928]
-	mov rbp, QWORD PTR [rbx+2920]
+	mov r15, QWORD PTR [rbx+2944]
+	mov r14, QWORD PTR [rbx+2936]
+	mov r13, QWORD PTR [rbx+2928]
+	mov r12, QWORD PTR [rbx+2920]
 	mov rbx, QWORD PTR [rbx+2912]
 	ret
 	.p2align 6

@@ -61,13 +61,15 @@ theorem epi_ok (_hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) {Q : State → Pro
       (∀ r ∈ calleeSaved, r ≠ .rsp → t'.gpr r = g r) → t'.gpr .rax = BitVec.ofNat 64 1 → MxEq t t' → Q t') :
     WP isa (.block (kgRestore ++ ([.mov32 .rax (.imm 1)] : List Instr))) t Q := by
   let σ : State := { t with gpr := fun r => if r = .rsp then t.gpr .rsp else g r }
-  have hsr : ∀ i < 6, savedRegs.getD i .rbx ≠ .rsp := fun i hi => by
+  have hsr : ∀ i < 5, savedRegs.getD i .rbx ≠ .rsp := fun i hi => by
     rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega) with rfl | rfl | rfl | rfl | rfl | rfl <;>
       decide
   refine WP.mono_mx tail_nm (Q := fun t' => _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _) (WP.block_append (KeyGen.restore_ok (σ := σ)
     hc.rbx hc.inScr (fun i hi => by
       rw [hc.saved i hi]; show _ = (if savedRegs.getD i .rbx = .rsp then t.gpr .rsp else g _); rw [ite_eq_right (hsr i hi)])
     (by simp [σ])
+    (by simp only [σ, reduceCtorEq, ↓reduceIte]
+        exact hc.cs _ (by simp [calleeSaved]) (by decide) (by decide))
     fun t₁ hm hr hw hcs => wp_mov32i fun t₂ u₂ => WP.block_nil ⟨by rw [u₂.mem, hm], by rw [u₂.rd, hr],
       by rw [u₂.wr, hw], ?_, ?_, ?_⟩)) fun t' ⟨a, b, c, d, e, f⟩ hm => k t' a b c d e f (MxEq.of_eq hm)
   · rw [u₂.other _ (by decide), hcs _ (by decide)]; simp [σ, hc.rsp]

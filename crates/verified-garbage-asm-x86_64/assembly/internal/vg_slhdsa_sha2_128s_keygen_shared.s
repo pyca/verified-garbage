@@ -6,11 +6,10 @@
 
 vg_slhdsa_sha2_128s_keygen_shared:
 	mov QWORD PTR [rcx+34080], rbx
-	mov QWORD PTR [rcx+34088], rbp
-	mov QWORD PTR [rcx+34096], r12
-	mov QWORD PTR [rcx+34104], r13
-	mov QWORD PTR [rcx+34112], r14
-	mov QWORD PTR [rcx+34120], r15
+	mov QWORD PTR [rcx+34088], r12
+	mov QWORD PTR [rcx+34096], r13
+	mov QWORD PTR [rcx+34104], r14
+	mov QWORD PTR [rcx+34112], r15
 	mov rbx, rcx
 	mov r12, rsi
 	mov r13, rdx
@@ -171,11 +170,10 @@ vg_slhdsa_sha2_128s_keygen_shared:
 	mov QWORD PTR [r13+16], rax
 	mov rax, QWORD PTR [rbx+3272]
 	mov QWORD PTR [r13+24], rax
-	mov r15, QWORD PTR [rbx+34120]
-	mov r14, QWORD PTR [rbx+34112]
-	mov r13, QWORD PTR [rbx+34104]
-	mov r12, QWORD PTR [rbx+34096]
-	mov rbp, QWORD PTR [rbx+34088]
+	mov r15, QWORD PTR [rbx+34112]
+	mov r14, QWORD PTR [rbx+34104]
+	mov r13, QWORD PTR [rbx+34096]
+	mov r12, QWORD PTR [rbx+34088]
 	mov rbx, QWORD PTR [rbx+34080]
 	ret
 	.p2align 6

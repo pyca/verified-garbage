@@ -25,11 +25,10 @@ vg_slhdsa_shake_128s_sign_body_s48:
 	mov BYTE PTR [rsp+1], r8b
 	mov rdi, QWORD PTR [rsp+8]
 	mov QWORD PTR [rdi+34080], rbx
-	mov QWORD PTR [rdi+34088], rbp
-	mov QWORD PTR [rdi+34096], r12
-	mov QWORD PTR [rdi+34104], r13
-	mov QWORD PTR [rdi+34112], r14
-	mov QWORD PTR [rdi+34120], r15
+	mov QWORD PTR [rdi+34088], r12
+	mov QWORD PTR [rdi+34096], r13
+	mov QWORD PTR [rdi+34104], r14
+	mov QWORD PTR [rdi+34112], r15
 	mov rbx, rdi
 	mov rsi, QWORD PTR [rsp+64]
 	mov rax, QWORD PTR [rsi]
@@ -416,11 +415,10 @@ vg_slhdsa_shake_128s_sign_body_s48:
 	mov QWORD PTR [rbx+34144], rax
 	cmp rax, 7
 	jne 22b
-	mov r15, QWORD PTR [rbx+34120]
-	mov r14, QWORD PTR [rbx+34112]
-	mov r13, QWORD PTR [rbx+34104]
-	mov r12, QWORD PTR [rbx+34096]
-	mov rbp, QWORD PTR [rbx+34088]
+	mov r15, QWORD PTR [rbx+34112]
+	mov r14, QWORD PTR [rbx+34104]
+	mov r13, QWORD PTR [rbx+34096]
+	mov r12, QWORD PTR [rbx+34088]
 	mov rbx, QWORD PTR [rbx+34080]
 	mov eax, 1
 	pop r11

@@ -168,9 +168,10 @@ structure FPro (s t : State) : Prop where
   r14 : t.gpr .r14 = s.gpr .rsi
   r15 : t.gpr .r15 = s.gpr .rdi + BitVec.ofNat 64 Layout.oMsg
   sp : t.gpr .rsp = s.gpr .rsp
+  bp : t.gpr .rbp = s.gpr .rbp
   rd : t.rd = s.rd
   wr : t.wr = s.wr
-  saved : ∀ i < 6, t.mem.readW (at' (s.gpr .rdi) (Layout.oSave 2 i)) 64 = s.gpr (savedRegs.getD i .rbx)
+  saved : ∀ i < 5, t.mem.readW (at' (s.gpr .rdi) (Layout.oSave 2 i)) 64 = s.gpr (savedRegs.getD i .rbx)
   frame : Frame [⟨at' (s.gpr .rdi) (Layout.oSave 2 0), 48⟩] s.mem t.mem
 
 theorem fpro_ok {s : State} (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) :
@@ -183,7 +184,7 @@ theorem fpro_ok {s : State} (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) 
   unfold Impl.SlhDsa.X86_64.Fors.pro
   refine WP.block_append (WP.mono (Levels.wp_rangeMap (P := fun j t => t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       (∀ i < j, t.mem.readW (at' (s.gpr .rdi) (Layout.oSave 2 i)) 64 = s.gpr (savedRegs.getD i .rbx)) ∧
-      Frame [⟨at' (s.gpr .rdi) (Layout.oSave 2 0), 48⟩] s.mem t.mem) 6
+      Frame [⟨at' (s.gpr .rdi) (Layout.oSave 2 0), 48⟩] s.mem t.mem) 5
     ⟨rfl, rfl, rfl, fun _ h => absurd h (by omega), Frame.refl _ _⟩ fun j hj t ⟨g, r, w, sv, f⟩ => ?_) fun t ht => ?_)
   · refine wp_store (a := at' (s.gpr .rdi) (Layout.oSave 2 j)) (by rw [ea_at, g]) (by
       rw [w, oSave2]; exact in_scr hw (by omega)) fun t' g' m' r' w' => WP.block_nil ?_
@@ -199,13 +200,15 @@ theorem fpro_ok {s : State} (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) 
   refine wp_mov fun t₁ u₁ => wp_mov fun t₂ u₂ => wp_mov fun t₃ u₃ => wp_mov fun t₄ u₄ => wp_addi fun t₅ u₅ =>
     WP.block_nil ?_
   have hm₅ : t₅.mem = t.mem := by rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  refine ⟨?_, ?_, ?_, ?_, ?_, by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, r], by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, w],
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, r], by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, w],
     fun i hi => by rw [hm₅]; exact sv i hi, by rw [hm₅]; exact f⟩
   · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, g]
   · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), g]
   · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), g]
   · rw [u₅.gpr, u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), g,
       sx_ofNat (by rw [show Layout.oMsg = 30496 from rfl]; omega)]
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
+      u₁.other _ (by decide), g]
   · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
       u₁.other _ (by decide), g]
 
@@ -248,9 +251,10 @@ structure FPre (p : Params) (s : State) (S : Addr) (t : State) : Prop where
   r14 : t.gpr .r14 = s.gpr .rsi
   r15 : t.gpr .r15 = S + BitVec.ofNat 64 Layout.oMsg
   sp : t.gpr .rsp = s.gpr .rsp
+  bp : t.gpr .rbp = s.gpr .rbp
   rd : t.rd = s.rd
   wr : t.wr = s.wr
-  saved : ∀ i < 6, t.mem.readW (at' S (Layout.oSave 2 i)) 64 = s.gpr (savedRegs.getD i .rbx)
+  saved : ∀ i < 5, t.mem.readW (at' S (Layout.oSave 2 i)) 64 = s.gpr (savedRegs.getD i .rbx)
   v0 : t.mem.readW (at' S (Layout.oVar 2 0)) 64 = BitVec.ofNat 64 0
   fidx : ∀ i < p.k, t.mem.readW (at' S (Layout.oFidx + 8 * i)) 64 =
     BitVec.ofNat 64 ((base2b (mdAt p s.mem S) p.a p.k).getD i 0)
@@ -271,7 +275,7 @@ theorem fpre_ok {p : Params} (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14) (hk1 : 1 ≤ p.
   refine WP.seq (WP.mono (fpro_ok (by rw [← hS]; exact hw)) fun t ht => ?_)
   have hbx0 : t.gpr .rbx = S := by rw [ht.bx, hS]
   have hr150 : t.gpr .r15 = S + BitVec.ofNat 64 Layout.oMsg := by rw [ht.r15, hS]
-  have hsv0 : ∀ i < 6, t.mem.readW (at' S (Layout.oSave 2 i)) 64 = s.gpr (savedRegs.getD i .rbx) := by
+  have hsv0 : ∀ i < 5, t.mem.readW (at' S (Layout.oSave 2 i)) 64 = s.gpr (savedRegs.getD i .rbx) := by
     rw [hS]; exact ht.saved
   have hfr0 : Frame [⟨at' S (Layout.oSave 2 0), 48⟩] s.mem t.mem := by rw [hS]; exact ht.frame
   have hwt : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr := by rw [ht.wr]; exact hw
@@ -299,7 +303,8 @@ theorem fpre_ok {p : Params} (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14) (hk1 : 1 ≤ p.
     by rw [hg _ (by decide) (by decide) (by decide) (by decide) (by decide), ht.r12],
     by rw [hg _ (by decide) (by decide) (by decide) (by decide) (by decide), ht.r14],
     by rw [hg _ (by decide) (by decide) (by decide) (by decide) (by decide), hr150],
-    by rw [hg _ (by decide) (by decide) (by decide) (by decide) (by decide), ht.sp], by rw [r, ht.rd],
+    by rw [hg _ (by decide) (by decide) (by decide) (by decide) (by decide), ht.sp],
+    by rw [hg _ (by decide) (by decide) (by decide) (by decide) (by decide), ht.bp], by rw [r, ht.rd],
     by rw [w, ht.wr], fun i hi => ?_, by rw [v0]; rfl, fun i hi => ?_, Fs⟩
   · rw [f.readW (Region.contains_self _ _) (fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

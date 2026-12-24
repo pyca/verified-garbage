@@ -76,7 +76,7 @@ theorem Base.of_keeps (hp : Thash4Pre sha2Fam 16 stk σ) {s t : State} (hb : Bas
   refine ⟨by rw [hk.rd, hb.rd], by rw [hk.wr, hb.wr], by rw [hk.gpr _ (by decide) (by decide) (by decide), hb.rbx],
     by rw [hk.gpr _ (by decide) (by decide) (by decide), hb.r13], by rw [hk.gpr _ (by decide) (by decide) (by decide), hb.r14],
     by rw [hk.gpr _ (by decide) (by decide) (by decide), hb.r15], by rw [hk.gpr _ (by decide) (by decide) (by decide), hb.rsp],
-    fun i hi => ?_, ?_⟩
+    by rw [hk.gpr _ (by decide) (by decide) (by decide), hb.rbp], fun i hi => ?_, ?_⟩
   · rw [← hb.saved i hi]
     refine Mem.readW_congr fun j hj => hk.frame _ fun r hr hc => ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -244,7 +244,7 @@ theorem pair_ok (hp : Thash4Pre sha2Fam 16 stk σ) {step : Prog isa} (hst : Step
   have g₃ : ∀ r, r ≠ .rsi → t₃.gpr r = t₁.gpr r := fun r h => by rw [u₃.other r h, u₂.other r h]
   have hb₃ : Base σ stk t₃ := ⟨by rw [u₃.rd, u₂.rd, hb₁.rd], by rw [u₃.wr, u₂.wr, hb₁.wr],
     by rw [g₃ _ (by decide), hb₁.rbx], by rw [g₃ _ (by decide), hb₁.r13], by rw [g₃ _ (by decide), hb₁.r14],
-    by rw [g₃ _ (by decide), hb₁.r15], by rw [g₃ _ (by decide), hb₁.rsp], by rw [hm₃]; exact hb₁.saved,
+    by rw [g₃ _ (by decide), hb₁.r15], by rw [g₃ _ (by decide), hb₁.rsp], by rw [g₃ _ (by decide), hb₁.rbp], by rw [hm₃]; exact hb₁.saved,
     by rw [hm₃]; exact hb₁.frame⟩
   have hl₃ : ∀ j < len σ, t₃.mem (laneP σ (2 * q + 1) + BitVec.ofNat 64 j) =
       σ.mem (laneP σ (2 * q + 1) + BitVec.ofNat 64 j) := fun j hj => by
@@ -302,7 +302,8 @@ theorem pair_ok (hp : Thash4Pre sha2Fam 16 stk σ) {step : Prog isa} (hst : Step
     by rw [g₉' _ (by decide) (by decide), hrbx₅], by rw [g₉' _ (by decide) (by decide), g₅ _ (by decide), hb₄.r13],
     by rw [g₉' _ (by decide) (by decide), g₅ _ (by decide), hb₄.r14],
     by rw [g₉' _ (by decide) (by decide), g₅ _ (by decide), hb₄.r15],
-    by rw [g₉' _ (by decide) (by decide), g₅ _ (by decide), hb₄.rsp], fun i hi => ?_, ?_⟩,
+    by rw [g₉' _ (by decide) (by decide), g₅ _ (by decide), hb₄.rsp],
+    by rw [g₉' _ (by decide) (by decide), g₅ _ (by decide), hb₄.rbp], fun i hi => ?_, ?_⟩,
     by rw [g₉' _ (by decide) (by decide), h12₅, h12], fun k hk hk4 j hj => ?_, fun pk hm k hk => ?_⟩
   · rw [← hb₄.saved i hi]
     refine Mem.readW_congr fun j hj => ?_
@@ -345,11 +346,11 @@ theorem pair_ok (hp : Thash4Pre sha2Fam 16 stk σ) {step : Prog isa} (hst : Step
 
 /-! ## The prologue and the epilogue -/
 
-theorem saves_ok (hp : Thash4Pre sha2Fam 16 stk σ) : ∀ i ≤ 6,
+theorem saves_ok (hp : Thash4Pre sha2Fam 16 stk σ) : ∀ i ≤ 5,
     WP isa (.block ((List.range i).map fun i => .store (at_ .r8 (oSave + 8 * i)) (saved.getD i .rbx))) σ
       (fun t => t.gpr = σ.gpr ∧ t.rd = σ.rd ∧ t.wr = σ.wr ∧
         (∀ i' < i, t.mem.readW (W σ + BitVec.ofNat 64 (oSave + 8 * i')) 64 = σ.gpr (saved.getD i' .rbx)) ∧
-        Frame [⟨W σ + BitVec.ofNat 64 oSave, 48⟩] σ.mem t.mem) := by
+        Frame [⟨W σ + BitVec.ofNat 64 oSave, 40⟩] σ.mem t.mem) := by
   have hW := (dims hp).work_fit
   have o : oSave = 1344 := rfl
   intro i
@@ -375,7 +376,7 @@ theorem pro_ok (hp : Thash4Pre sha2Fam 16 stk σ) :
   have hd := dims hp
   have hW := hd.work_fit
   have hl := hd.len_hi
-  refine WP.block_append (WP.mono (saves_ok hp 6 (Nat.le_refl _)) fun t ⟨g, r, w, b, f⟩ => ?_)
+  refine WP.block_append (WP.mono (saves_ok hp 5 (Nat.le_refl _)) fun t ⟨g, r, w, b, f⟩ => ?_)
   refine Steps.wp_mov fun t₁ u₁ => Steps.wp_mov fun t₂ u₂ => Steps.wp_mov fun t₃ u₃ => Steps.wp_mov fun t₄ u₄ =>
     Steps.wp_mov fun t₅ u₅ => Steps.wp_addi fun t₆ u₆ => wp_shr (by omega) (by omega) fun t₇ u₇ => WP.block_nil ?_
   have hm : t₇.mem = t.mem := by rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
@@ -393,6 +394,8 @@ theorem pro_ok (hp : Thash4Pre sha2Fam 16 stk σ) :
     ?_,
     by rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
       u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), g],
+    by rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
+      u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), g],
     by rw [hm]; exact fun i hi => b i hi, hf⟩, ?_, fun k _ _ j hj => ?_, fun _ _ k hk => absurd hk (Nat.not_lt_zero _)⟩
   · rw [u₇.gpr, u₆.gpr, u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
       u₁.other _ (by decide), g, show BitVec.signExtend 64 (46 : BitVec 32) = BitVec.ofNat 64 46 by decide]
@@ -406,45 +409,42 @@ theorem pro_ok (hp : Thash4Pre sha2Fam 16 stk σ) :
     rw [hm]
     exact lane_frame hp f (away_work (by simp only [oSave, workLen]; omega)) (by omega) (by omega)
 
-theorem epi_eq : epi = [.mov .r15 (.mem (at_ .rbx (oSave + 8 * 5))), .mov .r14 (.mem (at_ .rbx (oSave + 8 * 4))),
-    .mov .r13 (.mem (at_ .rbx (oSave + 8 * 3))), .mov .r12 (.mem (at_ .rbx (oSave + 8 * 2))),
-    .mov .rbp (.mem (at_ .rbx (oSave + 8 * 1))), .mov .rbx (.mem (at_ .rbx (oSave + 8 * 0)))] := rfl
+theorem epi_eq : epi = [.mov .r15 (.mem (at_ .rbx (oSave + 8 * 4))), .mov .r14 (.mem (at_ .rbx (oSave + 8 * 3))),
+    .mov .r13 (.mem (at_ .rbx (oSave + 8 * 2))), .mov .r12 (.mem (at_ .rbx (oSave + 8 * 1))),
+    .mov .rbx (.mem (at_ .rbx (oSave + 8 * 0)))] := rfl
 
 theorem epi_ok (hp : Thash4Pre sha2Fam 16 stk σ) {t : State} (hb : Base σ stk t) :
     WP isa (.block epi) t (fun u => u.mem = t.mem ∧ ∀ r ∈ calleeSaved, u.gpr r = σ.gpr r) := by
   have hW := (dims hp).work_fit
   have o : oSave = 1344 := rfl
-  have hin : ∀ i < 6, InRegions (t.rd ++ t.wr) (W σ + BitVec.ofNat 64 (oSave + 8 * i)) 8 := fun i hi => by
+  have hin : ∀ i < 5, InRegions (t.rd ++ t.wr) (W σ + BitVec.ofNat 64 (oSave + 8 * i)) 8 := fun i hi => by
     rw [hb.rd, hb.wr]; exact rw_work hp rfl (by simp only [workLen]; omega)
   rw [epi_eq]
-  refine Steps.wp_movm (by rw [ea_at, hb.rbx]) (hin 5 (by decide)) fun t₁ u₁ => ?_
+  refine Steps.wp_movm (by rw [ea_at, hb.rbx]) (hin 4 (by decide)) fun t₁ u₁ => ?_
   refine Steps.wp_movm (by rw [ea_at, u₁.other _ (by decide), hb.rbx])
-    (by rw [u₁.rd, u₁.wr]; exact hin 4 (by decide)) fun t₂ u₂ => ?_
+    (by rw [u₁.rd, u₁.wr]; exact hin 3 (by decide)) fun t₂ u₂ => ?_
   refine Steps.wp_movm (by rw [ea_at, u₂.other _ (by decide), u₁.other _ (by decide), hb.rbx])
-    (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hin 3 (by decide)) fun t₃ u₃ => ?_
+    (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hin 2 (by decide)) fun t₃ u₃ => ?_
   refine Steps.wp_movm (by rw [ea_at, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hb.rbx])
-    (by rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hin 2 (by decide)) fun t₄ u₄ => ?_
+    (by rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hin 1 (by decide)) fun t₄ u₄ => ?_
   refine Steps.wp_movm (by rw [ea_at, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
       u₁.other _ (by decide), hb.rbx])
-    (by rw [u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hin 1 (by decide)) fun t₅ u₅ => ?_
-  refine Steps.wp_movm (by rw [ea_at, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), hb.rbx])
-    (by rw [u₅.rd, u₅.wr, u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hin 0 (by decide))
-    fun t₆ u₆ => WP.block_nil ⟨by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem], fun r hr => ?_⟩
-  have m₅ : t₅.mem = t.mem := by rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+    (by rw [u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hin 0 (by decide))
+    fun t₅ u₅ => WP.block_nil ⟨by rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem], fun r hr => ?_⟩
+  have m₄ : t₄.mem = t.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rw [u₆.gpr, m₅, hb.saved 0 (by decide)]; rfl
-  · rw [u₆.other _ (by decide), u₅.gpr, u₄.mem, u₃.mem, u₂.mem, u₁.mem, hb.saved 1 (by decide)]; rfl
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), hb.rsp]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, u₃.mem, u₂.mem, u₁.mem, hb.saved 2 (by decide)]; rfl
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.mem, u₁.mem,
+  · rw [u₅.gpr, m₄, hb.saved 0 (by decide)]; rfl
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
+      u₁.other _ (by decide), hb.rbp]
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
+      u₁.other _ (by decide), hb.rsp]
+  · rw [u₅.other _ (by decide), u₄.gpr, u₃.mem, u₂.mem, u₁.mem, hb.saved 1 (by decide)]; rfl
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.mem, u₁.mem, hb.saved 2 (by decide)]; rfl
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.mem,
       hb.saved 3 (by decide)]; rfl
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr,
-      u₁.mem, hb.saved 4 (by decide)]; rfl
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.gpr, hb.saved 5 (by decide)]; rfl
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr,
+      hb.saved 4 (by decide)]; rfl
 
 /-! ## `thash4` -/
 
@@ -460,7 +460,7 @@ theorem correct (hp : Thash4Pre sha2Fam 16 stk σ) {step : Prog isa} (hst : Step
   have hm₃ : t₃.mem = t₁.mem := by rw [u₃.mem, u₂.mem]
   have b₃ : Base σ stk t₃ := ⟨by rw [u₃.rd, u₂.rd, b₁.rd], by rw [u₃.wr, u₂.wr, b₁.wr],
     by rw [g₃ _ (by decide), b₁.rbx], by rw [g₃ _ (by decide), b₁.r13], by rw [g₃ _ (by decide), b₁.r14],
-    by rw [g₃ _ (by decide), b₁.r15], by rw [g₃ _ (by decide), b₁.rsp], by rw [hm₃]; exact b₁.saved,
+    by rw [g₃ _ (by decide), b₁.r15], by rw [g₃ _ (by decide), b₁.rsp], by rw [g₃ _ (by decide), b₁.rbp], by rw [hm₃]; exact b₁.saved,
     by rw [hm₃]; exact b₁.frame⟩
   have h₃ : t₃.gpr .r12 = laneP σ (2 * 1) := by
     rw [u₃.gpr, u₂.gpr, u₂.other _ (by decide), h₁, h₀, b₁.r13, show 2 * 1 = 0 + 1 + 1 from rfl, laneP_succ,

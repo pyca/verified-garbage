@@ -81,8 +81,8 @@ def laneB (k : Nat) : Nat := oB + strideB * k
 
 /-- Each function has a frame of 128 bytes from `oVars` (`0`: `wotsLeaves4`,
 `1`: `xmssTree`, `2`: FORS, `3`: the functions the Rust code calls, `4`:
-`levels`, `5`: spare): the six
-saved registers, then the function's own variables, 8 bytes each. -/
+`levels`, `5`: spare): the five saved registers and a spare word,
+then the function's own variables, 8 bytes each. -/
 def oFrame (f : Nat) : Nat := oVars + 128 * f
 def oSave (f i : Nat) : Nat := oFrame f + 8 * i
 def oVar (f i : Nat) : Nat := oFrame f + 48 + 8 * i
@@ -91,16 +91,17 @@ end Layout
 
 /-! ## Code to build code -/
 
-/-- The callee-saved registers, saved in the variables `0` to `5`. -/
-def savedRegs : List Reg := [.rbx, .rbp, .r12, .r13, .r14, .r15]
+/-- The callee-saved registers the code writes, saved in the variables `0` to
+`4`. It never writes `rbp`, the caller's frame pointer. -/
+def savedRegs : List Reg := [.rbx, .r12, .r13, .r14, .r15]
 
 /-- Save them in frame `f`, with the working space in `b`. -/
 def saveRegs (f : Nat) (b : Reg) : List Instr :=
-  (List.range 6).map fun i => .store (at_ b (Layout.oSave f i)) (savedRegs.getD i .rbx)
+  (List.range 5).map fun i => .store (at_ b (Layout.oSave f i)) (savedRegs.getD i .rbx)
 
 /-- Restore them from frame `f` (`rbx`, the base, last). -/
 def restoreRegs (f : Nat) : List Instr :=
-  ((List.range 6).reverse.map fun i => .mov (savedRegs.getD i .rbx) (.mem (at_ .rbx (Layout.oSave f i))))
+  ((List.range 5).reverse.map fun i => .mov (savedRegs.getD i .rbx) (.mem (at_ .rbx (Layout.oSave f i))))
 
 /-- `mov dword [b + d], bswap(v)`: the 32-bit field at `b + d` set to `v`
 (an immediate below `2³¹`), big-endian, through `eax`, which holds it

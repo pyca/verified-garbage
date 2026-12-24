@@ -321,11 +321,12 @@ structure HPost (p : Params) (stack : Nat) (σ : State) (S sig : Addr) (pk a sk 
   bx : w.gpr .rbx = S
   r15 : w.gpr .r15 = S + BitVec.ofNat 64 Layout.oMsg
   sp : w.gpr .rsp = σ.gpr .rsp
+  bp : w.gpr .rbp = σ.gpr .rbp
   rd : w.rd = σ.rd
   wr : w.wr = σ.wr
   mx : w.mxcsr.extractLsb' 6 10 = σ.mxcsr.extractLsb' 6 10
   env : Env p w.mem S pk a
-  saved : ∀ i < 6, w.mem.readW (at' S (Layout.oSave 1 i)) 64 = σ.gpr (savedRegs.getD i .rbx)
+  saved : ∀ i < 5, w.mem.readW (at' S (Layout.oSave 1 i)) 64 = σ.gpr (savedRegs.getD i .rbx)
   root : bytesAt w.mem (at' S Layout.oN) p.n = xmssNode p sk 0 p.hp pk (treeAdrs a)
   xsig : (σ.gpr .rsi).toNat < 2 ^ p.hp →
     bytesAt w.mem sig p.xmssSigLen = xmssSign p M sk (σ.gpr .rsi).toNat pk (treeAdrs a)
@@ -500,7 +501,7 @@ theorem heights_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name ln : 
     · exact ⟨⟨at' S Layout.oVars, 768⟩, by simp [changes], Offset.sub S (by decide) (by decide)⟩
   refine ⟨by rw [hcs _ (by simp [calleeSaved]) (by decide), hI.bx],
     by rw [hcs _ (by simp [calleeSaved]) (by decide), hI.r15], by rw [h₃ _ (by simp [calleeSaved]), hsp],
-    by rw [h₁, hv.rd, hI.rd], by rw [h₂, hv.wr, hI.wr], by rw [h₆, hv.mx, hI.mx], env₂,
+    by rw [hcs _ (by simp [calleeSaved]) (by decide), hI.bp], by rw [h₁, hv.rd, hI.rd], by rw [h₂, hv.wr, hI.wr], by rw [h₆, hv.mx, hI.mx], env₂,
     fun i hi => ?_, ?_, fun hidx' => ?_, hI.frame.trans (FU.sub hsub)⟩
   · rw [Thash4Avx.readW_frame FU (hu_disj hn32 hsigd hAU (by omega) (hstk _ (by omega)) (by omega)
       ⟨by rw [eSv]; omega, by rw [eSv]; omega⟩)]
@@ -554,13 +555,14 @@ theorem xmss_wp (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : 
     hwS' (by omega) (by omega) (by omega)) fun w₁ ⟨g₁, r₁, wr₁, c₁, f₁⟩ => ?_)
   rw [hw8] at c₁ f₁
   have hbx₁ : w₁.gpr .rbx = S := by rw [g₁ _ (by decide), hw.bx]
-  have hsv₁ : ∀ i < 6, w₁.mem.readW (at' S (Layout.oSave 1 i)) 64 = s.gpr (savedRegs.getD i .rbx) := fun i hi => by
+  have hsv₁ : ∀ i < 5, w₁.mem.readW (at' S (Layout.oSave 1 i)) 64 = s.gpr (savedRegs.getD i .rbx) := fun i hi => by
     rw [Thash4Avx.readW_frame f₁ fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact Levels.disj_scr S (by rw [show Layout.oSave 1 i = 2528 + 8 * i from rfl]; omega)
         (by rw [show Layout.oSave 1 i = 2528 + 8 * i from rfl]; omega) (by omega)]
     exact hw.saved i hi
   refine restore1_ok (σ := s) (S := S) hbx₁ (by rw [wr₁]; exact hwS') hsv₁ (by rw [g₁ _ (by decide), hw.sp])
+    (by rw [g₁ _ (by decide), hw.bp])
     fun t' hm hrd hwr hcs => fun hmx => ?_
   -- what the copy changes
   have hcp : ∀ r ∈ [(⟨S + BitVec.ofNat 64 (Layout.oMsg + 0), p.n⟩ : Region)],

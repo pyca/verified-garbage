@@ -30,50 +30,11 @@ open VG.Proof.SlhDsa.X86_64.Levels (sx_ofNat add_add in_scr in_scr')
 
 /-- The epilogue's registers: the callee-saved registers from frame 2. -/
 theorem restore2_ok {σ t : State} {S : Addr} (hbx : t.gpr .rbx = S) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr)
-    (hsv : ∀ i < 6, t.mem.readW (at' S (Layout.oSave 2 i)) 64 = σ.gpr (savedRegs.getD i .rbx))
-    (hsp : t.gpr .rsp = σ.gpr .rsp) {Q : State → Prop}
+    (hsv : ∀ i < 5, t.mem.readW (at' S (Layout.oSave 2 i)) 64 = σ.gpr (savedRegs.getD i .rbx))
+    (hsp : t.gpr .rsp = σ.gpr .rsp) (hbp : t.gpr .rbp = σ.gpr .rbp) {Q : State → Prop}
     (k : ∀ t', t'.mem = t.mem → t'.rd = t.rd → t'.wr = t.wr → (∀ r ∈ calleeSaved, t'.gpr r = σ.gpr r) → Q t') :
-    WP isa (.block (restoreRegs 2)) t Q := by
-  have hin : ∀ (u : State), u.rd = t.rd → u.wr = t.wr → ∀ i < 6, InRegions (u.rd ++ u.wr) (at' S (Layout.oSave 2 i)) 8 :=
-    fun u hr hw' i hi => by rw [hr, hw']; exact in_scr' hw (by rw [oSave2]; omega)
-  rw [show restoreRegs 2 = [Instr.mov .r15 (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 2 5))),
-    .mov .r14 (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 2 4))), .mov .r13 (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 2 3))),
-    .mov .r12 (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 2 2))), .mov .rbp (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 2 1))),
-    .mov .rbx (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 2 0)))] from rfl]
-  refine wp_movm (by rw [ea_at, hbx]) (hin t rfl rfl 5 (by decide)) fun t₁ u₁ => ?_
-  refine wp_movm (by rw [ea_at, u₁.other _ (by decide), hbx]) (hin _ u₁.rd u₁.wr 4 (by decide)) fun t₂ u₂ => ?_
-  refine wp_movm (by rw [ea_at, u₂.other _ (by decide), u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₂.rd, u₁.rd]) (by rw [u₂.wr, u₁.wr]) 3 (by decide)) fun t₃ u₃ => ?_
-  refine wp_movm (by rw [ea_at, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₃.rd, u₂.rd, u₁.rd]) (by rw [u₃.wr, u₂.wr, u₁.wr]) 2 (by decide)) fun t₄ u₄ => ?_
-  refine wp_movm (by rw [ea_at, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
-      u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd]) (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]) 1 (by decide)) fun t₅ u₅ => ?_
-  refine wp_movm (by rw [ea_at, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]) (by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]) 0 (by decide))
-    fun t₆ u₆ => WP.block_nil ?_
-  have hm₁ : t₁.mem = t.mem := u₁.mem
-  have hm₂ : t₂.mem = t.mem := by rw [u₂.mem, hm₁]
-  have hm₃ : t₃.mem = t.mem := by rw [u₃.mem, hm₂]
-  have hm₄ : t₄.mem = t.mem := by rw [u₄.mem, hm₃]
-  have hm₅ : t₅.mem = t.mem := by rw [u₅.mem, hm₄]
-  refine k t₆ (by rw [u₆.mem, hm₅]) (by rw [u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd])
-    (by rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]) fun r hr => ?_
-  simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rw [u₆.gpr, hm₅]; exact hsv 0 (by decide)
-  · rw [u₆.other _ (by decide), u₅.gpr, hm₄]; exact hsv 1 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), hsp]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, hm₃]; exact hsv 2 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, hm₂]
-    exact hsv 3 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, hm₁]
-    exact hsv 4 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.gpr]
-    exact hsv 5 (by decide)
+    WP isa (.block (restoreRegs 2)) t Q :=
+  Levels.restoreRegs_ok (by decide) hbx hw hsv hsp hbp fun t' m r w _ cs => k t' m r w cs
 
 /-- The fields of `pkFors`'s address, in lane 0 of `B`: the type
 `FORS_ROOTS`, the key pair `kp`, and two zero words. -/
@@ -194,6 +155,7 @@ theorem forsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
   refine WP.seq (WP.mono (fpre_ok ha1 ha hk1 hk hmd (by rw [← hS0]; exact hw)) fun s₂ h₂ => ?_)
   rw [← hS0] at h₂
   have hsp₂ : s₂.gpr .rsp = s.gpr .rsp := h₂.sp
+  have hbp₂ : s₂.gpr .rbp = s.gpr .rbp := h₂.bp
   have F₂c : Frame (changes p S ++ [below (s.gpr .rsp) stack]) s.mem s₂.mem := h₂.frame.sub fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -218,9 +180,10 @@ theorem forsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
   have F₃c : Frame (changes p S ++ [below (s.gpr .rsp) stack]) s₂.mem s₃.mem := F₃.sub (grFrame_sub hk hn32 S _ stack)
   have henv₃ := Env.of_frame hn32 henv₂ F₃c hstk
   have hsp₃ : s₃.gpr .rsp = s.gpr .rsp := by rw [g₃ _ (by decide), hsp₂]
+  have hbp₃ : s₃.gpr .rbp = s.gpr .rbp := by rw [g₃ _ (by decide), hbp₂]
   have hb₃ : s₃.gpr .rbx = S := by rw [g₃ _ (by decide), h₂.bx]
   -- the saved registers, which the groups leave
-  have hsv₃ : ∀ i < 6, s₃.mem.readW (at' S (Layout.oSave 2 i)) 64 = s.gpr (savedRegs.getD i .rbx) := fun i hi => by
+  have hsv₃ : ∀ i < 5, s₃.mem.readW (at' S (Layout.oSave 2 i)) 64 = s.gpr (savedRegs.getD i .rbx) := fun i hi => by
     rw [F₃.readW (Region.contains_self _ _) (fun r hr => by
       rcases List.mem_append.mp hr with hr | hr
       · exact gFrame_disj hn32 hstk (by rw [oSave2]; omega) (Or.inr (Or.inl ⟨by rw [oSave2]; omega,
@@ -236,6 +199,7 @@ theorem forsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
     fun s₄ g₄ r₄ w₄ b₄ f₄ => ?_))
   have hb₄ : s₄.gpr .rbx = S := by rw [g₄ _ (by decide), hb₃]
   have hsp₄ : s₄.gpr .rsp = s.gpr .rsp := by rw [g₄ _ (by decide), hsp₃]
+  have hbp₄ : s₄.gpr .rbp = s.gpr .rbp := by rw [g₄ _ (by decide), hbp₃]
   have F₄c : Frame (changes p S ++ [below (s.gpr .rsp) stack]) s₃.mem s₄.mem := f₄.sub fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact ⟨_, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
@@ -279,7 +243,8 @@ theorem forsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
       simp only [List.mem_singleton] at hr; subst hr
       rw [Nat.add_zero]; exact Offset.disjoint S (by rw [e8]; omega) (by omega) (by rw [e8]; omega)) (by omega)
   refine restore2_ok (σ := s) hb₆ (by rw [w₆]; exact hw₅) (fun i hi => ?_)
-    (by rw [g₆ _ (by decide), g₅ _ (by decide), hsp₄]) fun s₇ m₇ r₇ w₇ cs₇ => ⟨cs₇, fun pk' a' henv' => ?_⟩
+    (by rw [g₆ _ (by decide), g₅ _ (by decide), hsp₄]) (by rw [g₆ _ (by decide), g₅ _ (by decide), hbp₄])
+    fun s₇ m₇ r₇ w₇ cs₇ => ⟨cs₇, fun pk' a' henv' => ?_⟩
   · rw [f₆.readW (Region.contains_self _ _) (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         rw [Nat.add_zero, oSave2]; exact Offset.disjoint S (by rw [e8]; omega) (by omega) (by rw [e8]; omega))

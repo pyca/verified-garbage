@@ -223,7 +223,7 @@ structure XPro (s t : State) : Prop where
   rbp : t.gpr .rbp = s.gpr .rbp
   rd : t.rd = s.rd
   wr : t.wr = s.wr
-  saved : ∀ i < 6, t.mem.readW (at' (s.gpr .rdi) (Layout.oSave 1 i)) 64 = s.gpr (savedRegs.getD i .rbx)
+  saved : ∀ i < 5, t.mem.readW (at' (s.gpr .rdi) (Layout.oSave 1 i)) 64 = s.gpr (savedRegs.getD i .rbx)
   frame : Frame [⟨at' (s.gpr .rdi) (Layout.oSave 1 0), 48⟩] s.mem t.mem
 
 theorem xpro_ok {s : State} (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) :
@@ -236,7 +236,7 @@ theorem xpro_ok {s : State} (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) 
   unfold Impl.SlhDsa.X86_64.Verify.xpro
   refine WP.block_append (WP.mono (Levels.wp_rangeMap (P := fun j t => t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       (∀ i < j, t.mem.readW (at' (s.gpr .rdi) (Layout.oSave 1 i)) 64 = s.gpr (savedRegs.getD i .rbx)) ∧
-      Frame [⟨at' (s.gpr .rdi) (Layout.oSave 1 0), 48⟩] s.mem t.mem) 6
+      Frame [⟨at' (s.gpr .rdi) (Layout.oSave 1 0), 48⟩] s.mem t.mem) 5
     ⟨rfl, rfl, rfl, fun _ h => absurd h (by omega), Frame.refl _ _⟩ fun j hj t ⟨g, r, w, sv, f⟩ => ?_) fun t ht => ?_)
   · refine wp_store (a := at' (s.gpr .rdi) (Layout.oSave 1 j)) (by rw [ea_at, g]) (by
       rw [w, oSave1]; exact in_scr hw (by omega)) fun t' g' m' r' w' => WP.block_nil ?_
@@ -271,50 +271,11 @@ theorem xpro_ok {s : State} (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) 
 
 /-- The epilogue's registers: the callee-saved registers from frame 1. -/
 theorem restore1_ok {σ t : State} {S : Addr} (hbx : t.gpr .rbx = S) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr)
-    (hsv : ∀ i < 6, t.mem.readW (at' S (Layout.oSave 1 i)) 64 = σ.gpr (savedRegs.getD i .rbx))
-    (hsp : t.gpr .rsp = σ.gpr .rsp) {Q : State → Prop}
+    (hsv : ∀ i < 5, t.mem.readW (at' S (Layout.oSave 1 i)) 64 = σ.gpr (savedRegs.getD i .rbx))
+    (hsp : t.gpr .rsp = σ.gpr .rsp) (hbp : t.gpr .rbp = σ.gpr .rbp) {Q : State → Prop}
     (k : ∀ t', t'.mem = t.mem → t'.rd = t.rd → t'.wr = t.wr → (∀ r ∈ calleeSaved, t'.gpr r = σ.gpr r) → Q t') :
-    WP isa (.block (restoreRegs 1)) t Q := by
-  have hin : ∀ (u : State), u.rd = t.rd → u.wr = t.wr → ∀ i < 6, InRegions (u.rd ++ u.wr) (at' S (Layout.oSave 1 i)) 8 :=
-    fun u hr hw' i hi => by rw [hr, hw']; exact in_scr' hw (by rw [oSave1]; omega)
-  rw [show restoreRegs 1 = [Instr.mov .r15 (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 1 5))),
-    .mov .r14 (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 1 4))), .mov .r13 (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 1 3))),
-    .mov .r12 (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 1 2))), .mov .rbp (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 1 1))),
-    .mov .rbx (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 1 0)))] from rfl]
-  refine wp_movm (by rw [ea_at, hbx]) (hin t rfl rfl 5 (by decide)) fun t₁ u₁ => ?_
-  refine wp_movm (by rw [ea_at, u₁.other _ (by decide), hbx]) (hin _ u₁.rd u₁.wr 4 (by decide)) fun t₂ u₂ => ?_
-  refine wp_movm (by rw [ea_at, u₂.other _ (by decide), u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₂.rd, u₁.rd]) (by rw [u₂.wr, u₁.wr]) 3 (by decide)) fun t₃ u₃ => ?_
-  refine wp_movm (by rw [ea_at, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₃.rd, u₂.rd, u₁.rd]) (by rw [u₃.wr, u₂.wr, u₁.wr]) 2 (by decide)) fun t₄ u₄ => ?_
-  refine wp_movm (by rw [ea_at, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
-      u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd]) (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]) 1 (by decide)) fun t₅ u₅ => ?_
-  refine wp_movm (by rw [ea_at, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]) (by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]) 0 (by decide))
-    fun t₆ u₆ => WP.block_nil ?_
-  have hm₁ : t₁.mem = t.mem := u₁.mem
-  have hm₂ : t₂.mem = t.mem := by rw [u₂.mem, hm₁]
-  have hm₃ : t₃.mem = t.mem := by rw [u₃.mem, hm₂]
-  have hm₄ : t₄.mem = t.mem := by rw [u₄.mem, hm₃]
-  have hm₅ : t₅.mem = t.mem := by rw [u₅.mem, hm₄]
-  refine k t₆ (by rw [u₆.mem, hm₅]) (by rw [u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd])
-    (by rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]) fun r hr => ?_
-  simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rw [u₆.gpr, hm₅]; exact hsv 0 (by decide)
-  · rw [u₆.other _ (by decide), u₅.gpr, hm₄]; exact hsv 1 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), hsp]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, hm₃]; exact hsv 2 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, hm₂]
-    exact hsv 3 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, hm₁]
-    exact hsv 4 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.gpr]
-    exact hsv 5 (by decide)
+    WP isa (.block (restoreRegs 1)) t Q :=
+  Levels.restoreRegs_ok (by decide) hbx hw hsv hsp hbp fun t' m r w _ cs => k t' m r w cs
 
 theorem wotsDigits_lt (p : Params) (hw : p.lgw = 4) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (M : List Byte) (c : Nat) :
     (wotsDigits p M).getD c 0 < 16 := by
@@ -343,7 +304,7 @@ structure XProMem (p : Params) (s : State) (S : Addr) (t : State) : Prop where
   cs : ∀ r ∈ calleeSaved, r ≠ .rbx → r ≠ .r12 → r ≠ .r13 → r ≠ .r14 → r ≠ .r15 → t.gpr r = s.gpr r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
-  saved : ∀ i < 6, t.mem.readW (at' S (Layout.oSave 1 i)) 64 = s.gpr (savedRegs.getD i .rbx)
+  saved : ∀ i < 5, t.mem.readW (at' S (Layout.oSave 1 i)) 64 = s.gpr (savedRegs.getD i .rbx)
   v0 : t.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 0
   digits : ∀ c < p.len, (t.mem (at' S (Layout.oDigits + c))).toNat =
     (wotsDigits p (bytesAt s.mem (at' S Layout.oMsg) p.n)).getD c 0
@@ -530,6 +491,7 @@ theorem xmssPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
   refine seq_assoc' (WP.mono (xpp_ok hn hw4 (by rw [← hS0]; exact hw)) fun s₂ ⟨h₂, hP₂⟩ => ?_)
   rw [← hS0] at h₂ hP₂
   have hsp₂ : s₂.gpr .rsp = s.gpr .rsp := h₂.cs _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have hbp₂ : s₂.gpr .rbp = s.gpr .rbp := h₂.cs _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   have F₂c : Frame (changes p S ++ [below (s.gpr .rsp) stack]) s.mem s₂.mem := h₂.frame.sub fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
@@ -604,6 +566,7 @@ theorem xmssPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     rw [hg₆ r this, g₄ r hr, g₃ r hr]
   have hsp₆ : s₆.gpr .rsp = s.gpr .rsp := by rw [hcs₆ _ (by decide), hsp₂]
+  have hbp₆ : s₆.gpr .rbp = s.gpr .rbp := by rw [hcs₆ _ (by decide), hbp₂]
   have hw₆ : (⟨S, 2 ^ 16⟩ : Region) ∈ s₆.wr := by rw [w₆, u₅.wr, w₄, w₃, h₂.wr]; exact hw
   -- the authentication path
   refine WP.seq (pathLoop_ok T ht hn hfam hlen31 hhp (by omega) hst hs63 hidx32
@@ -629,7 +592,8 @@ theorem xmssPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
       Offset.sub S (by omega) (by rw [e8]; omega)⟩)
   have hbx₈ : s₈.gpr .rbx = S := by rw [g₈ _ (by decide), g₇ _ (by decide), hcs₆ _ (by decide), h₂.bx]
   refine restore1_ok (σ := s) hbx₈ (by rw [w₈]; exact hw₇) (fun i hi => ?_)
-    (by rw [g₈ _ (by decide), g₇ _ (by decide), hsp₆]) fun s₉ m₉ r₉ w₉ cs₉ => ⟨cs₉, fun pk' a' henv' => ?_⟩
+    (by rw [g₈ _ (by decide), g₇ _ (by decide), hsp₆]) (by rw [g₈ _ (by decide), g₇ _ (by decide), hbp₆])
+    fun s₉ m₉ r₉ w₉ cs₉ => ⟨cs₉, fun pk' a' henv' => ?_⟩
   · rw [F₂₈.readW (r := ⟨at' S 2528, 48⟩) (Offset.contains S (by rw [oSave1]; omega) (by rw [oSave1]; omega)
       (by omega)) hGv (by decide)]
     exact h₂.saved i hi

@@ -254,11 +254,12 @@ structure Front (p : Params) (stack : Nat) (σ : State) (S SG : Addr) (t₀ : St
   M : MC p stack S SG t₀
   r15 : t₀.gpr .r15 = at' S Layout.oMsg
   sp : t₀.gpr .rsp = σ.gpr .rsp
+  bp : t₀.gpr .rbp = σ.gpr .rbp
   r12 : t₀.gpr .r12 = σ.gpr .rdx
   rd : t₀.rd = σ.rd
   wr : t₀.wr = σ.wr
   mx : t₀.mxcsr = σ.mxcsr
-  saved : ∀ i < 6, t₀.mem.readW (at' S (Layout.oSave 2 i)) 64 = σ.gpr (Impl.SlhDsa.X86_64.savedRegs.getD i .rbx)
+  saved : ∀ i < 5, t₀.mem.readW (at' S (Layout.oSave 2 i)) 64 = σ.gpr (Impl.SlhDsa.X86_64.savedRegs.getD i .rbx)
   frame : Frame [⟨at' S (Layout.oSave 2 0), 48⟩, ⟨at' S Layout.oFidx, 320⟩, ⟨at' S (Layout.oVar 2 0), 40⟩] σ.mem t₀.mem
 
 theorem sigLen_eq (p : Params) : p.forsSigLen = p.k * ((p.a + 1) * p.n) := by
@@ -310,6 +311,7 @@ theorem front_ok {p : Params} (hp : FSet p) {stack : Nat} {σ : State} {S SG : A
     by rw [← hsc]; exact R.scr_fit, by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), P.sp, ← hsc]; exact R.stk_scr,
     by rw [← hL]; exact R.out_scr, by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), P.sp, ← hL]; exact R.stk_out.symm⟩,
     by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), P.r15, hS], by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), P.sp],
+    by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), P.bp],
     by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), P.r12], r.trans P.rd, w.trans P.wr, mx.trans P.mx, fun i hi => ?_, F⟩,
     ⟨fun _ _ _ => rfl, rfl, rfl, rfl, ?_, ?_, by rw [v0]; rfl, ?_, ?_, fun i hi => by rw [fi i hi, hixv i hi],
       fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _),
@@ -438,6 +440,7 @@ theorem fin_ok {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) (name : 
   have h12 : t₁.gpr .r12 = σ.gpr .rdx := by rw [c₁ _ (by simp [calleeSaved]) (by decide), F.r12]
   have h15 : t₁.gpr .r15 = at' S Layout.oMsg := by rw [c₁ _ (by simp [calleeSaved]) (by decide), F.r15]
   have hsp₁ : t₁.gpr .rsp = σ.gpr .rsp := by rw [c₁ _ (by simp [calleeSaved]) (by decide), F.sp]
+  have hbp₁ : t₁.gpr .rbp = σ.gpr .rbp := by rw [c₁ _ (by simp [calleeSaved]) (by decide), F.bp]
   have hw₁ : (⟨S, 2 ^ 16⟩ : Region) ∈ t₁.wr := by rw [H.wr]; exact M.w
   have hkp : (σ.gpr .rdx).toNat < 2 ^ 32 := by rw [← F.r12]; exact M.kp
   have h16 : a16.length = 16 := by rw [← hE.adrsA 0 (by decide)]; exact bytesAt_length' _ _ _
@@ -454,14 +457,14 @@ theorem fin_ok {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) (name : 
   have F₁ := H.frame
   rw [F.sp] at F₁
   have hb₂ : t₂.gpr .rbx = S := by rw [X.cs _ (by simp [calleeSaved]), hb₁]
-  have hsv : ∀ i < 6, t₂.mem.readW (at' S (Layout.oSave 2 i)) 64 = σ.gpr (Impl.SlhDsa.X86_64.savedRegs.getD i .rbx) :=
+  have hsv : ∀ i < 5, t₂.mem.readW (at' S (Layout.oSave 2 i)) 64 = σ.gpr (Impl.SlhDsa.X86_64.savedRegs.getD i .rbx) :=
     fun i hi => by
       have h₁ : 2656 + 8 * i + 8 ≤ 2704 := by omega_using [hi]
       obtain ⟨d₁, d₂⟩ := save_disj hn32 (q := 2656 + 8 * i) (by omega_using []) h₁ (dG (by rw [eT]; omega_using [h₁]))
         (dB (by omega_using [h₁]))
       rw [oSave2, keepSW f₂ d₂, keepSW F₁ d₁, ← oSave2]; exact F.saved i hi
   refine restore_ok (σ := σ) (S := S) hb₂ (by rw [X.wr]; exact hw₁) hsv (by rw [X.cs _ (by simp [calleeSaved]), hsp₁])
-    fun t' hm hmx hrd hwr hcs => ?_
+    (by rw [X.cs _ (by simp [calleeSaved]), hbp₁]) fun t' hm hmx hrd hwr hcs => ?_
   have hF : Frame (changes p S ++ [⟨SG, p.forsSigLen⟩, below (σ.gpr .rsp) stack]) σ.mem t'.mem := by
     rw [hm]; exact frame_all hn32 F.frame F₁ f₂
   refine ⟨⟨hcs, hF.readW (r := retR σ) (Region.contains_self _ _) (fun r hr => ?_) (by decide),

@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_levels_n32_s136() {
     core::arch::naked_asm!(
-        r#".base64 "SImfYAsAAEiJr2gLAABMiadwCwAATImveAsAAEyJt4ALAABMib+ICwAASIn7SYn0SYnXSYnOTImDmAsAAEyJi5ALAAA="
+        r#".base64 "SImfYAsAAEyJp2gLAABMia9wCwAATIm3eAsAAEyJv4ALAABIiftJifRJiddJic5MiYOYCwAATImLkAsAAA=="
 20:
 .base64 "TInxSIuDkAsAAEjT6EiD8AFIiYOoCwAATIuDmAsAAEG9AAAAAA=="
 21:
@@ -23,7 +23,7 @@ jne 21b
 jb 22b
 .base64 "SIuDmAsAAEiDwCBIiYOYCwAASYPGAUmD/wE="
 jne 20b
-.base64 "TIu7iAsAAEyLs4ALAABMi6t4CwAATIujcAsAAEiLq2gLAABIi5tgCwAAww=="
+.base64 "TIu7gAsAAEyLs3gLAABMi6twCwAATIujaAsAAEiLm2ALAADD"
 .p2align 6"#,
     )
 }

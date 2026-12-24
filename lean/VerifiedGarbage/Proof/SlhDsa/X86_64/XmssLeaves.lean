@@ -47,9 +47,10 @@ structure TPro (s t : State) : Prop where
   r13 : t.gpr .r13 = s.gpr .rdx
   r15 : t.gpr .r15 = s.gpr .rdi + BitVec.ofNat 64 Layout.oMsg
   sp : t.gpr .rsp = s.gpr .rsp
+  bp : t.gpr .rbp = s.gpr .rbp
   rd : t.rd = s.rd
   wr : t.wr = s.wr
-  saved : ∀ i < 6, t.mem.readW (at' (s.gpr .rdi) (Layout.oSave 1 i)) 64 = s.gpr (savedRegs.getD i .rbx)
+  saved : ∀ i < 5, t.mem.readW (at' (s.gpr .rdi) (Layout.oSave 1 i)) 64 = s.gpr (savedRegs.getD i .rbx)
   frame : Frame [⟨at' (s.gpr .rdi) (Layout.oSave 1 0), 48⟩] s.mem t.mem
 
 theorem tpro_ok {s : State} (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) :
@@ -62,7 +63,7 @@ theorem tpro_ok {s : State} (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) 
   unfold Impl.SlhDsa.X86_64.Xmss.pro
   refine WP.block_append (WP.mono (Levels.wp_rangeMap (P := fun j t => t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       (∀ i < j, t.mem.readW (at' (s.gpr .rdi) (Layout.oSave 1 i)) 64 = s.gpr (savedRegs.getD i .rbx)) ∧
-      Frame [⟨at' (s.gpr .rdi) (Layout.oSave 1 0), 48⟩] s.mem t.mem) 6
+      Frame [⟨at' (s.gpr .rdi) (Layout.oSave 1 0), 48⟩] s.mem t.mem) 5
     ⟨rfl, rfl, rfl, fun _ h => absurd h (by omega), Frame.refl _ _⟩ fun j hj t ⟨g, r, w, sv, f⟩ => ?_) fun t ht => ?_)
   · refine wp_store (a := at' (s.gpr .rdi) (Layout.oSave 1 j)) (by rw [ea_at, g]) (by
       rw [w, oSave1]; exact in_scr hw (by omega)) fun t' g' m' r' w' => WP.block_nil ?_
@@ -78,13 +79,15 @@ theorem tpro_ok {s : State} (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) 
   refine wp_mov fun t₁ u₁ => wp_mov fun t₂ u₂ => wp_mov fun t₃ u₃ => wp_mov fun t₄ u₄ => wp_addi fun t₅ u₅ => ?_
   refine WP.block_nil ?_
   have hm₅ : t₅.mem = t.mem := by rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  refine ⟨?_, ?_, ?_, ?_, ?_, by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, r], by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, w],
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, r], by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, w],
     fun i hi => by rw [hm₅]; exact sv i hi, by rw [hm₅]; exact f⟩
   · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, g]
   · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), g]
   · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), g]
   · rw [u₅.gpr, u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), g,
       sx_ofNat (by rw [show Layout.oMsg = 30496 from rfl]; omega)]
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
+      u₁.other _ (by decide), g]
   · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
       u₁.other _ (by decide), g]
 
@@ -126,13 +129,14 @@ structure LInv (p : Params) (stack : Nat) (σ : State) (S sig : Addr) (pk a sk M
   r13 : u.gpr .r13 = sig
   r15 : u.gpr .r15 = S + BitVec.ofNat 64 Layout.oMsg
   sp : u.gpr .rsp = σ.gpr .rsp
+  bp : u.gpr .rbp = σ.gpr .rbp
   rd : u.rd = σ.rd
   wr : u.wr = σ.wr
   mx : u.mxcsr.extractLsb' 6 10 = σ.mxcsr.extractLsb' 6 10
   v0 : u.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 (4 * j)
   env : Env p u.mem S pk a
   skat : SkAt p u.mem S sk
-  saved : ∀ i < 6, u.mem.readW (at' S (Layout.oSave 1 i)) 64 = σ.gpr (savedRegs.getD i .rbx)
+  saved : ∀ i < 5, u.mem.readW (at' S (Layout.oSave 1 i)) 64 = σ.gpr (savedRegs.getD i .rbx)
   dig : ∀ i < p.len, digitAt u.mem S i = (wotsDigits p M).getD i 0
   nodes : ∀ k < 4 * j, bytesAt u.mem (at' S (Layout.oN + k * p.n)) p.n = leaf p sk pk a k
   wsig : (σ.gpr .rsi).toNat < 4 * j →
@@ -392,6 +396,7 @@ theorem leaf_step (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn : S
   refine ⟨?_, ⟨by rw [hcs _ (by simp [calleeSaved]), hI.bx], by rw [hcs _ (by simp [calleeSaved]), hI.r12],
     by rw [hcs _ (by simp [calleeSaved]), hI.r13], by rw [hcs _ (by simp [calleeSaved]), hI.r15],
     by rw [hcs _ (by simp [calleeSaved]), hI.sp],
+    by rw [hcs _ (by simp [calleeSaved]), hI.bp],
     by rw [r₄, r₃, f₂.rd, f₁.rd, h₁, ard], by rw [w₄, w₃, f₂.wr, f₁.wr, h₂, awr],
     by rw [hmx', h₆, hmx₄, hI.mx], by rw [hm₄', Mem.readW_writeW_self64], ?_, ?_,
     fun i hi => by rw [hrw (.inl ⟨by rw [eSv]; omega, by rw [eSv]; omega⟩)]; exact hI.saved i hi,
@@ -531,7 +536,8 @@ theorem entry_ok (hz : Wots4.Sz p) {stack : Nat} {σ : State} {S : Addr} (hS : �
     by rw [hg' _ (by decide) (by decide) (by decide) (by decide), ht.r12],
     by rw [hg' _ (by decide) (by decide) (by decide) (by decide), ht.r13],
     by rw [hg' _ (by decide) (by decide) (by decide) (by decide), ht.r15, hS],
-    by rw [hg' _ (by decide) (by decide) (by decide) (by decide), ht.sp], by rw [hrd, ht.rd], by rw [hwr, ht.wr],
+    by rw [hg' _ (by decide) (by decide) (by decide) (by decide), ht.sp],
+    by rw [hg' _ (by decide) (by decide) (by decide) (by decide), ht.bp], by rw [hrd, ht.rd], by rw [hwr, ht.wr],
     by rw [hmx], ?_, ?_, ?_, fun i hi => ?_, fun i hi => ?_, fun k hk => absurd hk (by omega),
     fun hk => absurd hk (by omega), hF⟩
   · rw [hm]; simp only [csumMem]

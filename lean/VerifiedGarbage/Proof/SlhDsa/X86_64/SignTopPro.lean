@@ -63,7 +63,7 @@ structure SavePost (b : Reg) (s t : State) : Prop where
   gpr : t.gpr = s.gpr
   rd : t.rd = s.rd
   wr : t.wr = s.wr
-  saved : ∀ i < 6, t.mem.readW (at' (s.gpr b) (oKgSave + 8 * i)) 64 = s.gpr (savedRegs.getD i .rbx)
+  saved : ∀ i < 5, t.mem.readW (at' (s.gpr b) (oKgSave + 8 * i)) 64 = s.gpr (savedRegs.getD i .rbx)
   frame : Frame [⟨at' (s.gpr b) oKgSave, 48⟩] s.mem t.mem
 
 theorem save_ok (b : Reg) {s : State} (hw : (⟨s.gpr b, 2 ^ 16⟩ : Region) ∈ s.wr) :
@@ -75,7 +75,7 @@ theorem save_ok (b : Reg) {s : State} (hw : (⟨s.gpr b, 2 ^ 16⟩ : Region) ∈
       exact Offset.contains_base _ (by omega) (by omega)
   refine WP.mono (Levels.wp_rangeMap (P := fun j t => t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       (∀ i < j, t.mem.readW (at' (s.gpr b) (oKgSave + 8 * i)) 64 = s.gpr (savedRegs.getD i .rbx)) ∧
-      Frame [⟨at' (s.gpr b) oKgSave, 48⟩] s.mem t.mem) 6
+      Frame [⟨at' (s.gpr b) oKgSave, 48⟩] s.mem t.mem) 5
     ⟨rfl, rfl, rfl, fun _ h => absurd h (by omega), Frame.refl _ _⟩ fun j hj t ⟨g, r, w, sv, f⟩ => ?_)
     fun t ⟨g, r, w, sv, f⟩ => ⟨g, r, w, sv, f⟩
   refine wp_store (a := at' (s.gpr b) (oKgSave + 8 * j)) (by rw [ea_at, g]) (by
@@ -304,11 +304,11 @@ theorem pro_okT {p : Params} {L : SL} (hL : L.Ok) (hn : L.n = p.n) {tbl : List I
   have hseed : bytesAt u₇.mem (at' L.S Layout.oPkSeed) p.n = bytesAt m₀ (L.sk + BitVec.ofNat 64 (p.n * 2)) p.n := by
     rw [show Layout.oPkSeed = Layout.oKeys + 32 * 2 from rfl, k₇ 2 (by decide)]; exact hsk₀ 2 (by decide)
   -- the saved registers and the round constants, kept by what follows
-  have hsr : ∀ i < 6, savedRegs.getD i .rbx ≠ .rdi ∧ savedRegs.getD i .rbx ∈ calleeSaved ∧
+  have hsr : ∀ i < 5, savedRegs.getD i .rbx ≠ .rdi ∧ savedRegs.getD i .rbx ∈ calleeSaved ∧
       savedRegs.getD i .rbx ≠ .rsp := fun i hi => by
     rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega) with rfl | rfl | rfl | rfl | rfl | rfl <;>
       decide
-  have sv : ∀ i < 6, t.mem.readW (at' L.S (oKgSave + 8 * i)) 64 = g (savedRegs.getD i .rbx) := fun i hi => by
+  have sv : ∀ i < 5, t.mem.readW (at' L.S (oKgSave + 8 * i)) 64 = g (savedRegs.getD i .rbx) := fun i hi => by
     rw [Thash4Avx.readW_frame f₈ (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         exact disj_scr L.S (by rw [eK, eA]; omega) (by rw [eK]; omega) (by rw [eA]; omega)),

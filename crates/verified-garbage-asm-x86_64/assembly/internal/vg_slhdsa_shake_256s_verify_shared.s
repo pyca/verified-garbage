@@ -29,11 +29,10 @@ vg_slhdsa_shake_256s_verify_shared:
 	mov rdi, QWORD PTR [rsp+8]
 	mov rsi, QWORD PTR [rsp+64]
 	mov QWORD PTR [rdi+34080], rbx
-	mov QWORD PTR [rdi+34088], rbp
-	mov QWORD PTR [rdi+34096], r12
-	mov QWORD PTR [rdi+34104], r13
-	mov QWORD PTR [rdi+34112], r14
-	mov QWORD PTR [rdi+34120], r15
+	mov QWORD PTR [rdi+34088], r12
+	mov QWORD PTR [rdi+34096], r13
+	mov QWORD PTR [rdi+34104], r14
+	mov QWORD PTR [rdi+34112], r15
 	mov rbx, rdi
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rbx+3232], rax
@@ -383,11 +382,10 @@ vg_slhdsa_shake_256s_verify_shared:
 	mov eax, 1
 26:
 	mov r10, rax
-	mov r15, QWORD PTR [rbx+34120]
-	mov r14, QWORD PTR [rbx+34112]
-	mov r13, QWORD PTR [rbx+34104]
-	mov r12, QWORD PTR [rbx+34096]
-	mov rbp, QWORD PTR [rbx+34088]
+	mov r15, QWORD PTR [rbx+34112]
+	mov r14, QWORD PTR [rbx+34104]
+	mov r13, QWORD PTR [rbx+34096]
+	mov r12, QWORD PTR [rbx+34088]
 	mov rbx, QWORD PTR [rbx+34080]
 	mov rax, r10
 	pop r11
