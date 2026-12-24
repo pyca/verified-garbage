@@ -254,7 +254,7 @@ vg_mlkem768_keygen_matrix_vbmi2:
 	call {vg_mlkem768_keygen_matrix_body_vbmi2}
 	mov QWORD PTR [rsp], rax
 	mov rdi, QWORD PTR [rsp+8]
-	mov esi, 24576
+	mov esi, 21504
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
@@ -514,7 +514,7 @@ vg_mlkem768_keygen_matrix_avx512:
 	call {vg_mlkem768_keygen_matrix_body_avx512}
 	mov QWORD PTR [rsp], rax
 	mov rdi, QWORD PTR [rsp+8]
-	mov esi, 24576
+	mov esi, 21504
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
@@ -740,7 +740,7 @@ vg_mlkem768_keygen_matrix_avx2:
 	call {vg_mlkem768_keygen_matrix_body_avx2}
 	mov QWORD PTR [rsp], rax
 	mov rdi, QWORD PTR [rsp+8]
-	mov esi, 24576
+	mov esi, 21504
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16

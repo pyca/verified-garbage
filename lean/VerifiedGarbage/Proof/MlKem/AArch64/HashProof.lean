@@ -367,10 +367,10 @@ theorem squeezesWith_ok (v : Proof.Sha3.AArch64.Permutation) {sc : Reg} {st wk r
 
 /-! ## The whole hash -/
 
-theorem zstores_ok (B : Addr) :
-    ∀ n ≤ 25, ∀ {s : State}, s.gpr .x9 = 0 → s.gpr .x0 = B →
+theorem zstores_ok {b : Reg} (B : Addr) :
+    ∀ n ≤ 25, ∀ {s : State}, s.gpr .x9 = 0 → s.gpr b = B →
       (∀ k < 25, InRegions s.wr (B + BitVec.ofNat 64 (8 * k)) 8) →
-      WP isa (.block ((List.range n).map fun k => .str .x .x9 .x0 (8 * k))) s fun s' =>
+      WP isa (.block ((List.range n).map fun k => .str .x .x9 b (8 * k))) s fun s' =>
         s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
         (∀ k < n, s'.mem.readW (B + BitVec.ofNat 64 (8 * k)) 64 = 0) ∧ Frame [⟨B, 200⟩] s.mem s'.mem := by
   intro n

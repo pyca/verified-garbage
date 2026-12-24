@@ -45,7 +45,11 @@ def wipedEnc768 (c : Callee4) : Nat :=
 
 /-- The bytes of ML-KEM-768's `scratch` that key generation keeping `Â`
 writes with the implementation `c`. -/
-def wipedKg768 (c : Callee4) : Nat := if keyGenKeeps c then 24576 else 32768
+def wipedKg768 (c : Callee4) : Nat := if keyGenKeeps c then 21504 else 32768
+
+/-- The bytes of ML-KEM-1024's `scratch` that key generation keeping `Â`
+writes with the implementation `c`. -/
+def wipedKg1024 (c : Callee4) : Nat := if keyGen1024Keeps c then 24576 else 49152
 
 /-- `vg_mlkem768_keygen`. -/
 def keyGenW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
@@ -89,7 +93,7 @@ def decaps1024W (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa
 
 /-- `vg_mlkem1024_keygen_matrix`. -/
 def keyGen1024MW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  callWipe .rcx (wiped1024 c) (matrixName 4 "keygen" c.s16.isSome ++ sfx) (keyGen1024M c) zname zcode
+  callWipe .rcx (wipedKg1024 c) (matrixName 4 "keygen" (keyGen1024Keeps c) ++ sfx) (keyGen1024M c) zname zcode
 
 /-- `vg_mlkem1024_decaps_matrix`. -/
 def decaps1024MW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=

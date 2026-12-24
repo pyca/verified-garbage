@@ -194,23 +194,29 @@ theorem test15_ok (s : State) :
       s₁.zf = some (((s.gpr .r15).setWidth 32 &&& (s.gpr .r15).setWidth 32) == 0)) (by xrun) (by decide))
     fun _ ⟨⟨hm, h15, hz⟩, k⟩ => ⟨post_of_keep15 k h15 hm [], by rw [hz, BitVec.and_self]⟩
 
-theorem ifOk_ok {c : Prog isa} {s : State} {Q : State → Prop}
+theorem ifOkElse_ok {c d : Prog isa} {s : State} {Q : State → Prop}
     (ht : ∀ s₁, PPost s s₁ [] → (s.gpr .r15).setWidth 32 ≠ 0 → WP isa c s₁ Q)
-    (he : ∀ s₁, PPost s s₁ [] → (s.gpr .r15).setWidth 32 = 0 → Q s₁) : WP isa (ifOk c) s Q := by
-  unfold ifOk
+    (he : ∀ s₁, PPost s s₁ [] → (s.gpr .r15).setWidth 32 = 0 → WP isa d s₁ Q) : WP isa (ifOkElse c d) s Q := by
+  unfold ifOkElse
   refine WP.seq (WP.mono (test15_ok s) fun s₁ ⟨hP, hz⟩ => ?_)
   refine WP.ite (M := isa) (!((s.gpr .r15).setWidth 32 == 0))
     (show s₁.zf.map (!·) = _ by rw [hz]; rfl) (fun hb => ?_) fun hb => ?_
   · exact ht s₁ hP (by simpa using hb)
-  · exact WP.block_nil (he s₁ hP (by simpa using hb))
+  · exact he s₁ hP (by simpa using hb)
 
-theorem ifOk_tr {c : Prog isa} {P Q : State → State → Prop}
+theorem ifOk_ok {c : Prog isa} {s : State} {Q : State → Prop}
+    (ht : ∀ s₁, PPost s s₁ [] → (s.gpr .r15).setWidth 32 ≠ 0 → WP isa c s₁ Q)
+    (he : ∀ s₁, PPost s s₁ [] → (s.gpr .r15).setWidth 32 = 0 → Q s₁) : WP isa (ifOk c) s Q :=
+  ifOkElse_ok ht fun s₁ hP h0 => WP.block_nil (he s₁ hP h0)
+
+theorem ifOkElse_tr {c d : Prog isa} {P Q : State → State → Prop}
     (he : ∀ x y, P x y → (x.gpr .r15).setWidth 32 = (y.gpr .r15).setWidth 32)
     (ht : RelCT isa (fun x y => ∃ x₀ y₀, P x₀ y₀ ∧ PPost x₀ x [] ∧ PPost y₀ y [] ∧
       (x₀.gpr .r15).setWidth 32 ≠ 0) c Q)
-    (hq : ∀ x y, (∃ x₀ y₀, P x₀ y₀ ∧ PPost x₀ x [] ∧ PPost y₀ y [] ∧ (x₀.gpr .r15).setWidth 32 = 0) → Q x y) :
-    RelCT isa P (ifOk c) Q := by
-  unfold ifOk
+    (hd : RelCT isa (fun x y => ∃ x₀ y₀, P x₀ y₀ ∧ PPost x₀ x [] ∧ PPost y₀ y [] ∧
+      (x₀.gpr .r15).setWidth 32 = 0) d Q) :
+    RelCT isa P (ifOkElse c d) Q := by
+  unfold ifOkElse
   refine RelCT.seq (RelCT.postDep (block_nomem_tr fun i hi s => by
       simp only [List.mem_singleton] at hi; subst hi; rfl)
     (F := fun x x₁ => PPost x x₁ [] ∧ x₁.zf = some ((x.gpr .r15).setWidth 32 == 0))
@@ -225,11 +231,18 @@ theorem ifOk_tr {c : Prog isa} {P Q : State → State → Prop}
     have hc' : x₁.zf.map (!·) = some true := hc
     rw [hx] at hc'
     simpa using hc'
-  · refine RelCT.mono nil_tr (fun x₁ y₁ ⟨⟨x₀, y₀, hp, ⟨h1, hx⟩, ⟨h2, _⟩⟩, hc⟩ => ⟨x₀, y₀, hp, h1, h2, ?_⟩)
-      fun x y h => hq x y h
+  · refine RelCT.mono hd (fun x₁ y₁ ⟨⟨x₀, y₀, hp, ⟨h1, hx⟩, ⟨h2, _⟩⟩, hc⟩ => ⟨x₀, y₀, hp, h1, h2, ?_⟩) fun _ _ h => h
     have hc' : x₁.zf.map (!·) = some false := hc
     rw [hx] at hc'
     simpa using hc'
+
+theorem ifOk_tr {c : Prog isa} {P Q : State → State → Prop}
+    (he : ∀ x y, P x y → (x.gpr .r15).setWidth 32 = (y.gpr .r15).setWidth 32)
+    (ht : RelCT isa (fun x y => ∃ x₀ y₀, P x₀ y₀ ∧ PPost x₀ x [] ∧ PPost y₀ y [] ∧
+      (x₀.gpr .r15).setWidth 32 ≠ 0) c Q)
+    (hq : ∀ x y, (∃ x₀ y₀, P x₀ y₀ ∧ PPost x₀ x [] ∧ PPost y₀ y [] ∧ (x₀.gpr .r15).setWidth 32 = 0) → Q x y) :
+    RelCT isa P (ifOk c) Q :=
+  ifOkElse_tr he ht (RelCT.mono nil_tr (fun _ _ h => h) hq)
 
 /-! ## Sequences -/
 

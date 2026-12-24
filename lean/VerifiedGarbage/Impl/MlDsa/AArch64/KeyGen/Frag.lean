@@ -39,11 +39,12 @@ def SV : Nat := 840
 verification call. -/
 structure Prims where
   suffix : String := ""
-  /-- The suffix of `rej3`, which calls only the paired-state kernels. -/
+  /-- The suffix of `rej3` and `rej2Absorb`, which call only the paired-state kernels. -/
   pairSuffix : String := ""
   ntt : Prog isa
   rejNtt : Prog isa
   rej3 : Prog isa
+  rej2Absorb : Prog isa
   ball : Prog isa
   normLt : Prog isa
   bitUnpack : Prog isa
@@ -59,6 +60,12 @@ def rejNttAt (seed a : Ptr) : Prog isa :=
 /-- Three `RejNTTPoly` outputs, with 102 bytes of seeds and 8192 bytes of scratch. -/
 def rej3At (seed a : Ptr) : Prog isa :=
   callAt ("vg_mldsa_rej_ntt_poly3" ++ P.pairSuffix) P.rej3 [(.x0,.ptr seed),(.x1,.ptr a),(.x2,.ptr ss)]
+
+/-- Two `RejNTTPoly` outputs, with 68 bytes of seeds and 8192 bytes of scratch, while the `n` blocks at
+`msg` are absorbed into the state in the scratch. -/
+def rej2AbsorbAt (seed a msg : Ptr) (n : Nat) : Prog isa :=
+  callAt ("vg_mldsa_rej_ntt_poly2_absorb" ++ P.pairSuffix) P.rej2Absorb
+    [(.x0,.ptr seed),(.x1,.ptr a),(.x2,.ptr ss),(.x3,.ptr msg),(.x4,.imm n)]
 
 def ballAt (ct : Ptr) (len tau : Nat) (c : Ptr) : Prog isa :=
   callAt ("vg_mldsa_sample_in_ball" ++ P.suffix) P.ball
@@ -85,9 +92,12 @@ end
 /-- The polynomial at `a` masked by the result `w0` of the sampler that wrote it. -/
 abbrev mask (a : Ptr) : Prog isa := Optimized.MatrixMask.code a 256
 
-/-- Mask three consecutive sampled polynomials with their common result, which is public:
-only if it is 0, since 1 leaves them as they are. -/
-def mask3 (a : Ptr) : Prog isa := .ite (.nonzero .w .x0) (.block []) (Optimized.MatrixMask.code a 768)
+/-- Mask the `n` coefficients of consecutive sampled polynomials with their common result, which is
+public: only if it is 0, since 1 leaves them as they are. -/
+def maskPub (a : Ptr) (n : Nat) : Prog isa := .ite (.nonzero .w .x0) (.block []) (Optimized.MatrixMask.code a n)
+
+/-- `maskPub` of three polynomials. -/
+abbrev mask3 (a : Ptr) : Prog isa := maskPub a 768
 
 /-- A sampler's call, its result ANDed into `x24`, and its output masked. -/
 def sampled (call : Prog isa) (a : Ptr) : Prog isa :=

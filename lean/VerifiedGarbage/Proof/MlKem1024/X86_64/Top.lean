@@ -339,7 +339,7 @@ polynomials, for any 16-bit sampler `c`: `Top` proves the functions, and
 
 /-- The matrix, eight entries at a time. -/
 abbrev mat8 (cm : Bool) : Prog isa :=
-  .seq (oct16 4 0 kem1024w.oA kem1024w.oW cm) (oct16 4 8 (kem1024w.oA + 4096) kem1024w.oW cm)
+  .seq (oct16 4 0 (sc kem1024w.oA) kem1024w.oW cm) (oct16 4 8 (sc (kem1024w.oA + 4096)) kem1024w.oW cm)
 
 theorem mat1024_ctl (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
     ctlOk (Top16.mat kem1024w v.callee.s8 (m, c) v.callee.cmp) = true := by

@@ -29,6 +29,7 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp3
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFold
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejVerified
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejTwoVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.HintUnpack
 import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
 import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Unpack
@@ -109,10 +110,8 @@ theorem pa_zero (s : State) (r : Reg) : pa s (r, 0) = s.gpr r := BitVec.add_zero
 /-! ## `tr = H(pk, 64)` -/
 
 theorem trHash_chk {p : Params} (hF : PFacts p) :
-    hashChk kgR (kgW p) [⟨.x25, 0, p.pkLen⟩] ⟨.x27, 64, 64⟩ = true := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
-  have hlen : lenS p = 96 ∨ lenS p = 128 := hF.eta.imp And.right And.right
-  unfold hashChk hashChkAt pieceChk; lay [hF.pk, hF.sk]
+    hashChkAt 0 200 kgR (kgW p) [⟨.x25, 136 * planBlocks p, p.pkLen - 136 * planBlocks p⟩] ⟨.x27, 64, 64⟩ = true := by
+  rcases hF.mem with rfl | rfl | rfl <;> decide
 
 theorem trHash_taint {p : Params} (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
     ∀ {P : State → State → Prop}, (∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ bases, x.gpr r = y.gpr r) →
@@ -172,6 +171,10 @@ theorem prims_okWith : PrimsOk (primsWith keccak.callee) 80 where
     (by have := Optimized.ResidentRej.three_depth keccak.callee.pairedSha3; dsimp only [primsWith]; omega)
     (Optimized.ResidentRej.three_noDit _)
   rej3Ret := Optimized.ResidentRej.three_ret _
+  rej2 := CalleeOk.of_verified (by decide) (Optimized.ResidentRej.Two.two_verified keccak.callee.pairedSha3) (by decide)
+    (by have := Optimized.ResidentRej.Two.two_depth keccak.callee.pairedSha3; dsimp only [primsWith]; omega)
+    (Optimized.ResidentRej.Two.two_noDit _)
+  rej2Ret := Optimized.ResidentRej.Two.two_ret _
   ball := CalleeOk.of_verified (by decide) (Optimized.Ball.sampleInBall_verifiedWith keccak) (by decide) (by have := Optimized.Ball.codeWith_depth keccak; dsimp only [primsWith]; omega) (VG.Proof.MlDsa.AArch64.Optimized.Ball.codeWith_noDit keccak)
   normLt := CalleeOk.of_verified (by decide) Round.normLt_verified (by decide) (by dsimp only [primsWith]; decide) (by dsimp only [primsWith]; lit_decide)
   bitUnpack := CalleeOk.of_verified (by decide) Pack.bitUnpack_verified (by decide) (by dsimp only [primsWith]; decide) (by dsimp only [primsWith]; lit_decide)

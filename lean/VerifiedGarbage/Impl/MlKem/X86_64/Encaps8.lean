@@ -42,9 +42,9 @@ def seeds (e : Nat) : Prog isa := seqR (fun i => seedAt i ((e + i) / K.L.k) ((e 
 
 /-- Entries `e` to `e + 6` of `Â`, and the sponge's next three blocks. -/
 def seven (e : Nat) (c : Bool := false) : Prog isa :=
-  .seq (seeds K e) (.seq (start16 0 (K.oA + 512 * e) K.oW) (.seq (start16 136 (K.oA + 512 * (e + 4)) (K.oW + 8192))
+  .seq (seeds K e) (.seq (start16 0 (sc (K.oA + 512 * e)) K.oW) (.seq (start16 136 (sc (K.oA + 512 * (e + 4))) (K.oW + 8192))
     (.seq (squeezeJ16 K.oW (oHS (kJ K)))
-      (.seq (fin16 0 (K.oA + 512 * e) K.oW c) (fin3At 136 (K.oA + 512 * (e + 4)) (K.oW + 8192) c)))))
+      (.seq (fin16 0 (sc (K.oA + 512 * e)) K.oW c) (fin3At 136 (sc (K.oA + 512 * (e + 4))) (K.oW + 8192) c)))))
 
 /-- Entries `e` to `e + 2` of `Â`, and the sponge's next three blocks. (The fourth seed, whose state absorbs them, stays
 another entry's.) -/

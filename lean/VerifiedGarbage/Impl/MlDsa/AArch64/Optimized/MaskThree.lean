@@ -38,12 +38,12 @@ def zero : List Instr := ([.movz .x .x6 0 0] : List Instr) ++
 
 def start : List Instr := pro ++ zero ++ ResidentMask.absorb 0
 
-/-- The next block of the message to the third state, at `x5`. -/
-def absorbThird : List Instr :=
+/-- The next block of the message, at `msg`, to the third state, at `x5`. -/
+def absorbThird (msg : Reg := .x21) : List Instr :=
   ([.addImm .x .x5 .x19 400] : List Instr) ++
-  (List.range 8).flatMap (fun j => [.ldp .x6 .x7 .x21 (16*j), .ldp .x8 .x9 .x5 (16*j),
+  (List.range 8).flatMap (fun j => [.ldp .x6 .x7 msg (16*j), .ldp .x8 .x9 .x5 (16*j),
     .logic .eor .x .x6 .x6 .x8, .logic .eor .x .x7 .x7 .x9, .stp .x6 .x7 .x5 (16*j)]) ++
-  ([.ldr .x .x6 .x21 128, .ldr .x .x8 .x5 128, .logic .eor .x .x6 .x6 .x8, .str .x .x6 .x5 128] : List Instr)
+  ([.ldr .x .x6 msg 128, .ldr .x .x8 .x5 128, .logic .eor .x .x6 .x6 .x8, .str .x .x6 .x5 128] : List Instr)
 
 /-- The rate words of the first two states. -/
 def squeezePair : List Instr :=

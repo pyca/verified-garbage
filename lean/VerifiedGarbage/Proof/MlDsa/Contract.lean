@@ -199,6 +199,29 @@ def rejNTT3Contract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
     (stack := stack)
     (leak := some fun seeds _a _scratch m => leakBytes (bytesAt m seeds 102))
 
+/-- `vg_mldsa_rej_ntt_poly2_absorb(seeds: *const [u8; 68], a: *mut [u32; 512], scratch: *mut [u64; 1024],
+msg: *const [u8; 136], n: usize) -> u32`. -/
+def rejNTT2AbsorbSig : Sig where
+  params := [("seeds", .array false .u8 68), ("a", .array true .u32 512),
+    ("scratch", .array true .u64 1024), ("msg", .slice false (.array .u8 136) "n")]
+  ret := some .u32
+
+/-- `RejNTTPoly` twice, as `rejNTT3Contract` says of three times, while `n`
+blocks, 1 to 5, are absorbed for a hash with a rate of 136 bytes (SHAKE256),
+whose state is 4016 bytes into `scratch`. May leak the seeds. -/
+def rejNTT2AbsorbContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
+  rejNTT2AbsorbSig.contract A
+    (pre := fun _seeds _a _scratch _msg n _m => 1 ≤ n.toNat ∧ n.toNat ≤ 5)
+    (post := fun seeds a scratch msg n m m' r =>
+      ((r = 1 → ∀ k < 2, Reduced m' (poly4 a k)) ∧
+        ((r = 1 ∧ ∀ k < 2, ∃ b : Bounds, rejNTTPoly b.rejNTT (seed4 m seeds k) = some (polyAt m' (poly4 a k))) ∨
+          (r = 0 ∧ ∃ k < 2, rejNTTPoly minBounds.rejNTT (seed4 m seeds k) = none))) ∧
+        ∀ P : List Byte, P.length % 136 = 0 → Spec.Sha3.stateAt m (scratch + 4016) = Spec.Sha3.absorb 136 P →
+          Spec.Sha3.stateAt m' (scratch + 4016) = Spec.Sha3.absorb 136 (P ++ bytesAt m msg (136 * n.toNat)))
+    (writeArgs := true)
+    (stack := stack)
+    (leak := some fun seeds _a _scratch _msg _n m => leakBytes (bytesAt m seeds 68))
+
 /-- `vg_mldsa_rej_bounded_poly(seed: *const [u8; 66], eta: u32, a: *mut [u32; 256], scratch: *mut [u64; 256]) -> u32`. -/
 def rejBoundedSig : Sig where
   params := [("seed", .array false .u8 66), ("eta", .int .u32 true), ("a", .array true .u32 256),

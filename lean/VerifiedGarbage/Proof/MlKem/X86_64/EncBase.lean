@@ -762,8 +762,7 @@ theorem kgM_bases : ∀ p ∈ kgM, p.1 ∈ bases := by decide
 
 /-- A piece that writes `ws` keeps `KC`. -/
 def kcChk (ws : List (Ptr × Nat)) : Bool :=
-  topChk (kgB L) ws && keepB (kgB L) ws (.r14, 0) 32 && keepB (kgB L) ws (.r14, 32) 32 &&
-    keepB (kgB L) ws (.r13, L.dkLen) L.dkX
+  topChk (kgB L) ws && keepB (kgB L) ws (.r14, 0) 32 && keepB (kgB L) ws (.r14, 32) 32
 
 /-! ## The checks of the pieces -/
 
@@ -948,16 +947,11 @@ end
 abbrev kgD (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .rdi) 32
 abbrev kgZ (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .rdi + 32) 32
 
-/-- The `L.dkX` bytes after the key in `dk`, on entry. -/
-abbrev kgDkX (L : Kem) (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .rdx + BitVec.ofNat 64 L.dkLen) L.dkX
-
-/-- What holds throughout: the bytes after the key too, which only a
-function keeping the matrix there writes, at the end. -/
+/-- What holds throughout. -/
 structure KC (L : Kem) (σ s : State) : Prop where
   top : Top kgM σ s
   d : bytesAt s.mem (pa s (.r14, 0)) 32 = kgD σ
   z : bytesAt s.mem (pa s (.r14, 32)) 32 = kgZ σ
-  tl : bytesAt s.mem (pa s (.r13, L.dkLen)) L.dkX = kgDkX L σ
 
 section
 variable {L : Kem} (W : KgWfB L) {σ : State} (hp : (keyGenK L).pre σ)
@@ -969,8 +963,8 @@ theorem KC.step {s s' : State} (h : KC L σ s) {ws : List (Ptr × Nat)} (hP : PP
     (hc : kcChk L ws = true) : KC L σ s' := by
   simp only [kcChk, Bool.and_eq_true] at hc
   have L' := h.lay W hp
-  exact ⟨h.top.step L' hP kgM_bases hc.1.1.1, by rw [L'.keepBytes hP hc.1.1.2]; exact h.d,
-    by rw [L'.keepBytes hP hc.1.2]; exact h.z, by rw [L'.keepBytes hP hc.2]; exact h.tl⟩
+  exact ⟨h.top.step L' hP kgM_bases hc.1.1, by rw [L'.keepBytes hP hc.1.2]; exact h.d,
+    by rw [L'.keepBytes hP hc.2]; exact h.z⟩
 
 end
 
@@ -1007,9 +1001,7 @@ theorem pro_ok {L : Kem} (W : KgWfB L) {σ : State} (hp : (keyGenK L).pre σ) :
   have hsd : bytesAt s.mem (σ.gpr .rdi) 64 = bytesAt σ.mem (σ.gpr .rdi) 64 :=
     bytesAt_frame hf (by simpa using d3) (by decide)
   have hsp : s.gpr .rsp = σ.gpr .rsp := k.gpr (by decide)
-  have hdk : bytesAt s.mem (σ.gpr .rdx) (L.dkLen + L.dkX) = bytesAt σ.mem (σ.gpr .rdx) (L.dkLen + L.dkX) :=
-    bytesAt_frame hf (by simpa using d6) (by omega_using [n3])
-  refine ⟨⟨k.2.1, k.2.2, hsp, fa4 hbx hbp h12 h13, fun j hj => ?_, k.gpr (by decide), ?_⟩, ?_, ?_, ?_⟩
+  refine ⟨⟨k.2.1, k.2.2, hsp, fa4 hbx hbp h12 h13, fun j hj => ?_, k.gpr (by decide), ?_⟩, ?_, ?_⟩
   · simp only [pa, hbx, hm]
     exact stores_read σ.mem (σ.gpr .rcx) (fun j => σ.gpr (savedReg j)) j hj
   · exact hf.readW (Region.contains_self _ _) (by simpa using r4) (by decide)
@@ -1018,8 +1010,6 @@ theorem pro_ok {L : Kem} (W : KgWfB L) {σ : State} (hp : (keyGenK L).pre σ) :
   · rw [pa, hbp, ← bytesAt_slice s.mem _ (show 32 + 32 ≤ 64 by decide), hsd,
       bytesAt_slice σ.mem _ (show 32 + 32 ≤ 64 by decide)]
     rfl
-  · rw [pa, h13, ← bytesAt_slice s.mem _ (Nat.le_refl (L.dkLen + L.dkX)), hdk,
-      bytesAt_slice σ.mem _ (Nat.le_refl (L.dkLen + L.dkX))]
 
 end KeyGen
 

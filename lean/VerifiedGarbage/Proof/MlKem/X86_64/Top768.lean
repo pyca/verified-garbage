@@ -167,11 +167,8 @@ end
 section
 
 /-!
-# ML-KEM-768 on x86-64: key generation of each implementation
+# ML-KEM on x86-64: the control flow of key generation hashing `ek` in the rows
 
-An implementation `v` with the fragments that absorb `m` blocks of `H`'s
-sponge (`Callee4.batchHM16`) runs ML-KEM-768's key generation hashing `ek`
-in the rows (`kemKeyGenH16`); any other, `kemKeyGenSel` (`Sel16.lean`).
 `kgh_ctl` and `kgh_sp` take the control flow and the stack pointer of the
 calls of `vg_mlkem768_kpke_keygen_ntt` and `vg_mlkem768_kpke_keygen_row` from
 their proofs (`KgRowsOk`), and of the fragments from theirs (`BatchHMOk16`).
@@ -192,8 +189,7 @@ elab "closedH_in " v:ident b:ident p:ident : tactic => withMainContext do
   for x in [v, b, p] do
     let e ← elabTerm x none
     if g.containsFVar e.fvarId! then throwError "the goal mentions {e}"
-  let calls := [``Impl.MlKem.X86_64.kemKeyGenH16, ``Impl.MlKem.X86_64.kemKeyGenH16With,
-    ``Impl.MlKem.X86_64.KeyGenH16.rows, ``Impl.MlKem.X86_64.KeyGenH16.rowsThen,
+  let calls := [``Impl.MlKem.X86_64.kemKeyGenH16With, ``Impl.MlKem.X86_64.KeyGenH16.rowsThen,
     ``Impl.MlKem.X86_64.KeyGenH16.nttAt, ``Impl.MlKem.X86_64.KeyGenH16.rowAt,
     ``Impl.MlKem.X86_64.Kem.kgNttAt, ``Impl.MlKem.X86_64.Kem.kgRowAt,
     ``Impl.MlKem.X86_64.KMul.kgNtt, ``Impl.MlKem.X86_64.KMul.kgRow]
@@ -228,37 +224,6 @@ tactic_template "kgh_sp " v:ident b:ident p:ident B:ident P:ident hR:ident : tac
     | with_reducible exact ($v).prfs_sp _ _ _ _ | with_reducible exact ($v).arith.cbd16.sp
     | (code_whnf; with_reducible apply all_seq) | (code_whnf; with_reducible apply all_ite)
     | (code_whnf; with_reducible apply all_call)))
-
-open KeyGenH in
-theorem keyGenHSel_verified (v : Sample4Impl) {V : KgRep} (hR : KgRowsOk V kem768w.L v.callee.mul) (WH : KgH16Wf kem768w) (T : KgH16T kem768w)
-    (hK : KpkeOk kem768w.L v.callee.mul) (W16 : KeyGen16.Kg16Wf kem768w) (W : KeyGen.KgWf kem768w.L) {k : Contract isa}
-    (hk : (keyGenK kem768w.L).Implies k)
-    (hctlH : ∀ (b : Nat → Prog isa) (p : Prog isa), (∀ m ≤ 3, BatchHMOk16 m (b m)) →
-      BatchPOk16 p →
-      ctlOk (kemKeyGenH16 kem768w v.callee b p) = true)
-    (hctl16 : ∀ n c, S16Ok c → ctlOk (kemKeyGen16 kem768w v.callee (n, c)) = true)
-    (hctl : ctlOk (kemKeyGen kem768w.L v.callee) = true) :
-    Verified X86_64.target (kemKeyGenHSel v.callee) k := by
-  unfold kemKeyGenHSel
-  match hb : v.callee.batchHM16, hpb : v.callee.batchP16 with
-  | some b, some p =>
-    exact Verified.of_correct (kemKeyGenH16_correct v hR WH hb hpb (hctlH b p (v.batchHM16 b hb) (v.batchP16 p hpb)))
-      (kemKeyGenH16_ct v hR WH T hb hpb) hk
-  | none, _ => exact keyGenSel_verified (n := kem768w.L.scr) (Nat.le_refl _) v hK W16 W hk hctl16 hctl
-  | some _, none => exact keyGenSel_verified (n := kem768w.L.scr) (Nat.le_refl _) v hK W16 W hk hctl16 hctl
-
-/-- No instruction of `kemKeyGenHSel c` writes the stack pointer, if none of
-the functions it may run does. -/
-theorem keyGenHSel_sp (v : Sample4Impl) {q : Instr → Bool}
-    (hH : ∀ (b : Nat → Prog isa) (p : Prog isa), (∀ m ≤ 3, BatchHMOk16 m (b m)) →
-      BatchPOk16 p →
-      (kemKeyGenH16 kem768w v.callee b p).all q = true)
-    (h : (kemKeyGenSel kem768w v.callee).all q = true) : (kemKeyGenHSel v.callee).all q = true := by
-  unfold kemKeyGenHSel
-  match hb : v.callee.batchHM16, hpb : v.callee.batchP16 with
-  | some b, some p => exact hH b p (v.batchHM16 b hb) (v.batchP16 p hpb)
-  | none, _ => exact h
-  | some _, none => exact h
 
 end VG.Proof.MlKem.X86_64
 
@@ -356,7 +321,7 @@ def sdChk (i : Nat) : Bool :=
 
 /-- The fragment of row `i`. -/
 def smChk (i : Nat) : Bool :=
-  s4_16Chk (ecB K.L) (ecW K.L) (K.oA + 512 * (3 * i)) K.oW &&
+  s4_16Chk (ecB K.L) (ecW K.L) (sc (K.oA + 512 * (3 * i))) K.oW &&
     pkeep K [(sc (K.oA + 512 * (3 * i)), 2048), (sc K.oW, 8192)] (3 * i) (dnL i)
 
 /-- The copy of `(K, r)`, from `o`, to `G`. -/
@@ -393,12 +358,12 @@ def cqChk (j : Nat) : Bool :=
 structure PairWf : Prop where
   sd : ∀ k < 8, seedsChk (ecB K.L) (ecW K.L) k = true
   sk : pkeep K [(sc 0, 272)] 0 [] = true
-  a : s4_16Chk (ecB K.L) (ecW K.L) K.oA K.oW = true
-  b : s4_16Chk (ecB K.L) (ecW K.L) (K.oA + 1536) (K.oW + 8192) 102 = true
-  ak : qkeep K (halfW K.oA K.oW) 0 4 = true
-  bk : qkeep K (halfW (K.oA + 1536) (K.oW + 8192)) 3 4 = true
-  aB : keepB (ecB K.L) (halfW K.oA K.oW) (wB K) 4384 = true
-  bA : keepB (ecB K.L) (halfW (K.oA + 1536) (K.oW + 8192)) (wA K) 4384 = true
+  a : s4_16Chk (ecB K.L) (ecW K.L) (sc K.oA) K.oW = true
+  b : s4_16Chk (ecB K.L) (ecW K.L) (sc (K.oA + 1536)) (K.oW + 8192) 102 = true
+  ak : qkeep K (halfW (sc K.oA) K.oW) 0 4 = true
+  bk : qkeep K (halfW (sc (K.oA + 1536)) (K.oW + 8192)) 3 4 = true
+  aB : keepB (ecB K.L) (halfW (sc K.oA) K.oW) (wB K) 4384 = true
+  bA : keepB (ecB K.L) (halfW (sc (K.oA + 1536)) (K.oW + 8192)) (wA K) 4384 = true
   q : sqPChk (ecB K.L) (ecW K.L) K.oW oG = true
   qk : qkeep K (sqW K.oW) 0 0 = true
   kr : krChk K (K.oW + (Sample4.oBuf + 504 * 3)) 0 [] = true
@@ -471,7 +436,7 @@ abbrev EI (s : State) : Prop := EIn K.L (ecCg W σ g.1) (.r14, 0) (ecEk K.L σ) 
 structure FE (e : Nat) (ns : List Nat) (s : State) : Prop where
   ei : EI W σ g s
   sb : bytesAt s.mem (pa s (sc oSB)) 32 = ρE K σ
-  mat : MatB16 K.L.k K.oA (ρE K σ) e s
+  mat : MatB16 K.L.k (sc K.oA) (ρE K σ) e s
   rr : ∀ N ∈ ns, PolyIsW 16 s.mem (pa s (rP K N)) (cbd g.2 N)
 
 /-- Before the fragment of row `i`. -/
@@ -528,13 +493,13 @@ theorem FE.keep {e e' : Nat} {ns ns' : List Nat} {s s' : State} (h : FE W σ g e
   obtain ⟨hE, hS, hA, hR⟩ := pkeep_spec hc
   have L₀ := h.lay
   exact ⟨h.ei.keep hP hE, by rw [L₀.keepBytes hP hS]; exact h.sb,
-    ⟨by rw [h15]; exact h.mat.r15,
+    ⟨h.mat.rA, by rw [h15]; exact h.mat.r15,
       fun e he' f hf => L₀.keepPoly16 hP (hA e (Nat.lt_of_lt_of_le he' he)) (h.mat.mat e he' f hf)⟩,
     fun N hN => L₀.keepPoly16 hP (hR N (hn N hN)) (h.rr N hN)⟩
 
 /-- Three more entries. -/
 theorem FE.three {e : Nat} {ns : List Nat} {s s' : State} (h : FE W σ g e ns s) {ws : List (Ptr × Nat)}
-    (hP : PPostB s s' ws) (hc : pkeep K ws e ns = true) (m : MatB16 K.L.k K.oA (ρE K σ) (e + 3) s') :
+    (hP : PPostB s s' ws) (hc : pkeep K ws e ns = true) (m : MatB16 K.L.k (sc K.oA) (ρE K σ) (e + 3) s') :
     FE W σ g (e + 3) ns s' := by
   obtain ⟨hE, hS, _, hR⟩ := pkeep_spec hc
   have L₀ := h.lay
@@ -574,7 +539,7 @@ theorem FE.kr {o e : Nat} {s : State} (h : FE W σ (gI K σ) e [] s) (hc : krChk
     rw [← hr]; exact e
   exact ⟨⟨⟨h.ei.out.1, h.ei.out.2.ec.step W h.ei.out.1 hP.b hE, hK⟩, by rw [L₀.keepBytes hP.b hek]; exact h.ei.ek,
       by rw [L₀.keepBytes hP.b hM]; exact h.ei.m, hR⟩, by rw [L₀.keepBytes hP.b hS]; exact h.sb,
-    ⟨by rw [hP.cs .r15 (by decide)]; exact h.mat.r15, fun e he f hf => L₀.keepPoly16 hP.b (hA e he) (h.mat.mat e he f hf)⟩,
+    ⟨h.mat.rA, by rw [hP.cs .r15 (by decide)]; exact h.mat.r15, fun e he f hf => L₀.keepPoly16 hP.b (hA e he) (h.mat.mat e he f hf)⟩,
     fun _ h => absurd h List.not_mem_nil⟩
 
 end
@@ -650,13 +615,13 @@ theorem seedsQ_ok {s : State} (h : FP V.toEcWfB σ g 0 s) :
   exact WP.mono this fun s' ⟨hP, hS⟩ =>
     ⟨h.keep hP.b (hP.cs .r15 (by decide)) V.pr.sk (Nat.le_refl _) fun _ h => h, hS.sd⟩
 
-theorem startQA_ok {s : State} (h : FQ V.toEcWfB σ g 0 0 s) : WP isa (start16 0 K.oA K.oW) s fun s' =>
+theorem startQA_ok {s : State} (h : FQ V.toEcWfB σ g 0 0 s) : WP isa (start16 0 (sc K.oA) K.oW) s fun s' =>
     FQ V.toEcWfB σ g 0 0 s' ∧ Sq3 s'.mem (pa s' (wA K)) (sB K σ 0) 0 :=
   WP.mono (start16_ok (by decide) (S4H16.of h.fe.lay V.pr.a) (h.seed (b := 0) (by decide))) fun _ ⟨hP, q⟩ =>
     ⟨h.keep hP.b (hP.cs .r15 (by decide)) V.pr.ak (Nat.le_refl _) (Nat.zero_le _), q.three⟩
 
 theorem startQB_ok {s : State} (h : FQ V.toEcWfB σ g 0 0 s) (q : Sq3 s.mem (pa s (wA K)) (sB K σ 0) 0) :
-    WP isa (start16 102 (K.oA + 1536) (K.oW + 8192)) s (FR V.toEcWfB σ g 0 0) :=
+    WP isa (start16 102 (sc (K.oA + 1536)) (K.oW + 8192)) s (FR V.toEcWfB σ g 0 0) :=
   WP.mono (start16_ok (by decide) (S4H16.of h.fe.lay V.pr.b) (h.seed (b := 3) (by decide))) fun _ ⟨hP, q'⟩ =>
     ⟨h.keep hP.b (hP.cs .r15 (by decide)) V.pr.bk (Nat.zero_le _) (Nat.zero_le _),
       h.fe.lay.keepSq hP.b V.pr.bA (by decide) (by decide) q, q'.three⟩
@@ -698,7 +663,7 @@ theorem cbdQ_ok {A : Arith} (hA : ArithOk A) {j : Nat} (hj : j < 4) {s : State} 
   exact ⟨⟨⟨f, seeds_keep L₀ hP.b h.q.sd (pkeep_spec hk).2.1 hs⟩, L₀.keepSq hP.b kA (by decide) (by decide) h.a,
     L₀.keepSq hP.b kB (by decide) (by decide) h.b⟩, Lay.keepPO L₀ hP.b kA h.pA, Lay.keepPO L₀ hP.b kB h.pB⟩
 
-theorem finQA_ok {cm : Bool} {s : State} (h : FT V.toEcWfB σ g 4 s) : WP isa (fin3At 0 K.oA K.oW cm) s fun s' =>
+theorem finQA_ok {cm : Bool} {s : State} (h : FT V.toEcWfB σ g 4 s) : WP isa (fin3At 0 (sc K.oA) K.oW cm) s fun s' =>
     FQ V.toEcWfB σ g 3 4 s' ∧ Sq3 s'.mem (pa s' (wB K)) (sB K σ 3) 3 := by
   have hB := h.q.seed (b := 0) (by decide)
   have hc := V.pr.ak
@@ -709,7 +674,7 @@ theorem finQA_ok {cm : Bool} {s : State} (h : FT V.toEcWfB σ g 4 s) : WP isa (f
     seeds_keep L₀ hP.b h.q.sd (pkeep_spec hc.1).2.1 hc.2⟩, L₀.keepSq hP.b V.pr.aB (by decide) (by decide) h.b⟩
 
 theorem finQB_ok {cm : Bool} {s : State} (h : FQ V.toEcWfB σ g 3 4 s) (q : Sq3 s.mem (pa s (wB K)) (sB K σ 3) 3) :
-    WP isa (fin3At 102 (K.oA + 1536) (K.oW + 8192) cm) s (FP V.toEcWfB σ g 2) := by
+    WP isa (fin3At 102 (sc (K.oA + 1536)) (K.oW + 8192) cm) s (FP V.toEcWfB σ g 2) := by
   have hB := h.seed (b := 3) (by decide)
   have hc := V.pr.bk
   rw [qkeep, Bool.and_eq_true] at hc
@@ -907,7 +872,7 @@ theorem rho_ok {s : State} (h : EncI V.toEcWfB σ s) :
   have L₀ := (ecCg V.toEcWfB σ (gI K σ).1).lay h.1.out
   refine WP.mono (copy_okL L₀ hc.1.2 hc.1.1) fun s' ⟨hP, hb⟩ => ?_
   exact ⟨h.1.keep hP.b hc.2, by rw [hP.pa rbx_cs, hb]; exact h.1.rho,
-    MatB16.zero _ _ _ (by rw [hP.cs .r15 (by decide), h.2]), fun _ h => absurd h (by simp [dnL, pl])⟩
+    MatB16.zero _ rbx_bases _ (by rw [hP.cs .r15 (by decide), h.2]), fun _ h => absurd h (by simp [dnL, pl])⟩
 
 /-- After the rows, the test of `r15`. -/
 theorem FE.flag {s s' : State} (h : FP V.toEcWfB σ (ecG K.L σ) 3 s) (hP : PPost s s' []) : FP V.toEcWfB σ (ecG K.L σ) 3 s' :=
@@ -922,10 +887,10 @@ theorem encryptP_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {g p : Prog
   unfold EncapsHP16.encrypt
   refine WP.seq (WP.mono (rho_ok V h) fun s₁ h₁ => ?_)
   refine WP.seq (WP.mono (rowsP_ok V v hg hp h₁) fun s₂ h₂ => ?_)
-  have m₂ : MatB16 K.L.k K.oA (ρE K σ) (K.L.k * K.L.k) s₂ := e9 ▸ h₂.mat
+  have m₂ : MatB16 K.L.k (sc K.oA) (ρE K σ) (K.L.k * K.L.k) s₂ := e9 ▸ h₂.mat
   refine ifOk_ok (fun s₃ hP hne => ?_) fun s₃ hP he => ?_
   · have h₃ := FE.flag V h₂ hP
-    have m₃ : MatB16 K.L.k K.oA (ρE K σ) (K.L.k * K.L.k) s₃ := e9 ▸ h₃.mat
+    have m₃ : MatB16 K.L.k (sc K.oA) (ρE K σ) (K.L.k * K.L.k) s₃ := e9 ▸ h₃.mat
     have ho := KeyGen.r15_ne m₂.r15 hne
     refine WP.mono (Enc16.tail_okT hK (C := ecC V.toEcWfB σ) (show Reg.r14 ∉ argRegs by decide) (by decide) V.tl
       (s := s₃) ⟨h₃.ei, by rw [m₃.r15, ifp ho], ho,
@@ -933,7 +898,7 @@ theorem encryptP_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {g p : Prog
         fun N hN => h₃.rr N (e7 N hN)⟩) fun _ ⟨_, hout, h15, hct⟩ =>
       ⟨hout, by rw [h15, ifp ho], fun _ => hct⟩
   · have h₃ := FE.flag V h₂ hP
-    have m₃ : MatB16 K.L.k K.oA (ρE K σ) (K.L.k * K.L.k) s₃ := e9 ▸ h₃.mat
+    have m₃ : MatB16 K.L.k (sc K.oA) (ρE K σ) (K.L.k * K.L.k) s₃ := e9 ▸ h₃.mat
     exact ⟨h₃.ei.out, m₃.r15, fun ho => absurd ho (KeyGen.r15_eq m₂.r15 he)⟩
 
 end
@@ -994,7 +959,7 @@ theorem samp_tr {n : String} {b : Bool} {p : Prog isa} (hp : BatchPOk16 p b) {N 
   have l := lrelP V (I := fun σ s => FS V.toEcWfB σ (g σ) i 4 s) (fun _ _ h => h.fp.ec) σ₁ σ₂ x y p₁ p₂ pub h₁ h₂
   have sd₂ := h₂.sd
   rw [ρE, ← rho_pub pub] at sd₂
-  refine ⟨SHH16.of l.1 hsm.1, SHH16.of l.2.1 hsm.1, l.eq V.toEcWfB.inBs.1, l.2.2.2, ?_⟩
+  refine ⟨SHH16.of l.1 hsm.1, SHH16.of l.2.1 hsm.1, l.eq V.toEcWfB.inBs.1, l.eq (inA hsm.1), l.2.2.2, ?_⟩
   rw [bytesAt136, bytesAt136, seed4_eq h₁.sd (k := 0) (by decide), seed4_eq h₁.sd (k := 1) (by decide),
     seed4_eq h₁.sd (k := 2) (by decide), seed4_eq h₁.sd (k := 3) (by decide), seed4_eq sd₂ (k := 0) (by decide),
     seed4_eq sd₂ (k := 1) (by decide), seed4_eq sd₂ (k := 2) (by decide), seed4_eq sd₂ (k := 3) (by decide)]
@@ -1050,19 +1015,19 @@ theorem seedsQ_tr : RelCT isa (R K.L fun σ s => FP V.toEcWfB σ (g σ) 0 s) (se
   simp only [Nat.zero_add] at this
   exact RelCT.mono this (fun _ _ h => h) fun _ _ _ => trivial
 
-theorem startQA_tr : RelCT isa (R K.L fun σ s => FQ V.toEcWfB σ (g σ) 0 0 s) (start16 0 K.oA K.oW) fun _ _ => True :=
-  rel2_of (half_tr S8.start_fn rfl (by decide) (P := (S4H16 K.oA K.oW · 0)) (fun _ h => h) fun _ _ h hv _ k => s4_16Pre h hv k)
+theorem startQA_tr : RelCT isa (R K.L fun σ s => FQ V.toEcWfB σ (g σ) 0 0 s) (start16 0 (sc K.oA) K.oW) fun _ _ => True :=
+  rel2_of (half_tr S8.start_fn rfl (by decide) (P := (S4H16 (sc K.oA) K.oW · 0)) (fun _ h => h) fun _ _ h hv _ k => s4_16Pre h hv k)
     fun σ₁ σ₂ x y p₁ p₂ pub h₁ h₂ => by
       have l := lrelP V (I := fun σ s => FQ V.toEcWfB σ (g σ) 0 0 s) (fun _ _ h => h.fe.ec) σ₁ σ₂ x y p₁ p₂ pub h₁ h₂
-      exact ⟨.of h₁.fe.lay V.pr.a, .of h₂.fe.lay V.pr.a, l.eq (inS V.pr.a), l.2.2.2,
+      exact ⟨.of h₁.fe.lay V.pr.a, .of h₂.fe.lay V.pr.a, l.eq (inS V.pr.a), l.eq (inA V.pr.a), l.2.2.2,
         bytes136_eq (h₁.seed (b := 0) (by decide)) (h₂.sd_eq pub (b := 0) (by decide))⟩
 
 theorem startQB_tr : RelCT isa (R K.L fun σ s => FQ V.toEcWfB σ (g σ) 0 0 s ∧ S8.Sq3 s.mem (pa s (wA K)) (sB K σ 0) 0)
-    (start16 102 (K.oA + 1536) (K.oW + 8192)) fun _ _ => True :=
-  rel2_of (half_tr S8.start_fn rfl (by decide) (P := (S4H16 (K.oA + 1536) (K.oW + 8192) · 102)) (fun _ h => h)
+    (start16 102 (sc (K.oA + 1536)) (K.oW + 8192)) fun _ _ => True :=
+  rel2_of (half_tr S8.start_fn rfl (by decide) (P := (S4H16 (sc (K.oA + 1536)) (K.oW + 8192) · 102)) (fun _ h => h)
       fun _ _ h hv _ k => s4_16Pre h hv k) fun σ₁ σ₂ x y p₁ p₂ pub h₁ h₂ => by
     have l := lrelP V (I := fun σ s => FQ V.toEcWfB σ (g σ) 0 0 s) (fun _ _ h => h.fe.ec) σ₁ σ₂ x y p₁ p₂ pub h₁.1 h₂.1
-    exact ⟨.of h₁.1.fe.lay V.pr.b, .of h₂.1.fe.lay V.pr.b, l.eq (inS V.pr.b), l.2.2.2,
+    exact ⟨.of h₁.1.fe.lay V.pr.b, .of h₂.1.fe.lay V.pr.b, l.eq (inS V.pr.b), l.eq (inA V.pr.b), l.2.2.2,
       bytes136_eq (h₁.1.seed (b := 3) (by decide)) (h₂.1.sd_eq pub (b := 3) (by decide))⟩
 
 theorem squeezeQ_tr : RelCT isa (R K.L fun σ s => FR V.toEcWfB σ (g σ) 0 0 s) (squeezeG16 K.oW oG) fun _ _ => True := by
@@ -1078,7 +1043,7 @@ theorem squeezeQ_tr : RelCT isa (R K.L fun σ s => FR V.toEcWfB σ (g σ) 0 0 s)
   rw [sB_pub pub] at a₂ b₂
   exact ⟨⟨ρE K σ₁, rhoE_length _ h₁.q⟩, ⟨.of h₁.q.fe.lay V.pr.q, h₁.a, h₁.b⟩, ⟨.of h₂.q.fe.lay V.pr.q, a₂, b₂⟩, l.eq (inS V.pr.a), l.2.2.2⟩
 
-theorem finQ_tr {cm : Bool} {I : State → State → Prop} {oa oz b : Nat} (ho : 34 * b < 2 ^ 31) (hb : b + 4 ≤ 8)
+theorem finQ_tr {cm : Bool} {I : State → State → Prop} {oa : Ptr} {oz b : Nat} (ho : 34 * b < 2 ^ 31) (hb : b + 4 ≤ 8)
     (hc : s4_16Chk (ecB K.L) (ecW K.L) oa oz (34 * b) = true) {e c : Nat}
     (hI : ∀ σ s, I σ s → FQ V.toEcWfB σ (g σ) e c s ∧ S8.Sq3 s.mem (pa s (sc oz)) (sB K σ b) 3) :
     RelCT isa (R K.L I) (fin3At (34 * b) oa oz cm) fun _ _ => True := by
@@ -1088,7 +1053,7 @@ theorem finQ_tr {cm : Bool} {I : State → State → Prop} {oa oz b : Nat} (ho :
   obtain ⟨q₂, a₂⟩ := hI _ _ h₂
   have l := lrelP V (I := fun σ s => FQ V.toEcWfB σ (g σ) e c s) (fun _ _ h => h.fe.ec) σ₁ σ₂ x y p₁ p₂ pub q₁ q₂
   rw [sB_pub pub] at a₂
-  exact ⟨sB K σ₁ b, ⟨.of q₁.fe.lay hc, q₁.seed hb, a₁⟩, ⟨.of q₂.fe.lay hc, q₂.sd_eq pub hb, a₂⟩, l.eq (inS hc), l.2.2.2⟩
+  exact ⟨sB K σ₁ b, ⟨.of q₁.fe.lay hc, q₁.seed hb, a₁⟩, ⟨.of q₂.fe.lay hc, q₂.sd_eq pub hb, a₂⟩, l.eq (inS hc), l.eq (inA hc), l.2.2.2⟩
 
 theorem pair_tr {cm : Bool} {A : Arith} (hA : ArithOk A) : RelCT isa (R K.L fun σ s => FP V.toEcWfB σ (gI K σ) 0 s) (EncapsHP16.pair K A cm)
     (R K.L fun σ s => FP V.toEcWfB σ (ecG K.L σ) 2 s) := by
@@ -1143,14 +1108,14 @@ theorem encryptP_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {g p : Prog
     (Q := fun _ _ => True) fun ρ => RelCT.mono (Enc16.tail_trT hK (C := ecCA Wb) (show Reg.r14 ∉ argRegs by decide)
       (by decide) V.tl (ρ := ρ)) (fun _ _ h => h) fun _ _ _ => trivial) ?_ fun _ _ h => h
   rintro x y ⟨x₀, y₀, ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩, hx, hy, hne⟩
-  have m₁ : MatB16 K.L.k K.oA (ρE K σ₁) (K.L.k * K.L.k) x₀ := e9 ▸ h₁.mat
-  have m₂ : MatB16 K.L.k K.oA (ρE K σ₂) (K.L.k * K.L.k) y₀ := e9 ▸ h₂.mat
+  have m₁ : MatB16 K.L.k (sc K.oA) (ρE K σ₁) (K.L.k * K.L.k) x₀ := e9 ▸ h₁.mat
+  have m₂ : MatB16 K.L.k (sc K.oA) (ρE K σ₂) (K.L.k * K.L.k) y₀ := e9 ▸ h₂.mat
   have o₁ := KeyGen.r15_ne m₁.r15 hne
   have o₂ : allOk K.L.k (ρE K σ₂) (K.L.k * K.L.k) := by rw [ρE, ← rho_pub pub]; exact o₁
   have k₁ := FE.flag V h₁ hx
   have k₂ := FE.flag V h₂ hy
-  have n₁ : MatB16 K.L.k K.oA (ρE K σ₁) (K.L.k * K.L.k) x := e9 ▸ k₁.mat
-  have n₂ : MatB16 K.L.k K.oA (ρE K σ₂) (K.L.k * K.L.k) y := e9 ▸ k₂.mat
+  have n₁ : MatB16 K.L.k (sc K.oA) (ρE K σ₁) (K.L.k * K.L.k) x := e9 ▸ k₁.mat
+  have n₂ : MatB16 K.L.k (sc K.oA) (ρE K σ₂) (K.L.k * K.L.k) y := e9 ▸ k₂.mat
   have l := (ec_lrel Wb p₁ p₂ pub h₁.ei.out.2.ec h₂.ei.out.2.ec).post (ecB_bases K.L) hx.b hy.b
   refine ⟨ρE K σ₁, l, ⟨_, _, _, rfl, ⟨EIn.any k₁.ei, by rw [n₁.r15, ifp o₁], o₁,
       fun e he => n₁.mat e he _ (aHat_eq o₁ (div_lt_k he) (mod_lt_k he)), fun N hN => k₁.rr N (e7 N hN)⟩⟩,
@@ -1436,24 +1401,10 @@ theorem kgRows768 {M : KMul} : KgRowsOk Z.kgRep kem768w.L M where
   ntt := calleeOk_of (kgNtt768_correct M) (kgNtt768_ct M) (by cases M <;> lit_decide)
   row := calleeOk_of (kgRow768_correct M) (kgRow768_ct M) (by cases M <;> lit_decide)
 
-theorem kgH16Wf768 : KeyGenH.KgH16Wf kem768w :=
-  { kgWf768.toKgWfB with
-    k3 := by decide, ns := by kgh_wf, c0 := by decide +kernel, sd0 := by decide +kernel, sm0 := by decide +kernel,
-    hz := by decide +kernel, cP := by decide +kernel, nt := by kgh_wf, r0 := by kgh_wf, f1 := by kgh_wf,
-    r1 := by kgh_wf, f2 := by kgh_wf, r2 := by kgh_wf, tl := by kgh_wf }
-
-/-- The taint checks of the pieces of key generation hashing `ek` in the rows. -/
-theorem kgH16T768 : KeyGenH.KgH16T kem768w where
-  zT := ⟨_, by taint_decide⟩
-  sT := ⟨_, by taint_decide⟩
-  c1 := ⟨_, by taint_decide⟩
-  c2 := ⟨_, by taint_decide⟩
-  pT := ⟨_, by taint_decide⟩
-
 theorem keyGen_verified (v : Sample4Impl) :
     Verified X86_64.target (Impl.MlKem.X86_64.keyGen v.callee) (Proof.MlKem.Scrubbed.keyGenBodyContract X86_64.abi 32) :=
-  keyGenHSel_verified v kgRows768 kgH16Wf768 kgH16T768 kpke768 kg16Wf768 kgWf768 keyGenImp768
-    (fun b p B P => by kgh_ctl v b p B P kgRows768) (fun _ c S => by s16_ctl v c S kpke768) (by s4_ctl v)
+  keyGenSel_verified (n := kem768w.L.scr) (Nat.le_refl _) v kpke768 kg16Wf768 kgWf768 keyGenImp768
+    (fun _ c S => by s16_ctl v c S kpke768) (by s4_ctl v)
 
 /-- The shared contract of `encapsH`, from the contract its proofs are written against. -/
 theorem encapsHImp768 : (encapsK kem768).Implies (Proof.MlKem.Scrubbed.encapsHBodyContract X86_64.abi 32) :=
