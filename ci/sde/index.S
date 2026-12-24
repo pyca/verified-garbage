@@ -1,7 +1,7 @@
 # An index for Pin's CC_DIR::LookupCCEntryByOaddr (0x132c90), which finds the
 # trace whose compiled code holds an address by a scan of every trace.
-# patch.py assembles it (GNU as, x86-64). README.md says why it is needed, and
-# why it finds what the scan would.
+# patch.py assembles it (GNU as, x86-64). README.md, bug 3, says why it is
+# needed, and why it finds what the scan would.
 .text
 .globl record, lookup
 .set MASK, (1 << 24) - 1        # 8-byte granules of code: 128 MiB before two share a slot
