@@ -17,11 +17,11 @@
 /// * `key_len` must be in 5..=16.
 /// * The contents of `scratch` on return are unspecified.
 /// * `schedule` and `scratch` must not overlap each other or `key` (distinct Rust objects never do).
-/// * None of `key`, `schedule` and `scratch` may overlap the return address on the stack or the 8 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `schedule` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cast5_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 128], scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "uAAAAABIiUEQSIlBGEiJyEiDwBA="
+        r#".base64 "VUiJ5VO4AAAAAEiJQRBIiUEYSInISIPAEA=="
 20:
 .base64 "RA+2D0SICEiDxwFIg8ABSIPuAQ=="
 jne 20b
@@ -109,7 +109,7 @@ call {vg_cast5_scan5678}
 call {vg_cast5_scan5678}
 .base64 "8w9/CYsBM0EEM0EIM0EMM0EwiUI8SIPCQEiD7gE="
 jne 21b
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_cast5_scan5678 = sym super::cast5::vg_cast5_scan5678::vg_cast5_scan5678,
     )
