@@ -33,14 +33,15 @@ def arrAt (i : Reg) : MemOp := { base := .rdi, index := some i, scale := 8, disp
 /-- The indices zero-extended (only their low 32 bits are arguments). -/
 def zext : List Instr := [.mov32 .rdx (.reg .rdx), .mov32 .rcx (.reg .rcx), .mov32 .r8 (.reg .r8)]
 
-/-- The callee-saved registers into `xmm8`–`xmm13`, one to a register. -/
+/-- The callee-saved registers the code writes into `xmm8` and
+`xmm10`–`xmm13`, one to a register (no instruction writes `rbp`). -/
 def saves : List Instr :=
-  [.xop (.movq .xmm8 .rbx), .xop (.movq .xmm9 .rbp), .xop (.movq .xmm10 .r12),
+  [.xop (.movq .xmm8 .rbx), .xop (.movq .xmm10 .r12),
     .xop (.movq .xmm11 .r13), .xop (.movq .xmm12 .r14), .xop (.movq .xmm13 .r15)]
 
-/-- The callee-saved registers back from `xmm8`–`xmm13`. -/
+/-- Those registers back from `xmm8` and `xmm10`–`xmm13`. -/
 def unsaves : List Instr :=
-  [.movqR .rbx .xmm8, .movqR .rbp .xmm9, .movqR .r12 .xmm10, .movqR .r13 .xmm11,
+  [.movqR .rbx .xmm8, .movqR .r12 .xmm10, .movqR .r13 .xmm11,
     .movqR .r14 .xmm12, .movqR .r15 .xmm13]
 
 /-- `zext`, then `saves`. -/

@@ -9,7 +9,6 @@ vg_rsa_mont_mul:
 	mov ecx, ecx
 	mov r8d, r8d
 	movq xmm8, rbx
-	movq xmm9, rbp
 	movq xmm10, r12
 	movq xmm11, r13
 	movq xmm12, r14
@@ -263,7 +262,6 @@ vg_rsa_mont_mul:
 	jne 215b
 21:
 	movq rbx, xmm8
-	movq rbp, xmm9
 	movq r12, xmm10
 	movq r13, xmm11
 	movq r14, xmm12

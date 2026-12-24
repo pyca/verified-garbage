@@ -453,10 +453,10 @@ theorem restore_ok {s₀ s : State} {B : Addr} {Z : Nat} (hs : Scr s B Z) (hdi :
     (h0 : s.xmm .xmm0 = m₀.readW (off B (8 * sFn 6)) 128) (h1 : s.xmm .xmm1 = m₀.readW (off B (8 * sFn 8)) 128)
     (h2 : s.xmm .xmm2 = m₀.readW (off B (8 * sFn 10)) 128) (hsv : Saved s₀ s) :
     WP isa (.block restore) s fun t =>
-      (∀ r ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15], t.gpr r = s₀.gpr r) ∧
+      (∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .r15], t.gpr r = s₀.gpr r) ∧
       Outside B (8 * sFn 0) 128 s.mem t.mem ∧
       (∀ x, 8 * sFn 0 ≤ ofs B x → ofs B x < 8 * sFn 0 + 128 → t.mem x = m₀ x) ∧
-      Keep [.rbx, .rbp, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rbx, .r12, .r13, .r14, .r15] s t := by
   have hn := hs.nowrap
   unfold restore
   rw [WP.block_append_iff, WP.block_append_iff]
@@ -496,6 +496,9 @@ theorem adxHead_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : S
   exact ⟨hm₁, (k₁.gpr (by decide)).trans hdx₀, (k₁.gpr (by decide)).trans hcx₀,
     (k₁.gpr (by decide)).trans h8₀, (k₀.trans k₁).mono (by decide), sv.of_keep k₀ (by decide), x3, x4, x5, x6, x7, x0, x1, x2⟩
 
+/-- `vg_rsa_mont_mul_adx` never writes `rbp`. -/
+theorem mulAdx_fp : noFp mulAdx = true := by decide
+
 /-- `vg_rsa_mont_mul_adx`'s code: what `mulBase_ok` says of `vg_rsa_mont_mul`'s. -/
 theorem mulAdx_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr s B Z)
     (hdi : s.gpr .rdi = B) (hH : Hdr s.mem B w minv) (hZ : slot w 8 ≤ Z) (hw : 2 ≤ w) (hw' : w < 2 ^ 31)
@@ -516,6 +519,7 @@ theorem mulAdx_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Sc
   obtain sl : ∀ j < 8, slot w j + 8 * (w + 2) ≤ Z := fun j hj => Nat.le_trans (slot_le hj) hZ
   obtain s0 : ∀ j, slot w 0 ≤ slot w j := fun j => by unfold slot; omega_arith
   obtain hZ32 : 8 * 32 ≤ Z := by have := hdr_lt_slot w 0 (show 31 < 32 by decide); have := sl 0 (by decide); omega_arith
+  refine WP.of_fp mulAdx_fp ?_
   unfold mulAdx
   refine WP.seq (WP.mono (adxHead_ok hs hdi hH hZ ho ha hb hdx hcx h8) fun s₁ ⟨hm₁, hdx₁, hcx₁, h8₁, k₁, sv, x3, x4, x5, x6, x7, x0, x1, x2⟩ => ?_)
   obtain hs₁ := hs.congr k₁.2.2
@@ -534,7 +538,7 @@ theorem mulAdx_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Sc
   obtain hdi₂ : s₂.gpr .rdi = B := (k₂.gpr (by decide)).trans hdi₁
   refine WP.mono (restore_ok hs₂ hdi₂ hZ32 (m₀ := s.mem) (by rw [hx₂, x3]) (by rw [hx₂, x4]) (by rw [hx₂, x5])
     (by rw [hx₂, x6]) (by rw [hx₂, x7]) (by rw [hx₂, x0]) (by rw [hx₂, x1]) (by rw [hx₂, x2]) (sv.of_xmm hx₂))
-    fun t ⟨rs, o₃, in₃, k₃⟩ => ?_
+    fun t ⟨rs, o₃, in₃, k₃⟩ hbp => ?_
   obtain hvo : wv t.mem B (slot w o) w = wv s₂.mem B (slot w o) w :=
     o₃.wv (Or.inr (by have := s0 o; unfold sFn slot hdrBytes at *; omega_arith)) (by have := sl o ho; omega_arith)
   rw [vj aN (by decide)] at hlt
@@ -546,7 +550,7 @@ theorem mulAdx_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Sc
     obtain hb' : ofs B x < 8 * sFn 3 ∨ 8 * sFn 3 + 104 ≤ ofs B x := by unfold sFn at *; omega_arith
     rw [o₃ x (by omega_arith), har x hx, omb x hb',
       ho₁ x (by rw [hxO]; unfold sFn at *; omega_arith)]
-  · exact rs
+  · exact cs_of_fp rs hbp
 
 end VG.Proof.Bignum.X86_64
 

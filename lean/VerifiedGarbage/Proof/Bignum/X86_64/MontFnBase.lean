@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Bignum.X86_64.MontFn
 public import VerifiedGarbage.Proof.Bignum.X86_64.Mont
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -974,7 +975,7 @@ theorem arr_off (B : Addr) {j : Nat} (hj : j < 2 ^ 32) :
 /-- The callee-saved registers of `s` in the low quadwords of `xmm8`–`xmm13`
 of `t`, as `saves` leaves them. -/
 def Saved (s t : State) : Prop :=
-  t.xmm .xmm8 = (0 : BitVec 64) ++ s.gpr .rbx ∧ t.xmm .xmm9 = (0 : BitVec 64) ++ s.gpr .rbp ∧
+  t.xmm .xmm8 = (0 : BitVec 64) ++ s.gpr .rbx ∧
     t.xmm .xmm10 = (0 : BitVec 64) ++ s.gpr .r12 ∧ t.xmm .xmm11 = (0 : BitVec 64) ++ s.gpr .r13 ∧
     t.xmm .xmm12 = (0 : BitVec 64) ++ s.gpr .r14 ∧ t.xmm .xmm13 = (0 : BitVec 64) ++ s.gpr .r15
 
@@ -984,14 +985,14 @@ theorem Saved.of_xmm {s t t' : State} (h : Saved s t) (hx : t'.xmm = t.xmm) : Sa
 theorem Saved.of_stashed {s t t' : State} (h : Saved s t) (hx : ∀ x, x ∉ BaseSquare.stashed → t'.xmm x = t.xmm x) :
     Saved s t' := by
   unfold Saved at *
-  rw [hx .xmm8 (by decide), hx .xmm9 (by decide), hx .xmm10 (by decide), hx .xmm11 (by decide),
+  rw [hx .xmm8 (by decide), hx .xmm10 (by decide), hx .xmm11 (by decide),
     hx .xmm12 (by decide), hx .xmm13 (by decide)]
   exact h
 
 theorem Saved.of_keep {s s' t : State} {rs : List Reg} (h : Saved s' t) (hk : Keep rs s s')
-    (hr : ∀ r ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15], r ∉ rs) : Saved s t := by
+    (hr : ∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .r15], r ∉ rs) : Saved s t := by
   unfold Saved at *
-  rw [hk.gpr (hr .rbx (by simp)), hk.gpr (hr .rbp (by simp)), hk.gpr (hr .r12 (by simp)),
+  rw [hk.gpr (hr .rbx (by simp)), hk.gpr (hr .r12 (by simp)),
     hk.gpr (hr .r13 (by simp)), hk.gpr (hr .r14 (by simp)), hk.gpr (hr .r15 (by simp))] at h
   exact h
 
@@ -1053,16 +1054,30 @@ theorem writeW_outsideN (m : Mem) (base : Addr) {d w : Nat} (v : BitVec w) (h : 
 as `saves` left them. -/
 theorem unsaves_ok {s t : State} (h : Saved s t) :
     WP isa (.block unsaves) t fun t' =>
-      (∀ r ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15], t'.gpr r = s.gpr r) ∧ t'.mem = t.mem ∧
-        t'.xmm = t.xmm ∧ Keep [.rbx, .rbp, .r12, .r13, .r14, .r15] t t' := by
-  obtain ⟨x8, x9, x10, x11, x12, x13⟩ := h
-  refine WP.mono (WP.keep [.rbx, .rbp, .r12, .r13, .r14, .r15] (c := .block unsaves)
-    (Q := fun t' => (∀ r ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15], t'.gpr r = s.gpr r) ∧ t'.mem = t.mem ∧
+      (∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .r15], t'.gpr r = s.gpr r) ∧ t'.mem = t.mem ∧
+        t'.xmm = t.xmm ∧ Keep [.rbx, .r12, .r13, .r14, .r15] t t' := by
+  obtain ⟨x8, x10, x11, x12, x13⟩ := h
+  refine WP.mono (WP.keep [.rbx, .r12, .r13, .r14, .r15] (c := .block unsaves)
+    (Q := fun t' => (∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .r15], t'.gpr r = s.gpr r) ∧ t'.mem = t.mem ∧
       t'.xmm = t.xmm) ?_ rfl) fun t' ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2, k⟩
   unfold unsaves
-  xrun [setReg_xmm, x8, x9, x10, x11, x12, x13, fnExtract_lo]
+  xrun [setReg_xmm, x8, x10, x11, x12, x13, fnExtract_lo]
   simp only [List.mem_cons, List.not_mem_nil, or_false]
-  rintro r (rfl | rfl | rfl | rfl | rfl | rfl) <;> rfl
+  rintro r (rfl | rfl | rfl | rfl | rfl) <;> rfl
+
+/-- The callee-saved registers, from `unsaves` and from code that never
+writes `rbp`. -/
+theorem cs_of_fp {s t : State} (h : ∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .r15], t.gpr r = s.gpr r)
+    (hbp : t.gpr .rbp = s.gpr .rbp) : ∀ r ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15], t.gpr r = s.gpr r := by
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact h _ (by simp)
+  · exact hbp
+  all_goals exact h _ (by simp)
+
+/-- `vg_rsa_mont_mul` never writes `rbp`. -/
+theorem mulBase_fp : noFp mulBase = true := by decide
 
 /-- `vg_rsa_mont_mul`'s code: `[o] = [a] [b] R⁻¹ mod m` for the arrays whose
 indices are in `edx`, `ecx` and `r8d`, as `montMul` computes it, changing
@@ -1081,6 +1096,7 @@ theorem mulBase_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : S
       Arrays B w [aAcc, aTmp, o] s.mem t.mem ∧ Keep mmRegs s t ∧
       ∀ r ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15], t.gpr r = s.gpr r := by
   have hn := hs.nowrap
+  refine WP.of_fp mulBase_fp ?_
   unfold mulBase
   refine WP.seq (WP.mono (fnHead_ok hs hdi hH hZ ho ha hb hdx hcx h8)
     fun s₁ ⟨hbx, h11, h9, h10, h8₁, h12, hsi₁, hm₁, k₁, sv⟩ => ?_)
@@ -1088,11 +1104,11 @@ theorem mulBase_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : S
   have hs₁ := hs.congr k₁.2.2
   refine WP.seq (WP.mono (BaseSquare.tail_ok hs₁ hZ hw hw' ho ha hb ho1 ho2 ha1 ha2 hb1 hb2 hbx h11 h9 h10 h8₁ h12
     ((k₁.gpr (by decide)).trans hdi) (by rw [hm₁]; exact hH.hminv) hsi₁ hinv) fun s₂ ⟨_, hlt, heq, har, k₂, hx₂⟩ => ?_)
-  refine WP.mono (unsaves_ok (sv.of_stashed hx₂)) fun t ⟨rs, mt, _, k₃⟩ => ?_
+  refine WP.mono (unsaves_ok (sv.of_stashed hx₂)) fun t ⟨rs, mt, _, k₃⟩ hbp => ?_
   have hlt := hlt hB
   rw [hm₁] at hlt heq har
   rw [← mt] at hlt heq har
-  exact ⟨hlt, heq, har, ((k₁.trans k₂).trans k₃).mono (by decide), rs⟩
+  exact ⟨hlt, heq, har, ((k₁.trans k₂).trans k₃).mono (by decide), cs_of_fp rs hbp⟩
 
 /-- The indices, as `args` leaves them. -/
 theorem fnArgs_ok (s : State) (o a b : Nat) :
