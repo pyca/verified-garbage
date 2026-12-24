@@ -31,19 +31,8 @@ def MKF : Nat := 3296
 def gSel (c j : Nat) : List Instr :=
   if c = 0 then selCode 4096 j (MKF + 8 * j) else selCode 6144 j (MKF + 8 * j) ++ selSign 3520 (MKF + 8 * j)
 
-/-- Prototype: `gSel c j` as a loop over the limbs, into the slot at `tgt`. -/
-def selLoop (c j tgt : Nat) : Prog isa :=
-  let tb := if c = 0 then 4096 else 6144
-  let mk := MKF + 8 * j
-  let r := VG.Impl.Rsa.X86_64.CrtIfma.vreg
-  let a := VG.Impl.Rsa.X86_64.CrtIfma.at_
-  let body : List Instr := [.evBroadcastLoad (r 0) (a .r11 (tb + 8 * j))] ++
-    ((List.range 7).flatMap fun i => [.movzx8 .rax (a .rdi (mk + i)), .kmovwK .k1 .rax,
-      .evBroadcastLoad (r 8) (a .r11 (tb + 256 * (i + 1) + 8 * j)), .vpblendmq (r 0) .k1 (r 0) (r 8)]) ++
-    (if c = 0 then [] else [.evLoad (r 9) (a .r11 3520), psb 9 9 0, .movzx8 .rax (a .rdi (mk + 7)), .kmovwK .k1 .rax,
-      .vpblendmq (r 0) .k1 (r 9) (r 0)]) ++
-    [.evStore (a .r11 tgt) (r 0), .alu .add .r11 (.imm 32), .alu .sub .rcx (.imm 1)]
-  .seq (.block [.lea .r11 (a .rdi 0), .mov32 .rcx (.imm 8)]) (.loop (.block body) .ne)
+/-- `gSel c j`, stored to the slot at `tgt`. -/
+def selSt (c j tgt : Nat) : Prog isa := .seq (.block (gSel c j)) (.block (LanesK.stAt tgt))
 
 def gIn0 : List Nat := [52, 142, 60, 160, 168, 176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 256, 264, 272, 280]
 def gOut0 : List Lanes.OutV := [⟨52, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨0, 3, 1, false⟩]]⟩,
@@ -948,6 +937,6 @@ def gC8 : Prog isa :=
 
 /-- A column group's code, from the masks at `MKF`. -/
 def grpCode : Prog isa :=
-  .seq gC0 <| .seq (selLoop 0 0 1664) <| .seq gC1 <| .seq (selLoop 0 1 1920) <| .seq gC2 <| .seq (selLoop 0 2 2240) <| .seq gC3 <| .seq (selLoop 0 3 2496) <| .seq gC4 <| .seq (selLoop 1 0 384) <| .seq gC5 <| .seq (.block (gSel 1 1)) <| .seq gC6 <| .seq (selLoop 1 2 384) <| .seq gC7 <| .seq (.block (gSel 1 3)) <| gC8
+  .seq gC0 <| .seq (selSt 0 0 1664) <| .seq gC1 <| .seq (selSt 0 1 1920) <| .seq gC2 <| .seq (selSt 0 2 2240) <| .seq gC3 <| .seq (selSt 0 3 2496) <| .seq gC4 <| .seq (selSt 1 0 384) <| .seq gC5 <| .seq (.block (gSel 1 1)) <| .seq gC6 <| .seq (selSt 1 2 384) <| .seq gC7 <| .seq (.block (gSel 1 3)) <| gC8
 
 end VG.Impl.Fe48.X86_64.P384Group

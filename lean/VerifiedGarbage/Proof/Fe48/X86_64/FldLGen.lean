@@ -112,4 +112,72 @@ theorem KOk.kreg {km : List (KReg × Nat)} {s t : State} (h : KOk km s) (e : t.k
   intro k m hk
   rw [e]; exact h k m hk
 
+/-! ## Selections write only `k1` among the opmask registers -/
+
+/-- The instructions of a selection: loads, broadcasts, blends, vector subtractions and masks set in `k1`. -/
+def selI : Instr → Bool
+  | .evBroadcastLoad .. | .vpblendmq .. | .movzx8 .. | .kmovwK .k1 _ | .evLoad .. | .evStore .. | .eop (.bin ..) => true
+  | _ => false
+
+theorem exec_kreg1 {i : Instr} (hi : selI i = true) {s t : State} (h : exec i s = some t) :
+    ∀ k, k ≠ .k1 → t.kreg k = s.kreg k := by
+  intro k hk
+  cases i with
+  | kmovwK d r =>
+    cases d <;> simp only [selI, Bool.false_eq_true] at hi
+    simp only [reduceExec, Option.some.injEq] at h
+    subst h
+    simp only [State.setK]
+    split <;> simp_all
+  | eop op =>
+    cases op <;> simp only [selI, Bool.false_eq_true] at hi
+    simp only [reduceExec, Option.some.injEq] at h
+    subst h
+    rename_i d _ _
+    cases d <;> rfl
+  | vpblendmq d m a b =>
+    cases m <;> simp only [reduceExec, Option.some.injEq, reduceCtorEq] at h <;> (subst h; cases d <;> rfl)
+  | evStore m r =>
+    simp only [reduceExec] at h
+    simp only [State.store256] at h
+    split at h <;> [(cases h; rfl); cases h]
+  | _ =>
+    simp only [selI, Bool.false_eq_true] at hi
+    all_goals simp only [reduceExec, Option.map_eq_some_iff] at h
+    all_goals obtain ⟨v, -, rfl⟩ := h
+    all_goals first | rfl | (rename_i d _; cases d <;> rfl)
+
+theorem execBlock_kreg1 : ∀ {is : List Instr}, is.all selI = true → ∀ {s s' : State} {t : List Leak},
+    execBlock isa is s = some (s', t) → ∀ k, k ≠ .k1 → s'.kreg k = s.kreg k
+  | [], _, _, _, _, h => by simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at h; rw [h.1]; exact fun _ _ => rfl
+  | i :: is, hs, s, s', t, h => by
+    simp only [List.all_cons, Bool.and_eq_true] at hs
+    simp only [execBlock] at h
+    split at h
+    · cases h
+    · rename_i s₁ he
+      simp only [Option.map_eq_some_iff, Prod.exists] at h
+      obtain ⟨s₂, t₂, h, he'⟩ := h
+      simp only [Prod.mk.injEq] at he'
+      intro k hk
+      rw [← he'.1, execBlock_kreg1 hs.2 h k hk, exec_kreg1 hs.1 he k hk]
+
+/-- A selection's block keeps the fixed masks. -/
+theorem WP.kOkSel {is : List Instr} (hc : is.all selI = true) {s : State} {Q : State → Prop} (hk : KOk kFix s)
+    (h : WP isa (.block is) s Q) : WP isa (.block is) s fun t => Q t ∧ KOk kFix t := by
+  obtain ⟨t, s', e, q⟩ := h
+  refine ⟨t, s', e, q, ?_⟩
+  cases e with
+  | block e =>
+    unfold KOk at hk ⊢
+    intro k m hm
+    have hk1 : k ≠ .k1 := by rintro rfl; simp only [kFix, kmOf, reduceCtorEq, ↓reduceIte] at hm
+    rw [execBlock_kreg1 hc e k hk1]; exact hk k m hm
+
+theorem WP.of_seq_assoc {a b c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa (.seq a (.seq b c)) s Q) :
+    WP isa (.seq (.seq a b) c) s Q := by
+  rw [WP.seq_iff] at h
+  rw [WP.seq_iff, WP.seq_iff]
+  exact WP.mono h fun _ h => WP.seq_iff.1 h
+
 end VG.Proof.Fe48.X86_64

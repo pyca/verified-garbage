@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P384Sel
 public import VerifiedGarbage.Proof.Weierstrass.Tree
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Fe48.X86_64.LinLoop
+import VerifiedGarbage.Proof.Framework.KernelRfl
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: a column group's code, run
@@ -30,11 +31,15 @@ local notation "pp" => Spec.P384.p
 
 theorem prodsG : ProdsS parG pp 8 8 U 7 14 0 zN sqrNI mulNI := prodsC (by decide)
 
+theorem parL_G : ParL parG := ⟨by decide +kernel, rfl, fun _ _ => rfl⟩
+
+theorem ne_rax {r : Reg} (h : scr r = false) : r ≠ .rax := by rintro rfl; cases h
+
 /-! ## What a group keeps -/
 
-/-- What a group keeps: the general registers but `rax`, the regions, and memory but its working slots. -/
+/-- What a group keeps: the general registers but the scratch ones, the regions, and memory but its working slots. -/
 structure GV (s₀ s : State) : Prop where
-  gpr : ∀ r, r ≠ .rax → s.gpr r = s₀.gpr r
+  gpr : ∀ r, scr r = false → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   mem : Unch (s₀.gpr .rdi) zG s₀.mem s.mem
@@ -44,22 +49,21 @@ theorem GV.refl (s : State) : GV s s := ⟨fun _ _ => rfl, rfl, rfl, Unch.refl _
 theorem GV.trans {s₀ s₁ s₂ : State} (h : GV s₀ s₁) (h' : GV s₁ s₂) : GV s₀ s₂ := by
   refine ⟨fun r hr => (h'.gpr r hr).trans (h.gpr r hr), h'.rd.trans h.rd, h'.wr.trans h.wr, ?_⟩
   have m' := h'.mem
-  rw [h.gpr _ (by decide)] at m'
+  rw [h.gpr _ rfl] at m'
   exact (h.mem.trans m').mono fun w hw => by
     rcases List.mem_append.1 hw with hw | hw <;> exact hw
 
-theorem GV.of_vs {s₀ s : State} (v : Vs parG s₀ s) : GV s₀ s :=
-  ⟨fun r _ => by rw [v.gpr], by rw [← v.eq]; rfl, by rw [← v.eq]; rfl, v.mem⟩
+theorem GV.of_vs {s₀ s : State} (v : VsL parG s₀ s) : GV s₀ s := ⟨v.gpr, v.rd, v.wr, v.mem⟩
 
 /-- A byte past the working slots. -/
 theorem GV.byte {s₀ s : State} (h : GV s₀ s) {d : Nat} (hd : 3296 ≤ d) (hd' : d < 2 ^ 64) :
     s.mem (s.gpr .rdi + BitVec.ofNat 64 d) = s₀.mem (s₀.gpr .rdi + BitVec.ofNat 64 d) := by
-  rw [h.gpr _ (by decide)]
+  rw [h.gpr _ rfl]
   refine h.mem _ fun w hw => Or.inr ?_
   show w.1 + w.2 ≤ (s₀.gpr .rdi + BitVec.ofNat 64 d - s₀.gpr .rdi).toNat
   rw [Mem.sub_ofNat_toNat _ hd']
   simp only [zG, List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl | rfl <;> simp only <;> omega
+  rcases hw with rfl | rfl | rfl | rfl <;> simp only <;> omega
 
 theorem MaskOk.of_gv {s₀ s : State} (h : GV s₀ s) {mk : Nat} {f : Nat → Nat} (hm : MaskOk s₀ mk f) (hk : 3296 ≤ mk)
     (hk' : mk + 8 < 2 ^ 64) : MaskOk s mk f := fun i hi hi' l hl => by
@@ -176,7 +180,7 @@ theorem selX_ok {s : State} (hc : Ctx parG s) {Ke : List EntS} {Se : List (List 
       HoldsS U 0 8 u (selK 1 ++ Ke) fun i => evF env ((selS A ++ Se).getD i []) := by
   simp only [gSel, ↓reduceIte]
   refine WP.mono (sel_ok (rdOk hc (by decide) hj) hm hf) fun u hu => ?_
-  refine ⟨⟨hu.gpr, hu.rd, hu.wr, fun x _ => by rw [hu.mem]⟩, ctx_sel hc hu.gpr hu.mem hu.rd hu.wr, ?_⟩
+  refine ⟨⟨fun r hr => hu.gpr r (ne_rax hr), hu.rd, hu.wr, fun x _ => by rw [hu.mem]⟩, ctx_sel hc hu.gpr hu.mem hu.rd hu.wr, ?_⟩
   refine holds_sel (fun l hl => ?_) (holdsS_slots hu.mem (hu.gpr _ (by decide)) hK hH)
   rw [hA l hl]
   exact sel_hd (by decide) hu (x := fun e => env (4 * (3 + e) + j)) (tblOk_ok hH ht) hf hl
@@ -200,7 +204,7 @@ theorem selY_ok {s : State} (hc : Ctx parG s) {Ke : List EntS} {Se : List (List 
     (winRd hc1 (by simp only [MKF]; omega) (by decide))) fun u2 ⟨g2, m2, d2, w2, l2, _⟩ => ?_
   have hm2 : u2.mem = s.mem := m2.trans hu.mem
   have hg2 : ∀ r, r ≠ .rax → u2.gpr r = s.gpr r := fun r hr => (g2 r hr).trans (hu.gpr r hr)
-  refine ⟨⟨hg2, d2.trans hu.rd, w2.trans hu.wr, fun x _ => by rw [hm2]⟩,
+  refine ⟨⟨fun r hr => hg2 r (ne_rax hr), d2.trans hu.rd, w2.trans hu.wr, fun x _ => by rw [hm2]⟩,
     ctx_sel hc hg2 hm2 (d2.trans hu.rd) (w2.trans hu.wr), ?_⟩
   refine holds_sel (fun l hl => ?_) (holdsS_slots hm2 (hg2 _ (by decide)) hK hH)
   have hy := sel_hd (by decide) hu (x := fun e => env (4 * (11 + e) + j)) (tblOk_ok hH ht) hf hl
@@ -218,14 +222,17 @@ end
 /-! ## The whole group -/
 
 /-- One part of the code, from its checks. -/
-theorem chunk_okG (env : Nat → Fin pp) {Kc Kn : List EntS} {Sc Sn : List (List Tm)} {l : List Blk}
-    {ids : List Nat} {Oc : List (Nat × List Tm × List Tm)} (r : RunS parG 8 8 7 14 0 16 zN Kc l Kn)
-    (hn : numbered l ids = true) (hs : symRun Sc l ids = Sn) (ho : oblig Sc l ids = Oc)
+theorem chunk_okG (env : Nat → Fin pp) {Kc Kn : List EntS} {Sc Sn : List (List Tm)} {l : List BlkL}
+    {ids : List Nat} {Oc : List (Nat × List Tm × List Tm)} (r : RunL parG 8 7 14 0 16 zN Kc l Kn)
+    (hn : numbered (l.map BlkL.blk) ids = true) (hs : symRun Sc (l.map BlkL.blk) ids = Sn)
+    (ho : oblig Sc (l.map BlkL.blk) ids = Oc)
     (hok : ∀ q ∈ Oc, env q.1 = evF env q.2.1 * evF env q.2.2) {s₀ s : State} (g : GV s₀ s) (hc : Ctx parG s)
-    (hH : HoldsS U 0 8 s Kc fun i => evF env (Sc.getD i [])) :
-    WP isa (seqC sqrNI mulNI l) s fun t => GV s₀ t ∧ Ctx parG t ∧ HoldsS U 0 8 t Kn fun i => evF env (Sn.getD i []) :=
-  WP.mono (run_okS prodsG (by decide) (by decide) r hc hH fun i _ => by
-    rw [seqX_sym env l Sc ids hn (by rw [ho]; exact hok), hs]) fun _ ⟨v, c, H⟩ => ⟨g.trans (GV.of_vs v), c, H⟩
+    (hk : KOk kFix s) (hH : HoldsS U 0 8 s Kc fun i => evF env (Sc.getD i [])) :
+    WP isa (seqCL sqrNI mulNI l) s fun t => GV s₀ t ∧ Ctx parG t ∧ KOk kFix t ∧
+      HoldsS U 0 8 t Kn fun i => evF env (Sn.getD i []) :=
+  WP.mono (run_okL parL_G (by decide) (by decide) prodsG r hc hk hH fun i _ => by
+    rw [seqX_sym env (l.map BlkL.blk) Sc ids hn (by rw [ho]; exact hok), hs])
+    fun _ ⟨v, c, k, H⟩ => ⟨g.trans (GV.of_vs v), c, k, H⟩
 
 theorem genv_at {m : Nat} [NeZero m] (I : GrpIn m) (a : Nat) {l : Nat} (hl : l < 4) : gEnv I (4 * a + l) = gVal I a l := by
   unfold gEnv; rw [show (4 * a + l) / 4 = a by omega, show (4 * a + l) % 4 = l by omega]
@@ -272,23 +279,29 @@ theorem gselY {I : GrpIn pp} {s₀ s : State} {F : Nat → Nat → Nat} (G : GSe
         g.byte (by simp only [MKF]; omega) (by simp only [MKF]; omega)])
     fun _ ⟨g', c', H'⟩ => ⟨g.trans g', c', H'⟩
 
-theorem gC0_eq : gC0.inlineAll = seqC sqrNI mulNI gB0 := rfl
+theorem gC0_eq : gC0.inlineAll = seqCL sqrNI mulNI gL0 := by kernel_rfl
 
-theorem gC1_eq : gC1.inlineAll = seqC sqrNI mulNI gB1 := rfl
+theorem gC1_eq : (.seq (.block (LanesK.stAt 1664)) gC1.inlineAll : Prog isa) = seqCL sqrNI mulNI gL1 := by
+  kernel_rfl
 
-theorem gC2_eq : gC2.inlineAll = seqC sqrNI mulNI gB2 := rfl
+theorem gC2_eq : (.seq (.block (LanesK.stAt 1920)) gC2.inlineAll : Prog isa) = seqCL sqrNI mulNI gL2 := by
+  kernel_rfl
 
-theorem gC3_eq : gC3.inlineAll = seqC sqrNI mulNI gB3 := rfl
+theorem gC3_eq : (.seq (.block (LanesK.stAt 2240)) gC3.inlineAll : Prog isa) = seqCL sqrNI mulNI gL3 := by
+  kernel_rfl
 
-theorem gC4_eq : gC4.inlineAll = seqC sqrNI mulNI gB4 := rfl
+theorem gC4_eq : (.seq (.block (LanesK.stAt 2496)) gC4.inlineAll : Prog isa) = seqCL sqrNI mulNI gL4 := by
+  kernel_rfl
 
-theorem gC5_eq : gC5.inlineAll = seqC sqrNI mulNI gB5 := rfl
+theorem gC5_eq : (.seq (.block (LanesK.stAt 384)) gC5.inlineAll : Prog isa) = seqCL sqrNI mulNI gL5 := by
+  kernel_rfl
 
-theorem gC6_eq : gC6.inlineAll = seqC sqrNI mulNI gB6 := rfl
+theorem gC6_eq : gC6.inlineAll = seqCL sqrNI mulNI gL6 := by kernel_rfl
 
-theorem gC7_eq : gC7.inlineAll = seqC sqrNI mulNI gB7 := rfl
+theorem gC7_eq : (.seq (.block (LanesK.stAt 384)) gC7.inlineAll : Prog isa) = seqCL sqrNI mulNI gL7 := by
+  kernel_rfl
 
-theorem gC8_eq : gC8.inlineAll = seqC sqrNI mulNI gB8 := rfl
+theorem gC8_eq : gC8.inlineAll = seqCL sqrNI mulNI gL8 := by kernel_rfl
 
 deriving instance DecidableEq for EntS
 
@@ -369,65 +382,77 @@ theorem gKe7_b : (List.range 4).all (fun l => entAt gKe7 gSe7 ⟨142, l, 2, -1�
   decide +kernel
 
 /-- A group's code: from the tables, the scale and the chain's slot to the sum of four columns' chosen entries. -/
-theorem grp_ok (I : GrpIn pp) {s₀ : State} {F : Nat → Nat → Nat} (G : GSel I s₀ F) (hc : Ctx parG s₀)
+theorem grp_ok (I : GrpIn pp) {s₀ : State} {F : Nat → Nat → Nat} (G : GSel I s₀ F) (hc : Ctx parG s₀) (hk : KOk kFix s₀)
     (hH : HoldsS U 0 8 s₀ gK0 fun i => evF (gEnv I) (gS0.getD i [])) :
-    WP isa grpCode.inlineAll s₀ fun s => GV s₀ s ∧ Ctx parG s ∧
+    WP isa grpCode.inlineAll s₀ fun s => GV s₀ s ∧ Ctx parG s ∧ KOk kFix s ∧
       HoldsS U 0 8 s gKe8 fun i => evF (gEnv I) (gSe8.getD i []) := by
-  show WP isa (.seq gC0.inlineAll <| .seq (.block (gSel 0 0)) <| .seq gC1.inlineAll <| .seq (.block (gSel 0 1)) <|
-    .seq gC2.inlineAll <| .seq (.block (gSel 0 2)) <| .seq gC3.inlineAll <| .seq (.block (gSel 0 3)) <|
-    .seq gC4.inlineAll <| .seq (.block (gSel 1 0)) <| .seq gC5.inlineAll <| .seq (.block (gSel 1 1)) <|
-    .seq gC6.inlineAll <| .seq (.block (gSel 1 2)) <| .seq gC7.inlineAll <| .seq (.block (gSel 1 3)) <|
+  show WP isa (.seq gC0.inlineAll <| .seq (selSt 0 0 1664) <| .seq gC1.inlineAll <| .seq (selSt 0 1 1920) <|
+    .seq gC2.inlineAll <| .seq (selSt 0 2 2240) <| .seq gC3.inlineAll <| .seq (selSt 0 3 2496) <|
+    .seq gC4.inlineAll <| .seq (selSt 1 0 384) <| .seq gC5.inlineAll <| .seq (.block (gSel 1 1)) <|
+    .seq gC6.inlineAll <| .seq (selSt 1 2 384) <| .seq gC7.inlineAll <| .seq (.block (gSel 1 3)) <|
     gC8.inlineAll) s₀ _
   rw [gC0_eq]
-  refine WP.seq (WP.mono (chunk_okG (gEnv I) grp_run0 grp_num0 grp_sym0 grp_obl0 (grp_ok0 I) (GV.refl s₀) hc hH)
-    fun s ⟨g, c, H⟩ => ?_)
-  refine WP.seq (WP.mono (gselX G g c H gKe0_slots (by decide) gKe0_tbl (A := 24)
-    (fun l hl => by rcases lt4G hl with rfl | rfl | rfl | rfl <;> rfl)) fun s ⟨g, c, H⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_okG (gEnv I) grp_run0 grp_num0 grp_sym0 grp_obl0 (grp_ok0 I) (GV.refl s₀) hc hk hH)
+    fun s ⟨g, c, k, H⟩ => ?_)
+  refine WP.of_seq_assoc ?_
+  refine WP.seq (WP.mono (WP.kOkSel (by decide) k (gselX G g c H gKe0_slots (by decide) gKe0_tbl (A := 24)
+    (fun l hl => by rcases lt4G hl with rfl | rfl | rfl | rfl <;> rfl))) fun s ⟨⟨g, c, H⟩, k⟩ => ?_)
   rw [gK1_eq, gS1_eq] at H
+  refine WP.seq_assoc ?_
   rw [gC1_eq]
-  refine WP.seq (WP.mono (chunk_okG (gEnv I) grp_run1 grp_num1 grp_sym1 grp_obl1 (grp_ok1 I) g c H)
-    fun s ⟨g, c, H⟩ => ?_)
-  refine WP.seq (WP.mono (gselX G g c H gKe1_slots (by decide) gKe1_tbl (A := 25)
-    (fun l hl => by rcases lt4G hl with rfl | rfl | rfl | rfl <;> rfl)) fun s ⟨g, c, H⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_okG (gEnv I) grp_run1 grp_num1 grp_sym1 grp_obl1 (grp_ok1 I) g c k H)
+    fun s ⟨g, c, k, H⟩ => ?_)
+  refine WP.of_seq_assoc ?_
+  refine WP.seq (WP.mono (WP.kOkSel (by decide) k (gselX G g c H gKe1_slots (by decide) gKe1_tbl (A := 25)
+    (fun l hl => by rcases lt4G hl with rfl | rfl | rfl | rfl <;> rfl))) fun s ⟨⟨g, c, H⟩, k⟩ => ?_)
   rw [gK2_eq, gS2_eq] at H
+  refine WP.seq_assoc ?_
   rw [gC2_eq]
-  refine WP.seq (WP.mono (chunk_okG (gEnv I) grp_run2 grp_num2 grp_sym2 grp_obl2 (grp_ok2 I) g c H)
-    fun s ⟨g, c, H⟩ => ?_)
-  refine WP.seq (WP.mono (gselX G g c H gKe2_slots (by decide) gKe2_tbl (A := 26)
-    (fun l hl => by rcases lt4G hl with rfl | rfl | rfl | rfl <;> rfl)) fun s ⟨g, c, H⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_okG (gEnv I) grp_run2 grp_num2 grp_sym2 grp_obl2 (grp_ok2 I) g c k H)
+    fun s ⟨g, c, k, H⟩ => ?_)
+  refine WP.of_seq_assoc ?_
+  refine WP.seq (WP.mono (WP.kOkSel (by decide) k (gselX G g c H gKe2_slots (by decide) gKe2_tbl (A := 26)
+    (fun l hl => by rcases lt4G hl with rfl | rfl | rfl | rfl <;> rfl))) fun s ⟨⟨g, c, H⟩, k⟩ => ?_)
   rw [gK3_eq, gS3_eq] at H
+  refine WP.seq_assoc ?_
   rw [gC3_eq]
-  refine WP.seq (WP.mono (chunk_okG (gEnv I) grp_run3 grp_num3 grp_sym3 grp_obl3 (grp_ok3 I) g c H)
-    fun s ⟨g, c, H⟩ => ?_)
-  refine WP.seq (WP.mono (gselX G g c H gKe3_slots (by decide) gKe3_tbl (A := 27)
-    (fun l hl => by rcases lt4G hl with rfl | rfl | rfl | rfl <;> rfl)) fun s ⟨g, c, H⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_okG (gEnv I) grp_run3 grp_num3 grp_sym3 grp_obl3 (grp_ok3 I) g c k H)
+    fun s ⟨g, c, k, H⟩ => ?_)
+  refine WP.of_seq_assoc ?_
+  refine WP.seq (WP.mono (WP.kOkSel (by decide) k (gselX G g c H gKe3_slots (by decide) gKe3_tbl (A := 27)
+    (fun l hl => by rcases lt4G hl with rfl | rfl | rfl | rfl <;> rfl))) fun s ⟨⟨g, c, H⟩, k⟩ => ?_)
   rw [gK4_eq, gS4_eq] at H
+  refine WP.seq_assoc ?_
   rw [gC4_eq]
-  refine WP.seq (WP.mono (chunk_okG (gEnv I) grp_run4 grp_num4 grp_sym4 grp_obl4 (grp_ok4 I) g c H)
-    fun s ⟨g, c, H⟩ => ?_)
-  refine WP.seq (WP.mono (gselY G g c H gKe4_slots (by decide) gKe4_tbl gKe4_b (A := 33)
-    (fun l hl => by rcases lt4G hl with rfl | rfl | rfl | rfl <;> rfl)) fun s ⟨g, c, H⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_okG (gEnv I) grp_run4 grp_num4 grp_sym4 grp_obl4 (grp_ok4 I) g c k H)
+    fun s ⟨g, c, k, H⟩ => ?_)
+  refine WP.of_seq_assoc ?_
+  refine WP.seq (WP.mono (WP.kOkSel (by decide) k (gselY G g c H gKe4_slots (by decide) gKe4_tbl gKe4_b (A := 33)
+    (fun l hl => by rcases lt4G hl with rfl | rfl | rfl | rfl <;> rfl))) fun s ⟨⟨g, c, H⟩, k⟩ => ?_)
   rw [gK5_eq, gS5_eq] at H
+  refine WP.seq_assoc ?_
   rw [gC5_eq]
-  refine WP.seq (WP.mono (chunk_okG (gEnv I) grp_run5 grp_num5 grp_sym5 grp_obl5 (grp_ok5 I) g c H)
-    fun s ⟨g, c, H⟩ => ?_)
-  refine WP.seq (WP.mono (gselY G g c H gKe5_slots (by decide) gKe5_tbl gKe5_b (A := 34)
-    (fun l hl => by rcases lt4G hl with rfl | rfl | rfl | rfl <;> rfl)) fun s ⟨g, c, H⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_okG (gEnv I) grp_run5 grp_num5 grp_sym5 grp_obl5 (grp_ok5 I) g c k H)
+    fun s ⟨g, c, k, H⟩ => ?_)
+  refine WP.seq (WP.mono (WP.kOkSel (by decide) k (gselY G g c H gKe5_slots (by decide) gKe5_tbl gKe5_b (A := 34)
+    (fun l hl => by rcases lt4G hl with rfl | rfl | rfl | rfl <;> rfl))) fun s ⟨⟨g, c, H⟩, k⟩ => ?_)
   rw [gK6_eq, gS6_eq] at H
   rw [gC6_eq]
-  refine WP.seq (WP.mono (chunk_okG (gEnv I) grp_run6 grp_num6 grp_sym6 grp_obl6 (grp_ok6 I) g c H)
-    fun s ⟨g, c, H⟩ => ?_)
-  refine WP.seq (WP.mono (gselY G g c H gKe6_slots (by decide) gKe6_tbl gKe6_b (A := 39)
-    (fun l hl => by rcases lt4G hl with rfl | rfl | rfl | rfl <;> rfl)) fun s ⟨g, c, H⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_okG (gEnv I) grp_run6 grp_num6 grp_sym6 grp_obl6 (grp_ok6 I) g c k H)
+    fun s ⟨g, c, k, H⟩ => ?_)
+  refine WP.of_seq_assoc ?_
+  refine WP.seq (WP.mono (WP.kOkSel (by decide) k (gselY G g c H gKe6_slots (by decide) gKe6_tbl gKe6_b (A := 39)
+    (fun l hl => by rcases lt4G hl with rfl | rfl | rfl | rfl <;> rfl))) fun s ⟨⟨g, c, H⟩, k⟩ => ?_)
   rw [gK7_eq, gS7_eq] at H
+  refine WP.seq_assoc ?_
   rw [gC7_eq]
-  refine WP.seq (WP.mono (chunk_okG (gEnv I) grp_run7 grp_num7 grp_sym7 grp_obl7 (grp_ok7 I) g c H)
-    fun s ⟨g, c, H⟩ => ?_)
-  refine WP.seq (WP.mono (gselY G g c H gKe7_slots (by decide) gKe7_tbl gKe7_b (A := 40)
-    (fun l hl => by rcases lt4G hl with rfl | rfl | rfl | rfl <;> rfl)) fun s ⟨g, c, H⟩ => ?_)
+  refine WP.seq (WP.mono (chunk_okG (gEnv I) grp_run7 grp_num7 grp_sym7 grp_obl7 (grp_ok7 I) g c k H)
+    fun s ⟨g, c, k, H⟩ => ?_)
+  refine WP.seq (WP.mono (WP.kOkSel (by decide) k (gselY G g c H gKe7_slots (by decide) gKe7_tbl gKe7_b (A := 40)
+    (fun l hl => by rcases lt4G hl with rfl | rfl | rfl | rfl <;> rfl))) fun s ⟨⟨g, c, H⟩, k⟩ => ?_)
   rw [gK8_eq, gS8_eq] at H
   rw [gC8_eq]
-  exact chunk_okG (gEnv I) grp_run8 grp_num8 grp_sym8 grp_obl8 (grp_ok8 I) g c H
+  exact chunk_okG (gEnv I) grp_run8 grp_num8 grp_sym8 grp_obl8 (grp_ok8 I) g c k H
 
 /-! ## A column's sum -/
 
