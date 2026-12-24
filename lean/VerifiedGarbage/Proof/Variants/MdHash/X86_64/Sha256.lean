@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.Hashes.Sha256
+public import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.StreamFramed
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Sha256.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -34,6 +35,7 @@ import VerifiedGarbage.Proof.Sha256.StateMem
 import VerifiedGarbage.Proof.Sha512.X86_64.Wide
 public import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.Hashes.Sha256Scrub
 public meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.Hashes.Sha256
+public meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.StreamFramed
 public meta import VerifiedGarbage.Proof.Framework.Lit
 public meta import VerifiedGarbage.Proof.Sha256.X86_64.Lit
 public meta import VerifiedGarbage.Proof.Framework.AddrArith
@@ -101,11 +103,31 @@ open Proof.Pbkdf2.Md.X86_64 Proof.Pbkdf2.Md.X86_64.Sha256 VG.X86_64 VG.X86_64.Sc
 The compression function uses 112 bytes of scratch space: `update`,
 `finalize` and `digest` give it only those (`Sha256.updFnS`). -/
 
-abbrev updF : StreamFn := updFnS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112
-abbrev finF : StreamFn := finFnS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112
-abbrev digF : StreamFn := digFnS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112
-abbrev fin224F : StreamFn := Sha224.finFnS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112
-abbrev dig224F : StreamFn := Sha224.digFnS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112
+abbrev updF0 : StreamFn := updFnS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112
+theorem updF0_post : PostOut updF0.contract updF0.retBits := updOutS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112
+/-- `updF0` in a frame with a record. -/
+abbrev updF : StreamFn := updF0.framed (Spec.Sha256.updatePost 64) updF0_post (by lit_decide)
+  (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+abbrev finF0 : StreamFn := finFnS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112
+theorem finF0_post : PostOut finF0.contract finF0.retBits := finOutS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112
+/-- `finF0` in a frame with a record. -/
+abbrev finF : StreamFn := finF0.framed (Spec.Sha256.finalizePost 64) finF0_post (by lit_decide)
+  (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+abbrev digF0 : StreamFn := digFnS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112
+theorem digF0_post : PostOut digF0.contract digF0.retBits := digOutS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112
+/-- `digF0` in a frame with a record. -/
+abbrev digF : StreamFn := digF0.framed (Spec.Sha256.digestPost 32 Spec.Sha256.hash 64) digF0_post (by lit_decide)
+  (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+abbrev fin224F0 : StreamFn := Sha224.finFnS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112
+theorem fin224F0_post : PostOut fin224F0.contract fin224F0.retBits := Sha224.finOutS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112
+/-- `fin224F0` in a frame with a record. -/
+abbrev fin224F : StreamFn := fin224F0.framed (Spec.Sha256.finalize224Post 64) fin224F0_post (by lit_decide)
+  (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+abbrev dig224F0 : StreamFn := Sha224.digFnS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112
+theorem dig224F0_post : PostOut dig224F0.contract dig224F0.retBits := Sha224.digOutS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112
+/-- `dig224F0` in a frame with a record. -/
+abbrev dig224F : StreamFn := dig224F0.framed (Spec.Sha256.digestPost 28 Spec.Sha256.sha224 64) dig224F0_post (by lit_decide)
+  (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 /-! ## Without secret residue
 
@@ -114,64 +136,78 @@ needs of its code, evaluated here once, the runs of granules of its stack
 that the residue analysis (`X86_64.RTaint`) finds may hold secrets, and its
 other conditions (`X86_64.Scrub.SelScrub`). -/
 
+/-- The functions' code without their records never writes `rbp`. -/
+theorem stream_fp :
+    VG.X86_64.noFp updF0.code = true ∧
+    VG.X86_64.noFp finF0.code = true ∧
+    VG.X86_64.noFp digF0.code = true ∧
+    VG.X86_64.noFp fin224F0.code = true ∧
+    VG.X86_64.noFp dig224F0.code = true := by
+  lit_decide
+
 /-- The other conditions of the functions' cleanups: in one declaration, so that the kernel walks the
 code they share once. -/
 theorem stream_sides :
-    VG.X86_64.Scrub.scrubSideG updF.code updF.stack updF.retBits .sse true
+    VG.X86_64.Scrub.scrubSideF updF.code updF.stack updF.retBits .sse true
       (Impl.Scrub.X86_64.runKs [(8, 5)]) (Impl.Scrub.X86_64.chunksA updF.stack)
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(8, 5)])) [] = true ∧
-    VG.X86_64.Scrub.scrubSideG finF.code finF.stack finF.retBits .sse true
+    VG.X86_64.Scrub.scrubSideF finF.code finF.stack finF.retBits .sse true
       (Impl.Scrub.X86_64.runKs [(16, 5)]) (Impl.Scrub.X86_64.chunksA finF.stack)
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(16, 5)])) [] = true ∧
-    VG.X86_64.Scrub.scrubSideG digF.code digF.stack digF.retBits .sse true
+    VG.X86_64.Scrub.scrubSideF digF.code digF.stack digF.retBits .sse true
       (Impl.Scrub.X86_64.runKs [(104, 5)]) (Impl.Scrub.X86_64.chunksA digF.stack)
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(104, 5)])) [] = true ∧
-    VG.X86_64.Scrub.scrubSideG fin224F.code fin224F.stack fin224F.retBits .sse true
+    VG.X86_64.Scrub.scrubSideF fin224F.code fin224F.stack fin224F.retBits .sse true
       (Impl.Scrub.X86_64.runKs [(8, 5)]) (Impl.Scrub.X86_64.chunksA fin224F.stack)
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(8, 5)])) [] = true ∧
-    VG.X86_64.Scrub.scrubSideG dig224F.code dig224F.stack dig224F.retBits .sse true
+    VG.X86_64.Scrub.scrubSideF dig224F.code dig224F.stack dig224F.retBits .sse true
       (Impl.Scrub.X86_64.runKs [(104, 5)]) (Impl.Scrub.X86_64.chunksA dig224F.stack)
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(104, 5)])) [] = true := by
   lit_decide
 
 theorem update_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
-    (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init updF.api.sig updF.stack []) updF.code h).any
-      (VG.X86_64.RScrub.resOkB · updF.stack (Impl.Scrub.X86_64.runKs [(8, 5)])
-        (Impl.Scrub.X86_64.chunksA updF.stack)) = true :=
+    (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init updF0.api.sig updF0.stack []) updF0.code h).any
+      (VG.X86_64.RScrub.resOkB · updF0.stack (Impl.Scrub.X86_64.runKs [(8, 5)])
+        (Impl.Scrub.X86_64.chunksA updF0.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [(8, 5)] (by taint_decide_lit)
 
-def update : Proof.Pbkdf2.Md.X86_64.StreamFnS updF.api := ⟨updF, (updOutS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112), ⟨.sse, [(8, 5)], update_ok, stream_sides.1⟩, rfl⟩
+def update : Proof.Pbkdf2.Md.X86_64.StreamFnS updF.api := ⟨updF, (StreamFn.framed_post updF0 _ updF0_post _ (hsat := _)), ⟨.sse, [(8, 5)], stream_sides.1, framed_codeFpSafe stream_fp.1⟩,
+  StreamFn.framed_res updF0 _ _ _ _ _ _ _ _ _ _ [(8, 5)] update_ok (by lit_decide), rfl⟩
 theorem finalize_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
-    (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init finF.api.sig finF.stack []) finF.code h).any
-      (VG.X86_64.RScrub.resOkB · finF.stack (Impl.Scrub.X86_64.runKs [(16, 5)])
-        (Impl.Scrub.X86_64.chunksA finF.stack)) = true :=
+    (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init finF0.api.sig finF0.stack []) finF0.code h).any
+      (VG.X86_64.RScrub.resOkB · finF0.stack (Impl.Scrub.X86_64.runKs [(16, 5)])
+        (Impl.Scrub.X86_64.chunksA finF0.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [(16, 5)] (by taint_decide_lit)
 
-def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS finF.api := ⟨finF, (finOutS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112), ⟨.sse, [(16, 5)], finalize_ok, stream_sides.2.1⟩, rfl⟩
+def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS finF.api := ⟨finF, (StreamFn.framed_post finF0 _ finF0_post _ (hsat := _)), ⟨.sse, [(16, 5)], stream_sides.2.1, framed_codeFpSafe stream_fp.2.1⟩,
+  StreamFn.framed_res finF0 _ _ _ _ _ _ _ _ _ _ [(16, 5)] finalize_ok (by lit_decide), rfl⟩
 theorem digest_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
-    (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init digF.api.sig digF.stack []) digF.code h).any
-      (VG.X86_64.RScrub.resOkB · digF.stack (Impl.Scrub.X86_64.runKs [(104, 5)])
-        (Impl.Scrub.X86_64.chunksA digF.stack)) = true :=
+    (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init digF0.api.sig digF0.stack []) digF0.code h).any
+      (VG.X86_64.RScrub.resOkB · digF0.stack (Impl.Scrub.X86_64.runKs [(104, 5)])
+        (Impl.Scrub.X86_64.chunksA digF0.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [(104, 5)] (by taint_decide_lit)
 
-def digest : Proof.Pbkdf2.Md.X86_64.StreamFnS digF.api := ⟨digF, (digOutS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112), ⟨.sse, [(104, 5)], digest_ok, stream_sides.2.2.1⟩, rfl⟩
+def digest : Proof.Pbkdf2.Md.X86_64.StreamFnS digF.api := ⟨digF, (StreamFn.framed_post digF0 _ digF0_post _ (hsat := _)), ⟨.sse, [(104, 5)], stream_sides.2.2.1, framed_codeFpSafe stream_fp.2.2.1⟩,
+  StreamFn.framed_res digF0 _ _ _ _ _ _ _ _ _ _ [(104, 5)] digest_ok (by lit_decide), rfl⟩
 
 /-! SHA-224's `finalize` and `digest`, with the same compression function. -/
 
 theorem finalize224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
-    (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init fin224F.api.sig fin224F.stack []) fin224F.code h).any
-      (VG.X86_64.RScrub.resOkB · fin224F.stack (Impl.Scrub.X86_64.runKs [(8, 5)])
-        (Impl.Scrub.X86_64.chunksA fin224F.stack)) = true :=
+    (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init fin224F0.api.sig fin224F0.stack []) fin224F0.code h).any
+      (VG.X86_64.RScrub.resOkB · fin224F0.stack (Impl.Scrub.X86_64.runKs [(8, 5)])
+        (Impl.Scrub.X86_64.chunksA fin224F0.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [(8, 5)] (by taint_decide_lit)
 
-def finalize224 : Proof.Pbkdf2.Md.X86_64.StreamFnS fin224F.api := ⟨fin224F, (Sha224.finOutS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112), ⟨.sse, [(8, 5)], finalize224_ok, stream_sides.2.2.2.1⟩, rfl⟩
+def finalize224 : Proof.Pbkdf2.Md.X86_64.StreamFnS fin224F.api := ⟨fin224F, (StreamFn.framed_post fin224F0 _ fin224F0_post _ (hsat := _)), ⟨.sse, [(8, 5)], stream_sides.2.2.2.1, framed_codeFpSafe stream_fp.2.2.2.1⟩,
+  StreamFn.framed_res fin224F0 _ _ _ _ _ _ _ _ _ _ [(8, 5)] finalize224_ok (by lit_decide), rfl⟩
 theorem digest224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
-    (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init dig224F.api.sig dig224F.stack []) dig224F.code h).any
-      (VG.X86_64.RScrub.resOkB · dig224F.stack (Impl.Scrub.X86_64.runKs [(104, 5)])
-        (Impl.Scrub.X86_64.chunksA dig224F.stack)) = true :=
+    (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init dig224F0.api.sig dig224F0.stack []) dig224F0.code h).any
+      (VG.X86_64.RScrub.resOkB · dig224F0.stack (Impl.Scrub.X86_64.runKs [(104, 5)])
+        (Impl.Scrub.X86_64.chunksA dig224F0.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [(104, 5)] (by taint_decide_lit)
 
-def digest224 : Proof.Pbkdf2.Md.X86_64.StreamFnS dig224F.api := ⟨dig224F, (Sha224.digOutS compress (.inr rfl) Proof.Sha256.X86_64.Stream.scalar_verified112), ⟨.sse, [(104, 5)], digest224_ok, stream_sides.2.2.2.2⟩, rfl⟩
+def digest224 : Proof.Pbkdf2.Md.X86_64.StreamFnS dig224F.api := ⟨dig224F, (StreamFn.framed_post dig224F0 _ dig224F0_post _ (hsat := _)), ⟨.sse, [(104, 5)], stream_sides.2.2.2.2, framed_codeFpSafe stream_fp.2.2.2.2⟩,
+  StreamFn.framed_res dig224F0 _ _ _ _ _ _ _ _ _ _ [(104, 5)] digest224_ok (by lit_decide), rfl⟩
 
 end Scrub
 
@@ -195,12 +231,12 @@ def streams224 : Proof.Pbkdf2.Md.X86_64.StreamFns2 Spec.Sha256.finalize224Api Sp
 
 /-- The same of HMAC's `finalize`s. -/
 theorem fin_sides :
-    VG.X86_64.Scrub.scrubSideG
+    VG.X86_64.Scrub.scrubSideF
       (Impl.StackScratch.X86_64.withStackScratch (Proof.Pbkdf2.Md.X86_64.hmacFrame variant.H) .r8 variant.H.hmacFin)
       (16 + Proof.Pbkdf2.Md.X86_64.hmacFrame variant.H) ((Spec.Hmac.finalizeSig variant.I.S).retBits 64) .sse true
       (Impl.Scrub.X86_64.runKs [(16, 5), (224, 3)]) (Impl.Scrub.X86_64.chunksA (16 + Proof.Pbkdf2.Md.X86_64.hmacFrame variant.H))
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(16, 5), (224, 3)])) [] = true ∧
-    VG.X86_64.Scrub.scrubSideG
+    VG.X86_64.Scrub.scrubSideF
       (Impl.StackScratch.X86_64.withStackScratch (Proof.Pbkdf2.Md.X86_64.hmacFrame variant224.H) .r8 variant224.H.hmacFin)
       (16 + Proof.Pbkdf2.Md.X86_64.hmacFrame variant224.H) ((Spec.Hmac.finalizeSig variant224.I.S).retBits 64) .sse true
       (Impl.Scrub.X86_64.runKs [(16, 5), (224, 3)]) (Impl.Scrub.X86_64.chunksA (16 + Proof.Pbkdf2.Md.X86_64.hmacFrame variant224.H))

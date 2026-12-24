@@ -1,12 +1,14 @@
 module
 
 public import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.Hashes.Sha1
+public import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.StreamFramed
 public import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.Hashes.Sha1Scrub
 import VerifiedGarbage.Proof.Sha1.X86_64.AvxBmi.Compress
 import VerifiedGarbage.Proof.Sha1.X86_64.AvxBmi.Lit
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 public meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.Hashes.Sha1
+public meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.StreamFramed
 public meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.Hashes.Sha1Scrub
 public meta import VerifiedGarbage.Proof.Sha1.X86_64.AvxBmi.Compress
 public meta import VerifiedGarbage.Proof.Sha1.X86_64.AvxBmi.Lit
@@ -56,17 +58,42 @@ needs of its code, evaluated here once, the runs of granules of its stack
 that the residue analysis (`X86_64.RTaint`) finds may hold secrets, and its
 other conditions (`X86_64.Scrub.SelScrub`). -/
 
+theorem update_post0 : PostOut (updFn compress).contract (updFn compress).retBits := (updOut compress)
+
+/-- `update`'s code in a frame with a record. -/
+abbrev updateFr : StreamFn := StreamFn.framed (updFn compress) _ update_post0 (by lit_decide)
+  (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem finalize_post0 : PostOut (finFn compress).contract (finFn compress).retBits := (finOut compress)
+
+/-- `finalize`'s code in a frame with a record. -/
+abbrev finalizeFr : StreamFn := StreamFn.framed (finFn compress) _ finalize_post0 (by lit_decide)
+  (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem digest_post0 : PostOut (digFn compress).contract (digFn compress).retBits := (digOut compress)
+
+/-- `digest`'s code in a frame with a record. -/
+abbrev digestFr : StreamFn := StreamFn.framed (digFn compress) _ digest_post0 (by lit_decide)
+  (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+/-- The functions' code without their records never writes `rbp`. -/
+theorem stream_fp :
+    VG.X86_64.noFp (updFn compress).code = true ∧
+    VG.X86_64.noFp (finFn compress).code = true ∧
+    VG.X86_64.noFp (digFn compress).code = true := by
+  lit_decide
+
 /-- The other conditions of the functions' cleanups: in one declaration, so that the kernel walks the
 code they share once. -/
 theorem stream_sides :
-    VG.X86_64.Scrub.scrubSideG (updFn compress).code (updFn compress).stack (updFn compress).retBits .avx true
-      (Impl.Scrub.X86_64.runKs [(8, 5)]) (Impl.Scrub.X86_64.chunksA (updFn compress).stack)
+    VG.X86_64.Scrub.scrubSideF updateFr.code updateFr.stack updateFr.retBits .avx true
+      (Impl.Scrub.X86_64.runKs [(8, 5)]) (Impl.Scrub.X86_64.chunksA updateFr.stack)
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(8, 5)])) [] = true ∧
-    VG.X86_64.Scrub.scrubSideG (finFn compress).code (finFn compress).stack (finFn compress).retBits .avx true
-      (Impl.Scrub.X86_64.runKs [(8, 5)]) (Impl.Scrub.X86_64.chunksA (finFn compress).stack)
+    VG.X86_64.Scrub.scrubSideF finalizeFr.code finalizeFr.stack finalizeFr.retBits .avx true
+      (Impl.Scrub.X86_64.runKs [(8, 5)]) (Impl.Scrub.X86_64.chunksA finalizeFr.stack)
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(8, 5)])) [] = true ∧
-    VG.X86_64.Scrub.scrubSideG (digFn compress).code (digFn compress).stack (digFn compress).retBits .avx true
-      (Impl.Scrub.X86_64.runKs [(104, 5)]) (Impl.Scrub.X86_64.chunksA (digFn compress).stack)
+    VG.X86_64.Scrub.scrubSideF digestFr.code digestFr.stack digestFr.retBits .avx true
+      (Impl.Scrub.X86_64.runKs [(104, 5)]) (Impl.Scrub.X86_64.chunksA digestFr.stack)
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(104, 5)])) [] = true := by
   lit_decide
 
@@ -76,7 +103,9 @@ theorem update_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA (updFn compress).stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [(8, 5)] (by taint_decide_lit)
 
-def update : Proof.Pbkdf2.Md.X86_64.StreamFnS (updFn compress).api := ⟨(updFn compress), (updOut compress), ⟨.avx, [(8, 5)], update_ok, stream_sides.1⟩, rfl⟩
+def update : Proof.Pbkdf2.Md.X86_64.StreamFnS updateFr.api :=
+  ⟨updateFr, StreamFn.framed_post (updFn compress) _ update_post0 _ (hsat := _), ⟨.avx, [(8, 5)], stream_sides.1, framed_codeFpSafe stream_fp.1⟩,
+  StreamFn.framed_res (updFn compress) _ _ _ _ _ _ _ _ _ _ [(8, 5)] update_ok (by lit_decide), rfl⟩
 
 theorem finalize_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init (finFn compress).api.sig (finFn compress).stack []) (finFn compress).code h).any
@@ -84,7 +113,9 @@ theorem finalize_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA (finFn compress).stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [(8, 5)] (by taint_decide_lit)
 
-def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS (finFn compress).api := ⟨(finFn compress), (finOut compress), ⟨.avx, [(8, 5)], finalize_ok, stream_sides.2.1⟩, rfl⟩
+def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS finalizeFr.api :=
+  ⟨finalizeFr, StreamFn.framed_post (finFn compress) _ finalize_post0 _ (hsat := _), ⟨.avx, [(8, 5)], stream_sides.2.1, framed_codeFpSafe stream_fp.2.1⟩,
+  StreamFn.framed_res (finFn compress) _ _ _ _ _ _ _ _ _ _ [(8, 5)] finalize_ok (by lit_decide), rfl⟩
 
 theorem digest_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init (digFn compress).api.sig (digFn compress).stack []) (digFn compress).code h).any
@@ -92,7 +123,9 @@ theorem digest_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA (digFn compress).stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [(104, 5)] (by taint_decide_lit)
 
-def digest : Proof.Pbkdf2.Md.X86_64.StreamFnS (digFn compress).api := ⟨(digFn compress), (digOut compress), ⟨.avx, [(104, 5)], digest_ok, stream_sides.2.2⟩, rfl⟩
+def digest : Proof.Pbkdf2.Md.X86_64.StreamFnS digestFr.api :=
+  ⟨digestFr, StreamFn.framed_post (digFn compress) _ digest_post0 _ (hsat := _), ⟨.avx, [(104, 5)], stream_sides.2.2, framed_codeFpSafe stream_fp.2.2⟩,
+  StreamFn.framed_res (digFn compress) _ _ _ _ _ _ _ _ _ _ [(104, 5)] digest_ok (by lit_decide), rfl⟩
 
 end Scrub
 

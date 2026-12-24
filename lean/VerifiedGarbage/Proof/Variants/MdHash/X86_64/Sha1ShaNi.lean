@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.Hashes.Sha1
+public import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.StreamFramed
 public import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.Hashes.Sha1Scrub
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -36,6 +37,7 @@ import VerifiedGarbage.Proof.Sha256.Stream
 import VerifiedGarbage.Proof.Sha256.X86_64.Compress
 import VerifiedGarbage.Proof.Sha512.X86_64.Wide
 public meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.Hashes.Sha1
+public meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.StreamFramed
 public meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.Hashes.Sha1Scrub
 public meta import VerifiedGarbage.Proof.Framework.Lit
 public meta import VerifiedGarbage.Proof.Framework.AddrArith
@@ -113,17 +115,42 @@ needs of its code, evaluated here once, the runs of granules of its stack
 that the residue analysis (`X86_64.RTaint`) finds may hold secrets, and its
 other conditions (`X86_64.Scrub.SelScrub`). -/
 
+theorem update_post0 : PostOut updF.contract updF.retBits := (updOut0 compress Proof.Sha1.X86_64.Stream.shani_ok0)
+
+/-- `update`'s code in a frame with a record. -/
+abbrev updateFr : StreamFn := StreamFn.framed updF _ update_post0 (by lit_decide)
+  (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem finalize_post0 : PostOut finF.contract finF.retBits := (finOut0 compress Proof.Sha1.X86_64.Stream.shani_ok0)
+
+/-- `finalize`'s code in a frame with a record. -/
+abbrev finalizeFr : StreamFn := StreamFn.framed finF _ finalize_post0 (by lit_decide)
+  (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem digest_post0 : PostOut digF.contract digF.retBits := (digOut0 compress Proof.Sha1.X86_64.Stream.shani_ok0)
+
+/-- `digest`'s code in a frame with a record. -/
+abbrev digestFr : StreamFn := StreamFn.framed digF _ digest_post0 (by lit_decide)
+  (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+/-- The functions' code without their records never writes `rbp`. -/
+theorem stream_fp :
+    VG.X86_64.noFp updF.code = true ∧
+    VG.X86_64.noFp finF.code = true ∧
+    VG.X86_64.noFp digF.code = true := by
+  lit_decide
+
 /-- The other conditions of the functions' cleanups: in one declaration, so that the kernel walks the
 code they share once. -/
 theorem stream_sides :
-    VG.X86_64.Scrub.scrubSideG updF.code updF.stack updF.retBits .sse true
-      (Impl.Scrub.X86_64.runKs []) (Impl.Scrub.X86_64.chunksA updF.stack)
+    VG.X86_64.Scrub.scrubSideF updateFr.code updateFr.stack updateFr.retBits .sse true
+      (Impl.Scrub.X86_64.runKs []) (Impl.Scrub.X86_64.chunksA updateFr.stack)
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [])) [] = true ∧
-    VG.X86_64.Scrub.scrubSideG finF.code finF.stack finF.retBits .sse true
-      (Impl.Scrub.X86_64.runKs []) (Impl.Scrub.X86_64.chunksA finF.stack)
+    VG.X86_64.Scrub.scrubSideF finalizeFr.code finalizeFr.stack finalizeFr.retBits .sse true
+      (Impl.Scrub.X86_64.runKs []) (Impl.Scrub.X86_64.chunksA finalizeFr.stack)
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [])) [] = true ∧
-    VG.X86_64.Scrub.scrubSideG digF.code digF.stack digF.retBits .sse true
-      (Impl.Scrub.X86_64.runKs []) (Impl.Scrub.X86_64.chunksA digF.stack)
+    VG.X86_64.Scrub.scrubSideF digestFr.code digestFr.stack digestFr.retBits .sse true
+      (Impl.Scrub.X86_64.runKs []) (Impl.Scrub.X86_64.chunksA digestFr.stack)
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [])) [] = true := by
   lit_decide
 
@@ -133,7 +160,9 @@ theorem update_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA updF.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [] (by taint_decide_lit)
 
-def update : Proof.Pbkdf2.Md.X86_64.StreamFnS updF.api := ⟨updF, (updOut0 compress Proof.Sha1.X86_64.Stream.shani_ok0), ⟨.sse, [], update_ok, stream_sides.1⟩, rfl⟩
+def update : Proof.Pbkdf2.Md.X86_64.StreamFnS updateFr.api :=
+  ⟨updateFr, StreamFn.framed_post updF _ update_post0 _ (hsat := _), ⟨.sse, [], stream_sides.1, framed_codeFpSafe stream_fp.1⟩,
+  StreamFn.framed_res updF _ _ _ _ _ _ _ _ _ _ [] update_ok (by lit_decide), rfl⟩
 
 theorem finalize_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init finF.api.sig finF.stack []) finF.code h).any
@@ -141,7 +170,9 @@ theorem finalize_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA finF.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [] (by taint_decide_lit)
 
-def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS finF.api := ⟨finF, (finOut0 compress Proof.Sha1.X86_64.Stream.shani_ok0), ⟨.sse, [], finalize_ok, stream_sides.2.1⟩, rfl⟩
+def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS finalizeFr.api :=
+  ⟨finalizeFr, StreamFn.framed_post finF _ finalize_post0 _ (hsat := _), ⟨.sse, [], stream_sides.2.1, framed_codeFpSafe stream_fp.2.1⟩,
+  StreamFn.framed_res finF _ _ _ _ _ _ _ _ _ _ [] finalize_ok (by lit_decide), rfl⟩
 
 theorem digest_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init digF.api.sig digF.stack []) digF.code h).any
@@ -149,7 +180,9 @@ theorem digest_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA digF.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [] (by taint_decide_lit)
 
-def digest : Proof.Pbkdf2.Md.X86_64.StreamFnS digF.api := ⟨digF, (digOut0 compress Proof.Sha1.X86_64.Stream.shani_ok0), ⟨.sse, [], digest_ok, stream_sides.2.2⟩, rfl⟩
+def digest : Proof.Pbkdf2.Md.X86_64.StreamFnS digestFr.api :=
+  ⟨digestFr, StreamFn.framed_post digF _ digest_post0 _ (hsat := _), ⟨.sse, [], stream_sides.2.2, framed_codeFpSafe stream_fp.2.2⟩,
+  StreamFn.framed_res digF _ _ _ _ _ _ _ _ _ _ [] digest_ok (by lit_decide), rfl⟩
 
 end Scrub
 
