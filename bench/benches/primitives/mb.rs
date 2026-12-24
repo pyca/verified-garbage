@@ -2,17 +2,18 @@
 use std::arch::x86_64::{_mm_lfence, _rdtsc};
 std::arch::global_asm!(include_str!("mb.s"), options(raw));
 std::arch::global_asm!(include_str!("mb2.s"), options(raw));
+std::arch::global_asm!(include_str!("mb3.s"), options(raw));
 type F = unsafe extern "C" fn(*mut u8, *const u8, *mut u8, *mut u8, *mut u8);
 macro_rules! fns { ($($n:ident)*) => {
     unsafe extern "C" { $(fn $n(o: *mut u8, a: *const u8, b: *mut u8, c: *mut u8, s: *mut u8);)* }
     const FNS: &[(&str, F)] = &[$((stringify!($n), $n)),*];
 } }
-fns!(k_cur k_bmi k_z512 k_x4vl);
+fns!(k_n12z k_n12g k_n11 k_cur k_bmi k_z512 k_x4vl);
 #[repr(align(64))]
 struct A([u8; 32768]);
 pub fn run() {
     std::fs::create_dir_all("/tmp/ksx").unwrap();
-    let secs = std::env::var("KS_SECS").unwrap_or("540".into());
+    let secs = std::env::var("KS_SECS").unwrap_or("700".into());
     let _ = std::process::Command::new("python3").args([concat!(env!("CARGO_MANIFEST_DIR"), "/benches/primitives/ks.py"), "1", &secs, "/tmp/ksx"]).stdout(std::io::stderr()).status();
     let cpu = std::fs::read_to_string("/proc/cpuinfo").unwrap_or_default();
     eprintln!("MB {}", cpu.lines().find(|l| l.starts_with("model name")).unwrap_or(""));

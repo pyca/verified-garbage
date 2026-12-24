@@ -36,7 +36,7 @@ def build(rowreg=4,acc_reg=()):
                 b.append(t)
             for x in range(5):
                 a=o('andn',[b[(x+1)%5],b[(x+2)%5]]); a=o('xor',[a,b[x]])
-                if x==y==0: a=o('xorm',[a],mem=f'[r14+{8*rnd}]')
+                if x==y==0: a=o('xorm',[a],mem=f'[rsi+r14+{192+8*rnd}]')
                 o('st',[a],mem=m(lo[x+5*y]),d=False); rows[x+5*y]=a
         nc=[]
         order=[4,0,1,2,3]
@@ -47,7 +47,7 @@ def build(rowreg=4,acc_reg=()):
             nc.append(c)
         C=nc
     return ops,cin,C
-REGS=['rax','rbx','rcx','rdx','rsi','r8','r9','r10','r11','r12','r13','r15']
+REGS=['rax','rbx','rcx','rdx','r8','r9','r10','r11','r12','r13','r15']
 INIT=['rax','rbx','rcx','rdx','r8']
 class Prob:
     def __init__(s,**k):
@@ -143,11 +143,11 @@ class Prob:
         return order
 def function(name,body):
     sv=[('rbx',392),('r12',408),('r13',416),('r14',424),('r15',432)]
-    o=[f'.globl {name}','.p2align 6',f'{name}:']+[f'mov [rsi+{q}], {r}' for r,q in sv]+['mov [rsi+400], rsi','push rsi',f'lea r14, [rip+ks_rc]']
+    o=[f'.globl {name}','.p2align 6',f'{name}:']+[f'mov [rsi+{q}], {r}' for r,q in sv]+['movq xmm0, rsi','lea rsi, [rip+ks_rc]','mov r14, -192']
     for x in range(5):
         o.append(f'mov {INIT[x]}, [rdi+{8*x}]')
         for y in range(1,5): o.append(f'xor {INIT[x]}, [rdi+{8*(x+5*y)}]')
-    o+=['.p2align 6',f'20:']+body+['add r14, 16','test r14b, r14b','jne 20b','pop rsi']+[f'mov {r}, [rsi+{q}]' for r,q in sv]+['ret']
+    o+=['.p2align 6',f'20:']+body+['add r14, 16','jne 20b','movq rsi, xmm0']+[f'mov {r}, [rsi+{q}]' for r,q in sv]+['ret']
     return '\n'.join(o)+'\n'
 TAB='.section .rodata\n.p2align 8\n.zero 64\nks_rc:\n'+'\n'.join('.quad '+hex(r) for r in RC)+'\n.section .note.GNU-stack,"",@progbits\n'
 MAIN=r'''
@@ -189,7 +189,7 @@ def search(seed,T,start=None):
         if e[0]<cur[0]+rnd.expovariate(1.0):
             cur=(e[0],p is probs[0] and 0 or cur[1],o)
             if e[0]<best[0]: best=cur
-    print('KS',seed,k,'pool',pool[0][0],'best',best[0],flush=True)
+    print('KS',seed,k,'cur',cur[0],'pool',pool[0][0],'best',best[0],flush=True)
     print('KSO',seed,best[0],best[1],json.dumps(best[2],separators=(',',':')),flush=True)
     return best
 if __name__=='__main__':
