@@ -1,6 +1,8 @@
 module
 
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -245,16 +247,26 @@ theorem exchange_codeSp : exchangeP224.all (fun i => !VG.X86_64.isa.writesSp i) 
 
 /-- `vg_ecdh_p224` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP224`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
-theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP224 (Spec.Ecdh.P224.exchangeApi.contract X86_64.abi 8) 32 :=
+theorem exchange_scrubbed.body (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds) :
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP224.body (Spec.Ecdh.P224.exchangeApi.contract X86_64.abi 8) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P224.exchangeApi)
     { code := exchangeP224
       stack := 8
       verified := ecdh_verified hL hI
       spSafe := exchange_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
 
+/-- `exchange_scrubbed.body` in a frame with a record. -/
+theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds) :
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP224 (Spec.Ecdh.P224.exchangeApi.contract X86_64.abi (8 + 16)) 32 :=
+  X86_64.Scrub.framed_scrubKs (c := exchangeP224) (n := 8) (exchange_scrubbed.body hL hI)
+    ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)) (exchange_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem exchange_spSafe :
-    Impl.Ecdh.X86_64.Fn.exchangeP224.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchange_codeSp
+    Impl.Ecdh.X86_64.Fn.exchangeP224.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP224
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP224.body
+  exact X86_64.Scrub.scrubKs_spSafe exchange_codeSp
 
 end VG.Proof.Ecdh.X86_64.P224

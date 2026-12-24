@@ -1,6 +1,8 @@
 module
 
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -246,8 +248,8 @@ theorem publicKey_codeSp : (publicKeyP192).all (fun i => !VG.X86_64.isa.writesSp
 
 /-- `vg_ec_p192_public_key` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP192`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
-theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP192
+theorem publicKey_scrubbed.body (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP192.body
       (Spec.EcKey.P192.publicKeyApi.contract X86_64.abi 24) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P192.publicKeyApi)
     { code := publicKeyP192
@@ -255,7 +257,17 @@ theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstr
       verified := pk_verified hL hI
       spSafe := publicKey_codeSp } .sse (EcKey.X86_64.Scrub.publicKeyOut _ _)
 
-theorem publicKey_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP192.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe publicKey_codeSp
+/-- `publicKey_scrubbed.body` in a frame with a record. -/
+theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP192 (Spec.EcKey.P192.publicKeyApi.contract X86_64.abi (24 + 16)) 32 :=
+  X86_64.Scrub.framed_scrubKs (c := publicKeyP192) (n := 24) (publicKey_scrubbed.body hL hI)
+    ((EcKey.X86_64.Scrub.publicKeyOut _ _)) (publicKey_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem publicKey_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP192.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.EcKey.X86_64.Fn.publicKeyP192
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.EcKey.X86_64.Fn.publicKeyP192.body
+  exact X86_64.Scrub.scrubKs_spSafe publicKey_codeSp
 
 end VG.Proof.EcKey.X86_64.P192

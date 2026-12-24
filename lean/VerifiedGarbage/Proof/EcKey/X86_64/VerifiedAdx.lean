@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -113,9 +115,9 @@ theorem publicKeyAdx_codeSp : (publicKeyP256Adx).all (fun i => !VG.X86_64.isa.wr
 
 /-- `vg_ec_p256_public_key_adx` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP256Adx`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
-theorem publicKeyAdx_scrubbed (hL : Weierstrass.Law Spec.P256.curve)
+theorem publicKeyAdx_scrubbed.body (hL : Weierstrass.Law Spec.P256.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP256Adx
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP256Adx.body
       (Spec.EcKey.P256.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p256.combConsts) 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P256.publicKeyApi)
     { code := publicKeyP256Adx
@@ -123,7 +125,18 @@ theorem publicKeyAdx_scrubbed (hL : Weierstrass.Law Spec.P256.curve)
       verified := pk_verified_adx hL hI
       spSafe := publicKeyAdx_codeSp } .avx (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P256.inst 16 Impl.Ecdsa.X86_64.p256.combConsts)
 
-theorem publicKeyAdx_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP256Adx.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe publicKeyAdx_codeSp
+/-- `publicKeyAdx_scrubbed.body` in a frame with a record. -/
+theorem publicKeyAdx_scrubbed (hL : Weierstrass.Law Spec.P256.curve)
+    (hI : Weierstrass.X86_64.InvSounds) :
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP256Adx (Spec.EcKey.P256.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p256.combConsts) (16 + 16)) 32 :=
+  X86_64.Scrub.framed_scrubKs (c := publicKeyP256Adx) (n := 16) (publicKeyAdx_scrubbed.body hL hI)
+    ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P256.inst 16 Impl.Ecdsa.X86_64.p256.combConsts)) (publicKeyAdx_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem publicKeyAdx_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP256Adx.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.EcKey.X86_64.Fn.publicKeyP256Adx
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.EcKey.X86_64.Fn.publicKeyP256Adx.body
+  exact X86_64.Scrub.scrubKs_spSafe publicKeyAdx_codeSp
 
 end VG.Proof.EcKey.X86_64

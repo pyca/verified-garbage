@@ -1,6 +1,8 @@
 module
 
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -180,9 +182,9 @@ theorem exchangeIfma_codeSp : exchangeP256Ifma.all (fun i => !VG.X86_64.isa.writ
 
 /-- `vg_ecdh_p256_ifma` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP256Ifma`), its cleanup
 included, meets its contract in constant time and returns without secret residue. -/
-theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
+theorem exchangeIfma_scrubbed.body (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP256Ifma
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP256Ifma.body
       (Spec.Ecdh.P256.exchangeApi.contract X86_64.abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P256.exchangeApi)
     { code := exchangeP256Ifma
@@ -190,8 +192,19 @@ theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P256.curve) (hI : Weier
       verified := ecdh_verified_ifma hL hI hO hK
       spSafe := exchangeIfma_codeSp } .evex (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
 
+/-- `exchangeIfma_scrubbed.body` in a frame with a record. -/
+theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) :
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP256Ifma (Spec.Ecdh.P256.exchangeApi.contract X86_64.abi (16 + 16)) 32 :=
+  X86_64.Scrub.framed_scrubKs (c := exchangeP256Ifma) (n := 16) (exchangeIfma_scrubbed.body hL hI hO hK)
+    ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)) (exchangeIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem exchangeIfma_spSafe :
-    Impl.Ecdh.X86_64.Fn.exchangeP256Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
+    Impl.Ecdh.X86_64.Fn.exchangeP256Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP256Ifma
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP256Ifma.body
+  exact X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
 
 end VG.Proof.Ecdh.X86_64

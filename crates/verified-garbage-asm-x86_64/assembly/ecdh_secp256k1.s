@@ -5,6 +5,9 @@
 // gives.
 
 vg_ecdh_secp256k1:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov r8, rcx
 	mov r9, rdx
 	mov rcx, rsi
@@ -182,5 +185,7 @@ vg_ecdh_secp256k1:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

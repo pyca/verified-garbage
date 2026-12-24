@@ -5,6 +5,9 @@
 // gives.
 
 vg_ecdh_p256_ifma:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov r8, rcx
 	mov r9, rdx
 	mov rcx, rsi
@@ -4016,10 +4019,15 @@ vg_ecdh_p256_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ecdh_p256:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov r8, rcx
 	mov r9, rdx
 	mov rcx, rsi
@@ -13881,10 +13889,15 @@ vg_ecdh_p256:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ecdh_p256_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov r8, rcx
 	mov r9, rdx
 	mov rcx, rsi
@@ -17281,5 +17294,7 @@ vg_ecdh_p256_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
