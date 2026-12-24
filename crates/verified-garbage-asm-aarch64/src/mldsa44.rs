@@ -2489,6 +2489,10 @@ pub(crate) mod vg_mldsa_small_table2;
 pub(crate) mod vg_mldsa_sub;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_window_bias.rs"]
+pub(crate) mod vg_mldsa_window_bias;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_sum_windows.rs"]
 pub(crate) mod vg_mldsa_sum_windows;
 

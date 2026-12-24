@@ -11,15 +11,66 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa_small_table2() {
     core::arch::naked_asm!(
-        r".inst 0xd281ffe2,0xf2c1ffe2,0xd28007e3,0xf2a007e3,0xf2c007e3,0xf2e007e3,0xd280e0e4,0xf2a0e0e4
-.inst 0xf2c0e0e4,0xf2e0e0e4,0xd2806065,0xf2a06065,0xf2c06065,0xf2e06065,0xd2800406
+        r"movz x3, #4095, lsl #0
+movk x3, #4095, lsl #32
+movz x4, #63, lsl #0
+movk x4, #63, lsl #16
+movk x4, #63, lsl #32
+movk x4, #63, lsl #48
+movz x5, #1799, lsl #0
+movk x5, #1799, lsl #16
+movk x5, #1799, lsl #32
+movk x5, #1799, lsl #48
+movz x6, #30583, lsl #0
+movk x6, #30583, lsl #16
+movk x6, #30583, lsl #32
+movk x6, #30583, lsl #48
+movz x11, #32, lsl #0
 20:
-.inst 0x39400007,0x39400408,0x39400809,0xd378dd08,0xd370bd29,0xaa0800e7,0xaa0900e7,0x91000c00
-.inst 0xd36cace8,0xaa0800e7,0x8a0200e7,0xd376d4e8,0xaa0800e7,0x8a0300e7,0xd37be8e8,0xaa0800e7
-.inst 0x8a0400e7,0xcb070088,0x8b0500e7,0xf9000027,0xf9008028,0xf9010027,0xf9018028,0x91002021
-.inst 0xd10004c6
-cbnz x6, 20b
-.inst 0xd65f03c0
+ldrb w7, [x0, #0]
+ldrb w9, [x0, #1]
+ldrb w10, [x0, #2]
+lsl x9, x9, #8
+lsl x10, x10, #16
+orr x7, x7, x9
+orr x7, x7, x10
+add x0, x0, #3
+lsl x9, x7, #20
+orr x7, x7, x9
+and x7, x7, x3
+lsl x9, x7, #10
+orr x7, x7, x9
+and x7, x7, x4
+lsl x9, x7, #5
+orr x7, x7, x9
+and x7, x7, x5
+ldrb w8, [x1, #0]
+ldrb w9, [x1, #1]
+ldrb w10, [x1, #2]
+lsl x9, x9, #8
+lsl x10, x10, #16
+orr x8, x8, x9
+orr x8, x8, x10
+add x1, x1, #3
+lsl x9, x8, #20
+orr x8, x8, x9
+and x8, x8, x3
+lsl x9, x8, #10
+orr x8, x8, x9
+and x8, x8, x4
+lsl x9, x8, #5
+orr x8, x8, x9
+and x8, x8, x5
+lsl x8, x8, #4
+orr x7, x7, x8
+sub x8, x6, x7
+str x7, [x2, #0]
+str x8, [x2, #256]
+str x7, [x2, #512]
+add x2, x2, #8
+sub x11, x11, #1
+cbnz x11, 20b
+ret
 .p2align 6",
     )
 }
