@@ -1124,34 +1124,14 @@ test r11b, 64
 jnz 87f
 test r11b, 16
 jnz 83f
-lea rcx, [rdi+13312]
-call 84f
-call 84f
-call 84f
-call 84f
-test r11b, 1
-jz 82f
+call 85f
 test r11b, 8
 jnz 82f
-call 84f
-call 84f
-call 84f
-call 84f
-lea rcx, [rdi+13312+256]
-call 85f
-vmovdqa64 ymm8, ymm0
-vmovdqa64 ymm9, ymm1
-vmovdqa64 ymm10, ymm2
-vmovdqa64 ymm11, ymm3
-vmovdqa64 ymm12, ymm4
-vmovdqa64 ymm13, ymm5
-vmovdqa64 ymm14, ymm6
-vmovdqa64 ymm15, ymm7
-82:
-lea rcx, [rdi+13312]
-call 85f
-test r11b, 8
+test r11b, 1
 jz 72f
+call 90f
+jmp 72f
+82:
 vmovdqa64 ymm8, ymm0
 vmovdqa64 ymm9, ymm1
 vmovdqa64 ymm10, ymm2
@@ -1279,12 +1259,6 @@ vmovdqu64 ymm6, YMMWORD PTR [rdi+rax+192]
 vmovdqu64 ymm7, YMMWORD PTR [rdi+rax+224]
 jmp 86b
 88:
-lea rcx, [rdi+13312]
-call 84f
-call 84f
-call 84f
-call 84f
-lea rcx, [rdi+13312]
 call 85f
 movzx eax, WORD PTR [r8+1]
 vmovdqu64 YMMWORD PTR [rdi+rax+0], ymm0
@@ -1299,73 +1273,123 @@ jmp 98b
 89:
 ret
 84:
+call 81f
+vmovdqu64 YMMWORD PTR [rcx], ymm16
+vmovdqu64 YMMWORD PTR [rcx+32], ymm17
+add rcx, 64
+ret
+81:
+movzx eax, WORD PTR [rsi]
+add rsi, 2
+mov edx, eax
+and edx, -64
+test al, 47
+jnz 71f
+vmovdqu64 ymm16, YMMWORD PTR [rdi+rdx]
+vmovdqu64 ymm17, YMMWORD PTR [rdi+rdx+32]
+test al, 16
+jz 72f
+ret
+71:
 vpxorq ymm16, ymm16, ymm16
 vpxorq ymm17, ymm17, ymm17
+jmp 70f
 72:
 movzx eax, WORD PTR [rsi]
 add rsi, 2
 mov edx, eax
 and edx, -64
+70:
 test al, 32
 jnz 75f
-vmovdqu64 ymm18, YMMWORD PTR [rdi+rdx]
-vmovdqu64 ymm19, YMMWORD PTR [rdi+rdx+32]
+vmovdqu64 ymm26, YMMWORD PTR [rdi+rdx]
+vmovdqu64 ymm27, YMMWORD PTR [rdi+rdx+32]
 test al, 7
 jz 73f
 mov edx, eax
 and edx, 7
-vmovq xmm20, rdx
-vpsllq ymm18, ymm18, xmm20
-vpsllq ymm19, ymm19, xmm20
+vmovq xmm28, rdx
+vpsllq ymm26, ymm26, xmm28
+vpsllq ymm27, ymm27, xmm28
 73:
 test al, 8
 jnz 76f
-vpaddq ymm16, ymm16, ymm18
-vpaddq ymm17, ymm17, ymm19
+vpaddq ymm16, ymm16, ymm26
+vpaddq ymm17, ymm17, ymm27
 test al, 16
 jz 72b
-jmp 77f
+ret
 76:
-vpsubq ymm16, ymm16, ymm18
-vpsubq ymm17, ymm17, ymm19
+vpsubq ymm16, ymm16, ymm26
+vpsubq ymm17, ymm17, ymm27
 test al, 16
 jz 72b
-jmp 77f
+ret
 75:
 vpaddq ymm16, ymm16, YMMWORD PTR [r9+rdx]
 vpaddq ymm17, ymm17, YMMWORD PTR [r9+rdx+32]
 test al, 16
 jz 72b
-77:
-vmovdqu64 YMMWORD PTR [rcx], ymm16
-vmovdqu64 YMMWORD PTR [rcx+32], ymm17
-add rcx, 64
 ret
 85:
-vmovdqu64 ymm20, YMMWORD PTR [rcx+0]
-vmovdqu64 ymm24, YMMWORD PTR [rcx+32]
-vmovdqu64 ymm21, YMMWORD PTR [rcx+64]
-vmovdqu64 ymm25, YMMWORD PTR [rcx+96]
-vmovdqu64 ymm22, YMMWORD PTR [rcx+128]
-vmovdqu64 ymm26, YMMWORD PTR [rcx+160]
-vmovdqu64 ymm23, YMMWORD PTR [rcx+192]
-vmovdqu64 ymm27, YMMWORD PTR [rcx+224]
-vpunpcklqdq ymm28, ymm20, ymm21
-vpunpckhqdq ymm29, ymm20, ymm21
-vpunpcklqdq ymm30, ymm22, ymm23
-vpunpckhqdq ymm31, ymm22, ymm23
+call 81b
+vmovdqa64 ymm18, ymm16
+vmovdqa64 ymm22, ymm17
+call 81b
+vmovdqa64 ymm19, ymm16
+vmovdqa64 ymm23, ymm17
+call 81b
+vmovdqa64 ymm20, ymm16
+vmovdqa64 ymm24, ymm17
+call 81b
+vmovdqa64 ymm21, ymm16
+vmovdqa64 ymm25, ymm17
+vpunpcklqdq ymm28, ymm18, ymm19
+vpunpckhqdq ymm29, ymm18, ymm19
+vpunpcklqdq ymm30, ymm20, ymm21
+vpunpckhqdq ymm31, ymm20, ymm21
 vshufi64x2 ymm0, ymm28, ymm30, 0
 vshufi64x2 ymm1, ymm29, ymm31, 0
 vshufi64x2 ymm2, ymm28, ymm30, 3
 vshufi64x2 ymm3, ymm29, ymm31, 3
-vpunpcklqdq ymm28, ymm24, ymm25
-vpunpckhqdq ymm29, ymm24, ymm25
-vpunpcklqdq ymm30, ymm26, ymm27
-vpunpckhqdq ymm31, ymm26, ymm27
+vpunpcklqdq ymm28, ymm22, ymm23
+vpunpckhqdq ymm29, ymm22, ymm23
+vpunpcklqdq ymm30, ymm24, ymm25
+vpunpckhqdq ymm31, ymm24, ymm25
 vshufi64x2 ymm4, ymm28, ymm30, 0
 vshufi64x2 ymm5, ymm29, ymm31, 0
 vshufi64x2 ymm6, ymm28, ymm30, 3
 vshufi64x2 ymm7, ymm29, ymm31, 3
+ret
+90:
+call 81b
+vmovdqa64 ymm18, ymm16
+vmovdqa64 ymm22, ymm17
+call 81b
+vmovdqa64 ymm19, ymm16
+vmovdqa64 ymm23, ymm17
+call 81b
+vmovdqa64 ymm20, ymm16
+vmovdqa64 ymm24, ymm17
+call 81b
+vmovdqa64 ymm21, ymm16
+vmovdqa64 ymm25, ymm17
+vpunpcklqdq ymm28, ymm18, ymm19
+vpunpckhqdq ymm29, ymm18, ymm19
+vpunpcklqdq ymm30, ymm20, ymm21
+vpunpckhqdq ymm31, ymm20, ymm21
+vshufi64x2 ymm8, ymm28, ymm30, 0
+vshufi64x2 ymm9, ymm29, ymm31, 0
+vshufi64x2 ymm10, ymm28, ymm30, 3
+vshufi64x2 ymm11, ymm29, ymm31, 3
+vpunpcklqdq ymm28, ymm22, ymm23
+vpunpckhqdq ymm29, ymm22, ymm23
+vpunpcklqdq ymm30, ymm24, ymm25
+vpunpckhqdq ymm31, ymm24, ymm25
+vshufi64x2 ymm12, ymm28, ymm30, 0
+vshufi64x2 ymm13, ymm29, ymm31, 0
+vshufi64x2 ymm14, ymm28, ymm30, 3
+vshufi64x2 ymm15, ymm29, ymm31, 3
 ret
 .p2align 6
 99:
