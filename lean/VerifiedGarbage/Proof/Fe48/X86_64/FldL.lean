@@ -322,6 +322,8 @@ theorem ldA_safe : LanesK.ldA.all (safeI .r8) = true := by decide
 theorem ldB_safe : LanesK.ldB.all (safeI .r9) = true := by decide
 theorem stR_safe : LanesK.stR.all (safeI .rdx) = true := by decide
 
+theorem setWidth_eight : (8 : BitVec 32).setWidth 64 = BitVec.ofNat 64 8 := by decide
+
 theorem ea_at (s : State) (d : Nat) : s.ea (at_ .rdi d) = s.gpr .rdi + BitVec.ofInt 64 (d : Int) := rfl
 
 theorem leaL_ok : ∀ (l : List (Reg × Nat)), (l.map Prod.fst).Nodup → (∀ p ∈ l, p.1 ≠ .rdi) → ∀ (s : State),
@@ -404,6 +406,112 @@ theorem st_ok (hX : X * U < 2 ^ 63) (hal : P.al < 32) {o : Nat} {s₂ : State} (
   simp only [ho, ↓reduceIte]
   exact WP.mono (block_rb_kp stR_safe (hd ho) (lin_okS hX hal hc hH (hk ho))) fun t ⟨⟨⟨_, r⟩, H⟩, hp⟩ =>
     ⟨r.vs hc.small, hp, HoldsS.cp H⟩
+
+/-- A product's core. -/
+theorem core_ok (h : ProdsS P m n 8 U Ys Y Yl zs sq ml) {sb : Bool} {a b o : Nat} {t : State} (hc : Ctx P t) {K : List EntS}
+    {x : Nat → Fin m} (hA : ArgsS P.al n 8 (if sb then Ys else Y) Yl zs (cOf sb) (prodK1 sb a K))
+    (hH : HoldsS U P.al n t (prodK1 sb a K) x) :
+    WP isa (.block (if sb then sq else ml)) t fun u =>
+      Vs P t u ∧ HoldsS U P.al n u (prodK2 sb a K) ((BlkL.prod sb a b o).blk.val x) := by
+  cases sb
+  · exact h.mul_ok hc hA hH
+  · exact h.sqr_ok hc hA hH
+
+variable (hp : ParL P) (hX : X * U < 2 ^ 63) (hal : P.al < 32)
+include hp hX hal
+
+/-- A product through slots. -/
+theorem prodL_ok (h : ProdsS P m n 8 U Ys Y Yl zs sq ml) {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : List EntS}
+    {x : Nat → Fin m} (hH : HoldsS U P.al n s₀ K x) {sb : Bool} {a b o : Nat} (hb : (BlkL.prod sb a b o).Ok P n Ys Y Yl X zs K) :
+    WP isa (prodC sq ml sb a b o) s₀ fun t => VsL P s₀ t ∧ Ctx P t ∧ KOk kFix t ∧
+      HoldsS U P.al n t ((BlkL.prod sb a b o).ents K) ((BlkL.prod sb a b o).blk.val x) := by
+  obtain ⟨hld, hA, hst⟩ := hb
+  by_cases hz : a = 0 ∧ o = 0
+  · obtain ⟨rfl, rfl⟩ := hz
+    simp only [prodC, and_self, ↓reduceIte]
+    refine WP.mono (core_ok (b := b) (o := 0) (x := x) h hc hA (by simp only [prodK1, ↓reduceIte]; exact hH)) fun t ⟨v, H⟩ => ?_
+    have V := v.vsL
+    exact ⟨V, Ctx.vsL hp hc V, KOk.vsL hk₀ V, by simp only [BlkL.ents, ↓reduceIte]; exact H⟩
+  simp only [prodC, hz, ↓reduceIte]
+  refine WP.seq (WP.mono (leaL_ok _ (prodLeas_nodup sb a b o) (prodLeas_rdi sb a b o) s₀) fun s₁ ⟨hl, hk, hg, hpl⟩ => ?_)
+  have v₁ : VsL P s₀ s₁ := Lt.vsL (VsL.refl _ _) hl
+    (fun r hr => hg r fun p hq e => by have := prodLeas_scr sb a b o p hq; rw [e, hr] at this; cases this)
+    (fun k _ _ => by rw [hk])
+  have c₁ := Ctx.vsL hp hc v₁
+  have mem : ∀ {p : Reg × Nat}, p ∈ prodLeas sb a b o → s₁.gpr p.1 = s₁.gpr .rdi + BitVec.ofInt 64 (p.2 : Int) :=
+    fun hq => by rw [hpl _ hq, v₁.rdi]
+  have h8 : a ≠ 0 → s₁.gpr .r8 = s₁.gpr .rdi + BitVec.ofInt 64 (a : Int) := fun ha =>
+    mem (p := (.r8, a)) (by simp only [prodLeas, ha, ↓reduceIte, List.mem_append, List.mem_singleton, true_or])
+  have h9 : a ≠ 0 → sb = false → s₁.gpr .r9 = s₁.gpr .rdi + BitVec.ofInt 64 (b : Int) := fun ha hs =>
+    mem (p := (.r9, b)) (by simp only [prodLeas, ha, hs, ↓reduceIte, List.mem_append, List.mem_singleton, true_or, or_true,
+      or_false, Bool.false_eq_true])
+  have hd : o ≠ 0 → s₁.gpr .rdx = s₁.gpr .rdi + BitVec.ofInt 64 (o : Int) := fun ho =>
+    mem (p := (.rdx, o)) (by simp only [prodLeas, ho, ↓reduceIte, List.mem_append, List.mem_singleton, or_true])
+  refine WP.seq (WP.mono (ld_ok hX hal c₁ (hH.lt hl) hld h8 h9) fun t ⟨vt, kt, Ht⟩ => ?_)
+  have ct := c₁.vs hp.cst vt
+  refine WP.seq (WP.mono (core_ok (b := b) (o := o) (x := x) h ct hA Ht) fun t₂ ⟨v₂, H₂⟩ => ?_)
+  have c₂ := ct.vs hp.cst v₂
+  have hd' : o ≠ 0 → t₂.gpr .rdx = t₂.gpr .rdi + BitVec.ofInt 64 (o : Int) := fun ho => by
+    rw [v₂.gpr, kt.1]; exact hd ho
+  refine WP.mono (st_ok hX hal c₂ H₂ hst hd') fun t₃ ⟨v₃, _, H₃⟩ => ?_
+  have V := v₁.trans (vt.trans (v₂.trans v₃)).vsL
+  exact ⟨V, Ctx.vsL hp hc V, KOk.vsL hk₀ V, H₃⟩
+
+/-- A straight-line block under its masks. -/
+theorem linL_ok {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : List EntS} {x : Nat → Fin m}
+    (hH : HoldsS U P.al n s₀ K x) {o : List Out} {m6 m7 : Nat} {is : List Instr} (hb : linChkSK P (kmL m6 m7) n X K o is = some ()) :
+    WP isa (.block (kpre m6 m7 ++ is)) s₀ fun t => VsL P s₀ t ∧ Ctx P t ∧ KOk kFix t ∧ HoldsS U P.al n t (outKS K o) (outX x o) := by
+  rw [WP.block_append_iff]
+  refine kpre_ok hk₀ fun u hl hg hk hku => ?_
+  have v₁ : VsL P s₀ u := Lt.vsL (VsL.refl _ _) hl (fun r hr => hg r (by rintro rfl; cases hr)) hk
+  have c₁ := Ctx.vsL hp hc v₁
+  refine WP.mono (lin_okSK hX hal c₁ hku (hH.lt hl) hb) fun t ⟨⟨_, r⟩, H⟩ => ?_
+  have V := v₁.trans (r.vs c₁.small).vsL
+  exact ⟨V, Ctx.vsL hp hc V, KOk.vsL hk₀ V, H⟩
+
+/-- A loop over limbs. -/
+theorem loopL_ok {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : List EntS} {x : Nat → Fin m}
+    (hH : HoldsS U P.al n s₀ K x) {o : List Out} {m6 m7 : Nat} {body : List Instr} (hs : body.all (safeI .r11) = true)
+    (hb : linChkSK P (kmL m6 m7) n X K o (unroll body) = some ()) :
+    WP isa (.seq (.block (kpre m6 m7 ++ [.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 8)])) (limbLoop body)) s₀ fun t =>
+      VsL P s₀ t ∧ Ctx P t ∧ KOk kFix t ∧ HoldsS U P.al n t (outKS K o) (outX x o) := by
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine kpre_ok hk₀ fun u hl hg hk hku => ?_
+  have v₁ : VsL P s₀ u := Lt.vsL (VsL.refl _ _) hl (fun r hr => hg r (by rintro rfl; cases hr)) hk
+  refine WP.block_cons_iff.2 ⟨_, rfl, WP.block_cons_iff.2 ⟨_, rfl, WP.block_nil ?_⟩⟩
+  show WP isa (limbLoop body) ((u.setReg .r11 (u.ea (at_ .rdi 0))).setReg32 .rcx 8) _
+  generalize hu₂ : (u.setReg .r11 (u.ea (at_ .rdi 0))).setReg32 .rcx 8 = u₂
+  have g : ∀ r, r ≠ .r11 → r ≠ .rcx → u₂.gpr r = u.gpr r := fun r h1 h2 => by
+    rw [← hu₂]; simp only [State.setReg32, State.setReg, h1, h2, ↓reduceIte]
+  have hl₂ : Lt u u₂ := ⟨u₂.gpr, u.cf, u.zf, u.sf, u.of, u.kreg, by rw [← hu₂]; rfl, g .rdi (by decide) (by decide)⟩
+  have h11 : u₂.gpr .r11 = u₂.gpr .rdi := by
+    rw [g .rdi (by decide) (by decide), ← hu₂]
+    simp only [State.setReg32, State.setReg, show Reg.r11 ≠ Reg.rcx by decide, ↓reduceIte, ea_at, Int.natCast_zero,
+      BitVec.ofInt_ofNat, BitVec.add_zero]
+  have hcx : u₂.gpr .rcx = BitVec.ofNat 64 8 := by
+    rw [← hu₂]; simp only [State.setReg32, State.setReg, ↓reduceIte]; exact setWidth_eight
+  have v₂ : VsL P s₀ u₂ := Lt.vsL v₁ hl₂ (fun r hr => g r (by rintro rfl; cases hr) (by rintro rfl; cases hr))
+    (fun _ _ _ => by rw [← hu₂]; rfl)
+  have c₂ := Ctx.vsL hp hc v₂
+  have hk₂ : KOk (kmL m6 m7) u₂ := by rw [← hu₂]; exact hku
+  refine WP.mono (loop_ok hs h11 hcx (lin_okSK hX hal c₂ hk₂ ((hH.lt hl).lt hl₂) hb))
+    fun v ⟨t, ⟨⟨_, r⟩, Ht⟩, hgt, g', c, z, sg, of, hv, g11, gcx, gr⟩ => ?_
+  have vt := (r.vs c₂.small).vsL
+  have hl₃ : Lt t v := ⟨g', c, z, sg, of, t.kreg, hv, (gr .rdi (by decide) (by decide)).trans (congrFun hgt .rdi).symm⟩
+  have V : VsL P s₀ v := Lt.vsL (v₂.trans vt) hl₃
+    (fun r hr => by rw [hv]; exact (gr r (by rintro rfl; cases hr) (by rintro rfl; cases hr)).trans (congrFun hgt r).symm)
+    (fun _ _ _ => by rw [hv]; rfl)
+  exact ⟨V, Ctx.vsL hp hc V, KOk.vsL hk₀ V, Ht.lt hl₃⟩
+
+/-- A block. -/
+theorem blkL_ok (h : ProdsS P m n 8 U Ys Y Yl zs sq ml) {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : List EntS}
+    {x : Nat → Fin m} (hH : HoldsS U P.al n s₀ K x) {b : BlkL} (hb : b.Ok P n Ys Y Yl X zs K) :
+    WP isa (b.prog sq ml) s₀ fun t => VsL P s₀ t ∧ Ctx P t ∧ KOk kFix t ∧ HoldsS U P.al n t (b.ents K) (b.blk.val x) :=
+  match b, hb with
+  | .lin .., hb => linL_ok hp hX hal hc hk₀ hH hb
+  | .loop .., hb => loopL_ok hp hX hal hc hk₀ hH hb.1 hb.2
+  | .prod .., hb => prodL_ok hp hX hal h hc hk₀ hH hb
 
 end
 
