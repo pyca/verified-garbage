@@ -5,6 +5,9 @@
 // gives.
 
 vg_x25519_exchange_ifma:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	call {vg_x25519_ifma}
 	pop rdx
@@ -127,10 +130,15 @@ vg_x25519_exchange_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_x25519_exchange_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	call {vg_x25519_adx}
 	pop rdx
@@ -237,10 +245,15 @@ vg_x25519_exchange_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_x25519_exchange:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	call {vg_x25519}
 	pop rdx
@@ -347,10 +360,15 @@ vg_x25519_exchange:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_x25519_base_ifma:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov QWORD PTR [rdx], rbx
 	mov QWORD PTR [rdx+16], r12
 	mov QWORD PTR [rdx+24], r13
@@ -735,10 +753,15 @@ vg_x25519_base_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_x25519_base_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov QWORD PTR [rdx], rbx
 	mov QWORD PTR [rdx+16], r12
 	mov QWORD PTR [rdx+24], r13
@@ -1563,10 +1586,15 @@ vg_x25519_base_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_x25519_base:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov QWORD PTR [rdx], rbx
 	mov QWORD PTR [rdx+16], r12
 	mov QWORD PTR [rdx+24], r13
@@ -2699,5 +2727,7 @@ vg_x25519_base:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

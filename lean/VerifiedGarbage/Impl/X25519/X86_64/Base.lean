@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Ed25519.X86_64.CombZmm
 public import VerifiedGarbage.Impl.Ed25519.X86_64.PointEncode
 public import VerifiedGarbage.Impl.Ed25519.X86_64.ScalarBase
 public import VerifiedGarbage.Impl.Ed25519.X86_64.InvCall
+public import VerifiedGarbage.Impl.Frame.X86_64
 
 
 /-! X25519(k, 9) with Ed25519's fixed-base comb and the map (Z + Y)/(Z - Y).
@@ -72,12 +73,24 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_x25519_base` as emitted: its code, then its cleanup. -/
-def x25519Base : Prog isa := scrubAll .sse 0 16 (_root_.VG.Impl.X25519.X86_64.Base.x25519BaseC VG.Impl.X25519.X86_64.baseline)
+def x25519Base.body : Prog isa := scrubAll .sse 0 16 (_root_.VG.Impl.X25519.X86_64.Base.x25519BaseC VG.Impl.X25519.X86_64.baseline)
+
+/-- `x25519Base.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def x25519Base : Prog isa :=
+  Impl.Frame.X86_64.framed x25519Base.body
 
 /-- `vg_x25519_base_adx` as emitted: its code, then its cleanup. -/
-def x25519BaseAdx : Prog isa := scrubAll .avx 0 16 _root_.VG.Impl.X25519.X86_64.Base.x25519BaseAdxC
+def x25519BaseAdx.body : Prog isa := scrubAll .avx 0 16 _root_.VG.Impl.X25519.X86_64.Base.x25519BaseAdxC
+
+/-- `x25519BaseAdx.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def x25519BaseAdx : Prog isa :=
+  Impl.Frame.X86_64.framed x25519BaseAdx.body
 
 /-- `vg_x25519_base_ifma` as emitted: its code, then its cleanup. -/
-def x25519BaseIfma : Prog isa := scrubAll .avx 0 16 _root_.VG.Impl.X25519.X86_64.Base.x25519BaseIfmaC
+def x25519BaseIfma.body : Prog isa := scrubAll .avx 0 16 _root_.VG.Impl.X25519.X86_64.Base.x25519BaseIfmaC
+
+/-- `x25519BaseIfma.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def x25519BaseIfma : Prog isa :=
+  Impl.Frame.X86_64.framed x25519BaseIfma.body
 
 end VG.Impl.X25519.X86_64.Base.Fn

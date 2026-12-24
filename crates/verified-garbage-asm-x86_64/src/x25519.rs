@@ -20,14 +20,14 @@ pub const VG_X25519_EXCHANGE_IFMA_FEATURES: verified_garbage_cpu::Features = ver
 /// * `scratch` must be valid for reads and writes of 4096 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `scalar` or `point` (distinct Rust objects never do).
-/// * None of `out`, `scalar`, `point` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `scalar`, `point` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512ifma`, `avx512vl`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_x25519_exchange_ifma(out: *mut [u8; 32], scalar: *const [u8; 32], point: *const [u8; 32], scratch: *mut [u64; 512]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "Vw=="
+        r#".base64 "VUiJ5VNX"
 call {vg_x25519_ifma}
-.base64 "WkjHwQAAAAAPtgJICcEPtkIBSAnBD7ZCAkgJwQ+2QgNICcEPtkIESAnBD7ZCBUgJwQ+2QgZICcEPtkIHSAnBD7ZCCEgJwQ+2QglICcEPtkIKSAnBD7ZCC0gJwQ+2QgxICcEPtkINSAnBD7ZCDkgJwQ+2Qg9ICcEPtkIQSAnBD7ZCEUgJwQ+2QhJICcEPtkITSAnBD7ZCFEgJwQ+2QhVICcEPtkIWSAnBD7ZCF0gJwQ+2QhhICcEPtkIZSAnBD7ZCGkgJwQ+2QhtICcEPtkIcSAnBD7ZCHUgJwQ+2Qh5ICcEPtkIfSAnBSIPpAUjB6T9Ig/EBSInIxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIPsGPYEJADzD39EJAhMiRwkSIPEGEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "WkjHwQAAAAAPtgJICcEPtkIBSAnBD7ZCAkgJwQ+2QgNICcEPtkIESAnBD7ZCBUgJwQ+2QgZICcEPtkIHSAnBD7ZCCEgJwQ+2QglICcEPtkIKSAnBD7ZCC0gJwQ+2QgxICcEPtkINSAnBD7ZCDkgJwQ+2Qg9ICcEPtkIQSAnBD7ZCEUgJwQ+2QhJICcEPtkITSAnBD7ZCFEgJwQ+2QhVICcEPtkIWSAnBD7ZCF0gJwQ+2QhhICcEPtkIZSAnBD7ZCGkgJwQ+2QhtICcEPtkIcSAnBD7ZCHUgJwQ+2Qh5ICcEPtkIfSAnBSIPpAUjB6T9Ig/EBSInIxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIPsGPYEJADzD39EJAhMiRwkSIPEGEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_x25519_ifma = sym super::x25519::vg_x25519_ifma::vg_x25519_ifma,
     )
@@ -50,14 +50,14 @@ pub const VG_X25519_EXCHANGE_ADX_FEATURES: verified_garbage_cpu::Features = veri
 /// * `scratch` must be valid for reads and writes of 4096 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `scalar` or `point` (distinct Rust objects never do).
-/// * None of `out`, `scalar`, `point` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `scalar`, `point` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_x25519_exchange_adx(out: *mut [u8; 32], scalar: *const [u8; 32], point: *const [u8; 32], scratch: *mut [u64; 512]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "Vw=="
+        r#".base64 "VUiJ5VNX"
 call {vg_x25519_adx}
-.base64 "WkjHwQAAAAAPtgJICcEPtkIBSAnBD7ZCAkgJwQ+2QgNICcEPtkIESAnBD7ZCBUgJwQ+2QgZICcEPtkIHSAnBD7ZCCEgJwQ+2QglICcEPtkIKSAnBD7ZCC0gJwQ+2QgxICcEPtkINSAnBD7ZCDkgJwQ+2Qg9ICcEPtkIQSAnBD7ZCEUgJwQ+2QhJICcEPtkITSAnBD7ZCFEgJwQ+2QhVICcEPtkIWSAnBD7ZCF0gJwQ+2QhhICcEPtkIZSAnBD7ZCGkgJwQ+2QhtICcEPtkIcSAnBD7ZCHUgJwQ+2Qh5ICcEPtkIfSAnBSIPpAUjB6T9Ig/EBSInIZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsGPYEJADzD39EJAhMiRwkSIPEGEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "WkjHwQAAAAAPtgJICcEPtkIBSAnBD7ZCAkgJwQ+2QgNICcEPtkIESAnBD7ZCBUgJwQ+2QgZICcEPtkIHSAnBD7ZCCEgJwQ+2QglICcEPtkIKSAnBD7ZCC0gJwQ+2QgxICcEPtkINSAnBD7ZCDkgJwQ+2Qg9ICcEPtkIQSAnBD7ZCEUgJwQ+2QhJICcEPtkITSAnBD7ZCFEgJwQ+2QhVICcEPtkIWSAnBD7ZCF0gJwQ+2QhhICcEPtkIZSAnBD7ZCGkgJwQ+2QhtICcEPtkIcSAnBD7ZCHUgJwQ+2Qh5ICcEPtkIfSAnBSIPpAUjB6T9Ig/EBSInIZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsGPYEJADzD39EJAhMiRwkSIPEGEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_x25519_adx = sym super::x25519::vg_x25519_adx::vg_x25519_adx,
     )
@@ -77,13 +77,13 @@ call {vg_x25519_adx}
 /// * `scratch` must be valid for reads and writes of 4096 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `scalar` or `point` (distinct Rust objects never do).
-/// * None of `out`, `scalar`, `point` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `scalar`, `point` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_x25519_exchange(out: *mut [u8; 32], scalar: *const [u8; 32], point: *const [u8; 32], scratch: *mut [u64; 512]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "Vw=="
+        r#".base64 "VUiJ5VNX"
 call {vg_x25519}
-.base64 "WkjHwQAAAAAPtgJICcEPtkIBSAnBD7ZCAkgJwQ+2QgNICcEPtkIESAnBD7ZCBUgJwQ+2QgZICcEPtkIHSAnBD7ZCCEgJwQ+2QglICcEPtkIKSAnBD7ZCC0gJwQ+2QgxICcEPtkINSAnBD7ZCDkgJwQ+2Qg9ICcEPtkIQSAnBD7ZCEUgJwQ+2QhJICcEPtkITSAnBD7ZCFEgJwQ+2QhVICcEPtkIWSAnBD7ZCF0gJwQ+2QhhICcEPtkIZSAnBD7ZCGkgJwQ+2QhtICcEPtkIcSAnBD7ZCHUgJwQ+2Qh5ICcEPtkIfSAnBSIPpAUjB6T9Ig/EBSInIZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsGPYEJADzD39EJAhMiRwkSIPEGEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "WkjHwQAAAAAPtgJICcEPtkIBSAnBD7ZCAkgJwQ+2QgNICcEPtkIESAnBD7ZCBUgJwQ+2QgZICcEPtkIHSAnBD7ZCCEgJwQ+2QglICcEPtkIKSAnBD7ZCC0gJwQ+2QgxICcEPtkINSAnBD7ZCDkgJwQ+2Qg9ICcEPtkIQSAnBD7ZCEUgJwQ+2QhJICcEPtkITSAnBD7ZCFEgJwQ+2QhVICcEPtkIWSAnBD7ZCF0gJwQ+2QhhICcEPtkIZSAnBD7ZCGkgJwQ+2QhtICcEPtkIcSAnBD7ZCHUgJwQ+2Qh5ICcEPtkIfSAnBSIPpAUjB6T9Ig/EBSInIZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsGPYEJADzD39EJAhMiRwkSIPEGEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_x25519 = sym super::x25519::vg_x25519::vg_x25519,
     )
@@ -105,12 +105,12 @@ pub const VG_X25519_BASE_IFMA_FEATURES: verified_garbage_cpu::Features = verifie
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `scalar` (distinct Rust objects never do).
-/// * None of `out`, `scalar` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `scalar` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2`, `adx`, `avx`, `avx2`, `avx512f`, `avx512ifma` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_x25519_base_ifma(out: *mut [u8; 32], scalar: *const [u8; 32], scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
-        r#".base64 "SIkaTIliEEyJahhMiXIgTIl6KEiJejBIidcx2w=="
+        r#".base64 "VUiJ5VNIiRpMiWIQTIlqGEyJciBMiXooSIl6MEiJ1zHb"
 20:
 .base64 "D7YEHkiJwkiD4gGIlN8AAwAASInCSNHqSIPiAYiU3wEDAABIicJIweoCSIPiAYiU3wIDAABIicJIweoDSIPiAYiU3wMDAABIicJIweoESIPiAYiU3wQDAABIicJIweoFSIPiAYiU3wUDAABIicJIweoGSIPiAYiU3wYDAABIicJIweoHSIPiAYiU3wcDAABIg8MBSMfAIAAAAEg5ww=="
 jne 20b
@@ -118,7 +118,7 @@ jne 20b
 call {vg_ed25519_comb_ifma}
 .base64 "TIuHgAAAAEwDR2BMi4+IAAAATBNPaEyLl5AAAABME1dwTIufmAAAAEwTX3hIGcBIg+AmSQHASYPRAEmD0gBJg9MASBnASIPgJkkBwEyJR0BMiU9ITIlXUEyJX1hMi4eAAAAATCtHYEyLj4gAAABMG09oTIuXkAAAAEwbV3BMi5+YAAAATBtfeEgZwEiD4CZJKcBJg9kASYPaAEmD2wBIGcBIg+AmSSnATImHgAAAAEyJj4gAAABMiZeQAAAATImfmAAAAA=="
 call {vg_gf25519_r64_invert}
-.base64 "SIuXIAIAADH2xGK79k9AxGL79ldIZkwPOPbIxGL79l9QZkwPOPbQxGL79mdYZkwPOPbYZkwPOPbmSIuXKAIAADH2xOL79k9A80wPOPbIZkwPOPbRxOL79k9I80wPOPbQZkwPOPbZxOL79k9Q80wPOPbYZkwPOPbhxGL79m9Y80wPOPbgZkwPOPbu80wPOPbuSIuXMAIAADH2xOL79k9A80wPOPbQZkwPOPbZxOL79k9I80wPOPbYZkwPOPbhxOL79k9Q80wPOPbgZkwPOPbpxGL79ndY80wPOPboZkwPOPb280wPOPb2SIuXOAIAADH2xOL79k9A80wPOPbYZkwPOPbhxOL79k9I80wPOPbgZkwPOPbpxOL79k9Q80wPOPboZkwPOPbxxGL79n9Y80wPOPbwZkwPOPb+80wPOPb+uiYAAAAx9sTC+/bM80wPOPbAZkwPOPbJxML79s3zTA849shmTA849tHEwvv2zvNMDzj20GZMDzj22cRC+/bn80wPOPbYZkwPOPbm80wPOPbmSdHjTRHkSdHrSWvEE0kBwEmD0QBJg9IASYPTAEyJR0BMiU9ITIlXUEyJX1hIi5cgAgAAMfbEYrv2T2DEYvv2V2hmTA849sjEYvv2X3BmTA849tDEYvv2Z3hmTA849thmTA849uZIi5coAgAAMfbE4vv2T2DzTA849shmTA849tHE4vv2T2jzTA849tBmTA849tnE4vv2T3DzTA849thmTA849uHEYvv2b3jzTA849uBmTA849u7zTA849u5Ii5cwAgAAMfbE4vv2T2DzTA849tBmTA849tnE4vv2T2jzTA849thmTA849uHE4vv2T3DzTA849uBmTA849unEYvv2d3jzTA849uhmTA849vbzTA849vZIi5c4AgAAMfbE4vv2T2DzTA849thmTA849uHE4vv2T2jzTA849uBmTA849unE4vv2T3DzTA849uhmTA849vHEYvv2f3jzTA849vBmTA849v7zTA849v66JgAAADH2xML79szzTA849sBmTA849snEwvv2zfNMDzj2yGZMDzj20cTC+/bO80wPOPbQZkwPOPbZxEL79ufzTA849thmTA849ubzTA849uZJ0eNNEeRJ0etJa8QTSQHASYPRAEmD0gBJg9MATIlHYEyJT2hMiVdwTIlfeEyLR0BMi09ITItXUEyLX1hMidhIweg/SLr/////////f0kh0zHJSCnBSIPhE0kByEmD0QBJg9IASYPTAE2JxEmDxBNNic1Jg9UATYnWSYPWAE2J30mD1wBMifhIweg/SSHXMclIKcFNMcRJIcxNMeBNMc1JIc1NMelNMdZJIc5NMfJNMd9JIc9NMftIifpIi38wSIsaTItiEEyLahhMi3IgTIt6KEyJB0yJTwhMiVcQTIlfGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Aj2BCQATIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIuXIAIAADH2xGK79k9AxGL79ldIZkwPOPbIxGL79l9QZkwPOPbQxGL79mdYZkwPOPbYZkwPOPbmSIuXKAIAADH2xOL79k9A80wPOPbIZkwPOPbRxOL79k9I80wPOPbQZkwPOPbZxOL79k9Q80wPOPbYZkwPOPbhxGL79m9Y80wPOPbgZkwPOPbu80wPOPbuSIuXMAIAADH2xOL79k9A80wPOPbQZkwPOPbZxOL79k9I80wPOPbYZkwPOPbhxOL79k9Q80wPOPbgZkwPOPbpxGL79ndY80wPOPboZkwPOPb280wPOPb2SIuXOAIAADH2xOL79k9A80wPOPbYZkwPOPbhxOL79k9I80wPOPbgZkwPOPbpxOL79k9Q80wPOPboZkwPOPbxxGL79n9Y80wPOPbwZkwPOPb+80wPOPb+uiYAAAAx9sTC+/bM80wPOPbAZkwPOPbJxML79s3zTA849shmTA849tHEwvv2zvNMDzj20GZMDzj22cRC+/bn80wPOPbYZkwPOPbm80wPOPbmSdHjTRHkSdHrSWvEE0kBwEmD0QBJg9IASYPTAEyJR0BMiU9ITIlXUEyJX1hIi5cgAgAAMfbEYrv2T2DEYvv2V2hmTA849sjEYvv2X3BmTA849tDEYvv2Z3hmTA849thmTA849uZIi5coAgAAMfbE4vv2T2DzTA849shmTA849tHE4vv2T2jzTA849tBmTA849tnE4vv2T3DzTA849thmTA849uHEYvv2b3jzTA849uBmTA849u7zTA849u5Ii5cwAgAAMfbE4vv2T2DzTA849tBmTA849tnE4vv2T2jzTA849thmTA849uHE4vv2T3DzTA849uBmTA849unEYvv2d3jzTA849uhmTA849vbzTA849vZIi5c4AgAAMfbE4vv2T2DzTA849thmTA849uHE4vv2T2jzTA849uBmTA849unE4vv2T3DzTA849uhmTA849vHEYvv2f3jzTA849vBmTA849v7zTA849v66JgAAADH2xML79szzTA849sBmTA849snEwvv2zfNMDzj2yGZMDzj20cTC+/bO80wPOPbQZkwPOPbZxEL79ufzTA849thmTA849ubzTA849uZJ0eNNEeRJ0etJa8QTSQHASYPRAEmD0gBJg9MATIlHYEyJT2hMiVdwTIlfeEyLR0BMi09ITItXUEyLX1hMidhIweg/SLr/////////f0kh0zHJSCnBSIPhE0kByEmD0QBJg9IASYPTAE2JxEmDxBNNic1Jg9UATYnWSYPWAE2J30mD1wBMifhIweg/SSHXMclIKcFNMcRJIcxNMeBNMc1JIc1NMelNMdZJIc5NMfJNMd9JIc9NMftIifpIi38wSIsaTItiEEyLahhMi3IgTIt6KEyJB0yJTwhMiVcQTIlfGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Aj2BCQATIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_ed25519_comb_ifma = sym super::ed25519::vg_ed25519_comb_ifma::vg_ed25519_comb_ifma,
         vg_gf25519_r64_invert = sym super::ed25519::vg_gf25519_r64_invert::vg_gf25519_r64_invert,
@@ -141,12 +141,12 @@ pub const VG_X25519_BASE_ADX_FEATURES: verified_garbage_cpu::Features = verified
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `scalar` (distinct Rust objects never do).
-/// * None of `out`, `scalar` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `scalar` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_x25519_base_adx(out: *mut [u8; 32], scalar: *const [u8; 32], scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
-        r#".base64 "SIkaTIliEEyJahhMiXIgTIl6KEiJejBIidcx2w=="
+        r#".base64 "VUiJ5VNIiRpMiWIQTIlqGEyJciBMiXooSIl6MEiJ1zHb"
 20:
 .base64 "D7YEHkiJwkiD4gGIlN8AAwAASInCSNHqSIPiAYiU3wEDAABIicJIweoCSIPiAYiU3wIDAABIicJIweoDSIPiAYiU3wMDAABIicJIweoESIPiAYiU3wQDAABIicJIweoFSIPiAYiU3wUDAABIicJIweoGSIPiAYiU3wYDAABIicJIweoHSIPiAYiU3wcDAABIg8MBSMfAIAAAAEg5ww=="
 jne 20b
@@ -182,7 +182,7 @@ call {vg_ed25519_r64_add_affine_ext_adx}
 jne 21b
 .base64 "TIuHgAAAAEwDR2BMi4+IAAAATBNPaEyLl5AAAABME1dwTIufmAAAAEwTX3hIGcBIg+AmSQHASYPRAEmD0gBJg9MASBnASIPgJkkBwEyJR0BMiU9ITIlXUEyJX1hMi4eAAAAATCtHYEyLj4gAAABMG09oTIuXkAAAAEwbV3BMi5+YAAAATBtfeEgZwEiD4CZJKcBJg9kASYPaAEmD2wBIGcBIg+AmSSnATImHgAAAAEyJj4gAAABMiZeQAAAATImfmAAAAA=="
 call {vg_gf25519_r64_invert}
-.base64 "SIuXIAIAADH2xGK79k9AxGL79ldIZkwPOPbIxGL79l9QZkwPOPbQxGL79mdYZkwPOPbYZkwPOPbmSIuXKAIAADH2xOL79k9A80wPOPbIZkwPOPbRxOL79k9I80wPOPbQZkwPOPbZxOL79k9Q80wPOPbYZkwPOPbhxGL79m9Y80wPOPbgZkwPOPbu80wPOPbuSIuXMAIAADH2xOL79k9A80wPOPbQZkwPOPbZxOL79k9I80wPOPbYZkwPOPbhxOL79k9Q80wPOPbgZkwPOPbpxGL79ndY80wPOPboZkwPOPb280wPOPb2SIuXOAIAADH2xOL79k9A80wPOPbYZkwPOPbhxOL79k9I80wPOPbgZkwPOPbpxOL79k9Q80wPOPboZkwPOPbxxGL79n9Y80wPOPbwZkwPOPb+80wPOPb+uiYAAAAx9sTC+/bM80wPOPbAZkwPOPbJxML79s3zTA849shmTA849tHEwvv2zvNMDzj20GZMDzj22cRC+/bn80wPOPbYZkwPOPbm80wPOPbmSdHjTRHkSdHrSWvEE0kBwEmD0QBJg9IASYPTAEyJR0BMiU9ITIlXUEyJX1hIi5cgAgAAMfbEYrv2T2DEYvv2V2hmTA849sjEYvv2X3BmTA849tDEYvv2Z3hmTA849thmTA849uZIi5coAgAAMfbE4vv2T2DzTA849shmTA849tHE4vv2T2jzTA849tBmTA849tnE4vv2T3DzTA849thmTA849uHEYvv2b3jzTA849uBmTA849u7zTA849u5Ii5cwAgAAMfbE4vv2T2DzTA849tBmTA849tnE4vv2T2jzTA849thmTA849uHE4vv2T3DzTA849uBmTA849unEYvv2d3jzTA849uhmTA849vbzTA849vZIi5c4AgAAMfbE4vv2T2DzTA849thmTA849uHE4vv2T2jzTA849uBmTA849unE4vv2T3DzTA849uhmTA849vHEYvv2f3jzTA849vBmTA849v7zTA849v66JgAAADH2xML79szzTA849sBmTA849snEwvv2zfNMDzj2yGZMDzj20cTC+/bO80wPOPbQZkwPOPbZxEL79ufzTA849thmTA849ubzTA849uZJ0eNNEeRJ0etJa8QTSQHASYPRAEmD0gBJg9MATIlHYEyJT2hMiVdwTIlfeEyLR0BMi09ITItXUEyLX1hMidhIweg/SLr/////////f0kh0zHJSCnBSIPhE0kByEmD0QBJg9IASYPTAE2JxEmDxBNNic1Jg9UATYnWSYPWAE2J30mD1wBMifhIweg/SSHXMclIKcFNMcRJIcxNMeBNMc1JIc1NMelNMdZJIc5NMfJNMd9JIc9NMftIifpIi38wSIsaTItiEEyLahhMi3IgTIt6KEyJB0yJTwhMiVcQTIlfGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Aj2BCQATIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIuXIAIAADH2xGK79k9AxGL79ldIZkwPOPbIxGL79l9QZkwPOPbQxGL79mdYZkwPOPbYZkwPOPbmSIuXKAIAADH2xOL79k9A80wPOPbIZkwPOPbRxOL79k9I80wPOPbQZkwPOPbZxOL79k9Q80wPOPbYZkwPOPbhxGL79m9Y80wPOPbgZkwPOPbu80wPOPbuSIuXMAIAADH2xOL79k9A80wPOPbQZkwPOPbZxOL79k9I80wPOPbYZkwPOPbhxOL79k9Q80wPOPbgZkwPOPbpxGL79ndY80wPOPboZkwPOPb280wPOPb2SIuXOAIAADH2xOL79k9A80wPOPbYZkwPOPbhxOL79k9I80wPOPbgZkwPOPbpxOL79k9Q80wPOPboZkwPOPbxxGL79n9Y80wPOPbwZkwPOPb+80wPOPb+uiYAAAAx9sTC+/bM80wPOPbAZkwPOPbJxML79s3zTA849shmTA849tHEwvv2zvNMDzj20GZMDzj22cRC+/bn80wPOPbYZkwPOPbm80wPOPbmSdHjTRHkSdHrSWvEE0kBwEmD0QBJg9IASYPTAEyJR0BMiU9ITIlXUEyJX1hIi5cgAgAAMfbEYrv2T2DEYvv2V2hmTA849sjEYvv2X3BmTA849tDEYvv2Z3hmTA849thmTA849uZIi5coAgAAMfbE4vv2T2DzTA849shmTA849tHE4vv2T2jzTA849tBmTA849tnE4vv2T3DzTA849thmTA849uHEYvv2b3jzTA849uBmTA849u7zTA849u5Ii5cwAgAAMfbE4vv2T2DzTA849tBmTA849tnE4vv2T2jzTA849thmTA849uHE4vv2T3DzTA849uBmTA849unEYvv2d3jzTA849uhmTA849vbzTA849vZIi5c4AgAAMfbE4vv2T2DzTA849thmTA849uHE4vv2T2jzTA849uBmTA849unE4vv2T3DzTA849uhmTA849vHEYvv2f3jzTA849vBmTA849v7zTA849v66JgAAADH2xML79szzTA849sBmTA849snEwvv2zfNMDzj2yGZMDzj20cTC+/bO80wPOPbQZkwPOPbZxEL79ufzTA849thmTA849ubzTA849uZJ0eNNEeRJ0etJa8QTSQHASYPRAEmD0gBJg9MATIlHYEyJT2hMiVdwTIlfeEyLR0BMi09ITItXUEyLX1hMidhIweg/SLr/////////f0kh0zHJSCnBSIPhE0kByEmD0QBJg9IASYPTAE2JxEmDxBNNic1Jg9UATYnWSYPWAE2J30mD1wBMifhIweg/SSHXMclIKcFNMcRJIcxNMeBNMc1JIc1NMelNMdZJIc5NMfJNMd9JIc9NMftIifpIi38wSIsaTItiEEyLahhMi3IgTIt6KEyJB0yJTwhMiVcQTIlfGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Aj2BCQATIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_ed25519_r64_double_ext_adx = sym super::ed25519::vg_ed25519_r64_double_ext_adx::vg_ed25519_r64_double_ext_adx,
         vg_ed25519_r64_add_affine_ext_adx = sym super::ed25519::vg_ed25519_r64_add_affine_ext_adx::vg_ed25519_r64_add_affine_ext_adx,
@@ -204,11 +204,11 @@ call {vg_gf25519_r64_invert}
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `scalar` (distinct Rust objects never do).
-/// * None of `out`, `scalar` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `scalar` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_x25519_base(out: *mut [u8; 32], scalar: *const [u8; 32], scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
-        r#".base64 "SIkaTIliEEyJahhMiXIgTIl6KEiJejBIidcx2w=="
+        r#".base64 "VUiJ5VNIiRpMiWIQTIlqGEyJciBMiXooSIl6MEiJ1zHb"
 20:
 .base64 "D7YEHkiJwkiD4gGIlN8AAwAASInCSNHqSIPiAYiU3wEDAABIicJIweoCSIPiAYiU3wIDAABIicJIweoDSIPiAYiU3wMDAABIicJIweoESIPiAYiU3wQDAABIicJIweoFSIPiAYiU3wUDAABIicJIweoGSIPiAYiU3wYDAABIicJIweoHSIPiAYiU3wcDAABIg8MBSMfAIAAAAEg5ww=="
 jne 20b
@@ -242,7 +242,7 @@ call {vg_ed25519_r64_add_affine_ext}
 jne 21b
 .base64 "TIuHgAAAAEwDR2BMi4+IAAAATBNPaEyLl5AAAABME1dwTIufmAAAAEwTX3hIGcBIg+AmSQHASYPRAEmD0gBJg9MASBnASIPgJkkBwEyJR0BMiU9ITIlXUEyJX1hMi4eAAAAATCtHYEyLj4gAAABMG09oTIuXkAAAAEwbV3BMi5+YAAAATBtfeEgZwEiD4CZJKcBJg9kASYPaAEmD2wBIGcBIg+AmSSnATImHgAAAAEyJj4gAAABMiZeQAAAATImfmAAAAA=="
 call {vg_gf25519_r64_invert}
-.base64 "TIu3IAIAAEyLvygCAABIi48wAgAASIu3OAIAAEiLR0BJ9+ZJicBJidFFMdJFMdtIi0dASffnSQHBSRHSSItHSEn35kkBwUkR0kmD0wBFMeRIi0dASPfhSQHCSRHTSYPUAEiLR0hJ9+dJAcJJEdNJg9QASItHUEn35kkBwkkR00mD1ABFMe1Ii0dASPfmSQHDSRHUSYPVAEiLR0hI9+FJAcNJEdRJg9UASItHUEn350kBw0kR1EmD1QBIi0dYSffmSQHDSRHUSYPVAEUx9kiLR0hI9+ZJAcRJEdVJg9YASItHUEj34UkBxEkR1UmD1gBIi0dYSffnSQHESRHVSYPWAEUx/0iLR1BI9+ZJAcVJEdZJg9cASItHWEj34UkBxUkR1kmD1wBIi0dYSPfmSQHGSRHXuSYAAABMieBI9+FJAcBJEdFIGfZMiehI9+FIKfJJAcFJEdJIGfZMifBI9+FIKfJJAcJJEdNIGfZMifhI9+FIKfJJAcNIg9IASYnUSdHjTRHkSdHrSWvEE0kBwEmD0QBJg9IASYPTAEyJR0BMiU9ITIlXUEyJX1hMi7cgAgAATIu/KAIAAEiLjzACAABIi7c4AgAASItHYEn35kmJwEmJ0UUx0kUx20iLR2BJ9+dJAcFJEdJIi0doSffmSQHBSRHSSYPTAEUx5EiLR2BI9+FJAcJJEdNJg9QASItHaEn350kBwkkR00mD1ABIi0dwSffmSQHCSRHTSYPUAEUx7UiLR2BI9+ZJAcNJEdRJg9UASItHaEj34UkBw0kR1EmD1QBIi0dwSffnSQHDSRHUSYPVAEiLR3hJ9+ZJAcNJEdRJg9UARTH2SItHaEj35kkBxEkR1UmD1gBIi0dwSPfhSQHESRHVSYPWAEiLR3hJ9+dJAcRJEdVJg9YARTH/SItHcEj35kkBxUkR1kmD1wBIi0d4SPfhSQHFSRHWSYPXAEiLR3hI9+ZJAcZJEde5JgAAAEyJ4Ej34UkBwEkR0UgZ9kyJ6Ej34Ugp8kkBwUkR0kgZ9kyJ8Ej34Ugp8kkBwkkR00gZ9kyJ+Ej34Ugp8kkBw0iD0gBJidRJ0eNNEeRJ0etJa8QTSQHASYPRAEmD0gBJg9MATIlHYEyJT2hMiVdwTIlfeEyLR0BMi09ITItXUEyLX1hMidhIweg/SLr/////////f0kh0zHJSCnBSIPhE0kByEmD0QBJg9IASYPTAE2JxEmDxBNNic1Jg9UATYnWSYPWAE2J30mD1wBMifhIweg/SSHXMclIKcFNMcRJIcxNMeBNMc1JIc1NMelNMdZJIc5NMfJNMd9JIc9NMftIifpIi38wSIsaTItiEEyLahhMi3IgTIt6KEyJB0yJTwhMiVcQTIlfGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Aj2BCQATIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "TIu3IAIAAEyLvygCAABIi48wAgAASIu3OAIAAEiLR0BJ9+ZJicBJidFFMdJFMdtIi0dASffnSQHBSRHSSItHSEn35kkBwUkR0kmD0wBFMeRIi0dASPfhSQHCSRHTSYPUAEiLR0hJ9+dJAcJJEdNJg9QASItHUEn35kkBwkkR00mD1ABFMe1Ii0dASPfmSQHDSRHUSYPVAEiLR0hI9+FJAcNJEdRJg9UASItHUEn350kBw0kR1EmD1QBIi0dYSffmSQHDSRHUSYPVAEUx9kiLR0hI9+ZJAcRJEdVJg9YASItHUEj34UkBxEkR1UmD1gBIi0dYSffnSQHESRHVSYPWAEUx/0iLR1BI9+ZJAcVJEdZJg9cASItHWEj34UkBxUkR1kmD1wBIi0dYSPfmSQHGSRHXuSYAAABMieBI9+FJAcBJEdFIGfZMiehI9+FIKfJJAcFJEdJIGfZMifBI9+FIKfJJAcJJEdNIGfZMifhI9+FIKfJJAcNIg9IASYnUSdHjTRHkSdHrSWvEE0kBwEmD0QBJg9IASYPTAEyJR0BMiU9ITIlXUEyJX1hMi7cgAgAATIu/KAIAAEiLjzACAABIi7c4AgAASItHYEn35kmJwEmJ0UUx0kUx20iLR2BJ9+dJAcFJEdJIi0doSffmSQHBSRHSSYPTAEUx5EiLR2BI9+FJAcJJEdNJg9QASItHaEn350kBwkkR00mD1ABIi0dwSffmSQHCSRHTSYPUAEUx7UiLR2BI9+ZJAcNJEdRJg9UASItHaEj34UkBw0kR1EmD1QBIi0dwSffnSQHDSRHUSYPVAEiLR3hJ9+ZJAcNJEdRJg9UARTH2SItHaEj35kkBxEkR1UmD1gBIi0dwSPfhSQHESRHVSYPWAEiLR3hJ9+dJAcRJEdVJg9YARTH/SItHcEj35kkBxUkR1kmD1wBIi0d4SPfhSQHFSRHWSYPXAEiLR3hI9+ZJAcZJEde5JgAAAEyJ4Ej34UkBwEkR0UgZ9kyJ6Ej34Ugp8kkBwUkR0kgZ9kyJ8Ej34Ugp8kkBwkkR00gZ9kyJ+Ej34Ugp8kkBw0iD0gBJidRJ0eNNEeRJ0etJa8QTSQHASYPRAEmD0gBJg9MATIlHYEyJT2hMiVdwTIlfeEyLR0BMi09ITItXUEyLX1hMidhIweg/SLr/////////f0kh0zHJSCnBSIPhE0kByEmD0QBJg9IASYPTAE2JxEmDxBNNic1Jg9UATYnWSYPWAE2J30mD1wBMifhIweg/SSHXMclIKcFNMcRJIcxNMeBNMc1JIc1NMelNMdZJIc5NMfJNMd9JIc9NMftIifpIi38wSIsaTItiEEyLahhMi3IgTIt6KEyJB0yJTwhMiVcQTIlfGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Aj2BCQATIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_ed25519_r64_double_ext = sym super::ed25519::vg_ed25519_r64_double_ext::vg_ed25519_r64_double_ext,
         vg_ed25519_r64_add_affine_ext = sym super::ed25519::vg_ed25519_r64_add_affine_ext::vg_ed25519_r64_add_affine_ext,
