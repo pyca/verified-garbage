@@ -77,16 +77,32 @@ theorem gpr_setVy' (t : State) (d : VReg) (v : BitVec 256) : (t.setVy d v).gpr =
     (t.setVy d v).zf = t.zf ∧ (t.setVy d v).sf = t.sf ∧ (t.setVy d v).of = t.of := by
   cases d <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
+/-- `t'` has `t`'s general registers and flags. -/
+def Kp (t t' : State) : Prop := t'.gpr = t.gpr ∧ t'.cf = t.cf ∧ t'.zf = t.zf ∧ t'.sf = t.sf ∧ t'.of = t.of
+
+theorem Kp.refl (t : State) : Kp t t := ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+theorem Kp.trans {t t₁ t₂ : State} (h : Kp t t₁) (h' : Kp t₁ t₂) : Kp t t₂ :=
+  ⟨h'.1.trans h.1, h'.2.1.trans h.2.1, h'.2.2.1.trans h.2.2.1, h'.2.2.2.1.trans h.2.2.2.1, h'.2.2.2.2.trans h.2.2.2.2⟩
+
+theorem Kp.sc {t t' : State} (h : Kp t t') : Sc t' t.gpr t.cf t.zf t.sf t.of = t' := by
+  obtain ⟨h1, h2, h3, h4, h5⟩ := h
+  rw [← h1, ← h2, ← h3, ← h4, ← h5]; rfl
+
+theorem kp_setVy (t : State) (d : VReg) (v : BitVec 256) : Kp t (t.setVy d v) := by
+  obtain ⟨a, b, c, d, e⟩ := gpr_setVy' t d v
+  exact ⟨a, b, c, d, e⟩
+
 /-- A safe instruction, on `t` but for its general registers and flags, does what its rebased form does on `t`. -/
 theorem exec_rb {b : Reg} {i : Instr} (hs : safeI b i = true) {δ : Int} {t t' : State} {g : Reg → BitVec 64} {c z sg o : Option Bool}
     (h : g b = t.gpr .rdi + BitVec.ofInt 64 δ) (e : exec (rbI δ i) t = some t') :
-    exec i (Sc t g c z sg o) = some (Sc t' g c z sg o) ∧ t'.gpr = t.gpr := by
+    exec i (Sc t g c z sg o) = some (Sc t' g c z sg o) ∧ Kp t t' := by
   cases i with
   | evLoad d m =>
     simp only [safeI, Bool.and_eq_true, beq_iff_eq] at hs
     simp only [rbI, exec] at e
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.1 e
-    refine ⟨?_, (gpr_setVy' _ _ _).1⟩
+    refine ⟨?_, kp_setVy _ _ _⟩
     simp only [exec, ea_rb hs.1 hs.2 h]
     rw [show (Sc t g c z sg o).load256 (t.ea (rbM δ m)) = t.load256 (t.ea (rbM δ m)) from rfl, hv, Option.map_some, setVy_Sc]
   | evStore m r =>
@@ -95,7 +111,7 @@ theorem exec_rb {b : Reg} {i : Instr} (hs : safeI b i = true) {δ : Int} {t t' :
     split at e
     · rename_i hin
       cases e
-      refine ⟨?_, rfl⟩
+      refine ⟨?_, Kp.refl _⟩
       simp only [exec, ea_rb hs.1 hs.2 h, State.store256, show InRegions (Sc t g c z sg o).wr (t.ea (rbM δ m)) 32 from hin, ↓reduceIte]
       rfl
     · cases e
@@ -106,7 +122,7 @@ theorem exec_rb {b : Reg} {i : Instr} (hs : safeI b i = true) {δ : Int} {t t' :
     all_goals
       simp only [exec, Option.some.injEq] at e
       subst e
-      exact ⟨congrArg some (setVy_Sc _ _ _ _ _ _ _ _), (gpr_setVy' _ _ _).1⟩
+      exact ⟨congrArg some (setVy_Sc _ _ _ _ _ _ _ _), kp_setVy _ _ _⟩
   | kAddSubBcst sub d k a m =>
     simp only [safeI, Bool.and_eq_true, beq_iff_eq] at hs
     simp only [rbI] at e
@@ -115,7 +131,7 @@ theorem exec_rb {b : Reg} {i : Instr} (hs : safeI b i = true) {δ : Int} {t t' :
     all_goals
       simp only [exec] at e
       obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.1 e
-      refine ⟨?_, (gpr_setVy' _ _ _).1⟩
+      refine ⟨?_, kp_setVy _ _ _⟩
       simp only [exec, ea_rb hs.1 hs.2 h]
       rw [show (Sc t g c z sg o).load64 (t.ea (rbM δ m)) = t.load64 (t.ea (rbM δ m)) from rfl, hv, Option.map_some, setVy_Sc]
       rfl
@@ -123,21 +139,35 @@ theorem exec_rb {b : Reg} {i : Instr} (hs : safeI b i = true) {δ : Int} {t t' :
     simp only [rbI, exec, Option.some.injEq] at e
     subst e
     refine ⟨congrArg some (eop_Sc _ _ _ _ _ _ op hs), ?_⟩
-    cases op <;> first | (simp only [EOp.exec]; exact (gpr_setVy' _ _ _).1) | cases hs
+    cases op <;> first | (simp only [EOp.exec]; exact kp_setVy _ _ _) | cases hs
   | _ => cases hs
 
 /-- A safe block, likewise. -/
 theorem block_rb {b : Reg} {δ : Int} {g : Reg → BitVec 64} {c z sg o : Option Bool} :
     ∀ (is : List Instr), is.all (safeI b) = true → ∀ {t : State} {Q : State → Prop}, g b = t.gpr .rdi + BitVec.ofInt 64 δ →
       WP isa (.block (is.map (rbI δ))) t Q →
-      WP isa (.block is) (Sc t g c z sg o) fun u => ∃ t', Q t' ∧ t'.gpr = t.gpr ∧ u = Sc t' g c z sg o
-  | [], _, t, _, _, hw => WP.block_nil ⟨t, WP.block_nil_iff.1 hw, rfl, rfl⟩
+      WP isa (.block is) (Sc t g c z sg o) fun u => ∃ t', Q t' ∧ Kp t t' ∧ u = Sc t' g c z sg o
+  | [], _, t, _, _, hw => WP.block_nil ⟨t, WP.block_nil_iff.1 hw, Kp.refl _, rfl⟩
   | i :: is, hs, t, Q, h, hw => by
     simp only [List.all_cons, Bool.and_eq_true] at hs
     obtain ⟨t₁, e, hw⟩ := WP.block_cons_iff.1 hw
     obtain ⟨e', hg⟩ := exec_rb hs.1 h e
-    refine WP.block_cons_iff.2 ⟨_, e', WP.mono (block_rb is hs.2 (by rw [hg]; exact h) hw) fun u ⟨t', hq, hg', hu⟩ =>
-      ⟨t', hq, hg'.trans hg, hu⟩⟩
+    refine WP.block_cons_iff.2 ⟨_, e', WP.mono (block_rb is hs.2 (by rw [hg.1]; exact h) hw) fun u ⟨t', hq, hg', hu⟩ =>
+      ⟨t', hq, hg.trans hg', hu⟩⟩
+
+/-- A safe block whose base register is `rdi` plus `δ` does what its rebased form does, and keeps the general registers and
+flags. -/
+theorem block_rb_kp {b : Reg} {δ : Int} {is : List Instr} (hs : is.all (safeI b) = true) {u : State} {Q : State → Prop}
+    (h : u.gpr b = u.gpr .rdi + BitVec.ofInt 64 δ) (hw : WP isa (.block (is.map (rbI δ))) u Q) :
+    WP isa (.block is) u fun v => Q v ∧ Kp u v :=
+  WP.mono (block_rb (c := u.cf) (z := u.zf) (sg := u.sf) (o := u.of) is hs h hw) fun _ ⟨_, hq, hk, hu⟩ => by
+    rw [hu, hk.sc]; exact ⟨hq, hk⟩
+
+/-- A safe block whose base register is `rdi` plus `δ` does what its rebased form does. -/
+theorem block_rb_self {b : Reg} {δ : Int} {is : List Instr} (hs : is.all (safeI b) = true) {u : State} {Q : State → Prop}
+    (h : u.gpr b = u.gpr .rdi + BitVec.ofInt 64 δ) (hw : WP isa (.block (is.map (rbI δ))) u Q) : WP isa (.block is) u Q :=
+  WP.mono (block_rb (c := u.cf) (z := u.zf) (sg := u.sf) (o := u.of) is hs h hw) fun _ ⟨_, hq, hk, hu⟩ => by
+    rw [hu, hk.sc]; exact hq
 
 theorem unrollFrom_succ (body : List Instr) {j : Nat} (hj : j < 8) :
     unrollFrom body j = body.map (rbI ((32 * j : Nat) : Int)) ++ unrollFrom body (j + 1) := by
@@ -187,13 +217,13 @@ theorem loop_ok {body : List Instr} (hs : body.all (safeI .r11) = true) {s : Sta
     · show Option.map (!·) (some (g .rcx - (1 : BitVec 32).signExtend 64 == 0#64)) = some false
       rw [gcx, imm32_1, cnt_zero j hj, e]; rfl
     · rw [e] at hq; exact (WP.block_nil_iff.1 (unrollFrom_eight body ▸ hq))
-    · refine ⟨hg'.trans hgt, _, _, _, _, _, rfl, ?_, ?_, fun r h1 h2 => ?_⟩
+    · refine ⟨hg'.1.trans hgt, _, _, _, _, _, rfl, ?_, ?_, fun r h1 h2 => ?_⟩
       · simp only [gpr_arith, gpr_Sc, State.setReg, show Reg.r11 ≠ Reg.rcx by decide, show Reg.rcx ≠ Reg.r11 by decide, ↓reduceIte, g11, gcx, imm32_32, imm32_1, ptr_step, cnt_step j hj]
         rw [e]
       · simp only [gpr_arith, gpr_Sc, State.setReg, show Reg.rcx ≠ Reg.r11 by decide, ↓reduceIte, g11, gcx, imm32_32, imm32_1, ptr_step, cnt_step j hj]
         rw [e]; rfl
       · simp only [gpr_arith, gpr_Sc, State.setReg, h1, h2, ↓reduceIte, gr r h1 h2]
-  · refine .inr ⟨?_, 8 - (j + 1), by omega, j + 1, rfl, by omega, t', _, _, _, _, _, rfl, hg'.trans hgt, ?_, ?_,
+  · refine .inr ⟨?_, 8 - (j + 1), by omega, j + 1, rfl, by omega, t', _, _, _, _, _, rfl, hg'.1.trans hgt, ?_, ?_,
       fun r h1 h2 => ?_, hq⟩
     · show Option.map (!·) (some (g .rcx - (1 : BitVec 32).signExtend 64 == 0#64)) = some true
       rw [gcx, imm32_1, cnt_zero j hj]; simp [e]
