@@ -78,10 +78,24 @@ theorem doitStep_eq {w : Regs Word} {s : VG.Proof.Divstep52.State} (h : VG.Proof
   unfold doitStep tenStep
   rw [ha, bzhi_doit hg]
 
+/-- What the steps leave alone: everything but the general-purpose registers and the flags. -/
+def rest (s : State) :=
+  (s.xmm, s.ymmHi, s.zmmHi, s.ymmH, s.zmmHiH, s.mxcsr, s.kreg, s.mem, s.rd, s.wr, s.unknowns, s.syms)
+
+theorem rest_setReg (s : State) (r : Reg) (v : BitVec 64) : rest (s.setReg r v) = rest s := rfl
+theorem rest_setFlags (s : State) (a b c d : Option Bool) : rest (s.setFlags a b c d) = rest s := rfl
+theorem rest_arithFlags (s : State) {w : Nat} (x : BitVec w) (c o : Bool) : rest (arithFlags s x c o) = rest s :=
+  rfl
+
+/-- `s'` is `s` but for the registers `rs` and the flags. -/
+def GFrame (rs : List Reg) (s s' : State) : Prop :=
+  rest s' = rest s ∧ ∀ r, r ∉ rs → s'.gpr r = s.gpr r
+
 theorem stepCode_ok (s : State) {B c T H z i m : Reg}
     (hd : [Reg.r9, .r10, B, c, T, H, z, i, m].Nodup) (h10 : s.gpr .r10 = 0) :
     WP isa (.block (stepCode B c T H z i m)) s fun s' =>
-      (⟨s'.gpr .r9, s'.gpr H, s'.gpr i⟩ : Regs Word) = doitStep ⟨s.gpr .r9, s.gpr B, s.gpr c⟩ := by
+      (⟨s'.gpr .r9, s'.gpr H, s'.gpr i⟩ : Regs Word) = doitStep ⟨s.gpr .r9, s.gpr B, s.gpr c⟩ ∧
+      GFrame [.r9, T, H, z, i, m] s s' := by
   have n1 : ¬ Reg.r9 = B := by intro h; simp [h] at hd
   have m1 : ¬ B = Reg.r9 := fun h => n1 h.symm
   have n2 : ¬ Reg.r9 = c := by intro h; simp [h] at hd
@@ -161,13 +175,22 @@ theorem stepCode_ok (s : State) {B c T H z i m : Reg}
   rw [hA, hG, hC]
   by_cases hz : (G &&& 128 == 0) = true
   · have hc : ((C.sshiftRight 63).toNat < (0 : BitVec 64).toNat) = False := by simp
-    irun [stepCode, execCmov, eval, execNeg, RegUpd.zf_setReg, RegUpd.zf_arithFlags, RegUpd.cf_setReg,
-      RegUpd.cf_arithFlags, RegUpd.cf_setFlags, hA, hG, hC, h10, sx, hz, hc, BitVec.ult, decide_true, decide_false, State.ea, ofInt1, VG.Proof.Divstep52.sar, n1, m1, n2, m2, n3, m3, n4, m4, n5, m5, n6, m6, n7, m7, n8, m8, n9, m9, n10, m10, n11, m11, n12, m12, n13, m13, n14, m14, n15, m15, n16, m16, n17, m17, n18, m18, n19, m19, n20, m20, n21, m21, n22, m22, n23, m23, n24, m24, n25, m25, n26, m26, n27, m27, n28, m28, n29, m29, n30, m30, n31, m31, n32, m32, n33, m33, n34, m34, n35, m35]
+    irun [stepCode, execCmov, eval, execNeg, RegUpd.zf_setReg, RegUpd.zf_arithFlags, RegUpd.cf_setReg, RegUpd.cf_arithFlags, RegUpd.cf_setFlags, hA, hG, hC, h10, sx, hz, hc, BitVec.ult, decide_true, decide_false, State.ea, ofInt1, VG.Proof.Divstep52.sar, GFrame, rest_setReg, rest_setFlags, rest_arithFlags, n1, m1, n2, m2, n3, m3, n4, m4, n5, m5, n6, m6, n7, m7, n8, m8, n9, m9, n10, m10, n11, m11, n12, m12, n13, m13, n14, m14, n15, m15, n16, m16, n17, m17, n18, m18, n19, m19, n20, m20, n21, m21, n22, m22, n23, m23, n24, m24, n25, m25, n26, m26, n27, m27, n28, m28, n29, m29, n30, m30, n31, m31, n32, m32, n33, m33, n34, m34, n35, m35]
+    intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    obtain ⟨q1, q2, q3, q4, q5, q6⟩ := hr
+    simp only [q2, q3, q4, q5, q6, ↓reduceIte]
   · by_cases hc : (C.sshiftRight 63).toNat < A.toNat
-    · irun [stepCode, execCmov, eval, execNeg, RegUpd.zf_setReg, RegUpd.zf_arithFlags, RegUpd.cf_setReg,
-        RegUpd.cf_arithFlags, RegUpd.cf_setFlags, hA, hG, hC, h10, sx, hz, hc, BitVec.ult, decide_true, decide_false, State.ea, ofInt1, VG.Proof.Divstep52.sar, n1, m1, n2, m2, n3, m3, n4, m4, n5, m5, n6, m6, n7, m7, n8, m8, n9, m9, n10, m10, n11, m11, n12, m12, n13, m13, n14, m14, n15, m15, n16, m16, n17, m17, n18, m18, n19, m19, n20, m20, n21, m21, n22, m22, n23, m23, n24, m24, n25, m25, n26, m26, n27, m27, n28, m28, n29, m29, n30, m30, n31, m31, n32, m32, n33, m33, n34, m34, n35, m35]
-      rw [show (0 : BitVec 64) - C = -C from BitVec.zero_sub C]
-    · irun [stepCode, execCmov, eval, execNeg, RegUpd.zf_setReg, RegUpd.zf_arithFlags, RegUpd.cf_setReg,
-        RegUpd.cf_arithFlags, RegUpd.cf_setFlags, hA, hG, hC, h10, sx, hz, hc, BitVec.ult, decide_true, decide_false, State.ea, ofInt1, VG.Proof.Divstep52.sar, n1, m1, n2, m2, n3, m3, n4, m4, n5, m5, n6, m6, n7, m7, n8, m8, n9, m9, n10, m10, n11, m11, n12, m12, n13, m13, n14, m14, n15, m15, n16, m16, n17, m17, n18, m18, n19, m19, n20, m20, n21, m21, n22, m22, n23, m23, n24, m24, n25, m25, n26, m26, n27, m27, n28, m28, n29, m29, n30, m30, n31, m31, n32, m32, n33, m33, n34, m34, n35, m35]
+    · irun [stepCode, execCmov, eval, execNeg, RegUpd.zf_setReg, RegUpd.zf_arithFlags, RegUpd.cf_setReg, RegUpd.cf_arithFlags, RegUpd.cf_setFlags, hA, hG, hC, h10, sx, hz, hc, BitVec.ult, decide_true, decide_false, State.ea, ofInt1, VG.Proof.Divstep52.sar, GFrame, rest_setReg, rest_setFlags, rest_arithFlags, n1, m1, n2, m2, n3, m3, n4, m4, n5, m5, n6, m6, n7, m7, n8, m8, n9, m9, n10, m10, n11, m11, n12, m12, n13, m13, n14, m14, n15, m15, n16, m16, n17, m17, n18, m18, n19, m19, n20, m20, n21, m21, n22, m22, n23, m23, n24, m24, n25, m25, n26, m26, n27, m27, n28, m28, n29, m29, n30, m30, n31, m31, n32, m32, n33, m33, n34, m34, n35, m35]
+      refine ⟨by rw [show (0 : BitVec 64) - C = -C from BitVec.zero_sub C], ?_⟩
+      intro r hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      obtain ⟨q1, q2, q3, q4, q5, q6⟩ := hr
+      simp only [q1, q2, q3, q4, q5, q6, ↓reduceIte]
+    · irun [stepCode, execCmov, eval, execNeg, RegUpd.zf_setReg, RegUpd.zf_arithFlags, RegUpd.cf_setReg, RegUpd.cf_arithFlags, RegUpd.cf_setFlags, hA, hG, hC, h10, sx, hz, hc, BitVec.ult, decide_true, decide_false, State.ea, ofInt1, VG.Proof.Divstep52.sar, GFrame, rest_setReg, rest_setFlags, rest_arithFlags, n1, m1, n2, m2, n3, m3, n4, m4, n5, m5, n6, m6, n7, m7, n8, m8, n9, m9, n10, m10, n11, m11, n12, m12, n13, m13, n14, m14, n15, m15, n16, m16, n17, m17, n18, m18, n19, m19, n20, m20, n21, m21, n22, m22, n23, m23, n24, m24, n25, m25, n26, m26, n27, m27, n28, m28, n29, m29, n30, m30, n31, m31, n32, m32, n33, m33, n34, m34, n35, m35]
+      intro r hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      obtain ⟨q1, q2, q3, q4, q5, q6⟩ := hr
+      simp only [q2, q3, q4, q5, q6, ↓reduceIte]
 
 end VG.Proof.Weierstrass.X86_64.Inv52
