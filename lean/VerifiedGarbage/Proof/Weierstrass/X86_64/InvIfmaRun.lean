@@ -93,9 +93,11 @@ theorem k_zero {k m : Int} (hm : m % 2 = 1) (hk0 : 0 ≤ k) (hk1 : k < 2 ^ 52) (
   omega
 
 /-- The update's matrix: `2^(51 - N)` times `N` steps' from the identity. -/
-theorem matOk_of (d f g : Int) {N : Nat} (h1 : 1 ≤ N) (hN : N ≤ 51) :
+theorem matOk_of (d f g : Int) {N : Nat} (hN : N ≤ 51) :
     MatOk (2 ^ (51 - N) * (msteps N (MSt.init d f g)).u) (2 ^ (51 - N) * (msteps N (MSt.init d f g)).v)
       (2 ^ (51 - N) * (msteps N (MSt.init d f g)).q) (2 ^ (51 - N) * (msteps N (MSt.init d f g)).r) := by
+  rcases Nat.eq_zero_or_pos N with rfl | h1
+  · simp only [msteps, MSt.init]; exact ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩
   obtain ⟨b1, b2⟩ := msteps_bnd d f g N
   obtain ⟨l1, l2, l3, l4, -, -⟩ := msteps_lo d f g N
   set M := msteps N (MSt.init d f g)
@@ -116,7 +118,7 @@ theorem matOk_of (d f g : Int) {N : Nat} (h1 : 1 ≤ N) (hN : N ≤ 51) :
 /-- An update keeps a run: `N ≤ 51` steps' matrix `M` times `E = 2^(51 - N)`,
 `f, g := -E M (f, g) / 2^51`, `a, b := (-E M (a, b) + k m) / 2^52`. -/
 theorem upd_run {m x c : Int} {j n N : Nat} {d f g a b f' g' a' b' : Int} (hm : m % 2 = 1) (hm0 : 0 < m)
-    (h : RunOk m x c j n d f g a b) (h1 : 1 ≤ N) (hN : N ≤ 51)
+    (h : RunOk m x c j n d f g a b) (hN : N ≤ 51)
     (hf' : 2 ^ 51 * f' = -(2 ^ (51 - N) * (msteps N (MSt.init d f g)).u * f +
       2 ^ (51 - N) * (msteps N (MSt.init d f g)).v * g))
     (hg' : 2 ^ 51 * g' = -(2 ^ (51 - N) * (msteps N (MSt.init d f g)).q * f +
@@ -146,7 +148,7 @@ theorem upd_run {m x c : Int} {j n N : Nat} {d f g a b f' g' a' b' : Int} (hm : 
   have dA : m ∣ c * f - 2 ^ j * x * a := Int.dvd_of_emod_eq_zero h.fa
   have dB : m ∣ c * g - 2 ^ j * x * b := Int.dvd_of_emod_eq_zero h.gb
   obtain ⟨b1, b2⟩ := msteps_bnd d f g N
-  have mo := matOk_of d f g h1 hN
+  have mo := matOk_of d f g hN
   refine ⟨⟨-σ, by rcases hσ with rfl | rfl <;> simp, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [divsteps_add, hD]
     rcases hσ with rfl | rfl
@@ -192,5 +194,60 @@ theorem upd_run {m x c : Int} {j n N : Nat} {d f g a b f' g' a' b' : Int} (hm : 
     have := k_zero hm ka0 ka1 (by rw [show ka * m = 2 ^ 52 * a' by linear_combination -hka]; simp)
     subst this
     omega
+
+theorem RunOk.f_odd {m x c : Int} {j n : Nat} {d f g a b : Int} (hm : m % 2 = 1)
+    (h : RunOk m x c j n d f g a b) : f % 2 = 1 := by
+  obtain ⟨σ, hσ, hD⟩ := h.dfg
+  have hodd := (divsteps_odd (d := 1) (f := m) (g := x) (by decide) hm n).2
+  rw [hD] at hodd
+  rcases hσ with rfl | rfl <;> simp only at hodd <;> omega
+
+theorem RunOk.fg_le {m x c : Int} {j n : Nat} {d f g a b : Int} (hm : m % 2 = 1) (hm0 : 0 < m) (hx0 : 0 ≤ x)
+    (hx : x ≤ m) (h : RunOk m x c j n d f g a b) : (-m ≤ f ∧ f ≤ m) ∧ (-m ≤ g ∧ g ≤ m) := by
+  obtain ⟨σ, hσ, hD⟩ := h.dfg
+  have := divsteps_le (M := m) (d := 1) (f := m) (g := x) (by decide) hm (by rw [abs_of_pos hm0])
+    (abs_le.mpr ⟨by omega, hx⟩) n
+  rw [hD] at this
+  obtain ⟨h1, h2⟩ := this
+  rw [abs_le] at h1 h2
+  rcases hσ with rfl | rfl <;> simp only [one_mul, neg_one_mul] at h1 h2 <;> omega
+
+theorem RunOk.d_le {m x c : Int} {j n : Nat} {d f g a b : Int} (h : RunOk m x c j n d f g a b) : -(1 + 2 * n) ≤ d ∧ d ≤ 1 + 2 * n := by
+  obtain ⟨σ, -, hD⟩ := h.dfg
+  have e := msteps_dfg n (MSt.init 1 m x)
+  have b := msteps_d (MSt.init 1 m x) n
+  rw [show ((MSt.init 1 m x).d, (MSt.init 1 m x).f, (MSt.init 1 m x).g) = (1, m, x) from rfl, hD] at e
+  rw [(Prod.mk.inj e).1] at b
+  simp only [MSt.init, abs_one] at b
+  exact abs_le.mp b
+
+/-- The next `f`, `g` of an update: the steps' own, negated. -/
+theorem fg_next {d f g f' g' : Int} {N : Nat} (hf : f % 2 = 1) (hN : N ≤ 51)
+    (hf' : 2 ^ 51 * f' = -(2 ^ (51 - N) * (msteps N (MSt.init d f g)).u * f +
+      2 ^ (51 - N) * (msteps N (MSt.init d f g)).v * g))
+    (hg' : 2 ^ 51 * g' = -(2 ^ (51 - N) * (msteps N (MSt.init d f g)).q * f +
+      2 ^ (51 - N) * (msteps N (MSt.init d f g)).r * g)) :
+    f' = -(msteps N (MSt.init d f g)).f ∧ g' = -(msteps N (MSt.init d f g)).g := by
+  obtain ⟨r1, r2⟩ := msteps_mat (d := d) (g := g) hf N
+  set M := msteps N (MSt.init d f g)
+  have e : (2 : Int) ^ (51 - N) * 2 ^ N = 2 ^ 51 := by rw [← pow_add, Nat.sub_add_cancel hN]
+  constructor
+  · have : 2 ^ 51 * f' = 2 ^ 51 * (-M.f) := by rw [hf']; linear_combination 2 ^ (51 - N) * r1 - M.f * e
+    exact Int.eq_of_mul_eq_mul_left (by decide) this
+  · have : 2 ^ 51 * g' = 2 ^ 51 * (-M.g) := by rw [hg']; linear_combination 2 ^ (51 - N) * r2 - M.g * e
+    exact Int.eq_of_mul_eq_mul_left (by decide) this
+
+/-- The update's rows are multiples of `2^51`. -/
+theorem rows_dvd {d f g : Int} {N : Nat} (hf : f % 2 = 1) (hN : N ≤ 51) :
+    (2 ^ (51 - N) * (msteps N (MSt.init d f g)).u * f + 2 ^ (51 - N) * (msteps N (MSt.init d f g)).v * g) =
+      -(2 ^ 51 * -(msteps N (MSt.init d f g)).f) ∧
+    (2 ^ (51 - N) * (msteps N (MSt.init d f g)).q * f + 2 ^ (51 - N) * (msteps N (MSt.init d f g)).r * g) =
+      -(2 ^ 51 * -(msteps N (MSt.init d f g)).g) := by
+  obtain ⟨r1, r2⟩ := msteps_mat (d := d) (g := g) hf N
+  set M := msteps N (MSt.init d f g)
+  have e : (2 : Int) ^ (51 - N) * 2 ^ N = 2 ^ 51 := by rw [← pow_add, Nat.sub_add_cancel hN]
+  constructor
+  · linear_combination -(2 ^ (51 - N) * r1) + M.f * e
+  · linear_combination -(2 ^ (51 - N) * r2) + M.g * e
 
 end VG.Proof.Weierstrass.X86_64.IV

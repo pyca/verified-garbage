@@ -4,12 +4,18 @@ public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvIfmaLow
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvIfmaBuild
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvIfmaSteps
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvIfmaComm
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvIfmaRun
+public import VerifiedGarbage.Impl.X86_64Scal
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.ZVecKeep
+import VerifiedGarbage.Proof.Framework.X86_64.Taint
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import Mathlib.Tactic.Ring
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvBatch
 import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.ESym
 
@@ -161,5 +167,161 @@ theorem iter_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (D
   · intro r hr
     have hb : r ≠ .rbx := fun h => hr (by subst h; decide)
     rw [k4.1 r (by simp only [List.mem_singleton]; exact hb), k3.1 r hr, g2, k1.1 r (by simp only [List.mem_singleton]; exact hb)]
+
+/-! ## What a batch keeps -/
+
+open VG.Proof.Divstep
+
+/-- `f`, `g`, `a`, `b` by lane. -/
+def w4 (f g a b : Int) : Nat → Int
+  | 0 => f | 1 => g | 2 => a | _ => b
+
+/-- The matrix a batch's update applies: `N` steps from `d`, `f`, `g`. -/
+abbrev pend (N : Nat) (d f g : Int) : MSt := msteps N (MSt.init d f g)
+
+/-- What holds of the inversion throughout, for the modulus `m` and `m' = -m⁻¹ mod 2^52`. -/
+structure IGlob (base : Addr) (size D m mi : Nat) (x : Int) : Prop where
+  lay : oCnt D + 8 ≤ size
+  wrap : base.toNat + size ≤ 2 ^ 64
+  m2 : m % 2 = 1
+  m1 : 1 < m
+  m384 : m < 2 ^ 384
+  hmi : (m * mi + 1) % 2 ^ 52 = 0
+  hmi64 : mi < 2 ^ 64
+  x0 : 0 ≤ x
+  xm : x < m
+
+/-- The state at the top of a batch: `f`, `g`, `a`, `b` in `X`, the matrix of
+`N` steps from `d`, `f`, `g` times `2^(51 - N)` in lanes, the steps' `d` in
+`rbx` and their `f`, `g` (negated) modulo `2^64` in `r14`, `r15`. -/
+structure BInv (base : Addr) (size D m mi : Nat) (x c : Int) (j n N : Nat) (d f g a b : Int) (s : State) : Prop where
+  scr : Scr s base size
+  xr : XRep s (w4 f g a b)
+  bo : BuildOk s (2 ^ (51 - N) * (pend N d f g).u) (2 ^ (51 - N) * (pend N d f g).v)
+    (2 ^ (51 - N) * (pend N d f g).q) (2 ^ (51 - N) * (pend N d f g).r)
+  tb : TblOk s D m mi
+  bs : word s.mem base (oBS D) = 2 ^ 51
+  run : RunOk m x c j n d f g a b
+  hN : N ≤ 51
+  hn : n + N ≤ 885
+  rbx : s.gpr .rbx = BitVec.ofInt 64 (pend N d f g).d
+  r14 : ((s.gpr .r14).toNat : Int) % 2 ^ 64 = -(pend N d f g).f % 2 ^ 64
+  r15 : ((s.gpr .r15).toNat : Int) % 2 ^ 64 = -(pend N d f g).g % 2 ^ 64
+
+theorem XRep.congr {s t : State} {w w' : Nat → Int} (h : XRep s w) (hv : ∀ j < 8, t.vy (X j) = s.vy (X j))
+    (hw : ∀ k < 4, w k = w' k) : XRep t w' :=
+  ⟨fun j hj k hk => by rw [hv j hj]; exact h.lt j hj k hk, fun k hk => by
+    rw [← hw k hk, ← h.val k hk, V8_congr (f := fun j => ((qword256 (t.vy (X j)) k).toNat : Int))
+      (g := fun j => ((qword256 (s.vy (X j)) k).toNat : Int)) fun j hj => by simp only [hv j hj]]⟩
+
+theorem BuildOk.congr {s t : State} {u v q r : Int} (h : BuildOk s u v q r) (hv : ∀ x, t.vy x = s.vy x) :
+    BuildOk t u v q r :=
+  ⟨fun k hk => by rw [hv]; exact h.d k hk, fun k hk => by rw [hv]; exact h.a k hk,
+    fun k hk => by rw [hv, hv]; exact h.md k hk, fun k hk => by rw [hv, hv]; exact h.ma k hk,
+    fun k hk => by rw [hv]; exact h.unb k hk, fun k hk => by rw [hv]; exact h.unb6 k hk,
+    fun k hk => by rw [hv]; exact h.mask k hk⟩
+
+theorem outside_w256 {base : Addr} {o n : Nat} {m m' : Mem} (h : Outside base o n m m') {d : Nat}
+    (hd : d + 32 ≤ o ∨ o + n ≤ d) (hd' : d + 32 < 2 ^ 64) : m'.readW (off base d) 256 = m.readW (off base d) 256 :=
+  (Mem.readW_congr fun i hi => (h _ (by
+    rw [ofs_off base (by omega_using [hd', hi])]; omega_using [hd, hi])).symm).symm
+
+theorem TblOk.of_outside {s t : State} {base : Addr} {D m mi o n : Nat} (h : TblOk s D m mi)
+    (hO : Outside base o n s.mem t.mem) (ho : oMI D + 32 ≤ o) (hw : o < 2 ^ 64)
+    (hs : s.gpr .rdi = base) (ht : t.gpr .rdi = base) : TblOk t D m mi := by
+  refine ⟨fun j hj k hk => ?_, fun k hk => ?_⟩
+  · rw [ea_sc, ht, outside_w256 hO (Or.inl (by simp only [oMT, oMI] at ho ⊢; omega)) (by simp only [oMT, oMI] at ho ⊢; omega),
+      ← hs, ← ea_sc]
+    exact h.mt j hj k hk
+  · rw [ea_sc, ht, outside_w256 hO (Or.inl ho) (by omega), ← hs, ← ea_sc]
+    exact h.mi k hk
+
+theorem TblOk.congr {s t : State} {D m mi : Nat} (h : TblOk s D m mi) (hm : t.mem = s.mem)
+    (hr : t.gpr .rdi = s.gpr .rdi) : TblOk t D m mi :=
+  ⟨fun j hj k hk => by rw [ea_sc, hr, hm, ← ea_sc]; exact h.mt j hj k hk,
+    fun k hk => by rw [ea_sc, hr, hm, ← ea_sc]; exact h.mi k hk⟩
+
+/-- Instructions of general-purpose registers, flags and memory alone. -/
+def vkI : Instr → Bool
+  | .neg _ | .shld .. | .decMem _ => true
+  | i => scalarI i
+
+theorem exec_vk {i : Instr} (hi : vkI i = true) {s t : State} (h : exec i s = some t) : ∀ r, t.vy r = s.vy r := by
+  have sc : scalarI i = true → ∀ r, t.vy r = s.vy r := fun hs r => by
+    obtain ⟨x, y, -⟩ := exec_zvec hs h
+    have z := exec_hvec hs h
+    cases r <;> simp only [State.vy, State.ymm, x, y, z]
+  cases i
+  case neg d =>
+    simp only [reduceExec, Option.some.injEq] at h; subst h; intro r; cases r <;> rfl
+  case shld a b n =>
+    simp only [reduceExec] at h; unfold execShld at h
+    split at h
+    · cases h; intro r; cases r <;> rfl
+    · cases h
+  case decMem m =>
+    obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execDecMem_some h; intro r; cases r <;> rfl
+  all_goals (revert hi; simp only [vkI]; intro hi; exact sc hi)
+
+theorem vk_keep : ∀ (b : List Instr), b.all vkI = true → ∀ {s : State} {Q : State → Prop},
+    WP isa (.block b) s Q → WP isa (.block b) s fun t => Q t ∧ ∀ r, t.vy r = s.vy r
+  | [], _, s, _, h => WP.block_nil ⟨WP.block_nil_iff.mp h, fun _ => rfl⟩
+  | i :: is, hb, s, Q, h => by
+    simp only [List.all_cons, Bool.and_eq_true] at hb
+    obtain ⟨s', e, h'⟩ := WP.block_cons_iff.mp h
+    have hs' := exec_vk hb.1 e
+    exact WP.block_cons_iff.mpr ⟨s', e, WP.mono (vk_keep is hb.2 h') fun t ⟨q, ht⟩ => ⟨q, fun r => by
+      rw [ht, hs']⟩⟩
+
+theorem lowWords_vk (D : Nat) : (lowWords D).all vkI = true := rfl
+
+theorem shl33_vk : shl33.all vkI = true := rfl
+
+theorem decMem_vk (d : Nat) : [Instr.decMem (sc d)].all vkI = true := rfl
+
+/-- `f` modulo `2^128` from its first three limbs. -/
+theorem l3_mod (z : Nat → Int) :
+    (V8 z - 2 ^ 51 * (2 ^ 52) ^ 7) % 2 ^ 128 = (z 0 + 2 ^ 52 * z 1 + 2 ^ 104 * z 2) % 2 ^ 128 := by
+  have hB : (2 : Int) ^ 52 = 2 ^ 24 * 2 ^ 28 := by norm_num
+  have h104 : (2 : Int) ^ 104 = (2 ^ 24 * 2 ^ 28) ^ 2 := by norm_num
+  have h128 : (2 : Int) ^ 128 = (2 ^ 24) ^ 3 * (2 ^ 28) ^ 2 := by norm_num
+  have h51 : (2 : Int) ^ 51 = 2 ^ 24 * 2 ^ 27 := by norm_num
+  simp only [V8]
+  rw [h128, h104, hB, h51]
+  generalize (2 : Int) ^ 24 = P
+  generalize (2 : Int) ^ 28 = Q
+  rw [show z 0 + P * Q * z 1 + (P * Q) ^ 2 * z 2 + (P * Q) ^ 3 * z 3 + (P * Q) ^ 4 * z 4 + (P * Q) ^ 5 * z 5 +
+      (P * Q) ^ 6 * z 6 + (P * Q) ^ 7 * z 7 - P * 2 ^ 27 * (P * Q) ^ 7 =
+      (z 0 + P * Q * z 1 + (P * Q) ^ 2 * z 2) + P ^ 3 * Q ^ 2 * (Q * z 3 + P * Q ^ 2 * z 4 + P ^ 2 * Q ^ 3 * z 5 +
+        P ^ 3 * Q ^ 4 * z 6 + P ^ 4 * Q ^ 5 * z 7 - 2 ^ 27 * P ^ 5 * Q ^ 5) by ring,
+    Int.add_mul_emod_self_left]
+
+theorem decMem_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d k : Nat} (hd : d + 8 ≤ size)
+    (hk : 1 ≤ k) (hk' : k < 2 ^ 64) (hv : word s.mem base d = BitVec.ofNat 64 k) :
+    WP isa (.block [.decMem (sc d)]) s fun t => t.mem = s.mem.writeW (off base d) (BitVec.ofNat 64 (k - 1)) ∧
+      isa.eval .ne t = some (decide (k - 1 ≠ 0)) ∧ t.gpr = s.gpr ∧ (∀ r, t.vy r = s.vy r) ∧ t.rd = s.rd ∧
+      t.wr = s.wr := by
+  have e : BitVec.ofNat 64 k - 1 = BitVec.ofNat 64 (k - 1) := by
+    obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+    rw [Nat.add_sub_cancel, BitVec.ofNat_add]
+    exact BitVec.add_sub_cancel _ _
+  refine WP.block_cons_iff.mpr ⟨{ s.setFlags s.cf (some (subOverflow (BitVec.ofNat 64 k) 1 (BitVec.ofNat 64 (k - 1))))
+    (some (BitVec.ofNat 64 (k - 1) == 0)) (some (BitVec.ofNat 64 (k - 1)).msb) with
+      mem := s.mem.writeW (off base d) (BitVec.ofNat 64 (k - 1)) }, ?_, ?_⟩
+  · show execDecMem (sc d) s = some _
+    rw [execDecMem, load_sc hs hd, Option.bind_some, hv, e]
+    exact store_sc (s := s.setFlags s.cf (some (subOverflow (BitVec.ofNat 64 k) 1 (BitVec.ofNat 64 (k - 1))))
+      (some (BitVec.ofNat 64 (k - 1) == 0)) (some (BitVec.ofNat 64 (k - 1)).msb)) ⟨hs.rdi, hs.wr, hs.nowrap⟩ hd _
+  refine WP.block_nil ⟨rfl, ?_, rfl, fun _ => rfl, rfl, rfl⟩
+  · show (some (BitVec.ofNat 64 (k - 1) == 0)).map (!·) = _
+    simp only [Option.map_some, Option.some.injEq]
+    by_cases h : k - 1 = 0
+    · simp [h]
+    · have : BitVec.ofNat 64 (k - 1) ≠ 0 := fun e => by
+        have h2 := congrArg BitVec.toNat e
+        rw [BitVec.toNat_ofNat, show (0 : BitVec 64).toNat = 0 from rfl] at h2
+        omega
+      rw [show (BitVec.ofNat 64 (k - 1) == 0) = false from beq_eq_false_iff_ne.mpr this]
+      simp [h]
 
 end VG.Proof.Weierstrass.X86_64.IV
