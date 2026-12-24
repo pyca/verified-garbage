@@ -11,8 +11,7 @@ public import VerifiedGarbage.Impl.ICall
 `vg_mldsa{44,65,87}_sign` is a sequence of calls of the polynomial
 primitives (`Proof/MlDsa/Contract.lean`) and of the SHA-3 sponge functions, on
 buffers in its working space `scratch` (whose address it keeps in `rbx`)
-and its arguments (whose addresses it keeps in `rbp`, `r12`, `r13` and
-`r14`): all callee-saved registers, which the functions it calls preserve.
+and its arguments (whose addresses it keeps in `r12`, `r13` and `r14`): all callee-saved registers, which the functions it calls preserve.
 A buffer is at `p.1 + p.2` for a pointer `p` (a register and an offset).
 Each call is preceded by the moves of its arguments into their registers
 (`lea`, a `mov` and an `add`, and `mov`s of immediates).
@@ -106,7 +105,8 @@ the iterations left (`CNT`), the counter `κ` (`KAP`) and the number of 1s
 of the hint (`ONES`) at 888, 896 and 904 (8 bytes each); whether masks are
 sampled ahead (`AH`) at 944; the seed of
 `ExpandMask` (`MS`, `ρ″`) at 960, and after it the counter of the masks sampled
-ahead (`KN`, 8 bytes); `c̃` (`CT`, up to 64 bytes) at 1040; the eight
+ahead (`KN`, 8 bytes); `c̃` (`CT`, up to 64 bytes) at 1040; signing's copy of `rnd` (`RND`, 32
+bytes) at 1104; the eight
 seeds of `vg_mldsa_rej_ntt_poly8` (`RS8`, 272 bytes) at 1152; the four
 seeds of `vg_mldsa_expand_mask_poly4` (`MS4`, 264 bytes) at 1424; the
 offsets of the challenge's windows (`WN`, 244 bytes) at 1696; the
@@ -149,11 +149,19 @@ def setB (p : Ptr) (v : Nat) : List Instr := [Impl.MlKem.X86_64.loadImm .rax (Bi
 /-- The 8 bytes `v` to `p`. -/
 def setQ (p : Ptr) (v : Nat) : List Instr := [Impl.MlKem.X86_64.loadImm .rax (BitVec.ofNat 32 v), .store (at_ p.1 p.2) .rax]
 
-/-- Copy `n` bytes, a multiple of 16, from `src` to `dst`, 16 at a time. -/
+/-- How many registers of 16 bytes an iteration of `copy` copies. -/
+def copyBy (n : Nat) : Nat := bif n % 1024 == 0 then 4 else 1
+
+/-- An iteration of `copy`: `u` registers from `[rsi]` to `[rdi]`. -/
+def copyBody (u : Nat) : List Instr :=
+  (List.range u).flatMap (fun i => [.movdquLoad .xmm0 (at_ .rsi (16 * i)), .movdquStore (at_ .rdi (16 * i)) .xmm0]) ++
+    [.alu .add .rdi (.imm (BitVec.ofNat 32 (16 * u))), .alu .add .rsi (.imm (BitVec.ofNat 32 (16 * u))), .alu .sub .rcx (.imm 1)]
+
+/-- Copy `n` bytes, a multiple of 16, from `src` to `dst`: 64 at a time for polynomials (`n` a multiple
+of 1024), and otherwise 16. -/
 def copy (dst src : Ptr) (n : Nat) : Prog isa :=
-  .seq (.block (lea .rdi dst ++ lea .rsi src ++ ([.mov32 .rcx (.imm (BitVec.ofNat 32 (n / 16)))] : List Instr)))
-    (.loop (.block [.movdquLoad .xmm0 (at_ .rsi 0), .movdquStore (at_ .rdi 0) .xmm0, .alu .add .rdi (.imm 16),
-      .alu .add .rsi (.imm 16), .alu .sub .rcx (.imm 1)]) .ne)
+  .seq (.block (lea .rdi dst ++ lea .rsi src ++ ([.mov32 .rcx (.imm (BitVec.ofNat 32 (n / (16 * copyBy n))))] : List Instr)))
+    (.loop (.block (copyBody (copyBy n))) .ne)
 
 /-! ## Calls
 

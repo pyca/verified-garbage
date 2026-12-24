@@ -33,7 +33,7 @@ namespace VG.Proof.SlhDsa.X86_64.Thash4Avx
 
 open VG VG.X86_64
 open VG.Impl.SlhDsa.X86_64.Thash4
-open VG.Proof.SlhDsa.X86_64 (shakeFam Thash4Pre thash4Contract thash4Changes msg outAt retR workLen RcTable)
+open VG.Proof.SlhDsa.X86_64 (shakeFam Thash4Pre thash4Contract thash4Changes msg outAt retR workLen)
 open VG.Spec.Sha3 (bytesAt)
 
 variable {n stk : Nat}
@@ -129,15 +129,6 @@ theorem mxi32f : (thash4I 32 true).allInstrs (fun i => !loadsMxcsr i) = true := 
 
 /-! ## A state satisfying the precondition -/
 
-/-- `work`'s address in the witness. -/
-abbrev satW : Nat := 0x100000
-
-/-- The witness's memory: the table of round constants in `work`, and zeros. -/
-def satMem (x : Addr) : Byte :=
-  if satW + 1600 ≤ x.toNat ∧ x.toNat < satW + 2368 then
-    (Spec.Sha3.RC ((x.toNat - satW - 1600) / 32)).extractLsb' (8 * ((x.toNat - satW - 1600) % 8)) 8
-  else 0
-
 /-- A state satisfying the precondition, for outputs of `n` bytes. -/
 def sat (n : Nat) : State where
   gpr r := match r with
@@ -147,21 +138,9 @@ def sat (n : Nat) : State where
   zf := none
   sf := none
   of := none
-  mem := satMem
+  mem := fun _ => 0
   rd := []
   wr := [⟨0x10000, 512⟩, ⟨0x100000, 2400⟩]
-
-theorem sat_rc (n : Nat) : RcTable (sat n).mem ((sat n).gpr .r8) := by
-  intro r hr k hk
-  refine Proof.SlhDsa.X86_64.lane_ext fun d hd => ?_
-  rw [byte_readW _ _ (by omega_using [hd])]
-  show satMem _ = _
-  have ha : (BitVec.ofNat 64 0x100000 + BitVec.ofNat 64 (1600 + 32 * r + 8 * k) + BitVec.ofNat 64 d).toNat =
-      0x100000 + 1600 + 32 * r + 8 * k + d := by
-    simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [hr, hk, hd]
-  simp only [satMem, satW, show ((sat n).gpr .r8) = BitVec.ofNat 64 0x100000 from rfl, ha]
-  rw [ite_eq_left (by omega_using [hr, hk, hd]), show (0x100000 + 1600 + 32 * r + 8 * k + d - 0x100000 - 1600) / 32 = r by
-      omega_using [hk, hd], show (0x100000 + 1600 + 32 * r + 8 * k + d - 0x100000 - 1600) % 8 = d by omega_using [hd]]
 
 theorem sat_pre {n : Nat} (hn : n + 32 + n ≤ 128) : Thash4Pre shakeFam n 8 (sat n) where
   rd := rfl
@@ -182,7 +161,7 @@ theorem sat_pre {n : Nat} (hn : n + 32 + n ≤ 128) : Thash4Pre shakeFam n 8 (sa
   len_le := by show (8 : BitVec 64).toNat ≤ (128 : BitVec 64).toNat; decide
   out_eq := rfl
   out_fit := hn
-  rc := ⟨[], sat_rc n⟩
+  rc := ⟨[], trivial⟩
   len_ok := trivial
 
 /-! ## `Verified` -/

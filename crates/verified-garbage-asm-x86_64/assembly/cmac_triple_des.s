@@ -16,7 +16,6 @@ vg_cmac_triple_des_stream_init:
 	mov rsi, rdx
 	mov rdx, rax
 	mov QWORD PTR [rcx+48], rbx
-	mov QWORD PTR [rcx+56], rbp
 	mov QWORD PTR [rcx+64], r12
 	mov QWORD PTR [rcx+72], r13
 	mov QWORD PTR [rcx+80], r14
@@ -2975,7 +2974,6 @@ vg_cmac_triple_des_stream_init:
 	bswap rcx
 	mov QWORD PTR [r14+392], rcx
 	mov rbx, QWORD PTR [r15+48]
-	mov rbp, QWORD PTR [r15+56]
 	mov r12, QWORD PTR [r15+64]
 	mov r13, QWORD PTR [r15+72]
 	mov r14, QWORD PTR [r15+80]
@@ -3082,7 +3080,6 @@ vg_cmac_triple_des_absorb:
 	mov rax, QWORD PTR [rbx+400]
 	mov QWORD PTR [r15+112], rax
 	mov QWORD PTR [r8+48], rbx
-	mov QWORD PTR [r8+56], rbp
 	mov QWORD PTR [r8+64], r12
 	mov QWORD PTR [r8+72], r13
 	mov QWORD PTR [r8+80], r14
@@ -3110,7 +3107,6 @@ vg_cmac_triple_des_absorb:
 	jne 28b
 27:
 	mov rbx, QWORD PTR [r15+48]
-	mov rbp, QWORD PTR [r15+56]
 	mov r12, QWORD PTR [r15+64]
 	mov r13, QWORD PTR [r15+72]
 	mov r14, QWORD PTR [r15+80]
@@ -3130,7 +3126,6 @@ vg_cmac_triple_des_absorb:
 	mov rdx, r13
 	mov r8, r15
 	mov QWORD PTR [r8+48], rbx
-	mov QWORD PTR [r8+56], rbp
 	mov QWORD PTR [r8+64], r12
 	mov QWORD PTR [r8+72], r13
 	mov QWORD PTR [r8+80], r14
@@ -3158,7 +3153,6 @@ vg_cmac_triple_des_absorb:
 	jne 211b
 210:
 	mov rbx, QWORD PTR [r15+48]
-	mov rbp, QWORD PTR [r15+56]
 	mov r12, QWORD PTR [r15+64]
 	mov r13, QWORD PTR [r15+72]
 	mov r14, QWORD PTR [r15+80]
@@ -3250,7 +3244,6 @@ vg_cmac_triple_des_finish:
 	add rcx, 1
 20:
 	mov QWORD PTR [r8+48], rbx
-	mov QWORD PTR [r8+56], rbp
 	mov QWORD PTR [r8+64], r12
 	mov QWORD PTR [r8+72], r13
 	mov QWORD PTR [r8+80], r14
@@ -3288,7 +3281,6 @@ vg_cmac_triple_des_finish:
 	bswap rax
 	mov QWORD PTR [rcx], rax
 	mov rbx, QWORD PTR [r15+48]
-	mov rbp, QWORD PTR [r15+56]
 	mov r12, QWORD PTR [r15+64]
 	mov r13, QWORD PTR [r15+72]
 	mov r14, QWORD PTR [r15+80]

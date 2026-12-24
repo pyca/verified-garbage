@@ -23,7 +23,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ec_brainpoolp320r1_validate_public_key(p
 call {vg_brainpoolp320r1_setup}
 call {vg_brainpoolp320r1_peer}
 call {vg_brainpoolp320r1_check_point}
-.base64 "SIuPIAcAAEiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Aj2BCQATIkcJEiDxAhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIuPIAcAAEiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_brainpoolp320r1_setup = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_setup::vg_brainpoolp320r1_setup,
         vg_brainpoolp320r1_peer = sym super::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_peer::vg_brainpoolp320r1_peer,

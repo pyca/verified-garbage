@@ -5,9 +5,8 @@
 // gives.
 
 vg_mlkem16_sample8_squeeze_avx512:
-	mov rcx, rdi
-	add rcx, 2368
-	mov r8, rcx
+	mov r8, rdi
+	add r8, 2368
 	mov r9, rsi
 	add r9, 2368
 	mov r10d, 3

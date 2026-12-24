@@ -936,6 +936,13 @@ theorem _root_.VG.Code.clobbers_rsp_of_inlineOkN {c : Prog isa} {d : Nat} (h : c
     ∀ i ∈ instrs c.inlineAll, Taint.clobbers i .rsp = false :=
   fun i hi => (Code.rsp_inlineAll h i hi).2
 
+/-- Code none of whose instructions writes `r`, by a check of every instruction
+(`by lit_decide` on a literal): what `Exec.gpr` asks. -/
+theorem _root_.VG.Code.clobbers_of_allInstrs {c : Prog isa} {r : Reg}
+    (h : c.allInstrs (fun i => !Taint.clobbers i r) = true) : ∀ i ∈ instrs c, Taint.clobbers i r = false := by
+  rw [Code.allInstrs_eq, List.all_eq_true] at h
+  exact fun i hi => by simpa using h i hi
+
 /-- Inlining at every depth keeps only instructions of the code and the
 functions it calls: a check of every instruction of `c` holds of its
 inlined form. -/

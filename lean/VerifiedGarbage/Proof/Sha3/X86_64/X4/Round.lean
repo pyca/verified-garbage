@@ -71,7 +71,7 @@ theorem wp_vbl {op : VBinOp} {d a : XReg} {m : MemOp} {p : Addr} (hp : s.ea m = 
   refine WP.cons (s' := s.setV .l256 d (op.sse.eval (s.lane a 0) ((s.mem.readW p 256).extractLsb' 0 128))
     (op.sse.eval (s.lane a 1) ((s.mem.readW p 256).extractLsb' 128 128)))
     (by simp only [reduceExec, hp, State.load256, hin, ite_true, Option.map_some])
-    (k _ ⟨fun i hi => ?_, fun r hr i _ => ?_, by simp, by simp, by simp, by simp⟩)
+    (k _ ⟨fun i hi => ?_, fun r hr i _ => ?_, by simp, by simp, by simp, by simp, rfl⟩)
   · simp only [q4, State.lane_setV256, ite_true]
     rcases cases4 hi with rfl | rfl | rfl | rfl <;> rfl
   · simp only [q4, State.lane_setV256, ite_eq_right hr]
@@ -93,7 +93,7 @@ theorem wp_vlo {d a : XReg} {m : MemOp} {p : Addr} (hp : s.ea m = p) (hin : InRe
     · exact qword_app0 _ _
     · exact (qword_app1 _ _).trans (qword_load _ _ (i := 0) (by decide))
     · exact qword_app0 _ _
-    · exact (qword_app1 _ _).trans (qword_load _ _ (i := 2) (by decide)), u.other, u.gpr, u.mem, u.rd, u.wr⟩
+    · exact (qword_app1 _ _).trans (qword_load _ _ (i := 2) (by decide)), u.other, u.gpr, u.mem, u.rd, u.wr, u.syms⟩
 
 /-- `vpunpckhqdq`: the odd quadwords of the two, alternately. -/
 theorem wp_vhi {d a : XReg} {m : MemOp} {p : Addr} (hp : s.ea m = p) (hin : InRegions (s.rd ++ s.wr) p 32)
@@ -107,14 +107,14 @@ theorem wp_vhi {d a : XReg} {m : MemOp} {p : Addr} (hp : s.ea m = p) (hin : InRe
     · exact qword_app0 _ _
     · exact (qword_app1 _ _).trans (qword_load _ _ (i := 1) (by decide))
     · exact qword_app0 _ _
-    · exact (qword_app1 _ _).trans (qword_load _ _ (i := 3) (by decide)), u.other, u.gpr, u.mem, u.rd, u.wr⟩
+    · exact (qword_app1 _ _).trans (qword_load _ _ (i := 3) (by decide)), u.other, u.gpr, u.mem, u.rd, u.wr, u.syms⟩
 
 /-- `vperm2i128` of the low halves of the two. -/
 theorem wp_vp20 {d a b : XReg}
     (k : ∀ s', VUpd s s' d (fun i => if i < 2 then q4 s a i else q4 s b (i - 2)) → WP isa (.block is) s' Q) :
     WP isa (.block (.vop (.vperm2i128 d a b 0x20) :: is)) s Q := by
   refine WP.cons rfl (k _ ⟨fun i hi => ?_, fun r hr i _ => ?_, VOp.exec_gpr _ _, VOp.exec_mem _ _,
-    VOp.exec_rd _ _, VOp.exec_wr _ _⟩)
+    VOp.exec_rd _ _, VOp.exec_wr _ _, VOp.exec_syms _ _⟩)
   · simp only [VOp.exec, q4, State.lane_setV256, ite_true]
     rcases cases4 hi with rfl | rfl | rfl | rfl <;> rfl
   · simp only [VOp.exec, q4, State.lane_setV256, ite_eq_right hr]
@@ -124,7 +124,7 @@ theorem wp_vp31 {d a b : XReg}
     (k : ∀ s', VUpd s s' d (fun i => if i < 2 then q4 s a (i + 2) else q4 s b i) → WP isa (.block is) s' Q) :
     WP isa (.block (.vop (.vperm2i128 d a b 0x31) :: is)) s Q := by
   refine WP.cons rfl (k _ ⟨fun i hi => ?_, fun r hr i _ => ?_, VOp.exec_gpr _ _, VOp.exec_mem _ _,
-    VOp.exec_rd _ _, VOp.exec_wr _ _⟩)
+    VOp.exec_rd _ _, VOp.exec_wr _ _, VOp.exec_syms _ _⟩)
   · simp only [VOp.exec, q4, State.lane_setV256, ite_true]
     rcases cases4 hi with rfl | rfl | rfl | rfl <;> rfl
   · simp only [VOp.exec, q4, State.lane_setV256, ite_eq_right hr]

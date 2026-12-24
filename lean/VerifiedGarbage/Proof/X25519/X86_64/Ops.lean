@@ -366,7 +366,7 @@ open VG VG.X86_64 VG.Impl.X25519.X86_64 VG.Proof.X25519
 abbrev F (m : Mem) (base : Addr) (o : Nat) : Spec.X25519.Fe := toFe (fe m base o)
 
 /-- The registers the field arithmetic uses. -/
-def clob : List Reg := [.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15, .rbp]
+def clob : List Reg := [.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
 
 /-- A field operation's effect but for its result: the registers but `clob`,
 the regions and the memory outside the 32 bytes at `base + o` are unchanged. -/

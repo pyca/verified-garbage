@@ -90,6 +90,7 @@ structure LInv (s₀ : State) (k : Nat) (s : State) : Prop where
   r14 : s.gpr .r14 = W s₀
   r15 : s.gpr .r15 = S s₀
   rsp : s.gpr .rsp = s₀.gpr .rsp
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   dp : s.mem.readW (S s₀ + BitVec.ofNat 64 96) 64 = Dp s₀ + BitVec.ofNat 64 (8 * k)
@@ -107,7 +108,7 @@ theorem prologue_ok (s : State)
     (hw : ∀ d, 48 ≤ d → d + 8 ≤ 112 → InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 d) 8) :
     ∃ s', runBlock isa updPre s = some s' ∧
       s'.gpr .r15 = s.gpr .r8 ∧ s'.gpr .r14 = s.gpr .rdi ∧
-      s'.gpr .rsp = s.gpr .rsp ∧ s'.zf = some (s.gpr .rcx == 0) ∧
+      s'.gpr .rsp = s.gpr .rsp ∧ s'.gpr .rbp = s.gpr .rbp ∧ s'.zf = some (s.gpr .rcx == 0) ∧
       s'.mem = ((savedMem s (s.gpr .r8)).writeW (s.gpr .r8 + BitVec.ofNat 64 96) (s.gpr .rdx)).writeW
         (s.gpr .r8 + BitVec.ofNat 64 104) (s.gpr .rcx) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain ⟨s₁, h₁, g₁, m₁, rd₁, wr₁⟩ := save_ok s .r8 fun d h₁ h₂ => hw d h₁ (by omega_arith)
@@ -295,10 +296,11 @@ theorem body_ok {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s :
   obtain hS : sch s₁ = Spec.TripleDes.scheduleAt s₀.mem (W s₀) := by
     rw [sch, r14₁, m₁]; exact UPre.sched (hp := hp) h.frame
   obtain hD := UPre.data (hp := hp) h.frame hk
-  refine WP.of_runBlock ⟨s₃, h₃, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  refine WP.of_runBlock ⟨s₃, h₃, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · rw [k₃ _ (by decide), r14₂, r14₁]
   · rw [k₃ _ (by decide), r15₂]
   · rw [k₃ _ (by decide), same₂.rsp, k₁ _ (by decide) (by decide), h.rsp]
+  · rw [k₃ _ (by decide), same₂.rbp, k₁ _ (by decide) (by decide), h.rbp]
   · rw [rd₃, same₂.rd, rd₁, h.rd]
   · rw [wr₃, same₂.wr, wr₁, h.wr]
   · rw [m₃, readW_writeW_other _ _ _ (by decide) (by decide) (by decide), Mem.readW_writeW_self64, rbp_succ]
@@ -353,7 +355,7 @@ theorem prologue_wp {s₀ : State} (hp : UPre s₀) :
     WP isa (.block updPre) s₀ fun s₁ => LInv s₀ 0 s₁ ∧ s₁.zf = some (decide (N s₀ = 0)) := by
   obtain hN : N s₀ < 2 ^ 64 := (s₀.gpr .rcx).isLt
   have hsw := hp.scr_wrap
-  obtain ⟨s₁, run₁, r15₁, r14₁, rsp₁, zf₁, mem₁, rd₁, wr₁⟩ :=
+  obtain ⟨s₁, run₁, r15₁, r14₁, rsp₁, rbp₁, zf₁, mem₁, rd₁, wr₁⟩ :=
     prologue_ok s₀ fun d _ h₂ => by
       rw [hp.wr]; exact in_rw (r := scrR s₀) (by simp) (Offset.contains_base _ (by omega_arith) (by omega_arith))
   obtain f96 : Frame [⟨S s₀ + BitVec.ofNat 64 96, 16⟩] (savedMem s₀ (S s₀)) s₁.mem := by
@@ -365,7 +367,7 @@ theorem prologue_wp {s₀ : State} (hp : UPre s₀) :
     rw [show S s₀ + BitVec.ofNat 64 104 = S s₀ + BitVec.ofNat 64 96 + BitVec.ofNat 64 8 from
       (Offset.add_add_eq _ (by omega_arith)).symm]
     exact Offset.contains_base (S s₀ + BitVec.ofNat 64 96) (d := 8) (n := 8) (k := 16) (by decide) (by decide)
-  refine WP.of_runBlock ⟨s₁, run₁, ⟨r14₁, r15₁, rsp₁, rd₁, wr₁, ?_, ?_,
+  refine WP.of_runBlock ⟨s₁, run₁, ⟨r14₁, r15₁, rsp₁, rbp₁, rd₁, wr₁, ?_, ?_,
     f96.mono fun r hr => by simp at hr; simp [hr], ?_⟩, ?_⟩
   · rw [mem₁, readW_writeW_other _ _ _ (by decide) (by decide) (by decide), Mem.readW_writeW_self64]; simp
   · rw [mem₁, Mem.readW_writeW_self64, rcx_ofNat]; rfl
@@ -407,7 +409,7 @@ theorem epilogue_wp {s₀ : State} (hp : UPre s₀) {s₂ : State} (h₂ : LInv 
     rw [rdwr, hp.rd, hp.wr]
     exact in_rw (r := scrR s₀) (by simp) (Offset.contains_base _ (by omega_arith) (by omega_arith))
   refine WP.of_runBlock ⟨s₃, run₃, ⟨restored (slot_read hp h₂.frame) ⟨b, c, d, e, f, g⟩
-    (by rw [rsp₃, h₂.rsp]), ?_⟩, ?_⟩
+    (by rw [rsp₃, h₂.rsp]) h₂.rbp, ?_⟩, ?_⟩
   · rw [mem₃]
     refine (UPre.big h₂.frame).readW (r := ⟨s₀.gpr .rsp, 8⟩) (Region.contains_self _ _)
       (fun r hr => ?_) (by decide)

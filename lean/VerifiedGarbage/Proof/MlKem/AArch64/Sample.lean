@@ -38,7 +38,7 @@ open VG.Spec.Sha3 (bytesAt)
 
 /-- The bytes of a polynomial of zeros are zero. -/
 theorem byte_zero {m : Mem} {p : Addr} (h : ∀ i < 256, coeffAt m p i = 0) {y : Addr}
-    (hy : (polyRegion p).Contains y 1) : m y = 0 := by
+    (hy : (⟨p, 1024⟩ : Region).Contains y 1) : m y = 0 := by
   simp only [Region.Contains] at hy
   have e : y = coeffAddr p ((y - p).toNat / 4) + BitVec.ofNat 64 ((y - p).toNat % 4) := by
     rw [coeffAddr, ptr_add, show 4 * ((y - p).toNat / 4) + (y - p).toNat % 4 = (y - p).toNat by omega_using []]

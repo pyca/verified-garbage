@@ -64,6 +64,8 @@ theorem base_inlineOk : base.InlineOk = true := by lit_decide
 
 theorem base_hmx : base.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
 
+theorem base_hfp : base.allInstrs (fun i => !Taint.clobbers i .rbp) = true := by lit_decide
+
 theorem base_tailX : decompressTailX base.inline = true := by lit_decide
 
 /-- The code is `base` but for its calls, up to how its blocks are cut
@@ -107,7 +109,7 @@ theorem verified (hL : Law Spec.BrainpoolP256r1.curve) (hI : InvSounds) (adx : B
   have himp := decompress_implies Spec.EcKey.BrainpoolP256r1.inst _ hf sat
   refine Verified.of_same_ct (b := base.inline) (sameRuns_of_merge code_merge) (inlineOk adx) (by decide)
     (by
-      exact decompress_correct _ hc _ (candidateThree_correct hc hp) base_inlineOk base_hmx base_tailX)
+      exact decompress_correct _ hc _ (candidateThree_correct hc hp) base_inlineOk base_hmx base_hfp base_tailX)
     (ct adx) himp (fun _ hs => Sig.clearN_of_pre (d := 0) hs) ?_
   intro s b hv u hs hp
   exact decompress_post_patch _ _ s b hv u (himp.pre s hs) (Sig.clearN_of_pre (d := 0) hs) hp

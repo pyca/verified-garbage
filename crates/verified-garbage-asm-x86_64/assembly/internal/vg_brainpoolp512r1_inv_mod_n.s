@@ -6,7 +6,6 @@
 
 vg_brainpoolp512r1_inv_mod_n:
 	mov QWORD PTR [rdi+1984], rbx
-	mov QWORD PTR [rdi+1992], rbp
 	mov QWORD PTR [rdi+2000], r12
 	mov QWORD PTR [rdi+2008], r13
 	mov QWORD PTR [rdi+2016], r14
@@ -823,7 +822,6 @@ vg_brainpoolp512r1_inv_mod_n:
 	mov r14, 1920
 	call {vg_brainpoolp512r1_mul_n}
 	mov rbx, QWORD PTR [rdi+1984]
-	mov rbp, QWORD PTR [rdi+1992]
 	mov r12, QWORD PTR [rdi+2000]
 	mov r13, QWORD PTR [rdi+2008]
 	mov r14, QWORD PTR [rdi+2016]

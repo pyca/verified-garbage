@@ -20,7 +20,7 @@ import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkForsCTBase
 
 Untrusted: everything here is checked by Lean. From the frame's push
 (`Pushed`), the first block of `signBody`: the formatted message's second
-byte, the callee-saved registers saved at `oKgSave`, the round constants,
+byte, the callee-saved registers saved at `oKgSave`,
 the four keys at `oKeys`, and `PK.seed` in every lane, which give `Ctx`
 (`pro_ok`); and the two pointers it loads from the frame, which its
 constant-time proof splits it at (`proA_ok`, `proB_ok`).
@@ -34,7 +34,7 @@ open VG VG.X86_64
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.X86_64 (Layout savedRegs copyWords)
-open VG.Impl.SlhDsa.X86_64.Shake (oKgSave kgSave rcTable seedLanes stk fHdr fScr fKey)
+open VG.Impl.SlhDsa.X86_64.Shake (oKgSave kgSave seedLanes stk fHdr fScr fKey)
 open VG.Proof.Sha3.X86_64 (Upd wp_mov wp_movm wp_store wp_store8 ea_at)
 open VG.Proof.SlhDsa.X86_64.Levels (in_scr in_scr' at_add disj_scr scr0)
 
@@ -63,7 +63,7 @@ structure SavePost (b : Reg) (s t : State) : Prop where
   gpr : t.gpr = s.gpr
   rd : t.rd = s.rd
   wr : t.wr = s.wr
-  saved : ∀ i < 6, t.mem.readW (at' (s.gpr b) (oKgSave + 8 * i)) 64 = s.gpr (savedRegs.getD i .rbx)
+  saved : ∀ i < 5, t.mem.readW (at' (s.gpr b) (oKgSave + 8 * i)) 64 = s.gpr (savedRegs.getD i .rbx)
   frame : Frame [⟨at' (s.gpr b) oKgSave, 48⟩] s.mem t.mem
 
 theorem save_ok (b : Reg) {s : State} (hw : (⟨s.gpr b, 2 ^ 16⟩ : Region) ∈ s.wr) :
@@ -75,7 +75,7 @@ theorem save_ok (b : Reg) {s : State} (hw : (⟨s.gpr b, 2 ^ 16⟩ : Region) ∈
       exact Offset.contains_base _ (by omega) (by omega)
   refine WP.mono (Levels.wp_rangeMap (P := fun j t => t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       (∀ i < j, t.mem.readW (at' (s.gpr b) (oKgSave + 8 * i)) 64 = s.gpr (savedRegs.getD i .rbx)) ∧
-      Frame [⟨at' (s.gpr b) oKgSave, 48⟩] s.mem t.mem) 6
+      Frame [⟨at' (s.gpr b) oKgSave, 48⟩] s.mem t.mem) 5
     ⟨rfl, rfl, rfl, fun _ h => absurd h (by omega), Frame.refl _ _⟩ fun j hj t ⟨g, r, w, sv, f⟩ => ?_)
     fun t ⟨g, r, w, sv, f⟩ => ⟨g, r, w, sv, f⟩
   refine wp_store (a := at' (s.gpr b) (oKgSave + 8 * j)) (by rw [ea_at, g]) (by
@@ -304,11 +304,11 @@ theorem pro_okT {p : Params} {L : SL} (hL : L.Ok) (hn : L.n = p.n) {tbl : List I
   have hseed : bytesAt u₇.mem (at' L.S Layout.oPkSeed) p.n = bytesAt m₀ (L.sk + BitVec.ofNat 64 (p.n * 2)) p.n := by
     rw [show Layout.oPkSeed = Layout.oKeys + 32 * 2 from rfl, k₇ 2 (by decide)]; exact hsk₀ 2 (by decide)
   -- the saved registers and the round constants, kept by what follows
-  have hsr : ∀ i < 6, savedRegs.getD i .rbx ≠ .rdi ∧ savedRegs.getD i .rbx ∈ calleeSaved ∧
+  have hsr : ∀ i < 5, savedRegs.getD i .rbx ≠ .rdi ∧ savedRegs.getD i .rbx ∈ calleeSaved ∧
       savedRegs.getD i .rbx ≠ .rsp := fun i hi => by
     rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega) with rfl | rfl | rfl | rfl | rfl | rfl <;>
       decide
-  have sv : ∀ i < 6, t.mem.readW (at' L.S (oKgSave + 8 * i)) 64 = g (savedRegs.getD i .rbx) := fun i hi => by
+  have sv : ∀ i < 5, t.mem.readW (at' L.S (oKgSave + 8 * i)) 64 = g (savedRegs.getD i .rbx) := fun i hi => by
     rw [Thash4Avx.readW_frame f₈ (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         exact disj_scr L.S (by rw [eK, eA]; omega) (by rw [eK]; omega) (by rw [eA]; omega)),
@@ -367,37 +367,16 @@ theorem pro_okT {p : Params} {L : SL} (hL : L.Ok) (hn : L.n = p.n) {tbl : List I
         simp only [List.mem_singleton] at hr'; subst hr'
         exact disj_scr L.S (by rw [eY]; omega) (by omega) (by rw [eY]; omega))]
 
-/-- SHAKE's prologue before the table: `Ctx0`. -/
-theorem pro0_ok {p : Params} {L : SL} (hL : L.Ok) (hn : L.n = p.n) {g : Reg → BitVec 64}
+/-- SHAKE's prologue, which has no table to write. -/
+theorem pro_ok {p : Params} {L : SL} (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = .shake) {g : Reg → BitVec 64}
     {m₀ : Mem} {u : State} (hu : Pushed L g m₀ u) :
     WP isa (.block (([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] : List Instr) ++ kgSave .rdi ++
       ([.mov .rbx (.reg .rdi), .mov .rsi (.mem (stk fKey))] : List Instr) ++
       (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
-      seedLanes p)) u (Ctx0 L g m₀) := by
+      seedLanes p)) u (Ctx L g m₀) := by
   have h := pro_okT hL hn (p := p) (tbl := []) (Tb := fun _ => True)
     (fun _ _ _ => WP.block_nil ⟨fun _ _ => rfl, rfl, rfl, trivial, Frame.refl _ _⟩) (fun _ _ _ _ => trivial) hu
   rw [List.append_nil] at h
-  exact WP.mono h fun _ ⟨h0, _⟩ => h0
-
-/-- The table's call after SHAKE's prologue: `Ctx`. -/
-theorem proCall_ok {L : SL} (hL : L.Ok) (hfam : L.fam = .shake) {g : Reg → BitVec 64} {m₀ : Mem} {t : State}
-    (h0 : Ctx0 L g m₀ t) : WP isa Impl.SlhDsa.X86_64.Shake.rcCall t (Ctx L g m₀) := by
-  have dS8 : (below L.SP 8).Disjoint ⟨L.S, 2 ^ 16⟩ := hL.cs_scr.sub_left (SL.Ok.below_cs L (by omega) hL)
-  refine WP.mono (KeyGen.rcCall_ok h0.rbx (by rw [h0.wr]; simp) (by rw [h0.rsp]; exact dS8))
-    fun u' ⟨g', r', w', rc', f'⟩ => Ctx.of0 (Ctx0.of_frame hL h0 r' w' (g' _ (by decide)) (g' _ (by decide))
-      (fun r hr _ _ => g' r (by intro e; subst e; revert hr; decide)) f' fun r hr => ?_) ?_
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact .inr fun _ h => h
-    · rw [h0.rsp]; exact .inl (.inr (.inl (SL.Ok.below_cs L (by omega) hL)))
-  · rw [hfam]; exact rc'
-
-theorem pro_ok {p : Params} {L : SL} (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = .shake) {g : Reg → BitVec 64}
-    {m₀ : Mem} {u : State} (hu : Pushed L g m₀ u) :
-    WP isa (.seq (.block (([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] : List Instr) ++ kgSave .rdi ++
-      ([.mov .rbx (.reg .rdi), .mov .rsi (.mem (stk fKey))] : List Instr) ++
-      (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
-      seedLanes p)) Impl.SlhDsa.X86_64.Shake.rcCall) u (Ctx L g m₀) :=
-  WP.seq (WP.mono (pro0_ok hL hn hu) fun _ h0 => proCall_ok hL hfam h0)
+  exact WP.mono h fun _ ⟨h0, _⟩ => Ctx.of0 h0 (by rw [hfam]; trivial)
 
 end VG.Proof.SlhDsa.X86_64.SignTop

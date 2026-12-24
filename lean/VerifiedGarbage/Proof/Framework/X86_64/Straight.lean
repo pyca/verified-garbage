@@ -13,7 +13,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 /-!
 # x86-64: straight-line bitwise code, by evaluation
 
-A block of 64-bit `mov`, `xor`, `and`, `or`, `ror`, `shr` and `movabs`
+A block of 64-bit `mov`, `xor`, `and`, `or`, `andn`, `ror`, `rorx`, `shr` and `movabs`
 instructions on registers and on two memory areas (read-write *slots*
 `[base + 8k]`, `k < slots`, and read-only *external words*
 `[ext + 8k]`, `k < exts`) is evaluated over an abstract domain
@@ -88,6 +88,10 @@ def binop : AluOp → Option (α → α → Option α)
   | .or => some D.or
   | _ => none
 
+/-- `¬a ∧ b`. -/
+def andnot (a b : α) : Option α :=
+  (D.const (BitVec.allOnes 64)).bind fun o => (D.xor a o).bind fun n => D.and n b
+
 /-- The instruction's effect on the abstract values. -/
 def step (e : Env α) : Instr → Option (Env α)
   | .mov d src => if d = c.base ∨ d = c.ext then none else (absSrc D c ext e src).map (e.setReg d)
@@ -105,6 +109,10 @@ def step (e : Env α) : Instr → Option (Env α)
     | some a => (match op with | .ror => D.ror n a | .shr => D.shr n a | .shl | .rol | .sar => none).map (e.setReg d)
     | none => none
   | .movImm64 d v => if d = c.base ∨ d = c.ext then none else (D.const v).map (e.setReg d)
+  | .andn d a b => if d = c.base ∨ d = c.ext then none else
+    ((e.reg a).bind fun x => (e.reg b).bind (andnot D x)).map (e.setReg d)
+  | .rorx d r n => if d = c.base ∨ d = c.ext ∨ ¬(1 ≤ n ∧ n ≤ 63) then none else
+    ((e.reg r).bind (D.ror n)).map (e.setReg d)
   | _ => none
 
 /-- The block's effect on the abstract values. -/
@@ -130,6 +138,8 @@ inductive Shape where
   | alu (op : AluOp) (d : Reg) (src : Src)
   | shift (op : ShiftOp) (d : Reg) (n : Nat)
   | movImm64 (d : Reg) (v : BitVec 64)
+  | andn (d a b : Reg)
+  | rorx (d r : Reg) (n : Nat)
 
 def shapeFn : Instr → Shape
   | .mov d src => .mov d src
@@ -137,6 +147,8 @@ def shapeFn : Instr → Shape
   | .alu op d src => .alu op d src
   | .shift op d n => .shift op d n
   | .movImm64 d v => .movImm64 d v
+  | .andn d a b => .andn d a b
+  | .rorx d r n => .rorx d r n
   | _ => .bad
 
 /-- `shapeFn`, with its cases closed (`inline_match%`). -/
@@ -161,6 +173,10 @@ noncomputable def binopK (op : AluOp) : Option (α → α → Option α) :=
 noncomputable def shiftK (op : ShiftOp) (n : Nat) : α → Option α :=
   ShiftOp.rec (D.ror n) (D.shr n) (fun _ => none) (fun _ => none) (fun _ => none) op
 
+/-- `andnot`. -/
+noncomputable def andnotK (a b : α) : Option α :=
+  bind (fun o => bind (fun n => D.and n b) (D.xor a o)) (D.const (BitVec.allOnes 64))
+
 /-- `d := f src`. -/
 noncomputable def movK (d : Reg) (src : Src) : Op Reg α α :=
   Src.rec (fun r => .r1 some d r) (fun v => .r0 (D.const (v.signExtend 64)) d)
@@ -178,6 +194,8 @@ noncomputable def op (i : Instr) : Op Reg α α :=
     (fun op d src => .dst c.base c.ext d (Option.rec .bad (fun f => aluK D c ext f d src) (binopK D op)))
     (fun op d n => .dst c.base c.ext d (.lt 0 n (.lt n 64 (.r1 (shiftK D op n) d d))))
     (fun d v => .dst c.base c.ext d (.r0 (D.const v) d))
+    (fun d a b => .dst c.base c.ext d (.r2 (andnotK D) d a b))
+    (fun d r n => .dst c.base c.ext d (.lt 0 n (.lt n 64 (.r1 (D.ror n) d r))))
     (shape i)
 
 /-- The abstract state, as the kernel's evaluator has it. -/
@@ -321,6 +339,17 @@ theorem step_of_op {e : Env α} {i : Instr} {m : Machine.Env Reg α α}
   | movImm64 d v =>
     obtain ⟨hd, h⟩ := Machine.step_dst h
     simp only [step]; rw [ite_eq_right hd, ← toM_map]; exact h
+  | andn d a b =>
+    obtain ⟨hd, h⟩ := Machine.step_dst h
+    simp only [step]; rw [ite_eq_right hd, ← toM_map, ← show andnotK D = andnot D from
+      funext fun _ => funext fun _ => (Machine.bind_eq ..).trans (congrArg _ (funext fun _ => Machine.bind_eq ..))]
+    exact h
+  | rorx d r n =>
+    obtain ⟨hd, h⟩ := Machine.step_dst h
+    obtain ⟨h0, h⟩ := Machine.step_lt h
+    obtain ⟨hn, h⟩ := Machine.step_lt h
+    simp only [step]; rw [ite_eq_right (Machine.not_dst hd ⟨h0, Nat.le_of_lt_succ hn⟩), ← toM_map]
+    exact h
   | _ => cases h
 
 /-- What the kernel's evaluator computes, `eval` does. -/
@@ -607,6 +636,34 @@ theorem step_ok (hD : D.Sound R) {e e' : Env α} {s : State} (hok : Ok c s)
       obtain ⟨a, ha, rfl⟩ := Option.map_eq_some_iff.mp h
       simp only [reduceExec, Option.some.injEq, exists_eq_left']
       exact (post_setReg hok hrel (hD.const ha) hd.1 hd.2 s ⟨rfl, rfl, rfl, rfl⟩).writes
+        fun r h => by simp [reduceInstrDst, h]
+  | andn d a b =>
+    simp only [step] at h
+    split at h
+    · cases h
+    · rename_i hd
+      simp only [not_or] at hd
+      obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
+      obtain ⟨x, hx, h⟩ := Option.bind_eq_some_iff.mp hv
+      obtain ⟨y, hy, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨o, ho, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨n, hn, h⟩ := Option.bind_eq_some_iff.mp h
+      have hR := hD.and (hD.xor (hrel.reg a x hx) (hD.const ho) hn) (hrel.reg b y hy) h
+      rw [BitVec.xor_allOnes] at hR
+      simp only [reduceExec, execAndn, Option.some.injEq, exists_eq_left']
+      exact Post.writes (post_setReg hok hrel hR hd.1 hd.2 (arithFlags s _ false false) ⟨rfl, rfl, rfl, rfl⟩)
+        fun r h => by simp [reduceInstrDst, h]
+  | rorx d r n =>
+    simp only [step] at h
+    split at h
+    · cases h
+    · rename_i hd
+      simp only [not_or, Classical.not_not] at hd
+      obtain ⟨hdb, hde, hn⟩ := hd
+      obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
+      obtain ⟨x, hx, h⟩ := Option.bind_eq_some_iff.mp hv
+      simp only [reduceExec, execRorx, hn, and_self, ite_true, Option.some.injEq, exists_eq_left']
+      exact (post_setReg hok hrel (hD.ror (hrel.reg r x hx) h) hdb hde s ⟨rfl, rfl, rfl, rfl⟩).writes
         fun r h => by simp [reduceInstrDst, h]
   | _ => simp [step] at h
 

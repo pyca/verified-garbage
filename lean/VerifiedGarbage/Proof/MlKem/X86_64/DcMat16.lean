@@ -47,8 +47,8 @@ variable (K : Kem16)
 
 /-- What the decapsulation with the matrix given needs of the layout. -/
 structure DmWf : Prop extends Dc16Wf K where
-  rest : Enc16.RestChks K (dcB K.L) (dcW K.L) (dckChk K.L) (.rbp, 384 * K.L.k) (.rbp, K.L.dkLen)
-  tlA : Enc16.tailChkA K (dcB K.L) (dcW K.L) (dckChk K.L) (.rbp, 384 * K.L.k) (sc K.oCT16) (.rbp, K.L.dkLen) = true
+  rest : Enc16.RestChks K (dcB K.L) (dcW K.L) (dckChk K.L) (.r13, 384 * K.L.k) (.r13, K.L.dkLen)
+  tlA : Enc16.tailChkA K (dcB K.L) (dcW K.L) (dckChk K.L) (.r13, 384 * K.L.k) (sc K.oCT16) (.r13, K.L.dkLen) = true
 
 variable {K}
 
@@ -62,7 +62,7 @@ abbrev AOf (L : Kem) (σ : State) (iters : Nat) (a : Nat → Nat → Poly) : Pro
 /-- After `G(m' ‖ h)` and `J(z ‖ c)`: the re-encryption's inputs, with the
 entries of the matrix of `dk` after the key. -/
 theorem ea0_of (F : DmWf K) {σ : State} (hm : dcMat K.L σ) {s : State} (h : EncI F.toDcWfB σ s) :
-    ∃ iters a, AOf K.L σ iters a ∧ Enc16.EA0 K (dcX F.toDcWfB σ) (.rbp, 384 * K.L.k) (.rbp, K.L.dkLen) a
+    ∃ iters a, AOf K.L σ iters a ∧ Enc16.EA0 K (dcX F.toDcWfB σ) (.r13, 384 * K.L.k) (.r13, K.L.dkLen) a
       (dcEk K.L σ) (dcM' K.L σ) (dcG K.L σ).2 s := by
   have hx := h.1.out.2.dc.x
   rw [dcMat, ← hx] at hm
@@ -92,9 +92,9 @@ abbrev DEndM (L : Kem) (σ s : State) : Prop := ∃ iters a, AOf L σ iters a �
 
 theorem rest_okM (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : DmWf K) {σ : State} (hm : dcMat K.L σ) {s : State}
     (h : EncI F.toDcWfB σ s) :
-    WP isa (Top16.encRestA K v.callee (.rbp, 384 * K.L.k) (sc K.oCT16) (.rbp, K.L.dkLen)) s (SelM K σ) := by
+    WP isa (Top16.encRestA K v.callee (.r13, 384 * K.L.k) (sc K.oCT16) (.r13, K.L.dkLen)) s (SelM K σ) := by
   obtain ⟨iters, a, hs, h₀⟩ := ea0_of F hm h
-  exact WP.mono (Enc16.rest_okA v hK (show Reg.rbp ∉ argRegs by decide) (show Reg.rbp ∉ argRegs by decide)
+  exact WP.mono (Enc16.rest_okA v hK (show Reg.r13 ∉ argRegs by decide) (show Reg.r13 ∉ argRegs by decide)
     (show (sc K.oCT16).1 ∈ calleeSaved from (by decide : Reg.rbx ∈ calleeSaved))
     F.k.2 F.rest F.tlA h₀) fun _ h' => ⟨iters, a, hs, h'.out.1, h'.out.2, h'.r15, h'.ct⟩
 
@@ -102,8 +102,8 @@ theorem select_okC {oc : Nat} (W : DcWfB K.L oc) {σ : State} {a : Nat → Nat �
     (h : SelC K.L oc σ a s) : WP isa (selectAt oc K.L.ctLen) s (DEndC K.L σ a) := by
   have hp := h.pre
   have k := h.k
-  have L₀ := k.dc.lay W hp
-  have cR : ∀ {p : Ptr} {l : Nat}, inB (dcB K.L) p l = true → InRegions (s.rd ++ s.wr) (pa s p) l := fun hi =>
+  have L₀ := k.dc.layC W hp
+  have cR : ∀ {p : Ptr} {l : Nat}, inB (dcBC K.L) p l = true → InRegions (s.rd ++ s.wr) (pa s p) l := fun hi =>
     L₀.cR hi _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
   obtain ⟨i1, i2, i3, i4, i5, s1, s2⟩ := W.sel
   refine WP.mono (select_ok W.ct.1 W.ct.2.1 W.ct.2.2.1 W.ct.2.2.2 (cR i1) (cR i2) (cR i3) (cR i4)
@@ -142,11 +142,11 @@ abbrev RM (L : Kem) (I : State → State → Prop) : State → State → Prop :=
   Rel2 (decapsK L).pre (decapsK L).pub fun σ s => I σ s ∧ dcMat L σ
 
 theorem rest_trM (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : DmWf K) :
-    RelCT isa (RM K.L (EncI F.toDcWfB)) (Top16.encRestA K v.callee (.rbp, 384 * K.L.k) (sc K.oCT16) (.rbp, K.L.dkLen))
+    RelCT isa (RM K.L (EncI F.toDcWfB)) (Top16.encRestA K v.callee (.r13, 384 * K.L.k) (sc K.oCT16) (.r13, K.L.dkLen))
       (RM K.L (SelM K)) :=
   relInv (fun σ s _ hs => WP.mono (rest_okM v hK F hs.2 hs.1) fun _ h => ⟨h, hs.2⟩)
-    (RelCT.mono (Enc16.rest_trA v hK (C := dcXA F.toDcWfB) (show Reg.rbp ∉ argRegs by decide)
-      (show Reg.rbp ∉ argRegs by decide) F.k.2 F.rest F.tlA)
+    (RelCT.mono (Enc16.rest_trA v hK (C := dcXA F.toDcWfB) (show Reg.r13 ∉ argRegs by decide)
+      (show Reg.r13 ∉ argRegs by decide) F.k.2 F.rest F.tlA)
       (fun _ _ ⟨_, _, p₁, p₂, pub, h₁, h₂⟩ =>
         have ⟨_, a₁, _, e₁⟩ := ea0_of F h₁.2 h₁.1
         have ⟨_, a₂, _, e₂⟩ := ea0_of F h₂.2 h₂.1
@@ -158,10 +158,10 @@ theorem select_trM {oc : Nat} (W : DcWfB K.L oc) :
     RelCT isa (R K.L fun σ s => ∃ iters a, AOf K.L σ iters a ∧ SelC K.L oc σ a s) (selectAt oc K.L.ctLen)
       fun _ _ => True := by
   obtain ⟨_, selT⟩ := W.selT
-  exact rel2_of (Q := LRel (dcR K.L) (dcW K.L)) (taintRel [.rbx, .r12, .r14] (fun _ _ h =>
+  exact rel2_of (Q := LRel (dcRC K.L) (dcW K.L)) (taintRel [.rbx, .r12, .r14] (fun _ _ h =>
     fa3 (h.eq (p := sc 0) (l := 1) W.inBs.1) (h.eq (p := (.r12, 0)) (l := 1) W.inBs.2.1)
       (h.eq (p := (.r14, 0)) (l := 1) W.inBs.2.2)) selT)
-    fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩ => dc_lrel W p₁ p₂ pub h₁.k.dc h₂.k.dc
+    fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩ => dc_lrelC W p₁ p₂ pub h₁.k.dc h₂.k.dc
 
 theorem epi_trM : RelCT isa (R K.L (DEndM K.L)) (.block topEpi) fun _ _ => True :=
   taintRel [.rbx] (fun x y ⟨σ₁, σ₂, _, _, pub, ⟨_, _, _, h₁⟩, ⟨_, _, _, h₂⟩⟩ r hr => by

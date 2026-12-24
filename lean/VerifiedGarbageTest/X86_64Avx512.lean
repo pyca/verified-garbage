@@ -22,8 +22,10 @@ Rapids), each with the 64 bytes at the end of a page followed by one mapped
 embedded-broadcast forms, run as the printed strings in Rust naked
 functions; and the memory form of VPBROADCASTD and the doubleword
 embedded-broadcast VPADDD, in C inline assembly on an Intel Xeon with
-AVX512_FP16 and AMX (Sapphire Rapids or later)), and is compared with the
-model's result on the same inputs.
+AVX512_FP16 and AMX (Sapphire Rapids or later); the masked EVEX.256 VPADDQ
+and VPSUBQ, of registers and with a quadword broadcast, in C inline assembly
+on an Intel Xeon with AVX-512 IFMA), and is compared with the model's result
+on the same inputs.
 -/
 
 @[expose] public section
@@ -1116,6 +1118,34 @@ def kbcst (k : BitVec 64) (disp : Int) : Option (BitVec 512) :=
 -- It leaks its address and bits 7:0 of its mask.
 #guard addrs (.kBroadcastLoad (.lo .xmm5) .k6 { base := .rdi, disp := 13 }) (sK .k6 0x12345A) == [0x10D, 0x5A]
 
+/-- `zmm5` after `vpaddq ymm5 {k3}, ymm0, ymm1` (`vpsubq` when `sub`), with
+`k` in `k3`. -/
+def kaddsub (sub : Bool) (k : BitVec 64) : Option (BitVec 512) :=
+  (exec (.kAddSub sub (.lo .xmm5) .k3 (.lo .xmm0) (.lo .xmm1)) (sK .k3 k)).map (·.zmm .xmm5)
+
+#guard kaddsub false 0x5 == some 0x0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffa280a0e052956072ffffffffffffffff7edcba9788888888#512
+-- Only bits 3:0 of the mask are used.
+#guard kaddsub false 0x1234FFA5 == kaddsub false 0x5
+#guard kaddsub true 0xA == some 0x00000000000000000000000000000000000000000000000000000000000000000dfae7d4c1ae9b89ffffffffffffffff89abcdef81234567ffffffffffffffff#512
+#guard (exec (.kAddSub false (.lo .xmm5) .k0 (.lo .xmm0) (.lo .xmm1)) s).isNone
+-- It observes nothing.
+#guard addrs (.kAddSub true (.lo .xmm5) .k3 (.lo .xmm0) (.lo .xmm1)) (sK .k3 0xA5) == []
+
+/-- `zmm5` after `vpaddq ymm5 {k6}, ymm0, QWORD PTR [rdi+disp]{1to4}`
+(`vpsubq` when `sub`), with `k` in `k6`. -/
+def kaddsubB (sub : Bool) (k : BitVec 64) (disp : Int) : Option (BitVec 512) :=
+  (exec (.kAddSubBcst sub (.lo .xmm5) .k6 (.lo .xmm0) { base := .rdi, disp := disp }) (sK .k6 k)).map
+    (·.zmm .xmm5)
+
+#guard kaddsubB true 0x6 13 == some 0x0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffd34b4b4ad30cf9e7992437494c99999affffffffffffffff#512
+#guard kaddsubB false 0xF 13 == some 0x0000000000000000000000000000000000000000000000000000000000000000ffa5c3e1ffe41545b45a78963c2051817a336494b5acf134ef64513e2adddddd#512
+-- The model reads the quadword whatever the mask, as for `kBroadcastLoad`.
+#guard (kaddsubB false 0 64).isNone
+#guard (exec (.kAddSubBcst false (.lo .xmm5) .k0 (.lo .xmm0) { base := .rdi }) s).isNone
+-- It leaks its address and bits 7:0 of its mask.
+#guard addrs (.kAddSubBcst true (.lo .xmm5) .k6 (.lo .xmm0) { base := .rdi, disp := 13 }) (sK .k6 0x12345A) ==
+  [0x10D, 0x5A]
+
 #guard Instr.encode (.kmovwK .k3 .rax) == some [[0xc5, 0xf8, 0x92, 0xd8]]
 #guard Instr.encode (.kmovwK .k7 .r9) == some [[0xc4, 0xc1, 0x78, 0x92, 0xf9]]
 #guard Instr.encode (.kmovwR .rcx .k3) == some [[0xc5, 0xf8, 0x93, 0xcb]]
@@ -1134,6 +1164,23 @@ def kbcst (k : BitVec 64) (disp : Int) : Option (BitVec 512) :=
   some [[0x62, 0xe2, 0xfd, 0x4a, 0x59, 0x6f, 0x08]]
 #guard Instr.encode (.kBroadcastLoad (.lo .xmm12) .k4 { base := .r8, index := some .r9, scale := 8, disp := 1024 }) ==
   some [[0x62, 0x12, 0xfd, 0x4c, 0x59, 0xa4, 0xc8, 0x00, 0x04, 0x00, 0x00]]
+#guard Instr.encode (.kAddSub false (.lo .xmm5) .k6 (.lo .xmm7) (.lo .xmm9)) ==
+  some [[0x62, 0xd1, 0xc5, 0x2e, 0xd4, 0xe9]]
+#guard Instr.encode (.kAddSub true (.hi .xmm21) .k2 (.hi .xmm30) (.lo .xmm3)) ==
+  some [[0x62, 0xe1, 0x8d, 0x22, 0xfb, 0xeb]]
+#guard Instr.encode (.kAddSubBcst false (.lo .xmm5) .k6 (.lo .xmm7) { base := .rdi, disp := 16 }) ==
+  some [[0x62, 0xf1, 0xc5, 0x3e, 0xd4, 0x6f, 0x02]]
+#guard Instr.encode (.kAddSubBcst true (.hi .xmm22) .k1 (.hi .xmm17)
+    { base := .r8, index := some .r9, scale := 8, disp := 1024 }) ==
+  some [[0x62, 0x81, 0xf5, 0x31, 0xfb, 0xb4, 0xc8, 0x00, 0x04, 0x00, 0x00]]
+#guard Instr.encode (.kAddSubBcst true (.lo .xmm2) .k7 (.lo .xmm3) { base := .rdi, disp := 13 }) ==
+  some [[0x62, 0xf1, 0xe5, 0x3f, 0xfb, 0x97, 0x0d, 0x00, 0x00, 0x00]]
+#guard Instr.asm (.kAddSub true (.hi .xmm21) .k2 (.hi .xmm30) (.lo .xmm3)) == ["vpsubq ymm21 {k2}, ymm30, ymm3"]
+#guard Instr.asm (.kAddSubBcst false (.lo .xmm5) .k6 (.lo .xmm7) { base := .rdi, disp := 16 }) ==
+  ["vpaddq ymm5 {k6}, ymm7, QWORD PTR [rdi+16]{1to4}"]
+#guard [Instr.kAddSub false (.lo .xmm0) .k1 (.lo .xmm0) (.lo .xmm0),
+  .kAddSubBcst true (.lo .xmm0) .k1 (.lo .xmm0) { base := .rdi }].all
+  fun i => isa.requires i == ["avx512f", "avx512vl"]
 #guard Instr.asm (.kmovwK .k7 .r9) == ["kmovw k7, r9d"]
 #guard Instr.asm (.kmovwR .r10 .k6) == ["kmovw r10d, k6"]
 #guard Instr.asm (.kxorw .k2 .k3 .k4) == ["kxorw k2, k3, k4"]

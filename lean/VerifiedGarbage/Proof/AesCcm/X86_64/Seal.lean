@@ -22,6 +22,7 @@ public import VerifiedGarbage.Spec.Ccm
 import VerifiedGarbage.Proof.AesGcm.X86_64.CopyTag
 public import VerifiedGarbage.Proof.AesCcm.X86_64.Callee
 import VerifiedGarbage.Proof.Cmac.Frame
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 
 /-! ### `AesCcm.X86_64.Cmp`, which this module and modules that import it used -/
 
@@ -396,6 +397,16 @@ theorem tagOut_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {R : Nat} {N A 
       rcases hr with rfl | rfl | rfl <;> exact hg₂ _ (by decide) (by decide)) hrd₂ hwr₂,
     by rw [hrd₂, hrd₁], by rw [hwr₂, hwr₁], by rw [hm₂, hm₁]⟩
 
+omit fp in
+/-- `vg_aes_ccm_seal` never writes `rbp`. -/
+private theorem seal_fp (v : UpdateImpl) : noFp («seal» v.callee v.ctr.callee) = true := by
+  refine Code.all_of_allInstrs ?_
+  simp only [«seal», sealFront, ctrs, mac, tag, ctr, tagOut, b0, aad, aadHead, header, absorbPad, updBlock,
+    ctrChunk, callUpdate, callCtr, VG.Impl.AesGcm.X86_64.copyLoop, VG.Impl.AesGcm.X86_64.copyTag,
+    VG.Impl.AesGcm.X86_64.recv, VG.Impl.AesGcm.X86_64.cmp, Code.allInstrs, v.fp, v.ctr.fp, Bool.and_true,
+    Bool.true_and]
+  decide
+
 /-- `vg_aes_ccm_seal`, for its arguments. -/
 theorem seal_wp'_frame (v : UpdateImpl) [UpdateFits v] {s : State} {K W SP N A D T : Addr} {R nl al n tl : Nat}
     (Ar : Args s K W SP N A D R nl al n tl) (Tb : TagBuf W SP D n T tl) (hTw : Covers [⟨T, tl⟩] s.wr)
@@ -413,6 +424,7 @@ theorem seal_wp'_frame (v : UpdateImpl) [UpdateFits v] {s : State} {K W SP N A D
   obtain hRb : 16 * (R + 1) ≤ 240 := by rcases Ar.rounds with h | h | h <;> subst h <;> decide
   obtain ⟨s₁, run₁, E₁, S₁, sv₁, f₁, rd₁, wr₁⟩ :=
     entry_ok Ar.perm hsp Ar.args Ar.argsW hD hn hW htl hdi hsi hdx hcx hr8 hr9
+  refine WP.of_fp (seal_fp v) ?_
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   obtain hent : ∀ {P : Addr} {len : Nat}, Buf K W SP s P len → bytesAt s₁.mem P len = bytesAt s.mem P len :=
     fun hP => bytesAt_frame f₁ (fun r hr => by
@@ -462,16 +474,16 @@ theorem seal_wp'_frame (v : UpdateImpl) [UpdateFits v] {s : State} {K W SP N A D
     rw [← saved_mut L Ar.data.w f₁₄ sv₁ p hp]
     obtain hd : 112 ≤ p.2 ∧ p.2 + 8 ≤ 160 := by
       simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+      rcases hp with rfl | rfl | rfl | rfl | rfl <;> decide
     exact f₅.readW (r := ⟨W + BitVec.ofNat 64 p.2, 8⟩) (Region.contains_self _ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact (Tb.w.sub_right (Lay.wSub (by omega_arith))).symm) (by decide)
   obtain ⟨s₆, run₆, hg₆, hm₆, hsp₆, _⟩ := restore_ok E₅ sv₅
-  refine WP.of_runBlock ⟨s₆, run₆, ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩, ?_⟩
+  refine WP.of_runBlock ⟨s₆, run₆, fun hbp => ⟨⟨⟨fun r hr => ?_, ?_⟩, ?_⟩, ?_⟩⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hg₆ (.rbx, 112) (by decide)
-    · exact hg₆ (.rbp, 120) (by decide)
+    · exact hbp
     · rw [hsp₆, E₅.rsp, hsp]
     · exact hg₆ (.r12, 128) (by decide)
     · exact hg₆ (.r13, 136) (by decide)

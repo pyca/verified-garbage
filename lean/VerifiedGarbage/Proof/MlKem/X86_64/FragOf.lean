@@ -579,6 +579,15 @@ theorem LRel.eq {rbs wbs : List (Reg × Nat)} {x y : State} (h : LRel rbs wbs x 
   obtain ⟨n, hn, _⟩ := inB_spec hin
   exact h.2.2.1 (p.1, n) hn
 
+/-- `LRel`, with `W` the registers of the buffers that no other may overlap (`Lay`). -/
+def LRelW (W : List Reg) (rbs wbs : List (Reg × Nat)) (x y : State) : Prop :=
+  Lay rbs wbs x W ∧ Lay rbs wbs y W ∧ (∀ b ∈ rbs ++ wbs, x.gpr b.1 = y.gpr b.1) ∧ x.gpr .rsp = y.gpr .rsp
+
+theorem LRelW.eq {W : List Reg} {rbs wbs : List (Reg × Nat)} {x y : State} (h : LRelW W rbs wbs x y) {p : Ptr}
+    {l : Nat} (hin : inB (rbs ++ wbs) p l = true) : x.gpr p.1 = y.gpr p.1 := by
+  obtain ⟨n, hn, _⟩ := inB_spec hin
+  exact h.2.2.1 (p.1, n) hn
+
 theorem LRel.post {rbs wbs : List (Reg × Nat)} {x y x' y' : State} {W₁ W₂ : List Region} (h : LRel rbs wbs x y)
     (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hx : PostB x x' W₁) (hy : PostB y y' W₂) : LRel rbs wbs x' y' :=
   ⟨h.1.post hx hcs, h.2.1.post hy hcs, fun b hb => by rw [hx.bs _ (hcs b hb), hy.bs _ (hcs b hb)]; exact h.2.2.1 b hb,

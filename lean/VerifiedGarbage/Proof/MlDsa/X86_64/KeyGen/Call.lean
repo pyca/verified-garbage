@@ -58,8 +58,9 @@ import VerifiedGarbage.Proof.MlKem.X86_64.YLanes
 
 The contract the proof is written against (`kgK p`, which the shared contract
 implies), the facts about the parameter sets it uses (`PFacts`), the layout of
-its buffers (`seed` in `rbp`; `scratch`, `pk` and `sk` in `rbx`, `r12` and
-`r13`: `kgR`, `kgW p`), and the checks of pointers into them, for any
+its buffers (`scratch`, `pk` and `sk` in `rbx`, `r12` and `r13`: `kgR`,
+`kgW p`; `seed` is in `r14` only until the first hash, which reads it with
+`kgR0`), and the checks of pointers into them, for any
 parameter set, which `lay` proves from the offsets by `omega`.
 -/
 
@@ -123,23 +124,37 @@ def kgK (p : Params) : Contract isa where
 /-! ## The layout -/
 
 /-- The pointers the function keeps. -/
-abbrev kgM : List (Reg × Reg) := [(.rbx, .rcx), (.rbp, .rdi), (.r12, .rsi), (.r13, .rdx)]
-/-- `seed`. -/
-abbrev kgR : List (Reg × Nat) := [(.rbp, 32)]
+abbrev kgM : List (Reg × Reg) := [(.rbx, .rcx), (.r12, .rsi), (.r13, .rdx)]
+/-- Them and `seed`, until the first hash: `r14` is free afterwards. -/
+abbrev kgM0 : List (Reg × Reg) := [(.rbx, .rcx), (.r14, .rdi), (.r12, .rsi), (.r13, .rdx)]
+/-- No buffer is only read after the first hash. -/
+abbrev kgR : List (Reg × Nat) := []
+/-- `seed`, until the first hash. -/
+abbrev kgR0 : List (Reg × Nat) := [(.r14, 32)]
 /-- `scratch`, `pk` and `sk`. -/
 abbrev kgW (p : Params) : List (Reg × Nat) := [(.rbx, scrLen p), (.r12, p.pkLen), (.r13, p.skLen)]
 abbrev kgB (p : Params) : List (Reg × Nat) := kgR ++ kgW p
+abbrev kgB0 (p : Params) : List (Reg × Nat) := kgR0 ++ kgW p
 
 theorem kgB_bases (p : Params) : ∀ b ∈ kgB p, b.1 ∈ bases := fun b hb => by
-  simp only [kgB, kgR, kgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
+  simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
+  rcases hb with rfl | rfl | rfl <;> simp [bases]
+theorem kgB0_bases (p : Params) : ∀ b ∈ kgB0 p, b.1 ∈ bases := fun b hb => by
+  simp only [kgB0, kgR0, kgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
   rcases hb with rfl | rfl | rfl | rfl <;> simp [bases]
 theorem kgM_bases : ∀ q ∈ kgM, q.1 ∈ bases := by decide
+theorem kgM0_bases : ∀ q ∈ kgM0, q.1 ∈ bases := by decide
 
-theorem kgLay {p : Params} (hF : PFacts p) {σ s : State} (hp : (kgK p).pre σ) (h : Top kgM σ s) :
-    Lay kgR (kgW p) s := by
+/-- After the first hash, the pointers but `seed`'s. -/
+theorem topKg {σ s : State} (h : Top kgM0 σ s) : Top kgM σ s :=
+  ⟨h.rd, h.wr, h.rsp, fun q hq => h.regs q (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq ⊢; rcases hq with h | h | h <;> simp [h]), h.saved, h.ret⟩
+
+theorem kgLay0 {p : Params} (hF : PFacts p) {σ s : State} (hp : (kgK p).pre σ) (h : Top kgM0 σ s) :
+    Lay kgR0 (kgW p) s := by
   obtain ⟨_, hrd, hwr, d1, d2, d3, d4, d5, d6, r1, r2, r3, r4, k1, k2, k3, k4, n1, n2, n3, n4⟩ := hp
   have e1 : s.gpr .rbx = σ.gpr .rcx := h.regs (.rbx, .rcx) (by decide)
-  have e2 : s.gpr .rbp = σ.gpr .rdi := h.regs (.rbp, .rdi) (by decide)
+  have e2 : s.gpr .r14 = σ.gpr .rdi := h.regs (.r14, .rdi) (by decide)
   have e3 : s.gpr .r12 = σ.gpr .rsi := h.regs (.r12, .rsi) (by decide)
   have e4 : s.gpr .r13 = σ.gpr .rdx := h.regs (.r13, .rdx) (by decide)
   have mem : ∀ r ∈ σ.rd ++ σ.wr, InRegions (s.rd ++ s.wr) r.base r.len := fun r hr =>
@@ -164,9 +179,33 @@ theorem kgLay {p : Params} (hF : PFacts p) {σ s : State} (hp : (kgK p).pre σ) 
     ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩, ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩,
     ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩, r1, r4, r2, r3]
 
+theorem kgLay {p : Params} (hF : PFacts p) {σ s : State} (hp : (kgK p).pre σ) (h : Top kgM σ s) :
+    Lay kgR (kgW p) s := by
+  obtain ⟨_, hrd, hwr, d1, d2, d3, d4, d5, d6, r1, r2, r3, r4, k1, k2, k3, k4, n1, n2, n3, n4⟩ := hp
+  have e1 : s.gpr .rbx = σ.gpr .rcx := h.regs (.rbx, .rcx) (by decide)
+  have e3 : s.gpr .r12 = σ.gpr .rsi := h.regs (.r12, .rsi) (by decide)
+  have e4 : s.gpr .r13 = σ.gpr .rdx := h.regs (.r13, .rdx) (by decide)
+  have mem : ∀ r ∈ σ.rd ++ σ.wr, InRegions (s.rd ++ s.wr) r.base r.len := fun r hr =>
+    ⟨r, by rw [h.rd, h.wr]; exact hr, Region.contains_self _ _⟩
+  have hs : scrLen p < 2 ^ 32 := by
+    have := hF.k; have := hF.l; have := hF.kl; simp only [scrLen, keyGenScratchWords]; omega_arith
+  have hpk : p.pkLen < 2 ^ 32 := by rw [hF.pk]; have := hF.k; omega_using [this]
+  have hsk : p.skLen < 2 ^ 32 := by
+    rw [hF.sk]; have := hF.k; have := hF.l
+    rcases hF.eta with ⟨_, he⟩ | ⟨_, he⟩ <;> simp only [oT0, he] <;> omega_arith
+  refine Lay.of (fa3 hs hpk hsk) (pw3 ?_ ?_ ?_) (fa3 ?_ ?_ ?_) (fa3 ?_ ?_ ?_)
+    (fa3 ?_ ?_ ?_) (fa3 ?_ ?_ ?_) (fa3 ?_ ?_ ?_) <;> simp only [e1, e3, e4, h.rsp, retR]
+  · exact fun _ => d5.symm
+  · exact fun _ => d6.symm
+  · exact fun _ => d4
+  exacts [k4, k2, k3, n4, n2, n3,
+    mem ⟨σ.gpr .rcx, scrLen p⟩ (by rw [hwr]; simp),
+    mem ⟨σ.gpr .rsi, p.pkLen⟩ (by rw [hwr]; simp), mem ⟨σ.gpr .rdx, p.skLen⟩ (by rw [hwr]; simp),
+    ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩, ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩,
+    ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩, r4, r2, r3]
+
 /-! ## Checks of pointers, by `omega` -/
 
-theorem inB_rbp (p : Params) (o l : Nat) : inB (kgB p) (.rbp, o) l = decide (o + l ≤ 32) := rfl
 theorem inB_rbx (p : Params) (o l : Nat) : inB (kgB p) (.rbx, o) l = decide (o + l ≤ scrLen p) := rfl
 theorem inB_r12 (p : Params) (o l : Nat) : inB (kgB p) (.r12, o) l = decide (o + l ≤ p.pkLen) := rfl
 theorem inB_r13 (p : Params) (o l : Nat) : inB (kgB p) (.r13, o) l = decide (o + l ≤ p.skLen) := rfl
@@ -186,12 +225,6 @@ theorem sepB_diff (bs : List (Reg × Nat)) {r r' : Reg} (h : r ≠ r') (hw : r �
   simp only [sepB, h1, h2, h3, Bool.false_and, Bool.or_false, Bool.and_true]
 
 /-- The pairs of distinct registers of the layout, one of them written. -/
-theorem sepB_bx_bp (bs : List (Reg × Nat)) (o l o' l' : Nat) :
-    sepB bs (.rbx, o) l (.rbp, o') l' = (inB bs (.rbx, o) l && inB bs (.rbp, o') l') :=
-  sepB_diff bs (by decide) (by decide) o l o' l'
-theorem sepB_bp_bx (bs : List (Reg × Nat)) (o l o' l' : Nat) :
-    sepB bs (.rbp, o) l (.rbx, o') l' = (inB bs (.rbp, o) l && inB bs (.rbx, o') l') :=
-  sepB_diff bs (by decide) (by decide) o l o' l'
 theorem sepB_bx_12 (bs : List (Reg × Nat)) (o l o' l' : Nat) :
     sepB bs (.rbx, o) l (.r12, o') l' = (inB bs (.rbx, o) l && inB bs (.r12, o') l') :=
   sepB_diff bs (by decide) (by decide) o l o' l'
@@ -210,31 +243,16 @@ theorem sepB_12_13 (bs : List (Reg × Nat)) (o l o' l' : Nat) :
 theorem sepB_13_12 (bs : List (Reg × Nat)) (o l o' l' : Nat) :
     sepB bs (.r13, o) l (.r12, o') l' = (inB bs (.r13, o) l && inB bs (.r12, o') l') :=
   sepB_diff bs (by decide) (by decide) o l o' l'
-theorem sepB_bp_12 (bs : List (Reg × Nat)) (o l o' l' : Nat) :
-    sepB bs (.rbp, o) l (.r12, o') l' = (inB bs (.rbp, o) l && inB bs (.r12, o') l') :=
-  sepB_diff bs (by decide) (by decide) o l o' l'
-theorem sepB_12_bp (bs : List (Reg × Nat)) (o l o' l' : Nat) :
-    sepB bs (.r12, o) l (.rbp, o') l' = (inB bs (.r12, o) l && inB bs (.rbp, o') l') :=
-  sepB_diff bs (by decide) (by decide) o l o' l'
-theorem sepB_bp_13 (bs : List (Reg × Nat)) (o l o' l' : Nat) :
-    sepB bs (.rbp, o) l (.r13, o') l' = (inB bs (.rbp, o) l && inB bs (.r13, o') l') :=
-  sepB_diff bs (by decide) (by decide) o l o' l'
-theorem sepB_13_bp (bs : List (Reg × Nat)) (o l o' l' : Nat) :
-    sepB bs (.r13, o) l (.rbp, o') l' = (inB bs (.r13, o) l && inB bs (.rbp, o') l') :=
-  sepB_diff bs (by decide) (by decide) o l o' l'
 
 /-- Unfolds the checks of pointers into the layout into arithmetic, then
 `omega` (in each case of `η`). -/
 tactic_template "lay" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| (
                        set_option linter.unusedSimpArgs false in
                        simp (config := { decide := true }) only [VG.Proof.MlKem.X86_64.keepB, VG.Proof.MlDsa.X86_64.KeyGen.sepB_same,
-                         VG.Proof.MlDsa.X86_64.KeyGen.sepB_bx_bp, VG.Proof.MlDsa.X86_64.KeyGen.sepB_bp_bx,
                          VG.Proof.MlDsa.X86_64.KeyGen.sepB_bx_12, VG.Proof.MlDsa.X86_64.KeyGen.sepB_12_bx,
                          VG.Proof.MlDsa.X86_64.KeyGen.sepB_bx_13, VG.Proof.MlDsa.X86_64.KeyGen.sepB_13_bx,
                          VG.Proof.MlDsa.X86_64.KeyGen.sepB_12_13, VG.Proof.MlDsa.X86_64.KeyGen.sepB_13_12,
-                         VG.Proof.MlDsa.X86_64.KeyGen.sepB_bp_12, VG.Proof.MlDsa.X86_64.KeyGen.sepB_12_bp,
-                         VG.Proof.MlDsa.X86_64.KeyGen.sepB_bp_13, VG.Proof.MlDsa.X86_64.KeyGen.sepB_13_bp,
-                         VG.Proof.MlDsa.X86_64.KeyGen.inB_rbp, VG.Proof.MlDsa.X86_64.KeyGen.inB_rbx,
+                         VG.Proof.MlDsa.X86_64.KeyGen.inB_rbx,
                          VG.Proof.MlDsa.X86_64.KeyGen.inB_r12, VG.Proof.MlDsa.X86_64.KeyGen.inB_r13,
                          VG.Proof.MlDsa.X86_64.KeyGen.inB_rbxW, VG.Proof.MlDsa.X86_64.KeyGen.inB_r12W,
                          VG.Proof.MlDsa.X86_64.KeyGen.inB_r13W, List.all_cons, List.all_nil,
@@ -650,7 +668,7 @@ structure Site (p : Params) (s : State) : Prop where
 theorem Site.h24 {p : Params} {s : State} (S : Site p s) : 24 ≤ (s.gpr .rsp).toNat := by have := S.h32; omega_using [this]
 
 /-- The registers that hold the pointers of the layout. -/
-abbrev kgRegs : List Reg := [.rbx, .rbp, .r12, .r13]
+abbrev kgRegs : List Reg := [.rbx, .r12, .r13]
 
 /-- Two such states with the same pointers and stack pointer. -/
 structure Two (p : Params) (x y : State) : Prop where

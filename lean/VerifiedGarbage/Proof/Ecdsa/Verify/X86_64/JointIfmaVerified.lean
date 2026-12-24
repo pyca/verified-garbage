@@ -802,7 +802,7 @@ theorem jointVerifyP256Ifma_inlineAll : jointVerifyP256Ifma.inlineAll = jointVer
   kernel_rfl
 
 theorem jointVerifyP256Ifma_rspMxcsr :
-    jointVerifyP256Ifma.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true :=
+    jointVerifyP256Ifma.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
   Code.rspMxcsr_of_erase (show jointVerifyP256IfmaErased.allInstrs _ = true by lit_decide)
 
 section

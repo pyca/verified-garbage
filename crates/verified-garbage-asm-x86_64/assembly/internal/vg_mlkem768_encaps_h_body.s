@@ -877,12 +877,18 @@ vg_mlkem768_encaps_h_body:
 	add rdi, 0
 	mov rsi, rbx
 	add rsi, 30720
-	mov ecx, 136
+	mov ecx, 34
 214:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
+	mov rax, QWORD PTR [rsi+8]
+	mov QWORD PTR [rdi+8], rax
+	mov rax, QWORD PTR [rsi+16]
+	mov QWORD PTR [rdi+16], rax
+	mov rax, QWORD PTR [rsi+24]
+	mov QWORD PTR [rdi+24], rax
+	add rdi, 32
+	add rsi, 32
 	sub rcx, 1
 	jne 214b
 	mov eax, r15d

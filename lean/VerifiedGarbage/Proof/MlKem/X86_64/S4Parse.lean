@@ -52,6 +52,9 @@ structure PCW (w16 : Bool) (X : Mem → Prop) (σ : State) (K : Nat) (s : State)
 /-- The coefficients of seed `K` after `t` iterations. -/
 abbrev Lt (σ : State) (K t : Nat) : List Zq := sampleAfter [] (xofByte (B σ K)) t
 
+/-- The polynomials from `K` on. -/
+abbrev upR (w16 : Bool) (σ : State) (K : Nat) : Region := ⟨poly4W w16 (aP σ) K, (4 - K) * pBytes w16⟩
+
 /-- What the iterations of the loop on seed `K` keep, from `s₀`: its buffer
 holds bytes `3 b` on of its XOF output, and only polynomial `K` is written. -/
 structure LBW (w16 : Bool) (σ s₀ : State) (K b : Nat) (s : State) : Prop where
@@ -95,24 +98,53 @@ theorem scr_poly {K : Nat} (hK : K < 4) {a n : Nat} (h : a + n ≤ 8192) :
     Region.Disjoint ⟨at' σ a, n⟩ (cRegion w16 (poly4W w16 (aP σ) K)) :=
   (hp.a_scr.symm.sub_left (sub_scr h)).sub_right (sub_poly hK)
 
-/-- `Env` after writes to polynomial `K`. -/
-theorem EnvW.poly {K : Nat} (hK : K < 4) {s s' : State} (he : EnvW w16 σ s)
-    (hf : Frame [cRegion w16 (poly4W w16 (aP σ) K)] s.mem s'.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
+omit hp in
+theorem sub_up {K : Nat} (hK : K < 4) : Region.Sub (upR w16 σ K) (aRW w16 σ) :=
+  Offset.sub_base _ (by wd_omega)
+
+omit hp in
+/-- Writes to polynomial `K` are writes from it on. -/
+theorem up_of_poly {K : Nat} (hK : K < 4) {m m' : Mem} (hf : Frame [cRegion w16 (poly4W w16 (aP σ) K)] m m') :
+    Frame [upR w16 σ K] m m' :=
+  hf.sub fun r hr => ⟨_, List.mem_singleton_self _, by
+    rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by wd_omega)⟩
+
+/-- The polynomials from `K` on are apart from the scratch space. -/
+theorem scr_up {K : Nat} (hK : K < 4) {a n : Nat} (h : a + n ≤ 8192) : Region.Disjoint ⟨at' σ a, n⟩ (upR w16 σ K) :=
+  (hp.a_scr.symm.sub_left (sub_scr h)).sub_right (sub_up hK)
+
+omit hp in
+/-- `s₁` is `s₀` but for the polynomials from `K` on. -/
+structure UpS (w16 : Bool) (σ s₀ : State) (K : Nat) (s₁ : State) : Prop where
+  r14 : s₁.gpr .r14 = s₀.gpr .r14
+  fr : Frame [upR w16 σ K] s₀.mem s₁.mem
+
+omit hp in
+theorem UpS.refl (σ s : State) (K : Nat) : UpS w16 σ s K s := ⟨rfl, Frame.refl _ _⟩
+
+omit hp in
+/-- The memory of a run on seed `K` from `s₁`, from `s₀`. -/
+theorem UpS.lb {s₀ s₁ s : State} {K b : Nat} (hK : K < 4) (u : UpS w16 σ s₀ K s₁) (h : LBW w16 σ s₁ K b s) :
+    Frame [upR w16 σ K] s₀.mem s.mem := u.fr.trans (up_of_poly hK h.fr)
+
+/-- `Env` after writes to the polynomials from `K` on. -/
+theorem EnvW.up {K : Nat} (hK : K < 4) {s s' : State} (he : EnvW w16 σ s)
+    (hf : Frame [upR w16 σ K] s.mem s'.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
     (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp], s'.gpr r = s.gpr r) : EnvW w16 σ s' := by
   refine ⟨hrd.trans he.rd, hwr.trans he.wr, by rw [hg .rbx (by simp), he.rbx], by rw [hg .r12 (by simp), he.r12],
     by rw [hg .r13 (by simp), he.r13], by rw [hg .rsp (by simp), he.rsp], by rw [hg .rbp (by simp), he.rbp],
     fun i hi => ?_, he.frame.trans (hf.sub fun r hr => ?_)⟩
   · rw [hf.readW (Region.contains_self _ _) (by
-        simpa using scr_poly hp hK (a := oSave + 8 * i) (n := 8) (by simp only [oSave]; omega_arith)) (by decide)]
+        simpa using scr_up hp hK (a := oSave + 8 * i) (n := 8) (by simp only [oSave]; omega_arith)) (by decide)]
     exact he.saved i hi
-  · simp only [List.mem_singleton] at hr; subst hr; exact ⟨aRW w16 σ, by simp, sub_poly hK⟩
+  · simp only [List.mem_singleton] at hr; subst hr; exact ⟨aRW w16 σ, by simp, sub_up hK⟩
 
 /-- Writes to polynomial `K` keep `LBW`. -/
 theorem LBW.poly {s₀ : State} {K b : Nat} (hK : K < 4) {s s' : State} (h : LBW w16 σ s₀ K b s)
     (hf : Frame [cRegion w16 (poly4W w16 (aP σ) K)] s.mem s'.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
     (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14, .r11], s'.gpr r = s.gpr r) (hsy : s'.syms = s.syms) :
     LBW w16 σ s₀ K b s' :=
-  ⟨EnvW.poly hp hK h.env hf hrd hwr fun r hr => hg r (by
+  ⟨EnvW.up hp hK h.env (up_of_poly hK hf) hrd hwr fun r hr => hg r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h | h | h | h <;> simp [h]),
     by rw [hg .r14 (by simp), h.r14], h.tab.of (hg .r11 (by simp)) hsy,
     fun p hp' hb => by
@@ -121,6 +153,21 @@ theorem LBW.poly {s₀ : State} {K b : Nat} (hK : K < 4) {s s' : State} (h : LBW
         (Region.contains_self _ _)]
       exact h.out p hp' hb,
     h.fr.trans hf⟩
+
+/-- Writes to the polynomials from `K` on keep `LBW` but for its frame, which starts again. -/
+theorem LBW.up {s₀ : State} {K b : Nat} (hK : K < 4) {s s' : State} (h : LBW w16 σ s₀ K b s)
+    (hf : Frame [upR w16 σ K] s.mem s'.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
+    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14, .r11], s'.gpr r = s.gpr r) (hsy : s'.syms = s.syms) :
+    LBW w16 σ s' K b s' :=
+  ⟨EnvW.up hp hK h.env hf hrd hwr fun r hr => hg r (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h | h | h | h <;> simp [h]),
+    rfl, h.tab.of (hg .r11 (by simp)) hsy,
+    fun p hp' hb => by
+      rw [byte_frame hf (R := ⟨at' σ (oBuf + 504 * K + p), 1⟩)
+        (by simpa using scr_up hp hK (a := oBuf + 504 * K + p) (n := 1) (by simp only [oBuf]; omega_arith))
+        (Region.contains_self _ _)]
+      exact h.out p hp' hb,
+    Frame.refl _ _⟩
 
 omit hp in
 /-- `LBW` after code that writes no memory and keeps its registers. -/

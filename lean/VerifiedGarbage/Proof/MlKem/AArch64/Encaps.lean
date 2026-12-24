@@ -155,13 +155,13 @@ theorem key_far {s₀ : State} (hp : Pre P (enL P) s₀) {r : Region}
 
 theorem widths768 : Widths lay768 := ⟨.inl rfl, .inl rfl⟩
 
-/-- A state satisfying the precondition. -/
-def sat : State where
+/-- A state satisfying the precondition, with `scr` bytes of working space. -/
+def sat (scr : Nat) : State where
   gpr r := match r with
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x3000 | .x3 => 0x4000 | .x4 => 0x10000 | _ => 0
   sp := 0x100000
   mem _ := 0
   rd := [⟨0x1000, 1184⟩, ⟨0x2000, 32⟩]
-  wr := [⟨0x3000, 32⟩, ⟨0x4000, 1088⟩, ⟨0x10000, 32768⟩]
+  wr := [⟨0x3000, 32⟩, ⟨0x4000, 1088⟩, ⟨0x10000, scr⟩]
 
 end VG.Proof.MlKem.AArch64.Encaps

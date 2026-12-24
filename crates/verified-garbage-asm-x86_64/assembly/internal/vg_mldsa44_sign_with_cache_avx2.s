@@ -37,13 +37,13 @@ vg_mldsa44_sign_with_cache_avx2:
 	mov QWORD PTR [rsp+104], rax
 	lea rax, {vg_mldsa_bit_pack_avx2}
 	mov QWORD PTR [rsp+112], rax
-	lea rax, {vg_keccak_absorb_scratch}
+	lea rax, {vg_keccak_absorb_scratch_bmi2}
 	mov QWORD PTR [rsp+120], rax
-	lea rax, {vg_keccak_pad_scratch}
+	lea rax, {vg_keccak_pad_scratch_bmi2}
 	mov QWORD PTR [rsp+128], rax
-	lea rax, {vg_keccak_squeeze_scratch}
+	lea rax, {vg_keccak_squeeze_scratch_bmi2}
 	mov QWORD PTR [rsp+136], rax
-	lea rax, {vg_mldsa_sample_in_ball}
+	lea rax, {vg_mldsa_sample_in_ball_bmi2}
 	mov QWORD PTR [rsp+144], rax
 	mov r10d, 1
 	call {vg_mldsa44_sign_with_cache_body}

@@ -134,55 +134,52 @@ theorem cmp_ok {p : Params} (hp : VPar p) {t : State} (hc : Ctx L g m₀ t) :
   exact Bool.eq_iff_iff.mpr (by simp only [beq_iff_eq, decide_eq_true_eq]; exact key)
 
 theorem restoreK_ok {σ t : State} {S : Addr} (hbx : t.gpr .rbx = S) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr)
-    (hsv : ∀ i < 6, t.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx))
-    (hsp : t.gpr .rsp = σ.gpr .rsp) {Q : State → Prop}
+    (hsv : ∀ i < 5, t.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx))
+    (hsp : t.gpr .rsp = σ.gpr .rsp) (hbp : t.gpr .rbp = σ.gpr .rbp) {Q : State → Prop}
     (k : ∀ t', t'.mem = t.mem → t'.rd = t.rd → t'.wr = t.wr → (∀ r ∈ calleeSaved, t'.gpr r = σ.gpr r) →
       (∀ r, r ∉ calleeSaved → t'.gpr r = t.gpr r) → Q t') :
     WP isa (.block (kgRestore)) t Q := by
-  have hin : ∀ (u : State), u.rd = t.rd → u.wr = t.wr → ∀ i < 6, InRegions (u.rd ++ u.wr) (at' S (oKgSave + 8 * i)) 8 :=
+  have hin : ∀ (u : State), u.rd = t.rd → u.wr = t.wr → ∀ i < 5, InRegions (u.rd ++ u.wr) (at' S (oKgSave + 8 * i)) 8 :=
     fun u hr hw' i hi => by rw [hr, hw']; exact Levels.in_scr' hw (by rw [show oKgSave = 34080 from rfl]; omega)
-  rw [show kgRestore = [Instr.mov .r15 (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 5))),
-    .mov .r14 (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 4))), .mov .r13 (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 3))),
-    .mov .r12 (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 2))), .mov .rbp (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 1))),
+  rw [show kgRestore = [Instr.mov .r15 (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 4))),
+    .mov .r14 (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 3))), .mov .r13 (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 2))),
+    .mov .r12 (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 1))),
     .mov .rbx (.mem (Impl.Sha3.X86_64.at_ .rbx (oKgSave + 8 * 0)))] from rfl]
-  refine wp_movm (by rw [ea_at, hbx]) (hin t rfl rfl 5 (by decide)) fun t₁ u₁ => ?_
-  refine wp_movm (by rw [ea_at, u₁.other _ (by decide), hbx]) (hin _ u₁.rd u₁.wr 4 (by decide)) fun t₂ u₂ => ?_
+  refine wp_movm (by rw [ea_at, hbx]) (hin t rfl rfl 4 (by decide)) fun t₁ u₁ => ?_
+  refine wp_movm (by rw [ea_at, u₁.other _ (by decide), hbx]) (hin _ u₁.rd u₁.wr 3 (by decide)) fun t₂ u₂ => ?_
   refine wp_movm (by rw [ea_at, u₂.other _ (by decide), u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₂.rd, u₁.rd]) (by rw [u₂.wr, u₁.wr]) 3 (by decide)) fun t₃ u₃ => ?_
+    (hin _ (by rw [u₂.rd, u₁.rd]) (by rw [u₂.wr, u₁.wr]) 2 (by decide)) fun t₃ u₃ => ?_
   refine wp_movm (by rw [ea_at, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₃.rd, u₂.rd, u₁.rd]) (by rw [u₃.wr, u₂.wr, u₁.wr]) 2 (by decide)) fun t₄ u₄ => ?_
+    (hin _ (by rw [u₃.rd, u₂.rd, u₁.rd]) (by rw [u₃.wr, u₂.wr, u₁.wr]) 1 (by decide)) fun t₄ u₄ => ?_
   refine wp_movm (by rw [ea_at, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
       u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd]) (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]) 1 (by decide)) fun t₅ u₅ => ?_
-  refine wp_movm (by rw [ea_at, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]) (by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]) 0 (by decide))
-    fun t₆ u₆ => WP.block_nil ?_
+    (hin _ (by rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd]) (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]) 0 (by decide))
+    fun t₅ u₅ => WP.block_nil ?_
   have hm₁ : t₁.mem = t.mem := u₁.mem
   have hm₂ : t₂.mem = t.mem := by rw [u₂.mem, hm₁]
   have hm₃ : t₃.mem = t.mem := by rw [u₃.mem, hm₂]
   have hm₄ : t₄.mem = t.mem := by rw [u₄.mem, hm₃]
-  have hm₅ : t₅.mem = t.mem := by rw [u₅.mem, hm₄]
-  refine k t₆ (by rw [u₆.mem, hm₅]) (by rw [u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd])
-    (by rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]) (fun r hr => ?_) fun r hr => ?_
+  refine k t₅ (by rw [u₅.mem, hm₄]) (by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd])
+    (by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]) (fun r hr => ?_) fun r hr => ?_
   rotate_left
   · have ne : ∀ q ∈ calleeSaved, r ≠ q := fun q hq e => hr (e ▸ hq)
-    rw [u₆.other _ (ne _ (by decide)), u₅.other _ (ne _ (by decide)), u₄.other _ (ne _ (by decide)),
+    rw [u₅.other _ (ne _ (by decide)), u₄.other _ (ne _ (by decide)),
       u₃.other _ (ne _ (by decide)), u₂.other _ (ne _ (by decide)), u₁.other _ (ne _ (by decide))]
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rw [u₆.gpr, hm₅]; exact hsv 0 (by decide)
-  · rw [u₆.other _ (by decide), u₅.gpr, hm₄]; exact hsv 1 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+  · rw [u₅.gpr, hm₄]; exact hsv 0 (by decide)
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+      u₂.other _ (by decide), u₁.other _ (by decide), hbp]
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
       u₂.other _ (by decide), u₁.other _ (by decide), hsp]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, hm₃]; exact hsv 2 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, hm₂]
+  · rw [u₅.other _ (by decide), u₄.gpr, hm₃]; exact hsv 1 (by decide)
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, hm₂]
+    exact hsv 2 (by decide)
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, hm₁]
     exact hsv 3 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, hm₁]
-    exact hsv 4 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
       u₂.other _ (by decide), u₁.gpr]
-    exact hsv 5 (by decide)
+    exact hsv 4 (by decide)
 
 /-- What the frame's body leaves, with the result `v`. -/
 structure TailPost (L : VL) (g : Reg → BitVec 64) (m₀ : Mem) (v : BitVec 32) (t : State) : Prop where
@@ -205,7 +202,9 @@ theorem epi_ok {u : State} (hc : Ctx L g m₀ u) {v : BitVec 32} (hv : u.gpr .ra
         rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega) with rfl | rfl | rfl | rfl | rfl | rfl <;>
           decide
       show _ = (if savedRegs.getD i .rbx = .rsp then L.SP else g _)
-      simp only [this, ↓reduceIte]) (by simp [σ, hc₁.rsp]) fun u₂ m₂ r₂ w₂ c₂ o₂ => ?_)
+      simp only [this, ↓reduceIte]) (by simp [σ, hc₁.rsp])
+    (by simp only [σ, reduceCtorEq, ↓reduceIte]
+        exact hc₁.cs _ (by simp [calleeSaved]) (by decide) (by decide)) fun u₂ m₂ r₂ w₂ c₂ o₂ => ?_)
   refine wp_mov fun u₃ e₃ => WP.block_nil ?_
   have hcs : ∀ r ∈ calleeSaved, u₃.gpr r = σ.gpr r := fun r hr => by
     rw [e₃.other _ (by intro e; subst e; revert hr; decide), c₂ r hr]

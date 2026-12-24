@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Sha3.X86_64.Scrub
 public import VerifiedGarbage.Proof.Variants.Keccak.X86_64.Avx512
+public import VerifiedGarbage.Proof.Variants.Keccak.X86_64.Bmi2
 
 /-! # The implementations of `Keccak` on x86-64 -/
 
@@ -13,9 +14,11 @@ def scalar : Proof.Sha3.X86_64.Scrub.Variant := Proof.Sha3.X86_64.Scrub.Variant.
 
 def avx512 : Proof.Sha3.X86_64.Scrub.Variant := Proof.Variants.Keccak.X86_64.Avx512.variant
 
+def bmi2 : Proof.Sha3.X86_64.Scrub.Variant := Proof.Variants.Keccak.X86_64.Bmi2.variant
+
 /-- Every implementation, best first: each function generic over them is
 emitted with each (the registration files that import this), and its
 dispatcher tries them in this order. -/
-def variants := [avx512, scalar]
+def variants := [avx512, bmi2, scalar]
 
 end VG.Proof.Variants.Keccak.X86_64

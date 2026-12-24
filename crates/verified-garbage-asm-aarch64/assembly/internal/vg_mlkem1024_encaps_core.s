@@ -7,12 +7,12 @@
 vg_mlkem1024_encaps_core:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
-	str x24, [x4, #30392]
-	str x30, [x4, #30400]
-	str x25, [x4, #30408]
-	str x26, [x4, #30416]
-	str x27, [x4, #30424]
-	str x3, [x4, #30432]
+	str x24, [x4, #18472]
+	str x30, [x4, #18480]
+	str x25, [x4, #18488]
+	str x26, [x4, #18496]
+	str x27, [x4, #18504]
+	str x3, [x4, #18512]
 	add x25, x0, #0
 	add x26, x2, #0
 	add x27, x4, #0
@@ -104,9 +104,8 @@ vg_mlkem1024_encaps_core:
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
 	ldr x30, [x19, #1664]
-	movz x21, #4248, lsl #0
-	add x21, x27, x21
-	movz x23, #5272, lsl #0
+	add x21, x27, #3768
+	movz x23, #4312, lsl #0
 	add x23, x27, x23
 	add x20, x19, #400
 	add x1, x19, #1680
@@ -181,9 +180,9 @@ vg_mlkem1024_encaps_core:
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
 	ldr x30, [x19, #1664]
-	movz x21, #6296, lsl #0
+	movz x21, #4856, lsl #0
 	add x21, x27, x21
-	movz x23, #7320, lsl #0
+	movz x23, #5400, lsl #0
 	add x23, x27, x23
 	add x20, x19, #400
 	add x1, x19, #1680
@@ -258,9 +257,9 @@ vg_mlkem1024_encaps_core:
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
 	ldr x30, [x19, #1664]
-	movz x21, #8344, lsl #0
+	movz x21, #5944, lsl #0
 	add x21, x27, x21
-	movz x23, #9368, lsl #0
+	movz x23, #6488, lsl #0
 	add x23, x27, x23
 	add x20, x19, #400
 	add x1, x19, #1680
@@ -375,9 +374,9 @@ vg_mlkem1024_encaps_core:
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
 	ldr x30, [x19, #1664]
-	movz x21, #10392, lsl #0
+	movz x21, #7032, lsl #0
 	add x21, x27, x21
-	movz x23, #11416, lsl #0
+	movz x23, #7576, lsl #0
 	add x23, x27, x23
 	add x20, x19, #400
 	add x1, x19, #1680
@@ -497,19 +496,19 @@ vg_mlkem1024_encaps_core:
 	add x2, x27, #968
 	str x9, [x2, #0]
 	ldr x30, [x27, #800]
-	bl {vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3}
-	bl {vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3}
-	bl {vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3}
+	bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_3}
+	bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_3_3}
+	bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_6_3}
 	bl {vg_mlkem1024_pair_14}
-	ldr x1, [x27, #30432]
+	ldr x1, [x27, #18512]
 	add x0, x25, #0
 	bl {vg_mlkem1024_enc_rest_9}
 	add x0, x24, #0
-	ldr x24, [x27, #30392]
-	ldr x30, [x27, #30400]
-	ldr x25, [x27, #30408]
-	ldr x26, [x27, #30416]
-	ldr x27, [x27, #30424]
+	ldr x24, [x27, #18472]
+	ldr x30, [x27, #18480]
+	ldr x25, [x27, #18488]
+	ldr x26, [x27, #18496]
+	ldr x27, [x27, #18504]
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

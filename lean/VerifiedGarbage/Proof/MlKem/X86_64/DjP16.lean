@@ -130,7 +130,7 @@ end
 
 namespace DjP16
 
-open VG.Proof.MlKem.X86_64.Decaps (DC DM dcDk dcC dcEk dcM' dcG dcKb dcR dcW dcB dcB_bases dcChk DcWfB slice_of R dc_lrel rho_pub)
+open VG.Proof.MlKem.X86_64.Decaps (DC DM dcDk dcC dcEk dcM' dcG dcKb dcR dcW dcB dcB_bases dcRC dcBC dcBC_bases dcChk DcWfB slice_of R dc_lrel rho_pub)
 open VG.Proof.MlKem.HSponge (hstate)
 open VG.Proof.MlKem.X86_64.EkF (blk Partial hbE habs_blk habs_congr)
 open VG.Impl.MlKem.X86_64.Encaps (nb)

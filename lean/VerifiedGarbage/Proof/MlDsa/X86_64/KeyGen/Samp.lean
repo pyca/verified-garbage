@@ -146,7 +146,7 @@ theorem Two.post {p : Params} {x y x' y' : State} (T : Two p x y) {W₁ W₂ : L
     ⟨T.sy.lay.post hy (kgB_bases p), by rw [hy.rsp]; exact T.sy.h32⟩,
     fun r hr => by
       have hb : r ∈ bases := by simp only [kgRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-                                rcases hr with rfl | rfl | rfl | rfl <;> decide
+                                rcases hr with rfl | rfl | rfl <;> decide
       rw [hx.bs r hb, hy.bs r hb]; exact T.regs r hr, by rw [hx.rsp, hy.rsp]; exact T.rsp⟩
 
 /-- A piece that leaks the same, and keeps the layout, leaves two runs in it. -/
@@ -361,13 +361,12 @@ theorem KSamp.r14 {p : Params} {σ : State} {e r : Nat} {s s' : State} (h : KSam
   obtain hsc : ∀ o, pa s' (sc o) = pa s (sc o) := fun o => by
     show s'.gpr .rbx + _ = s.gpr .rbx + _; rw [hg _ (by decide)]
   obtain ⟨A, S, hA, hS, hG⟩ := h.ex
-  obtain ⟨⟨T, xi, mx⟩, h1, h2, h3, h4⟩ := h.k1
+  obtain ⟨⟨T, mx⟩, h1, h2, h3, h4⟩ := h.k1
   refine ⟨⟨⟨⟨hrd.trans T.rd, hwr.trans T.wr, (hg _ (by decide)).trans T.rsp, fun q hq => ?_, fun k hk => ?_,
-      by rw [hm]; exact T.ret⟩, ?_, hx.trans mx⟩, ?_, ?_, ?_, fun k hk => ?_⟩, A, S, fun e' he' => ?_,
+      by rw [hm]; exact T.ret⟩, hx.trans mx⟩, ?_, ?_, ?_, fun k hk => ?_⟩, A, S, fun e' he' => ?_,
     fun r' hr' => ?_, by rw [hg _ (by decide)]; exact hG⟩
   · rw [hg _ (by revert q; decide)]; exact T.regs q hq
   · rw [hm, hsc]; exact T.saved k hk
-  · rw [hm, show pa s' (.rbp, 0) = pa s (.rbp, 0) by show s'.gpr .rbp + _ = s.gpr .rbp + _; rw [hg _ (by decide)]]; exact xi
   · rw [hm, hsc]; exact h1
   · rw [hm, hsc]; exact h2
   · rw [hm, hsc]; exact h3

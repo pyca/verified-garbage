@@ -40,7 +40,6 @@ vg_ec_brainpoolp256r1_compress_public_key:
 	mov rax, rcx
 	and rax, 1
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
@@ -719,7 +718,6 @@ vg_ec_brainpoolp256r1_decompress_public_key:
 	mov rax, rcx
 	and rax, 1
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]

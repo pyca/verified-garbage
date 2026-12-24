@@ -54,7 +54,7 @@ abbrev verifySecp256k1F : Prog isa :=
 theorem verify_inlineAll : verifySecp256k1.inlineAll = verifySecp256k1F.inline := by kernel_rfl
 
 theorem verify_rspMxcsr :
-    verifySecp256k1.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true :=
+    verifySecp256k1.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
   Code.rspMxcsr_of_erase (show verifySecp256k1Erased.allInstrs _ = true by lit_decide)
 
 end VG.Proof.Ecdsa.Verify.X86_64.Secp256k1

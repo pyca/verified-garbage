@@ -6,7 +6,6 @@
 
 vg_p256_mul_base:
 	mov QWORD PTR [rdi+992], rbx
-	mov QWORD PTR [rdi+1000], rbp
 	mov QWORD PTR [rdi+1008], r12
 	mov QWORD PTR [rdi+1016], r13
 	mov QWORD PTR [rdi+1376], r14
@@ -1191,7 +1190,6 @@ vg_p256_mul_base:
 	xor rax, rdx
 	mov QWORD PTR [rdi+600], rax
 	mov rbx, QWORD PTR [rdi+992]
-	mov rbp, QWORD PTR [rdi+1000]
 	mov r12, QWORD PTR [rdi+1008]
 	mov r13, QWORD PTR [rdi+1016]
 	mov r14, QWORD PTR [rdi+1376]

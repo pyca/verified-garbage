@@ -8,10 +8,6 @@ vg_mlkem16_squeeze4_avx512:
 	mov rdi, rbx
 	mov rsi, rbx
 	add rsi, 800
-	mov rdx, rbx
-	add rdx, 1600
-	mov rcx, rbx
-	add rcx, 2368
 	call {vg_keccak_f1600x4_avx512vl}
 	vmovdqu ymm0, YMMWORD PTR [rbx]
 	vmovdqu ymm1, YMMWORD PTR [rbx+64]

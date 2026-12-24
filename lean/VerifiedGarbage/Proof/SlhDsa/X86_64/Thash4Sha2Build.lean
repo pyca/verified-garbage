@@ -312,7 +312,8 @@ structure Base (σ : State) (stk : Nat) (s : State) : Prop where
   r14 : s.gpr .r14 = σ.gpr .rdx
   r15 : s.gpr .r15 = BitVec.ofNat 64 (nb σ)
   rsp : s.gpr .rsp = σ.gpr .rsp
-  saved : ∀ i < 6, s.mem.readW (W σ + BitVec.ofNat 64 (oSave + 8 * i)) 64 = σ.gpr (saved.getD i .rbx)
+  rbp : s.gpr .rbp = σ.gpr .rbp
+  saved : ∀ i < 5, s.mem.readW (W σ + BitVec.ofNat 64 (oSave + 8 * i)) 64 = σ.gpr (saved.getD i .rbx)
   frame : Frame (thash4Changes 16 stk σ) σ.mem s.mem
 
 /-- A byte of `work` outside the regions the code changes but `work[0, 1600)`

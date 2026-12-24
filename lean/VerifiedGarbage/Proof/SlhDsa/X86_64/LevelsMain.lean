@@ -34,6 +34,7 @@ theorem wp_rangeMap {f : Nat → Instr} {P : Nat → State → Prop} :
     rw [List.range_succ, List.map_append, List.map_singleton]
     exact WP.block_append (WP.mono (wp_rangeMap K h0 fun j hj => hs j (by omega)) fun t ht => hs K (by omega) t ht)
 
+
 theorem oSave4 (i : Nat) : Layout.oSave 4 i = 2912 + 8 * i := rfl
 
 /-- After the prologue. -/
@@ -44,9 +45,10 @@ structure ProPost (s t : State) : Prop where
   r14 : t.gpr .r14 = s.gpr .rcx
   r15 : t.gpr .r15 = s.gpr .rdx
   sp : t.gpr .rsp = s.gpr .rsp
+  bp : t.gpr .rbp = s.gpr .rbp
   rd : t.rd = s.rd
   wr : t.wr = s.wr
-  saved : ∀ i < 6, t.mem.readW (at' (s.gpr .rdi) (Layout.oSave 4 i)) 64 = s.gpr (savedRegs.getD i .rbx)
+  saved : ∀ i < 5, t.mem.readW (at' (s.gpr .rdi) (Layout.oSave 4 i)) 64 = s.gpr (savedRegs.getD i .rbx)
   v0 : t.mem.readW (at' (s.gpr .rdi) (Layout.oVar 4 0)) 64 = s.gpr .r9
   frame : Frame [⟨at' (s.gpr .rdi) (Layout.oSave 4 0), 64⟩] s.mem t.mem
 
@@ -60,7 +62,7 @@ theorem pro_ok {s : State} (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) :
   unfold pro
   refine WP.block_append (WP.mono (wp_rangeMap (P := fun j t => t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       (∀ i < j, t.mem.readW (at' (s.gpr .rdi) (Layout.oSave 4 i)) 64 = s.gpr (savedRegs.getD i .rbx)) ∧
-      Frame [⟨at' (s.gpr .rdi) (Layout.oSave 4 0), 64⟩] s.mem t.mem) 6
+      Frame [⟨at' (s.gpr .rdi) (Layout.oSave 4 0), 64⟩] s.mem t.mem) 5
     ⟨rfl, rfl, rfl, fun _ h => absurd h (by omega), Frame.refl _ _⟩ fun j hj t ⟨g, r, w, sv, f⟩ => ?_) fun t ht => ?_)
   · refine wp_store (a := at' (s.gpr .rdi) (Layout.oSave 4 j)) (by rw [ea_at, g]) (by
       rw [w, oSave4]; exact in_scr hw (by omega)) fun t' g' m' r' w' => WP.block_nil ?_
@@ -87,13 +89,14 @@ theorem pro_ok {s : State} (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) :
   refine wp_store (a := at' (s.gpr .rdi) (Layout.oVar 4 0)) (by rw [var, ea_at, g₅, hbx]) (by
       rw [w₅, u₄.wr, u₃.wr, u₂.wr, u₁.wr, w]; exact in_scr hw (by decide))
     fun t₆ g₆ m₆ r₆ w₆ => WP.block_nil ?_
-  refine ⟨by rw [g₆, g₅, hbx], ?_, ?_, ?_, ?_, ?_, by rw [r₆, r₅, u₄.rd, u₃.rd, u₂.rd, u₁.rd, r],
+  refine ⟨by rw [g₆, g₅, hbx], ?_, ?_, ?_, ?_, ?_, ?_, by rw [r₆, r₅, u₄.rd, u₃.rd, u₂.rd, u₁.rd, r],
     by rw [w₆, w₅, u₄.wr, u₃.wr, u₂.wr, u₁.wr, w], fun i hi => ?_, ?_, ?_⟩
   · rw [g₆, g₅, u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), g]
   · rw [m₆, Mem.readW_writeW_sep (Offset.sep _ (by decide) (by decide) (by decide)) (by decide), m₅,
       Mem.readW_writeW_self64, hr8]
   · rw [g₆, g₅, u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), g]
   · rw [g₆, g₅, u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), g]
+  · rw [g₆, g₅, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), g]
   · rw [g₆, g₅, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), g]
   · rw [m₆, Mem.readW_writeW_sep (Offset.sep _ (by rw [oSave4, show Layout.oVar 4 0 = 2960 from rfl]; omega)
       (by rw [oSave4]; omega) (by decide)) (by decide), m₅,
@@ -108,50 +111,11 @@ theorem pro_ok {s : State} (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) :
 
 /-- The epilogue: the callee-saved registers from frame 4. -/
 theorem restore_ok {σ t : State} {S : Addr} (hbx : t.gpr .rbx = S) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr)
-    (hsv : ∀ i < 6, t.mem.readW (at' S (Layout.oSave 4 i)) 64 = σ.gpr (savedRegs.getD i .rbx))
-    (hsp : t.gpr .rsp = σ.gpr .rsp) {Q : State → Prop}
+    (hsv : ∀ i < 5, t.mem.readW (at' S (Layout.oSave 4 i)) 64 = σ.gpr (savedRegs.getD i .rbx))
+    (hsp : t.gpr .rsp = σ.gpr .rsp) (hbp : t.gpr .rbp = σ.gpr .rbp) {Q : State → Prop}
     (k : ∀ t', t'.mem = t.mem → t'.mxcsr = t.mxcsr → (∀ r ∈ calleeSaved, t'.gpr r = σ.gpr r) → Q t') :
-    WP isa (.block (restoreRegs 4)) t Q := by
-  have hin : ∀ (u : State), u.rd = t.rd → u.wr = t.wr → ∀ i < 6, InRegions (u.rd ++ u.wr) (at' S (Layout.oSave 4 i)) 8 :=
-    fun u hr hw' i hi => by rw [hr, hw']; exact in_scr' hw (by rw [oSave4]; omega)
-  refine WP.mono_mx rfl (Q := fun u => u.mxcsr = t.mxcsr → Q u) ?_ fun _ h hm => h hm
-  rw [show restoreRegs 4 = [Instr.mov .r15 (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 4 5))),
-    .mov .r14 (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 4 4))), .mov .r13 (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 4 3))),
-    .mov .r12 (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 4 2))), .mov .rbp (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 4 1))),
-    .mov .rbx (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oSave 4 0)))] from rfl]
-  refine wp_movm (by rw [ea_at, hbx]) (hin t rfl rfl 5 (by decide)) fun t₁ u₁ => ?_
-  refine wp_movm (by rw [ea_at, u₁.other _ (by decide), hbx]) (hin _ u₁.rd u₁.wr 4 (by decide)) fun t₂ u₂ => ?_
-  refine wp_movm (by rw [ea_at, u₂.other _ (by decide), u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₂.rd, u₁.rd]) (by rw [u₂.wr, u₁.wr]) 3 (by decide)) fun t₃ u₃ => ?_
-  refine wp_movm (by rw [ea_at, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₃.rd, u₂.rd, u₁.rd]) (by rw [u₃.wr, u₂.wr, u₁.wr]) 2 (by decide)) fun t₄ u₄ => ?_
-  refine wp_movm (by rw [ea_at, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
-      u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd]) (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]) 1 (by decide)) fun t₅ u₅ => ?_
-  refine wp_movm (by rw [ea_at, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), hbx])
-    (hin _ (by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]) (by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]) 0 (by decide))
-    fun t₆ u₆ => WP.block_nil fun hmx => ?_
-  have hm₁ : t₁.mem = t.mem := u₁.mem
-  have hm₂ : t₂.mem = t.mem := by rw [u₂.mem, hm₁]
-  have hm₃ : t₃.mem = t.mem := by rw [u₃.mem, hm₂]
-  have hm₄ : t₄.mem = t.mem := by rw [u₄.mem, hm₃]
-  have hm₅ : t₅.mem = t.mem := by rw [u₅.mem, hm₄]
-  refine k t₆ (by rw [u₆.mem, hm₅]) hmx fun r hr => ?_
-  simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rw [u₆.gpr, hm₅]; exact hsv 0 (by decide)
-  · rw [u₆.other _ (by decide), u₅.gpr, hm₄]; exact hsv 1 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), hsp]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, hm₃]; exact hsv 2 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, hm₂]
-    exact hsv 3 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, hm₁]
-    exact hsv 4 (by decide)
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.gpr]
-    exact hsv 5 (by decide)
+    WP isa (.block (restoreRegs 4)) t Q :=
+  restoreRegs_ok (by decide) hbx hw hsv hsp hbp fun t' m _ _ mx cs => k t' m mx cs
 
 variable {p : Params}
 
@@ -211,7 +175,7 @@ theorem levels_wp (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
   refine WP.seq (WP.mono_mx (by simpa [Code.allInstrs_eq, instrs] using pro_nm) (pro_ok (by rw [hSdef]; exact hwS))
     fun t₀ hp mx₀ => ?_)
   have hpf : Frame [⟨at' S (Layout.oSave 4 0), 64⟩] s.mem t₀.mem := by have := hp.frame; rwa [hSdef] at this
-  have hpsv : ∀ i < 6, t₀.mem.readW (at' S (Layout.oSave 4 i)) 64 = s.gpr (savedRegs.getD i .rbx) := by
+  have hpsv : ∀ i < 5, t₀.mem.readW (at' S (Layout.oSave 4 i)) 64 = s.gpr (savedRegs.getD i .rbx) := by
     have := hp.saved; rwa [hSdef] at this
   have hpv0 : t₀.mem.readW (at' S (Layout.oVar 4 0)) 64 = s.gpr .r9 := by have := hp.v0; rwa [hSdef] at this
   have hpbx : t₀.gpr .rbx = S := by rw [hp.bx, hSdef]
@@ -249,7 +213,7 @@ theorem levels_wp (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
     (by rw [hp.sp]; exact hR.stk_out.symm)) fun t₁ hh => ?_)
   refine restore_ok (σ := s) (S := S) (by rw [hh.bx, hpbx]) (by rw [hh.wr, hp.wr]; exact hwS)
     (fun i hi => by rw [hh.vars _ (by rw [oSave4]; omega) (by rw [oSave4, hv]; omega), hpsv i hi])
-    (by rw [hh.sp, hp.sp]) fun t₂ m₂ mx₂ cs₂ => ?_
+    (by rw [hh.sp, hp.sp]) (by rw [hh.bp, hp.bp]) fun t₂ m₂ mx₂ cs₂ => ?_
   -- the frame of the whole function
   have hfr : Frame (levelsChanges p S (at' S no) (2 ^ h) ++ [⟨s.gpr .r8, h * p.n⟩, below (s.gpr .rsp) stack])
       s.mem t₂.mem := by

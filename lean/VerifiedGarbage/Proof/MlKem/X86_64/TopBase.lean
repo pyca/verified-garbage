@@ -40,14 +40,14 @@ theorem pairwise_sym {α : Type} {R : α → α → Prop} (hs : ∀ a b, R a b �
       · rw [e']; exact hs _ _ (h.1 _ ha')
       · exact pairwise_sym hs h.2 ha' hb' hne
 
-theorem Lay.of {rbs wbs : List (Reg × Nat)} {s : State} (small : ∀ b ∈ rbs ++ wbs, b.2 < 2 ^ 32)
-    (pw : (rbs ++ wbs).Pairwise fun b b' => (b.1 ∈ wRegs ∨ b'.1 ∈ wRegs) →
+theorem Lay.of {rbs wbs : List (Reg × Nat)} {s : State} {W : List Reg} (small : ∀ b ∈ rbs ++ wbs, b.2 < 2 ^ 32)
+    (pw : (rbs ++ wbs).Pairwise fun b b' => (b.1 ∈ W ∨ b'.1 ∈ W) →
       Region.Disjoint ⟨s.gpr b.1, b.2⟩ ⟨s.gpr b'.1, b'.2⟩)
     (stk : ∀ b ∈ rbs ++ wbs, (below (s.gpr .rsp) 32).Disjoint ⟨s.gpr b.1, b.2⟩)
     (nw : ∀ b ∈ rbs ++ wbs, (s.gpr b.1).toNat + b.2 ≤ 2 ^ 64)
     (rd : ∀ b ∈ rbs ++ wbs, InRegions (s.rd ++ s.wr) (s.gpr b.1) b.2)
     (wr : ∀ b ∈ wbs, InRegions s.wr (s.gpr b.1) b.2)
-    (ret : ∀ b ∈ rbs ++ wbs, (retR s).Disjoint ⟨s.gpr b.1, b.2⟩) : Lay rbs wbs s := by
+    (ret : ∀ b ∈ rbs ++ wbs, (retR s).Disjoint ⟨s.gpr b.1, b.2⟩) : Lay rbs wbs s W := by
   exact ⟨small, fun b hb b' hb' hne hw => pairwise_sym (fun _ _ h hw => (h hw.symm).symm) pw hb hb'
     (fun e => hne (by rw [e])) hw, stk, nw, rd, wr, ret⟩
 
@@ -72,6 +72,12 @@ theorem fa5 {α : Type} {p : α → Prop} {a b c d e : α} (ha : p a) (hb : p b)
   intro x hx
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
+
+theorem pw3 {α : Type} {R : α → α → Prop} {a b c : α} (hab : R a b) (hac : R a c) (hbc : R b c) :
+    [a, b, c].Pairwise R := by
+  simp only [List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+    List.Pairwise.nil, false_implies, implies_true, and_true]
+  exact ⟨⟨hab, hac⟩, hbc⟩
 
 theorem pw4 {α : Type} {R : α → α → Prop} {a b c d : α} (hab : R a b) (hac : R a c) (had : R a d) (hbc : R b c)
     (hbd : R b d) (hcd : R c d) : [a, b, c, d].Pairwise R := by

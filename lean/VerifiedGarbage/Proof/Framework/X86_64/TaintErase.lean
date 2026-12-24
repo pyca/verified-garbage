@@ -193,7 +193,7 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | popcnt d r => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
   | bitScan _ d r => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
   | vpcompressw _ _ _ => cases hs
-  | kBroadcastLoad _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
+  | kBroadcastLoad _ _ m | kAddSubBcst _ _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | movImm64 d _ => cases hs; exact k d
   | leaSym d _ => cases hs; exact k d
   | lea d _ => cases hs; exact k d
@@ -222,7 +222,7 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | zbcst _ _ _ m | vpbroadcastdZ _ m | vmovshdupLoad _ m | zbcstd _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | vpmadd52Load _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | vmovdqu32Store m _ | e5Store m _ => exact storeStepKD_nil h hs
-  | eop _ | e5op _ | evMaskAddQ _ _ _ _ | vpblendmq _ _ _ _ => cases hs; exact nx
+  | eop _ | e5op _ | evMaskAddQ _ _ _ _ | vpblendmq _ _ _ _ | kAddSub _ _ _ _ _ => cases hs; exact nx
   | evLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | evMadd52Load _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | evBroadcastLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx

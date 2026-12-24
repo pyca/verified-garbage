@@ -182,6 +182,7 @@ structure KInv (s₀ : State) (i : Nat) (s : State) : Prop where
   r14 : s.gpr .r14 = O s₀ + BitVec.ofNat 64 (128 * i)
   r10 : s.gpr .r10 = BitVec.ofNat 64 (3 - i)
   rsp : s.gpr .rsp = s₀.gpr .rsp
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   keys : ∀ j < 3, s.mem.readW (Sc s₀ + BitVec.ofNat 64 (96 + 8 * j)) 64 = kw s₀ j
@@ -200,7 +201,8 @@ theorem initA_ok (s : State)
     ∃ s', runBlock isa (save .rcx ++ ([.mov .r15 (.reg .rcx), .mov .r14 (.reg .rdx)] : List Instr) ++
         keyWord 0 12 ++ keyWord 8 13 ++ ([.alu .cmp .rsi (.imm 16)] : List Instr)) s = some s' ∧
       s'.gpr .r15 = s.gpr .rcx ∧ s'.gpr .r14 = s.gpr .rdx ∧ s'.gpr .rdi = s.gpr .rdi ∧
-      s'.gpr .rsp = s.gpr .rsp ∧ s'.zf = some (s.gpr .rsi - BitVec.signExtend 64 (16 : BitVec 32) == 0) ∧
+      s'.gpr .rsp = s.gpr .rsp ∧ s'.gpr .rbp = s.gpr .rbp ∧
+      s'.zf = some (s.gpr .rsi - BitVec.signExtend 64 (16 : BitVec 32) == 0) ∧
       s'.mem = (((savedMem s (s.gpr .rcx)).writeW (s.gpr .rcx + BitVec.ofNat 64 96)
           (bswap64 ((savedMem s (s.gpr .rcx)).readW (s.gpr .rdi) 64))).writeW (s.gpr .rcx + BitVec.ofNat 64 104)
           (bswap64 (((savedMem s (s.gpr .rcx)).writeW (s.gpr .rcx + BitVec.ofNat 64 96)
@@ -280,7 +282,7 @@ theorem scrSub {S : Addr} {d n : Nat} (h : d + n ≤ 120) : Region.Sub ⟨S + Bi
 theorem initPre_wp {s₀ : State} (hp : IPre s₀) : WP isa initPre s₀ (KInv s₀ 0) := by
   have sw := hp.scr_wrap
   obtain kl : 16 ≤ Kl s₀ := by rcases hp.valid with h | h <;> omega_arith
-  obtain ⟨s₁, run₁, r15₁, rbp₁, rdi₁, rsp₁, zf₁, m₁, rd₁, wr₁⟩ := initA_ok s₀
+  obtain ⟨s₁, run₁, r15₁, rbp₁, rdi₁, rsp₁, bp₁, zf₁, m₁, rd₁, wr₁⟩ := initA_ok s₀
     (fun d _ h => hp.inScr (by omega_arith)) (by simpa using hp.inKey (d := 0) (n := 8) (by omega_arith) (by decide))
     (hp.inKey (d := 8) (n := 8) (by omega_arith) (by decide))
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
@@ -351,7 +353,7 @@ theorem initPre_wp {s₀ : State} (hp : IPre s₀) : WP isa initPre s₀ (KInv s
     rw [r15₂, m₂, ax₂] at m₃
     rw [r15₂] at rbx₃
     refine ⟨by rw [gg _ (by decide), r15₁], by rw [rbx₃], by rw [gg _ (by decide), rbp₁]; simp, by rw [r10₃],
-      by rw [gg _ (by decide), rsp₁], by rw [rd₃, rd₂], by rw [wr₃, wr₂], fun j hj => ?_,
+      by rw [gg _ (by decide), rsp₁], by rw [gg _ (by decide), bp₁], by rw [rd₃, rd₂], by rw [wr₃, wr₂], fun j hj => ?_,
       fun n hn => absurd hn (by omega_arith), ?_⟩
     · rw [m₃]
       rcases (by omega_arith : j = 0 ∨ j = 1 ∨ j = 2) with rfl | rfl | rfl
@@ -417,7 +419,7 @@ theorem keyStep_ok {s₀ : State} (hp : IPre s₀) {i : Nat} (hi : i < 3) {s : S
   rw [slotR] at f₂
   have r10v : s.gpr .r10 = BitVec.ofNat 64 (3 - i) := h.r10
   obtain dec : BitVec.ofNat 64 (3 - i) - 1 = BitVec.ofNat 64 (3 - (i + 1)) := ofNat_sub_one (by omega_arith) (by omega_arith)
-  refine ⟨?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, fun j hj => ?_, fun n hn => ?_, ?_⟩⟩
+  refine ⟨?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun j hj => ?_, fun n hn => ?_, ?_⟩⟩
   · rw [zf₃, gk _ (by decide) (by decide), r10v, dec, ofNat_beq_zero (by omega_arith)]
     simp only [Option.some.injEq, decide_eq_decide]; omega_arith
   · rw [g₃ _ (by decide), gk _ (by decide) (by decide), h.r15]
@@ -425,6 +427,7 @@ theorem keyStep_ok {s₀ : State} (hp : IPre s₀) {i : Nat} (hi : i < 3) {s : S
   · rw [rbp₃, gk _ (by decide) (by decide), h.r14, Offset.add_add, show 128 * i + 128 = 128 * (i + 1) by omega_arith]
   · rw [r10₃, gk _ (by decide) (by decide), r10v, dec]
   · rw [g₃ _ (by decide), gk _ (by decide) (by decide), h.rsp]
+  · rw [g₃ _ (by decide), gk _ (by decide) (by decide), h.rbp]
   · rw [rd₃, rd₂, rd₁, h.rd]
   · rw [wr₃, wr₂, wr₁, h.wr]
   · rw [m₃, ← h.keys j hj, ← m₁]
@@ -579,7 +582,9 @@ theorem init_wp {s₀ : State} (h0 : initX86_64.pre s₀) :
     · exact (hp.out_scr.sub_right (scrSub (by omega_arith))).symm
     · exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
   refine ⟨⟨restored hm ⟨b, c, d, e, f, g⟩ (by rw [rsp₇, g₆ _ (by decide), g₅ _ (by decide), same₄.rsp,
-    g₃ _ (by decide), h₂.rsp]), ?_⟩, ?_, ?_⟩
+    g₃ _ (by decide), h₂.rsp])
+    (by rw [g₆ _ (by decide), g₅ _ (by decide), same₄.rbp,
+    g₃ _ (by decide), h₂.rbp]), ?_⟩, ?_, ?_⟩
   · have big : Frame [⟨Sc s₀, 120⟩, ⟨O s₀, 400⟩] s₀.mem s₇.mem :=
       ((savedMem_frame s₀ (Sc s₀)).sub fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
@@ -666,6 +671,7 @@ structure BPost (s₀ : State) (W St P S : Addr) (L : Nat) (s : State) : Prop wh
   r15 : s.gpr .r15 = S
   rsi : s.gpr .rsi = St
   rsp : s.gpr .rsp = s₀.gpr .rsp
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   frame : Frame [slot12 S] (savedMem s₀ S) s.mem
@@ -903,6 +909,7 @@ structure P1 (s₀ : State) (W St P S : Addr) (s : State) : Prop where
   rdx : s.gpr .rdx = P
   rcx : s.gpr .rcx = s₀.gpr .rcx
   rsp : s.gpr .rsp = s₀.gpr .rsp
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   mem : s.mem = savedMem s₀ S
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -928,7 +935,7 @@ theorem full_wp (hL : L = 8) {s : State} (h : P1 s₀ W St P S s) :
     (by rw [h.rd, h.wr]; simpa using hp.inLast (d := 0) (n := 8) (by decide))
     (by rw [h.rd, h.wr]; exact hp.inKey (d := 384) (n := 8) (by decide))
   refine WP.of_runBlock ⟨s', run, by rw [g _ (by decide), h.r14], by rw [g _ (by decide), h.r15],
-    by rw [g _ (by decide), h.rsi], by rw [g _ (by decide), h.rsp], by rw [rd, h.rd], by rw [wr, h.wr],
+    by rw [g _ (by decide), h.rsi], by rw [g _ (by decide), h.rsp], by rw [g _ (by decide), h.rbp], by rw [rd, h.rd], by rw [wr, h.wr],
     by rw [m, h.mem]; exact Frame.refl _ _, ?_⟩
   obtain fs := savedMem_frame s₀ S
   rw [ax, h.mem, le8_xor, le8_readW, le8_readW,
@@ -1020,7 +1027,7 @@ theorem partial_wp (hL : L < 8) {s : State} (h : P1 s₀ W St P S s) :
       rw [m₃, m₂]; exact this
     refine ⟨by rw [gg _ (by decide) (by decide), h.r14], by rw [gg _ (by decide) (by decide), h.r15],
       by rw [gg _ (by decide) (by decide), h.rsi], by rw [gg _ (by decide) (by decide), h.rsp],
-      by rw [rd₃, rd₂], by rw [wr₃, wr₂], by rw [sl]; exact f₃, ?_⟩
+      by rw [gg _ (by decide) (by decide), h.rbp], by rw [rd₃, rd₂], by rw [wr₃, wr₂], by rw [sl]; exact f₃, ?_⟩
     rw [ax₃, ← m₃, le8_xor, le8_readW, le8_readW, pad, k2]
     simp only [mn, Spec.Cmac.lastBlock, hlen, show L ≠ 8 by omega_using [hL], ite_false]
     exact xor_comm _ _
@@ -1034,7 +1041,7 @@ theorem finPre_wp {s₀ : State} {W St P S : Addr} {L : Nat} (hp : FPre s₀ W S
     pre1_ok s₀ (fun d _ h => by rw [hp.r8]; exact hp.inScr (by omega_using [h])) hcx hp.len
   obtain h1 : P1 s₀ W St P S s₁ := ⟨by rw [r15₁, hp.r8], by rw [r14₁, hp.rdi], by rw [g₁ _ (by decide), hp.rsi],
     by rw [g₁ _ (by decide), hp.rdi], by rw [g₁ _ (by decide), hp.rdx], g₁ _ (by decide),
-    g₁ _ (by decide), by rw [m₁, hp.r8], rd₁, wr₁⟩
+    g₁ _ (by decide), g₁ _ (by decide), by rw [m₁, hp.r8], rd₁, wr₁⟩
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   by_cases hL : L = 8
   · exact WP.ite true (by show s₁.zf = _; rw [zf₁]; simp [hL]) (fun _ => full_wp hp hL h1) (fun h => by cases h)
@@ -1149,7 +1156,7 @@ theorem finalize_wp {s₀ : State} (h0 : finalizeX86_64.pre s₀) :
     · exact Offset.disjoint_base _ (by omega_using [h₁']) (by omega_using [h₂'])
     · exact (hp.st_scr.sub_right (FPre.scrD (by omega_using [h₂']))).symm
   refine ⟨⟨restored (S := S) hm ⟨b, c, d, e, f, g⟩ (by rw [rsp₅, g₄ _ (by decide) (by decide), same₃.rsp,
-    g₂ _ (by decide), h₁.rsp]), ?_⟩, ?_⟩
+    g₂ _ (by decide), h₁.rsp]) (by rw [g₄ _ (by decide) (by decide), same₃.rbp, g₂ _ (by decide), h₁.rbp]), ?_⟩, ?_⟩
   · refine big.readW (r := ⟨s₀.gpr .rsp, 8⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl

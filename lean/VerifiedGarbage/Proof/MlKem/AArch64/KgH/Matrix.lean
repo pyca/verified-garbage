@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.MlKem.AArch64.KgH.Final
 public import VerifiedGarbage.Impl.MlKem.AArch64.Matrix
 public import VerifiedGarbage.Proof.MlKem.MatrixRead
 public import VerifiedGarbage.Proof.MlKem.MatrixWiden
+public import VerifiedGarbage.Proof.MlKem.AArch64.Short
 import VerifiedGarbage.Proof.MlDsa.AArch64.PreparedKey.Copy
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.AArch64.VectorCaller
@@ -19,6 +20,7 @@ meta import VerifiedGarbage.Proof.MlKem.AArch64.KgH.Final
 meta import VerifiedGarbage.Impl.MlKem.AArch64.Matrix
 meta import VerifiedGarbage.Proof.MlKem.MatrixRead
 meta import VerifiedGarbage.Proof.MlKem.MatrixWiden
+meta import VerifiedGarbage.Proof.MlKem.AArch64.Short
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.TCB.Axioms
 meta import VerifiedGarbage.Proof.Framework.AArch64.VectorCaller
@@ -154,7 +156,7 @@ theorem wp_narrowSp {c : Prog isa} {s : State} {r w : List Region} {Q₀ Q : Sta
 /-- What `keepMat` needs of the layout: `Â` within `scratch`, at least one
 entry, and the flag's offset fits a store. -/
 structure MatFit (P : KemLay) : Prop where
-  ah : AH + 1024 * (P.k * P.k) ≤ P.scl
+  ah : AH + 544 * (P.k * P.k) ≤ P.scl
   k1 : 1 ≤ P.k * P.k
   fl : (P.dkLen + 512 * P.k * P.k) % 8 = 0 ∧ P.dkLen + 512 * P.k * P.k < 4096 * 8
 
@@ -182,27 +184,27 @@ include hF hA hx27 hx28 hdk hsc
 def Copies (P : KemLay) (s₀ u : State) (i : Nat) (v : State) : Prop :=
   Keep [.x0, .x1, .x2] u v ∧ Frame [tailR P s₀] u.mem v.mem ∧
     ∀ e < i, bytesAt v.mem (kA s₀ 2 + BitVec.ofNat 64 (P.dkLen + 512 * e)) 512 =
-      bytesAt u.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e)) 512
+      bytesAt u.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * e)) 512
 
 /-- Entry `i` of `Â`, from `scratch` to after the key. -/
 theorem copyE_ok {i : Nat} (hi : i < P.k * P.k) (v : State) (hv : Copies P s₀ u i v) :
-    WP isa (Impl.MlDsa.AArch64.PreparedKey.copy (.x3, P.dkLen + 512 * i) (.x27, AH + 1024 * i) 512) v
+    WP isa (Impl.MlDsa.AArch64.PreparedKey.copy (.x3, P.dkLen + 512 * i) (.x27, AH + 544 * i) 512) v
       (Copies P s₀ u (i + 1)) := by
   obtain ⟨hk, hf, hb⟩ := hv
   have e27 : v.gpr .x3 = kA s₀ 2 := by rw [hk.get .x3, hx27]
   have e28 : v.gpr .x27 = kA s₀ 3 := by rw [hk.get .x27, hx28]
   have hah := hF.ah
-  obtain hi' : 1024 * i + 1024 ≤ 1024 * (P.k * P.k) := by omega_using [hi]
+  obtain hi' : 544 * i + 544 ≤ 544 * (P.k * P.k) := by omega_using [hi]
   have ld : P.dkLen + 512 * i + 512 ≤ kLM P 2 := by
     simp only [kLM, mLen]
     have := Nat.mul_le_mul_left 512 hi
     rw [← Nat.mul_assoc] at this
     omega_using [this]
-  have ls : AH + 1024 * i + 512 ≤ kLM P 3 := by simp only [kLM]; omega_using [hi', hah]
+  have ls : AH + 544 * i + 512 ≤ kLM P 3 := by simp only [kLM]; omega_using [hi', hah]
   have h := VG.Proof.MlDsa.AArch64.PreparedKey.copy_core' (dst := (.x3, P.dkLen + 512 * i))
-    (src := (.x27, AH + 1024 * i)) (n := 32) (by decide) (by decide) (by simp) (by simp) (by simp) v
+    (src := (.x27, AH + 544 * i)) (n := 32) (by decide) (by decide) (by simp) (by simp) (by simp) v
     (by
-      show InRegions _ (v.gpr .x27 + BitVec.ofNat 64 (AH + 1024 * i)) _
+      show InRegions _ (v.gpr .x27 + BitVec.ofNat 64 (AH + 544 * i)) _
       rw [e28, hk.wr]
       exact ⟨_, List.mem_append_right _ hsc, contains_off ls (len_lt hA (by decide))⟩)
     (by
@@ -210,7 +212,7 @@ theorem copyE_ok {i : Nat} (hi : i < P.k * P.k) (v : State) (hv : Copies P s₀ 
       rw [e27, hk.wr]
       exact ⟨_, hdk, contains_off ld (len_lt hA (by decide))⟩)
     (by
-      show Region.Disjoint ⟨v.gpr .x27 + BitVec.ofNat 64 (AH + 1024 * i), _⟩
+      show Region.Disjoint ⟨v.gpr .x27 + BitVec.ofNat 64 (AH + 544 * i), _⟩
         ⟨v.gpr .x3 + BitVec.ofNat 64 (P.dkLen + 512 * i), _⟩
       rw [e27, e28]
       exact hA.rdisj (b₁ := 3) (b₂ := 2) (by decide) (by decide) ls ld (.inl (by decide)))
@@ -225,7 +227,7 @@ theorem copyE_ok {i : Nat} (hi : i < P.k * P.k) (v : State) (hv : Copies P s₀ 
   refine ⟨(hk.trans hk').mono, hf.trans (hf'.sub fun r hr => ⟨_, List.mem_singleton_self _, by
     rw [List.mem_singleton.mp hr]; exact hsub⟩), fun e he => ?_⟩
   rcases Nat.lt_succ_iff_lt_or_eq.mp he with he | rfl
-  · obtain he' : 1024 * e + 1024 ≤ 1024 * (P.k * P.k) := by omega_using [he, hi]
+  · obtain he' : 544 * e + 544 ≤ 544 * (P.k * P.k) := by omega_using [he, hi]
     rw [bytesAt_frame hf' (fun r hr => by
       rw [List.mem_singleton.mp hr]
       exact hA.rdisj (b₁ := 2) (b₂ := 2) (by decide) (by decide)
@@ -239,7 +241,7 @@ theorem copyE_ok {i : Nat} (hi : i < P.k * P.k) (v : State) (hv : Copies P s₀ 
 `Â` from `scratch` to after the key, and the flag after them. -/
 theorem keepMat_ok
     (hx24 : u.gpr .x24 = if matOk P.k ρ then 1 else 0)
-    (hent : matOk P.k ρ → ∀ e < P.k * P.k, PolyIsW 16 u.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e))
+    (hent : matOk P.k ρ → ∀ e < P.k * P.k, PolyIsW 16 u.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * e))
       ((sampleNTT 280 (matSeed ρ (e / P.k) (e % P.k))).getD zero)) :
     WP isa (Kem16P.keepMatAt P) u (KM P s₀ ρ u) := by
   unfold Kem16P.keepMatAt
@@ -287,7 +289,7 @@ theorem keepMatL_ok {s₀ u : State} {ρ : List Byte} (hF : MatFit P) (hA : Args
     (hal : DK P % 8 = 0 ∧ DK P < 4096 * 8) (hdl : DK P + 8 ≤ kLM P 3)
     (hdk : (⟨kA s₀ 2, kLM P 2⟩ : Region) ∈ u.wr) (hsc : (⟨kA s₀ 3, kLM P 3⟩ : Region) ∈ u.wr)
     (hx24 : u.gpr .x24 = if matOk P.k ρ then 1 else 0)
-    (hent : matOk P.k ρ → ∀ e < P.k * P.k, PolyIsW 16 u.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e))
+    (hent : matOk P.k ρ → ∀ e < P.k * P.k, PolyIsW 16 u.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * e))
       ((sampleNTT 280 (matSeed ρ (e / P.k) (e % P.k))).getD zero)) :
     WP isa (Kem16P.keepMat P) u (KM P s₀ ρ u) := by
   unfold Kem16P.keepMat
@@ -327,7 +329,7 @@ theorem runK {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AArch64.Permu
     (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 4)
     {s : State} (h : (entryContractS (keyGenAArch64M P)).pre s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s) :
     WP isa (Kem16P.keyGenWith sha3 hash P (Kem16.kgTailWith v.callee P [Kem16.dkTo10 P, .block (Kem16.kgFin P)]))
-      (narrowK P s) fun u => ∃ sB, BInvW true P (narrowK P s) (P.k * P.k) sB ∧
+      (narrowK P s) fun u => ∃ sB, BInvW P (narrowK P s) (P.k * P.k) sB ∧
         Copied P (narrowK P s) sB.mem (sB.gpr .x24) u := by
   have hn := entryM_narrow h
   have ss := preKS hn.1
@@ -372,7 +374,7 @@ theorem keyGenM_correct {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AA
     · rw [ite_eq_left (show allOk P (narrowK P s) (P.k * P.k) from ho), ite_eq_left ho]
     · rw [ite_eq_right (show ¬ allOk P (narrowK P s) (P.k * P.k) from ho), ite_eq_right ho]
   have hent : matOk P.k (rhoK P (narrowK P s)) → ∀ e < P.k * P.k,
-      PolyIsW 16 s'.mem (kA s 3 + BitVec.ofNat 64 (AH + 1024 * e))
+      PolyIsW 16 s'.mem (kA s 3 + BitVec.ofNat 64 (AH + 544 * e))
         ((sampleNTT 280 (matSeed (rhoK P (narrowK P s)) (e / P.k) (e % P.k))).getD zero) := fun ho e he => by
     obtain ⟨hred, hpa⟩ := hC.tl.c.ahat e he
     refine ⟨hred, ?_⟩
@@ -457,7 +459,7 @@ theorem runK_exec {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AArch64.
       s tr sA) :
     ∃ s₁, Exec isa (Kem16P.keyGenWith sha3 hash P (Kem16.kgTailWith v.callee P [Kem16.dkTo10 P, .block (Kem16.kgFin P)]))
       (narrowK P s) tr s₁ ∧ sA.gpr = s₁.gpr ∧ sA.sp = s₁.sp ∧ sA.mem = s₁.mem ∧ sA.syms = s₁.syms ∧
-      ∃ sB, BInvW true P (narrowK P s) (P.k * P.k) sB ∧ Copied P (narrowK P s) sB.mem (sB.gpr .x24) s₁ := by
+      ∃ sB, BInvW P (narrowK P s) (P.k * P.k) sB ∧ Copied P (narrowK P s) sB.mem (sB.gpr .x24) s₁ := by
   obtain ⟨t₁, s₁, e₁, q₁⟩ := runK v hash hG hw hr hk3 depthA depthP h hd
   have hwr : s.wr = [⟨s.gpr .x1, P.ekLen⟩, ⟨s.gpr .x2, P.dkLen + mLen P⟩, ⟨s.gpr .x3, P.scl⟩] := h.1.2.1
   have hcw := covK hwr
@@ -591,19 +593,19 @@ theorem keyGenWithM768_depth (v : Proof.Sha3.AArch64.Permutation) :
 /-- The body's contract on AArch64: `Â` and the flag after the key where
 every `SampleNTT` succeeded (`matKeptF`). -/
 def keyGenM768Base : Contract isa :=
-  Proof.MlKem.Scrubbed.keyGenMatrixWriteBodyContract (abi.withConsts constants) 128 (matKeptF 3)
+  Short.keyGenMatrixWriteBodyContract (abi.withConsts constants) 128 (matKeptF 3)
 
-theorem keyGenM768_base (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenMatrixWriteBodyContract abi 128 (matKeptF 3)).pre s) :
-    (keyGenAArch64M lay768).Implies (Proof.MlKem.Scrubbed.keyGenMatrixWriteBodyContract abi 128 (matKeptF 3)) where
+theorem keyGenM768_base (hsat : ∃ s, (Short.keyGenMatrixWriteBodyContract abi 128 (matKeptF 3)).pre s) :
+    (keyGenAArch64M lay768).Implies (Short.keyGenMatrixWriteBodyContract abi 128 (matKeptF 3)) where
   pre := by
-    sig_implies_pre [Proof.MlKem.Scrubbed.keyGenMatrixWriteBodyContract, Spec.MlKem.keyGenMatrixSig,
+    sig_implies_pre [Short.keyGenMatrixWriteBodyContract, Short.keyGenMatrixSig,
       Spec.MlKem.keyGenMatrixSigOf, keyGenAArch64M, lay768, KemLay.params, Spec.MlKem.mlKem768, KemLay.ekLen,
       KemLay.dkLen, mLen, AArch64.abi, AArch64.argRegs, Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen,
       Spec.MlKem.Params.dkLen, Spec.MlKem.Params.matrixLen]
   post := by
     intro s s' _ h
-    sig_post [Proof.MlKem.Scrubbed.keyGenMatrixWriteBodyContract, Proof.MlKem.Scrubbed.keyGenMatrixWritePost,
-      Proof.MlKem.Scrubbed.keyGenPost, Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, AArch64.abi,
+    sig_post [Short.keyGenMatrixWriteBodyContract, Proof.MlKem.Scrubbed.keyGenMatrixWritePost,
+      Proof.MlKem.Scrubbed.keyGenPost, Short.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, AArch64.abi,
       AArch64.argRegs]
     obtain ⟨h₁, h₂⟩ := h
     have er : rhoK lay768 s = Spec.MlKem.keyGenRho Spec.MlKem.mlKem768 (bytesAt s.mem (s.gpr .x0) 32) := by
@@ -616,7 +618,7 @@ theorem keyGenM768_base (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenMatrixWriteBo
     exact matrixLeft_matKeptF Spec.MlKem.mlKem768 _ _
   pub := by
     intro s₁ s₂ _ _ h
-    sig_pub [Proof.MlKem.Scrubbed.keyGenMatrixWriteBodyContract, Spec.MlKem.keyGenMatrixSig,
+    sig_pub [Short.keyGenMatrixWriteBodyContract, Short.keyGenMatrixSig,
       Spec.MlKem.keyGenMatrixSigOf, AArch64.abi, AArch64.argRegs] at h
     obtain ⟨hsp, hb, h0, h1, h2, h3⟩ := h
     obtain ⟨h₁, -⟩ := List.append_inj' hb (by simp only [Spec.MlKem.leakRho, List.length_map, Proof.MlKem.Scrubbed.bytesAt_length])
@@ -628,24 +630,24 @@ end
 section
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG.Proof.MlKem.AArch64.FixedHash (fixedHash hole symSums)
-variable (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenMatrixWriteBodyContract abi 128 (matKeptF 3)).pre s)
+variable (hsat : ∃ s, (Short.keyGenMatrixWriteBodyContract abi 128 (matKeptF 3)).pre s)
 include hsat
 
 theorem keyGenM768_entry {s : State} (h : keyGenM768Base.pre s) :
     (entryContractS (keyGenAArch64M lay768)).pre s := by
-  unfold keyGenM768Base Proof.MlKem.Scrubbed.keyGenMatrixWriteBodyContract constants at h
+  unfold keyGenM768Base Short.keyGenMatrixWriteBodyContract constants at h
   have hp := pre_consts.mp h
   exact ⟨(keyGenM768_base hsat).pre _ hp.1, hp.2⟩
 
 theorem keyGenM768_post {s t : State} (h : keyGenM768Base.pre s)
     (hp : (keyGenAArch64M lay768).post s t) : keyGenM768Base.post s t := by
-  unfold keyGenM768Base Proof.MlKem.Scrubbed.keyGenMatrixWriteBodyContract constants at h ⊢
+  unfold keyGenM768Base Short.keyGenMatrixWriteBodyContract constants at h ⊢
   have hh := pre_consts.mp h
   exact (keyGenM768_base hsat).post (stripConsts constants s) t hh.1 hp
 
 theorem keyGenM768_pub {s t : State} (hs : keyGenM768Base.pre s) (ht : keyGenM768Base.pre t)
     (hp : keyGenM768Base.pub s t) : (entryContractS (keyGenAArch64M lay768)).pub s t := by
-  unfold keyGenM768Base Proof.MlKem.Scrubbed.keyGenMatrixWriteBodyContract constants at hs ht hp
+  unfold keyGenM768Base Short.keyGenMatrixWriteBodyContract constants at hs ht hp
   have hsp := pre_consts.mp hs
   have htp := pre_consts.mp ht
   have hpp := pub_consts.mp hp
@@ -709,19 +711,19 @@ theorem keyGenWithM1024_depth (v : Proof.Sha3.AArch64.Permutation) :
 /-- The body's contract on AArch64: `Â` and the flag after the key where
 every `SampleNTT` succeeded (`matKeptF`). -/
 def keyGenM1024Base : Contract isa :=
-  Proof.MlKem.Scrubbed.keyGenMatrix1024WriteBodyContract (abi.withConsts constants) 128 (matKeptF 4)
+  Short.keyGenMatrix1024WriteBodyContract (abi.withConsts constants) 128 (matKeptF 4)
 
-theorem keyGenM1024_base (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenMatrix1024WriteBodyContract abi 128 (matKeptF 4)).pre s) :
-    (keyGenAArch64M Impl.MlKem1024.AArch64.lay1024).Implies (Proof.MlKem.Scrubbed.keyGenMatrix1024WriteBodyContract abi 128 (matKeptF 4)) where
+theorem keyGenM1024_base (hsat : ∃ s, (Short.keyGenMatrix1024WriteBodyContract abi 128 (matKeptF 4)).pre s) :
+    (keyGenAArch64M Impl.MlKem1024.AArch64.lay1024).Implies (Short.keyGenMatrix1024WriteBodyContract abi 128 (matKeptF 4)) where
   pre := by
-    sig_implies_pre [Proof.MlKem.Scrubbed.keyGenMatrix1024WriteBodyContract, Spec.MlKem1024.keyGenMatrixSig,
+    sig_implies_pre [Short.keyGenMatrix1024WriteBodyContract, Short.keyGenMatrix1024Sig,
       Spec.MlKem.keyGenMatrixSigOf, keyGenAArch64M, Impl.MlKem1024.AArch64.lay1024, KemLay.params, Spec.MlKem.mlKem1024, KemLay.ekLen,
       KemLay.dkLen, mLen, AArch64.abi, AArch64.argRegs, Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen,
       Spec.MlKem.Params.dkLen, Spec.MlKem.Params.matrixLen]
   post := by
     intro s s' _ h
-    sig_post [Proof.MlKem.Scrubbed.keyGenMatrix1024WriteBodyContract, Proof.MlKem.Scrubbed.keyGenMatrix1024WritePost,
-      Proof.MlKem.Scrubbed.keyGen1024Post, Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, AArch64.abi,
+    sig_post [Short.keyGenMatrix1024WriteBodyContract, Proof.MlKem.Scrubbed.keyGenMatrix1024WritePost,
+      Proof.MlKem.Scrubbed.keyGen1024Post, Short.keyGenMatrix1024Sig, Spec.MlKem.keyGenMatrixSigOf, AArch64.abi,
       AArch64.argRegs]
     obtain ⟨h₁, h₂⟩ := h
     have er : rhoK Impl.MlKem1024.AArch64.lay1024 s = Spec.MlKem.keyGenRho Spec.MlKem.mlKem1024 (bytesAt s.mem (s.gpr .x0) 32) := by
@@ -734,7 +736,7 @@ theorem keyGenM1024_base (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenMatrix1024Wr
     exact matrixLeft_matKeptF Spec.MlKem.mlKem1024 _ _
   pub := by
     intro s₁ s₂ _ _ h
-    sig_pub [Proof.MlKem.Scrubbed.keyGenMatrix1024WriteBodyContract, Spec.MlKem1024.keyGenMatrixSig,
+    sig_pub [Short.keyGenMatrix1024WriteBodyContract, Short.keyGenMatrix1024Sig,
       Spec.MlKem.keyGenMatrixSigOf, AArch64.abi, AArch64.argRegs] at h
     obtain ⟨hsp, hb, h0, h1, h2, h3⟩ := h
     obtain ⟨h₁, -⟩ := List.append_inj' hb (by simp only [Spec.MlKem.leakRho, List.length_map, Proof.MlKem.Scrubbed.bytesAt_length])
@@ -746,24 +748,24 @@ end
 section
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG.Proof.MlKem.AArch64.FixedHash (fixedHash hole symSums)
-variable (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenMatrix1024WriteBodyContract abi 128 (matKeptF 4)).pre s)
+variable (hsat : ∃ s, (Short.keyGenMatrix1024WriteBodyContract abi 128 (matKeptF 4)).pre s)
 include hsat
 
 theorem keyGenM1024_entry {s : State} (h : keyGenM1024Base.pre s) :
     (entryContractS (keyGenAArch64M Impl.MlKem1024.AArch64.lay1024)).pre s := by
-  unfold keyGenM1024Base Proof.MlKem.Scrubbed.keyGenMatrix1024WriteBodyContract constants at h
+  unfold keyGenM1024Base Short.keyGenMatrix1024WriteBodyContract constants at h
   have hp := pre_consts.mp h
   exact ⟨(keyGenM1024_base hsat).pre _ hp.1, hp.2⟩
 
 theorem keyGenM1024_post {s t : State} (h : keyGenM1024Base.pre s)
     (hp : (keyGenAArch64M Impl.MlKem1024.AArch64.lay1024).post s t) : keyGenM1024Base.post s t := by
-  unfold keyGenM1024Base Proof.MlKem.Scrubbed.keyGenMatrix1024WriteBodyContract constants at h ⊢
+  unfold keyGenM1024Base Short.keyGenMatrix1024WriteBodyContract constants at h ⊢
   have hh := pre_consts.mp h
   exact (keyGenM1024_base hsat).post (stripConsts constants s) t hh.1 hp
 
 theorem keyGenM1024_pub {s t : State} (hs : keyGenM1024Base.pre s) (ht : keyGenM1024Base.pre t)
     (hp : keyGenM1024Base.pub s t) : (entryContractS (keyGenAArch64M Impl.MlKem1024.AArch64.lay1024)).pub s t := by
-  unfold keyGenM1024Base Proof.MlKem.Scrubbed.keyGenMatrix1024WriteBodyContract constants at hs ht hp
+  unfold keyGenM1024Base Short.keyGenMatrix1024WriteBodyContract constants at hs ht hp
   have hsp := pre_consts.mp hs
   have htp := pre_consts.mp ht
   have hpp := pub_consts.mp hp

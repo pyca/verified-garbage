@@ -95,10 +95,6 @@ vg_slhdsa_shake_thash4_n32_avx512vl:
 	mov rdi, r8
 	mov rsi, r8
 	add rsi, 800
-	mov rdx, r8
-	add rdx, 1600
-	mov rcx, r8
-	add rcx, 2368
 	call {vg_keccak_f1600x4_avx512vl}
 	mov rdi, QWORD PTR [r8+2368]
 	mov rdx, QWORD PTR [r8+2376]

@@ -499,9 +499,23 @@ structure LInv (s₀ : State) (j : Nat) (s : State) : Prop where
 theorem lanes₀ (s₀ : State) : Lanes s₀.mem (st s₀) (A₀ s₀) := by
   intro i hi; simp [Spec.Sha3.stateAt, laneAddr]
 
-theorem prologue_ok {s₀ : State} (hp : Pre s₀) :
-    WP isa (.block (setup ++ complement ++ loadRow)) s₀ (LInv s₀ 0) := by
-  rw [setup_eq, List.append_assoc, List.append_assoc, WP.block_append_iff, WP.block_append_iff]
+/-- After `setup`: the round constants and the callee's registers are in the scratch space, and the state is
+untouched. -/
+structure SInv (s₀ s : State) : Prop where
+  rdi : s.gpr .rdi = st s₀
+  rsi : s.gpr .rsi = scr s₀
+  r14 : s.gpr .r14 = r15At 0
+  rsp : s.gpr .rsp = s₀.gpr .rsp
+  rbp : s.gpr .rbp = s₀.gpr .rbp
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  state : Lanes s.mem (st s₀) (A₀ s₀)
+  aux : Aux s₀ s.mem
+  frame : Frame [stR s₀, scrR s₀] s₀.mem s.mem
+
+theorem setup_ok {s₀ : State} (hp : Pre s₀) :
+    WP isa (.block setup) s₀ (SInv s₀) := by
+  rw [setup_eq, WP.block_append_iff, WP.block_append_iff]
   refine WP.mono (Spill.save_ok .rsi saved s₀ fun p hp' => hp.off_in (by have := saved_bound p hp'; omega_arith))
     fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ => ?_
   have f₁ : Frame [⟨off s₀ 392, 48⟩] s₀.mem s₁.mem := m₁ ▸ Spill.saveMem_frame _ _ _ _ fun p hp' => by
@@ -509,9 +523,8 @@ theorem prologue_ok {s₀ : State} (hp : Pre s₀) :
   have v₁ := m₁ ▸ Spill.saveMem_saved s₀.mem (scr s₀) s₀.gpr saved (by decide)
   refine WP.mono (rcs_ok hp s₁ ⟨by rw [g₁], by rw [g₁], by rw [g₁], by rw [g₁], rd₁, wr₁, Frame.refl _ _,
     fun _ h => absurd h (by omega_arith)⟩) fun s₂ ⟨di₂, si₂, sp₂, bp₂, rd₂, wr₂, f₂, v₂⟩ => ?_
-  rw [List.singleton_append]
-  refine WP.cons rfl ?_
-  -- The prologue writes only scratch offsets 200 to 440 before complementing.
+  refine WP.cons rfl (wp_nil ?_)
+  -- The prologue writes only scratch offsets 200 to 440 here.
   have hf : Frame [⟨off s₀ 200, 240⟩] s₀.mem s₂.mem := by
     refine (f₁.sub fun r hr => ?_).trans (f₂.sub fun r hr => ?_) <;>
       simp only [List.mem_singleton] at hr <;> subst hr <;>
@@ -524,23 +537,25 @@ theorem prologue_ok {s₀ : State} (hp : Pre s₀) :
     rw [List.mem_singleton.mp hr]
     have := saved_bound p hp'
     exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
-  let s₃ := s₂.setReg .r14 ((-192 : BitVec 32).signExtend 64)
-  have hwr : (stR s₀) ∈ s₃.wr := by
-    show stR s₀ ∈ s₂.wr; rw [wr₂, hp.wr]; simp
+  exact ⟨di₂, si₂, rfl, sp₂, bp₂, rd₂, wr₂, hA, haux, hf.sub fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨scrR s₀, by simp, sub_offset (by omega_arith) (by omega_arith)⟩⟩
+
+theorem prologue_ok {s₀ : State} (hp : Pre s₀) :
+    WP isa (.block (setup ++ complement ++ loadRow)) s₀ (LInv s₀ 0) := by
+  rw [List.append_assoc, WP.block_append_iff]
+  refine WP.mono (setup_ok hp) fun s₃ h₃ => ?_
+  have hwr : (stR s₀) ∈ s₃.wr := by rw [h₃.wr, hp.wr]; simp
   obtain ⟨s₄, e₄, hs₄, hp₄, hr₄, hl₄, hf₄, rd₄, wr₄, k₄⟩ := slots_ok complementRow_check
-    (fun e h => by simp only [Round.rPost, Bool.and_eq_true] at h; exact h.1) complement_writes
-    (s := s₃) (show s₂.gpr .rdi = st s₀ from di₂) hwr hA
+    (fun e h => by simp only [Round.rPost, Bool.and_eq_true] at h; exact h.1) complement_writes h₃.rdi hwr h₃.state
   refine WP.of_runBlock ⟨s₄, hs₄, ?_⟩
-  have hsk : Frame [stR s₀, scrR s₀] s₀.mem s₂.mem :=
-    hf.sub fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨scrR s₀, by simp, sub_offset (by omega_arith) (by omega_arith)⟩
-  refine ⟨by rw [k₄ .rdi (by decide)]; exact di₂, by rw [k₄ .rsi (by decide)]; exact si₂,
-    by rw [k₄ .r14 (by decide)]; rfl, by rw [k₄ .rsp (by decide)]; exact sp₂, by rw [k₄ .rbp (by decide)]; exact bp₂,
-    by rw [rd₄]; exact rd₂, by rw [wr₄]; exact wr₂, by simpa using hl₄, fun x hx => ?_, ?_, ?_⟩
+  refine ⟨by rw [k₄ .rdi (by decide)]; exact h₃.rdi, by rw [k₄ .rsi (by decide)]; exact h₃.rsi,
+    by rw [k₄ .r14 (by decide)]; exact h₃.r14, by rw [k₄ .rsp (by decide)]; exact h₃.rsp,
+    by rw [k₄ .rbp (by decide)]; exact h₃.rbp,
+    by rw [rd₄]; exact h₃.rd, by rw [wr₄]; exact h₃.wr, by simpa using hl₄, fun x hx => ?_, ?_, ?_⟩
   · simpa using rows_of hr₄ hp₄ x hx
-  · exact haux.frame (fun d hd hd' => (hp.region_off (.inl rfl) hd (by omega_arith)).symm) hf₄
-  · exact hsk.trans (hf₄.sub fun r hr => by
+  · exact h₃.aux.frame (fun d hd hd' => (hp.region_off (.inl rfl) hd (by omega_arith)).symm) hf₄
+  · exact h₃.frame.trans (hf₄.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨stR s₀, by simp, fun _ h => h⟩)
 
 /-! ## The rounds -/

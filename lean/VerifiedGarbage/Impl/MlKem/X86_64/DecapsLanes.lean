@@ -29,14 +29,14 @@ open VG.X86_64
 
 namespace Lanes
 
-open VG.Impl.Sha3.X86_64.X4 (vb st rcTable)
+open VG.Impl.Sha3.X86_64.X4 (vb st)
 
 /-! ## `G` and `J`'s first block
 
 `jg(w = rdi, m' = rsi, hz = rdx, c = rcx, g = r8, j = r9)`: `G(m' ‖ h)` (64
 bytes) to `g`, and `J`'s state after `z` and the first 104 bytes of `c` to
-`j`, with `h ‖ z` at `hz`. The 2368 bytes at `w` are working space: four
-states, of which two are used, 800 bytes that are not, and the round constants. -/
+`j`, with `h ‖ z` at `hz`. The 800 bytes at `w` are working space: four
+states, of which two are used. -/
 
 /-- The word at `p` to lane `j` of state `k` of the four at `rdi`. -/
 def word (p : Ptr) (j k : Nat) : List Instr := [.mov .rax (.mem (at_ p.1 p.2)), .store (at_ .rdi (32 * j + 8 * k)) .rax]
@@ -53,10 +53,6 @@ def jgFill : List Instr :=
   ((List.range 4).flatMap fun i => word (.rsi, 8 * i) i 0) ++ ((List.range 4).flatMap fun i => word (.rdx, 8 * i) (4 + i) 0) ++
     ((List.range 4).flatMap fun i => word (.rdx, 32 + 8 * i) i 1) ++ (List.range 13).flatMap fun i => word (.rcx, 8 * i) (4 + i) 1
 
-/-- The arguments of the permutation. -/
-def jgArgs : List Instr :=
-  [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm 1600), .mov .rcx (.reg .rdi), .alu .add .rcx (.imm 2368)]
-
 /-- Lane `j` of state `k` of the four at `rdi` to `p`. -/
 def unword (p : Ptr) (j k : Nat) : List Instr := [.mov .rax (.mem (at_ .rdi (32 * j + 8 * k))), .store (at_ p.1 p.2) .rax]
 
@@ -66,7 +62,7 @@ def jgOut : List Instr :=
 
 /-- `vg_mlkem_jg_avx512`, with the states permuted by `perm`: see above. -/
 def jgWith (perm : Prog isa) : Prog isa :=
-  .seq (.block (rcTable .rdi 50 ++ jgZero ++ jgFill ++ jgArgs)) (.seq perm
+  .seq (.block (jgZero ++ jgFill)) (.seq perm
     (.block (jgOut ++ [.vop .vzeroupper])))
 
 /-- `vg_mlkem_jg_avx512`. -/
@@ -85,7 +81,7 @@ def lane (i : Nat) : List Instr :=
   .mov .rax (.mem (at_ .r11 (8 * i))) :: (if i < 17 then [.alu .xor .rax (.mem (at_ .rcx (8 * i)))] else []) ++
     [.store (at_ .rdi (824 + 32 * i)) .rax]
 
-/-- The last state to `r11`: `rcx` is the end of the working space, as the permutation leaves it. -/
+/-- The last state to `r11`: `rcx` is as `args` set it, since the permutation keeps it. -/
 def back : List Instr :=
   .alu .sub .rcx (.imm 1544) :: (List.range 25).flatMap fun i =>
     [.mov .rax (.mem (at_ .rcx (32 * i))), .store (at_ .r11 (8 * i)) .rax]
@@ -93,7 +89,7 @@ def back : List Instr :=
 open Prf8 in
 /-- `vg_mlkem_prf7j_avx512`, with the states permuted by `perm`: see above. -/
 def prf7jWith (perm : Prog isa) : Prog isa :=
-  .seq (.block (.mov .r11 (.reg .rax) :: (rcTable .rdi 50 ++ fill ++ ((List.range 25).flatMap lane ++ args)))) (.seq perm
+  .seq (.block (.mov .r11 (.reg .rax) :: (fill ++ ((List.range 25).flatMap lane ++ args)))) (.seq perm
     (.seq (.loop (.block (out ++ next)) .ne) (.block (back ++ [.vop .vzeroupper]))))
 
 /-- `vg_mlkem_prf7j_avx512`. -/
@@ -106,9 +102,9 @@ def prf7jI : Prog isa := prf7jWith Impl.Sha3.X86_64.X4R.permute8R
 
 variable (K : Kem16)
 
-/-- `jg`, of `m'`, the key at `rbp` and the ciphertext at `r14`, with the working space at `scratch + w`. -/
+/-- `jg`, of `m'`, the key at `r13` and the ciphertext at `r14`, with the working space at `scratch + w`. -/
 def jgAt (w : Nat) : Prog isa :=
-  .seq (.block (lea .rdi (sc w) ++ lea .rsi (sc oM) ++ lea .rdx (.rbp, 768 * K.L.k + 32) ++ lea .rcx (.r14, 0) ++
+  .seq (.block (lea .rdi (sc w) ++ lea .rsi (sc oM) ++ lea .rdx (.r13, 768 * K.L.k + 32) ++ lea .rcx (.r14, 0) ++
     lea .r8 (sc oG) ++ lea .r9 (sc 0))) (.call "vg_mlkem_jg_avx512" jg)
 
 /-- `prf7j`: `PRF₂(r', N + i)` for `i < n` to `scratch + o + 128 i`, and the 136 bytes at `c + a` to `J`'s state. -/
@@ -132,9 +128,9 @@ end Lanes
 open Decaps in
 /-- `kemDecapsMat`, with its hashes side by side (`Lanes.hashes`). -/
 def kemDecapsMatL (K : Kem16) (c : Callee4) : Prog isa :=
-  .seq (.block pro) (.seq (K.L.kpkeDecAt c.mul (sc oM) (.rbp, 0) (.r14, 0) (sc K.oZ)) (.seq (Lanes.hashes K c.keccak)
+  .seq (.block pro) (.seq (K.L.kpkeDecAt c.mul (sc oM) (.r13, 0) (.r14, 0) (sc K.oZ)) (.seq (Lanes.hashes K c.keccak)
     (.seq (.seq (seqR (Top16.cbdN K c.arith) 0 (2 * K.L.k + 1))
-      (K.L.kpkeEncAt c.mul (sc K.oCT16) (.rbp, K.L.dkLen) (.rbp, 384 * K.L.k) (sc K.oR) (sc oM) (sc K.oZ)))
+      (K.L.kpkeEncAt c.mul (sc K.oCT16) (.r13, K.L.dkLen) (.r13, 384 * K.L.k) (sc K.oR) (sc oM) (sc K.oZ)))
       (.seq (selectAt K.oCT16 K.L.ctLen) (.block topEpi)))))
 
 /-- Decapsulation with the matrix given, of an implementation `c` with 16-bit polynomials: with its hashes side by side with AVX-512. -/

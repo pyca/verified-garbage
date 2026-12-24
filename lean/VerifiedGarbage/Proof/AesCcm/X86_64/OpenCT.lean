@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.AesCcm.X86_64.CryptCT
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -1448,6 +1449,16 @@ theorem openTail_ok {K W SP : Addr} (L : Lay K W SP) {s : State} (E : Env K W SP
     exact (f₀₄w.sub fun r hr => ⟨r, by simp at hr ⊢; rcases hr with rfl | rfl <;> simp, fun _ h => h⟩).trans
       (f₅.sub fun r hr => ⟨r, by simp at hr ⊢; simp [hr], fun _ h => h⟩)
 
+omit fp in
+/-- `vg_aes_ccm_open` never writes `rbp`. -/
+private theorem open_fp (v : UpdateImpl) : noFp («open» v.callee v.ctr.callee) = true := by
+  refine Code.all_of_allInstrs ?_
+  simp only [«open», openFront, ctrs, mac, tag, ctr, mask, b0, aad, aadHead, header, absorbPad, updBlock,
+    ctrChunk, callUpdate, callCtr, VG.Impl.AesGcm.X86_64.copyLoop, VG.Impl.AesGcm.X86_64.copyTag,
+    VG.Impl.AesGcm.X86_64.recv, VG.Impl.AesGcm.X86_64.cmp, Code.allInstrs, v.fp, v.ctr.fp, Bool.and_true,
+    Bool.true_and]
+  decide
+
 /-- `vg_aes_ccm_open`, for its arguments. -/
 theorem open_wp'_frame (v : UpdateImpl) [UpdateFits v] {s : State} {K W SP N A D T : Addr} {R nl al n tl : Nat}
     (Ar : Args s K W SP N A D R nl al n tl) (Tb : TagBuf W SP D n T tl) (hTc : Covers [⟨T, tl⟩] (s.rd ++ s.wr))
@@ -1467,6 +1478,7 @@ theorem open_wp'_frame (v : UpdateImpl) [UpdateFits v] {s : State} {K W SP N A D
   obtain hRb : 16 * (R + 1) ≤ 240 := by rcases Ar.rounds with h | h | h <;> subst h <;> decide
   obtain ⟨s₁, run₁, E₁, S₁, sv₁, f₁, rd₁, wr₁⟩ :=
     entry_ok Ar.perm hsp Ar.args Ar.argsW hD hn hW htl hdi hsi hdx hcx hr8 hr9
+  refine WP.of_fp (open_fp v) ?_
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   obtain hent : ∀ {P : Addr} {len : Nat}, Buf K W SP s P len → bytesAt s₁.mem P len = bytesAt s.mem P len :=
     fun hP => bytesAt_frame f₁ (fun r hr => by
@@ -1520,11 +1532,11 @@ theorem open_wp'_frame (v : UpdateImpl) [UpdateFits v] {s : State} {K W SP N A D
   refine WP.mono (openTail_ok L E₄ (slots_mut L Ar.data.w f₁₄ S₁) (Ar.data.of_eq rd₁₄ wr₁₄)
     (by rw [wr₁₄]; exact Ar.dw) (by have := Ar.t4; omega_arith) Ar.t16 (saved_mut L Ar.data.w f₁₄ sv₁) hT₄ hTr₄
     (by rw [rd₁₄, wr₁₄]; exact hTc) Tb.w)
-    fun s₅ ⟨hg₅, hsp₅, hax₅, hd₅, f₅⟩ => ⟨⟨⟨fun r hr => ?_, ?_⟩, ?_⟩, ?_⟩
+    fun s₅ ⟨hg₅, hsp₅, hax₅, hd₅, f₅⟩ hbp => ⟨⟨⟨fun r hr => ?_, ?_⟩, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hg₅ (.rbx, 112) (by decide)
-    · exact hg₅ (.rbp, 120) (by decide)
+    · exact hbp
     · rw [hsp₅, hsp]
     · exact hg₅ (.r12, 128) (by decide)
     · exact hg₅ (.r13, 136) (by decide)

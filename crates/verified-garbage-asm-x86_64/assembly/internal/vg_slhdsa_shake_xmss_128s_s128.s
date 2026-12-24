@@ -6,11 +6,10 @@
 
 vg_slhdsa_shake_xmss_128s_s128:
 	mov QWORD PTR [rdi+2528], rbx
-	mov QWORD PTR [rdi+2536], rbp
-	mov QWORD PTR [rdi+2544], r12
-	mov QWORD PTR [rdi+2552], r13
-	mov QWORD PTR [rdi+2560], r14
-	mov QWORD PTR [rdi+2568], r15
+	mov QWORD PTR [rdi+2536], r12
+	mov QWORD PTR [rdi+2544], r13
+	mov QWORD PTR [rdi+2552], r14
+	mov QWORD PTR [rdi+2560], r15
 	mov rbx, rdi
 	mov r12, rsi
 	mov r13, rdx
@@ -98,11 +97,10 @@ vg_slhdsa_shake_xmss_128s_s128:
 	mov QWORD PTR [r15], rax
 	mov rax, QWORD PTR [rbx+12648]
 	mov QWORD PTR [r15+8], rax
-	mov r15, QWORD PTR [rbx+2568]
-	mov r14, QWORD PTR [rbx+2560]
-	mov r13, QWORD PTR [rbx+2552]
-	mov r12, QWORD PTR [rbx+2544]
-	mov rbp, QWORD PTR [rbx+2536]
+	mov r15, QWORD PTR [rbx+2560]
+	mov r14, QWORD PTR [rbx+2552]
+	mov r13, QWORD PTR [rbx+2544]
+	mov r12, QWORD PTR [rbx+2536]
 	mov rbx, QWORD PTR [rbx+2528]
 	ret
 	.p2align 6

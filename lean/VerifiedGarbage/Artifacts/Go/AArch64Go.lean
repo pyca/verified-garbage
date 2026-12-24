@@ -34,6 +34,11 @@ import VerifiedGarbage.Artifacts.MlKem.AArch64
 import VerifiedGarbage.Artifacts.MlDsa.AArch64
 import VerifiedGarbage.Proof.Framework.AArch64.Go.OfAapcs
 import VerifiedGarbage.Proof.Framework.SpecApis
+import VerifiedGarbage.Proof.EcKey.AArch64.P384.Lit
+import VerifiedGarbage.Proof.EcKey.AArch64.P521.Lit
+import VerifiedGarbage.Proof.Ecdh.AArch64.P384.Lit
+import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P384.Lit
+import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Lit
 
 /-! # The functions of the Go module on arm64 -/
 

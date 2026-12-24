@@ -535,6 +535,22 @@ theorem block_nomem_tr {is : List Instr} (h : ∀ i ∈ is, ∀ s, isa.addrs i s
   rw [Exec.block_iff] at e₁ e₂
   exact ⟨(execBlock_nomem h e₁).trans (execBlock_nomem h e₂).symm, trivial⟩
 
+/-! ## The iterations of a copy -/
+
+theorem copyBy_cases (n : Nat) : copyBy n = 1 ∨ copyBy n = 4 ∧ n % 1024 = 0 := by
+  unfold copyBy
+  rcases h : n % 1024 == 0 with _ | _
+  · exact .inl rfl
+  · exact .inr ⟨rfl, by simpa using h⟩
+
+theorem copyBy_spec {n : Nat} (hn0 : 0 < n ∧ n % 16 = 0) : 0 < copyBy n ∧ copyBy n ≤ 4 ∧ 0 < n / (16 * copyBy n) ∧
+    16 * copyBy n * (n / (16 * copyBy n)) = n := by
+  rcases copyBy_cases n with h | ⟨h, h'⟩ <;> rw [h]
+  · omega_using [hn0]
+  · omega_using [hn0, h']
+
+/-! ## Moves that access no memory -/
+
 theorem nomem_append {a b : List Instr} (ha : ∀ i ∈ a, ∀ s, isa.addrs i s = [])
     (hb : ∀ i ∈ b, ∀ s, isa.addrs i s = []) : ∀ i ∈ a ++ b, ∀ s, isa.addrs i s = [] := by
   intro i hi s

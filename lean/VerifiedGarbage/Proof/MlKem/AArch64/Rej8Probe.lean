@@ -179,74 +179,54 @@ section
 namespace VG.Proof.MlKem.AArch64.Rej8
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Proof.MlKem.AArch64.Ntt16
 
-/-- The low halfword determines the mask and count; the second halfword
-included by UMOV does not interfere with either extraction. -/
-theorem word_mod {x : BitVec 128} {mask : Nat} (hm : mask < 256)
-    (hx : vhalf x 0 = BitVec.ofNat 16 (packedCount mask)) :
-    (vword x 0).toNat % 65536 = packedCount mask := by
-  have h := congrArg BitVec.toNat hx
-  rw [← vword_lo x 0, ← BitVec.setWidth_eq_extractLsb' (by decide),
-    BitVec.toNat_setWidth, BitVec.toNat_ofNat] at h
-  have hb := packedCount_bound hm
-  simpa only [Nat.reducePow, Nat.mod_eq_of_lt (show packedCount mask < 65536 by omega_using [hb])] using h
+theorem wp_ubfx {d n : Reg} {lsb w : Nat} (h : 1≤w ∧ lsb+w≤64) {is : List Instr} {s : State} {Q : State → Prop}
+    (k : ∀ s', Only [d] s s' → s'.gpr d=((s.gpr n).extractLsb' lsb w).setWidth 64 → WP isa (.block is) s' Q) :
+    WP isa (.block (.ubfx d n lsb w :: is)) s Q :=
+  wp_x (by simp [exec, h, State.read]) k
 
-theorem word_mask {x : BitVec 128} {mask : Nat} (hm : mask < 256)
-    (hx : vhalf x 0 = BitVec.ofNat 16 (packedCount mask)) :
-    ((vword x 0).setWidth 64 &&& 255).toNat = mask := by
-  rw [toNat_and_mask _ _ (k := 8) rfl, BitVec.toNat_setWidth]
-  have hw := (vword x 0).isLt
-  have hl := word_mod hm hx
-  have hp := packedCount_mask hm
-  omega_using [hl, hp]
+theorem wp_addLsl {d n m : Reg} {sh : Nat} (h : sh<64) {is : List Instr} {s : State} {Q : State → Prop}
+    (k : ∀ s', Only [d] s s' → s'.gpr d=s.gpr n+s.gpr m <<< sh → WP isa (.block is) s' Q) :
+    WP isa (.block (.addShift .lsl .x d n m sh :: is)) s Q :=
+  wp_x (by simp [exec, h, State.read, RegShift.eval]) k
 
-theorem word_count {x : BitVec 128} {mask : Nat} (hm : mask < 256)
-    (hx : vhalf x 0 = BitVec.ofNat 16 (packedCount mask)) :
-    (((vword x 0).setWidth 64 >>> 8) &&& 15).toNat =
-      (Impl.MlKem.AArch64.Rej8.acceptedLanes mask).length := by
-  rw [toNat_and_mask _ _ (k := 4) rfl, toNat_lsr, BitVec.toNat_setWidth]
-  have hw := (vword x 0).isLt
-  have hl := word_mod hm hx
-  have hp := packedCount_count hm
-  have hn := accepted_length mask
-  omega_using [hl, hp, hn]
+theorem wp_asr {d n : Reg} {sh : Nat} (h : sh<64) {is : List Instr} {s : State} {Q : State → Prop}
+    (k : ∀ s', Only [d] s s' → s'.gpr d=(s.gpr n).sshiftRight sh → WP isa (.block is) s' Q) :
+    WP isa (.block (.asr .x d n sh :: is)) s Q :=
+  wp_x (by simp [exec, h, State.read]) k
 
 def indexCode : List Instr :=
- [.umov .w .x6 .v1 0,.movz .x .x7 255 0,.logic .and .x .x7 .x6 .x7,
- .lsl .x .x7 .x7 4,.add .x .x7 .x16 .x7]
+ [.umov .w .x6 .v1 0,.ubfx .x7 .x6 0 8,.addShift .lsl .x .x7 .x16 .x7 4]
 
-/-- The public table address is exactly sixteen times the accepted mask. -/
-theorem index_basic (s : State) {mask : Nat} (hm : mask < 256)
-    (hx : vhalf (s.v .v1) 0 = BitVec.ofNat 16 (packedCount mask)) :
-    WP isa (.block indexCode) s fun t =>
-      Only [.x6,.x7] s t ∧
-      t.gpr .x6 = (vword (s.v .v1) 0).setWidth 64 ∧
-      t.gpr .x7 = s.gpr .x16 + BitVec.ofNat 64 (16*mask) := by
-  let a := s.write .w .x6 (vword (s.v .v1) 0)
-  have ha : Only [.x6] s a := only_write _ _ _ _
-  have h6 : a.gpr .x6 = (vword (s.v .v1) 0).setWidth 64 := by
-    rfl
-  refine WP.cons (s' := a) rfl ?_
-  refine wp_movz fun b hb eb => wp_and fun c hc ec => wp_lsl (by decide) fun d hd ed =>
-    wp_add fun t ht et => wp_nil ?_
-  have h7 : (c.gpr .x7).toNat=mask := by
-    rw [ec,hb.get .x6,h6,eb]
-    exact word_mask hm hx
-  have hs : d.gpr .x7=BitVec.ofNat 64 (16*mask) := by
-    apply BitVec.eq_of_toNat_eq
-    rw [ed,toNat_lsl_n (by rw [h7]; omega_using [hm]),h7,BitVec.toNat_ofNat]
-    omega_using [hm]
-  refine ⟨((((ha.trans hb).trans hc).trans hd).trans ht).mono (by decide), ?_, ?_⟩
-  · rw [ht.get .x6,hd.get .x6,hc.get .x6,hb.get .x6,h6]
-  · rw [et,hs,hd.get .x16,hc.get .x16,hb.get .x16,ha.get .x16]
-
+/-- `x6` holds the mask and the count, and `x7` the address of the mask's row. -/
 theorem index_ok (s : State) {mask : Nat} (hm : mask < 256)
-    (hx : vhalf (s.v .v1) 0 = BitVec.ofNat 16 (packedCount mask)) :
+    (hx : s.v .v1 = BitVec.ofNat 128 (packedCount mask)) :
     WP isa (.block indexCode) s fun t =>
-      Only [.x6,.x7] s t ∧ t.v=s.v ∧
-      t.gpr .x6 = (vword (s.v .v1) 0).setWidth 64 ∧
+      Only [.x6,.x7] s t ∧ t.v=s.v ∧ (t.gpr .x6).toNat = packedCount mask ∧
       t.gpr .x7 = s.gpr .x16 + BitVec.ofNat 64 (16*mask) := by
-  exact WP.mono (WP.keepV (by rfl : indexCode.all (fun i => !writesV i)=true)
-    (index_basic s hm hx)) fun _ ⟨⟨hk,h6,h7⟩,hv⟩ => ⟨hk,hv,h6,h7⟩
+  have hb := packedCount_bound hm
+  have hp := packedCount_mask hm
+  have hw : WP isa (.block indexCode) s fun t => Only [.x6,.x7] s t ∧
+      (t.gpr .x6).toNat = packedCount mask ∧ t.gpr .x7 = s.gpr .x16 + BitVec.ofNat 64 (16*mask) := by
+    let a := s.write .w .x6 (vword (s.v .v1) 0)
+    have ha : Only [.x6] s a := only_write _ _ _ _
+    have h6 : (a.gpr .x6).toNat = packedCount mask := by
+      show ((vword (s.v .v1) 0).setWidth 64).toNat = _
+      rw [hx,vword,BitVec.toNat_setWidth,BitVec.extractLsb'_toNat,BitVec.toNat_ofNat]
+      omega_using [hb]
+    refine WP.cons (s' := a) rfl ?_
+    refine wp_ubfx (by decide) fun b hb' eb => wp_addLsl (by decide) fun t ht et => wp_nil ?_
+    have h7 : (b.gpr .x7).toNat=mask := by
+      rw [eb,BitVec.toNat_setWidth,BitVec.extractLsb'_toNat,h6]
+      omega_using [hm, hp]
+    have hs : b.gpr .x7 <<< 4=BitVec.ofNat 64 (16*mask) := by
+      apply BitVec.eq_of_toNat_eq
+      rw [toNat_lsl_n (by rw [h7]; omega_using [hm]),h7,BitVec.toNat_ofNat]
+      omega_using [hm]
+    refine ⟨((ha.trans hb').trans ht).mono (by decide), ?_, ?_⟩
+    · rw [ht.get .x6,hb'.get .x6,h6]
+    · rw [et,hs,hb'.get .x16,ha.get .x16]
+  exact WP.mono (WP.keepV (by rfl : indexCode.all (fun i => !writesV i)=true) hw)
+    fun _ ⟨⟨hk,h6,h7⟩,hv⟩ => ⟨hk,hv,h6,h7⟩
 
 end VG.Proof.MlKem.AArch64.Rej8
 
@@ -287,22 +267,13 @@ theorem sum8_toNat (x : BitVec 128) : (sum8 x).toNat = ((vhalf x 0).toNat + (vha
     (vhalf x 3).toNat + (vhalf x 4).toNat + (vhalf x 5).toNat + (vhalf x 6).toNat + (vhalf x 7).toNat) % 2 ^ 16 := by
   simp only [sum8, BitVec.toNat_add, Nat.mod_add_mod]
 
-theorem addv_half (x : BitVec 128) :
-    vhalf (BitVec.ofNat 128 (VArr.h8.laneSum x % 2 ^ 16)) 0 = sum8 x := by
-  apply BitVec.eq_of_toNat_eq
-  rw [sum8_toNat, ← laneSum_h8, vhalf, BitVec.extractLsb'_toNat, BitVec.toNat_ofNat, Nat.mul_zero, Nat.shiftRight_zero,
-    Nat.mod_eq_of_lt (show VArr.h8.laneSum x % 2 ^ 16 < 2 ^ 128 from Nat.lt_of_lt_of_le (Nat.mod_lt _ (by decide)) (by decide)),
-    Nat.mod_mod]
-
 /-- The horizontal sum before UMOV: `addv h1, v1.8h`. -/
 def sumCode : List Instr := [.vop (.addv .h8 .v1 .v1)]
 
 theorem sumCode_ok (s : State) :
-    WP isa (.block sumCode) s fun t => VChg [.v1] s t ∧ vhalf (t.v .v1) 0 = sum8 (s.v .v1) := by
-  refine wp_vop (d := .v1) rfl fun t ht => wp_nil ?_
-  refine ⟨ht.chg, ?_⟩
-  rw [ht.v]
-  exact addv_half _
+    WP isa (.block sumCode) s fun t => VChg [.v1] s t ∧ t.v .v1 = BitVec.ofNat 128 (sum8 (s.v .v1)).toNat := by
+  refine wp_vop (d := .v1) rfl fun t ht => wp_nil ⟨ht.chg, ?_⟩
+  rw [ht.v,sum8_toNat,← laneSum_h8]
 
 end VG.Proof.MlKem.AArch64.Rej8
 end
@@ -423,7 +394,6 @@ structure Constants (s : State) : Prop where
   mask : s.v .v17=lowMask
   q : ∀ i<8,vhalf (s.v .v19) i=3329
   weights : ∀ i<8,vhalf (s.v .v20) i=BitVec.ofNat 16 (256+2^i)
-  zero : ∀ i<8,vhalf (s.v .v21) i=0
 
 def candidatesAt (s : State) : BitVec 128 := parsed (s.mem.read (s.gpr .x2) 16)
 def maskAt (s : State) : Nat := acceptanceMask (candidatesAt s)
@@ -434,7 +404,7 @@ structure ProbePost (s t : State) : Prop where
   other : ∀ r, r ∉ [.v0,.v1,.v2] → t.v r=s.v r
   values : t.v .v0=candidatesAt s
   index : t.gpr .x7=s.gpr .x16+BitVec.ofNat 64 (16*maskAt s)
-  count : ((t.gpr .x6 >>> 8) &&& 15).toNat=(Impl.MlKem.AArch64.Rej8.acceptedLanes (maskAt s)).length
+  count : (t.gpr .x6 >>> 8).toNat=(Impl.MlKem.AArch64.Rej8.acceptedLanes (maskAt s)).length
 
 theorem probe_ok (s : State) (hc : Constants s)
     (hr : InRegions (s.rd++s.wr) (s.gpr .x2) 16) :
@@ -445,10 +415,12 @@ theorem probe_ok (s : State) (hc : Constants s)
     (fun i hi => by rw [ha.get .v20]; exact hc.weights i hi)
     (fun i hi => by rw [hav,parsed_candidate _ _ hi]; exact candidate_lt _ _ _)) fun b ⟨hb,hbv⟩ => ?_
   refine WP.mono (sumCode_ok b) fun c ⟨hc0,hcv⟩ => ?_
-  have hmask : vhalf (c.v .v1) 0 = BitVec.ofNat 16 (packedCount (maskAt s)) := by
-    rw [hcv,accepted_sum hbv,hav]
-    rfl
-  refine WP.mono (index_ok c (acceptanceMask_bound _) hmask) fun t ⟨ht,htv,h6,h7⟩ => ?_
+  have hm : maskAt s<256 := acceptanceMask_bound _
+  have hmask : c.v .v1 = BitVec.ofNat 128 (packedCount (maskAt s)) := by
+    have hp := packedCount_bound hm
+    rw [hcv,accepted_sum hbv,hav,BitVec.toNat_ofNat]
+    exact congrArg _ (Nat.mod_eq_of_lt (Nat.lt_trans hp (by decide)))
+  refine WP.mono (index_ok c hm hmask) fun t ⟨ht,htv,h6,h7⟩ => ?_
   have hall := ((ha.trans hb).trans hc0).mono (rs' := [.v0,.v1,.v2]) (by decide)
   refine ⟨(hall.keep.trans ht.keep).mono (by decide),ht.mem.trans hall.mem,?_,?_,?_,?_⟩
   · intro r hr0
@@ -456,8 +428,7 @@ theorem probe_ok (s : State) (hc : Constants s)
   · rw [htv,hc0.get .v0,hb.get .v0,hav]
     rfl
   · rw [h7,hall.gpr]
-    rfl
-  · rw [h6]
-    exact word_count (acceptanceMask_bound _) hmask
+  · rw [toNat_lsr,h6]
+    exact packedCount_count hm
 
 end VG.Proof.MlKem.AArch64.Rej8

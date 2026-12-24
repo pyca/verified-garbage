@@ -88,6 +88,11 @@ theorem exec_withMx {i : Instr} (hi : touchesMxcsr i = false) (s : State) (m : B
   case kBroadcastLoad _ k _ =>
     cases k <;> simp only [reduceExec, Option.map_map, Option.map_none, Function.comp_def, setVz_withMx,
       vz_withMx] <;> rfl
+  case kAddSub _ _ k _ _ =>
+    cases k <;> simp only [reduceExec, Option.map_some, Option.map_none, setVy_withMx, vy_withMx] <;> try rfl
+  case kAddSubBcst _ _ k _ _ =>
+    cases k <;> simp only [reduceExec, Option.map_map, Option.map_none, Function.comp_def, setVy_withMx,
+      vy_withMx] <;> rfl
   case eop op =>
     simp only [reduceExec, Option.map_some]
     cases op <;> simp only [EOp.exec, setVy_withMx, vy_withMx] <;> rfl

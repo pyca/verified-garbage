@@ -86,7 +86,7 @@ def key (f : Fns) : Prog isa := .frame (.subRsp kFr) (keyMain f) (.addRsp kFr)
 
 /-! ## HKDF-Extract -/
 
-/-! Where things are in `extract`'s frame: our caller's `rbx`, `rbp`, `r12`
+/-! Where things are in `extract`'s frame: our caller's `rbx`, `r14`, `r12`
 and `r13`, then HMAC's inner and outer states (192 bytes each), then the
 working space. -/
 def xIn : Nat := 32
@@ -130,8 +130,8 @@ def extract (f : Fns) : Prog isa := .frame (.subRsp xFr) (extractMain f) (.addRs
 
 /-! ## HKDF-Expand -/
 
-/-! Where things are in `expand`'s frame: our caller's `rbx`, `rbp` and
-`r12`–`r15`, `info` and its length, the working state (192 bytes), `T(i)`
+/-! Where things are in `expand`'s frame: our caller's `rbx`, a word
+unused, `r12`–`r15`, `info` and its length, the working state (192 bytes), `T(i)`
 (64 bytes), the counter's byte (in a word), then the working space of
 `update` and `finalize`. -/
 def eInfo : Nat := 48
@@ -149,7 +149,7 @@ in the frame; `key` in `rbx`, `out` in `r14`, the bytes of `out` left in
 `r12`, the table in `r13`, the counter `i = 1` in its byte of the frame and
 the length of `T(i - 1)` (none yet) in `r15`. -/
 def expandPro : List Instr :=
-  [.store (sp 0) .rbx, .store (sp 8) .rbp, .store (sp 16) .r12, .store (sp 24) .r13, .store (sp 32) .r14,
+  [.store (sp 0) .rbx, .store (sp 16) .r12, .store (sp 24) .r13, .store (sp 32) .r14,
     .store (sp 40) .r15, .store (sp eInfo) .rsi, .store (sp eInfoLen) .rdx, .mov .rbx (.reg .rdi),
     .mov .r14 (.reg .rcx), .mov .r12 (.reg .r8), .mov .r13 (.reg .r9), .mov32 .rax (.imm 1),
     .store8 (sp eC) .rax, .alu32 .xor .r15 (.reg .r15), .alu .test .r12 (.reg .r12)]
@@ -210,7 +210,7 @@ def block (f : Fns) : Prog isa :=
 
 /-- Our caller's registers restored. -/
 def expandEpi : List Instr :=
-  [.mov .rbx (.mem (sp 0)), .mov .rbp (.mem (sp 8)), .mov .r12 (.mem (sp 16)), .mov .r13 (.mem (sp 24)),
+  [.mov .rbx (.mem (sp 0)), .mov .r12 (.mem (sp 16)), .mov .r13 (.mem (sp 24)),
     .mov .r14 (.mem (sp 32)), .mov .r15 (.mem (sp 40))]
 
 /-- The frame's body of `vg_hkdf_expand`, whose table's functions may be

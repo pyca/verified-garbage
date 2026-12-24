@@ -48,7 +48,7 @@ variable {P : KemLay}
 
 /-- A polynomial buffer in `scratch` for phase C: past `Â`'s start, below
 the saved registers. -/
-def PolyOff (P : KemLay) (off : Nat) : Prop := AH ≤ off ∧ off + 1024 ≤ SV P
+def PolyOff (P : KemLay) (off : Nat) : Prop := AH ≤ off ∧ off + 544 ≤ SV P
 
 end VG.Proof.MlKem.AArch64.KeyGen
 
@@ -89,19 +89,19 @@ def allOk (P : KemLay) (s₀ : State) (n : Nat) : Prop :=
 
 instance (s₀ : State) (n : Nat) : Decidable (allOk P s₀ n) := by unfold allOk; infer_instance
 
-/-- Entry `e` of `Â`, at `s`, stored with 16-bit coefficients (`w16`) or 32-bit ones. -/
-abbrev aAtW (w16 : Bool) (s₀ : State) (m : Mem) (e : Nat) : Poly :=
-  polyAtW (cw w16) m (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e))
+/-- Entry `e` of `Â`, at `s`, stored with 16-bit coefficients. -/
+abbrev aAtW (s₀ : State) (m : Mem) (e : Nat) : Poly :=
+  polyAtW (cw true) m (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * e))
 
-/-- After `n` entries of `Â`, stored with 16-bit coefficients (`w16`) or 32-bit ones. -/
-structure BInvW (w16 : Bool) (P : KemLay) (s₀ : State) (n : Nat) (s : State) : Prop where
+/-- After `n` entries of `Â`, stored with 16-bit coefficients. -/
+structure BInvW (P : KemLay) (s₀ : State) (n : Nat) (s : State) : Prop where
   kb : KB P s₀ s
   rho : bytesAt s.mem (kA s₀ 3 + BitVec.ofNat 64 SB) 32 = rhoK P s₀
   sig : bytesAt s.mem (kA s₀ 3 + BitVec.ofNat 64 SG) 32 = KPke.kgSigma P.params (dB s₀)
   acc : s.gpr .x24 = if allOk P s₀ n then 1 else 0
-  red : ∀ e < n, ReducedW (cw w16) s.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e))
+  red : ∀ e < n, ReducedW (cw true) s.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * e))
   res : ∀ e < n, sampleNTT 280 (matSeed (rhoK P s₀) (e / P.k) (e % P.k)) = none ∨
-    sampleNTT 280 (matSeed (rhoK P s₀) (e / P.k) (e % P.k)) = some (aAtW w16 s₀ s.mem e)
+    sampleNTT 280 (matSeed (rhoK P s₀) (e / P.k) (e % P.k)) = some (aAtW s₀ s.mem e)
 
 theorem allOk_succ {s₀ : State} {k : Nat} :
     allOk P s₀ (k + 1) ↔ allOk P s₀ k ∧ (sampleNTT 280 (matSeed (rhoK P s₀) (k / P.k) (k % P.k))).isSome := by
@@ -147,13 +147,13 @@ open VG.Spec.Sha3 (bytesAt stateAt Repr)
 variable {P : KemLay}
 
 /-- `Â[e]`'s buffer. -/
-abbrev AR (s₀ : State) (e : Nat) : Addr := kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e)
+abbrev AR (s₀ : State) (e : Nat) : Addr := kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * e)
 
 /-- A single buffer of `ek`, `dk` or past `Â` in `scratch` is apart from `ρ`, `σ` and `Â`. -/
 theorem one_far {s₀ : State} (hp : Pre P s₀) {b o l : Nat} (hb : b < 4) (f : o + l ≤ kL P b)
     (h : b ≠ 3 ∨ SH P ≤ o) :
     ∀ r ∈ [R (kA s₀) b o l], (R (kA s₀) 3 SB 32).Disjoint r ∧ (R (kA s₀) 3 SG 32).Disjoint r ∧
-      (R (kA s₀) 3 AH (1024 * (P.k * P.k))).Disjoint r := by
+      (R (kA s₀) 3 AH (544 * (P.k * P.k))).Disjoint r := by
   intro r hr
   rw [List.mem_singleton.mp hr]
   exact ⟨hp.args.rdisj (by decide) hb (by kl) f (by kl),
@@ -189,12 +189,12 @@ variable {P : KemLay}
 /-- A region apart from what `TLW … i` describes. -/
 def Apart (P : KemLay) (s₀ : State) (i : Nat) (r : Region) : Prop :=
   (R (kA s₀) 3 SB 32).Disjoint r ∧ (R (kA s₀) 3 SG 32).Disjoint r ∧
-    (R (kA s₀) 3 AH (1024 * (P.k * P.k) + 1024 * P.k)).Disjoint r ∧
+    (R (kA s₀) 3 AH (544 * (P.k * P.k) + 544 * P.k)).Disjoint r ∧
     (R (kA s₀) 1 0 (384 * i)).Disjoint r ∧ (R (kA s₀) 2 0 (384 * P.k + 384 * i)).Disjoint r
 
 /-- A buffer of `scratch` past `ŝ`, or the NTT's working space. -/
 theorem apart_scr {s₀ : State} (hp : Pre P s₀) {i o l : Nat} (hi : i < P.k) (f : o + l ≤ kL P 3)
-    (h : EP P ≤ o ∨ (o = 3104 ∧ l = 1024)) : Apart P s₀ i (R (kA s₀) 3 o l) := by
+    (h : EP P ≤ o ∨ (o = 3104 ∧ l = 544)) : Apart P s₀ i (R (kA s₀) 3 o l) := by
   have hi' : 0 + 384 * i ≤ kL P 1 := by kl
   have hi'' : 0 + (384 * P.k + 384 * i) ≤ kL P 2 := by kl
   refine ⟨hp.args.rdisj (by decide) (by decide) (by kl) f (by kl),
@@ -225,7 +225,7 @@ theorem po_s (hP : P.Wf) {j : Nat} (hj : j < P.k) : PolyOff P (sOff P j) := ⟨b
 theorem po_TP (hP : P.Wf) : PolyOff P (TP P) := ⟨by lom, by lom⟩
 
 theorem apart_TP {s₀ : State} (hp : Pre P s₀) {i : Nat} (hi : i < P.k) :
-    ∀ r ∈ [R (kA s₀) 3 (TP P) 1024], Apart P s₀ i r := fun r hr => by
+    ∀ r ∈ [R (kA s₀) 3 (TP P) 544], Apart P s₀ i r := fun r hr => by
   rw [List.mem_singleton.mp hr]; exact apart_scr hp hi (by kl) (.inl (by kl))
 
 end VG.Proof.MlKem.AArch64.KeyGen
@@ -408,15 +408,6 @@ omit hP
 /-! ## ML-KEM-768 -/
 
 theorem wf768 : lay768.Wf := ⟨by decide⟩
-
-/-- A state satisfying the precondition. -/
-def sat : State where
-  gpr r := match r with
-    | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x3000 | .x3 => 0x10000 | _ => 0
-  sp := 0x100000
-  mem _ := 0
-  rd := [⟨0x1000, 64⟩]
-  wr := [⟨0x2000, 1184⟩, ⟨0x3000, 2400⟩, ⟨0x10000, 32768⟩]
 
 end VG.Proof.MlKem.AArch64.KeyGen
 

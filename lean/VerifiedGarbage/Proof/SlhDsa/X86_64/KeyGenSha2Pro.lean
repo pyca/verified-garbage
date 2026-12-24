@@ -47,7 +47,7 @@ structure KMid (p : Params) (σ : State) (S X : Addr) (s : State) : Prop where
   keep : ∀ r, r = .rbp ∨ r = .r14 ∨ r = .r15 → s.gpr r = σ.gpr r
   rd : s.rd = σ.rd
   wr : s.wr = σ.wr
-  saved : ∀ i < 6, s.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx)
+  saved : ∀ i < 5, s.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx)
   keys : ∀ c < 3, bytesAt s.mem (at' S (Layout.oKeys + 32 * c)) p.n = bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * c)) p.n
   seeds : ∀ k < 4, ∀ b < 2, bytesAt s.mem (at' S (lane k b)) p.n = bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n
   frame : Frame [⟨S, 2 ^ 16⟩, below (σ.gpr .rsp) 8] σ.mem s.mem
@@ -66,7 +66,7 @@ theorem front_ok {p : Params} (hn : p.n ≤ 32) (h8 : p.n % 8 = 0) {σ : State} 
   have e2 : oKgSave = 34080 := rfl
   simp only [List.append_assoc, List.cons_append, List.nil_append]
   refine WP.block_append (WP.mono (save_ok (s := σ) (by rw [hS]; exact hw)) fun t₁ h₁ => ?_)
-  have sv₁ : ∀ i < 6, t₁.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx) := by
+  have sv₁ : ∀ i < 5, t₁.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx) := by
     rw [← hS]; exact h₁.saved
   have f₁ : Frame [⟨at' S oKgSave, 48⟩] σ.mem t₁.mem := by rw [← hS]; exact h₁.frame
   refine wp_mov fun t₂ u₂ => wp_mov fun t₃ u₃ => wp_mov fun t₄ u₄ => ?_

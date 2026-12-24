@@ -6,7 +6,6 @@
 
 vg_ed25519_scalar_mul_add:
 	mov QWORD PTR [r8], rbx
-	mov QWORD PTR [r8+8], rbp
 	mov QWORD PTR [r8+16], r12
 	mov QWORD PTR [r8+24], r13
 	mov QWORD PTR [r8+32], r14
@@ -252,7 +251,6 @@ vg_ed25519_scalar_mul_add:
 	mov rdx, rdi
 	mov rdi, QWORD PTR [rdx+48]
 	mov rbx, QWORD PTR [rdx]
-	mov rbp, QWORD PTR [rdx+8]
 	mov r12, QWORD PTR [rdx+16]
 	mov r13, QWORD PTR [rdx+24]
 	mov r14, QWORD PTR [rdx+32]

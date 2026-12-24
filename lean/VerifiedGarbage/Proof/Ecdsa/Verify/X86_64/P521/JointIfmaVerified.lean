@@ -379,7 +379,7 @@ abbrev jointVerifyP521VecF (A : Impl.Fe48.X86_64.Vec) : Prog isa := Impl.Ecdsa.V
 structure VecCode (A : Impl.Fe48.X86_64.Vec) (core : Prog isa) : Prop where
   ok : core.InlineOkN 4 = true
   all : (core.joinCallsTo "vg_divsteps14").inlineAll = (jointVerifyP521VecF A).inline
-  rsp : core.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true
+  rsp : core.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true
 
 theorem vecCode_ifma : VecCode .ifma jointVerifyP521Ifma where
   ok := Code.inlineOkN_of_erase (show jointVerifyP521IfmaErased.InlineOkN 4 = true by lit_decide)
@@ -620,7 +620,7 @@ theorem code_ok : jointVerifyP521Avx2NoAdx.InlineOkN 4 = true :=
 theorem code_all : (jointVerifyP521Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p521v pointsI true).inline := by
   kernel_rfl
 
-theorem code_rsp : jointVerifyP521Avx2NoAdx.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true :=
+theorem code_rsp : jointVerifyP521Avx2NoAdx.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
   Code.rspMxcsr_of_erase (show erased.allInstrs _ = true by lit_decide)
 
 section

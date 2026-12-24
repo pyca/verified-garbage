@@ -1,13 +1,14 @@
 module
 
-public import VerifiedGarbage.Impl.MlKem.AArch64.Sample
 public import VerifiedGarbage.Impl.MlKem.AArch64.Lay
 
 /-! # Eight-candidate rejection sampling for AArch64 ML-KEM
 
-The vector step consumes twelve stream bytes and writes at most eight
-canonical coefficients. It executes only with room for all eight stores;
-the final coefficients use the scalar parser. The table index depends only
+Each vector step decodes twelve stream bytes into eight candidates, stores
+those below `q` first and advances the output by their count. There is no
+scalar tail: a step also runs with room for fewer than eight coefficients,
+and may store up to 32 bytes past the polynomial's 512, inside its 1,024-byte
+slot. The loop takes two steps an iteration. The table index depends only
 on the public matrix seed. A caller provides four readable padding bytes
 following the stream and must clear any unwritten suffix on failure.
 -/
@@ -41,7 +42,7 @@ def rejConsts : List Instr :=
  maskVec .v16 [0,1,1,2,3,4,4,5,6,7,7,8,9,10,10,11] ++
  maskVec .v17 [255,15,0,0,255,15,0,0,255,15,0,0,255,15,0,0] ++
  maskVec .v20 [1,1,2,1,4,1,8,1,16,1,32,1,64,1,128,1] ++
- [.movz .x .x9 3329 0,.vop (.dup .h8 .v19 .x9),.vop (.movi0 .v21),
+ [.movz .x .x9 3329 0,.vop (.dup .h8 .v19 .x9),
  .movz .x .x9 0 0,.str .x .x9 .x19 1408,.adrSym .x16 "VG_MLKEM_REJ_SHUFFLE"]
 /-- Decode twelve bytes into eight 12-bit halfwords: the two bytes of each
 candidate into its halfword, then the low twelve bits of the even ones and
@@ -55,23 +56,32 @@ def parse : List Instr :=
 def accept : List Instr :=
  [.vop (.cmp .hi .h8 .v1 .v19 .v0),.vop (.logic .and .v1 .v1 .v20)]
 
-/-- Sum the lane weights, then compact according to the low-byte mask. -/
-def compact (w16 : Bool := false) : List Instr :=
- [.vop (.addv .h8 .v1 .v1),.umov .w .x6 .v1 0,
- .movz .x .x7 255 0,.logic .and .x .x7 .x6 .x7,.lsl .x .x7 .x7 4,.add .x .x7 .x16 .x7,
- .ldrq .v2 .x7 0,.vop (.tbl .v0 .v0 .v2)] ++
- (if w16 then [.strq .v0 .x3 0] else [.vop (.perm .zip1 .h8 .v1 .v0 .v21),
- .vop (.perm .zip2 .h8 .v2 .v0 .v21),.strq .v1 .x3 0,.strq .v2 .x3 16]) ++
- [.lsr .x .x6 .x6 8,.movz .x .x7 15 0,.logic .and .x .x6 .x6 .x7,
- .sub .x .x4 .x4 .x6,.lsl .x .x6 .x6 (if w16 then 1 else 2),.add .x .x3 .x3 .x6,
- .addImm .x .x2 .x2 12,.subImm .x .x5 .x5 4]
+/-- Sum the lane weights: the mask in the low byte, the count above it. Then
+compact by the mask's row of the table, and advance both pointers. -/
+def compact : List Instr :=
+ [.vop (.addv .h8 .v1 .v1),.umov .w .x6 .v1 0,.ubfx .x7 .x6 0 8,.addShift .lsl .x .x7 .x16 .x7 4,
+ .ldrq .v2 .x7 0,.vop (.tbl .v0 .v0 .v2),.strq .v0 .x3 0,
+ .lsr .x .x6 .x6 8,.addShift .lsl .x .x3 .x3 .x6 1,.addImm .x .x2 .x2 12]
 
-def rejEight (w16 : Bool := false) : List Instr := parse ++ accept ++ compact w16
-def rejLoop (w16 : Bool := false) : Prog isa :=
- .seq (.loop (.seq (.block [.subImm .x .x6 .x4 8,.lsr .x .x6 .x6 63])
-  (.ite (.zero .x .x6) (.block (rejEight w16)) (.seq (seqs [sampleBody w16,sampleBody w16,sampleBody w16,sampleBody w16])
-   (.ite (.zero .x .x4) (.block [.movz .x .x5 0 0]) (.block []))))) (.nonzero .x .x5))
- (.seq (.ite (.zero .x .x4) (.block []) (.block [.movz .x .x13 0 0,.str .w .x13 .x3 0]))
- (.block [.subImm .x .x0 .x4 1,.lsr .x .x0 .x0 63]))
+def rejEight : List Instr := parse ++ accept ++ compact
+
+/-- After two steps: the chunks left, or none when `x3` has reached the
+polynomial's end (`x15`). -/
+def rejNext : List Instr :=
+ [.sub .x .x6 .x3 .x15,.asr .x .x6 .x6 63,.subImm .x .x5 .x5 8,.logic .and .x .x5 .x5 .x6]
+
+/-- The output pointer, moved back to the polynomial's end if it is past it,
+and the coefficients still to accept. -/
+def rejClamp : List Instr :=
+ [.sub .x .x4 .x15 .x3,.asr .x .x6 .x4 63,.logic .and .x .x6 .x6 .x4,.add .x .x3 .x3 .x6,
+ .sub .x .x4 .x4 .x6,.lsr .x .x4 .x4 1]
+
+/-- Accept the candidates of the `x5` chunks at `x2` (a multiple of eight) as
+the next coefficients at `x3`, of which `x4` are missing. `x0` is 1 when none
+is missing after it. -/
+def rejLoop : Prog isa :=
+ .seq (.block [.addShift .lsl .x .x15 .x3 .x4 1])
+ (.seq (.loop (.seq (.block rejEight) (.seq (.block rejEight) (.block rejNext))) (.nonzero .x .x5))
+ (.block (rejClamp ++ [.subImm .x .x0 .x4 1,.lsr .x .x0 .x0 63])))
 
 end VG.Impl.MlKem.AArch64.Rej8

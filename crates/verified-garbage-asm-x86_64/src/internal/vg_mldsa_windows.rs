@@ -11,9 +11,19 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_windows() {
     core::arch::naked_asm!(
-        r#".base64 "Qbj/////uQABAAA="
+        r#".base64 "SbgBAQEBAQEBAWZJD27YSbiAQCAQCAQCAUG5AAEAALkEAAAA"
 20:
-.base64 "iwdIg8cESInCSMHqDkiB4gABAABIAcqJFkwBwEjB6B5Ig+AESAHGSIPpAQ=="
+.base64 "QboIAAAA"
+21:
+.base64 "8w9vB/MPb08QZg9rwWYPY8BmD9vDZkgPfsJJD6/QSMHqOEjB6AhIweI4SAnQSIPHIEmD6gE="
+jne 21b
+.base64 "SIHvAAEAAEiFwA=="
+je 22f
+23:
+.base64 "TA+82EKLFJ9IweoOSIHiAAEAAEwBykwp2okWSIPGBEiNUP9IIdA="
+jne 23b
+22:
+.base64 "SIHHAAEAAEmD6UBIg+kB"
 jne 20b
 .base64 "ww=="
 .p2align 6"#,

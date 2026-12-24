@@ -15,8 +15,8 @@ import VerifiedGarbage.Proof.Sha3.AArch64.Sums
 namespace VG.Proof.MlKem.AArch64.Paired
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
-def checkpointW (w16 : Bool) (p aP : Addr) (L : List Zq) (m : Mem) : Prop :=
-  m.readW p 64=cAddr w16 aP L.length ∧
+def checkpointW (p aP : Addr) (L : List Zq) (m : Mem) : Prop :=
+  m.readW p 64=cAddr true aP L.length ∧
     (m.readW (p+8) 64).toNat=256-L.length
 
 theorem load_checkpoint (s : State) {r : Reg} {slot : Nat} (ho : slot+8<32768) (ha : slot%8=0)

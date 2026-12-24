@@ -302,6 +302,14 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
       obtain ⟨v, hv, rfl⟩ := h <;> simp only [reduceExec] <;>
       rw [show (s.withRegions rd wr).ea m = s.ea m from rfl, load64_widen hc hv, Option.map_some,
         setVz_withRegions] <;> rfl
+  | kAddSub _ d k a b =>
+    cases k <;> simp only [reduceExec, reduceCtorEq, Option.some.injEq] at h ⊢ <;> subst h <;>
+      (rw [setVy_withRegions]; rfl)
+  | kAddSubBcst _ d k a m =>
+    cases k <;> simp only [reduceExec, reduceCtorEq, Option.map_eq_some_iff] at h <;>
+      obtain ⟨v, hv, rfl⟩ := h <;> simp only [reduceExec] <;>
+      rw [show (s.withRegions rd wr).ea m = s.ea m from rfl, load64_widen hc hv, Option.map_some,
+        setVy_withRegions] <;> rfl
   | movqR d r => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | movdquLoad d m =>
     simp only [reduceExec, Option.map_eq_some_iff] at h
@@ -602,9 +610,12 @@ theorem exec_frame {i : Instr} (h : exec i s = some s') : Frame s.wr s.mem s'.me
   | vpblendmq d k _ _ =>
     cases k <;> simp only [reduceExec, reduceCtorEq, Option.some.injEq] at h <;> subst h <;> cases d <;>
       exact Frame.refl _ _
-  | kBroadcastLoad d k _ =>
+  | kBroadcastLoad d k _ | kAddSubBcst _ d k _ _ =>
     cases k <;> simp only [reduceExec, reduceCtorEq, Option.map_eq_some_iff] at h <;>
       obtain ⟨_, _, rfl⟩ := h <;> cases d <;> exact Frame.refl _ _
+  | kAddSub _ d k _ _ =>
+    cases k <;> simp only [reduceExec, reduceCtorEq, Option.some.injEq] at h <;> subst h <;> cases d <;>
+      exact Frame.refl _ _
   | vmovdqu32Load d m | vmovshdupLoad d m | vbroadcasti32x4 d m | zbcst _ d _ m | vpbroadcastdZ d m | zbcstd _ d _ m | vpmadd52Load _ d _ m =>
     simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; exact Frame.refl _ _
   | vbroadcasti32x4H d m =>
@@ -894,6 +905,11 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : Taint.clobbers i r = false) {s s' :
     · rename_i d k _ _
       cases k <;> simp only [reduceExec, reduceCtorEq, Option.some.injEq] at h <;> subst h <;> cases d <;> rfl
     · rename_i d k _
+      cases k <;> simp only [reduceExec, reduceCtorEq, Option.map_eq_some_iff] at h <;>
+        obtain ⟨_, _, rfl⟩ := h <;> cases d <;> rfl
+    · rename_i _ d k _ _
+      cases k <;> simp only [reduceExec, reduceCtorEq, Option.some.injEq] at h <;> subst h <;> cases d <;> rfl
+    · rename_i _ d k _ _
       cases k <;> simp only [reduceExec, reduceCtorEq, Option.map_eq_some_iff] at h <;>
         obtain ⟨_, _, rfl⟩ := h <;> cases d <;> rfl
     · simp only [reduceExec, State.store32] at h; split at h <;> cases h; rfl

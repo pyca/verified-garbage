@@ -6,11 +6,10 @@
 
 vg_slhdsa_sha2_thash4_n16_shani:
 	mov QWORD PTR [r8+1344], rbx
-	mov QWORD PTR [r8+1352], rbp
-	mov QWORD PTR [r8+1360], r12
-	mov QWORD PTR [r8+1368], r13
-	mov QWORD PTR [r8+1376], r14
-	mov QWORD PTR [r8+1384], r15
+	mov QWORD PTR [r8+1352], r12
+	mov QWORD PTR [r8+1360], r13
+	mov QWORD PTR [r8+1368], r14
+	mov QWORD PTR [r8+1376], r15
 	mov rbx, r8
 	mov r12, rdi
 	mov r13, rsi
@@ -312,11 +311,10 @@ vg_slhdsa_sha2_thash4_n16_shani:
 	mov eax, DWORD PTR [rbx+1324]
 	bswap eax
 	mov DWORD PTR [rsi+60], eax
-	mov r15, QWORD PTR [rbx+1384]
-	mov r14, QWORD PTR [rbx+1376]
-	mov r13, QWORD PTR [rbx+1368]
-	mov r12, QWORD PTR [rbx+1360]
-	mov rbp, QWORD PTR [rbx+1352]
+	mov r15, QWORD PTR [rbx+1376]
+	mov r14, QWORD PTR [rbx+1368]
+	mov r13, QWORD PTR [rbx+1360]
+	mov r12, QWORD PTR [rbx+1352]
 	mov rbx, QWORD PTR [rbx+1344]
 	ret
 	.p2align 6

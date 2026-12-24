@@ -26,7 +26,7 @@ namespace VG.Proof.SlhDsa.X86_64.Thash4Base
 open VG VG.X86_64
 open VG.Impl.SlhDsa.X86_64.Thash4Base (thash4)
 open VG.Proof.SlhDsa.X86_64 (shakeFam thash4Contract Thash4Pre workLen)
-open VG.Proof.SlhDsa.X86_64.Thash4Avx (τ₀ agree₀ hv_of sat sat_rc)
+open VG.Proof.SlhDsa.X86_64.Thash4Avx (τ₀ agree₀ hv_of sat)
 
 theorem ct16 : ConstantTime isa (thash4Contract shakeFam 16 8).pre (thash4Contract shakeFam 16 8).pub (thash4 16) :=
   VG.Taint.constantTime (A := taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
@@ -58,7 +58,7 @@ theorem sat8_pre {n : Nat} (hn : n + 32 + n ≤ 128) : Thash4Pre shakeFam n 8 (s
   len_le := (Thash4Avx.sat_pre hn).len_le
   out_eq := rfl
   out_fit := hn
-  rc := ⟨[], sat_rc n⟩
+  rc := ⟨[], trivial⟩
   len_ok := trivial
 
 theorem verified_of {n : Nat} (hn : n % 8 = 0) (hn' : n ≤ 136) (hn'' : n + 32 + n ≤ 128)

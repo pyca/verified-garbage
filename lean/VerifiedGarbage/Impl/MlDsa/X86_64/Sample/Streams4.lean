@@ -17,8 +17,7 @@ which that function hashes its seed itself.
 
 The four states are interleaved in the four 64-bit elements of `ymm` registers
 (`Impl/Sha3/X86_64/X4.lean`), in the working space at `r10 = out + 8192`: the
-states (800 bytes), the second buffer of the permutation (800 bytes) and the
-table of the round constants (768 bytes). `setup` writes the padded seeds, one
+states (800 bytes) and the second buffer of the permutation (800 bytes). `setup` writes the padded seeds, one
 block each: `ρ′` in lanes 0 to 7 of every state, `r + k`, a zero byte and
 SHAKE's suffix in lane 8, and the last bit of the padding in lane 16.
 
@@ -31,7 +30,7 @@ namespace VG.Impl.MlDsa.X86_64.Sample.Streams4
 
 open VG.X86_64
 open VG.Impl.MlKem.X86_64 (at_)
-open VG.Impl.Sha3.X86_64.X4 (vb st permute4 permute4C rcTable)
+open VG.Impl.Sha3.X86_64.X4 (vb st permute4 permute4C)
 
 /-- The states, in `out`. -/
 def oW : Nat := 8192
@@ -57,8 +56,7 @@ def setup : List Instr :=
 
 /-- The arguments of `permute4`. -/
 def permArgs : List Instr :=
-  [.mov .rdi (.reg .r10), .mov .rsi (.reg .r10), .alu .add .rsi (.imm 800), .mov .rdx (.reg .r10),
-    .alu .add .rdx (.imm 1600), .mov .rcx (.reg .r10), .alu .add .rcx (.imm 2368)]
+  [.mov .rdi (.reg .r10), .mov .rsi (.reg .r10), .alu .add .rsi (.imm 800)]
 
 /-- The first `n` lanes of state `k` to `dst + 2048 k`. -/
 def copy (dst : Reg) (n : Nat) : Prog isa :=
@@ -74,7 +72,7 @@ def squeeze2 (perm : Prog isa) : Prog isa :=
 
 /-- The four streams, with the states permuted by `perm`. -/
 def streams4With (perm : Prog isa) : Prog isa :=
-  .seq (.block (pro ++ rcTable .r10 50 ++ setup)) (.seq (squeeze2 perm) (.seq (copy .r11 25)
+  .seq (.block (pro ++ setup)) (.seq (squeeze2 perm) (.seq (copy .r11 25)
     (.block [.vop .vzeroupper, .mov32 .rax (.imm 1)])))
 
 /-- `vg_mldsa_bounded_streams4_avx2`, and with `fast` `_avx512`. -/

@@ -1664,6 +1664,7 @@ structure VerifyStarted (s t : State) : Prop where
   saved : Saved (s.gpr .rcx) s.gpr t.mem
   frame : Frame [⟨s.gpr .rcx, 8192⟩] s.mem t.mem
   rsp : t.gpr .rsp = s.gpr .rsp
+  rbp : t.gpr .rbp = s.gpr .rbp
   header : t.mem.readW (off (s.gpr .rcx) 7960) 64 = s.syms baseOddSym
 
 theorem verifySetup_state_ok {s : State} (hs : verifyLocal.pre s) :
@@ -1689,7 +1690,7 @@ theorem verifySetup_state_ok {s : State} (hs : verifyLocal.pre s) :
     rw [v rd hrd]
     apply ka.1
     simp only [Impl.X25519.X86_64.saved, List.mem_cons, List.not_mem_nil, or_false] at hrd
-    rcases hrd with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hrd with rfl | rfl | rfl | rfl | rfl <;> decide
   obtain hc : VerifyContext c (s.gpr .rcx) (s.gpr .rdi) (s.gpr .rsi) (s.gpr .rdx) := by
     obtain rr : c.rd = s.rd := rc.trans (rb.trans ka.2.2.1)
     obtain ww : c.wr = s.wr := wc.trans (wb.trans ka.2.2.2)
@@ -1724,7 +1725,8 @@ theorem verifySetup_state_ok {s : State} (hs : verifyLocal.pre s) :
         change ¬ (p - s.gpr .rcx).toNat + 1 ≤ 8192
         change 8192 ≤ (p - s.gpr .rcx).toNat at hp
         omega_arith
-  exact ⟨hc, sv, fm, by rw [gc _ (by decide) (by decide), gb, ka.1 _ (by decide)], by rw [cT, bsy, asy]⟩
+  exact ⟨hc, sv, fm, by rw [gc _ (by decide) (by decide), gb, ka.1 _ (by decide)],
+    by rw [gc _ (by decide) (by decide), gb, ka.1 _ (by decide)], by rw [cT, bsy, asy]⟩
 
 theorem verify_correct {s : State} (hs : verifyLocal.pre s) :
     WP isa (verifyEquationWith fld (Point64.bodies fld) win) s fun t => gprPreserved s t ∧ verifyLocal.post s t := by
@@ -1749,7 +1751,8 @@ theorem verify_correct {s : State} (hs : verifyLocal.pre s) :
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact tr (.rbx, 0) (by decide)
-    · exact tr (.rbp, 8) (by decide)
+    · rw [gt _ (by decide), ke.1 _ (by decide), kd.gpr _ (by decide) (by decide) (by decide),
+        hc0.rbp]
     · rw [gt _ (by decide), ke.1 _ (by decide), kd.gpr _ (by decide) (by decide) (by decide),
         hc0.rsp]
     · exact tr (.r12, 16) (by decide)

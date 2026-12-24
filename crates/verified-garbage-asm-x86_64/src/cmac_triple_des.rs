@@ -19,7 +19,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cmac_triple_des_stream_init(state: *mut [u64; 52], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIPEgPYEJABIieFIg8EIMcBIiYeQAQAASIn4SIn3SInWSInCSIlZMEiJaThMiWFATIlpSEyJcVBMiXlYSYnPSYnWSIsHSA/ISYlHYEiLRwhID8hJiUdoSIP+EA=="
+        r#".base64 "SIPEgPYEJABIieFIg8EIMcBIiYeQAQAASIn4SIn3SInWSInCSIlZMEyJYUBMiWlITIlxUEyJeVhJic9JidZIiwdID8hJiUdgSItHCEgPyEmJR2hIg/4Q"
 je 20f
 .base64 "SItHEA=="
 jmp 21f
@@ -32,7 +32,7 @@ jmp 21f
 jne 22b
 .base64 "SYHugAEAADHA"
 call {vg_cmac_triple_des_block}
-.base64 "SInBSMHpPzHSSCnKSIPiG0gBwEgx0EiJwUgPyUmJjoABAABIicFIwek/MdJIKcpIg+IbSAHASDHQSInBSA/JSYmOiAEAAEmLXzBJi284TYtnQE2Lb0hNi3dQTYt/WEiD7IBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg8SA9gQkAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIPsgEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SInBSMHpPzHSSCnKSIPiG0gBwEgx0EiJwUgPyUmJjoABAABIicFIwek/MdJIKcpIg+IbSAHASDHQSInBSA/JSYmOiAEAAEmLXzBNi2dATYtvSE2Ld1BNi39YSIPsgGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiDxID2BCQA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg+yASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_cmac_triple_des_block = sym super::cmac_triple_des::vg_cmac_triple_des_block::vg_cmac_triple_des_block,
     )
@@ -76,7 +76,7 @@ jne 25b
 je 26f
 .base64 "uQEAAAA="
 26:
-.base64 "SInfSInaSIHCmAEAAE2J+EiLg5ABAABJiUdwSYlYMEmJaDhNiWBATYloSE2JcFBNiXhYTYnHSYn+SYlXYEmJT2hIhck="
+.base64 "SInfSInaSIHCmAEAAE2J+EiLg5ABAABJiUdwSYlYME2JYEBNiWhITYlwUE2JeFhNicdJif5JiVdgSYlPaEiFyQ=="
 je 27f
 28:
 .base64 "SYtPYEmLR3BIMwFID8g="
@@ -84,11 +84,11 @@ call {vg_cmac_triple_des_block}
 .base64 "SA/ISYlHcEmLT2BIg8EISYlPYEmLR2hIg+gBSYlHaA=="
 jne 28b
 27:
-.base64 "SYtfMEmLbzhNi2dATYtvSE2Ld1BNi39YRTHkTYX2"
+.base64 "SYtfME2LZ0BNi29ITYt3UE2Lf1hFMeRNhfY="
 je 29f
 .base64 "TYn0SYPsAUyJ4EiD4AdJKcQ="
 29:
-.base64 "TInhSMHpA0iJ30yJ6k2J+EmJWDBJiWg4TYlgQE2JaEhNiXBQTYl4WE2Jx0mJ/kmJV2BJiU9oSIXJ"
+.base64 "TInhSMHpA0iJ30yJ6k2J+EmJWDBNiWBATYloSE2JcFBNiXhYTYnHSYn+SYlXYEmJT2hIhck="
 je 210f
 211:
 .base64 "SYtPYEmLR3BIMwFID8g="
@@ -96,7 +96,7 @@ call {vg_cmac_triple_des_block}
 .base64 "SA/ISYlHcEmLT2BIg8EISYlPYEmLR2hIg+gBSYlHaA=="
 jne 211b
 210:
-.base64 "SYtfMEmLbzhNi2dATYtvSE2Ld1BNi39YTQHlTSnmSYtHcEiJg5ABAABIidpIgcKYAQAATInxRTHSSIXJ"
+.base64 "SYtfME2LZ0BNi29ITYt3UE2Lf1hNAeVNKeZJi0dwSImDkAEAAEiJ2kiBwpgBAABMifFFMdJIhck="
 je 212f
 213:
 .base64 "Qw+2RBUAQogEEkmDwgFJOco="
@@ -128,7 +128,7 @@ pub(crate) unsafe extern "sysv64" fn vg_cmac_triple_des_finish(state: *mut [u64;
 je 20f
 .base64 "SIPpAUiD4QdIg8EB"
 20:
-.base64 "SYlYMEmJaDhNiWBATYloSE2JcFBNiXhYTYnHSYn+SIP5CA=="
+.base64 "SYlYME2JYEBNiWhITYlwUE2JeFhNicdJif5Ig/kI"
 je 21f
 .base64 "McBJiUdgSIXJ"
 je 23f
@@ -144,7 +144,7 @@ jmp 22f
 22:
 .base64 "SDMGSA/ISYl3cA=="
 call {vg_cmac_triple_des_block}
-.base64 "SYtPcEgPyEiJAUmLXzBJi284TYtnQE2Lb0hNi3dQTYt/WEiD7IBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg8SA9gQkAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIPsgEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SYtPcEgPyEiJAUmLXzBNi2dATYtvSE2Ld1BNi39YSIPsgGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiDxID2BCQA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg+yASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_cmac_triple_des_block = sym super::cmac_triple_des::vg_cmac_triple_des_block::vg_cmac_triple_des_block,
     )

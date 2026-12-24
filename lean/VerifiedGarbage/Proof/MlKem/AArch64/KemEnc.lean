@@ -60,55 +60,55 @@ structure MatLoc where
 
 /-- `Â` in its slots of `scratch`, where the matrix samples it. -/
 abbrev sM (P : KemLay) (L : Layout) (s₀ : State) : MatLoc :=
-  ⟨fun i j => sA L s₀ (aOff P i j), R (kA s₀) L.sc AH (1024 * (P.k * P.k))⟩
+  ⟨fun i j => sA L s₀ (aOff P i j), R (kA s₀) L.sc AH (544 * (P.k * P.k))⟩
 
-/-- `Â` at `M`, with 16-bit coefficients (`w16`) or 32-bit ones: every entry's
+/-- `Â` at `M`, with 16-bit coefficients: every entry's
 coefficients within `M.reg`, which the function may read, and `M` either
 `Â`'s slots of `scratch` or apart from all that the encryption and the
 function may write. -/
-structure MatOk (w16 : Bool) (P : KemLay) (L : Layout) (s₀ : State) (kC co : Nat) (M : MatLoc) : Prop where
-  sub : ∀ i < P.k, ∀ j < P.k, Region.Sub (coeffRegion w16 (M.pos i j)) M.reg
-  cov : ∀ i < P.k, ∀ j < P.k, Covers [coeffRegion w16 (M.pos i j)] (s₀.rd ++ s₀.wr)
+structure MatOk (P : KemLay) (L : Layout) (s₀ : State) (kC co : Nat) (M : MatLoc) : Prop where
+  sub : ∀ i < P.k, ∀ j < P.k, Region.Sub (coeffRegion true (M.pos i j)) M.reg
+  cov : ∀ i < P.k, ∀ j < P.k, Covers [coeffRegion true (M.pos i j)] (s₀.rd ++ s₀.wr)
   apart : M = sM P L s₀ ∨ (∀ r ∈ encW P L s₀ kC co, M.reg.Disjoint r) ∧ ∀ r ∈ s₀.wr, M.reg.Disjoint r
 
-/-- `Â` as `mB` holds it at `M`, with 16-bit coefficients (`w16`) or 32-bit ones. -/
-abbrev aMW (w16 : Bool) (M : MatLoc) (mB : Mem) (i j : Nat) : Poly := polyAtW (cw w16) mB (M.pos i j)
+/-- `Â` as `mB` holds it at `M`, with 16-bit coefficients. -/
+abbrev aMW (M : MatLoc) (mB : Mem) (i j : Nat) : Poly := polyAtW (cw true) mB (M.pos i j)
 
 /-- After `ŷ[j]` for `j < nY` and `u[i]` for `i < nU`, from memory `mE`, with `Â` at `M` and `ŷ`
-stored with 16-bit coefficients (`w16`) or 32-bit ones. -/
-structure EInvW (w16 : Bool) (P : KemLay) (L : Layout) (s₀ : State) (M : MatLoc) (kC co : Nat) (mE mB : Mem)
+stored with 16-bit coefficients. -/
+structure EInvW (P : KemLay) (L : Layout) (s₀ : State) (M : MatLoc) (kC co : Nat) (mE mB : Mem)
     (v : BitVec 64) (rv mv : List Byte) (nY nU : Nat) (s : State) : Prop where
   kb : KB P L s₀ s
   x24 : s.gpr .x24 = v
   r : bytesAt s.mem (sA L s₀ RB) 32 = rv
   m : bytesAt s.mem (sA L s₀ MB) 32 = mv
-  ok : MatOk w16 P L s₀ kC co M
-  a : ∀ i < P.k, ∀ j < P.k, ReducedW (cw w16) s.mem (M.pos i j) ∧
-    polyAtW (cw w16) s.mem (M.pos i j) = aMW w16 M mB i j
-  y : ∀ j < nY, PolyIsW (cw w16) s.mem (sA L s₀ (yOff P j)) (encY rv j)
+  ok : MatOk P L s₀ kC co M
+  a : ∀ i < P.k, ∀ j < P.k, ReducedW (cw true) s.mem (M.pos i j) ∧
+    polyAtW (cw true) s.mem (M.pos i j) = aMW M mB i j
+  y : ∀ j < nY, PolyIsW (cw true) s.mem (sA L s₀ (yOff P j)) (encY rv j)
   u : ∀ i < nU, bytesAt s.mem (kA s₀ (L.slot kC) + BitVec.ofNat 64 (co + 32 * P.du * i)) (32 * P.du) =
-    compressEncode P.du (KPke.encU P.params (aMW w16 M mB) rv i)
+    compressEncode P.du (KPke.encU P.params (aMW M mB) rv i)
   fr : Frame (encW P L s₀ kC co) mE s.mem
 
 /-- A region apart from what `EInvW` describes. -/
 def Far (P : KemLay) (L : Layout) (s₀ : State) (kC co nY nU : Nat) (r : Region) : Prop :=
   (R (kA s₀) L.sc RB 32).Disjoint r ∧ (R (kA s₀) L.sc MB 32).Disjoint r ∧
-    (R (kA s₀) L.sc AH (1024 * (P.k * P.k))).Disjoint r ∧ (R (kA s₀) L.sc (YH P) (1024 * nY)).Disjoint r ∧
+    (R (kA s₀) L.sc AH (544 * (P.k * P.k))).Disjoint r ∧ (R (kA s₀) L.sc (YH P) (544 * nY)).Disjoint r ∧
     (R (kA s₀) (L.slot kC) co (32 * P.du * nU)).Disjoint r ∧ ∃ r' ∈ encW P L s₀ kC co, Region.Sub r r'
 
 /-- `Â` at `M` is apart from what is `Far`. -/
-theorem MatOk.far {w16 : Bool} {s₀ : State} {kC co : Nat} {M : MatLoc} (h : MatOk w16 P L s₀ kC co M)
+theorem MatOk.far {s₀ : State} {kC co : Nat} {M : MatLoc} (h : MatOk P L s₀ kC co M)
     {nY nU : Nat} {r : Region} (hr : Far P L s₀ kC co nY nU r) {i j : Nat} (hi : i < P.k) (hj : j < P.k) :
-    (coeffRegion w16 (M.pos i j)).Disjoint r := by
+    (coeffRegion true (M.pos i j)).Disjoint r := by
   rcases h.apart with e | e
   · subst e; exact hr.2.2.1.sub_left (h.sub i hi j hj)
   · obtain ⟨r', hr', hs⟩ := hr.2.2.2.2.2
     exact ((e.1 r' hr').sub_right hs).sub_left (h.sub i hi j hj)
 
 /-- `Â` at `M` is apart from what the function may write, but `Â`'s slots of `scratch`. -/
-theorem MatOk.wr {w16 : Bool} {s₀ : State} {kC co : Nat} {M : MatLoc} (h : MatOk w16 P L s₀ kC co M)
-    {r : Region} (hc : Covers [r] s₀.wr) (hs : (R (kA s₀) L.sc AH (1024 * (P.k * P.k))).Disjoint r)
-    {i j : Nat} (hi : i < P.k) (hj : j < P.k) : (coeffRegion w16 (M.pos i j)).Disjoint r := by
+theorem MatOk.wr {s₀ : State} {kC co : Nat} {M : MatLoc} (h : MatOk P L s₀ kC co M)
+    {r : Region} (hc : Covers [r] s₀.wr) (hs : (R (kA s₀) L.sc AH (544 * (P.k * P.k))).Disjoint r)
+    {i j : Nat} (hi : i < P.k) (hj : j < P.k) : (coeffRegion true (M.pos i j)).Disjoint r := by
   rcases h.apart with e | e
   · subst e; exact hs.sub_left (h.sub i hi j hj)
   · intro a ha hb
@@ -116,27 +116,27 @@ theorem MatOk.wr {w16 : Bool} {s₀ : State} {kC co : Nat} {M : MatLoc} (h : Mat
     exact e.2 p hp a (h.sub i hi j hj a ha) hb'
 
 /-- `Â` in its slots of `scratch` is at `sM`. -/
-theorem matOk_sM {w16 : Bool} {s₀ : State} (hp : Pre P L s₀) {kC co : Nat} :
-    MatOk w16 P L s₀ kC co (sM P L s₀) := by
+theorem matOk_sM {s₀ : State} (hp : Pre P L s₀) {kC co : Nat} :
+    MatOk P L s₀ kC co (sM P L s₀) := by
   have hw := hp.wf
   refine ⟨fun i hi j hj => ?_, fun i hi j hj => ?_, .inl rfl⟩
   · have := ij_lt hi hj
-    exact fun a ha => R.sub2 (A := kA s₀) (b := L.sc) (o := aOff P i j) (l := 1024) (by lom) (by lom) a
-      (coeffRegion_sub w16 _ a ha)
+    exact fun a ha => R.sub2 (A := kA s₀) (b := L.sc) (o := aOff P i j) (l := 544) (by lom) (by lom) a
+      (coeffRegion_sub _ a ha)
   · have := ij_lt hi hj
-    exact (cov_w₀ hp ⟨hp.scw, hp.scb⟩ (o := aOff P i j) (l := if w16 then 512 else 1024)
-      (hp.fs (by cases w16 <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> lom))).right
+    exact (cov_w₀ hp ⟨hp.scw, hp.scb⟩ (o := aOff P i j) (l := 512)
+      (hp.fs (by lom))).right
 
-theorem EInvW.frame {w16 : Bool} {s₀ : State} (hp : Pre P L s₀) {M : MatLoc} {kC co : Nat} {mE mB : Mem} {v : BitVec 64}
-    {rv mv : List Byte} {nY nU : Nat} {s s' : State} (h : EInvW w16 P L s₀ M kC co mE mB v rv mv nY nU s)
+theorem EInvW.frame {s₀ : State} (hp : Pre P L s₀) {M : MatLoc} {kC co : Nat} {mE mB : Mem} {v : BitVec 64}
+    {rv mv : List Byte} {nY nU : Nat} {s s' : State} (h : EInvW P L s₀ M kC co mE mB v rv mv nY nU s)
     (hk : KB P L s₀ s') (hx : s'.gpr .x24 = s.gpr .x24) {W : List Region} (hf : Frame W s.mem s'.mem)
-    (hW : ∀ r ∈ W, Far P L s₀ kC co nY nU r) : EInvW w16 P L s₀ M kC co mE mB v rv mv nY nU s' := by
+    (hW : ∀ r ∈ W, Far P L s₀ kC co nY nU r) : EInvW P L s₀ M kC co mE mB v rv mv nY nU s' := by
   have hw := hp.wf
   refine ⟨hk, by rw [hx, h.x24], ?_, ?_, h.ok, fun i hi j hj => ?_, fun j hj => ?_, fun i hi => ?_,
     h.fr.trans (hf.sub fun r hr => (hW r hr).2.2.2.2.2)⟩
   · rw [bytesAt_frame hf (fun r hr => (hW r hr).1) (by decide)]; exact h.r
   · rw [bytesAt_frame hf (fun r hr => (hW r hr).2.1) (by decide)]; exact h.m
-  · have hd : ∀ r ∈ W, (coeffRegion w16 (M.pos i j)).Disjoint r := fun r hr => h.ok.far (hW r hr) hi hj
+  · have hd : ∀ r ∈ W, (coeffRegion true (M.pos i j)).Disjoint r := fun r hr => h.ok.far (hW r hr) hi hj
     exact ⟨reducedW_frameC hf hd (h.a i hi j hj).1, by rw [polyAtW_frameC hf hd]; exact (h.a i hi j hj).2⟩
   · exact polyIsW_frame_poly hf (fun r hr => (hW r hr).2.2.2.1.sub_left
       (R.sub2 (by simp only [yOff]; omega_using []) (by simp only [yOff]; omega_using [hj]))) (h.y j hj)
@@ -148,7 +148,7 @@ theorem EInvW.frame {w16 : Bool} {s₀ : State} (hp : Pre P L s₀) {M : MatLoc}
 theorem far_s {s₀ : State} (hp : Pre P L s₀) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co)
     {nY nU o l : Nat} (hnY : nY ≤ P.k) (hnU : nU ≤ P.k) (f : o + l ≤ SV P)
     (h : (o + l ≤ RB ∨ RB + 32 ≤ o) ∧ (o + l ≤ MB ∨ MB + 32 ≤ o) ∧
-      (o + l ≤ AH ∨ AH + 1024 * (P.k * P.k) ≤ o) ∧ (o + l ≤ YH P ∨ YH P + 1024 * nY ≤ o) ∧ (o + l ≤ CB P) ∧
+      (o + l ≤ AH ∨ AH + 544 * (P.k * P.k) ≤ o) ∧ (o + l ≤ YH P ∨ YH P + 544 * nY ≤ o) ∧ (o + l ≤ CB P) ∧
       (o + l ≤ 840 ∨ (o = RB + 32 ∧ l = 1) ∨ PB ≤ o)) :
     Far P L s₀ kC co nY nU (R (kA s₀) L.sc o l) := by
   have hw := hp.wf
@@ -186,23 +186,22 @@ theorem po_a (hP : P.Wf) {i j : Nat} (hi : i < P.k) (hj : j < P.k) : PO P (aOff 
   have := ij_lt hi hj; ⟨by lom, by lom⟩
 theorem po_y (hP : P.Wf) {j : Nat} (hj : j < P.k) : PO P (yOff P j) := ⟨by lom, by lom⟩
 theorem po_TP (hP : P.Wf) : PO P (TP P) := ⟨by lom, by lom⟩
-theorem po_PP (hP : P.Wf) : PO P (PP P) := ⟨by lom, by lom⟩
 theorem po_EP (hP : P.Wf) : PO P (EP P) := ⟨by lom, by lom⟩
 
 /-- A polynomial buffer of `scratch` that `K-PKE.Encrypt` writes. -/
 theorem far_w {s₀ : State} (hp : Pre P L s₀) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co) {nY nU : Nat}
-    (hnY : nY ≤ P.k) (hnU : nU ≤ P.k) {off : Nat} (h1 : YH P + 1024 * nY ≤ off) (h2 : off + 1024 ≤ CB P) :
-    Far P L s₀ kC co nY nU (R (kA s₀) L.sc off 1024) :=
+    (hnY : nY ≤ P.k) (hnU : nU ≤ P.k) {off : Nat} (h1 : YH P + 544 * nY ≤ off) (h2 : off + 544 ≤ CB P) :
+    Far P L s₀ kC co nY nU (R (kA s₀) L.sc off 544) :=
   have := hp.wf
   far_s hp A hnY hnU (by lom) (by lom)
 
 theorem far_ns {s₀ : State} (hp : Pre P L s₀) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co) {nY nU : Nat}
-    (hnY : nY ≤ P.k) (hnU : nU ≤ P.k) : Far P L s₀ kC co nY nU (R (kA s₀) L.sc NS 1024) :=
+    (hnY : nY ≤ P.k) (hnU : nU ≤ P.k) : Far P L s₀ kC co nY nU (R (kA s₀) L.sc NS 544) :=
   have := hp.wf
   far_s hp A hnY hnU (by lom) (by lom)
 
 theorem far_pcW {s₀ : State} (hp : Pre P L s₀) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co) {nY nU : Nat}
-    (hnY : nY ≤ P.k) (hnU : nU ≤ P.k) {off : Nat} (h1 : YH P + 1024 * nY ≤ off) (h2 : off + 1024 ≤ CB P) :
+    (hnY : nY ≤ P.k) (hnU : nU ≤ P.k) {off : Nat} (h1 : YH P + 544 * nY ≤ off) (h2 : off + 544 ≤ CB P) :
     ∀ r ∈ pcW L s₀ off, Far P L s₀ kC co nY nU r := by
   have := hp.wf
   intro r hr
@@ -216,21 +215,21 @@ theorem far_pcW {s₀ : State} (hp : Pre P L s₀) {kE eo kC co : Nat} (A : EncA
   · exact far_w hp A hnY hnU h1 h2
 
 theorem far_mul {s₀ : State} (hp : Pre P L s₀) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co) {nY nU : Nat}
-    (hnY : nY ≤ P.k) (hnU : nU ≤ P.k) {off : Nat} (h1 : YH P + 1024 * nY ≤ off) (h2 : off + 1024 ≤ CB P) :
-    ∀ r ∈ [R (kA s₀) L.sc off 1024, R (kA s₀) L.sc NS 1024], Far P L s₀ kC co nY nU r := by
+    (hnY : nY ≤ P.k) (hnU : nU ≤ P.k) {off : Nat} (h1 : YH P + 544 * nY ≤ off) (h2 : off + 544 ≤ CB P) :
+    ∀ r ∈ [R (kA s₀) L.sc off 544, R (kA s₀) L.sc NS 544], Far P L s₀ kC co nY nU r := by
   intro r hr
   rcases mem2' hr with rfl | rfl
   · exact far_w hp A hnY hnU h1 h2
   · exact far_ns hp A hnY hnU
 
 theorem far_one {s₀ : State} (hp : Pre P L s₀) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co) {nY nU : Nat}
-    (hnY : nY ≤ P.k) (hnU : nU ≤ P.k) {off : Nat} (h1 : YH P + 1024 * nY ≤ off) (h2 : off + 1024 ≤ CB P) :
-    ∀ r ∈ [R (kA s₀) L.sc off 1024], Far P L s₀ kC co nY nU r := fun r hr => by
+    (hnY : nY ≤ P.k) (hnU : nU ≤ P.k) {off : Nat} (h1 : YH P + 544 * nY ≤ off) (h2 : off + 544 ≤ CB P) :
+    ∀ r ∈ [R (kA s₀) L.sc off 544], Far P L s₀ kC co nY nU r := fun r hr => by
   rw [List.mem_singleton.mp hr]; exact far_w hp A hnY hnU h1 h2
 
 /-- Two polynomial buffers of `scratch` apart. -/
 theorem papart {s₀ : State} (hp : Pre P L s₀) {o₁ o₂ : Nat} (h₁ : PO P o₁) (h₂ : PO P o₂)
-    (h : o₁ + 1024 ≤ o₂ ∨ o₂ + 1024 ≤ o₁) : (polyRegion (sA L s₀ o₁)).Disjoint (R (kA s₀) L.sc o₂ 1024) :=
+    (h : o₁ + 544 ≤ o₂ ∨ o₂ + 544 ≤ o₁) : (slotRegion (sA L s₀ o₁)).Disjoint (R (kA s₀) L.sc o₂ 544) :=
   sdisj hp h₁.le h₂.le h
 
 /-! ## `u` and `v` -/

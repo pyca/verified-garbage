@@ -129,7 +129,7 @@ structure Ctx (L : SL) (g : Reg → BitVec 64) (m₀ : Mem) (t : State) : Prop w
   rsp : t.gpr .rsp = L.SP
   rbx : t.gpr .rbx = L.S
   cs : ∀ r ∈ calleeSaved, r ≠ .rsp → r ≠ .rbx → t.gpr r = g r
-  saved : ∀ i < 6, t.mem.readW (at' L.S (oKgSave + 8 * i)) 64 = g (savedRegs.getD i .rbx)
+  saved : ∀ i < 5, t.mem.readW (at' L.S (oKgSave + 8 * i)) 64 = g (savedRegs.getD i .rbx)
   pScr : t.mem.readW (L.SP + BitVec.ofNat 64 8) 64 = L.S
   pRnd : t.mem.readW (L.SP + BitVec.ofNat 64 16) 64 = L.rnd
   pSig : t.mem.readW (L.SP + BitVec.ofNat 64 24) 64 = L.sig
@@ -153,7 +153,7 @@ structure Ctx0 (L : SL) (g : Reg → BitVec 64) (m₀ : Mem) (t : State) : Prop 
   rsp : t.gpr .rsp = L.SP
   rbx : t.gpr .rbx = L.S
   cs : ∀ r ∈ calleeSaved, r ≠ .rsp → r ≠ .rbx → t.gpr r = g r
-  saved : ∀ i < 6, t.mem.readW (at' L.S (oKgSave + 8 * i)) 64 = g (savedRegs.getD i .rbx)
+  saved : ∀ i < 5, t.mem.readW (at' L.S (oKgSave + 8 * i)) 64 = g (savedRegs.getD i .rbx)
   pScr : t.mem.readW (L.SP + BitVec.ofNat 64 8) 64 = L.S
   pRnd : t.mem.readW (L.SP + BitVec.ofNat 64 16) 64 = L.rnd
   pSig : t.mem.readW (L.SP + BitVec.ofNat 64 24) 64 = L.sig

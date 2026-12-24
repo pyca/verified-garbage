@@ -25,15 +25,14 @@ namespace VG.Impl.Sha3.X86_64.Shake66
 
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
-open VG.Impl.Sha3.X86_64.X4 (vb rcTable permuteN permuteNC)
+open VG.Impl.Sha3.X86_64.X4 (vb permuteN permuteNC)
 open VG.Impl.Sha3.X86_64.Shake34 (nS nG sOff zero)
 
 /-- The pointers: `r11` to the seeds, `r8` to the output, `rdi` to the first
-four states, `rsi` to the 800 bytes after them and `rcx` to the end of the
-table of the round constants, after those. -/
+four states and `rsi` to the 800 bytes after them. -/
 def args : List Instr :=
   [.mov .r11 (.reg .rdi), .mov .r8 (.reg .rsi), .mov .rdi (.reg .rdx), .mov .rsi (.reg .rdx),
-    .alu .add .rsi (.imm 800), .mov .rcx (.reg .rdx), .alu .add .rcx (.imm 2368)]
+    .alu .add .rsi (.imm 800)]
 
 /-- The padded seed `k` to its state, which is zero: lanes 0 to 7, then lane
 8, of the seed's last two bytes and SHAKE's suffix, and lane 16, of the
@@ -56,13 +55,11 @@ def extract (w : Bool) : List Instr :=
 
 /-- Permute the states with `perm`, and write a block of each output. -/
 def block (w : Bool) (perm : Prog isa) : Prog isa :=
-  .seq (.block [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm 1600)])
-    (.seq perm
-      (.block (extract w ++ ([.alu .add .r8 (.imm 136), .alu .sub .r10 (.imm 1)] : List Instr))))
+  .seq perm (.block (extract w ++ ([.alu .add .r8 (.imm 136), .alu .sub .r10 (.imm 1)] : List Instr)))
 
 /-- SHAKE256 of the seeds, with the states permuted by `perm`. -/
 def shake66With (w : Bool) (perm : Prog isa) : Prog isa :=
-  .seq (.block (args ++ rcTable .rdi 50 ++ absorb w ++ ([.mov32 .r10 (.imm 5)] : List Instr)))
+  .seq (.block (args ++ absorb w ++ ([.mov32 .r10 (.imm 5)] : List Instr)))
     (.seq (.loop (block w perm) .ne) (.block [.vop .vzeroupper]))
 
 /-- SHAKE256 of the seeds: of four with AVX-512VL's permutation if `fast`. -/

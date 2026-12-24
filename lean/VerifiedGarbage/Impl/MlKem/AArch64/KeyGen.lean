@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Impl.MlKem.AArch64.Lay
 public import VerifiedGarbage.Impl.MlKem.AArch64.Ntt16
 public import VerifiedGarbage.Impl.MlKem.AArch64.Encode
-public import VerifiedGarbage.Impl.MlKem.AArch64.Sample
 
 /-!
 # ML-KEM on AArch64: `vg_mlkem768_keygen` and `vg_mlkem1024_keygen`
@@ -31,9 +30,11 @@ Returns 1 if every `SampleNTT` finished within 280 iterations, and 0 if not
 
 `scratch` holds, at these offsets: the Keccak state (0) and working space
 (200), `ρ ‖ j ‖ i` (840), `σ ‖ N` (880), the byte `k` (920), `PRF`'s output
-(928), `sample_ntt`'s working space (1056), the NTT's (3104), `Â` (4128, row
-by row), and after it `ŝ`, `ê[i]`, `t̂[i]`, a product and the saved
-registers (`KG`; for ML-KEM-768 at 13344, 16416, 17440, 18464 and 19488).
+(928), `sample_ntt`'s working space (1056), the NTT's (3104), `Â` (3648, row
+by row), and after it `ŝ`, `ê[i]`, `t̂[i]` (whose place also holds six blocks
+of SHAKE's output while `Â` is sampled) and the saved registers (`KG`; for
+ML-KEM-768 at 8544, 10176, 10720 and 11808). Each polynomial has 544 bytes, of
+which 512 are its coefficients.
 
 Only the calls of `sample_ntt` depend on `ρ` (which the contract declares
 that the function may leak); every other address and branch depends only on
@@ -56,22 +57,22 @@ def BK : Nat := 920
 def PB : Nat := 928
 def SS : Nat := 1056
 def NS : Nat := 3104
-def AH : Nat := 4128
+def AH : Nat := 3648
 
 variable (L : KemLay)
 
-def SH : Nat := AH + 1024 * (L.k * L.k)
-def EP : Nat := SH L + 1024 * L.k
-def TP : Nat := EP L + 1024
-def PP : Nat := TP L + 1024
-def SV : Nat := PP L + 1024
+def SH : Nat := AH + 544 * (L.k * L.k)
+def EP : Nat := SH L + 544 * L.k
+def TP : Nat := EP L + 544
+/-- After six 168-byte buffers from `TP` (`Kem16P.bufOff`). -/
+def SV : Nat := TP L + 1088
 /-- Where `dk` is kept, after our caller's registers. -/
 def DK : Nat := SV L + 40
 
 /-- `Â[i, j]`. -/
-def aOff (i j : Nat) : Nat := AH + 1024 * (L.k * i + j)
+def aOff (i j : Nat) : Nat := AH + 544 * (L.k * i + j)
 /-- `ŝ[j]`. -/
-def sOff (j : Nat) : Nat := SH L + 1024 * j
+def sOff (j : Nat) : Nat := SH L + 544 * j
 
 end KG
 

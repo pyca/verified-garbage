@@ -46,9 +46,9 @@ abbrev wRegs : List Reg := [.rbx, .r12, .r13]
 
 /-- The `l` bytes at `p` and the `k` bytes at `q` lie within their buffers,
 apart: in different buffers, one of them written, or in the same buffer. -/
-def sepB (bs : List (Reg × Nat)) (p : Ptr) (l : Nat) (q : Ptr) (k : Nat) : Bool :=
+def sepB (bs : List (Reg × Nat)) (p : Ptr) (l : Nat) (q : Ptr) (k : Nat) (W : List Reg := wRegs) : Bool :=
   inB bs p l && inB bs q k &&
-    ((p.1 != q.1 && (decide (p.1 ∈ wRegs) || decide (q.1 ∈ wRegs))) ||
+    ((p.1 != q.1 && (decide (p.1 ∈ W) || decide (q.1 ∈ W))) ||
       (p.1 == q.1 && (decide (p.2 + l ≤ q.2) || decide (q.2 + k ≤ p.2))))
 
 theorem lookup_mem : ∀ {bs : List (Reg × Nat)} {r : Reg} {n : Nat}, bs.lookup r = some n → (r, n) ∈ bs
@@ -71,9 +71,9 @@ theorem inB_spec {bs : List (Reg × Nat)} {p : Ptr} {l : Nat} (h : inB bs p l = 
   · rename_i n hn; exact ⟨n, lookup_mem hn, of_decide_eq_true h⟩
   · cases h
 
-theorem sepB_spec {bs : List (Reg × Nat)} {p q : Ptr} {l k : Nat} (h : sepB bs p l q k = true) :
+theorem sepB_spec {bs : List (Reg × Nat)} {p q : Ptr} {l k : Nat} {W : List Reg} (h : sepB bs p l q k W = true) :
     inB bs p l = true ∧ inB bs q k = true ∧
-      ((p.1 ≠ q.1 ∧ (p.1 ∈ wRegs ∨ q.1 ∈ wRegs)) ∨ (p.1 = q.1 ∧ (p.2 + l ≤ q.2 ∨ q.2 + k ≤ p.2))) := by
+      ((p.1 ≠ q.1 ∧ (p.1 ∈ W ∨ q.1 ∈ W)) ∨ (p.1 = q.1 ∧ (p.2 + l ≤ q.2 ∨ q.2 + k ≤ p.2))) := by
   simp only [sepB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq, beq_iff_eq] at h
   exact h.1.1 |> fun h1 => ⟨h1, h.1.2, h.2⟩
 
@@ -120,9 +120,9 @@ theorem covers_append {rs ts X : List Region} (h : Covers rs X) (h' : Covers ts 
 /-- The buffers of `rbs` (read) and `wbs` (written), at the addresses in
 their registers: small, apart from each other and from the stack, not
 wrapping around, and permitted. -/
-structure Lay (rbs wbs : List (Reg × Nat)) (s : State) : Prop where
+structure Lay (rbs wbs : List (Reg × Nat)) (s : State) (W : List Reg := wRegs) : Prop where
   small : ∀ b ∈ rbs ++ wbs, b.2 < 2 ^ 32
-  dj : ∀ b ∈ rbs ++ wbs, ∀ b' ∈ rbs ++ wbs, b.1 ≠ b'.1 → (b.1 ∈ wRegs ∨ b'.1 ∈ wRegs) →
+  dj : ∀ b ∈ rbs ++ wbs, ∀ b' ∈ rbs ++ wbs, b.1 ≠ b'.1 → (b.1 ∈ W ∨ b'.1 ∈ W) →
     Region.Disjoint ⟨s.gpr b.1, b.2⟩ ⟨s.gpr b'.1, b'.2⟩
   stk : ∀ b ∈ rbs ++ wbs, (below (s.gpr .rsp) 32).Disjoint ⟨s.gpr b.1, b.2⟩
   nw : ∀ b ∈ rbs ++ wbs, (s.gpr b.1).toNat + b.2 ≤ 2 ^ 64
@@ -131,7 +131,7 @@ structure Lay (rbs wbs : List (Reg × Nat)) (s : State) : Prop where
   ret : ∀ b ∈ rbs ++ wbs, (retR s).Disjoint ⟨s.gpr b.1, b.2⟩
 
 section
-variable {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s)
+variable {rbs wbs : List (Reg × Nat)} {s : State} {W : List Reg} (L : Lay rbs wbs s W)
 include L
 
 theorem Lay.sub {p : Ptr} {l : Nat} (h : inB (rbs ++ wbs) p l = true) :
@@ -139,7 +139,7 @@ theorem Lay.sub {p : Ptr} {l : Nat} (h : inB (rbs ++ wbs) p l = true) :
   obtain ⟨n, hm, hl⟩ := inB_spec h
   exact ⟨n, hm, sub_offset' hl (by have := L.small _ hm; omega)⟩
 
-theorem Lay.disj {p q : Ptr} {l k : Nat} (h : sepB (rbs ++ wbs) p l q k = true) :
+theorem Lay.disj {p q : Ptr} {l k : Nat} (h : sepB (rbs ++ wbs) p l q k W = true) :
     Region.Disjoint ⟨pa s p, l⟩ ⟨pa s q, k⟩ := by
   obtain ⟨hp, hq, hs⟩ := sepB_spec h
   obtain ⟨n, hn, hl⟩ := inB_spec hp
@@ -209,8 +209,8 @@ abbrev PPostB (s s' : State) (ws : List (Ptr × Nat)) : Prop := PostB s s' (ws.m
 
 /-- The `l` bytes at `p` lie in the layout, apart from the regions `ws`, and
 `p`'s register is one of `bases`. -/
-def keepB (bs : List (Reg × Nat)) (ws : List (Ptr × Nat)) (p : Ptr) (l : Nat) : Bool :=
-  decide (p.1 ∈ bases) && inB bs p l && ws.all fun w => sepB bs p l w.1 w.2
+def keepB (bs : List (Reg × Nat)) (ws : List (Ptr × Nat)) (p : Ptr) (l : Nat) (W : List Reg := wRegs) : Bool :=
+  decide (p.1 ∈ bases) && inB bs p l && ws.all fun w => sepB bs p l w.1 w.2 W
 
 theorem Post.pa {s s' : State} {W : List Region} (hP : Post s s' W) {p : Ptr} (h : p.1 ∈ calleeSaved) :
     pa s' p = pa s p := by
@@ -220,8 +220,8 @@ theorem PostB.pa {s s' : State} {W : List Region} (hP : PostB s s' W) {p : Ptr} 
     pa s' p = pa s p := by
   simp only [VG.Proof.MlKem.X86_64.pa, hP.bs _ h]
 
-theorem Lay.post {rbs wbs : List (Reg × Nat)} {s s' : State} {W : List Region} (L : Lay rbs wbs s)
-    (hP : PostB s s' W) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) : Lay rbs wbs s' := by
+theorem Lay.post {rbs wbs : List (Reg × Nat)} {s s' : State} {W : List Region} {V : List Reg} (L : Lay rbs wbs s V)
+    (hP : PostB s s' W) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) : Lay rbs wbs s' V := by
   have e : ∀ b ∈ rbs ++ wbs, s'.gpr b.1 = s.gpr b.1 := fun b hb => hP.bs _ (hcs b hb)
   refine ⟨L.small, fun b hb b' hb' hne hw => ?_, fun b hb => ?_, fun b hb => ?_, fun b hb => ?_, fun b hb => ?_,
     fun b hb => ?_⟩
@@ -233,11 +233,11 @@ theorem Lay.post {rbs wbs : List (Reg × Nat)} {s s' : State} {W : List Region} 
   · simp only [retR, e b hb, hP.rsp]; exact L.ret b hb
 
 section
-variable {rbs wbs : List (Reg × Nat)} {s s' : State} (L : Lay rbs wbs s) {ws : List (Ptr × Nat)}
+variable {rbs wbs : List (Reg × Nat)} {s s' : State} {W : List Reg} (L : Lay rbs wbs s W) {ws : List (Ptr × Nat)}
   {p : Ptr} {l : Nat}
 include L
 
-theorem Lay.fdisj (hc : keepB (rbs ++ wbs) ws p l = true) :
+theorem Lay.fdisj (hc : keepB (rbs ++ wbs) ws p l W = true) :
     ∀ r ∈ ws.map (toR s) ++ [below (s.gpr .rsp) 32], Region.Disjoint ⟨pa s p, l⟩ r := by
   simp only [keepB, Bool.and_eq_true, List.all_eq_true] at hc
   obtain ⟨⟨_, hin⟩, hall⟩ := hc
@@ -250,11 +250,11 @@ theorem Lay.fdisj (hc : keepB (rbs ++ wbs) ws p l = true) :
     exact (L.stkD hin).symm
 
 omit L in
-theorem keepB_cs (hc : keepB (rbs ++ wbs) ws p l = true) : p.1 ∈ bases := by
+theorem keepB_cs (hc : keepB (rbs ++ wbs) ws p l W = true) : p.1 ∈ bases := by
   simp only [keepB, Bool.and_eq_true, decide_eq_true_eq] at hc
   exact hc.1.1
 
-theorem Lay.keepBytes (hP : PPostB s s' ws) (hc : keepB (rbs ++ wbs) ws p l = true) :
+theorem Lay.keepBytes (hP : PPostB s s' ws) (hc : keepB (rbs ++ wbs) ws p l W = true) :
     bytesAt s'.mem (pa s' p) l = bytesAt s.mem (pa s p) l := by
   rw [hP.pa (keepB_cs hc)]
   have hin : inB (rbs ++ wbs) p l = true := by
@@ -262,17 +262,17 @@ theorem Lay.keepBytes (hP : PPostB s s' ws) (hc : keepB (rbs ++ wbs) ws p l = tr
   obtain ⟨n, hn, hl⟩ := inB_spec hin
   exact bytesAt_frame hP.frame (L.fdisj hc) (by have := L.small _ hn; omega)
 
-theorem Lay.keepPoly {f : Poly} (hP : PPostB s s' ws) (hc : keepB (rbs ++ wbs) ws p 1024 = true)
+theorem Lay.keepPoly {f : Poly} (hP : PPostB s s' ws) (hc : keepB (rbs ++ wbs) ws p 1024 W = true)
     (h : PolyIs s.mem (pa s p) f) : PolyIs s'.mem (pa s' p) f := by
   rw [hP.pa (keepB_cs hc)]
   exact polyIs_frame hP.frame (L.fdisj hc) h
 
-theorem Lay.keepRed (hP : PPostB s s' ws) (hc : keepB (rbs ++ wbs) ws p 1024 = true)
+theorem Lay.keepRed (hP : PPostB s s' ws) (hc : keepB (rbs ++ wbs) ws p 1024 W = true)
     (h : Reduced s.mem (pa s p)) : Reduced s'.mem (pa s' p) := by
   rw [hP.pa (keepB_cs hc)]
   exact reduced_frame hP.frame (L.fdisj hc) h
 
-theorem Lay.keepW (hP : PPostB s s' ws) (hc : keepB (rbs ++ wbs) ws p 8 = true) :
+theorem Lay.keepW (hP : PPostB s s' ws) (hc : keepB (rbs ++ wbs) ws p 8 W = true) :
     s'.mem.readW (pa s' p) 64 = s.mem.readW (pa s p) 64 := by
   rw [hP.pa (keepB_cs hc)]
   exact hP.frame.readW (Region.contains_self _ _) (L.fdisj hc) (by decide)
@@ -285,7 +285,7 @@ theorem ret_below32 (sp : Addr) : Region.Disjoint ⟨sp, 8⟩ (below sp 32) := b
   bv_omega
 
 /-- The return address is kept by code that writes within the layout and the stack. -/
-theorem Lay.keepRet {rbs wbs : List (Reg × Nat)} {s s' : State} (L : Lay rbs wbs s) {ws : List (Ptr × Nat)}
+theorem Lay.keepRet {rbs wbs : List (Reg × Nat)} {s s' : State} {W : List Reg} (L : Lay rbs wbs s W) {ws : List (Ptr × Nat)}
     (hP : PPostB s s' ws) (hin : ∀ w ∈ ws, inB (rbs ++ wbs) w.1 w.2 = true) :
     s'.mem.readW (s.gpr .rsp) 64 = s.mem.readW (s.gpr .rsp) 64 := by
   refine hP.frame.readW (r := retR s) (Region.contains_self _ _) (fun r hr => ?_) (by decide)

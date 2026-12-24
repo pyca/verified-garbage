@@ -49,7 +49,7 @@ theorem jointVerifyP521_inlineOk : jointVerifyP521.InlineOkN 4 = true :=
 theorem jointVerifyP521_inlineAll : (jointVerifyP521.joinCallsTo "vg_divsteps14").inlineAll = jointVerifyP521F.inline := by kernel_rfl
 
 theorem jointVerifyP521_rspMxcsr :
-    jointVerifyP521.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true :=
+    jointVerifyP521.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
   Code.rspMxcsr_of_erase (show jointVerifyP521Erased.allInstrs _ = true by lit_decide)
 
 end VG.Proof.Ecdsa.Verify.X86_64.P521

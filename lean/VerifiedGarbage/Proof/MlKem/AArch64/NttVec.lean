@@ -52,10 +52,6 @@ theorem coeffAt_write16 (m : Mem) (p : Addr) {j : Nat} (hj : j + 4 ≤ 256) (x :
     simp (disch := omega) only [ite_eq_left, ite_eq_right, ↓reduceIte, Nat.sub_self,
       Nat.add_sub_cancel_left, ofVWords_vword]
 
-theorem frame16 {m m' : Mem} {p : Addr} (hf : Frame [polyRegion p] m m') {j : Nat} (hj : j + 4 ≤ 256)
-    (x : BitVec 128) : Frame [polyRegion p] m (m'.write (coeffAddr p j) 16 x) :=
-  hf.write (n := 16) (List.mem_singleton_self _) x (contains_off (by omega_using [hj]) (by decide))
-
 theorem coeffAddr_step (p : Addr) (a : Nat) :
     coeffAddr p a + BitVec.ofNat 64 16 = coeffAddr p (a + 4) := by
   rw [coeffAddr, coeffAddr, ptr_add, show 4 * a + 16 = 4 * (a + 4) by omega_using []]

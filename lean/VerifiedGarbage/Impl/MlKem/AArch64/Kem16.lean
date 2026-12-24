@@ -13,8 +13,8 @@ import VerifiedGarbage.Impl.MlKem.AArch64.Kem
 The paired whole-KEM functions, with the hashing of `FixedHashCallers` and
 `FixedHashDecaps` and the `Hybrid` matrix (hashing `ek` in encapsulation,
 `z ‖ c`, copied to `scratch`, in decapsulation), with the matrix,
-the noise and the products stored with 16-bit coefficients, in the first half of each 1024-byte slot of `scratch`:
-the sampler and the CBD write halfwords (`w16`), the transforms are
+the noise and the products stored with 16-bit coefficients, in the first 512
+bytes of each 544-byte slot of `scratch`: the sampler and the CBD write halfwords, the transforms are
 `Ntt16.Readonly.nttAtWithW` and `nttInvAtWithW`, the dot products `DotW.rowDot`
 and the sums `AddSubW.addW`. Keys and ciphertexts are encoded and decoded by the
 functions of `VecCodec`, which read and write halfwords: a row of `u` is
@@ -53,7 +53,7 @@ def MatAt.off (L : KemLay) : MatAt → Nat → Nat → Nat
 
 /-- The bytes between `Â[j, i]` and `Â[j + 1, i]` in `M`. -/
 def MatAt.stride (L : KemLay) : MatAt → Nat
-  | .scratch => 1024 * L.k
+  | .scratch => 544 * L.k
   | .key => 512 * L.k
 
 /-- What the names of functions that read `Â` from `M` end in. -/
@@ -63,7 +63,7 @@ def MatAt.tag : MatAt → String
 
 /-- Row `i` of `u`: `NTT⁻¹(Σⱼ Âⱼᵢ ∘ ŷⱼ) + e₁[i]`, compressed and encoded, `Â` read from `M`. -/
 def uRow (L : KemLay) (M : MatAt) (ct : Reg) (co i : Nat) : Prog isa :=
-  seqs [DotW.rowDot .x27 M.base .x27 (TP L) (M.off L 0 i) (yOff L 0) L.k (M.stride L) 1024
+  seqs [DotW.rowDot .x27 M.base .x27 (TP L) (M.off L 0 i) (yOff L 0) L.k (M.stride L) 544
       ((List.range L.k).map fun j => (M.off L j i, yOff L j)),
     nttInvAtWithW (TP L) NS, addCeAt (TP L) (noiseOff L i) L.du ct (co + 32 * L.du * i)]
 
@@ -85,7 +85,7 @@ def tailJ : List Instr := copy32 .x27 ST .x27 JB
 
 /-- Row `i` of `t̂ = Â ∘ ŝ + ê`, encoded into the public key. -/
 def kgRowFront (L : KemLay) (i : Nat) : Prog isa :=
-  seqs [DotW.rowDot .x27 .x27 .x27 (KG.TP L) (KG.aOff L i 0) (KG.sOff L 0) L.k 1024 1024
+  seqs [DotW.rowDot .x27 .x27 .x27 (KG.TP L) (KG.aOff L i 0) (KG.sOff L 0) L.k 544 544
       ((List.range L.k).map fun j => (KG.aOff L i j, KG.sOff L j)),
     addWAt (KG.TP L) (noiseOff L i), enc12WAt (KG.TP L) .x26 (384 * i)]
 
@@ -108,7 +108,7 @@ def hashedBy (L : KemLay) : Nat → Nat
 /-- Pair `p` of the matrix, absorbing the blocks of `ek` it can. -/
 def kgPair (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (p : Nat) (via : Bool := false) : Prog isa :=
   Hybrid.pairM (via := via) sha3 KG.SB KG.SS KG.AH L (kgSrc L) (2 * p) (hashedBy L p)
-    (hashedBy L (p + 1) - hashedBy L p) true
+    (hashedBy L (p + 1) - hashedBy L p)
 
 /-- Rows `a` to `b - 1` of `t̂`. -/
 def kgRows (L : KemLay) (a b : Nat) : List (Prog isa) := (List.range' a (b - a)).map (kgRow L)

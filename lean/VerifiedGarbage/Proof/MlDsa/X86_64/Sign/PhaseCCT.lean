@@ -238,9 +238,9 @@ theorem sample8_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ 
 
 /-- `ρ` to `sc o`. -/
 theorem copyRho_ok {p : Params} {D : Nat} {σ : State} {o : Nat}
-    (hc : copyChk (sgB p) (sgW p) (sc o) (.rbp, 0) 32 = true) (hst : stChk p [(sc o, 32)] = true) (hsk : 32 ≤ p.skLen)
+    (hc : copyChk (sgB p) (sgW p) (sc o) (.r13, 0) 32 = true) (hst : stChk p [(sc o, 32)] = true) (hsk : 32 ≤ p.skLen)
     {s : State} (hs : St p D SL σ s) :
-    WP isa (copy (sc o) (.rbp, 0) 32) s fun s' => St p D SL σ s' ∧ PPostB D s s' [(sc o, 32)] ∧
+    WP isa (copy (sc o) (.r13, 0) 32) s fun s' => St p D SL σ s' ∧ PPostB D s s' [(sc o, 32)] ∧
       bytesAt s'.mem (pa s' (sc o)) 32 = rhoOf p σ ∧ s'.gpr .r15 = s.gpr .r15 :=
   WP.mono (copy_okB hs.lay hc) fun _ ⟨hP1, hcs1, hb⟩ => ⟨hs.step hP1 hst, hP1,
     by rw [hP1.pa (show Reg.rbx ∈ bases by decide), hb, rhoOf, ← hs.sk, VG.Proof.MlKem.bytesAt_take _ _ hsk], hcs1 _ (by decide)⟩
@@ -253,7 +253,7 @@ structure ICopy (p : Params) (D : Nat) (SL : List String) (σ : State) (j : Nat)
 
 /-- What the copy of `ρ` to seed `j` of `RS8` needs of the layout. -/
 def cpChk (p : Params) (j : Nat) : Bool :=
-  copyChk (sgB p) (sgW p) (sc (oRS8 + 34 * j)) (.rbp, 0) 32 && stChk p [(sc (oRS8 + 34 * j), 32)] &&
+  copyChk (sgB p) (sgW p) (sc (oRS8 + 34 * j)) (.r13, 0) 32 && stChk p [(sc (oRS8 + 34 * j), 32)] &&
     (List.range j).all fun k => keepB (sgB p) [(sc (oRS8 + 34 * j), 32)] (sc (oRS8 + 34 * k)) 32
 
 theorem cpR8_ok {p : Params} {D : Nat} {σ : State} {j : Nat} (hc : cpChk p j = true) (hsk : 32 ≤ p.skLen) {s : State}

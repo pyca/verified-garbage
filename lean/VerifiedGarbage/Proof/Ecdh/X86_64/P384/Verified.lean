@@ -110,7 +110,8 @@ theorem ecdh_inlineOk : exchangeP384.InlineOkN 2 = true := by lit_decide
 the proof's postcondition, restoring the callee-saved registers. -/
 theorem ecdh_abi_of {c : Cfg} {code : Prog isa} {s : State}
     (h : WP isa code s fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r) ∧ EPost c s s')
-    (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s') (hsp : ∀ i ∈ instrs code, Taint.clobbers i .rsp = false)
+    (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s')
+    (hsp : ∀ i ∈ instrs code, Taint.clobbers i .rsp = false) (hfp : ∀ i ∈ instrs code, Taint.clobbers i .rbp = false)
     (hn : code.noCalls = true) (hm : code.allInstrs (fun i => !loadsMxcsr i) = true) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpo⟩ := h
@@ -121,7 +122,7 @@ theorem ecdh_abi_of {c : Cfg} {code : Prog isa} {s : State}
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
+    · exact Exec.gpr hfp he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)
@@ -138,16 +139,18 @@ theorem ecdh_abi_of {c : Cfg} {code : Prog isa} {s : State}
 theorem ecdh_x86_of {c : Cfg} {code : Prog isa} {s : State}
     (h : WP isa code.inline s fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r) ∧ EPost c s s')
     (hpost : ∀ s s', EPost c s s' → ecdhX86_64.post s s') (hi : code.InlineOk = true)
-    (hm : code.allInstrs (fun i => !loadsMxcsr i) = true) (hs : ecdhX86_64.pre s) :
+    (hm : code.allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa code.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
-  ecdh_abi_of h hpost (Code.clobbers_rsp_of_inlineOk hi) (Code.noCalls_inline hi) (by rw [Code.allInstrs_inline]; exact hm) hs
+  ecdh_abi_of h hpost (Code.clobbers_rsp_of_inlineOk hi)
+    (Code.clobbers_of_allInstrs (by rw [Code.allInstrs_inline]; exact hfp)) (Code.noCalls_inline hi) (by rw [Code.allInstrs_inline]; exact hm) hs
 
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (s : State) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa exchangeP384.inlineAll s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
   obtain hc : CfgOk p384 := p384_ok hI
   refine ecdh_abi_of (c := p384) ?_ (fun _ _ => post_of)
-    (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk) (Code.noCalls_inlineAll ecdh_inlineOk)
+    (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) (Code.noCalls_inlineAll ecdh_inlineOk)
     (Code.allInstrs_inlineAll (by lit_decide)) hs
   exact WP.same (SameRuns.of_joinCallsTo exchangeP384_inlineAll)
     (exchangeWith_ok hc hL (mulQJP384_ok hc rfl rfl hL hO) (mulQJA_w hc) (pre_of hs) true

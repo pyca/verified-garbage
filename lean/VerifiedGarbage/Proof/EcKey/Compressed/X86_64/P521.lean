@@ -68,6 +68,9 @@ theorem tailXF (adx : Bool) : compressTailX (Impl.EcKey.Compressed.X86_64.compre
 theorem hmx (adx : Bool) : (code adx).allInstrs (fun i => !loadsMxcsr i) = true := by
   cases adx <;> lit_decide
 
+theorem hfp (adx : Bool) : (code adx).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+  cases adx <;> lit_decide
+
 theorem ct (adx : Bool) : ConstantTime isa (compressContract Spec.P521.curve).pre
     (compressContract Spec.P521.curve).pub (code adx) := by
   cases adx <;> apply VG.Taint.constantTime (A := X86_64.taint) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp])
@@ -95,8 +98,11 @@ theorem verified (hI : InvSounds) (adx : Bool) :
   obtain hmF : (Impl.EcKey.Compressed.X86_64.compress (Inverse.cfg adx) true).allInstrs (fun i => !loadsMxcsr i) = true := by
     rw [← Code.allInstrs_inline, ← inlineAll]
     exact Code.allInstrs_inlineAll (hmx adx)
+  obtain hfF : (Impl.EcKey.Compressed.X86_64.compress (Inverse.cfg adx) true).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
+    rw [← Code.allInstrs_inline, ← inlineAll]
+    exact Code.allInstrs_inlineAll (hfp adx)
   refine Verified.of_inlineAll_ct (inlineOk adx) (by decide)
-    (by rw [inlineAll]; simpa only [Inverse.cfg_C] using (compress_correct (Inverse.cfg adx) hc.toBaseCfgOk (inlineOkF adx) hmF (tailXF adx)
+    (by rw [inlineAll]; simpa only [Inverse.cfg_C] using (compress_correct (Inverse.cfg adx) hc.toBaseCfgOk (inlineOkF adx) hmF hfF (tailXF adx)
       (by simp only [Proof.Ecdh.X86_64.CheckInl, Bool.or_true, Bool.true_or])))
     (ct adx) (compress_implies Spec.EcKey.P521.inst sat) (fun _ hs => Sig.clearN_of_pre (d := 1) hs) ?_
   intro s b hv u hs hp

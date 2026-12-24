@@ -28,7 +28,7 @@ open VG.Impl.SlhDsa.X86_64.Tree
 /-- What a group does. -/
 structure GroupPost (p : Params) (S : Addr) (stack : Nat) (pkSeed a16 : List Byte) (t t' : State)
     (no z j P ty kp x : Nat) : Prop where
-  keep : ∀ g ∈ [Reg.rbx, .r12, .r14, .r15, .rsp], t'.gpr g = t.gpr g
+  keep : ∀ g ∈ [Reg.rbx, .r12, .r14, .r15, .rsp, .rbp], t'.gpr g = t.gpr g
   bp : t'.gpr .r13 = BitVec.ofNat 64 (j + 4)
   cf : t'.cf = some (decide (j + 4 < P))
   rd : t'.rd = t.rd
@@ -102,7 +102,7 @@ theorem group_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
     (by decide) (by decide)
   refine WP.seq (WP.mono (t4_ok T name hn hst hs63 hbx₁ (by rw [l.wr]; exact hw) hS (by rw [hsp₁]; exact hstk) hrc₁ hf.lenH)
     fun t₂ ⟨rd₂, wr₂, cs₂, mx₂, out₂, f₂⟩ => ?_)
-  have g₂ : ∀ g ∈ [Reg.rbx, .r13, .r12, .r14, .r15, .rsp], t₂.gpr g = t₁.gpr g := fun g hg =>
+  have g₂ : ∀ g ∈ [Reg.rbx, .r13, .r12, .r14, .r15, .rsp, .rbp], t₂.gpr g = t₁.gpr g := fun g hg =>
     cs₂ g (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
       rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
@@ -233,7 +233,7 @@ theorem keep_low (hn32 : p.n ≤ 32) {m m' : Mem} {S sp : Addr} {stack c d : Nat
 /-- What a height's level loop does: nodes `0` to `P - 1` of height `z + 1`. -/
 structure LevelPost (p : Params) (S : Addr) (stack : Nat) (pkSeed a16 : List Byte) (t t' : State)
     (no z P ty kp x : Nat) : Prop where
-  keep : ∀ g ∈ [Reg.rbx, .r12, .r14, .r15, .rsp], t'.gpr g = t.gpr g
+  keep : ∀ g ∈ [Reg.rbx, .r12, .r14, .r15, .rsp, .rbp], t'.gpr g = t.gpr g
   rd : t'.rd = t.rd
   wr : t'.wr = t.wr
   mx : t'.mxcsr.extractLsb' 6 10 = t.mxcsr.extractLsb' 6 10
@@ -259,7 +259,7 @@ theorem level_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have hv : ∀ i, Layout.oVar 4 i = 2960 + 8 * i := fun _ => rfl
   let Inv : Nat → State → Prop := fun m s => ∃ i, m = P - 4 * i ∧ 4 * i < P ∧
-    (∀ g ∈ [Reg.rbx, .r12, .r14, .r15, .rsp], s.gpr g = t.gpr g) ∧ s.gpr .r13 = BitVec.ofNat 64 (4 * i) ∧
+    (∀ g ∈ [Reg.rbx, .r12, .r14, .r15, .rsp, .rbp], s.gpr g = t.gpr g) ∧ s.gpr .r13 = BitVec.ofNat 64 (4 * i) ∧
     s.rd = t.rd ∧ s.wr = t.wr ∧ s.mxcsr.extractLsb' 6 10 = t.mxcsr.extractLsb' 6 10 ∧
     Env p s.mem S pkSeed a16 ∧
     (∀ q < 4 * i, bytesAt s.mem (at' S (no + q * p.n)) p.n =
@@ -326,7 +326,7 @@ theorem level_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
       Frame (lanesR p S ++ [⟨S, 1600⟩, ⟨at' S 2368, 32⟩, ⟨at' S no, c⟩, below (t.gpr .rsp) stack]) t.mem s'.mem :=
     fun c hc _ => (frame_widen hfs (Offset.sub S (by omega) (by omega))).trans
       (frame_widen (y := ⟨at' S no, c⟩) gfr (Offset.sub S (by omega) (by grind)))
-  have hgs : ∀ g ∈ [Reg.rbx, .r12, .r14, .r15, .rsp], s'.gpr g = t.gpr g := fun g h' => by
+  have hgs : ∀ g ∈ [Reg.rbx, .r12, .r14, .r15, .rsp, .rbp], s'.gpr g = t.gpr g := fun g h' => by
     rw [gp.keep g h', hg g h']
   by_cases hc : 4 * i + 4 < P
   · refine .inr ⟨by show s'.cf = _; rw [gp.cf]; simp [hc], P - 4 * (i + 1), by omega, i + 1, rfl, by omega, hgs,

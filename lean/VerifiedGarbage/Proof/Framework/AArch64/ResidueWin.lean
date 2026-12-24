@@ -725,7 +725,7 @@ def stepGFn : Instr → Fn
   | .adds _ d n m | .subs _ d n m | .addsShift _ _ d n m _ => wrF d (p2 n m)
   | .logic op sz d n m => logicK op d n m sz
   | .logicRor _ _ d n m _ | .bicRor _ d n m _ | .extr _ d n m _ | .mul _ d n m | .umulh d n m | .umull d n m
-  | .addShift _ _ d n m _ | .logicShift _ _ _ d n m _ | .bic _ d n m | .shiftv _ _ d n m =>
+  | .addShift _ _ d n m _ | .subShift _ _ d n m _ | .logicShift _ _ _ d n m _ | .bic _ d n m | .shiftv _ _ d n m =>
     wr d (p2 n m) 64
   | .bfxil d n _ _ => wr d (p2 d n) 64
   | .adcs _ d _ _ | .sbcs _ d _ _ => wrS d
@@ -741,7 +741,7 @@ def stepGFn : Instr → Fn
   | .subImm sz d n k => subK d n k sz
   | .lsr sz d n sh => lsrK d n sh sz
   | .ror _ d n _ | .lsl _ d n _ | .rev32 d n | .rev d n | .clz _ d n | .rbit _ d n | .andImm d n _ _ _ | .mov d n
-  | .addImm12 _ d n _ | .subImm12 _ d n _ | .andImm32 d n _ _ | .orrImm d n _ _ _ | .mov32 d n | .asr _ d n _
+  | .addImm12 _ d n _ | .subImm12 _ d n _ | .andImm32 d n _ _ | .orrImm d n _ _ _ | .mov32 d n | .neg d n | .asr _ d n _
   | .ubfx d n _ _ => wr d (p1 n) 64
   | .addSp d imm => wrP d (p0 true) fun W d₀ _ => some (Nat.add (Nat.sub W d₀) imm)
   | .movz sz d imm hw => movzK d imm hw sz
@@ -1049,10 +1049,10 @@ theorem stepGFn_eq (W : Nat) (g : RegSet Reg) (v : RegSet VReg) (f : Bool) (h : 
     | bicRor _ d _ _ _ | extr _ d _ _ _ | mul _ d _ _ | umulh d _ _ | umull d _ _ | madd _ d _ _ _ | umaddl d _ _ _ | ror _ d _ _
     | lsl _ d _ _ | rev32 d _ | rev d _ | clz _ d _ | rbit _ d _ | movn _ d _ _ | subSp d _ | movk _ d _ _ | umov _ d _ _
     | andImm d _ _ _ _ | mov d _ | movBitmask d _ _ _ | movZr d | addImm12 _ d _ _ | subImm12 _ d _ _
-    | andImm32 d _ _ _ | orrImm d _ _ _ _ | mov32 d _ | asr _ d _ _ | ubfx d _ _ _ | bfxil d _ _ _ | bic _ d _ _ =>
+    | andImm32 d _ _ _ | orrImm d _ _ _ _ | mov32 d _ | neg d _ | asr _ d _ _ | ubfx d _ _ _ | bfxil d _ _ _ | bic _ d _ _ =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
   case ldrR | strR | ldrPost | ldpqPost | stpqPost | fmovDX | fmovXD => rfl
-  case logicShift _ _ _ d _ _ _ | addShift _ _ d _ _ _ | shiftv _ _ d _ _ =>
+  case logicShift _ _ _ d _ _ _ | addShift _ _ d _ _ _ | subShift _ _ d _ _ _ | shiftv _ _ d _ _ =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
   case logicRor _ _ d _ _ _ | ldrTbl _ d _ _ _ _ =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)

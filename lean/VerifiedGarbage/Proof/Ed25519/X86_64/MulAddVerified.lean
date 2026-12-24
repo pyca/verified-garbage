@@ -135,6 +135,7 @@ structure MulAddReady (s₀ s : State) : Prop where
   base : s.gpr .rdi = s₀.gpr .r8
   out : s.gpr .rbx = s₀.gpr .rdi
   rsp : s.gpr .rsp = s₀.gpr .rsp
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   value : val4 (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11) = fe s₀.mem (s₀.gpr .rsi) 0
   left : fe s.mem (s₀.gpr .r8) 64 = fe s₀.mem (s₀.gpr .rdx) 0
   right : fe s.mem (s₀.gpr .r8) 96 = fe s₀.mem (s₀.gpr .rcx) 0
@@ -197,9 +198,10 @@ theorem mulAddSetup_ok {s : State} (hs : MulAddPre s) :
     · rw [rd₄, rd₃, k₂.2.2.1, rd₁, hs.rd]; simp
     · rw [rsi₄]; exact Offset.contains_base _ hd (by omega_using [hd])
   refine WP.mono (loadWords_ok s₄ .rsi (by decide) hr₄) fun t ⟨vt, kt⟩ => ?_
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [kt.1 _ (by decide), g₄ _ (by decide)]; exact hp₃
   · rw [kt.1 _ (by decide), g₄ _ (by decide), g₃ _ (by decide), out₂, g₁]
+  · rw [kt.1 _ (by decide), g₄ _ (by decide), g₃ _ (by decide), g₂ _ (by decide)]
   · rw [kt.1 _ (by decide), g₄ _ (by decide), g₃ _ (by decide), g₂ _ (by decide)]
   · rw [vt, rsi₄, fe_frame fm₄ hs.r_sc]
   · rw [kt.2.1, o₄.fe (by decide) (by decide), v₃, g₂ _ (by decide), fe_frame fm₂ hs.k_sc]
@@ -303,7 +305,8 @@ theorem scalarMulAdd_correct {s : State} (hs : MulAddPre s) :
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact rest₈ (.rbx, 0) (by decide)
-    · exact rest₈ (.rbp, 8) (by decide)
+    · rw [g₈ _ (by decide), g₇' _ (by decide) (by decide), k₆.1 _ (by decide), k₅.1 _ (by decide),
+        g₄ _ (by decide), g₃, k₂.1 _ (by decide), h₁.rbp]
     · rw [g₈ _ (by decide), g₇' _ (by decide) (by decide), k₆.1 _ (by decide), k₅.1 _ (by decide),
         g₄ _ (by decide), g₃, k₂.1 _ (by decide), h₁.rsp]
     · exact rest₈ (.r12, 16) (by decide)

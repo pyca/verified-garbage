@@ -40,13 +40,13 @@ variable (K : Kem16)
 def jLen : Nat := 32 + K.L.ctLen
 
 /-- `(K', r') = G(m' ‖ h)` to `G`, with `h = dk[768k + 32 : 768k + 64]`. -/
-def hashG : Prog isa := hashAt [(sc oM, 32), ((.rbp, 768 * K.L.k + 32), 32)] 72 6 (sc oG) 64
+def hashG : Prog isa := hashAt [(sc oM, 32), ((.r13, 768 * K.L.k + 32), 32)] 72 6 (sc oG) 64
 
 /-- Bytes `408 i` to `408 i + 407` of `pad(z ‖ c)` to `HB`: `z` and the
 first 376 bytes of `c` for the first, and otherwise from `c` (byte
 `408 i - 32` on), the last followed by the padding. -/
 def jblk (i : Nat) : Prog isa :=
-  if i = 0 then .seq (copy (sc (oHB K)) (.rbp, 768 * K.L.k + 64) 32) (copy (sc (oHB K + 32)) (.r14, 0) 376)
+  if i = 0 then .seq (copy (sc (oHB K)) (.r13, 768 * K.L.k + 64) 32) (copy (sc (oHB K + 32)) (.r14, 0) 376)
   else if 408 * i + 408 ≤ jLen K then copy (sc (oHB K)) (.r14, 408 * i - 32) 408
   else .seq (copy (sc (oHB K)) (.r14, 408 * i - 32) (jLen K - 408 * i)) (.block (padTail K (jLen K - 408 * i) 0x1f))
 
@@ -61,7 +61,7 @@ def frag (n : String) (b : Prog isa) (i : Nat) : Prog isa :=
 
 /-- `ρ` to `SB`, `Â`, and `J(z ‖ c)` to `KB`. -/
 def matJ (p : String × Prog isa) (n : String) (b : Prog isa) : Prog isa :=
-  .seq (copy (sc oSB) (.rbp, 384 * K.L.k + 384 * K.L.k) 32) (.seq (.block (hzero K)) (.seq (seqR (fun i => frag K n b i) 0 (Encaps.nb K.L))
+  .seq (copy (sc oSB) (.r13, 384 * K.L.k + 384 * K.L.k) 32) (.seq (.block (hzero K)) (.seq (seqR (fun i => frag K n b i) 0 (Encaps.nb K.L))
     (.seq (copy (sc oKB) (sc (oHS K)) 32)
       (ents16 p K.L.k K.oA (sc K.oW) (3 * Encaps.nb K.L) (K.L.k * K.L.k - 3 * Encaps.nb K.L)))))
 
@@ -72,8 +72,8 @@ open Decaps DecapsJ16 in
 matrix's fragments, with 16-bit polynomials, with the samplers `p` and the
 fragment `b` of the implementation `c`. -/
 def kemDecapsJ16 (K : Kem16) (c : Callee4) (p : String × Prog isa) (b : Prog isa) : Prog isa :=
-  .seq (.block pro) (.seq (K.L.kpkeDecAt c.mul (sc oM) (.rbp, 0) (.r14, 0) (sc K.oZ)) (.seq (hashG K)
-    (.seq (matJ K p c.hashName b) (.seq (ifOk (Top16.encRest K c (.rbp, 384 * K.L.k) (sc K.oCT16)))
+  .seq (.block pro) (.seq (K.L.kpkeDecAt c.mul (sc oM) (.r13, 0) (.r14, 0) (sc K.oZ)) (.seq (hashG K)
+    (.seq (matJ K p c.hashName b) (.seq (ifOk (Top16.encRest K c (.r13, 384 * K.L.k) (sc K.oCT16)))
       (.seq (selectAt K.oCT16 K.L.ctLen) (.block topEpi))))))
 
 /-- The decapsulation of an implementation of `vg_mlkem_sample_ntt4`: with

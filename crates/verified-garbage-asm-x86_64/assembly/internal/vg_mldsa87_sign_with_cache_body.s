@@ -12,31 +12,30 @@ vg_mldsa87_sign_with_cache_body:
 	mov QWORD PTR [r8+872], r14
 	mov QWORD PTR [r8+880], r15
 	mov rbx, r8
-	mov rbp, rdi
+	mov r13, rdi
 	mov r12, rsi
-	mov r13, rdx
 	mov r14, rcx
 	mov r15d, 1
 	mov QWORD PTR [r8+952], r9
 	mov QWORD PTR [r8+944], r10
-	mov rax, QWORD PTR [rbx+952]
-	test rax, rax
-	jne 20f
 	mov rdi, rbx
-	add rdi, 1152
-	mov rsi, rbp
+	add rdi, 1104
+	mov rsi, rdx
 	add rsi, 0
 	mov ecx, 2
-22:
+20:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
 	add rdi, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 22b
+	jne 20b
+	mov rax, QWORD PTR [rbx+952]
+	test rax, rax
+	jne 21f
 	mov rdi, rbx
-	add rdi, 1186
-	mov rsi, rbp
+	add rdi, 1152
+	mov rsi, r13
 	add rsi, 0
 	mov ecx, 2
 23:
@@ -47,8 +46,8 @@ vg_mldsa87_sign_with_cache_body:
 	sub rcx, 1
 	jne 23b
 	mov rdi, rbx
-	add rdi, 1220
-	mov rsi, rbp
+	add rdi, 1186
+	mov rsi, r13
 	add rsi, 0
 	mov ecx, 2
 24:
@@ -59,8 +58,8 @@ vg_mldsa87_sign_with_cache_body:
 	sub rcx, 1
 	jne 24b
 	mov rdi, rbx
-	add rdi, 1254
-	mov rsi, rbp
+	add rdi, 1220
+	mov rsi, r13
 	add rsi, 0
 	mov ecx, 2
 25:
@@ -71,8 +70,8 @@ vg_mldsa87_sign_with_cache_body:
 	sub rcx, 1
 	jne 25b
 	mov rdi, rbx
-	add rdi, 1288
-	mov rsi, rbp
+	add rdi, 1254
+	mov rsi, r13
 	add rsi, 0
 	mov ecx, 2
 26:
@@ -83,8 +82,8 @@ vg_mldsa87_sign_with_cache_body:
 	sub rcx, 1
 	jne 26b
 	mov rdi, rbx
-	add rdi, 1322
-	mov rsi, rbp
+	add rdi, 1288
+	mov rsi, r13
 	add rsi, 0
 	mov ecx, 2
 27:
@@ -95,8 +94,8 @@ vg_mldsa87_sign_with_cache_body:
 	sub rcx, 1
 	jne 27b
 	mov rdi, rbx
-	add rdi, 1356
-	mov rsi, rbp
+	add rdi, 1322
+	mov rsi, r13
 	add rsi, 0
 	mov ecx, 2
 28:
@@ -107,8 +106,8 @@ vg_mldsa87_sign_with_cache_body:
 	sub rcx, 1
 	jne 28b
 	mov rdi, rbx
-	add rdi, 1390
-	mov rsi, rbp
+	add rdi, 1356
+	mov rsi, r13
 	add rsi, 0
 	mov ecx, 2
 29:
@@ -118,6 +117,18 @@ vg_mldsa87_sign_with_cache_body:
 	add rsi, 16
 	sub rcx, 1
 	jne 29b
+	mov rdi, rbx
+	add rdi, 1390
+	mov rsi, r13
+	add rsi, 0
+	mov ecx, 2
+210:
+	movdqu xmm0, XMMWORD PTR [rsi]
+	movdqu XMMWORD PTR [rdi], xmm0
+	add rdi, 16
+	add rsi, 16
+	sub rcx, 1
+	jne 210b
 	xor eax, eax
 	mov BYTE PTR [rbx+1184], al
 	xor eax, eax
@@ -405,188 +416,236 @@ vg_mldsa87_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+56]
 	call r11
 	and r15d, eax
-	jmp 21f
-20:
+	jmp 22f
+21:
 	mov rdi, rbx
 	add rdi, 64512
-	mov rsi, rbp
+	mov rsi, r13
 	add rsi, 5952
-	mov ecx, 448
-210:
-	movdqu xmm0, XMMWORD PTR [rsi]
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
-	sub rcx, 1
-	jne 210b
-	mov rdi, rbx
-	add rdi, 71680
-	mov rsi, rbp
-	add rsi, 14144
-	mov ecx, 448
+	mov ecx, 112
 211:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 211b
 	mov rdi, rbx
-	add rdi, 78848
-	mov rsi, rbp
-	add rsi, 22336
-	mov ecx, 448
+	add rdi, 71680
+	mov rsi, r13
+	add rsi, 14144
+	mov ecx, 112
 212:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 212b
 	mov rdi, rbx
-	add rdi, 86016
-	mov rsi, rbp
-	add rsi, 30528
-	mov ecx, 448
+	add rdi, 78848
+	mov rsi, r13
+	add rsi, 22336
+	mov ecx, 112
 213:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 213b
 	mov rdi, rbx
-	add rdi, 93184
-	mov rsi, rbp
-	add rsi, 38720
-	mov ecx, 448
+	add rdi, 86016
+	mov rsi, r13
+	add rsi, 30528
+	mov ecx, 112
 214:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 214b
 	mov rdi, rbx
-	add rdi, 100352
-	mov rsi, rbp
-	add rsi, 46912
-	mov ecx, 448
+	add rdi, 93184
+	mov rsi, r13
+	add rsi, 38720
+	mov ecx, 112
 215:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 215b
 	mov rdi, rbx
-	add rdi, 107520
-	mov rsi, rbp
-	add rsi, 55104
-	mov ecx, 448
+	add rdi, 100352
+	mov rsi, r13
+	add rsi, 46912
+	mov ecx, 112
 216:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 216b
 	mov rdi, rbx
-	add rdi, 114688
-	mov rsi, rbp
-	add rsi, 63296
-	mov ecx, 448
+	add rdi, 107520
+	mov rsi, r13
+	add rsi, 55104
+	mov ecx, 112
 217:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 217b
-21:
-	test r15d, r15d
-	jne 218f
-	jmp 219f
+	mov rdi, rbx
+	add rdi, 114688
+	mov rsi, r13
+	add rsi, 63296
+	mov ecx, 112
 218:
-	mov rdi, rbp
+	movdqu xmm0, XMMWORD PTR [rsi]
+	movdqu XMMWORD PTR [rdi], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
+	sub rcx, 1
+	jne 218b
+22:
+	test r15d, r15d
+	jne 219f
+	jmp 220f
+219:
+	mov rdi, r13
 	add rdi, 128
 	mov rsi, rbx
 	add rsi, 40960
 	call {vg_mldsa_small_table2}
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 224
 	mov rsi, rbx
 	add rsi, 41984
 	call {vg_mldsa_small_table2}
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 320
 	mov rsi, rbx
 	add rsi, 43008
 	call {vg_mldsa_small_table2}
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 416
 	mov rsi, rbx
 	add rsi, 44032
 	call {vg_mldsa_small_table2}
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 512
 	mov rsi, rbx
 	add rsi, 45056
 	call {vg_mldsa_small_table2}
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 608
 	mov rsi, rbx
 	add rsi, 46080
 	call {vg_mldsa_small_table2}
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 704
 	mov rsi, rbx
 	add rsi, 47104
 	call {vg_mldsa_small_table2}
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 800
 	mov rsi, rbx
 	add rsi, 48128
 	call {vg_mldsa_small_table2}
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 896
 	mov rsi, rbx
 	add rsi, 49152
 	call {vg_mldsa_small_table2}
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 992
 	mov rsi, rbx
 	add rsi, 50176
 	call {vg_mldsa_small_table2}
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 1088
 	mov rsi, rbx
 	add rsi, 51200
 	call {vg_mldsa_small_table2}
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 1184
 	mov rsi, rbx
 	add rsi, 52224
 	call {vg_mldsa_small_table2}
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 1280
 	mov rsi, rbx
 	add rsi, 53248
 	call {vg_mldsa_small_table2}
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 1376
 	mov rsi, rbx
 	add rsi, 54272
 	call {vg_mldsa_small_table2}
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 1472
 	mov rsi, rbx
 	add rsi, 55296
 	call {vg_mldsa_small_table2}
 	mov rax, QWORD PTR [rbx+952]
 	test rax, rax
-	jne 220f
-	mov rdi, rbp
+	jne 221f
+	mov rdi, r13
 	add rdi, 1568
 	mov esi, 416
 	mov edx, 4095
@@ -601,7 +660,7 @@ vg_mldsa87_sign_with_cache_body:
 	add rsi, 3072
 	mov r11, QWORD PTR [rsp+8]
 	call r11
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 1984
 	mov esi, 416
 	mov edx, 4095
@@ -616,7 +675,7 @@ vg_mldsa87_sign_with_cache_body:
 	add rsi, 3072
 	mov r11, QWORD PTR [rsp+8]
 	call r11
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 2400
 	mov esi, 416
 	mov edx, 4095
@@ -631,7 +690,7 @@ vg_mldsa87_sign_with_cache_body:
 	add rsi, 3072
 	mov r11, QWORD PTR [rsp+8]
 	call r11
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 2816
 	mov esi, 416
 	mov edx, 4095
@@ -646,7 +705,7 @@ vg_mldsa87_sign_with_cache_body:
 	add rsi, 3072
 	mov r11, QWORD PTR [rsp+8]
 	call r11
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 3232
 	mov esi, 416
 	mov edx, 4095
@@ -661,7 +720,7 @@ vg_mldsa87_sign_with_cache_body:
 	add rsi, 3072
 	mov r11, QWORD PTR [rsp+8]
 	call r11
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 3648
 	mov esi, 416
 	mov edx, 4095
@@ -676,7 +735,7 @@ vg_mldsa87_sign_with_cache_body:
 	add rsi, 3072
 	mov r11, QWORD PTR [rsp+8]
 	call r11
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 4064
 	mov esi, 416
 	mov edx, 4095
@@ -691,7 +750,7 @@ vg_mldsa87_sign_with_cache_body:
 	add rsi, 3072
 	mov r11, QWORD PTR [rsp+8]
 	call r11
-	mov rdi, rbp
+	mov rdi, r13
 	add rdi, 4480
 	mov esi, 416
 	mov edx, 4095
@@ -706,105 +765,153 @@ vg_mldsa87_sign_with_cache_body:
 	add rsi, 3072
 	mov r11, QWORD PTR [rsp+8]
 	call r11
-	jmp 221f
-220:
+	jmp 222f
+221:
 	mov rdi, rbx
 	add rdi, 56320
-	mov rsi, rbp
+	mov rsi, r13
 	add rsi, 4928
-	mov ecx, 64
-222:
-	movdqu xmm0, XMMWORD PTR [rsi]
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
-	sub rcx, 1
-	jne 222b
-	mov rdi, rbx
-	add rdi, 57344
-	mov rsi, rbp
-	add rsi, 13120
-	mov ecx, 64
+	mov ecx, 16
 223:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 223b
 	mov rdi, rbx
-	add rdi, 58368
-	mov rsi, rbp
-	add rsi, 21312
-	mov ecx, 64
+	add rdi, 57344
+	mov rsi, r13
+	add rsi, 13120
+	mov ecx, 16
 224:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 224b
 	mov rdi, rbx
-	add rdi, 59392
-	mov rsi, rbp
-	add rsi, 29504
-	mov ecx, 64
+	add rdi, 58368
+	mov rsi, r13
+	add rsi, 21312
+	mov ecx, 16
 225:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 225b
 	mov rdi, rbx
-	add rdi, 60416
-	mov rsi, rbp
-	add rsi, 37696
-	mov ecx, 64
+	add rdi, 59392
+	mov rsi, r13
+	add rsi, 29504
+	mov ecx, 16
 226:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 226b
 	mov rdi, rbx
-	add rdi, 61440
-	mov rsi, rbp
-	add rsi, 45888
-	mov ecx, 64
+	add rdi, 60416
+	mov rsi, r13
+	add rsi, 37696
+	mov ecx, 16
 227:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 227b
 	mov rdi, rbx
-	add rdi, 62464
-	mov rsi, rbp
-	add rsi, 54080
-	mov ecx, 64
+	add rdi, 61440
+	mov rsi, r13
+	add rsi, 45888
+	mov ecx, 16
 228:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 228b
 	mov rdi, rbx
-	add rdi, 63488
-	mov rsi, rbp
-	add rsi, 62272
-	mov ecx, 64
+	add rdi, 62464
+	mov rsi, r13
+	add rsi, 54080
+	mov ecx, 16
 229:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
 	jne 229b
-221:
+	mov rdi, rbx
+	add rdi, 63488
+	mov rsi, r13
+	add rsi, 62272
+	mov ecx, 16
+230:
+	movdqu xmm0, XMMWORD PTR [rsi]
+	movdqu XMMWORD PTR [rdi], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
+	sub rcx, 1
+	jne 230b
+222:
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
@@ -835,7 +942,7 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 0
 	mov esi, 136
 	xor edx, edx
-	mov rcx, rbp
+	mov rcx, r13
 	add rcx, 32
 	mov r8d, 32
 	mov r9, rbx
@@ -846,8 +953,8 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 0
 	mov esi, 136
 	mov edx, 32
-	mov rcx, r13
-	add rcx, 0
+	mov rcx, rbx
+	add rcx, 1104
 	mov r8d, 32
 	mov r9, rbx
 	add r9, 200
@@ -890,21 +997,21 @@ vg_mldsa87_sign_with_cache_body:
 	mov QWORD PTR [rbx+888], rax
 	mov rax, QWORD PTR [rbx+944]
 	test rax, rax
-	jne 230f
-	jmp 231f
-230:
+	jne 231f
+	jmp 232f
+231:
 	mov rdi, rbx
 	add rdi, 1984
 	mov rsi, r12
 	add rsi, 0
 	mov ecx, 4
-232:
+233:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
 	add rdi, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 232b
+	jne 233b
 	xor eax, eax
 	mov QWORD PTR [rbx+1024], rax
 	mov rdi, rbx
@@ -919,30 +1026,13 @@ vg_mldsa87_sign_with_cache_body:
 	add r8, 128384
 	mov r11, QWORD PTR [rsp+64]
 	call r11
-231:
-233:
+232:
+234:
 	mov rax, QWORD PTR [rbx+944]
 	test rax, rax
-	jne 234f
+	jne 235f
 	mov rdi, rbx
 	add rdi, 3072
-	mov rsi, rbx
-	add rsi, 960
-	mov ecx, 4
-236:
-	movdqu xmm0, XMMWORD PTR [rsi]
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
-	sub rcx, 1
-	jne 236b
-	mov rax, QWORD PTR [rbx+896]
-	add rax, 0
-	mov BYTE PTR [rbx+3136], al
-	shr rax, 8
-	mov BYTE PTR [rbx+3137], al
-	mov rdi, rbx
-	add rdi, 3138
 	mov rsi, rbx
 	add rsi, 960
 	mov ecx, 4
@@ -954,12 +1044,12 @@ vg_mldsa87_sign_with_cache_body:
 	sub rcx, 1
 	jne 237b
 	mov rax, QWORD PTR [rbx+896]
-	add rax, 1
-	mov BYTE PTR [rbx+3202], al
+	add rax, 0
+	mov BYTE PTR [rbx+3136], al
 	shr rax, 8
-	mov BYTE PTR [rbx+3203], al
+	mov BYTE PTR [rbx+3137], al
 	mov rdi, rbx
-	add rdi, 3204
+	add rdi, 3138
 	mov rsi, rbx
 	add rsi, 960
 	mov ecx, 4
@@ -971,12 +1061,12 @@ vg_mldsa87_sign_with_cache_body:
 	sub rcx, 1
 	jne 238b
 	mov rax, QWORD PTR [rbx+896]
-	add rax, 2
-	mov BYTE PTR [rbx+3268], al
+	add rax, 1
+	mov BYTE PTR [rbx+3202], al
 	shr rax, 8
-	mov BYTE PTR [rbx+3269], al
+	mov BYTE PTR [rbx+3203], al
 	mov rdi, rbx
-	add rdi, 3270
+	add rdi, 3204
 	mov rsi, rbx
 	add rsi, 960
 	mov ecx, 4
@@ -988,12 +1078,12 @@ vg_mldsa87_sign_with_cache_body:
 	sub rcx, 1
 	jne 239b
 	mov rax, QWORD PTR [rbx+896]
-	add rax, 3
-	mov BYTE PTR [rbx+3334], al
+	add rax, 2
+	mov BYTE PTR [rbx+3268], al
 	shr rax, 8
-	mov BYTE PTR [rbx+3335], al
+	mov BYTE PTR [rbx+3269], al
 	mov rdi, rbx
-	add rdi, 3336
+	add rdi, 3270
 	mov rsi, rbx
 	add rsi, 960
 	mov ecx, 4
@@ -1005,12 +1095,12 @@ vg_mldsa87_sign_with_cache_body:
 	sub rcx, 1
 	jne 240b
 	mov rax, QWORD PTR [rbx+896]
-	add rax, 4
-	mov BYTE PTR [rbx+3400], al
+	add rax, 3
+	mov BYTE PTR [rbx+3334], al
 	shr rax, 8
-	mov BYTE PTR [rbx+3401], al
+	mov BYTE PTR [rbx+3335], al
 	mov rdi, rbx
-	add rdi, 3402
+	add rdi, 3336
 	mov rsi, rbx
 	add rsi, 960
 	mov ecx, 4
@@ -1022,12 +1112,12 @@ vg_mldsa87_sign_with_cache_body:
 	sub rcx, 1
 	jne 241b
 	mov rax, QWORD PTR [rbx+896]
-	add rax, 5
-	mov BYTE PTR [rbx+3466], al
+	add rax, 4
+	mov BYTE PTR [rbx+3400], al
 	shr rax, 8
-	mov BYTE PTR [rbx+3467], al
+	mov BYTE PTR [rbx+3401], al
 	mov rdi, rbx
-	add rdi, 3468
+	add rdi, 3402
 	mov rsi, rbx
 	add rsi, 960
 	mov ecx, 4
@@ -1039,12 +1129,12 @@ vg_mldsa87_sign_with_cache_body:
 	sub rcx, 1
 	jne 242b
 	mov rax, QWORD PTR [rbx+896]
-	add rax, 6
-	mov BYTE PTR [rbx+3532], al
+	add rax, 5
+	mov BYTE PTR [rbx+3466], al
 	shr rax, 8
-	mov BYTE PTR [rbx+3533], al
+	mov BYTE PTR [rbx+3467], al
 	mov rdi, rbx
-	add rdi, 3534
+	add rdi, 3468
 	mov rsi, rbx
 	add rsi, 960
 	mov ecx, 4
@@ -1055,6 +1145,23 @@ vg_mldsa87_sign_with_cache_body:
 	add rsi, 16
 	sub rcx, 1
 	jne 243b
+	mov rax, QWORD PTR [rbx+896]
+	add rax, 6
+	mov BYTE PTR [rbx+3532], al
+	shr rax, 8
+	mov BYTE PTR [rbx+3533], al
+	mov rdi, rbx
+	add rdi, 3534
+	mov rsi, rbx
+	add rsi, 960
+	mov ecx, 4
+244:
+	movdqu xmm0, XMMWORD PTR [rsi]
+	movdqu XMMWORD PTR [rdi], xmm0
+	add rdi, 16
+	add rsi, 16
+	sub rcx, 1
+	jne 244b
 	mov rax, QWORD PTR [rbx+896]
 	add rax, 7
 	mov BYTE PTR [rbx+3598], al
@@ -1073,14 +1180,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 25600
 	mov rsi, rbx
 	add rsi, 18432
-	mov ecx, 64
-244:
+	mov ecx, 16
+245:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 244b
+	jne 245b
 	mov rdi, rbx
 	add rdi, 25600
 	mov rsi, rbx
@@ -1091,14 +1204,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 26624
 	mov rsi, rbx
 	add rsi, 19456
-	mov ecx, 64
-245:
+	mov ecx, 16
+246:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 245b
+	jne 246b
 	mov rdi, rbx
 	add rdi, 26624
 	mov rsi, rbx
@@ -1109,14 +1228,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 27648
 	mov rsi, rbx
 	add rsi, 20480
-	mov ecx, 64
-246:
+	mov ecx, 16
+247:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 246b
+	jne 247b
 	mov rdi, rbx
 	add rdi, 27648
 	mov rsi, rbx
@@ -1127,14 +1252,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 28672
 	mov rsi, rbx
 	add rsi, 21504
-	mov ecx, 64
-247:
+	mov ecx, 16
+248:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 247b
+	jne 248b
 	mov rdi, rbx
 	add rdi, 28672
 	mov rsi, rbx
@@ -1145,14 +1276,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 29696
 	mov rsi, rbx
 	add rsi, 22528
-	mov ecx, 64
-248:
+	mov ecx, 16
+249:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 248b
+	jne 249b
 	mov rdi, rbx
 	add rdi, 29696
 	mov rsi, rbx
@@ -1163,14 +1300,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 30720
 	mov rsi, rbx
 	add rsi, 23552
-	mov ecx, 64
-249:
+	mov ecx, 16
+250:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 249b
+	jne 250b
 	mov rdi, rbx
 	add rdi, 30720
 	mov rsi, rbx
@@ -1181,22 +1324,28 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 31744
 	mov rsi, rbx
 	add rsi, 24576
-	mov ecx, 64
-250:
+	mov ecx, 16
+251:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 250b
+	jne 251b
 	mov rdi, rbx
 	add rdi, 31744
 	mov rsi, rbx
 	add rsi, 3072
 	mov r11, QWORD PTR [rsp+8]
 	call r11
-	jmp 235f
-234:
+	jmp 236f
+235:
 	mov rdi, rbx
 	add rdi, 122536
 	mov esi, 640
@@ -1210,14 +1359,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 25600
 	mov rsi, rbx
 	add rsi, 18432
-	mov ecx, 64
-251:
+	mov ecx, 16
+252:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 251b
+	jne 252b
 	mov rdi, rbx
 	add rdi, 25600
 	mov rsi, rbx
@@ -1237,14 +1392,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 26624
 	mov rsi, rbx
 	add rsi, 19456
-	mov ecx, 64
-252:
+	mov ecx, 16
+253:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 252b
+	jne 253b
 	mov rdi, rbx
 	add rdi, 26624
 	mov rsi, rbx
@@ -1264,14 +1425,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 27648
 	mov rsi, rbx
 	add rsi, 20480
-	mov ecx, 64
-253:
+	mov ecx, 16
+254:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 253b
+	jne 254b
 	mov rdi, rbx
 	add rdi, 27648
 	mov rsi, rbx
@@ -1291,14 +1458,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 28672
 	mov rsi, rbx
 	add rsi, 21504
-	mov ecx, 64
-254:
+	mov ecx, 16
+255:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 254b
+	jne 255b
 	mov rdi, rbx
 	add rdi, 28672
 	mov rsi, rbx
@@ -1318,14 +1491,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 29696
 	mov rsi, rbx
 	add rsi, 22528
-	mov ecx, 64
-255:
+	mov ecx, 16
+256:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 255b
+	jne 256b
 	mov rdi, rbx
 	add rdi, 29696
 	mov rsi, rbx
@@ -1345,14 +1524,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 30720
 	mov rsi, rbx
 	add rsi, 23552
-	mov ecx, 64
-256:
+	mov ecx, 16
+257:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 256b
+	jne 257b
 	mov rdi, rbx
 	add rdi, 30720
 	mov rsi, rbx
@@ -1372,21 +1557,27 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 31744
 	mov rsi, rbx
 	add rsi, 24576
-	mov ecx, 64
-257:
+	mov ecx, 16
+258:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 257b
+	jne 258b
 	mov rdi, rbx
 	add rdi, 31744
 	mov rsi, rbx
 	add rsi, 3072
 	mov r11, QWORD PTR [rsp+8]
 	call r11
-235:
+236:
 	mov rdi, rbx
 	add rdi, 32768
 	mov rsi, rbx
@@ -1565,7 +1756,7 @@ vg_mldsa87_sign_with_cache_body:
 	call r11
 	mov rax, QWORD PTR [rbx+944]
 	test rax, rax
-	jne 258f
+	jne 259f
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
@@ -1634,8 +1825,8 @@ vg_mldsa87_sign_with_cache_body:
 	add r9, 200
 	mov r11, QWORD PTR [rsp+144]
 	call r11
-	jmp 259f
-258:
+	jmp 260f
+259:
 	mov rax, QWORD PTR [rbx+896]
 	add rax, 7
 	mov QWORD PTR [rbx+1024], rax
@@ -1683,7 +1874,7 @@ vg_mldsa87_sign_with_cache_body:
 	add r9, 200
 	mov r11, QWORD PTR [rsp+144]
 	call r11
-259:
+260:
 	mov rdi, rbx
 	add rdi, 1040
 	mov esi, 64
@@ -1695,12 +1886,12 @@ vg_mldsa87_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+152]
 	call r11
 	test eax, eax
-	jne 260f
+	jne 261f
 	mov r15d, 0
 	mov eax, 1
 	mov QWORD PTR [rbx+888], rax
-	jmp 261f
-260:
+	jmp 262f
+261:
 	mov rdi, rbx
 	add rdi, 5120
 	mov rsi, rbx
@@ -1727,9 +1918,9 @@ vg_mldsa87_sign_with_cache_body:
 	call r11
 	and r15d, eax
 	test r15d, r15d
-	jne 262f
-	jmp 263f
-262:
+	jne 263f
+	jmp 264f
+263:
 	mov rdi, rbx
 	add rdi, 19456
 	mov rsi, rbx
@@ -1748,9 +1939,9 @@ vg_mldsa87_sign_with_cache_body:
 	call r11
 	and r15d, eax
 	test r15d, r15d
-	jne 264f
-	jmp 265f
-264:
+	jne 265f
+	jmp 266f
+265:
 	mov rdi, rbx
 	add rdi, 20480
 	mov rsi, rbx
@@ -1769,9 +1960,9 @@ vg_mldsa87_sign_with_cache_body:
 	call r11
 	and r15d, eax
 	test r15d, r15d
-	jne 266f
-	jmp 267f
-266:
+	jne 267f
+	jmp 268f
+267:
 	mov rdi, rbx
 	add rdi, 21504
 	mov rsi, rbx
@@ -1790,9 +1981,9 @@ vg_mldsa87_sign_with_cache_body:
 	call r11
 	and r15d, eax
 	test r15d, r15d
-	jne 268f
-	jmp 269f
-268:
+	jne 269f
+	jmp 270f
+269:
 	mov rdi, rbx
 	add rdi, 22528
 	mov rsi, rbx
@@ -1811,9 +2002,9 @@ vg_mldsa87_sign_with_cache_body:
 	call r11
 	and r15d, eax
 	test r15d, r15d
-	jne 270f
-	jmp 271f
-270:
+	jne 271f
+	jmp 272f
+271:
 	mov rdi, rbx
 	add rdi, 23552
 	mov rsi, rbx
@@ -1832,9 +2023,9 @@ vg_mldsa87_sign_with_cache_body:
 	call r11
 	and r15d, eax
 	test r15d, r15d
-	jne 272f
-	jmp 273f
-272:
+	jne 273f
+	jmp 274f
+273:
 	mov rdi, rbx
 	add rdi, 24576
 	mov rsi, rbx
@@ -1853,18 +2044,18 @@ vg_mldsa87_sign_with_cache_body:
 	call r11
 	and r15d, eax
 	test r15d, r15d
-	jne 274f
-274:
-273:
-271:
-269:
-267:
-265:
-263:
-	test r15d, r15d
 	jne 275f
-	jmp 276f
 275:
+274:
+272:
+270:
+268:
+266:
+264:
+	test r15d, r15d
+	jne 276f
+	jmp 277f
+276:
 	mov rdi, rbx
 	add rdi, 32768
 	mov rsi, rbx
@@ -1890,9 +2081,9 @@ vg_mldsa87_sign_with_cache_body:
 	call r11
 	and r15d, eax
 	test r15d, r15d
-	jne 277f
-	jmp 278f
-277:
+	jne 278f
+	jmp 279f
+278:
 	mov rdi, rbx
 	add rdi, 33792
 	mov rsi, rbx
@@ -1918,9 +2109,9 @@ vg_mldsa87_sign_with_cache_body:
 	call r11
 	and r15d, eax
 	test r15d, r15d
-	jne 279f
-	jmp 280f
-279:
+	jne 280f
+	jmp 281f
+280:
 	mov rdi, rbx
 	add rdi, 34816
 	mov rsi, rbx
@@ -1946,9 +2137,9 @@ vg_mldsa87_sign_with_cache_body:
 	call r11
 	and r15d, eax
 	test r15d, r15d
-	jne 281f
-	jmp 282f
-281:
+	jne 282f
+	jmp 283f
+282:
 	mov rdi, rbx
 	add rdi, 35840
 	mov rsi, rbx
@@ -1974,9 +2165,9 @@ vg_mldsa87_sign_with_cache_body:
 	call r11
 	and r15d, eax
 	test r15d, r15d
-	jne 283f
-	jmp 284f
-283:
+	jne 284f
+	jmp 285f
+284:
 	mov rdi, rbx
 	add rdi, 36864
 	mov rsi, rbx
@@ -2002,9 +2193,9 @@ vg_mldsa87_sign_with_cache_body:
 	call r11
 	and r15d, eax
 	test r15d, r15d
-	jne 285f
-	jmp 286f
-285:
+	jne 286f
+	jmp 287f
+286:
 	mov rdi, rbx
 	add rdi, 37888
 	mov rsi, rbx
@@ -2030,9 +2221,9 @@ vg_mldsa87_sign_with_cache_body:
 	call r11
 	and r15d, eax
 	test r15d, r15d
-	jne 287f
-	jmp 288f
-287:
+	jne 288f
+	jmp 289f
+288:
 	mov rdi, rbx
 	add rdi, 38912
 	mov rsi, rbx
@@ -2058,9 +2249,9 @@ vg_mldsa87_sign_with_cache_body:
 	call r11
 	and r15d, eax
 	test r15d, r15d
-	jne 289f
-	jmp 290f
-289:
+	jne 290f
+	jmp 291f
+290:
 	mov rdi, rbx
 	add rdi, 39936
 	mov rsi, rbx
@@ -2086,19 +2277,19 @@ vg_mldsa87_sign_with_cache_body:
 	call r11
 	and r15d, eax
 	test r15d, r15d
-	jne 291f
-291:
-290:
-288:
-286:
-284:
-282:
-280:
-278:
-	test r15d, r15d
 	jne 292f
-	jmp 293f
 292:
+291:
+289:
+287:
+285:
+283:
+281:
+279:
+	test r15d, r15d
+	jne 293f
+	jmp 294f
+293:
 	mov rdi, rbx
 	add rdi, 5120
 	mov rsi, rbx
@@ -2129,14 +2320,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 9216
 	mov rsi, rbx
 	add rsi, 32768
-	mov ecx, 64
-294:
+	mov ecx, 16
+295:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 294b
+	jne 295b
 	mov rdi, rbx
 	add rdi, 32768
 	mov rsi, rbx
@@ -2185,14 +2382,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 9216
 	mov rsi, rbx
 	add rsi, 33792
-	mov ecx, 64
-295:
+	mov ecx, 16
+296:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 295b
+	jne 296b
 	mov rdi, rbx
 	add rdi, 33792
 	mov rsi, rbx
@@ -2241,14 +2444,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 9216
 	mov rsi, rbx
 	add rsi, 34816
-	mov ecx, 64
-296:
+	mov ecx, 16
+297:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 296b
+	jne 297b
 	mov rdi, rbx
 	add rdi, 34816
 	mov rsi, rbx
@@ -2297,14 +2506,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 9216
 	mov rsi, rbx
 	add rsi, 35840
-	mov ecx, 64
-297:
+	mov ecx, 16
+298:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 297b
+	jne 298b
 	mov rdi, rbx
 	add rdi, 35840
 	mov rsi, rbx
@@ -2353,14 +2568,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 9216
 	mov rsi, rbx
 	add rsi, 36864
-	mov ecx, 64
-298:
+	mov ecx, 16
+299:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 298b
+	jne 299b
 	mov rdi, rbx
 	add rdi, 36864
 	mov rsi, rbx
@@ -2409,14 +2630,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 9216
 	mov rsi, rbx
 	add rsi, 37888
-	mov ecx, 64
-299:
+	mov ecx, 16
+2100:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 299b
+	jne 2100b
 	mov rdi, rbx
 	add rdi, 37888
 	mov rsi, rbx
@@ -2465,14 +2692,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 9216
 	mov rsi, rbx
 	add rsi, 38912
-	mov ecx, 64
-2100:
+	mov ecx, 16
+2101:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 2100b
+	jne 2101b
 	mov rdi, rbx
 	add rdi, 38912
 	mov rsi, rbx
@@ -2521,14 +2754,20 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 9216
 	mov rsi, rbx
 	add rsi, 39936
-	mov ecx, 64
-2101:
+	mov ecx, 16
+2102:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
+	movdqu xmm0, XMMWORD PTR [rsi+16]
+	movdqu XMMWORD PTR [rdi+16], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+32]
+	movdqu XMMWORD PTR [rdi+32], xmm0
+	movdqu xmm0, XMMWORD PTR [rsi+48]
+	movdqu XMMWORD PTR [rdi+48], xmm0
+	add rdi, 64
+	add rsi, 64
 	sub rcx, 1
-	jne 2101b
+	jne 2102b
 	mov rdi, rbx
 	add rdi, 39936
 	mov rsi, rbx
@@ -2557,39 +2796,39 @@ vg_mldsa87_sign_with_cache_body:
 	sub rax, 76
 	shr rax, 63
 	and r15d, eax
-293:
-276:
+294:
+277:
 	test r15d, r15d
-	jne 2102f
+	jne 2103f
 	mov rax, QWORD PTR [rbx+896]
 	add rax, 7
 	mov QWORD PTR [rbx+896], rax
-	jmp 2103f
-2102:
+	jmp 2104f
+2103:
 	mov eax, 1
 	mov QWORD PTR [rbx+888], rax
-2103:
-261:
+2104:
+262:
 	mov rax, QWORD PTR [rbx+888]
 	sub rax, 1
 	mov QWORD PTR [rbx+888], rax
-	jne 233b
+	jne 234b
 	test r15d, r15d
-	jne 2104f
-	jmp 2105f
-2104:
+	jne 2105f
+	jmp 2106f
+2105:
 	mov rdi, r14
 	add rdi, 0
 	mov rsi, rbx
 	add rsi, 1040
 	mov ecx, 4
-2106:
+2107:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu XMMWORD PTR [rdi], xmm0
 	add rdi, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 2106b
+	jne 2107b
 	mov rdi, rbx
 	add rdi, 18432
 	mov esi, 524287
@@ -2661,8 +2900,8 @@ vg_mldsa87_sign_with_cache_body:
 	add rcx, 4544
 	mov r8d, 83
 	call {vg_mldsa_hint_bit_pack}
-2105:
-219:
+2106:
+220:
 	mov eax, r15d
 	mov r15, QWORD PTR [rbx+880]
 	mov r14, QWORD PTR [rbx+872]

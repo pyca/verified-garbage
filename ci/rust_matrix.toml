@@ -318,7 +318,7 @@ avx,avx2,avx512bw,avx512f,avx512vl | mldsa slhdsa_once cpu
 """
 
 # AVX2, but not AVX-512F or ADX (SHA-3, SHAKE and ML-DSA's `pk_tr`
-# with the scalar Keccak-f[1600]); AES-NI and PCLMULQDQ with AVX, but
+# with vg_keccak_f1600_bmi2); AES-NI and PCLMULQDQ with AVX, but
 # not VAES or VPCLMULQDQ (RSAES-PKCS1-v1_5 decryption and RSASSA-PSS
 # with the hash functions' AVX2 code and RSA's baseline code, P-256
 # with its baseline multiplication, and P-384's and P-521's ECDH and
@@ -340,13 +340,14 @@ runs = """
 # Ubuntu 26.04's x86-64 userspace is built for x86-64-v3 (AVX2), so
 # SDE stops on its dynamic loader's AVX instructions: this CPU runs
 # on 24.04, whose userspace is the baseline ISA's. The only x86-64 CPU
-# here to choose AES-CCM's baseline AES.
+# here to choose AES-CCM's baseline AES, and SHA-3's, SHAKE's and
+# ML-DSA's `pk_tr` with vg_keccak_f1600.
 [[cpu]]
 chip = "p4p"
 arch = "x86_64"
 runner = "ubuntu-24.04"
 runs = """
-- | ffdh dsa sha1 sha224 sha256 sha384 sha512 blake2 aes_gcm aes_ccm aes_ocb aes_ecb aes_cbc aes_ofb aes_cfb aes_cfb8 aes_ctr aes_xts cmac chacha20 triple_des_ecb triple_des_cbc triple_des_cfb poly1305 mlkem mldsa scrypt argon2 rfc9106 x25519 x448 ed25519 ed448 rsa message_boundaries_and_unaligned_inputs signing_with_aliased_read_only_inputs cpu
+- | ffdh dsa sha1 sha224 sha256 sha384 sha512 sha3 shake blake2 aes_gcm aes_ccm aes_ocb aes_ecb aes_cbc aes_ofb aes_cfb aes_cfb8 aes_ctr aes_xts cmac chacha20 triple_des_ecb triple_des_cbc triple_des_cfb poly1305 mlkem mldsa scrypt argon2 rfc9106 x25519 x448 ed25519 ed448 rsa message_boundaries_and_unaligned_inputs signing_with_aliased_read_only_inputs cpu
 """
 
 # Arrow Lake: the SHA512 extension, which no runner has (and

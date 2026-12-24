@@ -150,6 +150,7 @@ theorem pk_x86_of {c : Cfg} {code : Prog isa} (hc : CfgOk c) (hL : Weierstrass.L
     (hpre : ∀ s, pkX86_64.pre s → PkPre c s) (hpost : ∀ s s', PkPost c s s' → pkX86_64.post s s')
     (hcode : code.inlineAll = publicKeyI c)
     (hnc : code.InlineOkN 2 = true) (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true)
     (hx : pkTailX code.inlineAll = true) (s : State) (hs : pkX86_64.pre s) :
     ∃ t s', Exec isa code.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost'⟩ := publicKey_okI hc.toBaseCfgOk hL hT (hpre s hs) hmb (hcode ▸ hx)
@@ -161,7 +162,7 @@ theorem pk_x86_of {c : Cfg} {code : Prog isa} (hc : CfgOk c) (hL : Weierstrass.L
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll hfp)) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)
@@ -196,6 +197,9 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.P256.curve)
   pk_x86_of (p256_ok hI) hL p256_tbls (p256_mulBase hL hI) (fun _ => pre_of) (fun _ _ => post_of rfl) pk_inlineAll
     pk_inlineOk (by
       rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [loadsMxcsr_erase]]
+      show publicKeyP256Erased.allInstrs _ = true
+      lit_decide) (by
+      rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [Taint.clobbers_erase]]
       show publicKeyP256Erased.allInstrs _ = true
       lit_decide) (by lit_decide) s hs
 

@@ -120,7 +120,7 @@ theorem addrs_tw {i : Instr} (h : plainI i = true) (s : State) : addrs i (s.tw a
 
 theorem eval_tw {c : Cond} (h : plainC c = true) (s : State) : eval c (s.tw a f u) = eval c s := by
   cases c with
-  | zero _ _ | nonzero _ _ => simp only [plainC, Bool.not_eq_true'] at h; simp only [eval, read_tw h]
+  | zero _ _ | nonzero _ _ | bitClear _ _ | bitSet _ _ => simp only [plainC, Bool.not_eq_true'] at h; simp only [eval, read_tw h]
   | _ => simp only [eval, holds_tw]
 
 /-- `s` with other unknowns. -/
@@ -665,6 +665,12 @@ theorem eval_src {c : Cond} {τ : State} {p g : BitVec 64} {α : Ghost} {U : Nat
       congr 3
       split
       all_goals first | rfl | (rename_i h; rw [h])
+    | bitClear r _ | bitSet r _ =>
+      have e : (if r = Reg.x29 then τ.gpr .x29 else τ.gpr r) = τ.gpr r := by
+        split
+        · rename_i h; rw [h]
+        · rfl
+      simp only [eval, State.read, State.src, State.tw, State.gh, e]
     | _ => rfl
 
 /-- Every instruction leaves the frame pointer as it was, and no frame is

@@ -12,8 +12,8 @@ sampled as two groups of four, each with the layout of
 `vg_mlkem16_sample_ntt4_avx512` (`Sample4.lean`) in a working space of its
 own, by three functions:
 
-* `start(seeds = rdi, a = rsi, scratch = rdx)` writes the round constants
-  and the padded seeds of a group, as that function does first;
+* `start(seeds = rdi, a = rsi, scratch = rdx)` writes the padded
+  seeds of a group, as that function does first;
 * `squeeze8(p = rdi, q = rsi)` permutes the states of the groups with the
   working spaces `p` and `q` together, and squeezes a block of each, three
   times;
@@ -37,19 +37,17 @@ namespace VG.Impl.MlKem.X86_64.Sample8
 
 open VG.X86_64
 open VG.Impl.MlKem.X86_64.Sample4
-open VG.Impl.Sha3.X86_64.X4 (rcTable)
 
-/-- The round constants and the padded seeds of four states. -/
-def start : Prog isa := .block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4 ++ epi)
+/-- The padded seeds of four states. -/
+def start : Prog isa := .block (pro ++ absorb4 ++ epi)
 
 /-- The first 168 bytes of each of the four states at `p`, to `d + 504 k` for state `k`. -/
 def ext (p d : Reg) : List Instr := Impl.Sha3.X86_64.X4.unzip4 p d 0 0 504 5
 
 /-- Permute the eight states of `rdi` and `rsi` by `perm`, and squeeze a block of each to `r8` and `r9`. -/
 def step8With (perm : Prog isa) : Prog isa :=
-  .seq (.block [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 oRc))])
-    (.seq perm (.block (ext .rdi .r8 ++ ext .rsi .r9 ++
-      ([.alu .add .r8 (.imm 168), .alu .add .r9 (.imm 168)] : List Instr))))
+  .seq perm (.block (ext .rdi .r8 ++ ext .rsi .r9 ++
+      ([.alu .add .r8 (.imm 168), .alu .add .r9 (.imm 168)] : List Instr)))
 
 /-- `step8With`, with the permutation inlined, which the proofs are about. -/
 def step8 : Prog isa := step8With Impl.Sha3.X86_64.X4R.permute8R
@@ -59,7 +57,7 @@ def stepCall : Prog isa := .call "vg_mlkem16_sample8_step_avx512" (step8With Imp
 
 /-- The registers of `step8`, and the count of three squeezes in `r10`. -/
 def init8 : List Instr :=
-  [.mov .rcx (.reg .rdi), .alu .add .rcx (.imm (BitVec.ofNat 32 oBuf)), .mov .r8 (.reg .rcx),
+  [.mov .r8 (.reg .rdi), .alu .add .r8 (.imm (BitVec.ofNat 32 oBuf)),
     .mov .r9 (.reg .rsi), .alu .add .r9 (.imm (BitVec.ofNat 32 oBuf)), .mov32 .r10 (.imm 3)]
 
 /-- Three blocks of each of the eight states. -/

@@ -38,7 +38,7 @@ namespace VG.Proof.Argon2.X86_64.HPrime
 
 open VG VG.X86_64 VG.Impl.Argon2.X86_64.HPrime
 
-/-- Save the six caller registers and then the four-byte length prefix. -/
+/-- Save the five caller registers and then the four-byte length prefix. -/
 def setupMem (s : State) : Mem :=
   (saved.foldl (fun m rd => m.writeW (s.gpr .r8 + BitVec.ofNat 64 rd.2) (s.gpr rd.1)) s.mem).writeW
     (s.gpr .r8 + 832) ((s.gpr .rcx).setWidth 32)
@@ -56,8 +56,7 @@ theorem setupMem_frame (s : State) :
   apply store (d := 872) (w := 64) _ _ (by decide) (by decide)
   apply store (d := 864) (w := 64) _ _ (by decide) (by decide)
   apply store (d := 856) (w := 64) _ _ (by decide) (by decide)
-  apply store (d := 848) (w := 64) _ _ (by decide) (by decide)
-  exact store (Frame.refl _ _) 840 64 _ (by decide) (by decide)
+  exact store (Frame.refl _ _) 848 64 _ (by decide) (by decide)
 
 theorem setupMem_prefix (s : State) :
     Spec.Blake2.bytesAt (setupMem s) (s.gpr .r8 + 832) 4 =
@@ -79,7 +78,7 @@ theorem setupMem_saved (s : State) (r : Reg) (d : Nat) (hr : (r, d) ∈ saved) :
         m.readW (s.gpr .r8 + BitVec.ofNat 64 d) 64 :=
     Mem.readW_writeW_sep (Offset.sep _ (Or.inr lo) hi (by decide)) (by decide)
   simp only [saved, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hr
-  rcases hr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+  rcases hr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     simp (disch := decide) only [setupMem, saved, List.foldl_cons, List.foldl_nil,
       skip32, skip64, Mem.readW_writeW_self64]
 
@@ -100,7 +99,6 @@ theorem setup_ok (s : State) (hw : (⟨s.gpr .r8, 16384⟩ : Region) ∈ s.wr) :
       InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 d) n :=
     ⟨_, hw, Offset.contains_base _ h (by omega_using [h])⟩
   have w832 := write 832 4 (by decide)
-  have w840 := write 840 8 (by decide)
   have w848 := write 848 8 (by decide)
   have w856 := write 856 8 (by decide)
   have w864 := write 864 8 (by decide)
@@ -110,7 +108,7 @@ theorem setup_ok (s : State) (hw : (⟨s.gpr .r8, 16384⟩ : Region) ∈ s.wr) :
   simp only [setup, saved, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
     runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, State.store64, State.store32,
     ea_at, RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg,
-    w832, w840, w848, w856, w864, w872, w880, reduceCtorEq, ite_true, ite_false,
+    w832, w848, w856, w864, w872, w880, reduceCtorEq, ite_true, ite_false,
     Option.map_some, Option.some.injEq, exists_eq_left']
   refine ⟨rfl, rfl, rfl, rfl, rfl, fun r h1 h2 h3 h4 h5 => ?_, ?_, rfl, rfl⟩
   · simp only [RegUpd.gpr_setReg, h1, h2, h3, h4, h5, ite_false]
@@ -952,7 +950,7 @@ namespace VG.Proof.Argon2.X86_64.HPrime
 open VG VG.X86_64 VG.Impl.Argon2.X86_64.HPrime
 
 theorem restore_ok (original s : State) (base : s.gpr .rbx = original.gpr .r8)
-    (sp : s.gpr .rsp = original.gpr .rsp)
+    (sp : s.gpr .rsp = original.gpr .rsp) (bp : s.gpr .rbp = original.gpr .rbp)
     (readable : (⟨original.gpr .r8, 16384⟩ : Region) ∈ s.rd ++ s.wr)
     (values : ∀ r d, (r, d) ∈ saved →
       s.mem.readW (original.gpr .r8 + BitVec.ofNat 64 d) 64 = original.gpr r) :
@@ -962,13 +960,11 @@ theorem restore_ok (original s : State) (base : s.gpr .rbx = original.gpr .r8)
   have read (d : Nat) (h : d + 8 ≤ 16384) :
       InRegions (s.rd ++ s.wr) (original.gpr .r8 + BitVec.ofNat 64 d) 8 :=
     ⟨_, readable, Offset.contains_base _ h (by omega_arith)⟩
-  obtain r840 := read 840 (by decide)
   obtain r848 := read 848 (by decide)
   obtain r856 := read 856 (by decide)
   obtain r864 := read 864 (by decide)
   obtain r872 := read 872 (by decide)
   obtain r880 := read 880 (by decide)
-  obtain v840 := values .rbp 840 (by decide)
   obtain v848 := values .r12 848 (by decide)
   obtain v856 := values .r13 856 (by decide)
   obtain v864 := values .r14 864 (by decide)
@@ -978,13 +974,13 @@ theorem restore_ok (original s : State) (base : s.gpr .rbx = original.gpr .r8)
   simp only [restore, saved, List.map_cons, List.map_nil, runBlock_cons,
     runStep_some, runBlock_nil, exec, readSrc, State.load64, ea_at,
     RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg,
-    base, r840, r848, r856, r864, r872, r880, v840, v848, v856, v864, v872, v880,
+    base, r848, r856, r864, r872, r880, v848, v856, v864, v872, v880,
     reduceCtorEq, ite_true, ite_false, Option.map_some, Option.some.injEq,
     exists_eq_left']
   refine ⟨fun r hr => ?_, trivial, trivial, trivial⟩
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp only [reduceCtorEq, ite_true, ite_false, sp]
+    simp only [reduceCtorEq, ite_true, ite_false, sp, bp]
 
 end VG.Proof.Argon2.X86_64.HPrime
 end
@@ -1399,7 +1395,9 @@ theorem code_wp (v : Proof.Blake2.X86_64.Backend) (s : State) (pre : localContra
   obtain baseX := hx.rbx.trans baseB
   obtain spX := hx.rsp.trans spB
   obtain readable : workR s ∈ x.rd ++ x.wr := List.mem_append_right _ (wrX.symm ▸ work)
-  refine (restore_ok s x baseX spX readable values).mono ?_
+  obtain bpX : x.gpr .rbp = s.gpr .rbp := (hx.regs _ (by decide) (by decide) (by decide)).trans
+    ((kb.regs _ (by decide)).trans (ha.other _ (by decide) (by decide) (by decide) (by decide) (by decide)))
+  refine (restore_ok s x baseX spX bpX readable values).mono ?_
   rintro t ⟨regs, mem, _, _⟩
   refine ⟨?_, regs, ?_⟩
   · change bytesAt t.mem (s.gpr .rdx) (s.gpr .rcx).toNat = _

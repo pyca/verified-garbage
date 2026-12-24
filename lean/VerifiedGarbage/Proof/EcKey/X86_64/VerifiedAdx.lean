@@ -78,6 +78,9 @@ theorem pk_x86_adx (hL : Weierstrass.Law Spec.P256.curve)
     pk_inlineOk_adx (by
       rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [loadsMxcsr_erase]]
       show publicKeyP256AdxErased.allInstrs _ = true
+      lit_decide) (by
+      rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [Taint.clobbers_erase]]
+      show publicKeyP256AdxErased.allInstrs _ = true
       lit_decide) (by lit_decide) s hs
 
 

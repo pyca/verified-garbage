@@ -65,7 +65,7 @@ theorem djFWf1024z : DjF16.DjFWf (narrowK kem1024w 25632) := by kem_wf dc16Wf102
 theorem djHWf1024z : DjF16.DjHWf (narrowK kem1024w 25632) := by kem_wf djFWf1024z
 
 theorem djtWf1024z : DjF16.DjTWf (narrowK kem1024w 25632) where
-  rbpIn := djtWf1024.rbpIn
+  r13In := djtWf1024.r13In
   zT := djtWf1024.zT
   jT := djtWf1024.jT
   kT := djtWf1024.kT
@@ -625,7 +625,7 @@ theorem djFWf768z : DjF16.DjFWf (narrowK kem768w scr768) := by kem_wf dc16Wf768z
 theorem djHWf768z : DjF16.DjHWf (narrowK kem768w scr768) := by kem_wf djFWf768z
 
 theorem djtWf768z : DjF16.DjTWf (narrowK kem768w scr768) where
-  rbpIn := djtWf768.rbpIn
+  r13In := djtWf768.r13In
   zT := djtWf768.zT
   jT := djtWf768.jT
   kT := djtWf768.kT

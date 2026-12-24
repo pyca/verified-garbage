@@ -28,8 +28,8 @@ of coefficients accepted, `a3` the chunks left and `q` in `t3`. A candidate
 
 Three blocks (504 bytes, 168 chunks) almost always give 256 coefficients,
 so the function tries `N = 168` first, and only if that leaves `j < 256`
-tries again from the start with `N = 280` (840 bytes), as on AArch64
-(`Impl/MlKem/AArch64/Sample.lean`). It returns `j >> 8`: 1 if `j = 256`.
+tries again from the start with `N = 280` (840 bytes).
+It returns `j >> 8`: 1 if `j = 256`.
 
 The function has no stack frame of its own; the sponge functions' frames
 use the 1168 bytes below the stack pointer.

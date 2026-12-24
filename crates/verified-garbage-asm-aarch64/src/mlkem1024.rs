@@ -30,7 +30,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_x2_sha3_keccak_sha3(ek: *con
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
 bl {vg_mlkem1024_encaps_body_x2_sha3_keccak_sha3}
-.inst 0xf9000be0,0xf94007e0,0xd2980001
+.inst 0xf9000be0,0xf94007e0,0xd28a2001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
@@ -75,7 +75,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_h_x2_sha3_keccak_sha3(ek: *c
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e5
 bl {vg_mlkem1024_encaps_h_body_x2_sha3_keccak_sha3}
-.inst 0xf9000be0,0xf94007e0,0xd2980001
+.inst 0xf9000be0,0xf94007e0,0xd28a2001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
@@ -117,7 +117,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen_matrix_x2_sha3_keccak_sha3(s
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_keygen_matrix_body_x2_sha3_keccak_sha3}
-.inst 0xf9000be0,0xf94007e0,0xd2980001
+.inst 0xf9000be0,0xf94007e0,0xd28a2001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
@@ -158,7 +158,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_matrix_x2_sha3_keccak_sha3(d
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_decaps_matrix_body_x2_sha3_keccak_sha3}
-.inst 0xf9000be0,0xf94007e0,0xd2980001
+.inst 0xf9000be0,0xf94007e0,0xd28a2001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
@@ -201,7 +201,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_x2_sha3(ek: *const [u8; 1568
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
 bl {vg_mlkem1024_encaps_body_x2_sha3}
-.inst 0xf9000be0,0xf94007e0,0xd2980001
+.inst 0xf9000be0,0xf94007e0,0xd28a2001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
@@ -246,7 +246,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_h_x2_sha3(ek: *const [u8; 15
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e5
 bl {vg_mlkem1024_encaps_h_body_x2_sha3}
-.inst 0xf9000be0,0xf94007e0,0xd2980001
+.inst 0xf9000be0,0xf94007e0,0xd28a2001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
@@ -288,7 +288,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen_matrix_x2_sha3(seed: *const 
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_keygen_matrix_body_x2_sha3}
-.inst 0xf9000be0,0xf94007e0,0xd2980001
+.inst 0xf9000be0,0xf94007e0,0xd28a2001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
@@ -329,7 +329,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_matrix_x2_sha3(dk: *const [u
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_decaps_matrix_body_x2_sha3}
-.inst 0xf9000be0,0xf94007e0,0xd2980001
+.inst 0xf9000be0,0xf94007e0,0xd28a2001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
@@ -368,7 +368,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps(ek: *const [u8; 1568], m: *c
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
 bl {vg_mlkem1024_encaps_body}
-.inst 0xf9000be0,0xf94007e0,0xd2980001
+.inst 0xf9000be0,0xf94007e0,0xd28a2001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
@@ -409,7 +409,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_h(ek: *const [u8; 1568], h: 
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e5
 bl {vg_mlkem1024_encaps_h_body}
-.inst 0xf9000be0,0xf94007e0,0xd2980001
+.inst 0xf9000be0,0xf94007e0,0xd28a2001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
@@ -447,7 +447,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen_matrix(seed: *const [u8; 64]
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_keygen_matrix_body}
-.inst 0xf9000be0,0xf94007e0,0xd2980001
+.inst 0xf9000be0,0xf94007e0,0xd28a2001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
@@ -484,7 +484,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_matrix(dk: *const [u8; 11368
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_decaps_matrix_body}
-.inst 0xf9000be0,0xf94007e0,0xd2980001
+.inst 0xf9000be0,0xf94007e0,0xd28a2001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
@@ -606,16 +606,16 @@ pub(crate) mod vg_mlkem1024_keygen_matrix_core;
 pub(crate) mod vg_mlkem1024_pair_14;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3.rs"]
-pub(crate) mod vg_mlkem1024_pair_prf_840_1176_4248_944_25752_10_3_3;
+#[path = "internal/vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_3_3.rs"]
+pub(crate) mod vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_3_3;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3.rs"]
-pub(crate) mod vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3;
+#[path = "internal/vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_6_3.rs"]
+pub(crate) mod vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_6_3;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3.rs"]
-pub(crate) mod vg_mlkem1024_pair_prf_840_1176_4248_944_25752_8_0_3;
+#[path = "internal/vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_3.rs"]
+pub(crate) mod vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_3;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem16_cbd2.rs"]
@@ -658,16 +658,16 @@ pub(crate) mod vg_mlkem_decompress11;
 pub(crate) mod vg_mlkem_decompress5;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem_dot4_1024_1024.rs"]
-pub(crate) mod vg_mlkem_dot4_1024_1024;
+#[path = "internal/vg_mlkem_dot4_2048_544.rs"]
+pub(crate) mod vg_mlkem_dot4_2048_544;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem_dot4_2048_1024.rs"]
-pub(crate) mod vg_mlkem_dot4_2048_1024;
+#[path = "internal/vg_mlkem_dot4_2176_544.rs"]
+pub(crate) mod vg_mlkem_dot4_2176_544;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem_dot4_4096_1024.rs"]
-pub(crate) mod vg_mlkem_dot4_4096_1024;
+#[path = "internal/vg_mlkem_dot4_544_544.rs"]
+pub(crate) mod vg_mlkem_dot4_544_544;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_encode12.rs"]

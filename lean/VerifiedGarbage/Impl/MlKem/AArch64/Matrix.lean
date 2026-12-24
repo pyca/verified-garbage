@@ -10,7 +10,7 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
 room for the matrix `Â` and a flag, a 64-bit word. Key generation with
 16-bit polynomials (`Kem16P.keyGen`) keeps `Â` there: once the keys are
 written, and before the epilogue, where every `SampleNTT` succeeded (`x24` is
-1) it copies each entry of `Â`, 512 bytes in the first half of its 1024-byte
+1) it copies each entry of `Â`, the first 512 bytes of its 544-byte
 slot of `scratch`, to the bytes after the key, and sets the flag
 (`keepMat`).
 
@@ -35,7 +35,7 @@ the key in `dk` (whose pointer is in `x3`), and the flag, after them, set to `x2
 def keepMatAt (L : KemLay) : Prog isa :=
   .ite (.zero .x .x24) (.block [])
     (.seq (seqs ((List.range (L.k * L.k)).map fun e =>
-        Impl.MlDsa.AArch64.PreparedKey.copy (.x3, L.dkLen + 512 * e) (.x27, KG.AH + 1024 * e) 512))
+        Impl.MlDsa.AArch64.PreparedKey.copy (.x3, L.dkLen + 512 * e) (.x27, KG.AH + 544 * e) 512))
       (.block [.str .x .x24 .x3 (L.dkLen + 512 * L.k * L.k)]))
 
 /-- `keepMatAt`, with `dk`'s pointer loaded from `scratch` (`DK`) into `x3`. -/

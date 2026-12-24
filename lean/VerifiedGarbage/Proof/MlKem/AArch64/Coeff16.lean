@@ -64,7 +64,7 @@ theorem polyIsW16_of_bytes' {m : Mem} {p : Addr} {f : Poly} {old : Nat → Byte}
   polyIsW16_of_bytes fun j hj => by rw [h j hj, ite_eq_left hj]
 
 /-- A byte of the polynomial at `p` after a vector is stored at byte `2 t` of it. -/
-theorem write16_byte (m : Mem) (p : Addr) {t j : Nat} (ht : 2 * t + 16 ≤ 512) (hj : j < 512)
+theorem write16_byte (m : Mem) (p : Addr) {t j : Nat} (ht : 2 * t + 16 ≤ 2 ^ 17 + 16) (hj : j < 512)
     (x : BitVec 128) :
     m.write (p + BitVec.ofNat 64 (2 * t)) 16 x (p + BitVec.ofNat 64 j) =
       if 2 * t ≤ j ∧ j < 2 * t + 16 then vbyte x (j - 2 * t) else m (p + BitVec.ofNat 64 j) := by
@@ -77,7 +77,7 @@ theorem write16_byte (m : Mem) (p : Addr) {t j : Nat} (ht : 2 * t + 16 ≤ 512) 
   · rw [ite_eq_right c, ite_eq_right (by omega_using [ht]), ite_eq_right (by omega_using [c])]
 
 /-- A 16-bit coefficient after a vector of eight is stored at coefficient `t`. -/
-theorem coeffAtW16_write (m : Mem) (p : Addr) {t i : Nat} (ht : t + 8 ≤ 256) (hi : i < 256)
+theorem coeffAtW16_write (m : Mem) (p : Addr) {t i : Nat} (ht : t + 8 ≤ 2 ^ 16) (hi : i < 256)
     (x : BitVec 128) :
     coeffAtW 16 (m.write (p + BitVec.ofNat 64 (2 * t)) 16 x) p i =
       if t ≤ i ∧ i < t + 8 then vhalf x (i - t) else coeffAtW 16 m p i := by
@@ -103,7 +103,7 @@ theorem CoeffsInW.write16 {m : Mem} {p : Addr} {S S' : Nat → Prop} [DecidableP
     {x : BitVec 128} (hx : ∀ e < 8, vhalf x e = G (t + e))
     (hS : ∀ i < 256, (S' i ↔ S i ∨ (t ≤ i ∧ i < t + 8))) :
     CoeffsInW (m.write (p + BitVec.ofNat 64 (2 * t)) 16 x) p S' G old := fun i hi => by
-  rw [coeffAtW16_write _ _ ht hi, h i hi]
+  rw [coeffAtW16_write _ _ (Nat.le_trans ht (by decide)) hi, h i hi]
   by_cases c : t ≤ i ∧ i < t + 8
   · rw [ite_eq_left c, ite_eq_left ((hS i hi).2 (Or.inr c)), hx _ (by omega_using [c]),
       show t + (i - t) = i by omega_using [c]]

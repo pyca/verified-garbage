@@ -176,9 +176,9 @@ call {vg_mlkem_compress_encode}
 213:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 213b
-.base64 "TInvSIPHAEiJ3kiBxgB4AAC5iAAAAA=="
+.base64 "TInvSIPHAEiJ3kiBxgB4AAC5IgAAAA=="
 214:
-.base64 "SIsGSIkHSIPHCEiDxghIg+kB"
+.base64 "SIsGSIkHSItGCEiJRwhIi0YQSIlHEEiLRhhIiUcYSIPHIEiDxiBIg+kB"
 jne 214b
 .base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAAww=="
 .p2align 6"#,

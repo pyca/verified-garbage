@@ -6,7 +6,6 @@
 
 vg_p384_mul_base_ifma:
 	mov QWORD PTR [rdi+1456], rbx
-	mov QWORD PTR [rdi+1464], rbp
 	mov QWORD PTR [rdi+1472], r12
 	mov QWORD PTR [rdi+1480], r13
 	mov QWORD PTR [rdi+1488], r14
@@ -3847,7 +3846,6 @@ vg_p384_mul_base_ifma:
 	call {vg_p384_mul_mod_p_adx}
 	mov rsi, r12
 	mov rbx, QWORD PTR [rdi+1456]
-	mov rbp, QWORD PTR [rdi+1464]
 	mov r12, QWORD PTR [rdi+1472]
 	mov r13, QWORD PTR [rdi+1480]
 	mov r14, QWORD PTR [rdi+1488]

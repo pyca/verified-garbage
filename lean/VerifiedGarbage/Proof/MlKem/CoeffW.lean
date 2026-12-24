@@ -38,9 +38,13 @@ theorem cAddr_false (p : Addr) (i : Nat) : cAddr false p i = coeffAddr p i := rf
 
 theorem cs_eq (w16 : Bool) : cs w16 = if w16 then 2 else 4 := cw_bytes w16
 
-/-- A 32-bit store at coefficient `i` stays in the 1024-byte slot of a polynomial. -/
-theorem cs_store_le (w16 : Bool) {i : Nat} (hi : i < 256) : cs w16 * i + 4 ≤ 1024 := by
-  cases w16 <;> simp only [cs_eq, Bool.false_eq_true, ite_false, ite_true] <;> omega_using [hi]
+/-- The slot of a polynomial with 16-bit coefficients: its 512 bytes, and 32 that the sampler,
+which stores eight coefficients at a time, may write after them. -/
+abbrev slotRegion (p : Addr) : Region := ⟨p, 544⟩
+
+/-- A 32-bit store at coefficient `i` stays in the slot of a polynomial. -/
+theorem cs_store_le {i : Nat} (hi : i < 256) : cs true * i + 4 ≤ 544 := by
+  simp only [cs_eq, ite_true]; omega_using [hi]
 
 theorem cAddr_add (w16 : Bool) (p : Addr) (j k : Nat) :
     cAddr w16 p j + BitVec.ofNat 64 (cs w16 * k) = cAddr w16 p (j + k) := by
@@ -114,38 +118,10 @@ theorem coeffAtW_writeW32 {w16 : Bool} (m : Mem) (p : Addr) {i j : Nat} (hi : i 
   · rw [ite_eq_right e, ite_eq_right (Ne.symm e)]
     split <;> simp
 
-/-- A 32-bit store at a coefficient stays in the polynomial's 1024 bytes. -/
-theorem cAddr_contains4 (w16 : Bool) (p : Addr) {i : Nat} (hi : i < 256) :
-    (polyRegion p).Contains (cAddr w16 p i) 4 := by
-  cases w16
-  · exact coeff_contains p (show i < n from hi)
-  · show (polyRegion p).Contains (p + BitVec.ofNat 64 (2 * i)) 4
-    exact Offset.contains_base p (by omega_using [hi]) (by omega_using [hi])
-
-/-- A coefficient of a polynomial in a region the frame does not write. -/
-theorem coeffAtW_frame {w16 : Bool} {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr}
-    (hd : ∀ r ∈ rs, (polyRegion p).Disjoint r) {i : Nat} (hi : i < 256) :
-    coeffAtW (cw w16) m' p i = coeffAtW (cw w16) m p i := by
-  cases w16
-  · show coeffAtW 32 m' p i = coeffAtW 32 m p i
-    exact hf.readW (r := polyRegion p) (Offset.contains_base p (by omega_using [hi]) (by omega_using [hi])) hd (by decide)
-  · show coeffAtW 16 m' p i = coeffAtW 16 m p i
-    exact hf.readW (r := polyRegion p) (Offset.contains_base p (by omega_using [hi]) (by omega_using [hi])) hd (by decide)
-
-/-- A polynomial in a region the frame does not write. -/
-theorem polyAtW_frame {w16 : Bool} {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr}
-    (hd : ∀ r ∈ rs, (polyRegion p).Disjoint r) : polyAtW (cw w16) m' p = polyAtW (cw w16) m p := by
-  simp only [polyAtW]
-  exact Vector.ext fun i hi => by simp only [Vector.getElem_ofFn, coeffAtW_frame hf hd hi]
-
-theorem reducedW_frame {w16 : Bool} {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr}
-    (hd : ∀ r ∈ rs, (polyRegion p).Disjoint r) (hr : ReducedW (cw w16) m p) : ReducedW (cw w16) m' p :=
-  fun i hi => by rw [coeffAtW_frame hf hd hi]; exact hr i hi
-
-theorem polyIsW_frame_poly {w16 : Bool} {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr}
-    {f : Poly} (hd : ∀ r ∈ rs, (polyRegion p).Disjoint r) (h : PolyIsW (cw w16) m p f) :
-    PolyIsW (cw w16) m' p f :=
-  ⟨reducedW_frame hf hd h.1, by rw [polyAtW_frame hf hd]; exact h.2⟩
+/-- A 32-bit store at a coefficient stays in the polynomial's slot. -/
+theorem cAddr_contains4 (p : Addr) {i : Nat} (hi : i < 256) :
+    (slotRegion p).Contains (cAddr true p i) 4 :=
+  Offset.contains_base p (cs_store_le hi) (show 2 * i < 2 ^ 64 by omega_using [hi])
 
 /-- The bytes a polynomial's coefficients take at `p`: 512 with 16 bits, 1024 with 32. -/
 abbrev coeffRegion (w16 : Bool) (p : Addr) : Region := ⟨p, if w16 then 512 else 1024⟩
@@ -169,11 +145,29 @@ theorem reducedW_frameC {w16 : Bool} {rs : List Region} {m m' : Mem} (hf : Frame
     (hd : ∀ r ∈ rs, (coeffRegion w16 p).Disjoint r) (hr : ReducedW (cw w16) m p) : ReducedW (cw w16) m' p :=
   fun i hi => by rw [coeffAtW_frameC hf hd hi]; exact hr i hi
 
-/-- The coefficients' bytes are within the polynomial's 1024. -/
-theorem coeffRegion_sub (w16 : Bool) (p : Addr) : Region.Sub (coeffRegion w16 p) (polyRegion p) := by
-  cases w16
-  · exact fun _ h => h
-  · exact Region.sub_prefix (by decide)
+/-- The coefficients' bytes are within the polynomial's slot. -/
+theorem coeffRegion_sub (p : Addr) : Region.Sub (coeffRegion true p) (slotRegion p) :=
+  Region.sub_prefix (by decide)
+
+/-- A coefficient of a polynomial in a slot the frame does not write. -/
+theorem coeffAtW_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr}
+    (hd : ∀ r ∈ rs, (slotRegion p).Disjoint r) {i : Nat} (hi : i < 256) :
+    coeffAtW (cw true) m' p i = coeffAtW (cw true) m p i :=
+  coeffAtW_frameC hf (fun r hr => (hd r hr).sub_left (coeffRegion_sub p)) hi
+
+/-- A polynomial in a slot the frame does not write. -/
+theorem polyAtW_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr}
+    (hd : ∀ r ∈ rs, (slotRegion p).Disjoint r) : polyAtW (cw true) m' p = polyAtW (cw true) m p :=
+  polyAtW_frameC hf fun r hr => (hd r hr).sub_left (coeffRegion_sub p)
+
+theorem reducedW_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr}
+    (hd : ∀ r ∈ rs, (slotRegion p).Disjoint r) (hr : ReducedW (cw true) m p) : ReducedW (cw true) m' p :=
+  reducedW_frameC hf (fun r hr => (hd r hr).sub_left (coeffRegion_sub p)) hr
+
+theorem polyIsW_frame_poly {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr}
+    {f : Poly} (hd : ∀ r ∈ rs, (slotRegion p).Disjoint r) (h : PolyIsW (cw true) m p f) :
+    PolyIsW (cw true) m' p f :=
+  ⟨reducedW_frame hf hd h.1, by rw [polyAtW_frame hf hd]; exact h.2⟩
 
 /-- The coefficients at `p`: the first `t` of them are `G`'s, the others `old`'s. -/
 def CoeffsUpToW (w16 : Bool) (m : Mem) (p : Addr) (t : Nat) (G old : Nat → BitVec (cw w16)) : Prop :=

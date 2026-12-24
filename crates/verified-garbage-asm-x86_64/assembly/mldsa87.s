@@ -111,11 +111,11 @@ vg_mldsa87_keygen_avx2:
 	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_mldsa_rej_bounded_poly_avx2}
 	mov QWORD PTR [rsp+56], rax
-	lea rax, {vg_keccak_absorb_scratch}
+	lea rax, {vg_keccak_absorb_scratch_bmi2}
 	mov QWORD PTR [rsp+64], rax
-	lea rax, {vg_keccak_pad_scratch}
+	lea rax, {vg_keccak_pad_scratch_bmi2}
 	mov QWORD PTR [rsp+72], rax
-	lea rax, {vg_keccak_squeeze_scratch}
+	lea rax, {vg_keccak_squeeze_scratch_bmi2}
 	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_mldsa_rej_ntt_poly7_absorb_avx2}
 	mov QWORD PTR [rsp+88], rax
@@ -345,6 +345,115 @@ vg_mldsa87_pk_tr_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	ret
+	.p2align 6
+
+vg_mldsa87_pk_tr_bmi2:
+	mov QWORD PTR [rdx+840], rbx
+	mov QWORD PTR [rdx+848], rbp
+	mov QWORD PTR [rdx+856], r12
+	mov QWORD PTR [rdx+864], r13
+	mov QWORD PTR [rdx+872], r14
+	mov QWORD PTR [rdx+880], r15
+	mov rbx, rdx
+	mov r12, rdi
+	mov r13, rsi
+	mov r15d, 1
+	xor eax, eax
+	mov QWORD PTR [rbx], rax
+	mov QWORD PTR [rbx+8], rax
+	mov QWORD PTR [rbx+16], rax
+	mov QWORD PTR [rbx+24], rax
+	mov QWORD PTR [rbx+32], rax
+	mov QWORD PTR [rbx+40], rax
+	mov QWORD PTR [rbx+48], rax
+	mov QWORD PTR [rbx+56], rax
+	mov QWORD PTR [rbx+64], rax
+	mov QWORD PTR [rbx+72], rax
+	mov QWORD PTR [rbx+80], rax
+	mov QWORD PTR [rbx+88], rax
+	mov QWORD PTR [rbx+96], rax
+	mov QWORD PTR [rbx+104], rax
+	mov QWORD PTR [rbx+112], rax
+	mov QWORD PTR [rbx+120], rax
+	mov QWORD PTR [rbx+128], rax
+	mov QWORD PTR [rbx+136], rax
+	mov QWORD PTR [rbx+144], rax
+	mov QWORD PTR [rbx+152], rax
+	mov QWORD PTR [rbx+160], rax
+	mov QWORD PTR [rbx+168], rax
+	mov QWORD PTR [rbx+176], rax
+	mov QWORD PTR [rbx+184], rax
+	mov QWORD PTR [rbx+192], rax
+	mov rdi, rbx
+	add rdi, 0
+	mov esi, 136
+	xor edx, edx
+	mov rcx, r12
+	add rcx, 0
+	mov r8d, 2592
+	mov r9, rbx
+	add r9, 200
+	call {vg_keccak_absorb_scratch_bmi2}
+	mov rdi, rbx
+	add rdi, 0
+	mov esi, 136
+	mov edx, 8
+	mov ecx, 31
+	mov r8, rbx
+	add r8, 200
+	call {vg_keccak_pad_scratch_bmi2}
+	mov rdi, rbx
+	add rdi, 0
+	mov esi, 136
+	xor edx, edx
+	mov rcx, r13
+	add rcx, 0
+	mov r8d, 64
+	mov r9, rbx
+	add r9, 200
+	call {vg_keccak_squeeze_scratch_bmi2}
+	mov eax, r15d
+	mov r15, QWORD PTR [rbx+880]
+	mov r14, QWORD PTR [rbx+872]
+	mov r13, QWORD PTR [rbx+864]
+	mov r12, QWORD PTR [rbx+856]
+	mov rbp, QWORD PTR [rbx+848]
+	mov rbx, QWORD PTR [rbx+840]
+	pxor xmm0, xmm0
+	pxor xmm1, xmm1
+	pxor xmm2, xmm2
+	pxor xmm3, xmm3
+	pxor xmm4, xmm4
+	pxor xmm5, xmm5
+	pxor xmm6, xmm6
+	pxor xmm7, xmm7
+	pxor xmm8, xmm8
+	pxor xmm9, xmm9
+	pxor xmm10, xmm10
+	pxor xmm11, xmm11
+	pxor xmm12, xmm12
+	pxor xmm13, xmm13
+	pxor xmm14, xmm14
+	pxor xmm15, xmm15
+	xor r11d, r11d
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rsp], r11
+	sub rsp, 24
+	test byte ptr [rsp], 0
+	movdqu XMMWORD PTR [rsp+8], xmm0
+	mov QWORD PTR [rsp], r11
+	add rsp, 24
+	add rsp, 8
+	xor eax, eax
+	xor ecx, ecx
+	xor edx, edx
+	xor esi, esi
+	xor edi, edi
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
 	ret
 	.p2align 6
 
@@ -2028,13 +2137,13 @@ vg_mldsa87_verify_avx2:
 	mov QWORD PTR [rsp+144], rax
 	lea rax, {vg_mldsa_unpack_t1_avx2}
 	mov QWORD PTR [rsp+152], rax
-	lea rax, {vg_keccak_absorb_scratch}
+	lea rax, {vg_keccak_absorb_scratch_bmi2}
 	mov QWORD PTR [rsp+160], rax
-	lea rax, {vg_keccak_pad_scratch}
+	lea rax, {vg_keccak_pad_scratch_bmi2}
 	mov QWORD PTR [rsp+168], rax
-	lea rax, {vg_keccak_squeeze_scratch}
+	lea rax, {vg_keccak_squeeze_scratch_bmi2}
 	mov QWORD PTR [rsp+176], rax
-	lea rax, {vg_mldsa_sample_in_ball}
+	lea rax, {vg_mldsa_sample_in_ball_bmi2}
 	mov QWORD PTR [rsp+184], rax
 	call {vg_mldsa87_verify_shared}
 	add rsp, 200
@@ -2102,13 +2211,13 @@ vg_mldsa87_verify_prepared_matrix_avx2:
 	mov QWORD PTR [rsp+144], rax
 	lea rax, {vg_mldsa_unpack_t1_avx2}
 	mov QWORD PTR [rsp+152], rax
-	lea rax, {vg_keccak_absorb_scratch}
+	lea rax, {vg_keccak_absorb_scratch_bmi2}
 	mov QWORD PTR [rsp+160], rax
-	lea rax, {vg_keccak_pad_scratch}
+	lea rax, {vg_keccak_pad_scratch_bmi2}
 	mov QWORD PTR [rsp+168], rax
-	lea rax, {vg_keccak_squeeze_scratch}
+	lea rax, {vg_keccak_squeeze_scratch_bmi2}
 	mov QWORD PTR [rsp+176], rax
-	lea rax, {vg_mldsa_sample_in_ball}
+	lea rax, {vg_mldsa_sample_in_ball_bmi2}
 	mov QWORD PTR [rsp+184], rax
 	call {vg_mldsa87_verify_prepared_matrix_shared}
 	add rsp, 200
@@ -2540,13 +2649,13 @@ vg_mldsa87_verify_message_cached_avx2:
 	mov QWORD PTR [rsp+72], rax
 	lea rax, {vg_mldsa_unpack_t1_avx2}
 	mov QWORD PTR [rsp+80], rax
-	lea rax, {vg_keccak_absorb_scratch}
+	lea rax, {vg_keccak_absorb_scratch_bmi2}
 	mov QWORD PTR [rsp+88], rax
-	lea rax, {vg_keccak_pad_scratch}
+	lea rax, {vg_keccak_pad_scratch_bmi2}
 	mov QWORD PTR [rsp+96], rax
-	lea rax, {vg_keccak_squeeze_scratch}
+	lea rax, {vg_keccak_squeeze_scratch_bmi2}
 	mov QWORD PTR [rsp+104], rax
-	lea rax, {vg_mldsa_sample_in_ball}
+	lea rax, {vg_mldsa_sample_in_ball_bmi2}
 	mov QWORD PTR [rsp+112], rax
 	call {vg_mldsa87_verify_message_cached_shared}
 	add rsp, 120
@@ -2622,13 +2731,13 @@ vg_mldsa87_verify_message_prepared_matrix_avx2:
 	mov QWORD PTR [rsp+72], rax
 	lea rax, {vg_mldsa_unpack_t1_avx2}
 	mov QWORD PTR [rsp+80], rax
-	lea rax, {vg_keccak_absorb_scratch}
+	lea rax, {vg_keccak_absorb_scratch_bmi2}
 	mov QWORD PTR [rsp+88], rax
-	lea rax, {vg_keccak_pad_scratch}
+	lea rax, {vg_keccak_pad_scratch_bmi2}
 	mov QWORD PTR [rsp+96], rax
-	lea rax, {vg_keccak_squeeze_scratch}
+	lea rax, {vg_keccak_squeeze_scratch_bmi2}
 	mov QWORD PTR [rsp+104], rax
-	lea rax, {vg_mldsa_sample_in_ball}
+	lea rax, {vg_mldsa_sample_in_ball_bmi2}
 	mov QWORD PTR [rsp+112], rax
 	call {vg_mldsa87_verify_message_prepared_matrix_shared}
 	add rsp, 120

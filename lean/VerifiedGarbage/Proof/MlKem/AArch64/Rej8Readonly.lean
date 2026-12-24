@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Proof.MlKem.CoeffW
 public import VerifiedGarbage.Proof.Framework.Covers
 public import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Table
 public import VerifiedGarbage.Proof.MlKem.Mem
@@ -67,7 +68,7 @@ theorem TableArtifact.vector {m : Mem} {p : Addr} (h : TableArtifact m p)
 structure TableReady (s : State) (a : Addr) : Prop where
   artifact : TableArtifact s.mem (s.gpr .x16)
   readable : Covers [⟨s.gpr .x16,4096⟩] (s.rd++s.wr)
-  apart : (Region.mk (s.gpr .x16) 4096).Disjoint (polyRegion a)
+  apart : (Region.mk (s.gpr .x16) 4096).Disjoint (slotRegion a)
 
 theorem table_sub (p : Addr) {mask : Nat} (hm : mask<256) :
     Region.Sub ⟨p+BitVec.ofNat 64 (16*mask),16⟩ ⟨p,4096⟩ :=
@@ -81,7 +82,7 @@ theorem TableReady.read {s : State} {a : Addr} (h : TableReady s a)
 
 theorem TableReady.disjoint {s : State} {a : Addr} (h : TableReady s a)
     {mask : Nat} (hm : mask<256) :
-    (Region.mk (s.gpr .x16+BitVec.ofNat 64 (16*mask)) 16).Disjoint (polyRegion a) :=
+    (Region.mk (s.gpr .x16+BitVec.ofNat 64 (16*mask)) 16).Disjoint (slotRegion a) :=
   h.apart.sub_left (table_sub _ hm)
 
 theorem TableArtifact.frame {m m' : Mem} {p : Addr} {rs : List Region}

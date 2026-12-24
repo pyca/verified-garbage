@@ -499,6 +499,12 @@ def Instr.ins : Instr → List Ins
     [{ mnem := "vpblendmq", ops := [zo d.num, zo a.num, zo b.num], mask := (Enc.kNum k, false) }]
   | .kBroadcastLoad d k m =>
     [{ mnem := "vpbroadcastq", ops := [zo d.num, .mem m 64], mask := (Enc.kNum k, false) }]
+  | .kAddSub sub d k a b =>
+    [{ mnem := if sub then "vpsubq" else "vpaddq", ops := [yo d.num, yo a.num, yo b.num],
+       mask := (Enc.kNum k, false) }]
+  | .kAddSubBcst sub d k a m =>
+    [{ mnem := if sub then "vpsubq" else "vpaddq", ops := [yo d.num, yo a.num, .mem m 64 (some 4)],
+       mask := (Enc.kNum k, false) }]
   | .stmxcsr m => [.op "stmxcsr" [.mem m 32]]
   | .ldmxcsr m => [.op "ldmxcsr" [.mem m 32]]
   | .lfence => [.op "lfence" []]
@@ -563,13 +569,13 @@ def Instr.memOps : Instr → List MemOp
   | .vpbroadcastdZ _ m | .zbcstd _ _ _ m | .vmovshdupLoad _ m
   | .evLoad _ m | .evStore m _ | .evMadd52Load _ _ _ m | .kLoad _ _ m | .kStore m _ _
   | .kLoad8 _ _ m | .kStore8 m _ _ | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _ | .e5Load _ m | .e5Store m _
-  | .e5Broadcast _ m | .kBroadcastLoad _ _ m
+  | .e5Broadcast _ m | .kBroadcastLoad _ _ m | .kAddSubBcst _ _ _ _ m
   | .stmxcsr m | .ldmxcsr m | .callm m
   | .storeImm8 m _ | .movLow8 _ m | .movLow16 _ m | .cmpMem _ m _ | .lea32 _ m | .movdqaStore m _ => [m]
   | .shift32 .. | .bswap32 _ | .rorx32 .. | .andn32 .. | .rorx .. | .andn .. | .bswap _
   | .shift .. | .shiftCl .. | .shiftx .. | .movImm64 .. | .leaSym .. | .inc _ | .dec _ | .movqR .. | .xop _ | .vop _
   | .vpmovmskb .. | .zop _ | .eop _ | .e5op _ | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq .. | .evMaskAddQ ..
-  | .kmovwK .. | .kmovwR .. | .kxorw .. | .vpblendmq ..
+  | .kmovwK .. | .kmovwR .. | .kxorw .. | .vpblendmq .. | .kAddSub ..
   | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr .. | .popcnt .. | .bitScan ..
   | .movzx8r .. | .movzx16r .. | .movzx16rq .. | .cmp8 .. | .shl8 .. | .inc32 _ | .dec32 _ | .neg _
   | .imul32 .. | .bt32 .. | .bts32 .. | .cmov32 ..

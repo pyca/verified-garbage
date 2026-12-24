@@ -223,7 +223,7 @@ theorem setup_ok {s : State} {base p : Addr} (hc : s.gpr .rcx = base)
       rw [k₃.2.1]; intro rd hrd
       rw [sv₂ rd hrd]
       simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hrd
-      rcases hrd with rfl | rfl | rfl | rfl | rfl | rfl <;> exact k₁.1 _ (by decide)
+      rcases hrd with rfl | rfl | rfl | rfl | rfl <;> exact k₁.1 _ (by decide)
     exact sv.outside o' (by omega_arith)
   · rw [e', e₉, e₈, e₇, k₆.2.1, e₅, e₄]
     simp (config := {decide := true}) only [Fun.update_apply, ite_true, ite_false]

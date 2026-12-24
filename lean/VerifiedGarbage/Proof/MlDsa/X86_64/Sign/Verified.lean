@@ -139,7 +139,7 @@ theorem cpR8_tr {p : Params} {D j : Nat} (hj : j < 8) (hc : cpChk p j = true) (h
   stepRR (F := fun _ _ => True) (fun σ s _ h => WP.mono (cpR8_ok hc hsk h) fun _ h => ⟨h, trivial⟩)
     (copy_tr (by decide) (by decide) (show oRS8 + 34 * j < 2 ^ 31 by simp only [oRS8]; omega_using [hj]) (by decide) (by decide)
       fun x y h => ⟨(h.lrel fun _ _ h => h.st).regs (.rbx, scrLen p) (by simp [sgR, sgW]),
-        (h.lrel fun _ _ h => h.st).regs (.rbp, p.skLen) (by simp [sgR, sgW])⟩)
+        (h.lrel fun _ _ h => h.st).regs (.r13, p.skLen) (by simp [sgR, sgW])⟩)
     fun _ _ _ _ _ _ _ _ => trivial
 
 theorem expandA_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : aChk p = true) :
@@ -197,7 +197,7 @@ theorem matrix_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc :
         (fun σ s hpre h => WP.mono (copyRow_ok hpre h.2 hP.hD' hm hk hr' h.1) fun _ h' => ⟨⟨h', h.2⟩, trivial⟩)
         (copy_tr h0 hn hd hs hsr fun x y h =>
           ⟨(h.lrel fun _ _ h => h.1.1.st).regs (.rbx, scrLen p) (by simp [sgR, sgW]),
-            (h.lrel fun _ _ h => h.1.1.st).regs (.rbp, p.skLen) (by simp [sgR, sgW])⟩)
+            (h.lrel fun _ _ h => h.1.1.st).regs (.r13, p.skLen) (by simp [sgR, sgW])⟩)
         fun _ _ _ _ _ _ _ _ => trivial
     · have hb' : x.zf.map (!·) = some true := hb
       rw [z₁] at hb'
@@ -266,13 +266,21 @@ theorem sign_ct {P : Prims} (hP : PrimsOk P D SL) (h3 : Ok3 p) (hdot : DotSl P p
   obtain ⟨⟨⟨⟨⟨⟨⟨st0, fa0⟩, -⟩, -⟩, -⟩, -⟩, -⟩, hsz⟩ := hf'
   refine relStart (Q := fun _ _ => True) ?_
   unfold Impl.MlDsa.X86_64.Sign.sign
-  refine RelCT.seq (RelCT.mono (relInvE (J := fun σ s => St p D SL σ s ∧ s.gpr .r15 = 1) (E := fun _ _ => True)
+  refine RelCT.seq (RelCT.mono (relInvE (J := fun σ s => Top σ s ∧ Frame [⟨σ.gpr .r8, scrLen p⟩] σ.mem s.mem ∧
+      s.gpr .r15 = 1 ∧ s.gpr .rdx = σ.gpr .rdx ∧ s.syms = σ.syms) (E := fun _ _ => True)
     (fun σ s hp hs => by
       subst hs
-      exact WP.mono_syms (pro_ok hp hsz.1) fun s₁ ⟨h₁, _, hf₁, h15⟩ hy => ⟨entry_st hP h3 hp h₁ hf₁ hy, h15⟩)
+      exact WP.mono_syms (pro_ok hp hsz.1) fun s₁ ⟨h₁, _, hf₁, h15, hdx⟩ hy => ⟨h₁, hf₁, h15, hdx, hy⟩)
     (block_tr (rs := [.r8]) rfl fun x y ⟨⟨σ₁, σ₂, _, _, hpub, h₁, h₂⟩, _⟩ r hr => by
       simp only [List.mem_singleton] at hr; subst hr h₁ h₂
       exact hpub.1.2.2.2.2.1)) (fun x y h => ⟨h, trivial⟩) fun _ _ h => h) ?_
+  refine RelCT.seq (relInvE (J := fun σ s => St p D SL σ s ∧ s.gpr .r15 = 1)
+    (fun σ s hp ⟨h₁, hf₁, h15, hdx, hy⟩ => WP.mono (rndCopy_ok hP h3 hp h₁ hf₁ hdx hy)
+      fun _ ⟨a, b, c, d, e⟩ => ⟨entry_st hP h3 hp a b c d, e.trans h15⟩)
+    (copy_tr (dst := sc oRND) (src := (.rdx, 0)) ⟨by decide, by decide⟩ (by decide) (by decide) (by decide)
+      (by decide) fun x y ⟨⟨σ₁, σ₂, _, _, hpub, i₁, i₂⟩, _⟩ =>
+        ⟨by rw [i₁.1.regs (.rbx, .r8) (by decide), i₂.1.regs (.rbx, .r8) (by decide), hpub.1.2.2.2.2.1],
+          by rw [i₁.2.2.2.1, i₂.2.2.2.1, hpub.1.2.2.1]⟩)) ?_
   refine RelCT.seq (matrix_tr hP ha (mxChk_ok h3) (pkChk_ok h3)) ?_
   refine RelCT.seq (Q := fun _ _ => True) (R := fun (x y : State) => ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) ?_
     (VG.Proof.MlKem.X86_64.taintRel [.rbx] (fun x y h => h) (by taint_decide))

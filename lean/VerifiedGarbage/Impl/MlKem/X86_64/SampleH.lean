@@ -40,7 +40,6 @@ depend on the first three seeds only.
 namespace VG.Impl.MlKem.X86_64.Sample4
 
 open VG.X86_64
-open VG.Impl.Sha3.X86_64.X4 (rcTable)
 
 /-- The state of the sponge of `H` (200 bytes) and its next three blocks
 (408 bytes), in the scratch space. -/
@@ -97,7 +96,7 @@ def tailCall (fast : Bool) (c : Bool := false) : Prog isa :=
 32-bit coefficients or, if `w16`, 16-bit ones. -/
 def sampleH (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast)
     (tl : Prog isa := sampleTail fast w16 sq) : Prog isa :=
-  .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4)) (.seq (.block hload) (.seq (squeezesH fast sq)
+  .seq (.block (pro ++ absorb4)) (.seq (.block hload) (.seq (squeezesH fast sq)
     (.seq (.block hsave) tl)))
 
 /-- The three squeezes, the first `m ≤ 3` each absorbing a block from
@@ -117,7 +116,7 @@ entries of the matrix, with 16-bit coefficients, and `m` blocks of `H`'s
 sponge. -/
 def sampleHM (fast : Bool) (m : Nat) (sq : Prog isa := squeeze fast)
     (tl : Prog isa := sampleTail fast true sq) : Prog isa :=
-  .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4)) (.seq (.block hload) (.seq (squeezesHM fast m sq) tl))
+  .seq (.block (pro ++ absorb4)) (.seq (.block hload) (.seq (squeezesHM fast m sq) tl))
 
 /-! ## Outputs of `PRF₂` in the fourth state
 
@@ -164,7 +163,7 @@ def squeezeP (fast : Bool := false) (sq : Prog isa := squeeze fast) (os : Nat :=
 `scratch + oPO + 128 i`, from `0x1f00 + N₀` in `r9`. -/
 def sampleP (fast : Bool) (sq : Prog isa := squeeze fast)
     (tl : Prog isa := sampleTail fast true sq) : Prog isa :=
-  .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4 ++
+  .seq (.block (pro ++ absorb4 ++
       [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm (BitVec.ofNat 32 oPO))]))
     (.seq (blocks oBuf 168 3 (squeezeP fast sq)) tl)
 
@@ -197,7 +196,7 @@ def squeezesG (fast : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa 
 `scratch + oPO + 128` and `+ 256`, from `0x1f00 + N₀` in `r9`. -/
 def sampleG (fast : Bool) (sq : Prog isa := squeeze fast)
     (tl : Prog isa := sampleTail fast true sq) : Prog isa :=
-  .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4 ++
+  .seq (.block (pro ++ absorb4 ++
       [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm (BitVec.ofNat 32 oPO))]))
     (.seq (squeezesG fast sq) tl)
 

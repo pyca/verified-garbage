@@ -118,8 +118,8 @@ with `Â` given after the key in `dk`, as 16-bit polynomials from
 the re-encryption with that `Â`, writing `c'` to `oCT16`, and the choice of
 the key. -/
 def kemDecapsMat (K : Kem16) (c : Callee4) : Prog isa :=
-  .seq (.block pro) (.seq (K.L.kpkeDecAt c.mul (sc oM) (.rbp, 0) (.r14, 0) (sc K.oZ)) (.seq (hashesWith K.L c.keccak)
-    (.seq (Top16.encRestA K c (.rbp, 384 * K.L.k) (sc K.oCT16) (.rbp, K.L.dkLen))
+  .seq (.block pro) (.seq (K.L.kpkeDecAt c.mul (sc oM) (.r13, 0) (.r14, 0) (sc K.oZ)) (.seq (hashesWith K.L c.keccak)
+    (.seq (Top16.encRestA K c (.r13, 384 * K.L.k) (sc K.oCT16) (.r13, K.L.dkLen))
       (.seq (selectAt K.oCT16 K.L.ctLen) (.block topEpi)))))
 
 /-! ## The top-level functions of each implementation

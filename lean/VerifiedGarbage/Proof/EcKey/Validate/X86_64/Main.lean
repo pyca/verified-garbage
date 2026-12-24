@@ -191,6 +191,7 @@ theorem decode_key (c : Cfg) (s : State) :
 theorem correct (c : Cfg) (hc : BaseCfgOk c) {flat : Bool}
     (hi : (Impl.EcKey.Validate.X86_64.validate c flat).InlineOk = true)
     (hmx : (Impl.EcKey.Validate.X86_64.validate c flat).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : (Impl.EcKey.Validate.X86_64.validate c flat).allInstrs (fun i => !Taint.clobbers i .rbp) = true)
     (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide))
     (s : State) (hs : (keyContract c.C).pre s) :
     ∃ t s', Exec isa (Impl.EcKey.Validate.X86_64.validate c flat).inline s t s' ∧
@@ -208,7 +209,8 @@ theorem correct (c : Cfg) (hc : BaseCfgOk c) {flat : Bool}
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact saved _ (by decide)
-    · exact saved _ (by decide)
+    · rw [← Code.allInstrs_inline, Code.allInstrs_eq, List.all_eq_true] at hfp
+      exact Exec.gpr (fun i hi => by simpa using hfp i hi) he'
     · exact Exec.gpr hsp he'
     · exact saved _ (by decide)
     · exact saved _ (by decide)

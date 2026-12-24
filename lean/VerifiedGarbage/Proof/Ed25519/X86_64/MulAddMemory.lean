@@ -144,16 +144,15 @@ theorem mulAddSave_ok {s : State} {base : Addr} (hc : s.gpr .r8 = base)
     fun d hd => ⟨_, hw, Offset.contains_base base hd (by omega_using [hd])⟩
   apply WP.of_runBlock
   simp only [mulAddSave, saved, List.map_cons, List.map_nil, runBlock_cons, runStep_some, runBlock_nil,
-    exec, ea_at, hc, State.store64, w 0 (by omega_using []), w 8 (by omega_using []), w 16 (by omega_using []),
+    exec, ea_at, hc, State.store64, w 0 (by omega_using []), w 16 (by omega_using []),
     w 24 (by omega_using []), w 32 (by omega_using []), w 40 (by omega_using []), ite_true, Option.some.injEq,
     exists_eq_left']
   refine ⟨trivial, trivial, trivial, ?_, fun rd hrd => ?_⟩
-  · exact ((((((Outside.refl base 0 48 s.mem).writeW (by omega_using []) (by omega_using []) (by omega_using []) _).writeW
-      (by omega_using []) (by omega_using []) (by omega_using []) _).writeW (by omega_using []) (by omega_using []) (by omega_using []) _).writeW
+  · exact (((((Outside.refl base 0 48 s.mem).writeW (by omega_using []) (by omega_using []) (by omega_using []) _).writeW (by omega_using []) (by omega_using []) (by omega_using []) _).writeW
       (by omega_using []) (by omega_using []) (by omega_using []) _).writeW (by omega_using []) (by omega_using []) (by omega_using []) _).writeW
       (by omega_using []) (by omega_using []) (by omega_using []) _
   · simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hrd
-    rcases hrd with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases hrd with rfl | rfl | rfl | rfl | rfl <;>
       simp (disch := decide) only [word_writeW_sep, word_writeW_self]
 
 

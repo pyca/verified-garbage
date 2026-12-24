@@ -479,7 +479,7 @@ theorem loop_ok (hp : Thash4Pre shakeFam n 8 σ) {X : Nat → KState} {p q : Sta
 
 /-- `permute4S` meets `PermOk`, with 8 bytes of stack. -/
 theorem permOk_S (hp : Thash4Pre shakeFam n 8 σ) : PermOk permute4S σ 8 := by
-  intro u X _ hwr hsp h8 _ _ _ _ hl _
+  intro u X _ hwr hsp h8 _ _ hl
   unfold permute4S
   refine WP.seq (Steps.wp_mov32i fun u' v' => WP.mono (park_ok hp (by rw [v'.wr, hwr])
     (by rw [v'.other _ (by decide), h8])) fun p ⟨rdp, wrp, mp, gp, x8, x9, x10, x11, x12, x13⟩ => ?_)

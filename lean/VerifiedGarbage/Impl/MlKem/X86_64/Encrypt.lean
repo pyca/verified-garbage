@@ -7,7 +7,7 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.Kem
 
 `K-PKE.Encrypt(ek, m, r)` (FIPS 203 Algorithm 14) of the parameter set `L`
 (`Kem.lean`, rank `k`) with the encryption key `ek` at the pointer `E` (`r14`
-in encapsulation, `rbp + 384k` in decapsulation), the message `m` at `M` and
+in encapsulation, `r13 + 384k` in decapsulation), the message `m` at `M` and
 the randomness `r` at `G + 32` (the second half of `G`'s output) in the
 working space `scratch` at `rbx`: the ciphertext to `CT` in `scratch`. `r15`
 is the AND of the results of `vg_mlkem_sample_ntt`, as in key generation.

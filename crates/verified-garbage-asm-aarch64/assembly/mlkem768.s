@@ -62,7 +62,7 @@ vg_mlkem768_encaps_x2_sha3_keccak_sha3:
 	bl {vg_mlkem768_encaps_body_x2_sha3_keccak_sha3}
 	str x0, [sp, #16]
 	ldr x0, [sp, #8]
-	movz x1, #32768, lsl #0
+	movz x1, #15360, lsl #0
 	bl {vg_zeroize}
 	ldr x0, [sp, #16]
 	ldr x30, [sp, #0]
@@ -100,7 +100,7 @@ vg_mlkem768_encaps_h_x2_sha3_keccak_sha3:
 	bl {vg_mlkem768_encaps_h_body_x2_sha3_keccak_sha3}
 	str x0, [sp, #16]
 	ldr x0, [sp, #8]
-	movz x1, #32768, lsl #0
+	movz x1, #15360, lsl #0
 	bl {vg_zeroize}
 	ldr x0, [sp, #16]
 	ldr x30, [sp, #0]
@@ -138,7 +138,7 @@ vg_mlkem768_keygen_matrix_x2_sha3_keccak_sha3:
 	bl {vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3}
 	str x0, [sp, #16]
 	ldr x0, [sp, #8]
-	movz x1, #32768, lsl #0
+	movz x1, #15360, lsl #0
 	bl {vg_zeroize}
 	ldr x0, [sp, #16]
 	ldr x30, [sp, #0]
@@ -176,7 +176,7 @@ vg_mlkem768_decaps_matrix_x2_sha3_keccak_sha3:
 	bl {vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3}
 	str x0, [sp, #16]
 	ldr x0, [sp, #8]
-	movz x1, #32768, lsl #0
+	movz x1, #15360, lsl #0
 	bl {vg_zeroize}
 	ldr x0, [sp, #16]
 	ldr x30, [sp, #0]
@@ -214,7 +214,7 @@ vg_mlkem768_encaps_x2_sha3:
 	bl {vg_mlkem768_encaps_body_x2_sha3}
 	str x0, [sp, #16]
 	ldr x0, [sp, #8]
-	movz x1, #32768, lsl #0
+	movz x1, #15360, lsl #0
 	bl {vg_zeroize}
 	ldr x0, [sp, #16]
 	ldr x30, [sp, #0]
@@ -252,7 +252,7 @@ vg_mlkem768_encaps_h_x2_sha3:
 	bl {vg_mlkem768_encaps_h_body_x2_sha3}
 	str x0, [sp, #16]
 	ldr x0, [sp, #8]
-	movz x1, #32768, lsl #0
+	movz x1, #15360, lsl #0
 	bl {vg_zeroize}
 	ldr x0, [sp, #16]
 	ldr x30, [sp, #0]
@@ -290,7 +290,7 @@ vg_mlkem768_keygen_matrix_x2_sha3:
 	bl {vg_mlkem768_keygen_matrix_body_x2_sha3}
 	str x0, [sp, #16]
 	ldr x0, [sp, #8]
-	movz x1, #32768, lsl #0
+	movz x1, #15360, lsl #0
 	bl {vg_zeroize}
 	ldr x0, [sp, #16]
 	ldr x30, [sp, #0]
@@ -328,7 +328,7 @@ vg_mlkem768_decaps_matrix_x2_sha3:
 	bl {vg_mlkem768_decaps_matrix_body_x2_sha3}
 	str x0, [sp, #16]
 	ldr x0, [sp, #8]
-	movz x1, #32768, lsl #0
+	movz x1, #15360, lsl #0
 	bl {vg_zeroize}
 	ldr x0, [sp, #16]
 	ldr x30, [sp, #0]
@@ -366,7 +366,7 @@ vg_mlkem768_encaps:
 	bl {vg_mlkem768_encaps_body}
 	str x0, [sp, #16]
 	ldr x0, [sp, #8]
-	movz x1, #32768, lsl #0
+	movz x1, #15360, lsl #0
 	bl {vg_zeroize}
 	ldr x0, [sp, #16]
 	ldr x30, [sp, #0]
@@ -405,7 +405,7 @@ vg_mlkem768_encaps_h:
 	bl {vg_mlkem768_encaps_h_body}
 	str x0, [sp, #16]
 	ldr x0, [sp, #8]
-	movz x1, #32768, lsl #0
+	movz x1, #15360, lsl #0
 	bl {vg_zeroize}
 	ldr x0, [sp, #16]
 	ldr x30, [sp, #0]
@@ -444,7 +444,7 @@ vg_mlkem768_keygen_matrix:
 	bl {vg_mlkem768_keygen_matrix_body}
 	str x0, [sp, #16]
 	ldr x0, [sp, #8]
-	movz x1, #32768, lsl #0
+	movz x1, #15360, lsl #0
 	bl {vg_zeroize}
 	ldr x0, [sp, #16]
 	ldr x30, [sp, #0]
@@ -483,7 +483,7 @@ vg_mlkem768_decaps_matrix:
 	bl {vg_mlkem768_decaps_matrix_body}
 	str x0, [sp, #16]
 	ldr x0, [sp, #8]
-	movz x1, #32768, lsl #0
+	movz x1, #15360, lsl #0
 	bl {vg_zeroize}
 	ldr x0, [sp, #16]
 	ldr x30, [sp, #0]

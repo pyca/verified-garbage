@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.MlKem.AArch64.Top
 /-! # AArch64 ML-KEM with 16-bit coefficients: the operations on `scratch`
 
 The sums, conversions, codecs and dot products of polynomials stored with 16 bits in the first
-half of each 1024-byte slot of `scratch`, which `Kem16` and the decryption of
+512 bytes of each 544-byte slot of `scratch`, which `Kem16` and the decryption of
 `Optimized.decryptM` use. -/
 
 @[expose] public section

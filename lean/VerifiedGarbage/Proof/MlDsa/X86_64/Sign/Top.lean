@@ -236,7 +236,7 @@ end
 
 The contract the proof is written against (`signK`, which the shared contract
 implies), the layout of the function's buffers (`sk`, `mu`, `rnd` read, in
-`rbp`, `r12`, `r13`; `scratch` and `sig` written, in `rbx` and `r14`), what
+`r13`, `r12` and, copied there first, `scratch`; `scratch` and `sig` written, in `rbx` and `r14`), what
 holds of the state throughout (`Top`: the permissions and the stack pointer of
 entry, the pointers in their registers, the caller's callee-saved registers
 saved in `scratch`, and the return address), the saves (`pro_ok`), the return
@@ -363,18 +363,18 @@ theorem signK_mono {p : Params} {D D' : Nat} (hD : D ≤ D') (hD' : D' < 2 ^ 64)
 theorem contains_prefix {a : Addr} {n k : Nat} (h : n ≤ k) : (⟨a, k⟩ : Region).Contains a n := by
   simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]; exact h
 
-/-- `sk`, `mu` and `rnd`. -/
-abbrev sgR (p : Params) : List (Reg × Nat) := [(.rbp, p.skLen), (.r12, 64), (.r13, 32)]
+/-- `sk` and `mu` (`rnd` is copied to `scratch` first). -/
+abbrev sgR (p : Params) : List (Reg × Nat) := [(.r13, p.skLen), (.r12, 64)]
 /-- `scratch` and `sig`. -/
 abbrev sgW (p : Params) : List (Reg × Nat) := [(.rbx, scrLen p), (.r14, p.sigLen)]
 abbrev sgB (p : Params) : List (Reg × Nat) := sgR p ++ sgW p
 
 /-- The pointers the function keeps, and the registers they arrive in. -/
-abbrev sgM : List (Reg × Reg) := [(.rbx, .r8), (.rbp, .rdi), (.r12, .rsi), (.r13, .rdx), (.r14, .rcx)]
+abbrev sgM : List (Reg × Reg) := [(.rbx, .r8), (.r13, .rdi), (.r12, .rsi), (.r14, .rcx)]
 
 theorem sgB_bases (p : Params) : ∀ b ∈ sgB p, b.1 ∈ bases := by
   intro b hb; simp only [sgB, sgR, sgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
-  rcases hb with rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> decide
+  rcases hb with rfl | rfl | rfl | rfl <;> dsimp only <;> decide
 theorem sgM_bases : ∀ m ∈ sgM, m.1 ∈ bases := by decide
 
 /-- The register saved at `scratch + 840 + 8k`. -/
@@ -397,12 +397,12 @@ section
 variable {p : Params} {D : Nat} {SL : List String} {σ : State} (hp : (signKS p D SL).pre σ)
 include hp
 
-/-- The layout with the first `L` bytes of the key at `rbp`. -/
+/-- The layout with the first `L` bytes of the key at `r13`. -/
 theorem sgLayL {L : Nat} (hL : L ≤ skL p σ) (hD : D < 2 ^ 32)
     (hsz : scrLen p < 2 ^ 32 ∧ L < 2 ^ 32 ∧ p.sigLen < 2 ^ 32) {s : State}
     (h : Top σ s)
     (hsl : ∀ i (h : i < SL.length), s.load64 (s.gpr .rsp + BitVec.ofNat 64 (8 + 8 * i)) = some (s.syms SL[i])) :
-    Lay D SL [(.rbp, L), (.r12, 64), (.r13, 32)] (sgW p) s := by
+    Lay D SL [(.r13, L), (.r12, 64)] (sgW p) s := by
   obtain ⟨hrd, hwr, d1, d2, d3, d4, d5, d6, d7, r1, r2, r3, r4, r5, k1, k2, k3, k4, k5, n1, n2, n3, n4, n5, hsp, -⟩ := hp.1
   obtain ⟨hs1, hs2, -⟩ := hp.2
   have hsub : Region.Sub ⟨σ.gpr .rdi, L⟩ ⟨σ.gpr .rdi, skL p σ⟩ := Region.sub_prefix hL
@@ -413,9 +413,8 @@ theorem sgLayL {L : Nat} (hL : L ≤ skL p σ) (hD : D < 2 ^ 32)
   replace k1 := k1.sub_right hsub
   replace n1 : (σ.gpr .rdi).toNat + L ≤ 2 ^ 64 := by omega_using [hL, n1]
   have e1 : s.gpr .rbx = σ.gpr .r8 := h.regs (.rbx, .r8) (by decide)
-  have e2 : s.gpr .rbp = σ.gpr .rdi := h.regs (.rbp, .rdi) (by decide)
+  have e2 : s.gpr .r13 = σ.gpr .rdi := h.regs (.r13, .rdi) (by decide)
   have e3 : s.gpr .r12 = σ.gpr .rsi := h.regs (.r12, .rsi) (by decide)
-  have e4 : s.gpr .r13 = σ.gpr .rdx := h.regs (.r13, .rdx) (by decide)
   have e5 : s.gpr .r14 = σ.gpr .rcx := h.regs (.r14, .rcx) (by decide)
   have mem : ∀ r ∈ σ.rd ++ σ.wr, InRegions (s.rd ++ s.wr) r.base r.len := fun r hr =>
     ⟨r, by rw [h.rd, h.wr]; exact hr, Region.contains_self _ _⟩
@@ -425,31 +424,30 @@ theorem sgLayL {L : Nat} (hL : L ≤ skL p σ) (hD : D < 2 ^ 32)
     fun b hb => ?_, by rw [h.rsp]; exact hsp, hD, fun r hr => ?_, by rw [h.rsp]; exact hs2, hsl⟩
   · intro b hb
     simp only [sgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
-    rcases hb with rfl | rfl | rfl | rfl | rfl <;> simp only <;> omega_arith
+    rcases hb with rfl | rfl | rfl | rfl <;> simp only <;> omega_arith
   · simp only [sgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb hb'
-    rcases hb with rfl | rfl | rfl | rfl | rfl <;> rcases hb' with rfl | rfl | rfl | rfl | rfl <;>
+    rcases hb with rfl | rfl | rfl | rfl <;> rcases hb' with rfl | rfl | rfl | rfl <;>
       simp only [wRegs, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq, or_self, ne_eq,
-        not_true_eq_false] at hne hw ⊢ <;> simp only [e1, e2, e3, e4, e5]
+        not_true_eq_false] at hne hw ⊢ <;> simp only [e1, e2, e3, e5]
     all_goals first
       | exact d1 | exact d2 | exact d3 | exact d4 | exact d5 | exact d6 | exact d7
       | exact d1.symm | exact d2.symm | exact d3.symm | exact d4.symm | exact d5.symm | exact d6.symm | exact d7.symm
   · simp only [sgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
-    rcases hb with rfl | rfl | rfl | rfl | rfl <;> simp only [e1, e2, e3, e4, e5, h.rsp]
-    exacts [k1, k2, k3, k5, k4]
+    rcases hb with rfl | rfl | rfl | rfl <;> simp only [e1, e2, e3, e5, h.rsp]
+    exacts [k1, k2, k5, k4]
   · simp only [sgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
-    rcases hb with rfl | rfl | rfl | rfl | rfl <;> simp only [e1, e2, e3, e4, e5]
-    exacts [n1, n2, n3, n5, n4]
+    rcases hb with rfl | rfl | rfl | rfl <;> simp only [e1, e2, e3, e5]
+    exacts [n1, n2, n5, n4]
   · simp only [sgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
-    rcases hb with rfl | rfl | rfl | rfl | rfl <;> simp only [e1, e2, e3, e4, e5]
-    exacts [⟨⟨σ.gpr .rdi, skL p σ⟩, by rw [h.rd, h.wr, hrd]; simp, contains_prefix hL⟩, mem ⟨σ.gpr .rsi, 64⟩ (by rw [hrd]; simp),
-      mem ⟨σ.gpr .rdx, 32⟩ (by rw [hrd]; simp), mem ⟨σ.gpr .r8, scrLen p⟩ (by rw [hwr]; simp),
+    rcases hb with rfl | rfl | rfl | rfl <;> simp only [e1, e2, e3, e5]
+    exacts [⟨⟨σ.gpr .rdi, skL p σ⟩, by rw [h.rd, h.wr, hrd]; simp, contains_prefix hL⟩, mem ⟨σ.gpr .rsi, 64⟩ (by rw [hrd]; simp), mem ⟨σ.gpr .r8, scrLen p⟩ (by rw [hwr]; simp),
       mem ⟨σ.gpr .rcx, p.sigLen⟩ (by rw [hwr]; simp)]
   · simp only [sgW, List.mem_cons, List.not_mem_nil, or_false] at hb
     rcases hb with rfl | rfl <;> simp only [e1, e5]
     exacts [memw ⟨σ.gpr .r8, scrLen p⟩ (by rw [hwr]; simp), memw ⟨σ.gpr .rcx, p.sigLen⟩ (by rw [hwr]; simp)]
   · simp only [sgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
-    rcases hb with rfl | rfl | rfl | rfl | rfl <;> simp only [retR, e1, e2, e3, e4, e5, h.rsp]
-    exacts [r1, r2, r3, r5, r4]
+    rcases hb with rfl | rfl | rfl | rfl <;> simp only [retR, e1, e2, e3, e5, h.rsp]
+    exacts [r1, r2, r5, r4]
   · rw [hsR]; rw [h.wr] at hr; exact hs1 r hr
 
 theorem sgLay (hD : D < 2 ^ 32) (hsz : scrLen p < 2 ^ 32 ∧ p.skLen < 2 ^ 32 ∧ p.sigLen < 2 ^ 32) {s : State}
@@ -500,13 +498,13 @@ theorem stores_read (m : Mem) (a : Addr) (v : Nat → BitVec 64) : ∀ k < 6,
 theorem pro_eq : pro = [.store (VG.Impl.MlKem.X86_64.at_ .r8 840) .rbx, .store (VG.Impl.MlKem.X86_64.at_ .r8 848) .rbp,
     .store (VG.Impl.MlKem.X86_64.at_ .r8 856) .r12, .store (VG.Impl.MlKem.X86_64.at_ .r8 864) .r13,
     .store (VG.Impl.MlKem.X86_64.at_ .r8 872) .r14, .store (VG.Impl.MlKem.X86_64.at_ .r8 880) .r15, .mov .rbx (.reg .r8),
-    .mov .rbp (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx), .mov .r14 (.reg .rcx),
+    .mov .r13 (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r14 (.reg .rcx),
     .mov32 .r15 (.imm 1), .store (VG.Impl.MlKem.X86_64.at_ .r8 952) .r9,
     .store (VG.Impl.MlKem.X86_64.at_ .r8 944) .r10] := rfl
 
 theorem pro_ok {p : Params} {D : Nat} {σ : State} (hp : (signKS p D SL).pre σ) (hsz : scrLen p < 2 ^ 32) :
     WP isa (.block pro) σ fun s => Top σ s ∧ s.mem.readW (σ.gpr .rsp) 64 = σ.mem.readW (σ.gpr .rsp) 64 ∧
-      Frame [⟨σ.gpr .r8, scrLen p⟩] σ.mem s.mem ∧ s.gpr .r15 = 1 := by
+      Frame [⟨σ.gpr .r8, scrLen p⟩] σ.mem s.mem ∧ s.gpr .r15 = 1 ∧ s.gpr .rdx = σ.gpr .rdx := by
   have hp' := hp.1
   obtain ⟨_, hwr, _, _, _, _, _, _, _, _, _, _, _, r5, _, _, _, _, _, _, _, _, _, _, _, _⟩ := hp'
   have hS : ⟨σ.gpr .r8, scrLen p⟩ ∈ σ.wr := by rw [hwr]; simp
@@ -524,9 +522,9 @@ theorem pro_ok {p : Params} {D : Nat} {σ : State} (hp : (signKS p D SL).pre σ)
       (σ.gpr .r8 + BitVec.ofNat 64 864) (σ.gpr .r13)).writeW (σ.gpr .r8 + BitVec.ofNat 64 872) (σ.gpr .r14)).writeW
       (σ.gpr .r8 + BitVec.ofNat 64 880) (σ.gpr .r15)).writeW (σ.gpr .r8 + BitVec.ofNat 64 952) (σ.gpr .r9)).writeW
       (σ.gpr .r8 + BitVec.ofNat 64 944) (σ.gpr .r10) ∧
-    s.gpr .rbx = σ.gpr .r8 ∧ s.gpr .rbp = σ.gpr .rdi ∧ s.gpr .r12 = σ.gpr .rsi ∧ s.gpr .r13 = σ.gpr .rdx ∧
+    s.gpr .rbx = σ.gpr .r8 ∧ s.gpr .r13 = σ.gpr .rdi ∧ s.gpr .r12 = σ.gpr .rsi ∧
     s.gpr .r14 = σ.gpr .rcx ∧ s.gpr .r15 = 1)
-    (by xrun [w0, w1, w2, w3, w4, w5, w6, w7]) (by decide)) fun s ⟨⟨hm, hbx, hbp, h12, h13, h14, h15⟩, k⟩ => ?_
+    (by xrun [w0, w1, w2, w3, w4, w5, w6, w7]) (by decide)) fun s ⟨⟨hm, hbx, h13, h12, h14, h15⟩, k⟩ => ?_
   have hf : Frame [⟨σ.gpr .r8, scrLen p⟩] σ.mem s.mem := by
     rw [hm]
     exact (((((((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 840 (by omega_arith))).writeW
@@ -538,10 +536,10 @@ theorem pro_ok {p : Params} {D : Nat} {σ : State} (hp : (signKS p D SL).pre σ)
   have hret : s.mem.readW (σ.gpr .rsp) 64 = σ.mem.readW (σ.gpr .rsp) 64 :=
     hf.readW (Region.contains_self _ _) (by simpa using r5) (by decide)
   have hsp : s.gpr .rsp = σ.gpr .rsp := k.gpr (by decide)
-  refine ⟨⟨k.2.1, k.2.2, hsp, fun m hm => ?_, fun j hj => ?_, hret, ?_, ?_⟩, hret, hf, h15⟩
+  refine ⟨⟨k.2.1, k.2.2, hsp, fun m hm => ?_, fun j hj => ?_, hret, ?_, ?_⟩, hret, hf, h15, k.gpr (by decide)⟩
   · simp only [sgM, List.mem_cons, List.not_mem_nil, or_false] at hm
-    rcases hm with rfl | rfl | rfl | rfl | rfl
-    exacts [hbx, hbp, h12, h13, h14]
+    rcases hm with rfl | rfl | rfl | rfl
+    exacts [hbx, h13, h12, h14]
   · simp only [pa, hbx, hm]
     rw [readW_writeW_slot _ _ _ (by unfold oSV; omega_arith) (by unfold oSV; omega_arith) (by omega_arith),
       readW_writeW_slot _ _ _ (by unfold oSV; omega_arith) (by unfold oSV; omega_arith) (by omega_arith)]

@@ -30,17 +30,17 @@ structure Widths (P : KemLay) : Prop where
 abbrev sA (L : Layout) (s₀ : State) (o : Nat) : Addr := kA s₀ L.sc + BitVec.ofNat 64 o
 
 /-- A polynomial buffer in `scratch`, past the NTT's working space and below the saved registers. -/
-def PO (P : KemLay) (off : Nat) : Prop := AH ≤ off ∧ off + 1024 ≤ SV P
+def PO (P : KemLay) (off : Nat) : Prop := AH ≤ off ∧ off + 544 ≤ SV P
 
-theorem PO.le {off : Nat} (h : PO P off) : off + 1024 ≤ SV P + 48 := by
+theorem PO.le {off : Nat} (h : PO P off) : off + 544 ≤ SV P + 48 := by
   obtain ⟨-, h⟩ := h; omega_using [h]
 
 theorem PO.safe {s₀ : State} (hp : Pre P L s₀) {off : Nat} (h : PO P off) :
-    Safe P L s₀ (R (kA s₀) L.sc off 1024) :=
+    Safe P L s₀ (R (kA s₀) L.sc off 544) :=
   safe_scr hp h.2
 
 theorem PO.ns {s₀ : State} (hp : Pre P L s₀) {off : Nat} (h : PO P off) :
-    (R (kA s₀) L.sc off 1024).Disjoint (R (kA s₀) L.sc NS 1024) :=
+    (R (kA s₀) L.sc off 544).Disjoint (R (kA s₀) L.sc NS 544) :=
   sdisj hp h.le (by kom) (.inr (by obtain ⟨h, -⟩ := h; kom))
 
 theorem e28 {s₀ s : State} (hk : KB P L s₀ s) (o : Nat) :
@@ -49,7 +49,7 @@ theorem e28 {s₀ s : State} (hk : KB P L s₀ s) (o : Nat) :
 /-- What `(prfCbdWith keccak.callee)` writes. -/
 abbrev pcW (L : Layout) (s₀ : State) (off : Nat) : List Region :=
   [R (kA s₀) L.sc ST 200, R (kA s₀) L.sc WK 640, below s₀.sp 64, R (kA s₀) L.sc (RB + 32) 1,
-    R (kA s₀) L.sc PB 128, R (kA s₀) L.sc off 1024]
+    R (kA s₀) L.sc PB 128, R (kA s₀) L.sc off 544]
 
 theorem slot_ne {k : Nat} (hk : k < 4) (r : Reg) (hr : r ∈ [Reg.x0, .x1, .x2, .x3]) : r ≠ slotReg k := by
   rcases (by omega_using [hk] : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;>

@@ -16,8 +16,8 @@ elements of `ymm` registers (`Impl/Sha3/X86_64/X4.lean`). It keeps
 results in `r14`, and saves their caller's values and `r15`'s in
 `scratch[4384..4424)`. `scratch` holds, from byte 0, the four states
 (interleaved, 800 bytes), the second buffer of the permutation (800
-bytes), the table of the round constants (768 bytes), a buffer of 504
-bytes of the XOF output of each seed (from byte `2368 + 504 k`), the
+bytes), a buffer of 504 bytes of the XOF output of each seed (from byte
+`2368 + 504 k`), the
 number `j` of coefficients of each seed sampled so far (from byte
 `4424 + 8 k`). The masks of the compaction (`idxQ`, 4096 bytes), the
 constants of the vector code (`consts`, 96 bytes), the number of set
@@ -92,11 +92,10 @@ namespace VG.Impl.MlKem.X86_64.Sample4
 
 open VG.X86_64
 open VG.Impl.MlKem.X86_64 (snBody sampleNTT)
-open VG.Impl.Sha3.X86_64.X4 (vb st permute4 rcTable)
+open VG.Impl.Sha3.X86_64.X4 (vb st permute4)
 
 /-- The offsets in the scratch space. -/
 def oTmp : Nat := 800
-def oRc : Nat := 1600
 def oBuf : Nat := 2368
 def oSave : Nat := 4384
 def oScalar : Nat := 6144
@@ -133,9 +132,7 @@ def absorb4 : List Instr :=
 
 /-- The arguments of the permutation. -/
 def permArgs : List Instr :=
-  [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 oTmp)),
-    .mov .rdx (.reg .rbx), .alu .add .rdx (.imm (BitVec.ofNat 32 oRc)), .mov .rcx (.reg .rbx),
-    .alu .add .rcx (.imm (BitVec.ofNat 32 oBuf))]
+  [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 oTmp))]
 
 /-- The first 168 bytes of each state to the block of its output at `r15`
 (that of state `k` at `r15 + 504 k`). -/
@@ -333,6 +330,15 @@ def vgrp (w16 : Bool := false) : Prog isa :=
 /-- Eight iterations of the loop; `r10` counts down. -/
 def vbody (w16 : Bool := false) : Prog isa := .seq (vgrp w16) (.block [.alu .sub .r10 (.imm 1)])
 
+/-- `j`, at most `r9`. -/
+def capJ : List Instr := [.alu .cmp .rdi (.reg .r9), .cmov .ae .rdi (.reg .r9)]
+
+/-- Eight iterations of the loop with AVX2 for any `j ≤ 256`, for 16-bit
+coefficients with 32 bytes after them that may be written: the two stores
+end by `a[272]`, and `j` is cut to 256 (`r9`); `r10` counts down. -/
+def obody : Prog isa :=
+  .seq (.block vcand) (.seq (.block vput) (.block (capJ ++ ([.alu .sub .r10 (.imm 1)] : List Instr))))
+
 /-- Sixteen iterations of the loop, for 16-bit coefficients: with AVX-512 if
 `j ≤ 224` (so that its stores end by `a[256]`), and otherwise as two `vgrp`. -/
 def zgrp : Prog isa :=
@@ -384,7 +390,9 @@ def epi : List Instr :=
     [.mov .rbx (.mem (at_ .rbx oSave))]
 
 /-- 168 iterations of the loop on the buffer of seed `k`, to polynomial
-`k`, and `j` kept. -/
+`k`, and `j` kept. With AVX2 and 16-bit coefficients, the first three
+polynomials take `obody`, whose stores may run into the polynomial after,
+which is not written yet. -/
 def run1 (k : Nat) (w16 : Bool := false) (z : Bool := false) (c : Bool := false) : Prog isa :=
   if c ∧ w16 then
     .seq (.block (setup k w16 10 ++ zcstLoad))
@@ -392,6 +400,9 @@ def run1 (k : Nat) (w16 : Bool := false) (z : Bool := false) (c : Bool := false)
   else if z ∧ w16 then
     .seq (.block (setup k w16 10 ++ zcstLoad))
       (.seq (.loop zbody .ne) (.seq (vgrp w16) (.block [.store (at_ .rbx (oCnt + 8 * k)) .rdi])))
+  else if w16 ∧ k < 3 then
+    .seq (.block ((setup k w16 ++ cstLoad) ++ ([.mov32 .r9 (.imm 256)] : List Instr)))
+      (.seq (.loop obody .ne) (.block [.store (at_ .rbx (oCnt + 8 * k)) .rdi]))
   else .seq (.block (setup k w16 ++ cstLoad)) (.seq (.loop (vbody w16) .ne) (.block [.store (at_ .rbx (oCnt + 8 * k)) .rdi]))
 
 /-- The setup of the continuation of seed `k`: from `j` kept. -/
@@ -432,7 +443,7 @@ def fin4 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze 
 /-- `vg_mlkem16_sample_ntt4_avx2` (`w16`, with `squeezeCall` for `sq`). -/
 def sampleNTT4Avx2 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast)
     (fin : Prog isa := fin4 fast w16 sq) : Prog isa :=
-  .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4)) (.seq (squeezes 0 3 fast sq) fin)
+  .seq (.block (pro ++ absorb4)) (.seq (squeezes 0 3 fast sq) fin)
 
 /-- `vg_mlkem_sample_ntt` on seed `k`, and `r14 ← r14 ∧ result`. -/
 def callK (k : Nat) (w16 : Bool := false) : Prog isa :=

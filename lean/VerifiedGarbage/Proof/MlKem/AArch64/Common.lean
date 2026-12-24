@@ -132,12 +132,6 @@ theorem CoeffsUpTo.polyIs {m : Mem} {p : Addr} {G old : Nat → BitVec 32}
     PolyIs m p f :=
   polyIs_of_coeffAt fun i hi => by rw [h i hi, ite_eq_left hi, hf i hi]
 
-/-- A coefficient of a polynomial in a region the frame does not write. -/
-theorem coeffAt_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr}
-    (hd : ∀ r ∈ rs, (polyRegion p).Disjoint r) {i : Nat} (hi : i < 256) :
-    coeffAt m' p i = coeffAt m p i :=
-  coeffAt_congr (bytes_frame hf hd (by decide)) (show i < n from hi)
-
 /-- A byte of a region the frame does not write. -/
 theorem byte_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr} {len : Nat}
     (hd : ∀ r ∈ rs, (⟨p, len⟩ : Region).Disjoint r) (hlen : len ≤ 2 ^ 64) {j : Nat} (hj : j < len) :

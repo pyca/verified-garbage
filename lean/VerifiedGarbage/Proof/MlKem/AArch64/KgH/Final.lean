@@ -180,14 +180,14 @@ theorem pairH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128
     (he : 2*p+1 < P.k*P.k) (hm : m ≤ 3) (hb : ∀ k < m, 136*(h+k) < P.ekLen) (hhr : 136*(h+m) ≤ 384*r)
     (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x27])
       (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true) :
-    RelCT isa (KR P σ τ (2*p) r h) (Hybrid.pairM sha3 SB SS AH P (Kem16.kgSrc P) (2*p) h m true)
+    RelCT isa (KR P σ τ (2*p) r h) (Hybrid.pairM sha3 SB SS AH P (Kem16.kgSrc P) (2*p) h m)
       (KR P σ τ (2*p+2) r (h+m)) := by
   intro s u tr ur t v H et eu
   have hw := hp.wf
   have hf := hw.facts
   have hkk : P.k * P.k ≤ 16 := hf.2.2.1
-  have hoa : AH+1024*(2*p)<65536 := by simp only [KG.AH]; omega_arith
-  have hob : AH+1024*(2*p+1)<65536 := by simp only [KG.AH]; omega_arith
+  have hoa : AH+544*(2*p)<65536 := by simp only [KG.AH]; omega_arith
+  have hob : AH+544*(2*p+1)<65536 := by simp only [KG.AH]; omega_arith
   have ks := H.1.b.kb
   have ku := H.2.1.b.kb
   have ms := matrixTable_of hp ks H.1.tables
@@ -200,7 +200,7 @@ theorem pairH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128
   rw [← sm.ptr 3, ← sm.ptr 1, ← H.2.2.1] at hu
   have hash₂ := H.2.1.hash
   rw [← sm.ptr 3, ← sm.ptr 1] at hash₂
-  have ct := Hybrid.pairMCode_relCT (sha3 := sha3) (w16 := true) (a := 2*p) (j := h) (m := m) P (Kem16.kgSrc P) (srcOkK hw)
+  have ct := Hybrid.pairMCode_relCT (sha3 := sha3) (a := 2*p) (j := h) (m := m) P (Kem16.kgSrc P) (srcOkK hw)
     (by decide) (by decide) hoa hob ps hs pu hu (fun k hk _ => hb k hk) H.1.hash rfl hash₂ rfl
     (by rw [ks.sp, ku.sp, sm.sp]) (seeds_eq hw sm H.1 H.2.1 (2*p)) (seeds_eq hw sm H.1 H.2.1 (2*p+1)) habs
   exact ⟨(ct _ _ _ _ _ _ ⟨rfl, rfl⟩ (Hybrid.pairM_exec (sha3 := sha3) et) (Hybrid.pairM_exec (sha3 := sha3) eu)).1,
@@ -210,7 +210,7 @@ theorem pairH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128
 /-- **The final entry** of an odd matrix leaks only the pointers and `ρ`. -/
 theorem lastH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.Room P) (sm : SameK P σ τ)
     {r h : Nat} (hodd : P.k * P.k % 2 = 1) :
-    RelCT isa (KR P σ τ (P.k*P.k-1) r h) (Paired.lastSample sha3 P true true) (KR P σ τ (P.k*P.k) r h) := by
+    RelCT isa (KR P σ τ (P.k*P.k-1) r h) (Paired.lastSample sha3 P true) (KR P σ τ (P.k*P.k) r h) := by
   intro s u tr ur t v H et eu
   have hw := hp.wf
   have he : P.k * P.k - 1 < P.k * P.k := by omega_arith
@@ -223,8 +223,8 @@ theorem lastH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.
       Paired.seedBytes u.mem (kA σ 3+BitVec.ofNat 64 SB) (P.k*P.k-1) P.k := by
     unfold Paired.seedBytes
     rw [H.1.b.rho, sm.ptr 3, H.2.1.b.rho, sm.rho]
-  have ct := Paired.lastCode_relCT (sha3 := sha3) (w16 := true) (by decide) (by decide) (by decide) (by lom) (by lom) (by lom)
-    ps pu (hp.args.rdisj (b₁:=3) (b₂:=3) (o₁:=SB) (l₁:=32) (o₂:=AH+1024*(P.k*P.k-1)) (l₂:=1024)
+  have ct := Paired.lastCode_relCT (sha3 := sha3) (by decide) (by decide) (by decide) (by lom) (by lom) (by lom)
+    ps pu (hp.args.rdisj (b₁:=3) (b₂:=3) (o₁:=SB) (l₁:=32) (o₂:=AH+544*(P.k*P.k-1)) (l₂:=544)
       (by decide) (by decide) (by kl) (matrixEntry_fit hw he) (by lom))
     (by rw [ks.sp, ku.sp, sm.sp]) (by rw [ks.x27, ku.x27, sm.ptr 3]) seed
   have ht := Paired.exec_post (last_step (sha3 := sha3) hp hr hodd H.1) et
@@ -352,13 +352,13 @@ theorem firstK_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk12
   have he : 2 * p + 1 < P.k * P.k := by
     have := Nat.mul_le_mul hk3 hk3; omega_arith
   have hN : 3 * p + 3 ≤ 6 := by omega_arith
-  have hoa : AH + 1024 * (2 * p) < 65536 := by simp only [KG.AH]; omega_arith
-  have hob : AH + 1024 * (2 * p + 1) < 65536 := by simp only [KG.AH]; omega_arith
+  have hoa : AH + 544 * (2 * p) < 65536 := by simp only [KG.AH]; omega_arith
+  have hob : AH + 544 * (2 * p + 1) < 65536 := by simp only [KG.AH]; omega_arith
   have h3 := kL_le hw 3
   have hsv := hp.sv
-  have sv : SV P = TP P + 2048 := rfl
-  have tp : TP P = AH + 1024 * (P.k * P.k) + 1024 * P.k + 1024 := rfl
-  have cA : 4096 ≤ AH := by decide
+  have sv : SV P = TP P + 1088 := rfl
+  have tp : TP P = AH + 544 * (P.k * P.k) + 544 * P.k + 544 := rfl
+  have cA : 3648 ≤ AH := by decide
   have hbo : Impl.MlKem.AArch64.Kem16P.bufOff (TP P) (3 * p + 2) < 65536 := by
     simp only [Impl.MlKem.AArch64.Kem16P.bufOff]; omega_using [h3, hsv, sv, hp2]
   have h4 : 4096 ≤ Impl.MlKem.AArch64.Kem16P.bufOff (TP P) (3 * p) := by
@@ -378,7 +378,7 @@ theorem firstK_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk12
     rw [Paired.seedState_eq _ _ (by lom) (by lom), Paired.seedState_eq _ _ (by lom) (by lom)]
     unfold Paired.seedBytes
     rw [H.1.b.rho, sm.ptr 3, H.2.1.b.rho, sm.rho]
-  have ct := Kem16P.pairPCode_relCT (sha3 := sha3) (w16 := true) P SG (TP P) (a := 2 * p) (N₀ := 3 * p) (m := 3) (by omega_arith)
+  have ct := Kem16P.pairPCode_relCT (sha3 := sha3) P SG (TP P) (a := 2 * p) (N₀ := 3 * p) (m := 3) (by omega_arith)
     hbo h4 (by decide) (by decide) hoa hob ps hs pu hu rfl (by decide) rfl
     (by rw [ks.sp, ku.sp, sm.sp]) (seeds _) (seeds _)
   have ht := Paired.exec_post (first_step (sha3 := sha3) hp hk hp2 hk3 H.1) et
@@ -397,13 +397,11 @@ end
 
 /-! # The key generation hashing `ek` during the matrix: constant time
 
-`keyGenAArch64S`: `keyGenAArch64` with the 128 bytes of stack below `sp` the
-`x3` calls use. `keyGenP_relCT`: two runs with the same public inputs leak the
-same: `G` by the taint analysis from the arguments (`ha`), the first two pairs
+What two runs with the same public inputs leak is the same, piece by piece, for
+`KgH/Matrix.lean`: `G` by the taint analysis from the arguments (`ha`), the first two pairs
 by `firstK_relCT`, the noise and the encodings of `ŝ` (`hpre`) and the tail
 (`htail`) by the taint analysis from the pointers and the symbols, and the rest
-of the matrix with the rows of `t̂` by `matrixRows_relCT`. `keyGenP_ct`: hence
-constant time. -/
+of the matrix with the rows of `t̂` by `matrixRows_relCT`. -/
 
 @[expose] public section
 
@@ -634,90 +632,16 @@ theorem keyGenWith_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.
     (by rw [ysC, yuC]; exact called) ej fj
   exact ⟨by rw [aeq, r0.1, r1.1, beq, mr.1, deq], trivial⟩
 
-theorem keyGenP_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
-    (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
-      [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
-    {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128K P σ) (hk' : Stk128K P τ) (hr : Noise.Room P)
-    (hk3 : 3 ≤ P.k)
-    (taσ : Tables σ) (taτ : Tables τ) (tsσ : TStk σ) (tsτ : TStk τ) (sm : SameK P σ τ)
-    (shuffle : σ.syms "VG_MLKEM_REJ_SHUFFLE" = τ.syms "VG_MLKEM_REJ_SHUFFLE")
-    (symbols : ∀ name ∈ restSymbols, σ.syms name = τ.syms name)
-    (dσ : Proof.Sha3.AArch64.D8 v.callee.name σ) (dτ : Proof.Sha3.AArch64.D8 v.callee.name τ) (called : σ.syms v.callee.name = τ.syms v.callee.name)
-    (qa : Code.IcallsP (· = v.callee.name) (FixedHashCallers.kgAUsing hash P))
-    (qm : Code.IcallsP (· = v.callee.name) (seqs (tailMid v.callee P)))
-    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 4)
-    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 4)
-    (ha : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3])
-      (Code.eraseI (FixedHashCallers.kgAUsing hash P)) h).isSome = true)
-    (hpre : PreTaint sha3 P)
-    (hrow : ∀ i < P.k, RowTaint P i)
-    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x27])
-      (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true)
-    (hmid : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x10, .x25, .x26, .x27])
-      (Code.eraseI (seqs (tailMid v.callee P))) h).isSome = true)
-    (hfin : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x10, .x25, .x26, .x27])
-      (.block (Kem16.kgFin P ++ Kem16.kgEpi P)) h).isSome = true) :
-    RelCT isa (fun s u => s = σ ∧ u = τ) (Kem16P.keyGen sha3 hash v.callee P) (fun _ _ => True) :=
-  keyGenWith_relCT v hash hG hp hq hk hk' hr hk3 taσ taτ tsσ tsτ sm shuffle symbols dσ dτ called qa depthA depthP
-    ha hpre hrow habs fun _ _ _ _ _ _ H ds du cl et eu =>
-      tail_leaks v hp hq sm (by simp) qm hmid (fin_relCT sm hfin) H ds du cl et eu
-
-theorem keyGenP_ct (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
-    (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
-      [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
-    (hw : P.Wf) (hr : Noise.Room P) (hk3 : 3 ≤ P.k)
-    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 4)
-    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 4)
-    (qa : Code.IcallsP (· = v.callee.name) (FixedHashCallers.kgAUsing hash P))
-    (qm : Code.IcallsP (· = v.callee.name) (seqs (tailMid v.callee P)))
-    (ha : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3])
-      (Code.eraseI (FixedHashCallers.kgAUsing hash P)) h).isSome = true)
-    (hpre : PreTaint sha3 P)
-    (hrow : ∀ i < P.k, RowTaint P i)
-    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x27])
-      (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true)
-    (hmid : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x10, .x25, .x26, .x27])
-      (Code.eraseI (seqs (tailMid v.callee P))) h).isSome = true)
-    (hfin : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x10, .x25, .x26, .x27])
-      (.block (Kem16.kgFin P ++ Kem16.kgEpi P)) h).isSome = true) :
-    ConstantTime isa (Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (keyGenAArch64S P))).pre
-      (Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (keyGenAArch64S P))).pub
-      (Kem16P.keyGen sha3 hash v.callee P) := by
-  intro s u tr ur t w ⟨hs, ds⟩ ⟨hu, du⟩ ⟨hpub, called⟩ et eu
-  have ss := preKS hs.1
-  have su := preKS hu.1
-  have ps : Pre P s := keygen_unstrip (pre_of hw ss.1)
-  have pu : Pre P u := keygen_unstrip (pre_of hw su.1)
-  have ts := entryS_tables hs
-  have tu := entryS_tables hu
-  have ptr : ∀ i, kA s i = kA u i
-    | 0 => hpub.1.1
-    | 1 => hpub.1.2.1
-    | 2 => hpub.1.2.2.1
-    | _+3 => hpub.1.2.2.2.1
-  have sp : s.sp = u.sp := hpub.1.2.2.2.2.1
-  have rho : rhoK P s = rhoK P u := by
-    have hh := map_toNat_inj hpub.1.2.2.2.2.2
-    unfold rhoK dB
-    rw [ptr_zero, ptr_zero]
-    exact hh
-  have sym := entryS_symbols hpub
-  exact (keyGenP_relCT (sha3 := sha3) v hash hG ps pu ⟨ss.2.1, ss.2.2⟩ ⟨su.2.1, su.2.2⟩ hr hk3 ts.1 tu.1 ts.2 tu.2
-    ⟨ptr, sp, rho⟩ sym.1 sym.2 ds du called qa qm depthA depthP ha hpre hrow habs hmid hfin _ _ _ _ _ _ ⟨rfl, rfl⟩
-    et eu).1
-
 end VG.Proof.MlKem.AArch64.KeyGen
 
 end
 
 end
 
-/-! # `vg_mlkem768_keygen` and `vg_mlkem1024_keygen` hashing `ek` during the matrix
+/-! # Key generation hashing `ek` during the matrix: the checks
 
-`Kem16P.keyGen` meets `Proof.MlKem.Scrubbed.keyGenBodyContract` with 128 bytes of stack, for
-the `x3` calls: the contract (as `Hybrid/Final.lean` for encapsulation), the
-taint analyses of its pieces, decided on each parameter set, and `Verified`
-(`keyGenP768_verified`, `keyGenP1024_verified`). -/
+The taint analyses and the depth of the pieces of `Kem16P.keyGen`, decided on
+each parameter set, for `KgH/Matrix.lean`. -/
 
 @[expose] public section
 
@@ -813,15 +737,6 @@ theorem kgTailMid1024_taint (c : Impl.Sha3.AArch64.Callee)
       (Code.eraseI (seqs (tailMid c Impl.MlKem1024.AArch64.lay1024))) h).isSome = true := by
   taint_decide_generic c := hole using hS
 
-theorem kgFin768_taint : ∃ h, ((VectorSymbols.analysis restSymbols).check
-    (VectorTaint.ofRegs [.x10, .x25, .x26, .x27]) (.block (Kem16.kgFin lay768 ++ Kem16.kgEpi lay768)) h).isSome = true :=
-  ⟨_, by taint_decide⟩
-
-theorem kgFin1024_taint : ∃ h, ((VectorSymbols.analysis restSymbols).check
-    (VectorTaint.ofRegs [.x10, .x25, .x26, .x27])
-    (.block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024 ++ Kem16.kgEpi Impl.MlKem1024.AArch64.lay1024)) h).isSome = true :=
-  ⟨_, by taint_decide⟩
-
 theorem kgPre768_depth : (Kem16P.kgPre sha3 lay768).aarch64Depth ≤ 4 := by
   cases sha3
   · decide
@@ -831,177 +746,5 @@ theorem kgPre1024_depth : (Kem16P.kgPre sha3 Impl.MlKem1024.AArch64.lay1024).aar
   cases sha3
   · decide
   · decide
-
-/-! ## ML-KEM-768 -/
-
-theorem keyGenS768_base : (keyGenAArch64S lay768).Implies (Proof.MlKem.Scrubbed.keyGenBodyContract abi 128) := by
-  mlkem_implies [Proof.MlKem.Scrubbed.keyGenBodyContract, Proof.MlKem.keyGenSig, keyGenAArch64S, keyGenAArch64, lay768,
-      KemLay.params, Spec.MlKem.mlKem768, KemLay.ekLen, KemLay.dkLen, AArch64.abi, AArch64.argRegs]
-      [VG.Proof.MlKem.AArch64.KeyGen.sat] using VG.Proof.MlKem.AArch64.KeyGen.sat
-
-def keyGenH768Base := Proof.MlKem.Scrubbed.keyGenBodyContract (abi.withConsts constants) 128
-
-/-- The contract of the body over the permutation `n` it calls by the address
-in `d8`. -/
-def keyGenH768Contract (n : String) := Proof.Sha3.AArch64.Contract.d8 n keyGenH768Base
-
-theorem keyGenH768_entry {s : State} (h : keyGenH768Base.pre s) :
-    (entryContractS (keyGenAArch64S lay768)).pre s := by
-  unfold keyGenH768Base Proof.MlKem.Scrubbed.keyGenBodyContract constants at h
-  have hp := pre_consts.mp h
-  exact ⟨keyGenS768_base.pre _ hp.1, hp.2⟩
-
-theorem keyGenH768_post {s t : State} (h : keyGenH768Base.pre s)
-    (hp : (keyGenAArch64S lay768).post s t) : keyGenH768Base.post s t := by
-  unfold keyGenH768Base Proof.MlKem.Scrubbed.keyGenBodyContract constants at h ⊢
-  have hh := pre_consts.mp h
-  exact keyGenS768_base.post (stripConsts constants s) t hh.1 hp
-
-theorem keyGenH768_pub {s t : State} (hs : keyGenH768Base.pre s) (ht : keyGenH768Base.pre t)
-    (hp : keyGenH768Base.pub s t) : (entryContractS (keyGenAArch64S lay768)).pub s t := by
-  unfold keyGenH768Base Proof.MlKem.Scrubbed.keyGenBodyContract constants at hs ht hp
-  have hsp := pre_consts.mp hs
-  have htp := pre_consts.mp ht
-  have hpp := pub_consts.mp hp
-  exact ⟨keyGenS768_base.pub (stripConsts constants s) (stripConsts constants t) hsp.1 htp.1 hpp.1, hpp.2⟩
-
-theorem keyGenH768_baseSat : keyGenH768Base.pre (addTables VG.Proof.MlKem.AArch64.KeyGen.sat) := by
-  unfold keyGenH768Base Proof.MlKem.Scrubbed.keyGenBodyContract constants
-  apply pre_consts.mpr
-  constructor
-  · change (Proof.MlKem.Scrubbed.keyGenBodyContract abi 128).pre
-      (stripConsts constants (addTables VG.Proof.MlKem.AArch64.KeyGen.sat))
-    rw [strip_addTables]
-    sig_pre [Proof.MlKem.keyGenSig, abi, argRegs]
-    and_intros
-    all_goals first
-     | rfl
-     | decide
-     | exact Region.disjoint_of_sep (by decide)
-  · change ConstsOk constants 128 (addTables VG.Proof.MlKem.AArch64.KeyGen.sat)
-    refine ⟨?_, tableMem_held, ?_, ?_⟩
-    · rfl
-    · intro r hr
-      rw [constants_regions] at hr
-      rcases hr with _|⟨_,_|⟨_,_|⟨_,_|⟨_,_|h⟩⟩⟩⟩
-      all_goals first
-       | contradiction
-       | (refine ⟨by decide, ?_, ?_⟩
-          · intro q hq
-            change q ∈ VG.Proof.MlKem.AArch64.KeyGen.sat.wr at hq
-            simp only [VG.Proof.MlKem.AArch64.KeyGen.sat, List.mem_cons, List.not_mem_nil, or_false] at hq
-            rcases hq with rfl|rfl|rfl <;> exact Region.disjoint_of_sep (by decide)
-          · intro q hq
-            change q ∈ [below (0x100000:Addr) 128] at hq
-            rw [List.mem_singleton.mp hq]
-            exact Region.disjoint_of_sep (by decide))
-    · intro r hr
-      rw [constants_regions] at hr
-      rcases hr with _|⟨_,_|⟨_,_|⟨_,_|⟨_,_|h⟩⟩⟩⟩
-      all_goals first | contradiction | decide
-
-theorem keyGenP768_verified (v : Proof.Sha3.AArch64.Permutation) :
-    Verified AArch64.target (Kem16P.keyGen sha3 (fixedHash v.callee) v.callee lay768) (keyGenH768Contract v.callee.name) := by
-  refine Verified.of_correct (T := AArch64.target)
-    (k := Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (keyGenAArch64S lay768))) ?_
-    (keyGenP_ct (sha3 := sha3) v (fixedHash v.callee) (FixedHash.kgG768_correct v) VG.Proof.MlKem.AArch64.KeyGen.wf768 Noise.room768 (by decide) (FixedHash.kgA768_depth v) (kgPre768_depth (sha3 := sha3))
-      (FixedHash.kgA768_icalls v.callee) (kgTailMid768_icalls v.callee)
-      (FixedHash.kgA768_taint v.callee v.callerSums) (kgPre768_taint (sha3 := sha3)) kgRow768_taint habsK768
-      (kgTailMid768_taint v.callee (symSums v)) kgFin768_taint) ?_
-  · intro s ⟨h, d⟩
-    have ss := preKS h.1
-    have ts := entryS_tables h
-    exact using_correctP (sha3 := sha3) v (fixedHash v.callee) (FixedHash.kgG768_correct v) (keygen_unstrip (pre_of VG.Proof.MlKem.AArch64.KeyGen.wf768 ss.1))
-      ⟨ss.2.1, ss.2.2⟩ Noise.room768 (by decide) ts.1 ts.2 (FixedHash.kgA768_depth v) (kgPre768_depth (sha3 := sha3)) d
-  · exact ⟨fun _ h => ⟨keyGenH768_entry h.1, h.2⟩, fun _ _ h hp => keyGenH768_post h.1 hp,
-      fun _ _ hs ht hp => ⟨keyGenH768_pub hs.1 ht.1 hp.1, hp.2⟩,
-      Proof.Sha3.AArch64.Contract.d8_sat (s := addTables VG.Proof.MlKem.AArch64.KeyGen.sat)
-        (show keyGenH768Base.pre ((addTables VG.Proof.MlKem.AArch64.KeyGen.sat).setV .v8 _) from keyGenH768_baseSat)⟩
-
-/-! ## ML-KEM-1024 -/
-
-theorem keyGenS1024_base : (keyGenAArch64S Impl.MlKem1024.AArch64.lay1024).Implies (Proof.MlKem.Scrubbed.keyGen1024BodyContract abi 128) := by
-  mlkem_implies [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Proof.MlKem1024.keyGenSig, keyGenAArch64S, keyGenAArch64, Impl.MlKem1024.AArch64.lay1024,
-      KemLay.params, Spec.MlKem.mlKem1024, KemLay.ekLen, KemLay.dkLen, AArch64.abi, AArch64.argRegs]
-      [VG.Proof.MlKem1024.AArch64.KeyGen.sat] using VG.Proof.MlKem1024.AArch64.KeyGen.sat
-
-def keyGenH1024Base := Proof.MlKem.Scrubbed.keyGen1024BodyContract (abi.withConsts constants) 128
-
-/-- The contract of the body over the permutation `n` it calls by the address
-in `d8`. -/
-def keyGenH1024Contract (n : String) := Proof.Sha3.AArch64.Contract.d8 n keyGenH1024Base
-
-theorem keyGenH1024_entry {s : State} (h : keyGenH1024Base.pre s) :
-    (entryContractS (keyGenAArch64S Impl.MlKem1024.AArch64.lay1024)).pre s := by
-  unfold keyGenH1024Base Proof.MlKem.Scrubbed.keyGen1024BodyContract constants at h
-  have hp := pre_consts.mp h
-  exact ⟨keyGenS1024_base.pre _ hp.1, hp.2⟩
-
-theorem keyGenH1024_post {s t : State} (h : keyGenH1024Base.pre s)
-    (hp : (keyGenAArch64S Impl.MlKem1024.AArch64.lay1024).post s t) : keyGenH1024Base.post s t := by
-  unfold keyGenH1024Base Proof.MlKem.Scrubbed.keyGen1024BodyContract constants at h ⊢
-  have hh := pre_consts.mp h
-  exact keyGenS1024_base.post (stripConsts constants s) t hh.1 hp
-
-theorem keyGenH1024_pub {s t : State} (hs : keyGenH1024Base.pre s) (ht : keyGenH1024Base.pre t)
-    (hp : keyGenH1024Base.pub s t) : (entryContractS (keyGenAArch64S Impl.MlKem1024.AArch64.lay1024)).pub s t := by
-  unfold keyGenH1024Base Proof.MlKem.Scrubbed.keyGen1024BodyContract constants at hs ht hp
-  have hsp := pre_consts.mp hs
-  have htp := pre_consts.mp ht
-  have hpp := pub_consts.mp hp
-  exact ⟨keyGenS1024_base.pub (stripConsts constants s) (stripConsts constants t) hsp.1 htp.1 hpp.1, hpp.2⟩
-
-theorem keyGenH1024_baseSat : keyGenH1024Base.pre (addTables VG.Proof.MlKem1024.AArch64.KeyGen.sat) := by
-  unfold keyGenH1024Base Proof.MlKem.Scrubbed.keyGen1024BodyContract constants
-  apply pre_consts.mpr
-  constructor
-  · change (Proof.MlKem.Scrubbed.keyGen1024BodyContract abi 128).pre
-      (stripConsts constants (addTables VG.Proof.MlKem1024.AArch64.KeyGen.sat))
-    rw [strip_addTables]
-    sig_pre [Proof.MlKem1024.keyGenSig, abi, argRegs]
-    and_intros
-    all_goals first
-     | rfl
-     | decide
-     | exact Region.disjoint_of_sep (by decide)
-  · change ConstsOk constants 128 (addTables VG.Proof.MlKem1024.AArch64.KeyGen.sat)
-    refine ⟨?_, tableMem_held, ?_, ?_⟩
-    · rfl
-    · intro r hr
-      rw [constants_regions] at hr
-      rcases hr with _|⟨_,_|⟨_,_|⟨_,_|⟨_,_|h⟩⟩⟩⟩
-      all_goals first
-       | contradiction
-       | (refine ⟨by decide, ?_, ?_⟩
-          · intro q hq
-            change q ∈ VG.Proof.MlKem1024.AArch64.KeyGen.sat.wr at hq
-            simp only [VG.Proof.MlKem1024.AArch64.KeyGen.sat, List.mem_cons, List.not_mem_nil, or_false] at hq
-            rcases hq with rfl|rfl|rfl <;> exact Region.disjoint_of_sep (by decide)
-          · intro q hq
-            change q ∈ [below (0x100000:Addr) 128] at hq
-            rw [List.mem_singleton.mp hq]
-            exact Region.disjoint_of_sep (by decide))
-    · intro r hr
-      rw [constants_regions] at hr
-      rcases hr with _|⟨_,_|⟨_,_|⟨_,_|⟨_,_|h⟩⟩⟩⟩
-      all_goals first | contradiction | decide
-
-theorem keyGenP1024_verified (v : Proof.Sha3.AArch64.Permutation) :
-    Verified AArch64.target (Kem16P.keyGen sha3 (fixedHash v.callee) v.callee Impl.MlKem1024.AArch64.lay1024) (keyGenH1024Contract v.callee.name) := by
-  refine Verified.of_correct (T := AArch64.target)
-    (k := Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (keyGenAArch64S Impl.MlKem1024.AArch64.lay1024))) ?_
-    (keyGenP_ct (sha3 := sha3) v (fixedHash v.callee) (FixedHash.kgG1024_correct v) VG.Proof.MlKem1024.AArch64.KeyGen.wf1024 Noise.room1024 (by decide) (FixedHash.kgA1024_depth v) (kgPre1024_depth (sha3 := sha3))
-      (FixedHash.kgA1024_icalls v.callee) (kgTailMid1024_icalls v.callee)
-      (FixedHash.kgA1024_taint v.callee v.callerSums) (kgPre1024_taint (sha3 := sha3)) kgRow1024_taint habsK1024
-      (kgTailMid1024_taint v.callee (symSums v)) kgFin1024_taint) ?_
-  · intro s ⟨h, d⟩
-    have ss := preKS h.1
-    have ts := entryS_tables h
-    exact using_correctP (sha3 := sha3) v (fixedHash v.callee) (FixedHash.kgG1024_correct v) (keygen_unstrip (pre_of VG.Proof.MlKem1024.AArch64.KeyGen.wf1024 ss.1))
-      ⟨ss.2.1, ss.2.2⟩ Noise.room1024 (by decide) ts.1 ts.2 (FixedHash.kgA1024_depth v) (kgPre1024_depth (sha3 := sha3)) d
-  · exact ⟨fun _ h => ⟨keyGenH1024_entry h.1, h.2⟩, fun _ _ h hp => keyGenH1024_post h.1 hp,
-      fun _ _ hs ht hp => ⟨keyGenH1024_pub hs.1 ht.1 hp.1, hp.2⟩,
-      Proof.Sha3.AArch64.Contract.d8_sat (s := addTables VG.Proof.MlKem1024.AArch64.KeyGen.sat)
-        (show keyGenH1024Base.pre ((addTables VG.Proof.MlKem1024.AArch64.KeyGen.sat).setV .v8 _) from keyGenH1024_baseSat)⟩
 
 end VG.Proof.MlKem.AArch64.KeyGen

@@ -113,7 +113,6 @@ theorem keyGen_ct {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f 
       WP isa (proCode p) σ (KPro p σ S (σ.gpr .rdi)) := fun {σ} hK hS =>
     pro_ok hp.shake hn32 hn8 hd hS rfl (by rw [hK.wr, hS]; simp [scratchLen]) (by rw [hK.rd]; simp) hK.f_seed
       (by rw [← hS]; exact hK.d_seed_scr)
-      (by rw [← hS]; exact hK.stk_scr.sub_left (below_sub (by omega) (by omega)))
   have hcode : Impl.SlhDsa.X86_64.Shake.xmssCode p f =
       Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName T.code := by
     rw [Impl.SlhDsa.X86_64.Shake.xmssCode, ht]; rfl

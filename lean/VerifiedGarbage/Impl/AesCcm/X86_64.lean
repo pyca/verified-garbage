@@ -105,7 +105,7 @@ def roundsO : Nat := 232
 def scrO : Nat := 384
 
 def saved : List (Reg × Nat) :=
-  [(.rbx, 112), (.rbp, 120), (.r12, 128), (.r13, 136), (.r14, 144), (.r15, 152)]
+  [(.rbx, 112), (.r12, 128), (.r13, 136), (.r14, 144), (.r15, 152)]
 
 /-- Saves our caller's registers at `b + 112`. -/
 def save (b : Reg) : List Instr := saved.map fun (r, d) => .store (at_ b d) r

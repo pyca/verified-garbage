@@ -34,7 +34,7 @@ big-endian in its last eight bytes. Every address and branch depends only on
 the pointers and `len`.
 
 Registers: `rbx` = `work`, `r12` = lane `a`, `r13` = `stride`, `r14` = `len`,
-`r15` = `nb`; the caller's values of these and of `rbp` are saved in
+`r15` = `nb`; the caller's values of these are saved in
 `work[SAVE]` and restored at the end.
 -/
 
@@ -59,7 +59,7 @@ def oMid : Nat := 1600
 
 /-- The registers the code uses that the calling convention preserves, saved
 in `work[oSave]` (the first, `rbx`, holds `work` while they are). -/
-def saved : List Reg := [.rbx, .rbp, .r12, .r13, .r14, .r15]
+def saved : List Reg := [.rbx, .r12, .r13, .r14, .r15]
 
 /-- `[b + i + d]`. -/
 def ix (b i : Reg) (d : Int) : MemOp := { base := b, index := some i, scale := 1, disp := d }
@@ -67,13 +67,13 @@ def ix (b i : Reg) (d : Int) : MemOp := { base := b, index := some i, scale := 1
 /-- Save the registers (with `work` in `r8`), and set `rbx` = `work`, `r12`
 = lane 0, `r13` = `stride`, `r14` = `len` and `r15` = `nb = (len + 46) / 64`. -/
 def pro : List Instr :=
-  (List.range 6).map (fun i => .store (at_ .r8 (oSave + 8 * i)) (saved.getD i .rbx)) ++
+  (List.range 5).map (fun i => .store (at_ .r8 (oSave + 8 * i)) (saved.getD i .rbx)) ++
   [.mov .rbx (.reg .r8), .mov .r12 (.reg .rdi), .mov .r13 (.reg .rsi), .mov .r14 (.reg .rdx),
     .mov .r15 (.reg .rdx), .alu .add .r15 (.imm 46), .shift .shr .r15 6]
 
 /-- Restore them (`rbx` last). -/
 def epi : List Instr :=
-  (List.range 6).reverse.map fun i => .mov (saved.getD i .rbx) (.mem (at_ .rbx (oSave + 8 * i)))
+  (List.range 5).reverse.map fun i => .mov (saved.getD i .rbx) (.mem (at_ .rbx (oSave + 8 * i)))
 
 /-- The hash value after `PK.seed`'s block to `work[st]`. -/
 def midCopy (st : Nat) : List Instr :=
