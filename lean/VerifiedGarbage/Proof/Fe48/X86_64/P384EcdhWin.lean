@@ -161,10 +161,9 @@ theorem ConstsAt.unch {base T : Addr} {s t : State} (h : ConstsAt base T s) (hy 
   simp only [Mont.ofs]
   omega
 
-/-- `rsi` from `xmm10`, the static's address in `r10`. -/
-theorem pre_ok (s : State) : WP isa (.block [.movqR .rsi .xmm10, .leaSym .r10 constsName]) s fun t =>
-    (t.gpr .rsi = (s.xmm .xmm10).extractLsb' 0 64 ∧ t.gpr .r10 = s.syms constsName ∧ t.mem = s.mem) ∧
-      KeepRegs [.rsi, .r10] s t := by
+/-- The static's address in `r10`. -/
+theorem pre_ok (s : State) : WP isa (.block [.leaSym .r10 constsName]) s fun t =>
+    (t.gpr .r10 = s.syms constsName ∧ t.mem = s.mem) ∧ KeepRegs [.r10] s t := by
   refine wpk _ ?_ rfl
   xrun []
   all_goals rfl
@@ -197,9 +196,9 @@ def setW : List (Nat × Nat) := [(640, 768), (3520, 512)] ++ eWP
 theorem setup_ok {base T : Addr} {s : State} (hs : Scr s base 8192) (hC : ConstsAt base T s) {a b : Nat}
     (ha : a + 48 ≤ 8192) (ha' : 1408 ≤ a) (ha'' : a + 48 ≤ 3520 ∨ 4032 ≤ a)
     (hb : b + 48 ≤ 8192) (hb' : 1408 ≤ b) (hb'' : b + 48 ≤ 3520 ∨ 4032 ≤ b) :
-    WP isa (.block ([.movqR .rsi .xmm10, .leaSym .r10 constsName] ++ cLo ++ cHi ++ entryP a b ++
+    WP isa (.block ([.leaSym .r10 constsName] ++ cLo ++ cHi ++ entryP a b ++
       VG.Impl.Fe48.X86_64.LanesK.kInit)) s fun t =>
-      Ctx parF t ∧ KOk kFix t ∧ t.gpr .r10 = T ∧ t.gpr .rsi = (s.xmm .xmm10).extractLsb' 0 64 ∧
+      Ctx parF t ∧ KOk kFix t ∧ t.gpr .r10 = T ∧ t.gpr .rsi = s.gpr .rsi ∧
       HoldsS U 0 8 t P384Plane.entK (P384Plane.entV (Fin.ofNat Spec.P384.p (wordsVal s.mem base a 6))
         (Fin.ofNat Spec.P384.p (wordsVal s.mem base b 6)) (Fin.ofNat Spec.P384.p VG.Impl.Fe48.X86_64.P384.rInv)) ∧
       HoldsS U 0 8 t cK cV ∧ KeepRegs [.rax, .rcx, .rdx, .r8, .r9, .rsi, .r10] s t ∧ t.syms = s.syms ∧
@@ -207,7 +206,7 @@ theorem setup_ok {base T : Addr} {s : State} (hs : Scr s base 8192) (hC : Consts
   have hn := hs.nowrap
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono_syms (pre_ok s) fun s₁ ⟨⟨r1, t1, m1⟩, k1⟩ y1 => ?_
+  refine WP.mono_syms (pre_ok s) fun s₁ ⟨⟨t1, m1⟩, k1⟩ y1 => ?_
   have h1 := hs.of_keepRegs k1 (by decide)
   rw [WP.block_append_iff]
   refine WP.mono_syms (cLo_ok h1) fun s₂ ⟨⟨L1, L2, L3⟩, k2, O2⟩ y2 => ?_
@@ -248,7 +247,7 @@ theorem setup_ok {base T : Addr} {s : State} (hs : Scr s base 8192) (hC : Consts
       O2.wordsVal (by intro w hw; simp only [List.mem_singleton] at hw; subst hw; omega) (by omega), m1]
   rw [wa] at E1; rw [wb] at E2
   refine ⟨ctxF ht r10 Ct, kk, r10, by rw [g5 _ (by decide), k4.gpr _ (by decide), k3.gpr _ (by decide),
-    k2.gpr _ (by decide), r1], ?_, ?_, K, yt, Ut⟩
+    k2.gpr _ (by decide), k1.gpr _ (by decide)], ?_, ?_, K, yt, Ut⟩
   · intro i hi
     match i, hi with
     | 0, _ => exact P384Group.hdS_slot mt dt (by decide) E1

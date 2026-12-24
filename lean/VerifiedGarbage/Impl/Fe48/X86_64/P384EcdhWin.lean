@@ -67,10 +67,11 @@ def restore : List Instr :=
   (List.range 8).map fun j => .evStore (Rsa.X86_64.CrtIfma.at_ .r11 (32 * j)) (Rsa.X86_64.CrtIfma.vreg j)
 
 /-- `[k]P` into `R` in projective coordinates and Montgomery's form, for the window's table of bits and `P` at
-`K.P`. `out` is kept in `rsi` while the vector code runs (`vzOut` brings it back to `xmm10`). -/
+`K.P`. `out` is kept in `rsi` from the start, before the digits, until the vector code ends (`vzOut` brings it
+back to `xmm10`). -/
 def combWin (K : JacWinCfg) : Prog isa :=
-  .seq (P384Sel.digits WB MK) <|
-  .seq (.block ([.movqR .rsi .xmm10, .leaSym .r10 constsName] ++ P384Ecdh.cLo ++ P384Ecdh.cHi ++
+  .seq (.block [.movqR .rsi .xmm10]) <| .seq (P384Sel.digits WB MK) <|
+  .seq (.block ([.leaSym .r10 constsName] ++ P384Ecdh.cLo ++ P384Ecdh.cHi ++
     P384Ecdh.entryP K.P.x K.P.y ++ LanesK.kInit)) <|
   .seq P384Plane.plane <| .seq P384Odd.oddCode <| .seq P384ChainLoop.chain <| .seq (.block P384Ecdh.cExit) <|
   .seq P384ChainExit.exitCode <|

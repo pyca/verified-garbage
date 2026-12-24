@@ -39,7 +39,7 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ecdh_p384_ifma` as emitted: its code, then its cleanup. -/
-def exchangeP384Ifma : Prog isa := scrubAll .evex 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Ifma
+def exchangeP384Ifma : Prog isa := scrubAll .evex 32 32 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Ifma
 
 /-- `exchangeP384Avx2NoAdx` as emitted: its code, then its cleanup. -/
 def exchangeP384Avx2NoAdx : Prog isa := scrubAll .avx 32 24 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Avx2NoAdx

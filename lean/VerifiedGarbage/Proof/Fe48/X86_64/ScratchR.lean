@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Mont.X86_64.Csub
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384EcdhWin
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Win
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Block
@@ -535,12 +536,22 @@ theorem final_ok {base : Addr} {s : State} (hs : Scr s base 8192) (hM : Mont.Mod
   · rw [eRx, eRy, eRz, cx, cy, e1, ofm, ofm, ofm]
     exact ⟨(L 0 (by decide)).2, (L 1 (by decide)).2, (L 2 (by decide)).2⟩
 
-theorem combWin_ok {base T : Addr} {s : State} {g : Reg → BitVec 64} {P : Spec.Weierstrass.Point Spec.P384.curve} {k : Nat}
+/-- The window after its first instruction (`out` into `rsi`). -/
+def combBody : Prog isa :=
+  (.seq (VG.Impl.Fe48.X86_64.P384Sel.digits WB MK) (.seq (.block ([.leaSym .r10 constsName] ++ VG.Impl.Fe48.X86_64.P384Ecdh.cLo ++ VG.Impl.Fe48.X86_64.P384Ecdh.cHi ++
+    VG.Impl.Fe48.X86_64.P384Ecdh.entryP KW.P.x KW.P.y ++ VG.Impl.Fe48.X86_64.LanesK.kInit))
+    (.seq VG.Impl.Fe48.X86_64.P384Plane.plane.inlineAll (.seq VG.Impl.Fe48.X86_64.P384Odd.oddCode.inlineAll
+    (.seq VG.Impl.Fe48.X86_64.P384ChainLoop.chain.inlineAll (.seq (.block VG.Impl.Fe48.X86_64.P384Ecdh.cExit)
+    (.seq VG.Impl.Fe48.X86_64.P384ChainExit.exitCode.inlineAll (.block (restore ++ VG.Impl.Fe48.X86_64.vzOut ++
+      VG.Impl.Fe48.X86_64.P384.pack KW.M 0 KW.R.x ++ VG.Impl.Fe48.X86_64.P384.pack KW.M 1 KW.R.y ++
+      VG.Impl.Fe48.X86_64.P384.pack KW.M 2 KW.R.z)))))))))
+
+theorem combBody_ok {base T : Addr} {s : State} {g : Reg → BitVec 64} {P : Spec.Weierstrass.Point Spec.P384.curve} {k : Nat}
     (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hA : AM3 Spec.P384.curve)
     (hs : Scr s base 8192) (hC : ConstsAt base T s) (hM : Mont.ModOkW KW.M 8192 Spec.P384.p s.mem base)
     (hF : JacWinFixedO KW Spec.P384.curve base s P k) (hX : VG.Proof.Ecdsa.X86_64.Fixed Impl.Ecdsa.X86_64.p384x base g s.mem)
     (hP : Spec.Weierstrass.onCurve Spec.P384.curve P = true) :
-    WP isa (combWin KW).inlineAll s fun s' => KeepRegs (Weierstrass.X86_64.powClob 6) s s' ∧
+    WP isa combBody s fun s' => KeepRegs (Weierstrass.X86_64.powClob 6) s s' ∧
       Unch base combV s.mem s'.mem ∧ Mont.ModOkW KW.M 8192 Spec.P384.p s'.mem base ∧
       (∀ x ∈ [KW.R.x, KW.R.y, KW.R.z], Mont.wordsVal s'.mem base x 6 < Spec.P384.p) ∧
       (k % 2 = 1 ∧ 2 ^ 384 < k ∧ k < 2 ^ 384 + Spec.P384.curve.n →
@@ -552,14 +563,7 @@ theorem combWin_ok {base T : Addr} {s : State} {g : Reg → BitVec 64} {P : Spec
   -- the table's bits
   obtain ⟨b, hbd⟩ : ∃ b : Nat → Bool, ∀ t, b t = (VG.Proof.Weierstrass.OddWin.oq KW.J k).testBit (t - 1) :=
     ⟨_, fun _ => rfl⟩
-  show WP isa (.seq (VG.Impl.Fe48.X86_64.P384Sel.digits WB MK) (.seq (.block ([.movqR .rsi .xmm10,
-    .leaSym .r10 constsName] ++ VG.Impl.Fe48.X86_64.P384Ecdh.cLo ++ VG.Impl.Fe48.X86_64.P384Ecdh.cHi ++
-    VG.Impl.Fe48.X86_64.P384Ecdh.entryP KW.P.x KW.P.y ++ VG.Impl.Fe48.X86_64.LanesK.kInit))
-    (.seq VG.Impl.Fe48.X86_64.P384Plane.plane.inlineAll (.seq VG.Impl.Fe48.X86_64.P384Odd.oddCode.inlineAll
-    (.seq VG.Impl.Fe48.X86_64.P384ChainLoop.chain.inlineAll (.seq (.block VG.Impl.Fe48.X86_64.P384Ecdh.cExit)
-    (.seq VG.Impl.Fe48.X86_64.P384ChainExit.exitCode.inlineAll (.block (restore ++ VG.Impl.Fe48.X86_64.vzOut ++
-      VG.Impl.Fe48.X86_64.P384.pack KW.M 0 KW.R.x ++ VG.Impl.Fe48.X86_64.P384.pack KW.M 1 KW.R.y ++
-      VG.Impl.Fe48.X86_64.P384.pack KW.M 2 KW.R.z))))))))) s _
+  unfold combBody
   -- the digits' masks
   have hR : ∀ t < 385, 1 ≤ t → InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 (WB + t)) 1 := fun t ht _ => by
     have e : WB = 3568 := rfl
@@ -678,6 +682,38 @@ theorem combWin_ok {base T : Addr} {s : State} {g : Reg → BitVec 64} {P : Spec
     exact rep_out curve_p hL hO hA (fun h => absurd (congrArg Fin.val h) (by decide +kernel))
       (fun h => absurd (congrArg Fin.val h) (by decide +kernel)) (by decide +kernel) (by decide +kernel) hP
       (hF.ne_infinity hL) (by decide +kernel) hpt hpz B _ _ (show 64 * 6 = 384 from rfl) kbE krE riE ex ey ez
+
+theorem movq_ok (s : State) : WP isa (.block [.movqR .rsi .xmm10]) s fun t => t.mem = s.mem ∧ KeepRegs [.rsi] s t := by
+  refine wpk _ ?_ rfl
+  xrun []
+  all_goals rfl
+
+theorem fixedO_mem {K : VG.Impl.Weierstrass.X86_64.JacWinCfg} {C : Spec.Weierstrass.Curve} {base : Addr} {s t : State}
+    {P : Spec.Weierstrass.Point C} {k : Nat} (h : JacWinFixedO K C base s P k) (hm : t.mem = s.mem) :
+    JacWinFixedO K C base t P k := by
+  obtain ⟨⟨a, b, c, d⟩, e⟩ := h
+  exact ⟨⟨by rw [hm]; exact a, by rw [hm]; exact b, by simp only [tmv, hm]; exact c, by simp only [tmv, hm]; exact d⟩,
+    by rw [hm]; exact e⟩
+
+theorem combWin_ok {base T : Addr} {s : State} {g : Reg → BitVec 64} {P : Spec.Weierstrass.Point Spec.P384.curve} {k : Nat}
+    (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hA : AM3 Spec.P384.curve)
+    (hs : Scr s base 8192) (hC : ConstsAt base T s) (hM : Mont.ModOkW KW.M 8192 Spec.P384.p s.mem base)
+    (hF : JacWinFixedO KW Spec.P384.curve base s P k) (hX : VG.Proof.Ecdsa.X86_64.Fixed Impl.Ecdsa.X86_64.p384x base g s.mem)
+    (hP : Spec.Weierstrass.onCurve Spec.P384.curve P = true) :
+    WP isa (combWin KW).inlineAll s fun s' => KeepRegs (Weierstrass.X86_64.powClob 6) s s' ∧
+      Unch base combV s.mem s'.mem ∧ Mont.ModOkW KW.M 8192 Spec.P384.p s'.mem base ∧
+      (∀ x ∈ [KW.R.x, KW.R.y, KW.R.z], Mont.wordsVal s'.mem base x 6 < Spec.P384.p) ∧
+      (k % 2 = 1 ∧ 2 ^ 384 < k ∧ k < 2 ^ 384 + Spec.P384.curve.n →
+        Rep Spec.P384.curve (tmv Spec.P384.curve 6 base s' KW.R.x) (tmv Spec.P384.curve 6 base s' KW.R.y)
+          (tmv Spec.P384.curve 6 base s' KW.R.z) (Spec.Weierstrass.mul (k - 2 ^ 384) P)) := by
+  show WP isa (.seq (.block [.movqR .rsi .xmm10]) combBody) s _
+  refine WP.seq (WP.mono_syms (movq_ok s) fun s₀ ⟨m₀, k₀⟩ y₀ => ?_)
+  have hs₀ : Scr s₀ base 8192 := hs.of_keepRegs k₀ (by decide)
+  have hC₀ : ConstsAt base T s₀ := hC.unch y₀ (by rw [k₀.rd, k₀.wr]) (W := []) (fun x _ => by rw [m₀]) (by decide)
+  have hM₀ : Mont.ModOkW KW.M 8192 Spec.P384.p s₀.mem base := by rw [m₀]; exact hM
+  have hX₀ : VG.Proof.Ecdsa.X86_64.Fixed Impl.Ecdsa.X86_64.p384x base g s₀.mem := by rw [m₀]; exact hX
+  refine WP.mono (combBody_ok hL hO hA hs₀ hC₀ hM₀ (fixedO_mem hF m₀) hX₀ hP) fun s' ⟨a, b, c, d, e⟩ =>
+    ⟨(k₀.mono (by decide)).trans a, by rw [← m₀]; exact b, c, d, e⟩
 
 end Win
 

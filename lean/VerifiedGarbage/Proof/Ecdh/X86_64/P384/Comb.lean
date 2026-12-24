@@ -179,8 +179,8 @@ theorem sat_specC :
   sig_and_intros
   all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
 
-theorem sat_specC16 :
-    (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (X86_64.abi.withConsts ecdhConsts) 16).pre
+theorem sat_specC32 :
+    (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (X86_64.abi.withConsts ecdhConsts) 32).pre
       satStateC := by
   have held : ∀ i < constsWords.length, satStateC.mem.readW (satStateC.syms "VG_P384_ECDH_IFMA" +
       BitVec.ofNat 64 (8 * i)) 64 = constsWords.getD i 0 := satMemC_held
@@ -222,17 +222,48 @@ theorem impliesC :
     exact ⟨h0, h1, h2, h3, h4, hs⟩
   sat := ⟨satStateC, sat_specC⟩
 
-/-- The contract with 16 bytes of stack, for the calls' return addresses. -/
-theorem implies16C :
-    ecdhX86_64C.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (X86_64.abi.withConsts ecdhConsts) 16) :=
-  impliesC.stack16 ⟨satStateC, sat_specC16⟩
+/-- `Sig.pre_stack0_16` for any number of bytes of stack. -/
+theorem pre_stack0_SC {c : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+    {sig : Sig} {pre : Curry (sig.words (X86_64.abi.withConsts (c :: cs)).ptrBits) (Mem → Prop)}
+    {post : sig.Post (X86_64.abi.withConsts (c :: cs)).ptrBits} {wa : Bool}
+    {leak : Option (Curry (sig.words (X86_64.abi.withConsts (c :: cs)).ptrBits) (Mem → List Nat))} {S : Nat}
+    {s : State} (h : (sig.contract (X86_64.abi.withConsts (c :: cs)) pre post wa S leak).pre s) :
+    (sig.contract (X86_64.abi.withConsts (c :: cs)) pre post wa 0 leak).pre s := by
+  simp only [Sig.contract] at h ⊢
+  split at h
+  · exact h.elim
+  · obtain ⟨⟨hw, hdrop, hheld, hct, hal⟩, hrd, hwr, hpw, hres, hb, hp⟩ := h
+    have hsub : ∀ r ∈ (X86_64.abi.withConsts (c :: cs)).reserved 0 s,
+        r ∈ (X86_64.abi.withConsts (c :: cs)).reserved S s := by
+      intro r hr; simp only [X86_64.abi, Abi.withConsts, stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+      exact .inl hr
+    refine ⟨⟨?_, hdrop, hheld, fun t ht => ⟨(hct t ht).1, (hct t ht).2.1, fun r hr => (hct t ht).2.2 r (hsub r hr)⟩, hal⟩,
+      hrd, hwr, hpw, fun r hr => hres r (hsub r hr), hb, hp⟩
+    exact X86_64.abi_wf0_S _ S s hw
+
+/-- `Contract.Implies.stack16` for any number of bytes of stack. -/
+theorem implies_stackSC {c : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+    {sig : Sig} {pre : Curry (sig.words (X86_64.abi.withConsts (c :: cs)).ptrBits) (Mem → Prop)}
+    {post : sig.Post (X86_64.abi.withConsts (c :: cs)).ptrBits} {wa : Bool}
+    {leak : Option (Curry (sig.words (X86_64.abi.withConsts (c :: cs)).ptrBits) (Mem → List Nat))} {S : Nat}
+    {k₀ : Contract isa}
+    (h : k₀.Implies (sig.contract (X86_64.abi.withConsts (c :: cs)) pre post wa 0 leak))
+    (hsat : ∃ s, (sig.contract (X86_64.abi.withConsts (c :: cs)) pre post wa S leak).pre s) :
+    k₀.Implies (sig.contract (X86_64.abi.withConsts (c :: cs)) pre post wa S leak) :=
+  ⟨fun s hs => h.pre s (pre_stack0_SC hs), fun s s' hs hp => h.post s s' (pre_stack0_SC hs) hp,
+    fun s₁ s₂ h₁ h₂ hp => h.pub s₁ s₂ (pre_stack0_SC h₁) (pre_stack0_SC h₂) hp, hsat⟩
+
+/-- The contract with 32 bytes of stack, for the calls' return addresses (nested four deep). -/
+theorem implies32C :
+    ecdhX86_64C.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (X86_64.abi.withConsts ecdhConsts) 32) :=
+  implies_stackSC impliesC ⟨satStateC, sat_specC32⟩
 
 /-- The output is apart from the calls' return addresses. -/
-theorem ecdh_patch16C (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (X86_64.abi.withConsts ecdhConsts) 16).pre s)
-    (hp : ecdhX86_64C.post s b) : ecdhX86_64C.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies16C.pre s hs
-  have hb := Clear.wr_bytes (Sig.clearN_of_pre_consts (d := 1) hs) (p := s.gpr .rdi) (n := 48)
+theorem ecdh_patch32C (s b : State) (hv : Mem) (u : Nat → BitVec 64)
+    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (X86_64.abi.withConsts ecdhConsts) 32).pre s)
+    (hp : ecdhX86_64C.post s b) : ecdhX86_64C.post s (b.patch (holeN (s.gpr .rsp) 4) hv u) := by
+  obtain ⟨-, hwr, -⟩ := implies32C.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre_consts (d := 3) hs) (p := s.gpr .rdi) (n := 48)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64C, ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
