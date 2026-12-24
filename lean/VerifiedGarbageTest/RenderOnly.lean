@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Proof.Framework.Semantics
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 
 /-!
 # A target for the tests of the emitter
@@ -26,10 +27,13 @@ abbrev renderOnly (T : Target) : Target := { T with noResidue := some fun _ _ _ 
 /-- `Verified` on `T` is `VerifiedScrubbed` on `renderOnly T`, on a target whose
 calling convention has no rule for any result (`Abi.retExt`), so that `RetAbi` holds of any
 code, for code that keeps the frame
-pointer as `FpSafe` says. -/
+pointer as `FpSafe` says: on x86-64, code that never writes rbp. -/
 theorem renderOnly_verified {T : Target} {c : Prog T.isa} {k : Contract T.isa} {retBits : Nat}
     (h : Verified T c k) (hr : ∀ ty, T.abi.retExt ty = none := by intro ty; cases ty <;> rfl)
-    (hf : FpSafe T.isa c k := by exact Code.fpSafe_of_forall (fun _ => rfl) _) :
+    (hf : FpSafe T.isa c k := by
+      first
+      | exact Code.fpSafe_of_forall (fun _ => rfl) _
+      | exact VG.X86_64.fpSafe_of_noFp rfl) :
     VerifiedScrubbed (renderOnly T) c k retBits :=
   ⟨h, trivial, (fun ty _ he => by rw [show (renderOnly T).abi = T.abi from rfl, hr ty] at he; cases he), hf⟩
 
