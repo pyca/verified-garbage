@@ -17,26 +17,29 @@ jb 20f
 jmp 21f
 20:
 .base64 "TItcJAhMi1QkELgAAAAAV1ZSUUFQQVFBUkFTUESIRCQBSIt8JAhIgccANAIAuAAAAABIiQdIiUcISIlHEEiJRxhIiUcgSIlHKEiJRzBIiUc4SIlHQEiJR0hIiUdQSIlHWEiJR2BIiUdoSIlHcEiJR3hIiYeAAAAASImHiAAAAEiJh5AAAABIiYeYAAAASImHoAAAAEiJh6gAAABIiYewAAAASImHuAAAAEiJh8AAAABIi3wkCEiBxwA0AgC+iAAAALoAAAAASItMJBBBuEAAAABMi0wkCEmBwcg0AgA="
-call {vg_keccak_absorb_scratch}
+mov r11, qword ptr [rsp + 168]
+call r11
 .base64 "SIt8JAhIgccANAIAvogAAAC6QAAAAEiJ4UG4AgAAAEyLTCQISYHByDQCAA=="
-call {vg_keccak_absorb_scratch}
+mov r11, qword ptr [rsp + 168]
+call r11
 .base64 "SIt8JAhIgccANAIAvogAAAC6QgAAAEiLTCQoTItEJCBMi0wkCEmBwcg0AgA="
-call {vg_keccak_absorb_scratch}
+mov r11, qword ptr [rsp + 168]
+call r11
 .base64 "SIt8JAhIgccANAIAvogAAABIicJIi0wkOEyLRCQwTItMJAhJgcHINAIA"
-call {vg_keccak_absorb_scratch}
+mov r11, qword ptr [rsp + 168]
+call r11
 .base64 "SIt8JAhIgccANAIAvogAAABIicK5HwAAAEyLRCQISYHAyDQCAA=="
-call {vg_keccak_pad_scratch}
+mov r11, qword ptr [rsp + 176]
+call r11
 .base64 "SIt8JAhIgccANAIAvogAAAC6AAAAAEiLTCQISIHBSDcCAEG4QAAAAEyLTCQISYHByDQCAA=="
-call {vg_keccak_squeeze_scratch}
+mov r11, qword ptr [rsp + 184]
+call r11
 .base64 "SIt8JEBIi3QkCEiBxkg3AgBIi1QkGEiLTCQIQbgAAAAA"
 call {vg_mldsa87_verify_with_cache_shared}
 .base64 "QVtBW0FbQVtBW0FbQVtBW0Fb"
 21:
 .base64 "ww=="
 .p2align 6"#,
-        vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch_avx512,
-        vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch_avx512,
-        vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch_avx512,
         vg_mldsa87_verify_with_cache_shared = sym crate::mldsa87::vg_mldsa87_verify_with_cache_shared::vg_mldsa87_verify_with_cache_shared,
     )
 }
