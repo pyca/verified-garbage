@@ -778,6 +778,10 @@ open VG.Proof.Divstep.Periodic (run periodThree mat mat_spec mat_rowsLe mat_abs_
 def gS (P : Pass) (y : Int) : VG.Proof.Divstep.Periodic.State := run periodThree (gstart y (f0Of P) (g0Of P)) 30
 def gT (P : Pass) (y : Int) : Mat := mat periodThree (gstart y (f0Of P) (g0Of P)) 30
 
+/-- The registers a group may change. -/
+abbrev groupClob : List Reg :=
+  [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17]
+
 /-- After a group. -/
 structure GOut (P : Pass) (y : Int) (s t : State) : Prop where
   low : ∀ i < P.L, t.mem.read (slotA P.B i) 16 =
@@ -798,6 +802,7 @@ structure GOut (P : Pass) (y : Int) (s t : State) : Prop where
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   sp : t.sp = s.sp
+  frame : ∀ r, r ∉ groupClob → t.gpr r = s.gpr r
 
 theorem group_ok {P : Pass} {lo mo minv c : Nat} {s : State} {y : Int} (hP : PassOk P) (hin : GIn P lo minv s)
     (hmo : mo = lo + 16 * (P.L + 1)) (hc1 : 1 ≤ c) (hc4 : c ≤ 4) (hL : P.L = 4 * c + 4)
@@ -848,7 +853,7 @@ theorem group_ok {P : Pass} {lo mo minv c : Nat} {s : State} {y : Int} (hP : Pas
   simp only at lp1 lp2
   rw [lp1, lp2, k25, pr, pr, pr, pr, carry_val] at m4
   have hn : 16 * (P.L + 1 + P.L / 4) ≤ 2 ^ 64 := by omega
-  refine ⟨fun i hi => ?_, ?_, fun c hc => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun i hi => ?_, ?_, fun c hc => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_⟩
   · rw [m5, m4, l16, read_slot_write _ _ (n := P.L + 1 + P.L / 4) (by omega) (by omega) hn]
     simp only [show i ≠ P.L by omega, ↓reduceIte]
     exact lslots i hi
@@ -871,5 +876,16 @@ theorem group_ok {P : Pass} {lo mo minv c : Nat} {s : State} {y : Int} (hP : Pas
   · rw [rd5, rd4, c3rd, h1.rd]
   · rw [wr5, wr4, c3wr, h1.wr]
   · rw [sp5, sp4, c3sp, h1.sp]
+  · have ne : ∀ r', r' ∈ groupClob → r ≠ r' := fun r' h e => hr (e ▸ h)
+    have nu : r ∉ unitRegs := by
+      intro h
+      simp only [unitRegs, List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with h | h | h | h | h | h | h | h <;> exact ne _ (by decide) h
+    have ns : r ∉ [.x5, .x6, .x7, .x8, .x9, .x10, .x11, .x16, .x17] := by
+      intro h
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with h | h | h | h | h | h | h | h | h <;> exact ne _ (by decide) h
+    rw [k5 r (ne _ (by decide)) (ne _ (by decide)) (ne _ (by decide)) (ne _ (by decide)) (ne _ (by decide))
+        (ne _ (by decide)), c3g r nu (ne _ (by decide)), h1.frame r ns]
 
 end VG.Proof.Weierstrass.AArch64.Neon

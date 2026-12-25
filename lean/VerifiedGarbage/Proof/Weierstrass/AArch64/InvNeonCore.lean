@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvNeonGroup
+import VerifiedGarbage.Proof.Framework.AArch64.Straight
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
@@ -104,12 +105,13 @@ theorem abs_lin_le {u v a b B : Int} (ha : |a| ≤ B) (hb : |b| ≤ B) : |u * a 
         (mul_le_mul_of_nonneg_left hb (abs_nonneg _))
     _ = (|u| + |v|) * B := by ring
 
-theorem acc_bound {p : Nat → Int} (h : ∀ t, |p t| ≤ 2 ^ 62) (t : Nat) : |acc p t| ≤ 2 ^ 62 + 2 ^ 33 := by
+theorem acc_bound {p : Nat → Int} {t : Nat} (h : ∀ i ≤ t, |p i| ≤ 2 ^ 62) : |acc p t| ≤ 2 ^ 62 + 2 ^ 33 := by
   induction t with
-  | zero => have := h 0; simp only [acc]; linarith
+  | zero => have := h 0 le_rfl; simp only [acc]; linarith
   | succ t ih =>
     simp only [acc]
-    have h1 := h (t + 1)
+    have h1 := h (t + 1) le_rfl
+    have ih := ih fun i hi => h i (by omega)
     rw [abs_le] at h1 ih ⊢
     constructor <;> omega
 
@@ -145,7 +147,10 @@ structure Modulus (L : Nat) (mL : Nat → Int) (minv : Nat) : Prop where
 def Limbs (L : Nat) (F : Nat → Int) : Prop :=
   (∀ t, t + 1 < L → 0 ≤ F t ∧ F t < 2 ^ 30) ∧ -2 ^ 31 ≤ F (L - 1) ∧ F (L - 1) < 2 ^ 31
 
-/-- Before group `j`. -/
+/-- Before group `j`: the values in memory are `d, e, f, g` (the rows after
+`30 (j - 1)` steps, from `j = 1`), with `d x ≡ f e₀` and `e x ≡ g e₀`
+modulo `m`, and the matrix of the last group `T`, which gives the rows after
+`30 j` steps; for `x = 0`, `d = 0`. -/
 structure Good (L : Nat) (mL : Nat → Int) (x e0 : Int) (j : Nat) (a : Abs) : Prop where
   limbs : Limbs L a.F ∧ Limbs L a.G ∧ Limbs L a.D ∧ Limbs L a.E
   rows : a.T.RowsLe (2 ^ 30)
@@ -153,10 +158,29 @@ structure Good (L : Nat) (mL : Nat → Int) (x e0 : Int) (j : Nat) (a : Abs) : P
   dvg : (2 : Int) ^ 30 ∣ a.T.q * lsum a.F L + a.T.r * lsum a.G L
   run : run periodThree (start (lsum mL L) x) (30 * j) =
     ⟨a.y, (a.T.u * lsum a.F L + a.T.v * lsum a.G L) / 2 ^ 30, (a.T.q * lsum a.F L + a.T.r * lsum a.G L) / 2 ^ 30⟩
-  cd : lsum mL L ∣ (a.T.u * lsum a.D L + a.T.v * lsum a.E L) * x - (a.T.u * lsum a.F L + a.T.v * lsum a.G L) * e0
-  ce : lsum mL L ∣ (a.T.q * lsum a.D L + a.T.r * lsum a.E L) * x - (a.T.q * lsum a.F L + a.T.r * lsum a.G L) * e0
+  rawD : lsum mL L ∣ lsum a.D L * x - lsum a.F L * e0
+  rawE : lsum mL L ∣ lsum a.E L * x - lsum a.G L * e0
+  prev : ∀ i, j = i + 1 → ∃ y', VG.Proof.Divstep.Periodic.run periodThree (start (lsum mL L) x) (30 * i) =
+    ⟨y', lsum a.F L, lsum a.G L⟩
+  zero : x = 0 → lsum a.D L = 0 ∧ a.T.v = 0
+  ybd : |a.y| ≤ 30 * j
   bf : |lsum a.F L| ≤ lsum mL L ∧ |lsum a.G L| ≤ lsum mL L
   bd : |lsum a.D L| ≤ (j + 1) * lsum mL L ∧ |lsum a.E L| ≤ (j + 1) * lsum mL L
+
+open VG.Proof.Divstep.Periodic (step run) in
+/-- A step moves `y` by at most one. -/
+theorem run_y_le (s : VG.Proof.Divstep.Periodic.State) (n : Nat) : |(run periodThree s n).y| ≤ |s.y| + n := by
+  induction n with
+  | zero => simp [run]
+  | succ n ih =>
+    show |(step _ (run periodThree s n)).y| ≤ _
+    unfold step
+    have hb : ∀ b : Bool, 0 ≤ VG.Proof.Divstep.Periodic.bit b ∧ VG.Proof.Divstep.Periodic.bit b ≤ 1 := by
+      intro b; cases b <;> simp [VG.Proof.Divstep.Periodic.bit]
+    have h1 := hb (periodThree n).inc
+    have h2 := hb (periodThree n).off
+    push_cast
+    split_ifs with c1 c2 <;> simp only at * <;> rw [abs_le] at * <;> constructor <;> omega
 
 theorem drop30 (j : Nat) : periodThree.drop (30 * j) = periodThree := by
   funext k; simp only [VG.Proof.Divstep.Periodic.Rule.drop, periodThree, show (30 * j + k) % 3 = k % 3 by omega]
@@ -232,7 +256,7 @@ theorem div_bound {X B : Int} (hd : (2 : Int) ^ 30 ∣ X) (hX : |X| ≤ 2 ^ 30 *
   rw [abs_mul, abs_of_pos (show (0 : Int) < 2 ^ 30 by decide)] at hX
   exact le_of_mul_le_mul_left hX (by decide)
 
-open VG.Proof.Divstep.Periodic (run_cong run_add run_odd) in
+open VG.Proof.Divstep.Periodic (run_cong run_add run_odd run_of_g_zero mat_of_g_zero) in
 theorem next_good {B : Addr} {L : Nat} {mL : Nat → Int} {minv : Nat} {x e0 : Int} {j : Nat} {a : Abs}
     (hM : Modulus L mL minv) (hg : Good L mL x e0 j a)
     (hcap : (j + 2) * lsum mL L ≤ 2 ^ (30 * (L - 1)) * 2 ^ 29) :
@@ -243,7 +267,13 @@ theorem next_good {B : Addr} {L : Nat} {mL : Nat → Int} {minv : Nat} {x e0 : I
   set gv := lsum a.G L
   set dv := lsum a.D L
   set ev := lsum a.E L
-  obtain ⟨⟨lF, lG, lD, lE⟩, rows, dvf, dvg, hrun, cd, ce, ⟨bF, bG⟩, ⟨bD, bE⟩⟩ := hg
+  obtain ⟨⟨lF, lG, lD, lE⟩, rows, dvf, dvg, hrun, rawD, rawE, -, zero, ybd, ⟨bF, bG⟩, ⟨bD, bE⟩⟩ := hg
+  have cd : M ∣ (a.T.u * dv + a.T.v * ev) * x - (a.T.u * fv + a.T.v * gv) * e0 := by
+    obtain ⟨c1, h1⟩ := rawD; obtain ⟨c2, h2⟩ := rawE
+    exact ⟨a.T.u * c1 + a.T.v * c2, by linear_combination a.T.u * h1 + a.T.v * h2⟩
+  have ce : M ∣ (a.T.q * dv + a.T.r * ev) * x - (a.T.q * fv + a.T.r * gv) * e0 := by
+    obtain ⟨c1, h1⟩ := rawD; obtain ⟨c2, h2⟩ := rawE
+    exact ⟨a.T.q * c1 + a.T.r * c2, by linear_combination a.T.q * h1 + a.T.r * h2⟩
   have hL : 4 ≤ L := hM.L4
   have hMpos : 0 < M := by have := hM.odd; have := (lsum_range hM.limbs).1; omega
   -- the real rows after `30 j` steps
@@ -336,7 +366,7 @@ theorem next_good {B : Addr} {L : Nat} {mL : Nat → Int} {minv : Nat} {x e0 : I
   obtain ⟨cs', sg'⟩ : ∃ c, T'.q * fr + T'.r * gr = 2 ^ 30 * c := ⟨_, sg.symm⟩
   refine ⟨⟨limbs_next _ (by omega) (by rw [vF]; exact capM _ bfr), limbs_next _ (by omega) (by rw [vG]; exact capM _ bgr),
     limbs_next _ (by omega) (by rw [vD]; exact cap _ bdr), limbs_next _ (by omega) (by rw [vE]; exact cap _ ber)⟩,
-    mat_rowsLe _ _ 30, ?_, ?_, ?_, ?_, ?_, ⟨by rw [vF]; exact bfr, by rw [vG]; exact bgr⟩,
+    mat_rowsLe _ _ 30, ?_, ?_, ?_, by rw [vD, vF]; exact cD, by rw [vE, vG]; exact cE, ?_, ?_, ?_, ⟨by rw [vF]; exact bfr, by rw [vG]; exact bgr⟩,
     ⟨by rw [vD]; push_cast; exact bdr, by rw [vE]; push_cast; exact ber⟩⟩
   · rw [vF, vG]; exact ⟨cs, sf'⟩
   · rw [vF, vG]; exact ⟨cs', sg'⟩
@@ -347,13 +377,208 @@ theorem next_good {B : Addr} {L : Nat} {mL : Nat → Int} {minv : Nat} {x e0 : I
     have e2 : (run periodThree ⟨a.y, fr, gr⟩ 30).g = cs' := by
       have := sg.trans sg'; exact (Int.eq_of_mul_eq_mul_left (by decide) this)
     rw [← e1, ← e2]
-  · rw [vD, vE, vF, vG]
-    obtain ⟨c1, h1⟩ := cD
-    obtain ⟨c2, h2⟩ := cE
-    exact ⟨T'.u * c1 + T'.v * c2, by linear_combination T'.u * h1 + T'.v * h2⟩
-  · rw [vD, vE, vF, vG]
-    obtain ⟨c1, h1⟩ := cD
-    obtain ⟨c2, h2⟩ := cE
-    exact ⟨T'.q * c1 + T'.r * c2, by linear_combination T'.q * h1 + T'.r * h2⟩
+  · intro i hi; obtain rfl : i = j := by omega
+    exact ⟨a.y, by rw [vF, vG]; exact hS0⟩
+  · intro hx
+    have hg0 : gr = 0 := by
+      have := (run_of_g_zero periodThree (start M x) (Nat.zero_le (30 * j)) (by simp [run, start, hx])).1
+      rwa [hS0] at this
+    obtain ⟨hd0, hv0⟩ := zero hx
+    replace hd0 : dv = 0 := hd0
+    have hD0 : a.D 0 = 0 := by
+      obtain ⟨R, hR⟩ := lsum_digit0 a.D (L := L) (by omega)
+      have := lD.1 0 (by omega); omega
+    have hkd : P.kd = 0 := by
+      show (a.T.u * a.D 0 + a.T.v * a.E 0) * minv % 2 ^ 30 = 0
+      rw [hD0, hv0]; simp
+    refine ⟨?_, ?_⟩
+    · rw [vD, pD]; show (a.T.u * dv + a.T.v * ev + P.kd * M) / 2 ^ 30 = 0
+      rw [hd0, hv0, hkd]; simp
+    · have e := mat_of_g_zero periodThree ⟨a.y, fr, gr⟩ hg0 30
+      rw [hmat'] at e
+      show T'.v = 0
+      rw [e]
+  · have h1 := run_y_le ⟨a.y, fr, gr⟩ 30
+    rw [hy'] at h1
+    change |(gS P a.y).y| ≤ |a.y| + 30 at h1
+    dsimp only
+    push_cast; linarith
+
+/-! ## The core's loop -/
+
+theorem limb_range {L : Nat} {F : Nat → Int} (h : Limbs L F) {t : Nat} (ht : t < L) :
+    -2 ^ 31 ≤ F t ∧ F t < 2 ^ 31 := by
+  by_cases h1 : t + 1 < L
+  · have := h.1 t h1; constructor <;> omega
+  · obtain rfl : t = L - 1 := by omega
+    exact h.2
+
+theorem limb_abs {L : Nat} {F : Nat → Int} (h : Limbs L F) {t : Nat} (ht : t < L) : |F t| ≤ 2 ^ 31 := by
+  have := limb_range h ht; rw [abs_le]; constructor <;> omega
+
+theorem rows_abs {T : Mat} (h : T.RowsLe (2 ^ 30)) :
+    |T.u| ≤ 2 ^ 30 ∧ |T.v| ≤ 2 ^ 30 ∧ |T.q| ≤ 2 ^ 30 ∧ |T.r| ≤ 2 ^ 30 := by
+  obtain ⟨h1, h2⟩ := h
+  have := abs_nonneg T.u; have := abs_nonneg T.v; have := abs_nonneg T.q; have := abs_nonneg T.r
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
+
+theorem lin_bound {u v a b : Int} (hu : |u| + |v| ≤ 2 ^ 30) (ha : |a| ≤ 2 ^ 31) (hb : |b| ≤ 2 ^ 31) :
+    |u * a + v * b| ≤ 2 ^ 61 := by
+  have := abs_lin_le (u := u) (v := v) ha hb
+  have := mul_le_mul_of_nonneg_right hu (show (0 : Int) ≤ 2 ^ 31 by norm_num)
+  linarith
+
+theorem km_bound {k m : Int} (hk : 0 ≤ k ∧ k < 2 ^ 30) (hm : 0 ≤ m ∧ m < 2 ^ 30) : |k * m| ≤ 2 ^ 60 := by
+  rw [abs_mul, abs_of_nonneg hk.1, abs_of_nonneg hm.1]
+  have := mul_le_mul hk.2.le hm.2.le hm.1 (by norm_num); linarith
+
+/-- A group's pass is in range. -/
+theorem passOk_of_good {B : Addr} {L : Nat} {mL : Nat → Int} {minv : Nat} {x e0 : Int} {j : Nat} {a : Abs}
+    (hM : Modulus L mL minv) (hg : Good L mL x e0 j a) (hL : L % 4 = 0) (hL' : L ≤ 2 ^ 20) :
+    PassOk (passOf B L mL minv a) := by
+  obtain ⟨lF, lG, lD, lE⟩ := hg.limbs
+  obtain ⟨r1, r2⟩ := hg.rows
+  have kd0 : 0 ≤ (passOf B L mL minv a).kd ∧ (passOf B L mL minv a).kd < 2 ^ 30 :=
+    ⟨Int.emod_nonneg _ (by decide), Int.emod_lt_of_pos _ (by decide)⟩
+  have ke0 : 0 ≤ (passOf B L mL minv a).ke ∧ (passOf B L mL minv a).ke < 2 ^ 30 :=
+    ⟨Int.emod_nonneg _ (by decide), Int.emod_lt_of_pos _ (by decide)⟩
+  refine ⟨fun t ht x hx => ?_, hM.limbs, fun t ht p hp => ?_, hL, show 16 * (L + 2 + L / 4) ≤ 2 ^ 64 by have : L ≤ 1048576 := hL'; rw [show (2 : Nat) ^ 64 = 18446744073709551616 by norm_num]; omega⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl
+    · exact limb_range lF ht
+    · exact limb_range lG ht
+    · exact limb_range lD ht
+    · exact limb_range lE ht
+  · suffices h : |acc p t| ≤ 2 ^ 62 + 2 ^ 33 by rw [abs_le] at h; constructor <;> omega
+    refine acc_bound fun i hi => ?_
+    have hiL : i < L := by have : t < L := ht; omega
+    have aF := limb_abs lF hiL; have aG := limb_abs lG hiL
+    have aD := limb_abs lD hiL; have aE := limb_abs lE hiL
+    have hm := hM.limbs i hiL
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl | rfl
+    · have := lin_bound r1 aF aG; exact this.trans (by norm_num)
+    · have := lin_bound r2 aF aG; exact this.trans (by norm_num)
+    · have h1 := lin_bound r1 aD aE; have h2 := km_bound kd0 hm
+      show |a.T.u * a.D i + a.T.v * a.E i + _ * mL i| ≤ _
+      exact (abs_add_le _ _).trans (by linarith)
+    · have h1 := lin_bound r2 aD aE; have h2 := km_bound ke0 hm
+      show |a.T.q * a.D i + a.T.r * a.E i + _ * mL i| ≤ _
+      exact (abs_add_le _ _).trans (by linarith)
+
+theorem nextAbs_y (B : Addr) (L : Nat) (mL : Nat → Int) (minv : Nat) (a : Abs) :
+    (nextAbs B L mL minv a).y = (gS (passOf B L mL minv a) a.y).y := by
+  unfold nextAbs; dsimp only
+
+theorem nextAbs_T (B : Addr) (L : Nat) (mL : Nat → Int) (minv : Nat) (a : Abs) :
+    (nextAbs B L mL minv a).T = gT (passOf B L mL minv a) a.y := by
+  unfold nextAbs; dsimp only
+
+/-- Before group `j` of the core, from `s0`. -/
+def CoreInv (B : Addr) (L : Nat) (mL : Nat → Int) (minv : Nat) (x e0 : Int) (lo count : Nat) (s0 : State)
+    (j : Nat) (t : State) : Prop :=
+  ∃ a, Good L mL x e0 j a ∧ GIn (passOf B L mL minv a) lo minv t ∧ t.gpr .x4 = word (-a.y) ∧
+    t.gpr .x2 = BitVec.ofNat 64 (count - j) ∧ t.rd = s0.rd ∧ t.wr = s0.wr ∧ t.sp = s0.sp ∧
+    t.v .v30 = s0.v .v30 ∧ ∀ r, r ∉ groupClob → t.gpr r = s0.gpr r
+
+open VG.Proof.Divstep.Periodic (run_odd) in
+/-- One group of the core. -/
+theorem group_step {B : Addr} {L : Nat} {mL : Nat → Int} {minv : Nat} {x e0 : Int} {lo mo count c j : Nat}
+    {s0 t : State} (hM : Modulus L mL minv) (hmo : mo = lo + 16 * (L + 1)) (hc1 : 1 ≤ c) (hc4 : c ≤ 4)
+    (hL : L = 4 * c + 4) (hcount : count ≤ 2 ^ 20) (hj : j + 1 ≤ count)
+    (hcap : (count + 1) * lsum mL L ≤ 2 ^ (30 * (L - 1)) * 2 ^ 29)
+    (h : CoreInv B L mL minv x e0 lo count s0 j t) :
+    WP isa (group lo mo c) t (CoreInv B L mL minv x e0 lo count s0 (j + 1)) := by
+  obtain ⟨a, hg, hin, hy, hx2, hrd, hwr, hsp, hv30, hfr⟩ := h
+  set P := passOf B L mL minv a with hPdef
+  have hPL : P.L = L := rfl
+  have hP := passOk_of_good (B := B) hM hg (by omega) (by omega)
+  have hMpos : 0 < lsum mL L := by have := hM.odd; have := (lsum_range hM.limbs).1; omega
+  have hodd : f0Of P % 2 = 1 := by
+    rw [f0_eq (by rw [hPL]; omega)]
+    have := run_odd periodThree (start (lsum mL L) x) hM.odd (30 * j)
+    rw [hg.run] at this
+    exact (by simp only at this; omega : ((a.T.u * lsum a.F L + a.T.v * lsum a.G L) / 2 ^ 30 % 2 ^ 30) % 2 = 1)
+  have hyb : |a.y| + 30 < 2 ^ 62 := by
+    have := hg.ybd
+    have : (j : Int) < 2 ^ 20 := by exact_mod_cast (show j < 2 ^ 20 by omega)
+    linarith
+  refine WP.mono (group_ok hP hin (by rw [hPL]; exact hmo) hc1 hc4 (by rw [hPL]; exact hL) hy hyb hodd)
+    fun u hu => ?_
+  have hg' := next_good (B := B) (minv := minv) hM hg
+    ((mul_le_mul_of_nonneg_right (by exact_mod_cast (show j + 2 ≤ count + 1 by omega)) hMpos.le).trans hcap)
+  refine ⟨_, hg', ?_, by rw [nextAbs_y]; exact hu.x4, ?_, hu.rd.trans hrd, hu.wr.trans hwr, hu.sp.trans hsp, hu.v30.trans hv30,
+    fun r hr => (hu.frame r hr).trans (hfr r hr)⟩
+  · obtain ⟨⟨lF, lG, lD, lE⟩, rows, -⟩ := hg'
+    obtain ⟨ru, rv, rq, rr⟩ := rows_abs rows
+    refine ⟨?_, fun i hi => ?_, hu.mods, by rw [hu.x12]; show _ = word (nextAbs B L mL minv a).T.u; rw [nextAbs_T],
+      by rw [hu.x13]; show _ = word (nextAbs B L mL minv a).T.v; rw [nextAbs_T],
+      by rw [hu.x14]; show _ = word (nextAbs B L mL minv a).T.q; rw [nextAbs_T],
+      by rw [hu.x15]; show _ = word (nextAbs B L mL minv a).T.r; rw [nextAbs_T], ?_, rfl, rfl, hu.v25, hu.v29,
+      by rw [hu.v30]; exact hin.v30, ?_, hin.L4, ?_, hin.align⟩
+    · rw [hu.x0]; exact hin.base
+    · have eF : (passOf B L mL minv (nextAbs B L mL minv a)).F = nextLimb P.pF L := rfl
+      have eG : (passOf B L mL minv (nextAbs B L mL minv a)).G = nextLimb P.pG L := rfl
+      have eD : (passOf B L mL minv (nextAbs B L mL minv a)).D = nextLimb P.pD L := rfl
+      have eE : (passOf B L mL minv (nextAbs B L mL minv a)).E = nextLimb P.pE L := rfl
+      rw [eF, eG, eD, eE]
+      by_cases h1 : i + 1 < L
+      · refine (hu.low (i + 1) h1).trans ?_
+        simp only [nextLimb, h1, ↓reduceIte]
+        rfl
+      · obtain rfl : i = L - 1 := by have : i < L := hi; omega
+        have := hu.top
+        rw [hPL] at this
+        rw [show L - 1 + 1 = L by omega]
+        refine this.trans ?_
+        simp only [nextLimb, show ¬ (L - 1 + 1 < L) by omega, ↓reduceIte]
+        rfl
+    · show ∀ z ∈ [(nextAbs B L mL minv a).T.u, (nextAbs B L mL minv a).T.v, (nextAbs B L mL minv a).T.q,
+        (nextAbs B L mL minv a).T.r], -2 ^ 31 ≤ z ∧ z < 2 ^ 31
+      generalize (nextAbs B L mL minv a).T = T' at ru rv rq rr ⊢
+      intro z hz
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
+      rw [abs_le] at ru rv rq rr
+      rcases hz with rfl | rfl | rfl | rfl <;> constructor <;> omega
+    · intro z hz
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
+      have hL4 := hM.L4
+      rcases hz with rfl | rfl | rfl | rfl
+      · exact ⟨(lF.1 0 (by omega)).1, (lF.1 0 (by omega)).2⟩
+      · exact lF.1 1 (by omega)
+      · exact lG.1 0 (by omega)
+      · exact lG.1 1 (by omega)
+    · rw [hu.wr]; exact hin.regions
+  · rw [hu.x2, hx2, show count - j = count - (j + 1) + 1 by omega, BitVec.ofNat_add]
+    exact BitVec.add_sub_cancel _ _
+
+/-- The core's groups. -/
+theorem core_loop {B : Addr} {L : Nat} {mL : Nat → Int} {minv : Nat} {x e0 : Int} {lo mo count c : Nat}
+    {s0 t : State} (hM : Modulus L mL minv) (hmo : mo = lo + 16 * (L + 1)) (hc1 : 1 ≤ c) (hc4 : c ≤ 4)
+    (hL : L = 4 * c + 4) (hcount : count ≤ 2 ^ 20) (h1 : 1 ≤ count)
+    (hcap : (count + 1) * lsum mL L ≤ 2 ^ (30 * (L - 1)) * 2 ^ 29)
+    (h : CoreInv B L mL minv x e0 lo count s0 0 t) :
+    WP isa (.loop (group lo mo c) (.nonzero .x .x2)) t (CoreInv B L mL minv x e0 lo count s0 count) := by
+  have W := WP.chunk_loop (M := isa) (I := CoreInv B L mL minv x e0 lo count s0) (n := count) (N := 1) (k := 0)
+    (body := group lo mo c) (cond := Cond.nonzero .x .x2) (by decide) (by omega) h
+    (fun k u hk hu => group_step hM hmo hc1 hc4 hL hcount hk hcap hu)
+    (fun k u hk hu => by
+      obtain ⟨-, -, -, -, hx2, -⟩ := hu
+      have e : isa.eval (.nonzero .x .x2) u = some (decide (count - k ≠ 0)) := by
+        show some (u.read .x .x2 != 0) = _
+        rw [VG.AArch64.Straight.read_x, hx2]
+        congr 1
+        by_cases h0 : count - k = 0
+        · simp [h0]
+        · simp only [h0, ne_eq, not_false_eq_true, decide_true, bne_iff_ne]
+          intro h1
+          have e1 := congrArg BitVec.toNat h1
+          rw [BitVec.toNat_ofNat, show (0 : BitVec 64).toNat = 0 from rfl] at e1
+          rw [Nat.mod_eq_of_lt (by omega)] at e1
+          omega
+      refine ⟨fun hl => ?_, fun hl => ?_⟩ <;> rw [e] <;> simp <;> omega)
+  refine WP.mono W fun u ⟨j, hj, hj', hu⟩ => ?_
+  obtain rfl : j = count := by omega
+  exact hu
 
 end VG.Proof.Weierstrass.AArch64.Neon
