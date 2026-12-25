@@ -159,33 +159,36 @@ macro_rules! dsa {
         });
     }};
 }
-#[cfg(target_arch = "aarch64")]
-core::arch::global_asm!(include_str!("../../mb/row.s"));
-#[cfg(target_arch = "aarch64")]
-macro_rules! rows { ($($n:ident)*) => {
-    unsafe extern "C" { $(fn $n(h: *mut u32, a: *const u32, b: *const u32);)* }
-    fn row() {
-        #[repr(align(64))]
-        struct B([u32; 256 * 42]);
-        let mut m = Box::new(B([0; 256 * 42]));
-        for (i, x) in m.0.iter_mut().enumerate() { *x = (i as u32).wrapping_mul(2654435761) >> 9; if *x >= 8380417 { *x -= 8380417 } }
-        let (a, rest) = m.0.split_at_mut(256 * 30);
-        let (y, w) = rest.split_at_mut(256 * 5);
-        let clk = time(|| unsafe {
-            core::arch::asm!("mov {i}, #1000", "2:", "add {x}, {x}, #1", "add {x}, {x}, #1", "add {x}, {x}, #1", "add {x}, {x}, #1", "subs {i}, {i}, #1", "b.ne 2b", i = out(reg) _, x = inout(reg) 0u64 => _);
-        }) / 4000.0;
-        eprintln!("CMP clock {:.3} GHz", 1e-3 / clk);
-        for _ in 0..3 {
-            $(let one = time(|| unsafe { $n(w.as_mut_ptr(), a.as_ptr(), y.as_ptr()) });
-            let six = time(|| for i in 0..6 { unsafe { $n(w.as_mut_ptr().add(256 * i), a.as_ptr().add(1280 * i), y.as_ptr()) } }) / 6.0;
-            eprintln!("CMP {:14} one {:.0} cycles, of six {:.0}", stringify!($n), one / clk, six / clk);)*
-        }
+const FILES: &[(&str, &str)] = &[
+    ("ci.py", include_str!("../../mb/ci.py")),
+    ("h.c", include_str!("../../mb/h.c")),
+    ("hs.py", include_str!("../../mb/hs.py")),
+    ("mldsa_i1.s", include_str!("../../mb/mldsa_i1.s")),
+    ("mldsa_i2.s", include_str!("../../mb/mldsa_i2.s")),
+    ("mldsa_p5.s", include_str!("../../mb/mldsa_p5.s")),
+    ("mldsa_t1.s", include_str!("../../mb/mldsa_t1.s")),
+    ("mldsa_t2.s", include_str!("../../mb/mldsa_t2.s")),
+    ("tab_mldsa_i1.s", include_str!("../../mb/tab_mldsa_i1.s")),
+    ("tab_mldsa_i2.s", include_str!("../../mb/tab_mldsa_i2.s")),
+    ("tab_mldsa_p5.s", include_str!("../../mb/tab_mldsa_p5.s")),
+    ("tab_mldsa_t1.s", include_str!("../../mb/tab_mldsa_t1.s")),
+    ("tab_mldsa_t2.s", include_str!("../../mb/tab_mldsa_t2.s")),
+    ("tab_vg_mldsa_dot_inverse5.s", include_str!("../../mb/tab_vg_mldsa_dot_inverse5.s")),
+    ("vg_mldsa_dot_inverse5.s", include_str!("../../mb/vg_mldsa_dot_inverse5.s")),
+];
+fn row() {
+    let d = "/tmp/mb";
+    std::fs::create_dir_all(d).unwrap();
+    for (n, t) in FILES {
+        std::fs::write(format!("{d}/{n}"), t).unwrap();
     }
-} }
-#[cfg(target_arch = "aarch64")]
-rows!(mb_ours mb_ours_l1 mb_ours_l2 mb_ours_rs mb_ours_rs_l1 mb_theirs mb_theirs_p mb_theirs_h mb_theirs_t);
+    let cmd = include_str!("../../mb/cmd.sh");
+    let o = std::process::Command::new("sh").args(["-c", cmd]).current_dir(d).output().unwrap();
+    for l in String::from_utf8_lossy(&o.stdout).lines().chain(String::from_utf8_lossy(&o.stderr).lines()) {
+        eprintln!("CMP {l}");
+    }
+}
 pub fn run() {
-    #[cfg(target_arch = "aarch64")]
     return row();
     #[allow(unreachable_code)]
     run1()
