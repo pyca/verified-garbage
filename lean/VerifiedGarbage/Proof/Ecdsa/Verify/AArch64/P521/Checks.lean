@@ -143,9 +143,11 @@ taint_summary scalarsSum : LaneTaint.taint (LaneTaint.ofRegs [.x0])
   (Impl.Ecdsa.Verify.AArch64.Cfg.scalars p521)
   keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
   using mulPSum mulNSum prodPSum sqrPSum
+/- The inversion moves `x0` (`abFn`) and brings it back: it is public as its value is, not as
+kept. -/
 taint_summary nPowSum : LaneTaint.taint (LaneTaint.ofRegs [.x0])
   p521.nPow
-  keeping (LaneTaint.ofRegs [.x0, .x20])
+  keeping (LaneTaint.ofRegs [.x20])
   using mulPSum mulNSum prodPSum sqrPSum
 taint_summary uvSum : LaneTaint.taint (LaneTaint.ofRegs [.x0])
   (Impl.Ecdsa.Verify.AArch64.Cfg.uv p521)

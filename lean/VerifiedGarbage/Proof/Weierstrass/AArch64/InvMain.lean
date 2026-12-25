@@ -179,17 +179,16 @@ def seedVal (P : InvCfg) (mem : Mem) (base : Addr) : Nat :=
 theorem initAB_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) {s : State} (hs : Scr s base size)
     (h12 : s.gpr .x12 = 0) (h11 : s.gpr .x11 = 1) (hSd : SeedOk P size m s.mem base) :
     WP isa (.block P.initAB) s fun t =>
-      wordsVal t.mem base P.sA P.L = 0 ∧ wordsVal t.mem base P.sBS P.L = seedVal P s.mem base ∧
-      KeepRegs [.x2] s t ∧ Outside base P.sA (P.sBS + 8 * P.L - P.sA) s.mem t.mem := by
+      wordsVal t.mem base P.sAS P.L = 0 ∧ wordsVal t.mem base P.sBS P.L = seedVal P s.mem base ∧
+      KeepRegs [.x2] s t ∧ Outside base P.sAS (P.sBS + 8 * P.L - P.sAS) s.mem t.mem := by
   have hn := hs.nowrap
-  obtain ⟨eL, -, -, eA, -, -, -, -⟩ := slots P
-  obtain ⟨eB, -, -, -⟩ := slotsS P
+  obtain ⟨eL, -, -, eA, eB, -, -⟩ := slotsS P
   obtain n4 := hL.n4; have htbl := hL.tbl; have htbl8 := hL.tbl8
   cases hsd : P.seed with
   | none =>
     simp only [InvCfg.initAB, seedVal, hsd]
     rw [← List.append_assoc]
-    exact WP.mono (zeroOne_ok hs h12 h11 (a := P.sA) (b := P.sBS) (n := P.L)
+    exact WP.mono (zeroOne_ok hs h12 h11 (a := P.sAS) (b := P.sBS) (n := P.L)
       (by omega_using [eL]) (by omega_using [eA, htbl8]) (by omega_using [eB, htbl8]) (by omega_using [eL, eA, eB])
       (by omega_using [eL, eB, htbl, n4])) fun t ⟨a, b, k, O⟩ => ⟨a, b, k.mono (by simp), O⟩
   | some sm =>
@@ -214,8 +213,7 @@ theorem initS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) 
       IInvS P base ⟨1, m, wordsVal s.mem base P.base P.M.n, 0, seedVal P s.mem base⟩ t ∧ t.gpr .x19 = BitVec.ofNat 64 P.B ∧
       KeepRegs [.x1, .x2, .x11, .x12, .x19] s t ∧ Unch base (batchWS P) s.mem t.mem := by
   have hn := hs.nowrap
-  obtain ⟨eL, eF, eG, eA, -, -, -, -⟩ := slots P
-  obtain ⟨eB, -, -, -⟩ := slotsS P
+  obtain ⟨eL, eF, eG, eA, eB, -, -⟩ := slotsS P
   obtain n4 := hL.n4; have htbl := hL.tbl; have htbl8 := hL.tbl8; have hbase := hL.base; have hb8 := hL.base8
   obtain hbt := hL.base_tbl; have hmt := hL.mo_tbl; have hmo := hM.mo; have hmo8 := hL.mo8
   simp only [InvCfg.initS, List.append_assoc]
@@ -241,12 +239,12 @@ theorem initS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) 
       ((Keeps.regs k₃).mono (by decide))).trans ((Keeps.regs k₄).mono (by decide)))
   -- `f = m`, `g = x`.
   rw [← List.append_assoc, WP.block_append_iff]
-  refine WP.mono (copyTop_ok hs₄ z₄ (dst := P.sF) (src := P.M.mo) (n := P.M.n) hmo8
+  refine WP.mono (copyTop_ok hs₄ z₄ (dst := P.sFS) (src := P.M.mo) (n := P.M.n) hmo8
     (by omega_using [eF, htbl8]) hmo (by omega_using [eF, htbl, n4]) (by omega_using [eF, hmt, n4]))
     fun s₅ ⟨e₅, k₅, O₅⟩ => ?_
   obtain hs₅ := hs₄.of_keepRegs k₅ (by decide)
   rw [← List.append_assoc, WP.block_append_iff]
-  refine WP.mono (copyTop_ok hs₅ (by rw [k₅.gpr _ (by decide), z₄]) (dst := P.sG) (src := P.base) (n := P.M.n) hb8
+  refine WP.mono (copyTop_ok hs₅ (by rw [k₅.gpr _ (by decide), z₄]) (dst := P.sGS) (src := P.base) (n := P.M.n) hb8
     (by omega_using [eG, htbl8]) hbase (by omega_using [eG, htbl, n4]) (by omega_using [eG, hbt, n4]))
     fun s₆ ⟨e₆, k₆, O₆⟩ => ?_
   obtain hs₆ := hs₅.of_keepRegs k₆ (by decide)
@@ -271,11 +269,11 @@ theorem initS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) 
   rw [eS₆] at eB₇
   obtain g₇ : ∀ r, r ∉ [Reg.x2] → t.gpr r = s₄.gpr r := fun r hr => by
     rw [k₇.gpr _ hr, k₆.gpr _ hr, k₅.gpr _ hr]
-  obtain rF : wordsVal t.mem base P.sF (P.M.n + 1) = m := by
+  obtain rF : wordsVal t.mem base P.sFS (P.M.n + 1) = m := by
     rw [O₇.wordsVal (by omega_using [eF, eA]) (by omega_using [eF, htbl, n4, hn]),
       O₆.wordsVal (by omega_using [eF, eG]) (by omega_using [eF, htbl, n4, hn]), e₅,
       m₄, hM.val]
-  obtain rG : wordsVal t.mem base P.sG (P.M.n + 1) = wordsVal s.mem base P.base P.M.n := by
+  obtain rG : wordsVal t.mem base P.sGS (P.M.n + 1) = wordsVal s.mem base P.base P.M.n := by
     rw [O₇.wordsVal (by omega_using [eG, eA]) (by omega_using [eG, htbl, n4, hn]), e₆,
       O₅.wordsVal (by omega_using [hbt, eF, n4]) (by omega_using [hbase, hn]), m₄]
   refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
@@ -301,7 +299,8 @@ theorem loopS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) 
     (hI : IInvS P base (Divstep.invRunC 59 m P.M.minv.toNat X c 0) s) (h19 : s.gpr .x19 = BitVec.ofNat 64 P.B) :
     WP isa (.loop P.batchS (.nonzero .x .x19)) s fun t =>
       IInvS P base (Divstep.invRunC 59 m P.M.minv.toNat X c P.B) t ∧
-      KeepRegs [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x19] s t ∧
+      KeepRegs [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x19,
+        .x21, .x22, .x23, .x24, .x25] s t ∧
       Unch base (batchWS P) s.mem t.mem := by
   have hn := hs.nowrap
   obtain hmt := hL.mo_tbl; have hmo := hM.mo; have n4 := hL.n4
@@ -309,7 +308,8 @@ theorem loopS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) 
   refine countLoop_ok (n := P.B) (by omega_using [hB])
     (Inv := fun j t => IInvS P base (Divstep.invRunC 59 m P.M.minv.toNat X c (P.B - j)) t ∧
       t.gpr .x19 = BitVec.ofNat 64 j ∧ Scr t base size ∧ ModOkA P.M size m t.mem base ∧
-      KeepRegs [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x19] s t ∧
+      KeepRegs [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x19,
+        .x21, .x22, .x23, .x24, .x25] s t ∧
       Unch base (batchWS P) s.mem t.mem)
     (fun j t hj1 hjB ⟨It, xt, St, Mt, Kt, Ut⟩ => ?_) (fun t ⟨It, _, _, _, Kt, Ut⟩ => ⟨by simpa using It, Kt, Ut⟩)
     hB1 ⟨by rw [Nat.sub_self]; exact hI, h19, hs, hM, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩, Unch.refl _ _ _⟩
@@ -389,28 +389,29 @@ theorem selRows_ok {P : InvCfg} {c : Nat} {s : State} {base : Addr} {size : Nat}
       k₃.gpr .x2 (by decide), c₂, c₃, pow64_succ, Nat.mul_comm (2 ^ 64), Nat.mod_mul]
     split <;> rw [const_word]
 
-/-- The end: `[c] = C` or `Cn` by the sign of `f` (`±1`), and `acc = a [c] / R`, for `[c]`
-in the table past `a`'s low words. -/
-theorem finishAt_ok {P : InvCfg} {c : Nat} {base : Addr} {size m : Nat} (hL : InvLay P size) {s : State}
-    (hs : Scr s base size) (hc8 : c % 8 = 0) (hca : P.sA + 8 * P.M.n ≤ c)
+/-- The end: `[c] = C` or `Cn` by the sign of `f` at `F` (`±1`), and `acc = a [c] / R`, for `a`
+at `A` and `[c]` in the table past its low words. -/
+theorem finishAt_ok {P : InvCfg} {F A c : Nat} {base : Addr} {size m : Nat} (hL : InvLay P size) {s : State}
+    (hs : Scr s base size) (hF8 : F % 8 = 0) (hFt : P.tbl ≤ F ∧ F + 8 * P.L ≤ P.tbl + 9 * (8 * P.M.n))
+    (hA8 : A % 8 = 0) (hAt : P.tbl ≤ A) (hc8 : c % 8 = 0) (hca : A + 8 * P.M.n ≤ c)
     (hce : c + 8 * P.M.n ≤ P.tbl + 9 * (8 * P.M.n))
     (hM : ModOkA P.M size m s.mem base) {f : Int}
-    (hF : (wordsVal s.mem base P.sF P.L : Int) % ((2 ^ (64 * P.L) : Nat) : Int) = f % ((2 ^ (64 * P.L) : Nat) : Int))
+    (hF : (wordsVal s.mem base F P.L : Int) % ((2 ^ (64 * P.L) : Nat) : Int) = f % ((2 ^ (64 * P.L) : Nat) : Int))
     (hC : P.C < m) (hCn : P.Cn < m) :
-    WP isa (.block (P.finishAt c)) s fun t =>
+    WP isa (.block (P.finishAt F A c)) s fun t =>
       ∃ Cs, (f = 1 → Cs = P.C) ∧ (f = -1 → Cs = P.Cn) ∧
         wordsVal t.mem base P.acc P.M.n < m ∧
-        wordsVal t.mem base P.acc P.M.n * 2 ^ (64 * P.M.n) % m = wordsVal s.mem base P.sA P.M.n * Cs % m ∧
+        wordsVal t.mem base P.acc P.M.n * 2 ^ (64 * P.M.n) % m = wordsVal s.mem base A P.M.n * Cs % m ∧
         KeepRegs (powClob P.M.n) s t ∧ Unch base (invW P) s.mem t.mem := by
   have hn := hs.nowrap
-  obtain ⟨eL, eF, eG, eA, eB, eNF, eNG, eT⟩ := slots P
+  have eL : P.L = P.M.n + 1 := rfl
   obtain n4 := hL.n4; have n7 := hL.n10; have htbl := hL.tbl; have htbl8 := hL.tbl8; have hmt := hL.mo_tbl
   obtain hmo := hM.mo; have hacc := hL.acc; have hat := hL.acc_tbl; have htt := hL.tbl_tmp
   rw [InvCfg.finishAt, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, ← List.singleton_append,
     WP.block_append_iff]
   refine WP.mono (movzI_ok s .x12 0) fun s₁ ⟨c₁, k₁⟩ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
-  refine WP.mono (ld_ok hs₁ (d := P.sF) (by omega_using [eF, htbl, n4]) (by omega_using [eF, htbl8]) .x3)
+  refine WP.mono (ld_ok hs₁ (d := F) (by omega_using [eL, hFt, htbl]) hF8 .x3)
     fun s₂ ⟨c₂, k₂, _⟩ => ?_
   refine WP.mono (sgnMask_ok s₂ (by rw [k₂.gpr _ (by decide), c₁]; rfl)) fun s₃ ⟨g₃, mk₃, k₃, _⟩ => ?_
   obtain hs₃ := (hs₁.of_keeps k₂ (by decide)).of_keeps k₃ (by decide)
@@ -419,15 +420,15 @@ theorem finishAt_ok {P : InvCfg} {c : Nat} {base : Addr} {size m : Nat} (hL : In
   refine WP.mono (selRows_ok hs₃ mk₃ hC8 P.M.n (by omega_using [htbl, hCl])) fun s₄ ⟨e₄, k₄, O₄⟩ => ?_
   obtain hs₄ := hs₃.of_keepRegs k₄ (by decide)
   obtain m₃ : s₃.mem = s.mem := by rw [k₃.mem, k₂.mem, k₁.mem]
-  obtain hCt : P.tbl ≤ c := by omega_using [eA, hca]
+  obtain hCt : P.tbl ≤ c := by omega_using [hAt, hca]
   obtain M₄ : ModOkA P.M size m s₄.mem base := ⟨hM.n0, hM.n10, hM.mo, hM.tmp, hM.sep,
     by rw [O₄.wordsVal (by omega_using [hmt, hCl, hCt]) (by omega_using [hn, hmo]), m₃]; exact hM.val, hM.inv, hM.red, hM.call⟩
   obtain hmP : m < 2 ^ (64 * P.M.n) := hM.val ▸ wordsVal_lt _ _ _ _
   obtain hCs : (if s₃.gpr .x9 = BitVec.allOnes 64 then P.Cn else P.C) < m := by split; exacts [hCn, hC]
   obtain e₄' : wordsVal s₄.mem base c P.M.n = if s₃.gpr .x9 = BitVec.allOnes 64 then P.Cn else P.C := by
     rw [e₄, Nat.mod_eq_of_lt (by omega_using [hmP, hCs])]
-  refine WP.mono (mul_ok hs₄ M₄ hL.mod (o := P.acc) (a := P.sA) (b := c) hacc
-    (by omega_using [eA, htbl, n4]) (by omega_using [htbl, hCl]) hL.acc8 (by omega_using [eA, htbl8]) hC8 (by rw [e₄']; exact hCs))
+  refine WP.mono (mul_ok hs₄ M₄ hL.mod (o := P.acc) (a := A) (b := c) hacc
+    (by omega_using [hca, htbl, hCl]) (by omega_using [htbl, hCl]) hL.acc8 hA8 hC8 (by rw [e₄']; exact hCs))
     fun t ⟨Kt, lt, ev⟩ =>
       ⟨if s₃.gpr .x9 = BitVec.allOnes 64 then P.Cn else P.C, ?_, ?_, lt, ?_, ?_, ?_⟩
   -- The sign of `f`, from its low word.
@@ -451,7 +452,7 @@ theorem finishAt_ok {P : InvCfg} {c : Nat} {base : Addr} {size m : Nat} (hL : In
     obtain h0 : s₃.gpr .x9 = BitVec.allOnes 64 := BitVec.eq_of_toNat_eq (by
       rw [g₃, sgnW, h1, BitVec.toNat_allOnes]; rfl)
     simp only [h0, ↓reduceIte]
-  · rw [ev, e₄', O₄.wordsVal (by omega_using [hca]) (by omega_using [hn, eA, n4, htbl]), m₃]
+  · rw [ev, e₄', O₄.wordsVal (by omega_using [hca]) (by omega_using [hn, hca, hCl, htbl]), m₃]
   · refine ⟨fun r hr => ?_, Kt.rd.trans (k₄.rd.trans (k₃.rd.trans (k₂.rd.trans k₁.rd))),
       Kt.wr.trans (k₄.wr.trans (k₃.wr.trans (k₂.wr.trans k₁.wr))),
       Kt.sp.trans (k₄.sp.trans (k₃.sp.trans (k₂.sp.trans k₁.sp)))⟩
@@ -482,13 +483,14 @@ theorem finish_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size)
         wordsVal t.mem base P.acc P.M.n < m ∧
         wordsVal t.mem base P.acc P.M.n * 2 ^ (64 * P.M.n) % m = wordsVal s.mem base P.sA P.M.n * Cs % m ∧
         KeepRegs (powClob P.M.n) s t ∧ Unch base (invW P) s.mem t.mem := by
-  obtain ⟨-, -, -, eA, -, eNF, -, -⟩ := slots P
+  obtain ⟨eL, eF, -, eA, -, eNF, -, -⟩ := slots P
   obtain n4 := hL.n4; have htbl8 := hL.tbl8
   rw [InvCfg.finish]
-  exact finishAt_ok hL hs (by simp only [InvCfg.sC]; omega_using [eNF, htbl8])
+  exact finishAt_ok hL hs (by omega_using [eF, htbl8]) ⟨by omega_using [eF], by omega_using [eF, eL, n4]⟩
+    (by omega_using [eA, htbl8]) (by omega_using [eA]) (by simp only [InvCfg.sC]; omega_using [eNF, htbl8])
     (by simp only [InvCfg.sC]; omega_using [eA, eNF]) (by simp only [InvCfg.sC]; omega_using [eNF, n4]) hM hI.f hC hCn
 
-/-- The signed end: `a` into `[0, p)` (`norm`), then `finish` with the constant in `f'`'s place. -/
+/-- The signed end: `a` into `[0, p)` (`norm`), then `finish` with the constant in `b`'s place. -/
 theorem finishS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) {s : State} (hs : Scr s base size)
     (hM : ModOkA P.M size m s.mem base) {I : Divstep.IState} (hI : IInvS P base I s)
     (ha0 : -(m : Int) < I.a) (ha1 : I.a < 2 * m) (hC : P.C < m) (hCn : P.Cn < m) (hSd : P.seed = none) :
@@ -498,8 +500,7 @@ theorem finishS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size
         wordsVal t.mem base P.acc P.M.n * 2 ^ (64 * P.M.n) % m = A * Cs % m ∧
         KeepRegs (powClob P.M.n) s t ∧ Unch base (invW P) s.mem t.mem := by
   have hn := hs.nowrap
-  obtain ⟨eL, eF, eG, eA, -, -, -, -⟩ := slots P
-  obtain ⟨eB, eNF, -, -⟩ := slotsS P
+  obtain ⟨eL, eF, eG, eA, eB, -, -⟩ := slotsS P
   obtain n4 := hL.n4; have n7 := hL.n10; have htbl := hL.tbl; have htbl8 := hL.tbl8; have hmt := hL.mo_tbl
   have hmo := hM.mo
   simp only [InvCfg.finishS, hSd]
@@ -507,26 +508,27 @@ theorem finishS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size
   refine WP.mono (movzI_ok s .x12 0) fun s₁ ⟨c₁, k₁⟩ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
   have m₁ : s₁.mem = s.mem := k₁.mem
-  obtain e8 : P.sA - 8 + 8 = P.sA := by omega_using [eA]
+  obtain e8 : P.sAS - 8 + 8 = P.sAS := by omega_using [eA]
   obtain M₁ : ModOkA P.M size m s₁.mem base := by rw [m₁]; exact hM
-  refine WP.mono (normC_ok hs₁ M₁ hL.mo8 (by rw [c₁]; rfl) (t := P.sA - 8) (by omega_arith) (by omega_arith)
+  refine WP.mono (normC_ok hs₁ M₁ hL.mo8 (by rw [c₁]; rfl) (t := P.sAS - 8) (by omega_arith) (by omega_arith)
     (by omega_arith) ha0 ha1 (by rw [e8, m₁, ← eL]; exact hI.a)) fun s₂ ⟨e₂, k₂, O₂⟩ => ?_
   rw [e8] at e₂ O₂
   obtain hs₂ := hs₁.of_keepRegs k₂ (by decide)
   obtain M₂ : ModOkA P.M size m s₂.mem base := ⟨hM.n0, hM.n10, hM.mo, hM.tmp, hM.sep,
     by rw [O₂.wordsVal (by omega_arith) (by omega_arith), m₁]; exact hM.val, hM.inv, hM.red, hM.call⟩
-  obtain hF₂ : (wordsVal s₂.mem base P.sF P.L : Int) % ((2 ^ (64 * P.L) : Nat) : Int) =
+  obtain hF₂ : (wordsVal s₂.mem base P.sFS P.L : Int) % ((2 ^ (64 * P.L) : Nat) : Int) =
       I.f % ((2 ^ (64 * P.L) : Nat) : Int) := by
     rw [O₂.wordsVal (by omega_arith) (by omega_arith), m₁]; exact hI.f
   obtain ⟨r0, r1⟩ := Divstep.norm_range ha0 ha1
-  refine WP.mono (finishAt_ok hL hs₂ (c := P.sNFS) (by omega_arith) (by omega_arith) (by omega_arith) M₂ hF₂ hC hCn)
-    fun t ⟨Cs, hf1, hfm1, lt, ev, K₃, U₃⟩ => ⟨wordsVal s₂.mem base P.sA P.M.n, Cs, ?_, hf1, hfm1, lt, ev, ?_, ?_⟩
+  refine WP.mono (finishAt_ok hL hs₂ (F := P.sFS) (A := P.sAS) (c := P.sBS) (by omega_arith) ⟨by omega_arith, by omega_arith⟩
+    (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) M₂ hF₂ hC hCn)
+    fun t ⟨Cs, hf1, hfm1, lt, ev, K₃, U₃⟩ => ⟨wordsVal s₂.mem base P.sAS P.M.n, Cs, ?_, hf1, hfm1, lt, ev, ?_, ?_⟩
   · have hpA : m < 2 ^ (64 * P.M.n) := hM.val ▸ wordsVal_lt _ _ _ _
-    obtain hR₃ : wordsVal s₂.mem base P.sA (P.M.n + 1) < 2 ^ (64 * P.M.n) := by
-      have : (wordsVal s₂.mem base P.sA (P.M.n + 1) : Int) < m := by rw [e₂]; exact r1
+    obtain hR₃ : wordsVal s₂.mem base P.sAS (P.M.n + 1) < 2 ^ (64 * P.M.n) := by
+      have : (wordsVal s₂.mem base P.sAS (P.M.n + 1) : Int) < m := by rw [e₂]; exact r1
       omega_using [this, hpA]
-    obtain hlow : wordsVal s₂.mem base P.sA P.M.n = wordsVal s₂.mem base P.sA (P.M.n + 1) := by
-      obtain h := congrArg (· % 2 ^ (64 * P.M.n)) (wordsVal_succ_top s₂.mem base P.sA P.M.n)
+    obtain hlow : wordsVal s₂.mem base P.sAS P.M.n = wordsVal s₂.mem base P.sAS (P.M.n + 1) := by
+      obtain h := congrArg (· % 2 ^ (64 * P.M.n)) (wordsVal_succ_top s₂.mem base P.sAS P.M.n)
       simp only [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (wordsVal_lt _ _ _ _), Nat.mod_eq_of_lt hR₃] at h
       exact h.symm
     rw [hlow, e₂]
@@ -543,28 +545,28 @@ theorem finishS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size
 /-- The seeded end's product-free part: `acc = -a mod m`, or `a` if `f ≥ 0`. -/
 theorem finishSeed_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) {s : State} (hs : Scr s base size)
     (h12 : s.gpr .x12 = 0) (hM : ModOkA P.M size m s.mem base) {f : Int}
-    (hF : (wordsVal s.mem base P.sF P.L : Int) % ((2 ^ (64 * P.L) : Nat) : Int) = f % ((2 ^ (64 * P.L) : Nat) : Int))
+    (hF : (wordsVal s.mem base P.sFS P.L : Int) % ((2 ^ (64 * P.L) : Nat) : Int) = f % ((2 ^ (64 * P.L) : Nat) : Int))
     (hf0 : -((2 ^ (64 * P.M.n) : Nat) : Int) < f) (hf1 : f < ((2 ^ (64 * P.M.n) : Nat) : Int))
-    (hA : wordsVal s.mem base P.sA P.M.n < m) :
+    (hA : wordsVal s.mem base P.sAS P.M.n < m) :
     WP isa (.block P.finishSeed) s fun t =>
-      wordsVal t.mem base P.acc P.M.n = (if f < 0 then (m - wordsVal s.mem base P.sA P.M.n) % m
-        else wordsVal s.mem base P.sA P.M.n) ∧
+      wordsVal t.mem base P.acc P.M.n = (if f < 0 then (m - wordsVal s.mem base P.sAS P.M.n) % m
+        else wordsVal s.mem base P.sAS P.M.n) ∧
       KeepRegs (powClob P.M.n) s t ∧ Unch base (invW P) s.mem t.mem := by
   have hn := hs.nowrap
-  obtain ⟨eL, eF, eG, eA, -, -, -, -⟩ := slots P
+  obtain ⟨eL, eF, eG, eA, -, -, -⟩ := slotsS P
   obtain n4 := hL.n4; have n7 := hL.n10; have htbl := hL.tbl; have htbl8 := hL.tbl8; have hmt := hL.mo_tbl
   have hmo := hM.mo; have hacc := hL.acc; have hat := hL.acc_tbl; have htt := hL.tbl_tmp; have hct := hL.acc_tmp
   have hsub := invClob_sub n4 n7
   rw [InvCfg.finishSeed, WP.block_append_iff]
-  refine WP.mono (zerosW_ok hs h12 (o := P.sG) (by omega_using [eG, htbl8]) P.M.n (by omega_using [eG, htbl, n4]))
+  refine WP.mono (zerosW_ok hs h12 (o := P.sGS) (by omega_using [eG, htbl8]) P.M.n (by omega_using [eG, htbl, n4]))
     fun s₁ ⟨e₁, k₁, O₁⟩ => ?_
   obtain hs₁ := hs.of_keepRegs k₁ (by decide)
   obtain hM₁ : ModOkA P.M size m s₁.mem base := ⟨hM.n0, hM.n10, hM.mo, hM.tmp, hM.sep,
     by rw [O₁.wordsVal (by omega_using [hmt, eG, n4]) (by omega_using [hmo, hn])]; exact hM.val, hM.inv, hM.red, hM.call⟩
-  obtain a₁ : wordsVal s₁.mem base P.sA P.M.n = wordsVal s.mem base P.sA P.M.n :=
+  obtain a₁ : wordsVal s₁.mem base P.sAS P.M.n = wordsVal s.mem base P.sAS P.M.n :=
     O₁.wordsVal (by omega_using [eG, eA]) (by omega_using [eA, htbl, n4, hn])
   rw [WP.block_append_iff]
-  refine WP.mono (sub_ok hs₁ hM₁ hL.mod (o := P.acc) (a := P.sG) (b := P.sA) hacc (by omega_using [eG, htbl, n4])
+  refine WP.mono (sub_ok hs₁ hM₁ hL.mod (o := P.acc) (a := P.sGS) (b := P.sAS) hacc (by omega_using [eG, htbl, n4])
     (by omega_using [eA, htbl, n4]) hL.acc8 (by omega_using [eG, htbl8]) (by omega_using [eA, htbl8])
     (by rw [e₁]; omega_using [hA]) (by rw [a₁]; exact hA)) fun s₂ ⟨K₂, e₂⟩ => ?_
   rw [e₁, a₁, Nat.zero_add] at e₂
@@ -580,7 +582,7 @@ theorem finishSeed_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P s
   refine WP.mono (movzI_ok s₂ .x12 0) fun s₃ ⟨c₃, k₃⟩ => ?_
   obtain hs₃ := hs₂.of_keeps k₃ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (ld_ok hs₃ (d := P.sF + 8 * P.M.n) (by omega_using [eF, htbl, n4]) (by omega_using [eF, htbl8]) .x3)
+  refine WP.mono (ld_ok hs₃ (d := P.sFS + 8 * P.M.n) (by omega_using [eF, htbl, n4]) (by omega_using [eF, htbl8]) .x3)
     fun s₄ ⟨c₄, k₄, _⟩ => ?_
   obtain hs₄ := hs₃.of_keeps k₄ (by decide)
   rw [WP.block_append_iff]
@@ -593,7 +595,7 @@ theorem finishSeed_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P s
       O₁.wordsVal (by omega_using [eF, eG]) (by omega_using [eF, htbl, n4, hn])]
     rw [eL] at hF
     exact top_sign (wordsVal_lt _ _ _ _) hF hf0 hf1
-  refine WP.mono (sel_ok (decide (f < 0)) P.M.n hs₅ (o := P.acc) (a := P.sA) (b := P.acc) ?_ hacc
+  refine WP.mono (sel_ok (decide (f < 0)) P.M.n hs₅ (o := P.acc) (a := P.sAS) (b := P.acc) ?_ hacc
     (by omega_using [eA, htbl, n4]) hacc hL.acc8 (by omega_using [eA, htbl8]) hL.acc8
     (by omega_using [hat, eA, n4]) (Or.inl (Nat.le_refl _))) fun t ⟨e₆, k₆, O₆⟩ => ⟨?_, ?_, ?_⟩
   · apply BitVec.eq_of_toNat_eq
@@ -627,7 +629,7 @@ theorem finishSS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P siz
         wordsVal t.mem base P.acc P.M.n = (if I.f < 0 then (m - A) % m else A) ∧
         KeepRegs (powClob P.M.n) s t ∧ Unch base (invW P) s.mem t.mem := by
   have hn := hs.nowrap
-  obtain ⟨eL, eF, eG, eA, -, -, -, -⟩ := slots P
+  obtain ⟨eL, eF, eG, eA, -, -, -⟩ := slotsS P
   obtain n4 := hL.n4; have n7 := hL.n10; have htbl := hL.tbl; have htbl8 := hL.tbl8; have hmt := hL.mo_tbl
   have hmo := hM.mo
   simp only [InvCfg.finishS, hSd]
@@ -635,29 +637,29 @@ theorem finishSS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P siz
   refine WP.mono (movzI_ok s .x12 0) fun s₁ ⟨c₁, k₁⟩ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
   have m₁ : s₁.mem = s.mem := k₁.mem
-  obtain e8 : P.sA - 8 + 8 = P.sA := by omega_using [eA]
+  obtain e8 : P.sAS - 8 + 8 = P.sAS := by omega_using [eA]
   obtain M₁ : ModOkA P.M size m s₁.mem base := by rw [m₁]; exact hM
-  refine WP.mono (normC_ok hs₁ M₁ hL.mo8 (by rw [c₁]; rfl) (t := P.sA - 8) (by omega_arith) (by omega_arith)
+  refine WP.mono (normC_ok hs₁ M₁ hL.mo8 (by rw [c₁]; rfl) (t := P.sAS - 8) (by omega_arith) (by omega_arith)
     (by omega_arith) ha0 ha1 (by rw [e8, m₁, ← eL]; exact hI.a)) fun s₂ ⟨e₂, k₂, O₂⟩ => ?_
   rw [e8] at e₂ O₂
   obtain hs₂ := hs₁.of_keepRegs k₂ (by decide)
   obtain M₂ : ModOkA P.M size m s₂.mem base := ⟨hM.n0, hM.n10, hM.mo, hM.tmp, hM.sep,
     by rw [O₂.wordsVal (by omega_arith) (by omega_arith), m₁]; exact hM.val, hM.inv, hM.red, hM.call⟩
-  obtain hF₂ : (wordsVal s₂.mem base P.sF P.L : Int) % ((2 ^ (64 * P.L) : Nat) : Int) =
+  obtain hF₂ : (wordsVal s₂.mem base P.sFS P.L : Int) % ((2 ^ (64 * P.L) : Nat) : Int) =
       I.f % ((2 ^ (64 * P.L) : Nat) : Int) := by
     rw [O₂.wordsVal (by omega_arith) (by omega_arith), m₁]; exact hI.f
   obtain ⟨r0, r1⟩ := Divstep.norm_range ha0 ha1
   have hpA : m < 2 ^ (64 * P.M.n) := hM.val ▸ wordsVal_lt _ _ _ _
-  have hlow : wordsVal s₂.mem base P.sA P.M.n = wordsVal s₂.mem base P.sA (P.M.n + 1) := by
-    obtain hR₃ : wordsVal s₂.mem base P.sA (P.M.n + 1) < 2 ^ (64 * P.M.n) := by
-      have : (wordsVal s₂.mem base P.sA (P.M.n + 1) : Int) < m := by rw [e₂]; exact r1
+  have hlow : wordsVal s₂.mem base P.sAS P.M.n = wordsVal s₂.mem base P.sAS (P.M.n + 1) := by
+    obtain hR₃ : wordsVal s₂.mem base P.sAS (P.M.n + 1) < 2 ^ (64 * P.M.n) := by
+      have : (wordsVal s₂.mem base P.sAS (P.M.n + 1) : Int) < m := by rw [e₂]; exact r1
       omega_using [this, hpA]
-    obtain h := congrArg (· % 2 ^ (64 * P.M.n)) (wordsVal_succ_top s₂.mem base P.sA P.M.n)
+    obtain h := congrArg (· % 2 ^ (64 * P.M.n)) (wordsVal_succ_top s₂.mem base P.sAS P.M.n)
     simp only [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (wordsVal_lt _ _ _ _), Nat.mod_eq_of_lt hR₃] at h
     exact h.symm
   refine WP.mono (finishSeed_ok hL hs₂ (by rw [k₂.gpr _ (by decide), c₁]; rfl) M₂ hF₂ hf0 hf1 (by
-    rw [hlow]; have : (wordsVal s₂.mem base P.sA (P.M.n + 1) : Int) < m := by rw [e₂]; exact r1
-    exact_mod_cast this)) fun t ⟨e₃, K₃, U₃⟩ => ⟨wordsVal s₂.mem base P.sA P.M.n, by rw [hlow, e₂], e₃, ?_, ?_⟩
+    rw [hlow]; have : (wordsVal s₂.mem base P.sAS (P.M.n + 1) : Int) < m := by rw [e₂]; exact r1
+    exact_mod_cast this)) fun t ⟨e₃, K₃, U₃⟩ => ⟨wordsVal s₂.mem base P.sAS P.M.n, by rw [hlow, e₂], e₃, ?_, ?_⟩
   · have hsub := invClob_sub n4 n7
     refine (((Keeps.regs k₁).mono fun r h => hsub r ?_).trans (k₂.mono fun r h => hsub r ?_)).trans K₃
     · rw [List.mem_singleton] at h; subst h; decide
@@ -667,6 +669,173 @@ theorem finishSS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P siz
     obtain h2 := hx (P.tbl, 9 * (8 * P.M.n)) (by simp [invW])
     dsimp only at h2
     rw [U₃ x hx, O₂ x (by omega_arith), m₁]
+
+/-! ### The callee-saved registers -/
+
+/-- The words at `sR` hold `s`'s `x21`–`x25`, for fewer than nine words. -/
+def SavedR (P : InvCfg) (base : Addr) (s : State) (mem : Mem) : Prop :=
+  P.M.n < 9 → word mem base P.sR = s.gpr .x21 ∧ word mem base (P.sR + 8) = s.gpr .x22 ∧
+    word mem base (P.sR + 16) = s.gpr .x23 ∧ word mem base (P.sR + 24) = s.gpr .x24 ∧
+    word mem base (P.sR + 32) = s.gpr .x25
+
+theorem saveRegs_ok {P : InvCfg} {base : Addr} {size : Nat} (hL : InvLay P size) {s : State} (hs : Scr s base size) :
+    WP isa (.block P.saveRegs) s fun t => SavedR P base s t.mem ∧ KeepRegs [] s t ∧ Outside base P.sR 40 s.mem t.mem := by
+  have hn := hs.nowrap
+  obtain ⟨-, -, -, -, -, -, eR⟩ := slotsS P
+  have n4 := hL.n4; have htbl := hL.tbl; have htbl8 := hL.tbl8
+  rw [InvCfg.saveRegs]
+  split
+  · rename_i h
+    exact WP.block_nil ⟨fun h' => absurd h' (by omega_using [h]), ⟨fun _ _ => rfl, rfl, rfl, rfl⟩, fun _ _ => rfl⟩
+  rw [show ([st .x21 P.sR, st .x22 (P.sR + 8), st .x23 (P.sR + 16), st .x24 (P.sR + 24), st .x25 (P.sR + 32)] : List Instr) =
+    [st .x21 P.sR] ++ ([st .x22 (P.sR + 8)] ++ ([st .x23 (P.sR + 16)] ++ ([st .x24 (P.sR + 24)] ++ [st .x25 (P.sR + 32)])))
+    from rfl, WP.block_append_iff]
+  refine WP.mono (st_ok hs (d := P.sR) (by omega_arith) (by omega_arith) .x21) fun s₁ e₁ => ?_
+  have k₁ : KeepRegs [] s s₁ := KeepRegs.of_st e₁
+  have hs₁ := hs.of_keepRegs k₁ (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (st_ok hs₁ (d := P.sR + 8) (by omega_arith) (by omega_arith) .x22) fun s₂ e₂ => ?_
+  have k₂ : KeepRegs [] s s₂ := k₁.trans (KeepRegs.of_st e₂)
+  have hs₂ := hs.of_keepRegs k₂ (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (st_ok hs₂ (d := P.sR + 16) (by omega_arith) (by omega_arith) .x23) fun s₃ e₃ => ?_
+  have k₃ : KeepRegs [] s s₃ := k₂.trans (KeepRegs.of_st e₃)
+  have hs₃ := hs.of_keepRegs k₃ (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (st_ok hs₃ (d := P.sR + 24) (by omega_arith) (by omega_arith) .x24) fun s₄ e₄ => ?_
+  have k₄ : KeepRegs [] s s₄ := k₃.trans (KeepRegs.of_st e₄)
+  have hs₄ := hs.of_keepRegs k₄ (by decide)
+  refine WP.mono (st_ok hs₄ (d := P.sR + 32) (by omega_arith) (by omega_arith) .x25) fun t e₅ => ?_
+  have O₁ : Outside base P.sR 8 s.mem s₁.mem := by rw [e₁]; exact writeW_outside _ _ _ (by omega_arith)
+  have O₂ : Outside base (P.sR + 8) 8 s₁.mem s₂.mem := by rw [e₂]; exact writeW_outside _ _ _ (by omega_arith)
+  have O₃ : Outside base (P.sR + 16) 8 s₂.mem s₃.mem := by rw [e₃]; exact writeW_outside _ _ _ (by omega_arith)
+  have O₄ : Outside base (P.sR + 24) 8 s₃.mem s₄.mem := by rw [e₄]; exact writeW_outside _ _ _ (by omega_arith)
+  have O₅ : Outside base (P.sR + 32) 8 s₄.mem t.mem := by rw [e₅]; exact writeW_outside _ _ _ (by omega_arith)
+  refine ⟨fun _ => ⟨?_, ?_, ?_, ?_, ?_⟩, k₄.trans (KeepRegs.of_st e₅), fun x hx => ?_⟩
+  · rw [O₅.word (by omega_arith) (by omega_arith), O₄.word (by omega_arith) (by omega_arith),
+      O₃.word (by omega_arith) (by omega_arith), O₂.word (by omega_arith) (by omega_arith), e₁]
+    exact word_writeW_self _ _ _ _
+  · rw [O₅.word (by omega_arith) (by omega_arith), O₄.word (by omega_arith) (by omega_arith),
+      O₃.word (by omega_arith) (by omega_arith), e₂, ← k₁.gpr .x22 (by decide)]
+    exact word_writeW_self _ _ _ _
+  · rw [O₅.word (by omega_arith) (by omega_arith), O₄.word (by omega_arith) (by omega_arith), e₃,
+      ← k₂.gpr .x23 (by decide)]
+    exact word_writeW_self _ _ _ _
+  · rw [O₅.word (by omega_arith) (by omega_arith), e₄, ← k₃.gpr .x24 (by decide)]
+    exact word_writeW_self _ _ _ _
+  · rw [e₅, ← k₄.gpr .x25 (by decide)]
+    exact word_writeW_self _ _ _ _
+  · rw [O₅ x (by omega_arith), O₄ x (by omega_arith), O₃ x (by omega_arith), O₂ x (by omega_arith), O₁ x (by omega_arith)]
+
+theorem restoreRegs_ok {P : InvCfg} {base : Addr} {size : Nat} (hL : InvLay P size) {s₀ s : State} (hs : Scr s base size)
+    (hv : SavedR P base s₀ s.mem) :
+    WP isa (.block P.restoreRegs) s fun t =>
+      (P.M.n < 9 → ∀ r ∈ [Reg.x21, .x22, .x23, .x24, .x25], t.gpr r = s₀.gpr r) ∧
+      Keeps [.x21, .x22, .x23, .x24, .x25] s t := by
+  obtain ⟨-, -, -, -, -, -, eR⟩ := slotsS P
+  have n4 := hL.n4; have htbl := hL.tbl; have htbl8 := hL.tbl8
+  rw [InvCfg.restoreRegs]
+  split
+  · rename_i h
+    exact WP.block_nil ⟨fun h' => absurd h' (by omega_using [h]), ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl⟩⟩
+  rename_i h
+  obtain ⟨w1, w2, w3, w4, w5⟩ := hv (by omega_using [h])
+  rw [show ([ld .x21 P.sR, ld .x22 (P.sR + 8), ld .x23 (P.sR + 16), ld .x24 (P.sR + 24), ld .x25 (P.sR + 32)] : List Instr) =
+    [ld .x21 P.sR] ++ ([ld .x22 (P.sR + 8)] ++ ([ld .x23 (P.sR + 16)] ++ ([ld .x24 (P.sR + 24)] ++ [ld .x25 (P.sR + 32)])))
+    from rfl, WP.block_append_iff]
+  refine WP.mono (ld_ok hs (d := P.sR) (by omega_arith) (by omega_arith) .x21) fun s₁ ⟨c₁, k₁, _⟩ => ?_
+  have hs₁ := hs.of_keeps k₁ (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (ld_ok hs₁ (d := P.sR + 8) (by omega_arith) (by omega_arith) .x22) fun s₂ ⟨c₂, k₂, _⟩ => ?_
+  have hs₂ := hs₁.of_keeps k₂ (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (ld_ok hs₂ (d := P.sR + 16) (by omega_arith) (by omega_arith) .x23) fun s₃ ⟨c₃, k₃, _⟩ => ?_
+  have hs₃ := hs₂.of_keeps k₃ (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (ld_ok hs₃ (d := P.sR + 24) (by omega_arith) (by omega_arith) .x24) fun s₄ ⟨c₄, k₄, _⟩ => ?_
+  have hs₄ := hs₃.of_keeps k₄ (by decide)
+  refine WP.mono (ld_ok hs₄ (d := P.sR + 32) (by omega_arith) (by omega_arith) .x25) fun t ⟨c₅, k₅, _⟩ => ⟨fun _ r hr => ?_, ?_⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl
+    · rw [k₅.gpr _ (by decide), k₄.gpr _ (by decide), k₃.gpr _ (by decide), k₂.gpr _ (by decide), c₁, w1]
+    · rw [k₅.gpr _ (by decide), k₄.gpr _ (by decide), k₃.gpr _ (by decide), c₂, k₁.mem, w2]
+    · rw [k₅.gpr _ (by decide), k₄.gpr _ (by decide), c₃, k₂.mem, k₁.mem, w3]
+    · rw [k₅.gpr _ (by decide), c₄, k₃.mem, k₂.mem, k₁.mem, w4]
+    · rw [c₅, k₄.mem, k₃.mem, k₂.mem, k₁.mem, w5]
+  · exact (((((k₁.mono (by decide)).trans (k₂.mono (by decide))).trans (k₃.mono (by decide))).trans
+      (k₄.mono (by decide))).trans (k₅.mono (by decide)))
+
+/-- On nine words, a power's registers include those that a batch's updates change. -/
+theorem updRegs_sub {n : Nat} (h9 : 9 ≤ n) (h10 : n < 10) :
+    ∀ r ∈ [Reg.x21, .x22, .x23, .x24, .x25], r ∈ powClob n := by
+  obtain rfl : n = 9 := by omega_using [h9, h10]
+  decide
+
+/-- The inversion up to its end: the batches from `b = c`, one or the seed, and the
+callers' registers back. -/
+theorem runS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) {s : State} (hs : Scr s base size)
+    (hM : ModOkA P.M size m s.mem base) (hX : wordsVal s.mem base P.base P.M.n < m) (hm2 : m % 2 = 1) (hm1 : 1 < m)
+    (hB1 : 1 ≤ P.B) (hB : P.B < 2 ^ 16) (hSd : SeedOk P size m s.mem base) {c : Int} (hc : (seedVal P s.mem base : Int) = c)
+    (hc0 : -(m : Int) < c) (hc1 : c < 2 * m) (hmd : MdOk P.M P.md size s.mem base) (hda : MdApart P) {Q : State → Prop}
+    (h : ∀ t, IInvS P base (Divstep.invRunC 59 m P.M.minv.toNat (wordsVal s.mem base P.base P.M.n) c P.B) t →
+      Scr t base size → ModOkA P.M size m t.mem base → KeepRegs (powClob P.M.n) s t →
+      Outside base P.tbl (9 * (8 * P.M.n)) s.mem t.mem → WP isa (.block P.finishS) t Q) :
+    WP isa (InvCfg.inv P) s Q := by
+  have hn := hs.nowrap
+  obtain ⟨-, -, -, -, -, -, eR⟩ := slotsS P
+  have n4 := hL.n4; have n10 := hL.n10; have htbl := hL.tbl; have hmt := hL.mo_tbl; have hmo := hM.mo
+  have ofU : ∀ {m₁ m₂ : Mem}, Unch base (batchWS P) m₁ m₂ → Outside base P.tbl (8 * (4 * P.M.n + 9)) m₁ m₂ := fun U =>
+    U.outside fun w hw => by
+      simp only [batchWS, List.mem_cons, List.not_mem_nil, or_false] at hw
+      subst hw; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+  have modU : ∀ {mem' : Mem}, Outside base P.tbl (9 * (8 * P.M.n)) s.mem mem' → ModOkA P.M size m mem' base := fun O =>
+    ⟨hM.n0, hM.n10, hM.mo, hM.tmp, hM.sep, by rw [O.wordsVal (by omega_arith) (by omega_arith)]; exact hM.val,
+      hM.inv, hM.red, hM.call⟩
+  rw [InvCfg.inv]
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (initS_ok hL hs hM hB hSd) fun s₁ ⟨I₁, x₁, K₁, U₁⟩ => ?_
+  have hs₁ := hs.of_keepRegs K₁ (by decide)
+  refine WP.mono (saveRegs_ok hL hs₁) fun s₂ ⟨V₂, K₂, O₂⟩ => ?_
+  have hs₂ := hs₁.of_keepRegs K₂ (by decide)
+  have O₁₂ : Outside base P.tbl (9 * (8 * P.M.n)) s.mem s₂.mem := fun x hx => by
+    rw [O₂ x (by omega_arith), ofU U₁ x (by omega_arith)]
+  have I₂ : IInvS P base (Divstep.invRunC 59 m P.M.minv.toNat (wordsVal s.mem base P.base P.M.n) c 0) s₂ := by
+    obtain ⟨eL, eF, eG, eA, eB, -, -⟩ := slotsS P
+    rw [hc] at I₁
+    exact ⟨(K₂.gpr _ (by decide)).trans I₁.d, by rw [O₂.wordsVal (by omega_arith) (by omega_arith)]; exact I₁.f,
+      by rw [O₂.wordsVal (by omega_arith) (by omega_arith)]; exact I₁.g,
+      by rw [O₂.wordsVal (by omega_arith) (by omega_arith)]; exact I₁.a,
+      by rw [O₂.wordsVal (by omega_arith) (by omega_arith)]; exact I₁.b⟩
+  refine WP.seq (WP.mono (loopS_ok hL hs₂ (modU O₁₂) hX hm2 hm1 hB1 hB hc0 hc1 (hmd.congr fun d e => by
+      have h1 := hda d e; have h2 := (hmd d e).1
+      rw [O₁₂.word (by omega_arith) (by omega_arith)]) hda I₂ ((K₂.gpr _ (by decide)).trans x₁)) fun s₃ ⟨I₃, K₃, U₃⟩ => ?_)
+  have hs₃ := hs₂.of_keepRegs K₃ (by decide)
+  have O₃ := ofU U₃
+  rw [WP.block_append_iff]
+  refine WP.mono (restoreRegs_ok hL hs₃ (s₀ := s) fun h9 => ?_) fun t ⟨r₄, K₄⟩ => ?_
+  · obtain ⟨v1, v2, v3, v4, v5⟩ := V₂ h9
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> rw [O₃.word (by omega_arith) (by omega_arith)]
+    · exact v1.trans (K₁.gpr _ (by decide))
+    · exact v2.trans (K₁.gpr _ (by decide))
+    · exact v3.trans (K₁.gpr _ (by decide))
+    · exact v4.trans (K₁.gpr _ (by decide))
+    · exact v5.trans (K₁.gpr _ (by decide))
+  have O : Outside base P.tbl (9 * (8 * P.M.n)) s.mem t.mem := fun x hx => by
+    rw [K₄.mem, O₃ x (by omega_arith), O₁₂ x hx]
+  refine h t ⟨(K₄.gpr _ (by decide)).trans I₃.d, by rw [K₄.mem]; exact I₃.f, by rw [K₄.mem]; exact I₃.g,
+    by rw [K₄.mem]; exact I₃.a, by rw [K₄.mem]; exact I₃.b⟩ (hs₃.of_keeps K₄ (by decide)) (modU O) ⟨fun r hr => ?_, ?_, ?_, ?_⟩ O
+  · by_cases hu : r ∈ [Reg.x21, .x22, .x23, .x24, .x25]
+    · by_cases h9 : P.M.n < 9
+      · exact r₄ h9 r hu
+      · exact absurd (updRegs_sub (by omega_using [h9]) n10 r hu) hr
+    · have g : r ∉ [Reg.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
+          .x19] := fun h => hr (invClob_sub n4 n10 r h)
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at g hu
+      rw [K₄.gpr r (by simp [hu]), K₃.gpr r (by simp [g, hu]), K₂.gpr r (by simp), K₁.gpr r (by simp [g])]
+  · rw [K₄.rd, K₃.rd, K₂.rd, K₁.rd]
+  · rw [K₄.wr, K₃.wr, K₂.wr, K₁.wr]
+  · rw [K₄.sp, K₃.sp, K₂.sp, K₁.sp]
 
 /-- `[acc] = [base]^(m - 2)` in Montgomery form, for a prime `m > 2`. -/
 theorem invPow_ok {P : InvCfg} {base : Addr} {size m : Nat} [NeZero m] (hpr : IsPrime m) (hT : InvToM m)
@@ -679,7 +848,6 @@ theorem invPow_ok {P : InvCfg} {base : Addr} {size m : Nat} [NeZero m] (hpr : Is
       toM m (2 ^ (64 * P.M.n)) (wordsVal s'.mem base P.acc P.M.n) =
         toM m (2 ^ (64 * P.M.n)) (wordsVal s.mem base P.base P.M.n) ^ (m - 2) := by
   have hn := hs.nowrap
-  obtain ⟨eL, eF, eG, eA, eB, eNF, eNG, eT⟩ := slots P
   obtain n4 := hL.n4; have n7 := hL.n10; have htbl := hL.tbl; have hmt := hL.mo_tbl; have hmo := hM.mo
   obtain hbt := hL.base_tbl; have hbase := hL.base
   obtain hm2' : m % 2 = 1 := (hpr.eq_one_or_self_of_dvd 2 |>.mt (by omega_using [hm2]) |> fun h => by
@@ -688,32 +856,11 @@ theorem invPow_ok {P : InvCfg} {base : Addr} {size m : Nat} [NeZero m] (hpr : Is
     · omega_using [hk])
   obtain hCm : P.C < m := by rw [hC.C]; exact Nat.mod_lt _ (by omega_using [hm2'])
   obtain hCnm : P.Cn < m := by rw [hC.Cn]; have := hC.Cpos; omega_using [hCm, this]
-  -- The mo slot and the input, through writes to the table.
-  obtain modU : ∀ {mem' : Mem}, Unch base (batchW P) s.mem mem' → ModOkA P.M size m mem' base := fun U =>
-    ⟨hM.n0, hM.n10, hM.mo, hM.tmp, hM.sep, by
-      rw [U.wordsVal (fun w hw => by
-        simp only [batchW, List.mem_cons, List.not_mem_nil, or_false] at hw
-        subst hw; dsimp only; omega_using [hmt, n4]) (by omega_using [hmo, hn])]
-      exact hM.val, hM.inv, hM.red, hM.call⟩
-  obtain modUS : ∀ {mem' : Mem}, Unch base (batchWS P) s.mem mem' → ModOkA P.M size m mem' base := fun U =>
-    ⟨hM.n0, hM.n10, hM.mo, hM.tmp, hM.sep, by
-      rw [U.wordsVal (fun w hw => by
-        simp only [batchWS, List.mem_cons, List.not_mem_nil, or_false] at hw
-        subst hw; dsimp only; omega_using [hmt, n4]) (by omega_using [hmo, hn])]
-      exact hM.val, hM.inv, hM.red, hM.call⟩
   obtain hmi : ((m : Int) * (P.M.minv.toNat : Int) + 1) % 2 ^ 64 = 0 := by exact_mod_cast hM.inv
-  rw [InvCfg.inv]
-  refine WP.seq (WP.mono (initS_ok hL hs hM hC.B16 (fun _ _ e => by rw [hSd] at e; nomatch e)) fun s₁ ⟨I₁, x₁, K₁, U₁⟩ => ?_)
-  obtain hs₁ := hs.of_keepRegs K₁ (by decide)
-  refine WP.seq (WP.mono (loopS_ok hL hs₁ (modUS U₁) hX hm2' (by omega_using [hm2]) hC.B1 hC.B16 (c := 1)
-      (by omega_using [hm2]) (by omega_using [hm2]) (by rw [InvCfg.md, hSd]; exact .none)
-      (fun _ e => by rw [InvCfg.md, hSd] at e; nomatch e)
-      (by simpa only [seedVal, hSd, Nat.cast_one, Divstep.invRunC] using I₁) x₁)
-    fun s₂ ⟨I₂, K₂, U₂⟩ => ?_)
+  refine runS_ok hL hs hM hX hm2' (by omega_using [hm2]) hC.B1 hC.B16 (fun _ _ e => by rw [hSd] at e; nomatch e) (c := 1)
+    (by simp only [seedVal, hSd, Nat.cast_one]) (by omega_using [hm2]) (by omega_using [hm2])
+    (by rw [InvCfg.md, hSd]; exact .none) (fun _ e => by rw [InvCfg.md, hSd] at e; nomatch e) fun s₂ I₂ hs₂ M₂ K₂ O₂ => ?_
   rw [Divstep.invRunC_one] at I₂
-  obtain hs₂ := hs₁.of_keepRegs K₂ (by decide)
-  obtain U₁₂ : Unch base (batchWS P) s.mem s₂.mem := (U₁.trans U₂).mono fun w hw => by
-    simp only [batchWS, List.mem_append, List.mem_cons, List.not_mem_nil, or_false, or_self] at hw ⊢; exact hw
   obtain ⟨-, rf, -, -, -⟩ := Divstep.invRunS_rel (N := 59) (x := wordsVal s.mem base P.base P.M.n) (p := m)
     (m := P.M.minv.toNat) (by exact_mod_cast hm2') (by omega_using [hm2]) hmi P.B
   obtain ⟨a0, a1, -, -⟩ := Divstep.invRunS_range (N := 59) (by decide) (p := m) (m := P.M.minv.toNat)
@@ -721,21 +868,12 @@ theorem invPow_ok {P : InvCfg} {base : Addr} {size m : Nat} [NeZero m] (hpr : Is
   obtain hna := Divstep.norm_invRunS (N := 59) (by decide) (p := m) (m := P.M.minv.toNat)
     (x := wordsVal s.mem base P.base P.M.n) (by exact_mod_cast hm2') (by exact_mod_cast (show 1 < m by omega_using [hm2]))
     hmi P.B
-  refine WP.mono (finishS_ok hL hs₂ (modUS U₁₂) I₂ a0 a1 hCm hCnm hSd) fun t h => ?_
+  refine WP.mono (finishS_ok hL hs₂ M₂ I₂ a0 a1 hCm hCnm hSd) fun t h => ?_
   obtain ⟨A, Cs, hA, hf1, hfm1, lt, ev, K₃, U₃⟩ := h
   rw [rf] at hf1 hfm1
   rw [hna] at hA
-  refine ⟨?_, ?_, lt, ?_⟩
-  · have hsub := invClob_sub n4 n7
-    exact (((K₁.mono fun r h => hsub r (by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢
-        rcases h with h | h | h | h | h <;> simp [h])).trans (K₂.mono hsub)).trans K₃)
-  · intro x hx
-    rw [U₃ x hx, U₁₂ x fun w hw => by
-      simp only [batchWS, List.mem_cons, List.not_mem_nil, or_false] at hw
-      subst hw
-      have := hx (P.tbl, 9 * (8 * P.M.n)) (by simp [invW])
-      dsimp only at this ⊢; omega_using [this, n4]]
+  refine ⟨K₂.trans K₃, fun x hx => ?_, lt, ?_⟩
+  · rw [U₃ x hx, O₂ x (hx (P.tbl, 9 * (8 * P.M.n)) (by simp [invW]))]
   -- The arithmetic.
   set X := wordsVal s.mem base P.base P.M.n with hXd
   set I := Divstep.invRun 59 m P.M.minv.toNat X P.B with hId
@@ -804,30 +942,11 @@ theorem invPowS_ok {P : InvCfg} {base : Addr} {size m : Nat} [NeZero m] (hpr : I
     rcases Nat.even_or_odd m with ⟨k, hk⟩ | ⟨k, hk⟩
     · exact absurd (hpr.eq_one_or_self_of_dvd 2 ⟨k, by omega_using [hk]⟩) (by omega_using [h])
     · omega_using [hk])
-  obtain modUS : ∀ {mem' : Mem}, Unch base (batchWS P) s.mem mem' → ModOkA P.M size m mem' base := fun U =>
-    ⟨hM.n0, hM.n10, hM.mo, hM.tmp, hM.sep, by
-      rw [U.wordsVal (fun w hw => by
-        simp only [batchWS, List.mem_cons, List.not_mem_nil, or_false] at hw
-        subst hw; dsimp only; omega_using [hmt, n4]) (by omega_using [hmo, hn])]
-      exact hM.val, hM.inv, hM.red, hM.call⟩
   obtain hcm : wordsVal s.mem base sd P.M.n < m := by rw [hseed]; exact Nat.mod_lt _ (by omega_using [hm2])
-  rw [InvCfg.inv]
-  refine WP.seq (WP.mono (initS_ok hL hs hM hC.B16 hSd) fun s₁ ⟨I₁, x₁, K₁, U₁⟩ => ?_)
-  obtain hs₁ := hs.of_keepRegs K₁ (by decide)
-  rw [eSV] at I₁
-  refine WP.seq (WP.mono (loopS_ok hL hs₁ (modUS U₁) hX hm2' (by omega_using [hm2]) hC.B1 hC.B16
-      (c := (wordsVal s.mem base sd P.M.n : Int)) (by omega_using [hm2]) (by omega_using [hcm])
-      (fun d e => by
-        rw [eMd] at e; cases e
-        refine ⟨hmd, hmd8, ?_⟩
-        rw [U₁.word (fun w hw => by
-          simp only [batchWS, List.mem_cons, List.not_mem_nil, or_false] at hw
-          subst hw; dsimp only; omega_using [hmt', n4]) (by omega_using [hmd, hn]), hminv])
-      (fun d e => by rw [eMd] at e; cases e; exact hmt') I₁ x₁)
-    fun s₂ ⟨I₂, K₂, U₂⟩ => ?_)
-  obtain hs₂ := hs₁.of_keepRegs K₂ (by decide)
-  obtain U₁₂ : Unch base (batchWS P) s.mem s₂.mem := (U₁.trans U₂).mono fun w hw => by
-    simp only [batchWS, List.mem_append, List.mem_cons, List.not_mem_nil, or_false, or_self] at hw ⊢; exact hw
+  refine runS_ok hL hs hM hX hm2' (by omega_using [hm2]) hC.B1 hC.B16 hSd
+    (c := (wordsVal s.mem base sd P.M.n : Int)) (by rw [eSV]) (by omega_using [hm2]) (by omega_using [hcm])
+    (fun d e => by rw [eMd] at e; cases e; exact ⟨hmd, hmd8, hminv⟩) (fun d e => by rw [eMd] at e; cases e; exact hmt')
+    fun s₂ I₂ hs₂ M₂ K₂ O₂ => ?_
   obtain hmi : ((m : Int) * (P.M.minv.toNat : Int) + 1) % 2 ^ 64 = 0 := by exact_mod_cast hM.inv
   set X := wordsVal s.mem base P.base P.M.n with hXd
   set c := wordsVal s.mem base sd P.M.n with hcd
@@ -841,19 +960,10 @@ theorem invPowS_ok {P : InvCfg} {base : Addr} {size m : Nat} [NeZero m] (hpr : I
   obtain hmP : m < 2 ^ (64 * P.M.n) := hM.val ▸ wordsVal_lt _ _ _ _
   obtain hmPi : (m : Int) < ((2 ^ (64 * P.M.n) : Nat) : Int) := by exact_mod_cast hmP
   obtain ⟨f0, f1⟩ := abs_le.mp bf
-  refine WP.mono (finishSS_ok hL hs₂ (modUS U₁₂) I₂ ra0 ra1 (by rw [rf]; omega_using [f0, hmPi])
+  refine WP.mono (finishSS_ok hL hs₂ M₂ I₂ ra0 ra1 (by rw [rf]; omega_using [f0, hmPi])
       (by rw [rf]; omega_using [f1, hmPi]) hS)
-    fun t ⟨A, hA, hacc, K₃, U₃⟩ => ⟨?_, ?_, ?_⟩
-  · have hsub := invClob_sub n4 n7
-    exact (((K₁.mono fun r h => hsub r (by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢
-        rcases h with h | h | h | h | h <;> simp [h])).trans (K₂.mono hsub)).trans K₃)
-  · intro x hx
-    rw [U₃ x hx, U₁₂ x fun w hw => by
-      simp only [batchWS, List.mem_cons, List.not_mem_nil, or_false] at hw
-      subst hw
-      have := hx (P.tbl, 9 * (8 * P.M.n)) (by simp [invW])
-      dsimp only at this ⊢; omega_using [this, n4]]
+    fun t ⟨A, hA, hacc, K₃, U₃⟩ => ⟨K₂.trans K₃, fun x hx => ?_, ?_⟩
+  · rw [U₃ x hx, O₂ x (hx (P.tbl, 9 * (8 * P.M.n)) (by simp [invW]))]
   -- The arithmetic.
   rw [rf] at hacc
   set I := Divstep.invRun 59 m P.M.minv.toNat X P.B with hId

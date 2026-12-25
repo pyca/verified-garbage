@@ -313,14 +313,14 @@ theorem MdOk.congr {M : Mod} {md : Option Nat} {size : Nat} {mem mem' : Mem} {ba
     MdOk M md size mem' base :=
   fun d e => ⟨(h d e).1, (h d e).2.1, (hw d e).trans (h d e).2.2⟩
 
-theorem minvCode_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod}
+theorem minvCode_ok (r : Reg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod}
     {md : Option Nat} (hmd : MdOk M md size s.mem base) :
-    WP isa (.block (minvCode M md)) s fun t => t.gpr .x17 = M.minv ∧ Keeps [.x17] s t := by
+    WP isa (.block (minvCode r M md)) s fun t => t.gpr r = M.minv ∧ Keeps [r] s t := by
   cases md with
-  | none => exact const64_ok s .x17 M.minv
+  | none => exact const64_ok s r M.minv
   | some d =>
     obtain ⟨h1, h2, h3⟩ := hmd d rfl
-    exact WP.mono (ld_ok hs h1 h2 .x17) fun t ⟨l, k, _⟩ => ⟨l.trans h3, k⟩
+    exact WP.mono (ld_ok hs h1 h2 r) fun t ⟨l, k, _⟩ => ⟨l.trans h3, k⟩
 
 /-- The start of the reduction: `x16 = t₀ m mod 2^64`, and `[t]` sign-extended. -/
 theorem mredHead_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (h12 : s.gpr .x12 = 0)
@@ -336,7 +336,7 @@ theorem mredHead_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
   rw [WP.block_append_iff]
   refine WP.mono (ld_ok hs (d := t) (by omega_arith) ht8 .x2) fun s₁ ⟨l₁, k₁, _⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (minvCode_ok (hs.of_keeps k₁ (by decide)) (by rw [k₁.mem]; exact hmd)) fun s₂ ⟨c₂, k₂⟩ => ?_
+  refine WP.mono (minvCode_ok .x17 (hs.of_keeps k₁ (by decide)) (by rw [k₁.mem]; exact hmd)) fun s₂ ⟨c₂, k₂⟩ => ?_
   rw [WP.block_append_iff, ← List.singleton_append, WP.block_append_iff]
   refine WP.mono (mulx_ok s₂ .x16 .x2 .x17) fun s₃ ⟨m₃, k₃, _⟩ => ?_
   obtain hs₃ : Scr s₃ base size := ((hs.of_keeps k₁ (by decide)).of_keeps k₂ (by decide)).of_keeps k₃ (by decide)

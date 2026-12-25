@@ -103,8 +103,12 @@ pub(crate) mod vg_divsteps59;
 pub(crate) mod vg_inv4;
 
 #[rustfmt::skip]
-#[path = "internal/vg_inv_lin.rs"]
-pub(crate) mod vg_inv_lin;
+#[path = "internal/vg_inv_ab.rs"]
+pub(crate) mod vg_inv_ab;
+
+#[rustfmt::skip]
+#[path = "internal/vg_inv_fg.rs"]
+pub(crate) mod vg_inv_fg;
 
 #[rustfmt::skip]
 #[path = "internal/vg_sub4_mod.rs"]

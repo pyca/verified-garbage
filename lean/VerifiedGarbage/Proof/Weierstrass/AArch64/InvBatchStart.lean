@@ -51,15 +51,15 @@ structure IInv (P : InvCfg) (base : Addr) (I : Divstep.IState) (s : State) : Pro
   b : (wordsVal s.mem base P.sB P.M.n : Int) = I.b
 
 /-- A batch's start: the counter, `x11 = 1`, `x12 = 0`, the low words of `f`, `g`, the identity. -/
-theorem batchStart_ok {P : InvCfg} {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
-    (hF : P.sF + 8 ≤ size) (hF8 : P.sF % 8 = 0) (hG : P.sG + 8 ≤ size) (hG8 : P.sG % 8 = 0)
+theorem batchStart_ok {F G : Nat} {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+    (hF : F + 8 ≤ size) (hF8 : F % 8 = 0) (hG : G + 8 ≤ size) (hG8 : G % 8 = 0)
     {j : Nat} (hj : 1 ≤ j) (hj' : j < 2 ^ 64) (h19 : s.gpr .x19 = BitVec.ofNat 64 j) :
-    WP isa (.block P.batchStart) s fun t =>
+    WP isa (.block (InvCfg.batchStartAt F G)) s fun t =>
       t.gpr .x19 = BitVec.ofNat 64 (j - 1) ∧ t.gpr .x11 = 1 ∧ t.gpr .x12 = 0 ∧
-      t.gpr .x2 = word s.mem base P.sF ∧ t.gpr .x3 = word s.mem base P.sG ∧
+      t.gpr .x2 = word s.mem base F ∧ t.gpr .x3 = word s.mem base G ∧
       t.gpr .x4 = 1 ∧ t.gpr .x5 = 0 ∧ t.gpr .x6 = 0 ∧ t.gpr .x7 = 1 ∧ t.mem = s.mem ∧
       KeepRegs [.x2, .x3, .x4, .x5, .x6, .x7, .x11, .x12, .x19] s t := by
-  rw [InvCfg.batchStart, ← List.singleton_append, WP.block_append_iff]
+  rw [InvCfg.batchStartAt, ← List.singleton_append, WP.block_append_iff]
   refine WP.mono (decCounter_ok s hj hj' h19) fun s₁ ⟨c₁, k₁⟩ => ?_
   rw [← List.singleton_append, WP.block_append_iff]
   refine WP.mono (movzI_ok s₁ .x11 1) fun s₂ ⟨c₂, k₂⟩ => ?_
