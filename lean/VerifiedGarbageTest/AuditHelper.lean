@@ -23,10 +23,27 @@ axiom unsupported : True
 
 theorem usesUnsupported : True := unsupported
 
+/-- An axiom that importers do not see, and have no record of. -/
+private axiom hidden : True
+
+private theorem usesHidden : True := hidden
+
+/-- What it depends on must reach them all the same. -/
+theorem throughHidden : True := usesHidden
+
+/-- An auxiliary lemma of a proof (`throughOmega._proof_1_1`), which they do not see either. -/
+theorem throughOmega (x y : Nat) (h : x < y) : x + 3 < y + 4 := by omega
+
 def plusOne (x : Nat) : Nat := x + 1
 
 /-- The kernel sees the identity; compiled code adds one. -/
 @[implemented_by plusOne] def ident (x : Nat) : Nat := x
+
+/-- An override that importers do not see. -/
+@[implemented_by plusOne] private def hiddenIdent (x : Nat) : Nat := x
+
+/-- They see that it is the identity, but not what it runs. -/
+@[no_expose] def callsHidden (x : Nat) : Nat := hiddenIdent x
 
 def same (x : Nat) : Nat := x
 
