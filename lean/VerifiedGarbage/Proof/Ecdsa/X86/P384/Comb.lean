@@ -44,7 +44,7 @@ namespace VG.Proof.Ecdsa.X86.P384
 open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Mont.X86 VG.Proof.Mont
 open VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass Spec.Weierstrass
 
-theorem p384Comb_ok : CfgOk p384Comb := ((p384_ok).withComb p384d).withHc4 true
+theorem p384Comb_ok (hI : Inv.InvSounds) : CfgOk p384Comb := ((p384_ok hI).withComb p384d).withHc4 true
 
 theorem p384Comb_shape : CombOk p384Comb p384d :=
   ⟨show 1 ≤ 7 ∧ 7 < 9 by decide,
@@ -125,10 +125,10 @@ theorem combCT : CombHamCT p384Comb p384d where
       exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩ }
 
 /-- The constant time of the comb, as the stages take it. -/
-theorem p384Comb_gMul (hL : Law p384Comb.C) {scratchSecond : Bool} :
+theorem p384Comb_gMul (hL : Law p384Comb.C) (hI : Inv.InvSounds) {scratchSecond : Bool} :
     GMulRel p384Comb p384d scratchSecond :=
-  GMulRel.of_body (d := p384d) (p384Comb_ok) rfl
-    (gMulHam_rel (p384Comb_ok) hL (p384Comb_tables hL) rfl p384Comb_shape rfl combCT)
+  GMulRel.of_body (d := p384d) (p384Comb_ok hI) rfl
+    (gMulHam_rel (p384Comb_ok hI) hL (p384Comb_tables hL) rfl p384Comb_shape rfl combCT)
 
 def signPrepCode : Prog isa := p384Comb.signPrep
 def signTailCode : Prog isa := p384Comb.signTail

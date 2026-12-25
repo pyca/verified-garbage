@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Framework.X86.NativeHintData
 public import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
 public import VerifiedGarbage.Spec.Ecdsa.P384
 import VerifiedGarbage.Proof.P384.Point
+import VerifiedGarbage.Proof.P384.Prime
 import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86
@@ -20,6 +21,7 @@ meta import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
 meta import VerifiedGarbage.Spec.Ecdsa.P384
 meta import VerifiedGarbage.Proof.Ecdsa.Contract
 meta import VerifiedGarbage.Proof.P384.Point
+meta import VerifiedGarbage.Proof.P384.Prime
 meta import VerifiedGarbage.Proof.Framework.X86.CallWith
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
 meta import VerifiedGarbage.Impl.Ecdsa.P384.X86
@@ -56,7 +58,7 @@ theorem p384_sh : p384.sh = 0 := by
   have h : 64 * 6 ≤ Spec.Ecdsa.nBits p384.C := p384_nBits
   show 8 * 48 - Spec.Ecdsa.nBits p384.C = 0; omega_using [h]
 
-theorem p384_ok : CfgOk p384 where
+theorem p384_ok (hI : Inv.InvSounds) : CfgOk p384 where
   n0 := by decide
   n10 := by decide
   onG := Proof.P384.onCurve_G
@@ -74,8 +76,14 @@ theorem p384_ok : CfgOk p384 where
   len_hi := by decide
   sh := by rw [p384_sh]; decide
 
-  inv_p h := False.elim ((by decide : ¬ (p384.n = 4 ∧ p384.divsteps = true)) h)
-  inv_n h := False.elim ((by decide : ¬ (p384.n = 4 ∧ p384.divsteps = true)) h)
+  inv_p _ := ⟨@hI _ p384.C.p_ne_zero (by
+    show IsPrime Spec.P384.curve.p
+    rw [show Spec.P384.curve.p =
+      39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319
+      by decide +kernel]
+    exact Proof.P384.prime_39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319),
+    Inv.InvOk.ofMod (by decide +kernel) Mont.p384p_ok rfl rfl⟩
+  inv_n _ := ⟨@hI _ p384.C.n_ne_zero Proof.P384.n_prime, Inv.InvOk.ofMod (by decide +kernel) Mont.p384n_ok rfl rfl⟩
   fp := ⟨rfl, rfl, Mont.p384p_ok⟩
   fn := ⟨rfl, rfl, Mont.p384n_ok⟩
 

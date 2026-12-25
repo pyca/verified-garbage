@@ -139,10 +139,10 @@ theorem post_of {s s' : State} (h : EPost p384 s s') : ecdhX86.post s s' := by
 /-- No instruction writes `esp`, and the calls use 28 bytes of stack. -/
 theorem ecdh_sp : SpOk exchangeP384 24 := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
-theorem ecdh_x86 (hL : Weierstrass.Law Spec.P384.curve) (s : State) (hs : ecdhX86.pre s) :
+theorem ecdh_x86 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86.Inv.InvSounds) (s : State) (hs : ecdhX86.pre s) :
     ∃ t s', Exec isa exchangeP384 s t s' ∧ abiPreserved s s' ∧ ecdhX86.post s s' := by
   have hp := pre_of hs
-  obtain ⟨t, s', he, K, hpost⟩ := exchange_ok p384_ok hL ecdh_sp hp
+  obtain ⟨t, s', he, K, hpost⟩ := exchange_ok (p384_ok hI) hL ecdh_sp hp
   refine ⟨t, s', he, ⟨fun r hr => ?_, K.ret hp⟩, post_of hpost⟩
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl
@@ -278,12 +278,12 @@ theorem ecdhWide_implies :
     Spec.P384.curve, Spec.EcKey.scratchWords, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, stackBelow, ecdhWide,
     ecdhX86, ex] [a0, a1, a2, a3, e, esp] using satState
 
-theorem ecdh_verified (hL : Weierstrass.Law Spec.P384.curve) :
+theorem ecdh_verified (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     Verified X86.target exchangeP384 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86.abi 28) := by
   have hsat := ecdhWide_implies.sat_left
   have satLocal : ∃ s, ecdhX86.pre s := hsat.elim fun s h => ⟨_, ecdhWide_pre s h⟩
   have verifiedLocal : Verified X86.target exchangeP384 ecdhX86 :=
-    Verified.of_correct (ecdh_x86 hL) ecdh_ct (.refl satLocal)
+    Verified.of_correct (ecdh_x86 hL hI) ecdh_ct (.refl satLocal)
   apply Verified.of_implies (Verified.narrowTo verifiedLocal ecdhRd ecdhWr ecdhWide_pre
     ?_ ?_ ?_ ?_ hsat) ecdhWide_implies
   · intro s h a n ⟨r, hr, hc⟩

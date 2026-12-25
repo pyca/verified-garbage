@@ -130,16 +130,16 @@ theorem gMul_sp : SpOk p384Comb.gMul p384Comb.stk :=
 /-- The order of the base point is below `2^(8 len)`. -/
 theorem nEnc : p384Comb.C.n < 2 ^ (8 * p384Comb.C.len) := by decide +kernel
 
-theorem verify_ok (hC : Weierstrass.Law Spec.P384.curve) {s₀ : State}
+theorem verify_ok (hC : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86.Inv.InvSounds) {s₀ : State}
     (hp : VCombPre p384Comb s₀) :
     WP isa verifyP384 s₀ fun s' => abiPreserved s₀ s' ∧ VPost p384Comb s₀ s' :=
-  verifyComb_ok (d := p384d) (p384Comb_ok) hC nEnc (p384Comb_tables hC) rfl p384Comb_shape rfl
+  verifyComb_ok (d := p384d) (p384Comb_ok hI) hC nEnc (p384Comb_tables hC) rfl p384Comb_shape rfl
     gMul_sp verifyBody_sp hp
 
-theorem verify_ct (hC : Weierstrass.Law Spec.P384.curve) :
+theorem verify_ct (hC : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     ConstantTime isa (VCombPre p384Comb) (VCombPubL p384d) verifyP384 :=
-  verifyComb_ct (d := p384d) (p384Comb_ok) hC nEnc (p384Comb_tables hC) rfl p384Comb_shape rfl
-    (p384Comb_gMul hC) stagesCT ladderCT gMul_sp verifyBody_sp
+  verifyComb_ct (d := p384d) (p384Comb_ok hI) hC nEnc (p384Comb_tables hC) rfl p384Comb_shape rfl
+    (p384Comb_gMul hC hI) stagesCT ladderCT gMul_sp verifyBody_sp
 
 abbrev vSpec : Contract isa :=
   Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86.abi.withConsts p384Comb.combConsts) 24
@@ -274,13 +274,13 @@ theorem vSat_spec : vSpec.pre vSatState := by
     repeat' apply And.intro
     all_goals first | exact Region.disjoint_of_sep (by decide) | decide
 
-theorem verify_verified (hL : Weierstrass.Law Spec.P384.curve) :
+theorem verify_verified (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     Verified X86.target verifyP384 vSpec := by
   have hs : ∃ s, vSpec.pre s := ⟨vSatState, vSat_spec⟩
   have sl : ∃ s, vLocal.pre s := ⟨_, v_pre vSat_spec⟩
   have hv : Verified X86.target verifyP384 vLocal := Verified.of_correct (k := vLocal)
-    (fun s h => by obtain ⟨tr, t, e, a, p⟩ := verify_ok hL h; exact ⟨tr, t, e, a, p⟩)
-    (verify_ct hL) (.refl sl)
+    (fun s h => by obtain ⟨tr, t, e, a, p⟩ := verify_ok hL hI h; exact ⟨tr, t, e, a, p⟩)
+    (verify_ct hL hI) (.refl sl)
   refine Verified.narrowTo hv vRd vWr (fun _ h => v_pre h) ?_ ?_ ?_ ?_ hs
   · intro s h a n ⟨r, hr, hc⟩
     obtain ⟨rd, wr⟩ := v_regions h
@@ -362,12 +362,12 @@ theorem vHashSat_pre :
 /-- `vg_ecdsa_p384_verify`, taking the hash function's output: the comb's
 verification, run on the `len` bytes of the hash, in a frame of `frameBytes`
 more bytes of stack (`Hash.verifyHash_verifiedC`, for its table). -/
-theorem verifyHash_verified (hL : Weierstrass.Law Spec.P384.curve) :
+theorem verifyHash_verified (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     Verified X86.target
       (Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false verifyP384)
       (Spec.Ecdsa.P384.inst.verifyHashContract (X86.abi.withConsts p384Comb.combConsts)
         (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes)) :=
-  Hash.verifyHash_verifiedC Proof.Ecdsa.Verify.p384_len (by decide) (verify_verified hL)
+  Hash.verifyHash_verifiedC Proof.Ecdsa.Verify.p384_len (by decide) (verify_verified hL hI)
     verify_sp.1 verify_sp.2 (by native_taint_decide) ⟨_, vHashSat_pre⟩
 
 end VG.Proof.Ecdsa.Verify.X86.P384

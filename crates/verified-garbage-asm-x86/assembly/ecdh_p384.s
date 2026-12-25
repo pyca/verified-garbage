@@ -552,50 +552,6 @@ vg_ecdh_p384:
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
 	jne 20b
-	mov esi, 48
-21:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+640]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+4484], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+4485], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+4486], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+4487], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+4488], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+4489], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+4490], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+4491], dl
-	test esi, esi
-	jne 21b
 	mov eax, 1
 	mov DWORD PTR [edi+1936], eax
 	mov eax, -2
@@ -1001,35 +957,59 @@ vg_ecdh_p384:
 	xor eax, edx
 	mov DWORD PTR [edi+2172], eax
 	call {vg_p384_window}
-	mov eax, DWORD PTR [edi+304]
-	mov DWORD PTR [edi+1456], eax
-	mov eax, DWORD PTR [edi+308]
-	mov DWORD PTR [edi+1460], eax
-	mov eax, DWORD PTR [edi+312]
-	mov DWORD PTR [edi+1464], eax
-	mov eax, DWORD PTR [edi+316]
-	mov DWORD PTR [edi+1468], eax
-	mov eax, DWORD PTR [edi+320]
-	mov DWORD PTR [edi+1472], eax
-	mov eax, DWORD PTR [edi+324]
-	mov DWORD PTR [edi+1476], eax
-	mov eax, DWORD PTR [edi+328]
-	mov DWORD PTR [edi+1480], eax
-	mov eax, DWORD PTR [edi+332]
-	mov DWORD PTR [edi+1484], eax
-	mov eax, DWORD PTR [edi+336]
-	mov DWORD PTR [edi+1488], eax
-	mov eax, DWORD PTR [edi+340]
-	mov DWORD PTR [edi+1492], eax
-	mov eax, DWORD PTR [edi+344]
-	mov DWORD PTR [edi+1496], eax
-	mov eax, DWORD PTR [edi+348]
-	mov DWORD PTR [edi+1500], eax
-	mov esi, 384
-22:
-	sub esi, 1
-	mov eax, 1456
-	mov ecx, 1456
+	mov eax, 1
+	mov DWORD PTR [edi+2768], eax
+	mov eax, 805306368
+	mov DWORD PTR [edi+2772], eax
+	mov eax, -268435456
+	mov DWORD PTR [edi+2776], eax
+	mov eax, -1073741825
+	mov DWORD PTR [edi+2780], eax
+	mov eax, 1610612735
+	mov DWORD PTR [edi+2784], eax
+	mov eax, 1610612736
+	mov DWORD PTR [edi+2788], eax
+	mov eax, -536870912
+	mov DWORD PTR [edi+2792], eax
+	mov eax, -805306369
+	mov DWORD PTR [edi+2796], eax
+	mov eax, 1610612735
+	mov DWORD PTR [edi+2800], eax
+	mov eax, 805306368
+	mov DWORD PTR [edi+2804], eax
+	mov eax, -805306368
+	mov DWORD PTR [edi+2808], eax
+	mov eax, -536870913
+	mov DWORD PTR [edi+2812], eax
+	mov eax, 805306367
+	mov DWORD PTR [edi+2816], eax
+	mov eax, -805306369
+	mov DWORD PTR [edi+2820], eax
+	mov eax, 268435456
+	mov DWORD PTR [edi+2824], eax
+	mov eax, 1073741824
+	mov DWORD PTR [edi+2828], eax
+	mov eax, -1610612737
+	mov DWORD PTR [edi+2832], eax
+	mov eax, -1610612738
+	mov DWORD PTR [edi+2836], eax
+	mov eax, 536870911
+	mov DWORD PTR [edi+2840], eax
+	mov eax, 805306368
+	mov DWORD PTR [edi+2844], eax
+	mov eax, -1610612736
+	mov DWORD PTR [edi+2848], eax
+	mov eax, -805306369
+	mov DWORD PTR [edi+2852], eax
+	mov eax, 805306367
+	mov DWORD PTR [edi+2856], eax
+	mov eax, 536870912
+	mov DWORD PTR [edi+2860], eax
+	mov eax, -805306368
+	mov DWORD PTR [edi+2864], eax
+	call {vg_inv384_mod_p}
+	mov eax, 2520
+	mov ecx, 2424
 	mov edx, 1456
 	push eax
 	push ecx
@@ -1040,97 +1020,6 @@ vg_ecdh_p384:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 832
-	mov ecx, 1456
-	mov edx, 1504
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+4484]
-	mov ecx, 0
-	sub ecx, eax
-	mov eax, DWORD PTR [edi+1456]
-	mov edx, DWORD PTR [edi+1504]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [edi+1456], eax
-	mov eax, DWORD PTR [edi+1460]
-	mov edx, DWORD PTR [edi+1508]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [edi+1460], eax
-	mov eax, DWORD PTR [edi+1464]
-	mov edx, DWORD PTR [edi+1512]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [edi+1464], eax
-	mov eax, DWORD PTR [edi+1468]
-	mov edx, DWORD PTR [edi+1516]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [edi+1468], eax
-	mov eax, DWORD PTR [edi+1472]
-	mov edx, DWORD PTR [edi+1520]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [edi+1472], eax
-	mov eax, DWORD PTR [edi+1476]
-	mov edx, DWORD PTR [edi+1524]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [edi+1476], eax
-	mov eax, DWORD PTR [edi+1480]
-	mov edx, DWORD PTR [edi+1528]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [edi+1480], eax
-	mov eax, DWORD PTR [edi+1484]
-	mov edx, DWORD PTR [edi+1532]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [edi+1484], eax
-	mov eax, DWORD PTR [edi+1488]
-	mov edx, DWORD PTR [edi+1536]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [edi+1488], eax
-	mov eax, DWORD PTR [edi+1492]
-	mov edx, DWORD PTR [edi+1540]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [edi+1492], eax
-	mov eax, DWORD PTR [edi+1496]
-	mov edx, DWORD PTR [edi+1544]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [edi+1496], eax
-	mov eax, DWORD PTR [edi+1500]
-	mov edx, DWORD PTR [edi+1548]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [edi+1500], eax
-	test esi, esi
-	jne 22b
 	mov eax, 1456
 	mov ecx, 736
 	mov edx, 1696

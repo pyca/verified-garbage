@@ -28,7 +28,7 @@ def artifacts : List (Artifact X86.target) :=
     Spec.Ecdsa.Rfc6979.Curves.p384SignApi.artifact X86.target {
       tables := [("hmac", tables vs)]
       code := Impl.Ecdsa.X86.Fn.signP384 (fnsOf vs)
-      verified := Proof.Ecdsa.X86.P384.Scrub.sign_scrubbed hasLaw.law hv }]
+      verified := Proof.Ecdsa.X86.P384.Scrub.sign_scrubbed hasLaw.law hasLaw.inv hv }]
   else []
 
 end VG.Artifacts.EcdsaP384.X86.Rfc6979
@@ -40,7 +40,7 @@ open VG.Proof.P384.X86 (hasLaw)
 public def artifacts : List (Artifact X86.target) := [
   Spec.Ecdsa.P384.verifyHashApi.artifact X86.target {
     code := Impl.Ecdsa.X86.Fn.verifyP384
-    verified := Proof.Ecdsa.X86.P384.Scrub.verify_scrubbed hasLaw.law }] ++
+    verified := Proof.Ecdsa.X86.P384.Scrub.verify_scrubbed hasLaw.law hasLaw.inv }] ++
   Rfc6979.artifacts
 
 spec_apis artifacts

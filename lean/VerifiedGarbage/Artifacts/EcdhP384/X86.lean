@@ -49,7 +49,7 @@ open VG.Proof.P384.X86 (hasLaw)
 public def artifacts : List (Artifact X86.target) := [
   Spec.Ecdh.P384.exchangeApi.artifact X86.target {
     code := Impl.Ecdh.X86.Fn.exchangeP384
-    verified := Proof.Ecdh.X86.P384.Scrub.exchange_scrubbed hasLaw.law }]
+    verified := Proof.Ecdh.X86.P384.Scrub.exchange_scrubbed hasLaw.law hasLaw.inv }]
 
 spec_apis artifacts
 

@@ -52,7 +52,7 @@ theorem p384_nBits : Spec.Ecdsa.nBits Spec.P384.curve = 384 := by
 theorem p384_blk : RfcT (cfgC Impl.Ecdsa.X86.p384Comb false 0) := by rfcT_decide
 
 /-- P-384, with the group law `hL`. -/
-def p384 (hL : Weierstrass.Law Spec.P384.curve) : RfcCurve where
+def p384 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86.Inv.InvSounds) : RfcCurve where
   E := Impl.Ecdsa.X86.p384Comb
   inst := Spec.Ecdsa.P384.inst
   curve := rfl
@@ -63,23 +63,23 @@ def p384 (hL : Weierstrass.Law Spec.P384.curve) : RfcCurve where
   sh_eq := by show 8 * 48 - Spec.Ecdsa.nBits Spec.P384.curve = 0; rw [p384_nBits]
   coreN := "vg_ecdsa_p384_sign_k"
   coreC := Impl.Ecdsa.X86.signP384Comb
-  coreX := coreX_comb (Proof.Ecdsa.X86.P384.p384Comb_ok) hL (Proof.Ecdsa.X86.P384.p384Comb_tables hL) rfl Proof.Ecdsa.X86.P384.p384Comb_shape
+  coreX := coreX_comb (Proof.Ecdsa.X86.P384.p384Comb_ok hI) hL (Proof.Ecdsa.X86.P384.p384Comb_tables hL) rfl Proof.Ecdsa.X86.P384.p384Comb_shape
     Proof.Ecdsa.X86.P384.signComb_sp
-  coreCT := coreCT_comb (Proof.Ecdsa.X86.P384.p384Comb_ok) hL (Proof.Ecdsa.X86.P384.p384Comb_tables hL) rfl Proof.Ecdsa.X86.P384.p384Comb_shape
-    (Proof.Ecdsa.X86.P384.p384Comb_gMul hL) Proof.Ecdsa.X86.P384.signCT Proof.Ecdsa.X86.P384.signComb_sp
+  coreCT := coreCT_comb (Proof.Ecdsa.X86.P384.p384Comb_ok hI) hL (Proof.Ecdsa.X86.P384.p384Comb_tables hL) rfl Proof.Ecdsa.X86.P384.p384Comb_shape
+    (Proof.Ecdsa.X86.P384.p384Comb_gMul hL hI) Proof.Ecdsa.X86.P384.signCT Proof.Ecdsa.X86.P384.signComb_sp
   coreNs := Proof.Ecdsa.X86.P384.signComb_sp.1
   coreStack := Proof.Ecdsa.X86.P384.signComb_sp.2
   blk := p384_blk
 
 /-- `vg_ecdsa_p384_sign`, with the tables of `vs`. -/
-theorem p384T_verified (hL : Weierstrass.Law Spec.P384.curve) (vs : List Proof.HmacTable.X86.HVar) (h : OK vs ∧ "VG_P384_COMB" ∉ Proof.HmacTable.X86.names vs) :
-    Verified X86.target (signCodeT (p384 hL) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs)
+theorem p384T_verified (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86.Inv.InvSounds) (vs : List Proof.HmacTable.X86.HVar) (h : OK vs ∧ "VG_P384_COMB" ∉ Proof.HmacTable.X86.names vs) :
+    Verified X86.target (signCodeT (p384 hL hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86.p384Comb.combConsts vs) := by
   have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p384) h.1 (constMem 0x100000 Proof.Ecdsa.X86.P384.p384W) h.2
     (by rw [Proof.Ecdsa.X86.P384.p384W_length]; decide)
     (constMem_held 0x100000 Proof.Ecdsa.X86.P384.p384W (by rw [Proof.Ecdsa.X86.P384.p384W_length]; decide)) (by decide) rfl
   rw [show Impl.Ecdsa.X86.p384Comb.combConsts = [("VG_P384_COMB", Proof.Ecdsa.X86.P384.p384W)] from Proof.Ecdsa.X86.P384.p384Comb_consts]
-  exact signT_verified (R := p384 hL) ⟨rfl, by decide, by decide⟩ rfl h.1
-    (by rw [show (p384 hL).E.combConsts = [("VG_P384_COMB", Proof.Ecdsa.X86.P384.p384W)] from Proof.Ecdsa.X86.P384.p384Comb_consts]; exact hsat)
+  exact signT_verified (R := p384 hL hI) ⟨rfl, by decide, by decide⟩ rfl h.1
+    (by rw [show (p384 hL hI).E.combConsts = [("VG_P384_COMB", Proof.Ecdsa.X86.P384.p384W)] from Proof.Ecdsa.X86.P384.p384Comb_consts]; exact hsat)
 
 end VG.Proof.Ecdsa.Rfc6979.X86

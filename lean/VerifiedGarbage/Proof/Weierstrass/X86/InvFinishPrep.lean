@@ -22,68 +22,74 @@ import VerifiedGarbage.TCB.X86.State
 
 section
 
-/-! # Memory layout and state of the 256-bit divstep inversion -/
+/-! # Memory layout and state of the 256- and 384-bit divstep inversion -/
 
 @[expose] public section
 
 namespace VG.Proof.Weierstrass.X86.Inv
 open VG VG.X86 VG.Impl.Weierstrass.X86 VG.Proof.Mont VG.Proof.Mont.X86
 
+/-- The field arithmetic's own working space, for `n` words, ends at byte 4096. -/
+theorem own_eq (n : Nat) : Mont.own n = 4096 - 64 * n := rfl
+
 structure WorkLay (P : InvCfg) (size : Nat) : Prop where
-  n4 : P.M.n = 4
-  tbl_bound : P.tbl + 320 ≤ size
-  mod_bound : P.M.mo + 32 ≤ size
-  tmp_bound : P.M.tmp + 32 ≤ size
-  tbl_mod : P.tbl + 320 ≤ P.M.mo ∨ P.M.mo + 32 ≤ P.tbl
-  tbl_tmp : P.tbl + 320 ≤ P.M.tmp ∨ P.M.tmp + 32 ≤ P.tbl
-  mod_tmp : P.M.mo + 32 ≤ P.M.tmp ∨ P.M.tmp + 32 ≤ P.M.mo
+  nW : P.M.n = 4 ∨ P.M.n = 6
+  tbl_bound : P.tbl + (64 * P.M.n + 64) ≤ size
+  mod_bound : P.M.mo + 8 * P.M.n ≤ size
+  tmp_bound : P.M.tmp + 8 * P.M.n ≤ size
+  tbl_mod : P.tbl + (64 * P.M.n + 64) ≤ P.M.mo ∨ P.M.mo + 8 * P.M.n ≤ P.tbl
+  tbl_tmp : P.tbl + (64 * P.M.n + 64) ≤ P.M.tmp ∨ P.M.tmp + 8 * P.M.n ≤ P.tbl
+  mod_tmp : P.M.mo + 8 * P.M.n ≤ P.M.tmp ∨ P.M.tmp + 8 * P.M.n ≤ P.M.mo
   /-- The word past the table where `-m⁻¹ mod 2³²` is (`InvCfg.sMinv`). -/
-  minv_bound : P.tbl + 324 ≤ size
-  minv_tmp : P.tbl + 324 ≤ P.M.tmp ∨ P.M.tmp + 32 ≤ P.tbl
+  minv_bound : P.tbl + 64 * P.M.n + 68 ≤ size
+  minv_tmp : P.tbl + 64 * P.M.n + 68 ≤ P.M.tmp ∨ P.M.tmp + 8 * P.M.n ≤ P.tbl
 
 structure InvLay (P : InvCfg) (size : Nat) : Prop extends WorkLay P size where
-  base_bound : P.base + 32 ≤ size
-  base_tbl : P.base + 32 ≤ P.tbl ∨ P.tbl + 320 ≤ P.base
-  out_bound : P.out + 32 ≤ size
-  out_tmp : P.out + 32 ≤ P.M.tmp ∨ P.M.tmp + 32 ≤ P.out
+  base_bound : P.base + 8 * P.M.n ≤ size
+  base_tbl : P.base + 8 * P.M.n ≤ P.tbl ∨ P.tbl + (64 * P.M.n + 64) ≤ P.base
+  out_bound : P.out + 8 * P.M.n ≤ size
+  out_tmp : P.out + 8 * P.M.n ≤ P.M.tmp ∨ P.M.tmp + 8 * P.M.n ≤ P.out
   size_eq : size = 8192
-  tbl_own : P.tbl + 320 ≤ Mont.own 4
-  out_own : P.out + 32 ≤ Mont.own 4
+  tbl_own : P.tbl + (64 * P.M.n + 64) ≤ Mont.own P.M.n
+  out_own : P.out + 8 * P.M.n ≤ Mont.own P.M.n
   /-- The arguments past the table (`InvCfg.args`), below the functions' own working space, and the
   modulus, the input, the result and the temporary below the table. -/
-  args_own : P.tbl + 388 ≤ Mont.own 4
-  mo_below : P.M.mo + 32 ≤ P.tbl
-  tmp_below : P.M.tmp + 32 ≤ P.tbl
-  base_below : P.base + 32 ≤ P.tbl
-  out_below : P.out + 32 ≤ P.tbl
+  args_own : P.tbl + 80 * P.M.n + 68 ≤ Mont.own P.M.n
+  mo_below : P.M.mo + 8 * P.M.n ≤ P.tbl
+  tmp_below : P.M.tmp + 8 * P.M.n ≤ P.tbl
+  base_below : P.base + 8 * P.M.n ≤ P.tbl
+  out_below : P.out + 8 * P.M.n ≤ P.tbl
 
 /-- The layout of a whole inversion (`InvCfg.inv`): its own (`InvLay`), and
-where its shared function reads the modulus (`InvCfg.sm`, below the slots)
-and the input (the table's first 32 bytes, its table past them), below the
-functions' own working space (`InvCfg.shared`). -/
+where its shared function reads the modulus (`InvCfg.sm`, apart from the
+slots, below the table) and the input (the table's first `8 n` bytes, its
+table past them), below the functions' own working space
+(`InvCfg.shared`). -/
 structure InvLayS (P : InvCfg) (size : Nat) : Prop extends InvLay P size where
-  sm_mo : P.sm + 32 ≤ P.M.mo
-  sm_tmp : P.sm + 32 ≤ P.M.tmp
-  sm_base : P.sm + 32 ≤ P.base
-  sm_out : P.sm + 32 ≤ P.out
-  ld_own : P.tbl + 420 ≤ Mont.own 4
+  sm_mo : P.sm + 8 * P.M.n ≤ P.M.mo ∨ P.M.mo + 8 * P.M.n ≤ P.sm
+  sm_tmp : P.sm + 8 * P.M.n ≤ P.M.tmp ∨ P.M.tmp + 8 * P.M.n ≤ P.sm
+  sm_base : P.sm + 8 * P.M.n ≤ P.base ∨ P.base + 8 * P.M.n ≤ P.sm
+  sm_out : P.sm + 8 * P.M.n ≤ P.out ∨ P.out + 8 * P.M.n ≤ P.sm
+  sm_tbl : P.sm + 8 * P.M.n ≤ P.tbl
+  ld_own : P.tbl + 88 * P.M.n + 68 ≤ Mont.own P.M.n
 
 /-- The shared function's layout. -/
 theorem InvLayS.shared {P : InvCfg} {size : Nat} (L : InvLayS P size) : InvLay P.shared size := by
   obtain rfl := L.size_eq
   have h1 := L.sm_mo; have h2 := L.sm_tmp; have h3 := L.sm_base; have h4 := L.sm_out
   have h5 := L.ld_own; have h6 := L.mo_below; have h7 := L.tmp_below; have h8 := L.out_below
-  have h13 := L.out_own; have h14 := L.out_tmp; have ho : Mont.own 4 = 3840 := by decide
+  have h13 := L.out_own; have h14 := L.out_tmp; have h15 := L.sm_tbl; have hw := L.nW
+  have ho := own_eq P.M.n
   rw [ho] at h5 h13
-  refine ⟨⟨L.n4, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨⟨L.nW, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     (simp only [InvCfg.shared, ho]; omega_arith)
 
 structure StateAt (P : InvCfg) (base : Addr) (I : Divstep.W32.IState) (s : State) : Prop where
   d : s.mem.readW (off base P.sW) 32 = BitVec.ofInt 32 I.d
-  f : (val32 s.mem base P.sF 9 : Int) % 2 ^ 288 = I.f % 2 ^ 288
-  g : (val32 s.mem base P.sG 9 : Int) % 2 ^ 288 = I.g % 2 ^ 288
-  a : (val32 s.mem base P.sA 8 : Int) = I.a
-  b : (val32 s.mem base P.sB 8 : Int) = I.b
+  f : (val32 s.mem base P.sF (P.w + 1) : Int) % 2 ^ (32 * (P.w + 1)) = I.f % 2 ^ (32 * (P.w + 1))
+  g : (val32 s.mem base P.sG (P.w + 1) : Int) % 2 ^ (32 * (P.w + 1)) = I.g % 2 ^ (32 * (P.w + 1))
+  a : (val32 s.mem base P.sA P.w : Int) = I.a
+  b : (val32 s.mem base P.sB P.w : Int) = I.b
 
 structure MatrixAt (P : InvCfg) (base : Addr) (T : Divstep.MSt) (s : State) : Prop where
   d : s.mem.readW (off base P.sW) 32 = BitVec.ofInt 32 T.d
@@ -107,26 +113,26 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86
   VG.Proof.Mont.X86 VG.Proof.Mont
 
 local macro "apart" : tactic => `(tactic|
-  plain_simp_names ((try simp only [InvCfg.sF, InvCfg.sNF, InvCfg.sNG, InvCfg.sArgC, InvCfg.sArgCn]) <;> omega))
+  plain_simp_names ((try simp only [InvCfg.w, InvCfg.sF, InvCfg.sNF, InvCfg.sNG, InvCfg.sArgC, InvCfg.sArgCn]) <;> omega))
 
 theorem finishPrep_ok {P : InvCfg} {s : State} {base : Addr} {size : Nat}
-    {dd : Nat} (hs : Scr s base size dd) (ht : P.tbl + 388 ≤ size) :
+    {dd : Nat} (hs : Scr s base size dd) (ht : P.tbl + 80 * P.M.n + 68 ≤ size) :
     WP isa (.block P.finishPrep) s fun z =>
-      val32 z.mem base P.sNF 8 = (if 2 ^ 31 ≤ w32 s.mem base P.sF then val32 s.mem base P.sArgCn 8
-        else val32 s.mem base P.sArgC 8) ∧
-      Keeps clob s z ∧ Outside base P.sNF 68 s.mem z.mem := by
+      val32 z.mem base P.sNF P.w = (if 2 ^ 31 ≤ w32 s.mem base P.sF then val32 s.mem base P.sArgCn P.w
+        else val32 s.mem base P.sArgC P.w) ∧
+      Keeps clob s z ∧ Outside base P.sNF (16 * P.M.n + 4) s.mem z.mem := by
   have hn := hs.nowrap
   unfold InvCfg.finishPrep
   refine WP.block_append (WP.block_append (WP.block_append (WP.mono
-    (copy_ok 8 hs (o := P.sNF) (a := P.sArgC) (by apart) (by apart) (by apart)) fun s₁ ⟨C₁, K₁, O₁⟩ => ?_)))
+    (copy_ok P.w hs (o := P.sNF) (a := P.sArgC) (by apart) (by apart) (by apart)) fun s₁ ⟨C₁, K₁, O₁⟩ => ?_)))
   have hs₁ := hs.of_keeps K₁ (by decide)
-  refine WP.mono (copy_ok 8 hs₁ (o := P.sNG) (a := P.sArgCn) (by apart) (by apart) (by apart))
+  refine WP.mono (copy_ok P.w hs₁ (o := P.sNG) (a := P.sArgCn) (by apart) (by apart) (by apart))
     fun s₂ ⟨C₂, K₂, O₂⟩ => ?_
   have hs₂ := hs₁.of_keeps K₂ (by decide)
   refine WP.mono (maskOf_ok hs₂ (coefficient := P.sF) (by apart)) fun s₃ ⟨C₃, K₃, M₃⟩ => ?_
   have hs₃ := hs₂.of_keeps K₃ (by decide)
   rw [O₂.w32 (by apart) (by apart), O₁.w32 (by apart) (by apart)] at C₃
-  refine WP.mono (sel_ok (decide (2 ^ 31 ≤ w32 s.mem base P.sF)) 8 hs₃
+  refine WP.mono (sel_ok (decide (2 ^ 31 ≤ w32 s.mem base P.sF)) P.w hs₃
     (by simpa only [decide_eq_true_eq] using C₃) (o := P.sNF) (a := P.sNF) (b := P.sNG)
     (by apart) (by apart) (by apart) (by apart) (by apart)) fun z ⟨V, K₄, O₄⟩ => ⟨?_, ?_, ?_⟩
   · rw [V, M₃, C₂, O₂.val32 (by apart) (by apart), C₁, O₁.val32 (by apart) (by apart)]

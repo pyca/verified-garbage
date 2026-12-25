@@ -17,5 +17,6 @@ def p384 : Cfg where
   SP := Impl.Weierstrass.Mont.p384p
   SN := Impl.Weierstrass.Mont.p384n
   mul := some Impl.Weierstrass.Mul.p384
+  divsteps := true
 
 end VG.Impl.Ecdsa.X86

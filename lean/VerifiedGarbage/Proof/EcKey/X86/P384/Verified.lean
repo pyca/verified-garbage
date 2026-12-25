@@ -58,16 +58,16 @@ theorem pkCT : PkStagesCT p384Comb where
 /-- No instruction writes `esp`, and the calls use 24 bytes of stack. -/
 theorem pk_sp : SpOk publicKeyP384 p384Comb.stk := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
-theorem pk_ok (hC : Weierstrass.Law Spec.P384.curve) {s₀ : State}
+theorem pk_ok (hC : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86.Inv.InvSounds) {s₀ : State}
     (hp : PkCombPre p384Comb s₀) :
     WP isa publicKeyP384 s₀ fun s' => abiPreserved s₀ s' ∧ PkPost p384Comb s₀ s' :=
-  publicKeyComb_ok (d := p384d) (p384Comb_ok) hC (p384Comb_tables hC) rfl p384Comb_shape
+  publicKeyComb_ok (d := p384d) (p384Comb_ok hI) hC (p384Comb_tables hC) rfl p384Comb_shape
     (PkCombSp.of pk_sp) hp
 
-theorem pk_ct (hC : Weierstrass.Law Spec.P384.curve) :
+theorem pk_ct (hC : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     ConstantTime isa (PkCombPre p384Comb) (PkCombPub p384d) publicKeyP384 :=
-  publicKeyComb_ct (d := p384d) (p384Comb_ok) hC (p384Comb_tables hC) rfl p384Comb_shape
-    (p384Comb_gMul hC) pkCT (PkCombSp.of pk_sp)
+  publicKeyComb_ct (d := p384d) (p384Comb_ok hI) hC (p384Comb_tables hC) rfl p384Comb_shape
+    (p384Comb_gMul hC hI) pkCT (PkCombSp.of pk_sp)
 
 abbrev pkSpec : Contract isa :=
   Spec.EcKey.P384.inst.publicKeyContract (X86.abi.withConsts p384Comb.combConsts) 24
@@ -197,13 +197,13 @@ theorem pkSat_spec : pkSpec.pre pkSatState := by
     repeat' apply And.intro
     all_goals first | exact Region.disjoint_of_sep (by decide) | decide
 
-theorem pk_verified (hL : Weierstrass.Law Spec.P384.curve) :
+theorem pk_verified (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     Verified X86.target publicKeyP384 pkSpec := by
   have hs : ∃ s, pkSpec.pre s := ⟨pkSatState, pkSat_spec⟩
   have sl : ∃ s, pkLocal.pre s := ⟨_, pk_pre pkSat_spec⟩
   have hv : Verified X86.target publicKeyP384 pkLocal := Verified.of_correct (k := pkLocal)
-    (fun s h => by obtain ⟨tr, t, e, a, p⟩ := pk_ok hL h; exact ⟨tr, t, e, a, p⟩)
-    (pk_ct hL) (.refl sl)
+    (fun s h => by obtain ⟨tr, t, e, a, p⟩ := pk_ok hL hI h; exact ⟨tr, t, e, a, p⟩)
+    (pk_ct hL hI) (.refl sl)
   refine Verified.narrowTo hv pkRd pkWr (fun _ h => pk_pre h) ?_ ?_ ?_ ?_ hs
   · intro s h a n ⟨r, hr, hc⟩
     obtain ⟨rd, wr⟩ := pk_regions h

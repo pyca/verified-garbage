@@ -76,37 +76,36 @@ namespace VG.Proof.Weierstrass.X86.Inv
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86
   VG.Proof.Mont.X86 VG.Proof.Mont
 
-theorem copyPad_ok {s : State} {base : Addr} {size dst src : Nat}
-    {dd : Nat} (hs : Scr s base size dd) (hd : dst + 36 ≤ size) (ha : src + 32 ≤ size)
-    (sep : dst ≤ src ∨ src + 32 ≤ dst) :
-    WP isa (.block (copyPad dst src)) s fun z =>
-      val32 z.mem base dst 9 = val32 s.mem base src 8 ∧
-      Keeps [.eax] s z ∧ Outside base dst 36 s.mem z.mem := by
+theorem copyPad_ok {s : State} {base : Addr} {size w dst src : Nat}
+    {dd : Nat} (hs : Scr s base size dd) (hd : dst + 4 * (w + 1) ≤ size) (ha : src + 4 * w ≤ size)
+    (sep : dst ≤ src ∨ src + 4 * w ≤ dst) :
+    WP isa (.block (copyPad w dst src)) s fun z =>
+      val32 z.mem base dst (w + 1) = val32 s.mem base src w ∧
+      Keeps [.eax] s z ∧ Outside base dst (4 * (w + 1)) s.mem z.mem := by
   have hn := hs.nowrap
   unfold copyPad
-  refine WP.block_append (WP.mono (copy_ok 8 hs (by omega_using [hd]) ha sep) fun s₁ ⟨V₁, K₁, O₁⟩ => ?_)
-  refine WP.mono (zeros_ok (hs.of_keeps K₁ (by decide)) (acc := dst + 32) (k := 1) (by omega_using [hd]))
+  refine WP.block_append (WP.mono (copy_ok w hs (by omega_using [hd]) ha sep) fun s₁ ⟨V₁, K₁, O₁⟩ => ?_)
+  refine WP.mono (zeros_ok (hs.of_keeps K₁ (by decide)) (acc := dst + 4 * w) (k := 1) (by omega_using [hd]))
     fun z ⟨O₂, V₂, K₂⟩ => ⟨?_, K₁.trans K₂, ?_⟩
   · simp only [val32, Nat.mul_zero, Nat.add_zero] at V₂
-    rw [val32_succ, O₂.val32 (by omega_using []) (by omega_using [hd, hn]), V₁]
-    change _ + 2 ^ (32 * 8) * w32 z.mem base (dst + 32) = _
-    rw [V₂, Nat.mul_zero, Nat.add_zero]
+    rw [val32_succ, O₂.val32 (by omega_using []) (by omega_using [hd, hn]), V₁, V₂, Nat.mul_zero, Nat.add_zero]
   · intro x hx
     rw [O₂ x (by omega_using [hx]), O₁ x (by omega_using [hx])]
 
-theorem one8_ok {s : State} {base : Addr} {size dst : Nat}
-    {dd : Nat} (hs : Scr s base size dd) (hd : dst + 32 ≤ size) :
-    WP isa (.block (one8 dst)) s fun z =>
-      val32 z.mem base dst 8 = 1 ∧ Keeps [.eax] s z ∧ Outside base dst 32 s.mem z.mem := by
+theorem oneW_ok {s : State} {base : Addr} {size w dst : Nat}
+    {dd : Nat} (hs : Scr s base size dd) (hw : 1 ≤ w) (hd : dst + 4 * w ≤ size) :
+    WP isa (.block (oneW w dst)) s fun z =>
+      val32 z.mem base dst w = 1 ∧ Keeps [.eax] s z ∧ Outside base dst (4 * w) s.mem z.mem := by
   have hn := hs.nowrap
-  unfold one8
+  obtain ⟨v, rfl⟩ : ∃ v, w = v + 1 := ⟨w - 1, by omega_using [hw]⟩
+  unfold oneW
   refine WP.block_append (WP.mono (zeros_ok hs hd) fun s₁ ⟨O₁, V₁, K₁⟩ => ?_)
   refine WP.mono (setWord_ok 1 (hs.of_keeps K₁ (by decide)) (by omega_using [hd]))
     fun z ⟨V₂, K₂, O₂⟩ => ⟨?_, K₁.trans K₂, ?_⟩
-  · have Vtail : val32 s₁.mem base (dst + 4) 7 = 0 := by
-      change w32 s₁.mem base dst + 2 ^ 32 * val32 s₁.mem base (dst + 4) 7 = 0 at V₁
+  · have Vtail : val32 s₁.mem base (dst + 4) v = 0 := by
+      change w32 s₁.mem base dst + 2 ^ 32 * val32 s₁.mem base (dst + 4) v = 0 at V₁
       omega_using [V₁]
-    change w32 z.mem base dst + 2 ^ 32 * val32 z.mem base (dst + 4) 7 = 1
+    change w32 z.mem base dst + 2 ^ 32 * val32 z.mem base (dst + 4) v = 1
     rw [V₂, O₂.val32 (by omega_using []) (by omega_using [hd, hn]), Vtail]
     rfl
   · intro x hx

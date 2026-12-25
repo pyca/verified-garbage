@@ -28,11 +28,11 @@ open VG.X86 VG.X86.Scrub VG.Proof.EcKey.X86.Scrub
 instance : SpSafeCode Impl.Ecdh.X86.Fn.exchangeP384 := spSafe_scrubAll Proof.Ecdh.X86.P384.ecdh_sp.1
 
 /-- `vg_ecdh_p384`. -/
-theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P384.curve) :
+theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     VerifiedScrubbed target Impl.Ecdh.X86.Fn.exchangeP384 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86.abi 28) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi)
     { code := Impl.Ecdh.X86.exchangeP384
-      verified := Proof.Ecdh.X86.P384.ecdh_verified hL
+      verified := Proof.Ecdh.X86.P384.ecdh_verified hL hI
       spSafe := writesSp_of_noSp Proof.Ecdh.X86.P384.ecdh_sp.1 }
     (exchangeOut _ _ [])
 

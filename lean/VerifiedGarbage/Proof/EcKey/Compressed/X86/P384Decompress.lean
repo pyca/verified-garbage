@@ -63,8 +63,8 @@ theorem sat : ∃ s, (Spec.EcKey.P384.inst.decompressPublicKeyContract abi 28).p
     Spec.EcKey.Instance.decompressPublicKeySig, hlen, Spec.EcKey.scratchWords,
     abi, argSlots, argVal, argBytes, stackBelow, satState] [a0, a1, a2, ea, esp] using (satState 49 97)
 
-theorem verified (hL : Proof.Weierstrass.Law Spec.P384.curve) :
+theorem verified (hL : Proof.Weierstrass.Law Spec.P384.curve) (hI : VG.Proof.Weierstrass.X86.Inv.InvSounds) :
     Verified target code (Spec.EcKey.P384.inst.decompressPublicKeyContract abi 28) :=
-  decompress_verified (p384_ok) Spec.EcKey.P384.inst rfl Impl.EcKey.Compressed.rootThreeModFour (candidateThree_correct (p384_ok) (by decide +kernel)) (Proof.Weierstrass.rootFacts_three_mod_four hL (by decide +kernel)) sp ct sat
+  decompress_verified (p384_ok hI) Spec.EcKey.P384.inst rfl Impl.EcKey.Compressed.rootThreeModFour (candidateThree_correct (p384_ok hI) (by decide +kernel)) (Proof.Weierstrass.rootFacts_three_mod_four hL (by decide +kernel)) sp ct sat
 
 end VG.Proof.EcKey.Compressed.X86.P384Decompress

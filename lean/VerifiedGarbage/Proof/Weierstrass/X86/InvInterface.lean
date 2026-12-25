@@ -18,7 +18,7 @@ public import VerifiedGarbage.Proof.Weierstrass.X86.Pow
 
 section
 
-/-! # The interface of the 256-bit divstep inversion -/
+/-! # The interface of the 256- and 384-bit divstep inversion -/
 namespace VG.Proof.Weierstrass.X86.Inv
 open VG VG.X86 VG.Impl.Weierstrass.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Weierstrass
 
@@ -29,29 +29,33 @@ reads (`InvCfg.sm`), its table and the arguments past it, `[out]`, the
 temporary area, the functions' own working space and memory past the
 working space (the final multiplication's call). -/
 def invW (P : InvCfg) : List (Nat × Nat) :=
-  [(P.sm, 32), (P.tbl, 420), (P.out, 32), (P.M.tmp, 32), (Mont.own 4, 256), Mont.outW]
+  [(P.sm, 8 * P.M.n), (P.tbl, 88 * P.M.n + 68), (P.out, 8 * P.M.n), (P.M.tmp, 8 * P.M.n),
+    (Mont.own P.M.n, 64 * P.M.n), Mont.outW]
 
 structure InvOk (P : InvCfg) (p : Nat) : Prop where
-  C : P.C = 2 ^ 40 * (2 ^ 256) ^ 3 % p
+  C : P.C = 2 ^ (10 * P.M.n) * (2 ^ (64 * P.M.n)) ^ 3 % p
   Cpos : 0 < P.C
   Cn : P.Cn = p - P.C
   fn : Mont.FnOk P.F
-  k : P.F.k = 4
+  k : P.F.k = P.M.n
   fm : P.F.m = p
 
 /-- The inversion modulo `p` (`InvCfg.inv`, its call of the function `name`,
-which calls the shared one, among it) is correct: from a state with 24 bytes of stack below `esp`
+which calls the shared one, among it) is correct, for moduli of four or six
+64-bit words (`InvLayS`): from a state with 24 bytes of stack below `esp`
 apart from the writable regions, as its call and its final multiplication's
 need. -/
 def InvSound (p : Nat) [NeZero p] : Prop :=
-  ∀ {P : InvCfg} {name : String} {base : Addr} {size : Nat}, InvLayS P size → 2 < p → UnitMod p (2 ^ 256) →
+  ∀ {P : InvCfg} {name : String} {base : Addr} {size : Nat}, InvLayS P size → 2 < p →
+    UnitMod p (2 ^ (64 * P.M.n)) →
     ∀ {s : State} {e : Nat}, Scr s base size (Mont.mulDepth P.F) →
       (∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) (24 + e)) r) →
       24 + e ≤ (s.gpr .esp).toNat → NoSp (P.inv name) →
-      ModOkW P.M size p s.mem base → val32 s.mem base P.base 8 < p →
+      ModOkW P.M size p s.mem base → val32 s.mem base P.base P.w < p →
       InvOk P p → WP isa (P.inv name) s fun z =>
-        Keeps powClob s z ∧ Unch base (invW P) s.mem z.mem ∧ val32 z.mem base P.out 8 < p ∧
-        toM p (2 ^ 256) (val32 z.mem base P.out 8) = toM p (2 ^ 256) (val32 s.mem base P.base 8) ^ (p - 2)
+        Keeps powClob s z ∧ Unch base (invW P) s.mem z.mem ∧ val32 z.mem base P.out P.w < p ∧
+        toM p (2 ^ (64 * P.M.n)) (val32 z.mem base P.out P.w) =
+          toM p (2 ^ (64 * P.M.n)) (val32 s.mem base P.base P.w) ^ (p - 2)
 
 def InvSounds : Prop := ∀ {p : Nat} [NeZero p], IsPrime p → InvSound p
 
@@ -60,7 +64,7 @@ structure HasLawInv (C : Spec.Weierstrass.Curve) : Type where
   inv : InvSounds
 
 theorem InvOk.ofMod {M : VG.Impl.Mont.Mod} {F : Impl.Weierstrass.Mont.Modulus} {out base tbl sm p : Nat}
-    (hC : 0 < (InvCfg.ofMod M F out base tbl sm p).C) (hF : Mont.FnOk F) (hk : F.k = 4) (hm : F.m = p) :
+    (hC : 0 < (InvCfg.ofMod M F out base tbl sm p).C) (hF : Mont.FnOk F) (hk : F.k = M.n) (hm : F.m = p) :
     InvOk (InvCfg.ofMod M F out base tbl sm p) p :=
   ⟨rfl, hC, rfl, hF, hk, hm⟩
 

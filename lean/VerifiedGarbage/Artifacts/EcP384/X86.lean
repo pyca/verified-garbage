@@ -67,13 +67,13 @@ open VG.Proof.P384.X86 (hasLaw)
 public def artifacts : List (Artifact X86.target) := [
   Spec.EcKey.P384.inst.compressPublicKeyApi.artifact X86.target {
     code := Impl.EcKey.X86.Fn.compressP384
-    verified := Proof.EcKey.X86.P384.Scrub.compress_scrubbed },
+    verified := Proof.EcKey.X86.P384.Scrub.compress_scrubbed hasLaw.inv },
   Spec.EcKey.P384.inst.decompressPublicKeyApi.artifact X86.target {
     code := Impl.EcKey.X86.Fn.decompressP384
-    verified := Proof.EcKey.X86.P384.Scrub.decompress_scrubbed hasLaw.law },
+    verified := Proof.EcKey.X86.P384.Scrub.decompress_scrubbed hasLaw.law hasLaw.inv },
   Spec.EcKey.P384.publicKeyApi.artifact X86.target {
     code := Impl.EcKey.X86.Fn.publicKeyP384
-    verified := Proof.EcKey.X86.P384.Scrub.publicKey_scrubbed hasLaw.law }]
+    verified := Proof.EcKey.X86.P384.Scrub.publicKey_scrubbed hasLaw.law hasLaw.inv }]
 
 spec_apis artifacts
 

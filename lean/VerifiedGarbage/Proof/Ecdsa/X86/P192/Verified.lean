@@ -122,8 +122,8 @@ theorem p192_ok : CfgOk p192 where
   len_hi := by decide
   sh := by rw [p192_sh]; decide
 
-  inv_p h := False.elim ((by decide : ¬ (p192.n = 4 ∧ p192.divsteps = true)) h)
-  inv_n h := False.elim ((by decide : ¬ (p192.n = 4 ∧ p192.divsteps = true)) h)
+  inv_p h := False.elim ((by decide : ¬ (p192.divs = true)) h)
+  inv_n h := False.elim ((by decide : ¬ (p192.divs = true)) h)
   fp := ⟨rfl, rfl, Mont.p192p_ok⟩
   fn := ⟨rfl, rfl, Mont.p192n_ok⟩
 
