@@ -177,12 +177,12 @@ theorem verifyFn (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Params
     VerifyFn p (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code Q.callee) p) :=
   verifyFnOf (prims_okWith v Q) hp
 
-theorem verifyMessage_spSafe {p : Params} {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
-    (key : KeyForm) : (Impl.MlDsa.X86_64.Message.verifyMessageCached n c p key).all (fun i => !isa.writesSp i) = true := by
+theorem verifyMessage_spSafe {S : Sponge} (hK : SpOk S) {p : Params} {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
+    (key : KeyForm) : (Impl.MlDsa.X86_64.Message.verifyMessageCached S n c p key).all (fun i => !isa.writesSp i) = true := by
   generalize hq : (fun i => !isa.writesSp i) = q at hc ⊢
-  have ha : Sponge.scalar.absorb.all q = true := hq ▸ spOk_scalar.spSafe.1
-  have hp' : Sponge.scalar.pad.all q = true := hq ▸ spOk_scalar.spSafe.2.1
-  have hs : Sponge.scalar.squeeze.all q = true := hq ▸ spOk_scalar.spSafe.2.2
+  have ha : S.absorb.all q = true := hq ▸ hK.spSafe.1
+  have hp' : S.pad.all q = true := hq ▸ hK.spSafe.2.1
+  have hs : S.squeeze.all q = true := hq ▸ hK.spSafe.2.2
   have hsa : ∀ as, (setArgs as).all q = true := fun as => hq ▸ setArgs_wsp as
   have hfl : ∀ len, (flagAt .r8 .rdi len key).all q = true := fun len => hq ▸ flagAt_wsp (by decide) len key
   have hmv : ∀ a, (Arg.mov .rdi a).all q = true := fun a => hq ▸ arg_wsp .rdi (by decide) a
