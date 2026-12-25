@@ -76,12 +76,7 @@ theorem p384_ok (hI : Weierstrass.AArch64.InvSounds) : CfgOk p384 where
   len_hi := by decide
   sh := by have := p384_nBits; have : p384.n = 6 := rfl; have : p384.C.len = 48 := rfl; unfold Cfg.sh; omega_arith
   n4 := by decide
-  sound_p := hI (by
-    show IsPrime Spec.P384.curve.p
-    rw [show Spec.P384.curve.p =
-      39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319
-      by decide +kernel]
-    exact Proof.P384.prime_39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319)
+  sound_p := hI Proof.P384.p_prime
   inv_p := InvOk.ofMod (by decide +kernel) (by decide)
   inv_n := fun _ => ⟨hI Proof.P384.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
   chain_n := fun h => absurd h (by decide)

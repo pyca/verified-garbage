@@ -411,12 +411,7 @@ theorem p521xNoAdx_ok (hI : Weierstrass.X86_64.InvSounds) : CfgOk p521xNoAdx whe
     rw [show p521xNoAdx.sh = 7 by unfold Cfg.sh; rw [show p521xNoAdx.C = p521.C from rfl]; exact p521_sh]
     decide
   comb d h := by cases h; exact ⟨by decide, by decide, by decide, by decide +kernel, by decide⟩
-  inv _ := ⟨by decide, @hI _ _ (by
-    show IsPrime Spec.P521.curve.p
-    rw [show Spec.P521.curve.p =
-      6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151
-      by decide +kernel]
-    exact Proof.P521.prime_6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151),
+  inv _ := ⟨by decide, @hI _ _ Proof.P521.p_prime,
     InvOk.ofMod (by decide +kernel) (by decide +kernel)⟩
   inv_n _ := ⟨@hI _ p521xNoAdx.C.n_ne_zero Proof.P521.n_prime, InvOk.ofMod (by decide +kernel) (by decide +kernel)⟩
   window_am3 := fun _ => by unfold AM3; decide +kernel

@@ -118,12 +118,7 @@ theorem p521xs_ok (hI : InvSounds) : CfgOk p521xs where
   mask _ := ⟨by decide, by decide⟩
   sh := by rw [p521xs_sh]; decide
   comb _ h := by cases h
-  inv _ := ⟨by decide, @hI _ _ (by
-    show IsPrime Spec.P521.curve.p
-    rw [show Spec.P521.curve.p =
-      6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151
-      by decide +kernel]
-    exact Proof.P521.prime_6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151),
+  inv _ := ⟨by decide, @hI _ _ Proof.P521.p_prime,
     InvOk.ofMod (by decide +kernel) (by decide +kernel)⟩
   inv_n _ := ⟨@hI _ p521xs.C.n_ne_zero Proof.P521.n_prime, InvOk.ofMod (by decide +kernel) (by decide +kernel)⟩
   window_am3 := fun _ => by unfold AM3; decide +kernel

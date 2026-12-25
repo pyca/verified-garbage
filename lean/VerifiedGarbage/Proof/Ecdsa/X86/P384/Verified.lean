@@ -76,12 +76,7 @@ theorem p384_ok (hI : Inv.InvSounds) : CfgOk p384 where
   len_hi := by decide
   sh := by rw [p384_sh]; decide
 
-  inv_p _ := ⟨@hI _ p384.C.p_ne_zero (by
-    show IsPrime Spec.P384.curve.p
-    rw [show Spec.P384.curve.p =
-      39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319
-      by decide +kernel]
-    exact Proof.P384.prime_39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319),
+  inv_p _ := ⟨@hI _ p384.C.p_ne_zero Proof.P384.p_prime,
     Inv.InvOk.ofMod (by decide +kernel) Mont.p384p_ok rfl rfl (fun h => absurd h (by decide))⟩
   inv_n _ := ⟨@hI _ p384.C.n_ne_zero Proof.P384.n_prime, Inv.InvOk.ofMod (by decide +kernel) Mont.p384n_ok rfl rfl (fun h => absurd h (by decide))⟩
   fp := ⟨rfl, rfl, Mont.p384p_ok⟩

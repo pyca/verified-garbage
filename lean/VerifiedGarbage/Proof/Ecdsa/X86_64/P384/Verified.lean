@@ -306,12 +306,7 @@ theorem p384_ok (hI : InvSounds) : CfgOk p384 where
   mask h := absurd h (by decide)
   sh := by rw [p384_sh]; decide
   comb d h := by cases h; exact ⟨by decide, by decide, by decide, by decide +kernel, by decide⟩
-  inv _ := ⟨by decide, @hI _ _ (by
-    show IsPrime Spec.P384.curve.p
-    rw [show Spec.P384.curve.p =
-      39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319
-      by decide +kernel]
-    exact Proof.P384.prime_39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319),
+  inv _ := ⟨by decide, @hI _ _ Proof.P384.p_prime,
     InvOk.ofMod (by decide +kernel) (by decide)⟩
   inv_n _ := ⟨@hI _ p384.C.n_ne_zero Proof.P384.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
   window_am3 := fun _ => by unfold AM3; decide +kernel
@@ -370,12 +365,7 @@ theorem p384s_ok (hI : InvSounds) : CfgOk p384s where
   mask h := absurd h (by decide)
   sh := by rw [show p384s.sh = p384.sh from rfl, p384_sh]; decide
   comb _ h := by cases h
-  inv _ := ⟨by decide, @hI _ _ (by
-    show IsPrime Spec.P384.curve.p
-    rw [show Spec.P384.curve.p =
-      39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319
-      by decide +kernel]
-    exact Proof.P384.prime_39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319),
+  inv _ := ⟨by decide, @hI _ _ Proof.P384.p_prime,
     InvOk.ofMod (by decide +kernel) (by decide)⟩
   inv_n _ := ⟨@hI _ p384s.C.n_ne_zero Proof.P384.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
   window_am3 := fun _ => by unfold AM3; decide +kernel

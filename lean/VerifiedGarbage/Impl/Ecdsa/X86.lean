@@ -135,7 +135,7 @@ def invSm (n : Nat) : Nat := if n = 6 then invAt n else if n = 9 then bitsAt n 3
 
 /-- The batched inversions' table (`InvCfg.tbl`): the inversions' space, past the
 copy of the modulus for six and nine words (`invSm`). -/
-def invTbl (n : Nat) : Nat := if n = 6 then invAt n + 8 * n else if n = 9 then bitsAt n 3 + 8 * n else invAt n
+def invTbl (n : Nat) : Nat := if n = 6 ∨ n = 9 then invSm n + 8 * n else invAt n
 
 /-- The arguments the setup reads: the working space, `k`, `d` and the hash
 (the functions built on the signature's code read some of them from the same
@@ -228,10 +228,10 @@ structure Cfg where
   folded : Bool := false
   /-- Whether the comb's scans of its table are calls of shared functions (`TCombCfg.selFn`). -/
   selFn : Bool := false
-  /-- Whether the setup's constants and tables of bits, `Z^(p-2)` and the
-  checks of a public key are internal functions that the functions running
-  them call (`vg_<curve>_setup`, `vg_<curve>_inv_mod_p`,
-  `vg_<curve>_check_key`), rather than code of their own in each. -/
+  /-- Whether the setup's constants and tables of bits and the checks of a
+  public key are internal functions that the functions running them call
+  (`vg_<curve>_setup`, `vg_<curve>_check_key`), rather than code of their own
+  in each. -/
   calls : Bool := false
 
 /-- The number of 64-bit words, as a name's digit (`Nat.repr` would not
@@ -503,14 +503,19 @@ def powN : PowCfg := ⟨c.MN', c.sl ACC, c.sl PT, c.sl KM, c.sl ONEN, bitsAt c.n
 def invP : InvCfg := InvCfg.ofMod c.MP' c.SP (c.sl ACC) (c.sl RZ) (invTbl c.n) (invSm c.n) c.C.p
 def invN : InvCfg := InvCfg.ofMod c.MN' c.SN (c.sl ACC) (c.sl KM) (invTbl c.n) (invSm c.n) c.C.n
 
+/-- The function of an inversion by divsteps modulo `p` (`true`) or `n`
+(`false`), which copies its modulus and input for the shared function of the
+curve's width (`InvCfg.inv`). -/
+def invFn : Bool → String
+  | true => if c.n = 6 then "vg_inv384_mod_p" else if c.n = 9 then "vg_inv521_mod_p" else "vg_inv256_mod_p"
+  | false => if c.n = 6 then "vg_inv384_mod_n" else if c.n = 9 then "vg_inv521_mod_n" else "vg_inv256_mod_n"
+
 /-- Whether the inversions are by batched divsteps: where the curve says so
 (`divsteps`), for four, six or nine words. -/
 def divs : Bool := (c.n == 4 || c.n == 6 || c.n == 9) && c.divsteps
 
-/-- Whether `pPow` reads the table of the bits of `p - 2`: neither by
-divsteps nor by an addition chain (`powField`). -/
-def readsP : Bool :=
-  !c.divs && !decide (c.C.p = p256Prime) && !decide (c.C.p = Impl.Weierstrass.X86.Mont.p521Prime)
+/-- Whether `pPow` reads the table of the bits of `p - 2`: not by divsteps. -/
+def readsP : Bool := !c.divs
 
 /-- Whether `nPow` reads the table of the bits of `n - 2`: not by divsteps. -/
 def readsN : Bool := !c.divs
@@ -525,12 +530,11 @@ def tab₂ (A : Args) : Bool := A.t₂ && c.readsN
 
 /-- Batched divsteps invert field elements of four, six or nine words, where
 the curve says so (`divs`). -/
-def pPow : Prog isa := if c.divs = true then c.invP.inv (if c.n = 6 then "vg_inv384_mod_p" else if c.n = 9 then "vg_inv521_mod_p" else "vg_inv256_mod_p") else
-  if c.calls then .call s!"vg_{c.SP.curve}_inv_mod_p" (powField c.powP c.SP c.C.p) else powField c.powP c.SP c.C.p
+def pPow : Prog isa := if c.divs = true then c.invP.inv (c.invFn true) else pow c.powP c.SP
 
 /-- Batched divsteps invert scalars of four, six or nine words, where the curve
 says so (`divs`). -/
-def nPow : Prog isa := if c.divs = true then c.invN.inv (if c.n = 6 then "vg_inv384_mod_n" else if c.n = 9 then "vg_inv521_mod_n" else "vg_inv256_mod_n") else
+def nPow : Prog isa := if c.divs = true then c.invN.inv (c.invFn false) else
   powScalar c.powN c.SN c.C.n
 
 /-- The callee-saved registers, and where they are saved. -/

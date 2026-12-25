@@ -93,24 +93,10 @@ def scalars : Prog isa :=
   .seq (c.rangeCall "k" (c.sl K)) <| .seq (c.rangeCall "pt" (c.sl PT))
     (Mont.mulCall c.SN (c.sl SM') (c.sl PT) (c.sl R2N))
 
-/-- From `x^15 = x^(2^4 - 1)` in the accumulator and in slot 7, with `x³` in
-slot 1 (`windowTable`): `x^(2^k - 1)` for `k` = 8, 16, …, 256, 260 and 262,
-saving each of the first five in slot 8, which the table no longer needs. -/
-def p521ScalarChain : List TabOp :=
-  [.squares 4, .mul 7, .put 8, .squares 8, .mul 8, .put 8, .squares 16, .mul 8, .put 8,
-    .squares 32, .mul 8, .put 8, .squares 64, .mul 8, .put 8, .squares 128, .mul 8,
-    .squares 4, .mul 7, .squares 2, .mul 1]
-
-/-- P-521's `n - 2`: its top 262 bits, all ones, by `p521ScalarChain` (259
-squarings and 15 other multiplications, with the table's), then its 259
-other bits by windows of four over the table's odd powers. -/
-def p521ScalarOps : List TabOp :=
-  windowTable ++ p521ScalarChain ++ windowAdd 259 ((Spec.P521.n - 2) % 2 ^ 259) 0 []
-
 /-- The sequence for the power `m - 2` modulo a curve's order `m` of `bits`
 bits at most. -/
 def scalarOps (m bits : Nat) : List TabOp :=
-  if m = Spec.P521.n then p521ScalarOps else windowOps (m - 2) bits
+  windowOps (m - 2) bits
 
 /-- The slots of the saved powers of `s`: the exponents' and the complete
 addition's, and `DX`, none of which holds anything between the checks of the

@@ -415,17 +415,11 @@ theorem mulN_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c
       k.gpr, k.rd, k.wr, unch_slots (MN'_n c) rfl k.unch (l := [o, TMP]) (by simp) (by simp),
       fun hi h₁ h₂ => sv_keep (MN'_n c) rfl h7 hn k hi h₁ h₂, lt, e⟩
 
-theorem p521ScalarOps_run : tabRun Impl.Ecdsa.Verify.X86.Cfg.p521ScalarOps (1, List.replicate 9 0) =
-    some (Spec.P521.n - 2, [1, 3, 5, 7, 9, 11, 13, 15, 2 ^ 128 - 1]) := by
-  kernel_rfl
-
 /-- The sequence of a curve's order reaches `n - 2`. -/
 theorem scalarOps_run {m bits : Nat} (h3 : 3 ≤ m) (hm : m - 2 < 2 ^ bits) (hb : bits + 4 < 2 ^ 32) :
     ∃ T, tabRun (Impl.Ecdsa.Verify.X86.Cfg.scalarOps m bits) (1, List.replicate 9 0) = some (m - 2, T) := by
   unfold Impl.Ecdsa.Verify.X86.Cfg.scalarOps
-  split
-  next h => exact ⟨_, h ▸ p521ScalarOps_run⟩
-  next _ => exact ⟨_, windowOps_run (by omega_using [h3]) hm hb⟩
+  exact ⟨_, windowOps_run (by omega_using [h3]) hm hb⟩
 
 theorem sSlots_ok : ∀ i ∈ Impl.Ecdsa.Verify.X86.Cfg.sSlots,
     i < 45 ∧ i ∉ [ACC, PT, TMP] ∧ KM ≠ i ∧ MN ≠ i := by decide
