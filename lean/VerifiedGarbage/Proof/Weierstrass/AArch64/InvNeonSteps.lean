@@ -596,7 +596,7 @@ def LimbPost (j : Nat) (s s' : State) : Prop :=
   let W := s.mem.read (s.gpr .x16 + 16#64) 16 ^^^ s.v .v25
   let a := limbAcc (s.v .v26) (s.v .v27) (s.v .v28) v1 W (s.v (pairOf (j + 3)).1) (s.v (pairOf (j + 3)).2) j
   s'.v (pairOf j).1 = a.1 ∧ s'.v (pairOf j).2 = a.2 ∧
-  s'.mem = s.mem.write (s.gpr .x16) 16 ((VPermOp.uzp1.eval .s4 a.1 a.2 &&& s.v .v29) ^^^ s.v .v25) ∧
+  s'.mem = s.mem.write (s.gpr .x16) 16 ((VPermOp.uzp1.eval .s4 a.1 a.2 &&& s.v .v31) ^^^ s.v .v25) ∧
   s'.gpr .x16 = s.gpr .x16 + 16#64 ∧ s'.gpr .x17 = (if j = 0 then s.gpr .x17 + 16#64 else s.gpr .x17) ∧
   s'.v .v1 = v1 ∧ (∀ r, r ≠ .x16 → r ≠ .x17 → s'.gpr r = s.gpr r) ∧
   (∀ r, r ≠ .v0 → r ≠ .v1 → r ≠ (pairOf j).1 → r ≠ (pairOf j).2 → s'.v r = s.v r) ∧
@@ -769,7 +769,7 @@ def LimbInv (P : Pass) (veil : BitVec 128) (i : Nat) (s : State) : Prop :=
 
 /-- The constants of a pass in the vector registers. -/
 def PassConsts (P : Pass) (veil : BitVec 128) (s : State) : Prop :=
-  s.v .v25 = veil ∧ s.v .v29 = ofVWords 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 ∧
+  s.v .v25 = veil ∧ s.v .v31 = ofVWords 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 ∧
   (vword (s.v .v26) 0).toInt = P.u ∧ (vword (s.v .v26) 1).toInt = P.q ∧
   (vword (s.v .v27) 0).toInt = P.v ∧ (vword (s.v .v27) 1).toInt = P.r ∧
   (vword (s.v .v28) 0).toInt = P.kd ∧ (vword (s.v .v28) 1).toInt = P.ke
@@ -859,12 +859,12 @@ theorem limb_step (P : Pass) (veil : BitVec 128) {i : Nat} (s : State) (hi : i <
   rw [hW, hV1, pairOf_mod, hp1, hp2, hacc] at e1 e2 em
   have pq : pairOf (i + 1 + 3) = pairOf (i % 4) := by
     unfold pairOf; rw [show (i + 1 + 3) % 4 = i % 4 % 4 by omega]
-  have hne : ∀ r : VReg, r = (pairOf (i % 4)).1 ∨ r = (pairOf (i % 4)).2 → r ∉ [VReg.v25, .v26, .v27, .v28, .v29, .v30] := by
+  have hne : ∀ r : VReg, r = (pairOf (i % 4)).1 ∨ r = (pairOf (i % 4)).2 → r ∉ [VReg.v25, .v26, .v27, .v28, .v31, .v30] := by
     intro r hr
     have : i % 4 % 4 = 0 ∨ i % 4 % 4 = 1 ∨ i % 4 % 4 = 2 ∨ i % 4 % 4 = 3 := by omega
     unfold pairOf at hr
     rcases this with h | h | h | h <;> rw [h] at hr <;> rcases hr with rfl | rfl <;> decide
-  have keep : ∀ r ∈ [VReg.v25, .v26, .v27, .v28, .v29, .v30], s'.v r = s.v r := by
+  have keep : ∀ r ∈ [VReg.v25, .v26, .v27, .v28, .v31, .v30], s'.v r = s.v r := by
     intro r hr
     refine ev r (by rintro rfl; simp at hr) (by rintro rfl; simp at hr) (fun e => hne r (.inl e) hr)
       (fun e => hne r (.inr e) hr)

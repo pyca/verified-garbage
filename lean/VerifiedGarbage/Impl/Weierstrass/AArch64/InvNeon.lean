@@ -86,14 +86,14 @@ def limbCode (j : Nat) : List Instr :=
     .vop (.smlalE fg .v27 .v0 1), .vop (.smlalE de .v27 .v0 3),
     .vop (.smlalE de .v28 .v1 j),
     .vop (.shift .ssra .d2 fg lfg 30), .vop (.shift .ssra .d2 de lde 30),
-    .vop (.perm .uzp1 .s4 .v0 fg de), .vop (.logic .and .v0 .v0 .v29),
+    .vop (.perm .uzp1 .s4 .v0 fg de), .vop (.logic .and .v0 .v0 .v31),
     .vop (.logic .eor .v0 .v0 .v25), .st1Post .v0 .x16]
 
 /-- Steps `ks`, with limb `j` after the steps `after` maps to `j`. -/
 def stepsLimbs (ks : List Nat) (after : Nat → Option Nat) : List Instr :=
   ks.flatMap fun k => stepCode k ++ match after k with | some j => limbCode j | none => []
 
-/-- The constants: `v25` the veil, `v29` the mask `2^30 - 1` in each word,
+/-- The constants: `v25` the veil, `v31` the mask `2^30 - 1` in each word,
 `v30` holds `-m⁻¹ mod 2^30`; the number of groups in `x2`;
 the counter and the matrix of a group before the first, the identity times
 `2^30`. -/
@@ -101,7 +101,7 @@ def setup (minv count : Nat) : List Instr :=
   const64 .x7 (BitVec.ofNat 64 minv) ++ [.vop (.ins .d2 .v30 0 .x7)] ++
   const64 .x2 (BitVec.ofNat 64 count) ++
   [.vop (.moviB .v25 0x55),
-    .movz .w .x7 0xffff 0, .movk .w .x7 0x3fff 1, .vop (.dup .s4 .v29 .x7),
+    .movz .w .x7 0xffff 0, .movk .w .x7 0x3fff 1, .vop (.dup .s4 .v31 .x7),
     .movZr .x4, .movz .x .x12 0x4000 1, .movZr .x13, .movZr .x14, .mov .x15 .x12]
 
 /-- A group's start: the low 62 bits of `f` and `g` (`x5`, `x6`), their low
@@ -120,7 +120,7 @@ def groupStart (lo mo : Nat) : List Instr :=
     .vop (.dupE .s4 .v24 .v0 2), .vop (.mul .v28 .v26 .v24),
     .vop (.dupE .s4 .v24 .v0 3), .vop (.mla .v28 .v27 .v24),
     .vop (.dupE .s4 .v24 .v30 0), .vop (.mul .v28 .v28 .v24),
-    .vop (.logic .and .v28 .v28 .v29),
+    .vop (.logic .and .v28 .v28 .v31),
     .vop (.movi0 .v16), .vop (.movi0 .v17),
     .mov .x5 .x10, .lsl .x .x6 .x11 2,
     .orrImm .x8 .x11 1 3 0, .addShift .lsl .x .x9 .x10 .x10 1, .eorImm .x9 .x9 1 63 0] ++

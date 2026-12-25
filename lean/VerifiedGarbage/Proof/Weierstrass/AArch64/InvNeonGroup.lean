@@ -386,7 +386,7 @@ def vecB (lo : Nat) : List Instr :=
     .vop (.dupE .s4 .v24 .v0 2), .vop (.mul .v28 .v26 .v24),
     .vop (.dupE .s4 .v24 .v0 3), .vop (.mla .v28 .v27 .v24),
     .vop (.dupE .s4 .v24 .v30 0), .vop (.mul .v28 .v28 .v24),
-    .vop (.logic .and .v28 .v28 .v29),
+    .vop (.logic .and .v28 .v28 .v31),
     .vop (.movi0 .v16), .vop (.movi0 .v17)]
 
 theorem vword_setLaneN (v : BitVec 128) {j c : Nat} (hj : j < 4) (hc : c < 4) (x : BitVec 32) :
@@ -439,9 +439,9 @@ theorem vecB_ok (s : State) (lo : Nat)
       vword (t.v .v26) 0 = (s.gpr .x12).setWidth 32 ∧ vword (t.v .v26) 1 = (s.gpr .x14).setWidth 32 ∧
       vword (t.v .v27) 0 = (s.gpr .x13).setWidth 32 ∧ vword (t.v .v27) 1 = (s.gpr .x15).setWidth 32 ∧
       vword (t.v .v28) 0 = ((s.gpr .x12).setWidth 32 * vword V0 2 + (s.gpr .x13).setWidth 32 * vword V0 3) *
-        vword (s.v .v30) 0 &&& vword (s.v .v29) 0 ∧
+        vword (s.v .v30) 0 &&& vword (s.v .v31) 0 ∧
       vword (t.v .v28) 1 = ((s.gpr .x14).setWidth 32 * vword V0 2 + (s.gpr .x15).setWidth 32 * vword V0 3) *
-        vword (s.v .v30) 0 &&& vword (s.v .v29) 1 ∧
+        vword (s.v .v30) 0 &&& vword (s.v .v31) 1 ∧
       t.v .v16 = 0 ∧ t.v .v17 = 0 ∧
       (∀ r, r ≠ .v0 → r ≠ .v16 → r ≠ .v17 → r ≠ .v24 → r ≠ .v26 → r ≠ .v27 → r ≠ .v28 → t.v r = s.v r) ∧
       t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp) := by
@@ -528,7 +528,7 @@ structure GIn (P : Pass) (lo minv : Nat) (s : State) : Prop where
   kd : P.kd = (P.u * P.D 0 + P.v * P.E 0) * minv % 2 ^ 30
   ke : P.ke = (P.q * P.D 0 + P.r * P.E 0) * minv % 2 ^ 30
   v25 : s.v .v25 = V128
-  v29 : s.v .v29 = ofVWords 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32
+  v31 : s.v .v31 = ofVWords 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32
   v30 : vword (s.v .v30) 0 = BitVec.ofNat 32 minv
   low : ∀ x ∈ [P.F 0, P.F 1, P.G 0, P.G 1], 0 ≤ x ∧ x < 2 ^ 30
   L4 : 4 ≤ P.L
@@ -797,7 +797,7 @@ structure GOut (P : Pass) (y : Int) (s t : State) : Prop where
   x2 : t.gpr .x2 = s.gpr .x2 - 1
   x0 : t.gpr .x0 = s.gpr .x0
   v25 : t.v .v25 = V128
-  v29 : t.v .v29 = ofVWords 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32
+  v31 : t.v .v31 = ofVWords 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32
   v30 : t.v .v30 = s.v .v30
   rd : t.rd = s.rd
   wr : t.wr = s.wr

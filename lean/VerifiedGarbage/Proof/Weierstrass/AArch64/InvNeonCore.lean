@@ -520,7 +520,7 @@ theorem group_step {B : Addr} {L : Nat} {mL : Nat → Int} {minv : Nat} {x e0 : 
     refine ⟨?_, fun i hi => ?_, hu.mods, by rw [hu.x12]; show _ = word (nextAbs B L mL minv a).T.u; rw [nextAbs_T],
       by rw [hu.x13]; show _ = word (nextAbs B L mL minv a).T.v; rw [nextAbs_T],
       by rw [hu.x14]; show _ = word (nextAbs B L mL minv a).T.q; rw [nextAbs_T],
-      by rw [hu.x15]; show _ = word (nextAbs B L mL minv a).T.r; rw [nextAbs_T], ?_, rfl, rfl, hu.v25, hu.v29,
+      by rw [hu.x15]; show _ = word (nextAbs B L mL minv a).T.r; rw [nextAbs_T], ?_, rfl, rfl, hu.v25, hu.v31,
       by rw [hu.v30]; exact hin.v30, ?_, hin.L4, ?_, hin.align⟩
     · rw [hu.x0]; exact hin.base
     · have eF : (passOf B L mL minv (nextAbs B L mL minv a)).F = nextLimb P.pF L := rfl
@@ -600,13 +600,13 @@ theorem vword_setLane64 (v : BitVec 128) (w : BitVec 64) : vword (setLane v 64 0
 
 theorem setup_tail (s : State) :
     WP isa (.block ([.vop (.moviB .v25 0x55),
-    .movz .w .x7 0xffff 0, .movk .w .x7 0x3fff 1, .vop (.dup .s4 .v29 .x7),
+    .movz .w .x7 0xffff 0, .movk .w .x7 0x3fff 1, .vop (.dup .s4 .v31 .x7),
     .movZr .x4, .movz .x .x12 0x4000 1, .movZr .x13, .movZr .x14, .mov .x15 .x12] : List Instr)) s (fun t =>
       t.gpr .x4 = word 0 ∧ t.gpr .x12 = word (2 ^ 30) ∧ t.gpr .x13 = word 0 ∧ t.gpr .x14 = word 0 ∧
       t.gpr .x15 = word (2 ^ 30) ∧ t.v .v25 = V128 ∧
-      t.v .v29 = ofVWords 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 ∧
+      t.v .v31 = ofVWords 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 ∧
       (∀ r, r ≠ .x4 → r ≠ .x7 → r ≠ .x12 → r ≠ .x13 → r ≠ .x14 → r ≠ .x15 → t.gpr r = s.gpr r) ∧
-      (∀ w, w ≠ .v25 → w ≠ .v29 → t.v w = s.v w) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp) := by
+      (∀ w, w ≠ .v25 → w ≠ .v31 → t.v w = s.v w) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp) := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, VOp.eval, State.read, ↓reduceIte, Nat.reduceLT,
     reduceCtorEq, Option.some.injEq, exists_eq_left', Option.map_some, Nat.reduceMul,
@@ -621,7 +621,7 @@ theorem setup_tail (s : State) :
 theorem setup_split (minv count : Nat) : setup minv count =
     VG.Impl.Mont.AArch64.const64 .x7 (BitVec.ofNat 64 minv) ++ ([.vop (.ins .d2 .v30 0 .x7)] : List Instr) ++
     VG.Impl.Mont.AArch64.const64 .x2 (BitVec.ofNat 64 count) ++ ([.vop (.moviB .v25 0x55),
-    .movz .w .x7 0xffff 0, .movk .w .x7 0x3fff 1, .vop (.dup .s4 .v29 .x7),
+    .movz .w .x7 0xffff 0, .movk .w .x7 0x3fff 1, .vop (.dup .s4 .v31 .x7),
     .movZr .x4, .movz .x .x12 0x4000 1, .movZr .x13, .movZr .x14, .mov .x15 .x12] : List Instr) := rfl
 
 theorem ins_ok (s : State) :
@@ -642,7 +642,7 @@ theorem setup_ok (s : State) (minv count : Nat) :
       t.gpr .x2 = BitVec.ofNat 64 count ∧
       t.gpr .x4 = word 0 ∧ t.gpr .x12 = word (2 ^ 30) ∧ t.gpr .x13 = word 0 ∧ t.gpr .x14 = word 0 ∧
       t.gpr .x15 = word (2 ^ 30) ∧ t.v .v25 = V128 ∧
-      t.v .v29 = ofVWords 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 ∧
+      t.v .v31 = ofVWords 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 ∧
       vword (t.v .v30) 0 = BitVec.ofNat 32 minv ∧
       (∀ r, r ∉ groupClob → t.gpr r = s.gpr r) ∧
       t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp) := by
@@ -651,11 +651,11 @@ theorem setup_ok (s : State) (minv count : Nat) :
   refine WP.mono (VG.Proof.Mont.AArch64.const64_run s .x7 _) fun t1 e1 => ?_
   refine WP.mono (ins_ok t1) fun t2 ⟨v2, g2, w2, m2, rd2, wr2, sp2⟩ => ?_
   refine WP.mono (VG.Proof.Mont.AArch64.const64_run t2 .x2 _) fun t3 e3 => ?_
-  refine WP.mono (setup_tail t3) fun t4 ⟨x4, x12, x13, x14, x15, v25, v29, g4, w4, m4, rd4, wr4, sp4⟩ => ?_
+  refine WP.mono (setup_tail t3) fun t4 ⟨x4, x12, x13, x14, x15, v25, v31, g4, w4, m4, rd4, wr4, sp4⟩ => ?_
   subst e1 e3
   simp only [RegUpd.gpr_write, RegUpd.mem_write, RegUpd.rd_write, RegUpd.wr_write, RegUpd.sp_write,
     RegUpd.v_write] at g4 w4 m4 rd4 wr4 sp4 v2 g2 m2 rd2 wr2 sp2 w2 ⊢
-  refine ⟨?_, x4, x12, x13, x14, x15, v25, v29, ?_, fun r hr => ?_, by rw [m4, m2], by rw [rd4, rd2],
+  refine ⟨?_, x4, x12, x13, x14, x15, v25, v31, ?_, fun r hr => ?_, by rw [m4, m2], by rw [rd4, rd2],
     by rw [wr4, wr2], by rw [sp4, sp2]⟩
   · rw [g4 .x2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; simp
   · rw [w4 .v30 (by decide) (by decide), v2]; simp only [↓reduceIte]
@@ -719,7 +719,7 @@ theorem core_ok {B : Addr} {L : Nat} {mL G E : Nat → Int} {minv : Nat} {lo mo 
       ∀ r, r ∉ groupClob → u.gpr r = s.gpr r) := by
   unfold core
   refine WP.seq_iff.mpr (WP.mono (setup_ok s minv count) fun t ht => ?_)
-  obtain ⟨x2, x4, x12, x13, x14, x15, v25, v29, v30, fr, m, rd, wr, sp⟩ := ht
+  obtain ⟨x2, x4, x12, x13, x14, x15, v25, v31, v30, fr, m, rd, wr, sp⟩ := ht
   have hL4 := hM.L4
   refine WP.mono (core_loop (s0 := t) hM hmo hc1 hc4 hL hcount h1 hcap
     ⟨abs0 mL G E, good0 hM hG hE hx he, ?_, by rw [x4]; rfl, by rw [x2]; rfl, rfl, rfl, rfl, rfl,
@@ -727,7 +727,7 @@ theorem core_ok {B : Addr} {L : Nat} {mL G E : Nat → Int} {minv : Nat} {lo mo 
     fun u ⟨a, hg, hin, _, _, rdu, wru, spu, _, fru⟩ =>
       ⟨a, hg, hin, rdu.trans rd, wru.trans wr, spu.trans sp, fun r hr => (fru r hr).trans (fr r hr)⟩
   refine ⟨by rw [fr .x0 (by decide)]; exact hbase, fun i hi => by rw [m]; exact hslots i hi,
-    fun k hk => by rw [m]; exact hmods k hk, x12, x13, x14, x15, ?_, rfl, rfl, v25, v29, v30, ?_, hL4,
+    fun k hk => by rw [m]; exact hmods k hk, x12, x13, x14, x15, ?_, rfl, rfl, v25, v31, v30, ?_, hL4,
     by rw [wr]; exact hreg, halign⟩
   · intro z hz
     simp only [passOf, abs0, List.mem_cons, List.not_mem_nil, or_false] at hz
