@@ -206,4 +206,219 @@ theorem handover_ok {s : State} (hF : FrameOk s) (h11 : s.gpr .r11 = 60) :
     rw [em, sp4, sl_write _ _ _ hn (by omega) (by decide) (by simp only [G0B, BOLD] at ho ⊢; omega), m4]
     exact m2 o n hn (by omega) (by simp only [G0B, AOLD, BOLD] at ho ⊢; omega)
 
+/-! ## The second group's scalar side work -/
+
+def sc2 : List (List Instr) :=
+  [[.lea .r12 { base := .r13, index := some .r13 }, .neg .r12, .store (fr V1) .r12],
+   [.lea .r12 { base := .r14, index := some .r14 }, .neg .r12, .store (fr R1) .r12],
+   [.mov .r12 (.mem (fr G0)), .imul .r13 .r12, .mov .r12 (.mem (fr AOLD)), .alu .and .r12 (.imm (-64)),
+    .shift .shl .r12 20, .alu .sub .r12 (.reg .r13)],
+   [.mov .r13 (.mem (fr FI)), .imul .r12 .r13, .shift .shl .r12 32, .shift .sar .r12 32,
+    .alu .add .r12 (.reg .r12), .neg .r12, .store (fr U1) .r12],
+   [.mov .r12 (.mem (fr G0)), .imul .r14 .r12, .mov .r12 (.mem (fr BOLD)), .alu .and .r12 (.imm (-128)),
+    .shift .shl .r12 19, .alu .sub .r12 (.reg .r14)],
+   [.mov .r13 (.mem (fr FI)), .imul .r12 .r13, .shift .shl .r12 32, .shift .sar .r12 32,
+    .alu .add .r12 (.reg .r12), .neg .r12, .store (fr Q1) .r12],
+   [.lea .r13 { base := .r15, index := some .r15, scale := 2 }, .alu .xor .r13 (.imm 2)],
+   [.mov .r14 (.reg .r15), .imul .r14 .r13, .neg .r14, .alu .add .r14 (.imm 2), .imul .r13 .r14],
+   [.mov .r14 (.reg .r15), .imul .r14 .r13, .neg .r14, .alu .add .r14 (.imm 2), .imul .r13 .r14],
+   [.mov .r14 (.reg .r15), .imul .r14 .r13, .neg .r14, .alu .add .r14 (.imm 2), .imul .r13 .r14],
+   [.store (fr FIB) .r13]]
+
+/-- The moves of the lanes back. -/
+def vmoves : List Instr := (List.range 8).map fun j => .eop (.vmovdqa64 (xr j) (nxr j))
+
+theorem side2_eq : side2 = sc2 ++ [vmoves] ++ List.replicate 13 [] := rfl
+
+/-- `-2 x`. -/
+def nd2 (x : BitVec 64) : BitVec 64 := 0 - (x + x)
+/-- `(a & c) << k - v g0`. -/
+def pW (v g0 a c : BitVec 64) (k : Nat) : BitVec 64 := ((a &&& c) <<< k) - v * g0
+/-- `-2 sext32(p fi)`. -/
+def uW (p fi : BitVec 64) : BitVec 64 := (0 : BitVec 64) - (((p * fi) <<< 32).sshiftRight 32 + ((p * fi) <<< 32).sshiftRight 32)
+
+theorem se64 : BitVec.signExtend 64 (-64 : BitVec 32) = 0xffffffffffffffc0 := by decide
+theorem se128 : BitVec.signExtend 64 (-128 : BitVec 32) = 0xffffffffffffff80 := by decide
+
+/-- Where the second group's scalar side work is after `i` items. -/
+def Sc2 (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (i : Nat) (s : State) : Prop :=
+  FrameOk s ∧ s.gpr .rsp = sp ∧ s.gpr .r15 = f ∧ sl s.mem sp G0 64 = g0 ∧ sl s.mem sp FI 64 = fi ∧
+    sl s.mem sp AOLD 64 = A ∧ sl s.mem sp BOLD 64 = B ∧
+    let pa := pW v1 g0 A 0xffffffffffffffc0 20
+    let pb := pW r1 g0 B 0xffffffffffffff80 19
+    match i with
+    | 0 => s.gpr .r13 = v1 ∧ s.gpr .r14 = r1
+    | 1 => s.gpr .r13 = v1 ∧ s.gpr .r14 = r1 ∧ sl s.mem sp V1 64 = nd2 v1
+    | 2 => s.gpr .r13 = v1 ∧ s.gpr .r14 = r1 ∧ sl s.mem sp V1 64 = nd2 v1 ∧ sl s.mem sp R1 64 = nd2 r1
+    | 3 => s.gpr .r12 = pa ∧ s.gpr .r14 = r1 ∧ sl s.mem sp V1 64 = nd2 v1 ∧ sl s.mem sp R1 64 = nd2 r1
+    | 4 => s.gpr .r14 = r1 ∧ sl s.mem sp V1 64 = nd2 v1 ∧ sl s.mem sp R1 64 = nd2 r1 ∧
+      sl s.mem sp U1 64 = uW pa fi
+    | 5 => s.gpr .r12 = pb ∧ sl s.mem sp V1 64 = nd2 v1 ∧ sl s.mem sp R1 64 = nd2 r1 ∧
+      sl s.mem sp U1 64 = uW pa fi
+    | 6 => sl s.mem sp V1 64 = nd2 v1 ∧ sl s.mem sp R1 64 = nd2 r1 ∧ sl s.mem sp U1 64 = uW pa fi ∧
+      sl s.mem sp Q1 64 = uW pb fi
+    | 7 => s.gpr .r13 = xi f 0 ∧ sl s.mem sp V1 64 = nd2 v1 ∧ sl s.mem sp R1 64 = nd2 r1 ∧
+      sl s.mem sp U1 64 = uW pa fi ∧ sl s.mem sp Q1 64 = uW pb fi
+    | 8 => s.gpr .r13 = xi f 1 ∧ sl s.mem sp V1 64 = nd2 v1 ∧ sl s.mem sp R1 64 = nd2 r1 ∧
+      sl s.mem sp U1 64 = uW pa fi ∧ sl s.mem sp Q1 64 = uW pb fi
+    | 9 => s.gpr .r13 = xi f 2 ∧ sl s.mem sp V1 64 = nd2 v1 ∧ sl s.mem sp R1 64 = nd2 r1 ∧
+      sl s.mem sp U1 64 = uW pa fi ∧ sl s.mem sp Q1 64 = uW pb fi
+    | 10 => s.gpr .r13 = fiW f ∧ sl s.mem sp V1 64 = nd2 v1 ∧ sl s.mem sp R1 64 = nd2 r1 ∧
+      sl s.mem sp U1 64 = uW pa fi ∧ sl s.mem sp Q1 64 = uW pb fi
+    | _ => sl s.mem sp V1 64 = nd2 v1 ∧ sl s.mem sp R1 64 = nd2 r1 ∧ sl s.mem sp U1 64 = uW pa fi ∧
+      sl s.mem sp Q1 64 = uW pb fi ∧ sl s.mem sp FIB 64 = fiW f
+
+/-- What an item of `sc2` leaves. -/
+def Sc2Out (s s' : State) : Prop := VFr s s' ∧ GKeep [.r12, .r13, .r14] s s' ∧ SlFr FIB (R1 + 8) s s'
+
+/-- The bookkeeping after an item of `sc2` run by `irun`. -/
+macro "sc2_fin" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
+  `(tactic| (set_option linter.unusedSimpArgs false in
+    simp (config := { contextual := true }) only [Sc2, VFr, GKeep, FrameOk, SlFr, RegUpd.gpr_setReg,
+      RegUpd.gpr_arithFlags, RegUpd.gpr_setFlags, RegUpd.mem_setReg, RegUpd.mem_arithFlags, RegUpd.mem_setFlags,
+      RegUpd.rd_setReg, RegUpd.rd_arithFlags, RegUpd.rd_setFlags, RegUpd.wr_setReg, RegUpd.wr_arithFlags,
+      RegUpd.wr_setFlags, RegUpd.xmm_setReg, RegUpd.xmm_arithFlags, RegUpd.xmm_setFlags, RegUpd.ymmHi_setReg,
+      RegUpd.ymmHi_arithFlags, RegUpd.ymmHi_setFlags, ymmH_setReg, ymmH_setFlags, ymmH_arithFlags, kreg_setReg,
+      kreg_setFlags, kreg_arithFlags, gpr_setMem, mem_setMem, rd_setMem, wr_setMem, xmm_setMem, ymmHi_setMem,
+      ymmH_setMem, kreg_setMem, reduceCtorEq, ↓reduceIte, true_and, and_true, and_self, ne_eq, List.mem_cons,
+      List.not_mem_nil, or_false, not_or, implies_true, BitVec.mul_one, readW_sl, se64, se128, Sc2Out, $ls,*]))
+
+theorem sc2_ok0 {f g0 fi A B v1 r1 : BitVec 64} {sp : Addr} {s : State} (h : Sc2 f g0 fi A B v1 r1 sp 0 s) :
+    WP isa (.block (sc2.getD 0 [])) s fun s' => Sc2 f g0 fi A B v1 r1 sp (0 + 1) s' ∧ Sc2Out s s' := by
+  obtain ⟨hF, hsp, h15, hg0, hfi, ha, hb, hi⟩ := h
+  unfold FrameOk at hF
+  subst hsp
+  simp only [sc2, List.getD_cons_zero] at hi ⊢
+  have w1 := fr_wr hF (o := V1) (k := 8) (by decide)
+  irun [ea_idx, execNeg, store64_setMem, ea_fr, w1, gpr_setMem, wr_setMem]
+  refine ⟨?_, ?_⟩
+  · sc2_fin [hF, h15, hi, sl_write_self, sl_w _ _ _ (d := G0) (e := V1) (by decide) (by decide) (by decide),
+      sl_w _ _ _ (d := FI) (e := V1) (by decide) (by decide) (by decide),
+      sl_w _ _ _ (d := AOLD) (e := V1) (by decide) (by decide) (by decide),
+      sl_w _ _ _ (d := BOLD) (e := V1) (by decide) (by decide) (by decide), hg0, hfi, ha, hb, nd2]
+  · refine ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, ?_, ?_⟩
+    · sc2_fin []
+    · intro o n h1 h2 h3
+      exact sl_write _ _ _ h1 h2 (by decide) (by simp only [FIB, V1, R1] at h3 ⊢; omega)
+
+theorem sc2_ok1 {f g0 fi A B v1 r1 : BitVec 64} {sp : Addr} {s : State} (h : Sc2 f g0 fi A B v1 r1 sp 1 s) :
+    WP isa (.block (sc2.getD 1 [])) s fun s' => Sc2 f g0 fi A B v1 r1 sp (1 + 1) s' ∧ Sc2Out s s' := by
+  obtain ⟨hF, hsp, h15, hg0, hfi, ha, hb, hi⟩ := h
+  unfold FrameOk at hF
+  subst hsp
+  simp only [sc2, List.getD_cons_succ, List.getD_cons_zero] at hi ⊢
+  have w1 := fr_wr hF (o := R1) (k := 8) (by decide)
+  irun [ea_idx, execNeg, store64_setMem, ea_fr, w1, gpr_setMem, wr_setMem]
+  refine ⟨?_, ?_⟩
+  · sc2_fin [hF, h15, hi, sl_write_self, sl_w _ _ _ (d := G0) (e := R1) (by decide) (by decide) (by decide), sl_w _ _ _ (d := FI) (e := R1) (by decide) (by decide) (by decide), sl_w _ _ _ (d := AOLD) (e := R1) (by decide) (by decide) (by decide), sl_w _ _ _ (d := BOLD) (e := R1) (by decide) (by decide) (by decide), sl_w _ _ _ (d := V1) (e := R1) (by decide) (by decide) (by decide), hg0, hfi, ha, hb, nd2, uW, pW, fiW]
+  · refine ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, ?_, ?_⟩
+    · sc2_fin []
+    · intro o n h1 h2 h3
+      exact sl_write _ _ _ h1 h2 (by decide) (by simp only [FIB, R1, R1] at h3 ⊢; omega)
+
+theorem sc2_ok2 {f g0 fi A B v1 r1 : BitVec 64} {sp : Addr} {s : State} (h : Sc2 f g0 fi A B v1 r1 sp 2 s) :
+    WP isa (.block (sc2.getD 2 [])) s fun s' => Sc2 f g0 fi A B v1 r1 sp (2 + 1) s' ∧ Sc2Out s s' := by
+  obtain ⟨hF, hsp, h15, hg0, hfi, ha, hb, hi⟩ := h
+  unfold FrameOk at hF
+  subst hsp
+  simp only [sc2, List.getD_cons_succ, List.getD_cons_zero] at hi ⊢
+  have r1 := fr_rw hF (o := G0) (k := 8) (by decide)
+  have r2 := fr_rw hF (o := AOLD) (k := 8) (by decide)
+  irun [State.load64, ea_fr, r1, r2, execImul, imul_eq]
+  sc2_fin [hF, h15, hi, hg0, hfi, ha, hb, pW]
+
+theorem sc2_ok3 {f g0 fi A B v1 r1 : BitVec 64} {sp : Addr} {s : State} (h : Sc2 f g0 fi A B v1 r1 sp 3 s) :
+    WP isa (.block (sc2.getD 3 [])) s fun s' => Sc2 f g0 fi A B v1 r1 sp (3 + 1) s' ∧ Sc2Out s s' := by
+  obtain ⟨hF, hsp, h15, hg0, hfi, ha, hb, hi⟩ := h
+  unfold FrameOk at hF
+  subst hsp
+  simp only [sc2, List.getD_cons_succ, List.getD_cons_zero] at hi ⊢
+  have w1 := fr_wr hF (o := U1) (k := 8) (by decide)
+  have r1 := fr_rw hF (o := FI) (k := 8) (by decide)
+  irun [State.load64, ea_fr, r1, execImul, imul_eq, execNeg, store64_setMem, ea_fr, w1, gpr_setMem, wr_setMem]
+  refine ⟨?_, ?_⟩
+  · sc2_fin [hF, h15, hi, sl_write_self, sl_w _ _ _ (d := G0) (e := U1) (by decide) (by decide) (by decide), sl_w _ _ _ (d := FI) (e := U1) (by decide) (by decide) (by decide), sl_w _ _ _ (d := AOLD) (e := U1) (by decide) (by decide) (by decide), sl_w _ _ _ (d := BOLD) (e := U1) (by decide) (by decide) (by decide), sl_w _ _ _ (d := V1) (e := U1) (by decide) (by decide) (by decide), sl_w _ _ _ (d := R1) (e := U1) (by decide) (by decide) (by decide), hg0, hfi, ha, hb, nd2, uW, pW, fiW]
+  · refine ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, ?_, ?_⟩
+    · sc2_fin []
+    · intro o n h1 h2 h3
+      exact sl_write _ _ _ h1 h2 (by decide) (by simp only [FIB, U1, R1] at h3 ⊢; omega)
+
+theorem sc2_ok4 {f g0 fi A B v1 r1 : BitVec 64} {sp : Addr} {s : State} (h : Sc2 f g0 fi A B v1 r1 sp 4 s) :
+    WP isa (.block (sc2.getD 4 [])) s fun s' => Sc2 f g0 fi A B v1 r1 sp (4 + 1) s' ∧ Sc2Out s s' := by
+  obtain ⟨hF, hsp, h15, hg0, hfi, ha, hb, hi⟩ := h
+  unfold FrameOk at hF
+  subst hsp
+  simp only [sc2, List.getD_cons_succ, List.getD_cons_zero] at hi ⊢
+  have r1 := fr_rw hF (o := G0) (k := 8) (by decide)
+  have r2 := fr_rw hF (o := BOLD) (k := 8) (by decide)
+  irun [State.load64, ea_fr, r1, r2, execImul, imul_eq]
+  sc2_fin [hF, h15, hi, hg0, hfi, ha, hb, pW]
+
+theorem sc2_ok5 {f g0 fi A B v1 r1 : BitVec 64} {sp : Addr} {s : State} (h : Sc2 f g0 fi A B v1 r1 sp 5 s) :
+    WP isa (.block (sc2.getD 5 [])) s fun s' => Sc2 f g0 fi A B v1 r1 sp (5 + 1) s' ∧ Sc2Out s s' := by
+  obtain ⟨hF, hsp, h15, hg0, hfi, ha, hb, hi⟩ := h
+  unfold FrameOk at hF
+  subst hsp
+  simp only [sc2, List.getD_cons_succ, List.getD_cons_zero] at hi ⊢
+  have w1 := fr_wr hF (o := Q1) (k := 8) (by decide)
+  have r1 := fr_rw hF (o := FI) (k := 8) (by decide)
+  irun [State.load64, ea_fr, r1, execImul, imul_eq, execNeg, store64_setMem, ea_fr, w1, gpr_setMem, wr_setMem]
+  refine ⟨?_, ?_⟩
+  · sc2_fin [hF, h15, hi, sl_write_self, sl_w _ _ _ (d := G0) (e := Q1) (by decide) (by decide) (by decide), sl_w _ _ _ (d := FI) (e := Q1) (by decide) (by decide) (by decide), sl_w _ _ _ (d := AOLD) (e := Q1) (by decide) (by decide) (by decide), sl_w _ _ _ (d := BOLD) (e := Q1) (by decide) (by decide) (by decide), sl_w _ _ _ (d := V1) (e := Q1) (by decide) (by decide) (by decide), sl_w _ _ _ (d := R1) (e := Q1) (by decide) (by decide) (by decide), sl_w _ _ _ (d := U1) (e := Q1) (by decide) (by decide) (by decide), hg0, hfi, ha, hb, nd2, uW, pW, fiW]
+  · refine ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, ?_, ?_⟩
+    · sc2_fin []
+    · intro o n h1 h2 h3
+      exact sl_write _ _ _ h1 h2 (by decide) (by simp only [FIB, Q1, R1] at h3 ⊢; omega)
+
+theorem sc2_ok6 {f g0 fi A B v1 r1 : BitVec 64} {sp : Addr} {s : State} (h : Sc2 f g0 fi A B v1 r1 sp 6 s) :
+    WP isa (.block (sc2.getD 6 [])) s fun s' => Sc2 f g0 fi A B v1 r1 sp (6 + 1) s' ∧ Sc2Out s s' := by
+  obtain ⟨hF, hsp, h15, hg0, hfi, ha, hb, hi⟩ := h
+  unfold FrameOk at hF
+  subst hsp
+  simp only [sc2, List.getD_cons_succ, List.getD_cons_zero] at hi ⊢
+  irun [ea_idx]
+  sc2_fin [hF, h15, hi, hg0, hfi, ha, hb, xi, x0]
+
+theorem sc2_ok7 {f g0 fi A B v1 r1 : BitVec 64} {sp : Addr} {s : State} (h : Sc2 f g0 fi A B v1 r1 sp 7 s) :
+    WP isa (.block (sc2.getD 7 [])) s fun s' => Sc2 f g0 fi A B v1 r1 sp (7 + 1) s' ∧ Sc2Out s s' := by
+  obtain ⟨hF, hsp, h15, hg0, hfi, ha, hb, hi⟩ := h
+  unfold FrameOk at hF
+  subst hsp
+  simp only [sc2, List.getD_cons_succ, List.getD_cons_zero] at hi ⊢
+  irun [execImul, execNeg, imul_eq]
+  sc2_fin [hF, h15, hi, hg0, hfi, ha, hb, xi, nstep, fiW]
+
+theorem sc2_ok8 {f g0 fi A B v1 r1 : BitVec 64} {sp : Addr} {s : State} (h : Sc2 f g0 fi A B v1 r1 sp 8 s) :
+    WP isa (.block (sc2.getD 8 [])) s fun s' => Sc2 f g0 fi A B v1 r1 sp (8 + 1) s' ∧ Sc2Out s s' := by
+  obtain ⟨hF, hsp, h15, hg0, hfi, ha, hb, hi⟩ := h
+  unfold FrameOk at hF
+  subst hsp
+  simp only [sc2, List.getD_cons_succ, List.getD_cons_zero] at hi ⊢
+  irun [execImul, execNeg, imul_eq]
+  sc2_fin [hF, h15, hi, hg0, hfi, ha, hb, xi, nstep, fiW]
+
+theorem sc2_ok9 {f g0 fi A B v1 r1 : BitVec 64} {sp : Addr} {s : State} (h : Sc2 f g0 fi A B v1 r1 sp 9 s) :
+    WP isa (.block (sc2.getD 9 [])) s fun s' => Sc2 f g0 fi A B v1 r1 sp (9 + 1) s' ∧ Sc2Out s s' := by
+  obtain ⟨hF, hsp, h15, hg0, hfi, ha, hb, hi⟩ := h
+  unfold FrameOk at hF
+  subst hsp
+  simp only [sc2, List.getD_cons_succ, List.getD_cons_zero] at hi ⊢
+  irun [execImul, execNeg, imul_eq]
+  sc2_fin [hF, h15, hi, hg0, hfi, ha, hb, xi, nstep, fiW]
+
+theorem sc2_ok10 {f g0 fi A B v1 r1 : BitVec 64} {sp : Addr} {s : State} (h : Sc2 f g0 fi A B v1 r1 sp 10 s) :
+    WP isa (.block (sc2.getD 10 [])) s fun s' => Sc2 f g0 fi A B v1 r1 sp (10 + 1) s' ∧ Sc2Out s s' := by
+  obtain ⟨hF, hsp, h15, hg0, hfi, ha, hb, hi⟩ := h
+  unfold FrameOk at hF
+  subst hsp
+  simp only [sc2, List.getD_cons_succ, List.getD_cons_zero] at hi ⊢
+  have w1 := fr_wr hF (o := FIB) (k := 8) (by decide)
+  irun [ea_idx, store64_setMem, ea_fr, w1, gpr_setMem, wr_setMem]
+  refine ⟨?_, ?_⟩
+  · sc2_fin [hF, h15, hi, sl_write_self, sl_w _ _ _ (d := G0) (e := FIB) (by decide) (by decide) (by decide), sl_w _ _ _ (d := FI) (e := FIB) (by decide) (by decide) (by decide), sl_w _ _ _ (d := AOLD) (e := FIB) (by decide) (by decide) (by decide), sl_w _ _ _ (d := BOLD) (e := FIB) (by decide) (by decide) (by decide), sl_w _ _ _ (d := V1) (e := FIB) (by decide) (by decide) (by decide), sl_w _ _ _ (d := R1) (e := FIB) (by decide) (by decide) (by decide), sl_w _ _ _ (d := U1) (e := FIB) (by decide) (by decide) (by decide), sl_w _ _ _ (d := Q1) (e := FIB) (by decide) (by decide) (by decide), hg0, hfi, ha, hb, nd2, uW, pW, fiW]
+  · refine ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, ?_, ?_⟩
+    · sc2_fin []
+    · intro o n h1 h2 h3
+      exact sl_write _ _ _ h1 h2 (by decide) (by simp only [FIB, FIB, R1] at h3 ⊢; omega)
+
 end VG.Proof.Weierstrass.X86_64.Inv52
