@@ -593,6 +593,9 @@ def E5Op.encode : E5Op → Option (List Nat)
   -- /r`, VMOVDQA64).
   | .vpsraq d s n => evex 1 1 true 2 (vreg d) 0x72 4 (.reg (vreg s)) (imm := [n.toNat])
   | .vmovdqa64 d s => evex 1 1 true 2 0 0x6F (vreg d) (.reg (vreg s))
+  -- `E5DOp`: see `ZBinOp.opc`. "VPERMT2D" (`EVEX.512.66.0F38.W0 7E /r`).
+  | .dbin op d a b => let (map, o, w) := op.zbin.opc; evex 1 map w 2 (vreg a) o (vreg d) (.reg (vreg b))
+  | .vpermt2d d a b => evex 1 2 false 2 (vreg a) 0x7E (vreg d) (.reg (vreg b))
 
 /-- The probe after `sub rsp, bytes` ("Probes" in `Print.lean`), `test byte ptr
 [rsp], 0`: "TEST" (`F6 /0 ib`), ModR/M `mod = 00`, `reg = 0`, `r/m = 100`

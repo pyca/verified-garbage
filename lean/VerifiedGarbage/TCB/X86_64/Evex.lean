@@ -231,6 +231,32 @@ def insert64x4 (a : Nat → BitVec 128) (b : BitVec 256) (imm : BitVec 8) (j : N
   if imm.getLsbD 0 then (if j < 2 then a j else lane256 b (j - 2))
   else (if j < 2 then lane256 b j else a j)
 
+/-- `EVEX.512` instructions `vop zmm1, zmm2, zmm3` on doublewords, as
+`ZBinOp`'s of the same names, of all thirty-two registers. -/
+inductive E5DOp | vpaddd | vpsubd | vpminud | vpmuldq | vpmulld
+  deriving DecidableEq, Repr
+
+/-- The instruction of `ZBinOp` that `op` is, with the same encoding but for
+its register specifiers: SDM Vol. 2, "PADDB/PADDW/PADDD/PADDQ" (VPADDD,
+`EVEX.512.66.0F.W0 FE /r`), "PSUBB/PSUBW/PSUBD" (VPSUBD, `EVEX.512.66.0F.W0
+FA /r`), "PMINUD/PMINUQ" (VPMINUD, `EVEX.512.66.0F38.W0 3B /r`), "PMULDQ"
+(VPMULDQ, `EVEX.512.66.0F38.W1 28 /r`) and "PMULLD/PMULLQ" (VPMULLD,
+`EVEX.512.66.0F38.W0 40 /r`). -/
+def E5DOp.zbin : E5DOp → ZBinOp
+  | .vpaddd => .vpaddd | .vpsubd => .vpsubd | .vpminud => .vpminud | .vpmuldq => .vpmuldq | .vpmulld => .vpmulld
+
+/-- Doubleword `j` (bits `32j+31:32j`, for `j` from 0 to 15) of `zmm r`, of
+all thirty-two: `State.zdword`. -/
+def State.vzdword (s : State) (r : VReg) (j : Nat) : BitVec 32 := dword (s.vz r (j / 4)) (j % 4)
+
+/-- `State.perm2Dword` (VPERMT2D, whose pseudocode it quotes) of all
+thirty-two registers: doubleword `j` of the result, of `DEST` (`zmm1`, the
+first table) `d`, `SRC1` (`zmm2`, the indices) `a` and `SRC2` (`zmm3`, the
+second table) `b`. -/
+def State.vperm2Dword (s : State) (d a b : VReg) (j : Nat) : BitVec 32 :=
+  let k := (s.vzdword a j).toNat % 32
+  if k < 16 then s.vzdword d k else s.vzdword b (k - 16)
+
 /-- EVEX-encoded instructions with 512-bit operands (for `vinserti64x4`, a
 256-bit second source) that write only a vector register. -/
 inductive E5Op
@@ -257,6 +283,10 @@ inductive E5Op
   | vpsraq (dst src : VReg) (count : BitVec 8)
   /-- `vmovdqa64 zmm1, zmm2` (`EVEX.512.66.0F.W1 6F /r`) -/
   | vmovdqa64 (dst src : VReg)
+  /-- `vop zmm1, zmm2, zmm3`: see `E5DOp.zbin` -/
+  | dbin (op : E5DOp) (dst src1 src2 : VReg)
+  /-- `vpermt2d zmm1, zmm2, zmm3` (`EVEX.512.66.0F38.W0 7E /r`) -/
+  | vpermt2d (dst idx src : VReg)
   deriving DecidableEq, Repr
 
 /-- Semantics of the `EVEX.512` instructions on registers: what `ZOp.exec`
@@ -293,7 +323,14 @@ Vol. 2 (no flags are affected, there is no write mask, and all of
 * `vmovdqa64`: "MOVDQA,VMOVDQA32/64—Move Aligned Packed Integer Values",
   "VMOVDQA64 (EVEX encoded versions, register-copy form)" with `(KL, VL) =
   (8, 512)` and no write mask: `DEST[i+63:i] := SRC[i+63:i]` for each
-  quadword. -/
+  quadword.
+* `dbin`: what `ZOp.zbin` gives the same instruction (`ZBinOp.sse`), with
+  `(KL, VL) = (16, 512)` and a register `SRC2`: VPADDD, VPSUBD and VPMINUD
+  `DEST[i+31:i] := SRC1[i+31:i] op SRC2[i+31:i]` for each doubleword
+  (modulo `2^32`; the unsigned minimum); VPMULLD the low 32 bits of each
+  product; VPMULDQ (`(KL, VL) = (8, 512)`) `DEST[i+63:i] :=
+  SignExtend64(SRC1[i+31:i]) * SignExtend64(SRC2[i+31:i])` for each quadword.
+* `vpermt2d`: see `State.vperm2Dword`. -/
 def E5Op.exec : E5Op → State → State
   | .bin op d a b, s =>
     let f (i : Nat) := op.sse.eval (s.vz a i) (s.vz b i)
@@ -322,5 +359,12 @@ def E5Op.exec : E5Op → State → State
     let f (i : Nat) := sraQwords (s.vz r i) n
     s.setVz d (f 0) (f 1) (f 2) (f 3)
   | .vmovdqa64 d r, s => s.setVz d (s.vz r 0) (s.vz r 1) (s.vz r 2) (s.vz r 3)
+  | .dbin op d a b, s =>
+    let f (i : Nat) := op.zbin.sse.eval (s.vz a i) (s.vz b i)
+    s.setVz d (f 0) (f 1) (f 2) (f 3)
+  | .vpermt2d d a b, s =>
+    let f (i : Nat) := ofDwords (s.vperm2Dword d a b (4 * i)) (s.vperm2Dword d a b (4 * i + 1))
+      (s.vperm2Dword d a b (4 * i + 2)) (s.vperm2Dword d a b (4 * i + 3))
+    s.setVz d (f 0) (f 1) (f 2) (f 3)
 
 end VG.X86_64

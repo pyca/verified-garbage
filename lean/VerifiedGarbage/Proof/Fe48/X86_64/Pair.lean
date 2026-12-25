@@ -152,6 +152,8 @@ theorem narE_ok {h : Nat} (hh : h < 2) {o : E5Op} {o' : EOp} (e : narE o = some 
       exact hv_exec hh (X86_64.pick4 _ _ (x.extractLsb' 0 128) (x.extractLsb' 128 128)) rfl (VG.Proof.Bignum.X86_64.Ifma.extract_cat x)
   | vinserti64x4 => cases e
   | vprorq => cases e
+  | dbin => cases e
+  | vpermt2d => cases e
 
 /-- The same instruction on `ymm` registers, for code that computes on registers and broadcasts 32 bytes from memory
 to both halves. -/

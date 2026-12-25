@@ -377,6 +377,8 @@ def E5Op.ins : E5Op → Ins
   | .vprorq d r n => .op "vprorq" [zo d.num, zo r.num, .imm n.toNat]
   | .vpsraq d r n => .op "vpsraq" [zo d.num, zo r.num, .imm n.toNat]
   | .vmovdqa64 d r => .op "vmovdqa64" [zo d.num, zo r.num]
+  | .dbin op d a b => .op op.zbin.name [zo d.num, zo a.num, zo b.num]
+  | .vpermt2d d a b => .op "vpermt2d" [zo d.num, zo a.num, zo b.num]
 
 def AluOp.name : AluOp → String
   | .add => "add" | .adc => "adc" | .sub => "sub" | .sbb => "sbb" | .and => "and"

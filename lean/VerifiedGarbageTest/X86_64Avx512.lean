@@ -1025,6 +1025,89 @@ def t2d (d a b : XReg) : BitVec 512 := ((ZOp.vpermt2d d a b).exec sI).zmm d
 #guard [ZOp.vpermt2d .xmm5 .xmm0 .xmm1, .zbin .vpmuldq .xmm5 .xmm0 .xmm1, .zbin .vpsubd .xmm5 .xmm0 .xmm1,
   .zbin .vpminud .xmm5 .xmm0 .xmm1].all fun o => isa.requires (.zop o) == ["avx512f"]
 
+/-! ## `E5DOp` and VPERMT2D on `zmm0`–`zmm31`
+
+Each expected value was computed by the instruction, in C inline assembly, on
+an Intel Xeon (Sapphire Rapids), with `A`, `B` and `I` in `zmm16`, `zmm17`
+and `zmm18` and in `zmm0`, `zmm1` and `zmm2`, and all ones in `zmm5` and
+`zmm20`; the encodings are GNU as's. -/
+
+#guard e5 (.dbin .vpaddd h20 h16 h17) h20 == 0x1abcff1cefdeebbe3403699933f4ccba797b7d7e818385861368be1268be1357104172a3d5063767a280a0df5295607289abcdee812345677edcba9788888888#512
+#guard e5 (.dbin .vpsubd h20 h16 h17) h20 == 0xfc9ee0fe0dfd09de89581445cd8d332297b7d7f818385878ecb986541fecb9970dfae7d5c1ae9b89e5252301bc97eaf689abcdf0812345677edcba99641fdb98#512
+#guard e5 (.dbin .vpminud h20 h16 h17) h20 == 0x0badf00df0f0f0f05555aaaa00c0ffee8899aabbb4a59687001122332468ace0012345674b5a6978c3d2e1f08796a5b489abcdef012345677fffffff12345678#512
+#guard e5 (.dbin .vpmuldq h20 h16 h17) h20 == 0x00101e6c5b5c412000269a09cc2799a80f0d0a06696d727909b7f33f87e99c20dd2b8afb6b058f0818ee68ae86cbc398ff6e5d4c80000000086a1c970b88d780#512
+#guard e5 (.dbin .vpmulld h20 h16 h17) h20 == 0xb404d3c35b5c4120008680b6cc2799a879757271696d7279d6f6ab6d87e99c20a2895f246b058f0824c10f1086cbc3987654321180000000012345680b88d780#512
+#guard e5 (.dbin .vpsubd h20 (.lo .xmm0) h17) h20 == 0xfc9ee0fe0dfd09de89581445cd8d332297b7d7f818385878ecb986541fecb9970dfae7d5c1ae9b89e5252301bc97eaf689abcdf0812345677edcba99641fdb98#512
+#guard e5 (.dbin .vpmuldq h20 h16 (.lo .xmm1)) h20 == 0x00101e6c5b5c412000269a09cc2799a80f0d0a06696d727909b7f33f87e99c20dd2b8afb6b058f0818ee68ae86cbc398ff6e5d4c80000000086a1c970b88d780#512
+
+/-- `sI` with `A`, `B` and `I` in `zmm16`, `zmm17` and `zmm18` too. -/
+def sEI : State :=
+  { sI with
+    ymmH := fun r => if r = .xmm18 then I.extractLsb' 0 256 else sE.ymmH r
+    zmmHiH := fun r => if r = .xmm18 then I.extractLsb' 256 256 else sE.zmmHiH r }
+
+/-- `zmm r` after `op`, from `sEI`. -/
+def e5I (op : E5Op) (r : VReg) : BitVec 512 := z5 (op.exec sEI) r
+
+-- The first table is the destination, the second the last operand; the
+-- destination may also be the indices, or the second table.
+#guard e5I (.vpermt2d h16 h18 h17) h16 == 0x2468ace089abcdef2468ace044556677f0f0f0f07ffffffffedcba98f0f0f0f00f1e2d3c7fffffff0f0f0f0f765432100badf00d123456780f0f0f0f76543210#512
+#guard e5I (.vpermt2d h17 h18 h16) h17 == 0x44556677ffffffff445566772468ace0feedfacefedcba987ffffffffeedface01234567fedcba980badf00d123456780f0f0f0f765432100badf00d12345678#512
+#guard e5I (.vpermt2d h16 (.lo .xmm2) (.lo .xmm1)) h16 == 0x2468ace089abcdef2468ace044556677f0f0f0f07ffffffffedcba98f0f0f0f00f1e2d3c7fffffff0f0f0f0f765432100badf00d123456780f0f0f0f76543210#512
+#guard e5I (.vpermt2d h16 h17 h18) h16 == 0x0badf00d00000000ccddeeff00c0ffee89abcdef0f1e2d3c12345678765432100f1e2d3c0badf00d0badf00d000000031234567876543210123456780000001e#512
+#guard e5I (.vpermt2d h16 h16 h17) h16 == 0xdeadbeeffeedface0badf00dfeedfacef0e1d2c30f0f0f0fffffffff012345673333cccc2468ace012345678cafebabe0badf00d0f1e2d3c2468ace012345678#512
+#guard e5I (.vpermt2d h16 h17 h16) h16 == 0x0badf00d76543210ccddeeff00c0ffee89abcdef0f1e2d3c0badf00d765432100f1e2d3c0badf00d0badf00dfeedface0badf00d765432100badf00d44556677#512
+#guard e5I (.vpermt2d (.lo .xmm5) h18 h17) (.lo .xmm5) == 0x2468ace0ffffffff2468ace0fffffffff0f0f0f07ffffffffffffffff0f0f0f0ffffffff7fffffff0f0f0f0fffffffffffffffff123456780f0f0f0fffffffff#512
+-- Only the destination changes.
+#guard z5 ((E5Op.vpermt2d h20 h18 h16).exec sEI) h18 == I && z5 ((E5Op.vpermt2d h20 h18 h16).exec sEI) h16 == A
+
+-- Printing and encoding.
+#guard Instr.asm (.e5op (.dbin .vpaddd h20 h16 h17)) == ["vpaddd zmm20, zmm16, zmm17"]
+#guard Instr.encode (.e5op (.dbin .vpaddd h20 h16 h17)) ==
+  some [[0x62, 0xa1, 0x7d, 0x40, 0xfe, 0xe1]]
+#guard Instr.asm (.e5op (.dbin .vpsubd h20 h16 h17)) == ["vpsubd zmm20, zmm16, zmm17"]
+#guard Instr.encode (.e5op (.dbin .vpsubd h20 h16 h17)) ==
+  some [[0x62, 0xa1, 0x7d, 0x40, 0xfa, 0xe1]]
+#guard Instr.asm (.e5op (.dbin .vpminud h20 h16 h17)) == ["vpminud zmm20, zmm16, zmm17"]
+#guard Instr.encode (.e5op (.dbin .vpminud h20 h16 h17)) ==
+  some [[0x62, 0xa2, 0x7d, 0x40, 0x3b, 0xe1]]
+#guard Instr.asm (.e5op (.dbin .vpmuldq h20 h16 h17)) == ["vpmuldq zmm20, zmm16, zmm17"]
+#guard Instr.encode (.e5op (.dbin .vpmuldq h20 h16 h17)) ==
+  some [[0x62, 0xa2, 0xfd, 0x40, 0x28, 0xe1]]
+#guard Instr.asm (.e5op (.dbin .vpmulld h20 h16 h17)) == ["vpmulld zmm20, zmm16, zmm17"]
+#guard Instr.encode (.e5op (.dbin .vpmulld h20 h16 h17)) ==
+  some [[0x62, 0xa2, 0x7d, 0x40, 0x40, 0xe1]]
+#guard Instr.asm (.e5op (.vpermt2d h20 h16 h17)) == ["vpermt2d zmm20, zmm16, zmm17"]
+#guard Instr.encode (.e5op (.vpermt2d h20 h16 h17)) ==
+  some [[0x62, 0xa2, 0x7d, 0x40, 0x7e, 0xe1]]
+#guard Instr.asm (.e5op (.dbin .vpaddd (.lo .xmm3) (.lo .xmm12) (.hi .xmm25))) == ["vpaddd zmm3, zmm12, zmm25"]
+#guard Instr.encode (.e5op (.dbin .vpaddd (.lo .xmm3) (.lo .xmm12) (.hi .xmm25))) ==
+  some [[0x62, 0x91, 0x1d, 0x48, 0xfe, 0xd9]]
+#guard Instr.asm (.e5op (.dbin .vpsubd (.hi .xmm31) (.lo .xmm5) (.lo .xmm9))) == ["vpsubd zmm31, zmm5, zmm9"]
+#guard Instr.encode (.e5op (.dbin .vpsubd (.hi .xmm31) (.lo .xmm5) (.lo .xmm9))) ==
+  some [[0x62, 0x41, 0x55, 0x48, 0xfa, 0xf9]]
+#guard Instr.asm (.e5op (.dbin .vpminud (.lo .xmm9) (.hi .xmm25) (.lo .xmm14))) == ["vpminud zmm9, zmm25, zmm14"]
+#guard Instr.encode (.e5op (.dbin .vpminud (.lo .xmm9) (.hi .xmm25) (.lo .xmm14))) ==
+  some [[0x62, 0x52, 0x35, 0x40, 0x3b, 0xce]]
+#guard Instr.asm (.e5op (.dbin .vpmuldq (.lo .xmm3) (.lo .xmm12) (.lo .xmm9))) == ["vpmuldq zmm3, zmm12, zmm9"]
+#guard Instr.encode (.e5op (.dbin .vpmuldq (.lo .xmm3) (.lo .xmm12) (.lo .xmm9))) ==
+  some [[0x62, 0xd2, 0x9d, 0x48, 0x28, 0xd9]]
+#guard Instr.asm (.e5op (.dbin .vpmulld (.hi .xmm31) (.lo .xmm5) (.hi .xmm25))) == ["vpmulld zmm31, zmm5, zmm25"]
+#guard Instr.encode (.e5op (.dbin .vpmulld (.hi .xmm31) (.lo .xmm5) (.hi .xmm25))) ==
+  some [[0x62, 0x02, 0x55, 0x48, 0x40, 0xf9]]
+#guard Instr.asm (.e5op (.vpermt2d (.hi .xmm31) (.lo .xmm5) (.hi .xmm25))) == ["vpermt2d zmm31, zmm5, zmm25"]
+#guard Instr.encode (.e5op (.vpermt2d (.hi .xmm31) (.lo .xmm5) (.hi .xmm25))) ==
+  some [[0x62, 0x02, 0x55, 0x48, 0x7e, 0xf9]]
+#guard Instr.asm (.e5op (.vpermt2d (.lo .xmm3) (.lo .xmm12) (.lo .xmm9))) == ["vpermt2d zmm3, zmm12, zmm9"]
+#guard Instr.encode (.e5op (.vpermt2d (.lo .xmm3) (.lo .xmm12) (.lo .xmm9))) ==
+  some [[0x62, 0xd2, 0x1d, 0x48, 0x7e, 0xd9]]
+#guard Instr.asm (.e5op (.vpermt2d (.lo .xmm9) (.hi .xmm25) (.lo .xmm14))) == ["vpermt2d zmm9, zmm25, zmm14"]
+#guard Instr.encode (.e5op (.vpermt2d (.lo .xmm9) (.hi .xmm25) (.lo .xmm14))) ==
+  some [[0x62, 0x52, 0x35, 0x40, 0x7e, 0xce]]
+#guard [E5Op.vpermt2d h20 h16 h17, .dbin .vpaddd h20 h16 h17, .dbin .vpsubd h20 h16 h17, .dbin .vpminud h20 h16 h17,
+  .dbin .vpmuldq h20 h16 h17, .dbin .vpmulld h20 h16 h17].all fun o =>
+    isa.requires (.e5op o) == ["avx512f"] && addrs (.e5op o) sEI == []
+
 /-! ## VPMULLD
 
 The expected value was computed by the instruction, in C inline assembly, on an

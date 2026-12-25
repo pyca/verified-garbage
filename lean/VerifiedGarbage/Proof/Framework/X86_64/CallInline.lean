@@ -638,6 +638,10 @@ theorem vz_setRsp (r : VReg) (i : Nat) : (s.setReg .rsp x).vz r i = s.vz r i := 
 
 theorem vz_setRsp' (r : VReg) : (s.setReg .rsp x).vz r = s.vz r := funext (vz_setRsp r)
 
+theorem vperm2Dword_setRsp (d a b : VReg) (j : Nat) :
+    (s.setReg .rsp x).vperm2Dword d a b j = s.vperm2Dword d a b j := by
+  unfold State.vperm2Dword State.vzdword; rw [vz_setRsp' a, vz_setRsp' d, vz_setRsp' b]
+
 theorem setVz_setRsp (r : VReg) (a b c d : BitVec 128) :
     (s.setReg .rsp x).setVz r a b c d = (s.setVz r a b c d).setReg .rsp x := by cases r <;> rfl
 
@@ -882,7 +886,8 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
     simp only [Function.comp_def, vy_setRsp, setVy_setRsp]; rfl
   | e5op op =>
     simp only [reduceExec, Option.map_some]; congr 1
-    cases op <;> simp only [E5Op.exec, vz_setRsp, vz_setRsp', vy_setRsp, setVz_setRsp]
+    cases op <;>
+      simp only [E5Op.exec, vperm2Dword_setRsp, vz_setRsp, vz_setRsp', vy_setRsp, setVz_setRsp]
   | e5InsertLoad d a m n =>
     simp only [reduceRspFree] at hi
     simp only [reduceExec, Option.map_map]; rw [ea_setRsp hi]
