@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Weierstrass.X86_64.Window
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Window0
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv52
+public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv52W9
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombJ
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombGeneral
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombHJ
@@ -226,9 +227,9 @@ structure Cfg where
   divsteps of each chunk as a call of `vg_divsteps14` (`InvCfg.invD`), as the
   code is emitted, rather than in place (`InvCfg.inv`), as its proofs run it. -/
   divCalls : Bool := false
-  /-- With `invShared`, for six words: whether the inversions are calls of
-  `vg_inv6_ifma` (`Inv52.code`), whose updates run in AVX512_IFMA lanes,
-  rather than of `vg_inv6`. -/
+  /-- With `invShared`, for six or nine words: whether the inversions are calls of
+  `vg_inv6_ifma` (`Inv52.code`) or `vg_inv9_ifma` (`Inv52W9.code`), whose updates run
+  in AVX512_IFMA lanes, rather than of `vg_inv6` or `vg_inv9`. -/
   invIfma : Bool := false
   /-- The curve whose functions the products (`Mod.fn`) and the inversions modulo
   `p` and `n`, for what they share (`InvCfg.invParts`), call, if any. -/
@@ -716,10 +717,20 @@ def inv52Cfg : VG.Impl.Weierstrass.X86_64.Inv52.Cfg :=
   { mo := c.sl DX, x := c.sl DY, out := c.sl ACC, st := c.sl PT, minv := c.sl TMP,
     fb := bitsAt c.n 3 + (64 * c.n + 64) - VG.Impl.Weierstrass.X86_64.Inv52.FRAME }
 
+/-- The nine-word IFMA inversion's slots: the six-word one's (`inv52Cfg`), with its 24
+passes and its larger working area, which ends where the inversions' working area ends. -/
+def inv52W9Cfg : VG.Impl.Weierstrass.X86_64.Inv52.Cfg :=
+  { mo := c.sl DX, x := c.sl DY, out := c.sl ACC, st := c.sl PT, minv := c.sl TMP, passes := 24,
+    fb := bitsAt c.n 3 + (64 * c.n + 64) - VG.Impl.Weierstrass.X86_64.Inv52W9.FRAME }
+
 /-- `[ACC] = [base]^(m-2)` modulo `M`'s modulus `m`, by a call of the shared inversion
-(`vg_inv6_ifma` with `invIfma`). -/
+(`vg_inv6_ifma` or `vg_inv9_ifma` with `invIfma`). -/
 def invCallS (M : Mod) (m base : Nat) : Prog isa :=
   if c.invIfma then
+    if c.n = 9 then
+      .seq (.block (c.invArgs M base ++ c.invConsts M (VG.Impl.Weierstrass.X86_64.Inv52W9.seed m)))
+        (.call "vg_inv9_ifma" (VG.Impl.Weierstrass.X86_64.Inv52W9.code c.inv52W9Cfg))
+    else
     .seq (.block (c.invArgs M base ++ c.invConsts M (VG.Impl.Weierstrass.X86_64.Inv52.seed m)))
       (.call "vg_inv6_ifma" (VG.Impl.Weierstrass.X86_64.Inv52.code c.inv52Cfg))
   else

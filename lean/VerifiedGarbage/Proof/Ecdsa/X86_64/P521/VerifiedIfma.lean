@@ -94,7 +94,7 @@ theorem p521xs_sh : p521xs.sh = 7 := by
   rw [show Spec.Ecdsa.nBits p521xs.C = 521 from p521_nBits]
   rfl
 
-theorem p521xs_ok (hI : InvSounds) : CfgOk p521xs where
+theorem p521xs_ok (hI : InvSounds) (hII : InvSoundsI9) : CfgOk p521xs where
   n0 := by decide
   n10 := by decide
   onG := Proof.P521.onCurve_G
@@ -121,6 +121,8 @@ theorem p521xs_ok (hI : InvSounds) : CfgOk p521xs where
   inv _ := ⟨by decide, @hI _ _ Proof.P521.p_prime,
     InvOk.ofMod (by decide +kernel) (by decide +kernel)⟩
   inv_n _ := ⟨@hI _ p521xs.C.n_ne_zero Proof.P521.n_prime, InvOk.ofMod (by decide +kernel) (by decide +kernel)⟩
+  invI _ := .inr ⟨rfl, by decide +kernel, by decide +kernel, @hII _ _ Proof.P521.p_prime,
+    @hII _ p521xs.C.n_ne_zero Proof.P521.n_prime⟩
   window_am3 := fun _ => by unfold AM3; decide +kernel
   comb_am3 := fun _ h => by cases h
   am3 := by unfold AM3; decide +kernel
@@ -179,9 +181,9 @@ theorem n9S : p521xs.n = 9 := rfl
 
 theorem saved_atS : ∀ q ∈ p521xs.mulBaseSaved, 2152 ≤ q.2 ∧ q.2 + 8 ≤ 2224 := by decide
 
-theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) :
+theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI9) (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) :
     GMul p521xs true mulBaseP521Ifma.inline mbWS := by
-  have hc := (p521xs_ok hI).toBaseCfgOk
+  have hc := (p521xs_ok hI hII).toBaseCfgOk
   refine ⟨fixed_mbWS, by decide, fun {hs s₀} hp {s} hS => ?_⟩
   obtain ⟨hTM, hout⟩ := tbl_of_gtab (d := p521h.d) rfl hp hS.rd hS.unch
   rw [← hS.syms] at hTM hout
@@ -213,7 +215,7 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
   have hT6 := Proof.P521.hcomb6Ok hL
   refine WP.seq (WP.mono_syms (VG.Proof.Fe48.X86_64.P521.HComb.comb_ok ⟨rfl, rfl, rfl⟩ hs₁ (modP_of hc F₁.mp)
     (htab_of (by rw [sy₁]; rfl) (by decide +kernel) (p_lt9 (n := p521xs.n) (m := p521xs.C.p) rfl rfl hc.p_lt) hTM₁ hlen hout)
-    hL (p521xs_ok hI).am3 hO hT6.onP (fun h => by unfold ptN at h; cases h) hT6.dbl hT6.ord (hent_of hL) hk) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
+    hL (p521xs_ok hI hII).am3 hO hT6.onP (fun h => by unfold ptN at h; cases h) hT6.dbl hT6.ord (hent_of hL) hk) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
   have sv₂ : Spill.Saved s₂.mem base s.gpr p521xs.mulBaseSaved := fun q hq => by
     have := saved_atS q hq
     refine (U₂.word (d := q.2) (fun w hw => ?_) (by omega_using [hn, this])).trans (sv₁ q hq)
@@ -243,10 +245,10 @@ private theorem sign_parkP_ifma : parkP (signP521Ifma.joinCallsTo "vg_divsteps14
 private theorem sign_tailXP_ifma : tailXP (signP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
 
 theorem sign_x86_ifma (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
-    (hI : InvSounds) (s : State)
+    (hI : InvSounds) (hII : InvSoundsI9) (s : State)
     (hs : signX86_64S.pre s) :
     ∃ t s', Exec isa signP521Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okV (p521xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hO)
+  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okV (p521xs_ok hI hII).toBaseCfgOk hL (mulBaseIfma_gMul hI hII hL hO)
     (by have h := sign_parkP_ifma; rw [sign_inlineAll_ifma] at h; exact h)
     (by have h := sign_tailXP_ifma; rw [sign_inlineAll_ifma] at h; exact h) (preXS_of hs)
   replace he := SameRuns.of_joinCallsTo sign_inlineAll_ifma _ _ _ he
@@ -291,9 +293,9 @@ theorem sign_ct_ifma : ConstantTime isa signX86_64S.pre signX86_64S.pub signP521
 
 /-- `sign_call_x86` with AVX512_IFMA. -/
 theorem sign_call_x86_ifma (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
-    (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 3) s) :
+    (hI : InvSounds) (hII : InvSoundsI9) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 3) s) :
     ∃ t s', Exec isa signP521Ifma s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
-  ok_of_inlineAll (k := signX86_64S) sign_inlineOk_ifma (by decide) (sign_x86_ifma hL hO hI)
+  ok_of_inlineAll (k := signX86_64S) sign_inlineOk_ifma (by decide) (sign_x86_ifma hL hO hI hII)
     (fun s b hv u hs hc hp => post_patchS s b hv u hs hc hp) s ⟨hs, hc⟩
 
 end VG.Proof.Ecdsa.X86_64.P521

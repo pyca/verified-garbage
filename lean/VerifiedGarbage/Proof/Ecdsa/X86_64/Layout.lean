@@ -151,9 +151,13 @@ structure BaseCfgOk (c : Cfg) : Prop where
   inv : c.n ≤ 9 → 4 ≤ c.n ∧ InvSound c.C.p ∧ InvOk c.invP c.C.p
   inv_n : c.n ≤ 9 → InvSound c.C.n ∧ InvOk c.invN c.C.n
   /-- With the IFMA inversion (`Cfg.invIfma`): six words, `p` and `n` above `2^364`
-  (`2 ^ (64 n - 20)`), and its soundness modulo both (`InvSoundI`, which a prime gives). -/
-  invI : c.invIfma = true → c.n = 6 ∧ 2 ^ (64 * c.n - 20) < c.C.p ∧ 2 ^ (64 * c.n - 20) < c.C.n ∧
-      InvSoundI c.C.p ∧ InvSoundI c.C.n := by
+  (`2 ^ (64 n - 20)`), and its soundness modulo both (`InvSoundI`, which a prime gives); or
+  nine words, `p` and `n` below `2^521` (`2 ^ (64 n - 55)`), and the nine-word inversion's
+  soundness modulo both (`InvSoundI9`). -/
+  invI : c.invIfma = true → (c.n = 6 ∧ 2 ^ (64 * c.n - 20) < c.C.p ∧ 2 ^ (64 * c.n - 20) < c.C.n ∧
+      InvSoundI c.C.p ∧ InvSoundI c.C.n) ∨
+    (c.n = 9 ∧ c.C.p < 2 ^ (64 * c.n - 55) ∧ c.C.n < 2 ^ (64 * c.n - 55) ∧
+      InvSoundI9 c.C.p ∧ InvSoundI9 c.C.n) := by
     intro h; exact absurd h (by decide)
   /-- `a = -3`, for the window method's formulas, and for up to six words an
   even number of them, for its selection of 16 bytes at a time. -/

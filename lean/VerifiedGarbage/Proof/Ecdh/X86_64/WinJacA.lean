@@ -174,7 +174,9 @@ private theorem saveLay (h6 : c.n = 6) :
     rw [ite_eq_left_of_eq_true _ _ (eq_true h), ite_eq_left_of_eq_true _ _ (eq_true h), bitsAt_eq, h6]
     decide
   · have h : ¬(c.invIfma = true ∧ c.n = 6) := fun e => hif e.1
-    rw [ite_eq_right_of_eq_false _ _ (eq_false h), ite_eq_right_of_eq_false _ _ (eq_false h), bitsAt_eq, bitsAt_eq, h6]
+    have h' : ¬(c.invIfma = true ∧ c.n = 9) := fun e => hif e.1
+    rw [ite_eq_right_of_eq_false _ _ (eq_false h), ite_eq_right_of_eq_false _ _ (eq_false h),
+      ite_eq_right_of_eq_false _ _ (eq_false h'), bitsAt_eq, bitsAt_eq, h6]
     decide
 
 /-- The inversion by a call, for six words: `E.x = R.z^(p-2)`, writing

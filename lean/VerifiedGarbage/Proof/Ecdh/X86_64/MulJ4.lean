@@ -204,7 +204,7 @@ theorem callLay9 (h9 : c.n = 9) :
 
 /-- The inversion by a call, for nine words: `TX = R.z^(p-2)`, writing
 `invWinCallW`. -/
-theorem invSpecQCall (hc : CfgOk c) (h9 : c.n = 9) (hi : c.inverse ≠ none) {base : Addr} :
+theorem invSpecQCall (hc : CfgOk c) (hni : c.invIfma = false) (h9 : c.n = 9) (hi : c.inverse ≠ none) {base : Addr} :
     InvSpecW (winQ c) c.C base size (Impl.Ecdh.X86_64.Cfg.invCallTo c (c.sl TX)) (invWinCallW c) := by
   obtain ⟨eWB, eB2, eB3, eW, ePt, ePT, eACC, eRZ, eTX, eTMP, eDX, eDY, eMP, eT, hs⟩ := callLay9 h9
   have hb : (winQ c).bits = c.sl WB := rfl
@@ -262,7 +262,7 @@ theorem invSpecQCall (hc : CfgOk c) (h9 : c.n = 9) (hi : c.inverse ≠ none) {ba
         (ofs base x < 4024 ∨ 4096 ≤ ofs base x) →
         (ofs base x < 1288 ∨ 1432 ≤ ofs base x) → t₃.mem x = t₂.mem x := fun x h1 h2 h3 h5 =>
       U₃ x fun w hw => by
-        simp only [pwW, slW, pwA_ne6 (show c.n ≠ 6 by rw [h9]; decide), List.map_cons, List.map_nil,
+        simp only [pwW, slW, pwA_nI hni, List.map_cons, List.map_nil,
           List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw
         rcases hw with rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith
     rw [WP.block_append_iff, WP.block_append_iff]
@@ -339,18 +339,18 @@ def invWinW (c : Cfg) : List (Nat × Nat) :=
   if c.n = 9 ∧ c.inverse.isSome then invWinCallW c else invW (Impl.Ecdh.X86_64.Cfg.invWin c)
 
 /-- The inversion of `mulQJ4`'s table, a call or written out (`invWinProg`). -/
-theorem invSpecQP (hc : CfgOk c) (h9 : c.n ≤ 9) {base : Addr} :
+theorem invSpecQP (hc : CfgOk c) (hni : c.invIfma = false) (h9 : c.n ≤ 9) {base : Addr} :
     InvSpecW (winQ c) c.C base size (Impl.Ecdh.X86_64.Cfg.invWinProg c) (invWinW c) := by
   unfold Impl.Ecdh.X86_64.Cfg.invWinProg invWinW
   by_cases h : c.n = 9 ∧ c.inverse.isSome
   · rw [ite_eq_left_of_eq_true _ _ (eq_true h), ite_eq_left_of_eq_true _ _ (eq_true h)]
-    exact invSpecQCall hc h.1 fun e => by have := h.2; rw [e] at this; exact absurd this (by decide)
+    exact invSpecQCall hc hni h.1 fun e => by have := h.2; rw [e] at this; exact absurd this (by decide)
   · rw [ite_eq_right_of_eq_false _ _ (eq_false h), ite_eq_right_of_eq_false _ _ (eq_false h)]
     exact invSpecQ hc h9
 
 /-- What the inversion writes is within what the window method in Jacobian
 coordinates, and the power after it, may write: `winXJ`, slots and `pwW`. -/
-theorem invWinW_cover :
+theorem invWinW_cover (hni : c.invIfma = false) :
     ∀ w ∈ invWinW c, ∃ w' ∈ winXJ c ++ slW c (otherI ++ tblI ++ [TMP]) ++ pwW c,
       w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 := by
   intro w hw
@@ -373,7 +373,7 @@ theorem invWinW_cover :
     · exact self (List.mem_append_right _ (List.mem_append_left _ (List.mem_map.mpr ⟨ACC, by decide, rfl⟩)))
     · refine ⟨pwA c, List.mem_append_right _ (List.mem_append_right _
         (List.mem_singleton_self _)), ?_⟩
-      rw [pwA_ne6 (by rw [h9'.1]; decide)]
+      rw [pwA_nI hni]
       refine ⟨Nat.le_refl _, ?_⟩
       dsimp only
       rw [bitsAt_eq]; simp (disch := sl_ne) only [sl_eq]; unfold WB; omega_arith
@@ -390,7 +390,7 @@ theorem invWinW_cover :
 /-- `winMul_ok` by windows in Jacobian coordinates (`windowJ_ok`), for a curve
 of prime order (`PrimeOrder`), with the bound it needs for scalars
 of `nbits` bits. -/
-theorem winMulJ_ok (hc : CfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (hO : PrimeOrder c.C)
+theorem winMulJ_ok (hc : CfgOk c) (hni : c.invIfma = false) (h9 : c.n ≤ 9) (hC : Law c.C) (hO : PrimeOrder c.C)
     (hbd : 16 * ((2 ^ c.nbits + 135) / 256) + 8 < c.C.n) {base : Addr} {s : State}
     (hs : Scr s base size) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) (hbp : sv c base s BP = c.mont c.C.b)
     {P : Point c.C} (hP : onCurve c.C P = true) (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
@@ -479,7 +479,7 @@ theorem winMulJ_ok (hc : CfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (hO : PrimeOrd
       rw [F.onep]; exact toM_one hpR
     exact hC.one_ne_zero (h1 ▸ hz)
   refine WP.mono (windowJ_ok (winLayQ hc h9) (winXQ hc h9) hpR hC hc.am3 hO hP hP0 hc.p_lt (hmont 1)
-    (show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 by rw [toM_cmont hc]; rfl) (invSpecQP hc h9) hs₂ (hM₂.inl c.hot) hF
+    (show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 by rw [toM_cmont hc]; rfl) (invSpecQP hc hni h9) hs₂ (hM₂.inl c.hot) hF
     (by rw [hJ]; exact hrec) (Nat.le_add_left _ _) (by rw [hJ]; exact hJ2)
     (by rw [hJ]; exact winE_two_bound hJ2 hk8 hbd)) fun s₃ ⟨K₃, U₃, M₃, L₃, R₃⟩ => h s₃ ?_
   rw [winW_eq] at U₃
@@ -501,10 +501,10 @@ theorem winMulJ_ok (hc : CfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (hO : PrimeOrd
           Nat.le_refl _, Nat.le_refl _⟩
       · rcases List.mem_append.mp hw with hw | hw
         · exact ⟨w, List.mem_append_left _ (List.mem_append_right _ hw), Nat.le_refl _, Nat.le_refl _⟩
-        · exact invWinW_cover w hw, M₃.of_inl, L₃, R₃⟩
+        · exact invWinW_cover hni w hw, M₃.of_inl, L₃, R₃⟩
 
 /-- `mulPow_ok` for `mulQJ4`. -/
-theorem mulPowJ4_ok (hc : CfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (hO : PrimeOrder c.C)
+theorem mulPowJ4_ok (hc : CfgOk c) (hni : c.invIfma = false) (h9 : c.n ≤ 9) (hC : Law c.C) (hO : PrimeOrder c.C)
     (hbd : 16 * ((2 ^ c.nbits + 135) / 256) + 8 < c.C.n) {base : Addr} {s : State} (hs : Scr s base size)
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) (hbp : sv c base s BP = c.mont c.C.b)
     {P : Point c.C} (hP : onCurve c.C P = true) (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
@@ -524,7 +524,7 @@ theorem mulPowJ4_ok (hc : CfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (hO : PrimeOr
       sv_unch U₁ h7 hn hi (apart_slW (by simpa using hne))
     have tv₁ : ∀ {i}, i < 45 → i ≠ K → tmv c.C c.n base s₁ (c.sl i) = tmv c.C c.n base s (c.sl i) :=
       fun hi hne => by show toM _ _ (sv c base s₁ _) = toM _ _ (sv c base s _); rw [v₁ hi hne]
-    refine WP.seq_iff.mp (winMulJ_ok hc h9 hC hO hbd hs₁ F₁ (by rw [v₁ (by decide) (by decide)]; exact hbp) hP
+    refine WP.seq_iff.mp (winMulJ_ok hc hni h9 hC hO hbd hs₁ F₁ (by rw [v₁ (by decide) (by decide)]; exact hbp) hP
       (by rw [v₁ (by decide) (by decide)]; exact hpx) (by rw [v₁ (by decide) (by decide)]; exact hpy)
       (by rw [tv₁ (by decide) (by decide), tv₁ (by decide) (by decide), tv₁ (by decide) (by decide)]; exact hrep)
       (ks := K) (by decide) (by rw [e₁]; exact Nat.mod_lt _ (Nat.pow_pos (by decide))) fun s₃ W => ?_)
@@ -557,11 +557,11 @@ theorem mulPowJ4_ok (hc : CfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (hO : PrimeOr
       exact v₄
     · rw [r₄ (i := RZ) (by decide) (by decide)]; exact rz₃
 
-theorem mulQJ4_ok (hc : CfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (hO : PrimeOrder c.C)
+theorem mulQJ4_ok (hc : CfgOk c) (hni : c.invIfma = false) (h9 : c.n ≤ 9) (hC : Law c.C) (hO : PrimeOrder c.C)
     (hbd : 16 * ((2 ^ c.nbits + 135) / 256) + 8 < c.C.n) :
     MulOk c (Impl.Ecdh.X86_64.Cfg.mulQJ4 c) (mulQJ4W c) :=
   fun hs _ F hbp _ hP hpx hpy hrep _ _ _ _ hk hk8 _ _ _ h =>
-    mulPowJ4_ok hc h9 hC hO hbd hs F hbp hP hpx hpy hrep hk hk8 h
+    mulPowJ4_ok hc hni h9 hC hO hbd hs F hbp hP hpx hpy hrep hk hk8 h
 
 theorem mulQJ4_w (hc : CfgOk c) : MulW c (mulQJ4W c) where
   fixed := (fixedOk_winXJ.append (fixedOk_slW mulI_idx)).append fixedOk_pwW
