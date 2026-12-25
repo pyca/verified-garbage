@@ -17,11 +17,12 @@ def pset():
     e("orr x8, x8, #0x80000000"); e("orr x9, x9, #0x800000000000")
 
 def step(j):
+    # e = d - 1 in x1: the swap is "g odd and e >= 0"; e becomes -e on a swap, else e + 2
     g, t = gReg(j), gReg(j + 1)
     e(f"add {t}, {g}, x8"); e(f"sub x11, {g}, x8"); e(f"tst {g}, #{1 << j:#x}")
-    e(f"csel {t}, {t}, {g}, ne"); e("ccmp x1, #0, #4, ne"); e(f"csel {t}, x11, {t}, gt")
-    e(f"add x16, {g}, {g}"); e("add x8, x8, x8"); e("csel x8, x16, x8, gt")
-    e("csneg x1, x1, x1, le"); e("add x1, x1, #2")
+    e(f"csel {t}, {t}, {g}, ne"); e("ccmp x1, #0, #8, ne"); e(f"csel {t}, x11, {t}, ge")
+    e(f"add x16, {g}, {g}"); e("add x8, x8, x8"); e("csel x8, x16, x8, ge")
+    e("add x12, x1, #2"); e("csneg x1, x12, x1, lt")
 
 def pext(g, g2):
     e("add x8, x8, x13"); e(f"add {g}, {g}, x13")
@@ -43,6 +44,7 @@ def divsteps():
     lab(".p2align 6"); lab(f".globl SYM(vg_divsteps59{SUF})"); lab(f"SYM(vg_divsteps59{SUF}):")
     e("movz x13, #0x4000, lsl #16"); e("movk x13, #0x2000, lsl #32"); e("movk x13, #0x2000, lsl #48")
     e("movz x17, #0x4000")
+    e("sub x1, x1, #1")
     chunks = [15, 15, 15, 14]
     for ci, n in enumerate(chunks):
         pset()
@@ -51,6 +53,7 @@ def divsteps():
         pext(g, g2)
         if ci != len(chunks) - 1: plow(n, g, g2)
         (pfirst if ci == 0 else pcomp)(g, g2)
+    e("add x1, x1, #1")
     e("ret")
 
 # ---------------- inversion ----------------

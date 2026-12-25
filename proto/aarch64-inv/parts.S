@@ -11,6 +11,7 @@ SYM(vg_divsteps59_new):
 	movk x13, #0x2000, lsl #32
 	movk x13, #0x2000, lsl #48
 	movz x17, #0x4000
+	sub x1, x1, #1
 	and x8, x2, #0x7fff
 	and x9, x3, #0x7fff
 	orr x8, x8, #0x80000000
@@ -19,167 +20,167 @@ SYM(vg_divsteps59_new):
 	sub x11, x9, x8
 	tst x9, #0x1
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x2
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x4
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x8
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x10
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x20
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x40
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x80
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x100
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x200
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x400
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x800
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x1000
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x2000
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x4000
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x8, x8, x13
 	add x10, x10, x13
 	lsr x11, x8, #47
@@ -208,167 +209,167 @@ SYM(vg_divsteps59_new):
 	sub x11, x9, x8
 	tst x9, #0x1
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x2
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x4
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x8
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x10
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x20
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x40
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x80
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x100
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x200
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x400
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x800
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x1000
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x2000
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x4000
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x8, x8, x13
 	add x10, x10, x13
 	lsr x11, x8, #47
@@ -403,167 +404,167 @@ SYM(vg_divsteps59_new):
 	sub x11, x9, x8
 	tst x9, #0x1
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x2
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x4
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x8
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x10
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x20
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x40
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x80
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x100
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x200
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x400
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x800
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x1000
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x2000
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x4000
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x8, x8, x13
 	add x10, x10, x13
 	lsr x11, x8, #47
@@ -598,156 +599,156 @@ SYM(vg_divsteps59_new):
 	sub x11, x9, x8
 	tst x9, #0x1
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x2
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x4
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x8
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x10
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x20
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x40
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x80
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x100
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x200
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x400
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x800
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x10, x9, x8
 	sub x11, x9, x8
 	tst x9, #0x1000
 	csel x10, x10, x9, ne
-	ccmp x1, #0, #4, ne
-	csel x10, x11, x10, gt
+	ccmp x1, #0, #8, ne
+	csel x10, x11, x10, ge
 	add x16, x9, x9
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x9, x10, x8
 	sub x11, x10, x8
 	tst x10, #0x2000
 	csel x9, x9, x10, ne
-	ccmp x1, #0, #4, ne
-	csel x9, x11, x9, gt
+	ccmp x1, #0, #8, ne
+	csel x9, x11, x9, ge
 	add x16, x10, x10
 	add x8, x8, x8
-	csel x8, x16, x8, gt
-	csneg x1, x1, x1, le
-	add x1, x1, #2
+	csel x8, x16, x8, ge
+	add x12, x1, #2
+	csneg x1, x12, x1, lt
 	add x8, x8, x13
 	add x9, x9, x13
 	lsr x11, x8, #47
@@ -768,6 +769,7 @@ SYM(vg_divsteps59_new):
 	mul x16, x9, x5
 	madd x7, x10, x7, x16
 	mov x5, x12
+	add x1, x1, #1
 	ret
 .p2align 6
 .globl SYM(vg_inv6_new)
