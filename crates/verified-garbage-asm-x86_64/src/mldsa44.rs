@@ -2323,6 +2323,10 @@ pub(crate) mod vg_mldsa_low_bits_avx512;
 pub(crate) mod vg_mldsa_mask;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_masks_absorb4_avx512.rs"]
+pub(crate) mod vg_mldsa_masks_absorb4_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_masks_ahead4_avx2.rs"]
 pub(crate) mod vg_mldsa_masks_ahead4_avx2;
 
@@ -2335,8 +2339,16 @@ pub(crate) mod vg_mldsa_masks_ahead4_avx512;
 pub(crate) mod vg_mldsa_masks_core_avx2;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_masks_core_avx512.rs"]
-pub(crate) mod vg_mldsa_masks_core_avx512;
+#[path = "internal/vg_mldsa_masks_park_avx512.rs"]
+pub(crate) mod vg_mldsa_masks_park_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_masks_permute4_avx512.rs"]
+pub(crate) mod vg_mldsa_masks_permute4_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_masks_pull_avx512.rs"]
+pub(crate) mod vg_mldsa_masks_pull_avx512;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_montgomery_inv_ntt_avx2.rs"]
