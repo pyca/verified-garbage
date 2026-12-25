@@ -1,0 +1,8 @@
+*.o
+tm_a64
+tm_a64i
+tm_a64s
+tm_a64s.c
+trace1
+trace1s
+trace1s.c
