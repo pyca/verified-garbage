@@ -386,6 +386,9 @@ jobs:
           echo "perf: $PERF"
           sudo sysctl -w kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0 || true
           "$PERF" stat -e cycles,instructions -- sleep 0.1 2>&1 | tail -6 || true
+          if [ "$ARCH" = aarch64 ]; then
+            (cd head/mb && for cc in gcc clang; do command -v $cc >/dev/null || continue; echo "== $cc"; $cc -O2 -mcpu=native -o mb h.c fe48.c ours.s wrap.s && ./mb && ./mb | tail -3; done) || true
+          fi
           cd head/profex
           cargo build --release 2>&1 | tail -2
           BIN=$PWD/target/release/profex
