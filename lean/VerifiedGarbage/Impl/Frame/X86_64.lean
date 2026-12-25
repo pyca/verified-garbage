@@ -88,7 +88,7 @@ def _root_.VG.X86_64.Instr.regFree (q : Reg) : Instr → Bool
   | .movzx16 d m => d != q && m.noReg q
   | .store8 m r => m.noReg q && r != q
   | .store16 m r => m.noReg q && r != q
-  | .leaSym d _ => d != q
+  | .leaSym d _ | .movCpu d => d != q
   | .storeImm m _ | .storeImm8 m _ => m.noReg q
   | .lea d m => d != q && m.noReg q
   | .inc d | .dec d => d != q

@@ -210,7 +210,7 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | vpcompressw _ _ _ => cases hs
   | kBroadcastLoad _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | kAddSubBcst _ _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact (eraseXV_bases τ _).trans h
-  | movImm64 d _ => cases hs; exact k d
+  | movImm64 d _ | movCpu d => cases hs; exact k d
   | leaSym d _ => cases hs; exact k d
   | lea d _ => cases hs; exact k d
   | inc d | dec d | shl8 d _ | inc32 d | dec32 d | neg d | lea32 d _ | imul32 d _ | bts32 d _ | cmov32 _ d _

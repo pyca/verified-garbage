@@ -733,7 +733,9 @@ its template, then the `sym` operand of each function it calls, at the path
 it names (`Line.sym`): a function of the target (one `moduleOf` knows, with a
 module other than `""`) at the same path as a call of it, and a table of
 constants at `<root>::consts::<name>`; `root` is the path of the crate's
-root from the function's file. Which of the two a name is decides only how
+root from the function's file. `cpuWord` is the `static` that detection
+stores, `verified_garbage_cpu::detect::DETECTED`, whose low 32 bits are the
+features and microarchitectures it found. Which of the two a name is decides only how
 the linker resolves it: `checkConsts` requires each named symbol to be one
 of the artifact's tables or a function its code runs, whose code the model
 runs at the symbol's address (`ISA.fnAddr`, `Code.icall`), as `checkCalls`
@@ -743,6 +745,7 @@ def asmOf (T : EmitTarget) (body : List Line) (moduleOf : String → String) (ro
   let callees := dedup (body.filterMap fun | .call n => some n | _ => none)
   let syms := dedup (body.filterMap fun | .sym _ _ n => some n | _ => none)
   let symPath (n : String) : String :=
+    if n == cpuWord then "verified_garbage_cpu::detect::DETECTED" else
     match moduleOf n with
     | "" => s!"{root}::consts::{n}"
     | m => s!"{root}::{m}::{n}"
@@ -1003,9 +1006,10 @@ def checkUnique (as : List EmitArtifact) : Except String Unit :=
 
 /-- A table's name is a Rust constant's starting with `VG_`: `VG_`, then
 uppercase ASCII letters, digits and underscores; so its lowercase, the
-module of its file, is never a Rust keyword or `mod`. -/
+module of its file, is never a Rust keyword or `mod`. It is not `cpuWord`,
+which is no table. -/
 def tableName (n : String) : Bool :=
-  match n.toList with
+  n != cpuWord && match n.toList with
   | 'V' :: 'G' :: '_' :: c :: cs => (c :: cs).all fun c => ('A' ≤ c && c ≤ 'Z') || c.isDigit || c == '_'
   | _ => false
 
@@ -1018,14 +1022,23 @@ def consistent (cs ds : List (String × List (BitVec 64))) : Bool :=
   cs.all fun (n, ws) => ds.all fun (m, vs) =>
     m != n || withPtrEq vs ws (fun _ => vs == ws) (fun h => by simp [h])
 
+/-- A function that reads `cpuWord` (whose code names the symbols `syms`) needs some CPU
+feature: its dispatcher then chose it, or a function that calls it, after detection stored
+the word (see "Dispatchers"). `what` describes it. -/
+def checkCpuWord (t what : String) (syms features : List String) : Except String Unit :=
+  if syms.contains cpuWord && features.isEmpty then
+    throw s!"{t}: {what} reads the CPU's features ({cpuWord}) but needs none, so it could run \
+      before they are detected"
+  else pure ()
+
 /-- Whether code may name the symbol `n` (`Line.sym`): `n` is one of the
 tables of constants `tables` it has or carries, or one of the functions
 `calls` its code runs (`Code.calls`, which has the candidates of its
 indirect calls), at whose symbol the model runs that function's code
 (`ISA.fnAddr`, `Code.icall`) and which `checkCalls` checks it is emitted
-with. -/
+with; or the word that says what CPU it runs on (`cpuWord`). -/
 def symNamed (tables calls : List String) (n : String) : Bool :=
-  tables.contains n || calls.contains n
+  tables.contains n || calls.contains n || n == cpuWord
 
 /-- Tables of the same name among `all`, the tables of each artifact and each internal
 function of a target with its description, have the same words (`consistent`): those of
@@ -1068,6 +1081,7 @@ def checkConsts {T : EmitTarget} (p : Prepared T) : Except String Unit := do
   -- call: `Code.calls`), whose emitted code `checkCalls` compares with the code
   -- the model runs at that address (`ISA.fnAddr`, `Code.icall`).
   let used := p.lines.filterMap fun | .sym _ _ n => some n | _ => none
+  checkCpuWord a.target.name a.name used a.features
   for n in used do
     unless symNamed (ts.map (·.1)) p.calls n do
       throw s!"{a.target.name}: {a.name} names the symbol {n}, which is neither a table it has \
@@ -1224,6 +1238,7 @@ def checkInternal {T : EmitTarget} (h : Internal T) : Except String Unit := do
   unless internalName h.name do
     throw s!"{t}: the internal function {h.name} is not named as a Rust function starting \
       with `vg_` (lowercase letters, digits and underscores)"
+  checkCpuWord t s!"the internal function {h.name}" h.syms h.features
   unless h.syms.isEmpty || T.abi.sym.isSome do
     throw s!"{t}: the internal function {h.name} reads tables of constants, which its target's \
       code cannot name"
@@ -1241,7 +1256,8 @@ what its proof, which runs the internal function's code, assumes of them,
 and every artifact with a table of a name gives the same words
 (`checkTables`). Any other name is of a function whose address the
 artifact's contract makes public (`Artifact.fns`): its address, not memory,
-is all the code takes of it. No artifact's module is `internal`, the
+is all the code takes of it. Or it is `cpuWord`, of which no contract says
+anything. No artifact's module is `internal`, the
 directory of the internal functions' files. -/
 def checkInternalTables {T : EmitTarget} (l : Linked T) (p : Prepared T) : Except String Unit := do
   let a := p.art
@@ -1252,7 +1268,7 @@ def checkInternalTables {T : EmitTarget} (l : Linked T) (p : Prepared T) : Excep
   for n in p.calls do
     let some h := l.internal? n | continue
     for s in h.syms do
-      unless own.contains s || (h.tables.map (·.1)).contains s || a.fns.contains s do
+      unless own.contains s || (h.tables.map (·.1)).contains s || a.fns.contains s || s == cpuWord do
         throw s!"{t}: {a.name} calls the internal function {n}, which names the table {s}, \
           which {a.name} does not have (`Artifact.consts`) or carry, nor a function of public \
           address (`Artifact.fns`)"
@@ -1724,6 +1740,13 @@ implementation links neither its baseline nor anything else tried after
 that implementation, but still detects the features of those tried before
 it. This is what the dispatcher would choose anyway, as detection reports
 every feature of `COMPILED` (`VG_CPU_FEATURES` cannot remove them).
+
+An implementation that needs a feature is so run only after `detected()`
+returned in `select` (or in a table's dispatcher, below), by which time the
+word it detects the features in is stored, for good: code of such an
+implementation may read it (`cpuWord`, x86-64's `movCpu`), to choose among
+ways to compute the same result, and reads the same value every time. The
+emitter refuses code that reads it but needs no feature (`checkCpuWord`).
 
 Which implementation is best is a matter of speed, never of correctness or
 safety: each is proven against the contract that their common documentation

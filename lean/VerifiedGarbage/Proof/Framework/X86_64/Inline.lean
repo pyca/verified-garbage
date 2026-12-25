@@ -307,6 +307,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [hn, and_self, ite_true]
     cases op <;> (simp only [Option.some.injEq] at h; subst h; rfl)
   | movImm64 d v => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
+  | movCpu d => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | leaSym d name => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | lea d m => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | inc d | dec d | lea32 d m | inc32 d | dec32 d | neg d | movzx8r d r | movzx16r d r | movzx16rq d r | cmp8 a b

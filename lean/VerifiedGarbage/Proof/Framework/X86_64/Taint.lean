@@ -409,7 +409,7 @@ def step (τ : T) : Instr → Option T
   | .shld d r _ =>
     let p := pub τ d && pub τ r
     some { τ with regs := set τ d p, flags := p, bases := kill τ d, lo := .empty }
-  | .movImm64 d _ => some { τ with regs := set τ d true, bases := kill τ d, lo := .empty }
+  | .movImm64 d _ | .movCpu d => some { τ with regs := set τ d true, bases := kill τ d, lo := .empty }
   -- The analysis does not track the addresses of statics.
   | .leaSym d _ => some { τ with regs := set τ d false, bases := kill τ d, lo := .empty }
   -- An address `lea` computes is a function of its registers, which may be
@@ -1026,7 +1026,7 @@ def keepsSp : Instr → Bool
   | .mulx hi lo _ => !(Nat.beq hi.ctorIdx Reg.rsp.ctorIdx || Nat.beq lo.ctorIdx Reg.rsp.ctorIdx)
   | .mov d _ | .alu _ d _ | .mov32 d _ | .alu32 _ d _ | .shift32 _ d _ | .bswap32 d
   | .rorx32 d .. | .andn32 d .. | .rorx d .. | .andn d .. | .movzx8 d _ | .movzx16 d _ | .bswap d | .shift _ d _
-  | .shiftCl _ d | .shiftx _ d .. | .movImm64 d _ | .leaSym d _ | .lea d _ | .inc d | .dec d | .aluTbl _ d .. | .adcx d _ | .adox d _
+  | .shiftCl _ d | .shiftx _ d .. | .movImm64 d _ | .leaSym d _ | .movCpu d | .lea d _ | .inc d | .dec d | .aluTbl _ d .. | .adcx d _ | .adox d _
   | .cmov _ d _ | .pop d _ | .vpmovmskb _ d _ | .movqR d _ | .imul d _
   | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .bitScan _ d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .kmovwR d _
   | .movLow8 d _ | .movLow16 d _ | .movzx8r d _ | .movzx16r d _ | .movzx16rq d _ | .shl8 d _ | .lea32 d _
@@ -1422,7 +1422,7 @@ theorem exec_nonstore_k {i : Instr} {d : Reg} (hd : dstOf i = some d) {s s' : St
   case movImm64 v =>
     simp only [reduceExec, Option.some.injEq] at h
     subst h; exact ⟨rfl, rfl, rfl, rfl, fun r h => setReg_ne h, fun _ => rfl⟩
-  case leaSym name | lea m | inc | dec | lea32 | inc32 | dec32 | neg | movzx8r | movzx16r | movzx16rq | imul32 | bts32 | bts | rolCl | bzhi | bextr
+  case leaSym name | movCpu | lea m | inc | dec | lea32 | inc32 | dec32 | neg | movzx8r | movzx16r | movzx16rq | imul32 | bts32 | bts | rolCl | bzhi | bextr
     | popcnt32 | bzhi32 | not32 | vmovdR | vmovqR =>
     simp only [reduceExec, Option.some.injEq] at h
     subst h; exact ⟨rfl, rfl, rfl, rfl, fun r h => setReg_ne h, fun _ => rfl⟩
@@ -2436,7 +2436,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
         simp only [State.setReg, hd, State.setFlags, BitVec.msb_rotateRight, hfl,
             BitVec.getMsbD_rotateRight, Nat.reduceLT, decide_true, Nat.reduceAdd, Bool.true_and,
             and_self, BitVec.ofNat_eq_ofNat, BitVec.msb_ushiftRight]
-  | movImm64 d v =>
+  | movImm64 d _ | movCpu d =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
     refine ⟨rfl, ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
@@ -3255,7 +3255,7 @@ def stepK (τ : T) : Instr → Option T
   | .shld d r _ =>
     let p := pub τ d && pub τ r
     some { τ with regs := setK τ d p, flags := p, bases := killK τ d, lo := .empty }
-  | .movImm64 d _ => some { τ with regs := setK τ d true, bases := killK τ d, lo := .empty }
+  | .movImm64 d _ | .movCpu d => some { τ with regs := setK τ d true, bases := killK τ d, lo := .empty }
   | .leaSym d _ => some { τ with regs := setK τ d false, bases := killK τ d, lo := .empty }
   | .lea d m | .lea32 d m => some { τ with regs := setK τ d (memPub τ m), bases := killK τ d, lo := .empty }
   | .movzx8 d m | .movzx16 d m | .movsx16 d m | .movLow8 d m | .movLow16 d m =>
@@ -3595,7 +3595,7 @@ def stepKDFn : Instr → Step
     | ⟨_, _, l, _, sl, _, x, kr⟩ =>
       let p := pub τ d && pub τ r
       some ⟨setK τ d p, p, l, killK τ d, sl, .empty, x, kr⟩⟩
-  | .movImm64 d _ => ⟨fun τ => match τ with
+  | .movImm64 d _ | .movCpu d => ⟨fun τ => match τ with
     | ⟨_, f, l, _, sl, _, x, kr⟩ => some ⟨setK τ d true, f, l, killK τ d, sl, .empty, x, kr⟩⟩
   | .leaSym d _ => ⟨fun τ => match τ with
     | ⟨_, f, l, _, sl, _, x, kr⟩ => some ⟨setK τ d false, f, l, killK τ d, sl, .empty, x, kr⟩⟩
@@ -3985,7 +3985,7 @@ def stepKeepFn : Instr → Step
     | ⟨_, _, l, b, sl, _, x, kr⟩ =>
       let p := pub τ d && pub τ r
       keepKill τ b d fun b' => ⟨setK τ d p, p, l, b', sl, .empty, x, kr⟩⟩
-  | .movImm64 d _ => ⟨fun τ => match τ with
+  | .movImm64 d _ | .movCpu d => ⟨fun τ => match τ with
     | ⟨_, f, l, b, sl, _, x, kr⟩ => keepKill τ b d fun b' => ⟨setK τ d true, f, l, b', sl, .empty, x, kr⟩⟩
   | .leaSym d _ => ⟨fun τ => match τ with
     | ⟨_, f, l, b, sl, _, x, kr⟩ => keepKill τ b d fun b' => ⟨setK τ d false, f, l, b', sl, .empty, x, kr⟩⟩

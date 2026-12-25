@@ -496,7 +496,7 @@ def Instr.rspFree : Instr → Bool
   | .imul d r | .imul3 d r _ => d != .rsp && r != .rsp
   | .shld d r _ => d != .rsp && r != .rsp
   | .mulx hi lo src => hi != .rsp && lo != .rsp && src.noRsp
-  | .movImm64 d _ => d != .rsp
+  | .movImm64 d _ | .movCpu d => d != .rsp
   | .bswap d | .bswap32 d | .vpmovmskb _ d _ => d != .rsp
   | .rorx32 d r _ | .rorx d r _ => d != .rsp && r != .rsp
   | .andn32 d a b | .andn d a b => d != .rsp && a != .rsp && b != .rsp
@@ -745,7 +745,7 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
       simp only [readSrc_setRsp hi.2, bind_map_setRsp, eval_setRsp]
       congr 1; funext b
       simp only [Option.map_map, Function.comp_def, apply_ite (fun t : State => t.setReg .rsp x), setReg_setRsp hi.1]
-  | movImm64 d v =>
+  | movImm64 d _ | movCpu d =>
     simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
     simp only [reduceExec, Option.map_some, setReg_setRsp hi]
   | bswap d =>

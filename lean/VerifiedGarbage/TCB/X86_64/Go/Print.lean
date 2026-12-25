@@ -250,6 +250,8 @@ def printer : Printer isa where
   -- emitter writes from the register's name and the symbol.
   symLines
     | .leaSym d name => some [.sym d.go .bare name]
+    -- The Go module detects no CPU for it: its `cpuFeatures` is 0.
+    | .movCpu d => some [.text s!"MOVL $0, {d.go}"]
     | _ => none
   tables := X86_64.printer.tables
   -- The Go emitter does not align its functions (`TCB/Go.lean`).
@@ -258,7 +260,7 @@ def printer : Printer isa where
   mcdtGuard := Instr.mcdtGuard
   unencodable i := X86_64.printer.unencodable i <|>
     match i with
-    | .leaSym .. => none
+    | .leaSym .. | .movCpu _ => none
     | .allocDyn .. | .freeDyn => some "its frame's size is in a register, which Go's assembler \
         cannot record in the function's stack-pointer table (pcsp), nor its linker add up in \
         the NOSPLIT check; take a frame of a fixed size"

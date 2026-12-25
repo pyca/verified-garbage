@@ -610,7 +610,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     rw [ite_t (show (memPub σ m && kpub σ k) = true by
       simp only [Bool.and_eq_true]; exact ⟨hw.memPubM hm.1, RegSet.mem_of_subset hw.kregs hm.2⟩)]
     exact ⟨_, rfl, h.erase_XV d⟩
-  | movImm64 d _ =>
+  | movImm64 d _ | movCpu d =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.upd (set_mono hw d id) h.flags (h.killM d) empty_subset'⟩

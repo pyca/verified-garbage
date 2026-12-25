@@ -232,7 +232,7 @@ theorem exec_setQ {i : Instr} (hq : q = .rsp ∨ q = .rbp) (hi : i.regFree q = t
       simp only [readSrc_setQ hi.2, bind_map_setQ, eval_setQ]
       congr 1; funext b
       simp only [Option.map_map, Function.comp_def, apply_ite (fun t : State => t.setReg q x), setReg_setQ hi.1]
-  | movImm64 d v =>
+  | movImm64 d _ | movCpu d =>
     simp only [reduceRegFree, bne_iff_ne, ne_eq] at hi
     simp only [reduceExec, Option.map_some, setReg_setQ hi]
   | bswap d =>

@@ -99,7 +99,7 @@ theorem exec_mxcsr {i : Instr} (hi : loadsMxcsr i = false) {s s' : State} (h : e
   | mov | mov32 | movzx8 | movzx16 | movsx16 | cmpMemImm | setcc | movupsLoad | movLow8 | movLow16 | movdquLoad | vbroadcasti128 | vmovqLoad | vpbroadcastqLoad | vinserti128Load | vpbroadcastdLoad | vpmovzxbwLoad | addLoad16 | vmovdqu32Load | vbroadcasti32x4 | vbroadcasti32x4H | zbcst | vpbroadcastdZ | vmovshdupLoad | zbcstd
   | vpmadd52Load | kLoad | kLoad8 =>
     simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; rfl
-  | bswap32 | bswap | movImm64 | leaSym | lea | inc | dec | lea32 | inc32 | dec32 | neg | movzx8r | movzx16r | movzx16rq | cmp8 | imul32 | bts32 | bts | rolCl | bzhi | bextr | cmpImm16 | popcnt32 | bzhi32 | test8 | not32 | vmovdR | vmovqR | lfence | mul | imul | imul3 | popcnt | vpcompressw | andn32 | andn | vpmovmskb | vpcmpltuw | evCmpUq
+  | bswap32 | bswap | movImm64 | leaSym | movCpu | lea | inc | dec | lea32 | inc32 | dec32 | neg | movzx8r | movzx16r | movzx16rq | cmp8 | imul32 | bts32 | bts | rolCl | bzhi | bextr | cmpImm16 | popcnt32 | bzhi32 | test8 | not32 | vmovdR | vmovqR | lfence | mul | imul | imul3 | popcnt | vpcompressw | andn32 | andn | vpmovmskb | vpcmpltuw | evCmpUq
   | movqR | shiftCl | shiftx | kmovwK | kmovwR | kxorw =>
     simp only [reduceExec, Option.some.injEq] at h; subst h; rfl
   | rorx32 => simp only [reduceExec, execRorx32] at h; split at h <;> cases h; rfl

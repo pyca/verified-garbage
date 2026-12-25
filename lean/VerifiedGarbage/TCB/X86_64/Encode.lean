@@ -686,7 +686,7 @@ def Instr.encode : Instr → Option (List (List Nat))
     if fitsI32 v.toInt then
       (legacy [] true [0xC7] 0 (.reg (reg d)) (le 4 (v.toNat % 2 ^ 32))).map ([·])
     else some [plusReg true [] 0xB8 (reg d) (le 8 v.toNat)]
-  | .leaSym .. => none
+  | .leaSym .. | .movCpu _ => none
   -- "MOVDQU" (`F3 0F 6F /r`, `F3 0F 7F /r`), "MOVQ" (`66 REX.W 0F 7E /r`, the
   -- general-purpose register in `r/m`).
   | .movdquLoad d m => (sse 2 1 0x6F (xreg d) (.mem m)).map ([·])

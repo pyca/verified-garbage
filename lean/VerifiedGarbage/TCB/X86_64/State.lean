@@ -74,6 +74,18 @@ structure State where
   /-- The address of each `static` the code can name (`leaSym`), by name. -/
   syms : String → BitVec 64 := fun _ => 0
 
+/-- The word that says what CPU the code runs on (`movCpu`): the features and
+microarchitectures that detection found, in the bits of
+`verified_garbage_cpu::feature`. It is `opaque`: nothing about its value can
+be proven, so what is proven of code that reads it holds whatever it is, and
+the code can use it only to choose among ways to compute the same result,
+the one that is fastest on that CPU. It is a constant, not a part of the
+state, because it is one value for the whole run of the program: every run
+the constant-time and residue statements compare is on the same CPU, whose
+model is no secret, and detection stores the word once, before the first
+function that may read it runs (see "Dispatchers" in `TCB/Rust.lean`). -/
+opaque cpuFeatures : BitVec 32
+
 /-- A memory operand `[base + index * scale + disp]`. -/
 structure MemOp where
   base : Reg

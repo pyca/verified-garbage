@@ -451,6 +451,7 @@ def Instr.ins : Instr → List Ins
   -- `movabs` selects the `REX.W + B8+rd io` encoding, whatever the value.
   | .movImm64 d v => [.gp 64 (if Enc.fitsI32 v.toInt then "mov" else "movabs") [r64 d, .imm v.toInt]]
   | .leaSym d name => [.op "lea" [r64 d, .raw s!"[rip + {name}]"]]
+  | .movCpu d => [.op "mov" [r32 d, .raw s!"dword ptr [rip + {cpuWord}]"]]
   | .lea d m => [.gp 64 "lea" [r64 d, .mem m 64]]
   | .inc d => [.gp 64 "inc" [r64 d]]
   | .dec d => [.gp 64 "dec" [r64 d]]
@@ -622,7 +623,7 @@ def Instr.memOps : Instr → List MemOp
   | .movupsLoad _ m | .movupsStore m _ | .addLoad16 _ m | .vmovdStore m _ | .vmovqStore m _
   | .vinserti128Load _ _ m _ | .vextracti128Store m _ _ | .vpbroadcastdLoad _ m | .vpmovzxbwLoad _ m => [m]
   | .shift32 .. | .bswap32 _ | .rorx32 .. | .andn32 .. | .rorx .. | .andn .. | .bswap _
-  | .shift .. | .shiftCl .. | .shiftx .. | .movImm64 .. | .leaSym .. | .inc _ | .dec _ | .movqR .. | .xop _ | .vop _
+  | .shift .. | .shiftCl .. | .shiftx .. | .movImm64 .. | .leaSym .. | .movCpu _ | .inc _ | .dec _ | .movqR .. | .xop _ | .vop _
   | .vpmovmskb .. | .zop _ | .eop _ | .e5op _ | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq .. | .evMaskAddQ ..
   | .kmovwK .. | .kmovwR .. | .kxorw .. | .vpblendmq .. | .kAddSub ..
   | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr .. | .popcnt .. | .bitScan ..
@@ -636,7 +637,7 @@ def Instr.memOps : Instr → List MemOp
 that instruction's bytes (`encode`), a `Line.code`, but the text of a line
 with no bytes, a branch or label of `allocDyn`'s loop, which the assembler
 lays out (as `Printer.lower`'s, with labels of their own, `4` and `5`); its
-text if it has no encoding (`leaSym`, printed by `symLines`, or an
+text if it has no encoding (`leaSym` and `movCpu`, printed by `symLines`, or an
 instruction that `unencodable` reports, which the emitter refuses). -/
 def Instr.code (i : Instr) : List Line :=
   match i.encode with
@@ -681,6 +682,7 @@ def printer : Printer isa where
   -- its symbol; `asm` gives the same text, for reading.
   symLines
     | .leaSym d name => some [.sym s!"lea {d.name}, " .ripRel name]
+    | .movCpu d => some [.sym s!"mov {d.name32}, dword ptr " .ripRel cpuWord]
     | _ => none
   tables
     | .aluTbl _ _ _ name ws => [(name, ws)]
@@ -698,7 +700,7 @@ def printer : Printer isa where
   mcdt := Instr.mcdt
   mcdtGuard := Instr.mcdtGuard
   unencodable
-    | .leaSym .. => none
+    | .leaSym .. | .movCpu _ => none
     | i => match i.memOps.filter (!·.dispOk) with
       | [] => match i.encode with
         | none => some "an operand does not fit its field"

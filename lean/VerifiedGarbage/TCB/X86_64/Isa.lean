@@ -415,6 +415,10 @@ inductive Instr
   /-- `lea r64, [rip + name]` (REX.W + 8D /r, with a RIP-relative memory
   operand): the address of the `static` `name`, `State.syms name`. -/
   | leaSym (dst : Reg) (name : String)
+  /-- `mov r32, [rip + VG_CPU_FEATURES]` (`8B /r`, with a RIP-relative memory
+  operand): what detection found the CPU to be, `cpuFeatures`,
+  zero-extended. -/
+  | movCpu (dst : Reg)
   /-- `lea r64, [src]` (`REX.W 8D /r`): the effective address of `src`, which
   is not accessed. -/
   | lea (dst : Reg) (src : MemOp)
@@ -1139,6 +1143,14 @@ def exec : Instr → State → Option State
   -- `X86_64_RELOC_SIGNED`; COFF's `IMAGE_REL_AMD64_REL32`): `DEST := S`. A
   -- static beyond `disp32`'s range (±2 GB) does not link.
   | .leaSym d name, s => some (s.setReg d (s.syms name))
+  -- `movCpu`: SDM Vol. 2, "MOV—Move", the form `MOV r32, r/m32` (`8B /r`):
+  -- `DEST := SRC`; "Flags Affected: None"; "32-bit operands generate a 32-bit
+  -- result, zero-extended to a 64-bit result in the destination
+  -- general-purpose register" (SDM Vol. 1 §3.4.1.1). Its source is a word of
+  -- the library's own, which is not in the memory the model describes: it
+  -- holds `cpuFeatures` (see there), at an address that is the same in every
+  -- run (RIP-relative, as `leaSym`'s), so there is nothing to observe.
+  | .movCpu d, s => some (s.setReg d (cpuFeatures.setWidth 64))
   -- SDM Vol. 2, "LEA—Load Effective Address", the form `LEA r64, m`
   -- (`REX.W + 8D /r`): for 64-bit operands and addresses, `DEST :=
   -- EffectiveAddress(SRC); (* 64-bit address *)`. It accesses no memory, so
@@ -1574,6 +1586,7 @@ def addrs : Instr → State → List Addr
   | .shiftx .., _ => []
   | .movImm64 .., _ => []
   | .leaSym .., _ => []
+  | .movCpu _, _ => []
   | .lea .., _ | .inc _, _ | .dec _, _ => []
   | .lea32 .., _ | .inc32 _, _ | .dec32 _, _ | .neg _, _ => []
   -- The offset in the table: the static's address does not depend on the
@@ -1870,7 +1883,7 @@ two, `rax` and `rdx`, and stores, SSE instructions, `cmp8`, `cmpImm16`,
 def Instr.dst : Instr → Option Reg
   | .mov d _ | .alu _ d _ | .mov32 d _ | .alu32 _ d _ | .shift32 _ d _ | .bswap32 d
   | .rorx32 d .. | .andn32 d .. | .rorx d .. | .andn d .. | .movzx8 d _ | .movzx16 d _ | .bswap d | .shift _ d _
-  | .shiftCl _ d | .shiftx _ d .. | .movImm64 d _ | .leaSym d _ | .lea d _ | .inc d | .dec d | .aluTbl _ d .. | .adcx d _ | .adox d _
+  | .shiftCl _ d | .shiftx _ d .. | .movImm64 d _ | .leaSym d _ | .movCpu d | .lea d _ | .inc d | .dec d | .aluTbl _ d .. | .adcx d _ | .adox d _
   | .cmov _ d _ | .pop d _ | .vpmovmskb _ d _ | .movqR d _ | .imul d _
   | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .bitScan _ d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .kmovwR d _
   | .movLow8 d _ | .movLow16 d _ | .movzx8r d _ | .movzx16r d _ | .movzx16rq d _ | .shl8 d _ | .lea32 d _

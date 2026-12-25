@@ -92,6 +92,12 @@ inductive SymPart
   | bare
   deriving DecidableEq, Repr
 
+/-- The symbol of the word that says what CPU the code runs on (x86-64's
+`movCpu`): no table of constants or function is named so (`Rust.tableName`),
+and the Rust emitter writes it as the `static` detection stores
+(`Rust.asmOf`). -/
+def cpuWord : String := "VG_CPU_FEATURES"
+
 /-- A line of assembly: text, a call instruction of the function it names,
 or text followed by the page or the offset in its page of the address of the
 `static` it names, or by a RIP-relative operand of that address. -/

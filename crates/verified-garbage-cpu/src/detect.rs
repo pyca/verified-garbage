@@ -50,7 +50,7 @@
 // code is not linked; but not with the `env` Cargo feature, so that
 // `VG_CPU_FEATURES=none` can still turn it off, to test the baseline.
 
-use core::sync::atomic::{AtomicU64, Ordering};
+use core::sync::atomic::{AtomicU64, Ordering, fence};
 
 use crate::{Features, TUNING};
 // Each target uses only some of the features' bits, and some none.
@@ -112,7 +112,11 @@ pub const REPORTED_WITH: [(u32, u32); 5] = [
 /// says: see `dit`), and in the upper half the features `VG_CPU_FEATURES`
 /// names (`named`): one word, so that a thread that sees the one sees the
 /// others, and so that one load answers each of them.
-static DETECTED: AtomicU64 = AtomicU64::new(0);
+///
+/// On x86-64, verified code reads its lower half too (`movCpu`,
+/// `lean/VerifiedGarbage/TCB/X86_64/Isa.lean`), only to choose the faster of
+/// two ways to compute the same result.
+pub static DETECTED: AtomicU64 = AtomicU64::new(0);
 const DETECTED_INIT: u64 = 1 << 30;
 const DETECTED_DIT: u64 = 1 << 31;
 /// The bits of the lower half of `DETECTED` that are no feature.
@@ -265,6 +269,9 @@ fn detect() -> u64 {
         | (u64::from(runtime & feature::DIT != 0) * DETECTED_DIT)
         | (u64::from(named) << 32);
     DETECTED.store(s, Ordering::Relaxed);
+    // So that no thread sees what a dispatcher chose, which it stores next,
+    // before it sees this, which the code chosen may read.
+    fence(Ordering::Release);
     s
 }
 
