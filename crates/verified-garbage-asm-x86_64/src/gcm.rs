@@ -1077,11 +1077,11 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_vaes_vpclmul_avx51
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEEiLRCRYSIlEJBg="
 call {vg_aes_gcm_open_prepared_body_vaes_vpclmul_avx512}
-.base64 "SIPEKMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7HAKAAD2BCQAuQAKAAA="
+.base64 "SIPEKMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7IAKAAD2BCQAuQAKAAA="
 20:
 .base64 "xf5/RAxQxf5/RAwwxf5/RAwQxf5/RAzwg8GA"
 jne 20b
-.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcRwCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
+.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSACgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
 .p2align 6"#,
         vg_aes_gcm_open_prepared_body_vaes_vpclmul_avx512 = sym super::aes::vg_aes_gcm_open_prepared_body_vaes_vpclmul_avx512::vg_aes_gcm_open_prepared_body_vaes_vpclmul_avx512,
     )
@@ -1875,11 +1875,11 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_vaes_vpclmul(ctx: 
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEEiLRCRYSIlEJBg="
 call {vg_aes_gcm_open_prepared_body_vaes_vpclmul}
-.base64 "SIPEKMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7HAKAAD2BCQAuQAKAAA="
+.base64 "SIPEKMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7IAKAAD2BCQAuQAKAAA="
 20:
 .base64 "xf5/RAxQxf5/RAwwxf5/RAwQxf5/RAzwg8GA"
 jne 20b
-.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcRwCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSACgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_aes_gcm_open_prepared_body_vaes_vpclmul = sym super::aes::vg_aes_gcm_open_prepared_body_vaes_vpclmul::vg_aes_gcm_open_prepared_body_vaes_vpclmul,
     )
@@ -2618,11 +2618,11 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_aesni_pclmul_avx(c
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEEiLRCRYSIlEJBg="
 call {vg_aes_gcm_open_prepared_body_aesni_pclmul_avx}
-.base64 "SIPEKMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7HAKAAD2BCQAuQAKAAA="
+.base64 "SIPEKMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7IAKAAD2BCQAuQAKAAA="
 20:
 .base64 "xf5/RAxQxf5/RAwwxf5/RAwQxf5/RAzwg8GA"
 jne 20b
-.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcRwCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSACgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_aes_gcm_open_prepared_body_aesni_pclmul_avx = sym super::aes::vg_aes_gcm_open_prepared_body_aesni_pclmul_avx::vg_aes_gcm_open_prepared_body_aesni_pclmul_avx,
     )
@@ -3195,11 +3195,11 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_aesni_pclmul(ctx: 
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEEiLRCRYSIlEJBg="
 call {vg_aes_gcm_open_prepared_body_aesni_pclmul}
-.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7HAKAAD2BCQAuUAKAAA="
+.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7IAKAAD2BCQAuUAKAAA="
 20:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 20b
-.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcRwCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSACgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_aes_gcm_open_prepared_body_aesni_pclmul = sym super::aes::vg_aes_gcm_open_prepared_body_aesni_pclmul::vg_aes_gcm_open_prepared_body_aesni_pclmul,
     )
@@ -3556,11 +3556,11 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_aesni(ctx: *const 
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEEiLRCRYSIlEJBg="
 call {vg_aes_gcm_open_prepared_body_aesni}
-.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7HAKAAD2BCQAuUAKAAA="
+.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7IAKAAD2BCQAuUAKAAA="
 20:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 20b
-.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcRwCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSACgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_aes_gcm_open_prepared_body_aesni = sym super::aes::vg_aes_gcm_open_prepared_body_aesni::vg_aes_gcm_open_prepared_body_aesni,
     )
@@ -3948,11 +3948,11 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_pclmul(ctx: *const
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEEiLRCRYSIlEJBg="
 call {vg_aes_gcm_open_prepared_body_pclmul}
-.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7HAKAAD2BCQAuUAKAAA="
+.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7IAKAAD2BCQAuUAKAAA="
 20:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 20b
-.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcRwCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSACgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_aes_gcm_open_prepared_body_pclmul = sym super::aes::vg_aes_gcm_open_prepared_body_pclmul::vg_aes_gcm_open_prepared_body_pclmul,
     )
