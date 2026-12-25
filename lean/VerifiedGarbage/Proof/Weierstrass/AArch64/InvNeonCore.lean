@@ -486,7 +486,7 @@ def CoreInv (B : Addr) (L : Nat) (mL : Nat → Int) (minv : Nat) (x e0 : Int) (l
     (j : Nat) (t : State) : Prop :=
   ∃ a, Good L mL x e0 j a ∧ GIn (passOf B L mL minv a) lo minv t ∧ t.gpr .x4 = word (-a.y) ∧
     t.gpr .x2 = BitVec.ofNat 64 (count - j) ∧ t.rd = s0.rd ∧ t.wr = s0.wr ∧ t.sp = s0.sp ∧
-    t.v .v30 = s0.v .v30 ∧ ∀ r, r ∉ groupClob → t.gpr r = s0.gpr r
+    t.v .v30 = s0.v .v30 ∧ (∀ r, r ∉ groupClob → t.gpr r = s0.gpr r) ∧ SlotFrame B L s0.mem t.mem
 
 open VG.Proof.Divstep.Periodic (run_odd) in
 /-- One group of the core. -/
@@ -496,7 +496,7 @@ theorem group_step {B : Addr} {L : Nat} {mL : Nat → Int} {minv : Nat} {x e0 : 
     (hcap : (count + 1) * lsum mL L ≤ 2 ^ (30 * (L - 1)) * 2 ^ 29)
     (h : CoreInv B L mL minv x e0 lo count s0 j t) :
     WP isa (group lo mo c) t (CoreInv B L mL minv x e0 lo count s0 (j + 1)) := by
-  obtain ⟨a, hg, hin, hy, hx2, hrd, hwr, hsp, hv30, hfr⟩ := h
+  obtain ⟨a, hg, hin, hy, hx2, hrd, hwr, hsp, hv30, hfr, hfm⟩ := h
   set P := passOf B L mL minv a with hPdef
   have hPL : P.L = L := rfl
   have hP := passOk_of_good (B := B) hM hg (by omega) (by omega)
@@ -515,7 +515,7 @@ theorem group_step {B : Addr} {L : Nat} {mL : Nat → Int} {minv : Nat} {x e0 : 
   have hg' := next_good (B := B) (minv := minv) hM hg
     ((mul_le_mul_of_nonneg_right (by exact_mod_cast (show j + 2 ≤ count + 1 by omega)) hMpos.le).trans hcap)
   refine ⟨_, hg', ?_, by rw [nextAbs_y]; exact hu.x4, ?_, hu.rd.trans hrd, hu.wr.trans hwr, hu.sp.trans hsp, hu.v30.trans hv30,
-    fun r hr => (hu.frame r hr).trans (hfr r hr)⟩
+    fun r hr => (hu.frame r hr).trans (hfr r hr), hfm.trans hu.slots⟩
   · obtain ⟨⟨lF, lG, lD, lE⟩, rows, -⟩ := hg'
     obtain ⟨ru, rv, rq, rr⟩ := rows_abs rows
     refine ⟨?_, fun i hi => ?_, hu.mods, by rw [hu.x12]; show _ = word (nextAbs B L mL minv a).T.u; rw [nextAbs_T],
@@ -718,7 +718,7 @@ theorem core_ok {B : Addr} {L : Nat} {mL G E : Nat → Int} {minv : Nat} {lo mo 
     (hmd8 : md % 8 = 0) (hminv : minv = (VG.Proof.Mont.word s.mem base md).toNat) :
     WP isa (core lo mo md count c) s (fun u => ∃ a, Good L mL (lsum G L) (lsum E L) count a ∧
       GIn (passOf B L mL minv a) lo minv u ∧ u.rd = s.rd ∧ u.wr = s.wr ∧ u.sp = s.sp ∧
-      ∀ r, r ∉ groupClob → u.gpr r = s.gpr r) := by
+      (∀ r, r ∉ groupClob → u.gpr r = s.gpr r) ∧ SlotFrame B L s.mem u.mem) := by
   unfold core
   refine WP.seq_iff.mpr (WP.mono (setup_ok hp hmd hmd8 count) fun t ht => ?_)
   obtain ⟨x2, x4, x12, x13, x14, x15, v25, v31, v30, fr, m, rd, wr, sp⟩ := ht
@@ -726,9 +726,10 @@ theorem core_ok {B : Addr} {L : Nat} {mL G E : Nat → Int} {minv : Nat} {lo mo 
   have hL4 := hM.L4
   refine WP.mono (core_loop (s0 := t) hM hmo hc1 hc4 hL hcount h1 hcap
     ⟨abs0 mL G E, good0 hM hG hE hx he, ?_, by rw [x4]; rfl, by rw [x2]; rfl, rfl, rfl, rfl, rfl,
-      fun _ _ => rfl⟩)
-    fun u ⟨a, hg, hin, _, _, rdu, wru, spu, _, fru⟩ =>
-      ⟨a, hg, hin, rdu.trans rd, wru.trans wr, spu.trans sp, fun r hr => (fru r hr).trans (fr r hr)⟩
+      fun _ _ => rfl, SlotFrame.refl _ _ _⟩)
+    fun u ⟨a, hg, hin, _, _, rdu, wru, spu, _, fru, fmu⟩ =>
+      ⟨a, hg, hin, rdu.trans rd, wru.trans wr, spu.trans sp, fun r hr => (fru r hr).trans (fr r hr),
+        by rw [← m]; exact fmu⟩
   refine ⟨by rw [fr .x0 (by decide)]; exact hbase, fun i hi => by rw [m]; exact hslots i hi,
     fun k hk => by rw [m]; exact hmods k hk, x12, x13, x14, x15, ?_, rfl, rfl, v25, v31, v30, ?_, hL4,
     by rw [wr]; exact hreg, halign⟩

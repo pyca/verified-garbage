@@ -719,6 +719,24 @@ theorem read_slot_write (m : Mem) (B : Addr) {t i n : Nat} (ht : t < n) (hi : i 
   · subst t; exact read_write16 m _ v
   · exact Mem.read_write_sep (slot_sep B ht hi ‹_› hn) (by decide)
 
+/-- Memory unchanged but in the slots `0` to `L` from `B`. -/
+def SlotFrame (B : Addr) (L : Nat) (m m' : Mem) : Prop :=
+  ∀ x : Addr, 16 * (L + 1) ≤ (x - B).toNat → m' x = m x
+
+theorem SlotFrame.refl (B : Addr) (L : Nat) (m : Mem) : SlotFrame B L m m := fun _ _ => rfl
+
+theorem SlotFrame.trans {B : Addr} {L : Nat} {m₁ m₂ m₃ : Mem} (h₁ : SlotFrame B L m₁ m₂)
+    (h₂ : SlotFrame B L m₂ m₃) : SlotFrame B L m₁ m₃ := fun x hx => (h₂ x hx).trans (h₁ x hx)
+
+theorem SlotFrame.write (m : Mem) (B : Addr) {L i : Nat} (hi : i ≤ L) (v : BitVec 128) :
+    SlotFrame B L m (m.write (slotA B i) 16 v) := fun x hx => by
+  have e : (x - slotA B i).toNat = (x - B).toNat - 16 * i := by
+    have := (x - B).isLt
+    simp only [slotA, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat] at hx ⊢
+    have := x.isLt; have := B.isLt
+    omega
+  simp only [Mem.write, e, show ¬ ((x - B).toNat - 16 * i < 16) by omega, ite_false]
+
 
 /-- A pass of the limbs of a group: the entries' slots from `B` (entry `t + 1` holds limb `t`),
 the modulus' blocks after them (slot `L + 1 + c` holds limbs `4 c` to `4 c + 3`), the old limbs
@@ -829,7 +847,7 @@ theorem limb_step (P : Pass) (veil : BitVec 128) {i : Nat} (s : State) (hi : i <
     (hc : PassConsts P veil s) (h : LimbInv P veil i s) :
     WP isa (.block (limbCode (i % 4))) s fun s' => LimbInv P veil (i + 1) s' ∧ PassConsts P veil s' ∧
       (∀ r, r ≠ .x16 → r ≠ .x17 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
-      s'.v .v30 = s.v .v30 := by
+      s'.v .v30 = s.v .v30 ∧ SlotFrame P.B P.L s.mem s'.mem := by
   obtain ⟨hlane, hm, hA, hL4, hN⟩ := hP
   obtain ⟨h16, h17, hv1, hnew, hold, hmod, hp1, hp2⟩ := h
   have hl : InRegions (s.rd ++ s.wr) (s.gpr .x16 + 16#64) 16 := by
@@ -874,7 +892,7 @@ theorem limb_step (P : Pass) (veil : BitVec 128) {i : Nat} (s : State) (hi : i <
   have eprev : ∀ p : Nat → Int, prev p (i + 1) = acc p i := fun p => by simp [prev]
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨by rw [k25, c25], by rw [k29, c29], by rw [k26, c26u],
     by rw [k26, c26q], by rw [k27, c27v], by rw [k27, c27r], by rw [k28, c28d], by rw [k28, c28e]⟩,
-    egpr, erd, ewr, esp, k30⟩
+    egpr, erd, ewr, esp, k30, by rw [em, h16]; exact SlotFrame.write _ _ (by omega) _⟩
   · rw [e16, h16, slotA_succ]
   · rw [e17]; split
     · rw [h17, slotA_succ]; congr 1; omega
