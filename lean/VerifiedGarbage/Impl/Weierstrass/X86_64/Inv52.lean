@@ -375,7 +375,7 @@ def W8 : List Reg := [.r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
 def w (i : Nat) : Reg := W8.getD i .r8
 
 def finish : List Instr :=
-  updStart ++ (List.range 8).flatMap (updLimb false) ++
+  updStart ++ (List.range 8).flatMap (updLimb true) ++
   (List.range 8).map (fun j => .evStore (fr (STG + 32 * j)) (nxr j)) ++
   -- d's limbs to seven words (the top signed)
   [.mov .r8 (.mem (dl 1)), .mov .r9 (.reg .r8), .shift .shl .r8 52, .alu .or .r8 (.mem (dl 0)),
