@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.AArch64Sh
+public import VerifiedGarbage.Impl.Mont.AArch64
 
 /-!
 # Short Weierstrass curves on AArch64: the NEON core of the inversion by divsteps
@@ -13,12 +14,13 @@ by the matrix of the group before. The steps are those of crypto-notes'
 note 000002 (`gen/a64invert.go`), the update that of its
 `go/invert_arm64.s`, in a loop over chunks of four limbs.
 
-* `x0`: `L + 1` entries of 16 bytes, each XORed with `0x55…55` (the veil):
+* at `x0 + lo`: `L + 1` entries of 16 bytes, each XORed with `0x55…55` (the veil):
   entry 0 a header, entry `k + 1` the limbs `f_k, g_k` (words 0, 1 of its
   first 8 bytes) and `d_k, e_k` (words 0, 1 of the next 8) of 30 bits, two's
   complement in the top limb, `L = 4 (c + 1)`;
-* `x1`: the `L` limbs of 30 bits of the modulus `m` (32-bit words);
-* `x2`: `-m⁻¹ mod 2^30`; `x3`: the number of groups, ≥ 1; `x4`: `c`, 1 to 4.
+* at `x0 + mo`: the `L` limbs of 30 bits of the modulus `m` (32-bit words);
+* `minv = -m⁻¹ mod 2^30`, the number of groups `count ≥ 1`, and `c` (1 to 4) are
+  constants of the code.
 
 A group runs 30 steps on the low 62 bits of `f` and `g`, with markers that
 make the group's matrix readable from the result (`x5`, `x6`), while each
@@ -31,7 +33,10 @@ limb of `f, g, d, e` is multiplied by the matrix of the group before
 
 namespace VG.Impl.Weierstrass.AArch64.Neon
 
-open VG.AArch64
+open VG.AArch64 VG.Impl.Mont.AArch64
+
+/-- `d = x0 + off`. -/
+def addr (d : Reg) (off : Nat) : List Instr := const64 d (BitVec.ofNat 64 off) ++ [.add .x d .x0 d]
 
 /-- `x ^^^ 0x5555…55` (the veil). -/
 def veilX (d n : Reg) : Instr := .eorImm d n 0 0 60
@@ -88,11 +93,13 @@ def stepsLimbs (ks : List Nat) (after : Nat → Option Nat) : List Instr :=
   ks.flatMap fun k => stepCode k ++ match after k with | some j => limbCode j | none => []
 
 /-- The constants: `v25` the veil, `v29` the mask `2^30 - 1` in each word,
-`v30` holds `-m⁻¹` (from `x2`); the count into `x2`, `c` into `x19`; the
-counter and the matrix of a group before the first, the identity times
+`v30` holds `-m⁻¹ mod 2^30`; the number of groups in `x2`, `c` in `x19`;
+the counter and the matrix of a group before the first, the identity times
 `2^30`. -/
-def setup : List Instr :=
-  [.mov .x19 .x4, .vop (.ins .d2 .v30 0 .x2), .mov .x2 .x3, .vop (.moviB .v25 0x55),
+def setup (minv count c : Nat) : List Instr :=
+  const64 .x7 (BitVec.ofNat 64 minv) ++ [.vop (.ins .d2 .v30 0 .x7)] ++
+  const64 .x2 (BitVec.ofNat 64 count) ++ const64 .x19 (BitVec.ofNat 64 c) ++
+  [.vop (.moviB .v25 0x55),
     .movz .w .x7 0xffff 0, .movk .w .x7 0x3fff 1, .vop (.dup .s4 .v29 .x7),
     .movZr .x4, .movz .x .x12 0x4000 1, .movZr .x13, .movZr .x14, .mov .x15 .x12]
 
@@ -100,13 +107,13 @@ def setup : List Instr :=
 limbs times the last matrix (`x10`, `x11`), the matrix into `v26`, `v27`,
 the multiple of `m` for `d, e` into `v28`, the carries cleared, and the rows
 and their markers set; `x9` becomes `1 / (3 x10 ^ 2)` modulo `2^64`. -/
-def groupStart : List Instr :=
-  [.ldr .x .x5 .x0 16, .ldr .x .x7 .x0 32, veilX .x5 .x5, veilX .x7 .x7,
+def groupStart (lo mo : Nat) : List Instr :=
+  [.ldr .x .x5 .x0 (lo + 16), .ldr .x .x7 .x0 (lo + 32), veilX .x5 .x5, veilX .x7 .x7,
     .lsr .x .x6 .x5 32, .lsr .x .x8 .x7 32, .mov32 .x5 .x5, .mov32 .x7 .x7,
     .logicShift .orr .lsl .x .x5 .x5 .x7 30, .logicShift .orr .lsl .x .x6 .x6 .x8 30,
     .mul .x .x10 .x12 .x5, .madd .x .x10 .x13 .x6 .x10, .ubfx .x10 .x10 30 30,
     .mul .x .x11 .x14 .x5, .madd .x .x11 .x15 .x6 .x11, .ubfx .x11 .x11 30 30,
-    .ldrq .v0 .x0 16, .vop (.logic .eor .v0 .v0 .v25),
+    .ldrq .v0 .x0 (lo + 16), .vop (.logic .eor .v0 .v0 .v25),
     .vop (.dup .s4 .v26 .x12), .vop (.ins .s4 .v26 1 .x14),
     .vop (.dup .s4 .v27 .x13), .vop (.ins .s4 .v27 1 .x15),
     .vop (.dupE .s4 .v24 .v0 2), .vop (.mul .v28 .v26 .v24),
@@ -114,9 +121,9 @@ def groupStart : List Instr :=
     .vop (.dupE .s4 .v24 .v30 0), .vop (.mul .v28 .v28 .v24),
     .vop (.logic .and .v28 .v28 .v29),
     .vop (.movi0 .v16), .vop (.movi0 .v17),
-    .mov .x16 .x0, .mov .x17 .x1, .mov .x5 .x10, .lsl .x .x6 .x11 2,
+    .mov .x5 .x10, .lsl .x .x6 .x11 2,
     .orrImm .x8 .x11 1 3 0, .addShift .lsl .x .x9 .x10 .x10 1, .eorImm .x9 .x9 1 63 0,
-    .movz .x .x21 2 0] ++
+    .movz .x .x21 2 0] ++ addr .x16 lo ++ addr .x17 mo ++
   (List.replicate 3 [.mul .x .x7 .x10 .x9, .sub .x .x7 .x21 .x7, .mul .x .x9 .x9 .x7]).flatten
 
 /-- A group's end: the last limbs' carries stored, and the group's matrix
@@ -143,8 +150,8 @@ def tailAfter : Nat → Option Nat
 times steps 19 to 24 alone; steps 25 to 29 with the last four limbs. Steps
 1 to 24 in phase are steps `k` and `k + 6`, `k + 12`, `k + 18`: a step
 depends on its number only modulo 6. -/
-def group : Code Instr Cond :=
-  .seq (.block (groupStart ++ stepCode 0 ++ [.mov .x22 .x19]))
+def group (lo mo : Nat) : Code Instr Cond :=
+  .seq (.block (groupStart lo mo ++ stepCode 0 ++ [.mov .x22 .x19]))
     (.seq (.loop (.block (stepsLimbs [1, 2, 3, 4, 5, 6] chunkAfter ++ [.subImm .x .x22 .x22 1]))
         (.nonzero .x .x22))
       (.seq (.block [.movz .x .x22 4 0, .sub .x .x22 .x22 .x19])
@@ -154,7 +161,7 @@ def group : Code Instr Cond :=
           (.block (stepsLimbs [25, 26, 27, 28, 29] tailAfter ++ groupEnd)))))
 
 /-- The core: the setup, then the groups. -/
-def core : Code Instr Cond :=
-  .seq (.block setup) (.loop group (.nonzero .x .x2))
+def core (lo mo minv count c : Nat) : Code Instr Cond :=
+  .seq (.block (setup minv count c)) (.loop (group lo mo) (.nonzero .x .x2))
 
 end VG.Impl.Weierstrass.AArch64.Neon
