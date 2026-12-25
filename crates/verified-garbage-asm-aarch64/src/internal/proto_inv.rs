@@ -163,11 +163,12 @@ unsafe extern "C" fn divide_neon(_l: *mut [[u64; 2]; 19], _m: *const u32, _inv: 
 
 
 #[unsafe(naked)]
-unsafe extern "C" fn divide3_loop(_l: *mut [u64; 2], _m: *const u32, _inv: u64, _count: i64) {
+unsafe extern "C" fn divide3_loop2(_l: *mut [u64; 2], _m: *const u32, _inv: u64, _count: i64, _chunks: i64) {
     core::arch::naked_asm!(
         r#"
 	stp x19, x20, [sp, #-32]!
 	stp x21, x22, [sp, #16]
+	mov x19, x4
 	fmov d30, x2
 	mov x2, x3
 	movi v25.16b, #0x55
@@ -227,7 +228,7 @@ unsafe extern "C" fn divide3_loop(_l: *mut [u64; 2], _m: *const u32, _inv: u64, 
 	ccmp x4, #0, #0, ne
 	csel x5, x8, x5, le
 	csneg x20, x4, x4, le
-	mov x22, #4
+	mov x22, x19
 2:
 	tst x6, #2
 	sub x7, x6, x5, lsl #1
@@ -326,6 +327,51 @@ unsafe extern "C" fn divide3_loop(_l: *mut [u64; 2], _m: *const u32, _inv: u64, 
 	str q0, [x16], #16
 	subs x22, x22, #1
 	b.ne 2b
+	cmp x19, #4
+	b.eq 3f
+	tst x6, #2
+	sub x7, x6, x5, lsl #1
+	asr x8, x6, #1
+	csel x6, x7, x6, ne
+	ccmp x20, #0, #8, ne
+	csel x5, x8, x5, ge
+	csinc x20, x4, x20, ge
+	tst x6, #4
+	asr x8, x6, #2
+	add x7, x8, x5
+	csel x6, x7, x8, ne
+	ccmp x20, #0, #8, ne
+	csel x5, x8, x5, ge
+	csinv x4, x20, x20, ge
+	tst x6, #2
+	sub x7, x6, x5, lsl #1
+	asr x8, x6, #1
+	csel x6, x7, x6, ne
+	ccmp x4, #0, #0, ne
+	csel x5, x8, x5, le
+	csneg x20, x4, x4, le
+	tst x6, #4
+	asr x8, x6, #2
+	sub x7, x8, x5
+	csel x6, x7, x8, ne
+	ccmp x20, #0, #8, ne
+	csel x5, x8, x5, ge
+	csinc x20, x4, x20, ge
+	tst x6, #2
+	add x7, x6, x5, lsl #1
+	asr x8, x6, #1
+	csel x6, x7, x6, ne
+	ccmp x20, #0, #8, ne
+	csel x5, x8, x5, ge
+	csinv x4, x20, x20, ge
+	tst x6, #4
+	asr x8, x6, #2
+	sub x7, x8, x5
+	csel x6, x7, x8, ne
+	ccmp x4, #0, #0, ne
+	csel x5, x8, x5, le
+	csneg x20, x4, x4, le
+3:
 	tst x6, #2
 	sub x7, x6, x5, lsl #1
 	asr x8, x6, #1
@@ -528,7 +574,7 @@ unsafe fn proto_inv3(out: *mut u64, x: *const u64, m: *const u64, nw: usize, min
     let f = mm;
     let mut b = 64 * nw;
     while b > 0 && (mm[(b - 1) / 64] >> ((b - 1) % 64)) & 1 == 0 { b -= 1; }
-    let (nl, groups) = (20usize, if b <= 384 { 34i64 } else { 46 });
+    let (nl, groups) = if b <= 384 { (16usize, 34i64) } else { (20, 46) };
     let mut l = [[VEIL; 2]; 21];
     let mut ml = [0u32; 24];
     for k in 0..nl {
@@ -536,7 +582,7 @@ unsafe fn proto_inv3(out: *mut u64, x: *const u64, m: *const u64, nw: usize, min
         l[k + 1][1] = ((limb30n(&e, k, nl) as u32 as u64) << 32) ^ VEIL;
         ml[k] = limb30n(&mm, k, nl) as u32;
     }
-    divide3_loop(l.as_mut_ptr(), ml.as_ptr(), minv, groups + 1);
+    divide3_loop2(l.as_mut_ptr(), ml.as_ptr(), minv, groups + 1, nl as i64 / 4 - 1);
     let mut d = [0u64; W];
     for k in 0..nl {
         let dk: i64 = if k < nl - 1 { ((l[k + 1][1] ^ VEIL) & 0xffff_ffff) as i64 } else { (l[k + 1][1] ^ VEIL) as u32 as i32 as i64 };
