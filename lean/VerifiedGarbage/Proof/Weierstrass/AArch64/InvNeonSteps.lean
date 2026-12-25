@@ -828,7 +828,8 @@ theorem limb_step (P : Pass) (veil : BitVec 128) {i : Nat} (s : State) (hi : i <
     (hw : ∀ t < P.L + 1 + P.L / 4, InRegions s.wr (slotA P.B t) 16)
     (hc : PassConsts P veil s) (h : LimbInv P veil i s) :
     WP isa (.block (limbCode (i % 4))) s fun s' => LimbInv P veil (i + 1) s' ∧ PassConsts P veil s' ∧
-      (∀ r, r ≠ .x16 → r ≠ .x17 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
+      (∀ r, r ≠ .x16 → r ≠ .x17 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
+      s'.v .v30 = s.v .v30 := by
   obtain ⟨hlane, hm, hA, hL4, hN⟩ := hP
   obtain ⟨h16, h17, hv1, hnew, hold, hmod, hp1, hp2⟩ := h
   have hl : InRegions (s.rd ++ s.wr) (s.gpr .x16 + 16#64) 16 := by
@@ -858,22 +859,22 @@ theorem limb_step (P : Pass) (veil : BitVec 128) {i : Nat} (s : State) (hi : i <
   rw [hW, hV1, pairOf_mod, hp1, hp2, hacc] at e1 e2 em
   have pq : pairOf (i + 1 + 3) = pairOf (i % 4) := by
     unfold pairOf; rw [show (i + 1 + 3) % 4 = i % 4 % 4 by omega]
-  have hne : ∀ r : VReg, r = (pairOf (i % 4)).1 ∨ r = (pairOf (i % 4)).2 → r ∉ [VReg.v25, .v26, .v27, .v28, .v29] := by
+  have hne : ∀ r : VReg, r = (pairOf (i % 4)).1 ∨ r = (pairOf (i % 4)).2 → r ∉ [VReg.v25, .v26, .v27, .v28, .v29, .v30] := by
     intro r hr
     have : i % 4 % 4 = 0 ∨ i % 4 % 4 = 1 ∨ i % 4 % 4 = 2 ∨ i % 4 % 4 = 3 := by omega
     unfold pairOf at hr
     rcases this with h | h | h | h <;> rw [h] at hr <;> rcases hr with rfl | rfl <;> decide
-  have keep : ∀ r ∈ [VReg.v25, .v26, .v27, .v28, .v29], s'.v r = s.v r := by
+  have keep : ∀ r ∈ [VReg.v25, .v26, .v27, .v28, .v29, .v30], s'.v r = s.v r := by
     intro r hr
     refine ev r (by rintro rfl; simp at hr) (by rintro rfl; simp at hr) (fun e => hne r (.inl e) hr)
       (fun e => hne r (.inr e) hr)
   simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at keep
-  obtain ⟨k25, k26, k27, k28, k29⟩ := keep
+  obtain ⟨k25, k26, k27, k28, k29, k30⟩ := keep
   have eacc : ∀ p : Nat → Int, acc p i = p i + prev p i / 2 ^ 30 := fun p => acc_eq p i
   have eprev : ∀ p : Nat → Int, prev p (i + 1) = acc p i := fun p => by simp [prev]
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨by rw [k25, c25], by rw [k29, c29], by rw [k26, c26u],
     by rw [k26, c26q], by rw [k27, c27v], by rw [k27, c27r], by rw [k28, c28d], by rw [k28, c28e]⟩,
-    egpr, erd, ewr, esp⟩
+    egpr, erd, ewr, esp, k30⟩
   · rw [e16, h16, slotA_succ]
   · rw [e17]; split
     · rw [h17, slotA_succ]; congr 1; omega

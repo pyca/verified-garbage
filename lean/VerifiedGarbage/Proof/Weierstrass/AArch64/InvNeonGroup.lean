@@ -31,7 +31,7 @@ abbrev unitRegs : List Reg := [.x1, .x4, .x5, .x6, .x7, .x8, .x16, .x17]
 /-- A group after `K` steps and `i` limbs, from the rows `w0` and the state `s0`. -/
 def GInv (P : Pass) (veil : BitVec 128) (w0 : Rows) (s0 : State) (K i : Nat) (s : State) : Prop :=
   rowsOf s = wrun K w0 ∧ LimbInv P veil i s ∧ PassConsts P veil s ∧
-  (∀ r, r ∉ unitRegs → s.gpr r = s0.gpr r) ∧ s.rd = s0.rd ∧ s.wr = s0.wr ∧ s.sp = s0.sp
+  (∀ r, r ∉ unitRegs → s.gpr r = s0.gpr r) ∧ s.rd = s0.rd ∧ s.wr = s0.wr ∧ s.sp = s0.sp ∧ s.v .v30 = s0.v .v30
 
 theorem wstep_six {k : Nat} (hk : 0 < k) : wstep (k + 6) = wstep k := by
   funext w
@@ -53,7 +53,7 @@ theorem unit_ok {P : Pass} {veil : BitVec 128} {w0 : Rows} {s0 s : State} {K i :
     (hw : ∀ t < P.L + 1 + P.L / 4, InRegions s0.wr (slotA P.B t) 16) (h : GInv P veil w0 s0 K i s) :
     WP isa (.block (stepCode k ++ limbsOpt oj)) s
       (GInv P veil w0 s0 (K + 1) (if oj.isSome then i + 1 else i)) := by
-  obtain ⟨hr, hl, hc, hg, hrd, hwr, hsp⟩ := h
+  obtain ⟨hr, hl, hc, hg, hrd, hwr, hsp, h30⟩ := h
   apply WP.block_append
   rw [hk.1]
   refine WP.mono (stepCode_ok s K) fun s1 ⟨h1r, ⟨k1g, k1m, k1v, k1rd, k1wr, k1sp⟩⟩ => ?_
@@ -69,12 +69,13 @@ theorem unit_ok {P : Pass} {veil : BitVec 128} {w0 : Rows} {s0 s : State} {K i :
       rcases hm with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)), hg r hr']
   cases oj with
   | none =>
-    exact WP.block_nil ⟨hr1, hl1, hc1, hg1, by rw [k1rd, hrd], by rw [k1wr, hwr], by rw [k1sp, hsp]⟩
+    exact WP.block_nil ⟨hr1, hl1, hc1, hg1, by rw [k1rd, hrd], by rw [k1wr, hwr], by rw [k1sp, hsp], by rw [k1v, h30]⟩
   | some j =>
     show WP isa (.block (limbCode j)) s1 _
     obtain ⟨rfl, hi⟩ := hj j rfl
-    refine WP.mono (limb_step P veil s1 hi hP (by rw [k1wr, hwr]; exact hw) hc1 hl1) fun s2 ⟨h2l, h2c, h2g, h2rd, h2wr, h2sp⟩ => ?_
-    refine ⟨?_, h2l, h2c, ?_, by rw [h2rd, k1rd, hrd], by rw [h2wr, k1wr, hwr], by rw [h2sp, k1sp, hsp]⟩
+    refine WP.mono (limb_step P veil s1 hi hP (by rw [k1wr, hwr]; exact hw) hc1 hl1) fun s2 ⟨h2l, h2c, h2g, h2rd, h2wr, h2sp, h2v⟩ => ?_
+    refine ⟨?_, h2l, h2c, ?_, by rw [h2rd, k1rd, hrd], by rw [h2wr, k1wr, hwr], by rw [h2sp, k1sp, hsp],
+      by rw [h2v, k1v, h30]⟩
     · rw [← hr1]; simp only [rowsOf, h2g .x1 (by decide) (by decide), h2g .x4 (by decide) (by decide),
         h2g .x5 (by decide) (by decide), h2g .x6 (by decide) (by decide), h2g .x8 (by decide) (by decide)]
     · intro r hr'
@@ -136,7 +137,7 @@ def CInv (P : Pass) (veil : BitVec 128) (w0 : Rows) (s00 : State) (K i : Nat) (x
     Prop :=
   rowsOf s = wrun K w0 ∧ LimbInv P veil i s ∧ PassConsts P veil s ∧
   (∀ r, r ∉ unitRegs → r ≠ .x3 → s.gpr r = s00.gpr r) ∧ s.gpr .x3 = x3v ∧
-  s.rd = s00.rd ∧ s.wr = s00.wr ∧ s.sp = s00.sp
+  s.rd = s00.rd ∧ s.wr = s00.wr ∧ s.sp = s00.sp ∧ s.v .v30 = s00.v .v30
 
 /-- A loop body's steps and limbs, then `x3 - 1`. -/
 theorem body_ok {P : Pass} {veil : BitVec 128} {w0 : Rows} {s00 : State} (hP : PassOk P)
@@ -144,14 +145,14 @@ theorem body_ok {P : Pass} {veil : BitVec 128} {w0 : Rows} {s00 : State} (hP : P
     {K i : Nat} (hf : Fits P.L after ks K i) {x3v : BitVec 64} {s : State} (h : CInv P veil w0 s00 K i x3v s) :
     WP isa (.block (stepsLimbs ks after ++ ([.subImm .x .x3 .x3 1] : List Instr))) s
       (CInv P veil w0 s00 (K + ks.length) (endI after ks i) (x3v - 1)) := by
-  obtain ⟨hr, hl, hc, hg, h3, hrd, hwr, hsp⟩ := h
+  obtain ⟨hr, hl, hc, hg, h3, hrd, hwr, hsp, h30⟩ := h
   apply WP.block_append
   refine WP.mono (stepsLimbs_ok (s0 := s) hP (by rw [hwr]; exact hw) after ks K i s hf
-    ⟨hr, hl, hc, fun _ _ => rfl, rfl, rfl, rfl⟩) fun s1 ⟨h1r, h1l, h1c, h1g, h1rd, h1wr, h1sp⟩ => ?_
+    ⟨hr, hl, hc, fun _ _ => rfl, rfl, rfl, rfl, rfl⟩) fun s1 ⟨h1r, h1l, h1c, h1g, h1rd, h1wr, h1sp, h1v⟩ => ?_
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x, Size.bits,
     show 1 < 4096 from by decide, ite_true, Option.some.injEq, exists_eq_left']
-  refine ⟨?_, ?_, ?_, fun r hr h3' => ?_, ?_, h1rd.trans hrd, h1wr.trans hwr, h1sp.trans hsp⟩
+  refine ⟨?_, ?_, ?_, fun r hr h3' => ?_, ?_, h1rd.trans hrd, h1wr.trans hwr, h1sp.trans hsp, ?_⟩
   · simpa only [rowsOf, RegUpd.gpr_write, reduceCtorEq, ite_false] using h1r
   · simpa only [LimbInv, RegUpd.gpr_write, RegUpd.mem_write, RegUpd.v_write, reduceCtorEq, ite_false] using h1l
   · simpa only [PassConsts, RegUpd.v_write] using h1c
@@ -159,6 +160,7 @@ theorem body_ok {P : Pass} {veil : BitVec 128} {w0 : Rows} {s00 : State} (hP : P
     exact (h1g r hr).trans (hg r hr h3')
   · simp only [RegUpd.gpr_write, ite_true]
     rw [BitVec.setWidth_eq, h1g .x3 (by decide), h3]; rfl
+  · rw [RegUpd.v_write, h1v, h30]
 
 /-- A counted loop of steps and limbs, `n` times. -/
 theorem loop_ok {P : Pass} {veil : BitVec 128} {w0 : Rows} {s00 : State} (hP : PassOk P)
@@ -221,10 +223,10 @@ theorem fits_last {L i : Nat} (hi : i + 4 ≤ L) (h4 : i % 4 = 0) : Fits L tailA
 theorem const_x3_ok {P : Pass} {veil : BitVec 128} {w0 : Rows} {s00 : State} {K i : Nat} {x v : BitVec 64}
     {s : State} (h : CInv P veil w0 s00 K i x s) :
     WP isa (.block (VG.Impl.Mont.AArch64.const64 .x3 v)) s (CInv P veil w0 s00 K i v) := by
-  obtain ⟨hr, hl, hc, hg, h3, hrd, hwr, hsp⟩ := h
+  obtain ⟨hr, hl, hc, hg, h3, hrd, hwr, hsp, h30⟩ := h
   refine WP.mono (VG.Proof.Mont.AArch64.const64_run s .x3 v) fun t e => ?_
   subst e
-  refine ⟨?_, ?_, ?_, fun r hr h3' => ?_, ?_, hrd, hwr, hsp⟩
+  refine ⟨?_, ?_, ?_, fun r hr h3' => ?_, ?_, hrd, hwr, hsp, by rw [RegUpd.v_write, h30]⟩
   · simpa only [rowsOf, RegUpd.gpr_write, reduceCtorEq, ite_false] using hr
   · simpa only [LimbInv, RegUpd.gpr_write, RegUpd.mem_write, RegUpd.v_write, reduceCtorEq, ite_false] using hl
   · simpa only [PassConsts, RegUpd.v_write] using hc
@@ -255,13 +257,13 @@ theorem group_mid {P : Pass} {veil : BitVec 128} {w0 : Rows} {s00 : State} (hP :
   have last : ∀ t, CInv P veil w0 s00 25 (4 * c) 0#64 t →
       WP isa (.block (stepsLimbs [25, 26, 27, 28, 29] tailAfter)) t (CInv P veil w0 s00 30 P.L 0#64) := by
     intro t ht
-    obtain ⟨hr, hl, hc, hg, h3, hrd, hwr, hsp⟩ := ht
+    obtain ⟨hr, hl, hc, hg, h3, hrd, hwr, hsp, h30⟩ := ht
     refine WP.mono (stepsLimbs_ok (s0 := t) hP (by rw [hwr]; exact hw) tailAfter [25, 26, 27, 28, 29] 25 (4 * c) t
-      (fits_last (by omega) (by omega)) ⟨hr, hl, hc, fun _ _ => rfl, rfl, rfl, rfl⟩)
-      fun u ⟨h1r, h1l, h1c, h1g, h1rd, h1wr, h1sp⟩ => ?_
+      (fits_last (by omega) (by omega)) ⟨hr, hl, hc, fun _ _ => rfl, rfl, rfl, rfl, rfl⟩)
+      fun u ⟨h1r, h1l, h1c, h1g, h1rd, h1wr, h1sp, h1v⟩ => ?_
     rw [endL] at h1l
     exact ⟨h1r, h1l, h1c, fun r hr h3' => (h1g r hr).trans (hg r hr h3'), (h1g .x3 (by decide)).trans h3,
-      h1rd.trans hrd, h1wr.trans hwr, h1sp.trans hsp⟩
+      h1rd.trans hrd, h1wr.trans hwr, h1sp.trans hsp, h1v.trans h30⟩
   have chunks := loop_ok (K0 := 1) (i0 := 0) (d := 4) (n := c) (ks := [1, 2, 3, 4, 5, 6]) (after := chunkAfter)
     hP hw (by omega) (by omega)
     (fun m hm => ⟨by
@@ -660,10 +662,10 @@ theorem step0_ok {P : Pass} {s t : State} (hP : PassOk P) (h : GStart P s t)
       (CInv P V128 (rowsOf t) t 1 0 (BitVec.ofNat 64 c)) := by
   apply WP.block_append
   have u := unit_ok (P := P) (veil := V128) (w0 := rowsOf t) (s0 := t) (K := 0) (i := 0) 0 ⟨rfl, rfl⟩ none
-    (fun _ h => absurd h (by simp)) hP (by rw [h.wr]; exact hw) ⟨rfl, h.limb, h.consts, fun _ _ => rfl, rfl, rfl, rfl⟩
+    (fun _ h => absurd h (by simp)) hP (by rw [h.wr]; exact hw) ⟨rfl, h.limb, h.consts, fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
   simp only [limbsOpt, List.append_nil, Option.isSome_none, Bool.false_eq_true, ↓reduceIte, Nat.zero_add] at u
-  refine WP.mono u fun t1 ⟨h1r, h1l, h1c, h1g, h1rd, h1wr, h1sp⟩ => ?_
-  exact const_x3_ok ⟨h1r, h1l, h1c, fun r hr _ => h1g r hr, rfl, h1rd, h1wr, h1sp⟩
+  refine WP.mono u fun t1 ⟨h1r, h1l, h1c, h1g, h1rd, h1wr, h1sp, h1v⟩ => ?_
+  exact const_x3_ok ⟨h1r, h1l, h1c, fun r hr _ => h1g r hr, rfl, h1rd, h1wr, h1sp, h1v⟩
 
 
 /-! ## A group's end -/
