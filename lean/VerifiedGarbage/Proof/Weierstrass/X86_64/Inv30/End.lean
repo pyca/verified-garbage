@@ -365,21 +365,21 @@ theorem bnd6_ok (s : State) :
   sfr
 
 theorem boundaryScalar_eq : boundaryScalar rotB =
-    [.movImm64 .r12 0x200000000, .lea .r13 { base := .r9, index := some .r12 },
+    ([.movImm64 .r12 0x200000000, .lea .r13 { base := .r9, index := some .r12 },
       .shift .sar .r13 34, .lea .r14 { base := .rbx, index := some .r12, scale := 2 }, .shift .sar .r14 35,
-      .mov .r15 (.reg .r9), .mov .rax (.reg .rbx), .mov .rbp (.reg .rdi)] ++
-    ([.mov .rcx (.mem (fr LL)), .alu .and .r9 (.imm (-64)), .imul .r9 .rcx,
-      .mov .rdx (.mem (fr J64)), .imul .rdx .r13, .alu .add .r9 (.reg .rdx), .mov32 .r9 (.reg .r9)] ++
-    ([.mov .rbx (.reg .rax), .alu .and .rbx (.imm (-128)), .imul .rbx .rcx,
-      .mov .rdx (.mem (fr J128)), .imul .rdx .r14, .alu .add .rbx (.reg .rdx)] ++
-    ([.alu .and .rbx (.mem (fr MASK33)), .alu .or .rbx (.mem (fr C60))] ++
-    ([.mov .r12 (.reg .r9), .shift .shr .r12 6, .mov .rdx (.reg .rbx), .shift .shr .rdx 7,
-      .alu32 .and .rdx (.imm 0x3ffffff), .store (fr G0) .rdx] ++
-    ([.mov .rcx (.mem (fr G0B)), .mov .rsi (.reg .rcx), .imul .rcx .r13, .alu .and .r15 (.imm (-64)),
+      .mov .r15 (.reg .r9), .mov .rax (.reg .rbx), .mov .rbp (.reg .rdi)] : List Instr) ++
+    (([.mov .rcx (.mem (fr LL)), .alu .and .r9 (.imm (-64)), .imul .r9 .rcx,
+      .mov .rdx (.mem (fr J64)), .imul .rdx .r13, .alu .add .r9 (.reg .rdx), .mov32 .r9 (.reg .r9)] : List Instr) ++
+    (([.mov .rbx (.reg .rax), .alu .and .rbx (.imm (-128)), .imul .rbx .rcx,
+      .mov .rdx (.mem (fr J128)), .imul .rdx .r14, .alu .add .rbx (.reg .rdx)] : List Instr) ++
+    (([.alu .and .rbx (.mem (fr MASK33)), .alu .or .rbx (.mem (fr C60))] : List Instr) ++
+    (([.mov .r12 (.reg .r9), .shift .shr .r12 6, .mov .rdx (.reg .rbx), .shift .shr .rdx 7,
+      .alu32 .and .rdx (.imm 0x3ffffff), .store (fr G0) .rdx] : List Instr) ++
+    (([.mov .rcx (.mem (fr G0B)), .mov .rsi (.reg .rcx), .imul .rcx .r13, .alu .and .r15 (.imm (-64)),
       .shift .shl .r15 19, .alu .sub .r15 (.reg .rcx), .mov .rdx (.mem (fr FIB)), .imul .r15 .rdx,
-      .shift .shl .r15 32, .shift .sar .r15 32] ++
-    [.imul .rsi .r14, .alu .and .rax (.imm (-128)), .shift .shl .rax 18, .alu .sub .rax (.reg .rsi),
-      .imul .rax .rdx, .shift .shl .rax 32, .shift .sar .rax 32]))))) := by decide
+      .shift .shl .r15 32, .shift .sar .r15 32] : List Instr) ++
+    (([.imul .rsi .r14, .alu .and .rax (.imm (-128)), .shift .shl .rax 18, .alu .sub .rax (.reg .rsi),
+      .imul .rax .rdx, .shift .shl .rax 32, .shift .sar .rax 32] : List Instr))))))) := by decide
 
 /-- The registers the boundary's scalar part writes. -/
 def bndRegs : List Reg := [.r9, .rbx, .rcx, .rdx, .rsi, .rbp, .r12, .r13, .r14, .r15, .rax]
