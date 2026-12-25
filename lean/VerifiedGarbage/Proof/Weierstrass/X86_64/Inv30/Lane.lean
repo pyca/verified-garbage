@@ -9,6 +9,8 @@ public import VerifiedGarbage.Proof.Framework.PowLit
 import Mathlib.Tactic.Positivity
 public import Mathlib.Data.Int.ModEq
 
+-- separate module: the lane's arithmetic, with Mathlib's algebra, apart from the machine's steps.
+
 /-!
 # The P-384 AVX2 inversion on x86-64: one lane of the update
 

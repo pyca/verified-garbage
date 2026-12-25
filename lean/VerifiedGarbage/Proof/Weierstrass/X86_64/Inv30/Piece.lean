@@ -1,0 +1,557 @@
+module
+
+public import VerifiedGarbage.Proof.Poly1305.X86_64.Avx2.Sym
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv30.Lane
+public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv30
+import VerifiedGarbage.Proof.Framework.X86_64.Avx
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Framework.X86_64.Steps
+
+/-!
+# The P-384 AVX2 inversion on x86-64: the update, quadword by quadword
+
+The update of the lanes (`Impl.Weierstrass.X86_64.Inv30.piece`) runs
+`VEX.256` instructions, each writing one register (`setV .l256`), and
+reads and writes the frame at `rsp`. `VSet s s' d f` says that `s'` is `s`
+with quadword `k` of `ymm d` set to `f k`; each instruction of the update
+gives one (`vs_*`, `ex_*`), and a register's quadwords (`qw`) are read
+through it (`VSet.qw_eq`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Weierstrass.X86_64.Inv30
+
+open VG VG.X86_64
+open VG.Proof.Poly1305.X86_64.Avx2 (qw qword256_ymm qw_setV256 qword_paddq qword_and qword_psrlq qword_pmuludq qword_app0
+  qword_app1 dword_lo qword_eq)
+
+/-- `s'` is `s` with quadword `k` of `ymm d` set to `f k`. -/
+def VSet (s s' : State) (d : XReg) (f : Nat → BitVec 64) : Prop :=
+  ∃ lo hi : BitVec 128, s' = s.setV .l256 d lo hi ∧ ∀ k, k < 4 → qword (if k / 2 = 0 then lo else hi) (k % 2) = f k
+
+/-- What a write of a vector register leaves. -/
+structure VKeep (s s' : State) : Prop where
+  gpr : s'.gpr = s.gpr
+  mem : s'.mem = s.mem
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+  kreg : s'.kreg = s.kreg
+  mxcsr : s'.mxcsr = s.mxcsr
+  cf : s'.cf = s.cf
+  zf : s'.zf = s.zf
+  sf : s'.sf = s.sf
+  of : s'.of = s.of
+  syms : s'.syms = s.syms
+  unknowns : s'.unknowns = s.unknowns
+
+theorem VKeep.refl (s : State) : VKeep s s := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+theorem VKeep.trans {s t u : State} (h : VKeep s t) (h' : VKeep t u) : VKeep s u :=
+  ⟨h'.gpr.trans h.gpr, h'.mem.trans h.mem, h'.rd.trans h.rd, h'.wr.trans h.wr, h'.kreg.trans h.kreg,
+    h'.mxcsr.trans h.mxcsr, h'.cf.trans h.cf, h'.zf.trans h.zf, h'.sf.trans h.sf, h'.of.trans h.of,
+    h'.syms.trans h.syms, h'.unknowns.trans h.unknowns⟩
+
+theorem VKeep.setV (s : State) (d : XReg) (lo hi : BitVec 128) : VKeep s (s.setV .l256 d lo hi) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+namespace VSet
+
+variable {s s' : State} {d : XReg} {f : Nat → BitVec 64}
+
+theorem qw_eq (h : VSet s s' d f) (r : XReg) {k : Nat} (hk : k < 4) :
+    qw s' r k = if r = d then f k else qw s r k := by
+  obtain ⟨lo, hi, rfl, hv⟩ := h
+  rw [qw_setV256, hv k hk]
+
+theorem keep (h : VSet s s' d f) : VKeep s s' := by
+  obtain ⟨lo, hi, rfl, -⟩ := h
+  exact VKeep.setV s d lo hi
+
+end VSet
+
+/-! ## Quadwords of the operations -/
+
+/-- `vpmuldq` in a quadword: the product of the low doublewords as signed numbers. -/
+theorem qword_pmuldq (x y : BitVec 128) {i : Nat} (hi : i < 2) :
+    qword (XBinOp.eval .pmuldq x y) i = mulS (qword x i) (qword y i) := by
+  rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl
+  · have ex := dword_lo x 0; have ey := dword_lo y 0
+    simp only [Nat.mul_zero] at ex ey
+    simp only [XBinOp.eval, qword_app0, mulS, lo32, ex, ey]
+  · have ex := dword_lo x 1; have ey := dword_lo y 1
+    simp only [Nat.mul_one] at ex ey
+    simp only [XBinOp.eval, qword_app1, mulS, lo32, ex, ey]
+
+/-- `vpmuludq` in a quadword, as `mulU`. -/
+theorem qword_pmuludq' (x y : BitVec 128) {i : Nat} (hi : i < 2) :
+    qword (XBinOp.eval .pmuludq x y) i = mulU (qword x i) (qword y i) := by
+  rw [qword_pmuludq x y hi]; rfl
+
+/-- `vpshufd` by `0x4e` exchanges the quadwords of each half. -/
+theorem qword_shuf4e (x : BitVec 128) {i : Nat} (hi : i < 2) :
+    qword (shufDwords x 0x4e) i = qword x (1 - i) := by
+  have e : shufDwords x 0x4e = ofDwords (dword x 2) (dword x 3) (dword x 0) (dword x 1) := rfl
+  rw [e, VG.Proof.Poly1305.X86_64.Avx2.qword_ofDwords _ _ _ _ hi]
+  rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl
+  · exact (qword_eq x 1).symm
+  · exact (qword_eq x 0).symm
+
+/-! ## Each instruction -/
+
+/-- A lane-wise binary operation of `VEX.256`. -/
+theorem vs_bin (s : State) (op : VBinOp) (d a b : XReg) {g : BitVec 64 → BitVec 64 → BitVec 64}
+    (hg : ∀ x y i, i < 2 → qword (op.sse.eval x y) i = g (qword x i) (qword y i)) :
+    VSet s ((VOp.vbin op .l256 d a b).exec s) d fun k => g (qw s a k) (qw s b k) := by
+  refine ⟨_, _, rfl, fun k hk => ?_⟩
+  rcases cases4 hk with rfl | rfl | rfl | rfl <;> exact hg _ _ _ (by decide)
+
+theorem vs_add (s : State) (d a b : XReg) :
+    VSet s ((VOp.vbin .vpaddq .l256 d a b).exec s) d fun k => qw s a k + qw s b k :=
+  vs_bin s .vpaddq d a b fun x y _ hi => by simp only [reduceVBinOpSse]; exact qword_paddq x y hi
+
+theorem vs_and (s : State) (d a b : XReg) :
+    VSet s ((VOp.vbin .vpand .l256 d a b).exec s) d fun k => qw s a k &&& qw s b k :=
+  vs_bin s .vpand d a b fun x y i _ => by simp only [reduceVBinOpSse, XBinOp.eval]; exact qword_and x y i
+
+theorem vs_muldq (s : State) (d a b : XReg) :
+    VSet s ((VOp.vbin .vpmuldq .l256 d a b).exec s) d fun k => mulS (qw s a k) (qw s b k) :=
+  vs_bin s .vpmuldq d a b fun x y _ hi => by simp only [reduceVBinOpSse]; exact qword_pmuldq x y hi
+
+theorem vs_xor_self (s : State) (d a : XReg) :
+    VSet s ((VOp.vbin .vpxor .l256 d a a).exec s) d fun _ => 0 := by
+  refine ⟨_, _, rfl, fun k hk => ?_⟩
+  simp only [reduceVBinOpSse, XBinOp.eval, BitVec.xor_self]
+  rcases cases4 hk with rfl | rfl | rfl | rfl <;> simp [qword]
+
+theorem vs_srlq (s : State) (d a : XReg) {n : BitVec 8} (hn : n.toNat < 64) :
+    VSet s ((VOp.vshift .psrlq .l256 d a n).exec s) d fun k => qw s a k >>> n.toNat := by
+  refine ⟨_, _, rfl, fun k hk => ?_⟩
+  rcases cases4 hk with rfl | rfl | rfl | rfl <;> exact qword_psrlq _ hn (by decide)
+
+theorem vs_shuf4e (s : State) (d a : XReg) :
+    VSet s ((VOp.vpshufd .l256 d a 0x4e).exec s) d fun k => qw s a (k ^^^ 1) := by
+  refine ⟨_, _, rfl, fun k hk => ?_⟩
+  rcases cases4 hk with rfl | rfl | rfl | rfl <;> exact qword_shuf4e _ (by decide)
+
+/-- `vmovdqu` from memory, 32 bytes. -/
+theorem ex_load (s : State) (d : XReg) (m : MemOp) (hin : InRegions (s.rd ++ s.wr) (s.ea m) 32) :
+    ∃ s', exec (.vmovdquLoad .l256 d m) s = some s' ∧
+      VSet s s' d fun k => qword256 (s.mem.readW (s.ea m) 256) k := by
+  refine ⟨s.setV .l256 d ((s.mem.readW (s.ea m) 256).extractLsb' 0 128) ((s.mem.readW (s.ea m) 256).extractLsb' 128 128),
+    by simp only [reduceExec, State.load256, hin, ite_true, Option.map_some], _, _, rfl, fun k hk => ?_⟩
+  dsimp only
+  rw [VG.Proof.Poly1305.X86_64.Avx2.qword256_eq]
+  rcases cases4 hk with rfl | rfl | rfl | rfl <;> rfl
+
+/-- A lane-wise binary operation of `VEX.256` with its second source 32 bytes of memory. -/
+theorem ex_binM (s : State) (op : VBinOp) (d a : XReg) (m : MemOp) {g : BitVec 64 → BitVec 64 → BitVec 64}
+    (hg : ∀ x y i, i < 2 → qword (op.sse.eval x y) i = g (qword x i) (qword y i))
+    (hin : InRegions (s.rd ++ s.wr) (s.ea m) 32) :
+    ∃ s', exec (.vbinLoad op .l256 d a m) s = some s' ∧
+      VSet s s' d fun k => g (qw s a k) (qword256 (s.mem.readW (s.ea m) 256) k) := by
+  refine ⟨s.setV .l256 d (op.sse.eval (s.lane a 0) ((s.mem.readW (s.ea m) 256).extractLsb' 0 128))
+      (op.sse.eval (s.lane a 1) ((s.mem.readW (s.ea m) 256).extractLsb' 128 128)),
+    by simp only [reduceExec, State.load256, hin, ite_true, Option.map_some], _, _, rfl, fun k hk => ?_⟩
+  dsimp only
+  rw [VG.Proof.Poly1305.X86_64.Avx2.qword256_eq]
+  rcases cases4 hk with rfl | rfl | rfl | rfl <;> exact hg _ _ _ (by decide)
+
+/-! ## The frame -/
+
+open VG.Impl.Weierstrass.X86_64.Inv30
+
+/-- The frame `[rsp, rsp + FRAME)` is writable: in a writable region (of at most `2^64` bytes). -/
+def FrameOk (s : State) : Prop := ∃ r ∈ s.wr, r.Contains (s.gpr .rsp) FRAME ∧ r.len ≤ 2 ^ 64
+
+/-- Slot `o` of the frame at `sp`, `n` bits. -/
+def sl (m : Mem) (sp : Addr) (o n : Nat) : BitVec n := m.readW (sp + BitVec.ofNat 64 o) n
+
+/-- Quadword `k` of the 32-byte slot `o`. -/
+def fq (s : State) (o k : Nat) : BitVec 64 := qword256 (sl s.mem (s.gpr .rsp) o 256) k
+
+theorem ea_fr (s : State) (o : Nat) : s.ea (fr o) = s.gpr .rsp + BitVec.ofNat 64 o := by
+  simp only [State.ea, fr, BitVec.ofInt_natCast]
+
+theorem fr_wr {s : State} (h : FrameOk s) {o k : Nat} (hk : o + k ≤ FRAME) (hk0 : 0 < k := by decide) :
+    InRegions s.wr (s.ea (fr o)) k := by
+  obtain ⟨r, hr, hc, hl⟩ := h
+  refine ⟨r, hr, ?_⟩
+  rw [ea_fr]
+  unfold Region.Contains at hc ⊢
+  rw [show s.gpr .rsp + BitVec.ofNat 64 o - r.base = (s.gpr .rsp - r.base) + BitVec.ofNat 64 o by
+    rw [BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.add_comm (BitVec.ofNat 64 o),
+      ← BitVec.add_assoc], BitVec.toNat_add, BitVec.toNat_ofNat]
+  simp only [FRAME] at hk hc
+  rw [Nat.mod_eq_of_lt (a := o) (by omega), Nat.mod_eq_of_lt (by omega)]
+  omega
+
+theorem fr_rw {s : State} (h : FrameOk s) {o k : Nat} (hk : o + k ≤ FRAME) (hk0 : 0 < k := by decide) :
+    InRegions (s.rd ++ s.wr) (s.ea (fr o)) k := by
+  obtain ⟨r, hr, hc⟩ := fr_wr h hk hk0
+  exact ⟨r, List.mem_append_right _ hr, hc⟩
+
+theorem FrameOk.of {s t : State} (h : FrameOk s) (hg : t.gpr = s.gpr) (hw : t.wr = s.wr) : FrameOk t := by
+  unfold FrameOk; rw [hw, hg]; exact h
+
+/-- A read of a slot after a write to another, apart. -/
+theorem sl_write (m : Mem) (sp : Addr) {w : Nat} (v : BitVec w) {d e n : Nat} (hn : n % 8 = 0)
+    (hd : d + n / 8 < 2 ^ 63) (he : e + w / 8 < 2 ^ 63) (h : d + n / 8 ≤ e ∨ e + w / 8 ≤ d) :
+    sl (m.writeW (sp + BitVec.ofNat 64 e) v) sp d n = sl m sp d n := by
+  unfold sl
+  obtain ⟨k, rfl⟩ : ∃ k, n = 8 * k := ⟨n / 8, by omega⟩
+  rw [show 8 * k / 8 = k by omega] at hd h
+  exact readW_writeW_off m sp v hd he h
+
+theorem sl_write_self256 (m : Mem) (sp : Addr) (o : Nat) (v : BitVec 256) :
+    sl (m.writeW (sp + BitVec.ofNat 64 o) v) sp o 256 = v := by
+  unfold sl
+  exact Mem.readW_writeW_self m _ 32 v (by decide)
+
+/-- `t` with memory `m`: a store's state, kept as one term. -/
+def setMem (t : State) (m : Mem) : State := { t with mem := m }
+
+section
+variable (t : State) (m : Mem)
+theorem gpr_setMem : (setMem t m).gpr = t.gpr := rfl
+theorem mem_setMem : (setMem t m).mem = m := rfl
+theorem qw_setMem (r : XReg) (k : Nat) : qw (setMem t m) r k = qw t r k := rfl
+end
+
+/-- A store of `ymm r` to the frame: memory written at the slot. -/
+theorem ex_store {s : State} (h : FrameOk s) {o : Nat} (hk : o + 32 ≤ FRAME) (r : XReg) :
+    exec (vstore (fr o) r) s = some (setMem s (s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 o) (s.ymm r))) := by
+  have hw := fr_wr h hk
+  rw [ea_fr] at hw
+  simp only [vstore, reduceExec, State.store256, ea_fr, hw, ite_true]
+  rfl
+
+theorem xor1_lt {k : Nat} (hk : k < 4) : k ^^^ 1 < 4 := by
+  rcases cases4 hk with rfl | rfl | rfl | rfl <;> decide
+
+/-! ## A piece -/
+
+theorem wp_vs {o : VOp} {is : List Instr} {s : State} {Q : State → Prop} {d : XReg} {f : Nat → BitVec 64}
+    (hv : VSet s (o.exec s) d f) (k : ∀ s', VSet s s' d f → WP isa (.block is) s' Q) :
+    WP isa (.block (.vop o :: is)) s Q := VG.X86_64.Steps.WP.cons rfl (k _ hv)
+
+theorem wp_ex {i : Instr} {is : List Instr} {s : State} {Q : State → Prop} {P : State → Prop}
+    (h : ∃ s', exec i s = some s' ∧ P s') (k : ∀ s', P s' → WP isa (.block is) s' Q) :
+    WP isa (.block (i :: is)) s Q := by
+  obtain ⟨s', e, p⟩ := h
+  exact VG.X86_64.Steps.WP.cons e (k _ p)
+
+theorem ea_eq {s s' : State} (h : s'.gpr = s.gpr) (m : MemOp) : s'.ea m = s.ea m := by
+  unfold State.ea; rw [h]
+
+/-- What the update leaves of a state but its vector registers and memory. -/
+structure MKeep (s s' : State) : Prop where
+  gpr : s'.gpr = s.gpr
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+  kreg : s'.kreg = s.kreg
+  mxcsr : s'.mxcsr = s.mxcsr
+  cf : s'.cf = s.cf
+  zf : s'.zf = s.zf
+  sf : s'.sf = s.sf
+  of : s'.of = s.of
+  syms : s'.syms = s.syms
+  unknowns : s'.unknowns = s.unknowns
+
+theorem VKeep.m {s s' : State} (h : VKeep s s') : MKeep s s' :=
+  ⟨h.gpr, h.rd, h.wr, h.kreg, h.mxcsr, h.cf, h.zf, h.sf, h.of, h.syms, h.unknowns⟩
+
+theorem mul_lane (op : VBinOp) (h : op = .vpmuldq) :
+    ∀ x y i, i < 2 → qword (op.sse.eval x y) i = mulS (qword x i) (qword y i) := by
+  subst h; intro x y i hi; simp only [reduceVBinOpSse]; exact qword_pmuldq x y hi
+
+theorem add_lane : ∀ x y i, i < 2 → qword (VBinOp.vpaddq.sse.eval x y) i = qword x i + qword y i := by
+  intro x y i hi; simp only [reduceVBinOpSse]; exact qword_paddq x y hi
+
+theorem piece_mid {p : Nat} (h2 : 2 ≤ p) (h13 : p < 13) : piece p =
+    [vload XX (fr (XV + 32 * p)), .vop (.vpshufd .l256 YY XX 0x4e), vbin .vpmuldq PP XX LO0,
+      vbin .vpmuldq QQ YY LO1, vbin .vpaddq PP PP QQ,
+      vbinM .vpmuldq RR T0 (fr (MV + 32 * p)), vbin .vpaddq PP PP RR,
+      vbinM .vpmuldq RR T1 (fr (MV + 32 * (p - 1))), vbin .vpaddq PP PP RR,
+      vbin .vpaddq PP PP NXT,
+      vbin .vpmuldq NXT XX HI0, vbin .vpmuldq QQ YY HI1, vbin .vpaddq NXT NXT QQ, vbinM .vpaddq NXT NXT (fr NEXTB),
+      vshift .psrlq SUM SUM 30, vbin .vpaddq SUM SUM PP,
+      vbin .vpand QQ SUM MASK, vstore (fr (XV + 32 * (p - 2))) QQ] := by
+  simp only [piece, h13, ↓reduceIte, show p ≠ 0 by omega, show 1 < p by omega, show ¬p < 2 by omega,
+    show p ≠ 13 by omega, ne_eq, not_false_eq_true, List.cons_append, List.nil_append, List.append_nil]
+
+/-- Piece `p` of `2 … 12`: column `p` from the carry of column `p - 1`, limb `p`'s low products and
+`t`'s, and the high products of limb `p - 1`; its low 30 bits to the frame at limb `p - 2`; limb `p`'s
+high products for the next column. -/
+theorem mid_ok (s : State) (hF : FrameOk s) {p : Nat} (h2 : 2 ≤ p) (h13 : p < 13) :
+    WP isa (.block (piece p)) s fun s' => MKeep s s' ∧ ∀ k, k < 4 →
+      let X := fq s (XV + 32 * p) k
+      let Y := fq s (XV + 32 * p) (k ^^^ 1)
+      let pp := mulS X (qw s LO0 k) + mulS Y (qw s LO1 k) + mulS (qw s T0 k) (fq s (MV + 32 * p) k) +
+        mulS (qw s T1 k) (fq s (MV + 32 * (p - 1)) k)
+      let sum := qw s SUM k >>> 30 + (pp + qw s NXT k)
+      qw s' SUM k = sum ∧
+        qw s' NXT k = mulS X (qw s HI0 k) + mulS Y (qw s HI1 k) + fq s NEXTB k ∧
+        fq s' (XV + 32 * (p - 2)) k = sum &&& qw s MASK k ∧
+        (∀ r, r ≠ PP → r ≠ QQ → r ≠ RR → r ≠ XX → r ≠ YY → r ≠ SUM → r ≠ NXT → qw s' r k = qw s r k) ∧
+        ∀ o, o + 32 ≤ XV + 32 * (p - 2) ∨ XV + 32 * (p - 2) + 32 ≤ o → o < 2 ^ 32 → fq s' o k = fq s o k := by
+  have hx := fr_rw hF (o := XV + 32 * p) (k := 32) (by simp only [XV, FRAME]; omega)
+  have hm1 := fr_rw hF (o := MV + 32 * p) (k := 32) (by simp only [MV, FRAME]; omega)
+  have hm2 := fr_rw hF (o := MV + 32 * (p - 1)) (k := 32) (by simp only [MV, FRAME]; omega)
+  have hnb := fr_rw hF (o := NEXTB) (k := 32) (by decide)
+  rw [piece_mid h2 h13]
+  refine wp_ex (ex_load s XX _ hx) fun t1 v1 => ?_
+  refine wp_vs (vs_shuf4e t1 YY XX) fun t2 v2 => ?_
+  refine wp_vs (vs_muldq t2 PP XX LO0) fun t3 v3 => ?_
+  refine wp_vs (vs_muldq t3 QQ YY LO1) fun t4 v4 => ?_
+  refine wp_vs (vs_add t4 PP PP QQ) fun t5 v5 => ?_
+  have k5 := v1.keep.trans (v2.keep.trans (v3.keep.trans (v4.keep.trans v5.keep)))
+  refine wp_ex (ex_binM t5 .vpmuldq RR T0 _ (mul_lane _ rfl) (by rw [k5.rd, k5.wr, ea_eq k5.gpr]; exact hm1))
+    fun t6 v6 => ?_
+  refine wp_vs (vs_add t6 PP PP RR) fun t7 v7 => ?_
+  have k7 := k5.trans (v6.keep.trans v7.keep)
+  refine wp_ex (ex_binM t7 .vpmuldq RR T1 _ (mul_lane _ rfl) (by rw [k7.rd, k7.wr, ea_eq k7.gpr]; exact hm2))
+    fun t8 v8 => ?_
+  refine wp_vs (vs_add t8 PP PP RR) fun t9 v9 => ?_
+  refine wp_vs (vs_add t9 PP PP NXT) fun t10 v10 => ?_
+  refine wp_vs (vs_muldq t10 NXT XX HI0) fun t11 v11 => ?_
+  refine wp_vs (vs_muldq t11 QQ YY HI1) fun t12 v12 => ?_
+  refine wp_vs (vs_add t12 NXT NXT QQ) fun t13 v13 => ?_
+  have k13 := k7.trans (v8.keep.trans (v9.keep.trans (v10.keep.trans (v11.keep.trans (v12.keep.trans v13.keep)))))
+  refine wp_ex (ex_binM t13 .vpaddq NXT NXT _ add_lane (by rw [k13.rd, k13.wr, ea_eq k13.gpr]; exact hnb))
+    fun t14 v14 => ?_
+  refine wp_vs (vs_srlq t14 SUM SUM (n := 30) (by decide)) fun t15 v15 => ?_
+  refine wp_vs (vs_add t15 SUM SUM PP) fun t16 v16 => ?_
+  refine wp_vs (vs_and t16 QQ SUM MASK) fun t17 v17 => ?_
+  have k17 := k13.trans (v14.keep.trans (v15.keep.trans (v16.keep.trans v17.keep)))
+  have hF17 : FrameOk t17 := hF.of k17.gpr k17.wr
+  refine VG.X86_64.Steps.WP.cons (ex_store hF17 (o := XV + 32 * (p - 2)) (by simp only [XV, FRAME]; omega) QQ)
+    (WP.block_nil ?_)
+  refine ⟨⟨k17.gpr, k17.rd, k17.wr, k17.kreg, k17.mxcsr, k17.cf, k17.zf, k17.sf, k17.of, k17.syms, k17.unknowns⟩,
+    fun k hk => ?_⟩
+  simp only [qw_setMem, fq, mem_setMem, gpr_setMem, k17.gpr, k17.mem, sl_write_self256, qword256_ymm _ _ hk]
+  have hk1 := xor1_lt hk
+  have m1 : t5.mem.readW (t5.ea (fr (MV + 32 * p))) 256 = sl s.mem (s.gpr .rsp) (MV + 32 * p) 256 := by
+    rw [k5.mem, ea_eq k5.gpr, ea_fr]; rfl
+  have m2 : t7.mem.readW (t7.ea (fr (MV + 32 * (p - 1)))) 256 = sl s.mem (s.gpr .rsp) (MV + 32 * (p - 1)) 256 := by
+    rw [k7.mem, ea_eq k7.gpr, ea_fr]; rfl
+  have m3 : t13.mem.readW (t13.ea (fr NEXTB)) 256 = sl s.mem (s.gpr .rsp) NEXTB 256 := by
+    rw [k13.mem, ea_eq k13.gpr, ea_fr]; rfl
+  have m0 : s.mem.readW (s.ea (fr (XV + 32 * p))) 256 = sl s.mem (s.gpr .rsp) (XV + 32 * p) 256 := by
+    rw [ea_fr]; rfl
+  have e30 : (30 : BitVec 8).toNat = 30 := rfl
+  set_option linter.unusedSimpArgs false in
+  simp only [v17.qw_eq _ hk, v16.qw_eq _ hk, v15.qw_eq _ hk, v14.qw_eq _ hk, v13.qw_eq _ hk, v12.qw_eq _ hk,
+    v11.qw_eq _ hk, v10.qw_eq _ hk, v9.qw_eq _ hk, v8.qw_eq _ hk, v7.qw_eq _ hk, v6.qw_eq _ hk, v5.qw_eq _ hk,
+    v4.qw_eq _ hk, v3.qw_eq _ hk, v2.qw_eq _ hk, v1.qw_eq _ hk, v1.qw_eq _ hk1, m0, m1, m2, m3, e30, fq,
+    ↓reduceIte, reduceCtorEq, PP, QQ, RR, XX, YY, SUM, NXT, LO0, LO1, HI0, HI1, T0, T1, MASK, true_and]
+  refine ⟨fun r q1 q2 q3 q4 q5 q6 q7 => ?_, fun o ho ho' => ?_⟩
+  · simp only [q1, q2, q3, q4, q5, q6, q7, ↓reduceIte]
+  · rw [sl_write _ _ _ (by decide) (by omega) (by simp only [XV]; omega) (by omega)]
+
+theorem mulU_lane : ∀ x y i, i < 2 → qword (VBinOp.vpmuludq.sse.eval x y) i = mulU (qword x i) (qword y i) := by
+  intro x y i hi; simp only [reduceVBinOpSse]; exact qword_pmuludq' x y hi
+
+theorem and_lane : ∀ x y i, i < 2 → qword (VBinOp.vpand.sse.eval x y) i = qword x i &&& qword y i := by
+  intro x y i _; simp only [reduceVBinOpSse, XBinOp.eval]; exact qword_and x y i
+
+theorem piece_0 : piece 0 =
+    [vload XX (fr (XV + 32 * 0)), .vop (.vpshufd .l256 YY XX 0x4e), vbin .vpmuldq PP XX LO0,
+      vbin .vpmuldq QQ YY LO1, vbin .vpaddq PP PP QQ,
+      vbin .vpmuldq NXT XX HI0, vbin .vpmuldq QQ YY HI1, vbin .vpaddq NXT NXT QQ, vbinM .vpaddq NXT NXT (fr NEXTB),
+      vbinM .vpaddq SUM PP (fr BIASV),
+      vbinM .vpmuludq T0 SUM (fr INVDE), vbinM .vpand T0 T0 (fr MASKDE), vbinM .vpmuldq RR T0 (fr MV),
+      vbin .vpaddq SUM SUM RR] := by decide
+
+/-- Piece 0: column 0 held `2^62` larger, `t₀` from it, and `t₀ m₀` added. -/
+theorem piece0_ok (s : State) (hF : FrameOk s) :
+    WP isa (.block (piece 0)) s fun s' => MKeep s s' ∧ s'.mem = s.mem ∧ ∀ k, k < 4 →
+      let X := fq s (XV + 32 * 0) k
+      let Y := fq s (XV + 32 * 0) (k ^^^ 1)
+      let sum0 := mulS X (qw s LO0 k) + mulS Y (qw s LO1 k) + fq s BIASV k
+      let t := mulU sum0 (fq s INVDE k) &&& fq s MASKDE k
+      qw s' T0 k = t ∧ qw s' SUM k = sum0 + mulS t (fq s MV k) ∧
+        qw s' NXT k = mulS X (qw s HI0 k) + mulS Y (qw s HI1 k) + fq s NEXTB k ∧
+        (∀ r, r ≠ PP → r ≠ QQ → r ≠ RR → r ≠ XX → r ≠ YY → r ≠ SUM → r ≠ NXT → r ≠ T0 → qw s' r k = qw s r k) := by
+  have hx := fr_rw hF (o := XV + 32 * 0) (k := 32) (by decide)
+  have hnb := fr_rw hF (o := NEXTB) (k := 32) (by decide)
+  have hb := fr_rw hF (o := BIASV) (k := 32) (by decide)
+  have hi := fr_rw hF (o := INVDE) (k := 32) (by decide)
+  have hd := fr_rw hF (o := MASKDE) (k := 32) (by decide)
+  have hm := fr_rw hF (o := MV) (k := 32) (by decide)
+  rw [piece_0]
+  refine wp_ex (ex_load s XX _ hx) fun t1 v1 => ?_
+  refine wp_vs (vs_shuf4e t1 YY XX) fun t2 v2 => ?_
+  refine wp_vs (vs_muldq t2 PP XX LO0) fun t3 v3 => ?_
+  refine wp_vs (vs_muldq t3 QQ YY LO1) fun t4 v4 => ?_
+  refine wp_vs (vs_add t4 PP PP QQ) fun t5 v5 => ?_
+  refine wp_vs (vs_muldq t5 NXT XX HI0) fun t6 v6 => ?_
+  refine wp_vs (vs_muldq t6 QQ YY HI1) fun t7 v7 => ?_
+  refine wp_vs (vs_add t7 NXT NXT QQ) fun t8 v8 => ?_
+  have k8 := v1.keep.trans (v2.keep.trans (v3.keep.trans (v4.keep.trans (v5.keep.trans (v6.keep.trans
+    (v7.keep.trans v8.keep))))))
+  refine wp_ex (ex_binM t8 .vpaddq NXT NXT _ add_lane (by rw [k8.rd, k8.wr, ea_eq k8.gpr]; exact hnb))
+    fun t9 v9 => ?_
+  have k9 := k8.trans v9.keep
+  refine wp_ex (ex_binM t9 .vpaddq SUM PP _ add_lane (by rw [k9.rd, k9.wr, ea_eq k9.gpr]; exact hb))
+    fun t10 v10 => ?_
+  have k10 := k9.trans v10.keep
+  refine wp_ex (ex_binM t10 .vpmuludq T0 SUM _ mulU_lane (by rw [k10.rd, k10.wr, ea_eq k10.gpr]; exact hi))
+    fun t11 v11 => ?_
+  have k11 := k10.trans v11.keep
+  refine wp_ex (ex_binM t11 .vpand T0 T0 _ and_lane (by rw [k11.rd, k11.wr, ea_eq k11.gpr]; exact hd))
+    fun t12 v12 => ?_
+  have k12 := k11.trans v12.keep
+  refine wp_ex (ex_binM t12 .vpmuldq RR T0 _ (mul_lane _ rfl) (by rw [k12.rd, k12.wr, ea_eq k12.gpr]; exact hm))
+    fun t13 v13 => ?_
+  refine wp_vs (vs_add t13 SUM SUM RR) fun t14 v14 => ?_
+  have k14 := k12.trans (v13.keep.trans v14.keep)
+  refine WP.block_nil ⟨k14.m, k14.mem, fun k hk => ?_⟩
+  have hk1 := xor1_lt hk
+  have rd : ∀ {t : State} (o : Nat), VKeep s t → t.mem.readW (t.ea (fr o)) 256 = sl s.mem (s.gpr .rsp) o 256 :=
+    fun o h => by rw [h.mem, ea_eq h.gpr, ea_fr]; rfl
+  have m0 : s.mem.readW (s.ea (fr (XV + 32 * 0))) 256 = sl s.mem (s.gpr .rsp) (XV + 32 * 0) 256 := by
+    rw [ea_fr]; rfl
+  set_option linter.unusedSimpArgs false in
+  simp only [v14.qw_eq _ hk, v13.qw_eq _ hk, v12.qw_eq _ hk, v11.qw_eq _ hk, v10.qw_eq _ hk, v9.qw_eq _ hk,
+    v8.qw_eq _ hk, v7.qw_eq _ hk, v6.qw_eq _ hk, v5.qw_eq _ hk,
+    v4.qw_eq _ hk, v3.qw_eq _ hk, v2.qw_eq _ hk, v1.qw_eq _ hk, v1.qw_eq _ hk1, m0, rd _ k8, rd _ k9, rd _ k10,
+    rd _ k11, rd _ k12, fq, ↓reduceIte, reduceCtorEq, PP, QQ, RR, XX, YY, SUM, NXT, LO0, LO1, HI0, HI1, T0, true_and]
+  intro r q1 q2 q3 q4 q5 q6 q7 q8
+  simp only [q1, q2, q3, q4, q5, q6, q7, q8, ↓reduceIte]
+
+theorem piece_1 : piece 1 =
+    [vload XX (fr (XV + 32 * 1)), .vop (.vpshufd .l256 YY XX 0x4e), vbin .vpmuldq PP XX LO0,
+      vbin .vpmuldq QQ YY LO1, vbin .vpaddq PP PP QQ,
+      vbinM .vpmuldq RR T0 (fr (MV + 32 * 1)), vbin .vpaddq PP PP RR,
+      vbin .vpaddq PP PP NXT,
+      vbin .vpmuldq NXT XX HI0, vbin .vpmuldq QQ YY HI1, vbin .vpaddq NXT NXT QQ, vbinM .vpaddq NXT NXT (fr NEXTB),
+      vshift .psrlq SUM SUM 30, vbin .vpaddq SUM SUM PP,
+      vbinM .vpmuludq T1 SUM (fr INVDE), vbinM .vpand T1 T1 (fr MASKDE), vbinM .vpmuldq RR T1 (fr MV),
+      vbin .vpaddq SUM SUM RR] := by decide
+
+/-- Piece 1: column 1, `t₁` from it, and `t₁ m₀` added. -/
+theorem piece1_ok (s : State) (hF : FrameOk s) :
+    WP isa (.block (piece 1)) s fun s' => MKeep s s' ∧ s'.mem = s.mem ∧ ∀ k, k < 4 →
+      let X := fq s (XV + 32 * 1) k
+      let Y := fq s (XV + 32 * 1) (k ^^^ 1)
+      let pp := mulS X (qw s LO0 k) + mulS Y (qw s LO1 k) + mulS (qw s T0 k) (fq s (MV + 32 * 1) k)
+      let sum1 := qw s SUM k >>> 30 + (pp + qw s NXT k)
+      let t := mulU sum1 (fq s INVDE k) &&& fq s MASKDE k
+      qw s' T1 k = t ∧ qw s' SUM k = sum1 + mulS t (fq s MV k) ∧
+        qw s' NXT k = mulS X (qw s HI0 k) + mulS Y (qw s HI1 k) + fq s NEXTB k ∧
+        (∀ r, r ≠ PP → r ≠ QQ → r ≠ RR → r ≠ XX → r ≠ YY → r ≠ SUM → r ≠ NXT → r ≠ T1 → qw s' r k = qw s r k) := by
+  have hx := fr_rw hF (o := XV + 32 * 1) (k := 32) (by decide)
+  have hm1 := fr_rw hF (o := MV + 32 * 1) (k := 32) (by decide)
+  have hnb := fr_rw hF (o := NEXTB) (k := 32) (by decide)
+  have hi := fr_rw hF (o := INVDE) (k := 32) (by decide)
+  have hd := fr_rw hF (o := MASKDE) (k := 32) (by decide)
+  have hm := fr_rw hF (o := MV) (k := 32) (by decide)
+  rw [piece_1]
+  refine wp_ex (ex_load s XX _ hx) fun t1 v1 => ?_
+  refine wp_vs (vs_shuf4e t1 YY XX) fun t2 v2 => ?_
+  refine wp_vs (vs_muldq t2 PP XX LO0) fun t3 v3 => ?_
+  refine wp_vs (vs_muldq t3 QQ YY LO1) fun t4 v4 => ?_
+  refine wp_vs (vs_add t4 PP PP QQ) fun t5 v5 => ?_
+  have k5 := v1.keep.trans (v2.keep.trans (v3.keep.trans (v4.keep.trans v5.keep)))
+  refine wp_ex (ex_binM t5 .vpmuldq RR T0 _ (mul_lane _ rfl) (by rw [k5.rd, k5.wr, ea_eq k5.gpr]; exact hm1))
+    fun t6 v6 => ?_
+  refine wp_vs (vs_add t6 PP PP RR) fun t7 v7 => ?_
+  refine wp_vs (vs_add t7 PP PP NXT) fun t8 v8 => ?_
+  refine wp_vs (vs_muldq t8 NXT XX HI0) fun t9 v9 => ?_
+  refine wp_vs (vs_muldq t9 QQ YY HI1) fun t10 v10 => ?_
+  refine wp_vs (vs_add t10 NXT NXT QQ) fun t11 v11 => ?_
+  have k11 := k5.trans (v6.keep.trans (v7.keep.trans (v8.keep.trans (v9.keep.trans (v10.keep.trans v11.keep)))))
+  refine wp_ex (ex_binM t11 .vpaddq NXT NXT _ add_lane (by rw [k11.rd, k11.wr, ea_eq k11.gpr]; exact hnb))
+    fun t12 v12 => ?_
+  refine wp_vs (vs_srlq t12 SUM SUM (n := 30) (by decide)) fun t13 v13 => ?_
+  refine wp_vs (vs_add t13 SUM SUM PP) fun t14 v14 => ?_
+  have k14 := k11.trans (v12.keep.trans (v13.keep.trans v14.keep))
+  refine wp_ex (ex_binM t14 .vpmuludq T1 SUM _ mulU_lane (by rw [k14.rd, k14.wr, ea_eq k14.gpr]; exact hi))
+    fun t15 v15 => ?_
+  have k15 := k14.trans v15.keep
+  refine wp_ex (ex_binM t15 .vpand T1 T1 _ and_lane (by rw [k15.rd, k15.wr, ea_eq k15.gpr]; exact hd))
+    fun t16 v16 => ?_
+  have k16 := k15.trans v16.keep
+  refine wp_ex (ex_binM t16 .vpmuldq RR T1 _ (mul_lane _ rfl) (by rw [k16.rd, k16.wr, ea_eq k16.gpr]; exact hm))
+    fun t17 v17 => ?_
+  refine wp_vs (vs_add t17 SUM SUM RR) fun t18 v18 => ?_
+  have k18 := k16.trans (v17.keep.trans v18.keep)
+  refine WP.block_nil ⟨k18.m, k18.mem, fun k hk => ?_⟩
+  have hk1 := xor1_lt hk
+  have rd : ∀ {t : State} (o : Nat), VKeep s t → t.mem.readW (t.ea (fr o)) 256 = sl s.mem (s.gpr .rsp) o 256 :=
+    fun o h => by rw [h.mem, ea_eq h.gpr, ea_fr]; rfl
+  have m0 : s.mem.readW (s.ea (fr (XV + 32 * 1))) 256 = sl s.mem (s.gpr .rsp) (XV + 32 * 1) 256 := by
+    rw [ea_fr]; rfl
+  have e30 : (30 : BitVec 8).toNat = 30 := rfl
+  set_option linter.unusedSimpArgs false in
+  simp only [v18.qw_eq _ hk, v17.qw_eq _ hk, v16.qw_eq _ hk, v15.qw_eq _ hk, v14.qw_eq _ hk, v13.qw_eq _ hk,
+    v12.qw_eq _ hk, v11.qw_eq _ hk, v10.qw_eq _ hk, v9.qw_eq _ hk, v8.qw_eq _ hk, v7.qw_eq _ hk, v6.qw_eq _ hk,
+    v5.qw_eq _ hk, v4.qw_eq _ hk, v3.qw_eq _ hk, v2.qw_eq _ hk, v1.qw_eq _ hk, v1.qw_eq _ hk1, m0, rd _ k5,
+    rd _ k11, rd _ k14, rd _ k15, rd _ k16, e30, fq, ↓reduceIte, reduceCtorEq, PP, QQ, RR, XX, YY, SUM, NXT, LO0,
+    LO1, HI0, HI1, T0, T1, true_and]
+  intro r q1 q2 q3 q4 q5 q6 q7 q8
+  simp only [q1, q2, q3, q4, q5, q6, q7, q8, ↓reduceIte]
+
+theorem piece_13 : piece 13 =
+    [vbin .vpxor PP PP PP, vbinM .vpmuldq RR T1 (fr (MV + 32 * 12)), vbin .vpaddq PP PP RR,
+      vbin .vpaddq PP PP NXT, vshift .psrlq SUM SUM 30, vbin .vpaddq SUM SUM PP,
+      vbin .vpand QQ SUM MASK, vstore (fr (XV + 32 * 11)) QQ,
+      vshift .psrlq QQ SUM 30, vstore (fr (XV + 32 * 12)) QQ] := by decide
+
+/-- Piece 13: column 13, from `t₁ m₁₂` and the high products of limb 12; its low 30 bits to limb 11
+and its carry, held `2^32` larger, to limb 12. -/
+theorem piece13_ok (s : State) (hF : FrameOk s) :
+    WP isa (.block (piece 13)) s fun s' => MKeep s s' ∧ ∀ k, k < 4 →
+      let sum := qw s SUM k >>> 30 + (0 + mulS (qw s T1 k) (fq s (MV + 32 * 12) k) + qw s NXT k)
+      qw s' SUM k = sum ∧
+        fq s' (XV + 32 * 11) k = sum &&& qw s MASK k ∧ fq s' (XV + 32 * 12) k = sum >>> 30 ∧
+        (∀ r, r ≠ PP → r ≠ QQ → r ≠ RR → r ≠ SUM → qw s' r k = qw s r k) ∧
+        ∀ o, o + 32 ≤ XV + 32 * 11 ∨ XV + 32 * 13 ≤ o → o < 2 ^ 32 → fq s' o k = fq s o k := by
+  have hm := fr_rw hF (o := MV + 32 * 12) (k := 32) (by decide)
+  rw [piece_13]
+  refine wp_vs (vs_xor_self s PP PP) fun t1 v1 => ?_
+  have hm' : InRegions (t1.rd ++ t1.wr) (t1.ea (fr (MV + 32 * 12))) 32 := by
+    rw [v1.keep.rd, v1.keep.wr, ea_eq v1.keep.gpr]; exact hm
+  refine wp_ex (ex_binM t1 .vpmuldq RR T1 _ (mul_lane _ rfl) hm') fun t2 v2 => ?_
+  refine wp_vs (vs_add t2 PP PP RR) fun t3 v3 => ?_
+  refine wp_vs (vs_add t3 PP PP NXT) fun t4 v4 => ?_
+  refine wp_vs (vs_srlq t4 SUM SUM (n := 30) (by decide)) fun t5 v5 => ?_
+  refine wp_vs (vs_add t5 SUM SUM PP) fun t6 v6 => ?_
+  refine wp_vs (vs_and t6 QQ SUM MASK) fun t7 v7 => ?_
+  have k7 := v1.keep.trans (v2.keep.trans (v3.keep.trans (v4.keep.trans (v5.keep.trans (v6.keep.trans v7.keep)))))
+  have hF7 : FrameOk t7 := hF.of k7.gpr k7.wr
+  refine VG.X86_64.Steps.WP.cons (ex_store hF7 (o := XV + 32 * 11) (by decide) QQ) ?_
+  generalize ht8 : setMem t7 _ = t8
+  have g8 : t8.gpr = s.gpr := by rw [← ht8, gpr_setMem, k7.gpr]
+  refine wp_vs (vs_srlq t8 QQ SUM (n := 30) (by decide)) fun t9 v9 => ?_
+  have hF9 : FrameOk t9 := hF.of (v9.keep.gpr.trans g8) (by rw [v9.keep.wr, ← ht8]; exact k7.wr)
+  refine VG.X86_64.Steps.WP.cons (ex_store hF9 (o := XV + 32 * 12) (by decide) QQ) (WP.block_nil ?_)
+  have k9 : MKeep s t9 := by
+    subst ht8
+    exact ⟨v9.keep.gpr.trans k7.gpr, v9.keep.rd.trans k7.rd, v9.keep.wr.trans k7.wr, v9.keep.kreg.trans k7.kreg,
+      v9.keep.mxcsr.trans k7.mxcsr, v9.keep.cf.trans k7.cf, v9.keep.zf.trans k7.zf, v9.keep.sf.trans k7.sf,
+      v9.keep.of.trans k7.of, v9.keep.syms.trans k7.syms, v9.keep.unknowns.trans k7.unknowns⟩
+  refine ⟨⟨k9.gpr, k9.rd, k9.wr, k9.kreg, k9.mxcsr, k9.cf, k9.zf, k9.sf, k9.of, k9.syms, k9.unknowns⟩,
+    fun k hk => ?_⟩
+  have hm9 : t9.mem = t7.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 (XV + 32 * 11)) (t7.ymm QQ) := by
+    rw [v9.keep.mem, ← ht8, mem_setMem, k7.gpr]
+  have rd2 : t1.mem.readW (t1.ea (fr (MV + 32 * 12))) 256 = sl s.mem (s.gpr .rsp) (MV + 32 * 12) 256 := by
+    rw [v1.keep.mem, ea_eq v1.keep.gpr, ea_fr]; rfl
+  have e30 : (30 : BitVec 8).toNat = 30 := rfl
+  have q9 : ∀ r, qw t9 r k = if r = QQ then qw t8 SUM k >>> 30 else qw t8 r k := fun r => v9.qw_eq r hk
+  have q8 : ∀ r, qw t8 r k = qw t7 r k := fun r => by rw [← ht8, qw_setMem]
+  have w11 : ∀ (m : Mem) (v : BitVec 256), sl (m.writeW (s.gpr .rsp + BitVec.ofNat 64 (XV + 32 * 12)) v)
+      (s.gpr .rsp) (XV + 32 * 11) 256 = sl m (s.gpr .rsp) (XV + 32 * 11) 256 := fun m v =>
+    sl_write _ _ _ (by decide) (by simp only [XV]; omega) (by simp only [XV]; omega) (by omega)
+  simp only [qw_setMem, fq, mem_setMem, gpr_setMem, k9.gpr, hm9, w11, sl_write_self256, qword256_ymm _ _ hk, q9,
+    q8]
+  set_option linter.unusedSimpArgs false in
+  simp only [v7.qw_eq _ hk, v6.qw_eq _ hk, v5.qw_eq _ hk, v4.qw_eq _ hk, v3.qw_eq _ hk, v2.qw_eq _ hk,
+    v1.qw_eq _ hk, rd2, e30, fq, k7.mem, ↓reduceIte, reduceCtorEq, PP, QQ, RR, SUM, NXT, T1, MASK, true_and]
+  refine ⟨fun r q1 q2 q3 q4 => ?_, fun o ho ho' => ?_⟩
+  · simp only [q1, q2, q3, q4, ↓reduceIte]
+  · rw [sl_write _ _ _ (by decide) (by omega) (by simp only [XV]; omega) (by omega),
+      sl_write _ _ _ (by decide) (by omega) (by simp only [XV]; omega) (by omega)]
+
+end VG.Proof.Weierstrass.X86_64.Inv30
