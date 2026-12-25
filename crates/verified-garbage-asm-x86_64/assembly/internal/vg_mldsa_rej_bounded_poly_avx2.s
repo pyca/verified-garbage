@@ -104,7 +104,30 @@ vg_mldsa_rej_bounded_poly_avx2:
 	vmovdqu XMMWORD PTR [r9+rdi*2], xmm0
 	add rdi, QWORD PTR [r11+rax*4+4192]
 	add rsi, 8
-	sub rcx, 8
+	vbroadcasti128 ymm0, XMMWORD PTR [rsi]
+	vpshufb ymm0, ymm0, ymm8
+	vpsrlw ymm1, ymm0, 4
+	vpblendw ymm0, ymm0, ymm1, 170
+	vpand ymm0, ymm0, ymm9
+	vpcmpgtw ymm1, ymm10, ymm0
+	vpacksswb ymm1, ymm1, ymm1
+	vpmovmskb eax, ymm1
+	mov edx, eax
+	and edx, 255
+	shr eax, 24
+	add edx, edx
+	add eax, eax
+	vmovdqu ymm2, YMMWORD PTR [r11+rdx*8]
+	vmovdqu ymm3, YMMWORD PTR [r11+rax*8]
+	vinserti128 ymm2, ymm2, xmm3, 1
+	vpshufb ymm0, ymm0, ymm2
+	vmovdqu XMMWORD PTR [r9+rdi*2], xmm0
+	add rdi, QWORD PTR [r11+rdx*4+4192]
+	vextracti128 xmm0, ymm0, 1
+	vmovdqu XMMWORD PTR [r9+rdi*2], xmm0
+	add rdi, QWORD PTR [r11+rax*4+4192]
+	add rsi, 8
+	sub rcx, 16
 	cmp rdi, 256
 	sbb rax, rax
 	and rax, rcx
@@ -278,7 +301,30 @@ vg_mldsa_rej_bounded_poly_avx2:
 	vmovdqu XMMWORD PTR [r9+rdi*2], xmm0
 	add rdi, QWORD PTR [r11+rax*4+4192]
 	add rsi, 8
-	sub rcx, 8
+	vbroadcasti128 ymm0, XMMWORD PTR [rsi]
+	vpshufb ymm0, ymm0, ymm8
+	vpsrlw ymm1, ymm0, 4
+	vpblendw ymm0, ymm0, ymm1, 170
+	vpand ymm0, ymm0, ymm9
+	vpcmpgtw ymm1, ymm10, ymm0
+	vpacksswb ymm1, ymm1, ymm1
+	vpmovmskb eax, ymm1
+	mov edx, eax
+	and edx, 255
+	shr eax, 24
+	add edx, edx
+	add eax, eax
+	vmovdqu ymm2, YMMWORD PTR [r11+rdx*8]
+	vmovdqu ymm3, YMMWORD PTR [r11+rax*8]
+	vinserti128 ymm2, ymm2, xmm3, 1
+	vpshufb ymm0, ymm0, ymm2
+	vmovdqu XMMWORD PTR [r9+rdi*2], xmm0
+	add rdi, QWORD PTR [r11+rdx*4+4192]
+	vextracti128 xmm0, ymm0, 1
+	vmovdqu XMMWORD PTR [r9+rdi*2], xmm0
+	add rdi, QWORD PTR [r11+rax*4+4192]
+	add rsi, 8
+	sub rcx, 16
 	cmp rdi, 256
 	sbb rax, rax
 	and rax, rcx

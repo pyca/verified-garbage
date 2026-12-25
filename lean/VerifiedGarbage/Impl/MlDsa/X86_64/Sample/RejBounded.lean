@@ -21,9 +21,9 @@ them in two steps, neither of which branches on a half-byte:
    overwrites one that is not accepted. Each iteration takes a few bytes
    (`u`), and the loop ends once there are 256 half-bytes, or no more bytes:
    the list has at most 255 half-bytes before an iteration, and so at most
-   263 after it. With AVX2, `rbLoopY` takes 8 bytes at a time, moving the
+   263 after it. With AVX2, `rbLoopY` takes 16 bytes at a time, moving the
    accepted half-bytes of each 4 together with `vpshufb`, as ML-KEM's sampler
-   does its coefficients (at most 271 half-bytes).
+   does its coefficients (at most 287 half-bytes).
 2. `rbExpand` makes the first 256 half-bytes `b` coefficients, eight at a time:
    `η - (b mod 5)` or `η - b`, modulo `q`, to the 256 doublewords at `a`. With
    AVX2, `rbExpandY` makes them sixteen at a time.
@@ -116,11 +116,14 @@ def rbCandY : List Instr :=
     vb .vpand .xmm0 .xmm0 .xmm9, vb .vpcmpgtw .xmm1 .xmm10 .xmm0, vb .vpacksswb .xmm1 .xmm1 .xmm1,
     .vpmovmskb .l256 .rax .xmm1]
 
-/-- `rbLoop` with AVX2, 8 bytes at a time: an iteration stores the 16 half-bytes' accepted ones at the
-end of the list, those of each 4 bytes with eight words (`vputA`, `vputB`). -/
+/-- The accepted ones of the 16 half-bytes of the 8 bytes at `rsi` to the end of the list, those of each 4 bytes
+with eight words (`vputA`, `vputB`), and the step over the 8 bytes. -/
+def rbHalfY : Prog isa := .seq (.block rbCandY) (.seq (.block (vputA .r9)) (.block (vputB .r9 8)))
+
+/-- `rbLoop` with AVX2, 16 bytes at a time. -/
 def rbLoopY (η : Nat) : Prog isa :=
   .seq (.block (rbConstsY η)) (.seq
-    (.loop (.seq (.block rbCandY) (.seq (.block (vputA .r9)) (.seq (.block (vputB .r9 8)) (.block (rbEnd 8))))) .ne)
+    (.loop (.seq rbHalfY (.seq rbHalfY (.block (rbEnd 16)))) .ne)
     (.block [.vop .vzeroupper]))
 
 /-- The pointers and the count of `rbLoop`, for the 272 bytes at `scratch + off`. -/

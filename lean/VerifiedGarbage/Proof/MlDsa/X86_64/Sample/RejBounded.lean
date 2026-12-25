@@ -221,7 +221,7 @@ structure LS (σ : State) (pos : BitVec 64) (M u t : Nat) (s : State) : Prop ext
 /-- After the loop. -/
 structure LE (σ : State) (pos : BitVec 64) (M t : Nat) (s : State) : Prop extends PB σ pos M t (Ac σ t) s where
   le : t ≤ M
-  len : (Ac σ t).length < 272
+  len : (Ac σ t).length < 288
   lst : Lst σ M t
 
 theorem LS.add_le {σ : State} {pos : BitVec 64} {M u t : Nat} {s : State} (h : LS σ pos M u t s) : t + u ≤ M := by
@@ -230,7 +230,7 @@ theorem LS.add_le {σ : State} {pos : BitVec 64} {M u t : Nat} {s : State} (h : 
   omega_arith
 
 /-- The last iteration. -/
-theorem LS.last {σ : State} {pos : BitVec 64} {M u t : Nat} {s s' : State} (h : LS σ pos M u t s) (hu : u ≤ 8)
+theorem LS.last {σ : State} {pos : BitVec 64} {M u t : Nat} {s s' : State} (h : LS σ pos M u t s) (hu : u ≤ 16)
     (hb : PB σ pos M (t + u) (Ac σ (t + u)) s') (hl : Lst σ M (t + u)) : LE σ pos M (t + u) s' :=
   ⟨hb, h.add_le, by have := ac_length_add σ t u; have := h.len; omega_arith, hl⟩
 
@@ -244,7 +244,7 @@ theorem LS.next {σ : State} {pos : BitVec 64} {M u t : Nat} {s s' : State} (h :
   exact Nat.dvd_sub h.dvd (Nat.dvd_refl u)
 
 /-- A loop whose body is an iteration. -/
-theorem loop_gen {σ : State} {pos : BitVec 64} {M u : Nat} (hu : u ≤ 8) (hu0 : 0 < u) {I : State → Prop} {body : Prog isa}
+theorem loop_gen {σ : State} {pos : BitVec 64} {M u : Nat} (hu : u ≤ 16) (hu0 : 0 < u) {I : State → Prop} {body : Prog isa}
     (hb : ∀ t s, LS σ pos M u t s → I s → WP isa body s fun s' => (PB σ pos M (t + u) (Ac σ (t + u)) s' ∧
       s'.zf = some (decide (Lst σ M (t + u)))) ∧ I s') {t : Nat} {s : State} (h : LS σ pos M u t s) (hi : I s) :
     WP isa (.loop body .ne) s fun s' => ∃ t', LE σ pos M t' s' := by

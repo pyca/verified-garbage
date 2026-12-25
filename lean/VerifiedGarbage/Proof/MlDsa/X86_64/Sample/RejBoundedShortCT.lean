@@ -194,7 +194,7 @@ theorem body_ct (t : Nat) : RelCT isa (RR η (fun σ => LS σ pos M u t)) (.seq 
 end
 
 /-- A loop: both runs end at the same byte, if an iteration does what `body_ct` says. -/
-theorem loopGen_ct {pos : BitVec 64} {η M u : Nat} (hM : M ≤ 544) (hu : u ≤ 8) (hu0 : 0 < u) {I : State → State → Prop}
+theorem loopGen_ct {pos : BitVec 64} {η M u : Nat} (hM : M ≤ 544) (hu : u ≤ 16) (hu0 : 0 < u) {I : State → State → Prop}
     {body : Prog isa} (hb : ∀ t, RelCT isa (RR η fun σ s => LS σ pos M u t s ∧ I σ s) body
       (RR η fun σ s => ((∃ s₀, LS σ pos M u t s₀) ∧ PB σ pos M (t + u) (Ac σ (t + u)) s ∧
         s.zf = some (decide (Lst σ M (t + u)))) ∧ I σ s)) (t : Nat) :

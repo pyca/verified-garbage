@@ -22,8 +22,8 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 /-!
 # ML-DSA on x86-64: `vg_mldsa_rej_bounded_poly_avx2`
 
-The first loop of the sampler with AVX2 (`rbLoopY`). The 16 half-bytes of 8
-bytes are in the words of `ymm0` (`cand_word`), the masks of those accepted in
+The first loop of the sampler with AVX2 (`rbLoopY`), whose iterations are two of
+`rbHalfY`. The 16 half-bytes of 8 bytes are in the words of `ymm0` (`cand_word`), the masks of those accepted in
 `eax`; ML-KEM's `vputA` and `vputB` store the accepted ones of each lane at the
 end of the list, which are those that the scalar code adds to it (`ac_four`).
 The last loop with AVX2 (`rbExpandY`) makes the same coefficients as the
@@ -209,10 +209,25 @@ theorem slt_bnd {η : Nat} (hη : η = 2 ∨ η = 4) : ∀ i < 8, ∀ x < 16,
     (BitVec.ofNat 16 x).slt (word (bnd η) i) = decide (x < rbB η) := by
   rcases hη with rfl | rfl <;> decide
 
-/-- A state with the half-bytes of the 8 bytes from byte `t` and the masks of those accepted. -/
-structure CY (σ : State) (pos : BitVec 64) (t : Nat) (s : State) : Prop where
-  ls : LS σ pos 272 8 t s
+/-- At byte `t` of the iteration that started at byte `t₀`: the list has the half-bytes accepted so far. -/
+structure HS (σ : State) (pos : BitVec 64) (t₀ t : Nat) (s : State) : Prop where
+  env : Env (spOf σ pos) σ s
+  out : bytesAt s.mem ((spOf σ pos).at' 840) 272 = H (B σ) 272
+  rsi : s.gpr .rsi = (spOf σ pos).at' (840 + t)
+  r9 : s.gpr .r9 = (spOf σ pos).at' 1384
+  rdi : s.gpr .rdi = BitVec.ofNat 64 (Ac σ t).length
+  rcx : s.gpr .rcx = BitVec.ofNat 64 (272 - t₀)
+  wds : Wds s.mem ((spOf σ pos).at' 1384) (Ac σ t)
+  stream : SpongeStream.Stream 136 272 (spOf σ pos) σ pos s
+  len : (Ac σ t).length + 2 * t₀ < 256 + 2 * t
   yc : YC (etaOf σ) s
+
+/-- The 8 bytes from byte `t` are in the output, and in the iteration that started at byte `t₀`. -/
+abbrev Hb (t₀ t : Nat) : Prop := t₀ ≤ t ∧ t ≤ t₀ + 8 ∧ t + 8 ≤ 272
+
+/-- A state with the half-bytes of the 8 bytes from byte `t` and the masks of those accepted. -/
+structure CY (σ : State) (pos : BitVec 64) (t₀ t : Nat) (s : State) : Prop where
+  ls : HS σ pos t₀ t s
   v : ∃ X : BitVec 128, (∀ k < 8, bX X k = (Zb σ (t + k)).toNat) ∧ (∀ l < 2, s.lane .xmm0 l = candB X l)
   rax : (s.gpr .rax).toNat = nbM (etaOf σ) (fun k => (Zb σ (t + k)).toNat) 0 + 256 * nbM (etaOf σ) (fun k => (Zb σ (t + k)).toNat) 0 +
     65536 * nbM (etaOf σ) (fun k => (Zb σ (t + k)).toNat) 1 + 16777216 * nbM (etaOf σ) (fun k => (Zb σ (t + k)).toNat) 1
@@ -231,9 +246,10 @@ section
 variable {σ : State} {pos : BitVec 64} (hp : rbK.pre σ)
 include hp
 
-theorem cand_ok {t : Nat} {s : State} (h : LS σ pos 272 8 t s) (hc : YC (etaOf σ) s) :
-    WP isa (.block rbCandY) s (CY σ pos t) := by
-  have hle := h.add_le
+theorem cand_ok {t₀ t : Nat} (ht : Hb t₀ t) {s : State} (h : HS σ pos t₀ t s) :
+    WP isa (.block rbCandY) s (CY σ pos t₀ t) := by
+  have hle := ht.2.2
+  have hc := h.yc
   have hη := RejBounded.eta hp
   generalize hX : s.mem.readW (s.gpr .rsi) 128 = X
   have hb : ∀ k < 8, bX X k = (Zb σ (t + k)).toNat := fun k hk => by
@@ -267,8 +283,9 @@ theorem cand_ok {t : Nat} {s : State} (h : LS σ pos 272 8 t s) (hc : YC (etaOf 
   have m8 : s9.mem = s.mem := by rw [u9.mem, u8.mem, u7.mem, u6.mem, u5.mem, u4.mem, u3.mem, u1.mem]
   have hk : Keep [.rax, .rdx] s s9 := ⟨fun r hr => by rw [u9.other r (by simp at hr; exact hr.1), g8],
     by rw [u9.rd, u8.rd, u7.rd, u6.rd, u5.rd, u4.rd, u3.rd, u1.rd], by rw [u9.wr, u8.wr, u7.wr, u6.wr, u5.wr, u4.wr, u3.wr, u1.wr]⟩
-  refine ⟨⟨h.toPB.keep m8 hk, h.dvd, h.lt, h.len⟩, hc.of (fun r hr => k8 r (by rintro rfl; revert hr; decide) (by rintro rfl; revert hr; decide))
-      (hk.gpr (by decide)) (by rw [u9.syms, u8.syms, u7.syms, u6.syms, u5.syms, u4.syms, u3.syms, u1.syms]),
+  refine ⟨⟨h.env.keep m8 (hk.mono (by decide)), by rw [m8]; exact h.out, (hk.gpr (by decide)).trans h.rsi, (hk.gpr (by decide)).trans h.r9,
+      (hk.gpr (by decide)).trans h.rdi, (hk.gpr (by decide)).trans h.rcx, by rw [m8]; exact h.wds, h.stream.mem_eq m8, h.len, hc.of (fun r hr => k8 r (by rintro rfl; revert hr; decide) (by rintro rfl; revert hr; decide))
+      (hk.gpr (by decide)) (by rw [u9.syms, u8.syms, u7.syms, u6.syms, u5.syms, u4.syms, u3.syms, u1.syms])⟩,
     ⟨X, hb, fun l hl => by rw [u9.lane, u8.other _ (by decide) l hl, u7.other _ (by decide) l hl, l6 l hl]⟩, ?_⟩
   rw [u9.gpr, State.ymm_eq, l8 1 (by decide), l8 0 (by decide), ← nbM_congr hb (by decide), ← nbM_congr hb (by decide)]
   refine mask_gen (P := fun l => XBinOp.eval .packsswb (XBinOp.eval .pcmpgtw (bnd (etaOf σ)) (candB X l))
@@ -282,39 +299,32 @@ theorem cand_ok {t : Nat} {s : State} (h : LS σ pos 272 8 t s) (hc : YC (etaOf 
 /-! ## The stores -/
 
 omit hp in
-theorem rdiN {t : Nat} {s : State} (h : LS σ pos 272 8 t s) : (s.gpr .rdi).toNat = (Ac σ t).length := by
-  rw [h.rdi, ofNat64_toNat (by have := h.len; omega_arith)]
+theorem HS.len_lt {t₀ t : Nat} (ht : Hb t₀ t) {s : State} (h : HS σ pos t₀ t s) : (Ac σ t).length < 272 := by
+  have := h.len; omega_using [this, ht]
+
+omit hp in
+theorem rdiN {t₀ t : Nat} (ht : Hb t₀ t) {s : State} (h : HS σ pos t₀ t s) : (s.gpr .rdi).toNat = (Ac σ t).length := by
+  rw [h.rdi, ofNat64_toNat (by have := h.len_lt ht; omega_using [this])]
 
 /-- After `vputA`. -/
-structure AY (σ : State) (pos : BitVec 64) (t : Nat) (s : State) : Prop where
-  ex : ∃ s₁ X, CY σ pos t s₁ ∧ (∀ k < 8, bX X k = (Zb σ (t + k)).toNat) ∧
+structure AY (σ : State) (pos : BitVec 64) (t₀ t : Nat) (s : State) : Prop where
+  ex : ∃ s₁ X, CY σ pos t₀ t s₁ ∧ (∀ k < 8, bX X k = (Zb σ (t + k)).toNat) ∧
     VPG .r9 (candB X) (nbM (etaOf σ) fun k => (Zb σ (t + k)).toNat) s₁ s
 
-theorem putA_ok {t : Nat} {s : State} (h : CY σ pos t s) : WP isa (.block (vputA .r9)) s (AY σ pos t) := by
+theorem putA_ok {t₀ t : Nat} (ht : Hb t₀ t) {s : State} (h : CY σ pos t₀ t s) :
+    WP isa (.block (vputA .r9)) s (AY σ pos t₀ t) := by
   obtain ⟨X, hb, hv⟩ := h.v
-  have hA := h.ls.len
-  refine WP.mono (vputA_gen (b := .r9) (by decide) (by decide) hv (bsum_lt _ 8) (bsum_lt _ 8) h.rax h.yc.r11
-    (by rw [rdiN h.ls]; omega_using [hA]) ?_) fun s' hs => ⟨s, X, h, hb, hs⟩
-  rw [rdiN h.ls, h.ls.r9, at_add]
+  have hA := h.ls.len_lt ht
+  refine WP.mono (vputA_gen (b := .r9) (by decide) (by decide) hv (bsum_lt _ 8) (bsum_lt _ 8) h.rax h.ls.yc.r11
+    (by rw [rdiN ht h.ls]; omega_using [hA]) ?_) fun s' hs => ⟨s, X, h, hb, hs⟩
+  rw [rdiN ht h.ls, h.ls.r9, at_add]
   exact inScr (spOk hp) h.ls.env (by omega_using [hA])
 
 /-- After `vputB`: the list with the accepted half-bytes of the 8 bytes. -/
-structure BY (σ : State) (pos : BitVec 64) (t : Nat) (s : State) : Prop where
-  env : Env (spOf σ pos) σ s
-  out : bytesAt s.mem ((spOf σ pos).at' 840) 272 = H (B σ) 272
-  rsi : s.gpr .rsi = (spOf σ pos).at' (840 + (t + 8))
-  r9 : s.gpr .r9 = (spOf σ pos).at' 1384
-  rdi : s.gpr .rdi = BitVec.ofNat 64 (Ac σ (t + 8)).length
-  rcx : s.gpr .rcx = BitVec.ofNat 64 (272 - t)
-  wds : Wds s.mem ((spOf σ pos).at' 1384) (Ac σ (t + 8))
-  stream : SpongeStream.Stream 136 272 (spOf σ pos) σ pos s
-  len : (Ac σ (t + 8)).length < 272
-  le : t + 8 ≤ 272
-  yc : YC (etaOf σ) s
-
-theorem putB_ok {t : Nat} {s : State} (h : AY σ pos t s) : WP isa (.block (vputB .r9 8)) s (BY σ pos t) := by
+theorem putB_ok {t₀ t : Nat} (ht : Hb t₀ t) {s : State} (h : AY σ pos t₀ t s) :
+    WP isa (.block (vputB .r9 8)) s (HS σ pos t₀ (t + 8)) := by
   obtain ⟨s₁, X, hc, hb, hv⟩ := h.ex
-  have hA := hc.ls.len
+  have hA := hc.ls.len_lt ht
   have hp' := spOk (pos := pos) hp
   have hbz : ∀ k < 8, (fun k => (Zb σ (t + k)).toNat) k = (Zb σ (t + k)).toNat := fun _ _ => rfl
   have a1 : Ac σ (t + 4) = Ac σ t ++ (setBits (nbM (etaOf σ) (fun k => (Zb σ (t + k)).toNat) 0)).map fun i =>
@@ -328,8 +338,8 @@ theorem putB_ok {t : Nat} {s : State} (h : AY σ pos t s) : WP isa (.block (vput
   have n2 : (Ac σ (t + 8)).length = (Ac σ (t + 4)).length + (setBits (nbM (etaOf σ) (fun k => (Zb σ (t + k)).toNat) 1)).length := by
     rw [a2, List.length_append, List.length_map]
   have r9 := hc.ls.r9
-  have hd := rdiN hc.ls
-  refine WP.mono (vputB_gen (b := .r9) (n := 8) (by decide) (by decide) (by decide) (bsum_lt _ 8) hv hc.yc.r11
+  have hd := rdiN ht hc.ls
+  refine WP.mono (vputB_gen (b := .r9) (n := 8) (by decide) (by decide) (by decide) (bsum_lt _ 8) hv hc.ls.yc.r11
     (by rw [hd]; omega_using [hA]) ?_) fun s' hs => ?_
   · rw [hd, ← n1, r9, at_add]
     exact inScr hp' hc.ls.env (by omega_using [hA, n1, l0])
@@ -343,50 +353,64 @@ theorem putB_ok {t : Nat} {s : State} (h : AY σ pos t s) : WP isa (.block (vput
     have := wds_put hc.ls.wds (by omega_using [hA]) (nbM (etaOf σ) (fun k => (Zb σ (t + k)).toNat) 0) (f1 0 (by decide))
     rw [← a1] at this
     exact this
-  have hf : Frame [⟨(spOf σ pos).at' 1384, 544⟩] s₁.mem s'.mem := by
+  have hf : Frame [⟨(spOf σ pos).at' 1384, 576⟩] s₁.mem s'.mem := by
     rw [hm]
     exact ((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_using [hA]) (by omega_using [hA]))).writeW
       (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_using [n1, hA, l0]) (by omega_using [n1, hA, l0]))
-  refine ⟨Env.call hp' hc.ls.env (rs := [⟨(spOf σ pos).at' 1384, 544⟩])
+  refine ⟨Env.call hp' hc.ls.env (rs := [⟨(spOf σ pos).at' 1384, 576⟩])
       (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact Offset.sub_base _ (by decide))
       hs.rd hs.wr (fun r hr => hs.gpr r (by rintro rfl; revert hr; decide) (by rintro rfl; revert hr; decide)
         (by rintro rfl; revert hr; decide) (by rintro rfl; revert hr; decide)) (hf.mono (by simp)), ?_, ?_,
     (hs.gpr _ (by decide) (by decide) (by decide) (by decide)).trans r9, ?_,
     (hs.gpr _ (by decide) (by decide) (by decide) (by decide)).trans hc.ls.rcx, hw,
-    (hc.ls.stream rfl).frame hf (by simpa using disj_scr0 (P := spOf σ pos) (n := 200) (b := 1384) (m := 544) (by decide) (by decide)),
-    by omega_using [n1, n2, l0, l1, hA], hc.ls.add_le, hc.yc.of (fun r hr => hs.lane r (by rintro rfl; revert hr; decide)
+    hc.ls.stream.frame hf (by simpa using disj_scr0 (P := spOf σ pos) (n := 200) (b := 1384) (m := 576) (by decide) (by decide)),
+    by have := hc.ls.len; omega_using [n1, n2, l0, l1, this], hc.ls.yc.of (fun r hr => hs.lane r (by rintro rfl; revert hr; decide)
       (by rintro rfl; revert hr; decide) (by rintro rfl; revert hr; decide)) (hs.gpr _ (by decide) (by decide) (by decide) (by decide)) hs.syms⟩
-  · have hds := disj_scr (P := spOf σ pos) (a := 840) (n := 272) (b := 1384) (m := 544) (by decide) (by decide)
+  · have hds := disj_scr (P := spOf σ pos) (a := 840) (n := 272) (b := 1384) (m := 576) (by decide) (by decide)
     rw [Proof.MlKem.bytesAt_frame hf (by simpa using hds) (by decide)]
     exact hc.ls.out
   · rw [hs.rsi, hc.ls.rsi, show BitVec.signExtend 64 (8 : BitVec 32) = BitVec.ofNat 64 8 from by decide, at_add, Nat.add_assoc]
   · apply BitVec.eq_of_toNat_eq
     rw [hs.rdi, hd, ← n1, ← n2, ofNat64_toNat (by omega_using [n1, n2, l0, l1, hA])]
 
+/-- Half an iteration. -/
+theorem half_ok {t₀ t : Nat} (ht : Hb t₀ t) {s : State} (h : HS σ pos t₀ t s) : WP isa rbHalfY s (HS σ pos t₀ (t + 8)) :=
+  WP.seq (WP.mono (cand_ok hp ht h) fun _ h1 => WP.seq (WP.mono (putA_ok hp ht h1) fun _ h2 => putB_ok hp ht h2))
+
 omit hp in
-theorem end_ok {t : Nat} {s : State} (h : BY σ pos t s) : WP isa (.block (rbEnd 8)) s fun s' =>
-    (PB σ pos 272 (t + 8) (Ac σ (t + 8)) s' ∧ s'.zf = some (decide (Lst σ 272 (t + 8)))) ∧ YC (etaOf σ) s' := by
-  have hle := h.le
-  refine WP.mono (rbEnd_ok (u := 8) (c := 272 - t) (by decide) (by omega_using [hle]) (by omega_using [])
+theorem HS.of {t : Nat} {s : State} (h : LS σ pos 272 16 t s) (hc : YC (etaOf σ) s) : HS σ pos t t s :=
+  ⟨h.env, h.out, h.rsi, h.r9, h.rdi, h.rcx, h.wds, h.stream rfl, Nat.add_lt_add_right h.len _, hc⟩
+
+omit hp in
+theorem end_ok {t : Nat} (hle : t + 16 ≤ 272) {s : State} (h : HS σ pos t (t + 16) s) : WP isa (.block (rbEnd 16)) s fun s' =>
+    (PB σ pos 272 (t + 16) (Ac σ (t + 16)) s' ∧ s'.zf = some (decide (Lst σ 272 (t + 16)))) ∧ YC (etaOf σ) s' := by
+  refine WP.mono (rbEnd_ok (u := 16) (c := 272 - t) (by decide) (by omega_using [hle]) (by omega_using [])
     (by have := h.len; omega_using [this]) s h.rdi h.rcx) fun s' ⟨⟨hcx, hdi, hm, hz, hl, hy⟩, hk⟩ =>
     ⟨⟨⟨h.env.keep hm (hk.mono (by decide)), by rw [hm]; exact h.out, (hk.gpr (by decide)).trans h.rsi,
       (hk.gpr (by decide)).trans h.r9, hdi.trans h.rdi, by rw [hcx, Nat.sub_sub], by rw [hm]; exact h.wds,
       fun _ => h.stream.mem_eq hm⟩, ?_⟩, h.yc.of (fun _ _ l _ => hl _ l) (hk.gpr (by decide)) hy⟩
   rw [hz]; exact congrArg some (decide_eq_decide.mpr (by omega_using [hle]))
 
+/-- An iteration. -/
+theorem iter_ok {t : Nat} {s : State} (h : LS σ pos 272 16 t s) (hc : YC (etaOf σ) s) :
+    WP isa (.seq rbHalfY (.seq rbHalfY (.block (rbEnd 16)))) s fun s' =>
+      (PB σ pos 272 (t + 16) (Ac σ (t + 16)) s' ∧ s'.zf = some (decide (Lst σ 272 (t + 16)))) ∧ YC (etaOf σ) s' :=
+  have hle := h.add_le
+  WP.seq (WP.mono (half_ok hp ⟨Nat.le_refl _, Nat.le_add_right _ _, by omega_using [hle]⟩ (.of h hc)) fun _ h1 =>
+    WP.seq (WP.mono (half_ok hp ⟨Nat.le_add_right _ _, Nat.le_refl _, hle⟩ h1) fun _ h2 => end_ok hle h2))
+
 theorem start_ok {s : State} (h : LS σ pos 272 8 0 s) : WP isa (.block (rbConstsY (etaOf σ))) s fun s' =>
-    LS σ pos 272 8 0 s' ∧ YC (etaOf σ) s' := by
+    LS σ pos 272 16 0 s' ∧ YC (etaOf σ) s' := by
   refine WP.mono (consts_ok (RejBounded.eta hp) s) fun s1 ⟨c1, m1, r1, w1, g1⟩ => ⟨?_, c1⟩
   have k1 : Keep [.r11] s s1 := ⟨fun r hr => g1 r (by simpa using hr), r1, w1⟩
   exact ⟨⟨h.env.keep m1 (k1.mono (by decide)), by rw [m1]; exact h.out, (k1.gpr (by decide)).trans h.rsi,
     (k1.gpr (by decide)).trans h.r9, (k1.gpr (by decide)).trans h.rdi, (k1.gpr (by decide)).trans h.rcx, by rw [m1]; exact h.wds,
-    fun e => (h.stream e).mem_eq m1⟩, h.dvd, h.lt, h.len⟩
+    fun e => (h.stream e).mem_eq m1⟩, by decide, h.lt, h.len⟩
 
 theorem first_ok {s : State} (h : LS σ pos 272 8 0 s) :
     WP isa (rbLoopY (etaOf σ)) s fun s' => ∃ t, LE σ pos 272 t s' := by
   refine WP.seq (WP.mono (start_ok hp h) fun s1 ⟨p1, c1⟩ => ?_)
-  refine WP.seq (WP.mono (loop_gen (I := YC (etaOf σ)) (by decide) (by decide) (fun t s h hc => WP.seq (WP.mono (cand_ok hp h hc) fun _ h1 =>
-    WP.seq (WP.mono (putA_ok hp h1) fun _ h2 => WP.seq (WP.mono (putB_ok hp h2) fun _ h3 => end_ok h3)))) p1 c1) fun s2 ⟨t, h2⟩ => ?_)
+  refine WP.seq (WP.mono (loop_gen (I := YC (etaOf σ)) (by decide) (by decide) (fun t s h hc => iter_ok hp h hc) p1 c1) fun s2 ⟨t, h2⟩ => ?_)
   exact wp_vzu fun s3 g3 m3 r3 w3 => WP.block_nil ⟨t, le_same h2 g3 m3 r3 w3⟩
 
 end
@@ -690,55 +714,58 @@ theorem nbM_pub {σ₁ σ₂ : State} (hq : rbK.pub σ₁ σ₂) (p : rbK.pre σ
   · exact ok_iff (RejBounded.eta p) h.1
   · exact ok_iff (RejBounded.eta p) h.2
 
-theorem ay_rax {σ : State} {pos : BitVec 64} {t : Nat} {s : State} (h : AY σ pos t s) :
+theorem ay_rax {σ : State} {pos : BitVec 64} {t₀ t : Nat} (ht : Hb t₀ t) {s : State} (h : AY σ pos t₀ t s) :
     (s.gpr .rax).toNat = 2 * nbM (etaOf σ) (fun k => (Zb σ (t + k)).toNat) 1 ∧ s.gpr .r9 = (spOf σ pos).at' 1384 ∧
-      s.gpr .rdi = BitVec.ofNat 64 (Ac σ (t + 4)).length ∧ s.gpr .rsi = (spOf σ pos).at' (840 + t) ∧ t + 8 ≤ 272 := by
+      s.gpr .rdi = BitVec.ofNat 64 (Ac σ (t + 4)).length ∧ s.gpr .rsi = (spOf σ pos).at' (840 + t) := by
   obtain ⟨s₁, X, hc, hb, hv⟩ := h.ex
   have a1 : Ac σ (t + 4) = Ac σ t ++ (setBits (nbM (etaOf σ) (fun k => (Zb σ (t + k)).toNat) 0)).map fun i =>
       nb (fun k => (Zb σ (t + k)).toNat) (8 * 0 + i) := ac_four (t := t) (l := 0) (by decide) fun _ _ => rfl
   have l0 := setBits_length_le (nbM (etaOf σ) (fun k => (Zb σ (t + k)).toNat) 0)
-  have hA := hc.ls.len
+  have hA := hc.ls.len_lt ht
   refine ⟨hv.rax, (hv.gpr _ (by decide) (by decide) (by decide)).trans hc.ls.r9, ?_,
-    (hv.gpr _ (by decide) (by decide) (by decide)).trans hc.ls.rsi, hc.ls.add_le⟩
+    (hv.gpr _ (by decide) (by decide) (by decide)).trans hc.ls.rsi⟩
   apply BitVec.eq_of_toNat_eq
-  rw [hv.rdi, rdiN hc.ls, a1, List.length_append, List.length_map, ofNat64_toNat (by omega_using [l0, hA])]
+  rw [hv.rdi, rdiN ht hc.ls, a1, List.length_append, List.length_map, ofNat64_toNat (by omega_using [l0, hA])]
 
 section
 variable {pos : BitVec 64} {η : Nat} (hη : η = 2 ∨ η = 4)
 
-theorem body_ct (t : Nat) : RelCT isa (RR η fun σ s => LS σ pos 272 8 t s ∧ YC (etaOf σ) s)
-    (.seq (.block rbCandY) (.seq (.block (vputA .r9)) (.seq (.block (vputB .r9 8)) (.block (rbEnd 8)))))
-    (RR η fun σ s => ((∃ s₀, LS σ pos 272 8 t s₀) ∧ PB σ pos 272 (t + 8) (Ac σ (t + 8)) s ∧
-      s.zf = some (decide (Lst σ 272 (t + 8)))) ∧ YC (etaOf σ) s) := by
-  refine relI (fun σ s hp _ h => WP.mono (Q := fun s' : State => (PB σ pos 272 (t + 8) (Ac σ (t + 8)) s' ∧
-      s'.zf = some (decide (Lst σ 272 (t + 8)))) ∧ YC (etaOf σ) s') (WP.seq (WP.mono (cand_ok hp h.1 h.2) fun _ h1 =>
-    WP.seq (WP.mono (putA_ok hp h1) fun _ h2 => WP.seq (WP.mono (putB_ok hp h2) fun _ h3 => end_ok h3)))) fun _ h' =>
-      ⟨⟨⟨s, h.1⟩, h'.1⟩, h'.2⟩) ?_
-  refine RelCT.seq (relI (I' := fun σ => CY σ pos t) (fun σ s hp _ h => cand_ok hp h.1 h.2)
+theorem half_ct {t₀ t : Nat} (ht : Hb t₀ t) : RelCT isa (RR η fun σ => HS σ pos t₀ t) rbHalfY (RR η fun σ => HS σ pos t₀ (t + 8)) := by
+  have hle := ht.2.2
+  refine RelCT.seq (relI (I' := fun σ => CY σ pos t₀ t) (fun σ s hp _ h => cand_ok hp ht h)
     (taintRel [.rsi] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      rw [h₁.2.1.rsi, h₂.2.1.rsi]; exact at_pub (spPub hq) _) (by taint_decide))) ?_
-  refine RelCT.seq (relI (I' := fun σ => AY σ pos t) (fun σ s hp _ h => putA_ok hp h)
+      rw [h₁.2.rsi, h₂.2.rsi]; exact at_pub (spPub hq) _) (by taint_decide))) ?_
+  refine RelCT.seq (relI (I' := fun σ => AY σ pos t₀ t) (fun σ s hp _ h => putA_ok hp ht h)
     (taintRel [.rax, .r9, .rdi] (fun x y ⟨σ₁, σ₂, p₁, _, hq, h₁, h₂⟩ r hr => by
-      have hle := h₁.2.ls.add_le
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
       · apply BitVec.eq_of_toNat_eq
         rw [h₁.2.rax, h₂.2.rax, nbM_pub hq p₁ hle (by decide), nbM_pub hq p₁ hle (by decide)]
       · rw [h₁.2.ls.r9, h₂.2.ls.r9]; exact at_pub (spPub hq) _
       · rw [h₁.2.ls.rdi, h₂.2.ls.rdi, pub_len hq p₁ (by omega_using [hle])]) (by taint_decide))) ?_
-  refine RelCT.seq (relI (I' := fun σ => BY σ pos t) (fun σ s hp _ h => putB_ok hp h)
+  refine relI (fun σ s hp _ h => putB_ok hp ht h)
     (taintRel [.rax, .r9, .rdi, .rsi] (fun x y ⟨σ₁, σ₂, p₁, _, hq, h₁, h₂⟩ r hr => by
-      obtain ⟨a₁, b₁, d₁, e₁, hle⟩ := ay_rax h₁.2
-      obtain ⟨a₂, b₂, d₂, e₂, _⟩ := ay_rax h₂.2
+      obtain ⟨a₁, b₁, d₁, e₁⟩ := ay_rax ht h₁.2
+      obtain ⟨a₂, b₂, d₂, e₂⟩ := ay_rax ht h₂.2
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · apply BitVec.eq_of_toNat_eq
         rw [a₁, a₂, nbM_pub hq p₁ hle (by decide)]
       · rw [b₁, b₂]; exact at_pub (spPub hq) _
       · rw [d₁, d₂, pub_len hq p₁ (by omega_using [hle])]
-      · rw [e₁, e₂]; exact at_pub (spPub hq) _) (by taint_decide))) ?_
-  exact taintRel [] nil_regs (by taint_decide)
+      · rw [e₁, e₂]; exact at_pub (spPub hq) _) (by taint_decide))
+
+theorem body_ct (t : Nat) : RelCT isa (RR η fun σ s => LS σ pos 272 16 t s ∧ YC (etaOf σ) s)
+    (.seq rbHalfY (.seq rbHalfY (.block (rbEnd 16))))
+    (RR η fun σ s => ((∃ s₀, LS σ pos 272 16 t s₀) ∧ PB σ pos 272 (t + 16) (Ac σ (t + 16)) s ∧
+      s.zf = some (decide (Lst σ 272 (t + 16)))) ∧ YC (etaOf σ) s) := by
+  refine relI (fun σ s hp _ h => WP.mono (iter_ok hp h.1 h.2) fun _ h' => ⟨⟨⟨s, h.1⟩, h'.1⟩, h'.2⟩) ?_
+  by_cases hle : t + 16 ≤ 272
+  · exact RelCT.seq (RelCT.mono (half_ct (t₀ := t) (t := t) ⟨Nat.le_refl _, Nat.le_add_right _ _, by omega_using [hle]⟩)
+        (fun _ _ ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.1, .of h₁.2.1 h₁.2.2⟩, ⟨h₂.1, .of h₂.2.1 h₂.2.2⟩⟩) fun _ _ h => h)
+      (RelCT.seq (half_ct ⟨Nat.le_add_right _ _, Nat.le_refl _, hle⟩) (taintRel [] nil_regs (by taint_decide)))
+  · exact RelCT.of_false fun _ _ ⟨_, _, _, _, _, h, _⟩ => hle h.2.1.add_le
 
 include hη
 
@@ -747,7 +774,7 @@ theorem first_ct (pos : BitVec 64) : RelCT isa (RR η fun σ => LS σ pos 272 8 
   have hc : ∃ h : VG.Taint.Hint X86_64.Taint.T, (taint.check (X86_64.Taint.ofRegs []) (.block (rbConstsY η)) h).isSome = true := by
     rcases hη with rfl | rfl <;> exact ⟨_, by taint_decide⟩
   obtain ⟨_, hc⟩ := hc
-  refine RelCT.seq (relI (I' := fun σ s => LS σ pos 272 8 0 s ∧ YC (etaOf σ) s) (fun σ s hp e h => by subst e; exact start_ok hp h)
+  refine RelCT.seq (relI (I' := fun σ s => LS σ pos 272 16 0 s ∧ YC (etaOf σ) s) (fun σ s hp e h => by subst e; exact start_ok hp h)
     (taintRel [] nil_regs hc)) (RelCT.seq (loopGen_ct (by decide) (by decide) (by decide) body_ct 0) ?_)
   apply RelCT.exists_
   intro t
