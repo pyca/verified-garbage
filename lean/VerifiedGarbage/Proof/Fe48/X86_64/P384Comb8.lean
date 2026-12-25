@@ -495,7 +495,7 @@ def fW8 : List (Nat × Nat) := [(736, 192), (1696, 304), (2240, 5920)]
 
 theorem c0_eq : P384.HComb.c0 = (2 ^ 384 - 1 - Spec.P384.curve.n) / 2 := by unfold P384.HComb.c0; rfl
 
-theorem half8 (hL : Law Spec.P384.curve) : P384Digits.Half Spec.P384.curve (ptN Spec.P384.curve VG.Proof.P384.hcombP) :=
+theorem half8 (hL : Law Spec.P384.curve) : Weierstrass.Terms.Half Spec.P384.curve (ptN Spec.P384.curve VG.Proof.P384.hcombP) :=
   ⟨hL, (VG.Proof.P384.hcomb68Ok hL).onP, (VG.Proof.P384.hcomb68Ok hL).dbl, VG.Proof.P384.mul_n_of hL, by decide,
     VG.Proof.P384.n_cop, by decide +kernel⟩
 

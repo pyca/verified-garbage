@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384CombSel
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Digits
+public import VerifiedGarbage.Proof.Weierstrass.TreeTerms
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384TreeCode
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384CombItems
 
@@ -22,7 +23,7 @@ namespace VG.Proof.Fe48.X86_64.P384.CombStep
 open VG VG.X86_64 VG.Proof.Weierstrass VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384.CombSel
 open VG.Impl.Fe48.X86_64.P384.CombSel
 open VG.Proof.P256.X86_64.Ifma
-open VG.Proof.Fe48.X86_64.P384Digits VG.Proof.Fe48.X86_64.P384Tree VG.Spec.Weierstrass
+open VG.Proof.Weierstrass.Terms VG.Proof.Fe48.X86_64.P384Digits VG.Proof.Fe48.X86_64.P384Tree VG.Spec.Weierstrass
 open VG.Proof.Mont (word off)
 open VG.Impl.Fe48.X86_64.P384 (carI sqrI car2I mulI car2Z mulZ)
 open VG.Impl.Fe48.X86_64.P384Tree (slotProg slotItems itemsCode)
