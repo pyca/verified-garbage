@@ -24,7 +24,7 @@ namespace VG.Proof.P384.AArch64.TreeLook
 open VG VG.AArch64
 open VG.Proof.Fe58.AArch64 (T M ex ix_at)
 open VG.Proof.Fe58.AArch64.Comb (Tn ldq_ok)
-open VG.Impl.P384.AArch64.Tree (plane Q8 grp look BUF TGT colPtr moveSigned DW)
+open VG.Impl.P384.AArch64.Tree (plane Q8 grp look BUF TGT colPtr moveSigned DW idxs)
 open VG.Impl.P384.AArch64 (ld2 sto prime d6 ps pick PA)
 open VG.Impl.Mont.AArch64.P384Field (tl subs)
 open VG.Proof.Mont.AArch64.P384Field (p regsVal_keep)
@@ -955,5 +955,121 @@ theorem moveSigned_ok {m : M} {j : Nat} {flip : Bool} (hj : j < 13) (h0 : m.g .x
   exact mvStep hj (by decide) h0 hd hy I0 fun _ I1 => mvStep hj (by decide) h0 hd hy I1 fun _ I2 =>
     mvStep hj (by decide) h0 hd hy I2 fun _ I3 => mvStep hj (by decide) h0 hd hy I3 fun m' I4 =>
     T.nil ⟨fun c hc => I4.sl c hc, I4.K⟩
+
+/-! ## The indices -/
+
+/-- The word of six bytes, each the low seven bits of `f i`. -/
+def iw (f : Nat → BitVec 64) : Nat → BitVec 64
+  | 0 => 0
+  | i + 1 => iw f i ||| ((f i &&& 127#64) <<< (8 * i))
+
+theorem iw_congr {f g : Nat → BitVec 64} : ∀ {n : Nat}, (∀ i < n, f i = g i) → iw f n = iw g n
+  | 0, _ => rfl
+  | n + 1, h => by rw [iw, iw, iw_congr fun i hi => h i (by omega), h n (by omega)]
+
+theorem ldr_ex2 (t n : Reg) {u o : Nat} (m : M) (h : m.g n = b + BitVec.ofNat 64 (8 * u)) (ho : o % 8 = 0)
+    (hj : u + o / 8 < 512) : ex b (.ldr .x t n o) m = some (m.set t (m.w (u + o / 8))) :=
+  ldr_ex t n (j := o / 8) m h (by omega) hj
+
+theorem str_ex2 (t n : Reg) {u o : Nat} (m : M) (h : m.g n = b + BitVec.ofNat 64 (8 * u)) (ho : o % 8 = 0)
+    (hj : u + o / 8 < 512) : ex b (.str .x t n o) m = some (m.put (u + o / 8) (m.g t)) := by
+  have e : o = 8 * (o / 8) := by omega
+  simp only [VG.Proof.Fe58.AArch64.ex, ix_at h (o / 8) e hj, Option.map_some]
+
+/-- Comb `c`'s indices. -/
+def ix1 (off c : Nat) : List Instr :=
+  [.movz .x .x1 0 0] ++ (List.range 6).flatMap (fun i =>
+    [.ldr .x .x2 .x4 (DW + 32 * (off + i) + 8 * c), .andImm .x2 .x2 1 0 6, .lsl .x .x2 .x2 (8 * i),
+     .logic .orr .x .x1 .x1 .x2]) ++
+  [.str .x .x1 .x0 (TGT + 16 * c), .movz .x .x2 0 0, .str .x .x2 .x0 (TGT + 16 * c + 8)]
+
+theorem ix1_ok {m : M} {off c u : Nat} {is : List Instr} {Q : M → Prop} (hc : c < 4) (h0 : m.g .x0 = b)
+    (h4 : m.g .x4 = b + BitVec.ofNat 64 (8 * u)) (hu : u + 120 + 4 * (off + 5) + c < 512)
+    (k : ∀ m', m'.w (170 + 2 * c) = iw (fun i => m.w (u + (120 + 4 * (off + i) + c))) 6 → m'.w (171 + 2 * c) = 0 →
+      (∀ i, i ≠ 170 + 2 * c → i ≠ 171 + 2 * c → m'.w i = m.w i) → (∀ r, r ≠ .x1 → r ≠ .x2 → m'.g r = m.g r) →
+      m'.v = m.v → m'.e = m.e → m'.c = m.c → T b (.block is) m' Q) :
+    T b (.block (ix1 off c ++ is)) m Q := by
+  simp only [ix1, List.range_succ, List.range_zero, List.flatMap_cons, List.flatMap_nil,
+    List.nil_append, List.append_nil, List.cons_append]
+  have h0' : m.g .x0 = b + BitVec.ofNat 64 (8 * 0) := h0.trans (BitVec.add_zero b).symm
+  refine T.cons rfl ?_
+  iterate 6
+    refine T.cons (ldr_ex2 _ _ (u := u) _ (by exact h4) (by unfold DW; omega) (by unfold DW; omega)) ?_
+    iterate 3 refine T.cons rfl ?_
+  refine T.cons (str_ex2 _ _ (u := 0) _ (by exact h0') (by unfold TGT; omega) (by unfold TGT; omega)) ?_
+  refine T.cons rfl ?_
+  refine T.cons (str_ex2 _ _ (u := 0) _ (by exact h0') (by unfold TGT; omega) (by unfold TGT; omega)) ?_
+  have t0 : 0 + (TGT + 16 * c) / 8 = 170 + 2 * c := by unfold TGT; omega
+  have t1 : 0 + (TGT + 16 * c + 8) / 8 = 171 + 2 * c := by unfold TGT; omega
+  have dw : ∀ i, (DW + 32 * (off + i) + 8 * c) / 8 = 120 + 4 * (off + i) + c := by intro i; unfold DW; omega
+  simp only [t0, t1, dw]
+  refine k _ ?_ ?_ (fun i h1 h2 => ?_) (fun r h1 h2 => ?_) rfl rfl rfl
+  · simp only [put_w, set_w, iteF (show 170 + 2 * c ≠ 171 + 2 * c by omega), set_g, ↓reduceIte, reduceCtorEq]
+    rw [show decodeBitMask 1 0 6 = 127#64 by decide]
+    rfl
+  · simp only [put_w, set_g, ↓reduceIte]; rfl
+  · simp only [put_w, set_w, h1, h2, ↓reduceIte]
+  · simp only [put_g, set_g, h1, h2, ↓reduceIte]
+
+theorem idxs_eq (off : Nat) : idxs off = colPtr ++ (ix1 off 0 ++ (ix1 off 1 ++ (ix1 off 2 ++ (ix1 off 3 ++ [])))) := by
+  simp only [idxs, ix1, List.range_succ, List.range_zero, List.flatMap_append, List.flatMap_cons, List.flatMap_nil,
+    List.nil_append, List.append_nil, List.append_assoc]
+
+/-- Comb `c`'s index word for the column `j + off`, from the digits. -/
+abbrev ixW (m : M) (j off c : Nat) : BitVec 64 := iw (fun i => m.w (4 * j + (120 + 4 * (off + i) + c))) 6
+
+theorem colPtr_ok {m : M} {j : Nat} {is : List Instr} {Q : M → Prop} (hj : j < 13) (h0 : m.g .x0 = b)
+    (h30 : (m.v .v30).extractLsb' (64 * 0) 64 = BitVec.ofNat 64 j)
+    (k : ∀ m', m'.g .x4 = b + BitVec.ofNat 64 (8 * (4 * j)) → (∀ r, r ≠ .x2 → r ≠ .x4 → m'.g r = m.g r) →
+      m'.v = m.v → m'.w = m.w → m'.e = m.e → m'.c = m.c → T b (.block is) m' Q) :
+    T b (.block (colPtr ++ is)) m Q := by
+  simp only [colPtr, List.cons_append, List.nil_append]
+  refine T.cons rfl (T.cons rfl (T.cons rfl ?_))
+  refine k _ ?_ (fun r h2 h4 => ?_) rfl rfl rfl rfl
+  · simp only [set_g, ↓reduceIte, reduceCtorEq, h30, h0, jShl j hj, BitVec.add_comm]
+  · simp only [set_g, h2, h4, ↓reduceIte]
+
+theorem idxs_ok {m : M} {j off : Nat} {Q : M → Prop} (hj : j + off + 5 ≤ 11) (h0 : m.g .x0 = b)
+    (h30 : (m.v .v30).extractLsb' (64 * 0) 64 = BitVec.ofNat 64 j)
+    (k : ∀ m', (∀ c < 4, m'.w (170 + 2 * c) = ixW m j off c ∧ m'.w (171 + 2 * c) = 0) →
+      (∀ i, (∀ c < 4, i ≠ 170 + 2 * c ∧ i ≠ 171 + 2 * c) → m'.w i = m.w i) →
+      (∀ r, r ≠ .x1 → r ≠ .x2 → r ≠ .x4 → m'.g r = m.g r) → m'.v = m.v → m'.e = m.e → m'.c = m.c → Q m') :
+    T b (.block (idxs off)) m Q := by
+  rw [idxs_eq]
+  refine colPtr_ok (by omega) h0 h30 fun m0 g4 gg gv gw ge gc => ?_
+  have x0 : ∀ {m' : M}, (∀ r, r ≠ .x1 → r ≠ .x2 → m'.g r = m0.g r) → m'.g .x0 = b := fun h =>
+    (h _ (by decide) (by decide)).trans ((gg _ (by decide) (by decide)).trans h0)
+  have x4 : ∀ {m' : M}, (∀ r, r ≠ .x1 → r ≠ .x2 → m'.g r = m0.g r) → m'.g .x4 = b + BitVec.ofNat 64 (8 * (4 * j)) :=
+    fun h => (h _ (by decide) (by decide)).trans g4
+  have h0' : m0.g .x0 = b := (gg _ (by decide) (by decide)).trans h0
+  refine ix1_ok (c := 0) (by decide) h0' g4 (by omega) fun m1 a1 b1 w1 g1 v1 e1 c1 => ?_
+  refine ix1_ok (c := 1) (by decide) (x0 g1) (x4 g1) (by omega) fun m2 a2 b2 w2 g2 v2 e2 c2 => ?_
+  have g2' : ∀ r, r ≠ .x1 → r ≠ .x2 → m2.g r = m0.g r := fun r h1 h2 => (g2 r h1 h2).trans (g1 r h1 h2)
+  refine ix1_ok (c := 2) (by decide) (x0 g2') (x4 g2') (by omega) fun m3 a3 b3 w3 g3 v3 e3 c3 => ?_
+  have g3' : ∀ r, r ≠ .x1 → r ≠ .x2 → m3.g r = m0.g r := fun r h1 h2 => (g3 r h1 h2).trans (g2' r h1 h2)
+  refine ix1_ok (c := 3) (by decide) (x0 g3') (x4 g3') (by omega) fun m4 a4 b4 w4 g4' v4 e4 c4 => ?_
+  have g4'' : ∀ r, r ≠ .x1 → r ≠ .x2 → m4.g r = m0.g r := fun r h1 h2 => (g4' r h1 h2).trans (g3' r h1 h2)
+  have lo : ∀ i, i < 170 → m4.w i = m.w i := fun i hi => by
+    rw [w4 i (by omega) (by omega), w3 i (by omega) (by omega), w2 i (by omega) (by omega), w1 i (by omega) (by omega), gw]
+  refine T.nil (k m4 (fun c hc => ?_) (fun i hi => ?_) (fun r h1 h2 h4 => ?_) (v4.trans (v3.trans (v2.trans (v1.trans gv))))
+    (e4.trans (e3.trans (e2.trans (e1.trans ge)))) (c4.trans (c3.trans (c2.trans (c1.trans gc)))))
+  · have ix : ∀ (m' : M), (∀ i, i < 170 → m'.w i = m.w i) → iw (fun i => m'.w (4 * j + (120 + 4 * (off + i) + c))) 6 = ixW m j off c :=
+      fun m' h => iw_congr fun i hi => h _ (by omega)
+    rcases (show c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 by omega) with rfl | rfl | rfl | rfl
+    · refine ⟨?_, ?_⟩
+      · rw [w4 _ (by omega) (by omega), w3 _ (by omega) (by omega), w2 _ (by omega) (by omega), a1, ix m0 fun i h => by rw [gw]]
+      · rw [w4 _ (by omega) (by omega), w3 _ (by omega) (by omega), w2 _ (by omega) (by omega), b1]
+    · refine ⟨?_, ?_⟩
+      · rw [w4 _ (by omega) (by omega), w3 _ (by omega) (by omega), a2, ix m1 fun i h => by rw [w1 i (by omega) (by omega), gw]]
+      · rw [w4 _ (by omega) (by omega), w3 _ (by omega) (by omega), b2]
+    · refine ⟨?_, ?_⟩
+      · rw [w4 _ (by omega) (by omega), a3, ix m2 fun i h => by rw [w2 i (by omega) (by omega), w1 i (by omega) (by omega), gw]]
+      · rw [w4 _ (by omega) (by omega), b3]
+    · exact ⟨by rw [a4, ix m3 fun i h => by rw [w3 i (by omega) (by omega), w2 i (by omega) (by omega),
+        w1 i (by omega) (by omega), gw]], b4⟩
+  · obtain ⟨h0, h1⟩ := hi 0 (by decide); obtain ⟨h2, h3⟩ := hi 1 (by decide)
+    obtain ⟨h4, h5⟩ := hi 2 (by decide); obtain ⟨h6, h7⟩ := hi 3 (by decide)
+    rw [w4 i h6 h7, w3 i h4 h5, w2 i h2 h3, w1 i h0 h1, gw]
+  · rw [g4'' r h1 h2, gg r h2 h4]
 
 end VG.Proof.P384.AArch64.TreeLook
