@@ -30,3 +30,13 @@ look_shim:
   mov x1, #4
   mov v30.d[0], x1
   b vg_p384_tree_look
+.globl look2_shim
+look2_shim:
+  mov x1, #4
+  mov v30.d[0], x1
+  b vg_p384_tree_look2r
+.globl look1_shim
+look1_shim:
+  mov x1, #4
+  mov v30.d[0], x1
+  b vg_p384_tree_look1r
