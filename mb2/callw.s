@@ -25,3 +25,8 @@ madd_shim:
   add x1, x1, :lo12:VG_P384_COMB
   mov v29.d[1], x1
   b vg_p384_comb_madd
+.globl look_shim
+look_shim:
+  mov x1, #4
+  mov v30.d[0], x1
+  b vg_p384_tree_look

@@ -3,7 +3,7 @@
 #include <string.h>
 #include <time.h>
 void callw(void *f, void *area);
-void ref_mult(void), proto_mult(void), proto_ns(void), proto2(void), vg_p384_tree_look(void), vg_p384_tree_col2(void), vg_p384_comb_madd(void), madd_shim(void), vg_p384_tree_col(void), vg_p384_tree_col_ns(void), vg_p384_tree_scan(void);
+void ref_mult(void), proto_mult(void), proto_ns(void), proto2(void), vg_p384_tree_look(void), vg_p384_tree_col2(void), vg_p384_tree_colC(void), look_shim(void), vg_p384_comb_madd(void), madd_shim(void), vg_p384_tree_col(void), vg_p384_tree_col_ns(void), vg_p384_tree_scan(void);
 static uint8_t buf[8192] __attribute__((aligned(64)));
 static double now(){ struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t); return t.tv_sec+t.tv_nsec*1e-9; }
 static void setk(const uint64_t *k){ memcpy(buf+4096+480,k,48); }
@@ -16,9 +16,9 @@ int main(int argc,char**argv){
     void *fs[4]={(void*)ref_mult,(void*)proto_mult,(void*)proto_ns,(void*)proto2}; const char*nm[4]={"ref","proto","proto_noscan","proto2 (tbl)"};
     for(int f=0;f<4;f++){ printf("[%s]\n",nm[f]); double b=1e9; for(int r=0;r<7;r++){ double t=now(); for(int i=0;i<2000;i++){ setk(k); callw(fs[f],buf+4096);} t=now()-t; if(t<b)b=t;} printf("%s %.3f us\n",nm[f],b/2000*1e6); }
     }
-    void *gs[6]={(void*)madd_shim,(void*)vg_p384_tree_col,(void*)vg_p384_tree_col_ns,(void*)vg_p384_tree_scan,(void*)vg_p384_tree_look,(void*)vg_p384_tree_col2}; const char*gn[6]={"madd (old, with scan)","tree_col","tree_col no scan","tree_scan (4 tables, loop)","tree_look (tbl, 4 columns)","tree_col2"};
+    void *gs[7]={(void*)madd_shim,(void*)vg_p384_tree_col,(void*)vg_p384_tree_col_ns,(void*)vg_p384_tree_scan,(void*)look_shim,(void*)vg_p384_tree_col2,(void*)vg_p384_tree_colC}; const char*gn[7]={"madd (old, with scan)","tree_col","tree_col no scan","tree_scan (4 tables, loop)","tree_look (tbl, 4 columns)","tree_col2 (inline)","tree_colC (calls)"};
     memset(buf,0,sizeof buf);
-    for(int f=0;f<6;f++){ printf("[%s]\n",gn[f]); double b=1e9; for(int r=0;r<7;r++){ double t=now(); for(int i=0;i<20000;i++){ callw(gs[f],buf+4096);} t=now()-t; if(t<b)b=t;} printf("%s %.1f ns\n",gn[f],b/20000*1e9); }
+    for(int f=0;f<7;f++){ printf("[%s]\n",gn[f]); double b=1e9; for(int r=0;r<7;r++){ double t=now(); for(int i=0;i<20000;i++){ callw(gs[f],buf+4096);} t=now()-t; if(t<b)b=t;} printf("%s %.1f ns\n",gn[f],b/20000*1e9); }
     return 0;
   }
   uint64_t k[6];
