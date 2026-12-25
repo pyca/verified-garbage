@@ -329,4 +329,29 @@ theorem final_state {M x : Int} (hMo : M % 2 = 1) (hx0 : 0 ≤ x) (hxM : x ≤ M
   rw [e]
   rcases hσ with rfl | rfl <;> simp [hg, hf]
 
+/-- The steps commute with `(f, g) ↦ (-f, -g)`. -/
+theorem run_neg (r : VG.Proof.Divstep52.Rule) (y f g : Int) (hf : f % 2 = 1) :
+    ∀ n, VG.Proof.Divstep52.run r ⟨y, -f, -g⟩ n =
+      ⟨(VG.Proof.Divstep52.run r ⟨y, f, g⟩ n).y, -(VG.Proof.Divstep52.run r ⟨y, f, g⟩ n).f,
+        -(VG.Proof.Divstep52.run r ⟨y, f, g⟩ n).g⟩
+  | 0 => rfl
+  | n + 1 => by
+    show VG.Proof.Divstep52.step _ _ = ⟨(VG.Proof.Divstep52.step _ _).y, -(VG.Proof.Divstep52.step _ _).f,
+      -(VG.Proof.Divstep52.step _ _).g⟩
+    rw [run_neg r y f g hf n]
+    exact VG.Proof.Divstep52.step_neg _ _ _ _ (VG.Proof.Divstep52.run_odd r ⟨y, f, g⟩ hf n)
+
+/-- `final_state` from `-M` and `-x`. -/
+theorem final_state_neg {M x : Int} (hMo : M % 2 = 1) (hx0 : 0 ≤ x) (hxM : x ≤ M) (hM : M ≤ 2 ^ 384) {n : Nat}
+    (hn : 885 ≤ 51 * n) :
+    (Nat.repeat nextState n (VG.Proof.Divstep52.start (-M) (-x))).g = 0 ∧
+      (Nat.repeat nextState n (VG.Proof.Divstep52.start (-M) (-x))).f.natAbs = Int.gcd M x := by
+  obtain ⟨σ, hσ, e⟩ := repeat_nextState (VG.Proof.Divstep52.start (-M) (-x)) (by show -M % 2 = 1; omega) n
+  obtain ⟨hg, hf⟩ := VG.Proof.Divstep52.halfDelta_384 hMo hx0 hxM hM hn
+  rw [e]
+  show (⟨_, _, σ * (VG.Proof.Divstep52.run halfDelta ⟨0, -M, -x⟩ (51 * n)).g⟩ : DS).g = 0 ∧
+    (σ * (VG.Proof.Divstep52.run halfDelta ⟨0, -M, -x⟩ (51 * n)).f).natAbs = _
+  rw [run_neg halfDelta 0 M x hMo]
+  rcases hσ with rfl | rfl <;> simp [VG.Proof.Divstep52.start] at hg hf ⊢ <;> simp [hg, hf]
+
 end VG.Proof.Weierstrass.X86_64.Inv52
