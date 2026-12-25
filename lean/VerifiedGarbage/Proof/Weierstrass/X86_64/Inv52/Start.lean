@@ -7,6 +7,9 @@ import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Boundary
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Lanes
+import VerifiedGarbage.Proof.Framework.X86_64.Avx512
 
 /-!
 # The P-384 IFMA inversion on x86-64: the start
@@ -661,5 +664,53 @@ theorem ev_ok {s0 : State} (hF : FrameOk s0) :
     · rw [h1.qv_hit hk4, hg, hm, qword256, sl_quad _ _ _ hk4]
   · rw [h1.qv_other (hr n (Nat.lt_succ_self _)) hk4]
     exact ho r k (fun j hj => hr j (Nat.lt_succ_of_lt hj)) hk4
+
+/-! ## The first matrix and its masks -/
+
+/-- The first matrix's stores and masks. -/
+def c4 : List Instr :=
+  [.movImm64 .rax (-0x10000000000000)] ++
+  ([0, 8, 16, 24].flatMap fun o => [.store (fr (ND + o)) .rax, .storeImm (fr (NC + o)) 0]) ++
+  [.mov32 .rax (.imm 15), .kmovwK .k1 .rax, .mov32 .rax (.imm 0), .kmovwK .k2 .rax]
+
+open VG.Proof.Bignum.X86_64.Ifma (qv) in
+theorem c4_ok {base : Addr} {Z : Nat} {s : State} (hF : FrameOk s) (hA : Apart base Z (s.gpr .rsp))
+    (hn : base.toNat + Z ≤ 2 ^ 64) :
+    WP isa (.block c4) s fun t =>
+      GKeep [.rax] s t ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ (∀ r k, qv t r k = qv s r k) ∧
+      t.kreg .k1 = kmovw 15 ∧ t.kreg .k2 = kmovw 0 ∧
+      (∀ d, d + 8 ≤ Z → wd t.mem base d = wd s.mem base d) ∧
+      (∀ o, o % 8 = 0 → o + 8 ≤ FRAME → (o + 8 ≤ ND ∨ NC + 32 ≤ o) →
+        sl t.mem (s.gpr .rsp) o 64 = sl s.mem (s.gpr .rsp) o 64) ∧
+      sl t.mem (s.gpr .rsp) ND 64 = -0x10000000000000 ∧ sl t.mem (s.gpr .rsp) (ND + 8) 64 = -0x10000000000000 ∧
+      sl t.mem (s.gpr .rsp) (ND + 16) 64 = -0x10000000000000 ∧
+      sl t.mem (s.gpr .rsp) (ND + 24) 64 = -0x10000000000000 ∧
+      sl t.mem (s.gpr .rsp) NC 64 = 0 ∧ sl t.mem (s.gpr .rsp) (NC + 8) 64 = 0 ∧
+      sl t.mem (s.gpr .rsp) (NC + 16) 64 = 0 ∧ sl t.mem (s.gpr .rsp) (NC + 24) 64 = 0 := by
+  unfold FrameOk at hF
+  have w0 := fr_wr hF (o := ND) (k := 8) (by decide)
+  have w1 := fr_wr hF (o := ND + 8) (k := 8) (by decide)
+  have w2 := fr_wr hF (o := ND + 16) (k := 8) (by decide)
+  have w3 := fr_wr hF (o := ND + 24) (k := 8) (by decide)
+  have w4 := fr_wr hF (o := NC) (k := 8) (by decide)
+  have w5 := fr_wr hF (o := NC + 8) (k := 8) (by decide)
+  have w6 := fr_wr hF (o := NC + 16) (k := 8) (by decide)
+  have w7 := fr_wr hF (o := NC + 24) (k := 8) (by decide)
+  unfold c4
+  irun [List.cons_append, List.nil_append, List.flatMap_cons, List.flatMap_nil, List.append_nil, store64_setMem,
+    ea_fr, w0, w1, w2, w3, w4, w5, w6, w7, gpr_setMem, wr_setMem, rd_setMem, RegUpd.wr_setReg, RegUpd.gpr_setReg,
+    execAlu32, readSrc32, State.setReg32, State.setK_gpr, State.setK_wr, State.setK_rd, Nat.add_zero]
+  set_option linter.unusedSimpArgs false in
+  simp only [RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg, mem_setMem, rd_setMem, wr_setMem,
+    State.setK_mem, State.setK_rd, State.setK_wr, kreg_setK, kreg_setReg, kreg_setMem, ↓reduceIte, reduceCtorEq]
+  refine ⟨fun r hr => ?_, fun r k => rfl, rfl, trivial, fun d hd => ?_, fun o h8 ho hs => ?_, ?_⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp only [State.setK_gpr, gpr_setMem, RegUpd.gpr_setReg, hr, ↓reduceIte]
+  · simp (disch := first | assumption | decide) only [wd_writeW hA hn]
+  · simp only [ND, NC, FRAME] at ho hs ⊢
+    simp (disch := omega) only [sl_wd]
+  · set_option linter.unusedSimpArgs false in
+    simp (disch := decide) only [sl_wd, sl_write_self, true_and, and_true]
+    exact ⟨rfl, rfl, rfl, rfl⟩
 
 end VG.Proof.Weierstrass.X86_64.Inv52
