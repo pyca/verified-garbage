@@ -19,9 +19,10 @@ with the lanes `[f, g, d, e]` in eleven 52-bit limbs (the top one biased by
   thirteen named ones (`ymm17`–`ymm29`), and `xmm15` unused.
 * The pass count is in `k3`, as `Inv52`'s.
 * The end: `d`'s limbs to nine words (the top one signed: `|d| < 32 m < 2^526`),
-  negated if `f = -1`, plus `32 m`, reduced by `2^19` and once by `m` into
-  `[0, m)`, in the working area's words rather than in registers, as nine
-  words and their temporaries do not fit in them.
+  negated if `f = -1`, plus `(32 + q) m` (`q` the reduction's multiplier,
+  so `32 m` costs nothing), shifted by `2^19` and reduced once by `m` into
+  `[0, m)` through a copy in the working area, as nine words and their
+  difference do not fit in the registers.
 
 The working space's words are those of `vg_inv9_ifma`: the modulus at `mo`,
 the input at `x`, the constant `2^19 R² mod m` (`R = 2^576`) at `st`,
@@ -51,9 +52,8 @@ def MV : Nat := 320
 def STG : Nat := 672
 /-- The callee-saved `rbx`, `r12`, `r13` and `r15`. -/
 def SAV : Nat := 1024
-/-- The words at the end (`d`, then `32 m`, `q m` and `d - m`). -/
+/-- The copy of the result before the conditional subtraction. -/
 def WD : Nat := 320
-def WM : Nat := 400
 def FRAME : Nat := 1056
 
 /-- The Montgomery radix of nine words. -/
@@ -166,58 +166,79 @@ def start : List Instr :=
 
 /-- Limb `j` of `d` (lane 2) at the end. -/
 def dl (j : Nat) : MemOp := fr (STG + 32 * j + 16)
-/-- Word `i` of the end's numbers. -/
+/-- Slot `i` of the result's copy. -/
 def wd (i : Nat) : MemOp := fr (WD + 8 * i)
-def wm (i : Nat) : MemOp := fr (WM + 8 * i)
 /-- The nine words' registers. -/
 def W9 : List Reg := [.r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15, .rbx]
 def w (i : Nat) : Reg := W9.getD i .r8
+/-- The result's registers after the reduction: `r9`–`r15`, `rbx`, `rsi`. -/
+def RR : List Reg := [.r9, .r10, .r11, .r12, .r13, .r14, .r15, .rbx, .rsi]
+def rr (i : Nat) : Reg := RR.getD i .r9
 
-/-- Word `i` (`i < 9`) of `d` from its limbs, into `w i`, through `rax`: the
-limbs `52 i / 64`… that its 64 bits cover; the top limb, already unbiased
-in `rcx`, signed. -/
-def dWord (i : Nat) : List Instr :=
-  let a := 64 * i / 52
-  let s := 64 * i % 52
-  let src (k : Nat) : Src := if k = 10 then .reg .rcx else .mem (dl k)
-  [.mov (w i) (src a)] ++ (if s = 0 then [] else [.shift (if a = 10 then .sar else .shr) (w i) s]) ++
-  [.mov .rax (src (a + 1)), .shift .shl .rax (52 - s), .alu .or (w i) (.reg .rax)] ++
-  (if 104 - s < 64 ∧ a + 2 ≤ 10 then [.mov .rax (src (a + 2)), .shift .shl .rax (104 - s), .alu .or (w i) (.reg .rax)]
-    else [])
+/-- The last update's limbs to the staging area. -/
+def stg : List Instr := (List.range 11).map fun j => .evStore (fr (STG + 32 * j)) (xr j)
 
-def finish : List Instr :=
-  updStart ++ (List.range 11).flatMap updLimb ++
-  (List.range 11).map (fun j => .evStore (fr (STG + 32 * j)) (xr j)) ++
-  -- d's limbs to nine words (the top signed)
-  [.mov .rcx (.mem (dl 10)), .alu .sub .rcx (.mem (fr BIASC))] ++ (List.range 9).flatMap dWord ++
-  -- negated if f = -1 (bit 1 of f's limb 0)
+/-- `d`'s limbs to nine words, the top limb, less its bias, signed (`rcx`). -/
+def wdc : List Instr :=
+  [.mov .rcx (.mem (dl 10)), .alu .sub .rcx (.mem (fr BIASC)),
+    .mov .r8 (.mem (dl 0)), .mov .rax (.mem (dl 1)), .shift .shl .rax 52, .alu .or .r8 (.reg .rax),
+    .mov .r9 (.mem (dl 1)), .shift .shr .r9 12, .mov .rax (.mem (dl 2)), .shift .shl .rax 40, .alu .or .r9 (.reg .rax),
+    .mov .r10 (.mem (dl 2)), .shift .shr .r10 24, .mov .rax (.mem (dl 3)), .shift .shl .rax 28,
+    .alu .or .r10 (.reg .rax),
+    .mov .r11 (.mem (dl 3)), .shift .shr .r11 36, .mov .rax (.mem (dl 4)), .shift .shl .rax 16,
+    .alu .or .r11 (.reg .rax),
+    .mov .r12 (.mem (dl 4)), .shift .shr .r12 48, .mov .rax (.mem (dl 5)), .shift .shl .rax 4,
+    .alu .or .r12 (.reg .rax), .mov .rax (.mem (dl 6)), .shift .shl .rax 56, .alu .or .r12 (.reg .rax),
+    .mov .r13 (.mem (dl 6)), .shift .shr .r13 8, .mov .rax (.mem (dl 7)), .shift .shl .rax 44,
+    .alu .or .r13 (.reg .rax),
+    .mov .r14 (.mem (dl 7)), .shift .shr .r14 20, .mov .rax (.mem (dl 8)), .shift .shl .rax 32,
+    .alu .or .r14 (.reg .rax),
+    .mov .r15 (.mem (dl 8)), .shift .shr .r15 32, .mov .rax (.mem (dl 9)), .shift .shl .rax 20,
+    .alu .or .r15 (.reg .rax),
+    .mov .rbx (.mem (dl 9)), .shift .shr .rbx 44, .mov .rax (.reg .rcx), .shift .shl .rax 8,
+    .alu .or .rbx (.reg .rax)]
+
+/-- Negated if `f = -1` (bit 1 of `f`'s limb 0). -/
+def ngA : List Instr :=
   [.mov .rcx (.mem (fr STG)), .shift32 .shr .rcx 1, .alu32 .and .rcx (.imm 1), .mov .rdx (.reg .rcx), .neg .rdx] ++
-  (List.range 9).map (fun i => .alu .xor (w i) (.reg .rdx)) ++
-  [.alu .add .r8 (.reg .rcx)] ++ (List.range 8).map (fun i => .alu .adc (w (i + 1)) (.imm 0)) ++
-  -- + 32 m: its words into the working area, then added
-  [.mov .rax (.mem (wsm C C.mo)), .shift .shl .rax 5, .store (wm 0) .rax] ++
-  ((List.range 8).flatMap fun i =>
-    [.mov .rax (.mem (wsm C (C.mo + 8 * (i + 1)))), .mov .rdx (.mem (wsm C (C.mo + 8 * i))), .shld .rax .rdx 5,
-      .store (wm (i + 1)) .rax]) ++
-  [.alu .add .r8 (.mem (wm 0))] ++ (List.range 8).map (fun i => .alu .adc (w (i + 1)) (.mem (wm (i + 1)))) ++
-  -- reduction by 2^19: `+ q m`, `q = -m⁻¹ w₀ mod 2^19`, then the nine words shifted
-  [.mov .rdx (.mem (wsm C C.minv)), .imul .rdx .r8, .alu32 .and .rdx (.imm 0x7ffff), .alu32 .xor .rsi (.reg .rsi)] ++
-  ((List.range 9).flatMap fun i =>
-    [.mulx .rcx .rax (.mem (wsm C (C.mo + 8 * i))), .adcx (w i) (.reg .rax),
-      .adox (if i = 8 then .rsi else w (i + 1)) (.reg .rcx)]) ++
-  [.mov32 .rax (.imm 0), .adcx .rsi (.reg .rax)] ++
-  [.shld .rsi .rbx 45] ++ (List.range 8).map (fun k => .shld (w (8 - k)) (w (7 - k)) 45) ++
-  -- the conditional subtraction: `r - m` into the working area, then `r` where it borrows
-  ((List.range 9).flatMap fun i =>
-    [.mov .rax (.reg (if i = 8 then .rsi else w (i + 1))),
-      .alu (if i = 0 then .sub else .sbb) .rax (.mem (wsm C (C.mo + 8 * i))), .store (wd i) .rax]) ++
-  ((List.range 9).flatMap fun i =>
-    [.mov .rax (.mem (wd i)), .cmov .b .rax (.reg (if i = 8 then .rsi else w (i + 1))),
-      .store (wsm C (C.out + 8 * i)) .rax]) ++
+  (List.range 9).map (fun i => .alu .xor (w i) (.reg .rdx))
+
+def ngB : List Instr := [.alu .add .r8 (.reg .rcx)] ++ (List.range 8).map (fun i => .alu .adc (w (i + 1)) (.imm 0))
+
+/-- The reduction by `2^19` of `w + 32 m`: `+ (32 + q) m`, `q = -m⁻¹ (w + 32 m)₀ mod 2^19`, modulo `2^576`
+(the sum is below it), then the nine words shifted into `RR`. -/
+def rdA : List Instr :=
+  [.mov .rdx (.mem (wsm C C.mo)), .shift .shl .rdx 5, .alu .add .rdx (.reg .r8), .mov .rax (.mem (wsm C C.minv)),
+    .imul .rdx .rax, .alu32 .and .rdx (.imm 0x7ffff), .alu .add .rdx (.imm 32), .alu32 .xor .rax (.reg .rax)]
+
+def rows : List Instr :=
+  (List.range 9).flatMap fun i =>
+    [.mulx .rcx .rax (.mem (wsm C (C.mo + 8 * i))), .adcx (w i) (.reg .rax)] ++
+      if i = 8 then [] else [.adox (w (i + 1)) (.reg .rcx)]
+
+def shl9 : List Instr :=
+  [.mov .rsi (.reg .rbx), .shift .shr .rsi 19] ++ (List.range 8).map (fun k => .shld (w (8 - k)) (w (7 - k)) 45)
+
+/-- The conditional subtraction: `r` copied to the working area, `r - m` in place, and `r`'s copy where it
+borrows, to `[out]`. -/
+def csS : List Instr := (List.range 9).map fun i => .store (wd i) (rr i)
+
+def csB : List Instr :=
+  [.alu .sub (rr 0) (.mem (wsm C C.mo))] ++ (List.range 8).map fun i => .alu .sbb (rr (i + 1)) (.mem (wsm C (C.mo + 8 * (i + 1))))
+
+def csC : List Instr :=
+  (List.range 9).map (fun i => .cmov .b (rr i) (.mem (wd i))) ++
+    (List.range 9).map fun i => .store (wsm C (C.out + 8 * i)) (rr i)
+
+def endc : List Instr :=
   [.mov .rbx (.mem (fr SAV)), .mov .r12 (.mem (fr (SAV + 8))),
     .mov .r13 (.mem (fr (SAV + 16))), .mov .r15 (.mem (fr (SAV + 24))),
     .alu .sub .rdi (.imm (BitVec.ofNat 32 C.fb)), .mov32 .rax (.imm 0), .kmovwK .k1 .rax, .kmovwK .k2 .rax,
     .vop .vzeroupper]
+
+def finish : List Instr :=
+  (updStart ++ (List.range 11).flatMap updLimb) ++
+    (stg ++ (wdc ++ (ngA ++ (ngB ++ (rdA C ++ (rows C ++ (shl9 ++ (csS ++ (csB C ++ (csC C ++ endc C))))))))))
 
 /-- The inversion. -/
 def code : Prog isa :=
