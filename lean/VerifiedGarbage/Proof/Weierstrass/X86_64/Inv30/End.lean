@@ -163,14 +163,22 @@ theorem store64_fr {s : State} (h : FrameOk s) {o : Nat} (hk : o + 8 ≤ FRAME) 
 def SFr (rs : List Reg) (s s' : State) : Prop :=
   (∀ r, r ∉ rs → s'.gpr r = s.gpr r) ∧ s'.xmm = s.xmm ∧ s'.ymmHi = s.ymmHi ∧ s'.rd = s.rd ∧ s'.wr = s.wr
 
+section
+variable (t : State) (m : Mem)
+theorem xmm_setMem : (setMem t m).xmm = t.xmm := rfl
+theorem ymmHi_setMem : (setMem t m).ymmHi = t.ymmHi := rfl
+theorem rd_setMem : (setMem t m).rd = t.rd := rfl
+theorem wr_setMem : (setMem t m).wr = t.wr := rfl
+end
+
 /-- Closes `SFr rs s s'` after a run that writes registers and flags only. -/
 macro "sfr" : tactic => `(tactic| (
-  refine ⟨fun q hq => ?_, by simp only [RegUpd.xmm_setReg, RegUpd.xmm_setFlags, RegUpd.xmm_arithFlags],
-    by simp only [RegUpd.ymmHi_setReg, RegUpd.ymmHi_setFlags, RegUpd.ymmHi_arithFlags],
-    by simp only [RegUpd.rd_setReg, RegUpd.rd_setFlags, RegUpd.rd_arithFlags],
-    by simp only [RegUpd.wr_setReg, RegUpd.wr_setFlags, RegUpd.wr_arithFlags]⟩
+  refine ⟨fun q hq => ?_, by simp only [RegUpd.xmm_setReg, RegUpd.xmm_setFlags, RegUpd.xmm_arithFlags, xmm_setMem],
+    by simp only [RegUpd.ymmHi_setReg, RegUpd.ymmHi_setFlags, RegUpd.ymmHi_arithFlags, ymmHi_setMem],
+    by simp only [RegUpd.rd_setReg, RegUpd.rd_setFlags, RegUpd.rd_arithFlags, rd_setMem],
+    by simp only [RegUpd.wr_setReg, RegUpd.wr_setFlags, RegUpd.wr_arithFlags, wr_setMem]⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
-  simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_arithFlags, hq, ↓reduceIte]))
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_arithFlags, gpr_setMem, hq, ↓reduceIte]))
 
 /-- A frame address through a write of a register but `rsp`, or of the flags. -/
 theorem ea_fr_setReg (t : State) {r : Reg} (hr : r ≠ .rsp) (v : BitVec 64) (o : Nat) :
@@ -205,13 +213,6 @@ theorem fh1_ok {s : State} (hF : FrameOk s) {l : Nat} (hl : l < 4) :
     load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true]
   sfr
 
-section
-variable (t : State) (m : Mem)
-theorem xmm_setMem : (setMem t m).xmm = t.xmm := rfl
-theorem ymmHi_setMem : (setMem t m).ymmHi = t.ymmHi := rfl
-theorem rd_setMem : (setMem t m).rd = t.rd := rfl
-theorem wr_setMem : (setMem t m).wr = t.wr := rfl
-end
 
 theorem store64_eq (t : State) (a : Addr) (v : BitVec 64) :
     t.store64 a v = if InRegions t.wr a 8 then some (setMem t (t.mem.writeW a v)) else none := rfl
@@ -620,5 +621,158 @@ theorem ho_ok {s : State} (hF : FrameOk s) :
   · rw [em, dm, cm, m2, sp4, r12]
   · exact (sub _ (by decide) k1).trans ((sub _ (by decide) k2).trans ((sub _ (by decide) k3).trans
       ((sub _ (by decide) k4).trans (sub _ (by decide) k5))))
+
+/-! ## The second group's side work -/
+
+/-- `sext₃₂`, as `shl 32; sar 32` computes it. -/
+abbrev sx (x : BitVec 64) : BitVec 64 := (x <<< 32).sshiftRight 32
+
+/-- A word to the frame. -/
+theorem st_ok {s : State} (hF : FrameOk s) {o : Nat} (ho : o + 8 ≤ FRAME) (r : Reg) :
+    WP isa (.block [.store (fr o) r]) s fun s' =>
+      s'.mem = s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 o) (s.gpr r) ∧ SFr [] s s' := by
+  have hw := fr_wr hF ho
+  have e := ea_fr s o
+  irun [store64_eq, hw, gpr_setMem, mem_setMem]
+  exact ⟨by rw [e], fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
+
+/-- `(A & -64) 2^20 - g₀ v₁`, from `v₁` in `r13`. -/
+theorem u1a_ok {s : State} (hF : FrameOk s) :
+    WP isa (.block [.mov .rax (.mem (fr G0)), .imul .r13 .rax, .mov .r12 (.mem (fr AOLD)), .alu .and .r12 (.imm (-64)),
+      .shift .shl .r12 20, .alu .sub .r12 (.reg .r13)]) s fun s' =>
+      s'.gpr .r12 = (fs s AOLD &&& BitVec.ofInt 64 (-64)) <<< 20 - s.gpr .r13 * fs s G0 ∧ s'.mem = s.mem ∧
+        SFr [.rax, .r13, .r12] s s' := by
+  have h20 : 1 ≤ 20 ∧ 20 ≤ 63 := by decide
+  irun [h20, load64_fr hF (o := G0) (by decide), load64_fr hF (o := AOLD) (by decide), ea_fr_setReg, ea_setFlags,
+    ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
+    imul_lo, sxm64, sxm128, execAlu32, execInc, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  sfr
+
+/-- `(B & -128) 2^19 - g₀ r₁`, from `r₁` in `r14`. -/
+theorem q1a_ok {s : State} (hF : FrameOk s) :
+    WP isa (.block [.mov .rax (.mem (fr G0)), .imul .r14 .rax, .mov .r12 (.mem (fr BOLD)), .alu .and .r12 (.imm (-128)),
+      .shift .shl .r12 19, .alu .sub .r12 (.reg .r14)]) s fun s' =>
+      s'.gpr .r12 = (fs s BOLD &&& BitVec.ofInt 64 (-128)) <<< 19 - s.gpr .r14 * fs s G0 ∧ s'.mem = s.mem ∧
+        SFr [.rax, .r14, .r12] s s' := by
+  have h19 : 1 ≤ 19 ∧ 19 ≤ 63 := by decide
+  irun [h19, load64_fr hF (o := G0) (by decide), load64_fr hF (o := BOLD) (by decide), ea_fr_setReg, ea_setFlags,
+    ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
+    imul_lo, sxm64, sxm128, execAlu32, execInc, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  sfr
+
+/-- Then `u₁` (or `q₁`) `= sext₃₂(r12 f₀⁻¹)` to slot `d`. -/
+theorem u1b_ok {s : State} (hF : FrameOk s) {d : Nat} (hd : d + 8 ≤ FRAME) :
+    WP isa (.block [.mov .rax (.mem (fr FI)), .imul .r12 .rax, .shift .shl .r12 32, .shift .sar .r12 32,
+      .store (fr d) .r12]) s fun s' =>
+      s'.gpr .r12 = sx (s.gpr .r12 * fs s FI) ∧
+      s'.mem = s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 d) (sx (s.gpr .r12 * fs s FI)) ∧ SFr [.rax, .r12] s s' := by
+  have h32 : 1 ≤ 32 ∧ 32 ≤ 63 := by decide
+  have hw := fr_wr hF hd
+  have ed := ea_fr s d
+  irun [h32, load64_fr hF (o := FI) (by decide), store64_eq, hw, gpr_setMem, RegUpd.wr_setReg,
+    RegUpd.wr_setFlags, RegUpd.wr_arithFlags, mem_setMem, sx, ea_fr_setReg, ea_setFlags,
+    ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
+    imul_lo, sxm64, sxm128, execAlu32, execInc, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  refine ⟨by rw [ed], ?_⟩
+  simp only [SFr, gpr_setMem, xmm_setMem, ymmHi_setMem, rd_setMem, wr_setMem]
+  sfr
+
+/-- `(A >> 6) - v₁ 2^27`, the start of `f₁ >> 25` (with `h`, from `A` and `v₁` at the frame). -/
+theorem ka_ok {s : State} (hF : FrameOk s) :
+    WP isa (.block [.mov .r12 (.mem (fr AOLD)), .shift .sar .r12 6, .mov .r14 (.mem (fr V1)), .shift .shl .r14 27,
+      .alu .sub .r12 (.reg .r14)]) s fun s' =>
+      s'.gpr .r12 = (fs s AOLD).sshiftRight 6 - fs s V1 <<< 27 ∧ s'.mem = s.mem ∧ SFr [.r12, .r14] s s' := by
+  have h6 : 1 ≤ 6 ∧ 6 ≤ 63 := by decide
+  have h27 : 1 ≤ 27 ∧ 27 ≤ 63 := by decide
+  irun [h6, h27, load64_fr hF (o := AOLD) (by decide), load64_fr hF (o := V1) (by decide), ea_fr_setReg, ea_setFlags,
+    ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
+    imul_lo, sxm64, sxm128, execAlu32, execInc, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  sfr
+
+/-- `(r12 + u₁ f_h + v₁ g_h) >> 25`: bits 25 … of `f₁` (the hand-over's `h`). -/
+theorem kb_ok {s : State} (hF : FrameOk s) :
+    WP isa (.block [.mov .r14 (.mem (fr U1)), .mov .rax (.mem (fr FH)), .imul .r14 .rax, .alu .add .r12 (.reg .r14),
+      .mov .r14 (.mem (fr V1)), .mov .rax (.mem (fr GH)), .imul .r14 .rax, .alu .add .r12 (.reg .r14),
+      .shift .sar .r12 25]) s fun s' =>
+      s'.gpr .r12 = (s.gpr .r12 + fs s U1 * fs s FH + fs s V1 * fs s GH).sshiftRight 25 ∧ s'.mem = s.mem ∧
+        SFr [.r12, .r14, .rax] s s' := by
+  have h25 : 1 ≤ 25 ∧ 25 ≤ 63 := by decide
+  irun [h25, load64_fr hF (o := U1) (by decide), load64_fr hF (o := FH) (by decide),
+    load64_fr hF (o := V1) (by decide), load64_fr hF (o := GH) (by decide), ea_fr_setReg, ea_setFlags,
+    ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
+    imul_lo, sxm64, sxm128, execAlu32, execInc, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  sfr
+
+/-- `K = h f₀'⁻¹` (with `f₀'⁻¹` in `r13`), and `L = 1 + 2^25 K` to the frame. -/
+theorem kc1_ok {s : State} (hF : FrameOk s) :
+    WP isa (.block [.imul .r12 .r13, .mov .r14 (.reg .r12), .shift .shl .r14 25, .inc .r14, .store (fr LL) .r14]) s
+      fun s' => s'.gpr .r12 = s.gpr .r12 * s.gpr .r13 ∧
+        s'.mem = s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 LL) ((s.gpr .r12 * s.gpr .r13) <<< 25 + 1) ∧
+        SFr [.r12, .r14] s s' := by
+  have h25 : 1 ≤ 25 ∧ 25 ≤ 63 := by decide
+  have hw := fr_wr hF (o := LL) (k := 8) (by decide)
+  have ed := ea_fr s LL
+  irun [h25, store64_eq, hw, gpr_setMem, RegUpd.wr_setReg, RegUpd.wr_setFlags, RegUpd.wr_arithFlags, mem_setMem,
+    ea_fr_setReg, ea_setFlags,
+    ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
+    imul_lo, sxm64, sxm128, execAlu32, execInc, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  refine ⟨by rw [ed], ?_⟩
+  simp only [SFr, gpr_setMem, xmm_setMem, ymmHi_setMem, rd_setMem, wr_setMem]
+  sfr
+
+/-- `g₀' K` to `r14`. -/
+theorem kc2_ok {s : State} (hF : FrameOk s) :
+    WP isa (.block [.mov .r14 (.mem (fr G0B)), .imul .r14 .r12]) s fun s' =>
+      s'.gpr .r14 = fs s G0B * s.gpr .r12 ∧ s'.mem = s.mem ∧ SFr [.r14] s s' := by
+  irun [load64_fr hF (o := G0B) (by decide), ea_fr_setReg, ea_setFlags,
+    ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
+    imul_lo, sxm64, sxm128, execAlu32, execInc, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  sfr
+
+/-- `(B >> 7) - r₁ 2^27`. -/
+theorem kd_ok {s : State} (hF : FrameOk s) :
+    WP isa (.block [.mov .r15 (.mem (fr BOLD)), .shift .sar .r15 7, .mov .rax (.mem (fr R1)), .shift .shl .rax 27,
+      .alu .sub .r15 (.reg .rax)]) s fun s' =>
+      s'.gpr .r15 = (fs s BOLD).sshiftRight 7 - fs s R1 <<< 27 ∧ s'.mem = s.mem ∧ SFr [.r15, .rax] s s' := by
+  have h7 : 1 ≤ 7 ∧ 7 ≤ 63 := by decide
+  have h27 : 1 ≤ 27 ∧ 27 ≤ 63 := by decide
+  irun [h7, h27, load64_fr hF (o := BOLD) (by decide), load64_fr hF (o := R1) (by decide), ea_fr_setReg, ea_setFlags,
+    ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
+    imul_lo, sxm64, sxm128, execAlu32, execInc, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  sfr
+
+/-- `(r15 + q₁ f_h + r₁ g_h) >> 25`: bits 25 … of `g₁`. -/
+theorem ke_ok {s : State} (hF : FrameOk s) :
+    WP isa (.block [.mov .rax (.mem (fr Q1)), .mov .rdx (.mem (fr FH)), .imul .rax .rdx, .alu .add .r15 (.reg .rax),
+      .mov .rax (.mem (fr R1)), .mov .rdx (.mem (fr GH)), .imul .rax .rdx, .alu .add .r15 (.reg .rax),
+      .shift .sar .r15 25]) s fun s' =>
+      s'.gpr .r15 = (s.gpr .r15 + fs s Q1 * fs s FH + fs s R1 * fs s GH).sshiftRight 25 ∧ s'.mem = s.mem ∧
+        SFr [.r15, .rax, .rdx] s s' := by
+  have h25 : 1 ≤ 25 ∧ 25 ≤ 63 := by decide
+  irun [h25, load64_fr hF (o := Q1) (by decide), load64_fr hF (o := FH) (by decide),
+    load64_fr hF (o := R1) (by decide), load64_fr hF (o := GH) (by decide), ea_fr_setReg, ea_setFlags,
+    ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
+    imul_lo, sxm64, sxm128, execAlu32, execInc, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  sfr
+
+/-- `J = r15 - r14`, `64 J` and `128 J` to the frame. -/
+theorem kf_ok {s : State} (hF : FrameOk s) :
+    WP isa (.block [.alu .sub .r15 (.reg .r14), .shift .shl .r15 6, .store (fr J64) .r15, .alu .add .r15 (.reg .r15),
+      .store (fr J128) .r15]) s fun s' =>
+      s'.mem = (s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 J64) ((s.gpr .r15 - s.gpr .r14) <<< 6)).writeW
+        (s.gpr .rsp + BitVec.ofNat 64 J128) ((s.gpr .r15 - s.gpr .r14) <<< 6 + (s.gpr .r15 - s.gpr .r14) <<< 6) ∧
+      SFr [.r15] s s' := by
+  have h6 : 1 ≤ 6 ∧ 6 ≤ 63 := by decide
+  have hw1 := fr_wr hF (o := J64) (k := 8) (by decide)
+  have hw2 := fr_wr hF (o := J128) (k := 8) (by decide)
+  have e1 := ea_fr s J64
+  have e2 := ea_fr s J128
+  irun [h6, store64_eq, hw1, hw2, gpr_setMem, RegUpd.wr_setReg, RegUpd.wr_setFlags, RegUpd.wr_arithFlags,
+    mem_setMem, wr_setMem, ea_eq (gpr_setMem _ _), RegUpd.gpr_setReg, ea_fr_setReg, ea_setFlags,
+    ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
+    imul_lo, sxm64, sxm128, execAlu32, execInc, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  refine ⟨by rw [e1, e2], ?_⟩
+  simp only [SFr, gpr_setMem, xmm_setMem, ymmHi_setMem, rd_setMem, wr_setMem]
+  sfr
 
 end VG.Proof.Weierstrass.X86_64.Inv30
