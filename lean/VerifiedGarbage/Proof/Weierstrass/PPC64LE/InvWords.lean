@@ -619,7 +619,8 @@ theorem low_high_mod {L A y Q : Nat} (hL : L < A) (hQ : 0 < Q) : L + A * (y % Q)
 /-- `r5 = k = t₀ m mod 2^64`. -/
 theorem kOf_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
     (M : Impl.Mont.Mod) {t : Nat} (ht4 : t % 4 = 0) (ht : t + 8 ≤ size) :
-    WP isa (.block ([.load .d .r4 wb t] ++ imm64 .r5 M.minv ++ [.mul .r5 .r4 .r5])) s fun u =>
+    WP isa (.block (([.load .d .r4 wb t] : List Instr) ++ imm64 .r5 M.minv ++ ([.mul .r5 .r4 .r5] : List Instr))) s
+      fun u =>
       ((u.gpr .r5).toNat = (word s.mem base t).toNat * M.minv.toNat % 2 ^ 64 ∧ u.mem = s.mem) ∧
         Keep [.r4, .r5] s u := by
   refine WP.keep [.r4, .r5] ?_ rfl
@@ -629,8 +630,8 @@ theorem kOf_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 
 /-- Word `n + 1` of `[t]`: word `n`'s sign; and `r7 = 0`. -/
 theorem sextTop_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
     (n : Nat) {t : Nat} (ht4 : t % 4 = 0) (ht : t + 8 * (n + 2) ≤ size) :
-    WP isa (.block ([.load .d .r4 wb (t + 8 * n)] ++ maskOf .r0 .r4 .r6 ++
-      [.store .d .r0 wb (t + 8 * (n + 1)), .li .r7 0])) s fun u =>
+    WP isa (.block (([.load .d .r4 wb (t + 8 * n)] : List Instr) ++ maskOf .r0 .r4 .r6 ++
+      ([.store .d .r0 wb (t + 8 * (n + 1)), .li .r7 0] : List Instr))) s fun u =>
       (wordsVal u.mem base t (n + 2) =
         wordsVal s.mem base t (n + 1) + 2 ^ (64 * (n + 1)) * sgnW (word s.mem base (t + 8 * n)) ∧
         u.gpr .r7 = 0 ∧ Outside base (t + 8 * (n + 1)) 8 s.mem u.mem) ∧ Keep [.r0, .r4, .r6, .r7] s u := by

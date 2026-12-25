@@ -232,8 +232,8 @@ theorem loop_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) {
 /-- A word of the constant `c` or `c'` to `[d]`, by the mask `r6`. -/
 theorem selRow_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
     (hm : VG.Proof.Weierstrass.IsMask (s.gpr .r6)) (c c' : BitVec 64) {d : Nat} (hd4 : d % 4 = 0) (hd : d + 8 ≤ size) :
-    WP isa (.block (imm64 .r4 c ++ imm64 .r5 c' ++ [.logic .xor .r5 .r5 .r4, .logic .and .r5 .r5 .r6,
-      .logic .xor .r4 .r4 .r5, .store .d .r4 wb d])) s fun u =>
+    WP isa (.block (imm64 .r4 c ++ imm64 .r5 c' ++ ([.logic .xor .r5 .r5 .r4, .logic .and .r5 .r5 .r6,
+      .logic .xor .r4 .r4 .r5, .store .d .r4 wb d] : List Instr))) s fun u =>
       u.mem = s.mem.writeW (off base d) (if s.gpr .r6 = BitVec.allOnes 64 then c' else c) ∧ Keep [.r4, .r5] s u := by
   refine WP.keep [.r4, .r5] ?_ rfl
   wsrun [imm64, stw (base := base) (size := size), hs, h3, hd4, hd, exec_lis, exec_ori, exec_oris, movImm64_eq]
@@ -244,7 +244,8 @@ theorem selRows_ok {P : InvCfg} {s : State} {base : Addr} {size : Nat} (hs : Ws 
     (h3 : s.gpr .r3 = off base 0) (hm : VG.Proof.Weierstrass.IsMask (s.gpr .r6)) (hC4 : P.sC % 4 = 0) :
     ∀ j, P.sC + 8 * j ≤ size → WP isa (.block ((List.range j).flatMap fun i =>
       imm64 .r4 (BitVec.ofNat 64 (P.C >>> (64 * i))) ++ imm64 .r5 (BitVec.ofNat 64 (P.Cn >>> (64 * i))) ++
-      [.logic .xor .r5 .r5 .r4, .logic .and .r5 .r5 .r6, .logic .xor .r4 .r4 .r5, .store .d .r4 wb (P.sC + 8 * i)]))
+      ([.logic .xor .r5 .r5 .r4, .logic .and .r5 .r5 .r6, .logic .xor .r4 .r4 .r5,
+        .store .d .r4 wb (P.sC + 8 * i)] : List Instr)))
       s fun t =>
         (wordsVal t.mem base P.sC j = (if s.gpr .r6 = BitVec.allOnes 64 then P.Cn else P.C) % 2 ^ (64 * j) ∧
           Outside base P.sC (8 * j) s.mem t.mem) ∧ Keep [.r4, .r5] s t
@@ -267,7 +268,7 @@ theorem selRows_ok {P : InvCfg} {s : State} {base : Addr} {size : Nat} (hs : Ws 
 /-- `r6` the mask of the sign of `[d]`. -/
 theorem signMask_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
     {d : Nat} (hd4 : d % 4 = 0) (hd : d + 8 ≤ size) :
-    WP isa (.block ([.load .d .r4 wb d] ++ maskOf .r6 .r4 .r5)) s fun u =>
+    WP isa (.block (([.load .d .r4 wb d] : List Instr) ++ maskOf .r6 .r4 .r5)) s fun u =>
       (u.gpr .r6 = smask (word s.mem base d) ∧ u.mem = s.mem) ∧ Keep [.r4, .r5, .r6] s u := by
   refine WP.keep [.r4, .r5, .r6] ?_ rfl
   wsrun [maskOf, ldw (base := base) (size := size), hs, h3, hd4, hd]
@@ -347,7 +348,7 @@ theorem finishHead_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P s
       I.f % ((2 ^ (64 * (P.M.n + 1)) : Nat) : Int) := by
     rw [O₁.wordsVal (by slot_omega) (by slot_omega), ← eL]; exact hI.f
   obtain ⟨p1, m1⟩ := top_pm1 (by omega) hF
-  have hCs : (if s₂.gpr .r6 = BitVec.allOnes 64 then P.Cn else P.C) < m := by split <;> assumption
+  have hCs : (if s₂.gpr .r6 = BitVec.allOnes 64 then P.Cn else P.C) < m := by split <;> with_reducible assumption
   have e₃' : wordsVal t.mem base P.sC P.M.n = if s₂.gpr .r6 = BitVec.allOnes 64 then P.Cn else P.C := by
     rw [e₃, Nat.mod_eq_of_lt (by omega)]
   refine ⟨⟨?_, fun h => ?_, fun h => ?_, by rw [e₃']; exact hCs, ?_⟩, ?_⟩
