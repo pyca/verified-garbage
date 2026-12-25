@@ -197,6 +197,46 @@ theorem v_field {x v : Int} (k : Nat) (hk : 1 ≤ k) (hk' : k ≤ 36) (h1 : -2 ^
 
 end
 
+/-! ## The entries' bounds
+
+A column `(a, b)` of the half-delta steps' matrix stays in a polygon scaled by `2^n` that each kind
+of step (`a, b ↦ 2a, b`; `2a, b + a`; `2b, b - a`) maps into its double: its entries are at least
+`-2^(n-1)`, so `-2` times them is below `2^52` after `51` steps, and the lanes' encoding of an
+entry by its low `52` bits and its sign is exact. -/
+
+/-- The polygon. -/
+def ColOk (N a b : Int) : Prop :=
+  -N ≤ 2 * a ∧ -N ≤ 2 * b ∧ a ≤ N ∧ b ≤ N ∧ a - 2 * b ≤ N ∧ a - b ≤ N ∧ b - a ≤ N
+
+theorem ColOk.step {N a b : Int} (h : ColOk N a b) (k : VG.Proof.Divstep52.Kind) (hk : k = VG.Proof.Divstep52.halfKind)
+    (t : DS) :
+    ColOk (2 * N) ((VG.Proof.Divstep52.stepMat k t).u * a + (VG.Proof.Divstep52.stepMat k t).v * b)
+      ((VG.Proof.Divstep52.stepMat k t).q * a + (VG.Proof.Divstep52.stepMat k t).r * b) := by
+  subst hk
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
+  unfold VG.Proof.Divstep52.stepMat
+  split_ifs <;>
+    simp only [VG.Proof.Divstep52.halfKind, VG.Proof.Divstep52.sign, Bool.false_eq_true, ite_false, ite_true] <;>
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
+
+theorem mat_cols (s : DS) (n : Nat) :
+    ColOk (2 ^ n) (mat halfDelta s n).u (mat halfDelta s n).q ∧
+      ColOk (2 ^ n) (mat halfDelta s n).v (mat halfDelta s n).r := by
+  induction n with
+  | zero => refine ⟨?_, ?_⟩ <;> simp only [mat, Mat.one, ColOk] <;> norm_num
+  | succ n ih =>
+    rw [VG.Proof.Divstep52.mat_succ, pow_succ, mul_comm _ (2 : Int)]
+    exact ⟨ih.1.step _ rfl _, ih.2.step _ rfl _⟩
+
+/-- `-2` times an entry after `51` steps is in `[-2^52, 2^52)`. -/
+theorem mat51_entries (s : DS) :
+    let T := mat halfDelta s 51
+    (-2 ^ 52 ≤ -2 * T.u ∧ -2 * T.u < 2 ^ 52) ∧ (-2 ^ 52 ≤ -2 * T.v ∧ -2 * T.v < 2 ^ 52) ∧
+      (-2 ^ 52 ≤ -2 * T.q ∧ -2 * T.q < 2 ^ 52) ∧ (-2 ^ 52 ≤ -2 * T.r ∧ -2 * T.r < 2 ^ 52) := by
+  obtain ⟨⟨a1, a2, a3, a4, -⟩, ⟨b1, b2, b3, b4, -⟩⟩ := mat_cols s 51
+  norm_num at *
+  omega
+
 /-! ## The pass's matrix -/
 
 section
