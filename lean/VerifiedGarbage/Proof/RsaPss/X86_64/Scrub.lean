@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.RsaPss.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
+public import VerifiedGarbage.Proof.Framework.X86_64.GoForwardTables
 public import VerifiedGarbage.Proof.Framework.X86_64.TableFill
 public import VerifiedGarbage.Proof.MdHashTable.X86_64.Up
 public import VerifiedGarbage.Proof.Rsa.PreKey
@@ -21,6 +22,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.CallFrame
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.Rsa.PreWords
 import VerifiedGarbage.Proof.Rsa.X86_64.PrivImpl
+import VerifiedGarbage.Proof.RsaPss.Local
 
 
 /-!
@@ -255,6 +257,80 @@ theorem verify_sat (hok : OK vs) :
   · exact ⟨_, verify_sat_of hw hl (by decide) (by rw [e]; rfl) verifySat_b64⟩
   · exact ⟨_, verify_sat_of hw hl (by decide) (by rw [e]; rfl) verifySat_b28⟩
   · exact ⟨_, verify_sat_of hw hl (by decide) (by rw [e]; rfl) verifySat_b32⟩
+
+/-- The contract of verification inside its frame record: `verifyC`, with
+the stack of the forwarding call and the record. -/
+abbrev verifyCF (tsH tsG : List FnTable) : Contract isa :=
+  Spec.RsaPss.verifyPrecomputedMdTableContract
+    (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", tsH), ("mgf1", tsG)]) (verifyStack + 104 + 8 + 16)
+
+/-- `verify_pre_of`, at `verifyCF`'s stack. -/
+theorem verify_pre_ofF {tsH tsG : List FnTable} {dl : Nat} (hdl : dl ≤ 64) {s : State}
+    (hg : s.gpr = (verifySatBase dl).gpr) (ha : ∀ j < 10, stackArg s j = verifyArgs j)
+    (hrd : s.rd = (verifySatBase dl).rd) (hwr : s.wr = (verifySatBase dl).wr)
+    (hH : ∃ T ∈ tsH, Abi.tableHeld 64 s.mem 0x300000 (FnTable.words isa s T))
+    (hG : ∃ T ∈ tsG, Abi.tableHeld 64 s.mem 0x300100 (FnTable.words isa s T))
+    (hsy : (tabFns tsH ++ tabFns tsG).Pairwise fun f g => f ≠ g → s.syms f ≠ s.syms g)
+    (hd : Spec.RsaPss.digestLenOk 64 s.mem 0x300000 (BitVec.ofNat 64 dl)) :
+    (verifyCF tsH tsG).pre s := by
+  sig_pre [Spec.RsaPss.verifyPrecomputedMdTableContract, Spec.RsaPss.verifyPrecomputedMdTableSig,
+    Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords, Abi.withTables, Sig.wordIndex, abi,
+    argRegs, verifyStack, chkStack, List.append_eq, Sig.tableRegion, List.range, List.range.loop]
+  have hsp : s.gpr .rsp = 0x10000 := by rw [hg]; rfl
+  have hdl' : (BitVec.ofNat 64 dl).toNat = dl := by rw [BitVec.toNat_ofNat]; omega_using [hdl]
+  have hA : ∀ j, stackArgAddr s j = 0x10000 + BitVec.ofNat 64 (8 * (j + 1)) := fun j => by
+    simp only [stackArgAddr, hsp]
+  simp only [ha 0 (by decide), ha 1 (by decide), ha 2 (by decide), ha 3 (by decide), ha 4 (by decide),
+    ha 5 (by decide), ha 6 (by decide), ha 7 (by decide), ha 8 (by decide), ha 9 (by decide), hg, hrd, hwr, hA,
+    verifyArgs]
+  simp only [String.reduceEq, ↓reduceIte, Option.map_some, Nat.reduceAdd, List.getD_cons_succ,
+    List.getD_cons_zero, Option.some.injEq, exists_eq_left']
+  sig_pre [Spec.RsaPss.verifyPrecomputedMdTableContract, Spec.RsaPss.verifyPrecomputedMdTableSig,
+    Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords, Abi.withTables, Sig.wordIndex, abi,
+    argRegs, verifyStack, chkStack, List.append_eq, Sig.tableRegion, List.range, List.range.loop]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | exact hH
+    | exact hG
+    | exact hsy
+    | exact hd
+    | (simp only [Spec.Rsa.lenValid]; decide)
+    | (rw [hdl']; rfl)
+    | (rw [hdl']; apply Region.disjoint_of_sep; simp [Region.sep]; omega_using [hdl])
+    | (rw [hdl']; simp; omega_using [hdl])
+    | skip
+
+theorem verify_sat_ofF {w : MdHash} (hw : w ∈ vs) (hl : (allNames vs).length < 2 ^ 32) {dl : Nat} (hdl : dl ≤ 64)
+    (hlen : w.mgf.G.len = dl) (hb : ∀ j < 10, stackArg (verifySatBase dl) j = verifyArgs j) :
+    (verifyCF (MdHashTable.X86_64.tables vs) (MdHashTable.X86_64.tables vs)).pre
+      (withTabs (verifySatBase dl) vs w) :=
+  verify_pre_ofF hdl rfl (fun j hj => (withTabs_arg _ vs w (verifySat_args dl j hj)).trans (hb j hj)) rfl rfl
+    ⟨_, List.mem_map_of_mem hw, withTabs_heldH _ vs w⟩ ⟨_, List.mem_map_of_mem hw, withTabs_heldG _ vs w⟩
+    (symsOf_distinct hl) fun H hH => by
+      have hA := MdHashTable.X86_64.hashAt_tableOf
+        (MdHashTable.X86_64.held_tableOf (withTabs_heldH (verifySatBase dl) vs w)).2.2.2.1
+      cases hH.symm.trans hA
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hdl]), hlen]
+
+
+theorem verify_satF (hok : OK vs) :
+    ∃ s, (verifyCF (MdHashTable.X86_64.tables vs) (MdHashTable.X86_64.tables vs)).pre s := by
+  obtain ⟨w, hw, -⟩ := hok.2.2.2.1 0 (by decide)
+  have hl := hok.2.2.2.2
+  have hm := w.mgf.mem
+  simp only [Pbkdf2.Md.X86_64.mdHashes, List.mem_cons, List.not_mem_nil, or_false] at hm
+  rcases hm with e | e | e | e | e | e | e | e
+  · exact ⟨_, verify_sat_ofF hw hl (by decide) (by rw [e]; rfl) verifySat_b16⟩
+  · exact ⟨_, verify_sat_ofF hw hl (by decide) (by rw [e]; rfl) verifySat_b20⟩
+  · exact ⟨_, verify_sat_ofF hw hl (by decide) (by rw [e]; rfl) verifySat_b28⟩
+  · exact ⟨_, verify_sat_ofF hw hl (by decide) (by rw [e]; rfl) verifySat_b32⟩
+  · exact ⟨_, verify_sat_ofF hw hl (by decide) (by rw [e]; rfl) verifySat_b48⟩
+  · exact ⟨_, verify_sat_ofF hw hl (by decide) (by rw [e]; rfl) verifySat_b64⟩
+  · exact ⟨_, verify_sat_ofF hw hl (by decide) (by rw [e]; rfl) verifySat_b28⟩
+  · exact ⟨_, verify_sat_ofF hw hl (by decide) (by rw [e]; rfl) verifySat_b32⟩
 
 /-! ## The instances -/
 
@@ -599,6 +675,57 @@ theorem psign_pre_of {tsH tsG : List FnTable} {D : Nat} (hD : D ≤ 64) {s : Sta
     | (simp; omega)
     | skip
 
+/-- The contract of signing inside its frame record: `pspec`, with the
+stack of the forwarding call and the record. -/
+abbrev pspecF (tsH tsG : List FnTable) : Contract isa :=
+  Spec.RsaPss.signPrecomputedMdTableContract
+    (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", tsH), ("mgf1", tsG)]) (signStack + 168 + 8 + 16)
+
+/-- `psign_pre_of`, at `pspecF`'s stack. -/
+theorem psign_pre_ofF {tsH tsG : List FnTable} {D : Nat} (hD : D ≤ 64) {s : State}
+    (hg : s.gpr = (preState D).gpr) (ha : ∀ j < 20, stackArg s j = preArgW D j)
+    (hrd : s.rd = (preState D).rd) (hwr : s.wr = (preState D).wr)
+    (hH : ∃ T ∈ tsH, Abi.tableHeld 64 s.mem 0x300000 (FnTable.words isa s T))
+    (hG : ∃ T ∈ tsG, Abi.tableHeld 64 s.mem 0x300100 (FnTable.words isa s T))
+    (hsy : (tabFns tsH ++ tabFns tsG).Pairwise fun f g => f ≠ g → s.syms f ≠ s.syms g)
+    (hd : Spec.RsaPss.digestLenOk 64 s.mem 0x300000 (BitVec.ofNat 64 D))
+    (hK : Spec.Rsa.privatePrecompute (Spec.Rsa.bytesAt s.mem 0x2000 64) (Spec.Rsa.bytesAt s.mem 0x4200 32)
+      (Spec.Rsa.bytesAt s.mem 0x4300 32) = some (Spec.Rsa.wordsAt s.mem 0x4800 24)) :
+    (pspecF tsH tsG).pre s := by
+  sig_pre [Spec.RsaPss.signPrecomputedMdTableContract, Spec.RsaPss.signPrecomputedMdTableSig, Spec.MdHashTable.param,
+    Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords, Abi.withTables, Sig.wordIndex, abi,
+    argRegs, signStack, List.append_eq, Sig.tableRegion, List.range, List.range.loop]
+  have hsp : s.gpr .rsp = 0x10000 := by rw [hg]; rfl
+  have hD' : (BitVec.ofNat 64 D).toNat = D := by rw [BitVec.toNat_ofNat]; omega_using [hD]
+  have hA : ∀ j, stackArgAddr s j = 0x10000 + BitVec.ofNat 64 (8 * (j + 1)) := fun j => by
+    simp only [stackArgAddr, hsp]
+  simp only [ha 0 (by decide), ha 1 (by decide), ha 2 (by decide), ha 3 (by decide), ha 4 (by decide),
+    ha 5 (by decide), ha 6 (by decide), ha 7 (by decide), ha 8 (by decide), ha 9 (by decide), ha 10 (by decide),
+    ha 11 (by decide), ha 12 (by decide), ha 13 (by decide), ha 14 (by decide), ha 15 (by decide),
+    ha 16 (by decide), ha 17 (by decide), ha 18 (by decide), ha 19 (by decide), hg, hrd, hwr, hA, preArgW,
+    preArgs, List.getD_cons_succ, List.getD_cons_zero]
+  simp only [String.reduceEq, ↓reduceIte, Option.map_some, Nat.reduceAdd, List.getD_cons_succ,
+    List.getD_cons_zero, Option.some.injEq, exists_eq_left']
+  sig_pre [Spec.RsaPss.signPrecomputedMdTableContract, Spec.RsaPss.signPrecomputedMdTableSig, Spec.MdHashTable.param,
+    Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords, Abi.withTables, Sig.wordIndex, abi,
+    argRegs, signStack, List.append_eq, Sig.tableRegion, List.range, List.range.loop]
+  sig_and_intros
+  all_goals first
+    | with_reducible exact hK
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | exact hH
+    | exact hG
+    | exact hsy
+    | exact hd
+    | (simp only [Spec.Rsa.lenValid]; decide)
+    | (rw [hD']; rfl)
+    | (rw [hD']; apply Region.disjoint_of_sep; simp [Region.sep]; omega_using [hD])
+    | (rw [hD']; simp; omega_using [hD])
+    | (simp; omega)
+    | skip
+
 variable {vs : List MdHash}
 
 theorem psign_sat_of {w : MdHash} (hw : w ∈ vs) (hl : (allNames vs).length < 2 ^ 32)
@@ -627,6 +754,33 @@ theorem preSat (hok : OK vs) : ∃ s, (pspec (MdHashTable.X86_64.tables vs) (MdH
   · exact ⟨_, psign_sat_of hw hl (by decide) (by rw [e]; rfl) pre_b64⟩
   · exact ⟨_, psign_sat_of hw hl (by decide) (by rw [e]; rfl) pre_b28⟩
   · exact ⟨_, psign_sat_of hw hl (by decide) (by rw [e]; rfl) pre_b32⟩
+
+theorem psign_sat_ofF {w : MdHash} (hw : w ∈ vs) (hl : (allNames vs).length < 2 ^ 32)
+    {D : Nat} (hD : D ≤ 64) (hlen : w.mgf.G.len = D) (hb : ∀ j < 20, stackArg (preState D) j = preArgW D j) :
+    (pspecF (MdHashTable.X86_64.tables vs) (MdHashTable.X86_64.tables vs)).pre (withTabs (preState D) vs w) :=
+  psign_pre_ofF hD rfl (fun j hj => (withTabs_arg _ vs w (pre_args D j hj)).trans (hb j hj)) rfl rfl
+    ⟨_, List.mem_map_of_mem hw, withTabs_heldH _ vs w⟩ ⟨_, List.mem_map_of_mem hw, withTabs_heldG _ vs w⟩
+    (symsOf_distinct hl) (fun H hH => by
+      have hA := MdHashTable.X86_64.hashAt_tableOf
+        (MdHashTable.X86_64.held_tableOf (withTabs_heldH (preState D) vs w)).2.2.2.1
+      cases hH.symm.trans hA
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hD]), hlen])
+    (withTabs_key _ (preState_key D))
+
+theorem preSatF (hok : OK vs) : ∃ s, (pspecF (MdHashTable.X86_64.tables vs) (MdHashTable.X86_64.tables vs)).pre s := by
+  obtain ⟨w, hw, -⟩ := hok.2.2.2.1 0 (by decide)
+  have hl := hok.2.2.2.2
+  have hm := w.mgf.mem
+  simp only [Pbkdf2.Md.X86_64.mdHashes, List.mem_cons, List.not_mem_nil, or_false] at hm
+  rcases hm with e | e | e | e | e | e | e | e
+  · exact ⟨_, psign_sat_ofF hw hl (by decide) (by rw [e]; rfl) pre_b16⟩
+  · exact ⟨_, psign_sat_ofF hw hl (by decide) (by rw [e]; rfl) pre_b20⟩
+  · exact ⟨_, psign_sat_ofF hw hl (by decide) (by rw [e]; rfl) pre_b28⟩
+  · exact ⟨_, psign_sat_ofF hw hl (by decide) (by rw [e]; rfl) pre_b32⟩
+  · exact ⟨_, psign_sat_ofF hw hl (by decide) (by rw [e]; rfl) pre_b48⟩
+  · exact ⟨_, psign_sat_ofF hw hl (by decide) (by rw [e]; rfl) pre_b64⟩
+  · exact ⟨_, psign_sat_ofF hw hl (by decide) (by rw [e]; rfl) pre_b28⟩
+  · exact ⟨_, psign_sat_ofF hw hl (by decide) (by rw [e]; rfl) pre_b32⟩
 
 /-! ## The function, with the tables of `vs` -/
 
@@ -738,6 +892,7 @@ whole stack wiped by its cleanup, as RSAES-OAEP's
 namespace VG.Proof.RsaPss.X86_64.Scrub
 
 open VG.X86_64 VG.X86_64.Scrub VG.Impl.Scrub.X86_64 VG.Proof.Rsa.X86_64
+open VG.Impl.Frame.X86_64 (goFramed)
 open VG.Proof.Rsa.X86_64.PrivScrub (callSigma callStack callSigma_up callSigma_side)
 open VG.Proof.Rsa.X86_64.PubScrub (pubSigma pubStack pubSigma_up pubSigma_side)
 open VG.Proof.RsaPkcs1Enc.X86_64 (privNameP privCodeP privCodeP_spSafe)
@@ -791,18 +946,63 @@ def signPlain (h : OK vs) (c : CrtImpl) : Unscrubbed Spec.RsaPss.signPrecomputed
   verified := signPrecomputed_ok h c
   spSafe := sign_spSafe' h c
 
-/-- `Spec.RsaPss.signPrecomputedMdTableApi`'s function as emitted over `c`
-meets its contract in constant time and returns without secret residue. -/
-theorem sign_scrubbed (h : OK vs) (c : CrtImpl) :
-    VerifiedScrubbed target (Impl.RsaPss.X86_64.Fn.signPrecomputed (PrivScrub.level c) F G (privNameP c) (privCodeP c))
-      (Proof.RsaPss.X86_64.pspec (Proof.MdHashTable.X86_64.tables vs) (Proof.MdHashTable.X86_64.tables vs)) 32 :=
-  verifiedScrubbedOrUpFill (signPlain h c) (PrivScrub.level c) (Proof.RsaPss.X86_64.signPrecomputed_postOut _ _)
-    (sign_tfill variants_mdUp c) (fun _ h => mem_tableFns h) (fun hl => callSigma_up c hl) (fun hl => callSigma_side c hl)
+theorem tableOf_words (w : Proof.Pbkdf2.Md.X86_64.MdHash) :
+    (Proof.MdHashTable.X86_64.tableOf w).fns.length + (Proof.MdHashTable.X86_64.tableOf w).data.length = 11 := by
+  simp [Proof.MdHashTable.X86_64.tableOf, Spec.MdHashTable.dataOf, Spec.HashTable.dataOf]
 
-theorem sign_spSafe (h : OK vs) (c : CrtImpl) :
-    (Impl.RsaPss.X86_64.Fn.signPrecomputed (PrivScrub.level c) F G (privNameP c) (privCodeP c)).all
+theorem sign_lists {m : Mem} {o ol n nl e el p pl q ql dp dpl dq dql qi qil d dl sa sal sc scl h g pr prl : BitVec 64} :
+    Sig.lists 64 m Spec.RsaPss.signPrecomputedMdTableSig.params
+      [o, ol, n, nl, e, el, p, pl, q, ql, dp, dpl, dq, dql, qi, qil, d, dl, sa, sal, sc, scl, h, g, pr, prl] =
+      [⟨h, 88⟩, ⟨g, 88⟩] := rfl
+
+/-- Signing's tables' words lie in their regions. -/
+theorem sign_tabsIn : TabsIn Spec.RsaPss.signPrecomputedMdTableSig ts := by
+  intro xs m hl t ht p hp T hT
+  match xs, hl with
+  | [o, ol, n, nl, e, el, p', pl, q, ql, dp, dpl, dq, dql, qi, qil, d, dl, sa, sal, sc, scl, h, g, pr, prl], _ =>
+    simp only [ts, List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl
+    · have hp' : h = p := Option.some.inj hp
+      subst hp'
+      obtain ⟨w, -, rfl⟩ := List.mem_map.mp hT
+      refine ⟨⟨h, 88⟩, by rw [sign_lists]; exact List.mem_cons_self .., fun i hi => ?_⟩
+      rw [tableOf_words] at hi
+      exact Offset.contains_base h (by omega_using [hi]) (by omega_using [hi])
+    · have hp' : g = p := Option.some.inj hp
+      subst hp'
+      obtain ⟨w, -, rfl⟩ := List.mem_map.mp hT
+      refine ⟨⟨g, 88⟩, by rw [sign_lists]; exact List.mem_cons_of_mem _ (List.mem_singleton_self _), fun i hi => ?_⟩
+      rw [tableOf_words] at hi
+      exact Offset.contains_base g (by omega_using [hi]) (by omega_using [hi])
+
+/-- `Spec.RsaPss.signPrecomputedMdTableApi`'s function as emitted over `c`
+meets its contract in constant time and returns without secret residue. Its
+code runs as an internal function called by a forwarding call inside a frame
+record in Go's shape (`goVerifiedScrubbedForwardTabsOrUp`); its pre- and
+postconditions read the memory on entry only within its buffers and tables
+(`Proof.RsaPss.signPrecomputedMdTable_local`). -/
+theorem sign_scrubbed (h : OK vs) (c : CrtImpl) {sfx : String} :
+    VerifiedScrubbed target
+      (Impl.RsaPss.X86_64.Fn.signPrecomputed (PrivScrub.level c) sfx F G (privNameP c) (privCodeP c))
+      (Proof.RsaPss.X86_64.pspecF (Proof.MdHashTable.X86_64.tables vs) (Proof.MdHashTable.X86_64.tables vs)) 32 := by
+  have hv := signPrecomputed_ok h c
+  have hsat := Proof.RsaPss.X86_64.preSatF h
+  obtain ⟨pre, post, wa, leak, hK, hL⟩ := Proof.RsaPss.signPrecomputedMdTable_local
+    (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig
+      [("hash", Proof.MdHashTable.X86_64.tables vs), ("mgf1", Proof.MdHashTable.X86_64.tables vs)])
+  dsimp only at hK
+  unfold Proof.RsaPss.X86_64.pspec at hv
+  unfold Proof.RsaPss.X86_64.pspecF at hsat ⊢
+  rw [hK] at hv hsat ⊢
+  exact goVerifiedScrubbedForwardTabsOrUp (lm := Impl.Scrub.X86_64.loopMin) (bytes := 168) (rb := 32)
+    (PrivScrub.level c) hv (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (sign_spSafe' h c)
+    (sign_tfill variants_mdUp c) (fun _ h => mem_tableFns h) (fun hl => callSigma_up c hl)
+    (fun hl => callSigma_side c hl) hL sign_tabsIn hsat
+
+theorem sign_spSafe (h : OK vs) (c : CrtImpl) {sfx : String} :
+    (Impl.RsaPss.X86_64.Fn.signPrecomputed (PrivScrub.level c) sfx F G (privNameP c) (privCodeP c)).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (sign_spSafe' h c)
+  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (sign_spSafe' h c)))
 
 /-- Verification's code over stubs of the tables' functions and of the public
 operation. -/
@@ -837,14 +1037,52 @@ def verifyPlain (h : OK vs) (c : PublicImpl) : Unscrubbed Spec.RsaPss.verifyPrec
 
 /-- `Spec.RsaPss.verifyPrecomputedMdTableApi`'s function as emitted over `c`
 meets its contract in constant time and returns without secret residue. -/
-theorem verify_scrubbed (h : OK vs) (c : PublicImpl) :
-    VerifiedScrubbed target (Impl.RsaPss.X86_64.Fn.verifyPrecomputed c.level F G c.name c.code)
-      (Proof.RsaPss.X86_64.verifyC (Proof.MdHashTable.X86_64.tables vs) (Proof.MdHashTable.X86_64.tables vs)) 32 :=
-  verifiedScrubbedOrUpFill (verifyPlain h c) c.level (Proof.Rsa.X86_64.Scrub.pssVerifyOut _ _ _) (verify_tfill variants_mdUp c)
-    (fun _ h => mem_tableFns h) (fun hl => pubSigma_up c hl) (fun hl => pubSigma_side c hl)
+theorem verify_lists {m : Mem} {n nl e el d dl sg sgl sl asl sc scl pr prl h g : BitVec 64} :
+    Sig.lists 64 m Spec.RsaPss.verifyPrecomputedMdTableSig.params
+      [n, nl, e, el, d, dl, sg, sgl, sl, asl, sc, scl, pr, prl, h, g] = [⟨h, 88⟩, ⟨g, 88⟩] := rfl
 
-theorem verify_spSafe (h : OK vs) (c : PublicImpl) :
-    (Impl.RsaPss.X86_64.Fn.verifyPrecomputed c.level F G c.name c.code).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (verify_spSafe' h c)
+/-- Verification's tables' words lie in their regions. -/
+theorem verify_tabsIn : TabsIn Spec.RsaPss.verifyPrecomputedMdTableSig ts := by
+  intro xs m hl t ht p hp T hT
+  match xs, hl with
+  | [n, nl, e, el, d, dl, sg, sgl, sl, asl, sc, scl, pr, prl, h, g], _ =>
+    simp only [ts, List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl
+    · have hp' : h = p := Option.some.inj hp
+      subst hp'
+      obtain ⟨w, -, rfl⟩ := List.mem_map.mp hT
+      refine ⟨⟨h, 88⟩, by rw [verify_lists]; exact List.mem_cons_self .., fun i hi => ?_⟩
+      rw [tableOf_words] at hi
+      exact Offset.contains_base h (by omega_using [hi]) (by omega_using [hi])
+    · have hp' : g = p := Option.some.inj hp
+      subst hp'
+      obtain ⟨w, -, rfl⟩ := List.mem_map.mp hT
+      refine ⟨⟨g, 88⟩, by rw [verify_lists]; exact List.mem_cons_of_mem _ (List.mem_singleton_self _), fun i hi => ?_⟩
+      rw [tableOf_words] at hi
+      exact Offset.contains_base g (by omega_using [hi]) (by omega_using [hi])
+
+/-- `Spec.RsaPss.verifyPrecomputedMdTableApi`'s function as emitted over `c`
+meets its contract in constant time and returns without secret residue,
+framed as signing (`sign_scrubbed`). -/
+theorem verify_scrubbed (h : OK vs) (c : PublicImpl) {sfx : String} :
+    VerifiedScrubbed target (Impl.RsaPss.X86_64.Fn.verifyPrecomputed c.level sfx F G c.name c.code)
+      (Proof.RsaPss.X86_64.verifyCF (Proof.MdHashTable.X86_64.tables vs) (Proof.MdHashTable.X86_64.tables vs)) 32 := by
+  have hv := verify_ok h c
+  have hsat := Proof.RsaPss.X86_64.verify_satF h
+  obtain ⟨pre, post, wa, leak, hK, hL⟩ := Proof.RsaPss.verifyPrecomputedMdTable_local
+    (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig
+      [("hash", Proof.MdHashTable.X86_64.tables vs), ("mgf1", Proof.MdHashTable.X86_64.tables vs)])
+  dsimp only at hK
+  unfold Proof.RsaPss.X86_64.verifyC at hv
+  unfold Proof.RsaPss.X86_64.verifyCF at hsat ⊢
+  rw [hK] at hv hsat ⊢
+  exact goVerifiedScrubbedForwardTabsOrUp (lm := Impl.RsaPss.X86_64.Fn.verifyLm c.level) (bytes := 104) (rb := 32)
+    c.level hv (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (verify_spSafe' h c)
+    (verify_tfill variants_mdUp c) (fun _ h => mem_tableFns h) (fun hl => pubSigma_up c hl)
+    (fun hl => pubSigma_side c hl) hL verify_tabsIn hsat
+
+theorem verify_spSafe (h : OK vs) (c : PublicImpl) {sfx : String} :
+    (Impl.RsaPss.X86_64.Fn.verifyPrecomputed c.level sfx F G c.name c.code).all (fun i => !isa.writesSp i) = true :=
+  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (verify_spSafe' h c)))
 
 end VG.Proof.RsaPss.X86_64.Scrub

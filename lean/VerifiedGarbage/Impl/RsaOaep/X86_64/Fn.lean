@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.RsaOaep.X86_64
 public import VerifiedGarbage.Impl.RsaOaep.X86_64.Precomputed
+public import VerifiedGarbage.Impl.Frame.X86_64
+public import VerifiedGarbage.Impl.ForwardCall.X86_64
 
 /-! # RSAES-OAEP on x86-64: the functions as emitted
 
@@ -26,13 +28,24 @@ open VG.Impl.Mgf1.X86_64.Table (Fns)
 
 /-- `Spec.RsaOaep.decryptPrecomputedMdTablesApi`'s function as emitted,
 over the hash functions `f` and the checked private operation `privC` named
-`privN`. -/
-def decryptPrecomputed (v : VecLevel) (f : Fns) (privN : String) (privC : Prog isa) : Prog isa :=
-  scrubAll v 32 1528 (decryptP f privN privC)
+`privN`: inside a frame record in Go's shape (`Impl.Frame.X86_64.goFramed`),
+its cleanup, around a call of the decryption as an internal function
+(`vg_rsa_oaep_decrypt_precomputed_body` and the registration's `suffix`)
+with its 21 stack arguments copied down below the record
+(`Impl.ForwardCall.X86_64.forwardG`). -/
+def decryptPrecomputed (v : VecLevel) (suffix : String) (f : Fns) (privN : String) (privC : Prog isa) :
+    Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll v 32 (1528 + 200 + 8) <|
+    Impl.ForwardCall.X86_64.forwardG 200 16 21 ("vg_rsa_oaep_decrypt_precomputed_body" ++ suffix)
+      (decryptP f privN privC)
 
 /-- `Spec.RsaOaep.encryptMdTablesApi`'s function as emitted, over the hash
-functions `f` and the public operation `pubC` named `pubN`. -/
-def encrypt (v : VecLevel) (f : Fns) (pubN : String) (pubC : Prog isa) : Prog isa :=
-  scrubAll v 32 312 (Precomputed.encrypt f pubN pubC)
+functions `f` and the public operation `pubC` named `pubN`, framed as
+`decryptPrecomputed` (`vg_rsa_oaep_encrypt_precomputed_body` and the
+registration's `suffix`, 12 stack arguments). -/
+def encrypt (v : VecLevel) (suffix : String) (f : Fns) (pubN : String) (pubC : Prog isa) : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll v 32 (312 + 104 + 8) <|
+    Impl.ForwardCall.X86_64.forwardG 104 16 12 ("vg_rsa_oaep_encrypt_precomputed_body" ++ suffix)
+      (Precomputed.encrypt f pubN pubC)
 
 end VG.Impl.RsaOaep.X86_64.Fn
