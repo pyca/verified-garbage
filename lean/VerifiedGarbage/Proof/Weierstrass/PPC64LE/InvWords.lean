@@ -463,23 +463,38 @@ theorem linR_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3
       · intro h; rw [h]; exact xorSum_ones s.mem base y K
     · rw [← mem₂, ← mem₃, eK]; exact O₄
 
-/-! ## The shift by 59 -/
+/-! ## The shift by 60 -/
 
-/-- A word of the shift: `(lo >> 59) + (hi << 5)` does not wrap. -/
+/-- Words `0 … j` of `X / 2^60`: from word `j` of `X`, and the next. -/
+theorem shr_arith60 (j V s t : Nat) (hV : V < 2 ^ (64 * j)) :
+    ((V + 2 ^ (64 * j) * s + 2 ^ (64 * j) * 2 ^ 64 * t) / 2 ^ 60) % (2 ^ (64 * j) * 2 ^ 64) =
+      ((V + 2 ^ (64 * j) * s) / 2 ^ 60) % 2 ^ (64 * j) + 2 ^ (64 * j) * ((s / 2 ^ 60 + 2 ^ 4 * t) % 2 ^ 64) := by
+  generalize 2 ^ (64 * j) = A at *
+  have hA0 : 0 < A := by omega
+  have e1 : A * 2 ^ 64 * t = 2 ^ 60 * (A * (2 ^ 4 * t)) := by
+    rw [show (2 : Nat) ^ 64 = 2 ^ 60 * 2 ^ 4 from rfl, Nat.mul_comm A, Nat.mul_assoc, Nat.mul_assoc,
+      Nat.mul_left_comm A]
+  have e2 : (V + A * s) / A = s := by
+    rw [Nat.add_mul_div_left _ _ hA0, Nat.div_eq_of_lt hV, Nat.zero_add]
+  rw [e1, Nat.add_mul_div_left _ _ (by decide), Nat.mod_mul, Nat.add_mul_mod_self_left,
+    Nat.add_mul_div_left _ _ hA0, Nat.div_div_eq_div_mul, Nat.mul_comm (2 ^ 60), ← Nat.div_div_eq_div_mul, e2]
+
+
+/-- A word of the shift: `(lo >> 60) + (hi << 4)` does not wrap. -/
 theorem shr_word (lo hi : BitVec 64) :
-    (lo >>> 59 + hi <<< 5).toNat = (lo.toNat / 2 ^ 59 + 2 ^ 5 * hi.toNat) % 2 ^ 64 := by
+    (lo >>> 60 + hi <<< 4).toNat = (lo.toNat / 2 ^ 60 + 2 ^ 4 * hi.toNat) % 2 ^ 64 := by
   rw [BitVec.toNat_add, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, BitVec.toNat_shiftLeft,
     Nat.shiftLeft_eq]
   have := lo.isLt
   omega
 
-/-- Word `i` of `[src] >> 59`, from words `i` and `i + 1`. -/
-theorem shr59Step_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
+/-- Word `i` of `[src] >> 60`, from words `i` and `i + 1`. -/
+theorem shr60Step_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
     {dst src i : Nat} (hd4 : dst % 4 = 0) (hs4 : src % 4 = 0) (hd : dst + 8 * i + 8 ≤ size)
     (hsr : src + 8 * (i + 1) + 8 ≤ size) :
     WP isa (.block (shrStep dst src i)) s fun t =>
-      (t.mem = s.mem.writeW (off base (dst + 8 * i)) (word s.mem base (src + 8 * i) >>> 59 +
-        word s.mem base (src + 8 * (i + 1)) <<< 5)) ∧ Keep [.r0, .r4] s t := by
+      (t.mem = s.mem.writeW (off base (dst + 8 * i)) (word s.mem base (src + 8 * i) >>> 60 +
+        word s.mem base (src + 8 * (i + 1)) <<< 4)) ∧ Keep [.r0, .r4] s t := by
   refine WP.keep [.r0, .r4] ?_ rfl
   have a1 : (src + 8 * i) % 4 = 0 := by omega
   have a2 : (src + 8 * (i + 1)) % 4 = 0 := by omega
@@ -488,12 +503,12 @@ theorem shr59Step_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size
   wsrun [shrStep, shrTail, ldw (base := base) (size := size), stw (base := base) (size := size), hs, h3, a1, a2,
     a3, b1, hsr, hd]
 
-/-- Words `0 … j - 1` of `[src] >> 59` (`j + 1 ≤ L` words of `[src]`). -/
+/-- Words `0 … j - 1` of `[src] >> 60` (`j + 1 ≤ L` words of `[src]`). -/
 theorem shrRows_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
     {dst src L : Nat} (hd4 : dst % 4 = 0) (hs4 : src % 4 = 0)
     (hsrc : src + 8 * L ≤ size) (hdst : dst + 8 * L ≤ size) (hsep : dst + 8 * L ≤ src ∨ src + 8 * L ≤ dst) :
     ∀ j, j + 1 ≤ L → WP isa (.block ((List.range j).flatMap (shrStep dst src))) s fun t =>
-      (wordsVal t.mem base dst j = (wordsVal s.mem base src (j + 1) / 2 ^ 59) % 2 ^ (64 * j) ∧
+      (wordsVal t.mem base dst j = (wordsVal s.mem base src (j + 1) / 2 ^ 60) % 2 ^ (64 * j) ∧
         Outside base dst (8 * j) s.mem t.mem) ∧ Keep [.r0, .r4] s t
   | 0, _ => WP.block_nil ⟨⟨by simp only [wordsVal, Nat.mul_zero, Nat.pow_zero, Nat.mod_one],
     Outside.refl _ _ _ _⟩, Keep.refl _ _⟩
@@ -501,7 +516,7 @@ theorem shrRows_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) 
     have hsm := hs.small
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
     refine WP.mono (shrRows_ok hs h3 hd4 hs4 hsrc hdst hsep j (by omega)) fun s₁ ⟨⟨e₁, O₁⟩, k₁⟩ => ?_
-    refine WP.mono (shr59Step_ok (k₁.kp.ws hs) (by rw [k₁.gpr .r3 (by decide), h3]) (i := j) hd4 hs4 (by omega)
+    refine WP.mono (shr60Step_ok (k₁.kp.ws hs) (by rw [k₁.gpr .r3 (by decide), h3]) (i := j) hd4 hs4 (by omega)
       (by omega)) fun t ⟨mt, kt⟩ => ⟨⟨?_, ?_⟩, k₁.trans' kt⟩
     · obtain w₂ : word s₁.mem base (src + 8 * j) = word s.mem base (src + 8 * j) := O₁.word (by omega) (by omega)
       obtain w₃ : word s₁.mem base (src + 8 * (j + 1)) = word s.mem base (src + 8 * (j + 1)) :=
@@ -510,21 +525,21 @@ theorem shrRows_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) 
       rw [Proof.Mont.wordsVal_succ_top, Ot.wordsVal (by omega) (by omega), e₁, mt, Proof.Mont.word_writeW_self,
         w₂, w₃, shr_word, Proof.Mont.wordsVal_succ_top s.mem base src (j + 1),
         Proof.Mont.wordsVal_succ_top s.mem base src j, Proof.Mont.pow64_succ, Nat.mul_comm (2 ^ 64) (2 ^ (64 * j))]
-      exact (VG.Proof.Weierstrass.shr_arith j _ _ _ (Proof.Mont.wordsVal_lt _ _ _ _)).symm
+      exact (shr_arith60 j _ _ _ (Proof.Mont.wordsVal_lt _ _ _ _)).symm
     · rw [mt]
       exact (O₁.mono (le_refl _) (by omega)).trans ((Proof.Mont.writeW_outside _ _ _ (by omega)).mono (by omega)
         (by omega))
 
-/-- `[dst] = [src] >> 59`, arithmetic (`L ≥ 1` words). -/
-theorem shr59_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
+/-- `[dst] = [src] >> 60`, arithmetic (`L ≥ 1` words). -/
+theorem shr60_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
     {dst src L : Nat} (hd4 : dst % 4 = 0) (hs4 : src % 4 = 0) (hL : 1 ≤ L)
     (hsrc : src + 8 * L ≤ size) (hdst : dst + 8 * L ≤ size) (hsep : dst + 8 * L ≤ src ∨ src + 8 * L ≤ dst) :
-    WP isa (.block (shr59 dst src L)) s fun t =>
-      (wordsVal t.mem base dst L = (VG.Proof.Weierstrass.sext s.mem base src L / 2 ^ 59) % 2 ^ (64 * L) ∧
+    WP isa (.block (shr60 dst src L)) s fun t =>
+      (wordsVal t.mem base dst L = (VG.Proof.Weierstrass.sext s.mem base src L / 2 ^ 60) % 2 ^ (64 * L) ∧
         Outside base dst (8 * L) s.mem t.mem) ∧ Keep [.r0, .r4, .r5] s t := by
   have hsm := hs.small
   obtain ⟨j, rfl⟩ : ∃ j, L = j + 1 := ⟨L - 1, by omega⟩
-  simp only [shr59, Nat.add_sub_cancel, List.append_assoc]
+  simp only [shr60, Nat.add_sub_cancel, List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (shrRows_ok hs h3 hd4 hs4 hsrc hdst hsep j (Nat.le_refl _)) fun s₁ ⟨⟨e₁, O₁⟩, k₁⟩ => ?_
   obtain hs₁ : Ws s₁ base size := k₁.kp.ws hs
@@ -534,8 +549,8 @@ theorem shr59_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h
   have b1 : src + 8 * j + 8 ≤ size := by omega
   have b3 : dst + 8 * j + 8 ≤ size := by omega
   obtain h2 : WP isa (.block ([.load .d .r4 wb (src + 8 * j)] ++ (maskOf .r0 .r4 .r5 ++ shrTail (dst + 8 * j)))) s₁
-      fun t => (t.mem = s₁.mem.writeW (off base (dst + 8 * j)) (word s₁.mem base (src + 8 * j) >>> 59 +
-        smask (word s₁.mem base (src + 8 * j)) <<< 5)) ∧ Keep [.r0, .r4, .r5] s₁ t := by
+      fun t => (t.mem = s₁.mem.writeW (off base (dst + 8 * j)) (word s₁.mem base (src + 8 * j) >>> 60 +
+        smask (word s₁.mem base (src + 8 * j)) <<< 4)) ∧ Keep [.r0, .r4, .r5] s₁ t := by
     refine WP.keep [.r0, .r4, .r5] ?_ rfl
     wsrun [maskOf, shrTail, ldw (base := base) (size := size), stw (base := base) (size := size), hs₁, h3₁, a1, a3,
       b1, b3]
@@ -546,7 +561,7 @@ theorem shr59_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h
     rw [Proof.Mont.wordsVal_succ_top, Ot.wordsVal (by omega) (by omega), e₁, mt, Proof.Mont.word_writeW_self, w₂,
       shr_word, smask_toNat, VG.Proof.Weierstrass.sext, Nat.add_sub_cancel,
       Proof.Mont.wordsVal_succ_top s.mem base src j, Proof.Mont.pow64_succ, Nat.mul_comm (2 ^ 64) (2 ^ (64 * j))]
-    exact (VG.Proof.Weierstrass.shr_arith j _ _ _ (Proof.Mont.wordsVal_lt _ _ _ _)).symm
+    exact (shr_arith60 j _ _ _ (Proof.Mont.wordsVal_lt _ _ _ _)).symm
   · rw [mt]
     exact (O₁.mono (le_refl _) (by omega)).trans ((Proof.Mont.writeW_outside _ _ _ (by omega)).mono (by omega)
       (by omega))
@@ -1092,5 +1107,64 @@ theorem normC_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h
       Nat.mod_eq_of_lt hR₃] at h
     exact h.symm
   rw [hlow, key]
+
+/-! ## Batches of `60` divsteps
+
+`Proof/Divstep/Tc.lean`'s facts about a batch's matrix and the shift of its
+products, for `60` steps (`|u| + |v| ≤ 2^60`) rather than `59`. -/
+
+/-- The arithmetic shift by 60 of `y = 2^60 z` held in `[0, 2H)` (two's
+complement), its sign word appended: `z`, modulo `2H`. -/
+theorem shr_words60 {H V y z D : Int} (hH : 0 < H) (hV0 : 0 ≤ V)
+    (hV1 : V < 2 * H) (hVy : V % (2 * H) = y % (2 * H)) (hy1 : -H ≤ y) (hy2 : y < H) (hz : y = 2 ^ 60 * z)
+    (hD : D = ((V + 2 * H * (if H ≤ V then 2 ^ 64 - 1 else 0)) / 2 ^ 60) % (2 * H)) :
+    D % (2 * H) = z % (2 * H) := by
+  have eV := Divstep.tc_eq hH hy1 hy2 hV0 hV1 hVy
+  have sV := Divstep.tc_neg hy1 hy2 eV
+  have e : V + 2 * H * (if H ≤ V then 2 ^ 64 - 1 else 0) = 2 ^ 60 * (z + (if y < 0 then 2 * H * 2 ^ 4 else 0)) := by
+    have hc : (if H ≤ V then (2 : Int) ^ 64 - 1 else 0) = if y < 0 then 2 ^ 64 - 1 else 0 := by simp only [sV]
+    rw [hc, eV, hz]
+    split <;> ring
+  rw [hD, e, Int.mul_ediv_cancel_left _ (by decide), Int.emod_emod_of_dvd _ (dvd_refl _)]
+  split
+  · rw [Int.add_mul_emod_self_left]
+  · rw [Int.add_zero]
+
+/-- `shr_words60` on natural numbers, as words hold them. -/
+theorem shr_nat60 {H V D : Nat} {y z : Int} (hH : 0 < H) (hV1 : V < 2 * H)
+    (hVy : (V : Int) % ((2 * H : Nat) : Int) = y % ((2 * H : Nat) : Int)) (hy1 : -(H : Int) ≤ y) (hy2 : y < H)
+    (hz : y = 2 ^ 60 * z) (hD : D = (V + 2 * H * (if H ≤ V then 2 ^ 64 - 1 else 0)) / 2 ^ 60 % (2 * H)) :
+    (D : Int) % ((2 * H : Nat) : Int) = z % ((2 * H : Nat) : Int) := by
+  have hD' := congrArg (Nat.cast : Nat → Int) hD
+  push_cast [Nat.cast_sub (Nat.one_le_two_pow : 1 ≤ 2 ^ 64)] at hD' hVy ⊢
+  rw [← Divstep.ite_natCast_le] at hD'
+  exact shr_words60 (by exact_mod_cast hH) (by omega) (by exact_mod_cast hV1) hVy hy1 hy2 hz hD'
+
+/-- A coefficient of a batch's matrix, as a signed word. -/
+theorem toInt_small60 {u : Int} (h : |u| ≤ 2 ^ 60) : (BitVec.ofInt 64 u).toInt = u := by
+  rw [abs_le] at h
+  have : (2 : Int) ^ 60 < 2 ^ 63 := by decide
+  exact BitVec.toInt_ofInt_eq_self (by decide) (by push_cast; omega) (by push_cast; omega)
+
+/-- A batch's combination of numbers at most `p`. -/
+theorem comb_le60 {u v f g p : Int} (huv : |u| + |v| ≤ 2 ^ 60) (hf : |f| ≤ p) (hg : |g| ≤ p) :
+    |u * f + v * g| ≤ 2 ^ 60 * p := by
+  have hp : 0 ≤ p := le_trans (abs_nonneg _) hf
+  calc |u * f + v * g| ≤ |u| * |f| + |v| * |g| := by
+        rw [← abs_mul, ← abs_mul]; exact abs_add_le _ _
+    _ ≤ |u| * p + |v| * p := add_le_add (mul_le_mul_of_nonneg_left hf (abs_nonneg _))
+        (mul_le_mul_of_nonneg_left hg (abs_nonneg _))
+    _ = (|u| + |v|) * p := by ring
+    _ ≤ 2 ^ 60 * p := mul_le_mul_of_nonneg_right huv hp
+
+/-- Within the half range of `L` words, for `p < 2^(64 (L - 1))`. -/
+theorem comb_range60 {u v f g : Int} {p A : Nat} (huv : |u| + |v| ≤ 2 ^ 60) (hf : |f| ≤ p) (hg : |g| ≤ p)
+    (hpA : p < A) : -((A * 2 ^ 63 : Nat) : Int) ≤ u * f + v * g ∧ u * f + v * g < ((A * 2 ^ 63 : Nat) : Int) := by
+  have h := comb_le60 huv hf hg
+  rw [abs_le] at h
+  have hpA' : (p : Int) < A := by exact_mod_cast hpA
+  have hp0 : (0 : Int) ≤ p := Int.natCast_nonneg _
+  push_cast
+  constructor <;> linarith
 
 end VG.Proof.Weierstrass.PPC64LE

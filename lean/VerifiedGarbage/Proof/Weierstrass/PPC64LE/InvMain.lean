@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Divstep.Batch
 import VerifiedGarbage.Proof.Divstep.Tc
 import VerifiedGarbage.Proof.Bignum.PPC64LE.Run
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
+import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 import VerifiedGarbage.Proof.Framework.PPC64LE.MovImm
 import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
 import VerifiedGarbage.Proof.Framework.Omega
@@ -83,11 +84,11 @@ theorem initHead_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size)
 /-- What the inversion writes but its product: the table and its own working space. -/
 abbrev invTW (P : InvCfg) : List (Nat × Nat) := [(P.tbl, 48 * P.L), (P.wk, 8 * (P.M.n + 7))]
 
-/-- The start: `d = 1`, `(f, g, a, b) = (m, x, 0, 1)` and the count `r31 = B`. -/
+/-- The start: `d = 1`, `(f, g, a, b) = (m, x, 0, 1)` and the count of chunks `r31 = 4 B`. -/
 theorem init_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) {s : State} (hs : Ws s base size)
-    (h3 : s.gpr .r3 = off base 0) (hM : Proof.Mont.ModOkW P.M size m s.mem base) (hB : P.B < 2 ^ 15) :
+    (h3 : s.gpr .r3 = off base 0) (hM : Proof.Mont.ModOkW P.M size m s.mem base) (hB : 4 * P.B < 2 ^ 15) :
     WP isa (.block P.init) s fun t =>
-      (IInv P base ⟨1, m, wordsVal s.mem base P.base P.M.n, 0, 1⟩ t ∧ t.gpr .r31 = BitVec.ofNat 64 P.B ∧
+      (IInv P base ⟨1, m, wordsVal s.mem base P.base P.M.n, 0, 1⟩ t ∧ t.gpr .r31 = BitVec.ofNat 64 (4 * P.B) ∧
         Unch base (invTW P) s.mem t.mem) ∧ Keep [.r4, .r31] s t := by
   have hsm := hs.small
   have hn := hs.nowrap
@@ -98,7 +99,7 @@ theorem init_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) {
   have hm : wordsVal s.mem base P.M.mo P.M.n = m := hM.val
   rw [InvCfg.init]
   simp only [List.append_assoc]
-  refine wp_append (WP.mono (initHead_ok hs h3 (e := P.sE) (B := P.B) (by slot_omega) (by slot_omega) hB)
+  refine wp_append (WP.mono (initHead_ok hs h3 (e := P.sE) (B := 4 * P.B) (by slot_omega) (by slot_omega) hB)
     fun s₁ ⟨m₁, c₁, K₁⟩ => ?_)
   obtain U₁ : Unch base [(P.sE, 8)] s.mem s₁.mem := by rw [m₁]; exact (writeW_outside _ _ _ (by omega)).unch
   refine wp_append (WP.mono (copy_ok P.M.n (K₁.ws hs) (K₁.at h3) (o := P.sF) (a := P.M.mo) (by slot_omega)
@@ -189,43 +190,58 @@ theorem init_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) {
     obtain k := k.trans (K₇.mono (by decide))
     exact (k.trans (K₈.mono (by decide))).keep
 
-/-- The batches, counted down in `r31`, from `invRunS 0` to `invRunS B`. -/
+/-- A loop whose body takes the invariant from `j` to `j - 1`, with `r31 = 4 j`
+in the invariant, run from `n ≥ 1`. -/
+theorem countLoop4_ok {body : Prog isa} {Inv : Nat → State → Prop} {Q : State → Prop} {n : Nat}
+    (hr : ∀ j s, Inv j s → s.gpr .r31 = BitVec.ofNat 64 (4 * j))
+    (hstep : ∀ j s, 1 ≤ j → j ≤ n → Inv j s → WP isa body s fun s' => Inv (j - 1) s')
+    (hQ : ∀ s, Inv 0 s → Q s) (hn : 1 ≤ n) (hn64 : 4 * n < 2 ^ 64) {s : State} (hs : Inv n s) :
+    WP isa (.loop body more) s Q := by
+  refine WP.loop (M := isa) (fun j s => 1 ≤ j ∧ j ≤ n ∧ Inv j s) (fun j s ⟨h1, h2, hi⟩ => ?_) n s
+    ⟨hn, Nat.le_refl _, hs⟩
+  refine WP.mono (hstep j s h1 h2 hi) fun s' hi' => ?_
+  have he := eval_nonzero_ofNat' s' .r31 (k := 4 * (j - 1)) (by omega) (hr _ _ hi')
+  by_cases hj : j - 1 = 0
+  · exact .inl ⟨by rw [he]; simp [hj], hQ s' (by rw [hj] at hi'; exact hi')⟩
+  · exact .inr ⟨by rw [he]; simp; omega, j - 1, by omega, by omega, by omega, hi'⟩
+
+/-- The batches, counted down in `r31` by chunks, from `invRunS 0` to `invRunS B`. -/
 theorem loop_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) {s : State} (hs : Ws s base size)
     (h3 : s.gpr .r3 = off base 0) (hM : Proof.Mont.ModOkW P.M size m s.mem base) {X : Nat} (hX : X < m)
-    (hm2 : m % 2 = 1) (hm1 : 1 < m) (hB1 : 1 ≤ P.B) (hB : P.B < 2 ^ 15)
-    (hI : IInv P base (Divstep.invRunS 59 m P.M.minv.toNat X 0) s) (hc : s.gpr .r31 = BitVec.ofNat 64 P.B) :
+    (hm2 : m % 2 = 1) (hm1 : 1 < m) (hB1 : 1 ≤ P.B) (hB : 4 * P.B < 2 ^ 15)
+    (hI : IInv P base (Divstep.invRunS 60 m P.M.minv.toNat X 0) s) (hc : s.gpr .r31 = BitVec.ofNat 64 (4 * P.B)) :
     WP isa (.loop P.batch more) s fun t =>
-      (IInv P base (Divstep.invRunS 59 m P.M.minv.toNat X P.B) t ∧ Unch base (invTW P) s.mem t.mem) ∧
+      (IInv P base (Divstep.invRunS 60 m P.M.minv.toNat X P.B) t ∧ Unch base (invTW P) s.mem t.mem) ∧
         Keep batchRegs s t := by
   have hn := hs.nowrap
   obtain ⟨eL, eF, eG, eA, eB, eNF, eNG, eT, eM, eE⟩ := slots P
   have n2 := hL.n2; have htbl := hL.tbl; have hwk := hL.wk
   have tw := hL.tbl_wk; have mt := hL.mo_tbl; have mw := hL.mo_wk; have hmo := hL.mo
   obtain hmi : ((m : Int) * (P.M.minv.toNat : Int) + 1) % 2 ^ 64 = 0 := by exact_mod_cast hM.inv
-  refine countLoop_ok (n := P.B)
-    (Inv := fun j t => IInv P base (Divstep.invRunS 59 m P.M.minv.toNat X (P.B - j)) t ∧
-      t.gpr .r31 = BitVec.ofNat 64 j ∧ Ws t base size ∧ t.gpr .r3 = off base 0 ∧
+  refine countLoop4_ok (n := P.B)
+    (Inv := fun j t => IInv P base (Divstep.invRunS 60 m P.M.minv.toNat X (P.B - j)) t ∧
+      t.gpr .r31 = BitVec.ofNat 64 (4 * j) ∧ Ws t base size ∧ t.gpr .r3 = off base 0 ∧
       Proof.Mont.ModOkW P.M size m t.mem base ∧ Keep batchRegs s t ∧ Unch base (invTW P) s.mem t.mem)
     (fun _ _ h => h.2.1) (fun j t hj1 hjB ⟨It, ct, St, a3, Mt, Kt, Ut⟩ => ?_)
     (fun t ⟨It, _, _, _, _, Kt, Ut⟩ => ⟨⟨by simpa using It, Ut⟩, Kt⟩) hB1 (by omega)
     ⟨by rw [Nat.sub_self]; exact hI, hc, hs, h3, hM, Keep.refl _ _, Unch.refl _ _ _⟩
-  obtain ⟨bd, bf1, bf, bg, -, -, -, -⟩ := Divstep.invRun_bounds (N := 59) (by decide) (p := m)
+  obtain ⟨bd, bf1, bf, bg, -, -, -, -⟩ := Divstep.invRun_bounds (N := 60) (by decide) (p := m)
     (m := P.M.minv.toNat) (x := X) (by exact_mod_cast hm2) (by exact_mod_cast hm1) hmi (by omega)
     (by exact_mod_cast hX) (P.B - j)
-  obtain ⟨rd, rf, rg, -, -⟩ := Divstep.invRunS_rel (N := 59) (x := (X : Int)) (by exact_mod_cast hm2)
+  obtain ⟨rd, rf, rg, -, -⟩ := Divstep.invRunS_rel (N := 60) (x := (X : Int)) (by exact_mod_cast hm2)
     (by omega) hmi (P.B - j)
-  obtain ⟨ba0, ba1, bb0, bb1⟩ := Divstep.invRunS_range (N := 59) (x := (X : Int)) (by decide)
+  obtain ⟨ba0, ba1, bb0, bb1⟩ := Divstep.invRunS_range (N := 60) (x := (X : Int)) (by decide)
     (by exact_mod_cast hm1) hmi (P.B - j)
   rw [← rd] at bd
   rw [← rf] at bf1 bf
   rw [← rg] at bg
   refine WP.mono (batch_ok hL St a3 Mt It (by
-      have : (59 * (P.B - j) : Nat) ≤ 59 * 2 ^ 15 := Nat.mul_le_mul_left _ (by omega)
-      obtain h2 : ((59 * (P.B - j) : Nat) : Int) ≤ 59 * 2 ^ 15 := by exact_mod_cast this
+      have : (60 * (P.B - j) : Nat) ≤ 60 * 2 ^ 15 := Nat.mul_le_mul_left _ (by omega)
+      obtain h2 : ((60 * (P.B - j) : Nat) : Int) ≤ 60 * 2 ^ 15 := by exact_mod_cast this
       omega) bf1 bf bg (abs_le.mpr ⟨by omega, ba1.le⟩) (abs_le.mpr ⟨by omega, bb1.le⟩)
     hj1 (by omega) ct)
-    fun u ⟨⟨Iu, cu, Uu⟩, Ku⟩ => ⟨?_, cu, Ku.kp.ws St, by rw [Ku.gpr _ (by decide), a3], ?_, Kt.trans' Ku,
-      Unch.cover (Ut.trans Uu) (by cover_omega)⟩
+    fun u ⟨⟨Iu, cu, Uu⟩, Ku⟩ => ⟨?_, by rw [cu]; congr 1; omega, Ku.kp.ws St, by rw [Ku.gpr _ (by decide), a3], ?_,
+      Kt.trans' Ku, Unch.cover (Ut.trans Uu) (by cover_omega)⟩
   · rw [show P.B - (j - 1) = P.B - j + 1 by omega]; exact Iu
   · exact Mt.unch Uu (by cover_omega) hn
 
@@ -394,7 +410,7 @@ theorem invPow_ok {P : InvCfg} {S : Impl.Weierstrass.Mont.Modulus} {m : Nat} [Ne
   have hs₂ : Ws s₂ base 8192 := K₂.kp.ws hs₁
   have h3₂ : s₂.gpr .r3 = off base 0 := by rw [K₂.gpr _ (by decide), h3₁]
   have M₂ := M₁.unch U₂ (by cover_omega) hn
-  obtain ⟨rA0, rA1, -, -⟩ := Divstep.invRunS_range (N := 59) (p := m) (m := P.M.minv.toNat)
+  obtain ⟨rA0, rA1, -, -⟩ := Divstep.invRunS_range (N := 60) (p := m) (m := P.M.minv.toNat)
     (x := (X : Int)) (by decide) (by exact_mod_cast hpr.one_lt) hmi P.B
   refine WP.seq (WP.mono (finishHead_ok hL hs₂ h3₂ M₂ I₂ rA0 rA1 hCm hCnm)
     fun s₃ ⟨⟨eA₃, ef1, efm1, lt₃, U₃⟩, K₃⟩ => ?_)
@@ -413,46 +429,46 @@ theorem invPow_ok {P : InvCfg} {S : Impl.Weierstrass.Mont.Modulus} {m : Nat} [Ne
   -- The arithmetic.
   set A := wordsVal s₃.mem base P.sA P.M.n with hAd
   set Cs := wordsVal s₃.mem base P.sC P.M.n with hCsd
-  set I := Divstep.invRun 59 m P.M.minv.toNat X P.B with hId
+  set I := Divstep.invRun 60 m P.M.minv.toNat X P.B with hId
   obtain ha : (A : Int) = I.a :=
     eA₃.trans (Divstep.norm_invRunS (by decide) (by exact_mod_cast hm2') (by exact_mod_cast hpr.one_lt) hmi P.B)
-  obtain hfS : (Divstep.invRunS 59 m P.M.minv.toNat X P.B).f = I.f :=
-    (Divstep.invRunS_rel (N := 59) (x := (X : Int)) (by exact_mod_cast hm2') (by omega) hmi P.B).2.1
+  obtain hfS : (Divstep.invRunS 60 m P.M.minv.toNat X P.B).f = I.f :=
+    (Divstep.invRunS_rel (N := 60) (x := (X : Int)) (by exact_mod_cast hm2') (by omega) hmi P.B).2.1
   -- The divsteps end.
-  obtain done : ∀ x : Int, 0 ≤ x → x < m → (Divstep.divsteps (59 * P.B) (1, m, x)).2.2 = 0 ∧
-      (Divstep.divsteps (59 * P.B) (1, m, x)).2.1.natAbs = Int.gcd m x := fun x h0 h1 => by
+  obtain done : ∀ x : Int, 0 ≤ x → x < m → (Divstep.divsteps (60 * P.B) (1, m, x)).2.2 = 0 ∧
+      (Divstep.divsteps (60 * P.B) (1, m, x)).2.1.natAbs = Int.gcd m x := fun x h0 h1 => by
     obtain hodd : (m : Int) % 2 = 1 := by exact_mod_cast hm2'
     obtain hmP := hM.val ▸ Proof.Mont.wordsVal_lt s.mem base P.M.mo P.M.n
     obtain hfn : (m : Int) < 2 ^ (64 * P.M.n) := by exact_mod_cast hmP
     exact Divstep.divsteps_modulus hodd h0 h1.le hfn hC.bound
   -- `x ≠ 0`: `f = ±1` and `x f a 2^(5 B) ≡ 1`.
-  obtain spec : X ≠ 0 → (I.f = 1 ∨ I.f = -1) ∧ (X : Int) * (I.f * I.a) * 2 ^ ((64 - 59) * P.B) ≡ 1 [ZMOD m] :=
-    fun hX0 => Divstep.invRun_spec (N := 59) (B := P.B) (by decide) (by exact_mod_cast hm2')
+  obtain spec : X ≠ 0 → (I.f = 1 ∨ I.f = -1) ∧ (X : Int) * (I.f * I.a) * 2 ^ ((64 - 60) * P.B) ≡ 1 [ZMOD m] :=
+    fun hX0 => Divstep.invRun_spec (N := 60) (B := P.B) (by decide) (by exact_mod_cast hm2')
       (by exact_mod_cast hpr.one_lt) hmi (done X (by omega) (by exact_mod_cast hX)) (by
         rw [Int.gcd_natCast_natCast]
         exact hpr.coprime_of_lt (by omega) hX)
-  refine hT (K := 2 ^ (5 * P.B)) (f := I.f) (a := A) (Cs := Cs) hm2 hR hX ?_ ?_ ?_ evt
+  refine hT (K := 2 ^ (4 * P.B)) (f := I.f) (a := A) (Cs := Cs) hm2 hR hX ?_ ?_ ?_ evt
   · intro hX0
-    obtain h := (Divstep.invRun_zero (N := 59) (p := m) (m := P.M.minv.toNat) (by omega) P.B).2
+    obtain h := (Divstep.invRun_zero (N := 60) (p := m) (m := P.M.minv.toNat) (by omega) P.B).2
     obtain hIa : I.a = 0 := by rw [hId, hX0, Nat.cast_zero]; exact h
     have : (A : Int) = 0 := by rw [ha, hIa]
     exact_mod_cast this
   · intro hX0
     obtain h := (spec hX0).2
-    rw [ha, show (64 - 59) * P.B = 5 * P.B by omega] at *
+    rw [ha, show (64 - 60) * P.B = 4 * P.B by omega] at *
     push_cast
     exact h
   · intro hX0
     rcases (spec hX0).1 with h | h
     · rw [ef1 (hfS.trans h), hC.C, h]; push_cast; rw [Int.emod_emod_of_dvd _ (dvd_refl _)]; ring_nf
     · rw [efm1 (hfS.trans h), hC.Cn, h, Nat.cast_sub hCm.le]
-      obtain hc : (P.C : Int) ≡ ((2 ^ (5 * P.B) * (2 ^ (64 * P.M.n)) ^ 3 : Nat) : Int) [ZMOD m] := by
+      obtain hc : (P.C : Int) ≡ ((2 ^ (4 * P.B) * (2 ^ (64 * P.M.n)) ^ 3 : Nat) : Int) [ZMOD m] := by
         rw [hC.C]; push_cast; exact Int.emod_emod_of_dvd _ (dvd_refl _)
       obtain hm0 : (m : Int) ≡ 0 [ZMOD m] := Int.emod_self.trans (Int.zero_emod _).symm
       have := hm0.sub hc
       push_cast at this ⊢
-      rw [show (-1 : Int) * (2 ^ (5 * P.B) * (2 ^ (64 * P.M.n)) ^ 3) =
-        0 - 2 ^ (5 * P.B) * (2 ^ (64 * P.M.n)) ^ 3 by ring]
+      rw [show (-1 : Int) * (2 ^ (4 * P.B) * (2 ^ (64 * P.M.n)) ^ 3) =
+        0 - 2 ^ (4 * P.B) * (2 ^ (64 * P.M.n)) ^ 3 by ring]
       exact this
 
 /-- The inversion as a function of its own: its call keeps the link register at `[sv]`. -/

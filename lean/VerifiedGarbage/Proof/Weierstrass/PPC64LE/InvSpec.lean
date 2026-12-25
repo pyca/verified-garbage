@@ -54,15 +54,15 @@ structure InvLay (P : InvCfg) (size : Nat) : Prop where
 
 /-- The inversion is the modulus's: batches enough for its divsteps to end
 (`Divstep.divsteps_modulus`), counts the loop can take, and the constants
-`C = 2^(5 B) R³ mod m` and `Cn = m - C`. -/
+`C = 2^(4 B) R³ mod m` and `Cn = m - C`. -/
 structure InvOk (P : InvCfg) (m : Nat) : Prop where
   B1 : 1 ≤ P.B
-  B15 : P.B < 2 ^ 15
-  C : P.C = 2 ^ (5 * P.B) * (2 ^ (64 * P.M.n)) ^ 3 % m
+  B15 : 4 * P.B < 2 ^ 15
+  C : P.C = 2 ^ (4 * P.B) * (2 ^ (64 * P.M.n)) ^ 3 % m
   Cpos : 0 < P.C
   Cn : P.Cn = m - P.C
-  bound : (P.M.n ≤ 4 ∧ 590 ≤ 59 * P.B) ∨ (P.M.n ≤ 5 ∧ 738 ≤ 59 * P.B) ∨ (P.M.n ≤ 6 ∧ 885 ≤ 59 * P.B) ∨
-    (P.M.n ≤ 8 ∧ 1180 ≤ 59 * P.B) ∨ (m.log2 < 521 ∧ 1201 ≤ 59 * P.B)
+  bound : (P.M.n ≤ 4 ∧ 590 ≤ 60 * P.B) ∨ (P.M.n ≤ 5 ∧ 738 ≤ 60 * P.B) ∨ (P.M.n ≤ 6 ∧ 885 ≤ 60 * P.B) ∨
+    (P.M.n ≤ 8 ∧ 1180 ≤ 60 * P.B) ∨ (m.log2 < 521 ∧ 1201 ≤ 60 * P.B)
 
 /-- `InvOk` for `InvCfg.ofMod`: its constant nonzero, and its batches for the modulus's words. -/
 theorem InvOk.ofMod {M : Impl.Mont.Mod} {acc base tbl wk m : Nat} (hC : 0 < (InvCfg.ofMod M acc base tbl wk m).C)

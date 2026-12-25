@@ -7,7 +7,7 @@ public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.Call
 # Short Weierstrass curves on PPC64LE: inversion by divsteps
 
 `[acc] = [base]^(p - 2)` for a prime `p`, as the inverse of `[base]` (zero
-for zero) by Bernstein–Yang divsteps in batches of `N = 59`
+for zero) by Bernstein–Yang divsteps in batches of `N = 60`
 (`Proof/Divstep/TcS.lean`'s `invRunS`), then one Montgomery multiplication by
 a constant: the algorithm of `Impl/Weierstrass/AArch64/Inv.lean` and
 `Impl/Weierstrass/X86_64/Inv.lean`. Nothing depends on the numbers but
@@ -17,12 +17,12 @@ through masks.
 * `a`, `b`: `n + 1` words each (two's complement) in `(-p, 2p)`, from
   `(0, 1)`; `f ≡ x a K`, `g ≡ x b K` modulo `p`.
 * a batch: from `E = ~d` (at `[sE]`) and the low words of `f` and `g`, `N`
-  divsteps in packed chunks (`words`) give the matrix `(u, v, q, r)` (at
+  divsteps in packed chunks (`chunkBody`, four times in a loop) give the matrix `(u, v, q, r)` (at
   `[sM]`); `(f, g) := (u f + v g, q f + r g) / 2^N` exactly,
   `(a, b) := (u a + v b, q a + r b) / 2^64` by one word of Montgomery
   reduction (`mredS`), which stays in `(-p, 2p)` as `|u| + |v| ≤ 2^N`.
-* the end: `a` into `[0, p)` (`normC`), `f = ±1`, `res = ±a ≡ x⁻¹ 2^(-5 B)`,
-  and `acc = res C / R` for `C = 2^(5 B) R³ mod p`, by a call of the
+* the end: `a` into `[0, p)` (`normC`), `f = ±1`, `res = ±a ≡ x⁻¹ 2^(-4 B)`,
+  and `acc = res C / R` for `C = 2^(4 B) R³ mod p`, by a call of the
   modulus's multiplication.
 
 The model has neither a conditional move nor an arithmetic right shift: a
@@ -33,7 +33,7 @@ products of the matrix and the numbers are unsigned products (`mul`,
 `mulhu`) of the entry's magnitude and the number's words, each complemented
 for a negative entry, column by column in registers (`linR`).
 
-The code uses `r0`, `r4`–`r12` and `r31` (the count of the batches): what the
+The code uses `r0`, `r4`–`r12` and `r31` (the count of the chunks): what the
 modulus's functions may write, and `r31`. `f`, `g`, `a`, `b` and the staged
 `f'`, `g'` are in the table (`tbl`, `6 (n + 1)` words); the
 temporary `t` (`n + 2` words), the batch's matrix and `E` are in the field
@@ -56,7 +56,7 @@ def imm64 (d : Reg) (v : BitVec 64) : List Instr :=
 
 /-! ## Packed divsteps
 
-A batch's `59` divsteps run in chunks of `n ≤ 15` steps (`15, 15, 15, 14`),
+A batch's `60` divsteps run in chunks of `n ≤ 15` steps (four of `15`),
 each from the low words of `f` and `g` at `[t]` and `[t + 8]`: with
 `P = [t] mod 2^15 + 2^31` and `Q = [t + 8] mod 2^15 + 2^47` (`pset`), the
 rows `u P + v Q` and `q P + r Q` of the chunk's matrix, modulo `2^64`, in
@@ -187,18 +187,18 @@ def linR (w w' T x y k K : Nat) : List Instr :=
   absMask w .r5 .r6 ++ absMask w' .r7 .r8 ++ linInit ++ linCols T x y k ++
     (if k < K then linColTop T k else [])
 
-/-- `[d] = (r4 >> 59) + (r0 << 5)`: a word of a shift right by 59, from the
+/-- `[d] = (r4 >> 60) + (r0 << 4)`: a word of a shift right by 60, from the
 low word in `r4` and the high word in `r0`. -/
 def shrTail (d : Nat) : List Instr :=
-  [.lsr .d .r4 .r4 59, .lsl .r0 .r0 5, .add .r4 .r4 .r0, .store .d .r4 wb d]
+  [.lsr .d .r4 .r4 60, .lsl .r0 .r0 4, .add .r4 .r4 .r0, .store .d .r4 wb d]
 
-/-- Word `i` of `[src] / 2^59`, from words `i` and `i + 1`. -/
+/-- Word `i` of `[src] / 2^60`, from words `i` and `i + 1`. -/
 def shrStep (dst src i : Nat) : List Instr :=
   [.load .d .r4 wb (src + 8 * i), .load .d .r0 wb (src + 8 * (i + 1))] ++ shrTail (dst + 8 * i)
 
-/-- `[dst] = [src] / 2^59` (arithmetic, `L` words each): the top word's
+/-- `[dst] = [src] / 2^60` (arithmetic, `L` words each): the top word's
 high word is its sign's mask. -/
-def shr59 (dst src L : Nat) : List Instr :=
+def shr60 (dst src L : Nat) : List Instr :=
   (List.range (L - 1)).flatMap (shrStep dst src) ++
     [.load .d .r4 wb (src + 8 * (L - 1))] ++ maskOf .r0 .r4 .r5 ++ shrTail (dst + 8 * (L - 1))
 
@@ -293,10 +293,10 @@ def sT : Nat := P.wk
 def sM : Nat := P.wk + 8 * (P.M.n + 2)
 def sE : Nat := P.sM + 32
 
-/-- `E = ~1`, the count `r31 = B`; `f = m`, `g = x` (a zero word on top),
+/-- `E = ~1`, the count of chunks `r31 = 4 B`; `f = m`, `g = x` (a zero word on top),
 `a = 0`, `b = 1`. -/
 def init : List Instr :=
-  [.li .r4 0, .subi .r4 .r4 2, .store .d .r4 wb P.sE, .li .r31 P.B] ++
+  [.li .r4 0, .subi .r4 .r4 2, .store .d .r4 wb P.sE, .li .r31 (4 * P.B)] ++
     copy P.M.n P.sF P.M.mo ++ zeroAt (P.sF + 8 * P.M.n) ++
     copy P.M.n P.sG P.base ++ zeroAt (P.sG + 8 * P.M.n) ++
     zeros P.L P.sA ++ zeros P.L P.sB ++ [.li .r4 1, .store .d .r4 wb P.sB]
@@ -306,16 +306,22 @@ def init : List Instr :=
 def batchStart : List Instr :=
   copy 1 P.sT P.sF ++ copy 1 (P.sT + 8) P.sG ++ [.load .d .r11 wb P.sE]
 
-/-- `59` divsteps from `E` and the low words of `f`, `g`: `E` and their
-matrix at `[sE]`, `[sM]`. -/
-def words : List Instr :=
-  P.batchStart ++ pchunk P.sT P.sM 15 true false ++ pchunk P.sT P.sM 15 false false ++
-    pchunk P.sT P.sM 15 false false ++ pchunk P.sT P.sM 14 false true ++ [.store .d .r11 wb P.sE]
+/-- A batch's start: the low words of `f`, `g` at `[sT]`, `[sT + 8]`, `r11 = E`,
+and its matrix at `[sM]` the identity. -/
+def wordsStart : List Instr :=
+  P.batchStart ++ [.li .r4 1, .store .d .r4 wb P.sM, .store .d .r4 wb (P.sM + 24), .li .r4 0,
+    .store .d .r4 wb (P.sM + 8), .store .d .r4 wb (P.sM + 16)]
 
-/-- `(f, g) := (u f + v g, q f + r g) / 2^59`. -/
+/-- A chunk of `15` divsteps, its matrix composed into the batch's; the count
+`r31` (of chunks) less one, and `r0 = r31 mod 4`, zero after the batch's
+fourth chunk. -/
+def chunkBody : List Instr :=
+  pchunk P.sT P.sM 15 false false ++ [decCounter, .li .r0 3, .logic .and .r0 .r31 .r0]
+
+/-- `(f, g) := (u f + v g, q f + r g) / 2^60`. -/
 def fgUpdate : List Instr :=
-  linR P.sM (P.sM + 8) P.sT P.sF P.sG P.L P.L ++ shr59 P.sNF P.sT P.L ++
-  linR (P.sM + 16) (P.sM + 24) P.sT P.sF P.sG P.L P.L ++ shr59 P.sNG P.sT P.L ++
+  linR P.sM (P.sM + 8) P.sT P.sF P.sG P.L P.L ++ shr60 P.sNF P.sT P.L ++
+  linR (P.sM + 16) (P.sM + 24) P.sT P.sF P.sG P.L P.L ++ shr60 P.sNG P.sT P.L ++
   copy P.L P.sF P.sNF ++ copy P.L P.sG P.sNG
 
 /-- `(a, b) := (u a + v b, q a + r b) / 2^64`, congruent modulo `m`, in
@@ -325,8 +331,11 @@ def abUpdate : List Instr :=
   linR (P.sM + 16) (P.sM + 24) P.sT P.sA P.sB P.L P.L ++ mredS P.M P.sB P.sT ++
   copy P.L P.sA P.sNF
 
-/-- A batch, the count less one. -/
-def batch : Prog isa := .block (P.words ++ P.fgUpdate ++ P.abUpdate ++ [decCounter])
+/-- A batch: its `60` divsteps, four chunks in a loop, `E` back to `[sE]`, and
+the updates of `f`, `g`, `a`, `b` by its matrix. -/
+def batch : Prog isa :=
+  .seq (.block P.wordsStart) (.seq (.loop (.block P.chunkBody) (.nonzero .d .r0))
+    (.block ([.store .d .r11 wb P.sE] ++ P.fgUpdate ++ P.abUpdate)))
 
 /-- The end but for its product: `a` into `[0, m)`; `f = ±1`; `[C] = C` if
 `f > 0`, else `Cn = m - C`, by the mask of the sign of `f`'s top word in
@@ -353,10 +362,10 @@ def call (S : Impl.Weierstrass.Mont.Modulus) (sv : Nat) : Prog isa := .call (S.f
 
 /-- The inversion modulo `m` (`n ≤ 9` words): `10` batches for up to 256
 bits, `13` for 320, `15` for 384, `20` for 512 and `21` for 521
-(`Proof/Divstep/Iter.lean`'s `divsteps_words`), and `C = 2^(5 B) R³ mod m`. -/
+(`Proof/Divstep/Iter.lean`'s `divsteps_words`), and `C = 2^(4 B) R³ mod m`. -/
 def ofMod (M : Mod) (acc base tbl wk m : Nat) : InvCfg :=
   let B := if M.n ≤ 4 then 10 else if M.n ≤ 5 then 13 else if M.n ≤ 6 then 15 else if M.n ≤ 8 then 20 else 21
-  let C := 2 ^ (5 * B) * (2 ^ (64 * M.n)) ^ 3 % m
+  let C := 2 ^ (4 * B) * (2 ^ (64 * M.n)) ^ 3 % m
   { M, acc, base, tbl, wk, B, C, Cn := m - C }
 
 end InvCfg
