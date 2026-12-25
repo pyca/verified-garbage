@@ -123,6 +123,6 @@ smaller one on little cores, and nothing on Neoverse N1. That is close to x86's 
 measurement, and llvm-mca handles `vg_inv6`'s memory round trips poorly. The Neoverse N2 run (above) confirms a real gain: about 0.68 µs per inversion,
 which is 1–5% of whole P-384 operations. Whether that is worth a formalization and two TCB instructions is a judgment
 call. The gain is real but small at the operation level. It might be larger on V1/V2 and Apple M cores, where the
-models predict more; those were not measured. `./tm_a64s` would give the inversion's own speed. It would first need a TCB PR adding ASR (immediate) and EOR (shifted
+models predict more; those were not measured. `./tm_a64s` would give the inversion's own speed. Formalizing it would first need a TCB PR adding ASR (immediate) and EOR (shifted
 register, ASR) to the model, with the measured gain as justification; the other missing forms have cheap workarounds.
 A NEON update was not tried: on N1 the scalar version ties, and elsewhere it already wins.
