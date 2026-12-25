@@ -11,18 +11,42 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_masks_ahead7_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "SYmYQAkAAE2JoEgJAABNiahQCQAATYmwWAkAAEyJw0mJzEmJ9U2Jzg=="
-call {vg_mldsa_masks_ahead8_avx512}
-.base64 "TYX2"
-jne 20f
-jmp 21f
+        r#".base64 "SIHCIAIAAEm54AFQx18txQA="
+call {vg_mldsa_masks_core_avx512}
+.base64 "SIn6uBkAAAA="
 20:
-.base64 "TInnvogAAAC6AAAAAEyJ6UiBwagCAABBuCACAABJidk="
-call {vg_keccak_absorb_scratch_avx512}
+.base64 "TIuaUAkAAE2JGUmDwQhIg8JASIPoAQ=="
+jne 20b
+.base64 "SYHo+AcAAMTBfm+AqBMAAMTBfn+AqAIAAEyJwrgEAAAA"
 21:
-.base64 "SInaSIuaQAkAAEyLokgJAABMi6pQCQAATIuyWAkAAMM="
+.base64 "xf5vgrATAADF/n+CsAIAAEiDwiBIg+gB"
+jne 21b
+.base64 "xMF+b4CwCwAAxMF+f4AwAwAATInCuBEAAAA="
+22:
+.base64 "xf5vgrALAADF/n+CMAMAAEiDwiBIg+gB"
+jne 22b
+.base64 "xMF+b4AQEgAAxMF+f4CwCwAATInCuAwAAAA="
+23:
+.base64 "xf5vgigSAADF/n+CyAsAAEiDwiBIg+gB"
+jne 23b
+.base64 "xMF+b4DoBgAAxMF+f4AQEgAATInCuAQAAAA="
+24:
+.base64 "xf5vgvAGAADF/n+CGBIAAEiDwiBIg+gB"
+jne 24b
+.base64 "xMF+b4DQDQAAxMF+f4BQBQAATInCuBEAAAA="
+25:
+.base64 "xf5vgtANAADF/n+CUAUAAEiDwiBIg+gB"
+jne 25b
+.base64 "xMF+b4AwFAAAxMF+f4BIDQAATInCuBUAAAA="
+26:
+.base64 "xf5vgjgUAADF/n+CUA0AAEiDwiBIg+gB"
+jne 26b
+.base64 "xMF+b4DYFgAAxMF+f4CYEgAATInCuBUAAAA="
+27:
+.base64 "xf5vguAWAADF/n+CoBIAAEiDwiBIg+gB"
+jne 27b
+.base64 "xfh3ww=="
 .p2align 6"#,
-        vg_mldsa_masks_ahead8_avx512 = sym crate::mldsa65::vg_mldsa_masks_ahead8_avx512::vg_mldsa_masks_ahead8_avx512,
-        vg_keccak_absorb_scratch_avx512 = sym crate::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
+        vg_mldsa_masks_core_avx512 = sym crate::mldsa44::vg_mldsa_masks_core_avx512::vg_mldsa_masks_core_avx512,
     )
 }

@@ -2112,10 +2112,6 @@ pub(crate) mod vg_mldsa_masks_ahead5_avx2;
 pub(crate) mod vg_mldsa_masks_ahead5_avx512;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_masks_ahead8_avx512.rs"]
-pub(crate) mod vg_mldsa_masks_ahead8_avx512;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mldsa_rej_ntt_poly7_absorb.rs"]
 pub(crate) mod vg_mldsa_rej_ntt_poly7_absorb;
 

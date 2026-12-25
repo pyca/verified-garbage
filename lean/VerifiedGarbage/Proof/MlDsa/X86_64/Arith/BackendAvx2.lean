@@ -261,8 +261,7 @@ the polynomial arithmetic need of it (`FnOk`), and requires AVX and AVX2.
 namespace VG.Proof.MlDsa.X86_64
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Arith
-open VG.Impl.MlDsa.X86_64.Sample.Lanes (aheadAvx2 masksFirst4 schedOf)
-open VG.Impl.MlDsa.X86_64.Sample.Wide (masksWide)
+open VG.Impl.MlDsa.X86_64.Sample.Lanes (aheadAvx2 masksFirst4 masksLanes schedOf)
 
 /-- What the cleanup of signing needs of the functions that sample its masks. -/
 theorem lanes_side (ℓ : Nat) :
@@ -348,7 +347,7 @@ def ArithImpl.avx2 : ArithImpl where
 
 /-- `aheadFn ℓ` with AVX-512: four lanes for ML-DSA-44, and eight and the sponge for the others. -/
 def aheadZ (ℓ : Nat) : Prog isa :=
-  if ℓ = 4 then masksFirst4 true "_avx512" else masksWide Variants.Keccak.X86_64.Avx512.callee (schedOf ℓ).blocks
+  if ℓ = 4 then masksFirst4 true "_avx512" else masksLanes true "_avx512" (schedOf ℓ)
 
 theorem aheadZ_side (ℓ : Nat) : X86_64.Scrub.calleeSide (aheadZ ℓ) Impl.Scrub.X86_64.VecLevel.evex.level 24 = true := by
   unfold aheadZ schedOf
@@ -361,10 +360,8 @@ theorem aheadZ_ok (ℓ : Nat) : FnOk (fun _ => Sample.Lanes.aheadKOf ℓ) (ahead
   split
   · exact FnOk.of Sample.Lanes.verified4F (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
   split
-  · exact FnOk.of (Sample.Wide.verified (m := 5) Variants.Keccak.X86_64.Avx512.permutation (.inl rfl) (by decide) (by lit_decide))
-      (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-  · exact FnOk.of (Sample.Wide.verified (m := 7) Variants.Keccak.X86_64.Avx512.permutation (.inr rfl) (by decide) (by lit_decide))
-      (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+  · exact FnOk.of Sample.Lanes.verified5F (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+  · exact FnOk.of Sample.Lanes.verified7F (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
 
 /-- The AVX-512 code's backend. -/
 abbrev avx512Backend : Backend := { Backend.avx2Combined with

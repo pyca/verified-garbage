@@ -5,32 +5,79 @@
 // gives.
 
 vg_mldsa_masks_ahead5_avx512:
-	mov QWORD PTR [r8+2368], rbx
-	mov QWORD PTR [r8+2376], r12
-	mov QWORD PTR [r8+2384], r13
-	mov QWORD PTR [r8+2392], r14
-	mov rbx, r8
-	mov r12, rcx
-	mov r13, rsi
-	mov r14, r9
-	call {vg_mldsa_masks_ahead8_avx512}
-	test r14, r14
-	jne 20f
-	jmp 21f
+	add rdx, 136
+	movabs r9, 1139743503363
+	call {vg_mldsa_masks_core_avx512}
+	mov rdx, rdi
+	mov eax, 25
 20:
-	mov rdi, r12
-	mov esi, 136
-	mov edx, 0
-	mov rcx, r13
-	add rcx, 680
-	mov r8d, 272
-	mov r9, rbx
-	call {vg_keccak_absorb_scratch_avx512}
+	mov r11, QWORD PTR [rdx+2368]
+	mov QWORD PTR [r9], r11
+	add r9, 8
+	add rdx, 64
+	sub rax, 1
+	jne 20b
+	sub r8, 1224
+	vmovdqu ymm0, YMMWORD PTR [r8+3128]
+	vmovdqu YMMWORD PTR [r8+1360], ymm0
+	mov rdx, r8
+	mov eax, 8
 21:
-	mov rdx, rbx
-	mov rbx, QWORD PTR [rdx+2368]
-	mov r12, QWORD PTR [rdx+2376]
-	mov r13, QWORD PTR [rdx+2384]
-	mov r14, QWORD PTR [rdx+2392]
+	vmovdqu ymm0, YMMWORD PTR [rdx+3144]
+	vmovdqu YMMWORD PTR [rdx+1376], ymm0
+	add rdx, 32
+	sub rax, 1
+	jne 21b
+	vmovdqu ymm0, YMMWORD PTR [r8+1632]
+	vmovdqu YMMWORD PTR [r8+2720], ymm0
+	mov rdx, r8
+	mov eax, 12
+22:
+	vmovdqu ymm0, YMMWORD PTR [rdx+1656]
+	vmovdqu YMMWORD PTR [rdx+2744], ymm0
+	add rdx, 32
+	sub rax, 1
+	jne 22b
+	vmovdqu ymm0, YMMWORD PTR [r8+5304]
+	vmovdqu YMMWORD PTR [r8+1632], ymm0
+	mov rdx, r8
+	mov eax, 12
+23:
+	vmovdqu ymm0, YMMWORD PTR [rdx+5328]
+	vmovdqu YMMWORD PTR [rdx+1656], ymm0
+	add rdx, 32
+	sub rax, 1
+	jne 23b
+	vmovdqu ymm0, YMMWORD PTR [r8+3944]
+	vmovdqu YMMWORD PTR [r8+3128], ymm0
+	mov rdx, r8
+	mov eax, 8
+24:
+	vmovdqu ymm0, YMMWORD PTR [rdx+3960]
+	vmovdqu YMMWORD PTR [rdx+3144], ymm0
+	add rdx, 32
+	sub rax, 1
+	jne 24b
+	vmovdqu ymm0, YMMWORD PTR [r8+1088]
+	vmovdqu YMMWORD PTR [r8+3944], ymm0
+	mov rdx, r8
+	mov eax, 4
+25:
+	vmovdqu ymm0, YMMWORD PTR [rdx+1096]
+	vmovdqu YMMWORD PTR [rdx+3952], ymm0
+	add rdx, 32
+	sub rax, 1
+	jne 25b
+	vmovdqu ymm0, YMMWORD PTR [r8+4624]
+	vmovdqu YMMWORD PTR [r8+680], ymm0
+	mov rdx, r8
+	mov eax, 21
+26:
+	vmovdqu ymm0, YMMWORD PTR [rdx+4632]
+	vmovdqu YMMWORD PTR [rdx+688], ymm0
+	add rdx, 32
+	sub rax, 1
+	jne 26b
+	vzeroupper
 	ret
 	.p2align 6
