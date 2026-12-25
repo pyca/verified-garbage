@@ -887,4 +887,64 @@ theorem csc_ok (C : Cfg) {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z
     exact (wrs_outside base _ _ _ hl).mono (by omega) (by simp only [List.length_map, List.length_range]; omega)
   · rw [g4, g3 r hr, g2 r hr, g1]
 
+/-! ## Integer facts of the finish -/
+
+/-- The sign of `f = ±1` is bit 1 of its low limb. -/
+theorem rep_bit11 {l : Nat → BitVec 64} {f : Int} (h : Rep11 l f) (hf : f = 1 ∨ f = -1) :
+    ((l 0).toNat / 2 % 2 = 1 ↔ f = -1) := by
+  obtain ⟨hl, hv⟩ := h
+  have h0 := hl 0 (by decide)
+  simp only [V11, val11] at hv
+  generalize ((l 1).toNat : Int) + 2 ^ 52 * (((l 2).toNat : Int) + 2 ^ 52 * (((l 3).toNat : Int) +
+      2 ^ 52 * (((l 4).toNat : Int) + 2 ^ 52 * (((l 5).toNat : Int) + 2 ^ 52 * (((l 6).toNat : Int) +
+      2 ^ 52 * (((l 7).toNat : Int) + 2 ^ 52 * (((l 8).toNat : Int) + 2 ^ 52 * (((l 9).toNat : Int) +
+      2 ^ 52 * ((l 10).toNat : Int))))))))) = K at hv
+  generalize hT : ((2 : Int) ^ 52) ^ 10 * 2 ^ 51 = T at hv
+  have hT4 : T % 4 = 0 := by rw [← hT]; decide
+  omega
+
+/-- The finish's value: `W = ±D + (32 + q) m` (modulo `2^576`), divisible by `2^19`, its shift `R = W / 2^19`
+below `2 m`, and `R mod m` is `±D / 2^19` modulo `m`, `0` when `m ∣ D`. -/
+theorem fin_int9 {M : Nat} {D : Int} (hM0 : 0 < M) (hMo : M % 2 = 1) (hM : M < 2 ^ 521) (hD : |D| < 31 * M)
+    (b : Prop) [Decidable b] {W q : Nat} (hWl : W < (2 ^ 64) ^ 9) (hq : q < 2 ^ 19)
+    (hW : (W : Int) % (2 ^ 64) ^ 9 = ((if b then -D else D) + (q + 32) * M) % (2 ^ 64) ^ 9)
+    (hdiv : ((if b then -D else D) + 32 * M + q * M) % 2 ^ 19 = 0) :
+    W / 2 ^ 19 < 2 * M ∧ (M : Int) ∣ ((W / 2 ^ 19 % M : Nat) : Int) * 2 ^ 19 - (if b then -D else D) ∧
+      ((M : Int) ∣ D → W / 2 ^ 19 % M = 0) := by
+  generalize hS : (if b then -D else D) = S at hW hdiv ⊢
+  have hSD : |S| = |D| := by rw [← hS]; split <;> simp
+  have hS1 := (abs_lt.mp (hSD ▸ hD : |S| < 31 * (M : Int)))
+  have hqM : q * M ≤ (2 ^ 19 - 1) * M := Nat.mul_le_mul_right _ (by omega)
+  have hqM' : ((q * M : Nat) : Int) = (q : Int) * M := by push_cast; rfl
+  have hF : (W : Int) = S + 32 * M + q * M := by
+    have e : ((q + 32) * M : Int) = 32 * M + q * M := by ring
+    rw [e, ← add_assoc] at hW
+    rw [← hqM'] at hW ⊢
+    rw [Int.emod_eq_of_lt (by omega) (by exact_mod_cast hWl), Int.emod_eq_of_lt (by omega) (by omega)] at hW
+    exact hW
+  rw [← hqM'] at hdiv hF
+  have hR : W % 2 ^ 19 = 0 := by omega
+  have hR' := Nat.div_mul_cancel (Nat.dvd_of_mod_eq_zero hR)
+  generalize W / 2 ^ 19 = R at hR' ⊢
+  have hRi : (R : Int) * 2 ^ 19 = S + 32 * M + q * M := by
+    rw [← hqM', ← hF]; exact_mod_cast hR'
+  refine ⟨?_, ?_, fun hd => ?_⟩
+  · rw [← hqM'] at hRi
+    omega
+  · have e := Nat.mod_add_div R M
+    have e' : ((R % M : Nat) : Int) = R - M * (R / M : Nat) := by
+      have : ((R % M : Nat) : Int) + M * (R / M : Nat) = R := by exact_mod_cast e
+      linarith
+    rw [e']
+    exact ⟨32 + q - (R / M : Nat) * 2 ^ 19, by linear_combination hRi⟩
+  · have hdS : (M : Int) ∣ S := by
+      rw [← hS]; split
+      · exact (Int.dvd_neg).mpr hd
+      · exact hd
+    have h2 : (M : Int) ∣ 2 ^ 19 * R := by
+      rw [mul_comm, hRi]
+      exact Int.dvd_add (Int.dvd_add hdS (Dvd.intro_left _ rfl)) (Dvd.intro_left _ rfl)
+    have h3 := VG.Proof.Divstep52.odd_dvd_of_dvd_pow_mul (by exact_mod_cast hMo) 19 h2
+    exact Nat.mod_eq_zero_of_dvd (by exact_mod_cast h3)
+
 end VG.Proof.Weierstrass.X86_64.Inv52W9
