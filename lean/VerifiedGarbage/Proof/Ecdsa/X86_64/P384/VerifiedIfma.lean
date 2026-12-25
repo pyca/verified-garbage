@@ -177,7 +177,7 @@ theorem satMem8_held : ∀ i < p384x8W.length,
   unfold satMem8
   exact constMem_held _ _ (by rw [p384x8W_length]; omega_using [])
 
-theorem p384xs_ok (hI : InvSounds) : CfgOk p384xs where
+theorem p384xs_ok (hI : InvSounds) (hII : InvSoundsI) : CfgOk p384xs where
   n0 := by decide
   n10 := by decide
   onG := Proof.P384.onCurve_G
@@ -204,6 +204,13 @@ theorem p384xs_ok (hI : InvSounds) : CfgOk p384xs where
   inv _ := ⟨by decide, @hI _ _ Proof.P384.p_prime,
     InvOk.ofMod (by decide +kernel) (by decide)⟩
   inv_n _ := ⟨@hI _ p384xs.C.n_ne_zero Proof.P384.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
+  invI _ := ⟨rfl, by decide +kernel, by decide +kernel, @hII _ _ (by
+    show IsPrime Spec.P384.curve.p
+    rw [show Spec.P384.curve.p =
+      39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319
+      by decide +kernel]
+    exact Proof.P384.prime_39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319),
+    @hII _ p384xs.C.n_ne_zero Proof.P384.n_prime⟩
   window_am3 := fun _ => by unfold AM3; decide +kernel
   comb_am3 := fun _ h => by cases h
   am3 := by unfold AM3; decide +kernel
@@ -229,9 +236,9 @@ theorem saved_atS : ∀ q ∈ p384xs.mulBaseSaved, 1456 ≤ q.2 ∧ q.2 + 8 ≤ 
 
 theorem n6S : p384xs.n = 6 := rfl
 
-theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) :
+theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P384.curve) :
     GMul p384xs true mulBaseP384Ifma.inline mbW8 := by
-  have hc := (p384xs_ok hI).toBaseCfgOk
+  have hc := (p384xs_ok hI hII).toBaseCfgOk
   refine ⟨fixed_mbW8, by decide, fun {hs s₀} hp {s} hS => ?_⟩
   obtain ⟨hTM, hout⟩ := tbl_of_held_mem (c := p384xs) (sym := "VG_P384_COMB8") (ws := p384x8W)
     (by rw [p384xs_combConsts]; exact List.mem_singleton_self _) hp.tbls (by rw [hp.wr]; simp)
@@ -298,10 +305,10 @@ private theorem sign_parkP_ifma : parkP (signP384Ifma.joinCallsTo "vg_divsteps14
 private theorem sign_tailXP_ifma : tailXP (signP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
 
 theorem sign_x86_ifma (hL : Law Spec.P384.curve) (_hO : PrimeOrder Spec.P384.curve)
-    (hI : InvSounds) (s : State)
+    (hI : InvSounds) (hII : InvSoundsI) (s : State)
     (hs : signX86_64S8.pre s) :
     ∃ t s', Exec isa signP384Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S8.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okV (p384xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL)
+  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okV (p384xs_ok hI hII).toBaseCfgOk hL (mulBaseIfma_gMul hI hII hL)
     (by have h := sign_parkP_ifma; rw [sign_inlineAll_ifma] at h; exact h)
     (by have h := sign_tailXP_ifma; rw [sign_inlineAll_ifma] at h; exact h) (preXS_of hs)
   replace he := SameRuns.of_joinCallsTo sign_inlineAll_ifma _ _ _ he
@@ -328,24 +335,47 @@ theorem sign_x86_ifma (hL : Law Spec.P384.curve) (_hO : PrimeOrder Spec.P384.cur
       · exact hro
       · exact hrs) (by decide)
 
-theorem sign_ct_ifma : ConstantTime isa signX86_64S8.pre signX86_64S8.pub signP384Ifma := by
-  refine VG.Taint.constantTime (A := taintSym ["VG_P384_COMB8"])
-    (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) ?_ (by taint_decide)
-  exact fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
+/-- `signTB_agree` for `signX86_64S8`. -/
+theorem signTB_agree8 {s₁ s₂ : State} (h₁ : signX86_64S8.pre s₁) (h₂ : signX86_64S8.pre s₂)
+    (hp : signX86_64S8.pub s₁ s₂) : VG.X86_64.Taint.Agree signTB s₁ s₂ := by
+  obtain ⟨h0, h1, h2, h3, h4, h5, -⟩ := hp
+  have wf : ∀ {s : State}, signX86_64S8.pre s → Taint.Wf signTB s := fun hs => by
+    obtain ⟨-, hw, hd, -, -, -, -, -, -, -, -, ho, hsc, -⟩ := hs
+    refine ⟨fun _ => ⟨?_, ?_, ?_⟩, fun p hp => ?_⟩
+    · rw [hw]; exact .cons (Nat.le_refl _) (.cons (Nat.le_refl _) .nil)
+    · rw [hw]; exact List.pairwise_pair.mpr hd
+    · rw [hw]; intro r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
-      · exact h1
-      · exact h2
-      · exact h3
-      · exact h4
-      · exact h5
-      · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
+      rcases hr with rfl | rfl
+      · show 96 ≤ 2 ^ 64; decide
+      · show 8192 ≤ 2 ^ 64; decide
+    · simp only [signTB, List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl <;> simp only [Taint.region, hw, List.getD_cons_succ, List.getD_cons_zero, BitVec.add_zero]
+  refine ⟨⟨fun r hr => ?_, fun hf => (by cases hf)⟩, fun _ => ?_, wf h₁, wf h₂, fun _ h => (by cases h),
+    fun _ h => (by cases h), Taint.noLo, Taint.noXr, Taint.noKr⟩
+  · have hr' := RegSet.mem_ofList.mp hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
+    rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact h1
+    · exact h2
+    · exact h3
+    · exact h4
+    · exact h5
+    · exact h0
+  · rw [h₁.2.1, h₂.2.1, h1, h5]
+
+/-- Constant time, with the writable regions in the taint: the inversion keeps its batch count in a
+scratch slot. -/
+theorem sign_ct_ifma : ConstantTime isa signX86_64S8.pre signX86_64S8.pub signP384Ifma :=
+  VG.Taint.constantTime (A := taintSym ["VG_P384_COMB8"]) signTB
+    (fun _ _ h₁ h₂ hp => ⟨signTB_agree8 h₁ h₂ hp, fun n hn => by
+      simp only [List.mem_singleton] at hn; subst hn; exact hp.2.2.2.2.2.2⟩) (by taint_decide)
 
 /-- `sign_call_x86` with AVX512_IFMA. -/
 theorem sign_call_x86_ifma (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
-    (hI : InvSounds) (s : State) (hs : signX86_64S8.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
+    (hI : InvSounds) (hII : InvSoundsI) (s : State) (hs : signX86_64S8.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
     ∃ t s', Exec isa signP384Ifma s t s' ∧ abiPreserved s s' ∧ signX86_64S8.post s s' :=
-  ok_of_inlineAll (k := signX86_64S8) sign_inlineOk_ifma (by decide) (sign_x86_ifma hL hO hI)
+  ok_of_inlineAll (k := signX86_64S8) sign_inlineOk_ifma (by decide) (sign_x86_ifma hL hO hI hII)
     (fun s b hv u hs hc hp => post_patchS8 s b hv u hs hc hp) s ⟨hs, hc⟩
 
 end VG.Proof.Ecdsa.X86_64.P384

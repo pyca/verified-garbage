@@ -12,9 +12,12 @@ namespace VG.Impl.Ecdsa.X86_64
 open VG.X86_64
 
 /-- P-384 with AVX512_IFMA: `p384` with `[k]G` by the four-lane comb in vectors
-(`Fe48.X86_64.P384.Comb8`, its tables `VG_P384_COMB8`), multiplying with BMI2 and ADX. -/
+(`Fe48.X86_64.P384.Comb8`, its tables `VG_P384_COMB8`), multiplying with BMI2 and ADX,
+inverting with `vg_inv6_ifma`. -/
 def p384xs : Cfg :=
-  { p384 with comb := none, xtab := some ("VG_P384_COMB8", Impl.Fe48.X86_64.P384.Comb8.words), adx := true, avx2 := true }
+  { p384 with
+    comb := none, xtab := some ("VG_P384_COMB8", Impl.Fe48.X86_64.P384.Comb8.words), adx := true, avx2 := true,
+    invIfma := true }
 
 /-- `vg_p384_mul_base_ifma`: the four-lane comb in vectors (`Fe48.X86_64.P384.Comb8`), between saving the
 callee-saved registers in `ACC`'s slot, and `out` in `rsi` (`Fe48.X86_64.vzOut`), and restoring them. -/

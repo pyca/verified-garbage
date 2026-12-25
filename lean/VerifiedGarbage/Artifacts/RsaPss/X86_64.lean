@@ -24,7 +24,8 @@ def artifacts (c : Proof.Rsa.X86_64.CrtImpl) : List (Artifact X86_64.target) :=
       suffix := qualifiedName "" [("crt", c.suffix)]
       extra := c.extra
       tables := ts
-      code := Impl.RsaPss.X86_64.Fn.signPrecomputed (Proof.Rsa.X86_64.PrivScrub.level c) F G (privNameP c) (privCodeP c)
+      code := Impl.RsaPss.X86_64.Fn.signPrecomputed (Proof.Rsa.X86_64.PrivScrub.level c)
+        (qualifiedName "" [("crt", c.suffix)]) F G (privNameP c) (privCodeP c)
       verified := Proof.RsaPss.X86_64.Scrub.sign_scrubbed h c
       spSafe := Proof.RsaPss.X86_64.Scrub.sign_spSafe h c }]
   else []
@@ -42,7 +43,8 @@ def artifacts (c : Proof.Rsa.X86_64.PublicImpl) : List (Artifact X86_64.target) 
     Spec.RsaPss.verifyPrecomputedMdTableApi.artifact X86_64.target {
       suffix := qualifiedName "" [("rsa", c.suffix)]
       tables := ts
-      code := Impl.RsaPss.X86_64.Fn.verifyPrecomputed c.level F G c.name c.code
+      code := Impl.RsaPss.X86_64.Fn.verifyPrecomputed c.level (qualifiedName "" [("rsa", c.suffix)]) F G c.name
+        c.code
       verified := Proof.RsaPss.X86_64.Scrub.verify_scrubbed h c
       spSafe := Proof.RsaPss.X86_64.Scrub.verify_spSafe h c }]
   else []

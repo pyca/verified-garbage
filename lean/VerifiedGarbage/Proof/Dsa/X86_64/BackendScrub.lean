@@ -24,6 +24,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlots
+public import VerifiedGarbage.Proof.Framework.X86_64.GoForwardFns
 meta import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignBody
 meta import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignBodyCT
 meta import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignCall
@@ -371,39 +372,88 @@ namespace VG.Proof.Dsa.X86_64.BackendScrub
 open VG.X86_64 VG.X86_64.Scrub VG.Impl.Scrub.X86_64
 open VG.Proof.Dsa.X86_64 VG.Proof.Dsa.X86_64.Slots
 
+/-- `scrubbedPubFns` for code with stack arguments called by a forwarding call
+(`forwardG`) inside Go's frame record, its contract local on entry. -/
+theorem goScrubbedPubFnsFwd {lm : Nat} {sig : Sig} {pre : Curry (sig.words 64) (Mem → Prop)} {post : sig.Post 64}
+    {wa : Bool} {leak : Option (Curry (sig.words 64) (Mem → List Nat))} {stack bytes rb : Nat}
+    {body : Prog isa} {x y name : String} (v : VecLevel)
+    (h : Verified target body (sig.contract (abi.withFns [x, y]) pre post wa stack leak))
+    (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
+    (hb : 8 * nStack sig ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0)
+    (hsp : body.all (fun i => !isa.writesSp i) = true) (hd : body.x86_64Depth ≤ stack)
+    (hins : body.allInstrs (Ins v.level) = true) (hin : ∀ n ∈ UpperLock.inames body, n ∈ [x, y])
+    (hL : EntryLocal 64 sig pre post leak)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8 + 16) leak).pre s)
+    (hrb : sig.retBits 64 = rb := by rfl) (hl : litSide (stack + bytes + 8) rb = true := by decide)
+    (h64 : stack + bytes + 8 + 24 ≤ 2 ^ 64 := by decide) :
+    VerifiedScrubbed target
+      (Impl.Frame.X86_64.goFramed (scrubAll v rb (stack + bytes + 8)
+        (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name body) (lm := lm)))
+      (sig.contract (abi.withFns (pubFns x y)) pre post wa (stack + bytes + 8 + 16) leak) rb :=
+  goVerifiedScrubbedForwardFnsE (xs := if x = y then [] else [y]) v (Verified.dedupFns h) hk hm hb hsp hd hins
+    (fun n hn => mem_pubFns (hin n hn)) hL hsat hrb hl h64
+
 /-- `Spec.Dsa.randomSignPrevalidatedApi`'s function as emitted over `A` meets its contract in constant
-time and returns without secret residue. -/
+time and returns without secret residue: its code, called by a forwarding call inside a frame record
+in Go's shape, then its cleanup. -/
 theorem randomSign_scrubbed (A : SlotBackend) :
     VerifiedScrubbed target
-      (Impl.Dsa.X86_64.Fn.randomSignPrevalidatedS A.backend.level (prevalidatedSignerName A.backend) A.nm A.ns A.bm A.bs)
-      (Spec.Dsa.randomSignPrevalidatedApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 328) 32 := by
+      (Impl.Dsa.X86_64.Fn.randomSignPrevalidatedS A.backend.level A.backend.suffix (prevalidatedSignerName A.backend)
+        A.nm A.ns A.bm A.bs)
+      (Spec.Dsa.randomSignPrevalidatedApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) (328 + 72 + 8 + 16)) 32 := by
   have h := random_sign_prevalidated_verified A.backend
   rw [A.backend.stack_eq] at h
   have e := A.ok.randomSign
-  exact scrubbedPubFns A.backend.level 328 h (random_sign_sp A.backend.prevalidatedSigner) e.depth e.ins e.inames
-    (by decide) rfl (Proof.Dsa.X86_64.Scrub.randomSignPrevalidatedOut 328)
+  have hsat : ∃ s, (Spec.Dsa.randomSignPrevalidatedContract abi (168 + 256)).pre s :=
+    ⟨_, randomPrevalidated_of_pre (random_sign_sat_pre 168 (by decide)) (by
+      change Spec.Dsa.validatePrivateKeyBytes 128 20 (Spec.Rsa.bytesAt randomSignSatState.mem 0x2000 424) = true
+      rw [random_sign_sat_key]
+      exact validPrivateKeyWitness_valid)⟩
+  unfold Spec.Dsa.randomSignPrevalidatedContract at h hsat
+  show VerifiedScrubbed target _ (Spec.Dsa.randomSignPrevalidatedContract _ _) 32
+  unfold Spec.Dsa.randomSignPrevalidatedContract
+  refine goScrubbedPubFnsFwd (bytes := 72) (stack := 328) (rb := 32)
+    (name := "vg_dsa_sign_random_prevalidated_body" ++ A.backend.suffix) A.backend.level h (by decide) (by decide) (by decide)
+    (random_sign_sp A.backend.prevalidatedSigner) e.depth e.ins e.inames ?_ hsat
+  refine ⟨fun vs m m' hl hb => ?_, fun vs m m' m₁ r hl hb hp hp' => ?_,
+    fun vs m₀ m m' r hl hb hp => ?_, fun g hg vs m m' hl hb hp => ?_⟩
+  rotate_left 3
+  first | (have hg := Option.some.inj hg; subst hg) | cases hg
+  all_goals split_args vs hl
+  all_goals mem_local [Spec.Dsa.randomSignSig, Spec.Rsa.bytesAt, Spec.Rsa.wordsAt, Abi.withFns, abi] m m' hb
 
 theorem randomSign_spSafe (A : SlotBackend) :
-    (Impl.Dsa.X86_64.Fn.randomSignPrevalidatedS A.backend.level (prevalidatedSignerName A.backend) A.nm A.ns A.bm
-      A.bs).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (random_sign_sp A.backend.prevalidatedSigner)
+    (Impl.Dsa.X86_64.Fn.randomSignPrevalidatedS A.backend.level A.backend.suffix (prevalidatedSignerName A.backend)
+      A.nm A.ns A.bm A.bs).all (fun i => !isa.writesSp i) = true :=
+  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (random_sign_sp A.backend.prevalidatedSigner)))
 
 /-- `Spec.Dsa.generateKeyApi`'s function as emitted over `A` meets its contract in constant
-time and returns without secret residue. -/
+time and returns without secret residue, as `randomSign_scrubbed`. -/
 theorem generateKey_scrubbed (A : SlotBackend) :
     VerifiedScrubbed target
-      (Impl.Dsa.X86_64.Fn.generateKeyS A.backend.level (keygenCheckName A.backend) (keygenDeriveName A.backend) A.nm
-        A.ns A.bm A.bs)
-      (Spec.Dsa.generateKeyApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 328) 32 := by
+      (Impl.Dsa.X86_64.Fn.generateKeyS A.backend.level A.backend.suffix (keygenCheckName A.backend)
+        (keygenDeriveName A.backend) A.nm A.ns A.bm A.bs)
+      (Spec.Dsa.generateKeyApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) (328 + 40 + 8 + 16)) 32 := by
   have h := keygen_verified A.backend
   rw [A.backend.stack_eq] at h
   have e := A.ok.generateKey
-  exact scrubbedPubFns A.backend.level 328 h (keygen_sp A.backend) e.depth e.ins e.inames (by decide) rfl
-    (Proof.Dsa.X86_64.Scrub.generateKeyOut 328)
+  have hsat := keygen_sat 136 (by decide)
+  unfold Spec.Dsa.generateKeyContract at h hsat
+  show VerifiedScrubbed target _ (Spec.Dsa.generateKeyContract _ _) 32
+  unfold Spec.Dsa.generateKeyContract
+  refine goScrubbedPubFnsFwd (bytes := 40) (stack := 328) (rb := 32)
+    (name := "vg_dsa_generate_key_body" ++ A.backend.suffix) A.backend.level h (by decide) (by decide) (by decide)
+    (keygen_sp A.backend) e.depth e.ins e.inames ?_ hsat
+  refine ⟨fun vs m m' hl hb => ?_, fun vs m m' m₁ r hl hb hp hp' => ?_,
+    fun vs m₀ m m' r hl hb hp => ?_, fun g hg vs m m' hl hb hp => ?_⟩
+  rotate_left 3
+  first | (have hg := Option.some.inj hg; subst hg) | cases hg
+  all_goals split_args vs hl
+  all_goals mem_local [Spec.Dsa.generateKeySig, Spec.Rsa.bytesAt, Spec.Rsa.wordsAt, Abi.withFns, abi] m m' hb
 
 theorem generateKey_spSafe (A : SlotBackend) :
-    (Impl.Dsa.X86_64.Fn.generateKeyS A.backend.level (keygenCheckName A.backend) (keygenDeriveName A.backend) A.nm
-      A.ns A.bm A.bs).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (keygen_sp A.backend)
+    (Impl.Dsa.X86_64.Fn.generateKeyS A.backend.level A.backend.suffix (keygenCheckName A.backend)
+      (keygenDeriveName A.backend) A.nm A.ns A.bm A.bs).all (fun i => !isa.writesSp i) = true :=
+  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (keygen_sp A.backend)))
 
 end VG.Proof.Dsa.X86_64.BackendScrub

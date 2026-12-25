@@ -1147,14 +1147,14 @@ theorem tail_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → Bit
   refine WP.mono (checkZero_ok c hs₆ h0 (sl_le c h7 (i := W) (by decide)) hf) fun s₇ ⟨f₇, k₇, O₇⟩ => ?_
   obtain hs₇ := hs₆.of_keepRegs k₇ (by decide)
   obtain U : Unch base (slW c [ACC, PT, TMP, DX, DY, XM, X, XN, W] ++ ([(c.sl FLAG, 8)] ++
-      [(bitsAt c.n 3, 64 * c.n + 64)])) s.mem s₇.mem := by
+      [pwA c])) s.mem s₇.mem := by
     refine (U₁.trans ((unch_slots (MP'_n c) rfl k₂.unch (l := [XM, TMP]) (by simp) (by simp)).trans
       ((unch_slots (MP'_n c) rfl k₃.unch (l := [X, TMP]) (by simp) (by simp)).trans
       (U₄.trans
       ((unch_slots (MN'_n c) rfl k₅.unch (l := [W, TMP]) (by simp) (by simp)).trans
       (O₆.unch.trans O₇.unch)))))).mono fun w hw => ?_
     obtain sl : ∀ {l : List Nat}, (∀ i ∈ l, i ∈ [ACC, PT, TMP, DX, DY, XM, X, XN, W]) → w ∈ slW c l →
-        w ∈ slW c [ACC, PT, TMP, DX, DY, XM, X, XN, W] ++ ([(c.sl FLAG, 8)] ++ [(bitsAt c.n 3, 64 * c.n + 64)]) :=
+        w ∈ slW c [ACC, PT, TMP, DX, DY, XM, X, XN, W] ++ ([(c.sl FLAG, 8)] ++ [pwA c]) :=
       fun hl hw => by
         obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
         exact List.mem_append_left _ (List.mem_map_of_mem (hl i hi))
@@ -1179,8 +1179,10 @@ theorem tail_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → Bit
           show 48 ≤ c.sl FLAG
           simp (disch := sl_ne) only [sl_eq]; omega_arith
         · rw [List.mem_singleton.mp hw]
-          show 48 ≤ bitsAt c.n 3
-          rw [bitsAt_eq]; omega_arith)
+          rcases pwA_eq (c := c) with h | ⟨-, h⟩ <;> rw [h]
+          · show 48 ≤ bitsAt c.n 3
+            rw [bitsAt_eq]; omega_arith
+          · decide)
       U
   obtain z₆ : sv c base s₅ RZ = sv c base s RZ := by
     rw [v₅ (by decide) (by decide) (by decide), v₄ (by decide) (by decide) (by decide),
@@ -1191,13 +1193,13 @@ theorem tail_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → Bit
       Fin.ofNat c.C.n (sv c base s₃ X) = Fin.ofNat c.C.n (sigR c s₀)) then BitVec.allOnes 64 else 0 := by
     obtain hW₆ : wordsVal s₆.mem base (c.sl W) c.n = sv c base s₅ W :=
       sv_flag O₆ h0 h7 hn (by decide) (by decide)
-    obtain U₅ : Unch base (slW c [ACC, PT, TMP, DX, DY, XM, X, XN, W] ++ [(bitsAt c.n 3, 64 * c.n + 64)]) s.mem s₅.mem := by
+    obtain U₅ : Unch base (slW c [ACC, PT, TMP, DX, DY, XM, X, XN, W] ++ [pwA c]) s.mem s₅.mem := by
       refine (U₁.trans ((unch_slots (MP'_n c) rfl k₂.unch (l := [XM, TMP]) (by simp) (by simp)).trans
         ((unch_slots (MP'_n c) rfl k₃.unch (l := [X, TMP]) (by simp) (by simp)).trans
         (U₄.trans
         (unch_slots (MN'_n c) rfl k₅.unch (l := [W, TMP]) (by simp) (by simp)))))).mono fun w hw => ?_
       obtain sl : ∀ {l : List Nat}, (∀ i ∈ l, i ∈ [ACC, PT, TMP, DX, DY, XM, X, XN, W]) → w ∈ slW c l →
-          w ∈ slW c [ACC, PT, TMP, DX, DY, XM, X, XN, W] ++ [(bitsAt c.n 3, 64 * c.n + 64)] := fun hl hw => by
+          w ∈ slW c [ACC, PT, TMP, DX, DY, XM, X, XN, W] ++ [pwA c] := fun hl hw => by
         obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
         exact List.mem_append_left _ (List.mem_map_of_mem (hl i hi))
       simp only [List.mem_append] at hw

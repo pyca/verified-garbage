@@ -25,7 +25,7 @@ def artifacts (c : Proof.Rsa.X86_64.CrtImpl) : List (Artifact X86_64.target) :=
       extra := c.extra
       tables := ts
       code := Impl.RsaOaep.X86_64.Fn.decryptPrecomputed (Proof.Rsa.X86_64.PrivScrub.level c)
-        (Proof.HashTable.X86_64.fnsOf vs) (privNameP c) (privCodeP c)
+        (qualifiedName "" [("crt", c.suffix)]) (Proof.HashTable.X86_64.fnsOf vs) (privNameP c) (privCodeP c)
       verified := Proof.RsaOaep.X86_64.Scrub.dec_scrubbed h c
       spSafe := Proof.RsaOaep.X86_64.Scrub.dec_spSafe c }]
   else []
@@ -43,7 +43,8 @@ def artifacts (c : Proof.Rsa.X86_64.PublicImpl) : List (Artifact X86_64.target) 
     Spec.RsaOaep.encryptMdTablesApi.artifact X86_64.target {
       suffix := qualifiedName "" [("rsa", c.suffix)]
       tables := ts
-      code := Impl.RsaOaep.X86_64.Fn.encrypt c.level (Proof.HashTable.X86_64.fnsOf vs) c.name c.code
+      code := Impl.RsaOaep.X86_64.Fn.encrypt c.level (qualifiedName "" [("rsa", c.suffix)])
+        (Proof.HashTable.X86_64.fnsOf vs) c.name c.code
       verified := Proof.RsaOaep.X86_64.Scrub.enc_scrubbed h c
       spSafe := Proof.RsaOaep.X86_64.Scrub.enc_spSafe c }]
   else []

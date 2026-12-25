@@ -30,10 +30,15 @@ def parameterInit : Prog isa := scrubAll .sse 32 0 ParameterSearch.init
 
 /-- `Spec.Dsa.parameterSearchApi`'s function as emitted, calling its search
 for each width (`c₁₂₈`, `c₂₅₆`, `c₃₈₄`) by its name, with the addresses
-`f₁₂₈`, `f₂₅₆` and `f₃₈₄` loads (`ParameterSearch.fnAddrs`). -/
-def parameterSearch (v : VecLevel) (f₁₂₈ f₂₅₆ f₃₈₄ : List Instr) (n₁₂₈ n₂₅₆ n₃₈₄ : String)
+`f₁₂₈`, `f₂₅₆` and `f₃₈₄` loads (`ParameterSearch.fnAddrs`): a frame record
+in Go's shape, and in it a forwarding call that copies the two stack arguments
+to that code, `vg_dsa_parameter_search_body` with the variant's `suffix`, then
+the cleanup at the level `v`. -/
+def parameterSearch (v : VecLevel) (suffix : String) (f₁₂₈ f₂₅₆ f₃₈₄ : List Instr) (n₁₂₈ n₂₅₆ n₃₈₄ : String)
     (c₁₂₈ c₂₅₆ c₃₈₄ : Prog isa) : Prog isa :=
-  scrubAll v 32 632 (ParameterSearch.widths f₁₂₈ f₂₅₆ f₃₈₄ n₁₂₈ n₂₅₆ n₃₈₄ c₁₂₈ c₂₅₆ c₃₈₄)
+  Impl.Frame.X86_64.goFramed <| scrubAll v 32 (632 + 40 + 8) <|
+    Impl.ForwardCall.X86_64.forwardG 40 16 2 ("vg_dsa_parameter_search_body" ++ suffix)
+      (ParameterSearch.widths f₁₂₈ f₂₅₆ f₃₈₄ n₁₂₈ n₂₅₆ n₃₈₄ c₁₂₈ c₂₅₆ c₃₈₄)
 
 /-! ## One function for every implementation of the arithmetic
 
@@ -121,15 +126,23 @@ def deriveCheckedS (nm ns : String) (bm bs : Prog isa) : Prog isa :=
   slotted 56 3 "vg_dsa_derive_key_checked_shared" (Generate.deriveChecked (sh := .call)) nm ns bm bs
 
 /-- `Spec.Dsa.randomSignPrevalidatedApi`'s function as emitted, calling its
-signer (`signerS`) as `name`, its cleanup at the level `v`. -/
-def randomSignPrevalidatedS (v : VecLevel) (name nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 328 (RandomSign.code name (signerS nm ns bm bs)) (lm := loopMinCold)
+signer (`signerS`) as `name`: a frame record in Go's shape, and in it a
+forwarding call that copies the seven stack arguments to the code,
+`vg_dsa_sign_random_prevalidated_body` with the variant's `suffix`, then the
+cleanup at the level `v`. -/
+def randomSignPrevalidatedS (v : VecLevel) (suffix name nm ns : String) (bm bs : Prog isa) : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll v 32 (328 + 72 + 8) (lm := loopMinCold) <|
+    Impl.ForwardCall.X86_64.forwardG 72 16 7 ("vg_dsa_sign_random_prevalidated_body" ++ suffix)
+      (RandomSign.code name (signerS nm ns bm bs))
 
 /-- `Spec.Dsa.generateKeyApi`'s function as emitted, calling its checks of
 the parameters (`checkS`) as `check` and its derivation (`deriveCheckedS`) as
-`derive`. -/
-def generateKeyS (v : VecLevel) (check derive nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 328 (GenerateKey.code check derive (checkS nm ns bm bs) (deriveCheckedS nm ns bm bs))
-    (lm := loopMinCold)
+`derive`, as `randomSignPrevalidatedS` calls its code
+(`vg_dsa_generate_key_body` with the variant's `suffix`, five stack
+arguments). -/
+def generateKeyS (v : VecLevel) (suffix check derive nm ns : String) (bm bs : Prog isa) : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll v 32 (328 + 40 + 8) (lm := loopMinCold) <|
+    Impl.ForwardCall.X86_64.forwardG 40 16 5 ("vg_dsa_generate_key_body" ++ suffix)
+      (GenerateKey.code check derive (checkS nm ns bm bs) (deriveCheckedS nm ns bm bs))
 
 end VG.Impl.Dsa.X86_64.Fn

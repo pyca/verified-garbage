@@ -88,10 +88,10 @@ theorem n_ge64 : 64 ≤ Spec.P384.curve.n := by decide
 
 /-- The Jacobian window method with an affine table and the doubling in place
 computes `[d]P` on P-384, which has prime order. -/
-theorem mulQJP384_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hcC : c.C = Spec.P384.curve)
+theorem mulQJP384_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hni : c.invIfma = false) (hcC : c.C = Spec.P384.curve)
     (hL : Weierstrass.Law c.C) (hO : Weierstrass.PrimeOrder c.C) :
     MulOk c (Impl.Ecdh.X86_64.Cfg.mulQJA c (Impl.Weierstrass.X86_64.doubleIn c.MH c.rcbSlots)) (mulQJAW c) :=
-  mulQJA_ok hc (Or.inr h6) hL hO (Weierstrass.X86_64.doubleIn_dblOk_inl
+  mulQJA_ok hc (Or.inr h6) hni hL hO (Weierstrass.X86_64.doubleIn_dblOk_inl
     (Weierstrass.unitMod_pow_two hc.p_odd _) hL hc.am3 c.hot) (hcC ▸ n_mod32) (hcC ▸ n_ge64)
 
 /-- The code with every call inlined, the products' within
@@ -155,7 +155,7 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64
     (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) (Code.noCalls_inlineAll ecdh_inlineOk)
     (Code.allInstrs_inlineAll (by lit_decide)) hs
   exact WP.same (SameRuns.of_joinCallsTo exchangeP384_inlineAll)
-    (exchangeWith_ok hc hL (mulQJP384_ok hc rfl rfl hL hO) (mulQJA_w hc) (pre_of hs) true
+    (exchangeWith_ok hc hL (mulQJP384_ok hc rfl rfl rfl hL hO) (mulQJA_w hc) (pre_of hs) true
       (exchangeP384_inlineAll ▸ ecdh_tailX))
 
 /-- Constant time by the analysis of the code without its displacements

@@ -74,6 +74,7 @@ import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.Algebra.Group.Basic
 import Mathlib.Algebra.Group.Defs
 import Mathlib.Algebra.Group.Int.Defs
@@ -109,6 +110,7 @@ import Mathlib.Data.List.Basic
 import Mathlib.Data.List.Dedup
 import Mathlib.Data.List.Forall2
 import Mathlib.Data.List.Range
+import Mathlib.Data.Nat.Bitwise
 import Mathlib.Data.Nat.Cast.Basic
 import Mathlib.Data.Nat.Cast.Order.Basic
 import Mathlib.Data.Nat.Cast.Order.Ring
@@ -125,6 +127,7 @@ import Mathlib.GroupTheory.Perm.Cycle.Type
 import Mathlib.Order.Defs.LinearOrder
 import Mathlib.Order.Lattice
 import Mathlib.RingTheory.AdjoinRoot
+import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.CasesM
@@ -154,6 +157,7 @@ import Mathlib.Tactic.NormNum.Prime
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Positivity.Core
 import Mathlib.Tactic.Positivity.Finset
+import Mathlib.Tactic.Push
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Ring.RingNF
 import Mathlib.Tactic.Set
@@ -161,6 +165,7 @@ import Mathlib.Tactic.SplitIfs
 import Mathlib.Tactic.Tauto
 import Mathlib.Tactic.ToAdditive
 import Mathlib.Tactic.Widget.Calc
+import Mathlib.Tactic.Zify
 import Std.Data.DTreeMap.Internal.Balancing
 import Std.Data.DTreeMap.Internal.Operations
 import Std.Do.Triple.SpecLemmas

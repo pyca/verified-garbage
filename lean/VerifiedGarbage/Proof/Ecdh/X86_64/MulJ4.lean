@@ -179,6 +179,10 @@ def invWinCallW (c : Cfg) : List (Nat × Nat) :=
   [(c.sl TX, 8 * c.n), (bitsAt c.n 2, invTbl c.n), (c.sl TMP, 8 * c.n), (c.sl ACC, 8 * c.n),
     (bitsAt c.n 3, c.sl WB - bitsAt c.n 3), (c.sl DX, 8 * c.n), (c.sl DY, 8 * c.n)]
 
+/-- For nine words the call keeps the window's bits in the third table of bits. -/
+theorem invJASave9 (h9 : c.n = 9) : Impl.Ecdh.X86_64.Cfg.invJASave c = bitsAt c.n 2 :=
+  ite_eq_right_of_eq_false _ _ (eq_false fun e => absurd (e.2.symm.trans h9) (by decide))
+
 /-- The places, for nine words. -/
 theorem callLay9 (h9 : c.n = 9) :
     c.sl WB = 5320 ∧ bitsAt c.n 2 = 4472 ∧ bitsAt c.n 3 = 5056 ∧
@@ -196,7 +200,7 @@ theorem callLay9 (h9 : c.n = 9) :
   · unfold Impl.Ecdh.X86_64.Cfg.invJAWords
     rw [hs _ (by decide) (by decide) (by decide), bitsAt_eq, h9]; rfl
   · unfold Impl.Ecdh.X86_64.Cfg.invJAPt Impl.Ecdh.X86_64.Cfg.invJAWords
-    rw [hs _ (by decide) (by decide) (by decide), bitsAt_eq, bitsAt_eq, h9]; rfl
+    rw [invJASave9 h9, hs _ (by decide) (by decide) (by decide), bitsAt_eq, bitsAt_eq, h9]; rfl
 
 /-- The inversion by a call, for nine words: `TX = R.z^(p-2)`, writing
 `invWinCallW`. -/
@@ -228,7 +232,7 @@ theorem invSpecQCall (hc : CfgOk c) (h9 : c.n = 9) (hi : c.inverse ≠ none) {ba
     rw [hMn, hRz] at hz
     rw [hEx, hRz, hMn]
     unfold Impl.Ecdh.X86_64.Cfg.invCallTo
-    simp only [Code.inline]
+    simp only [Code.inline, invJASave9 h9]
     refine WP.seq ?_
     rw [WP.block_append_iff]
     refine WP.mono (copy_ok (Impl.Ecdh.X86_64.Cfg.invJAWords c) ht (o := bitsAt c.n 2) (a := c.sl WB)
@@ -258,8 +262,8 @@ theorem invSpecQCall (hc : CfgOk c) (h9 : c.n = 9) (hi : c.inverse ≠ none) {ba
         (ofs base x < 4024 ∨ 4096 ≤ ofs base x) →
         (ofs base x < 1288 ∨ 1432 ≤ ofs base x) → t₃.mem x = t₂.mem x := fun x h1 h2 h3 h5 =>
       U₃ x fun w hw => by
-        simp only [pwW, slW, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
-          List.mem_cons, List.not_mem_nil, or_false] at hw
+        simp only [pwW, slW, pwA_ne6 (show c.n ≠ 6 by rw [h9]; decide), List.map_cons, List.map_nil,
+          List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw
         rcases hw with rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith
     rw [WP.block_append_iff, WP.block_append_iff]
     refine WP.mono (copy_ok c.n ht₃ (o := c.sl TX) (a := c.sl ACC) (by omega_arith) (by omega_arith) (by omega_arith))
@@ -360,14 +364,17 @@ theorem invWinW_cover :
     List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr ⟨TMP, by decide, rfl⟩))
   unfold invWinW at hw
   split at hw
-  · simp only [invWinCallW, List.mem_cons, List.not_mem_nil, or_false] at hw
+  · rename_i h9'
+    simp only [invWinCallW, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact self hX
     · exact self hB
     · exact self hT
     · exact self (List.mem_append_right _ (List.mem_append_left _ (List.mem_map.mpr ⟨ACC, by decide, rfl⟩)))
-    · refine ⟨(bitsAt c.n 3, 64 * c.n + 64), List.mem_append_right _ (List.mem_append_right _
-        (List.mem_singleton_self _)), Nat.le_refl _, ?_⟩
+    · refine ⟨pwA c, List.mem_append_right _ (List.mem_append_right _
+        (List.mem_singleton_self _)), ?_⟩
+      rw [pwA_ne6 (by rw [h9'.1]; decide)]
+      refine ⟨Nat.le_refl _, ?_⟩
       dsimp only
       rw [bitsAt_eq]; simp (disch := sl_ne) only [sl_eq]; unfold WB; omega_arith
     · exact self (List.mem_append_right _ (List.mem_append_left _ (List.mem_map.mpr ⟨DX, by decide, rfl⟩)))

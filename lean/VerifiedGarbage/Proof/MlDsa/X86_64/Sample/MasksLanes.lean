@@ -1811,18 +1811,21 @@ theorem agree {H m : Nat} : ∀ s₁ s₂, (aheadL H m).pre s₁ → (aheadL H m
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [hq.1, hq.2.1, hq.2.2.1, hq.2.2.2.1, hq.2.2.2.2.1, hq.2.2.2.2.2.1, hq.2.2.2.2.2.2]
 
+/-- `Res` gives the callee-saved registers and the return address. -/
+theorem Res.gpr {H m : Nat} {σ s' : State} (h : Res H m σ s') (hp : (aheadL H m).pre σ) : gprPreserved σ s' :=
+  gprPreserved_of h.keep (by decide) h.frame fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl
+    · exact (hp.2.2.2.1 _ (by simp)).2.2.1
+    · exact (hp.2.2.2.1 _ (by simp)).2.2.1
+    · exact (hp.2.2.2.1 _ (by simp)).2.2.1
+    · exact Offset.base_disjoint_below _ (by decide)
+
 theorem correct {c : Prog isa} {H m : Nat} (hm : c.allInstrs (fun i => !loadsMxcsr i) = true)
     (h : ∀ σ, (aheadL H m).pre σ → WP isa c σ (Res H m σ)) (σ : State) (hp : (aheadL H m).pre σ) :
     ∃ t s', Exec isa c σ t s' ∧ abiPreserved σ s' ∧ (aheadL H m).post σ s' := by
-  obtain ⟨t, s', he, h, hk, hf⟩ := h σ hp
-  exact ⟨t, s', he, abiPreserved_of_exec hm he
-    (gprPreserved_of hk (by decide) hf fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
-      · exact (hp.2.2.2.1 _ (by simp)).2.2.1
-      · exact (hp.2.2.2.1 _ (by simp)).2.2.1
-      · exact (hp.2.2.2.1 _ (by simp)).2.2.1
-      · exact Offset.base_disjoint_below _ (by decide)), h⟩
+  obtain ⟨t, s', he, h⟩ := h σ hp
+  exact ⟨t, s', he, abiPreserved_of_exec hm he (h.gpr hp), h.post⟩
 
 theorem verified4 : Verified X86_64.target (masksFirst4 false "_avx2") (aheadL 7 4) :=
   ⟨correct (by lit_decide) fun _ => masksFirst4_ok _ _, VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inl rfl) _⟩

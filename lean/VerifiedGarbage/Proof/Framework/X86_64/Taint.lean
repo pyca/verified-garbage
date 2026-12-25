@@ -44,8 +44,9 @@ The SSE registers are secret, but for those `movq xmm, r64` wrote from a
 public register (`xregs`), which `movq r64, xmm` reads back as public: a
 function can keep callee-saved registers in them without making its callers'
 registers secret. An SSE operation, or a 16-byte load, forgets only the
-register it writes (`eraseX`), so that SSE code between the two keeps them;
-any other write to the vector registers forgets them all (`noX`).
+register it writes (`eraseX`), so that SSE code between the two keeps them, as
+does an `EVEX.256` operation or load (`eraseXV`: `ymm16`–`ymm31` hold no SSE
+register); any other write to the vector registers forgets them all (`noX`).
 
 The opmask registers `k0`–`k7` known to be public are `kregs`. `kmovw k, r32`
 gives `k` the taint of `r32`, `kmovw r32, k` gives `r32` the taint of `k`, and
@@ -134,6 +135,18 @@ def eraseX (τ : T) (d : XReg) : T := match τ with | ⟨rg, f, l, b, sl, lo, x,
 
 theorem eraseX_eq (τ : T) (d : XReg) : eraseX τ d = { τ with xregs := τ.xregs.erase d } := rfl
 
+/-- The register an `EVEX.256` operation writes (`EOp.exec`). -/
+def _root_.VG.X86_64.EOp.dstV : EOp → VReg
+  | .bin _ d _ _ | .shift _ d _ _ | .vpermq d _ _ | .valignq d _ _ _ | .vpbroadcastq d _ | .vmovq d _
+  | .vmovqx d _ | .vpmadd52 _ d _ _ | .vpternlogq d _ _ _ | .vprorq d _ _ | .vpsraq d _ _
+  | .vmovdqa64 d _ => d
+
+/-- `τ` after an `EVEX.256` write to `d` alone: `eraseX` for one of `xmm0`–`xmm15`, and `τ`
+for one of `ymm16`–`ymm31`, which hold no SSE register. -/
+def eraseXV (τ : T) : VReg → T
+  | .lo d => eraseX τ d
+  | .hi _ => τ
+
 /-- After the AVX operation `o`: `vzeroupper` keeps every `xmm` register, an operation that writes
 one register (`VOp.dst?`) makes only it secret, and any other all of them. -/
 def vopT (τ : T) : VOp → T
@@ -159,6 +172,10 @@ theorem vopT_of_ne (τ : T) {o : VOp} (h : o ≠ .vzeroupper) :
   cases o <;> first | exact absurd rfl h | rfl
 
 theorem eraseX_regs (τ : T) (d : XReg) : (eraseX τ d).regs = τ.regs := rfl
+theorem eraseXV_regs (τ : T) (d : VReg) : (eraseXV τ d).regs = τ.regs := by cases d <;> rfl
+theorem eraseXV_lens (τ : T) (d : VReg) : (eraseXV τ d).lens = τ.lens := by cases d <;> rfl
+theorem eraseXV_bases (τ : T) (d : VReg) : (eraseXV τ d).bases = τ.bases := by cases d <;> rfl
+theorem eraseXV_slots (τ : T) (d : VReg) : (eraseXV τ d).slots = τ.slots := by cases d <;> rfl
 
 /-- Writable region `i`. -/
 def region (s : State) (i : Nat) : Region := s.wr.getD i ⟨0, 0⟩
@@ -420,7 +437,8 @@ def step (τ : T) : Instr → Option T
   -- runs are related without it, around the instruction.
   | .vpcompressw .. => none
   -- A masked load leaks its address and the low byte of its mask.
-  | .kBroadcastLoad _ k m | .kAddSubBcst _ _ k _ m => if memPub τ m && kpub τ k then some (noX τ) else none
+  | .kBroadcastLoad _ k m => if memPub τ m && kpub τ k then some (noX τ) else none
+  | .kAddSubBcst _ d k _ m => if memPub τ m && kpub τ k then some (eraseXV τ d) else none
   -- The vector registers are secret but for those `movq xmm, r64` wrote
   -- from a public register (`xregs`): what `vpmovmskb` and `vpcmpltuw` move
   -- from them into a general-purpose register is secret (and so is the mask
@@ -452,10 +470,13 @@ def step (τ : T) : Instr → Option T
     if memPub τ m then some (noX τ) else none
   | .vmovdqu32Store m _ | .e5Store m _ => storeStep τ m 64 false
   -- A masked blend observes nothing: its mask may be secret.
-  | .eop _ | .e5op _ | .vpblendmq .. | .kAddSub .. => some (noX τ)
+  | .eop o => some (eraseXV τ o.dstV)
+  | .e5op _ | .vpblendmq .. => some (noX τ)
+  | .kAddSub _ d .. => some (eraseXV τ d)
   -- It ends with `kxorw k1, k1, k1`.
   | .evMaskAddQ .. => some { noX τ with kregs := τ.kregs.insert .k1 }
-  | .evLoad _ m | .evMadd52Load _ _ _ m | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5Load _ m | .e5Broadcast _ m =>
+  | .evLoad d m | .evMadd52Load _ d _ m | .evBroadcastLoad d m => if memPub τ m then some (eraseXV τ d) else none
+  | .e5InsertLoad _ _ m _ | .e5Load _ m | .e5Broadcast _ m =>
     if memPub τ m then some (noX τ) else none
   | .evStore m _ | .e5ExtractStore m _ _ => storeStep τ m 32 false
   -- A masked move accesses the quadwords (or bytes) its mask enables, which
@@ -1193,6 +1214,31 @@ theorem Agree.setVy {τ : T} {s₁ s₂ : State} (ha : Agree τ s₁ s₂) (d₁
     Agree (noX τ) (s₁.setVy d₁ v₁) (s₂.setVy d₂ v₂) := by
   rw [noX_eq]
   cases d₁ <;> cases d₂ <;> exact ha.keep ha.rf rfl rfl rfl rfl rfl rfl ha.wf₁.2 ha.wf₂.2 ha.lo noXr ha.kr
+
+theorem _root_.VG.X86_64.EOp.exec_setVy (o : EOp) (s : State) : ∃ v, o.exec s = s.setVy o.dstV v := by
+  cases o <;> exact ⟨_, rfl⟩
+
+theorem _root_.VG.X86_64.State.xmm_setVy_ne (s : State) {d : VReg} {x : XReg} (h : d ≠ .lo x)
+    (v : BitVec 256) : (s.setVy d v).xmm x = s.xmm x := by
+  cases d with
+  | lo r =>
+    have hr : x ≠ r := fun e => h (by rw [e])
+    simp only [State.setVy, State.setV, hr, ↓reduceIte]
+  | hi r => rfl
+
+/-- An `EVEX.256` instruction's write to the vector register `d` alone. -/
+theorem Agree.setVyE {τ : T} {s₁ s₂ : State} (ha : Agree τ s₁ s₂) (d : VReg) (v₁ v₂ : BitVec 256) :
+    Agree (eraseXV τ d) (s₁.setVy d v₁) (s₂.setVy d v₂) := by
+  cases d with
+  | lo r =>
+    show Agree (eraseX τ r) _ _
+    rw [eraseX_eq]
+    refine ha.keep ha.rf rfl rfl rfl rfl rfl rfl ha.wf₁.2 ha.wf₂.2 ha.lo (fun x hx => ?_) ha.kr
+    rw [RegSet.mem_erase] at hx
+    have hne : (VReg.lo r) ≠ .lo x := fun e => hx.1 (by cases e; rfl)
+    rw [State.xmm_setVy_ne s₁ hne, State.xmm_setVy_ne s₂ hne]
+    exact ha.xr x hx.2
+  | hi r => exact ha.keep ha.rf rfl rfl rfl rfl rfl rfl ha.wf₁.2 ha.wf₂.2 ha.lo ha.xr ha.kr
 
 /-- Changing only MXCSR, which the analysis does not track. -/
 theorem Agree.withMxcsr {τ : T} {s₁ s₂ : State} (ha : Agree τ s₁ s₂) (m₁ m₂ : BitVec 32) :
@@ -1962,15 +2008,17 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     subst hs
     simp only [reduceExec, Option.some.injEq] at e₁ e₂
     subst e₁ e₂
-    rw [EOp.exec_eq op s₁, EOp.exec_eq op s₂]
-    exact ⟨rfl, ha.withVecH _ _ _ _ _ _ _ _ _ _⟩
+    obtain ⟨v₁, e₁⟩ := op.exec_setVy s₁
+    obtain ⟨v₂, e₂⟩ := op.exec_setVy s₂
+    rw [e₁, e₂]
+    exact ⟨rfl, ha.setVyE _ _ _⟩
   | evLoad d m | evMadd52Load _ d _ m | evBroadcastLoad d m =>
     simp only [reduceStep] at hs
     split at hs <;> [skip; cases hs]
     rename_i hok; cases hs
     simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨v₁, -, rfl⟩ := e₁; obtain ⟨v₂, -, rfl⟩ := e₂
-    exact ⟨congrArg (fun a => [a]) (ha.ea hok), ha.setVy _ _ _ _⟩
+    exact ⟨congrArg (fun a => [a]) (ha.ea hok), ha.setVyE _ _ _⟩
   | evStore m r =>
     simp only [reduceStep, storeStep] at hs
     split at hs <;> [skip; cases hs]
@@ -2628,7 +2676,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
     cases k <;> simp only [reduceExec, reduceCtorEq, Option.some.injEq] at e₁ e₂ <;> subst e₁ e₂ <;>
-      exact ⟨rfl, ha.setVy _ _ _ _⟩
+      exact ⟨rfl, ha.setVyE _ _ _⟩
   | kAddSubBcst sub d k a m =>
     simp only [reduceStep] at hs
     split at hs <;> [skip; cases hs]
@@ -2639,7 +2687,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     all_goals
       simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂
       obtain ⟨v₁, -, rfl⟩ := e₁; obtain ⟨v₂, -, rfl⟩ := e₂
-      exact ⟨by simp only [addrs, ha.ea hok.1, ha.kr _ hok.2], ha.setVy _ _ _ _⟩
+      exact ⟨by simp only [addrs, ha.ea hok.1, ha.kr _ hok.2], ha.setVyE _ _ _⟩
   | movqR d r | vmovdR d r | vmovqR d r =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
@@ -3223,7 +3271,8 @@ def stepK (τ : T) : Instr → Option T
     bif pub τ r && pub τ i then some { τ with regs := setK τ d true, flags := true, bases := killK τ d, lo := .empty }
     else none
   | .vpcompressw .. => none
-  | .kBroadcastLoad _ k m | .kAddSubBcst _ _ k _ m => bif memPub τ m && kpub τ k then some (noX τ) else none
+  | .kBroadcastLoad _ k m => bif memPub τ m && kpub τ k then some (noX τ) else none
+  | .kAddSubBcst _ d k _ m => bif memPub τ m && kpub τ k then some (eraseXV τ d) else none
   | .vpmovmskb _ d _ => some { τ with regs := setK τ d false, bases := killK τ d, lo := .empty }
   | .vpcmpltuw d .. =>
     some { τ with regs := setK τ d false, bases := killK τ d, lo := .empty, kregs := τ.kregs.erase .k1 }
@@ -3247,9 +3296,12 @@ def stepK (τ : T) : Instr → Option T
   | .vmovdqu32Load _ m | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .zbcst _ _ _ m | .vpbroadcastdZ _ m | .vmovshdupLoad _ m | .zbcstd _ _ _ m | .vpmadd52Load _ _ _ m =>
     bif memPub τ m then some (noX τ) else none
   | .vmovdqu32Store m _ | .e5Store m _ => storeStepK τ m 64 false
-  | .eop _ | .e5op _ | .vpblendmq .. | .kAddSub .. => some (noX τ)
+  | .eop o => some (eraseXV τ o.dstV)
+  | .e5op _ | .vpblendmq .. => some (noX τ)
+  | .kAddSub _ d .. => some (eraseXV τ d)
   | .evMaskAddQ .. => some { noX τ with kregs := τ.kregs.insert .k1 }
-  | .evLoad _ m | .evMadd52Load _ _ _ m | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5Load _ m | .e5Broadcast _ m =>
+  | .evLoad d m | .evMadd52Load _ d _ m | .evBroadcastLoad d m => bif memPub τ m then some (eraseXV τ d) else none
+  | .e5InsertLoad _ _ m _ | .e5Load _ m | .e5Broadcast _ m =>
     bif memPub τ m then some (noX τ) else none
   | .evStore m _ | .e5ExtractStore m _ _ => storeStepK τ m 32 false
   | .kLoad k _ m | .kLoad8 k _ m =>
@@ -3567,8 +3619,10 @@ def stepKDFn : Instr → Step
     | ⟨_, _, l, _, sl, _, x, kr⟩ =>
       bif pub τ r && pub τ i then some ⟨setK τ d true, true, l, killK τ d, sl, .empty, x, kr⟩ else none⟩
   | .vpcompressw .. => ⟨fun _ => none⟩
-  | .kBroadcastLoad _ k m | .kAddSubBcst _ _ k _ m =>
+  | .kBroadcastLoad _ k m =>
     ⟨fun τ => bif memPub τ m && kpub τ k then some (noX τ) else none⟩
+  | .kAddSubBcst _ d k _ m =>
+    ⟨fun τ => bif memPub τ m && kpub τ k then some (eraseXV τ d) else none⟩
   | .vpmovmskb _ d _ => ⟨fun τ => match τ with
     | ⟨_, f, l, _, sl, _, x, kr⟩ => some ⟨setK τ d false, f, l, killK τ d, sl, .empty, x, kr⟩⟩
   | .vpcmpltuw d .. => ⟨fun τ => match τ with
@@ -3595,10 +3649,14 @@ def stepKDFn : Instr → Step
   | .vmovdqu32Load _ m | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .zbcst _ _ _ m | .vpbroadcastdZ _ m | .vmovshdupLoad _ m | .zbcstd _ _ _ m | .vpmadd52Load _ _ _ m => ⟨fun τ =>
     bif memPub τ m then some (noX τ) else none⟩
   | .vmovdqu32Store m _ | .e5Store m _ => ⟨fun τ => storeStepKD τ m 64 false⟩
-  | .eop _ | .e5op _ | .vpblendmq .. | .kAddSub .. => ⟨fun τ => some (noX τ)⟩
+  | .eop o => ⟨fun τ => some (eraseXV τ o.dstV)⟩
+  | .e5op _ | .vpblendmq .. => ⟨fun τ => some (noX τ)⟩
+  | .kAddSub _ d .. => ⟨fun τ => some (eraseXV τ d)⟩
   | .evMaskAddQ .. => ⟨fun τ => match τ with
     | ⟨rg, f, l, b, sl, lo, _, kr⟩ => some ⟨rg, f, l, b, sl, lo, .empty, kr.insert .k1⟩⟩
-  | .evLoad _ m | .evMadd52Load _ _ _ m | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5Load _ m | .e5Broadcast _ m =>
+  | .evLoad d m | .evMadd52Load _ d _ m | .evBroadcastLoad d m =>
+    ⟨fun τ => bif memPub τ m then some (eraseXV τ d) else none⟩
+  | .e5InsertLoad _ _ m _ | .e5Load _ m | .e5Broadcast _ m =>
     ⟨fun τ => bif memPub τ m then some (noX τ) else none⟩
   | .evStore m _ | .e5ExtractStore m _ _ => ⟨fun τ => storeStepKD τ m 32 false⟩
   | .kLoad k _ m | .kLoad8 k _ m => ⟨fun τ => bif memPub τ m && pub τ k then

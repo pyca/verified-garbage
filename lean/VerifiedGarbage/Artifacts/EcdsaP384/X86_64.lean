@@ -4,6 +4,7 @@ public import VerifiedGarbage.TCB.X86_64.Target
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.Ecdsa.Verify.P384
 public import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Curves
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Code
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubUp
 import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Scrub
 import VerifiedGarbage.Proof.Framework.X86_64.Scrub
@@ -102,9 +103,9 @@ def artifacts : List (Artifact X86_64.target) :=
     Spec.Ecdsa.Rfc6979.Curves.p384SignApi.artifact X86_64.target
       { suffix := "_ifma"
         tables := [("hmac", tables variants)]
-        code := Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signEvex (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p384i hasLaw.law hasLaw.prime hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p384.tries variants)
-        verified := Proof.Ecdsa.Rfc6979.X86_64.p384Ti_scrubbed hasLaw.law hasLaw.prime hasLaw.inv variants hv Proof.HmacTable.X86_64.variants_up
-        spSafe := Proof.Ecdsa.Rfc6979.X86_64.p384Ti_spSafe hasLaw.law hasLaw.prime hasLaw.inv variants },
+        code := Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signEvex (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p384i hasLaw.law hasLaw.prime hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI) Spec.Ecdsa.Rfc6979.Curves.p384.tries variants)
+        verified := Proof.Ecdsa.Rfc6979.X86_64.p384Ti_scrubbed hasLaw.law hasLaw.prime hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI variants hv Proof.HmacTable.X86_64.variants_up
+        spSafe := Proof.Ecdsa.Rfc6979.X86_64.p384Ti_spSafe hasLaw.law hasLaw.prime hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI variants },
     Spec.Ecdsa.Rfc6979.Curves.p384SignApi.artifact X86_64.target
       { suffix := "_avx2"
         tables := [("hmac", tables variants)]

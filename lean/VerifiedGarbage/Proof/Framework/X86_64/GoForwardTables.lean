@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.GoScratch
 public import VerifiedGarbage.Proof.Framework.X86_64.TableFill
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubUpFill
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
@@ -281,6 +282,7 @@ theorem Verified.forwardTabsG {name : String} {t : String × List FnTable} {body
     (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
       (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂ →
       Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
         Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
     (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
@@ -291,7 +293,7 @@ theorem Verified.forwardTabsG {name : String} {t : String × List FnTable} {body
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
     (htab : TabsIn sig (t :: ts))
     (hsat : ∃ s, (sig.contract ((abiG g).withTables sig (t :: ts)) pre post wa (stack + bytes + 8) leak).pre s)
-    (hleak : Sig.LeakLocalL 64 sig leak := by trivial) :
+    (hleak : LeakLocalPre sig pre leak) :
     Verified target (Impl.ForwardCall.X86_64.forwardG bytes g (nStack sig) name body)
       (sig.contract ((abiG g).withTables sig (t :: ts)) pre post wa (stack + bytes + 8) leak) := by
   obtain ⟨hcor, hct, -⟩ := h
@@ -322,8 +324,13 @@ theorem Verified.forwardTabsG {name : String} {t : String × List FnTable} {body
     obtain ⟨-, -, -, hargs, -⟩ := narrowF_factsG hk hb0 hb1 hg hs
     rw [hargs] at hq
     rw [hrax]
+    have hps := ((pre_argsG hk).mp hs).2.2.2.2.2.2
+    have hpn := hpre _ _ _ (allArgsG_length g sig s hk)
+      (fun b hb' a ha' => (narrowF_agreeG hk hb0 hb1 hg hs b hb' a ha').symm)
+      (fun r hr a ha' => (narrowF_agreeListsG hk hb0 hb1 hg hs r hr a ha').symm) hps
     have h₄ := hpost _ _ _ _ _ (allArgsG_length g sig s hk) (narrowF_agreeG hk hb0 hb1 hg hs)
-      (fun r hr x hx => narrowF_agreeListsG hk hb0 hb1 hg hs r ((narrowF_listsG hk hb0 hb1 hg hs) ▸ hr) x hx) hq
+      (fun r hr x hx => narrowF_agreeListsG hk hb0 hb1 hg hs r ((narrowF_listsG hk hb0 hb1 hg hs) ▸ hr) x hx)
+      hpn hps hq
     have hF : ∀ a ∈ bufRegionsG g sig s, a.1.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :=
       fun a ha => fwd_outG hk hs a ha (by omega_using []) (by omega_using [])
     refine hpostOut _ _ _ _ _ (allArgsG_length g sig s hk) ((pre_argsG hk).mp hs).2.2.2.2.2.2
@@ -341,7 +348,7 @@ theorem Verified.forwardTabsG {name : String} {t : String × List FnTable} {body
     obtain ⟨u₂, r₂, f₂, -, x₂, -⟩ := hrun s₂ h₂ hb₂
     have hp8 : (sig.contract (abi.withTables sig (t :: ts)) pre post wa stack leak).pub
         (narrowFG g sig bytes s₁) (narrowFG g sig bytes s₂) := by
-      refine Abi.pub_withTables_iff.mpr ⟨narrowF_pubG hk hb0 hb1 hg h₁ h₂ hp hleak, fun f hf => ?_,
+      refine Abi.pub_withTables_iff.mpr ⟨narrowF_pubGP hk hb0 hb1 hg h₁ h₂ hp hleak, fun f hf => ?_,
         narrowF_tabsPubG hk hb0 hb1 hg htab h₁ h₂ htp⟩
       show (narrowFG g sig bytes s₁).syms f = (narrowFG g sig bytes s₂).syms f
       rw [narrowF_symsG, narrowF_symsG]; exact hfn f hf
@@ -486,7 +493,8 @@ theorem goVerifiedScrubbedForwardTabsUp {lm : Nat} {c a : Prog isa} {m : Nat} {N
     ⟨GoFramed.goInner s, ((goPair_tabsG (pre := pre) (post := post) (wa := wa) (stack := stack + bytes + 8)
       (leak := leak) hk).pre s hs).2.2⟩
   have hV := Verified.forwardTabsG (g := 16) (name := name) h hk hm hb (by decide) (by omega) hsp hd'
-    hpre hpost (fun vs m m₁ m₂ r hl hp hb _ => hpostOut vs m m₁ m₂ r hl hp hb) htab hsatG hleak
+    hpre (fun vs m₁ m₂ m' r hl hb hr _ _ hq => hpost vs m₁ m₂ m' r hl hb hr hq)
+      (fun vs m m₁ m₂ r hl hp hb _ => hpostOut vs m m₁ m₂ r hl hp hb) htab hsatG (LeakLocalPre.of_L hleak)
   have hpo := postOut_of_local_preC (Scrub.scrubAbiCore_abiG_tabs 16 sig t ts) (pre := pre) (post := post)
     (wa := wa) (stack := stack + bytes + 8) (leak := leak) hpostOut
   have hlF : (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c).allInstrs
@@ -499,6 +507,109 @@ theorem goVerifiedScrubbedForwardTabsUp {lm : Nat} {c a : Prog isa} {m : Nat} {N
     (fun s₁ s₂ hp f hf' => Scrub.tables_pub_syms hp f (hin f hf')) rfl hl
   exact goFramed_scrubKsSP (goPair_tabsG hk) hS hpo (forward_spSafeG hsp) (forwardG_depth hd') (Nat.le_refl _)
     (fun s₁ s₂ hp f hf' => Scrub.tables_pub_syms (Scrub.contract_pub hp) f (hin f hf')) hsat h64
+
+open Scrub in
+/-- `goVerifiedScrubbedForwardTabsUp` at any level `v`, as `verifiedScrubbedOrUpFill`:
+the code is generic over the implementations it calls (`fillCallsG σ`), each
+an upper-lock callee at the level `sse` (`hσu`) and a callee meeting the
+cleanup's side conditions at the levels above it (`hσc`). -/
+theorem goVerifiedScrubbedForwardTabsOrUp {lm : Nat} {c a : Prog isa} {σ : String → Option (String × Prog isa)}
+    {n : String → Nat} {m : Nat} {N : List String} {name : String} {rb : Nat} (v : VecLevel)
+    (h : Verified target c (sig.contract (abi.withTables sig (t :: ts)) pre post wa stack leak))
+    (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
+    (hb : 8 * nStack sig ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0)
+    (hsp : c.all (fun i => !isa.writesSp i) = true)
+    (hf : TFill m N (fillCallsG σ a) c) (hN : ∀ f ∈ N, f ∈ tableFns (t :: ts))
+    (hσu : v = .sse → ∀ f g d, σ f = some (g, d) → upCallee (.call g d) (n f) = true)
+    (hσc : v ≠ .sse → ∀ f g d, σ f = some (g, d) → calleeSide (.call g d) v.level (n f) = true)
+    (hL : EntryLocal 64 sig pre post leak)
+    (htab : TabsIn sig (t :: ts))
+    (hsat : ∃ s, (sig.contract (abi.withTables sig (t :: ts)) pre post wa (stack + bytes + 8 + 16) leak).pre s)
+    (hrb : sig.retBits 64 = rb := by rfl)
+    (ha : upStubT a n stack = true := by rw [upStubT]; lit_decide)
+    (hl : litSide (stack + bytes + 8) rb = true := by decide)
+    (h64 : stack + bytes + 8 + 24 ≤ 2 ^ 64 := by decide) :
+    VerifiedScrubbed target
+      (goFramed (scrubAll v rb (stack + bytes + 8)
+        (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c) (lm := lm)))
+      (sig.contract (abi.withTables sig (t :: ts)) pre post wa (stack + bytes + 8 + 16) leak) rb := by
+  subst hrb
+  have hleak := hL.leakP
+  have hpre := fun vs m₁ m₂ hl hb hr hp => hL.onPre vs m₁ m₂ hl ⟨hb, hr⟩ hp
+  have hpost := fun vs m₁ m₂ m' r hl hb hr p₁ p₂ hq => hL.onPost vs m₁ m₂ m' r hl ⟨hb, hr⟩ p₁ p₂ hq
+  have hpostOut := fun vs m m₁ m₂ r hl hp hb => hL.onExit vs m m₁ m₂ r hl hb hp
+  simp only [upStubT, Bool.and_eq_true, ble_depthGK, decide_eq_true_eq] at ha
+  obtain ⟨⟨hd, hl1⟩, hup⟩ := ha
+  have hin : ∀ f ∈ UpperLock.inames (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c),
+      f ∈ tableFns (t :: ts) := fun f hf' => hN f (hf.inames f (forwardG_inames ▸ hf'))
+  have hsatG : ∃ s, (sig.contract ((abiG 16).withTables sig (t :: ts)) pre post wa (stack + bytes + 8) leak).pre s :=
+    let ⟨s, hs⟩ := hsat
+    ⟨GoFramed.goInner s, ((goPair_tabsG (pre := pre) (post := post) (wa := wa) (stack := stack + bytes + 8)
+      (leak := leak) hk).pre s hs).2.2⟩
+  have hpo := postOut_of_local_preC (Scrub.scrubAbiCore_abiG_tabs 16 sig t ts) (pre := pre) (post := post)
+    (wa := wa) (stack := stack + bytes + 8) (leak := leak) hpostOut
+  have hsy : ∀ s₁ s₂, ((abiG 16).withTables sig (t :: ts)).pub s₁ s₂ →
+      ∀ f ∈ UpperLock.inames (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c), s₁.syms f = s₂.syms f :=
+    fun s₁ s₂ hp f hf' => Scrub.tables_pub_syms hp f (hin f hf')
+  have hsyO : ∀ s₁ s₂, (sig.contract (abi.withTables sig (t :: ts)) pre post wa (stack + bytes + 8 + 16) leak).pub s₁ s₂ →
+      ∀ f ∈ UpperLock.inames (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c), s₁.syms f = s₂.syms f :=
+    fun s₁ s₂ hp f hf' => Scrub.tables_pub_syms (Scrub.contract_pub hp) f (hin f hf')
+  have side (hv : 1 ≤ v.level) (hσ : ∀ f g d, σ f = some (g, d) → calleeSide (.call g d) v.level (n f) = true) :
+      VerifiedScrubbed target
+        (goFramed (scrubAll v (sig.retBits 64) (stack + bytes + 8)
+          (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c) (lm := lm)))
+        (sig.contract (abi.withTables sig (t :: ts)) pre post wa (stack + bytes + 8 + 16) leak) (sig.retBits 64) := by
+    have hg : FillG v.level n a (fillCallsG σ a) := fillG_of hσ a
+    rw [lvAll_eq] at hl1
+    have hI := hf.all (fun c h => by
+      simp only [upCallee, Bool.and_eq_true, lvAll_eq] at h
+      exact side_mono hv h.1.1.2) (hg.side (side_mono hv hl1))
+    have hd' : c.x86_64Depth ≤ stack := Nat.le_trans hf.depth_le (Nat.le_trans hg.depth_le hd)
+    have hIF := forwardG_allInstrs (bytes := bytes) (g := 16) (m := nStack sig) (name := name)
+      (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr,
+        Taint.clobbers, Taint.dstOf])
+      (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers])
+      (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers]) hI
+    obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (Nat.le_refl _) hIF
+    have hV := Verified.forwardTabsG (g := 16) (name := name) h hk hm hb (by decide) (by omega) hsp hd'
+      hpre hpost
+      (fun vs m m₁ m₂ r hl hp hb _ => hpostOut vs m m₁ m₂ r hl hp hb) htab hsatG hleak
+    have hS := verifiedScrubbedAllA (lm := lm) (Scrub.scrubAbiCore_abiG_tabs 16 sig t ts) v hV hpo
+      (forward_spSafeG hsp) (forwardG_depth hd') hlv (mxSame_of_noLoad hmx)
+      (fun s₁ s₂ hp f hf' => hsy s₁ s₂ (Scrub.contract_pub hp) f hf') hfp rfl hl
+    exact goFramed_scrubKsSP (goPair_tabsG hk) hS hpo (forward_spSafeG hsp) (forwardG_depth hd') (Nat.le_refl _)
+      hsyO hsat h64
+  cases v with
+  | sse =>
+    have hσ := hσu rfl
+    have hσ' : ∀ f g d, σ f = some (g, d) → (Code.call g d : Prog isa).x86_64Depth ≤ n f ∧
+        d.allInstrs (fun i => decide (i.vecLevel ≤ 1) && !Taint.clobbers i .rbp) = true ∧
+          UpperLock.up d true = true := by
+      intro f g d h
+      have := hσ f g d h
+      simp only [upCallee, lvAll_one, upF_eq, Bool.and_eq_true, decide_eq_true_eq] at this
+      exact ⟨this.1.1.1, this.1.1.2, this.1.2⟩
+    rw [lvAll_one] at hl1
+    rw [upF_eq] at hup
+    have hd' : c.x86_64Depth ≤ stack :=
+      Nat.le_trans hf.depth_le (Nat.le_trans (fillCallsG_depth (fun f g d h => (hσ' f g d h).1) a) hd)
+    have hl1c := hf.all (fun c h => (TFill.upCallee_parts h).2.1)
+      (fillCallsG_allInstrs _ (fun f g d h => (hσ' f g d h).2.1) a hl1)
+    have hupc := hf.up true (fillCallsG_up (fun f g d h => (hσ' f g d h).2.2) a true hup)
+    have hV := Verified.forwardTabsG (g := 16) (name := name) h hk hm hb (by decide) (by omega) hsp hd'
+      hpre hpost
+      (fun vs m m₁ m₂ r hl hp hb _ => hpostOut vs m m₁ m₂ r hl hp hb) htab hsatG hleak
+    have hlF : (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c).allInstrs
+        (fun i => decide (i.vecLevel ≤ 1) && !Taint.clobbers i .rbp) = true :=
+      forwardG_allInstrs
+        (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevel, Taint.clobbers, Taint.dstOf])
+        (by simp [Instr.vecLevel, Taint.clobbers]) (by simp [Instr.vecLevel, Taint.clobbers]) hl1c
+    have hS := Scrub.verifiedScrubbedAllUpA (lm := lm) (Scrub.scrubAbiCore_abiG_tabs 16 sig t ts) hV hpo
+      (forward_spSafeG hsp) (forwardG_depth hd') hlF (by rw [forwardG_up]; exact hupc) hsy rfl hl
+    exact goFramed_scrubKsSP (goPair_tabsG hk) hS hpo (forward_spSafeG hsp) (forwardG_depth hd') (Nat.le_refl _)
+      hsyO hsat h64
+  | avx => exact side (Nat.le_refl _) (hσc (by decide))
+  | evex => exact side (by decide) (hσc (by decide))
 
 end
 

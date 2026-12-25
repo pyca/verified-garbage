@@ -1,0 +1,54 @@
+// The functions of `src/internal/vg_dsa_parameter_search_body.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
+// Each instruction the printer encodes is here as its text, and in
+// `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
+// gives.
+
+vg_dsa_parameter_search_body:
+	mov rax, QWORD PTR [rsp+16]
+	mov rax, QWORD PTR [rax+8]
+	cmp rax, 128
+	je 20f
+	cmp rax, 256
+	je 22f
+	sub rsp, 56
+	test byte ptr [rsp], 0
+	mov rax, QWORD PTR [rsp+64]
+	mov QWORD PTR [rsp], rax
+	mov rax, QWORD PTR [rsp+72]
+	mov QWORD PTR [rsp+8], rax
+	lea rax, {vg_sha256_update_scratch}
+	lea r10, {vg_sha256_finalize_scratch}
+	lea r11, {vg_dsa_probable_prime}
+	call {vg_dsa_parameter_search_3072}
+	add rsp, 56
+23:
+21:
+	ret
+22:
+	sub rsp, 56
+	test byte ptr [rsp], 0
+	mov rax, QWORD PTR [rsp+64]
+	mov QWORD PTR [rsp], rax
+	mov rax, QWORD PTR [rsp+72]
+	mov QWORD PTR [rsp+8], rax
+	lea rax, {vg_sha256_update_scratch}
+	lea r10, {vg_sha256_finalize_scratch}
+	lea r11, {vg_dsa_probable_prime}
+	call {vg_dsa_parameter_search_2048}
+	add rsp, 56
+	jmp 23b
+20:
+	sub rsp, 56
+	test byte ptr [rsp], 0
+	mov rax, QWORD PTR [rsp+64]
+	mov QWORD PTR [rsp], rax
+	mov rax, QWORD PTR [rsp+72]
+	mov QWORD PTR [rsp+8], rax
+	lea rax, {vg_sha1_update_scratch}
+	lea r10, {vg_sha1_finalize_scratch}
+	lea r11, {vg_dsa_probable_prime}
+	call {vg_dsa_parameter_search_1024}
+	add rsp, 56
+	jmp 21b
+	.p2align 6

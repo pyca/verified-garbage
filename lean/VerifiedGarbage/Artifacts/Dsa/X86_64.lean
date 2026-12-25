@@ -35,7 +35,7 @@ public def artifacts : List (Artifact X86_64.target) :=
   (VG.Proof.Variants.DsaArithmetic.X86_64.variants.flatMap fun (a : Proof.Dsa.X86_64.Slots.SlotBackend) => [
     Spec.Dsa.randomSignPrevalidatedApi.artifact X86_64.target {
       suffix := a.backend.suffix
-      code := Impl.Dsa.X86_64.Fn.randomSignPrevalidatedS a.backend.level (prevalidatedSignerName a.backend) a.nm a.ns
+      code := Impl.Dsa.X86_64.Fn.randomSignPrevalidatedS a.backend.level a.backend.suffix (prevalidatedSignerName a.backend) a.nm a.ns
         a.bm a.bs
       verified := Proof.Dsa.X86_64.BackendScrub.randomSign_scrubbed a
       spSafe := Proof.Dsa.X86_64.BackendScrub.randomSign_spSafe a },
@@ -56,7 +56,7 @@ public def artifacts : List (Artifact X86_64.target) :=
       spSafe := Proof.Dsa.X86_64.Slots.verify_spSafe a },
     Spec.Dsa.generateKeyApi.artifact X86_64.target {
       suffix := a.backend.suffix
-      code := Impl.Dsa.X86_64.Fn.generateKeyS a.backend.level (keygenCheckName a.backend) (keygenDeriveName a.backend)
+      code := Impl.Dsa.X86_64.Fn.generateKeyS a.backend.level a.backend.suffix (keygenCheckName a.backend) (keygenDeriveName a.backend)
         a.nm a.ns a.bm a.bs
       verified := Proof.Dsa.X86_64.BackendScrub.generateKey_scrubbed a
       spSafe := Proof.Dsa.X86_64.BackendScrub.generateKey_spSafe a },
@@ -70,6 +70,7 @@ public def artifacts : List (Artifact X86_64.target) :=
     Spec.Dsa.parameterSearchApi.artifact X86_64.target {
       suffix := qualifiedName "" [("sha1", p.sha1.suffix), ("sha256", p.sha256.suffix), ("mr", v.suffix)]
       code := Impl.Dsa.X86_64.Fn.parameterSearch (Proof.Dsa.X86_64.Generation.SearchScrub.level p v)
+        (Proof.Dsa.X86_64.Generation.SearchScrub.sfx p v)
         (Generation.RefillBackend.addrs p.sha1 v) (Generation.RefillBackend.addrs p.sha256 v)
         (Generation.RefillBackend.addrs p.sha256 v) (Generation.RefillBackend.name 128)
         (Generation.RefillBackend.name 256) (Generation.RefillBackend.name 384) (Generation.RefillBackend.body p.sha1 v 128)

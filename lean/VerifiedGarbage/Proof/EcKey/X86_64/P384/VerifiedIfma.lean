@@ -218,9 +218,9 @@ theorem post_of_xs {s s' : State} (h : PkPost p384xs s s') : pkX86_64S8.post s s
   rcases q with _ | _ | ⟨x, y⟩ <;> exact id
 
 theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P384.curve) (_hO : Weierstrass.PrimeOrder Spec.P384.curve)
-    (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64S8.pre s) :
+    (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) (s : State) (hs : pkX86_64S8.pre s) :
     ∃ t s', Exec isa publicKeyP384Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64S8.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okV (p384xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL)
+  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okV (p384xs_ok hI hII).toBaseCfgOk hL (mulBaseIfma_gMul hI hII hL)
     (by have h := pk_parkP_ifma; rw [pk_inlineAll_ifma] at h; exact h)
     (by have h := pk_tailXP_ifma; rw [pk_inlineAll_ifma] at h; exact h) (pre_of_xs hs)
   replace he := SameRuns.of_joinCallsTo pk_inlineAll_ifma _ _ _ he
@@ -252,21 +252,45 @@ theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P384.curve) (_hO : Weierstrass.Pr
       · exact hro
       · exact hrs) (by decide)
 
-theorem pk_ct_ifma : ConstantTime isa pkX86_64S8.pre pkX86_64S8.pub publicKeyP384Ifma := by
-  refine VG.Taint.constantTime (A := taintSym ["VG_P384_COMB8"]) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) ?_ (by taint_decide)
-  exact fun _ _ _ _ ⟨h0, h1, h2, h3, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
+/-- `pkTB_agree` for `pkX86_64S8`. -/
+theorem pkTB_agree8 {s₁ s₂ : State} (h₁ : pkX86_64S8.pre s₁) (h₂ : pkX86_64S8.pre s₂)
+    (hp : pkX86_64S8.pub s₁ s₂) : VG.X86_64.Taint.Agree pkTB s₁ s₂ := by
+  obtain ⟨h0, h1, h2, h3, -⟩ := hp
+  have wf : ∀ {s : State}, pkX86_64S8.pre s → Taint.Wf pkTB s := fun hs => by
+    obtain ⟨-, hw, hd, -, -, -, -, ho, hsc, -⟩ := hs
+    refine ⟨fun _ => ⟨?_, ?_, ?_⟩, fun p hp => ?_⟩
+    · rw [hw]; exact .cons (Nat.le_refl _) (.cons (Nat.le_refl _) .nil)
+    · rw [hw]; exact List.pairwise_pair.mpr hd
+    · rw [hw]; intro r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
-      · exact h1
-      · exact h2
-      · exact h3
-      · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
+      rcases hr with rfl | rfl
+      · show 97 ≤ 2 ^ 64; decide
+      · show 8192 ≤ 2 ^ 64; decide
+    · simp only [pkTB, List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl <;> simp only [Taint.region, hw, List.getD_cons_succ, List.getD_cons_zero, BitVec.add_zero]
+  refine ⟨⟨fun r hr => ?_, fun hf => (by cases hf)⟩, fun _ => ?_, wf h₁, wf h₂, fun _ h => (by cases h),
+    fun _ h => (by cases h), Taint.noLo, Taint.noXr, Taint.noKr⟩
+  · have hr' := RegSet.mem_ofList.mp hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
+    rcases hr' with rfl | rfl | rfl | rfl
+    · exact h1
+    · exact h2
+    · exact h3
+    · exact h0
+  · rw [h₁.2.1, h₂.2.1, h1, h3]
+
+/-- Constant time, with the writable regions in the taint: the inversion keeps its batch count in a
+scratch slot. -/
+theorem pk_ct_ifma : ConstantTime isa pkX86_64S8.pre pkX86_64S8.pub publicKeyP384Ifma :=
+  VG.Taint.constantTime (A := taintSym ["VG_P384_COMB8"]) pkTB
+    (fun _ _ h₁ h₂ hp => ⟨pkTB_agree8 h₁ h₂ hp, fun n hn => by
+      simp only [List.mem_singleton] at hn; subst hn; exact hp.2.2.2.2⟩) (by taint_decide)
 
 theorem pk_verified_ifma (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
-    (hI : Weierstrass.X86_64.InvSounds) :
+    (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
     Verified X86_64.target publicKeyP384Ifma
       (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts) 16) :=
-  Verified.of_inlineAll_ct pk_inlineOk_ifma (by decide) (pk_x86_ifma hL hO hI) pk_ct_ifma implies16_8
+  Verified.of_inlineAll_ct pk_inlineOk_ifma (by decide) (pk_x86_ifma hL hO hI hII) pk_ct_ifma implies16_8
     (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patch8
 
 
@@ -276,20 +300,20 @@ theorem publicKeyIfma_codeSp : (publicKeyP384Ifma).all (fun i => !VG.X86_64.isa.
 /-- `vg_ec_p384_public_key_ifma` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP384Ifma`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
 theorem publicKeyIfma_scrubbed.body (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
-    (hI : Weierstrass.X86_64.InvSounds) :
+    (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Ifma.body (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384xs.combConsts) 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi)
     { code := publicKeyP384Ifma
       stack := 16
-      verified := pk_verified_ifma hL hO hI
+      verified := pk_verified_ifma hL hO hI hII
       spSafe := publicKeyIfma_codeSp } .evex (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 16 Impl.Ecdsa.X86_64.p384xs.combConsts)
 
 /-- `publicKeyIfma_scrubbed.body` in a frame record of Go's shape. -/
 theorem publicKeyIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
-    (hI : Weierstrass.X86_64.InvSounds) :
+    (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Ifma
       (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384xs.combConsts) (16 + 16)) 32 :=
-  VG.X86_64.goFramed_scrubKs (c := publicKeyP384Ifma) (n := 16) (publicKeyIfma_scrubbed.body hL hO hI)
+  VG.X86_64.goFramed_scrubKs (c := publicKeyP384Ifma) (n := 16) (publicKeyIfma_scrubbed.body hL hO hI hII)
     ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 16 Impl.Ecdsa.X86_64.p384xs.combConsts)) (publicKeyIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 

@@ -5,6 +5,7 @@ public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.EcKey.Compressed.Contract
 public import VerifiedGarbage.Spec.EcKey.P384
 public import VerifiedGarbage.Spec.EcKey.Validate
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Code
 import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvInterface
@@ -129,7 +130,7 @@ public def artifacts : List (Artifact X86_64.target) :=
   Spec.EcKey.P384.publicKeyApi.artifact X86_64.target
     { suffix := "_ifma"
       code := Impl.EcKey.X86_64.Fn.publicKeyP384Ifma
-      verified := Proof.EcKey.X86_64.P384.publicKeyIfma_scrubbed hasLaw.law hasLaw.prime hasLaw.inv
+      verified := Proof.EcKey.X86_64.P384.publicKeyIfma_scrubbed hasLaw.law hasLaw.prime hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI
       spSafe := Proof.EcKey.X86_64.P384.publicKeyIfma_spSafe },
   Spec.EcKey.P384.publicKeyApi.artifact X86_64.target
     { suffix := "_avx2"

@@ -40,19 +40,19 @@ vg_ec_p384_public_key_ifma:
 	mov QWORD PTR [rdi+968], rax
 	movabs rax, 4294967297
 	mov QWORD PTR [rdi+4048], rax
-	xor eax, eax
+	movabs rax, -4503599626846208
 	mov QWORD PTR [rdi+1504], rax
-	movabs rax, -17592186042368
+	movabs rax, 4503599627894783
 	mov QWORD PTR [rdi+1512], rax
-	movabs rax, 17592186046463
+	movabs rax, -4503599627370496
 	mov QWORD PTR [rdi+1520], rax
-	movabs rax, -17592186044416
+	movabs rax, 4503599627894783
 	mov QWORD PTR [rdi+1528], rax
-	movabs rax, 17592186046463
+	mov eax, 524288
 	mov QWORD PTR [rdi+1536], rax
-	mov eax, 2048
+	xor eax, eax
 	mov QWORD PTR [rdi+1544], rax
-	call {vg_inv6}
+	call {vg_inv6_ifma}
 	mov r12, rsi
 	mov esi, 1696
 	mov edx, 736
@@ -224,6 +224,8 @@ vg_ec_p384_public_key_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
+	kxorw k2, k2, k2
 	add rsp, 8
 	pop rbp
 	ret
