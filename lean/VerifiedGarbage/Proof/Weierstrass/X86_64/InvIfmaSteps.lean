@@ -352,11 +352,11 @@ theorem stepsFull_ok (s : State) {d f g : Int} (hd : |d| ≤ 2 ^ 30) (hf1 : f % 
   rw [← Divstep.msteps_add] at d₅ u₅ v₅ q₅ r₅
   exact ⟨d₅, u₅, v₅, q₅, r₅, ((k₂.trans k₃).trans k₄).trans k₅⟩
 
-/-- The last batch's `18` steps. -/
-theorem stepsLast_ok (s : State) {d f g : Int} (hd : |d| ≤ 2 ^ 30) (hf1 : f % 2 = 1)
+/-- The last batch's `lastN` steps. -/
+theorem stepsLast_ok (S : Shape) (hS : 16 ≤ S.lastN ∧ S.lastN ≤ 30) (s : State) {d f g : Int} (hd : |d| ≤ 2 ^ 30) (hf1 : f % 2 = 1)
     (hb : s.gpr .rbx = ~~~BitVec.ofInt 64 d) (hF : ((s.gpr .r14).toNat : Int) % 2 ^ 64 = f % 2 ^ 64)
     (hG : ((s.gpr .r15).toNat : Int) % 2 ^ 64 = g % 2 ^ 64) :
-    WP isa (.block stepsLast) s (StepsOut 18 (Divstep.MSt.init d f g) s) := by
+    WP isa (.block (stepsLast S)) s (StepsOut S.lastN (Divstep.MSt.init d f g) s) := by
   set T0 := Divstep.MSt.init d f g with hT0
   have f0 : T0.f % 2 = 1 := hf1
   obtain odd : ∀ k, (Divstep.msteps k T0).f % 2 = 1 := Divstep.msteps_f_odd f0
@@ -370,11 +370,11 @@ theorem stepsLast_ok (s : State) {d f g : Int} (hd : |d| ≤ 2 ^ 30) (hf1 : f % 
     ⟨hb, hF, hG, fun _ => ⟨rfl, rfl, rfl, rfl⟩, fun h => absurd h (by decide)⟩)
     fun s₂ ⟨d₂, u₂, v₂, q₂, r₂, w₂, k₂⟩ => ?_
   obtain ⟨f₂, g₂⟩ := w₂ rfl
-  refine WP.mono (chunkR_ok s₂ (n := 3) (K := 49) (first := false) (last := true) ⟨by decide, by decide⟩
-    ⟨by decide, by decide⟩ (odd 15) (by have := dd 15; norm_num at this ⊢; omega_arith)
+  refine WP.mono (chunkR_ok s₂ (n := S.lastN - 15) (K := 49) (first := false) (last := true) ⟨by omega, by omega⟩
+    ⟨by omega, by decide⟩ (odd 15) (by have := dd 15; norm_num at this ⊢; omega_arith)
     ⟨d₂, f₂, g₂, fun h => absurd h (by decide), fun _ => ⟨u₂, v₂, q₂, r₂⟩⟩)
     fun s₃ ⟨d₃, u₃, v₃, q₃, r₃, _, k₃⟩ => ?_
-  rw [← Divstep.msteps_add] at d₃ u₃ v₃ q₃ r₃
+  rw [← Divstep.msteps_add, show 15 + (S.lastN - 15) = S.lastN by omega] at d₃ u₃ v₃ q₃ r₃
   exact ⟨d₃, u₃, v₃, q₃, r₃, k₂.trans k₃⟩
 
 end VG.Proof.Weierstrass.X86_64

@@ -6,14 +6,17 @@ public import VerifiedGarbage.Impl.Weave
 /-!
 # Short Weierstrass curves on x86-64: inversion with the update in IFMA lanes
 
-`InvCfg.invI P` is `InvCfg.inv P` for six words (`P.seed` given), with the
-update of `f`, `g`, `a`, `b` done by AVX-512 IFMA in the four lanes of `ymm`
-registers while the next batch's divsteps run on the general-purpose
-registers, one batch behind them.
+`InvCfg.invI P` is `InvCfg.inv P` for six or nine words (`P.seed` given),
+with the update of `f`, `g`, `a`, `b` done by AVX-512 IFMA in the four lanes
+of `ymm` registers while the next batch's divsteps run on the
+general-purpose registers, one batch behind them. Its shape (`Shape`) is
+P-384's for six words and P-521's for nine.
 
-* The numbers: `X j` (`ymm16 + j`, `j < 8`) holds limb `j` (52 bits, `j < 7`;
-  the top one signed, plus `2^51`) of `f`, `g`, `a`, `b` in its lanes `0 … 3`.
-* A batch's divsteps (`17` of `51`, then `18`) run on the low words of the
+* The numbers: `X j` (`ymm16 + j`, `j < L`: `8` limbs for six words, `11`
+  for nine) holds limb `j` (52 bits, `j < L - 1`; the top one signed, plus
+  `2^51`) of `f`, `g`, `a`, `b` in its lanes `0 … 3`.
+* A batch's divsteps (`full` batches of `51`, then one of `lastN`: `17` and
+  `18` for six words, `23` and `28` for nine) run on the low words of the
   previous batch's `f`, `g` in `r14`, `r15`, in chunks of `15` (`chunkR`):
   `pchunk`'s steps (`pstepL`, with `lea` for `g + f`), their low words and
   matrix in registers.
@@ -24,20 +27,23 @@ registers, one batch behind them.
   exactly, and `a, b := -M (a, b) / 2^52` modulo `m`, which stays in `(-m, 2m)`
   as each row of `M` has `|u| + |v| ≤ 2^51`. Negative matrix entries take
   their operand off the high halves (the sign masks `MD`, `MA`), the top
-  limb's `2^51` is taken off at limbs `7` and `6` (`UNB`, `UNB6`).
+  limb's `2^51` is taken off at limbs `L - 1` and `L - 2` (`UNB`, and `UNB6`
+  from the slot `oU6`).
 * The batch's update runs with the next batch's steps spread among them
   (`Impl.Weave.weave`); the next batch's low words (`lowWords`) are computed from the
   matrix and the low limbs of the update, as `-(M F >> 51)`.
 * The first update is by `2^51 I` (the low words `-f`, `-g`), and each
-  multiplies `a`'s factor by `2`: the seed is `2^19 R² mod m` (`seedOfI`).
+  multiplies `a`'s factor by `2`: the seed is `2^(full + 2) R² mod m`
+  (`seedOfI`).
 * The end: `a` into the words at `sA`, the sign of `f` at the top of `sF`, then
   `InvCfg.finish`.
 
 The registers: `rbx` (`~d`), `rax`, `rcx`, `rdx`, `rsi`, `r8`–`r15`;
-`ymm6`–`ymm9`, `ymm11`–`ymm13`, `ymm16`–`ymm31`, none of `xmm0`–`xmm5` (the
-caller's saved registers) or `xmm10`. The working area at `tbl` (`448`
-bytes): `m`'s limbs (`MT`), `m' = -m⁻¹ mod 2^64` (`MI`), limbs `0 … 2` of the
-update (`CW`), the low words' words (`ST`), constants and the batches' count.
+`ymm6`–`ymm9`, `ymm11`–`ymm31`, none of `xmm0`–`xmm5` (the caller's saved
+registers) or `xmm10`. The working area at `tbl` (`32 L + 184` bytes, within
+the `64 n + 64` of `InvCfg.inv`'s): `m`'s limbs (`MT`), `m' = -m⁻¹ mod 2^64`
+(`MI`), limbs `0 … 2` of the update (`CW`), the low words' words (`ST`, then
+`UNB6` until the next update), constants and the batches' count.
 -/
 
 @[expose] public section
@@ -48,54 +54,76 @@ open VG.X86_64 VG.Impl.Mont VG.Impl.Mont.X86_64 VG.Impl.Weierstrass
 
 namespace InvIfma
 
+/-! ## Shapes -/
+
+/-- The shape of an inversion: `L` limbs of `52` bits for `W` words, `full`
+batches of `51` divsteps and a last one of `lastN` (`15 < lastN ≤ 30`). -/
+structure Shape where
+  L : Nat
+  W : Nat
+  full : Nat
+  lastN : Nat
+
+/-- Six words (P-384): `17 · 51 + 18 = 885` divsteps. -/
+def Shape.p384 : Shape := ⟨8, 6, 17, 18⟩
+
+/-- Nine words (P-521): `23 · 51 + 28 = 1201` divsteps. -/
+def Shape.p521 : Shape := ⟨11, 9, 23, 28⟩
+
+/-- The shape for `n` words. -/
+def Shape.ofN (n : Nat) : Shape := if n = 9 then .p521 else .p384
+
 /-! ## Registers and slots -/
 
-/-- Vector register `n` (`6`–`9`, `11`–`13`, `16`–`31`). -/
+/-- Vector register `n` (`6`–`9`, `11`–`31`). -/
 def vr : Nat → VReg
   | 6 => .lo .xmm6 | 7 => .lo .xmm7 | 8 => .lo .xmm8 | 9 => .lo .xmm9
-  | 11 => .lo .xmm11 | 12 => .lo .xmm12 | 13 => .lo .xmm13
+  | 11 => .lo .xmm11 | 12 => .lo .xmm12 | 13 => .lo .xmm13 | 14 => .lo .xmm14 | 15 => .lo .xmm15
   | 16 => .hi .xmm16 | 17 => .hi .xmm17 | 18 => .hi .xmm18 | 19 => .hi .xmm19
   | 20 => .hi .xmm20 | 21 => .hi .xmm21 | 22 => .hi .xmm22 | 23 => .hi .xmm23
   | 24 => .hi .xmm24 | 25 => .hi .xmm25 | 26 => .hi .xmm26 | 27 => .hi .xmm27
   | 28 => .hi .xmm28 | 29 => .hi .xmm29 | 30 => .hi .xmm30 | _ => .hi .xmm31
 
-/-- Limb `j` of the four numbers. -/
+/-- Limb `j` of the four numbers (`j < 11`). -/
 def X (j : Nat) : VReg := vr (16 + j)
-def rD : VReg := vr 24
-def rA : VReg := vr 25
-def rMD : VReg := vr 26
-def rMA : VReg := vr 27
-def rT : VReg := vr 28
-def rO1 : VReg := vr 29
-def rSum : VReg := vr 30
-def rCarry : VReg := vr 31
-def rTmp : VReg := vr 6
-def rO2 : VReg := vr 7
-def rLow : VReg := vr 8
-def rUnb : VReg := vr 9
-def rMask : VReg := vr 11
-def rP2 : VReg := vr 12
-def rUnb6 : VReg := vr 13
+def rD : VReg := vr 27
+def rA : VReg := vr 28
+def rMD : VReg := vr 29
+def rMA : VReg := vr 30
+def rT : VReg := vr 31
+def rO1 : VReg := vr 6
+def rSum : VReg := vr 7
+def rCarry : VReg := vr 8
+def rTmp : VReg := vr 9
+def rO2 : VReg := vr 11
+def rLow : VReg := vr 12
+def rUnb : VReg := vr 13
+def rMask : VReg := vr 14
+def rP2 : VReg := vr 15
 
 /-- The swapped limb's register at limb `j`: `rO1` and `rO2` in turn. -/
 def oReg (j : Nat) : VReg := if j % 2 = 0 then rO1 else rO2
 
-/-- The slots, from the working area `D`: `m`'s limbs (`8 × 32` bytes, lanes `(0, 0, m_j, m_j)`). -/
+variable (S : Shape)
+
+/-- The slots, from the working area `D`: `m`'s limbs (`L × 32` bytes, lanes `(0, 0, m_j, m_j)`). -/
 def oMT (D : Nat) : Nat := D
 /-- `(0, 0, m', m')`. -/
-def oMI (D : Nat) : Nat := D + 256
+def oMI (D : Nat) : Nat := D + 32 * S.L
 /-- Limbs `0 … 2` of the last update. -/
-def oCW (D : Nat) : Nat := D + 288
-/-- The low words' words: `f` (two) and `g` (two). -/
-def oST (D : Nat) : Nat := D + 384
+def oCW (D : Nat) : Nat := D + 32 * S.L + 32
+/-- The low words' words: `f` (two) and `g` (two); then `UNB6` (`oU6`). -/
+def oST (D : Nat) : Nat := D + 32 * S.L + 128
+/-- `UNB6`, from the matrix to the next update, in the low words' slot. -/
+def oU6 (D : Nat) : Nat := oST S D
 /-- `2^51`. -/
-def oBS (D : Nat) : Nat := D + 416
+def oBS (D : Nat) : Nat := D + 32 * S.L + 160
 /-- `2^52 - 1`. -/
-def oMS (D : Nat) : Nat := D + 424
+def oMS (D : Nat) : Nat := D + 32 * S.L + 168
 /-- The batches' count. -/
-def oCnt (D : Nat) : Nat := D + 432
-/-- The limbs at the end (`8 × 32` bytes). -/
-def oXE (D : Nat) : Nat := D + 168
+def oCnt (D : Nat) : Nat := D + 32 * S.L + 176
+/-- The limbs at the end (`L × 32` bytes), past `a`'s `W + 1` words at `sA` (`InvCfg.sA`). -/
+def oXE (D : Nat) : Nat := D + 24 * (S.W + 1)
 
 /-! ## Vector instructions -/
 
@@ -121,11 +149,12 @@ the carry; limb `j + 1`'s swapped register into `on`. -/
 def limb (D j : Nat) (o on : VReg) : List Instr :=
   [vand rTmp (X j) rMD, vand rLow o rMA, vadd rTmp rTmp rLow, vxor rSum rSum rSum, vxor rP2 rP2 rP2,
     mhi rSum rD (X j), mhi rP2 rA o, mhiM rSum rT (oMT D + 32 * j)] ++
-  (if j < 7 then [vperm on (X (j + 1)) 0xb1, mlo rP2 rD (X (j + 1)), mlo rSum rA on, mloM rP2 rT (oMT D + 32 * (j + 1))]
+  (if j < S.L - 1 then
+    [vperm on (X (j + 1)) 0xb1, mlo rP2 rD (X (j + 1)), mlo rSum rA on, mloM rP2 rT (oMT D + 32 * (j + 1))]
     else []) ++
   [vadd rSum rSum rP2, vsub rSum rSum rTmp] ++
-  (if j = 6 then [vsub rSum rSum rUnb6] else []) ++
-  (if j < 7 then [vadd rSum rSum rCarry, vsra rCarry rSum 52, vand (X j) rSum rMask]
+  (if j = S.L - 2 then [.evLoad rLow (sc (oU6 S D)), vsub rSum rSum rLow] else []) ++
+  (if j < S.L - 1 then [vadd rSum rSum rCarry, vsra rCarry rSum 52, vand (X j) rSum rMask]
     else [vsub rSum rSum rUnb, vadd (X j) rSum rCarry])
 
 /-- `X := (D X + A X' + T m) / 2^52`: limb `0`'s low halves (from `2^52 - 1`,
@@ -133,11 +162,11 @@ so that their carry counts `T m`'s low half) give `T` (`+ m'`, from `MI`) and
 the first carry. -/
 def update (D : Nat) : List Instr :=
   [vperm rO1 (X 0) 0xb1, .eop (.vmovdqa64 rLow rMask), mlo rLow rD (X 0), mlo rLow rA rO1, vsrl rCarry rLow 52,
-    .evLoad rT (sc (oMI D)), mloM rT rLow (oMI D)] ++
-  (List.range 8).flatMap fun j => limb D j (oReg j) (oReg (j + 1))
+    .evLoad rT (sc (oMI S D)), mloM rT rLow (oMI S D)] ++
+  (List.range S.L).flatMap fun j => limb S D j (oReg j) (oReg (j + 1))
 
 /-- Limbs `0 … 2` of the update into `CW`. -/
-def cwStores (D : Nat) : List Instr := (List.range 3).map fun j => .evStore (sc (oCW D + 32 * j)) (X j)
+def cwStores (D : Nat) : List Instr := (List.range 3).map fun j => .evStore (sc (oCW S D + 32 * j)) (X j)
 
 /-! ## The matrix in lanes -/
 
@@ -146,40 +175,42 @@ def buildOne (dst : VReg) (a b : Reg) : List Instr :=
   [.eop (.vmovq rTmp a), .eop (.vmovq rO2 b), vperm rLow rO2 0x51, vor rLow rLow rTmp, vperm rTmp rTmp 0x44,
     vperm rO2 rO2 0x11, vor rTmp rTmp rO2, vadd dst rTmp rLow]
 
-/-- `D`, `A` from `r9`–`r12` (negated), their sign masks, and `UNB`, `UNB6`. -/
+/-- `D`, `A` from `r9`–`r12` (negated), their sign masks, `UNB`, and `UNB6` into its slot. -/
 def build (D : Nat) : List Instr :=
   buildOne rD .r9 .r12 ++ buildOne rA .r10 .r11 ++
-  [vsra rMD rD 63, vsra rMA rA 63, vadd rLow rD rA, vsra rUnb rLow 1, .evBroadcastLoad rTmp (sc (oBS D)),
-    vsub rUnb rUnb rTmp, vsll rUnb6 rLow 63, vsrl rUnb6 rUnb6 12]
+  [vsra rMD rD 63, vsra rMA rA 63, vadd rLow rD rA, vsra rUnb rLow 1, .evBroadcastLoad rTmp (sc (oBS S D)),
+    vsub rUnb rUnb rTmp, vsll rLow rLow 63, vsrl rLow rLow 12, .evStore (sc (oU6 S D)) rLow]
 
 def negs : List Instr := [.neg .r9, .neg .r10, .neg .r11, .neg .r12]
 
-/-- The last batch's matrix (`18` steps) times `2^33`. -/
-def shl33 : List Instr := [.shift .shl .r9 33, .shift .shl .r10 33, .shift .shl .r11 33, .shift .shl .r12 33]
+/-- The last batch's matrix (`lastN` steps) times `2^(51 - lastN)`. -/
+def shlLast : List Instr :=
+  [.shift .shl .r9 (51 - S.lastN), .shift .shl .r10 (51 - S.lastN), .shift .shl .r11 (51 - S.lastN),
+    .shift .shl .r12 (51 - S.lastN)]
 
 /-! ## The next batch's low words -/
 
 /-- Words `w0`, `w1` of a lane of `CW` (limbs `0 … 2`): `l0 + 2^52 l1`, `l1 / 2^12 + 2^40 l2`. -/
 def lwWords (D lane w0 w1 : Nat) : List Instr :=
-  [.mov .rcx (.mem (sc (oCW D + lane))), .mov .rax (.mem (sc (oCW D + 32 + lane))), .mov .rdx (.reg .rax),
+  [.mov .rcx (.mem (sc (oCW S D + lane))), .mov .rax (.mem (sc (oCW S D + 32 + lane))), .mov .rdx (.reg .rax),
     .shift .shl .rax 52, .alu .or .rcx (.reg .rax), .store (sc w0) .rcx, .shift .shr .rdx 12,
-    .mov .rax (.mem (sc (oCW D + 64 + lane))), .shift .shl .rax 40, .alu .or .rdx (.reg .rax), .store (sc w1) .rdx]
+    .mov .rax (.mem (sc (oCW S D + 64 + lane))), .shift .shl .rax 40, .alu .or .rdx (.reg .rax), .store (sc w1) .rdx]
 
 /-- `dst = -((a F + b G) >> 51) mod 2^64`, from `F`'s and `G`'s two words at `ST`. -/
 def lwOut (D : Nat) (a b dst : Reg) : List Instr :=
-  [.mov .rcx (.mem (sc (oST D))), .mov .rax (.reg a), .mul .rcx, .mov .rsi (.reg .rax), .mov .r8 (.reg .rdx),
-    .mov .rax (.mem (sc (oST D + 8))), .imul .rax a, .alu .add .r8 (.reg .rax),
+  [.mov .rcx (.mem (sc (oST S D))), .mov .rax (.reg a), .mul .rcx, .mov .rsi (.reg .rax), .mov .r8 (.reg .rdx),
+    .mov .rax (.mem (sc (oST S D + 8))), .imul .rax a, .alu .add .r8 (.reg .rax),
     .mov .rax (.reg a), .shift .sar .rax 63, .alu .and .rax (.reg .rcx), .alu .sub .r8 (.reg .rax),
-    .mov .rcx (.mem (sc (oST D + 16))), .mov .rax (.reg b), .mul .rcx, .alu .add .rsi (.reg .rax),
+    .mov .rcx (.mem (sc (oST S D + 16))), .mov .rax (.reg b), .mul .rcx, .alu .add .rsi (.reg .rax),
     .alu .adc .r8 (.reg .rdx),
-    .mov .rax (.mem (sc (oST D + 24))), .imul .rax b, .alu .add .r8 (.reg .rax),
+    .mov .rax (.mem (sc (oST S D + 24))), .imul .rax b, .alu .add .r8 (.reg .rax),
     .mov .rax (.reg b), .shift .sar .rax 63, .alu .and .rax (.reg .rcx), .alu .sub .r8 (.reg .rax),
     .shld .r8 .rsi 13, .neg .r8, .mov dst (.reg .r8)]
 
 /-- `r14`, `r15`: the low words of the next batch's `f`, `g`. -/
 def lowWords (D : Nat) : List Instr :=
-  lwWords D 0 (oST D) (oST D + 8) ++ lwWords D 8 (oST D + 16) (oST D + 24) ++
-  lwOut D .r9 .r10 .r14 ++ lwOut D .r11 .r12 .r15
+  lwWords S D 0 (oST S D) (oST S D + 8) ++ lwWords S D 8 (oST S D + 16) (oST S D + 24) ++
+  lwOut S D .r9 .r10 .r14 ++ lwOut S D .r11 .r12 .r15
 
 /-! ## The divsteps -/
 
@@ -221,80 +252,85 @@ def chunkR (n : Nat) (first last : Bool) : List Instr :=
 def stepsFull : List Instr :=
   chunkR 15 true false ++ chunkR 15 false false ++ chunkR 15 false false ++ chunkR 6 false true
 
-/-- The last batch's `18` steps. -/
-def stepsLast : List Instr := chunkR 15 true false ++ chunkR 3 false true
+/-- The last batch's `lastN` steps. -/
+def stepsLast : List Instr := chunkR 15 true false ++ chunkR (S.lastN - 15) false true
 
 /-- A batch's update (with `CW`) and divsteps. -/
 def iter (D : Nat) (steps : List Instr) : List Instr :=
-  [.alu .xor .rbx (.imm (-1))] ++ Impl.Weave.weave (update D ++ cwStores D) steps ++ [.alu .xor .rbx (.imm (-1))]
+  [.alu .xor .rbx (.imm (-1))] ++ Impl.Weave.weave (update S D ++ cwStores S D) steps ++ [.alu .xor .rbx (.imm (-1))]
 
-/-- The count of full batches left, at `oCnt`, less one, through `rax`: loaded and stored back
-rather than decremented in memory, so that its flags are as public as the count. -/
-def cntDec (D : Nat) : List Instr :=
-  [.mov .rax (.mem (sc (oCnt D))), .alu .sub .rax (.imm 1), .store (sc (oCnt D)) .rax]
+/-- The count of full batches left, in `xmm0`, less one, through `rax`: in a register rather than
+in memory, so that it stays public where the working space's address is not known to the
+constant-time check (after code that moves `rdi` by a register). -/
+def cntDec : List Instr :=
+  [.movqR .rax .xmm0, .alu .sub .rax (.imm 1), .xop (.movq .xmm0 .rax)]
 
 /-- A batch of `51` steps, then the next's low words and matrix, and the count. -/
 def batchFull (D : Nat) : List Instr :=
-  iter D stepsFull ++ lowWords D ++ negs ++ build D ++ cntDec D
+  iter S D stepsFull ++ lowWords S D ++ negs ++ build S D ++ cntDec
 
-/-- The batch of `18` steps. -/
-def batchLast (D : Nat) : List Instr := iter D stepsLast ++ shl33 ++ negs ++ build D
+/-- The last batch. -/
+def batchLast (D : Nat) : List Instr := iter S D (stepsLast S) ++ shlLast S ++ negs ++ build S D
 
 /-! ## The start and the end -/
 
-/-- Limb `j` of the six words at `src` into `rax`, through `rdx`; `rcx = 2^52 - 1`, `r8 = 2^51`. -/
+/-- Limb `j` of the `W` words at `src` into `rax`, through `rdx`; `rcx = 2^52 - 1`, `r8 = 2^51`. -/
 def limbOf (src j : Nat) : List Instr :=
-  match j with
-  | 0 => [.mov .rax (.mem (sc src)), .alu .and .rax (.reg .rcx)]
-  | 5 => [.mov .rax (.mem (sc (src + 32))), .shift .shr .rax 4, .alu .and .rax (.reg .rcx)]
-  | 7 => [.mov .rax (.mem (sc (src + 40))), .shift .shr .rax 44, .alu .add .rax (.reg .r8)]
-  | _ =>
-    let w := 52 * j / 64
+  let w := 52 * j / 64
+  let b := 52 * j % 64
+  if j = S.L - 1 then [.mov .rax (.mem (sc (src + 8 * w))), .shift .shr .rax b, .alu .add .rax (.reg .r8)]
+  else if b = 0 then [.mov .rax (.mem (sc (src + 8 * w))), .alu .and .rax (.reg .rcx)]
+  else if b + 52 ≤ 64 then [.mov .rax (.mem (sc (src + 8 * w))), .shift .shr .rax b, .alu .and .rax (.reg .rcx)]
+  else
     [.mov .rax (.mem (sc (src + 8 * (w + 1)))), .mov .rdx (.mem (sc (src + 8 * w))),
-      .shld .rax .rdx (64 - 52 * j % 64), .alu .and .rax (.reg .rcx)]
+      .shld .rax .rdx (64 - b), .alu .and .rax (.reg .rcx)]
 
 /-- The limbs of `m`, `x`, `0`, the seed into `X`; `CW`; `m`'s table and `m'`. -/
 def stage (P : InvCfg) (sd md : Nat) : List Instr :=
   let D := P.tbl
-  [.movImm64 .rax (2 ^ 51), .store (sc (oBS D)) .rax, .movImm64 .rax (2 ^ 52 - 1), .store (sc (oMS D)) .rax,
-    .evBroadcastLoad rMask (sc (oMS D)), .movImm64 .rcx (2 ^ 52 - 1), .movImm64 .r8 (2 ^ 51)] ++
-  ((List.range 8).flatMap fun j =>
-    limbOf P.M.mo j ++ [.store (sc (D + 32 * j)) .rax] ++ limbOf P.base j ++ [.store (sc (D + 32 * j + 8)) .rax] ++
-    limbOf sd j ++ [.store (sc (D + 32 * j + 24)) .rax] ++
-    (if j = 7 then [.store (sc (D + 32 * j + 16)) .r8]
+  [.movImm64 .rax (2 ^ 51), .store (sc (oBS S D)) .rax, .movImm64 .rax (2 ^ 52 - 1), .store (sc (oMS S D)) .rax,
+    .evBroadcastLoad rMask (sc (oMS S D)), .movImm64 .rcx (2 ^ 52 - 1), .movImm64 .r8 (2 ^ 51)] ++
+  ((List.range S.L).flatMap fun j =>
+    limbOf S P.M.mo j ++ [.store (sc (D + 32 * j)) .rax] ++ limbOf S P.base j ++ [.store (sc (D + 32 * j + 8)) .rax] ++
+    limbOf S sd j ++ [.store (sc (D + 32 * j + 24)) .rax] ++
+    (if j = S.L - 1 then [.store (sc (D + 32 * j + 16)) .r8]
       else [.alu32 .xor .rax (.reg .rax), .store (sc (D + 32 * j + 16)) .rax])) ++
-  (List.range 8).map (fun j => .evLoad (X j) (sc (D + 32 * j))) ++ cwStores D ++
-  ((List.range 8).flatMap fun j =>
-    [.mov .rax (.mem (sc (D + 32 * j)))] ++ (if j = 7 then [.alu .sub .rax (.reg .r8)] else []) ++
+  (List.range S.L).map (fun j => .evLoad (X j) (sc (D + 32 * j))) ++ cwStores S D ++
+  ((List.range S.L).flatMap fun j =>
+    [.mov .rax (.mem (sc (D + 32 * j)))] ++ (if j = S.L - 1 then [.alu .sub .rax (.reg .r8)] else []) ++
     [.store (sc (oMT D + 32 * j + 16)) .rax, .store (sc (oMT D + 32 * j + 24)) .rax, .alu32 .xor .rax (.reg .rax),
       .store (sc (oMT D + 32 * j)) .rax, .store (sc (oMT D + 32 * j + 8)) .rax]) ++
-  [.mov .rax (.mem (sc md)), .store (sc (oMI D + 16)) .rax, .store (sc (oMI D + 24)) .rax,
-    .alu32 .xor .rax (.reg .rax), .store (sc (oMI D)) .rax, .store (sc (oMI D + 8)) .rax]
+  [.mov .rax (.mem (sc md)), .store (sc (oMI S D + 16)) .rax, .store (sc (oMI S D + 24)) .rax,
+    .alu32 .xor .rax (.reg .rax), .store (sc (oMI S D)) .rax, .store (sc (oMI S D + 8)) .rax]
 
 /-- The start: the limbs, the first update's matrix `2^51 I`, the first low
 words, `d = 1` and the count of full batches. -/
 def start (P : InvCfg) (sd md : Nat) : List Instr :=
-  stage P sd md ++
+  stage S P sd md ++
   [.movImm64 .r9 (2 ^ 51), .mov .r12 (.reg .r9), .alu32 .xor .r10 (.reg .r10), .alu32 .xor .r11 (.reg .r11)] ++
-  lowWords P.tbl ++ negs ++ build P.tbl ++
-  [.mov32 .rbx (.imm 1), .mov32 .rax (.imm 17), .store (sc (oCnt P.tbl)) .rax]
+  lowWords S P.tbl ++ negs ++ build S P.tbl ++
+  [.mov32 .rbx (.imm 1), .mov32 .rax (.imm (S.full : Int)), .xop (.movq .xmm0 .rax)]
 
-/-- Word `i` of `a` (seven, in two's complement) from its limbs `L j` at
-`XE`, into `[sA + 8 i]`, through `rax`, `rcx` and `r8`. -/
+/-- Word `i` of `a` (`W + 1`, in two's complement) from its limbs `L j` at
+`XE`, into `[sA + 8 i]`, through `rax`, `rcx` and `r8`: the low limb's bits
+from bit `a` and the next one's shifted up `b`; word `4` takes three limbs;
+the word below the top takes the top limb less `2^51` into `rcx` (`r9 =
+2^51`), and the top word is `rcx` shifted down. -/
 def aWord (P : InvCfg) (i : Nat) : List Instr :=
-  let L (j : Nat) : Src := .mem (sc (oXE P.tbl + 32 * j + 16))
+  let L (j : Nat) : Src := .mem (sc (oXE S P.tbl + 32 * j + 16))
   let st : List Instr := [.store (sc (P.sA + 8 * i)) .r8]
-  match i with
-  | 0 => [.mov .r8 L0, .mov .rax (L 1), .shift .shl .rax 52, .alu .or .r8 (.reg .rax)] ++ st
-  | 1 => [.mov .r8 (L 1), .shift .shr .r8 12, .mov .rax (L 2), .shift .shl .rax 40, .alu .or .r8 (.reg .rax)] ++ st
-  | 2 => [.mov .r8 (L 2), .shift .shr .r8 24, .mov .rax (L 3), .shift .shl .rax 28, .alu .or .r8 (.reg .rax)] ++ st
-  | 3 => [.mov .r8 (L 3), .shift .shr .r8 36, .mov .rax (L 4), .shift .shl .rax 16, .alu .or .r8 (.reg .rax)] ++ st
-  | 4 => [.mov .r8 (L 4), .shift .shr .r8 48, .mov .rax (L 5), .shift .shl .rax 4, .alu .or .r8 (.reg .rax),
+  let k := 64 * i / 52
+  let a := 64 * i - 52 * k
+  let b := 52 * (k + 1) - 64 * i
+  if i = 0 then [.mov .r8 (L 0), .mov .rax (L 1), .shift .shl .rax 52, .alu .or .r8 (.reg .rax)] ++ st
+  else if i = 4 then
+    [.mov .r8 (L 4), .shift .shr .r8 48, .mov .rax (L 5), .shift .shl .rax 4, .alu .or .r8 (.reg .rax),
       .mov .rax (L 6), .shift .shl .rax 56, .alu .or .r8 (.reg .rax)] ++ st
-  | 5 => [.mov .rcx (L 7), .alu .sub .rcx (.reg .r9), .mov .r8 (L 6), .shift .shr .r8 8, .mov .rax (.reg .rcx),
-      .shift .shl .rax 44, .alu .or .r8 (.reg .rax)] ++ st
-  | _ => [.mov .r8 (.reg .rcx), .shift .sar .r8 20] ++ st
-where L0 : Src := .mem (sc (oXE P.tbl + 16))
+  else if i = S.W then [.mov .r8 (.reg .rcx), .shift .sar .r8 (64 * i - 52 * (S.L - 1))] ++ st
+  else if k + 1 = S.L - 1 then
+    [.mov .rcx (L (S.L - 1)), .alu .sub .rcx (.reg .r9), .mov .r8 (L k), .shift .shr .r8 a, .mov .rax (.reg .rcx),
+      .shift .shl .rax b, .alu .or .r8 (.reg .rax)] ++ st
+  else [.mov .r8 (L k), .shift .shr .r8 a, .mov .rax (L (k + 1)), .shift .shl .rax b, .alu .or .r8 (.reg .rax)] ++ st
 
 /-- The end: the last update; the sign of `f` into `r10`, then into the top
 two words of `sF` (a number of magnitude below `2^(64 n)`, of that sign);
@@ -303,13 +339,14 @@ after an odd number of updates) `-m`, whose top limb is below `-1`: the mask
 is all ones exactly when the top limb less `2^51` is `-1`, so that `finish`
 selects `a = 0` for `x = 0`, as `finish` needs. -/
 def finishI (P : InvCfg) : List Instr :=
-  update P.tbl ++
-  [.evStore (sc (oCW P.tbl)) (X 7), .mov .r10 (.mem (sc (oCW P.tbl))), .alu .sub .r10 (.mem (sc (oBS P.tbl))),
+  update S P.tbl ++
+  [.evStore (sc (oCW S P.tbl)) (X (S.L - 1)), .mov .r10 (.mem (sc (oCW S P.tbl))),
+    .alu .sub .r10 (.mem (sc (oBS S P.tbl))),
     .alu .add .r10 (.imm 1), .mov .rax (.reg .r10), .neg .rax, .alu .or .rax (.reg .r10), .shift .sar .rax 63,
     .alu .xor .rax (.imm (-1)), .mov .r10 (.reg .rax)] ++
-  (List.range 8).map (fun j => .evStore (sc (oXE P.tbl + 32 * j)) (X j)) ++
+  (List.range S.L).map (fun j => .evStore (sc (oXE S P.tbl + 32 * j)) (X j)) ++
   [.vop .vzeroupper, .movImm64 .r9 (2 ^ 51)] ++
-  (List.range 7).flatMap (aWord P) ++
+  (List.range (S.W + 1)).flatMap (aWord S P) ++
   [.store (sc (P.sF + 8 * P.M.n)) .r10, .store (sc (P.sF + 8 * P.M.n - 8)) .r10] ++ P.finish
 
 end InvIfma
@@ -320,16 +357,23 @@ open InvIfma
 
 variable (P : InvCfg)
 
-/-- The seed of the inversion in lanes: `2^19 R² mod m`. -/
-def seedOfI (m : Nat) : Nat := 2 ^ 19 * (2 ^ (64 * P.M.n)) ^ 2 % m
+/-- The shape of `P`'s inversion in lanes. -/
+def shape : Shape := Shape.ofN P.M.n
 
-/-- `[acc] = [base]^(p - 2)`, for six words and a seed: `17` batches of `51`
-divsteps and one of `18` (`885`), the updates in IFMA lanes. -/
+/-- The seed of the inversion in lanes: `2^(full + 2) R² mod m`. -/
+def seedOfI (m : Nat) : Nat := 2 ^ (P.shape.full + 2) * (2 ^ (64 * P.M.n)) ^ 2 % m
+
+/-- `[acc] = [base]^(p - 2)`, for six or nine words and a seed: `full`
+batches of `51` divsteps and one of `lastN`, the updates in IFMA lanes. -/
 def invI : Prog isa :=
   match P.seed with
   | some (sd, md) =>
-    .seq (.block (start P sd md)) (.seq (.loop (.block (batchFull P.tbl)) .ne) (.block (batchLast P.tbl ++ finishI P)))
+    .seq (.block (start P.shape P sd md))
+      (.seq (.loop (.block (batchFull P.shape P.tbl)) .ne) (.block (batchLast P.shape P.tbl ++ finishI P.shape P)))
   | none => .block []
+
+/-- The name of `invI`'s function: `vg_inv6_ifma`, `vg_inv9_ifma`. -/
+def invIName : String := s!"vg_inv{P.M.n}_ifma"
 
 end InvCfg
 

@@ -104,11 +104,15 @@ def SeedOkI (P : InvCfg) (size m : Nat) (mem : Mem) (base : Addr) : Prop :=
       (sd + 8 * P.M.n ≤ P.tbl ∨ P.tbl + invTbl P.M.n ≤ sd) ∧ (md + 8 ≤ P.tbl ∨ P.tbl + invTbl P.M.n ≤ md) ∧
       wordsVal mem base sd P.M.n = P.seedOfI m ∧ word mem base md = P.M.minv
 
+/-- The moduli the IFMA inversion takes: for six words above `2^364` (`2 ^ (64 n - 20)`), for nine words
+of 521 bits (above `2 ^ (64 n - 56)`, below `2 ^ (64 n - 55)`), so that its top limb's place is below `m`. -/
+def IShape (n m : Nat) : Prop :=
+  (n = 6 ∧ 2 ^ (64 * n - 20) < m) ∨ (n = 9 ∧ 2 ^ (64 * n - 56) < m ∧ m.log2 < 64 * n - 55)
+
 /-- The IFMA inversion (`InvCfg.invI`) leaves `[acc] = [base]^(m - 2)` (in Montgomery form), for
-six words and `m` above `2^364` (`2 ^ (64 n - 20)`): `invSoundI_of_prime` for a prime `m`
-(`InvIfmaMain.lean`). -/
+six or nine words and `m` as `IShape` says: `invSoundsI` for a prime `m` (`InvIfmaMain.lean`). -/
 def InvSoundI (m : Nat) [NeZero m] : Prop :=
-  ∀ {P : InvCfg} {base : Addr} {size : Nat}, InvLay P size → P.M.n = 6 → 2 ^ (64 * P.M.n - 20) < m →
+  ∀ {P : InvCfg} {base : Addr} {size : Nat}, InvLay P size → IShape P.M.n m →
     UnitMod m (2 ^ (64 * P.M.n)) →
     ∀ {s : State}, Scr s base size → ModOkW P.M size m s.mem base → wordsVal s.mem base P.base P.M.n < m →
       SeedOkI P size m s.mem base → WP isa (InvCfg.invI P) s fun s' =>

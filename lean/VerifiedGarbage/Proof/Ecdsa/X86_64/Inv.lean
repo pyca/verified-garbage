@@ -544,15 +544,15 @@ theorem invArgs_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base
     simpa only [slW, List.map_cons, List.map_nil, List.cons_append, List.nil_append] using hw
 
 /-- The call of the IFMA inversion (`Cfg.invIfma`): `invS_ok`'s result by `InvSoundI`, for six
-words and `m` above `2^364`. -/
+or nine words and `m` as `IShape` says. -/
 theorem invSI_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} {m : Nat} [NeZero m]
     (hMn : M.n = c.n) {jm : Nat} (hmo : M.mo = c.sl jm) (hjm : jm = MP ∨ jm = MN) (htmp : M.tmp = c.sl TMP)
-    {bs : Nat} (hb : bs = RZ ∨ bs = KM) (h6 : c.n = 6) (h364 : 2 ^ (64 * c.n - 20) < m) (hSI : InvSoundI m)
+    {bs : Nat} (hb : bs = RZ ∨ bs = KM) (hIS : IShape c.n m) (hSI : InvSoundI m)
     (hR : UnitMod m (2 ^ (64 * c.n)))
     {base : Addr} {s : State} (hs : Scr s base size)
     (hM : ModOkW M size m s.mem base) (hB : wordsVal s.mem base (c.sl bs) c.n < m) :
     WP isa ((.seq (.block (c.invArgs M bs ++ c.invConsts M ((c.invCfgS M m).seedOfI m)))
-      (.call "vg_inv6_ifma" (Cfg.invFnX (InvCfg.invI (c.invCfgS M m)))) : Prog isa)).inline s
+      (.call (c.invCfgS M m).invIName (Cfg.invFnX (InvCfg.invI (c.invCfgS M m)))) : Prog isa)).inline s
       fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧
         wordsVal s'.mem base (c.sl ACC) c.n < m ∧
         toM m (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
@@ -560,8 +560,11 @@ theorem invSI_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} 
   have h7 := hc.n10
   have hn := hs.nowrap
   have hm2 : 2 < m := by
-    have := Nat.one_lt_two_pow (n := 64 * c.n - 20) (by omega_using [h6])
-    omega_using [this, h364]
+    rcases hIS with ⟨h6, h364⟩ | ⟨h9, h464, -⟩
+    · have := Nat.one_lt_two_pow (n := 64 * c.n - 20) (by omega_using [h6])
+      omega_using [this, h364]
+    · have := Nat.one_lt_two_pow (n := 64 * c.n - 56) (by omega_using [h9])
+      omega_using [this, h464]
   show WP isa (.seq (.block (c.invArgs M bs ++ c.invConsts M _)) (Cfg.invFnX (InvCfg.invI (c.invCfgS M m)))) s _
   refine WP.seq ?_
   rw [WP.block_append_iff]
@@ -605,14 +608,17 @@ theorem invSI_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} 
     · show c.sl PT + 8 * M.n ≤ bitsAt c.n 3 ∨ _
       rw [hMn]; exact Or.inl (sl_below_bits c (i := PT) (by decide) 3 0)
     · show c.sl TMP + 8 ≤ bitsAt c.n 3 ∨ bitsAt c.n 3 + invTbl M.n ≤ c.sl TMP
-      have := tmp6_above h6
-      refine Or.inr ?_
-      rw [hMn, invTbl]; omega_using [this]
+      rcases hIS with ⟨h6, -⟩ | ⟨h9, -⟩
+      · have := tmp6_above h6
+        refine Or.inr ?_
+        rw [hMn, invTbl]; omega_using [this]
+      · refine Or.inl ?_
+        unfold Cfg.sl bitsAt slot; rw [h9]; decide
     · show wordsVal s₂.mem base (c.sl PT) M.n = _
       rw [hMn, v₁, Nat.mod_eq_of_lt]
       exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (by omega_using [hm2])) (Nat.le_of_lt hmP)
     · exact w₁
-  refine WP.mono (hSI (P := c.invCfgS M m) hL (hMn.trans h6) (by show 2 ^ (64 * M.n - 20) < m; rw [hMn]; exact h364)
+  refine WP.mono (hSI (P := c.invCfgS M m) hL (show IShape M.n m by rw [hMn]; exact hIS)
     (show UnitMod m (2 ^ (64 * M.n)) by rw [hMn]; exact hR) hs₂ hM₁
     (show wordsVal s₂.mem base (c.sl DY) M.n < m by rw [hMn, hrz]; exact hB) hSd)
     fun s' ⟨K, U, lt, v⟩ => by
@@ -630,7 +636,7 @@ configuration modulo `m` with the seed in `PT`'s slot and `-m⁻¹ mod 2^64` in
 theorem invS_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} {m : Nat} [NeZero m]
     (hMn : M.n = c.n) {jm : Nat} (hmo : M.mo = c.sl jm) (hjm : jm = MP ∨ jm = MN) (htmp : M.tmp = c.sl TMP)
     {bs : Nat} (hb : bs = RZ ∨ bs = KM) (hS : InvSound m)
-    (hI : c.invIfma = true → c.n = 6 ∧ 2 ^ (64 * c.n - 20) < m ∧ InvSoundI m)
+    (hI : c.invIfma = true → IShape c.n m ∧ InvSoundI m)
     (hOk : InvOk (InvCfg.ofMod { M with mo := c.sl DX } (c.sl ACC) (c.sl DY) (bitsAt c.n 3) m) m)
     (hm2 : 2 < m) (hR : UnitMod m (2 ^ (64 * c.n)))
     {base : Addr} {s : State} (hs : Scr s base size)
@@ -644,9 +650,9 @@ theorem invS_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} {
   have hn := hs.nowrap
   unfold Cfg.invCallS
   by_cases hif : c.invIfma = true
-  · obtain ⟨h6, h364, hSI⟩ := hI hif
+  · obtain ⟨hIS, hSI⟩ := hI hif
     rw [ite_eq_left_of_eq_true _ _ (eq_true hif)]
-    exact invSI_ok hc h9 h4 hMn hmo hjm htmp hb h6 h364 hSI hR hs hM hB
+    exact invSI_ok hc h9 h4 hMn hmo hjm htmp hb hIS hSI hR hs hM hB
   rw [ite_eq_right_of_eq_false _ _ (eq_false hif), hc.divCalls]
   show WP isa (.seq (.block (c.invArgs M bs ++ c.invConsts M _)) (Cfg.invFnX (InvCfg.inv (c.invCfgS M m)))) s _
   refine WP.seq ?_
@@ -723,7 +729,7 @@ theorem pPowFn_ok (hc : BaseCfgOk c) (hi : c.inverse ≠ none) {base : Addr} {s 
     · obtain ⟨h4, sp, ip⟩ := hc.inv h9
       rw [ite_eq_left_of_eq_true _ _ (eq_true hv)]
       exact invS_ok hc h9 h4 (M := c.MP') rfl (jm := MP) rfl (Or.inl rfl) rfl
-        (bs := RZ) (Or.inl rfl) sp (fun h => ⟨(hc.invI h).1, (hc.invI h).2.1, (hc.invI h).2.2.2.1⟩) ⟨ip.B1, ip.B16, ip.C, ip.Cpos, ip.Cn, ip.bound⟩ (by have := hc.p_ge; omega_arith) (unitMod_pow_two hc.p_odd (64 * c.n)) hs hM hB
+        (bs := RZ) (Or.inl rfl) sp (fun h => ⟨(hc.invI h).1, (hc.invI h).2.2.1⟩) ⟨ip.B1, ip.B16, ip.C, ip.Cpos, ip.Cn, ip.bound⟩ (by have := hc.p_ge; omega_arith) (unitMod_pow_two hc.p_odd (64 * c.n)) hs hM hB
     rw [ite_eq_right_of_eq_false _ _ (eq_false hv)]
     by_cases h6 : 6 ≤ c.n
     · exact WP.mono (invPFn_ok hc h6 h9 hs hM hB) fun _ h => h.2
@@ -760,7 +766,7 @@ theorem nPow_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base si
       obtain ⟨sn, iN⟩ := hc.inv_n h9
       rw [ite_eq_left_of_eq_true _ _ (eq_true hv)]
       exact invS_ok hc h9 h4 (M := c.MN') rfl (jm := MN) rfl (Or.inr rfl) rfl
-        (bs := KM) (Or.inr rfl) sn (fun h => ⟨(hc.invI h).1, (hc.invI h).2.2.1, (hc.invI h).2.2.2.2⟩) ⟨iN.B1, iN.B16, iN.C, iN.Cpos, iN.Cn, iN.bound⟩ (by have := hc.n_ge; omega_arith) (unitMod_pow_two hc.n_odd (64 * c.n)) hs hM hB
+        (bs := KM) (Or.inr rfl) sn (fun h => ⟨(hc.invI h).2.1, (hc.invI h).2.2.2⟩) ⟨iN.B1, iN.B16, iN.C, iN.Cpos, iN.Cn, iN.bound⟩ (by have := hc.n_ge; omega_arith) (unitMod_pow_two hc.n_odd (64 * c.n)) hs hM hB
     rw [ite_eq_right_of_eq_false _ _ (eq_false hv)]
     by_cases h6 : 6 ≤ c.n
     · exact WP.mono (invNFn_ok hc h6 h9 hs hM hB) fun _ h => h.2

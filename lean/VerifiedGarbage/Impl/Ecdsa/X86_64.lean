@@ -710,11 +710,11 @@ def invSharedName : String :=
   if c.n = 4 then "vg_inv4" else if c.n = 6 then "vg_inv6" else "vg_inv9"
 
 /-- `[ACC] = [base]^(m-2)` modulo `M`'s modulus `m`, by a call of the shared inversion
-(`vg_inv6_ifma` with `invIfma`). -/
+(`vg_inv6_ifma` or `vg_inv9_ifma` with `invIfma`). -/
 def invCallS (M : Mod) (m base : Nat) : Prog isa :=
   if c.invIfma then
     .seq (.block (c.invArgs M base ++ c.invConsts M ((c.invCfgS M m).seedOfI m)))
-      (.call "vg_inv6_ifma" (invFnX (InvCfg.invI (c.invCfgS M m))))
+      (.call (c.invCfgS M m).invIName (invFnX (InvCfg.invI (c.invCfgS M m))))
   else
   .seq (.block (c.invArgs M base ++ c.invConsts M ((c.invCfgS M m).seedOf m)))
     (.call c.invSharedName (invFnX (if c.divCalls then InvCfg.invD (c.invCfgS M m) else InvCfg.inv (c.invCfgS M m))))

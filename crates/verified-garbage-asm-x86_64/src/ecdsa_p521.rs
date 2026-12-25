@@ -538,6 +538,10 @@ pub(crate) mod vg_ecdsa_p521_sign_r;
 pub(crate) mod vg_ecdsa_p521_sign_scalar;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ecdsa_p521_sign_scalar_ifma.rs"]
+pub(crate) mod vg_ecdsa_p521_sign_scalar_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ecdsa_p521_verify_scalars.rs"]
 pub(crate) mod vg_ecdsa_p521_verify_scalars;
 

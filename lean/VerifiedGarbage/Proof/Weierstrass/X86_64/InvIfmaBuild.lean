@@ -61,34 +61,64 @@ theorem odd51 (S : Int) :
   have e : ((S % 2 ^ 64).toNat % 2) = (S % 2).toNat := by omega
   omega
 
-/-- `build`: the matrix `(u, v, q, r)`, negated in `r9`–`r12`, into lanes. -/
-theorem build_ok (s : State) (D : Nat) {u v q r : Int} (hM : MatOk u v q r)
+theorem build_eq (S : Shape) (D : Nat) : build S D = (buildOne rD .r9 .r12 ++ buildOne rA .r10 .r11 ++
+    ([vsra rMD rD 63, vsra rMA rA 63, vadd rLow rD rA, vsra rUnb rLow 1, .evBroadcastLoad rTmp (sc (oBS S D)),
+      vsub rUnb rUnb rTmp, vsll rLow rLow 63, vsrl rLow rLow 12] : List Instr)) ++
+    ([.evStore (sc (oU6 S D)) rLow] : List Instr) := by
+  simp only [build, List.append_assoc]; rfl
+
+theorem vy_withMem (s : State) (m : Mem) (r : VReg) : ({ s with mem := m } : State).vy r = s.vy r := by
+  cases r <;> rfl
+
+/-- `build`: the matrix `(u, v, q, r)`, negated in `r9`–`r12`, into lanes, and `UNB6` into its slot. -/
+theorem build_ok (S : Shape) (s : State) (D : Nat) {u v q r : Int} (hM : MatOk u v q r)
     (h9 : s.gpr .r9 = BitVec.ofInt 64 (-u)) (h10 : s.gpr .r10 = BitVec.ofInt 64 (-v))
     (h11 : s.gpr .r11 = BitVec.ofInt 64 (-q)) (h12 : s.gpr .r12 = BitVec.ofInt 64 (-r))
     (hmask : ∀ k < 4, qword256 (s.vy rMask) k = 0xFFFFFFFFFFFFF)
-    (hbs : InRegions (s.rd ++ s.wr) (s.ea (sc (oBS D))) 8) (hbv : s.mem.readW (s.ea (sc (oBS D))) 64 = 2 ^ 51) :
-    WP isa (.block (build D)) s fun t => BuildOk t u v q r ∧ (∀ j < 8, t.vy (X j) = s.vy (X j)) ∧
-      GV.gp t = GV.gp s ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
-  vrun [build, buildOne, hbs, hbv]
-  have := hM.r0; have := hM.r1; have := hM.lu; have := hM.lv; have := hM.lq; have := hM.lr
-  refine ⟨⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_,
-    fun k hk => ?_⟩, fun j hj => ?_⟩
-  rotate_left 6
-  · have hm' := hmask k hk; simp only [rMask, vr] at hm'
-    vread [hk, hm', q_movq, EOp.exec_gpr]
-  · rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7) with
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      vframe [X, rUnb6, rUnb, rD, rA, rMD, rMA, VReg.hi.injEq, VReg.lo.injEq, reduceCtorEq]
-  all_goals vread [hk, q_movq, EOp.exec_gpr, h9, h10, h11, h12]
-  all_goals rcases cases4 hk with rfl | rfl | rfl | rfl <;>
-    simp only [sel4, Nat.reducePow, Nat.reduceDiv, Nat.reduceMod, ↓reduceIte, dl, al, BitVec.or_zero,
-      BitVec.zero_or, Nat.reduceEqDiff, BitVec.add_zero, ← BitVec.ofInt_add, show min 63 64 = 63 from rfl,
-      show min 1 64 = 1 from rfl]
-  rotate_left 8
-  all_goals try (rw [sar1 (by omega) (by omega), show (2#64) ^ 51 = BitVec.ofInt 64 (2 ^ 51) by decide,
-    ← ofInt_sub64]; try (congr 1; omega))
-  all_goals try (rw [odd51]; try (congr 1; omega))
-  all_goals (congr 1; omega)
+    (hbs : InRegions (s.rd ++ s.wr) (s.ea (sc (oBS S D))) 8) (hbv : s.mem.readW (s.ea (sc (oBS S D))) 64 = 2 ^ 51)
+    (hu : InRegions s.wr (s.ea (sc (oU6 S D))) 32) :
+    WP isa (.block (build S D)) s fun t => BuildOk S t D u v q r ∧ (∀ j < 11, t.vy (X j) = s.vy (X j)) ∧
+      t.vy (.lo .xmm0) = s.vy (.lo .xmm0) ∧ GV.gp t = GV.gp s ∧ t.mem = s.mem.writeW (s.ea (sc (oU6 S D))) (t.vy rLow) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  rw [build_eq, WP.block_append_iff]
+  refine WP.mono (Q := fun (s₁ : State) => (∀ k < 4, qword256 (s₁.vy rD) k = BitVec.ofInt 64 (dl u v q r k)) ∧
+      (∀ k < 4, qword256 (s₁.vy rA) k = BitVec.ofInt 64 (al u v q r k)) ∧
+      (∀ k < 4, qword256 (s₁.vy rMD) k = (qword256 (s₁.vy rD) k).sshiftRight 63) ∧
+      (∀ k < 4, qword256 (s₁.vy rMA) k = (qword256 (s₁.vy rA) k).sshiftRight 63) ∧
+      (∀ k < 4, qword256 (s₁.vy rUnb) k = BitVec.ofInt 64 ((dl u v q r k + al u v q r k) / 2 - 2 ^ 51)) ∧
+      (∀ k < 4, qword256 (s₁.vy rLow) k = BitVec.ofInt 64 ((dl u v q r k + al u v q r k) % 2 * 2 ^ 51)) ∧
+      (∀ k < 4, qword256 (s₁.vy rMask) k = 0xFFFFFFFFFFFFF) ∧ (∀ j < 11, s₁.vy (X j) = s.vy (X j)) ∧
+      s₁.vy (.lo .xmm0) = s.vy (.lo .xmm0) ∧ GV.gp s₁ = GV.gp s ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr) ?_ ?_
+  · vrun [buildOne, hbs, hbv]
+    have := hM.r0; have := hM.r1; have := hM.lu; have := hM.lv; have := hM.lq; have := hM.lr
+    refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_,
+      fun k hk => ?_, fun j hj => ?_, ?_⟩
+    rotate_left 6
+    · have hm' := hmask k hk; simp only [rMask, vr] at hm'
+      vread [hk, hm', q_movq, EOp.exec_gpr]
+    · rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨
+        j = 10) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        vframe [X, rUnb, rD, rA, rMD, rMA, VReg.hi.injEq, VReg.lo.injEq, reduceCtorEq]
+    · vframe [rUnb, rD, rA, rMD, rMA, rLow, rTmp, VReg.hi.injEq, VReg.lo.injEq, reduceCtorEq]
+    all_goals vread [hk, q_movq, EOp.exec_gpr, h9, h10, h11, h12]
+    all_goals rcases cases4 hk with rfl | rfl | rfl | rfl <;>
+      simp only [sel4, Nat.reducePow, Nat.reduceDiv, Nat.reduceMod, ↓reduceIte, dl, al, BitVec.or_zero,
+        BitVec.zero_or, Nat.reduceEqDiff, BitVec.add_zero, ← BitVec.ofInt_add, show min 63 64 = 63 from rfl,
+        show min 1 64 = 1 from rfl]
+    rotate_left 8
+    all_goals try (rw [sar1 (by omega) (by omega), show (2#64) ^ 51 = BitVec.ofInt 64 (2 ^ 51) by decide,
+      ← ofInt_sub64]; try (congr 1; omega))
+    all_goals try (rw [odd51]; try (congr 1; omega))
+    all_goals (congr 1; omega)
+  · rintro s₁ ⟨hd, ha, hmd, hma, hunb, hlow, hmk, hX, hx0, hgp, hm, hrd, hwr⟩
+    have hu' : InRegions s₁.wr (s₁.ea (sc (oU6 S D))) 32 := by rw [hwr, ea_eq_of_gp hgp]; exact hu
+    apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, reduceExec, State.store256, hu', ↓reduceIte,
+      Option.some.injEq, exists_eq_left']
+    refine ⟨⟨hd, ha, hmd, hma, hunb, fun k hk => ?_, hmk⟩, fun j hj => (hX j hj), hx0, hgp, ?_, hrd, hwr⟩
+    · show qword256 ((s₁.mem.writeW (s₁.ea (sc (oU6 S D))) (s₁.vy rLow)).readW (s₁.ea (sc (oU6 S D))) 256) k = _
+      rw [Mem.readW_writeW_self _ _ 32 _ (by decide)]; exact hlow k hk
+    · show s₁.mem.writeW (s₁.ea (sc (oU6 S D))) (s₁.vy rLow) = s.mem.writeW (s.ea (sc (oU6 S D))) (s₁.vy rLow)
+      rw [hm, ea_eq_of_gp hgp]
 
 /-- `negs`: `r9`–`r12` negated. -/
 theorem negs_ok (s : State) :

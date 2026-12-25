@@ -56,9 +56,9 @@ vg_ec_p521_public_key_ifma:
 	mov QWORD PTR [rdi+2224], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2232], rax
-	xor eax, eax
+	mov eax, 128
 	mov QWORD PTR [rdi+2240], rax
-	mov eax, 8388608
+	xor eax, eax
 	mov QWORD PTR [rdi+2248], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
@@ -70,7 +70,7 @@ vg_ec_p521_public_key_ifma:
 	mov QWORD PTR [rdi+2280], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2288], rax
-	call {vg_inv9}
+	call {vg_inv9_ifma}
 	call {vg_ec_p521_public_key_out_adx}
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1

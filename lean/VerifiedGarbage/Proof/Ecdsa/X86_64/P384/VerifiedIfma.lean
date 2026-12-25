@@ -209,7 +209,7 @@ theorem p384xs_ok (hI : InvSounds) (hII : InvSoundsI) : CfgOk p384xs where
     exact Proof.P384.prime_39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319),
     InvOk.ofMod (by decide +kernel) (by decide)⟩
   inv_n _ := ⟨@hI _ p384xs.C.n_ne_zero Proof.P384.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
-  invI _ := ⟨rfl, by decide +kernel, by decide +kernel, @hII _ _ (by
+  invI _ := ⟨Or.inl ⟨rfl, by decide +kernel⟩, Or.inl ⟨rfl, by decide +kernel⟩, @hII _ _ (by
     show IsPrime Spec.P384.curve.p
     rw [show Spec.P384.curve.p =
       39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319
