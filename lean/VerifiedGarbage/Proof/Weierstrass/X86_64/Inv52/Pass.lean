@@ -3,6 +3,10 @@ module
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Boundary
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.X86_64.Inline
+import VerifiedGarbage.Proof.Framework.X86_64.ResidueKeep
+public import VerifiedGarbage.Impl.Scrub.X86_64
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Side2
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Side1
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.VecRun
@@ -51,6 +55,17 @@ theorem Base.of {U : UIn} {s s' : State} (h : Base U s) (hv : ∀ r, s'.vy r = s
   intro k hk4
   obtain ⟨bM, bZ, bMi, bD, bB, bk1, bk2, bnd, bnc, bx⟩ := h k hk4
   simp only [qv_of_vy hv, hk]
+  refine ⟨bM, bZ, bMi, bD, bB, bk1, bk2, by rw [hm ND (by decide) (by decide)]; exact bnd,
+    by rw [hm NC (by decide) (by decide)]; exact bnc, fun j hj => ⟨(bx j hj).1, ?_⟩⟩
+  rw [hm _ (by simp only [MV]; omega) (by simp only [MV]; omega)]; exact (bx j hj).2
+
+theorem Base.ofK {U : UIn} {s s' : State} (h : Base U s) (hv : ∀ r, s'.vy r = s.vy r)
+    (hk1 : s'.kreg .k1 = s.kreg .k1) (hk2 : s'.kreg .k2 = s.kreg .k2)
+    (hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s'.mem (s'.gpr .rdi) o 256 = sl s.mem (s.gpr .rdi) o 256) :
+    Base U s' := by
+  intro k hk4
+  obtain ⟨bM, bZ, bMi, bD, bB, bk1, bk2, bnd, bnc, bx⟩ := h k hk4
+  simp only [qv_of_vy hv, hk1, hk2]
   refine ⟨bM, bZ, bMi, bD, bB, bk1, bk2, by rw [hm ND (by decide) (by decide)]; exact bnd,
     by rw [hm NC (by decide) (by decide)]; exact bnc, fun j hj => ⟨(bx j hj).1, ?_⟩⟩
   rw [hm _ (by simp only [MV]; omega) (by simp only [MV]; omega)]; exact (bx j hj).2
@@ -689,15 +704,19 @@ theorem PassPre.ofF {P : PIn} {s s' : State} (h : PassPre P s) (hg : ∀ r, r �
         exact hm o 64 (by decide) (by simp only [GAM128] at b; omega) (Or.inr (by simp only [G0, CSAVE] at a ⊢; omega))
   · rw [← hsp]; exact hm o 256 (by decide) (by omega) (Or.inr (by simp only [CSAVE]; omega))
 
-theorem PassPre.of {P : PIn} {s s' : State} (h : PassPre P s) (hg : ∀ r, r ≠ .rax → s'.gpr r = s.gpr r)
-    (hv : ∀ r, s'.vy r = s.vy r)
-    (hk : s'.kreg = s.kreg) (hw : s'.wr = s.wr)
-    (hm : ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (o + n / 8 ≤ CNT ∨ CSAVE ≤ o) →
-      sl s'.mem (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n) : PassPre P s' :=
-  h.ofF hg hv hk (by unfold FrameOk; rw [hw, hg .rdi (by decide)]; exact h.1.1) hm
+theorem PassPre.ofK {P : PIn} {s s' : State} (h : PassPre P s) (hg : ∀ r, r ≠ .rax → s'.gpr r = s.gpr r)
+    (hv : ∀ r, s'.vy r = s.vy r) (hk1 : s'.kreg .k1 = s.kreg .k1) (hk2 : s'.kreg .k2 = s.kreg .k2)
+    (hw : s'.wr = s.wr) (hm : s'.mem = s.mem) : PassPre P s' := by
+  obtain ⟨hSc, hB, hC, h11⟩ := h
+  have hsp : s.gpr .rdi = s'.gpr .rdi := (hg .rdi (by decide)).symm
+  have hF : FrameOk s' := by unfold FrameOk; rw [hw, hg .rdi (by decide)]; exact hSc.1
+  refine ⟨?_, hB.ofK hv hk1 hk2 fun o _ _ => by rw [hm, ← hsp], hC.of (hg _ (by decide)) (hg _ (by decide))
+      (hg _ (by decide)) (hg _ (by decide)), by rw [hm, ← hsp]; exact h11⟩
+  rw [← hsp]
+  exact hSc.of hF (hg _ (by decide)) (hg _ (by decide)) (hg _ (by decide))
+    (hg _ (by decide)) (hg _ (by decide)) fun o _ _ => by rw [hm]
 
 theorem zf_setFlags (t : State) (a b c d : Option Bool) : (t.setFlags a b c d).zf = c := rfl
-theorem zf_setMem' (t : State) (m : Mem) : (setMem t m).zf = t.zf := rfl
 theorem zf_setReg' (t : State) (r : Reg) (v : BitVec 64) : (t.setReg r v).zf = t.zf := rfl
 theorem zf_arithFlags' (t : State) (x : BitVec 64) (c o : Bool) : (arithFlags t x c o).zf = some (x == 0) := rfl
 
@@ -707,22 +726,41 @@ theorem ofNat_sub_one {m : Nat} (h1 : 1 ≤ m) (h2 : m < 2 ^ 64) :
   rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, show (1 : BitVec 64).toNat = 1 from rfl]
   omega
 
+theorem kmovw_ofNat {m : Nat} (h : m < 2 ^ 16) : kmovw (BitVec.ofNat 64 m) = BitVec.ofNat 64 m := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [kmovw, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+  omega
+
+theorem setK_k3 (s : State) (v : BitVec 64) : (s.setK .k3 v).kreg .k3 = v := by
+  simp only [State.setK, ↓reduceIte]
+
+theorem setK_k3_ne (s : State) (v : BitVec 64) {k : KReg} (h : k ≠ .k3) : (s.setK .k3 v).kreg k = s.kreg k := by
+  simp only [State.setK, h, ↓reduceIte]
+
+theorem gpr_setK' (s : State) (k : KReg) (v : BitVec 64) : (s.setK k v).gpr = s.gpr := rfl
+theorem zf_setK' (s : State) (k : KReg) (v : BitVec 64) : (s.setK k v).zf = s.zf := rfl
+theorem wr_setK' (s : State) (k : KReg) (v : BitVec 64) : (s.setK k v).wr = s.wr := rfl
+theorem mem_setK' (s : State) (k : KReg) (v : BitVec 64) : (s.setK k v).mem = s.mem := rfl
+
+/-- The count of passes, in `k3`. -/
+def Cnt (s : State) (m : Nat) : Prop := s.kreg .k3 = BitVec.ofNat 64 m
+
 /-- The counter's decrement. -/
-theorem dec_ok {s : State} (hF : FrameOk s) {m : Nat} (h1 : 1 ≤ m) (h2 : m < 2 ^ 64)
-    (hc : sl s.mem (s.gpr .rdi) CNT 64 = BitVec.ofNat 64 m) :
+theorem dec_ok {s : State} {m : Nat} (h1 : 1 ≤ m) (h2 : m < 2 ^ 16) (hc : Cnt s m) :
     WP isa (.block cntDec) s fun s' =>
-      (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ (∀ r, s'.vy r = s.vy r) ∧ s'.kreg = s.kreg ∧ s'.wr = s.wr ∧
-        isa.eval .ne s' = some (decide (m ≠ 1)) ∧
-        s'.mem = s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 CNT) (BitVec.ofNat 64 (m - 1)) := by
-  unfold FrameOk at hF
-  have r1 := fr_rw hF (o := CNT) (k := 8) (by decide)
-  have w1 := fr_wr hF (o := CNT) (k := 8) (by decide)
-  irun [cntDec, State.load64, ea_fr, r1, store64_setMem, w1, RegUpd.wr_setReg, RegUpd.wr_arithFlags,
-    RegUpd.gpr_setReg, RegUpd.gpr_arithFlags]
-  refine ⟨fun r hr => ?_, fun r => by cases r <;> rfl, rfl, rfl, ?_, ?_⟩
-  · simp only [gpr_setMem, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ↓reduceIte]
+      (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ (∀ r, s'.vy r = s.vy r) ∧ s'.kreg .k1 = s.kreg .k1 ∧
+        s'.kreg .k2 = s.kreg .k2 ∧ s'.wr = s.wr ∧ s'.mem = s.mem ∧ isa.eval .ne s' = some (decide (m ≠ 1)) ∧
+        Cnt s' (m - 1) := by
+  unfold Cnt at hc
+  have e : ((((s.kreg .k3).setWidth 16).setWidth 32).setWidth 64 : BitVec 64) = BitVec.ofNat 64 m := by
+    rw [hc]; apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+    omega
+  irun [cntDec, State.setReg32, RegUpd.wr_setReg, RegUpd.wr_arithFlags, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags]
+  refine ⟨fun r hr => ?_, fun r => rfl, setK_k3_ne _ _ (by decide), setK_k3_ne _ _ (by decide), rfl, rfl, ?_, ?_⟩
+  · simp only [gpr_setK', RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ↓reduceIte]
   · simp only [eval]
-    rw [zf_setMem', zf_setReg', zf_arithFlags', readW_sl, hc, ofNat_sub_one h1 h2]
+    rw [zf_setK', zf_setReg', zf_arithFlags', e, ofNat_sub_one h1 (by omega)]
     simp only [Option.map_some, Option.some.injEq]
     by_cases hm : m = 1
     · subst hm; decide
@@ -736,41 +774,69 @@ theorem dec_ok {s : State} (hF : FrameOk s) {m : Nat} (h1 : 1 ≤ m) (h2 : m < 2
         · rfl
         · exact absurd (beq_iff_eq.mp hb) this
       simp only [hb, Bool.not_false, ne_eq, hm, not_false_eq_true, decide_true]
-  · show (setMem _ _).mem = _
-    simp only [mem_setMem, readW_sl, hc, ofNat_sub_one h1 h2]
+  · unfold Cnt
+    rw [setK_k3]
+    simp only [e, ofNat_sub_one h1 (by omega)]
+    exact kmovw_ofNat (by omega)
+
+/-- An instruction that leaves `k3` as it is. -/
+def keepsK3 (i : Instr) : Bool := !(VG.Impl.Scrub.X86_64.kWrites i).testBit 3
+
+theorem exec_keepsK3 {i : Instr} (hi : keepsK3 i = true) {s t : State} (h : exec i s = some t) :
+    t.kreg .k3 = s.kreg .k3 :=
+  VG.X86_64.Residue.exec_kregQ (q := .k3) (by simpa [keepsK3, KReg.ctorIdx] using hi) h
+
+theorem execBlock_keepsK3 : ∀ {is : List Instr}, is.all keepsK3 = true → ∀ {s s' : State}
+    {t : List Leak}, execBlock isa is s = some (s', t) → s'.kreg .k3 = s.kreg .k3
+  | [], _, _, _, _, h => by simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at h; rw [h.1]
+  | i :: is, hs, s, s', t, h => by
+    simp only [List.all_cons, Bool.and_eq_true] at hs
+    simp only [execBlock] at h
+    split at h
+    · cases h
+    · rename_i s₁ he
+      simp only [Option.map_eq_some_iff, Prod.exists] at h
+      obtain ⟨s₂, t₂, h, he'⟩ := h
+      simp only [Prod.mk.injEq] at he'
+      rw [← he'.1]
+      exact (execBlock_keepsK3 hs.2 h).trans (exec_keepsK3 hs.1 he)
+
+theorem WP.k3Keep {is : List Instr} (hc : is.all keepsK3 = true) {s : State} {Q : State → Prop}
+    (h : WP isa (.block is) s Q) : WP isa (.block is) s fun t => Q t ∧ t.kreg .k3 = s.kreg .k3 := by
+  obtain ⟨t, s', e, q⟩ := h
+  refine ⟨t, s', e, q, ?_⟩
+  cases e with
+  | block e => exact execBlock_keepsK3 hc e
 
 /-- The slots the loop keeps: `RBP`'s, `BIASC`'s, from `MV` on. -/
 def LSlots (s s' : State) : Prop :=
-  ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (o + n / 8 ≤ CNT ∨ (BIASC ≤ o ∧ o + n / 8 ≤ ND) ∨ MV ≤ o) →
+  ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (o + n / 8 ≤ CSAVE ∨ (BIASC ≤ o ∧ o + n / 8 ≤ ND) ∨ MV ≤ o) →
     sl s'.mem (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n
 
 theorem pregs_rdi : Reg.rdi ∉ PRegs := by decide
 
+theorem pass_keepsK3 : pass.all keepsK3 = true := by lit_decide
+
 /-- The loop: `n0` passes, the counter from `n0` down. -/
-theorem loop_ok (P0 : PIn) {n0 : Nat} (h1 : 1 ≤ n0) (h2 : n0 < 2 ^ 63) {s : State} (h : PassPre P0 s)
-    (hc : sl s.mem (s.gpr .rdi) CNT 64 = BitVec.ofNat 64 n0) :
+theorem loop_ok (P0 : PIn) {n0 : Nat} (h1 : 1 ≤ n0) (h2 : n0 < 2 ^ 16) {s : State} (h : PassPre P0 s)
+    (hc : Cnt s n0) :
     WP isa (.loop (.block (pass ++ cntDec)) .ne) s fun s' =>
       PassPre (Nat.repeat PIn.next n0 P0) s' ∧ GKeep PRegs s s' ∧ LSlots s s' := by
   refine WP.loop (M := isa) (fun m (t : State) => 1 ≤ m ∧ m ≤ n0 ∧ PassPre (Nat.repeat PIn.next (n0 - m) P0) t ∧
-    sl t.mem (t.gpr .rdi) CNT 64 = BitVec.ofNat 64 m ∧ GKeep PRegs s t ∧ LSlots s t) ?_ n0 s
+    Cnt t m ∧ GKeep PRegs s t ∧ LSlots s t) ?_ n0 s
     ⟨h1, Nat.le_refl _, by rw [Nat.sub_self]; exact h, hc, fun _ _ => rfl, fun _ _ _ _ _ => rfl⟩
   intro m t ⟨m1, m2, hP, hcnt, hk, hl⟩
   rw [WP.block_append_iff]
-  refine (pass_ok _ hP).mono fun t1 ⟨hP1, k1, sl1⟩ => ?_
+  refine (WP.k3Keep pass_keepsK3 (pass_ok _ hP)).mono fun t1 ⟨⟨hP1, k1, sl1⟩, x1⟩ => ?_
   have sp1 : t1.gpr .rdi = t.gpr .rdi := k1 .rdi pregs_rdi
-  have c1 : sl t1.mem (t1.gpr .rdi) CNT 64 = BitVec.ofNat 64 m := by
-    rw [sp1, sl1 _ _ (by decide) (by decide) (Or.inl (by decide))]; exact hcnt
-  refine (dec_ok hP1.1.1 m1 (by omega) c1).mono fun t2 ⟨g2, v2, kr2, w2, e2, me2⟩ => ?_
-  have hP2 : PassPre (PIn.next (Nat.repeat PIn.next (n0 - m) P0)) t2 :=
-    hP1.of g2 v2 kr2 w2 fun o n a b c => by
-      rw [me2]
-      exact sl_write _ _ _ a (by omega) (by decide) (by simp only [CNT, CSAVE] at c ⊢; omega)
+  have c1 : Cnt t1 m := by unfold Cnt; rw [x1]; exact hcnt
+  refine (dec_ok m1 (by omega) c1).mono fun t2 ⟨g2, v2, k12, k22, w2, me2, e2, c2⟩ => ?_
+  have hP2 : PassPre (PIn.next (Nat.repeat PIn.next (n0 - m) P0)) t2 := hP1.ofK g2 v2 k12 k22 w2 me2
   have k2 : GKeep PRegs s t2 := fun y hy => by
     rw [g2 y (fun e => hy (e ▸ by decide)), k1 y hy, hk y hy]
   have sp2 : t.gpr .rdi = s.gpr .rdi := hk .rdi pregs_rdi
   have l2 : LSlots s t2 := fun o n a b c => by
-    rw [me2, sp1, sp2, sl_write _ _ _ a (by omega) (by decide) (by simp only [CNT, BIASC, ND, MV] at c ⊢; omega), ← sp2,
-      sl1 o n a b (by simp only [CNT, CSAVE] at c ⊢; omega), sp2]
+    rw [me2, ← sp2, sl1 o n a b (by simp only [CSAVE] at c ⊢; omega), sp2]
     exact hl o n a b c
   have e : PIn.next (Nat.repeat PIn.next (n0 - m) P0) = Nat.repeat PIn.next (n0 - (m - 1)) P0 := by
     rw [show n0 - (m - 1) = (n0 - m) + 1 by omega]; rfl
@@ -780,8 +846,7 @@ theorem loop_ok (P0 : PIn) {n0 : Nat} (h1 : 1 ≤ n0) (h2 : n0 < 2 ^ 63) {s : St
     left
     refine ⟨by rw [e2]; rfl, by rw [show n0 = n0 - (1 - 1) by omega]; exact hP2, k2, l2⟩
   · right
-    refine ⟨by rw [e2]; simp [hm], m - 1, by omega, by omega, by omega, hP2, ?_, k2, l2⟩
-    rw [me2, g2 .rdi (by decide), sl_write_self]
+    exact ⟨by rw [e2]; simp [hm], m - 1, by omega, by omega, by omega, hP2, c2, k2, l2⟩
 
 /-- The working area at `rdi`. -/
 def area (s : State) : Region := ⟨s.gpr .rdi, FRAME⟩
@@ -791,8 +856,8 @@ theorem FrameOk.covers {s : State} (h : FrameOk s) : Covers [area s] s.wr := by
   exact Covers.one ⟨r, hr, hc⟩
 
 /-- The passes, which write only the working area. -/
-theorem loop_frame (P0 : PIn) {n0 : Nat} (h1 : 1 ≤ n0) (h2 : n0 < 2 ^ 63) {s : State} (h : PassPre P0 s)
-    (hc : sl s.mem (s.gpr .rdi) CNT 64 = BitVec.ofNat 64 n0) :
+theorem loop_frame (P0 : PIn) {n0 : Nat} (h1 : 1 ≤ n0) (h2 : n0 < 2 ^ 16) {s : State} (h : PassPre P0 s)
+    (hc : Cnt s n0) :
     WP isa (.loop (.block (pass ++ cntDec)) .ne) s fun s' =>
       PassPre (Nat.repeat PIn.next n0 P0) s' ∧ GKeep PRegs s s' ∧ LSlots s s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
         Frame [area s] s.mem s'.mem := by

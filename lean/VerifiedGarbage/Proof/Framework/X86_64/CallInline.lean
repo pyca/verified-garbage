@@ -532,6 +532,7 @@ def Instr.rspFree : Instr → Bool
   | .kAddSub .. => true
   | .kAddSubBcst _ _ _ _ m => m.noRsp
   | .kmovwK _ r => r != .rsp
+  | .kmovwR d _ => d != .rsp
   | .decMem m => m.noRsp
   | _ => false
 
@@ -854,6 +855,10 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
   | kmovwK d r =>
     simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
     simp only [reduceExec, Option.map_some, setRsp_gpr hi, setK_setRsp]
+  | kmovwR d k =>
+    simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, Option.map_some, State.setReg32, setReg_setRsp hi]
+    rfl
   | decMem m =>
     simp only [reduceRspFree] at hi
     simp only [reduceExec, execDecMem, Option.map_bind, ea_setRsp hi]

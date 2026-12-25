@@ -1297,7 +1297,6 @@ theorem kmovw0 : ∀ k, k < 4 → (kmovw 0).getLsbD k = false := by decide
 the working space's words apart from the working area as they were. -/
 def StartPost (C : Cfg) (base : Addr) (Z : Nat) (s0 t : State) : Prop :=
   WS C t base Z ∧ t.gpr .rsp = s0.gpr .rsp ∧ t.rd = s0.rd ∧ t.wr = s0.wr ∧ PassPre (P0 C s0.mem base) t ∧
-    sl t.mem (t.gpr .rdi) CNT 64 = (BitVec.ofNat 32 C.passes).signExtend 64 ∧
     t.gpr .rbp = s0.gpr .rbp ∧ sl t.mem (t.gpr .rdi) SAV 64 = s0.gpr .rbx ∧
     sl t.mem (t.gpr .rdi) (SAV + 8) 64 = s0.gpr .r12 ∧ sl t.mem (t.gpr .rdi) (SAV + 16) 64 = s0.gpr .r13 ∧
     sl t.mem (t.gpr .rdi) (SAV + 24) 64 = s0.gpr .r15 ∧ sl t.mem (t.gpr .rdi) BIASC 64 = 0x8000000000000 ∧
@@ -1326,7 +1325,7 @@ theorem startW_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .
   rw [start_eq, List.append_assoc, WP.block_append_iff]
   refine (adi_ok C hdi hw hn hZ hfb).mono fun t1 ⟨hs1, g1, r1, m1⟩ => ?_
   rw [WP.block_append_iff]
-  refine (hdrA_ok C hs1).mono fun t2 ⟨k2, r2, g2, h15, sK60, sSAV, sS8, sS16, sS24, sBI, sCNT, kp2⟩ => ?_
+  refine (hdrA_ok C hs1).mono fun t2 ⟨k2, r2, g2, h15, sK60, sSAV, sS8, sS16, sS24, sBI, kp2⟩ => ?_
   have FA : Fr base Z [.rax, .r15] wA (fun _ => false) (fun _ => false) t1 t2 :=
     Fr.ofRestM k2 g2 r2 fun o h8 ho hW => by
       simp only [wA, decide_eq_false_iff_not, not_or] at hW
@@ -1442,7 +1441,7 @@ theorem startW_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .
   have e2 : t2.gpr .rdi = t1.gpr .rdi := FA.sk.rdi
   refine ⟨T1.sk.scr hs1, T1.sk.rsp.trans (g1 .rsp (by decide)),
     T1.sk.rd.trans (congrArg (fun x => x.2.2.2.2.2.2.2.1) r1),
-    T1.sk.wr.trans (congrArg (fun x => x.2.2.2.2.2.2.2.2.1) r1), ⟨?_, fun k hk => ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_,
+    T1.sk.wr.trans (congrArg (fun x => x.2.2.2.2.2.2.2.2.1) r1), ⟨?_, fun k hk => ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_,
     ?_, fun d hd h => wsT T1 d hd h, frame_area T1.sk.rdi.symm (m1 ▸ T1.sk.fr)⟩
   · refine ⟨(T1.sk.scr hs1).frame, rfl, ?_, ?_, ?_, ?_, trivial⟩
     · rw [e12, wmo12]; rfl
@@ -1492,7 +1491,6 @@ theorem startW_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .
     show (⟨t13.gpr .r9, t13.gpr .rbx, t13.gpr .r11⟩ : Regs Word) = (P0 C s0.mem base).w
     rw [e9, ebx, ebp, wmo12, wx12, ← FW.ks K60 (by decide) (by decide) (by decide), ← FW.sk.rdi, k60]; rfl
   · rw [T2.sk.rdi, T2.ks K60 (by decide) (by decide) (by decide), e2]; exact sK60
-  · rw [T2.sk.rdi, T2.ks CNT (by decide) (by decide) (by decide), e2]; exact sCNT
   · rw [T1.gk .rbp (by decide), g1 .rbp (by decide)]
   · rw [T2.sk.rdi, T2.ks SAV (by decide) (by decide) (by decide), e2, sSAV, g1 .rbx (by decide)]
   · rw [T2.sk.rdi, T2.ks (SAV + 8) (by decide) (by decide) (by decide), e2, sS8, g1 .r12 (by decide)]
@@ -1892,6 +1890,20 @@ theorem val6_congr {m m' : Mem} {base : Addr} {o : Nat} (h : ∀ i, i < 6 → Wb
   simp only [val6, h 0 (by decide), h 1 (by decide), h 2 (by decide), h 3 (by decide), h 4 (by decide),
     h 5 (by decide)]
 
+theorem cntInit_ok (C : Cfg) (t : State) (hp : C.passes < 2 ^ 16) :
+    WP isa (.block (cntInit C)) t fun t' =>
+      (∀ r, r ≠ .rax → t'.gpr r = t.gpr r) ∧ (∀ r, t'.vy r = t.vy r) ∧ t'.kreg .k1 = t.kreg .k1 ∧
+        t'.kreg .k2 = t.kreg .k2 ∧ t'.wr = t.wr ∧ t'.rd = t.rd ∧ t'.mem = t.mem ∧ Cnt t' C.passes := by
+  irun [cntInit, RegUpd.wr_setReg, RegUpd.gpr_setReg]
+  refine ⟨fun r hr => ?_, fun r => rfl, setK_k3_ne _ _ (by decide), setK_k3_ne _ _ (by decide), rfl, rfl, rfl, ?_⟩
+  · simp only [gpr_setK', RegUpd.gpr_setReg, hr, ↓reduceIte]
+  · unfold Cnt
+    rw [setK_k3, ← kmovw_ofNat hp]
+    congr 1
+    apply BitVec.eq_of_toNat_eq
+    simp [BitVec.toNat_setWidth]
+    omega
+
 theorem code_ws (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .rdi = base)
     (hw : (⟨base, Z⟩ : Region) ∈ s0.wr) (hn : base.toNat + Z ≤ 2 ^ 64) (hZ : C.fb + FRAME ≤ Z)
     (hfb : C.fb < 2 ^ 31) (hmo : C.mo + 48 ≤ Z) (hx : C.x + 48 ≤ Z) (hst : C.st + 48 ≤ Z) (hmi8 : C.minv + 8 ≤ Z)
@@ -1912,10 +1924,22 @@ theorem code_ws (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .rd
       VG.Proof.Mont.wordsVal t.mem base C.out 6 < M ∧
       (x = 0 → VG.Proof.Mont.wordsVal t.mem base C.out 6 = 0) ∧
       (Nat.gcd M x = 1 → (M : Int) ∣ (VG.Proof.Mont.wordsVal t.mem base C.out 6 : Int) * 2 ^ 19 * x - st) := by
-  refine WP.seq ((startW_ok C hdi hw hn hZ hfb hmo hx hst hmi8 amo ax ast ami).mono fun t1 hp => ?_)
-  obtain ⟨hs1, sp1, rd1, wr1, hP1, cnt1, bp1, sSAV, sS8, sS16, sS24, sBI, ws1, fs1⟩ := hp
-  have hcnt : sl t1.mem (t1.gpr .rdi) CNT 64 = BitVec.ofNat 64 C.passes := by
-    rw [cnt1]; exact sx_fb (by omega)
+  unfold Impl.Weierstrass.X86_64.Inv52.code
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine (startW_ok C hdi hw hn hZ hfb hmo hx hst hmi8 amo ax ast ami).mono fun t0 hp => ?_
+  refine (cntInit_ok C t0 (by omega)).mono fun t1 ⟨g01, v01, k101, k201, w01, rd01, m01, hcnt⟩ => ?_
+  obtain ⟨hs0, sp1, rd1, wr1, hP0, bp1, sSAV, sS8, sS16, sS24, sBI, ws1, fs1⟩ := hp
+  have di01 : t1.gpr .rdi = t0.gpr .rdi := g01 .rdi (by decide)
+  have hs1 : WS C t1 base Z := hs0.of di01 w01
+  have hP1 : PassPre (P0 C s0.mem base) t1 := hP0.ofK g01 v01 k101 k201 w01 m01
+  rw [← m01, ← di01] at sSAV sS8 sS16 sS24 sBI
+  rw [← g01 .rsp (by decide)] at sp1
+  rw [← g01 .rbp (by decide)] at bp1
+  rw [← rd01] at rd1
+  rw [← w01] at wr1
+  rw [← m01] at ws1
+  replace fs1 : Frame [area t1] s0.mem t1.mem := by unfold area; rw [di01, m01]; exact fs1
   refine WP.seq ((loop_frame _ (by omega) (by omega) hP1 hcnt).mono fun t2 ⟨hP2, k2, l2, rd2, wr2, fr2⟩ => ?_)
   have di21 : t2.gpr .rdi = t1.gpr .rdi := k2 .rdi pregs_rdi
   have hs2 : WS C t2 base Z := hs1.of di21 wr2
@@ -1947,7 +1971,7 @@ theorem code_ws (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .rd
     rw [tw _ hmi8 ami, tw _ (by omega) (by omega)]; exact hmi
   refine (fin_ok C hs2 hP2 hb2 hf hD hMv (by linarith) hM0 hMo hMb hmi2 hfb hmo hmi8 hout amo ami aout).mono
     fun t ⟨b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, v1, v2, v3⟩ => ?_
-  have slt : ∀ o, (o + 8 ≤ CNT ∨ MV ≤ o) → o + 8 < 2 ^ 62 →
+  have slt : ∀ o, (o + 8 ≤ CSAVE ∨ MV ≤ o) → o + 8 < 2 ^ 62 →
       sl t2.mem (t2.gpr .rdi) o 64 = sl t1.mem (t1.gpr .rdi) o 64 := fun o h h' => by
     rw [di21, l2 o 64 (by decide) (by omega) (by rcases h with h | h <;> [exact Or.inl h; exact Or.inr (Or.inr h)])]
   refine ⟨by rw [b1, k2 .rbp (by decide), bp1], by rw [b2, slt SAV (by decide) (by decide), sSAV],
