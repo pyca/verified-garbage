@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
+public import VerifiedGarbage.Impl.ForwardCall.X86_64
 public import VerifiedGarbage.Impl.Bignum.X86_64.MontFn
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Generation.Init
@@ -109,28 +110,40 @@ def sievedParameterSearch (v : VecLevel) (mulName : String) (mul : Prog isa) (pr
   Impl.Frame.X86_64.goFramed (sievedParameterSearch.body v mulName mul prepareName roundName round)
 
 /-- `Spec.Ffdh.checkPublicApi`'s function as emitted, over the Montgomery
-multiplication `mul` and the exponentiation `ex`, its cleanup at the level
-`v`. -/
-def checkPublic (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll v 32 8 (Domain.CheckPublic.code mul ex (r2 mul .call))
+multiplication `mul` and the exponentiation `ex`: inside a frame record in
+Go's shape (`goFramed`), a forwarding call copies its 1 stack argument
+to its code, the internal function `name`, then its cleanup at the level `v`. -/
+def checkPublic (v : VecLevel) (name : String) (mul : Nat → Nat → Nat → Prog isa)
+    (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll v 32 24 <|
+    ForwardCall.X86_64.forwardG 8 16 1 name (Domain.CheckPublic.code mul ex (r2 mul .call))
 
 /-- `Spec.Ffdh.exchangeApi`'s function as emitted, over the Montgomery
-multiplication `mul` and the exponentiation `ex`, its cleanup at the level
-`v`. -/
-def exchange (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll v 32 8 (Domain.Exchange.code mul ex (r2 mul .call))
+multiplication `mul` and the exponentiation `ex`: inside a frame record in
+Go's shape (`goFramed`), a forwarding call copies its 5 stack arguments
+to its code, the internal function `name`, then its cleanup at the level `v`. -/
+def exchange (v : VecLevel) (name : String) (mul : Nat → Nat → Nat → Prog isa)
+    (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll v 32 56 <|
+    ForwardCall.X86_64.forwardG 40 16 5 name (Domain.Exchange.code mul ex (r2 mul .call))
 
 /-- `Spec.Ffdh.checkPrivateApi`'s function as emitted, over the Montgomery
-multiplication `mul` and the exponentiation `ex`, its cleanup at the level
-`v`. -/
-def checkPrivate (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll v 32 8 (Domain.CheckPrivate.code mul ex (r2 mul .call))
+multiplication `mul` and the exponentiation `ex`: inside a frame record in
+Go's shape (`goFramed`), a forwarding call copies its 3 stack arguments
+to its code, the internal function `name`, then its cleanup at the level `v`. -/
+def checkPrivate (v : VecLevel) (name : String) (mul : Nat → Nat → Nat → Prog isa)
+    (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll v 32 40 <|
+    ForwardCall.X86_64.forwardG 24 16 3 name (Domain.CheckPrivate.code mul ex (r2 mul .call))
 
 /-- `Spec.Ffdh.derivePublicApi`'s function as emitted, over the Montgomery
-multiplication `mul` and the exponentiation `ex`, its cleanup at the level
-`v`. -/
-def derivePublic (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll v 32 8 (Domain.DerivePublic.code mul ex (r2 mul .call))
+multiplication `mul` and the exponentiation `ex`: inside a frame record in
+Go's shape (`goFramed`), a forwarding call copies its 3 stack arguments
+to its code, the internal function `name`, then its cleanup at the level `v`. -/
+def derivePublic (v : VecLevel) (name : String) (mul : Nat → Nat → Nat → Prog isa)
+    (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll v 32 40 <|
+    ForwardCall.X86_64.forwardG 24 16 3 name (Domain.DerivePublic.code mul ex (r2 mul .call))
 
 /-- `Spec.Ffdh.checkDomainApi`'s function as emitted, over the Montgomery
 multiplication `mul` and the exponentiation `ex`, its cleanup at the level

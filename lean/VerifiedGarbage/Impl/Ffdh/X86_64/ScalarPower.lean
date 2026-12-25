@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Impl.ForwardCall.X86_64
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Fn
 public import VerifiedGarbage.Impl.Bignum.X86_64.MontFn
 
@@ -48,12 +50,18 @@ namespace VG.Impl.Ffdh.X86_64.Fn
 open VG.X86_64 VG.Impl.Scrub.X86_64
 
 /-- Scalar private-key import with its common power shared. -/
-def checkPrivateScalar : Prog isa := scrubAll .sse 32 16 ScalarPower.privateCode
+def checkPrivateScalar : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll .sse 32 48 <|
+    ForwardCall.X86_64.forwardG 24 16 3 "vg_ffdh_check_private_body" ScalarPower.privateCode
 
 /-- Scalar public-key derivation with its common power shared. -/
-def derivePublicScalar : Prog isa := scrubAll .sse 32 16 ScalarPower.deriveCode
+def derivePublicScalar : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll .sse 32 48 <|
+    ForwardCall.X86_64.forwardG 24 16 3 "vg_ffdh_derive_public_body" ScalarPower.deriveCode
 
 /-- Scalar exchange with its common power shared. -/
-def exchangeScalar : Prog isa := scrubAll .sse 32 16 ScalarPower.exchangeCode
+def exchangeScalar : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll .sse 32 64 <|
+    ForwardCall.X86_64.forwardG 40 16 5 "vg_ffdh_exchange_body" ScalarPower.exchangeCode
 
 end VG.Impl.Ffdh.X86_64.Fn
