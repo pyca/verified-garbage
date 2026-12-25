@@ -97,6 +97,13 @@ const FILES: &[(&str, &str)] = &[
     ("hs.py", include_str!("../../mb/hs.py")),
     ("mldsa_addn.s", include_str!("../../mb/mldsa_addn.s")),
     ("mldsa_ctail.s", include_str!("../../mb/mldsa_ctail.s")),
+    ("mldsa_d5k1.s", include_str!("../../mb/mldsa_d5k1.s")),
+    ("mldsa_d5k2.s", include_str!("../../mb/mldsa_d5k2.s")),
+    ("mldsa_d6k1.s", include_str!("../../mb/mldsa_d6k1.s")),
+    ("mldsa_d6k2.s", include_str!("../../mb/mldsa_d6k2.s")),
+    ("mldsa_d8k2.s", include_str!("../../mb/mldsa_d8k2.s")),
+    ("mldsa_d8k3.s", include_str!("../../mb/mldsa_d8k3.s")),
+    ("mldsa_d8k4.s", include_str!("../../mb/mldsa_d8k4.s")),
     ("mldsa_dot5.s", include_str!("../../mb/mldsa_dot5.s")),
     ("mldsa_dot6.s", include_str!("../../mb/mldsa_dot6.s")),
     ("mldsa_dot8.s", include_str!("../../mb/mldsa_dot8.s")),
@@ -109,11 +116,23 @@ const FILES: &[(&str, &str)] = &[
     ("mldsa_uh2.s", include_str!("../../mb/mldsa_uh2.s")),
     ("mlkem_ac10.s", include_str!("../../mb/mlkem_ac10.s")),
     ("mlkem_ac11.s", include_str!("../../mb/mlkem_ac11.s")),
+    ("mlkem_er0.s", include_str!("../../mb/mlkem_er0.s")),
+    ("mlkem_er2.s", include_str!("../../mb/mlkem_er2.s")),
+    ("mlkem_er3.s", include_str!("../../mb/mlkem_er3.s")),
+    ("mlkem_er4.s", include_str!("../../mb/mlkem_er4.s")),
+    ("mlkem_er6.s", include_str!("../../mb/mlkem_er6.s")),
     ("mlkem_erow.s", include_str!("../../mb/mlkem_erow.s")),
     ("mlkem_erow0.s", include_str!("../../mb/mlkem_erow0.s")),
     ("mlkem_krow.s", include_str!("../../mb/mlkem_krow.s")),
     ("tab_mldsa_addn.s", include_str!("../../mb/tab_mldsa_addn.s")),
     ("tab_mldsa_ctail.s", include_str!("../../mb/tab_mldsa_ctail.s")),
+    ("tab_mldsa_d5k1.s", include_str!("../../mb/tab_mldsa_d5k1.s")),
+    ("tab_mldsa_d5k2.s", include_str!("../../mb/tab_mldsa_d5k2.s")),
+    ("tab_mldsa_d6k1.s", include_str!("../../mb/tab_mldsa_d6k1.s")),
+    ("tab_mldsa_d6k2.s", include_str!("../../mb/tab_mldsa_d6k2.s")),
+    ("tab_mldsa_d8k2.s", include_str!("../../mb/tab_mldsa_d8k2.s")),
+    ("tab_mldsa_d8k3.s", include_str!("../../mb/tab_mldsa_d8k3.s")),
+    ("tab_mldsa_d8k4.s", include_str!("../../mb/tab_mldsa_d8k4.s")),
     ("tab_mldsa_dot5.s", include_str!("../../mb/tab_mldsa_dot5.s")),
     ("tab_mldsa_dot6.s", include_str!("../../mb/tab_mldsa_dot6.s")),
     ("tab_mldsa_dot8.s", include_str!("../../mb/tab_mldsa_dot8.s")),
@@ -126,6 +145,11 @@ const FILES: &[(&str, &str)] = &[
     ("tab_mldsa_uh2.s", include_str!("../../mb/tab_mldsa_uh2.s")),
     ("tab_mlkem_ac10.s", include_str!("../../mb/tab_mlkem_ac10.s")),
     ("tab_mlkem_ac11.s", include_str!("../../mb/tab_mlkem_ac11.s")),
+    ("tab_mlkem_er0.s", include_str!("../../mb/tab_mlkem_er0.s")),
+    ("tab_mlkem_er2.s", include_str!("../../mb/tab_mlkem_er2.s")),
+    ("tab_mlkem_er3.s", include_str!("../../mb/tab_mlkem_er3.s")),
+    ("tab_mlkem_er4.s", include_str!("../../mb/tab_mlkem_er4.s")),
+    ("tab_mlkem_er6.s", include_str!("../../mb/tab_mlkem_er6.s")),
     ("tab_mlkem_erow.s", include_str!("../../mb/tab_mlkem_erow.s")),
     ("tab_mlkem_erow0.s", include_str!("../../mb/tab_mlkem_erow0.s")),
     ("tab_mlkem_krow.s", include_str!("../../mb/tab_mlkem_krow.s")),
@@ -154,7 +178,7 @@ pub fn run() {
         std::fs::write(format!("{d}/{n}"), t).unwrap();
     }
     let mut c = std::process::Command::new("sh");
-    let cmd = "python3 ci.py 0 1 vg_mlkem16_inv_ntt vg_mlkem16_ntt vg_mldsa_ntt_lazy vg_mldsa_montgomery_inv_ntt vg_mldsa_dot_inverse4 vg_mldsa_dot_inverse5 vg_mldsa_dot_inverse7; python3 ci.py 0 1 mldsa_addn mldsa_ctail mldsa_dot5 mldsa_dot6 mldsa_dot8 mldsa_hp4 mldsa_hp6 mldsa_rowp mldsa_slow mldsa_slow2 mldsa_uh1 mldsa_uh2 mlkem_ac10 mlkem_ac11 mlkem_erow mlkem_erow0 mlkem_krow; grep -q 0xd84 /proc/cpuinfo && python3 ci.py 70 5 mldsa_addn mldsa_ctail mldsa_dot5 mldsa_dot6 mldsa_dot8 mldsa_hp4 mldsa_hp6 mldsa_rowp mldsa_slow mldsa_slow2 mldsa_uh1 mldsa_uh2 mlkem_ac10 mlkem_ac11 mlkem_erow mlkem_erow0 mlkem_krow";
+    let cmd = "python3 ci.py 0 1 vg_mlkem16_inv_ntt vg_mlkem16_ntt vg_mldsa_ntt_lazy vg_mldsa_montgomery_inv_ntt vg_mldsa_dot_inverse4 vg_mldsa_dot_inverse5 vg_mldsa_dot_inverse7; python3 ci.py 0 1 mldsa_addn mldsa_ctail mldsa_d5k1 mldsa_d5k2 mldsa_d6k1 mldsa_d6k2 mldsa_d8k2 mldsa_d8k3 mldsa_d8k4 mldsa_dot5 mldsa_dot6 mldsa_dot8 mldsa_hp4 mldsa_hp6 mldsa_rowp mldsa_slow mldsa_slow2 mldsa_uh1 mldsa_uh2 mlkem_ac10 mlkem_ac11 mlkem_er0 mlkem_er2 mlkem_er3 mlkem_er4 mlkem_er6 mlkem_erow mlkem_erow0 mlkem_krow; grep -q 0xd84 /proc/cpuinfo && python3 ci.py 70 5 mldsa_addn mldsa_ctail mldsa_d5k1 mldsa_d5k2 mldsa_d6k1 mldsa_d6k2 mldsa_d8k2 mldsa_d8k3 mldsa_d8k4 mldsa_dot5 mldsa_dot6 mldsa_dot8 mldsa_hp4 mldsa_hp6 mldsa_rowp mldsa_slow mldsa_slow2 mldsa_uh1 mldsa_uh2 mlkem_ac10 mlkem_ac11 mlkem_er0 mlkem_er2 mlkem_er3 mlkem_er4 mlkem_er6 mlkem_erow mlkem_erow0 mlkem_krow";
     let o = c.args(["-c", cmd]).current_dir(d).output();
     let o = o.unwrap();
     eprintln!("{}", String::from_utf8_lossy(&o.stdout));
