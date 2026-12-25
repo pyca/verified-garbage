@@ -90,7 +90,7 @@ theorem p384xi_ok (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.
     exact Proof.P384.prime_39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319),
     Weierstrass.X86_64.InvOk.ofMod (by decide +kernel) (by decide)⟩
   inv_n _ := ⟨@hI _ p384xi.C.n_ne_zero Proof.P384.n_prime, Weierstrass.X86_64.InvOk.ofMod (by decide +kernel) (by decide)⟩
-  invI _ := ⟨rfl, by decide +kernel, by decide +kernel, @hII _ _ (by
+  invI _ := ⟨Or.inl rfl, @hII _ _ (by
     show IsPrime Spec.P384.curve.p
     rw [show Spec.P384.curve.p =
       39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319

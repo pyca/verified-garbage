@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.TCB.X86_64.Isa
+public import VerifiedGarbage.Impl.Mont.X86_64
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: inversion by packed divsteps
@@ -27,8 +28,10 @@ in four 64-bit lanes of 52-bit limbs by AVX512_IFMA.
   that the update runs beside the steps.
 * The lanes `d`, `e` track `f`, `g` with `d x ≡ st f (mod m)` throughout, so
   that at the end `f = ±1` and `d = ±st/x`. `d`, negated if `f = -1`, plus
-  `32 m`, is reduced by `2^19` into `[0, m)`: with `st = 2^19 R² mod m`, the
-  result is `R/x`, the Montgomery form of `1/x` for `x` in Montgomery form.
+  `32 m`, is reduced by `2^19` (six words) or `2^64` (`fpw`) into `[0, m)`: with
+  `st = fpw R² mod m`, the result is `R/x`, the Montgomery form of `1/x` for `x`
+  in Montgomery form. For six words the end runs in registers (`finish6`); for
+  more, in the working space (`finishM`), by `Mont.X86_64`'s chains of words.
 * At the end `k1` and `k2` are cleared and `vzeroupper` runs.
 
 The working space's words are those of `vg_inv6_ifma`: the modulus at `mo`,
@@ -52,8 +55,13 @@ structure Cfg where
   st : Nat := 1504
   minv : Nat := 4048
   passes : Nat := 18
+  /-- Words of the modulus, and 52-bit limbs of the lanes. -/
+  n : Nat := 6
+  L : Nat := 8
+  /-- The first group's side work: limb `i` of the update after step `gap i + 1`. -/
+  gap : Nat := 3
   /-- The working area (`FRAME` bytes) in the working space. -/
-  fb : Nat := 2984
+  fb : Nat := 2792
 
 variable (C : Cfg)
 
@@ -107,23 +115,24 @@ def X2 : Nat := 288
 /-- The modulus's limbs, each in four quadwords. -/
 def MV : Nat := 320
 /-- The lanes at the start and the end. -/
-def STG : Nat := 576
+def STG : Nat := MV + 32 * 11
 /-- The callee-saved `rbx`, `r12`, `r13` and `r15`. -/
-def SAV : Nat := 832
-def FRAME : Nat := 864
+def SAV : Nat := STG + 32 * 11
+def FRAME : Nat := SAV + 32
 
 /-- The Montgomery radix of six words. -/
-def R384 : Nat := 2 ^ 384
+def RR : Nat := 2 ^ (64 * C.n)
 
-/-- The seed its caller stores at `st`: `2^19 R² mod m`. -/
-def seed (m : Nat) : Nat := 2 ^ 19 * R384 ^ 2 % m
+/-- The power of two the end divides by: `2^19` for six words, `2^64` for more. -/
+def fpw : Nat := if C.n = 6 then 2 ^ 19 else 2 ^ 64
+
+/-- The seed its caller stores at `st`: `fpw R² mod m`. -/
+def seed (m : Nat) : Nat := fpw C * RR C ^ 2 % m
 
 /-! ## Vector registers -/
 
-def X : List Nat := [0, 2, 3, 4, 5, 6, 7, 8]
-def NX : List Nat := [9, 10, 11, 12, 13, 14, 15, 16]
+def X : List Nat := [0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12]
 def xr (j : Nat) : VReg := vr (X.getD j 0)
-def nxr (j : Nat) : VReg := vr (NX.getD j 0)
 def DIAG : VReg := vr 17
 def ACR : VReg := vr 18
 def UNB : VReg := vr 19
@@ -162,12 +171,12 @@ def updLimb (dump : Bool) (j : Nat) : List Instr :=
   let on := if j % 2 = 0 then VON else VO
   [ebin .vpxorq SUM SUM SUM, .kAddSub true SUM .k1 ZERO (xr j), .kAddSub true SUM .k2 SUM o,
     madd true SUM DIAG (xr j), madd true SUM ACR o, .evMadd52Load true SUM TT (fr (MV + 32 * j))] ++
-  if j < 7 then
+  if j + 1 < C.L then
     [.eop (.vpermq on (xr (j + 1)) 0xb1), madd false SUM DIAG (xr (j + 1)), madd false SUM ACR on,
       .evMadd52Load false SUM TT (fr (MV + 32 * (j + 1))), ebin .vpaddq SUM SUM CAR,
-      .eop (.vpsraq CAR SUM 52), ebin .vpandq (nxr j) SUM MASKV] ++
-    (if dump && j < 3 then [.evStore (fr (X0 + 32 * j)) (nxr j)] else [])
-  else [ebin .vpsubq SUM SUM UNB, ebin .vpaddq (nxr 7) SUM CAR]
+      .eop (.vpsraq CAR SUM 52), ebin .vpandq (xr j) SUM MASKV] ++
+    (if dump && j < 3 then [.evStore (fr (X0 + 32 * j)) (xr j)] else [])
+  else [ebin .vpsubq SUM SUM UNB, ebin .vpaddq (xr j) SUM CAR]
 
 /-! ## The steps
 
@@ -211,14 +220,14 @@ def newton (f x t : Reg) : List (List Instr) :=
 
 /-- The first group's side work: the update, `f_0⁻¹` and `γ`. -/
 def side1 : List (List Instr) :=
-  let v := (updStart ++ updLimb true 0) :: (List.range 7).map (fun j => updLimb true (j + 1))
+  let v := (updStart ++ updLimb C true 0) :: (List.range (C.L - 1)).map (fun j => updLimb C true (j + 1))
   let sc := newton .r12 .r13 .r14 ++
     [[.store (fr FI) .r13],
      [.mov .r14 (.mem (fr G0)), .imul .r14 .r13, .mov .r15 (.mem (fr FH)), .imul .r14 .r15],
      [.mov .r15 (.mem (fr GH)), .alu .sub .r15 (.reg .r14), .alu32 .and .r15 (.imm 0x1ffffff)],
      [.shift .shl .r15 6, .store (fr GAM64) .r15, .alu .add .r15 (.reg .r15), .store (fr GAM128) .r15]]
   (List.range 26).map fun k =>
-    (if k % 3 = 1 ∧ k / 3 < 8 then v.getD (k / 3) [] else []) ++ sc.getD k []
+    (if k % C.gap = 1 ∧ k / C.gap < C.L then v.getD (k / C.gap) [] else []) ++ sc.getD k []
 
 /-- The hand-over: `v1`, `r1` by rounding shifts, then the second group's `A`, `B`. -/
 def handover (r : Rot) : List Instr × Rot :=
@@ -253,8 +262,7 @@ def side2 : List (List Instr) :=
       .shift .shl .r12 19, .alu .sub .r12 (.reg .r14)],
      [.mov .r13 (.mem (fr FI)), .imul .r12 .r13] ++ sext .r12 ++
       [.alu .add .r12 (.reg .r12), .neg .r12, .store (fr Q1) .r12]] ++
-    newton .r15 .r13 .r14 ++ [[.store (fr FIB) .r13],
-      (List.range 8).map fun j => .eop (.vmovdqa64 (xr j) (nxr j))]
+    newton .r15 .r13 .r14 ++ [[.store (fr FIB) .r13]]
   sc ++ List.replicate (25 - sc.length) []
 
 /-- `dst = u [P] + v [Q]`, through `tmp` and `t`. -/
@@ -320,7 +328,7 @@ def boundary (r : Rot) : List Instr :=
 
 /-- A pass. -/
 def pass : List Instr :=
-  let (g1, r1) := group 26 26 Rot.init side1
+  let (g1, r1) := group 26 26 Rot.init (side1 C)
   let (h, r2) := handover r1
   let (g2, r3) := group 25 25 r2 side2
   g1 ++ h ++ g2 ++ boundary r3
@@ -345,27 +353,26 @@ def bcast (d : VReg) (v : BitVec 64) : List Instr :=
   [.movImm64 .rax v, .eop (.vmovq d .rax), .eop (.vpbroadcastq d d)]
 
 def start : List Instr :=
-  [.alu .add .rdi (.imm (BitVec.ofNat 32 C.fb)), .store (fr SAV) .rbx, .store (fr (SAV + 8)) .r12, .store (fr (SAV + 16)) .r13,
+  [.alu .add .rdi (.imm (BitVec.ofNat 32 C.fb)), .store (fr (SAV)) .rbx, .store (fr (SAV + 8)) .r12, .store (fr (SAV + 16)) .r13,
     .store (fr (SAV + 24)) .r15, .movImm64 .r15 0xfffffffffffff,
     .movImm64 .rax 0x8000000000000, .store (fr BIASC) .rax,
-    .movImm64 .rax 0x1000000000000000, .store (fr K60) .rax,
-    .storeImm (fr CNT) (BitVec.ofNat 32 C.passes)] ++
+    .movImm64 .rax 0x1000000000000000, .store (fr K60) .rax] ++
   bcast MASKV 0xfffffffffffff ++ bcast BIASV 0x8000000000000 ++
   [.mov .rax (.mem (wsm C C.minv)), .alu .and .rax (.reg .r15), .eop (.vmovq MINVV .rax),
     .eop (.vpbroadcastq MINVV MINVV), ebin .vpxorq ZERO ZERO ZERO,
-    .storeImm (fr STG) 0, .storeImm (fr (STG + 8)) 0, .storeImm (fr (STG + 16)) (-1),
-    .storeImm (fr (STG + 24)) (-1), .evLoad DEV (fr STG)] ++
+    .storeImm (fr (STG)) 0, .storeImm (fr (STG + 8)) 0, .storeImm (fr (STG + 16)) (-1),
+    .storeImm (fr (STG + 24)) (-1), .evLoad DEV (fr (STG))] ++
   -- the modulus's limbs, each four times
-  (List.range 8).flatMap (fun j =>
-    limb (fun i => wsm C (C.mo + 8 * i)) 6 false (fr (MV + 32 * j)) j ++
+  (List.range C.L).flatMap (fun j =>
+    limb (fun i => wsm C (C.mo + 8 * i)) C.n false (fr (MV + 32 * j)) j ++
     [.mov .rax (.mem (fr (MV + 32 * j))), .store (fr (MV + 32 * j + 8)) .rax,
       .store (fr (MV + 32 * j + 16)) .rax, .store (fr (MV + 32 * j + 24)) .rax]) ++
   -- lanes f = m, g = x, d = 0, e = st (the first matrix, -2^52, negates them)
   ([(0, C.mo), (1, C.x), (3, C.st)].flatMap fun (l, b) =>
-    (List.range 8).flatMap fun j => limb (fun i => wsm C (b + 8 * i)) 6 false (fr (STG + 32 * j + 8 * l)) j) ++
-  (List.range 8).map (fun j => .storeImm (fr (STG + 32 * j + 16)) 0) ++
-  (List.range 8).map (fun j => .evLoad (xr j) (fr (STG + 32 * j))) ++
-  [ebin .vpaddq (xr 7) (xr 7) BIASV, .movImm64 .rax (-0x10000000000000)] ++
+    (List.range C.L).flatMap fun j => limb (fun i => wsm C (b + 8 * i)) C.n false (fr (STG + 32 * j + 8 * l)) j) ++
+  (List.range C.L).map (fun j => .storeImm (fr (STG + 32 * j + 16)) 0) ++
+  (List.range C.L).map (fun j => .evLoad (xr j) (fr (STG + 32 * j))) ++
+  [ebin .vpaddq (xr (C.L - 1)) (xr (C.L - 1)) BIASV, .movImm64 .rax (-0x10000000000000)] ++
   ([0, 8, 16, 24].flatMap fun o => [.store (fr (ND + o)) .rax, .storeImm (fr (NC + o)) 0]) ++
   [.mov32 .rax (.imm 15), .kmovwK .k1 .rax, .mov32 .rax (.imm 0), .kmovwK .k2 .rax] ++
   -- the first low words
@@ -382,9 +389,10 @@ def dl (j : Nat) : MemOp := fr (STG + 32 * j + 16)
 def W8 : List Reg := [.r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
 def w (i : Nat) : Reg := W8.getD i .r8
 
-def finish : List Instr :=
-  updStart ++ (List.range 8).flatMap (updLimb true) ++
-  (List.range 8).map (fun j => .evStore (fr (STG + 32 * j)) (nxr j)) ++
+/-- The end for six words: the words in registers. -/
+def finish6 : List Instr :=
+  updStart ++ (List.range 8).flatMap (updLimb C true) ++
+  (List.range 8).map (fun j => .evStore (fr (STG + 32 * j)) (xr j)) ++
   -- d's limbs to seven words (the top signed)
   [.mov .r8 (.mem (dl 1)), .mov .r9 (.reg .r8), .shift .shl .r8 52, .alu .or .r8 (.mem (dl 0)),
     .shift .shr .r9 12, .mov .rax (.mem (dl 2)), .mov .r10 (.reg .rax), .shift .shl .rax 40, .alu .or .r9 (.reg .rax),
@@ -395,7 +403,7 @@ def finish : List Instr :=
     .shift .shr .r13 8, .mov .r14 (.mem (dl 7)), .alu .sub .r14 (.mem (fr BIASC)), .mov .rax (.reg .r14),
     .shift .shl .rax 44, .alu .or .r13 (.reg .rax), .shift .sar .r14 20] ++
   -- negated if f = -1 (bit 1 of f's limb 0)
-  [.mov .rcx (.mem (fr STG)), .shift32 .shr .rcx 1, .alu32 .and .rcx (.imm 1), .mov .rdx (.reg .rcx), .neg .rdx] ++
+  [.mov .rcx (.mem (fr (STG))), .shift32 .shr .rcx 1, .alu32 .and .rcx (.imm 1), .mov .rdx (.reg .rcx), .neg .rdx] ++
   (List.range 7).map (fun i => .alu .xor (w i) (.reg .rdx)) ++
   [.alu .add .r8 (.reg .rcx)] ++ (List.range 6).map (fun i => .alu .adc (w (i + 1)) (.imm 0)) ++
   -- + 32 m: its words 0 to 5, each register the next one's source, then word 6 (`m₅ >> 59`) into the top
@@ -421,17 +429,105 @@ def finish : List Instr :=
   ((List.range 6).flatMap fun i =>
     let r := [Reg.rax, .rbx, .rcx, .rdx, .rsi, .r8].getD i .rax
     [.cmov .b r (.reg (w (i + 1))), .store (wsm C (C.out + 8 * i)) r]) ++
-  [.mov .rbx (.mem (fr SAV)), .mov .r12 (.mem (fr (SAV + 8))),
+  [.mov .rbx (.mem (fr (SAV))), .mov .r12 (.mem (fr (SAV + 8))),
     .mov .r13 (.mem (fr (SAV + 16))), .mov .r15 (.mem (fr (SAV + 24))),
     .alu .sub .rdi (.imm (BitVec.ofNat 32 C.fb)), .mov32 .rax (.imm 0), .kmovwK .k1 .rax, .kmovwK .k2 .rax,
     .vop .vzeroupper]
 
-/-- The count of passes left, down by one, in `rax` (free between passes), which leaves `ZF` set
-at zero: the count stays public, as a constant-time check sees it. -/
-def cntDec : List Instr := [.mov .rax (.mem (fr CNT)), .alu .sub .rax (.imm 1), .store (fr CNT) .rax]
+/-! ### The end for more than six words
+
+After the last update, `rdi` is set back to the working space's base, and the
+rest addresses it by `Mont.X86_64.sc`: `W` and `T`, `n + 1` words each, in the
+working area at `MV`. -/
+
+/-- Byte `o` of the working area, from the working space's base. -/
+def fo (o : Nat) : Nat := C.fb + o
+/-- Word `i` of `W`, and of `T`. -/
+def oW (i : Nat) : Nat := fo C (MV + 8 * i)
+def oT (i : Nat) : Nat := fo C (MV + 8 * (C.n + 1) + 8 * i)
+/-- `d`'s limb `j` in the staging area. -/
+def sdl (j : Nat) : MemOp := Mont.X86_64.sc (fo C (STG + 32 * j + 16))
+
+/-- The limbs of `L` that have bits in word `i` (the top one, signed, in every word above it too). -/
+def dterms (L i : Nat) : List Nat :=
+  (List.range L).filter fun j => 52 * j < 64 * i + 64 ∧ (j + 1 = L ∨ 64 * i < 52 * j + 52)
+
+/-- Limb `j`'s bits in word `i`, into `r`. -/
+def dterm (i j : Nat) (r : Reg) : List Instr :=
+  [.mov r (.mem (sdl C j))] ++
+    (if 52 * j ≤ 64 * i then
+      (if 64 * i - 52 * j = 0 then [] else if j + 1 = C.L then [.shift .sar r (min (64 * i - 52 * j) 63)]
+       else [.shift .shr r (64 * i - 52 * j)])
+     else [.shift .shl r (52 * j - 64 * i)])
+
+/-- Word `i` of `d` from its limbs (the top one, unbiased, signed), into `rax`, through `rdx`. -/
+def dword (i : Nat) : List Instr :=
+  match dterms C.L i with
+  | [] => [.mov32 .rax (.imm 0)]
+  | t :: ts => dterm C i t .rax ++ ts.flatMap fun j => dterm C i j .rdx ++ [.alu .or .rax (.reg .rdx)]
+
+/-- `rdi` back at the working space, and `d`'s top limb unbiased. -/
+def fmA : List Instr :=
+  [.alu .sub .rdi (.imm (BitVec.ofNat 32 C.fb)),
+    .mov .rax (.mem (sdl C (C.L - 1))), .alu .sub .rax (.mem (Mont.X86_64.sc (fo C BIASC))),
+    .store (sdl C (C.L - 1)) .rax]
+
+/-- `d`'s limbs to the `n + 1` words of `W`. -/
+def fmW : List Instr :=
+  (List.range (C.n + 1)).flatMap fun i => dword C i ++ [.store (Mont.X86_64.sc (oW C i)) .rax]
+
+/-- `W` negated if `f = -1` (bit 1 of `f`'s limb 0): `T = 0 - W`, and `T` selected under the mask
+`rax`, zero for `f = -1`. -/
+def fmN : List Instr :=
+  Mont.X86_64.zeroWords (C.n + 1) (oT C 0) ++ Mont.X86_64.chainW .sub .sbb (C.n + 1) (oT C 0) (oT C 0) (oW C 0) ++
+  [.mov .rax (.mem (Mont.X86_64.sc (fo C STG))), .shift .shr .rax 1, .alu32 .and .rax (.imm 1),
+    .alu .sub .rax (.imm 1)] ++
+  Mont.X86_64.selectsW (C.n + 1) (oT C 0) (oW C 0)
+
+/-- `W += 32 m`: `T = 32 m`, then added. -/
+def fm32 : List Instr :=
+  Mont.X86_64.zeroWords C.n (oT C 0) ++ [.mov32 .rcx (.imm 32)] ++ Mont.X86_64.memRow C.n (oT C 0) C.mo ++
+  [.store (Mont.X86_64.sc (oT C C.n)) .rsi] ++ Mont.X86_64.chainW .add .adc (C.n + 1) (oW C 0) (oW C 0) (oT C 0)
+
+/-- `W += q m` for `q = -m⁻¹ W mod 2^64`, after which its low word is zero. -/
+def fmR : List Instr :=
+  [.mov .r8 (.mem (Mont.X86_64.sc (oW C 0))), .mov .rcx (.mem (Mont.X86_64.sc C.minv)), .imul .rcx .r8] ++
+  Mont.X86_64.memRow C.n (oW C 0) C.mo ++
+  [.mov .r8 (.mem (Mont.X86_64.sc (oW C C.n))), .alu .add .r8 (.reg .rsi), .store (Mont.X86_64.sc (oW C C.n)) .r8]
+
+/-- The modulus, with `W / 2^64` (`W`'s words from 1) as the number `csubW` reduces. -/
+def fmMod : VG.Impl.Mont.Mod := { n := C.n, mo := C.mo, tmp := oW C 1, minv := 0 }
+
+/-- `W / 2^64 mod m` to `out`, then the registers restored. -/
+def fmE : List Instr :=
+  [.alu32 .xor .r9 (.reg .r9)] ++ Mont.X86_64.csubW (fmMod C) C.out ++
+  [.mov .rbx (.mem (Mont.X86_64.sc (fo C SAV))), .mov .r12 (.mem (Mont.X86_64.sc (fo C (SAV + 8)))),
+    .mov .r13 (.mem (Mont.X86_64.sc (fo C (SAV + 16)))), .mov .r15 (.mem (Mont.X86_64.sc (fo C (SAV + 24)))),
+    .mov32 .rax (.imm 0), .kmovwK .k1 .rax, .kmovwK .k2 .rax, .vop .vzeroupper]
+
+/-- The end for more than six words: the words in the working area. -/
+def finishM : List Instr :=
+  updStart ++ (List.range C.L).flatMap (updLimb C true) ++
+  (List.range C.L).map (fun j => .evStore (fr (STG + 32 * j)) (xr j)) ++
+  fmA C ++ fmW C ++ fmN C ++ fm32 C ++ fmR C ++ fmE C
+
+/-- The end. -/
+def finish : List Instr := if C.n = 6 then finish6 C else finishM C
+
+/-- The count of passes left, in `xmm1`, which nothing else uses, rather than in the working
+area: so that it stays public where the constant-time check does not know the working area's
+address (after code that moves `rdi` by a register). The SSE `movq` moves it in and out, the
+moves that check follows. -/
+def CNTV : VReg := vr 1
+
+/-- The count of passes, set. -/
+def cntInit : List Instr := [.mov32 .rax (.imm (BitVec.ofNat 32 C.passes)), .xop (.movq .xmm1 .rax)]
+
+/-- The count, less one, through `rax`. -/
+def cntDec : List Instr := [.movqR .rax .xmm1, .alu .sub .rax (.imm 1), .xop (.movq .xmm1 .rax)]
 
 /-- The inversion. -/
 def code : Prog isa :=
-  .seq (.block (start C)) (.seq (.loop (.block (pass ++ cntDec)) .ne) (.block (finish C)))
+  .seq (.block (start C ++ cntInit C)) (.seq (.loop (.block (pass C ++ cntDec)) .ne) (.block (finish C)))
 
 end VG.Impl.Weierstrass.X86_64.Inv52

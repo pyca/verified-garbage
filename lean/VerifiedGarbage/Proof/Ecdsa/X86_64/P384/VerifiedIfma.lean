@@ -204,7 +204,7 @@ theorem p384xs_ok (hI : InvSounds) (hII : InvSoundsI) : CfgOk p384xs where
   inv _ := ⟨by decide, @hI _ _ Proof.P384.p_prime,
     InvOk.ofMod (by decide +kernel) (by decide)⟩
   inv_n _ := ⟨@hI _ p384xs.C.n_ne_zero Proof.P384.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
-  invI _ := ⟨rfl, by decide +kernel, by decide +kernel, @hII _ _ (by
+  invI _ := ⟨Or.inl rfl, @hII _ _ (by
     show IsPrime Spec.P384.curve.p
     rw [show Spec.P384.curve.p =
       39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319
@@ -335,41 +335,18 @@ theorem sign_x86_ifma (hL : Law Spec.P384.curve) (_hO : PrimeOrder Spec.P384.cur
       · exact hro
       · exact hrs) (by decide)
 
-/-- `signTB_agree` for `signX86_64S8`. -/
-theorem signTB_agree8 {s₁ s₂ : State} (h₁ : signX86_64S8.pre s₁) (h₂ : signX86_64S8.pre s₂)
-    (hp : signX86_64S8.pub s₁ s₂) : VG.X86_64.Taint.Agree signTB s₁ s₂ := by
-  obtain ⟨h0, h1, h2, h3, h4, h5, -⟩ := hp
-  have wf : ∀ {s : State}, signX86_64S8.pre s → Taint.Wf signTB s := fun hs => by
-    obtain ⟨-, hw, hd, -, -, -, -, -, -, -, -, ho, hsc, -⟩ := hs
-    refine ⟨fun _ => ⟨?_, ?_, ?_⟩, fun p hp => ?_⟩
-    · rw [hw]; exact .cons (Nat.le_refl _) (.cons (Nat.le_refl _) .nil)
-    · rw [hw]; exact List.pairwise_pair.mpr hd
-    · rw [hw]; intro r hr
+theorem sign_ct_ifma : ConstantTime isa signX86_64S8.pre signX86_64S8.pub signP384Ifma := by
+  refine VG.Taint.constantTime (A := taintSym ["VG_P384_COMB8"])
+    (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) ?_ (by taint_decide)
+  exact fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · show 96 ≤ 2 ^ 64; decide
-      · show 8192 ≤ 2 ^ 64; decide
-    · simp only [signTB, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl <;> simp only [Taint.region, hw, List.getD_cons_succ, List.getD_cons_zero, BitVec.add_zero]
-  refine ⟨⟨fun r hr => ?_, fun hf => (by cases hf)⟩, fun _ => ?_, wf h₁, wf h₂, fun _ h => (by cases h),
-    fun _ h => (by cases h), Taint.noLo, Taint.noXr, Taint.noKr⟩
-  · have hr' := RegSet.mem_ofList.mp hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
-    rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact h1
-    · exact h2
-    · exact h3
-    · exact h4
-    · exact h5
-    · exact h0
-  · rw [h₁.2.1, h₂.2.1, h1, h5]
-
-/-- Constant time, with the writable regions in the taint: the inversion keeps its batch count in a
-scratch slot. -/
-theorem sign_ct_ifma : ConstantTime isa signX86_64S8.pre signX86_64S8.pub signP384Ifma :=
-  VG.Taint.constantTime (A := taintSym ["VG_P384_COMB8"]) signTB
-    (fun _ _ h₁ h₂ hp => ⟨signTB_agree8 h₁ h₂ hp, fun n hn => by
-      simp only [List.mem_singleton] at hn; subst hn; exact hp.2.2.2.2.2.2⟩) (by taint_decide)
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+      · exact h1
+      · exact h2
+      · exact h3
+      · exact h4
+      · exact h5
+      · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
 
 /-- `sign_call_x86` with AVX512_IFMA. -/
 theorem sign_call_x86_ifma (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)

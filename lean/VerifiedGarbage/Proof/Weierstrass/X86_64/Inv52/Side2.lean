@@ -24,7 +24,7 @@ open VG VG.X86_64 VG.Impl.Weierstrass.X86_64.Inv52
 /-- The rotation at the end of the first group. -/
 def rot1 : Rot := ⟨.r11, .rdx, [.rcx, .rsi, .rbx, .rax, .r8]⟩
 
-theorem group1_rot : (group 26 26 Rot.init side1).2 = rot1 := by rw [group_snd]; rfl
+theorem group1_rot (C : Cfg) : (group 26 26 Rot.init (side1 C)).2 = rot1 := by rw [group_snd]; rfl
 
 /-- The rotation of the second group's start. -/
 def rot2 : Rot := ⟨.rcx, .rdx, [.rsi, .rbx, .rax, .r8, .r11]⟩
@@ -227,10 +227,8 @@ def sc2 : List (List Instr) :=
    [.mov .r14 (.reg .r15), .imul .r14 .r13, .neg .r14, .alu .add .r14 (.imm 2), .imul .r13 .r14],
    [.store (fr FIB) .r13]]
 
-/-- The moves of the lanes back. -/
-def vmoves : List Instr := (List.range 8).map fun j => .eop (.vmovdqa64 (xr j) (nxr j))
-
-theorem side2_eq : side2 = sc2 ++ [vmoves] ++ List.replicate 13 [] := rfl
+/-- The second group's side work, then nothing. -/
+theorem side2_eq : side2 = sc2 ++ List.replicate 14 [] := rfl
 
 /-- `-2 x`. -/
 def nd2 (x : BitVec 64) : BitVec 64 := 0 - (x + x)

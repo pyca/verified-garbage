@@ -226,9 +226,9 @@ structure Cfg where
   divsteps of each chunk as a call of `vg_divsteps14` (`InvCfg.invD`), as the
   code is emitted, rather than in place (`InvCfg.inv`), as its proofs run it. -/
   divCalls : Bool := false
-  /-- With `invShared`, for six words: whether the inversions are calls of
-  `vg_inv6_ifma` (`Inv52.code`), whose updates run in AVX512_IFMA lanes,
-  rather than of `vg_inv6`. -/
+  /-- With `invShared`, for six or nine words: whether the inversions are calls of
+  `vg_inv6_ifma` or `vg_inv9_ifma` (`Inv52.code`), whose updates run in AVX512_IFMA
+  lanes, rather than of `vg_inv6` or `vg_inv9`. -/
   invIfma : Bool := false
   /-- The curve whose functions the products (`Mod.fn`) and the inversions modulo
   `p` and `n`, for what they share (`InvCfg.invParts`), call, if any. -/
@@ -711,17 +711,24 @@ def invSharedName : String :=
 
 /-- The IFMA inversion's slots: the modulus at `DX`, the input at `DY`, the result at
 `ACC`, the seed at `PT`, `-m⁻¹` at `TMP`, and its working area ending where the
-inversions' working area (`bitsAt c.n 3`, `64 n + 64` bytes) ends. -/
+inversions' working area (`bitsAt c.n 3`, `64 n + 64` bytes) ends; its shape, six
+words in eight limbs or nine in eleven, and passes enough for the divsteps of
+P-384's and P-521's moduli. -/
 def inv52Cfg : VG.Impl.Weierstrass.X86_64.Inv52.Cfg :=
   { mo := c.sl DX, x := c.sl DY, out := c.sl ACC, st := c.sl PT, minv := c.sl TMP,
+    n := c.n, L := if c.n = 9 then 11 else 8, gap := if c.n = 9 then 2 else 3,
+    passes := if c.n = 9 then 24 else 18,
     fb := bitsAt c.n 3 + (64 * c.n + 64) - VG.Impl.Weierstrass.X86_64.Inv52.FRAME }
 
+/-- The IFMA inversion's name. -/
+def inv52Name : String := if c.n = 9 then "vg_inv9_ifma" else "vg_inv6_ifma"
+
 /-- `[ACC] = [base]^(m-2)` modulo `M`'s modulus `m`, by a call of the shared inversion
-(`vg_inv6_ifma` with `invIfma`). -/
+(`vg_inv6_ifma` or `vg_inv9_ifma` with `invIfma`). -/
 def invCallS (M : Mod) (m base : Nat) : Prog isa :=
   if c.invIfma then
-    .seq (.block (c.invArgs M base ++ c.invConsts M (VG.Impl.Weierstrass.X86_64.Inv52.seed m)))
-      (.call "vg_inv6_ifma" (VG.Impl.Weierstrass.X86_64.Inv52.code c.inv52Cfg))
+    .seq (.block (c.invArgs M base ++ c.invConsts M (VG.Impl.Weierstrass.X86_64.Inv52.seed c.inv52Cfg m)))
+      (.call c.inv52Name (VG.Impl.Weierstrass.X86_64.Inv52.code c.inv52Cfg))
   else
   .seq (.block (c.invArgs M base ++ c.invConsts M ((c.invCfgS M m).seedOf m)))
     (.call c.invSharedName (invFnX (if c.divCalls then InvCfg.invD (c.invCfgS M m) else InvCfg.inv (c.invCfgS M m))))

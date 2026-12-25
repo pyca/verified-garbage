@@ -89,9 +89,9 @@ theorem post_ofXS {s s' : State} (h : PkPost p521xs s s') : pkX86_64S.post s s' 
   rcases q with _ | _ | ⟨x, y⟩ <;> exact id
 
 theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
-    (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64S.pre s) :
+    (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) (s : State) (hs : pkX86_64S.pre s) :
     ∃ t s', Exec isa publicKeyP521Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64S.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okV (p521xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hO)
+  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okV (p521xs_ok hI hII).toBaseCfgOk hL (mulBaseIfma_gMul hI hII hL hO)
     (by have h := pk_parkP_ifma; rw [pk_inlineAll_ifma] at h; exact h)
     (by have h := pk_tailXP_ifma; rw [pk_inlineAll_ifma] at h; exact h) (pre_ofXS hs)
   replace he := SameRuns.of_joinCallsTo pk_inlineAll_ifma _ _ _ he
@@ -124,10 +124,8 @@ theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Pri
       · exact hrs) (by decide)
 
 theorem pk_ct_ifma : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP521Ifma := by
-  obtain ⟨_, hc⟩ : ∃ h, ((taintSym ["VG_P521_HCOMB6"]).check
-      (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) publicKeyP521Ifma h).isSome = true := by
-    taint_decide_sum [Proof.P521.X86_64.invPXSumS]
-  refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB6"]) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) ?_ hc
+  refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB6"]) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) ?_
+    (by taint_decide)
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
@@ -137,10 +135,10 @@ theorem pk_ct_ifma : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP521I
       · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
 
 theorem pk_verified_ifma (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
-    (hI : Weierstrass.X86_64.InvSounds) :
+    (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
     Verified X86_64.target publicKeyP521Ifma
       (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts) 16) :=
-  Verified.of_inlineAll_ct pk_inlineOk_ifma (by decide) (pk_x86_ifma hL hO hI) pk_ct_ifma implies16S
+  Verified.of_inlineAll_ct pk_inlineOk_ifma (by decide) (pk_x86_ifma hL hO hI hII) pk_ct_ifma implies16S
     (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patchS
 
 theorem publicKeyIfma_codeSp : (publicKeyP521Ifma).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
@@ -149,20 +147,20 @@ theorem publicKeyIfma_codeSp : (publicKeyP521Ifma).all (fun i => !VG.X86_64.isa.
 /-- `vg_ec_p521_public_key_ifma` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP521Ifma`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
 theorem publicKeyIfma_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
-    (hI : Weierstrass.X86_64.InvSounds) :
+    (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521Ifma.body (Spec.EcKey.P521.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi)
     { code := publicKeyP521Ifma
       stack := 16
-      verified := pk_verified_ifma hL hO hI
+      verified := pk_verified_ifma hL hO hI hII
       spSafe := publicKeyIfma_codeSp } .evex (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 16 Impl.Ecdsa.X86_64.p521s.combConsts)
 
 /-- `publicKeyIfma_scrubbed.body` in a frame record of Go's shape. -/
 theorem publicKeyIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
-    (hI : Weierstrass.X86_64.InvSounds) :
+    (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521Ifma
       (Spec.EcKey.P521.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) (16 + 16)) 32 :=
-  VG.X86_64.goFramed_scrubKs (c := publicKeyP521Ifma) (n := 16) (publicKeyIfma_scrubbed.body hL hO hI)
+  VG.X86_64.goFramed_scrubKs (c := publicKeyP521Ifma) (n := 16) (publicKeyIfma_scrubbed.body hL hO hI hII)
     ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 16 Impl.Ecdsa.X86_64.p521s.combConsts)) (publicKeyIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 

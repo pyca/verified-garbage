@@ -24,8 +24,10 @@ open VG.Proof.Poly1305.X86_64.Avx2 (sel4)
 
 def MASK52 : BitVec 64 := 0xfffffffffffff
 
-/-- The update's inputs, quadword `k` of each. -/
+/-- The update's inputs, quadword `k` of each, for `L` limbs. -/
 structure UIn where
+  L : Nat
+  hL : L ≤ 11
   x : Nat → Nat → BitVec 64
   m : Nat → Nat → BitVec 64
   nd : Nat → BitVec 64
@@ -54,67 +56,86 @@ def carW : Nat → Nat → BitVec 64
   | 0, k => U.car0 k
   | j + 1, k => (U.sumOf j k (carW j k)).sshiftRight 52
 def sumW (j k : Nat) : BitVec 64 := U.sumOf j k (U.carW j k)
-def outW (j k : Nat) : BitVec 64 := if j < 7 then U.sumW j k &&& MASK52 else U.hiW 7 k - U.unb k + U.carW 7 k
+def outW (j k : Nat) : BitVec 64 :=
+  if j + 1 < U.L then U.sumW j k &&& MASK52 else U.hiW j k - U.unb k + U.carW j k
 
 end UIn
 
 /-- The register of the swapped limb `i`. -/
 def oR (i : Nat) : VReg := if i % 2 = 0 then VO else VON
 
-/-- The update's inputs in place. -/
+/-- The update's constant inputs in place. -/
 def Base (U : UIn) (s : State) : Prop :=
   ∀ k, k < 4 → qv s MASKV k = MASK52 ∧ qv s ZERO k = 0 ∧ qv s MINVV k = U.minv k ∧ qv s DEV k = U.dev k ∧
     qv s BIASV k = U.bias k ∧ (s.kreg .k1).getLsbD k = U.b1 k ∧ (s.kreg .k2).getLsbD k = U.b2 k ∧
     qword256 (sl s.mem (s.gpr .rdi) ND 256) k = U.nd k ∧ qword256 (sl s.mem (s.gpr .rdi) NC 256) k = U.nc k ∧
-    ∀ j, j < 8 → qv s (xr j) k = U.x j k ∧ qword256 (sl s.mem (s.gpr .rdi) (MV + 32 * j) 256) k = U.m j k
+    ∀ j, j < U.L → qword256 (sl s.mem (s.gpr .rdi) (MV + 32 * j) 256) k = U.m j k
 
-/-- The first `i` pieces of the update done. -/
+/-- The first `i` pieces of the update done: limbs below `i` written in place, the others as they were. -/
 def Prog (U : UIn) (i : Nat) (s : State) : Prop :=
   ∀ k, k < 4 →
     (0 < i → qv s DIAG k = U.d k ∧ qv s ACR k = U.a k ∧ qv s TT k = U.t k ∧ qv s UNB k = U.unb k) ∧
-    (0 < i → i < 8 → qv s CAR k = U.carW i k ∧ qv s (oR i) k = U.y i k) ∧
-    (∀ j, j < i → qv s (nxr j) k = U.outW j k) ∧
+    (0 < i → i < U.L → qv s CAR k = U.carW i k ∧ qv s (oR i) k = U.y i k) ∧
+    (∀ j, j < i → j < U.L → qv s (xr j) k = U.outW j k) ∧
+    (∀ j, i ≤ j → j < U.L → qv s (xr j) k = U.x j k) ∧
     (∀ j, j < i → j < 3 → qword256 (sl s.mem (s.gpr .rdi) (X0 + 32 * j) 256) k = U.outW j k)
 
 /-! ## Registers apart -/
 
-theorem limb_nodup : ∀ j, j < 7 →
-    [xr j, xr (j + 1), oR j, ZERO, DIAG, ACR, TT, MASKV, oR (j + 1), nxr j, CAR, SUM].Nodup := by decide
-theorem top_nodup : [xr 7, oR 7, ZERO, DIAG, ACR, TT, UNB, CAR, nxr 7, SUM].Nodup := by decide
+theorem limb_nodup : ∀ j, j < 10 →
+    [xr j, xr (j + 1), oR j, ZERO, DIAG, ACR, TT, MASKV, oR (j + 1), CAR, SUM].Nodup := by decide
+theorem top_nodup : ∀ j, j < 11 → [xr j, oR j, ZERO, DIAG, ACR, TT, UNB, CAR, SUM].Nodup := by decide
 
-/-- The registers the update writes (`nxr j`, `oR i`, `CAR`, `SUM`) are none of its inputs. -/
-theorem nxr_apart : ∀ j, j < 8 → nxr j ≠ MASKV ∧ nxr j ≠ ZERO ∧ nxr j ≠ MINVV ∧ nxr j ≠ DEV ∧ nxr j ≠ BIASV ∧
-    nxr j ≠ DIAG ∧ nxr j ≠ ACR ∧ nxr j ≠ TT ∧ nxr j ≠ UNB ∧ nxr j ≠ CAR ∧ nxr j ≠ VO ∧ nxr j ≠ VON ∧
-    ∀ j', j' < 8 → nxr j ≠ xr j' ∧ (j' ≠ j → nxr j ≠ nxr j') := by decide
-theorem oR_apart : ∀ i, i < 9 → oR i ≠ MASKV ∧ oR i ≠ ZERO ∧ oR i ≠ MINVV ∧ oR i ≠ DEV ∧ oR i ≠ BIASV ∧
-    oR i ≠ DIAG ∧ oR i ≠ ACR ∧ oR i ≠ TT ∧ oR i ≠ UNB ∧ oR i ≠ CAR ∧ oR i ≠ oR (i + 1) ∧
-    ∀ j', j' < 8 → oR i ≠ xr j' ∧ oR i ≠ nxr j' := by decide
+/-- The limbs' registers are apart, and apart from the update's others. -/
+theorem xr_tab : ((List.range 11).all fun a => (List.range 11).all fun b =>
+    decide (a = b) || !decide (xr a = xr b)) = true := by decide
+
+theorem xr_ne : ∀ a, a < 11 → ∀ b, b < 11 → a ≠ b → xr a ≠ xr b := by
+  intro a ha b hb hab e
+  have h := List.all_eq_true.mp (List.all_eq_true.mp xr_tab a (List.mem_range.mpr ha)) b (List.mem_range.mpr hb)
+  simp only [hab, e, decide_false, decide_true, Bool.not_true, Bool.or_self, Bool.false_eq_true] at h
+theorem xr_apart : ∀ j, j < 11 → xr j ≠ MASKV ∧ xr j ≠ ZERO ∧ xr j ≠ MINVV ∧ xr j ≠ DEV ∧ xr j ≠ BIASV ∧
+    xr j ≠ DIAG ∧ xr j ≠ ACR ∧ xr j ≠ TT ∧ xr j ≠ UNB ∧ xr j ≠ CAR ∧ xr j ≠ SUM ∧ xr j ≠ VO ∧ xr j ≠ VON := by
+  decide
+theorem oR_apart : ∀ i, i < 12 → oR i ≠ MASKV ∧ oR i ≠ ZERO ∧ oR i ≠ MINVV ∧ oR i ≠ DEV ∧ oR i ≠ BIASV ∧
+    oR i ≠ DIAG ∧ oR i ≠ ACR ∧ oR i ≠ TT ∧ oR i ≠ UNB ∧ oR i ≠ CAR ∧ oR i ≠ SUM ∧ oR i ≠ oR (i + 1) ∧
+    ∀ j', j' < 11 → oR i ≠ xr j' := by decide
 theorem fixed_apart : ∀ r, r ∈ [MASKV, ZERO, MINVV, DEV, BIASV, DIAG, ACR, TT, UNB] → r ≠ CAR ∧ r ≠ SUM := by
   decide
-theorem xr_apart : ∀ j, j < 8 → xr j ≠ CAR ∧ xr j ≠ SUM := by decide
-theorem nxr_sum : ∀ j, j < 8 → nxr j ≠ SUM := by decide
-theorem oR_sum : ∀ i, oR i ≠ SUM ∧ oR i ≠ CAR := by
-  intro i; unfold oR; split <;> decide
-
 
 /-! ## A limb below the top -/
 
-theorem updLimb_eq : ∀ j, j < 7 → updLimb true j =
-    limbCode (xr j) (xr (j + 1)) (oR j) (oR (j + 1)) (nxr j) (fr (MV + 32 * j)) (fr (MV + 32 * (j + 1))) ++
-      (if j < 3 then [.evStore (fr (X0 + 32 * j)) (nxr j)] else []) := by decide
+theorem oR_succ (j : Nat) : oR (j + 1) = if j % 2 = 0 then VON else VO := by
+  unfold oR
+  by_cases hj : j % 2 = 0
+  · have h1 : ¬ (j + 1) % 2 = 0 := by omega
+    simp only [h1, hj, ↓reduceIte]
+  · have h1 : (j + 1) % 2 = 0 := by omega
+    simp only [h1, hj, ↓reduceIte]
+
+theorem updLimb_eq (C : Cfg) {j : Nat} (h : j + 1 < C.L) : updLimb C true j =
+    limbCode (xr j) (xr (j + 1)) (oR j) (oR (j + 1)) (fr (MV + 32 * j)) (fr (MV + 32 * (j + 1))) ++
+      (if j < 3 then [.evStore (fr (X0 + 32 * j)) (xr j)] else []) := by
+  rw [oR_succ]
+  simp only [updLimb, limbCode, oR, h, ↓reduceIte, Bool.true_and, decide_eq_true_eq, List.cons_append,
+    List.nil_append]
+
+theorem FRAME_eq : FRAME = 1056 := rfl
+theorem STG_eq : STG = 672 := rfl
+theorem SAV_eq : SAV = 1024 := rfl
 
 theorem readW_sl' (m : Mem) (sp : Addr) (o n : Nat) : m.readW (sp + BitVec.ofNat 64 o) n = sl m sp o n := rfl
 
 /-- The dump of limb `j` (or none): a write of the frame at `X0 + 32 j`. -/
 theorem dump_ok {s : State} (hF : FrameOk s) (j : Nat) :
-    WP isa (.block (if j < 3 then [.evStore (fr (X0 + 32 * j)) (nxr j)] else [])) s fun s' =>
+    WP isa (.block (if j < 3 then [.evStore (fr (X0 + 32 * j)) (xr j)] else [])) s fun s' =>
       s'.gpr = s.gpr ∧ s'.kreg = s.kreg ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ (∀ r k, qv s' r k = qv s r k) ∧
       (∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (j < 3 → o + n / 8 ≤ X0 + 32 * j ∨ X0 + 32 * j + 32 ≤ o) →
         sl s'.mem (s'.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n) ∧
-      (j < 3 → sl s'.mem (s'.gpr .rdi) (X0 + 32 * j) 256 = s.vy (nxr j)) := by
+      (j < 3 → sl s'.mem (s'.gpr .rdi) (X0 + 32 * j) 256 = s.vy (xr j)) := by
   by_cases hj : j < 3
   · simp only [hj, ↓reduceIte]
-    have e := store256_fr hF (o := X0 + 32 * j) (by simp only [X0, FRAME]; omega) (s.vy (nxr j))
+    have e := store256_fr hF (o := X0 + 32 * j) (by rw [FRAME_eq]; simp only [X0]; omega) (s.vy (xr j))
     refine VG.X86_64.Steps.WP.cons e (WP.block_nil ?_)
     refine ⟨rfl, rfl, rfl, rfl, fun _ _ => rfl, fun o n hn hlt ho => ?_, fun _ => sl_write_self256 _ _ _ _⟩
     exact sl_write _ _ _ hn (by omega) (by simp only [X0]; omega) (ho trivial)
@@ -129,76 +150,95 @@ def VOut (s s' : State) : Prop :=
     ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (o + n / 8 ≤ X0 ∨ X0 + 96 ≤ o) →
       sl s'.mem (s'.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n
 
-theorem limb_piece (U : UIn) {j : Nat} (hj : j < 7) {s : State} (hF : FrameOk s) (hB : Base U s)
-    (hP : Prog U j s)
+theorem mv_fr {s : State} (hF : FrameOk s) {j : Nat} (hj : j < 11) :
+    InRegions (s.rd ++ s.wr) (s.ea (fr (MV + 32 * j))) 32 := by
+  rw [ea_fr]; exact fr_rw hF (by rw [FRAME_eq]; simp only [MV]; omega)
+
+/-- The constant registers of `Base`: none that the update writes. -/
+theorem fixed5 : ∀ r, r ∈ [MASKV, ZERO, MINVV, DEV, BIASV] → (∀ j, j < 11 → r ≠ xr j) ∧ r ≠ CAR ∧ r ≠ SUM ∧
+    r ≠ VO ∧ r ≠ VON ∧ r ≠ DIAG ∧ r ≠ ACR ∧ r ≠ TT ∧ r ≠ UNB := by decide
+
+theorem oR_cases (i : Nat) : oR i = VO ∨ oR i = VON := by unfold oR; split <;> simp
+
+/-- `Base` from the registers and memory it reads, kept. -/
+theorem Base.keep {U : UIn} {s t : State} (hB : Base U s) (hk : t.kreg = s.kreg)
+    (hq : ∀ r k, k < 4 → r ∈ [MASKV, ZERO, MINVV, DEV, BIASV] → qv t r k = qv s r k)
+    (hm : ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (o + n / 8 ≤ X0 ∨ X0 + 96 ≤ o) →
+      sl t.mem (t.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n) (hL : U.L ≤ 11) : Base U t := by
+  intro k hk'
+  obtain ⟨bM, bZ, bMi, bD, bB, bk1, bk2, bnd, bnc, bm⟩ := hB k hk'
+  refine ⟨by rw [hq _ k hk' (by simp)]; exact bM, by rw [hq _ k hk' (by simp)]; exact bZ,
+    by rw [hq _ k hk' (by simp)]; exact bMi, by rw [hq _ k hk' (by simp)]; exact bD,
+    by rw [hq _ k hk' (by simp)]; exact bB, by rw [hk]; exact bk1, by rw [hk]; exact bk2,
+    by rw [hm ND 256 (by decide) (by simp only [ND]; omega) (by simp only [ND, X0]; omega)]; exact bnd,
+    by rw [hm NC 256 (by decide) (by simp only [NC]; omega) (by simp only [NC, X0]; omega)]; exact bnc,
+    fun j hj => ?_⟩
+  rw [hm _ 256 (by decide) (by simp only [MV]; omega) (by simp only [MV, X0]; omega)]; exact bm j hj
+
+
+theorem limb_piece (C : Cfg) (U : UIn) (hC : C.L = U.L) (hL : U.L ≤ 11) {j : Nat} (hj : j + 1 < U.L) {s : State}
+    (hF : FrameOk s) (hB : Base U s) (hP : Prog U j s)
     (hM : ∀ k, k < 4 → qv s DIAG k = U.d k ∧ qv s ACR k = U.a k ∧ qv s TT k = U.t k ∧ qv s UNB k = U.unb k ∧
       qv s CAR k = U.carW j k ∧ qv s (oR j) k = U.y j k) :
-    WP isa (.block (updLimb true j)) s fun s' => Base U s' ∧ Prog U (j + 1) s' ∧ VOut s s' := by
+    WP isa (.block (updLimb C true j)) s fun s' => Base U s' ∧ Prog U (j + 1) s' ∧ VOut s s' := by
   have hz : ∀ k, k < 4 → qv s ZERO k = 0 := fun k hk => (hB k hk).2.1
-  have hm1 := fr_rw hF (o := MV + 32 * j) (k := 32) (by simp only [MV, FRAME]; omega)
-  have hm2 := fr_rw hF (o := MV + 32 * (j + 1)) (k := 32) (by simp only [MV, FRAME]; omega)
-  rw [← ea_fr] at hm1 hm2
-  rw [updLimb_eq j hj, WP.block_append_iff]
-  refine (limb_ok s (limb_nodup j hj) hz hm1 hm2).mono fun s1 ⟨hk1, hl⟩ => ?_
+  rw [updLimb_eq C (by omega), WP.block_append_iff]
+  refine (limb_ok s (limb_nodup j (by omega)) hz (mv_fr hF (by omega)) (mv_fr hF (by omega))).mono
+    fun s1 ⟨hk1, hl⟩ => ?_
   have hF1 : FrameOk s1 := by unfold FrameOk; rw [hk1.wr, hk1.gpr]; exact hF
   refine (dump_ok hF1 j).mono fun s2 ⟨g2, k2, r2, w2, q2, ma, mb⟩ => ?_
   have gs : s2.gpr = s.gpr := g2.trans hk1.gpr
   have ms : ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (j < 3 → o + n / 8 ≤ X0 + 32 * j ∨ X0 + 32 * j + 32 ≤ o) →
       sl s2.mem (s2.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n := fun o n hn hl ho => by
     rw [ma o n hn hl ho, hk1.mem, hk1.gpr]
-  have key : ∀ k, k < 4 → qv s2 (nxr j) k = U.outW j k ∧ qv s2 CAR k = U.carW (j + 1) k ∧
+  have key : ∀ k, k < 4 → qv s2 (xr j) k = U.outW j k ∧ qv s2 CAR k = U.carW (j + 1) k ∧
       qv s2 (oR (j + 1)) k = U.y (j + 1) k ∧
-      ∀ r, r ≠ nxr j → r ≠ CAR → r ≠ oR (j + 1) → r ≠ SUM → qv s2 r k = qv s r k := by
+      ∀ r, r ≠ xr j → r ≠ CAR → r ≠ oR (j + 1) → r ≠ SUM → qv s2 r k = qv s r k := by
     intro k hk
-    obtain ⟨bM, -, -, -, -, bk1, bk2, -, -, bx⟩ := hB k hk
-    have bx' := (hB _ (sel177 k hk)).2.2.2.2.2.2.2.2.2
+    obtain ⟨bM, -, -, -, -, bk1, bk2, -, -, bm⟩ := hB k hk
+    have bx := (hP k hk).2.2.2.1
+    have bx' := (hP _ (sel177 k hk)).2.2.2.1
     obtain ⟨mD, mA, mT, -, mC, mO⟩ := hM k hk
     have h := hl k hk
-    simp only [ea_fr, readW_sl', bk1, bk2, (bx j (by omega)).1, (bx j (by omega)).2, (bx (j + 1) (by omega)).1,
-      (bx (j + 1) (by omega)).2, (bx' (j + 1) (by omega)).1, mD, mA, mT, mC, mO, bM] at h
+    simp only [ea_fr, readW_sl', bk1, bk2, bx j (Nat.le_refl _) (by omega), bm j (by omega),
+      bx (j + 1) (by omega) hj, bm (j + 1) hj, bx' (j + 1) (by omega) hj, mD, mA, mT, mC, mO, bM] at h
     obtain ⟨h1, h2, h3, h4⟩ := h
     refine ⟨?_, ?_, ?_, fun r a b c d => by rw [q2, h4 r a b c d]⟩
     · rw [q2, h1]; simp only [UIn.outW, UIn.sumW, UIn.sumOf, UIn.hiW, UIn.y, hj, ↓reduceIte]
     · rw [q2, h2]; simp only [UIn.carW, UIn.sumOf, UIn.hiW, UIn.y]
     · rw [q2, h3]; rfl
-  obtain ⟨n1, n2, n3, n4, n5, n6, n7, n8, n9, -, -, -, nx⟩ := nxr_apart j (by omega)
-  obtain ⟨o1, o2, o3, o4, o5, o6, o7, o8, o9, -, -, ox⟩ := oR_apart (j + 1) (by omega)
-  refine ⟨fun k hk => ?_, fun k hk => ?_, ⟨gs, k2.trans hk1.kreg, r2.trans hk1.rd, w2.trans hk1.wr,
-    fun o n hn hl ho => ms o n hn hl fun _ => by omega⟩⟩
-  · have K := (key k hk).2.2.2
-    obtain ⟨bM, bZ, bMi, bD, bB, bk1, bk2, bnd, bnc, bx⟩ := hB k hk
-    refine ⟨by rw [K _ (Ne.symm n1) (by decide) (Ne.symm o1) (by decide)]; exact bM,
-      by rw [K _ (Ne.symm n2) (by decide) (Ne.symm o2) (by decide)]; exact bZ,
-      by rw [K _ (Ne.symm n3) (by decide) (Ne.symm o3) (by decide)]; exact bMi,
-      by rw [K _ (Ne.symm n4) (by decide) (Ne.symm o4) (by decide)]; exact bD,
-      by rw [K _ (Ne.symm n5) (by decide) (Ne.symm o5) (by decide)]; exact bB,
-      by rw [k2, hk1.kreg]; exact bk1, by rw [k2, hk1.kreg]; exact bk2,
-      by rw [ms ND 256 (by decide) (by simp only [ND]; omega) fun _ => by simp only [ND, X0]; omega]; exact bnd,
-      by rw [ms NC 256 (by decide) (by simp only [NC]; omega) fun _ => by simp only [NC, X0]; omega]; exact bnc,
-      fun j' hj' => ⟨?_, ?_⟩⟩
-    · rw [K _ (Ne.symm (nx j' hj').1) (xr_apart j' hj').1 (Ne.symm (ox j' hj').1) (xr_apart j' hj').2]
-      exact (bx j' hj').1
-    · rw [ms _ 256 (by decide) (by simp only [MV]; omega) fun h3 => by simp only [MV, X0]; omega]
-      exact (bx j' hj').2
+  have xa := xr_apart j (by omega)
+  have oa := oR_apart (j + 1) (by omega)
+  refine ⟨Base.keep hB (k2.trans hk1.kreg) (fun r k hk hr => ?_)
+      (fun o n hn hl ho => ms o n hn hl fun _ => by omega) hL, fun k hk => ?_,
+    ⟨gs, k2.trans hk1.kreg, r2.trans hk1.rd, w2.trans hk1.wr, fun o n hn hl ho => ms o n hn hl fun _ => by omega⟩⟩
+  · obtain ⟨c1, c2, c3, c4, c5, -⟩ := fixed5 r hr
+    refine (key k hk).2.2.2 r (c1 j (by omega)) c2 ?_ c3
+    rcases oR_cases (j + 1) with e | e <;> rw [e] <;> with_reducible assumption
   · have K := (key k hk).2.2.2
     obtain ⟨mD, mA, mT, mU, -, -⟩ := hM k hk
-    refine ⟨fun _ => ⟨?_, ?_, ?_, ?_⟩, fun _ _ => ⟨(key k hk).2.1, (key k hk).2.2.1⟩, fun j' hj' => ?_,
-      fun j' hj' h3 => ?_⟩
-    · rw [K _ (Ne.symm n6) (by decide) (Ne.symm o6) (by decide)]; exact mD
-    · rw [K _ (Ne.symm n7) (by decide) (Ne.symm o7) (by decide)]; exact mA
-    · rw [K _ (Ne.symm n8) (by decide) (Ne.symm o8) (by decide)]; exact mT
-    · rw [K _ (Ne.symm n9) (by decide) (Ne.symm o9) (by decide)]; exact mU
+    obtain ⟨-, -, pO, pX, pD⟩ := hP k hk
+    refine ⟨fun _ => ⟨?_, ?_, ?_, ?_⟩, fun _ _ => ⟨(key k hk).2.1, (key k hk).2.2.1⟩, fun j' hj' hjL => ?_,
+      fun j' hj' hjL => ?_, fun j' hj' h3 => ?_⟩
+    · rw [K _ (Ne.symm xa.2.2.2.2.2.1) (by decide) (Ne.symm oa.2.2.2.2.2.1) (by decide)]; exact mD
+    · rw [K _ (Ne.symm xa.2.2.2.2.2.2.1) (by decide) (Ne.symm oa.2.2.2.2.2.2.1) (by decide)]; exact mA
+    · rw [K _ (Ne.symm xa.2.2.2.2.2.2.2.1) (by decide) (Ne.symm oa.2.2.2.2.2.2.2.1) (by decide)]; exact mT
+    · rw [K _ (Ne.symm xa.2.2.2.2.2.2.2.2.1) (by decide) (Ne.symm oa.2.2.2.2.2.2.2.2.1) (by decide)]; exact mU
     · rcases Nat.lt_succ_iff_lt_or_eq.mp hj' with h | rfl
-      · have a1 := nxr_apart j' (by omega)
-        rw [K _ (Ne.symm ((nx j' (by omega)).2 (by omega))) a1.2.2.2.2.2.2.2.2.2.1 (Ne.symm (ox j' (by omega)).2)
-          (nxr_sum j' (by omega))]
-        exact (hP k hk).2.2.1 j' h
+      · have a1 := xr_apart j' (by omega)
+        rw [K _ (xr_ne j' (by omega) j (by omega) (by omega)) a1.2.2.2.2.2.2.2.2.2.1
+          (Ne.symm (oa.2.2.2.2.2.2.2.2.2.2.2.2 j' (by omega))) a1.2.2.2.2.2.2.2.2.2.2.1]
+        exact pO j' h hjL
       · exact (key k hk).1
+    · have a1 := xr_apart j' (by omega)
+      rw [K _ (xr_ne j' (by omega) j (by omega) (by omega)) a1.2.2.2.2.2.2.2.2.2.1
+        (Ne.symm (oa.2.2.2.2.2.2.2.2.2.2.2.2 j' (by omega))) a1.2.2.2.2.2.2.2.2.2.2.1]
+      exact pX j' (by omega) hjL
     · rcases Nat.lt_succ_iff_lt_or_eq.mp hj' with h | rfl
       · rw [ms _ 256 (by decide) (by simp only [X0]; omega) fun _ => by simp only [X0]; omega]
-        exact (hP k hk).2.2.2 j' h h3
+        exact pD j' h h3
       · rw [mb h3]
-        show qv s1 (nxr j') k = _
+        show qv s1 (xr j') k = _
         rw [← q2]; exact (key k hk).1
 
 theorem VOut.trans {s t u : State} (h : VOut s t) (h' : VOut t u) : VOut s u :=
@@ -208,13 +248,11 @@ theorem VOut.trans {s t u : State} (h : VOut s t) (h' : VOut t u) : VOut s u :=
 theorem VOut.of_keep {s t : State} (h : VKeep s t) : VOut s t :=
   ⟨h.gpr, h.kreg, h.rd, h.wr, fun o n _ _ _ => by rw [h.mem, h.gpr]⟩
 
-theorem xr_apart2 : ∀ j, j < 8 → xr j ≠ DIAG ∧ xr j ≠ ACR ∧ xr j ≠ UNB ∧ xr j ≠ VO ∧ xr j ≠ TT ∧ xr j ≠ CAR ∧
-    xr j ≠ SUM := by decide
-
 /-! ## The first piece: the start and limb 0 -/
 
-theorem start_piece (U : UIn) {s : State} (hF : FrameOk s) (hB : Base U s) :
-    WP isa (.block (updStart ++ updLimb true 0)) s fun s' => Base U s' ∧ Prog U 1 s' ∧ VOut s s' := by
+theorem start_piece (C : Cfg) (U : UIn) (hC : C.L = U.L) (hL : U.L ≤ 11) (hL4 : 4 ≤ U.L) {s : State}
+    (hF : FrameOk s) (hB : Base U s) (hP : Prog U 0 s) :
+    WP isa (.block (updStart ++ updLimb C true 0)) s fun s' => Base U s' ∧ Prog U 1 s' ∧ VOut s s' := by
   have hn := fr_rw hF (o := ND) (k := 32) (by decide)
   have hc := fr_rw hF (o := NC) (k := 32) (by decide)
   have hm := fr_rw hF (o := MV) (k := 32) (by decide)
@@ -226,76 +264,71 @@ theorem start_piece (U : UIn) {s : State} (hF : FrameOk s) (hB : Base U s) :
       qv s1 VO k = U.y 0 k ∧ qv s1 TT k = U.t k ∧ qv s1 CAR k = U.carW 0 k ∧
       ∀ r, r ≠ DIAG → r ≠ ACR → r ≠ UNB → r ≠ VO → r ≠ TT → r ≠ CAR → r ≠ SUM → qv s1 r k = qv s r k := by
     intro k hk
-    obtain ⟨bM, -, bMi, bD, bB, -, -, bnd, bnc, bx⟩ := hB k hk
-    have bx' := (hB _ (sel177 k hk)).2.2.2.2.2.2.2.2.2
+    obtain ⟨bM, -, bMi, bD, bB, -, -, bnd, bnc, bm⟩ := hB k hk
+    have bx := (hP k hk).2.2.2.1
+    have bx' := (hP _ (sel177 k hk)).2.2.2.1
     have h := hl k hk
     have e0 : MV = MV + 32 * 0 := rfl
     rw [e0] at h
-    simp only [ea_fr, readW_sl', bM, bnd, bnc, (bx 0 (by decide)).1, (bx 0 (by decide)).2, (bx' 0 (by decide)).1,
-      bMi, bD, bB] at h
+    simp only [ea_fr, readW_sl', bM, bnd, bnc, bx 0 (Nat.le_refl _) (by omega), bm 0 (by omega),
+      bx' 0 (Nat.le_refl _) (by omega), bMi, bD, bB] at h
     obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
     exact ⟨h1, h2, h3, h4, h5, h6, h7⟩
-  have hB1 : Base U s1 := by
-    intro k hk
-    have K := (key k hk).2.2.2.2.2.2
-    obtain ⟨bM, bZ, bMi, bD, bB, bk1, bk2, bnd, bnc, bx⟩ := hB k hk
-    refine ⟨by rw [K _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact bM,
-      by rw [K _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact bZ,
-      by rw [K _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact bMi,
-      by rw [K _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact bD,
-      by rw [K _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact bB,
-      by rw [hk1.kreg]; exact bk1, by rw [hk1.kreg]; exact bk2, by rw [hk1.mem, hk1.gpr]; exact bnd,
-      by rw [hk1.mem, hk1.gpr]; exact bnc, fun j hj => ⟨?_, by rw [hk1.mem, hk1.gpr]; exact (bx j hj).2⟩⟩
-    obtain ⟨a1, a2, a3, a4, a5, a6, a7⟩ := xr_apart2 j hj
-    rw [K _ a1 a2 a3 a4 a5 a6 a7]; exact (bx j hj).1
-  have hP0 : Prog U 0 s1 := fun _ _ =>
+  have hB1 : Base U s1 := Base.keep hB hk1.kreg (fun r k hk hr => by
+      obtain ⟨-, c2, c3, c4, -, c6, c7, c8, c9⟩ := fixed5 r hr
+      exact (key k hk).2.2.2.2.2.2 r c6 c7 c9 c4 c8 c2 c3)
+    (fun o n _ _ _ => by rw [hk1.mem, hk1.gpr]) hL
+  have hP0 : Prog U 0 s1 := fun k hk =>
     ⟨fun h => absurd h (Nat.lt_irrefl 0), fun h => absurd h (Nat.lt_irrefl 0), fun _ h => absurd h (Nat.not_lt_zero _),
+      fun j _ hjL => by
+        obtain ⟨-, -, -, -, -, a6, a7, a8, a9, a10, a11, a12, -⟩ := xr_apart j (by omega)
+        rw [(key k hk).2.2.2.2.2.2 _ a6 a7 a9 a12 a8 a10 a11]
+        exact (hP k hk).2.2.2.1 j (Nat.zero_le _) hjL,
       fun _ h => absurd h (Nat.not_lt_zero _)⟩
   have hM0 : ∀ k, k < 4 → qv s1 DIAG k = U.d k ∧ qv s1 ACR k = U.a k ∧ qv s1 TT k = U.t k ∧
       qv s1 UNB k = U.unb k ∧ qv s1 CAR k = U.carW 0 k ∧ qv s1 (oR 0) k = U.y 0 k := fun k hk =>
     let h := key k hk
     ⟨h.1, h.2.1, h.2.2.2.2.1, h.2.2.1, h.2.2.2.2.2.1, h.2.2.2.1⟩
-  exact (limb_piece U (j := 0) (by decide) hF1 hB1 hP0 hM0).mono fun s2 ⟨b, p, v⟩ =>
+  exact (limb_piece C U hC hL (j := 0) (by omega) hF1 hB1 hP0 hM0).mono fun s2 ⟨b, p, v⟩ =>
     ⟨b, p, (VOut.of_keep hk1).trans v⟩
 
 /-! ## The last piece: the top limb -/
 
-theorem updLimb7 : updLimb true 7 = topCode (xr 7) (oR 7) (nxr 7) (fr (MV + 32 * 7)) := by decide
+theorem updLimb_top (C : Cfg) {j : Nat} (h : C.L = j + 1) :
+    updLimb C true j = topCode (xr j) (oR j) (fr (MV + 32 * j)) := by
+  simp only [updLimb, topCode, oR, h, Nat.lt_irrefl, ↓reduceIte, List.cons_append, List.nil_append]
 
-theorem top_piece (U : UIn) {s : State} (hF : FrameOk s) (hB : Base U s) (hP : Prog U 7 s) :
-    WP isa (.block (updLimb true 7)) s fun s' => Base U s' ∧ Prog U 8 s' ∧ VOut s s' := by
-  have hm := fr_rw hF (o := MV + 32 * 7) (k := 32) (by decide)
-  rw [← ea_fr] at hm
+theorem top_piece (C : Cfg) (U : UIn) (hC : C.L = U.L) (hL : U.L ≤ 11) (hL4 : 4 ≤ U.L) {j : Nat}
+    (hj : U.L = j + 1) {s : State}
+    (hF : FrameOk s) (hB : Base U s) (hP : Prog U j s) :
+    WP isa (.block (updLimb C true j)) s fun s' => Base U s' ∧ Prog U (j + 1) s' ∧ VOut s s' := by
   have hz : ∀ k, k < 4 → qv s ZERO k = 0 := fun k hk => (hB k hk).2.1
-  rw [updLimb7]
-  refine (top_ok s top_nodup hz hm).mono fun s1 ⟨hk1, hl⟩ => ?_
-  refine ⟨fun k hk => ?_, fun k hk => ?_, VOut.of_keep hk1⟩
+  rw [updLimb_top C (hC.trans hj)]
+  refine (top_ok s (top_nodup j (by omega)) hz (mv_fr hF (by omega))).mono fun s1 ⟨hk1, hl⟩ => ?_
+  have xa := xr_apart j (by omega)
+  refine ⟨Base.keep hB hk1.kreg (fun r k hk hr => ?_) (fun o n _ _ _ => by rw [hk1.mem, hk1.gpr]) hL,
+    fun k hk => ?_, VOut.of_keep hk1⟩
+  · obtain ⟨c1, -, c3, -⟩ := fixed5 r hr
+    exact (hl k hk).2 r (c1 j (by omega)) c3
   · have K := fun r a b => (hl k hk).2 r a b
-    obtain ⟨bM, bZ, bMi, bD, bB, bk1, bk2, bnd, bnc, bx⟩ := hB k hk
-    refine ⟨by rw [K _ (by decide) (by decide)]; exact bM, by rw [K _ (by decide) (by decide)]; exact bZ,
-      by rw [K _ (by decide) (by decide)]; exact bMi, by rw [K _ (by decide) (by decide)]; exact bD,
-      by rw [K _ (by decide) (by decide)]; exact bB,
-      by rw [hk1.kreg]; exact bk1, by rw [hk1.kreg]; exact bk2, by rw [hk1.mem, hk1.gpr]; exact bnd,
-      by rw [hk1.mem, hk1.gpr]; exact bnc, fun j hj => ⟨?_, by rw [hk1.mem, hk1.gpr]; exact (bx j hj).2⟩⟩
-    rw [K _ (Ne.symm ((nxr_apart 7 (by decide)).2.2.2.2.2.2.2.2.2.2.2.2 j hj).1) (xr_apart j hj).2]
-    exact (bx j hj).1
-  · have K := fun r a b => (hl k hk).2 r a b
-    obtain ⟨hP1, hP2, mN, mX⟩ := hP k hk
-    obtain ⟨mD, mA, mT, mU⟩ := hP1 (by decide)
-    obtain ⟨mC, mO⟩ := hP2 (by decide) (by decide)
-    obtain ⟨n1, n2, n3, n4, n5, n6, n7, n8, n9, -, -, -, nx⟩ := nxr_apart 7 (by decide)
-    refine ⟨fun _ => ⟨?_, ?_, ?_, ?_⟩, fun _ h => absurd h (by decide), fun j hj => ?_, fun j hj h3 => ?_⟩
-    · rw [K _ (Ne.symm n6) (by decide)]; exact mD
-    · rw [K _ (Ne.symm n7) (by decide)]; exact mA
-    · rw [K _ (Ne.symm n8) (by decide)]; exact mT
-    · rw [K _ (Ne.symm n9) (by decide)]; exact mU
-    · rcases Nat.lt_succ_iff_lt_or_eq.mp hj with h | rfl
-      · rw [K _ (Ne.symm ((nx j (by omega)).2 (by omega))) (nxr_sum j (by omega))]; exact mN j h
-      · obtain ⟨bM, -, -, -, -, bk1, bk2, -, -, bx⟩ := hB k hk
+    obtain ⟨hP1, hP2, pO, pX, pD⟩ := hP k hk
+    have j0 : 0 < j := by omega
+    obtain ⟨mD, mA, mT, mU⟩ := hP1 j0
+    obtain ⟨mC, mO⟩ := hP2 j0 (by omega)
+    refine ⟨fun _ => ⟨?_, ?_, ?_, ?_⟩, fun _ h => absurd h (by omega), fun j' hj' hjL => ?_,
+      fun j' hj' hjL => absurd hjL (by omega), fun j' hj' h3 => ?_⟩
+    · rw [K _ (Ne.symm xa.2.2.2.2.2.1) (by decide)]; exact mD
+    · rw [K _ (Ne.symm xa.2.2.2.2.2.2.1) (by decide)]; exact mA
+    · rw [K _ (Ne.symm xa.2.2.2.2.2.2.2.1) (by decide)]; exact mT
+    · rw [K _ (Ne.symm xa.2.2.2.2.2.2.2.2.1) (by decide)]; exact mU
+    · rcases Nat.lt_succ_iff_lt_or_eq.mp hj' with h | rfl
+      · rw [K _ (xr_ne j' (by omega) j (by omega) (by omega)) (xr_apart j' (by omega)).2.2.2.2.2.2.2.2.2.2.1]
+        exact pO j' h hjL
+      · obtain ⟨bM, -, -, -, -, bk1, bk2, -, -, bm⟩ := hB k hk
         have h := (hl k hk).1
-        simp only [ea_fr, readW_sl', bk1, bk2, (bx 7 (by decide)).1, (bx 7 (by decide)).2, mD, mA, mT, mC, mO,
+        simp only [ea_fr, readW_sl', bk1, bk2, pX j' (Nat.le_refl _) (by omega), bm j' (by omega), mD, mA, mT, mC, mO,
           mU] at h
-        rw [h]; simp only [UIn.outW, UIn.hiW, Nat.lt_irrefl, ↓reduceIte]
-    · rw [hk1.mem, hk1.gpr]; exact mX j (by omega) h3
+        rw [h]; simp only [UIn.outW, UIn.hiW, hj, Nat.lt_irrefl, ↓reduceIte]
+    · rw [hk1.mem, hk1.gpr]; exact pD j' (by omega) h3
 
 end VG.Proof.Weierstrass.X86_64.Inv52

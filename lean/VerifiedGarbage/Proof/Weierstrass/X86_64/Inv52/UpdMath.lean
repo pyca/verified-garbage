@@ -107,7 +107,8 @@ def car : Nat → Int
 
 def sum (j : Nat) : Int := L.hi j + L.lo (j + 1) + L.car j
 
-def out (j : Nat) : Int := if j < 7 then L.sum j % 2 ^ 52 else L.hi 7 - L.u + L.car 7
+/-- The limbs out, the top one `T`. -/
+def out (T j : Nat) : Int := if j < T then L.sum j % 2 ^ 52 else L.hi T - L.u + L.car T
 
 /-- `n x_j + n' y_j + t m_j` from the limb's products. -/
 theorem lo_hi (j : Nat) :
@@ -121,55 +122,78 @@ theorem lo_hi (j : Nat) :
   push_cast at e1 e2 e3 ⊢
   linear_combination e1 + e2 + e3
 
-/-- The eight limbs. -/
-def val8 (f : Nat → Int) : Int :=
-  f 0 + 2 ^ 52 * (f 1 + 2 ^ 52 * (f 2 + 2 ^ 52 * (f 3 + 2 ^ 52 * (f 4 + 2 ^ 52 * (f 5 + 2 ^ 52 * (f 6 +
-    2 ^ 52 * f 7))))))
+/-- The number of `n` limbs of 52 bits. -/
+def valN : Nat → (Nat → Int) → Int
+  | 0, _ => 0
+  | n + 1, f => valN n f + (2 ^ 52) ^ n * f n
+
+theorem valN_congr {n : Nat} {f g : Nat → Int} (h : ∀ j, j < n → f j = g j) : valN n f = valN n g := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [valN, valN, ih fun j hj => h j (by omega), h n (by omega)]
+
+theorem valN_lin (n : Nat) (a b c : Int) (f g h : Nat → Int) :
+    valN n (fun j => a * f j + b * g j + c * h j) = a * valN n f + b * valN n g + c * valN n h := by
+  induction n with
+  | zero => simp only [valN, mul_zero, add_zero]
+  | succ n ih => rw [valN, valN, valN, valN, ih]; ring
+
+theorem valN_add (n : Nat) (f g : Nat → Int) :
+    valN n (fun j => f j + g j) = valN n f + valN n g := by
+  have := valN_lin n 1 1 0 f g f
+  simp only [one_mul, zero_mul, add_zero] at this
+  exact this
+
+theorem valN_smul (n : Nat) (a : Int) (f : Nat → Int) : valN n (fun j => a * f j) = a * valN n f := by
+  have := valN_lin n a 0 0 f f f
+  simp only [zero_mul, add_zero] at this
+  exact this
+
+/-- The carries: the limbs below `n` and the carry into `n` hold the products below. -/
+theorem chain (hdiv : L.lo 0 % 2 ^ 52 = 0) : ∀ n,
+    2 ^ 52 * valN n (fun j => L.sum j % 2 ^ 52) + (2 ^ 52) ^ (n + 1) * L.car n =
+      valN (n + 1) L.lo + 2 ^ 52 * valN n L.hi
+  | 0 => by
+    simp only [valN, car]; have := Int.emod_add_mul_ediv (L.lo 0) (2 ^ 52); omega
+  | n + 1 => by
+    have ih := chain hdiv n
+    have cs : L.sum n = L.sum n % 2 ^ 52 + 2 ^ 52 * L.car (n + 1) := by
+      simp only [car]; exact (Int.emod_add_mul_ediv _ _).symm
+    have s : L.sum n = L.hi n + L.lo (n + 1) + L.car n := rfl
+    have a1 : valN (n + 1) (fun j => L.sum j % 2 ^ 52) =
+        valN n (fun j => L.sum j % 2 ^ 52) + (2 ^ 52) ^ n * (L.sum n % 2 ^ 52) := rfl
+    have a2 : valN (n + 1 + 1) L.lo = valN (n + 1) L.lo + (2 ^ 52) ^ (n + 1) * L.lo (n + 1) := rfl
+    have a3 : valN (n + 1) L.hi = valN n L.hi + (2 ^ 52) ^ n * L.hi n := rfl
+    linear_combination 2 ^ 52 * a1 - a2 - 2 ^ 52 * a3 + ih + (2 ^ 52) ^ (n + 1) * s - (2 ^ 52) ^ (n + 1) * cs
 
 /-- The limbs out are `(n X + n' Y + t M) / 2^52` with `X`, `Y` the lanes' numbers (their top
-limbs biased by `2^51`) and the top limb out biased, if the sum is divisible by `2^52` and
+limbs, `T`, biased by `2^51`) and the top limb out biased, if the sum is divisible by `2^52` and
 `u = (n + n') / 2 - 2^51`. -/
-theorem value (hdiv : L.lo 0 % 2 ^ 52 = 0)
+theorem value (T : Nat) (hdiv : L.lo 0 % 2 ^ 52 = 0)
     (hu : 2 * (L.u + 2 ^ 51) = ((L.d : Int) - 2 ^ 52 * bit L.b1) + ((L.a : Int) - 2 ^ 52 * bit L.b2)) :
-    2 ^ 52 * (val8 L.out - (2 ^ 52) ^ 7 * 2 ^ 51) =
-      ((L.d : Int) - 2 ^ 52 * bit L.b1) * (val8 (fun j => L.x j) - (2 ^ 52) ^ 7 * 2 ^ 51) +
-      ((L.a : Int) - 2 ^ 52 * bit L.b2) * (val8 (fun j => L.y j) - (2 ^ 52) ^ 7 * 2 ^ 51) +
-      (L.t : Int) * val8 (fun j => L.m j) := by
-  have c0 : L.lo 0 = 2 ^ 52 * L.car 0 := by
-    simp only [car]; have := Int.emod_add_mul_ediv (L.lo 0) (2 ^ 52); omega
-  have cs : ∀ j, L.sum j = L.sum j % 2 ^ 52 + 2 ^ 52 * L.car (j + 1) := fun j => by
-    simp only [car]; exact (Int.emod_add_mul_ediv _ _).symm
-  have o : ∀ j, j < 7 → L.out j = L.sum j % 2 ^ 52 := fun j hj => by simp only [out, hj, ite_true]
-  have o7 : L.out 7 = L.hi 7 - L.u + L.car 7 := by simp only [out]; rfl
-  have s : ∀ j, L.sum j = L.hi j + L.lo (j + 1) + L.car j := fun _ => rfl
-  have l := L.lo_hi
-  have cs0 : L.sum 0 = L.sum 0 % 2 ^ 52 + 2 ^ 52 * L.car 1 := cs 0
-  have cs1 : L.sum 1 = L.sum 1 % 2 ^ 52 + 2 ^ 52 * L.car 2 := cs 1
-  have cs2 : L.sum 2 = L.sum 2 % 2 ^ 52 + 2 ^ 52 * L.car 3 := cs 2
-  have cs3 : L.sum 3 = L.sum 3 % 2 ^ 52 + 2 ^ 52 * L.car 4 := cs 3
-  have cs4 : L.sum 4 = L.sum 4 % 2 ^ 52 + 2 ^ 52 * L.car 5 := cs 4
-  have cs5 : L.sum 5 = L.sum 5 % 2 ^ 52 + 2 ^ 52 * L.car 6 := cs 5
-  have cs6 : L.sum 6 = L.sum 6 % 2 ^ 52 + 2 ^ 52 * L.car 7 := cs 6
-  have s0 : L.sum 0 = L.hi 0 + L.lo 1 + L.car 0 := s 0
-  have s1 : L.sum 1 = L.hi 1 + L.lo 2 + L.car 1 := s 1
-  have s2 : L.sum 2 = L.hi 2 + L.lo 3 + L.car 2 := s 2
-  have s3 : L.sum 3 = L.hi 3 + L.lo 4 + L.car 3 := s 3
-  have s4 : L.sum 4 = L.hi 4 + L.lo 5 + L.car 4 := s 4
-  have s5 : L.sum 5 = L.hi 5 + L.lo 6 + L.car 5 := s 5
-  have s6 : L.sum 6 = L.hi 6 + L.lo 7 + L.car 6 := s 6
-  have l0 := l 0; have l1 := l 1; have l2 := l 2; have l3 := l 3
-  have l4 := l 4; have l5 := l 5; have l6 := l 6; have l7 := l 7
-  simp only [val8, o 0 (by decide), o 1 (by decide), o 2 (by decide), o 3 (by decide), o 4 (by decide),
-    o 5 (by decide), o 6 (by decide), o7]
-  have hWB : (2 : Int) ^ 52 = 2 * 2 ^ 51 := by norm_num
-  clear o o7 s l cs hdiv
-  generalize (2 : Int) ^ 52 = W at *
-  generalize (2 : Int) ^ 51 = B at *
-  linear_combination (-W) * cs0 - W ^ 2 * cs1 - W ^ 3 * cs2 - W ^ 4 * cs3 - W ^ 5 * cs4 - W ^ 6 * cs5 -
-    W ^ 7 * cs6 + W * s0 + W ^ 2 * s1 + W ^ 3 * s2 + W ^ 4 * s3 + W ^ 5 * s4 + W ^ 6 * s5 + W ^ 7 * s6 +
-    l0 + W * l1 + W ^ 2 * l2 + W ^ 3 * l3 + W ^ 4 * l4 + W ^ 5 * l5 + W ^ 6 * l6 + W ^ 7 * l7 - c0 -
-    W ^ 7 * B * hu - W ^ 7 * (L.u + B) * hWB
+    2 ^ 52 * (valN (T + 1) (L.out T) - (2 ^ 52) ^ T * 2 ^ 51) =
+      ((L.d : Int) - 2 ^ 52 * bit L.b1) * (valN (T + 1) (fun j => L.x j) - (2 ^ 52) ^ T * 2 ^ 51) +
+      ((L.a : Int) - 2 ^ 52 * bit L.b2) * (valN (T + 1) (fun j => L.y j) - (2 ^ 52) ^ T * 2 ^ 51) +
+      (L.t : Int) * valN (T + 1) (fun j => L.m j) := by
+  have c := L.chain hdiv T
+  have e1 : valN T (L.out T) = valN T (fun j => L.sum j % 2 ^ 52) :=
+    valN_congr fun j hj => by simp only [out, hj, ↓reduceIte]
+  have e2 : L.out T T = L.hi T - L.u + L.car T := by simp only [out, Nat.lt_irrefl, ↓reduceIte]
+  have e3 : valN (T + 1) (fun j => L.lo j + 2 ^ 52 * L.hi j) = valN (T + 1) L.lo + 2 ^ 52 * valN (T + 1) L.hi := by
+    rw [valN_add, valN_smul]
+  have e4 := valN_lin (T + 1) ((L.d : Int) - 2 ^ 52 * bit L.b1) ((L.a : Int) - 2 ^ 52 * bit L.b2) (L.t : Int)
+    (fun j => (L.x j : Int)) (fun j => (L.y j : Int)) (fun j => (L.m j : Int))
+  have e5 : valN (T + 1) (fun j => L.lo j + 2 ^ 52 * L.hi j) =
+      valN (T + 1) (fun j => ((L.d : Int) - 2 ^ 52 * bit L.b1) * L.x j + ((L.a : Int) - 2 ^ 52 * bit L.b2) * L.y j +
+        (L.t : Int) * L.m j) := valN_congr fun j _ => L.lo_hi j
+  have v1 : valN (T + 1) (L.out T) = valN T (L.out T) + (2 ^ 52) ^ T * L.out T T := rfl
+  have v2 : valN (T + 1) L.hi = valN T L.hi + (2 ^ 52) ^ T * L.hi T := rfl
+  rw [v1, e1, e2]
+  linear_combination c - e3 + e5 + e4 - (2 ^ 52) * v2 - (2 ^ 52) ^ T * 2 ^ 51 * hu
 
 end LIn
+
+/-- The bias of the top of `L` limbs. -/
+def Bias (L : Nat) : Int := (2 ^ 52) ^ (L - 1) * 2 ^ 51
 
 end VG.Proof.Weierstrass.X86_64.Inv52

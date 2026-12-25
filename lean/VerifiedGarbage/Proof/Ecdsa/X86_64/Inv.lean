@@ -36,9 +36,9 @@ variable {c : Cfg}
 open VG.Proof.X25519.X86_64 (Keeps Keeps.trans Keeps.mono)
 
 /-- The inversions' working area: `bitsAt c.n 3`, `64 n + 64` bytes, or for the IFMA
-inversion of six words (`Cfg.invIfma`) its own (`Cfg.inv52Cfg`), which ends there. -/
+inversion of six or nine words (`Cfg.invIfma`) its own (`Cfg.inv52Cfg`), which ends there. -/
 def pwA (c : Cfg) : Nat × Nat :=
-  if c.invIfma = true ∧ c.n = 6 then (bitsAt c.n 3 + (64 * c.n + 64) - Impl.Weierstrass.X86_64.Inv52.FRAME,
+  if c.invIfma = true ∧ (c.n = 6 ∨ c.n = 9) then (bitsAt c.n 3 + (64 * c.n + 64) - Impl.Weierstrass.X86_64.Inv52.FRAME,
     Impl.Weierstrass.X86_64.Inv52.FRAME)
   else (bitsAt c.n 3, 64 * c.n + 64)
 
@@ -58,32 +58,48 @@ theorem sl6' (h6 : c.n = 6) (i : Nat) :
     c.sl i = slot 6 (if i = TMP then 83 else if i = 83 then TMP else i) := by
   unfold Cfg.sl; rw [h6]; rfl
 
-/-- The inversions' working area: the divsteps', or for six words with the IFMA
+theorem sl9' (h9 : c.n = 9) (i : Nat) :
+    c.sl i = slot 9 (if i = TMP then 55 else if i = 55 then TMP else i) := by
+  unfold Cfg.sl; rw [h9]; rfl
+
+/-- The inversions' working area: the divsteps', or for six or nine words with the IFMA
 inversion its own, which ends where the divsteps' does. -/
-theorem pwA_eq : pwA c = (bitsAt c.n 3, 64 * c.n + 64) ∨ (c.n = 6 ∧ pwA c = (2984, 864)) := by
+theorem pwA_eq : pwA c = (bitsAt c.n 3, 64 * c.n + 64) ∨ (c.n = 6 ∧ pwA c = (2792, 1056)) ∨
+    (c.n = 9 ∧ pwA c = (4640, 1056)) := by
   unfold pwA
-  by_cases h : c.invIfma = true ∧ c.n = 6
+  by_cases h : c.invIfma = true ∧ (c.n = 6 ∨ c.n = 9)
   · rw [ite_eq_left_of_eq_true _ _ (eq_true h)]
-    exact .inr ⟨h.2, by rw [h.2]; rfl⟩
+    rcases h.2 with h6 | h9
+    · exact .inr (.inl ⟨h6, by rw [h6]; rfl⟩)
+    · exact .inr (.inr ⟨h9, by rw [h9]; rfl⟩)
   · rw [ite_eq_right_of_eq_false _ _ (eq_false h)]
     exact .inl rfl
 
-theorem pwA_ne6 (h : c.n ≠ 6) : pwA c = (bitsAt c.n 3, 64 * c.n + 64) := by
-  rcases pwA_eq (c := c) with e | ⟨h6, _⟩
+theorem pwA_ne6 (h : c.n < 6) : pwA c = (bitsAt c.n 3, 64 * c.n + 64) := by
+  rcases pwA_eq (c := c) with e | ⟨h6, _⟩ | ⟨h9, _⟩
   · exact e
-  · exact absurd h6 h
+  · exact absurd h6 (by omega)
+  · exact absurd h9 (by omega)
 
 theorem pwA_nI (h : c.invIfma = false) : pwA c = (bitsAt c.n 3, 64 * c.n + 64) := by
   unfold pwA
   exact ite_eq_right_of_eq_false _ _ (eq_false fun e => by rw [h] at e; exact absurd e.1 (by decide))
 
+theorem pwA_I (hif : c.invIfma = true) (h : c.n = 6 ∨ c.n = 9) :
+    pwA c = (bitsAt c.n 3 + (64 * c.n + 64) - Impl.Weierstrass.X86_64.Inv52.FRAME,
+      Impl.Weierstrass.X86_64.Inv52.FRAME) := by
+  unfold pwA
+  exact ite_eq_left_of_eq_true _ _ (eq_true ⟨hif, h⟩)
+
 theorem pwA_end : (pwA c).1 + (pwA c).2 = bitsAt c.n 3 + (64 * c.n + 64) := by
-  rcases pwA_eq (c := c) with h | ⟨h6, h⟩ <;> rw [h]
-  unfold bitsAt slot; rw [h6]; decide
+  rcases pwA_eq (c := c) with h | ⟨h6, h⟩ | ⟨h6, h⟩ <;> rw [h]
+  · unfold bitsAt slot; rw [h6]; decide
+  · unfold bitsAt slot; rw [h6]; decide
 
 theorem pwA_lo : (pwA c).1 ≤ bitsAt c.n 3 := by
-  rcases pwA_eq (c := c) with h | ⟨h6, h⟩ <;> rw [h]
-  unfold bitsAt slot; rw [h6]; decide
+  rcases pwA_eq (c := c) with h | ⟨h6, h⟩ | ⟨h6, h⟩ <;> rw [h]
+  · unfold bitsAt slot; rw [h6]; decide
+  · unfold bitsAt slot; rw [h6]; decide
 
 /-- A slot is apart from the divsteps' working area. -/
 theorem apart_bits3 {i : Nat} (hi : i < 45) :
@@ -103,7 +119,7 @@ theorem apart_pwA {i : Nat} (hi : i < 45) :
     ∀ w ∈ [pwA c], c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
   intro w hw
   rw [List.mem_singleton.mp hw]
-  rcases pwA_eq (c := c) with he | ⟨h6, he⟩
+  rcases pwA_eq (c := c) with he | ⟨h6, he⟩ | ⟨h9, he⟩
   · rw [he]
     by_cases h : i = TMP ∧ c.n = 6
     · obtain ⟨rfl, h6⟩ := h
@@ -113,8 +129,12 @@ theorem apart_pwA {i : Nat} (hi : i < 45) :
         · exact Or.inr ⟨by decide, fun e => h ⟨hi, e⟩⟩
         · exact Or.inl hi))
   · rw [he, sl6' h6, h6]
-    have key : ∀ i < 45, slot 6 (if i = TMP then 83 else if i = 83 then TMP else i) + 8 * 6 ≤ 2984 ∨
-        2984 + 864 ≤ slot 6 (if i = TMP then 83 else if i = 83 then TMP else i) := by decide
+    have key : ∀ i < 45, slot 6 (if i = TMP then 83 else if i = 83 then TMP else i) + 8 * 6 ≤ 2792 ∨
+        2792 + 1056 ≤ slot 6 (if i = TMP then 83 else if i = 83 then TMP else i) := by decide
+    exact key i hi
+  · rw [he, sl9' h9, h9]
+    have key : ∀ i < 45, slot 9 (if i = TMP then 55 else if i = 55 then TMP else i) + 8 * 9 ≤ 4640 ∨
+        4640 + 1056 ≤ slot 9 (if i = TMP then 55 else if i = 55 then TMP else i) := by decide
     exact key i hi
 
 /-- A slot apart from what the powers write. -/
@@ -125,11 +145,13 @@ theorem apart_pwW {i : Nat} (hi : i < 45) (hl : i ∉ [ACC, PT, TMP, DX, DY]) :
 theorem fixedOk_pwW : FixedOk c (pwW c) := by
   refine FixedOk.append (fixedOk_slW (by decide)) fun w hw => ?_
   rw [List.mem_singleton.mp hw]
-  rcases pwA_eq (c := c) with he | ⟨h6, he⟩
+  rcases pwA_eq (c := c) with he | ⟨h6, he⟩ | ⟨h9, he⟩
   · rw [he]
     exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_below_bits c (by decide) 3 0))
   · rw [he]
     exact Or.inr (by rw [sl6' h6]; decide)
+  · rw [he]
+    exact Or.inr (by rw [sl9' h9]; decide)
 
 /-- The inversions' working area is in the working space. -/
 theorem pwA_le (h7 : c.n < 10) : bitsAt c.n 3 + (64 * c.n + 64) ≤ size := by
@@ -639,12 +661,12 @@ theorem word_of_wordsVal (m : Mem) (base : Addr) (d k : Nat) :
 words and `m` above `2^364`. -/
 theorem invSI_ok (hc : BaseCfgOk c) {M : Mod} {m : Nat} [NeZero m]
     (hMn : M.n = c.n) {jm : Nat} (hmo : M.mo = c.sl jm) (hjm : jm = MP ∨ jm = MN)
-    {bs : Nat} (hb : bs = RZ ∨ bs = KM) (h6 : c.n = 6) (hif : c.invIfma = true) (h364 : 2 ^ (64 * c.n - 20) < m)
+    {bs : Nat} (hb : bs = RZ ∨ bs = KM) (h6 : c.n = 6) (hif : c.invIfma = true) (hm2 : 2 < m)
     (hSI : InvSoundI m) (hR : UnitMod m (2 ^ (64 * c.n)))
     {base : Addr} {s : State} (hs : Scr s base size)
     (hM : ModOkW M size m s.mem base) (hB : wordsVal s.mem base (c.sl bs) c.n < m) :
-    WP isa ((.seq (.block (c.invArgs M bs ++ c.invConsts M (Impl.Weierstrass.X86_64.Inv52.seed m)))
-      (.call "vg_inv6_ifma" (Impl.Weierstrass.X86_64.Inv52.code c.inv52Cfg)) : Prog isa)).inline s
+    WP isa ((.seq (.block (c.invArgs M bs ++ c.invConsts M (Impl.Weierstrass.X86_64.Inv52.seed c.inv52Cfg m)))
+      (.call c.inv52Name (Impl.Weierstrass.X86_64.Inv52.code c.inv52Cfg)) : Prog isa)).inline s
       fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧
         wordsVal s'.mem base (c.sl ACC) c.n < m ∧
         toM m (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
@@ -669,10 +691,7 @@ theorem invSI_ok (hc : BaseCfgOk c) {M : Mod} {m : Nat} [NeZero m]
   have ePT : c.sl PT = 1504 := by rw [sl6 h6]; decide
   have eTMP : c.sl TMP = 4048 := by rw [sl6 h6]; decide
   have hmP : m < 2 ^ (64 * c.n) := hMn ▸ (hM.val ▸ wordsVal_lt _ _ _ _)
-  have hm2 : 2 < m := by
-    have := Nat.one_lt_two_pow (n := 64 * c.n - 20) (by omega_using [h6])
-    omega_using [this, h364]
-  have e384 : 64 * c.n = 384 := by rw [h6]
+  have e384 : 64 * c.n = 64 * (({} : Impl.Weierstrass.X86_64.Inv52.Cfg).n) := by rw [h6]
   rw [e384] at hR
   rw [e384]
   rw [h6] at hmv hrz hB v₁ hmP
@@ -680,15 +699,13 @@ theorem invSI_ok (hc : BaseCfgOk c) {M : Mod} {m : Nat} [NeZero m]
   rw [eDY] at hrz
   rw [ePT] at v₁
   rw [eTMP] at w₁
-  have hseed : wordsVal s₁.mem base 1504 6 = Impl.Weierstrass.X86_64.Inv52.seed m := by
+  have hseed : wordsVal s₁.mem base 1504 6 = Impl.Weierstrass.X86_64.Inv52.seed {} m := by
     rw [v₁]; exact Nat.mod_eq_of_lt (Nat.lt_trans (Nat.mod_lt _ (by omega)) hmP)
   have hmi : ((word s₁.mem base 4048).toNat * (word s₁.mem base 880).toNat) % 2 ^ 64 = 2 ^ 64 - 1 := by
     rw [w₁, word_of_wordsVal _ _ 880 5, hmv, Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, Nat.mul_comm]
     have := hM.inv
     omega
-  have e364 : 64 * c.n - 20 = 364 := by rw [h6]
-  rw [e364] at h364
-  refine WP.mono (hSI lay52 h364 hR hs₁ hmv (by rw [hrz]; exact hB) hseed hmi)
+  refine WP.mono (hSI lay52 hm2 hR (fun h => absurd h (by decide)) hs₁ hmv (by rw [hrz]; exact hB) hseed hmi)
     fun s' ⟨K, U, lt, v⟩ => ⟨?_, ?_, ?_, ?_⟩
   · refine ((K₀.trans K₁).mono fun r h => ?_).trans (h6 ▸ K)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at h; subst h
@@ -702,7 +719,88 @@ theorem invSI_ok (hc : BaseCfgOk c) {M : Mod} {m : Nat} [NeZero m]
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
       rcases h with rfl | rfl
       · refine List.mem_append_right _ (List.mem_singleton.mpr ?_)
-        simp only [pwA, hif, h6, and_self, ↓reduceIte, bitsAt]
+        rw [pwA_I hif (.inl h6), h6]
+        rfl
+      · refine List.mem_append_left _ ?_
+        simp only [slW, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, eACC, h6]
+        simp
+  · rw [eACC, h6]; exact lt
+  · rw [eACC, h6, ← hrz]; exact v
+
+/-- The IFMA inversion's slots, for nine words. -/
+abbrev cfg9 : Impl.Weierstrass.X86_64.Inv52.Cfg :=
+  { mo := 1288, x := 1360, out := 2152, st := 2224, minv := 4024, passes := 24, n := 9, L := 11, gap := 2,
+    fb := 4640 }
+
+theorem inv52Cfg_eq9 (h9 : c.n = 9) : c.inv52Cfg = cfg9 := by
+  unfold Cfg.inv52Cfg Cfg.sl bitsAt slot; rw [h9]; rfl
+
+theorem lay52_9 : Lay52 cfg9 size := by
+  constructor <;> decide
+
+/-- The call of the IFMA inversion (`Cfg.invIfma`): `invS_ok`'s result by `InvSoundI`, for nine
+words and `m` below `2^521`. -/
+theorem invSI_ok9 (hc : BaseCfgOk c) {M : Mod} {m : Nat} [NeZero m]
+    (hMn : M.n = c.n) {jm : Nat} (hmo : M.mo = c.sl jm) (hjm : jm = MP ∨ jm = MN)
+    {bs : Nat} (hb : bs = RZ ∨ bs = KM) (h6 : c.n = 9) (hif : c.invIfma = true) (hm2 : 2 < m) (h521 : m < 2 ^ 521)
+    (hSI : InvSoundI m) (hR : UnitMod m (2 ^ (64 * c.n)))
+    {base : Addr} {s : State} (hs : Scr s base size)
+    (hM : ModOkW M size m s.mem base) (hB : wordsVal s.mem base (c.sl bs) c.n < m) :
+    WP isa ((.seq (.block (c.invArgs M bs ++ c.invConsts M (Impl.Weierstrass.X86_64.Inv52.seed c.inv52Cfg m)))
+      (.call c.inv52Name (Impl.Weierstrass.X86_64.Inv52.code c.inv52Cfg)) : Prog isa)).inline s
+      fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧
+        wordsVal s'.mem base (c.sl ACC) c.n < m ∧
+        toM m (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
+          toM m (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl bs) c.n) ^ (m - 2) := by
+  have h7 := hc.n10
+  have hn := hs.nowrap
+  rw [inv52Cfg_eq9 h6]
+  show WP isa (.seq (.block (c.invArgs M bs ++ c.invConsts M _)) (Impl.Weierstrass.X86_64.Inv52.code cfg9)) s _
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (invArgs_ok hc hs hmo hjm hb) fun s₀ ⟨eM, eB, K₀, U₀⟩ => ?_
+  obtain hs₀ := hs.of_keepRegs K₀ (by decide)
+  refine WP.mono (invConsts_ok hc hs₀ M _) fun s₁ ⟨w₁, v₁, K₁, U₁⟩ => ?_
+  obtain hs₁ := hs₀.of_keepRegs K₁ (by decide)
+  obtain hrz : wordsVal s₁.mem base (c.sl DY) c.n = wordsVal s.mem base (c.sl bs) c.n :=
+    (sv_unch U₁ h7 hn (i := DY) (by decide) (apart_slW (by decide))).trans eB
+  obtain hmv : wordsVal s₁.mem base (c.sl DX) c.n = m :=
+    (sv_unch U₁ h7 hn (i := DX) (by decide) (apart_slW (by decide))).trans (eM.trans (hMn ▸ hM.val))
+  have eDX : c.sl DX = 1288 := by rw [sl9' h6]; decide
+  have eDY : c.sl DY = 1360 := by rw [sl9' h6]; decide
+  have eACC : c.sl ACC = 2152 := by rw [sl9' h6]; decide
+  have ePT : c.sl PT = 2224 := by rw [sl9' h6]; decide
+  have eTMP : c.sl TMP = 4024 := by rw [sl9' h6]; decide
+  have hmP : m < 2 ^ (64 * c.n) := hMn ▸ (hM.val ▸ wordsVal_lt _ _ _ _)
+  have e521 : 64 * c.n = 64 * (cfg9.n) := by rw [h6]
+  rw [e521] at hR
+  rw [e521]
+  rw [h6] at hmv hrz hB v₁ hmP
+  rw [eDX] at hmv
+  rw [eDY] at hrz
+  rw [ePT] at v₁
+  rw [eTMP] at w₁
+  have hseed : wordsVal s₁.mem base 2224 9 = Impl.Weierstrass.X86_64.Inv52.seed cfg9 m := by
+    rw [v₁]; exact Nat.mod_eq_of_lt (Nat.lt_trans (Nat.mod_lt _ (by omega)) hmP)
+  have hmi : ((word s₁.mem base 4024).toNat * (word s₁.mem base 1288).toNat) % 2 ^ 64 = 2 ^ 64 - 1 := by
+    rw [w₁, word_of_wordsVal _ _ 1288 8, hmv, Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, Nat.mul_comm]
+    have := hM.inv
+    omega
+  refine WP.mono (hSI lay52_9 hm2 hR (fun _ => h521) hs₁ hmv (by rw [hrz]; exact hB) hseed hmi)
+    fun s' ⟨K, U, lt, v⟩ => ⟨?_, ?_, ?_, ?_⟩
+  · refine ((K₀.trans K₁).mono fun r h => ?_).trans (h6 ▸ K)
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at h; subst h
+    simp [invClob, powClob, clob]
+  · refine ((U₀.trans U₁).trans U).mono fun w hw => ?_
+    rcases List.mem_append.mp hw with h | h
+    · refine List.mem_append_left _ ?_
+      simp only [slW, List.map_cons, List.map_nil, List.mem_append, List.mem_cons, List.not_mem_nil,
+        or_false] at h ⊢
+      rcases h with (h | h) | (h | h) <;> simp [h]
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with rfl | rfl
+      · refine List.mem_append_right _ (List.mem_singleton.mpr ?_)
+        rw [pwA_I hif (.inr h6), h6]
         rfl
       · refine List.mem_append_left _ ?_
         simp only [slW, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, eACC, h6]
@@ -716,7 +814,7 @@ configuration modulo `m` with the seed in `PT`'s slot and `-m⁻¹ mod 2^64` in
 theorem invS_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} {m : Nat} [NeZero m]
     (hMn : M.n = c.n) {jm : Nat} (hmo : M.mo = c.sl jm) (hjm : jm = MP ∨ jm = MN) (htmp : M.tmp = c.sl TMP)
     {bs : Nat} (hb : bs = RZ ∨ bs = KM) (hS : InvSound m)
-    (hI : c.invIfma = true → c.n = 6 ∧ 2 ^ (64 * c.n - 20) < m ∧ InvSoundI m)
+    (hI : c.invIfma = true → (c.n = 6 ∨ c.n = 9 ∧ m < 2 ^ 521) ∧ InvSoundI m)
     (hOk : InvOk (InvCfg.ofMod { M with mo := c.sl DX } (c.sl ACC) (c.sl DY) (bitsAt c.n 3) m) m)
     (hm2 : 2 < m) (hR : UnitMod m (2 ^ (64 * c.n)))
     {base : Addr} {s : State} (hs : Scr s base size)
@@ -730,9 +828,11 @@ theorem invS_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} {
   have hn := hs.nowrap
   unfold Cfg.invCallS
   by_cases hif : c.invIfma = true
-  · obtain ⟨h6, h364, hSI⟩ := hI hif
+  · obtain ⟨h69, hSI⟩ := hI hif
     rw [ite_eq_left_of_eq_true _ _ (eq_true hif)]
-    exact invSI_ok hc hMn hmo hjm hb h6 hif h364 hSI hR hs hM hB
+    rcases h69 with h6 | ⟨h9, h521⟩
+    · exact invSI_ok hc hMn hmo hjm hb h6 hif hm2 hSI hR hs hM hB
+    · exact invSI_ok9 hc hMn hmo hjm hb h9 hif hm2 h521 hSI hR hs hM hB
   rw [ite_eq_right_of_eq_false _ _ (eq_false hif), hc.divCalls]
   show WP isa (.seq (.block (c.invArgs M bs ++ c.invConsts M _)) (Cfg.invFnX (InvCfg.inv (c.invCfgS M m)))) s _
   refine WP.seq ?_
@@ -809,7 +909,7 @@ theorem pPowFn_ok (hc : BaseCfgOk c) (hi : c.inverse ≠ none) {base : Addr} {s 
     · obtain ⟨h4, sp, ip⟩ := hc.inv h9
       rw [ite_eq_left_of_eq_true _ _ (eq_true hv)]
       exact invS_ok hc h9 h4 (M := c.MP') rfl (jm := MP) rfl (Or.inl rfl) rfl
-        (bs := RZ) (Or.inl rfl) sp (fun h => ⟨(hc.invI h).1, (hc.invI h).2.1, (hc.invI h).2.2.2.1⟩) ⟨ip.B1, ip.B16, ip.C, ip.Cpos, ip.Cn, ip.bound⟩ (by have := hc.p_ge; omega_arith) (unitMod_pow_two hc.p_odd (64 * c.n)) hs hM hB
+        (bs := RZ) (Or.inl rfl) sp (fun h => ⟨(hc.invI h).1.imp_right fun h' => ⟨h'.1, h'.2.1⟩, (hc.invI h).2.1⟩) ⟨ip.B1, ip.B16, ip.C, ip.Cpos, ip.Cn, ip.bound⟩ (by have := hc.p_ge; omega_arith) (unitMod_pow_two hc.p_odd (64 * c.n)) hs hM hB
     rw [ite_eq_right_of_eq_false _ _ (eq_false hv)]
     by_cases h6 : 6 ≤ c.n
     · exact WP.mono (invPFn_ok hc h6 h9 hs hM hB) fun _ h => h.2
@@ -846,7 +946,7 @@ theorem nPow_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base si
       obtain ⟨sn, iN⟩ := hc.inv_n h9
       rw [ite_eq_left_of_eq_true _ _ (eq_true hv)]
       exact invS_ok hc h9 h4 (M := c.MN') rfl (jm := MN) rfl (Or.inr rfl) rfl
-        (bs := KM) (Or.inr rfl) sn (fun h => ⟨(hc.invI h).1, (hc.invI h).2.2.1, (hc.invI h).2.2.2.2⟩) ⟨iN.B1, iN.B16, iN.C, iN.Cpos, iN.Cn, iN.bound⟩ (by have := hc.n_ge; omega_arith) (unitMod_pow_two hc.n_odd (64 * c.n)) hs hM hB
+        (bs := KM) (Or.inr rfl) sn (fun h => ⟨(hc.invI h).1.imp_right fun h' => ⟨h'.1, h'.2.2⟩, (hc.invI h).2.2⟩) ⟨iN.B1, iN.B16, iN.C, iN.Cpos, iN.Cn, iN.bound⟩ (by have := hc.n_ge; omega_arith) (unitMod_pow_two hc.n_odd (64 * c.n)) hs hM hB
     rw [ite_eq_right_of_eq_false _ _ (eq_false hv)]
     by_cases h6 : 6 ≤ c.n
     · exact WP.mono (invNFn_ok hc h6 h9 hs hM hB) fun _ h => h.2

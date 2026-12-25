@@ -52,7 +52,8 @@ def Cfg.middleP521 (c : Cfg) : Prog isa :=
 /-- `Cfg.sign` for P-521, but its steps modulo `n` (`middleP521`)
 and its last steps (`k^(n-2)` and `s`), which do not depend on BMI2 and ADX,
 are calls of `vg_ecdsa_p521_sign_r` and `_scalar`, so that both
-configurations share them, and `[k]G` is by `P`. Inlined, with `gMulKC`, it is
+configurations share them (`_scalar_ifma` where the inversion is the
+AVX512_IFMA one, `invIfma`), and `[k]G` is by `P`. Inlined, with `gMulKC`, it is
 `Cfg.sign`. -/
 def Cfg.signP521By (c : Cfg) (P : Prog isa) : Prog isa :=
   .seq (c.setupC (some E)) <|
@@ -60,7 +61,8 @@ def Cfg.signP521By (c : Cfg) (P : Prog isa) : Prog isa :=
   .seq P <|
   .seq c.pPow <|
   .seq c.middleP521 <|
-  .call "vg_ecdsa_p521_sign_scalar" (.seq c.nPow c.scalar)
+  .call (if c.invIfma then "vg_ecdsa_p521_sign_scalar_ifma" else "vg_ecdsa_p521_sign_scalar")
+    (.seq c.nPow c.scalar)
 
 /-- `vg_ecdsa_p521_sign`. -/
 def signP521 : Prog isa := p521s.divs.signP521By p521s.gMulKC

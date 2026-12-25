@@ -12,8 +12,8 @@ namespace VG.Impl.Ecdsa.X86_64
 open VG.X86_64
 
 /-- P-521 with AVX512_IFMA: `p521s`, whose table is the signed comb's
-(`VG_P521_HCOMB6`), multiplying with BMI2 and ADX. -/
-def p521xs : Cfg := { p521s with adx := true, avx2 := true, verifyShared := true }
+(`VG_P521_HCOMB6`), multiplying with BMI2 and ADX, inverting with `vg_inv9_ifma`. -/
+def p521xs : Cfg := { p521s with adx := true, avx2 := true, verifyShared := true, invIfma := true }
 
 /-- `vg_p521_mul_base_ifma`: the signed comb in vectors, between saving the
 callee-saved registers in `ACC`'s slot and restoring them. -/

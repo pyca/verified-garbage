@@ -7,6 +7,8 @@ public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Side2
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Side1
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.VecRun
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Group
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.PassLit
+public import VerifiedGarbage.Proof.Framework.X86_64.XmmKeep
 
 /-!
 # The P-384 IFMA inversion on x86-64: a pass
@@ -52,17 +54,61 @@ theorem Base.of {U : UIn} {s s' : State} (h : Base U s) (hv : ∀ r, s'.vy r = s
   obtain ⟨bM, bZ, bMi, bD, bB, bk1, bk2, bnd, bnc, bx⟩ := h k hk4
   simp only [qv_of_vy hv, hk]
   refine ⟨bM, bZ, bMi, bD, bB, bk1, bk2, by rw [hm ND (by decide) (by decide)]; exact bnd,
-    by rw [hm NC (by decide) (by decide)]; exact bnc, fun j hj => ⟨(bx j hj).1, ?_⟩⟩
-  rw [hm _ (by simp only [MV]; omega) (by simp only [MV]; omega)]; exact (bx j hj).2
+    by rw [hm NC (by decide) (by decide)]; exact bnc, fun j hj => ?_⟩
+  have := U.hL
+  rw [hm _ (by simp only [MV]; omega) (by simp only [MV]; omega)]; exact bx j hj
 
 theorem Prog.of {U : UIn} {i : Nat} {s s' : State} (h : Prog U i s) (hv : ∀ r, s'.vy r = s.vy r)
     (hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s'.mem (s'.gpr .rdi) o 256 = sl s.mem (s.gpr .rdi) o 256) :
     Prog U i s' := by
   intro k hk4
-  obtain ⟨p1, p2, p3, p4⟩ := h k hk4
+  obtain ⟨p1, p2, p3, p4, p5⟩ := h k hk4
   simp only [qv_of_vy hv]
-  refine ⟨p1, p2, p3, fun j hj h3 => ?_⟩
-  rw [hm _ (by simp only [X0]; omega) (by simp only [X0]; omega)]; exact p4 j hj h3
+  refine ⟨p1, p2, p3, p4, fun j hj h3 => ?_⟩
+  rw [hm _ (by simp only [X0]; omega) (by simp only [X0]; omega)]; exact p5 j hj h3
+
+theorem vr_ne_one : ∀ n, n ≠ 1 → vr n ≠ CNTV
+  | 0, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ | 7, _ | 8, _ | 9, _ | 10, _ | 11, _ | 12, _ | 13, _ | 14, _ | 15, _
+  | 16, _ | 17, _ | 18, _ | 19, _ | 20, _ | 21, _ | 22, _ | 23, _ | 24, _ | 25, _ | 26, _ | 27, _ | 28, _
+  | 29, _ | 30, _ => by decide
+  | n + 31, _ => by simp only [vr, CNTV]; exact fun h => by cases h
+
+theorem xr_ne_cnt (j : Nat) : xr j ≠ CNTV := by
+  refine vr_ne_one _ ?_
+  rcases Nat.lt_or_ge j 11 with h | h
+  · have : ∀ j, j < 11 → X.getD j 0 ≠ 1 := by decide
+    exact this j h
+  · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by simp only [X, List.length_cons, List.length_nil]; omega),
+      Option.getD_none]
+    decide
+
+theorem oR_ne (i : Nat) : oR i ≠ CNTV := by unfold oR; split <;> decide
+
+theorem qv_of_vyC {s s' : State} (hv : ∀ r, r ≠ CNTV → s'.vy r = s.vy r) {r : VReg} (hr : r ≠ CNTV) (k : Nat) :
+    qv s' r k = qv s r k := by
+  simp only [qv, hv r hr]
+
+theorem Base.ofC {U : UIn} {s s' : State} (h : Base U s) (hv : ∀ r, r ≠ CNTV → s'.vy r = s.vy r) (hk : s'.kreg = s.kreg)
+    (hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s'.mem (s'.gpr .rdi) o 256 = sl s.mem (s.gpr .rdi) o 256) :
+    Base U s' := by
+  intro k hk4
+  obtain ⟨bM, bZ, bMi, bD, bB, bk1, bk2, bnd, bnc, bx⟩ := h k hk4
+  rw [qv_of_vyC hv (show MASKV ≠ CNTV by decide), qv_of_vyC hv (show ZERO ≠ CNTV by decide),
+    qv_of_vyC hv (show MINVV ≠ CNTV by decide), qv_of_vyC hv (show DEV ≠ CNTV by decide),
+    qv_of_vyC hv (show BIASV ≠ CNTV by decide), hk]
+  refine ⟨bM, bZ, bMi, bD, bB, bk1, bk2, by rw [hm ND (by decide) (by decide)]; exact bnd,
+    by rw [hm NC (by decide) (by decide)]; exact bnc, fun j hj => ?_⟩
+  have := U.hL
+  rw [hm _ (by simp only [MV]; omega) (by simp only [MV]; omega)]; exact bx j hj
+
+theorem Prog.ofC {U : UIn} {i : Nat} {s s' : State} (h : Prog U i s) (hv : ∀ r, r ≠ CNTV → s'.vy r = s.vy r)
+    (hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s'.mem (s'.gpr .rdi) o 256 = sl s.mem (s.gpr .rdi) o 256) :
+    Prog U i s' := by
+  intro k hk4
+  obtain ⟨p1, p2, p3, p4, p5⟩ := h k hk4
+  simp (disch := first | exact xr_ne_cnt _ | exact oR_ne _ | decide) only [qv_of_vyC hv]
+  refine ⟨p1, p2, p3, p4, fun j hj h3 => ?_⟩
+  rw [hm _ (by simp only [X0]; omega) (by simp only [X0]; omega)]; exact p5 j hj h3
 
 theorem Sc1.of {f g0 fh gh : BitVec 64} {sp : Addr} {i : Nat} {s s' : State} (h : Sc1 f g0 fh gh sp i s)
     (hF : FrameOk s') (hsp : s'.gpr .rdi = s.gpr .rdi) (g12 : s'.gpr .r12 = s.gpr .r12)
@@ -102,37 +148,56 @@ theorem Chain.of {w : Regs Word} {a : Nat} {r : Rot} {s s' : State} (h : Chain w
 
 /-! ## The pieces of the update -/
 
-/-- Piece `q` of the update, as `side1` has it. -/
-def vpiece (q : Nat) : List Instr :=
-  ((updStart ++ updLimb true 0) :: (List.range 7).map fun j => updLimb true (j + 1)).getD q []
+/-- The shapes of the update: eight limbs placed every third step, or eleven every second. -/
+def Shape (C : Cfg) : Prop := (C.L = 8 ∧ C.gap = 3) ∨ (C.L = 11 ∧ C.gap = 2)
 
-theorem piece_ok (U : UIn) {q : Nat} (hq : q < 8) {s : State} (hF : FrameOk s) (hB : Base U s)
-    (hP : Prog U q s) :
-    WP isa (.block (vpiece q)) s fun s' => Base U s' ∧ Prog U (q + 1) s' ∧ VOut s s' := by
+theorem Shape.L4 {C : Cfg} (h : Shape C) : 4 ≤ C.L := by rcases h with ⟨h, -⟩ | ⟨h, -⟩ <;> omega
+
+/-- Piece `q` of the update, as `side1` has it. -/
+def vpiece (C : Cfg) (q : Nat) : List Instr :=
+  ((updStart ++ updLimb C true 0) :: (List.range (C.L - 1)).map fun j => updLimb C true (j + 1)).getD q []
+
+theorem piece_ok (C : Cfg) (U : UIn) (hC : C.L = U.L) (hL4 : 4 ≤ U.L) {q : Nat} (hq : q < U.L) {s : State}
+    (hF : FrameOk s) (hB : Base U s) (hP : Prog U q s) :
+    WP isa (.block (vpiece C q)) s fun s' => Base U s' ∧ Prog U (q + 1) s' ∧ VOut s s' := by
   rcases q with _ | j
-  · exact start_piece U hF hB
-  by_cases h7 : j + 1 = 7
-  · rw [h7] at hP ⊢; exact top_piece U hF hB hP
-  · have e : vpiece (j + 1) = updLimb true (j + 1) := by
-      rw [vpiece, List.getD_eq_getElem?_getD, List.getElem?_cons_succ, List.getElem?_map,
-        List.getElem?_range (by omega : j < 7)]
-      rfl
-    rw [e]
-    have hj7 : j + 1 < 7 := by omega
-    exact limb_piece U hj7 hF hB hP fun k hk =>
+  · exact start_piece C U hC U.hL hL4 hF hB hP
+  have e : vpiece C (j + 1) = updLimb C true (j + 1) := by
+    rw [vpiece, List.getD_eq_getElem?_getD, List.getElem?_cons_succ, List.getElem?_map,
+      List.getElem?_range (by omega : j < C.L - 1)]
+    rfl
+  rw [e]
+  by_cases ht : U.L = j + 1 + 1
+  · exact top_piece C U hC U.hL hL4 ht hF hB hP
+  · have hj : j + 1 + 1 < U.L := by omega
+    exact limb_piece C U hC U.hL hj hF hB hP fun k hk =>
       let h := hP k hk
       let a := h.1 (by omega)
       let b := h.2.1 (by omega) (by omega)
       ⟨a.1, a.2.1, a.2.2.1, a.2.2.2, b.1, b.2⟩
 
-theorem side1_get (j : Nat) (h : j < side1.length) :
-    side1[j] = (if j % 3 = 1 ∧ j / 3 < 8 then vpiece (j / 3) else []) ++ sc1.getD j [] := by
+theorem side1_length (C : Cfg) : (side1 C).length = 26 := by
+  simp only [side1, List.length_map, List.length_range]
+
+theorem side1_get (C : Cfg) (j : Nat) (h : j < (side1 C).length) :
+    (side1 C)[j] = (if j % C.gap = 1 ∧ j / C.gap < C.L then vpiece C (j / C.gap) else []) ++ sc1.getD j [] := by
   simp only [side1, List.getElem_map, List.getElem_range, sc1_eq, vpiece]
 
 /-! ## The group -/
 
 /-- How many pieces of the update the first `j` side items hold. -/
-def vc (j : Nat) : Nat := min 8 ((j + 1) / 3)
+def vc (C : Cfg) (j : Nat) : Nat := min C.L ((j + C.gap - 2) / C.gap)
+
+theorem vc_in {C : Cfg} (hS : Shape C) {j : Nat} (hc : j % C.gap = 1 ∧ j / C.gap < C.L) :
+    vc C j = j / C.gap ∧ vc C (j + 1) = j / C.gap + 1 := by
+  rcases hS with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp only [vc, h1, h2] at hc ⊢ <;> omega
+
+theorem vc_out {C : Cfg} (hS : Shape C) {j : Nat} (hc : ¬ (j % C.gap = 1 ∧ j / C.gap < C.L)) :
+    vc C (j + 1) = vc C j := by
+  rcases hS with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp only [vc, h1, h2] at hc ⊢ <;> omega
+
+theorem vc_26 {C : Cfg} (hS : Shape C) : vc C 26 = C.L := by
+  rcases hS with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp only [vc, h1, h2] <;> decide
 
 /-- The slots outside `[FI, GAM128 + 8)` and the dumps at `sp` are those of `m0`. -/
 def SlK1 (sp : Addr) (m0 : Mem) (s : State) : Prop :=
@@ -140,8 +205,8 @@ def SlK1 (sp : Addr) (m0 : Mem) (s : State) : Prop :=
     sl s.mem sp o n = sl m0 sp o n
 
 /-- The first group's side work after `j` items. -/
-def S1 (U : UIn) (f g0 fh gh : BitVec 64) (sp : Addr) (m0 : Mem) (j : Nat) (s : State) : Prop :=
-  Sc1 f g0 fh gh sp (min j 8) s ∧ Base U s ∧ Prog U (vc j) s ∧ SlK1 sp m0 s
+def S1 (C : Cfg) (U : UIn) (f g0 fh gh : BitVec 64) (sp : Addr) (m0 : Mem) (j : Nat) (s : State) : Prop :=
+  Sc1 f g0 fh gh sp (min j 8) s ∧ Base U s ∧ Prog U (vc C j) s ∧ SlK1 sp m0 s
 
 /-- The registers a pass writes. -/
 def PRegs : List Reg := [.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8, .r9, .r10, .r12, .r13, .r14, .r15]
@@ -161,9 +226,9 @@ theorem not7 {x : Reg} (h : x ∈ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8]) 
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
-theorem step1_ok (U : UIn) (f g0 fh gh : BitVec 64) (sp : Addr) (m0 : Mem) (s0 : State) (w : Regs Word) (a : Nat) (r : Rot)
-    (j : Nat) (s : State) (hS : S1 U f g0 fh gh sp m0 j s) (hC : C1 s0 w a r s) :
-    WP isa (.block r.step.1) s fun s' => S1 U f g0 fh gh sp m0 j s' ∧ C1 s0 w (a + 1) r.step.2 s' := by
+theorem step1_ok (C : Cfg) (U : UIn) (f g0 fh gh : BitVec 64) (sp : Addr) (m0 : Mem) (s0 : State) (w : Regs Word)
+    (a : Nat) (r : Rot) (j : Nat) (s : State) (hS : S1 C U f g0 fh gh sp m0 j s) (hC : C1 s0 w a r s) :
+    WP isa (.block r.step.1) s fun s' => S1 C U f g0 fh gh sp m0 j s' ∧ C1 s0 w (a + 1) r.step.2 s' := by
   refine (step_ok hC.1).mono fun s' ⟨hc, hr, hg⟩ => ?_
   simp only [rest, Prod.mk.injEq] at hr
   obtain ⟨xm, yh, -, yH, -, -, kr, me, rd, wr, -, -⟩ := hr
@@ -185,23 +250,22 @@ theorem step1_ok (U : UIn) (f g0 fh gh : BitVec 64) (sp : Addr) (m0 : Mem) (s0 :
     hC.2.1.step hC.1.1,
     fun y hy => (keep y (notP hy).1 (notP hy).2.1).trans (hC.2.2 y hy)⟩
 
-theorem side1_ok (U : UIn) (f g0 fh gh : BitVec 64) (sp : Addr) (m0 : Mem) (s0 : State) (w : Regs Word) (j a : Nat) (r : Rot)
-    (s : State) (h : j < side1.length) (hS : S1 U f g0 fh gh sp m0 j s) (hC : C1 s0 w a r s) :
-    WP isa (.block side1[j]) s fun s' => S1 U f g0 fh gh sp m0 (j + 1) s' ∧ C1 s0 w a r s' := by
-  have hl : side1.length = 26 := rfl
-  rw [side1_get j h, WP.block_append_iff]
-  obtain ⟨hSc, hB, hP, hK⟩ := hS
+theorem side1_ok (C : Cfg) (U : UIn) (hS : Shape C) (hC' : C.L = U.L) (f g0 fh gh : BitVec 64) (sp : Addr)
+    (m0 : Mem) (s0 : State) (w : Regs Word) (j a : Nat) (r : Rot)
+    (s : State) (h : j < (side1 C).length) (hS1 : S1 C U f g0 fh gh sp m0 j s) (hC : C1 s0 w a r s) :
+    WP isa (.block (side1 C)[j]) s fun s' => S1 C U f g0 fh gh sp m0 (j + 1) s' ∧ C1 s0 w a r s' := by
+  rw [side1_get C j h, WP.block_append_iff]
+  obtain ⟨hSc, hB, hP, hK⟩ := hS1
   -- the piece of the update
-  have hv : WP isa (.block (if j % 3 = 1 ∧ j / 3 < 8 then vpiece (j / 3) else [])) s fun s1 =>
-      Sc1 f g0 fh gh sp (min j 8) s1 ∧ Base U s1 ∧ Prog U (vc (j + 1)) s1 ∧ SlK1 sp m0 s1 ∧
+  have hv : WP isa (.block (if j % C.gap = 1 ∧ j / C.gap < C.L then vpiece C (j / C.gap) else [])) s fun s1 =>
+      Sc1 f g0 fh gh sp (min j 8) s1 ∧ Base U s1 ∧ Prog U (vc C (j + 1)) s1 ∧ SlK1 sp m0 s1 ∧
         C1 s0 w a r s1 := by
-    by_cases hc : j % 3 = 1 ∧ j / 3 < 8
+    by_cases hc : j % C.gap = 1 ∧ j / C.gap < C.L
     · rw [ite_eq_left_iff.mpr fun h => absurd hc h]
-      have e1 : vc j = j / 3 := by simp only [vc]; omega
-      have e2 : vc (j + 1) = j / 3 + 1 := by simp only [vc]; omega
+      obtain ⟨e1, e2⟩ := vc_in hS hc
       rw [e1] at hP
       rw [e2]
-      refine (piece_ok U hc.2 hSc.1 hB hP).mono fun s1 ⟨b, p, g, _, _, w1, m⟩ => ⟨?_, b, p, ?_, ?_⟩
+      refine (piece_ok C U hC' (hC' ▸ hS.L4) (hC' ▸ hc.2) hSc.1 hB hP).mono fun s1 ⟨b, p, g, _, _, w1, m⟩ => ⟨?_, b, p, ?_, ?_⟩
       · have gsp : s1.gpr .rdi = s.gpr .rdi := by rw [g]
         have hsp : s.gpr .rdi = sp := hSc.2.1
         refine hSc.of (by unfold FrameOk; rw [w1, gsp]; exact hSc.1) gsp (by rw [g]) (by rw [g]) (by rw [g])
@@ -218,8 +282,7 @@ theorem side1_ok (U : UIn) (f g0 fh gh : BitVec 64) (sp : Addr) (m0 : Mem) (s0 :
       · exact ⟨hC.1.of (by rw [g]) (by rw [g]) (by rw [g]) (by rw [g]), hC.2.1,
           fun y hy => by rw [g]; exact hC.2.2 y hy⟩
     · rw [ite_eq_right_iff.mpr fun h => absurd h hc]
-      have e : vc (j + 1) = vc j := by simp only [vc]; omega
-      rw [e]
+      rw [vc_out hS hc]
       exact WP.block_nil ⟨hSc, hB, hP, hK, hC⟩
   refine hv.mono fun s1 ⟨hSc1, hB1, hP1, hK1, hC1⟩ => ?_
   -- the scalar item
@@ -251,25 +314,25 @@ theorem side1_ok (U : UIn) (f g0 fh gh : BitVec 64) (sp : Addr) (m0 : Mem) (s0 :
     exact WP.block_nil ⟨⟨by rw [e2]; exact hSc1, hB1, hP1, hK1⟩, hC1⟩
 
 /-- The first group: 26 steps from `w`, the update from `U`, `f_0⁻¹` and `γ`. -/
-theorem group1_ok (U : UIn) (f g0 fh gh : BitVec 64) (w : Regs Word) {s : State}
-    (hSc : Sc1 f g0 fh gh (s.gpr .rdi) 0 s) (hB : Base U s) (hC : Chain w 0 Rot.init s) :
-    WP isa (.block (group 26 26 Rot.init side1).1) s fun s' =>
-      Sc1 f g0 fh gh (s.gpr .rdi) 8 s' ∧ Base U s' ∧ Prog U 8 s' ∧
-        Chain w 26 (group 26 26 Rot.init side1).2 s' ∧ RotIn (group 26 26 Rot.init side1).2 ∧
+theorem group1_ok (C : Cfg) (U : UIn) (hS : Shape C) (hC' : C.L = U.L) (f g0 fh gh : BitVec 64) (w : Regs Word)
+    {s : State} (hSc : Sc1 f g0 fh gh (s.gpr .rdi) 0 s) (hB : Base U s) (hP : Prog U 0 s)
+    (hC : Chain w 0 Rot.init s) :
+    WP isa (.block (group 26 26 Rot.init (side1 C)).1) s fun s' =>
+      Sc1 f g0 fh gh (s.gpr .rdi) 8 s' ∧ Base U s' ∧ Prog U U.L s' ∧
+        Chain w 26 (group 26 26 Rot.init (side1 C)).2 s' ∧ RotIn (group 26 26 Rot.init (side1 C)).2 ∧
         GKeep PRegs s s' ∧ SlK1 (s.gpr .rdi) s.mem s' := by
-  have hP : Prog U 0 s := fun _ _ =>
-    ⟨fun h => absurd h (Nat.lt_irrefl 0), fun h => absurd h (Nat.lt_irrefl 0), fun _ h => absurd h (Nat.not_lt_zero _),
-      fun _ h => absurd h (Nat.not_lt_zero _)⟩
   have hRI : RotIn Rot.init := by
     intro x hx
     simp only [Rot.init, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
-  have := group_ok side1 (S1 U f g0 fh gh (s.gpr .rdi) s.mem) (C1 s w)
-    (fun a r j t hS hC => step1_ok U f g0 fh gh _ _ s w a r j t hS hC)
-    (fun j a r t h hS hC => side1_ok U f g0 fh gh _ _ s w j a r t h hS hC)
-    26 26 Rot.init 0 0 s (Nat.zero_le _) ⟨hSc, hB, hP, fun _ _ _ _ _ _ => rfl⟩ ⟨hC, hRI, fun _ _ => rfl⟩
-  rw [List.drop_zero] at this
-  exact this.mono fun s' ⟨⟨a, b, c, g⟩, d, e, f⟩ => ⟨a, b, c, d, e, f, g⟩
+  have h0 : vc C 0 = 0 := by rcases hS with ⟨-, h2⟩ | ⟨-, h2⟩ <;> simp only [vc, h2] <;> omega
+  have := group_ok (side1 C) (S1 C U f g0 fh gh (s.gpr .rdi) s.mem) (C1 s w)
+    (fun a r j t hS hC => step1_ok C U f g0 fh gh _ _ s w a r j t hS hC)
+    (fun j a r t h hS1 hC => side1_ok C U hS hC' f g0 fh gh _ _ s w j a r t h hS1 hC)
+    26 26 Rot.init 0 0 s (Nat.zero_le _) ⟨hSc, hB, by rw [h0]; exact hP, fun _ _ _ _ _ _ => rfl⟩
+    ⟨hC, hRI, fun _ _ => rfl⟩
+  rw [List.drop_zero, side1_length] at this
+  exact this.mono fun s' ⟨⟨a, b, c, g⟩, d, e, f⟩ => ⟨a, b, by rw [vc_26 hS, hC'] at c; exact c, d, e, f, g⟩
 
 end VG.Proof.Weierstrass.X86_64.Inv52
 
@@ -296,77 +359,17 @@ theorem sc2_ok {f g0 fi A B v1 r1 : BitVec 64} {sp : Addr} {i : Nat} (hi : i < 1
   · exact sc2_ok9 h
   · exact sc2_ok10 h
 
-/-! ## The lanes moved back -/
-
-theorem vmoves_ok (s : State) :
-    WP isa (.block vmoves) s fun s' => VKeep s s' ∧ ∀ k, k < 4 →
-      (∀ j, j < 8 → qv s' (xr j) k = qv s (nxr j) k) ∧
-      ∀ r, (∀ j, j < 8 → r ≠ xr j) → qv s' r k = qv s r k := by
-  show WP isa (.block [.eop (.vmovdqa64 (xr 0) (nxr 0)), .eop (.vmovdqa64 (xr 1) (nxr 1)),
-    .eop (.vmovdqa64 (xr 2) (nxr 2)), .eop (.vmovdqa64 (xr 3) (nxr 3)), .eop (.vmovdqa64 (xr 4) (nxr 4)),
-    .eop (.vmovdqa64 (xr 5) (nxr 5)), .eop (.vmovdqa64 (xr 6) (nxr 6)), .eop (.vmovdqa64 (xr 7) (nxr 7))]) s _
-  refine wp_vs (vs_mov s _ _) fun t1 v1 => ?_
-  refine wp_vs (vs_mov t1 _ _) fun t2 v2 => ?_
-  refine wp_vs (vs_mov t2 _ _) fun t3 v3 => ?_
-  refine wp_vs (vs_mov t3 _ _) fun t4 v4 => ?_
-  refine wp_vs (vs_mov t4 _ _) fun t5 v5 => ?_
-  refine wp_vs (vs_mov t5 _ _) fun t6 v6 => ?_
-  refine wp_vs (vs_mov t6 _ _) fun t7 v7 => ?_
-  refine wp_vs (vs_mov t7 _ _) fun t8 v8 => ?_
-  refine WP.block_nil_iff.mpr ⟨v1.keep.trans (v2.keep.trans (v3.keep.trans (v4.keep.trans (v5.keep.trans
-    (v6.keep.trans (v7.keep.trans v8.keep)))))), fun k hk => ⟨fun j hj => ?_, fun r hr => ?_⟩⟩
-  · have e : ∀ r, qv t8 r k = if r = xr 7 then qv s (nxr 7) k else if r = xr 6 then qv s (nxr 6) k else
-        if r = xr 5 then qv s (nxr 5) k else if r = xr 4 then qv s (nxr 4) k else
-        if r = xr 3 then qv s (nxr 3) k else if r = xr 2 then qv s (nxr 2) k else
-        if r = xr 1 then qv s (nxr 1) k else if r = xr 0 then qv s (nxr 0) k else qv s r k := by
-      intro r
-      simp only [v8.qv_eq _ hk, v7.qv_eq _ hk, v6.qv_eq _ hk, v5.qv_eq _ hk, v4.qv_eq _ hk, v3.qv_eq _ hk,
-        v2.qv_eq _ hk, v1.qv_eq _ hk]
-      set_option linter.unusedSimpArgs false in
-      simp only [xr, nxr, X, NX, List.getD_cons_zero, List.getD_cons_succ, vr, reduceCtorEq, ↓reduceIte,
-        VReg.lo.injEq, VReg.hi.injEq]
-    rw [e]
-    match j, hj with
-    | 0, _ => set_option linter.unusedSimpArgs false in simp only [xr, X, List.getD_cons_zero, List.getD_cons_succ, vr, reduceCtorEq, ↓reduceIte,
-        VReg.lo.injEq]
-    | 1, _ => set_option linter.unusedSimpArgs false in simp only [xr, X, List.getD_cons_zero, List.getD_cons_succ, vr, reduceCtorEq, ↓reduceIte,
-        VReg.lo.injEq]
-    | 2, _ => set_option linter.unusedSimpArgs false in simp only [xr, X, List.getD_cons_zero, List.getD_cons_succ, vr, reduceCtorEq, ↓reduceIte,
-        VReg.lo.injEq]
-    | 3, _ => set_option linter.unusedSimpArgs false in simp only [xr, X, List.getD_cons_zero, List.getD_cons_succ, vr, reduceCtorEq, ↓reduceIte,
-        VReg.lo.injEq]
-    | 4, _ => set_option linter.unusedSimpArgs false in simp only [xr, X, List.getD_cons_zero, List.getD_cons_succ, vr, reduceCtorEq, ↓reduceIte,
-        VReg.lo.injEq]
-    | 5, _ => set_option linter.unusedSimpArgs false in simp only [xr, X, List.getD_cons_zero, List.getD_cons_succ, vr, reduceCtorEq, ↓reduceIte,
-        VReg.lo.injEq]
-    | 6, _ => set_option linter.unusedSimpArgs false in simp only [xr, X, List.getD_cons_zero, List.getD_cons_succ, vr, reduceCtorEq, ↓reduceIte,
-        VReg.lo.injEq]
-    | 7, _ => set_option linter.unusedSimpArgs false in simp only [xr, X, List.getD_cons_zero, List.getD_cons_succ, vr, reduceCtorEq, ↓reduceIte,
-        VReg.lo.injEq]
-  · simp only [v8.qv_eq _ hk, v7.qv_eq _ hk, v6.qv_eq _ hk, v5.qv_eq _ hk, v4.qv_eq _ hk, v3.qv_eq _ hk,
-      v2.qv_eq _ hk, v1.qv_eq _ hk, hr 0 (by decide), hr 1 (by decide), hr 2 (by decide), hr 3 (by decide),
-      hr 4 (by decide), hr 5 (by decide), hr 6 (by decide), hr 7 (by decide), ↓reduceIte]
-
 theorem side2_get (j : Nat) (h : j < side2.length) :
-    side2[j] = if j < 11 then sc2.getD j [] else if j = 11 then vmoves else [] := by
+    side2[j] = if j < 11 then sc2.getD j [] else [] := by
   have l1 : sc2.length = 11 := rfl
   simp only [side2_eq]
-  split_ifs with h1 h2
-  · rw [List.getElem_append_left (by simp only [List.length_append, l1, List.length_cons, List.length_nil]; omega),
-      List.getElem_append_left (by omega), List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]
+  split_ifs with h1
+  · rw [List.getElem_append_left (by omega), List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]
     rfl
-  · subst h2
-    rw [List.getElem_append_left (by simp only [List.length_append, l1, List.length_cons, List.length_nil]; omega),
-      List.getElem_append_right (by omega)]
-    simp only [l1, Nat.sub_self, List.getElem_cons_zero]
-  · rw [List.getElem_append_right (by simp only [List.length_append, l1, List.length_cons, List.length_nil]; omega),
-      List.getElem_replicate]
+  · rw [List.getElem_append_right (by omega), List.getElem_replicate]
 
 /-- The lanes after the update: the next pass's inputs. -/
 def UIn.next (U : UIn) : UIn := { U with x := U.outW }
-
-theorem xr_apart3 : ∀ j, j < 8 → xr j ≠ MASKV ∧ xr j ≠ ZERO ∧ xr j ≠ MINVV ∧ xr j ≠ DEV ∧ xr j ≠ BIASV ∧
-    xr j ≠ DIAG ∧ xr j ≠ ACR ∧ xr j ≠ TT ∧ xr j ≠ UNB ∧ ∀ j', j' < 8 → xr j ≠ nxr j' := by decide
 
 /-- The slots outside `[lo, hi)` at `sp` are those of `m0`. -/
 def SlK (lo hi : Nat) (sp : Addr) (m0 : Mem) (s : State) : Prop :=
@@ -374,8 +377,7 @@ def SlK (lo hi : Nat) (sp : Addr) (m0 : Mem) (s : State) : Prop :=
 
 /-- The second group's side work after `j` items, from memory `m0`. -/
 def S2 (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem) (j : Nat) (s : State) : Prop :=
-  Sc2 f g0 fi A B v1 r1 sp (min j 11) s ∧ Prog U 8 s ∧ Base (if 12 ≤ j then U.next else U) s ∧
-    SlK FIB (R1 + 8) sp m0 s
+  Sc2 f g0 fi A B v1 r1 sp (min j 11) s ∧ Prog U U.L s ∧ Base U s ∧ SlK FIB (R1 + 8) sp m0 s
 
 theorem step2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem) (s0 : State) (w : Regs Word)
     (a : Nat) (r : Rot) (j : Nat) (s : State) (hS : S2 U f g0 fi A B v1 r1 sp m0 j s) (hC : C1 s0 w a r s) :
@@ -409,7 +411,7 @@ theorem side2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem
     WP isa (.block side2[j]) s fun s' => S2 U f g0 fi A B v1 r1 sp m0 (j + 1) s' ∧ C1 s0 w a r s' := by
   rw [side2_get j h]
   obtain ⟨hSc, hP, hB, hK⟩ := hS
-  split_ifs with h1 h2
+  split_ifs with h1
   · rw [Nat.min_eq_left (Nat.le_of_lt h1)] at hSc
     have hsp : s.gpr .rdi = sp := hSc.2.1
     refine (sc2_ok h1 hSc).mono fun s2 ⟨sc, hV, hg, hsl⟩ => ?_
@@ -422,60 +424,22 @@ theorem side2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem
     have nc := not7 (hr _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
     have k : ∀ y, y ≠ .r12 → y ≠ .r13 → y ≠ .r14 → s2.gpr y = s.gpr y := fun y a b c =>
       hg y (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨a, b, c⟩)
-    have e12 : ¬ 12 ≤ j + 1 := by omega
-    have e12' : ¬ 12 ≤ j := by omega
-    simp only [e12', ↓reduceIte] at hB
-    refine ⟨⟨by rw [Nat.min_eq_left (by omega : j + 1 ≤ 11)]; exact sc, hP.of hV.vy hm, ?_, ?_⟩,
+    refine ⟨⟨by rw [Nat.min_eq_left (by omega : j + 1 ≤ 11)]; exact sc, hP.of hV.vy hm,
+      hB.of hV.vy hV.2.2.2.1 hm, ?_⟩,
       hC.1.of (k _ (by decide) (by decide) (by decide)) (k _ (by decide) (by decide) (by decide))
         (k _ nB.2.2.1 nB.2.2.2.1 nB.2.2.2.2.1) (k _ nc.2.2.1 nc.2.2.2.1 nc.2.2.2.2.1), hr,
         fun y hy => (k y (notP hy).2.2.2.1 (notP hy).2.2.2.2.1 (notP hy).2.2.2.2.2.1).trans (hC.2.2 y hy)⟩
-    · simp only [e12, ↓reduceIte]; exact hB.of hV.vy hV.2.2.2.1 hm
-    · intro o n a1 a2 a3
-      rw [← hsp, hsl o n a1 a2 a3, hsp]; exact hK o n a1 a2 a3
-  · subst h2
-    simp only [show ¬ 12 ≤ 11 by decide, ↓reduceIte] at hB ⊢
-    refine (vmoves_ok s).mono fun s' ⟨hk, hv⟩ => ?_
-    have hF : FrameOk s' := by unfold FrameOk; rw [hk.wr, hk.gpr]; exact hSc.1
-    have K : ∀ k, k < 4 → ∀ r, (∀ j, j < 8 → r ≠ xr j) → qv s' r k = qv s r k := fun k hk r hr => (hv k hk).2 r hr
-    refine ⟨⟨?_, fun k hk4 => ?_, fun k hk4 => ?_, fun o n a1 a2 a3 => by rw [hk.mem]; exact hK o n a1 a2 a3⟩,
-      hC.1.of (by rw [hk.gpr]) (by rw [hk.gpr]) (by rw [hk.gpr]) (by rw [hk.gpr]), hC.2.1,
-      fun y hy => by rw [hk.gpr]; exact hC.2.2 y hy⟩
-    · obtain ⟨-, hsp, h15, hg0, hfi, ha, hb, hi⟩ := hSc
-      exact ⟨hF, by rw [hk.gpr]; exact hsp, by rw [hk.gpr]; exact h15, by rw [hk.mem]; exact hg0,
-        by rw [hk.mem]; exact hfi, by rw [hk.mem]; exact ha, by rw [hk.mem]; exact hb, by rw [hk.mem]; exact hi⟩
-    · obtain ⟨p1, -, p3, p4⟩ := hP k hk4
-      obtain ⟨mD, mA, mT, mU⟩ := p1 (by decide)
-      have nx : ∀ r, (∀ j, j < 8 → xr j ≠ r) → ∀ j, j < 8 → r ≠ xr j := fun r h j hj e => h j hj e.symm
-      refine ⟨fun _ => ⟨?_, ?_, ?_, ?_⟩, fun _ h => absurd h (by decide), fun j hj => ?_, fun j hj h3 => ?_⟩
-      · rw [K k hk4 _ (nx _ fun j hj => (xr_apart3 j hj).2.2.2.2.2.1)]; exact mD
-      · rw [K k hk4 _ (nx _ fun j hj => (xr_apart3 j hj).2.2.2.2.2.2.1)]; exact mA
-      · rw [K k hk4 _ (nx _ fun j hj => (xr_apart3 j hj).2.2.2.2.2.2.2.1)]; exact mT
-      · rw [K k hk4 _ (nx _ fun j hj => (xr_apart3 j hj).2.2.2.2.2.2.2.2.1)]; exact mU
-      · rw [K k hk4 _ (nx _ fun j' hj' => (xr_apart3 j' hj').2.2.2.2.2.2.2.2.2 j hj)]; exact p3 j hj
-      · rw [hk.mem, hk.gpr]; exact p4 j hj h3
-    · obtain ⟨bM, bZ, bMi, bD, bB, bk1, bk2, bnd, bnc, bx⟩ := hB k hk4
-      have nx : ∀ r, (∀ j, j < 8 → xr j ≠ r) → ∀ j, j < 8 → r ≠ xr j := fun r h j hj e => h j hj e.symm
-      refine ⟨by rw [K k hk4 _ (nx _ fun j hj => (xr_apart3 j hj).1)]; exact bM,
-        by rw [K k hk4 _ (nx _ fun j hj => (xr_apart3 j hj).2.1)]; exact bZ,
-        by rw [K k hk4 _ (nx _ fun j hj => (xr_apart3 j hj).2.2.1)]; exact bMi,
-        by rw [K k hk4 _ (nx _ fun j hj => (xr_apart3 j hj).2.2.2.1)]; exact bD,
-        by rw [K k hk4 _ (nx _ fun j hj => (xr_apart3 j hj).2.2.2.2.1)]; exact bB,
-        by rw [hk.kreg]; exact bk1, by rw [hk.kreg]; exact bk2, by rw [hk.mem, hk.gpr]; exact bnd,
-        by rw [hk.mem, hk.gpr]; exact bnc, fun j hj => ⟨?_, by rw [hk.mem, hk.gpr]; exact (bx j hj).2⟩⟩
-      rw [(hv k hk4).1 j hj]
-      exact (hP k hk4).2.2.1 j hj
-  · have e1 : 12 ≤ j := by omega
-    have e2 : min (j + 1) 11 = min j 11 := by omega
-    simp only [e1, ↓reduceIte] at hB
-    have e3 : (if 12 ≤ j + 1 then U.next else U) = U.next := ite_eq_left_iff.mpr fun h => absurd (by omega) h
-    exact WP.block_nil ⟨⟨by rw [e2]; exact hSc, hP, by rw [e3]; exact hB, hK⟩, hC⟩
+    intro o n a1 a2 a3
+    rw [← hsp, hsl o n a1 a2 a3, hsp]; exact hK o n a1 a2 a3
+  · have e2 : min (j + 1) 11 = min j 11 := by omega
+    exact WP.block_nil ⟨⟨by rw [e2]; exact hSc, hP, hB, hK⟩, hC⟩
 
 /-- The second group: 25 steps from `w`, its side work, the lanes moved back. -/
 theorem group2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (w : Regs Word) {s : State}
-    (hSc : Sc2 f g0 fi A B v1 r1 (s.gpr .rdi) 0 s) (hP : Prog U 8 s) (hB : Base U s) (hC : Chain w 0 rot2 s)
+    (hSc : Sc2 f g0 fi A B v1 r1 (s.gpr .rdi) 0 s) (hP : Prog U U.L s) (hB : Base U s) (hC : Chain w 0 rot2 s)
     (hR : RotIn rot2) :
     WP isa (.block (group 25 25 rot2 side2).1) s fun s' =>
-      Sc2 f g0 fi A B v1 r1 (s.gpr .rdi) 11 s' ∧ Prog U 8 s' ∧ Base U.next s' ∧
+      Sc2 f g0 fi A B v1 r1 (s.gpr .rdi) 11 s' ∧ Prog U U.L s' ∧ Base U s' ∧
         SlK FIB (R1 + 8) (s.gpr .rdi) s.mem s' ∧ Chain w 25 rot3 s' ∧ RotIn rot3 ∧ GKeep PRegs s s' := by
   have := group_ok side2 (S2 U f g0 fi A B v1 r1 (s.gpr .rdi) s.mem) (C1 s w)
     (fun a r j t hS hC => step2_ok U f g0 fi A B v1 r1 _ _ s w a r j t hS hC)
@@ -534,7 +498,7 @@ end PIn
 
 /-- Where a pass starts. -/
 def PassPre (P : PIn) (s : State) : Prop :=
-  Sc1 P.f P.g0 P.fh P.gh (s.gpr .rdi) 0 s ∧ Base P.U s ∧ Chain P.w 0 Rot.init s ∧
+  Sc1 P.f P.g0 P.fh P.gh (s.gpr .rdi) 0 s ∧ Base P.U s ∧ Prog P.U 0 s ∧ Chain P.w 0 Rot.init s ∧
     sl s.mem (s.gpr .rdi) K60 64 = (1 : BitVec 64) <<< (60 : Nat)
 
 /-- The slots a pass keeps: below `CSAVE`, `BIASC`'s, from `MV` on. -/
@@ -542,9 +506,10 @@ def PSlots (s s' : State) : Prop :=
   ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (o + n / 8 ≤ CSAVE ∨ (BIASC ≤ o ∧ o + n / 8 ≤ ND) ∨ MV ≤ o) →
     sl s'.mem (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n
 
-theorem pass_eq : pass = (group 26 26 Rot.init side1).1 ++ (handover rot1).1 ++ (group 25 25 rot2 side2).1 ++
-    boundary rot3 := by
-  have e1 : group 26 26 Rot.init side1 = ((group 26 26 Rot.init side1).1, rot1) := Prod.ext rfl group1_rot
+theorem pass_eq (C : Cfg) : pass C = (group 26 26 Rot.init (side1 C)).1 ++ (handover rot1).1 ++
+    (group 25 25 rot2 side2).1 ++ boundary rot3 := by
+  have e1 : group 26 26 Rot.init (side1 C) = ((group 26 26 Rot.init (side1 C)).1, rot1) :=
+    Prod.ext rfl (group1_rot C)
   have e2 : handover rot1 = ((handover rot1).1, rot2) := Prod.ext rfl handover_rot
   have e3 : group 25 25 rot2 side2 = ((group 25 25 rot2 side2).1, rot3) := Prod.ext rfl group2_rot
   unfold pass
@@ -565,9 +530,9 @@ theorem BOut.vy {s s' : State} (h : BOut s s') (r : VReg) : s'.vy r = s.vy r := 
   obtain ⟨h1, h2, h3, -⟩ := h
   cases r <;> simp only [State.vy, State.ymm, h1, h2, h3]
 
-theorem dump_quad {U : UIn} {s : State} (hP : Prog U 8 s) {j k : Nat} (hj : j < 3) (hk : k < 4) :
+theorem dump_quad {U : UIn} {s : State} (hP : Prog U U.L s) (hL : 3 ≤ U.L) {j k : Nat} (hj : j < 3) (hk : k < 4) :
     sl s.mem (s.gpr .rdi) (X0 + 32 * j + 8 * k) 64 = U.outW j k := by
-  rw [← sl_quad _ _ _ hk]; exact (hP k hk).2.2.2 j (by omega) hj
+  rw [← sl_quad _ _ _ hk]; exact (hP k hk).2.2.2.2 j (by omega) hj
 
 theorem notB : ∀ y, y ∉ PRegs → y ∉ BRegs := by intro y; cases y <;> decide
 theorem notH : ∀ y, y ∉ PRegs → y ∉ [Reg.r9, .rcx, .r12, .r13, .r14, .r15] := by intro y; cases y <;> decide
@@ -575,11 +540,14 @@ theorem notH : ∀ y, y ∉ PRegs → y ∉ [Reg.r9, .rcx, .r12, .r13, .r14, .r1
 theorem quad_cases {k : Nat} (hk : k < 4) : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
 
 /-- A pass, from where it starts to where the next starts. -/
-theorem pass_ok (P : PIn) {s : State} (h : PassPre P s) :
-    WP isa (.block pass) s fun s' => PassPre P.next s' ∧ GKeep PRegs s s' ∧ PSlots s s' := by
-  obtain ⟨hSc, hB, hC, h11⟩ := h
+theorem pass_ok (C : Cfg) (hS : Shape C) (P : PIn) (hC' : C.L = P.U.L) {s : State} (h : PassPre P s) :
+    WP isa (.block (pass C)) s fun s' => PassPre P.next s' ∧ GKeep PRegs s s' ∧ PSlots s s' := by
+  obtain ⟨hSc, hB, hP0, hC, h11⟩ := h
+  have hL4 : 4 ≤ P.U.L := hC' ▸ hS.L4
+  have hL := P.U.hL
   rw [pass_eq, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
-  refine (group1_ok P.U P.f P.g0 P.fh P.gh P.w hSc hB hC).mono fun s1 ⟨c1, b1, p1, ch1, _, k1, m1⟩ => ?_
+  refine (group1_ok C P.U hS hC' P.f P.g0 P.fh P.gh P.w hSc hB hP0 hC).mono
+    fun s1 ⟨c1, b1, p1, ch1, _, k1, m1⟩ => ?_
   rw [group1_rot] at ch1
   obtain ⟨hF1, sp1, -, g01, -, -, fi1, gm64, gm128⟩ := c1
   have e1 : (⟨s1.gpr .r9, s1.gpr .r11, s1.gpr .rdx⟩ : Regs Word) = P.w1 := ch1.2.2
@@ -620,10 +588,10 @@ theorem pass_ok (P : PIn) {s : State} (h : PassPre P s) :
   have bd0 : Bd P.I (s3.gpr .rdi) 0 s3 := by
     refine ⟨hF3, rfl, by rw [sk3' _ _ (by decide) (by decide) (by decide), sl2 _ _ (by decide) (by decide) (by decide)]; exact h11', congrArg Regs.c e3,
       ?_, by rw [rsp3]; exact hfib, by rw [rsp3]; exact hu1, by rw [rsp3]; exact hq1, by rw [rsp3]; exact hv1,
-      by rw [rsp3]; exact hr1, dump_quad p3 (j := 0) (k := 0) (by decide) (by decide),
-      dump_quad p3 (j := 0) (k := 1) (by decide) (by decide), dump_quad p3 (j := 1) (k := 0) (by decide) (by decide),
-      dump_quad p3 (j := 1) (k := 1) (by decide) (by decide), dump_quad p3 (j := 2) (k := 0) (by decide) (by decide),
-      dump_quad p3 (j := 2) (k := 1) (by decide) (by decide), congrArg Regs.a e3, congrArg Regs.g e3⟩
+      by rw [rsp3]; exact hr1, dump_quad p3 (by omega) (j := 0) (k := 0) (by decide) (by decide),
+      dump_quad p3 (by omega) (j := 0) (k := 1) (by decide) (by decide), dump_quad p3 (by omega) (j := 1) (k := 0) (by decide) (by decide),
+      dump_quad p3 (by omega) (j := 1) (k := 1) (by decide) (by decide), dump_quad p3 (by omega) (j := 2) (k := 0) (by decide) (by decide),
+      dump_quad p3 (by omega) (j := 2) (k := 1) (by decide) (by decide), congrArg Regs.a e3, congrArg Regs.g e3⟩
     rw [sk3' _ _ (by decide) (by decide) (by decide), rsp2, g0b, bp1, sp1, gm128]; rfl
   refine (boundary_ok bd0).mono fun s4 ⟨bd, bo⟩ => ?_
   obtain ⟨hF4, hsp4, h114, -, -, -, -, -, -, -, -, -, -, -, -, -, n9, n12, nbx, nbp, n10, nfh, ng0, ngh, nnd,
@@ -635,11 +603,12 @@ theorem pass_ok (P : PIn) {s : State} (h : PassPre P s) :
       (o + n / 8 ≤ ND ∨ NC + 32 ≤ o) → sl s4.mem (s4.gpr .rdi) o n = sl s3.mem (s3.gpr .rdi) o n := by
     intro o n a b c d; rw [hsp4]; exact bo.2.2.2.2.2.2.2 o n a b c d
   refine ⟨⟨⟨hF4, rfl, n12, by rw [hsp4]; exact ng0, by rw [hsp4]; exact nfh, by rw [hsp4]; exact ngh, trivial⟩,
-    fun k hk => ?_, ⟨rotOkI, n10, ?_⟩, by rw [hsp4]; exact h114⟩, fun y hy => ?_, ?_⟩
+    fun k hk => ?_, fun k hk => ⟨fun h => absurd h (Nat.lt_irrefl 0), fun h => absurd h (Nat.lt_irrefl 0),
+      fun _ h => absurd h (Nat.not_lt_zero _), fun j _ hj => by rw [qv4]; exact (p3 k hk).2.2.1 j hj hj,
+      fun _ h => absurd h (Nat.not_lt_zero _)⟩, ⟨rotOkI, n10, ?_⟩, by rw [hsp4]; exact h114⟩, fun y hy => ?_, ?_⟩
   · obtain ⟨bM, bZ, bMi, bD, bB, -, -, -, -, bx⟩ := b3 k hk
     refine ⟨by rw [qv4]; exact bM, by rw [qv4]; exact bZ, by rw [qv4]; exact bMi, by rw [qv4]; exact bD,
-      by rw [qv4]; exact bB, by rw [nk1]; rfl, by rw [nk2]; rfl, ?_, ?_, fun j hj => ⟨by rw [qv4]; exact (bx j hj).1,
-      ?_⟩⟩
+      by rw [qv4]; exact bB, by rw [nk1]; rfl, by rw [nk2]; rfl, ?_, ?_, fun j hj => ?_⟩
     · unfold qword256
       rw [sl_quad _ _ _ hk, hsp4]
       rcases quad_cases hk with rfl | rfl | rfl | rfl
@@ -654,9 +623,10 @@ theorem pass_ok (P : PIn) {s : State} (h : PassPre P s) :
       · exact nnd.2.2.2.2.2.1
       · exact nnd.2.2.2.2.2.2.1
       · exact nnd.2.2.2.2.2.2.2
-    · rw [sl4 _ _ (by decide) (by simp only [MV]; omega) (Or.inr (by simp only [MV, GH]; omega))
+    · have hj' : j < P.U.L := hj
+      rw [sl4 _ _ (by decide) (by simp only [MV]; omega) (Or.inr (by simp only [MV, GH]; omega))
         (Or.inr (by simp only [MV, NC]; omega))]
-      exact (bx j hj).2
+      exact bx j hj'
   · show (⟨s4.gpr .r9, s4.gpr .rbx, s4.gpr .r11⟩ : Regs Word) = _
     rw [n9, nbx, nbp]; rfl
   · rw [bo.2.2.2.2.2.2.1 y (notB y hy), k3 y hy, hk2 y (notH y hy), k1 y hy]
@@ -672,14 +642,14 @@ theorem pass_ok (P : PIn) {s : State} (h : PassPre P s) :
 
 /-! ## The loop of passes -/
 
-theorem PassPre.ofF {P : PIn} {s s' : State} (h : PassPre P s) (hg : ∀ r, r ≠ .rax → s'.gpr r = s.gpr r)
-    (hv : ∀ r, s'.vy r = s.vy r)
+theorem PassPre.ofFC {P : PIn} {s s' : State} (h : PassPre P s) (hg : ∀ r, r ≠ .rax → s'.gpr r = s.gpr r)
+    (hv : ∀ r, r ≠ CNTV → s'.vy r = s.vy r)
     (hk : s'.kreg = s.kreg) (hF : FrameOk s')
     (hm : ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (o + n / 8 ≤ CNT ∨ CSAVE ≤ o) →
       sl s'.mem (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n) : PassPre P s' := by
-  obtain ⟨hSc, hB, hC, h11⟩ := h
+  obtain ⟨hSc, hB, hP, hC, h11⟩ := h
   have hsp : s.gpr .rdi = s'.gpr .rdi := (hg .rdi (by decide)).symm
-  refine ⟨?_, hB.of hv hk fun o a b => ?_, hC.of (hg _ (by decide)) (hg _ (by decide)) (hg _ (by decide))
+  refine ⟨?_, hB.ofC hv hk fun o a b => ?_, hP.ofC hv fun o a b => ?_, hC.of (hg _ (by decide)) (hg _ (by decide)) (hg _ (by decide))
       (hg _ (by decide)),
     by rw [← hsp, hm _ _ (by decide) (by decide) (Or.inl (by decide))]; exact h11⟩
   · rw [← hsp]
@@ -688,13 +658,21 @@ theorem PassPre.ofF {P : PIn} {s s' : State} (h : PassPre P s) (hg : ∀ r, r �
         rw [← hSc.2.1]
         exact hm o 64 (by decide) (by simp only [GAM128] at b; omega) (Or.inr (by simp only [G0, CSAVE] at a ⊢; omega))
   · rw [← hsp]; exact hm o 256 (by decide) (by omega) (Or.inr (by simp only [CSAVE]; omega))
+  · rw [← hsp]; exact hm o 256 (by decide) (by omega) (Or.inr (by simp only [CSAVE]; omega))
+
+theorem PassPre.ofF {P : PIn} {s s' : State} (h : PassPre P s) (hg : ∀ r, r ≠ .rax → s'.gpr r = s.gpr r)
+    (hv : ∀ r, s'.vy r = s.vy r)
+    (hk : s'.kreg = s.kreg) (hF : FrameOk s')
+    (hm : ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (o + n / 8 ≤ CNT ∨ CSAVE ≤ o) →
+      sl s'.mem (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n) : PassPre P s' :=
+  h.ofFC hg (fun r _ => hv r) hk hF hm
 
 theorem PassPre.of {P : PIn} {s s' : State} (h : PassPre P s) (hg : ∀ r, r ≠ .rax → s'.gpr r = s.gpr r)
-    (hv : ∀ r, s'.vy r = s.vy r)
+    (hv : ∀ r, r ≠ CNTV → s'.vy r = s.vy r)
     (hk : s'.kreg = s.kreg) (hw : s'.wr = s.wr)
     (hm : ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (o + n / 8 ≤ CNT ∨ CSAVE ≤ o) →
       sl s'.mem (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n) : PassPre P s' :=
-  h.ofF hg hv hk (by unfold FrameOk; rw [hw, hg .rdi (by decide)]; exact h.1.1) hm
+  h.ofFC hg hv hk (by unfold FrameOk; rw [hw, hg .rdi (by decide)]; exact h.1.1) hm
 
 theorem zf_setFlags (t : State) (a b c d : Option Bool) : (t.setFlags a b c d).zf = c := rfl
 theorem zf_setMem' (t : State) (m : Mem) : (setMem t m).zf = t.zf := rfl
@@ -707,22 +685,30 @@ theorem ofNat_sub_one {m : Nat} (h1 : 1 ≤ m) (h2 : m < 2 ^ 64) :
   rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, show (1 : BitVec 64).toNat = 1 from rfl]
   omega
 
+theorem vy_setXmm_ne {s : State} {x : XReg} {r : VReg} (h : r ≠ .lo x) (v : BitVec 128) :
+    (s.setXmm x v).vy r = s.vy r := by
+  cases r <;> simp_all [State.setXmm, State.vy, State.ymm]
+
+theorem cnt_setXmm (s : State) (x : BitVec 64) : ((s.setXmm .xmm1 ((0 : BitVec 64) ++ x)).xmm .xmm1).extractLsb' 0 64 = x := by
+  rw [RegUpd.xmm_setXmm_self, BitVec.extractLsb'_append_eq_right]
+
 /-- The counter's decrement. -/
-theorem dec_ok {s : State} (hF : FrameOk s) {m : Nat} (h1 : 1 ≤ m) (h2 : m < 2 ^ 64)
-    (hc : sl s.mem (s.gpr .rdi) CNT 64 = BitVec.ofNat 64 m) :
+theorem dec_ok {s : State} {m : Nat} (h1 : 1 ≤ m) (h2 : m < 2 ^ 64)
+    (hc : (s.xmm .xmm1).extractLsb' 0 64 = BitVec.ofNat 64 m) :
     WP isa (.block cntDec) s fun s' =>
-      (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ (∀ r, s'.vy r = s.vy r) ∧ s'.kreg = s.kreg ∧ s'.wr = s.wr ∧
-        isa.eval .ne s' = some (decide (m ≠ 1)) ∧
-        s'.mem = s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 CNT) (BitVec.ofNat 64 (m - 1)) := by
-  unfold FrameOk at hF
-  have r1 := fr_rw hF (o := CNT) (k := 8) (by decide)
-  have w1 := fr_wr hF (o := CNT) (k := 8) (by decide)
-  irun [cntDec, State.load64, ea_fr, r1, store64_setMem, w1, RegUpd.wr_setReg, RegUpd.wr_arithFlags,
-    RegUpd.gpr_setReg, RegUpd.gpr_arithFlags]
-  refine ⟨fun r hr => ?_, fun r => by cases r <;> rfl, rfl, rfl, ?_, ?_⟩
-  · simp only [gpr_setMem, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ↓reduceIte]
-  · simp only [eval]
-    rw [zf_setMem', zf_setReg', zf_arithFlags', readW_sl, hc, ofNat_sub_one h1 h2]
+      (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ (∀ r, r ≠ CNTV → s'.vy r = s.vy r) ∧ s'.kreg = s.kreg ∧
+        s'.wr = s.wr ∧ isa.eval .ne s' = some (decide (m ≠ 1)) ∧ s'.mem = s.mem ∧
+        (s'.xmm .xmm1).extractLsb' 0 64 = BitVec.ofNat 64 (m - 1) := by
+  have ev : ∀ t : State, (XOp.movq .xmm1 .rax).exec t = t.setXmm .xmm1 ((0 : BitVec 64) ++ t.gpr .rax) :=
+    fun _ => rfl
+  irun [cntDec, ev]
+  refine ⟨fun r hr => ?_, fun r hr => ?_, rfl, rfl, ?_, rfl, ?_⟩
+  · show ((arithFlags _ _ _ _).setReg _ _).gpr r = _
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ↓reduceIte]
+  · rw [vy_setXmm_ne hr]; rfl
+  · have zv : ∀ (t : State) (x : XReg) (v : BitVec 128), (t.setXmm x v).zf = t.zf := fun _ _ _ => rfl
+    simp only [eval, zv, zf_setReg', zf_arithFlags']
+    rw [hc, ofNat_sub_one h1 h2]
     simp only [Option.map_some, Option.some.injEq]
     by_cases hm : m = 1
     · subst hm; decide
@@ -736,8 +722,7 @@ theorem dec_ok {s : State} (hF : FrameOk s) {m : Nat} (h1 : 1 ≤ m) (h2 : m < 2
         · rfl
         · exact absurd (beq_iff_eq.mp hb) this
       simp only [hb, Bool.not_false, ne_eq, hm, not_false_eq_true, decide_true]
-  · show (setMem _ _).mem = _
-    simp only [mem_setMem, readW_sl, hc, ofNat_sub_one h1 h2]
+  · rw [cnt_setXmm, hc, ofNat_sub_one h1 h2]
 
 /-- The slots the loop keeps: `RBP`'s, `BIASC`'s, from `MV` on. -/
 def LSlots (s s' : State) : Prop :=
@@ -746,31 +731,46 @@ def LSlots (s s' : State) : Prop :=
 
 theorem pregs_rdi : Reg.rdi ∉ PRegs := by decide
 
+theorem pass_congr {C C' : Cfg} (hL : C.L = C'.L) (hg : C.gap = C'.gap) : pass C = pass C' := by
+  obtain ⟨_, _, _, _, _, _, _, L, gap, _⟩ := C
+  obtain ⟨_, _, _, _, _, _, _, L', gap', _⟩ := C'
+  simp only at hL hg
+  subst hL hg
+  rfl
+
+/-- A pass leaves `xmm1`, the count, as it was. -/
+theorem pass_keepsX (C : Cfg) (hS : Shape C) : keepsXCode .xmm1 (.block (pass C)) = true := by
+  show (pass C).all (keepsXI .xmm1) = true
+  rcases hS with ⟨hL, hg⟩ | ⟨hL, hg⟩
+  · rw [pass_congr (C' := {}) hL hg]; exact pass8_keepsX
+  · rw [pass_congr (C' := { L := 11, gap := 2 }) hL hg]; exact pass11_keepsX
+
 /-- The loop: `n0` passes, the counter from `n0` down. -/
-theorem loop_ok (P0 : PIn) {n0 : Nat} (h1 : 1 ≤ n0) (h2 : n0 < 2 ^ 63) {s : State} (h : PassPre P0 s)
-    (hc : sl s.mem (s.gpr .rdi) CNT 64 = BitVec.ofNat 64 n0) :
-    WP isa (.loop (.block (pass ++ cntDec)) .ne) s fun s' =>
+theorem repeat_L (P : PIn) : ∀ n, (Nat.repeat PIn.next n P).U.L = P.U.L
+  | 0 => rfl
+  | n + 1 => repeat_L P n
+
+theorem loop_ok (C : Cfg) (hS : Shape C) (P0 : PIn) (hC' : C.L = P0.U.L) {n0 : Nat} (h1 : 1 ≤ n0) (h2 : n0 < 2 ^ 63) {s : State} (h : PassPre P0 s)
+    (hc : (s.xmm .xmm1).extractLsb' 0 64 = BitVec.ofNat 64 n0) :
+    WP isa (.loop (.block (pass C ++ cntDec)) .ne) s fun s' =>
       PassPre (Nat.repeat PIn.next n0 P0) s' ∧ GKeep PRegs s s' ∧ LSlots s s' := by
   refine WP.loop (M := isa) (fun m (t : State) => 1 ≤ m ∧ m ≤ n0 ∧ PassPre (Nat.repeat PIn.next (n0 - m) P0) t ∧
-    sl t.mem (t.gpr .rdi) CNT 64 = BitVec.ofNat 64 m ∧ GKeep PRegs s t ∧ LSlots s t) ?_ n0 s
+    (t.xmm .xmm1).extractLsb' 0 64 = BitVec.ofNat 64 m ∧ GKeep PRegs s t ∧ LSlots s t) ?_ n0 s
     ⟨h1, Nat.le_refl _, by rw [Nat.sub_self]; exact h, hc, fun _ _ => rfl, fun _ _ _ _ _ => rfl⟩
   intro m t ⟨m1, m2, hP, hcnt, hk, hl⟩
   rw [WP.block_append_iff]
-  refine (pass_ok _ hP).mono fun t1 ⟨hP1, k1, sl1⟩ => ?_
+  refine (WP.xKeep (pass_keepsX C hS) (pass_ok C hS _ (by rw [repeat_L]; exact hC') hP)).mono
+    fun t1 ⟨⟨hP1, k1, sl1⟩, x1⟩ => ?_
   have sp1 : t1.gpr .rdi = t.gpr .rdi := k1 .rdi pregs_rdi
-  have c1 : sl t1.mem (t1.gpr .rdi) CNT 64 = BitVec.ofNat 64 m := by
-    rw [sp1, sl1 _ _ (by decide) (by decide) (Or.inl (by decide))]; exact hcnt
-  refine (dec_ok hP1.1.1 m1 (by omega) c1).mono fun t2 ⟨g2, v2, kr2, w2, e2, me2⟩ => ?_
+  have c1 : (t1.xmm .xmm1).extractLsb' 0 64 = BitVec.ofNat 64 m := by rw [x1]; exact hcnt
+  refine (dec_ok m1 (by omega) c1).mono fun t2 ⟨g2, v2, kr2, w2, e2, me2, b2⟩ => ?_
   have hP2 : PassPre (PIn.next (Nat.repeat PIn.next (n0 - m) P0)) t2 :=
-    hP1.of g2 v2 kr2 w2 fun o n a b c => by
-      rw [me2]
-      exact sl_write _ _ _ a (by omega) (by decide) (by simp only [CNT, CSAVE] at c ⊢; omega)
+    hP1.of g2 v2 kr2 w2 fun o n _ _ _ => by rw [me2]
   have k2 : GKeep PRegs s t2 := fun y hy => by
     rw [g2 y (fun e => hy (e ▸ by decide)), k1 y hy, hk y hy]
   have sp2 : t.gpr .rdi = s.gpr .rdi := hk .rdi pregs_rdi
   have l2 : LSlots s t2 := fun o n a b c => by
-    rw [me2, sp1, sp2, sl_write _ _ _ a (by omega) (by decide) (by simp only [CNT, BIASC, ND, MV] at c ⊢; omega), ← sp2,
-      sl1 o n a b (by simp only [CNT, CSAVE] at c ⊢; omega), sp2]
+    rw [me2, ← sp2, sl1 o n a b (by simp only [CNT, CSAVE, BIASC, ND, MV] at c ⊢; omega), sp2]
     exact hl o n a b c
   have e : PIn.next (Nat.repeat PIn.next (n0 - m) P0) = Nat.repeat PIn.next (n0 - (m - 1)) P0 := by
     rw [show n0 - (m - 1) = (n0 - m) + 1 by omega]; rfl
@@ -780,8 +780,7 @@ theorem loop_ok (P0 : PIn) {n0 : Nat} (h1 : 1 ≤ n0) (h2 : n0 < 2 ^ 63) {s : St
     left
     refine ⟨by rw [e2]; rfl, by rw [show n0 = n0 - (1 - 1) by omega]; exact hP2, k2, l2⟩
   · right
-    refine ⟨by rw [e2]; simp [hm], m - 1, by omega, by omega, by omega, hP2, ?_, k2, l2⟩
-    rw [me2, g2 .rdi (by decide), sl_write_self]
+    exact ⟨by rw [e2]; simp [hm], m - 1, by omega, by omega, by omega, hP2, b2, k2, l2⟩
 
 /-- The working area at `rdi`. -/
 def area (s : State) : Region := ⟨s.gpr .rdi, FRAME⟩
@@ -791,17 +790,17 @@ theorem FrameOk.covers {s : State} (h : FrameOk s) : Covers [area s] s.wr := by
   exact Covers.one ⟨r, hr, hc⟩
 
 /-- The passes, which write only the working area. -/
-theorem loop_frame (P0 : PIn) {n0 : Nat} (h1 : 1 ≤ n0) (h2 : n0 < 2 ^ 63) {s : State} (h : PassPre P0 s)
-    (hc : sl s.mem (s.gpr .rdi) CNT 64 = BitVec.ofNat 64 n0) :
-    WP isa (.loop (.block (pass ++ cntDec)) .ne) s fun s' =>
+theorem loop_frame (C : Cfg) (hS : Shape C) (P0 : PIn) (hC' : C.L = P0.U.L) {n0 : Nat} (h1 : 1 ≤ n0) (h2 : n0 < 2 ^ 63) {s : State} (h : PassPre P0 s)
+    (hc : (s.xmm .xmm1).extractLsb' 0 64 = BitVec.ofNat 64 n0) :
+    WP isa (.loop (.block (pass C ++ cntDec)) .ne) s fun s' =>
       PassPre (Nat.repeat PIn.next n0 P0) s' ∧ GKeep PRegs s s' ∧ LSlots s s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
         Frame [area s] s.mem s'.mem := by
   have hF : FrameOk s := h.1.1
   have hF' : FrameOk (s.withRegions (s.rd ++ s.wr) [area s]) :=
     ⟨area s, List.mem_singleton_self _, by simp only [Region.Contains, State.withRegions_gpr, area,
-      BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, Nat.le_refl], by simp only [area, FRAME]; omega⟩
+      BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, Nat.le_refl], by simp only [area, FRAME_eq]; omega⟩
   refine regionModel.wp_narrow (r := s.rd ++ s.wr) (w := [area s])
-    (loop_ok P0 h1 h2 (h.ofF (fun _ _ => rfl) (fun _ => rfl) rfl hF' fun _ _ _ _ _ => rfl) hc)
+    (loop_ok C hS P0 hC' h1 h2 (h.ofF (fun _ _ => rfl) (fun _ => rfl) rfl hF' fun _ _ _ _ _ => rfl) hc)
     (Covers.append_left (Covers.refl _) (Covers.right hF.covers)) hF.covers rfl (.inl rfl)
     fun t s' _ hr hw hf ⟨hP, hk, hl⟩ => ⟨?_, hk, hl, hr, hw, hf⟩
   have e : s'.gpr .rdi = s.gpr .rdi := hk .rdi pregs_rdi

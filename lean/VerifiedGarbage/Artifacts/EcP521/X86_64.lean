@@ -14,6 +14,7 @@ import VerifiedGarbage.Impl.EcKey.P521.X86_64.Ifma
 import VerifiedGarbage.Proof.EcKey.X86_64.P521.Verified
 import VerifiedGarbage.Proof.EcKey.X86_64.P521.Lit
 import VerifiedGarbage.Proof.EcKey.X86_64.P521.VerifiedIfma
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Code
 import VerifiedGarbage.Proof.EcKey.X86_64.P521.LitIfma
 import VerifiedGarbage.Impl.EcKey.P521.X86_64.Avx2
 import VerifiedGarbage.Proof.EcKey.X86_64.P521.VerifiedAvx2
@@ -130,7 +131,7 @@ public def artifacts : List (Artifact X86_64.target) :=
   Spec.EcKey.P521.publicKeyApi.artifact X86_64.target
     { suffix := "_ifma"
       code := Impl.EcKey.X86_64.Fn.publicKeyP521Ifma
-      verified := Proof.EcKey.X86_64.P521.publicKeyIfma_scrubbed hasLaw.law hasLaw.prime hasLaw.inv
+      verified := Proof.EcKey.X86_64.P521.publicKeyIfma_scrubbed hasLaw.law hasLaw.prime hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI
       spSafe := Proof.EcKey.X86_64.P521.publicKeyIfma_spSafe },
   Spec.EcKey.P521.publicKeyApi.artifact X86_64.target
     { suffix := "_avx2"

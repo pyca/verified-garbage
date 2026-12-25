@@ -45,11 +45,15 @@ theorem run_toD (s : State) (n : Nat) : (run halfDelta s n).toD = dsteps n s.toD
   | zero => rfl
   | succ n ih => rw [run, VG.Proof.Divstep.divsteps_succ, ← ih]; exact step_toD _
 
-/-- 384-bit moduli: 885 half-delta divsteps end in `g = 0` and `|f| = gcd`. -/
-theorem halfDelta_384 {f g : Int} (hf : f % 2 = 1) (hg : 0 ≤ g) (hgf : g ≤ f) (hf2 : f ≤ 2 ^ 384)
-    {n : Nat} (hn : 885 ≤ n) :
+/-- 384-bit moduli: 885 half-delta divsteps end in `g = 0` and `|f| = gcd`; 521-bit ones, 1201. -/
+theorem halfDelta_384 {f g : Int} (hf : f % 2 = 1) (hg : 0 ≤ g) (hgf : g ≤ f) {n : Nat}
+    (hb : (f ≤ 2 ^ 384 ∧ 885 ≤ n) ∨ (f ≤ 2 ^ 521 ∧ 1201 ≤ n)) :
     (run halfDelta (start f g) n).g = 0 ∧ (run halfDelta (start f g) n).f.natAbs = Int.gcd f g := by
-  have h := VG.Proof.Divstep.divsteps_885 hf hg hgf hf2 hn
+  have h : (VG.Proof.Divstep.divsteps n (1, f, g)).2.2 = 0 ∧
+      (VG.Proof.Divstep.divsteps n (1, f, g)).2.1.natAbs = Int.gcd f g := by
+    rcases hb with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · exact VG.Proof.Divstep.divsteps_885 hf hg hgf h1 h2
+    · exact VG.Proof.Divstep.divsteps_1201 hf hg hgf h1 h2
   have e := run_toD (start f g) n
   simp only [State.toD, start, mul_zero, zero_add] at e
   rw [← e] at h
@@ -90,11 +94,11 @@ theorem pp_false_eq {a b : BitVec 64} (ha : a.toNat < 2 ^ 52) (hb : b.toNat < 2 
     pp false a b = ((a.toNat * b.toNat % 2 ^ 52 : Nat) : Int) := by
   simp only [pp, Bool.false_eq_true, ite_false, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb]
 
-/-- A lane's number from its limbs, the top one biased by `2^51`. -/
-def V (l : Nat → BitVec 64) : Int := LIn.val8 (fun j => ((l j).toNat : Int)) - (2 ^ 52) ^ 7 * 2 ^ 51
+/-- A lane's number from its `L` limbs, the top one biased by `2^51`. -/
+def V (L : Nat) (l : Nat → BitVec 64) : Int := LIn.valN L (fun j => ((l j).toNat : Int)) - Bias L
 
-/-- Limbs below `2^52` holding `X`. -/
-def Rep (l : Nat → BitVec 64) (X : Int) : Prop := (∀ j, j < 8 → (l j).toNat < 2 ^ 52) ∧ V l = X
+/-- `L` limbs below `2^52` holding `X`. -/
+def Rep (L : Nat) (l : Nat → BitVec 64) (X : Int) : Prop := (∀ j, j < L → (l j).toNat < 2 ^ 52) ∧ V L l = X
 
 theorem word_shr63 {A : Int} (h1 : -2 ^ 63 ≤ A) (h2 : A < 2 ^ 63) :
     word A >>> 63 = if A < 0 then 1#64 else 0#64 := by
@@ -118,7 +122,7 @@ def lin (k : Nat) : LIn :=
     (U.t k).toNat, U.b1 k, U.b2 k, (U.unb k).toInt⟩
 
 /-- The limbs of lane `k`, its partner's and the modulus's are below `2^52`. -/
-def Limbs (k : Nat) : Prop := ∀ j, j < 8 → (U.x j k).toNat < 2 ^ 52 ∧ (U.y j k).toNat < 2 ^ 52 ∧ (U.m j k).toNat < 2 ^ 52
+def Limbs (k : Nat) : Prop := ∀ j, j < U.L → (U.x j k).toNat < 2 ^ 52 ∧ (U.y j k).toNat < 2 ^ 52 ∧ (U.m j k).toNat < 2 ^ 52
 
 theorem d_lt (k : Nat) : (U.d k).toNat < 2 ^ 52 := by
   unfold d; rw [BitVec.toNat_and]; exact lt_of_le_of_lt (Nat.and_le_right) (by decide)
@@ -134,7 +138,7 @@ theorem t_lt (k : Nat) : (U.t k).toNat < 2 ^ 52 := by
   have := Nat.mod_lt ((U.low k &&& MASK52).toNat % 2 ^ 52 * ((U.minv k).toNat % 2 ^ 52)) (show 0 < 2 ^ 52 by decide)
   omega
 
-theorem hiW_eq {k : Nat} (h : U.Limbs k) {j : Nat} (hj : j < 8) : U.hiW j k = word ((U.lin k).hi j) := by
+theorem hiW_eq {k : Nat} (h : U.Limbs k) {j : Nat} (hj : j < U.L) : U.hiW j k = word ((U.lin k).hi j) := by
   obtain ⟨hx, hy, hm⟩ := h j hj
   unfold hiW
   rw [hiPart_word, pp_true_eq (U.d_lt k) hx, pp_true_eq (U.a_lt k) hy, pp_true_eq (U.t_lt k) hm]
@@ -142,7 +146,7 @@ theorem hiW_eq {k : Nat} (h : U.Limbs k) {j : Nat} (hj : j < 8) : U.hiW j k = wo
   congr 1
   cases U.b1 k <;> cases U.b2 k <;> simp
 
-theorem hi_bounds {k : Nat} (h : U.Limbs k) {j : Nat} (hj : j < 8) :
+theorem hi_bounds {k : Nat} (h : U.Limbs k) {j : Nat} (hj : j < U.L) :
     -2 ^ 53 ≤ (U.lin k).hi j ∧ (U.lin k).hi j < 3 * 2 ^ 52 := by
   obtain ⟨hx, hy, hm⟩ := h j hj
   have e1 := pp_true_eq (U.d_lt k) hx; have e2 := pp_true_eq (U.a_lt k) hy; have e3 := pp_true_eq (U.t_lt k) hm
@@ -153,33 +157,33 @@ theorem hi_bounds {k : Nat} (h : U.Limbs k) {j : Nat} (hj : j < 8) :
   rw [← e1, ← e2, ← e3]
   cases U.b1 k <;> cases U.b2 k <;> simp only [Bool.false_eq_true, ite_false, ite_true] <;> omega
 
-theorem lo_eq {k : Nat} (h : U.Limbs k) {j : Nat} (hj : j < 8) :
+theorem lo_eq {k : Nat} (h : U.Limbs k) {j : Nat} (hj : j < U.L) :
     (U.lin k).lo j = pp false (U.d k) (U.x j k) + pp false (U.a k) (U.y j k) + pp false (U.t k) (U.m j k) := by
   obtain ⟨hx, hy, hm⟩ := h j hj
   rw [pp_false_eq (U.d_lt k) hx, pp_false_eq (U.a_lt k) hy, pp_false_eq (U.t_lt k) hm]; rfl
 
-theorem lo_bounds {k : Nat} (h : U.Limbs k) {j : Nat} (hj : j < 8) :
+theorem lo_bounds {k : Nat} (h : U.Limbs k) {j : Nat} (hj : j < U.L) :
     0 ≤ (U.lin k).lo j ∧ (U.lin k).lo j < 3 * 2 ^ 52 := by
   rw [U.lo_eq h hj]
   have p1 := pp_lt false (U.d k) (U.x j k); have p2 := pp_lt false (U.a k) (U.y j k)
   have p3 := pp_lt false (U.t k) (U.m j k)
   omega
 
-theorem car0_eq {k : Nat} (h : U.Limbs k) : U.car0 k = word ((U.lin k).car 0) := by
+theorem car0_eq {k : Nat} (h : U.Limbs k) (h0 : 0 < U.L) : U.car0 k = word ((U.lin k).car 0) := by
   unfold car0 low
   rw [show (0 : BitVec 64) = word 0 from rfl, mad52_word, mad52_word, mad52_word, word_shr]
   simp only [LIn.car]
-  rw [U.lo_eq h (by decide)]
+  rw [U.lo_eq h h0]
   have p1 := pp_lt false (U.d k) (U.x 0 k); have p2 := pp_lt false (U.a k) (U.y 0 k)
   have p3 := pp_lt false (U.t k) (U.m 0 k)
   congr 1
   omega
 
-theorem carW_eq {k : Nat} (h : U.Limbs k) : ∀ j, j ≤ 7 →
+theorem carW_eq {k : Nat} (h : U.Limbs k) : ∀ j, j < U.L →
     U.carW j k = word ((U.lin k).car j) ∧ -4 ≤ (U.lin k).car j ∧ (U.lin k).car j ≤ 8
-  | 0, _ => by
-    refine ⟨U.car0_eq h, ?_⟩
-    have := U.lo_bounds h (j := 0) (by decide)
+  | 0, h0 => by
+    refine ⟨U.car0_eq h h0, ?_⟩
+    have := U.lo_bounds h (j := 0) h0
     simp only [LIn.car]; omega
   | j + 1, hj => by
     obtain ⟨ih, c1, c2⟩ := carW_eq h j (by omega)
@@ -198,34 +202,37 @@ theorem carW_eq {k : Nat} (h : U.Limbs k) : ∀ j, j ≤ 7 →
     · simp only [LIn.car]; omega
     · simp only [LIn.car]; omega
 
-theorem sumW_eq {k : Nat} (h : U.Limbs k) {j : Nat} (hj : j < 7) : U.sumW j k = word ((U.lin k).sum j) := by
+theorem sumW_eq {k : Nat} (h : U.Limbs k) {j : Nat} (hj : j + 1 < U.L) : U.sumW j k = word ((U.lin k).sum j) := by
   obtain ⟨ih, -, -⟩ := U.carW_eq h j (by omega)
   unfold sumW sumOf
   rw [U.hiW_eq h (by omega), ih, loPart_word, LIn.sum, U.lo_eq h (by omega)]
   congr 1; ring
 
 /-- The limbs out are those of `LIn.out`. -/
-theorem outW_eq {k : Nat} (h : U.Limbs k) {j : Nat} (hj : j < 8) : U.outW j k = word ((U.lin k).out j) := by
+theorem outW_eq {k : Nat} (h : U.Limbs k) {j : Nat} (hj : j < U.L) :
+    U.outW j k = word ((U.lin k).out (U.L - 1) j) := by
   unfold outW LIn.out
-  by_cases h7 : j < 7
-  · simp only [h7, ite_true]
+  by_cases h7 : j + 1 < U.L
+  · have h7' : j < U.L - 1 := by omega
+    simp only [h7, h7', ite_true]
     rw [U.sumW_eq h h7, show MASK52 = word (2 ^ 52 - 1) from rfl, word_and_low _ (by norm_num)]
-  · obtain rfl : j = 7 := by omega
-    simp only [show ¬ (7 < 7) from by decide, ite_false]
-    rw [U.hiW_eq h (by decide), (U.carW_eq h 7 (by decide)).1, ← VG.Proof.Divstep52.word_of_toInt (U.unb k),
+  · obtain rfl : j = U.L - 1 := by omega
+    simp only [h7, Nat.lt_irrefl, ite_false]
+    rw [U.hiW_eq h hj, (U.carW_eq h _ hj).1, ← VG.Proof.Divstep52.word_of_toInt (U.unb k),
       word_sub, word_add]
     rfl
 
 /-- The sums' and carries' bounds. -/
-theorem sum_bounds {k : Nat} (h : U.Limbs k) {j : Nat} (hj : j < 7) :
+theorem sum_bounds {k : Nat} (h : U.Limbs k) {j : Nat} (hj : j + 1 < U.L) :
     -2 ^ 54 ≤ (U.lin k).sum j ∧ (U.lin k).sum j < 2 ^ 55 := by
   obtain ⟨-, c1, c2⟩ := U.carW_eq h j (by omega)
   have hh := U.hi_bounds h (j := j) (by omega)
   have hl := U.lo_bounds h (j := j + 1) (by omega)
   unfold LIn.sum; omega
 
-theorem car7_bounds {k : Nat} (h : U.Limbs k) : -4 ≤ (U.lin k).car 7 ∧ (U.lin k).car 7 ≤ 8 :=
-  (U.carW_eq h 7 (by decide)).2
+theorem car7_bounds {k : Nat} (h : U.Limbs k) (h0 : 0 < U.L) :
+    -4 ≤ (U.lin k).car (U.L - 1) ∧ (U.lin k).car (U.L - 1) ≤ 8 :=
+  (U.carW_eq h _ (by omega)).2
 
 theorem d_word {N : Int} (h1 : -2 ^ 52 ≤ N) (h2 : N < 2 ^ 52) (k : Nat) (hN : U.nd k = word N)
     (hb : U.b1 k = decide (N < 0)) : ((U.lin k).d : Int) - 2 ^ 52 * LIn.bit (U.lin k).b1 = N := by
@@ -256,116 +263,165 @@ theorem u_word {N N' : Int} (h1 : -2 ^ 52 ≤ N) (h2 : N < 2 ^ 52) (h1' : -2 ^ 5
 theorem lane_value {k : Nat} {N N' : Int} (h1 : -2 ^ 52 ≤ N) (h2 : N < 2 ^ 52)
     (h1' : -2 ^ 52 ≤ N') (h2' : N' < 2 ^ 52) (he : 2 ∣ N + N') (hN : U.nd k = word N) (hN' : U.nc k = word N')
     (hb1 : U.b1 k = decide (N < 0)) (hb2 : U.b2 k = decide (N' < 0)) (hbias : U.bias k = word (2 ^ 51))
-    (hdiv : (U.lin k).lo 0 % 2 ^ 52 = 0) :
-    2 ^ 52 * (LIn.val8 (U.lin k).out - (2 ^ 52) ^ 7 * 2 ^ 51) =
-      N * (LIn.val8 (fun j => ((U.x j k).toNat : Int)) - (2 ^ 52) ^ 7 * 2 ^ 51) +
-      N' * (LIn.val8 (fun j => ((U.y j k).toNat : Int)) - (2 ^ 52) ^ 7 * 2 ^ 51) +
-      ((U.t k).toNat : Int) * LIn.val8 (fun j => ((U.m j k).toNat : Int)) := by
-  have v := (U.lin k).value hdiv (by rw [U.u_word h1 h2 h1' h2' he k hN hN' hbias, U.d_word h1 h2 k hN hb1,
+    (hdiv : (U.lin k).lo 0 % 2 ^ 52 = 0) (T : Nat) :
+    2 ^ 52 * (LIn.valN (T + 1) ((U.lin k).out T) - (2 ^ 52) ^ T * 2 ^ 51) =
+      N * (LIn.valN (T + 1) (fun j => ((U.x j k).toNat : Int)) - (2 ^ 52) ^ T * 2 ^ 51) +
+      N' * (LIn.valN (T + 1) (fun j => ((U.y j k).toNat : Int)) - (2 ^ 52) ^ T * 2 ^ 51) +
+      ((U.t k).toNat : Int) * LIn.valN (T + 1) (fun j => ((U.m j k).toNat : Int)) := by
+  have v := (U.lin k).value T hdiv (by rw [U.u_word h1 h2 h1' h2' he k hN hN' hbias, U.d_word h1 h2 k hN hb1,
     U.a_word h1' h2' k hN' hb2])
   rw [U.d_word h1 h2 k hN hb1, U.a_word h1' h2' k hN' hb2] at v
   exact v
 
-theorem lo0_key {k : Nat} {N N' : Int} (hd : ((U.lin k).d : Int) - 2 ^ 52 * LIn.bit (U.lin k).b1 = N)
+theorem valN_dvd (f : Nat → Int) : ∀ n, (2 : Int) ^ 52 ∣ LIn.valN (n + 1) f - f 0
+  | 0 => ⟨0, by simp only [LIn.valN]; ring⟩
+  | n + 1 => by
+    obtain ⟨e, he⟩ := valN_dvd f n
+    exact ⟨e + (2 ^ 52) ^ n * f (n + 1), by
+      rw [show LIn.valN (n + 1 + 1) f = LIn.valN (n + 1) f + (2 ^ 52) ^ (n + 1) * f (n + 1) from rfl]
+      linear_combination he⟩
+
+theorem bias_dvd {L : Nat} (h : 2 ≤ L) : (2 : Int) ^ 52 ∣ Bias L :=
+  ⟨(2 ^ 52) ^ (L - 2) * 2 ^ 51, by
+    unfold Bias; rw [show L - 1 = L - 2 + 1 by omega, pow_succ]; ring⟩
+
+theorem lo0_key (h2 : 2 ≤ U.L) {k : Nat} {N N' : Int}
+    (hd : ((U.lin k).d : Int) - 2 ^ 52 * LIn.bit (U.lin k).b1 = N)
     (ha : ((U.lin k).a : Int) - 2 ^ 52 * LIn.bit (U.lin k).b2 = N') :
-    ∃ c, N * V (fun j => U.x j k) + N' * V (fun j => U.y j k) +
-      ((U.t k).toNat : Int) * LIn.val8 (fun j => ((U.m j k).toNat : Int)) = (U.lin k).lo 0 + 2 ^ 52 * c := by
+    ∃ c, N * V U.L (fun j => U.x j k) + N' * V U.L (fun j => U.y j k) +
+      ((U.t k).toNat : Int) * LIn.valN U.L (fun j => ((U.m j k).toNat : Int)) = (U.lin k).lo 0 + 2 ^ 52 * c := by
   have l := (U.lin k).lo_hi 0
   rw [hd, ha] at l
-  have dv : ∀ (f : Nat → Int) (b : Int), (2 : Int) ^ 52 ∣ b → (2 : Int) ^ 52 ∣ LIn.val8 f - b - f 0 := by
+  obtain ⟨T, hT⟩ : ∃ T, U.L = T + 1 := ⟨U.L - 1, by omega⟩
+  have dv : ∀ (f : Nat → Int) (b : Int), (2 : Int) ^ 52 ∣ b → (2 : Int) ^ 52 ∣ LIn.valN U.L f - b - f 0 := by
     intro f b hb
-    obtain ⟨e, rfl⟩ := hb
-    exact ⟨f 1 + 2 ^ 52 * (f 2 + 2 ^ 52 * (f 3 + 2 ^ 52 * (f 4 + 2 ^ 52 * (f 5 + 2 ^ 52 * (f 6 +
-      2 ^ 52 * f 7))))) - e, by unfold LIn.val8; ring⟩
-  have e1 := dv (fun j => ((U.x j k).toNat : Int)) ((2 ^ 52) ^ 7 * 2 ^ 51) ⟨(2 ^ 52) ^ 6 * 2 ^ 51, by ring⟩
-  have e2 := dv (fun j => ((U.y j k).toNat : Int)) ((2 ^ 52) ^ 7 * 2 ^ 51) ⟨(2 ^ 52) ^ 6 * 2 ^ 51, by ring⟩
+    rw [hT]
+    have := dvd_sub (valN_dvd f T) hb
+    rw [show LIn.valN (T + 1) f - b - f 0 = LIn.valN (T + 1) f - f 0 - b by ring]
+    exact this
+  have e1 := dv (fun j => ((U.x j k).toNat : Int)) (Bias U.L) (bias_dvd h2)
+  have e2 := dv (fun j => ((U.y j k).toNat : Int)) (Bias U.L) (bias_dvd h2)
   have e3 := dv (fun j => ((U.m j k).toNat : Int)) 0 ⟨0, by ring⟩
-  have key : (U.lin k).lo 0 = (N * V (fun j => U.x j k) + N' * V (fun j => U.y j k) +
-      ((U.t k).toNat : Int) * LIn.val8 (fun j => ((U.m j k).toNat : Int))) -
-      (N * (LIn.val8 (fun j => ((U.x j k).toNat : Int)) - (2 ^ 52) ^ 7 * 2 ^ 51 - (U.x 0 k).toNat) +
-        N' * (LIn.val8 (fun j => ((U.y j k).toNat : Int)) - (2 ^ 52) ^ 7 * 2 ^ 51 - (U.y 0 k).toNat) +
-        ((U.t k).toNat : Int) * (LIn.val8 (fun j => ((U.m j k).toNat : Int)) - 0 - (U.m 0 k).toNat)) -
+  have key : (U.lin k).lo 0 = (N * V U.L (fun j => U.x j k) + N' * V U.L (fun j => U.y j k) +
+      ((U.t k).toNat : Int) * LIn.valN U.L (fun j => ((U.m j k).toNat : Int))) -
+      (N * (LIn.valN U.L (fun j => ((U.x j k).toNat : Int)) - Bias U.L - (U.x 0 k).toNat) +
+        N' * (LIn.valN U.L (fun j => ((U.y j k).toNat : Int)) - Bias U.L - (U.y 0 k).toNat) +
+        ((U.t k).toNat : Int) * (LIn.valN U.L (fun j => ((U.m j k).toNat : Int)) - 0 - (U.m 0 k).toNat)) -
       2 ^ 52 * (U.lin k).hi 0 := by
     unfold V; simp only [lin] at l ⊢; linear_combination l
   obtain ⟨c1, h1⟩ := e1; obtain ⟨c2, h2⟩ := e2; obtain ⟨c3, h3⟩ := e3
   exact ⟨N * c1 + N' * c2 + (U.t k).toNat * c3 + (U.lin k).hi 0, by linear_combination -key + N * h1 + N' * h2 + ((U.t k).toNat : Int) * h3⟩
 
-theorem lo0_dvd {k : Nat} {N N' : Int} (hd : ((U.lin k).d : Int) - 2 ^ 52 * LIn.bit (U.lin k).b1 = N)
+theorem lo0_dvd (h2 : 2 ≤ U.L) {k : Nat} {N N' : Int}
+    (hd : ((U.lin k).d : Int) - 2 ^ 52 * LIn.bit (U.lin k).b1 = N)
     (ha : ((U.lin k).a : Int) - 2 ^ 52 * LIn.bit (U.lin k).b2 = N')
-    (h : 2 ^ 52 ∣ N * V (fun j => U.x j k) + N' * V (fun j => U.y j k) +
-      ((U.t k).toNat : Int) * LIn.val8 (fun j => ((U.m j k).toNat : Int))) :
+    (h : 2 ^ 52 ∣ N * V U.L (fun j => U.x j k) + N' * V U.L (fun j => U.y j k) +
+      ((U.t k).toNat : Int) * LIn.valN U.L (fun j => ((U.m j k).toNat : Int))) :
     (U.lin k).lo 0 % 2 ^ 52 = 0 := by
-  obtain ⟨c, hc⟩ := U.lo0_key hd ha
+  obtain ⟨c, hc⟩ := U.lo0_key h2 hd ha
   rw [hc] at h
   apply Int.emod_eq_zero_of_dvd
   have := dvd_sub h (dvd_mul_right (2 ^ 52 : Int) c)
   simpa using this
 
-theorem dvd_of_lo0 {k : Nat} {N N' : Int} (hd : ((U.lin k).d : Int) - 2 ^ 52 * LIn.bit (U.lin k).b1 = N)
+theorem dvd_of_lo0 (h2 : 2 ≤ U.L) {k : Nat} {N N' : Int}
+    (hd : ((U.lin k).d : Int) - 2 ^ 52 * LIn.bit (U.lin k).b1 = N)
     (ha : ((U.lin k).a : Int) - 2 ^ 52 * LIn.bit (U.lin k).b2 = N') (h : (U.lin k).lo 0 % 2 ^ 52 = 0) :
-    2 ^ 52 ∣ N * V (fun j => U.x j k) + N' * V (fun j => U.y j k) +
-      ((U.t k).toNat : Int) * LIn.val8 (fun j => ((U.m j k).toNat : Int)) := by
-  obtain ⟨c, hc⟩ := U.lo0_key hd ha
+    2 ^ 52 ∣ N * V U.L (fun j => U.x j k) + N' * V U.L (fun j => U.y j k) +
+      ((U.t k).toNat : Int) * LIn.valN U.L (fun j => ((U.m j k).toNat : Int)) := by
+  obtain ⟨c, hc⟩ := U.lo0_key h2 hd ha
   rw [hc]
   exact dvd_add (Int.dvd_of_emod_eq_zero h) (dvd_mul_right _ _)
 
-theorem out_lt {k : Nat} {j : Nat} (hj : j < 7) :
-    0 ≤ (U.lin k).out j ∧ (U.lin k).out j < 2 ^ 52 := by
+theorem out_lt {k T : Nat} {j : Nat} (hj : j < T) :
+    0 ≤ (U.lin k).out T j ∧ (U.lin k).out T j < 2 ^ 52 := by
   simp only [LIn.out, hj, ite_true]; omega
 
 theorem toNat_word_of {z : Int} (h0 : 0 ≤ z) (h1 : z < 2 ^ 64) : ((word z).toNat : Int) = z := by
   rw [word_toNat]; exact Int.emod_eq_of_lt h0 h1
 
 /-- Lane `k` after the update holds `(N X + N' Y + t M) / 2^52`. -/
-theorem lane_rep {k : Nat} {X Y R N N' : Int} (hx : Rep (fun j => U.x j k) X) (hy : Rep (fun j => U.y j k) Y)
-    (hm : ∀ j, j < 8 → (U.m j k).toNat < 2 ^ 52) (h1 : -2 ^ 52 ≤ N) (h2 : N < 2 ^ 52)
-    (h1' : -2 ^ 52 ≤ N') (h2' : N' < 2 ^ 52) (he : 2 ∣ N + N') (hN : U.nd k = word N) (hN' : U.nc k = word N')
+theorem lane_rep (h2 : 2 ≤ U.L) {k : Nat} {X Y R N N' : Int} (hx : Rep U.L (fun j => U.x j k) X)
+    (hy : Rep U.L (fun j => U.y j k) Y)
+    (hm : ∀ j, j < U.L → (U.m j k).toNat < 2 ^ 52) (h1 : -2 ^ 52 ≤ N) (h2' : N < 2 ^ 52)
+    (h1' : -2 ^ 52 ≤ N') (h2'' : N' < 2 ^ 52) (he : 2 ∣ N + N') (hN : U.nd k = word N) (hN' : U.nc k = word N')
     (hb1 : U.b1 k = decide (N < 0)) (hb2 : U.b2 k = decide (N' < 0)) (hbias : U.bias k = word (2 ^ 51))
-    (hR : 2 ^ 52 * R = N * X + N' * Y + ((U.t k).toNat : Int) * LIn.val8 (fun j => ((U.m j k).toNat : Int)))
-    (r1 : -(2 ^ 52) ^ 7 * 2 ^ 51 ≤ R) (r2 : R < (2 ^ 52) ^ 7 * 2 ^ 51) :
-    Rep (fun j => U.outW j k) R := by
+    (hR : 2 ^ 52 * R = N * X + N' * Y + ((U.t k).toNat : Int) * LIn.valN U.L (fun j => ((U.m j k).toNat : Int)))
+    (r1 : -Bias U.L ≤ R) (r2 : R < Bias U.L) :
+    Rep U.L (fun j => U.outW j k) R := by
   have hl : U.Limbs k := fun j hj => ⟨hx.1 j hj, hy.1 j hj, hm j hj⟩
-  have hd := U.d_word h1 h2 k hN hb1
-  have ha := U.a_word h1' h2' k hN' hb2
-  have hdiv := U.lo0_dvd hd ha (by rw [hx.2, hy.2, ← hR]; exact dvd_mul_right _ _)
-  have v := U.lane_value h1 h2 h1' h2' he hN hN' hb1 hb2 hbias hdiv
+  have hd := U.d_word h1 h2' k hN hb1
+  have ha := U.a_word h1' h2'' k hN' hb2
+  have hdiv := U.lo0_dvd h2 hd ha (by rw [hx.2, hy.2, ← hR]; exact dvd_mul_right _ _)
+  obtain ⟨T, hT⟩ : ∃ T, U.L = T + 1 := ⟨U.L - 1, by omega⟩
+  have v := U.lane_value h1 h2' h1' h2'' he hN hN' hb1 hb2 hbias hdiv T
   have hX := hx.2; have hY := hy.2
-  unfold V at hX hY
+  unfold V Bias at hX hY
+  rw [hT, Nat.add_sub_cancel] at hX hY
+  rw [hT] at hR
   rw [hX, hY, ← hR] at v
-  have vo : LIn.val8 (U.lin k).out - (2 ^ 52) ^ 7 * 2 ^ 51 = R := by
+  have vo : LIn.valN (T + 1) ((U.lin k).out T) - (2 ^ 52) ^ T * 2 ^ 51 = R := by
     have := mul_left_cancel₀ (show (2 : Int) ^ 52 ≠ 0 by norm_num) v; exact this
-  have o := fun j (hj : j < 7) => U.out_lt (k := k) hj
-  have o0 := o 0 (by decide); have o1 := o 1 (by decide); have o2 := o 2 (by decide)
-  have o3 := o 3 (by decide); have o4 := o 4 (by decide); have o5 := o 5 (by decide); have o6 := o 6 (by decide)
-  have o7 : 0 ≤ (U.lin k).out 7 ∧ (U.lin k).out 7 < 2 ^ 52 := by
-    unfold LIn.val8 at vo; constructor <;> omega
-  have hw : ∀ j, j < 8 → ((U.outW j k).toNat : Int) = (U.lin k).out j := fun j hj => by
-    rw [U.outW_eq hl hj]
-    by_cases h7 : j < 7
-    · obtain ⟨a, b⟩ := o j h7; exact toNat_word_of a (by omega)
-    · obtain rfl : j = 7 := by omega
-      exact toNat_word_of o7.1 (by omega)
+  have o := fun j (hj : j < T) => U.out_lt (k := k) hj
+  -- the limbs below the top are below `2^52`, so the top one is too
+  have lowB : ∀ n, n ≤ T → 0 ≤ LIn.valN n ((U.lin k).out T) ∧ LIn.valN n ((U.lin k).out T) < (2 ^ 52) ^ n := by
+    intro n
+    induction n with
+    | zero => intro _; simp only [LIn.valN, pow_zero]; omega
+    | succ n ih =>
+      intro hn
+      obtain ⟨a1, a2⟩ := ih (by omega)
+      obtain ⟨b1, b2⟩ := o n (by omega)
+      rw [show LIn.valN (n + 1) ((U.lin k).out T) = LIn.valN n ((U.lin k).out T) + (2 ^ 52) ^ n * (U.lin k).out T n
+        from rfl, pow_succ ((2 : Int) ^ 52) n]
+      have p : (0 : Int) < (2 ^ 52) ^ n := by positivity
+      have q := mul_le_mul_of_nonneg_left (show (U.lin k).out T n ≤ 2 ^ 52 - 1 by omega) p.le
+      have q2 := add_le_add (Int.le_sub_one_of_lt a2) q
+      have e : ((2 : Int) ^ 52) ^ n - 1 + (2 ^ 52) ^ n * (2 ^ 52 - 1) = (2 ^ 52) ^ n * 2 ^ 52 - 1 := by ring
+      constructor
+      · positivity
+      · linarith
+  obtain ⟨lb1, lb2⟩ := lowB T (Nat.le_refl _)
+  have vT : LIn.valN (T + 1) ((U.lin k).out T) = LIn.valN T ((U.lin k).out T) + (2 ^ 52) ^ T * (U.lin k).out T T :=
+    rfl
+  have rb : -Bias U.L ≤ R ∧ R < Bias U.L := ⟨r1, r2⟩
+  unfold Bias at rb
+  rw [hT, Nat.add_sub_cancel] at rb
+  have p : (0 : Int) < (2 ^ 52) ^ T := by positivity
+  rw [vT] at vo
+  have oT : 0 ≤ (U.lin k).out T T ∧ (U.lin k).out T T < 2 ^ 52 := by
+    constructor
+    · rcases le_or_gt 0 ((U.lin k).out T T) with h | h
+      · exact h
+      · exfalso
+        have := mul_le_mul_of_nonneg_left (show (U.lin k).out T T ≤ -1 by omega) p.le
+        linarith
+    · rcases lt_or_ge ((U.lin k).out T T) (2 ^ 52) with h | h
+      · exact h
+      · exfalso
+        have := mul_le_mul_of_nonneg_left h p.le
+        linarith
+  have ob : ∀ j, j < U.L → 0 ≤ (U.lin k).out T j ∧ (U.lin k).out T j < 2 ^ 52 := fun j hj => by
+    by_cases h7 : j < T
+    · exact o j h7
+    · obtain rfl : j = T := by omega
+      exact oT
+  have hw : ∀ j, j < U.L → ((U.outW j k).toNat : Int) = (U.lin k).out T j := fun j hj => by
+    rw [U.outW_eq hl hj, hT, Nat.add_sub_cancel]
+    exact toNat_word_of (ob j hj).1 (by have := (ob j hj).2; omega)
   refine ⟨fun j hj => ?_, ?_⟩
   · show (U.outW j k).toNat < 2 ^ 52
-    have := hw j hj
-    by_cases h7 : j < 7
-    · have := o j h7; omega
-    · obtain rfl : j = 7 := by omega
-      omega
-  · unfold V LIn.val8
-    beta_reduce
-    rw [hw 0 (by decide), hw 1 (by decide), hw 2 (by decide), hw 3 (by decide), hw 4 (by decide),
-      hw 5 (by decide), hw 6 (by decide), hw 7 (by decide)]
-    unfold LIn.val8 at vo
-    exact vo
+    have := hw j hj; have := ob j hj; omega
+  · unfold V Bias
+    rw [hT, Nat.add_sub_cancel, LIn.valN_congr fun j hj => hw j (by omega), ← vo, vT]
 
 theorem t_zero {k : Nat} (h : U.dev k = 0) : U.t k = 0 := by
   unfold t; rw [h]; exact BitVec.and_zero
 
-theorem lo0_dev {k : Nat} (h : U.Limbs k) (hd : U.dev k = BitVec.allOnes 64)
+theorem lo0_dev {k : Nat} (h : U.Limbs k) (h0 : 0 < U.L) (hd : U.dev k = BitVec.allOnes 64)
     (hmv : (U.minv k).toNat % 2 ^ 52 * (U.m 0 k).toNat % 2 ^ 52 = 2 ^ 52 - 1) :
     (U.lin k).lo 0 % 2 ^ 52 = 0 := by
-  obtain ⟨hx, hy, hm⟩ := h 0 (by decide)
+  obtain ⟨hx, hy, hm⟩ := h 0 h0
   have hlow : (U.low k).toNat = (U.d k).toNat * (U.x 0 k).toNat % 2 ^ 52 + (U.a k).toNat * (U.y 0 k).toNat % 2 ^ 52 := by
     unfold low
     rw [mad52_toNat, mad52_toNat, show (0 : BitVec 64).toNat = 0 from rfl]
@@ -1029,7 +1085,7 @@ local notation "word" => VG.Proof.Divstep52.word
 
 /-- The update's constants: the modulus's limbs, its inverse, which lanes are `d`, `e`, the bias. -/
 def Consts (M : Int) (U : UIn) : Prop :=
-  ∀ k, k < 4 → (∀ j, j < 8 → (U.m j k).toNat < 2 ^ 52) ∧ LIn.val8 (fun j => ((U.m j k).toNat : Int)) = M ∧
+  ∀ k, k < 4 → (∀ j, j < U.L → (U.m j k).toNat < 2 ^ 52) ∧ LIn.valN U.L (fun j => ((U.m j k).toNat : Int)) = M ∧
     U.bias k = word (2 ^ 51) ∧ (k < 2 → U.dev k = 0) ∧
     (2 ≤ k → U.dev k = BitVec.allOnes 64 ∧ (U.minv k).toNat % 2 ^ 52 * (U.m 0 k).toNat % 2 ^ 52 = 2 ^ 52 - 1)
 
@@ -1056,18 +1112,18 @@ theorem across3 (T : Mat) : across T 3 = T.q := rfl
 theorem sel177_eq : ∀ k, k < 4 → sel4 177 k = (if k % 2 = 0 then k + 1 else k - 1) := by decide
 
 /-- Lane `k` after the update, its partner `k'`. -/
-theorem lane_ok {M : Int} {U : UIn} {T : Mat} (hC : Consts M U) (hT : Mtx U T) {X : Nat → Int}
-    (hX : ∀ k, k < 4 → Rep (fun j => U.x j k) (X k)) {k : Nat} (hk : k < 4) {B : Int}
-    (hB : |X k| ≤ B ∧ |X (sel4 177 k)| ≤ B) (hM : 0 ≤ M) (hBM : B + M < (2 ^ 52) ^ 7 * 2 ^ 51)
+theorem lane_ok {M : Int} {U : UIn} (hL : 2 ≤ U.L) {T : Mat} (hC : Consts M U) (hT : Mtx U T) {X : Nat → Int}
+    (hX : ∀ k, k < 4 → Rep U.L (fun j => U.x j k) (X k)) {k : Nat} (hk : k < 4) {B : Int}
+    (hB : |X k| ≤ B ∧ |X (sel4 177 k)| ≤ B) (hM : 0 ≤ M) (hBM : B + M < Bias U.L)
     (hfg : k < 2 → 2 ^ 52 ∣ own T k * X k + across T k * X (sel4 177 k)) :
-    ∃ R, Rep (fun j => U.outW j k) R ∧
+    ∃ R, Rep U.L (fun j => U.outW j k) R ∧
       2 ^ 52 * R = own T k * X k + across T k * X (sel4 177 k) + ((U.t k).toNat : Int) * M ∧
       |R| ≤ B + M ∧ (k < 2 → U.t k = 0) := by
   obtain ⟨hm, hv, hbias, hd0, hd1⟩ := hC k hk
   obtain ⟨a1, a2, a3, a4, e1, e2, ⟨r1, r2⟩, hk'⟩ := hT
   obtain ⟨hnd, hnc, hb1, hb2⟩ := hk' k hk
   have hxk := hX k hk
-  have hyk : Rep (fun j => U.y j k) (X (sel4 177 k)) := hX _ (VG.Proof.Weierstrass.X86_64.Inv52.sel177 k hk)
+  have hyk : Rep U.L (fun j => U.y j k) (X (sel4 177 k)) := hX _ (VG.Proof.Weierstrass.X86_64.Inv52.sel177 k hk)
   have hl : U.Limbs k := fun j hj => ⟨hxk.1 j hj, hyk.1 j hj, hm j hj⟩
   have bo : (-2 ^ 52 ≤ own T k ∧ own T k < 2 ^ 52) ∧ (-2 ^ 52 ≤ across T k ∧ across T k < 2 ^ 52) ∧
       2 ∣ own T k + across T k ∧ |own T k| + |across T k| ≤ 2 ^ 52 := by
@@ -1081,7 +1137,7 @@ theorem lane_ok {M : Int} {U : UIn} {T : Mat} (hC : Consts M U) (hT : Mtx U T) {
     by_cases h2 : k < 2
     · rw [U.t_zero (hd0 h2), show (0 : BitVec 64).toNat = 0 from rfl]; simpa using hfg h2
     · obtain ⟨hdev, hmv⟩ := hd1 (by omega)
-      have := U.dvd_of_lo0 hd ha (U.lo0_dev hl hdev hmv)
+      have := U.dvd_of_lo0 hL hd ha (U.lo0_dev hl (by omega) hdev hmv)
       rwa [hxk.2, hyk.2, hv] at this
   obtain ⟨R, hR⟩ := hdv
   have ht := U.t_lt k
@@ -1096,7 +1152,7 @@ theorem lane_ok {M : Int} {U : UIn} {T : Mat} (hC : Consts M U) (hT : Mtx U T) {
       linarith
     rw [abs_mul, abs_of_pos (by norm_num : (0 : Int) < 2 ^ 52)] at this
     nlinarith
-  refine ⟨R, U.lane_rep hxk hyk hm n1 n2 n1' n2' ne hnd hnc hb1 hb2 hbias (by rw [hv]; exact hR.symm)
+  refine ⟨R, U.lane_rep hL hxk hyk hm n1 n2 n1' n2' ne hnd hnc hb1 hb2 hbias (by rw [hv]; exact hR.symm)
     (by have := abs_le.mp hRb; linarith [abs_nonneg (X k)]) (by have := abs_le.mp hRb; linarith),
     hR.symm, hRb, fun h2 => U.t_zero (hd0 h2)⟩
 
@@ -1110,17 +1166,29 @@ theorem kmovw_smW {A D : Int} (a1 : -2 ^ 63 ≤ A) (a2 : A < 2 ^ 63) (d1 : -2 ^ 
   by_cases ha : A < 0 <;> by_cases hd : D < 0 <;> simp only [ha, hd, ite_true, ite_false] <;>
     rcases hk' with rfl | rfl | rfl | rfl <;> decide
 
+theorem valN_dvd3 (f : Nat → Int) : ∀ n, (2 : Int) ^ 156 ∣ LIn.valN (n + 3) f - (f 0 + 2 ^ 52 * f 1 + 2 ^ 104 * f 2)
+  | 0 => ⟨0, by simp only [LIn.valN]; ring⟩
+  | n + 1 => by
+    obtain ⟨e, he⟩ := valN_dvd3 f n
+    exact ⟨e + (2 ^ 52) ^ n * f (n + 3), by
+      rw [show LIn.valN (n + 1 + 3) f = LIn.valN (n + 3) f + (2 ^ 52) ^ (n + 3) * f (n + 3) from rfl]
+      linear_combination he⟩
+
 /-- The low three limbs of a lane. -/
-theorem rep_low3 {l : Nat → BitVec 64} {X : Int} (h : Rep l X) :
+theorem rep_low3 {L : Nat} (hL : 4 ≤ L) {l : Nat → BitVec 64} {X : Int} (h : Rep L l X) :
     (2 : Int) ^ 156 ∣ X - ((l 0).toNat + 2 ^ 52 * (l 1).toNat + 2 ^ 104 * (l 2).toNat) := by
   rw [← h.2]
-  unfold V LIn.val8
-  exact ⟨(l 3).toNat + 2 ^ 52 * ((l 4).toNat + 2 ^ 52 * ((l 5).toNat + 2 ^ 52 * ((l 6).toNat +
-    2 ^ 52 * (l 7).toNat))) - (2 ^ 52) ^ 4 * 2 ^ 51, by ring⟩
+  unfold V Bias
+  obtain ⟨n, rfl⟩ : ∃ n, L = n + 4 := ⟨L - 4, by omega⟩
+  obtain ⟨e, he⟩ := valN_dvd3 (fun j => ((l j).toNat : Int)) (n + 1)
+  exact ⟨e - (2 ^ 52) ^ n * 2 ^ 51, by
+    rw [show n + 4 - 1 = n + 3 by omega, show n + 4 = n + 1 + 3 by omega]
+    linear_combination he⟩
 
 /-- The next pass's words are those of the state after `51` steps, negated. -/
-theorem next_ofState (P : PIn) {s : DS} (h : P.OfState s) (ho : s.f % 2 = 1) (hy : |s.y| + 51 ≤ 2 ^ 62)
-    (hF : Rep (fun j => P.U.outW j 0) s.f) (hG : Rep (fun j => P.U.outW j 1) s.g) :
+theorem next_ofState (P : PIn) (hL : 4 ≤ P.U.L) {s : DS} (h : P.OfState s) (ho : s.f % 2 = 1)
+    (hy : |s.y| + 51 ≤ 2 ^ 62)
+    (hF : Rep P.U.L (fun j => P.U.outW j 0) s.f) (hG : Rep P.U.L (fun j => P.U.outW j 1) s.g) :
     P.next.OfState ⟨(run halfDelta s 51).y, -(run halfDelta s 51).f, -(run halfDelta s 51).g⟩ := by
   obtain ⟨m1, m2, m3, m4, mc⟩ := P.steps_mat h ho hy
   obtain ⟨⟨u1, u2⟩, ⟨v1, v2⟩, ⟨q1, q2⟩, ⟨r1, r2⟩⟩ := mat51_entries s
@@ -1128,7 +1196,7 @@ theorem next_ofState (P : PIn) {s : DS} (h : P.OfState s) (ho : s.f % 2 = 1) (hy
   have fl : P.I.fl = word (-(run halfDelta s 51).f) := by
     show lowW P.I.a1 P.I.a2 (P.U.outW 0 0) (P.U.outW 0 1) (P.U.outW 1 0) (P.U.outW 1 1) (P.U.outW 2 0)
       (P.U.outW 2 1) = _
-    rewrite [m1, m2, lowW_eq (by omega) (by omega) (by omega) (by omega) _ _ _ _ _ _ (rep_low3 hF) (rep_low3 hG)]
+    rewrite [m1, m2, lowW_eq (by omega) (by omega) (by omega) (by omega) _ _ _ _ _ _ (rep_low3 hL hF) (rep_low3 hL hG)]
     refine congrArg word ?_
     rw [show -2 * (mat halfDelta s 51).u * s.f + -2 * (mat halfDelta s 51).v * s.g =
       2 ^ 52 * (-(run halfDelta s 51).f) by linear_combination (2 : Int) * sf]
@@ -1136,7 +1204,7 @@ theorem next_ofState (P : PIn) {s : DS} (h : P.OfState s) (ho : s.f % 2 = 1) (hy
   have gl : P.I.gl = word (-(run halfDelta s 51).g) := by
     show lowW P.I.a3 P.I.a4 (P.U.outW 0 0) (P.U.outW 0 1) (P.U.outW 1 0) (P.U.outW 1 1) (P.U.outW 2 0)
       (P.U.outW 2 1) = _
-    rewrite [m3, m4, lowW_eq (by omega) (by omega) (by omega) (by omega) _ _ _ _ _ _ (rep_low3 hF) (rep_low3 hG)]
+    rewrite [m3, m4, lowW_eq (by omega) (by omega) (by omega) (by omega) _ _ _ _ _ _ (rep_low3 hL hF) (rep_low3 hL hG)]
     refine congrArg word ?_
     rw [show -2 * (mat halfDelta s 51).q * s.f + -2 * (mat halfDelta s 51).r * s.g =
       2 ^ 52 * (-(run halfDelta s 51).g) by linear_combination (2 : Int) * sg]
@@ -1167,7 +1235,7 @@ theorem run_g_zero (s : DS) (hg : s.g = 0) (n : Nat) :
 /-- What holds before a pass (or the finish): the update takes the lanes `X` by `T` to `s`'s `f`, `g`
 and to `d`, `e` that track them (`d x ≡ c f`), the pass's words are `s`'s. -/
 def PInv (M x c B : Int) (P : PIn) (s : DS) : Prop :=
-  ∃ (X : Nat → Int) (T : Mat), Consts M P.U ∧ Mtx P.U T ∧ (∀ k, k < 4 → Rep (fun j => P.U.x j k) (X k)) ∧
+  ∃ (X : Nat → Int) (T : Mat), Consts M P.U ∧ Mtx P.U T ∧ (∀ k, k < 4 → Rep P.U.L (fun j => P.U.x j k) (X k)) ∧
     |X 0| ≤ M ∧ |X 1| ≤ M ∧ |X 2| ≤ B ∧ |X 3| ≤ B ∧
     2 ^ 52 * s.f = T.u * X 0 + T.v * X 1 ∧ 2 ^ 52 * s.g = T.q * X 0 + T.r * X 1 ∧
     Tracks M x c (X 0) (X 2) ∧ Tracks M x c (X 1) (X 3) ∧ P.OfState s ∧
@@ -1180,10 +1248,10 @@ theorem abs_le_of_row {u v a b M : Int} (h : |u| + |v| ≤ 2 ^ 52) (ha : |a| ≤
   nlinarith
 
 /-- The lanes after the update. -/
-theorem PInv.lanes {M x c B : Int} {P : PIn} {s : DS} (h : PInv M x c B P s) (hM : 0 ≤ M) (hMo : M % 2 = 1)
-    (hBM : B + M < (2 ^ 52) ^ 7 * 2 ^ 51) (hMM : M + M < (2 ^ 52) ^ 7 * 2 ^ 51) :
-    ∃ D E, Rep (fun j => P.U.outW j 0) s.f ∧ Rep (fun j => P.U.outW j 1) s.g ∧
-      Rep (fun j => P.U.outW j 2) D ∧ Rep (fun j => P.U.outW j 3) E ∧ |s.f| ≤ M ∧ |s.g| ≤ M ∧
+theorem PInv.lanes {M x c B : Int} {P : PIn} {s : DS} (h : PInv M x c B P s) (hL : 2 ≤ P.U.L) (hM : 0 ≤ M)
+    (hMo : M % 2 = 1) (hBM : B + M < Bias P.U.L) (hMM : M + M < Bias P.U.L) :
+    ∃ D E, Rep P.U.L (fun j => P.U.outW j 0) s.f ∧ Rep P.U.L (fun j => P.U.outW j 1) s.g ∧
+      Rep P.U.L (fun j => P.U.outW j 2) D ∧ Rep P.U.L (fun j => P.U.outW j 3) E ∧ |s.f| ≤ M ∧ |s.g| ≤ M ∧
       |D| ≤ B + M ∧ |E| ≤ B + M ∧ Tracks M x c s.f D ∧ Tracks M x c s.g E ∧ (x = 0 → s.g = 0 ∧ M ∣ D) := by
   obtain ⟨X, T, hC, hT, hX, b0, b1, b2, b3, hf, hg, td, te, -, hz⟩ := h
   have rows := hT.2.2.2.2.2.2.1
@@ -1192,13 +1260,13 @@ theorem PInv.lanes {M x c B : Int} {P : PIn} {s : DS} (h : PInv M x c B P s) (hM
   have s2 : sel4 177 2 = 3 := by decide
   have s3 : sel4 177 3 = 2 := by decide
   have p0 : 0 < (2 : Int) ^ 52 := by norm_num
-  obtain ⟨R0, h0, e0, -, t0⟩ := lane_ok hC hT hX (k := 0) (by decide) (B := M) ⟨b0, s0 ▸ b1⟩ hM hMM
+  obtain ⟨R0, h0, e0, -, t0⟩ := lane_ok hL hC hT hX (k := 0) (by decide) (B := M) ⟨b0, s0 ▸ b1⟩ hM hMM
     (fun _ => ⟨s.f, by rw [s0, own0, across0]; exact hf.symm⟩)
-  obtain ⟨R1, h1, e1, -, t1⟩ := lane_ok hC hT hX (k := 1) (by decide) (B := M) ⟨b1, s1 ▸ b0⟩ hM hMM
+  obtain ⟨R1, h1, e1, -, t1⟩ := lane_ok hL hC hT hX (k := 1) (by decide) (B := M) ⟨b1, s1 ▸ b0⟩ hM hMM
     (fun _ => ⟨s.g, by rw [s1, own1, across1]; linear_combination -hg⟩)
-  obtain ⟨D, h2, e2, d2, -⟩ := lane_ok hC hT hX (k := 2) (by decide) (B := B) ⟨b2, s2 ▸ b3⟩ hM hBM
+  obtain ⟨D, h2, e2, d2, -⟩ := lane_ok hL hC hT hX (k := 2) (by decide) (B := B) ⟨b2, s2 ▸ b3⟩ hM hBM
     (fun h => absurd h (by decide))
-  obtain ⟨E, h3, e3, d3, -⟩ := lane_ok hC hT hX (k := 3) (by decide) (B := B) ⟨b3, s3 ▸ b2⟩ hM hBM
+  obtain ⟨E, h3, e3, d3, -⟩ := lane_ok hL hC hT hX (k := 3) (by decide) (B := B) ⟨b3, s3 ▸ b2⟩ hM hBM
     (fun h => absurd h (by decide))
   rw [t0 (by decide), show (0 : BitVec 64).toNat = 0 from rfl, s0] at e0
   rw [t1 (by decide), show (0 : BitVec 64).toNat = 0 from rfl, s1] at e1
@@ -1257,14 +1325,14 @@ theorem mtx_next (P : PIn) {s : DS} (h : P.OfState s) (ho : s.f % 2 = 1) (hy : |
       rw [k2]; unfold across nextMat; split_ifs <;> rfl
 
 /-- A pass keeps the invariant, `d` and `e` growing by at most `M`. -/
-theorem PInv.next {M x c B : Int} {P : PIn} {s : DS} (h : PInv M x c B P s) (hM : 0 ≤ M) (hMo : M % 2 = 1)
-    (hBM : B + M < (2 ^ 52) ^ 7 * 2 ^ 51) (hMM : M + M < (2 ^ 52) ^ 7 * 2 ^ 51) (ho : s.f % 2 = 1)
+theorem PInv.next {M x c B : Int} {P : PIn} {s : DS} (h : PInv M x c B P s) (hL : 4 ≤ P.U.L) (hM : 0 ≤ M)
+    (hMo : M % 2 = 1) (hBM : B + M < Bias P.U.L) (hMM : M + M < Bias P.U.L) (ho : s.f % 2 = 1)
     (hy : |s.y| + 51 ≤ 2 ^ 62) : PInv M x c (B + M) P.next (nextState s) := by
-  obtain ⟨D, E, h0, h1, h2, h3, bf, bg, bd, be, td, te, hz⟩ := h.lanes hM hMo hBM hMM
+  obtain ⟨D, E, h0, h1, h2, h3, bf, bg, bd, be, td, te, hz⟩ := h.lanes (by omega) hM hMo hBM hMM
   obtain ⟨X, T, hC, -, -, -, -, -, -, -, -, -, -, hs, -⟩ := h
   obtain ⟨sf, sg⟩ := VG.Proof.Divstep52.mat_spec halfDelta s ho 51
   refine ⟨fun k => [s.f, s.g, D, E].getD k 0, nextMat s, hC, mtx_next P hs ho hy, fun k hk => ?_, bf, bg, bd, be,
-    ?_, ?_, td, te, next_ofState P hs ho hy h0 h1, fun hx => ?_⟩
+    ?_, ?_, td, te, next_ofState P hL hs ho hy h0 h1, fun hx => ?_⟩
   · have hk' : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
     rcases hk' with rfl | rfl | rfl | rfl
     · exact h0
@@ -1282,18 +1350,20 @@ theorem PInv.next {M x c B : Int} {P : PIn} {s : DS} (h : PInv M x c B P s) (hM 
     · show -2 * (mat halfDelta s 51).q = 0; rw [m0]; rfl
 
 /-- `n` passes keep the invariant. -/
-theorem PInv.iter {M x c : Int} (hM : 0 ≤ M) (hMo : M % 2 = 1) (hMM : M + M < (2 ^ 52) ^ 7 * 2 ^ 51) :
-    ∀ (n : Nat) {B : Int} {P : PIn} {s : DS}, PInv M x c B P s → s.f % 2 = 1 → |s.y| + 51 * n ≤ 2 ^ 62 →
-      B + n * M < (2 ^ 52) ^ 7 * 2 ^ 51 →
+theorem PInv.iter {M x c : Int} {L : Nat} (hL : 4 ≤ L) (hM : 0 ≤ M) (hMo : M % 2 = 1) (hMM : M + M < Bias L) :
+    ∀ (n : Nat) {B : Int} {P : PIn} {s : DS}, P.U.L = L → PInv M x c B P s → s.f % 2 = 1 →
+      |s.y| + 51 * n ≤ 2 ^ 62 → B + n * M < Bias L →
       PInv M x c (B + n * M) (Nat.repeat PIn.next n P) (Nat.repeat nextState n s) ∧
         (Nat.repeat nextState n s).f % 2 = 1 ∧ |(Nat.repeat nextState n s).y| ≤ |s.y| + 51 * n
-  | 0, B, P, s, h, ho, _, _ => ⟨by simp only [Nat.repeat, Nat.cast_zero, zero_mul, add_zero]; exact h, ho,
+  | 0, B, P, s, _, h, ho, _, _ => ⟨by simp only [Nat.repeat, Nat.cast_zero, zero_mul, add_zero]; exact h, ho,
     by simp [Nat.repeat]⟩
-  | n + 1, B, P, s, h, ho, hy, hb => by
-    obtain ⟨ih, io, iy⟩ := PInv.iter hM hMo hMM n h ho (by omega) (by push_cast at hb; nlinarith)
+  | n + 1, B, P, s, hPL, h, ho, hy, hb => by
+    obtain ⟨ih, io, iy⟩ := PInv.iter hL hM hMo hMM n hPL h ho (by omega) (by push_cast at hb; nlinarith)
+    have hRL : (Nat.repeat PIn.next n P).U.L = L := (repeat_L P n).trans hPL
     have hy' : |(Nat.repeat nextState n s).y| + 51 ≤ 2 ^ 62 := by push_cast at hy; omega
     refine ⟨?_, ?_, ?_⟩
-    · have := ih.next hM hMo (by push_cast at hb; linarith) hMM io hy'
+    · have := ih.next (by rw [hRL]; exact hL) hM hMo (by rw [hRL]; push_cast at hb; linarith) (by rw [hRL]; exact hMM)
+        io hy'
       obtain e : B + ((n + 1 : Nat) : Int) * M = B + n * M + M := by push_cast; ring
       exact e ▸ this
     · show (-(run halfDelta (Nat.repeat nextState n s) 51).f) % 2 = 1
@@ -1326,12 +1396,12 @@ theorem repeat_nextState (s : DS) (ho : s.f % 2 = 1) :
       rw [this]; simp
 
 /-- After `n` passes of `51` steps from `(m, x)`, `885` or more steps, `g = 0` and `f = ±gcd`. -/
-theorem final_state {M x : Int} (hMo : M % 2 = 1) (hx0 : 0 ≤ x) (hxM : x ≤ M) (hM : M ≤ 2 ^ 384) {n : Nat}
-    (hn : 885 ≤ 51 * n) :
+theorem final_state {M x : Int} (hMo : M % 2 = 1) (hx0 : 0 ≤ x) (hxM : x ≤ M) {n : Nat}
+    (hb : (M ≤ 2 ^ 384 ∧ 885 ≤ 51 * n) ∨ (M ≤ 2 ^ 521 ∧ 1201 ≤ 51 * n)) :
     (Nat.repeat nextState n (VG.Proof.Divstep52.start M x)).g = 0 ∧
       (Nat.repeat nextState n (VG.Proof.Divstep52.start M x)).f.natAbs = Int.gcd M x := by
   obtain ⟨σ, hσ, e⟩ := repeat_nextState (VG.Proof.Divstep52.start M x) hMo n
-  obtain ⟨hg, hf⟩ := VG.Proof.Divstep52.halfDelta_384 hMo hx0 hxM hM hn
+  obtain ⟨hg, hf⟩ := VG.Proof.Divstep52.halfDelta_384 hMo hx0 hxM hb
   rw [e]
   rcases hσ with rfl | rfl <;> simp [hg, hf]
 
@@ -1348,12 +1418,12 @@ theorem run_neg (r : VG.Proof.Divstep52.Rule) (y f g : Int) (hf : f % 2 = 1) :
     exact VG.Proof.Divstep52.step_neg _ _ _ _ (VG.Proof.Divstep52.run_odd r ⟨y, f, g⟩ hf n)
 
 /-- `final_state` from `-M` and `-x`. -/
-theorem final_state_neg {M x : Int} (hMo : M % 2 = 1) (hx0 : 0 ≤ x) (hxM : x ≤ M) (hM : M ≤ 2 ^ 384) {n : Nat}
-    (hn : 885 ≤ 51 * n) :
+theorem final_state_neg {M x : Int} (hMo : M % 2 = 1) (hx0 : 0 ≤ x) (hxM : x ≤ M) {n : Nat}
+    (hb : (M ≤ 2 ^ 384 ∧ 885 ≤ 51 * n) ∨ (M ≤ 2 ^ 521 ∧ 1201 ≤ 51 * n)) :
     (Nat.repeat nextState n (VG.Proof.Divstep52.start (-M) (-x))).g = 0 ∧
       (Nat.repeat nextState n (VG.Proof.Divstep52.start (-M) (-x))).f.natAbs = Int.gcd M x := by
   obtain ⟨σ, hσ, e⟩ := repeat_nextState (VG.Proof.Divstep52.start (-M) (-x)) (by show -M % 2 = 1; omega) n
-  obtain ⟨hg, hf⟩ := VG.Proof.Divstep52.halfDelta_384 hMo hx0 hxM hM hn
+  obtain ⟨hg, hf⟩ := VG.Proof.Divstep52.halfDelta_384 hMo hx0 hxM hb
   rw [e]
   show (⟨_, _, σ * (VG.Proof.Divstep52.run halfDelta ⟨0, -M, -x⟩ (51 * n)).g⟩ : DS).g = 0 ∧
     (σ * (VG.Proof.Divstep52.run halfDelta ⟨0, -M, -x⟩ (51 * n)).f).natAbs = _

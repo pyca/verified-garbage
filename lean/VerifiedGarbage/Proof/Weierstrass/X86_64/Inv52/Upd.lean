@@ -44,38 +44,38 @@ def loPart (acc d a t y yo m c : BitVec 64) : BitVec 64 :=
   mad52 false (mad52 false (mad52 false acc d y) a yo) t m + c
 
 /-- A limb below the top, as registers: `X`, `Y` the limbs, `o` the first swapped, `on` the second's
-swap, `Z` the result. -/
-def limbCode (X Y o on Z : VReg) (m1 m2 : MemOp) : List Instr :=
+swap; the result into `X`, read before. -/
+def limbCode (X Y o on : VReg) (m1 m2 : MemOp) : List Instr :=
   [ebin .vpxorq SUM SUM SUM, .kAddSub true SUM .k1 ZERO X, .kAddSub true SUM .k2 SUM o,
     madd true SUM DIAG X, madd true SUM ACR o, .evMadd52Load true SUM TT m1,
     .eop (.vpermq on Y 0xb1), madd false SUM DIAG Y, madd false SUM ACR on,
     .evMadd52Load false SUM TT m2, ebin .vpaddq SUM SUM CAR,
-    .eop (.vpsraq CAR SUM 52), ebin .vpandq Z SUM MASKV]
+    .eop (.vpsraq CAR SUM 52), ebin .vpandq X SUM MASKV]
 
-theorem limb_ok (s : State) {X Y o on Z : VReg} {m1 m2 : MemOp}
-    (hd : [X, Y, o, ZERO, DIAG, ACR, TT, MASKV, on, Z, CAR, SUM].Nodup)
+theorem limb_ok (s : State) {X Y o on : VReg} {m1 m2 : MemOp}
+    (hd : [X, Y, o, ZERO, DIAG, ACR, TT, MASKV, on, CAR, SUM].Nodup)
     (hz : ∀ k, k < 4 → qv s ZERO k = 0)
     (h1 : InRegions (s.rd ++ s.wr) (s.ea m1) 32) (h2 : InRegions (s.rd ++ s.wr) (s.ea m2) 32) :
-    WP isa (.block (limbCode X Y o on Z m1 m2)) s fun s' => VKeep s s' ∧ ∀ k, k < 4 →
+    WP isa (.block (limbCode X Y o on m1 m2)) s fun s' => VKeep s s' ∧ ∀ k, k < 4 →
       let sum := loPart (hiPart ((s.kreg .k1).getLsbD k) ((s.kreg .k2).getLsbD k) (qv s X k) (qv s o k)
         (qv s DIAG k) (qv s ACR k) (qv s TT k) (qword256 (s.mem.readW (s.ea m1) 256) k))
         (qv s DIAG k) (qv s ACR k) (qv s TT k) (qv s Y k) (qv s Y (sel4 177 k))
         (qword256 (s.mem.readW (s.ea m2) 256) k) (qv s CAR k)
-      qv s' Z k = sum &&& qv s MASKV k ∧ qv s' CAR k = sum.sshiftRight 52 ∧
+      qv s' X k = sum &&& qv s MASKV k ∧ qv s' CAR k = sum.sshiftRight 52 ∧
         qv s' on k = qv s Y (sel4 177 k) ∧
-        ∀ r, r ≠ Z → r ≠ CAR → r ≠ on → r ≠ SUM → qv s' r k = qv s r k := by
+        ∀ r, r ≠ X → r ≠ CAR → r ≠ on → r ≠ SUM → qv s' r k = qv s r k := by
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil, and_true]
     at hd
-  obtain ⟨⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11⟩, ⟨b2, b3, b4, b5, b6, b7, b8, b9, b10, b11⟩,
-    ⟨c3, c4, c5, c6, c7, c8, c9, c10, c11⟩, ⟨d4, d5, d6, d7, d8, d9, d10, d11⟩,
-    ⟨e5, e6, e7, e8, e9, e10, e11⟩, ⟨f6, f7, f8, f9, f10, f11⟩, ⟨g7, g8, g9, g10, g11⟩,
-    ⟨h8, h9, h10, h11⟩, ⟨i9, i10, i11⟩, ⟨j10, j11⟩, k11, -⟩ := hd
+  obtain ⟨⟨a2, a3, a4, a5, a6, a7, a8, a9, a10, a11⟩, ⟨b3, b4, b5, b6, b7, b8, b9, b10, b11⟩,
+    ⟨c4, c5, c6, c7, c8, c9, c10, c11⟩, ⟨d5, d6, d7, d8, d9, d10, d11⟩,
+    ⟨e6, e7, e8, e9, e10, e11⟩, ⟨f7, f8, f9, f10, f11⟩, ⟨g8, g9, g10, g11⟩,
+    ⟨h9, h10, h11⟩, ⟨i10, i11⟩, j11, -⟩ := hd
   have s1 : ¬ SUM = on := fun h => i11 h.symm
-  have s2 : ¬ SUM = Z := fun h => j11 h.symm
-  have s3 : ¬ SUM = CAR := fun h => k11 h.symm
-  have s4 : ¬ CAR = Z := fun h => j10 h.symm
+  have s2 : ¬ SUM = X := fun h => a11 h.symm
+  have s3 : ¬ SUM = CAR := fun h => j11 h.symm
+  have s4 : ¬ CAR = X := fun h => a10 h.symm
   have s5 : ¬ CAR = on := fun h => i10 h.symm
-  have s6 : ¬ Z = on := fun h => i9 h.symm
+  have s6 : ¬ on = X := fun h => a9 h.symm
   unfold limbCode ebin madd
   refine wp_vs (vs_xor_self s SUM SUM) fun t1 v1 => ?_
   refine wp_ex (ex_kAddSub t1 true SUM .k1 (by decide) ZERO X) fun t2 v2 => ?_
@@ -93,7 +93,7 @@ theorem limb_ok (s : State) {X Y o on Z : VReg} {m1 m2 : MemOp}
     fun t10 v10 => ?_
   refine wp_vs (vs_add t10 SUM SUM CAR) fun t11 v11 => ?_
   refine wp_vs (vs_sraq t11 CAR SUM (n := 52) (by decide)) fun t12 v12 => ?_
-  refine wp_vs (vs_and t12 Z SUM MASKV) fun t13 v13 => ?_
+  refine wp_vs (vs_and t12 X SUM MASKV) fun t13 v13 => ?_
   have k13 := k9.trans (v10.keep.trans (v11.keep.trans (v12.keep.trans v13.keep)))
   refine WP.block_nil_iff.mpr ⟨k13, fun k hk => ?_⟩
   have m5 : t5.mem.readW (t5.ea m1) 256 = s.mem.readW (s.ea m1) 256 := by rw [k5.mem, ea_eq k5.gpr]
@@ -108,33 +108,33 @@ theorem limb_ok (s : State) {X Y o on Z : VReg} {m1 m2 : MemOp}
     v7.qv_eq _ hk, v6.qv_eq _ hk, v5.qv_eq _ hk, v4.qv_eq _ hk, v3.qv_eq _ hk, v2.qv_eq _ hk, v1.qv_eq _ hk,
     v6.qv_eq _ (hs k hk), v5.qv_eq _ (hs k hk), v4.qv_eq _ (hs k hk), v3.qv_eq _ (hs k hk),
     v2.qv_eq _ (hs k hk), v1.qv_eq _ (hs k hk),
-    m5, m9, q1, q2, e177, e52, ↓reduceIte, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, b2, b3, b4, b5, b6, b7,
-    b8, b9, b10, b11, c3, c4, c5, c6, c7, c8, c9, c10, c11, d4, d5, d6, d7, d8, d9, d10, d11, e5, e6, e7, e8,
-    e9, e10, e11, f6, f7, f8, f9, f10, f11, g7, g8, g9, g10, g11, h8, h9, h10, h11, i9, i10, i11, j10, j11,
-    k11, s1, s2, s3, s4, s5, s6, hiPart, loPart, true_and, hz k hk]
+    m5, m9, q1, q2, e177, e52, ↓reduceIte, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, b3, b4, b5, b6, b7,
+    b8, b9, b10, b11, c4, c5, c6, c7, c8, c9, c10, c11, d5, d6, d7, d8, d9, d10, d11, e6, e7, e8,
+    e9, e10, e11, f7, f8, f9, f10, f11, g8, g9, g10, g11, h9, h10, h11, i10, i11, j11,
+    s1, s2, s3, s4, s5, s6, hiPart, loPart, true_and, hz k hk]
   intro r q1 q2 q3 q4
   simp only [q1, q2, q3, q4, ↓reduceIte]
 
 /-- The top limb. -/
-def topCode (X o Z : VReg) (m1 : MemOp) : List Instr :=
+def topCode (X o : VReg) (m1 : MemOp) : List Instr :=
   [ebin .vpxorq SUM SUM SUM, .kAddSub true SUM .k1 ZERO X, .kAddSub true SUM .k2 SUM o,
     madd true SUM DIAG X, madd true SUM ACR o, .evMadd52Load true SUM TT m1,
-    ebin .vpsubq SUM SUM UNB, ebin .vpaddq Z SUM CAR]
+    ebin .vpsubq SUM SUM UNB, ebin .vpaddq X SUM CAR]
 
-theorem top_ok (s : State) {X o Z : VReg} {m1 : MemOp}
-    (hd : [X, o, ZERO, DIAG, ACR, TT, UNB, CAR, Z, SUM].Nodup)
+theorem top_ok (s : State) {X o : VReg} {m1 : MemOp}
+    (hd : [X, o, ZERO, DIAG, ACR, TT, UNB, CAR, SUM].Nodup)
     (hz : ∀ k, k < 4 → qv s ZERO k = 0) (h1 : InRegions (s.rd ++ s.wr) (s.ea m1) 32) :
-    WP isa (.block (topCode X o Z m1)) s fun s' => VKeep s s' ∧ ∀ k, k < 4 →
-      qv s' Z k = hiPart ((s.kreg .k1).getLsbD k) ((s.kreg .k2).getLsbD k) (qv s X k) (qv s o k)
+    WP isa (.block (topCode X o m1)) s fun s' => VKeep s s' ∧ ∀ k, k < 4 →
+      qv s' X k = hiPart ((s.kreg .k1).getLsbD k) ((s.kreg .k2).getLsbD k) (qv s X k) (qv s o k)
         (qv s DIAG k) (qv s ACR k) (qv s TT k) (qword256 (s.mem.readW (s.ea m1) 256) k) - qv s UNB k +
         qv s CAR k ∧
-        ∀ r, r ≠ Z → r ≠ SUM → qv s' r k = qv s r k := by
+        ∀ r, r ≠ X → r ≠ SUM → qv s' r k = qv s r k := by
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil, and_true]
     at hd
-  obtain ⟨⟨a1, a2, a3, a4, a5, a6, a7, a8, a9⟩, ⟨b2, b3, b4, b5, b6, b7, b8, b9⟩,
-    ⟨c3, c4, c5, c6, c7, c8, c9⟩, ⟨d4, d5, d6, d7, d8, d9⟩, ⟨e5, e6, e7, e8, e9⟩, ⟨f6, f7, f8, f9⟩,
-    ⟨g7, g8, g9⟩, ⟨h8, h9⟩, i9, -⟩ := hd
-  have s1 : ¬ SUM = Z := fun h => i9 h.symm
+  obtain ⟨⟨a2, a3, a4, a5, a6, a7, a8, a9⟩, ⟨b3, b4, b5, b6, b7, b8, b9⟩,
+    ⟨c4, c5, c6, c7, c8, c9⟩, ⟨d5, d6, d7, d8, d9⟩, ⟨e6, e7, e8, e9⟩, ⟨f7, f8, f9⟩,
+    ⟨g8, g9⟩, h9, -⟩ := hd
+  have s1 : ¬ SUM = X := fun h => a9 h.symm
   unfold topCode ebin madd
   refine wp_vs (vs_xor_self s SUM SUM) fun t1 v1 => ?_
   refine wp_ex (ex_kAddSub t1 true SUM .k1 (by decide) ZERO X) fun t2 v2 => ?_
@@ -145,7 +145,7 @@ theorem top_ok (s : State) {X o Z : VReg} {m1 : MemOp}
   refine wp_ex (ex_evMadd52Load t5 true SUM TT m1 (by rw [k5.rd, k5.wr, ea_eq k5.gpr]; exact h1))
     fun t6 v6 => ?_
   refine wp_vs (vs_sub t6 SUM SUM UNB) fun t7 v7 => ?_
-  refine wp_vs (vs_add t7 Z SUM CAR) fun t8 v8 => ?_
+  refine wp_vs (vs_add t7 X SUM CAR) fun t8 v8 => ?_
   have k8 := k5.trans (v6.keep.trans (v7.keep.trans v8.keep))
   refine WP.block_nil_iff.mpr ⟨k8, fun k hk => ?_⟩
   have m5 : t5.mem.readW (t5.ea m1) 256 = s.mem.readW (s.ea m1) 256 := by rw [k5.mem, ea_eq k5.gpr]
@@ -153,9 +153,9 @@ theorem top_ok (s : State) {X o Z : VReg} {m1 : MemOp}
   have q2 : t2.kreg = s.kreg := v2.keep.kreg.trans q1
   set_option linter.unusedSimpArgs false in
   simp only [v8.qv_eq _ hk, v7.qv_eq _ hk, v6.qv_eq _ hk, v5.qv_eq _ hk, v4.qv_eq _ hk, v3.qv_eq _ hk,
-    v2.qv_eq _ hk, v1.qv_eq _ hk, m5, q1, q2, ↓reduceIte, a1, a2, a3, a4, a5, a6, a7, a8, a9, b2, b3, b4, b5,
-    b6, b7, b8, b9, c3, c4, c5, c6, c7, c8, c9, d4, d5, d6, d7, d8, d9, e5, e6, e7, e8, e9, f6, f7, f8, f9,
-    g7, g8, g9, h8, h9, i9, s1, hiPart, true_and, hz k hk]
+    v2.qv_eq _ hk, v1.qv_eq _ hk, m5, q1, q2, ↓reduceIte, a2, a3, a4, a5, a6, a7, a8, a9, b3, b4, b5,
+    b6, b7, b8, b9, c4, c5, c6, c7, c8, c9, d5, d6, d7, d8, d9, e6, e7, e8, e9, f7, f8, f9,
+    g8, g9, h9, s1, hiPart, true_and, hz k hk]
   intro r q1 q2
   simp only [q1, q2, ↓reduceIte]
 

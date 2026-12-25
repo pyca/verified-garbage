@@ -97,36 +97,38 @@ def InvSounds : Prop := ∀ {m : Nat} [NeZero m], IsPrime m → InvSound m
 
 /-- The IFMA inversion's slots (`Inv52.Cfg`): the modulus, the input, the seed
 `2^19 R² mod m`, `-m⁻¹ mod 2^64` and the result in the working space, apart from
-its working area (`Inv52.FRAME` bytes at `fb`), and its passes enough for 885
-divsteps. -/
+its working area (`Inv52.FRAME` bytes at `fb`); its shape (six words in eight limbs);
+and its passes enough for its divsteps. -/
 structure Lay52 (C : Inv52.Cfg) (size : Nat) : Prop where
   fb : C.fb + Inv52.FRAME ≤ size
   fb31 : C.fb < 2 ^ 31
-  mo : C.mo + 48 ≤ size
-  x : C.x + 48 ≤ size
-  st : C.st + 48 ≤ size
+  mo : C.mo + 8 * C.n ≤ size
+  x : C.x + 8 * C.n ≤ size
+  st : C.st + 8 * C.n ≤ size
   minv : C.minv + 8 ≤ size
-  out : C.out + 48 ≤ size
-  amo : C.mo + 48 ≤ C.fb ∨ C.fb + Inv52.FRAME ≤ C.mo
-  ax : C.x + 48 ≤ C.fb ∨ C.fb + Inv52.FRAME ≤ C.x
-  ast : C.st + 48 ≤ C.fb ∨ C.fb + Inv52.FRAME ≤ C.st
+  out : C.out + 8 * C.n ≤ size
+  amo : C.mo + 8 * C.n ≤ C.fb ∨ C.fb + Inv52.FRAME ≤ C.mo
+  ax : C.x + 8 * C.n ≤ C.fb ∨ C.fb + Inv52.FRAME ≤ C.x
+  ast : C.st + 8 * C.n ≤ C.fb ∨ C.fb + Inv52.FRAME ≤ C.st
   ami : C.minv + 8 ≤ C.fb ∨ C.fb + Inv52.FRAME ≤ C.minv
-  aout : C.out + 48 ≤ C.fb ∨ C.fb + Inv52.FRAME ≤ C.out
-  p1 : 18 ≤ C.passes
+  aout : C.out + 8 * C.n ≤ C.fb ∨ C.fb + Inv52.FRAME ≤ C.out
+  amout : C.out + 8 * C.n ≤ C.mo ∨ C.mo + 8 * C.n ≤ C.out
+  shape : (C.n = 6 ∧ C.L = 8 ∧ C.gap = 3 ∧ 18 ≤ C.passes) ∨ (C.n = 9 ∧ C.L = 11 ∧ C.gap = 2 ∧ 24 ≤ C.passes)
   p2 : C.passes ≤ 28
 
 /-- The IFMA inversion (`Inv52.code`) leaves `[out] = [x]^(m - 2)` (in Montgomery form,
-`R = 2^384`), for `m` above `2^364`, writing only its working area and `out`:
-`invSoundsI` for a prime `m` (`Inv52/Code.lean`). -/
+`R = 2^(64 n)`), writing only its working area and `out`: `invSoundsI` for a prime `m`
+(`Inv52/Code.lean`). -/
 def InvSoundI (m : Nat) [NeZero m] : Prop :=
-  ∀ {C : Inv52.Cfg} {base : Addr} {size : Nat}, Lay52 C size → 2 ^ 364 < m → UnitMod m (2 ^ 384) →
-    ∀ {s : State}, Scr s base size → wordsVal s.mem base C.mo 6 = m → wordsVal s.mem base C.x 6 < m →
-      wordsVal s.mem base C.st 6 = Inv52.seed m →
+  ∀ {C : Inv52.Cfg} {base : Addr} {size : Nat}, Lay52 C size → 2 < m → UnitMod m (2 ^ (64 * C.n)) →
+    (C.n = 9 → m < 2 ^ 521) → ∀ {s : State}, Scr s base size → wordsVal s.mem base C.mo C.n = m → wordsVal s.mem base C.x C.n < m →
+      wordsVal s.mem base C.st C.n = Inv52.seed C m →
       ((word s.mem base C.minv).toNat * (word s.mem base C.mo).toNat) % 2 ^ 64 = 2 ^ 64 - 1 →
       WP isa (Inv52.code C) s fun s' =>
-        KeepRegs (invClob 6) s s' ∧ Unch base [(C.fb, Inv52.FRAME), (C.out, 48)] s.mem s'.mem ∧
-        wordsVal s'.mem base C.out 6 < m ∧
-        toM m (2 ^ 384) (wordsVal s'.mem base C.out 6) = toM m (2 ^ 384) (wordsVal s.mem base C.x 6) ^ (m - 2)
+        KeepRegs (invClob C.n) s s' ∧ Unch base [(C.fb, Inv52.FRAME), (C.out, 8 * C.n)] s.mem s'.mem ∧
+        wordsVal s'.mem base C.out C.n < m ∧
+        toM m (2 ^ (64 * C.n)) (wordsVal s'.mem base C.out C.n) =
+          toM m (2 ^ (64 * C.n)) (wordsVal s.mem base C.x C.n) ^ (m - 2)
 
 /-- The IFMA inversion is sound for every prime modulus (`invSoundsI`, `Inv52/Code.lean`). -/
 def InvSoundsI : Prop := ∀ {m : Nat} [NeZero m], IsPrime m → InvSoundI m

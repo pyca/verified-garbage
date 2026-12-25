@@ -139,7 +139,7 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64
   ecdh_abi_of
     (by
       exact WP.same (SameRuns.of_joinCallsTo ecdh_inlineAll) (exchangeWith_ok (c := p521) (p521_ok hI).toBaseCfgOk hL
-        (mulQJ4_ok (p521_ok hI) (by decide) hL hO (by decide +kernel)) (mulQJ4_w (p521_ok hI)) (pre_of hs) true
+        (mulQJ4_ok (p521_ok hI) rfl (by decide) hL hO (by decide +kernel)) (mulQJ4_w (p521_ok hI)) (pre_of hs) true
         (ecdh_inlineAll ▸ ecdh_tailX)))
     (fun _ _ => post_of) (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) (Code.noCalls_inlineAll ecdh_inlineOk)
     (Code.allInstrs_inlineAll (by lit_decide)) hs
