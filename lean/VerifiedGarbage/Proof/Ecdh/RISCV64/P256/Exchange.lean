@@ -71,7 +71,7 @@ def kit : Kit where
   mulC := Window.mulP256
   mulNF := mulNF
   mul_rv := mul_meets
-  chainP_ok := chainP_ok
+  chainP_ok := fun _ => chainP_ok
   consts_lt := consts_lt
   call := false
 

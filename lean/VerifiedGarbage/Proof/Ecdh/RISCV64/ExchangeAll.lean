@@ -147,8 +147,9 @@ structure Kit extends TKit where
   mulC : Prog isa
   mulNF : mulC.noFrames = true
   mul_rv : Law c.C → Meets mulC (TKit.mulRVc toTKit.MC)
-  /-- The chain of `p - 2`. -/
-  chainP_ok : ChainOkR (chainP c) (c.C.p - 2)
+  /-- The chain of `p - 2`, which only a curve inverting by the chain needs (not by divsteps,
+  `divInv`). -/
+  chainP_ok : c.divInv = false → ChainOkR (chainP c) (c.C.p - 2) := by intro h; cases h
   /-- The constants are below `2^(64 n)`. -/
   consts_lt : ∀ e ∈ consts c, e.2 < 2 ^ (64 * c.n)
   /-- Whether ECDH, the public key and decompression set the constants by a

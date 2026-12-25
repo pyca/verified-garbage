@@ -259,7 +259,7 @@ theorem tail_ok (hL : VG.Proof.Weierstrass.Law W) {s : State} {base : Addr} (hw 
         toM W.p (2 ^ 256) (sv base s' RX) * toM W.p (2 ^ 256) (sv base s' RZ) ^ (W.p - 2) ∧
       sv base s' ACC < W.p ∧
       toM W.p (2 ^ 256) (sv base s' ACC) = toM W.p (2 ^ 256) (sv base s' RZ) ^ (W.p - 2) :=
-  tkit.tail_ok chainP_ok mulNF (mul_meets hL) hL hw h3 ⟨hc.mp, hc.mn, hc.zero, hc.one, hc.onep, hc.ap, hc.b3p, hc.expp⟩ hx hy hon
+  tkit.tail_ok (fun _ => chainP_ok) mulNF (mul_meets hL) hL hw h3 ⟨hc.mp, hc.mn, hc.zero, hc.one, hc.onep, hc.ap, hc.b3p, hc.expp⟩ hx hy hon
 
 end VG.Proof.Ecdh.RISCV64.P192
 
@@ -353,7 +353,7 @@ def kit : Kit where
   mulC := mulP192
   mulNF := mulNF
   mul_rv := mul_meets
-  chainP_ok := chainP_ok
+  chainP_ok := fun _ => chainP_ok
   consts_lt := consts_lt
 
 /-- What the contract gives, by register. -/

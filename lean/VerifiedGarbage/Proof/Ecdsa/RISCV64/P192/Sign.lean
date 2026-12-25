@@ -84,7 +84,7 @@ def skit : SignAll.Kit where
   n_odd := n_odd
   pn := by decide
   nBits := by decide
-  chainN_ok := chainN_ok
+  chainN_ok := fun _ => chainN_ok
   nconsts_lt := nconsts_lt
 
 theorem sign_rv (hL : VG.Proof.Weierstrass.Law W) (s : State) (hs : signRV.pre s) :

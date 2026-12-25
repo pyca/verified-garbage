@@ -74,7 +74,6 @@ def kit : Kit where
   mulC := mulP521
   mulNF := mulNF
   mul_rv := mul_meets
-  chainP_ok := chainP_ok
   consts_lt := consts_lt
 
 /-- What the contract gives, by register. -/

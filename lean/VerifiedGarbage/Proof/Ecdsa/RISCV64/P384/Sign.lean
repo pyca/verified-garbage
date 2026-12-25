@@ -124,7 +124,7 @@ end
 `vg_ecdsa_p384_sign` meets its contract by register (`signRV`, with the comb's table (`signRVC`)),
 given the group law (`sign_rv`). The proof is the one of every curve, `SignAll.Kit.sign_ok`
 (`Proof/Ecdsa/RISCV64/SignAll.lean`), from what `skit` says of this one: ECDH's kit, the functions
-modulo `n` (`order_ok`) and the chain of `n - 2` (`chainN_ok`); `R = [k]G` is the comb's (`Comb.tailG_ok`).
+modulo `n` (`order_ok`) and the inversion modulo `n` by divsteps (`divN_ok`); `R = [k]G` is the comb's (`Comb.tailG_ok`).
 Here are also the statements about this curve that other modules use.
 -/
 
@@ -158,9 +158,6 @@ instance : NeZero p384Order.S.m := ⟨by decide⟩
 instance : NeZero W.n := ⟨by decide⟩
 
 theorem n_odd : W.n % 2 = 1 := by decide
-
-/-- The chain is `n - 2`'s. -/
-theorem chainN_ok : ChainOkR (Cfg.chainN p384) (W.n - 2) := ChainOkR.of_check (by lit_decide)
 
 /-- The signature of `digest` with the private key at `d` and the secret
 number at `k`, as the specification computes it. -/
@@ -226,7 +223,6 @@ def skit : SignAll.Kit where
   n_odd := n_odd
   pn := by decide
   nBits := by decide
-  chainN_ok := chainN_ok
   nconsts_lt := nconsts_lt
   divN_ok := divN_ok
 

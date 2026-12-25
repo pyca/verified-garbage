@@ -74,7 +74,6 @@ def kit : Kit where
   mulC := mulP384
   mulNF := mulNF
   mul_rv := mul_meets
-  chainP_ok := chainP_ok
   consts_lt := consts_lt
 
 /-- The kit of `vg_ecdh_p384`, whose constants are in place (`call := false`);

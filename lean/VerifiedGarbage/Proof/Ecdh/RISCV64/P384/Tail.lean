@@ -601,7 +601,7 @@ end
 
 What follows the point's setup in both functions (`tail`) is proven once for
 every curve in `Proof/Ecdh/RISCV64/TailAll.lean` (`TKit.tail_ok`). Here is what
-that proof needs of P-384, its chain of `p - 2` (`chainP_ok`) and its
+that proof needs of P-384, its inversion by divsteps (`divP_ok`) and its
 multiplication's contract (`mulNF`, `mul_meets`), and that proof's statements
 on P-384's slots that other proofs name.
 -/
@@ -720,12 +720,6 @@ theorem TailConsts.of_unch {base : Addr} {s s' : State} {W' : List (Nat × Nat)}
   have g := TKit.Consts.of_unch (c := p384) (by decide) ⟨h.mp, h.mn, h.zero, h.one, h.onep, h.ap, h.b3p, h.expp⟩ U hW
   ⟨g.mp, g.mn, g.zero, g.one, g.onep, g.ap, g.b3p, g.expp⟩
 
-theorem chainLay : ChainLayR (chainP p384) 6 :=
-  TKit.chainLay p384 (by decide) (by decide)
-
-/-- The chain is `p - 2`'s. -/
-theorem chainP_ok : ChainOkR (chainP p384) (W.p - 2) := ChainOkR.of_check (by lit_decide)
-
 /-- The coordinate `[o] = [a] Z^(p-2)` out of Montgomery's form, `Z^(p-2) R` in `ACC`. -/
 theorem affine_ok {s : State} {base : Addr} (hw : WsReg s base) {t o a : Nat} (ht : t < 44) (ho : o < 44)
     (ha : a < 44) (htm : t ≠ ONE ∧ t ≠ ACC) (hacc : sv base s ACC < W.p) (hone : sv base s ONE = 1) :
@@ -785,7 +779,7 @@ theorem tailWith_ok (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) {m
         toM W.p (2 ^ 384) (sv base s' RX) * toM W.p (2 ^ 384) (sv base s' RZ) ^ (W.p - 2) ∧
       sv base s' ACC < W.p ∧
       toM W.p (2 ^ 384) (sv base s' ACC) = toM W.p (2 ^ 384) (sv base s' RZ) ^ (W.p - 2) :=
-  tkit.tailWith_ok chainP_ok hL hw h3 ⟨hc.mp, hc.mn, hc.zero, hc.one, hc.onep, hc.ap, hc.b3p, hc.expp⟩ hcall
+  tkit.tailWith_ok (by intro h; cases h) hL hw h3 ⟨hc.mp, hc.mn, hc.zero, hc.one, hc.onep, hc.ap, hc.b3p, hc.expp⟩ hcall
     fun _ => hD
 
 /-- A byte of a region apart from the working space. -/

@@ -314,8 +314,9 @@ structure Kit extends VG.Proof.Ecdh.RISCV64.Kit where
   pn : c.C.p < 2 * c.C.n
   /-- The bits of `n` are the bytes of a number: a digest of as many bytes is its integer. -/
   nBits : Spec.Ecdsa.nBits c.C = 8 * L
-  /-- The chain of `n - 2`. -/
-  chainN_ok : ChainOkR (Cfg.chainN c) (c.C.n - 2)
+  /-- The chain of `n - 2`, which only a curve inverting by the chain needs (not by divsteps,
+  `divInv`). -/
+  chainN_ok : c.divInv = false → ChainOkR (Cfg.chainN c) (c.C.n - 2) := by intro h; cases h
   /-- The constants modulo `n` are below `2^(64 n)`. -/
   nconsts_lt : ∀ e ∈ Cfg.nConsts c, e.2 < 2 ^ (64 * c.n)
   /-- For a curve that inverts by divsteps (`divInv`), the inversion's call modulo `n` meets what the
@@ -356,7 +357,7 @@ theorem invN_kit {s : State} {base : Addr} (hw : WsReg s base)
   · simp only [Bool.eq_false_iff.mpr hd, Bool.false_eq_true, ↓reduceIte]
     obtain hL := chainNLay Kt.c Kt.n1 h9
     refine WP.mono (TKit.chainCall_kit (P := Cfg.chainN Kt.c) Kt.order_ok Kt.FNk Kt.FNm hL Kt.unitN hw
-      (one := Kt.c.sl ONEN) (below_own h9 (by decide)) (sl_lt Kt.n1 h9 (by decide)) hone Kt.chainN_ok
+      (one := Kt.c.sl ONEN) (below_own h9 (by decide)) (sl_lt Kt.n1 h9 (by decide)) hone (Kt.chainN_ok (Bool.eq_false_iff.mpr hd))
       (invSave_lt h9) (invSave8 _) (invSave_chainW Kt.n1 h9) (invSave_below _ (by decide))
       (invSave_below _ (by decide))) fun s' ⟨K, U, lt, v⟩ => ⟨K, U.cover fun w hw' => ?_, lt, v⟩
     obtain ht := hL.tbl

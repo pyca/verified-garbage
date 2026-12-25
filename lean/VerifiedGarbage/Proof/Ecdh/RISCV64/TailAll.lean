@@ -588,7 +588,7 @@ variable (T : TKit)
 
 /-- `Z^(p-2)` by `vg_<curve>_inv_mod_p`, by the chain or by divsteps (`invP`): in Montgomery's form
 the power `p - 2` of `RZ`, below `p`, writing only `xW`. -/
-theorem invP_kit (hC : ChainOkR (chainP T.c) (T.c.C.p - 2)) {s : State} {base : Addr} (hw : WsReg s base)
+theorem invP_kit (hC : T.c.divInv = false → ChainOkR (chainP T.c) (T.c.C.p - 2)) {s : State} {base : Addr} (hw : WsReg s base)
     (hone : sv T.c base s ONEP = 2 ^ (64 * T.c.n) % T.c.C.p)
     (hD : T.c.divInv = true → DivInv.DivOk T.c.C.p := by intro h; cases h) :
     WP isa (invP T.c) s fun s' => Kc s s' ∧ Unch base (xW T.c) s.mem s'.mem ∧ sv T.c base s' ACC < T.c.C.p ∧
@@ -603,7 +603,8 @@ theorem invP_kit (hC : ChainOkR (chainP T.c) (T.c.C.p - 2)) {s : State} {base : 
   · simp only [Bool.eq_false_iff.mpr hd, Bool.false_eq_true, ↓reduceIte]
     obtain hL := chainLay T.c h1 h9
     refine WP.mono (chainCall_kit (P := chainP T.c) T.field_ok T.FPk T.FPm hL T.unit hw
-      (one := T.c.sl ONEP) (by kit_layout [h9, h1, hown]) (by kit_layout [h9, h1, hown]) hone hC
+      (one := T.c.sl ONEP) (by kit_layout [h9, h1, hown]) (by kit_layout [h9, h1, hown]) hone
+      (hC (Bool.eq_false_iff.mpr hd))
       (sv := invSave T.c) (by kit_layout [h9, h1, hown]) (by kit_layout [h9, h1, hown]) (by kit_layout [h9, h1, hown])
       (by kit_layout [h9, h1, hown]) (by kit_layout [h9, h1, hown])) fun s' ⟨K, U, lt, v⟩ =>
         ⟨K, U.cover fun w hw' => ?_, lt, v⟩
@@ -738,7 +739,7 @@ abbrev TailPost (c : Cfg) (base : Addr) (s s' : State) : Prop :=
 `R = [d]P` as `vg_<curve>_mul`'s contract says (`hcall`, from the state after
 the range's masks, which changes only the flag): the range of `d` into the
 flag, `R = [d]P`, `Z^(p-2)`, and `x`. -/
-theorem tailWith_ok (hC : ChainOkR (chainP T.c) (T.c.C.p - 2)) (hL : Law T.c.C) {mulName : String}
+theorem tailWith_ok (hC : T.c.divInv = false → ChainOkR (chainP T.c) (T.c.C.p - 2)) (hL : Law T.c.C) {mulName : String}
     {mulCode : Prog isa} {s : State} {base : Addr} (hw : WsReg s base)
     (h3 : s.gpr .s3 = base) (hc : Consts T.c base s)
     (hcall : ∀ s₁ : State, WsReg s₁ base → s₁.gpr .s3 = base → Kp s s₁ →
@@ -811,7 +812,7 @@ theorem tailWith_ok (hC : ChainOkR (chainP T.c) (T.c.C.p - 2)) (hL : Law T.c.C) 
       show sv T.c base s₃ RX = sv T.c base s₂ RX from U₃.wordsVal (by kit_layout [h9, h1, hown]) (fit (by decide))]
 
 /-- `tail` with the curve's multiplication, whose code `mulC` meets its contract. -/
-theorem tail_ok (hC : ChainOkR (chainP T.c) (T.c.C.p - 2)) {mulN : String} {mulC : Prog isa}
+theorem tail_ok (hC : T.c.divInv = false → ChainOkR (chainP T.c) (T.c.C.p - 2)) {mulN : String} {mulC : Prog isa}
     (hNF : mulC.noFrames = true) (hmul : Meets mulC (mulRVc T.MC)) (hL : Law T.c.C) {s : State} {base : Addr}
     (hw : WsReg s base) (h3 : s.gpr .s3 = base) (hc : Consts T.c base s) (hx : sv T.c base s RX < T.c.C.p)
     (hy : sv T.c base s RY < T.c.C.p)
