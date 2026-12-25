@@ -143,13 +143,28 @@ theorem next_ofState (P : PIn) {s : DS} (h : P.OfState s) (ho : s.f % 2 = 1) (hy
       VG.Proof.Divstep52.Regs VG.Proof.Divstep52.Word) = _
     rw [fl, gl, low_a, low_b, mc]
 
+/-- From `g = 0` the steps only halve `g` and count. -/
+theorem run_g_zero (s : DS) (hg : s.g = 0) (n : Nat) :
+    run halfDelta s n = ⟨s.y + n, s.f, 0⟩ ∧ mat halfDelta s n = ⟨2 ^ n, 0, 0, 1⟩ := by
+  induction n with
+  | zero => obtain ⟨y, f, g⟩ := s; subst hg; exact ⟨by simp [run], rfl⟩
+  | succ n ih =>
+    obtain ⟨h1, h2⟩ := ih
+    refine ⟨?_, ?_⟩
+    · show VG.Proof.Divstep52.step _ (run halfDelta s n) = _
+      rw [h1]; simp [VG.Proof.Divstep52.step, VG.Proof.Divstep52.halfDelta, VG.Proof.Divstep52.halfKind,
+        VG.Proof.Divstep52.bit]; ring
+    · rw [VG.Proof.Divstep52.mat_succ, h2, h1]
+      simp [VG.Proof.Divstep52.stepMat, Mat.mul, pow_succ, mul_comm]
+
 /-- What holds before a pass (or the finish): the update takes the lanes `X` by `T` to `s`'s `f`, `g`
 and to `d`, `e` that track them (`d x ≡ c f`), the pass's words are `s`'s. -/
 def PInv (M x c B : Int) (P : PIn) (s : DS) : Prop :=
   ∃ (X : Nat → Int) (T : Mat), Consts M P.U ∧ Mtx P.U T ∧ (∀ k, k < 4 → Rep (fun j => P.U.x j k) (X k)) ∧
     |X 0| ≤ M ∧ |X 1| ≤ M ∧ |X 2| ≤ B ∧ |X 3| ≤ B ∧
     2 ^ 52 * s.f = T.u * X 0 + T.v * X 1 ∧ 2 ^ 52 * s.g = T.q * X 0 + T.r * X 1 ∧
-    Tracks M x c (X 0) (X 2) ∧ Tracks M x c (X 1) (X 3) ∧ P.OfState s
+    Tracks M x c (X 0) (X 2) ∧ Tracks M x c (X 1) (X 3) ∧ P.OfState s ∧
+    (x = 0 → X 1 = 0 ∧ M ∣ X 2 ∧ T.v = 0 ∧ T.q = 0)
 
 theorem abs_le_of_row {u v a b M : Int} (h : |u| + |v| ≤ 2 ^ 52) (ha : |a| ≤ M) (hb : |b| ≤ M) {F : Int}
     (hF : 2 ^ 52 * F = u * a + v * b) : |F| ≤ M := by
@@ -162,8 +177,8 @@ theorem PInv.lanes {M x c B : Int} {P : PIn} {s : DS} (h : PInv M x c B P s) (hM
     (hBM : B + M < (2 ^ 52) ^ 7 * 2 ^ 51) (hMM : M + M < (2 ^ 52) ^ 7 * 2 ^ 51) :
     ∃ D E, Rep (fun j => P.U.outW j 0) s.f ∧ Rep (fun j => P.U.outW j 1) s.g ∧
       Rep (fun j => P.U.outW j 2) D ∧ Rep (fun j => P.U.outW j 3) E ∧ |s.f| ≤ M ∧ |s.g| ≤ M ∧
-      |D| ≤ B + M ∧ |E| ≤ B + M ∧ Tracks M x c s.f D ∧ Tracks M x c s.g E := by
-  obtain ⟨X, T, hC, hT, hX, b0, b1, b2, b3, hf, hg, td, te, -⟩ := h
+      |D| ≤ B + M ∧ |E| ≤ B + M ∧ Tracks M x c s.f D ∧ Tracks M x c s.g E ∧ (x = 0 → s.g = 0 ∧ M ∣ D) := by
+  obtain ⟨X, T, hC, hT, hX, b0, b1, b2, b3, hf, hg, td, te, -, hz⟩ := h
   have rows := hT.2.2.2.2.2.2.1
   have s0 : sel4 177 0 = 1 := by decide
   have s1 : sel4 177 1 = 0 := by decide
@@ -185,7 +200,13 @@ theorem PInv.lanes {M x c B : Int} {P : PIn} {s : DS} (h : PInv M x c B P s) (hM
   have r0 : R0 = s.f := mul_left_cancel₀ p0.ne' (by rw [e0, hf]; ring)
   have r1 : R1 = s.g := mul_left_cancel₀ p0.ne' (by rw [e1, hg]; ring)
   subst r0 r1
-  refine ⟨D, E, h0, h1, h2, h3, abs_le_of_row rows.1 b0 b1 hf, abs_le_of_row rows.2 b0 b1 hg, d2, d3, ?_, ?_⟩
+  refine ⟨D, E, h0, h1, h2, h3, abs_le_of_row rows.1 b0 b1 hf, abs_le_of_row rows.2 b0 b1 hg, d2, d3, ?_, ?_,
+    fun hx => ?_⟩
+  rotate_left 2
+  · obtain ⟨z1, ⟨k2, hk2⟩, z3, z4⟩ := hz hx
+    rw [z1, z4] at hg; rw [z3, hk2] at e2
+    refine ⟨mul_left_cancel₀ p0.ne' (by rw [hg]; ring), ?_⟩
+    exact VG.Proof.Divstep52.odd_dvd_of_dvd_pow_mul hMo 52 ⟨T.u * k2 + (P.U.t 2).toNat, by rw [e2]; ring⟩
   · exact Tracks.update (N := 52) (k := 52) (a := 1) hMo td te hf
       ⟨(P.U.t 2).toNat, by rw [e2]; ring⟩ ⟨0, by ring⟩
   · exact Tracks.update (N := 52) (k := 52) (a := 1) hMo td te hg
@@ -232,11 +253,11 @@ theorem mtx_next (P : PIn) {s : DS} (h : P.OfState s) (ho : s.f % 2 = 1) (hy : |
 theorem PInv.next {M x c B : Int} {P : PIn} {s : DS} (h : PInv M x c B P s) (hM : 0 ≤ M) (hMo : M % 2 = 1)
     (hBM : B + M < (2 ^ 52) ^ 7 * 2 ^ 51) (hMM : M + M < (2 ^ 52) ^ 7 * 2 ^ 51) (ho : s.f % 2 = 1)
     (hy : |s.y| + 51 ≤ 2 ^ 62) : PInv M x c (B + M) P.next (nextState s) := by
-  obtain ⟨D, E, h0, h1, h2, h3, bf, bg, bd, be, td, te⟩ := h.lanes hM hMo hBM hMM
-  obtain ⟨X, T, hC, -, -, -, -, -, -, -, -, -, -, hs⟩ := h
+  obtain ⟨D, E, h0, h1, h2, h3, bf, bg, bd, be, td, te, hz⟩ := h.lanes hM hMo hBM hMM
+  obtain ⟨X, T, hC, -, -, -, -, -, -, -, -, -, -, hs, -⟩ := h
   obtain ⟨sf, sg⟩ := VG.Proof.Divstep52.mat_spec halfDelta s ho 51
   refine ⟨fun k => [s.f, s.g, D, E].getD k 0, nextMat s, hC, mtx_next P hs ho hy, fun k hk => ?_, bf, bg, bd, be,
-    ?_, ?_, td, te, next_ofState P hs ho hy h0 h1⟩
+    ?_, ?_, td, te, next_ofState P hs ho hy h0 h1, fun hx => ?_⟩
   · have hk' : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
     rcases hk' with rfl | rfl | rfl | rfl
     · exact h0
@@ -247,5 +268,54 @@ theorem PInv.next {M x c B : Int} {P : PIn} {s : DS} (h : PInv M x c B P s) (hM 
     linear_combination (-2 : Int) * sf
   · show 2 ^ 52 * -(run halfDelta s 51).g = -2 * (mat halfDelta s 51).q * s.f + -2 * (mat halfDelta s 51).r * s.g
     linear_combination (-2 : Int) * sg
+  · obtain ⟨g0, dd⟩ := hz hx
+    have m0 := (run_g_zero s g0 51).2
+    refine ⟨g0, dd, ?_, ?_⟩
+    · show -2 * (mat halfDelta s 51).v = 0; rw [m0]; rfl
+    · show -2 * (mat halfDelta s 51).q = 0; rw [m0]; rfl
+
+/-- `n` passes keep the invariant. -/
+theorem PInv.iter {M x c : Int} (hM : 0 ≤ M) (hMo : M % 2 = 1) (hMM : M + M < (2 ^ 52) ^ 7 * 2 ^ 51) :
+    ∀ (n : Nat) {B : Int} {P : PIn} {s : DS}, PInv M x c B P s → s.f % 2 = 1 → |s.y| + 51 * n ≤ 2 ^ 62 →
+      B + n * M < (2 ^ 52) ^ 7 * 2 ^ 51 →
+      PInv M x c (B + n * M) (Nat.repeat PIn.next n P) (Nat.repeat nextState n s) ∧
+        (Nat.repeat nextState n s).f % 2 = 1 ∧ |(Nat.repeat nextState n s).y| ≤ |s.y| + 51 * n
+  | 0, B, P, s, h, ho, _, _ => ⟨by simp only [Nat.repeat, Nat.cast_zero, zero_mul, add_zero]; exact h, ho,
+    by simp [Nat.repeat]⟩
+  | n + 1, B, P, s, h, ho, hy, hb => by
+    obtain ⟨ih, io, iy⟩ := PInv.iter hM hMo hMM n h ho (by omega) (by push_cast at hb; nlinarith)
+    have hy' : |(Nat.repeat nextState n s).y| + 51 ≤ 2 ^ 62 := by push_cast at hy; omega
+    refine ⟨?_, ?_, ?_⟩
+    · have := ih.next hM hMo (by push_cast at hb; linarith) hMM io hy'
+      obtain e : B + ((n + 1 : Nat) : Int) * M = B + n * M + M := by push_cast; ring
+      exact e ▸ this
+    · show (-(run halfDelta (Nat.repeat nextState n s) 51).f) % 2 = 1
+      have := VG.Proof.Divstep52.run_odd halfDelta _ io 51
+      omega
+    · rewrite [show Nat.repeat nextState (n + 1) s = nextState (Nat.repeat nextState n s) from rfl]
+      have := VG.Proof.Divstep52.run_y_abs_le halfDelta (Nat.repeat nextState n s) 51
+      simp only [nextState]; push_cast; omega
+
+theorem state_eta (s : DS) : (⟨s.y, s.f, s.g⟩ : DS) = s := rfl
+
+/-- `n` passes' states are the steps', up to sign. -/
+theorem repeat_nextState (s : DS) (ho : s.f % 2 = 1) :
+    ∀ n, ∃ σ : Int, (σ = 1 ∨ σ = -1) ∧ Nat.repeat nextState n s =
+      ⟨(run halfDelta s (51 * n)).y, σ * (run halfDelta s (51 * n)).f, σ * (run halfDelta s (51 * n)).g⟩
+  | 0 => ⟨1, Or.inl rfl, by simp only [Nat.repeat, one_mul, run]⟩
+  | n + 1 => by
+    obtain ⟨σ, hσ, ih⟩ := repeat_nextState s ho n
+    have ha : run halfDelta s (51 * (n + 1)) = run halfDelta (run halfDelta s (51 * n)) 51 := by
+      rw [show 51 * (n + 1) = 51 * n + 51 by ring, VG.Proof.Divstep52.run_add]; rfl
+    have ro := VG.Proof.Divstep52.run_odd halfDelta s ho (51 * n)
+    show ∃ σ, _ ∧ nextState (Nat.repeat nextState n s) = _
+    rw [ih, ha]
+    rcases hσ with rfl | rfl
+    · refine ⟨-1, Or.inr rfl, ?_⟩
+      simp only [one_mul, state_eta, nextState, neg_mul, one_mul]
+    · refine ⟨1, Or.inl rfl, ?_⟩
+      have := (VG.Proof.Divstep52.run_mat_neg halfDelta (run halfDelta s (51 * n)) ro 51).1
+      simp only [neg_mul, one_mul, nextState] at this ⊢
+      rw [this]; simp
 
 end VG.Proof.Weierstrass.X86_64.Inv52
