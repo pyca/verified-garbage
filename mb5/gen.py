@@ -10,15 +10,27 @@ for l in src[start + 1:]:
     body.append(s)
 excl = set(map(int, open('excl.txt').read().split()))
 out = ['\t.text']
-def emit(name, b, ins, tail):
-    # b ends with 'umov x19, v22.d[1]'
-    assert b[-1].startswith('umov x19')
-    core = b[:-1]
-    n = len(core); k = len(ins); o = []; idx = 0
+def weave(core, ins, lo, hi):
+    """spread ins over core positions [lo*n, hi*n)"""
+    n = len(core); k = len(ins)
+    if k == 0: return list(core)
+    s0, s1 = int(lo * n), int(hi * n)
+    span = max(1, s1 - s0)
+    o = []; idx = 0
     for t, l in enumerate(core):
         o.append(l)
-        while idx < k and idx * n < (t + 1) * k: o.append(ins[idx]); idx += 1
-    o += ins[idx:] + tail + [b[-1]]
+        if t >= s0:
+            while idx < k and idx * span < (t - s0 + 1) * k: o.append(ins[idx]); idx += 1
+    return o + ins[idx:]
+def emit(name, b, ins, tail, nlo=0.0, nhi=1.0, tlo=None, thi=1.0):
+    assert b[-1].startswith('umov x19')
+    core = b[:-1]
+    o = weave(core, ins, nlo, nhi)
+    if tlo is None: o = o + tail
+    else:
+        # weave the tail among the scalar lines after position tlo of o (only among scalar lines, not NEON)
+        o = weave(o, tail, tlo, thi)
+    o = o + [b[-1]]
     out.extend([f"\t.globl {name}", "\t.p2align 6", f"{name}:"] + ['\t' + x for x in o] + ['\tret'])
     return len(o)
 emit('base', body, [], [])
@@ -26,6 +38,11 @@ nb = neon_block(); st = scalar_tail()
 cut = [l for i, l in enumerate(body) if i not in excl]
 print('split: scalar', len(cut), 'neon', len(nb), 'tail', len(st))
 emit('split', cut, nb, st)
+emit('front', cut, nb, st, 0.0, 0.6)
+
+
+emit('notail', cut, nb, [], 0.0, 0.6)
+emit('front35', cut, nb, st, 0.0, 0.35)
 open('k.s', 'w').write('\n'.join(out) + '\n')
 
 out2 = ['\t.globl run','\t.p2align 6','run:',
@@ -40,5 +57,6 @@ out2 = ['\t.globl run','\t.p2align 6','run:',
  '\tldp x29, x30, [sp], #192','\tret']
 open('k.s', 'a').write('\n'.join(out2) + '\n')
 with open('v.h', 'w') as f:
-    f.write('extern void base(void); extern void split(void);\n')
-    f.write('static struct {const char*n; void(*f)(void); int m, e;} V[]={{"base",base,%d,0},{"split",split,%d,%d}};\n' % (len(body), len(cut), len(nb) + len(st)))
+    names = ['base', 'split', 'front', 'notail', 'front35']
+    for nm in names: f.write('extern void %s(void);\n' % nm)
+    f.write('static struct {const char*n; void(*f)(void); int m, e;} V[]={' + ','.join('{"%s",%s,%d,%d}' % (nm, nm, len(cut), len(nb)) for nm in names) + '};\n')
