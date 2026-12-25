@@ -474,19 +474,17 @@ theorem vq_ok (t : State) (d : VReg) :
 theorem k60v : (0x1000000000000000 : BitVec 64) = (1 : BitVec 64) <<< (60 : Nat) := by decide
 
 /-- The header's stores of the registers and constants. -/
-def hdrA (C : Cfg) : List Instr :=
+def hdrA : List Instr :=
   [.store (fr SAV) .rbx, .store (fr (SAV + 8)) .r12, .store (fr (SAV + 16)) .r13,
     .store (fr (SAV + 24)) .r15, .movImm64 .r15 0xfffffffffffff,
-    .movImm64 .rax 0x8000000000000, .store (fr BIASC) .rax, .movImm64 .rax 0x1000000000000000, .store (fr K60) .rax,
-    .storeImm (fr CNT) (BitVec.ofNat 32 C.passes)]
+    .movImm64 .rax 0x8000000000000, .store (fr BIASC) .rax, .movImm64 .rax 0x1000000000000000, .store (fr K60) .rax]
 
 theorem hdrA_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hs : WS C s0 base Z) :
-    WP isa (.block (hdrA C)) s0 fun t =>
+    WP isa (.block hdrA) s0 fun t =>
       SK base Z s0 t ∧ restM t = restM s0 ∧ GKeep [.rax, .r15] s0 t ∧ t.gpr .r15 = MASK52 ∧
       sl t.mem (s0.gpr .rdi) K60 64 = (1 : BitVec 64) <<< (60 : Nat) ∧ sl t.mem (s0.gpr .rdi) SAV 64 = s0.gpr .rbx ∧
       sl t.mem (s0.gpr .rdi) (SAV + 8) 64 = s0.gpr .r12 ∧ sl t.mem (s0.gpr .rdi) (SAV + 16) 64 = s0.gpr .r13 ∧
       sl t.mem (s0.gpr .rdi) (SAV + 24) 64 = s0.gpr .r15 ∧ sl t.mem (s0.gpr .rdi) BIASC 64 = 0x8000000000000 ∧
-      sl t.mem (s0.gpr .rdi) CNT 64 = (BitVec.ofNat 32 C.passes).signExtend 64 ∧
       ∀ o, o % 8 = 0 → o + 8 ≤ FRAME → o ≠ K60 → o ≠ CNT → o ≠ BIASC → o ≠ SAV → o ≠ SAV + 8 →
         o ≠ SAV + 16 → o ≠ SAV + 24 → sl t.mem (s0.gpr .rdi) o 64 = sl s0.mem (s0.gpr .rdi) o 64 := by
   have hF := hs.frame
@@ -496,11 +494,10 @@ theorem hdrA_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hs : WS C s0 bas
   have w3 := fr_wr hF (o := SAV + 16) (k := 8) (by decide)
   have w4 := fr_wr hF (o := SAV + 24) (k := 8) (by decide)
   have w5 := fr_wr hF (o := BIASC) (k := 8) (by decide)
-  have w6 := fr_wr hF (o := CNT) (k := 8) (by decide)
   unfold hdrA
-  irun [store64_setMem, ea_fr, w0, w1, w2, w3, w4, w5, w6, gpr_setMem, wr_setMem, rd_setMem, RegUpd.wr_setReg,
+  irun [store64_setMem, ea_fr, w0, w1, w2, w3, w4, w5, gpr_setMem, wr_setMem, rd_setMem, RegUpd.wr_setReg,
     RegUpd.gpr_setReg]
-  refine ⟨⟨?_, ?_, ?_, ?_, fun d hd => ?_⟩, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+  refine ⟨⟨?_, ?_, ?_, ?_, fun d hd => ?_⟩, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     fun o h8 ho n0 n1 n2 n3 n4 n5 n6 => ?_⟩
   all_goals try simp only [mem_setMem]
   · simp only [gpr_setMem, RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte]
@@ -877,7 +874,7 @@ def lnc (C : Cfg) (l b : Nat) : List Instr :=
 def zrc : List Instr := (List.range 8).map fun j => .storeImm (fr (STG + 32 * j + 16)) 0
 def evc : List Instr := (List.range 8).map fun j => .evLoad (xr j) (fr (STG + 32 * j))
 
-theorem start_eq (C : Cfg) : start C = adi C ++ hdrA C ++ (hdrV C ++ (hdrD ++ (mvc C ++ (lnc C 0 C.mo ++ (lnc C 1 C.x ++
+theorem start_eq (C : Cfg) : start C = adi C ++ hdrA ++ (hdrV C ++ (hdrD ++ (mvc C ++ (lnc C 0 C.mo ++ (lnc C 1 C.x ++
     (lnc C 3 C.st ++ (zrc ++ (evc ++ ([ebin .vpaddq (xr 7) (xr 7) BIASV] ++ (c4 ++ lw C)))))))))) := by
   simp only [start, adi, hdrA, hdrV, hdrD, mvc, lnc, zrc, evc, c4, lw, List.append_assoc, List.cons_append,
     List.nil_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]

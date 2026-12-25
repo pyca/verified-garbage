@@ -80,6 +80,7 @@ def vr (n : Nat) : VReg :=
 
 /-- `2^60`, the bias of `B`. -/
 def K60 : Nat := 0
+/-- Free: the count of passes is in `xmm1` (`cntInit`). -/
 def CNT : Nat := 8
 def CSAVE : Nat := 16
 def G0 : Nat := 24
@@ -348,8 +349,7 @@ def start : List Instr :=
   [.alu .add .rdi (.imm (BitVec.ofNat 32 C.fb)), .store (fr SAV) .rbx, .store (fr (SAV + 8)) .r12, .store (fr (SAV + 16)) .r13,
     .store (fr (SAV + 24)) .r15, .movImm64 .r15 0xfffffffffffff,
     .movImm64 .rax 0x8000000000000, .store (fr BIASC) .rax,
-    .movImm64 .rax 0x1000000000000000, .store (fr K60) .rax,
-    .storeImm (fr CNT) (BitVec.ofNat 32 C.passes)] ++
+    .movImm64 .rax 0x1000000000000000, .store (fr K60) .rax] ++
   bcast MASKV 0xfffffffffffff ++ bcast BIASV 0x8000000000000 ++
   [.mov .rax (.mem (wsm C C.minv)), .alu .and .rax (.reg .r15), .eop (.vmovq MINVV .rax),
     .eop (.vpbroadcastq MINVV MINVV), ebin .vpxorq ZERO ZERO ZERO,
@@ -426,12 +426,17 @@ def finish : List Instr :=
     .alu .sub .rdi (.imm (BitVec.ofNat 32 C.fb)), .mov32 .rax (.imm 0), .kmovwK .k1 .rax, .kmovwK .k2 .rax,
     .vop .vzeroupper]
 
-/-- The count of passes left, down by one, in `rax` (free between passes), which leaves `ZF` set
-at zero: the count stays public, as a constant-time check sees it. -/
-def cntDec : List Instr := [.mov .rax (.mem (fr CNT)), .alu .sub .rax (.imm 1), .store (fr CNT) .rax]
+/-- The count of passes, in `xmm1`, which nothing else uses: in a register rather than a slot,
+so that a constant-time check that knows nothing of the working space's slots (ECDSA
+verification's) still sees it as public. -/
+def cntInit : List Instr := [.mov32 .rax (.imm (C.passes : Int)), .xop (.movq .xmm1 .rax)]
+
+/-- The count of passes left, down by one, through `rax` (free between passes), which leaves `ZF`
+set at zero. -/
+def cntDec : List Instr := [.vmovqR .rax .xmm1, .alu .sub .rax (.imm 1), .xop (.movq .xmm1 .rax)]
 
 /-- The inversion. -/
 def code : Prog isa :=
-  .seq (.block (start C)) (.seq (.loop (.block (pass ++ cntDec)) .ne) (.block (finish C)))
+  .seq (.block (start C ++ cntInit C)) (.seq (.loop (.block (pass ++ cntDec)) .ne) (.block (finish C)))
 
 end VG.Impl.Weierstrass.X86_64.Inv52
