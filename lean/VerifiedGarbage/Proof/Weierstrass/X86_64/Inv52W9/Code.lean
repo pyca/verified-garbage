@@ -612,4 +612,50 @@ theorem code_ws (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .rd
     refine ⟨x * a + f * b, ?_⟩
     linear_combination (x : Int) * ha + f * hb + (st : Int) * hff
 
+/-! ## The contract -/
+
+theorem val9_wordsVal (m : Mem) (base : Addr) (o : Nat) :
+    val9 (fun i => (Wb m base o i).toNat) = VG.Proof.Mont.wordsVal m base o 9 := by
+  simp only [val9, Wb, wd, VG.Proof.Mont.wordsVal, Nat.mul_zero, Nat.add_zero, Nat.mul_one, Nat.add_assoc,
+    Nat.reduceMul, Nat.reduceAdd]
+
+/-- The nine-word IFMA inversion is sound for every prime modulus. -/
+theorem invSoundsI9 : InvSoundsI9 := by
+  intro m _ hpr C base size hL hm2 h521 hR s hs hmo hx hst hmi
+  have hodd : m % 2 = 1 := by
+    rcases Nat.even_or_odd m with ⟨k, hk⟩ | ⟨k, hk⟩
+    · exact absurd (hpr.eq_one_or_self_of_dvd 2 ⟨k, by omega⟩) (by omega)
+    · omega
+  have hsm : VG.Impl.Weierstrass.X86_64.Inv52W9.seed m < m := by unfold VG.Impl.Weierstrass.X86_64.Inv52W9.seed; exact Nat.mod_lt _ (by omega)
+  have hmi52 : (wd s.mem base C.minv).toNat * (wd s.mem base C.mo).toNat % 2 ^ 52 = 2 ^ 52 - 1 := by
+    show (VG.Proof.Mont.word s.mem base C.minv).toNat * (VG.Proof.Mont.word s.mem base C.mo).toNat % 2 ^ 52 = _
+    rw [← Nat.mod_mod_of_dvd _ (by decide : 2 ^ 52 ∣ 2 ^ 64), hmi]
+    norm_num
+  refine (code_ws C hs.rdi hs.wr hs.nowrap hL.fb hL.fb31 hL.mo hL.x hL.st hL.minv hL.out hL.amo hL.ax hL.ast hL.ami
+    hL.aout hL.p1 hL.p2 (M := m) (x := VG.Proof.Mont.wordsVal s.mem base C.x 9) (st := VG.Impl.Weierstrass.X86_64.Inv52W9.seed m)
+    (by rw [val9_wordsVal]; exact hmo) (val9_wordsVal _ _ _) (by rw [val9_wordsVal]; exact hst) hx hsm hodd (by omega)
+    hmi52).mono fun t ⟨b1, _, _, _, _, b6, b7, b8, b9, U, lt, z, g⟩ => ⟨⟨fun r hr => ?_, b8, b9⟩, U, lt, ?_⟩
+  · cases r <;> first | exact b1 | exact b6 | exact b7 | exact absurd (by decide) hr
+  · refine VG.Proof.Weierstrass.X86_64.Inv52.toM_of_dvd (invToM_of_prime hpr) hm2 hR hx z
+      (fun h0 => (hpr.coprime_of_lt h0 hx).symm) fun h0 => ?_
+    have hg := g (hpr.coprime_of_lt h0 hx)
+    have hs' : (m : Int) ∣ 2 ^ 19 * (VG.Impl.Weierstrass.X86_64.Inv52W9.R576 : Int) ^ 2 - VG.Impl.Weierstrass.X86_64.Inv52W9.seed m := by
+      refine ⟨(2 ^ 19 * VG.Impl.Weierstrass.X86_64.Inv52W9.R576 ^ 2 / m : Nat), ?_⟩
+      have := Nat.mod_add_div (2 ^ 19 * VG.Impl.Weierstrass.X86_64.Inv52W9.R576 ^ 2) m
+      unfold VG.Impl.Weierstrass.X86_64.Inv52W9.seed
+      generalize VG.Impl.Weierstrass.X86_64.Inv52W9.R576 = R at this ⊢
+      generalize 2 ^ 19 * R ^ 2 % m = r at this ⊢
+      generalize 2 ^ 19 * R ^ 2 / m = q at this ⊢
+      have h' : ((2 ^ 19 * R ^ 2 : Nat) : Int) = ((r + m * q : Nat) : Int) := by rw [this]
+      push_cast at h' ⊢
+      linear_combination h'
+    have h2 : (m : Int) ∣ 2 ^ 19 * (((VG.Impl.Weierstrass.X86_64.Inv52W9.R576 : Nat) : Int) ^ 2 -
+        (VG.Proof.Mont.wordsVal t.mem base C.out 9 : Int) * (VG.Proof.Mont.wordsVal s.mem base C.x 9 : Int)) := by
+      obtain ⟨a, ha⟩ := hg
+      obtain ⟨b, hb⟩ := hs'
+      exact ⟨b - a, by push_cast; linear_combination hb - ha⟩
+    have h3 := VG.Proof.Weierstrass.X86_64.Inv52.cancel_pow2' hpr hm2 h2
+    rw [VG.Impl.Weierstrass.X86_64.Inv52W9.R576] at h3
+    exact_mod_cast h3
+
 end VG.Proof.Weierstrass.X86_64.Inv52W9

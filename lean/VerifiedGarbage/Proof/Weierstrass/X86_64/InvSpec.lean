@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv52
+public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv52W9
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Pow
 public import VerifiedGarbage.Proof.Weierstrass.Law
 public import VerifiedGarbage.Proof.Framework.IsPrime
@@ -130,6 +131,40 @@ def InvSoundI (m : Nat) [NeZero m] : Prop :=
 
 /-- The IFMA inversion is sound for every prime modulus (`invSoundsI`, `Inv52/Code.lean`). -/
 def InvSoundsI : Prop := ∀ {m : Nat} [NeZero m], IsPrime m → InvSoundI m
+
+/-- The nine-word IFMA inversion's slots (`Inv52.Cfg`, `Inv52W9.code`): as `Lay52`'s, of nine words,
+with its larger working area (`Inv52W9.FRAME` bytes at `fb`) and its passes enough for 1201 divsteps. -/
+structure Lay52W9 (C : Inv52.Cfg) (size : Nat) : Prop where
+  fb : C.fb + Inv52W9.FRAME ≤ size
+  fb31 : C.fb < 2 ^ 31
+  mo : C.mo + 72 ≤ size
+  x : C.x + 72 ≤ size
+  st : C.st + 72 ≤ size
+  minv : C.minv + 8 ≤ size
+  out : C.out + 72 ≤ size
+  amo : C.mo + 72 ≤ C.fb ∨ C.fb + Inv52W9.FRAME ≤ C.mo
+  ax : C.x + 72 ≤ C.fb ∨ C.fb + Inv52W9.FRAME ≤ C.x
+  ast : C.st + 72 ≤ C.fb ∨ C.fb + Inv52W9.FRAME ≤ C.st
+  ami : C.minv + 8 ≤ C.fb ∨ C.fb + Inv52W9.FRAME ≤ C.minv
+  aout : C.out + 72 ≤ C.fb ∨ C.fb + Inv52W9.FRAME ≤ C.out
+  p1 : 24 ≤ C.passes
+  p2 : C.passes ≤ 28
+
+/-- The nine-word IFMA inversion (`Inv52W9.code`) leaves `[out] = [x]^(m - 2)` (in Montgomery form,
+`R = 2^576`), for `m` below `2^521`, writing only its working area and `out`: `invSoundsI9` for a
+prime `m` (`Inv52W9/Code.lean`). -/
+def InvSoundI9 (m : Nat) [NeZero m] : Prop :=
+  ∀ {C : Inv52.Cfg} {base : Addr} {size : Nat}, Lay52W9 C size → 2 < m → m < 2 ^ 521 → UnitMod m (2 ^ 576) →
+    ∀ {s : State}, Scr s base size → wordsVal s.mem base C.mo 9 = m → wordsVal s.mem base C.x 9 < m →
+      wordsVal s.mem base C.st 9 = Inv52W9.seed m →
+      ((word s.mem base C.minv).toNat * (word s.mem base C.mo).toNat) % 2 ^ 64 = 2 ^ 64 - 1 →
+      WP isa (Inv52W9.code C) s fun s' =>
+        KeepRegs (invClob 9) s s' ∧ Unch base [(C.fb, Inv52W9.FRAME), (C.out, 72)] s.mem s'.mem ∧
+        wordsVal s'.mem base C.out 9 < m ∧
+        toM m (2 ^ 576) (wordsVal s'.mem base C.out 9) = toM m (2 ^ 576) (wordsVal s.mem base C.x 9) ^ (m - 2)
+
+/-- The nine-word IFMA inversion is sound for every prime modulus (`invSoundsI9`, `Inv52W9/Code.lean`). -/
+def InvSoundsI9 : Prop := ∀ {m : Nat} [NeZero m], IsPrime m → InvSoundI9 m
 
 /-- The group law of `C` and the soundness of the inversions, as a value: what a
 curve's proofs on x86-64 take (`Proof/<Curve>/X86_64/Law.lean`), as `HasLaw` is
