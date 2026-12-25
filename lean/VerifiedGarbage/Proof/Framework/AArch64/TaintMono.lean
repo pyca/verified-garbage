@@ -90,10 +90,10 @@ def gprDst : Instr → Option Reg
   | .rev32 d _ | .rev d _ | .clz _ d _ | .rbit _ d _ | .addSp d _ | .subSp d _ | .movz _ d .. | .movn _ d .. | .movk _ d .. | .ldr _ d .. | .ldrb d ..
   | .subsImm d .. | .mov d _ | .movBitmask d .. | .movZr d | .ldrh d .. | .ldrsh d .. | .ldurh d ..
   | .subsImm32 d .. | .subsImm12 _ d .. | .addImm12 _ d .. | .subImm12 _ d .. | .addShift _ _ d .. | .subShift _ _ d .. | .addsShift _ _ d .. | .subsShift _ _ d ..
-  | .logicShift _ _ _ d .. | .bic _ d .. | .andImm32 d .. | .andsImm d .. | .orrImm d .. | .eorImm d .. | .mov32 d _ | .neg d _ | .asr _ d ..
+  | .logicShift _ _ _ d .. | .bic _ d .. | .andImm32 d .. | .orrImm32 d .. | .eorImm32 d .. | .andsImm d .. | .orrImm d .. | .eorImm d .. | .mov32 d _ | .neg d _ | .neg32 d _ | .asr _ d ..
   | .shiftv _ _ d .. | .ubfx d .. | .bfxil d .. | .ldur _ d .. | .ldrR _ d .. | .ldrshR d _ _ | .ldpqPost _ _ d _ | .stpqPost _ _ d _ | .ld1Post _ d
   | .strPost _ _ d _ | .ldrdPost _ d _ | .ld1PostR _ d _ | .ld1x4Post _ d | .ld1rPost _ d | .st1Post _ d | .st1PostR _ d _ | .st1x4Post _ d
-  | .ldrSp d _ | .ldrbSp d _ | .umov _ d .. | .umovH d .. | .umovB d .. | .fmovXD d _ | .fmovWS d _ | .pop d | .mrsDit d | .ldrTbl _ d .. => some d
+  | .ldrSp d _ | .ldrbSp d _ | .ldrSp32 d _ | .umov _ d .. | .umovH d .. | .umovB d .. | .fmovXD d _ | .fmovWS d _ | .pop d | .mrsDit d | .ldrTbl _ d .. => some d
   | _ => none
 
 /-- `i` writes no register of `F`. -/

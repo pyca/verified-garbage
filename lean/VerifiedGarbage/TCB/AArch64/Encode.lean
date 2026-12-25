@@ -409,8 +409,9 @@ def Instr.encode : Instr → Option (List Nat)
   -- shift 0 Rm imm6 Rn Rd`.
   | .addShift st sz d n m sh => shifted 0x0B000000 st sz d.index n.index m.index sh
   | .subShift st sz d n m sh => shifted 0x4B000000 st sz d.index n.index m.index sh
-  -- "NEG (shifted register)", 64-bit, no shift: SUB with `Rn = 31`.
+  -- "NEG (shifted register)", 64- and 32-bit, no shift: SUB with `Rn = 31`.
   | .neg d m => some [0x4B000000 ||| sf .x ||| rdnm d.index r31 m.index]
+  | .neg32 d m => some [0x4B000000 ||| sf .w ||| rdnm d.index r31 m.index]
   | .addsShift st sz d n m sh => shifted 0x2B000000 st sz d.index n.index m.index sh
   | .cmpShift st sz n m sh => shifted 0x6B000000 st sz r31 n.index m.index sh
   | .subsShift st sz d n m sh => shifted 0x6B000000 st sz d.index n.index m.index sh
@@ -478,6 +479,9 @@ def Instr.encode : Instr → Option (List Nat)
   | .andsImm d n bitN immr imms => bitmask 0xF2000000 d.index n.index bitN immr imms
   | .orrImm d n bitN immr imms => bitmask 0xB2000000 d.index n.index bitN immr imms
   | .eorImm d n bitN immr imms => bitmask 0xD2000000 d.index n.index bitN immr imms
+  -- "ORR (immediate)" and "EOR (immediate)" (`opc = 10`), 32-bit.
+  | .orrImm32 d n immr imms => bitmask 0x32000000 d.index n.index 0 immr imms
+  | .eorImm32 d n immr imms => bitmask 0x52000000 d.index n.index 0 immr imms
   -- "MOV (register)", 64-bit: ORR (shifted register), no shift, `Rn = 31`.
   | .mov d n => some [0x2A000000 ||| sf .x ||| rdnm d.index r31 n.index]
   | .mov32 d n => some [0x2A000000 ||| sf .w ||| rdnm d.index r31 n.index]
@@ -560,8 +564,10 @@ def Instr.encode : Instr → Option (List Nat)
   | .ldr sz t n off => ldst (if sz == .x then 0xF9400000 else 0xB9400000) sz.bytes t.index n.index off
   | .str sz t n off => ldst (if sz == .x then 0xF9000000 else 0xB9000000) sz.bytes t.index n.index off
   | .ldrSp t off => ldst 0xF9400000 8 t.index r31 off
+  | .ldrSp32 t off => ldst 0xB9400000 4 t.index r31 off
   | .ldrbSp t off => ldst 0x39400000 1 t.index r31 off
   | .strSp t off => ldst 0xF9000000 8 t.index r31 off
+  | .strSp32 t off => ldst 0xB9000000 4 t.index r31 off
   | .strbSp t off => ldst 0x39000000 1 t.index r31 off
   -- `str xzr`: `Rt = 31`.
   | .strz n off => ldst 0xF9000000 8 r31 n.index off

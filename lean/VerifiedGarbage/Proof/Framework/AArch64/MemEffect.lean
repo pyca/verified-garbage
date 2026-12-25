@@ -54,6 +54,7 @@ def stores : Instr → List (Base × Nat × Nat × Src)
   | .strq t n off => [(.reg n, off, 16, .vec t)]
   | .stpq t1 t2 n off => [(.reg n, off, 16, .vec t1), (.reg n, off + 16, 16, .vec t2)]
   | .strSp t off => [(.sp, off, 8, .gpr t)]
+  | .strSp32 t off => [(.sp, off, 4, .gpr t)]
   | .strbSp t off => [(.sp, off, 1, .gpr t)]
   | .stur ms t n imm9 => [(.reg n, (imm9.signExtend 64).toNat, ms.bytes, .gpr t)]
   | .strR ms t n m sc => [(.idx n m (if sc then ms.log else 0), 0, ms.bytes, .gpr t)]
@@ -216,7 +217,7 @@ theorem exec_mem {i : Instr} {s s' : State} (h : exec i s = some s') :
       split at h <;> [skip; cases h]
       obtain rfl := Option.some.inj h
       simp [stores, writeAll, Base.val, Src.val]
-    case strSp t off | strbSp t off =>
+    case strSp t off | strbSp t off | strSp32 t off =>
       simp only [reduceExec] at h
       split at h <;> [skip; cases h]
       simp only [State.store] at h
@@ -271,7 +272,7 @@ theorem exec_mem {i : Instr} {s s' : State} (h : exec i s = some s') :
       simp only [reduceExec] at h
       obtain ⟨v, -, rfl⟩ := Option.map_eq_some_iff.mp h
       simp [stores, writeAll, State.setV]
-    case ldrSp t off | ldrbSp t off =>
+    case ldrSp t off | ldrbSp t off | ldrSp32 t off =>
       simp only [reduceExec] at h
       split at h <;> [skip; cases h]
       obtain ⟨v, -, rfl⟩ := Option.map_eq_some_iff.mp h

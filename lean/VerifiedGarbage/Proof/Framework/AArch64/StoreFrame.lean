@@ -27,7 +27,7 @@ namespace VG.AArch64
 def storesAt (ok : Nat → Bool) : Instr → Bool
   | .str .x _ .x3 d => ok d
   | .strq _ .x3 d => ok d && ok (d + 8)
-  | .str .. | .strb .. | .strh .. | .strSp .. | .strbSp .. | .strq .. | .stp .. | .stpq .. | .strz .. | .stpz .. | .stur .. | .strR .. | .sturq .. | .stpqPost .. | .strPost .. | .strdR .. | .strdZr .. | .st1 .. | .st1Post .. | .st1PostR .. | .st1x4 .. | .st1x4Post .. | .push _ | .pop _ | .pushPair .. | .popPair .. | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp | .alloc _ | .free _
+  | .str .. | .strb .. | .strh .. | .strSp .. | .strbSp .. | .strSp32 .. | .strq .. | .stp .. | .stpq .. | .strz .. | .stpz .. | .stur .. | .strR .. | .sturq .. | .stpqPost .. | .strPost .. | .strdR .. | .strdZr .. | .st1 .. | .st1Post .. | .st1PostR .. | .st1x4 .. | .st1x4Post .. | .push _ | .pop _ | .pushPair .. | .popPair .. | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp | .alloc _ | .free _
   | .allocDyn .. | .freeDyn _ | .blr _ => false
   | i => !clobbers i .x3
 
@@ -46,7 +46,7 @@ def Unstored (ok : Nat → Bool) (base a : Addr) : Prop :=
 private theorem exec_mem_of_noStore {i : Instr} {s s' : State} (h : exec i s = some s')
     (hi : Residue.isStore i = false) : s'.mem = s.mem := by
   cases i with
-  | str | strb | strh | strq | strz | stp | stpq | stpz | strSp | strbSp | stur | strR | sturq | stpqPost
+  | str | strb | strh | strq | strz | stp | stpq | stpz | strSp | strbSp | strSp32 | stur | strR | sturq | stpqPost
   | strPost | strdR | strdZr | st1 | st1Post | st1PostR | st1x4 | st1x4Post => cases hi
   | ldrdPost t n off => obtain ⟨_, rfl⟩ := exec_ldrdPost_eq h; rfl
   | ld1PostR t n m => obtain ⟨_, rfl⟩ := exec_ld1PostR_eq h; rfl
@@ -76,7 +76,7 @@ private theorem exec_mem_of_noStore {i : Instr} {s s' : State} (h : exec i s = s
     simp only [reduceExec, Option.map_eq_some_iff] at h
     obtain ⟨⟨_, _⟩, -, rfl⟩ := h
     rfl
-  | ldrSp t off | ldrbSp t off =>
+  | ldrSp t off | ldrbSp t off | ldrSp32 t off =>
     simp only [reduceExec] at h
     split at h <;> [skip; cases h]
     obtain ⟨v, -, rfl⟩ := Option.map_eq_some_iff.mp h

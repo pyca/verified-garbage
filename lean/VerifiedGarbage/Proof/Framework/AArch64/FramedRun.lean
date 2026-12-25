@@ -438,11 +438,13 @@ theorem exec_same {s : State} (h : SameBytes (s.rd ++ s.wr) (rd ++ wr)) (hw : Sa
   have hl := fun sz => load_same h (hsz sz)
   have hl₁ := load_same h (n := 1) (by decide)
   have hl₂ := load_same h (n := 2) (by decide)
+  have hl₄ := load_same h (n := 4) (by decide)
   have hl₈ := load_same h (n := 8) (by decide)
   have hl₁₆ := load_same h (n := 16) (by decide)
   have hs := fun sz => store_same (rd := rd) hw (hsz sz)
   have hs₁ := store_same (rd := rd) hw (n := 1) (by decide)
   have hs₂ := store_same (rd := rd) hw (n := 2) (by decide)
+  have hs₄ := store_same (rd := rd) hw (n := 4) (by decide)
   have hs₈ := store_same (rd := rd) hw (n := 8) (by decide)
   have hs₁₆ := store_same (rd := rd) hw (n := 16) (by decide)
   have hmz : ∀ ms : MemSize, 0 < ms.bytes := fun ms => by cases ms <;> decide
@@ -460,7 +462,7 @@ theorem exec_same {s : State} (h : SameBytes (s.rd ++ s.wr) (rd ++ wr)) (hw : Sa
     exact store_bind_same hw (by decide) _ _ fun _ h₁ => store_bind_same h₁ (by decide) _ _ fun _ h₂ =>
       store_bind_same h₂ (by decide) _ _ fun _ h₃ => by
         rw [store_same h₃ (by decide), Option.map_map, Option.map_map]; rfl
-  all_goals try simp only [reduceExec, hr, hg, ha, hv, hl, hl₁, hl₂, hl₈, hl₁₆, hs, hs₁, hs₂, hs₈, hs₁₆, hsp, hh, hlm, hsm, hr',
+  all_goals try simp only [reduceExec, hr, hg, ha, hv, hl, hl₁, hl₂, hl₄, hl₈, hl₁₆, hs, hs₁, hs₂, hs₄, hs₈, hs₁₆, hsp, hh, hlm, hsm, hr',
     Option.map_some, Option.map_none, Option.map_bind]
   all_goals try rfl
   case ld1x4 | ld1x4Post =>
@@ -474,7 +476,7 @@ theorem exec_same {s : State} (h : SameBytes (s.rd ++ s.wr) (rd ++ wr)) (hw : Sa
     rw [Function.comp_apply]; generalize s.load _ _ = o; cases o <;> rfl
   case ldurh | ldurq | ldur | ldrR | ldrshR | ld1Post | ldrdR | ld1 | ld1PostR | ld1rPost => generalize s.load _ _ = o; cases o <;> rfl
   all_goals rw [apply_ite (Option.map _)]; congr 1
-  case ldrSp | ldrbSp => generalize s.load _ _ = o; cases o <;> rfl
+  case ldrSp | ldrbSp | ldrSp32 => generalize s.load _ _ = o; cases o <;> rfl
   case ldrPost | ldrdPost => generalize s.load _ _ = o; cases o <;> rfl
   case strPost => rw [Option.map_map, Option.map_map]; rfl
   case ldp t₁ t₂ n off | ldpq t₁ t₂ n off | ldpqPost t₁ t₂ n off | ldpPost t₁ t₂ n off | ldpSp t₁ t₂ off =>

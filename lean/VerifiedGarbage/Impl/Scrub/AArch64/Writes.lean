@@ -31,13 +31,13 @@ def dstOf : Instr → Option Reg
   | .ldrTbl _ d .. => some d
   | .ldrLrPost _ => some .x30
   | .ldurFp => some .x29
-  | .cselc _ d .. | .csinc _ d .. | .csneg _ d .. | .csinv _ d .. | .cset d _ | .cselz d _ _ | .cselZr d _ _ | .addZr d _ | .subZr d _ | .ldrbSp d _ | .subsImm d .. | .mov d _ | .movBitmask d .. | .movZr d | .ldrh d .. | .ldrsh d .. | .ldurh d .. => some d
+  | .cselc _ d .. | .csinc _ d .. | .csneg _ d .. | .csinv _ d .. | .cset d _ | .cselz d _ _ | .cselZr d _ _ | .addZr d _ | .subZr d _ | .ldrbSp d _ | .ldrSp32 d _ | .subsImm d .. | .mov d _ | .movBitmask d .. | .movZr d | .ldrh d .. | .ldrsh d .. | .ldurh d .. => some d
   | .subsImm32 d .. | .subsImm12 _ d .. | .addImm12 _ d .. | .subImm12 _ d .. | .addShift _ _ d .. | .subShift _ _ d .. | .addsShift _ _ d .. | .subsShift _ _ d ..
-  | .logicShift _ _ _ d .. | .bic _ d .. | .andImm32 d .. | .andsImm d .. | .orrImm d .. | .eorImm d .. | .mov32 d _ | .neg d _ | .asr _ d ..
+  | .logicShift _ _ _ d .. | .bic _ d .. | .andImm32 d .. | .orrImm32 d .. | .eorImm32 d .. | .andsImm d .. | .orrImm d .. | .eorImm d .. | .mov32 d _ | .neg d _ | .neg32 d _ | .asr _ d ..
   | .shiftv _ _ d .. | .ubfx d .. | .bfxil d .. | .ldur _ d .. | .ldrR _ d .. | .ldrshR d _ _ => some d
   | .ldpqPost _ _ d _ | .stpqPost _ _ d _ | .ld1Post _ d => some d
   | .strPost _ _ d _ | .ldrdPost _ d _ | .ld1PostR _ d _ | .ld1x4Post _ d | .ld1rPost _ d | .st1Post _ d | .st1PostR _ d _ | .st1x4Post _ d => some d
-  | .str .. | .strb .. | .strSp .. | .strbSp .. | .alloc _ | .free _ | .push _ | .vop _ | .ldrq .. | .ldrqTbl .. | .strq .. | .ldpq .. | .stpq .. | .tst .. | .ccmp ..
+  | .str .. | .strb .. | .strSp .. | .strbSp .. | .strSp32 .. | .alloc _ | .free _ | .push _ | .vop _ | .ldrq .. | .ldrqTbl .. | .strq .. | .ldpq .. | .stpq .. | .tst .. | .ccmp ..
   | .tstImm .. | .cmp .. | .cmpImm .. | .cmnImm .. | .strh .. | .ldurq ..
   | .ccmpR .. | .cmp32 .. | .cmpImm32 .. | .cmpImm12 .. | .cmpShift .. | .stur .. | .strR .. | .sturq .. | .ldrd .. | .fmovDX .. | .fmovSW .. | .ldrPost ..
   | .ldrdR .. | .strdR .. | .strdZr .. | .ld1 .. | .ld1x4 .. | .st1 .. | .st1x4 ..

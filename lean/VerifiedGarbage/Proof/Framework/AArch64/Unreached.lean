@@ -179,12 +179,12 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     refine ⟨_, ?_, a₂⟩
     simp only [exec, hh, and_self, ite_true, Option.bind_eq_some_iff, Option.map_eq_some_iff, State.withMem_gpr]
     exact ⟨_, e₁, _, e₂, rfl⟩
-  | strSp t off | strbSp t off =>
+  | strSp t off | strbSp t off | strSp32 t off =>
     simp only [exec] at h ⊢
     split at h <;> [rename_i ho; cases h]
     obtain ⟨e, h'⟩ := store_unreached hm h
     exact ⟨_, by simp only [ho, and_self, ite_true]; exact e, h'⟩
-  | ldrSp t off | ldrbSp t off =>
+  | ldrSp t off | ldrbSp t off | ldrSp32 t off =>
     simp only [exec] at h ⊢
     split at h <;> [rename_i ho; cases h]
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
@@ -225,7 +225,7 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
   | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _ | tstImm _ _ _ _ | cmpImm _ _ | cmnImm _ _ | subsImm _ _ _
   | movBitmask _ _ _ _
   | addImm12 _ _ _ _ | subImm12 _ _ _ _ | subsImm32 _ _ _ | subsImm12 _ _ _ _ | addShift _ _ _ _ _ _ | subShift _ _ _ _ _ _ | addsShift _ _ _ _ _ _
-  | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | eorImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
+  | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | orrImm32 _ _ _ _ | eorImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | eorImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
   | cmpImm32 _ _ | cmpImm12 _ _ _ | cmpShift _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | umovH _ _ _ | umovB _ _ _ | subsShift _ _ _ _ _ _ | ldrTbl _ _ _ _ _ _ =>

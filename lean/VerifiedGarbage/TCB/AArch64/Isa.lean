@@ -41,7 +41,8 @@ Modelling choices:
 * The stack pointer is separate. Only frame delimiters (`push`/`pop`,
   `pushPair`/`popPair`, `alloc`/`free` and `allocDyn`/`freeDyn`) write it. `addSp` computes a stack-relative pointer, and
   `ldrSp` loads a 64-bit word from `[sp, #off]` (including arguments passed
-  on the stack), and `strSp` stores one there (into a frame). Register number 31, SP or the zero register, is otherwise
+  on the stack), and `strSp` stores one there (into a frame); `ldrSp32` and
+  `strSp32` are their 32-bit forms. Register number 31, SP or the zero register, is otherwise
   never an operand.
   Each operand is a 32-bit (`w`) or a 64-bit (`x`) register; a 32-bit
   result is zero-extended into the 64-bit register (DDI 0487, the pseudocode
@@ -653,6 +654,9 @@ inductive Instr
   (shifted register) with the zero register as the first source): `-m`; the
   flags are not set. -/
   | neg (d m : Reg)
+  /-- `neg wd, wm` (NEG (shifted register), 32-bit, as for `neg`): the low 32
+  bits of `-m`, zero-extended. -/
+  | neg32 (d m : Reg)
   /-- `adds d, n, m, lsl #sh` / `lsr #sh` (ADDS (shifted register)), `sh < size`. -/
   | addsShift (st : RegShift) (sz : Size) (d n m : Reg) (sh : Nat)
   /-- `cmp n, m, lsl #sh` / `lsr #sh` (CMP (shifted register): SUBS with the
@@ -719,9 +723,15 @@ inductive Instr
   /-- `orr xd, xn, #imm` (ORR (immediate), 64-bit): `n` OR the bitmask
   immediate that the fields encode (as for `andImm`). -/
   | orrImm (d n : Reg) (bitN immr imms : Nat)
+  /-- `orr wd, wn, #imm` (ORR (immediate), 32-bit): as `orrImm`, on the low 32
+  bits; the field `N` is 0. -/
+  | orrImm32 (d n : Reg) (immr imms : Nat)
   /-- `eor xd, xn, #imm` (EOR (immediate), 64-bit), `imm` the bitmask
   immediate that the fields encode (as for `andImm`). -/
   | eorImm (d n : Reg) (bitN immr imms : Nat)
+  /-- `eor wd, wn, #imm` (EOR (immediate), 32-bit): as `eorImm`, on the low 32
+  bits; the field `N` is 0. -/
+  | eorImm32 (d n : Reg) (immr imms : Nat)
   /-- `mov xd, xn` (MOV (register), 64-bit, the alias of ORR (shifted
   register) with the zero register as the first source and no shift) -/
   | mov (d n : Reg)
@@ -865,6 +875,10 @@ inductive Instr
   /-- `ldr xt, [sp, #off]` (LDR (immediate), 64-bit, unsigned offset, base
   register SP: a multiple of 8, less than 32768) -/
   | ldrSp (t : Reg) (off : Nat)
+  /-- `ldr wt, [sp, #off]` (LDR (immediate), 32-bit, unsigned offset, base
+  register SP: a multiple of 4, less than 16384): the word, zero-extended into
+  the 64-bit register -/
+  | ldrSp32 (t : Reg) (off : Nat)
   /-- `ldrb wt, [sp, #off]` (LDRB (immediate), unsigned offset, base register
   SP: less than 4096): the byte, zero-extended into the 64-bit register -/
   | ldrbSp (t : Reg) (off : Nat)
@@ -875,6 +889,9 @@ inductive Instr
   /-- `str xt, [sp, #off]` (STR (immediate), 64-bit, unsigned offset, base
   register SP: a multiple of 8, less than 32768) -/
   | strSp (t : Reg) (off : Nat)
+  /-- `str wt, [sp, #off]` (STR (immediate), 32-bit, unsigned offset, base
+  register SP: a multiple of 4, less than 16384): the low 32 bits of `t` -/
+  | strSp32 (t : Reg) (off : Nat)
   /-- `strb wt, [sp, #off]` (STRB (immediate), unsigned offset, base register
   SP: less than 4096): the low byte of `t` -/
   | strbSp (t : Reg) (off : Nat)
@@ -1830,8 +1847,9 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
   `decodeBitMask`; "ANDS (immediate)", 64-bit (`andsImm`): the result of "AND
   (immediate)", with the flags of `tstImm`; "ORR (immediate)", 64-bit
   (`orrImm`): `result = operand1 OR operand2`, with `operand2 = imm`; "EOR
-  (immediate)", 64-bit (`eorImm`): the same with `XOR` (DDI 0602, A64 ISA XML
-  2026-09);
+  (immediate)", 64-bit (`eorImm`): the same with `XOR`; their 32-bit forms
+  (`orrImm32`, `eorImm32`): with `datasize = 32`, as for `andImm32` (DDI 0602,
+  A64 ISA XML 2026-09);
 * "AND/ORR/EOR (shifted register)" with LSL and LSR (`logicShift`): as the ROR
   forms, with `RegShift.eval`; "BIC (shifted register)" with no shift (`bic`);
 * "MOV (register)", 64-bit, the alias of "ORR (shifted register)" with `Rn =
@@ -1875,9 +1893,12 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
   the low `size` bits are stored;
 * "LDR (immediate)" with `n == 31` (`ldrSp`): `address = SP[]`, then as
   above, `address + offset` with `offset = LSL(imm12, 3)`; `data = Mem[address,
-  8]`; `X[t, 64] = data`;
+  8]`; `X[t, 64] = data`; 32-bit (`ldrSp32`): `offset = LSL(imm12, 2)`, `data =
+  Mem[address, 4]`, `X[t, 32] = data`, zero-extended (DDI 0602, A64 ISA XML
+  2026-09);
 * "STR (immediate)" with `n == 31` (`strSp`): the same address; `data =
-  X[t, 64]`; `Mem[address, 8] = data`;
+  X[t, 64]`; `Mem[address, 8] = data`; 32-bit (`strSp32`): the address of
+  `ldrSp32`; `data = X[t, 32]`; `Mem[address, 4] = data`;
 * "LDRB (immediate)": `data = Mem[address, 1]; X[t, 32] = ZeroExtend(data,
   32)` (hence zero-extended to 64 bits); "STRB (immediate)": `data = X[t,
   8]; Mem[address, 1] = data`, the low byte of `t`, and with `n == 31`
@@ -2019,6 +2040,7 @@ def exec : Instr → State → Option State
   | .subShift st sz d n m sh, s =>
     if sh < sz.bits then some (s.write sz d (s.read sz n - st.eval (s.read sz m) sh)) else none
   | .neg d m, s => some (s.write .x d (-s.read .x m))
+  | .neg32 d m, s => some (s.write .w d (-s.read .w m))
   | .addsShift st sz d n m sh, s =>
     if sh < sz.bits then some (s.addWithCarry sz d (s.read sz n) (st.eval (s.read sz m) sh) false)
     else none
@@ -2082,9 +2104,17 @@ def exec : Instr → State → Option State
     if decodeBitMaskValid bitN immr imms then
       some (s.write .x d (s.read .x n ||| decodeBitMask bitN immr imms))
     else none
+  | .orrImm32 d n immr imms, s =>
+    if decodeBitMaskValid 0 immr imms then
+      some (s.write .w d (s.read .w n ||| (decodeBitMask 0 immr imms).setWidth 32))
+    else none
   | .eorImm d n bitN immr imms, s =>
     if decodeBitMaskValid bitN immr imms then
       some (s.write .x d (s.read .x n ^^^ decodeBitMask bitN immr imms))
+    else none
+  | .eorImm32 d n immr imms, s =>
+    if decodeBitMaskValid 0 immr imms then
+      some (s.write .w d (s.read .w n ^^^ (decodeBitMask 0 immr imms).setWidth 32))
     else none
   | .mov d n, s => some (s.write .x d (s.read .x n))
   | .mov32 d n, s => some (s.write .w d (s.read .w n))
@@ -2214,6 +2244,10 @@ def exec : Instr → State → Option State
     if off % 8 = 0 ∧ off < 32768 then
       (s.load (s.sp + BitVec.ofNat 64 off) 8).map fun v => s.write .x t (v.setWidth 64)
     else none
+  | .ldrSp32 t off, s =>
+    if off % 4 = 0 ∧ off < 16384 then
+      (s.load (s.sp + BitVec.ofNat 64 off) 4).map fun v => s.write .x t (v.setWidth 64)
+    else none
   | .ldrbSp t off, s =>
     if off < 4096 then
       (s.load (s.sp + BitVec.ofNat 64 off) 1).map fun v => s.write .x t (v.setWidth 64)
@@ -2227,6 +2261,10 @@ def exec : Instr → State → Option State
   | .strSp t off, s =>
     if off % 8 = 0 ∧ off < 32768 then
       s.store (s.sp + BitVec.ofNat 64 off) 8 ((s.read .x t).setWidth 64)
+    else none
+  | .strSp32 t off, s =>
+    if off % 4 = 0 ∧ off < 16384 then
+      s.store (s.sp + BitVec.ofNat 64 off) 4 ((s.read .x t).setWidth 32)
     else none
   | .strbSp t off, s =>
     if off < 4096 then s.store (s.sp + BitVec.ofNat 64 off) 1 ((s.read .x t).setWidth 8) else none
@@ -2433,7 +2471,8 @@ def addrs : Instr → State → List Addr
   -- data (see the module docs).
   | .ldrqTbl _ _ off .., _ => [BitVec.ofNat 64 off]
   | .ldrTbl _ _ _ off .., _ => [BitVec.ofNat 64 off]
-  | .ldrSp _ off, s | .ldrbSp _ off, s | .strSp _ off, s | .strbSp _ off, s => [s.sp + BitVec.ofNat 64 off]
+  | .ldrSp _ off, s | .ldrSp32 _ off, s | .ldrbSp _ off, s | .strSp _ off, s | .strSp32 _ off, s | .strbSp _ off, s =>
+    [s.sp + BitVec.ofNat 64 off]
   | .ldpSp _ _ off, s => [s.sp + BitVec.ofNat 64 off, s.sp + BitVec.ofNat 64 off + 8]
   | .push _, s => [s.sp - 16]
   | .pop _, s => [s.sp]

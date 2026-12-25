@@ -69,7 +69,7 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
   | st1PostR t n m => obtain ⟨_, rfl⟩ := exec_st1PostR_eq h; rfl
   | st1x4 t n => obtain ⟨_, rfl⟩ := exec_st1x4_eq h; rfl
   | st1x4Post t n => obtain ⟨_, rfl⟩ := exec_st1x4Post_eq h; rfl
-  | strSp t off | strbSp t off =>
+  | strSp t off | strbSp t off | strSp32 t off =>
     simp only [reduceExec] at h
     split at h <;> [skip; cases h]
     simp only [State.store] at h
@@ -127,7 +127,7 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
     obtain ⟨⟨d, v⟩, hd, rfl⟩ := h
     have ht : r ≠ d := fun e => hi (by simp [vdstOf, ← VOp.eval_dst hd, e])
     simp only [State.setV, ht, ite_false]
-  | ldrSp t off | ldrbSp t off =>
+  | ldrSp t off | ldrbSp t off | ldrSp32 t off =>
     simp only [reduceExec] at h
     split at h <;> [skip; cases h]
     obtain ⟨v, -, rfl⟩ := Option.map_eq_some_iff.mp h
@@ -156,7 +156,7 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
   | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _ | tstImm _ _ _ _ | cmpImm _ _ | cmnImm _ _ | subsImm _ _ _
   | movBitmask _ _ _ _
   | addImm12 _ _ _ _ | subImm12 _ _ _ _ | subsImm32 _ _ _ | subsImm12 _ _ _ _ | addShift _ _ _ _ _ _ | subShift _ _ _ _ _ _ | addsShift _ _ _ _ _ _
-  | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | eorImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
+  | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | orrImm32 _ _ _ _ | eorImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | eorImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
   | cmpImm32 _ _ | cmpImm12 _ _ _ | cmpShift _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | umovH _ _ _ | umovB _ _ _ | subsShift _ _ _ _ _ _ | ldrTbl _ _ _ _ _ _ =>

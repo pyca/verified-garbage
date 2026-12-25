@@ -735,7 +735,7 @@ def stepGFn : Instr → Fn
   | .bfxil d n _ _ => wr d (p2 d n) 64
   | .adcs _ d _ _ | .sbcs _ d _ _ => wrS d
   | .adc _ d _ _ | .sbc _ d _ _ | .csel _ d _ _ | .cselc _ d _ _ _ | .csneg _ d _ _ _ | .cset d _ | .cselz d _ _ | .umovH d _ _ | .adrSym d _ | .mrsDit d
-  | .csinc _ d _ _ _ | .csinv _ d _ _ _ | .cselZr d _ _ | .umovB d _ _ | .ldrSp d _ | .ldrbSp d _ => wr d (p0 false) 64
+  | .csinc _ d _ _ _ | .csinv _ d _ _ _ | .cselZr d _ _ | .umovB d _ _ | .ldrSp d _ | .ldrbSp d _ | .ldrSp32 d _ => wr d (p0 false) 64
   | .subSp d _ => wr d (p0 true) 64
   | .tst _ n m | .cmp n m | .cmp32 n m | .cmpShift _ _ n m _ => sameF (p2 n m)
   | .tstImm n _ _ _ | .cmpImm n _ | .cmnImm n _ | .cmpImm32 n _ | .cmpImm12 _ n _ => sameF (p1 n)
@@ -746,7 +746,7 @@ def stepGFn : Instr → Fn
   | .subImm sz d n k => subK d n k sz
   | .lsr sz d n sh => lsrK d n sh sz
   | .ror _ d n _ | .lsl _ d n _ | .rev32 d n | .rev d n | .clz _ d n | .rbit _ d n | .andImm d n _ _ _ | .mov d n | .addZr d n | .subZr d n
-  | .addImm12 _ d n _ | .subImm12 _ d n _ | .andImm32 d n _ _ | .orrImm d n _ _ _ | .eorImm d n _ _ _ | .mov32 d n | .neg d n | .asr _ d n _
+  | .addImm12 _ d n _ | .subImm12 _ d n _ | .andImm32 d n _ _ | .orrImm32 d n _ _ | .eorImm32 d n _ _ | .orrImm d n _ _ _ | .eorImm d n _ _ _ | .mov32 d n | .neg d n | .neg32 d n | .asr _ d n _
   | .ubfx d n _ _ => wr d (p1 n) 64
   | .addSp d imm => wrP d (p0 true) fun W d₀ _ => some (Nat.add (Nat.sub W d₀) imm)
   | .movz sz d imm hw => movzK d imm hw sz
@@ -779,6 +779,7 @@ def stepGFn : Instr → Fn
   | .ldpqPost t1 t2 n off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.ldpqPost t1 t2 n off)
   | .stpqPost t1 t2 n off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.stpqPost t1 t2 n off)
   | .ld1Post t n => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.ld1Post t n)
+  | .strSp32 t off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.strSp32 t off)
   | .strbSp t off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.strbSp t off)
   | .ldrshR t n m => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.ldrshR t n m)
   | .ldpSp t1 t2 off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.ldpSp t1 t2 off)
@@ -1073,13 +1074,13 @@ theorem stepGFn_eq (W : Nat) (g : RegSet Reg) (v : RegSet VReg) (f : Bool) (h : 
   case add sz d n m | sub sz d n m =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; cases sz <;> rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
   case adc d _ _ | sbc d _ _ | csel d _ _ | cselc d _ _ _ | csneg d _ _ _ | cset d _ | cselz d _ _ | umovH d _ _ | adrSym d _ | mrsDit d | ldrSp d _
-    | csinc d _ _ _ | csinv d _ _ _ | cselZr d _ _ | umovB d _ _ | ldrbSp d _ | addZr d _ | subZr d _
+    | csinc d _ _ _ | csinv d _ _ _ | cselZr d _ _ | umovB d _ _ | ldrbSp d _ | ldrSp32 d _ | addZr d _ | subZr d _
     | bicRor _ d _ _ _ | extr _ d _ _ _ | mul _ d _ _ | umulh d _ _ | umull d _ _ | madd _ d _ _ _ | umaddl d _ _ _ | ror _ d _ _
     | lsl _ d _ _ | rev32 d _ | rev d _ | clz _ d _ | rbit _ d _ | movn _ d _ _ | subSp d _ | movk _ d _ _ | umov _ d _ _
     | andImm d _ _ _ _ | mov d _ | movBitmask d _ _ _ | movZr d | addImm12 _ d _ _ | subImm12 _ d _ _
-    | andImm32 d _ _ _ | orrImm d _ _ _ _ | eorImm d _ _ _ _ | mov32 d _ | neg d _ | asr _ d _ _ | ubfx d _ _ _ | bfxil d _ _ _ | bic _ d _ _ =>
+    | andImm32 d _ _ _ | orrImm32 d _ _ _ | eorImm32 d _ _ _ | orrImm d _ _ _ _ | eorImm d _ _ _ _ | mov32 d _ | neg d _ | neg32 d _ | asr _ d _ _ | ubfx d _ _ _ | bfxil d _ _ _ | bic _ d _ _ =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
-  case ldrR | ldrshR | strR | strbSp | ldpSp | ldpPost | ldrPost | ldpqPost | ld1Post | stpqPost | fmovDX | fmovXD
+  case ldrR | ldrshR | strR | strbSp | strSp32 | ldpSp | ldpPost | ldrPost | ldpqPost | ld1Post | stpqPost | fmovDX | fmovXD
     | strPost | ldrdPost | ldrdR | strdR | strdZr | ld1 | ld1PostR | ld1x4 | ld1x4Post | ld1rPost | st1 | st1Post | st1PostR | st1x4 | st1x4Post | fmovSW | fmovWS => rfl
   case logicShift _ _ _ d _ _ _ | addShift _ _ d _ _ _ | subShift _ _ d _ _ _ | shiftv _ _ d _ _ =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)

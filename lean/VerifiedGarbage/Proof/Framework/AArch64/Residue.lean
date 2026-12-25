@@ -68,8 +68,8 @@ def regOnly : Instr → Bool
   | .csel .. | .tst .. | .cselc .. | .csinc .. | .csneg .. | .csinv .. | .cset .. | .cselz .. | .cselZr .. | .addZr .. | .subZr .. | .addImm .. | .subImm .. | .andImm ..
   | .tstImm .. | .cmp .. | .cmpImm .. | .cmnImm .. | .subsImm .. | .mov .. | .movBitmask .. | .movZr ..
   | .cmp32 .. | .cmpImm32 .. | .subsImm32 .. | .cmpImm12 .. | .subsImm12 .. | .addImm12 .. | .subImm12 ..
-  | .addShift .. | .subShift .. | .addsShift .. | .subsShift .. | .cmpShift .. | .logicShift .. | .bic .. | .andImm32 .. | .andsImm .. | .orrImm .. | .eorImm ..
-  | .mov32 .. | .neg .. | .asr .. | .shiftv .. | .ubfx .. | .bfxil ..
+  | .addShift .. | .subShift .. | .addsShift .. | .subsShift .. | .cmpShift .. | .logicShift .. | .bic .. | .andImm32 .. | .orrImm32 .. | .eorImm32 .. | .andsImm .. | .orrImm .. | .eorImm ..
+  | .mov32 .. | .neg .. | .neg32 .. | .asr .. | .shiftv .. | .ubfx .. | .bfxil ..
   | .logic .. | .logicRor .. | .bicRor .. | .ror .. | .extr .. | .lsr .. | .lsl ..
   | .madd .. | .mul .. | .umulh .. | .umaddl .. | .umull .. | .clz .. | .rbit .. | .rev32 ..
   | .rev .. | .movz .. | .movn .. | .movk .. | .addSp .. | .subSp .. | .vop .. | .umov .. | .umovH .. | .umovB .. | .fmovDX .. | .fmovXD .. | .fmovSW .. | .fmovWS .. | .align ..
@@ -78,7 +78,7 @@ def regOnly : Instr → Bool
 
 /-- The stores, which write memory from registers. -/
 def isStore : Instr → Bool
-  | .str .. | .strb .. | .strh .. | .stp .. | .strz .. | .stpz .. | .strq .. | .stpq .. | .strSp .. | .strbSp ..
+  | .str .. | .strb .. | .strh .. | .stp .. | .strz .. | .stpz .. | .strq .. | .stpq .. | .strSp .. | .strbSp .. | .strSp32 ..
   | .stur .. | .strR .. | .sturq .. | .stpqPost ..
   | .strPost .. | .strdR .. | .strdZr .. | .st1 .. | .st1Post .. | .st1PostR .. | .st1x4 .. | .st1x4Post .. => true
   | _ => false
@@ -245,7 +245,7 @@ theorem off_step {i : Instr} (hi : blind i = true) {s₁ s₂ a b : State} (h : 
         obtain ⟨⟨hwe, hwm⟩, -, -⟩ := off_store hum hw₁ hw₂
         exact ⟨by rw [hwe] <;> rfl, hwm⟩
       · cases h₁
-    case strSp t off | strbSp t off =>
+    case strSp t off | strbSp t off | strSp32 t off =>
       simp only [reduceExec] at h₁ h₂
       split at h₁
       · rw [ite_eq_left_of_eq_true _ _ (eq_true (by assumption))] at h₂

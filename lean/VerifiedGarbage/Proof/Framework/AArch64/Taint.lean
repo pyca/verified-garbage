@@ -69,8 +69,8 @@ def stepFn : Instr → Step
   | .umaddl d n m a => ⟨fun τ => some (set τ d (pub τ n && pub τ m && pub τ a))⟩
   | .addImm _ d n _ | .subImm _ d n _ | .andImm d n _ _ _ | .ror _ d n _ | .lsr _ d n _ | .lsl _ d n _ | .rev32 d n
   | .rev d n | .clz _ d n | .rbit _ d n | .subsImm d n _ | .mov d n | .addZr d n | .subZr d n
-  | .addImm12 _ d n _ | .subImm12 _ d n _ | .subsImm32 d n _ | .subsImm12 _ d n _ | .andImm32 d n _ _ | .andsImm d n _ _ _
-  | .orrImm d n _ _ _ | .eorImm d n _ _ _ | .mov32 d n | .neg d n | .asr _ d n _ | .ubfx d n _ _ => ⟨fun τ => some (set τ d (pub τ n))⟩
+  | .addImm12 _ d n _ | .subImm12 _ d n _ | .subsImm32 d n _ | .subsImm12 _ d n _ | .andImm32 d n _ _ | .orrImm32 d n _ _ | .eorImm32 d n _ _ | .andsImm d n _ _ _
+  | .orrImm d n _ _ _ | .eorImm d n _ _ _ | .mov32 d n | .neg d n | .neg32 d n | .asr _ d n _ | .ubfx d n _ _ => ⟨fun τ => some (set τ d (pub τ n))⟩
   | .bfxil d n _ _ => ⟨fun τ => some (set τ d (pub τ d && pub τ n))⟩
   | .addSp d _ | .subSp d _ | .movz _ d _ _ | .movn _ d _ _ | .movBitmask d _ _ _ | .movZr d => ⟨fun τ => some (set τ d true)⟩
   | .movk _ d _ _ => ⟨fun τ => some (set τ d (pub τ d))⟩
@@ -84,9 +84,9 @@ def stepFn : Instr → Step
   | .ldpqPost _ _ n _ | .stpqPost _ _ n _ | .ld1Post _ n
   | .strPost _ _ n _ | .ldrdPost _ n _ | .ld1x4Post _ n | .ld1rPost _ n | .st1Post _ n | .st1x4Post _ n => ⟨fun τ => if pub τ n then some (set τ n true) else none⟩
   -- The stack pointer is public, and memory secret.
-  | .ldrSp t _ | .ldrbSp t _ => ⟨fun τ => some (set τ t false)⟩
+  | .ldrSp t _ | .ldrbSp t _ | .ldrSp32 t _ => ⟨fun τ => some (set τ t false)⟩
   | .ldpSp t1 t2 _ => ⟨fun τ => some (set (set τ t1 false) t2 false)⟩
-  | .strSp _ _ | .strbSp _ _ => ⟨fun τ => some τ⟩
+  | .strSp _ _ | .strbSp _ _ | .strSp32 _ _ => ⟨fun τ => some τ⟩
   | .str _ _ n _ | .strb _ n _ | .strh _ n _ | .strz n _ | .stur _ _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
   | .ldp t1 t2 n _ => ⟨fun τ => if pub τ n then some (set (set τ t1 false) t2 false) else none⟩
   | .stp _ _ n _ | .stpz n _ | .ldpq _ _ n _ | .stpq _ _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
@@ -305,7 +305,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write .x d fun hp => by rw [ha.read hp]⟩
-  | andImm32 d n immr imms | subsImm32 d n imm =>
+  | andImm32 d n immr imms | orrImm32 d n immr imms | eorImm32 d n immr imms | subsImm32 d n imm =>
     obtain rfl := Option.some.inj hs
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
@@ -363,7 +363,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write sz d fun hp => by rw [ha.read hp]⟩
-  | rev32 d n | mov32 d n =>
+  | rev32 d n | mov32 d n | neg32 d n =>
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write .w d fun hp => by rw [ha.read hp]⟩
@@ -419,7 +419,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     refine ⟨by simp [addrs, addrR, ha.reg hn.1, ha.reg hn.2], ?_⟩
     obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₁; obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₂
     exact ⟨ha.1, ha.2⟩
-  | strSp t off | strbSp t off =>
+  | strSp t off | strbSp t off | strSp32 t off =>
     obtain rfl := Option.some.inj hs
     refine ⟨by simp [addrs, ha.1], ?_⟩
     simp only [reduceExec] at e₁ e₂
@@ -594,7 +594,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨a₁, -, v₁, -, rfl⟩ := e₁; obtain ⟨a₂, -, v₂, -, rfl⟩ := e₂
     exact ha.write _ t fun h => by cases h
-  | ldrSp t off | ldrbSp t off =>
+  | ldrSp t off | ldrbSp t off | ldrSp32 t off =>
     obtain rfl := Option.some.inj hs
     refine ⟨by simp [addrs, ha.1], ?_⟩
     simp only [reduceExec] at e₁ e₂

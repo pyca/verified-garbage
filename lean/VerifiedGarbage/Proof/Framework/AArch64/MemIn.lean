@@ -328,6 +328,17 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
           rw [hl] at h; obtain rfl := Option.some.inj h
           exact runIn_same hm rfl rfl rfl rfl
       · cases h
+    case ldrSp32 d off =>
+      simp only [reduceExec] at h ⊢
+      split at h
+      · rename_i hc
+        rw [ite_eq_left_of_eq_true _ _ (eq_true hc), load_in hm]
+        cases hl : s.load (s.sp + BitVec.ofNat 64 off) 4 with
+        | none => rw [hl] at h; cases h
+        | some v =>
+          rw [hl] at h; obtain rfl := Option.some.inj h
+          exact runIn_same hm rfl rfl rfl rfl
+      · cases h
     case ldrbSp d off =>
       simp only [reduceExec] at h ⊢
       split at h
@@ -474,7 +485,7 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
       | some a =>
         rw [ha] at h; simp only [Option.bind_some] at h ⊢
         exact runIn_store hm h
-    case strSp d off | strbSp d off =>
+    case strSp d off | strbSp d off | strSp32 d off =>
       simp only [reduceExec] at h ⊢
       split at h
       · rename_i hc

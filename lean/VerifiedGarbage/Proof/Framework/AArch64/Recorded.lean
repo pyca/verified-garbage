@@ -210,7 +210,7 @@ theorem exec_unk (i : Instr) (s : State) : exec i (s.unk u) = (exec i s).map (·
     rw [Function.comp_apply]; generalize s.load _ _ = o; cases o <;> rfl
   case ldurh | ldurq | ldur | ldrR | ldrshR | ld1Post | ldrdR | ld1 | ld1PostR | ld1rPost => generalize s.load _ _ = o; cases o <;> rfl
   all_goals rw [apply_ite (Option.map _)]; congr 1
-  case ldrSp | ldrbSp => generalize s.load _ _ = o; cases o <;> rfl
+  case ldrSp | ldrbSp | ldrSp32 => generalize s.load _ _ = o; cases o <;> rfl
   case ldrPost | ldrdPost => generalize s.load _ _ = o; cases o <;> rfl
   case strPost => rw [Option.map_map, Option.map_map]; rfl
   case ldp t₁ t₂ n off | ldpq t₁ t₂ n off | ldpqPost t₁ t₂ n off | ldpPost t₁ t₂ n off | ldpSp t₁ t₂ off =>

@@ -534,6 +534,42 @@ def ldrbSp (t : Reg) (off : Nat) : Option (BitVec 64) :=
 #guard ldrbSp .x0 2049 == some 0x30
 #guard ldrbSp .x17 4095 == some 0xe6
 
+/-! ## 32-bit `orr` and `eor` with a bitmask immediate, `neg`, and `ldr` and `str` at the stack pointer -/
+
+#guard run 0x5 [(.x0, 0xe99d5e2fe76fc8e3), (.x29, 0xf16e30283e10a7a0)] (.orrImm32 .x29 .x0 36 38) == "5 x29=f76ff8e7"
+#guard run 0xb [(.x9, 0xccaf7700c3b42667), (.x23, 0x7e331730d6db5c14)] (.orrImm32 .x23 .x9 33 8) == "b x23=c3b426ff"
+#guard run 0x3 [(.x6, 0xcf0966638865a467), (.x16, 0xe9f6538bc68f3740)] (.orrImm32 .x6 .x16 56 5) == "3 x6=c68f3f40"
+#guard run 0xd [(.x6, 0x1c19163d65157647), (.x19, 0xffffffff)] (.orrImm32 .x6 .x19 20 3) == "d x6=ffffffff"
+#guard run 0x9 [(.x4, 0x8c0e87388f026937), (.x5, 0xa3a3f94e6b66a8a)] (.eorImm32 .x5 .x4 46 4) == "9 x5=8f7e6937"
+#guard run 0x6 [(.x12, 0x3fadb089fdd1b1aa), (.x25, 0x93fb1bf3c92cd4cf)] (.eorImm32 .x25 .x12 59 39) == "6 x25=e231ae4a"
+#guard run 0x6 [(.x9, 0x6437ae1c08b69cc5), (.x11, 0xffffffff00000000)] (.eorImm32 .x11 .x9 46 58) == "6 x11=d56b4118"
+#guard run 0xa [(.x29, 0x83a88549ab903b79)] (.eorImm32 .x29 .x29 12 14) == "a x29=54603b7e"
+#guard run 0x8 [(.x6, 0xc43b6209746a72b3), (.x20, 0x58415bd0fde7f842)] (.neg32 .x20 .x6) == "8 x20=8b958d4d"
+#guard run 0x9 [(.x10, 0xffffffff00000000), (.x23, 0xcf10424786d2f2f2)] (.neg32 .x23 .x10) == "9 x23=0"
+#guard run 0x8 [(.x6, 0xc1c5b295d4673fc2), (.x13, 0x9028e682b36209c6)] (.neg32 .x6 .x13) == "8 x6=4c9df63a"
+#guard run 0xf [(.x20, 0x8eff5a33f9dd33dd), (.x23, 0x100000000)] (.neg32 .x23 .x20) == "f x23=622cc23"
+
+/-- The register that `ldr wt, [sp, #off]` loads, `sp` the address of the buffer. -/
+def ldrSp32 (t : Reg) (off : Nat) : Option (BitVec 64) :=
+  (exec (.ldrSp32 t off) { input 0 [] [] with sp := base }).map (·.gpr t)
+
+#guard ldrSp32 .x6 0 == some 0x7a55300b
+#guard ldrSp32 .x23 4 == some 0xee9c49f
+#guard ldrSp32 .x0 7256 == some 0x320de8c3
+#guard ldrSp32 .x19 16380 == some 0xe6c19c77
+
+/-- The bytes of the buffer near `off` that `str wt, [sp, #off]` changes, `sp` its address. -/
+def strSp32 (t : Reg) (off : Nat) (x : BitVec 64) : Option (List (Nat × BitVec 8)) :=
+  let s := { input 0 [(t, x)] [] with sp := base }
+  (exec (.strSp32 t off) s).map fun u => (List.range 32).filterMap fun k =>
+    let a := base + BitVec.ofNat 64 (off - 8 + k)
+    if u.mem a = s.mem a then none else some (off - 8 + k, u.mem a)
+
+#guard strSp32 .x23 0 0xa5db94150089b2d == some [(0, 0x2d), (1, 0x9b), (2, 8), (3, 0x50)]
+#guard strSp32 .x26 252 0x6c2942f027ce777d == some [(252, 0x7d), (253, 0x77), (254, 0xce), (255, 0x27)]
+#guard strSp32 .x22 4096 0x1524c9b78f9e00b3 == some [(4096, 0xb3), (4097, 0), (4098, 0x9e), (4099, 0x8f)]
+#guard strSp32 .x15 16380 0x64681a05dc21ff27 == some [(16380, 0x27), (16381, 0xff), (16382, 0x21), (16383, 0xdc)]
+
 /-! ## Machine code
 
 The words LLVM 19's assembler gives for the printed text. -/
@@ -652,6 +688,16 @@ def code (i : Instr) (text : String) (word : Nat) : Bool := i.asm == [text] && i
 #guard code (.vop (.ushl .h8 .v1 .v2 .v3)) "ushl v1.8h, v2.8h, v3.8h" 0x6e634441
 #guard code (.vop (.ushl .s4 .v1 .v2 .v3)) "ushl v1.4s, v2.4s, v3.4s" 0x6ea34441
 #guard code (.vop (.ushl .d2 .v1 .v2 .v3)) "ushl v1.2d, v2.2d, v3.2d" 0x6ee34441
+#guard code (.orrImm32 .x1 .x2 0 7) "orr w1, w2, #0xff" 0x32001c41
+#guard code (.orrImm32 .x30 .x0 1 1) "orr w30, w0, #0x80000001" 0x3201041e
+#guard code (.eorImm32 .x1 .x2 0 7) "eor w1, w2, #0xff" 0x52001c41
+#guard code (.eorImm32 .x30 .x0 0 60) "eor w30, w0, #0x55555555" 0x5200f01e
+#guard code (.neg32 .x3 .x1) "neg w3, w1" 0x4b0103e3
+#guard code (.neg32 .x30 .x0) "neg w30, w0" 0x4b0003fe
+#guard code (.ldrSp32 .x3 8) "ldr w3, [sp, #8]" 0xb9400be3
+#guard code (.ldrSp32 .x30 16380) "ldr w30, [sp, #16380]" 0xb97ffffe
+#guard code (.strSp32 .x3 8) "str w3, [sp, #8]" 0xb9000be3
+#guard code (.strSp32 .x30 16380) "str w30, [sp, #16380]" 0xb93ffffe
 -- The four registers wrap around, as they are encoded.
 #guard code (.ld1x4 .v30 .x2) "ld1 {v30.16b, v31.16b, v0.16b, v1.16b}, [x2]" 0x4c40205e
 
@@ -670,7 +716,9 @@ def ok (i : Instr) (s : State) : Bool := (exec i s).isSome
     .andImm32 .x0 .x1 0 63, .andsImm .x0 .x1 1 0 63, .orrImm .x0 .x1 0 0 63,
     .eorImm .x0 .x1 0 0 63, .cmnImm .x1 4096, .vop (.moviB .v0 256), .umovH .x0 .v1 8,
     .ldrsh .x0 .x1 1, .ldrsh .x0 .x1 8192, .ldpPost .x0 .x2 .x1 4, .ldpPost .x0 .x2 .x1 512, .ldpSp .x0 .x2 4,
-    .ldpSp .x0 .x2 512, .subsShift .lsl .w .x0 .x1 .x2 32, .subsShift .lsr .x .x0 .x1 .x2 64, .umovB .x0 .v1 16].all fun i =>
+    .ldpSp .x0 .x2 512, .subsShift .lsl .w .x0 .x1 .x2 32, .subsShift .lsr .x .x0 .x1 .x2 64, .umovB .x0 .v1 16,
+    .orrImm32 .x0 .x1 0 63, .eorImm32 .x0 .x1 0 63, .orrImm32 .x0 .x1 64 7, .ldrSp32 .x0 2, .ldrSp32 .x0 16384, .strSp32 .x0 2,
+    .strSp32 .x0 16384].all fun i =>
   !ok i (input 0 [] []) && i.encode.isNone
 
 /-- A state with 32 readable bytes and 32 writable ones, `x1` the address `a` and `x2` 2. -/
@@ -708,6 +756,8 @@ def bounds (a : BitVec 64) : State :=
 #guard [Instr.strPost .b .x1 .x1 0, .strPost .x .x0 .x1 256, .ldrdPost .v0 .x1 256].all fun i => !ok i (bounds 0x2000) && i.encode.isNone
 #guard ok (.ldrbSp .x0 31) (bounds 0) && !ok (.ldrbSp .x0 32) (bounds 0) && (Instr.ldrbSp .x0 4096).encode.isNone &&
   !ok (.ldrbSp .x0 4096) { input 0 [] [] with sp := base }
+#guard ok (.ldrSp32 .x0 28) (bounds 0) && !ok (.ldrSp32 .x0 32) (bounds 0) && !ok (.strSp32 .x0 28) (bounds 0) &&
+  ok (.strSp32 .x0 28) { bounds 0 with sp := 0x2000 } && !ok (.strSp32 .x0 32) { bounds 0 with sp := 0x2000 }
 #guard [MemSize.b, .h, .w, .x].all fun z =>
   let k := BitVec.ofNat 64 z.bytes
   ok (.strPost z .x0 .x1 255) (bounds (0x2020 - k)) && !ok (.strPost z .x0 .x1 0) (bounds (0x2021 - k)) && !ok (.strPost z .x0 .x1 0) (bounds 0x1000)
@@ -830,5 +880,16 @@ def pubP (is : List Instr) (rs : List Reg) : List (Option (Bool × Bool)) :=
 -- These write the frame pointer, when it is their destination or the base they update.
 #guard [Instr.strPost .x .x0 .x29 0, .ldrdPost .v0 .x29 0, .ld1PostR .v0 .x29 .x1, .st1x4Post .v0 .x29, .ldrbSp .x29 0, .subsShift .lsl .x .x29 .x0 .x1 1,
   .cselZr .x29 .x0 .eq, .csinc .x .x29 .x0 .x1 .eq, .addZr .x29 .x0, .subZr .x29 .x0, .umovB .x29 .v0 0, .fmovWS .x29 .v0].all (·.usesFp)
+
+/-! ## The same of the 32-bit `orr`, `eor`, `neg`, and `ldr` and `str` at the stack pointer -/
+
+def w32 : List Instr := [.orrImm32 .x0 .x1 0 7, .eorImm32 .x0 .x1 0 7, .neg32 .x0 .x1, .ldrSp32 .x0 8, .strSp32 .x0 8]
+
+#guard w32.map (addrs · (bounds 0)) == [[], [], [], [0x1008], [0x1008]] && w32.all (·.requires.isEmpty)
+#guard w32.map dsts == [[.x0], [.x0], [.x0], [.x0], []]
+-- What they make is public if their operand is, what is loaded is secret, and what is stored may be.
+#guard pubP w32 [.x0, .x1] == [some (true, true), some (true, true), some (true, true), some (false, true), some (true, true)]
+#guard pubP w32 [.x0] == [some (false, false), some (false, false), some (false, false), some (false, false), some (true, false)]
+#guard [Instr.orrImm32 .x29 .x0 0 7, .eorImm32 .x29 .x0 0 7, .neg32 .x29 .x0, .ldrSp32 .x29 0].all (·.usesFp)
 
 end VG.Test.AArch64ShiftIndex
