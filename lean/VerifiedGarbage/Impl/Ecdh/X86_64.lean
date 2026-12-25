@@ -273,22 +273,27 @@ def invJA : InvCfg := .ofMod c.MP' (jwinCfg c).E.x (c.sl RZ) (bitsAt c.n 2) c.C.
 
 /-- The words of the window's table of bits within the working area of
 `vg_<curve>_inv_mod_p` (`bitsAt c.n 3`, `64 n + 64` bytes), which the call
-keeps in the third table of bits (`bitsAt c.n 2`). -/
+keeps elsewhere (`invJASave`). -/
 def invJAWords : Nat := (bitsAt c.n 3 + (64 * c.n + 64) - c.sl WB) / 8
+
+/-- Where the call keeps those words: the third table of bits, or for the IFMA
+inversion of six words, whose working area also covers that table, the first, past its
+byte of `d`'s low bit, which `fixSign` reads. -/
+def invJASave : Nat := if c.invIfma = true ∧ c.n = 6 then bitsAt c.n 0 + 8 else bitsAt c.n 2
 
 /-- Where the call keeps `PT`'s slot, which `vg_<curve>_inv_mod_p` writes:
 past those words. -/
-def invJAPt : Nat := bitsAt c.n 2 + 8 * invJAWords c
+def invJAPt : Nat := invJASave c + 8 * invJAWords c
 
 /-- `[RZ]^(p-2)` into `x` by a call of `vg_<curve>_inv_mod_p` (`Cfg.pPow`,
-`[ACC] = [RZ]^(p-2)`), keeping in the third table of bits the bytes
+`[ACC] = [RZ]^(p-2)`), keeping at `invJASave` the bytes
 of the window's table of bits that the function's own working space covers,
 and `PT`, which it writes, then `ACC` into `x`. -/
 def invCallTo (x : Nat) : Prog isa :=
-  .seq (.block (copy (invJAWords c) (bitsAt c.n 2) (c.sl WB) ++ copy c.n (invJAPt c) (c.sl PT))) <|
+  .seq (.block (copy (invJAWords c) (invJASave c) (c.sl WB) ++ copy c.n (invJAPt c) (c.sl PT))) <|
   .seq c.pPow <|
   .block (copy c.n x (c.sl ACC) ++ copy c.n (c.sl PT) (invJAPt c) ++
-    copy (invJAWords c) (c.sl WB) (bitsAt c.n 2))
+    copy (invJAWords c) (c.sl WB) (invJASave c))
 
 /-- `invJA` by a call (`invCallTo`), into `E.x`. -/
 def invJACall : Prog isa := invCallTo c (jwinCfg c).E.x

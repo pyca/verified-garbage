@@ -225,7 +225,7 @@ theorem points384_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vx 
   have nlt : p384vx.C.n < 2 ^ Joint.sbits publicJointAdxF := n_ltJ hc rfl rfl
   have mp := mid_pt (j := publicJointAdxF) hc hL rfl h hq
   have st := jw_start hL hp h hG hc
-  have iv := Ecdh.X86_64.P384.invSpecJO (p384x_ok hI) rfl nofun rfl (base := s₀.gpr .rcx) (by decide +kernel)
+  have iv := Ecdh.X86_64.P384.invSpecJO (p384x_ok hI) rfl nofun (base := s₀.gpr .rcx) (by decide +kernel)
   have ul := Nat.lt_trans h.u_lt nlt
   have vl := Nat.lt_trans h.v_lt nlt
   have hW := winOk_withAdx publicJointAdxF_false (base := s₀.gpr .rcx) (T := s₀.syms p384GTab.tsym) (size := size) (Q := Q)
@@ -272,7 +272,7 @@ theorem points384_relCT {s₀ t₀ : State} (ps : VPre p384vx s₀) (pt : VPre p
     rw [base, pub.sym]
     exact jw_gtab pt ht
   have mp := mid_pt (j := publicJointAdxF) hc hL rfl hs rep
-  have iv := Ecdh.X86_64.P384.invSpecJO (p384x_ok hI) rfl nofun rfl (base := s₀.gpr .rcx) (by decide +kernel)
+  have iv := Ecdh.X86_64.P384.invSpecJO (p384x_ok hI) rfl nofun (base := s₀.gpr .rcx) (by decide +kernel)
   have ul := Nat.lt_trans hs.u_lt nlt
   have vl := Nat.lt_trans hs.v_lt nlt
   have hW := winCT_withAdx publicJointAdxF_false (base := s₀.gpr .rcx) (T := s₀.syms p384GTab.tsym) (size := size) (Q := Q)
@@ -487,7 +487,7 @@ theorem points_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384v s₀
   have nlt : p384v.C.n < 2 ^ Joint.sbits publicJointF := n_ltJ hc rfl rfl
   have mp := mid_pt (j := publicJointF) hc hL rfl h hq
   have st := jw_start hL hp h hG hc
-  have iv := Ecdh.X86_64.P384.invSpecJO (Ecdh.X86_64.P384.NoAdx.p384xNoAdx_ok hI) rfl nofun rfl (base := s₀.gpr .rcx) (by decide +kernel)
+  have iv := Ecdh.X86_64.P384.invSpecJO (Ecdh.X86_64.P384.NoAdx.p384xNoAdx_ok hI) rfl nofun (base := s₀.gpr .rcx) (by decide +kernel)
   have ul := Nat.lt_trans h.u_lt nlt
   have vl := Nat.lt_trans h.v_lt nlt
   have hW := winOk_base hL hI hO (base := s₀.gpr .rcx) (T := s₀.syms p384GTab.tsym) (row := jointCombRow hc hL hG) hQ ul vl
@@ -531,7 +531,7 @@ theorem points_relCT {s₀ t₀ : State} (ps : VPre p384v s₀) (pt : VPre p384v
     rw [base, pub.sym]
     exact jw_gtab pt ht
   have mp := mid_pt (j := publicJointF) hc hL rfl hs rep
-  have iv := Ecdh.X86_64.P384.invSpecJO (Ecdh.X86_64.P384.NoAdx.p384xNoAdx_ok hI) rfl nofun rfl (base := s₀.gpr .rcx) (by decide +kernel)
+  have iv := Ecdh.X86_64.P384.invSpecJO (Ecdh.X86_64.P384.NoAdx.p384xNoAdx_ok hI) rfl nofun (base := s₀.gpr .rcx) (by decide +kernel)
   have ul := Nat.lt_trans hs.u_lt nlt
   have vl := Nat.lt_trans hs.v_lt nlt
   have hW := winCT_base hL hI hO (base := s₀.gpr .rcx) (T := s₀.syms p384GTab.tsym) (row := jointCombRow hc hL hG) hQ ul vl

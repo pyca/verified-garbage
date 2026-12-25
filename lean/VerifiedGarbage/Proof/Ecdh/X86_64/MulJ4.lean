@@ -179,6 +179,10 @@ def invWinCallW (c : Cfg) : List (Nat × Nat) :=
   [(c.sl TX, 8 * c.n), (bitsAt c.n 2, invTbl c.n), (c.sl TMP, 8 * c.n), (c.sl ACC, 8 * c.n),
     (bitsAt c.n 3, c.sl WB - bitsAt c.n 3), (c.sl DX, 8 * c.n), (c.sl DY, 8 * c.n)]
 
+/-- For nine words the call keeps the window's bits in the third table of bits. -/
+theorem invJASave9 (h9 : c.n = 9) : Impl.Ecdh.X86_64.Cfg.invJASave c = bitsAt c.n 2 :=
+  ite_eq_right_of_eq_false _ _ (eq_false fun e => absurd (e.2.symm.trans h9) (by decide))
+
 /-- The places, for nine words. -/
 theorem callLay9 (h9 : c.n = 9) :
     c.sl WB = 5320 ∧ bitsAt c.n 2 = 4472 ∧ bitsAt c.n 3 = 5056 ∧
@@ -196,7 +200,7 @@ theorem callLay9 (h9 : c.n = 9) :
   · unfold Impl.Ecdh.X86_64.Cfg.invJAWords
     rw [hs _ (by decide) (by decide) (by decide), bitsAt_eq, h9]; rfl
   · unfold Impl.Ecdh.X86_64.Cfg.invJAPt Impl.Ecdh.X86_64.Cfg.invJAWords
-    rw [hs _ (by decide) (by decide) (by decide), bitsAt_eq, bitsAt_eq, h9]; rfl
+    rw [invJASave9 h9, hs _ (by decide) (by decide) (by decide), bitsAt_eq, bitsAt_eq, h9]; rfl
 
 /-- The inversion by a call, for nine words: `TX = R.z^(p-2)`, writing
 `invWinCallW`. -/
@@ -228,7 +232,7 @@ theorem invSpecQCall (hc : CfgOk c) (h9 : c.n = 9) (hi : c.inverse ≠ none) {ba
     rw [hMn, hRz] at hz
     rw [hEx, hRz, hMn]
     unfold Impl.Ecdh.X86_64.Cfg.invCallTo
-    simp only [Code.inline]
+    simp only [Code.inline, invJASave9 h9]
     refine WP.seq ?_
     rw [WP.block_append_iff]
     refine WP.mono (copy_ok (Impl.Ecdh.X86_64.Cfg.invJAWords c) ht (o := bitsAt c.n 2) (a := c.sl WB)
