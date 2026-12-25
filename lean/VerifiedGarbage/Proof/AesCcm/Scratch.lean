@@ -88,11 +88,25 @@ theorem rounds_of_keySchedule {mem : Mem} {p : Addr} {r : Nat} {key : List Byte}
   rw [hr]
   rcases hl with h | h | h <;> rw [h] <;> decide
 
+/-- `sealRoundsPost` gives `Spec.Ccm.sealPost`. -/
+theorem seal_keyedImp (pb : Nat) : Spec.Ccm.sealSig.PostImp pb (sealRoundsPost pb) (Spec.Ccm.sealPost pb) :=
+  fun _ _ _ _ _ _ _ _ _ _ _ _ _ hp key hk => by
+    dsimp only [sealRoundsPost, Spec.Ccm.sealPost] at hp ⊢
+    have h' := hp (rounds_of_keySchedule hk)
+    obtain ⟨-, hr, hw⟩ := hk
+    rw [hr] at hw h'
+    rw [ctxCiph_eq hw] at h'
+    exact h'
+
 /-- `Spec.Ccm.sealContract` from `sealRoundsContract`. -/
 theorem seal_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
     (h : Verified T c (sealRoundsContract A stack)) : Verified T c (Spec.Ccm.sealContract A stack) :=
-  h.post_mono fun _ _ _ _ _ _ _ _ _ _ _ _ _ hp key hk => by
-    dsimp only [sealRoundsPost, Spec.Ccm.sealPost] at hp ⊢
+  h.post_mono (seal_keyedImp A.ptrBits)
+
+/-- `openRoundsPost` gives `Spec.Ccm.openPost`. -/
+theorem open_keyedImp (pb : Nat) : Spec.Ccm.openSig.PostImp pb (openRoundsPost pb) (Spec.Ccm.openPost pb) :=
+  fun _ _ _ _ _ _ _ _ _ _ _ _ _ hp key hk => by
+    dsimp only [openRoundsPost, Spec.Ccm.openPost] at hp ⊢
     have h' := hp (rounds_of_keySchedule hk)
     obtain ⟨-, hr, hw⟩ := hk
     rw [hr] at hw h'
@@ -102,13 +116,7 @@ theorem seal_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
 /-- `Spec.Ccm.openContract` from `openRoundsContract`. -/
 theorem open_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
     (h : Verified T c (openRoundsContract A stack)) : Verified T c (Spec.Ccm.openContract A stack) :=
-  h.post_mono fun _ _ _ _ _ _ _ _ _ _ _ _ _ hp key hk => by
-    dsimp only [openRoundsPost, Spec.Ccm.openPost] at hp ⊢
-    have h' := hp (rounds_of_keySchedule hk)
-    obtain ⟨-, hr, hw⟩ := hk
-    rw [hr] at hw h'
-    rw [ctxCiph_eq hw] at h'
-    exact h'
+  h.post_mono (open_keyedImp A.ptrBits)
 
 end VG.Proof.AesCcm
 
