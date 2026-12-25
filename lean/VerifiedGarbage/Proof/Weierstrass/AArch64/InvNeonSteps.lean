@@ -8,6 +8,11 @@ import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Weierstrass.AArch64.InvStep
+import VerifiedGarbage.Proof.Bignum.Math
+import Mathlib.Algebra.Order.Ring.Abs
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-!
 # The NEON inversion: a group's divsteps on words
@@ -25,7 +30,8 @@ namespace VG.Proof.Weierstrass.AArch64.Neon
 
 open VG VG.AArch64 VG.Impl.Weierstrass.AArch64.Neon
 open VG.Proof.Ed25519.AArch64 (read_x)
-open VG.Proof.Divstep.Periodic (step periodThree step_cases publicKind sign bit)
+open VG.Proof.Divstep.Periodic (step periodThree step_cases publicKind sign bit run run_succ run_odd mat mat_spec
+  mat_rowsLe mat_abs_qr_lt Mat Rule bit_cases)
 open VG.Proof.Weierstrass.AArch64 (one64 add_not0_one' toInt_not0 int_m1p1)
 
 /-- The registers a step reads and writes: `x1`, `x4`, `x5`, `x6`, `x8`. -/
@@ -346,5 +352,224 @@ theorem rep_step {k : Nat} {w : Rows} {s : Divstep.Periodic.State} (ho : s.f % 2
       neg_nonpos, hys, true_and, and_true, implies_true]
     repeat' apply And.intro
     all_goals first | (congr 1; omega) | exact h1 (by omega) | (intro _; congr 1; omega)
+
+/-! ## A group's steps -/
+
+/-- The state at a group's start: the low limbs of `f` and `g`, `g` with the marker `2^61`. -/
+def gstart (y f0 g0 : Int) : Divstep.Periodic.State := ⟨y, f0, g0 + 2 ^ 61⟩
+
+/-- Within a group, `g` stays below `2^61` in size. -/
+theorem gstart_g_lt {y f0 g0 : Int} (hf : 0 ≤ f0 ∧ f0 < 2 ^ 30) (hg : 0 ≤ g0 ∧ g0 < 2 ^ 30) (hf1 : f0 % 2 = 1)
+    {k : Nat} (hk1 : 1 ≤ k) (hk : k ≤ 30) : |(run periodThree (gstart y f0 g0) k).g| < 2 ^ 61 := by
+  obtain ⟨n, rfl⟩ : ∃ n, k = n + 1 := ⟨k - 1, by omega⟩
+  have hs := (mat_spec periodThree (gstart y f0 g0) hf1 (n + 1)).2
+  obtain ⟨-, hrow⟩ := mat_rowsLe periodThree (gstart y f0 g0) (n + 1)
+  obtain ⟨-, hr⟩ := mat_abs_qr_lt periodThree (gstart y f0 g0) n
+  set T := mat periodThree (gstart y f0 g0) (n + 1)
+  set P : Int := 2 ^ (n + 1) with hP
+  have hP30 : P ≤ 2 ^ 30 := by rw [hP]; exact pow_le_pow_right₀ (by decide) (by omega)
+  have hP0 : 0 < P := by positivity
+  simp only [gstart] at hs
+  have h1 : |T.q * f0| ≤ |T.q| * 2 ^ 30 := by
+    rw [abs_mul, abs_of_nonneg hf.1]; exact mul_le_mul_of_nonneg_left hf.2.le (abs_nonneg _)
+  have h2 : |T.r * (g0 + 2 ^ 61)| ≤ |T.r| * (2 ^ 30 + 2 ^ 61) := by
+    rw [abs_mul, abs_of_nonneg (show (0 : Int) ≤ g0 + 2 ^ 61 by omega)]
+    exact mul_le_mul_of_nonneg_left (show g0 + 2 ^ 61 ≤ 2 ^ 30 + 2 ^ 61 by omega) (abs_nonneg _)
+  have h3 := abs_add_le (T.q * f0) (T.r * (g0 + 2 ^ 61))
+  have h4 : |P * (run periodThree ⟨y, f0, g0 + 2 ^ 61⟩ (n + 1)).g| < P * 2 ^ 61 := by
+    rw [hs]; omega
+  rw [abs_mul, abs_of_pos hP0] at h4
+  exact lt_of_mul_lt_mul_left h4 hP0.le
+
+theorem run_abs_y (r : Rule) (s : Divstep.Periodic.State) (hf : s.f % 2 = 1) (k : Nat) : |(run r s k).y| ≤ |s.y| + k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [run_succ]
+    have := step_cases (r k) (run r s k) (run_odd r s hf k)
+    rcases bit_cases (r k).inc with hi | hi <;> rcases bit_cases (r k).off with ho | ho <;>
+      rcases this with ⟨-, h, -⟩ | ⟨-, -, h, -⟩ | ⟨-, -, h, -⟩ <;> rw [h] <;> push_cast <;>
+      rw [abs_le] at * <;> constructor <;> omega
+
+/-- The rows after the first `k` steps of a group. -/
+def wrun : Nat → Rows → Rows
+  | 0, w => w
+  | k + 1, w => wstep k (wrun k w)
+
+/-- A group's steps on the rows follow `periodThree`. -/
+theorem rep_run {w : Rows} {y f0 g0 : Int} (hf : 0 ≤ f0 ∧ f0 < 2 ^ 30) (hg : 0 ≤ g0 ∧ g0 < 2 ^ 30)
+    (hf1 : f0 % 2 = 1) (hy : |y| + 30 < 2 ^ 62) (h : Rep 0 w (gstart y f0 g0)) :
+    ∀ k ≤ 30, Rep k (wrun k w) (run periodThree (gstart y f0 g0) k) := by
+  intro k hk
+  induction k with
+  | zero => exact h
+  | succ k ih =>
+    have hy' := run_abs_y periodThree (gstart y f0 g0) hf1 k
+    refine rep_step (run_odd _ _ hf1 k) (by rw [show (gstart y f0 g0).y = y from rfl, abs_le] at hy'; omega) ?_ (ih (by omega))
+    intro hk0
+    have := gstart_g_lt (y := y) hf hg hf1 (k := k) (by omega) (by omega)
+    rw [abs_lt] at this
+    split <;> constructor <;> omega
+
+/-! ## The group's matrix -/
+
+/-- The seed of the inverse: `a ((3 a) xor 2) ≡ 1 (mod 2^5)` for odd `a`. -/
+theorem newton_seed (a : BitVec 64) (ha : a.toNat % 2 = 1) :
+    ((a.toNat : Int) * (((a + a <<< 1) ^^^ 2#64)).toNat - 1) % 2 ^ 5 = 0 := by
+  have h : (a * ((a + a <<< 1) ^^^ 2#64)).setWidth 5 = 1#5 := by
+    rw [BitVec.setWidth_mul _ _ (by decide), BitVec.setWidth_xor, BitVec.setWidth_add _ _ (by decide),
+      BitVec.setWidth_shiftLeft_of_le (by decide)]
+    have hb : (a.setWidth 5).toNat % 2 = 1 := by rw [BitVec.toNat_setWidth]; omega
+    generalize a.setWidth 5 = b at hb
+    revert b; decide
+  have := congrArg BitVec.toNat h
+  rw [BitVec.toNat_setWidth, BitVec.toNat_mul] at this
+  generalize ((a + a <<< 1) ^^^ 2#64).toNat = x at this ⊢
+  generalize a.toNat = A at this ⊢
+  have h2 : A * x % 2 ^ 64 % 2 ^ 5 = 1 := this
+  rw [Nat.mod_mod_of_dvd _ (by decide)] at h2
+  rw [← Int.natCast_mul]; omega
+
+/-- A Newton step as the code computes it is the step on integers, modulo `2⁶⁴`. -/
+theorem newton_val' (a x : BitVec 64) :
+    (((x * (-(a * x) + 2#64)).toNat : Int) - x.toNat * (2 - a.toNat * x.toNat)) % 2 ^ 64 = 0 := by
+  have e : -(a * x) + 2#64 = BitVec.ofNat 64 2 - a * x := by
+    rw [BitVec.sub_eq_add_neg, BitVec.add_comm]
+  rw [e]
+  have hx := x.isLt; have ha := a.isLt
+  have hR : (x * (BitVec.ofNat 64 2 - a * x)).toNat = x.toNat * (BitVec.ofNat 64 2 - a * x).toNat % 2 ^ 64 :=
+    BitVec.toNat_mul _ _
+  have hD : (BitVec.ofNat 64 2 - a * x).toNat = (2 ^ 64 - a.toNat * x.toNat % 2 ^ 64 + 2) % 2 ^ 64 := by
+    rw [BitVec.toNat_sub, BitVec.toNat_mul, BitVec.toNat_ofNat]
+  generalize (BitVec.ofNat 64 2 - a * x).toNat = D at hR hD
+  generalize (x * (BitVec.ofNat 64 2 - a * x)).toNat = R at hR ⊢
+  generalize x.toNat = X at *
+  generalize a.toNat = A at *
+  have hDj : (D : Int) = 2 - (A * X : Nat) + 2 ^ 64 * (((D : Int) - 2 + (A * X : Nat)) / 2 ^ 64) := by
+    have : ((A * X : Nat) : Int) % 2 ^ 64 = ((A * X % 2 ^ 64 : Nat) : Int) := by omega
+    omega
+  generalize (((D : Int) - 2 + (A * X : Nat)) / 2 ^ 64) = j at hDj
+  have hXD : ((X * D : Nat) : Int) = 2 * X - (X : Int) * (A * X : Nat) + 2 ^ 64 * (X * j) := by
+    rw [Int.natCast_mul, hDj, Int.mul_add, Int.mul_sub, Int.mul_left_comm (X : Int) (2 ^ 64) j]
+    omega
+  have e : (X : Int) * (2 - (A : Int) * X) = 2 * X - (X : Int) * (A * X : Nat) := by
+    rw [Int.mul_sub, Int.natCast_mul, Int.mul_comm (X : Int) 2]
+  rw [e]
+  have : ((X * D % 2 ^ 64 : Nat) : Int) = ((X * D : Nat) : Int) % 2 ^ 64 := by omega
+  rw [hR, this, hXD]
+  omega
+
+/-- One Newton step as the code computes it. -/
+def nstep (a x : BitVec 64) : BitVec 64 := x * (-(a * x) + 2#64)
+
+/-- Three Newton steps from the seed: `f0⁻¹` modulo `2^32`. -/
+theorem newton3 (a : BitVec 64) (ha : a.toNat % 2 = 1) :
+    ((a.toNat : Int) * (nstep a (nstep a (nstep a ((a + a <<< 1) ^^^ 2#64)))).toNat - 1) % 2 ^ 32 = 0 := by
+  have s : ∀ (x : BitVec 64) (j : Nat), 2 * j ≤ 64 → (((a.toNat : Int) * x.toNat - 1) % (2 ^ j : Int) = 0) →
+      ((a.toNat : Int) * (nstep a x).toNat - 1) % (2 ^ (2 * j) : Int) = 0 :=
+    fun x j hj h => VG.Proof.Bignum.newton_step hj h (newton_val' a x)
+  have h5 := newton_seed a ha
+  have h10 := s _ 5 (by decide) h5
+  have h20 := s _ 10 (by decide) h10
+  have h40 := s _ 20 (by decide) h20
+  exact VG.Proof.Bignum.emod_pow_weaken (i := 32) (j := 2 * 20) (by decide) h40
+
+/-- Sign extension from 32 bits. -/
+def sext32 (z : BitVec 32) : BitVec 64 := (z.setWidth 64 <<< 32).sshiftRight 32
+
+theorem sext32_eq (z : BitVec 32) : sext32 z = word z.toInt := by
+  apply BitVec.eq_of_toInt_eq
+  have h1 := z.toInt_lt; have h2 := z.le_toInt
+  have e : z.setWidth 64 <<< 32 = word (z.toInt * 2 ^ 32) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_shiftLeft, BitVec.toNat_setWidth, word, BitVec.toNat_ofInt, BitVec.toInt_eq_toNat_cond]
+    have := z.isLt
+    split <;> push_cast at * <;> omega
+  rw [word_toInt (by omega) (by omega), sext32, e, BitVec.toInt_sshiftRight, word_toInt (by push_cast at *; omega)
+    (by push_cast at *; omega), Int.shiftRight_eq_div_pow]
+  push_cast; omega
+
+/-- Rounding by an arithmetic shift. -/
+theorem word_asr_round {x c e : Int} {n : Nat} (hn : n = 31 ∨ n = 33) (hx : x = c * 2 ^ n + e)
+    (he : 0 ≤ e ∧ e < 2 ^ n) (h1 : -2 ^ 63 ≤ x) (h2 : x < 2 ^ 63) : (word x).sshiftRight n = word c := by
+  apply BitVec.eq_of_toInt_eq
+  rw [BitVec.toInt_sshiftRight, word_toInt h1 h2, Int.shiftRight_eq_div_pow]
+  rcases hn with rfl | rfl <;> push_cast at * <;>
+    rw [word_toInt (by omega) (by omega)] <;> omega
+
+theorem word_mul (a b : Int) : word a * word b = word (a * b) := (BitVec.ofInt_mul a b).symm
+
+theorem setWidth32_word (A : Int) : (word A).setWidth 32 = BitVec.ofInt 32 A := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_setWidth, word, BitVec.toNat_ofInt, BitVec.toNat_ofInt]; omega
+
+theorem setWidth32_nat (x : BitVec 64) : x.setWidth 32 = BitVec.ofInt 32 x.toNat := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_setWidth, BitVec.toNat_ofInt]; omega
+
+theorem ofInt32_congr {A B : Int} (h : (A - B) % 2 ^ 32 = 0) : BitVec.ofInt 32 A = BitVec.ofInt 32 B := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ofInt, BitVec.toNat_ofInt]; omega
+
+theorem word_shl_n (a : Int) {n : Nat} (hn : n = 2 ∨ n = 28 ∨ n = 30) : word a <<< n = word (2 ^ n * a) := by
+  rw [BitVec.shiftLeft_eq_mul_twoPow, word, word, BitVec.ofInt_mul, BitVec.mul_comm]
+  congr 1
+  rcases hn with rfl | rfl | rfl <;> decide
+
+/-- Reading a group's matrix back from the rows. -/
+theorem extract {f0 g0 f30 g30 : Int} {T : Mat} {x9 : BitVec 64}
+    (hf : 0 ≤ f0 ∧ f0 < 2 ^ 30) (hg : 0 ≤ g0 ∧ g0 < 2 ^ 30)
+    (h1 : 2 ^ 30 * f30 = T.u * f0 + T.v * (g0 + 2 ^ 61)) (h2 : 2 ^ 30 * g30 = T.q * f0 + T.r * (g0 + 2 ^ 61))
+    (hrow : T.RowsLe (2 ^ 30)) (hr : |T.r| < 2 ^ 30) (hinv : (f0 * x9.toNat - 1) % 2 ^ 32 = 0) :
+    (0x40000000#64 + word f30).sshiftRight 31 = word T.v ∧
+    (word (4 * g30) + 0x40000000#64 <<< 2).sshiftRight 33 = word T.r ∧
+    sext32 ((word f30 <<< 30 - word T.v * word g0).setWidth 32 * x9.setWidth 32) = word T.u ∧
+    sext32 ((word (4 * g30) <<< 28 - word T.r * word g0).setWidth 32 * x9.setWidth 32) = word T.q := by
+  obtain ⟨hu, hq⟩ := hrow
+  have au := abs_nonneg T.u; have av := abs_nonneg T.v; have aq := abs_nonneg T.q; have ar := abs_nonneg T.r
+  -- the low parts
+  have hA : |T.u * f0 + T.v * g0| < 2 ^ 60 := by
+    have e1 : |T.u * f0| ≤ |T.u| * (2 ^ 30 - 1) := by
+      rw [abs_mul, abs_of_nonneg hf.1]; exact mul_le_mul_of_nonneg_left (by omega) au
+    have e2 : |T.v * g0| ≤ |T.v| * (2 ^ 30 - 1) := by
+      rw [abs_mul, abs_of_nonneg hg.1]; exact mul_le_mul_of_nonneg_left (by omega) av
+    have := abs_add_le (T.u * f0) (T.v * g0)
+    omega
+  have hB : |T.q * f0 + T.r * g0| < 2 ^ 60 := by
+    have e1 : |T.q * f0| ≤ |T.q| * (2 ^ 30 - 1) := by
+      rw [abs_mul, abs_of_nonneg hf.1]; exact mul_le_mul_of_nonneg_left (by omega) aq
+    have e2 : |T.r * g0| ≤ |T.r| * (2 ^ 30 - 1) := by
+      rw [abs_mul, abs_of_nonneg hg.1]; exact mul_le_mul_of_nonneg_left (by omega) ar
+    have := abs_add_le (T.q * f0) (T.r * g0)
+    omega
+  rw [abs_lt] at hA hB hr
+  have h1' : 2 ^ 30 * f30 = T.u * f0 + T.v * g0 + 2 ^ 61 * T.v := by rw [h1]; ring
+  have h2' : 2 ^ 30 * g30 = T.q * f0 + T.r * g0 + 2 ^ 61 * T.r := by rw [h2]; ring
+  clear h1 h2
+  have := le_abs_self T.u; have := neg_abs_le T.u; have := le_abs_self T.v; have := neg_abs_le T.v
+  have := le_abs_self T.q; have := neg_abs_le T.q
+  have c30 : (0x40000000#64 : BitVec 64) = word (2 ^ 30) := by decide
+  have c32 : (0x40000000#64 : BitVec 64) <<< 2 = word (2 ^ 32) := by decide
+  have hv : (0x40000000#64 + word f30).sshiftRight 31 = word T.v := by
+    rw [c30, word_add]
+    exact word_asr_round (e := f30 - 2 ^ 31 * T.v + 2 ^ 30) (Or.inl rfl) (by ring) (by omega) (by omega) (by omega)
+  have hr' : (word (4 * g30) + 0x40000000#64 <<< 2).sshiftRight 33 = word T.r := by
+    rw [c32, word_add]
+    exact word_asr_round (e := 4 * g30 - 2 ^ 33 * T.r + 2 ^ 32) (Or.inr rfl) (by ring) (by omega) (by omega) (by omega)
+  obtain ⟨k, hk⟩ := Int.dvd_of_emod_eq_zero hinv
+  refine ⟨hv, hr', ?_, ?_⟩
+  · rw [word_shl_n _ (by omega), word_mul, word_sub, setWidth32_word, setWidth32_nat,
+      ← BitVec.ofInt_mul, ofInt32_congr (B := T.u), sext32_eq, BitVec.toInt_ofInt, Int.bmod_def]
+    · congr 1; split <;> omega
+    · apply Int.emod_eq_zero_of_dvd
+      exact ⟨T.u * k + 2 ^ 29 * T.v * x9.toNat, by
+        rw [show 2 ^ 30 * f30 - T.v * g0 = T.u * f0 + 2 ^ 61 * T.v by omega]; linear_combination T.u * hk⟩
+  · rw [show (4 : Int) * g30 = 2 ^ 2 * g30 by ring, word_shl_n _ (by omega), ← Int.mul_assoc, word_mul, word_sub,
+      setWidth32_word, setWidth32_nat, ← BitVec.ofInt_mul, ofInt32_congr (B := T.q), sext32_eq, BitVec.toInt_ofInt,
+      Int.bmod_def]
+    · congr 1; split <;> omega
+    · apply Int.emod_eq_zero_of_dvd
+      exact ⟨T.q * k + 2 ^ 29 * T.r * x9.toNat, by
+        rw [show 2 ^ 28 * 2 ^ 2 * g30 - T.r * g0 = T.q * f0 + 2 ^ 61 * T.r by omega]; linear_combination T.q * hk⟩
 
 end VG.Proof.Weierstrass.AArch64.Neon
