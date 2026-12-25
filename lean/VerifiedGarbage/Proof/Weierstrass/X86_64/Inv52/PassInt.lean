@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.IntSteps
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.IntLanes
+import VerifiedGarbage.Proof.Divstep52.Bound
 
 /-!
 # The P-384 IFMA inversion on x86-64: a pass, as integers
@@ -317,5 +318,15 @@ theorem repeat_nextState (s : DS) (ho : s.f % 2 = 1) :
       have := (VG.Proof.Divstep52.run_mat_neg halfDelta (run halfDelta s (51 * n)) ro 51).1
       simp only [neg_mul, one_mul, nextState] at this ⊢
       rw [this]; simp
+
+/-- After `n` passes of `51` steps from `(m, x)`, `885` or more steps, `g = 0` and `f = ±gcd`. -/
+theorem final_state {M x : Int} (hMo : M % 2 = 1) (hx0 : 0 ≤ x) (hxM : x ≤ M) (hM : M ≤ 2 ^ 384) {n : Nat}
+    (hn : 885 ≤ 51 * n) :
+    (Nat.repeat nextState n (VG.Proof.Divstep52.start M x)).g = 0 ∧
+      (Nat.repeat nextState n (VG.Proof.Divstep52.start M x)).f.natAbs = Int.gcd M x := by
+  obtain ⟨σ, hσ, e⟩ := repeat_nextState (VG.Proof.Divstep52.start M x) hMo n
+  obtain ⟨hg, hf⟩ := VG.Proof.Divstep52.halfDelta_384 hMo hx0 hxM hM hn
+  rw [e]
+  rcases hσ with rfl | rfl <;> simp [hg, hf]
 
 end VG.Proof.Weierstrass.X86_64.Inv52
