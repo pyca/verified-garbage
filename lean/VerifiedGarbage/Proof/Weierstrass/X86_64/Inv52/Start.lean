@@ -1,7 +1,7 @@
 module
 
-public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.PassInt
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Pass
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.UpdMath
 public import VerifiedGarbage.Proof.Mont.X86_64.Words
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Range
@@ -19,6 +19,8 @@ into eight limbs of 52 bits (`limb`), lays out the lanes `m`, `x`, `0`,
 `st` and the first matrix `-2^52`, and finds the first pass's words from the
 low words of `-m` and `-x`.
 -/
+
+-- separate module: it builds in parallel with `PassInt`, which `Code` also imports.
 
 @[expose] public section
 
@@ -313,8 +315,8 @@ theorem mv_step (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hs : WS C s0 bas
     (h15 : s0.gpr .r15 = MASK52) (hmo : C.mo + 48 ≤ Z) (hD : Dj6 (s0.gpr .rdi) base C.mo)
     {n : Nat} (hn : n < 8) {t : State} (h : MvInv C base Z s0 n t) :
     WP isa (.block (limb (fun i => wsm C (C.mo + 8 * i)) 6 false (fr (MV + 32 * n)) n ++
-      [.mov .rax (.mem (fr (MV + 32 * n))), .store (fr (MV + 32 * n + 8)) .rax,
-        .store (fr (MV + 32 * n + 16)) .rax, .store (fr (MV + 32 * n + 24)) .rax])) t
+      ([.mov .rax (.mem (fr (MV + 32 * n))), .store (fr (MV + 32 * n + 8)) .rax,
+        .store (fr (MV + 32 * n + 16)) .rax, .store (fr (MV + 32 * n + 24)) .rax] : List Instr))) t
       (MvInv C base Z s0 (n + 1)) := by
   obtain ⟨hk, hr, hg, hv, hl⟩ := h
   have ht := hk.scr hs
@@ -376,8 +378,8 @@ theorem mv_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hs : WS C s0 base 
     (h15 : s0.gpr .r15 = MASK52) (hmo : C.mo + 48 ≤ Z) (hD : Dj6 (s0.gpr .rdi) base C.mo) :
     WP isa (.block ((List.range 8).flatMap fun j =>
       limb (fun i => wsm C (C.mo + 8 * i)) 6 false (fr (MV + 32 * j)) j ++
-      [.mov .rax (.mem (fr (MV + 32 * j))), .store (fr (MV + 32 * j + 8)) .rax,
-        .store (fr (MV + 32 * j + 16)) .rax, .store (fr (MV + 32 * j + 24)) .rax])) s0
+      ([.mov .rax (.mem (fr (MV + 32 * j))), .store (fr (MV + 32 * j + 8)) .rax,
+        .store (fr (MV + 32 * j + 16)) .rax, .store (fr (MV + 32 * j + 24)) .rax] : List Instr))) s0
       (MvInv C base Z s0 8) := by
   refine wp_range_flatMap (M := isa) (MvInv C base Z s0) (fun n t hn h => mv_step C hs h15 hmo hD hn h) 8
     (Nat.le_refl _) s0 ?_

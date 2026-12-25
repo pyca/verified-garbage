@@ -119,15 +119,15 @@ theorem hoE_ok {s : State} (hF : FrameOk s)
   ho_fin [readW_sl, h60]
 
 theorem handover_code : (handover rot1).1 =
-    [.movImm64 .r12 0x100000000, .lea .r13 { base := .r9, index := some .r12 }, .shift .sar .r13 33,
-      .lea .r14 { base := .r11, index := some .r12, scale := 2 }, .shift .sar .r14 34] ++
-    ([.store (fr AOLD) .r9, .store (fr BOLD) .r11] ++
-    ([.mov .r15 (.reg .r13), .mov .r12 (.mem (fr GAM64)), .imul .r15 .r12, .alu .add .r15 (.reg .r9),
-      .alu32 .and .r15 (.imm 0x7fffffc0)] ++
-    ([.mov .r12 (.reg .r14), .mov .rcx (.mem (fr GAM128)), .imul .r12 .rcx, .alu .add .r12 (.reg .r11),
-      .alu32 .and .r12 (.imm 0xffffff80)] ++
-    [.mov .r9 (.reg .r15), .mov .rcx (.reg .r12), .alu .or .rcx (.mem (fr K60)), .shift .shr .r15 6,
-      .shift .shr .r12 7, .store (fr G0B) .r12]))) := rfl
+    ([.movImm64 .r12 0x100000000, .lea .r13 { base := .r9, index := some .r12 }, .shift .sar .r13 33,
+      .lea .r14 { base := .r11, index := some .r12, scale := 2 }, .shift .sar .r14 34] : List Instr) ++
+    (([.store (fr AOLD) .r9, .store (fr BOLD) .r11] : List Instr) ++
+    (([.mov .r15 (.reg .r13), .mov .r12 (.mem (fr GAM64)), .imul .r15 .r12, .alu .add .r15 (.reg .r9),
+      .alu32 .and .r15 (.imm 0x7fffffc0)] : List Instr) ++
+    (([.mov .r12 (.reg .r14), .mov .rcx (.mem (fr GAM128)), .imul .r12 .rcx, .alu .add .r12 (.reg .r11),
+      .alu32 .and .r12 (.imm 0xffffff80)] : List Instr) ++
+    ([.mov .r9 (.reg .r15), .mov .rcx (.reg .r12), .alu .or .rcx (.mem (fr K60)), .shift .shr .r15 6,
+      .shift .shr .r12 7, .store (fr G0B) .r12] : List Instr)))) := rfl
 
 theorem VFr.trans {s t u : State} (h : VFr s t) (h' : VFr t u) : VFr s u :=
   ⟨h'.1.trans h.1, h'.2.1.trans h.2.1, h'.2.2.1.trans h.2.2.1, h'.2.2.2.1.trans h.2.2.2.1,
