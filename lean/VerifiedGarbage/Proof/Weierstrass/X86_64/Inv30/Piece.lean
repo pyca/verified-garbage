@@ -1454,6 +1454,85 @@ theorem bcast_ok (s : State) (hF : FrameOk s) (r : Reg) {d : Nat} (hd : d + 32 �
           ↓reduceIte, Nat.reduceLT, Nat.reduceSub, reduceCtorEq, and_false]
     · simp only [v4.qw_eq _ hk, v3.qw_eq _ hk, v2.qw_eq _ hk, v1.qw_eq _ hk, a, b, ↓reduceIte]
 
+/-! ## The first group's matrix's columns -/
+
+theorem ex_store128 {s : State} (h : FrameOk s) {o : Nat} (hk : o + 16 ≤ FRAME) (r : XReg) :
+    exec (.vmovdquStore .l128 (fr o) r) s =
+      some (setMem s (s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 o) (s.xmm r))) := by
+  have hw := fr_wr h hk
+  rw [ea_fr] at hw
+  simp only [reduceExec, State.store128, ea_fr, hw, ite_true]
+  rfl
+
+theorem vs128_shuf4e (s : State) (d a : XReg) :
+    VSet128 s ((VOp.vpshufd .l128 d a 0x4e).exec s) d fun i => qw s a (1 - i) :=
+  ⟨_, shufDwords (s.lane a 1) 0x4e, rfl, fun i hi => by rw [qword_shuf4e _ hi, qw_lo a (by omega)]⟩
+
+theorem sl_write128 (m : Mem) (sp : Addr) (o : Nat) (v : BitVec 128) {i : Nat} (hi : i < 2) :
+    sl (m.writeW (sp + BitVec.ofNat 64 o) v) sp (o + 8 * i) 64 = qword v i := by
+  rw [← qword_sl128 _ _ _ hi]
+  unfold sl
+  rw [Mem.readW_writeW_self _ _ 16 v (by decide)]
+
+theorem qword_xmm (s : State) (r : XReg) {i : Nat} (hi : i < 2) : qword (s.xmm r) i = qw s r i :=
+  qw_lo r hi
+
+set_option linter.unusedSimpArgs false in
+/-- A column of the first group's matrix: `[a, b]` to slot `d` and `[b, a]` to slot `ds`. -/
+theorem col_ok (s : State) (hF : FrameOk s) {a b d ds : Nat} (ha : a + 8 ≤ FRAME) (hb : b + 8 ≤ FRAME)
+    (hd : d + 16 ≤ FRAME) (hds : ds + 16 ≤ FRAME) (hap : d + 16 ≤ ds) (hra : a + 8 ≤ d ∨ ds + 16 ≤ a)
+    (hrb : b + 8 ≤ d ∨ ds + 16 ≤ b) :
+    WP isa (.block [.vmovqLoad XX (fr a), .vmovqLoad YY (fr b), vbin128 .vpunpcklqdq XX XX YY,
+      .vmovdquStore .l128 (fr d) XX, .vop (.vpshufd .l128 XX XX 0x4e), .vmovdquStore .l128 (fr ds) XX]) s
+      fun s' => MKeep s s' ∧
+        (∀ i, i < 2 → sl s'.mem (s'.gpr .rsp) (d + 8 * i) 64 =
+          sl s.mem (s.gpr .rsp) (if i = 0 then a else b) 64 ∧
+          sl s'.mem (s'.gpr .rsp) (ds + 8 * i) 64 = sl s.mem (s.gpr .rsp) (if i = 0 then b else a) 64) ∧
+        (∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 32 → (o + n / 8 ≤ d ∨ ds + 16 ≤ o) →
+          sl s'.mem (s'.gpr .rsp) o n = sl s.mem (s.gpr .rsp) o n) ∧
+        ∀ r k, k < 4 → r ≠ XX → r ≠ YY → qw s' r k = qw s r k := by
+  have ha' : a + 8 ≤ 1264 := ha
+  have hb' : b + 8 ≤ 1264 := hb
+  have hd' : d + 16 ≤ 1264 := hd
+  have hds' : ds + 16 ≤ 1264 := hds
+  refine wp_ex (ex_movqLoad s XX _ (fr_rw hF ha)) fun t1 v1 => ?_
+  refine wp_ex (ex_movqLoad t1 YY _ (by rw [v1.keep.rd, v1.keep.wr, ea_eq v1.keep.gpr]; exact fr_rw hF hb))
+    fun t2 v2 => ?_
+  refine wp_vs128 (vs128_unpl t2 XX XX YY) fun t3 v3 => ?_
+  have k3 := v1.keep.trans (v2.keep.trans v3.keep)
+  refine VG.X86_64.Steps.WP.cons (ex_store128 (hF.of k3.gpr k3.wr) hd XX) ?_
+  generalize ht4 : setMem t3 _ = t4
+  have g4 : t4.gpr = s.gpr := by rw [← ht4, gpr_setMem, k3.gpr]
+  refine wp_vs128 (vs128_shuf4e t4 XX XX) fun t5 v5 => ?_
+  have hF5 : FrameOk t5 := hF.of (v5.keep.gpr.trans g4) (by rw [v5.keep.wr, ← ht4]; exact k3.wr)
+  refine VG.X86_64.Steps.WP.cons (ex_store128 hF5 hds XX) (WP.block_nil ?_)
+  have k5 : MKeep s t5 := by
+    subst ht4
+    exact ⟨v5.keep.gpr.trans k3.gpr, v5.keep.rd.trans k3.rd, v5.keep.wr.trans k3.wr, v5.keep.kreg.trans k3.kreg,
+      v5.keep.mxcsr.trans k3.mxcsr, v5.keep.cf.trans k3.cf, v5.keep.zf.trans k3.zf, v5.keep.sf.trans k3.sf,
+      v5.keep.of.trans k3.of, v5.keep.syms.trans k3.syms, v5.keep.unknowns.trans k3.unknowns⟩
+  have hm5 : t5.mem = s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 d) (t3.xmm XX) := by
+    rw [v5.keep.mem, ← ht4, mem_setMem, k3.mem, k3.gpr]
+  have q4 : ∀ r k, qw t4 r k = qw t3 r k := fun r k => by rw [← ht4, qw_setMem]
+  have z : (0 : Nat) < 4 := by decide
+  have o1 : (1 : Nat) < 4 := by decide
+  have rda : t1.mem.readW (t1.ea (fr b)) 64 = sl s.mem (s.gpr .rsp) b 64 := by
+    rw [v1.keep.mem, ea_eq v1.keep.gpr, ea_fr]; rfl
+  have rd0 : s.mem.readW (s.ea (fr a)) 64 = sl s.mem (s.gpr .rsp) a 64 := by rw [ea_fr]; rfl
+  refine ⟨⟨k5.gpr, k5.rd, k5.wr, k5.kreg, k5.mxcsr, k5.cf, k5.zf, k5.sf, k5.of, k5.syms, k5.unknowns⟩,
+    fun i hi => ?_, fun o n hn hl ho => ?_, fun r k hk q1 q2 => ?_⟩
+  · simp only [mem_setMem, gpr_setMem, k5.gpr, hm5]
+    rw [sl_write128 _ _ _ _ hi, sl_write _ _ _ (by decide) (by omega) (by omega) (by omega),
+      sl_write128 _ _ _ _ hi, qword_xmm _ _ hi, qword_xmm _ _ hi, v5.qw_eq _ (by omega), q4]
+    rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl
+    · simp only [v3.qw_eq _ z, v3.qw_eq _ o1, v2.qw_eq _ z, v2.qw_eq _ o1, v1.qw_eq _ z, rda, rd0, ↓reduceIte,
+        Nat.reduceLT, Nat.sub_zero, Nat.reduceSub, reduceCtorEq, XX, YY, Nat.one_ne_zero, and_self]
+    · simp only [v3.qw_eq _ z, v3.qw_eq _ o1, v2.qw_eq _ z, v2.qw_eq _ o1, v1.qw_eq _ z, rda, rd0, ↓reduceIte,
+        Nat.reduceLT, Nat.sub_self, Nat.reduceSub, reduceCtorEq, XX, YY, Nat.one_ne_zero, and_self]
+  · simp only [mem_setMem, gpr_setMem, k5.gpr, hm5]
+    rw [sl_write _ _ _ hn (by omega) (by omega) (by omega), sl_write _ _ _ hn (by omega) (by omega) (by omega)]
+  · simp only [qw_setMem, v5.qw_eq _ hk, q4, v3.qw_eq _ hk, v2.qw_eq _ hk, v1.qw_eq _ hk, q1, q2, ↓reduceIte]
+
 /-! ## The update's result -/
 
 /-- After the update, the limbs at the frame are the lane's limbs out (`LIn.out`): words `0 … 11`,
