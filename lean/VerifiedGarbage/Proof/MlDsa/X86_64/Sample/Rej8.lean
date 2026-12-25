@@ -350,7 +350,7 @@ theorem pa_depth (z : Bool) : (parse z).depth = 0 := by cases z <;> decide +kern
 omit hp in
 theorem sh_nosp (w fast : Bool) : NoSp (shake34 w fast) := nosp_of (by cases w <;> cases fast <;> decide +kernel)
 omit hp in
-theorem sh_depth (w fast : Bool) : (shake34 w fast).depth = 1 := by cases w <;> cases fast <;> decide +kernel
+theorem sh_depth (w fast : Bool) : (shake34 w fast).depth ≤ 1 := by cases w <;> cases fast <;> decide +kernel
 
 theorem seed_bytes {K : Nat} (hK : K < 8) {M : Mem} (hf : Frame ([aR σ m N, scrR σ, stkR σ] ++ ahW m σ) σ.mem M) :
     bytesAt M (sd σ + BitVec.ofNat 64 (34 * K)) 34 = B σ K := by
@@ -770,9 +770,12 @@ theorem fcall_ok {hb w fast : Bool} {n : String} {g : Nat} (hg : 4 * g + nS w �
     (h : ArgF σ m N H hb g s) : WP isa (.call n (shake34 w fast)) s (PC σ m N (H || hb) (4 * g + nS w) 0) := by
   have hh0 : hb = true → m ≠ 0 := fun h => (hh h).1
   have hcv := fcov hp (hb := hb) h.pc hg
-  refine WP.call VG.Proof.Sha3.X86_64.Shake34.correct (sh_nosp w fast) (by rw [sh_depth]; decide) (f_pre hp h hh0 hg) hcv.1 hcv.2
+  refine WP.call VG.Proof.Sha3.X86_64.Shake34.correct (sh_nosp w fast) (by have := sh_depth w fast; omega_using [this]) (f_pre hp h hh0 hg) hcv.1 hcv.2
     fun s₃ hrd hwr hcs hf _ ⟨s₃', hm₃, hg₃, hpost⟩ => ?_
-  rw [sh_depth, h.pc.rsp] at hf
+  replace hf : Frame (fWr σ m hb w g ++ [below (s.gpr .rsp) 16]) s.mem s₃.mem := hf.sub fun r hr => (List.mem_append.mp hr).elim
+    (fun hr => ⟨r, List.mem_append_left _ hr, fun _ h => h⟩) fun hr => ⟨_, List.mem_append_right _ (List.mem_singleton_self _), by
+      rw [List.mem_singleton.mp hr]; exact below_sub (by have := sh_depth w fast; omega_using [this]) (by decide)⟩
+  rw [h.pc.rsp] at hf
   have hF : Frame ([⟨at' σ (840 * (4 * g)), 840 * (4 * g + nS w - 4 * g)⟩, ⟨at' σ oWork, 2368⟩, stkR σ] ++ ahW m σ) s.mem s₃.mem :=
     hf.sub fun r hr => by
       rw [show 840 * (4 * g) = 3360 * g by omega_using [], Nat.add_sub_cancel_left]
