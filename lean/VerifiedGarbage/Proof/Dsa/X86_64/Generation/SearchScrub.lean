@@ -6,6 +6,10 @@ public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.RefillVerified
 public import VerifiedGarbage.Proof.Dsa.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFns
+public import VerifiedGarbage.Proof.Framework.X86_64.GoForwardFns
+public import VerifiedGarbage.Proof.Framework.QualifiedName
+import VerifiedGarbage.Proof.Dsa.Local
+import VerifiedGarbage.Proof.Dsa.X86_64.Generation.RefillWidths
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubChunks
 import VerifiedGarbage.Proof.Framework.X86_64.MxCall
@@ -22,6 +26,10 @@ meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.RefillVerified
 meta import VerifiedGarbage.Proof.Dsa.X86_64.Scrub
 meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubFns
+meta import VerifiedGarbage.Proof.Framework.X86_64.GoForwardFns
+meta import VerifiedGarbage.Proof.Framework.QualifiedName
+meta import VerifiedGarbage.Proof.Dsa.Local
+meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.RefillWidths
 meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubChunks
 meta import VerifiedGarbage.Proof.Framework.X86_64.MxCall
@@ -64,6 +72,7 @@ open VG.X86_64 VG.X86_64.Scrub VG.Impl.Scrub.X86_64
 open VG.Proof.MillerRabin.X86_64 (RoundImpl)
 open VG.Proof.Pbkdf2.Md.X86_64 (MdHash)
 open VG.Proof.Dsa.X86_64.Generation.RefillBackend (Hashes body name addrs fns)
+open VG.Impl.Frame.X86_64 (goFramed)
 
 /-! ## The prime test -/
 
@@ -230,38 +239,39 @@ theorem widths_depth {u₁ f₁ q₁ u₂ f₂ q₂ u₃ f₃ q₃ n₁ n₂ n�
     Code.x86_64Depth, Instr.frameBytes, Nat.zero_max, Nat.max_zero, Nat.max_le]
   omega
 
-/-- `verifiedScrubbedAllFns` for the search's code `c`, whose contract makes
-public the addresses of the functions it calls indirectly (`Abi.withFns`). -/
-theorem scrubbedFns {c : Prog isa} {x : String} {xs : List String} (v : VecLevel)
-    (h : Verified target c (Proof.Dsa.parameterSearchAskedContract (abi.withFns (x :: xs)) 632))
-    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ 632)
-    (hins : c.allInstrs (Ins v.level) = true) (hin : ∀ n ∈ UpperLock.inames c, n ∈ x :: xs) :
-    VerifiedScrubbed target (scrubAll v 32 632 c) (Proof.Dsa.parameterSearchAskedContract (abi.withFns (x :: xs)) 632)
-      32 := by
-  obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (Nat.le_refl _) hins
-  exact verifiedScrubbedAllFns v h (Proof.Dsa.X86_64.Scrub.parameterSearchOut 632) hsp hd hlv
-    (mxSame_of_noLoad hmx) hin hfp
+/-- The suffix of the search's variant over `p` and `v`, as its registration names it. -/
+def sfx (p : Hashes) (v : RoundImpl) : String :=
+  qualifiedName "" [("sha1", p.sha1.suffix), ("sha256", p.sha256.suffix), ("mr", v.suffix)]
 
 /-- `Proof.Dsa.parameterSearchAskedApi`'s function as emitted over `p` and `v`
 meets its contract in constant time and returns without secret residue. -/
 theorem search_asked (p : Hashes) (v : RoundImpl) :
     VerifiedScrubbed target
-      (Impl.Dsa.X86_64.Fn.parameterSearch (level p v) (addrs p.sha1 v) (addrs p.sha256 v) (addrs p.sha256 v)
+      (Impl.Dsa.X86_64.Fn.parameterSearch (level p v) (sfx p v) (addrs p.sha1 v) (addrs p.sha256 v) (addrs p.sha256 v)
         (name 128) (name 256) (name 384) (body p.sha1 v 128) (body p.sha256 v 256) (body p.sha256 v 384))
-      (Proof.Dsa.parameterSearchAskedApi.contract (X86_64.abi.withFns (fns p.sha1 p.sha256 v)) 632) 32 := by
+      (Proof.Dsa.parameterSearchAskedApi.contract (X86_64.abi.withFns (fns p.sha1 p.sha256 v)) (632 + 40 + 8 + 16)) 32 := by
   obtain ⟨i₁, n₁⟩ := body_side p.sha1 v 128 (body_eq1 p.sha1 p.mem1 v) (stub_sha1 p.sha1 p.mem1)
   obtain ⟨i₂, n₂⟩ := body_side p.sha256 v 256 (body_eq256 p.sha256 p.mem256 v 256 (.inl rfl))
     (stub_sha256 p.sha256 p.mem256 256 (.inl rfl))
   obtain ⟨i₃, n₃⟩ := body_side p.sha256 v 384 (body_eq256 p.sha256 p.mem256 v 384 (.inr rfl))
     (stub_sha256 p.sha256 p.mem256 384 (.inr rfl))
-  refine scrubbedFns (level p v) (RefillBackend.search_verified p.sha1 p.sha256 v p.h1 p.h256
-    (fp_sha1 _ p.mem1) (fp_sha256 _ p.mem256))
+  have h := RefillBackend.search_verified p.sha1 p.sha256 v p.h1 p.h256 (fp_sha1 _ p.mem1) (fp_sha256 _ p.mem256)
+  have hsat : ∃ s, (Proof.Dsa.parameterSearchAskedContract (X86_64.abi.withFns (fns p.sha1 p.sha256 v))
+      (632 + 40 + 8 + 16)).pre s :=
+    ⟨_, RefillWidths.search_sat (p := 128) (S := 632) (.inl rfl) (by decide)⟩
+  obtain ⟨pre, post, wa, leak, hK, hL⟩ := Proof.Dsa.parameterSearchAsked_local (X86_64.abi.withFns (fns p.sha1 p.sha256 v))
+  show VerifiedScrubbed target _ (Proof.Dsa.parameterSearchAskedContract _ _) 32
+  dsimp only at hK
+  rw [hK] at h hsat ⊢
+  refine goVerifiedScrubbedForwardFnsE (bytes := 40) (stack := 632) (rb := 32)
+    (name := "vg_dsa_parameter_search_body" ++ sfx p v) (level p v) h (by decide) (by decide) (by decide)
     (RefillBackend.searchCode_spSafe p.sha1 p.sha256 v (fp_sha1 _ p.mem1) (fp_sha256 _ p.mem256))
     (widths_depth (RefillBackend.single_depth _ _ _) (RefillBackend.single_depth _ _ _)
       (RefillBackend.single_depth _ _ _))
-    (widths_ins (side_mono (le1 _ _ _) i₁) (side_mono (le2 _ _ _) i₂) (side_mono (le2 _ _ _) i₃)) ?_
+    (widths_ins (side_mono (le1 _ _ _) i₁) (side_mono (le2 _ _ _) i₂) (side_mono (le2 _ _ _) i₃)) ?_ hL
+    (let ⟨s, hs⟩ := hsat; ⟨s, Abi.pre_withFns_iff.mp hs⟩)
   intro n hn
-  simp only [RefillBackend.addrs, widths_inames, List.mem_append] at hn
+  simp only [RefillBackend.searchCode, RefillBackend.addrs, widths_inames, List.mem_append] at hn
   rcases hn with hn | hn | hn
   · have := n₁ n hn
     simp only [List.mem_cons, List.not_mem_nil, or_false] at this
@@ -275,22 +285,23 @@ theorem search_asked (p : Hashes) (v : RoundImpl) :
 
 theorem search_scrubbed (p : Hashes) (v : RoundImpl) :
     VerifiedScrubbed target
-      (Impl.Dsa.X86_64.Fn.parameterSearch (level p v) (addrs p.sha1 v) (addrs p.sha256 v) (addrs p.sha256 v)
+      (Impl.Dsa.X86_64.Fn.parameterSearch (level p v) (sfx p v) (addrs p.sha1 v) (addrs p.sha256 v) (addrs p.sha256 v)
         (name 128) (name 256) (name 384) (body p.sha1 v 128) (body p.sha256 v 256) (body p.sha256 v 384))
-      (Spec.Dsa.parameterSearchContract (X86_64.abi.withFns (fns p.sha1 p.sha256 v)) 632) 32 :=
+      (Spec.Dsa.parameterSearchContract (X86_64.abi.withFns (fns p.sha1 p.sha256 v)) (632 + 40 + 8 + 16)) 32 :=
   Proof.Dsa.parameterSearch_imp (search_asked p v) id
 
 theorem search_public (p : Hashes) (v : RoundImpl) :
     Spec.Dsa.parameterSearchOut.Of X86_64.abi
-      (Impl.Dsa.X86_64.Fn.parameterSearch (level p v) (addrs p.sha1 v) (addrs p.sha256 v) (addrs p.sha256 v)
+      (Impl.Dsa.X86_64.Fn.parameterSearch (level p v) (sfx p v) (addrs p.sha1 v) (addrs p.sha256 v) (addrs p.sha256 v)
         (name 128) (name 256) (name 384) (body p.sha1 v 128) (body p.sha256 v 256) (body p.sha256 v 384))
-      (Spec.Dsa.parameterSearchContract (X86_64.abi.withFns (fns p.sha1 p.sha256 v)) 632) :=
+      (Spec.Dsa.parameterSearchContract (X86_64.abi.withFns (fns p.sha1 p.sha256 v)) (632 + 40 + 8 + 16)) :=
   Proof.Dsa.parameterSearch_public (search_asked p v)
 
 theorem search_spSafe (p : Hashes) (v : RoundImpl) :
-    (Impl.Dsa.X86_64.Fn.parameterSearch (level p v) (addrs p.sha1 v) (addrs p.sha256 v) (addrs p.sha256 v)
+    (Impl.Dsa.X86_64.Fn.parameterSearch (level p v) (sfx p v) (addrs p.sha1 v) (addrs p.sha256 v) (addrs p.sha256 v)
       (name 128) (name 256) (name 384) (body p.sha1 v 128) (body p.sha256 v 256) (body p.sha256 v 384)).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (RefillBackend.searchCode_spSafe p.sha1 p.sha256 v (fp_sha1 _ p.mem1) (fp_sha256 _ p.mem256))
+  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG
+    (RefillBackend.searchCode_spSafe p.sha1 p.sha256 v (fp_sha1 _ p.mem1) (fp_sha256 _ p.mem256))))
 
 end VG.Proof.Dsa.X86_64.Generation.SearchScrub
