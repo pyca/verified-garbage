@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Pass
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Words
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.UpdMath
 public import VerifiedGarbage.Proof.Mont.X86_64.Words
 import VerifiedGarbage.Proof.Framework.Block
@@ -29,10 +30,6 @@ namespace VG.Proof.Weierstrass.X86_64.Inv52
 open VG VG.X86_64 VG.Impl.Weierstrass.X86_64.Inv52
 
 /-! ## Limbs of six words -/
-
-/-- Six words as a number. -/
-def val6 (w : Nat → Nat) : Nat :=
-  w 0 + 2 ^ 64 * (w 1 + 2 ^ 64 * (w 2 + 2 ^ 64 * (w 3 + 2 ^ 64 * (w 4 + 2 ^ 64 * w 5))))
 
 /-- Limb `j` of the words `w`, as `limb` finds it. -/
 def limbV (w : Nat → BitVec 64) (j : Nat) : BitVec 64 :=
@@ -137,27 +134,12 @@ theorem limbV7_lt (w : Nat → BitVec 64) : (limbV w 7).toNat < 2 ^ 20 := by
 
 /-! ## The working space and the frame -/
 
-/-- A word of the working space. -/
-abbrev wd (m : Mem) (base : Addr) (d : Nat) : BitVec 64 := VG.Proof.Mont.word m base d
-
-theorem ea_wsm (C : Cfg) (s : State) (o : Nat) :
-    s.ea (wsm C o) = s.gpr .rdi + BitVec.ofInt 64 ((o : Int) - (C.fb : Int)) := by
-  simp only [State.ea, wsm]
-
-/-- `rdi` at the working area: word `o` of the working space. -/
-theorem wsa (base : Addr) (f o : Nat) :
-    base + BitVec.ofNat 64 f + BitVec.ofInt 64 ((o : Int) - (f : Int)) = base + BitVec.ofNat 64 o := by
-  have h1 : (BitVec.ofNat 64 f : BitVec 64) = BitVec.ofInt 64 (f : Int) := by simp
-  have h2 : (BitVec.ofNat 64 o : BitVec 64) = BitVec.ofInt 64 (o : Int) := by simp
-  rw [BitVec.add_assoc, h1, h2, ← BitVec.ofInt_add]
-  congr 2; omega
-
 /-- The working space at `base` (`Z` bytes, writable), `rdi` at its working area `fb`. -/
-structure WS (C : Cfg) (s : State) (base : Addr) (Z : Nat) : Prop where
-  rdi : s.gpr .rdi = base + BitVec.ofNat 64 C.fb
-  wr : (⟨base, Z⟩ : Region) ∈ s.wr
-  nowrap : base.toNat + Z ≤ 2 ^ 64
+structure WS (C : Cfg) (s : State) (base : Addr) (Z : Nat) : Prop extends WSB C s base Z where
   fbZ : C.fb + FRAME ≤ Z
+
+theorem WS.of {C : Cfg} {s t : State} {base : Addr} {Z : Nat} (hs : WS C s base Z) (hg : t.gpr .rdi = s.gpr .rdi)
+    (hw : t.wr = s.wr) : WS C t base Z := ⟨hs.toWSB.of hg hw, hs.fbZ⟩
 
 theorem WS.frame {C : Cfg} {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z) : FrameOk s := by
   have hn := hs.nowrap
@@ -167,16 +149,6 @@ theorem WS.frame {C : Cfg} {s : State} {base : Addr} {Z : Nat} (hs : WS C s base
   simp only [Region.Contains]
   rw [hs.rdi, BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), FRAME]
   omega
-
-theorem ws_rw {C : Cfg} {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z) {o : Nat}
-    (ho : o + 8 ≤ Z) : InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofInt 64 ((o : Int) - (C.fb : Int))) 8 := by
-  rw [hs.rdi, wsa]
-  exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base ho (by have := hs.nowrap; omega)⟩
-
-/-- A word of the working space read through `rdi`. -/
-theorem wsv {C : Cfg} {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z) (m : Mem) (o : Nat) :
-    m.readW (s.gpr .rdi + BitVec.ofInt 64 ((o : Int) - (C.fb : Int))) 64 = wd m base o := by
-  rw [hs.rdi, wsa]
 
 /-- Word `d` of the working space is apart from the working area at `sp`. -/
 def Dj (sp base : Addr) (d : Nat) : Prop := Region.Disjoint ⟨base + BitVec.ofNat 64 d, 8⟩ ⟨sp, FRAME⟩
@@ -204,17 +176,6 @@ theorem dj_of {C : Cfg} {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z)
   · exact Offset.disjoint_of_le (by simp only [e1, e2]; omega) (by simp only [e2, FRAME]; omega)
   · exact (Offset.disjoint_of_le (by simp only [e1, e2, FRAME]; omega) (by simp only [e1]; omega)).symm
 
-/-- What the start's chunks keep beside the general-purpose registers and memory. -/
-def restM (s : State) :=
-  (s.xmm, s.ymmHi, s.zmmHi, s.ymmH, s.zmmHiH, s.mxcsr, s.kreg, s.rd, s.wr, s.unknowns, s.syms)
-
-theorem restM_setMem (t : State) (m : Mem) : restM (setMem t m) = restM t := rfl
-theorem restM_setReg (s : State) (r : Reg) (v : BitVec 64) : restM (s.setReg r v) = restM s := rfl
-theorem restM_setFlags (s : State) (a b c d : Option Bool) : restM (s.setFlags a b c d) = restM s := rfl
-theorem restM_arithFlags (s : State) {w : Nat} (x : BitVec w) (c o : Bool) : restM (arithFlags s x c o) = restM s :=
-  rfl
-theorem restM_wr {s s' : State} (h : restM s' = restM s) : s'.wr = s.wr := congrArg (fun x => x.2.2.2.2.2.2.2.2.1) h
-
 /-! ## A limb -/
 
 /-- Limb `j` of the six words at `b` into slot `d`. -/
@@ -224,13 +185,13 @@ theorem wlimb_ok (C : Cfg) {s : State} {base : Addr} {Z : Nat} (hs : WS C s base
       s'.mem = s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 d) (limbV (fun i => wd s.mem base (b + 8 * i)) j) ∧
         GKeep [.rax, .rdx] s s' ∧ restM s' = restM s := by
   have hw := fr_wr hs.frame (o := d) (k := 8) hd
-  have l0 := ws_rw hs (o := b) (by omega)
-  have l1 := ws_rw hs (o := b + 8) (by omega)
-  have l2 := ws_rw hs (o := b + 16) (by omega)
-  have l3 := ws_rw hs (o := b + 24) (by omega)
-  have l4 := ws_rw hs (o := b + 32) (by omega)
-  have l5 := ws_rw hs (o := b + 40) (by omega)
-  have v := wsv hs s.mem
+  have l0 := ws_rw hs.toWSB (o := b) (by omega)
+  have l1 := ws_rw hs.toWSB (o := b + 8) (by omega)
+  have l2 := ws_rw hs.toWSB (o := b + 16) (by omega)
+  have l3 := ws_rw hs.toWSB (o := b + 24) (by omega)
+  have l4 := ws_rw hs.toWSB (o := b + 32) (by omega)
+  have l5 := ws_rw hs.toWSB (o := b + 40) (by omega)
+  have v := wsv hs.toWSB s.mem
   rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7) with
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
   · set_option linter.unusedSimpArgs false in
@@ -287,7 +248,7 @@ theorem SK.trans {base : Addr} {Z : Nat} {s t u : State} (h : SK base Z s t) (h'
     h.fr.trans (frame_area h.rdi h'.fr)⟩
 
 theorem SK.scr {C : Cfg} {base : Addr} {Z : Nat} {s t : State} (h : SK base Z s t) (hs : WS C s base Z) :
-    WS C t base Z := ⟨h.rdi.trans hs.rdi, h.wr ▸ hs.wr, hs.nowrap, hs.fbZ⟩
+    WS C t base Z := ⟨⟨h.rdi.trans hs.rdi, h.wr ▸ hs.wr, hs.nowrap⟩, hs.fbZ⟩
 
 theorem SK.frame {base : Addr} {Z : Nat} {s t : State} (h : SK base Z s t) (hF : FrameOk s) : FrameOk t := by
   unfold FrameOk; rw [h.wr, h.rdi]; exact hF
@@ -386,9 +347,6 @@ theorem mv_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hs : WS C s0 base 
   exact ⟨SK.refl _ _ _, rfl, fun _ _ => rfl, fun _ _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ _ => rfl⟩
 
 /-! ## The lanes -/
-
-/-- The words at `b`. -/
-def Wb (m : Mem) (base : Addr) (b : Nat) : Nat → BitVec 64 := fun i => wd m base (b + 8 * i)
 
 /-- The first `n` limbs of the words at `b` in lane `l` of the staging area. -/
 def LnInv (base : Addr) (Z : Nat) (s0 : State) (l b n : Nat) (t : State) : Prop :=
@@ -538,8 +496,8 @@ theorem hdrV_ok (C : Cfg) {base : Addr} {Z : Nat} {s : State} (hs : WS C s base 
       (∀ r k, k < 4 → r ≠ MASKV → r ≠ BIASV → r ≠ MINVV → r ≠ ZERO → qv t r k = qv s r k) ∧
       ∀ k, k < 4 → qv t MASKV k = MASK52 ∧ qv t BIASV k = 0x8000000000000 ∧
         qv t MINVV k = wd s.mem base C.minv &&& MASK52 ∧ qv t ZERO k = 0 := by
-  have l0 := ws_rw hs (o := C.minv) hmi
-  have v0 := wsv hs s.mem C.minv
+  have l0 := ws_rw hs.toWSB (o := C.minv) hmi
+  have v0 := wsv hs.toWSB s.mem C.minv
   unfold hdrV bcast ebin
   simp only [List.cons_append, List.nil_append]
   rw [← List.singleton_append, WP.block_append_iff]
@@ -814,9 +772,9 @@ theorem lw_ok (C : Cfg) {base : Addr} {Z : Nat} {s : State} (hs : WS C s base Z)
       (∀ o, o % 8 = 0 → o + 8 ≤ FRAME → o ≠ FH → o ≠ G0 → o ≠ GH →
         sl t.mem (s.gpr .rdi) o 64 = sl s.mem (s.gpr .rdi) o 64) := by
   have hF := hs.frame
-  have l0 := ws_rw hs hmo
-  have l1 := ws_rw hs hx
-  have v := wsv hs
+  have l0 := ws_rw hs.toWSB hmo
+  have l1 := ws_rw hs.toWSB hx
+  have v := wsv hs.toWSB
   have w0 := fr_wr hF (o := FH) (k := 8) (by decide)
   have w1 := fr_wr hF (o := G0) (k := 8) (by decide)
   have w2 := fr_wr hF (o := GH) (k := 8) (by decide)
@@ -848,11 +806,6 @@ theorem kreg_restM {s t : State} (h : restM t = restM s) : t.kreg = s.kreg := co
 /-- `rdi` to the working area. -/
 def adi (C : Cfg) : List Instr := [.alu .add .rdi (.imm (BitVec.ofNat 32 C.fb))]
 
-theorem sx_fb {f : Nat} (h : f < 2 ^ 31) : (BitVec.ofNat 32 f).signExtend 64 = BitVec.ofNat 64 f := by
-  rw [BitVec.signExtend_eq_setWidth_of_msb_false (BitVec.msb_eq_false_iff_two_mul_lt.mpr
-    (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega)),
-    BitVec.setWidth_ofNat_of_le_of_lt (by decide) (by omega)]
-
 theorem adi_ok (C : Cfg) {base : Addr} {Z : Nat} {s : State} (hdi : s.gpr .rdi = base)
     (hw : (⟨base, Z⟩ : Region) ∈ s.wr) (hn : base.toNat + Z ≤ 2 ^ 64) (hZ : C.fb + FRAME ≤ Z)
     (hfb : C.fb < 2 ^ 31) :
@@ -860,7 +813,7 @@ theorem adi_ok (C : Cfg) {base : Addr} {Z : Nat} {s : State} (hdi : s.gpr .rdi =
       WS C t base Z ∧ GKeep [.rdi] s t ∧ restM t = restM s ∧ t.mem = s.mem := by
   unfold adi
   irun
-  refine ⟨⟨?_, ?_, hn, hZ⟩, fun r hr => ?_, ?_⟩
+  refine ⟨⟨⟨?_, ?_, hn⟩, hZ⟩, fun r hr => ?_, ?_⟩
   · simp only [RegUpd.gpr_setReg, ↓reduceIte, hdi, sx_fb hfb]
   · simp only [RegUpd.wr_setReg, RegUpd.wr_arithFlags]; exact hw
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

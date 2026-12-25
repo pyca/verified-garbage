@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv30.Piece
 public import VerifiedGarbage.Proof.X25519.X86_64.Step
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvPacked
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Words
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
@@ -775,5 +776,39 @@ theorem kf_ok {s : State} (hF : FrameOk s) :
   refine ⟨by rw [e1, e2], ?_⟩
   simp only [SFr, gpr_setMem, xmm_setMem, ymmHi_setMem, rd_setMem, wr_setMem]
   sfr
+
+/-! ## The finish: from `d`'s words, `vg_inv6_ifma`'s end -/
+
+/-- The end: the registers restored, `rdi` back at the working space. -/
+def endc (C : Cfg) : List Instr :=
+  [.mov .rbx (.mem (fr SAV)), .mov .r12 (.mem (fr (SAV + 8))),
+    .mov .r13 (.mem (fr (SAV + 16))), .mov .r15 (.mem (fr (SAV + 24))),
+    .alu .sub .rdi (.imm (BitVec.ofNat 32 C.fb)), .vop .vzeroupper]
+
+/-- The finish: the last update, `d`'s limbs into seven words, the words' end that `vg_inv6_ifma`
+shares (`Inv52.tail_ok`, `f`'s low limb at `XV`), and the end. -/
+theorem finish_eq (C : Cfg) : finish C =
+    ((List.range 14).flatMap piece ++ ((List.range 7).map (fun i => (.alu32 .xor (w i) (.reg (w i)) : Instr)) ++
+      (List.range 13).flatMap fun j => (List.range 7).flatMap (limbToWord j))) ++
+    ((Inv52.ngcAt (fr XV) ++ (Inv52.a32 C ++ (Inv52.rdc C ++ Inv52.csc C))) ++ endc C) := by
+  simp only [finish, endc, Inv52.ngcAt, Inv52.a32, Inv52.rdc, Inv52.csc, List.append_assoc]
+
+theorem sub_fb {f : Nat} (h : f < 2 ^ 31) : (BitVec.ofNat 32 f).signExtend 64 = BitVec.ofNat 64 f :=
+  Inv52.sx_fb h
+
+/-- The end: the callee-saved registers from the frame, `rdi` back by `fb`. -/
+theorem endc_ok (C : Cfg) {s : State} (hF : FrameOk s) (hfb : C.fb < 2 ^ 31) :
+    WP isa (.block (endc C)) s fun t =>
+      t.gpr .rbx = sl s.mem (s.gpr .rdi) SAV 64 ∧
+      t.gpr .r12 = sl s.mem (s.gpr .rdi) (SAV + 8) 64 ∧ t.gpr .r13 = sl s.mem (s.gpr .rdi) (SAV + 16) 64 ∧
+      t.gpr .r15 = sl s.mem (s.gpr .rdi) (SAV + 24) 64 ∧ t.gpr .rdi = s.gpr .rdi - BitVec.ofNat 64 C.fb ∧
+      Inv52.GKeep [.rbx, .r12, .r13, .r15, .rdi] s t ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  irun [endc, load64_fr hF (o := SAV) (by decide), load64_fr hF (o := SAV + 8) (by decide),
+    load64_fr hF (o := SAV + 16) (by decide), load64_fr hF (o := SAV + 24) (by decide), ea_fr_setReg,
+    load64_setReg, ne_eq, not_false_eq_true, VOp.exec]
+  refine ⟨by rw [sub_fb hfb], fun r hr => ?_⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  obtain ⟨h1, h2, h3, h4, h5⟩ := hr
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, h1, h2, h3, h4, h5, ↓reduceIte]
 
 end VG.Proof.Weierstrass.X86_64.Inv30
