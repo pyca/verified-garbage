@@ -33,7 +33,7 @@ The contract by register (`SignPre`): `out` in `a0`, `seed` in `a1`, `pk`
 in `a2`, the context in `a3` (`ctxlen` in `a4`), the message in `a5` (`len`
 in `a6`), `scratch` in `a7`, and the frame `F` (520 bytes) the stack
 argument at `sp`. `F` is read into `t0` (`frame_ok`), the registers saved at
-`448(F)`, the arguments moved to `s0`–`s2` and `s7`–`s11`, `pk` copied to
+`448(F)`, the arguments moved to `s5`–`s2` and `s7`–`s11`, `pk` copied to
 `384(F)`, and the first ten bytes of `dom4(0, C)` written at `F`
 (`signSetup_ok`, `hdr_ok`): the invariant `Inv` holds from the entry state on
 (`SInv`).
@@ -104,7 +104,7 @@ abbrev signW (s : State) : List Region := [oR s, scR s, fR s, below s.sp 1168]
 
 /-- The values in the registers. -/
 def signV (s : State) : Reg → BitVec 64
-  | .s0 => s.gpr .a0 | .s1 => s.gpr .a7 | .s2 => s.gpr .a1 | .s7 => s.gpr .a3 | .s8 => s.gpr .a4
+  | .s5 => s.gpr .a0 | .s1 => s.gpr .a7 | .s2 => s.gpr .a1 | .s7 => s.gpr .a3 | .s8 => s.gpr .a4
   | .s9 => s.gpr .a5 | .s10 => s.gpr .a6 | .s11 => stackArg s 0 | _ => 0
 
 abbrev SInv (s : State) : State → Prop := Inv s (sF s) 448 signRegs (signV s) (signW s)
@@ -264,7 +264,7 @@ theorem slot_hdr (F : Addr) : (slotArea F 448 signRegs).Disjoint ⟨F, 10⟩ :=
   Offset.disjoint_base _ (by decide) (by decide)
 
 theorem signSetup_eq : signSetup = saveRegs .t0 448 signRegs ++
-    ([(.s0, .a0), (.s1, .a7), (.s2, .a1), (.s7, .a3), (.s8, .a4), (.s9, .a5), (.s10, .a6), (.s11, .t0)] :
+    ([(.s5, .a0), (.s1, .a7), (.s2, .a1), (.s7, .a3), (.s8, .a4), (.s9, .a5), (.s10, .a6), (.s11, .t0)] :
       List (Reg × Reg)).map (fun p => mov p.1 p.2) ++ (copyIn .a2 .s11 384 57 ++ hdr .s11 .s8) := by
   simp only [signSetup, List.append_assoc]; rfl
 

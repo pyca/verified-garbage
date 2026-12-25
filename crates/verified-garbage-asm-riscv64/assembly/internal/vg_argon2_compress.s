@@ -8,7 +8,7 @@ vg_argon2_compress:
 	.option push
 	.option arch, +m, +c
 	addi t0, a3, 2040
-	sd s0, 8(t0)
+	sd s7, 8(t0)
 	sd s1, 16(t0)
 	sd s2, 24(t0)
 	sd s3, 32(t0)
@@ -668,7 +668,7 @@ vg_argon2_compress:
 	ld a5, 1088(a3)
 	ld a6, 1096(a3)
 	ld a7, 1104(a3)
-	ld s0, 1112(a3)
+	ld s7, 1112(a3)
 	ld s1, 1120(a3)
 	ld s2, 1128(a3)
 	ld s3, 1136(a3)
@@ -731,16 +731,16 @@ vg_argon2_compress:
 	add a7, a7, s3
 	add a7, a7, t5
 	add a7, a7, t5
-	slli t5, s0, 32
+	slli t5, s7, 32
 	slli t6, s4, 32
 	mulhu t5, t5, t6
-	add s0, s0, s4
-	add s0, s0, t5
-	add s0, s0, t5
+	add s7, s7, s4
+	add s7, s7, t5
+	add s7, s7, t5
 	xor t4, t4, a5
 	xor a0, a0, a6
 	xor a1, a1, a7
-	xor a4, a4, s0
+	xor a4, a4, s7
 	srli s5, t4, 24
 	slli t4, t4, 40
 	or t4, t4, s5
@@ -811,16 +811,16 @@ vg_argon2_compress:
 	add a7, a7, s3
 	add a7, a7, t5
 	add a7, a7, t5
-	slli t5, s0, 32
+	slli t5, s7, 32
 	slli t6, s4, 32
 	mulhu t5, t5, t6
-	add s0, s0, s4
-	add s0, s0, t5
-	add s0, s0, t5
+	add s7, s7, s4
+	add s7, s7, t5
+	add s7, s7, t5
 	xor t4, t4, a5
 	xor a0, a0, a6
 	xor a1, a1, a7
-	xor a4, a4, s0
+	xor a4, a4, s7
 	srli s5, t4, 63
 	slli t4, t4, 1
 	or t4, t4, s5
@@ -879,12 +879,12 @@ vg_argon2_compress:
 	add a7, a7, s4
 	add a7, a7, t5
 	add a7, a7, t5
-	slli t5, s0, 32
+	slli t5, s7, 32
 	slli t6, s1, 32
 	mulhu t5, t5, t6
-	add s0, s0, s1
-	add s0, s0, t5
-	add s0, s0, t5
+	add s7, s7, s1
+	add s7, s7, t5
+	add s7, s7, t5
 	slli t5, a5, 32
 	slli t6, s2, 32
 	mulhu t5, t5, t6
@@ -898,7 +898,7 @@ vg_argon2_compress:
 	add a6, a6, t5
 	add a6, a6, t5
 	xor a0, a0, a7
-	xor a1, a1, s0
+	xor a1, a1, s7
 	xor a4, a4, a5
 	xor t4, t4, a6
 	srli s5, a0, 24
@@ -959,12 +959,12 @@ vg_argon2_compress:
 	add a7, a7, s4
 	add a7, a7, t5
 	add a7, a7, t5
-	slli t5, s0, 32
+	slli t5, s7, 32
 	slli t6, s1, 32
 	mulhu t5, t5, t6
-	add s0, s0, s1
-	add s0, s0, t5
-	add s0, s0, t5
+	add s7, s7, s1
+	add s7, s7, t5
+	add s7, s7, t5
 	slli t5, a5, 32
 	slli t6, s2, 32
 	mulhu t5, t5, t6
@@ -978,7 +978,7 @@ vg_argon2_compress:
 	add a6, a6, t5
 	add a6, a6, t5
 	xor a0, a0, a7
-	xor a1, a1, s0
+	xor a1, a1, s7
 	xor a4, a4, a5
 	xor t4, t4, a6
 	srli s5, a0, 63
@@ -1004,7 +1004,7 @@ vg_argon2_compress:
 	sd a5, 1088(a3)
 	sd a6, 1096(a3)
 	sd a7, 1104(a3)
-	sd s0, 1112(a3)
+	sd s7, 1112(a3)
 	sd s1, 1120(a3)
 	sd s2, 1128(a3)
 	sd s3, 1136(a3)
@@ -1026,7 +1026,7 @@ vg_argon2_compress:
 	ld a5, 1536(a3)
 	ld a6, 1544(a3)
 	ld a7, 1664(a3)
-	ld s0, 1672(a3)
+	ld s7, 1672(a3)
 	ld s1, 1792(a3)
 	ld s2, 1800(a3)
 	ld s3, 1920(a3)
@@ -1089,16 +1089,16 @@ vg_argon2_compress:
 	add a7, a7, s3
 	add a7, a7, t5
 	add a7, a7, t5
-	slli t5, s0, 32
+	slli t5, s7, 32
 	slli t6, s4, 32
 	mulhu t5, t5, t6
-	add s0, s0, s4
-	add s0, s0, t5
-	add s0, s0, t5
+	add s7, s7, s4
+	add s7, s7, t5
+	add s7, s7, t5
 	xor t4, t4, a5
 	xor a0, a0, a6
 	xor a1, a1, a7
-	xor a4, a4, s0
+	xor a4, a4, s7
 	srli s5, t4, 24
 	slli t4, t4, 40
 	or t4, t4, s5
@@ -1169,16 +1169,16 @@ vg_argon2_compress:
 	add a7, a7, s3
 	add a7, a7, t5
 	add a7, a7, t5
-	slli t5, s0, 32
+	slli t5, s7, 32
 	slli t6, s4, 32
 	mulhu t5, t5, t6
-	add s0, s0, s4
-	add s0, s0, t5
-	add s0, s0, t5
+	add s7, s7, s4
+	add s7, s7, t5
+	add s7, s7, t5
 	xor t4, t4, a5
 	xor a0, a0, a6
 	xor a1, a1, a7
-	xor a4, a4, s0
+	xor a4, a4, s7
 	srli s5, t4, 63
 	slli t4, t4, 1
 	or t4, t4, s5
@@ -1237,12 +1237,12 @@ vg_argon2_compress:
 	add a7, a7, s4
 	add a7, a7, t5
 	add a7, a7, t5
-	slli t5, s0, 32
+	slli t5, s7, 32
 	slli t6, s1, 32
 	mulhu t5, t5, t6
-	add s0, s0, s1
-	add s0, s0, t5
-	add s0, s0, t5
+	add s7, s7, s1
+	add s7, s7, t5
+	add s7, s7, t5
 	slli t5, a5, 32
 	slli t6, s2, 32
 	mulhu t5, t5, t6
@@ -1256,7 +1256,7 @@ vg_argon2_compress:
 	add a6, a6, t5
 	add a6, a6, t5
 	xor a0, a0, a7
-	xor a1, a1, s0
+	xor a1, a1, s7
 	xor a4, a4, a5
 	xor t4, t4, a6
 	srli s5, a0, 24
@@ -1317,12 +1317,12 @@ vg_argon2_compress:
 	add a7, a7, s4
 	add a7, a7, t5
 	add a7, a7, t5
-	slli t5, s0, 32
+	slli t5, s7, 32
 	slli t6, s1, 32
 	mulhu t5, t5, t6
-	add s0, s0, s1
-	add s0, s0, t5
-	add s0, s0, t5
+	add s7, s7, s1
+	add s7, s7, t5
+	add s7, s7, t5
 	slli t5, a5, 32
 	slli t6, s2, 32
 	mulhu t5, t5, t6
@@ -1336,7 +1336,7 @@ vg_argon2_compress:
 	add a6, a6, t5
 	add a6, a6, t5
 	xor a0, a0, a7
-	xor a1, a1, s0
+	xor a1, a1, s7
 	xor a4, a4, a5
 	xor t4, t4, a6
 	srli s5, a0, 63
@@ -1362,7 +1362,7 @@ vg_argon2_compress:
 	sd a5, 1536(a3)
 	sd a6, 1544(a3)
 	sd a7, 1664(a3)
-	sd s0, 1672(a3)
+	sd s7, 1672(a3)
 	sd s1, 1792(a3)
 	sd s2, 1800(a3)
 	sd s3, 1920(a3)
@@ -1884,7 +1884,7 @@ vg_argon2_compress:
 	xor t0, t0, t1
 	sd t0, 1016(a2)
 	addi t0, a3, 2040
-	ld s0, 8(t0)
+	ld s7, 8(t0)
 	ld s1, 16(t0)
 	ld s2, 24(t0)
 	ld s3, 32(t0)

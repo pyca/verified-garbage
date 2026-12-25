@@ -749,13 +749,13 @@ def xP : Nat → Addr
   | 0 => bP s₀ + BitVec.ofNat 64 (128 * rr s₀ - 64)
   | k + 1 => yO s₀ k
 
-/-- Our caller's `s0`–`s8` and `s10` are saved in `save`. -/
+/-- Our caller's `s11`–`s8` and `s10` are saved in `save`. -/
 abbrev Saved (m : Mem) : Prop := Spill.Saved (sv s₀) s₀.gpr bmSaved m
 
 end
 
 /-- The return address, and the callee-saved registers the code never writes. -/
-def others : List Reg := [.ra, .s9, .s11]
+def others : List Reg := [.ra, .s9, .s0]
 
 structure Pre (wide : Bool) (s₀ : State) : Prop where
   rd : s₀.rd = [bR s₀]
@@ -828,7 +828,7 @@ theorem s_sub (s₀ : State) {o n : Nat} (h : o + n ≤ 96) :
   sub_off h (by omega_using [h])
 
 /-- The registers that are not `X`'s. -/
-def ptrs : List Reg := [.s5, .s6, .s7, .s8, .s10, .ra, .s9, .s11]
+def ptrs : List Reg := [.s5, .s6, .s7, .s8, .s10, .ra, .s9, .s0]
 
 theorem others_words : ∀ r ∈ ptrs, ¬ Words r := by
   obtain key : ∀ r ∈ ptrs, (∀ k < 16, r ≠ wreg k) ∧ r ≠ .t0 ∧ r ≠ .t1 := by decide

@@ -32,13 +32,13 @@ function but those two words and the table's functions.
   matters;
   `update` with `T(i - 1)` (the `s9` bytes at `T` in the frame: none for
   the first block, `D` after), then with `info`, then with the counter `i`
-  (a byte, kept in `s0`); `finalize` with the outer state at `key + 192`,
+  (a byte, kept in `s11`); `finalize` with the outer state at `key + 192`,
   which writes `T(i)` to the frame; and its first `min(D, rem)` bytes,
   `rem` the bytes of `out` still to write, copied to `out` (`copyLoop`).
   `key` is only read.
 
 Each runs in a frame (`alloc`) holding our caller's registers it uses
-(`ra`, then `s0`–`s10` for `expand`'s and `extract`'s, `s6` for `key`'s);
+(`ra`, then `s11`–`s10` for `expand`'s and `extract`'s, `s6` for `key`'s);
 our variables live in callee-saved registers, which the functions we call
 save and restore. The functions we call use the stack below the frame.
 Every address depends only on the pointers and `D`.
@@ -55,12 +55,12 @@ open VG.Impl.Ecdsa.Rfc6979.RISCV64 (Fns tcall)
 /-- Our caller's registers `extract` and `expand` save, and where, at the
 start of the frame. -/
 def saved : List (Reg × Nat) :=
-  [(.ra, 0), (.s0, 8), (.s1, 16), (.s2, 24), (.s3, 32), (.s4, 40), (.s5, 48), (.s6, 56), (.s7, 64),
+  [(.ra, 0), (.s11, 8), (.s1, 16), (.s2, 24), (.s3, 32), (.s4, 40), (.s5, 48), (.s6, 56), (.s7, 64),
     (.s8, 72), (.s9, 80), (.s10, 88)]
 
 /-- Where we restore them from, in order (`s1`, the base, last). -/
 def restList : List (Reg × Nat) :=
-  [(.ra, 0), (.s0, 8), (.s2, 24), (.s3, 32), (.s4, 40), (.s5, 48), (.s6, 56), (.s7, 64), (.s8, 72),
+  [(.ra, 0), (.s11, 8), (.s2, 24), (.s3, 32), (.s4, 40), (.s5, 48), (.s6, 56), (.s7, 64), (.s8, 72),
     (.s9, 80), (.s10, 88), (.s1, 16)]
 
 /-- Our caller's registers into the frame, which `s1` then holds. -/
@@ -145,10 +145,10 @@ def eFr : Nat := 368
 /-- `expand`'s prologue: our caller's registers saved; `key` in `s10`,
 `info` and its length in `s3` and `s4`, `out` in `s2`, the bytes of `out`
 left in `s5`, the table in `s6`, `D` and `B` in `s7` and `s8`, the length of
-`T(i - 1)` (none yet) in `s9` and the counter `i = 1` in `s0`. -/
+`T(i - 1)` (none yet) in `s9` and the counter `i = 1` in `s11`. -/
 def expandPro : List Instr :=
   save ++ [mov .s10 .a0, mov .s3 .a1, mov .s4 .a2, mov .s2 .a3, mov .s5 .a4, mov .s6 .a5] ++ loadDB ++
-    [.li .s9 0, .li .s0 1]
+    [.li .s9 0, .li .s11 1]
 
 /-- The copy's arguments: the inner state at `key` in `a4`, the working state
 in `a5`, and the 64 bytes to copy in `a6`. -/
@@ -165,7 +165,7 @@ def updI : List Instr := [.addi .a0 .s1 eW, .add .a1 .s8 .s9, mov .a2 .s3, mov .
 /-- The counter's byte stored; `update`'s arguments for it: the working
 state, which holds `B + s9 + info_len` bytes, and the byte. -/
 def updC : List Instr :=
-  [.store .b .s0 .s1 eC, .addi .a0 .s1 eW, .add .a1 .s8 .s9, .add .a1 .a1 .s4, .addi .a2 .s1 eC,
+  [.store .b .s11 .s1 eC, .addi .a0 .s1 eW, .add .a1 .s8 .s9, .add .a1 .a1 .s4, .addi .a2 .s1 eC,
     .li .a3 1]
 
 /-- `finalize`'s arguments: the working state, which holds
@@ -183,7 +183,7 @@ def outArgs : List Instr :=
 
 /-- After the copy: `out` past the bytes written (where the copy left `a5`),
 `T(i)`'s `D` bytes the next block's `T(i - 1)`, and the next counter. -/
-def nextBlock : List Instr := [mov .s2 .a5, mov .s9 .s7, .addi .s0 .s0 1]
+def nextBlock : List Instr := [mov .s2 .a5, mov .s9 .s7, .addi .s11 .s11 1]
 
 /-- One block `T(i)`, whose table's functions may be `f`'s: `T(i)` into the
 frame, its first `min(D, rem)` bytes to `out`. -/

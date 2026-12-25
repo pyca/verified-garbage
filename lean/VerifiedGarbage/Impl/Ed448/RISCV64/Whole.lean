@@ -28,7 +28,7 @@ is in `F`: the hashes and scalars, the first ten bytes of `dom4(0, C)`,
 copies of the public key and the signature, our caller's callee-saved
 registers that we use, and `ra`.
 
-The pointers and lengths stay in `s0`, `s1` and `s7`–`s11`, which no
+The pointers and lengths stay in `s5`, `s1` and `s7`–`s11`, which no
 function called writes (the sponge functions save and restore `s2`–`s6`;
 the Ed448 functions use only caller-saved registers), so that the taint
 analysis, to which a register restored from memory is secret, sees them
@@ -127,9 +127,9 @@ len = a6, scratch = a7)`, `F` at `0(sp)`
 `F`: the header of `dom4` at 0, a hash at 16, `SHAKE256(seed, 114)` at 136 (the scalar `s`, pruned in
 place, then the nonce's prefix at 193), the nonce `r` at 256, the challenge `k` at 320, a copy of `pk`
 at 384, the saves at 448. `out`, `scratch`, `seed`, `context`, `ctxlen`, `message`, `len` and `F` are in
-`s0`–`s2` and `s7`–`s11`. -/
+`s5`–`s2` and `s7`–`s11`. -/
 
-def signRegs : List Reg := [.s0, .s1, .s2, .s7, .s8, .s9, .s10, .s11]
+def signRegs : List Reg := [.s5, .s1, .s2, .s7, .s8, .s9, .s10, .s11]
 
 /-- `F`, the stack argument, read into `t0`. -/
 def signFrame : List Instr := [.addSp .t0 0, .load .d .t0 .t0 0]
@@ -137,7 +137,7 @@ def signFrame : List Instr := [.addSp .t0 0, .load .d .t0 .t0 0]
 /-- The setup: the registers saved, the arguments moved, `pk` copied, the header written. -/
 def signSetup : List Instr :=
   saveRegs .t0 448 signRegs ++
-    [mov .s0 .a0, mov .s1 .a7, mov .s2 .a1, mov .s7 .a3, mov .s8 .a4, mov .s9 .a5, mov .s10 .a6,
+    [mov .s5 .a0, mov .s1 .a7, mov .s2 .a1, mov .s7 .a3, mov .s8 .a4, mov .s9 .a5, mov .s10 .a6,
       mov .s11 .t0] ++
     copyIn .a2 .s11 384 57 ++ hdr .s11 .s8
 
@@ -153,16 +153,16 @@ def signNonce : Prog isa :=
   .seq (hash .s1 (dom4Pieces .s11 .s7 .s8 ++ [⟨.s11, 193, .imm 57⟩, ⟨.s9, 0, .reg .s10⟩]) .s11 16) <|
   .seq (.block [.addi .a0 .s11 256, .addi .a1 .s11 16, mov .a2 .s1]) <|
   .seq (.call "vg_ed448_scalar_reduce" scalarReduce) <|
-  .seq (.block [mov .a0 .s0, .addi .a1 .s11 256, mov .a2 .s1]) <|
+  .seq (.block [mov .a0 .s5, .addi .a1 .s11 256, mov .a2 .s1]) <|
   .call "vg_ed448_scalar_base" scalarBase
 
 /-- The challenge, and `S` into the second half of `out`. -/
 def signChallenge : Prog isa :=
-  .seq (hash .s1 (dom4Pieces .s11 .s7 .s8 ++ [⟨.s0, 0, .imm 57⟩, ⟨.s11, 384, .imm 57⟩, ⟨.s9, 0, .reg .s10⟩])
+  .seq (hash .s1 (dom4Pieces .s11 .s7 .s8 ++ [⟨.s5, 0, .imm 57⟩, ⟨.s11, 384, .imm 57⟩, ⟨.s9, 0, .reg .s10⟩])
     .s11 16) <|
   .seq (.block [.addi .a0 .s11 320, .addi .a1 .s11 16, mov .a2 .s1]) <|
   .seq (.call "vg_ed448_scalar_reduce" scalarReduce) <|
-  .seq (.block [.addi .a0 .s0 57, .addi .a1 .s11 256, .addi .a2 .s11 320, .addi .a3 .s11 136, mov .a4 .s1]) <|
+  .seq (.block [.addi .a0 .s5 57, .addi .a1 .s11 256, .addi .a2 .s11 320, .addi .a3 .s11 136, mov .a4 .s1]) <|
   .call "vg_ed448_scalar_mul_add" scalarMulAdd
 
 def signCached : Prog isa :=

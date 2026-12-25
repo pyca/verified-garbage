@@ -10,7 +10,7 @@ vg_keccak_f1600:
 	addi sp, sp, -608
 	ld zero, 0(sp)
 	addi t6, sp, 0
-	sd s0, 592(t6)
+	sd s11, 592(t6)
 	sd s1, 600(t6)
 	addi s1, a0, 0
 	lui t3, 8
@@ -688,7 +688,7 @@ vg_keccak_f1600:
 	sd a6, 384(t6)
 	addi a0, sp, 192
 	addi a1, sp, 392
-	addi s0, t6, 0
+	addi s11, t6, 0
 	j 21f
 20:
 	ld t0, 0(s1)
@@ -749,7 +749,7 @@ vg_keccak_f1600:
 	sd a6, 384(t6)
 	addi a0, sp, 192
 	addi a1, sp, 392
-	addi s0, t6, 0
+	addi s11, t6, 0
 21:
 22:
 	ld a7, 0(a0)
@@ -832,7 +832,7 @@ vg_keccak_f1600:
 	srli t3, t3, 50
 	or t3, t3, t6
 	xor t0, t0, a7
-	ld t6, 0(s0)
+	ld t6, 0(s11)
 	xor t0, t0, t6
 	and a4, t2, t3
 	sd t0, 0(a1)
@@ -1092,7 +1092,7 @@ vg_keccak_f1600:
 	srli t3, t3, 50
 	or t3, t3, t6
 	xor t0, t0, a7
-	ld t6, 8(s0)
+	ld t6, 8(s11)
 	xor t0, t0, t6
 	and a4, t2, t3
 	sd t0, 0(a0)
@@ -1272,8 +1272,8 @@ vg_keccak_f1600:
 	xor a5, a5, t2
 	sd a4, 176(a0)
 	sd a5, 184(a0)
-	addi s0, s0, 16
-	bne s0, a0, 22b
+	addi s11, s11, 16
+	bne s11, a0, 22b
 	andi t0, s1, 7
 	beqz t0, 23f
 	ld t0, 0(a0)
@@ -1682,7 +1682,7 @@ vg_keccak_f1600:
 	sb t2, 198(s1)
 	srli t2, t1, 24
 	sb t2, 199(s1)
-	ld s0, 400(a0)
+	ld s11, 400(a0)
 	ld s1, 408(a0)
 	j 24f
 23:
@@ -1742,7 +1742,7 @@ vg_keccak_f1600:
 	sd t0, 184(s1)
 	ld t0, 192(a0)
 	sd t0, 192(s1)
-	ld s0, 400(a0)
+	ld s11, 400(a0)
 	ld s1, 408(a0)
 24:
 	addi sp, sp, 608

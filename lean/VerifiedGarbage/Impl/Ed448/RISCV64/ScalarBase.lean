@@ -254,10 +254,10 @@ def productArg : Instr → Instr
 
 def combProduct : List Instr := (product 0 56 ++ reduce 112).map productArg
 
-/-- Call the shared field product, then restore the output pointer from `s0`. -/
+/-- Call the shared field product, then restore the output pointer from `s5`. -/
 def productCall (o x y : Nat) : Prog isa :=
   .seq (.block [.addi .a0 .a3 o, .addi .s1 .a3 x, .addi .s2 .a3 y])
-    (.seq (.call "vg_ed448_comb_product" (.block combProduct)) (.block [.addi .a0 .s0 0]))
+    (.seq (.call "vg_ed448_comb_product" (.block combProduct)) (.block [.addi .a0 .s5 0]))
 
 def addOp : COp → Prog isa
   | .mul o x y => if x = y then mul o x y else productCall o x y
@@ -275,12 +275,12 @@ def combStep : Prog isa :=
     .seq (.block (combDigitAt .s3 ++ combSelect)) (addProg addOps)
 
 /-- Saved registers in the 56 bytes of slot `Y`, which the field code does not use. -/
-def combSpill : List (Reg × Nat) := [(.s0, 920), (.s1, 896), (.s2, 904), (.ra, 912), (.s3, 928)]
+def combSpill : List (Reg × Nat) := [(.s5, 920), (.s1, 896), (.s2, 904), (.ra, 912), (.s3, 928)]
 
 def combSave : List Instr :=
-  combSpill.map (fun (r, off) => .store .d r .a3 off) ++ [.addi .s0 .a0 0, .li .s3 114]
+  combSpill.map (fun (r, off) => .store .d r .a3 off) ++ [.addi .s5 .a0 0, .li .s3 114]
 
-def combReload : List (Reg × Nat) := [(.s0, 920), (.s1, 896), (.s2, 904), (.s3, 928), (.ra, 912)]
+def combReload : List (Reg × Nat) := [(.s5, 920), (.s1, 896), (.s2, 904), (.s3, 928), (.ra, 912)]
 
 def combRestore : List Instr := combReload.map fun (r, off) => .load .d r .a3 off
 

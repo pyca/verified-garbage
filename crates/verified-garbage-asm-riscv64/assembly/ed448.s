@@ -151,7 +151,7 @@ vg_ed448_sign_cached:
 	sd t1, 0(t0)
 	addi t0, sp, 0
 	ld t0, 0(t0)
-	sd s0, 448(t0)
+	sd s5, 448(t0)
 	sd s1, 456(t0)
 	sd s2, 464(t0)
 	sd s7, 472(t0)
@@ -160,7 +160,7 @@ vg_ed448_sign_cached:
 	sd s10, 496(t0)
 	sd s11, 504(t0)
 	sd ra, 512(t0)
-	addi s0, a0, 0
+	addi s5, a0, 0
 	addi s1, a7, 0
 	addi s2, a1, 0
 	addi s7, a3, 0
@@ -409,7 +409,7 @@ vg_ed448_sign_cached:
 	addi a1, s11, 16
 	addi a2, s1, 0
 	call {vg_ed448_scalar_reduce}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, s11, 256
 	addi a2, s1, 0
 	call {vg_ed448_scalar_base}
@@ -451,7 +451,7 @@ vg_ed448_sign_cached:
 	addi a1, zero, 136
 	addi a4, s8, 0
 	call {vg_keccak_absorb}
-	addi a3, s0, 0
+	addi a3, s5, 0
 	addi a2, a0, 0
 	addi a0, s1, 0
 	addi a1, zero, 136
@@ -484,7 +484,7 @@ vg_ed448_sign_cached:
 	addi a1, s11, 16
 	addi a2, s1, 0
 	call {vg_ed448_scalar_reduce}
-	addi a0, s0, 57
+	addi a0, s5, 57
 	addi a1, s11, 256
 	addi a2, s11, 320
 	addi a3, s11, 136
@@ -538,7 +538,7 @@ vg_ed448_sign_cached:
 	sd a5, 368(s11)
 	sd a5, 376(s11)
 	ld ra, 512(s11)
-	ld s0, 448(s11)
+	ld s5, 448(s11)
 	ld s1, 456(s11)
 	ld s2, 464(s11)
 	ld s7, 472(s11)

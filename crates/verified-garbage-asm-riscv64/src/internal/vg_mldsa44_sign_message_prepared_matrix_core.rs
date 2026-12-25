@@ -18,7 +18,7 @@ beqz t1, 20f
 .base64 "CUU="
 j 21f
 20:
-.base64 "zWOeg8aTI7SDOCO4kzgjvCM5I7AzOyO0QzsjuFM7I7xjOyOwcz0jtIM9I7gTPCqEroQyibaJOoq+ikKLxosejIFCIwxcPKMMTD2BQiMwXAAjNFwAIzhcACM8XAAjMFwCIzRcAiM4XAIjPFwCIzBcBCM0XAQjOFwEIzxcBCMwXAYjNFwGIzhcBiM8XAYjMFwIIzRcCCM4XAgjPFwIIzBcCiM0XAojOFwKIzxcCiMwXAyTBgQEAUZihZMFgAgTBwAE"
+.base64 "zWOeg8aTI7STOSO4kzgjvCM5I7AzOyO0QzsjuFM7I7xjOyOwcz0jtIM9I7gTPKqMroQyibaJOoq+ikKLxosejIFCIwxcPKMMTD2BQiMwXAAjNFwAIzhcACM8XAAjMFwCIzRcAiM4XAIjPFwCIzBcBCM0XAQjOFwEIzxcBCMwXAYjNFwGIzhcBiM8XAYjMFwIIzRcCCM4XAgjPFwIIzBcCiM0XAojOFwKIzxcCiMwXAyThgwEAUZihZMFgAgTBwAE"
 call {vg_keccak_absorb}
 .base64 "kwaMPSqGYoWTBYAICUc="
 call {vg_keccak_absorb}
@@ -30,9 +30,9 @@ call {vg_keccak_absorb}
 call {vg_keccak_pad}
 .base64 "YoWTBYAIAUaTBow0EwcABA=="
 call {vg_keccak_squeeze}
-.base64 "IoWTBYw0Vobahl6H"
+.base64 "ZoWTBYw0Vobahl6H"
 call {vg_mldsa44_sign_prepared_matrix_core}
-.base64 "gzAMPQM0jDiDNAw5AzmMOYM5DDoDOow6gzoMOwM7jDuDOww8AzyMPA=="
+.base64 "gzAMPYM8jDiDNAw5AzmMOYM5DDoDOow6gzoMOwM7jDuDOww8AzyMPA=="
 21:
 .base64 "goA="
 .p2align 6

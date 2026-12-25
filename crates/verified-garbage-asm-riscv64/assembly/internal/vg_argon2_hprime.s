@@ -8,13 +8,13 @@ vg_argon2_hprime:
 	.option push
 	.option arch, +m, +c
 	sd ra, 880(a4)
-	sd s0, 840(a4)
+	sd s7, 840(a4)
 	sd s1, 848(a4)
 	sd s2, 856(a4)
 	sd s3, 864(a4)
 	sd s4, 872(a4)
 	addi s4, a4, 0
-	addi s0, a0, 0
+	addi s7, a0, 0
 	addi s1, a1, 0
 	addi s2, a2, 0
 	addi s3, a3, 0
@@ -36,7 +36,7 @@ vg_argon2_hprime:
 	addi a4, s4, 192
 	call {vg_blake2b_update_scratch}
 	addi a1, zero, 4
-	addi a2, s0, 0
+	addi a2, s7, 0
 	addi a3, s1, 0
 	addi a0, s4, 0
 	addi a4, s4, 192
@@ -120,7 +120,7 @@ vg_argon2_hprime:
 	addi a6, a6, -1
 	bnez a6, 26b
 	ld ra, 880(s4)
-	ld s0, 840(s4)
+	ld s7, 840(s4)
 	ld s1, 848(s4)
 	ld s2, 856(s4)
 	ld s3, 864(s4)

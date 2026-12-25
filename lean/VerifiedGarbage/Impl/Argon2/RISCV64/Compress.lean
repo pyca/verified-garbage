@@ -10,9 +10,9 @@ public import VerifiedGarbage.TCB.RISCV64.Isa
 function: the PPC64LE implementation (`Impl/Argon2/PPC64LE/Compress.lean`),
 for RV64I with the M extension, which has no rotation. Its caller passes
 8-byte aligned pointers. `scratch` holds R at offset 0, its permuted copy at
-offset 1024, and the caller's `s0`–`s6` at offset 2048, addressed from
+offset 1024, and the caller's `s7`–`s6` at offset 2048, addressed from
 `t0 = scratch + 2040` (offsets are below 2048). Each row or column is loaded
-into sixteen registers (`t0`–`t4`, `a0`, `a1`, `a4`–`a7`, `s0`–`s4`),
+into sixteen registers (`t0`–`t4`, `a0`, `a1`, `a4`–`a7`, `s7`–`s4`),
 permuted there, and stored back. P's four column GBs touch disjoint words,
 and so do its four diagonal ones: each step of the four runs for all four at
 once (`step4`), so that the four chains of dependent operations are side by
@@ -47,7 +47,7 @@ def rot (d t : Reg) (r : Nat) : List Instr :=
 
 /-- The sixteen registers holding a row or column. -/
 def lanes : Vector Reg 16 :=
-  #v[.t0, .t1, .t2, .t3, .t4, .a0, .a1, .a4, .a5, .a6, .a7, .s0, .s1, .s2, .s3, .s4]
+  #v[.t0, .t1, .t2, .t3, .t4, .a0, .a1, .a4, .a5, .a6, .a7, .s7, .s1, .s2, .s3, .s4]
 
 /-- The register of word `j` of a row or column. -/
 def lane (j : Fin 16) : Reg := lanes[j]
@@ -90,7 +90,7 @@ def permuteAt (index : Fin 16 → Fin 128) (offset : Nat := 0) : Prog isa :=
 
 /-- The callee-saved registers we use, and where they are saved, from
 `t0 = scratch + 2040`. -/
-def saved : List (Reg × Nat) := [(.s0, 8), (.s1, 16), (.s2, 24), (.s3, 32), (.s4, 40), (.s5, 48), (.s6, 56)]
+def saved : List (Reg × Nat) := [(.s7, 8), (.s1, 16), (.s2, 24), (.s3, 32), (.s4, 40), (.s5, 48), (.s6, 56)]
 
 def save : List Instr := .addi .t0 .a3 2040 :: saved.map fun (r, d) => .store .d r .t0 d
 

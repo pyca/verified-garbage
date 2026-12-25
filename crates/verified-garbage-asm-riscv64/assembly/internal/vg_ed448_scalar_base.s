@@ -1557,12 +1557,12 @@ vg_ed448_scalar_base:
 	addi a6, a6, 8
 	addi t0, t0, -1
 	bnez t0, 20b
-	sd s0, 920(a3)
+	sd s5, 920(a3)
 	sd s1, 896(a3)
 	sd s2, 904(a3)
 	sd ra, 912(a3)
 	sd s3, 928(a3)
-	addi s0, a0, 0
+	addi s5, a0, 0
 	addi s3, zero, 114
 21:
 	addi s3, s3, -1
@@ -3362,22 +3362,22 @@ vg_ed448_scalar_base:
 	addi s1, a3, 56
 	addi s2, a3, 168
 	call {vg_ed448_comb_product}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a0, a3, 504
 	addi s1, a3, 0
 	addi s2, a3, 224
 	call {vg_ed448_comb_product}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a0, a3, 560
 	addi s1, a3, 336
 	addi s2, a3, 448
 	call {vg_ed448_comb_product}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a0, a3, 560
 	addi s1, a3, 560
 	addi s2, a3, 504
 	call {vg_ed448_comb_product}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	ld t3, 392(a3)
 	ld a7, 560(a3)
 	sltu a5, t3, a7
@@ -3738,12 +3738,12 @@ vg_ed448_scalar_base:
 	addi s1, a3, 728
 	addi s2, a3, 784
 	call {vg_ed448_comb_product}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a0, a3, 784
 	addi s1, a3, 112
 	addi s2, a3, 616
 	call {vg_ed448_comb_product}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	ld t3, 728(a3)
 	ld a7, 448(a3)
 	sltu a5, t3, a7
@@ -3926,12 +3926,12 @@ vg_ed448_scalar_base:
 	addi s1, a3, 784
 	addi s2, a3, 728
 	call {vg_ed448_comb_product}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a0, a3, 784
 	addi s1, a3, 112
 	addi s2, a3, 672
 	call {vg_ed448_comb_product}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	ld t3, 504(a3)
 	ld a7, 448(a3)
 	sltu a5, t3, a7
@@ -4025,14 +4025,14 @@ vg_ed448_scalar_base:
 	addi s1, a3, 784
 	addi s2, a3, 728
 	call {vg_ed448_comb_product}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a0, a3, 112
 	addi s1, a3, 616
 	addi s2, a3, 672
 	call {vg_ed448_comb_product}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	bnez s3, 21b
-	ld s0, 920(a3)
+	ld s5, 920(a3)
 	ld s1, 896(a3)
 	ld s2, 904(a3)
 	ld s3, 928(a3)

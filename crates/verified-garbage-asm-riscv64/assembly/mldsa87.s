@@ -8403,7 +8403,7 @@ vg_mldsa87_verify_message_cached:
 	lui t2, 35
 	addi t2, t2, 1024
 	add t2, a6, t2
-	sd s0, 904(t2)
+	sd s9, 904(t2)
 	sd s1, 912(t2)
 	sd s2, 920(t2)
 	sd s3, 928(t2)
@@ -8413,7 +8413,7 @@ vg_mldsa87_verify_message_cached:
 	sd s7, 960(t2)
 	sd s8, 968(t2)
 	sd ra, 976(t2)
-	addi s0, a0, 0
+	addi s9, a0, 0
 	addi s1, a1, 0
 	addi s2, a2, 0
 	addi s3, a3, 0
@@ -8486,13 +8486,13 @@ vg_mldsa87_verify_message_cached:
 	addi a3, s8, 840
 	addi a4, zero, 64
 	call {vg_keccak_squeeze}
-	addi a0, s0, 0
+	addi a0, s9, 0
 	addi a1, s8, 840
 	addi a2, s5, 0
 	addi a3, s7, 0
 	call {vg_mldsa87_verify_core}
 	ld ra, 976(s8)
-	ld s0, 904(s8)
+	ld s9, 904(s8)
 	ld s1, 912(s8)
 	ld s2, 920(s8)
 	ld s3, 928(s8)
@@ -8554,7 +8554,7 @@ vg_mldsa87_verify_message_prepared_matrix:
 	lui t2, 35
 	addi t2, t2, 1024
 	add t2, a6, t2
-	sd s0, 904(t2)
+	sd s9, 904(t2)
 	sd s1, 912(t2)
 	sd s2, 920(t2)
 	sd s3, 928(t2)
@@ -8564,7 +8564,7 @@ vg_mldsa87_verify_message_prepared_matrix:
 	sd s7, 960(t2)
 	sd s8, 968(t2)
 	sd ra, 976(t2)
-	addi s0, a0, 0
+	addi s9, a0, 0
 	addi s1, a1, 0
 	addi s2, a2, 0
 	addi s3, a3, 0
@@ -8637,13 +8637,13 @@ vg_mldsa87_verify_message_prepared_matrix:
 	addi a3, s8, 840
 	addi a4, zero, 64
 	call {vg_keccak_squeeze}
-	addi a0, s0, 0
+	addi a0, s9, 0
 	addi a1, s8, 840
 	addi a2, s5, 0
 	addi a3, s7, 0
 	call {vg_mldsa87_verify_prepared_matrix_core}
 	ld ra, 976(s8)
-	ld s0, 904(s8)
+	ld s9, 904(s8)
 	ld s1, 912(s8)
 	ld s2, 920(s8)
 	ld s3, 928(s8)

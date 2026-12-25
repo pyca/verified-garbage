@@ -133,7 +133,7 @@ theorem of_check {s d : Reg} (h : check s d = true) :
 /-- The registers a round keeps: the pointers, the loop's register, `s1`,
 and the callee-saved registers and return address it does not use. -/
 def kept : List Reg :=
-  [.a0, .a1, .s0, .s1, .ra, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11]
+  [.a0, .a1, .s11, .s1, .ra, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s0]
 
 /-- The round's instructions write none of `kept`. -/
 def keeps (s d : Reg) : Bool :=
@@ -168,11 +168,11 @@ theorem round_ok {sR dR : Reg} (hc : check sR dR = true) (hk : keeps sR dR = tru
     {s : State} {A : KState} {rc : Lane} {src dst : Addr}
     (hs : s.gpr sR = src) (hd : s.gpr dR = dst)
     (hsal : src.toNat % 8 = 0) (hdal : dst.toNat % 8 = 0)
-    (hrcal : (s.gpr .s0 + BitVec.ofNat 64 (8 * k)).toNat % 8 = 0)
-    (he : Proof.Sha3.Env s.rd s.wr src dst (s.gpr .s0 + BitVec.ofNat 64 (8 * k)))
+    (hrcal : (s.gpr .s11 + BitVec.ofNat 64 (8 * k)).toNat % 8 = 0)
+    (he : Proof.Sha3.Env s.rd s.wr src dst (s.gpr .s11 + BitVec.ofNat 64 (8 * k)))
     (hA : Lanes s.mem src (cmpl A))
     (hrow : ∀ x (hx : x < 5), s.gpr (rowReg x) = (cmpl A)[20 + x])
-    (hrc : s.mem.readW (s.gpr .s0 + BitVec.ofNat 64 (8 * k)) 64 = rc) :
+    (hrc : s.mem.readW (s.gpr .s11 + BitVec.ofNat 64 (8 * k)) 64 = rc) :
     WP isa (.block (round sR dR k)) s fun s' =>
       Lanes s'.mem dst (cmpl (outState A rc)) ∧
       (∀ x (hx : x < 5), s'.gpr (rowReg x) = (cmpl (outState A rc))[20 + x]) ∧
@@ -213,13 +213,13 @@ theorem round_ok {sR dR : Reg} (hc : check sR dR = true) (hk : keeps sR dR = tru
   have k₁ : ∀ r ∈ kept, s₁.gpr r = s.gpr r := fun r hr =>
     p₁.other r (by rw [(hk' r hr).1]; decide)
   -- ι
-  have hrcp : s₁.gpr .s0 + BitVec.ofNat 64 (8 * k) = s.gpr .s0 + BitVec.ofNat 64 (8 * k) := by
-    rw [k₁ .s0 (by decide)]
-  have hrc₁ : s₁.mem.readW (s.gpr .s0 + BitVec.ofNat 64 (8 * k)) 64 = rc := by
+  have hrcp : s₁.gpr .s11 + BitVec.ofNat 64 (8 * k) = s.gpr .s11 + BitVec.ofNat 64 (8 * k) := by
+    rw [k₁ .s11 (by decide)]
+  have hrc₁ : s₁.mem.readW (s.gpr .s11 + BitVec.ofNat 64 (8 * k)) 64 = rc := by
     rw [p₁.frame.readW (Region.contains_self _ _) ?_ (by decide), hrc]
     simp only [slotRegion, cfg, List.mem_singleton, forall_eq, hd]
     exact he.dst_rc.symm
-  have hin₁ : InRegions (s₁.rd ++ s₁.wr) (s.gpr .s0 + BitVec.ofNat 64 (8 * k)) 8 := by
+  have hin₁ : InRegions (s₁.rd ++ s₁.wr) (s.gpr .s11 + BitVec.ofNat 64 (8 * k)) 8 := by
     rw [p₁.rd, p₁.wr]; exact he.rc_in
   let s₂ := s₁.write .t6 rc
   let s₃ := s₂.write .t0 (s₂.gpr .t0 ^^^ s₂.gpr .t6)
@@ -439,7 +439,7 @@ end
 # Keccak-f[1600] on RISC-V: the whole function
 
 The structure of the PPC64LE proof (`Proof/Sha3/PPC64LE/Stream/Verified.lean`), in a
-frame on the stack (`WP.alloc`): the prologue saves `s0` and `s1`, stores
+frame on the stack (`WP.alloc`): the prologue saves `s11` and `s1`, stores
 the round constants (`movImm64_ok`) and copies the state into the frame a
 byte at a time, complementing the lanes `complLanes` (`loadLE64_ok`); each
 iteration of the loop is two rounds (`Round.round_ok`, by evaluation); the
@@ -536,7 +536,7 @@ theorem frame_off {s₀ : State} {m m' : Mem} (hf : Frame [frR s₀] m m') {d : 
 
 /-- The saved registers, and the round constants. -/
 def Aux (s₀ : State) (m : Mem) : Prop :=
-  m.readW (off s₀ 592) 64 = s₀.gpr .s0 ∧ m.readW (off s₀ 600) 64 = s₀.gpr .s1 ∧
+  m.readW (off s₀ 592) 64 = s₀.gpr .s11 ∧ m.readW (off s₀ 600) 64 = s₀.gpr .s1 ∧
     ∀ j < 24, m.readW (off s₀ (8 * j)) 64 = RC j
 
 /-- Writes to a region disjoint from the constants and the saved registers keep them. -/
@@ -563,7 +563,7 @@ theorem save_ok {s₀ : State} (hp : Pre s₀) {rest : List Instr} {Q : State �
     {s : State} (hg : s.gpr = s₀.gpr) (hrd : s.rd = []) (hwr : s.wr = W s₀) (hsp : s.sp = F s₀)
     (hm : s.mem = s₀.mem)
     (k : ∀ s', s'.gpr .t6 = F s₀ → s'.gpr .s1 = st s₀ → s'.rd = [] → s'.wr = W s₀ →
-      s'.sp = F s₀ → s'.mem.readW (off s₀ 592) 64 = s₀.gpr .s0 →
+      s'.sp = F s₀ → s'.mem.readW (off s₀ 592) 64 = s₀.gpr .s11 →
       s'.mem.readW (off s₀ 600) 64 = s₀.gpr .s1 → Frame [frR s₀] s₀.mem s'.mem →
       WP isa (.block rest) s' Q) :
     WP isa (.block (save ++ rest)) s Q := by
@@ -668,7 +668,7 @@ theorem rcBuild_ok (k : Nat) {s : State} (h3 : s.gpr .t3 = 1#64 <<< 15) (h4 : s.
 /-- During the stores of the round constants. -/
 def RcInv (s₀ : State) (k : Nat) (s : State) : Prop :=
   s.gpr .t6 = F s₀ ∧ s.gpr .s1 = st s₀ ∧ s.rd = [] ∧ s.wr = W s₀ ∧ s.sp = F s₀ ∧
-    s.mem.readW (off s₀ 592) 64 = s₀.gpr .s0 ∧ s.mem.readW (off s₀ 600) 64 = s₀.gpr .s1 ∧
+    s.mem.readW (off s₀ 592) 64 = s₀.gpr .s11 ∧ s.mem.readW (off s₀ 600) 64 = s₀.gpr .s1 ∧
     (∀ j < k, s.mem.readW (off s₀ (8 * j)) 64 = RC j) ∧ Frame [frR s₀] s₀.mem s.mem
 
 /-- `t3`–`t5` hold bits 15, 31 and 63. -/
@@ -834,7 +834,7 @@ its row 4 in `rowReg`. -/
 structure LInv (s₀ : State) (j : Nat) (s : State) : Prop where
   a0 : s.gpr .a0 = off s₀ 192
   a1 : s.gpr .a1 = off s₀ 392
-  s0 : s.gpr .s0 = off s₀ (16 * j)
+  s0 : s.gpr .s11 = off s₀ (16 * j)
   s1 : s.gpr .s1 = st s₀
   rd : s.rd = []
   wr : s.wr = W s₀
@@ -858,7 +858,7 @@ theorem pointers_ok {s₀ : State} {s : State} (hs : CInv s₀ 25 s) :
     by rw [u₃.rd, u₂.rd, u₁.rd, hrd], by rw [u₃.wr, u₂.wr, u₁.wr, hwr],
     by rw [u₃.sp, u₂.sp, u₁.sp, hsp], fun i hi => ?_, fun x hx => ?_, m₃ ▸ haux, m₃ ▸ hf⟩
   · rw [m₃, laneAddr_off]; exact hl i hi (by omega_using [hi])
-  · have : rowReg x ≠ .s0 ∧ rowReg x ≠ .a1 ∧ rowReg x ≠ .a0 := by revert x; decide
+  · have : rowReg x ≠ .s11 ∧ rowReg x ≠ .a1 ∧ rowReg x ≠ .a0 := by revert x; decide
     rw [u₃.other _ this.1, u₂.other _ this.2.1, u₁.other _ this.2.2]
     exact hrow x hx (by omega_using [hx])
 
@@ -896,12 +896,12 @@ theorem frame_round {s₀ : State} {m m' : Mem} (hf₀ : Frame [frR s₀] s₀.m
 /-- Two rounds, from iteration `j`. -/
 theorem body_ok {s₀ : State} (hp : Pre s₀) {j : Nat} (hj : j < 12) {s : State} (hL : LInv s₀ j s) :
     WP isa (.block body) s fun s' =>
-      eval (.ne .s0 .a0) s' = some (!decide (j + 1 = 12)) ∧ LInv s₀ (j + 1) s' := by
+      eval (.ne .s11 .a0) s' = some (!decide (j + 1 = 12)) ∧ LInv s₀ (j + 1) s' := by
   unfold body
   rw [WP.block_append_iff, WP.block_append_iff]
   have he₀ := env s₀ (a := 192) (b := 392) (.inl ⟨rfl, rfl⟩) (r := 2 * j) (by omega_using [hj])
   have he₁ := env s₀ (a := 392) (b := 192) (.inr ⟨rfl, rfl⟩) (r := 2 * j + 1) (by omega_using [hj])
-  have ea₀ : s.gpr .s0 + BitVec.ofNat 64 (8 * 0) = off s₀ (8 * (2 * j)) := by
+  have ea₀ : s.gpr .s11 + BitVec.ofNat 64 (8 * 0) = off s₀ (8 * (2 * j)) := by
     rw [hL.s0, off_add, show 16 * j + 8 * 0 = 8 * (2 * j) by omega_using []]
   refine WP.mono (round_ok check₀ keeps₀ (by decide) (by decide) 0 (by decide) (rc := RC (2 * j))
     (src := off s₀ 192) (dst := off s₀ 392) hL.a0 hL.a1 (hp.al_off (by decide) (by decide))
@@ -909,8 +909,8 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {j : Nat} (hj : j < 12) {s : Stat
     (by rw [hL.rd, hL.wr, ea₀]; exact he₀) hL.state hL.row
     (by rw [ea₀]; exact hL.aux.2.2 (2 * j) (by omega_using [hj]))) fun s₁ ⟨l₁, w₁, f₁, rd₁, wr₁, sp₁, k₁⟩ => ?_
   have aux₁ : Aux s₀ s₁.mem := aux_round hL.aux (.inr rfl) f₁
-  have ea₁ : s₁.gpr .s0 + BitVec.ofNat 64 (8 * 1) = off s₀ (8 * (2 * j + 1)) := by
-    rw [k₁ .s0 (by decide), hL.s0, off_add, show 16 * j + 8 * 1 = 8 * (2 * j + 1) by omega_using []]
+  have ea₁ : s₁.gpr .s11 + BitVec.ofNat 64 (8 * 1) = off s₀ (8 * (2 * j + 1)) := by
+    rw [k₁ .s11 (by decide), hL.s0, off_add, show 16 * j + 8 * 1 = 8 * (2 * j + 1) by omega_using []]
   refine WP.mono (round_ok check₁ keeps₁ (by decide) (by decide) 1 (by decide) (rc := RC (2 * j + 1))
     (src := off s₀ 392) (dst := off s₀ 192)
     (by rw [k₁ .a1 (by decide)]; exact hL.a1) (by rw [k₁ .a0 (by decide)]; exact hL.a0)
@@ -918,23 +918,23 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {j : Nat} (hj : j < 12) {s : Stat
     (by rw [ea₁]; exact hp.al_off (by omega_using []) (by omega_using [hj]))
     (by rw [rd₁, wr₁, hL.rd, hL.wr, ea₁]; exact he₁) l₁ w₁
     (by rw [ea₁]; exact aux₁.2.2 (2 * j + 1) (by omega_using [hj]))) fun s₂ ⟨l₂, w₂, f₂, rd₂, wr₂, sp₂, k₂⟩ => ?_
-  have h0 : s₂.gpr .s0 = off s₀ (16 * j) := by rw [k₂ .s0 (by decide), k₁ .s0 (by decide), hL.s0]
+  have h0 : s₂.gpr .s11 = off s₀ (16 * j) := by rw [k₂ .s11 (by decide), k₁ .s11 (by decide), hL.s0]
   refine wp_addi (by decide) fun s₃ u₃ => WP.block_nil ⟨?_, ?_⟩
-  · have e0 : s₃.gpr .s0 = off s₀ (16 * (j + 1)) := by
+  · have e0 : s₃.gpr .s11 = off s₀ (16 * (j + 1)) := by
       rw [u₃.gpr, h0, off_add, show 16 * j + 16 = 16 * (j + 1) by omega_using []]
     have e1 : s₃.gpr .a0 = off s₀ 192 := by
       rw [u₃.other _ (by decide), k₂ .a0 (by decide), k₁ .a0 (by decide), hL.a0]
-    show some (s₃.gpr .s0 != s₃.gpr .a0) = _
+    show some (s₃.gpr .s11 != s₃.gpr .a0) = _
     rw [e0, e1, off_ne s₀ (by omega_using [hj]) (by omega_using [])]
     have : (16 * (j + 1) = 192) ↔ (j + 1 = 12) := by omega_using []
     simp only [this]
-  · have keep : ∀ r ∈ kept, r ≠ .s0 → s₃.gpr r = s.gpr r := fun r hr h1 => by
+  · have keep : ∀ r ∈ kept, r ≠ .s11 → s₃.gpr r = s.gpr r := fun r hr h1 => by
       rw [u₃.other r h1, k₂ r hr, k₁ r hr]
     have hst : cmpl (Proof.Sha3.outState (Proof.Sha3.outState ((List.range (2 * j)).foldl rnd (A₀ s₀))
         (RC (2 * j))) (RC (2 * j + 1))) = cmpl ((List.range (2 * (j + 1))).foldl rnd (A₀ s₀)) := by
       rw [Proof.Sha3.outState_eq, Proof.Sha3.outState_eq, foldl_two]
     rw [hst] at l₂ w₂
-    have hrow : ∀ x < 5, rowReg x ≠ .s0 := by decide
+    have hrow : ∀ x < 5, rowReg x ≠ .s11 := by decide
     refine ⟨by rw [keep .a0 (by decide) (by decide), hL.a0],
       by rw [keep .a1 (by decide) (by decide), hL.a1],
       by rw [u₃.gpr, h0, off_add, show 16 * j + 16 = 16 * (j + 1) by omega_using []],
@@ -1025,7 +1025,7 @@ theorem copyOutsA_ok {s₀ : State} (hp : Pre s₀) (hal : (st s₀).toNat % 8 =
 theorem epiTail_ok {s₀ : State} (hp : Pre s₀) {sL : State} (hL : LInv s₀ 12 sL) {outs : List Instr}
     (hc : WP isa (.block outs) sL (EInv s₀ sL 25)) :
     WP isa (.block (outs ++ restore)) sL fun s' =>
-      s'.gpr .s0 = s₀.gpr .s0 ∧ s'.gpr .s1 = s₀.gpr .s1 ∧ s'.sp = F s₀ ∧ s'.wr = W s₀ ∧
+      s'.gpr .s11 = s₀.gpr .s11 ∧ s'.gpr .s1 = s₀.gpr .s1 ∧ s'.sp = F s₀ ∧ s'.wr = W s₀ ∧
         stateAt s'.mem (st s₀) = keccakF (A₀ s₀) := by
   rw [WP.block_append_iff]
   refine WP.mono hc fun s₁ ⟨h0, h1, hrd, hwr, hsp, hf, hl⟩ => ?_
@@ -1050,7 +1050,7 @@ theorem epiTail_ok {s₀ : State} (hp : Pre s₀) {sL : State} (hL : LInv s₀ 1
 
 theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {sL : State} (hL : LInv s₀ 12 sL) :
     WP isa epilogue sL fun s' =>
-      s'.gpr .s0 = s₀.gpr .s0 ∧ s'.gpr .s1 = s₀.gpr .s1 ∧ s'.sp = F s₀ ∧ s'.wr = W s₀ ∧
+      s'.gpr .s11 = s₀.gpr .s11 ∧ s'.gpr .s1 = s₀.gpr .s1 ∧ s'.sp = F s₀ ∧ s'.wr = W s₀ ∧
         stateAt s'.mem (st s₀) = keccakF (A₀ s₀) := by
   unfold epilogue
   refine WP.seq (Wp.WP.cons (exec_logicImm (imm := 7) (by decide)) (WP.block_nil ?_))
@@ -1104,7 +1104,7 @@ theorem copyIns'_ok {s₀ : State} (hp : Pre s₀) {s : State} (hs : CInv s₀ 0
 
 theorem main_ok {s₀ : State} (hp : Pre s₀) :
     WP isa main (allocd 608 s₀) fun s' =>
-      s'.gpr .s0 = s₀.gpr .s0 ∧ s'.gpr .s1 = s₀.gpr .s1 ∧ s'.sp = F s₀ ∧ s'.wr = W s₀ ∧
+      s'.gpr .s11 = s₀.gpr .s11 ∧ s'.gpr .s1 = s₀.gpr .s1 ∧ s'.sp = F s₀ ∧ s'.wr = W s₀ ∧
         stateAt s'.mem (st s₀) = keccakF (A₀ s₀) := by
   unfold main
   refine WP.seq (WP.mono (setup_ok hp) fun s₀' ⟨hc, h0⟩ => ?_)
@@ -1114,18 +1114,18 @@ theorem main_ok {s₀ : State} (hp : Pre s₀) :
   refine WP.loop (M := isa) Inv (fun n s ⟨j, hn, hj, hL⟩ => ?_) 12 s₁ ⟨0, rfl, by omega_using [], h₁⟩
   refine WP.mono (body_ok hp hj hL) fun s' ⟨he, hl⟩ => ?_
   by_cases hlast : j + 1 = 12
-  · exact .inl ⟨by show eval (.ne .s0 .a0) s' = _; rw [he, hlast]; rfl, hlast ▸ hl⟩
-  · exact .inr ⟨by show eval (.ne .s0 .a0) s' = _; rw [he]; simp [hlast],
+  · exact .inl ⟨by show eval (.ne .s11 .a0) s' = _; rw [he, hlast]; rfl, hlast ▸ hl⟩
+  · exact .inr ⟨by show eval (.ne .s11 .a0) s' = _; rw [he]; simp [hlast],
       12 - (j + 1), by omega_using [hn, hj], j + 1, rfl, by omega_using [hj, hlast], hl⟩
 
 /-- The callee-saved registers the code never writes, and the return address. -/
-def untouched : List Reg := [.ra, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11]
+def untouched : List Reg := [.ra, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s0]
 
 /-- `untouched.all fun r => o != some r` as one `match`, which the kernel
 evaluates faster. -/
 def keepsU : Option Reg → Bool
   | some .ra | some .s2 | some .s3 | some .s4 | some .s5 | some .s6 | some .s7 | some .s8
-  | some .s9 | some .s10 | some .s11 => false
+  | some .s9 | some .s10 | some .s0 => false
   | _ => true
 
 theorem untouched_keep : main.allInstrs (fun i => keepsU (dstOf i)) = true := by
@@ -1144,7 +1144,7 @@ theorem untouched_ok : ∀ r ∈ untouched, ∀ i ∈ instrs main, dstOf i ≠ s
 
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa permute s₀ fun s' =>
-      s'.gpr .s0 = s₀.gpr .s0 ∧ s'.gpr .s1 = s₀.gpr .s1 ∧ s'.sp = s₀.sp ∧
+      s'.gpr .s11 = s₀.gpr .s11 ∧ s'.gpr .s1 = s₀.gpr .s1 ∧ s'.sp = s₀.sp ∧
         (∀ r ∈ untouched, s'.gpr r = s₀.gpr r) ∧ Proof.Sha3.permuteRISCV64.post s₀ s' := by
   have hm := WP.gprs' (main_ok hp) untouched_ok main_noCalls
   refine WP.alloc (n := 608) ⟨by decide, by decide, by decide⟩ hp.sp (WP.mono hm
@@ -1157,7 +1157,7 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
     refine Eq.trans ?_ hst
     exact Proof.Sha3.stateAt_congr fun i hi => lost_byte f (R := stR s₀) hp.fr_st.symm hi
 
-theorem preserved_split : ∀ r ∈ preserved, r = .s0 ∨ r = .s1 ∨ r ∈ untouched := by decide
+theorem preserved_split : ∀ r ∈ preserved, r = .s11 ∨ r = .s1 ∨ r ∈ untouched := by decide
 
 theorem permute_correct (s : State) (hs : Proof.Sha3.permuteRISCV64.pre s) :
     ∃ t s', Exec isa Impl.Sha3.RISCV64.permute s t s' ∧ abiPreserved s s' ∧
@@ -1738,7 +1738,7 @@ theorem Pre.rt_pos {s₀ : State} (hp : Pre s₀) : 0 < rt s₀ ∧ rt s₀ ≤ 
 theorem len_lt (s₀ : State) : len s₀ < 2 ^ 64 := (s₀.gpr .a4).isLt
 
 /-- The callee-saved registers our code never writes. -/
-abbrev untouched : List Reg := [.s0, .s1, .s7, .s8, .s9, .s10, .s11]
+abbrev untouched : List Reg := [.s11, .s1, .s7, .s8, .s9, .s10, .s0]
 
 /-! ## Invariants -/
 

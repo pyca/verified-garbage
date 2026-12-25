@@ -293,7 +293,7 @@ open VG VG.RISCV64 VG.RISCV64.Steps VG.Impl.Ed448.RISCV64 VG.Proof.X448.RISCV64
 open VG.Proof.X25519.RISCV64 hiding V FS V_lt pass_ok limb_frame
 open VG.Proof.X25519
 
-/-- After `k` words of `packWords a n` from `s0`. -/
+/-- After `k` words of `packWords a n` from `s5`. -/
 structure PackInv (b q : Addr) (a : Nat) (s0 : State) (k : Nat) (s : State) : Prop where
   rest : Rest [.a4] s0 s
   frame : Frame [⟨q, 4 * k⟩] s0.mem s.mem
@@ -343,7 +343,7 @@ theorem encodeLE_57_zero {x : Nat} (hx : x < 2 ^ 224 * 2 ^ 224) :
     Nat.div_eq_of_lt (by rw [pow448_256]; exact hx)]
   rfl
 
-/-- The output of `scalarFinish` from `s0`, after `j` words. -/
+/-- The output of `scalarFinish` from `s5`, after `j` words. -/
 structure FinInv (q : Addr) (r : Nat → Nat) (s0 : State) (j : Nat) (s : State) : Prop where
   rest : Rest [.a4, .a5] s0 s
   frame : Frame [⟨q, 4 * j⟩] s0.mem s.mem

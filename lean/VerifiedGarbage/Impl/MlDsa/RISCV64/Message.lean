@@ -25,7 +25,7 @@ functions also have a working space there); `μ` (64 bytes); our caller's
 registers that we use and the return address (`saveRegs`, at `oSV`); and the
 two bytes `0 ‖ ctx_len` of the formatted message (at `oHdr`). They use no
 stack of their own; the functions they call use 1168 bytes below the stack
-pointer. The arguments stay in `s0`–`s7`, which the functions called keep
+pointer. The arguments stay in `s9`–`s7`, which the functions called keep
 (verification with a cached `tr` keeps `tr` in `s6`, where signing keeps
 `sig`).
 
@@ -91,31 +91,31 @@ def top (body : Prog isa) : Prog isa :=
 
 /-- The registers signing uses: `sk`, `msg`, `msg_len`, `ctx`, `ctx_len`,
 `rnd`, `sig`, `scratch` and `E` (the base of the saves, last). -/
-def signRegs : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8]
+def signRegs : List Reg := [.s9, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8]
 
 def signMs : List (Reg × Reg) :=
-  [(.s0, .a0), (.s1, .a1), (.s2, .a2), (.s3, .a3), (.s4, .a4), (.s5, .a5), (.s6, .a6), (.s7, .a7),
+  [(.s9, .a0), (.s1, .a1), (.s2, .a2), (.s3, .a3), (.s4, .a4), (.s5, .a5), (.s6, .a6), (.s7, .a7),
     (.s8, .t2)]
 
 /-- `vg_mldsa*_sign_message` for the parameter set `p`, calling the signing
 function on `μ` `f`, named `n`. -/
 def signMessage (n : String) (f : Prog isa) (p : Params) : Prog isa :=
-  top <| .seq (.block (enter .a7 p signRegs signMs)) <| .seq (muHash ⟨.s0, 64, .imm 64⟩) <|
-  .seq (.seq (.block [mov .a0 .s0, .addi .a1 .s8 oMU, mov .a2 .s5, mov .a3 .s6, mov .a4 .s7]) (.call n f))
+  top <| .seq (.block (enter .a7 p signRegs signMs)) <| .seq (muHash ⟨.s9, 64, .imm 64⟩) <|
+  .seq (.seq (.block [mov .a0 .s9, .addi .a1 .s8 oMU, mov .a2 .s5, mov .a3 .s6, mov .a4 .s7]) (.call n f))
     (.block (restoreRegs .s8 oSV signRegs))
 
 /-- The moves of verification with a cached `tr`: `pk`, `msg`, `msg_len`,
 `ctx`, `ctx_len`, `sig`, `tr` into `s6`, `scratch` and `E`. It keeps the
 registers signing uses (`signRegs`). -/
 def cachedMs : List (Reg × Reg) :=
-  [(.s0, .a0), (.s1, .a1), (.s2, .a2), (.s3, .a3), (.s4, .a4), (.s5, .a5), (.s6, .a7), (.s7, .a6),
+  [(.s9, .a0), (.s1, .a1), (.s2, .a2), (.s3, .a3), (.s4, .a4), (.s5, .a5), (.s6, .a7), (.s7, .a6),
     (.s8, .t2)]
 
 /-- `vg_mldsa*_verify_message_cached` for the parameter set `p`, calling the
 verification function on `μ` `f`, named `n`. -/
 def verifyMessageCached (n : String) (f : Prog isa) (p : Params) : Prog isa :=
   top <| .seq (.block (enter .a6 p signRegs cachedMs)) <| .seq (muHash ⟨.s6, 0, .imm 64⟩) <|
-  .seq (.seq (.block [mov .a0 .s0, .addi .a1 .s8 oMU, mov .a2 .s5, mov .a3 .s7]) (.call n f))
+  .seq (.seq (.block [mov .a0 .s9, .addi .a1 .s8 oMU, mov .a2 .s5, mov .a3 .s7]) (.call n f))
     (.block (restoreRegs .s8 oSV signRegs))
 
 end VG.Impl.MlDsa.RISCV64.Message

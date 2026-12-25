@@ -69,7 +69,7 @@ section
 
 `Two s₀₁ s₀₂`: two runs with the same public data (`Pub2`: the stack pointer
 and the arguments). The body's pieces are analysed by `frameTaint` from
-`τF ws rs`: `s3`, `s4`, `s0` and the registers `rs` public, and the frame's
+`τF ws rs`: `s3`, `s4`, `s7` and the registers `rs` public, and the frame's
 doublewords at the offsets `ws` and the arguments' public bytes (`leaf`,
 from `agreeF`). `RelCT.seqW` composes pieces, carrying what each run
 satisfies by correctness.
@@ -138,10 +138,10 @@ def argWidth (i : Nat) : Nat := if i ∈ intArgs then 4 else 8
 /-- The public bytes of the arguments' copies in the frame. -/
 def argSlots : Nat := (List.range 18).foldr (fun i S => Nat.lor (Slots.bits (argOff i) (argWidth i)) S) 0
 
-/-- `s3`, `s4`, `s0` and `rs` public, and the doublewords at `ws` and the
+/-- `s3`, `s4`, `s7` and `rs` public, and the doublewords at `ws` and the
 arguments' public bytes. -/
 def τF (ws : List Nat) (rs : List Reg := []) : FrameTaint.T :=
-  ⟨RegSet.ofList (.s3 :: .s4 :: .s0 :: rs), Nat.lor (slotsOf ws) argSlots⟩
+  ⟨RegSet.ofList (.s3 :: .s4 :: .s7 :: rs), Nat.lor (slotsOf ws) argSlots⟩
 
 theorem slotsOf_testBit {ws : List Nat} {k : Nat} (h : (slotsOf ws).testBit k = true) :
     ∃ d ∈ ws, d ≤ k ∧ k < d + 8 := by
@@ -744,7 +744,7 @@ omit hp in
 theorem Inv.base4 {s : State} (h : Inv s₀ s) : Base s₀ s .s4 0 := ⟨.inl rfl, by rw [h.s4]; simp⟩
 
 omit hp in
-theorem Inv.base0 {s : State} (h : Inv s₀ s) : Base s₀ s .s0 2048 := ⟨.inr rfl, h.s0⟩
+theorem Inv.base0 {s : State} (h : Inv s₀ s) : Base s₀ s .s7 2048 := ⟨.inr rfl, h.s0⟩
 
 omit hp in
 /-- The instructions before G's call in `stage (bx, x) (by, y) (bo, o)`. -/
@@ -760,7 +760,7 @@ theorem stageBlk_ok {s : State} (h : Inv s₀ s) {bx by' bo : Reg} {Bx By Bo x y
   refine wp_addi hxi fun s₁ u₁ => wp_addi hyi fun s₂ u₂ =>
     wp_addi hoi fun s₃ u₃ => wp_addi (imm := 1024) (by decide) fun s₄ u₄ =>
     wp_addi (imm := 1024) (by decide) fun s₅ u₅ => WP.block_nil ?_
-  have nb : ∀ b : Reg, (b = .s4 ∨ b = .s0) → b ≠ .a0 ∧ b ≠ .a1 ∧ b ≠ .a2 ∧ b ≠ .a3 := by
+  have nb : ∀ b : Reg, (b = .s4 ∨ b = .s7) → b ≠ .a0 ∧ b ≠ .a1 ∧ b ≠ .a2 ∧ b ≠ .a3 := by
     intro b hb; rcases hb with rfl | rfl <;> decide
   obtain ⟨y1, -, -, -⟩ := nb by' hy.1
   obtain ⟨o1, o2, -, -⟩ := nb bo hob.1
@@ -832,7 +832,7 @@ theorem addressCalls_rel {pass slice lane index c : Nat} :
       ⟨_, by taint_decide⟩)
     (fun s h => (input_ok T.hp₁ h.inv h.pos h.ctr).mono fun t ht => ht.1)
     (fun s h => (input_ok T.hp₂ h.inv h.pos h.ctr).mono fun t ht => ht.1) ?_
-  refine RelCT.seqW (T.stage_rel (bx := .s0) (by' := .s4) (bo := .s4) (Bx := 2048) (By := 0) (Bo := 0)
+  refine RelCT.seqW (T.stage_rel (bx := .s7) (by' := .s4) (bo := .s4) (Bx := 2048) (By := 0) (Bo := 0)
       (x := 1024) (y := 1024) (o := 0) Inv.base0 Inv.base4 Inv.base4 (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       ⟨_, by taint_decide⟩)
@@ -842,7 +842,7 @@ theorem addressCalls_rel {pass slice lane index c : Nat} :
     (fun s h => (stage_ok T.hp₂ h h.base0 h.base4 h.base4 (x := 1024) (y := 1024) (o := 0) (by decide)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide)).mono fun t ht => ht.1) ?_
-  exact T.stage_rel (bx := .s0) (by' := .s4) (bo := .s0) (Bx := 2048) (By := 0) (Bo := 2048)
+  exact T.stage_rel (bx := .s7) (by' := .s4) (bo := .s7) (Bx := 2048) (By := 0) (Bo := 2048)
     (x := 1024) (y := 0) (o := 0) Inv.base0 Inv.base4 Inv.base0 (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     ⟨_, by taint_decide⟩

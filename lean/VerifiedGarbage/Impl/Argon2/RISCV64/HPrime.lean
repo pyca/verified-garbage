@@ -11,7 +11,7 @@ with its registers renamed, calling the RISC-V BLAKE2b streaming functions
 (`vg_blake2b_init_core`, `_update_scratch`, `_finalize_scratch`). Its caller's
 scratch is 8-byte aligned (an array of `u64`), and holds the 192-byte hash state at offset 0, 576
 bytes of BLAKE2b scratch at 192, the digest at 768, the four-byte length
-prefix at 832, and the saved `s0`–`s4` and return address at 840–887. `s0`
+prefix at 832, and the saved `s7`–`s4` and return address at 840–887. `s7`
 and `s1` hold the input and its length, `s2` where the next output byte goes,
 `s3` how many are left, and `s4` `scratch`; the streaming functions preserve
 them. The return address, which each call replaces, is saved in `scratch`,
@@ -39,13 +39,13 @@ def finalizeCode : Prog isa := Impl.Blake2.RISCV64.Stream.finalizeScratch Spec.B
 /-- The return address and the callee-saved registers we use, and where
 they are saved: `s4`, the base of the restores, last. -/
 def saved : List (Reg × Nat) :=
-  [(.ra, 880), (.s0, 840), (.s1, 848), (.s2, 856), (.s3, 864), (.s4, 872)]
+  [(.ra, 880), (.s7, 840), (.s1, 848), (.s2, 856), (.s3, 864), (.s4, 872)]
 
 /-- Save the return address and the caller's registers in `scratch`, and
-keep the arguments in `s0`–`s4` and the length prefix in `scratch`. -/
+keep the arguments in `s7`–`s4` and the length prefix in `scratch`. -/
 def setup : List Instr :=
   saved.map (fun (r, d) => .store .d r .a4 d) ++
-    ([mov .s4 .a4, mov .s0 .a0, mov .s1 .a1, mov .s2 .a2, mov .s3 .a3, .store .w .a3 .s4 832] :
+    ([mov .s4 .a4, mov .s7 .a0, mov .s1 .a1, mov .s2 .a2, mov .s3 .a3, .store .w .a3 .s4 832] :
       List Instr)
 
 /-- Restore the return address and the caller's registers, `s4` last. -/
@@ -81,7 +81,7 @@ def chooseLength : Prog isa :=
     (.ite (.nonzero .a7) (.block []) (.block [.li .a1 64]))
 
 /-- Absorb the caller's input after the four-byte length prefix. -/
-def inputArgs : List Instr := [.li .a1 4, mov .a2 .s0, mov .a3 .s1]
+def inputArgs : List Instr := [.li .a1 4, mov .a2 .s7, mov .a3 .s1]
 
 def absorbInput : Prog isa := .seq (.block inputArgs) update
 

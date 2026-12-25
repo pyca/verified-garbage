@@ -5,13 +5,13 @@ module
 # Argon2 derivation on RISC-V: the frame
 
 `vg_argon2` allocates a frame of `locals` bytes, at whose stack pointer `s3`
-points for the whole derivation; `s4` points to `scratch`, and `s0` 2048
+points for the whole derivation; `s4` points to `scratch`, and `s7` 2048
 bytes above that (H′ keeps all three, and `s1`
 and `s2`, which memory initialization uses). The frame holds:
 
 * `[0, 72)`: H₀, followed by LE32(column) and LE32(lane): the 72-byte input
   of H′ for the first two blocks of each lane;
-* the return address and the caller's `s0`–`s4`;
+* the return address and the caller's `s7`–`s4`;
 * the eight register arguments (the other ten are on the caller's stack, at
   the stack pointer on entry, above the frame);
 * the pass, lane, slice and index of the filling loops, and the one-based

@@ -143,7 +143,7 @@ theorem lane_injective : Function.Injective lane := by
 
 /-- The registers the rounds write. -/
 abbrev roundRegs : List Reg :=
-  [.t0, .t1, .t2, .t3, .t4, .a0, .a1, .a4, .a5, .a6, .a7, .s0, .s1, .s2, .s3, .s4, .t5, .t6, .s5]
+  [.t0, .t1, .t2, .t3, .t4, .a0, .a1, .a4, .a5, .a6, .a7, .s7, .s1, .s2, .s3, .s4, .t5, .t6, .s5]
 
 theorem lane_mem (j : Fin 16) : lane j ∈ roundRegs := by revert j; decide
 

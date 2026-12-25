@@ -7,7 +7,7 @@
 vg_scrypt_blockmix:
 	.option push
 	.option arch, +m, +c
-	sd s0, 0(a3)
+	sd s11, 0(a3)
 	sd s1, 8(a3)
 	sd s2, 16(a3)
 	sd s3, 24(a3)
@@ -37,7 +37,7 @@ vg_scrypt_blockmix:
 	lwu t4, 32(t0)
 	lwu t5, 36(t0)
 	lwu t6, 40(t0)
-	lwu s0, 44(t0)
+	lwu s11, 44(t0)
 	lwu s1, 48(t0)
 	lwu s2, 52(t0)
 	lwu s3, 56(t0)
@@ -77,8 +77,8 @@ vg_scrypt_blockmix:
 	xor t6, t6, t0
 	sw t6, 40(s6)
 	lwu t0, 44(s5)
-	xor s0, s0, t0
-	sw s0, 44(s6)
+	xor s11, s11, t0
+	sw s11, 44(s6)
 	lwu t0, 48(s5)
 	xor s1, s1, t0
 	sw s1, 48(s6)
@@ -106,7 +106,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 25
 	xor s3, s3, t1
 	xor s3, s3, t0
-	addw t0, s4, s0
+	addw t0, s4, s11
 	slliw t1, t0, 7
 	srliw t0, t0, 25
 	xor a5, a5, t1
@@ -149,8 +149,8 @@ vg_scrypt_blockmix:
 	addw t0, t3, a5
 	slliw t1, t0, 13
 	srliw t0, t0, 19
-	xor s0, s0, t1
-	xor s0, s0, t0
+	xor s11, s11, t1
+	xor s11, s11, t0
 	addw t0, s1, t4
 	slliw t1, t0, 18
 	srliw t0, t0, 14
@@ -166,7 +166,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 14
 	xor t6, t6, t1
 	xor t6, t6, t0
-	addw t0, s0, t3
+	addw t0, s11, t3
 	slliw t1, t0, 18
 	srliw t0, t0, 14
 	xor s4, s4, t1
@@ -184,8 +184,8 @@ vg_scrypt_blockmix:
 	addw t0, t6, t5
 	slliw t1, t0, 7
 	srliw t0, t0, 25
-	xor s0, s0, t1
-	xor s0, s0, t0
+	xor s11, s11, t1
+	xor s11, s11, t0
 	addw t0, s4, s3
 	slliw t1, t0, 7
 	srliw t0, t0, 25
@@ -201,7 +201,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 23
 	xor t3, t3, t1
 	xor t3, t3, t0
-	addw t0, s0, t6
+	addw t0, s11, t6
 	slliw t1, t0, 9
 	srliw t0, t0, 23
 	xor t4, t4, t1
@@ -221,7 +221,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 19
 	xor a6, a6, t1
 	xor a6, a6, t0
-	addw t0, t4, s0
+	addw t0, t4, s11
 	slliw t1, t0, 13
 	srliw t0, t0, 19
 	xor t5, t5, t1
@@ -266,7 +266,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 25
 	xor s3, s3, t1
 	xor s3, s3, t0
-	addw t0, s4, s0
+	addw t0, s4, s11
 	slliw t1, t0, 7
 	srliw t0, t0, 25
 	xor a5, a5, t1
@@ -309,8 +309,8 @@ vg_scrypt_blockmix:
 	addw t0, t3, a5
 	slliw t1, t0, 13
 	srliw t0, t0, 19
-	xor s0, s0, t1
-	xor s0, s0, t0
+	xor s11, s11, t1
+	xor s11, s11, t0
 	addw t0, s1, t4
 	slliw t1, t0, 18
 	srliw t0, t0, 14
@@ -326,7 +326,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 14
 	xor t6, t6, t1
 	xor t6, t6, t0
-	addw t0, s0, t3
+	addw t0, s11, t3
 	slliw t1, t0, 18
 	srliw t0, t0, 14
 	xor s4, s4, t1
@@ -344,8 +344,8 @@ vg_scrypt_blockmix:
 	addw t0, t6, t5
 	slliw t1, t0, 7
 	srliw t0, t0, 25
-	xor s0, s0, t1
-	xor s0, s0, t0
+	xor s11, s11, t1
+	xor s11, s11, t0
 	addw t0, s4, s3
 	slliw t1, t0, 7
 	srliw t0, t0, 25
@@ -361,7 +361,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 23
 	xor t3, t3, t1
 	xor t3, t3, t0
-	addw t0, s0, t6
+	addw t0, s11, t6
 	slliw t1, t0, 9
 	srliw t0, t0, 23
 	xor t4, t4, t1
@@ -381,7 +381,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 19
 	xor a6, a6, t1
 	xor a6, a6, t0
-	addw t0, t4, s0
+	addw t0, t4, s11
 	slliw t1, t0, 13
 	srliw t0, t0, 19
 	xor t5, t5, t1
@@ -426,7 +426,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 25
 	xor s3, s3, t1
 	xor s3, s3, t0
-	addw t0, s4, s0
+	addw t0, s4, s11
 	slliw t1, t0, 7
 	srliw t0, t0, 25
 	xor a5, a5, t1
@@ -469,8 +469,8 @@ vg_scrypt_blockmix:
 	addw t0, t3, a5
 	slliw t1, t0, 13
 	srliw t0, t0, 19
-	xor s0, s0, t1
-	xor s0, s0, t0
+	xor s11, s11, t1
+	xor s11, s11, t0
 	addw t0, s1, t4
 	slliw t1, t0, 18
 	srliw t0, t0, 14
@@ -486,7 +486,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 14
 	xor t6, t6, t1
 	xor t6, t6, t0
-	addw t0, s0, t3
+	addw t0, s11, t3
 	slliw t1, t0, 18
 	srliw t0, t0, 14
 	xor s4, s4, t1
@@ -504,8 +504,8 @@ vg_scrypt_blockmix:
 	addw t0, t6, t5
 	slliw t1, t0, 7
 	srliw t0, t0, 25
-	xor s0, s0, t1
-	xor s0, s0, t0
+	xor s11, s11, t1
+	xor s11, s11, t0
 	addw t0, s4, s3
 	slliw t1, t0, 7
 	srliw t0, t0, 25
@@ -521,7 +521,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 23
 	xor t3, t3, t1
 	xor t3, t3, t0
-	addw t0, s0, t6
+	addw t0, s11, t6
 	slliw t1, t0, 9
 	srliw t0, t0, 23
 	xor t4, t4, t1
@@ -541,7 +541,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 19
 	xor a6, a6, t1
 	xor a6, a6, t0
-	addw t0, t4, s0
+	addw t0, t4, s11
 	slliw t1, t0, 13
 	srliw t0, t0, 19
 	xor t5, t5, t1
@@ -586,7 +586,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 25
 	xor s3, s3, t1
 	xor s3, s3, t0
-	addw t0, s4, s0
+	addw t0, s4, s11
 	slliw t1, t0, 7
 	srliw t0, t0, 25
 	xor a5, a5, t1
@@ -629,8 +629,8 @@ vg_scrypt_blockmix:
 	addw t0, t3, a5
 	slliw t1, t0, 13
 	srliw t0, t0, 19
-	xor s0, s0, t1
-	xor s0, s0, t0
+	xor s11, s11, t1
+	xor s11, s11, t0
 	addw t0, s1, t4
 	slliw t1, t0, 18
 	srliw t0, t0, 14
@@ -646,7 +646,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 14
 	xor t6, t6, t1
 	xor t6, t6, t0
-	addw t0, s0, t3
+	addw t0, s11, t3
 	slliw t1, t0, 18
 	srliw t0, t0, 14
 	xor s4, s4, t1
@@ -664,8 +664,8 @@ vg_scrypt_blockmix:
 	addw t0, t6, t5
 	slliw t1, t0, 7
 	srliw t0, t0, 25
-	xor s0, s0, t1
-	xor s0, s0, t0
+	xor s11, s11, t1
+	xor s11, s11, t0
 	addw t0, s4, s3
 	slliw t1, t0, 7
 	srliw t0, t0, 25
@@ -681,7 +681,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 23
 	xor t3, t3, t1
 	xor t3, t3, t0
-	addw t0, s0, t6
+	addw t0, s11, t6
 	slliw t1, t0, 9
 	srliw t0, t0, 23
 	xor t4, t4, t1
@@ -701,7 +701,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 19
 	xor a6, a6, t1
 	xor a6, a6, t0
-	addw t0, t4, s0
+	addw t0, t4, s11
 	slliw t1, t0, 13
 	srliw t0, t0, 19
 	xor t5, t5, t1
@@ -765,8 +765,8 @@ vg_scrypt_blockmix:
 	addw t6, t6, t0
 	sw t6, 40(s6)
 	lwu t0, 44(s6)
-	addw s0, s0, t0
-	sw s0, 44(s6)
+	addw s11, s11, t0
+	sw s11, 44(s6)
 	lwu t0, 48(s6)
 	addw s1, s1, t0
 	sw s1, 48(s6)
@@ -814,8 +814,8 @@ vg_scrypt_blockmix:
 	xor t6, t6, t0
 	sw t6, 40(s7)
 	lwu t0, 44(s5)
-	xor s0, s0, t0
-	sw s0, 44(s7)
+	xor s11, s11, t0
+	sw s11, 44(s7)
 	lwu t0, 48(s5)
 	xor s1, s1, t0
 	sw s1, 48(s7)
@@ -843,7 +843,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 25
 	xor s3, s3, t1
 	xor s3, s3, t0
-	addw t0, s4, s0
+	addw t0, s4, s11
 	slliw t1, t0, 7
 	srliw t0, t0, 25
 	xor a5, a5, t1
@@ -886,8 +886,8 @@ vg_scrypt_blockmix:
 	addw t0, t3, a5
 	slliw t1, t0, 13
 	srliw t0, t0, 19
-	xor s0, s0, t1
-	xor s0, s0, t0
+	xor s11, s11, t1
+	xor s11, s11, t0
 	addw t0, s1, t4
 	slliw t1, t0, 18
 	srliw t0, t0, 14
@@ -903,7 +903,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 14
 	xor t6, t6, t1
 	xor t6, t6, t0
-	addw t0, s0, t3
+	addw t0, s11, t3
 	slliw t1, t0, 18
 	srliw t0, t0, 14
 	xor s4, s4, t1
@@ -921,8 +921,8 @@ vg_scrypt_blockmix:
 	addw t0, t6, t5
 	slliw t1, t0, 7
 	srliw t0, t0, 25
-	xor s0, s0, t1
-	xor s0, s0, t0
+	xor s11, s11, t1
+	xor s11, s11, t0
 	addw t0, s4, s3
 	slliw t1, t0, 7
 	srliw t0, t0, 25
@@ -938,7 +938,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 23
 	xor t3, t3, t1
 	xor t3, t3, t0
-	addw t0, s0, t6
+	addw t0, s11, t6
 	slliw t1, t0, 9
 	srliw t0, t0, 23
 	xor t4, t4, t1
@@ -958,7 +958,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 19
 	xor a6, a6, t1
 	xor a6, a6, t0
-	addw t0, t4, s0
+	addw t0, t4, s11
 	slliw t1, t0, 13
 	srliw t0, t0, 19
 	xor t5, t5, t1
@@ -1003,7 +1003,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 25
 	xor s3, s3, t1
 	xor s3, s3, t0
-	addw t0, s4, s0
+	addw t0, s4, s11
 	slliw t1, t0, 7
 	srliw t0, t0, 25
 	xor a5, a5, t1
@@ -1046,8 +1046,8 @@ vg_scrypt_blockmix:
 	addw t0, t3, a5
 	slliw t1, t0, 13
 	srliw t0, t0, 19
-	xor s0, s0, t1
-	xor s0, s0, t0
+	xor s11, s11, t1
+	xor s11, s11, t0
 	addw t0, s1, t4
 	slliw t1, t0, 18
 	srliw t0, t0, 14
@@ -1063,7 +1063,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 14
 	xor t6, t6, t1
 	xor t6, t6, t0
-	addw t0, s0, t3
+	addw t0, s11, t3
 	slliw t1, t0, 18
 	srliw t0, t0, 14
 	xor s4, s4, t1
@@ -1081,8 +1081,8 @@ vg_scrypt_blockmix:
 	addw t0, t6, t5
 	slliw t1, t0, 7
 	srliw t0, t0, 25
-	xor s0, s0, t1
-	xor s0, s0, t0
+	xor s11, s11, t1
+	xor s11, s11, t0
 	addw t0, s4, s3
 	slliw t1, t0, 7
 	srliw t0, t0, 25
@@ -1098,7 +1098,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 23
 	xor t3, t3, t1
 	xor t3, t3, t0
-	addw t0, s0, t6
+	addw t0, s11, t6
 	slliw t1, t0, 9
 	srliw t0, t0, 23
 	xor t4, t4, t1
@@ -1118,7 +1118,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 19
 	xor a6, a6, t1
 	xor a6, a6, t0
-	addw t0, t4, s0
+	addw t0, t4, s11
 	slliw t1, t0, 13
 	srliw t0, t0, 19
 	xor t5, t5, t1
@@ -1163,7 +1163,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 25
 	xor s3, s3, t1
 	xor s3, s3, t0
-	addw t0, s4, s0
+	addw t0, s4, s11
 	slliw t1, t0, 7
 	srliw t0, t0, 25
 	xor a5, a5, t1
@@ -1206,8 +1206,8 @@ vg_scrypt_blockmix:
 	addw t0, t3, a5
 	slliw t1, t0, 13
 	srliw t0, t0, 19
-	xor s0, s0, t1
-	xor s0, s0, t0
+	xor s11, s11, t1
+	xor s11, s11, t0
 	addw t0, s1, t4
 	slliw t1, t0, 18
 	srliw t0, t0, 14
@@ -1223,7 +1223,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 14
 	xor t6, t6, t1
 	xor t6, t6, t0
-	addw t0, s0, t3
+	addw t0, s11, t3
 	slliw t1, t0, 18
 	srliw t0, t0, 14
 	xor s4, s4, t1
@@ -1241,8 +1241,8 @@ vg_scrypt_blockmix:
 	addw t0, t6, t5
 	slliw t1, t0, 7
 	srliw t0, t0, 25
-	xor s0, s0, t1
-	xor s0, s0, t0
+	xor s11, s11, t1
+	xor s11, s11, t0
 	addw t0, s4, s3
 	slliw t1, t0, 7
 	srliw t0, t0, 25
@@ -1258,7 +1258,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 23
 	xor t3, t3, t1
 	xor t3, t3, t0
-	addw t0, s0, t6
+	addw t0, s11, t6
 	slliw t1, t0, 9
 	srliw t0, t0, 23
 	xor t4, t4, t1
@@ -1278,7 +1278,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 19
 	xor a6, a6, t1
 	xor a6, a6, t0
-	addw t0, t4, s0
+	addw t0, t4, s11
 	slliw t1, t0, 13
 	srliw t0, t0, 19
 	xor t5, t5, t1
@@ -1323,7 +1323,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 25
 	xor s3, s3, t1
 	xor s3, s3, t0
-	addw t0, s4, s0
+	addw t0, s4, s11
 	slliw t1, t0, 7
 	srliw t0, t0, 25
 	xor a5, a5, t1
@@ -1366,8 +1366,8 @@ vg_scrypt_blockmix:
 	addw t0, t3, a5
 	slliw t1, t0, 13
 	srliw t0, t0, 19
-	xor s0, s0, t1
-	xor s0, s0, t0
+	xor s11, s11, t1
+	xor s11, s11, t0
 	addw t0, s1, t4
 	slliw t1, t0, 18
 	srliw t0, t0, 14
@@ -1383,7 +1383,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 14
 	xor t6, t6, t1
 	xor t6, t6, t0
-	addw t0, s0, t3
+	addw t0, s11, t3
 	slliw t1, t0, 18
 	srliw t0, t0, 14
 	xor s4, s4, t1
@@ -1401,8 +1401,8 @@ vg_scrypt_blockmix:
 	addw t0, t6, t5
 	slliw t1, t0, 7
 	srliw t0, t0, 25
-	xor s0, s0, t1
-	xor s0, s0, t0
+	xor s11, s11, t1
+	xor s11, s11, t0
 	addw t0, s4, s3
 	slliw t1, t0, 7
 	srliw t0, t0, 25
@@ -1418,7 +1418,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 23
 	xor t3, t3, t1
 	xor t3, t3, t0
-	addw t0, s0, t6
+	addw t0, s11, t6
 	slliw t1, t0, 9
 	srliw t0, t0, 23
 	xor t4, t4, t1
@@ -1438,7 +1438,7 @@ vg_scrypt_blockmix:
 	srliw t0, t0, 19
 	xor a6, a6, t1
 	xor a6, a6, t0
-	addw t0, t4, s0
+	addw t0, t4, s11
 	slliw t1, t0, 13
 	srliw t0, t0, 19
 	xor t5, t5, t1
@@ -1502,8 +1502,8 @@ vg_scrypt_blockmix:
 	addw t6, t6, t0
 	sw t6, 40(s7)
 	lwu t0, 44(s7)
-	addw s0, s0, t0
-	sw s0, 44(s7)
+	addw s11, s11, t0
+	sw s11, 44(s7)
 	lwu t0, 48(s7)
 	addw s1, s1, t0
 	sw s1, 48(s7)
@@ -1521,7 +1521,7 @@ vg_scrypt_blockmix:
 	addi s7, s7, 64
 	addi s8, s8, -1
 	bnez s8, 20b
-	ld s0, 0(s10)
+	ld s11, 0(s10)
 	ld s1, 8(s10)
 	ld s2, 16(s10)
 	ld s3, 24(s10)
