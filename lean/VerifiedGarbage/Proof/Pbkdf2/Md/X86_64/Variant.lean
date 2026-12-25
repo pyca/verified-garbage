@@ -1439,11 +1439,10 @@ structure MdHash where
   hmacFinF : Verified X86_64.target
     (Impl.StackScratch.X86_64.withStackScratch (hmacFrame H) .r8 H.hmacFin)
     (I.finalizeContract X86_64.abi (16 + hmacFrame H))
-  /-- PBKDF2's `pbkdf2` with its working space in a frame of its own
-  (`pbkdf2` is its `_scratch` form). -/
-  pbkdf2F : Verified X86_64.target
-    (Impl.StackScratch.X86_64.withStackArgScratch (pbkdf2Frame H) 1 H.pbkdf2)
-    (I.pbkdf2Contract X86_64.abi (24 + pbkdf2Frame H))
+  /-- PBKDF2's working space fits a frame of its own, and its contract,
+  with that frame and a frame record (16 bytes), is satisfiable. -/
+  pbkdf2Small : H.W + H.S < 509
+  pbkdf2Sat : ∃ s, (I.pbkdf2Contract X86_64.abi (24 + pbkdf2Frame H + 16)).pre s
   /-- What the kernel checked of the code HMAC and PBKDF2 add to the hash
   function's (`CoreOK`), and that the instance's streaming hash function is
   the code's: what a function generic over the variant that calls HMAC's
@@ -1601,25 +1600,6 @@ theorem hmacFinF_of (hsF : ∃ s, (Proof.Hmac.finalizeScratchContract I.S H.W X8
     (by simp only [hmacFrame, Elem.size]; omega_arith) (by simp only [hmacFrame]; omega_arith) (hmacFin_sp C K)
     (Callees.hmacFinXD K C) hsat rfl
 
-theorem pbkdf2F_of (hsI : ∃ s, (Proof.Hmac.initScratchContract I.S H.W X86_64.abi 16).pre s)
-    (hsF : ∃ s, (Proof.Hmac.finalizeScratchContract I.S H.W X86_64.abi 16).pre s)
-    (hsT : ∃ s, (Proof.Pbkdf2.iterateContract I.S H.W X86_64.abi 8).pre s)
-    (hsP : ∃ s, (Proof.Pbkdf2.pbkdf2ScratchContract I.S (H.W + H.S) X86_64.abi 24).pre s)
-    (hp : H.W + H.S < 509)
-    (hsat : ∃ s, (I.pbkdf2Contract X86_64.abi (24 + pbkdf2Frame H)).pre s) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch (pbkdf2Frame H) 1 H.pbkdf2)
-      (I.pbkdf2Contract X86_64.abi (24 + pbkdf2Frame H)) :=
-  X86_64.Verified.stackArgScratch (sig := Spec.Pbkdf2.pbkdf2Sig) (nm := "scratch") (e := .u64)
-    (hpostOut := Proof.Pbkdf2.pbkdf2PostOut_local I.S _)
-    (n := H.W + H.S) (pre := Spec.Pbkdf2.pbkdf2Pre I.S X86_64.abi.ptrBits)
-    (post := Spec.Pbkdf2.pbkdf2Post I.S X86_64.abi.ptrBits) (wa := true) (stack := 24)
-    (bytes := pbkdf2Frame H) (pbkdf2_of hH C K hSH hsI hsF hsT hsP) (by decide)
-    (by
-      have : X86_64.nStack Spec.Pbkdf2.pbkdf2Sig = 1 := rfl
-      simp only [pbkdf2Frame, Elem.size]; omega_arith)
-    (by simp only [pbkdf2Frame]; omega_arith) (pbkdf2_sp C K) (Callees.pbkdf2XD K C)
-    (pbkdf2Pre_local I.S _) (pbkdf2Post_local I.S _) hsat
-
 end MdHash
 
 /-- The variant of hash function `H`, of instance `I`, from what the proofs
@@ -1642,7 +1622,7 @@ def MdHash.of {H : Hash} {I : Spec.Hmac.Instance} (hH : HashOK H) (C : CoreOK (c
     (hB : I.S.H.blockSize + 1 < 2 ^ 31)
     (hsFF : ∃ s, (I.finalizeContract X86_64.abi (16 + hmacFrame H)).pre s)
     (hp : H.W + H.S < 509)
-    (hsPF : ∃ s, (I.pbkdf2Contract X86_64.abi (24 + pbkdf2Frame H)).pre s)
+    (hsPF : ∃ s, (I.pbkdf2Contract X86_64.abi (24 + pbkdf2Frame H + 16)).pre s)
     (suffix : String) (features : List String) : MdHash where
   H := H
   I := I
@@ -1674,7 +1654,8 @@ def MdHash.of {H : Hash} {I : Spec.Hmac.Instance} (hH : HashOK H) (C : CoreOK (c
   reprLocal := hR
   hBlock := hB
   hmacFinF := MdHash.hmacFinF_of hH C K hSH hsF hs hsFF
-  pbkdf2F := MdHash.pbkdf2F_of hH C K hSH hsI hsF hsT hsP hp hsPF
+  pbkdf2Small := hp
+  pbkdf2Sat := hsPF
   C := C
   hSH := hSH
   suffix := suffix

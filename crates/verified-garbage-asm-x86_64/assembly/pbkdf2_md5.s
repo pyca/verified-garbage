@@ -5,9 +5,13 @@
 // gives.
 
 vg_pbkdf2_hmac_md5:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 792
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+800]
+	mov rax, QWORD PTR [rsp+816]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
 	add rax, 24
@@ -235,5 +239,7 @@ vg_pbkdf2_hmac_md5:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6

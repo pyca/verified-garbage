@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.Framework.X86_64.GoForward
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFns
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubSelFramed
 
 /-!
 # A Go-shaped frame record around a scratch buffer after stack arguments (x86-64)
@@ -43,8 +45,39 @@ theorem satG_of_sat (hk : 6 ≤ (sig.words abi.ptrBits).length)
 /-- Code `C` verified against a contract with stack arguments 16 bytes higher
 (`abiG 16`), wiped whole on return (`scrubAll`) and inside a Go-shaped frame
 record (`goFramed`), meets its contract with the record's 16 more bytes of
-stack and returns without secret residue, given the facts of the same code
-with a stub for its callees (`hf`, `ha`), as `verifiedScrubbedAllFill`. -/
+stack and returns without secret residue, given what the wipe and the record
+need of its code: its depth, the level of its vector instructions, that it
+leaves MXCSR as it found it, calls nothing indirectly and keeps `rbp`. -/
+theorem goVerifiedScrubbedFacts {lm : Nat} {C : Prog isa} (v : VecLevel) {S rb : Nat}
+    (hV : Verified target C (sig.contract (abiG 16) pre post wa S leak))
+    (hk : 6 ≤ (sig.words abi.ptrBits).length)
+    (hspC : C.all (fun i => !isa.writesSp i) = true) (hdep : C.x86_64Depth ≤ S)
+    (hlv : C.allInstrs (fun i => decide (i.vecLevelR ≤ v.level)) = true) (hmx : MxSame C)
+    (hin : (UpperLock.inames C).isEmpty = true) (hfp : noFp C = true)
+    (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
+    (hsat : ∃ s, (sig.contract abi pre post wa (S + 16) leak).pre s)
+    (hrb : sig.retBits 64 = rb) (hl : litSide S rb = true) (h64 : S + 24 ≤ 2 ^ 64) :
+    VerifiedScrubbed target (goFramed (scrubAll v rb S C (lm := lm)))
+      (sig.contract abi pre post wa (S + 16) leak) rb := by
+  subst hrb
+  have hnil : ∀ f ∈ UpperLock.inames C, False := by
+    intro f hf'
+    rw [List.isEmpty_iff] at hin
+    rw [hin] at hf'
+    exact absurd hf' List.not_mem_nil
+  have hpo := postOut_of_local_preC (scrubAbiCore_abiG 16) (pre := pre) (post := post) (wa := wa)
+    (stack := S) (leak := leak) hpostOut
+  have hS := verifiedScrubbedAllA (lm := lm) (scrubAbiCore_abiG 16) v hV hpo hspC hdep hlv
+    hmx (fun _ _ _ f hf' => (hnil f hf').elim) hfp rfl hl
+  exact goFramed_scrubKsSP (goPair_args hk) hS hpo hspC hdep (Nat.le_refl _)
+    (fun _ _ _ f hf' => (hnil f hf').elim) hsat h64
+
+/-- `goVerifiedScrubbedFacts`, given the facts of the same code with a stub
+for its callees (`hf`, `ha`), as `verifiedScrubbedAllFill`. -/
 theorem goVerifiedScrubbedFillCore {lm : Nat} {C a : Prog isa} {ks k : Nat} {nf : String → Nat}
     (v : VecLevel) {S rb : Nat}
     (hV : Verified target C (sig.contract (abiG 16) pre post wa S leak))
@@ -61,22 +94,41 @@ theorem goVerifiedScrubbedFillCore {lm : Nat} {C a : Prog isa} {ks k : Nat} {nf 
     (hl : litSide S rb = true) (h64 : S + 24 ≤ 2 ^ 64) :
     VerifiedScrubbed target (goFramed (scrubAll v rb S C (lm := lm)))
       (sig.contract abi pre post wa (S + 16) leak) rb := by
-  subst hrb
   obtain ⟨hdep, hin⟩ := fill_facts hf ha
   have hs := ha
   simp only [stubSide, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at hs
   obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level hkv (hf.side (side_mono hks hs.1.2))
-  have hnil : ∀ f ∈ UpperLock.inames C, False := by
-    intro f hf'
-    rw [List.isEmpty_iff] at hin
-    rw [hin] at hf'
-    exact absurd hf' List.not_mem_nil
-  have hpo := postOut_of_local_preC (scrubAbiCore_abiG 16) (pre := pre) (post := post) (wa := wa)
-    (stack := S) (leak := leak) hpostOut
-  have hS := verifiedScrubbedAllA (lm := lm) (scrubAbiCore_abiG 16) v hV hpo hspC hdep hlv
-    (mxSame_of_noLoad hmx) (fun _ _ _ f hf' => (hnil f hf').elim) hfp rfl hl
-  exact goFramed_scrubKsSP (goPair_args hk) hS hpo hspC hdep (Nat.le_refl _)
-    (fun _ _ _ f hf' => (hnil f hf').elim) hsat h64
+  exact goVerifiedScrubbedFacts v hV hk hspC hdep hlv (mxSame_of_noLoad hmx) hin hfp hpostOut hsat
+    hrb hl h64
+
+/-- `goVerifiedScrubbedFacts`, given the wipe's side check of the code
+(`scrubSideG`, as `verifiedScrubbedAll` takes it), with no tables. -/
+theorem goVerifiedScrubbedSideCore {lm : Nat} {C : Prog isa} (v : VecLevel) {S rb : Nat}
+    (hV : Verified target C (sig.contract (abiG 16) pre post wa S leak))
+    (hk : 6 ≤ (sig.words abi.ptrBits).length)
+    (hspC : C.all (fun i => !isa.writesSp i) = true)
+    (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
+    (hsat : ∃ s, (sig.contract abi pre post wa (S + 16) leak).pre s)
+    (hrb : sig.retBits 64 = rb)
+    (hs : scrubSideG C S rb v true (wipeKs (chunksA S)) (chunksA S) (gsAll (wipeKs (chunksA S))) [] = true)
+    (h64 : S + 24 ≤ 2 ^ 64) :
+    VerifiedScrubbed target (goFramed (scrubAll v rb S C (lm := lm)))
+      (sig.contract abi pre post wa (S + 16) leak) rb := by
+  obtain ⟨hdep, hin⟩ := scrubSideG_frameFacts hs
+  simp only [scrubSideG, Bool.and_eq_true] at hs
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨-, h8⟩, hsum⟩, hcv⟩, hrb'⟩, hgs⟩, hgne⟩, -⟩, hall⟩ := hs
+  have hl : litSide S rb = true := by
+    simp only [litSide, Bool.and_eq_true]
+    exact ⟨⟨⟨h8, hsum⟩, hcv⟩, hrb'⟩
+  obtain ⟨hmx, hI, -⟩ := of_sidesB hall
+  obtain ⟨-, -, -, hlv, hfp⟩ := sideI_facts rb hI hgs hgne
+  exact goVerifiedScrubbedFacts v hV hk hspC hdep
+    ((Code.allInstrs_eq _ C).trans (List.all_eq_true.mpr fun i hi => decide_eq_true (hlv i hi)))
+    hmx hin hfp hpostOut hsat hrb hl h64
 
 /-- A function with stack arguments, its scratch buffer of `n` elements `e`
 on the stack after them (`withStackArgScratchG`, its stack arguments read 16
@@ -153,6 +205,42 @@ theorem goVerifiedScrubbedFillG {lm : Nat} {c a : Prog isa} {ks k : Nat} {nf : S
       (sig.contract abi pre post wa (stack + bytes + 16) leak) rb :=
   goVerifiedScrubbedFillGL v h hk hb hsp hd hf hks hkv (fun vs m₁ m₂ hl hb _ => hpre vs m₁ m₂ hl hb)
     (fun vs m₁ m₂ m' r hl hb _ => hpost vs m₁ m₂ m' r hl hb) hpostOut hsat hleak.toL hrb ha hl h64
+
+/-- `goVerifiedScrubbedFillG`, given the wipe's side check of the whole code
+(`scrubSideG`, as `verifiedScrubbedAll` takes it) in place of the facts of
+the code with a stub for its callees. -/
+theorem goVerifiedScrubbedSideG {lm : Nat} {c : Prog isa} (v : VecLevel) {rb : Nat}
+    (h : Verified target c (Sig.scratchContract abi sig nm e n pre post wa stack leak))
+    (hk : 6 ≤ (sig.words abi.ptrBits).length)
+    (hb : 16 + 8 * nStack sig + n * e.size ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
+    (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes + 16) leak).pre s)
+    (hs : scrubSideG (withStackArgScratchG bytes 16 (nStack sig) c) (stack + bytes) rb v true
+      (wipeKs (chunksA (stack + bytes))) (chunksA (stack + bytes))
+      (gsAll (wipeKs (chunksA (stack + bytes)))) [] = true)
+    (hleak : Sig.LeakLocal abi.ptrBits sig leak := by trivial)
+    (hrb : sig.retBits 64 = rb := by rfl)
+    (h64 : stack + bytes + 24 ≤ 2 ^ 64 := by decide) :
+    VerifiedScrubbed target
+      (goFramed (scrubAll v rb (stack + bytes) (withStackArgScratchG bytes 16 (nStack sig) c) (lm := lm)))
+      (sig.contract abi pre post wa (stack + bytes + 16) leak) rb :=
+  goVerifiedScrubbedSideCore v
+    (Verified.stackArgScratchLG h hk hb (by decide) (by omega) hsp hd
+      (fun vs m₁ m₂ hl hb _ => hpre vs m₁ m₂ hl hb) (fun vs m₁ m₂ m' r hl hb _ => hpost vs m₁ m₂ m' r hl hb)
+      (fun vs m m₁ m₂ r hl hp hb _ => hpostOut vs m m₁ m₂ r hl hp hb) (satG_of_sat hk hsat) hleak.toL)
+    hk (withStackArgScratchG_spSafe hsp) hpostOut hsat hrb hs h64
 
 end
 

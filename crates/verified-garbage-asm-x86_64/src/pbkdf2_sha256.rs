@@ -19,12 +19,12 @@ pub const VG_PBKDF2_HMAC_SHA256_SHANI_FEATURES: verified_garbage_cpu::Features =
 /// * `out` must be valid for reads and writes of `out_len` bytes.
 /// * `c` must be positive, and `out_len` at most `(2^32 - 1) * 32`.
 /// * `out` must not overlap `password`, `salt` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt` and `out` may overlap the return address on the stack or the 960 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt` and `out` may overlap the return address on the stack or the 976 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha256_shani(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsqAMAAPYEJABIi4QksAMAAEiJRCQISIngSIPAGEiJRCQQTYnCTItEJBBJiZiQAAAATYmgoAAAAE2JqKgAAABNibCwAAAATYm4uAAAAE2Jx0mJj5gAAABNiY/AAAAARInQSIPoAUmJh8gAAABIiftJifZJidRJic1Jg/5B"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsqAMAAPYEJABIi4QkwAMAAEiJRCQISIngSIPAGEiJRCQQTYnCTItEJBBJiZiQAAAATYmgoAAAAE2JqKgAAABNibCwAAAATYm4uAAAAE2Jx0mJj5gAAABNiY/AAAAARInQSIPoAUmJh8gAAABIiftJifZJidRJic1Jg/5B"
 jae 20f
 .base64 "SInaTInx"
 jmp 21f
@@ -79,7 +79,7 @@ jne 24b
 210:
 .base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
 jne 210b
-.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxLgDAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxLgDAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
@@ -106,12 +106,12 @@ pub const VG_PBKDF2_HMAC_SHA256_AVX2_FEATURES: verified_garbage_cpu::Features = 
 /// * `out` must be valid for reads and writes of `out_len` bytes.
 /// * `c` must be positive, and `out_len` at most `(2^32 - 1) * 32`.
 /// * `out` must not overlap `password`, `salt` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt` and `out` may overlap the return address on the stack or the 1520 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt` and `out` may overlap the return address on the stack or the 1536 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi1` and `bmi2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha256_avx2(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHs2AUAAPYEJABIi4Qk4AUAAEiJRCQISIngSIPAGEiJRCQQTYnCTItEJBBJiZjAAgAATYmg0AIAAE2JqNgCAABNibDgAgAATYm46AIAAE2Jx0mJj8gCAABNiY/wAgAARInQSIPoAUmJh/gCAABIiftJifZJidRJic1Jg/5B"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHs2AUAAPYEJABIi4Qk8AUAAEiJRCQISIngSIPAGEiJRCQQTYnCTItEJBBJiZjAAgAATYmg0AIAAE2JqNgCAABNibDgAgAATYm46AIAAE2Jx0mJj8gCAABNiY/wAgAARInQSIPoAUmJh/gCAABIiftJifZJidRJic1Jg/5B"
 jae 20f
 .base64 "SInaTInx"
 jmp 21f
@@ -166,7 +166,7 @@ jne 24b
 210:
 .base64 "xf5/RAxIxf5/RAwoxf5/RAwIxf5/RAzog8GA"
 jne 210b
-.base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxOgFAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxOgFAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_scratch_avx2 = sym super::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2,
@@ -190,11 +190,11 @@ jne 210b
 /// * `out` must be valid for reads and writes of `out_len` bytes.
 /// * `c` must be positive, and `out_len` at most `(2^32 - 1) * 32`.
 /// * `out` must not overlap `password`, `salt` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt` and `out` may overlap the return address on the stack or the 1072 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt` and `out` may overlap the return address on the stack or the 1088 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha256(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsGAQAAPYEJABIi4QkIAQAAEiJRCQISIngSIPAGEiJRCQQTYnCTItEJBBJiZgAAQAATYmgEAEAAE2JqBgBAABNibAgAQAATYm4KAEAAE2Jx0mJjwgBAABNiY8wAQAARInQSIPoAUmJhzgBAABIiftJifZJidRJic1Jg/5B"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsGAQAAPYEJABIi4QkMAQAAEiJRCQISIngSIPAGEiJRCQQTYnCTItEJBBJiZgAAQAATYmgEAEAAE2JqBgBAABNibAgAQAATYm4KAEAAE2Jx0mJjwgBAABNiY8wAQAARInQSIPoAUmJhzgBAABIiftJifZJidRJic1Jg/5B"
 jae 20f
 .base64 "SInaTInx"
 jmp 21f
@@ -249,7 +249,7 @@ jne 24b
 210:
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 210b
-.base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgEAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgEAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,

@@ -61,10 +61,12 @@ def pbkdf2Lm (H : Hash) : Nat :=
   if H.compN = "vg_md5_compress" ∨ H.compN = "vg_sha1_compress" then loopMin else loopMinCold
 
 /-- `vg_pbkdf2_hmac_<hash>` over `H`, as emitted: PBKDF2 with `H.W + H.S`
-words of working space. -/
+words of working space, inside a frame record in Go's shape
+(`Impl.Frame.X86_64.goFramed`), where its stack argument sits 16 bytes
+higher (`withStackArgScratchG`). -/
 def pbkdf2 (lv : VecLevel) (H : Hash) : Prog isa :=
-  Impl.Scrub.X86_64.scrubAll lv 0 (24 + (24 + 8 * (H.W + H.S)))
-    (Impl.StackScratch.X86_64.withStackArgScratch (24 + 8 * (H.W + H.S)) 1 H.pbkdf2)
+  Impl.Frame.X86_64.goFramed <| Impl.Scrub.X86_64.scrubAll lv 0 (24 + (24 + 8 * (H.W + H.S)))
+    (Impl.StackScratch.X86_64.withStackArgScratchG (24 + 8 * (H.W + H.S)) 16 1 H.pbkdf2)
     (lm := pbkdf2Lm H)
 
 end VG.Impl.Pbkdf2.Md.X86_64.Fn

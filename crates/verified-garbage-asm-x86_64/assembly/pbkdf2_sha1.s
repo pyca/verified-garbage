@@ -5,9 +5,13 @@
 // gives.
 
 vg_pbkdf2_hmac_sha1_shani:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 832
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+840]
+	mov rax, QWORD PTR [rsp+856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
 	add rax, 24
@@ -193,13 +197,19 @@ vg_pbkdf2_hmac_sha1_shani:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_pbkdf2_hmac_sha1_avx_bmi:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 944
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+952]
+	mov rax, QWORD PTR [rsp+968]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
 	add rax, 24
@@ -386,13 +396,19 @@ vg_pbkdf2_hmac_sha1_avx_bmi:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_pbkdf2_hmac_sha1:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 944
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+952]
+	mov rax, QWORD PTR [rsp+968]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
 	add rax, 24
@@ -629,5 +645,7 @@ vg_pbkdf2_hmac_sha1:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6

@@ -742,7 +742,7 @@ theorem satP (hw : w = 17 ∨ w = 31) :
          | rfl)
 
 theorem satPF (hw : w = 17 ∨ w = 31) :
-    ∃ s, (Spec.Hmac.sha1I.pbkdf2Contract X86_64.abi (24 + (24 + 8 * (w + 84)))).pre s := by
+    ∃ s, (Spec.Hmac.sha1I.pbkdf2Contract X86_64.abi (24 + (24 + 8 * (w + 84)) + 16)).pre s := by
   refine ⟨pbkFrameSat, ?_⟩
   rcases hw with rfl | rfl <;>
   first

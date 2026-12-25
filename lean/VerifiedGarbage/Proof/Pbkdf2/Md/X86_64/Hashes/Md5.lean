@@ -196,7 +196,7 @@ theorem satP : ∃ s, (Proof.Pbkdf2.pbkdf2ScratchContract Spec.Hmac.md5I.S 96 X8
     Spec.Pbkdf2.pbkdf2Pre, Spec.Pbkdf2.pbkdf2Post, Spec.Hmac.md5S, Spec.Hmac.md5, X86_64.abi,
     X86_64.argRegs] using pbkSat 96
 
-theorem satPF : ∃ s, (Spec.Hmac.md5I.pbkdf2Contract X86_64.abi (24 + (24 + 8 * 96))).pre s := by
+theorem satPF : ∃ s, (Spec.Hmac.md5I.pbkdf2Contract X86_64.abi (24 + (24 + 8 * 96) + 16)).pre s := by
   inst_sat [Spec.Hmac.Instance.pbkdf2Contract, Spec.Hmac.md5I,
     Spec.Pbkdf2.pbkdf2Contract, Spec.Pbkdf2.pbkdf2Sig, Spec.Pbkdf2.pbkdf2Pre, Spec.Pbkdf2.pbkdf2Post,
     Spec.Hmac.md5S, Spec.Hmac.md5, X86_64.abi, X86_64.argRegs, pbkFrameSat, pbkSat] using pbkFrameSat
