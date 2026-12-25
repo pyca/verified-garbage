@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Weierstrass.Tree
 public import VerifiedGarbage.Proof.P384.AArch64.TreeTerms
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.PowLit
 import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
 
 /-!
