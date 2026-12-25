@@ -347,9 +347,9 @@ vg_ecdh_p521_ifma:
 	mov QWORD PTR [rdi+2224], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2232], rax
-	xor eax, eax
+	movabs rax, 70368744177664
 	mov QWORD PTR [rdi+2240], rax
-	mov eax, 8388608
+	xor eax, eax
 	mov QWORD PTR [rdi+2248], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
@@ -361,7 +361,7 @@ vg_ecdh_p521_ifma:
 	mov QWORD PTR [rdi+2280], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2288], rax
-	call {vg_inv9}
+	call {vg_inv9_ifma}
 	call {vg_p521_table_inv_ifma}
 	call {vg_p521_limbs_ifma}
 	mov ebx, 15
@@ -1702,9 +1702,9 @@ vg_ecdh_p521_ifma:
 	mov QWORD PTR [rdi+2224], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2232], rax
-	xor eax, eax
+	movabs rax, 70368744177664
 	mov QWORD PTR [rdi+2240], rax
-	mov eax, 8388608
+	xor eax, eax
 	mov QWORD PTR [rdi+2248], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
@@ -1716,7 +1716,7 @@ vg_ecdh_p521_ifma:
 	mov QWORD PTR [rdi+2280], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2288], rax
-	call {vg_inv9}
+	call {vg_inv9_ifma}
 	mov r12, rsi
 	mov esi, 2512
 	mov edx, 1072
@@ -1876,6 +1876,9 @@ vg_ecdh_p521_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
+	kxorw k2, k2, k2
+	kxorw k3, k3, k3
 	add rsp, 8
 	pop rbp
 	ret

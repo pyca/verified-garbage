@@ -35,6 +35,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombJ
 import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombJDigit
 import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJLoop
 import VerifiedGarbage.Proof.P521.X86_64.Law
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Code
 import VerifiedGarbage.Proof.Framework.SpecApis
 
 /-! # ECDH over P-521 (SP 800-56A) on x86-64 -/
@@ -47,7 +48,7 @@ public def artifacts : List (Artifact X86_64.target) := [
   Spec.Ecdh.P521.exchangeApi.artifact X86_64.target
     { suffix := "_ifma"
       code := Impl.Ecdh.X86_64.Fn.exchangeP521Ifma
-      verified := Proof.Ecdh.X86_64.P521.exchangeIfma_scrubbed hasLaw.law hasLaw.inv hasLaw.prime hasLaw.killed
+      verified := Proof.Ecdh.X86_64.P521.exchangeIfma_scrubbed hasLaw.law hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI hasLaw.prime hasLaw.killed
       spSafe := Proof.Ecdh.X86_64.P521.exchangeIfma_spSafe },
   Spec.Ecdh.P521.exchangeApi.artifact X86_64.target
     { suffix := "_avx2"

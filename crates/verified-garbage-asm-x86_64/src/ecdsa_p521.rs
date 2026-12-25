@@ -72,8 +72,8 @@ call {vg_p521_table_add_ifma}
 jne 27b
 .base64 "YvH+KG9Hc8Tj/QDA/2Lx/ihvT3TE4/0Ayf9i8f4ob1d1xOP9ANL/YvH+KG9fdsTj/QDb/2Lx/ihvZ3fE4/0A5P9i8f4ob294xOP9AO3/YvH+KG93ecTj/QD2/2Lx/ihvf3rE4/0A//9icf4ob0d7xEP9AMD/YnH+KG9PfMRD/QDJ/2Jx/ihvV33EQ/0A0v8="
 call {vg_p521_to_w_ifma}
-.base64 "SItHQEiJhwgFAABIi0dISImHEAUAAEiLR1BIiYcYBQAASItHWEiJhyAFAABIi0dgSImHKAUAAEiLR2hIiYcwBQAASItHcEiJhzgFAABIi0d4SImHQAUAAEiLh4AAAABIiYdIBQAASIuHwAQAAEiJh1AFAABIi4fIBAAASImHWAUAAEiLh9AEAABIiYdgBQAASIuH2AQAAEiJh2gFAABIi4fgBAAASImHcAUAAEiLh+gEAABIiYd4BQAASIuH8AQAAEiJh4AFAABIi4f4BAAASImHiAUAAEiLhwAFAABIiYeQBQAAuAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAAMcBIiYfACAAAuAAAgABIiYfICAAAMcBIiYfQCAAAMcBIiYfYCAAAMcBIiYfgCAAAMcBIiYfoCAAAMcBIiYfwCAAA"
-call {vg_inv9}
+.base64 "SItHQEiJhwgFAABIi0dISImHEAUAAEiLR1BIiYcYBQAASItHWEiJhyAFAABIi0dgSImHKAUAAEiLR2hIiYcwBQAASItHcEiJhzgFAABIi0d4SImHQAUAAEiLh4AAAABIiYdIBQAASIuHwAQAAEiJh1AFAABIi4fIBAAASImHWAUAAEiLh9AEAABIiYdgBQAASIuH2AQAAEiJh2gFAABIi4fgBAAASImHcAUAAEiLh+gEAABIiYd4BQAASIuH8AQAAEiJh4AFAABIi4f4BAAASImHiAUAAEiLhwAFAABIiYeQBQAAuAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAASLgAAAAAAEAAAEiJh8AIAAAxwEiJh8gIAAAxwEiJh9AIAAAxwEiJh9gIAAAxwEiJh+AIAAAxwEiJh+gIAAAxwEiJh/AIAAA="
+call {vg_inv9_ifma}
 call {vg_p521_table_inv_ifma}
 call {vg_p521_limbs_ifma}
 .base64 "uwcAAAA="
@@ -150,7 +150,7 @@ jmp 221f
 call {vg_p521_joint}
 221:
 call {vg_ecdsa_p521_verify_tail_adx}
-.base64 "SIPEWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7HD2BCQAxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIg8RwSIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "SIPEWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7HD2BCQAxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIg8RwSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9tIg8QIXcM="
 .p2align 6"#,
         vg_p521_setup_d = sym super::ecdsa_p521::vg_p521_setup_d::vg_p521_setup_d,
         vg_p521_peer = sym super::ec_p521_compressed::vg_p521_peer::vg_p521_peer,
@@ -163,6 +163,7 @@ call {vg_ecdsa_p521_verify_tail_adx}
         vg_p521_table_double_ifma = sym super::ecdh_p521::vg_p521_table_double_ifma::vg_p521_table_double_ifma,
         vg_p521_table_add_ifma = sym super::ecdh_p521::vg_p521_table_add_ifma::vg_p521_table_add_ifma,
         vg_p521_to_w_ifma = sym super::ecdh_p521::vg_p521_to_w_ifma::vg_p521_to_w_ifma,
+        vg_inv9_ifma = sym super::ec_p521::vg_inv9_ifma::vg_inv9_ifma,
         vg_p521_table_inv_ifma = sym super::ecdh_p521::vg_p521_table_inv_ifma::vg_p521_table_inv_ifma,
         vg_p521_table_entry_ifma = sym super::ecdh_p521::vg_p521_table_entry_ifma::vg_p521_table_entry_ifma,
         vg_p521_double_ifma = sym super::ecdh_p521::vg_p521_double_ifma::vg_p521_double_ifma,

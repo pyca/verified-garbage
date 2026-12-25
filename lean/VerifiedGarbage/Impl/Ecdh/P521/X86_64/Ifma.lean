@@ -19,6 +19,9 @@ open VG.X86_64 VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_64
 for CPUs that have AVX2 and BMI2 but not ADX. -/
 def p521xNoAdx : Cfg := { p521x with adx := false }
 
+/-- `p521x` inverting with `vg_inv9_ifma` (`Cfg.invIfma`): the AVX512_IFMA code. -/
+def p521xi : Cfg := { p521x with invIfma := true }
+
 /-- The window method for P-521, in vectors, its scalar products those of `c`. -/
 def winP521 (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa := fun _ c => c) (c : Cfg := p521x) : Prog isa :=
   match a with
@@ -31,7 +34,7 @@ def mulQP521Vec (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa
   .seq (winP521 a f c) (.block (Cfg.fixSign c))
 
 /-- `vg_ecdh_p521_ifma`. -/
-def exchangeP521Ifma : Prog isa := Cfg.exchangeWith p521x.divs (mulQP521Vec .ifma Impl.Fe48.X86_64.P521.part p521x.divs)
+def exchangeP521Ifma : Prog isa := Cfg.exchangeWith p521xi (mulQP521Vec .ifma Impl.Fe48.X86_64.P521.part p521xi)
 
 /-- `vg_ecdh_p521_avx2` without ADX: its scalar products without BMI2 and ADX (`p521xNoAdx`). -/
 def exchangeP521Avx2NoAdx : Prog isa := Cfg.exchangeWith p521xNoAdx.divs (mulQP521Vec .avx2 Impl.Fe48.X86_64.P521.Avx2.partNoAdx p521xNoAdx.divs)

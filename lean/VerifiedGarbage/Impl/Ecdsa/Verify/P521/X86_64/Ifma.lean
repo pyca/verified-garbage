@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64
 public import VerifiedGarbage.Impl.Ecdh.X86_64
+public import VerifiedGarbage.Impl.Ecdh.P521.X86_64.Ifma
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521Joint
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521JointAvx2
 
@@ -28,7 +29,8 @@ def points521Vec (a : Vec) (ci : Cfg := p521vx) : Prog isa :=
   | .avx2 => Impl.Fe48.X86_64.P521.Avx2.jwindow publicJointAdx p521vx.MP' ci.pPow (p521vx.sl U) (p521vx.sl V) (p521vx.sl TT) (p521vx.sl SM) pointsP521
     (Impl.Fe48.X86_64.P521.Avx2.part "add_or_set" (Impl.Fe48.X86_64.P521.Avx2.addOrSet Impl.Fe48.X86_64.P521.Avx2.part)) Impl.Fe48.X86_64.P521.Avx2.part
 
-def jointVerifyP521Ifma : Prog isa := Cfg.jointVerifyWith p521vx.divs (points521Vec .ifma p521vx.divs)
+/-- The verifier with AVX512_IFMA: its table's inversion `vg_inv9_ifma` (ECDH's `p521xi`). -/
+def jointVerifyP521Ifma : Prog isa := Cfg.jointVerifyWith p521vx.divs (points521Vec .ifma Impl.Ecdh.X86_64.p521xi)
 /-- `points521Vec .avx2` for CPUs with AVX2 and BMI2 but not ADX: its scalar products those of the baseline's
 verifier (`p521v`, `publicJoint`), the parts that run them under names of their own (`partNoAdx`). -/
 def points521Avx2NoAdx (ci : Cfg := p521v) : Prog isa :=

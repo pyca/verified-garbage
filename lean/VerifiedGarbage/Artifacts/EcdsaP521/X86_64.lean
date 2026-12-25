@@ -130,7 +130,7 @@ public def artifacts : List (Artifact X86_64.target) := [
   Spec.Ecdsa.P521.verifyHashApi.artifact X86_64.target
     { suffix := "_ifma"
       code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Ifma 120
-      verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHashIfma_scrubbed hasLaw.law (Proof.P521.gtabOk9 hasLaw.law) hasLaw.inv hasLaw.prime
+      verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHashIfma_scrubbed hasLaw.law (Proof.P521.gtabOk9 hasLaw.law) hasLaw.inv hasLaw.prime Proof.Weierstrass.X86_64.Inv52.invSoundsI
       spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHashIfma_spSafe },
   Spec.Ecdsa.P521.verifyHashApi.artifact X86_64.target
     { suffix := "_avx2"
