@@ -265,11 +265,9 @@ def side2 : List (List Instr) :=
    [.alu .sub .r15 (.reg .r14), .shift .shl .r15 6, .store (fr J64) .r15, .alu .add .r15 (.reg .r15),
      .store (fr J128) .r15]]
 
-/-- The end of a pass: `v2`, `r2`; the next pass's `A`, `B`, `f_0`, `g_0`;
-then `u2`, `q2` and the update's matrix `M = M₂ M₁` in vector lanes,
-`(M₁₁, M₂₂) = (u₂, q₂) (u₁, v₁) + (v₂, r₂) (q₁, r₁)` and `(M₁₂, M₂₁) = (u₂, q₂)
-(v₁, u₁) + (v₂, r₂) (r₁, q₁)`, scaled to `2^60` and split. -/
-def boundary (r : Rot) : List Instr :=
+/-- The end of a pass in the scalar registers: `v2`, `r2`; the next pass's `A`, `B`, `f_0`, `g_0`;
+then `u2`, `q2`. -/
+def boundaryScalar (r : Rot) : List Instr :=
   let B := r.B
   let c := r.c
   [.movImm64 .r12 0x200000000, .lea .r13 { base := .r9, index := some .r12 }, .shift .sar .r13 34,
@@ -285,7 +283,11 @@ def boundary (r : Rot) : List Instr :=
     .mov .rcx (.mem (fr G0B)), .mov .rsi (.reg .rcx), .imul .rcx .r13, .alu .and .r15 (.imm (-64)),
     .shift .shl .r15 19, .alu .sub .r15 (.reg .rcx), .mov .rdx (.mem (fr FIB)), .imul .r15 .rdx] ++ sext .r15 ++
   [.imul .rsi .r14, .alu .and .rax (.imm (-128)), .shift .shl .rax 18, .alu .sub .rax (.reg .rsi),
-    .imul .rax .rdx] ++ sext .rax ++
+    .imul .rax .rdx] ++ sext .rax
+
+/-- The update's matrix `M = M₂ M₁` from `u₂, q₂` in `r15`, `rax` and `v₂, r₂` in `r13`, `r14`:
+`(M₁₁, M₂₂)` and `(M₁₂, M₂₁)` in both halves, split into the lanes' low and high words. -/
+def matCode : List Instr :=
   [.vop (.vmovq XX .r15), .vop (.vmovq RR .rax), vbin128 .vpunpcklqdq XX XX RR,
     .vop (.vmovq YY .r13), .vop (.vmovq RR .r14), vbin128 .vpunpcklqdq YY YY RR,
     vbin128M .vpmuldq PP XX (fr CA), vbin128M .vpmuldq QQ YY (fr CB), vbin128 .vpaddq PP PP QQ,
@@ -293,6 +295,12 @@ def boundary (r : Rot) : List Instr :=
     .vop (.vinserti128 PP PP PP 1), .vop (.vinserti128 RR RR RR 1)] ++
   ([(PP, LO0, HI0), (RR, LO1, HI1)].flatMap fun (s, lo, hi) =>
     [vshift .psllq lo s 9, vbin .vpand lo lo MASK, vshift .psrlq hi s 21])
+
+/-- The end of a pass: `v2`, `r2`; the next pass's `A`, `B`, `f_0`, `g_0`;
+then `u2`, `q2` and the update's matrix `M = M₂ M₁` in vector lanes,
+`(M₁₁, M₂₂) = (u₂, q₂) (u₁, v₁) + (v₂, r₂) (q₁, r₁)` and `(M₁₂, M₂₁) = (u₂, q₂)
+(v₁, u₁) + (v₂, r₂) (r₁, q₁)`, scaled to `2^60` and split. -/
+def boundary (r : Rot) : List Instr := boundaryScalar r ++ matCode
 
 /-! ## A pass's schedule -/
 

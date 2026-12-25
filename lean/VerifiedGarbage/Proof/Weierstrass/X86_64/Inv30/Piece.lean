@@ -23,7 +23,7 @@ through it (`VSet.qw_eq`).
 namespace VG.Proof.Weierstrass.X86_64.Inv30
 
 open VG VG.X86_64
-open VG.Proof.Poly1305.X86_64.Avx2 (qw qword256_ymm qw_setV256 qword_paddq qword_and qword_psrlq qword_pmuludq qword_app0
+open VG.Proof.Poly1305.X86_64.Avx2 (qw qword256_ymm qw_setV256 qw_setV128 qword_psllq qword_punpcklqdq qword_paddq qword_and qword_psrlq qword_pmuludq qword_app0
   qword_app1 dword_lo qword_eq)
 
 /-- `s'` is `s` with quadword `k` of `ymm d` set to `f k`. -/
@@ -850,6 +850,157 @@ theorem VOut.sl64 {s s' : State} (h : VOut s s') {o : Nat} (ho : o + 32 ≤ XV �
     have := readW_extract t.mem (t.gpr .rsp + BitVec.ofNat 64 o) (w := 256) (k := 0) (n := 8) (by decide)
     simpa only [Nat.mul_zero, BitVec.ofNat_eq_ofNat, BitVec.add_zero] using this
   rw [← q, ← q, e]
+
+/-! ## The matrix into the lanes -/
+
+/-- `s'` is `s` with the low quadwords `i < 2` of `ymm d` set to `f i`, its high half zero. -/
+def VSet128 (s s' : State) (d : XReg) (f : Nat → BitVec 64) : Prop :=
+  ∃ lo hi : BitVec 128, s' = s.setV .l128 d lo hi ∧ ∀ i, i < 2 → qword lo i = f i
+
+theorem VSet128.qw_eq {s s' : State} {d : XReg} {f : Nat → BitVec 64} (h : VSet128 s s' d f) (r : XReg)
+    {k : Nat} (hk : k < 4) : qw s' r k = if r = d then (if k < 2 then f k else 0) else qw s r k := by
+  obtain ⟨lo, hi, rfl, hv⟩ := h
+  rw [qw_setV128]
+  split
+  · rcases cases4 hk with rfl | rfl | rfl | rfl
+    · exact hv 0 (by decide)
+    · exact hv 1 (by decide)
+    · rfl
+    · rfl
+  · rfl
+
+theorem VSet128.keep {s s' : State} {d : XReg} {f : Nat → BitVec 64} (h : VSet128 s s' d f) : VKeep s s' := by
+  obtain ⟨lo, hi, rfl, -⟩ := h
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+theorem qw_lo {s : State} (r : XReg) {i : Nat} (hi : i < 2) : qword (s.lane r 0) i = qw s r i := by
+  rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl <;> rfl
+
+theorem vs128_movq (s : State) (d : XReg) (g : Reg) :
+    VSet128 s ((VOp.vmovq d g).exec s) d fun i => if i = 0 then s.gpr g else 0 := by
+  refine ⟨_, 0, rfl, fun i hi => ?_⟩
+  rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl
+  · exact qword_app0 _ _
+  · exact qword_app1 _ _
+
+theorem vs128_bin (s : State) (op : VBinOp) (d a b : XReg) {f : Nat → BitVec 64}
+    (hv : ∀ i, i < 2 → qword (op.sse.eval (s.lane a 0) (s.lane b 0)) i = f i) :
+    VSet128 s ((VOp.vbin op .l128 d a b).exec s) d f :=
+  ⟨_, op.sse.eval (s.lane a 1) (s.lane b 1), rfl, hv⟩
+
+theorem wp_vs128 {o : VOp} {is : List Instr} {s : State} {Q : State → Prop} {d : XReg} {f : Nat → BitVec 64}
+    (hv : VSet128 s (o.exec s) d f) (k : ∀ s', VSet128 s s' d f → WP isa (.block is) s' Q) :
+    WP isa (.block (.vop o :: is)) s Q := VG.X86_64.Steps.WP.cons rfl (k _ hv)
+
+theorem vs128_unpl (s : State) (d a b : XReg) :
+    VSet128 s ((VOp.vbin .vpunpcklqdq .l128 d a b).exec s) d fun i => if i = 0 then qw s a 0 else qw s b 0 :=
+  vs128_bin s _ d a b fun i hi => by
+    simp only [reduceVBinOpSse]; rw [qword_punpcklqdq _ _ hi, qw_lo a (by decide), qw_lo b (by decide)]
+
+theorem vs128_add (s : State) (d a b : XReg) :
+    VSet128 s ((VOp.vbin .vpaddq .l128 d a b).exec s) d fun i => qw s a i + qw s b i :=
+  vs128_bin s _ d a b fun i hi => by rw [add_lane _ _ _ hi, qw_lo a hi, qw_lo b hi]
+
+theorem ex128_muldqM (s : State) (d a : XReg) (m : MemOp) (hin : InRegions (s.rd ++ s.wr) (s.ea m) 16) :
+    ∃ s', exec (.vbinLoad .vpmuldq .l128 d a m) s = some s' ∧
+      VSet128 s s' d fun i => mulS (qw s a i) (qword (s.mem.readW (s.ea m) 128) i) := by
+  refine ⟨s.setV .l128 d (VBinOp.vpmuldq.sse.eval (s.lane a 0) (s.mem.readW (s.ea m) 128)) 0,
+    by simp only [reduceExec, State.load128, hin, ite_true, Option.map_some], _, _, rfl, fun i hi => ?_⟩
+  rw [mul_lane _ rfl _ _ _ hi, qw_lo a hi]
+
+theorem vs_ins (s : State) (d a : XReg) :
+    VSet s ((VOp.vinserti128 d a a 1).exec s) d fun k => qw s a (k % 2) := by
+  refine ⟨_, _, rfl, fun k hk => ?_⟩
+  rcases cases4 hk with rfl | rfl | rfl | rfl <;> rfl
+
+theorem vs_sllq (s : State) (d a : XReg) {n : BitVec 8} (hn : n.toNat < 64) :
+    VSet s ((VOp.vshift .psllq .l256 d a n).exec s) d fun k => qw s a k <<< n.toNat := by
+  refine ⟨_, _, rfl, fun k hk => ?_⟩
+  rcases cases4 hk with rfl | rfl | rfl | rfl <;> exact qword_psllq _ hn (by decide)
+
+/-- Quadword `i` of a 16-byte slot is the 8-byte slot `o + 8 i`. -/
+theorem qword_sl128 (m : Mem) (sp : Addr) (o : Nat) {i : Nat} (hi : i < 2) :
+    qword (sl m sp o 128) i = sl m sp (o + 8 * i) 64 := by
+  unfold sl qword
+  have := readW_extract m (sp + BitVec.ofNat 64 o) (k := 8 * i) (n := 8) (w := 128) (by omega)
+  rw [show 8 * (8 * i) = 64 * i by omega, show 8 * 8 = 64 by rfl] at this
+  rw [this, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+
+theorem matCode_eq : matCode =
+    [.vop (.vmovq XX .r15), .vop (.vmovq RR .rax), vbin128 .vpunpcklqdq XX XX RR,
+      .vop (.vmovq YY .r13), .vop (.vmovq RR .r14), vbin128 .vpunpcklqdq YY YY RR,
+      vbin128M .vpmuldq PP XX (fr CA), vbin128M .vpmuldq QQ YY (fr CB), vbin128 .vpaddq PP PP QQ,
+      vbin128M .vpmuldq RR XX (fr CAS), vbin128M .vpmuldq QQ YY (fr CBS), vbin128 .vpaddq RR RR QQ,
+      .vop (.vinserti128 PP PP PP 1), .vop (.vinserti128 RR RR RR 1),
+      vshift .psllq LO0 PP 9, vbin .vpand LO0 LO0 MASK, vshift .psrlq HI0 PP 21,
+      vshift .psllq LO1 RR 9, vbin .vpand LO1 LO1 MASK, vshift .psrlq HI1 RR 21] := by decide
+
+/-- The matrix's entries in lane `k`, from `u₂, q₂` (`r15`, `rax`), `v₂, r₂` (`r13`, `r14`) and the first
+group's columns at the frame: `(M₁₁, M₂₂)` and `(M₁₂, M₂₁)` by `i = k mod 2`. -/
+def matE (s : State) (c d : Nat) (i : Nat) : BitVec 64 :=
+  mulS (if i = 0 then s.gpr .r15 else s.gpr .rax) (sl s.mem (s.gpr .rsp) (c + 8 * i) 64) +
+    mulS (if i = 0 then s.gpr .r13 else s.gpr .r14) (sl s.mem (s.gpr .rsp) (d + 8 * i) 64)
+
+/-- The matrix into the lanes: each entry shifted to `2^60`, its low 30 bits and the rest. -/
+theorem mat_ok (s : State) (hF : FrameOk s) :
+    WP isa (.block matCode) s fun s' => VKeep s s' ∧ ∀ k, k < 4 →
+      qw s' LO0 k = matE s CA CB (k % 2) <<< 9 &&& qw s MASK k ∧ qw s' HI0 k = matE s CA CB (k % 2) >>> 21 ∧
+      qw s' LO1 k = matE s CAS CBS (k % 2) <<< 9 &&& qw s MASK k ∧ qw s' HI1 k = matE s CAS CBS (k % 2) >>> 21 ∧
+      ∀ r, r ≠ XX → r ≠ YY → r ≠ PP → r ≠ QQ → r ≠ RR → r ≠ LO0 → r ≠ HI0 → r ≠ LO1 → r ≠ HI1 →
+        qw s' r k = qw s r k := by
+  have hca := fr_rw hF (o := CA) (k := 16) (by decide)
+  have hcb := fr_rw hF (o := CB) (k := 16) (by decide)
+  have hcas := fr_rw hF (o := CAS) (k := 16) (by decide)
+  have hcbs := fr_rw hF (o := CBS) (k := 16) (by decide)
+  rw [matCode_eq]
+  refine wp_vs128 (vs128_movq s XX .r15) fun t1 v1 => ?_
+  refine wp_vs128 (vs128_movq t1 RR .rax) fun t2 v2 => ?_
+  refine wp_vs128 (vs128_unpl t2 XX XX RR) fun t3 v3 => ?_
+  refine wp_vs128 (vs128_movq t3 YY .r13) fun t4 v4 => ?_
+  refine wp_vs128 (vs128_movq t4 RR .r14) fun t5 v5 => ?_
+  refine wp_vs128 (vs128_unpl t5 YY YY RR) fun t6 v6 => ?_
+  have k6 := v1.keep.trans (v2.keep.trans (v3.keep.trans (v4.keep.trans (v5.keep.trans v6.keep))))
+  refine wp_ex (ex128_muldqM t6 PP XX _ (by rw [k6.rd, k6.wr, ea_eq k6.gpr]; exact hca)) fun t7 v7 => ?_
+  have k7 := k6.trans v7.keep
+  refine wp_ex (ex128_muldqM t7 QQ YY _ (by rw [k7.rd, k7.wr, ea_eq k7.gpr]; exact hcb)) fun t8 v8 => ?_
+  refine wp_vs128 (vs128_add t8 PP PP QQ) fun t9 v9 => ?_
+  have k9 := k7.trans (v8.keep.trans v9.keep)
+  refine wp_ex (ex128_muldqM t9 RR XX _ (by rw [k9.rd, k9.wr, ea_eq k9.gpr]; exact hcas)) fun t10 v10 => ?_
+  have k10 := k9.trans v10.keep
+  refine wp_ex (ex128_muldqM t10 QQ YY _ (by rw [k10.rd, k10.wr, ea_eq k10.gpr]; exact hcbs)) fun t11 v11 => ?_
+  refine wp_vs128 (vs128_add t11 RR RR QQ) fun t12 v12 => ?_
+  refine wp_vs (vs_ins t12 PP PP) fun t13 v13 => ?_
+  refine wp_vs (vs_ins t13 RR RR) fun t14 v14 => ?_
+  refine wp_vs (vs_sllq t14 LO0 PP (n := 9) (by decide)) fun t15 v15 => ?_
+  refine wp_vs (vs_and t15 LO0 LO0 MASK) fun t16 v16 => ?_
+  refine wp_vs (vs_srlq t16 HI0 PP (n := 21) (by decide)) fun t17 v17 => ?_
+  refine wp_vs (vs_sllq t17 LO1 RR (n := 9) (by decide)) fun t18 v18 => ?_
+  refine wp_vs (vs_and t18 LO1 LO1 MASK) fun t19 v19 => ?_
+  refine wp_vs (vs_srlq t19 HI1 RR (n := 21) (by decide)) fun t20 v20 => ?_
+  have k20 := k10.trans (v11.keep.trans (v12.keep.trans (v13.keep.trans (v14.keep.trans (v15.keep.trans
+    (v16.keep.trans (v17.keep.trans (v18.keep.trans (v19.keep.trans v20.keep)))))))))
+  refine WP.block_nil ⟨k20, fun k hk => ?_⟩
+  have hi : k % 2 < 4 := by omega
+  have hi2 : k % 2 < 2 := Nat.mod_lt _ (by decide)
+  have rd : ∀ {t : State} (o : Nat), VKeep s t → t.mem.readW (t.ea (fr o)) 128 = sl s.mem (s.gpr .rsp) o 128 :=
+    fun o h => by rw [h.mem, ea_eq h.gpr, ea_fr]; rfl
+  have h0 : (0 : Nat) < 4 := by decide
+  have g1 : t1.gpr = s.gpr := v1.keep.gpr
+  have g3 : t3.gpr = s.gpr := (v1.keep.trans (v2.keep.trans v3.keep)).gpr
+  have g4 : t4.gpr = s.gpr := (v1.keep.trans (v2.keep.trans (v3.keep.trans v4.keep))).gpr
+  have e9 : (9 : BitVec 8).toNat = 9 := rfl
+  have e21 : (21 : BitVec 8).toNat = 21 := rfl
+  set_option linter.unusedSimpArgs false in
+  simp only [v20.qw_eq _ hk, v19.qw_eq _ hk, v18.qw_eq _ hk, v17.qw_eq _ hk, v16.qw_eq _ hk, v15.qw_eq _ hk,
+    v14.qw_eq _ hk, v13.qw_eq _ hk, v14.qw_eq _ hi, v13.qw_eq _ hi, v12.qw_eq _ hi, v11.qw_eq _ hi,
+    v10.qw_eq _ hi, v9.qw_eq _ hi, v8.qw_eq _ hi, v7.qw_eq _ hi, v6.qw_eq _ hi, v5.qw_eq _ hi, v4.qw_eq _ hi,
+    v3.qw_eq _ hi, v2.qw_eq _ hi, v1.qw_eq _ hi, v12.qw_eq _ hk, v11.qw_eq _ hk, v10.qw_eq _ hk, v9.qw_eq _ hk,
+    v8.qw_eq _ hk, v7.qw_eq _ hk, v6.qw_eq _ hk, v5.qw_eq _ hk, v4.qw_eq _ hk, v3.qw_eq _ hk, v2.qw_eq _ hk,
+    v1.qw_eq _ hk, v5.qw_eq _ h0, v4.qw_eq _ h0, v3.qw_eq _ h0, v2.qw_eq _ h0, v1.qw_eq _ h0, g1, g3, g4, rd _ k6, rd _ k7, rd _ k9, rd _ k10, qword_sl128 _ _ _ hi2, e9,
+    e21, hi2, Nat.reduceLT, ↓reduceIte, reduceCtorEq, PP, QQ, RR, XX, YY, LO0, LO1, HI0, HI1, MASK, true_and, matE]
+  intro r q1 q2 q3 q4 q5 q6 q7 q8 q9
+  simp only [q1, q2, q3, q4, q5, q6, q7, q8, q9, ↓reduceIte]
+
 
 /-! ## The update's result -/
 
