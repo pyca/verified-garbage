@@ -10,7 +10,9 @@ seg=[];i=0
 while i<len(A):
     j=i
     while j<len(A) and not BR.match(A[j]): j+=1
-    if j-i>=40: seg.append((i,j))
+    e=j
+    while e>i and re.match(r'(add|sub) x\d+, x\d+, #',A[e-1]): e-=1
+    if e-i>=40: seg.append((i,e))
     i=max(j,i+1)
 W=lambda t:16 if t[0]=='q' else 8
 def rw(l):
@@ -39,7 +41,6 @@ def dep(a,b):
     if wa&(rb|wb) or ra&wb: return True
     if ma and mb and 'w' in ma[0]+mb[0] and not (ma[0]==mb[0]=='r'):
         if ma[1]==mb[1]: return ma[2]<mb[3] and mb[2]<ma[3]
-        if ma[1] in TB or mb[1] in TB: return False
         return True
     return False
 D={}
@@ -92,10 +93,23 @@ if __name__=='__main__':
     end=time.time()+secs; M=int(os.environ.get('M','24')); L=[[lst(s,r,n) for s in range(len(seg))] for n in [0]+[1,2,4,8,12]*4]
     assert all(ok(s,o[s]) for o in L[:3] for s in range(len(seg)))
     t=meas([base]+L); k=min(range(1,len(t)),key=lambda i:t[i]); print('MB start',name,[b-a for a,b in seg],'now',round(t[0],2),'listed',round(t[1],2),'best listed',round(t[k],2),flush=True)
-    ST=[json.load(open(f'c{x}_{name}.json')) for x in 'ab']; assert all(ok(q,o[q]) for o in ST for q in range(len(seg)))
-    z=meas([base]+ST+[base]+ST+[base]+ST); print('MB cmp',name,'now',round(min(z[0::3]),2),'a',round(min(z[1::3]),2),'b',round(min(z[2::3]),2),flush=True)
+    ST=[]
+    NM=[]
+    for x in 'abvwxyz':
+        if not os.path.exists(f'c{x}_{name}.json'): continue
+        o=[[a for a in q if i<=a<j] for q,(i,j) in zip(json.load(open(f'c{x}_{name}.json')),seg)]
+        for q in o:   # legal under the stricter dependences: an instruction comes as soon as what it depends on has
+            out=[];pend=list(q);have=set()
+            while pend:
+                for a in pend:
+                    if all(p in have for p in range(min(q),a) if D[p,a]): break
+                pend.remove(a); have.add(a); out.append(a)
+            q[:]=out
+        ST.append(o); NM.append(x)
+    assert all(ok(q,o[q]) for o in ST for q in range(len(seg)))
+    CS=[base]+ST+L[k-1:k]; NM=['now']+NM+['list']; z=meas(CS*3); z=[min(z[i::len(CS)]) for i in range(len(CS))]; print('MB cmp',name,*[f'{n} {x:.1f}' for n,x in zip(NM,z)],flush=True)
     if secs==0: sys.exit()
-    best=ST[z[2]<z[1]]; keep=best; bt=None; g=a=0
+    best=CS[min(range(len(CS)),key=lambda i:z[i])]; keep=best; bt=None; g=a=0
     while time.time()<end:
         C=[best]
         while len(C)<M:
@@ -108,5 +122,5 @@ if __name__=='__main__':
             if bt is None or v<bt: bt=v; keep=best
         elif bt and g%25==0 and w>bt*1.008: best=keep
         if g%20==1: print('MB',name,sd,g,a,round(w,2),bt and round(bt,2),flush=True)
-    f=meas([base,keep,ST[0],ST[1]]*3); print('MB end',name,sd,'now',[round(x,1) for x in f[0::4]],'best',[round(x,1) for x in f[1::4]],'a',[round(x,1) for x in f[2::4]],'b',[round(x,1) for x in f[3::4]])
+    f=meas([base,keep]*3); print('MB end',name,sd,'now',round(min(f[0::2]),1),'best',round(min(f[1::2]),1))
     json.dump(keep,open(f'sn_{name}.json','w'))
