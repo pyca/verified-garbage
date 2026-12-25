@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.Interleave
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Registers
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Slice
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
+import VerifiedGarbage.Proof.Framework.AArch64.Schedule
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.Lit
 
@@ -231,7 +232,10 @@ def outerPairMem (m : Mem) (p src : Addr) (z : Nat → Int) : Mem :=
   writeBank (outerValues (readBank m (src+BitVec.ofNat 64 16) 128) z steps) (p+BitVec.ofNat 64 16) 128
     (writeBank (outerValues (readBank m src 128) z steps) p 128 m)
 
-theorem outerPair_ok (src : Reg) (hsrc : src=.x2 ∨ src=.x11)
+private theorem outerOrder_ok {src : Reg} (hsrc : src=.x2 ∨ src=.x11) :
+    Schedule.ok .x2 outerOrder (outerPair src)=true := by rcases hsrc with rfl | rfl <;> decide +kernel
+
+theorem outerBody_ok (src : Reg) (hsrc : src=.x2 ∨ src=.x11)
     {s : State} {rest : List Instr} {Q : State → Prop} {z : Nat → Int}
     (hz : HoistedMem s z) (hq : Modulus s)
     (hr : ∀ u < 2, ∀ i : Fin 8, InRegions (s.rd++s.wr)
@@ -240,7 +244,8 @@ theorem outerPair_ok (src : Reg) (hsrc : src=.x2 ∨ src=.x11)
       ((s.gpr .x2+BitVec.ofNat 64 (16*u))+BitVec.ofNat 64 (128*i.val)) 16)
     (k : ∀ t, (∃ u, VChg outerRegs s u ∧ VMem u t (outerPairMem s.mem (s.gpr .x2) (s.gpr src) z)) →
       WP isa (.block rest) t Q) :
-    WP isa (.block (outerPair src ++ rest)) s Q := by
+    WP isa (.block (outerBody src ++ rest)) s Q := by
+  refine Schedule.WP.schedule (outerOrder_ok hsrc) ?_
   have hL : ∀ v ∈ evenList, v ∉ oddList := by decide
   have ho : ∀ i : Fin 8, (0+128*i.val)%16=0 ∧ 0+128*i.val<65536 := by intro i; omega_using []
   have ho' : ∀ i : Fin 8, (16+128*i.val)%16=0 ∧ 16+128*i.val<65536 := by intro i; omega_using []

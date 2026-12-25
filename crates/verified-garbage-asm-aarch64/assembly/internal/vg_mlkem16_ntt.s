@@ -7,97 +7,97 @@
 vg_mlkem16_ntt:
 	adrp x2, {VG_MLKEM16_NTT_ZETAS}
 	add x2, x2, {VG_MLKEM16_NTT_ZETAS}
-	ldr q0, [x2, #0]
-	ldr q1, [x2, #16]
-	ldr q2, [x2, #32]
-	ldr q3, [x2, #48]
+	ldr q29, [x0, #416]
+	ldr q19, [x0, #96]
 	ldr q16, [x0, #0]
 	ldr q17, [x0, #32]
-	ldr q18, [x0, #64]
-	ldr q19, [x0, #96]
-	ldr q20, [x0, #128]
-	ldr q21, [x0, #160]
-	ldr q22, [x0, #192]
-	ldr q23, [x0, #224]
-	ldr q24, [x0, #256]
-	ldr q25, [x0, #288]
 	ldr q26, [x0, #320]
+	ldr q2, [x2, #32]
+	ldr q0, [x2, #0]
 	ldr q27, [x0, #352]
+	ldr q24, [x0, #256]
+	ldr q18, [x0, #64]
+	ldr q25, [x0, #288]
 	ldr q28, [x0, #384]
-	ldr q29, [x0, #416]
 	ldr q30, [x0, #448]
 	ldr q31, [x0, #480]
+	ldr q21, [x0, #160]
+	ldr q20, [x0, #128]
+	ldr q22, [x0, #192]
+	ldr q1, [x2, #16]
+	ldr q23, [x0, #224]
+	ldr q3, [x2, #48]
 	sqrdmulh v4.8h, v24.8h, v0.h[3]
 	mul v5.8h, v24.8h, v0.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v25.8h, v0.h[3]
 	sub v24.8h, v16.8h, v5.8h
 	add v16.8h, v16.8h, v5.8h
-	sqrdmulh v4.8h, v25.8h, v0.h[3]
 	mul v5.8h, v25.8h, v0.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v26.8h, v0.h[3]
 	sub v25.8h, v17.8h, v5.8h
 	add v17.8h, v17.8h, v5.8h
-	sqrdmulh v4.8h, v26.8h, v0.h[3]
 	mul v5.8h, v26.8h, v0.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v27.8h, v0.h[3]
 	sub v26.8h, v18.8h, v5.8h
 	add v18.8h, v18.8h, v5.8h
-	sqrdmulh v4.8h, v27.8h, v0.h[3]
 	mul v5.8h, v27.8h, v0.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v28.8h, v0.h[3]
 	sub v27.8h, v19.8h, v5.8h
 	add v19.8h, v19.8h, v5.8h
-	sqrdmulh v4.8h, v28.8h, v0.h[3]
 	mul v5.8h, v28.8h, v0.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v29.8h, v0.h[3]
 	sub v28.8h, v20.8h, v5.8h
 	add v20.8h, v20.8h, v5.8h
-	sqrdmulh v4.8h, v29.8h, v0.h[3]
 	mul v5.8h, v29.8h, v0.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v29.8h, v21.8h, v5.8h
-	add v21.8h, v21.8h, v5.8h
 	sqrdmulh v4.8h, v30.8h, v0.h[3]
+	add v21.8h, v21.8h, v5.8h
 	mul v5.8h, v30.8h, v0.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v30.8h, v22.8h, v5.8h
-	add v22.8h, v22.8h, v5.8h
 	sqrdmulh v4.8h, v31.8h, v0.h[3]
+	add v22.8h, v22.8h, v5.8h
 	mul v5.8h, v31.8h, v0.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v20.8h, v0.h[5]
 	sub v31.8h, v23.8h, v5.8h
 	add v23.8h, v23.8h, v5.8h
-	sqrdmulh v4.8h, v20.8h, v0.h[5]
 	mul v5.8h, v20.8h, v0.h[4]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v20.8h, v16.8h, v5.8h
 	add v16.8h, v16.8h, v5.8h
-	sqrdmulh v4.8h, v21.8h, v0.h[5]
 	mul v5.8h, v21.8h, v0.h[4]
+	sqrdmulh v4.8h, v21.8h, v0.h[5]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v22.8h, v0.h[5]
 	sub v21.8h, v17.8h, v5.8h
 	add v17.8h, v17.8h, v5.8h
-	sqrdmulh v4.8h, v22.8h, v0.h[5]
 	mul v5.8h, v22.8h, v0.h[4]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v23.8h, v0.h[5]
 	sub v22.8h, v18.8h, v5.8h
 	add v18.8h, v18.8h, v5.8h
-	sqrdmulh v4.8h, v23.8h, v0.h[5]
 	mul v5.8h, v23.8h, v0.h[4]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v23.8h, v19.8h, v5.8h
-	add v19.8h, v19.8h, v5.8h
 	sqrdmulh v4.8h, v28.8h, v0.h[7]
+	add v19.8h, v19.8h, v5.8h
 	mul v5.8h, v28.8h, v0.h[6]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v29.8h, v0.h[7]
 	sub v28.8h, v24.8h, v5.8h
 	add v24.8h, v24.8h, v5.8h
-	sqrdmulh v4.8h, v29.8h, v0.h[7]
 	mul v5.8h, v29.8h, v0.h[6]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v29.8h, v25.8h, v5.8h
-	add v25.8h, v25.8h, v5.8h
 	sqrdmulh v4.8h, v30.8h, v0.h[7]
+	add v25.8h, v25.8h, v5.8h
 	mul v5.8h, v30.8h, v0.h[6]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v30.8h, v26.8h, v5.8h
@@ -105,9 +105,9 @@ vg_mlkem16_ntt:
 	sqrdmulh v4.8h, v31.8h, v0.h[7]
 	mul v5.8h, v31.8h, v0.h[6]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v18.8h, v1.h[1]
 	sub v31.8h, v27.8h, v5.8h
 	add v27.8h, v27.8h, v5.8h
-	sqrdmulh v4.8h, v18.8h, v1.h[1]
 	mul v5.8h, v18.8h, v1.h[0]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v18.8h, v16.8h, v5.8h
@@ -115,177 +115,177 @@ vg_mlkem16_ntt:
 	sqrdmulh v4.8h, v19.8h, v1.h[1]
 	mul v5.8h, v19.8h, v1.h[0]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v22.8h, v1.h[3]
 	sub v19.8h, v17.8h, v5.8h
 	add v17.8h, v17.8h, v5.8h
-	sqrdmulh v4.8h, v22.8h, v1.h[3]
 	mul v5.8h, v22.8h, v1.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v23.8h, v1.h[3]
 	sub v22.8h, v20.8h, v5.8h
 	add v20.8h, v20.8h, v5.8h
-	sqrdmulh v4.8h, v23.8h, v1.h[3]
 	mul v5.8h, v23.8h, v1.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v23.8h, v21.8h, v5.8h
-	add v21.8h, v21.8h, v5.8h
 	sqrdmulh v4.8h, v26.8h, v1.h[5]
+	add v21.8h, v21.8h, v5.8h
 	mul v5.8h, v26.8h, v1.h[4]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v26.8h, v24.8h, v5.8h
-	add v24.8h, v24.8h, v5.8h
 	sqrdmulh v4.8h, v27.8h, v1.h[5]
+	add v24.8h, v24.8h, v5.8h
 	mul v5.8h, v27.8h, v1.h[4]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v30.8h, v1.h[7]
 	sub v27.8h, v25.8h, v5.8h
 	add v25.8h, v25.8h, v5.8h
-	sqrdmulh v4.8h, v30.8h, v1.h[7]
 	mul v5.8h, v30.8h, v1.h[6]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v31.8h, v1.h[7]
 	sub v30.8h, v28.8h, v5.8h
 	add v28.8h, v28.8h, v5.8h
-	sqrdmulh v4.8h, v31.8h, v1.h[7]
 	mul v5.8h, v31.8h, v1.h[6]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v31.8h, v29.8h, v5.8h
-	add v29.8h, v29.8h, v5.8h
 	sqrdmulh v4.8h, v17.8h, v2.h[1]
+	add v29.8h, v29.8h, v5.8h
 	mul v5.8h, v17.8h, v2.h[0]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v17.8h, v16.8h, v5.8h
 	add v16.8h, v16.8h, v5.8h
 	sqrdmulh v4.8h, v19.8h, v2.h[3]
+	str q17, [x0, #32]
+	ldr q17, [x0, #48]
+	str q16, [x0, #0]
 	mul v5.8h, v19.8h, v2.h[2]
+	ldr q16, [x0, #16]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v21.8h, v2.h[5]
 	sub v19.8h, v18.8h, v5.8h
 	add v18.8h, v18.8h, v5.8h
-	sqrdmulh v4.8h, v21.8h, v2.h[5]
 	mul v5.8h, v21.8h, v2.h[4]
+	str q19, [x0, #96]
+	ldr q19, [x0, #112]
+	str q18, [x0, #64]
+	ldr q18, [x0, #80]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v23.8h, v2.h[7]
 	sub v21.8h, v20.8h, v5.8h
 	add v20.8h, v20.8h, v5.8h
-	sqrdmulh v4.8h, v23.8h, v2.h[7]
+	str q20, [x0, #128]
 	mul v5.8h, v23.8h, v2.h[6]
+	str q21, [x0, #160]
+	ldr q21, [x0, #176]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v23.8h, v22.8h, v5.8h
 	add v22.8h, v22.8h, v5.8h
-	sqrdmulh v4.8h, v25.8h, v3.h[1]
+	str q22, [x0, #192]
 	mul v5.8h, v25.8h, v3.h[0]
+	str q23, [x0, #224]
+	ldr q23, [x0, #240]
+	sqrdmulh v4.8h, v25.8h, v3.h[1]
+	ldr q22, [x0, #208]
 	mls v5.8h, v4.8h, v0.h[0]
-	sub v25.8h, v24.8h, v5.8h
-	add v24.8h, v24.8h, v5.8h
 	sqrdmulh v4.8h, v27.8h, v3.h[3]
+	sub v25.8h, v24.8h, v5.8h
+	ldr q20, [x0, #144]
+	str q25, [x0, #288]
+	add v24.8h, v24.8h, v5.8h
+	str q24, [x0, #256]
+	ldr q25, [x0, #304]
 	mul v5.8h, v27.8h, v3.h[2]
+	ldr q24, [x0, #272]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v27.8h, v26.8h, v5.8h
+	str q27, [x0, #352]
 	add v26.8h, v26.8h, v5.8h
 	sqrdmulh v4.8h, v29.8h, v3.h[5]
 	mul v5.8h, v29.8h, v3.h[4]
-	mls v5.8h, v4.8h, v0.h[0]
-	sub v29.8h, v28.8h, v5.8h
-	add v28.8h, v28.8h, v5.8h
-	sqrdmulh v4.8h, v31.8h, v3.h[7]
-	mul v5.8h, v31.8h, v3.h[6]
-	mls v5.8h, v4.8h, v0.h[0]
-	sub v31.8h, v30.8h, v5.8h
-	add v30.8h, v30.8h, v5.8h
-	str q16, [x0, #0]
-	str q17, [x0, #32]
-	str q18, [x0, #64]
-	str q19, [x0, #96]
-	str q20, [x0, #128]
-	str q21, [x0, #160]
-	str q22, [x0, #192]
-	str q23, [x0, #224]
-	str q24, [x0, #256]
-	str q25, [x0, #288]
 	str q26, [x0, #320]
-	str q27, [x0, #352]
-	str q28, [x0, #384]
-	str q29, [x0, #416]
-	str q30, [x0, #448]
-	str q31, [x0, #480]
-	ldr q16, [x0, #16]
-	ldr q17, [x0, #48]
-	ldr q18, [x0, #80]
-	ldr q19, [x0, #112]
-	ldr q20, [x0, #144]
-	ldr q21, [x0, #176]
-	ldr q22, [x0, #208]
-	ldr q23, [x0, #240]
-	ldr q24, [x0, #272]
-	ldr q25, [x0, #304]
 	ldr q26, [x0, #336]
 	ldr q27, [x0, #368]
-	ldr q28, [x0, #400]
+	mls v5.8h, v4.8h, v0.h[0]
+	sub v29.8h, v28.8h, v5.8h
+	sqrdmulh v4.8h, v31.8h, v3.h[7]
+	add v28.8h, v28.8h, v5.8h
+	str q28, [x0, #384]
+	mul v5.8h, v31.8h, v3.h[6]
+	str q29, [x0, #416]
 	ldr q29, [x0, #432]
-	ldr q30, [x0, #464]
-	ldr q31, [x0, #496]
+	mls v5.8h, v4.8h, v0.h[0]
+	sub v31.8h, v30.8h, v5.8h
 	sqrdmulh v4.8h, v24.8h, v0.h[3]
+	add v30.8h, v30.8h, v5.8h
 	mul v5.8h, v24.8h, v0.h[2]
+	str q30, [x0, #448]
+	ldr q30, [x0, #464]
+	str q31, [x0, #480]
+	ldr q31, [x0, #496]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v24.8h, v16.8h, v5.8h
 	add v16.8h, v16.8h, v5.8h
-	sqrdmulh v4.8h, v25.8h, v0.h[3]
 	mul v5.8h, v25.8h, v0.h[2]
+	sqrdmulh v4.8h, v25.8h, v0.h[3]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v25.8h, v17.8h, v5.8h
-	add v17.8h, v17.8h, v5.8h
 	sqrdmulh v4.8h, v26.8h, v0.h[3]
+	add v17.8h, v17.8h, v5.8h
 	mul v5.8h, v26.8h, v0.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v27.8h, v0.h[3]
 	sub v26.8h, v18.8h, v5.8h
 	add v18.8h, v18.8h, v5.8h
-	sqrdmulh v4.8h, v27.8h, v0.h[3]
 	mul v5.8h, v27.8h, v0.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
+	ldr q28, [x0, #400]
 	sub v27.8h, v19.8h, v5.8h
 	add v19.8h, v19.8h, v5.8h
-	sqrdmulh v4.8h, v28.8h, v0.h[3]
 	mul v5.8h, v28.8h, v0.h[2]
+	sqrdmulh v4.8h, v28.8h, v0.h[3]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v28.8h, v20.8h, v5.8h
 	add v20.8h, v20.8h, v5.8h
 	sqrdmulh v4.8h, v29.8h, v0.h[3]
 	mul v5.8h, v29.8h, v0.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v30.8h, v0.h[3]
 	sub v29.8h, v21.8h, v5.8h
 	add v21.8h, v21.8h, v5.8h
-	sqrdmulh v4.8h, v30.8h, v0.h[3]
 	mul v5.8h, v30.8h, v0.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v30.8h, v22.8h, v5.8h
-	add v22.8h, v22.8h, v5.8h
 	sqrdmulh v4.8h, v31.8h, v0.h[3]
+	add v22.8h, v22.8h, v5.8h
 	mul v5.8h, v31.8h, v0.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v20.8h, v0.h[5]
 	sub v31.8h, v23.8h, v5.8h
 	add v23.8h, v23.8h, v5.8h
-	sqrdmulh v4.8h, v20.8h, v0.h[5]
 	mul v5.8h, v20.8h, v0.h[4]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v20.8h, v16.8h, v5.8h
-	add v16.8h, v16.8h, v5.8h
 	sqrdmulh v4.8h, v21.8h, v0.h[5]
+	add v16.8h, v16.8h, v5.8h
 	mul v5.8h, v21.8h, v0.h[4]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v21.8h, v17.8h, v5.8h
-	add v17.8h, v17.8h, v5.8h
 	sqrdmulh v4.8h, v22.8h, v0.h[5]
+	add v17.8h, v17.8h, v5.8h
 	mul v5.8h, v22.8h, v0.h[4]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v22.8h, v18.8h, v5.8h
-	add v18.8h, v18.8h, v5.8h
 	sqrdmulh v4.8h, v23.8h, v0.h[5]
+	add v18.8h, v18.8h, v5.8h
 	mul v5.8h, v23.8h, v0.h[4]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v23.8h, v19.8h, v5.8h
 	add v19.8h, v19.8h, v5.8h
-	sqrdmulh v4.8h, v28.8h, v0.h[7]
 	mul v5.8h, v28.8h, v0.h[6]
+	sqrdmulh v4.8h, v28.8h, v0.h[7]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v28.8h, v24.8h, v5.8h
 	add v24.8h, v24.8h, v5.8h
-	sqrdmulh v4.8h, v29.8h, v0.h[7]
 	mul v5.8h, v29.8h, v0.h[6]
+	sqrdmulh v4.8h, v29.8h, v0.h[7]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v29.8h, v25.8h, v5.8h
 	add v25.8h, v25.8h, v5.8h
@@ -294,22 +294,22 @@ vg_mlkem16_ntt:
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v30.8h, v26.8h, v5.8h
 	add v26.8h, v26.8h, v5.8h
-	sqrdmulh v4.8h, v31.8h, v0.h[7]
 	mul v5.8h, v31.8h, v0.h[6]
+	sqrdmulh v4.8h, v31.8h, v0.h[7]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v31.8h, v27.8h, v5.8h
-	add v27.8h, v27.8h, v5.8h
 	sqrdmulh v4.8h, v18.8h, v1.h[1]
+	add v27.8h, v27.8h, v5.8h
 	mul v5.8h, v18.8h, v1.h[0]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v19.8h, v1.h[1]
 	sub v18.8h, v16.8h, v5.8h
 	add v16.8h, v16.8h, v5.8h
-	sqrdmulh v4.8h, v19.8h, v1.h[1]
 	mul v5.8h, v19.8h, v1.h[0]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v22.8h, v1.h[3]
 	sub v19.8h, v17.8h, v5.8h
 	add v17.8h, v17.8h, v5.8h
-	sqrdmulh v4.8h, v22.8h, v1.h[3]
 	mul v5.8h, v22.8h, v1.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v22.8h, v20.8h, v5.8h
@@ -317,551 +317,551 @@ vg_mlkem16_ntt:
 	sqrdmulh v4.8h, v23.8h, v1.h[3]
 	mul v5.8h, v23.8h, v1.h[2]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v26.8h, v1.h[5]
 	sub v23.8h, v21.8h, v5.8h
 	add v21.8h, v21.8h, v5.8h
-	sqrdmulh v4.8h, v26.8h, v1.h[5]
 	mul v5.8h, v26.8h, v1.h[4]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v27.8h, v1.h[5]
 	sub v26.8h, v24.8h, v5.8h
 	add v24.8h, v24.8h, v5.8h
-	sqrdmulh v4.8h, v27.8h, v1.h[5]
 	mul v5.8h, v27.8h, v1.h[4]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v30.8h, v1.h[7]
 	sub v27.8h, v25.8h, v5.8h
 	add v25.8h, v25.8h, v5.8h
-	sqrdmulh v4.8h, v30.8h, v1.h[7]
 	mul v5.8h, v30.8h, v1.h[6]
 	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v31.8h, v1.h[7]
 	sub v30.8h, v28.8h, v5.8h
 	add v28.8h, v28.8h, v5.8h
-	sqrdmulh v4.8h, v31.8h, v1.h[7]
 	mul v5.8h, v31.8h, v1.h[6]
+	ldr q1, [x2, #64]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v31.8h, v29.8h, v5.8h
 	add v29.8h, v29.8h, v5.8h
 	sqrdmulh v4.8h, v17.8h, v2.h[1]
 	mul v5.8h, v17.8h, v2.h[0]
 	mls v5.8h, v4.8h, v0.h[0]
-	sub v17.8h, v16.8h, v5.8h
-	add v16.8h, v16.8h, v5.8h
 	sqrdmulh v4.8h, v19.8h, v2.h[3]
+	sub v17.8h, v16.8h, v5.8h
+	str q17, [x0, #48]
+	add v16.8h, v16.8h, v5.8h
+	str q16, [x0, #16]
 	mul v5.8h, v19.8h, v2.h[2]
+	ldr q16, [x0, #0]
 	mls v5.8h, v4.8h, v0.h[0]
 	sub v19.8h, v18.8h, v5.8h
-	add v18.8h, v18.8h, v5.8h
 	sqrdmulh v4.8h, v21.8h, v2.h[5]
+	add v18.8h, v18.8h, v5.8h
+	ldr q17, [x0, #16]
 	mul v5.8h, v21.8h, v2.h[4]
-	mls v5.8h, v4.8h, v0.h[0]
-	sub v21.8h, v20.8h, v5.8h
-	add v20.8h, v20.8h, v5.8h
-	sqrdmulh v4.8h, v23.8h, v2.h[7]
-	mul v5.8h, v23.8h, v2.h[6]
-	mls v5.8h, v4.8h, v0.h[0]
-	sub v23.8h, v22.8h, v5.8h
-	add v22.8h, v22.8h, v5.8h
-	sqrdmulh v4.8h, v25.8h, v3.h[1]
-	mul v5.8h, v25.8h, v3.h[0]
-	mls v5.8h, v4.8h, v0.h[0]
-	sub v25.8h, v24.8h, v5.8h
-	add v24.8h, v24.8h, v5.8h
-	sqrdmulh v4.8h, v27.8h, v3.h[3]
-	mul v5.8h, v27.8h, v3.h[2]
-	mls v5.8h, v4.8h, v0.h[0]
-	sub v27.8h, v26.8h, v5.8h
-	add v26.8h, v26.8h, v5.8h
-	sqrdmulh v4.8h, v29.8h, v3.h[5]
-	mul v5.8h, v29.8h, v3.h[4]
-	mls v5.8h, v4.8h, v0.h[0]
-	sub v29.8h, v28.8h, v5.8h
-	add v28.8h, v28.8h, v5.8h
-	sqrdmulh v4.8h, v31.8h, v3.h[7]
-	mul v5.8h, v31.8h, v3.h[6]
-	mls v5.8h, v4.8h, v0.h[0]
-	sub v31.8h, v30.8h, v5.8h
-	add v30.8h, v30.8h, v5.8h
-	str q16, [x0, #16]
-	str q17, [x0, #48]
 	str q18, [x0, #80]
 	str q19, [x0, #112]
-	str q20, [x0, #144]
+	mul v19.8h, v17.8h, v1.h[0]
+	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v23.8h, v2.h[7]
+	sqrdmulh v18.8h, v17.8h, v1.h[1]
+	mls v19.8h, v18.8h, v0.h[0]
+	sub v21.8h, v20.8h, v5.8h
+	add v20.8h, v20.8h, v5.8h
+	sub v17.8h, v16.8h, v19.8h
 	str q21, [x0, #176]
-	str q22, [x0, #208]
+	ldr q21, [x0, #48]
+	mul v5.8h, v23.8h, v2.h[6]
+	ldr q2, [x2, #80]
+	str q20, [x0, #144]
+	ldr q20, [x0, #32]
+	add v16.8h, v16.8h, v19.8h
+	trn1 v18.2d, v16.2d, v17.2d
+	trn2 v19.2d, v16.2d, v17.2d
+	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v25.8h, v3.h[1]
+	ldr q17, [x2, #128]
+	sub v23.8h, v22.8h, v5.8h
+	add v22.8h, v22.8h, v5.8h
 	str q23, [x0, #240]
-	str q24, [x0, #272]
+	mul v5.8h, v25.8h, v3.h[0]
+	mul v23.8h, v21.8h, v1.h[2]
+	str q22, [x0, #208]
+	sqrdmulh v22.8h, v21.8h, v1.h[3]
+	mls v23.8h, v22.8h, v0.h[0]
+	ldr q16, [x2, #144]
+	sqrdmulh v16.8h, v19.8h, v16.8h
+	mls v5.8h, v4.8h, v0.h[0]
+	sub v25.8h, v24.8h, v5.8h
 	str q25, [x0, #304]
+	mul v17.8h, v19.8h, v17.8h
+	add v24.8h, v24.8h, v5.8h
+	mul v5.8h, v27.8h, v3.h[2]
+	ldr q25, [x0, #80]
+	sub v21.8h, v20.8h, v23.8h
+	str q24, [x0, #272]
+	ldr q24, [x0, #64]
+	sqrdmulh v4.8h, v27.8h, v3.h[3]
+	mls v17.8h, v16.8h, v0.h[0]
+	add v20.8h, v20.8h, v23.8h
+	mls v5.8h, v4.8h, v0.h[0]
+	trn1 v22.2d, v20.2d, v21.2d
+	trn2 v23.2d, v20.2d, v21.2d
+	ldr q20, [x2, #208]
+	sqrdmulh v4.8h, v29.8h, v3.h[5]
+	sub v19.8h, v18.8h, v17.8h
+	add v18.8h, v18.8h, v17.8h
+	sub v27.8h, v26.8h, v5.8h
+	trn1 v16.4s, v18.4s, v19.4s
+	add v26.8h, v26.8h, v5.8h
+	mul v5.8h, v29.8h, v3.h[4]
+	trn2 v17.4s, v18.4s, v19.4s
+	ldr q18, [x2, #176]
 	str q26, [x0, #336]
 	str q27, [x0, #368]
-	str q28, [x0, #400]
-	str q29, [x0, #432]
-	str q30, [x0, #464]
-	str q31, [x0, #496]
-	ldr q1, [x2, #64]
-	ldr q2, [x2, #80]
-	ldr q3, [x2, #96]
-	ldr q4, [x2, #112]
-	ldr q16, [x0, #0]
-	ldr q17, [x0, #16]
-	sqrdmulh v18.8h, v17.8h, v1.h[1]
-	mul v19.8h, v17.8h, v1.h[0]
-	mls v19.8h, v18.8h, v0.h[0]
-	sub v17.8h, v16.8h, v19.8h
-	add v16.8h, v16.8h, v19.8h
-	trn1 v18.2d, v16.2d, v17.2d
-	trn2 v19.2d, v16.2d, v17.2d
-	ldr q16, [x2, #144]
-	ldr q17, [x2, #128]
-	sqrdmulh v16.8h, v19.8h, v16.8h
-	mul v17.8h, v19.8h, v17.8h
-	ldr q20, [x0, #32]
-	mls v17.8h, v16.8h, v0.h[0]
-	ldr q21, [x0, #48]
-	sub v19.8h, v18.8h, v17.8h
-	sqrdmulh v22.8h, v21.8h, v1.h[3]
-	add v18.8h, v18.8h, v17.8h
-	mul v23.8h, v21.8h, v1.h[2]
-	trn1 v16.4s, v18.4s, v19.4s
-	mls v23.8h, v22.8h, v0.h[0]
-	trn2 v17.4s, v18.4s, v19.4s
-	sub v21.8h, v20.8h, v23.8h
-	ldr q18, [x2, #176]
-	add v20.8h, v20.8h, v23.8h
-	ldr q19, [x2, #160]
-	trn1 v22.2d, v20.2d, v21.2d
-	sqrdmulh v18.8h, v17.8h, v18.8h
-	trn2 v23.2d, v20.2d, v21.2d
-	mul v19.8h, v17.8h, v19.8h
-	ldr q20, [x2, #208]
-	mls v19.8h, v18.8h, v0.h[0]
-	ldr q21, [x2, #192]
-	sub v17.8h, v16.8h, v19.8h
-	sqrdmulh v20.8h, v23.8h, v20.8h
-	add v16.8h, v16.8h, v19.8h
-	mul v21.8h, v23.8h, v21.8h
-	ldr q24, [x0, #64]
-	zip1 v18.4s, v16.4s, v17.4s
-	mls v21.8h, v20.8h, v0.h[0]
-	ldr q25, [x0, #80]
-	zip2 v19.4s, v16.4s, v17.4s
-	sub v23.8h, v22.8h, v21.8h
 	sqrdmulh v26.8h, v25.8h, v1.h[5]
-	str q18, [x0, #0]
-	add v22.8h, v22.8h, v21.8h
+	sqrdmulh v20.8h, v23.8h, v20.8h
+	mls v5.8h, v4.8h, v0.h[0]
+	sqrdmulh v4.8h, v31.8h, v3.h[7]
 	mul v27.8h, v25.8h, v1.h[4]
-	str q19, [x0, #16]
-	trn1 v20.4s, v22.4s, v23.4s
 	mls v27.8h, v26.8h, v0.h[0]
-	trn2 v21.4s, v22.4s, v23.4s
+	ldr q21, [x2, #192]
+	mul v21.8h, v23.8h, v21.8h
+	sub v29.8h, v28.8h, v5.8h
+	add v28.8h, v28.8h, v5.8h
+	sqrdmulh v18.8h, v17.8h, v18.8h
+	ldr q19, [x2, #160]
 	sub v25.8h, v24.8h, v27.8h
-	ldr q22, [x2, #240]
-	add v24.8h, v24.8h, v27.8h
-	ldr q23, [x2, #224]
-	trn1 v26.2d, v24.2d, v25.2d
-	sqrdmulh v22.8h, v21.8h, v22.8h
-	trn2 v27.2d, v24.2d, v25.2d
-	mul v23.8h, v21.8h, v23.8h
-	ldr q24, [x2, #272]
-	mls v23.8h, v22.8h, v0.h[0]
-	ldr q25, [x2, #256]
-	sub v21.8h, v20.8h, v23.8h
-	sqrdmulh v24.8h, v27.8h, v24.8h
-	add v20.8h, v20.8h, v23.8h
-	mul v25.8h, v27.8h, v25.8h
-	ldr q28, [x0, #96]
-	zip1 v22.4s, v20.4s, v21.4s
-	mls v25.8h, v24.8h, v0.h[0]
+	mul v19.8h, v17.8h, v19.8h
+	mul v5.8h, v31.8h, v3.h[6]
+	ldr q3, [x2, #96]
+	str q29, [x0, #432]
 	ldr q29, [x0, #112]
-	zip2 v23.4s, v20.4s, v21.4s
-	sub v27.8h, v26.8h, v25.8h
-	sqrdmulh v30.8h, v29.8h, v1.h[7]
-	str q22, [x0, #32]
-	add v26.8h, v26.8h, v25.8h
-	mul v31.8h, v29.8h, v1.h[6]
-	str q23, [x0, #48]
-	trn1 v24.4s, v26.4s, v27.4s
-	mls v31.8h, v30.8h, v0.h[0]
-	trn2 v25.4s, v26.4s, v27.4s
-	sub v29.8h, v28.8h, v31.8h
-	ldr q26, [x2, #304]
-	add v28.8h, v28.8h, v31.8h
-	ldr q27, [x2, #288]
-	trn1 v30.2d, v28.2d, v29.2d
-	sqrdmulh v26.8h, v25.8h, v26.8h
-	trn2 v31.2d, v28.2d, v29.2d
-	mul v27.8h, v25.8h, v27.8h
-	ldr q28, [x2, #336]
-	mls v27.8h, v26.8h, v0.h[0]
-	ldr q29, [x2, #320]
-	sub v25.8h, v24.8h, v27.8h
-	sqrdmulh v28.8h, v31.8h, v28.8h
+	str q28, [x0, #400]
+	mls v21.8h, v20.8h, v0.h[0]
+	ldr q28, [x0, #96]
 	add v24.8h, v24.8h, v27.8h
-	mul v29.8h, v31.8h, v29.8h
+	trn2 v27.2d, v24.2d, v25.2d
+	trn1 v26.2d, v24.2d, v25.2d
+	ldr q25, [x2, #256]
+	mls v5.8h, v4.8h, v0.h[0]
+	sub v31.8h, v30.8h, v5.8h
+	ldr q24, [x2, #272]
+	sub v23.8h, v22.8h, v21.8h
+	add v22.8h, v22.8h, v21.8h
+	mls v19.8h, v18.8h, v0.h[0]
+	sub v17.8h, v16.8h, v19.8h
+	add v30.8h, v30.8h, v5.8h
+	add v16.8h, v16.8h, v19.8h
+	zip2 v19.4s, v16.4s, v17.4s
+	trn2 v21.4s, v22.4s, v23.4s
+	trn1 v20.4s, v22.4s, v23.4s
+	ldr q22, [x2, #240]
+	sqrdmulh v24.8h, v27.8h, v24.8h
+	str q31, [x0, #496]
+	ldr q23, [x2, #224]
+	zip1 v18.4s, v16.4s, v17.4s
 	ldr q16, [x0, #128]
-	zip1 v26.4s, v24.4s, v25.4s
-	mls v29.8h, v28.8h, v0.h[0]
+	ldr q4, [x2, #112]
+	str q30, [x0, #464]
+	sqrdmulh v30.8h, v29.8h, v1.h[7]
+	str q19, [x0, #16]
+	mul v25.8h, v27.8h, v25.8h
+	str q18, [x0, #0]
+	mls v25.8h, v24.8h, v0.h[0]
 	ldr q17, [x0, #144]
-	zip2 v27.4s, v24.4s, v25.4s
-	sub v31.8h, v30.8h, v29.8h
+	mul v31.8h, v29.8h, v1.h[6]
+	mul v23.8h, v21.8h, v23.8h
+	sqrdmulh v22.8h, v21.8h, v22.8h
+	mls v31.8h, v30.8h, v0.h[0]
+	sub v29.8h, v28.8h, v31.8h
 	sqrdmulh v18.8h, v17.8h, v2.h[1]
-	str q26, [x0, #64]
-	add v30.8h, v30.8h, v29.8h
+	add v28.8h, v28.8h, v31.8h
 	mul v19.8h, v17.8h, v2.h[0]
-	str q27, [x0, #80]
-	trn1 v28.4s, v30.4s, v31.4s
+	sub v27.8h, v26.8h, v25.8h
+	add v26.8h, v26.8h, v25.8h
+	mls v23.8h, v22.8h, v0.h[0]
+	trn1 v30.2d, v28.2d, v29.2d
+	trn2 v31.2d, v28.2d, v29.2d
+	ldr q28, [x2, #336]
+	trn1 v24.4s, v26.4s, v27.4s
+	trn2 v25.4s, v26.4s, v27.4s
+	ldr q29, [x2, #320]
+	ldr q26, [x2, #304]
+	ldr q27, [x2, #288]
+	sub v21.8h, v20.8h, v23.8h
+	add v20.8h, v20.8h, v23.8h
+	zip1 v22.4s, v20.4s, v21.4s
 	mls v19.8h, v18.8h, v0.h[0]
-	trn2 v29.4s, v30.4s, v31.4s
 	sub v17.8h, v16.8h, v19.8h
-	ldr q30, [x2, #368]
-	add v16.8h, v16.8h, v19.8h
-	ldr q31, [x2, #352]
-	trn1 v18.2d, v16.2d, v17.2d
-	sqrdmulh v30.8h, v29.8h, v30.8h
-	trn2 v19.2d, v16.2d, v17.2d
-	mul v31.8h, v29.8h, v31.8h
-	ldr q16, [x2, #400]
-	mls v31.8h, v30.8h, v0.h[0]
-	ldr q17, [x2, #384]
-	sub v29.8h, v28.8h, v31.8h
-	sqrdmulh v16.8h, v19.8h, v16.8h
-	add v28.8h, v28.8h, v31.8h
-	mul v17.8h, v19.8h, v17.8h
-	ldr q20, [x0, #160]
-	zip1 v30.4s, v28.4s, v29.4s
-	mls v17.8h, v16.8h, v0.h[0]
+	zip2 v23.4s, v20.4s, v21.4s
 	ldr q21, [x0, #176]
-	zip2 v31.4s, v28.4s, v29.4s
-	sub v19.8h, v18.8h, v17.8h
+	sqrdmulh v28.8h, v31.8h, v28.8h
+	ldr q20, [x0, #160]
+	add v16.8h, v16.8h, v19.8h
+	mul v29.8h, v31.8h, v29.8h
+	str q22, [x0, #32]
+	str q23, [x0, #48]
+	sqrdmulh v26.8h, v25.8h, v26.8h
+	trn1 v18.2d, v16.2d, v17.2d
+	trn2 v19.2d, v16.2d, v17.2d
+	ldr q17, [x2, #384]
+	ldr q16, [x2, #400]
+	sqrdmulh v16.8h, v19.8h, v16.8h
+	mls v29.8h, v28.8h, v0.h[0]
 	sqrdmulh v22.8h, v21.8h, v2.h[3]
-	str q30, [x0, #96]
-	add v18.8h, v18.8h, v17.8h
+	mul v27.8h, v25.8h, v27.8h
+	mls v27.8h, v26.8h, v0.h[0]
 	mul v23.8h, v21.8h, v2.h[2]
-	str q31, [x0, #112]
-	trn1 v16.4s, v18.4s, v19.4s
+	sub v31.8h, v30.8h, v29.8h
+	add v30.8h, v30.8h, v29.8h
+	mul v17.8h, v19.8h, v17.8h
+	sub v25.8h, v24.8h, v27.8h
+	trn2 v29.4s, v30.4s, v31.4s
+	trn1 v28.4s, v30.4s, v31.4s
+	ldr q31, [x2, #352]
+	add v24.8h, v24.8h, v27.8h
+	zip2 v27.4s, v24.4s, v25.4s
 	mls v23.8h, v22.8h, v0.h[0]
-	trn2 v17.4s, v18.4s, v19.4s
-	sub v21.8h, v20.8h, v23.8h
-	ldr q18, [x2, #432]
-	add v20.8h, v20.8h, v23.8h
-	ldr q19, [x2, #416]
-	trn1 v22.2d, v20.2d, v21.2d
-	sqrdmulh v18.8h, v17.8h, v18.8h
-	trn2 v23.2d, v20.2d, v21.2d
-	mul v19.8h, v17.8h, v19.8h
-	ldr q20, [x2, #464]
-	mls v19.8h, v18.8h, v0.h[0]
-	ldr q21, [x2, #448]
-	sub v17.8h, v16.8h, v19.8h
-	sqrdmulh v20.8h, v23.8h, v20.8h
-	add v16.8h, v16.8h, v19.8h
-	mul v21.8h, v23.8h, v21.8h
-	ldr q24, [x0, #192]
-	zip1 v18.4s, v16.4s, v17.4s
-	mls v21.8h, v20.8h, v0.h[0]
+	mls v17.8h, v16.8h, v0.h[0]
+	zip1 v26.4s, v24.4s, v25.4s
 	ldr q25, [x0, #208]
-	zip2 v19.4s, v16.4s, v17.4s
-	sub v23.8h, v22.8h, v21.8h
+	ldr q30, [x2, #368]
+	ldr q24, [x0, #192]
+	str q26, [x0, #64]
+	sub v21.8h, v20.8h, v23.8h
+	add v20.8h, v20.8h, v23.8h
+	sub v19.8h, v18.8h, v17.8h
+	add v18.8h, v18.8h, v17.8h
+	sqrdmulh v30.8h, v29.8h, v30.8h
+	trn2 v23.2d, v20.2d, v21.2d
+	trn1 v22.2d, v20.2d, v21.2d
+	ldr q20, [x2, #464]
+	ldr q21, [x2, #448]
+	mul v31.8h, v29.8h, v31.8h
 	sqrdmulh v26.8h, v25.8h, v2.h[5]
-	str q18, [x0, #128]
-	add v22.8h, v22.8h, v21.8h
+	trn1 v16.4s, v18.4s, v19.4s
+	trn2 v17.4s, v18.4s, v19.4s
+	str q27, [x0, #80]
 	mul v27.8h, v25.8h, v2.h[4]
-	str q19, [x0, #144]
-	trn1 v20.4s, v22.4s, v23.4s
 	mls v27.8h, v26.8h, v0.h[0]
-	trn2 v21.4s, v22.4s, v23.4s
+	ldr q18, [x2, #432]
+	ldr q19, [x2, #416]
+	mls v31.8h, v30.8h, v0.h[0]
+	sub v29.8h, v28.8h, v31.8h
+	sqrdmulh v20.8h, v23.8h, v20.8h
+	mul v21.8h, v23.8h, v21.8h
 	sub v25.8h, v24.8h, v27.8h
-	ldr q22, [x2, #496]
+	add v28.8h, v28.8h, v31.8h
+	sqrdmulh v18.8h, v17.8h, v18.8h
+	mul v19.8h, v17.8h, v19.8h
+	mls v19.8h, v18.8h, v0.h[0]
+	zip1 v30.4s, v28.4s, v29.4s
+	zip2 v31.4s, v28.4s, v29.4s
 	add v24.8h, v24.8h, v27.8h
-	ldr q23, [x2, #480]
-	trn1 v26.2d, v24.2d, v25.2d
-	sqrdmulh v22.8h, v21.8h, v22.8h
-	trn2 v27.2d, v24.2d, v25.2d
-	mul v23.8h, v21.8h, v23.8h
-	ldr q24, [x2, #528]
-	mls v23.8h, v22.8h, v0.h[0]
-	ldr q25, [x2, #512]
-	sub v21.8h, v20.8h, v23.8h
-	sqrdmulh v24.8h, v27.8h, v24.8h
-	add v20.8h, v20.8h, v23.8h
-	mul v25.8h, v27.8h, v25.8h
-	ldr q28, [x0, #224]
-	zip1 v22.4s, v20.4s, v21.4s
-	mls v25.8h, v24.8h, v0.h[0]
 	ldr q29, [x0, #240]
-	zip2 v23.4s, v20.4s, v21.4s
-	sub v27.8h, v26.8h, v25.8h
-	sqrdmulh v30.8h, v29.8h, v2.h[7]
-	str q22, [x0, #160]
-	add v26.8h, v26.8h, v25.8h
+	mls v21.8h, v20.8h, v0.h[0]
+	str q30, [x0, #96]
+	ldr q28, [x0, #224]
+	trn1 v26.2d, v24.2d, v25.2d
+	str q31, [x0, #112]
+	trn2 v27.2d, v24.2d, v25.2d
+	ldr q24, [x2, #528]
+	sub v23.8h, v22.8h, v21.8h
+	ldr q25, [x2, #512]
+	add v22.8h, v22.8h, v21.8h
 	mul v31.8h, v29.8h, v2.h[6]
-	str q23, [x0, #176]
-	trn1 v24.4s, v26.4s, v27.4s
+	sqrdmulh v30.8h, v29.8h, v2.h[7]
+	trn2 v21.4s, v22.4s, v23.4s
+	sub v17.8h, v16.8h, v19.8h
+	add v16.8h, v16.8h, v19.8h
+	zip1 v18.4s, v16.4s, v17.4s
+	trn1 v20.4s, v22.4s, v23.4s
+	sqrdmulh v24.8h, v27.8h, v24.8h
+	ldr q22, [x2, #496]
+	ldr q23, [x2, #480]
 	mls v31.8h, v30.8h, v0.h[0]
-	trn2 v25.4s, v26.4s, v27.4s
-	sub v29.8h, v28.8h, v31.8h
-	ldr q26, [x2, #560]
-	add v28.8h, v28.8h, v31.8h
-	ldr q27, [x2, #544]
-	trn1 v30.2d, v28.2d, v29.2d
-	sqrdmulh v26.8h, v25.8h, v26.8h
-	trn2 v31.2d, v28.2d, v29.2d
-	mul v27.8h, v25.8h, v27.8h
-	ldr q28, [x2, #592]
-	mls v27.8h, v26.8h, v0.h[0]
-	ldr q29, [x2, #576]
-	sub v25.8h, v24.8h, v27.8h
-	sqrdmulh v28.8h, v31.8h, v28.8h
-	add v24.8h, v24.8h, v27.8h
-	mul v29.8h, v31.8h, v29.8h
-	ldr q16, [x0, #256]
-	zip1 v26.4s, v24.4s, v25.4s
-	mls v29.8h, v28.8h, v0.h[0]
+	mul v25.8h, v27.8h, v25.8h
+	zip2 v19.4s, v16.4s, v17.4s
 	ldr q17, [x0, #272]
-	zip2 v27.4s, v24.4s, v25.4s
-	sub v31.8h, v30.8h, v29.8h
+	ldr q16, [x0, #256]
+	sub v29.8h, v28.8h, v31.8h
+	str q19, [x0, #144]
+	str q18, [x0, #128]
 	sqrdmulh v18.8h, v17.8h, v3.h[1]
-	str q26, [x0, #192]
-	add v30.8h, v30.8h, v29.8h
+	sqrdmulh v22.8h, v21.8h, v22.8h
+	mls v25.8h, v24.8h, v0.h[0]
+	add v28.8h, v28.8h, v31.8h
+	mul v23.8h, v21.8h, v23.8h
+	sub v27.8h, v26.8h, v25.8h
 	mul v19.8h, v17.8h, v3.h[0]
-	str q27, [x0, #208]
-	trn1 v28.4s, v30.4s, v31.4s
+	trn1 v30.2d, v28.2d, v29.2d
+	trn2 v31.2d, v28.2d, v29.2d
+	add v26.8h, v26.8h, v25.8h
+	ldr q28, [x2, #592]
 	mls v19.8h, v18.8h, v0.h[0]
-	trn2 v29.4s, v30.4s, v31.4s
+	ldr q29, [x2, #576]
+	mul v29.8h, v31.8h, v29.8h
+	trn2 v25.4s, v26.4s, v27.4s
+	trn1 v24.4s, v26.4s, v27.4s
+	ldr q27, [x2, #544]
+	ldr q26, [x2, #560]
+	mls v23.8h, v22.8h, v0.h[0]
+	sub v21.8h, v20.8h, v23.8h
+	add v20.8h, v20.8h, v23.8h
+	zip1 v22.4s, v20.4s, v21.4s
 	sub v17.8h, v16.8h, v19.8h
-	ldr q30, [x2, #624]
 	add v16.8h, v16.8h, v19.8h
-	ldr q31, [x2, #608]
-	trn1 v18.2d, v16.2d, v17.2d
-	sqrdmulh v30.8h, v29.8h, v30.8h
-	trn2 v19.2d, v16.2d, v17.2d
-	mul v31.8h, v29.8h, v31.8h
-	ldr q16, [x2, #656]
-	mls v31.8h, v30.8h, v0.h[0]
-	ldr q17, [x2, #640]
-	sub v29.8h, v28.8h, v31.8h
-	sqrdmulh v16.8h, v19.8h, v16.8h
-	add v28.8h, v28.8h, v31.8h
-	mul v17.8h, v19.8h, v17.8h
-	ldr q20, [x0, #288]
-	zip1 v30.4s, v28.4s, v29.4s
-	mls v17.8h, v16.8h, v0.h[0]
+	zip2 v23.4s, v20.4s, v21.4s
+	sqrdmulh v28.8h, v31.8h, v28.8h
+	sqrdmulh v26.8h, v25.8h, v26.8h
 	ldr q21, [x0, #304]
-	zip2 v31.4s, v28.4s, v29.4s
-	sub v19.8h, v18.8h, v17.8h
-	sqrdmulh v22.8h, v21.8h, v3.h[3]
-	str q30, [x0, #224]
-	add v18.8h, v18.8h, v17.8h
-	mul v23.8h, v21.8h, v3.h[2]
-	str q31, [x0, #240]
-	trn1 v16.4s, v18.4s, v19.4s
-	mls v23.8h, v22.8h, v0.h[0]
-	trn2 v17.4s, v18.4s, v19.4s
-	sub v21.8h, v20.8h, v23.8h
-	ldr q18, [x2, #688]
-	add v20.8h, v20.8h, v23.8h
-	ldr q19, [x2, #672]
-	trn1 v22.2d, v20.2d, v21.2d
-	sqrdmulh v18.8h, v17.8h, v18.8h
-	trn2 v23.2d, v20.2d, v21.2d
-	mul v19.8h, v17.8h, v19.8h
-	ldr q20, [x2, #720]
-	mls v19.8h, v18.8h, v0.h[0]
-	ldr q21, [x2, #704]
-	sub v17.8h, v16.8h, v19.8h
-	sqrdmulh v20.8h, v23.8h, v20.8h
-	add v16.8h, v16.8h, v19.8h
-	mul v21.8h, v23.8h, v21.8h
-	ldr q24, [x0, #320]
-	zip1 v18.4s, v16.4s, v17.4s
-	mls v21.8h, v20.8h, v0.h[0]
-	ldr q25, [x0, #336]
-	zip2 v19.4s, v16.4s, v17.4s
-	sub v23.8h, v22.8h, v21.8h
-	sqrdmulh v26.8h, v25.8h, v3.h[5]
-	str q18, [x0, #256]
-	add v22.8h, v22.8h, v21.8h
-	mul v27.8h, v25.8h, v3.h[4]
-	str q19, [x0, #272]
-	trn1 v20.4s, v22.4s, v23.4s
-	mls v27.8h, v26.8h, v0.h[0]
-	trn2 v21.4s, v22.4s, v23.4s
-	sub v25.8h, v24.8h, v27.8h
-	ldr q22, [x2, #752]
-	add v24.8h, v24.8h, v27.8h
-	ldr q23, [x2, #736]
-	trn1 v26.2d, v24.2d, v25.2d
-	sqrdmulh v22.8h, v21.8h, v22.8h
-	trn2 v27.2d, v24.2d, v25.2d
-	mul v23.8h, v21.8h, v23.8h
-	ldr q24, [x2, #784]
-	mls v23.8h, v22.8h, v0.h[0]
-	ldr q25, [x2, #768]
-	sub v21.8h, v20.8h, v23.8h
-	sqrdmulh v24.8h, v27.8h, v24.8h
-	add v20.8h, v20.8h, v23.8h
-	mul v25.8h, v27.8h, v25.8h
-	ldr q28, [x0, #352]
-	zip1 v22.4s, v20.4s, v21.4s
-	mls v25.8h, v24.8h, v0.h[0]
-	ldr q29, [x0, #368]
-	zip2 v23.4s, v20.4s, v21.4s
-	sub v27.8h, v26.8h, v25.8h
-	sqrdmulh v30.8h, v29.8h, v3.h[7]
-	str q22, [x0, #288]
-	add v26.8h, v26.8h, v25.8h
-	mul v31.8h, v29.8h, v3.h[6]
-	str q23, [x0, #304]
-	trn1 v24.4s, v26.4s, v27.4s
-	mls v31.8h, v30.8h, v0.h[0]
-	trn2 v25.4s, v26.4s, v27.4s
-	sub v29.8h, v28.8h, v31.8h
-	ldr q26, [x2, #816]
-	add v28.8h, v28.8h, v31.8h
-	ldr q27, [x2, #800]
-	trn1 v30.2d, v28.2d, v29.2d
-	sqrdmulh v26.8h, v25.8h, v26.8h
-	trn2 v31.2d, v28.2d, v29.2d
-	mul v27.8h, v25.8h, v27.8h
-	ldr q28, [x2, #848]
-	mls v27.8h, v26.8h, v0.h[0]
-	ldr q29, [x2, #832]
-	sub v25.8h, v24.8h, v27.8h
-	sqrdmulh v28.8h, v31.8h, v28.8h
-	add v24.8h, v24.8h, v27.8h
-	mul v29.8h, v31.8h, v29.8h
-	ldr q16, [x0, #384]
-	zip1 v26.4s, v24.4s, v25.4s
-	mls v29.8h, v28.8h, v0.h[0]
-	ldr q17, [x0, #400]
-	zip2 v27.4s, v24.4s, v25.4s
-	sub v31.8h, v30.8h, v29.8h
-	sqrdmulh v18.8h, v17.8h, v4.h[1]
-	str q26, [x0, #320]
-	add v30.8h, v30.8h, v29.8h
-	mul v19.8h, v17.8h, v4.h[0]
-	str q27, [x0, #336]
-	trn1 v28.4s, v30.4s, v31.4s
-	mls v19.8h, v18.8h, v0.h[0]
-	trn2 v29.4s, v30.4s, v31.4s
-	sub v17.8h, v16.8h, v19.8h
-	ldr q30, [x2, #880]
-	add v16.8h, v16.8h, v19.8h
-	ldr q31, [x2, #864]
-	trn1 v18.2d, v16.2d, v17.2d
-	sqrdmulh v30.8h, v29.8h, v30.8h
 	trn2 v19.2d, v16.2d, v17.2d
-	mul v31.8h, v29.8h, v31.8h
-	ldr q16, [x2, #912]
-	mls v31.8h, v30.8h, v0.h[0]
-	ldr q17, [x2, #896]
-	sub v29.8h, v28.8h, v31.8h
-	sqrdmulh v16.8h, v19.8h, v16.8h
-	add v28.8h, v28.8h, v31.8h
-	mul v17.8h, v19.8h, v17.8h
-	ldr q20, [x0, #416]
-	zip1 v30.4s, v28.4s, v29.4s
-	mls v17.8h, v16.8h, v0.h[0]
-	ldr q21, [x0, #432]
-	zip2 v31.4s, v28.4s, v29.4s
-	sub v19.8h, v18.8h, v17.8h
-	sqrdmulh v22.8h, v21.8h, v4.h[3]
-	str q30, [x0, #352]
-	add v18.8h, v18.8h, v17.8h
-	mul v23.8h, v21.8h, v4.h[2]
-	str q31, [x0, #368]
-	trn1 v16.4s, v18.4s, v19.4s
-	mls v23.8h, v22.8h, v0.h[0]
-	trn2 v17.4s, v18.4s, v19.4s
-	sub v21.8h, v20.8h, v23.8h
-	ldr q18, [x2, #944]
-	add v20.8h, v20.8h, v23.8h
-	ldr q19, [x2, #928]
-	trn1 v22.2d, v20.2d, v21.2d
-	sqrdmulh v18.8h, v17.8h, v18.8h
-	trn2 v23.2d, v20.2d, v21.2d
-	mul v19.8h, v17.8h, v19.8h
-	ldr q20, [x2, #976]
-	mls v19.8h, v18.8h, v0.h[0]
-	ldr q21, [x2, #960]
-	sub v17.8h, v16.8h, v19.8h
-	sqrdmulh v20.8h, v23.8h, v20.8h
-	add v16.8h, v16.8h, v19.8h
-	mul v21.8h, v23.8h, v21.8h
-	ldr q24, [x0, #448]
-	zip1 v18.4s, v16.4s, v17.4s
-	mls v21.8h, v20.8h, v0.h[0]
-	ldr q25, [x0, #464]
-	zip2 v19.4s, v16.4s, v17.4s
-	sub v23.8h, v22.8h, v21.8h
-	sqrdmulh v26.8h, v25.8h, v4.h[5]
-	str q18, [x0, #384]
-	add v22.8h, v22.8h, v21.8h
-	mul v27.8h, v25.8h, v4.h[4]
-	str q19, [x0, #400]
-	trn1 v20.4s, v22.4s, v23.4s
-	mls v27.8h, v26.8h, v0.h[0]
-	trn2 v21.4s, v22.4s, v23.4s
-	sub v25.8h, v24.8h, v27.8h
-	ldr q22, [x2, #1008]
-	add v24.8h, v24.8h, v27.8h
-	ldr q23, [x2, #992]
-	trn1 v26.2d, v24.2d, v25.2d
-	sqrdmulh v22.8h, v21.8h, v22.8h
-	trn2 v27.2d, v24.2d, v25.2d
-	mul v23.8h, v21.8h, v23.8h
-	ldr q24, [x2, #1040]
-	mls v23.8h, v22.8h, v0.h[0]
-	ldr q25, [x2, #1024]
-	sub v21.8h, v20.8h, v23.8h
-	sqrdmulh v24.8h, v27.8h, v24.8h
-	add v20.8h, v20.8h, v23.8h
-	mul v25.8h, v27.8h, v25.8h
-	ldr q28, [x0, #480]
-	zip1 v22.4s, v20.4s, v21.4s
-	mls v25.8h, v24.8h, v0.h[0]
-	ldr q29, [x0, #496]
-	zip2 v23.4s, v20.4s, v21.4s
-	sub v27.8h, v26.8h, v25.8h
-	sqrdmulh v30.8h, v29.8h, v4.h[7]
-	str q22, [x0, #416]
-	add v26.8h, v26.8h, v25.8h
-	mul v31.8h, v29.8h, v4.h[6]
-	str q23, [x0, #432]
-	trn1 v24.4s, v26.4s, v27.4s
-	mls v31.8h, v30.8h, v0.h[0]
-	trn2 v25.4s, v26.4s, v27.4s
-	sub v29.8h, v28.8h, v31.8h
-	ldr q26, [x2, #1072]
-	add v28.8h, v28.8h, v31.8h
-	ldr q27, [x2, #1056]
-	trn1 v30.2d, v28.2d, v29.2d
-	sqrdmulh v26.8h, v25.8h, v26.8h
-	trn2 v31.2d, v28.2d, v29.2d
+	ldr q20, [x0, #288]
 	mul v27.8h, v25.8h, v27.8h
-	ldr q28, [x2, #1104]
-	mls v27.8h, v26.8h, v0.h[0]
-	ldr q29, [x2, #1088]
-	sub v25.8h, v24.8h, v27.8h
-	sqrdmulh v28.8h, v31.8h, v28.8h
-	add v24.8h, v24.8h, v27.8h
-	mul v29.8h, v31.8h, v29.8h
-	zip1 v26.4s, v24.4s, v25.4s
+	str q22, [x0, #160]
 	mls v29.8h, v28.8h, v0.h[0]
-	zip2 v27.4s, v24.4s, v25.4s
+	trn1 v18.2d, v16.2d, v17.2d
+	str q23, [x0, #176]
+	mul v23.8h, v21.8h, v3.h[2]
+	ldr q16, [x2, #656]
+	ldr q17, [x2, #640]
+	mls v27.8h, v26.8h, v0.h[0]
+	sqrdmulh v22.8h, v21.8h, v3.h[3]
 	sub v31.8h, v30.8h, v29.8h
-	str q26, [x0, #448]
+	sub v25.8h, v24.8h, v27.8h
+	sqrdmulh v16.8h, v19.8h, v16.8h
 	add v30.8h, v30.8h, v29.8h
-	str q27, [x0, #464]
+	trn1 v28.4s, v30.4s, v31.4s
+	trn2 v29.4s, v30.4s, v31.4s
+	ldr q30, [x2, #624]
+	mul v17.8h, v19.8h, v17.8h
+	ldr q31, [x2, #608]
+	mls v23.8h, v22.8h, v0.h[0]
+	add v24.8h, v24.8h, v27.8h
+	zip1 v26.4s, v24.4s, v25.4s
+	zip2 v27.4s, v24.4s, v25.4s
+	str q27, [x0, #208]
+	ldr q24, [x0, #320]
+	str q26, [x0, #192]
+	mls v17.8h, v16.8h, v0.h[0]
+	sub v21.8h, v20.8h, v23.8h
+	sqrdmulh v30.8h, v29.8h, v30.8h
+	ldr q25, [x0, #336]
+	add v20.8h, v20.8h, v23.8h
+	mul v31.8h, v29.8h, v31.8h
+	trn1 v22.2d, v20.2d, v21.2d
+	trn2 v23.2d, v20.2d, v21.2d
+	sqrdmulh v26.8h, v25.8h, v3.h[5]
+	ldr q21, [x2, #704]
+	sub v19.8h, v18.8h, v17.8h
+	add v18.8h, v18.8h, v17.8h
+	trn2 v17.4s, v18.4s, v19.4s
+	mul v27.8h, v25.8h, v3.h[4]
+	trn1 v16.4s, v18.4s, v19.4s
+	ldr q18, [x2, #688]
+	ldr q20, [x2, #720]
+	sqrdmulh v20.8h, v23.8h, v20.8h
+	ldr q19, [x2, #672]
+	mls v27.8h, v26.8h, v0.h[0]
+	mls v31.8h, v30.8h, v0.h[0]
+	sub v29.8h, v28.8h, v31.8h
+	add v28.8h, v28.8h, v31.8h
+	mul v21.8h, v23.8h, v21.8h
+	sqrdmulh v18.8h, v17.8h, v18.8h
+	sub v25.8h, v24.8h, v27.8h
+	zip1 v30.4s, v28.4s, v29.4s
+	zip2 v31.4s, v28.4s, v29.4s
+	ldr q29, [x0, #368]
+	add v24.8h, v24.8h, v27.8h
+	trn1 v26.2d, v24.2d, v25.2d
+	str q30, [x0, #224]
+	mul v19.8h, v17.8h, v19.8h
+	mls v21.8h, v20.8h, v0.h[0]
+	trn2 v27.2d, v24.2d, v25.2d
+	str q31, [x0, #240]
+	ldr q24, [x2, #784]
+	ldr q25, [x2, #768]
+	mls v19.8h, v18.8h, v0.h[0]
+	ldr q28, [x0, #352]
+	sub v23.8h, v22.8h, v21.8h
+	add v22.8h, v22.8h, v21.8h
+	mul v31.8h, v29.8h, v3.h[6]
+	sqrdmulh v30.8h, v29.8h, v3.h[7]
+	trn1 v20.4s, v22.4s, v23.4s
+	trn2 v21.4s, v22.4s, v23.4s
+	ldr q23, [x2, #736]
+	sub v17.8h, v16.8h, v19.8h
+	ldr q22, [x2, #752]
+	sqrdmulh v24.8h, v27.8h, v24.8h
+	add v16.8h, v16.8h, v19.8h
+	zip1 v18.4s, v16.4s, v17.4s
+	mul v25.8h, v27.8h, v25.8h
+	mls v31.8h, v30.8h, v0.h[0]
+	zip2 v19.4s, v16.4s, v17.4s
+	ldr q17, [x0, #400]
+	ldr q16, [x0, #384]
+	str q18, [x0, #256]
+	str q19, [x0, #272]
+	sqrdmulh v22.8h, v21.8h, v22.8h
+	mul v23.8h, v21.8h, v23.8h
+	sub v29.8h, v28.8h, v31.8h
+	add v28.8h, v28.8h, v31.8h
+	mls v25.8h, v24.8h, v0.h[0]
+	sqrdmulh v18.8h, v17.8h, v4.h[1]
+	sub v27.8h, v26.8h, v25.8h
+	trn1 v30.2d, v28.2d, v29.2d
+	trn2 v31.2d, v28.2d, v29.2d
+	add v26.8h, v26.8h, v25.8h
+	mul v19.8h, v17.8h, v4.h[0]
+	ldr q28, [x2, #848]
+	mls v23.8h, v22.8h, v0.h[0]
+	trn1 v24.4s, v26.4s, v27.4s
+	mls v19.8h, v18.8h, v0.h[0]
+	ldr q29, [x2, #832]
+	trn2 v25.4s, v26.4s, v27.4s
+	ldr q26, [x2, #816]
+	ldr q27, [x2, #800]
+	sqrdmulh v28.8h, v31.8h, v28.8h
+	sub v21.8h, v20.8h, v23.8h
+	add v20.8h, v20.8h, v23.8h
+	zip1 v22.4s, v20.4s, v21.4s
+	sub v17.8h, v16.8h, v19.8h
+	mul v29.8h, v31.8h, v29.8h
+	zip2 v23.4s, v20.4s, v21.4s
+	sqrdmulh v26.8h, v25.8h, v26.8h
+	ldr q21, [x0, #432]
+	add v16.8h, v16.8h, v19.8h
+	trn2 v19.2d, v16.2d, v17.2d
+	mul v27.8h, v25.8h, v27.8h
+	str q22, [x0, #288]
+	ldr q20, [x0, #416]
+	str q23, [x0, #304]
+	trn1 v18.2d, v16.2d, v17.2d
+	ldr q16, [x2, #912]
+	ldr q17, [x2, #896]
+	sqrdmulh v16.8h, v19.8h, v16.8h
+	sqrdmulh v22.8h, v21.8h, v4.h[3]
+	mls v27.8h, v26.8h, v0.h[0]
+	mls v29.8h, v28.8h, v0.h[0]
+	sub v31.8h, v30.8h, v29.8h
+	mul v23.8h, v21.8h, v4.h[2]
+	add v30.8h, v30.8h, v29.8h
+	trn1 v28.4s, v30.4s, v31.4s
+	sub v25.8h, v24.8h, v27.8h
+	trn2 v29.4s, v30.4s, v31.4s
+	ldr q31, [x2, #864]
+	ldr q30, [x2, #880]
+	mul v17.8h, v19.8h, v17.8h
+	sqrdmulh v30.8h, v29.8h, v30.8h
+	mls v23.8h, v22.8h, v0.h[0]
+	add v24.8h, v24.8h, v27.8h
+	zip1 v26.4s, v24.4s, v25.4s
+	zip2 v27.4s, v24.4s, v25.4s
+	ldr q25, [x0, #464]
+	ldr q24, [x0, #448]
+	str q27, [x0, #336]
+	str q26, [x0, #320]
+	sub v21.8h, v20.8h, v23.8h
+	sqrdmulh v26.8h, v25.8h, v4.h[5]
+	add v20.8h, v20.8h, v23.8h
+	trn1 v22.2d, v20.2d, v21.2d
+	mls v17.8h, v16.8h, v0.h[0]
+	mul v31.8h, v29.8h, v31.8h
+	trn2 v23.2d, v20.2d, v21.2d
+	sub v19.8h, v18.8h, v17.8h
+	add v18.8h, v18.8h, v17.8h
+	ldr q21, [x2, #960]
+	mul v27.8h, v25.8h, v4.h[4]
+	trn1 v16.4s, v18.4s, v19.4s
+	ldr q20, [x2, #976]
+	mls v31.8h, v30.8h, v0.h[0]
+	trn2 v17.4s, v18.4s, v19.4s
+	ldr q18, [x2, #944]
+	mls v27.8h, v26.8h, v0.h[0]
+	sqrdmulh v20.8h, v23.8h, v20.8h
+	sub v29.8h, v28.8h, v31.8h
+	add v28.8h, v28.8h, v31.8h
+	mul v21.8h, v23.8h, v21.8h
+	sub v25.8h, v24.8h, v27.8h
+	sqrdmulh v18.8h, v17.8h, v18.8h
+	zip1 v30.4s, v28.4s, v29.4s
+	str q30, [x0, #352]
+	zip2 v31.4s, v28.4s, v29.4s
+	add v24.8h, v24.8h, v27.8h
+	ldr q19, [x2, #928]
+	mul v19.8h, v17.8h, v19.8h
+	ldr q28, [x0, #480]
+	mls v21.8h, v20.8h, v0.h[0]
+	ldr q29, [x0, #496]
+	sqrdmulh v30.8h, v29.8h, v4.h[7]
+	trn1 v26.2d, v24.2d, v25.2d
+	str q31, [x0, #368]
+	trn2 v27.2d, v24.2d, v25.2d
+	ldr q25, [x2, #1024]
+	mls v19.8h, v18.8h, v0.h[0]
+	sub v17.8h, v16.8h, v19.8h
+	sub v23.8h, v22.8h, v21.8h
+	add v22.8h, v22.8h, v21.8h
+	ldr q24, [x2, #1040]
+	trn1 v20.4s, v22.4s, v23.4s
+	mul v31.8h, v29.8h, v4.h[6]
+	trn2 v21.4s, v22.4s, v23.4s
+	ldr q22, [x2, #1008]
+	ldr q23, [x2, #992]
+	sqrdmulh v24.8h, v27.8h, v24.8h
+	add v16.8h, v16.8h, v19.8h
+	zip1 v18.4s, v16.4s, v17.4s
+	mul v25.8h, v27.8h, v25.8h
+	str q18, [x0, #384]
+	mls v31.8h, v30.8h, v0.h[0]
+	zip2 v19.4s, v16.4s, v17.4s
+	str q19, [x0, #400]
+	mls v25.8h, v24.8h, v0.h[0]
+	sqrdmulh v22.8h, v21.8h, v22.8h
+	sub v29.8h, v28.8h, v31.8h
+	add v28.8h, v28.8h, v31.8h
+	mul v23.8h, v21.8h, v23.8h
+	sub v27.8h, v26.8h, v25.8h
+	trn1 v30.2d, v28.2d, v29.2d
+	trn2 v31.2d, v28.2d, v29.2d
+	add v26.8h, v26.8h, v25.8h
+	trn2 v25.4s, v26.4s, v27.4s
+	ldr q28, [x2, #1104]
+	trn1 v24.4s, v26.4s, v27.4s
+	ldr q29, [x2, #1088]
+	mls v23.8h, v22.8h, v0.h[0]
+	sub v21.8h, v20.8h, v23.8h
+	add v20.8h, v20.8h, v23.8h
+	ldr q26, [x2, #1072]
+	sqrdmulh v28.8h, v31.8h, v28.8h
+	mul v29.8h, v31.8h, v29.8h
+	zip2 v23.4s, v20.4s, v21.4s
+	ldr q27, [x2, #1056]
+	sqrdmulh v26.8h, v25.8h, v26.8h
+	mul v27.8h, v25.8h, v27.8h
+	zip1 v22.4s, v20.4s, v21.4s
+	str q23, [x0, #432]
+	str q22, [x0, #416]
+	mls v29.8h, v28.8h, v0.h[0]
+	sub v31.8h, v30.8h, v29.8h
+	mls v27.8h, v26.8h, v0.h[0]
+	add v30.8h, v30.8h, v29.8h
+	sub v25.8h, v24.8h, v27.8h
+	add v24.8h, v24.8h, v27.8h
+	zip1 v26.4s, v24.4s, v25.4s
 	trn1 v28.4s, v30.4s, v31.4s
 	trn2 v29.4s, v30.4s, v31.4s
 	ldr q30, [x2, #1136]
 	ldr q31, [x2, #1120]
 	sqrdmulh v30.8h, v29.8h, v30.8h
+	str q26, [x0, #448]
+	zip2 v27.4s, v24.4s, v25.4s
+	str q27, [x0, #464]
 	mul v31.8h, v29.8h, v31.8h
 	mls v31.8h, v30.8h, v0.h[0]
 	sub v29.8h, v28.8h, v31.8h
 	add v28.8h, v28.8h, v31.8h
 	zip1 v30.4s, v28.4s, v29.4s
 	zip2 v31.4s, v28.4s, v29.4s
-	str q30, [x0, #480]
 	str q31, [x0, #496]
+	str q30, [x0, #480]
 	ret
 	.p2align 6

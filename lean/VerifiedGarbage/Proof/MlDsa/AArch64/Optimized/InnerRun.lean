@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PackedBank
+import VerifiedGarbage.Proof.Framework.AArch64.Schedule
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Vec
@@ -244,7 +245,9 @@ def innerPairMem (m : Mem) (d : Addr) (zi zt zi' zt' : Nat → Nat → Nat → I
 theorem innerPair_indep : Indeps .x2 (innerSlice evenRegs 0 0) (innerSlice oddRegs 128 480) :=
   indeps_of_check (by decide +kernel)
 
-theorem innerPair_ok {s : State} {rest : List Instr} {Q : State → Prop}
+private theorem innerOrder_ok : Schedule.ok .x2 innerOrder innerPair=true := by decide +kernel
+
+theorem innerBody_ok {s : State} {rest : List Instr} {Q : State → Prop}
     {zi zt zi' zt' : Nat → Nat → Nat → Int}
     (hz : SliceRoots s (s.gpr .x3) zi zt) (hz' : SliceRoots s (s.gpr .x3+BitVec.ofNat 64 480) zi' zt')
     (hq : Modulus s)
@@ -252,7 +255,8 @@ theorem innerPair_ok {s : State} {rest : List Instr} {Q : State → Prop}
       ((s.gpr .x2+BitVec.ofNat 64 (128*u))+BitVec.ofNat 64 (16*i.val)) 16)
     (k : ∀ t, (∃ u, VChg innerRegs s u ∧ VMem u t (innerPairMem s.mem (s.gpr .x2) zi zt zi' zt')) →
       WP isa (.block rest) t Q) :
-    WP isa (.block (innerPair ++ rest)) s Q := by
+    WP isa (.block (innerBody ++ rest)) s Q := by
+  refine Schedule.WP.schedule innerOrder_ok ?_
   have zero (p : Addr) : p+BitVec.ofNat 64 0=p := BitVec.add_zero p
   have hw0 := hw 0 (by decide)
   simp only [Nat.mul_zero,zero] at hw0

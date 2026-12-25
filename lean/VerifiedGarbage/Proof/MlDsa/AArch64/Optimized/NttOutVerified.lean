@@ -121,7 +121,7 @@ theorem fiveLoop_ok {s : State} {r : Region} {zi zt : Nat → Nat → Nat → Na
     (hsep : (expandedRegion (s.gpr .x3)).Disjoint r)
     (hcontains : ∀ u < 8, ∀ i : Fin 8, r.Contains
       ((s.gpr .x2+BitVec.ofNat 64 (128*u))+BitVec.ofNat 64 (16*i.val)) 16) :
-    WP isa (.loop (.block (innerPair ++
+    WP isa (.loop (.block (innerBody ++
         ([.addImm .x .x2 .x2 256,.addImm .x .x3 .x3 960,.subImm .x .x10 .x10 1] : List Instr))) (.nonzero .x .x10)) s fun t =>
       Keep fiveGprs s t ∧ t.mem=fivePassMem s.mem (s.gpr .x2) zi zt 8 := by
   let I := fun u t => Keep fiveGprs s t ∧ Modulus t ∧
@@ -140,7 +140,7 @@ theorem fiveLoop_ok {s : State} {r : Region} {zi zt : Nat → Nat → Nat → Na
     have h₁ := hTt.slice (u := 2*u+1) (by omega_using [hu]) htr'
     rw [show 480*(2*u)=960*u by omega_using [],← ht3] at h₀
     rw [show 480*(2*u+1)=960*u+480 by omega_using [],BitVec.ofNat_add,← BitVec.add_assoc,← ht3] at h₁
-    refine innerPair_ok h₀ h₁ hqt ?_ fun t₁ ⟨v,hv,hv₁⟩ => ?_
+    refine innerBody_ok h₀ h₁ hqt ?_ fun t₁ ⟨v,hv,hv₁⟩ => ?_
     · intro v hv i
       rw [hk.wr,hp,BitVec.add_assoc (s.gpr .x2),← BitVec.ofNat_add,
         show 256*u+128*v=128*(2*u+v) by omega_using []]

@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Slice
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InversePackedRun
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
+import VerifiedGarbage.Proof.Framework.AArch64.Schedule
 
 @[expose] public section
 
@@ -307,15 +308,23 @@ theorem finalStoreMem_bank (v : Vector (BitVec 128) 8) (q : BitVec 128) (p : Add
     finalStoreMem v q p (List.finRange 8) m=writeBank (canonicalValues v q) p 128 m := by
   simp only [finalStoreMem,writeBank,canonicalValues,Vector.getElem_ofFn]
 
+/-- `finalSliceCode` in the order it runs in. -/
+def finalSliceOrdered : List Instr :=
+  VG.Impl.AArch64Schedule.schedule VG.Impl.MlDsa.AArch64.Optimized.Inverse.finalOrder finalSliceCode
+
 theorem finalBody_eq : VG.Impl.MlDsa.AArch64.Optimized.Inverse.finalBody=
-    finalSliceCode ++ finalAdvance := by rfl
+    finalSliceOrdered ++ finalAdvance := by rfl
+
+private theorem finalOrder_ok : Schedule.ok .x2 VG.Impl.MlDsa.AArch64.Optimized.Inverse.finalOrder finalSliceCode=true := by
+  decide +kernel
 
 theorem finalSlice_ok {s : State} {rest : List Instr} {Q : State → Prop}
     (hf : FinalRoots s) (hs : ScaleRoots s)
     (hr : ∀ i : Fin 8, InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (128*i.val)) 16)
     (hw : ∀ i : Fin 8, InRegions s.wr (s.gpr .x2+BitVec.ofNat 64 (128*i.val)) 16)
     (k : ∀ t, (∃ mid, VChg finalRegs s mid ∧ VMem mid t (finalSliceMem s)) → WP isa (.block rest) t Q) :
-    WP isa (.block (finalSliceCode ++ rest)) s Q := by
+    WP isa (.block (finalSliceOrdered ++ rest)) s Q := by
+  refine Schedule.WP.schedule finalOrder_ok ?_
   have ho : ∀ i : Fin 8, (128*i.val)%16=0 ∧ 128*i.val<65536 := by intro i; omega_using []
   have hsub : ((bankLoads Alloc.first.regs 128).map Prod.fst)⊆dataRegs := by decide +kernel
   have hrun : ∀ r∈dataRegs, r∈finalRegs := fun r hr => List.mem_append_left _ hr

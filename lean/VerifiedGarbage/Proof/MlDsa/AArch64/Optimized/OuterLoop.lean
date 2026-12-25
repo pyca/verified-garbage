@@ -142,7 +142,7 @@ theorem outerLoop_ok (src : Reg) (hsrc : src=.x2 ∨ src=.x11) {ks : List Reg} {
       ((s.gpr src+BitVec.ofNat 64 (16*u))+BitVec.ofNat 64 (128*i.val)) 16)
     (hcontains : ∀ u < 8, ∀ i : Fin 8, r.Contains
       ((s.gpr .x2+BitVec.ofNat 64 (16*u))+BitVec.ofNat 64 (128*i.val)) 16) :
-    WP isa (.loop (.block (outerPair src ++ adv)) (.nonzero .x .x5)) s fun t =>
+    WP isa (.loop (.block (outerBody src ++ adv)) (.nonzero .x .x5)) s fun t =>
       Keep ks s t ∧ Modulus t ∧ t.mem = outerOutPassMem s.mem (s.gpr .x2) (s.gpr src) z 8 := by
   let I := fun u t => Keep ks s t ∧ Modulus t ∧
     t.gpr .x2 = s.gpr .x2+BitVec.ofNat 64 (32*u) ∧
@@ -159,7 +159,7 @@ theorem outerLoop_ok (src : Reg) (hsrc : src=.x2 ∨ src=.x11) {ks : List Reg} {
       rw [hk.get .x1 ha.table]
       exact hT.frame hf (by intro r' hr'; have he := List.mem_singleton.mp hr'; subst r'; exact hsep)
     have hz := hTt.mem (by simpa only [hk.rd,hk.wr,hk.get .x1 ha.table] using htr)
-    refine outerPair_ok src hsrc hz hqt ?_ ?_ fun t₁ ⟨v,hv,hv₁⟩ => ?_
+    refine outerBody_ok src hsrc hz hqt ?_ ?_ fun t₁ ⟨v,hv,hv₁⟩ => ?_
     · intro v hv i
       rw [hk.rd,hk.wr,hs,slot]
       exact hin (2*u+v) (by omega_using [hu,hv]) i

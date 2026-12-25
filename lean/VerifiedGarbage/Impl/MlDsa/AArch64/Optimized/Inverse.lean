@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Impl.AArch64Schedule
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
 public import VerifiedGarbage.Spec.MlDsa
 
@@ -8,6 +9,7 @@ public import VerifiedGarbage.Spec.MlDsa
 open VG VG.AArch64
 open VG.Impl.MlDsa.AArch64.Arith
 open VG.Impl.MlKem.AArch64 (mov)
+open VG.Impl.AArch64Schedule (schedule)
 namespace VG.Impl.MlDsa.AArch64.Optimized.Inverse
 def z (i : Nat) : Nat := (8380417-1753^Spec.MlDsa.bitRev8 i%8380417)%8380417
 def bar (x : Nat) : Nat := x*2^31/8380417
@@ -97,9 +99,20 @@ def five : List Instr :=
 def firstArithmetic : List Instr :=
   five ++ (List.finRange 8).map fun j => Instr.strq Alloc.packed.done.regs[j.val] .x0 (16*j.val)
 
+/-- The first pass over eight vectors. -/
+def firstSlice : List Instr :=
+  (List.finRange 8).map (fun j => Instr.ldrq Alloc.first.regs[j.val] .x0 (16*j.val)) ++ firstArithmetic
+
+/-- The order the instructions of `firstSlice` run in (`schedule`), found by timing many on Neoverse cores. -/
+def firstOrder : List Nat :=
+  [9, 2, 0, 1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 1, 1, 4, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 4, 1, 1, 2, 2, 2, 2, 2, 1,
+    1, 1, 3, 1, 1, 0, 0, 0, 0, 0, 0, 0, 5, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 1, 0, 0, 0, 3, 0, 2, 0, 0,
+    0, 0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 0, 5, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0,
+    0, 2, 2, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0,
+    18, 0, 0, 0, 0, 0, 0, 0, 14, 11, 0, 0, 0, 8, 0, 0, 7, 0, 0, 0, 3, 0, 0, 0, 1]
+
 def firstBlock : List Instr :=
-  (List.finRange 8).map (fun j => Instr.ldrq Alloc.first.regs[j.val] .x0 (16*j.val)) ++
-  firstArithmetic ++ [.addImm .x .x0 .x0 128,.addImm .x .x1 .x1 480,.subImm .x .x11 .x11 1]
+  schedule firstOrder firstSlice ++ [.addImm .x .x0 .x0 128,.addImm .x .x1 .x1 480,.subImm .x .x11 .x11 1]
 
 /-- The last three layers' roots: the first five fill registers of their own, the others are lanes
 of `v29` and `v30`. -/
@@ -133,13 +146,22 @@ def canonical (d t : VReg) : List Instr :=
   [.vop (.add .s4 t d .v31),.vop (.umin d d t),.vop (.sub .s4 t d .v31),.vop (.umin d d t)]
 
 /-- Three layers on eight vectors 32 coefficients apart. -/
-def finalBody : List Instr :=
+def finalSlice : List Instr :=
   let A := Alloc.first.done
   (List.finRange 8).map (fun j => Instr.ldrq Alloc.first.regs[j.val] .x2 (128*j.val)) ++
   layers finalRoot 0 .first groups ++ scale A ++
   (List.finRange 8).flatMap (fun j => canonical A.regs[j.val] A.free ++
-    [.strq A.regs[j.val] .x2 (128*j.val)]) ++
-  [.addImm .x .x2 .x2 16,.subImm .x .x12 .x12 1]
+    [.strq A.regs[j.val] .x2 (128*j.val)])
+
+/-- The order the instructions of `finalSlice` run in, found likewise. -/
+def finalOrder : List Nat :=
+  [1, 3, 2, 2, 0, 3, 3, 3, 3, 1, 28, 2, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3,
+    0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2,
+    2, 3, 3, 1, 2, 2, 0, 2, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1]
+
+def finalBody : List Instr :=
+  schedule finalOrder finalSlice ++ [.addImm .x .x2 .x2 16,.subImm .x .x12 .x12 1]
 
 def core : Prog isa :=
  .seq (.block (movW .x9 8380417 ++ ([.vop (.dup .s4 .v31 .x9),.movz .x .x11 8 0] : List Instr))) <|

@@ -12,60 +12,60 @@ vg_mldsa_montgomery_inv_ntt:
 	dup v31.4s, w9
 	movz x11, #8, lsl #0
 20:
-	ldr q0, [x0, #0]
-	ldr q1, [x0, #16]
+	ldr q21, [x1, #16]
 	ldr q2, [x0, #32]
+	ldr q0, [x0, #0]
 	ldr q3, [x0, #48]
 	ldr q4, [x0, #64]
 	ldr q5, [x0, #80]
 	ldr q6, [x0, #96]
-	ldr q7, [x0, #112]
-	ldr q20, [x1, #0]
-	ldr q21, [x1, #16]
+	ldr q1, [x0, #16]
 	uzp2 v16.4s, v0.4s, v1.4s
 	uzp1 v0.4s, v0.4s, v1.4s
 	sub v1.4s, v0.4s, v16.4s
 	add v0.4s, v0.4s, v16.4s
 	sqdmulh v16.4s, v1.4s, v21.4s
+	ldr q20, [x1, #0]
 	mul v1.4s, v1.4s, v20.4s
+	ldr q20, [x1, #32]
 	mls v1.4s, v16.4s, v31.4s
 	trn2 v16.4s, v0.4s, v1.4s
 	trn1 v0.4s, v0.4s, v1.4s
-	ldr q20, [x1, #32]
-	ldr q21, [x1, #48]
 	uzp2 v1.4s, v2.4s, v3.4s
 	uzp1 v2.4s, v2.4s, v3.4s
 	sub v3.4s, v2.4s, v1.4s
 	add v2.4s, v2.4s, v1.4s
+	ldr q21, [x1, #48]
 	sqdmulh v1.4s, v3.4s, v21.4s
 	mul v3.4s, v3.4s, v20.4s
 	mls v3.4s, v1.4s, v31.4s
+	ldr q21, [x1, #80]
 	trn2 v1.4s, v2.4s, v3.4s
 	trn1 v2.4s, v2.4s, v3.4s
-	ldr q20, [x1, #64]
-	ldr q21, [x1, #80]
 	uzp2 v3.4s, v4.4s, v5.4s
 	uzp1 v4.4s, v4.4s, v5.4s
 	sub v5.4s, v4.4s, v3.4s
 	add v4.4s, v4.4s, v3.4s
 	sqdmulh v3.4s, v5.4s, v21.4s
+	ldr q20, [x1, #64]
 	mul v5.4s, v5.4s, v20.4s
 	mls v5.4s, v3.4s, v31.4s
+	ldr q20, [x1, #96]
 	trn2 v3.4s, v4.4s, v5.4s
 	trn1 v4.4s, v4.4s, v5.4s
-	ldr q20, [x1, #96]
+	ldr q7, [x0, #112]
 	ldr q21, [x1, #112]
 	uzp2 v5.4s, v6.4s, v7.4s
 	uzp1 v6.4s, v6.4s, v7.4s
 	sub v7.4s, v6.4s, v5.4s
 	add v6.4s, v6.4s, v5.4s
 	sqdmulh v5.4s, v7.4s, v21.4s
+	ldr q21, [x1, #144]
 	mul v7.4s, v7.4s, v20.4s
+	ldr q20, [x1, #128]
 	mls v7.4s, v5.4s, v31.4s
 	trn2 v5.4s, v6.4s, v7.4s
 	trn1 v6.4s, v6.4s, v7.4s
-	ldr q20, [x1, #128]
-	ldr q21, [x1, #144]
 	sub v7.4s, v0.4s, v16.4s
 	add v0.4s, v0.4s, v16.4s
 	sqdmulh v16.4s, v7.4s, v21.4s
@@ -73,64 +73,64 @@ vg_mldsa_montgomery_inv_ntt:
 	mls v7.4s, v16.4s, v31.4s
 	trn2 v16.2d, v0.2d, v7.2d
 	trn1 v0.2d, v0.2d, v7.2d
-	ldr q20, [x1, #160]
-	ldr q21, [x1, #176]
 	sub v7.4s, v2.4s, v1.4s
+	ldr q20, [x1, #160]
 	add v2.4s, v2.4s, v1.4s
+	ldr q21, [x1, #176]
 	sqdmulh v1.4s, v7.4s, v21.4s
 	mul v7.4s, v7.4s, v20.4s
+	ldr q20, [x1, #192]
 	mls v7.4s, v1.4s, v31.4s
+	ldr q21, [x1, #208]
 	trn2 v1.2d, v2.2d, v7.2d
 	trn1 v2.2d, v2.2d, v7.2d
-	ldr q20, [x1, #192]
-	ldr q21, [x1, #208]
 	sub v7.4s, v4.4s, v3.4s
 	add v4.4s, v4.4s, v3.4s
 	sqdmulh v3.4s, v7.4s, v21.4s
 	mul v7.4s, v7.4s, v20.4s
+	ldr q20, [x1, #224]
 	mls v7.4s, v3.4s, v31.4s
 	trn2 v3.2d, v4.2d, v7.2d
-	trn1 v4.2d, v4.2d, v7.2d
-	ldr q20, [x1, #224]
 	ldr q21, [x1, #240]
+	trn1 v4.2d, v4.2d, v7.2d
 	sub v7.4s, v6.4s, v5.4s
 	add v6.4s, v6.4s, v5.4s
 	sqdmulh v5.4s, v7.4s, v21.4s
+	ldr q21, [x1, #272]
 	mul v7.4s, v7.4s, v20.4s
 	mls v7.4s, v5.4s, v31.4s
 	trn2 v5.2d, v6.2d, v7.2d
 	trn1 v6.2d, v6.2d, v7.2d
-	ldr q20, [x1, #256]
-	ldr q21, [x1, #272]
 	sub v7.4s, v0.4s, v16.4s
 	add v0.4s, v0.4s, v16.4s
 	sqdmulh v16.4s, v7.4s, v21.4s
+	ldr q20, [x1, #256]
 	mul v7.4s, v7.4s, v20.4s
-	mls v7.4s, v16.4s, v31.4s
 	ldr q20, [x1, #288]
-	ldr q21, [x1, #304]
+	mls v7.4s, v16.4s, v31.4s
 	sub v16.4s, v2.4s, v1.4s
 	add v2.4s, v2.4s, v1.4s
+	ldr q21, [x1, #304]
 	sqdmulh v1.4s, v16.4s, v21.4s
 	mul v16.4s, v16.4s, v20.4s
-	mls v16.4s, v1.4s, v31.4s
 	ldr q20, [x1, #320]
 	ldr q21, [x1, #336]
+	mls v16.4s, v1.4s, v31.4s
 	sub v1.4s, v4.4s, v3.4s
 	add v4.4s, v4.4s, v3.4s
 	sqdmulh v3.4s, v1.4s, v21.4s
 	mul v1.4s, v1.4s, v20.4s
 	mls v1.4s, v3.4s, v31.4s
-	ldr q20, [x1, #352]
-	ldr q21, [x1, #368]
 	sub v3.4s, v6.4s, v5.4s
 	add v6.4s, v6.4s, v5.4s
+	ldr q21, [x1, #368]
 	sqdmulh v5.4s, v3.4s, v21.4s
+	ldr q20, [x1, #352]
 	mul v3.4s, v3.4s, v20.4s
-	mls v3.4s, v5.4s, v31.4s
 	ldr q20, [x1, #384]
-	ldr q21, [x1, #400]
+	mls v3.4s, v5.4s, v31.4s
 	sub v5.4s, v0.4s, v2.4s
+	ldr q21, [x1, #400]
 	add v0.4s, v0.4s, v2.4s
 	sqdmulh v2.4s, v5.4s, v21.4s
 	mul v5.4s, v5.4s, v20.4s
@@ -140,10 +140,10 @@ vg_mldsa_montgomery_inv_ntt:
 	sqdmulh v16.4s, v2.4s, v21.4s
 	mul v2.4s, v2.4s, v20.4s
 	mls v2.4s, v16.4s, v31.4s
-	ldr q20, [x1, #416]
-	ldr q21, [x1, #432]
 	sub v16.4s, v4.4s, v6.4s
 	add v4.4s, v4.4s, v6.4s
+	ldr q21, [x1, #432]
+	ldr q20, [x1, #416]
 	sqdmulh v6.4s, v16.4s, v21.4s
 	mul v16.4s, v16.4s, v20.4s
 	mls v16.4s, v6.4s, v31.4s
@@ -151,11 +151,12 @@ vg_mldsa_montgomery_inv_ntt:
 	add v1.4s, v1.4s, v3.4s
 	sqdmulh v3.4s, v6.4s, v21.4s
 	mul v6.4s, v6.4s, v20.4s
-	mls v6.4s, v3.4s, v31.4s
 	ldr q20, [x1, #448]
 	ldr q21, [x1, #464]
+	mls v6.4s, v3.4s, v31.4s
 	sub v3.4s, v0.4s, v4.4s
 	add v0.4s, v0.4s, v4.4s
+	str q0, [x0, #0]
 	sqdmulh v4.4s, v3.4s, v21.4s
 	mul v3.4s, v3.4s, v20.4s
 	mls v3.4s, v4.4s, v31.4s
@@ -163,25 +164,24 @@ vg_mldsa_montgomery_inv_ntt:
 	add v7.4s, v7.4s, v1.4s
 	sqdmulh v1.4s, v4.4s, v21.4s
 	mul v4.4s, v4.4s, v20.4s
+	str q3, [x0, #64]
+	str q7, [x0, #16]
 	mls v4.4s, v1.4s, v31.4s
 	sub v1.4s, v5.4s, v16.4s
 	add v5.4s, v5.4s, v16.4s
+	str q5, [x0, #32]
 	sqdmulh v16.4s, v1.4s, v21.4s
 	mul v1.4s, v1.4s, v20.4s
+	str q4, [x0, #80]
 	mls v1.4s, v16.4s, v31.4s
 	sub v16.4s, v2.4s, v6.4s
 	add v2.4s, v2.4s, v6.4s
+	str q2, [x0, #48]
 	sqdmulh v6.4s, v16.4s, v21.4s
 	mul v16.4s, v16.4s, v20.4s
 	mls v16.4s, v6.4s, v31.4s
-	str q0, [x0, #0]
-	str q7, [x0, #16]
-	str q5, [x0, #32]
-	str q2, [x0, #48]
-	str q3, [x0, #64]
-	str q4, [x0, #80]
-	str q1, [x0, #96]
 	str q16, [x0, #112]
+	str q1, [x0, #96]
 	add x0, x0, #128
 	add x1, x1, #480
 	sub x11, x11, #1
@@ -217,19 +217,19 @@ vg_mldsa_montgomery_inv_ntt:
 	movk w9, #31615, lsl #16
 	mov v30.s[3], w9
 21:
-	ldr q0, [x2, #0]
 	ldr q1, [x2, #128]
-	ldr q2, [x2, #256]
-	ldr q3, [x2, #384]
 	ldr q4, [x2, #512]
+	ldr q3, [x2, #384]
 	ldr q5, [x2, #640]
-	ldr q6, [x2, #768]
-	ldr q7, [x2, #896]
+	ldr q0, [x2, #0]
 	sub v16.4s, v0.4s, v1.4s
 	add v0.4s, v0.4s, v1.4s
 	sqdmulh v1.4s, v16.4s, v18.4s
 	mul v16.4s, v16.4s, v17.4s
+	ldr q6, [x2, #768]
+	dup v27.4s, v29.s[0]
 	mls v16.4s, v1.4s, v31.4s
+	ldr q2, [x2, #256]
 	sub v1.4s, v2.4s, v3.4s
 	add v2.4s, v2.4s, v3.4s
 	sqdmulh v3.4s, v1.4s, v20.4s
@@ -237,6 +237,7 @@ vg_mldsa_montgomery_inv_ntt:
 	mls v1.4s, v3.4s, v31.4s
 	sub v3.4s, v4.4s, v5.4s
 	add v4.4s, v4.4s, v5.4s
+	ldr q7, [x2, #896]
 	sqdmulh v5.4s, v3.4s, v22.4s
 	mul v3.4s, v3.4s, v21.4s
 	mls v3.4s, v5.4s, v31.4s
@@ -255,10 +256,9 @@ vg_mldsa_montgomery_inv_ntt:
 	sqdmulh v1.4s, v2.4s, v26.4s
 	mul v2.4s, v2.4s, v25.4s
 	mls v2.4s, v1.4s, v31.4s
-	dup v27.4s, v29.s[0]
-	dup v28.4s, v29.s[1]
 	sub v1.4s, v4.4s, v6.4s
 	add v4.4s, v4.4s, v6.4s
+	dup v28.4s, v29.s[1]
 	sqdmulh v6.4s, v1.4s, v28.4s
 	mul v1.4s, v1.4s, v27.4s
 	mls v1.4s, v6.4s, v31.4s
@@ -267,11 +267,11 @@ vg_mldsa_montgomery_inv_ntt:
 	sqdmulh v5.4s, v6.4s, v28.4s
 	mul v6.4s, v6.4s, v27.4s
 	mls v6.4s, v5.4s, v31.4s
-	dup v27.4s, v30.s[2]
-	dup v28.4s, v30.s[3]
 	sub v5.4s, v0.4s, v4.4s
 	add v0.4s, v0.4s, v4.4s
+	dup v28.4s, v30.s[3]
 	sqdmulh v4.4s, v5.4s, v28.4s
+	dup v27.4s, v30.s[2]
 	mul v5.4s, v5.4s, v27.4s
 	mls v5.4s, v4.4s, v31.4s
 	sub v4.4s, v16.4s, v3.4s
@@ -287,10 +287,10 @@ vg_mldsa_montgomery_inv_ntt:
 	sub v1.4s, v2.4s, v6.4s
 	add v2.4s, v2.4s, v6.4s
 	sqdmulh v6.4s, v1.4s, v28.4s
-	mul v1.4s, v1.4s, v27.4s
-	mls v1.4s, v6.4s, v31.4s
-	dup v27.4s, v30.s[0]
 	dup v28.4s, v30.s[1]
+	mul v1.4s, v1.4s, v27.4s
+	dup v27.4s, v30.s[0]
+	mls v1.4s, v6.4s, v31.4s
 	sqdmulh v6.4s, v0.4s, v28.4s
 	mul v0.4s, v0.4s, v27.4s
 	mls v0.4s, v6.4s, v31.4s
@@ -307,42 +307,42 @@ vg_mldsa_montgomery_inv_ntt:
 	umin v0.4s, v0.4s, v6.4s
 	sub v6.4s, v0.4s, v31.4s
 	umin v0.4s, v0.4s, v6.4s
-	str q0, [x2, #0]
 	add v6.4s, v16.4s, v31.4s
 	umin v16.4s, v16.4s, v6.4s
 	sub v6.4s, v16.4s, v31.4s
 	umin v16.4s, v16.4s, v6.4s
-	str q16, [x2, #128]
 	add v6.4s, v7.4s, v31.4s
 	umin v7.4s, v7.4s, v6.4s
 	sub v6.4s, v7.4s, v31.4s
+	str q0, [x2, #0]
+	str q16, [x2, #128]
 	umin v7.4s, v7.4s, v6.4s
-	str q7, [x2, #256]
 	add v6.4s, v2.4s, v31.4s
 	umin v2.4s, v2.4s, v6.4s
 	sub v6.4s, v2.4s, v31.4s
 	umin v2.4s, v2.4s, v6.4s
-	str q2, [x2, #384]
 	add v6.4s, v5.4s, v31.4s
 	umin v5.4s, v5.4s, v6.4s
 	sub v6.4s, v5.4s, v31.4s
 	umin v5.4s, v5.4s, v6.4s
-	str q5, [x2, #512]
 	add v6.4s, v4.4s, v31.4s
 	umin v4.4s, v4.4s, v6.4s
+	str q2, [x2, #384]
 	sub v6.4s, v4.4s, v31.4s
 	umin v4.4s, v4.4s, v6.4s
-	str q4, [x2, #640]
+	str q7, [x2, #256]
 	add v6.4s, v3.4s, v31.4s
+	str q4, [x2, #640]
 	umin v3.4s, v3.4s, v6.4s
 	sub v6.4s, v3.4s, v31.4s
 	umin v3.4s, v3.4s, v6.4s
-	str q3, [x2, #768]
 	add v6.4s, v1.4s, v31.4s
 	umin v1.4s, v1.4s, v6.4s
+	str q3, [x2, #768]
 	sub v6.4s, v1.4s, v31.4s
 	umin v1.4s, v1.4s, v6.4s
 	str q1, [x2, #896]
+	str q5, [x2, #512]
 	add x2, x2, #16
 	sub x12, x12, #1
 	cbnz x12, 21b

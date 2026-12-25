@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.AArch64Schedule
 public import VerifiedGarbage.Proof.Framework.AArch64.Interleave
+import VerifiedGarbage.Proof.Framework.Interleave
 
 /-!
 # AArch64: a reordered block runs as the block does
@@ -97,5 +98,12 @@ theorem run_eq {xb : Reg} : ∀ (ks : List Nat) {l : List Instr}, ok xb ks l = t
       rw [funext (tail h.2), eraseIdx_eq]
       conv => rhs; rw [split_at hi]
       exact (run_pull hf (free_indep h.1) s).symm
+
+/-- The reordered block, and code after it. -/
+theorem WP.schedule {xb : Reg} {ks : List Nat} {l rest : List Instr} (h : ok xb ks l = true) {s : State}
+    {Q : State → Prop} (w : WP isa (.block (l ++ rest)) s Q) : WP isa (.block (schedule ks l ++ rest)) s Q := by
+  obtain ⟨t, x, hq⟩ := VG.Interleave.runBlock_of_WP w
+  rw [runBlock_append] at x
+  exact WP.of_runBlock ⟨t, by rw [runBlock_append, funext (run_eq ks h)]; exact x, hq⟩
 
 end VG.AArch64.Schedule

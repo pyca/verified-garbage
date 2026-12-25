@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.AArch64.Schedule
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
@@ -35,6 +36,17 @@ open VG.Proof.MlKem.AArch64 (VChg VMem)
 
 def fiveSliceCode : List Instr := firstLoads ++ fiveCode ++ firstStores
 
+/-- `fiveSliceCode` in the order it runs in. -/
+def fiveSliceOrdered : List Instr :=
+  VG.Impl.AArch64Schedule.schedule VG.Impl.MlDsa.AArch64.Optimized.Inverse.firstOrder fiveSliceCode
+
+theorem firstBlock_eq : VG.Impl.MlDsa.AArch64.Optimized.Inverse.firstBlock=fiveSliceOrdered ++ firstAdvance := by
+  rw [fiveSliceOrdered,fiveSliceCode,← firstSlice_eq]
+  rfl
+
+private theorem firstOrder_ok : Schedule.ok .x0 VG.Impl.MlDsa.AArch64.Optimized.Inverse.firstOrder fiveSliceCode=true := by
+  decide +kernel
+
 def fiveSliceMem (u : Nat) (s : State) : Mem :=
   writeBank (fiveValues u (readBank s.mem (s.gpr .x0) 16)) (s.gpr .x0) 16 s.mem
 
@@ -46,7 +58,8 @@ theorem fiveSlice_ok (u : Nat) {s : State} {rest : List Instr} {Q : State → Pr
     (hr : ∀ i : Fin 8, InRegions (s.rd++s.wr) (s.gpr .x0+BitVec.ofNat 64 (16*i.val)) 16)
     (hw : ∀ i : Fin 8, InRegions s.wr (s.gpr .x0+BitVec.ofNat 64 (16*i.val)) 16)
     (k : ∀ t, (∃ mid, VChg runRegs s mid ∧ VMem mid t (fiveSliceMem u s)) → WP isa (.block rest) t Q) :
-    WP isa (.block (fiveSliceCode ++ rest)) s Q := by
+    WP isa (.block (fiveSliceOrdered ++ rest)) s Q := by
+  refine Schedule.WP.schedule firstOrder_ok ?_
   have ho : ∀ i : Fin 8, (16*i.val)%16=0 ∧ 16*i.val<65536 := by intro i; omega_using []
   have hsub : ((bankLoads Alloc.first.regs 16).map Prod.fst)⊆runRegs := by decide +kernel
   simp only [fiveSliceCode,firstLoads_eq,firstStores_eq,List.append_assoc]
@@ -122,7 +135,7 @@ theorem firstLoop_ok {s : State}
       ((s.gpr .x0+BitVec.ofNat 64 (128*u))+BitVec.ofNat 64 (16*i.val)) 16)
     (hw : ∀ u<8, ∀ i : Fin 8, InRegions s.wr
       ((s.gpr .x0+BitVec.ofNat 64 (128*u))+BitVec.ofNat 64 (16*i.val)) 16) :
-    WP isa (.loop (.block (fiveSliceCode++firstAdvance)) (.nonzero .x .x11)) s fun t =>
+    WP isa (.loop (.block (fiveSliceOrdered++firstAdvance)) (.nonzero .x .x11)) s fun t =>
       Keep [.x0,.x1,.x11] s t ∧ (∀ e<4, vword (t.v .v31) e=8380417#32) ∧
       t.gpr .x0=s.gpr .x0+1024 ∧ t.gpr .x1=s.gpr .x1+3840 ∧
       t.mem=firstPassMem s.mem (s.gpr .x0) 8 := by
@@ -216,7 +229,7 @@ theorem finalLoop_ok {s : State} (hf : FinalRoots s) (hs : ScaleRoots s)
       ((s.gpr .x2+BitVec.ofNat 64 (16*u))+BitVec.ofNat 64 (128*i.val)) 16)
     (hw : ∀ u<8, ∀ i : Fin 8, InRegions s.wr
       ((s.gpr .x2+BitVec.ofNat 64 (16*u))+BitVec.ofNat 64 (128*i.val)) 16) :
-    WP isa (.loop (.block (finalSliceCode++finalAdvance)) (.nonzero .x .x12)) s fun t =>
+    WP isa (.loop (.block (finalSliceOrdered++finalAdvance)) (.nonzero .x .x12)) s fun t =>
       Keep [.x2,.x12] s t ∧ (∀ r∈finalConstants, t.v r=s.v r) ∧
       t.gpr .x2=s.gpr .x2+128 ∧ t.mem=finalPassMem s.mem (s.gpr .x2) (s.v .v31) 8 := by
   let I := fun u t => Keep [.x2,.x12] s t ∧ (∀ r∈finalConstants, t.v r=s.v r) ∧
@@ -569,14 +582,13 @@ theorem qVector_eq {v : BitVec 128} (h : ∀ e<4, vword v e=8380417#32) :
 
 theorem core_eq : VG.Impl.MlDsa.AArch64.Optimized.Inverse.core=
     .seq (.block firstInit) (.seq
-      (.loop (.block (fiveSliceCode++firstAdvance)) (.nonzero .x .x11))
-      (.seq (.block middleCode) (.loop (.block (finalSliceCode++finalAdvance)) (.nonzero .x .x12)))) := by
+      (.loop (.block (fiveSliceOrdered++firstAdvance)) (.nonzero .x .x11))
+      (.seq (.block middleCode) (.loop (.block (finalSliceOrdered++finalAdvance)) (.nonzero .x .x12)))) := by
   have h : VG.Impl.MlDsa.AArch64.Optimized.Inverse.core=
       .seq (.block firstInit) (.seq
         (.loop (.block VG.Impl.MlDsa.AArch64.Optimized.Inverse.firstBlock) (.nonzero .x .x11))
         (.seq (.block middleCode) (.loop (.block VG.Impl.MlDsa.AArch64.Optimized.Inverse.finalBody) (.nonzero .x .x12)))) := by rfl
   rw [h,firstBlock_eq,finalBody_eq]
-  rfl
 
 /-- The standalone inverse executes the selected two-pass memory transform.
 Only table and buffer accessibility are required at this machine boundary. -/

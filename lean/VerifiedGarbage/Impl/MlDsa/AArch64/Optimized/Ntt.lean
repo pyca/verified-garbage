@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.AArch64Schedule
 public import VerifiedGarbage.Impl.AArch64Weave
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Neon.Vec
 public import VerifiedGarbage.Spec.MlDsa
@@ -11,6 +12,7 @@ namespace VG.Impl.MlDsa.AArch64.Optimized.Ntt
 open VG VG.AArch64
 open VG.Impl.MlKem.AArch64 (mov)
 open VG.Impl.MlDsa.AArch64.Arith (movW)
+open VG.Impl.AArch64Schedule (schedule)
 open VG.Impl.AArch64Weave (weave)
 open VG.Impl.MlDsa.AArch64.Arith
 
@@ -91,13 +93,23 @@ def outerPair (src : Reg) : List Instr :=
  weave (loads evenRegs src 0 128) (loads outerOdd src 16 128) ++ outerSteps evenRegs outerOdd steps ++
  weave (stores (afterSteps evenRegs steps) .x2 0 128) (stores (afterSteps outerOdd steps) .x2 16 128)
 
+/-- The order the instructions of `outerPair` run in (`schedule`), found by timing many on Neoverse cores. -/
+def outerOrder : List Nat :=
+  [12, 9, 12, 9, 3, 11, 5, 7, 6, 2, 3, 0, 1, 1, 3, 2, 2, 2, 0, 2, 1, 1, 1, 2, 3, 1, 3, 4, 1, 4, 1, 1, 1, 2, 3,
+    1, 0, 0, 1, 2, 3, 0, 0, 0, 1, 2, 3, 4, 0, 0, 0, 0, 0, 6, 6, 6, 1, 0, 0, 1, 2, 3, 0, 0, 0, 1, 2, 3, 0, 3, 0,
+    3, 4, 0, 0, 0, 6, 0, 5, 5, 0, 0, 1, 2, 3, 0, 0, 0, 0, 0, 1, 2, 3, 4, 0, 0, 0, 0, 7, 0, 1, 5, 5, 0, 0, 1, 2,
+    3, 0, 0, 0, 7, 0, 6, 1, 0, 0, 1, 2, 2, 3, 0, 0, 0, 0, 1, 5, 5, 5, 0, 0, 1, 2, 0, 0, 0, 8, 1, 22, 22, 20,
+    20, 19, 19, 20, 0, 0, 0, 1, 0, 17, 2, 2, 15, 12, 0, 1, 0, 0, 8, 0, 7, 1, 2, 3, 6, 4]
+
+def outerBody (src : Reg) : List Instr := schedule outerOrder (outerPair src)
+
 def outerRenamed : Prog isa :=
  .seq (.block [mov .x2 .x0,.movz .x .x5 4 0]) <|
- .loop (.block (outerPair .x2 ++ [.addImm .x .x2 .x2 32,.subImm .x .x5 .x5 1])) (.nonzero .x .x5)
+ .loop (.block (outerBody .x2 ++ [.addImm .x .x2 .x2 32,.subImm .x .x5 .x5 1])) (.nonzero .x .x5)
 
 def outerOut : Prog isa :=
  .seq (.block [mov .x2 .x0,.movz .x .x5 4 0]) <|
- .loop (.block (outerPair .x11 ++
+ .loop (.block (outerBody .x11 ++
   [.addImm .x .x2 .x2 32,.addImm .x .x11 .x11 32,.subImm .x .x5 .x5 1])) (.nonzero .x .x5)
 
 /-! The last five layers: slices of 128 contiguous bytes, whose roots are the
@@ -149,9 +161,24 @@ def innerPair : List Instr :=
  weave (innerSlice evenRegs 0 0) (innerSlice oddRegs 128 480) ++
  (stores (fiveRegs evenRegs) .x2 0 16 ++ stores (fiveRegs oddRegs) .x2 128 16)
 
+/-- The order the instructions of `innerPair` run in, found likewise. -/
+def innerOrder : List Nat :=
+  [18, 11, 1, 15, 7, 8, 11, 1, 11, 6, 2, 1, 5, 2, 4, 6, 5, 4, 1, 3, 0, 3, 4, 5, 2, 2, 2, 2, 3, 2, 2, 3, 4, 5,
+    2, 1, 1, 1, 1, 1, 2, 3, 1, 1, 2, 3, 4, 5, 1, 1, 12, 1, 9, 1, 1, 1, 1, 1, 0, 1, 4, 2, 2, 3, 0, 0, 0, 0, 0,
+    0, 0, 1, 2, 0, 0, 1, 2, 0, 6, 0, 5, 0, 0, 1, 2, 3, 0, 3, 0, 3, 4, 0, 0, 0, 0, 1, 2, 13, 0, 2, 0, 2, 0, 2,
+    3, 6, 0, 0, 4, 2, 14, 4, 11, 0, 0, 1, 0, 0, 6, 0, 0, 1, 0, 0, 0, 1, 12, 2, 3, 0, 0, 8, 0, 6, 0, 1, 0, 2, 0,
+    1, 0, 1, 0, 1, 0, 0, 0, 5, 3, 0, 1, 2, 0, 1, 2, 1, 0, 0, 9, 7, 0, 1, 2, 5, 0, 0, 0, 3, 1, 3, 1, 13, 1, 1,
+    2, 0, 0, 6, 1, 0, 0, 1, 0, 0, 2, 2, 2, 3, 4, 13, 11, 2, 1, 1, 2, 3, 7, 0, 0, 0, 1, 0, 2, 0, 2, 0, 2, 0, 0,
+    1, 8, 0, 0, 6, 0, 1, 2, 0, 0, 3, 4, 2, 0, 1, 1, 0, 0, 1, 8, 0, 0, 6, 0, 1, 0, 1, 4, 0, 0, 2, 0, 0, 0, 1, 2,
+    9, 10, 0, 0, 0, 7, 6, 0, 1, 2, 0, 0, 1, 2, 0, 2, 13, 3, 10, 0, 0, 0, 8, 1, 0, 0, 4, 1, 2, 0, 0, 0, 1, 2, 3,
+    0, 0, 0, 10, 1, 6, 0, 5, 1, 0, 1, 3, 4, 2, 4, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 16, 2, 3, 0, 0, 13, 0,
+    11, 1, 0, 1, 13, 0, 1, 11, 0, 6, 6, 0, 8, 0, 3, 1, 3, 2, 0, 3, 0, 3, 2, 1]
+
+def innerBody : List Instr := schedule innerOrder innerPair
+
 def renFive : Prog isa :=
  .seq (.block [mov .x2 .x0,mov .x3 .x1,.movz .x .x10 4 0]) <|
- .loop (.block (innerPair ++
+ .loop (.block (innerBody ++
   [.addImm .x .x2 .x2 256,.addImm .x .x3 .x3 960,.subImm .x .x10 .x10 1])) (.nonzero .x .x10)
 
 def renamedNtt : Prog isa := .seq (.block fastConsts) (.seq outerRenamed renFive)

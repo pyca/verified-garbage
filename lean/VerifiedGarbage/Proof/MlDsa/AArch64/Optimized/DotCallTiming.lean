@@ -15,6 +15,7 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Slice
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseCore
+import VerifiedGarbage.Proof.Framework.AArch64.Schedule
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
@@ -518,6 +519,19 @@ open VG.Impl.MlDsa.AArch64.Optimized.Inverse (Alloc localOffset)
 /-- Raw product loads feed the inverse directly in registers. -/
 def dotFiveCode (n : Nat) : List Instr := inverseDotLoads n ++ fiveCode ++ firstStores
 
+/-- `dotFiveCode` in the order it runs in. -/
+def dotFiveOrdered (n : Nat) : List Instr := VG.Impl.AArch64Schedule.schedule (VG.Impl.MlDsa.AArch64.Optimized.DotInverse.order n) (dotFiveCode n)
+
+private theorem dotOrder_ok (n : Nat) : Schedule.ok .x0 (VG.Impl.MlDsa.AArch64.Optimized.DotInverse.order n) (dotFiveCode n)=true := by
+  unfold VG.Impl.MlDsa.AArch64.Optimized.DotInverse.order
+  split
+  · subst n; decide +kernel
+  split
+  · subst n; decide +kernel
+  split
+  · subst n; decide +kernel
+  rfl
+
 /-- What a block of the first pass writes: the inverse's registers, and the products'. -/
 def dotRegs : List VReg := runRegs++[.v17,.v18,.v19]
 
@@ -532,7 +546,8 @@ theorem dotFive_ok {n : Nat} (hn : 0<n) (hn7 : n≤8) (u : Nat) {s : State} {v :
     {rest : List Instr} {Q : State → Prop}
     (k : ∀ t, (∃ mid, VChg dotRegs s mid ∧ VMem mid t
       (writeBank (fiveValues u v) (s.gpr .x0) 16 s.mem)) → WP isa (.block rest) t Q) :
-    WP isa (.block (dotFiveCode n ++ rest)) s Q := by
+    WP isa (.block (dotFiveOrdered n ++ rest)) s Q := by
+  refine Schedule.WP.schedule (dotOrder_ok n) ?_
   simp only [dotFiveCode,List.append_assoc]
   refine inverseDotLoads_ok hn hn7 hc hr fun s₁ hc₁ _ hv₁ => ?_
   have hc₁' : VChg dotRegs s s₁ := hc₁.mono (by decide)
@@ -582,9 +597,9 @@ theorem dotAdvance_ok (s : State) :
 
 theorem dotFirstBlock_eq (count : Nat) :
     VG.Impl.MlDsa.AArch64.Optimized.DotInverse.firstBlock count=
-      dotFiveCode count++VG.Impl.MlDsa.AArch64.Optimized.DotInverse.firstAdvance := by
-  simp only [VG.Impl.MlDsa.AArch64.Optimized.DotInverse.firstBlock,firstArithmetic_eq,
-    dotFiveCode,List.append_assoc]
+      dotFiveOrdered count++VG.Impl.MlDsa.AArch64.Optimized.DotInverse.firstAdvance := by
+  simp only [VG.Impl.MlDsa.AArch64.Optimized.DotInverse.firstBlock,VG.Impl.MlDsa.AArch64.Optimized.DotInverse.firstSlice,
+    firstArithmetic_eq,dotFiveOrdered,dotFiveCode,List.append_assoc]
 
 /-- The complete first pass, retaining exact input/output cursors. -/
 theorem dotLoop_ok {count : Nat} (hn : 0<count) (hn7 : count≤8) {s : State}
@@ -697,7 +712,7 @@ def dotInverseMem (m : Mem) (p a b : Addr) (count : Nat) : Mem :=
 theorem dotCore_eq (count : Nat) : VG.Impl.MlDsa.AArch64.Optimized.DotInverse.core count=
     .seq (.block VG.Impl.MlDsa.AArch64.Optimized.DotInverse.setup) (.seq
       (.loop (.block (VG.Impl.MlDsa.AArch64.Optimized.DotInverse.firstBlock count)) (.nonzero .x .x11))
-      (.seq (.block middleCode) (.loop (.block (finalSliceCode++finalAdvance)) (.nonzero .x .x12)))) := by
+      (.seq (.block middleCode) (.loop (.block (finalSliceOrdered++finalAdvance)) (.nonzero .x .x12)))) := by
   unfold VG.Impl.MlDsa.AArch64.Optimized.DotInverse.core
   rw [finalBody_eq]
   rfl

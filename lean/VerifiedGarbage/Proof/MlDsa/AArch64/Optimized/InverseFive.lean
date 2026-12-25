@@ -241,9 +241,8 @@ def firstAdvance : List Instr := [.addImm .x .x0 .x0 128,.addImm .x .x1 .x1 480,
 theorem firstArithmetic_eq : VG.Impl.MlDsa.AArch64.Optimized.Inverse.firstArithmetic=
     fiveCode ++ firstStores := by kernel_rfl
 
-theorem firstBlock_eq : VG.Impl.MlDsa.AArch64.Optimized.Inverse.firstBlock=
-    firstLoads ++ fiveCode ++ firstStores ++ firstAdvance := by
-  rw [List.append_assoc firstLoads,← firstArithmetic_eq]
+theorem firstSlice_eq : VG.Impl.MlDsa.AArch64.Optimized.Inverse.firstSlice=firstLoads ++ fiveCode ++ firstStores := by
+  rw [List.append_assoc,← firstArithmetic_eq]
   rfl
 
 end VG.Proof.MlDsa.AArch64.Optimized.Inverse
