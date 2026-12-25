@@ -433,7 +433,7 @@ def cntInit : List Instr := [.mov32 .rax (.imm (C.passes : Int)), .xop (.movq .x
 
 /-- The count of passes left, down by one, through `rax` (free between passes), which leaves `ZF`
 set at zero. -/
-def cntDec : List Instr := [.vmovqR .rax .xmm1, .alu .sub .rax (.imm 1), .xop (.movq .xmm1 .rax)]
+def cntDec : List Instr := [.movqR .rax .xmm1, .alu .sub .rax (.imm 1), .xop (.movq .xmm1 .rax)]
 
 /-- The inversion. -/
 def code : Prog isa :=

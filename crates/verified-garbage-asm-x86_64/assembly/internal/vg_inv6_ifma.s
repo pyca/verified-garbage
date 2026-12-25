@@ -15,7 +15,6 @@ vg_inv6_ifma:
 	mov QWORD PTR [rdi+136], rax
 	movabs rax, 1152921504606846976
 	mov QWORD PTR [rdi], rax
-	mov QWORD PTR [rdi+8], 18
 	movabs rax, 4503599627370495
 	vmovq xmm26, rax
 	vpbroadcastq ymm26, xmm26
@@ -264,6 +263,8 @@ vg_inv6_ifma:
 	or rbx, QWORD PTR [rdi]
 	xor r11d, r11d
 	xor r10d, r10d
+	mov eax, 18
+	movq xmm1, rax
 20:
 	mov rax, r9
 	test rbx, 128
@@ -1419,9 +1420,9 @@ vg_inv6_ifma:
 	or rbx, QWORD PTR [rdi]
 	mov r11, QWORD PTR [rdi+16]
 	xor r10d, r10d
-	mov rax, QWORD PTR [rdi+8]
+	movq rax, xmm1
 	sub rax, 1
-	mov QWORD PTR [rdi+8], rax
+	movq xmm1, rax
 	jne 20b
 	vmovdqu64 ymm17, YMMWORD PTR [rdi+160]
 	vmovdqu64 ymm18, YMMWORD PTR [rdi+192]

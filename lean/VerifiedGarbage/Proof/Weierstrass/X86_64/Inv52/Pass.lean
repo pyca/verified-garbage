@@ -745,9 +745,9 @@ theorem ofNat_sub_one {m : Nat} (h1 : 1 ≤ m) (h2 : m < 2 ^ 64) :
   rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, show (1 : BitVec 64).toNat = 1 from rfl]
   omega
 
-theorem qword_movq64 (v : BitVec 64) : qword ((0 : BitVec 64) ++ v) 0 = v := by
+theorem qword_movq64 (v : BitVec 64) : ((0 : BitVec 64) ++ v).extractLsb' 0 64 = v := by
   apply BitVec.eq_of_getLsbD_eq; intro j hj
-  rw [qword, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
+  rw [BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
   simp [hj]
 
 theorem vy_setXmm1 (s : State) (v : BitVec 128) {r : VReg} (h : r ≠ .lo .xmm1) :
@@ -762,7 +762,7 @@ theorem ex_movq (d : XReg) (r : Reg) (s : State) :
     (XOp.movq d r).exec s = s.setXmm d ((0 : BitVec 64) ++ s.gpr r) := rfl
 
 /-- The count of passes, in `xmm1`. -/
-def Cnt (s : State) (m : Nat) : Prop := qword (s.xmm .xmm1) 0 = BitVec.ofNat 64 m
+def Cnt (s : State) (m : Nat) : Prop := (s.xmm .xmm1).extractLsb' 0 64 = BitVec.ofNat 64 m
 
 /-- The counter's decrement. -/
 theorem dec_ok {s : State} {m : Nat} (h1 : 1 ≤ m) (h2 : m < 2 ^ 64) (hc : Cnt s m) :
