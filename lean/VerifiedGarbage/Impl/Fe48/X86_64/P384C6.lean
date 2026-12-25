@@ -437,17 +437,22 @@ def digits (ub : Nat) : Prog isa :=
 def tab : List (Nat × Nat) :=
   [(4576, 5856), (1664, 3008), (7904, 3552), (7392, 6880), (5088, 7648), (5600, 2496), (6368, 6112), (3296, 6624)]
 
+/-- The scalar part: `k7` from bit 5 of column `rcx`'s digit, and `rcx = 2 ^ idx` from its low 5 bits. -/
+def selScal : List Instr :=
+  [.movzx8 .rax { base := .rdi, index := some .rcx, disp := MK },
+   .mov .rdx (.reg .rax), .shift .shr .rdx 5, .alu .sub .rdx (.imm 1), .alu .and .rdx (.imm 15), .kmovwK .k7 .rdx,
+   .alu .and .rax (.imm 31), .mov32 .rcx (.imm 1), .shiftx .shlx .rcx .rcx .rax]
+
+/-- Slot pair `t`'s mask: lane `j` all ones where `2 ^ idx` has bit `4 t + j`. -/
+def selMask (t : Nat) : List Instr :=
+  [.evLoad (vreg (21 + t)) (at_ .r9 (32 * t)), .eop (.bin .vpandq (vreg (21 + t)) (vreg (21 + t)) (vreg 20)),
+   .eop (.bin .vpsubq (vreg (21 + t)) (vreg 19) (vreg (21 + t))), .eop (.vpsraq (vreg (21 + t)) (vreg (21 + t)) 63)]
+
 /-- The masks of column `rcx`'s digit: `k7` all lanes for a negative one, `ymm21 + t` lane `j` all ones where the
 index is `4 t + j`. -/
 def selMasks : List Instr :=
-  [.movzx8 .rax { base := .rdi, index := some .rcx, disp := MK },
-   .mov .rdx (.reg .rax), .shift .shr .rdx 5, .alu .sub .rdx (.imm 1), .alu .and .rdx (.imm 15), .kmovwK .k7 .rdx,
-   .alu .and .rax (.imm 31), .mov32 .rcx (.imm 1), .shiftx .shlx .rcx .rcx .rax,
-   .eop (.vmovq (vreg 20) .rcx), .eop (.vpbroadcastq (vreg 20) (vreg 20)),
-   .eop (.bin .vpxorq (vreg 19) (vreg 19) (vreg 19)), .leaSym .r9 selName] ++
-  (List.range 8).flatMap fun t =>
-    [.evLoad (vreg (21 + t)) (at_ .r9 (32 * t)), .eop (.bin .vpandq (vreg (21 + t)) (vreg (21 + t)) (vreg 20)),
-     .eop (.bin .vpsubq (vreg (21 + t)) (vreg 19) (vreg (21 + t))), .eop (.vpsraq (vreg (21 + t)) (vreg (21 + t)) 63)]
+  selScal ++ [.eop (.vmovq (vreg 20) .rcx), .eop (.vpbroadcastq (vreg 20) (vreg 20)),
+   .eop (.bin .vpxorq (vreg 19) (vreg 19) (vreg 19)), .leaSym .r9 selName] ++ (List.range 8).flatMap selMask
 
 /-- Slot pair `t` of the table, at `r11`, under its mask (`vreg (21 + t)`), into `ymm16` (`x`) and `ymm17` (`n`). -/
 def selTerm (t : Nat) : List Instr :=

@@ -268,7 +268,7 @@ end Ops
 /-! ## One limb -/
 
 section Limb
-open VG.Impl.Fe48.X86_64.P384C6 (selTerm selRed selLimb tab CS)
+open VG.Impl.Fe48.X86_64.P384C6 (selTerm selRed selLimb tab CS MK selScal selMask selMasks selName)
 variable {s₀ : State} {is : List Instr} {P : State → Prop}
 
 theorem Same.ea {s t : State} (h : Same s t) (m : MemOp) : t.ea m = s.ea m := by
@@ -435,6 +435,89 @@ theorem pick (X : Nat → Nat → BitVec 64) {idx : Nat} (hi : idx < 32) {q : Na
     simp only [redQ, s78_2, s78_3, s177_2, s177_3, L 0 (by decide), L 1 (by decide), L 2 (by decide), L 3 (by decide)] <;>
     rcases (by omega : idx % 4 = 0 ∨ idx % 4 = 1 ∨ idx % 4 = 2 ∨ idx % 4 = 3) with h | h | h | h <;>
     simp [h]
+
+/-! ## The masks -/
+
+theorem qv_setReg (t : State) (r : Reg) (x : BitVec 64) (d : VReg) (k : Nat) : qv (t.setReg r x) d k = qv t d k := by
+  cases d <;> rfl
+
+theorem qv_setK (t : State) (kr : KReg) (x : BitVec 64) (d : VReg) (k : Nat) : qv (t.setK kr x) d k = qv t d k := by
+  cases d <;> rfl
+
+theorem qv_setFlags (t : State) (c o z g : Option Bool) (d : VReg) (k : Nat) : qv (t.setFlags c o z g) d k = qv t d k := by
+  cases d <;> rfl
+
+theorem setK_gpr (t : State) (kr : KReg) (x : BitVec 64) : (t.setK kr x).gpr = t.gpr := rfl
+theorem setK_mem (t : State) (kr : KReg) (x : BitVec 64) : (t.setK kr x).mem = t.mem := rfl
+theorem setK_rd (t : State) (kr : KReg) (x : BitVec 64) : (t.setK kr x).rd = t.rd := rfl
+theorem setK_wr (t : State) (kr : KReg) (x : BitVec 64) : (t.setK kr x).wr = t.wr := rfl
+theorem setK_kreg (t : State) (kr k' : KReg) (x : BitVec 64) : (t.setK kr x).kreg k' = if k' = kr then x else t.kreg k' := rfl
+theorem setReg_kreg (t : State) (r : Reg) (x : BitVec 64) : (t.setReg r x).kreg = t.kreg := by cases r <;> rfl
+theorem setK_syms (t : State) (kr : KReg) (x : BitVec 64) : (t.setK kr x).syms = t.syms := rfl
+theorem setReg_syms (t : State) (r : Reg) (x : BitVec 64) : (t.setReg r x).syms = t.syms := by cases r <;> rfl
+theorem setFlags_syms (t : State) (c o z g : Option Bool) : (t.setFlags c o z g).syms = t.syms := rfl
+theorem setFlags_kreg (t : State) (c o z g : Option Bool) : (t.setFlags c o z g).kreg = t.kreg := rfl
+
+/-- The digit byte's place. -/
+def dgM : MemOp := { base := .rdi, index := some .rcx, disp := MK }
+
+theorem scal_ok {s : State} {v : Nat} (hv64 : v < 64) (hrd : InRegions (s.rd ++ s.wr) (s.ea dgM) 1)
+    (hv : s.mem (s.ea dgM) = BitVec.ofNat 8 v) :
+    WP isa (.block selScal) s fun t =>
+      t.gpr .rcx = BitVec.ofNat 64 (2 ^ (v % 32)) ∧ (∀ q < 4, (t.kreg .k7).getLsbD q = decide (v < 32)) ∧
+      (∀ kr, kr ≠ .k7 → t.kreg kr = s.kreg kr) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.syms = s.syms ∧
+      (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → t.gpr r = s.gpr r) ∧ ∀ d k, qv t d k = qv s d k := by
+  have e1 : ∀ v < 64, ∀ q < 4, (kmovw (BitVec.setWidth 64 (BitVec.ofNat 8 v) >>> 5 - 1 &&& BitVec.signExtend 64
+      (15 : BitVec 32))).getLsbD q = decide (v < 32) := by decide +kernel
+  have e2 : ∀ v < 64, ShiftxOp.shlx.var.eval (BitVec.setWidth 64 (1 : BitVec 32))
+      ((BitVec.setWidth 64 (BitVec.ofNat 8 v) &&& BitVec.signExtend 64 (31 : BitVec 32)).toNat % 64) =
+      BitVec.ofNat 64 (2 ^ (v % 32)) := by decide +kernel
+  simp only [selScal, dgM] at hrd hv ⊢
+  xrun [hrd, hv, setK_gpr, setK_mem, setK_rd, setK_wr, setK_kreg, setReg_kreg, setFlags_kreg, qv_setReg, qv_setK,
+    qv_setFlags, execShiftx, setK_syms, setReg_syms, setFlags_syms]
+  exact ⟨e2 v hv64, e1 v hv64, fun kr h => by simp only [h, ↓reduceIte], fun r h1 h2 h3 => by simp only [h1, h2, h3, ↓reduceIte],
+    fun _ _ => trivial⟩
+
+theorem oneHot_eq : ∀ j < 32, ∀ i < 32, (0 - (BitVec.ofNat 64 (2 ^ i) &&& BitVec.ofNat 64 (2 ^ j))).sshiftRight 63 =
+    if i = j then BitVec.allOnes 64 else 0 := by decide +kernel
+
+/-- The select table: word `i` is `2 ^ i`, readable. -/
+def SelOk (s : State) : Prop :=
+  (∀ t < 8, InRegions (s.rd ++ s.wr) (s.syms selName + BitVec.ofNat 64 (32 * t)) 32) ∧
+    ∀ i < 32, s.mem.readW (s.syms selName + BitVec.ofNat 64 (8 * i)) 64 = BitVec.ofNat 64 (2 ^ i)
+
+theorem maskT_ok {j : Nat} (hj : j < 32) {s₀ : State} (hS : SelOk s₀) (h9 : s₀.gpr .r9 = s₀.syms selName) :
+    ∀ (l : List Nat), (∀ t ∈ l, t < 8) →
+    ∀ {s : State} {E : Nat → Nat → BitVec 64}, Same s₀ s → RA s E → (∀ q < 4, E 20 q = BitVec.ofNat 64 (2 ^ j)) →
+    (∀ q, E 19 q = 0) →
+    (∀ t E', Same s₀ t → RA t E' → (∀ n, (∀ u ∈ l, n ≠ 21 + u) → E' n = E n) →
+      (∀ u ∈ l, ∀ q < 4, E' (21 + u) q = oneHot j u q) → WP isa (.block is) t P) →
+    WP isa (.block ((l.flatMap selMask) ++ is)) s P
+  | [], _, s, E, h0, h, _, _, k => k s E h0 h (fun _ _ => rfl) (fun _ h => absurd h List.not_mem_nil)
+  | t :: l, hl, s, E, h0, h, h20, h19, k => by
+    have ht : t < 8 := hl t List.mem_cons_self
+    simp only [List.flatMap_cons, selMask, List.cons_append, List.nil_append]
+    have ea : s.ea (at_ .r9 (32 * t)) = s₀.syms selName + BitVec.ofNat 64 (32 * t) := by rw [ea_at, h0.gpr, h9]
+    refine stLoad (d := 21 + t) (by omega) (by rw [ea, h0.rd, h0.wr]; exact hS.1 t ht) h0 h fun s1 h1 r1 => ?_
+    refine stAnd (d := 21 + t) (a := 21 + t) (b := 20) (by omega) (by omega) (by decide) h1 r1 fun s2 h2 r2 => ?_
+    refine stSub (d := 21 + t) (a := 19) (b := 21 + t) (by omega) (by decide) (by omega) h2 r2 fun s3 h3 r3 => ?_
+    refine stSra (d := 21 + t) (a := 21 + t) (by omega) (by omega) h3 r3 fun s4 h4 r4 => ?_
+    refine maskT_ok hj hS h9 l (fun u hu => hl u (List.mem_cons_of_mem _ hu)) h4 r4 (fun q hq => ?_) (fun q => ?_)
+      fun u E' hu hE' hf hv => k u E' hu hE' (fun n hn => ?_) (fun u' hu' q hq => ?_)
+    · simp only [updE, show (20 : Nat) ≠ 21 + t by omega, ↓reduceIte]; exact h20 q hq
+    · simp only [updE, show (19 : Nat) ≠ 21 + t by omega, ↓reduceIte]; exact h19 q
+    · rw [hf n fun u hu => hn u (List.mem_cons_of_mem _ hu)]
+      simp only [updE, hn t List.mem_cons_self, ↓reduceIte]
+    · rcases List.mem_cons.1 hu' with rfl | hu'
+      · by_cases e : u' ∈ l
+        · exact hv u' e q hq
+        · rw [hf _ fun w hw h => e (by rw [show u' = w by omega]; exact hw)]
+          simp only [updE, ↓reduceIte, show (20 : Nat) ≠ 21 + u' by omega, show (19 : Nat) ≠ 21 + u' by omega, h0.mem,
+            ea, h19, h20 q hq]
+          rw [BitVec.add_assoc, ← BitVec.ofNat_add, show 32 * u' + 8 * q = 8 * (4 * u' + q) by omega,
+            hS.2 _ (by omega), oneHot_eq j hj _ (by omega)]
+          rfl
+      · exact hv u' hu' q hq
 
 end Limb
 
