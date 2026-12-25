@@ -24,7 +24,7 @@ open VG VG.AArch64
 open VG.Proof.Fe58.AArch64 (T M Kp)
 open VG.Proof.Fe58.AArch64.Comb (Tn)
 open VG.Proof.P384.AArch64 (wv)
-open VG.Proof.P384.AArch64.TreeLook (iw ent LW LP Ix mvX mvY mvS mvR moveSigned_ok look_ok idxs_ok ixW wg set_g set_v set_w set_e set_c setV_g setV_c setV_w setV_e
+open VG.Proof.P384.AArch64.TreeLook (iw iw_congr ent LW LP Ix mvX mvY mvS mvR moveSigned_ok look_ok idxs_ok ixW wg set_g set_v set_w set_e set_c setV_g setV_c setV_w setV_e
   setV_v movz_ex subImm_ex addImm_ex)
 open VG.Impl.P384.AArch64.Tree (setJ next)
 
@@ -446,6 +446,105 @@ theorem tail_ok (H : Crv C) {B : Nat} {hxy : Nat → Nat → Nat × Nat} {m₀ m
       rcases hm with rfl | rfl <;> exact absurd hz (by decide))]
     exact I.fv z hz
   · rw [w5, w4 _ (by omega)]; exact I.fw i hi
+
+theorem un_lo {τ : Addr} {m0 m : M} {n : Nat} (L : LW τ m0 n m) (hn : n ≤ 24) {i : Nat} (hi : i < 178 ∨ 466 ≤ i) :
+    m.w i = m0.w i :=
+  L.un i fun n' hn' i' hi' h hh => by omega
+
+theorem x16_eq : ∀ j < 12, (BitVec.ofNat 64 j - BitVec.ofNat 64 5 = 0 ↔ j = 5) := by decide
+
+theorem sub_not {l1 l2 : List Reg} (h : ∀ r ∈ l1, r ∈ l2) {r : Reg} (hr : r ∉ l2) : r ∉ l1 := fun h' => hr (h r h')
+
+theorem slw {m m' : M} {n : Nat} (h : ∀ i, 6 * n ≤ i → i < 6 * n + 12 → m'.w i = m.w i) : sl m' n = sl m n := by
+  unfold sl; exact VG.Proof.P384.AArch64.wv_congr fun i h1 h2 => h i h1 (by split at h2 <;> omega)
+
+/-- A column after the first. -/
+theorem body_ok (H : Crv C) {B : Nat} {hxy : Nat → Nat → Nat × Nat}
+    (hT : ∀ c < 4, ∀ x < 128, (hxy c x).1 < p ∧ (hxy c x).2 < p) {m₀ : M} (Tt : TT b m₀.e (m₀.e.sy "VG_P384_TREE") hxy)
+    {m : M} {j : Nat} (hj : j < 12) (I : LS (b := b) C B hxy m₀ j m) :
+    T b (.seq (.block (VG.Impl.P384.AArch64.Tree.moveSigned true ++ [.umov .x .x2 .v30 0, .subImm .x .x16 .x2 5])) <|
+      .seq (.ite (.nonzero .x .x16) (.block []) (.seq (.block (VG.Impl.P384.AArch64.Tree.idxs 1)) VG.Impl.P384.AArch64.Tree.look)) <|
+      .seq col (.block VG.Impl.P384.AArch64.Tree.next)) m
+      fun m' => LS (b := b) C B hxy m₀ (j + 1) m' ∧ (m'.g .x16 = 0 ↔ j = 11) := by
+  have hj1 := I.j1.1
+  refine T.seq (T.app (T.mono (T.env' (mv_ok (C := C) H.p hT hj (decide_eq_true (by omega)).symm I.x0 I.j30 I.dg
+    (I.win j (Nat.le_refl _) hj (by omega)))) fun m1 ⟨⟨S1, k1⟩, e1⟩ => ?_))
+  refine T.cons (m' := m1.set .x2 ((m1.v .v30).extractLsb' (64 * 0) 64)) rfl (T.cons (subImm_ex _ _ (by decide) _) (T.nil ?_))
+  obtain ⟨m2, hm2⟩ : ∃ m2, (m1.set .x2 ((m1.v .v30).extractLsb' (64 * 0) 64)).set .x16
+      ((m1.set .x2 ((m1.v .v30).extractLsb' (64 * 0) 64)).g .x2 - BitVec.ofNat 64 5) = m2 := ⟨_, rfl⟩
+  rw [hm2]
+  have v2 : m2.v = m.v := by rw [← hm2, set_v, set_v, k1.v]
+  have w2 : ∀ i, 48 ≤ i → m2.w i = m.w i := fun i hi => by rw [← hm2, set_w, set_w, k1.w i (by omega)]
+  have g2 : ∀ r, r ∉ stepR → m2.g r = m₀.g r := fun r hr => by
+    have n16 : r ≠ .x16 := fun e => hr (by rw [e]; decide)
+    have n2 : r ≠ .x2 := fun e => hr (by rw [e]; decide)
+    rw [← hm2]
+    simp only [set_g, n16, n2, ↓reduceIte]
+    rw [k1.g r (sub_not (by decide) hr)]
+    exact I.fg r hr
+  have x02 : m2.g .x0 = b := (g2 .x0 (by decide)).trans ((I.fg .x0 (by decide)).symm.trans I.x0)
+  have e2 : m2.e = m₀.e := by rw [← hm2, set_e, set_e, e1]; exact I.e
+  have j2 : (m2.v .v30).extractLsb' (64 * 0) 64 = BitVec.ofNat 64 j := by rw [v2]; exact I.j30
+  have x16 : m2.g .x16 = 0 ↔ j = 5 := by
+    rw [← hm2]
+    simp only [set_g, ↓reduceIte, k1.v, I.j30]
+    exact x16_eq j hj
+  have ent2 : ∀ c < 4, Fin.ofNat C.p (sl m2 c) = exs C B hxy (11 - j) c ∧ Fin.ofNat C.p (sl m2 (4 + c)) = eys C B hxy (11 - j) c ∧
+      sl m2 c ≤ p ∧ sl m2 (4 + c) ≤ p := fun c hc => by
+    have e : ∀ n, sl m2 n = sl m1 n := fun n => by unfold sl; rw [← hm2, set_w, set_w]
+    rw [e, e]; exact S1 c hc
+  have r2 : ∀ n, 10 ≤ n → n < 13 → sl m2 n = sl m n := fun n h1 h2 => slw fun i hi _ => w2 i (by omega)
+  refine T.seq (T.iteNZ (fun hz => T.nil ?_) fun hz => ?_)
+  · -- no lookups
+    have h5 : j ≠ 5 := fun h => hz (x16.2 h)
+    refine tail_ok H hj1 hj ⟨x02, e2, j2, ?_, fun d hd => ?_, fun j' h1 h2 h3 c hc w hw => ?_, ent2, fun n h1 h2 => ?_, ?_, g2,
+      fun z _ => by rw [v2]; exact I.fv z ‹_›, fun i hi => by rw [w2 i (by omega)]; exact I.fw i hi⟩
+    · show (m2.v .v30).extractLsb' _ _ = _; rw [v2]; exact I.l1
+    · rw [w2 _ (by omega)]; exact I.dg d hd
+    · rw [w2 _ (by omega)]; exact I.win j' (by omega) h2 (by omega) c hc w hw
+    · rw [r2 n h1 h2]; exact I.le n h1 h2
+    · rw [r2 10 (by decide) (by decide), r2 11 (by decide) (by decide), r2 12 (by decide) (by decide)]; exact I.r
+  · -- the lookups of columns 6 to 11
+    have h5 : j = 5 := x16.1 hz
+    subst h5
+    refine T.seq (idxs_ok (j := 5) (off := 1) (by decide) x02 j2 fun m3 hI w3 g3 v3 e3 _ => ?_)
+    have w3' : ∀ i, (i < 170 ∨ 178 ≤ i) → m3.w i = m2.w i := fun i hi => w3 i fun c hc => ⟨by omega, by omega⟩
+    have hI' : ∀ c < 4, m3.w (170 + 2 * c) = ixW m3 5 1 c ∧ m3.w (171 + 2 * c) = 0 := fun c hc => by
+      rw [(hI c hc).1, (hI c hc).2, ixW, ixW, iw_congr fun i hi => w3' _ (by omega)]
+      exact ⟨rfl, rfl⟩
+    have Dg3 : Dg B m3 := fun d hd => by rw [w3' _ (by omega), w2 _ (by omega)]; exact I.dg d hd
+    refine T.mono (look_win (hxy := hxy) (j := 5) (off := 1) (by decide) (by decide) ((g3 _ (by decide) (by decide) (by decide)).trans x02)
+      (by rw [e3, e2]; exact Tt) Dg3 hI') fun m4 ⟨L, W⟩ => ?_
+    have w4 : ∀ i, (i < 170 ∨ 466 ≤ i) → m4.w i = m2.w i := fun i hi => by
+      rw [un_lo L.L (Nat.le_refl _) (by omega), w3' i (by omega)]
+    have v4 : ∀ z, wg z = false → z ≠ .v20 → z ≠ .v21 → m4.v z = m.v z := fun z h1 h2 h3 => by
+      rw [L.v z h1 h2 h3, v3, v2]
+    have g4 : ∀ r, r ∉ stepR → m4.g r = m₀.g r := fun r hr => by
+      have n1 : ∀ x : Reg, x ∈ stepR → r ≠ x := fun x hx e => hr (e ▸ hx)
+      rw [L.g r (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide))
+        (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide)), g3 r (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide))]
+      exact g2 r hr
+    have r4 : ∀ n, n < 13 → sl m4 n = sl m2 n := fun n hn => slw fun i _ _ => w4 i (by omega)
+    refine tail_ok H hj1 hj ⟨(g4 .x0 (by decide)).trans ((I.fg .x0 (by decide)).symm.trans I.x0), by rw [L.e, e3, e2],
+      by rw [v4 _ (by decide) (by decide) (by decide)]; exact I.j30, ?_, fun d hd => ?_, fun j' h1 h2 _ => ?_,
+      fun c hc => by rw [r4 c (by omega), r4 (4 + c) (by omega)]; exact ent2 c hc, fun n h1 h2 => ?_, ?_, g4, fun z hz => ?_,
+      fun i hi => by rw [w4 i (by omega), w2 i (by omega)]; exact I.fw i hi⟩
+    · show (m4.v .v30).extractLsb' _ _ = _; rw [v4 _ (by decide) (by decide) (by decide)]; exact I.l1
+    · rw [w4 _ (by omega), w2 _ (by omega)]; exact I.dg d hd
+    · have := W (j' - 6) (by omega)
+      rwa [show 5 + 1 + (j' - 6) = j' by omega] at this
+    · rw [r4 n h2, r2 n h1 h2]; exact I.le n h1 h2
+    · rw [r4 10 (by decide), r4 11 (by decide), r4 12 (by decide), r2 10 (by decide) (by decide), r2 11 (by decide) (by decide),
+        r2 12 (by decide) (by decide)]
+      exact I.r
+    · simp only [vOk, Bool.or_eq_false_iff] at hz
+      have hc : ∀ x ∈ [VReg.v20, .v21, .v22, .v29, .v30], z ≠ x := fun x hx e => by
+        rw [e] at hz
+        have hc : ∀ y ∈ [VReg.v20, .v21, .v22, .v29, .v30], [VReg.v20, .v21, .v22, .v29, .v30].contains y = true := by decide
+        rw [hc x hx] at hz
+        exact absurd hz.2 (by decide)
+      rw [v4 z hz.1 (hc _ (by decide)) (hc _ (by decide))]
+      exact I.fv z (by simp only [vOk, Bool.or_eq_false_iff]; exact hz)
 
 end Col
 
