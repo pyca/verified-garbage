@@ -23,27 +23,16 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_VAES_VPCLMUL_AVX512_FEATURES: verified_garbage
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512bw`, `vpclmulqdq`, `vaes`, `avx2` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_vaes_vpclmul_avx512(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJAhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftNicRNic1IiwFJiYeACAAASItBCEmJh4gIAAAxwEmJh5AIAABJiYeYCAAASIn3SYu3qAgAAEyJ+kiBwpAIAABMiflIgcGACAAAQbgBAAAATYn5"
-call {vg_aes_xts_encrypt_vaes_vpclmul_avx512}
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5"
-call {vg_aes_xts_encrypt_vaes_vpclmul_avx512}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "TIniSAHCSIPqEDHJ"
-21:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 21b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_vaes_vpclmul_avx512}
-20:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_aes_xts_encrypt_unit_body_vaes_vpclmul_avx512}
+.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul_avx512::vg_aes_xts_encrypt_vaes_vpclmul_avx512,
+        vg_aes_xts_encrypt_unit_body_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_encrypt_unit_body_vaes_vpclmul_avx512::vg_aes_xts_encrypt_unit_body_vaes_vpclmul_avx512,
     )
 }
 
@@ -67,34 +56,16 @@ pub const VG_AES_XTS_DECRYPT_UNIT_VAES_VPCLMUL_AVX512_FEATURES: verified_garbage
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512bw`, `vpclmulqdq`, `vaes`, `avx2` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_vaes_vpclmul_avx512(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJAhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftNicRNic1IiwFJiYeACAAASItBCEmJh4gIAAAxwEmJh5AIAABJiYeYCAAASIn3SYu3qAgAAEyJ+kiBwpAIAABMiflIgcGACAAAQbgBAAAATYn5"
-call {vg_aes_xts_encrypt_vaes_vpclmul_avx512}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5SYPoAQ=="
-call {vg_aes_xts_decrypt_vaes_vpclmul_avx512}
-.base64 "SYuHgAgAAEmLj4gIAABIicpIAdJIGdJIgeKHAAAASAHASBHJSDHQSYmHkAgAAEmJj5gIAABMiehIwegESMHgBE2J6EkpwEyJ4kgBwkiD6hBIidFIid9Ji7eoCAAATIn6SIHCkAgAAEG4AQAAAE2J+Q=="
-call {vg_aes_xts_decrypt_vaes_vpclmul_avx512}
-.base64 "TInoSMHoBEjB4ARNiehJKcBMieJIAcJIg+oQMck="
-22:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 22b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_decrypt_vaes_vpclmul_avx512}
-jmp 21f
-20:
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5"
-call {vg_aes_xts_decrypt_vaes_vpclmul_avx512}
-21:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_aes_xts_decrypt_unit_body_vaes_vpclmul_avx512}
+.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul_avx512::vg_aes_xts_encrypt_vaes_vpclmul_avx512,
-        vg_aes_xts_decrypt_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_decrypt_vaes_vpclmul_avx512::vg_aes_xts_decrypt_vaes_vpclmul_avx512,
+        vg_aes_xts_decrypt_unit_body_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_decrypt_unit_body_vaes_vpclmul_avx512::vg_aes_xts_decrypt_unit_body_vaes_vpclmul_avx512,
     )
 }
 
@@ -120,64 +91,16 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_TO_VAES_VPCLMUL_AVX512_FEATURES: verified_garb
 /// * `dst_len` must equal `len`.
 /// * The contents of `scratch` on return are unspecified.
 /// * `dst` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i`, `src` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512bw`, `vpclmulqdq`, `vaes`, `avx2` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_to_vaes_vpclmul_avx512(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJBhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftMi2QkCE2JzU2JxkiLAUmJh4AIAABIi0EISYmHiAgAADHASYmHkAgAAEmJh5gIAABIifdJi7eoCAAATIn6SIHCkAgAAEyJ+UiBwYAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_vaes_vpclmul_avx512}
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYni"
-call {vg_aes_xts_encrypt_to_vaes_vpclmul_avx512}
-.base64 "TInoSMHoBEjB4ARMifZIAcZMiedIAcdMielIKcFIg/kg"
-jb 20f
-.base64 "8w9vBvMPfwdBugAAAABJKfpJg+IPSYnISYPoIE050A=="
-jb 22f
-23:
-.base64 "80IPbwQW80IPb0wWEPNCD38EF/NCD39MFxBJg8IgTTnQ"
-jae 23b
-22:
-.base64 "8w9vRA7g8w9vTA7w8w9/RA/g8w9/TA/w"
-jmp 21f
-20:
-.base64 "SIP5EA=="
-jb 24f
-.base64 "8w9vBvMPb0wO8PMPfwfzD39MD/A="
-jmp 25f
-24:
-.base64 "SIP5CA=="
-jb 26f
-.base64 "SIsGTItEDvhIiQdMiUQP+A=="
-jmp 27f
-26:
-.base64 "SIP5BA=="
-jb 28f
-.base64 "iwZEi0QO/IkHRIlED/w="
-jmp 29f
-28:
-.base64 "QboAAAAASTnK"
-je 210f
-211:
-.base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
-jne 211b
-210:
-29:
-27:
-25:
-21:
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 212f
-.base64 "TIniSAHCSIPqEDHJ"
-213:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 213b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_vaes_vpclmul_avx512}
-212:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+call {vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul_avx512}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul_avx512::vg_aes_xts_encrypt_vaes_vpclmul_avx512,
-        vg_aes_xts_encrypt_to_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_encrypt_to_vaes_vpclmul_avx512::vg_aes_xts_encrypt_to_vaes_vpclmul_avx512,
+        vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul_avx512::vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul_avx512,
     )
 }
 
@@ -203,71 +126,16 @@ pub const VG_AES_XTS_DECRYPT_UNIT_TO_VAES_VPCLMUL_AVX512_FEATURES: verified_garb
 /// * `dst_len` must equal `len`.
 /// * The contents of `scratch` on return are unspecified.
 /// * `dst` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i`, `src` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512bw`, `vpclmulqdq`, `vaes`, `avx2` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_to_vaes_vpclmul_avx512(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJBhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftMi2QkCE2JzU2JxkiLAUmJh4AIAABIi0EISYmHiAgAADHASYmHkAgAAEmJh5gIAABIifdJi7eoCAAATIn6SIHCkAgAAEyJ+UiBwYAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_vaes_vpclmul_avx512}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYniSYPoAQ=="
-call {vg_aes_xts_decrypt_to_vaes_vpclmul_avx512}
-.base64 "TInoSMHoBEjB4ARIg+gQTIn2SAHGTInnSAHHTInpSCnBSIP5IA=="
-jb 22f
-.base64 "8w9vBvMPfwdBugAAAABJKfpJg+IPSYnISYPoIE050A=="
-jb 24f
-25:
-.base64 "80IPbwQW80IPb0wWEPNCD38EF/NCD39MFxBJg8IgTTnQ"
-jae 25b
-24:
-.base64 "8w9vRA7g8w9vTA7w8w9/RA/g8w9/TA/w"
-jmp 23f
-22:
-.base64 "SIP5EA=="
-jb 26f
-.base64 "8w9vBvMPb0wO8PMPfwfzD39MD/A="
-jmp 27f
-26:
-.base64 "SIP5CA=="
-jb 28f
-.base64 "SIsGTItEDvhIiQdMiUQP+A=="
-jmp 29f
-28:
-.base64 "SIP5BA=="
-jb 210f
-.base64 "iwZEi0QO/IkHRIlED/w="
-jmp 211f
-210:
-.base64 "QboAAAAASTnK"
-je 212f
-213:
-.base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
-jne 213b
-212:
-211:
-29:
-27:
-23:
-.base64 "SYuHgAgAAEmLj4gIAABIicpIAdJIGdJIgeKHAAAASAHASBHJSDHQSYmHkAgAAEmJj5gIAABMiehIwegESMHgBE2J6EkpwEyJ4kgBwkiD6hBIidFIid9Ji7eoCAAATIn6SIHCkAgAAEG4AQAAAE2J+Q=="
-call {vg_aes_xts_decrypt_vaes_vpclmul_avx512}
-.base64 "TInoSMHoBEjB4ARNiehJKcBMieJIAcJIg+oQMck="
-214:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 214b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_decrypt_vaes_vpclmul_avx512}
-jmp 21f
-20:
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYni"
-call {vg_aes_xts_decrypt_to_vaes_vpclmul_avx512}
-21:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+call {vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul_avx512}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul_avx512::vg_aes_xts_encrypt_vaes_vpclmul_avx512,
-        vg_aes_xts_decrypt_to_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_decrypt_to_vaes_vpclmul_avx512::vg_aes_xts_decrypt_to_vaes_vpclmul_avx512,
-        vg_aes_xts_decrypt_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_decrypt_vaes_vpclmul_avx512::vg_aes_xts_decrypt_vaes_vpclmul_avx512,
+        vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul_avx512::vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul_avx512,
     )
 }
 
@@ -291,27 +159,16 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_VAES_VPCLMUL_FEATURES: verified_garbage_cpu::F
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `vaes`, `vpclmulqdq` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_vaes_vpclmul(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJAhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftNicRNic1IiwFJiYeACAAASItBCEmJh4gIAAAxwEmJh5AIAABJiYeYCAAASIn3SYu3qAgAAEyJ+kiBwpAIAABMiflIgcGACAAAQbgBAAAATYn5"
-call {vg_aes_xts_encrypt_vaes_vpclmul}
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5"
-call {vg_aes_xts_encrypt_vaes_vpclmul}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "TIniSAHCSIPqEDHJ"
-21:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 21b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_vaes_vpclmul}
-20:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_aes_xts_encrypt_unit_body_vaes_vpclmul}
+.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul::vg_aes_xts_encrypt_vaes_vpclmul,
+        vg_aes_xts_encrypt_unit_body_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_encrypt_unit_body_vaes_vpclmul::vg_aes_xts_encrypt_unit_body_vaes_vpclmul,
     )
 }
 
@@ -335,34 +192,16 @@ pub const VG_AES_XTS_DECRYPT_UNIT_VAES_VPCLMUL_FEATURES: verified_garbage_cpu::F
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `vaes`, `vpclmulqdq` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_vaes_vpclmul(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJAhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftNicRNic1IiwFJiYeACAAASItBCEmJh4gIAAAxwEmJh5AIAABJiYeYCAAASIn3SYu3qAgAAEyJ+kiBwpAIAABMiflIgcGACAAAQbgBAAAATYn5"
-call {vg_aes_xts_encrypt_vaes_vpclmul}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5SYPoAQ=="
-call {vg_aes_xts_decrypt_vaes_vpclmul}
-.base64 "SYuHgAgAAEmLj4gIAABIicpIAdJIGdJIgeKHAAAASAHASBHJSDHQSYmHkAgAAEmJj5gIAABMiehIwegESMHgBE2J6EkpwEyJ4kgBwkiD6hBIidFIid9Ji7eoCAAATIn6SIHCkAgAAEG4AQAAAE2J+Q=="
-call {vg_aes_xts_decrypt_vaes_vpclmul}
-.base64 "TInoSMHoBEjB4ARNiehJKcBMieJIAcJIg+oQMck="
-22:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 22b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_decrypt_vaes_vpclmul}
-jmp 21f
-20:
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5"
-call {vg_aes_xts_decrypt_vaes_vpclmul}
-21:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_aes_xts_decrypt_unit_body_vaes_vpclmul}
+.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul::vg_aes_xts_encrypt_vaes_vpclmul,
-        vg_aes_xts_decrypt_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_decrypt_vaes_vpclmul::vg_aes_xts_decrypt_vaes_vpclmul,
+        vg_aes_xts_decrypt_unit_body_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_decrypt_unit_body_vaes_vpclmul::vg_aes_xts_decrypt_unit_body_vaes_vpclmul,
     )
 }
 
@@ -388,64 +227,16 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_TO_VAES_VPCLMUL_FEATURES: verified_garbage_cpu
 /// * `dst_len` must equal `len`.
 /// * The contents of `scratch` on return are unspecified.
 /// * `dst` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i`, `src` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `vaes`, `vpclmulqdq` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_to_vaes_vpclmul(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJBhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftMi2QkCE2JzU2JxkiLAUmJh4AIAABIi0EISYmHiAgAADHASYmHkAgAAEmJh5gIAABIifdJi7eoCAAATIn6SIHCkAgAAEyJ+UiBwYAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_vaes_vpclmul}
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYni"
-call {vg_aes_xts_encrypt_to_vaes_vpclmul}
-.base64 "TInoSMHoBEjB4ARMifZIAcZMiedIAcdMielIKcFIg/kg"
-jb 20f
-.base64 "8w9vBvMPfwdBugAAAABJKfpJg+IPSYnISYPoIE050A=="
-jb 22f
-23:
-.base64 "80IPbwQW80IPb0wWEPNCD38EF/NCD39MFxBJg8IgTTnQ"
-jae 23b
-22:
-.base64 "8w9vRA7g8w9vTA7w8w9/RA/g8w9/TA/w"
-jmp 21f
-20:
-.base64 "SIP5EA=="
-jb 24f
-.base64 "8w9vBvMPb0wO8PMPfwfzD39MD/A="
-jmp 25f
-24:
-.base64 "SIP5CA=="
-jb 26f
-.base64 "SIsGTItEDvhIiQdMiUQP+A=="
-jmp 27f
-26:
-.base64 "SIP5BA=="
-jb 28f
-.base64 "iwZEi0QO/IkHRIlED/w="
-jmp 29f
-28:
-.base64 "QboAAAAASTnK"
-je 210f
-211:
-.base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
-jne 211b
-210:
-29:
-27:
-25:
-21:
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 212f
-.base64 "TIniSAHCSIPqEDHJ"
-213:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 213b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_vaes_vpclmul}
-212:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+call {vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul::vg_aes_xts_encrypt_vaes_vpclmul,
-        vg_aes_xts_encrypt_to_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_encrypt_to_vaes_vpclmul::vg_aes_xts_encrypt_to_vaes_vpclmul,
+        vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul::vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul,
     )
 }
 
@@ -471,71 +262,16 @@ pub const VG_AES_XTS_DECRYPT_UNIT_TO_VAES_VPCLMUL_FEATURES: verified_garbage_cpu
 /// * `dst_len` must equal `len`.
 /// * The contents of `scratch` on return are unspecified.
 /// * `dst` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i`, `src` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `vaes`, `vpclmulqdq` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_to_vaes_vpclmul(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJBhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftMi2QkCE2JzU2JxkiLAUmJh4AIAABIi0EISYmHiAgAADHASYmHkAgAAEmJh5gIAABIifdJi7eoCAAATIn6SIHCkAgAAEyJ+UiBwYAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_vaes_vpclmul}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYniSYPoAQ=="
-call {vg_aes_xts_decrypt_to_vaes_vpclmul}
-.base64 "TInoSMHoBEjB4ARIg+gQTIn2SAHGTInnSAHHTInpSCnBSIP5IA=="
-jb 22f
-.base64 "8w9vBvMPfwdBugAAAABJKfpJg+IPSYnISYPoIE050A=="
-jb 24f
-25:
-.base64 "80IPbwQW80IPb0wWEPNCD38EF/NCD39MFxBJg8IgTTnQ"
-jae 25b
-24:
-.base64 "8w9vRA7g8w9vTA7w8w9/RA/g8w9/TA/w"
-jmp 23f
-22:
-.base64 "SIP5EA=="
-jb 26f
-.base64 "8w9vBvMPb0wO8PMPfwfzD39MD/A="
-jmp 27f
-26:
-.base64 "SIP5CA=="
-jb 28f
-.base64 "SIsGTItEDvhIiQdMiUQP+A=="
-jmp 29f
-28:
-.base64 "SIP5BA=="
-jb 210f
-.base64 "iwZEi0QO/IkHRIlED/w="
-jmp 211f
-210:
-.base64 "QboAAAAASTnK"
-je 212f
-213:
-.base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
-jne 213b
-212:
-211:
-29:
-27:
-23:
-.base64 "SYuHgAgAAEmLj4gIAABIicpIAdJIGdJIgeKHAAAASAHASBHJSDHQSYmHkAgAAEmJj5gIAABMiehIwegESMHgBE2J6EkpwEyJ4kgBwkiD6hBIidFIid9Ji7eoCAAATIn6SIHCkAgAAEG4AQAAAE2J+Q=="
-call {vg_aes_xts_decrypt_vaes_vpclmul}
-.base64 "TInoSMHoBEjB4ARNiehJKcBMieJIAcJIg+oQMck="
-214:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 214b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_decrypt_vaes_vpclmul}
-jmp 21f
-20:
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYni"
-call {vg_aes_xts_decrypt_to_vaes_vpclmul}
-21:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+call {vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul::vg_aes_xts_encrypt_vaes_vpclmul,
-        vg_aes_xts_decrypt_to_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_decrypt_to_vaes_vpclmul::vg_aes_xts_decrypt_to_vaes_vpclmul,
-        vg_aes_xts_decrypt_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_decrypt_vaes_vpclmul::vg_aes_xts_decrypt_vaes_vpclmul,
+        vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul::vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul,
     )
 }
 
@@ -559,27 +295,16 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_AESNI_PCLMUL_FEATURES: verified_garbage_cpu::F
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `pclmulqdq` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_aesni_pclmul(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJAhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftNicRNic1IiwFJiYeACAAASItBCEmJh4gIAAAxwEmJh5AIAABJiYeYCAAASIn3SYu3qAgAAEyJ+kiBwpAIAABMiflIgcGACAAAQbgBAAAATYn5"
-call {vg_aes_xts_encrypt_aesni_pclmul}
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5"
-call {vg_aes_xts_encrypt_aesni_pclmul}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "TIniSAHCSIPqEDHJ"
-21:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 21b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_aesni_pclmul}
-20:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_aes_xts_encrypt_unit_body_aesni_pclmul}
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
-        vg_aes_xts_encrypt_aesni_pclmul = sym super::aes_xts::vg_aes_xts_encrypt_aesni_pclmul::vg_aes_xts_encrypt_aesni_pclmul,
+        vg_aes_xts_encrypt_unit_body_aesni_pclmul = sym super::aes_xts::vg_aes_xts_encrypt_unit_body_aesni_pclmul::vg_aes_xts_encrypt_unit_body_aesni_pclmul,
     )
 }
 
@@ -603,34 +328,16 @@ pub const VG_AES_XTS_DECRYPT_UNIT_AESNI_PCLMUL_FEATURES: verified_garbage_cpu::F
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `pclmulqdq` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_aesni_pclmul(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJAhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftNicRNic1IiwFJiYeACAAASItBCEmJh4gIAAAxwEmJh5AIAABJiYeYCAAASIn3SYu3qAgAAEyJ+kiBwpAIAABMiflIgcGACAAAQbgBAAAATYn5"
-call {vg_aes_xts_encrypt_aesni_pclmul}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5SYPoAQ=="
-call {vg_aes_xts_decrypt_aesni_pclmul}
-.base64 "SYuHgAgAAEmLj4gIAABIicpIAdJIGdJIgeKHAAAASAHASBHJSDHQSYmHkAgAAEmJj5gIAABMiehIwegESMHgBE2J6EkpwEyJ4kgBwkiD6hBIidFIid9Ji7eoCAAATIn6SIHCkAgAAEG4AQAAAE2J+Q=="
-call {vg_aes_xts_decrypt_aesni_pclmul}
-.base64 "TInoSMHoBEjB4ARNiehJKcBMieJIAcJIg+oQMck="
-22:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 22b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_decrypt_aesni_pclmul}
-jmp 21f
-20:
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5"
-call {vg_aes_xts_decrypt_aesni_pclmul}
-21:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_aes_xts_decrypt_unit_body_aesni_pclmul}
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
-        vg_aes_xts_encrypt_aesni_pclmul = sym super::aes_xts::vg_aes_xts_encrypt_aesni_pclmul::vg_aes_xts_encrypt_aesni_pclmul,
-        vg_aes_xts_decrypt_aesni_pclmul = sym super::aes_xts::vg_aes_xts_decrypt_aesni_pclmul::vg_aes_xts_decrypt_aesni_pclmul,
+        vg_aes_xts_decrypt_unit_body_aesni_pclmul = sym super::aes_xts::vg_aes_xts_decrypt_unit_body_aesni_pclmul::vg_aes_xts_decrypt_unit_body_aesni_pclmul,
     )
 }
 
@@ -656,64 +363,16 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_TO_AESNI_PCLMUL_FEATURES: verified_garbage_cpu
 /// * `dst_len` must equal `len`.
 /// * The contents of `scratch` on return are unspecified.
 /// * `dst` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i`, `src` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `pclmulqdq` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_to_aesni_pclmul(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJBhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftMi2QkCE2JzU2JxkiLAUmJh4AIAABIi0EISYmHiAgAADHASYmHkAgAAEmJh5gIAABIifdJi7eoCAAATIn6SIHCkAgAAEyJ+UiBwYAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_aesni_pclmul}
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYni"
-call {vg_aes_xts_encrypt_to_aesni_pclmul}
-.base64 "TInoSMHoBEjB4ARMifZIAcZMiedIAcdMielIKcFIg/kg"
-jb 20f
-.base64 "8w9vBvMPfwdBugAAAABJKfpJg+IPSYnISYPoIE050A=="
-jb 22f
-23:
-.base64 "80IPbwQW80IPb0wWEPNCD38EF/NCD39MFxBJg8IgTTnQ"
-jae 23b
-22:
-.base64 "8w9vRA7g8w9vTA7w8w9/RA/g8w9/TA/w"
-jmp 21f
-20:
-.base64 "SIP5EA=="
-jb 24f
-.base64 "8w9vBvMPb0wO8PMPfwfzD39MD/A="
-jmp 25f
-24:
-.base64 "SIP5CA=="
-jb 26f
-.base64 "SIsGTItEDvhIiQdMiUQP+A=="
-jmp 27f
-26:
-.base64 "SIP5BA=="
-jb 28f
-.base64 "iwZEi0QO/IkHRIlED/w="
-jmp 29f
-28:
-.base64 "QboAAAAASTnK"
-je 210f
-211:
-.base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
-jne 211b
-210:
-29:
-27:
-25:
-21:
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 212f
-.base64 "TIniSAHCSIPqEDHJ"
-213:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 213b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_aesni_pclmul}
-212:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+call {vg_aes_xts_encrypt_unit_to_body_aesni_pclmul}
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_aesni_pclmul = sym super::aes_xts::vg_aes_xts_encrypt_aesni_pclmul::vg_aes_xts_encrypt_aesni_pclmul,
-        vg_aes_xts_encrypt_to_aesni_pclmul = sym super::aes_xts::vg_aes_xts_encrypt_to_aesni_pclmul::vg_aes_xts_encrypt_to_aesni_pclmul,
+        vg_aes_xts_encrypt_unit_to_body_aesni_pclmul = sym super::aes_xts::vg_aes_xts_encrypt_unit_to_body_aesni_pclmul::vg_aes_xts_encrypt_unit_to_body_aesni_pclmul,
     )
 }
 
@@ -739,71 +398,16 @@ pub const VG_AES_XTS_DECRYPT_UNIT_TO_AESNI_PCLMUL_FEATURES: verified_garbage_cpu
 /// * `dst_len` must equal `len`.
 /// * The contents of `scratch` on return are unspecified.
 /// * `dst` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i`, `src` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `pclmulqdq` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_to_aesni_pclmul(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJBhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftMi2QkCE2JzU2JxkiLAUmJh4AIAABIi0EISYmHiAgAADHASYmHkAgAAEmJh5gIAABIifdJi7eoCAAATIn6SIHCkAgAAEyJ+UiBwYAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_aesni_pclmul}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYniSYPoAQ=="
-call {vg_aes_xts_decrypt_to_aesni_pclmul}
-.base64 "TInoSMHoBEjB4ARIg+gQTIn2SAHGTInnSAHHTInpSCnBSIP5IA=="
-jb 22f
-.base64 "8w9vBvMPfwdBugAAAABJKfpJg+IPSYnISYPoIE050A=="
-jb 24f
-25:
-.base64 "80IPbwQW80IPb0wWEPNCD38EF/NCD39MFxBJg8IgTTnQ"
-jae 25b
-24:
-.base64 "8w9vRA7g8w9vTA7w8w9/RA/g8w9/TA/w"
-jmp 23f
-22:
-.base64 "SIP5EA=="
-jb 26f
-.base64 "8w9vBvMPb0wO8PMPfwfzD39MD/A="
-jmp 27f
-26:
-.base64 "SIP5CA=="
-jb 28f
-.base64 "SIsGTItEDvhIiQdMiUQP+A=="
-jmp 29f
-28:
-.base64 "SIP5BA=="
-jb 210f
-.base64 "iwZEi0QO/IkHRIlED/w="
-jmp 211f
-210:
-.base64 "QboAAAAASTnK"
-je 212f
-213:
-.base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
-jne 213b
-212:
-211:
-29:
-27:
-23:
-.base64 "SYuHgAgAAEmLj4gIAABIicpIAdJIGdJIgeKHAAAASAHASBHJSDHQSYmHkAgAAEmJj5gIAABMiehIwegESMHgBE2J6EkpwEyJ4kgBwkiD6hBIidFIid9Ji7eoCAAATIn6SIHCkAgAAEG4AQAAAE2J+Q=="
-call {vg_aes_xts_decrypt_aesni_pclmul}
-.base64 "TInoSMHoBEjB4ARNiehJKcBMieJIAcJIg+oQMck="
-214:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 214b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_decrypt_aesni_pclmul}
-jmp 21f
-20:
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYni"
-call {vg_aes_xts_decrypt_to_aesni_pclmul}
-21:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+call {vg_aes_xts_decrypt_unit_to_body_aesni_pclmul}
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_aesni_pclmul = sym super::aes_xts::vg_aes_xts_encrypt_aesni_pclmul::vg_aes_xts_encrypt_aesni_pclmul,
-        vg_aes_xts_decrypt_to_aesni_pclmul = sym super::aes_xts::vg_aes_xts_decrypt_to_aesni_pclmul::vg_aes_xts_decrypt_to_aesni_pclmul,
-        vg_aes_xts_decrypt_aesni_pclmul = sym super::aes_xts::vg_aes_xts_decrypt_aesni_pclmul::vg_aes_xts_decrypt_aesni_pclmul,
+        vg_aes_xts_decrypt_unit_to_body_aesni_pclmul = sym super::aes_xts::vg_aes_xts_decrypt_unit_to_body_aesni_pclmul::vg_aes_xts_decrypt_unit_to_body_aesni_pclmul,
     )
 }
 
@@ -827,27 +431,16 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_VAES_FEATURES: verified_garbage_cpu::Features 
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `vaes` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_vaes(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJAhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftNicRNic1IiwFJiYeACAAASItBCEmJh4gIAAAxwEmJh5AIAABJiYeYCAAASIn3SYu3qAgAAEyJ+kiBwpAIAABMiflIgcGACAAAQbgBAAAATYn5"
-call {vg_aes_xts_encrypt_vaes}
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5"
-call {vg_aes_xts_encrypt_vaes}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "TIniSAHCSIPqEDHJ"
-21:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 21b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_vaes}
-20:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_aes_xts_encrypt_unit_body_vaes}
+.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes = sym super::aes_xts::vg_aes_xts_encrypt_vaes::vg_aes_xts_encrypt_vaes,
+        vg_aes_xts_encrypt_unit_body_vaes = sym super::aes_xts::vg_aes_xts_encrypt_unit_body_vaes::vg_aes_xts_encrypt_unit_body_vaes,
     )
 }
 
@@ -871,34 +464,16 @@ pub const VG_AES_XTS_DECRYPT_UNIT_VAES_FEATURES: verified_garbage_cpu::Features 
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `vaes` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_vaes(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJAhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftNicRNic1IiwFJiYeACAAASItBCEmJh4gIAAAxwEmJh5AIAABJiYeYCAAASIn3SYu3qAgAAEyJ+kiBwpAIAABMiflIgcGACAAAQbgBAAAATYn5"
-call {vg_aes_xts_encrypt_vaes}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5SYPoAQ=="
-call {vg_aes_xts_decrypt_vaes}
-.base64 "SYuHgAgAAEmLj4gIAABIicpIAdJIGdJIgeKHAAAASAHASBHJSDHQSYmHkAgAAEmJj5gIAABMiehIwegESMHgBE2J6EkpwEyJ4kgBwkiD6hBIidFIid9Ji7eoCAAATIn6SIHCkAgAAEG4AQAAAE2J+Q=="
-call {vg_aes_xts_decrypt_vaes}
-.base64 "TInoSMHoBEjB4ARNiehJKcBMieJIAcJIg+oQMck="
-22:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 22b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_decrypt_vaes}
-jmp 21f
-20:
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5"
-call {vg_aes_xts_decrypt_vaes}
-21:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_aes_xts_decrypt_unit_body_vaes}
+.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes = sym super::aes_xts::vg_aes_xts_encrypt_vaes::vg_aes_xts_encrypt_vaes,
-        vg_aes_xts_decrypt_vaes = sym super::aes_xts::vg_aes_xts_decrypt_vaes::vg_aes_xts_decrypt_vaes,
+        vg_aes_xts_decrypt_unit_body_vaes = sym super::aes_xts::vg_aes_xts_decrypt_unit_body_vaes::vg_aes_xts_decrypt_unit_body_vaes,
     )
 }
 
@@ -924,64 +499,16 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_TO_VAES_FEATURES: verified_garbage_cpu::Featur
 /// * `dst_len` must equal `len`.
 /// * The contents of `scratch` on return are unspecified.
 /// * `dst` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i`, `src` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `vaes` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_to_vaes(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJBhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftMi2QkCE2JzU2JxkiLAUmJh4AIAABIi0EISYmHiAgAADHASYmHkAgAAEmJh5gIAABIifdJi7eoCAAATIn6SIHCkAgAAEyJ+UiBwYAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_vaes}
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYni"
-call {vg_aes_xts_encrypt_to_vaes}
-.base64 "TInoSMHoBEjB4ARMifZIAcZMiedIAcdMielIKcFIg/kg"
-jb 20f
-.base64 "8w9vBvMPfwdBugAAAABJKfpJg+IPSYnISYPoIE050A=="
-jb 22f
-23:
-.base64 "80IPbwQW80IPb0wWEPNCD38EF/NCD39MFxBJg8IgTTnQ"
-jae 23b
-22:
-.base64 "8w9vRA7g8w9vTA7w8w9/RA/g8w9/TA/w"
-jmp 21f
-20:
-.base64 "SIP5EA=="
-jb 24f
-.base64 "8w9vBvMPb0wO8PMPfwfzD39MD/A="
-jmp 25f
-24:
-.base64 "SIP5CA=="
-jb 26f
-.base64 "SIsGTItEDvhIiQdMiUQP+A=="
-jmp 27f
-26:
-.base64 "SIP5BA=="
-jb 28f
-.base64 "iwZEi0QO/IkHRIlED/w="
-jmp 29f
-28:
-.base64 "QboAAAAASTnK"
-je 210f
-211:
-.base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
-jne 211b
-210:
-29:
-27:
-25:
-21:
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 212f
-.base64 "TIniSAHCSIPqEDHJ"
-213:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 213b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_vaes}
-212:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+call {vg_aes_xts_encrypt_unit_to_body_vaes}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes = sym super::aes_xts::vg_aes_xts_encrypt_vaes::vg_aes_xts_encrypt_vaes,
-        vg_aes_xts_encrypt_to_vaes = sym super::aes_xts::vg_aes_xts_encrypt_to_vaes::vg_aes_xts_encrypt_to_vaes,
+        vg_aes_xts_encrypt_unit_to_body_vaes = sym super::aes_xts::vg_aes_xts_encrypt_unit_to_body_vaes::vg_aes_xts_encrypt_unit_to_body_vaes,
     )
 }
 
@@ -1007,71 +534,16 @@ pub const VG_AES_XTS_DECRYPT_UNIT_TO_VAES_FEATURES: verified_garbage_cpu::Featur
 /// * `dst_len` must equal `len`.
 /// * The contents of `scratch` on return are unspecified.
 /// * `dst` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i`, `src` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `vaes` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_to_vaes(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJBhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftMi2QkCE2JzU2JxkiLAUmJh4AIAABIi0EISYmHiAgAADHASYmHkAgAAEmJh5gIAABIifdJi7eoCAAATIn6SIHCkAgAAEyJ+UiBwYAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_vaes}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYniSYPoAQ=="
-call {vg_aes_xts_decrypt_to_vaes}
-.base64 "TInoSMHoBEjB4ARIg+gQTIn2SAHGTInnSAHHTInpSCnBSIP5IA=="
-jb 22f
-.base64 "8w9vBvMPfwdBugAAAABJKfpJg+IPSYnISYPoIE050A=="
-jb 24f
-25:
-.base64 "80IPbwQW80IPb0wWEPNCD38EF/NCD39MFxBJg8IgTTnQ"
-jae 25b
-24:
-.base64 "8w9vRA7g8w9vTA7w8w9/RA/g8w9/TA/w"
-jmp 23f
-22:
-.base64 "SIP5EA=="
-jb 26f
-.base64 "8w9vBvMPb0wO8PMPfwfzD39MD/A="
-jmp 27f
-26:
-.base64 "SIP5CA=="
-jb 28f
-.base64 "SIsGTItEDvhIiQdMiUQP+A=="
-jmp 29f
-28:
-.base64 "SIP5BA=="
-jb 210f
-.base64 "iwZEi0QO/IkHRIlED/w="
-jmp 211f
-210:
-.base64 "QboAAAAASTnK"
-je 212f
-213:
-.base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
-jne 213b
-212:
-211:
-29:
-27:
-23:
-.base64 "SYuHgAgAAEmLj4gIAABIicpIAdJIGdJIgeKHAAAASAHASBHJSDHQSYmHkAgAAEmJj5gIAABMiehIwegESMHgBE2J6EkpwEyJ4kgBwkiD6hBIidFIid9Ji7eoCAAATIn6SIHCkAgAAEG4AQAAAE2J+Q=="
-call {vg_aes_xts_decrypt_vaes}
-.base64 "TInoSMHoBEjB4ARNiehJKcBMieJIAcJIg+oQMck="
-214:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 214b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_decrypt_vaes}
-jmp 21f
-20:
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYni"
-call {vg_aes_xts_decrypt_to_vaes}
-21:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+call {vg_aes_xts_decrypt_unit_to_body_vaes}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes = sym super::aes_xts::vg_aes_xts_encrypt_vaes::vg_aes_xts_encrypt_vaes,
-        vg_aes_xts_decrypt_to_vaes = sym super::aes_xts::vg_aes_xts_decrypt_to_vaes::vg_aes_xts_decrypt_to_vaes,
-        vg_aes_xts_decrypt_vaes = sym super::aes_xts::vg_aes_xts_decrypt_vaes::vg_aes_xts_decrypt_vaes,
+        vg_aes_xts_decrypt_unit_to_body_vaes = sym super::aes_xts::vg_aes_xts_decrypt_unit_to_body_vaes::vg_aes_xts_decrypt_unit_to_body_vaes,
     )
 }
 
@@ -1095,27 +567,16 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_AESNI_FEATURES: verified_garbage_cpu::Features
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_aesni(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJAhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftNicRNic1IiwFJiYeACAAASItBCEmJh4gIAAAxwEmJh5AIAABJiYeYCAAASIn3SYu3qAgAAEyJ+kiBwpAIAABMiflIgcGACAAAQbgBAAAATYn5"
-call {vg_aes_xts_encrypt_aesni}
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5"
-call {vg_aes_xts_encrypt_aesni}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "TIniSAHCSIPqEDHJ"
-21:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 21b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_aesni}
-20:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_aes_xts_encrypt_unit_body_aesni}
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
-        vg_aes_xts_encrypt_aesni = sym super::aes_xts::vg_aes_xts_encrypt_aesni::vg_aes_xts_encrypt_aesni,
+        vg_aes_xts_encrypt_unit_body_aesni = sym super::aes_xts::vg_aes_xts_encrypt_unit_body_aesni::vg_aes_xts_encrypt_unit_body_aesni,
     )
 }
 
@@ -1139,34 +600,16 @@ pub const VG_AES_XTS_DECRYPT_UNIT_AESNI_FEATURES: verified_garbage_cpu::Features
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_aesni(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJAhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftNicRNic1IiwFJiYeACAAASItBCEmJh4gIAAAxwEmJh5AIAABJiYeYCAAASIn3SYu3qAgAAEyJ+kiBwpAIAABMiflIgcGACAAAQbgBAAAATYn5"
-call {vg_aes_xts_encrypt_aesni}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5SYPoAQ=="
-call {vg_aes_xts_decrypt_aesni}
-.base64 "SYuHgAgAAEmLj4gIAABIicpIAdJIGdJIgeKHAAAASAHASBHJSDHQSYmHkAgAAEmJj5gIAABMiehIwegESMHgBE2J6EkpwEyJ4kgBwkiD6hBIidFIid9Ji7eoCAAATIn6SIHCkAgAAEG4AQAAAE2J+Q=="
-call {vg_aes_xts_decrypt_aesni}
-.base64 "TInoSMHoBEjB4ARNiehJKcBMieJIAcJIg+oQMck="
-22:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 22b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_decrypt_aesni}
-jmp 21f
-20:
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5"
-call {vg_aes_xts_decrypt_aesni}
-21:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_aes_xts_decrypt_unit_body_aesni}
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
-        vg_aes_xts_encrypt_aesni = sym super::aes_xts::vg_aes_xts_encrypt_aesni::vg_aes_xts_encrypt_aesni,
-        vg_aes_xts_decrypt_aesni = sym super::aes_xts::vg_aes_xts_decrypt_aesni::vg_aes_xts_decrypt_aesni,
+        vg_aes_xts_decrypt_unit_body_aesni = sym super::aes_xts::vg_aes_xts_decrypt_unit_body_aesni::vg_aes_xts_decrypt_unit_body_aesni,
     )
 }
 
@@ -1192,64 +635,16 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_TO_AESNI_FEATURES: verified_garbage_cpu::Featu
 /// * `dst_len` must equal `len`.
 /// * The contents of `scratch` on return are unspecified.
 /// * `dst` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i`, `src` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_to_aesni(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJBhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftMi2QkCE2JzU2JxkiLAUmJh4AIAABIi0EISYmHiAgAADHASYmHkAgAAEmJh5gIAABIifdJi7eoCAAATIn6SIHCkAgAAEyJ+UiBwYAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_aesni}
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYni"
-call {vg_aes_xts_encrypt_to_aesni}
-.base64 "TInoSMHoBEjB4ARMifZIAcZMiedIAcdMielIKcFIg/kg"
-jb 20f
-.base64 "8w9vBvMPfwdBugAAAABJKfpJg+IPSYnISYPoIE050A=="
-jb 22f
-23:
-.base64 "80IPbwQW80IPb0wWEPNCD38EF/NCD39MFxBJg8IgTTnQ"
-jae 23b
-22:
-.base64 "8w9vRA7g8w9vTA7w8w9/RA/g8w9/TA/w"
-jmp 21f
-20:
-.base64 "SIP5EA=="
-jb 24f
-.base64 "8w9vBvMPb0wO8PMPfwfzD39MD/A="
-jmp 25f
-24:
-.base64 "SIP5CA=="
-jb 26f
-.base64 "SIsGTItEDvhIiQdMiUQP+A=="
-jmp 27f
-26:
-.base64 "SIP5BA=="
-jb 28f
-.base64 "iwZEi0QO/IkHRIlED/w="
-jmp 29f
-28:
-.base64 "QboAAAAASTnK"
-je 210f
-211:
-.base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
-jne 211b
-210:
-29:
-27:
-25:
-21:
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 212f
-.base64 "TIniSAHCSIPqEDHJ"
-213:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 213b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_aesni}
-212:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+call {vg_aes_xts_encrypt_unit_to_body_aesni}
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_aesni = sym super::aes_xts::vg_aes_xts_encrypt_aesni::vg_aes_xts_encrypt_aesni,
-        vg_aes_xts_encrypt_to_aesni = sym super::aes_xts::vg_aes_xts_encrypt_to_aesni::vg_aes_xts_encrypt_to_aesni,
+        vg_aes_xts_encrypt_unit_to_body_aesni = sym super::aes_xts::vg_aes_xts_encrypt_unit_to_body_aesni::vg_aes_xts_encrypt_unit_to_body_aesni,
     )
 }
 
@@ -1275,71 +670,16 @@ pub const VG_AES_XTS_DECRYPT_UNIT_TO_AESNI_FEATURES: verified_garbage_cpu::Featu
 /// * `dst_len` must equal `len`.
 /// * The contents of `scratch` on return are unspecified.
 /// * `dst` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i`, `src` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_to_aesni(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJBhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftMi2QkCE2JzU2JxkiLAUmJh4AIAABIi0EISYmHiAgAADHASYmHkAgAAEmJh5gIAABIifdJi7eoCAAATIn6SIHCkAgAAEyJ+UiBwYAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt_aesni}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYniSYPoAQ=="
-call {vg_aes_xts_decrypt_to_aesni}
-.base64 "TInoSMHoBEjB4ARIg+gQTIn2SAHGTInnSAHHTInpSCnBSIP5IA=="
-jb 22f
-.base64 "8w9vBvMPfwdBugAAAABJKfpJg+IPSYnISYPoIE050A=="
-jb 24f
-25:
-.base64 "80IPbwQW80IPb0wWEPNCD38EF/NCD39MFxBJg8IgTTnQ"
-jae 25b
-24:
-.base64 "8w9vRA7g8w9vTA7w8w9/RA/g8w9/TA/w"
-jmp 23f
-22:
-.base64 "SIP5EA=="
-jb 26f
-.base64 "8w9vBvMPb0wO8PMPfwfzD39MD/A="
-jmp 27f
-26:
-.base64 "SIP5CA=="
-jb 28f
-.base64 "SIsGTItEDvhIiQdMiUQP+A=="
-jmp 29f
-28:
-.base64 "SIP5BA=="
-jb 210f
-.base64 "iwZEi0QO/IkHRIlED/w="
-jmp 211f
-210:
-.base64 "QboAAAAASTnK"
-je 212f
-213:
-.base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
-jne 213b
-212:
-211:
-29:
-27:
-23:
-.base64 "SYuHgAgAAEmLj4gIAABIicpIAdJIGdJIgeKHAAAASAHASBHJSDHQSYmHkAgAAEmJj5gIAABMiehIwegESMHgBE2J6EkpwEyJ4kgBwkiD6hBIidFIid9Ji7eoCAAATIn6SIHCkAgAAEG4AQAAAE2J+Q=="
-call {vg_aes_xts_decrypt_aesni}
-.base64 "TInoSMHoBEjB4ARNiehJKcBMieJIAcJIg+oQMck="
-214:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 214b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_decrypt_aesni}
-jmp 21f
-20:
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYni"
-call {vg_aes_xts_decrypt_to_aesni}
-21:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+call {vg_aes_xts_decrypt_unit_to_body_aesni}
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_aesni = sym super::aes_xts::vg_aes_xts_encrypt_aesni::vg_aes_xts_encrypt_aesni,
-        vg_aes_xts_decrypt_to_aesni = sym super::aes_xts::vg_aes_xts_decrypt_to_aesni::vg_aes_xts_decrypt_to_aesni,
-        vg_aes_xts_decrypt_aesni = sym super::aes_xts::vg_aes_xts_decrypt_aesni::vg_aes_xts_decrypt_aesni,
+        vg_aes_xts_decrypt_unit_to_body_aesni = sym super::aes_xts::vg_aes_xts_decrypt_unit_to_body_aesni::vg_aes_xts_decrypt_unit_to_body_aesni,
     )
 }
 
@@ -1360,26 +700,15 @@ call {vg_aes_xts_decrypt_to_aesni}
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJAhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftNicRNic1IiwFJiYeACAAASItBCEmJh4gIAAAxwEmJh5AIAABJiYeYCAAASIn3SYu3qAgAAEyJ+kiBwpAIAABMiflIgcGACAAAQbgBAAAATYn5"
-call {vg_aes_xts_encrypt}
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5"
-call {vg_aes_xts_encrypt}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "TIniSAHCSIPqEDHJ"
-21:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 21b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt}
-20:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_aes_xts_encrypt_unit_body}
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
-        vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
+        vg_aes_xts_encrypt_unit_body = sym super::aes_xts::vg_aes_xts_encrypt_unit_body::vg_aes_xts_encrypt_unit_body,
     )
 }
 
@@ -1400,33 +729,15 @@ call {vg_aes_xts_encrypt}
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJAhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftNicRNic1IiwFJiYeACAAASItBCEmJh4gIAAAxwEmJh5AIAABJiYeYCAAASIn3SYu3qAgAAEyJ+kiBwpAIAABMiflIgcGACAAAQbgBAAAATYn5"
-call {vg_aes_xts_encrypt}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5SYPoAQ=="
-call {vg_aes_xts_decrypt}
-.base64 "SYuHgAgAAEmLj4gIAABIicpIAdJIGdJIgeKHAAAASAHASBHJSDHQSYmHkAgAAEmJj5gIAABMiehIwegESMHgBE2J6EkpwEyJ4kgBwkiD6hBIidFIid9Ji7eoCAAATIn6SIHCkAgAAEG4AQAAAE2J+Q=="
-call {vg_aes_xts_decrypt}
-.base64 "TInoSMHoBEjB4ARNiehJKcBMieJIAcJIg+oQMck="
-22:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 22b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_decrypt}
-jmp 21f
-20:
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5"
-call {vg_aes_xts_decrypt}
-21:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_aes_xts_decrypt_unit_body}
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
-        vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
-        vg_aes_xts_decrypt = sym super::aes_xts::vg_aes_xts_decrypt::vg_aes_xts_decrypt,
+        vg_aes_xts_decrypt_unit_body = sym super::aes_xts::vg_aes_xts_decrypt_unit_body::vg_aes_xts_decrypt_unit_body,
     )
 }
 
@@ -1449,63 +760,15 @@ call {vg_aes_xts_decrypt}
 /// * `dst_len` must equal `len`.
 /// * The contents of `scratch` on return are unspecified.
 /// * `dst` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i`, `src` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_to(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJBhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftMi2QkCE2JzU2JxkiLAUmJh4AIAABIi0EISYmHiAgAADHASYmHkAgAAEmJh5gIAABIifdJi7eoCAAATIn6SIHCkAgAAEyJ+UiBwYAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt}
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYni"
-call {vg_aes_xts_encrypt_to}
-.base64 "TInoSMHoBEjB4ARMifZIAcZMiedIAcdMielIKcFIg/kg"
-jb 20f
-.base64 "8w9vBvMPfwdBugAAAABJKfpJg+IPSYnISYPoIE050A=="
-jb 22f
-23:
-.base64 "80IPbwQW80IPb0wWEPNCD38EF/NCD39MFxBJg8IgTTnQ"
-jae 23b
-22:
-.base64 "8w9vRA7g8w9vTA7w8w9/RA/g8w9/TA/w"
-jmp 21f
-20:
-.base64 "SIP5EA=="
-jb 24f
-.base64 "8w9vBvMPb0wO8PMPfwfzD39MD/A="
-jmp 25f
-24:
-.base64 "SIP5CA=="
-jb 26f
-.base64 "SIsGTItEDvhIiQdMiUQP+A=="
-jmp 27f
-26:
-.base64 "SIP5BA=="
-jb 28f
-.base64 "iwZEi0QO/IkHRIlED/w="
-jmp 29f
-28:
-.base64 "QboAAAAASTnK"
-je 210f
-211:
-.base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
-jne 211b
-210:
-29:
-27:
-25:
-21:
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 212f
-.base64 "TIniSAHCSIPqEDHJ"
-213:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 213b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt}
-212:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+call {vg_aes_xts_encrypt_unit_to_body}
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
-        vg_aes_xts_encrypt_to = sym super::aes_xts::vg_aes_xts_encrypt_to::vg_aes_xts_encrypt_to,
+        vg_aes_xts_encrypt_unit_to_body = sym super::aes_xts::vg_aes_xts_encrypt_unit_to_body::vg_aes_xts_encrypt_unit_to_body,
     )
 }
 
@@ -1528,70 +791,15 @@ call {vg_aes_xts_encrypt}
 /// * `dst_len` must equal `len`.
 /// * The contents of `scratch` on return are unspecified.
 /// * `dst` and `scratch` must not overlap each other, `schedule`, `tweak_schedule`, `i`, `src` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `src`, `dst` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_to(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "SItEJBhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftMi2QkCE2JzU2JxkiLAUmJh4AIAABIi0EISYmHiAgAADHASYmHkAgAAEmJh5gIAABIifdJi7eoCAAATIn6SIHCkAgAAEyJ+UiBwYAIAABBuAEAAABNifk="
-call {vg_aes_xts_encrypt}
-.base64 "TInoSMHoBEjB4ARNiehJKcA="
-je 20f
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYniSYPoAQ=="
-call {vg_aes_xts_decrypt_to}
-.base64 "TInoSMHoBEjB4ARIg+gQTIn2SAHGTInnSAHHTInpSCnBSIP5IA=="
-jb 22f
-.base64 "8w9vBvMPfwdBugAAAABJKfpJg+IPSYnISYPoIE050A=="
-jb 24f
-25:
-.base64 "80IPbwQW80IPb0wWEPNCD38EF/NCD39MFxBJg8IgTTnQ"
-jae 25b
-24:
-.base64 "8w9vRA7g8w9vTA7w8w9/RA/g8w9/TA/w"
-jmp 23f
-22:
-.base64 "SIP5EA=="
-jb 26f
-.base64 "8w9vBvMPb0wO8PMPfwfzD39MD/A="
-jmp 27f
-26:
-.base64 "SIP5CA=="
-jb 28f
-.base64 "SIsGTItEDvhIiQdMiUQP+A=="
-jmp 29f
-28:
-.base64 "SIP5BA=="
-jb 210f
-.base64 "iwZEi0QO/IkHRIlED/w="
-jmp 211f
-210:
-.base64 "QboAAAAASTnK"
-je 212f
-213:
-.base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
-jne 213b
-212:
-211:
-29:
-27:
-23:
-.base64 "SYuHgAgAAEmLj4gIAABIicpIAdJIGdJIgeKHAAAASAHASBHJSDHQSYmHkAgAAEmJj5gIAABMiehIwegESMHgBE2J6EkpwEyJ4kgBwkiD6hBIidFIid9Ji7eoCAAATIn6SIHCkAgAAEG4AQAAAE2J+Q=="
-call {vg_aes_xts_decrypt}
-.base64 "TInoSMHoBEjB4ARNiehJKcBMieJIAcJIg+oQMck="
-214:
-.base64 "D7YECkQPtkwKEESIDAqIRAoQSIPBAUw5wQ=="
-jne 214b
-.base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
-call {vg_aes_xts_decrypt}
-jmp 21f
-20:
-.base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYni"
-call {vg_aes_xts_decrypt_to}
-21:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+call {vg_aes_xts_decrypt_unit_to_body}
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
-        vg_aes_xts_decrypt_to = sym super::aes_xts::vg_aes_xts_decrypt_to::vg_aes_xts_decrypt_to,
-        vg_aes_xts_decrypt = sym super::aes_xts::vg_aes_xts_decrypt::vg_aes_xts_decrypt,
+        vg_aes_xts_decrypt_unit_to_body = sym super::aes_xts::vg_aes_xts_decrypt_unit_to_body::vg_aes_xts_decrypt_unit_to_body,
     )
 }
 
@@ -1630,6 +838,54 @@ pub(crate) mod vg_aes_xts_decrypt_to_vaes_vpclmul;
 #[rustfmt::skip]
 #[path = "internal/vg_aes_xts_decrypt_to_vaes_vpclmul_avx512.rs"]
 pub(crate) mod vg_aes_xts_decrypt_to_vaes_vpclmul_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_decrypt_unit_body.rs"]
+pub(crate) mod vg_aes_xts_decrypt_unit_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_decrypt_unit_body_aesni.rs"]
+pub(crate) mod vg_aes_xts_decrypt_unit_body_aesni;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_decrypt_unit_body_aesni_pclmul.rs"]
+pub(crate) mod vg_aes_xts_decrypt_unit_body_aesni_pclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_decrypt_unit_body_vaes.rs"]
+pub(crate) mod vg_aes_xts_decrypt_unit_body_vaes;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_decrypt_unit_body_vaes_vpclmul.rs"]
+pub(crate) mod vg_aes_xts_decrypt_unit_body_vaes_vpclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_decrypt_unit_body_vaes_vpclmul_avx512.rs"]
+pub(crate) mod vg_aes_xts_decrypt_unit_body_vaes_vpclmul_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_decrypt_unit_to_body.rs"]
+pub(crate) mod vg_aes_xts_decrypt_unit_to_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_decrypt_unit_to_body_aesni.rs"]
+pub(crate) mod vg_aes_xts_decrypt_unit_to_body_aesni;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_decrypt_unit_to_body_aesni_pclmul.rs"]
+pub(crate) mod vg_aes_xts_decrypt_unit_to_body_aesni_pclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_decrypt_unit_to_body_vaes.rs"]
+pub(crate) mod vg_aes_xts_decrypt_unit_to_body_vaes;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul.rs"]
+pub(crate) mod vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul_avx512.rs"]
+pub(crate) mod vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul_avx512;
 
 #[rustfmt::skip]
 #[path = "internal/vg_aes_xts_decrypt_vaes.rs"]
@@ -1678,6 +934,54 @@ pub(crate) mod vg_aes_xts_encrypt_to_vaes_vpclmul;
 #[rustfmt::skip]
 #[path = "internal/vg_aes_xts_encrypt_to_vaes_vpclmul_avx512.rs"]
 pub(crate) mod vg_aes_xts_encrypt_to_vaes_vpclmul_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_encrypt_unit_body.rs"]
+pub(crate) mod vg_aes_xts_encrypt_unit_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_encrypt_unit_body_aesni.rs"]
+pub(crate) mod vg_aes_xts_encrypt_unit_body_aesni;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_encrypt_unit_body_aesni_pclmul.rs"]
+pub(crate) mod vg_aes_xts_encrypt_unit_body_aesni_pclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_encrypt_unit_body_vaes.rs"]
+pub(crate) mod vg_aes_xts_encrypt_unit_body_vaes;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_encrypt_unit_body_vaes_vpclmul.rs"]
+pub(crate) mod vg_aes_xts_encrypt_unit_body_vaes_vpclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_encrypt_unit_body_vaes_vpclmul_avx512.rs"]
+pub(crate) mod vg_aes_xts_encrypt_unit_body_vaes_vpclmul_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_encrypt_unit_to_body.rs"]
+pub(crate) mod vg_aes_xts_encrypt_unit_to_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_encrypt_unit_to_body_aesni.rs"]
+pub(crate) mod vg_aes_xts_encrypt_unit_to_body_aesni;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_encrypt_unit_to_body_aesni_pclmul.rs"]
+pub(crate) mod vg_aes_xts_encrypt_unit_to_body_aesni_pclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_encrypt_unit_to_body_vaes.rs"]
+pub(crate) mod vg_aes_xts_encrypt_unit_to_body_vaes;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul.rs"]
+pub(crate) mod vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul_avx512.rs"]
+pub(crate) mod vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul_avx512;
 
 #[rustfmt::skip]
 #[path = "internal/vg_aes_xts_encrypt_vaes.rs"]
