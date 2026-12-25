@@ -6,6 +6,8 @@ public import VerifiedGarbage.Proof.Ed25519.AArch64.Step
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.Simd64
+import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Weierstrass.AArch64.InvStep
 import VerifiedGarbage.Proof.Bignum.Math
@@ -571,5 +573,103 @@ theorem extract {f0 g0 f30 g30 : Int} {T : Mat} {x9 : BitVec 64}
     · apply Int.emod_eq_zero_of_dvd
       exact ⟨T.q * k + 2 ^ 29 * T.r * x9.toNat, by
         rw [show 2 ^ 28 * 2 ^ 2 * g30 - T.r * g0 = T.q * f0 + 2 ^ 61 * T.r by omega]; linear_combination T.q * hk⟩
+
+/-! ## A limb of the NEON pass -/
+
+/-- The products of an entry `w` (unveiled) by the matrix `a` (`u, q`) and `b` (`v, r`), lanes `i`, `k`. -/
+def prod2 (a w : BitVec 128) (i : Nat) : BitVec 128 :=
+  ofVDwords ((vword a 0).signExtend 64 * (vword w i).signExtend 64)
+    ((vword a 1).signExtend 64 * (vword w i).signExtend 64)
+
+def addD (x y : BitVec 128) : BitVec 128 := ofVDwords (vdword x 0 + vdword y 0) (vdword x 1 + vdword y 1)
+
+/-- Limb `j`'s accumulators: `fg`, `de`. -/
+def limbAcc (v26 v27 v28 v1 w lfg lde : BitVec 128) (j : Nat) : BitVec 128 × BitVec 128 :=
+  (VArr.d2.map2 (fun w x y => VShiftOp.ssra.eval 30 w x y) (addD (prod2 v26 w 0) (prod2 v27 w 1)) lfg,
+   VArr.d2.map2 (fun w x y => VShiftOp.ssra.eval 30 w x y)
+     (addD (addD (prod2 v26 w 2) (prod2 v27 w 3)) (prod2 v28 v1 j)) lde)
+
+/-- What limb `j`'s code does. -/
+def LimbPost (j : Nat) (s s' : State) : Prop :=
+  let v1 := if j = 0 then s.mem.read (s.gpr .x17) 16 else s.v .v1
+  let W := s.mem.read (s.gpr .x16 + 16#64) 16 ^^^ s.v .v25
+  let a := limbAcc (s.v .v26) (s.v .v27) (s.v .v28) v1 W (s.v (pairOf (j + 3)).1) (s.v (pairOf (j + 3)).2) j
+  s'.v (pairOf j).1 = a.1 ∧ s'.v (pairOf j).2 = a.2 ∧
+  s'.mem = s.mem.write (s.gpr .x16) 16 ((VPermOp.uzp1.eval .s4 a.1 a.2 &&& s.v .v29) ^^^ s.v .v25) ∧
+  s'.gpr .x16 = s.gpr .x16 + 16#64 ∧ s'.gpr .x17 = (if j = 0 then s.gpr .x17 + 16#64 else s.gpr .x17) ∧
+  s'.v .v1 = v1 ∧ (∀ r, r ≠ .x16 → r ≠ .x17 → s'.gpr r = s.gpr r) ∧
+  (∀ r, r ≠ .v0 → r ≠ .v1 → r ≠ (pairOf j).1 → r ≠ (pairOf j).2 → s'.v r = s.v r) ∧
+  s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp
+
+theorem limbCode_ok (s : State) {j : Nat} (hj : j < 4)
+    (hl : InRegions (s.rd ++ s.wr) (s.gpr .x16 + 16#64) 16) (hw : InRegions s.wr (s.gpr .x16) 16)
+    (h17 : j = 0 → InRegions (s.rd ++ s.wr) (s.gpr .x17) 16) :
+    WP isa (.block (limbCode j)) s (LimbPost j s) := by
+  apply WP.of_runBlock
+  obtain rfl | rfl | rfl | rfl : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by omega
+  all_goals try replace h17 := h17 rfl
+  all_goals
+    simp only [limbCode, pairOf, Nat.reduceMod, Nat.reduceAdd, ↓reduceIte, List.nil_append, List.cons_append,
+      runBlock_cons, runStep_some, runBlock_nil, exec, VOp.eval, AArch64.addr, State.load, Option.bind_some,
+      Option.map_some, VShiftOp.ok, VArr.esize, RegUpd.v_setV, RegUpd.wr_setV, RegUpd.rd_setV,
+      RegUpd.gpr_setV, RegUpd.mem_setV, State.store, Bool.and_self, Nat.reduceLeDiff, decide_true, and_self,
+      Nat.reduceMul, Nat.reduceLT, reduceCtorEq, Option.some.injEq, exists_eq_left', hl, hw,
+      BitVec.ofNat_eq_ofNat, RegUpd.gpr_write, RegUpd.wr_write, RegUpd.rd_write, RegUpd.mem_write, RegUpd.v_write,
+      Size.bits, h17]
+    simp only [LimbPost, pairOf, Nat.reduceMod, Nat.reduceAdd, ↓reduceIte, RegUpd.v_setV, RegUpd.gpr_write,
+      RegUpd.gpr_setV, RegUpd.v_write, RegUpd.mem_write, RegUpd.rd_write, RegUpd.wr_write, RegUpd.sp_write,
+      RegUpd.sp_setV, limbAcc, prod2, addD, VArr.map2, VShiftOp.eval, vdword_ofVDwords_0, vdword_ofVDwords_1,
+      reduceCtorEq, Nat.one_ne_zero, OfNat.ofNat_ne_zero, true_and, and_true, BitVec.setWidth_eq]
+    refine ⟨?_, ?_⟩ <;> intro r <;> intros <;> simp only [*, ↓reduceIte]
+
+theorem sext_mul (x y : BitVec 32) : x.signExtend 64 * y.signExtend 64 = word (x.toInt * y.toInt) := by
+  rw [word, BitVec.ofInt_mul]; rfl
+
+theorem word_asr30 {A : Int} (h1 : -2 ^ 63 ≤ A) (h2 : A < 2 ^ 63) : (word A).sshiftRight 30 = word (A / 2 ^ 30) := by
+  apply BitVec.eq_of_toInt_eq
+  rw [BitVec.toInt_sshiftRight, word_toInt h1 h2, Int.shiftRight_eq_div_pow, word_toInt (by omega) (by omega)]
+  rfl
+
+/-- An entry: the limbs of `f`, `g`, `d`, `e` in its words. -/
+def ofLimb (f g d e : Int) : BitVec 128 :=
+  ofVWords (BitVec.ofInt 32 f) (BitVec.ofInt 32 g) (BitVec.ofInt 32 d) (BitVec.ofInt 32 e)
+
+theorem uzp1_and (a b c d : BitVec 64) (m : BitVec 32) :
+    VPermOp.uzp1.eval .s4 (ofVDwords a b) (ofVDwords c d) &&& ofVWords m m m m =
+      ofVWords (a.setWidth 32 &&& m) (b.setWidth 32 &&& m) (c.setWidth 32 &&& m) (d.setWidth 32 &&& m) := by
+  simp only [VPermOp.eval, VArr.lanes, VArr.ofLanes, List.length_cons, List.length_nil, Nat.reduceAdd,
+    List.range_succ, List.range_zero, List.nil_append, List.cons_append, List.map_cons, List.map_nil,
+    List.getD_cons_zero, List.getD_cons_succ, Nat.reduceMul]
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [ofVWords, ofVDwords, vword, BitVec.getLsbD_and, BitVec.getLsbD_append, BitVec.getLsbD_setWidth,
+    BitVec.getLsbD_extractLsb']
+  split_ifs <;> (try omega) <;>
+    simp only [*, decide_true, Bool.true_and, Nat.mul_zero, Nat.zero_add, show i < 128 from hi, Bool.and_assoc,
+      show i - 32 < 128 by omega, show i - 32 - 32 < 128 by omega, show i - 32 - 32 - 32 < 128 by omega] <;>
+    (try simp only [show i - 32 - 32 - 32 < 32 by omega, decide_true, Bool.true_and]) <;>
+    simp only [show ∀ x : Nat, 32 * 2 + x - 64 = x by omega]
+
+theorem low30 (A : Int) : (word A).setWidth 32 &&& 0x3fffffff#32 = BitVec.ofInt 32 (A % 2 ^ 30) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_and, BitVec.toNat_setWidth, word, BitVec.toNat_ofInt, BitVec.toNat_ofInt,
+    show (0x3fffffff#32).toNat = 2 ^ 30 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+  omega
+
+/-- A limb's lanes on integers. -/
+theorem limbAcc_lanes {v26 v27 v28 v1 W : BitVec 128} {j : Nat}
+    {u q v r kd ke mj F G D E Af Ag Ad Ae : Int}
+    (h26 : (vword v26 0).toInt = u ∧ (vword v26 1).toInt = q) (h27 : (vword v27 0).toInt = v ∧ (vword v27 1).toInt = r)
+    (h28 : (vword v28 0).toInt = kd ∧ (vword v28 1).toInt = ke) (h1 : (vword v1 j).toInt = mj)
+    (hW : (vword W 0).toInt = F ∧ (vword W 1).toInt = G ∧ (vword W 2).toInt = D ∧ (vword W 3).toInt = E)
+    (hA : ∀ A ∈ [Af, Ag, Ad, Ae], -2 ^ 63 ≤ A ∧ A < 2 ^ 63) :
+    limbAcc v26 v27 v28 v1 W (ofVDwords (word Af) (word Ag)) (ofVDwords (word Ad) (word Ae)) j =
+      (ofVDwords (word (u * F + v * G + Af / 2 ^ 30)) (word (q * F + r * G + Ag / 2 ^ 30)),
+       ofVDwords (word (u * D + v * E + kd * mj + Ad / 2 ^ 30)) (word (q * D + r * E + ke * mj + Ae / 2 ^ 30))) := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hA
+  obtain ⟨⟨a1, a2⟩, ⟨b1, b2⟩, ⟨c1, c2⟩, ⟨d1, d2⟩⟩ := hA
+  simp only [limbAcc, prod2, addD, VArr.map2, VShiftOp.eval, vdword_ofVDwords_0, vdword_ofVDwords_1, sext_mul,
+    word_add, word_asr30 a1 a2, word_asr30 b1 b2, word_asr30 c1 c2, word_asr30 d1 d2, h26.1, h26.2, h27.1, h27.2,
+    h28.1, h28.2, h1, hW.1, hW.2.1, hW.2.2.1, hW.2.2.2]
 
 end VG.Proof.Weierstrass.AArch64.Neon
