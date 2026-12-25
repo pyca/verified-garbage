@@ -521,4 +521,82 @@ theorem hdrV_ok (C : Cfg) {base : Addr} {Z : Nat} {s : State} (hs : Proof.Mont.X
     · rw [hq _ (by decide), q6 _ _ hk, ite_eq_left rfl]
       simp only [RegUpd.gpr_setReg, ↓reduceIte, e4m]
 
+/-! ## One instruction on the frame -/
+
+theorem stImm_ok {t : State} (hF : FrameOk t) {o : Nat} (ho : o + 8 ≤ FRAME) (v : BitVec 32) :
+    WP isa (.block [.storeImm (fr o) v]) t fun t' =>
+      t' = setMem t (t.mem.writeW (t.gpr .rsp + BitVec.ofNat 64 o) (v.signExtend 64)) := by
+  have w := fr_wr hF ho
+  irun [store64_setMem, ea_fr, w]
+
+theorem st_ok {t : State} (hF : FrameOk t) {o : Nat} (ho : o + 8 ≤ FRAME) (r : Reg) :
+    WP isa (.block [.store (fr o) r]) t fun t' =>
+      t' = setMem t (t.mem.writeW (t.gpr .rsp + BitVec.ofNat 64 o) (t.gpr r)) := by
+  have w := fr_wr hF ho
+  irun [store64_setMem, ea_fr, w]
+
+theorem evfr_ok {t : State} (hF : FrameOk t) (d : VReg) {o : Nat} (ho : o + 32 ≤ FRAME) :
+    WP isa (.block [.evLoad d (fr o)]) t fun t' => VSet t t' d fun k => qword256 (sl t.mem (t.gpr .rsp) o 256) k := by
+  obtain ⟨t', e, hv⟩ := ex_evLoad t d (fr o) (by rw [ea_fr]; exact fr_rw hF ho)
+  apply WP.of_runBlock
+  refine ⟨t', by rw [runBlock_cons, e, runStep_some, runBlock_nil], ?_⟩
+  rw [ea_fr] at hv
+  exact hv
+
+theorem FrameOk.setMem {t : State} (h : FrameOk t) (m : Mem) : FrameOk (setMem t m) := h
+
+theorem VSet.frame {s t : State} {d : VReg} {f : Nat → BitVec 64} (h : VSet s t d f) (hF : FrameOk s) : FrameOk t := by
+  obtain ⟨v, rfl, -⟩ := h
+  have vk := VKeep.setVy s d v
+  unfold FrameOk; rw [vk.wr, vk.gpr]; exact hF
+
+/-- The lanes' masks for `t`: zero for `f` and `g`, all ones for `d` and `e`. -/
+def hdrD : List Instr :=
+  [.storeImm (fr STG) 0, .storeImm (fr (STG + 8)) 0, .storeImm (fr (STG + 16)) (-1),
+    .storeImm (fr (STG + 24)) (-1), .evLoad DEV (fr STG)]
+
+open VG.Proof.Bignum.X86_64.Ifma (qv qv_setVy) in
+theorem hdrD_ok {base : Addr} {Z : Nat} {s : State} (hF : FrameOk s) (hA : Apart base Z (s.gpr .rsp))
+    (hn : base.toNat + Z ≤ 2 ^ 64) :
+    WP isa (.block hdrD) s fun t =>
+      t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.kreg = s.kreg ∧
+      (∀ d, d + 8 ≤ Z → wd t.mem base d = wd s.mem base d) ∧
+      (∀ o, o % 8 = 0 → o + 8 ≤ FRAME → (o + 8 ≤ STG ∨ STG + 32 ≤ o) →
+        sl t.mem (s.gpr .rsp) o 64 = sl s.mem (s.gpr .rsp) o 64) ∧
+      (∀ r k, r ≠ DEV → k < 4 → qv t r k = qv s r k) ∧
+      ∀ k, k < 4 → qv t DEV k = if k < 2 then 0 else BitVec.allOnes 64 := by
+  unfold hdrD
+  rw [← List.singleton_append, WP.block_append_iff]
+  refine (stImm_ok hF (o := STG) (by decide) 0).mono fun t1 e1 => ?_
+  subst e1
+  rw [← List.singleton_append, WP.block_append_iff]
+  refine (stImm_ok (hF.setMem _) (o := STG + 8) (by decide) 0).mono fun t2 e2 => ?_
+  subst e2
+  rw [← List.singleton_append, WP.block_append_iff]
+  refine (stImm_ok ((hF.setMem _).setMem _) (o := STG + 16) (by decide) (-1)).mono fun t3 e3 => ?_
+  subst e3
+  rw [← List.singleton_append, WP.block_append_iff]
+  refine (stImm_ok (((hF.setMem _).setMem _).setMem _) (o := STG + 24) (by decide) (-1)).mono fun t4 e4 => ?_
+  subst e4
+  refine (evfr_ok ((((hF.setMem _).setMem _).setMem _).setMem _) DEV (o := STG) (by decide)).mono
+    fun t5 hv => ?_
+  have vk := hv.keep
+  refine ⟨by rw [vk.gpr, gpr_setMem, gpr_setMem, gpr_setMem, gpr_setMem],
+    by rw [vk.rd, rd_setMem, rd_setMem, rd_setMem, rd_setMem],
+    by rw [vk.wr, wr_setMem, wr_setMem, wr_setMem, wr_setMem],
+    by rw [vk.kreg, kreg_setMem, kreg_setMem, kreg_setMem, kreg_setMem], fun d hd => ?_, fun o h8 ho hs => ?_, fun r k hr hk => ?_, fun k hk => ?_⟩
+  · rw [vk.mem]
+    simp only [mem_setMem, gpr_setMem]
+    simp (disch := first | assumption | decide) only [wd_writeW hA hn]
+  · rw [vk.mem]
+    simp only [mem_setMem, gpr_setMem]
+    simp only [STG, FRAME] at ho hs ⊢
+    simp (disch := omega) only [sl_wd]
+  · rw [hv.qv_other hr hk]; rfl
+  · rw [hv.qv_hit hk]
+    simp only [gpr_setMem, mem_setMem]
+    rw [qword256, sl_quad _ _ _ hk]
+    rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [sl_wd, sl_write_self, Nat.mul_zero, Nat.add_zero] <;> decide
+
 end VG.Proof.Weierstrass.X86_64.Inv52
