@@ -101,8 +101,6 @@ def X2 : Nat := 288
 def MV : Nat := 320
 /-- The lanes at the start and the end. -/
 def STG : Nat := 576
-/-- `-m`, `-x`, `-st`: seven words each. -/
-def NEG : Nat := 832
 def FRAME : Nat := 1024
 
 /-! ## Vector registers -/
@@ -327,13 +325,6 @@ def limb (src : Nat → MemOp) (n : Nat) (top : Bool) (dst : MemOp) (j : Nat) : 
     else ([.mov .rax (.mem (src i))], .rax)
   body ++ (if top then [] else [.alu .and r (.reg .r15)]) ++ [.store dst r]
 
-/-- `[NEG + 56 k ..] = -[base ..]` (six words to seven). -/
-def negWords (k base : Nat) : List Instr :=
-  (List.range 6).flatMap (fun i =>
-    [.mov .rax (.imm 0), .alu (if i = 0 then .sub else .sbb) .rax (.mem (wsm (base + 8 * i))),
-      .store (fr (NEG + 56 * k + 8 * i)) .rax]) ++
-  [.alu .sbb .rax (.reg .rax), .store (fr (NEG + 56 * k + 48)) .rax]
-
 /-- A broadcast of `v` (in `rax`) into `d`. -/
 def bcast (d : VReg) (v : BitVec 64) : List Instr :=
   [.movImm64 .rax v, .eop (.vmovq d .rax), .eop (.vpbroadcastq d d)]
@@ -352,20 +343,18 @@ def start : List Instr :=
     limb (fun i => wsm (C.mo + 8 * i)) 6 false (fr (MV + 32 * j)) j ++
     [.mov .rax (.mem (fr (MV + 32 * j))), .store (fr (MV + 32 * j + 8)) .rax,
       .store (fr (MV + 32 * j + 16)) .rax, .store (fr (MV + 32 * j + 24)) .rax]) ++
-  negWords 0 C.mo ++ negWords 1 C.x ++ negWords 2 C.st ++
-  -- lanes f = -m, g = -x, d = 0, e = -st
-  ([(0, 0), (1, 1), (2, 3)].flatMap fun (k, l) =>
-    (List.range 8).flatMap fun j =>
-      limb (fun i => fr (NEG + 56 * k + 8 * i)) 7 (j = 7) (fr (STG + 32 * j + 8 * l)) j) ++
+  -- lanes f = m, g = x, d = 0, e = st (the first matrix, -2^52, negates them)
+  ([(0, C.mo), (1, C.x), (3, C.st)].flatMap fun (l, b) =>
+    (List.range 8).flatMap fun j => limb (fun i => wsm (b + 8 * i)) 6 false (fr (STG + 32 * j + 8 * l)) j) ++
   (List.range 8).map (fun j => .storeImm (fr (STG + 32 * j + 16)) 0) ++
   (List.range 8).map (fun j => .evLoad (xr j) (fr (STG + 32 * j))) ++
   [ebin .vpaddq (xr 7) (xr 7) BIASV, .movImm64 .rax (-0x10000000000000)] ++
   ([0, 8, 16, 24].flatMap fun o => [.store (fr (ND + o)) .rax, .storeImm (fr (NC + o)) 0]) ++
   [.mov32 .rax (.imm 15), .kmovwK .k1 .rax, .mov32 .rax (.imm 0), .kmovwK .k2 .rax] ++
   -- the first low words
-  [.mov .r9 (.mem (wsm C.mo)), .mov .r12 (.reg .r9), .alu32 .and .r12 (.imm 0x3ffffff),
+  [.mov .r9 (.mem (wsm C.mo)), .neg .r9, .mov .r12 (.reg .r9), .alu32 .and .r12 (.imm 0x3ffffff),
     .mov .rax (.reg .r9), .shift .shr .rax 26, .store (fr FH) .rax, .shift .shl .r9 38, .shift .shr .r9 32,
-    .mov .rbx (.mem (wsm C.x)), .mov32 .rax (.reg .rbx), .alu32 .and .rax (.imm 0x3ffffff),
+    .mov .rbx (.mem (wsm C.x)), .neg .rbx, .mov32 .rax (.reg .rbx), .alu32 .and .rax (.imm 0x3ffffff),
     .store (fr G0) .rax, .mov .rax (.reg .rbx), .shift .shr .rax 26, .store (fr GH) .rax,
     .mov32 .r11 (.imm 60), .shift .shl .rbx 38, .shift .shr .rbx 31, .bts .rbx .r11,
     .alu32 .xor .rbp (.reg .rbp), .alu32 .xor .r10 (.reg .r10)]
