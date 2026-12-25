@@ -1403,6 +1403,24 @@ theorem tail_noLoops (v : VecLevel) (rb : Nat) {xs : List XReg} {ps gs : List Re
 
 /-! ## What `Sig.contract` gives -/
 
+/-- What `Verified.scrubM` needs of the calling convention a contract is for:
+the stack, the return address and the regions as `abi` has them, wherever
+the arguments are (`ScrubAbi` adds that they are where `abi` has them, which
+the residue analysis needs; a function whose frame record sits between its
+stack and its caller's stack arguments has them higher). -/
+structure ScrubAbiCore (A : Abi isa) : Prop where
+  ptrBits : A.ptrBits = 64
+  reserved : A.reserved = abi.reserved
+  wr : ∀ s, A.wr s = s.wr
+  wf : ∀ ws n s, A.wf ws n s → (n = 0 ∨ n ≤ (s.gpr .rsp).toNat) ∧
+    ∀ r ∈ s.rd, r ∉ A.rd s → ∀ q ∈ abi.reserved n s, q.Disjoint r
+  pub : ∀ s₁ s₂, A.pub s₁ s₂ → s₁.gpr .rsp = s₂.gpr .rsp
+  mem : ∀ s, A.mem s = s.mem
+  ret : ∀ s, A.ret s = s.gpr .rax
+  rdSub : ∀ s r, r ∈ A.rd s → r ∈ s.rd
+  argsLen : ∀ ws f, A.args ws = some f → ∀ s, (f s).length = ws.length
+  argRo : ∀ ws s, ∀ p ∈ A.argArea ws s, p.2 = false
+
 /-- What `Verified.scrubWith` needs of the calling convention a contract is for:
 `abi`'s, possibly with tables of constants (`Abi.withConsts`), which add
 readable regions apart from the stack the function uses, and with tables of
@@ -1422,6 +1440,11 @@ structure ScrubAbi (A : Abi isa) : Prop where
   argRo : ∀ ws s, ∀ p ∈ A.argArea ws s, p.2 = false
   argArea : ∀ ws s, A.argArea ws s = abi.argArea ws s
   wfAbi : ∀ ws n s, A.wf ws n s → abi.wf ws n s
+
+theorem ScrubAbi.core {A : Abi isa} (h : ScrubAbi A) : ScrubAbiCore A :=
+  ⟨h.ptrBits, h.reserved, h.wr, h.wf, h.pub, h.mem, h.ret, h.rdSub, h.argsLen, h.argRo⟩
+
+instance {A : Abi isa} : Coe (ScrubAbi A) (ScrubAbiCore A) := ⟨ScrubAbi.core⟩
 
 theorem abi_args_len (ws : List Nat) (f : State → List (BitVec 64)) (h : abi.args ws = some f) (s : State) :
     (f s).length = ws.length := by
@@ -1488,7 +1511,7 @@ theorem ScrubAbi.of (cs : List (String × List (BitVec 64))) (sig : Sig) (ts : L
 
 /-! ## What `Sig.contract` gives -/
 
-theorem contract_pre_scrub {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
+theorem contract_pre_scrub {A : Abi isa} (hA : ScrubAbiCore A) {sig : Sig}
     {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
     {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
     {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {s : State}
@@ -1523,7 +1546,7 @@ theorem contract_pre_scrub {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
   | zero => exact absurd rfl hn
   | succ n => simp [abi, stackBelow]
 
-theorem contract_pub_rsp {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
+theorem contract_pub_rsp {A : Abi isa} (hA : ScrubAbiCore A) {sig : Sig}
     {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
     {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
     {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {s₁ s₂ : State}
@@ -2010,7 +2033,7 @@ of its runs along the same trace from the same MXCSR leave the same MXCSR
 epilogue): the contract's runs have the same trace (`ConstantTime`), so it
 is then the same in both. -/
 theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {lm : Nat} {xs : List XReg} {ps gs : List Reg} {ks cs : List Nat}
-    (hA : ScrubAbi A)
+    (hA : ScrubAbiCore A)
     (h : Verified target c (sig.contract A pre post wa stack leak))
     (hsp : SpSafe c) (hd : c.x86_64Depth ≤ stack) (hcs : cs.sum = stack) (hst : stack + 8 < 2 ^ 64)
     (hv : ∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 8 = 0)
@@ -2290,7 +2313,7 @@ def PostOut (k : Contract isa) (rb : Nat) : Prop :=
 
 /-- `PostOut` of a contract `Sig.contract` derives, from its postcondition's
 reading the memory on return only within the buffers. -/
-theorem postOut_of_local {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
+theorem postOut_of_localC {A : Abi isa} (hA : ScrubAbiCore A) {sig : Sig}
     {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
     {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
     {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))}
@@ -2321,10 +2344,21 @@ theorem postOut_of_local {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
           hw⟩, rfl⟩
     exact (hm a ⟨b.1, hin, ha⟩).symm
 
+theorem postOut_of_local {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
+    {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
+    {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
+    {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))}
+    (hl : ∀ vs m m₁ m₂ r, vs.length = (sig.words A.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words A.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words A.ptrBits) post vs m m₂ r) :
+    PostOut (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits) :=
+  postOut_of_localC hA.core hl
+
 /-- `postOut_of_local`, for a postcondition that reads the memory on return
 only within the buffers where the precondition holds (e.g. one that reads
 an output buffer by a length the precondition equates with the buffer's). -/
-theorem postOut_of_local_pre {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
+theorem postOut_of_local_preC {A : Abi isa} (hA : ScrubAbiCore A) {sig : Sig}
     {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
     {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
     {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))}
@@ -2360,6 +2394,18 @@ theorem postOut_of_local_pre {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
         exact List.mem_map.mpr ⟨b, List.mem_filter.mpr ⟨List.mem_append_left _ (List.mem_append_left _ hb),
           hw⟩, rfl⟩
     exact (hm a ⟨b.1, hin, ha⟩).symm
+
+theorem postOut_of_local_pre {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
+    {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
+    {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
+    {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))}
+    (hl : ∀ vs m m₁ m₂ r, vs.length = (sig.words A.ptrBits).length →
+      Curry.apply (sig.words A.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words A.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words A.ptrBits) post vs m m₂ r) :
+    PostOut (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits) :=
+  postOut_of_local_preC hA.core hl
 
 theorem stores16_spSafe (w : Bool) (ks : List Nat) (off base : Nat) :
     ∀ k, (stores16 w ks off base k).all (fun i => !isa.writesSp i) = true

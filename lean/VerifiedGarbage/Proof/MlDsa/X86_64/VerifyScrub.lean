@@ -20,6 +20,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Prims
 public import VerifiedGarbage.Proof.MlDsa.X86_64.PreparedKey.Prepare
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
+import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlotsG
 public import VerifiedGarbage.Proof.MlDsa.X86_64.PreparedKey.ExternalMu
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Verified
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Sign
@@ -320,12 +321,12 @@ theorem verifyMessage_scrubbed (hp : p ∈ Message.params)
     (hs : calleeSide (Impl.MlDsa.X86_64.Message.verifyMessageCached n
       (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) p .encoded) (vlevel v V).level 240 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage e n (vlevel v V) (primsWith v.code V.callee) p .encoded)
-      (Spec.MlDsa.verifyMessageCachedContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 368) 32 := by
-  refine verifiedScrubbedSlotted (sig := Spec.MlDsa.verifyMessageCachedSig p) (stack := 240) (bytes := 120) (vlevel v V)
+      (Spec.MlDsa.verifyMessageCachedContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 384) 32 := by
+  refine goVerifiedScrubbedSlottedG (sig := Spec.MlDsa.verifyMessageCachedSig p) (stack := 240) (bytes := 120) (vlevel v V)
     (verifyR_message v V hp) (message_slotted _ p n .encoded)
     (verifyMessage_spSafe (verifyR_spSafe v V hp) .encoded)
     hs (by show 6 ≤ 8; decide) (by simp only [List.length_cons, List.length_nil]; show 8 * (2 + 13) ≤ 120 ∧ _; decide)
-    (by decide) (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
+    (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) (Message.verifyMessage_sat hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
   · match vs, hl with
     | [pk, msg, msgLen, ctx, ctxLen, sig, sc, tr], _ =>
@@ -363,12 +364,12 @@ theorem matrixVerifyMessage_scrubbed (hp : p ∈ Message.params)
     (hs : calleeSide (Impl.MlDsa.X86_64.Message.verifyMessageCached n
       (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) p .matrix) (vlevel v V).level 240 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage e n (vlevel v V) (primsWith v.code V.callee) p .matrix)
-      (Spec.MlDsa.matrixVerifyMessageContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 368) 32 := by
-  refine verifiedScrubbedSlotted (sig := Spec.MlDsa.matrixVerifyMessageSig p) (stack := 240) (bytes := 120) (vlevel v V)
+      (Spec.MlDsa.matrixVerifyMessageContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 384) 32 := by
+  refine goVerifiedScrubbedSlottedG (sig := Spec.MlDsa.matrixVerifyMessageSig p) (stack := 240) (bytes := 120) (vlevel v V)
     (verifyR_messageMatrix v V hp) (message_slotted _ p n .matrix)
     (verifyMessage_spSafe (verifyR_spSafe v V hp) .matrix)
     hs (by show 6 ≤ 8; decide) (by simp only [List.length_cons, List.length_nil]; show 8 * (2 + 13) ≤ 120 ∧ _; decide)
-    (by decide) (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
+    (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) (Message.verifyMessageMatrix_sat hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
   · match vs, hl with
     | [pk, msg, msgLen, ctx, ctxLen, sig, sc, tr], _ =>
@@ -410,7 +411,7 @@ theorem entry_spSafe (hp : p ∈ Verify.params) (key : KeyForm) :
 
 theorem message_spSafe (hp : p ∈ Verify.params) (key : KeyForm) :
     (Impl.MlDsa.X86_64.Fn.verifyMessage e n (vlevel v V) (primsWith v.code V.callee) p key).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((message_slotted _ p n key).all (fun _ => rfl)
+  goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((message_slotted _ p n key).all (fun _ => rfl)
     (verifyMessage_spSafe (verifyR_spSafe v V hp) key)))
 
 end
@@ -499,7 +500,7 @@ theorem verifyMessage44_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.verifyMess
 and returns without secret residue. -/
 theorem verifyMessage44_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa44_verify_message_cached_shared" "vg_mldsa44_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa44 .encoded)
-      ((Spec.MlDsa.verifyMessageCachedApi Spec.MlDsa.mlDsa44 "mldsa44" "ML-DSA-44").contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa44)) 368) 32 :=
+      ((Spec.MlDsa.verifyMessageCachedApi Spec.MlDsa.mlDsa44 "mldsa44" "ML-DSA-44").contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa44)) 384) 32 :=
   verifyMessage_scrubbed v V _ _ (List.mem_cons_self ..)
     (calleeSide_of_fillG (by have hb := FnScrub.verifyBody44_fill v V; unfold Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) verifyMessage44_stub)
 
@@ -512,7 +513,7 @@ theorem verifyMessage65_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.verifyMess
 and returns without secret residue. -/
 theorem verifyMessage65_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa65_verify_message_cached_shared" "vg_mldsa65_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa65 .encoded)
-      ((Spec.MlDsa.verifyMessageCachedApi Spec.MlDsa.mlDsa65 "mldsa65" "ML-DSA-65").contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa65)) 368) 32 :=
+      ((Spec.MlDsa.verifyMessageCachedApi Spec.MlDsa.mlDsa65 "mldsa65" "ML-DSA-65").contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa65)) 384) 32 :=
   verifyMessage_scrubbed v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
     (calleeSide_of_fillG (by have hb := FnScrub.verifyBody65_fill v V; unfold Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) verifyMessage65_stub)
 
@@ -525,7 +526,7 @@ theorem verifyMessage87_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.verifyMess
 and returns without secret residue. -/
 theorem verifyMessage87_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa87_verify_message_cached_shared" "vg_mldsa87_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa87 .encoded)
-      ((Spec.MlDsa.verifyMessageCachedApi Spec.MlDsa.mlDsa87 "mldsa87" "ML-DSA-87").contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa87)) 368) 32 :=
+      ((Spec.MlDsa.verifyMessageCachedApi Spec.MlDsa.mlDsa87 "mldsa87" "ML-DSA-87").contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa87)) 384) 32 :=
   verifyMessage_scrubbed v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
     (calleeSide_of_fillG (by have hb := FnScrub.verifyBody87_fill v V; unfold Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) verifyMessage87_stub)
 
@@ -538,7 +539,7 @@ theorem matrixVerifyMessage44_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.veri
 and returns without secret residue. -/
 theorem matrixVerifyMessage44_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa44_verify_message_prepared_matrix_shared" "vg_mldsa44_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa44 .matrix)
-      (Spec.MlDsa.matrixVerifyMessage44Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa44)) 368) 32 :=
+      (Spec.MlDsa.matrixVerifyMessage44Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa44)) 384) 32 :=
   matrixVerifyMessage_scrubbed v V _ _ (List.mem_cons_self ..)
     (calleeSide_of_fillG (by have hb := FnScrub.verifyBody44_fill v V; unfold Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) matrixVerifyMessage44_stub)
 
@@ -551,7 +552,7 @@ theorem matrixVerifyMessage65_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.veri
 and returns without secret residue. -/
 theorem matrixVerifyMessage65_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa65_verify_message_prepared_matrix_shared" "vg_mldsa65_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa65 .matrix)
-      (Spec.MlDsa.matrixVerifyMessage65Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa65)) 368) 32 :=
+      (Spec.MlDsa.matrixVerifyMessage65Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa65)) 384) 32 :=
   matrixVerifyMessage_scrubbed v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
     (calleeSide_of_fillG (by have hb := FnScrub.verifyBody65_fill v V; unfold Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) matrixVerifyMessage65_stub)
 
@@ -564,7 +565,7 @@ theorem matrixVerifyMessage87_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.veri
 and returns without secret residue. -/
 theorem matrixVerifyMessage87_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa87_verify_message_prepared_matrix_shared" "vg_mldsa87_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa87 .matrix)
-      (Spec.MlDsa.matrixVerifyMessage87Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa87)) 368) 32 :=
+      (Spec.MlDsa.matrixVerifyMessage87Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa87)) 384) 32 :=
   matrixVerifyMessage_scrubbed v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
     (calleeSide_of_fillG (by have hb := FnScrub.verifyBody87_fill v V; unfold Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) matrixVerifyMessage87_stub)
 

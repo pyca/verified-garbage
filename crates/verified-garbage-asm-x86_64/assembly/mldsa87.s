@@ -1312,11 +1312,15 @@ vg_mldsa87_sign_prepared_matrix:
 	.p2align 6
 
 vg_mldsa87_sign_message_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+32]
+	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+40]
+	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rsp+8], rax
 	call {vg_mldsa87_sign_message_core_avx512}
 	add rsp, 24
@@ -1379,15 +1383,21 @@ vg_mldsa87_sign_message_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa87_sign_message_prepared_matrix_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+32]
+	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+40]
+	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rsp+8], rax
 	call {vg_mldsa87_sign_message_prepared_matrix_core_avx512}
 	add rsp, 24
@@ -1450,15 +1460,21 @@ vg_mldsa87_sign_message_prepared_matrix_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa87_sign_message_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+32]
+	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+40]
+	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rsp+8], rax
 	call {vg_mldsa87_sign_message_core_avx2}
 	add rsp, 24
@@ -1504,15 +1520,21 @@ vg_mldsa87_sign_message_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa87_sign_message_prepared_matrix_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+32]
+	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+40]
+	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rsp+8], rax
 	call {vg_mldsa87_sign_message_prepared_matrix_core_avx2}
 	add rsp, 24
@@ -1558,15 +1580,21 @@ vg_mldsa87_sign_message_prepared_matrix_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa87_sign_message:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+32]
+	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+40]
+	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rsp+8], rax
 	call {vg_mldsa87_sign_message_core}
 	add rsp, 24
@@ -1613,15 +1641,21 @@ vg_mldsa87_sign_message:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa87_sign_message_prepared_matrix:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+32]
+	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+40]
+	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rsp+8], rax
 	call {vg_mldsa87_sign_message_prepared_matrix_core}
 	add rsp, 24
@@ -1676,6 +1710,8 @@ vg_mldsa87_sign_message_prepared_matrix:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
@@ -2568,11 +2604,15 @@ vg_mldsa87_verify_prepared_matrix:
 	.p2align 6
 
 vg_mldsa87_verify_message_cached_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 120
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+128]
+	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+136]
+	mov rax, QWORD PTR [rsp+152]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_ntt_avx512}
 	mov QWORD PTR [rsp+16], rax
@@ -2663,15 +2703,21 @@ vg_mldsa87_verify_message_cached_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa87_verify_message_prepared_matrix_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 120
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+128]
+	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+136]
+	mov rax, QWORD PTR [rsp+152]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_ntt_avx512}
 	mov QWORD PTR [rsp+16], rax
@@ -2762,15 +2808,21 @@ vg_mldsa87_verify_message_prepared_matrix_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa87_verify_message_cached_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 120
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+128]
+	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+136]
+	mov rax, QWORD PTR [rsp+152]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp+16], rax
@@ -2844,15 +2896,21 @@ vg_mldsa87_verify_message_cached_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa87_verify_message_prepared_matrix_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 120
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+128]
+	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+136]
+	mov rax, QWORD PTR [rsp+152]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp+16], rax
@@ -2926,15 +2984,21 @@ vg_mldsa87_verify_message_prepared_matrix_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa87_verify_message_cached:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 120
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+128]
+	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+136]
+	mov rax, QWORD PTR [rsp+152]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_ntt}
 	mov QWORD PTR [rsp+16], rax
@@ -3007,15 +3071,21 @@ vg_mldsa87_verify_message_cached:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa87_verify_message_prepared_matrix:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 120
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+128]
+	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+136]
+	mov rax, QWORD PTR [rsp+152]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_mldsa_ntt}
 	mov QWORD PTR [rsp+16], rax
@@ -3088,5 +3158,7 @@ vg_mldsa87_verify_message_prepared_matrix:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6

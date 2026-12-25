@@ -37,6 +37,56 @@ theorem scrubAbi_fns (x : String) (xs : List String) : ScrubAbi (abi.withFns (x 
     fun _ => rfl, ScrubAbi.plain.rdSub, abi_args_len, fun _ => rfl, abi_argRo, fun _ _ => rfl,
     ScrubAbi.plain.wfAbi⟩
 
+/-- `verifiedScrubbedAllFns` under any calling convention the cleanup takes
+(`ScrubAbiCore`, such as `(abiG g).withFns`), given that two runs that agree
+on what is public agree on the addresses of the functions the code calls
+indirectly. -/
+theorem verifiedScrubbedAllA {A : Abi isa} (hA : ScrubAbiCore A) {sig : Sig}
+    {pre : Curry (sig.words A.ptrBits) (Mem → Prop)} {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
+    {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))}
+    {lm : Nat} {c : Prog isa} (v : VecLevel) {rb : Nat}
+    (h : Verified target c (sig.contract A pre post wa stack leak))
+    (hpost : PostOut (sig.contract A pre post wa stack leak) rb)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
+    (hlv : c.allInstrs (fun i => decide (i.vecLevelR ≤ v.level)) = true) (hmx : MxSame c)
+    (hin : ∀ s₁ s₂, (sig.contract A pre post wa stack leak).pub s₁ s₂ →
+      ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) (hfp : noFp c = true)
+    (hb : sig.retBits A.ptrBits = rb) (hl : litSide stack rb = true := by decide) :
+    VerifiedScrubbed target (scrubAll v rb stack c (lm := lm)) (sig.contract A pre post wa stack leak) rb := by
+  subst hb
+  have hl' := hl
+  simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
+  simp only [litSide, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at hl
+  obtain ⟨⟨⟨hst, hcs⟩, hcv⟩, hrb⟩ := hl
+  have hcv' : ∀ b ∈ chunksA stack, 0 < b ∧ b < 4096 ∧ b % 8 = 0 :=
+    fun b hb => of_decide_eq_true (List.all_eq_true.mp hcv b hb)
+  have hlv' : ∀ i ∈ instrs c, i.vecLevelR ≤ v.level := fun i hi => by
+    simpa using List.all_eq_true.mp ((Code.allInstrs_eq _ c).symm.trans hlv) i hi
+  let ks := wipeKs (chunksA stack)
+  have hres : ResOk c (sig.contract A pre post wa stack leak) stack ks (chunksA stack) := by
+    show ResOk c _ stack (wipeKs (chunksA stack)) (chunksA stack)
+    rw [wipeKs_eq]
+    exact RScrub.resOk_allC _ _ (fun b hb => (of_decide_eq_true (List.all_eq_true.mp hl'.1.2 b hb)).2.2)
+      hl'.1.1.2
+  have ht : TailOk (sig.retBits A.ptrBits) xregs (psOf ks) (gsAll ks) ks :=
+    { x0 := fun _ => mem_xregs _
+      r11 := fun hk => by simp [psOf, hk]
+      psOk := fun q hq => by unfold psOf at hq; split at hq <;> simp_all [scratchRegs]
+      gsOk := fun q hq => by
+        unfold gsAll at hq; split at hq
+        · exact hq
+        · exact List.mem_of_mem_erase hq
+      gne := by unfold gsAll; split <;> simp [scratchRegs] }
+  have hgk : ∀ q ∈ scratchRegs, q ∉ gsAll ks → q ∉ psOf ks → ∀ i ∈ instrs c,
+      Taint.clobbers i q = false := fun q hq hg hp =>
+    ((gsAll_cover ks q hq).elim (fun h => absurd h hg) (fun h => absurd h hp))
+  have key := Verified.scrubM (f := .avx) (lm := lm) hA h (SpSafe.of_all hsp) hd
+    hcs hst hcv' hlv' (fun _ => hmx) hrb hpost hres ht (.inl mem_xregs)
+    (fun _ => mem_xregs) (fun _ _ e => absurd e (by decide)) hgk
+  exact VerifiedScrubbed.kSeq key.1 (key.2 hin)
+    (fun ty _ h => by cases ty <;> cases h) hpost (scrubWith_fp _ _ _ _ _ _ _ ht.psOk ht.gsOk hfp)
+
+
 section
 variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
   {wa : Bool} {stack : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
@@ -87,39 +137,9 @@ theorem verifiedScrubbedAllFns {lm : Nat} {c : Prog isa} (v : VecLevel) {rb : Na
     (hin : ∀ n ∈ UpperLock.inames c, n ∈ x :: xs) (hfp : noFp c = true)
     (hb : sig.retBits 64 = rb := by rfl) (hl : litSide stack rb = true := by decide) :
     VerifiedScrubbed target (scrubAll v rb stack c (lm := lm)) (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak)
-      rb := by
-  subst hb
-  have hl' := hl
-  simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
-  simp only [litSide, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at hl
-  obtain ⟨⟨⟨hst, hcs⟩, hcv⟩, hrb⟩ := hl
-  have hcv' : ∀ b ∈ chunksA stack, 0 < b ∧ b < 4096 ∧ b % 8 = 0 :=
-    fun b hb => of_decide_eq_true (List.all_eq_true.mp hcv b hb)
-  have hlv' : ∀ i ∈ instrs c, i.vecLevelR ≤ v.level := fun i hi => by
-    simpa using List.all_eq_true.mp ((Code.allInstrs_eq _ c).symm.trans hlv) i hi
-  let ks := wipeKs (chunksA stack)
-  have hres : ResOk c (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak) stack ks (chunksA stack) := by
-    show ResOk c _ stack (wipeKs (chunksA stack)) (chunksA stack)
-    rw [wipeKs_eq]
-    exact RScrub.resOk_allC _ _ (fun b hb => (of_decide_eq_true (List.all_eq_true.mp hl'.1.2 b hb)).2.2)
-      hl'.1.1.2
-  have ht : TailOk (sig.retBits 64) xregs (psOf ks) (gsAll ks) ks :=
-    { x0 := fun _ => mem_xregs _
-      r11 := fun hk => by simp [psOf, hk]
-      psOk := fun q hq => by unfold psOf at hq; split at hq <;> simp_all [scratchRegs]
-      gsOk := fun q hq => by
-        unfold gsAll at hq; split at hq
-        · exact hq
-        · exact List.mem_of_mem_erase hq
-      gne := by unfold gsAll; split <;> simp [scratchRegs] }
-  have hgk : ∀ q ∈ scratchRegs, q ∉ gsAll ks → q ∉ psOf ks → ∀ i ∈ instrs c,
-      Taint.clobbers i q = false := fun q hq hg hp =>
-    ((gsAll_cover ks q hq).elim (fun h => absurd h hg) (fun h => absurd h hp))
-  have key := Verified.scrubM (f := .avx) (lm := lm) (scrubAbi_fns x xs) h (SpSafe.of_all hsp) hd
-    hcs hst hcv' hlv' (fun _ => hmx) hrb hpost hres ht (.inl mem_xregs)
-    (fun _ => mem_xregs) (fun _ _ e => absurd e (by decide)) hgk
-  exact VerifiedScrubbed.kSeq key.1 (key.2 fun s₁ s₂ hp n hn => fns_pub hp n (hin n hn))
-    (fun ty _ h => by cases ty <;> cases h) hpost (scrubWith_fp _ _ _ _ _ _ _ ht.psOk ht.gsOk hfp)
+      rb :=
+  verifiedScrubbedAllA (scrubAbi_fns x xs) v h hpost hsp hd hlv hmx
+    (fun _ _ hp n hn => fns_pub hp n (hin n hn)) hfp hb hl
 
 end
 

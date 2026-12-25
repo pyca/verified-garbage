@@ -33,4 +33,11 @@ arguments copied into a frame of `bytes` bytes. -/
 def forward (bytes m : Nat) (name : String) (body : Prog isa) : Prog isa :=
   .frame (.subRsp bytes) (.seq (.block (copies bytes m)) (.call name body)) (.addRsp bytes)
 
+/-- `forward`, for a function whose stack arguments sit `g` bytes higher than
+where its caller left them as seen from its own stack: in a frame record of
+`g` bytes (Go's, `goFramed`, is 16), between this function's stack and its
+caller's stack arguments. It copies them from `g` bytes higher. -/
+def forwardG (bytes g m : Nat) (name : String) (body : Prog isa) : Prog isa :=
+  .frame (.subRsp bytes) (.seq (.block (copies (bytes + g) m)) (.call name body)) (.addRsp bytes)
+
 end VG.Impl.ForwardCall.X86_64

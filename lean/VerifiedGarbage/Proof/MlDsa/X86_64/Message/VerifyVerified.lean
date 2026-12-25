@@ -545,7 +545,7 @@ def verifySat (p : Params) : State where
   wr := [⟨0x10000, mScrLen p⟩]
 
 theorem verifyMessage_sat {p : Params} (hp : p ∈ params) :
-    ∃ s, (verifyMessageCachedContract p X86_64.abi 368).pre s := by
+    ∃ s, (verifyMessageCachedContract p X86_64.abi 384).pre s := by
   refine ⟨verifySat p, ?_⟩
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   have a0 : stackArg (verifySat p) 0 = 0x10000 := by
@@ -586,7 +586,7 @@ def matrixVerifySat (p : Params) : State :=
       ⟨0x80008, 16⟩] }
 
 theorem verifyMessageMatrix_sat {p : Params} (hp : p ∈ params) :
-    ∃ s, (matrixVerifyMessageContract p X86_64.abi 368).pre s := by
+    ∃ s, (matrixVerifyMessageContract p X86_64.abi 384).pre s := by
   refine ⟨matrixVerifySat p, ?_⟩
   have hsz : matrixPublicKeyBytes p < 0x100000 ∧ p.pkLen < 0x100000 := by
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp

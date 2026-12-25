@@ -6512,11 +6512,11 @@ TEXT vg_mldsa87_sign_prepared_matrix<>(SB), NOSPLIT, $8-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_message_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa44_sign_message_core_avx512<>(SB)
 	ADJSP $-24
@@ -6579,11 +6579,11 @@ L20:
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa65_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_message_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa65_sign_message_core_avx512<>(SB)
 	ADJSP $-24
@@ -6646,11 +6646,11 @@ L20:
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa87_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_message_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa87_sign_message_core_avx512<>(SB)
 	ADJSP $-24
@@ -6713,11 +6713,11 @@ TEXT vg_mldsa87_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa44_sign_message_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_message_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa44_sign_message_prepared_matrix_core_avx512<>(SB)
 	ADJSP $-24
@@ -6780,11 +6780,11 @@ L20:
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa65_sign_message_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_message_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa65_sign_message_prepared_matrix_core_avx512<>(SB)
 	ADJSP $-24
@@ -6847,11 +6847,11 @@ L20:
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa87_sign_message_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_message_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa87_sign_message_prepared_matrix_core_avx512<>(SB)
 	ADJSP $-24
@@ -6914,11 +6914,11 @@ TEXT vg_mldsa87_sign_message_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa44_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_message_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa44_sign_message_core_avx2<>(SB)
 	ADJSP $-24
@@ -6964,11 +6964,11 @@ TEXT vg_mldsa44_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_message_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa65_sign_message_core_avx2<>(SB)
 	ADJSP $-24
@@ -7014,11 +7014,11 @@ TEXT vg_mldsa65_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_sign_message_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_message_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa87_sign_message_core_avx2<>(SB)
 	ADJSP $-24
@@ -7064,11 +7064,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_sign_message_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa44_sign_message_prepared_matrix_core_avx2<>(SB)
 	ADJSP $-24
@@ -7114,11 +7114,11 @@ TEXT vg_mldsa44_sign_message_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_sign_message_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa65_sign_message_prepared_matrix_core_avx2<>(SB)
 	ADJSP $-24
@@ -7164,11 +7164,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_sign_message_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa87_sign_message_prepared_matrix_core_avx2<>(SB)
 	ADJSP $-24
@@ -7214,11 +7214,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa44_sign_message_core<>(SB)
 	ADJSP $-24
@@ -7265,11 +7265,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa65_sign_message_core<>(SB)
 	ADJSP $-24
@@ -7316,11 +7316,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa87_sign_message_core<>(SB)
 	ADJSP $-24
@@ -7367,11 +7367,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_sign_message_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_message_prepared_matrix<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa44_sign_message_prepared_matrix_core<>(SB)
 	ADJSP $-24
@@ -7418,11 +7418,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_sign_message_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_message_prepared_matrix<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa65_sign_message_prepared_matrix_core<>(SB)
 	ADJSP $-24
@@ -7469,11 +7469,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_sign_message_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_message_prepared_matrix<>(SB), NOSPLIT, $8-0
 	ADJSP $24
-	MOVQ 32(SP), AX
+	MOVQ 48(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 40(SP), AX
+	MOVQ 56(SP), AX
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa87_sign_message_prepared_matrix_core<>(SB)
 	ADJSP $-24
@@ -8932,11 +8932,11 @@ TEXT vg_mldsa87_verify_prepared_matrix<>(SB), NOSPLIT, $8-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_message_cached_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -9027,11 +9027,11 @@ L20:
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa65_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_message_cached_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -9122,11 +9122,11 @@ L20:
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa87_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_message_cached_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -9217,11 +9217,11 @@ TEXT vg_mldsa87_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa44_verify_message_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_message_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -9312,11 +9312,11 @@ L20:
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa65_verify_message_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_message_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -9407,11 +9407,11 @@ L20:
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa87_verify_message_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_message_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -9502,11 +9502,11 @@ TEXT vg_mldsa87_verify_message_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa44_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_message_cached_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -9580,11 +9580,11 @@ TEXT vg_mldsa44_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_message_cached_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -9658,11 +9658,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_verify_message_cached_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_message_cached_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -9736,11 +9736,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_verify_message_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -9814,11 +9814,11 @@ TEXT vg_mldsa44_verify_message_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_verify_message_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -9892,11 +9892,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_verify_message_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -9970,11 +9970,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_verify_message_cached<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_message_cached<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -10047,11 +10047,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_verify_message_cached<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_message_cached<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -10124,11 +10124,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_verify_message_cached<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_message_cached<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -10201,11 +10201,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_verify_message_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_message_prepared_matrix<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -10278,11 +10278,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_verify_message_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_message_prepared_matrix<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 16(SP)
@@ -10355,11 +10355,11 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_verify_message_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_message_prepared_matrix<>(SB), NOSPLIT, $8-0
 	ADJSP $120
-	MOVQ 128(SP), AX
+	MOVQ 144(SP), AX
 	MOVQ AX, (SP)
-	MOVQ 136(SP), AX
+	MOVQ 152(SP), AX
 	MOVQ AX, 8(SP)
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 16(SP)

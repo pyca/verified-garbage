@@ -99,14 +99,21 @@ def verifyLm (p : Spec.MlDsa.Params) (v : VecLevel) : Nat :=
   | _, _ => loopMinCold
 
 /-- `vg_mldsa*_sign_message` or `vg_mldsa*_sign_message_prepared_matrix` as emitted:
-a call, which forwards its two stack arguments (`ForwardCall.X86_64.forward`),
+a call, which forwards its two stack arguments (`ForwardCall.X86_64.forwardG`),
 of the message signing (`Message.signMessage`) as the internal function `d`,
 which the deterministic functions call too (`Deterministic.signMessage`).
 Its frame (24 bytes), its call (8) and `d` (272) use 304 bytes of stack. -/
+def signMessage.body (v : VecLevel) (d n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) :
+    Prog isa :=
+  scrubAll v 32 304 (ForwardCall.X86_64.forwardG 24 16 2 d (Message.signMessage (.ofPrims P) n (signShared b P p) p key))
+    (lm := signLm p v key)
+
+/-- `signMessage.body` in a frame record of Go's shape (`goFramed`), whose 16
+bytes put the stack arguments 16 bytes further from `rsp`, where the body's
+copies read them (`ForwardCall.X86_64.forwardG 24 16`). -/
 def signMessage (v : VecLevel) (d n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) :
     Prog isa :=
-  scrubAll v 32 304 (ForwardCall.X86_64.forward 24 2 d (Message.signMessage (.ofPrims P) n (signShared b P p) p key))
-    (lm := signLm p v key)
+  goFramed (signMessage.body v d n b P p key)
 
 /-- The verification over the functions `P`, called through slots: 104 bytes
 above `rsp` on entry, which is where both the entry on `μ` (`verifyEntry`)
@@ -127,14 +134,19 @@ def verifyEntry.body (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.
 def verifyEntry (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) : Prog isa :=
   goFramed (verifyEntry.body e n v P p key)
 
-/-- `vg_mldsa*_verify_message_cached` or `vg_mldsa*_verify_message_prepared_matrix` as emitted:
-it calls `e`, which every variant shares and which calls the verification
-`n`, with the addresses of `P`'s functions above its two stack arguments, in
-a frame of 120 bytes. -/
+/-- `vg_mldsa*_verify_message_cached` or `vg_mldsa*_verify_message_prepared_matrix`'s code and
+cleanup, without its frame record: it calls `e`, which every variant shares and which calls the
+verification `n`, with the addresses of `P`'s functions above its two stack arguments, in a frame of
+120 bytes. The stack arguments sit 16 bytes higher than the ABI has them, above the record. -/
+def verifyMessage.body (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) :
+    Prog isa :=
+  scrubAll v 32 368 (ForwardCall.X86_64.forwardSG 120 16 2 (Verify.slotNames P p) e
+    (Message.verifyMessageCached n (verifyShared P p) p key)) (lm := verifyLm p v)
+
+/-- `verifyMessage.body` in a frame record of Go's shape (`goFramed`). -/
 def verifyMessage (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) :
     Prog isa :=
-  scrubAll v 32 368 (ForwardCall.X86_64.forwardS 120 2 (Verify.slotNames P p) e
-    (Message.verifyMessageCached n (verifyShared P p) p key)) (lm := verifyLm p v)
+  goFramed (verifyMessage.body e n v P p key)
 
 /-- `prepare`'s code and cleanup, without its frame record. -/
 def prepare.body (n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (k : KeyKind) : Prog isa :=

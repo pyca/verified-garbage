@@ -42,6 +42,12 @@ of `fns`. -/
 def forwardS (bytes m : Nat) (fns : List String) (name : String) (body : Prog isa) : Prog isa :=
   .frame (.subRsp bytes) (.seq (.block (copies bytes m ++ storeAddrs m fns)) (.call name body)) (.addRsp bytes)
 
+/-- `forwardS`, for a function whose stack arguments sit `g` bytes higher
+than where its caller left them as seen from its own stack (in Go's frame
+record, `goFramed`, 16): it copies them from `g` bytes higher (`forwardG`). -/
+def forwardSG (bytes g m : Nat) (fns : List String) (name : String) (body : Prog isa) : Prog isa :=
+  .frame (.subRsp bytes) (.seq (.block (copies (bytes + g) m ++ storeAddrs m fns)) (.call name body)) (.addRsp bytes)
+
 /-- A call of `name`, whose code is `body`, whose arguments are all in
 registers, with the addresses of `fns` in the words of a frame of `bytes`
 bytes from word `j` up. -/

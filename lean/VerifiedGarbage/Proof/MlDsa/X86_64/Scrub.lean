@@ -5,6 +5,7 @@ public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
 public import VerifiedGarbage.Spec.MlDsa.PkTr
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
+public import VerifiedGarbage.Proof.Framework.X86_64.AbiGap
 import VerifiedGarbage.Proof.Framework.AddrArith
 
 /-!
@@ -92,6 +93,39 @@ theorem matrixSignMessageOut :
       have e := bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.2.1
       show match formatMessage (Spec.Sha3.bytesAt m ctx ((ArgWord.int X86_64.abi.ptrBits).ofRaw cl).toNat)
           (Spec.Sha3.bytesAt m msg ((ArgWord.int X86_64.abi.ptrBits).ofRaw ml).toNat) with
+        | none => r = 2 ∧ Spec.Sha3.bytesAt m₂ sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
+        | some M' => Outcome (fun b => signInternal p b (Spec.Sha3.bytesAt m sk p.skLen) M'
+            (Spec.Sha3.bytesAt m rnd 32)) r (Spec.Sha3.bytesAt m₂ sig p.sigLen)
+      rw [e]
+      exact h
+
+/-- `signMessageOut` in Go's frame record, under `(abiG 16).withFns`. -/
+theorem signMessageOutG (l : List String) : PostOut (signMessageContract p ((abiG 16).withFns l) stack) ((signMessageSig p).retBits 64) :=
+  postOut_of_localC (scrubAbiCore_abiG_fnsL 16 l) fun vs m m₁ m₂ r hlen hb h => by
+    match vs, hlen with
+    | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+      simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      have e := bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.2.1
+      show match formatMessage (Spec.Sha3.bytesAt m ctx ((ArgWord.int ((abiG 16).withFns l).ptrBits).ofRaw cl).toNat)
+          (Spec.Sha3.bytesAt m msg ((ArgWord.int ((abiG 16).withFns l).ptrBits).ofRaw ml).toNat) with
+        | none => r = 2 ∧ Spec.Sha3.bytesAt m₂ sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
+        | some M' => Outcome (fun b => signInternal p b (Spec.Sha3.bytesAt m sk p.skLen) M'
+            (Spec.Sha3.bytesAt m rnd 32)) r (Spec.Sha3.bytesAt m₂ sig p.sigLen)
+      rw [e]
+      exact h
+
+/-- `matrixSignMessageOut` in Go's frame record, under `(abiG 16).withFns`. -/
+theorem matrixSignMessageOutG (l : List String) :
+    PostOut (matrixSignMessageContract p ((abiG 16).withFns l) stack) ((matrixSignMessageSig p).retBits 64) :=
+  postOut_of_localC (scrubAbiCore_abiG_fnsL 16 l) fun vs m m₁ m₂ r hlen hb h => by
+    match vs, hlen with
+    | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+      simp only [matrixSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      have e := bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.2.1
+      show match formatMessage (Spec.Sha3.bytesAt m ctx ((ArgWord.int ((abiG 16).withFns l).ptrBits).ofRaw cl).toNat)
+          (Spec.Sha3.bytesAt m msg ((ArgWord.int ((abiG 16).withFns l).ptrBits).ofRaw ml).toNat) with
         | none => r = 2 ∧ Spec.Sha3.bytesAt m₂ sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
         | some M' => Outcome (fun b => signInternal p b (Spec.Sha3.bytesAt m sk p.skLen) M'
             (Spec.Sha3.bytesAt m rnd 32)) r (Spec.Sha3.bytesAt m₂ sig p.sigLen)

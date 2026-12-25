@@ -104,6 +104,35 @@ theorem signMessageMatrix_sat {p : Params} (hp : p ∈ params) :
     | rfl
     | exact hk
 
+/-- A state satisfying the precondition for a matrix key, with 320 bytes of stack. -/
+theorem signMessageMatrix_sat320 {p : Params} (hp : p ∈ params) :
+    ∃ s, (matrixSignMessageContract p X86_64.abi 320).pre s := by
+  refine ⟨matrixSignMessageSat p, ?_⟩
+  have hsz : matrixSecretKeyBytes p < 0x100000 := by
+    simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl <;> decide
+  have hk : MatrixSecretKey p (signSat p).mem 0x100000 := .inl <| by
+    have h := keyFlag_congr (p := p) (len := p.skLen) (k := .matrix)
+      (signSat_high p (a := 0x100000) (len := matrixSecretKeyBytes p) (by decide)
+        (by simp only [BitVec.reduceToNat]; omega_using [hsz]))
+    exact h.trans (keyFlag_zero _ _)
+  simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+  have a0 : stackArg (matrixSignMessageSat p) 0 = 0x4000 := by
+    simp only [stackArg, stackArgAddr, matrixSignMessageSat, signSat, Mem.readW, Mem.read]; decide
+  have a1 : stackArg (matrixSignMessageSat p) 1 = 0x10000 := by
+    simp only [stackArg, stackArgAddr, matrixSignMessageSat, signSat, Mem.readW, Mem.read]; decide
+  have b0 : stackArgAddr (matrixSignMessageSat p) 0 = 0x80008 := rfl
+  rcases hp with rfl | rfl | rfl <;>
+    sig_pre [matrixSignMessageContract, matrixSignMessageSig, X86_64.abi, X86_64.argRegs,
+      List.range, List.range.loop] <;> sig_and_intros <;> (try simp only [a0, a1, b0])
+  all_goals first
+    | with_reducible exact hk
+    | with_reducible rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | rfl
+    | exact hk
+
 /-- `sign_message`, calling a signing function on `μ` that calls the functions
 `x :: xs` by their addresses. -/
 theorem signMessage_verifiedF {S : Sponge} (hK : SpOk S) {p : Params} {n x : String} {xs : List String} {c : Prog isa}
