@@ -117,9 +117,9 @@ def S2 (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem) (j : Nat
   Sc2 f g0 fi A B v1 r1 sp (min j 11) s ∧ Prog U 8 s ∧ Base (if 12 ≤ j then U.next else U) s ∧
     SlK FIB (R1 + 8) sp m0 s
 
-theorem step2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem) (w : Regs Word) (a : Nat)
-    (r : Rot) (j : Nat) (s : State) (hS : S2 U f g0 fi A B v1 r1 sp m0 j s) (hC : C1 w a r s) :
-    WP isa (.block r.step.1) s fun s' => S2 U f g0 fi A B v1 r1 sp m0 j s' ∧ C1 w (a + 1) r.step.2 s' := by
+theorem step2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem) (s0 : State) (w : Regs Word)
+    (a : Nat) (r : Rot) (j : Nat) (s : State) (hS : S2 U f g0 fi A B v1 r1 sp m0 j s) (hC : C1 s0 w a r s) :
+    WP isa (.block r.step.1) s fun s' => S2 U f g0 fi A B v1 r1 sp m0 j s' ∧ C1 s0 w (a + 1) r.step.2 s' := by
   refine (step_ok hC.1).mono fun s' ⟨hc, hr, hg⟩ => ?_
   simp only [rest, Prod.mk.injEq] at hr
   obtain ⟨xm, yh, -, yH, -, -, kr, me, rd, wr, -, -⟩ := hr
@@ -129,7 +129,7 @@ theorem step2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem
     refine hg y fun hm => ?_
     rcases List.mem_cons.mp hm with e | e
     · exact h9 e
-    · exact hy (hC.2 y (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ e)))
+    · exact hy (hC.2.1 y (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ e)))
   have gsp := keep .rsp (by decide) (by decide)
   obtain ⟨hSc, hP, hB, hK⟩ := hS
   have hF : FrameOk s' := by unfold FrameOk; rw [wr, gsp]; exact hSc.1
@@ -138,13 +138,15 @@ theorem step2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem
   obtain ⟨-, hsp, h15, hg0, hfi, ha, hb, hi⟩ := hSc
   refine ⟨⟨⟨hF, gsp.trans hsp, by rw [keep .r15 (by decide) (by decide)]; exact h15, by rw [me]; exact hg0,
     by rw [me]; exact hfi, by rw [me]; exact ha, by rw [me]; exact hb, ?_⟩, hP.of hV.vy hm, hB.of hV.vy kr hm,
-    fun o n h1 h2 h3 => by rw [me]; exact hK o n h1 h2 h3⟩, hc, hC.2.step hC.1.1⟩
+    fun o n h1 h2 h3 => by rw [me]; exact hK o n h1 h2 h3⟩, hc, hC.2.1.step hC.1.1,
+    fun y hy => (keep y (notP hy).1 (notP hy).2.1).trans (hC.2.2 y hy)⟩
   rw [keep .r12 (by decide) (by decide), keep .r13 (by decide) (by decide), keep .r14 (by decide) (by decide), me]
   exact hi
 
-theorem side2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem) (w : Regs Word) (j a : Nat)
-    (r : Rot) (s : State) (h : j < side2.length) (hS : S2 U f g0 fi A B v1 r1 sp m0 j s) (hC : C1 w a r s) :
-    WP isa (.block side2[j]) s fun s' => S2 U f g0 fi A B v1 r1 sp m0 (j + 1) s' ∧ C1 w a r s' := by
+theorem side2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem) (s0 : State) (w : Regs Word)
+    (j a : Nat)
+    (r : Rot) (s : State) (h : j < side2.length) (hS : S2 U f g0 fi A B v1 r1 sp m0 j s) (hC : C1 s0 w a r s) :
+    WP isa (.block side2[j]) s fun s' => S2 U f g0 fi A B v1 r1 sp m0 (j + 1) s' ∧ C1 s0 w a r s' := by
   rw [side2_get j h]
   obtain ⟨hSc, hP, hB, hK⟩ := hS
   split_ifs with h1 h2
@@ -155,7 +157,7 @@ theorem side2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem
     have hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s2.mem (s2.gpr .rsp) o 256 = sl s.mem (s.gpr .rsp) o 256 :=
       fun o h1 h2 => by
         rw [gsp]; exact hsl o 256 (by decide) (by omega) (Or.inr (by simp only [R1]; omega))
-    have hr := hC.2
+    have hr := hC.2.1
     have nB := not7 (hr _ (List.mem_cons_self ..))
     have nc := not7 (hr _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
     have k : ∀ y, y ≠ .r12 → y ≠ .r13 → y ≠ .r14 → s2.gpr y = s.gpr y := fun y a b c =>
@@ -165,7 +167,8 @@ theorem side2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem
     simp only [e12', ↓reduceIte] at hB
     refine ⟨⟨by rw [Nat.min_eq_left (by omega : j + 1 ≤ 11)]; exact sc, hP.of hV.vy hm, ?_, ?_⟩,
       hC.1.of (k _ (by decide) (by decide) (by decide)) (k _ (by decide) (by decide) (by decide))
-        (k _ nB.2.2.1 nB.2.2.2.1 nB.2.2.2.2.1) (k _ nc.2.2.1 nc.2.2.2.1 nc.2.2.2.2.1), hr⟩
+        (k _ nB.2.2.1 nB.2.2.2.1 nB.2.2.2.2.1) (k _ nc.2.2.1 nc.2.2.2.1 nc.2.2.2.2.1), hr,
+        fun y hy => (k y (notP hy).2.2.2.1 (notP hy).2.2.2.2.1 (notP hy).2.2.2.2.2.1).trans (hC.2.2 y hy)⟩
     · simp only [e12, ↓reduceIte]; exact hB.of hV.vy hV.2.2.2.1 hm
     · intro o n a1 a2 a3
       rw [← hsp, hsl o n a1 a2 a3, hsp]; exact hK o n a1 a2 a3
@@ -175,7 +178,8 @@ theorem side2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem
     have hF : FrameOk s' := by unfold FrameOk; rw [hk.wr, hk.gpr]; exact hSc.1
     have K : ∀ k, k < 4 → ∀ r, (∀ j, j < 8 → r ≠ xr j) → qv s' r k = qv s r k := fun k hk r hr => (hv k hk).2 r hr
     refine ⟨⟨?_, fun k hk4 => ?_, fun k hk4 => ?_, fun o n a1 a2 a3 => by rw [hk.mem]; exact hK o n a1 a2 a3⟩,
-      hC.1.of (by rw [hk.gpr]) (by rw [hk.gpr]) (by rw [hk.gpr]) (by rw [hk.gpr]), hC.2⟩
+      hC.1.of (by rw [hk.gpr]) (by rw [hk.gpr]) (by rw [hk.gpr]) (by rw [hk.gpr]), hC.2.1,
+      fun y hy => by rw [hk.gpr]; exact hC.2.2 y hy⟩
     · obtain ⟨-, hsp, h15, hg0, hfi, ha, hb, hi⟩ := hSc
       exact ⟨hF, by rw [hk.gpr]; exact hsp, by rw [hk.gpr]; exact h15, by rw [hk.mem]; exact hg0,
         by rw [hk.mem]; exact hfi, by rw [hk.mem]; exact ha, by rw [hk.mem]; exact hb, by rw [hk.mem]; exact hi⟩
@@ -212,12 +216,12 @@ theorem group2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (w : Regs Word) {s :
     (hR : RotIn rot2) :
     WP isa (.block (group 25 25 rot2 side2).1) s fun s' =>
       Sc2 f g0 fi A B v1 r1 (s.gpr .rsp) 11 s' ∧ Prog U 8 s' ∧ Base U.next s' ∧
-        SlK FIB (R1 + 8) (s.gpr .rsp) s.mem s' ∧ Chain w 25 rot3 s' ∧ RotIn rot3 := by
-  have := group_ok side2 (S2 U f g0 fi A B v1 r1 (s.gpr .rsp) s.mem) (C1 w)
-    (fun a r j s hS hC => step2_ok U f g0 fi A B v1 r1 _ _ w a r j s hS hC)
-    (fun j a r s h hS hC => side2_ok U f g0 fi A B v1 r1 _ _ w j a r s h hS hC)
-    25 25 rot2 0 0 s (Nat.zero_le _) ⟨hSc, hP, hB, fun _ _ _ _ _ => rfl⟩ ⟨hC, hR⟩
+        SlK FIB (R1 + 8) (s.gpr .rsp) s.mem s' ∧ Chain w 25 rot3 s' ∧ RotIn rot3 ∧ GKeep PRegs s s' := by
+  have := group_ok side2 (S2 U f g0 fi A B v1 r1 (s.gpr .rsp) s.mem) (C1 s w)
+    (fun a r j t hS hC => step2_ok U f g0 fi A B v1 r1 _ _ s w a r j t hS hC)
+    (fun j a r t h hS hC => side2_ok U f g0 fi A B v1 r1 _ _ s w j a r t h hS hC)
+    25 25 rot2 0 0 s (Nat.zero_le _) ⟨hSc, hP, hB, fun _ _ _ _ _ => rfl⟩ ⟨hC, hR, fun _ _ => rfl⟩
   rw [List.drop_zero, group2_rot] at this
-  exact this.mono fun s' ⟨⟨a, b, c, d⟩, e, f⟩ => ⟨a, b, c, d, e, f⟩
+  exact this.mono fun s' ⟨⟨a, b, c, d⟩, e, f, g⟩ => ⟨a, b, c, d, e, f, g⟩
 
 end VG.Proof.Weierstrass.X86_64.Inv52
