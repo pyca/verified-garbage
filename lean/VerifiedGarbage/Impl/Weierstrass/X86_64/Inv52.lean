@@ -514,17 +514,17 @@ def finishM : List Instr :=
 /-- The end. -/
 def finish : List Instr := if C.n = 6 then finish6 C else finishM C
 
-/-- The count of passes left, in `xmm1`, which nothing else uses, rather than in the working
-area: so that it stays public where the constant-time check does not know the working area's
-address (after code that moves `rdi` by a register). The SSE `movq` moves it in and out, the
-moves that check follows. -/
-def CNTV : VReg := vr 1
+/-- The count of passes left, in the opmask register `k3`, which nothing else uses, rather than in
+the working area: so that it stays public where the constant-time check does not know the working
+area's address (after code that moves `rdi` by a register). `kmovw` moves it in and out, which the
+check follows, and which, unlike a legacy SSE `movq` among AVX code, costs no state transition. -/
+def CNTK : KReg := .k3
 
 /-- The count of passes, set. -/
-def cntInit : List Instr := [.mov32 .rax (.imm (BitVec.ofNat 32 C.passes)), .xop (.movq .xmm1 .rax)]
+def cntInit : List Instr := [.mov32 .rax (.imm (BitVec.ofNat 32 C.passes)), .kmovwK .k3 .rax]
 
 /-- The count, less one, through `rax`. -/
-def cntDec : List Instr := [.movqR .rax .xmm1, .alu .sub .rax (.imm 1), .xop (.movq .xmm1 .rax)]
+def cntDec : List Instr := [.kmovwR .rax .k3, .alu .sub .rax (.imm 1), .kmovwK .k3 .rax]
 
 /-- The inversion. -/
 def code : Prog isa :=

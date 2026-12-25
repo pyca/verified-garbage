@@ -440,7 +440,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign_ifma(out: *mut [u8; 132]
 lea rax, [rip + {vg_ecdsa_p521_sign_k_ifma}]
 .base64 "SIkEJLgIAAAASIlEJAg="
 call {vg_ecdsa_rfc6979_sign_q66}
-.base64 "SIPEEMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7JACAAD2BCQAxf5/hCRwAgAAxf5/hCRQAgAAxf5/hCQwAgAAxf5/hCQQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSQAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0ltdww=="
+.base64 "SIPEEMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7JACAAD2BCQAxf5/hCRwAgAAxf5/hCRQAgAAxf5/hCQwAgAAxf5/hCQQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSQAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9tbXcM="
 .p2align 6"#,
         vg_ecdsa_rfc6979_sign_q66 = sym super::ecdsa_p521::vg_ecdsa_rfc6979_sign_q66::vg_ecdsa_rfc6979_sign_q66,
         vg_ecdsa_p521_sign_k_ifma = sym super::ecdsa_p521::vg_ecdsa_p521_sign_k_ifma::vg_ecdsa_p521_sign_k_ifma,

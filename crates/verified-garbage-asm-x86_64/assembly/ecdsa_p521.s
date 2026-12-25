@@ -3280,6 +3280,7 @@ vg_ecdsa_p521_sign_ifma:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	kxorw k2, k2, k2
+	kxorw k3, k3, k3
 	pop rbx
 	pop rbp
 	ret

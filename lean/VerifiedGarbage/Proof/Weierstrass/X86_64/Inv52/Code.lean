@@ -2162,25 +2162,25 @@ theorem zx_passes {f : Nat} (h : f < 2 ^ 32) : (BitVec.ofNat 32 f).setWidth 64 =
   omega
 
 /-- The count of passes, set. -/
-theorem cntInit_ok (C : Cfg) {s : State} :
+theorem cntInit_ok (C : Cfg) (hp : C.passes < 2 ^ 16) {s : State} :
     WP isa (.block (cntInit C)) s fun s' =>
-      (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ (∀ r, r ≠ CNTV → s'.vy r = s.vy r) ∧ s'.kreg = s.kreg ∧
-        s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
-        (s'.xmm .xmm1).extractLsb' 0 64 = (BitVec.ofNat 32 C.passes).setWidth 64 := by
-  have ev : ∀ t : State, (XOp.movq .xmm1 .rax).exec t = t.setXmm .xmm1 ((0 : BitVec 64) ++ t.gpr .rax) :=
-    fun _ => rfl
-  irun [cntInit, ev, State.setReg32]
-  refine ⟨fun r hr => ?_, fun r hr => ?_, rfl, rfl, rfl, rfl, ?_⟩
-  · show (s.setReg _ _).gpr r = _
-    simp only [RegUpd.gpr_setReg, hr, ↓reduceIte]
-  · rw [vy_setXmm_ne hr]; rfl
-  · rw [cnt_setXmm]
+      (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ (∀ r, s'.vy r = s.vy r) ∧ (∀ k, k ≠ CNTK → s'.kreg k = s.kreg k) ∧
+        s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.kreg CNTK = BitVec.ofNat 64 C.passes := by
+  irun [cntInit, State.setReg32]
+  refine ⟨fun r hr => ?_, fun r => rfl, fun k hk => ?_, rfl, rfl, rfl, ?_⟩
+  · show ((s.setReg _ _).setK _ _).gpr r = _
+    simp only [State.setK, RegUpd.gpr_setReg, hr, ↓reduceIte]
+  · show ((s.setReg _ _).setK _ _).kreg k = _
+    simp only [State.setK, show k ≠ .k3 from hk, ↓reduceIte]; rfl
+  · show ((s.setReg _ _).setK _ _).kreg .k3 = _
+    simp only [State.setK, ↓reduceIte]
+    rw [zx_passes (by omega), kmovw_ofNat hp]
 
 /-- `StartPost` holds after the count's setting too. -/
 theorem StartPost.cnt {C : Cfg} {hL : C.L ≤ 11} {base : Addr} {Z : Nat} {s0 t t' : State}
     (h : StartPost C hL base Z s0 t) (hg : ∀ r, r ≠ .rax → t'.gpr r = t.gpr r)
-    (hv : ∀ r, r ≠ CNTV → t'.vy r = t.vy r) (hk : t'.kreg = t.kreg) (hm : t'.mem = t.mem) (hr : t'.rd = t.rd)
-    (hw : t'.wr = t.wr) : StartPost C hL base Z s0 t' := by
+    (hv : ∀ r, t'.vy r = t.vy r) (hk : ∀ k, k ≠ CNTK → t'.kreg k = t.kreg k) (hm : t'.mem = t.mem)
+    (hr : t'.rd = t.rd) (hw : t'.wr = t.wr) : StartPost C hL base Z s0 t' := by
   unfold StartPost at h ⊢
   obtain ⟨hs, sp, rd, wr, hP, bp, s1, s2, s3, s4, s5, ws, fs⟩ := h
   have di : t'.gpr .rdi = t.gpr .rdi := hg .rdi (by decide)
@@ -2192,13 +2192,13 @@ theorem StartPost.cnt {C : Cfg} {hL : C.L ≤ 11} {base : Addr} {Z : Nat} {s0 t 
   rw [hm, di]; exact fs
 
 /-- The start and the count. -/
-theorem startC_ok (C : Cfg) (hL : C.L ≤ 11) (hp : C.passes < 2 ^ 32) {base : Addr} {Z : Nat} {s0 : State}
+theorem startC_ok (C : Cfg) (hL : C.L ≤ 11) (hp : C.passes < 2 ^ 16) {base : Addr} {Z : Nat} {s0 : State}
     (h : WP isa (.block (start C)) s0 (StartPost C hL base Z s0)) :
     WP isa (.block (start C ++ cntInit C)) s0 fun t =>
-      StartPost C hL base Z s0 t ∧ (t.xmm .xmm1).extractLsb' 0 64 = BitVec.ofNat 64 C.passes := by
+      StartPost C hL base Z s0 t ∧ t.kreg CNTK = BitVec.ofNat 64 C.passes := by
   rw [WP.block_append_iff]
-  refine h.mono fun t h1 => (cntInit_ok C).mono fun t' ⟨g, v, k, m, r, w, c⟩ =>
-    ⟨h1.cnt g v k m r w, by rw [c]; exact zx_passes hp⟩
+  refine h.mono fun t h1 => (cntInit_ok C hp).mono fun t' ⟨g, v, k, m, r, w, c⟩ =>
+    ⟨h1.cnt g v k m r w, c⟩
 
 /-- The code from `rdi` at the working space: `[out] = st / (x 2^19) mod m`, `0` for `x = 0`. -/
 theorem val6_congr {m m' : Mem} {base : Addr} {o : Nat} (h : ∀ i, i < 6 → Wb m' base o i = Wb m base o i) :
