@@ -502,4 +502,101 @@ theorem a32_ok (C : Cfg) {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z
     rw [e, w7]; push_cast; rfl
   · rw [g x fun h => hx (List.mem_append_right _ h), g1 x fun h => hx (List.mem_append_left _ h)]
 
+/-! ## One reduction by `2^19` -/
+
+theorem of_setReg' (s : State) (r : Reg) (v : BitVec 64) : (s.setReg r v).of = s.of := rfl
+theorem of_setFlags' (s : State) (a b c d : Option Bool) : (s.setFlags a b c d).of = b := rfl
+theorem of_arithFlags' (s : State) {w : Nat} (x : BitVec w) (c o : Bool) : (arithFlags s x c o).of = some o := rfl
+
+def rdA (C : Cfg) : List Instr :=
+  [.mov .rdx (.mem (wsm C C.minv)), .imul .rdx .r8, .alu32 .and .rdx (.imm 0x7ffff), .alu32 .xor .r15 (.reg .r15)]
+
+theorem imul_low (a b : BitVec 64) :
+    (BitVec.ofInt 64 (a.toInt * b.toInt)).toNat % 2 ^ 19 = a.toNat * b.toNat % 2 ^ 19 := by
+  rw [BitVec.toNat_ofInt]
+  rw [BitVec.toInt_eq_toNat_cond a, BitVec.toInt_eq_toNat_cond b]
+  have := a.isLt; have := b.isLt
+  have h : ∀ x y : Int, (x * y) % 2 ^ 64 % 2 ^ 19 = x * y % 2 ^ 19 := fun x y => by
+    rw [Int.emod_emod_of_dvd _ (by norm_num)]
+  zify
+  rw [Int.toNat_of_nonneg (Int.emod_nonneg _ (by norm_num)), h]
+  split <;> split <;> push_cast <;> ring_nf <;> omega
+
+theorem rdA_ok (C : Cfg) {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z) (hmi : C.minv + 8 ≤ Z) :
+    WP isa (.block (rdA C)) s fun t => (t.gpr .rdx).toNat = (wd s.mem base C.minv).toNat * (s.gpr .r8).toNat % 2 ^ 19 ∧
+      t.gpr .r15 = 0 ∧ t.cf = some false ∧ t.of = some false ∧ GKeep [.rdx, .r15] s t ∧ restM t = restM s ∧
+      t.mem = s.mem := by
+  have l0 := ws_rw hs (o := C.minv) hmi
+  have v := wsv hs s.mem
+  irun [rdA, State.load64, ea_wsm, l0, v, execImul, execAlu32, readSrc32, RegUpd.cf_setReg, RegUpd.cf_arithFlags, of_setReg',
+    of_arithFlags', of_setFlags']
+  refine ⟨?_, by rw [BitVec.xor_self]; rfl, fun r hr => ?_, ?_⟩
+  · set_option linter.unusedSimpArgs false in
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.gpr_setFlags, reduceCtorEq, ↓reduceIte,
+      BitVec.toNat_setWidth, BitVec.toNat_and, show (0x7ffff : BitVec 32).toNat = 2 ^ 19 - 1 from rfl,
+      Nat.and_two_pow_sub_one_eq_mod]
+    have := imul_low (wd s.mem base C.minv) (s.gpr .r8)
+    omega
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.gpr_setFlags, hr.1, hr.2, ↓reduceIte]
+  · set_option linter.unusedSimpArgs false in
+    simp only [restM_setReg, restM_arithFlags, restM_setFlags]
+
+theorem ofNat_lo (p : Nat) : (BitVec.ofNat 64 p).toNat = p % 2 ^ 64 := BitVec.toNat_ofNat _ _
+
+/-- One step of the row: `q m_i` added to `a` (by `CF`) and `b` (by `OF`). -/
+theorem mrow_ok {s : State} {a b : Reg} (hab : a ≠ b) (ha0 : a ≠ .rax) (ha1 : a ≠ .rcx) (hb0 : b ≠ .rax)
+    (hb1 : b ≠ .rcx) {mo : MemOp} {v : BitVec 64} (hv : s.load64 (s.ea mo) = some v) {c o : Bool}
+    (hc : s.cf = some c) (ho : s.of = some o) :
+    WP isa (.block [.mulx .rcx .rax (.mem mo), .adcx a (.reg .rax), .adox b (.reg .rcx)]) s fun t =>
+      ∃ c' o' : Bool, t.cf = some c' ∧ t.of = some o' ∧
+        (t.gpr a).toNat + 2 ^ 64 * c'.toNat = (s.gpr a).toNat + (s.gpr .rdx).toNat * v.toNat % 2 ^ 64 + c.toNat ∧
+        (t.gpr b).toNat + 2 ^ 64 * o'.toNat = (s.gpr b).toNat + (s.gpr .rdx).toNat * v.toNat / 2 ^ 64 + o.toNat ∧
+        GKeep [.rax, .rcx, a, b] s t ∧ restM t = restM s ∧ t.mem = s.mem := by
+  have hba : b ≠ a := Ne.symm hab
+  irun [execMulx, execAdcx, execAdox, hv, hc, ho, RegUpd.cf_setReg, RegUpd.cf_setFlags, of_setReg', of_setFlags',
+    ha0, ha1, hb0, hb1, hba]
+  refine ⟨_, _, rfl, rfl, ?_, ?_, fun r hr => ?_, ?_⟩
+  · have h := VG.Proof.X448.X86_64.adc_carry (s.gpr a) (BitVec.ofNat 64 ((s.gpr .rdx).toNat * v.toNat)) c
+    rw [ofNat_lo] at h
+    simp only [hab, ↓reduceIte, ofNat_lo]
+    exact h
+  · have h := VG.Proof.X448.X86_64.adc_carry (s.gpr b) (BitVec.ofNat 64 ((s.gpr .rdx).toNat * v.toNat / 2 ^ 64)) o
+    have hp : (s.gpr .rdx).toNat * v.toNat / 2 ^ 64 < 2 ^ 64 := by
+      have := (s.gpr .rdx).isLt; have := v.isLt
+      exact Nat.div_lt_of_lt_mul (Nat.mul_lt_mul'' ‹_› ‹_›)
+    rw [ofNat_lo, Nat.mod_eq_of_lt hp] at h
+    simp only [ha1.symm, ↓reduceIte, ofNat_lo, Nat.mod_eq_of_lt hp]
+    exact h
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2, ↓reduceIte]
+  · set_option linter.unusedSimpArgs false in
+    simp only [restM_setReg, restM_setFlags]
+
+def rtail : List Instr := [.mov32 .rax (.imm 0), .adcx .r14 (.reg .rax), .adox .r15 (.reg .rax), .adcx .r15 (.reg .rax)]
+
+theorem rtail_ok {s : State} {c o : Bool} (hc : s.cf = some c) (ho : s.of = some o) :
+    WP isa (.block rtail) s fun t => ∃ c1 c2 o1 : Bool,
+      (t.gpr .r14).toNat + 2 ^ 64 * c1.toNat = (s.gpr .r14).toNat + c.toNat ∧
+      (t.gpr .r15).toNat + 2 ^ 64 * (o1.toNat + c2.toNat) = (s.gpr .r15).toNat + o.toNat + c1.toNat ∧
+      GKeep [.rax, .r14, .r15] s t ∧ restM t = restM s ∧ t.mem = s.mem := by
+  irun [rtail, execAdcx, execAdox, hc, ho, RegUpd.cf_setReg, RegUpd.cf_setFlags, of_setReg', of_setFlags']
+  have h1 := VG.Proof.X448.X86_64.adc_carry (s.gpr .r14) 0 c
+  have h2 := VG.Proof.X448.X86_64.adc_carry (s.gpr .r15) 0 o
+  have h3 := VG.Proof.X448.X86_64.adc_carry (s.gpr .r15 + 0 + (BitVec.ofBool o).setWidth 64) 0
+    (decide (2 ^ 64 ≤ (s.gpr .r14).toNat + (0 : BitVec 64).toNat + c.toNat))
+  refine ⟨decide (2 ^ 64 ≤ (s.gpr .r14).toNat + (0 : BitVec 64).toNat + c.toNat),
+    decide (2 ^ 64 ≤ (s.gpr .r15 + 0 + (BitVec.ofBool o).setWidth 64).toNat + (0 : BitVec 64).toNat +
+      (decide (2 ^ 64 ≤ (s.gpr .r14).toNat + (0 : BitVec 64).toNat + c.toNat)).toNat),
+    decide (2 ^ 64 ≤ (s.gpr .r15).toNat + (0 : BitVec 64).toNat + o.toNat), ?_, ?_, fun r hr => ?_, ?_⟩
+  · simp only [show (0 : BitVec 64).toNat = 0 from rfl] at h1 ⊢
+    omega
+  · simp only [show (0 : BitVec 64).toNat = 0 from rfl] at h1 h2 h3 ⊢
+    omega
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    set_option linter.unusedSimpArgs false in
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, State.setReg32, hr.1, hr.2.1, hr.2.2, ↓reduceIte]
+  · set_option linter.unusedSimpArgs false in
+    simp only [restM_setReg, restM_setFlags, State.setReg32]
+
 end VG.Proof.Weierstrass.X86_64.Inv52
