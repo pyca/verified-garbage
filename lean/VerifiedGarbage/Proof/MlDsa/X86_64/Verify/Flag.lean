@@ -253,7 +253,7 @@ The result so far is kept in `r15` as 1 or 0 (`flag`); `and15` and `mov32 r15,
 eax` update it from a callee's result. A sampler's call, its result ANDed into
 `r15` and its output masked with it (`sampled`) leaves a reduced polynomial
 either way, the sampled one if the sampler succeeded (`sampled_ok`, and
-`sampled8_ok` for eight polynomials).
+`sampledK_ok` for up to eight polynomials).
 -/
 
 @[expose] public section
@@ -387,22 +387,24 @@ theorem coeffAt_poly4 (m : Mem) (p : Addr) (k j : Nat) : coeffAt m (poly4 p k) j
   unfold coeffAt poly4
   rw [BitVec.add_assoc, ← BitVec.ofNat_add, show 1024 * k + 4 * j = 4 * (256 * k + j) by omega_using []]
 
-/-- `sampled_ok` for a call that samples the eight polynomials from `a`, each
-from `F k`. -/
-theorem sampled8_ok {call : Prog isa} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {a : Ptr}
-    (hi : inB (rbs ++ wbs) a 8192 = true) (hw : inB wbs a 8192 = true) {p : Prop} [Decidable p]
-    (h15 : s.gpr .r15 = flag p) {ws : List (Ptr × Nat)} (haw : (a, 8192) ∈ ws)
-    {F : Nat → Bounds → Option Poly}
+/-- `sampled_ok` for a call that samples the `K` polynomials from `a`, each from `F k`, and what else
+holds after it (`R`) and is kept by the mask. -/
+theorem sampledK_ok {call : Prog isa} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {a : Ptr} {K : Nat}
+    (hK0 : 0 < K) (hK : K ≤ 8)
+    (hi : inB (rbs ++ wbs) a (4 * (256 * K)) = true) (hw : inB wbs a (4 * (256 * K)) = true) {p : Prop} [Decidable p]
+    (h15 : s.gpr .r15 = flag p) {ws : List (Ptr × Nat)} (haw : (a, 4 * (256 * K)) ∈ ws)
+    {F : Nat → Bounds → Option Poly} {R : State → Prop}
+    (hR : ∀ x y, Lay rbs wbs x → PPostB x y [(a, 4 * (256 * K))] → R x → R y)
     (hcall : WP isa call s fun s' => PPostB s s' ws ∧ s'.gpr .r15 = s.gpr .r15 ∧
-      (res s' = 1 → ∀ k < 8, Reduced s'.mem (poly4 (pa s a) k)) ∧
-      ((res s' = 1 ∧ ∀ k < 8, ∃ b, F k b = some (polyAt s'.mem (poly4 (pa s a) k))) ∨
-        (res s' = 0 ∧ ∃ k < 8, F k minBounds = none))) :
-    WP isa (sampled8 call a) s fun s' => PPostB s s' ws ∧ (∀ k < 8, Reduced s'.mem (poly4 (pa s a) k)) ∧
-      ∃ r : BitVec 32, (r = 1 ∨ r = 0) ∧ s'.gpr .r15 = flag (p ∧ r = 1) ∧
-        (r = 1 → ∀ k < 8, ∃ b, F k b = some (polyAt s'.mem (poly4 (pa s a) k))) ∧
-        (r = 0 → ∃ k < 8, F k minBounds = none) := by
-  unfold sampled8
-  refine WP.seq (WP.mono hcall fun s₁ ⟨hP₁, h15₁, hr₁, ho₁⟩ => ?_)
+      (res s' = 1 → ∀ k < K, Reduced s'.mem (poly4 (pa s a) k)) ∧
+      ((res s' = 1 ∧ ∀ k < K, ∃ b, F k b = some (polyAt s'.mem (poly4 (pa s a) k))) ∨
+        (res s' = 0 ∧ ∃ k < K, F k minBounds = none)) ∧ R s') :
+    WP isa (.seq call (.seq (.block and15) (maskPub a (256 * K)))) s fun s' => PPostB s s' ws ∧
+      (∀ k < K, Reduced s'.mem (poly4 (pa s a) k)) ∧
+      (∃ r : BitVec 32, (r = 1 ∨ r = 0) ∧ s'.gpr .r15 = flag (p ∧ r = 1) ∧
+        (r = 1 → ∀ k < K, ∃ b, F k b = some (polyAt s'.mem (poly4 (pa s a) k))) ∧
+        (r = 0 → ∃ k < K, F k minBounds = none)) ∧ R s' := by
+  refine WP.seq (WP.mono hcall fun s₁ ⟨hP₁, h15₁, hr₁, ho₁, R₁⟩ => ?_)
   have L₁ := L.post hP₁
   have hab := ptr_bs L.ok hi
   have e₁ : pa s₁ a = pa s a := hP₁.pa hab
@@ -412,19 +414,20 @@ theorem sampled8_ok {call : Prog isa} {rbs wbs : List (Reg × Nat)} {s : State} 
   have L₂ := L₁.post hP₂
   have e₂ : pa s₂ a = pa s₁ a := hP₂.pa hab
   have hax : (s₂.gpr .rax).setWidth 32 = res s₁ := by rw [k₂.gpr (by decide)]
-  refine WP.mono (maskPub_ok L₂ (N := 2048) (by decide) (by decide) (by decide) hi hw (by rw [res, hax]; exact hr))
-    fun s₃ ⟨hP₃, h15₃, hc₃⟩ => ?_
-  have hsub : ∀ w ∈ [(a, 4 * 2048)], w ∈ ws := by simp only [List.mem_singleton, forall_eq]; exact haw
-  have hcs : ∀ w ∈ [(a, 4 * 2048)], w.1.1 ∈ bases := by simp only [List.mem_singleton, forall_eq]; exact hab
+  refine WP.mono (maskPub_ok L₂ (N := 256 * K) (by omega_using [hK0]) (by omega_using []) (by omega_using [hK]) hi hw
+    (by rw [res, hax]; exact hr)) fun s₃ ⟨hP₃, h15₃, hc₃⟩ => ?_
+  have hsub : ∀ w ∈ [(a, 4 * (256 * K))], w ∈ ws := by simp only [List.mem_singleton, forall_eq]; exact haw
+  have hcs : ∀ w ∈ [(a, 4 * (256 * K))], w.1.1 ∈ bases := by simp only [List.mem_singleton, forall_eq]; exact hab
   have hP₁₂ : PPostB s s₂ ws := PPostB.trans hP₁ hP₂ (fun _ h => absurd h List.not_mem_nil) (fun w hw => hw)
     (fun _ h => absurd h List.not_mem_nil)
   have hP : PPostB s s₃ ws := PPostB.trans hP₁₂ hP₃ hcs (fun w hw => hw) hsub
+  have R₃ : R s₃ := hR s₂ s₃ L₂ hP₃ (hR s₁ s₂ L₁ (hP₂.mono fun _ h => absurd h List.not_mem_nil) R₁)
   rw [e₂, e₁, hax, hm₂] at hc₃
-  have hc : ∀ k < 8, ∀ j < n, coeffAt s₃.mem (poly4 (pa s a) k) j =
+  have hc : ∀ k < K, ∀ j < n, coeffAt s₃.mem (poly4 (pa s a) k) j =
       coeffAt s₁.mem (poly4 (pa s a) k) j &&& (0 - res s₁) := fun k hk j hj => by
     rw [coeffAt_poly4, coeffAt_poly4, hc₃ _ (by simp only [n] at hj; omega_using [hk, hj])]
-  refine ⟨hP, fun k hk => ?_, res s₁, hr, by rw [h15₃, h15₂, h15₁, h15, and_flag hr], fun h1 k hk => ?_,
-    fun h0 => ?_⟩
+  refine ⟨hP, fun k hk => ?_, ⟨res s₁, hr, by rw [h15₃, h15₂, h15₁, h15, and_flag hr], fun h1 k hk => ?_,
+    fun h0 => ?_⟩, R₃⟩
   · rcases hr with h1 | h0
     · exact reduced_of_coeffAt (fun i hi => by rw [hc k hk i hi, mask_one _ h1 i hi]) (hr₁ h1 k hk)
     · exact (Proof.MlDsa.Verify.polyIs_zero fun i hi => by rw [hc k hk i hi, mask_zero _ h0 i hi]).1
@@ -436,5 +439,22 @@ theorem sampled8_ok {call : Prog isa} {rbs wbs : List (Reg × Nat)} {s : State} 
   · rcases ho₁ with ⟨h1, _⟩ | ⟨_, hn⟩
     · rw [h1] at h0; cases h0
     · exact hn
+
+/-- `sampledK_ok` for the eight polynomials of `sampled8`. -/
+theorem sampled8_ok {call : Prog isa} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {a : Ptr}
+    (hi : inB (rbs ++ wbs) a 8192 = true) (hw : inB wbs a 8192 = true) {p : Prop} [Decidable p]
+    (h15 : s.gpr .r15 = flag p) {ws : List (Ptr × Nat)} (haw : (a, 8192) ∈ ws)
+    {F : Nat → Bounds → Option Poly}
+    (hcall : WP isa call s fun s' => PPostB s s' ws ∧ s'.gpr .r15 = s.gpr .r15 ∧
+      (res s' = 1 → ∀ k < 8, Reduced s'.mem (poly4 (pa s a) k)) ∧
+      ((res s' = 1 ∧ ∀ k < 8, ∃ b, F k b = some (polyAt s'.mem (poly4 (pa s a) k))) ∨
+        (res s' = 0 ∧ ∃ k < 8, F k minBounds = none))) :
+    WP isa (sampled8 call a) s fun s' => PPostB s s' ws ∧ (∀ k < 8, Reduced s'.mem (poly4 (pa s a) k)) ∧
+      ∃ r : BitVec 32, (r = 1 ∨ r = 0) ∧ s'.gpr .r15 = flag (p ∧ r = 1) ∧
+        (r = 1 → ∀ k < 8, ∃ b, F k b = some (polyAt s'.mem (poly4 (pa s a) k))) ∧
+        (r = 0 → ∃ k < 8, F k minBounds = none) :=
+  WP.mono (sampledK_ok (K := 8) (R := fun _ => True) L (by decide) (by decide) hi hw h15 haw
+    (fun _ _ _ _ _ => trivial)
+    (WP.mono hcall fun _ ⟨a, b, c, d⟩ => ⟨a, b, c, d, trivial⟩)) fun _ ⟨a, b, c, _⟩ => ⟨a, b, c⟩
 
 end VG.Proof.MlDsa.X86_64.Verify

@@ -1585,12 +1585,12 @@ pub const VG_MLDSA87_VERIFY_MESSAGE_CACHED_AVX512_FEATURES: verified_garbage_cpu
 /// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 384 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_cached_avx512(pk: *const [u8; 2592], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 18176], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsePYEJABIi4QkkAAAAEiJBCRIi4QkmAAAAEiJRCQI"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJABIi4QkoAAAAEiJBCRIi4QkqAAAAEiJRCQI"
 lea rax, [rip + {vg_mldsa_ntt_avx512}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
@@ -1618,7 +1618,7 @@ lea rax, [rip + {vg_keccak_squeeze_scratch_avx512}]
 lea rax, [rip + {vg_mldsa_sample_in_ball_avx512}]
 .base64 "SIlEJHA="
 call {vg_mldsa87_verify_message_cached_shared}
-.base64 "SIPEeMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7GgBAAD2BCQAxf5/hCRIAQAAxf5/hCQoAQAAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxGgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
+.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7HgBAAD2BCQAxf5/hCRYAQAAxf5/hCQ4AQAAxf5/hCQYAQAAxf5/hCT4AAAAxf5/hCTYAAAAxf5/hCS4AAAAxf5/hCSYAAAAxf5/RCR4xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_verify_message_cached_shared = sym super::mldsa87::vg_mldsa87_verify_message_cached_shared::vg_mldsa87_verify_message_cached_shared,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
@@ -1658,12 +1658,12 @@ pub const VG_MLDSA87_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES: verified_ga
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 384 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_prepared_matrix_avx512(pk: *const [u8; 68160], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 18176], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsePYEJABIi4QkkAAAAEiJBCRIi4QkmAAAAEiJRCQI"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJABIi4QkoAAAAEiJBCRIi4QkqAAAAEiJRCQI"
 lea rax, [rip + {vg_mldsa_ntt_avx512}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
@@ -1691,7 +1691,7 @@ lea rax, [rip + {vg_keccak_squeeze_scratch_avx512}]
 lea rax, [rip + {vg_mldsa_sample_in_ball_avx512}]
 .base64 "SIlEJHA="
 call {vg_mldsa87_verify_message_prepared_matrix_shared}
-.base64 "SIPEeMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7GgBAAD2BCQAxf5/hCRIAQAAxf5/hCQoAQAAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxGgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
+.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7HgBAAD2BCQAxf5/hCRYAQAAxf5/hCQ4AQAAxf5/hCQYAQAAxf5/hCT4AAAAxf5/hCTYAAAAxf5/hCS4AAAAxf5/hCSYAAAAxf5/RCR4xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_verify_message_prepared_matrix_shared = sym super::mldsa87::vg_mldsa87_verify_message_prepared_matrix_shared::vg_mldsa87_verify_message_prepared_matrix_shared,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
@@ -1730,12 +1730,12 @@ pub const VG_MLDSA87_VERIFY_MESSAGE_CACHED_AVX2_FEATURES: verified_garbage_cpu::
 /// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 384 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2` and `bmi1` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_cached_avx2(pk: *const [u8; 2592], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 18176], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsePYEJABIi4QkkAAAAEiJBCRIi4QkmAAAAEiJRCQI"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJABIi4QkoAAAAEiJBCRIi4QkqAAAAEiJRCQI"
 lea rax, [rip + {vg_mldsa_ntt_avx2}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
@@ -1763,11 +1763,11 @@ lea rax, [rip + {vg_keccak_squeeze_scratch_bmi2}]
 lea rax, [rip + {vg_mldsa_sample_in_ball_bmi2}]
 .base64 "SIlEJHA="
 call {vg_mldsa87_verify_message_cached_shared}
-.base64 "SIPEeMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7GgBAAD2BCQAuQABAAA="
+.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7HgBAAD2BCQAuQABAAA="
 20:
-.base64 "xf5/RAxIxf5/RAwoxf5/RAwIxf5/RAzog8GA"
+.base64 "xf5/RAxYxf5/RAw4xf5/RAwYxf5/RAz4g8GA"
 jne 20b
-.base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxGgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_mldsa87_verify_message_cached_shared = sym super::mldsa87::vg_mldsa87_verify_message_cached_shared::vg_mldsa87_verify_message_cached_shared,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
@@ -1807,12 +1807,12 @@ pub const VG_MLDSA87_VERIFY_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES: verified_garb
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 384 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2` and `bmi1` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_prepared_matrix_avx2(pk: *const [u8; 68160], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 18176], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsePYEJABIi4QkkAAAAEiJBCRIi4QkmAAAAEiJRCQI"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJABIi4QkoAAAAEiJBCRIi4QkqAAAAEiJRCQI"
 lea rax, [rip + {vg_mldsa_ntt_avx2}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
@@ -1840,11 +1840,11 @@ lea rax, [rip + {vg_keccak_squeeze_scratch_bmi2}]
 lea rax, [rip + {vg_mldsa_sample_in_ball_bmi2}]
 .base64 "SIlEJHA="
 call {vg_mldsa87_verify_message_prepared_matrix_shared}
-.base64 "SIPEeMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7GgBAAD2BCQAuQABAAA="
+.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7HgBAAD2BCQAuQABAAA="
 20:
-.base64 "xf5/RAxIxf5/RAwoxf5/RAwIxf5/RAzog8GA"
+.base64 "xf5/RAxYxf5/RAw4xf5/RAwYxf5/RAz4g8GA"
 jne 20b
-.base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxGgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_mldsa87_verify_message_prepared_matrix_shared = sym super::mldsa87::vg_mldsa87_verify_message_prepared_matrix_shared::vg_mldsa87_verify_message_prepared_matrix_shared,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
@@ -1880,11 +1880,11 @@ jne 20b
 /// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 384 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_cached(pk: *const [u8; 2592], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 18176], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsePYEJABIi4QkkAAAAEiJBCRIi4QkmAAAAEiJRCQI"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJABIi4QkoAAAAEiJBCRIi4QkqAAAAEiJRCQI"
 lea rax, [rip + {vg_mldsa_ntt}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_mldsa_inv_ntt}]
@@ -1912,11 +1912,11 @@ lea rax, [rip + {vg_keccak_squeeze_scratch}]
 lea rax, [rip + {vg_mldsa_sample_in_ball}]
 .base64 "SIlEJHA="
 call {vg_mldsa87_verify_message_cached_shared}
-.base64 "SIPEeGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7GgBAAD2BCQAuUABAAA="
+.base64 "SIHEiAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7HgBAAD2BCQAuUABAAA="
 20:
-.base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
+.base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
 jne 20b
-.base64 "8w9/RCQY8w9/RCQITIkcJEiBxGgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_mldsa87_verify_message_cached_shared = sym super::mldsa87::vg_mldsa87_verify_message_cached_shared::vg_mldsa87_verify_message_cached_shared,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
@@ -1953,11 +1953,11 @@ jne 20b
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 384 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_prepared_matrix(pk: *const [u8; 68160], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 18176], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsePYEJABIi4QkkAAAAEiJBCRIi4QkmAAAAEiJRCQI"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJABIi4QkoAAAAEiJBCRIi4QkqAAAAEiJRCQI"
 lea rax, [rip + {vg_mldsa_ntt}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_mldsa_inv_ntt}]
@@ -1985,11 +1985,11 @@ lea rax, [rip + {vg_keccak_squeeze_scratch}]
 lea rax, [rip + {vg_mldsa_sample_in_ball}]
 .base64 "SIlEJHA="
 call {vg_mldsa87_verify_message_prepared_matrix_shared}
-.base64 "SIPEeGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7GgBAAD2BCQAuUABAAA="
+.base64 "SIHEiAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7HgBAAD2BCQAuUABAAA="
 20:
-.base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
+.base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
 jne 20b
-.base64 "8w9/RCQY8w9/RCQITIkcJEiBxGgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_mldsa87_verify_message_prepared_matrix_shared = sym super::mldsa87::vg_mldsa87_verify_message_prepared_matrix_shared::vg_mldsa87_verify_message_prepared_matrix_shared,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,

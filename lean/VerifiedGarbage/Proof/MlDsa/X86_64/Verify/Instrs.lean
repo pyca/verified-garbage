@@ -29,7 +29,7 @@ open VG.Spec.MlDsa
 
 /-- The primitives, each empty. -/
 def P0 : Prims := ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [],
-  .block [], .block [], .block [], .block [], .block [], "", "", "", false, .block [], .block [], .block [], ""⟩
+  .block [], .block [], .block [], .block [], .block [], .block [], "", "", "", false, .block [], .block [], .block [], ""⟩
 
 theorem P0_dot (c : Nat) : P0.dot c = .block [] := by
   unfold Prims.dot; (repeat' split) <;> rfl
@@ -47,6 +47,7 @@ structure PrimsQ (q : Instr → Bool) (P : Prims) : Prop where
   hintUnpack : P.hintUnpack.allInstrs q = true
   normLt : P.normLt.allInstrs q = true
   rej8 : P.rej8.allInstrs q = true
+  rej7 : P.rej7.allInstrs q = true
   absorb : P.absorb.allInstrs q = true
   pad : P.pad.allInstrs q = true
   squeeze : P.squeeze.allInstrs q = true
@@ -102,8 +103,7 @@ theorem aOct_q (e : Nat) : SameQ q (aOct P p e) (aOct P0 p e) :=
 theorem aGrp_q (g : Nat) : SameQ q (aGrp P p g) (aGrp P0 p g) := aOct_q hP p _
 
 theorem samples_q : SameQ q (samples P p) (samples P0 p) :=
-  (SameQ.seq rfl (SameQ.ite rfl (SameQ.seq rfl ((SameQ.seqR (aGrp_q hP p) _ _).seq
-    (SameQ.seqR (fun _ => aOct_q hP p _) _ _))))).seq (SameQ.sampled (SameQ.call hP.ball _) _)
+  (SameQ.seq rfl (SameQ.ite rfl (SameQ.seq rfl (SameQ.seqR (aGrp_q hP p) _ _)))).seq (SameQ.sampled (SameQ.call hP.ball _) _)
 
 omit p in
 theorem dotAt_q (l : Nat) (out f g : Ptr) : SameQ q (dotAt P l out f g) (dotAt P0 l out f g) := by
@@ -113,15 +113,25 @@ theorem row_q (r : Nat) : SameQ q (row P p r) (row P0 p r) :=
   (SameQ.seq rfl (SameQ.ite (dotAt_q hP _ _ _ _) (((SameQ.call hP.unpackT1 _).seq (SameQ.call hP.ntt _)).seq
     (dotAt_q hP _ _ _ _)))).seq ((SameQ.call hP.invNtt _).seq (SameQ.call hP.useHintPack _))
 
-theorem hash2_q (a : Ptr) (la : Nat) (b : Ptr) (lb : Nat) (out : Ptr) (len : Nat) :
-    SameQ q (hash2 P a la b lb out len) (hash2 P0 a la b lb out len) :=
-  SameQ.seq rfl ((SameQ.call hP.absorb _).seq ((SameQ.call hP.absorb _).seq
-    ((SameQ.call hP.pad _).seq (SameQ.call hP.squeeze _))))
+theorem batch_q (e d m : Nat) : SameQ q (batch P p e d m) (batch P0 p e d m) :=
+  SameQ.seq rfl (SameQ.ite rfl (SameQ.seq rfl ((SameQ.call hP.rej7 _).seq rfl)))
+
+theorem finish_q (d : Nat) : SameQ q (finish P p d) (finish P0 p d) := by
+  have h : ∀ d', SameQ q (absorbFrom P p d') (absorbFrom P0 p d') := fun _ => SameQ.call hP.absorb _
+  refine SameQ.seq ?_ ((SameQ.call hP.pad _).seq ((SameQ.call hP.squeeze _).seq rfl))
+  unfold absorbRest
+  split
+  · exact h 0
+  · exact SameQ.seq rfl (SameQ.ite (h 0) (h d))
+
+theorem rest_q : ∀ bs r d, SameQ q (rest P p direct bs r d) (rest P0 p direct bs r d)
+  | [], _, d => finish_q hP p d
+  | b :: bs, _, _ => (batch_q hP p b.e _ b.m).seq ((SameQ.seqR (row_q hP p) _ _).seq (rest_q bs _ _))
 
 theorem compute_q : SameQ q (compute P p) (compute P0 p) :=
   (SameQ.seqR (fun _ => SameQ.call hP.ntt _) _ _).seq
-    ((SameQ.seq rfl ((SameQ.call hP.sub _).seq (SameQ.call hP.ntt _))).seq ((SameQ.seqR (row_q hP p) _ _).seq
-      ((hash2_q hP _ _ _ _ _ _).seq rfl)))
+    ((SameQ.seq rfl ((SameQ.call hP.sub _).seq (SameQ.call hP.ntt _))).seq (SameQ.seq rfl
+      ((SameQ.seqR (row_q hP p) _ _).seq (rest_q hP p _ _ _))))
 
 theorem verify_q : SameQ q (verify P p) (verify P0 p) :=
   SameQ.seq rfl (((hint_q hP p).seq (SameQ.ifOk ((SameQ.seqR (zOne_q hP p) _ _).seq
@@ -147,6 +157,7 @@ structure PrimsC (P : Prims) : Prop where
   hintUnpack : ctlOk P.hintUnpack = true
   normLt : ctlOk P.normLt = true
   rej8 : ctlOk P.rej8 = true
+  rej7 : ctlOk P.rej7 = true
   absorb : ctlOk P.absorb = true
   pad : ctlOk P.pad = true
   squeeze : ctlOk P.squeeze = true
@@ -196,13 +207,23 @@ theorem verify_c : SameC (verify P p) (verify P0 p) := by
   have aOct : ∀ e, SameC (aOct P p e) (aOct P0 p e) := fun e =>
     SameC.seq rfl (SameC.sampled8 (SameC.call hP.rej8 _) _)
   have samples : SameC (samples P p) (samples P0 p) :=
-    (SameC.seq rfl (SameC.ite rfl (SameC.seq rfl ((SameC.seqR (fun g => aOct (8 * g)) _ _).seq
-      (SameC.seqR (fun _ => aOct _) _ _))))).seq (SameC.sampled (SameC.call hP.ball _) _)
+    (SameC.seq rfl (SameC.ite rfl (SameC.seq rfl (SameC.seqR (fun g => aOct (8 * g)) _ _)))).seq (SameC.sampled (SameC.call hP.ball _) _)
+  have finish : ∀ d, SameC (finish P p d) (finish P0 p d) := fun d => by
+    have h : ∀ d', SameC (absorbFrom P p d') (absorbFrom P0 p d') := fun _ => SameC.call hP.absorb _
+    refine SameC.seq ?_ ((SameC.call hP.pad _).seq ((SameC.call hP.squeeze _).seq rfl))
+    unfold absorbRest
+    split
+    · exact h 0
+    · exact SameC.seq rfl (SameC.ite (h 0) (h d))
+  have rest : ∀ bs r d, SameC (rest P p direct bs r d) (rest P0 p direct bs r d) := fun bs => by
+    induction bs with
+    | nil => exact fun _ d => finish d
+    | cons b bs ih => exact fun _ _ => (SameC.seq rfl (SameC.ite rfl (SameC.seq rfl
+        ((SameC.call hP.rej7 _).seq rfl)))).seq ((SameC.seqR row _ _).seq (ih _ _))
   have compute : SameC (compute P p) (compute P0 p) :=
     (SameC.seqR (fun _ => SameC.call hP.ntt _) _ _).seq
-      ((SameC.seq rfl ((SameC.call hP.sub _).seq (SameC.call hP.ntt _))).seq ((SameC.seqR row _ _).seq
-        ((SameC.seq rfl ((SameC.call hP.absorb _).seq ((SameC.call hP.absorb _).seq
-          ((SameC.call hP.pad _).seq (SameC.call hP.squeeze _))))).seq rfl)))
+      ((SameC.seq rfl ((SameC.call hP.sub _).seq (SameC.call hP.ntt _))).seq (SameC.seq rfl
+        ((SameC.seqR row _ _).seq (rest _ _ _))))
   have zOne : ∀ i, SameC (zOne P p i) (zOne P0 p i) := fun _ =>
     (SameC.call hP.bitUnpack _).seq ((SameC.call hP.normLt _).seq rfl)
   exact SameC.seq rfl ((((SameC.call hP.hintUnpack _).seq rfl).seq (SameC.ifOk ((SameC.seqR zOne _ _).seq
@@ -234,7 +255,7 @@ include C hp
 theorem verify_ctl : ctlOk (verify P p) = true :=
   ctlOk_of_ctlC ((verify_c ⟨C.ntt.ctl, C.invNtt.ctl, dot_any (q := fun c => ctlOk c = true) fun c hc => (C.dot c hc).ctl, C.sub.ctl, C.ball.ctl,
     C.useHintPack.ctl, C.bitUnpack.ctl, C.unpackT1.ctl, C.hintUnpack.ctl,
-    C.normLt.ctl, C.rej8.ctl, (keccak_ctl C.keccak).1, (keccak_ctl C.keccak).2.1,
+    C.normLt.ctl, C.rej8.ctl, C.rej7.ctl, (keccak_ctl C.keccak).1, (keccak_ctl C.keccak).2.1,
     (keccak_ctl C.keccak).2.2⟩ p).trans (verify0_ctlC p hp))
 
 theorem verify_spSafe : (verify P p).all (fun i => !isa.writesSp i) = true :=
@@ -244,7 +265,7 @@ theorem verify_spSafe : (verify P p).all (fun i => !isa.writesSp i) = true :=
     Code.allInstrs_of_all C.useHintPack.spSafe,
     Code.allInstrs_of_all C.bitUnpack.spSafe, Code.allInstrs_of_all C.unpackT1.spSafe,
     Code.allInstrs_of_all C.hintUnpack.spSafe, Code.allInstrs_of_all C.normLt.spSafe,
-    Code.allInstrs_of_all C.rej8.spSafe, Code.allInstrs_of_all (keccak_sp C.keccak).1,
+    Code.allInstrs_of_all C.rej8.spSafe, Code.allInstrs_of_all C.rej7.sp, Code.allInstrs_of_all (keccak_sp C.keccak).1,
     Code.allInstrs_of_all (keccak_sp C.keccak).2.1, Code.allInstrs_of_all (keccak_sp C.keccak).2.2⟩ p).trans (verify0_sp p hp))
 
 end VG.Proof.MlDsa.X86_64.Verify

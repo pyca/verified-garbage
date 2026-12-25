@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
 public import VerifiedGarbage.Proof.MlDsa.W1Contract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Entry
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Backend
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
 public import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
@@ -14,7 +15,8 @@ public import VerifiedGarbage.Proof.MlKem.X86_64.KCall
 
 `PrimsOk P`: each primitive of `P` is correct and constant time under its
 shared contract with at most 16 bytes of stack (`CalleeOk`, from its
-`Verified` proof by `CalleeOk.of_verified`; 24 for `vg_mldsa_rej_ntt_poly8`),
+`Verified` proof by `CalleeOk.of_verified`; 24 for `vg_mldsa_rej_ntt_poly8` and
+`vg_mldsa_rej_ntt_poly7_absorb`, whose contract is `RejhOk`'s),
 never writes the stack pointer, calls at most three deep and never loads
 MXCSR, and its sponge functions are verified against their contracts
 (`KeccakOk`): those over any implementation of Keccak-f[1600]
@@ -64,6 +66,7 @@ structure PrimsOk (P : Prims) : Prop where
   rej8 : CalleeOk P.rej8 (rejNTT8Contract X86_64.abi 24)
   rej8Ret : RetPub (rejNTT8Contract X86_64.abi 24) P.rej8
   rej8Val : ∀ s, rej8K.pre s → ∃ t s', Exec isa P.rej8 s t s' ∧ abiPreserved s s' ∧ rej8K.post s s'
+  rej7 : RejhOk .eight P.rej7
   keccak : KeccakOk P
 
 /-- What holds of `vg_mldsa_dot5`, `6` and `8` holds of `P.dot c` for any `c`. -/

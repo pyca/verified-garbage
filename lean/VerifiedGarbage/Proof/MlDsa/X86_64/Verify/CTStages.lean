@@ -207,14 +207,14 @@ theorem maskPub_tr {a : Ptr} (hok : (Arg.ptr a).Ok) (hb : a.1 ∈ bases) {N : Na
       (postB_of_keep ky (by decide) (by rw [hy]; exact Frame.refl [] _)), by rw [zx, zy, h.2]⟩)
     (RelCT.ite (fun _ _ h => h.2) (mask_tr hok hb hN fun _ _ h => h.1.1) (RelCT.mono nil_tr (fun _ _ h => h) fun _ _ _ => trivial))
 
-theorem sampledTail8_tr {a : Ptr} (hok : (Arg.ptr a).Ok) (hb : a.1 ∈ bases) :
-    RelCT isa (fun x y => SameB x y ∧ res x = res y) (.seq (.block and15) (maskPub a 2048)) fun _ _ => True :=
+theorem sampledTail8_tr {a : Ptr} (hok : (Arg.ptr a).Ok) (hb : a.1 ∈ bases) {N : Nat} (hN : N < 2 ^ 31) :
+    RelCT isa (fun x y => SameB x y ∧ res x = res y) (.seq (.block and15) (maskPub a N)) fun _ _ => True :=
   RelCT.seq (RelCT.postDep and15_tr (fun x y _ => ⟨and15_ok x, and15_ok y⟩)
     fun x y x' y' h ⟨⟨_, hx⟩, kx⟩ ⟨⟨_, hy⟩, ky⟩ => ⟨SameB.post h.1
       (postB_of_keep kx (by decide) (by rw [hx]; exact Frame.refl [] _))
       (postB_of_keep ky (by decide) (by rw [hy]; exact Frame.refl [] _)),
       by rw [res, res, kx.gpr (by decide), ky.gpr (by decide)]; exact h.2⟩)
-    (maskPub_tr hok hb (by decide))
+    (maskPub_tr hok hb hN)
 
 theorem flag_ne {P : Prop} [Decidable P] (h : (flag P).setWidth 32 ≠ 0) : P := by
   by_contra hn

@@ -22,8 +22,8 @@ that it can be proven for any implementations of them.
 
 The layout of `scratch` (in bytes): the Keccak state at 0 (200 bytes) and
 the sponge functions' working space at 200 (640 bytes); the caller's
-callee-saved registers at 840 (48 bytes); `w1Encode(w′₁)` at 1024 (at most
-1024 bytes); the recomputed commitment hash `c̃′` at 2048 (at most 64
+callee-saved registers at 840 (48 bytes); a copy of `μ` at 960, and after it
+`w1Encode(w′₁)`, at 1024 (at most 1024 bytes); the recomputed commitment hash `c̃′` at 2048 (at most 64
 bytes); the seeds of `vg_mldsa_rej_ntt_poly8` (`SB8`, 272 bytes) at 2560; the working
 space of the primitives at 4096 (2048 bytes); and polynomials of 1024 bytes
 from 8192 (`P j`): the hint `h` (polynomials 0 to 7, of which the first
@@ -47,6 +47,8 @@ abbrev Ptr := Reg × Nat
 
 def oSV : Nat := 840
 def oB : Nat := 1024
+/-- The message of the hash: `μ`, and then `w1Encode(w′₁)`, at `oB`. -/
+def oMu : Nat := oB - 64
 def oCT : Nat := 2048
 def oSB8 : Nat := 2560
 def oSS : Nat := 4096
@@ -88,9 +90,10 @@ def glue : List (Reg × Arg) → List Instr
   | (d, a) :: as => a.instrs d ++ glue as
 
 /-- How the functions that differ between the variants are called: which of
-them (0–11: `vg_mldsa_ntt`, `_inv_ntt`, `_dot{ℓ + 1}`,
+them (0–13: `vg_mldsa_ntt`, `_inv_ntt`, `_dot{ℓ + 1}`,
 `_sub`, `_use_hint_pack`, `_norm_lt`, `_rej_ntt_poly8`, `_bit_unpack`, `_unpack_t1`,
-and `vg_keccak_absorb_scratch`, `_pad_scratch`, `_squeeze_scratch`), its name and its code. -/
+`vg_keccak_absorb_scratch`, `_pad_scratch`, `_squeeze_scratch`,
+`vg_mldsa_sample_in_ball` and `_rej_ntt_poly7_absorb`), its name and its code. -/
 abbrev Caller := Nat → String → Prog isa → Prog isa
 
 /-- Calls by name. -/
@@ -129,6 +132,8 @@ structure Prims where
   hintUnpack : Prog isa
   normLt : Prog isa
   rej8 : Prog isa
+  /-- `vg_mldsa_rej_ntt_poly7_absorb` -/
+  rej7 : Prog isa
   /-- What the names of the polynomial arithmetic's functions end with (`Arith.Backend`). -/
   sfx : String := ""
   /-- What the names of the polynomial arithmetic\'s functions but the samplers end with
@@ -165,12 +170,6 @@ def ksqz (rate : Nat) (dst : Ptr) (len : Nat) (cl : Caller := direct) : Prog isa
     [(.rdi, .ptr (sc 0)), (.rsi, .imm rate), (.rdx, .imm 0), (.rcx, .ptr dst), (.r8, .imm len),
       (.r9, .ptr (sc 200))] (cl 11)
 
-/-- `H(a ‖ b, len)` (SHAKE256) of the `la` bytes at `a` and the `lb` bytes at
-`b`, to `out`. -/
-def hash2 (a : Ptr) (la : Nat) (b : Ptr) (lb : Nat) (out : Ptr) (len : Nat) (cl : Caller := direct) : Prog isa :=
-  .seq (.block kzero) (.seq (kabs P a la 136 0 cl) (.seq (kabs P b lb 136 (la % 136) cl)
-    (.seq (kpad P 136 ((la + lb) % 136) 0x1f cl) (ksqz P 136 out len cl))))
-
 def nttAt (f : Ptr) (cl : Caller := direct) : Prog isa := callAt ("vg_mldsa_ntt" ++ P.nsfx) P.ntt [(.rdi, .ptr f), (.rsi, .ptr (sc oSS))] (cl 0)
 
 def invNttAt (f : Ptr) (cl : Caller := direct) : Prog isa :=
@@ -191,6 +190,12 @@ def subAt (f g : Ptr) (cl : Caller := direct) : Prog isa := callAt ("vg_mldsa_su
 
 def rej8At (a w : Ptr) (cl : Caller := direct) : Prog isa :=
   callAt ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8 [(.rdi, .ptr (sc oSB8)), (.rsi, .ptr a), (.rdx, .ptr w)] (cl 6)
+
+/-- The seven polynomials after that at `a`, and the `m` blocks at `data` absorbed into the Keccak state. -/
+def rej7At (a w data : Ptr) (m : Nat) (cl : Caller := direct) : Prog isa :=
+  callAt ("vg_mldsa_rej_ntt_poly7_absorb" ++ P.sfx) P.rej7
+    [(.rdi, .ptr (sc oSB8)), (.rsi, .ptr a), (.rdx, .ptr w), (.rcx, .ptr (sc 0)), (.r8, .ptr data), (.r9, .imm (5 - m))]
+    (cl 13)
 
 def ballAt (ct : Ptr) (len tau : Nat) (c : Ptr) (cl : Caller := direct) : Prog isa :=
   callAt ("vg_mldsa_sample_in_ball" ++ P.ksfx) P.ball

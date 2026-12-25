@@ -40,12 +40,11 @@ section
 section
 
 /-!
-# ML-DSA verification on x86-64: `H(a ‖ b)` through the sponge
+# ML-DSA verification on x86-64: a message through the sponge
 
-`hash2 a la b lb out len` zeroes the Keccak state at `scratch`, absorbs the
-`la` bytes at `a` and the `lb` bytes at `b`, pads with SHAKE's suffix and
-squeezes `len` bytes to `out`: `H(a ‖ b, len)` (`hash2_ok`), leaking only the
-addresses (`hash2_tr`).
+What the pieces of a hash with the Keccak state at `scratch` do: `kzero` zeroes
+it, `kabs` absorbs, `kpad` pads and `ksqz` squeezes, leaking only the addresses
+(the `_tr` lemmas).
 -/
 
 @[expose] public section
@@ -71,12 +70,6 @@ def pieceChk (bs : List (Reg × Nat)) (p : Ptr) (l : Nat) : Bool :=
 /-- The output, apart from the sponge, writable. -/
 def outChk (bs wbs : List (Reg × Nat)) (p : Ptr) (l : Nat) : Bool :=
   sepB bs p l (sc 0) 200 && sepB bs p l (sc 200) 640 && inB bs p l && inB wbs p l
-
-/-- The checks of `hash2`. -/
-def hashChk (bs wbs : List (Reg × Nat)) (a : Ptr) (la : Nat) (b : Ptr) (lb : Nat) (out : Ptr) (len : Nat) : Bool :=
-  kChk bs wbs && pieceChk bs a la && pieceChk bs b lb && outChk bs wbs out len &&
-    keepB bs [(sc 0, 200)] a la && keepB bs [(sc 0, 200)] b lb && keepB bs [(sc 0, 200), (sc 200, 640)] b lb &&
-    decide (la < 136) && decide (0 < la)
 
 section
 variable {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s)
@@ -251,45 +244,6 @@ theorem repr_nil {mem : Mem} {p : Addr} {rate : Nat} (h : stateAt mem p = Spec.S
   show stateAt mem p = Proof.Sha3.Rep rate []
   rw [Proof.Sha3.rep_nil, h]
 
-theorem hash2_ok {P : Prims} (hK : KeccakOk P) {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s)
-    {a b out : Ptr} {la lb len : Nat}
-    (hc : hashChk (rbs ++ wbs) wbs a la b lb out len = true) :
-    WP isa (hash2 P a la b lb out len) s fun s' => PPostB s s' [(sc 0, 200), (sc 200, 640), (out, len)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
-      bytesAt s'.mem (pa s out) len = H (bytesAt s.mem (pa s a) la ++ bytesAt s.mem (pa s b) lb) len := by
-  simp only [hashChk, Bool.and_eq_true, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hk, pa'⟩, pb⟩, ho⟩, ka⟩, kb⟩, kb'⟩, hla⟩, hla0⟩ := hc
-  obtain ⟨_, _, _, w0, _⟩ := kChk_spec L hk
-  unfold hash2
-  refine WP.seq (WP.mono (kzero_ok s w0) fun s₁ ⟨hP₁, f₁, hz⟩ => ?_)
-  have L₁ := L.post hP₁
-  have e1 : pa s₁ (sc 0) = pa s (sc 0) := hP₁.pa (by decide)
-  refine WP.seq (WP.mono (kabs_ok hK.absorb L₁ hk pa' (pos := 0) (by decide)) fun s₂ ⟨hP₂, f₂, hR₂⟩ => ?_)
-  have L₂ := L₁.post hP₂
-  have e2 : pa s₂ (sc 0) = pa s₁ (sc 0) := hP₂.pa (by decide)
-  have hR₂' := hR₂ [] (by rw [e1]; exact repr_nil hz) rfl
-  rw [List.nil_append, L.keepBytes hP₁ ka] at hR₂'
-  refine WP.seq (WP.mono (kabs_ok hK.absorb L₂ hk pb (pos := la % 136) (Nat.mod_lt _ (by decide))) fun s₃ ⟨hP₃, f₃, hR₃⟩ => ?_)
-  have L₃ := L₂.post hP₃
-  have e3 : pa s₃ (sc 0) = pa s₂ (sc 0) := hP₃.pa (by decide)
-  have hR₃' := hR₃ _ (by rw [e2]; exact hR₂') (by rw [Proof.MlKem.bytesAt_length])
-  rw [L₁.keepBytes hP₂ kb', L.keepBytes hP₁ kb] at hR₃'
-  refine WP.seq (WP.mono (kpad_ok hK.pad L₃ hk (pos := (la + lb) % 136) (Nat.mod_lt _ (by decide))) fun s₄ ⟨hP₄, f₄, hS₄⟩ => ?_)
-  have L₄ := L₃.post hP₄
-  have e4 : pa s₄ (sc 0) = pa s₃ (sc 0) := hP₄.pa (by decide)
-  have hS := hS₄ _ (by rw [e3]; exact hR₃') (by rw [List.length_append, Proof.MlKem.bytesAt_length,
-    Proof.MlKem.bytesAt_length])
-  have hob : out.1 ∈ bases := by
-    simp only [outChk, Bool.and_eq_true] at ho; exact ptr_bs L.ok ho.1.2
-  have eo : pa s₄ out = pa s out := by rw [hP₄.pa hob, hP₃.pa hob, hP₂.pa hob, hP₁.pa hob]
-  refine WP.mono (ksqz_ok hK.squeeze L₄ hk ho) fun s₅ ⟨hP₅, f₅, h₅⟩ => ⟨?_, by rw [f₅, f₄, f₃, f₂, f₁], ?_⟩
-  · refine PPostB.trans (PPostB.trans (PPostB.trans (PPostB.trans hP₁ hP₂ (ws := [(sc 0, 200), (sc 200, 640)])
-      (by decide) (by simp) (by simp)) hP₃ (by decide) (fun w hw => hw) (fun w hw => hw)) hP₄ (by decide)
-      (fun w hw => hw) (fun w hw => hw)) hP₅ ?_ (by simp) (by simp)
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    exact ⟨by decide, hob, by decide⟩
-  · rw [← eo, h₅, e4, hS, squeezeFrom_zero]
-    rfl
-
 end VG.Proof.MlDsa.X86_64.Verify
 
 end
@@ -300,8 +254,8 @@ end
 # ML-DSA verification on x86-64: the sponge leaks only addresses
 
 Two runs in the same layout (`LRel`: layouts whose registers and stack pointer
-agree) stay in it across code that keeps the layout (`LRel.step`), and `hash2`
-leaks the same in both (`hash2_tr`).
+agree) stay in it across code that keeps the layout (`LRel.step`), and the
+pieces of a hash leak the same in both (`kabs_tr`, `kpad_tr`, `ksqz_tr`).
 -/
 
 @[expose] public section
@@ -483,24 +437,6 @@ theorem ksqz_tr {P : Prims} (hA : Proof.MlKem.X86_64.SpongeFn P.squeeze Proof.Sh
   rw [h1.r0, h1.r1, h1.r2, h1.r3, h1.r4, h1.r5, h2.r0, h2.r1, h2.r2, h2.r3, h2.r4, h2.r5, h1.rsp, h2.rsp,
     h.val (k_in hk).1, h.val (k_in hk).2, h.val o3, h.2.2.2]
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-theorem hash2_tr {P : Prims} (hK : KeccakOk P) {rbs wbs : List (Reg × Nat)} (hS : LayOk (rbs ++ wbs))
-    {a b out : Ptr} {la lb len : Nat}
-    (hc : hashChk (rbs ++ wbs) wbs a la b lb out len = true) :
-    RelCT isa (LRel rbs wbs) (hash2 P a la b lb out len) fun _ _ => True := by
-  have hc' := hc
-  simp only [hashChk, Bool.and_eq_true, decide_eq_true_eq] at hc'
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hk, pa'⟩, pb⟩, ho⟩, _⟩, _⟩, _⟩, hla⟩, _⟩ := hc'
-  unfold hash2
-  refine RelCT.seq (LRel.step (kzero_tr fun x y h => h.2.2.1 _ (by decide))
-    fun x Lx => WP.mono (kzero_ok x (kChk_spec Lx hk).2.2.2.1) fun _ h => ⟨_, h.1⟩) ?_
-  refine RelCT.seq (LRel.step (kabs_tr hK.absorb hS hk pa' (by decide))
-    fun x Lx => WP.mono (kabs_ok hK.absorb Lx hk pa' (by decide)) fun _ h => ⟨_, h.1⟩) ?_
-  refine RelCT.seq (LRel.step (kabs_tr hK.absorb hS hk pb (Nat.mod_lt _ (by decide)))
-    fun x Lx => WP.mono (kabs_ok hK.absorb Lx hk pb (Nat.mod_lt _ (by decide))) fun _ h => ⟨_, h.1⟩) ?_
-  refine RelCT.seq (LRel.step (kpad_tr hK.pad hS hk (Nat.mod_lt _ (by decide)))
-    fun x Lx => WP.mono (kpad_ok hK.pad Lx hk (Nat.mod_lt _ (by decide))) fun _ h => ⟨_, h.1⟩) ?_
-  exact ksqz_tr hK.squeeze hS hk ho
 
 end VG.Proof.MlDsa.X86_64.Verify
 

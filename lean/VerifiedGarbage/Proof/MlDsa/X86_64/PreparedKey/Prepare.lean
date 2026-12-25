@@ -1013,7 +1013,7 @@ theorem oct_tr {e d : Nat} (hed : e ≤ d) (hde : d ≤ e + 8) (hck : grpChk p k
   unfold sampled8
   refine RelCT.seq (RelCT.sameBAnd (rej8At_tr C.rej8 C.rej8Ret (layOkP hp k) hrej fun x y h => ?_) (fun x y h => ?_)
     (fun x y h => (RVP.lrel hp (fun _ _ g => g.sp.t) h).2.2))
-    (sampledTail8_tr (ptr_ok (layOkP hp k) hin) (show Reg.rbx ∈ bases by decide))
+    (sampledTail8_tr (ptr_ok (layOkP hp k) hin) (show Reg.rbx ∈ bases by decide) (by decide))
   · have L := RVP.lrel hp (fun _ _ g => g.sp.t) h
     obtain ⟨σ₁, σ₂, _, _, pub, gx, gy⟩ := h
     exact ⟨L.1, L.2.1, L.2.2, bytes272 fun i hi => by

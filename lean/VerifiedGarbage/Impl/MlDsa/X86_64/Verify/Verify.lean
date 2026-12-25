@@ -27,7 +27,8 @@ its rows (`Spec.MlDsa.MatrixPublicKey`): step 3 then samples no `Â`, and step
    `r15 ← r15 ∧ (‖z[i]‖∞ < γ₁ - β)`; it returns 0 if one of them is not.
 3. `ρ` (`pk[0 : 32]`) to each seed of `SB8`, and
    `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` (entry `e = ℓr + s`, polynomial
-   `20 + e`), eight entries at a time (`vg_mldsa_rej_ntt_poly8`); `c = SampleInBall(c̃)` (polynomial 16). Each
+   `20 + e`), eight entries at a time (`vg_mldsa_rej_ntt_poly8`), all of
+   them or, for ML-DSA-65, the first 16 (`plan`); `c = SampleInBall(c̃)` (polynomial 16). Each
    sampler's result is ANDed into `r15`, and its output masked with it
    (`sampled`, `sampled8`): a sampler that fails leaves its output
    unspecified, and masking makes it reduced (zero). For `c` that takes no
@@ -37,9 +38,13 @@ its rows (`Spec.MlDsa.MatrixPublicKey`): step 3 then samples no `Â`, and step
    and the `SimpleBitPack` of `w′₁ = UseHint(h[r], w′)` to
    `B + r · 32 bitlen b` (`vg_mldsa_use_hint_pack`). The product with `ĉ` is another term of the sum, its
    first one: `-ĉ` is just before `ẑ`, and `NTT(t₁[r] · 2ᵈ)` is written just
-   before row `r` of `Â`.
-5. `c̃′ = H(μ ‖ w1Encode(w′₁), λ/4)` to `CT`, and `r15 ← 0` unless `c̃′ = c̃`,
-   without a branch.
+   before row `r` of `Â`. ML-DSA-65 samples the other entries between
+   its rows, seven at a time, and absorbs with them, beside their seven
+   hashes, the blocks of `μ ‖ w1Encode(w′₁)` that are complete by then
+   (`vg_mldsa_rej_ntt_poly7_absorb`, `batch`).
+5. `c̃′ = H(μ ‖ w1Encode(w′₁), λ/4)` to `CT`, from what is absorbed already
+   (nothing, if the key has `Â`), and `r15 ← 0` unless `c̃′ = c̃`, without a
+   branch.
 
 It returns `r15`. Every address and branch depends only on the pointers,
 the public key and the signature (which the function may leak).
@@ -99,16 +104,39 @@ abbrev aGrp (g : Nat) (cl : Caller := direct) : Prog isa := aOct P p (8 * g) cl
 last eight entries, `kℓ - 8, …, kℓ - 1`, sampling again some done already. -/
 abbrev aTail (cl : Caller := direct) : Prog isa := seqR (fun _ => aOct P p (p.k * p.ℓ - 8) cl) 0 ((p.k * p.ℓ % 8 + 7) / 8)
 
+/-- A step of the schedule: entries `e + 1, …, e + 7` of `Â`, with `m` blocks of the message of the hash
+absorbed, then `n` rows. -/
+structure Batch where
+  e : Nat
+  m : Nat
+  n : Nat
+
+/-- When the entries of `Â` are sampled: the first `8 full` before `c`, eight at a time; then, after the
+first `rows` rows, those of each batch. -/
+structure Plan where
+  full : Nat
+  rows : Nat
+  batches : List Batch
+
+/-- The schedule of a parameter set. ML-DSA-65's matrix has 30 entries, so its last 14 leave two of 16
+hashes over, which absorb what they can of the message of the hash. The others' are a multiple of eight. -/
+def plan : Plan :=
+  if p.ℓ = 5 then ⟨2, 3, [⟨15, 3, 1⟩, ⟨22, 1, 2⟩]⟩ else ⟨p.k * p.ℓ / 8, p.k, []⟩
+
 /-- `ρ` to the eight seeds of `SB8`. -/
 def rhos : Prog isa := seqR (fun k => Impl.MlDsa.X86_64.Sign.copy (sc (oSB8 + 34 * k)) (.r14, 0) 32) 0 8
 
-/-- `ρ` to `SB8`, and `Â`. -/
+/-- `ρ` to `SB8`, and `Â`: what preparing a key does. -/
 def matrix (cl : Caller := direct) : Prog isa :=
   .seq rhos (.seq (seqR (aGrp P p · cl) 0 (p.k * p.ℓ / 8)) (aTail P p cl))
 
-/-- `Â`, unless the key has it (the flag is set), and `c`. -/
+/-- `ρ` to `SB8`, and the entries of `Â` sampled before `c`. -/
+def matrixStart (cl : Caller := direct) : Prog isa :=
+  .seq rhos (seqR (aGrp P p · cl) 0 (plan p).full)
+
+/-- The first entries of `Â`, unless the key has it (the flag is set), and `c`. -/
 def samples (cl : Caller := direct) : Prog isa :=
-  .seq (.seq (.block testFlag) (.ite .ne (.block []) (matrix P p cl)))
+  .seq (.seq (.block testFlag) (.ite .ne (.block []) (matrixStart P p cl)))
     (sampled (ballAt P (.r13, 0) p.ctildeLen p.τ pC cl) pC)
 
 /-- `Σₛ Â[r, s] ẑ[s] - ĉ NTT(t₁[r] · 2ᵈ)` to `W`. -/
@@ -137,11 +165,46 @@ def zeroN : Prog isa := .seq (.block [.mov32 .rax (.imm 0)]) (mask pN)
 `vg_mldsa_sub` does not take. -/
 def negC (cl : Caller := direct) : Prog isa := .seq zeroN (.seq (subAt P pN pC cl) (nttAt P pN cl))
 
-/-- The NTTs of `z` and `-c`, the rows, the hash and the comparison. -/
+/-- An empty sponge, and `μ` before `w1Encode(w′₁)`. -/
+def openMsg : Prog isa := .seq (.block kzero) (Impl.MlDsa.X86_64.Sign.copy (sc oMu) (.r12, 0) 64)
+
+/-- The length of `μ ‖ w1Encode(w′₁)`. -/
+def msgLen : Nat := 64 + p.k * w1Len p
+
+/-- Entries `e + 1, …, e + 7` of `Â`, and blocks `d, …, d + m - 1` of the message of the hash absorbed. -/
+def aHept (e d m : Nat) (cl : Caller := direct) : Prog isa :=
+  .seq (seqR (fun k => .block (setSR p e k)) 0 8)
+    (.seq (rej7At P (pS (20 + e)) (sc (oR8 p)) (sc (oMu + 136 * d)) m cl)
+      (.seq (.block and15) (maskPub (pS (20 + (e + 1))) 1792)))
+
+/-- The same, unless the key has `Â` (the flag is set): then it does nothing. -/
+def batch (e d m : Nat) (cl : Caller := direct) : Prog isa :=
+  .seq (.block testFlag) (.ite .ne (.block []) (aHept P p e d m cl))
+
+/-- The message of the hash from its block `d`. -/
+def absorbFrom (d : Nat) (cl : Caller := direct) : Prog isa :=
+  kabs P (sc (oMu + 136 * d)) (msgLen p - 136 * d) 136 0 cl
+
+/-- What is not absorbed yet of the message of the hash: from block `d`, or all of it if the key has `Â`. -/
+def absorbRest (d : Nat) (cl : Caller := direct) : Prog isa :=
+  if d = 0 then absorbFrom P p 0 cl
+  else .seq (.block testFlag) (.ite .ne (absorbFrom P p 0 cl) (absorbFrom P p d cl))
+
+/-- The end of the hash, after `d` blocks, and the comparison. -/
+def finish (d : Nat) (cl : Caller := direct) : Prog isa :=
+  .seq (absorbRest P p d cl) (.seq (kpad P 136 (msgLen p % 136) 0x1f cl)
+    (.seq (ksqz P 136 (sc oCT) p.ctildeLen cl) (cmpAnd (sc oCT) (.r13, 0) p.ctildeLen)))
+
+/-- The batches, each with its rows, from row `r` and block `d`, and the end. -/
+def rest (cl : Caller := direct) : List Batch → (r d : Nat) → Prog isa
+  | [], _, d => finish P p d cl
+  | b :: bs, r, d => .seq (batch P p b.e d b.m cl)
+      (.seq (seqR (row P p · cl) r b.n) (rest cl bs (r + b.n) (d + b.m)))
+
+/-- The NTTs of `z` and `-c`, the rows with the other entries of `Â`, the hash and the comparison. -/
 def compute (cl : Caller := direct) : Prog isa :=
-  .seq (seqR (fun i => nttAt P (pZ i) cl) 0 p.ℓ) (.seq (negC P cl) (.seq (seqR (row P p · cl) 0 p.k)
-    (.seq (hash2 P (.r12, 0) 64 (sc oB) (p.k * w1Len p) (sc oCT) p.ctildeLen cl)
-      (cmpAnd (sc oCT) (.r13, 0) p.ctildeLen))))
+  .seq (seqR (fun i => nttAt P (pZ i) cl) 0 p.ℓ) (.seq (negC P cl) (.seq openMsg
+    (.seq (seqR (row P p · cl) 0 (plan p).rows) (rest P p cl (plan p).batches (plan p).rows 0))))
 
 def body (cl : Caller := direct) : Prog isa :=
   .seq (hint P p) (ifOk (.seq (seqR (zOne P p · cl) 0 p.ℓ) (ifOk (.seq (samples P p cl) (compute P p cl)))))
@@ -158,7 +221,8 @@ def slotNames : List String :=
     "vg_mldsa_sub" ++ P.nsfx, "vg_mldsa_use_hint_pack" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.nsfx,
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bit_unpack" ++ P.nsfx, "vg_mldsa_unpack_t1" ++ P.asfx,
     "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx, "vg_keccak_squeeze_scratch" ++ P.ksfx,
-    "vg_mldsa_sample_in_ball" ++ P.ksfx]
+    "vg_mldsa_sample_in_ball" ++ P.ksfx] ++
+    (if (plan p).batches.isEmpty then [] else ["vg_mldsa_rej_ntt_poly7_absorb" ++ P.sfx])
 
 /-- Calls through slots `d` bytes above `rsp`: each loads its slot into `r11`
 and calls that, which Go's `-spectre=ret` can make a retpoline (a call
@@ -188,6 +252,7 @@ def Prims.lea (P : Prims) : Prims :=
     useHintPack := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_use_hint_pack" ++ P.asfx) P.useHintPack
     normLt := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_norm_lt" ++ P.nsfx) P.normLt
     rej8 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8
+    rej7 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_ntt_poly7_absorb" ++ P.sfx) P.rej7
     bitUnpack := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_bit_unpack" ++ P.nsfx) P.bitUnpack
     unpackT1 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_unpack_t1" ++ P.asfx) P.unpackT1
     absorb := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_absorb_scratch" ++ P.ksfx) P.absorb

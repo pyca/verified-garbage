@@ -216,6 +216,11 @@ theorem verifyPrimsOk {P : Impl.MlDsa.X86_64.Verify.Prims} (h : PrimsOk P) : Pri
   rej8 := calleeOk (Insens.sig abiInsens) h.rej8
   rej8Ret := retPub (Insens.sig abiInsens) h.rej8Ret
   rej8Val := correct_leaCall rej8K_insens h.rej8Val
+  rej7 := ⟨fun m hm => correct_leaCall (rejh_insens m .eight) (h.rej7.ok m hm),
+    fun m hm => ct_leaCall (rejh_insens m .eight) (h.rej7.ct m hm),
+    nosp h.rej7.nosp, allInstrs rfl h.rej7.mx,
+    by rw [show P.lea.rej7 = leaCall _ P.rej7 from rfl, depth_eq]; exact h.rej7.depth,
+    ctlOk_leaCall h.rej7.ctl, all rfl h.rej7.sp⟩
   keccak := spongeOk h.keccak
 
 end Verify

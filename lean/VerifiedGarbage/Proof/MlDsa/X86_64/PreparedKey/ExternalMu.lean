@@ -50,7 +50,8 @@ namespace VG.Proof.MlDsa.X86_64.Message
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlDsa.X86_64 (Comp Same Same.ok ArithImpl)
-open VG.Impl.MlDsa.X86_64.Verify (Prims callAt seqR ifOk sampled hint zOne aOct matrix samples dot dotAt keyRow row compute)
+open VG.Impl.MlDsa.X86_64.Verify (Prims callAt seqR ifOk sampled hint zOne aOct matrixStart samples dot dotAt keyRow row absorbFrom
+  finish rest compute)
 open VG.Proof.MlDsa.X86_64.Verify (P0 P0_dot dot_any PrimsOk primsWith prims_okWith verify_correct verify_ct)
 open VG.Impl.MlDsa (KeyForm)
 open VG.Impl.MlDsa.X86_64 (flagAt)
@@ -69,6 +70,7 @@ structure PrimsM (mc : Prog isa → Bool) (P : Prims) : Prop where
   hintUnpack : mc P.hintUnpack = true
   normLt : mc P.normLt = true
   rej8 : mc P.rej8 = true
+  rej7 : mc P.rej7 = true
   absorb : mc P.absorb = true
   pad : mc P.pad = true
   squeeze : mc P.squeeze = true
@@ -103,17 +105,29 @@ theorem verify_same : Same m (Impl.MlDsa.X86_64.Verify.verify P p) (Impl.MlDsa.X
     Same.seq hm (keyRow r) (Same.seq hm (Same.callAt hm hP.invNtt _ _ _) (Same.callAt hm hP.useHintPack _ _ _))
   have aOct : ∀ e, Same m (aOct P p e) (aOct P0 p e) := fun _ =>
     Same.seq hm rfl (Same.seq hm (Same.callAt hm hP.rej8 _ _ _) rfl)
-  have matrix : Same m (matrix P p) (matrix P0 p) :=
-    Same.seq hm rfl (Same.seq hm (Same.seqRV hm (fun g => aOct (8 * g)) _ _) (Same.seqRV hm (fun _ => aOct _) _ _))
+  have matrix : Same m (matrixStart P p) (matrixStart P0 p) :=
+    Same.seq hm rfl (Same.seqRV hm (fun g => aOct (8 * g)) _ _)
   have samples : Same m (samples P p) (samples P0 p) :=
     Same.seq hm (Same.seq hm rfl (Same.ite hm rfl matrix)) (Same.sampled hm (Same.callAt hm hP.ball _ _ _) _)
+  have finish : ∀ d, Same m (finish P p d) (finish P0 p d) := fun d => by
+    have h : ∀ d', Same m (absorbFrom P p d') (absorbFrom P0 p d') := fun _ => Same.callAt hm hP.absorb _ _ _
+    refine Same.seq hm ?_ (Same.seq hm (Same.callAt hm hP.pad _ _ _)
+      (Same.seq hm (Same.callAt hm hP.squeeze _ _ _) rfl))
+    unfold Impl.MlDsa.X86_64.Verify.absorbRest
+    split
+    · exact h 0
+    · exact Same.seq hm rfl (Same.ite hm (h 0) (h d))
+  have rest : ∀ bs r d, Same m (rest P p Impl.MlDsa.X86_64.Verify.direct bs r d)
+      (rest P0 p Impl.MlDsa.X86_64.Verify.direct bs r d) := fun bs => by
+    induction bs with
+    | nil => exact fun _ d => finish d
+    | cons b bs ih =>
+      exact fun _ _ => Same.seq hm (Same.seq hm rfl (Same.ite hm rfl (Same.seq hm rfl
+        (Same.seq hm (Same.callAt hm hP.rej7 _ _ _) rfl)))) (Same.seq hm (Same.seqRV hm row _ _) (ih _ _))
   have compute : Same m (compute P p) (compute P0 p) :=
     Same.seq hm (Same.seqRV hm (fun _ => Same.callAt hm hP.ntt _ _ _) _ _) (Same.seq hm
       (Same.seq hm rfl (Same.seq hm (Same.callAt hm hP.sub _ _ _) (Same.callAt hm hP.ntt _ _ _)))
-        (Same.seq hm (Same.seqRV hm row _ _)
-          (Same.seq hm (Same.seq hm rfl (Same.seq hm (Same.callAt hm hP.absorb _ _ _)
-            (Same.seq hm (Same.callAt hm hP.absorb _ _ _) (Same.seq hm (Same.callAt hm hP.pad _ _ _)
-              (Same.callAt hm hP.squeeze _ _ _))))) rfl)))
+        (Same.seq hm rfl (Same.seq hm (Same.seqRV hm row _ _) (rest _ _ _))))
   have zOne : ∀ i, Same m (zOne P p i) (zOne P0 p i) := fun _ =>
     Same.seq hm (Same.callAt hm hP.bitUnpack _ _ _) (Same.seq hm (Same.callAt hm hP.normLt _ _ _) rfl)
   exact Same.seq hm rfl (Same.seq hm (Same.seq hm (Same.seq hm (Same.callAt hm hP.hintUnpack _ _ _) rfl)
@@ -144,6 +158,7 @@ theorem primsM_of {P : Prims} (C : PrimsOk P) {mc : Prog isa → Bool}
     h C.ball.nosp C.ball.depth, h C.useHintPack.nosp C.useHintPack.depth,
     h C.bitUnpack.nosp C.bitUnpack.depth, h C.unpackT1.nosp C.unpackT1.depth,
     h C.hintUnpack.nosp C.hintUnpack.depth, h C.normLt.nosp C.normLt.depth, h C.rej8.nosp C.rej8.depth,
+    h C.rej7.nosp C.rej7.depth,
     (keccak_m C.keccak h).1, (keccak_m C.keccak h).2.1, (keccak_m C.keccak h).2.2⟩
 
 /-- `vg_mldsa*_verify`, over any verified primitives `P`. -/

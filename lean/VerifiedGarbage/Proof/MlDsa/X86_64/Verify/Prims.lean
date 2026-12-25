@@ -71,36 +71,37 @@ theorem S2.flag {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ) {
   exact ⟨hs.t.step hp hv hP (tChk_nil p hp), L.keepHint hP kh hs.hint,
     fun i hi => L.keepPoly hP (kz i (by omega_using [hj, hi])) (hs.z i hi), by rw [e]; exact hs.r15⟩
 
-theorem S4.toSC {mont : Bool} {p : Params} {h : List (Vector Bool n)} {σ s : State} (hv : VPre p σ) (hs : S4 p h σ s) {q : Bool}
-    (h15 : s.gpr .r15 = flag (q = true)) :
-    SC mont p h (entryA p σ s) (q = true) 0 (polyAt s.mem (pa s pC)) 0 σ s :=
-  ⟨hs.t, hs.hint, fun h8 r hr _ c hc => ⟨hs.red h8 r hr c hc, by rw [entryA, ifp h8]⟩,
-    fun h8 r hr c hc => ⟨(hv.key h8).2.1 r hr c hc, by rw [entryA, ifn h8]⟩,
+theorem S4.toSC {mont : Bool} {p : Params} {h : List (Vector Bool n)} {e : Nat} {σ s : State} (hv : VPre p σ)
+    (hs : S4 p h e σ s) {q : Bool} (h15 : s.gpr .r15 = flag (q = true)) :
+    SC mont p h (entryA p σ s) (q = true) 0 (polyAt s.mem (pa s pC)) 0 e σ s :=
+  ⟨hs.t, hs.hint, fun h8 r hr _ c hc hd => ⟨hs.red h8 r hr c hc hd, by rw [entryA, ifp h8]⟩,
+    fun h8 r hr c hc => ⟨(hv.key h8).2.1 r hr c hc, by rw [entryA, ifn h8]⟩, hs.rho,
     fun i hi => by rw [iteN (Nat.not_lt_zero _)]; exact hs.z i hi, ⟨hs.redC, rfl⟩,
     fun _ h => absurd h (Nat.not_lt_zero _), h15⟩
 
 /-- After the norms: the samplers, the rows, the hash and the comparison. -/
 theorem cs_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ)
     {h : List (Vector Bool n)} (hh : vHint p (vSig p σ) = some h)
-    (hn : ∀ i < p.ℓ, normRq [toRq (vZ p (vSig p σ) i)] < p.γ₁ - p.β) {s : State} (hs : S4 p h σ s) :
-    WP isa (compute P p) s (Fin p σ) := by
-  obtain ⟨q, h15, hok, hbad⟩ := hs.ok
+    (hn : ∀ i < p.ℓ, normRq [toRq (vZ p (vSig p σ) i)] < p.γ₁ - p.β) {s : State}
+    (hs : S4 p h (8 * (plan p).full) σ s) : WP isa (compute P p) s (Fin p σ) := by
+  obtain ⟨q₀, h15, hq₀⟩ := hs.ok
   have hSC := hs.toSC (mont := P.montgomery) hv h15
-  refine WP.mono (compute_ok C hp hv hSC) fun s' ⟨ht, h15'⟩ => ⟨ht, ?_⟩
+  refine WP.mono (compute_ok C hp hv hSC hq₀) fun s' ⟨ht, A', q, hq, h15'⟩ => ⟨ht, ?_⟩
   cases q with
   | false =>
     refine .inr ⟨by rw [h15']; exact flag_congr (by simp), ?_⟩
-    rcases hbad rfl with ⟨r, hr, c, hc, hn'⟩ | hn'
+    rcases hq.bad rfl with ⟨r, hr, c, hc, hn'⟩ | hn'
     · show verifyMu p minBounds _ _ _ ≠ some true
       rw [verifyMu_rej_none minBounds _ _ hh hr hc hn']; nofun
     · show verifyMu p minBounds _ _ _ ≠ some true
       rw [verifyMu_ball_none minBounds _ _ hh (Option.map_eq_none_iff.mp hn')]; nofun
   | true =>
-    obtain ⟨hA, hB⟩ := hok rfl
+    have hA := fun r hr c hc => hq.ok rfl r hr c hc fun _ => done_all hr hc
+    have hB := hq.okC rfl
     obtain ⟨nA, hnA⟩ := common_bound (P := fun r n => ∀ c < p.ℓ,
-        rejNTTPoly n (aSeed (vPk p σ) r c) = some (entryA p σ s r c))
+        rejNTTPoly n (aSeed (vPk p σ) r c) = some (A' r c))
       (fun _ _ _ hle h c hc => rejNTTPoly_mono hle (h c hc)) p.k fun r hr =>
-        common_bound (P := fun c n => rejNTTPoly n (aSeed (vPk p σ) r c) = some (entryA p σ s r c))
+        common_bound (P := fun c n => rejNTTPoly n (aSeed (vPk p σ) r c) = some (A' r c))
           (fun _ _ _ hle h => rejNTTPoly_mono hle h) p.ℓ fun c hc =>
             let ⟨b, hb⟩ := hA r hr c hc; ⟨b.rejNTT, hb⟩
     obtain ⟨bB, hbB⟩ := hB
@@ -109,7 +110,7 @@ theorem cs_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ :
     have e := verifyMu_rows p ⟨0, 0, nA, bB.ball⟩ (vPk p σ) (vMu σ) (vSig p σ) hh hl hnA hcc
     obtain ⟨hg, hβ, _, _⟩ := parChk p hp
     rw [decide_eq_true ((normR_vZ_iff hβ p hg _).mpr hn), hcc', Bool.true_and] at e
-    by_cases hE : H (vMu σ ++ w1Enc p σ h (entryA p σ s) (polyAt s.mem (pa s pC)))
+    by_cases hE : H (vMu σ ++ w1Enc p σ h A' (polyAt s.mem (pa s pC)))
         p.ctildeLen = vCt p (vSig p σ)
     · exact .inl ⟨by rw [h15']; exact flag_congr (by simp [hE]),
         ⟨_, e.trans (congrArg some (beq_iff_eq.mpr hE.symm))⟩⟩
@@ -201,8 +202,8 @@ theorem body_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
     have hn := flag_ne (by rw [← hs.r15]; exact hne)
     exact ⟨h, ⟨hh, hn⟩, hs.flag hp hv (Nat.le_refl _) hP e, by rw [e, hs.r15]; exact flag_congr (iff_true_intro hn)⟩
   · rintro x y ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, _, hx⟩, ⟨h₂, _, hy⟩⟩
-    obtain ⟨q₁, e₁, _, _⟩ := hx.ok
-    obtain ⟨q₂, e₂, _, _⟩ := hy.ok
+    obtain ⟨q₁, e₁, _⟩ := hx.ok
+    obtain ⟨q₂, e₂, _⟩ := hy.ok
     exact ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, _, q₁, _, hx.toSC v₁ e₁⟩, ⟨h₂, _, q₂, _, hy.toSC v₂ e₂⟩⟩
 
 theorem verify_ct {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
@@ -248,6 +249,7 @@ def prims : Prims where
   hintUnpack := Pack.hintBitUnpack
   normLt := Round.normLt
   rej8 := Sample.Rej8.rej8 none
+  rej7 := Sample.Rej8.rejh none .eight
 
 /-- The primitives, with the polynomial arithmetic of `B`, and the sponge's
 functions and `SampleInBall` over the Keccak-f[1600] permutation `K`. -/
@@ -264,6 +266,7 @@ def primsWith (B : Arith.Backend) (K : Impl.Sha3.X86_64.Stream.Callee := .scalar
     bitUnpack := B.bitUnpack
     unpackT1 := B.unpackT1
     rej8 := B.rej8
+    rej7 := B.rej7
     sfx := B.sfx
     asfx := B.asfx
     nsfx := B.nsfx
@@ -308,6 +311,7 @@ theorem prims_okWith (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation := .scal
   rej8 := ⟨v.ok.rej8.ver.1, v.ok.rej8.ver.2.1, v.ok.rej8.nosp, v.ok.rej8.mx, v.ok.rej8.depth, v.ok.rej8.ctl, v.ok.rej8.sp⟩
   rej8Ret := v.ok.rej8.retPub
   rej8Val s hs := let ⟨t, s', e, a, h⟩ := v.ok.rej8.ver.1 s hs; ⟨t, s', e, a, h, v.ok.rej8.ret s t s' hs e⟩
+  rej7 := v.ok.rej7
   keccak := .of_permutation Q rfl rfl rfl
 
 end VG.Proof.MlDsa.X86_64.Verify
