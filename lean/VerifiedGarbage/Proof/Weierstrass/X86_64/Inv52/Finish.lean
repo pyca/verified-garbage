@@ -1002,4 +1002,68 @@ theorem csC_ok (C : Cfg) {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z
     rw [g6 r (by simp only [List.mem_cons, List.not_mem_nil, or_false]; exact hr.2.2.2.2.2),
       k5 r (by simp [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1])]
 
+theorem D7_split (s : State) : D7 s = lv (sel s false) + (2 ^ 64) ^ 6 * (s.gpr .r15).toNat := by
+  simp only [D7, val7, lv, sel, R7, List.getD_cons_zero, List.getD_cons_succ, Bool.false_eq_true, ↓reduceIte]
+  ring
+
+theorem W7h_split (s : State) : W7h s = lv (sel s true) + (2 ^ 64) ^ 6 * (s.gpr .r15).toNat := by
+  simp only [W7h, val7, lv, sel, w, W8, List.getD_cons_zero, List.getD_cons_succ, ↓reduceIte]
+  ring
+
+theorem lv_lt6 (s : State) (c : Bool) : lv (sel s c) < (2 ^ 64) ^ 6 := by
+  have := (s.gpr .rax).isLt; have := (s.gpr .rbx).isLt; have := (s.gpr .rcx).isLt
+  have := (s.gpr .rdx).isLt; have := (s.gpr .rsi).isLt; have := (s.gpr .rbp).isLt
+  have := (s.gpr .r9).isLt; have := (s.gpr .r10).isLt; have := (s.gpr .r11).isLt
+  have := (s.gpr .r12).isLt; have := (s.gpr .r13).isLt; have := (s.gpr .r14).isLt
+  cases c <;> simp only [lv, sel, Bool.false_eq_true, ↓reduceIte] <;> omega
+
+/-- The conditional subtraction: `W mod m` to `[out]`, for `W < 2 m`. -/
+theorem csc_ok (C : Cfg) {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z) (hmo : C.mo + 48 ≤ Z)
+    (hout : C.out + 48 ≤ Z) (hW : W7h s < 2 * val6 (fun i => (Wb s.mem base C.mo i).toNat)) :
+    WP isa (.block (csc C)) s fun t =>
+      VG.Proof.Mont.wordsVal t.mem base C.out 6 = W7h s % val6 (fun i => (Wb s.mem base C.mo i).toNat) ∧
+      VG.Proof.Mont.Outside base C.out 48 s.mem t.mem ∧
+      GKeep [.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r15] s t ∧ restM t = restM s := by
+  have hz : C.out + 48 ≤ 2 ^ 64 := by have := hs.nowrap; omega
+  rw [csc_eq, WP.block_append_iff]
+  refine (csA_ok s).mono fun t1 ⟨d1, g1, r1, m1⟩ => ?_
+  have hs1 := hs.of (g1 .rdi (by decide)) (restM_wr r1)
+  rw [WP.block_append_iff]
+  refine (csB_ok C hs1 hmo).mono fun t2 ⟨c, hc, d2, g2, r2, m2⟩ => ?_
+  have hs2 := hs1.of (g2 .rdi (by decide)) (restM_wr r2)
+  refine (csC_ok C hs2 hout hc).mono fun t ⟨m3, g3, r3⟩ => ⟨?_, ?_, fun r hr => ?_, r3.trans (r2.trans r1)⟩
+  · have hl : C.out + 8 * (sel t2 c).length ≤ 2 ^ 64 := by
+      simp only [sel, List.length_cons, List.length_nil]; omega
+    rw [m3, show (6 : Nat) = (sel t2 c).length from rfl, wrs_val base _ _ _ hl]
+    rw [m1] at d2
+    have hM := val6_lt (Wb s.mem base C.mo)
+    have e9 : ∀ r, r ∈ [Reg.r9, .r10, .r11, .r12, .r13, .r14] → t2.gpr r = s.gpr r := fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rw [g2 r (by rcases hr with h | h | h | h | h | h <;> subst h <;> decide),
+        g1 r (by rcases hr with h | h | h | h | h | h <;> subst h <;> decide)]
+    have hs9 : sel t2 true = sel s true := by
+      simp only [sel, ↓reduceIte, e9 .r9 (by decide), e9 .r10 (by decide), e9 .r11 (by decide),
+        e9 .r12 (by decide), e9 .r13 (by decide), e9 .r14 (by decide)]
+    have hsp := W7h_split s
+    have hdp := D7_split t2
+    have l1 := lv_lt6 t2 false
+    have l2 := lv_lt6 s true
+    rw [d1] at d2
+    generalize val6 (fun i => (Wb s.mem base C.mo i).toNat) = M at *
+    cases c
+    · simp only [Bool.toNat_false, Nat.mul_zero, Nat.add_zero] at d2
+      rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+      omega
+    · rw [hs9, Nat.mod_eq_of_lt (by simp only [Bool.toNat_true] at d2; omega)]
+      simp only [Bool.toNat_true] at d2
+      omega
+  · have hl : C.out + 8 * (sel t2 c).length ≤ 2 ^ 64 := by
+      simp only [sel, List.length_cons, List.length_nil]; omega
+    rw [m3, m2, m1]
+    exact (wrs_outside base _ _ _ hl).mono (by omega) (by simp only [sel, List.length_cons, List.length_nil]; omega)
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    obtain ⟨h0, h1, h2, h3, h4, h5, h6⟩ := hr
+    rw [g3 r (by simp [h0, h1, h2, h3, h4, h5]), g2 r (by simp [R7, h0, h1, h2, h3, h4, h5, h6]),
+      g1 r (by simp [h0, h1, h2, h3, h4, h5])]
+
 end VG.Proof.Weierstrass.X86_64.Inv52
