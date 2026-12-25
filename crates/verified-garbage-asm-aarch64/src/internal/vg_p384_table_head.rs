@@ -226,8 +226,8 @@ bl {vg_p384_plain_mul}
         vg_p384_plain_mul = sym crate::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
         vg_p384_plain_double = sym crate::ecdh_p384::vg_p384_plain_double::vg_p384_plain_double,
         vg_p384_plain_mul_neg = sym crate::ec_p384::vg_p384_plain_mul_neg::vg_p384_plain_mul_neg,
-        vg_p384_plain_sub = sym crate::ec_p384::vg_p384_plain_sub::vg_p384_plain_sub,
+        vg_p384_plain_sub = sym crate::ecdh_p384::vg_p384_plain_sub::vg_p384_plain_sub,
         vg_p384_plain_sqr = sym crate::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
-        vg_p384_plain_add = sym crate::ec_p384::vg_p384_plain_add::vg_p384_plain_add,
+        vg_p384_plain_add = sym crate::ecdh_p384::vg_p384_plain_add::vg_p384_plain_add,
     )
 }

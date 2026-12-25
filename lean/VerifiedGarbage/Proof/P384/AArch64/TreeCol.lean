@@ -1,5 +1,7 @@
 module
 
+-- separate module: the columns' field identities (by `grind`) depend on no code, so a change to the code does not check them again
+
 public import VerifiedGarbage.Proof.Weierstrass.Tree
 public import VerifiedGarbage.Proof.P384.AArch64.TreeTerms
 import VerifiedGarbage.Proof.Framework.Omega

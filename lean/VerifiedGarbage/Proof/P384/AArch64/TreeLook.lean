@@ -1,5 +1,7 @@
 module
 
+-- separate module: the table lookups and the columns' steps (`TreeSteps`) are independent proofs that build in parallel
+
 public import VerifiedGarbage.Impl.P384.AArch64.Tree
 public import VerifiedGarbage.Proof.Fe58.AArch64.CombTable
 public import VerifiedGarbage.Proof.P384.AArch64.Window
@@ -136,7 +138,7 @@ theorem vbyte_zip (z : Bool) (a : VArr) (x y : BitVec 128) {e : Nat} (he : e < 1
   cases z <;> simp only [VPermOp.eval, getLsbD_ofLanes _ _ (show 8 * e + r < 128 by omega), hl,
     Bool.false_eq_true, ↓reduceIte, Nat.zero_add] at hz0 hz1 ⊢ <;>
     rw [getD_pairs _ _ _ _ _ hL, h1, h2] <;>
-    by_cases hc : e / aw a % 2 = 0 <;> simp only [hc, ↓reduceIte] <;> assumption
+    by_cases hc : e / aw a % 2 = 0 <;> simp only [hc, ↓reduceIte] <;> with_reducible assumption
 
 theorem el_of_vbyte {w : Nat} (x : BitVec 128) (j r : Nat) (hr : r < w) :
     (x.extractLsb' (8 * w * j) (8 * w)).extractLsb' (8 * r) 8 = vbyte x (w * j + r) := by
@@ -531,7 +533,7 @@ theorem body_ok {n : Nat} {τ : Addr} {m0 m : M} (hn : n < 24) (H : Tn (2048 * 2
     (h21 : ∀ i < 16, vbyte (m.v .v21) i = vbyte (m.v .v20) i - 64#8)
     (h9 : m.g .x9 = τ + BitVec.ofNat 64 (2048 * n)) (h6 : m.g .x6 = b + BitVec.ofNat 64 (8 * (178 + 2 * n)))
     (L : LW τ m0 n m) :
-    T b (.block (grp ++ [.addImm .x .x6 .x6 16, .subImm .x .x5 .x5 1])) m fun m' =>
+    T b (.block (grp ++ ([.addImm .x .x6 .x6 16, .subImm .x .x5 .x5 1] : List Instr))) m fun m' =>
       m'.g .x9 = τ + BitVec.ofNat 64 (2048 * (n + 1)) ∧
       m'.g .x6 = b + BitVec.ofNat 64 (8 * (178 + 2 * (n + 1))) ∧
       m'.g .x5 = m.g .x5 - 1 ∧

@@ -1,5 +1,7 @@
 module
 
+-- separate module: the multiplication's proof takes minutes, which no change to the signature's proof should repeat
+
 public import VerifiedGarbage.Proof.P384.AArch64.TreeLook
 public import VerifiedGarbage.Proof.P384.AArch64.TreeSteps
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.HambDigits

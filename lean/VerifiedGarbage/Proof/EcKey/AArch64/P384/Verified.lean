@@ -81,7 +81,7 @@ def satState : State where
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x8000 | _ => 0
   sp := 0x20000
   mem := satMem
-  rd := [⟨0x2000, 48⟩, ⟨0x100000, 43008⟩]
+  rd := [⟨0x2000, 48⟩, ⟨0x100000, 49152⟩]
   wr := [⟨0x1000, 97⟩, ⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
@@ -201,16 +201,16 @@ theorem pk_scrubbed.body (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstras
 returns without secret residue. -/
 theorem pk_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP384
-      (Spec.EcKey.P384.inst.publicKeyContract (AArch64.abi.withConsts p384.combConsts) (16 * 1 + 16)) 32 :=
-  AArch64.framed_recorded (d := 1) (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P384.inst _)
+      (Spec.EcKey.P384.inst.publicKeyContract (AArch64.abi.withConsts p384.combConsts) (16 * 2 + 16)) 32 :=
+  AArch64.framed_recorded (d := 2) (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P384.inst _)
     (pk_scrubbed.body hL hO hI) (by lit_decide) (by decide)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
 
 /-- `pk_scrubbed`, for the function as Go's. -/
 theorem pk_scrubbed.go (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP384.go
-      (Spec.EcKey.P384.inst.publicKeyContract (AArch64.abi.withConsts p384.combConsts) (0 + 16 * 1 + 48)) 32 :=
-  AArch64.goCalls_verified (d := 1) (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P384.inst _)
+      (Spec.EcKey.P384.inst.publicKeyContract (AArch64.abi.withConsts p384.combConsts) (0 + 16 * 2 + 48)) 32 :=
+  AArch64.goCalls_verified (d := 2) (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P384.inst _)
     (pk_verified hL hO hI) (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by decide) (by lit_decide) (by decide) (Nat.le_refl _)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
 

@@ -26,7 +26,7 @@ package nistec
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
-//   - None of out, d and scratch may overlap the 64 bytes of stack below the
+//   - None of out, d and scratch may overlap the 80 bytes of stack below the
 //     stack pointer, or wrap around the end of the address space (no Go object
 //     does).
 //
@@ -224,7 +224,7 @@ func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
-//   - None of out, d and scratch may overlap the 64 bytes of stack below the
+//   - None of out, d and scratch may overlap the 80 bytes of stack below the
 //     stack pointer, or wrap around the end of the address space (no Go object
 //     does).
 func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint32 {

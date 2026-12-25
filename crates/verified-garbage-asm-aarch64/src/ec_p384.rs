@@ -16,7 +16,7 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p384_public_key(out: *mut [u8; 97], d: *const [u8; 48], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -77,28 +77,12 @@ bl {vg_clear_regs}
 pub(crate) mod vg_p384_comb;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_comb_madd.rs"]
-pub(crate) mod vg_p384_comb_madd;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_comb_point.rs"]
-pub(crate) mod vg_p384_comb_point;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p384_mul_mod_p.rs"]
 pub(crate) mod vg_p384_mul_mod_p;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_plain_add.rs"]
-pub(crate) mod vg_p384_plain_add;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p384_plain_mul.rs"]
 pub(crate) mod vg_p384_plain_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_mul_3_2.rs"]
-pub(crate) mod vg_p384_plain_mul_3_2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_plain_mul_add.rs"]
@@ -121,9 +105,17 @@ pub(crate) mod vg_p384_plain_sqr;
 pub(crate) mod vg_p384_plain_sqr_add;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_plain_sub.rs"]
-pub(crate) mod vg_p384_plain_sub;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p384_setup.rs"]
 pub(crate) mod vg_p384_setup;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_tree_col.rs"]
+pub(crate) mod vg_p384_tree_col;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_tree_first.rs"]
+pub(crate) mod vg_p384_tree_first;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_tree_look.rs"]
+pub(crate) mod vg_p384_tree_look;

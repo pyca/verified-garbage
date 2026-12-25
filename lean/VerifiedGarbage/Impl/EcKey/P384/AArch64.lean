@@ -38,14 +38,15 @@ def publicKeyP384.body : Prog VG.AArch64.isa :=
   scrubAllC 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16,
       .x17],
-     [.v0, .v1, .v2, .v3, .v4, .v5, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v24, .v27, .v29, .v30, .v31],
+     [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v27,
+      .v28, .v29, .v30, .v31],
      []⟩
     EcKey.AArch64.publicKeyP384
 
 /-- `vg_ec_p384_public_key`: its code, then the registers it writes cleared, but its
 result. -/
 def publicKeyP384 : Prog AArch64.isa :=
-  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 publicKeyP384.body)
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 2 publicKeyP384.body)
 
 /-- The code of `compressP384`, cleanup included, before its frame. -/
 def compressP384.body : Prog VG.AArch64.isa :=
@@ -78,7 +79,7 @@ def decompressP384 : Prog AArch64.isa :=
 /-- `publicKeyP384` as Go's: with Go's frames, its own and those of the functions it calls that call others,
 and the registers it writes cleared. -/
 def publicKeyP384.go : Prog VG.AArch64.isa :=
-  VG.Impl.Frame.AArch64.goCalls 32 1 EcKey.AArch64.publicKeyP384
+  VG.Impl.Frame.AArch64.goCalls 32 2 EcKey.AArch64.publicKeyP384
 
 end Fn
 

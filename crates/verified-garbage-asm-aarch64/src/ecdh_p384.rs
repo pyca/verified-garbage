@@ -497,10 +497,10 @@ bl {vg_clear_regs}
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
         vg_p384_table_head = sym super::ecdh_p384::vg_p384_table_head::vg_p384_table_head,
-        vg_p384_plain_sub = sym super::ec_p384::vg_p384_plain_sub::vg_p384_plain_sub,
+        vg_p384_plain_sub = sym super::ecdh_p384::vg_p384_plain_sub::vg_p384_plain_sub,
         vg_p384_plain_sqr = sym super::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
         vg_p384_plain_mul = sym super::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
-        vg_p384_plain_add = sym super::ec_p384::vg_p384_plain_add::vg_p384_plain_add,
+        vg_p384_plain_add = sym super::ecdh_p384::vg_p384_plain_add::vg_p384_plain_add,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_p384_table_back = sym super::ecdh_p384::vg_p384_table_back::vg_p384_table_back,
         vg_p384_plain_double = sym super::ecdh_p384::vg_p384_plain_double::vg_p384_plain_double,
@@ -514,8 +514,16 @@ bl {vg_clear_regs}
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_plain_add.rs"]
+pub(crate) mod vg_p384_plain_add;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_plain_double.rs"]
 pub(crate) mod vg_p384_plain_double;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_plain_sub.rs"]
+pub(crate) mod vg_p384_plain_sub;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_table_back.rs"]

@@ -1,5 +1,7 @@
 module
 
+-- separate module: the columns' steps and the table lookups (`TreeLook`) are independent proofs that build in parallel
+
 public import VerifiedGarbage.Impl.P384.AArch64.Tree
 public import VerifiedGarbage.Proof.P384.AArch64.Steps
 public import VerifiedGarbage.Proof.P384.AArch64.TreeCol
