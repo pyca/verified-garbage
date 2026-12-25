@@ -11,29 +11,28 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_ntt_avx512() {
     core::arch::naked_asm!(
-        r#"lea r9, [rip + {VG_MLDSA_ZETAS_AVX512}]
-.base64 "YlF+SG85YlF+SG9JAUiJ+kG4gAIAAGKRfkhvPAFiEX5Ib0QBAWIRfkhvVAECYhF+SG9cAQNiEX5Ib2QBBGIRfkhvbAEFuQQAAAA="
-20:
-.base64 "YvF+SG8CYvF+SG9KBGLxfkhvaghi8X5Ib3IMYvHdSHPVIGLS1Ugo0GLS3Ugo4GLyNUh+1GLyVUhA72LSbUhA12LxVUj66mLxfUj63WLxfUj+xWLx3Uhz1iBi0s1IKNBi0t1IKOBi8jVIftRi8k1IQPdi0m1IQNdi8U1I+vJi8XVI+u5i8XVI/s5i8d1Ic9EgYtL1SCjTYtLdSCjjYvI1SH7UYtJ1SEDKYtJtSEDXYvF1SPrKYvF9SPrxYvF9SP7BYvHdSHPVIGLS1Ugo1WLS3Ugo5WLyNUh+1GLSVUhA7GLSbUhA12LxVUj66mLxZUj6zWLxZUj+3WLxfkh/AmLxfkh/cgRi8X5If1oIYvF+SH9KDEiDwkBIg+kB"
-jne 20b
-.base64 "SIn6QbgABAAAuQQAAAA="
-21:
-.base64 "YpF+SG88AWIRfkhvRAEBYhF+SG9UAQJiEX5Ib1wBA2IRfkhvZAEEYhF+SG9sAQVi8X5IbwJi8X5Ib0oBYvF+SG9qAmLxfkhvcgNi8d1Ic9UgYtLVSCjQYtLdSCjgYvI1SH7UYvJVSEDvYtJtSEDXYvFVSPrqYvF9SPrdYvF9SP7FYvHdSHPWIGLSzUgo0GLS3Ugo4GLyNUh+1GLyTUhA92LSbUhA12LxTUj68mLxdUj67mLxdUj+zmLx3Uhz0SBi0vVIKNNi0t1IKONi8jVIftRi0nVIQMpi0m1IQNdi8XVI+spi8X1I+vFi8X1I/sFi8d1Ic9UgYtLVSCjVYtLdSCjlYvI1SH7UYtJVSEDsYtJtSEDXYvFVSPrqYvFlSPrNYvFlSP7dYvF+SH8CYvF+SH9yAWLxfkh/WgJi8X5If0oDSIHCAAEAAEmBwIABAABIg+kB"
-jne 21b
-.base64 "YtF+SG9pAmLRfkhvcQNBuAALAAC4AwAAAA=="
-22:
-.base64 "SIn6uQgAAAA="
-23:
-.base64 "YvF+SG8CYvF+SG9aAWLx/UhvyGLyTUh+y2LyVUh+w2IRfkhvLAFiEX5Ib2QBAWLx3Uhz0SBi0vVIKNRi0t1IKORi8jVIftRi0nVIQM1i0m1IQNdi8XVI+spi8X1I+tli8X1I/sFi8X5IfwJi8X5If1oBSIHCgAAAAEmBwIAAAABIg+kB"
-jne 23b
-.base64 "SYHAgAAAAEiD6AE="
-jne 22b
-.base64 "YtF+SG9pBGLRfkhvcQVi0X5Ib3kGYlF+SG9BB0iJ+rkIAAAA"
-24:
-.base64 "YvF+SG8CYvF+SG9aAWLx/UhvyGLyTUh+y2LyVUh+w2IRfkhvLAFiEX5Ib2QBAWIRfkhvdAECYvHdSHPRIGLS9Ugo1GLS3Ugo5mLyNUh+1GLSdUhAzWLSbUhA12LxdUj6ymLxfUj62WLxfUj+wWLx/UhvyGLyPUh+y2LyRUh+w2Lxfkh/AmLxfkh/SgFIgcKAAAAASYHAwAAAAEiD6QE="
-jne 24b
-.base64 "xfh3ww=="
-.p2align 6"#,
+        r#"
+	lea r9, [rip + {VG_MLDSA_ZETAS_AVX512}]
+	vmovdqu32 zmm15, ZMMWORD PTR [r9]
+	vmovdqu32 zmm0, ZMMWORD PTR [rdi+0]
+	vmovdqu32 zmm1, ZMMWORD PTR [rdi+64]
+	vmovdqu32 zmm2, ZMMWORD PTR [rdi+128]
+	vmovdqu32 zmm3, ZMMWORD PTR [rdi+192]
+	vmovdqu32 zmm4, ZMMWORD PTR [rdi+256]
+	vmovdqu32 zmm12, ZMMWORD PTR [rdi+320]
+	vmovdqu32 zmm13, ZMMWORD PTR [rdi+384]
+	vmovdqu32 zmm14, ZMMWORD PTR [rdi+448]
+	vmovdqu32 zmm19, ZMMWORD PTR [rdi+512]
+	vmovdqu32 zmm20, ZMMWORD PTR [rdi+576]
+	vmovdqu32 zmm21, ZMMWORD PTR [rdi+640]
+	vmovdqu32 zmm22, ZMMWORD PTR [rdi+704]
+	vmovdqu32 zmm23, ZMMWORD PTR [rdi+768]
+	vmovdqu32 zmm24, ZMMWORD PTR [rdi+832]
+	vmovdqu32 zmm25, ZMMWORD PTR [rdi+896]
+	vmovdqu32 zmm26, ZMMWORD PTR [rdi+960]
+	jmp {core}
+"#,
+        core = sym crate::mldsa44::vg_mldsa_mask_ntt_avx512::vg_mldsa_ntt_core,
         VG_MLDSA_ZETAS_AVX512 = sym crate::consts::VG_MLDSA_ZETAS_AVX512,
     )
 }

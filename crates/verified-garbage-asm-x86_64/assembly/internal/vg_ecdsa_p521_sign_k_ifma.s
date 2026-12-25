@@ -49,9 +49,9 @@ vg_ecdsa_p521_sign_k_ifma:
 	mov QWORD PTR [rdi+2224], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2232], rax
-	xor eax, eax
+	movabs rax, 70368744177664
 	mov QWORD PTR [rdi+2240], rax
-	mov eax, 8388608
+	xor eax, eax
 	mov QWORD PTR [rdi+2248], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
@@ -63,7 +63,7 @@ vg_ecdsa_p521_sign_k_ifma:
 	mov QWORD PTR [rdi+2280], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2288], rax
-	call {vg_inv9}
+	call {vg_inv9_ifma}
 	mov r12, rsi
 	mov esi, 2512
 	mov edx, 1072
@@ -77,6 +77,6 @@ vg_ecdsa_p521_sign_k_ifma:
 	call {vg_p521_mul_mod_p_adx}
 	mov rsi, r12
 	call {vg_ecdsa_p521_sign_r}
-	call {vg_ecdsa_p521_sign_scalar}
+	call {vg_ecdsa_p521_sign_scalar_ifma}
 	ret
 	.p2align 6

@@ -27,14 +27,14 @@ pub(crate) unsafe extern "sysv64" fn vg_ec_p521_public_key_ifma(out: *mut [u8; 1
         r#".base64 "VUiJ5UiD7Aj2BCQASYnQSInxSIny"
 call {vg_p521_setup}
 call {vg_p521_mul_base_ifma}
-.base64 "SItHQEiJhwgFAABIi0dISImHEAUAAEiLR1BIiYcYBQAASItHWEiJhyAFAABIi0dgSImHKAUAAEiLR2hIiYcwBQAASItHcEiJhzgFAABIi0d4SImHQAUAAEiLh4AAAABIiYdIBQAASIuHwAQAAEiJh1AFAABIi4fIBAAASImHWAUAAEiLh9AEAABIiYdgBQAASIuH2AQAAEiJh2gFAABIi4fgBAAASImHcAUAAEiLh+gEAABIiYd4BQAASIuH8AQAAEiJh4AFAABIi4f4BAAASImHiAUAAEiLhwAFAABIiYeQBQAAuAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAAMcBIiYfACAAAuAAAgABIiYfICAAAMcBIiYfQCAAAMcBIiYfYCAAAMcBIiYfgCAAAMcBIiYfoCAAAMcBIiYfwCAAA"
-call {vg_inv9}
+.base64 "SItHQEiJhwgFAABIi0dISImHEAUAAEiLR1BIiYcYBQAASItHWEiJhyAFAABIi0dgSImHKAUAAEiLR2hIiYcwBQAASItHcEiJhzgFAABIi0d4SImHQAUAAEiLh4AAAABIiYdIBQAASIuHwAQAAEiJh1AFAABIi4fIBAAASImHWAUAAEiLh9AEAABIiYdgBQAASIuH2AQAAEiJh2gFAABIi4fgBAAASImHcAUAAEiLh+gEAABIiYd4BQAASIuH8AQAAEiJh4AFAABIi4f4BAAASImHiAUAAEiLhwAFAABIiYeQBQAAuAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAASLgAAAAAAEAAAEiJh8AIAAAxwEiJh8gIAAAxwEiJh9AIAAAxwEiJh9gIAAAxwEiJh+AIAAAxwEiJh+gIAAAxwEiJh/AIAAA="
+call {vg_inv9_ifma}
 call {vg_ec_p521_public_key_out_adx}
-.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9JIg8QIXcM="
 .p2align 6"#,
         vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
         vg_p521_mul_base_ifma = sym super::ec_p521::vg_p521_mul_base_ifma::vg_p521_mul_base_ifma,
-        vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
+        vg_inv9_ifma = sym super::ec_p521::vg_inv9_ifma::vg_inv9_ifma,
         vg_ec_p521_public_key_out_adx = sym super::ec_p521::vg_ec_p521_public_key_out_adx::vg_ec_p521_public_key_out_adx,
     )
 }
@@ -128,6 +128,10 @@ pub(crate) mod vg_ec_p521_public_key_out_adx;
 #[rustfmt::skip]
 #[path = "internal/vg_inv9.rs"]
 pub(crate) mod vg_inv9;
+
+#[rustfmt::skip]
+#[path = "internal/vg_inv9_ifma.rs"]
+pub(crate) mod vg_inv9_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_hcomb_point_avx2.rs"]

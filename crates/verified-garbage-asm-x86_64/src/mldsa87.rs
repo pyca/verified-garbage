@@ -1026,18 +1026,16 @@ pub const VG_MLDSA87_SIGN_MESSAGE_DETERMINISTIC_AVX512_FEATURES: verified_garbag
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 304 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_deterministic_avx512(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 18176]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsGPYEJABIi0QkIEiJRCQITIkMJA=="
-lea r9, [rip + {VG_MLDSA_ZERO_RND}]
-call {vg_mldsa87_sign_message_core_avx512}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7CgBAAD2BCQAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_mldsa87_sign_message_deterministic_body_avx512}
+.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7DgBAAD2BCQAxf5/hCQYAQAAxf5/hCT4AAAAxf5/hCTYAAAAxf5/hCS4AAAAxf5/hCSYAAAAxf5/RCR4xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxDgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
 .p2align 6"#,
-        vg_mldsa87_sign_message_core_avx512 = sym super::mldsa87::vg_mldsa87_sign_message_core_avx512::vg_mldsa87_sign_message_core_avx512,
-        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
+        vg_mldsa87_sign_message_deterministic_body_avx512 = sym super::mldsa87::vg_mldsa87_sign_message_deterministic_body_avx512::vg_mldsa87_sign_message_deterministic_body_avx512,
     )
 }
 
@@ -1061,22 +1059,20 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX512_FEATURES:
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 304 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_deterministic_matrix_avx512(sk: *const [u8; 70464], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 18176]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsGPYEJABIi0QkIEiJRCQITIkMJA=="
-lea r9, [rip + {VG_MLDSA_ZERO_RND}]
-call {vg_mldsa87_sign_message_prepared_matrix_core_avx512}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7CgBAAD2BCQAuQABAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx512}
+.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7DgBAAD2BCQAuQABAAA="
 20:
-.base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
+.base64 "xf5/RAwYxf5/RAz4xf5/RAzYxf5/RAy4g8GA"
 jne 20b
-.base64 "xf5/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+.base64 "xf5/RCQY8w9/RCQITIkcJEiBxDgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
 .p2align 6"#,
-        vg_mldsa87_sign_message_prepared_matrix_core_avx512 = sym super::mldsa87::vg_mldsa87_sign_message_prepared_matrix_core_avx512::vg_mldsa87_sign_message_prepared_matrix_core_avx512,
-        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
+        vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx512 = sym super::mldsa87::vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx512::vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx512,
     )
 }
 
@@ -1099,22 +1095,20 @@ pub const VG_MLDSA87_SIGN_MESSAGE_DETERMINISTIC_AVX2_FEATURES: verified_garbage_
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 304 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `bmi2`, `bmi1` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_deterministic_avx2(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 18176]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsGPYEJABIi0QkIEiJRCQITIkMJA=="
-lea r9, [rip + {VG_MLDSA_ZERO_RND}]
-call {vg_mldsa87_sign_message_core_avx2}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7CgBAAD2BCQAuQABAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_mldsa87_sign_message_deterministic_body_avx2}
+.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7DgBAAD2BCQAuQABAAA="
 20:
-.base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
+.base64 "xf5/RAwYxf5/RAz4xf5/RAzYxf5/RAy4g8GA"
 jne 20b
-.base64 "xf5/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "xf5/RCQY8w9/RCQITIkcJEiBxDgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
-        vg_mldsa87_sign_message_core_avx2 = sym super::mldsa87::vg_mldsa87_sign_message_core_avx2::vg_mldsa87_sign_message_core_avx2,
-        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
+        vg_mldsa87_sign_message_deterministic_body_avx2 = sym super::mldsa87::vg_mldsa87_sign_message_deterministic_body_avx2::vg_mldsa87_sign_message_deterministic_body_avx2,
     )
 }
 
@@ -1138,22 +1132,20 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX2_FEATURES: v
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 304 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `bmi2`, `bmi1` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_deterministic_matrix_avx2(sk: *const [u8; 70464], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 18176]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsGPYEJABIi0QkIEiJRCQITIkMJA=="
-lea r9, [rip + {VG_MLDSA_ZERO_RND}]
-call {vg_mldsa87_sign_message_prepared_matrix_core_avx2}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7CgBAAD2BCQAuQABAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx2}
+.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7DgBAAD2BCQAuQABAAA="
 20:
-.base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
+.base64 "xf5/RAwYxf5/RAz4xf5/RAzYxf5/RAy4g8GA"
 jne 20b
-.base64 "xf5/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "xf5/RCQY8w9/RCQITIkcJEiBxDgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
-        vg_mldsa87_sign_message_prepared_matrix_core_avx2 = sym super::mldsa87::vg_mldsa87_sign_message_prepared_matrix_core_avx2::vg_mldsa87_sign_message_prepared_matrix_core_avx2,
-        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
+        vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx2 = sym super::mldsa87::vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx2::vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx2,
     )
 }
 
@@ -1173,21 +1165,19 @@ jne 20b
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 304 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_deterministic(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 18176]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsGPYEJABIi0QkIEiJRCQITIkMJA=="
-lea r9, [rip + {VG_MLDSA_ZERO_RND}]
-call {vg_mldsa87_sign_message_core}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7CgBAAD2BCQAuQABAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_mldsa87_sign_message_deterministic_body}
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7DgBAAD2BCQAuQABAAA="
 20:
-.base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
+.base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
 jne 20b
-.base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
-        vg_mldsa87_sign_message_core = sym super::mldsa87::vg_mldsa87_sign_message_core::vg_mldsa87_sign_message_core,
-        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
+        vg_mldsa87_sign_message_deterministic_body = sym super::mldsa87::vg_mldsa87_sign_message_deterministic_body::vg_mldsa87_sign_message_deterministic_body,
     )
 }
 
@@ -1208,21 +1198,19 @@ jne 20b
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 304 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_deterministic_matrix(sk: *const [u8; 70464], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 18176]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsGPYEJABIi0QkIEiJRCQITIkMJA=="
-lea r9, [rip + {VG_MLDSA_ZERO_RND}]
-call {vg_mldsa87_sign_message_prepared_matrix_core}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7CgBAAD2BCQAuQABAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_mldsa87_sign_message_prepared_deterministic_matrix_body}
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7DgBAAD2BCQAuQABAAA="
 20:
-.base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
+.base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
 jne 20b
-.base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
-        vg_mldsa87_sign_message_prepared_matrix_core = sym super::mldsa87::vg_mldsa87_sign_message_prepared_matrix_core::vg_mldsa87_sign_message_prepared_matrix_core,
-        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
+        vg_mldsa87_sign_message_prepared_deterministic_matrix_body = sym super::mldsa87::vg_mldsa87_sign_message_prepared_deterministic_matrix_body::vg_mldsa87_sign_message_prepared_deterministic_matrix_body,
     )
 }
 
@@ -2101,6 +2089,30 @@ pub(crate) mod vg_mldsa87_sign_message_core_avx2;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa87_sign_message_core_avx512.rs"]
 pub(crate) mod vg_mldsa87_sign_message_core_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa87_sign_message_deterministic_body.rs"]
+pub(crate) mod vg_mldsa87_sign_message_deterministic_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa87_sign_message_deterministic_body_avx2.rs"]
+pub(crate) mod vg_mldsa87_sign_message_deterministic_body_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa87_sign_message_deterministic_body_avx512.rs"]
+pub(crate) mod vg_mldsa87_sign_message_deterministic_body_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa87_sign_message_prepared_deterministic_matrix_body.rs"]
+pub(crate) mod vg_mldsa87_sign_message_prepared_deterministic_matrix_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx2.rs"]
+pub(crate) mod vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx512.rs"]
+pub(crate) mod vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx512;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa87_sign_message_prepared_matrix_core.rs"]
