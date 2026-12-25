@@ -1066,4 +1066,23 @@ theorem csc_ok (C : Cfg) {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z
     rw [g3 r (by simp [h0, h1, h2, h3, h4, h5]), g2 r (by simp [R7, h0, h1, h2, h3, h4, h5, h6]),
       g1 r (by simp [h0, h1, h2, h3, h4, h5])]
 
+/-! ## The end: the registers restored, `rdi` back at the working space -/
+
+theorem endc_ok (C : Cfg) {s : State} (hF : FrameOk s) (hfb : C.fb < 2 ^ 31) :
+    WP isa (.block (endc C)) s fun t =>
+      t.gpr .rbp = sl s.mem (s.gpr .rdi) RBP 64 ∧ t.gpr .rbx = sl s.mem (s.gpr .rdi) SAV 64 ∧
+      t.gpr .r12 = sl s.mem (s.gpr .rdi) (SAV + 8) 64 ∧ t.gpr .r13 = sl s.mem (s.gpr .rdi) (SAV + 16) 64 ∧
+      t.gpr .r15 = sl s.mem (s.gpr .rdi) (SAV + 24) 64 ∧ t.gpr .rdi = s.gpr .rdi - BitVec.ofNat 64 C.fb ∧
+      GKeep [.rbp, .rbx, .r12, .r13, .r15, .rdi, .rax] s t ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  have q0 := fr_rw hF (o := RBP) (k := 8) (by decide)
+  have q1 := fr_rw hF (o := SAV) (k := 8) (by decide)
+  have q2 := fr_rw hF (o := SAV + 8) (k := 8) (by decide)
+  have q3 := fr_rw hF (o := SAV + 16) (k := 8) (by decide)
+  have q4 := fr_rw hF (o := SAV + 24) (k := 8) (by decide)
+  irun [endc, State.load64, ea_fr, q0, q1, q2, q3, q4, VOp.exec, State.setK]
+  refine ⟨rfl, rfl, rfl, rfl, rfl, by rw [sx_fb hfb], fun r hr => ?_⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6⟩ := hr
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, h0, h1, h2, h3, h4, h5, h6, ↓reduceIte]
+
 end VG.Proof.Weierstrass.X86_64.Inv52
