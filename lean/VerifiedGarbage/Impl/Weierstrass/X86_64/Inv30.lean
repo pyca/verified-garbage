@@ -96,6 +96,8 @@ def J128 : Nat := 144
 def MASK33 : Nat := 152
 def C60 : Nat := 160
 def RBP : Nat := 168
+/-- The callee-saved `rbx`, `r12`, `r13` and `r15`. -/
+def SAV : Nat := 1232
 /-- The first group's matrix's columns: `[u₁, v₁]`, `[q₁, r₁]` and the same exchanged. -/
 def CA : Nat := 176
 def CB : Nat := 192
@@ -111,7 +113,7 @@ def INVDE : Nat := 368
 def XV : Nat := 400
 /-- The modulus's limbs, each in four quadwords. -/
 def MV : Nat := 816
-def FRAME : Nat := 1232
+def FRAME : Nat := 1264
 
 /-- `[rsp + XV + 32 j + 8 l]`: limb `j` of lane `l`. -/
 def xl (j l : Nat) : MemOp := fr (XV + 32 * j + 8 * l)
@@ -128,7 +130,7 @@ def SUM : XReg := .xmm6
 def NXT : XReg := .xmm7
 def XX : XReg := .xmm8
 def YY : XReg := .xmm9
-def PP : XReg := .xmm10
+def PP : XReg := .xmm14
 def QQ : XReg := .xmm11
 def MASK : XReg := .xmm12
 def RR : XReg := .xmm13
@@ -245,8 +247,8 @@ def side2 : List (List Instr) :=
      .shift .shl .r12 19, .alu .sub .r12 (.reg .r14)],
    [.mov .rax (.mem (fr FI)), .imul .r12 .rax] ++ sext .r12 ++ [.store (fr Q1) .r12]] ++
   ([(U1, V1, CA, CAS), (Q1, R1, CB, CBS)].map fun (a, b, d, ds) =>
-    [.vmovqLoad .xmm14 (fr a), .vmovqLoad .xmm15 (fr b), vbin128 .vpunpcklqdq .xmm14 .xmm14 .xmm15,
-      .vmovdquStore .l128 (fr d) .xmm14, .vop (.vpshufd .l128 .xmm14 .xmm14 0x4e), .vmovdquStore .l128 (fr ds) .xmm14]) ++
+    [.vmovqLoad XX (fr a), .vmovqLoad YY (fr b), vbin128 .vpunpcklqdq XX XX YY,
+      .vmovdquStore .l128 (fr d) XX, .vop (.vpshufd .l128 XX XX 0x4e), .vmovdquStore .l128 (fr ds) XX]) ++
   newton .r15 .r13 .r14 ++ [[.store (fr FIB) .r13]] ++
   [[.mov .r12 (.mem (fr AOLD)), .shift .sar .r12 6, .mov .r14 (.mem (fr V1)), .shift .shl .r14 27,
      .alu .sub .r12 (.reg .r14)],
@@ -284,10 +286,10 @@ def boundary (r : Rot) : List Instr :=
     .shift .shl .r15 19, .alu .sub .r15 (.reg .rcx), .mov .rdx (.mem (fr FIB)), .imul .r15 .rdx] ++ sext .r15 ++
   [.imul .rsi .r14, .alu .and .rax (.imm (-128)), .shift .shl .rax 18, .alu .sub .rax (.reg .rsi),
     .imul .rax .rdx] ++ sext .rax ++
-  [.vop (.vmovq .xmm14 .r15), .vop (.vmovq RR .rax), vbin128 .vpunpcklqdq .xmm14 .xmm14 RR,
-    .vop (.vmovq .xmm15 .r13), .vop (.vmovq RR .r14), vbin128 .vpunpcklqdq .xmm15 .xmm15 RR,
-    vbin128M .vpmuldq PP .xmm14 (fr CA), vbin128M .vpmuldq QQ .xmm15 (fr CB), vbin128 .vpaddq PP PP QQ,
-    vbin128M .vpmuldq RR .xmm14 (fr CAS), vbin128M .vpmuldq QQ .xmm15 (fr CBS), vbin128 .vpaddq RR RR QQ,
+  [.vop (.vmovq XX .r15), .vop (.vmovq RR .rax), vbin128 .vpunpcklqdq XX XX RR,
+    .vop (.vmovq YY .r13), .vop (.vmovq RR .r14), vbin128 .vpunpcklqdq YY YY RR,
+    vbin128M .vpmuldq PP XX (fr CA), vbin128M .vpmuldq QQ YY (fr CB), vbin128 .vpaddq PP PP QQ,
+    vbin128M .vpmuldq RR XX (fr CAS), vbin128M .vpmuldq QQ YY (fr CBS), vbin128 .vpaddq RR RR QQ,
     .vop (.vinserti128 PP PP PP 1), .vop (.vinserti128 RR RR RR 1)] ++
   ([(PP, LO0, HI0), (RR, LO1, HI1)].flatMap fun (s, lo, hi) =>
     [vshift .psllq lo s 9, vbin .vpand lo lo MASK, vshift .psrlq hi s 21])
@@ -333,28 +335,29 @@ def bcast (r : Reg) (d : Nat) (de : Bool) : List Instr :=
   (if de then [vbin128 .vpxor .xmm1 .xmm1 .xmm1, .vop (.vinserti128 .xmm0 .xmm1 .xmm0 1)] else []) ++
   [vstore (fr d) .xmm0]
 
-/-- The words `i` of `m`, `x`, `0`, `st` in the lanes of `ymm(6 + i)`. -/
+/-- The words `i` of `m`, `x`, `0`, `st` in the lanes of `ymm(2 + i)`. -/
 def wordLanes (i : Nat) : List Instr :=
-  [.vmovqLoad .xmm0 (wsm (C.mo + 8 * i)), .vmovqLoad .xmm2 (wsm (C.x + 8 * i)), vbin128 .vpunpcklqdq .xmm0 .xmm0 .xmm2,
-    .vmovqLoad .xmm1 (wsm (C.st + 8 * i)), vbin128 .vpxor .xmm2 .xmm2 .xmm2, vbin128 .vpunpcklqdq .xmm1 .xmm2 .xmm1,
-    .vop (.vinserti128 (vr (6 + i)) .xmm0 .xmm1 1)]
+  [.vmovqLoad .xmm0 (wsm (C.mo + 8 * i)), .vmovqLoad .xmm8 (wsm (C.x + 8 * i)), vbin128 .vpunpcklqdq .xmm0 .xmm0 .xmm8,
+    .vmovqLoad .xmm1 (wsm (C.st + 8 * i)), vbin128 .vpxor .xmm8 .xmm8 .xmm8, vbin128 .vpunpcklqdq .xmm1 .xmm8 .xmm1,
+    .vop (.vinserti128 (vr (2 + i)) .xmm0 .xmm1 1)]
 
 /-- Limb `j` of the lanes from the words, to the frame, and of the modulus to every lane. -/
 def limbLanes (j : Nat) : List Instr :=
   let at_ := 30 * j
   let i := at_ / 64
   let sh := at_ % 64
-  (if sh = 0 then [vbin .vpand .xmm0 (vr (6 + i)) MASK]
-  else [vshift .psrlq .xmm0 (vr (6 + i)) (BitVec.ofNat 8 sh)] ++
+  (if sh = 0 then [vbin .vpand .xmm0 (vr (2 + i)) MASK]
+  else [vshift .psrlq .xmm0 (vr (2 + i)) (BitVec.ofNat 8 sh)] ++
     (if i + 1 < 6 ∧ 34 < sh then
-      [vshift .psllq .xmm1 (vr (7 + i)) (BitVec.ofNat 8 (64 - sh)), vbin .vpor .xmm0 .xmm0 .xmm1] else []) ++
+      [vshift .psllq .xmm1 (vr (3 + i)) (BitVec.ofNat 8 (64 - sh)), vbin .vpor .xmm0 .xmm0 .xmm1] else []) ++
     [vbin .vpand .xmm0 .xmm0 MASK]) ++
   [vstore (fr (XV + 32 * j)) .xmm0, .vop (.vpermq .xmm1 .xmm0 0), vstore (fr (MV + 32 * j)) .xmm1]
 
 /-- The frame's constants and lanes, and the state where the second group of
 the first pass begins, as if its first group had run no steps. -/
 def start : List Instr :=
-  [.store (fr WS) .rdi, .store (fr RBP) .rbp, .storeImm (fr CNT) 18,
+  [.store (fr WS) .rdi, .store (fr RBP) .rbp, .store (fr SAV) .rbx, .store (fr (SAV + 8)) .r12,
+    .store (fr (SAV + 16)) .r13, .store (fr (SAV + 24)) .r15, .storeImm (fr CNT) 18,
     .movImm64 .rax 0x1ffffffff, .store (fr MASK33) .rax, .movImm64 .rax 0x1000000000000000, .store (fr C60) .rax,
     .movImm64 .rax 0x4000000000000000] ++ bcast .rax BIASV false ++
   [.movImm64 .rax 0x3fffffff00000000] ++ bcast .rax NEXTB false ++
@@ -439,7 +442,8 @@ def finish : List Instr :=
   ((List.range 6).flatMap fun i =>
     let r := [Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp].getD i .rax
     [.cmov .b r (.reg (w (i + 1))), .store (wsm (C.out + 8 * i)) r]) ++
-  [.mov .rbp (.mem (fr RBP))]
+  [.mov .rbp (.mem (fr RBP)), .mov .rbx (.mem (fr SAV)), .mov .r12 (.mem (fr (SAV + 8))),
+    .mov .r13 (.mem (fr (SAV + 16))), .mov .r15 (.mem (fr (SAV + 24)))]
 
 /-- The inversion: the loop's body is the second group, the boundary, and
 but in the last turn the first group and the hand-over. -/
