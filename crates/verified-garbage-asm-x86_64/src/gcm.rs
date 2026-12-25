@@ -1070,18 +1070,18 @@ pub const VG_AES_GCM_OPEN_PREPARED_VAES_VPCLMUL_AVX512_FEATURES: verified_garbag
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2696 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2728 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `ssse3`, `pclmulqdq`, `avx2`, `vaes`, `avx512bw`, `vpclmulqdq` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_vaes_vpclmul_avx512(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEEiLRCRYSIlEJBg="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsSPYEJABIi0QkYEiJBCRIi0QkaEiJRCQISItEJHBIiUQkEEiLRCR4SIlEJBg="
 call {vg_aes_gcm_open_prepared_body_vaes_vpclmul_avx512}
-.base64 "SIPEKMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7HAKAAD2BCQAuQAKAAA="
+.base64 "SIPESMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7JAKAAD2BCQAuYAKAAA="
 20:
-.base64 "xf5/RAxQxf5/RAwwxf5/RAwQxf5/RAzwg8GA"
+.base64 "xf5/RAzwxf5/RAzQxf5/RAywxf5/RAyQg8GA"
 jne 20b
-.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcRwCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
+.base64 "8w9/BCRIgcSQCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
 .p2align 6"#,
         vg_aes_gcm_open_prepared_body_vaes_vpclmul_avx512 = sym super::aes::vg_aes_gcm_open_prepared_body_vaes_vpclmul_avx512::vg_aes_gcm_open_prepared_body_vaes_vpclmul_avx512,
     )
@@ -1868,18 +1868,18 @@ pub const VG_AES_GCM_OPEN_PREPARED_VAES_VPCLMUL_FEATURES: verified_garbage_cpu::
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2696 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2728 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `ssse3`, `pclmulqdq`, `aes`, `avx2`, `vpclmulqdq` and `vaes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_vaes_vpclmul(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEEiLRCRYSIlEJBg="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsSPYEJABIi0QkYEiJBCRIi0QkaEiJRCQISItEJHBIiUQkEEiLRCR4SIlEJBg="
 call {vg_aes_gcm_open_prepared_body_vaes_vpclmul}
-.base64 "SIPEKMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7HAKAAD2BCQAuQAKAAA="
+.base64 "SIPESMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7JAKAAD2BCQAuYAKAAA="
 20:
-.base64 "xf5/RAxQxf5/RAwwxf5/RAwQxf5/RAzwg8GA"
+.base64 "xf5/RAzwxf5/RAzQxf5/RAywxf5/RAyQg8GA"
 jne 20b
-.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcRwCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "8w9/BCRIgcSQCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_aes_gcm_open_prepared_body_vaes_vpclmul = sym super::aes::vg_aes_gcm_open_prepared_body_vaes_vpclmul::vg_aes_gcm_open_prepared_body_vaes_vpclmul,
     )
@@ -2611,18 +2611,18 @@ pub const VG_AES_GCM_OPEN_PREPARED_AESNI_PCLMUL_AVX_FEATURES: verified_garbage_c
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2696 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2728 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `ssse3`, `pclmulqdq` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_aesni_pclmul_avx(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEEiLRCRYSIlEJBg="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsSPYEJABIi0QkYEiJBCRIi0QkaEiJRCQISItEJHBIiUQkEEiLRCR4SIlEJBg="
 call {vg_aes_gcm_open_prepared_body_aesni_pclmul_avx}
-.base64 "SIPEKMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7HAKAAD2BCQAuQAKAAA="
+.base64 "SIPESMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7JAKAAD2BCQAuYAKAAA="
 20:
-.base64 "xf5/RAxQxf5/RAwwxf5/RAwQxf5/RAzwg8GA"
+.base64 "xf5/RAzwxf5/RAzQxf5/RAywxf5/RAyQg8GA"
 jne 20b
-.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcRwCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "8w9/BCRIgcSQCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_aes_gcm_open_prepared_body_aesni_pclmul_avx = sym super::aes::vg_aes_gcm_open_prepared_body_aesni_pclmul_avx::vg_aes_gcm_open_prepared_body_aesni_pclmul_avx,
     )
@@ -3188,18 +3188,18 @@ pub const VG_AES_GCM_OPEN_PREPARED_AESNI_PCLMUL_FEATURES: verified_garbage_cpu::
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2696 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2728 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3`, `pclmulqdq` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_aesni_pclmul(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEEiLRCRYSIlEJBg="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsSPYEJABIi0QkYEiJBCRIi0QkaEiJRCQISItEJHBIiUQkEEiLRCR4SIlEJBg="
 call {vg_aes_gcm_open_prepared_body_aesni_pclmul}
-.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7HAKAAD2BCQAuUAKAAA="
+.base64 "SIPESGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7JAKAAD2BCQAuYAKAAA="
 20:
-.base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
+.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 20b
-.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcRwCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "8w9/BCRIgcSQCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_aes_gcm_open_prepared_body_aesni_pclmul = sym super::aes::vg_aes_gcm_open_prepared_body_aesni_pclmul::vg_aes_gcm_open_prepared_body_aesni_pclmul,
     )
@@ -3549,18 +3549,18 @@ pub const VG_AES_GCM_OPEN_PREPARED_AESNI_FEATURES: verified_garbage_cpu::Feature
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2696 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2728 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_aesni(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEEiLRCRYSIlEJBg="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsSPYEJABIi0QkYEiJBCRIi0QkaEiJRCQISItEJHBIiUQkEEiLRCR4SIlEJBg="
 call {vg_aes_gcm_open_prepared_body_aesni}
-.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7HAKAAD2BCQAuUAKAAA="
+.base64 "SIPESGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7JAKAAD2BCQAuYAKAAA="
 20:
-.base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
+.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 20b
-.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcRwCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "8w9/BCRIgcSQCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_aes_gcm_open_prepared_body_aesni = sym super::aes::vg_aes_gcm_open_prepared_body_aesni::vg_aes_gcm_open_prepared_body_aesni,
     )
@@ -3941,18 +3941,18 @@ pub const VG_AES_GCM_OPEN_PREPARED_PCLMUL_FEATURES: verified_garbage_cpu::Featur
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2696 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2728 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `pclmulqdq` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_pclmul(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEEiLRCRYSIlEJBg="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsSPYEJABIi0QkYEiJBCRIi0QkaEiJRCQISItEJHBIiUQkEEiLRCR4SIlEJBg="
 call {vg_aes_gcm_open_prepared_body_pclmul}
-.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7HAKAAD2BCQAuUAKAAA="
+.base64 "SIPESGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7JAKAAD2BCQAuYAKAAA="
 20:
-.base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
+.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 20b
-.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcRwCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "8w9/BCRIgcSQCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_aes_gcm_open_prepared_body_pclmul = sym super::aes::vg_aes_gcm_open_prepared_body_pclmul::vg_aes_gcm_open_prepared_body_pclmul,
     )
@@ -4326,17 +4326,17 @@ jne 220b
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2696 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 2728 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared(ctx: *const [u64; 129], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEEiLRCRYSIlEJBg="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsSPYEJABIi0QkYEiJBCRIi0QkaEiJRCQISItEJHBIiUQkEEiLRCR4SIlEJBg="
 call {vg_aes_gcm_open_prepared_body}
-.base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7HAKAAD2BCQAuUAKAAA="
+.base64 "SIPESGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7JAKAAD2BCQAuYAKAAA="
 20:
-.base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
+.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 20b
-.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcRwCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "8w9/BCRIgcSQCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_aes_gcm_open_prepared_body = sym super::aes::vg_aes_gcm_open_prepared_body::vg_aes_gcm_open_prepared_body,
     )

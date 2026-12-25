@@ -482,8 +482,8 @@ theorem openTo_onFlagF2776 {t : Nat} (ht : t = 16 ∨ t = 48) {c₁ c₂ : Prog 
 /-! At the 16 bytes of a frame record, a forwarding call's frame and its return
 address more (`Impl.AesGcm.X86_64.Fn.fwdScrub`). -/
 
-theorem open_satF2696 : ∃ s, (Spec.Gcm.openPreparedSig.contract abi (Spec.Gcm.openPreparedPre 64)
-    (Proof.AesGcm.openRoundsPost 64) true 2696 none).pre s := by
+theorem open_satF2728 : ∃ s, (Spec.Gcm.openPreparedSig.contract abi (Spec.Gcm.openPreparedPre 64)
+    (Proof.AesGcm.openRoundsPost 64) true 2728 none).pre s := by
   refine ⟨openSatF, ?_⟩
   sig_pre [Spec.Gcm.openPreparedSig, Spec.Gcm.openPreparedPre, Spec.Gcm.PreparedRepr, Proof.AesGcm.openRoundsPost, X86_64.abi,
     X86_64.argRegs, openSatF, openFrameSat, openSat]

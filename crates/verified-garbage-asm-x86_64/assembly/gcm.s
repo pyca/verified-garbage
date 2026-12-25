@@ -3545,18 +3545,18 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512:
 	mov rbp, rsp
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 40
+	sub rsp, 72
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+64]
+	mov rax, QWORD PTR [rsp+96]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+72]
+	mov rax, QWORD PTR [rsp+104]
 	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+80]
+	mov rax, QWORD PTR [rsp+112]
 	mov QWORD PTR [rsp+16], rax
-	mov rax, QWORD PTR [rsp+88]
+	mov rax, QWORD PTR [rsp+120]
 	mov QWORD PTR [rsp+24], rax
 	call {vg_aes_gcm_open_prepared_body_vaes_vpclmul_avx512}
-	add rsp, 40
+	add rsp, 72
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -3593,21 +3593,18 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 2672
+	sub rsp, 2704
 	test byte ptr [rsp], 0
-	mov ecx, 2560
+	mov ecx, 2688
 20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+16], ymm0
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
 	add ecx, -128
 	jne 20b
-	vmovdqu YMMWORD PTR [rsp+80], ymm0
-	vmovdqu YMMWORD PTR [rsp+48], ymm0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 2672
+	add rsp, 2704
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -6728,18 +6725,18 @@ vg_aes_gcm_open_prepared_vaes_vpclmul:
 	mov rbp, rsp
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 40
+	sub rsp, 72
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+64]
+	mov rax, QWORD PTR [rsp+96]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+72]
+	mov rax, QWORD PTR [rsp+104]
 	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+80]
+	mov rax, QWORD PTR [rsp+112]
 	mov QWORD PTR [rsp+16], rax
-	mov rax, QWORD PTR [rsp+88]
+	mov rax, QWORD PTR [rsp+120]
 	mov QWORD PTR [rsp+24], rax
 	call {vg_aes_gcm_open_prepared_body_vaes_vpclmul}
-	add rsp, 40
+	add rsp, 72
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -6760,21 +6757,18 @@ vg_aes_gcm_open_prepared_vaes_vpclmul:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 2672
+	sub rsp, 2704
 	test byte ptr [rsp], 0
-	mov ecx, 2560
+	mov ecx, 2688
 20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+16], ymm0
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
 	add ecx, -128
 	jne 20b
-	vmovdqu YMMWORD PTR [rsp+80], ymm0
-	vmovdqu YMMWORD PTR [rsp+48], ymm0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 2672
+	add rsp, 2704
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -9639,18 +9633,18 @@ vg_aes_gcm_open_prepared_aesni_pclmul_avx:
 	mov rbp, rsp
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 40
+	sub rsp, 72
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+64]
+	mov rax, QWORD PTR [rsp+96]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+72]
+	mov rax, QWORD PTR [rsp+104]
 	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+80]
+	mov rax, QWORD PTR [rsp+112]
 	mov QWORD PTR [rsp+16], rax
-	mov rax, QWORD PTR [rsp+88]
+	mov rax, QWORD PTR [rsp+120]
 	mov QWORD PTR [rsp+24], rax
 	call {vg_aes_gcm_open_prepared_body_aesni_pclmul_avx}
-	add rsp, 40
+	add rsp, 72
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -9671,21 +9665,18 @@ vg_aes_gcm_open_prepared_aesni_pclmul_avx:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 2672
+	sub rsp, 2704
 	test byte ptr [rsp], 0
-	mov ecx, 2560
+	mov ecx, 2688
 20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+16], ymm0
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
 	add ecx, -128
 	jne 20b
-	vmovdqu YMMWORD PTR [rsp+80], ymm0
-	vmovdqu YMMWORD PTR [rsp+48], ymm0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 2672
+	add rsp, 2704
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -11691,18 +11682,18 @@ vg_aes_gcm_open_prepared_aesni_pclmul:
 	mov rbp, rsp
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 40
+	sub rsp, 72
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+64]
+	mov rax, QWORD PTR [rsp+96]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+72]
+	mov rax, QWORD PTR [rsp+104]
 	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+80]
+	mov rax, QWORD PTR [rsp+112]
 	mov QWORD PTR [rsp+16], rax
-	mov rax, QWORD PTR [rsp+88]
+	mov rax, QWORD PTR [rsp+120]
 	mov QWORD PTR [rsp+24], rax
 	call {vg_aes_gcm_open_prepared_body_aesni_pclmul}
-	add rsp, 40
+	add rsp, 72
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -11723,20 +11714,18 @@ vg_aes_gcm_open_prepared_aesni_pclmul:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 2672
+	sub rsp, 2704
 	test byte ptr [rsp], 0
-	mov ecx, 2624
+	mov ecx, 2688
 20:
-	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
 	sub ecx, 64
 	jne 20b
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 2672
+	add rsp, 2704
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -12763,18 +12752,18 @@ vg_aes_gcm_open_prepared_aesni:
 	mov rbp, rsp
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 40
+	sub rsp, 72
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+64]
+	mov rax, QWORD PTR [rsp+96]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+72]
+	mov rax, QWORD PTR [rsp+104]
 	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+80]
+	mov rax, QWORD PTR [rsp+112]
 	mov QWORD PTR [rsp+16], rax
-	mov rax, QWORD PTR [rsp+88]
+	mov rax, QWORD PTR [rsp+120]
 	mov QWORD PTR [rsp+24], rax
 	call {vg_aes_gcm_open_prepared_body_aesni}
-	add rsp, 40
+	add rsp, 72
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -12795,20 +12784,18 @@ vg_aes_gcm_open_prepared_aesni:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 2672
+	sub rsp, 2704
 	test byte ptr [rsp], 0
-	mov ecx, 2624
+	mov ecx, 2688
 20:
-	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
 	sub ecx, 64
 	jne 20b
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 2672
+	add rsp, 2704
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -13962,18 +13949,18 @@ vg_aes_gcm_open_prepared_pclmul:
 	mov rbp, rsp
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 40
+	sub rsp, 72
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+64]
+	mov rax, QWORD PTR [rsp+96]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+72]
+	mov rax, QWORD PTR [rsp+104]
 	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+80]
+	mov rax, QWORD PTR [rsp+112]
 	mov QWORD PTR [rsp+16], rax
-	mov rax, QWORD PTR [rsp+88]
+	mov rax, QWORD PTR [rsp+120]
 	mov QWORD PTR [rsp+24], rax
 	call {vg_aes_gcm_open_prepared_body_pclmul}
-	add rsp, 40
+	add rsp, 72
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -13994,20 +13981,18 @@ vg_aes_gcm_open_prepared_pclmul:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 2672
+	sub rsp, 2704
 	test byte ptr [rsp], 0
-	mov ecx, 2624
+	mov ecx, 2688
 20:
-	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
 	sub ecx, 64
 	jne 20b
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 2672
+	add rsp, 2704
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -15161,18 +15146,18 @@ vg_aes_gcm_open_prepared:
 	mov rbp, rsp
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 40
+	sub rsp, 72
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+64]
+	mov rax, QWORD PTR [rsp+96]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+72]
+	mov rax, QWORD PTR [rsp+104]
 	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+80]
+	mov rax, QWORD PTR [rsp+112]
 	mov QWORD PTR [rsp+16], rax
-	mov rax, QWORD PTR [rsp+88]
+	mov rax, QWORD PTR [rsp+120]
 	mov QWORD PTR [rsp+24], rax
 	call {vg_aes_gcm_open_prepared_body}
-	add rsp, 40
+	add rsp, 72
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -15193,20 +15178,18 @@ vg_aes_gcm_open_prepared:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 2672
+	sub rsp, 2704
 	test byte ptr [rsp], 0
-	mov ecx, 2624
+	mov ecx, 2688
 20:
-	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
 	sub ecx, 64
 	jne 20b
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 2672
+	add rsp, 2704
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx

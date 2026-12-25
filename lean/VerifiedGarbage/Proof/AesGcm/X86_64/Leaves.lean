@@ -510,11 +510,11 @@ theorem streamDecrypt_fill {k : Nat} (c : Callees) (h : CalleesSide k c) :
 theorem openW_of {name : String} (v : GcmVariant) (s : Bool) (ks : Nat) (hs : v.impl.short = s) (hks : ks ≤ v.lv.level)
     (ha : stubSide (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCode s stub5)) ks blkN 2632 [] = true) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.openW v.lv v.impl.short v.impl.callees name)
-      (Spec.Gcm.openPreparedApi.contract X86_64.abi (2632 + 40 + 8 + 16)) 32 := by
+      (Spec.Gcm.openPreparedApi.contract X86_64.abi (2632 + 72 + 8 + 16)) 32 := by
   rw [← hs] at ha
   have hf := openCode_fill _ (callees_side v) v.impl.short
-  exact goVerifiedScrubbedForwardR (api := Spec.Gcm.openPreparedApi) (bytes := 40) (stack := 2632) (ks := ks) (n := blkN) (a := withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCode v.impl.short stub5))
-    (openWPlain v) v.lv (Proof.AesGcm.openPreparedW_local X86_64.abi) hf hks (Nat.le_refl _) Flag.open_satF2696 (ha := ha)
+  exact goVerifiedScrubbedForwardR (api := Spec.Gcm.openPreparedApi) (bytes := 72) (stack := 2632) (ks := ks) (n := blkN) (a := withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCode v.impl.short stub5))
+    (openWPlain v) v.lv (Proof.AesGcm.openPreparedW_local X86_64.abi) hf hks (Nat.le_refl _) Flag.open_satF2728 (ha := ha)
 
 theorem streamEncryptW_of {name : String} (v : GcmVariant) (ks : Nat) (hks : ks ≤ v.lv.level)
     (ha : stubSide (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt stub5)) ks blkN 2608 [] = true) :
@@ -543,14 +543,14 @@ theorem streamDecryptW_of {name : String} (v : GcmVariant) (ks : Nat) (hks : ks 
 theorem openR_of {name : String} (v : GcmVariant) (s : Bool) (ks : Nat) (hs : v.impl.short = s) (hks : ks ≤ v.lvA.level)
     (ha : stubSide (Impl.Gcm.X86_64.Flag.onFlag 48 (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCodeP s stub5)) (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCode s stub5))) ks blkN 2632 [] = true) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.openP v.lvA 48 v.impl.short (v.impl.withBlk (blkR v)) v.impl.callees name)
-      (Spec.Gcm.openPreparedApi.contract X86_64.abi (2632 + 40 + 8 + 16)) 32 := by
+      (Spec.Gcm.openPreparedApi.contract X86_64.abi (2632 + 72 + 8 + 16)) 32 := by
   rw [← hs] at ha
   have hp := openCodeP_fill _ (CalleesSide.mono v.lv_le_lvA (withBlk_side v (blkR v) (blkR_sides v))) v.impl.short
   have hb := openCode_fill _ (CalleesSide.mono v.lv_le_lvA (callees_side v)) v.impl.short
   have hf := Fill.seq (Fill.block (Impl.Gcm.X86_64.Flag.testFlag 48))
     (Fill.ite .ae (Fill.seq (Fill.seq (Fill.block []) (Fill.block [])) hp) hb)
-  exact goVerifiedScrubbedForwardR (api := Spec.Gcm.openPreparedApi) (bytes := 40) (stack := 2632) (ks := ks) (n := blkN) (a := Impl.Gcm.X86_64.Flag.onFlag 48 (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCodeP v.impl.short stub5)) (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCode v.impl.short stub5)))
-    (openRPlain v) v.lvA (Proof.AesGcm.openPreparedW_local X86_64.abi) hf hks (Nat.le_refl _) Flag.open_satF2696 (ha := ha)
+  exact goVerifiedScrubbedForwardR (api := Spec.Gcm.openPreparedApi) (bytes := 72) (stack := 2632) (ks := ks) (n := blkN) (a := Impl.Gcm.X86_64.Flag.onFlag 48 (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCodeP v.impl.short stub5)) (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCode v.impl.short stub5)))
+    (openRPlain v) v.lvA (Proof.AesGcm.openPreparedW_local X86_64.abi) hf hks (Nat.le_refl _) Flag.open_satF2728 (ha := ha)
 
 theorem streamEncryptR_of {name : String} (v : GcmVariant) (ks : Nat) (hks : ks ≤ v.lv.level)
     (ha : stubSide (Impl.Gcm.X86_64.Flag.onFlag 48 (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt stub5)) (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt stub5))) ks blkN 2608 [] = true) :
@@ -591,14 +591,14 @@ theorem streamDecryptR_of {name : String} (v : GcmVariant) (ks : Nat) (hks : ks 
 theorem openR16_of {name : String} (v : GcmVariant) (r : R16 v) (s : Bool) (ks : Nat) (hs : v.impl.short = s) (hks : ks ≤ v.lvA.level)
     (ha : stubSide (Impl.Gcm.X86_64.Flag.onFlag 16 (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCodeP s stub5)) (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCode s stub5))) ks blkN 2632 [] = true) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.openP v.lvA 16 v.impl.short (v.impl.withBlk (blkR16 v)) v.impl.callees name)
-      (Spec.Gcm.openPreparedApi.contract X86_64.abi (2632 + 40 + 8 + 16)) 32 := by
+      (Spec.Gcm.openPreparedApi.contract X86_64.abi (2632 + 72 + 8 + 16)) 32 := by
   rw [← hs] at ha
   have hp := openCodeP_fill _ (CalleesSide.mono v.lv_le_lvA (withBlk_side v (blkR16 v) (blkR16_sides v))) v.impl.short
   have hb := openCode_fill _ (CalleesSide.mono v.lv_le_lvA (callees_side v)) v.impl.short
   have hf := Fill.seq (Fill.block (Impl.Gcm.X86_64.Flag.testFlag 16))
     (Fill.ite .ae (Fill.seq (Fill.seq (Fill.block []) (Fill.block [])) hp) hb)
-  exact goVerifiedScrubbedForwardR (api := Spec.Gcm.openPreparedApi) (bytes := 40) (stack := 2632) (ks := ks) (n := blkN) (a := Impl.Gcm.X86_64.Flag.onFlag 16 (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCodeP v.impl.short stub5)) (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCode v.impl.short stub5)))
-    (openR16Plain v r) v.lvA (Proof.AesGcm.openPreparedW_local X86_64.abi) hf hks (Nat.le_refl _) Flag.open_satF2696 (ha := ha)
+  exact goVerifiedScrubbedForwardR (api := Spec.Gcm.openPreparedApi) (bytes := 72) (stack := 2632) (ks := ks) (n := blkN) (a := Impl.Gcm.X86_64.Flag.onFlag 16 (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCodeP v.impl.short stub5)) (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCode v.impl.short stub5)))
+    (openR16Plain v r) v.lvA (Proof.AesGcm.openPreparedW_local X86_64.abi) hf hks (Nat.le_refl _) Flag.open_satF2728 (ha := ha)
 
 theorem streamEncryptR16_of {name : String} (v : GcmVariant) (ks : Nat) (hks : ks ≤ v.lv.level)
     (ha : stubSide (Impl.Gcm.X86_64.Flag.onFlag 16 (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt stub5)) (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt stub5))) ks blkN 2608 [] = true) :
@@ -643,7 +643,7 @@ constant time and returns without secret residue: `openW_of`, its code over
 stubs evaluated for each kind of interleaved loops. -/
 theorem openW_scrubbed {name : String} (v : GcmVariant) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.openW v.lv v.impl.short v.impl.callees name)
-      (Spec.Gcm.openPreparedApi.contract X86_64.abi (2632 + 40 + 8 + 16)) 32 := by
+      (Spec.Gcm.openPreparedApi.contract X86_64.abi (2632 + 72 + 8 + 16)) 32 := by
   rcases v with ⟨ctr, key, gh, _ | ⟨name, sfx, fs, eP, dP, pP, pR, tP⟩⟩
   · exact openW_of _ false 0 rfl (Nat.zero_le _) (by lit_decide)
   · cases name
@@ -682,7 +682,7 @@ constant time and returns without secret residue: `openR_of`, its code over
 stubs evaluated for each kind of interleaved loops. -/
 theorem openR_scrubbed {name : String} (v : GcmVariant) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.openP v.lvA 48 v.impl.short (v.impl.withBlk (blkR v)) v.impl.callees name)
-      (Spec.Gcm.openPreparedApi.contract X86_64.abi (2632 + 40 + 8 + 16)) 32 := by
+      (Spec.Gcm.openPreparedApi.contract X86_64.abi (2632 + 72 + 8 + 16)) 32 := by
   rcases v with ⟨ctr, key, gh, _ | ⟨name, sfx, fs, eP, dP, pP, pR, tP⟩⟩
   · exact openR_of _ false 1 rfl (GcmImpl.lv_le _ ((VecLevel.sse).join .avx)).2.2.2 (by lit_decide)
   · cases name
@@ -721,7 +721,7 @@ constant time and returns without secret residue: `openR16_of`, its code over
 stubs evaluated for each kind of interleaved loops. -/
 theorem openR16_scrubbed {name : String} (v : GcmVariant) (r : R16 v) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.openP v.lvA 16 v.impl.short (v.impl.withBlk (blkR16 v)) v.impl.callees name)
-      (Spec.Gcm.openPreparedApi.contract X86_64.abi (2632 + 40 + 8 + 16)) 32 := by
+      (Spec.Gcm.openPreparedApi.contract X86_64.abi (2632 + 72 + 8 + 16)) 32 := by
   rcases v with ⟨ctr, key, gh, _ | ⟨name, sfx, fs, eP, dP, pP, pR, tP⟩⟩
   · exact openR16_of _ r false 1 rfl (GcmImpl.lv_le _ ((VecLevel.sse).join .avx)).2.2.2 (by lit_decide)
   · cases name

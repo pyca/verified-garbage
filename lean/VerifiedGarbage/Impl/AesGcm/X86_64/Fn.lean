@@ -101,7 +101,7 @@ def openCodeP (short : Bool) (c : Callees) : Prog isa :=
 
 /-- `Spec.Gcm.openPreparedApi`'s function on the key context alone, as emitted. -/
 def openW (v : VecLevel) (short : Bool) (c : Callees) (name : String) : Prog isa :=
-  fwdScrub v 32 2632 40 4 name (withStackArgScratch 2608 4 (openCode short c))
+  fwdScrub v 32 2632 72 4 name (withStackArgScratch 2608 4 (openCode short c))
 
 /-- `Spec.Gcm.streamEncryptPreparedApi`'s function on the key context alone, as emitted. -/
 def streamEncryptW (v : VecLevel) (c : Callees) (name : String) : Prog isa :=
@@ -113,7 +113,7 @@ def streamDecryptW (v : VecLevel) (c : Callees) (name : String) : Prog isa :=
 
 /-- `Spec.Gcm.openPreparedApi`'s function, as `sealP`. -/
 def openP (v : VecLevel) (t : Nat) (short : Bool) (cp c : Callees) (name : String) : Prog isa :=
-  fwdScrub v 32 2632 40 4 name (Impl.Gcm.X86_64.Flag.onFlag t (withStackArgScratch 2608 4 (openCodeP short cp))
+  fwdScrub v 32 2632 72 4 name (Impl.Gcm.X86_64.Flag.onFlag t (withStackArgScratch 2608 4 (openCodeP short cp))
     (withStackArgScratch 2608 4 (openCode short c)))
 
 /-- `Spec.Gcm.streamEncryptPreparedApi`'s function, as `sealP`. -/
