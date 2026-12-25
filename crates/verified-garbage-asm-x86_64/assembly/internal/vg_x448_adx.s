@@ -5,6 +5,8 @@
 // gives.
 
 vg_x448_adx:
+	push rbp
+	mov rbp, rsp
 	mov QWORD PTR [rcx], rbx
 	mov QWORD PTR [rcx+16], r12
 	mov QWORD PTR [rcx+24], r13
@@ -378,5 +380,6 @@ vg_x448_adx:
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
+	pop rbp
 	ret
 	.p2align 6

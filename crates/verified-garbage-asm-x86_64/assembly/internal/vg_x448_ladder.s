@@ -5,6 +5,8 @@
 // gives.
 
 vg_x448_ladder:
+	push rbp
+	mov rbp, rsp
 	mov ebx, 448
 20:
 	sub rbx, 1
@@ -676,5 +678,6 @@ vg_x448_ladder:
 	movq rsi, xmm7
 	test rbx, rbx
 	jne 20b
+	pop rbp
 	ret
 	.p2align 6

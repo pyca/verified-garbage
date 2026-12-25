@@ -13,6 +13,8 @@ public import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.X448.X86_64.Lit
 import VerifiedGarbage.Proof.X448.X86_64.Adx.Lit
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedRec
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 meta import VerifiedGarbage.Proof.X448.X86_64.Instances
 meta import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 meta import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -103,21 +105,31 @@ theorem exchange_scrubbed.body (v : Impl.Ed448.X86_64.FieldVariant) :
         spSafe := exchange_codeSp .adx } .sse (exchangeOut _)
 
 /-- `exchange_scrubbed.body` in a frame with a record. -/
+theorem exchange_local : LocalContract X86_64.abi Spec.X448.exchangeSig fun n => Spec.X448.exchangeContract X86_64.abi n := by
+  unfold Spec.X448.exchangeContract
+  entry_local [Spec.X448.exchangeSig, X86_64.abi]
+
+theorem base_local : LocalContract X86_64.abi Spec.X448.x448BaseSig fun n => Spec.X448.x448BaseContract X86_64.abi n := by
+  unfold Spec.X448.x448BaseContract
+  entry_local [Spec.X448.x448BaseSig, X86_64.abi]
+
 theorem exchange_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
     VerifiedScrubbed X86_64.target (Impl.X448.X86_64.Fn.x448 v)
-      (Spec.X448.exchangeApi.contract X86_64.abi (32 + 16)) 32 := by
+      (Spec.X448.exchangeContract X86_64.abi (32 + 8 * 2 + 16)) 32 := by
   cases v
-  · exact X86_64.Scrub.framed_scrubKs (c := (Impl.Xdh.X86_64.exchange "vg_x448" (code .scalar) 56)) (n := 32) (exchange_scrubbed.body .scalar)
-      (exchangeOut _) (exchange_codeSp .scalar) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-      (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
-  · exact X86_64.Scrub.framed_scrubKs (c := (Impl.Xdh.X86_64.exchange "vg_x448_adx" (code .adx) 56)) (n := 32) (exchange_scrubbed.body .adx)
-      (exchangeOut _) (exchange_codeSp .adx) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-      (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+  · exact X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.X448.exchangeContract X86_64.abi n)
+      (c := (Impl.Xdh.X86_64.exchange "vg_x448" (code .scalar) 56)) (n := 32) 2 [] exchange_local (exchange_scrubbed.body .scalar)
+      (exchange_codeSp .scalar) (by lit_decide) (Nat.le_refl _) (by lit_decide) (by lit_decide)
+      (by unfold Spec.X448.exchangeContract; exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+  · exact X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.X448.exchangeContract X86_64.abi n)
+      (c := (Impl.Xdh.X86_64.exchange "vg_x448_adx" (code .adx) 56)) (n := 32) 2 [] exchange_local (exchange_scrubbed.body .adx)
+      (exchange_codeSp .adx) (by lit_decide) (Nat.le_refl _) (by lit_decide) (by lit_decide)
+      (by unfold Spec.X448.exchangeContract; exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem exchange_spSafe (v : Impl.Ed448.X86_64.FieldVariant) :
     (Impl.X448.X86_64.Fn.x448 v).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.X448.X86_64.Fn.x448
-  refine VG.X86_64.Scrub.framed_spSafe ?_
+  refine VG.X86_64.Scrub.framedRec_spSafe ?_
   unfold Impl.X448.X86_64.Fn.x448.body
   exact X86_64.Scrub.scrubKs_spSafe (exchange_codeSp v)
 
@@ -145,19 +157,21 @@ theorem base_scrubbed.body (v : Impl.Ed448.X86_64.FieldVariant) :
 /-- `base_scrubbed.body` in a frame with a record. -/
 theorem base_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
     VerifiedScrubbed X86_64.target (Impl.X448.X86_64.Fn.x448Base v)
-      (Spec.X448.x448BaseApi.contract X86_64.abi (16 + 16)) 0 := by
+      (Spec.X448.x448BaseContract X86_64.abi (16 + 8 * 1 + 16)) 0 := by
   cases v
-  · exact X86_64.Scrub.framed_scrubKs (c := (codeBase .scalar)) (n := 16) (base_scrubbed.body .scalar)
-      baseOut (base_codeSp .scalar) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-      (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
-  · exact X86_64.Scrub.framed_scrubKs (c := (codeBase .adx)) (n := 16) (base_scrubbed.body .adx)
-      baseOut (base_codeSp .adx) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-      (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+  · exact X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.X448.x448BaseContract X86_64.abi n)
+      (c := (codeBase .scalar)) (n := 16) 1 [] base_local (base_scrubbed.body .scalar)
+      (base_codeSp .scalar) (by lit_decide) (Nat.le_refl _) (by lit_decide) (by lit_decide)
+      (by unfold Spec.X448.x448BaseContract; exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+  · exact X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.X448.x448BaseContract X86_64.abi n)
+      (c := (codeBase .adx)) (n := 16) 1 [] base_local (base_scrubbed.body .adx)
+      (base_codeSp .adx) (by lit_decide) (Nat.le_refl _) (by lit_decide) (by lit_decide)
+      (by unfold Spec.X448.x448BaseContract; exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem base_spSafe (v : Impl.Ed448.X86_64.FieldVariant) :
     (Impl.X448.X86_64.Fn.x448Base v).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.X448.X86_64.Fn.x448Base
-  refine VG.X86_64.Scrub.framed_spSafe ?_
+  refine VG.X86_64.Scrub.framedRec_spSafe ?_
   unfold Impl.X448.X86_64.Fn.x448Base.body
   exact X86_64.Scrub.scrubKs_spSafe (base_codeSp v)
 

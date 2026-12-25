@@ -83,10 +83,14 @@ def x448.body (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa := scrubAll .sse 3
 def x448Base.body (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa := scrubAll .sse 0 16
     (match v with | .scalar => _root_.VG.Impl.X448.X86_64.x448Base | .adx => _root_.VG.Impl.X448.X86_64.x448BaseAdx)
 
-/-- `x448.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def x448 (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa := Impl.Frame.X86_64.framed (x448.body v)
+/-- `x448.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+records in the functions it calls that call others (`recordCalls`). -/
+def x448 (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa :=
+  Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 2 (x448.body v))
 
-/-- `x448Base.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def x448Base (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa := Impl.Frame.X86_64.framed (x448Base.body v)
+/-- `x448Base.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
+def x448Base (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa :=
+  Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 (x448Base.body v))
 
 end VG.Impl.X448.X86_64.Fn

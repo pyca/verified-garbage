@@ -35,79 +35,89 @@ def ecbEncrypt.body : Prog isa :=
   scrubSel .sse 0 1112 [(16, 69)]
     (Impl.StackScratch.X86_64.withStackScratch 1096 .rcx (Impl.Seed.X86_64.Shared.blockCall Shared.roundCall .encrypt))
 
-/-- `ecbEncrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def ecbEncrypt : Prog isa := Impl.Frame.X86_64.framed ecbEncrypt.body
+/-- `ecbEncrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
+def ecbEncrypt : Prog isa := Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 ecbEncrypt.body)
 
 /-- `Spec.Seed.ecbDecryptApi`'s function as emitted. -/
 def ecbDecrypt.body : Prog isa :=
   scrubSel .sse 0 1112 [(16, 69)]
     (Impl.StackScratch.X86_64.withStackScratch 1096 .rcx (Impl.Seed.X86_64.Shared.blockCall Shared.roundCall .decrypt))
 
-/-- `ecbDecrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def ecbDecrypt : Prog isa := Impl.Frame.X86_64.framed ecbDecrypt.body
+/-- `ecbDecrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
+def ecbDecrypt : Prog isa := Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 ecbDecrypt.body)
 
 /-- `Spec.Seed.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncrypt.body : Prog isa :=
   scrubSel .sse 0 1560 [(16, 97)]
     (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cbcEncryptChained Shared.roundCall))
 
-/-- `cbcEncrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def cbcEncrypt : Prog isa := Impl.Frame.X86_64.framed cbcEncrypt.body
+/-- `cbcEncrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
+def cbcEncrypt : Prog isa := Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 cbcEncrypt.body)
 
 /-- `Spec.Seed.cbcDecryptChainedApi`'s function as emitted. -/
 def cbcDecrypt.body : Prog isa :=
   scrubSel .sse 0 1560 [(16, 97)]
     (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cbcDecryptChained Shared.roundCall))
 
-/-- `cbcDecrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def cbcDecrypt : Prog isa := Impl.Frame.X86_64.framed cbcDecrypt.body
+/-- `cbcDecrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
+def cbcDecrypt : Prog isa := Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 cbcDecrypt.body)
 
 /-- `Spec.Seed.cfbEncryptApi`'s function as emitted. -/
 def cfbEncrypt.body : Prog isa :=
   scrubSel .sse 0 1560 [(16, 97)]
     (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cfbEncrypt Shared.roundCall))
 
-/-- `cfbEncrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def cfbEncrypt : Prog isa := Impl.Frame.X86_64.framed cfbEncrypt.body
+/-- `cfbEncrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
+def cfbEncrypt : Prog isa := Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 cfbEncrypt.body)
 
 /-- `Spec.Seed.cfbEncryptFinalApi`'s function as emitted. -/
 def cfbEncryptFinal.body : Prog isa :=
   scrubSel .sse 0 1560 [(16, 97)]
     (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cfbEncryptFinal Shared.roundCall))
 
-/-- `cfbEncryptFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def cfbEncryptFinal : Prog isa := Impl.Frame.X86_64.framed cfbEncryptFinal.body
+/-- `cfbEncryptFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
+def cfbEncryptFinal : Prog isa := Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 cfbEncryptFinal.body)
 
 /-- `Spec.Seed.cfbDecryptApi`'s function as emitted. -/
 def cfbDecrypt.body : Prog isa :=
   scrubSel .sse 0 1560 [(16, 97)]
     (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cfbDecrypt Shared.roundCall))
 
-/-- `cfbDecrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def cfbDecrypt : Prog isa := Impl.Frame.X86_64.framed cfbDecrypt.body
+/-- `cfbDecrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
+def cfbDecrypt : Prog isa := Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 cfbDecrypt.body)
 
 /-- `Spec.Seed.cfbDecryptFinalApi`'s function as emitted. -/
 def cfbDecryptFinal.body : Prog isa :=
   scrubSel .sse 0 1560 [(16, 97)]
     (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cfbDecryptFinal Shared.roundCall))
 
-/-- `cfbDecryptFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def cfbDecryptFinal : Prog isa := Impl.Frame.X86_64.framed cfbDecryptFinal.body
+/-- `cfbDecryptFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
+def cfbDecryptFinal : Prog isa := Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 cfbDecryptFinal.body)
 
 /-- `Spec.Seed.ofbApi`'s function as emitted. -/
 def ofb.body : Prog isa :=
   scrubSel .sse 0 1560 [(16, 97)]
     (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.ofb Shared.roundCall))
 
-/-- `ofb.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def ofb : Prog isa := Impl.Frame.X86_64.framed ofb.body
+/-- `ofb.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
+def ofb : Prog isa := Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 ofb.body)
 
 /-- `Spec.Seed.ofbFinalApi`'s function as emitted. -/
 def ofbFinal.body : Prog isa :=
   scrubSel .sse 0 1560 [(16, 97)]
     (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.ofbFinal Shared.roundCall))
 
-/-- `ofbFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def ofbFinal : Prog isa := Impl.Frame.X86_64.framed ofbFinal.body
+/-- `ofbFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
+def ofbFinal : Prog isa := Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 ofbFinal.body)
 
 end VG.Impl.Seed.X86_64.Fn

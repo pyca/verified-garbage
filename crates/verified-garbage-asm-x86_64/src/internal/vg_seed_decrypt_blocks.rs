@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_seed_decrypt_blocks() {
     core::arch::naked_asm!(
-        r#".base64 "SYnJSYmZ6AMAAE2JofADAABNian4AwAATYmxAAQAAE2JuQgEAABJvlVVVVVVVVVVTYmxgAEAAEm+MzMzMzMzMzNNibGIAQAASb4PDw8PDw8PD02JsZABAABJvgD/AP8A/wD/TYmxmAEAAEm+/wAAAP8AAABNibGgAQAASb4A/wAAAP8AAE2JsagBAABJvv8A/wD/AP8ATYmxsAEAAEm+//8AAP//AABNibG4AQAASb4r5yvnK+cr502JscABAABIg8d4SIP6AA=="
+        r#".base64 "VUiJ5UmJyUmJmegDAABNiaHwAwAATYmp+AMAAE2JsQAEAABNibkIBAAASb5VVVVVVVVVVU2JsYABAABJvjMzMzMzMzMzTYmxiAEAAEm+Dw8PDw8PDw9NibGQAQAASb4A/wD/AP8A/02JsZgBAABJvv8AAAD/AAAATYmxoAEAAEm+AP8AAAD/AABNibGoAQAASb7/AP8A/wD/AE2JsbABAABJvv//AAD//wAATYmxuAEAAEm+K+cr5yvnK+dNibHAAQAASIPHeEiD+gA="
 je 20f
 21:
 .base64 "SInRSIP5EA=="
@@ -43,7 +43,7 @@ jb 27f
 .base64 "TInWSCnK"
 jne 21b
 20:
-.base64 "SYuZ6AMAAE2LofADAABNi6n4AwAATYuxAAQAAE2LuQgEAADD"
+.base64 "SYuZ6AMAAE2LofADAABNi6n4AwAATYuxAAQAAE2LuQgEAABdww=="
 .p2align 6"#,
         vg_seed_round = sym crate::seed::vg_seed_round::vg_seed_round,
     )

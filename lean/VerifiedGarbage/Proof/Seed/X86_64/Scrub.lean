@@ -40,6 +40,8 @@ import VerifiedGarbage.Proof.Seed.Scratch
 import VerifiedGarbage.Proof.Seed.X86_64.FbFinalLit
 import VerifiedGarbage.Proof.Seed.X86_64.Lit
 import VerifiedGarbage.Proof.Seed.X86_64.ModesLit
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedRec
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 meta import VerifiedGarbage.Impl.Seed.X86_64.FbFinal
 meta import VerifiedGarbage.Impl.StackScratch.X86_64
 meta import VerifiedGarbage.Proof.Framework.Contract
@@ -424,14 +426,18 @@ theorem ecbEncrypt_scrubbed.body :
     .sse [(16, 69)] ecbEncryptOut (RScrub.pubOk_nil _) residue.2.1.choose_spec
 
 /-- `ecbEncrypt_scrubbed.body` in a frame with a record. -/
+theorem ecbEncrypt_local : LocalContract X86_64.abi Spec.Seed.ecbSig fun n => Spec.Seed.ecbEncryptContract X86_64.abi n := by
+  unfold Spec.Seed.ecbEncryptContract
+  entry_local [Spec.Seed.ecbSig, X86_64.abi, List.length_take, List.length_drop, List.length_map, List.length_range]
+
 theorem ecbEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ecbEncrypt (Spec.Seed.ecbEncryptApi.contract X86_64.abi 1128) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := ecbEncryptCode) (n := 1112) ecbEncrypt_scrubbed.body ecbEncryptOut
-    ecbEncrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ecbEncrypt (Spec.Seed.ecbEncryptContract X86_64.abi (1112 + 8 * 1 + 16)) 0 :=
+  VG.X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.Seed.ecbEncryptContract X86_64.abi n) (c := ecbEncryptCode) (n := 1112) 1 []
+    ecbEncrypt_local ecbEncrypt_scrubbed.body ecbEncrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide) (by lit_decide)
+    (by unfold Spec.Seed.ecbEncryptContract; (try unfold Spec.Seed.ecbContract); exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem ecbEncrypt_spSafe : Impl.Seed.X86_64.Fn.ecbEncrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe ecbEncrypt_codeSp)
+  VG.X86_64.Scrub.framedRec_spSafe (scrubKs_spSafe ecbEncrypt_codeSp)
 
 theorem ecbDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1096 .rcx (Impl.Seed.X86_64.Shared.blockCall Impl.Seed.X86_64.Shared.roundCall .decrypt)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
@@ -448,14 +454,18 @@ theorem ecbDecrypt_scrubbed.body :
     .sse [(16, 69)] ecbDecryptOut (RScrub.pubOk_nil _) residue.2.2.1.choose_spec
 
 /-- `ecbDecrypt_scrubbed.body` in a frame with a record. -/
+theorem ecbDecrypt_local : LocalContract X86_64.abi Spec.Seed.ecbSig fun n => Spec.Seed.ecbDecryptContract X86_64.abi n := by
+  unfold Spec.Seed.ecbDecryptContract
+  entry_local [Spec.Seed.ecbSig, X86_64.abi, List.length_take, List.length_drop, List.length_map, List.length_range]
+
 theorem ecbDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ecbDecrypt (Spec.Seed.ecbDecryptApi.contract X86_64.abi 1128) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := ecbDecryptCode) (n := 1112) ecbDecrypt_scrubbed.body ecbDecryptOut
-    ecbDecrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ecbDecrypt (Spec.Seed.ecbDecryptContract X86_64.abi (1112 + 8 * 1 + 16)) 0 :=
+  VG.X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.Seed.ecbDecryptContract X86_64.abi n) (c := ecbDecryptCode) (n := 1112) 1 []
+    ecbDecrypt_local ecbDecrypt_scrubbed.body ecbDecrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide) (by lit_decide)
+    (by unfold Spec.Seed.ecbDecryptContract; (try unfold Spec.Seed.ecbContract); exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem ecbDecrypt_spSafe : Impl.Seed.X86_64.Fn.ecbDecrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe ecbDecrypt_codeSp)
+  VG.X86_64.Scrub.framedRec_spSafe (scrubKs_spSafe ecbDecrypt_codeSp)
 
 theorem cbcEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cbcEncryptChained Impl.Seed.X86_64.Shared.roundCall)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
@@ -472,14 +482,18 @@ theorem cbcEncrypt_scrubbed.body :
     .sse [(16, 97)] cbcEncryptOut (RScrub.pubOk_nil _) residue.2.2.2.1.choose_spec
 
 /-- `cbcEncrypt_scrubbed.body` in a frame with a record. -/
+theorem cbcEncrypt_local : LocalContract X86_64.abi Spec.Seed.cbcChainedSig fun n => Spec.Seed.cbcEncryptChainedContract X86_64.abi n := by
+  unfold Spec.Seed.cbcEncryptChainedContract
+  entry_local [Spec.Seed.cbcChainedSig, X86_64.abi, List.length_take, List.length_drop, List.length_map, List.length_range]
+
 theorem cbcEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cbcEncrypt (Spec.Seed.cbcEncryptChainedApi.contract X86_64.abi 1576) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := cbcEncryptCode) (n := 1560) cbcEncrypt_scrubbed.body cbcEncryptOut
-    cbcEncrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cbcEncrypt (Spec.Seed.cbcEncryptChainedContract X86_64.abi (1560 + 8 * 1 + 16)) 0 :=
+  VG.X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.Seed.cbcEncryptChainedContract X86_64.abi n) (c := cbcEncryptCode) (n := 1560) 1 []
+    cbcEncrypt_local cbcEncrypt_scrubbed.body cbcEncrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide) (by lit_decide)
+    (by unfold Spec.Seed.cbcEncryptChainedContract; (try unfold Spec.Seed.ecbContract); exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem cbcEncrypt_spSafe : Impl.Seed.X86_64.Fn.cbcEncrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cbcEncrypt_codeSp)
+  VG.X86_64.Scrub.framedRec_spSafe (scrubKs_spSafe cbcEncrypt_codeSp)
 
 theorem cbcDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cbcDecryptChained Impl.Seed.X86_64.Shared.roundCall)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
@@ -496,14 +510,18 @@ theorem cbcDecrypt_scrubbed.body :
     .sse [(16, 97)] cbcDecryptOut (RScrub.pubOk_nil _) residue.2.2.2.2.1.choose_spec
 
 /-- `cbcDecrypt_scrubbed.body` in a frame with a record. -/
+theorem cbcDecrypt_local : LocalContract X86_64.abi Spec.Seed.cbcChainedSig fun n => Spec.Seed.cbcDecryptChainedContract X86_64.abi n := by
+  unfold Spec.Seed.cbcDecryptChainedContract
+  entry_local [Spec.Seed.cbcChainedSig, X86_64.abi, List.length_take, List.length_drop, List.length_map, List.length_range]
+
 theorem cbcDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cbcDecrypt (Spec.Seed.cbcDecryptChainedApi.contract X86_64.abi 1576) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := cbcDecryptCode) (n := 1560) cbcDecrypt_scrubbed.body cbcDecryptOut
-    cbcDecrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cbcDecrypt (Spec.Seed.cbcDecryptChainedContract X86_64.abi (1560 + 8 * 1 + 16)) 0 :=
+  VG.X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.Seed.cbcDecryptChainedContract X86_64.abi n) (c := cbcDecryptCode) (n := 1560) 1 []
+    cbcDecrypt_local cbcDecrypt_scrubbed.body cbcDecrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide) (by lit_decide)
+    (by unfold Spec.Seed.cbcDecryptChainedContract; (try unfold Spec.Seed.ecbContract); exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem cbcDecrypt_spSafe : Impl.Seed.X86_64.Fn.cbcDecrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cbcDecrypt_codeSp)
+  VG.X86_64.Scrub.framedRec_spSafe (scrubKs_spSafe cbcDecrypt_codeSp)
 
 theorem cfbEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cfbEncrypt Impl.Seed.X86_64.Shared.roundCall)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
@@ -520,14 +538,18 @@ theorem cfbEncrypt_scrubbed.body :
     .sse [(16, 97)] cfbEncryptOut (RScrub.pubOk_nil _) residue.2.2.2.2.2.1.choose_spec
 
 /-- `cfbEncrypt_scrubbed.body` in a frame with a record. -/
+theorem cfbEncrypt_local : LocalContract X86_64.abi Spec.Seed.cfbSig fun n => Spec.Seed.cfbEncryptContract X86_64.abi n := by
+  unfold Spec.Seed.cfbEncryptContract
+  entry_local [Spec.Seed.cfbSig, X86_64.abi, List.length_take, List.length_drop, List.length_map, List.length_range]
+
 theorem cfbEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbEncrypt (Spec.Seed.cfbEncryptApi.contract X86_64.abi 1576) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := cfbEncryptCode) (n := 1560) cfbEncrypt_scrubbed.body cfbEncryptOut
-    cfbEncrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbEncrypt (Spec.Seed.cfbEncryptContract X86_64.abi (1560 + 8 * 1 + 16)) 0 :=
+  VG.X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.Seed.cfbEncryptContract X86_64.abi n) (c := cfbEncryptCode) (n := 1560) 1 []
+    cfbEncrypt_local cfbEncrypt_scrubbed.body cfbEncrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide) (by lit_decide)
+    (by unfold Spec.Seed.cfbEncryptContract; (try unfold Spec.Seed.ecbContract); exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem cfbEncrypt_spSafe : Impl.Seed.X86_64.Fn.cfbEncrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cfbEncrypt_codeSp)
+  VG.X86_64.Scrub.framedRec_spSafe (scrubKs_spSafe cfbEncrypt_codeSp)
 
 theorem cfbEncryptFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cfbEncryptFinal Impl.Seed.X86_64.Shared.roundCall)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
@@ -544,14 +566,18 @@ theorem cfbEncryptFinal_scrubbed.body :
     .sse [(16, 97)] cfbEncryptFinalOut (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.1.choose_spec
 
 /-- `cfbEncryptFinal_scrubbed.body` in a frame with a record. -/
+theorem cfbEncryptFinal_local : LocalContract X86_64.abi Spec.Seed.cfbFinalSig fun n => Spec.Seed.cfbEncryptFinalContract X86_64.abi n := by
+  unfold Spec.Seed.cfbEncryptFinalContract
+  entry_local [Spec.Seed.cfbFinalSig, X86_64.abi, List.length_take, List.length_drop, List.length_map, List.length_range]
+
 theorem cfbEncryptFinal_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbEncryptFinal (Spec.Seed.cfbEncryptFinalApi.contract X86_64.abi 1576) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := cfbEncryptFinalCode) (n := 1560) cfbEncryptFinal_scrubbed.body cfbEncryptFinalOut
-    cfbEncryptFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbEncryptFinal (Spec.Seed.cfbEncryptFinalContract X86_64.abi (1560 + 8 * 1 + 16)) 0 :=
+  VG.X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.Seed.cfbEncryptFinalContract X86_64.abi n) (c := cfbEncryptFinalCode) (n := 1560) 1 []
+    cfbEncryptFinal_local cfbEncryptFinal_scrubbed.body cfbEncryptFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide) (by lit_decide)
+    (by unfold Spec.Seed.cfbEncryptFinalContract; (try unfold Spec.Seed.ecbContract); exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem cfbEncryptFinal_spSafe : Impl.Seed.X86_64.Fn.cfbEncryptFinal.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cfbEncryptFinal_codeSp)
+  VG.X86_64.Scrub.framedRec_spSafe (scrubKs_spSafe cfbEncryptFinal_codeSp)
 
 theorem cfbDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cfbDecrypt Impl.Seed.X86_64.Shared.roundCall)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
@@ -568,14 +594,18 @@ theorem cfbDecrypt_scrubbed.body :
     .sse [(16, 97)] cfbDecryptOut (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.1.choose_spec
 
 /-- `cfbDecrypt_scrubbed.body` in a frame with a record. -/
+theorem cfbDecrypt_local : LocalContract X86_64.abi Spec.Seed.cfbSig fun n => Spec.Seed.cfbDecryptContract X86_64.abi n := by
+  unfold Spec.Seed.cfbDecryptContract
+  entry_local [Spec.Seed.cfbSig, X86_64.abi, List.length_take, List.length_drop, List.length_map, List.length_range]
+
 theorem cfbDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbDecrypt (Spec.Seed.cfbDecryptApi.contract X86_64.abi 1576) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := cfbDecryptCode) (n := 1560) cfbDecrypt_scrubbed.body cfbDecryptOut
-    cfbDecrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbDecrypt (Spec.Seed.cfbDecryptContract X86_64.abi (1560 + 8 * 1 + 16)) 0 :=
+  VG.X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.Seed.cfbDecryptContract X86_64.abi n) (c := cfbDecryptCode) (n := 1560) 1 []
+    cfbDecrypt_local cfbDecrypt_scrubbed.body cfbDecrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide) (by lit_decide)
+    (by unfold Spec.Seed.cfbDecryptContract; (try unfold Spec.Seed.ecbContract); exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem cfbDecrypt_spSafe : Impl.Seed.X86_64.Fn.cfbDecrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cfbDecrypt_codeSp)
+  VG.X86_64.Scrub.framedRec_spSafe (scrubKs_spSafe cfbDecrypt_codeSp)
 
 theorem cfbDecryptFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cfbDecryptFinal Impl.Seed.X86_64.Shared.roundCall)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
@@ -592,14 +622,18 @@ theorem cfbDecryptFinal_scrubbed.body :
     .sse [(16, 97)] cfbDecryptFinalOut (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.1.choose_spec
 
 /-- `cfbDecryptFinal_scrubbed.body` in a frame with a record. -/
+theorem cfbDecryptFinal_local : LocalContract X86_64.abi Spec.Seed.cfbFinalSig fun n => Spec.Seed.cfbDecryptFinalContract X86_64.abi n := by
+  unfold Spec.Seed.cfbDecryptFinalContract
+  entry_local [Spec.Seed.cfbFinalSig, X86_64.abi, List.length_take, List.length_drop, List.length_map, List.length_range]
+
 theorem cfbDecryptFinal_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbDecryptFinal (Spec.Seed.cfbDecryptFinalApi.contract X86_64.abi 1576) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := cfbDecryptFinalCode) (n := 1560) cfbDecryptFinal_scrubbed.body cfbDecryptFinalOut
-    cfbDecryptFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbDecryptFinal (Spec.Seed.cfbDecryptFinalContract X86_64.abi (1560 + 8 * 1 + 16)) 0 :=
+  VG.X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.Seed.cfbDecryptFinalContract X86_64.abi n) (c := cfbDecryptFinalCode) (n := 1560) 1 []
+    cfbDecryptFinal_local cfbDecryptFinal_scrubbed.body cfbDecryptFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide) (by lit_decide)
+    (by unfold Spec.Seed.cfbDecryptFinalContract; (try unfold Spec.Seed.ecbContract); exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem cfbDecryptFinal_spSafe : Impl.Seed.X86_64.Fn.cfbDecryptFinal.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cfbDecryptFinal_codeSp)
+  VG.X86_64.Scrub.framedRec_spSafe (scrubKs_spSafe cfbDecryptFinal_codeSp)
 
 theorem ofb_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.ofb Impl.Seed.X86_64.Shared.roundCall)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
@@ -616,14 +650,18 @@ theorem ofb_scrubbed.body :
     .sse [(16, 97)] ofbOut (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.2.1.choose_spec
 
 /-- `ofb_scrubbed.body` in a frame with a record. -/
+theorem ofb_local : LocalContract X86_64.abi Spec.Seed.ofbSig fun n => Spec.Seed.ofbContract X86_64.abi n := by
+  unfold Spec.Seed.ofbContract
+  entry_local [Spec.Seed.ofbSig, X86_64.abi, List.length_take, List.length_drop, List.length_map, List.length_range]
+
 theorem ofb_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ofb (Spec.Seed.ofbApi.contract X86_64.abi 1576) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := ofbCode) (n := 1560) ofb_scrubbed.body ofbOut
-    ofb_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ofb (Spec.Seed.ofbContract X86_64.abi (1560 + 8 * 1 + 16)) 0 :=
+  VG.X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.Seed.ofbContract X86_64.abi n) (c := ofbCode) (n := 1560) 1 []
+    ofb_local ofb_scrubbed.body ofb_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide) (by lit_decide)
+    (by unfold Spec.Seed.ofbContract; (try unfold Spec.Seed.ecbContract); exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem ofb_spSafe : Impl.Seed.X86_64.Fn.ofb.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe ofb_codeSp)
+  VG.X86_64.Scrub.framedRec_spSafe (scrubKs_spSafe ofb_codeSp)
 
 theorem ofbFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.ofbFinal Impl.Seed.X86_64.Shared.roundCall)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
@@ -640,12 +678,16 @@ theorem ofbFinal_scrubbed.body :
     .sse [(16, 97)] ofbFinalOut (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.2.2.choose_spec
 
 /-- `ofbFinal_scrubbed.body` in a frame with a record. -/
+theorem ofbFinal_local : LocalContract X86_64.abi Spec.Seed.ofbFinalSig fun n => Spec.Seed.ofbFinalContract X86_64.abi n := by
+  unfold Spec.Seed.ofbFinalContract
+  entry_local [Spec.Seed.ofbFinalSig, X86_64.abi, List.length_take, List.length_drop, List.length_map, List.length_range]
+
 theorem ofbFinal_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ofbFinal (Spec.Seed.ofbFinalApi.contract X86_64.abi 1576) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := ofbFinalCode) (n := 1560) ofbFinal_scrubbed.body ofbFinalOut
-    ofbFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ofbFinal (Spec.Seed.ofbFinalContract X86_64.abi (1560 + 8 * 1 + 16)) 0 :=
+  VG.X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.Seed.ofbFinalContract X86_64.abi n) (c := ofbFinalCode) (n := 1560) 1 []
+    ofbFinal_local ofbFinal_scrubbed.body ofbFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide) (by lit_decide)
+    (by unfold Spec.Seed.ofbFinalContract; (try unfold Spec.Seed.ecbContract); exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem ofbFinal_spSafe : Impl.Seed.X86_64.Fn.ofbFinal.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe ofbFinal_codeSp)
+  VG.X86_64.Scrub.framedRec_spSafe (scrubKs_spSafe ofbFinal_codeSp)
 end VG.Proof.Seed.X86_64.Scrub

@@ -5,6 +5,8 @@
 // gives.
 
 vg_seed_decrypt_blocks:
+	push rbp
+	mov rbp, rsp
 	mov r9, rcx
 	mov QWORD PTR [r9+1000], rbx
 	mov QWORD PTR [r9+1008], r12
@@ -106,5 +108,6 @@ vg_seed_decrypt_blocks:
 	mov r13, QWORD PTR [r9+1016]
 	mov r14, QWORD PTR [r9+1024]
 	mov r15, QWORD PTR [r9+1032]
+	pop rbp
 	ret
 	.p2align 6
