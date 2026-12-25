@@ -2079,6 +2079,10 @@ pub(crate) mod vg_keccak_f1600x4_avx2;
 pub(crate) mod vg_keccak_f1600x4_avx512vl;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem_kg8_avx512.rs"]
+pub(crate) mod vg_mlkem_kg8_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem16_sample_hashe_vbmi2.rs"]
 pub(crate) mod vg_mlkem16_sample_hashe_vbmi2;
 
