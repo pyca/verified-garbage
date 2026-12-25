@@ -80,7 +80,7 @@ def vuses : VOp → Nat
   | .sha256su0 d n | .sha512su0 d n | .sm4e d n | .xarS d n _ => v2 d n
   | .cmeq _ d n m | .cmp _ _ d n m | .bsel _ d n m | .logic _ d n m | .add _ d n m | .sub _ d n m | .ext d n m _ | .addpB d n m | .cmtstB d n m | .ushl _ d n m
   | .perm _ _ d n m | .tbl d n m | .tbl8 d n m | .umull _ d n m | .umlal _ d n m | .umullH _ d n m | .umlalH _ d n m | .smlalH _ d n m | .smull _ d n m | .smlal _ d n m | .mul d n m
-  | .mla d n m | .mls d n m | .sqdmulh d n m | .umin d n m | .uminB d n m | .umaxB d n m | .uaddw _ d n m | .mulH _ d n m | .mulHE _ d n m _ | .pmull _ d n m
+  | .mla d n m | .mls d n m | .sqdmulh d n m | .umin d n m | .uminB d n m | .umaxB d n m | .uaddw _ d n m | .mulH _ d n m | .mulHE _ d n m _ | .smullE d n m _ | .smlalE d n m _ | .pmull _ d n m
   | .pmull8 _ d n m | .sha1 _ d n m | .sha1su0 d n m | .sha256h d n m | .sha256h2 d n m | .sha256su1 d n m
   | .sha512h d n m | .sha512h2 d n m | .sha512su1 d n m | .sm4ekey d n m | .sm3tt _ d n m _ | .sm3partw1 d n m
   | .sm3partw2 d n m | .rax1 d n m | .xar d n m _ => v3 d n m
@@ -94,7 +94,7 @@ def uses : Instr → Nat
   | .cmp32 n m | .addShift _ _ _ n m _ | .subShift _ _ _ n m _ | .addsShift _ _ _ n m _ | .subsShift _ _ _ n m _ | .cmpShift _ _ n m _ | .logicShift _ _ _ _ n m _
   | .bic _ _ n m | .shiftv _ _ _ n m | .bfxil n m _ _ | .ldrR _ _ n m _ | .ldrshR _ n m => g2 n m
   | .adcs _ _ n m | .sbcs _ _ n m | .adc _ _ n m | .sbc _ _ n m | .csel _ _ n m | .cselc _ _ n m _
-  | .csinc _ _ n m _ | .csneg _ _ n m _ => Nat.lor FL (g2 n m)
+  | .csinc _ _ n m _ | .csneg _ _ n m _ | .csinv _ _ n m _ => Nat.lor FL (g2 n m)
   | .cset .. => FL
   | .ccmp _ n _ _ _ | .cselz _ n _ | .cselZr _ n _ => Nat.lor FL (gb n)
   | .ccmpR _ n m _ _ => Nat.lor FL (g2 n m)
@@ -130,7 +130,7 @@ def defs : Instr → Nat
   | .tst .. | .tstImm .. | .cmp .. | .cmpImm .. | .cmnImm .. | .ccmp .. | .ccmpR .. | .cmp32 .. | .cmpImm32 .. | .cmpImm12 ..
   | .cmpShift .. => FL
   | .add _ d _ _ | .sub _ d _ _ | .adc _ d _ _ | .sbc _ d _ _ | .csel _ d _ _ | .cselc _ d _ _ _
-  | .csinc _ d _ _ _ | .csneg _ d _ _ _ | .cset d _ | .cselz d _ _ | .cselZr d _ _ | .addZr d _ | .subZr d _ | .adrSym d _ | .addImm _ d _ _ | .subImm _ d _ _ | .andImm d _ _ _ _ | .logic _ _ d _ _ | .logicRor _ _ d _ _ _
+  | .csinc _ d _ _ _ | .csneg _ d _ _ _ | .csinv _ d _ _ _ | .cset d _ | .cselz d _ _ | .cselZr d _ _ | .addZr d _ | .subZr d _ | .adrSym d _ | .addImm _ d _ _ | .subImm _ d _ _ | .andImm d _ _ _ _ | .logic _ _ d _ _ | .logicRor _ _ d _ _ _
   | .bicRor _ d _ _ _ | .ror _ d _ _ | .extr _ d _ _ _ | .lsr _ d _ _ | .lsl _ d _ _ | .madd _ d _ _ _ | .mul _ d _ _
   | .umulh d _ _ | .umaddl d _ _ _ | .umull d _ _ | .clz _ d _ | .rbit _ d _ | .rev32 d _ | .rev d _ | .movz _ d _ _ | .movn _ d _ _
   | .movk _ d _ _ | .ldr _ d _ _ | .ldrb d _ _ | .ldrSp d _ | .ldrbSp d _ | .addSp d _ | .subSp d _ | .ldrTbl _ d _ _ _ _ | .umov _ d _ _ | .umovH d _ _ | .umovB d _ _ | .fmovXD d _ | .fmovWS d _
@@ -907,7 +907,7 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     simp only [reduceExec, State.read, h.g hn, h.g hm, hh] at he ⊢
     cases he
     exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
-  case csneg sz d n m cond | csinc sz d n m cond =>
+  case csneg sz d n m cond | csinv sz d n m cond | csinc sz d n m cond =>
     obtain ⟨hf, hc⟩ := Clean.lor hc
     obtain ⟨hn, hm⟩ := Clean.lor hc
     obtain ⟨c, n', z, v⟩ := h.f hf

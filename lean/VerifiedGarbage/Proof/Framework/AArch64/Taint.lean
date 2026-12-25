@@ -58,7 +58,7 @@ def stepFn : Instr → Step
     some (set τ d (pub τ n && pub τ m))⟩
   -- This register-only domain conservatively treats the carry as secret.
   | .adcs _ d _ _ | .sbcs _ d _ _ | .adc _ d _ _ | .sbc _ d _ _ | .csel _ d _ _
-  | .cselc _ d _ _ _ | .csinc _ d _ _ _ | .csneg _ d _ _ _ | .cset d _ | .cselz d _ _ | .cselZr d _ _ => ⟨fun τ =>
+  | .cselc _ d _ _ _ | .csinc _ d _ _ _ | .csneg _ d _ _ _ | .csinv _ d _ _ _ | .cset d _ | .cselz d _ _ | .cselZr d _ _ => ⟨fun τ =>
     some (set τ d false)⟩
   -- Writing only the flags.
   | .tst .. | .tstImm .. | .cmp .. | .cmpImm .. | .cmnImm .. | .ccmp .. | .ccmpR .. | .cmp32 .. | .cmpImm32 .. | .cmpImm12 ..
@@ -220,7 +220,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write sz d (p := false) (fun h => absurd h Bool.false_ne_true)⟩
-  | cselc sz d n m cond | csinc sz d n m cond | csneg sz d n m cond =>
+  | cselc sz d n m cond | csinc sz d n m cond | csneg sz d n m cond | csinv sz d n m cond =>
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write sz d (p := false) (fun h => absurd h Bool.false_ne_true)⟩

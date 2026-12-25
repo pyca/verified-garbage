@@ -93,7 +93,7 @@ def VLogicOp.name : VLogicOp → String
 
 def VShiftOp.name : VShiftOp → String
   | .shl => "shl" | .ushr => "ushr" | .sri => "sri" | .sli => "sli" | .sshr => "sshr"
-  | .usra => "usra"
+  | .usra => "usra" | .ssra => "ssra"
 
 def VSelOp.name : VSelOp → String
   | .bsl => "bsl" | .bit => "bit" | .bif => "bif"
@@ -296,6 +296,8 @@ def VOp.insn : VOp → Ins
   | .smlal true d n m => .op "smlal2" [.vec d "2d", .vec n "4s", .vec m "4s"]
   | .smlalH false d n m => .op "smlal" [.vec d "4s", .vec n "4h", .vec m "4h"]
   | .smlalH true d n m => .op "smlal2" [.vec d "4s", .vec n "8h", .vec m "8h"]
+  | .smullE d n m i => .op "smull" [.vec d "2d", .vec n "2s", .elem m "s" i]
+  | .smlalE d n m i => .op "smlal" [.vec d "2d", .vec n "2s", .elem m "s" i]
   | .uaddw false d n m => .op "uaddw" [.vec d "8h", .vec n "8h", .vec m "8b"]
   | .uaddw true d n m => .op "uaddw2" [.vec d "8h", .vec n "8h", m.ob]
   | .mul d n m => .op "mul" [.vec d "4s", .vec n "4s", .vec m "4s"]
@@ -388,6 +390,7 @@ def Instr.ins : Instr → List Ins
   | .cselZr d m cond => [.op "csel" [d.ox, .xzr, m.ox, .cond cond]]
   | .csinc sz d n m cond => [.op "csinc" [.gpr d sz, .gpr n sz, .gpr m sz, .cond cond]]
   | .csneg sz d n m cond => [.op "csneg" [.gpr d sz, .gpr n sz, .gpr m sz, .cond cond]]
+  | .csinv sz d n m cond => [.op "csinv" [.gpr d sz, .gpr n sz, .gpr m sz, .cond cond]]
   | .cset d cond => [.op "cset" [d.ox, .cond cond]]
   | .adrSym d name => [.op "adrp" [d.ox, .raw name], .op "add" [d.ox, d.ox, .raw s!":lo12:{name}"]]
   | .addImm sz d n imm => [.op "add" [.gpr d sz, .gpr n sz, .imm imm]]

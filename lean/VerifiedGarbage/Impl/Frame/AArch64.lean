@@ -50,7 +50,7 @@ the frame pointer: it does the same whatever they are. -/
 def plainI : Instr → Bool
   | .ldrSp .. | .ldrbSp .. | .ldpSp .. | .strSp .. | .strbSp .. | .addSp .. | .subSp .. => false
   | .add _ d n m | .sub _ d n m | .adds _ d n m | .adcs _ d n m | .subs _ d n m | .sbcs _ d n m | .adc _ d n m
-  | .sbc _ d n m | .csel _ d n m | .cselc _ d n m _ | .csinc _ d n m _ | .csneg _ d n m _ | .logic _ _ d n m | .logicRor _ _ d n m _
+  | .sbc _ d n m | .csel _ d n m | .cselc _ d n m _ | .csinc _ d n m _ | .csneg _ d n m _ | .csinv _ d n m _ | .logic _ _ d n m | .logicRor _ _ d n m _
   | .bicRor _ d n m _ | .extr _ d n m _ | .mul _ d n m | .umulh d n m | .umull d n m | .ldp d n m _ | .ldpPost d n m _
   | .stp d n m _ | .addShift _ _ d n m _ | .subShift _ _ d n m _ | .addsShift _ _ d n m _ | .subsShift _ _ d n m _ | .logicShift _ _ _ d n m _ | .bic _ d n m
   | .shiftv _ _ d n m | .ldrR _ d n m _ | .ldrshR d n m | .strR _ d n m _ => !(d.isFp || n.isFp || m.isFp)

@@ -204,7 +204,7 @@ def VOp.encode : VOp → Option Nat
   | .cmtstB d n m => some (v3 0x4E208C00 d n m)
   | .ushl a d n m => some (v3 (0x6E204400 ||| vsize a * 2 ^ 22) d n m)
   -- "SHL", "SLI": `immh:immb = esize + shift`, `shift < esize`; "USHR",
-  -- "SRI", "SSHR", "USRA": `immh:immb = 2 * esize - shift`, `1 ≤ shift ≤ esize`.
+  -- "SRI", "SSHR", "USRA", "SSRA": `immh:immb = 2 * esize - shift`, `1 ≤ shift ≤ esize`.
   | .shift op a d n sh =>
     let e := a.esize
     let left := fun (base : Nat) => if sh < e then some (v2 (base ||| (e + sh) * 2 ^ 16) d n) else none
@@ -217,6 +217,7 @@ def VOp.encode : VOp → Option Nat
     | .sri => right 0x6F004400
     | .sshr => right 0x4F000400
     | .usra => right 0x6F001400
+    | .ssra => right 0x4F001400
   -- "EXT": `0 Q 101110 00 0 Rm 0 imm4 0 Rn Rd`, `imm < 16`.
   | .ext d n m imm => if imm < 16 then some (v3 (0x6E000000 ||| imm * 2 ^ 11) d n m) else none
   -- "REV32", "REV64".
@@ -248,6 +249,13 @@ def VOp.encode : VOp → Option Nat
   | .smull hi d n m => some (v3 (if hi then 0x4EA0C000 else 0x0EA0C000) d n m)
   | .smlal hi d n m => some (v3 (if hi then 0x4EA08000 else 0x0EA08000) d n m)
   | .smlalH hi d n m => some (v3 (if hi then 0x4E608000 else 0x0E608000) d n m)
+  -- "SMULL, SMULL2 (by element)": `0 Q 0 01111 size L M Rm 1010 H 0 Rn Rd`, and "SMLAL,
+  -- SMLAL2 (by element)": `… 0010 H 0 Rn Rd`; `size = 10`: the register `M:Rm` (bits
+  -- 20–16), the index `H:L` (bits 11, 21).
+  | .smullE d n m i =>
+    if i < 4 then some (v3 (0x0F80A000 ||| (i >>> 1) * 2 ^ 11 ||| (i % 2) * 2 ^ 21) d n m) else none
+  | .smlalE d n m i =>
+    if i < 4 then some (v3 (0x0F802000 ||| (i >>> 1) * 2 ^ 11 ||| (i % 2) * 2 ^ 21) d n m) else none
   -- "UADDW, UADDW2": `0 Q 1 01110 size 1 Rm 0001 00 Rn Rd`, `size = 00`.
   | .uaddw hi d n m => some (v3 (if hi then 0x6E201000 else 0x2E201000) d n m)
   -- "MUL (vector)", "MLA (vector)", "MLS (vector)", "SQDMULH (vector)",
@@ -354,13 +362,14 @@ def Instr.encode : Instr → Option (List Nat)
   | .sbc sz d n m => some [0x5A000000 ||| sf sz ||| rdnm d.index n.index m.index]
   | .sbcs sz d n m => some [0x7A000000 ||| sf sz ||| rdnm d.index n.index m.index]
   -- "CSEL": `sf 0 0 11010100 Rm cond 00 Rn Rd`; "CSINC": `… 01 Rn Rd`; "CSNEG": `sf 1 0 11010100 Rm
-  -- cond 01 Rn Rd`.
+  -- cond 01 Rn Rd`; "CSINV": `… 00 Rn Rd`.
   | .csel sz d n m => some [0x1A800000 ||| sf sz ||| cond .hs * 2 ^ 12 ||| rdnm d.index n.index m.index]
   | .cselc sz d n m c => some [0x1A800000 ||| sf sz ||| cond c * 2 ^ 12 ||| rdnm d.index n.index m.index]
   | .cselz d n c => some [0x1A800000 ||| sf .x ||| cond c * 2 ^ 12 ||| rdnm d.index n.index r31]
   | .cselZr d m c => some [0x1A800000 ||| sf .x ||| cond c * 2 ^ 12 ||| rdnm d.index r31 m.index]
   | .csinc sz d n m c => some [0x1A800400 ||| sf sz ||| cond c * 2 ^ 12 ||| rdnm d.index n.index m.index]
   | .csneg sz d n m c => some [0x5A800400 ||| sf sz ||| cond c * 2 ^ 12 ||| rdnm d.index n.index m.index]
+  | .csinv sz d n m c => some [0x5A800000 ||| sf sz ||| cond c * 2 ^ 12 ||| rdnm d.index n.index m.index]
   -- "CSET": CSINC (`sf 0 0 11010100 Rm cond 0 1 Rn Rd`) with `Rn = Rm = 31`
   -- and the inverse condition, which differs in the lowest bit.
   | .cset d c => some [0x1A800400 ||| sf .x ||| (cond c ^^^ 1) * 2 ^ 12 ||| rdnm d.index r31 r31]

@@ -183,11 +183,11 @@ def Opnd.simd : Opnd → Bool
   | _ => false
 
 /-- The Advanced SIMD instructions Go 1.27's assembler does not have, the
-oldest Go the module supports (`go/go.mod`): `sqdmulh` and `sqrdmulh`, `movi`
-(which Go 1.28 has), and the SM3 and SM4 instructions. Of the others, it has
+oldest Go the module supports (`go/go.mod`): `sqdmulh` and `sqrdmulh`, `ssra`,
+`movi` (which Go 1.28 has), and the SM3 and SM4 instructions. Of the others, it has
 no form by element but `VDUP`'s and `VMOV`'s (`Ins.go`). -/
 def goMissing : List String :=
-  ["sqdmulh", "sqrdmulh", "movi", "sm4e", "sm4ekey", "sm3ss1", "sm3tt1a",
+  ["sqdmulh", "sqrdmulh", "ssra", "movi", "sm4e", "sm4ekey", "sm3ss1", "sm3tt1a",
     "sm3tt1b", "sm3tt2a", "sm3tt2b", "sm3partw1", "sm3partw2"]
 
 /-- Whether an Advanced SIMD mnemonic is Go's without the prefix `V`. -/
@@ -216,7 +216,7 @@ def Ins.go (i : Ins) : Option String := do
     let gs ← ops.mapM Opnd.go
     match m, ops, gs with
     -- `CSEL cond, Rn, Rm, Rd` is `csel d, n, m, cond`.
-    | "csel", _, d :: s | "csinc", _, d :: s | "csneg", _, d :: s =>
+    | "csel", _, d :: s | "csinc", _, d :: s | "csneg", _, d :: s | "csinv", _, d :: s =>
       return line (m.toUpper ++ w) (s.getLast! :: s.dropLast ++ [d])
     -- `CCMP cond, Rn, $imm, $nzcv` is `ccmp n, #imm, #nzcv, cond`.
     | "ccmp", _, s => return line ("CCMP" ++ w) (s.getLast! :: s.dropLast)

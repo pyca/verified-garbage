@@ -147,6 +147,9 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard go (.vop (.dupE .s4 .v2 .v1 0)) = ["VDUP V1.S[0], V2.S4"]
 #guard go (.vop (.sqdmulh .v4 .v7 .v19)) = ["WORD $0x4eb3b4e4\t// sqdmulh v4.4s, v7.4s, v19.4s"]
 #guard go (.vop (.mulHE .mul .v5 .v24 .v0 2)) = ["WORD $0x4f608305\t// mul v5.8h, v24.8h, v0.h[2]"]
+#guard go (.vop (.smullE .v2 .v26 .v0 1)) = ["WORD $0x0fa0a342\t// smull v2.2d, v26.2s, v0.s[1]"]
+#guard go (.vop (.shift .ssra .d2 .v4 .v2 30)) = ["WORD $0x4f621444\t// ssra v4.2d, v2.2d, #30"]
+#guard go (.csinv .x .x4 .x20 .x19 .ge) = ["CSINV GE, R20, R19, R4"]
 #guard go (.vop (.movi0 .v19)) = ["WORD $0x6f00e413\t// movi v19.2d, #0"]
 -- Go's assembler refuses a zero immediate of `MOVZ`, `MOVN` and `MOVK`, and
 -- a pair of one register twice.

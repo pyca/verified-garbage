@@ -190,6 +190,73 @@ def flagsAfter (f : Nat) (a b : BitVec 64) (i : Instr) : Option Nat := (exec i (
 #guard (run 15 0x0123456789abcdef 0xfedcba9876543210 (.csneg .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdf0
 #guard (run 15 0x0123456789abcdef 0xfedcba9876543210 (.csneg .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdf0
 
+-- CSINV, computed under `qemu-aarch64`, and its words by `aarch64-linux-gnu-as`.
+#guard (run 0 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ge)).map (·.1) == some 0x0123456789abcdef
+#guard (run 0 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdef
+#guard (run 0 0x0123456789abcdef 0xfedcba9876543210 (.csinv .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdef
+#guard (run 1 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ge)).map (·.1) == some 0x0123456789abcdef
+#guard (run 1 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdef
+#guard (run 1 0x0123456789abcdef 0xfedcba9876543210 (.csinv .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdef
+#guard (run 2 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ge)).map (·.1) == some 0x0123456789abcdef
+#guard (run 2 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdef
+#guard (run 2 0x0123456789abcdef 0xfedcba9876543210 (.csinv .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdef
+#guard (run 3 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ge)).map (·.1) == some 0x0123456789abcdef
+#guard (run 3 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdef
+#guard (run 3 0x0123456789abcdef 0xfedcba9876543210 (.csinv .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdef
+#guard (run 4 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ge)).map (·.1) == some 0x0123456789abcdef
+#guard (run 4 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdef
+#guard (run 4 0x0123456789abcdef 0xfedcba9876543210 (.csinv .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdef
+#guard (run 5 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ge)).map (·.1) == some 0x0123456789abcdef
+#guard (run 5 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdef
+#guard (run 5 0x0123456789abcdef 0xfedcba9876543210 (.csinv .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdef
+#guard (run 6 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ge)).map (·.1) == some 0x0123456789abcdef
+#guard (run 6 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdef
+#guard (run 6 0x0123456789abcdef 0xfedcba9876543210 (.csinv .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdef
+#guard (run 7 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ge)).map (·.1) == some 0x0123456789abcdef
+#guard (run 7 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdef
+#guard (run 7 0x0123456789abcdef 0xfedcba9876543210 (.csinv .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdef
+#guard (run 8 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ge)).map (·.1) == some 0x0123456789abcdef
+#guard (run 8 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdef
+#guard (run 8 0x0123456789abcdef 0xfedcba9876543210 (.csinv .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdef
+#guard (run 9 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ge)).map (·.1) == some 0x0123456789abcdef
+#guard (run 9 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdef
+#guard (run 9 0x0123456789abcdef 0xfedcba9876543210 (.csinv .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdef
+#guard (run 10 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ge)).map (·.1) == some 0x0123456789abcdef
+#guard (run 10 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdef
+#guard (run 10 0x0123456789abcdef 0xfedcba9876543210 (.csinv .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdef
+#guard (run 11 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ge)).map (·.1) == some 0x0123456789abcdef
+#guard (run 11 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdef
+#guard (run 11 0x0123456789abcdef 0xfedcba9876543210 (.csinv .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdef
+#guard (run 12 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ge)).map (·.1) == some 0x0123456789abcdef
+#guard (run 12 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdef
+#guard (run 12 0x0123456789abcdef 0xfedcba9876543210 (.csinv .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdef
+#guard (run 13 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ge)).map (·.1) == some 0x0123456789abcdef
+#guard (run 13 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdef
+#guard (run 13 0x0123456789abcdef 0xfedcba9876543210 (.csinv .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdef
+#guard (run 14 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ge)).map (·.1) == some 0x0123456789abcdef
+#guard (run 14 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdef
+#guard (run 14 0x0123456789abcdef 0xfedcba9876543210 (.csinv .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdef
+#guard (run 15 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ge)).map (·.1) == some 0x0123456789abcdef
+#guard (run 15 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ne)).map (·.1) == some 0x0123456789abcdef
+#guard (run 15 0x0123456789abcdef 0xfedcba9876543210 (.csinv .w .x0 .x1 .x2 .lt)).map (·.1) == some 0x0000000089abcdef
+#guard (run 4 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .eq)).map (·.1) == some 0x0123456789abcdef
+#guard (run 2 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .hs)).map (·.1) == some 0x0123456789abcdef
+#guard (run 2 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .lo)).map (·.1) == some 0x0123456789abcdef
+#guard (run 8 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .mi)).map (·.1) == some 0x0123456789abcdef
+#guard (run 8 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .pl)).map (·.1) == some 0x0123456789abcdef
+#guard (run 1 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .vs)).map (·.1) == some 0x0123456789abcdef
+#guard (run 1 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .vc)).map (·.1) == some 0x0123456789abcdef
+#guard (run 2 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .hi)).map (·.1) == some 0x0123456789abcdef
+#guard (run 6 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .ls)).map (·.1) == some 0x0123456789abcdef
+#guard (run 9 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .gt)).map (·.1) == some 0x0123456789abcdef
+#guard (run 8 0x0123456789abcdef 0xfedcba9876543210 (.csinv .x .x0 .x1 .x2 .le)).map (·.1) == some 0x0123456789abcdef
+#guard Instr.asm (.csinv .x .x0 .x1 .x2 .ge) == ["csinv x0, x1, x2, ge"]
+#guard Instr.asm (.csinv .w .x3 .x4 .x5 .lt) == ["csinv w3, w4, w5, lt"]
+#guard Instr.encode (.csinv .x .x0 .x1 .x2 .ge) == some [0xDA82A020]
+#guard Instr.encode (.csinv .w .x3 .x4 .x5 .lt) == some [0x5A85B083]
+#guard Instr.requires (.csinv .x .x0 .x1 .x2 .lt) == []
+#guard dstOf (.csinv .x .x0 .x1 .x2 .ge) == some .x0
+
 -- Encodable immediates only.
 #guard exec (.ccmp .x .x1 32 0 .eq) (input 0 0 0) |>.isNone
 #guard exec (.ccmp .x .x1 0 16 .eq) (input 0 0 0) |>.isNone

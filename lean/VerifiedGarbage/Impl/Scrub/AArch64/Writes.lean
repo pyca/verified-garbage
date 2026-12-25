@@ -31,7 +31,7 @@ def dstOf : Instr → Option Reg
   | .ldrTbl _ d .. => some d
   | .ldrLrPost _ => some .x30
   | .ldurFp => some .x29
-  | .cselc _ d .. | .csinc _ d .. | .csneg _ d .. | .cset d _ | .cselz d _ _ | .cselZr d _ _ | .addZr d _ | .subZr d _ | .ldrbSp d _ | .subsImm d .. | .mov d _ | .movBitmask d .. | .movZr d | .ldrh d .. | .ldrsh d .. | .ldurh d .. => some d
+  | .cselc _ d .. | .csinc _ d .. | .csneg _ d .. | .csinv _ d .. | .cset d _ | .cselz d _ _ | .cselZr d _ _ | .addZr d _ | .subZr d _ | .ldrbSp d _ | .subsImm d .. | .mov d _ | .movBitmask d .. | .movZr d | .ldrh d .. | .ldrsh d .. | .ldurh d .. => some d
   | .subsImm32 d .. | .subsImm12 _ d .. | .addImm12 _ d .. | .subImm12 _ d .. | .addShift _ _ d .. | .subShift _ _ d .. | .addsShift _ _ d .. | .subsShift _ _ d ..
   | .logicShift _ _ _ d .. | .bic _ d .. | .andImm32 d .. | .andsImm d .. | .orrImm d .. | .eorImm d .. | .mov32 d _ | .neg d _ | .asr _ d ..
   | .shiftv _ _ d .. | .ubfx d .. | .bfxil d .. | .ldur _ d .. | .ldrR _ d .. | .ldrshR d _ _ => some d
@@ -88,7 +88,7 @@ def VOp.dst : VOp → VReg
   | .ext d .. | .rev _ d .. | .perm _ _ d .. | .tbl d .. | .tbl8 d .. => d
   | .dupE _ d .. | .insE _ d .. | .cmeq _ d .. | .bsel _ d .. | .tblN _ _ d .. => d
   | .umull _ d .. | .umlal _ d .. | .mul d .. | .mla d .. | .mls d .. => d
-  | .umullH _ d .. | .umlalH _ d .. | .smlalH _ d .. | .smull _ d .. | .smlal _ d .. | .uaddw _ d .. => d
+  | .umullH _ d .. | .umlalH _ d .. | .smlalH _ d .. | .smull _ d .. | .smlal _ d .. | .smullE d .. | .smlalE d .. | .uaddw _ d .. => d
   | .sqdmulh d .. | .umin d .. | .uminB d .. | .umaxB d .. | .mulH _ d .. | .mulHE _ d .. | .pmull _ d .. | .pmull8 _ d .. => d
   | .aese d .. | .aesd d .. | .aesmc d .. | .aesimc d .. => d
   | .sha1 _ d .. | .sha1h d .. | .sha1su0 d .. | .sha1su1 d .. => d

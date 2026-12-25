@@ -735,7 +735,7 @@ def stepGFn : Instr → Fn
   | .bfxil d n _ _ => wr d (p2 d n) 64
   | .adcs _ d _ _ | .sbcs _ d _ _ => wrS d
   | .adc _ d _ _ | .sbc _ d _ _ | .csel _ d _ _ | .cselc _ d _ _ _ | .csneg _ d _ _ _ | .cset d _ | .cselz d _ _ | .umovH d _ _ | .adrSym d _ | .mrsDit d
-  | .csinc _ d _ _ _ | .cselZr d _ _ | .umovB d _ _ | .ldrSp d _ | .ldrbSp d _ => wr d (p0 false) 64
+  | .csinc _ d _ _ _ | .csinv _ d _ _ _ | .cselZr d _ _ | .umovB d _ _ | .ldrSp d _ | .ldrbSp d _ => wr d (p0 false) 64
   | .subSp d _ => wr d (p0 true) 64
   | .tst _ n m | .cmp n m | .cmp32 n m | .cmpShift _ _ n m _ => sameF (p2 n m)
   | .tstImm n _ _ _ | .cmpImm n _ | .cmnImm n _ | .cmpImm32 n _ | .cmpImm12 _ n _ => sameF (p1 n)
@@ -1073,7 +1073,7 @@ theorem stepGFn_eq (W : Nat) (g : RegSet Reg) (v : RegSet VReg) (f : Bool) (h : 
   case add sz d n m | sub sz d n m =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; cases sz <;> rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
   case adc d _ _ | sbc d _ _ | csel d _ _ | cselc d _ _ _ | csneg d _ _ _ | cset d _ | cselz d _ _ | umovH d _ _ | adrSym d _ | mrsDit d | ldrSp d _
-    | csinc d _ _ _ | cselZr d _ _ | umovB d _ _ | ldrbSp d _ | addZr d _ | subZr d _
+    | csinc d _ _ _ | csinv d _ _ _ | cselZr d _ _ | umovB d _ _ | ldrbSp d _ | addZr d _ | subZr d _
     | bicRor _ d _ _ _ | extr _ d _ _ _ | mul _ d _ _ | umulh d _ _ | umull d _ _ | madd _ d _ _ _ | umaddl d _ _ _ | ror _ d _ _
     | lsl _ d _ _ | rev32 d _ | rev d _ | clz _ d _ | rbit _ d _ | movn _ d _ _ | subSp d _ | movk _ d _ _ | umov _ d _ _
     | andImm d _ _ _ _ | mov d _ | movBitmask d _ _ _ | movZr d | addImm12 _ d _ _ | subImm12 _ d _ _

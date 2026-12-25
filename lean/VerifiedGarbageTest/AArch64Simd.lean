@@ -1184,4 +1184,90 @@ printed text to. -/
 #guard Instr.encode (.vop (.shift .usra .b16 .v7 .v8 3)) == some [0x6F0D1507]
 #guard Instr.encode (.vop (.shift .usra .d2 .v0 .v1 0)) == none
 
+/-! ## SMULL and SMLAL by element, and SSRA
+
+Computed as the other values of this file were (`qemu-aarch64`). -/
+
+#guard vrun 0 (.smullE .v0 .v1 .v2 0) == some 0xfe448c1ca3ffa2ccfd74530327f99d7c#128
+#guard vrun 0 (.smullE .v0 .v1 .v2 1) == some 0xf46511593140b3d6eef21150d3da80ee#128
+#guard vrun 0 (.smullE .v0 .v1 .v2 2) == some 0x02dc09c4ff101e710433c4336bda42d5#128
+#guard vrun 0 (.smullE .v0 .v1 .v2 3) == some 0xfaddff984243b72af875026c0dca7612#128
+#guard vrun 0 (.smullE .v0 .v1 .v0 3) == some 0xf0cdd723bb51c297e9ab37a6ab76e753#128
+#guard vrun 0 (.smullE .v0 .v0 .v1 2) == some 0x1c1d4ed663aba024138217639b2287cc#128
+#guard vrun 0 (.smullE .v0 .v0 .v0 1) == some 0x33f57d8376f356f1240dae6161603c6b#128
+#guard vrun 0 (.smlalE .v0 .v1 .v2 0) == some 0x4602e1608a83e8d78a1f4f5cd7f2b3df#128
+#guard vrun 0 (.smlalE .v0 .v1 .v2 1) == some 0x3c23669d17c4f9e17b9d0daa83d39751#128
+#guard vrun 0 (.smlalE .v0 .v1 .v2 2) == some 0x4a9a5f08e594647c90dec08d1bd35938#128
+#guard vrun 0 (.smlalE .v0 .v1 .v2 3) == some 0x429c54dc28c7fd35851ffec5bdc38c75#128
+#guard vrun 0 (.smlalE .v0 .v1 .v0 3) == some 0x388c2c67a1d608a2765634005b6ffdb6#128
+#guard vrun 0 (.smlalE .v0 .v0 .v1 2) == some 0x63dba41a4a2fe62fa02d13bd4b1b9e2f#128
+#guard vrun 0 (.smlalE .v0 .v0 .v0 1) == some 0x7bb3d2c75d779cfcb0b8aabb115952ce#128
+#guard vrun 1 (.smullE .v0 .v1 .v2 0) == some 0x04475b9564a5bb24fe08dc1f84ba74b0#128
+#guard vrun 1 (.smullE .v0 .v1 .v2 1) == some 0x066f120f6339840efd0b6fd52949b128#128
+#guard vrun 1 (.smullE .v0 .v1 .v2 2) == some 0xeeb482d69741961a07f1b77d80d02eb8#128
+#guard vrun 1 (.smullE .v0 .v1 .v2 3) == some 0xeaceb7c5576f240509bc0ab0223294fc#128
+#guard vrun 1 (.smullE .v0 .v1 .v0 3) == some 0xdfa748098a3bc2080edba770c8020660#128
+#guard vrun 1 (.smullE .v0 .v0 .v1 2) == some 0x0f5c2dd536779ceafcc298e57a70bf65#128
+#guard vrun 1 (.smullE .v0 .v0 .v0 1) == some 0x1549de8fac959304fb8279b1f9b6efe2#128
+#guard vrun 1 (.smlalE .v0 .v1 .v2 0) == some 0x5a3236ae5b77933a47db9b5e7528331f#128
+#guard vrun 1 (.smlalE .v0 .v1 .v2 1) == some 0x5c59ed285a0b5c2446de2f1419b76f97#128
+#guard vrun 1 (.smlalE .v0 .v1 .v2 2) == some 0x449f5def8e136e3051c476bc713ded27#128
+#guard vrun 1 (.smlalE .v0 .v1 .v2 3) == some 0x40b992de4e40fc1b538ec9ef12a0536b#128
+#guard vrun 1 (.smlalE .v0 .v1 .v0 3) == some 0x35922322810d9a1e58ae66afb86fc4cf#128
+#guard vrun 1 (.smlalE .v0 .v0 .v1 2) == some 0x654708ee2d497500469558246ade7dd4#128
+#guard vrun 1 (.smlalE .v0 .v0 .v0 1) == some 0x6b34b9a8a3676b1a455538f0ea24ae51#128
+#guard vrun 0 (.smullE .v0 .v1 .v2 4) == none
+#guard vrun 0 (.smlalE .v0 .v1 .v2 4) == none
+
+#guard vrun 0 (.shift .ssra .d2 .v0 .v1 1) == some 0x32981df547506c6d718e6b68882194bb#128
+#guard vrun 0 (.shift .ssra .d2 .v0 .v1 30) == some 0x47be55433d528b968caafc58d7148ed9#128
+#guard vrun 0 (.shift .ssra .d2 .v0 .v1 58) == some 0x47be5543e68446008caafc59aff91655#128
+#guard vrun 0 (.shift .ssra .d2 .v0 .v1 64) == some 0x47be5543e684460a8caafc59aff91662#128
+#guard vrun 0 (.shift .ssra .s4 .v0 .v1 1) == some 0x32981df4c7506c6d718e6b67882194bb#128
+#guard vrun 0 (.shift .ssra .s4 .v0 .v1 29) == some 0x47be5541e68446098caafc57aff91660#128
+#guard vrun 0 (.shift .ssra .s4 .v0 .v1 32) == some 0x47be5542e684460a8caafc58aff91662#128
+#guard vrun 0 (.shift .ssra .h8 .v0 .v1 1) == some 0x32971df4c7506c6d718deb67882114bb#128
+#guard vrun 0 (.shift .ssra .h8 .v0 .v1 16) == some 0x47bd5542e683460b8ca9fc58aff81662#128
+#guard vrun 0 (.shift .ssra .b16 .v0 .v1 3) == some 0x41b4474fde774f0385a2f75ca5031559#128
+#guard vrun 0 (.shift .ssra .b16 .v0 .v1 8) == some 0x46bd5443e583460a8ba9fb59aef91562#128
+#guard vrun 0 (.shift .ssra .d2 .v0 .v0 30) == some 0x47be5545057d9b1a8caafc57e2a507c9#128
+#guard vrun 1 (.shift .ssra .d2 .v0 .v1 1) == some 0x437e42251173bccb19a21bc486907051#128
+#guard vrun 1 (.shift .ssra .d2 .v0 .v1 30) == some 0x55eadb18636d107649d2bf3d6ee8a29b#128
+#guard vrun 1 (.shift .ssra .d2 .v0 .v1 58) == some 0x55eadb18f6d1d80c49d2bf3ef06dbe56#128
+#guard vrun 1 (.shift .ssra .d2 .v0 .v1 64) == some 0x55eadb18f6d1d81549d2bf3ef06dbe6e#128
+#guard vrun 1 (.shift .ssra .s4 .v0 .v1 1) == some 0x437e42241173bccb19a21bc306907051#128
+#guard vrun 1 (.shift .ssra .s4 .v0 .v1 29) == some 0x55eadb16f6d1d81749d2bf3af06dbe70#128
+#guard vrun 1 (.shift .ssra .s4 .v0 .v1 32) == some 0x55eadb17f6d1d81649d2bf3df06dbe6f#128
+#guard vrun 1 (.shift .ssra .h8 .v0 .v1 1) == some 0x437dc2241172bccb19a19bc3068ff051#128
+#guard vrun 1 (.shift .ssra .h8 .v0 .v1 16) == some 0x55e9db17f6d1d81549d1bf3df06dbe6f#128
+#guard vrun 1 (.shift .ssra .b16 .v0 .v1 3) == some 0x50eed41bfcd9d1233cc5b63ff575ca67#128
+#guard vrun 1 (.shift .ssra .b16 .v0 .v1 8) == some 0x54eada18f6d1d71648d1be3ef06dbe6e#128
+#guard vrun 1 (.shift .ssra .d2 .v0 .v0 30) == some 0x55eadb1a4e7d447949d2bf4017b8bb6a#128
+#guard vrun 0 (.shift .ssra .d2 .v0 .v1 0) == none
+#guard vrun 0 (.shift .ssra .s4 .v0 .v1 33) == none
+
+#guard Instr.asm (.vop (.smullE .v0 .v1 .v2 3)) == ["smull v0.2d, v1.2s, v2.s[3]"]
+#guard Instr.asm (.vop (.smlalE .v5 .v26 .v31 2)) == ["smlal v5.2d, v26.2s, v31.s[2]"]
+#guard Instr.asm (.vop (.shift .ssra .d2 .v0 .v1 30)) == ["ssra v0.2d, v1.2d, #30"]
+#guard isa.requires (.vop (.smullE .v0 .v1 .v2 3)) == []
+#guard isa.requires (.vop (.smlalE .v0 .v1 .v2 3)) == []
+#guard isa.requires (.vop (.shift .ssra .d2 .v0 .v1 30)) == []
+
+/-! The words `aarch64-linux-gnu-as` (GNU Binutils 2.42) assembles the
+printed text to. -/
+
+#guard Instr.encode (.vop (.smullE .v0 .v1 .v2 0)) == some [0x0F82A020]
+#guard Instr.encode (.vop (.smullE .v31 .v9 .v18 3)) == some [0x0FB2A93F]
+#guard Instr.encode (.vop (.smlalE .v0 .v1 .v2 1)) == some [0x0FA22020]
+#guard Instr.encode (.vop (.smlalE .v5 .v26 .v31 2)) == some [0x0F9F2B45]
+#guard Instr.encode (.vop (.shift .ssra .d2 .v0 .v1 1)) == some [0x4F7F1420]
+#guard Instr.encode (.vop (.shift .ssra .d2 .v4 .v2 30)) == some [0x4F621444]
+#guard Instr.encode (.vop (.shift .ssra .d2 .v0 .v1 64)) == some [0x4F401420]
+#guard Instr.encode (.vop (.shift .ssra .s4 .v31 .v9 29)) == some [0x4F23153F]
+#guard Instr.encode (.vop (.shift .ssra .h8 .v5 .v6 16)) == some [0x4F1014C5]
+#guard Instr.encode (.vop (.shift .ssra .b16 .v7 .v8 3)) == some [0x4F0D1507]
+#guard Instr.encode (.vop (.smullE .v0 .v1 .v2 4)) == none
+#guard Instr.encode (.vop (.smlalE .v0 .v1 .v2 4)) == none
+#guard Instr.encode (.vop (.shift .ssra .d2 .v0 .v1 0)) == none
+
 end VG.Test.AArch64Simd

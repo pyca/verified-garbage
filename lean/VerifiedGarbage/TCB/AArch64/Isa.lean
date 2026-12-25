@@ -48,7 +48,7 @@ Modelling choices:
   accessor `X[n, width] = value` sets `_R[n] = ZeroExtend(value, 64)`).
 * The condition flags PSTATE.N, Z, C and V: ADDS/ADCS/SUBS/SBCS, ANDS, CMP, TST and
   CCMP write them; ADCS/SBCS/ADC/SBC and CSEL with the condition HS read C,
-  and CCMP, CSEL, CSINC, CSNEG and CSET with a condition code (`CondCode`) read all four.
+  and CCMP, CSEL, CSINC, CSINV, CSNEG and CSET with a condition code (`CondCode`) read all four.
   Control flow uses `cbz`/`cbnz`, `tbz`/`tbnz`, and `b.cond` with the conditions of
   `Cond`, which read all four. A call makes NZCV
   unknown, since it is undefined at a public interface (AAPCS64 §6.1.1).
@@ -81,6 +81,7 @@ Modelling choices:
   It says the same of CSINC (`csinc`), and, for their other forms, of CSEL, ADD, SUB
   and SUBS (shifted register), LDRB, STRB, STRH and STR (immediate), and LDR
   (immediate) and LDR and STR (register), SIMD&FP.
+  So does that of CSINV (`csinv`; A64 ISA XML 2026-03).
   FMOV (general) has no such note, so `fmovDX`, `fmovXD`, `fmovSW` and `fmovWS` may only take
   public data: the model's leakage of them is their operand, not only
   addresses (`addrs`), and code that gives them secret data is not
@@ -209,7 +210,9 @@ Modelling choices:
   SMULL2 (vector) and SMLAL, SMLAL2 (vector) say the same (A64 ISA XML 2026-03,
   `smull_advsimd_vec.xml`, `smlal_advsimd_vec.xml`), and so do those of CNT, ADDP
   (vector), USHL (whose time does not depend on the shifts either), CMTST, LD1 and ST1
-  (multiple structures) and LD1R (A64 ISA XML 2026-09).
+  (multiple structures) and LD1R (A64 ISA XML 2026-09), and those of SMULL,
+  SMULL2 (by element), SMLAL, SMLAL2 (by element) and SSRA (A64 ISA XML 2026-03,
+  `smull_advsimd_elt.xml`, `smlal_advsimd_elt.xml`, `ssra_advsimd.xml`).
 -/
 
 @[expose] public section
@@ -323,7 +326,7 @@ inductive VLogicOp | and | orr | eor | bic | orn
   deriving DecidableEq, Repr
 
 /-- Shifts of each lane by an immediate. -/
-inductive VShiftOp | shl | ushr | sri | sli | sshr | usra
+inductive VShiftOp | shl | ushr | sri | sli | sshr | usra | ssra
   deriving DecidableEq, Repr
 
 /-- Permutations of the lanes of two vectors. -/
@@ -417,7 +420,7 @@ inductive VOp
   /-- `ushl vd.<a>, vn.<a>, vm.<a>` (USHL): each lane of `vn` shifted by the signed low
   byte of the lane of `vm`, to the left if it is not negative, else to the right -/
   | ushl (a : VArr) (d n m : VReg)
-  /-- `shl`/`ushr`/`sri`/`sli`/`sshr`/`usra vd.<a>, vn.<a>, #sh` -/
+  /-- `shl`/`ushr`/`sri`/`sli`/`sshr`/`usra`/`ssra vd.<a>, vn.<a>, #sh` -/
   | shift (op : VShiftOp) (a : VArr) (d n : VReg) (sh : Nat)
   /-- `ext vd.16b, vn.16b, vm.16b, #imm` -/
   | ext (d n m : VReg) (imm : Nat)
@@ -450,6 +453,11 @@ inductive VOp
   /-- `smlal vd.4s, vn.4h, vm.4h`, or `smlal2 vd.4s, vn.8h, vm.8h` if `hi` (SMLAL (vector),
   `size = 01`) -/
   | smlalH (hi : Bool) (d n m : VReg)
+  /-- `smull vd.2d, vn.2s, vm.s[i]` (SMULL (by element), 32-bit lanes): the second operand
+  of both lanes is lane `i` of `vm` -/
+  | smullE (d n m : VReg) (i : Nat)
+  /-- `smlal vd.2d, vn.2s, vm.s[i]` (SMLAL (by element), 32-bit lanes), as for `smullE` -/
+  | smlalE (d n m : VReg) (i : Nat)
   /-- `uaddw vd.8h, vn.8h, vm.8b`, or `uaddw2 vd.8h, vn.8h, vm.16b` if `hi` (UADDW, `size = 00`) -/
   | uaddw (hi : Bool) (d n m : VReg)
   /-- `mul vd.4s, vn.4s, vm.4s` (MUL (vector)) -/
@@ -673,6 +681,9 @@ inductive Instr
   /-- `csneg d, n, m, cond` (CSNEG): `n` if `cond` holds, else `-m`; the flags
   are not set. -/
   | csneg (sz : Size) (d n m : Reg) (cond : CondCode)
+  /-- `csinv d, n, m, cond` (CSINV): `n` if `cond` holds, else `~m`; the flags
+  are not set. -/
+  | csinv (sz : Size) (d n m : Reg) (cond : CondCode)
   /-- `cset xd, cond` (CSET, 64-bit, the alias of CSINC with the zero register
   as both sources and the inverse of `cond`): 1 if `cond` holds, else 0; the
   flags are not set. -/
@@ -1298,12 +1309,12 @@ def VRevOp.eval (op : VRevOp) (x : BitVec 128) : BitVec 128 :=
     | .rev64s => 8 * (i / 8) + (i % 8 + 4) % 8
 
 /-- Whether the shift `sh` is encodable for `op` on lanes of `esize` bits:
-`0 ≤ sh < esize` for SHL and SLI, `1 ≤ sh ≤ esize` for USHR, SSHR, SRI and
-USRA. -/
+`0 ≤ sh < esize` for SHL and SLI, `1 ≤ sh ≤ esize` for USHR, SSHR, SRI,
+USRA and SSRA. -/
 def VShiftOp.ok (op : VShiftOp) (esize sh : Nat) : Bool :=
   match op with
   | .shl | .sli => sh < esize
-  | .ushr | .sri | .sshr | .usra => 1 ≤ sh && sh ≤ esize
+  | .ushr | .sri | .sshr | .usra | .ssra => 1 ≤ sh && sh ≤ esize
 
 /-- DDI 0487 C7.2, the shifts by an immediate of one lane `a` of the
 destination and `b` of the source (`operand = V[n]`, `operand2 = V[d]`):
@@ -1322,7 +1333,10 @@ destination and `b` of the source (`operand = V[n]`, `operand2 = V[d]`):
   (Int(Elem[operand, e], unsigned) + round_const) >> shift;
   Elem[result, e] = Elem[operand2, e] + element<esize-1:0>`, where
   `round_const = 0`: the logical shift right of the source lane, added to
-  the destination's lane modulo `2^esize`. -/
+  the destination's lane modulo `2^esize`;
+* SSRA ("SSRA: Signed Shift Right and Accumulate (immediate)"): the same with
+  `unsigned = FALSE`, so that `Int` is `SInt`: the arithmetic shift right of the
+  source lane, added to the destination's lane modulo `2^esize`. -/
 def VShiftOp.eval (op : VShiftOp) (sh w : Nat) (a b : BitVec w) : BitVec w :=
   match op with
   | .shl => b <<< sh
@@ -1331,6 +1345,7 @@ def VShiftOp.eval (op : VShiftOp) (sh w : Nat) (a b : BitVec w) : BitVec w :=
   | .sri => (a &&& ~~~(BitVec.allOnes w >>> sh)) ||| (b >>> sh)
   | .sli => (a &&& ~~~(BitVec.allOnes w <<< sh)) ||| (b <<< sh)
   | .usra => a + (b >>> sh)
+  | .ssra => a + b.sshiftRight sh
 
 /-- DDI 0487 C7.2, "BSL", "BIT" and "BIF": `V[d] = operand1 EOR ((operand1
 EOR operand4) AND operand3)`, with `operand4 = V[n]` and
@@ -1423,6 +1438,10 @@ def Sha1Op.f : Sha1Op → BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32
   element2)<2*esize-1:0>`), added modulo `2 ^ 64` (SMLAL); with `size = 01`
   (`esize = 16`, `smlalH`), `SInt` of 16-bit elements, their 32-bit products
   added modulo `2 ^ 32`;
+* "SMULL, SMULL2 (by element)", "SMLAL, SMLAL2 (by element)", with `size = 10`
+  and `Q = 0` (`smullE`, `smlalE`): as the vector forms, but for `element2 =
+  SInt(Elem[operand2, index, 32])` in both lanes, with `operand2 = V[m]` (128
+  bits), `index = UInt(H:L)` (0 to 3) and `m = UInt(M:Rm)`, any register;
 * "MUL (vector)", "MLA (vector)", "MLS (vector)" (`.4s`): `product =
   (UInt(element1) * UInt(element2))<esize-1:0>`, and `Elem[result, e] =
   product`, `Elem[operand3, e] + product` or `Elem[operand3, e] - product`
@@ -1580,6 +1599,15 @@ def VOp.eval (s : State) : VOp → Option (VReg × BitVec 128)
       (vhalf (s.v n) (p + e)).signExtend 32 * (vhalf (s.v m) (p + e)).signExtend 32
     some (d, ofVWords (vword (s.v d) 0 + prod 0) (vword (s.v d) 1 + prod 1)
       (vword (s.v d) 2 + prod 2) (vword (s.v d) 3 + prod 3))
+  | .smullE d n m i =>
+    let prod (e : Nat) : BitVec 64 :=
+      (vword (s.v n) e).signExtend 64 * (vword (s.v m) i).signExtend 64
+    if i < 4 then some (d, ofVDwords (prod 0) (prod 1)) else none
+  | .smlalE d n m i =>
+    let prod (e : Nat) : BitVec 64 :=
+      (vword (s.v n) e).signExtend 64 * (vword (s.v m) i).signExtend 64
+    if i < 4 then some (d, ofVDwords (vdword (s.v d) 0 + prod 0) (vdword (s.v d) 1 + prod 1))
+    else none
   | .uaddw hi d n m =>
     let p := if hi then 8 else 0
     some (d, ofVHalves fun e => vhalf (s.v n) e + (vbyte (s.v m) (p + e)).setWidth 16)
@@ -1718,6 +1746,9 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
 * "CSNEG": `if ConditionHolds(cond) then result = X[n] else result =
   NOT(X[m]) + 1` (that is, `-X[m]`), the flags not set. See
   https://developer.arm.com/documentation/ddi0596/2020-12/Base-Instructions/CSNEG--Conditional-Select-Negation-;
+* "CSINV" (`csinv`): `if ConditionHolds(cond) then result = X[n] else result =
+  NOT(X[m])`, the flags not set (DDI 0487 C6.2). See
+  https://developer.arm.com/documentation/ddi0596/2020-12/Base-Instructions/CSINV--Conditional-Select-Invert-;
 * "CSET", 64-bit, the alias of "CSINC" with `Rn = Rm = '11111'` and the
   inverse of its condition in `cond`: `if ConditionHolds(cond) then result =
   X(n) else result = X(m) + 1`, so 0 or 1; the flags are not set (DDI 0602, A64
@@ -2003,6 +2034,7 @@ def exec : Instr → State → Option State
   | .cselZr d m cond, s => some (s.write .x d (if cond.holds s then 0 else s.read .x m))
   | .csinc sz d n m cond, s => some (s.write sz d (if cond.holds s then s.read sz n else s.read sz m + 1))
   | .csneg sz d n m cond, s => some (s.write sz d (if cond.holds s then s.read sz n else -s.read sz m))
+  | .csinv sz d n m cond, s => some (s.write sz d (if cond.holds s then s.read sz n else ~~~s.read sz m))
   | .cset d cond, s => some (s.write .x d (if cond.holds s then 1 else 0))
   | .adrSym d name, s => some (s.write .x d (s.syms name))
   | .addImm sz d n imm, s =>
