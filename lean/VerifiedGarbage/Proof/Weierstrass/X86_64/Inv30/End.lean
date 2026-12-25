@@ -256,4 +256,220 @@ theorem fh_store {s : State} (hF : FrameOk s) {l d : Nat} (hl : l < 4) (hd : d +
         SFr [.rax, .rdx] s s' :=
   (fh2_ok hF hl hd).mono fun s' ⟨hm, hk⟩ => ⟨by rw [hm, h14, hax]; rfl, hk⟩
 
+/-! ## The boundary's scalar part -/
+
+/-- The rotation at the boundary. -/
+def rotB : Rot := ⟨.rbx, .rdi, [.r11, .rsi, .r8, .rcx, .rbp]⟩
+
+/-- The first block of the boundary: `v₂`, `r₂` by rounding shifts, `A`, `B` kept in `r15`, `rax`, the
+counter to `rbp`. -/
+theorem bnd1_ok (s : State) :
+    WP isa (.block [.movImm64 .r12 0x200000000, .lea .r13 { base := .r9, index := some .r12 },
+      .shift .sar .r13 34, .lea .r14 { base := .rbx, index := some .r12, scale := 2 }, .shift .sar .r14 35,
+      .mov .r15 (.reg .r9), .mov .rax (.reg .rbx), .mov .rbp (.reg .rdi)]) s fun s' =>
+      s'.gpr .r13 = (s.gpr .r9 + 0x200000000 * BitVec.ofNat 64 1 + BitVec.ofInt 64 0).sshiftRight 34 ∧
+      s'.gpr .r14 = (s.gpr .rbx + 0x200000000 * BitVec.ofNat 64 2 + BitVec.ofInt 64 0).sshiftRight 35 ∧
+      s'.gpr .r15 = s.gpr .r9 ∧ s'.gpr .rax = s.gpr .rbx ∧ s'.gpr .rbp = s.gpr .rdi ∧ s'.mem = s.mem ∧
+      SFr [.r12, .r13, .r14, .r15, .rax, .rbp] s s' := by
+  have h34 : 1 ≤ 34 ∧ 34 ≤ 63 := by decide
+  have h35 : 1 ≤ 35 ∧ 35 ≤ 63 := by decide
+  irun [h34, h35, State.ea, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  sfr
+
+theorem imul_lo (a b : BitVec 64) : BitVec.ofInt 64 (a.toInt * b.toInt) = a * b := by
+  apply BitVec.eq_of_toInt_eq
+  rw [BitVec.toInt_ofInt, BitVec.toInt_mul]
+
+theorem sxm64 : BitVec.signExtend 64 (-64 : BitVec 32) = BitVec.ofInt 64 (-64) := by decide
+theorem sxm128 : BitVec.signExtend 64 (-128 : BitVec 32) = BitVec.ofInt 64 (-128) := by decide
+
+/-- The frame's slot `o` as a word. -/
+abbrev fs (s : State) (o : Nat) : BitVec 64 := sl s.mem (s.gpr .rsp) o 64
+
+/-- The next pass's `A`: `(A & -64) L + J₆₄ v₂`, its low 32 bits. -/
+theorem bnd2_ok {s : State} (hF : FrameOk s) :
+    WP isa (.block [.mov .rcx (.mem (fr LL)), .alu .and .r9 (.imm (-64)), .imul .r9 .rcx,
+      .mov .rdx (.mem (fr J64)), .imul .rdx .r13, .alu .add .r9 (.reg .rdx), .mov32 .r9 (.reg .r9)]) s fun s' =>
+      s'.gpr .r9 = (((s.gpr .r9 &&& BitVec.ofInt 64 (-64)) * fs s LL + fs s J64 * s.gpr .r13).setWidth 32).setWidth 64 ∧
+      s'.gpr .rcx = fs s LL ∧ s'.mem = s.mem ∧ SFr [.r9, .rcx, .rdx] s s' := by
+  irun [load64_fr hF (o := LL) (by decide), load64_fr hF (o := J64) (by decide), ea_fr_setReg, ea_setFlags,
+    ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
+    imul_lo, sxm64, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  sfr
+
+/-- The next pass's `B`, before its mask: `(B & -128) L + J₁₂₈ r₂`. -/
+theorem bnd3a_ok {s : State} (hF : FrameOk s) :
+    WP isa (.block [.mov .rbx (.reg .rax), .alu .and .rbx (.imm (-128)), .imul .rbx .rcx,
+      .mov .rdx (.mem (fr J128)), .imul .rdx .r14, .alu .add .rbx (.reg .rdx)]) s fun s' =>
+      s'.gpr .rbx = (s.gpr .rax &&& BitVec.ofInt 64 (-128)) * s.gpr .rcx + fs s J128 * s.gpr .r14 ∧
+        s'.mem = s.mem ∧ SFr [.rbx, .rdx] s s' := by
+  irun [load64_fr hF (o := J128) (by decide), ea_fr_setReg, ea_setFlags,
+    ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
+    imul_lo, sxm64, sxm128, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  sfr
+
+/-- Then `& (2^33 - 1) | 2^60`. -/
+theorem bnd3b_ok {s : State} (hF : FrameOk s) :
+    WP isa (.block [.alu .and .rbx (.mem (fr MASK33)), .alu .or .rbx (.mem (fr C60))]) s fun s' =>
+      s'.gpr .rbx = (s.gpr .rbx &&& fs s MASK33) ||| fs s C60 ∧ s'.mem = s.mem ∧ SFr [.rbx] s s' := by
+  irun [load64_fr hF (o := MASK33) (by decide), load64_fr hF (o := C60) (by decide), ea_fr_setReg, ea_setFlags,
+    ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
+    imul_lo, sxm64, sxm128, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  sfr
+
+/-- `A >> 6` to `r12`, and `g₀ = (B >> 7) mod 2^26` to the frame. -/
+theorem bnd4_ok {s : State} (hF : FrameOk s) :
+    WP isa (.block [.mov .r12 (.reg .r9), .shift .shr .r12 6, .mov .rdx (.reg .rbx), .shift .shr .rdx 7,
+      .alu32 .and .rdx (.imm 0x3ffffff), .store (fr G0) .rdx]) s fun s' =>
+      s'.gpr .r12 = s.gpr .r9 >>> 6 ∧
+      s'.mem = s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 G0)
+        ((((s.gpr .rbx >>> 7).setWidth 32 &&& 0x3ffffff).setWidth 64)) ∧
+      SFr [.r12, .rdx] s s' := by
+  have h6 : 1 ≤ 6 ∧ 6 ≤ 63 := by decide
+  have h7 : 1 ≤ 7 ∧ 7 ≤ 63 := by decide
+  have hw := fr_wr hF (o := G0) (k := 8) (by decide)
+  have ed := ea_fr s G0
+  irun [h6, h7, store64_eq, hw, execAlu32, gpr_setMem, RegUpd.wr_setReg, RegUpd.wr_setFlags, RegUpd.wr_arithFlags, mem_setMem,
+    ea_fr_setReg, ea_setFlags,
+    ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
+    imul_lo, sxm64, sxm128, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  refine ⟨by rw [ed], ?_⟩
+  simp only [SFr, gpr_setMem, xmm_setMem, ymmHi_setMem, rd_setMem, wr_setMem]
+  sfr
+
+/-- `u₂ = sext₃₂((((A & -64) << 19) - g₀' v₂) f₀'⁻¹)`, with `g₀'` (`G0B`) to `rsi` and `f₀'⁻¹` to `rdx`. -/
+theorem bnd5_ok {s : State} (hF : FrameOk s) :
+    WP isa (.block [.mov .rcx (.mem (fr G0B)), .mov .rsi (.reg .rcx), .imul .rcx .r13, .alu .and .r15 (.imm (-64)),
+      .shift .shl .r15 19, .alu .sub .r15 (.reg .rcx), .mov .rdx (.mem (fr FIB)), .imul .r15 .rdx,
+      .shift .shl .r15 32, .shift .sar .r15 32]) s fun s' =>
+      s'.gpr .r15 = ((((s.gpr .r15 &&& BitVec.ofInt 64 (-64)) <<< 19 - fs s G0B * s.gpr .r13) * fs s FIB) <<< 32).sshiftRight 32 ∧
+      s'.gpr .rsi = fs s G0B ∧ s'.gpr .rdx = fs s FIB ∧ s'.mem = s.mem ∧ SFr [.r15, .rcx, .rsi, .rdx] s s' := by
+  have h19 : 1 ≤ 19 ∧ 19 ≤ 63 := by decide
+  have h32 : 1 ≤ 32 ∧ 32 ≤ 63 := by decide
+  irun [h19, h32, load64_fr hF (o := G0B) (by decide), load64_fr hF (o := FIB) (by decide), ea_fr_setReg, ea_setFlags,
+    ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
+    imul_lo, sxm64, sxm128, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  sfr
+
+/-- `q₂ = sext₃₂((((B & -128) << 18) - g₀' r₂) f₀'⁻¹)`. -/
+theorem bnd6_ok (s : State) :
+    WP isa (.block [.imul .rsi .r14, .alu .and .rax (.imm (-128)), .shift .shl .rax 18, .alu .sub .rax (.reg .rsi),
+      .imul .rax .rdx, .shift .shl .rax 32, .shift .sar .rax 32]) s fun s' =>
+      s'.gpr .rax = ((((s.gpr .rax &&& BitVec.ofInt 64 (-128)) <<< 18 - s.gpr .rsi * s.gpr .r14) * s.gpr .rdx) <<< 32).sshiftRight 32 ∧
+      s'.mem = s.mem ∧ SFr [.rax, .rsi] s s' := by
+  have h18 : 1 ≤ 18 ∧ 18 ≤ 63 := by decide
+  have h32 : 1 ≤ 32 ∧ 32 ≤ 63 := by decide
+  irun [h18, h32, ea_fr_setReg, ea_setFlags,
+    ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
+    imul_lo, sxm64, sxm128, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
+  sfr
+
+theorem boundaryScalar_eq : boundaryScalar rotB =
+    [.movImm64 .r12 0x200000000, .lea .r13 { base := .r9, index := some .r12 },
+      .shift .sar .r13 34, .lea .r14 { base := .rbx, index := some .r12, scale := 2 }, .shift .sar .r14 35,
+      .mov .r15 (.reg .r9), .mov .rax (.reg .rbx), .mov .rbp (.reg .rdi)] ++
+    ([.mov .rcx (.mem (fr LL)), .alu .and .r9 (.imm (-64)), .imul .r9 .rcx,
+      .mov .rdx (.mem (fr J64)), .imul .rdx .r13, .alu .add .r9 (.reg .rdx), .mov32 .r9 (.reg .r9)] ++
+    ([.mov .rbx (.reg .rax), .alu .and .rbx (.imm (-128)), .imul .rbx .rcx,
+      .mov .rdx (.mem (fr J128)), .imul .rdx .r14, .alu .add .rbx (.reg .rdx)] ++
+    ([.alu .and .rbx (.mem (fr MASK33)), .alu .or .rbx (.mem (fr C60))] ++
+    ([.mov .r12 (.reg .r9), .shift .shr .r12 6, .mov .rdx (.reg .rbx), .shift .shr .rdx 7,
+      .alu32 .and .rdx (.imm 0x3ffffff), .store (fr G0) .rdx] ++
+    ([.mov .rcx (.mem (fr G0B)), .mov .rsi (.reg .rcx), .imul .rcx .r13, .alu .and .r15 (.imm (-64)),
+      .shift .shl .r15 19, .alu .sub .r15 (.reg .rcx), .mov .rdx (.mem (fr FIB)), .imul .r15 .rdx,
+      .shift .shl .r15 32, .shift .sar .r15 32] ++
+    [.imul .rsi .r14, .alu .and .rax (.imm (-128)), .shift .shl .rax 18, .alu .sub .rax (.reg .rsi),
+      .imul .rax .rdx, .shift .shl .rax 32, .shift .sar .rax 32]))))) := by decide
+
+/-- The registers the boundary's scalar part writes. -/
+def bndRegs : List Reg := [.r9, .rbx, .rcx, .rdx, .rsi, .rbp, .r12, .r13, .r14, .r15, .rax]
+
+theorem SFr.trans {rs : List Reg} {s t u : State} (h : SFr rs s t) (h' : SFr rs t u) : SFr rs s u :=
+  ⟨fun r hr => (h'.1 r hr).trans (h.1 r hr), h'.2.1.trans h.2.1, h'.2.2.1.trans h.2.2.1, h'.2.2.2.1.trans h.2.2.2.1,
+    h'.2.2.2.2.trans h.2.2.2.2⟩
+
+theorem SFr.mono {rs rs' : List Reg} {s t : State} (h : SFr rs s t) (hs : ∀ r ∈ rs, r ∈ rs') : SFr rs' s t :=
+  ⟨fun r hr => h.1 r fun h' => hr (hs r h'), h.2⟩
+
+/-- The boundary's scalar part: the next pass's `A`, `B`, `g₀`, and `u₂`, `q₂`, `v₂`, `r₂` for the matrix. -/
+theorem bnd_ok {s : State} (hF : FrameOk s) :
+    WP isa (.block (boundaryScalar rotB)) s fun s' =>
+      let A := s.gpr .r9
+      let B := s.gpr .rbx
+      let v₂ := (A + 0x200000000 * BitVec.ofNat 64 1 + BitVec.ofInt 64 0).sshiftRight 34
+      let r₂ := (B + 0x200000000 * BitVec.ofNat 64 2 + BitVec.ofInt 64 0).sshiftRight 35
+      let A' := (((A &&& BitVec.ofInt 64 (-64)) * fs s LL + fs s J64 * v₂).setWidth 32).setWidth 64
+      let B' := ((B &&& BitVec.ofInt 64 (-128)) * fs s LL + fs s J128 * r₂ &&& fs s MASK33) ||| fs s C60
+      s'.gpr .r9 = A' ∧ s'.gpr .rbx = B' ∧ s'.gpr .r12 = A' >>> 6 ∧ s'.gpr .r13 = v₂ ∧ s'.gpr .r14 = r₂ ∧
+      s'.gpr .r15 = ((((A &&& BitVec.ofInt 64 (-64)) <<< 19 - fs s G0B * v₂) * fs s FIB) <<< 32).sshiftRight 32 ∧
+      s'.gpr .rax = ((((B &&& BitVec.ofInt 64 (-128)) <<< 18 - fs s G0B * r₂) * fs s FIB) <<< 32).sshiftRight 32 ∧
+      s'.gpr .rbp = s.gpr .rdi ∧
+      s'.mem = s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 G0) (((B' >>> 7).setWidth 32 &&& 0x3ffffff).setWidth 64) ∧
+      SFr bndRegs s s' := by
+  rw [boundaryScalar_eq]
+  have sub : ∀ (rs : List Reg), (∀ r ∈ rs, r ∈ bndRegs) → ∀ {t u : State}, SFr rs t u → SFr bndRegs t u :=
+    fun rs h _ _ k => k.mono h
+  refine WP.block_append (WP.mono (bnd1_ok s) fun s1 ⟨a13, a14, a15, aax, abp, am, k1⟩ => ?_)
+  have hF1 : FrameOk s1 := FrameOk.of_rsp hF (k1.1 .rsp (by decide)) k1.2.2.2.2
+  have g1 : ∀ r, r ∉ [Reg.r12, .r13, .r14, .r15, .rax, .rbp] → s1.gpr r = s.gpr r := k1.1
+  refine WP.block_append (WP.mono (bnd2_ok hF1) fun s2 ⟨b9, bcx, bm, k2⟩ => ?_)
+  have hF2 : FrameOk s2 := FrameOk.of_rsp hF1 (k2.1 .rsp (by decide)) k2.2.2.2.2
+  refine WP.block_append (WP.mono (bnd3a_ok hF2) fun s3 ⟨c1, cm, k3⟩ => ?_)
+  have hF3 : FrameOk s3 := FrameOk.of_rsp hF2 (k3.1 .rsp (by decide)) k3.2.2.2.2
+  refine WP.block_append (WP.mono (bnd3b_ok hF3) fun s4 ⟨d1, dm, k4⟩ => ?_)
+  have hF4 : FrameOk s4 := FrameOk.of_rsp hF3 (k4.1 .rsp (by decide)) k4.2.2.2.2
+  refine WP.block_append (WP.mono (bnd4_ok hF4) fun s5 ⟨e12, em, k5⟩ => ?_)
+  have hF5 : FrameOk s5 := FrameOk.of_rsp hF4 (k5.1 .rsp (by decide)) k5.2.2.2.2
+  refine WP.block_append (WP.mono (bnd5_ok hF5) fun s6 ⟨f15, fsi, fdx, fm, k6⟩ => ?_)
+  refine WP.mono (bnd6_ok s6) fun s7 ⟨gax, gm, k7⟩ => ?_
+  have nm : ∀ (r : Reg) (l : List Reg), r ∉ l → ∀ {t u : State}, SFr l t u → u.gpr r = t.gpr r :=
+    fun r l h _ _ k => k.1 r h
+  have sp : s5.gpr .rsp = s.gpr .rsp := by
+    rw [nm .rsp _ (by decide) k5, nm .rsp _ (by decide) k4, nm .rsp _ (by decide) k3, nm .rsp _ (by decide) k2,
+      nm .rsp _ (by decide) k1]
+  have m4 : s4.mem = s.mem := by rw [dm, cm, bm, am]
+  have sp4 : s4.gpr .rsp = s.gpr .rsp := by
+    rw [nm .rsp _ (by decide) k4, nm .rsp _ (by decide) k3, nm .rsp _ (by decide) k2, nm .rsp _ (by decide) k1]
+  have fs4 : ∀ o, fs s4 o = fs s o := fun o => by simp only [fs, m4, sp4]
+  have fs1 : ∀ o, fs s1 o = fs s o := fun o => by simp only [fs, am, nm .rsp _ (by decide) k1]
+  have fs2 : ∀ o, fs s2 o = fs s o := fun o => by
+    simp only [fs, bm, am, nm .rsp _ (by decide) k2, nm .rsp _ (by decide) k1]
+  have fs3 : ∀ o, fs s3 o = fs s o := fun o => by
+    simp only [fs, cm, bm, am, nm .rsp _ (by decide) k3, nm .rsp _ (by decide) k2, nm .rsp _ (by decide) k1]
+  have fs5 : ∀ o, o + 8 ≤ G0 ∨ G0 + 8 ≤ o → o < 2 ^ 32 → fs s5 o = fs s o := fun o h h' => by
+    simp only [fs, em, sp, m4, sp4]
+    exact sl_write _ _ _ (by decide) (by omega) (by simp only [G0]; omega) (by omega)
+  -- the values, register by register, back to `s`
+  have r9_4 : s4.gpr .r9 = (((s.gpr .r9 &&& BitVec.ofInt 64 (-64)) * fs s LL +
+      fs s J64 * (s.gpr .r9 + 0x200000000 * BitVec.ofNat 64 1 + BitVec.ofInt 64 0).sshiftRight 34).setWidth 32).setWidth 64 := by
+    rw [nm .r9 _ (by decide) k4, nm .r9 _ (by decide) k3, b9, nm .r9 _ (by decide) k1, fs1, fs1, a13]
+  have rbx4 : s4.gpr .rbx = ((s.gpr .rbx &&& BitVec.ofInt 64 (-128)) * fs s LL + fs s J128 *
+      (s.gpr .rbx + 0x200000000 * BitVec.ofNat 64 2 + BitVec.ofInt 64 0).sshiftRight 35 &&& fs s MASK33) |||
+      fs s C60 := by
+    rw [d1, c1, fs3, fs3, fs2, nm .rax _ (by decide) k2, aax, bcx, fs1, nm .r14 _ (by decide) k2, a14]
+  have r13_5 : s5.gpr .r13 = (s.gpr .r9 + 0x200000000 * BitVec.ofNat 64 1 + BitVec.ofInt 64 0).sshiftRight 34 := by
+    rw [nm .r13 _ (by decide) k5, nm .r13 _ (by decide) k4, nm .r13 _ (by decide) k3, nm .r13 _ (by decide) k2, a13]
+  have r14_6 : s6.gpr .r14 = (s.gpr .rbx + 0x200000000 * BitVec.ofNat 64 2 + BitVec.ofInt 64 0).sshiftRight 35 := by
+    rw [nm .r14 _ (by decide) k6, nm .r14 _ (by decide) k5, nm .r14 _ (by decide) k4, nm .r14 _ (by decide) k3,
+      nm .r14 _ (by decide) k2, a14]
+  have fG : fs s5 G0B = fs s G0B := fs5 G0B (.inr (by decide)) (by decide)
+  have fI : fs s5 FIB = fs s FIB := fs5 FIB (.inr (by decide)) (by decide)
+  dsimp only
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [nm .r9 _ (by decide) k7, nm .r9 _ (by decide) k6, nm .r9 _ (by decide) k5, r9_4]
+  · rw [nm .rbx _ (by decide) k7, nm .rbx _ (by decide) k6, nm .rbx _ (by decide) k5, rbx4]
+  · rw [nm .r12 _ (by decide) k7, nm .r12 _ (by decide) k6, e12, r9_4]
+  · rw [nm .r13 _ (by decide) k7, nm .r13 _ (by decide) k6, r13_5]
+  · rw [nm .r14 _ (by decide) k7, r14_6]
+  · rw [nm .r15 _ (by decide) k7, f15, fG, fI, r13_5, nm .r15 _ (by decide) k5, nm .r15 _ (by decide) k4,
+      nm .r15 _ (by decide) k3, nm .r15 _ (by decide) k2, a15]
+  · rw [gax, fsi, fdx, fG, fI, r14_6, nm .rax _ (by decide) k6, nm .rax _ (by decide) k5, nm .rax _ (by decide) k4,
+      nm .rax _ (by decide) k3, nm .rax _ (by decide) k2, aax]
+  · rw [nm .rbp _ (by decide) k7, nm .rbp _ (by decide) k6, nm .rbp _ (by decide) k5, nm .rbp _ (by decide) k4,
+      nm .rbp _ (by decide) k3, nm .rbp _ (by decide) k2, abp]
+  · rw [gm, fm, em, sp4, m4, rbx4]
+  · exact (sub _ (by decide) k1).trans ((sub _ (by decide) k2).trans ((sub _ (by decide) k3).trans
+      ((sub _ (by decide) k4).trans ((sub _ (by decide) k5).trans ((sub _ (by decide) k6).trans
+      (sub _ (by decide) k7))))))
+
 end VG.Proof.Weierstrass.X86_64.Inv30
