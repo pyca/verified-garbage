@@ -54,8 +54,8 @@ call {vg_p521_setup_d}
 call {vg_p521_peer}
 call {vg_p521_check_point_adx}
 call {vg_ecdsa_p521_verify_scalars_adx}
-.base64 "SIuHiAAAAEiJhwgFAABIi4eQAAAASImHEAUAAEiLh5gAAABIiYcYBQAASIuHoAAAAEiJhyAFAABIi4eoAAAASImHKAUAAEiLh7AAAABIiYcwBQAASIuHuAAAAEiJhzgFAABIi4fAAAAASImHQAUAAEiLh8gAAABIiYdIBQAASIuHqAoAAEiJh1AFAABIi4ewCgAASImHWAUAAEiLh7gKAABIiYdgBQAASIuHwAoAAEiJh2gFAABIi4fICgAASImHcAUAAEiLh9AKAABIiYd4BQAASIuH2AoAAEiJh4AFAABIi4fgCgAASImHiAUAAEiLh+gKAABIiYeQBQAASLjHlal5zVwvHUiJh7gPAABIuJdD3gyqadx3SImHsAgAAEi4eBMAslWoynZIiYe4CAAASLjMnF9j3Rn40EiJh8AIAABIuHZs1dbxgrhhSImHyAgAAEi4gZKGuQA3C4pIiYfQCAAASLiK1wF6ArmPk0iJh9gIAABIuFywR9y6fdzqSImH4AgAAEi4boWi5595z8pIiYfoCAAAuFEBAABIiYfwCAAA"
-call {vg_inv9}
+.base64 "SIuHiAAAAEiJhwgFAABIi4eQAAAASImHEAUAAEiLh5gAAABIiYcYBQAASIuHoAAAAEiJhyAFAABIi4eoAAAASImHKAUAAEiLh7AAAABIiYcwBQAASIuHuAAAAEiJhzgFAABIi4fAAAAASImHQAUAAEiLh8gAAABIiYdIBQAASIuHqAoAAEiJh1AFAABIi4ewCgAASImHWAUAAEiLh7gKAABIiYdgBQAASIuHwAoAAEiJh2gFAABIi4fICgAASImHcAUAAEiLh9AKAABIiYd4BQAASIuH2AoAAEiJh4AFAABIi4fgCgAASImHiAUAAEiLh+gKAABIiYeQBQAASLjHlal5zVwvHUiJh7gPAABIuALu/brOni1eSImHsAgAAEi4I9Y6ZDOKhpVIiYe4CAAASLgkQdDDtSMtY0iJh8AIAABIuGaGscq1DNrBSImHyAgAAEi4AXoCuY+TXLBIiYfQCAAASLhH3Lp93OpuhUiJh9gIAABIuKLnn3nPylHDSImH4AgAAEi42pi3ihpakqJIiYfoCAAAuAcAAABIiYfwCAAA"
+call {vg_inv9_ifma}
 call {vg_ecdsa_p521_verify_uv_adx}
 .base64 "SIuH0AkAAEiJh8gLAABIi4fYCQAASImH0AsAAEiLh+AJAABIiYfYCwAASIuH6AkAAEiJh+ALAABIi4fwCQAASImH6AsAAEiLh/gJAABIiYfwCwAASIuHAAoAAEiJh/gLAABIi4cICgAASImHAAwAAEiLhxAKAABIiYcIDAAASIuHGAoAAEiJhxAMAABIi4cgCgAASImHGAwAAEiLhygKAABIiYcgDAAASIuHMAoAAEiJhygMAABIi4c4CgAASImHMAwAAEiLh0AKAABIiYc4DAAASIuHSAoAAEiJh0AMAABIi4dQCgAASImHSAwAAEiLh1gKAABIiYdQDAAAMcBIiYc4BwAASImHQAcAAEiJh0gHAABIiYdQBwAASImHWAcAAEiJh2AHAABIiYdoBwAASImHcAcAAEiJh3gHAAC4AQAAAEiJh4AHAAAxwEiJh4gHAABIiYeQBwAASImHmAcAAEiJh6AHAABIiYeoBwAASImHsAcAAEiJh7gHAABIiYfABwAASLgAgP//////P0iJh4gJAABIiYeQCQAASImHmAkAAEiJh6AJAABIuADA//////8/SImHqAkAAEiJh7AJAABIiYe4CQAASImHwAkAAEi4//////9/AABIiYfICQAASImH0AkAAEiJh9gJAABIiYfgCQAASLj///////8AAEiJh+gJAABIiYfwCQAASImH+AkAAEiJhwAKAAAxwEiJhwgKAABIiYcQCgAASMfA/////0iJhxgKAAAxwEiJhyAKAABIiYcoCgAASImHMAoAAEjHwP////9IiYc4CgAASImHQAoAADHASImHSAoAAEiJh1AKAABIiYdYCgAASImHYAoAAEiJh2gKAABIiYdwCgAASImHeAoAAEiJh4AKAABIiYeICgAASImHkAoAAEmJ9L6oBgAAuvAKAAC5gAcAAA=="
 call {vg_p521_mul_mod_p_adx}
@@ -156,14 +156,13 @@ call {vg_ecdsa_p521_verify_tail_adx}
         vg_p521_peer = sym super::ec_p521_compressed::vg_p521_peer::vg_p521_peer,
         vg_p521_check_point_adx = sym super::ec_p521_compressed::vg_p521_check_point_adx::vg_p521_check_point_adx,
         vg_ecdsa_p521_verify_scalars_adx = sym super::ecdsa_p521::vg_ecdsa_p521_verify_scalars_adx::vg_ecdsa_p521_verify_scalars_adx,
-        vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
+        vg_inv9_ifma = sym super::ec_p521::vg_inv9_ifma::vg_inv9_ifma,
         vg_ecdsa_p521_verify_uv_adx = sym super::ecdsa_p521::vg_ecdsa_p521_verify_uv_adx::vg_ecdsa_p521_verify_uv_adx,
         vg_p521_mul_mod_p_adx = sym super::ec_p521::vg_p521_mul_mod_p_adx::vg_p521_mul_mod_p_adx,
         vg_p521_limbs_ifma = sym super::ecdh_p521::vg_p521_limbs_ifma::vg_p521_limbs_ifma,
         vg_p521_table_double_ifma = sym super::ecdh_p521::vg_p521_table_double_ifma::vg_p521_table_double_ifma,
         vg_p521_table_add_ifma = sym super::ecdh_p521::vg_p521_table_add_ifma::vg_p521_table_add_ifma,
         vg_p521_to_w_ifma = sym super::ecdh_p521::vg_p521_to_w_ifma::vg_p521_to_w_ifma,
-        vg_inv9_ifma = sym super::ec_p521::vg_inv9_ifma::vg_inv9_ifma,
         vg_p521_table_inv_ifma = sym super::ecdh_p521::vg_p521_table_inv_ifma::vg_p521_table_inv_ifma,
         vg_p521_table_entry_ifma = sym super::ecdh_p521::vg_p521_table_entry_ifma::vg_p521_table_entry_ifma,
         vg_p521_double_ifma = sym super::ecdh_p521::vg_p521_double_ifma::vg_p521_double_ifma,

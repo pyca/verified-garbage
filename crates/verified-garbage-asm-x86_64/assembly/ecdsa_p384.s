@@ -104,19 +104,19 @@ vg_ecdsa_p384_verify_ifma:
 	mov QWORD PTR [rdi+968], rax
 	movabs rax, 7986114184663260229
 	mov QWORD PTR [rdi+4048], rax
-	movabs rax, -8603390074742768039
+	movabs rax, -8702302077221747845
 	mov QWORD PTR [rdi+1504], rax
-	movabs rax, 8257649165167855453
+	movabs rax, 8493012947163144518
 	mov QWORD PTR [rdi+1512], rax
-	movabs rax, -7845375356762332948
+	movabs rax, 1688941736189804155
 	mov QWORD PTR [rdi+1520], rax
-	movabs rax, 1742953473180835428
+	movabs rax, 5240594956706248728
 	mov QWORD PTR [rdi+1528], rax
-	movabs rax, 7658576042069995000
+	movabs rax, -2607231020819373974
 	mov QWORD PTR [rdi+1536], rax
-	movabs rax, -9017383750916067680
+	movabs rax, 8073082548219673986
 	mov QWORD PTR [rdi+1544], rax
-	call {vg_inv6}
+	call {vg_inv6_ifma}
 	call {vg_ecdsa_p384_verify_uv_adx}
 	mov eax, 1
 	mov QWORD PTR [rdi+928], rax

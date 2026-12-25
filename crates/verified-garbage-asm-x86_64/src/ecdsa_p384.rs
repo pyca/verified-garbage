@@ -50,8 +50,8 @@ call {vg_p384_setup}
 call {vg_p384_peer}
 call {vg_p384_check_point_adx}
 call {vg_ecdsa_p384_verify_scalars_adx}
-.base64 "SItHcEiJh3ADAABIi0d4SImHeAMAAEiLh4AAAABIiYeAAwAASIuHiAAAAEiJh4gDAABIi4eQAAAASImHkAMAAEiLh5gAAABIiYeYAwAASIuHMAcAAEiJh6ADAABIi4c4BwAASImHqAMAAEiLh0AHAABIiYewAwAASIuHSAcAAEiJh7gDAABIi4dQBwAASImHwAMAAEiLh1gHAABIiYfIAwAASLhF3I/oiWDUbkiJh9APAABIuFn+1UpPnpqISImH4AUAAEi4XYehMSoQmXJIiYfoBQAASLjs4JP6raAfk0iJh/AFAABIuGQe+gTzNjAYSImH+AUAAEi4+C3mWFW6SGpIiYcABgAASLigrkQzQdHbgkiJhwgGAAA="
-call {vg_inv6}
+.base64 "SItHcEiJh3ADAABIi0d4SImHeAMAAEiLh4AAAABIiYeAAwAASIuHiAAAAEiJh4gDAABIi4eQAAAASImHkAMAAEiLh5gAAABIiYeYAwAASIuHMAcAAEiJh6ADAABIi4c4BwAASImHqAMAAEiLh0AHAABIiYewAwAASIuHSAcAAEiJh7gDAABIi4dQBwAASImHwAMAAEiLh1gHAABIiYfIAwAASLhF3I/oiWDUbkiJh9APAABIuHvDDRdeNjuHSImH4AUAAEi4RuFzDEc+3XVIiYfoBQAASLh7vuyHj1NwF0iJh/AFAABIuBj4LeZYVbpISImH+AUAAEi4aqCuRDNB0dtIiYcABgAASLiC/Qn5zVkJcEiJhwgGAAA="
+call {vg_inv6_ifma}
 call {vg_ecdsa_p384_verify_uv_adx}
 .base64 "uAEAAABIiYegAwAAMcBIiYeoAwAASImHsAMAAEiJh7gDAABIiYfAAwAASImHyAMAAEmJ9L7gAgAAumAHAAC5oAMAAA=="
 call {vg_p384_mul_mod_p_adx}
@@ -147,14 +147,13 @@ call {vg_ecdsa_p384_verify_tail_adx}
         vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
         vg_p384_check_point_adx = sym super::ec_p384_compressed::vg_p384_check_point_adx::vg_p384_check_point_adx,
         vg_ecdsa_p384_verify_scalars_adx = sym super::ecdsa_p384::vg_ecdsa_p384_verify_scalars_adx::vg_ecdsa_p384_verify_scalars_adx,
-        vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
+        vg_inv6_ifma = sym super::ec_p384::vg_inv6_ifma::vg_inv6_ifma,
         vg_ecdsa_p384_verify_uv_adx = sym super::ecdsa_p384::vg_ecdsa_p384_verify_uv_adx::vg_ecdsa_p384_verify_uv_adx,
         vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
         vg_p384_consts_ifma = sym super::ecdh_p384::vg_p384_consts_ifma::vg_p384_consts_ifma,
         vg_p384_table_double_ifma = sym super::ecdh_p384::vg_p384_table_double_ifma::vg_p384_table_double_ifma,
         vg_p384_table_add_ifma = sym super::ecdh_p384::vg_p384_table_add_ifma::vg_p384_table_add_ifma,
         vg_p384_table_z_ifma = sym super::ecdh_p384::vg_p384_table_z_ifma::vg_p384_table_z_ifma,
-        vg_inv6_ifma = sym super::ec_p384::vg_inv6_ifma::vg_inv6_ifma,
         vg_p384_table_entry_ifma = sym super::ecdh_p384::vg_p384_table_entry_ifma::vg_p384_table_entry_ifma,
         vg_p384_double_ifma = sym super::ecdh_p384::vg_p384_double_ifma::vg_p384_double_ifma,
         vg_p384_add_or_set_ifma = sym super::ecdsa_p384::vg_p384_add_or_set_ifma::vg_p384_add_or_set_ifma,
