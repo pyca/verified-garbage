@@ -15,7 +15,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Steps
 
 The update of the lanes (`Impl.Weierstrass.X86_64.Inv30.piece`) runs
 `VEX.256` instructions, each writing one register (`setV .l256`), and
-reads and writes the frame at `rsp`. `VSet s s' d f` says that `s'` is `s`
+reads and writes the frame at `rdi`. `VSet s s' d f` says that `s'` is `s`
 with quadword `k` of `ymm d` set to `f k`; each instruction of the update
 gives one (`vs_*`, `ex_*`), and a register's quadwords (`qw`) are read
 through it (`VSet.qw_eq`).
@@ -163,17 +163,18 @@ theorem ex_binM (s : State) (op : VBinOp) (d a : XReg) (m : MemOp) {g : BitVec 6
 /-! ## The frame -/
 
 open VG.Impl.Weierstrass.X86_64.Inv30
+open VG.Impl.Weierstrass.X86_64.Inv52 (Cfg fr wsm Rot stepCode newton sext cntDec W8 w)
 
-/-- The frame `[rsp, rsp + FRAME)` is writable: in a writable region (of at most `2^64` bytes). -/
-def FrameOk (s : State) : Prop := ∃ r ∈ s.wr, r.Contains (s.gpr .rsp) FRAME ∧ r.len ≤ 2 ^ 64
+/-- The frame `[rdi, rdi + FRAME)` is writable: in a writable region (of at most `2^64` bytes). -/
+def FrameOk (s : State) : Prop := ∃ r ∈ s.wr, r.Contains (s.gpr .rdi) FRAME ∧ r.len ≤ 2 ^ 64
 
 /-- Slot `o` of the frame at `sp`, `n` bits. -/
 def sl (m : Mem) (sp : Addr) (o n : Nat) : BitVec n := m.readW (sp + BitVec.ofNat 64 o) n
 
 /-- Quadword `k` of the 32-byte slot `o`. -/
-def fq (s : State) (o k : Nat) : BitVec 64 := qword256 (sl s.mem (s.gpr .rsp) o 256) k
+def fq (s : State) (o k : Nat) : BitVec 64 := qword256 (sl s.mem (s.gpr .rdi) o 256) k
 
-theorem ea_fr (s : State) (o : Nat) : s.ea (fr o) = s.gpr .rsp + BitVec.ofNat 64 o := by
+theorem ea_fr (s : State) (o : Nat) : s.ea (fr o) = s.gpr .rdi + BitVec.ofNat 64 o := by
   simp only [State.ea, fr, BitVec.ofInt_natCast]
 
 theorem fr_wr {s : State} (h : FrameOk s) {o k : Nat} (hk : o + k ≤ FRAME) (hk0 : 0 < k := by decide) :
@@ -182,7 +183,7 @@ theorem fr_wr {s : State} (h : FrameOk s) {o k : Nat} (hk : o + k ≤ FRAME) (hk
   refine ⟨r, hr, ?_⟩
   rw [ea_fr]
   unfold Region.Contains at hc ⊢
-  rw [show s.gpr .rsp + BitVec.ofNat 64 o - r.base = (s.gpr .rsp - r.base) + BitVec.ofNat 64 o by
+  rw [show s.gpr .rdi + BitVec.ofNat 64 o - r.base = (s.gpr .rdi - r.base) + BitVec.ofNat 64 o by
     rw [BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.add_comm (BitVec.ofNat 64 o),
       ← BitVec.add_assoc], BitVec.toNat_add, BitVec.toNat_ofNat]
   simp only [FRAME] at hk hc
@@ -223,7 +224,7 @@ end
 
 /-- A store of `ymm r` to the frame: memory written at the slot. -/
 theorem ex_store {s : State} (h : FrameOk s) {o : Nat} (hk : o + 32 ≤ FRAME) (r : XReg) :
-    exec (vstore (fr o) r) s = some (setMem s (s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 o) (s.ymm r))) := by
+    exec (vstore (fr o) r) s = some (setMem s (s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 o) (s.ymm r))) := by
   have hw := fr_wr h hk
   rw [ea_fr] at hw
   simp only [vstore, reduceExec, State.store256, ea_fr, hw, ite_true]
@@ -334,13 +335,13 @@ theorem mid_ok (s : State) (hF : FrameOk s) {p : Nat} (h2 : 2 ≤ p) (h13 : p < 
     fun k hk => ?_⟩
   simp only [qw_setMem, fq, mem_setMem, gpr_setMem, k17.gpr, k17.mem, sl_write_self256, qword256_ymm _ _ hk]
   have hk1 := xor1_lt hk
-  have m1 : t5.mem.readW (t5.ea (fr (MV + 32 * p))) 256 = sl s.mem (s.gpr .rsp) (MV + 32 * p) 256 := by
+  have m1 : t5.mem.readW (t5.ea (fr (MV + 32 * p))) 256 = sl s.mem (s.gpr .rdi) (MV + 32 * p) 256 := by
     rw [k5.mem, ea_eq k5.gpr, ea_fr]; rfl
-  have m2 : t7.mem.readW (t7.ea (fr (MV + 32 * (p - 1)))) 256 = sl s.mem (s.gpr .rsp) (MV + 32 * (p - 1)) 256 := by
+  have m2 : t7.mem.readW (t7.ea (fr (MV + 32 * (p - 1)))) 256 = sl s.mem (s.gpr .rdi) (MV + 32 * (p - 1)) 256 := by
     rw [k7.mem, ea_eq k7.gpr, ea_fr]; rfl
-  have m3 : t13.mem.readW (t13.ea (fr NEXTB)) 256 = sl s.mem (s.gpr .rsp) NEXTB 256 := by
+  have m3 : t13.mem.readW (t13.ea (fr NEXTB)) 256 = sl s.mem (s.gpr .rdi) NEXTB 256 := by
     rw [k13.mem, ea_eq k13.gpr, ea_fr]; rfl
-  have m0 : s.mem.readW (s.ea (fr (XV + 32 * p))) 256 = sl s.mem (s.gpr .rsp) (XV + 32 * p) 256 := by
+  have m0 : s.mem.readW (s.ea (fr (XV + 32 * p))) 256 = sl s.mem (s.gpr .rdi) (XV + 32 * p) 256 := by
     rw [ea_fr]; rfl
   have e30 : (30 : BitVec 8).toNat = 30 := rfl
   set_option linter.unusedSimpArgs false in
@@ -411,9 +412,9 @@ theorem piece0_ok (s : State) (hF : FrameOk s) :
   have k14 := k12.trans (v13.keep.trans v14.keep)
   refine WP.block_nil ⟨k14.m, k14.mem, fun k hk => ?_⟩
   have hk1 := xor1_lt hk
-  have rd : ∀ {t : State} (o : Nat), VKeep s t → t.mem.readW (t.ea (fr o)) 256 = sl s.mem (s.gpr .rsp) o 256 :=
+  have rd : ∀ {t : State} (o : Nat), VKeep s t → t.mem.readW (t.ea (fr o)) 256 = sl s.mem (s.gpr .rdi) o 256 :=
     fun o h => by rw [h.mem, ea_eq h.gpr, ea_fr]; rfl
-  have m0 : s.mem.readW (s.ea (fr (XV + 32 * 0))) 256 = sl s.mem (s.gpr .rsp) (XV + 32 * 0) 256 := by
+  have m0 : s.mem.readW (s.ea (fr (XV + 32 * 0))) 256 = sl s.mem (s.gpr .rdi) (XV + 32 * 0) 256 := by
     rw [ea_fr]; rfl
   set_option linter.unusedSimpArgs false in
   simp only [v14.qw_eq _ hk, v13.qw_eq _ hk, v12.qw_eq _ hk, v11.qw_eq _ hk, v10.qw_eq _ hk, v9.qw_eq _ hk,
@@ -482,9 +483,9 @@ theorem piece1_ok (s : State) (hF : FrameOk s) :
   have k18 := k16.trans (v17.keep.trans v18.keep)
   refine WP.block_nil ⟨k18.m, k18.mem, fun k hk => ?_⟩
   have hk1 := xor1_lt hk
-  have rd : ∀ {t : State} (o : Nat), VKeep s t → t.mem.readW (t.ea (fr o)) 256 = sl s.mem (s.gpr .rsp) o 256 :=
+  have rd : ∀ {t : State} (o : Nat), VKeep s t → t.mem.readW (t.ea (fr o)) 256 = sl s.mem (s.gpr .rdi) o 256 :=
     fun o h => by rw [h.mem, ea_eq h.gpr, ea_fr]; rfl
-  have m0 : s.mem.readW (s.ea (fr (XV + 32 * 1))) 256 = sl s.mem (s.gpr .rsp) (XV + 32 * 1) 256 := by
+  have m0 : s.mem.readW (s.ea (fr (XV + 32 * 1))) 256 = sl s.mem (s.gpr .rdi) (XV + 32 * 1) 256 := by
     rw [ea_fr]; rfl
   have e30 : (30 : BitVec 8).toNat = 30 := rfl
   set_option linter.unusedSimpArgs false in
@@ -537,15 +538,15 @@ theorem piece13_ok (s : State) (hF : FrameOk s) :
       v9.keep.of.trans k7.of, v9.keep.syms.trans k7.syms, v9.keep.unknowns.trans k7.unknowns⟩
   refine ⟨⟨k9.gpr, k9.rd, k9.wr, k9.kreg, k9.mxcsr, k9.cf, k9.zf, k9.sf, k9.of, k9.syms, k9.unknowns⟩,
     fun k hk => ?_⟩
-  have hm9 : t9.mem = t7.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 (XV + 32 * 11)) (t7.ymm QQ) := by
+  have hm9 : t9.mem = t7.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 (XV + 32 * 11)) (t7.ymm QQ) := by
     rw [v9.keep.mem, ← ht8, mem_setMem, k7.gpr]
-  have rd2 : t1.mem.readW (t1.ea (fr (MV + 32 * 12))) 256 = sl s.mem (s.gpr .rsp) (MV + 32 * 12) 256 := by
+  have rd2 : t1.mem.readW (t1.ea (fr (MV + 32 * 12))) 256 = sl s.mem (s.gpr .rdi) (MV + 32 * 12) 256 := by
     rw [v1.keep.mem, ea_eq v1.keep.gpr, ea_fr]; rfl
   have e30 : (30 : BitVec 8).toNat = 30 := rfl
   have q9 : ∀ r, qw t9 r k = if r = QQ then qw t8 SUM k >>> 30 else qw t8 r k := fun r => v9.qw_eq r hk
   have q8 : ∀ r, qw t8 r k = qw t7 r k := fun r => by rw [← ht8, qw_setMem]
-  have w11 : ∀ (m : Mem) (v : BitVec 256), sl (m.writeW (s.gpr .rsp + BitVec.ofNat 64 (XV + 32 * 12)) v)
-      (s.gpr .rsp) (XV + 32 * 11) 256 = sl m (s.gpr .rsp) (XV + 32 * 11) 256 := fun m v =>
+  have w11 : ∀ (m : Mem) (v : BitVec 256), sl (m.writeW (s.gpr .rdi + BitVec.ofNat 64 (XV + 32 * 12)) v)
+      (s.gpr .rdi) (XV + 32 * 11) 256 = sl m (s.gpr .rdi) (XV + 32 * 11) 256 := fun m v =>
     sl_write _ _ _ (by decide) (by simp only [XV]; omega) (by simp only [XV]; omega) (by omega)
   simp only [qw_setMem, fq, mem_setMem, gpr_setMem, k9.gpr, hm9, w11, sl_write_self256, qword256_ymm _ _ hk, q9,
     q8]
@@ -820,28 +821,28 @@ theorem upd_step (U : UIn) {s : State} (hB : Base U s) {p : Nat} (hp : p < 14) (
 /-! ## Work between the pieces -/
 
 /-- What the scalar work between the pieces leaves: the vector registers, the frame's slots from
-`BIASV` (the update's constants and limbs), `rsp` and the regions. -/
+`BIASV` (the update's constants and limbs), `rdi` and the regions. -/
 structure SKeep (s s' : State) : Prop where
   xmm : s'.xmm = s.xmm
   ymmHi : s'.ymmHi = s.ymmHi
   slots : ∀ o k, BIASV ≤ o → o < 2 ^ 32 → fq s' o k = fq s o k
-  rsp : s'.gpr .rsp = s.gpr .rsp
+  rdi : s'.gpr .rdi = s.gpr .rdi
   wr : s'.wr = s.wr
 
 theorem SKeep.of_mem {s s' : State} (xmm : s'.xmm = s.xmm) (ymmHi : s'.ymmHi = s.ymmHi) (mem : s'.mem = s.mem)
-    (rsp : s'.gpr .rsp = s.gpr .rsp) (wr : s'.wr = s.wr) : SKeep s s' :=
-  ⟨xmm, ymmHi, fun o k _ _ => by simp only [fq, mem, rsp], rsp, wr⟩
+    (rdi : s'.gpr .rdi = s.gpr .rdi) (wr : s'.wr = s.wr) : SKeep s s' :=
+  ⟨xmm, ymmHi, fun o k _ _ => by simp only [fq, mem, rdi], rdi, wr⟩
 
 theorem SKeep.trans {s t u : State} (h : SKeep s t) (h' : SKeep t u) : SKeep s u :=
   ⟨h'.xmm.trans h.xmm, h'.ymmHi.trans h.ymmHi, fun o k a b => (h'.slots o k a b).trans (h.slots o k a b),
-    h'.rsp.trans h.rsp, h'.wr.trans h.wr⟩
+    h'.rdi.trans h.rdi, h'.wr.trans h.wr⟩
 
 theorem qw_of_skeep {s s' : State} (h : SKeep s s') (r : XReg) (k : Nat) : qw s' r k = qw s r k := by
   simp only [qw, State.lane, h.xmm, h.ymmHi]
 
 theorem Base.of_skeep {U : UIn} {s s' : State} (hB : Base U s) (h : SKeep s s') : Base U s' := by
   obtain ⟨⟨r, hr, hc, hl⟩, hl'⟩ := hB
-  refine ⟨⟨r, by rw [h.wr]; exact hr, by rw [h.rsp]; exact hc, hl⟩, fun k hk => ?_⟩
+  refine ⟨⟨r, by rw [h.wr]; exact hr, by rw [h.rdi]; exact hc, hl⟩, fun k hk => ?_⟩
   simp only [qw_of_skeep h]
   obtain ⟨a, b, c, d, e, f, g, i, j, m⟩ := hl' k hk
   refine ⟨a, b, c, d, e, ?_, ?_, ?_, ?_, fun j' hj' => ?_⟩
@@ -862,11 +863,11 @@ theorem Prog.of_skeep {U : UIn} {p : Nat} {s s' : State} (hP : Prog U p s) (h : 
 
 /-- An 8-byte slot below the limbs, or above them, is kept by a piece. -/
 theorem VOut.sl64 {s s' : State} (h : VOut s s') {o : Nat} (ho : o + 32 ≤ XV ∨ XV + 32 * 13 ≤ o)
-    (ho' : o < 2 ^ 32) : sl s'.mem (s'.gpr .rsp) o 64 = sl s.mem (s.gpr .rsp) o 64 := by
+    (ho' : o < 2 ^ 32) : sl s'.mem (s'.gpr .rdi) o 64 = sl s.mem (s.gpr .rdi) o 64 := by
   have e := h.2.1 o 0 (by decide) ho ho'
-  have q : ∀ t : State, fq t o 0 = sl t.mem (t.gpr .rsp) o 64 := fun t => by
+  have q : ∀ t : State, fq t o 0 = sl t.mem (t.gpr .rdi) o 64 := fun t => by
     simp only [fq, qword256, sl]
-    have := readW_extract t.mem (t.gpr .rsp + BitVec.ofNat 64 o) (w := 256) (k := 0) (n := 8) (by decide)
+    have := readW_extract t.mem (t.gpr .rdi + BitVec.ofNat 64 o) (w := 256) (k := 0) (n := 8) (by decide)
     simpa only [Nat.mul_zero, BitVec.ofNat_eq_ofNat, BitVec.add_zero] using this
   rw [← q, ← q, e]
 
@@ -957,8 +958,8 @@ theorem matCode_eq : matCode =
 /-- The matrix's entries in lane `k`, from `u₂, q₂` (`r15`, `rax`), `v₂, r₂` (`r13`, `r14`) and the first
 group's columns at the frame: `(M₁₁, M₂₂)` and `(M₁₂, M₂₁)` by `i = k mod 2`. -/
 def matE (s : State) (c d : Nat) (i : Nat) : BitVec 64 :=
-  mulS (if i = 0 then s.gpr .r15 else s.gpr .rax) (sl s.mem (s.gpr .rsp) (c + 8 * i) 64) +
-    mulS (if i = 0 then s.gpr .r13 else s.gpr .r14) (sl s.mem (s.gpr .rsp) (d + 8 * i) 64)
+  mulS (if i = 0 then s.gpr .r15 else s.gpr .rax) (sl s.mem (s.gpr .rdi) (c + 8 * i) 64) +
+    mulS (if i = 0 then s.gpr .r13 else s.gpr .r14) (sl s.mem (s.gpr .rdi) (d + 8 * i) 64)
 
 /-- The matrix into the lanes: each entry shifted to `2^60`, its low 30 bits and the rest. -/
 theorem mat_ok (s : State) (hF : FrameOk s) :
@@ -1001,7 +1002,7 @@ theorem mat_ok (s : State) (hF : FrameOk s) :
   refine WP.block_nil ⟨k20, fun k hk => ?_⟩
   have hi : k % 2 < 4 := by omega
   have hi2 : k % 2 < 2 := Nat.mod_lt _ (by decide)
-  have rd : ∀ {t : State} (o : Nat), VKeep s t → t.mem.readW (t.ea (fr o)) 128 = sl s.mem (s.gpr .rsp) o 128 :=
+  have rd : ∀ {t : State} (o : Nat), VKeep s t → t.mem.readW (t.ea (fr o)) 128 = sl s.mem (s.gpr .rdi) o 128 :=
     fun o h => by rw [h.mem, ea_eq h.gpr, ea_fr]; rfl
   have h0 : (0 : Nat) < 4 := by decide
   have g1 : t1.gpr = s.gpr := v1.keep.gpr
@@ -1133,7 +1134,7 @@ theorem tail_ok (s : State) (hF : FrameOk s) {o mo : Nat} (ho : o + 32 ≤ FRAME
       v2.keep.of, v2.keep.syms, v2.keep.unknowns⟩
   refine ⟨⟨k2.gpr, k2.rd, k2.wr, k2.kreg, k2.mxcsr, k2.cf, k2.zf, k2.sf, k2.of, k2.syms, k2.unknowns⟩,
     fun k hk => ?_⟩
-  have hm2 : t2.mem = s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 o) (s.ymm .xmm0) := by
+  have hm2 : t2.mem = s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 o) (s.ymm .xmm0) := by
     rw [v2.keep.mem, ← ht1]; rfl
   have q1 : ∀ r j, qw t1 r j = qw s r j := fun r j => by rw [← ht1, qw_setMem]
   have z : (0 : Nat) < 4 := by decide
@@ -1292,16 +1293,16 @@ theorem limbLanes_ok (s : State) (hF : FrameOk s) (hM : ∀ k, k < 4 → qw s MA
 
 /-- Word `i` of lane `k`: of `m`, `x`, zero and `st`, at `rdi`. -/
 def startW (C : Cfg) (s : State) (i k : Nat) : BitVec 64 :=
-  if k = 0 then s.mem.readW (s.ea (wsm (C.mo + 8 * i))) 64 else if k = 1 then s.mem.readW (s.ea (wsm (C.x + 8 * i))) 64
-  else if k = 2 then 0 else s.mem.readW (s.ea (wsm (C.st + 8 * i))) 64
+  if k = 0 then s.mem.readW (s.ea (wsm C (C.mo + 8 * i))) 64 else if k = 1 then s.mem.readW (s.ea (wsm C (C.x + 8 * i))) 64
+  else if k = 2 then 0 else s.mem.readW (s.ea (wsm C (C.st + 8 * i))) 64
 
 theorem vr_ne : ∀ i, i < 6 → vr (2 + i) ≠ .xmm0 ∧ vr (2 + i) ≠ .xmm1 ∧ vr (2 + i) ≠ .xmm8 ∧ vr (2 + i) ≠ MASK ∧
     ∀ i', i' < 6 → i' ≠ i → vr (2 + i') ≠ vr (2 + i) := by decide
 
 /-- The words of the start, `ymm(2 + i)` for `i < n`. -/
 theorem words_ok (C : Cfg) (s : State)
-    (hrd : ∀ i, i < 6 → InRegions (s.rd ++ s.wr) (s.ea (wsm (C.mo + 8 * i))) 8 ∧
-      InRegions (s.rd ++ s.wr) (s.ea (wsm (C.x + 8 * i))) 8 ∧ InRegions (s.rd ++ s.wr) (s.ea (wsm (C.st + 8 * i))) 8) :
+    (hrd : ∀ i, i < 6 → InRegions (s.rd ++ s.wr) (s.ea (wsm C (C.mo + 8 * i))) 8 ∧
+      InRegions (s.rd ++ s.wr) (s.ea (wsm C (C.x + 8 * i))) 8 ∧ InRegions (s.rd ++ s.wr) (s.ea (wsm C (C.st + 8 * i))) 8) :
     ∀ n, n ≤ 6 → WP isa (.block ((List.range n).flatMap (wordLanes C))) s fun s' => VKeep s s' ∧ ∀ k, k < 4 →
       (∀ i, i < n → qw s' (vr (2 + i)) k = startW C s i k) ∧
       ∀ r, r ≠ .xmm0 → r ≠ .xmm1 → r ≠ .xmm8 → (∀ i, i < n → r ≠ vr (2 + i)) → qw s' r k = qw s r k
@@ -1311,7 +1312,7 @@ theorem words_ok (C : Cfg) (s : State)
     apply WP.block_append
     refine (words_ok C s hrd n (by omega)).mono fun s1 ⟨k1, h1⟩ => ?_
     obtain ⟨am, ax, ast⟩ := hrd n (by omega)
-    have e : wordLanes C n = wordCode (vr (2 + n)) (wsm (C.mo + 8 * n)) (wsm (C.x + 8 * n)) (wsm (C.st + 8 * n)) :=
+    have e : wordLanes C n = wordCode (vr (2 + n)) (wsm C (C.mo + 8 * n)) (wsm C (C.x + 8 * n)) (wsm C (C.st + 8 * n)) :=
       rfl
     rw [e]
     have re : ∀ m : MemOp, s1.mem.readW (s1.ea m) 64 = s.mem.readW (s.ea m) 64 := fun m => by
@@ -1374,8 +1375,8 @@ theorem limbOf_congr {f g : Nat → BitVec 64} (h : ∀ i, i < 6 → f i = g i) 
 
 /-- The start's lanes: limb `j` of word `i` of each lane at the frame, and the modulus's in every lane. -/
 theorem startLanes_ok (C : Cfg) (s : State) (hF : FrameOk s) (hM : ∀ k, k < 4 → qw s MASK k = 0x3fffffff)
-    (hrd : ∀ i, i < 6 → InRegions (s.rd ++ s.wr) (s.ea (wsm (C.mo + 8 * i))) 8 ∧
-      InRegions (s.rd ++ s.wr) (s.ea (wsm (C.x + 8 * i))) 8 ∧ InRegions (s.rd ++ s.wr) (s.ea (wsm (C.st + 8 * i))) 8) :
+    (hrd : ∀ i, i < 6 → InRegions (s.rd ++ s.wr) (s.ea (wsm C (C.mo + 8 * i))) 8 ∧
+      InRegions (s.rd ++ s.wr) (s.ea (wsm C (C.x + 8 * i))) 8 ∧ InRegions (s.rd ++ s.wr) (s.ea (wsm C (C.st + 8 * i))) 8) :
     WP isa (.block ((List.range 6).flatMap (wordLanes C) ++ (List.range 13).flatMap limbLanes)) s fun s' =>
       MKeep s s' ∧ ∀ k, k < 4 →
         (∀ j, j < 13 → fq s' (XV + 32 * j) k = limbOf (fun i => startW C s i k) j ∧
@@ -1458,7 +1459,7 @@ theorem bcast_ok (s : State) (hF : FrameOk s) (r : Reg) {d : Nat} (hd : d + 32 �
 
 theorem ex_store128 {s : State} (h : FrameOk s) {o : Nat} (hk : o + 16 ≤ FRAME) (r : XReg) :
     exec (.vmovdquStore .l128 (fr o) r) s =
-      some (setMem s (s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 o) (s.xmm r))) := by
+      some (setMem s (s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 o) (s.xmm r))) := by
   have hw := fr_wr h hk
   rw [ea_fr] at hw
   simp only [reduceExec, State.store128, ea_fr, hw, ite_true]
@@ -1485,11 +1486,11 @@ theorem col_ok (s : State) (hF : FrameOk s) {a b d ds : Nat} (ha : a + 8 ≤ FRA
     WP isa (.block [.vmovqLoad XX (fr a), .vmovqLoad YY (fr b), vbin128 .vpunpcklqdq XX XX YY,
       .vmovdquStore .l128 (fr d) XX, .vop (.vpshufd .l128 XX XX 0x4e), .vmovdquStore .l128 (fr ds) XX]) s
       fun s' => MKeep s s' ∧
-        (∀ i, i < 2 → sl s'.mem (s'.gpr .rsp) (d + 8 * i) 64 =
-          sl s.mem (s.gpr .rsp) (if i = 0 then a else b) 64 ∧
-          sl s'.mem (s'.gpr .rsp) (ds + 8 * i) 64 = sl s.mem (s.gpr .rsp) (if i = 0 then b else a) 64) ∧
+        (∀ i, i < 2 → sl s'.mem (s'.gpr .rdi) (d + 8 * i) 64 =
+          sl s.mem (s.gpr .rdi) (if i = 0 then a else b) 64 ∧
+          sl s'.mem (s'.gpr .rdi) (ds + 8 * i) 64 = sl s.mem (s.gpr .rdi) (if i = 0 then b else a) 64) ∧
         (∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 32 → (o + n / 8 ≤ d ∨ ds + 16 ≤ o) →
-          sl s'.mem (s'.gpr .rsp) o n = sl s.mem (s.gpr .rsp) o n) ∧
+          sl s'.mem (s'.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n) ∧
         ∀ r k, k < 4 → r ≠ XX → r ≠ YY → qw s' r k = qw s r k := by
   have ha' : a + 8 ≤ 1264 := ha
   have hb' : b + 8 ≤ 1264 := hb
@@ -1511,14 +1512,14 @@ theorem col_ok (s : State) (hF : FrameOk s) {a b d ds : Nat} (ha : a + 8 ≤ FRA
     exact ⟨v5.keep.gpr.trans k3.gpr, v5.keep.rd.trans k3.rd, v5.keep.wr.trans k3.wr, v5.keep.kreg.trans k3.kreg,
       v5.keep.mxcsr.trans k3.mxcsr, v5.keep.cf.trans k3.cf, v5.keep.zf.trans k3.zf, v5.keep.sf.trans k3.sf,
       v5.keep.of.trans k3.of, v5.keep.syms.trans k3.syms, v5.keep.unknowns.trans k3.unknowns⟩
-  have hm5 : t5.mem = s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 d) (t3.xmm XX) := by
+  have hm5 : t5.mem = s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 d) (t3.xmm XX) := by
     rw [v5.keep.mem, ← ht4, mem_setMem, k3.mem, k3.gpr]
   have q4 : ∀ r k, qw t4 r k = qw t3 r k := fun r k => by rw [← ht4, qw_setMem]
   have z : (0 : Nat) < 4 := by decide
   have o1 : (1 : Nat) < 4 := by decide
-  have rda : t1.mem.readW (t1.ea (fr b)) 64 = sl s.mem (s.gpr .rsp) b 64 := by
+  have rda : t1.mem.readW (t1.ea (fr b)) 64 = sl s.mem (s.gpr .rdi) b 64 := by
     rw [v1.keep.mem, ea_eq v1.keep.gpr, ea_fr]; rfl
-  have rd0 : s.mem.readW (s.ea (fr a)) 64 = sl s.mem (s.gpr .rsp) a 64 := by rw [ea_fr]; rfl
+  have rd0 : s.mem.readW (s.ea (fr a)) 64 = sl s.mem (s.gpr .rdi) a 64 := by rw [ea_fr]; rfl
   refine ⟨⟨k5.gpr, k5.rd, k5.wr, k5.kreg, k5.mxcsr, k5.cf, k5.zf, k5.sf, k5.of, k5.syms, k5.unknowns⟩,
     fun i hi => ?_, fun o n hn hl ho => ?_, fun r k hk q1 q2 => ?_⟩
   · simp only [mem_setMem, gpr_setMem, k5.gpr, hm5]
