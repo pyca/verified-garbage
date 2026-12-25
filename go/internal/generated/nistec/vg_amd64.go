@@ -808,7 +808,7 @@ func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[1024]uint64) uin
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
 //   - None of out, d, peer and scratch may overlap the return address on the
-//     stack or the 40 bytes of stack below it, or wrap around the end of the
+//     stack or the 48 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) uint32 {
 	var r uint32
