@@ -610,11 +610,13 @@ theorem coeffAt_write512 (m : Mem) (p : Addr) {j : Nat} (hj : j < 16) (x : BitVe
 theorem pR_contains64 (p : Addr) {j : Nat} (hj : j < 16) : (pR p).Contains (coeffAddr p (16 * j)) 64 :=
   Offset.contains_base p (by omega_using [hj]) (by omega_using [hj])
 
-theorem zload_ok {s : State} {p : Addr} {d : XReg} {m : MemOp} {j : Nat} (hj : j < 16) (hm : s.ea m = coeffAddr p (16 * j))
-    (hw : pR p ∈ s.rd ++ s.wr) : WP isa (.block [.vmovdqu32Load d m]) s fun s' => DUpd s s' d fun e => coeffAt s.mem p (16 * j + e) := by
+/-- A load of sixteen coefficients, from a region of any size. -/
+theorem zloadR_ok {s : State} {p : Addr} {d : XReg} {m : MemOp} {j : Nat} (hm : s.ea m = coeffAddr p (16 * j))
+    (hw : InRegions (s.rd ++ s.wr) (coeffAddr p (16 * j)) 64) :
+    WP isa (.block [.vmovdqu32Load d m]) s fun s' => DUpd s s' d fun e => coeffAt s.mem p (16 * j + e) := by
   refine WP.block_cons_iff.mpr ⟨_, by
     simp only [exec, State.load512, hm]
-    rw [ifp ⟨_, hw, pR_contains64 p hj⟩]; rfl, WP.block_nil ?_⟩
+    rw [ifp hw]; rfl, WP.block_nil ?_⟩
   refine (DUpd.setZ s d fun l => (s.mem.readW (coeffAddr p (16 * j)) 512).extractLsb' (128 * l) 128).congr fun e he => ?_
   have h : dword ((s.mem.readW (coeffAddr p (16 * j)) 512).extractLsb' (128 * (e / 4)) 128) (e % 4) =
       (s.mem.readW (coeffAddr p (16 * j)) 512).extractLsb' (8 * (4 * e)) (8 * 4) := by
@@ -624,6 +626,10 @@ theorem zload_ok {s : State} {p : Addr} {d : XReg} {m : MemOp} {j : Nat} (hj : j
     exact congrArg _ (by omega_using [])
   rw [h, readW_extract _ _ (by omega_using [he]), coeffAddr_add]
   rfl
+
+theorem zload_ok {s : State} {p : Addr} {d : XReg} {m : MemOp} {j : Nat} (hj : j < 16) (hm : s.ea m = coeffAddr p (16 * j))
+    (hw : pR p ∈ s.rd ++ s.wr) : WP isa (.block [.vmovdqu32Load d m]) s fun s' => DUpd s s' d fun e => coeffAt s.mem p (16 * j + e) :=
+  zloadR_ok hm ⟨_, hw, pR_contains64 p hj⟩
 
 theorem zstore_ok {s : State} {p : Addr} {r : XReg} {m : MemOp} {j : Nat} (hj : j < 16) (hm : s.ea m = coeffAddr p (16 * j))
     (hw : pR p ∈ s.wr) : WP isa (.block [.vmovdqu32Store m r]) s fun s' => Keep [] s s' ∧ s'.syms = s.syms ∧

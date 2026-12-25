@@ -32,7 +32,7 @@ namespace VG.Proof.MlDsa.X86_64.Message
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlDsa.X86_64 (Comp Same Same.ok ArithImpl Code.allInstrs_of_all)
-open VG.Proof.MlDsa.X86_64.Sign (primsWith primsE prims_okWith sign_correct sign_ct sign_ctl sign_same Ok3)
+open VG.Proof.MlDsa.X86_64.Sign (primsWith primsE sign_correct sign_ct sign_ctl sign_same Ok3)
 open VG.Proof.Sha3.X86_64 (Permutation)
 open VG.Spec.MlDsa
 open VG.Impl.MlDsa (KeyForm)
@@ -92,7 +92,7 @@ theorem sign_noSp_depth (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p �
       (noSpB_of (v.ok.dot 7 (.inr (.inr rfl))).nosp) (noSpB_of v.ok.addWin.nosp)
       (noSpB_of v.ok.bitPack.nosp) (noSpB_of v.ok.bitUnpack.nosp) (noSpB_of v.ok.expandMask8.nosp)
       (noSpB_of (Proof.MlKem.X86_64.absorbWith_nosp Q)) (noSpB_of (Proof.Sha3.X86_64.Instances.pad_nosp Q))
-      (noSpB_of (Proof.Sha3.X86_64.Instances.squeeze_nosp Q)) (noSpB_of (Proof.MlDsa.X86_64.Sample.sampleInBall_nosp Q)) p (fun ℓ _ h => noSpB_of (v.ok.ahead ℓ _ h).nosp) (noSpB_of (v.ok.smallTable _ h3.eta).nosp)) (sign0_noSp h3)),
+      (noSpB_of (Proof.Sha3.X86_64.Instances.squeeze_nosp Q)) (noSpB_of (Proof.MlDsa.X86_64.Sample.sampleInBall_nosp Q)) p (fun ℓ _ h => noSpB_of (v.ok.ahead ℓ _ h).nosp) (noSpB_of (v.ok.smallTable _ h3.eta).nosp) (noSpB_of v.ok.windows.nosp)) (sign0_noSp h3)),
     of_decide_eq_true (Same.ok (sign_same (depthCompN 3) (dep2 v.ok.ntt.depth) (dep2 v.ok.invNtt.depth)
       (dep v.ok.rej8.depth) (dep v.ok.expandMask4.depth) (dep2 v.ok.highPack.depth) (dep2 v.ok.lowBits.depth)
       (dep2 v.ok.normLt.depth) (dep2 v.ok.hintT0.depth) (dep2 (v.ok.dot 4 (.inl rfl)).depth)
@@ -101,7 +101,7 @@ theorem sign_noSp_depth (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p �
       (decide_eq_true (by rw [Proof.MlKem.X86_64.absorbWith_depth Q]; decide))
       (decide_eq_true (by rw [Proof.Sha3.X86_64.Instances.pad_depth Q]; decide))
       (decide_eq_true (by rw [Proof.Sha3.X86_64.Instances.squeeze_depth Q]; decide))
-      (decide_eq_true (by rw [Proof.MlDsa.X86_64.Sample.sampleInBall_depth Q]; decide)) p (fun ℓ _ h => dep2 (v.ok.ahead ℓ _ h).depth) (dep2 (v.ok.smallTable _ h3.eta).depth))
+      (decide_eq_true (by rw [Proof.MlDsa.X86_64.Sample.sampleInBall_depth Q]; decide)) p (fun ℓ _ h => dep2 (v.ok.ahead ℓ _ h).depth) (dep2 (v.ok.smallTable _ h3.eta).depth) (dep2 v.ok.windows.depth))
       (sign0_depth h3))⟩
 
 /-! ## `vg_mldsa*_sign` of a variant, calling one body shared by every variant -/
@@ -143,16 +143,16 @@ theorem signViaFn (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p ∈ par
     rw [← hdot.2]; rfl
   obtain ⟨nosp, depth⟩ := sign_noSp_depth v Q hp
   have hns : viaNames v Q p ≠ [] := List.cons_ne_nil _ _
-  have hlen : (viaNames v Q p).length = 17 := rfl
+  have hlen : (viaNames v Q p).length = 18 := rfl
   have hB : Impl.MlDsa.X86_64.Sign.viaBytes (viaNames v Q p) < 4096 := by
     unfold Impl.MlDsa.X86_64.Sign.viaBytes; omega_using [hlen]
   have hv := fun σ h => sign_correct (Proof.MlDsa.X86_64.Sign.prims_okWithV v Q p.ℓ) h3 hdot
     (Proof.MlDsa.X86_64.Sign.sign_ctl v Q h3) σ h
-  have e : 48 + Impl.MlDsa.X86_64.Sign.viaBytes (viaNames v Q p) + 8 = 192 := by
+  have e : 32 + Impl.MlDsa.X86_64.Sign.viaBytes (viaNames v Q p) + 8 = 192 := by
     unfold Impl.MlDsa.X86_64.Sign.viaBytes; omega_using [hlen]
   refine ⟨fun σ h => ?_, ?_, SpSafe.of_all (signVia_spSafe (Proof.MlDsa.X86_64.Sign.sign_spSafe v Q h3)), ?_⟩
   · rw [← e] at h
-    obtain ⟨t, s', he, ha, hq⟩ := Sign.signVia_ok (D := 48) ha hns hB hv nosp (by omega_using [depth]) (by decide) h
+    obtain ⟨t, s', he, ha, hq⟩ := Sign.signVia_ok (D := 32) ha hns hB hv nosp (by omega_using [depth]) (by decide) h
     exact ⟨t, s', he, ha, e ▸ hq⟩
   · have hct := Sign.signVia_ct (n := n) ha hns hB hv (sign_ct (Proof.MlDsa.X86_64.Sign.prims_okWithV v Q p.ℓ) h3 hdot)
     rw [e] at hct

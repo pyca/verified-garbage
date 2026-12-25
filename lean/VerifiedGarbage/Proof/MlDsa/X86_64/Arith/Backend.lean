@@ -18,8 +18,10 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Ntt
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.NttInv
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.SmallTable
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.T0
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Tables
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLanes
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLay
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Windows
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.Unpack
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.Bits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.NormLt
@@ -732,7 +734,7 @@ structure BackendOk (B : Backend) : Prop where
     FnOk (fun S => Proof.MlDsa.Arith.Representation.dotContract c B.montgomery X86_64.abi S) (B.dot c)
   dotV : ∀ c, c = 5 ∨ c = 6 ∨ c = 8 →
     FnOk (fun S => Proof.MlDsa.Arith.Representation.dotContract c B.montgomery X86_64.abi S) (B.dotV c)
-  addWin : FnOk (fun S => Proof.MlDsa.addWindowsContract X86_64.abi S) B.addWin
+  addWin : FnOk (fun S => Half.addContract B.tables X86_64.abi S) B.addWin
   bitUnpack : FnOk (fun S => Proof.MlDsa.bitUnpackContract X86_64.abi S) B.bitUnpack
   unpackT1 : FnOk (fun S => Proof.MlDsa.unpackT1Contract X86_64.abi S) B.unpackT1
   rowPack : FnOk (fun S => Proof.MlDsa.rowPackContract X86_64.abi S) B.rowPack
@@ -742,7 +744,8 @@ structure BackendOk (B : Backend) : Prop where
   ahead : ∀ ℓ c, B.ahead ℓ = some c → FnOk (fun _ => Sample.Lanes.aheadKOf ℓ) c
   rej7 : RejhOk .eight B.rej7
   rej3 : RejhOk .four B.rej3
-  smallTable : ∀ η, η = 2 ∨ η = 4 → FnOk (fun S => Proof.MlDsa.smallTableContract η X86_64.abi S) (B.smallTable η)
+  smallTable : ∀ η, η = 2 ∨ η = 4 → FnOk (fun S => Half.tabContract B.tables η X86_64.abi S) (B.smallTable η)
+  windows : FnOk (fun S => Half.winContract B.tables X86_64.abi S) B.windows
 
 /-- What the cleanup of a function that calls the functions of the backend
 `B` needs of each, at the level `k`: at most 24 bytes of stack, vector
@@ -777,6 +780,7 @@ structure ArithSides (B : Impl.MlDsa.X86_64.Arith.Backend) (k : Nat) : Prop wher
   rej3 : X86_64.Scrub.calleeSide B.rej3 k 24 = true
   smallTable2 : X86_64.Scrub.calleeSide (B.smallTable 2) k 24 = true
   smallTable4 : X86_64.Scrub.calleeSide (B.smallTable 4) k 24 = true
+  windows : X86_64.Scrub.calleeSide B.windows k 24 = true
 
 /-- An implementation of the polynomial arithmetic on x86-64. -/
 structure ArithImpl where
@@ -852,7 +856,7 @@ theorem sse2_checks :
 
 /-- The SSE2 code. -/
 theorem sse2_sides : ArithSides .sse2 Impl.Scrub.X86_64.VecLevel.sse.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, (fun _ _ h => nomatch h), by decide +kernel, by decide +kernel, by lit_decide, by lit_decide⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, (fun _ _ h => nomatch h), by decide +kernel, by decide +kernel, by lit_decide, by lit_decide, by lit_decide⟩
 
 def ArithImpl.sse2 : ArithImpl where
   code := .sse2
@@ -898,7 +902,8 @@ def ArithImpl.sse2 : ArithImpl where
       rej3 :=
         have h := fnOkB_spec (d := 3) (c := Backend.sse2.rej3) (by decide +kernel)
         .of ⟨h.1, h.2.1⟩ h.2.2.1 h.2.2.2.1 h.2.2.2.2
-      smallTable := fun η hη => FnOk.of_bits (Arith.SmallF.smallTable_verified hη) (by rcases hη with rfl | rfl <;> decide +kernel) }
+      smallTable := fun η hη => FnOk.of_bits (Arith.SmallF.smallTable_verified hη) (by rcases hη with rfl | rfl <;> decide +kernel)
+      windows := FnOk.of_bits Arith.SmallF.windows_verified (by decide +kernel) }
   features := []
   level := .sse
   sides := sse2_sides

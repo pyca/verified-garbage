@@ -2435,6 +2435,10 @@ pub(crate) mod vg_mldsa_small_table2;
 pub(crate) mod vg_mldsa_small_table2_avx2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_small_table2_avx512.rs"]
+pub(crate) mod vg_mldsa_small_table2_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_sub.rs"]
 pub(crate) mod vg_mldsa_sub;
 
@@ -2465,6 +2469,10 @@ pub(crate) mod vg_mldsa_use_hint_pack_avx2;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_windows.rs"]
 pub(crate) mod vg_mldsa_windows;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_windows_avx512.rs"]
+pub(crate) mod vg_mldsa_windows_avx512;
 
 #[rustfmt::skip]
 #[path = "internal/vg_shake128_34x4_avx2.rs"]

@@ -333,4 +333,87 @@ theorem contains_off {r : Region} {a : Addr} {N k n : Nat} (h : r.Contains a N) 
   have := Nat.mod_le k (2 ^ 64)
   omega_using [h, hk]
 
+/-! ## The windows that have `-s` at a coefficient
+
+From the sums of the bytes of a challenge up to each coefficient: `sg c` is a coefficient (`0`, `1` or `q - 1`) as a
+signed byte, and `ng c` is -1 for `q - 1`. -/
+
+/-- The sum of the first `n` of the bytes `f`. -/
+def sumB (f : Nat → BitVec 8) : Nat → BitVec 8
+  | 0 => 0
+  | n + 1 => sumB f n + f n
+
+theorem sumB_congr {f g : Nat → BitVec 8} : ∀ {n}, (∀ i < n, f i = g i) → sumB f n = sumB g n
+  | 0, _ => rfl
+  | n + 1, h => by rw [sumB, sumB, sumB_congr fun i hi => h i (Nat.lt_succ_of_lt hi), h n (Nat.lt_succ_self n)]
+
+theorem sumB_add (f : Nat → BitVec 8) (a : Nat) : ∀ b, sumB f (a + b) = sumB f a + sumB (fun i => f (a + i)) b
+  | 0 => (BitVec.add_zero _).symm
+  | b + 1 => by rw [← Nat.add_assoc, sumB, sumB_add f a b, sumB, BitVec.add_assoc]
+
+theorem sumB_map2 (f g : Nat → BitVec 8) : ∀ n, sumB (fun i => f i + g i) n = sumB f n + sumB g n
+  | 0 => rfl
+  | n + 1 => by rw [sumB, sumB, sumB, sumB_map2 f g n]; ac_rfl
+
+/-- A coefficient as a signed byte, and -1 for `q - 1`. -/
+def sg (c : Nat) : BitVec 8 := if c = 0 then 0 else if c = 1 then 1 else 255
+@[inherit_doc sg] def ng (c : Nat) : BitVec 8 := if c = 0 then 0 else if c = 1 then 0 else 255
+
+/-- What the bytes give of the sums that the windows start from. -/
+theorem flips_byte (c : Nat → Nat) (j : Nat) : ∀ n, BitVec.ofNat 8 (flips c j n) = sumB (fun i => sg (c i)) (min n (j + 1)) - sumB (fun i => ng (c i)) n
+  | 0 => by rw [Nat.zero_min, flips, sumB, sumB]; decide
+  | n + 1 => by
+    rw [flips, BitVec.ofNat_add, flips_byte c j n, sumB]
+    have h0 : c n = 0 ∨ c n = 1 ∨ (c n ≠ 0 ∧ c n ≠ 1) := by omega_using []
+    by_cases h : n ≤ j
+    · rw [Nat.min_eq_left (Nat.le_succ_of_le h), Nat.min_eq_left (Nat.succ_le_succ h), sumB]
+      generalize sumB (fun i => sg (c i)) n = a
+      generalize sumB (fun i => ng (c i)) n = b
+      have key : BitVec.ofNat 8 (if c n = 0 then 0 else if (c n = 1) = (n ≤ j) then 1 else 0) = sg (c n) - ng (c n) := by
+        rcases h0 with e | e | ⟨e, e'⟩
+        · rw [ifp e, sg, ng, ifp e, ifp e]; rfl
+        · rw [e, ifn (by decide), ifp (propext ⟨fun _ => h, fun _ => rfl⟩)]; rfl
+        · rw [ifn e, ifn (fun k : (c n = 1) = (n ≤ j) => e' (cast k.symm h)), sg, ng, ifn e, ifn e, ifn e', ifn e']; rfl
+      rw [key, BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.neg_add, BitVec.sub_eq_add_neg]
+      ac_rfl
+    · rw [Nat.min_eq_right (by omega_using [h]), Nat.min_eq_right (by omega_using [h])]
+      generalize sumB (fun i => sg (c i)) (j + 1) = a
+      generalize sumB (fun i => ng (c i)) n = b
+      have key : BitVec.ofNat 8 (if c n = 0 then 0 else if (c n = 1) = (n ≤ j) then 1 else 0) = -ng (c n) := by
+        rcases h0 with e | e | ⟨e, e'⟩
+        · rw [ifp e, ng, ifp e]; rfl
+        · rw [e, ifn (by decide), ifn (fun k : (1 = 1) = (n ≤ j) => h (cast k rfl))]; rfl
+        · rw [ifn e, ifp (propext ⟨fun k => absurd k e', fun k => absurd k h⟩), ng, ifn e, ifn e']; rfl
+      rw [key, BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.neg_add, BitVec.sub_eq_add_neg]
+      ac_rfl
+
+theorem flips_le (c : Nat → Nat) (j : Nat) : ∀ n, flips c j n ≤ (winOffs c n).length
+  | 0 => Nat.le_refl 0
+  | n + 1 => by
+    rw [flips, winOffs, List.length_append]
+    refine Nat.add_le_add (flips_le c j n) ?_
+    split
+    · exact Nat.zero_le _
+    · show _ ≤ 1; split <;> decide
+
+/-- `f`, and `f` before it `n` bytes further on. -/
+def pf (n : Nat) (f : Nat → BitVec 8) (e : Nat) : BitVec 8 := f e + if e < n then 0 else f (e - n)
+
+theorem pf_sum {f g : Nat → BitVec 8} {n : Nat} (h : ∀ e < 16, g e = sumB f (e + 1) - sumB f (e + 1 - n)) :
+    ∀ e < 16, pf n g e = sumB f (e + 1) - sumB f (e + 1 - (n + n)) := fun e he => by
+  rw [pf, h e he]
+  by_cases c : e < n
+  · rw [ite_eq_left c, show e + 1 - n = 0 by omega_using [c], show e + 1 - (n + n) = 0 by omega_using [c]]; exact BitVec.add_zero _
+  · rw [ite_eq_right c, h _ (by omega_using [he]), show e - n + 1 = e + 1 - n by omega_using [c], show e + 1 - n - n = e + 1 - (n + n) by omega_using []]
+    generalize sumB f (e + 1) = x; generalize sumB f (e + 1 - n) = y; generalize sumB f (e + 1 - (n + n)) = z
+    bv_omega
+
+/-- The sums up to each byte. -/
+theorem pf_all (f : Nat → BitVec 8) : ∀ e < 16, pf 8 (pf 4 (pf 2 (pf 1 f))) e = sumB f (e + 1) := fun e he => by
+  have h := pf_sum (pf_sum (pf_sum (pf_sum (f := f) (g := f) (n := 1) fun e _ => by
+    show _ = sumB f e + f e - sumB f e
+    generalize sumB f e = x; generalize f e = y; bv_omega))) e he
+  rw [h, show e + 1 - (1 + 1 + (1 + 1) + (1 + 1 + (1 + 1)) + (1 + 1 + (1 + 1) + (1 + 1 + (1 + 1)))) = 0 by omega_using [he]]
+  exact BitVec.sub_zero _
+
 end VG.Proof.MlDsa.SmallBits

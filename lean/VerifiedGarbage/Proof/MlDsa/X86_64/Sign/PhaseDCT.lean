@@ -763,30 +763,30 @@ theorem IM.step {p : Params} {D : Nat} {σ s s' : State} (h : IM p D SL σ s) {w
 /-! ## The private key -/
 
 /-- The table of the polynomial of `η` with the encoding `l`, in slot `j`. -/
-abbrev TabAt (s : State) (η j : Nat) (l : List Byte) : Prop :=
-  TableOf 1024 s.mem (pa s (pS j)) (tabB η) fun i => (bitUnpack l η η)[i]!
+abbrev TabAt (SL : List String) (s : State) (η j : Nat) (l : List Byte) : Prop :=
+  Half.TabOf (tabSL SL) s.mem (pa s (pS j)) η l
 
 /-- Such tables of `g 0`, …, `g (m - 1)` in the slots from `b`. -/
-def TFam (s : State) (η b m : Nat) (g : Nat → List Byte) : Prop := ∀ j < m, TabAt s η (b + j) (g j)
+def TFam (SL : List String) (s : State) (η b m : Nat) (g : Nat → List Byte) : Prop := ∀ j < m, TabAt SL s η (b + j) (g j)
 
 theorem TFam.keep {D η : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)} {s s' : State} (L : Lay D SL rbs wbs s)
     {ws : List (Ptr × Nat)} (hP : PPostB D s s' ws) {b m : Nat} {g : Nat → List Byte}
-    (hc : famChk (rbs ++ wbs) ws b m = true) (h : TFam s η b m g) : TFam s' η b m g := fun j hj => by
+    (hc : famChk (rbs ++ wbs) ws b m = true) (h : TFam SL s η b m g) : TFam SL s' η b m g := fun j hj => by
   have hk := L.keepBytes hP (famChk_one hc hj)
-  show TableOf 1024 s'.mem (pa s' (pS (b + j))) _ _
+  show Half.TabOf _ s'.mem (pa s' (pS (b + j))) _ _
   rw [hP.pa (keepB_cs (famChk_one hc hj))] at hk ⊢
   exact (h j hj).congr (bytes_of_bytesAt hk)
 
-theorem TFam.snoc {s : State} {η b m : Nat} {g : Nat → List Byte} (h : TFam s η b m g) (h' : TabAt s η (b + m) (g m)) :
-    TFam s η b (m + 1) g := fun j hj => by
+theorem TFam.snoc {SL : List String} {s : State} {η b m : Nat} {g : Nat → List Byte} (h : TFam SL s η b m g) (h' : TabAt SL s η (b + m) (g m)) :
+    TFam SL s η b (m + 1) g := fun j hj => by
   rcases (by omega_using [hj] : j < m ∨ j = m) with hj | rfl
   exacts [h j hj, h']
 
 /-- `Â`, and the first `a` tables of `s₁` and `b` of `s₂`. -/
 structure ID (p : Params) (D : Nat) (SL : List String) (σ : State) (a b : Nat) (s : State) : Prop where
   im : IM p D SL σ s
-  s1 : TFam s p.η (s1Base p) a (S1b p σ)
-  s2 : TFam s p.η (s2Base p) b (S2b p σ)
+  s1 : TFam SL s p.η (s1Base p) a (S1b p σ)
+  s2 : TFam SL s p.η (s2Base p) b (S2b p σ)
 
 def idChk (p : Params) (ws : List (Ptr × Nat)) (a b : Nat) : Bool :=
   imChk p ws && famChk (sgB p) ws (s1Base p) a && famChk (sgB p) ws (s2Base p) b
@@ -851,11 +851,11 @@ include hP hdot hc
 
 theorem tab_ok {a b : Nat} {src : Ptr} {j : Nat} (ht : tbChk p a b src j = true) {s : State} (h : ID p D SL σ a b s) :
     WP isa (smallTableAt P p.η src (pS j)) s fun s' =>
-      ID p D SL σ a b s' ∧ TabAt s' p.η j (bytesAt s.mem (pa s src) (sLen p)) := by
+      ID p D SL σ a b s' ∧ TabAt SL s' p.η j (bytesAt s.mem (pa s src) (sLen p)) := by
   simp only [tbChk, Bool.and_eq_true] at ht
   refine WP.mono (tabAt_ok (hP.smallTable p.η (dChk_spec hc).2.2.2.2.2.2.1) h.im.st.lay hdot.tab ht.1) fun s' ⟨hP', _, hq⟩ =>
     ⟨h.step hP' ht.2, ?_⟩
-  show TableOf 1024 s'.mem (pa s' (pS j)) _ _
+  show Half.TabOf _ s'.mem (pa s' (pS j)) _ _
   rw [hP'.pa (pS_bases j), sLen_eq]
   exact hq
 

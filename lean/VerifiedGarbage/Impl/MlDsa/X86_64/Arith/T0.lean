@@ -38,7 +38,7 @@ namespace VG.Impl.MlDsa.X86_64.Arith.T0
 open VG.X86_64
 open VG.Impl.MlKem.X86_64 (at_ xb xmov toY)
 open VG.Impl.MlDsa.X86_64.Arith.Small (rA rE rO zer cst stV)
-open VG.Impl.MlDsa.X86_64.Arith.WindowsZ (zb zsh)
+open VG.Impl.MlDsa.X86_64.Arith.WindowsZ (zb)
 
 /-- The vector registers of the code. -/
 inductive Vec | sse | avx2 | avx512
@@ -50,6 +50,9 @@ def Vec.ln : Vec → Nat | .sse => 1 | .avx2 => 2 | .avx512 => 4
 def Vec.wid (v : Vec) : Nat := 16 * v.ln
 
 /-! ## Instructions -/
+
+/-- `vshufi32x4 d, a, b, n`. -/
+def zsh (d a b : XReg) (n : BitVec 8) : Instr := .zop (.vshufi32x4 d a b n)
 
 /-- `op d, a` on `zmm` registers. -/
 def zop : XBinOp → Option ZBinOp

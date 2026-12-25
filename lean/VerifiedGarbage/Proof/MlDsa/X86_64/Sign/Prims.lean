@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8Contract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.MasksLanes
 import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
 public import VerifiedGarbage.Proof.MlDsa.Sparse
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Tables
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Sign
 import VerifiedGarbage.Proof.Framework.AddrArith
 
@@ -41,6 +42,7 @@ open VG.Proof.MlKem.X86_64 (Keep)
 open VG.Proof.MlDsa.Sign
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
+open VG.Impl.MlDsa.X86_64.Arith.Small (TableForm)
 
 /-- The callees of the words above the return address are the variant's
 (`slotNames`), but for the dot product (slot 2), the sampler of `y` (slot 4)
@@ -94,19 +96,22 @@ theorem SlotsOk.squeeze : P.viaSlots = true → SL[14]? = some ("vg_keccak_squee
 theorem SlotsOk.ball : P.viaSlots = true → SL[15]? = some ("vg_mldsa_sample_in_ball" ++ P.ksfx) :=
   fun hv => (h 15 (by decide) (by decide) (by decide) hv).trans rfl
 
+theorem SlotsOk.windows : P.viaSlots = true → SL[17]? = some P.tables.windows :=
+  fun hv => (h 17 (by decide) (by decide) (by decide) hv).trans rfl
+
 end
 
 /-- The callee of slot 2 is the dot product of the parameter set's `ℓ`, that of slot 16 the small table of its `η`, and
 that of slot 4 its sampler of `y`, which `aheadSL` tells apart from the others if it samples masks ahead. -/
 def DotSl (P : Prims) (p : Spec.MlDsa.Params) (SL : List String) : Prop :=
   (P.viaSlots = true → SL[2]? = some (dotName p.ℓ ++ P.nsfx) ∧
-    SL[4]? = some (P.orAhead p.ℓ (maskName p.ℓ) (P.mask p.ℓ)).1 ∧ SL[16]? = some (smallTableName p.η ++ P.asfx)) ∧ (P.ahead p.ℓ).isSome = aheadSL SL
+    SL[4]? = some (P.orAhead p.ℓ (maskName p.ℓ) (P.mask p.ℓ)).1 ∧ SL[16]? = some (smallTableName p.η ++ P.nsfx)) ∧ (P.ahead p.ℓ).isSome = aheadSL SL
 
 theorem DotSl.dot {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) :
     P.viaSlots = true → SL[2]? = some (dotName p.ℓ ++ P.nsfx) := fun hv => (h.1 hv).1
 
 theorem DotSl.tab {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) :
-    P.viaSlots = true → SL[16]? = some (smallTableName p.η ++ P.asfx) := fun hv => (h.1 hv).2.2
+    P.viaSlots = true → SL[16]? = some (smallTableName p.η ++ P.nsfx) := fun hv => (h.1 hv).2.2
 
 theorem DotSl.off {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) (ha : P.ahead p.ℓ = none) :
     aheadSL SL = false := by
@@ -152,6 +157,10 @@ theorem aheadName_orAhead (P : Prims) (ℓ : Nat) :
     · exact (aheadName_append _ (by decide)).trans (by decide)
     · exact (aheadName_append _ (by decide)).trans (by decide)
 
+/-- The form of the small tables of the variant whose callees are `SL`, from the name of the function that writes the
+windows of a challenge. -/
+def tabSL (SL : List String) : TableForm := if SL[17]? = some TableForm.half.windows then .half else .byte
+
 /-- What the proofs need of the implementations `P` of the primitives, with
 `D` bytes of stack for each call. -/
 structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
@@ -170,9 +179,9 @@ structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   expandMask8 : Callee (fun S => expandMask8Contract X86_64.abi S) D P.expandMask8
   ahead : ∀ ℓ c, P.ahead ℓ = some c → Callee (fun _ => Sample.Lanes.aheadKOf ℓ) D c
   dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 → Callee (fun S => dotContract c P.montgomery X86_64.abi S) D (P.dot c)
-  addWin : Callee (fun S => addWindowsContract X86_64.abi S) D P.addWin
-  windows : Callee (fun S => windowsContract X86_64.abi S) D P.windows
-  smallTable : ∀ η, η = 2 ∨ η = 4 → Callee (fun S => smallTableContract η X86_64.abi S) D (P.smallTable η)
+  addWin : Callee (fun S => Half.addContract (tabSL SL) X86_64.abi S) D P.addWin
+  windows : Callee (fun S => Half.winContract (tabSL SL) X86_64.abi S) D P.windows
+  smallTable : ∀ η, η = 2 ∨ η = 4 → Callee (fun S => Half.tabContract (tabSL SL) η X86_64.abi S) D (P.smallTable η)
   /-- `vg_mldsa_rej_ntt_poly8`'s result depends only on its public data (its seeds). -/
   rej8Ret : RetPub (rejNTT8Contract X86_64.abi rej8.S) P.rej8
   /-- `vg_mldsa_rej_ntt_poly8` succeeds only if `RejNTTPoly` finishes within `maxBounds` on each seed. -/
@@ -463,49 +472,70 @@ theorem dotAt_tr {P : Prims} {c : Nat} (C : Callee (fun S => dotContract c P.mon
 
 /-- The parameters of the products by the challenge. -/
 def csParams (p : Params) : Bool :=
-  decide (p.η = 2 ∨ p.η = 4) && decide (0 < p.τ ∧ p.τ ≤ 60 ∧ 0 < 255 / (2 * tabB p.η) ∧ tabB p.η * p.τ ≤ 4096 ∧
-    255 / (2 * tabB p.η) * (2 * tabB p.η) ≤ 255 ∧ p.τ * (2 * tabB p.η) ≤ 4096)
+  decide (p.η = 2 ∨ p.η = 4) && decide (0 < p.τ ∧ p.τ ≤ 60 ∧ tabB p.η * p.τ ≤ 4096 ∧ p.τ * (2 * tabB p.η) ≤ 4096) &&
+    Half.halfOk p.η p.τ
+
+/-- The bytes at `WN` that a product by the challenge reads: the offsets of the windows, or everything to the end of what
+makes up for tables of two coefficients in a byte. -/
+def wnLen : TableForm → Nat
+  | .byte => 244
+  | .half => 3424
 
 /-- What `csAt` on `f` and the table at `t` needs of the layout. -/
 def csChk (p : Params) (bs wbs : List (Reg × Nat)) (neg : Bool) (f t : Ptr) : Bool :=
   inB wbs f 1024 && inB bs f 1024 && inB bs (sc oWN) 244 && inB bs (tabP neg t) 768 && inB bs t 1024 &&
     sepB bs f 1024 (sc oWN) 244 && sepB bs f 1024 (tabP neg t) 768 &&
+    (inB bs (sc oWN) 3424 && inB bs (sc oPS) 2048 && sepB bs f 1024 (sc oWN) 3424) &&
     [Arg.ptr f, .ptr (sc oWN), .ptr (tabP neg t)].all Arg.ok && csParams p
 
 /-- What `csAt` needs of the state: a polynomial at `f`, the windows of the
-challenge `c`, and a table at `t`. -/
-structure CsIn (p : Params) (c : IPoly) (f t : Ptr) (l : List Byte) (s : State) : Prop where
+challenge `c`, and a table at `t`, with what makes up for it. -/
+structure CsIn (T : TableForm) (p : Params) (c : IPoly) (f t : Ptr) (l : List Byte) (s : State) : Prop where
   red : Reduced s.mem (pa s f)
   win : WinAt s.mem (pa s (sc oWN)) c
-  tab : TableOf 1024 s.mem (pa s t) (tabB p.η) fun i => (bitUnpack l p.η p.η)[i]!
+  tab : Half.TabOf T s.mem (pa s t) p.η l
+  ext : T = .half → Half.ExtAt s.mem (pa s (sc oPS)) p.η p.τ c
+
+/-- The arguments of a call of `vg_mldsa_add_windows`. -/
+abbrev csArgs (p : Params) (neg : Bool) (f t : Ptr) : List Arg :=
+  [.ptr f, .ptr (sc oWN), .ptr (tabP neg t), .imm p.τ, .imm (tabGroup p neg), .imm (tabBias p * p.τ)]
 
 theorem csChk_spec {p : Params} {bs wbs : List (Reg × Nat)} {neg : Bool} {f t : Ptr} (hc : csChk p bs wbs neg f t = true) :
     inB wbs f 1024 = true ∧ inB bs f 1024 = true ∧ inB bs (sc oWN) 244 = true ∧ inB bs (tabP neg t) 768 = true ∧
       inB bs t 1024 = true ∧ sepB bs f 1024 (sc oWN) 244 = true ∧ sepB bs f 1024 (tabP neg t) 768 = true ∧
-      [Arg.ptr f, .ptr (sc oWN), .ptr (tabP neg t), .imm p.τ, .imm (255 / (2 * tabBias p)), .imm (tabBias p * p.τ)].all Arg.ok = true ∧
-      (p.η = 2 ∨ p.η = 4) ∧ (0 < p.τ ∧ p.τ ≤ 60 ∧ 0 < 255 / (2 * tabB p.η) ∧ tabB p.η * p.τ ≤ 4096 ∧
-        255 / (2 * tabB p.η) * (2 * tabB p.η) ≤ 255 ∧ p.τ * (2 * tabB p.η) ≤ 4096) := by
+      (inB bs (sc oWN) 3424 = true ∧ inB bs (sc oPS) 2048 = true ∧ sepB bs f 1024 (sc oWN) 3424 = true) ∧
+      (csArgs p neg f t).all Arg.ok = true ∧ Half.halfOk p.η p.τ = true ∧
+      (p.η = 2 ∨ p.η = 4) ∧ (0 < p.τ ∧ p.τ ≤ 60 ∧ tabB p.η * p.τ ≤ 4096 ∧ p.τ * (2 * tabB p.η) ≤ 4096) := by
   simp only [csChk, csParams, Bool.and_eq_true, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩ := hc
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, ?_, h9⟩
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, ⟨hh1, hh2⟩, hh3⟩, h8⟩, h9, h10⟩ := hc
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, ⟨hh1, hh2, hh3⟩, ?_, h10, h9⟩
   have e : tabBias p = tabB p.η := rfl
   have hd := Nat.div_le_self 255 (2 * tabB p.η)
-  simp only [List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true] at h8 ⊢
+  simp only [csArgs, tabGroup, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true] at h8 ⊢
   rw [e]
-  exact ⟨h8.1, h8.2.1, h8.2.2, decide_eq_true (by omega_using [h9]), decide_eq_true (by omega_using [hd]),
-    decide_eq_true (by omega_using [h9])⟩
+  exact ⟨h8.1, h8.2.1, h8.2.2, decide_eq_true (by omega_using [h9]),
+    decide_eq_true (Nat.lt_of_le_of_lt (Nat.sub_le _ _) (by omega_using [hd])), decide_eq_true (by omega_using [h9])⟩
+
+theorem wnIn {bs : List (Reg × Nat)} {f : Ptr} (T : TableForm) (h : inB bs (sc oWN) 244 = true) (hd : sepB bs f 1024 (sc oWN) 244 = true)
+    (hh : inB bs (sc oWN) 3424 = true ∧ inB bs (sc oPS) 2048 = true ∧ sepB bs f 1024 (sc oWN) 3424 = true) :
+    inB bs (sc oWN) (wnLen T) = true ∧ sepB bs f 1024 (sc oWN) (wnLen T) = true := by
+  cases T with
+  | byte => exact ⟨h, hd⟩
+  | half => exact ⟨hh.1, hh.2.2⟩
 
 /-- The state a call of `vg_mldsa_add_windows` finds. -/
-theorem csIn_call {p : Params} {s s1 : State} {neg : Bool} {f t : Ptr} {c : IPoly} {l : List Byte}
+theorem csIn_call {T : TableForm} {p : Params} {s s1 : State} {neg : Bool} {f t : Ptr} {c : IPoly} {l : List Byte}
     (hc : csChk p (rbs ++ wbs) wbs neg f t = true) (hD : 8 ≤ D) (hC : Chal p.τ c) (A : At D SL rbs wbs s s1)
-    (h : CsIn p c f t l s) :
+    (h : CsIn T p c f t l s) :
     Reduced (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s f) ∧
       WinAt (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s (sc oWN)) c ∧
-      TableOf 1024 (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s t) (tabB p.η)
-        fun i => (bitUnpack l p.η p.η)[i]! := by
-  obtain ⟨_, i1, i2, _, i4, _, _, _, hp⟩ := csChk_spec hc
-  exact ⟨A.red' i1 hD h.red, h.win.congr hC (by omega_using [hp]) (bytes_of_bytesAt (A.bytes' i2 hD)),
-    h.tab.congr (bytes_of_bytesAt (A.bytes' i4 hD))⟩
+      Half.TabOf T (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s t) p.η l ∧
+      (T = .half → Half.ExtAt (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s (sc oWN) + BitVec.ofNat 64 1376) p.η p.τ c) := by
+  obtain ⟨_, i1, i2, _, i4, _, _, hh, _, _, _, hp⟩ := csChk_spec hc
+  refine ⟨A.red' i1 hD h.red, h.win.congr hC (by omega_using [hp]) (bytes_of_bytesAt (A.bytes' i2 hD)),
+    h.tab.congr (bytes_of_bytesAt (A.bytes' i4 hD)), fun hT => ?_⟩
+  rw [show pa s (sc oWN) + BitVec.ofNat 64 1376 = pa s (sc oPS) by simp only [pa]; rw [BitVec.add_assoc]; rfl]
+  exact (h.ext hT).congr (bytes_of_bytesAt (A.bytes' hh.2.1 hD))
 
 theorem pa_tabP (s : State) (neg : Bool) (t : Ptr) : pa s (tabP neg t) = bif neg then pa s t + 256 else pa s t := by
   simp only [pa]
@@ -513,81 +543,134 @@ theorem pa_tabP (s : State) (neg : Bool) (t : Ptr) : pa s (tabP neg t) = bif neg
   | false => rfl
   | true => rw [BitVec.ofNat_add, ← BitVec.add_assoc]; rfl
 
+theorem pa_tabP' (s : State) (neg : Bool) (t : Ptr) : pa s (tabP neg t) = pa s t + BitVec.ofNat 64 (Half.negA neg) := by
+  simp only [pa]
+  rw [BitVec.ofNat_add, ← BitVec.add_assoc]
+
+/-- The immediates of a call of `vg_mldsa_add_windows`. -/
+theorem csImm {p : Params} {neg : Bool} (hp : 0 < p.τ ∧ p.τ ≤ 60 ∧ tabB p.η * p.τ ≤ 4096 ∧ p.τ * (2 * tabB p.η) ≤ 4096) :
+    (BitVec.ofNat 64 p.τ).toNat = p.τ ∧
+      (BitVec.ofNat 64 (tabGroup p neg)).toNat = 255 / (2 * tabB p.η) - (bif neg then 1 else 0) ∧
+      (BitVec.ofNat 64 (tabBias p * p.τ)).toNat = tabB p.η * p.τ := by
+  have := Nat.div_le_self 255 (2 * tabB p.η)
+  have e : tabBias p = tabB p.η := rfl
+  unfold tabGroup
+  rw [e]
+  exact ⟨toNat64 (by omega_using [hp]), toNat64 (Nat.lt_of_le_of_lt (Nat.sub_le _ _) (by omega_using [this])), toNat64 (by omega_using [hp])⟩
+
 theorem csWin {p : Params} {s s1 : State} {neg : Bool} {f t : Ptr} {c : IPoly} {l : List Byte}
     (hc : csChk p (rbs ++ wbs) wbs neg f t = true) (hD : 8 ≤ D) (hC : Chal p.τ c) (A : At D SL rbs wbs s s1)
-    (h : CsIn p c f t l s) :
+    (h : CsIn .byte p c f t l s) :
     WindowsPre (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s f) (pa s (sc oWN)) (pa s (tabP neg t))
-      (BitVec.ofNat 64 p.τ).toNat (BitVec.ofNat 64 (255 / (2 * tabBias p))).toNat (BitVec.ofNat 64 (tabBias p * p.τ)).toNat := by
-  obtain ⟨_, _, _, _, _, _, _, _, hη, hp⟩ := csChk_spec hc
-  obtain ⟨r, w, t'⟩ := csIn_call hc hD hC A h
-  have hW := windowsPre hη r hC w t' (group := 255 / (2 * tabB p.η)) (by omega_using [hp])
-  have e : tabBias p = tabB p.η := rfl
-  have := Nat.div_le_self 255 (2 * tabB p.η)
-  rw [e, toNat64 (by omega_using [hp]), toNat64 (by omega_using [this]), toNat64 (by omega_using [hp]), pa_tabP]
+      (BitVec.ofNat 64 p.τ).toNat (BitVec.ofNat 64 (tabGroup p neg)).toNat (BitVec.ofNat 64 (tabBias p * p.τ)).toNat := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, hη, hp⟩ := csChk_spec hc
+  obtain ⟨r, w, t', _⟩ := csIn_call hc hD hC A h
+  have hg : 0 < 255 / (2 * tabB p.η) - (bif neg then 1 else 0) ∧
+      (255 / (2 * tabB p.η) - (bif neg then 1 else 0)) * (2 * tabB p.η) ≤ 255 := by
+    rcases hη with e | e <;> rw [e] <;> cases neg <;> decide
+  have hW := windowsPre hη r hC w t' (group := 255 / (2 * tabB p.η) - bif neg then 1 else 0) (by omega_using [hp, hg])
+  obtain ⟨e1, e2, e3⟩ := csImm (neg := neg) hp
+  rw [e1, e2, e3, pa_tabP]
   cases neg with
   | false => exact hW.1
   | true => exact hW.2
 
-theorem csPre {p : Params} {S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {neg : Bool} {f t : Ptr}
-    {c : IPoly} {l : List Byte} (hc : csChk p (rbs ++ wbs) wbs neg f t = true)
-    (hA : ArgsIn [.ptr f, .ptr (sc oWN), .ptr (tabP neg t), .imm p.τ, .imm (255 / (2 * tabBias p)), .imm (tabBias p * p.τ)] s s1)
-    (hC : Chal p.τ c) (h : CsIn p c f t l s) :
-    (addWindowsContract X86_64.abi S).pre
-      (s1.callEntry.withRegions [⟨pa s (sc oWN), 244⟩, ⟨pa s (tabP neg t), 768⟩] [pR (pa s f)]) := by
-  obtain ⟨_, i1, i2, i3, _, d12, d13, _, _⟩ := csChk_spec hc
+theorem csHalf {p : Params} {s s1 : State} {neg : Bool} {f t : Ptr} {c : IPoly} {l : List Byte}
+    (hc : csChk p (rbs ++ wbs) wbs neg f t = true) (hD : 8 ≤ D) (hC : Chal p.τ c) (A : At D SL rbs wbs s s1)
+    (h : CsIn .half p c f t l s) :
+    Half.HalfPre (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s f) (pa s (sc oWN)) (pa s (tabP neg t))
+      (BitVec.ofNat 64 p.τ).toNat (BitVec.ofNat 64 (tabGroup p neg)).toNat := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, ho, _, hp⟩ := csChk_spec hc
+  obtain ⟨r, w, t', x⟩ := csIn_call hc hD hC A h
+  obtain ⟨e1, e2, _⟩ := csImm (neg := neg) hp
+  rw [e1, e2, pa_tabP']
+  exact Half.halfPre ho r hC w (x rfl) t'
+
+theorem csPre {T : TableForm} {p : Params} {S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {neg : Bool} {f t : Ptr}
+    {c : IPoly} {l : List Byte} (hc : csChk p (rbs ++ wbs) wbs neg f t = true) (hA : ArgsIn (csArgs p neg f t) s s1)
+    (hC : Chal p.τ c) (h : CsIn T p c f t l s) :
+    (Half.addContract T X86_64.abi S).pre
+      (s1.callEntry.withRegions [⟨pa s (sc oWN), wnLen T⟩, ⟨pa s (tabP neg t), 768⟩] [pR (pa s f)]) := by
+  obtain ⟨_, i1, i2, i3, _, d12, d13, hh, _⟩ := csChk_spec hc
   obtain ⟨e1, e2, e3, e4, e5, e6⟩ := argsIn6 hA
   have hD : 8 ≤ D := by omega_using [hS]
-  have hwf := ce_wfS (ws := [64, 64, 64, 64, 64, 64]) (by decide) hS (A.rsp ▸ A.L.sp)
-    [⟨pa s (sc oWN), 244⟩, ⟨pa s (tabP neg t), 768⟩] [pR (pa s f)]
-  have hW := csWin hc hD hC A h
-  sig_pre [addWindowsContract, addWindowsSig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [e1, e2, e3, e4, e5, e6, Arg.val]
-  refine ⟨hwf, trivial, trivial, A.L.disj d12, A.L.disj d13, A.ret i1 hD, A.ret i2 hD, ?_, A.L.nwp i1, A.L.nwp i2,
-    A.L.nwp i3, hW⟩
-  refine Sig.conj_cons.mpr ⟨A.ret i3 hD, conj_stk [pR (pa s f), ⟨pa s (sc oWN), 244⟩, ⟨pa s (tabP neg t), 768⟩] ?_⟩
-  simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
-  exact ⟨A.stk hS i1, A.stk hS i2, A.stk hS i3⟩
+  cases T with
+  | byte =>
+    have hwf := ce_wfS (ws := [64, 64, 64, 64, 64, 64]) (by decide) hS (A.rsp ▸ A.L.sp)
+      [⟨pa s (sc oWN), 244⟩, ⟨pa s (tabP neg t), 768⟩] [pR (pa s f)]
+    have hW := csWin hc hD hC A h
+    change (addWindowsContract X86_64.abi S).pre (s1.callEntry.withRegions [⟨pa s (sc oWN), 244⟩, ⟨pa s (tabP neg t), 768⟩] [pR (pa s f)])
+    sig_pre [addWindowsContract, addWindowsSig, X86_64.abi, VG.X86_64.argRegs]
+    simp only [e1, e2, e3, e4, e5, e6, Arg.val]
+    refine ⟨hwf, trivial, trivial, A.L.disj d12, A.L.disj d13, A.ret i1 hD, A.ret i2 hD, ?_, A.L.nwp i1, A.L.nwp i2,
+      A.L.nwp i3, hW⟩
+    refine Sig.conj_cons.mpr ⟨A.ret i3 hD, conj_stk [pR (pa s f), ⟨pa s (sc oWN), 244⟩, ⟨pa s (tabP neg t), 768⟩] ?_⟩
+    simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨A.stk hS i1, A.stk hS i2, A.stk hS i3⟩
+  | half =>
+    obtain ⟨i2, _, d12⟩ := hh
+    have hwf := ce_wfS (ws := [64, 64, 64, 64, 64, 64]) (by decide) hS (A.rsp ▸ A.L.sp)
+      [⟨pa s (sc oWN), 3424⟩, ⟨pa s (tabP neg t), 768⟩] [pR (pa s f)]
+    have hW := csHalf hc hD hC A h
+    change (Half.addHalfContract X86_64.abi S).pre (s1.callEntry.withRegions [⟨pa s (sc oWN), 3424⟩, ⟨pa s (tabP neg t), 768⟩] [pR (pa s f)])
+    sig_pre [Half.addHalfContract, Half.addHalfSig, X86_64.abi, VG.X86_64.argRegs]
+    simp only [e1, e2, e3, e4, e5, Arg.val]
+    refine ⟨hwf, trivial, trivial, A.L.disj d12, A.L.disj d13, A.ret i1 hD, A.ret i2 hD, ?_, A.L.nwp i1, A.L.nwp i2,
+      A.L.nwp i3, hW⟩
+    refine Sig.conj_cons.mpr ⟨A.ret i3 hD, conj_stk [pR (pa s f), ⟨pa s (sc oWN), 3424⟩, ⟨pa s (tabP neg t), 768⟩] ?_⟩
+    simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨A.stk hS i1, A.stk hS i2, A.stk hS i3⟩
 
-theorem csAt_ok {P : Prims} {p : Params} (C : Callee (fun S => addWindowsContract X86_64.abi S) D P.addWin)
+theorem csAt_ok {P : Prims} {T : TableForm} {p : Params} (C : Callee (fun S => Half.addContract T X86_64.abi S) D P.addWin)
     (hS : SlotsOk P SL) {s : State} (L : Lay D SL rbs wbs s) {neg : Bool} {f t : Ptr} {c : IPoly} {l : List Byte} {F : Poly}
-    (hc : csChk p (rbs ++ wbs) wbs neg f t = true) (hC : Chal p.τ c) (h : CsIn p c f t l s) (hF : PolyIs s.mem (pa s f) F) :
+    (hc : csChk p (rbs ++ wbs) wbs neg f t = true) (hC : Chal p.τ c) (h : CsIn T p c f t l s) (hF : PolyIs s.mem (pa s f) F) :
     WP isa (csAt P p neg f t) s fun s' => PPostB D s s' [(f, 1024)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       PolyIs s'.mem (pa s f) ((bif neg then sub else add) F
         (nttInv (multiplyNTT (ntt (toRq c)) (ntt (toRq (bitUnpack l p.η p.η)))))) := by
-  obtain ⟨w1, i1, i2, i3, _, _, _, ok, hp⟩ := csChk_spec hc
+  obtain ⟨w1, i1, i2, i3, _, d12, _, hh, ok, ho, _, hp⟩ := csChk_spec hc
   have hsl := hS.addWin
   have hD : 8 ≤ D := by have := C.hS; omega_using [this]
   refine WP.mono (callV_ok C.ver.1 C.nosp C.depth L.dsm ok L hsl
     (fun s1 hA hm k => csPre C.hS (At.of L hm k) hc hA hC h)
-    (Covers.append_left (Covers.cons (L.cR i2) (L.cR i3)) (Covers.right (L.cW w1))) (L.cW w1))
+    (Covers.append_left (Covers.cons (L.cR (wnIn T i2 d12 hh).1) (L.cR i3)) (Covers.right (L.cW w1))) (L.cW w1))
     fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, hcs, ?_⟩
   have A := At.of L hm k
   obtain ⟨e1, e2, e3, e4, e5, e6⟩ := argsIn6 hA
   have h' := csIn_call hc hD hC A h
-  sig_post [addWindowsContract, addWindowsSig, X86_64.abi, VG.X86_64.argRegs] at hq
-  simp only [e1, e2, e3, e4, e6, Arg.val, hm₂] at hq
-  have e : tabBias p = tabB p.η := rfl
+  obtain ⟨n1, n2, n3⟩ := csImm (neg := neg) hp
   have hF' : PolyIs (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s f) F := ⟨h'.1, (A.poly' i1 hD).trans hF.2⟩
-  rw [e, toNat64 (by omega_using [hp]), toNat64 (by omega_using [hp]), pa_tabP] at hq
-  have hb : tabB p.η * p.τ ≤ q := Nat.le_trans hp.2.2.2.2.1 (by decide)
-  cases neg with
-  | false => exact add_windows hC h'.2.1 h'.2.2 hb hF' hq
-  | true => exact sub_windows hC h'.2.1 h'.2.2 hb hF' hq
+  have hb : tabB p.η * p.τ ≤ q := Nat.le_trans hp.2.2.1 (by decide)
+  cases T with
+  | byte =>
+    change (addWindowsContract X86_64.abi C.S).post _ s₂ at hq
+    sig_post [addWindowsContract, addWindowsSig, X86_64.abi, VG.X86_64.argRegs] at hq
+    simp only [e1, e2, e3, e4, e6, Arg.val, hm₂] at hq
+    rw [n1, n3, pa_tabP] at hq
+    cases neg with
+    | false => exact add_windows hC h'.2.1 h'.2.2.1 hb hF' hq
+    | true => exact sub_windows hC h'.2.1 h'.2.2.1 hb hF' hq
+  | half =>
+    change (Half.addHalfContract X86_64.abi C.S).post _ s₂ at hq
+    sig_post [Half.addHalfContract, Half.addHalfSig, X86_64.abi, VG.X86_64.argRegs] at hq
+    simp only [e1, e2, e3, e4, e5, Arg.val, hm₂] at hq
+    rw [n1, n2, pa_tabP'] at hq
+    exact Half.add_half ho hC h'.2.1 (h'.2.2.2 rfl) h'.2.2.1 hF' hq
 
-theorem csAt_tr {P : Prims} {p : Params} (C : Callee (fun S => addWindowsContract X86_64.abi S) D P.addWin)
+theorem csAt_tr {P : Prims} {T : TableForm} {p : Params} (C : Callee (fun S => Half.addContract T X86_64.abi S) D P.addWin)
     (hS : SlotsOk P SL) {neg : Bool} {f t : Ptr} (hc : csChk p (rbs ++ wbs) wbs neg f t = true) :
-    RelCT isa (fun x y => LRel D SL rbs wbs x y ∧ ∃ c, Chal p.τ c ∧ (∃ l, CsIn p c f t l x) ∧ ∃ l, CsIn p c f t l y)
+    RelCT isa (fun x y => LRel D SL rbs wbs x y ∧ ∃ c, Chal p.τ c ∧ (∃ l, CsIn T p c f t l x) ∧ ∃ l, CsIn T p c f t l y)
       (csAt P p neg f t) fun _ _ => True := by
-  obtain ⟨w1, i1, i2, i3, _, _, _, ok, hp⟩ := csChk_spec hc
+  obtain ⟨w1, i1, i2, i3, _, d12, _, hh, ok, _, _, hp⟩ := csChk_spec hc
   have hsl := hS.addWin
   have hD : 8 ≤ D := by have := C.hS; omega_using [this]
-  refine callV_tr C.okMx (C.ctMx fun _ _ h => h) ok (fun _ _ h => h.1) hsl
+  have iw := (wnIn T i2 d12 hh).1
+  refine callV_tr C.okMx (C.ctMx fun _ _ h => by cases T <;> exact h) ok (fun _ _ h => h.1) hsl
     fun x y x1 y1 ⟨R, c, hC, ⟨_, hx⟩, ⟨_, hy⟩⟩ ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
       ⟨_, _, _, _, csPre C.hS (At.of R.lx hmx kx) hc hAx hC hx, csPre C.hS (At.of R.ly hmy ky) hc hAy hC hy, ?_,
-        by rw [kx.2.1, kx.2.2]; exact Covers.append_left (Covers.cons (R.lx.cR i2) (R.lx.cR i3)) (Covers.right (R.lx.cW w1)),
+        by rw [kx.2.1, kx.2.2]; exact Covers.append_left (Covers.cons (R.lx.cR iw) (R.lx.cR i3)) (Covers.right (R.lx.cW w1)),
         by rw [kx.2.2]; exact R.lx.cW w1,
-        by rw [ky.2.1, ky.2.2]; exact Covers.append_left (Covers.cons (R.ly.cR i2) (R.ly.cR i3)) (Covers.right (R.ly.cW w1)),
+        by rw [ky.2.1, ky.2.2]; exact Covers.append_left (Covers.cons (R.ly.cR iw) (R.ly.cR i3)) (Covers.right (R.ly.cW w1)),
         by rw [ky.2.2]; exact R.ly.cW w1,
         by rw [(At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp]⟩
   obtain ⟨hx1, hx2, hx3, hx4, hx5, hx6⟩ := argsIn6 hAx
@@ -600,81 +683,157 @@ theorem csAt_tr {P : Prims} {p : Params} (C : Callee (fun S => addWindowsContrac
     have hy' := (csIn_call hc hD hC Ay hy).2.1
     rw [R.pa i2] at hx' ⊢
     exact hx'.bytes hC (by omega_using [hp]) hy'
-  sig_pub [Contract.mxFree, addWindowsContract, addWindowsSig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [hx1, hx2, hx3, hx4, hx5, hx6, hy1, hy2, hy3, hy4, hy5, hy6, Arg.val, toNat64 (show p.τ < 2 ^ 32 by omega_using [hp]), hl]
-  simp only [R.pa i1, R.pa i2, R.pa i3, Ax.rsp, Ay.rsp, R.rsp, and_self]
+  cases T with
+  | byte =>
+    change (addWindowsContract X86_64.abi C.S).mxFree.pub _ _
+    sig_pub [Contract.mxFree, addWindowsContract, addWindowsSig, X86_64.abi, VG.X86_64.argRegs]
+    simp only [hx1, hx2, hx3, hx4, hx5, hx6, hy1, hy2, hy3, hy4, hy5, hy6, Arg.val, toNat64 (show p.τ < 2 ^ 32 by omega_using [hp]), hl]
+    simp only [R.pa i1, R.pa i2, R.pa i3, Ax.rsp, Ay.rsp, R.rsp, and_self]
+  | half =>
+    change (Half.addHalfContract X86_64.abi C.S).mxFree.pub _ _
+    sig_pub [Contract.mxFree, Half.addHalfContract, Half.addHalfSig, X86_64.abi, VG.X86_64.argRegs]
+    simp only [hx1, hx2, hx3, hx4, hx5, hx6, hy1, hy2, hy3, hy4, hy5, hy6, Arg.val, toNat64 (show p.τ < 2 ^ 32 by omega_using [hp]), hl]
+    simp only [R.pa i1, R.pa i2, R.pa i3, Ax.rsp, Ay.rsp, R.rsp, and_self]
 
 /-! ## The challenge's windows -/
 
-/-- What a call of `vg_mldsa_windows` on `c` needs of the layout. -/
-def winChk (bs wbs : List (Reg × Nat)) (c : Ptr) : Bool :=
+/-- What `windowsAt` writes. -/
+abbrev winWs : List (Ptr × Nat) := [(sc oWN, 244), (sc oPS, 2048)]
+
+/-- What a call of `vg_mldsa_windows` on `c`, whose coefficients `τ` are not 0, needs of the layout. -/
+def winChk (bs wbs : List (Reg × Nat)) (c : Ptr) (τ k bias : Nat) : Bool :=
   inB wbs (sc oWN) 244 && inB bs (sc oWN) 244 && inB bs c 1024 && sepB bs c 1024 (sc oWN) 244 &&
-    [Arg.ptr c, .ptr (sc oWN)].all Arg.ok
+    (inB wbs (sc oPS) 2048 && inB bs (sc oPS) 2048 && sepB bs c 1024 (sc oPS) 2048 && sepB bs (sc oWN) 244 (sc oPS) 2048) &&
+    [Arg.ptr c, .ptr (sc oWN), .ptr (sc oPS)].all Arg.ok && decide (τ ≤ 60 ∧ k ≤ 7 ∧ bias ≤ 1000)
 
-theorem winPre {S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {a : Ptr} {τ : Nat} {c : IPoly}
-    (hc : winChk (rbs ++ wbs) wbs a = true) (hA : ArgsIn [.ptr a, .ptr (sc oWN)] s s1)
-    (hC : Chal τ c) (hτ : τ ≤ 60) (h : PolyIs s.mem (pa s a) (toRq c)) :
-    (windowsContract X86_64.abi S).pre (s1.callEntry.withRegions [pR (pa s a)] [⟨pa s (sc oWN), 244⟩]) := by
-  simp only [winChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨w1, i1⟩, i2⟩, d12⟩, ok⟩ := hc
-  obtain ⟨e1, e2⟩ := argsIn2 hA
+theorem winChk_spec {bs wbs : List (Reg × Nat)} {c : Ptr} {τ k bias : Nat} (hc : winChk bs wbs c τ k bias = true) :
+    inB wbs (sc oWN) 244 = true ∧ inB bs (sc oWN) 244 = true ∧ inB bs c 1024 = true ∧ sepB bs c 1024 (sc oWN) 244 = true ∧
+      (inB wbs (sc oPS) 2048 = true ∧ inB bs (sc oPS) 2048 = true ∧ sepB bs c 1024 (sc oPS) 2048 = true ∧
+        sepB bs (sc oWN) 244 (sc oPS) 2048 = true) ∧
+      [Arg.ptr c, .ptr (sc oWN), .ptr (sc oPS), .imm τ, .imm k, .imm bias].all Arg.ok = true ∧ (τ ≤ 60 ∧ k ≤ 7 ∧ bias ≤ 1000) := by
+  simp only [winChk, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, ⟨⟨g1, g2⟩, g3⟩, g4⟩, h5⟩, h6⟩ := hc
+  refine ⟨h1, h2, h3, h4, ⟨g1, g2, g3, g4⟩, ?_, h6⟩
+  simp only [List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true] at h5 ⊢
+  exact ⟨h5.1, h5.2.1, h5.2.2, decide_eq_true (by omega_using [h6]), decide_eq_true (by omega_using [h6]), decide_eq_true (by omega_using [h6])⟩
+
+/-- The regions a call of `vg_mldsa_windows` writes. -/
+def winWr (T : TableForm) (s : State) : List Region :=
+  match T with
+  | .byte => [⟨pa s (sc oWN), 244⟩]
+  | .half => [⟨pa s (sc oWN), 244⟩, ⟨pa s (sc oPS), 2048⟩]
+
+theorem winWr_cW {T : TableForm} {s : State} (L : Lay D SL rbs wbs s) (h1 : inB wbs (sc oWN) 244 = true) (h2 : inB wbs (sc oPS) 2048 = true) :
+    Covers (winWr T s) s.wr := by
+  cases T with
+  | byte => exact L.cW h1
+  | half => exact Covers.cons (L.cW h1) (L.cW h2)
+
+theorem winPre {T : TableForm} {S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {a : Ptr} {τ k bias : Nat} {c : IPoly}
+    (hc : winChk (rbs ++ wbs) wbs a τ k bias = true)
+    (hA : ArgsIn [.ptr a, .ptr (sc oWN), .ptr (sc oPS), .imm τ, .imm k, .imm bias] s s1)
+    (hC : Chal τ c) (h : PolyIs s.mem (pa s a) (toRq c)) :
+    (Half.winContract T X86_64.abi S).pre (s1.callEntry.withRegions [pR (pa s a)] (winWr T s)) := by
+  obtain ⟨w1, i1, i2, d12, ⟨w3, i3, d13, d23⟩, ok, hτ, hk, hb⟩ := winChk_spec hc
+  obtain ⟨e1, e2, e3, e4, e5, e6⟩ := argsIn6 hA
   have hD : 8 ≤ D := by omega_using [hS]
-  have hwf := ce_wfS (ws := [64, 64]) (by decide) hS (A.rsp ▸ A.L.sp) [pR (pa s a)] [⟨pa s (sc oWN), 244⟩]
-  have hW : ChalAt (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s a) :=
-    hC.at hτ ⟨A.red' i2 hD h.1, (A.poly' i2 hD).trans h.2⟩
-  sig_pre [windowsContract, windowsSig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [e1, e2, Arg.val]
-  refine ⟨hwf, trivial, trivial, A.L.disj d12, A.ret i2 hD, ?_, A.L.nwp i2, A.L.nwp i1, hW⟩
-  refine Sig.conj_cons.mpr ⟨A.ret i1 hD, conj_stk [pR (pa s a), ⟨pa s (sc oWN), 244⟩] ?_⟩
-  simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
-  exact ⟨A.stk hS i2, A.stk hS i1⟩
+  have hP : PolyIs (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s a) (toRq c) :=
+    ⟨A.red' i2 hD h.1, (A.poly' i2 hD).trans h.2⟩
+  cases T with
+  | byte =>
+    have hwf := ce_wfS (ws := [64, 64]) (by decide) hS (A.rsp ▸ A.L.sp) [pR (pa s a)] [⟨pa s (sc oWN), 244⟩]
+    have hW := hC.at hτ hP
+    change (windowsContract X86_64.abi S).pre (s1.callEntry.withRegions [pR (pa s a)] [⟨pa s (sc oWN), 244⟩])
+    sig_pre [windowsContract, windowsSig, X86_64.abi, VG.X86_64.argRegs]
+    simp only [e1, e2, Arg.val]
+    refine ⟨hwf, trivial, trivial, A.L.disj d12, A.ret i2 hD, ?_, A.L.nwp i2, A.L.nwp i1, hW⟩
+    refine Sig.conj_cons.mpr ⟨A.ret i1 hD, conj_stk [pR (pa s a), ⟨pa s (sc oWN), 244⟩] ?_⟩
+    simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨A.stk hS i2, A.stk hS i1⟩
+  | half =>
+    have hwf := ce_wfS (ws := [64, 64, 64, 64, 64, 64]) (by decide) hS (A.rsp ▸ A.L.sp) [pR (pa s a)]
+      [⟨pa s (sc oWN), 244⟩, ⟨pa s (sc oPS), 2048⟩]
+    have hW := Half.cntPre_of hC hτ hP hk hb
+    change (Half.windowsHalfContract X86_64.abi S).pre (s1.callEntry.withRegions [pR (pa s a)] [⟨pa s (sc oWN), 244⟩, ⟨pa s (sc oPS), 2048⟩])
+    sig_pre [Half.windowsHalfContract, Half.windowsHalfSig, X86_64.abi, VG.X86_64.argRegs]
+    simp only [e1, e2, e3, e4, e5, e6, Arg.val, toNat64 (show τ < 2 ^ 32 by omega_using [hτ]), toNat64 (show k < 2 ^ 32 by omega_using [hk]),
+      toNat64 (show bias < 2 ^ 32 by omega_using [hb])]
+    refine ⟨hwf, trivial, trivial, A.L.disj d12, A.L.disj d13, A.L.disj d23, A.ret i2 hD, A.ret i1 hD, ?_, A.L.nwp i2, A.L.nwp i1,
+      A.L.nwp i3, hW⟩
+    refine Sig.conj_cons.mpr ⟨A.ret i3 hD, conj_stk [pR (pa s a), ⟨pa s (sc oWN), 244⟩, ⟨pa s (sc oPS), 2048⟩] ?_⟩
+    simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨A.stk hS i2, A.stk hS i1, A.stk hS i3⟩
 
-theorem winAt_ok {P : Prims} (C : Callee (fun S => windowsContract X86_64.abi S) D P.windows)
-    {s : State} (L : Lay D SL rbs wbs s) {a : Ptr} {τ : Nat} {c : IPoly} (hc : winChk (rbs ++ wbs) wbs a = true)
-    (hC : Chal τ c) (hτ : τ ≤ 60) (h : PolyIs s.mem (pa s a) (toRq c)) :
-    WP isa (windowsAt P a) s fun s' => PPostB D s s' [(sc oWN, 244)] ∧
-      (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ WinAt s'.mem (pa s (sc oWN)) c := by
-  have hc' := hc
-  simp only [winChk, Bool.and_eq_true] at hc'
-  obtain ⟨⟨⟨⟨w1, i1⟩, i2⟩, _⟩, ok⟩ := hc'
+theorem winAt_ok {P : Prims} {T : TableForm} (C : Callee (fun S => Half.winContract T X86_64.abi S) D P.windows) (hS : SlotsOk P SL)
+    {s : State} (L : Lay D SL rbs wbs s) {a : Ptr} {η τ k bias : Nat} {c : IPoly} (hc : winChk (rbs ++ wbs) wbs a τ k bias = true)
+    (hk : k = Half.halfK η) (hb : bias = tabB η * τ) (hC : Chal τ c) (h : PolyIs s.mem (pa s a) (toRq c)) :
+    WP isa (windowsAt P a τ k bias) s fun s' => PPostB D s s' winWs ∧
+      (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ WinAt s'.mem (pa s (sc oWN)) c ∧
+        (T = .half → Half.ExtAt s'.mem (pa s (sc oPS)) η τ c) := by
+  obtain ⟨w1, i1, i2, _, ⟨w3, _⟩, ok, hτ, hk', hb'⟩ := winChk_spec hc
   have hD : 8 ≤ D := by have := C.hS; omega_using [this]
-  refine WP.mono (callP_ok C.ver.1 C.nosp C.depth L.dsm ok
-    (fun s1 hA hm k => winPre C.hS (At.of L hm k) hc hA hC hτ h)
-    (Covers.append_left (L.cR i2) (Covers.right (L.cW w1))) (L.cW w1))
-    fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, hcs, ?_⟩
-  have A := At.of L hm k
-  obtain ⟨e1, e2⟩ := argsIn2 hA
-  sig_post [windowsContract, windowsSig, X86_64.abi, VG.X86_64.argRegs] at hq
-  simp only [e1, e2, Arg.val, hm₂] at hq
-  exact winAt_of ⟨A.red' i2 hD h.1, (A.poly' i2 hD).trans h.2⟩ hq
+  refine WP.mono (callV_ok C.ver.1 C.nosp C.depth L.dsm ok L hS.windows
+    (fun s1 hA hm k => winPre C.hS (At.of L hm k) hc hA hC h)
+    (Covers.append_left (L.cR i2) (Covers.right (winWr_cW L w1 w3))) (winWr_cW L w1 w3))
+    fun s' ⟨hpost, hcs, s1, hA, hm, kp, s₂, hm₂, _, hq⟩ => ?_
+  have A := At.of L hm kp
+  obtain ⟨e1, e2, e3, e4, e5, e6⟩ := argsIn6 hA
+  have hP : PolyIs (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (pa s a) (toRq c) :=
+    ⟨A.red' i2 hD h.1, (A.poly' i2 hD).trans h.2⟩
+  cases T with
+  | byte =>
+    refine ⟨⟨hpost.rd, hpost.wr, hpost.bs, hpost.rsp, hpost.frame.mono fun r hr => ?_, hpost.syms, hpost.wfr⟩, hcs, ?_, fun h => nomatch h⟩
+    · rcases List.mem_append.mp hr with hr | hr
+      · rw [List.mem_singleton.mp hr]
+        exact List.mem_cons_self
+      · exact List.mem_append_right _ hr
+    change (windowsContract X86_64.abi C.S).post _ s₂ at hq
+    sig_post [windowsContract, windowsSig, X86_64.abi, VG.X86_64.argRegs] at hq
+    simp only [e1, e2, Arg.val, hm₂] at hq
+    exact winAt_of hP hq
+  | half =>
+    refine ⟨hpost, hcs, ?_⟩
+    change (Half.windowsHalfContract X86_64.abi C.S).post _ s₂ at hq
+    sig_post [Half.windowsHalfContract, Half.windowsHalfSig, X86_64.abi, VG.X86_64.argRegs] at hq
+    simp only [e1, e2, e3, e5, e6, Arg.val, hm₂, toNat64 (show k < 2 ^ 32 by omega_using [hk']),
+      toNat64 (show bias < 2 ^ 32 by omega_using [hb'])] at hq
+    refine ⟨winAt_of hP hq.1, fun _ => ?_⟩
+    subst hk hb
+    exact Half.extAt_of hC hP hq.2
 
-theorem winAt_tr {P : Prims} (C : Callee (fun S => windowsContract X86_64.abi S) D P.windows)
-    {a : Ptr} {τ : Nat} (hτ : τ ≤ 60) (hc : winChk (rbs ++ wbs) wbs a = true) :
+theorem winAt_tr {P : Prims} {T : TableForm} (C : Callee (fun S => Half.winContract T X86_64.abi S) D P.windows) (hS : SlotsOk P SL)
+    {a : Ptr} {τ k bias : Nat} (hc : winChk (rbs ++ wbs) wbs a τ k bias = true) :
     RelCT isa (fun x y => LRel D SL rbs wbs x y ∧ ∃ c, Chal τ c ∧ PolyIs x.mem (pa x a) (toRq c) ∧ PolyIs y.mem (pa y a) (toRq c))
-      (windowsAt P a) fun _ _ => True := by
-  have hc' := hc
-  simp only [winChk, Bool.and_eq_true] at hc'
-  obtain ⟨⟨⟨⟨w1, i1⟩, i2⟩, _⟩, ok⟩ := hc'
+      (windowsAt P a τ k bias) fun _ _ => True := by
+  obtain ⟨w1, i1, i2, _, ⟨w3, i3, _⟩, ok, _⟩ := winChk_spec hc
   have hD : 8 ≤ D := by have := C.hS; omega_using [this]
-  refine callP_tr C.okMx (C.ctMx fun _ _ h => h) ok
+  refine callV_tr C.okMx (C.ctMx fun _ _ h => by cases T <;> exact h) ok (fun _ _ h => h.1) hS.windows
     fun x y x1 y1 ⟨R, c, hC, hx, hy⟩ ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
-      ⟨_, _, _, _, winPre C.hS (At.of R.lx hmx kx) hc hAx hC hτ hx, winPre C.hS (At.of R.ly hmy ky) hc hAy hC hτ hy, ?_,
-        by rw [kx.2.1, kx.2.2]; exact Covers.append_left (R.lx.cR i2) (Covers.right (R.lx.cW w1)),
-        by rw [kx.2.2]; exact R.lx.cW w1,
-        by rw [ky.2.1, ky.2.2]; exact Covers.append_left (R.ly.cR i2) (Covers.right (R.ly.cW w1)),
-        by rw [ky.2.2]; exact R.ly.cW w1,
+      ⟨_, _, _, _, winPre C.hS (At.of R.lx hmx kx) hc hAx hC hx, winPre C.hS (At.of R.ly hmy ky) hc hAy hC hy, ?_,
+        by rw [kx.2.1, kx.2.2]; exact Covers.append_left (R.lx.cR i2) (Covers.right (winWr_cW R.lx w1 w3)),
+        by rw [kx.2.2]; exact winWr_cW R.lx w1 w3,
+        by rw [ky.2.1, ky.2.2]; exact Covers.append_left (R.ly.cR i2) (Covers.right (winWr_cW R.ly w1 w3)),
+        by rw [ky.2.2]; exact winWr_cW R.ly w1 w3,
         by rw [(At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp]⟩
-  obtain ⟨hx1, hx2⟩ := argsIn2 hAx
-  obtain ⟨hy1, hy2⟩ := argsIn2 hAy
+  obtain ⟨hx1, hx2, hx3, hx4, hx5, hx6⟩ := argsIn6 hAx
+  obtain ⟨hy1, hy2, hy3, hy4, hy5, hy6⟩ := argsIn6 hAy
   have Ax := At.of R.lx hmx kx
   have Ay := At.of R.ly hmy ky
   have hl : bytesAt (x1.mem.writeW (x1.gpr .rsp - 8) (x1.unknowns 0)) (pa x a) 1024 =
       bytesAt (y1.mem.writeW (y1.gpr .rsp - 8) (y1.unknowns 0)) (pa y a) 1024 := by
     rw [Ax.bytes' i2 hD, Ay.bytes' i2 hD, R.pa i2]
     exact polyIs_bytes (R.pa i2 ▸ hx) hy
-  sig_pub [Contract.mxFree, windowsContract, windowsSig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [hx1, hx2, hy1, hy2, Arg.val, hl]
-  simp only [R.pa i1, R.pa i2, Ax.rsp, Ay.rsp, R.rsp, and_self]
+  cases T with
+  | byte =>
+    change (windowsContract X86_64.abi C.S).mxFree.pub _ _
+    sig_pub [Contract.mxFree, windowsContract, windowsSig, X86_64.abi, VG.X86_64.argRegs]
+    simp only [hx1, hx2, hy1, hy2, Arg.val, hl]
+    simp only [R.pa i1, R.pa i2, Ax.rsp, Ay.rsp, R.rsp, and_self]
+  | half =>
+    change (Half.windowsHalfContract X86_64.abi C.S).mxFree.pub _ _
+    sig_pub [Contract.mxFree, Half.windowsHalfContract, Half.windowsHalfSig, X86_64.abi, VG.X86_64.argRegs]
+    simp only [hx1, hx2, hx3, hx4, hx5, hx6, hy1, hy2, hy3, hy4, hy5, hy6, Arg.val, hl]
+    simp only [R.pa i1, R.pa i2, R.pa i3, Ax.rsp, Ay.rsp, R.rsp, and_self]
 
 /-! ## The tables of small polynomials -/
 
@@ -683,27 +842,29 @@ def tabChk (η : Nat) (bs wbs : List (Reg × Nat)) (v t : Ptr) : Bool :=
   inB wbs t 1024 && inB bs t 1024 && inB bs v (32 * bitlen (η + η)) && sepB bs v (32 * bitlen (η + η)) t 1024 &&
     [Arg.ptr v, .ptr t].all Arg.ok
 
-theorem tabPre {S η : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {v t : Ptr}
+theorem tabPre {T : TableForm} {S η : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {v t : Ptr}
     (hc : tabChk η (rbs ++ wbs) wbs v t = true) (hA : ArgsIn [.ptr v, .ptr t] s s1) :
-    (smallTableContract η X86_64.abi S).pre (s1.callEntry.withRegions [⟨pa s v, 32 * bitlen (η + η)⟩] [pR (pa s t)]) := by
-  simp only [tabChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨w1, i1⟩, i2⟩, d12⟩, ok⟩ := hc
-  obtain ⟨e1, e2⟩ := argsIn2 hA
-  have hD : 8 ≤ D := by omega_using [hS]
-  have hwf := ce_wfS (ws := [64, 64]) (by decide) hS (A.rsp ▸ A.L.sp) [⟨pa s v, 32 * bitlen (η + η)⟩] [pR (pa s t)]
-  sig_pre [smallTableContract, smallTableSig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [e1, e2, Arg.val]
-  refine ⟨hwf, trivial, trivial, A.L.disj d12, A.ret i2 hD, ?_, A.L.nwp i2, A.L.nwp i1⟩
-  refine Sig.conj_cons.mpr ⟨A.ret i1 hD, conj_stk [⟨pa s v, 32 * bitlen (η + η)⟩, pR (pa s t)] ?_⟩
-  simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
-  exact ⟨A.stk hS i2, A.stk hS i1⟩
+    (Half.tabContract T η X86_64.abi S).pre (s1.callEntry.withRegions [⟨pa s v, 32 * bitlen (η + η)⟩] [pR (pa s t)]) := by
+  have : (smallTableContract η X86_64.abi S).pre (s1.callEntry.withRegions [⟨pa s v, 32 * bitlen (η + η)⟩] [pR (pa s t)]) := by
+    simp only [tabChk, Bool.and_eq_true] at hc
+    obtain ⟨⟨⟨⟨w1, i1⟩, i2⟩, d12⟩, ok⟩ := hc
+    obtain ⟨e1, e2⟩ := argsIn2 hA
+    have hD : 8 ≤ D := by omega_using [hS]
+    have hwf := ce_wfS (ws := [64, 64]) (by decide) hS (A.rsp ▸ A.L.sp) [⟨pa s v, 32 * bitlen (η + η)⟩] [pR (pa s t)]
+    sig_pre [smallTableContract, smallTableSig, X86_64.abi, VG.X86_64.argRegs]
+    simp only [e1, e2, Arg.val]
+    refine ⟨hwf, trivial, trivial, A.L.disj d12, A.ret i2 hD, ?_, A.L.nwp i2, A.L.nwp i1⟩
+    refine Sig.conj_cons.mpr ⟨A.ret i1 hD, conj_stk [⟨pa s v, 32 * bitlen (η + η)⟩, pR (pa s t)] ?_⟩
+    simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨A.stk hS i2, A.stk hS i1⟩
+  cases T <;> exact this
 
-theorem tabAt_ok {P : Prims} {η : Nat} (C : Callee (fun S => smallTableContract η X86_64.abi S) D (P.smallTable η))
-    {s : State} (L : Lay D SL rbs wbs s) (hsl : P.viaSlots = true → SL[16]? = some (smallTableName η ++ P.asfx))
+theorem tabAt_ok {P : Prims} {T : TableForm} {η : Nat} (C : Callee (fun S => Half.tabContract T η X86_64.abi S) D (P.smallTable η))
+    {s : State} (L : Lay D SL rbs wbs s) (hsl : P.viaSlots = true → SL[16]? = some (smallTableName η ++ P.nsfx))
     {v t : Ptr} (hc : tabChk η (rbs ++ wbs) wbs v t = true) :
     WP isa (smallTableAt P η v t) s fun s' => PPostB D s s' [(t, 1024)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
-      TableOf 1024 s'.mem (pa s t) (tabB η) fun i => (bitUnpack (bytesAt s.mem (pa s v) (32 * bitlen (η + η))) η η)[i]! := by
+      Half.TabOf T s'.mem (pa s t) η (bytesAt s.mem (pa s v) (32 * bitlen (η + η))) := by
   have hc' := hc
   simp only [tabChk, Bool.and_eq_true] at hc'
   obtain ⟨⟨⟨⟨w1, i1⟩, i2⟩, _⟩, ok⟩ := hc'
@@ -714,17 +875,25 @@ theorem tabAt_ok {P : Prims} {η : Nat} (C : Callee (fun S => smallTableContract
     fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, hcs, ?_⟩
   have A := At.of L hm k
   obtain ⟨e1, e2⟩ := argsIn2 hA
-  sig_post [smallTableContract, smallTableSig, X86_64.abi, VG.X86_64.argRegs] at hq
-  simp only [e1, e2, Arg.val, hm₂, A.bytes' i2 hD] at hq
-  exact hq
+  cases T with
+  | byte =>
+    change (smallTableContract η X86_64.abi C.S).post _ s₂ at hq
+    sig_post [smallTableContract, smallTableSig, X86_64.abi, VG.X86_64.argRegs] at hq
+    simp only [e1, e2, Arg.val, hm₂, A.bytes' i2 hD] at hq
+    exact hq
+  | half =>
+    change (Half.smallTableHalfContract η X86_64.abi C.S).post _ s₂ at hq
+    sig_post [Half.smallTableHalfContract, smallTableSig, X86_64.abi, VG.X86_64.argRegs] at hq
+    simp only [e1, e2, Arg.val, hm₂, A.bytes' i2 hD] at hq
+    exact hq
 
-theorem tabAt_tr {P : Prims} {η : Nat} (C : Callee (fun S => smallTableContract η X86_64.abi S) D (P.smallTable η))
-    (hsl : P.viaSlots = true → SL[16]? = some (smallTableName η ++ P.asfx)) {v t : Ptr} (hc : tabChk η (rbs ++ wbs) wbs v t = true) :
+theorem tabAt_tr {P : Prims} {T : TableForm} {η : Nat} (C : Callee (fun S => Half.tabContract T η X86_64.abi S) D (P.smallTable η))
+    (hsl : P.viaSlots = true → SL[16]? = some (smallTableName η ++ P.nsfx)) {v t : Ptr} (hc : tabChk η (rbs ++ wbs) wbs v t = true) :
     RelCT isa (LRel D SL rbs wbs) (smallTableAt P η v t) fun _ _ => True := by
   have hc' := hc
   simp only [tabChk, Bool.and_eq_true] at hc'
   obtain ⟨⟨⟨⟨w1, i1⟩, i2⟩, _⟩, ok⟩ := hc'
-  refine callV_tr C.okMx (C.ctMx fun _ _ h => h) ok (fun _ _ h => h) hsl
+  refine callV_tr C.okMx (C.ctMx fun _ _ h => by cases T <;> exact h) ok (fun _ _ h => h) hsl
     fun x y x1 y1 R ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
       ⟨_, _, _, _, tabPre C.hS (At.of R.lx hmx kx) hc hAx, tabPre C.hS (At.of R.ly hmy ky) hc hAy, ?_,
         by rw [kx.2.1, kx.2.2]; exact Covers.append_left (R.lx.cR i2) (Covers.right (R.lx.cW w1)),
@@ -734,9 +903,17 @@ theorem tabAt_tr {P : Prims} {η : Nat} (C : Callee (fun S => smallTableContract
         by rw [(At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp]⟩
   obtain ⟨hx1, hx2⟩ := argsIn2 hAx
   obtain ⟨hy1, hy2⟩ := argsIn2 hAy
-  sig_pub [Contract.mxFree, smallTableContract, smallTableSig, X86_64.abi, VG.X86_64.argRegs]
-  simp only [hx1, hx2, hy1, hy2, Arg.val, R.pa i1, R.pa i2,
-    (At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp, and_self]
+  cases T with
+  | byte =>
+    change (smallTableContract η X86_64.abi C.S).mxFree.pub _ _
+    sig_pub [Contract.mxFree, smallTableContract, smallTableSig, X86_64.abi, VG.X86_64.argRegs]
+    simp only [hx1, hx2, hy1, hy2, Arg.val, R.pa i1, R.pa i2,
+      (At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp, and_self]
+  | half =>
+    change (Half.smallTableHalfContract η X86_64.abi C.S).mxFree.pub _ _
+    sig_pub [Contract.mxFree, Half.smallTableHalfContract, smallTableSig, X86_64.abi, VG.X86_64.argRegs]
+    simp only [hx1, hx2, hy1, hy2, Arg.val, R.pa i1, R.pa i2,
+      (At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp, and_self]
 
 end
 

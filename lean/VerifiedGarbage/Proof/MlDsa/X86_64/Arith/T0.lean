@@ -34,7 +34,7 @@ namespace VG.Proof.MlDsa.X86_64.Arith.T0
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Arith VG.Impl.MlDsa.X86_64.Arith.T0
 open VG.Impl.MlDsa.X86_64.Arith.Small (rA rE rO zer cst stV)
-open VG.Impl.MlDsa.X86_64.Arith.WindowsZ (zb zsh)
+open VG.Impl.MlDsa.X86_64.Arith.WindowsZ (zb)
 open VG.Proof.MlDsa.Arith
 open VG.Proof.MlDsa.X86_64.Arith
 open VG.Proof.MlDsa.X86_64.Arith.WindowsZ (Gz)
@@ -49,6 +49,13 @@ open VG.Proof.MlDsa.HintT0
 open VG.X86_64.StraightY (qword_or qword_and qword_psllq qword_app)
 
 /-! ## Registers of one, two or four lanes -/
+
+/-- `vshufi32x4`. -/
+theorem zsh_ok {is : List Instr} {s : State} {Q : State → Prop} (d a b : XReg) (n : BitVec 8)
+    (k : ∀ s', (∀ l < 4, s'.zlane d l = shuf4Lanes (s.zlane a) (s.zlane b) n l) ∧ ZDot.ZOnly [d] s s' →
+      WP isa (.block is) s' Q) :
+    WP isa (.block (zsh d a b n :: is)) s Q :=
+  WP.block_cons_iff.mpr ⟨_, by simp only [zsh, exec]; rfl, k _ (setZ_ok s d (shuf4Lanes (s.zlane a) (s.zlane b) n))⟩
 
 variable {v : Vec}
 
@@ -326,8 +333,8 @@ theorem order_ok {k : Nat} (hk : k < 4) (s : State) : WP isa (.block (order v k)
       (shuf4Lanes a b 0x44 0 = a 0 ∧ shuf4Lanes a b 0x44 1 = a 1 ∧ shuf4Lanes a b 0x44 2 = b 0 ∧ shuf4Lanes a b 0x44 3 = b 1) ∧
       (shuf4Lanes a b 0xD8 0 = a 0 ∧ shuf4Lanes a b 0xD8 1 = a 2 ∧ shuf4Lanes a b 0xD8 2 = b 1 ∧ shuf4Lanes a b 0xD8 3 = b 3) :=
       fun _ _ => ⟨⟨rfl, rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl⟩
-    refine WindowsZ.zsh_ok _ _ _ _ fun s1 ⟨a1, o1⟩ => WindowsZ.zsh_ok _ _ _ _ fun s2 ⟨a2, o2⟩ => WindowsZ.zsh_ok _ _ _ _ fun s3 ⟨a3, o3⟩ =>
-      WindowsZ.zsh_ok _ _ _ _ fun s4 ⟨a4, o4⟩ => ?_
+    refine zsh_ok _ _ _ _ fun s1 ⟨a1, o1⟩ => zsh_ok _ _ _ _ fun s2 ⟨a2, o2⟩ => zsh_ok _ _ _ _ fun s3 ⟨a3, o3⟩ =>
+      zsh_ok _ _ _ _ fun s4 ⟨a4, o4⟩ => ?_
     have oo := (o1.trans o2).trans (o3.trans o4)
     refine WP.block_nil ⟨fun l hl => ?_, ⟨oo.gpr, oo.mem, oo.rd, oo.wr, oo.mxcsr⟩, fun x hx l hl => oo.lane x (by
       simp only [List.mem_cons, List.mem_append, List.not_mem_nil, or_false, not_or] at hx ⊢; exact ⟨⟨hx.2, hx.1⟩, hx.2, hx.1⟩) l hl⟩
@@ -1800,7 +1807,7 @@ theorem fold_ok {σ s : State} (h : Dn σ v (8 * (8 / v.ln)) s) : WP isa (.block
       · exact h0 (i / 2) (show i / 2 < 32 by omega_using [hi])
       · exact h1 (i / 2) (show i / 2 < 32 by omega_using [hi])
   · have sh : ∀ a : Nat → BitVec 128, shuf4Lanes a a 0x4E 0 = a 2 ∧ shuf4Lanes a a 0x4E 1 = a 3 := fun _ => ⟨rfl, rfl⟩
-    refine WindowsZ.zsh_ok _ _ _ _ fun s1 ⟨a1, o1⟩ => WindowsZ.zb_ok _ _ _ _ fun s2 ⟨a2, o2⟩ => WindowsZ.zsh_ok _ _ _ _ fun s3 ⟨a3, o3⟩ =>
+    refine zsh_ok _ _ _ _ fun s1 ⟨a1, o1⟩ => WindowsZ.zb_ok _ _ _ _ fun s2 ⟨a2, o2⟩ => zsh_ok _ _ _ _ fun s3 ⟨a3, o3⟩ =>
       WindowsZ.zb_ok _ _ _ _ fun s4 ⟨a4, o4⟩ => ?_
     have e14 : ∀ l < 2, s4.lane .xmm14 l = XBinOp.eval .por (s.zlane .xmm14 l) (s.zlane .xmm14 (l + 2)) := fun l hl => by
       have l4 : l < 4 := Nat.lt_trans hl (by decide)

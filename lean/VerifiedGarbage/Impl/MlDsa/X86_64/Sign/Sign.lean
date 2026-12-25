@@ -266,12 +266,18 @@ def commit : Prog isa :=
 and at most twice this. -/
 abbrev tabBias : Nat := if p.η = 2 then 5 else 11
 
+/-- What a table of two coefficients in a byte lacks where it has `-s`. -/
+abbrev tabK : Nat := if p.η = 2 then 3 else 7
+
 /-- The windows of `-cs` (if `neg`) or `cs` are those from here, for the table of `s` at `t`. -/
 abbrev tabP (neg : Bool) (t : Ptr) : Ptr := (t.1, t.2 + bif neg then 256 else 0)
 
+/-- How many windows sum to at most a byte: odd for `cs`, and even for `-cs`. -/
+abbrev tabGroup (neg : Bool) : Nat := 255 / (2 * tabBias p) - bif neg then 1 else 0
+
 /-- `f - cs` (if `neg`) or `f + cs`, for the table of `s` at `t`. -/
 def csAt (neg : Bool) (f t : Ptr) : Prog isa :=
-  addWinAt P f (tabP neg t) p.τ (255 / (2 * tabBias p)) (tabBias p * p.τ)
+  addWinAt P f (tabP neg t) p.τ (tabGroup p neg) (tabBias p * p.τ)
 
 /-- `z[r] = y[r] + cs₁[r]` (in `y[r]`), and its norm. -/
 def zR (r : Nat) : Prog isa := .seq (csAt P p false (yP p r) (s1P p r)) (normAt P (yP p r) (p.γ₁ - p.β))
@@ -302,7 +308,7 @@ combined into `r15` and run only if those before it passed: the norms of
 then those of `ct₀` and the number of 1s of the hint; then, if they passed, `CNT ← 1` (the loop ends with `r15 = 1`), and
 otherwise `κ ← κ + ℓ`. -/
 def checks : Prog isa :=
-  .seq (windowsAt P cP) (.seq (.block (([.mov32 .r15 (.imm 1)] : List Instr) ++ setQ (sc oONES) 0))
+  .seq (windowsAt P cP p.τ (tabK p) (tabBias p * p.τ)) (.seq (.block (([.mov32 .r15 (.imm 1)] : List Instr) ++ setQ (sc oONES) 0))
     (.seq (seqOk (zR P p) 0 p.ℓ) (.seq (ifOk (checksR0 P p))
       (ifOkElse (.block (setQ (sc oCNT) 1))
         (.block [.mov .rax (.mem (at_ .rbx oKAP)), .alu .add .rax (.imm (BitVec.ofNat 32 p.ℓ)),

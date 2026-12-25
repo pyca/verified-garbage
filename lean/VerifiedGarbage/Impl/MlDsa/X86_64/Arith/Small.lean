@@ -39,6 +39,22 @@ namespace VG.Impl.MlDsa.X86_64.Arith.Small
 open VG.X86_64
 open VG.Impl.MlKem.X86_64 (at_ xb xmov toY yconst)
 
+/-! ## The tables -/
+
+/-- How a table of a small polynomial, which `vg_mldsa_small_table{η}` writes and `vg_mldsa_add_windows` reads, holds
+its coefficients. -/
+inductive TableForm where
+  /-- One in a byte. -/
+  | byte
+  /-- Two in a byte. `vg_mldsa_windows` then also writes what makes up for what half a byte cannot hold. -/
+  | half
+deriving DecidableEq
+
+/-- The name of the `vg_mldsa_windows` for such tables. -/
+def TableForm.windows : TableForm → String
+  | .byte => "vg_mldsa_windows"
+  | .half => "vg_mldsa_windows_avx512"
+
 /-! ## The sum of windows -/
 
 /-- SSE2 code on registers, or with AVX2, the same on each lane. -/
@@ -221,19 +237,50 @@ def tabBodyY (η : Nat) : List Instr :=
   halfY η 0 .xmm4 0 ++ (bif η == 2 then halfY η 8 .xmm5 32 else halfY η 16 .xmm4 32) ++
     ([.alu .add .rdi (.imm (bif η == 2 then 24 else 32)), .alu .add .rsi (.imm 64), .alu .sub .rcx (.imm 1)] : List Instr)
 
-/-- The constants. -/
-def cstY (η : Nat) : List Instr :=
+/-- The constants: the masks, `c` in `ymm3` and `n` iterations. -/
+def cstY (η : Nat) (c n : BitVec 32) : List Instr :=
   .leaSym .rax smallTabName ::
     (bif η == 2 then
       ([.vmovdquTbl .xmm4 (at_ .rax 0) smallTabName smallTab, .vmovdquTbl .xmm5 (at_ .rax 32) smallTabName smallTab] : List Instr) ++
-        (yconst .xmm2 0x07070707 ++ (yconst .xmm3 0x03030303 ++ (yconst .xmm6 0x00000fff ++ (yconst .xmm7 0x003f003f ++
-          ([.mov32 .rcx (.imm 4)] : List Instr)))))
+        (yconst .xmm2 0x07070707 ++ (yconst .xmm3 c ++ (yconst .xmm6 0x00000fff ++ (yconst .xmm7 0x003f003f ++
+          ([.mov32 .rcx (.imm n)] : List Instr)))))
     else
       ([.vmovdquTbl .xmm4 (at_ .rax 64) smallTabName smallTab] : List Instr) ++
-        (yconst .xmm2 0x0f0f0f0f ++ (yconst .xmm3 0x07070707 ++ ([.mov32 .rcx (.imm 4)] : List Instr))))
+        (yconst .xmm2 0x0f0f0f0f ++ (yconst .xmm3 c ++ ([.mov32 .rcx (.imm n)] : List Instr))))
 
 /-- `vg_mldsa_small_table{2,4}_avx2` -/
 def smallTableY (η : Nat) : Prog isa :=
-  .seq (.block (cstY η)) (.seq (.loop (.block (tabBodyY η)) .ne) (.block [.vop .vzeroupper]))
+  .seq (.block (cstY η (bif η == 2 then 0x03030303 else 0x07070707) 4)) (.seq (.loop (.block (tabBodyY η)) .ne) (.block [.vop .vzeroupper]))
+
+/-! ## The table of half-bytes -/
+
+/-- 32 coefficients' bits, from the 16 bytes at `rdi + v` through the mask `x`, to `d`. -/
+def bitsY (η v : Nat) (x d : XReg) : List Instr :=
+  ([.vbroadcasti128 .xmm0 (at_ .rdi v), .vop (.vbin .vpshufb .l256 .xmm0 .xmm0 x)] : List Instr) ++
+    ((bif η == 2 then sprY 20 .xmm6 ++ sprY 10 .xmm7 ++ sprY 5 .xmm2 else sprY 4 .xmm2) ++
+      ([.vop (.vmovdqa .l256 d .xmm0)] : List Instr))
+
+/-- `d ← a | b << 4` in each byte, to `rsi + o` for each `o`. -/
+def pairY (a b : XReg) (os : List Nat) : List Instr :=
+  [.vop (.vshift .psllq .l256 .xmm1 b 4), .vop (.vbin .vpor .l256 .xmm1 .xmm1 a)] ++
+    os.map fun o => .vmovdquStore .l256 (at_ .rsi o) .xmm1
+
+/-- 32 coefficients from `32 i` on and the 32 that are 128 further: the bits (`xmm8`, `xmm9`), for `-s`, and
+7 or 15 less the bits (`xmm10`, `xmm11`), for `s`. -/
+def halfH (η i : Nat) : List Instr :=
+  let x := bif η == 2 && i == 1 then XReg.xmm5 else .xmm4
+  let v := bif η == 2 then 8 * i else 16 * i
+  bitsY η v x .xmm8 ++ (bitsY η (v + bif η == 2 then 48 else 64) x .xmm9 ++
+    (([.vop (.vbin .vpxor .l256 .xmm10 .xmm8 .xmm2), .vop (.vbin .vpxor .l256 .xmm11 .xmm9 .xmm2)] : List Instr) ++
+      (pairY .xmm8 .xmm9 [32 * i, 32 * i + 512] ++ (pairY .xmm9 .xmm10 [32 * i + 128, 32 * i + 640] ++
+        (pairY .xmm10 .xmm11 [32 * i + 256, 32 * i + 768] ++ pairY .xmm11 .xmm8 [32 * i + 384])))))
+
+/-- `vg_mldsa_small_table{2,4}_avx512`: half the byte `p` of the table (`p < 896`) is for the coefficient `p` of
+`Small.smallTable`'s, and the upper half for `p + 128`: `2 - s` or `5 + s` for `η = 2`, and for `η = 4`
+`4 - s` or `11 + s`. -/
+def smallTableH (η : Nat) : Prog isa :=
+  .seq (.block (cstY η 0 2)) (.seq (.loop (.block (halfH η 0 ++ (halfH η 1 ++
+    ([.alu .add .rdi (.imm (bif η == 2 then 24 else 32)), .alu .add .rsi (.imm 64), .alu .sub .rcx (.imm 1)] : List Instr)))) .ne)
+    (.block [.vop .vzeroupper]))
 
 end VG.Impl.MlDsa.X86_64.Arith.Small

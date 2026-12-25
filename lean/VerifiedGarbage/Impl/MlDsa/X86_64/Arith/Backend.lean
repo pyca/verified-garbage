@@ -72,7 +72,7 @@ structure Backend where
   `expandMask4`, `streams`) end with: `sfx` but for an implementation that shares another's functions, under that other's names. -/
   asfx : String
   /-- What the names of `vg_mldsa_ntt`, `vg_mldsa_inv_ntt`, `vg_mldsa_add_windows`, `vg_mldsa_dot4` to `8`,
-  `vg_mldsa_sub`, `vg_mldsa_low_bits`, `vg_mldsa_norm_lt`, `vg_mldsa_hint_t0` and `vg_mldsa_bit_unpack`
+  `vg_mldsa_sub`, `vg_mldsa_low_bits`, `vg_mldsa_norm_lt`, `vg_mldsa_hint_t0`, `vg_mldsa_small_table2` and `4`, and `vg_mldsa_bit_unpack`
   end with: `asfx`, but for an implementation that shares the other functions of `asfx` and not these. -/
   nsfx : String
   /-- What the name of `vg_mldsa_rej_bounded_poly` ends with: `asfx`, but for an implementation that has one of its own. -/
@@ -85,8 +85,12 @@ structure Backend where
   rej7 : Prog isa
   /-- `vg_mldsa_rej_ntt_poly3_absorb`: the same for three polynomials. -/
   rej3 : Prog isa
-  /-- `vg_mldsa_small_table2` and `4` (named with `asfx`). -/
+  /-- `vg_mldsa_small_table2` and `4` (named with `nsfx`). -/
   smallTable : Nat → Prog isa
+  /-- What they write. -/
+  tables : Small.TableForm := .byte
+  /-- `vg_mldsa_windows`, named as `tables` says. -/
+  windows : Prog isa := Small.windows
 
 /-- The SSE2 code. -/
 def Backend.sse2 : Backend :=
@@ -95,7 +99,7 @@ def Backend.sse2 : Backend :=
     Sample.Mask4.expandMask4, Sample.Streams.streamsNone, "", false, dotSse2 4, dotSse2 5, dotSse2 6, dotSse2 7, dotSse2 8,
     Small.addWindows false, Pack.bitUnpack, Pack.unpackT1, Round.RowPack.rowPack false, Pack.bitPack,
     Sample.rejBoundedShort, "", "", "", Sample.Mask8.expandMask8 none, fun _ => none, Sample.Rej8.rejh none .eight,
-    Sample.Rej8.rejh none .four, Small.smallTable⟩
+    Sample.Rej8.rejh none .four, Small.smallTable, .byte, Small.windows⟩
 
 /-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
 abbrev Backend.dot (B : Backend) (c : Nat) : Prog isa :=
@@ -111,6 +115,6 @@ its place. -/
 def Backend.empty : Backend :=
   ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [],
     .block [], .block [], .block [], .block [], "", false, .block [], .block [], .block [], .block [], .block [], .block [],
-    .block [], .block [], .block [], .block [], .block [], "", "", "", .block [], fun _ => none, .block [], .block [], fun _ => .block []⟩
+    .block [], .block [], .block [], .block [], .block [], "", "", "", .block [], fun _ => none, .block [], .block [], fun _ => .block [], .byte, .block []⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

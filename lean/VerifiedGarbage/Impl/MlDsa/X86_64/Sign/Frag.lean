@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.KeyForm
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Small
 public import VerifiedGarbage.Impl.MlKem.X86_64.Common
 public import VerifiedGarbage.Impl.Sha3.X86_64.Stream
 public import VerifiedGarbage.Impl.ICall
@@ -83,6 +84,8 @@ structure Prims where
   windows : Prog isa := .block []
   /-- `vg_mldsa_small_table2` and `4` -/
   smallTable : Nat → Prog isa := fun _ => .block []
+  /-- What they write (`Arith.Backend.tables`). -/
+  tables : Arith.Small.TableForm := .byte
   /-- Whether the callees the variants differ in are called by the addresses in
   the words above the return address (`callV`), which each variant's entry
   fills, so that the variants share one body. -/
@@ -340,8 +343,10 @@ def addWinAt (f e : Ptr) (tau group bias : Nat) : Prog isa :=
   callV P.viaSlots 9 ("vg_mldsa_add_windows" ++ P.nsfx) P.addWin
     [.ptr f, .ptr (sc oWN), .ptr e, .imm tau, .imm group, .imm bias]
 
-/-- The windows of the challenge `c` to `WN`. -/
-def windowsAt (c : Ptr) : Prog isa := callP "vg_mldsa_windows" P.windows [.ptr c, .ptr (sc oWN)]
+/-- The windows of the challenge `c`, with `tau` coefficients that are not 0, to `WN`. For tables of two coefficients
+in a byte, also what makes up for what they lack, `k` in the coefficients with `-s`, less `bias`, to `PS`. -/
+def windowsAt (c : Ptr) (tau k bias : Nat) : Prog isa :=
+  callV P.viaSlots 17 P.tables.windows P.windows [.ptr c, .ptr (sc oWN), .ptr (sc oPS), .imm tau, .imm k, .imm bias]
 
 /-- The name of `vg_mldsa_small_table{η}`. -/
 abbrev smallTableName (eta : Nat) : String :=
@@ -349,7 +354,7 @@ abbrev smallTableName (eta : Nat) : String :=
 
 /-- The table at `e` of the polynomial whose encoding is at `v`, with coefficients from `-η` to `η`. -/
 def smallTableAt (eta : Nat) (v e : Ptr) : Prog isa :=
-  callV P.viaSlots 16 (smallTableName eta ++ P.asfx) (P.smallTable eta) [.ptr v, .ptr e]
+  callV P.viaSlots 16 (smallTableName eta ++ P.nsfx) (P.smallTable eta) [.ptr v, .ptr e]
 
 /-- The sampler of `y` that signing calls for `ℓ` polynomials of `y`: eight at a time if `ℓ mod 4 = 3`,
 and otherwise four at a time. -/
@@ -398,7 +403,7 @@ def slotNames (ℓ : Nat) : List String :=
     "vg_mldsa_hint_t0" ++ P.nsfx, "vg_mldsa_add_windows" ++ P.nsfx, "vg_mldsa_bit_unpack" ++ P.nsfx,
     "vg_mldsa_bit_pack" ++ P.asfx, "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx,
     "vg_keccak_squeeze_scratch" ++ P.ksfx, "vg_mldsa_sample_in_ball" ++ P.ksfx,
-    smallTableName (if ℓ = 5 then 4 else 2) ++ P.asfx]
+    smallTableName (if ℓ = 5 then 4 else 2) ++ P.nsfx, P.tables.windows]
 
 /-- The callees in the words above the return address: `slotNames` if
 `viaSlots`, else none. -/

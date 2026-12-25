@@ -68,6 +68,6 @@ def Backend.avx2Combined : Backend :=
     dotAvx2 8, Small.addWindows true, Pack.bitUnpackAvx2, Pack.unpackT1Avx2,
     Round.RowPack.rowPack true, Pack.bitPackAvx2, Sample.rejBoundedAvx2, "_avx2", "_avx2", "_avx2",
     Sample.Mask8.expandMask8 (some false), fun ℓ => some (Sample.Lanes.aheadAvx2 ℓ),
-    Sample.Rej8.rejh (some false) .eight, Sample.Rej8.rejh (some false) .four, Small.smallTableY⟩
+    Sample.Rej8.rejh (some false) .eight, Sample.Rej8.rejh (some false) .four, Small.smallTableY, .byte, Small.windows⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

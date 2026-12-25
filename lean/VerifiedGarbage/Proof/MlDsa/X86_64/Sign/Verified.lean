@@ -347,7 +347,7 @@ theorem sign_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h1 
     (h21 : mc (Impl.Sha3.X86_64.Stream.absorbWith K) = true) (h22 : mc (Impl.Sha3.X86_64.Stream.padWith K) = true)
     (h23 : mc (Impl.Sha3.X86_64.Stream.squeezeWith K) = true)
     (h25 : mc (Impl.MlDsa.X86_64.Sample.sampleInBall K) = true) (p : Params)
-    (h24 : ∀ ℓ c, B.ahead ℓ = some c → mc c = true) (h26 : mc (B.smallTable p.η) = true) :
+    (h24 : ∀ ℓ c, B.ahead ℓ = some c → mc c = true) (h26 : mc (B.smallTable p.η) = true) (h27 : mc B.windows = true) :
     Same m (Impl.MlDsa.X86_64.Sign.sign (primsWith B true K) p) (Impl.MlDsa.X86_64.Sign.sign (primsE true) p) := by
   have hd : mc ((primsWith B true K).dot p.ℓ) = true := by
     unfold Prims.dot; split
@@ -406,7 +406,7 @@ theorem sign_ctl : ctlOk (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.c
     (v.ok.dot 7 (.inr (.inr rfl))).ctl v.ok.addWin.ctl v.ok.bitPack.ctl v.ok.bitUnpack.ctl v.ok.expandMask8.ctl
     (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).1)
     (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).2.1)
-    (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).2.2) (Proof.MlDsa.X86_64.Sample.sampleInBall_ctl Q) p (fun ℓ _ h => (v.ok.ahead ℓ _ h).ctl) (v.ok.smallTable _ h3.eta).ctl) (sign0_ctlC h3))
+    (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).2.2) (Proof.MlDsa.X86_64.Sample.sampleInBall_ctl Q) p (fun ℓ _ h => (v.ok.ahead ℓ _ h).ctl) (v.ok.smallTable _ h3.eta).ctl v.ok.windows.ctl) (sign0_ctlC h3))
 
 theorem sign_spSafe : (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p).all (fun i => !isa.writesSp i) = true :=
   Code.all_of_allInstrs (Same.ok (sign_same (Comp.all _) (Code.allInstrs_of_all v.ok.ntt.sp)
@@ -422,6 +422,6 @@ theorem sign_spSafe : (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.call
     (Code.allInstrs_of_all (Proof.Sha3.X86_64.Instances.sponge_spSafe Q).1)
     (Code.allInstrs_of_all (Proof.Sha3.X86_64.Instances.sponge_spSafe Q).2.1)
     (Code.allInstrs_of_all (Proof.Sha3.X86_64.Instances.sponge_spSafe Q).2.2)
-    (Proof.MlDsa.X86_64.Sample.sampleInBall_spSafe Q) p (fun ℓ _ h => Code.allInstrs_of_all (v.ok.ahead ℓ _ h).sp) (Code.allInstrs_of_all (v.ok.smallTable _ h3.eta).sp)) (sign0_sp h3))
+    (Proof.MlDsa.X86_64.Sample.sampleInBall_spSafe Q) p (fun ℓ _ h => Code.allInstrs_of_all (v.ok.ahead ℓ _ h).sp) (Code.allInstrs_of_all (v.ok.smallTable _ h3.eta).sp) (Code.allInstrs_of_all v.ok.windows.sp)) (sign0_sp h3))
 
 end VG.Proof.MlDsa.X86_64.Sign

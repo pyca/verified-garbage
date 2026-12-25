@@ -300,16 +300,17 @@ theorem winSum_get {m : Mem} {w e : Addr} {τ b : Nat} {c : IPoly} {s : Nat → 
     (hs : WinOf m e b s) {j : Nat} (hj : j < 256) : ofNat (winSum m w e τ j) = ofNat (b * τ) + mulR ((toRq c)[·]!) s j :=
   winFn_get hc hw hs hj
 
-/-- What `vg_mldsa_add_windows` writes, in `R_q`. -/
-theorem addWindows_get {m m' : Mem} {f w e : Addr} {τ b : Nat} {c : IPoly} {s : Nat → Zq} (hc : Chal τ c) (hw : WinAt m w c)
-    (hs : WinOf m e b s) (hb : b * τ ≤ q)
-    (hp : ∀ j < 256, (coeffAt m' f j).toNat = ((coeffAt m f j).toNat + winSum m w e τ j + q - b * τ) % q) :
+/-- What adding the values' windows writes, in `R_q`. -/
+theorem winFn_add {m m' : Mem} {f w : Addr} {V : Nat → Nat} {τ b : Nat} {c : IPoly} {s : Nat → Zq} (hc : Chal τ c) (hw : WinAt m w c)
+    (hs : WinFn V b s) (hb : b * τ ≤ q)
+    (hp : ∀ j < 256, (coeffAt m' f j).toNat =
+      ((coeffAt m f j).toNat + sumNat (fun k => V ((coeffAt m w k).toNat + j)) τ + q - b * τ) % q) :
     Reduced m' f ∧ ∀ j < 256, (polyAt m' f)[j]! = (polyAt m f)[j]! + mulR ((toRq c)[·]!) s j := by
   refine ⟨fun j hj => by rw [hp j hj]; exact Nat.mod_lt _ (by decide), fun j hj => ?_⟩
-  have h := winSum_get hc hw hs hj
+  have h := winFn_get hc hw hs hj
   rw [polyAt_get m' f hj, polyAt_get m f hj, hp j hj]
   generalize mulR _ s j = M at h ⊢
-  generalize winSum m w _ τ j = S at h ⊢
+  generalize sumNat (fun k => V ((coeffAt m w k).toNat + j)) τ = S at h ⊢
   generalize (coeffAt m f j).toNat = x
   have h1 : ofNat (b * τ) + M + ofNat (x + S + q - b * τ) = ofNat (b * τ) + (ofNat x + M) + M := by
     have : ofNat (b * τ) + ofNat (x + S + q - b * τ) = ofNat x + ofNat S + ofNat q := by
@@ -320,6 +321,13 @@ theorem addWindows_get {m m' : Mem} {f w e : Addr} {τ b : Nat} {c : IPoly} {s :
   have h2 : ofNat ((x + S + q - b * τ) % q) = ofNat (x + S + q - b * τ) := Fin.ext (Nat.mod_mod _ _)
   refine Eq.trans (b := ofNat ((x + S + q - b * τ) % q)) rfl (Eq.trans ?_ (show ofNat x + M = _ from rfl))
   grind
+
+/-- What `vg_mldsa_add_windows` writes, in `R_q`. -/
+theorem addWindows_get {m m' : Mem} {f w e : Addr} {τ b : Nat} {c : IPoly} {s : Nat → Zq} (hc : Chal τ c) (hw : WinAt m w c)
+    (hs : WinOf m e b s) (hb : b * τ ≤ q)
+    (hp : ∀ j < 256, (coeffAt m' f j).toNat = ((coeffAt m f j).toNat + winSum m w e τ j + q - b * τ) % q) :
+    Reduced m' f ∧ ∀ j < 256, (polyAt m' f)[j]! = (polyAt m f)[j]! + mulR ((toRq c)[·]!) s j :=
+  winFn_add hc hw hs hb hp
 
 /-- Adding the windows of the table of `v` adds `c · v`. -/
 theorem add_windows {m m' : Mem} {f w e : Addr} {τ b : Nat} {c v : IPoly} {F : Poly} (hc : Chal τ c) (hw : WinAt m w c)

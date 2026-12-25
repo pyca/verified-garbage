@@ -14,6 +14,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YDot
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Avx512
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.ShoupAvx2
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.WindowsZ
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Counts
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YBits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YHint
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.MasksLanes
@@ -288,7 +289,7 @@ theorem avx2_sides : ArithSides .avx2Combined Impl.Scrub.X86_64.VecLevel.avx.lev
     fun ℓ c h => by
       cases h
       exact lanes_side ℓ,
-    by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+    by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
 def ArithImpl.avx2 : ArithImpl where
   code := .avx2Combined
@@ -344,7 +345,8 @@ def ArithImpl.avx2 : ArithImpl where
       rej7 := RejhOk.of (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide) (Code.all_of_spTest (by lit_decide))
       rej3 := RejhOk.of (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide) (Code.all_of_spTest (by lit_decide))
       smallTable := fun η hη => FnOk.of (Arith.SmallF.smallTableY_verified hη) (by rcases hη with rfl | rfl <;> lit_decide)
-        (by rcases hη with rfl | rfl <;> lit_decide) (by rcases hη with rfl | rfl <;> lit_decide) (by rcases hη with rfl | rfl <;> lit_decide) }
+        (by rcases hη with rfl | rfl <;> lit_decide) (by rcases hη with rfl | rfl <;> lit_decide) (by rcases hη with rfl | rfl <;> lit_decide)
+      windows := FnOk.of Arith.SmallF.windows_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide) }
   features := ["avx", "avx2"]
   level := .avx
   sides := avx2_sides
@@ -388,6 +390,9 @@ abbrev avx512Backend : Backend := { Backend.avx2Combined with
     hintT0 := Impl.MlDsa.X86_64.Arith.T0.hintT0 .avx512
     bitUnpack := Impl.MlDsa.X86_64.Pack.Avx512.bitUnpackZ
     addWin := Impl.MlDsa.X86_64.Arith.WindowsZ.addWindows
+    smallTable := Impl.MlDsa.X86_64.Arith.Small.smallTableH
+    tables := .half
+    windows := Impl.MlDsa.X86_64.Arith.WindowsZ.windows
     ahead := fun ℓ => some (aheadZ ℓ)
     sfx := "_avx512"
     nsfx := "_avx512" }
@@ -397,7 +402,7 @@ theorem avx512_sides : ArithSides avx512Backend Impl.Scrub.X86_64.VecLevel.evex.
     fun ℓ c h => by
       cases h
       exact aheadZ_side ℓ,
-    by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+    by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
 /-- AVX-512 arithmetic, rounding, hints and unpacking, and the AVX-512VL four-state permutation in the samplers: its other
 functions are the AVX2 code's, which it calls by their names (`asfx`, `_avx2`), so that they are emitted once. Signing
@@ -429,6 +434,9 @@ def ArithImpl.avx512 : ArithImpl where
     hintT0 := FnOk.of (Arith.T0.verified .avx512) (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     bitUnpack := FnOk.of UnpackZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     addWin := FnOk.of Arith.WindowsZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    smallTable := fun η hη => FnOk.of (Arith.SmallF.smallTableH_verified hη) (by rcases hη with rfl | rfl <;> lit_decide)
+      (by rcases hη with rfl | rfl <;> lit_decide) (by rcases hη with rfl | rfl <;> lit_decide) (by rcases hη with rfl | rfl <;> lit_decide)
+    windows := FnOk.of Arith.WindowsZ.windows_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     ahead := fun ℓ c h => by
       cases h
       exact aheadZ_ok ℓ
