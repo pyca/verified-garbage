@@ -31,17 +31,21 @@ inductive Step
   | mul (a b o : Nat)
   | sqr (a o : Nat)
 
-/-- Its code. -/
-def Step.prog : Step → Prog isa
-  | .lin ins outs => LanesK.loopLin 0 0 0 ins outs
-  | .mul a b o => P384Odd.prodX false a b o
-  | .sqr a o => P384Odd.prodX true a a o
+/-- Its code: a block is a loop over the limbs; a product is one of the slot products, after an empty block (where
+the proof reorders what it knows, at no cost in code). -/
+def Step.progs : Step → List (Prog isa)
+  | .lin ins outs => [LanesK.loopLin 0 0 0 ins outs]
+  | .mul a b o => [.block [], P384Odd.prodX false a b o]
+  | .sqr a o => [.block [], P384Odd.prodX true a a o]
+
+/-- Programs one after the other. -/
+def seqP : List (Prog isa) → Prog isa
+  | [] => .block []
+  | [p] => p
+  | p :: r => .seq p (seqP r)
 
 /-- Steps in order. -/
-def steps : List Step → Prog isa
-  | [] => .block []
-  | [s] => s.prog
-  | s :: r => .seq s.prog (steps r)
+def steps (l : List Step) : Prog isa := seqP (l.flatMap Step.progs)
 
 /-! ## The generator's steps -/
 
@@ -488,7 +492,7 @@ def combWin (K : JacWinCfg) : Prog isa :=
   .seq (.block ([.leaSym .r10 P384EcdhWin.constsName] ++ P384Ecdh.cLo ++ P384Ecdh.entryP K.P.x K.P.y ++ LanesK.kInit)) <|
   .seq plane <| .seq (.block setC) <| .seq (steps tblSteps) <| .seq (.block setOne) <|
   .seq (lookup [.mov32 .rcx (.imm 63)] 2240) <| .seq (steps initSteps) <| .seq chain <| .seq (steps finSteps) <|
-  .seq (Step.lin [175] [⟨126, P384Plane.idLanes 0⟩]).prog <|
+  .seq (steps [.lin [175] [⟨126, P384Plane.idLanes 0⟩]]) <|
   .block (vzOut ++ P384.pack K.M 1 K.R.x ++ P384.pack K.M 0 K.R.y ++ P384.pack K.M 2 K.R.z)
 
 end VG.Impl.Fe48.X86_64.P384C6
