@@ -275,6 +275,6 @@ theorem mid_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitV
     · rw [List.mem_singleton.mp hw]; exact Nat.le_of_eq (Nat.zero_add _)
     · exact flag_le h0 h7 w hw
     · exact slW_le84 h7 (by decide) w hw
-    · rw [List.mem_singleton.mp hw]; exact pwA_le h7
+    · rw [List.mem_singleton.mp hw]; exact pwA_le' h7
 
 end VG.Proof.Ecdsa.Verify.X86_64

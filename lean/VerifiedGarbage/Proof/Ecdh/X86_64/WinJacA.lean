@@ -162,7 +162,8 @@ private theorem callLay (h6 : c.n = 6) :
 
 /-- The inversion by a call, for six words: `E.x = R.z^(p-2)`, writing
 `invJACallW`. -/
-theorem invSpecJACall (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) {base : Addr} :
+theorem invSpecJACall (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) (hni : c.invIfma = false)
+    {base : Addr} :
     InvSpecJ (jwQ c) c.C base size (Impl.Ecdh.X86_64.Cfg.invJACall c) (invJACallW c) := by
   obtain ⟨eWB, eB2, eB3, eW, ePt, ePT, eACC, eRZ, eEx, eTMP, eDX, eDY, eMP, eT, hs⟩ := callLay h6
   obtain hJle := jwinJ_le hc
@@ -218,7 +219,7 @@ theorem invSpecJACall (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) {b
         (ofs base x < 880 ∨ 976 ≤ ofs base x) → t₃.mem x = t₂.mem x := fun x h1 h2 h3 h5 =>
       U₃ x fun w hw => by
         simp only [pwW, slW, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
-          List.mem_cons, List.not_mem_nil, or_false] at hw
+          List.mem_cons, List.not_mem_nil, or_false, pwA_nI hni] at hw
         rcases hw with rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith
     rw [WP.block_append_iff, WP.block_append_iff]
     refine WP.mono (copy_ok c.n ht₃ (o := (jwQ c).E.x) (a := c.sl ACC) (by omega_arith) (by omega_arith) (by omega_arith))
@@ -293,11 +294,11 @@ theorem invSpecJACall (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) {b
 def invJAW (c : Cfg) : List (Nat × Nat) :=
   if c.n = 6 ∧ c.inverse.isSome then invJACallW c else invW (Impl.Ecdh.X86_64.Cfg.invJA c)
 
-theorem invSpecJAP (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) {base : Addr} :
+theorem invSpecJAP (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hni : c.invIfma = false) {base : Addr} :
     InvSpecJ (jwQ c) c.C base size (Impl.Ecdh.X86_64.Cfg.invJAProg c) (invJAW c) := by
   unfold Impl.Ecdh.X86_64.Cfg.invJAProg invJAW
   split
-  · next h => exact invSpecJACall hc h.1 (fun e => by simp [e] at h)
+  · next h => exact invSpecJACall hc h.1 (fun e => by simp [e] at h) hni
   · exact invSpecJA hc h46
 
 /-- What the window method with an affine table writes, inversion included,
@@ -323,9 +324,9 @@ theorem invJAP_w (h46 : c.n = 4 ∨ c.n = 6) :
       · exact ⟨_, List.mem_append_right _ (List.mem_append_left _ (List.mem_map.mpr ⟨ACC, by decide, rfl⟩)),
           Nat.le_refl _, Nat.le_refl _⟩
       · refine ⟨_, List.mem_append_right _ (List.mem_append_right _ (List.mem_singleton_self _)),
-          Nat.le_refl _, ?_⟩
+          pwA_lo, ?_⟩
         dsimp only
-        rw [bitsAt_eq]; simp (disch := sl_ne) only [sl_eq]; unfold WB
+        rw [pwA_end, bitsAt_eq]; simp (disch := sl_ne) only [sl_eq]; unfold WB
         rcases h46 with h | h <;> rw [h] <;> omega_arith
       · exact ⟨_, List.mem_append_right _ (List.mem_append_left _ (List.mem_map.mpr ⟨DX, by decide, rfl⟩)),
           Nat.le_refl _, Nat.le_refl _⟩
@@ -351,7 +352,8 @@ theorem mulQJA_w (hc : CfgOk c) : MulW c (mulQJAW c) where
 
 /-- The Jacobian window method with an affine table computes `[d]P` for
 `d < n` (`MulOk`). -/
-theorem mulQJA_ok (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (hO : PrimeOrder c.C)
+theorem mulQJA_ok (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hni : c.invIfma = false) (hC : Law c.C)
+    (hO : PrimeOrder c.C)
     {dbl : Pt → Prog isa} (hD : DblOk c.MP' c.rcbSlots c.C dbl) (hn17 : 17 ≤ c.C.n % 32)
     (hn64 : 64 ≤ c.C.n) : MulOk c (Impl.Ecdh.X86_64.Cfg.mulQJA c dbl) (mulQJAW c) := by
   intro base s hs g F hbp P hP hpx hpy hrep _ _ _ k hk hk8 _ rest R h
@@ -423,7 +425,7 @@ theorem mulQJA_ok (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (hO 
       exact b₃ t (by omega_arith)
   refine WP.mono (winJacA_ok (jwLayQ hc h46) hpR hC hc.am3 hO hD hc.p_lt (hmont 1)
     (show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 by rw [toM_cmont hc]; rfl) hn17 hn64 hP
-    (by rw [hJ]; exact hrec) (invSpecJAP hc h46) hs₃ hM₃ hF) fun s₄ ⟨K₄, U₄', M₄, L₄, R₄⟩ => ?_
+    (by rw [hJ]; exact hrec) (invSpecJAP hc h46 hni) hs₃ hM₃ hF) fun s₄ ⟨K₄, U₄', M₄, L₄, R₄⟩ => ?_
   obtain U₄ : Unch base (winXJ c ++ slW c (otherJ ++ gridJ ++ [TMP]) ++ pwW c) s₃.mem s₄.mem :=
     U₄'.cover (invJAP_w h46)
   obtain hs₄ := hs₃.of_keepRegs K₄ (rdi_not_invClob _)

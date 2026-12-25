@@ -73,6 +73,10 @@ theorem pwA_ne6 (h : c.n ≠ 6) : pwA c = (bitsAt c.n 3, 64 * c.n + 64) := by
   · exact e
   · exact absurd h6 h
 
+theorem pwA_nI (h : c.invIfma = false) : pwA c = (bitsAt c.n 3, 64 * c.n + 64) := by
+  unfold pwA
+  exact ite_eq_right_of_eq_false _ _ (eq_false fun e => by rw [h] at e; exact absurd e.1 (by decide))
+
 theorem pwA_end : (pwA c).1 + (pwA c).2 = bitsAt c.n 3 + (64 * c.n + 64) := by
   rcases pwA_eq (c := c) with h | ⟨h6, h⟩ <;> rw [h]
   unfold bitsAt slot; rw [h6]; decide

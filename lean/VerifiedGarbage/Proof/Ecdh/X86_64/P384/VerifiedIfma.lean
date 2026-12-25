@@ -93,11 +93,12 @@ theorem vLay (hI : Weierstrass.X86_64.InvSounds) :
   xr := by cases A <;> decide +kernel
 
 /-- The inversion of the table, for the odd windows' configuration. -/
-theorem invSpecJO {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) {base : Addr}
+theorem invSpecJO {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) (hni : c.invIfma = false)
+    {base : Addr}
     (hb : ∀ w ∈ invJACallW c, (jwQO c).bits + 5 * (jwQO c).J ≤ w.1 ∨ w.1 + w.2 ≤ (jwQO c).bits) :
     Weierstrass.X86_64.InvSpecJ (jwQO c) c.C base size (Impl.Ecdh.X86_64.Cfg.invJACall c) (invJACallW c) where
-  ok := (invSpecJACall hc h6 hi).ok
-  w := (invSpecJACall hc h6 hi (base := base)).w
+  ok := (invSpecJACall hc h6 hi hni).ok
+  w := (invSpecJACall hc h6 hi hni (base := base)).w
   bits := hb
 
 theorem p_ltO {c : Cfg} (hc : CfgOk c) : c.C.p < 2 ^ (64 * (jwQO c).M.n) := hc.p_lt
@@ -150,7 +151,7 @@ theorem mulQP384Vec_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.Law
   have h3 := p_ltO (p384x_ok hI)
   have h4 := oneO (p384x_ok hI)
   have h5 : (jwQO p384x).one < Spec.P384.curve.p := Nat.mod_lt _ (Nat.lt_of_lt_of_le (by decide) (p384x_ok hI).p_ge)
-  have h6 := invSpecJO (p384x_ok hI) rfl nofun (base := base) (by decide +kernel)
+  have h6 := invSpecJO (p384x_ok hI) rfl nofun rfl (base := base) (by decide +kernel)
   have h7 := Proof.Fe48.X86_64.P384.toM_ri h2 (ri := Impl.Fe48.X86_64.P384.rInv) (by decide +kernel)
   rw [Proof.Fe48.X86_64.P384.inline_inlineAll]
   have hw := Proof.Fe48.X86_64.P384.vwindow_ok h1 vW h2 hL (p384x_ok hI).am3 hO (by decide +kernel) h3 h5 h4 (by decide +kernel) h7 hP hkJ h6 (by kernel_rfl) (by kernel_rfl) hs hM hF
@@ -378,7 +379,7 @@ theorem mulQP384Vec_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.Law
   have h3 := p_ltO (p384xNoAdx_ok hI)
   have h4 := oneO (p384xNoAdx_ok hI)
   have h5 : (jwQO p384xNoAdx).one < Spec.P384.curve.p := Nat.mod_lt _ (Nat.lt_of_lt_of_le (by decide) (p384xNoAdx_ok hI).p_ge)
-  have h6 := invSpecJO (p384xNoAdx_ok hI) rfl nofun (base := base) (by decide +kernel)
+  have h6 := invSpecJO (p384xNoAdx_ok hI) rfl nofun rfl (base := base) (by decide +kernel)
   have h7 := Proof.Fe48.X86_64.P384.toM_ri h2 (ri := Impl.Fe48.X86_64.P384.rInv) (by decide +kernel)
   rw [Proof.Fe48.X86_64.P384.inline_inlineAll]
   have hw := Proof.Fe48.X86_64.P384.vwindow_ok h1 vW h2 hL (p384xNoAdx_ok hI).am3 hO (by decide +kernel) h3 h5 h4 (by decide +kernel) h7 hP hkJ h6 (by kernel_rfl) (by kernel_rfl) hs hM hF
