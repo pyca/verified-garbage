@@ -129,10 +129,10 @@ def xorBlockK : List Instr :=
   (List.range 17).flatMap fun i =>
     [.vmovqLoad .xmm10 (at_ .r11 (8 * i)), .e5op (.bin .vpxorq (X4R.lreg i) (X4R.lreg i) (.lo .xmm10))]
 
-/-- The first state to the 200 bytes at `rsi`. -/
-def saveK : List Instr :=
+/-- The first state to the 200 bytes at `r`. -/
+def saveK (r : Reg) : List Instr :=
   (List.range 25).flatMap fun i =>
-    [.e5op (.vmovdqa64 (.lo .xmm10) (X4R.lreg i)), .vmovqStore (at_ .rsi (8 * i)) .xmm10]
+    [.e5op (.vmovdqa64 (.lo .xmm10) (X4R.lreg i)), .vmovqStore (at_ r (8 * i)) .xmm10]
 
 /-- The register to read lane `i` from: its own if any instruction can name it, and otherwise `t`. -/
 def srcK (t : XReg) (i : Nat) : XReg :=
@@ -152,24 +152,24 @@ def pairK (odd : Bool) (d : XReg) (i : Nat) : List Instr :=
   cpK .xmm14 i ++ (cpK .xmm15 (i + 1) ++
     [.zop (.zbin (bif odd then .vpunpckhqdq else .vpunpcklqdq) d (srcK .xmm14 i) (srcK .xmm15 (i + 1)))])
 
-/-- `d` to lanes `b` to `b + 7` of the output of seed `k`. -/
-def outK (b k : Nat) (d : XReg) : Instr := .e5Store (at_ .r8 (840 * k + 8 * b)) (.lo d)
+/-- `d` to lanes `b` to `b + 7` of the output of seed `k`, at `r8 + u k`. -/
+def outK (u b k : Nat) (d : XReg) : Instr := .e5Store (at_ .r8 (u * k + 8 * b)) (.lo d)
 
 /-- `vshufi64x2 d, a, b`, of the even lanes of `a` and `b`, or with `odd` of their odd lanes. -/
 def shufK (odd : Bool) (d a b : XReg) : Instr := .zop (.vshufi32x4 d a b (bif odd then 0xdd else 0x88))
 
-/-- Lanes `b` to `b + 7` of the states of even or `odd` number to their outputs: a transposition. -/
-def rowsK (b : Nat) (odd : Bool) : List Instr :=
+/-- Lanes `b` to `b + 7` of the states of even or `odd` number to their outputs, `u` bytes apart: a transposition. -/
+def rowsK (u b : Nat) (odd : Bool) : List Instr :=
   pairK odd .xmm10 b ++ (pairK odd .xmm11 (b + 2) ++ (pairK odd .xmm12 (b + 4) ++ (pairK odd .xmm13 (b + 6) ++
     [shufK false .xmm14 .xmm10 .xmm11, shufK true .xmm10 .xmm10 .xmm11,
       shufK false .xmm15 .xmm12 .xmm13, shufK true .xmm11 .xmm12 .xmm13,
-      shufK false .xmm12 .xmm14 .xmm15, outK b odd.toNat .xmm12,
-      shufK true .xmm12 .xmm14 .xmm15, outK b (4 + odd.toNat) .xmm12,
-      shufK false .xmm12 .xmm10 .xmm11, outK b (2 + odd.toNat) .xmm12,
-      shufK true .xmm12 .xmm10 .xmm11, outK b (6 + odd.toNat) .xmm12])))
+      shufK false .xmm12 .xmm14 .xmm15, outK u b odd.toNat .xmm12,
+      shufK true .xmm12 .xmm14 .xmm15, outK u b (4 + odd.toNat) .xmm12,
+      shufK false .xmm12 .xmm10 .xmm11, outK u b (2 + odd.toNat) .xmm12,
+      shufK true .xmm12 .xmm10 .xmm11, outK u b (6 + odd.toNat) .xmm12])))
 
 /-- The first 168 bytes of each state to the block of its output at `r8`: lanes 0 to 7, 8 to 15 and 13 to 20. -/
-def extractK : List Instr := [0, 8, 13].flatMap fun b => rowsK b false ++ rowsK b true
+def extractK : List Instr := [0, 8, 13].flatMap fun b => rowsK 840 b false ++ rowsK 840 b true
 
 /-- `block` with the states in registers. -/
 def blockK : Prog isa :=
@@ -178,7 +178,7 @@ def blockK : Prog isa :=
       (.seq (.block X4R.rcInit)
         (.seq (.loop (.block (X4R.body true)) .ne)
           (.seq (.block (extractK ++ ([.alu .add .r8 (.imm 168), .alu .sub .r10 (.imm 1), .alu .cmp .r10 (.reg .r9)] : List Instr)))
-            (.seq (.ite .e (.block saveK) (.block [])) (.block [.alu .test .r10 (.reg .r10)]))))))
+            (.seq (.ite .e (.block (saveK .rsi)) (.block [])) (.block [.alu .test .r10 (.reg .r10)]))))))
 
 /-- SHAKE128 of eight seeds. -/
 def shake34K : Prog isa :=

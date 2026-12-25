@@ -976,60 +976,71 @@ theorem wp_ldK {is : List Instr} {s : State} {Q : State → Prop} {d : XReg} {m 
   · rw [ifn h0, ifn (show ¬ i = 0 by omega_using [h0])]
     simp [qword]
 
-theorem xorK_step (hp : (shK true m).pre σ) {A : Spec.Sha3.State} {n I : Nat} (hn : n < m) (hI : I < 17) {s₀ s : State}
-    (hA : ∀ i < 25, F 0 i = A[i]!) (h11 : s₀.gpr .r11 = σ.gpr .r8 + BitVec.ofNat 64 (136 * n))
-    (h : SK m σ (LF F (xorBytes A (Spec.Sha3.block 136 (bytesAt σ.mem (σ.gpr .r8) (136 * m)) n)) I) D L s ∧ Keep [] s₀ s) :
+/-- The lanes `F` with the first `I` quadwords at `a` in state 0. -/
+def XK (F : Nat → Nat → BitVec 64) (M : Mem) (a : Addr) (I k i : Nat) : BitVec 64 :=
+  if k = 0 ∧ i < I then F k i ^^^ M.readW (a + BitVec.ofNat 64 (8 * i)) 64 else F k i
+
+theorem xorK_step {F : Nat → Nat → BitVec 64} {a : Addr} {I : Nat} (hI : I < 17) {s₀ s : State} (h11 : s₀.gpr .r11 = a)
+    (hin : ∀ i < 17, InRegions (s₀.rd ++ s₀.wr) (a + BitVec.ofNat 64 (8 * i)) 8)
+    (h : (∀ i < 25, ∀ k < 8, qz s (lreg i) k = XK F s₀.mem a I k i) ∧ s.mem = s₀.mem ∧ Keep [] s₀ s) :
     WP isa (.block [.vmovqLoad .xmm10 (at_ .r11 (8 * I)), .e5op (.bin .vpxorq (lreg I) (lreg I) (.lo .xmm10))]) s
-      fun s' => SK m σ (LF F (xorBytes A (Spec.Sha3.block 136 (bytesAt σ.mem (σ.gpr .r8) (136 * m)) n)) (I + 1)) D L s' ∧ Keep [] s₀ s' := by
-  obtain ⟨h, hk₀⟩ := h
-  have h0 : m ≠ 0 := by omega_using [hn]
+      fun s' => (∀ i < 25, ∀ k < 8, qz s' (lreg i) k = XK F s₀.mem a (I + 1) k i) ∧ s'.mem = s₀.mem ∧ Keep [] s₀ s' := by
+  obtain ⟨h, hm, hk₀⟩ := h
   have hI' : I < 25 := by omega_using [hI]
-  have hdt := hp.2.2.2.2.2.2.2.2.2 h0
-  have hin := in_data (σ := σ) hp.2.2.2.2.2.2.2.2.1 (show 136 * n + 8 * I + 8 ≤ 136 * m by omega_using [hn, hI])
-  refine wp_ldK (a := σ.gpr .r8 + BitVec.ofNat 64 (136 * n + 8 * I)) (by rw [ea_at, hk₀.gpr (by decide), h11, Offset.add_add])
-    ⟨⟨σ.gpr .r8, 136 * m⟩, by rw [h.e.keep.2.1, hp.1, mem_ahR h0]; simp, hin⟩ fun s₁ u₁ => ?_
+  refine wp_ldK (a := a + BitVec.ofNat 64 (8 * I)) (by rw [ea_at, hk₀.gpr (by decide), h11])
+    (by rw [hk₀.2.1, hk₀.2.2]; exact hin I hI) fun s₁ u₁ => ?_
   refine X4R.wp_exor (w := true) (d := lreg I) (a := lreg I) (b := .lo .xmm10) fun s₂ u₂ => wp_nil ?_
-  have hk := (keep_upd u₁).trans (keep_upd u₂)
-  refine ⟨h.upd (u₂.mem.trans u₁.mem) hk (by simp) fun i hi k hk => ?_, (hk₀.trans hk).mono (by simp)⟩
+  refine ⟨fun i hi k hk => ?_, u₂.mem.trans (u₁.mem.trans hm), (hk₀.trans ((keep_upd u₁).trans (keep_upd u₂))).mono (by simp)⟩
   by_cases e : i = I
   · subst e
-    rw [u₂.val k hk, u₁.val k hk, u₁.other _ (lreg_tmp i hi _ (by decide)) k hk, h.regs i hi k hk]
-    unfold LF
+    rw [u₂.val k hk, u₁.val k hk, u₁.other _ (lreg_tmp i hi _ (by decide)) k hk, h i hi k hk, hm]
+    unfold XK
     by_cases h1 : k = 0
-    · rw [ifp h1, ifn (show ¬ (k = 0 ∧ i < i) by omega_using []), ifp (show k = 0 ∧ i < i + 1 from ⟨h1, Nat.lt_succ_self _⟩),
-        xorB_lane _ _ _ (by omega_using [hn]) hi, ifp hI, h1, hA i hi,
-        h.e.frame.readW hin (wrs_all hdt.2.1 hdt.2.2 fun _ => hdt.1 _ (by simp)) (by decide)]
+    · rw [ifp h1, ifn (show ¬ (k = 0 ∧ i < i) by omega_using []), ifp (show k = 0 ∧ i < i + 1 from ⟨h1, Nat.lt_succ_self _⟩)]
     · rw [ifn h1, ifn (show ¬ (k = 0 ∧ i < i) by omega_using []), ifn (show ¬ (k = 0 ∧ i < i + 1) by omega_using [h1])]
       exact BitVec.xor_zero
-  · rw [u₂.other _ (X4R.lreg_ne hi hI' e) k hk, u₁.other _ (lreg_tmp i hi _ (by decide)) k hk, h.regs i hi k hk]
-    unfold LF
+  · rw [u₂.other _ (X4R.lreg_ne hi hI' e) k hk, u₁.other _ (lreg_tmp i hi _ (by decide)) k hk, h i hi k hk]
+    unfold XK
     by_cases e1 : k = 0 ∧ i < I
     · rw [ifp e1, ifp ⟨e1.1, Nat.lt_succ_of_lt e1.2⟩]
     · rw [ifn e1, ifn (show ¬ (k = 0 ∧ i < I + 1) by omega_using [e, e1])]
 
-/-- A state before the first `I` lanes are replaced, and after all that a block changes are. -/
-theorem LF_zero (F : Nat → Nat → BitVec 64) (A : Spec.Sha3.State) (k i : Nat) : F k i = LF F A 0 k i :=
-  (ifn (fun h => Nat.not_lt_zero _ h.2) _ _).symm
+/-- A block at `a` to state 0. -/
+theorem xorK_regs {F : Nat → Nat → BitVec 64} {a : Addr} {s : State} (h : ∀ i < 25, ∀ k < 8, qz s (lreg i) k = F k i) (h11 : s.gpr .r11 = a)
+    (hin : ∀ i < 17, InRegions (s.rd ++ s.wr) (a + BitVec.ofNat 64 (8 * i)) 8) :
+    WP isa (.block xorBlockK) s fun s' => (∀ i < 25, ∀ k < 8, qz s' (lreg i) k = XK F s.mem a 17 k i) ∧ s'.mem = s.mem ∧ Keep [] s s' :=
+  wp_range_flatMap (M := isa) (fun I s' => (∀ i < 25, ∀ k < 8, qz s' (lreg i) k = XK F s.mem a I k i) ∧ s'.mem = s.mem ∧ Keep [] s s')
+    (fun _ _ hI h => xorK_step hI h11 hin h) 17 (Nat.le_refl _) s
+    ⟨fun i hi k hk => (h i hi k hk).trans (ifn (fun h => Nat.not_lt_zero _ h.2) _ _).symm, rfl, Keep.refl _ _⟩
 
-theorem LF_block {n k i : Nat} (hn : n < m) (hi : i < 25) : LF (lns (S σ m n)) (xorBytes (Z σ m n)
-    (Spec.Sha3.block 136 (bytesAt σ.mem (σ.gpr .r8) (136 * m)) n)) 17 k i = lns (Y σ m n) k i := by
-  unfold LF
-  rw [lns, lns, Y]
+/-- State 0 with a block absorbed, and any other as it was. -/
+theorem XK_block {F : Nat → Nat → BitVec 64} {A : Spec.Sha3.State} {M M' : Mem} {b : Addr} {N n k i : Nat} (hn : 136 * n + 136 ≤ N) (hi : i < 25)
+    (hA : k = 0 → F k i = A[i]!)
+    (hM : ∀ i < 17, M'.readW (b + BitVec.ofNat 64 (136 * n + 8 * i)) 64 = M.readW (b + BitVec.ofNat 64 (136 * n + 8 * i)) 64) :
+    XK F M' (b + BitVec.ofNat 64 (136 * n)) 17 k i =
+      if k = 0 then (xorBytes A (Spec.Sha3.block 136 (bytesAt M b N) n))[i]! else F k i := by
+  unfold XK
   by_cases e : k = 0
-  · rw [ifp (show k = 0 ∧ n < m from ⟨e, hn⟩)]
+  · rw [ifp e, xorB_lane _ _ _ hn hi, hA e]
     by_cases h17 : i < 17
-    · rw [ifp ⟨e, h17⟩]
-    · rw [ifn (fun h => h17 h.2), xorB_lane _ _ _ (by omega_using [hn]) hi, ifn h17, S, ifp e]
-  · rw [ifn (fun h => e h.1), ifn (fun h => e h.1)]
+    · rw [ifp ⟨e, h17⟩, ifp h17, Offset.add_add, hM i h17]
+    · rw [ifn (fun h => h17 h.2), ifn h17]
+  · rw [ifn (fun h => e h.1), ifn e]
 
 theorem xorK_ok (hp : (shK true m).pre σ) {n : Nat} (hn : n < m) {s : State} (h : SK m σ (lns (S σ m n)) D L s)
     (h11 : s.gpr .r11 = σ.gpr .r8 + BitVec.ofNat 64 (136 * n)) :
-    WP isa (.block xorBlockK) s fun s' => SK m σ (lns (Y σ m n)) D L s' ∧ Keep [] s s' :=
-  WP.mono (wp_range_flatMap (M := isa) (fun I s' => SK m σ (LF (lns (S σ m n)) (xorBytes (Z σ m n)
-      (Spec.Sha3.block 136 (bytesAt σ.mem (σ.gpr .r8) (136 * m)) n)) I) D L s' ∧ Keep [] s s')
-    (fun _ _ hI h => xorK_step hp hn hI (fun i _ => by rw [lns, S, ifp rfl]) h11 h) 17 (Nat.le_refl _) s
-    ⟨h.mono (fun _ _ _ _ => LF_zero _ _ _ _) (fun _ _ _ _ h => h) fun _ _ h => h, Keep.refl _ _⟩) fun _ h =>
-      ⟨h.1.mono (fun _ _ _ hi => LF_block hn hi) (fun _ _ _ _ h => h) fun _ _ h => h, h.2⟩
+    WP isa (.block xorBlockK) s fun s' => SK m σ (lns (Y σ m n)) D L s' ∧ Keep [] s s' := by
+  have h0 : m ≠ 0 := by omega_using [hn]
+  have hdt := hp.2.2.2.2.2.2.2.2.2 h0
+  have hin : ∀ i < 17, (⟨σ.gpr .r8, 136 * m⟩ : Region).Contains (σ.gpr .r8 + BitVec.ofNat 64 (136 * n + 8 * i)) 8 := fun i hi =>
+    in_data hp.2.2.2.2.2.2.2.2.1 (by omega_using [hn, hi])
+  refine WP.mono (xorK_regs h.regs h11 fun i hi => ⟨⟨σ.gpr .r8, 136 * m⟩, by rw [h.e.keep.2.1, hp.1, mem_ahR h0]; simp, by
+    rw [Offset.add_add]; exact hin i hi⟩) fun s' ⟨r, hm, hk⟩ => ⟨h.upd hm hk (by simp) fun i hi k hk => ?_, hk⟩
+  rw [r i hi k hk, XK_block (A := Z σ m n) (M := σ.mem) (N := 136 * m) (by omega_using [hn]) hi (fun e => by rw [lns, S, ifp e])
+    fun i hi => h.e.frame.readW (hin i hi) (wrs_all hdt.2.1 hdt.2.2 fun _ => hdt.1 _ (by simp)) (by decide), lns, lns, Y]
+  by_cases e : k = 0
+  · rw [ifp e, ifp (show k = 0 ∧ n < m from ⟨e, hn⟩)]
+  · rw [ifn e, ifn (fun h => e h.1)]
 
 /-- The 24 rounds. -/
 theorem roundsK_ok {S : Nat → Spec.Sha3.State} {s : State} (h : SK m σ (lns S) D L s) :
@@ -1041,26 +1052,41 @@ theorem roundsK_ok {S : Nat → Spec.Sha3.State} {s : State} (h : SK m σ (lns S
 
 /-! ### The outputs of a block -/
 
-/-- The region of block `n` of output `k`. -/
-abbrev blkR (σ : State) (n k : Nat) : Region := ⟨σ.gpr .rsi + BitVec.ofNat 64 (840 * k + 168 * n), 168⟩
+/-- The regions at `o` of `c` lanes of each output, `u` bytes apart. -/
+abbrev blkR (o : Addr) (u c : Nat) : List Region := (List.range 8).map fun k => ⟨o + BitVec.ofNat 64 (u * k), 8 * c⟩
 
-/-- While block `n` is written: its lanes `G`, those of the states `F` in the registers. -/
-structure XI (σ : State) (n : Nat) (F : Nat → Nat → BitVec 64) (s₀ : State) (G : Nat → Nat → Prop) (s : State) : Prop where
+/-- `o` is where `s` writes `c` lanes of each output, `u` bytes apart. -/
+structure OutOk (o : Addr) (u c : Nat) (s : State) : Prop where
+  r8 : s.gpr .r8 = o
+  wr : ∀ a, a + 64 ≤ u * 7 + 8 * c → InRegions s.wr (o + BitVec.ofNat 64 a) 64
+  le : 8 * c ≤ u
+  u : u ≤ 840
+
+/-- While the lanes `G` of the states `F` in the registers are written. -/
+structure XI (o : Addr) (u c : Nat) (F : Nat → Nat → BitVec 64) (s₀ : State) (G : Nat → Nat → Prop) (s : State) : Prop where
   keep : Keep [] s₀ s
   regs : ∀ i < 25, ∀ k < 8, qz s (lreg i) k = F k i
-  fr : Frame ((List.range 8).map (blkR σ n)) s₀.mem s.mem
-  row : ∀ k < 8, ∀ i < 21, G k i → s.mem.readW (σ.gpr .rsi + BitVec.ofNat 64 (840 * k + 168 * n + 8 * i)) 64 = F k i
+  fr : Frame (blkR o u c) s₀.mem s.mem
+  row : ∀ k < 8, ∀ i < c, G k i → s.mem.readW (o + BitVec.ofNat 64 (u * k + 8 * i)) 64 = F k i
+
+/-- The outputs are apart. -/
+theorem mul_apart {u c k k' : Nat} (hc : 8 * c ≤ u) (e : k ≠ k') : u * k + 8 * c ≤ u * k' ∨ u * k' + 8 * c ≤ u * k := by
+  rcases Nat.lt_or_gt_of_ne e with h | h
+  · exact .inl (Nat.le_trans (Nat.add_le_add_left hc _) (Nat.mul_le_mul_left u h))
+  · exact .inr (Nat.le_trans (Nat.add_le_add_left hc _) (Nat.mul_le_mul_left u h))
+
+theorem mul_le7 {u k : Nat} (hk : k < 8) : u * k ≤ u * 7 := Nat.mul_le_mul_left u (Nat.le_of_lt_succ hk)
 
 /-- The registers that hold no lane. -/
 abbrev tmps : List XReg := [.xmm10, .xmm11, .xmm12, .xmm13, .xmm14, .xmm15]
 
 section
-variable {n : Nat} {s₀ s : State} {G : Nat → Nat → Prop} {is : List Instr} {Q : State → Prop}
+variable {o : Addr} {n u c : Nat} {s₀ s : State} {G : Nat → Nat → Prop} {is : List Instr} {Q : State → Prop}
 
-theorem XI.vec {s' : State} (h : XI σ n F s₀ G s) {t : XReg} (ht : t ∈ tmps) {v : Nat → BitVec 64}
-    (u : YUpd true s s' (.lo t) v) : XI σ n F s₀ G s' :=
-  ⟨(h.keep.trans (keep_upd u)).mono (by simp), fun i hi k hk => (u.other _ (lreg_tmp i hi t ht) k hk).trans (h.regs i hi k hk),
-    by rw [u.mem]; exact h.fr, by rw [u.mem]; exact h.row⟩
+theorem XI.vec {s' : State} (h : XI o u c F s₀ G s) {t : XReg} (ht : t ∈ tmps) {v : Nat → BitVec 64}
+    (hu : YUpd true s s' (.lo t) v) : XI o u c F s₀ G s' :=
+  ⟨(h.keep.trans (keep_upd hu)).mono (by simp), fun i hi k hk => (hu.other _ (lreg_tmp i hi t ht) k hk).trans (h.regs i hi k hk),
+    by rw [hu.mem]; exact h.fr, by rw [hu.mem]; exact h.row⟩
 
 /-- Quadword `j` of 64 bytes stored, by the lanes of 128 bits. -/
 theorem quad_wr (M : Mem) (a : Addr) (L : Nat → BitVec 128) {j : Nat} (hj : j < 8) :
@@ -1081,30 +1107,35 @@ theorem wp_e5st {m : MemOp} {r : XReg} {a : Addr} (ha : s.ea m = a) (hout : InRe
   WP.cons (s' := s.setMem (s.mem.writeW a (s.vz (.lo r) 3 ++ s.vz (.lo r) 2 ++ s.vz (.lo r) 1 ++ s.vz (.lo r) 0)))
     (by simp only [reduceExec, ha, State.store512_eq, hout, ite_true]) (k _ rfl rfl rfl rfl fun _ _ => rfl)
 
-theorem wp_outK (hp : (shK true m).pre σ) (hn : n < 5) (hw : s₀.wr = σ.wr) (h8 : s₀.gpr .r8 = σ.gpr .rsi + BitVec.ofNat 64 (168 * n))
-    (h : XI σ n F s₀ G s) {b k : Nat} (hk : k < 8) (hb : b + 8 ≤ 21) {r : XReg} (hv : ∀ j < 8, qz s (.lo r) j = F k (b + j))
-    (kont : ∀ s', XI σ n F s₀ (fun k' i => G k' i ∨ k' = k ∧ b ≤ i ∧ i < b + 8) s' → (∀ r j, qz s' r j = qz s r j) → WP isa (.block is) s' Q) :
-    WP isa (.block (outK b k r :: is)) s Q := by
-  have ha : s.ea (at_ .r8 (840 * k + 8 * b)) = σ.gpr .rsi + BitVec.ofNat 64 (840 * k + 168 * n + 8 * b) := by
-    rw [ea_at, h.keep.gpr (by decide), h8, Offset.add_add]; exact congrArg (fun x => σ.gpr .rsi + BitVec.ofNat 64 x) (by omega_using [])
-  have hin : InRegions s.wr (σ.gpr .rsi + BitVec.ofNat 64 (840 * k + 168 * n + 8 * b)) 64 := by
-    rw [h.keep.2.2, hw, hp.2.1]
-    exact ⟨outR σ true, by simp, Offset.contains_base _ (show 840 * k + 168 * n + 8 * b + 64 ≤ 840 * 8 by omega_using [hk, hn, hb]) (by omega_using [hk, hn, hb])⟩
+theorem wp_outK (ho : OutOk o u c s₀) (h : XI o u c F s₀ G s) {b k : Nat} (hk : k < 8) (hb : b + 8 ≤ c) {r : XReg}
+    (hv : ∀ j < 8, qz s (.lo r) j = F k (b + j))
+    (kont : ∀ s', XI o u c F s₀ (fun k' i => G k' i ∨ k' = k ∧ b ≤ i ∧ i < b + 8) s' → (∀ r j, qz s' r j = qz s r j) → WP isa (.block is) s' Q) :
+    WP isa (.block (outK u b k r :: is)) s Q := by
+  have h7 := mul_le7 (u := u) hk
+  have hc := ho.le
+  have hu := ho.u
+  have ha : s.ea (at_ .r8 (u * k + 8 * b)) = o + BitVec.ofNat 64 (u * k + 8 * b) := by rw [ea_at, h.keep.gpr (by decide), ho.r8]
+  have hin : InRegions s.wr (o + BitVec.ofNat 64 (u * k + 8 * b)) 64 := by
+    rw [h.keep.2.2]; exact ho.wr _ (by omega_using [h7, hb])
   refine wp_e5st ha hin fun s' g hm r' w' hq => kont s' ⟨(h.keep.trans (rs' := []) ⟨fun _ _ => by rw [g], r', w'⟩).mono (by simp),
     fun i hi k hk => (hq _ _).trans (h.regs i hi k hk), ?_, ?_⟩ hq
   · rw [hm]
     refine h.fr.writeW (List.mem_map.mpr ⟨k, List.mem_range.mpr hk, rfl⟩) _ ?_
-    exact Offset.contains _ (by omega_using []) (by omega_using [hb]) (by omega_using [hk, hn])
+    exact Offset.contains _ (by omega_using []) (by omega_using [hb]) (by omega_using [hc, hu, hb, h7])
   · intro k' hk' i hi hG
+    have h7' := mul_le7 (u := u) hk'
     by_cases e : k' = k ∧ b ≤ i ∧ i < b + 8
     · obtain ⟨rfl, h1, h2⟩ := e
       obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le h1
       have hj : j < 8 := by omega_using [h2]
-      rw [hm, ← hv j hj, show 840 * k' + 168 * n + 8 * (b + j) = 840 * k' + 168 * n + 8 * b + 8 * j by omega_using [],
-        ← Offset.add_add _ (840 * k' + 168 * n + 8 * b) (8 * j)]
+      rw [hm, ← hv j hj, show u * k' + 8 * (b + j) = u * k' + 8 * b + 8 * j by omega_using [], ← Offset.add_add _ (u * k' + 8 * b) (8 * j)]
       exact quad_wr _ _ (s.vz (.lo r)) hj
-    · rw [hm, Mem.readW_writeW_sep (Offset.sep _ (n := 8) (k := 64) (by omega_using [hk', hk, hi, hb, e, hn]) (by omega_using [hk', hi, hn])
-        (by omega_using [hk, hb, hn])) (by decide)]
+    · have hs : u * k' + 8 * i + 8 ≤ u * k + 8 * b ∨ u * k + 8 * b + 64 ≤ u * k' + 8 * i := by
+        by_cases e' : k' = k
+        · subst e'; omega_using [e]
+        · have := mul_apart hc e'
+          omega_using [this, hi, hb]
+      rw [hm, Mem.readW_writeW_sep (Offset.sep _ (n := 8) (k := 64) hs (by omega_using [h7', hi, hc, hu]) (by omega_using [h7, hb, hc, hu])) (by decide)]
       exact h.row k' hk' i hi (hG.resolve_right e)
 
 /-- After writes to the temporaries `ts` alone. -/
@@ -1119,10 +1150,10 @@ theorem TU.trans {ts us : List XReg} {s s₁ s₂ : State} (h : TU ts s s₁) (h
   ⟨h.same.trans h'.same, fun r hr k hk => (h'.other r (fun t ht => hr t (List.mem_append_right _ ht)) k hk).trans
     (h.other r (fun t ht => hr t (List.mem_append_left _ ht)) k hk)⟩
 
-theorem XI.tu {s' : State} (h : XI σ n F s₀ G s) {ts : List XReg} (hts : ∀ t ∈ ts, t ∈ tmps) (u : TU ts s s') : XI σ n F s₀ G s' :=
-  ⟨(h.keep.trans (rs' := []) ⟨fun _ _ => by rw [u.same.gpr], u.same.rd, u.same.wr⟩).mono (by simp),
-    fun i hi k hk => (u.other _ (fun t ht => lreg_tmp i hi t (hts t ht)) k hk).trans (h.regs i hi k hk),
-    by rw [u.same.mem]; exact h.fr, by rw [u.same.mem]; exact h.row⟩
+theorem XI.tu {s' : State} (h : XI o u c F s₀ G s) {ts : List XReg} (hts : ∀ t ∈ ts, t ∈ tmps) (hu : TU ts s s') : XI o u c F s₀ G s' :=
+  ⟨(h.keep.trans (rs' := []) ⟨fun _ _ => by rw [hu.same.gpr], hu.same.rd, hu.same.wr⟩).mono (by simp),
+    fun i hi k hk => (hu.other _ (fun t ht => lreg_tmp i hi t (hts t ht)) k hk).trans (h.regs i hi k hk),
+    by rw [hu.same.mem]; exact h.fr, by rw [hu.same.mem]; exact h.row⟩
 
 /-- A lane to a register that every instruction can name. -/
 theorem wp_cpK {t : XReg} {i : Nat} (k : ∀ s', TU [t] s s' → (∀ j < 8, qz s' (.lo (srcK t i)) j = qz s (lreg i) j) → WP isa (.block is) s' Q) :
@@ -1185,18 +1216,17 @@ theorem wp_pairK {odd : Bool} {d : XReg} {i : Nat} (hi : i + 1 < 25) (hF : ∀ i
 theorem F_congr {a a' b b' : Nat} (h : a = a') (h' : b = b') : F a b = F a' b' := by rw [h, h']
 
 /-- Eight lanes of four of the states to their outputs. -/
-theorem rowsK_ok (hp : (shK true m).pre σ) (hn : n < 5) (hw : s₀.wr = σ.wr) (h8 : s₀.gpr .r8 = σ.gpr .rsi + BitVec.ofNat 64 (168 * n))
-    (h : XI σ n F s₀ G s) {b : Nat} (hb : b + 8 ≤ 21) {odd : Bool} :
-    WP isa (.block (rowsK b odd)) s (XI σ n F s₀ fun k i => G k i ∨ k % 2 = odd.toNat ∧ b ≤ i ∧ i < b + 8) := by
+theorem rowsK_ok (hO : OutOk o u c s₀) (h : XI o u c F s₀ G s) {b : Nat} (hb : b + 8 ≤ c) (hc : c ≤ 25) {odd : Bool} :
+    WP isa (.block (rowsK u b odd)) s (XI o u c F s₀ fun k i => G k i ∨ k % 2 = odd.toNat ∧ b ≤ i ∧ i < b + 8) := by
   have ho : odd.toNat < 2 := by cases odd <;> decide
   unfold rowsK
-  refine wp_pairK (by omega_using [hb]) h.regs fun s₁ u₁ v₁ => ?_
+  refine wp_pairK (by omega_using [hb, hc]) h.regs fun s₁ u₁ v₁ => ?_
   have h₁ := h.tu (by decide) u₁
-  refine wp_pairK (by omega_using [hb]) h₁.regs fun s₂ u₂ v₂ => ?_
+  refine wp_pairK (by omega_using [hb, hc]) h₁.regs fun s₂ u₂ v₂ => ?_
   have h₂ := h₁.tu (by decide) u₂
-  refine wp_pairK (by omega_using [hb]) h₂.regs fun s₃ u₃ v₃ => ?_
+  refine wp_pairK (by omega_using [hb, hc]) h₂.regs fun s₃ u₃ v₃ => ?_
   have h₃ := h₂.tu (by decide) u₃
-  refine wp_pairK (by omega_using [hb]) h₃.regs fun s₄ u₄ v₄ => ?_
+  refine wp_pairK (by omega_using [hb, hc]) h₃.regs fun s₄ u₄ v₄ => ?_
   have h₄ := h₃.tu (by decide) u₄
   replace v₁ : ∀ j < 8, qz s₄ (.lo .xmm10) j = F (2 * (j / 2) + odd.toNat) (b + j % 2) := fun j hj => by
     rw [u₄.other _ (by decide) j hj, u₃.other _ (by decide) j hj, u₂.other _ (by decide) j hj, v₁ j hj]
@@ -1241,21 +1271,21 @@ theorem rowsK_ok (hp : (shK true m).pre σ) (hn : n < 5) (hw : s₀.wr = σ.wr) 
   have x₃ := fun j hj => (((TU.of u₇).trans (.of u₈)).other (.lo .xmm10) (by decide) j hj).trans (w₆ j hj)
   clear u₅ u₆ u₇ u₈ t6 t7 t8 w₅ w₆ w₇ v₁ v₂ v₃ v₄ h₄
   -- The four outputs.
-  refine wp_shufK fun t₁ a₁ => wp_outK hp hn hw h8 (h₈.vec (by decide) a₁) (by omega_using [ho]) hb
+  refine wp_shufK fun t₁ a₁ => wp_outK hO (h₈.vec (by decide) a₁) (by omega_using [ho]) hb
     (fun j hj => (a₁.val j hj).trans ((shuf' (c := 0) false x₁ x₂ j hj).trans (F_congr (by simp) rfl))) fun t₂ h₂ q₂ => ?_
   have y : ∀ r, r ≠ .xmm12 → ∀ j < 8, qz t₂ (.lo r) j = qz s₈ (.lo r) j := fun r hr j hj =>
     (q₂ _ _).trans (a₁.other _ (fun e => hr (VReg.lo.inj e)) j hj)
-  refine wp_shufK fun t₃ a₃ => wp_outK hp hn hw h8 (h₂.vec (by decide) a₃) (by omega_using [ho]) hb
+  refine wp_shufK fun t₃ a₃ => wp_outK hO (h₂.vec (by decide) a₃) (by omega_using [ho]) hb
     (fun j hj => (a₃.val j hj).trans ((shuf' (c := 0) true (fun j hj => (y _ (by decide) j hj).trans (x₁ j hj))
       (fun j hj => (y _ (by decide) j hj).trans (x₂ j hj)) j hj).trans (F_congr (by simp) rfl))) fun t₄ h₄ q₄ => ?_
   replace y : ∀ r, r ≠ .xmm12 → ∀ j < 8, qz t₄ (.lo r) j = qz s₈ (.lo r) j := fun r hr j hj =>
     (q₄ _ _).trans ((a₃.other _ (fun e => hr (VReg.lo.inj e)) j hj).trans (y r hr j hj))
-  refine wp_shufK fun t₅ a₅ => wp_outK hp hn hw h8 (h₄.vec (by decide) a₅) (by omega_using [ho]) hb
+  refine wp_shufK fun t₅ a₅ => wp_outK hO (h₄.vec (by decide) a₅) (by omega_using [ho]) hb
     (fun j hj => (a₅.val j hj).trans ((shuf' (c := 1) false (fun j hj => (y _ (by decide) j hj).trans (x₃ j hj))
       (fun j hj => (y _ (by decide) j hj).trans (w₈ j hj)) j hj).trans (F_congr (by simp) rfl))) fun t₆ h₆ q₆ => ?_
   replace y : ∀ r, r ≠ .xmm12 → ∀ j < 8, qz t₆ (.lo r) j = qz s₈ (.lo r) j := fun r hr j hj =>
     (q₆ _ _).trans ((a₅.other _ (fun e => hr (VReg.lo.inj e)) j hj).trans (y r hr j hj))
-  refine wp_shufK fun t₇ a₇ => wp_outK hp hn hw h8 (h₆.vec (by decide) a₇) (by omega_using [ho]) hb
+  refine wp_shufK fun t₇ a₇ => wp_outK hO (h₆.vec (by decide) a₇) (by omega_using [ho]) hb
     (fun j hj => (a₇.val j hj).trans ((shuf' (c := 1) true (fun j hj => (y _ (by decide) j hj).trans (x₃ j hj))
       (fun j hj => (y _ (by decide) j hj).trans (w₈ j hj)) j hj).trans (F_congr (by simp) rfl))) fun t₈ h₈ _ => wp_nil ?_
   refine ⟨h₈.keep, h₈.regs, h₈.fr, fun k hk i hi hG => h₈.row k hk i hi ?_⟩
@@ -1271,27 +1301,29 @@ theorem rowsK_ok (hp : (shK true m).pre σ) (hn : n < 5) (hw : s₀.wr = σ.wr) 
 theorem extK_ok (hp : (shK true m).pre σ) (hn : n < 5)
     (h : SK m σ (lns (S σ m (n + 1))) (fun _ p => p < 168 * n) L s) (h8 : s.gpr .r8 = σ.gpr .rsi + BitVec.ofNat 64 (168 * n)) :
     WP isa (.block extractK) s fun s' => SK m σ (lns (S σ m (n + 1))) (fun _ p => p < 168 * (n + 1)) L s' ∧ Keep [] s s' := by
-  have hw := h.e.keep.2.2
-  have hx : WP isa (.block extractK) s (XI σ n (lns (S σ m (n + 1))) s fun _ _ => True) := by
+  have hO : OutOk (σ.gpr .rsi + BitVec.ofNat 64 (168 * n)) 840 21 s := ⟨h8, fun a ha => by
+    rw [h.e.keep.2.2, hp.2.1, Offset.add_add]
+    exact ⟨outR σ true, by simp, Offset.contains_base _ (show 168 * n + a + 64 ≤ 840 * 8 by omega_using [ha, hn]) (by omega_using [ha, hn])⟩, by decide, by decide⟩
+  have hx : WP isa (.block extractK) s (XI (σ.gpr .rsi + BitVec.ofNat 64 (168 * n)) 840 21 (lns (S σ m (n + 1))) s fun _ _ => True) := by
     unfold extractK
     simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
     rw [WP.block_append_iff]
-    refine WP.mono (rowsK_ok (G := fun _ _ => False) hp hn hw h8 ⟨Keep.refl _ _, h.regs, Frame.refl _ _, fun _ _ _ _ h => h.elim⟩ (by decide)) fun s₁ h₁ => ?_
+    refine WP.mono (rowsK_ok (G := fun _ _ => False) hO ⟨Keep.refl _ _, h.regs, Frame.refl _ _, fun _ _ _ _ h => h.elim⟩ (by decide) (by decide)) fun s₁ h₁ => ?_
     rw [WP.block_append_iff]
-    refine WP.mono (rowsK_ok hp hn hw h8 h₁ (by decide)) fun s₂ h₂ => ?_
+    refine WP.mono (rowsK_ok hO h₁ (by decide) (by decide)) fun s₂ h₂ => ?_
     rw [WP.block_append_iff]
-    refine WP.mono (rowsK_ok hp hn hw h8 h₂ (by decide)) fun s₃ h₃ => ?_
+    refine WP.mono (rowsK_ok hO h₂ (by decide) (by decide)) fun s₃ h₃ => ?_
     rw [WP.block_append_iff]
-    refine WP.mono (rowsK_ok hp hn hw h8 h₃ (by decide)) fun s₄ h₄ => ?_
+    refine WP.mono (rowsK_ok hO h₃ (by decide) (by decide)) fun s₄ h₄ => ?_
     rw [WP.block_append_iff]
-    refine WP.mono (rowsK_ok hp hn hw h8 h₄ (by decide)) fun s₅ h₅ => ?_
-    refine WP.mono (rowsK_ok hp hn hw h8 h₅ (by decide)) fun s₆ h₆ => ⟨h₆.keep, h₆.regs, h₆.fr, fun k hk i hi _ => h₆.row k hk i hi ?_⟩
+    refine WP.mono (rowsK_ok hO h₄ (by decide) (by decide)) fun s₅ h₅ => ?_
+    refine WP.mono (rowsK_ok hO h₅ (by decide) (by decide)) fun s₆ h₆ => ⟨h₆.keep, h₆.regs, h₆.fr, fun k hk i hi _ => h₆.row k hk i hi ?_⟩
     simp only [Bool.toNat_false, Bool.toNat_true]
     omega_using [hi]
   refine WP.mono hx fun s' u => ?_
-  have hR : ∀ r ∈ (List.range 8).map (blkR σ n), ∃ k < 8, r = blkR σ n k := fun r hr => by
+  have hR : ∀ r ∈ blkR (σ.gpr .rsi + BitVec.ofNat 64 (168 * n)) 840 21, ∃ k < 8, r = ⟨σ.gpr .rsi + BitVec.ofNat 64 (840 * k + 168 * n), 168⟩ := fun r hr => by
     obtain ⟨k, hk, rfl⟩ := List.mem_map.mp hr
-    exact ⟨k, List.mem_range.mp hk, rfl⟩
+    exact ⟨k, List.mem_range.mp hk, by rw [Offset.add_add, Nat.add_comm (168 * n)]⟩
   refine ⟨⟨h.e.step u.keep (by decide) (by decide) (by decide) u.fr (fun r hr => by
       obtain ⟨k, hk, rfl⟩ := hR r hr
       exact .inl (Offset.sub_base _ (show 840 * k + 168 * n + 168 ≤ 840 * 8 by omega_using [hk, hn]))), u.regs, fun k hk h0 p hp' hc => ?_, fun h0 i hi hL => ?_⟩, u.keep⟩
@@ -1301,9 +1333,9 @@ theorem extK_ok (hp : (shK true m).pre σ) (hn : n < 5)
       have hj : q % 8 < 8 := Nat.mod_lt _ (by decide)
       have hr := u.row k hk (q / 8) (by omega_using [hq]) trivial
       have hb := congrArg (fun x => x.extractLsb' (8 * (q % 8)) 8) hr
-      rw [byte_readW _ _ (by omega_using [hj]), Offset.add_add, lns, S_seed h0, getElem!_eq _ (show q / 8 < 25 by omega_using [hq]),
+      rw [byte_readW _ _ (by omega_using [hj]), Offset.add_add, Offset.add_add, lns, S_seed h0, getElem!_eq _ (show q / 8 < 25 by omega_using [hq]),
         ← byteOf_eq _ (show q / 8 < 25 by omega_using [hq]) hj, Nat.div_add_mod] at hb
-      rw [oB, show 840 * k + (168 * n + q) = 840 * k + 168 * n + 8 * (q / 8) + q % 8 by omega_using [], hb, xofByte_A0 (B_length _) hq]
+      rw [oB, show 840 * k + (168 * n + q) = 168 * n + (840 * k + 8 * (q / 8) + q % 8) by omega_using [], hb, xofByte_A0 (B_length _) hq]
     · have := u.fr.bytes (R := ⟨oB σ k p, 1⟩) (fun r hr => by
         obtain ⟨k', hk', rfl⟩ := hR r hr
         exact Offset.disjoint _ (by omega_using [e, hk, hk', hp', hn]) (by omega_using [hk, hp']) (by omega_using [hk', hn])) (show 1 ≤ 2 ^ 64 by decide) (i := 0) (show 0 < 1 by decide)
@@ -1319,50 +1351,46 @@ end
 
 /-! ### The sponge's state -/
 
-theorem saveK_step (hp : (shK true m).pre σ) (h0 : m ≠ 0) (hF : ∀ i < 25, F 0 i = (Z σ m m)[i]!) {I : Nat} (hI : I < 25) {s₀ s : State}
-    (h : SK m σ F D (· < I) s ∧ s.gpr .rsi = σ.gpr .rcx ∧ Keep [] s₀ s) :
-    WP isa (.block [.e5op (.vmovdqa64 (.lo .xmm10) (lreg I)), .vmovqStore (at_ .rsi (8 * I)) .xmm10]) s
-      fun s' => SK m σ F D (· < I + 1) s' ∧ s'.gpr .rsi = σ.gpr .rcx ∧ Keep [] s₀ s' := by
-  obtain ⟨h, hsi, hk₀⟩ := h
-  have hst := (hp.2.2.2.2.2.2.2.2.2 h0).1
+/-- The first `I` lanes of state 0 at `a`. -/
+structure SvK (a : Addr) (F : Nat → Nat → BitVec 64) (s₀ : State) (I : Nat) (s : State) : Prop where
+  keep : Keep [] s₀ s
+  regs : ∀ i < 25, ∀ k < 8, qz s (lreg i) k = F k i
+  fr : Frame [⟨a, 200⟩] s₀.mem s.mem
+  row : ∀ i < I, s.mem.readW (a + BitVec.ofNat 64 (8 * i)) 64 = F 0 i
+
+/-- State 0 to the 200 bytes at `a`. -/
+theorem saveK_regs {r : Reg} {a : Addr} {F : Nat → Nat → BitVec 64} {s : State} (h : ∀ i < 25, ∀ k < 8, qz s (lreg i) k = F k i) (hr : s.gpr r = a)
+    (hin : ∀ i < 25, InRegions s.wr (a + BitVec.ofNat 64 (8 * i)) 8) : WP isa (.block (saveK r)) s (SvK a F s 25) := by
+  refine wp_range_flatMap (M := isa) (fun I s' => SvK a F s I s') (fun I t hI ht => ?_) 25 (Nat.le_refl _) s
+    ⟨Keep.refl _ _, h, Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩
   refine X4R.wp_ecopy (w := true) (d := .lo .xmm10) (a := lreg I) fun s₁ u₁ => ?_
-  have ha : s₁.ea (at_ .rsi (8 * I)) = σ.gpr .rcx + BitVec.ofNat 64 (8 * I) := by rw [ea_at, u₁.gpr, hsi]
-  have hin := st_rd hp h0 (u₁.wr.trans h.e.keep.2.2) hI
-  have hv : qword (s₁.xmm .xmm10) 0 = (Z σ m m)[I]! :=
-    (u₁.val 0 (by decide)).trans ((h.regs I hI 0 (by decide)).trans (hF I hI))
-  refine WP.cons (s' := s₁.setMem (s₁.mem.writeW (σ.gpr .rcx + BitVec.ofNat 64 (8 * I)) ((Z σ m m)[I]! : BitVec 64)))
-    (by simp only [reduceExec, ha, State.store64, hin, ite_true, hv]; rfl) (wp_nil ?_)
-  have hk : Keep [] s (s₁.setMem (s₁.mem.writeW (σ.gpr .rcx + BitVec.ofNat 64 (8 * I)) ((Z σ m m)[I]! : BitVec 64))) := ⟨fun _ _ => congrFun u₁.gpr _, u₁.rd, u₁.wr⟩
-  have hq : ∀ i < 25, ∀ k < 8, qz (s₁.setMem (s₁.mem.writeW (σ.gpr .rcx + BitVec.ofNat 64 (8 * I)) ((Z σ m m)[I]! : BitVec 64))) (lreg i) k = F k i :=
-    fun i hi k hk => (u₁.other _ (lreg_tmp i hi _ (by decide)) k hk).trans (h.regs i hi k hk)
-  have hm : (s₁.setMem (s₁.mem.writeW (σ.gpr .rcx + BitVec.ofNat 64 (8 * I)) ((Z σ m m)[I]! : BitVec 64))).mem =
-      s.mem.writeW (σ.gpr .rcx + BitVec.ofNat 64 (8 * I)) ((Z σ m m)[I]! : BitVec 64) := by rw [← u₁.mem]; rfl
-  generalize s₁.setMem (s₁.mem.writeW (σ.gpr .rcx + BitVec.ofNat 64 (8 * I)) ((Z σ m m)[I]! : BitVec 64)) = s₂ at hk hq hm ⊢
-  have hf : Frame [⟨σ.gpr .rcx + BitVec.ofNat 64 (8 * I), 8⟩] s.mem s₂.mem := by
-    rw [hm]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
-  refine ⟨⟨h.e.stepW hk (by decide) (by decide) (by decide) hf (fun r hr => ⟨stR σ, by rw [wrs, mem_ahW h0]; simp, by
-      rw [List.mem_singleton.mp hr]; exact Offset.sub_base _ (by omega_using [hI])⟩), hq,
-    fun k hk' h1 p hp' hd => ?_, fun _ i hi hL => ?_⟩, (hk.gpr (by decide)).trans hsi, (hk₀.trans hk).mono (by simp)⟩
-  · have := hf.bytes (R := ⟨oB σ k p, 1⟩) (fun r hr => by
-      rw [List.mem_singleton.mp hr]
-      exact ((hst (outR σ true) (by simp)).sub_left (Offset.sub_base _ (show 840 * k + p + 1 ≤ 840 * 8 by omega_using [hk', hp']))).sub_right
-        (Offset.sub_base _ (by omega_using [hI])))
-      (show 1 ≤ 2 ^ 64 by decide) (i := 0) (show 0 < 1 by decide)
-    rw [BitVec.add_zero] at this
-    rw [this]
-    exact h.out k hk' h1 p hp' hd
-  · by_cases e : i = I
-    · rw [e, hm, Mem.readW_writeW_self64]
-    · rw [hf.readW (Region.contains_self _ _) (fun r hr => by
-        rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (by omega_using [e]) (by omega_using [hi, hI]) (by omega_using [hI])) (by decide)]
-      exact h.st h0 i hi (by omega_using [hL, e])
+  have ha : s₁.ea (at_ r (8 * I)) = a + BitVec.ofNat 64 (8 * I) := by rw [ea_at, u₁.gpr, ht.keep.gpr (by simp), hr]
+  have hw : InRegions s₁.wr (a + BitVec.ofNat 64 (8 * I)) 8 := by rw [u₁.wr, ht.keep.2.2]; exact hin I hI
+  have hv : qword (s₁.xmm .xmm10) 0 = F 0 I := (u₁.val 0 (by decide)).trans (ht.regs I hI 0 (by decide))
+  refine WP.cons (s' := s₁.setMem (s₁.mem.writeW (a + BitVec.ofNat 64 (8 * I)) (F 0 I)))
+    (by simp only [reduceExec, ha, State.store64, hw, ite_true, hv]; rfl) (wp_nil ?_)
+  have hf : Frame [⟨a + BitVec.ofNat 64 (8 * I), 8⟩] t.mem (s₁.mem.writeW (a + BitVec.ofNat 64 (8 * I)) (F 0 I)) := by
+    rw [u₁.mem]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  refine ⟨(ht.keep.trans (rs' := []) ⟨fun _ _ => congrFun u₁.gpr _, u₁.rd, u₁.wr⟩).mono (by simp),
+    fun i hi k hk => (u₁.other _ (lreg_tmp i hi _ (by decide)) k hk).trans (ht.regs i hi k hk),
+    ht.fr.trans (hf.sub fun r hr => ⟨⟨a, 200⟩, by simp, by rw [List.mem_singleton.mp hr]; exact Offset.sub_base _ (by omega_using [hI])⟩), fun i hi => ?_⟩
+  by_cases e : i = I
+  · rw [e]; exact Mem.readW_writeW_self64 ..
+  · refine (hf.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)).trans (ht.row i (by omega_using [hi, e]))
+    rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (by omega_using [e]) (by omega_using [hi, hI]) (by omega_using [hI])
 
 theorem saveK_ok (hp : (shK true m).pre σ) (h0 : m ≠ 0) (hF : ∀ i < 25, F 0 i = (Z σ m m)[i]!) {s : State} (h : SK m σ F D L s)
-    (hsi : s.gpr .rsi = σ.gpr .rcx) : WP isa (.block saveK) s fun s' => SK m σ F D (fun _ => True) s' ∧ Keep [] s s' :=
-  WP.mono (wp_range_flatMap (M := isa) (fun I s' => SK m σ F D (· < I) s' ∧ s'.gpr .rsi = σ.gpr .rcx ∧ Keep [] s s')
-    (fun _ _ hI h => saveK_step hp h0 hF hI h) 25 (Nat.le_refl _) s
-    ⟨h.mono (fun _ _ _ _ => rfl) (fun _ _ _ _ h => h) (fun _ _ h => absurd h (Nat.not_lt_zero _)), hsi, Keep.refl _ _⟩)
-    fun _ h => ⟨h.1.mono (fun _ _ _ _ => rfl) (fun _ _ _ _ h => h) fun _ hi _ => hi, h.2.2⟩
+    (hsi : s.gpr .rsi = σ.gpr .rcx) : WP isa (.block (saveK .rsi)) s fun s' => SK m σ F D (fun _ => True) s' ∧ Keep [] s s' := by
+  refine WP.mono (saveK_regs h.regs hsi fun i hi => st_rd hp h0 h.e.keep.2.2 hi) fun s' u =>
+    ⟨⟨h.e.stepW u.keep (by decide) (by decide) (by decide) u.fr (fun r hr => ⟨stR σ, by rw [wrs, mem_ahW h0]; simp, by
+      rw [List.mem_singleton.mp hr]; exact fun _ h => h⟩), u.regs, fun k hk h1 p hp' hd => ?_, fun _ i hi _ => (u.row i hi).trans (hF i hi)⟩, u.keep⟩
+  have := u.fr.bytes (R := ⟨oB σ k p, 1⟩) (fun r hr => by
+      rw [List.mem_singleton.mp hr]
+      exact ((hp.2.2.2.2.2.2.2.2.2 h0).1 (outR σ true) (by simp)).sub_left (Offset.sub_base _ (show 840 * k + p + 1 ≤ 840 * 8 by omega_using [hk, hp'])))
+    (show 1 ≤ 2 ^ 64 by decide) (i := 0) (show 0 < 1 by decide)
+  rw [BitVec.add_zero] at this
+  rw [this]
+  exact h.out k hk h1 p hp' hd
 
 /-! ### The loop -/
 
@@ -1424,7 +1452,7 @@ theorem blockK_ok (hp : (shK true m).pre σ) {n : Nat} (hn : n < 5) {s : State} 
   have k17 := k14.trans k₇
   have hsi : s₇.gpr .rsi = σ.gpr .rcx := by rw [k17.gpr (by decide), h.rsi]
   -- The sponge's state, after its last block.
-  have hs : WP isa (.ite .e (.block saveK) (.block [])) s₇ fun t =>
+  have hs : WP isa (.ite .e (.block (saveK .rsi)) (.block [])) s₇ fun t =>
       SK m σ (lns (S σ m (n + 1))) (fun _ p => p < 168 * (n + 1)) (fun _ => m ≤ n + 1) t ∧ Keep [] s₇ t := by
     refine WP.ite _ ee (fun ht => ?_) fun hf => wp_nil ⟨h₇.mono (fun _ _ _ _ => rfl) (fun _ _ _ _ h => h) fun _ _ h => ?_, Keep.refl _ _⟩
     · have hnm : n + 1 = m := by have := of_decide_eq_true ht; omega_using [this, hn, hm5]
