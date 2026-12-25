@@ -344,22 +344,22 @@ theorem mask8Call_tr {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} (ha : P.ahead
 at `w`, needs of the layout. -/
 def aheadChk (bs wbs : List (Reg × Nat)) (n : Nat) (msg w : Ptr) : Bool :=
   let t : Ptr := (w.1, w.2 + 6528)
-  inB wbs w 6528 && inB wbs (sc 0) 200 && inB wbs t 3968 && inB bs (sc oMS) 72 && inB bs msg n && inB bs w 6528 &&
-    inB bs (sc 0) 200 && inB bs t 3968 &&
-    (sepB bs (sc oMS) 72 w 6528 && sepB bs (sc oMS) 72 (sc 0) 200 && sepB bs (sc oMS) 72 t 3968 &&
-      sepB bs msg n w 6528 && sepB bs msg n (sc 0) 200 && sepB bs msg n t 3968 &&
-      sepB bs w 6528 t 3968 && sepB bs w 6528 (sc 0) 200 && sepB bs (sc 0) 200 t 3968) &&
+  inB wbs w 6528 && inB wbs (sc 0) 200 && inB wbs t 4648 && inB bs (sc oMS) 72 && inB bs msg n && inB bs w 6528 &&
+    inB bs (sc 0) 200 && inB bs t 4648 &&
+    (sepB bs (sc oMS) 72 w 6528 && sepB bs (sc oMS) 72 (sc 0) 200 && sepB bs (sc oMS) 72 t 4648 &&
+      sepB bs msg n w 6528 && sepB bs msg n (sc 0) 200 && sepB bs msg n t 4648 &&
+      sepB bs w 6528 t 4648 && sepB bs w 6528 (sc 0) 200 && sepB bs (sc 0) 200 t 4648) &&
     decide (msg.1 ∈ bases) && decide (msg.2 < 2 ^ 31) && decide (w.1 ∈ bases) && decide (w.2 + 6528 < 2 ^ 31)
 
 theorem aheadChk_spec {bs wbs : List (Reg × Nat)} {n : Nat} {msg w : Ptr} (hc : aheadChk bs wbs n msg w = true) :
-    (inB wbs w 6528 = true ∧ inB wbs (sc 0) 200 = true ∧ inB wbs (w.1, w.2 + 6528) 3968 = true ∧
+    (inB wbs w 6528 = true ∧ inB wbs (sc 0) 200 = true ∧ inB wbs (w.1, w.2 + 6528) 4648 = true ∧
       inB bs (sc oMS) 72 = true ∧ inB bs msg n = true ∧ inB bs w 6528 = true ∧ inB bs (sc 0) 200 = true ∧
-      inB bs (w.1, w.2 + 6528) 3968 = true) ∧
+      inB bs (w.1, w.2 + 6528) 4648 = true) ∧
     (sepB bs (sc oMS) 72 w 6528 = true ∧ sepB bs (sc oMS) 72 (sc 0) 200 = true ∧
-      sepB bs (sc oMS) 72 (w.1, w.2 + 6528) 3968 = true ∧ sepB bs msg n w 6528 = true ∧
-      sepB bs msg n (sc 0) 200 = true ∧ sepB bs msg n (w.1, w.2 + 6528) 3968 = true ∧
-      sepB bs w 6528 (w.1, w.2 + 6528) 3968 = true ∧ sepB bs w 6528 (sc 0) 200 = true ∧
-      sepB bs (sc 0) 200 (w.1, w.2 + 6528) 3968 = true) ∧
+      sepB bs (sc oMS) 72 (w.1, w.2 + 6528) 4648 = true ∧ sepB bs msg n w 6528 = true ∧
+      sepB bs msg n (sc 0) 200 = true ∧ sepB bs msg n (w.1, w.2 + 6528) 4648 = true ∧
+      sepB bs w 6528 (w.1, w.2 + 6528) 4648 = true ∧ sepB bs w 6528 (sc 0) 200 = true ∧
+      sepB bs (sc 0) 200 (w.1, w.2 + 6528) 4648 = true) ∧
     msg.1 ∈ bases ∧ msg.2 < 2 ^ 31 ∧ w.1 ∈ bases ∧ w.2 + 6528 < 2 ^ 31 := by
   simp only [aheadChk, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, ⟨⟨⟨⟨⟨⟨⟨⟨d1, d2⟩, d3⟩, d4⟩, d5⟩, d6⟩, d7⟩, d8⟩, d9⟩⟩, b1⟩, b2⟩, b3⟩, b4⟩ := hc
@@ -371,7 +371,7 @@ abbrev aheadArgs (b : Beside) (msg w : Ptr) : List Arg :=
 /-- What it reads. -/
 abbrev aheadRd (n : Nat) (s : State) (msg : Ptr) : List Region := [⟨pa s (sc oMS), 72⟩, ⟨pa s msg, n⟩]
 /-- What it writes. -/
-abbrev aheadWr (s : State) (w : Ptr) : List Region := [⟨pa s w, 6528⟩, ⟨pa s (sc 0), 200⟩, ⟨pa s (w.1, w.2 + 6528), 3968⟩]
+abbrev aheadWr (s : State) (w : Ptr) : List Region := [⟨pa s w, 6528⟩, ⟨pa s (sc 0), 200⟩, ⟨pa s (w.1, w.2 + 6528), 4648⟩]
 
 theorem aheadPre {s s1 : State} (hS : 16 + 8 ≤ D) (A : At D SL rbs wbs s s1) {H m : Nat} {b : Beside} {msg w : Ptr}
     (hc : aheadChk (rbs ++ wbs) wbs (136 * H) msg w = true) (hκ : (s.mem.readW (pa s (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16)
@@ -427,7 +427,7 @@ theorem aheadCall_ok {P : Prims} (hP : PrimsOk P D SL) {b : Beside} {ℓ : Nat} 
     (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead ℓ (maskName ℓ) (P.mask ℓ)).1) {s : State} (L : Lay D SL rbs wbs s)
     {msg w : Ptr} (hc : aheadChk (rbs ++ wbs) wbs (136 * (schedOf ℓ).blocks) msg w = true)
     (hκ : (s.mem.readW (pa s (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) :
-    WP isa (aheadAt P b ℓ msg w) s fun s' => PPostB D s s' [(w, 6528), (sc 0, 200), ((w.1, w.2 + 6528), 3968)] ∧
+    WP isa (aheadAt P b ℓ msg w) s fun s' => PPostB D s s' [(w, 6528), (sc 0, 200), ((w.1, w.2 + 6528), 4648)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       (∀ k < (schedOf ℓ).masks, ∀ q < 680, s'.mem (pa s w + BitVec.ofNat 64 (680 * (k + 1) + q)) =
         VG.Proof.Sha3.Seed66.sByte (Sample.Ahead.seedK (bytesAt s.mem (pa s (sc oMS)) 64)

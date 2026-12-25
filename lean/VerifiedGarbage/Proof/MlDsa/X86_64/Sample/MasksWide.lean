@@ -57,7 +57,7 @@ abbrev rhoR : Region := ⟨σ.gpr .rdi, 72⟩
 abbrev msgR : Region := ⟨σ.gpr .rsi, 136 * H⟩
 abbrev oR : Region := ⟨σ.gpr .rdx, 6528⟩
 abbrev sR : Region := ⟨σ.gpr .rcx, 200⟩
-abbrev cR : Region := ⟨σ.gpr .r8, 3968⟩
+abbrev cR : Region := ⟨σ.gpr .r8, 4648⟩
 abbrev kR : Region := below (σ.gpr .rsp) 16
 /-- `scratch + a`. -/
 abbrev sc (a : Nat) : Addr := σ.gpr .r8 + BitVec.ofNat 64 a
@@ -99,9 +99,9 @@ theorem dis {r : Region} (hr : r ∈ [oR σ, sR σ, cR σ]) :
     (rhoR σ).Disjoint r ∧ (msgR σ H).Disjoint r ∧ (retR σ).Disjoint r ∧ (kR σ).Disjoint r := hp.2.2.2.1 r hr
 
 omit hp in
-theorem sub_c {a n : Nat} (h : a + n ≤ 3968) : Region.Sub ⟨sc σ a, n⟩ (cR σ) := Offset.sub_base _ h
+theorem sub_c {a n : Nat} (h : a + n ≤ 4648) : Region.Sub ⟨sc σ a, n⟩ (cR σ) := Offset.sub_base _ h
 
-theorem in_c {a n : Nat} (h : a + n ≤ 3968) : InRegions σ.wr (sc σ a) n := by
+theorem in_c {a n : Nat} (h : a + n ≤ 4648) : InRegions σ.wr (sc σ a) n := by
   rw [hp.2.1]; exact ⟨cR σ, by simp, Offset.contains_base _ h (by omega_using [h])⟩
 
 omit hp in
@@ -392,7 +392,7 @@ theorem others_ok (P : Proof.Sha3.X86_64.Permutation) (hH : 5 ≤ H) (hH' : H �
 /-! ## The epilogue -/
 
 theorem epi_ok (hm : m ≤ 7) {s : State} (h : Mid2 H σ s) : WP isa (.block epi) s fun s' => (aheadL H m).post σ s' ∧ gprPreserved σ s' := by
-  have hin : ∀ a, a + 8 ≤ 3968 → InRegions (s.rd ++ s.wr) (sc σ a) 8 := fun a ha => by
+  have hin : ∀ a, a + 8 ≤ 4648 → InRegions (s.rd ++ s.wr) (sc σ a) 8 := fun a ha => by
     rw [h.mid.rd, h.mid.wr]
     obtain ⟨r, hr, hc⟩ := in_c hp (a := a) (n := 8) ha
     exact ⟨r, List.mem_append_right _ hr, hc⟩

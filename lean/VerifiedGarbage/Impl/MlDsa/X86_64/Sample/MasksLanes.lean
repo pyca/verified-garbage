@@ -5,7 +5,7 @@ public import VerifiedGarbage.Impl.Sha3.X86_64.Shake34
 /-!
 # ML-DSA on x86-64: the commitment hash beside the next attempt's masks, in four lanes
 
-`masksLanes(rho = rdi, msg = rsi, out = rdx, st = rcx, scratch = r8)` absorbs the
+`masksLanes(rho = rdi, msg = rsi, out = rdx, st = rcx, scratch = r8, hash = r9)` absorbs the
 message at `msg`, the whole blocks of SHAKE256 of the commitment hash with its
 padding, into the state it writes to `st`, and writes the first 680 bytes of
 SHAKE256 of the seed of `ExpandMask` with the counter `κ + r` to
@@ -29,6 +29,10 @@ with that of `κ + 3 + s`. Permutation `t` writes 136 bytes of lane `k` to
 `masksLanes` calls it with the output some blocks further, copies the state of the
 message, and then moves blocks of the output (`joins`) so that each seed's are
 together, in order.
+
+If `hash = 0`, there is no message, as before the first attempt, and `masksFirst4`, for ML-DSA-44, takes
+5 permutations: lane 0 absorbs the padded seed of the last mask and then zeros for a message
+(`lastSeed`), so that its state is that seed's.
 
 Every address is a pointer plus a constant or a value of the plan, which is a
 constant, and so are the branches, so only the pointers can affect timing.
@@ -156,6 +160,8 @@ structure Sched where
   hashAt : Nat
   hashStep : Nat
   joins : List Join
+  /-- The mask whose seed the message is, counted from 1, and 0 if it is another message. -/
+  own : Nat := 0
 
 /-- ML-DSA-44's. -/
 def sched4 : Sched where
@@ -188,14 +194,43 @@ def sched7 : Sched where
   hashStep := 64
   joins := [(37, 5, 1), (22, 6, 4), (34, 22, 3), (13, 34, 1), (26, 10, 4), (38, 25, 5), (43, 35, 5)]
 
+/-- ML-DSA-44's for the first attempt. -/
+def sched4First : Sched where
+  blocks := 5
+  masks := 4
+  first := 4
+  plan := [none, none, none, none, none]
+  hashAt := 0
+  hashStep := 32
+  joins := [(4, 20, 5), (37, 5, 5), (26, 10, 5)]
+  own := 4
+
 /-- The schedules, by `ℓ`. -/
 def schedOf (ℓ : Nat) : Sched := if ℓ = 4 then sched4 else if ℓ = 5 then sched5 else sched7
 
-/-- `vg_mldsa_masks_ahead4`, `_ahead5` and `_ahead7`. -/
+/-- The function of a schedule: `vg_mldsa_masks_ahead5` and `_ahead7`, and most of `_ahead4`. -/
 def masksLanes (fast : Bool) (sfx : String) (c : Sched) : Prog isa :=
   .seq (.block [.alu .add .rdx (.imm (BitVec.ofNat 32 (136 * c.first))), .movImm64 .r9 (BitVec.ofNat 64 (planWord c.plan))])
     (.seq (.call ("vg_mldsa_masks_core" ++ sfx) (core fast))
       (.seq (result c.hashAt c.hashStep)
         (.seq (.block [.alu .sub .r8 (.imm (BitVec.ofNat 32 (136 * (c.first + c.plan.length))))]) (joinAll c.joins))))
+
+/-- The padded seed of mask `m`, counted from 1, and zeros to the 680 bytes after the
+working space, and `rsi` to them. -/
+def lastSeed (m : Nat) : Prog isa :=
+  .seq (.block [.mov .r10 (.reg .rdx), .mov .rsi (.reg .r8), .alu .add .rsi (.imm 3968), .mov32 .r11 (.imm 0)])
+    (.seq (loopN 85 8 .rsi [.store (at_ .rdx 0) .r11])
+      (.block ((List.range 8).flatMap (fun i => [.mov .rax (.mem (at_ .rdi (8 * i))), .store (at_ .rsi (8 * i)) .rax]) ++
+        ([.mov .rax (.mem (at_ .rdi 64)), .alu .add .rax (.imm (BitVec.ofNat 32 (0x1f0000 + (m - 1)))), .store (at_ .rsi 64) .rax,
+          .movImm64 .rax 0x8000000000000000, .store (at_ .rsi 128) .rax, .mov .rdx (.reg .r10)] : List Instr))))
+
+/-- `vg_mldsa_masks_ahead4`: with fewer permutations if there is no message. -/
+def masksFirst4 (fast : Bool) (sfx : String) : Prog isa :=
+  .seq (.block [.alu .test .r9 (.reg .r9)])
+    (.ite .ne (masksLanes fast sfx sched4) (.seq (lastSeed 4) (masksLanes fast sfx sched4First)))
+
+/-- The AVX2 functions, by `ℓ`. -/
+def aheadAvx2 (ℓ : Nat) : Prog isa :=
+  if ℓ = 4 then masksFirst4 false "_avx2" else masksLanes false "_avx2" (schedOf ℓ)
 
 end VG.Impl.MlDsa.X86_64.Sample.Lanes
