@@ -444,4 +444,81 @@ theorem hdrA_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hs : Proof.Mont.
   simp only [RBP, CNT, BIASC, SAV, FRAME] at n0 n1 n2 n3 n4 n5 n6 ho ⊢
   simp (disch := omega) only [sl_wd]
 
+open VG.Proof.Bignum.X86_64.Ifma (qv) in
+theorem qv_setReg' (s : State) (r : Reg) (v : BitVec 64) (d : VReg) (k : Nat) : qv (s.setReg r v) d k = qv s d k := rfl
+open VG.Proof.Bignum.X86_64.Ifma (qv) in
+theorem qv_arith (s : State) {w : Nat} (x : BitVec w) (c o : Bool) (d : VReg) (k : Nat) :
+    qv (arithFlags s x c o) d k = qv s d k := rfl
+
+/-- The header's vector constants. -/
+def hdrV (C : Cfg) : List Instr :=
+  bcast MASKV 0xfffffffffffff ++ bcast BIASV 0x8000000000000 ++
+  [.mov .rax (.mem (wsm C.minv)), .alu .and .rax (.reg .r15), .eop (.vmovq MINVV .rax),
+    .eop (.vpbroadcastq MINVV MINVV), ebin .vpxorq ZERO ZERO ZERO]
+
+open VG.Proof.Bignum.X86_64.Ifma (qv qv_setVy) in
+theorem hdrV_ok (C : Cfg) {base : Addr} {Z : Nat} {s : State} (hs : Proof.Mont.X86_64.Scr s base Z)
+    (h15 : s.gpr .r15 = MASK52) (hmi : C.minv + 8 ≤ Z) :
+    WP isa (.block (hdrV C)) s fun t =>
+      GKeep [.rax] s t ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.kreg = s.kreg ∧
+      ∀ k, k < 4 → qv t MASKV k = MASK52 ∧ qv t BIASV k = 0x8000000000000 ∧
+        qv t MINVV k = wd s.mem base C.minv &&& MASK52 ∧ qv t ZERO k = 0 := by
+  have l0 := ws_rw hs (o := C.minv) hmi
+  have hdi := hs.rdi
+  unfold hdrV bcast ebin
+  simp only [List.cons_append, List.nil_append]
+  rw [← List.singleton_append, WP.block_append_iff]
+  refine WP.mono (Q := fun t => t = s.setReg .rax 0xfffffffffffff) (by irun) fun t1 e1 => ?_
+  subst e1
+  rw [show ∀ (a b : Instr) (l : List Instr), a :: b :: l = [a, b] ++ l from fun _ _ _ => rfl, WP.block_append_iff]
+  refine WP.mono (vq_ok _ MASKV) fun t2 ⟨g2, m2, d2, w2, k2, q2⟩ => ?_
+  rw [← List.singleton_append, WP.block_append_iff]
+  refine WP.mono (Q := fun t => t = t2.setReg .rax 0x8000000000000) (by irun) fun t3 e3 => ?_
+  subst e3
+  rw [show ∀ (a b : Instr) (l : List Instr), a :: b :: l = [a, b] ++ l from fun _ _ _ => rfl, WP.block_append_iff]
+  refine WP.mono (vq_ok _ BIASV) fun t4 ⟨g4, m4, d4, w4, k4, q4⟩ => ?_
+  rw [show ∀ (a b : Instr) (l : List Instr), a :: b :: l = [a, b] ++ l from fun _ _ _ => rfl, WP.block_append_iff]
+  have l0' : InRegions (t4.rd ++ t4.wr) (base + BitVec.ofNat 64 C.minv) 8 := by
+    rw [d4, w4, RegUpd.rd_setReg, RegUpd.wr_setReg, d2, w2, RegUpd.rd_setReg, RegUpd.wr_setReg]; exact l0
+  have hdi4 : t4.gpr .rdi = base := by
+    rw [g4]; simp only [RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte, g2, hdi]
+  have h154 : t4.gpr .r15 = MASK52 := by
+    rw [g4]; simp only [RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte, g2, h15]
+  refine WP.mono (Q := fun t => t = (arithFlags (t4.setReg .rax (t4.mem.readW (base + BitVec.ofNat 64 C.minv) 64))
+      (t4.mem.readW (base + BitVec.ofNat 64 C.minv) 64 &&& MASK52) false false).setReg
+      .rax (t4.mem.readW (base + BitVec.ofNat 64 C.minv) 64 &&& MASK52)) ?_ fun t5 e5 => ?_
+  · irun [State.load64, ea_wsm, hdi4, l0', h154]
+  subst e5
+  rw [show ∀ (a b : Instr) (l : List Instr), a :: b :: l = [a, b] ++ l from fun _ _ _ => rfl, WP.block_append_iff]
+  refine WP.mono (vq_ok _ MINVV) fun t6 ⟨g6, m6, d6, w6, k6, q6⟩ => ?_
+  obtain ⟨v, e7, hv⟩ := vs_xor_self t6 ZERO ZERO
+  apply WP.of_runBlock
+  refine ⟨(EOp.bin .vpxorq ZERO ZERO ZERO).exec t6, by simp only [runBlock_cons, runStep_some, runBlock_nil, ex_eop], ?_⟩
+  rw [e7]
+  have vk := VKeep.setVy t6 ZERO v
+  have e4m : t4.mem = s.mem := by rw [m4, RegUpd.mem_setReg, m2, RegUpd.mem_setReg]
+  refine ⟨fun r hr => ?_, ?_, ?_, ?_, ?_, fun k hk => ?_⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rw [vk.gpr, g6]
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ↓reduceIte]
+    rw [g4]; simp only [RegUpd.gpr_setReg, hr, ↓reduceIte]
+    rw [g2]; simp only [RegUpd.gpr_setReg, hr, ↓reduceIte]
+  · rw [vk.mem, m6, RegUpd.mem_setReg, RegUpd.mem_arithFlags, RegUpd.mem_setReg, e4m]
+  · rw [vk.rd, d6, RegUpd.rd_setReg, RegUpd.rd_arithFlags, RegUpd.rd_setReg, d4, RegUpd.rd_setReg, d2,
+      RegUpd.rd_setReg]
+  · rw [vk.wr, w6, RegUpd.wr_setReg, RegUpd.wr_arithFlags, RegUpd.wr_setReg, w4, RegUpd.wr_setReg, w2,
+      RegUpd.wr_setReg]
+  · rw [vk.kreg, k6, kreg_setReg, kreg_arithFlags, kreg_setReg, k4, kreg_setReg, k2, kreg_setReg]
+  · have hq : ∀ r, r ≠ ZERO → qv (t6.setVy ZERO v) r k = qv t6 r k := fun r h => by
+      rw [qv_setVy, ite_eq_right h]
+    refine ⟨?_, ?_, ?_, by rw [qv_setVy, ite_eq_left rfl, hv k hk]⟩
+    · rw [hq _ (by decide), q6 _ _ hk, ite_eq_right (by decide), qv_setReg', qv_arith, qv_setReg', q4 _ _ hk,
+        ite_eq_right (by decide), qv_setReg', q2 _ _ hk, ite_eq_left rfl]
+      simp only [RegUpd.gpr_setReg, ↓reduceIte]; rfl
+    · rw [hq _ (by decide), q6 _ _ hk, ite_eq_right (by decide), qv_setReg', qv_arith, qv_setReg', q4 _ _ hk,
+        ite_eq_left rfl]
+      simp only [RegUpd.gpr_setReg, ↓reduceIte]
+    · rw [hq _ (by decide), q6 _ _ hk, ite_eq_left rfl]
+      simp only [RegUpd.gpr_setReg, ↓reduceIte, e4m]
+
 end VG.Proof.Weierstrass.X86_64.Inv52
