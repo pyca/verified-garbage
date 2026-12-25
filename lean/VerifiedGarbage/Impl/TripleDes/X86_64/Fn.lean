@@ -104,48 +104,54 @@ def ecbEncryptAvx512.body : Prog isa :=
   scrubSel .avx 0 1048 [(16, 40), (672, 24)]
     (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.avx512 .encrypt))
 
-/-- `ecbEncryptAvx512.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def ecbEncryptAvx512 : Prog isa := Impl.Frame.X86_64.framed ecbEncryptAvx512.body
+/-- `ecbEncryptAvx512.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+records in the functions it calls that call others (`recordCalls`). -/
+def ecbEncryptAvx512 : Prog isa := Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 2 ecbEncryptAvx512.body)
 
 /-- `Spec.TripleDes.ecbEncryptApi`'s function (`_avx2`) as emitted. -/
 def ecbEncryptAvx2.body : Prog isa :=
   scrubSel .avx 0 1048 [(16, 40), (672, 24)]
     (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.avx2 .encrypt))
 
-/-- `ecbEncryptAvx2.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def ecbEncryptAvx2 : Prog isa := Impl.Frame.X86_64.framed ecbEncryptAvx2.body
+/-- `ecbEncryptAvx2.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+records in the functions it calls that call others (`recordCalls`). -/
+def ecbEncryptAvx2 : Prog isa := Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 2 ecbEncryptAvx2.body)
 
 /-- `Spec.TripleDes.ecbEncryptApi`'s function as emitted. -/
 def ecbEncryptSse.body : Prog isa :=
   scrubSel .sse 0 1048 [(16, 40), (672, 24)]
     (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.sse .encrypt))
 
-/-- `ecbEncryptSse.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def ecbEncryptSse : Prog isa := Impl.Frame.X86_64.framed ecbEncryptSse.body
+/-- `ecbEncryptSse.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+records in the functions it calls that call others (`recordCalls`). -/
+def ecbEncryptSse : Prog isa := Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 2 ecbEncryptSse.body)
 
 /-- `Spec.TripleDes.ecbDecryptApi`'s function (`_avx512`) as emitted. -/
 def ecbDecryptAvx512.body : Prog isa :=
   scrubSel .avx 0 1048 [(16, 40), (672, 24)]
     (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.avx512 .decrypt))
 
-/-- `ecbDecryptAvx512.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def ecbDecryptAvx512 : Prog isa := Impl.Frame.X86_64.framed ecbDecryptAvx512.body
+/-- `ecbDecryptAvx512.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+records in the functions it calls that call others (`recordCalls`). -/
+def ecbDecryptAvx512 : Prog isa := Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 2 ecbDecryptAvx512.body)
 
 /-- `Spec.TripleDes.ecbDecryptApi`'s function (`_avx2`) as emitted. -/
 def ecbDecryptAvx2.body : Prog isa :=
   scrubSel .avx 0 1048 [(16, 40), (672, 24)]
     (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.avx2 .decrypt))
 
-/-- `ecbDecryptAvx2.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def ecbDecryptAvx2 : Prog isa := Impl.Frame.X86_64.framed ecbDecryptAvx2.body
+/-- `ecbDecryptAvx2.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+records in the functions it calls that call others (`recordCalls`). -/
+def ecbDecryptAvx2 : Prog isa := Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 2 ecbDecryptAvx2.body)
 
 /-- `Spec.TripleDes.ecbDecryptApi`'s function as emitted. -/
 def ecbDecryptSse.body : Prog isa :=
   scrubSel .sse 0 1048 [(16, 40), (672, 24)]
     (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.sse .decrypt))
 
-/-- `ecbDecryptSse.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
-def ecbDecryptSse : Prog isa := Impl.Frame.X86_64.framed ecbDecryptSse.body
+/-- `ecbDecryptSse.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+records in the functions it calls that call others (`recordCalls`). -/
+def ecbDecryptSse : Prog isa := Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 2 ecbDecryptSse.body)
 
 /-- `Spec.TripleDes.cbcDecryptChainedApi`'s function as emitted, over the
 ECB function `code` of the name `name`, at the level `v` of its vector
@@ -156,7 +162,7 @@ def cbcDecrypt.body (v : Impl.Scrub.X86_64.VecLevel) (name : String) (code : Pro
 
 /-- `cbcDecrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
 def cbcDecrypt (v : Impl.Scrub.X86_64.VecLevel) (name : String) (code : Prog isa) : Prog isa :=
-  Impl.Frame.X86_64.framed (cbcDecrypt.body v name code)
+  Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 2 (cbcDecrypt.body v name code))
 
 /-- `Spec.TripleDes.cfbDecryptApi`'s function as emitted, over the ECB
 function `code` of the name `name`, at the level `v`: its whole frame
@@ -167,6 +173,6 @@ def cfbDecrypt.body (v : Impl.Scrub.X86_64.VecLevel) (name : String) (code : Pro
 
 /-- `cfbDecrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
 def cfbDecrypt (v : Impl.Scrub.X86_64.VecLevel) (name : String) (code : Prog isa) : Prog isa :=
-  Impl.Frame.X86_64.framed (cfbDecrypt.body v name code)
+  Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 2 (cfbDecrypt.body v name code))
 
 end VG.Impl.TripleDes.X86_64.Fn

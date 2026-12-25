@@ -5,6 +5,8 @@
 // gives.
 
 vg_triple_des_ecb_decrypt_scratch:
+	push rbp
+	mov rbp, rsp
 	cmp rdx, 128
 	jb 20f
 	mov QWORD PTR [rcx+1016], rbx
@@ -149,5 +151,6 @@ vg_triple_des_ecb_decrypt_scratch:
 	mov r13, QWORD PTR [rcx+600]
 	mov r14, QWORD PTR [rcx+608]
 	mov r15, QWORD PTR [rcx+616]
+	pop rbp
 	ret
 	.p2align 6

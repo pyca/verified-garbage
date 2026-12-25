@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_triple_des_ecb_encrypt_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "SIH6gAAAAA=="
+        r#".base64 "VUiJ5UiB+oAAAAA="
 jb 20f
 .base64 "SImZ+AMAAEyJofADAABMianoAwAA"
 21:
@@ -78,7 +78,7 @@ jne 216b
 .base64 "TImBcAIAAEiJsXgCAABMidBMKdhIiYGAAgAA"
 jne 28b
 27:
-.base64 "SIuZSAIAAEyLoVACAABMi6lYAgAATIuxYAIAAEyLuWgCAADD"
+.base64 "SIuZSAIAAEyLoVACAABMi6lYAgAATIuxYAIAAEyLuWgCAABdww=="
 .p2align 6"#,
         vg_triple_des_transpose_128 = sym crate::triple_des::vg_triple_des_transpose_128::vg_triple_des_transpose_128,
         vg_triple_des_rounds_128 = sym crate::triple_des::vg_triple_des_rounds_128::vg_triple_des_rounds_128,

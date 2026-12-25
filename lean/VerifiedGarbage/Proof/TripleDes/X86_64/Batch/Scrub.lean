@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Spec.TripleDes.Cbc
 public import VerifiedGarbage.Spec.TripleDes.Cfb
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedRec
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 public import VerifiedGarbage.Impl.TripleDes.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -1488,14 +1490,25 @@ theorem cbcDecrypt_scrubbed.body (v : EcbImpl) :
       spSafe := cbc_spSafe v } v.level (cbcDecryptOut _) (cbcDecrypt_fill v) (Nat.zero_le _) (Nat.le_refl _)
 
 open VG.X86_64.Scrub in
-/-- `cbcDecrypt_scrubbed.body` in a frame with a record. -/
+theorem cbcDecrypt_local :
+    LocalContract X86_64.abi Spec.TripleDes.cbcChainedSig fun n => Spec.TripleDes.cbcDecryptChainedContract X86_64.abi n := by
+  unfold Spec.TripleDes.cbcDecryptChainedContract
+  entry_local [Spec.TripleDes.cbcChainedSig, X86_64.abi]
+
+open VG.X86_64.Scrub in
+/-- `cbcDecrypt_scrubbed.body` in a frame with a record, with records in the
+functions it calls that call others (`recordCalls`). -/
 theorem cbcDecrypt_scrubbed (v : EcbImpl) :
     VerifiedScrubbed target (Impl.TripleDes.X86_64.Fn.cbcDecrypt v.level (v.name .decrypt) (v.code .decrypt))
-      (Spec.TripleDes.cbcDecryptChainedApi.contract X86_64.abi (3184 + 16)) 0 :=
-  have hf := fill_facts (ks := 0) (stack := 3184) (cbcDecrypt_fill v) (by lit_decide)
-  framed_scrubKs (c := Impl.StackScratch.X86_64.withStackScratch 2128 .r8 (Impl.TripleDes.X86_64.Batch.decrypt false (v.name .decrypt) (v.code .decrypt))) (n := 3184) (cbcDecrypt_scrubbed.body v)
-    (cbcDecryptOut _) (cbc_spSafe v) hf.1 (Nat.le_refl _) hf.2
-    (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+      (Spec.TripleDes.cbcDecryptChainedContract X86_64.abi (3184 + 8 * 2 + 16)) 0 :=
+  have hst : stubSide (Impl.StackScratch.X86_64.withStackScratch 2128 .r8
+      (Impl.TripleDes.X86_64.Batch.decrypt false "" (.block []))) 0 (fun _ => 1048) 3184 [] = true := by lit_decide
+  have hf := fill_facts (cbcDecrypt_fill v) hst
+  framedRec_scrubKs (Kf := fun n => Spec.TripleDes.cbcDecryptChainedContract X86_64.abi n)
+    (c := Impl.StackScratch.X86_64.withStackScratch 2128 .r8 (Impl.TripleDes.X86_64.Batch.decrypt false (v.name .decrypt) (v.code .decrypt)))
+    (n := 3184) 2 [] cbcDecrypt_local (cbcDecrypt_scrubbed.body v) (cbc_spSafe v) hf.1 (Nat.le_refl _) hf.2
+    (fill_fp (cbcDecrypt_fill v) hst)
+    (VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 open VG.X86_64.Scrub in
 theorem cbcDecrypt_spSafe (v : EcbImpl) :
@@ -1503,7 +1516,7 @@ theorem cbcDecrypt_spSafe (v : EcbImpl) :
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
   by
     unfold Impl.TripleDes.X86_64.Fn.cbcDecrypt
-    refine VG.X86_64.Scrub.framed_spSafe ?_
+    refine VG.X86_64.Scrub.framedRec_spSafe ?_
     unfold Impl.TripleDes.X86_64.Fn.cbcDecrypt.body
     exact scrubKs_spSafe (cbc_spSafe v)
 
@@ -1521,14 +1534,25 @@ theorem cfbDecrypt_scrubbed.body (v : EcbImpl) :
       spSafe := cfb_spSafe v } v.level (cfbDecryptOut _) (cfbDecrypt_fill v) (Nat.zero_le _) (Nat.le_refl _)
 
 open VG.X86_64.Scrub in
-/-- `cfbDecrypt_scrubbed.body` in a frame with a record. -/
+theorem cfbDecrypt_local :
+    LocalContract X86_64.abi Spec.TripleDes.cfbSig fun n => Spec.TripleDes.cfbDecryptContract X86_64.abi n := by
+  unfold Spec.TripleDes.cfbDecryptContract
+  entry_local [Spec.TripleDes.cfbSig, X86_64.abi]
+
+open VG.X86_64.Scrub in
+/-- `cfbDecrypt_scrubbed.body` in a frame with a record, with records in the
+functions it calls that call others (`recordCalls`). -/
 theorem cfbDecrypt_scrubbed (v : EcbImpl) :
     VerifiedScrubbed target (Impl.TripleDes.X86_64.Fn.cfbDecrypt v.level (v.name .encrypt) (v.code .encrypt))
-      (Spec.TripleDes.cfbDecryptApi.contract X86_64.abi (3184 + 16)) 0 :=
-  have hf := fill_facts (ks := 0) (stack := 3184) (cfbDecrypt_fill v) (by lit_decide)
-  framed_scrubKs (c := Impl.StackScratch.X86_64.withStackScratch 2128 .r8 (Impl.TripleDes.X86_64.Batch.decrypt true (v.name .encrypt) (v.code .encrypt))) (n := 3184) (cfbDecrypt_scrubbed.body v)
-    (cfbDecryptOut _) (cfb_spSafe v) hf.1 (Nat.le_refl _) hf.2
-    (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+      (Spec.TripleDes.cfbDecryptContract X86_64.abi (3184 + 8 * 2 + 16)) 0 :=
+  have hst : stubSide (Impl.StackScratch.X86_64.withStackScratch 2128 .r8
+      (Impl.TripleDes.X86_64.Batch.decrypt true "" (.block []))) 0 (fun _ => 1048) 3184 [] = true := by lit_decide
+  have hf := fill_facts (cfbDecrypt_fill v) hst
+  framedRec_scrubKs (Kf := fun n => Spec.TripleDes.cfbDecryptContract X86_64.abi n)
+    (c := Impl.StackScratch.X86_64.withStackScratch 2128 .r8 (Impl.TripleDes.X86_64.Batch.decrypt true (v.name .encrypt) (v.code .encrypt)))
+    (n := 3184) 2 [] cfbDecrypt_local (cfbDecrypt_scrubbed.body v) (cfb_spSafe v) hf.1 (Nat.le_refl _) hf.2
+    (fill_fp (cfbDecrypt_fill v) hst)
+    (VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 open VG.X86_64.Scrub in
 theorem cfbDecrypt_spSafe (v : EcbImpl) :
@@ -1536,7 +1560,7 @@ theorem cfbDecrypt_spSafe (v : EcbImpl) :
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
   by
     unfold Impl.TripleDes.X86_64.Fn.cfbDecrypt
-    refine VG.X86_64.Scrub.framed_spSafe ?_
+    refine VG.X86_64.Scrub.framedRec_spSafe ?_
     unfold Impl.TripleDes.X86_64.Fn.cfbDecrypt.body
     exact scrubKs_spSafe (cfb_spSafe v)
 

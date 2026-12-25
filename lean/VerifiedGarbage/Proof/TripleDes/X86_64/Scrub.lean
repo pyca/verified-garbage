@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedRec
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSel
 public import VerifiedGarbage.Impl.TripleDes.X86_64.Fn
@@ -123,6 +125,11 @@ theorem ofbOut : PostOut (Spec.TripleDes.ofbContract X86_64.abi 984) (Spec.Tripl
 
 theorem ofbFinalOut : PostOut (Spec.TripleDes.ofbFinalContract X86_64.abi 984) (Spec.TripleDes.ofbFinalSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Modes.ofbFinalPost_local _)
+
+theorem ecb_local (d : Spec.TripleDes.Direction) :
+    LocalContract X86_64.abi Spec.TripleDes.ecbSig fun n => Spec.TripleDes.ecbContract X86_64.abi d n := by
+  unfold Spec.TripleDes.ecbContract
+  entry_local [Spec.TripleDes.ecbSig, X86_64.abi]
 
 theorem ecbOut (d : Spec.TripleDes.Direction) :
     PostOut (Spec.TripleDes.ecbContract X86_64.abi d 1048) (Spec.TripleDes.ecbSig.retBits 64) :=
@@ -436,13 +443,16 @@ theorem ecbEncryptAvx512_scrubbed.body :
 
 /-- `ecbEncryptAvx512_scrubbed.body` in a frame with a record. -/
 theorem ecbEncryptAvx512_scrubbed :
-    VerifiedScrubbed target Impl.TripleDes.X86_64.Fn.ecbEncryptAvx512 (Spec.TripleDes.ecbEncryptApi.contract X86_64.abi 1064) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := ecbEncryptAvx512Code) (n := 1048) ecbEncryptAvx512_scrubbed.body (ecbOut .encrypt)
+    VerifiedScrubbed target Impl.TripleDes.X86_64.Fn.ecbEncryptAvx512
+      (Spec.TripleDes.ecbContract X86_64.abi .encrypt (1048 + 8 * 2 + 16)) 0 :=
+  VG.X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.TripleDes.ecbContract X86_64.abi .encrypt n)
+    (c := ecbEncryptAvx512Code) (n := 1048) 2 [] (ecb_local .encrypt) ecbEncryptAvx512_scrubbed.body
     (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx512_sp .encrypt)) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (by lit_decide)
+    (VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem ecbEncryptAvx512_spSafe : Impl.TripleDes.X86_64.Fn.ecbEncryptAvx512.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx512_sp .encrypt)))
+  VG.X86_64.Scrub.framedRec_spSafe (scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx512_sp .encrypt)))
 
 /-- `Spec.TripleDes.ecbEncryptApi`'s function as emitted (`Impl.TripleDes.X86_64.Fn.ecbEncryptAvx2`) meets its contract in
 constant time and returns without secret residue. -/
@@ -458,13 +468,16 @@ theorem ecbEncryptAvx2_scrubbed.body :
 
 /-- `ecbEncryptAvx2_scrubbed.body` in a frame with a record. -/
 theorem ecbEncryptAvx2_scrubbed :
-    VerifiedScrubbed target Impl.TripleDes.X86_64.Fn.ecbEncryptAvx2 (Spec.TripleDes.ecbEncryptApi.contract X86_64.abi 1064) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := ecbEncryptAvx2Code) (n := 1048) ecbEncryptAvx2_scrubbed.body (ecbOut .encrypt)
+    VerifiedScrubbed target Impl.TripleDes.X86_64.Fn.ecbEncryptAvx2
+      (Spec.TripleDes.ecbContract X86_64.abi .encrypt (1048 + 8 * 2 + 16)) 0 :=
+  VG.X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.TripleDes.ecbContract X86_64.abi .encrypt n)
+    (c := ecbEncryptAvx2Code) (n := 1048) 2 [] (ecb_local .encrypt) ecbEncryptAvx2_scrubbed.body
     (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx2_sp .encrypt)) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (by lit_decide)
+    (VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem ecbEncryptAvx2_spSafe : Impl.TripleDes.X86_64.Fn.ecbEncryptAvx2.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx2_sp .encrypt)))
+  VG.X86_64.Scrub.framedRec_spSafe (scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx2_sp .encrypt)))
 
 /-- `Spec.TripleDes.ecbEncryptApi`'s function as emitted (`Impl.TripleDes.X86_64.Fn.ecbEncryptSse`) meets its contract in
 constant time and returns without secret residue. -/
@@ -480,13 +493,16 @@ theorem ecbEncryptSse_scrubbed.body :
 
 /-- `ecbEncryptSse_scrubbed.body` in a frame with a record. -/
 theorem ecbEncryptSse_scrubbed :
-    VerifiedScrubbed target Impl.TripleDes.X86_64.Fn.ecbEncryptSse (Spec.TripleDes.ecbEncryptApi.contract X86_64.abi 1064) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := ecbEncryptSseCode) (n := 1048) ecbEncryptSse_scrubbed.body (ecbOut .encrypt)
+    VerifiedScrubbed target Impl.TripleDes.X86_64.Fn.ecbEncryptSse
+      (Spec.TripleDes.ecbContract X86_64.abi .encrypt (1048 + 8 * 2 + 16)) 0 :=
+  VG.X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.TripleDes.ecbContract X86_64.abi .encrypt n)
+    (c := ecbEncryptSseCode) (n := 1048) 2 [] (ecb_local .encrypt) ecbEncryptSse_scrubbed.body
     (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.sse_sp .encrypt)) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (by lit_decide)
+    (VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem ecbEncryptSse_spSafe : Impl.TripleDes.X86_64.Fn.ecbEncryptSse.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.sse_sp .encrypt)))
+  VG.X86_64.Scrub.framedRec_spSafe (scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.sse_sp .encrypt)))
 
 /-- `Spec.TripleDes.ecbDecryptApi`'s function as emitted (`Impl.TripleDes.X86_64.Fn.ecbDecryptAvx512`) meets its contract in
 constant time and returns without secret residue. -/
@@ -502,13 +518,16 @@ theorem ecbDecryptAvx512_scrubbed.body :
 
 /-- `ecbDecryptAvx512_scrubbed.body` in a frame with a record. -/
 theorem ecbDecryptAvx512_scrubbed :
-    VerifiedScrubbed target Impl.TripleDes.X86_64.Fn.ecbDecryptAvx512 (Spec.TripleDes.ecbDecryptApi.contract X86_64.abi 1064) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := ecbDecryptAvx512Code) (n := 1048) ecbDecryptAvx512_scrubbed.body (ecbOut .decrypt)
+    VerifiedScrubbed target Impl.TripleDes.X86_64.Fn.ecbDecryptAvx512
+      (Spec.TripleDes.ecbContract X86_64.abi .decrypt (1048 + 8 * 2 + 16)) 0 :=
+  VG.X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.TripleDes.ecbContract X86_64.abi .decrypt n)
+    (c := ecbDecryptAvx512Code) (n := 1048) 2 [] (ecb_local .decrypt) ecbDecryptAvx512_scrubbed.body
     (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx512_sp .decrypt)) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (by lit_decide)
+    (VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem ecbDecryptAvx512_spSafe : Impl.TripleDes.X86_64.Fn.ecbDecryptAvx512.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx512_sp .decrypt)))
+  VG.X86_64.Scrub.framedRec_spSafe (scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx512_sp .decrypt)))
 
 /-- `Spec.TripleDes.ecbDecryptApi`'s function as emitted (`Impl.TripleDes.X86_64.Fn.ecbDecryptAvx2`) meets its contract in
 constant time and returns without secret residue. -/
@@ -524,13 +543,16 @@ theorem ecbDecryptAvx2_scrubbed.body :
 
 /-- `ecbDecryptAvx2_scrubbed.body` in a frame with a record. -/
 theorem ecbDecryptAvx2_scrubbed :
-    VerifiedScrubbed target Impl.TripleDes.X86_64.Fn.ecbDecryptAvx2 (Spec.TripleDes.ecbDecryptApi.contract X86_64.abi 1064) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := ecbDecryptAvx2Code) (n := 1048) ecbDecryptAvx2_scrubbed.body (ecbOut .decrypt)
+    VerifiedScrubbed target Impl.TripleDes.X86_64.Fn.ecbDecryptAvx2
+      (Spec.TripleDes.ecbContract X86_64.abi .decrypt (1048 + 8 * 2 + 16)) 0 :=
+  VG.X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.TripleDes.ecbContract X86_64.abi .decrypt n)
+    (c := ecbDecryptAvx2Code) (n := 1048) 2 [] (ecb_local .decrypt) ecbDecryptAvx2_scrubbed.body
     (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx2_sp .decrypt)) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (by lit_decide)
+    (VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem ecbDecryptAvx2_spSafe : Impl.TripleDes.X86_64.Fn.ecbDecryptAvx2.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx2_sp .decrypt)))
+  VG.X86_64.Scrub.framedRec_spSafe (scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.avx2_sp .decrypt)))
 
 /-- `Spec.TripleDes.ecbDecryptApi`'s function as emitted (`Impl.TripleDes.X86_64.Fn.ecbDecryptSse`) meets its contract in
 constant time and returns without secret residue. -/
@@ -546,11 +568,14 @@ theorem ecbDecryptSse_scrubbed.body :
 
 /-- `ecbDecryptSse_scrubbed.body` in a frame with a record. -/
 theorem ecbDecryptSse_scrubbed :
-    VerifiedScrubbed target Impl.TripleDes.X86_64.Fn.ecbDecryptSse (Spec.TripleDes.ecbDecryptApi.contract X86_64.abi 1064) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := ecbDecryptSseCode) (n := 1048) ecbDecryptSse_scrubbed.body (ecbOut .decrypt)
+    VerifiedScrubbed target Impl.TripleDes.X86_64.Fn.ecbDecryptSse
+      (Spec.TripleDes.ecbContract X86_64.abi .decrypt (1048 + 8 * 2 + 16)) 0 :=
+  VG.X86_64.Scrub.framedRec_scrubKs (Kf := fun n => Spec.TripleDes.ecbContract X86_64.abi .decrypt n)
+    (c := ecbDecryptSseCode) (n := 1048) 2 [] (ecb_local .decrypt) ecbDecryptSse_scrubbed.body
     (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.sse_sp .decrypt)) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (by lit_decide)
+    (VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem ecbDecryptSse_spSafe : Impl.TripleDes.X86_64.Fn.ecbDecryptSse.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.sse_sp .decrypt)))
+  VG.X86_64.Scrub.framedRec_spSafe (scrubKs_spSafe (Proof.TripleDes.X86_64.ecb_spSafeU (EcbCall.sse_sp .decrypt)))
 end VG.Proof.TripleDes.X86_64.Scrub
