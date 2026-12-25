@@ -988,7 +988,7 @@ SYM(vg_inv4_new):
 	and x10, x10, x9
 	adcs x5, x5, x10
 	adc x6, x6, xzr
-	asr x9, x8, #63
+	asr x9, x6, #63
 	ldr x10, [x0, #2568]
 	and x10, x10, x9
 	adds x2, x2, x10
@@ -1011,7 +1011,7 @@ SYM(vg_inv4_new):
 	ldr x10, [x0, #2592]
 	sbcs x5, x5, x10
 	sbc x6, x6, xzr
-	asr x9, x8, #63
+	asr x9, x6, #63
 	ldr x10, [x0, #2568]
 	and x10, x10, x9
 	adds x2, x2, x10
@@ -1264,7 +1264,7 @@ SYM(vg_inv5_new):
 	and x10, x10, x9
 	adcs x6, x6, x10
 	adc x7, x7, xzr
-	asr x9, x8, #63
+	asr x9, x7, #63
 	ldr x10, [x0, #3192]
 	and x10, x10, x9
 	adds x2, x2, x10
@@ -1292,7 +1292,7 @@ SYM(vg_inv5_new):
 	ldr x10, [x0, #3224]
 	sbcs x6, x6, x10
 	sbc x7, x7, xzr
-	asr x9, x8, #63
+	asr x9, x7, #63
 	ldr x10, [x0, #3192]
 	and x10, x10, x9
 	adds x2, x2, x10
@@ -1867,7 +1867,7 @@ SYM(vg_inv8_new):
 	and x10, x10, x9
 	adcs x11, x11, x10
 	adc x12, x12, xzr
-	asr x9, x8, #63
+	asr x9, x12, #63
 	ldr x10, [x0, #5104]
 	and x10, x10, x9
 	adds x2, x2, x10
@@ -1910,7 +1910,7 @@ SYM(vg_inv8_new):
 	ldr x10, [x0, #5160]
 	sbcs x11, x11, x10
 	sbc x12, x12, xzr
-	asr x9, x8, #63
+	asr x9, x12, #63
 	ldr x10, [x0, #5104]
 	and x10, x10, x9
 	adds x2, x2, x10
@@ -2203,7 +2203,7 @@ SYM(vg_inv9_new):
 	and x10, x10, x9
 	adcs x12, x12, x10
 	adc x13, x13, xzr
-	asr x9, x8, #63
+	asr x9, x13, #63
 	ldr x10, [x0, #5728]
 	and x10, x10, x9
 	adds x2, x2, x10
@@ -2251,7 +2251,7 @@ SYM(vg_inv9_new):
 	ldr x10, [x0, #5792]
 	sbcs x12, x12, x10
 	sbc x13, x13, xzr
-	asr x9, x8, #63
+	asr x9, x13, #63
 	ldr x10, [x0, #5728]
 	and x10, x10, x9
 	adds x2, x2, x10

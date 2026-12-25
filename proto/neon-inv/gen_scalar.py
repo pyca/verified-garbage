@@ -150,9 +150,9 @@ def inv(N):
             else:
                 e(f"{'sbc' if sub else 'adc'} {r}, {r}, xzr")
     addm("x9")
-    e("asr x9, x8, #63"); addm("x9")
+    e(f"asr x9, {regs[-1]}, #63"); addm("x9")
     addm(None, sub=True)
-    e("asr x9, x8, #63"); addm("x9")
+    e(f"asr x9, {regs[-1]}, #63"); addm("x9")
     for i, r in enumerate(regs[:N]): e(f"str {r}, [x0, #{ACC + 8 * i}]")
     for i, r in enumerate(SAVED): e(f"ldr {r}, [x0, #{SAVE + 8 * i}]")
     e("ldp x29, x30, [sp], #16")
