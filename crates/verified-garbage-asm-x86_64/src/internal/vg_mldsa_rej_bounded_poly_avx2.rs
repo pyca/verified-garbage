@@ -11,7 +11,80 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_rej_bounded_poly_avx2() {
     core::arch::naked_asm!(
-        r#".base64 "g/4C"
+        r#"cmp r8d, 0
+je 299f
+vmovdqu64 zmm7, zmmword ptr [rip + 290f]
+vmovdqu64 zmm6, zmmword ptr [rip + 291f]
+vmovdqu64 zmm5, zmmword ptr [rip + 292f]
+vpbroadcastd zmm4, dword ptr [rip + 293f]
+vpbroadcastd zmm3, dword ptr [rip + 293f + 4]
+vpbroadcastw zmm2, word ptr [rip + 293f + 8]
+cmp esi, 2
+jne 294f
+vpbroadcastw zmm2, word ptr [rip + 293f + 10]
+294:
+lea r9, [rcx + 840]
+lea r11, [rcx + 1112]
+xor r10d, r10d
+295:
+vmovdqu xmm0, xmmword ptr [r9]
+add r9, 16
+vpermq zmm0, zmm6, zmm0
+vpshufb zmm0, zmm0, zmm5
+vpsrlvw zmm0, zmm0, zmm4
+vpandd zmm0, zmm0, zmm3
+vpcmpuw k1, zmm0, zmm2, 1
+vpcompressw zmm1 {{k1}} {{z}}, zmm7
+kmovd eax, k1
+popcnt eax, eax
+vpermw zmm0, zmm1, zmm0
+vmovdqu64 zmmword ptr [rcx + r10*2 + 1384], zmm0
+add r10, rax
+cmp r10, 256
+jae 296f
+cmp r9, r11
+jb 295b
+jmp 298f
+296:
+vpbroadcastd zmm2, esi
+vpbroadcastd zmm3, dword ptr [rip + 293f + 12]
+vbroadcasti32x4 zmm4, xmmword ptr [rip + 293f + 16]
+xor eax, eax
+297:
+vpmovzxwd zmm1, ymmword ptr [rcx + rax + 1384]
+cmp esi, 2
+jne 289f
+vpshufb zmm1, zmm4, zmm1
+vpslld zmm1, zmm1, 24
+vpsrld zmm1, zmm1, 24
+289:
+vpsubd zmm1, zmm2, zmm1
+vpsrad zmm0, zmm1, 31
+vpandd zmm0, zmm0, zmm3
+vpaddd zmm0, zmm0, zmm1
+vmovdqu64 zmmword ptr [rdx + rax*2], zmm0
+add rax, 32
+cmp rax, 512
+jne 297b
+mov eax, 1
+vzeroupper
+ret
+.p2align 6
+290:
+.short 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+291:
+.quad 0,0,0,0,1,1,1,1
+292:
+.quad 0x8001800180008000,0x8003800380028002,0x8005800580048004,0x8007800780068006,0x8001800180008000,0x8003800380028002,0x8005800580048004,0x8007800780068006
+293:
+.long 0x00040000, 0x000f000f
+.short 9, 15
+.long 8380417
+.byte 0,1,2,3,4,0,1,2,3,4,0,1,2,3,4,0
+298:
+vzeroupper
+299:
+.base64 "g/4C"
 je 20f
 .base64 "QYP4AEiJmegHAABMibnwBwAATImh+AcAAEiJy0mJ10iJ+UG4QgAAAA=="
 je 22f
