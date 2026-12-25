@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.ESym
 import VerifiedGarbage.Proof.P256.X86_64.Ifma.Sym
 import VerifiedGarbage.Proof.Framework.X86_64.Avx512
 import VerifiedGarbage.Proof.Framework.X86_64.StraightY
+import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Proof.Fe48.X86_64.Slots
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 public import VerifiedGarbage.Proof.Fe48.X86_64.LimbLoop
@@ -558,6 +559,96 @@ theorem masks_ok {s : State} {v : Nat} (hv64 : v < 64) (hrd : InRegions (s.rd ++
     · rw [hu.kreg, setReg_kreg, h4.kreg]; exact ko1 kr hk
     · rw [hu.gpr, setR_gpr, ite_eq_right e, h4.gpr]; exact g1 r a b c
     · rw [hE' _ (by omega) q hq]; exact hv' u' (List.mem_range.2 hu') q hq
+
+/-! ## A limb's values, from the memory before the lookup -/
+
+theorem ea_rbM (s : State) (o j : Nat) :
+    s.ea (rbM ((32 * j : Nat) : Int) (at_ .r11 o)) = s.gpr .rdi + BitVec.ofNat 64 (o + 32 * j) := by
+  simp only [State.ea, rbM, at_]
+  rw [show ((o : Int) + ((32 * j : Nat) : Int)) = ((o + 32 * j : Nat) : Int) by omega, BitVec.ofInt_natCast]
+
+theorem off_sep (W : Addr) {a d n : Nat} (ha : a < 2 ^ 20) (hd : d < 2 ^ 20) (hn : n ≤ 8) (h : d + 32 * n ≤ a ∨ a < d) :
+    ¬ ((W + BitVec.ofNat 64 a) - (W + BitVec.ofNat 64 d)).toNat < 32 * n := by
+  have := W.isLt
+  simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
+  omega
+
+/-- Memory `m'` is `m` but in the first `n` limbs (32 bytes each) of the slot at `W + d`. -/
+def Out (W : Addr) (d n : Nat) (m m' : Mem) : Prop :=
+  ∀ x, ¬ (x - (W + BitVec.ofNat 64 d)).toNat < 32 * n → m' x = m x
+
+theorem readW_off {W : Addr} {d n : Nat} {m m' : Mem} (hO : Out W d n m m') {a w : Nat} (hd : d < 2 ^ 20) (hn : n ≤ 8)
+    (ha : a + w / 8 ≤ 2 ^ 20) (h : d + 32 * n ≤ a ∨ a + w / 8 ≤ d) :
+    m'.readW (W + BitVec.ofNat 64 a) w = m.readW (W + BitVec.ofNat 64 a) w :=
+  Mem.readW_congr fun i hi => hO (W + BitVec.ofNat 64 a + BitVec.ofNat 64 i) (by
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add]; exact off_sep W (by omega) hd hn (by omega))
+
+theorem scanQ_congr {M M' X : Nat → Nat → BitVec 64} (hM : ∀ t q, q < 4 → M t q = M' t q) (a : Nat → BitVec 64)
+    (l : List Nat) {q : Nat} (hq : q < 4) : scanQ M X a l q = scanQ M' X a l q := by
+  have e : (fun c t => c ||| (M t q &&& X t q)) = fun c t => c ||| (M' t q &&& X t q) := by
+    funext c t; rw [hM t q hq]
+  unfold scanQ; rw [e]
+
+theorem redQ_congr {M M' X : Nat → Nat → BitVec 64} (hM : ∀ t q, q < 4 → M t q = M' t q) (a : Nat → BitVec 64)
+    (l : List Nat) {q : Nat} (hq : q < 4) : redQ (scanQ M X a l) q = redQ (scanQ M' X a l) q := by
+  unfold redQ
+  rw [scanQ_congr hM a l hq, scanQ_congr hM a l (VG.Proof.Poly1305.X86_64.Avx2.sel4_lt _ _),
+    scanQ_congr hM a l (VG.Proof.Poly1305.X86_64.Avx2.sel4_lt _ _), scanQ_congr hM a l (VG.Proof.Poly1305.X86_64.Avx2.sel4_lt _ _)]
+
+/-- The slot `d` lies apart from the table's slots and from the constants. -/
+def SepOk (d : Nat) : Prop :=
+  d + 256 ≤ 2 ^ 20 ∧ CS + 256 ≤ d ∧ ∀ t < 8, ((tab.getD t (0, 0)).1 + 256 ≤ d ∨ d + 256 ≤ (tab.getD t (0, 0)).1) ∧
+    ((tab.getD t (0, 0)).2 + 256 ≤ d ∨ d + 256 ≤ (tab.getD t (0, 0)).2) ∧ (tab.getD t (0, 0)).1 + 256 ≤ 2 ^ 20 ∧
+    (tab.getD t (0, 0)).2 + 256 ≤ 2 ^ 20
+
+/-- Quadword `q` of limb `j` of the slot after the lookup of entry `idx` (negated where `neg`), from the memory `m`
+before it. -/
+def limbV (m : Mem) (W : Addr) (d idx : Nat) (neg : Bool) (j q : Nat) : BitVec 64 :=
+  if q = 2 then m.readW (W + BitVec.ofNat 64 ((tab.getD (idx / 4) (0, 0)).1 + 32 * j + 8 * (idx % 4))) 64
+  else if q = 3 then
+    (if neg then m.readW (W + BitVec.ofNat 64 (CS + 8 + 32 * j)) 64 -
+        m.readW (W + BitVec.ofNat 64 ((tab.getD (idx / 4) (0, 0)).2 + 32 * j + 8 * (idx % 4))) 64
+     else m.readW (W + BitVec.ofNat 64 ((tab.getD (idx / 4) (0, 0)).2 + 32 * j + 8 * (idx % 4))) 64)
+  else m.readW (W + BitVec.ofNat 64 (d + 32 * j + 8 * q)) 64
+
+theorem bit4 : (4 : BitVec 64).getLsbD 0 = false ∧ (4 : BitVec 64).getLsbD 1 = false ∧ (4 : BitVec 64).getLsbD 2 = true ∧
+    (4 : BitVec 64).getLsbD 3 = false := by decide
+theorem bit8 : (8 : BitVec 64).getLsbD 0 = false ∧ (8 : BitVec 64).getLsbD 1 = false ∧ (8 : BitVec 64).getLsbD 2 = false ∧
+    (8 : BitVec 64).getLsbD 3 = true := by decide
+
+theorem limb_val {m : Mem} {W : Addr} {s : State} {d j n idx : Nat} {neg : Bool} {M : Nat → Nat → BitVec 64}
+    (hj : n ≤ j) (hj8 : j < 8) (hidx : idx < 32) (hM : ∀ t q, q < 4 → M t q = oneHot idx t q)
+    (h4 : s.kreg .k4 = 4) (h5 : s.kreg .k5 = 8) (h7 : (s.kreg .k7).getLsbD 3 = neg) (hg : s.gpr .rdi = W)
+    (hO : Out W d n m s.mem) (hS : SepOk d) {q : Nat} (hq : q < 4) :
+    limbQ s ((32 * j : Nat) : Int) d M q = limbV m W d idx neg j q := by
+  obtain ⟨hd, hc, ht⟩ := hS
+  have hi4 : idx / 4 < 8 := by omega
+  have hm4 : idx % 4 < 4 := Nat.mod_lt _ (by decide)
+  have rx : tabX s ((32 * j : Nat) : Int) (idx / 4) (idx % 4) =
+      m.readW (W + BitVec.ofNat 64 ((tab.getD (idx / 4) (0, 0)).1 + 32 * j + 8 * (idx % 4))) 64 := by
+    rw [tabX, ea_rbM, hg, BitVec.add_assoc, ← BitVec.ofNat_add]
+    exact readW_off hO (by omega) (by omega) (by have := (ht _ hi4).2.2.1; omega) (by have := (ht _ hi4).1; omega)
+  have rn : tabN s ((32 * j : Nat) : Int) (idx / 4) (idx % 4) =
+      m.readW (W + BitVec.ofNat 64 ((tab.getD (idx / 4) (0, 0)).2 + 32 * j + 8 * (idx % 4))) 64 := by
+    rw [tabN, ea_rbM, hg, BitVec.add_assoc, ← BitVec.ofNat_add]
+    exact readW_off hO (by omega) (by omega) (by have := (ht _ hi4).2.2.2; omega) (by have := (ht _ hi4).2.1; omega)
+  have rb : s.mem.readW (s.ea (rbM ((32 * j : Nat) : Int) (at_ .r11 (CS + 8)))) 64 =
+      m.readW (W + BitVec.ofNat 64 (CS + 8 + 32 * j)) 64 := by
+    rw [ea_rbM, hg]
+    exact readW_off hO (by omega) (by omega) (by unfold CS at hc ⊢; omega) (by unfold CS at hc ⊢; omega)
+  have ro : ∀ q < 2, s.mem.readW (s.ea (rbM ((32 * j : Nat) : Int) (at_ .r11 d)) + BitVec.ofNat 64 (8 * q)) 64 =
+      m.readW (W + BitVec.ofNat 64 (d + 32 * j + 8 * q)) 64 := fun q hq => by
+    rw [ea_rbM, hg, BitVec.add_assoc, ← BitVec.ofNat_add]
+    exact readW_off hO (by omega) (by omega) (by omega) (by omega)
+  unfold limbQ limbV
+  rw [h4, h5]
+  rcases (by omega : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3) with rfl | rfl | rfl | rfl
+  · simp only [bit4, bit8, Bool.false_eq_true, ↓reduceIte, Nat.reduceEqDiff, ro 0 (by decide)]
+  · simp only [bit4, bit8, Bool.false_eq_true, ↓reduceIte, Nat.reduceEqDiff, ro 1 (by decide)]
+  · simp only [bit4, bit8, Bool.false_eq_true, ↓reduceIte]
+    rw [redQ_congr hM _ _ (by decide), pick _ hidx (.inl rfl), rx]
+  · simp only [bit8, ↓reduceIte, Nat.reduceEqDiff, h7]
+    rw [redQ_congr hM _ _ (by decide), pick _ hidx (.inr rfl), rn, rb]
 
 end Limb
 
