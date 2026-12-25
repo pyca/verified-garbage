@@ -6,7 +6,7 @@ macro_rules! lib{($f:ident,$v:ident)=>{fn $f()->Vec<(String,F)>{let mut r:Vec<(S
  macro_rules! dsa{($n:expr,$m:ident,$sk:ident,$vk:ident)=>{{use $v::$m::*;let mut i=0;r.push((format!("dsa{}-keygen",$n),Box::new(move||{let k=$sk::from_seed(&sd(&mut i));black_box(&k);})));
   let k=$sk::from_seed(&[7;32]).unwrap();let pk=k.verifying_key().as_bytes().clone();let sg=k.sign_deterministic(&[1,0,0,0],b"").unwrap();let mut a=0u32;
   r.push((format!("dsa{}-sign",$n),Box::new(move||{a=(a+1)%16;black_box(k.sign_deterministic(&a.to_le_bytes(),b"").unwrap());})));
-  r.push((format!("dsa{}-verify",$n),Box::new(move||{$vk::from_bytes(black_box(&pk)).verify(&[1,0,0,0],b"",&sg).unwrap()})));}}}
+  let(k2,p2)=($sk::from_seed(&[7;32]).unwrap(),pk.clone());let big=vec![7u8;16384];let s2=k2.sign_deterministic(&big,b"").unwrap();r.push((format!("dsa{}-verify",$n),Box::new(move||{$vk::from_bytes(black_box(&pk)).verify(&[1,0,0,0],b"",&sg).unwrap()})));r.push((format!("dsa{}-verify16k",$n),Box::new(move||{$vk::from_bytes(black_box(&p2)).verify(&big,b"",&s2).unwrap()})));}}}
  macro_rules! kem{($n:expr,$m:ident,$dk:ident,$ek:ident)=>{{use $v::$m::*;r.push((format!("kem{}-keygen",$n),Box::new(||{let k=$dk::from_seed(&[7;64]);black_box(&k);})));
   let k=$dk::from_seed(&[7;64]).unwrap();let ek=k.encapsulation_key().as_bytes().clone();let (_,ct)=k.encapsulation_key().encapsulate().unwrap();
   r.push((format!("kem{}-encaps",$n),Box::new(move||{black_box($ek::from_bytes(black_box(&ek)).unwrap().encapsulate().unwrap());})));

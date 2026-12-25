@@ -34,9 +34,9 @@ call {vg_mldsa44_verify_with_cache_shared}
 21:
 .base64 "ww=="
 .p2align 6"#,
-        vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch_avx512,
+        vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch_avx512,
+        vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch_avx512,
         vg_mldsa44_verify_with_cache_shared = sym crate::mldsa44::vg_mldsa44_verify_with_cache_shared::vg_mldsa44_verify_with_cache_shared,
     )
 }
