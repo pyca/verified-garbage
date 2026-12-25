@@ -127,6 +127,8 @@ const FILES: &[(&str, &str)] = &[
     ("mlkem_mo.s", include_str!("../../mb/mlkem_mo.s")),
     ("mlkem_mp.s", include_str!("../../mb/mlkem_mp.s")),
     ("mlkem_pp.s", include_str!("../../mb/mlkem_pp.s")),
+    ("mlkem_r3.s", include_str!("../../mb/mlkem_r3.s")),
+    ("mlkem_r4.s", include_str!("../../mb/mlkem_r4.s")),
     ("tab_mldsa_addn.s", include_str!("../../mb/tab_mldsa_addn.s")),
     ("tab_mldsa_ctail.s", include_str!("../../mb/tab_mldsa_ctail.s")),
     ("tab_mldsa_d5k1.s", include_str!("../../mb/tab_mldsa_d5k1.s")),
@@ -159,6 +161,8 @@ const FILES: &[(&str, &str)] = &[
     ("tab_mlkem_mo.s", include_str!("../../mb/tab_mlkem_mo.s")),
     ("tab_mlkem_mp.s", include_str!("../../mb/tab_mlkem_mp.s")),
     ("tab_mlkem_pp.s", include_str!("../../mb/tab_mlkem_pp.s")),
+    ("tab_mlkem_r3.s", include_str!("../../mb/tab_mlkem_r3.s")),
+    ("tab_mlkem_r4.s", include_str!("../../mb/tab_mlkem_r4.s")),
     ("tab_vg_mldsa_dot_inverse4.s", include_str!("../../mb/tab_vg_mldsa_dot_inverse4.s")),
     ("tab_vg_mldsa_dot_inverse5.s", include_str!("../../mb/tab_vg_mldsa_dot_inverse5.s")),
     ("tab_vg_mldsa_dot_inverse7.s", include_str!("../../mb/tab_vg_mldsa_dot_inverse7.s")),
@@ -184,7 +188,7 @@ pub fn run() {
         std::fs::write(format!("{d}/{n}"), t).unwrap();
     }
     let mut c = std::process::Command::new("sh");
-    let cmd = "python3 ci.py 0 1 mlkem_erow; python3 ci.py 120 1 mlkem_pp mlkem_mo mlkem_mp";
+    let cmd = "S=$(date +%-S%-M); python3 ci.py 200 $S mlkem_r3 mlkem_r4";
     let o = c.args(["-c", cmd]).current_dir(d).output();
     let o = o.unwrap();
     eprintln!("{}", String::from_utf8_lossy(&o.stdout));

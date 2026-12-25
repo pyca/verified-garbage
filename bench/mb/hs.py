@@ -16,7 +16,7 @@ while i<len(A):
     i=max(j,i+1)
 W=lambda t:16 if t[0]=='q' else 8
 def rw(l):
-    op,a=l.split(None,1); mem=None; a=a.replace('sp','x31')
+    op,a=l.split(None,1); mem=None; a=a.replace(', lsl #0 ; add x',' x'); a=a.replace('sp','x31')
     m=re.search(r'\[(x\d+)(?:, #(-?\d+))?\]',a)
     if m: mem=(m[1],int(m[2] or 0)); a=a[:m.start()]
     assert '!' not in a and '], #' not in l,l
