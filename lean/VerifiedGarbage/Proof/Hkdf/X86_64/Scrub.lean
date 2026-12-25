@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.X86_64.TableFill
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+public import VerifiedGarbage.Proof.Framework.X86_64.GoForwardTables
 public import VerifiedGarbage.Proof.HashTable.Basic
 public import VerifiedGarbage.Proof.Hkdf.Common
 public import VerifiedGarbage.Proof.Hkdf.X86_64.Expand
@@ -255,6 +256,11 @@ open Extract (extractR xStack)
 abbrev specExtract (vs : List MdHash) : Contract isa :=
   Spec.Hkdf.extractContract (X86_64.abi.withTables Spec.Hkdf.extractSig [("hmac", tables vs)]) xStack
 
+/-- The contract with 32 more bytes of stack: a frame record in Go's shape
+and a forwarding call (`Impl.Hkdf.X86_64.Fn.extract`). -/
+abbrev specExtractF (vs : List MdHash) : Contract isa :=
+  Spec.Hkdf.extractContract (X86_64.abi.withTables Spec.Hkdf.extractSig [("hmac", tables vs)]) (xStack + 32)
+
 /-- The table's index, as the table of `w` holds it, at the stack argument. -/
 abbrev IdxA (w : MdHash) (s : State) : Prop :=
   s.mem.readW (stackArg s 0 + BitVec.ofNat 64 24) 64 = BitVec.ofNat 64 (Spec.HashTable.index w.mgf.G)
@@ -395,6 +401,42 @@ theorem extractSat_arg (vs : List MdHash) (w : MdHash) : stackArg (extractSat vs
     Proof.HmacTable.X86_64.put6_below (by decide), Mem.readW_writeW_self64]
 
 theorem extract_sat (hO : OK vs) (hS : Streams vs) : ∃ s, (specExtract vs).pre s := by
+  obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
+  have hD : w.H.D ≤ 64 := by have := w.ok.hDN; have := w.ok.N_le; omega_arith
+  have hD0 : 0 < w.H.D := w.ok.hD0
+  refine ⟨extractSat vs w, ?_⟩
+  sig_pre [Spec.Hkdf.extractContract, Spec.Hkdf.extractSig, Spec.Hkdf.extractPre,
+    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
+    X86_64.abi, X86_64.argRegs, stackBelow, xStack, xFr, xWork, work, String.reduceEq, Option.map_some,
+    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', tableRegion_eq,
+    List.append_nil, names_eq, List.range, List.range.loop]
+  simp only [extractSat_arg, extractSat_argAddr]
+  have hheld : Abi.tableHeld 64 (extractSat vs w).mem 0x300000 (FnTable.words isa (extractSat vs w) (tableOf w)) := by
+    rw [Proof.HmacTable.X86_64.words_tableOf]
+    exact put6_held (ws := [symT vs w.H.hmacInitAnyN, symT vs w.H.updN, symT vs w.H.hmacFinN,
+      BitVec.ofNat 64 (Spec.HashTable.index w.mgf.G), BitVec.ofNat 64 w.mgf.G.len,
+      BitVec.ofNat 64 (Spec.HmacTable.blockSize w.mgf.G)]) rfl
+  have hh := held_tableOf hheld
+  have hG : Spec.HmacTable.hashAt 64 (extractSat vs w).mem 0x300000 = some w.mgf.G := hashAt_tableOf hh.2.1
+  have h9 : ((extractSat vs w).gpr .r9).toNat = w.H.D := by
+    show (BitVec.ofNat 64 w.H.D).toNat = _; rw [BitVec.toNat_ofNat]; omega_using [hD]
+  simp only [extractSat] at hG h9 ⊢
+  simp only [h9]
+  sig_and_intros
+  all_goals first
+    | decide
+    | rfl
+    | exact ⟨tableOf w, List.mem_map_of_mem hv, hheld⟩
+    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
+    | exact Region.disjoint_of_sep (by
+        simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega)
+    | bv_omega
+    | (intro H hH
+       obtain rfl := Option.some.inj (hH.symm.trans hG)
+       exact ⟨by rw [w.mgf.len], by rw [hmac_of hS hv]; rfl⟩)
+
+/-- `extract_sat`, with 32 more bytes of stack. -/
+theorem extract_satF (hO : OK vs) (hS : Streams vs) : ∃ s, (specExtractF vs).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   have hD : w.H.D ≤ 64 := by have := w.ok.hDN; have := w.ok.N_le; omega_arith
   have hD0 : 0 < w.H.D := w.ok.hD0
@@ -732,22 +774,6 @@ theorem key_spSafe (vs : List MdHash) :
 
 /-! ## `vg_hkdf_extract` -/
 
-/-- `extract`'s postcondition reads the memory on return only within `prk`
-(of `prk_len` bytes, the digest length, by the precondition). -/
-theorem extractOut (vs : List MdHash) :
-    PostOut (Proof.Hkdf.X86_64.specExtract vs) (Spec.Hkdf.extractSig.retBits 64) :=
-  postOut_of_local_pre (ScrubAbi.plain.tables _ _) fun vs m m₁ m₂ r hlen hpre hb h => by
-    match vs, hlen with
-    | [salt, sl, ikm, il, prk, pl, hm], _ =>
-      simp only [Spec.Hkdf.extractSig, Sig.bufs, List.mem_cons, forall_eq_or_imp, Elem.size, Nat.mul_one] at hb
-      intro H F hH hF
-      obtain ⟨hpl, -⟩ := hpre H hH
-      have := h H F hH hF
-      refine (Proof.Sha256.Stream.bytesAt_congr fun i hi => (hb.2.2.1 _ ?_).symm).trans this
-      have hpl' : pl.toNat = H.len := hpl
-      exact Offset.contains_base _ (by omega_using [hpl', hi]) (by
-        have := pl.isLt; omega_using [hpl', hi, this])
-
 theorem extract_tfill {vs : List MdHash} (hv : ∀ w ∈ vs, HmacUp w) :
     TFill 24 (names vs) (Impl.Hkdf.X86_64.extract stubFns) (Impl.Hkdf.X86_64.extract (fnsOf vs)) := by
   have hI := (fnsOf_up hv).1
@@ -766,22 +792,90 @@ theorem extract_sp (vs : List MdHash) :
     Impl.Hkdf.X86_64.tcall, Code.all, h0, h1, h2, Bool.and_true]
   rfl
 
+/-- The hash function a table names is read from its 48 bytes. -/
+theorem hashAt_congr {m₁ m₂ : Mem} {p : Addr} (h : ∀ a, (⟨p, 48⟩ : Region).Contains a 1 → m₁ a = m₂ a) :
+    Spec.HmacTable.hashAt 64 m₁ p = Spec.HmacTable.hashAt 64 m₂ p := by
+  unfold Spec.HmacTable.hashAt
+  rw [Mem.readW_congr (m := m₁) (m' := m₂) fun j hj => ?_]
+  rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+  exact h _ (Offset.contains_base p (by unfold Spec.HmacTable.fns; omega_using [hj]) (by
+    unfold Spec.HmacTable.fns; omega_using [hj]))
+
+theorem tableOf_words (w : MdHash) :
+    (VG.Proof.HmacTable.X86_64.tableOf w).fns.length + (VG.Proof.HmacTable.X86_64.tableOf w).data.length = 6 := by
+  simp [VG.Proof.HmacTable.X86_64.tableOf, Spec.HmacTable.dataOf, Spec.HashTable.dataOf]
+
+/-- The table's region in `extract`'s contract: its 48 bytes. -/
+theorem extract_lists {m : Mem} {salt sl ikm il prk pl hm : BitVec 64} :
+    Sig.lists 64 m Spec.Hkdf.extractSig.params [salt, sl, ikm, il, prk, pl, hm] = [⟨hm, 48⟩] := rfl
+
+/-- `extract`'s tables' words lie in the table's region. -/
+theorem extract_tabsIn (vs : List MdHash) : TabsIn Spec.Hkdf.extractSig [("hmac", tables vs)] := by
+  intro xs m hl t ht p hp T hT
+  match xs, hl with
+  | [salt, sl, ikm, il, prk, pl, hm], _ =>
+    simp only [List.mem_singleton] at ht
+    subst ht
+    have hp' : hm = p := Option.some.inj hp
+    subst hp'
+    obtain ⟨w, -, rfl⟩ := List.mem_map.mp hT
+    refine ⟨⟨hm, 48⟩, by rw [extract_lists]; exact List.mem_singleton_self _, fun i hi => ?_⟩
+    rw [tableOf_words] at hi
+    exact Offset.contains_base hm (by omega_using [hi]) (by omega_using [hi])
+
 /-- `vg_hkdf_extract` as emitted, cleanup included (`Impl.Hkdf.X86_64.Fn.extract`),
 with the tables of `vs`: it meets its contract in constant time and returns
-without secret residue. -/
+without secret residue. Its code runs as an internal function called by a
+forwarding call inside a frame record in Go's shape
+(`goVerifiedScrubbedForwardTabsUp`); its pre- and postconditions read the
+memory on entry only within the salt, the input keying material, `prk` and
+the table, and on return only within `prk`. -/
 theorem extract_scrubbed {vs : List MdHash} (hO : OK vs) (hS : Streams vs) (hv : ∀ w ∈ vs, HmacUp w) :
-    VerifiedScrubbed target (Impl.Hkdf.X86_64.Fn.extract (fnsOf vs)) (Proof.Hkdf.X86_64.specExtract vs) 0 :=
-  verifiedScrubbedAllUpFill (api := Spec.Hkdf.extractApi)
-    { tables := [("hmac", tables vs)]
-      code := Impl.Hkdf.X86_64.extract (fnsOf vs)
-      contract := Proof.Hkdf.X86_64.specExtract vs
-      verified := Proof.Hkdf.X86_64.extract_spec hO hS
-      spSafe := extract_sp vs }
-    (extractOut vs) (extract_tfill hv) (fun _ h => mem_tableFns h)
+    VerifiedScrubbed target (Impl.Hkdf.X86_64.Fn.extract (fnsOf vs)) (Proof.Hkdf.X86_64.specExtractF vs) 0 := by
+  have h := Proof.Hkdf.X86_64.extract_spec hO hS
+  have hsat := Proof.Hkdf.X86_64.extract_satF hO hS
+  unfold Proof.Hkdf.X86_64.specExtract Spec.Hkdf.extractContract at h
+  unfold Proof.Hkdf.X86_64.specExtractF Spec.Hkdf.extractContract at hsat ⊢
+  refine goVerifiedScrubbedForwardTabsUp (lm := Impl.Scrub.X86_64.loopMin) (stack := Extract.xStack) (bytes := 8)
+    h (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (extract_sp vs) (extract_tfill hv)
+    (fun _ h => mem_tableFns h) ?_ ?_ ?_ (extract_tabsIn vs) hsat
+  · intro xs m₁ m₂ hl _ hr hp
+    match xs, hl with
+    | [salt, sl, ikm, il, prk, pl, hm], _ =>
+      rw [show abi.ptrBits = 64 from rfl, extract_lists] at hr
+      have hH := hashAt_congr fun a ha => hr _ (List.mem_singleton_self _) a ha
+      intro H hH'
+      exact hp H (hH.trans hH')
+  · intro xs m₁ m₂ m' r hl hb hr h
+    match xs, hl with
+    | [salt, sl, ikm, il, prk, pl, hm], _ =>
+      rw [show abi.ptrBits = 64 from rfl, extract_lists] at hr
+      simp only [Spec.Hkdf.extractSig, Sig.bufs, List.mem_cons, forall_eq_or_imp, Elem.size, Nat.mul_one] at hb
+      have hH := hashAt_congr fun a ha => hr _ (List.mem_singleton_self _) a ha
+      intro H F hH' hF
+      rw [h H F (hH.trans hH') hF]
+      congr 1
+      · exact Proof.Sha256.Stream.bytesAt_congr fun i hi => by
+          have hi' : i < sl.toNat := hi
+          exact hb.1 _ (Offset.contains_base _ (by omega_using [hi']) (by have := sl.isLt; omega_using [hi', this]))
+      · exact Proof.Sha256.Stream.bytesAt_congr fun i hi => by
+          have hi' : i < il.toNat := hi
+          exact hb.2.1 _ (Offset.contains_base _ (by omega_using [hi']) (by have := il.isLt; omega_using [hi', this]))
+  · intro xs m m₁ m₂ r hlen hpre hb h
+    match xs, hlen with
+    | [salt, sl, ikm, il, prk, pl, hm], _ =>
+      simp only [Spec.Hkdf.extractSig, Sig.bufs, List.mem_cons, forall_eq_or_imp, Elem.size, Nat.mul_one] at hb
+      intro H F hH hF
+      obtain ⟨hpl, -⟩ := hpre H hH
+      have := h H F hH hF
+      refine (Proof.Sha256.Stream.bytesAt_congr fun i hi => (hb.2.2.1 _ ?_).symm).trans this
+      have hpl' : pl.toNat = H.len := hpl
+      exact Offset.contains_base _ (by omega_using [hpl', hi]) (by
+        have := pl.isLt; omega_using [hpl', hi, this])
 
 theorem extract_spSafe (vs : List MdHash) :
     (Impl.Hkdf.X86_64.Fn.extract (fnsOf vs)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (extract_sp vs)
+  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (extract_sp vs)))
 
 /-! ## `vg_hkdf_expand` -/
 
@@ -860,7 +954,7 @@ theorem key_scrubbedV (hO : OK variants) :
 /-- `vg_hkdf_extract` as emitted, with the tables of the registrations'
 variants. -/
 theorem extract_scrubbedV (hO : OK variants) :
-    VerifiedScrubbed target (Impl.Hkdf.X86_64.Fn.extract (fnsOf variants)) (Proof.Hkdf.X86_64.specExtract variants) 0 :=
+    VerifiedScrubbed target (Impl.Hkdf.X86_64.Fn.extract (fnsOf variants)) (Proof.Hkdf.X86_64.specExtractF variants) 0 :=
   extract_scrubbed hO variants_streams Proof.HmacTable.X86_64.variants_up
 
 /-- `vg_hkdf_expand` as emitted, with the tables of the registrations'

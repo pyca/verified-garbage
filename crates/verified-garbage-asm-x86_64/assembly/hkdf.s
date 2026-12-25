@@ -71,51 +71,16 @@ vg_hkdf_key:
 	.p2align 6
 
 vg_hkdf_extract:
-	sub rsp, 3520
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
 	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], rbx
-	mov QWORD PTR [rsp+8], r14
-	mov QWORD PTR [rsp+16], r12
-	mov QWORD PTR [rsp+24], r13
-	mov rbx, rdx
-	mov r14, rcx
-	mov r12, r8
-	mov r13, QWORD PTR [rsp+3528]
-	mov rdx, rdi
-	mov rcx, rsi
-	mov rdi, rsp
-	add rdi, 32
-	mov rsi, rsp
-	add rsi, 224
-	mov r8, rsp
-	add r8, 416
-	mov r11, QWORD PTR [r13]
-	call r11
-	mov rdi, rsp
-	add rdi, 32
-	mov rsi, QWORD PTR [r13+40]
-	mov rdx, rbx
-	mov rcx, r14
-	mov r8, rsp
-	add r8, 416
-	mov r11, QWORD PTR [r13+8]
-	call r11
-	mov rdi, rsp
-	add rdi, 32
-	mov rsi, rsp
-	add rsi, 224
-	mov rdx, QWORD PTR [r13+40]
-	add rdx, r14
-	mov rcx, r12
-	mov r8, rsp
-	add r8, 416
-	mov r11, QWORD PTR [r13+16]
-	call r11
-	mov rbx, QWORD PTR [rsp]
-	mov r14, QWORD PTR [rsp+8]
-	mov r12, QWORD PTR [rsp+16]
-	mov r13, QWORD PTR [rsp+24]
-	add rsp, 3520
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov rax, QWORD PTR [rsp+32]
+	mov QWORD PTR [rsp], rax
+	call {vg_hkdf_extract_body}
+	add rsp, 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -136,19 +101,20 @@ vg_hkdf_extract:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3544
+	sub rsp, 3560
 	test byte ptr [rsp], 0
 	mov ecx, 3520
 20:
+	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
 	sub ecx, 64
 	jne 20b
+	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 3544
+	add rsp, 3560
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -158,6 +124,8 @@ vg_hkdf_extract:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 

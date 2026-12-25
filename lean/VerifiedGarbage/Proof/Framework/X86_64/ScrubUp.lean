@@ -53,7 +53,7 @@ postcondition reads the memory on return only within the buffers (`hpost`)
 and the code leaves the same bytes in both runs in the rest of that stack
 (`hres`, which `RTaint` derives from its analysis). -/
 theorem Verified.scrubU {lm : Nat} {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : List Reg} {ks cs : List Nat}
-    (hA : ScrubAbi A)
+    (hA : ScrubAbiCore A)
     (h : Verified target c (sig.contract A pre post wa stack leak))
     (hsp : SpSafe c) (hd : c.x86_64Depth ≤ stack) (hcs : cs.sum = stack) (hst : stack + 8 < 2 ^ 64)
     (hv : ∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 8 = 0)

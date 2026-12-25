@@ -46,17 +46,20 @@ jne 20b
 /// * `prk_len` must be the digest length of the hash function `hmac` names.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `prk` must not overlap `salt`, `ikm`, `hmac` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `salt`, `ikm`, `prk` and `hmac` may overlap the return address on the stack or the 3552 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `salt`, `ikm`, `prk` and `hmac` may overlap the return address on the stack or the 3584 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hkdf_extract(salt: *const u8, salt_len: usize, ikm: *const u8, ikm_len: usize, prk: *mut u8, prk_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHswA0AAPYEJABIiRwkTIl0JAhMiWQkEEyJbCQYSInTSYnOTYnETIusJMgNAABIifpIifFIiedIg8cgSInmSIHG4AAAAEmJ4EmBwKABAABNi10AQf/TSInnSIPHIEmLdShIidpMifFJieBJgcCgAQAATYtdCEH/00iJ50iDxyBIieZIgcbgAAAASYtVKEwB8kyJ4UmJ4EmBwKABAABNi10QQf/TSIscJEyLdCQITItkJBBMi2wkGEiBxMANAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgezYDQAA9gQkALnADQAA"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+call {vg_hkdf_extract_body}
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7OgNAAD2BCQAucANAAA="
 20:
-.base64 "8w9/RAwI8w9/RAz48w9/RAzo8w9/RAzYg+lA"
+.base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 20b
-.base64 "8w9/RCQITIkcJEiBxNgNAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "8w9/RCQY8w9/RCQITIkcJEiBxOgNAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
+        vg_hkdf_extract_body = sym super::hkdf::vg_hkdf_extract_body::vg_hkdf_extract_body,
     )
 }
 
@@ -107,3 +110,7 @@ jne 26b
 .p2align 6"#,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_hkdf_extract_body.rs"]
+pub(crate) mod vg_hkdf_extract_body;
