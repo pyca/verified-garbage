@@ -121,8 +121,8 @@ theorem expandA_depth {P : Prims} {S : Nat} (hp : PrimsOk P S) (p : Params) :
   have hr : DLe (S/16) P.rejNTT := ⟨by have := hp.rejNTT.fd; omega_using [this], hp.rejNTT.nd⟩
   have h4 : DLe (S/16) P.rej3 := ⟨by have := hp.rej3.fd; omega_using [this], hp.rej3.nd⟩
   have hd : DLe (S/16) (Impl.MlDsa.AArch64.Sign.expandA P p) := by
-    unfold Impl.MlDsa.AArch64.Sign.expandA
-    dle_tac
+    unfold Impl.MlDsa.AArch64.Sign.expandA sampleAll sampleRest
+    split <;> dle_tac
   have := hd.le
   omega_using [this]
 
@@ -131,8 +131,8 @@ theorem expandA_noDit {P : Prims} {S : Nat} (hp : PrimsOk P S) (p : Params)  :
   have hr : DLe (S/16) P.rejNTT := ⟨by have := hp.rejNTT.fd; omega_using [this], hp.rejNTT.nd⟩
   have h4 : DLe (S/16) P.rej3 := ⟨by have := hp.rej3.fd; omega_using [this], hp.rej3.nd⟩
   have hd : DLe (S/16) (Impl.MlDsa.AArch64.Sign.expandA P p) := by
-    unfold Impl.MlDsa.AArch64.Sign.expandA
-    dle_tac
+    unfold Impl.MlDsa.AArch64.Sign.expandA sampleAll sampleRest
+    split <;> dle_tac
   exact hd.nd
 
 /-- Matrix expansion retains the immutable root tables without changing

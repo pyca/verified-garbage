@@ -111,14 +111,19 @@ def seedRho (j : Nat) : List Instr := lea .x10 .x26 (oRS4+34*j) ++ Impl.MlKem.AA
 /-- `ρ` to the three seed slots, which keep it through the calls. -/
 def rhoSlots : Prog isa := .block ((List.range 3).flatMap seedRho)
 
-/-- Entries `3g`, `3g + 1` and `3g + 2`. -/
-def sample3 (g : Nat) : Prog isa :=
-  .seq (setIdx3 p.ℓ (3*g))
+/-- Entries `e`, `e + 1` and `e + 2`. -/
+def sample3 (e : Nat) : Prog isa :=
+  .seq (setIdx3 p.ℓ e)
     (.seq (callAt ("vg_mldsa_rej_ntt_poly3"++P.pairSuffix) P.rej3
-      [(.x0,.ptr (sc oRS4)),(.x1,.ptr (pS (5+4*p.k+3*p.ℓ+3*g))),(.x2,.ptr (sc (oR4 p)))]) (.block and24))
+      [(.x0,.ptr (sc oRS4)),(.x1,.ptr (pS (5+4*p.k+3*p.ℓ+e))),(.x2,.ptr (sc (oR4 p)))]) (.block and24))
+
+/-- The entries that the batches of three leave: two of them take one more batch, which samples the entry before them
+again (three states at once cost no more than two one after the other). -/
+def sampleRest : Prog isa :=
+  if p.k*p.ℓ%3 = 2 then sample3 P p (p.k*p.ℓ-3) else seqR (sampleE P p) (3*(p.k*p.ℓ/3)) (p.k*p.ℓ%3)
 
 def sampleAll : Prog isa :=
-  .seq (seqR (sample3 P p) 0 (p.k*p.ℓ/3)) (seqR (sampleE P p) (3*(p.k*p.ℓ/3)) (p.k*p.ℓ%3))
+  .seq (seqR (fun g => sample3 P p (3*g)) 0 (p.k*p.ℓ/3)) (sampleRest P p)
 
 /-- `ρ` to the seed slots, and matrix expansion in batches of three. -/
 def expandA : Prog isa :=
