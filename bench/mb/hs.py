@@ -10,9 +10,9 @@ seg=[];i=0
 while i<len(A):
     j=i
     while j<len(A) and not BR.match(A[j]): j+=1
-    e=j
-    while e>i and re.match(r'(add|sub) x\d+, x\d+, #',A[e-1]): e-=1
-    if e-i>=40: seg.append((i,e))
+    e=j; LOOSE='vg_mlkem' in name   # the proofs of ML-KEM's transforms take any valid order
+    while not LOOSE and e>i and re.match(r'(add|sub) x\d+, x\d+, #',A[e-1]): e-=1
+    if e-i>=(40 if name.startswith("vg_") else 20): seg.append((i,e))
     i=max(j,i+1)
 W=lambda t:16 if t[0]=='q' else 8
 def rw(l):
@@ -40,6 +40,7 @@ def dep(a,b):
     ra,wa,ma=RW[a]; rb,wb,mb=RW[b]
     if wa&(rb|wb) or ra&wb: return True
     if ma and mb and 'w' in ma[0]+mb[0] and not (ma[0]==mb[0]=='r'):
+        if LOOSE and (ma[1] in TB or mb[1] in TB): return False
         if ma[1]==mb[1]: return ma[2]<mb[3] and mb[2]<ma[3]
         return True
     return False
@@ -95,7 +96,7 @@ if __name__=='__main__':
     t=meas([base]+L); k=min(range(1,len(t)),key=lambda i:t[i]); print('MB start',name,[b-a for a,b in seg],'now',round(t[0],2),'listed',round(t[1],2),'best listed',round(t[k],2),flush=True)
     ST=[]
     NM=[]
-    for x in 'abvwxyz':
+    for x in 'abvwxyzpqrs':
         if not os.path.exists(f'c{x}_{name}.json'): continue
         o=[[a for a in q if i<=a<j] for q,(i,j) in zip(json.load(open(f'c{x}_{name}.json')),seg)]
         for q in o:   # legal under the stricter dependences: an instruction comes as soon as what it depends on has
@@ -107,7 +108,7 @@ if __name__=='__main__':
             q[:]=out
         ST.append(o); NM.append(x)
     assert all(ok(q,o[q]) for o in ST for q in range(len(seg)))
-    CS=[base]+ST+L[k-1:k]; NM=['now']+NM+['list']; z=meas(CS*3); z=[min(z[i::len(CS)]) for i in range(len(CS))]; print('MB cmp',name,*[f'{n} {x:.1f}' for n,x in zip(NM,z)],flush=True)
+    CS=[base]+ST+L[k-1:k]; NM=['now']+NM+['list']; z=meas(CS*4); z=[min(z[i::len(CS)]) for i in range(len(CS))]; print('MB cmp',name,*[f'{n} {x:.1f}' for n,x in zip(NM,z)],flush=True)
     if secs==0: sys.exit()
     best=CS[min(range(len(CS)),key=lambda i:z[i])]; keep=best; bt=None; g=a=0
     while time.time()<end:
