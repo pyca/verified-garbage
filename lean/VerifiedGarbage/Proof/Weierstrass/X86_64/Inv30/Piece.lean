@@ -1272,6 +1272,116 @@ theorem limbLanes_ok (s : State) (hF : FrameOk s) (hM : ∀ k, k < 4 → qw s MA
     simp only [limbOf, hM k hk, vr, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT,
       Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and, BitVec.toNat_ofNat, BitVec.reduceToNat]
 
+/-- Word `i` of lane `k`: of `m`, `x`, zero and `st`, at `rdi`. -/
+def startW (C : Cfg) (s : State) (i k : Nat) : BitVec 64 :=
+  if k = 0 then s.mem.readW (s.ea (wsm (C.mo + 8 * i))) 64 else if k = 1 then s.mem.readW (s.ea (wsm (C.x + 8 * i))) 64
+  else if k = 2 then 0 else s.mem.readW (s.ea (wsm (C.st + 8 * i))) 64
+
+theorem vr_ne : ∀ i, i < 6 → vr (2 + i) ≠ .xmm0 ∧ vr (2 + i) ≠ .xmm1 ∧ vr (2 + i) ≠ .xmm8 ∧ vr (2 + i) ≠ MASK ∧
+    ∀ i', i' < 6 → i' ≠ i → vr (2 + i') ≠ vr (2 + i) := by decide
+
+/-- The words of the start, `ymm(2 + i)` for `i < n`. -/
+theorem words_ok (C : Cfg) (s : State)
+    (hrd : ∀ i, i < 6 → InRegions (s.rd ++ s.wr) (s.ea (wsm (C.mo + 8 * i))) 8 ∧
+      InRegions (s.rd ++ s.wr) (s.ea (wsm (C.x + 8 * i))) 8 ∧ InRegions (s.rd ++ s.wr) (s.ea (wsm (C.st + 8 * i))) 8) :
+    ∀ n, n ≤ 6 → WP isa (.block ((List.range n).flatMap (wordLanes C))) s fun s' => VKeep s s' ∧ ∀ k, k < 4 →
+      (∀ i, i < n → qw s' (vr (2 + i)) k = startW C s i k) ∧
+      ∀ r, r ≠ .xmm0 → r ≠ .xmm1 → r ≠ .xmm8 → (∀ i, i < n → r ≠ vr (2 + i)) → qw s' r k = qw s r k
+  | 0, _ => WP.block_nil ⟨VKeep.refl s, fun _ _ => ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ _ _ => rfl⟩⟩
+  | n + 1, hn => by
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
+    apply WP.block_append
+    refine (words_ok C s hrd n (by omega)).mono fun s1 ⟨k1, h1⟩ => ?_
+    obtain ⟨am, ax, ast⟩ := hrd n (by omega)
+    have e : wordLanes C n = wordCode (vr (2 + n)) (wsm (C.mo + 8 * n)) (wsm (C.x + 8 * n)) (wsm (C.st + 8 * n)) :=
+      rfl
+    rw [e]
+    have re : ∀ m : MemOp, s1.mem.readW (s1.ea m) 64 = s.mem.readW (s.ea m) 64 := fun m => by
+      rw [k1.mem, ea_eq k1.gpr]
+    have ri : ∀ m : MemOp, InRegions (s.rd ++ s.wr) (s.ea m) 8 → InRegions (s1.rd ++ s1.wr) (s1.ea m) 8 :=
+      fun m h => by rw [k1.rd, k1.wr, ea_eq k1.gpr]; exact h
+    refine (word_ok s1 (vr (2 + n)) (ri _ am) (ri _ ax) (ri _ ast)).mono fun s2 ⟨k2, h2⟩ =>
+      ⟨k1.trans k2, fun k hk => ⟨fun i hi => ?_, fun r a b c d => ?_⟩⟩
+    · obtain ⟨vn0, vn1, vn8, -, vd⟩ := vr_ne n (by omega)
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h | rfl
+      · obtain ⟨vi0, vi1, vi8, -, -⟩ := vr_ne i (by omega)
+        rw [(h2 k hk).2 _ vi0 vi1 vi8 (vd i (by omega) (by omega)), (h1 k hk).1 i h]
+      · rw [(h2 k hk).1, re, re, re]; rfl
+    · rw [(h2 k hk).2 r a b c (d n (by omega)), (h1 k hk).2 r a b c fun i hi => d i (by omega)]
+
+theorem vr2_ne (i : Nat) : vr (2 + i) ≠ .xmm0 ∧ vr (2 + i) ≠ .xmm1 := by
+  unfold vr; split <;> first | exact ⟨by decide, by decide⟩ | omega
+
+/-- The limbs of the start, `j < n`. -/
+theorem limbs_ok (s : State) (hF : FrameOk s) (hM : ∀ k, k < 4 → qw s MASK k = 0x3fffffff) :
+    ∀ n, n ≤ 13 → WP isa (.block ((List.range n).flatMap limbLanes)) s fun s' => MKeep s s' ∧ ∀ k, k < 4 →
+      (∀ j, j < n → fq s' (XV + 32 * j) k = limbOf (fun i => qw s (vr (2 + i)) k) j ∧
+        fq s' (MV + 32 * j) k = limbOf (fun i => qw s (vr (2 + i)) 0) j) ∧
+      (∀ o, (o + 32 ≤ XV ∨ XV + 32 * 13 ≤ o) → (o + 32 ≤ MV ∨ MV + 32 * 13 ≤ o) → o < 2 ^ 32 → fq s' o k = fq s o k) ∧
+      ∀ r, r ≠ .xmm0 → r ≠ .xmm1 → qw s' r k = qw s r k
+  | 0, _ => WP.block_nil ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
+      fun _ _ => ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ _ => rfl, fun _ _ _ => rfl⟩⟩
+  | n + 1, hn => by
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
+    apply WP.block_append
+    refine (limbs_ok s hF hM n (by omega)).mono fun s1 ⟨k1, h1⟩ => ?_
+    have hM1 : ∀ k, k < 4 → qw s1 MASK k = 0x3fffffff := fun k hk => by
+      rw [(h1 k hk).2.2 _ (by decide) (by decide)]; exact hM k hk
+    have hv : ∀ k, k < 4 → (fun i => qw s1 (vr (2 + i)) k) = fun i => qw s (vr (2 + i)) k := fun k hk =>
+      funext fun i => (h1 k hk).2.2 _ (vr2_ne i).1 (vr2_ne i).2
+    refine (limbLanes_ok s1 (hF.of k1.gpr k1.wr) hM1 (j := n) (by omega)).mono fun s2 ⟨k2, h2⟩ => ⟨?_, fun k hk => ?_⟩
+    · exact ⟨k2.gpr.trans k1.gpr, k2.rd.trans k1.rd, k2.wr.trans k1.wr, k2.kreg.trans k1.kreg,
+        k2.mxcsr.trans k1.mxcsr, k2.cf.trans k1.cf, k2.zf.trans k1.zf, k2.sf.trans k1.sf, k2.of.trans k1.of,
+        k2.syms.trans k1.syms, k2.unknowns.trans k1.unknowns⟩
+    obtain ⟨a, b, c, d⟩ := h2 k hk
+    obtain ⟨a1, c1, d1⟩ := h1 k hk
+    refine ⟨fun j hj => ?_, fun o p q r => ?_, fun r q0 q1 => by rw [d r q0 q1, d1 r q0 q1]⟩
+    · rcases Nat.lt_succ_iff_lt_or_eq.mp hj with h | rfl
+      · rw [c _ (.inl (by simp only [XV]; omega)) (.inl (by simp only [XV, MV]; omega)) (by simp only [XV]; omega),
+          c _ (.inr (by simp only [XV, MV]; omega)) (.inl (by simp only [MV]; omega)) (by simp only [MV]; omega)]
+        exact a1 j h
+      · rw [a, b]; dsimp only; rw [hv k hk, hv 0 (by decide)]; exact ⟨rfl, rfl⟩
+    · rw [c o (by simp only [XV] at p ⊢; omega) (by simp only [MV] at q ⊢; omega) r]; exact c1 o p q r
+
+theorem limbOf_congr {f g : Nat → BitVec 64} (h : ∀ i, i < 6 → f i = g i) {j : Nat} (hj : j < 13) :
+    limbOf f j = limbOf g j := by
+  unfold limbOf
+  have h1 := h (30 * j / 64) (by omega)
+  dsimp only
+  split
+  · rw [h1]
+  · split
+    · rename_i hc; rw [h1, h (30 * j / 64 + 1) hc.1]
+    · rw [h1]
+
+/-- The start's lanes: limb `j` of word `i` of each lane at the frame, and the modulus's in every lane. -/
+theorem startLanes_ok (C : Cfg) (s : State) (hF : FrameOk s) (hM : ∀ k, k < 4 → qw s MASK k = 0x3fffffff)
+    (hrd : ∀ i, i < 6 → InRegions (s.rd ++ s.wr) (s.ea (wsm (C.mo + 8 * i))) 8 ∧
+      InRegions (s.rd ++ s.wr) (s.ea (wsm (C.x + 8 * i))) 8 ∧ InRegions (s.rd ++ s.wr) (s.ea (wsm (C.st + 8 * i))) 8) :
+    WP isa (.block ((List.range 6).flatMap (wordLanes C) ++ (List.range 13).flatMap limbLanes)) s fun s' =>
+      MKeep s s' ∧ ∀ k, k < 4 →
+        (∀ j, j < 13 → fq s' (XV + 32 * j) k = limbOf (fun i => startW C s i k) j ∧
+          fq s' (MV + 32 * j) k = limbOf (fun i => startW C s i 0) j) ∧
+        (∀ o, (o + 32 ≤ XV ∨ XV + 32 * 13 ≤ o) → (o + 32 ≤ MV ∨ MV + 32 * 13 ≤ o) → o < 2 ^ 32 →
+          fq s' o k = fq s o k) ∧
+        ∀ r, r ≠ .xmm0 → r ≠ .xmm1 → r ≠ .xmm8 → (∀ i, i < 6 → r ≠ vr (2 + i)) → qw s' r k = qw s r k := by
+  apply WP.block_append
+  refine (words_ok C s hrd 6 (le_refl _)).mono fun s1 ⟨k1, h1⟩ => ?_
+  have hM1 : ∀ k, k < 4 → qw s1 MASK k = 0x3fffffff := fun k hk => by
+    rw [(h1 k hk).2 _ (by decide) (by decide) (by decide) (fun i hi => ((vr_ne i hi).2.2.2.1).symm)]
+    exact hM k hk
+  refine (limbs_ok s1 (hF.of k1.gpr k1.wr) hM1 13 (le_refl _)).mono fun s2 ⟨k2, h2⟩ => ⟨?_, fun k hk => ?_⟩
+  · exact ⟨k2.gpr.trans k1.gpr, k2.rd.trans k1.rd, k2.wr.trans k1.wr, k2.kreg.trans k1.kreg,
+      k2.mxcsr.trans k1.mxcsr, k2.cf.trans k1.cf, k2.zf.trans k1.zf, k2.sf.trans k1.sf, k2.of.trans k1.of,
+      k2.syms.trans k1.syms, k2.unknowns.trans k1.unknowns⟩
+  obtain ⟨a, c, d⟩ := h2 k hk
+  refine ⟨fun j hj => ?_, fun o p q r => ?_, fun r q0 q1 q8 qv => ?_⟩
+  · rw [(a j hj).1, (a j hj).2, limbOf_congr (fun i hi => (h1 k hk).1 i hi) hj,
+      limbOf_congr (fun i hi => (h1 0 (by decide)).1 i hi) hj]
+    exact ⟨rfl, rfl⟩
+  · rw [c o p q r]; simp only [fq, k1.mem, k1.gpr]
+  · rw [d r q0 q1, (h1 k hk).2 r q0 q1 q8 qv]
+
 /-! ## The update's result -/
 
 /-- After the update, the limbs at the frame are the lane's limbs out (`LIn.out`): words `0 … 11`,
