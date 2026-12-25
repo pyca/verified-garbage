@@ -122,17 +122,19 @@ structure Same (s t : State) : Prop where
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   kreg : t.kreg = s.kreg
+  syms : t.syms = s.syms
 
-theorem Same.refl (s : State) : Same s s := ⟨rfl, rfl, rfl, rfl, rfl⟩
+theorem Same.refl (s : State) : Same s s := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem Same.trans {s t u : State} (h : Same s t) (h' : Same t u) : Same s u :=
-  ⟨h'.gpr.trans h.gpr, h'.mem.trans h.mem, h'.rd.trans h.rd, h'.wr.trans h.wr, h'.kreg.trans h.kreg⟩
+  ⟨h'.gpr.trans h.gpr, h'.mem.trans h.mem, h'.rd.trans h.rd, h'.wr.trans h.wr, h'.kreg.trans h.kreg,
+    h'.syms.trans h.syms⟩
 
 theorem same_setVy (s : State) (d : VReg) (v : BitVec 256) : Same s (s.setVy d v) := by
-  cases d <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+  cases d <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem same_setVz (s : State) (d : VReg) (a b c e : BitVec 128) : Same s (s.setVz d a b c e) := by
-  cases d <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+  cases d <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem ra_setVy {s : State} {E : Nat → Nat → BitVec 64} (h : RA s E) {d : Nat} (hd : d < 32) (val : BitVec 256)
     {v : Nat → BitVec 64} (hv : ∀ k < 4, qword256 val k = v k) : RA (s.setVy (vreg d) val) (updE E d v) :=
@@ -453,6 +455,10 @@ theorem setK_rd (t : State) (kr : KReg) (x : BitVec 64) : (t.setK kr x).rd = t.r
 theorem setK_wr (t : State) (kr : KReg) (x : BitVec 64) : (t.setK kr x).wr = t.wr := rfl
 theorem setK_kreg (t : State) (kr k' : KReg) (x : BitVec 64) : (t.setK kr x).kreg k' = if k' = kr then x else t.kreg k' := rfl
 theorem setReg_kreg (t : State) (r : Reg) (x : BitVec 64) : (t.setReg r x).kreg = t.kreg := by cases r <;> rfl
+theorem setR_gpr (t : State) (r r' : Reg) (x : BitVec 64) : (t.setReg r x).gpr r' = if r' = r then x else t.gpr r' := rfl
+theorem setR_mem (t : State) (r : Reg) (x : BitVec 64) : (t.setReg r x).mem = t.mem := rfl
+theorem setR_rd (t : State) (r : Reg) (x : BitVec 64) : (t.setReg r x).rd = t.rd := rfl
+theorem setR_wr (t : State) (r : Reg) (x : BitVec 64) : (t.setReg r x).wr = t.wr := rfl
 theorem setK_syms (t : State) (kr : KReg) (x : BitVec 64) : (t.setK kr x).syms = t.syms := rfl
 theorem setReg_syms (t : State) (r : Reg) (x : BitVec 64) : (t.setReg r x).syms = t.syms := by cases r <;> rfl
 theorem setFlags_syms (t : State) (c o z g : Option Bool) : (t.setFlags c o z g).syms = t.syms := rfl
@@ -518,6 +524,40 @@ theorem maskT_ok {j : Nat} (hj : j < 32) {s₀ : State} (hS : SelOk s₀) (h9 : 
             hS.2 _ (by omega), oneHot_eq j hj _ (by omega)]
           rfl
       · exact hv u' hu' q hq
+
+theorem ra_self (s : State) : RA s fun n k => qv s (vreg n) k := fun _ _ _ _ => rfl
+
+/-- The masks: `k7`'s lanes set for a digit below 32 (a negated entry), `ymm21 + u` the one-hot masks of entry
+`v % 32`. -/
+theorem masks_ok {s : State} {v : Nat} (hv64 : v < 64) (hrd : InRegions (s.rd ++ s.wr) (s.ea dgM) 1)
+    (hv : s.mem (s.ea dgM) = BitVec.ofNat 8 v) (hS : SelOk s) :
+    WP isa (.block selMasks) s fun t => t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.syms = s.syms ∧
+      (∀ q < 4, (t.kreg .k7).getLsbD q = decide (v < 32)) ∧ (∀ kr, kr ≠ .k7 → t.kreg kr = s.kreg kr) ∧
+      (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → r ≠ .r9 → t.gpr r = s.gpr r) ∧
+      ∀ u < 8, ∀ q < 4, qv t (vreg (21 + u)) q = oneHot (v % 32) u q := by
+  rw [selMasks, List.append_assoc, WP.block_append_iff]
+  refine WP.mono (scal_ok hv64 hrd hv) fun t1 ⟨c1, k71, ko1, m1, d1, w1, y1, g1, _⟩ => ?_
+  simp only [List.cons_append]
+  refine stMovq (g := .rcx) (d := 20) (by decide) (Same.refl t1) (ra_self t1) fun t2 h2 r2 => ?_
+  refine stBcast (d := 20) (a := 20) (by decide) (by decide) h2 r2 fun t3 h3 r3 => ?_
+  refine stZero (d := 19) (by decide) h3 r3 fun t4 h4 r4 => ?_
+  refine WP.block_cons_iff.2 ⟨_, rfl, ?_⟩
+  have hS5 : SelOk (t4.setReg .r9 (t4.syms selName)) := by
+    simp only [SelOk, setR_rd, setR_wr, setR_mem, setReg_syms, h4.rd, h4.wr, h4.mem, h4.syms, m1, d1, w1, y1]; exact hS
+  have r5 := fun n (hn : n < 32) k (hk : k < 4) => (qv_setReg t4 .r9 (t4.syms selName) (vreg n) k).trans (r4 n hn k hk)
+  rw [← List.append_nil ((List.range 8).flatMap selMask)]
+  refine maskT_ok (j := v % 32) (Nat.mod_lt _ (by decide)) hS5 (by simp only [setR_gpr, setReg_syms, ↓reduceIte])
+    (List.range 8) (fun t ht => List.mem_range.1 ht) (Same.refl _) r5 (fun q hq => ?_) (fun q => ?_)
+    fun u E' hu hE' _ hv' => WP.block_nil ?_
+  · simp only [updE, ↓reduceIte, Nat.reduceEqDiff, c1]
+  · simp only [updE, ↓reduceIte]
+  · refine ⟨by rw [hu.mem, setR_mem, h4.mem, m1], by rw [hu.rd, setR_rd, h4.rd, d1],
+      by rw [hu.wr, setR_wr, h4.wr, w1], by rw [hu.syms, setReg_syms, h4.syms, y1], fun q hq => ?_, fun kr hk => ?_,
+      fun r a b c e => ?_, fun u' hu' q hq => ?_⟩
+    · rw [hu.kreg, setReg_kreg, h4.kreg]; exact k71 q hq
+    · rw [hu.kreg, setReg_kreg, h4.kreg]; exact ko1 kr hk
+    · rw [hu.gpr, setR_gpr, ite_eq_right e, h4.gpr]; exact g1 r a b c
+    · rw [hE' _ (by omega) q hq]; exact hv' u' (List.mem_range.2 hu') q hq
 
 end Limb
 
