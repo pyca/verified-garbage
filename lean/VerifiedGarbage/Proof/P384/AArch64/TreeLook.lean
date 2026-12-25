@@ -21,7 +21,7 @@ namespace VG.Proof.P384.AArch64.TreeLook
 open VG VG.AArch64
 open VG.Proof.Fe58.AArch64 (T M ex ix_at)
 open VG.Proof.Fe58.AArch64.Comb (Tn ldq_ok)
-open VG.Impl.P384.AArch64.Tree (plane Q8 grp)
+open VG.Impl.P384.AArch64.Tree (plane Q8 grp look BUF TGT)
 
 variable {b : Addr}
 
@@ -495,5 +495,229 @@ theorem grp_ok {N u0 w6 : Nat} {τ : Addr} {is : List Instr} {m : M} {Q : M → 
     pair_ok (by decide) H hN hI h21 G fun _ G => pair_ok (by decide) H hN hI h21 G fun _ G =>
     pair_ok (by decide) H hN hI h21 G fun _ G => pair_ok (by decide) H hN hI h21 G fun _ G =>
     pair_ok (by decide) H hN hI h21 G fun _ G => pair_ok (by decide) H hN hI h21 G fun _ G => tr_ok G h6 hw k
+
+/-! ## The lookup loops -/
+
+/-- Comb `c`'s indices, from `TGT + 16 c`. -/
+def Ix (m0 : M) (c : Nat) : BitVec 128 := ofVDwords (m0.w (170 + 2 * c)) (m0.w (171 + 2 * c))
+
+/-- The words of the first `n` groups (`6 c + g` for group `g` of comb `c`): entry `i`'s at `178 + 48 i + 2 n'`. -/
+structure LW (τ : Addr) (m0 : M) (n : Nat) (m : M) : Prop where
+  dn : ∀ n' < n, ∀ i < 6, ∀ h < 2, m.w (178 + 48 * i + 2 * n' + h) = vdword (ent m0.e τ (2048 * n') (Ix m0 (n' / 6)) i) h
+  un : ∀ j, (∀ n' < n, ∀ i < 6, ∀ h < 2, j ≠ 178 + 48 * i + 2 * n' + h) → m.w j = m0.w j
+
+theorem set_g (m : M) (d : Reg) (x : BitVec 64) (r : Reg) : (m.set d x).g r = if r = d then x else m.g r := rfl
+theorem set_v (m : M) (d : Reg) (x : BitVec 64) : (m.set d x).v = m.v := rfl
+theorem set_w (m : M) (d : Reg) (x : BitVec 64) : (m.set d x).w = m.w := rfl
+theorem set_e (m : M) (d : Reg) (x : BitVec 64) : (m.set d x).e = m.e := rfl
+theorem set_c (m : M) (d : Reg) (x : BitVec 64) : (m.set d x).c = m.c := rfl
+
+theorem subImm_ex (d n : Reg) {i : Nat} (hi : i < 4096) (m : M) :
+    ex b (.subImm .x d n i) m = some (m.set d (m.g n - BitVec.ofNat 64 i)) := by
+  simp only [VG.Proof.Fe58.AArch64.ex, hi, ↓reduceIte]
+
+/-- One group of the inner loop. -/
+theorem body_ok {n : Nat} {τ : Addr} {m0 m : M} (hn : n < 24) (H : Tn (2048 * 24) b m0.e τ) (he : m.e = m0.e)
+    (hv20 : m.v .v20 = Ix m0 (n / 6)) (hI : ∀ i < 16, (vbyte (Ix m0 (n / 6)) i).toNat < 128)
+    (h21 : ∀ i < 16, vbyte (m.v .v21) i = vbyte (m.v .v20) i - 64#8)
+    (h9 : m.g .x9 = τ + BitVec.ofNat 64 (2048 * n)) (h6 : m.g .x6 = b + BitVec.ofNat 64 (8 * (178 + 2 * n)))
+    (L : LW τ m0 n m) :
+    T b (.block (grp ++ [.addImm .x .x6 .x6 16, .subImm .x .x5 .x5 1])) m fun m' =>
+      m'.g .x9 = τ + BitVec.ofNat 64 (2048 * (n + 1)) ∧
+      m'.g .x6 = b + BitVec.ofNat 64 (8 * (178 + 2 * (n + 1))) ∧
+      m'.g .x5 = m.g .x5 - 1 ∧
+      (∀ r, r ≠ .x9 → r ≠ .x6 → r ≠ .x5 → m'.g r = m.g r) ∧
+      m'.c = m.c ∧ m'.e = m.e ∧ (∀ z, wg z = false → m'.v z = m.v z) ∧ LW τ m0 (n + 1) m' := by
+  refine grp_ok (N := 2048 * 24) (u0 := 2048 * n) (w6 := 178 + 2 * n) (he ▸ H) (by omega) (hv20 ▸ hI) h21 h9 h6
+    (by omega) fun m1 P => ?_
+  refine T.cons (addImm_ex _ _ (by decide) _) (T.cons (subImm_ex _ _ (by decide) _) (T.nil ?_))
+  have g1 : ∀ r, r ≠ .x9 → m1.g r = m.g r := P.g
+  refine ⟨?_, ?_, ?_, fun r h1 h2 h3 => ?_, P.c, P.e, P.v, ⟨fun n' hn' i hi h hh => ?_, fun j hj => ?_⟩⟩
+  · simp only [set_g, reduceCtorEq, ↓reduceIte, P.x9, Nat.mul_succ]
+  · simp only [set_g, reduceCtorEq, ↓reduceIte]
+    rw [g1 .x6 (by decide), h6, BitVec.add_assoc, ← BitVec.ofNat_add]
+    congr 2
+  · simp only [set_g, reduceCtorEq, ↓reduceIte]
+    rw [g1 .x5 (by decide)]; rfl
+  · simp only [set_g, h2, h3, ↓reduceIte, g1 r h1]
+  · simp only [set_w]
+    by_cases hnn : n' = n
+    · subst hnn
+      rcases (show h = 0 ∨ h = 1 by omega) with rfl | rfl
+      · rw [Nat.add_zero, show 178 + 48 * i + 2 * n' = 178 + 2 * n' + 48 * i by omega, P.lo i hi, he, hv20]
+      · rw [show 178 + 48 * i + 2 * n' + 1 = 178 + 2 * n' + 48 * i + 1 by omega, P.hi i hi, he, hv20]
+    · rw [P.w _ fun i' _ => ⟨by omega, by omega⟩]
+      exact L.dn n' (by omega) i hi h hh
+  · simp only [set_w]
+    rw [P.w _ fun i' hi' => ⟨by have := hj n (by omega) i' hi' 0 (by decide); omega,
+      by have := hj n (by omega) i' hi' 1 (by decide); omega⟩]
+    exact L.un j fun n' hn' i hi h hh => hj n' (by omega) i hi h hh
+
+/-- The inner loop of comb `c`, `k` groups left. -/
+structure II (τ : Addr) (m0 mB : M) (c k : Nat) (m : M) : Prop where
+  x5 : m.g .x5 = BitVec.ofNat 64 k
+  le : k ≤ 6
+  x9 : m.g .x9 = τ + BitVec.ofNat 64 (2048 * (6 * c + (6 - k)))
+  x6 : m.g .x6 = b + BitVec.ofNat 64 (8 * (178 + 2 * (6 * c + (6 - k))))
+  g : ∀ r, r ≠ .x5 → r ≠ .x6 → r ≠ .x9 → m.g r = mB.g r
+  cy : m.c = mB.c
+  e : m.e = m0.e
+  v : ∀ z, wg z = false → m.v z = mB.v z
+  L : LW τ m0 (6 * c + (6 - k)) m
+
+theorem ofNat_eq_zero_iff {i : Nat} (hi : i < 6) : BitVec.ofNat 64 i = 0 ↔ i = 0 := by
+  rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega) with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+theorem inner_ok {τ : Addr} {m0 mB : M} {c : Nat} (hc : c < 4) (H : Tn (2048 * 24) b m0.e τ)
+    (hI : ∀ i < 16, (vbyte (Ix m0 c) i).toNat < 128) (hv20 : mB.v .v20 = Ix m0 c)
+    (h21 : ∀ i < 16, vbyte (mB.v .v21) i = vbyte (mB.v .v20) i - 64#8) (I6 : II (b := b) τ m0 mB c 6 mB) :
+    T b (.loop (.block (grp ++ [.addImm .x .x6 .x6 16, .subImm .x .x5 .x5 1])) (.nonzero .x .x5)) mB
+      fun m' => II (b := b) τ m0 mB c 0 m' := by
+  refine T.loop (n := 5) (fun k m => II (b := b) τ m0 mB c k m) (fun i m J => ?_) (fun _ h => h) I6
+  have g6 : (6 * c + (6 - (i + 1))) / 6 = c := by have := J.le; omega
+  have e20 : m.v .v20 = mB.v .v20 := J.v _ rfl
+  have e21 : m.v .v21 = mB.v .v21 := J.v _ rfl
+  refine T.mono (body_ok (n := 6 * c + (6 - (i + 1))) (by have := J.le; omega) H J.e (by rw [e20, hv20, g6])
+    (by rw [g6]; exact hI) (by rw [e20, e21]; exact h21) J.x9 J.x6 J.L) fun m' ⟨q9, q6, q5, qg, qc, qe, qv, qL⟩ => ?_
+  have hi6 : i < 6 := by have := J.le; omega
+  have q5' : m'.g .x5 = BitVec.ofNat 64 i := by
+    rw [q5, J.x5, BitVec.ofNat_add]; exact BitVec.add_sub_cancel _ _
+  refine ⟨⟨q5', by omega, ?_, ?_, fun r h1 h2 h3 => ?_, qc.trans J.cy, qe.trans J.e, fun z hz => (qv z hz).trans (J.v z hz),
+    ?_⟩, ?_⟩
+  · rw [q9]; congr 3; omega
+  · rw [q6]; congr 4; omega
+  · rw [qg r h3 h2 h1, J.g r h1 h2 h3]
+  · rw [show 6 * c + (6 - i) = 6 * c + (6 - (i + 1)) + 1 by omega]; exact qL
+  · rw [q5']; exact ofNat_eq_zero_iff hi6
+
+theorem ldrqA_ex (t : VReg) (n : Reg) {u j o : Nat} (m : M) (h : m.g n = b + BitVec.ofNat 64 (8 * u)) (ho : o = 8 * j)
+    (h16 : o % 16 = 0) (hj : u + j + 1 < 512) :
+    ex b (.ldrq t n o) m = some (m.setV t (ofVDwords (m.w (u + j)) (m.w (u + j + 1)))) := by
+  simp only [VG.Proof.Fe58.AArch64.ex, h16, ↓reduceIte, ix_at h j ho (by omega),
+    ix_at h (j + 1) (show o + 8 = 8 * (j + 1) by omega) hj, Nat.add_assoc]
+
+theorem moviB_ex (d : VReg) (m : M) :
+    ex b (.vop (.moviB d 64)) m = some (m.setV d (ofVBytes fun _ => BitVec.ofNat 8 64)) := rfl
+
+theorem subB_ex (d n t : VReg) (m : M) :
+    ex b (.vop (.sub .b16 d n t)) m = some (m.setV d (ofVBytes fun e => vbyte (m.v n) e - vbyte (m.v t) e)) := rfl
+
+theorem movz_ex (d : Reg) (i : BitVec 16) (m : M) : ex b (.movz .x d i 0) m = some (m.set d (i.setWidth 64)) := rfl
+
+theorem adrSym_ex (d : Reg) (s : String) (m : M) : ex b (.adrSym d s) m = some (m.set d (m.e.sy s)) := rfl
+
+/-- The outer loop, `k` combs left. -/
+structure OI (τ : Addr) (m0 : M) (k : Nat) (m : M) : Prop where
+  x7 : m.g .x7 = BitVec.ofNat 64 k
+  le : k ≤ 4
+  x8 : m.g .x8 = b + BitVec.ofNat 64 (8 * (170 + 2 * (4 - k)))
+  x9 : m.g .x9 = τ + BitVec.ofNat 64 (2048 * (6 * (4 - k)))
+  x6 : m.g .x6 = b + BitVec.ofNat 64 (8 * (178 + 2 * (6 * (4 - k))))
+  g : ∀ r, r ≠ .x5 → r ≠ .x6 → r ≠ .x7 → r ≠ .x8 → r ≠ .x9 → m.g r = m0.g r
+  cy : m.c = m0.c
+  e : m.e = m0.e
+  v : ∀ z, wg z = false → z ≠ .v20 → z ≠ .v21 → m.v z = m0.v z
+  L : LW τ m0 (6 * (4 - k)) m
+
+theorem outer_rest {τ : Addr} {m0 m mB : M} {i : Nat} (hi4 : i < 4) (H : Tn (2048 * 24) b m0.e τ)
+    (hI : ∀ c < 4, ∀ i < 16, (vbyte (Ix m0 c) i).toNat < 128) (J : OI (b := b) τ m0 (i + 1) m)
+    (b5 : mB.g .x5 = 6) (b8 : mB.g .x8 = b + BitVec.ofNat 64 (8 * (170 + 2 * (4 - i))))
+    (bg : ∀ r, r ≠ .x5 → r ≠ .x8 → mB.g r = m.g r) (bc : mB.c = m.c) (be : mB.e = m.e) (bw : mB.w = m.w)
+    (b20 : mB.v .v20 = Ix m0 (3 - i)) (b21 : ∀ e < 16, vbyte (mB.v .v21) e = vbyte (mB.v .v20) e - 64#8)
+    (bv : ∀ z, z ≠ .v20 → z ≠ .v21 → mB.v z = m.v z) :
+    T b (.seq (.loop (.block (grp ++ [.addImm .x .x6 .x6 16, .subImm .x .x5 .x5 1])) (.nonzero .x .x5))
+        (.block [.subImm .x .x7 .x7 1])) mB
+      fun m' => OI (b := b) τ m0 i m' ∧ (m'.g .x7 = 0 ↔ i = 0) := by
+  have I6 : II (b := b) τ m0 mB (3 - i) 6 mB := by
+    refine ⟨b5, Nat.le_refl _, ?_, ?_, fun _ _ _ _ => rfl, rfl, be.trans J.e, fun _ _ => rfl, ?_⟩
+    · rw [bg _ (by decide) (by decide), J.x9]; congr 3; omega
+    · rw [bg _ (by decide) (by decide), J.x6]; congr 3; omega
+    · rw [show 6 * (3 - i) + (6 - 6) = 6 * (4 - (i + 1)) by omega]
+      exact ⟨fun n' hn' i' hi' h hh => by rw [bw]; exact J.L.dn n' hn' i' hi' h hh,
+        fun j hj => by rw [bw]; exact J.L.un j hj⟩
+  refine T.seq (T.mono (inner_ok (by omega) H (hI _ (by omega)) b20 b21 I6) fun m1 K => ?_)
+  refine T.cons (subImm_ex _ _ (by decide) _) (T.nil ⟨⟨?_, by omega, ?_, ?_, ?_, fun r h5 h6 h7 h8 h9 => ?_,
+    K.cy.trans (bc.trans J.cy), K.e, fun z hz h20 h21 => ?_, ?_⟩, ?_⟩)
+  · simp only [set_g, ↓reduceIte]
+    rw [K.g _ (by decide) (by decide) (by decide), bg _ (by decide) (by decide), J.x7, BitVec.ofNat_add]
+    exact BitVec.add_sub_cancel _ _
+  · simp only [set_g, reduceCtorEq, ↓reduceIte]
+    rw [K.g _ (by decide) (by decide) (by decide), b8]
+  · simp only [set_g, reduceCtorEq, ↓reduceIte]
+    rw [K.x9]; congr 3; omega
+  · simp only [set_g, reduceCtorEq, ↓reduceIte]
+    rw [K.x6]; congr 4; omega
+  · simp only [set_g, h7, ↓reduceIte]
+    rw [K.g r h5 h6 h9, bg r h5 h8, J.g r h5 h6 h7 h8 h9]
+  · simp only [set_v]
+    rw [K.v z hz, bv z h20 h21, J.v z hz h20 h21]
+  · rw [show 6 * (4 - i) = 6 * (3 - i) + (6 - 0) by omega]
+    exact ⟨fun n' hn' i' hi' h hh => K.L.dn n' hn' i' hi' h hh, fun j hj => K.L.un j hj⟩
+  · simp only [set_g, ↓reduceIte]
+    rw [K.g _ (by decide) (by decide) (by decide), bg _ (by decide) (by decide), J.x7, BitVec.ofNat_add,
+      BitVec.add_sub_cancel]
+    exact ofNat_eq_zero_iff (by omega)
+
+theorem outer_body {τ : Addr} {m0 m : M} {i : Nat} (H : Tn (2048 * 24) b m0.e τ)
+    (hI : ∀ c < 4, ∀ i < 16, (vbyte (Ix m0 c) i).toNat < 128) (J : OI (b := b) τ m0 (i + 1) m) :
+    T b (.seq (.block [.ldrq .v20 .x8 0, .addImm .x .x8 .x8 16, .vop (.moviB .v21 64), .vop (.sub .b16 .v21 .v20 .v21),
+        .movz .x .x5 6 0])
+      (.seq (.loop (.block (grp ++ [.addImm .x .x6 .x6 16, .subImm .x .x5 .x5 1])) (.nonzero .x .x5))
+        (.block [.subImm .x .x7 .x7 1]))) m
+      fun m' => OI (b := b) τ m0 i m' ∧ (m'.g .x7 = 0 ↔ i = 0) := by
+  have hi4 : i < 4 := by have := J.le; omega
+  refine T.seq (T.cons (ldrqA_ex _ _ (j := 0) _ J.x8 rfl (by decide) (by omega)) ?_)
+  refine T.cons (addImm_ex _ _ (by decide) _) (T.cons (moviB_ex _ _) (T.cons (subB_ex _ _ _ _)
+    (T.cons (movz_ex _ _ _) (T.nil ?_))))
+  have w0 : ∀ j, j < 178 → m.w j = m0.w j := fun j hj => J.L.un j fun _ _ _ _ _ _ => by omega
+  refine outer_rest hi4 H hI J ?_ ?_ (fun r h5 h8 => ?_) rfl rfl rfl ?_ (fun e he => ?_) (fun z h20 h21 => ?_)
+  · simp only [set_g, ↓reduceIte]; rfl
+  · simp only [set_g, reduceCtorEq, ↓reduceIte, setV_g]
+    rw [J.x8, BitVec.add_assoc, ← BitVec.ofNat_add]; congr 2; omega
+  · simp only [set_g, h5, h8, ↓reduceIte, setV_g]
+  · simp only [set_v, setV_v, reduceCtorEq, ↓reduceIte, Ix]
+    rw [w0 _ (by omega), w0 _ (by omega), show 170 + 2 * (4 - (i + 1)) + 0 = 170 + 2 * (3 - i) by omega,
+      show 170 + 2 * (3 - i) + 1 = 171 + 2 * (3 - i) by omega]
+  · simp only [set_v, setV_v, reduceCtorEq, ↓reduceIte, vbyte_ofVBytes _ he]
+  · simp only [set_v, setV_v, h20, h21, ↓reduceIte]
+
+theorem LW.congr {τ : Addr} {n m m' : M} {k : Nat} (he : n.e = m.e) (hw : n.w = m.w) (L : LW τ n k m') :
+    LW τ m k m' := by
+  obtain ⟨dn, un⟩ := L
+  exact ⟨fun n' hn' i hi h hh => by rw [dn n' hn' i hi h hh, he, Ix, Ix, hw],
+    fun j hj => by rw [un j hj, hw]⟩
+
+/-- What the lookups leave: every entry's words, and the registers they use. -/
+structure LP (m m' : M) : Prop where
+  L : LW (m.e.sy "VG_P384_TREE") m 24 m'
+  e : m'.e = m.e
+  g : ∀ r, r ≠ .x5 → r ≠ .x6 → r ≠ .x7 → r ≠ .x8 → r ≠ .x9 → r ≠ .x16 → r ≠ .x17 → r ≠ .x30 → m'.g r = m.g r
+  v : ∀ z, wg z = false → z ≠ .v20 → z ≠ .v21 → m'.v z = m.v z
+
+theorem look_ok {m : M} {Q : M → Prop} (hx0 : m.g .x0 = b) (H : Tn (2048 * 24) b m.e (m.e.sy "VG_P384_TREE"))
+    (hI : ∀ c < 4, ∀ i < 16, (vbyte (Ix m c) i).toNat < 128) (k : ∀ m', LP m m' → Q m') : T b look m Q := by
+  refine T.callE fun n ng nv nw ne => ?_
+  have hIn : ∀ c < 4, ∀ i < 16, (vbyte (Ix n c) i).toNat < 128 := by
+    intro c hc i hi; rw [Ix, nw]; exact hI c hc i hi
+  have Hn : Tn (2048 * 24) b n.e (n.e.sy "VG_P384_TREE") := ne ▸ H
+  refine T.seq (T.cons (adrSym_ex _ _ _) (T.cons (addImm_ex _ _ (by decide) _) (T.cons (addImm_ex _ _ (by decide) _)
+    (T.cons (movz_ex _ _ _) (T.nil ?_)))))
+  have hQ : ∀ m', OI (b := b) (n.e.sy "VG_P384_TREE") n 0 m' → m'.g .x30 = n.g .x30 ∧ Q m' := by
+    intro m' J
+    refine ⟨J.g _ (by decide) (by decide) (by decide) (by decide) (by decide),
+      k m' ⟨LW.congr ne nw (by rw [← ne]; exact J.L), J.e.trans ne, fun r h5 h6 h7 h8 h9 h16 h17 h30 => ?_,
+        fun z hz h20 h21 => ?_⟩⟩
+    · rw [J.g r h5 h6 h7 h8 h9]; exact ng r h30 h16 h17
+    · rw [J.v z hz h20 h21, nv]
+  refine T.loop (n := 3) (fun k m' => OI (b := b) (n.e.sy "VG_P384_TREE") n k m') (fun i m' J => outer_body Hn hIn J)
+    hQ ?_
+  have h0 : n.g .x0 = b := (ng _ (by decide) (by decide) (by decide)).trans hx0
+  refine ⟨?_, by omega, ?_, ?_, ?_, fun r h5 h6 h7 h8 h9 => ?_, rfl, rfl, fun _ _ _ _ => rfl,
+    ⟨fun _ h => absurd h (by omega), fun _ _ => rfl⟩⟩
+  · simp only [set_g, ↓reduceIte]; rfl
+  · simp only [set_g, reduceCtorEq, ↓reduceIte, h0]; rfl
+  · simp only [set_g, reduceCtorEq, ↓reduceIte, BitVec.ofNat_eq_ofNat]; exact (BitVec.add_zero _).symm
+  · simp only [set_g, reduceCtorEq, ↓reduceIte, h0]; rfl
+  · simp only [set_g, h6, h7, h8, h9, ↓reduceIte]
 
 end VG.Proof.P384.AArch64.TreeLook
