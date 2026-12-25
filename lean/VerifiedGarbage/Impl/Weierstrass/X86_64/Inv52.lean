@@ -30,8 +30,9 @@ in four 64-bit lanes of 52-bit limbs by AVX512_IFMA.
 
 The working space's words are those of `vg_inv6`: the modulus at `mo`, the
 input at `x`, the constant the result is multiplied by at `st`, `-1/m mod
-2^64` at `minv`, and the result at `out`. The scratch is a frame on the
-stack.
+2^64` at `minv`, and the result at `out`. The scratch is the working area,
+`FRAME` bytes at `fb` in the working space: `rdi` points at it from the
+start to the end, so the code uses no stack.
 -/
 
 @[expose] public section
@@ -48,15 +49,17 @@ structure Cfg where
   st : Nat := 1504
   minv : Nat := 4048
   passes : Nat := 18
+  /-- The working area (`FRAME` bytes) in the working space. -/
+  fb : Nat := 2824
 
 variable (C : Cfg)
 
 /-! ## Operands -/
 
-/-- `[rsp + o]`. -/
-def fr (o : Nat) : MemOp := { base := .rsp, disp := (o : Int) }
-/-- `[rdi + o]`. -/
-def wsm (o : Nat) : MemOp := { base := .rdi, disp := (o : Int) }
+/-- Slot `o` of the working area: `[rdi + o]`, with `rdi` at the working area. -/
+def fr (o : Nat) : MemOp := { base := .rdi, disp := (o : Int) }
+/-- Word `o` of the working space, from `rdi` at the working area: `[rdi + o - fb]`. -/
+def wsm (o : Nat) : MemOp := { base := .rdi, disp := (o : Int) - (C.fb : Int) }
 
 /-- Vector register `n` (`ymm0`–`ymm31`), but `ymm30` for 10: callers keep `xmm10`. -/
 def vr (n : Nat) : VReg :=
@@ -70,7 +73,7 @@ def vr (n : Nat) : VReg :=
   | 24 => .hi .xmm24 | 25 => .hi .xmm25 | 26 => .hi .xmm26 | 27 => .hi .xmm27
   | 28 => .hi .xmm28 | 29 => .hi .xmm29 | 30 => .hi .xmm30 | _ => .hi .xmm31
 
-/-! ## The frame -/
+/-! ## The working area -/
 
 def RBP : Nat := 0
 def CNT : Nat := 8
@@ -332,32 +335,32 @@ def bcast (d : VReg) (v : BitVec 64) : List Instr :=
   [.movImm64 .rax v, .eop (.vmovq d .rax), .eop (.vpbroadcastq d d)]
 
 def start : List Instr :=
-  [.store (fr RBP) .rbp, .store (fr SAV) .rbx, .store (fr (SAV + 8)) .r12, .store (fr (SAV + 16)) .r13,
+  [.alu .add .rdi (.imm (BitVec.ofNat 32 C.fb)), .store (fr RBP) .rbp, .store (fr SAV) .rbx, .store (fr (SAV + 8)) .r12, .store (fr (SAV + 16)) .r13,
     .store (fr (SAV + 24)) .r15, .movImm64 .r15 0xfffffffffffff,
     .movImm64 .rax 0x8000000000000, .store (fr BIASC) .rax,
     .storeImm (fr CNT) (BitVec.ofNat 32 C.passes)] ++
   bcast MASKV 0xfffffffffffff ++ bcast BIASV 0x8000000000000 ++
-  [.mov .rax (.mem (wsm C.minv)), .alu .and .rax (.reg .r15), .eop (.vmovq MINVV .rax),
+  [.mov .rax (.mem (wsm C C.minv)), .alu .and .rax (.reg .r15), .eop (.vmovq MINVV .rax),
     .eop (.vpbroadcastq MINVV MINVV), ebin .vpxorq ZERO ZERO ZERO,
     .storeImm (fr STG) 0, .storeImm (fr (STG + 8)) 0, .storeImm (fr (STG + 16)) (-1),
     .storeImm (fr (STG + 24)) (-1), .evLoad DEV (fr STG)] ++
   -- the modulus's limbs, each four times
   (List.range 8).flatMap (fun j =>
-    limb (fun i => wsm (C.mo + 8 * i)) 6 false (fr (MV + 32 * j)) j ++
+    limb (fun i => wsm C (C.mo + 8 * i)) 6 false (fr (MV + 32 * j)) j ++
     [.mov .rax (.mem (fr (MV + 32 * j))), .store (fr (MV + 32 * j + 8)) .rax,
       .store (fr (MV + 32 * j + 16)) .rax, .store (fr (MV + 32 * j + 24)) .rax]) ++
   -- lanes f = m, g = x, d = 0, e = st (the first matrix, -2^52, negates them)
   ([(0, C.mo), (1, C.x), (3, C.st)].flatMap fun (l, b) =>
-    (List.range 8).flatMap fun j => limb (fun i => wsm (b + 8 * i)) 6 false (fr (STG + 32 * j + 8 * l)) j) ++
+    (List.range 8).flatMap fun j => limb (fun i => wsm C (b + 8 * i)) 6 false (fr (STG + 32 * j + 8 * l)) j) ++
   (List.range 8).map (fun j => .storeImm (fr (STG + 32 * j + 16)) 0) ++
   (List.range 8).map (fun j => .evLoad (xr j) (fr (STG + 32 * j))) ++
   [ebin .vpaddq (xr 7) (xr 7) BIASV, .movImm64 .rax (-0x10000000000000)] ++
   ([0, 8, 16, 24].flatMap fun o => [.store (fr (ND + o)) .rax, .storeImm (fr (NC + o)) 0]) ++
   [.mov32 .rax (.imm 15), .kmovwK .k1 .rax, .mov32 .rax (.imm 0), .kmovwK .k2 .rax] ++
   -- the first low words
-  [.mov .r9 (.mem (wsm C.mo)), .neg .r9, .mov .r12 (.reg .r9), .alu32 .and .r12 (.imm 0x3ffffff),
+  [.mov .r9 (.mem (wsm C C.mo)), .neg .r9, .mov .r12 (.reg .r9), .alu32 .and .r12 (.imm 0x3ffffff),
     .mov .rax (.reg .r9), .shift .shr .rax 26, .store (fr FH) .rax, .shift .shl .r9 38, .shift .shr .r9 32,
-    .mov .rbx (.mem (wsm C.x)), .neg .rbx, .mov32 .rax (.reg .rbx), .alu32 .and .rax (.imm 0x3ffffff),
+    .mov .rbx (.mem (wsm C C.x)), .neg .rbx, .mov32 .rax (.reg .rbx), .alu32 .and .rax (.imm 0x3ffffff),
     .store (fr G0) .rax, .mov .rax (.reg .rbx), .shift .shr .rax 26, .store (fr GH) .rax,
     .mov32 .r11 (.imm 60), .shift .shl .rbx 38, .shift .shr .rbx 31, .bts .rbx .r11,
     .alu32 .xor .rbp (.reg .rbp), .alu32 .xor .r10 (.reg .r10)]
@@ -385,22 +388,22 @@ def finish : List Instr :=
   (List.range 7).map (fun i => .alu .xor (w i) (.reg .rdx)) ++
   [.alu .add .r8 (.reg .rcx)] ++ (List.range 6).map (fun i => .alu .adc (w (i + 1)) (.imm 0)) ++
   -- + 32 m
-  [.mov .rax (.mem (wsm C.mo)), .shift .shl .rax 5] ++
+  [.mov .rax (.mem (wsm C C.mo)), .shift .shl .rax 5] ++
   ((List.range 5).flatMap fun i =>
     let r := [Reg.rbx, .rcx, .rdx, .rsi, .rbp].getD i .rbx
-    [.mov r (.mem (wsm (C.mo + 8 * (i + 1)))), .mov .r15 (.mem (wsm (C.mo + 8 * i))), .shld r .r15 5]) ++
-  [.mov .r15 (.mem (wsm (C.mo + 40))), .shift .shr .r15 59, .alu .add .r8 (.reg .rax)] ++
+    [.mov r (.mem (wsm C (C.mo + 8 * (i + 1)))), .mov .r15 (.mem (wsm C (C.mo + 8 * i))), .shld r .r15 5]) ++
+  [.mov .r15 (.mem (wsm C (C.mo + 40))), .shift .shr .r15 59, .alu .add .r8 (.reg .rax)] ++
   ((List.range 6).map fun i =>
     .alu .adc (w (i + 1)) (.reg ([Reg.rbx, .rcx, .rdx, .rsi, .rbp, .r15].getD i .rbx))) ++
   -- reduction by 2^64
-  [.mov .rdx (.mem (wsm C.minv)), .imul .rdx .r8, .alu32 .xor .r15 (.reg .r15)] ++
+  [.mov .rdx (.mem (wsm C C.minv)), .imul .rdx .r8, .alu32 .xor .r15 (.reg .r15)] ++
   ((List.range 6).flatMap fun i =>
-    [.mulx .rcx .rax (.mem (wsm (C.mo + 8 * i))), .adcx (w i) (.reg .rax), .adox (w (i + 1)) (.reg .rcx)]) ++
+    [.mulx .rcx .rax (.mem (wsm C (C.mo + 8 * i))), .adcx (w i) (.reg .rax), .adox (w (i + 1)) (.reg .rcx)]) ++
   [.mov32 .rax (.imm 0), .adcx .r14 (.reg .rax), .adox .r15 (.reg .rax), .adcx .r15 (.reg .rax)] ++
   -- reduction by 2^11
-  [.mov .rdx (.mem (wsm C.minv)), .imul .rdx .r9, .alu32 .and .rdx (.imm 0x7ff), .alu32 .xor .rax (.reg .rax)] ++
+  [.mov .rdx (.mem (wsm C C.minv)), .imul .rdx .r9, .alu32 .and .rdx (.imm 0x7ff), .alu32 .xor .rax (.reg .rax)] ++
   ((List.range 6).flatMap fun i =>
-    [.mulx .rcx .rax (.mem (wsm (C.mo + 8 * i))), .adcx (w (i + 1)) (.reg .rax), .adox (w (i + 2)) (.reg .rcx)]) ++
+    [.mulx .rcx .rax (.mem (wsm C (C.mo + 8 * i))), .adcx (w (i + 1)) (.reg .rax), .adox (w (i + 2)) (.reg .rcx)]) ++
   [.mov32 .rax (.imm 0), .adcx .r15 (.reg .rax)] ++
   ((List.range 6).flatMap fun i =>
     [.mov .rax (.reg (w (i + 2))), .shld .rax (w (i + 1)) 53, .mov (w (i + 1)) (.reg .rax)]) ++
@@ -408,18 +411,17 @@ def finish : List Instr :=
   -- the conditional subtraction
   ((List.range 6).flatMap fun i =>
     let r := [Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp].getD i .rax
-    [.mov r (.reg (w (i + 1))), .alu (if i = 0 then .sub else .sbb) r (.mem (wsm (C.mo + 8 * i)))]) ++
+    [.mov r (.reg (w (i + 1))), .alu (if i = 0 then .sub else .sbb) r (.mem (wsm C (C.mo + 8 * i)))]) ++
   [.alu .sbb .r15 (.imm 0)] ++
   ((List.range 6).flatMap fun i =>
     let r := [Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp].getD i .rax
-    [.cmov .b r (.reg (w (i + 1))), .store (wsm (C.out + 8 * i)) r]) ++
+    [.cmov .b r (.reg (w (i + 1))), .store (wsm C (C.out + 8 * i)) r]) ++
   [.mov .rbp (.mem (fr RBP)), .mov .rbx (.mem (fr SAV)), .mov .r12 (.mem (fr (SAV + 8))),
-    .mov .r13 (.mem (fr (SAV + 16))), .mov .r15 (.mem (fr (SAV + 24)))]
+    .mov .r13 (.mem (fr (SAV + 16))), .mov .r15 (.mem (fr (SAV + 24))),
+    .alu .sub .rdi (.imm (BitVec.ofNat 32 C.fb))]
 
 /-- The inversion. -/
 def code : Prog isa :=
-  .frame (.subRsp FRAME)
-    (.seq (.block (start C)) (.seq (.loop (.block (pass ++ [.decMem (fr CNT)])) .ne) (.block (finish C))))
-    (.addRsp FRAME)
+  .seq (.block (start C)) (.seq (.loop (.block (pass ++ [.decMem (fr CNT)])) .ne) (.block (finish C)))
 
 end VG.Impl.Weierstrass.X86_64.Inv52

@@ -130,10 +130,10 @@ theorem step2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem
     rcases List.mem_cons.mp hm with e | e
     · exact h9 e
     · exact hy (hC.2.1 y (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ e)))
-  have gsp := keep .rsp (by decide) (by decide)
+  have gsp := keep .rdi (by decide) (by decide)
   obtain ⟨hSc, hP, hB, hK⟩ := hS
   have hF : FrameOk s' := by unfold FrameOk; rw [wr, gsp]; exact hSc.1
-  have hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s'.mem (s'.gpr .rsp) o 256 = sl s.mem (s.gpr .rsp) o 256 :=
+  have hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s'.mem (s'.gpr .rdi) o 256 = sl s.mem (s.gpr .rdi) o 256 :=
     fun _ _ _ => by rw [me, gsp]
   obtain ⟨-, hsp, h15, hg0, hfi, ha, hb, hi⟩ := hSc
   refine ⟨⟨⟨hF, gsp.trans hsp, by rw [keep .r15 (by decide) (by decide)]; exact h15, by rw [me]; exact hg0,
@@ -151,10 +151,10 @@ theorem side2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem
   obtain ⟨hSc, hP, hB, hK⟩ := hS
   split_ifs with h1 h2
   · rw [Nat.min_eq_left (Nat.le_of_lt h1)] at hSc
-    have hsp : s.gpr .rsp = sp := hSc.2.1
+    have hsp : s.gpr .rdi = sp := hSc.2.1
     refine (sc2_ok h1 hSc).mono fun s2 ⟨sc, hV, hg, hsl⟩ => ?_
-    have gsp : s2.gpr .rsp = s.gpr .rsp := hg _ (by decide)
-    have hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s2.mem (s2.gpr .rsp) o 256 = sl s.mem (s.gpr .rsp) o 256 :=
+    have gsp : s2.gpr .rdi = s.gpr .rdi := hg _ (by decide)
+    have hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s2.mem (s2.gpr .rdi) o 256 = sl s.mem (s.gpr .rdi) o 256 :=
       fun o h1 h2 => by
         rw [gsp]; exact hsl o 256 (by decide) (by omega) (Or.inr (by simp only [R1]; omega))
     have hr := hC.2.1
@@ -212,12 +212,12 @@ theorem side2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem
 
 /-- The second group: 25 steps from `w`, its side work, the lanes moved back. -/
 theorem group2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (w : Regs Word) {s : State}
-    (hSc : Sc2 f g0 fi A B v1 r1 (s.gpr .rsp) 0 s) (hP : Prog U 8 s) (hB : Base U s) (hC : Chain w 0 rot2 s)
+    (hSc : Sc2 f g0 fi A B v1 r1 (s.gpr .rdi) 0 s) (hP : Prog U 8 s) (hB : Base U s) (hC : Chain w 0 rot2 s)
     (hR : RotIn rot2) :
     WP isa (.block (group 25 25 rot2 side2).1) s fun s' =>
-      Sc2 f g0 fi A B v1 r1 (s.gpr .rsp) 11 s' ∧ Prog U 8 s' ∧ Base U.next s' ∧
-        SlK FIB (R1 + 8) (s.gpr .rsp) s.mem s' ∧ Chain w 25 rot3 s' ∧ RotIn rot3 ∧ GKeep PRegs s s' := by
-  have := group_ok side2 (S2 U f g0 fi A B v1 r1 (s.gpr .rsp) s.mem) (C1 s w)
+      Sc2 f g0 fi A B v1 r1 (s.gpr .rdi) 11 s' ∧ Prog U 8 s' ∧ Base U.next s' ∧
+        SlK FIB (R1 + 8) (s.gpr .rdi) s.mem s' ∧ Chain w 25 rot3 s' ∧ RotIn rot3 ∧ GKeep PRegs s s' := by
+  have := group_ok side2 (S2 U f g0 fi A B v1 r1 (s.gpr .rdi) s.mem) (C1 s w)
     (fun a r j t hS hC => step2_ok U f g0 fi A B v1 r1 _ _ s w a r j t hS hC)
     (fun j a r t h hS hC => side2_ok U f g0 fi A B v1 r1 _ _ s w j a r t h hS hC)
     25 25 rot2 0 0 s (Nat.zero_le _) ⟨hSc, hP, hB, fun _ _ _ _ _ => rfl⟩ ⟨hC, hR, fun _ _ => rfl⟩

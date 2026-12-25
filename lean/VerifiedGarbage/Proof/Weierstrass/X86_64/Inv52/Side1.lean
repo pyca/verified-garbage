@@ -36,7 +36,7 @@ def GKeep (rs : List Reg) (s s' : State) : Prop := ∀ r, r ∉ rs → s'.gpr r 
 /-- The slots outside `[lo, hi)` keep their values. -/
 def SlFr (lo hi : Nat) (s s' : State) : Prop :=
   ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 63 → (o + n / 8 ≤ lo ∨ hi ≤ o) →
-    sl s'.mem (s.gpr .rsp) o n = sl s.mem (s.gpr .rsp) o n
+    sl s'.mem (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n
 
 /-- The first Newton value, `3 f ⊕ 2`. -/
 def x0 (f : BitVec 64) : BitVec 64 := (f + f * BitVec.ofNat 64 2) ^^^ 2
@@ -65,7 +65,7 @@ theorem sc1_eq : sc1 = newton .r12 .r13 .r14 ++
 
 /-- Where the first group's scalar side work is after `i` items. -/
 def Sc1 (f g0 fh gh : BitVec 64) (sp : Addr) (i : Nat) (s : State) : Prop :=
-  FrameOk s ∧ s.gpr .rsp = sp ∧ s.gpr .r12 = f ∧ sl s.mem sp G0 64 = g0 ∧ sl s.mem sp FH 64 = fh ∧
+  FrameOk s ∧ s.gpr .rdi = sp ∧ s.gpr .r12 = f ∧ sl s.mem sp G0 64 = g0 ∧ sl s.mem sp FH 64 = fh ∧
     sl s.mem sp GH 64 = gh ∧
     match i with
     | 0 => True
@@ -96,12 +96,12 @@ theorem imul_eq (a b : BitVec 64) : BitVec.ofInt 64 (a.toInt * b.toInt) = a * b 
   apply BitVec.eq_of_toInt_eq
   rw [BitVec.toInt_ofInt, BitVec.toInt_mul]
 
-theorem load64_at {t : State} {o : Nat} (hF : (⟨t.gpr .rsp, FRAME⟩ : Region) ∈ t.wr) (hk : o + 8 ≤ FRAME) :
-    t.load64 (t.ea (fr o)) = some (sl t.mem (t.gpr .rsp) o 64) := load64_fr hF hk
+theorem load64_at {t : State} {o : Nat} (hF : FrameOk t) (hk : o + 8 ≤ FRAME) :
+    t.load64 (t.ea (fr o)) = some (sl t.mem (t.gpr .rdi) o 64) := load64_fr hF hk
 
-theorem store64_at {t : State} {o : Nat} (hF : (⟨t.gpr .rsp, FRAME⟩ : Region) ∈ t.wr) (hk : o + 8 ≤ FRAME)
+theorem store64_at {t : State} {o : Nat} (hF : FrameOk t) (hk : o + 8 ≤ FRAME)
     (v : BitVec 64) :
-    t.store64 (t.ea (fr o)) v = some { t with mem := t.mem.writeW (t.gpr .rsp + BitVec.ofNat 64 o) v } :=
+    t.store64 (t.ea (fr o)) v = some { t with mem := t.mem.writeW (t.gpr .rdi + BitVec.ofNat 64 o) v } :=
   store64_fr hF hk v
 
 /-- A read of an 8-byte slot after a store to another. -/
@@ -116,10 +116,10 @@ theorem SlFr.of_mem {lo hi : Nat} {s s' : State} (h : s'.mem = s.mem) : SlFr lo 
 
 theorem SlFr.write {lo hi : Nat} {s : State} {m : Mem} {e : Nat} {w : Nat} {v : BitVec w}
     (h : SlFr lo hi s { s with mem := m }) (he : lo ≤ e) (he' : e + w / 8 ≤ hi) (hh : hi < 2 ^ 63) :
-    SlFr lo hi s { s with mem := m.writeW (s.gpr .rsp + BitVec.ofNat 64 e) v } := by
+    SlFr lo hi s { s with mem := m.writeW (s.gpr .rdi + BitVec.ofNat 64 e) v } := by
   intro o n h1 h2 h3
-  rw [show ({ s with mem := m.writeW (s.gpr .rsp + BitVec.ofNat 64 e) v } : State).mem =
-    m.writeW (s.gpr .rsp + BitVec.ofNat 64 e) v from rfl, sl_write _ _ _ h1 h2 (by omega) (by omega)]
+  rw [show ({ s with mem := m.writeW (s.gpr .rdi + BitVec.ofNat 64 e) v } : State).mem =
+    m.writeW (s.gpr .rdi + BitVec.ofNat 64 e) v from rfl, sl_write _ _ _ h1 h2 (by omega) (by omega)]
   exact h o n h1 h2 h3
 
 theorem and32_zext (x : BitVec 64) :

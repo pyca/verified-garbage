@@ -65,8 +65,8 @@ def oR (i : Nat) : VReg := if i % 2 = 0 then VO else VON
 def Base (U : UIn) (s : State) : Prop :=
   ∀ k, k < 4 → qv s MASKV k = MASK52 ∧ qv s ZERO k = 0 ∧ qv s MINVV k = U.minv k ∧ qv s DEV k = U.dev k ∧
     qv s BIASV k = U.bias k ∧ (s.kreg .k1).getLsbD k = U.b1 k ∧ (s.kreg .k2).getLsbD k = U.b2 k ∧
-    qword256 (sl s.mem (s.gpr .rsp) ND 256) k = U.nd k ∧ qword256 (sl s.mem (s.gpr .rsp) NC 256) k = U.nc k ∧
-    ∀ j, j < 8 → qv s (xr j) k = U.x j k ∧ qword256 (sl s.mem (s.gpr .rsp) (MV + 32 * j) 256) k = U.m j k
+    qword256 (sl s.mem (s.gpr .rdi) ND 256) k = U.nd k ∧ qword256 (sl s.mem (s.gpr .rdi) NC 256) k = U.nc k ∧
+    ∀ j, j < 8 → qv s (xr j) k = U.x j k ∧ qword256 (sl s.mem (s.gpr .rdi) (MV + 32 * j) 256) k = U.m j k
 
 /-- The first `i` pieces of the update done. -/
 def Prog (U : UIn) (i : Nat) (s : State) : Prop :=
@@ -74,7 +74,7 @@ def Prog (U : UIn) (i : Nat) (s : State) : Prop :=
     (0 < i → qv s DIAG k = U.d k ∧ qv s ACR k = U.a k ∧ qv s TT k = U.t k ∧ qv s UNB k = U.unb k) ∧
     (0 < i → i < 8 → qv s CAR k = U.carW i k ∧ qv s (oR i) k = U.y i k) ∧
     (∀ j, j < i → qv s (nxr j) k = U.outW j k) ∧
-    (∀ j, j < i → j < 3 → qword256 (sl s.mem (s.gpr .rsp) (X0 + 32 * j) 256) k = U.outW j k)
+    (∀ j, j < i → j < 3 → qword256 (sl s.mem (s.gpr .rdi) (X0 + 32 * j) 256) k = U.outW j k)
 
 /-! ## Registers apart -/
 
@@ -110,8 +110,8 @@ theorem dump_ok {s : State} (hF : FrameOk s) (j : Nat) :
     WP isa (.block (if j < 3 then [.evStore (fr (X0 + 32 * j)) (nxr j)] else [])) s fun s' =>
       s'.gpr = s.gpr ∧ s'.kreg = s.kreg ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ (∀ r k, qv s' r k = qv s r k) ∧
       (∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (j < 3 → o + n / 8 ≤ X0 + 32 * j ∨ X0 + 32 * j + 32 ≤ o) →
-        sl s'.mem (s'.gpr .rsp) o n = sl s.mem (s.gpr .rsp) o n) ∧
-      (j < 3 → sl s'.mem (s'.gpr .rsp) (X0 + 32 * j) 256 = s.vy (nxr j)) := by
+        sl s'.mem (s'.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n) ∧
+      (j < 3 → sl s'.mem (s'.gpr .rdi) (X0 + 32 * j) 256 = s.vy (nxr j)) := by
   by_cases hj : j < 3
   · simp only [hj, ↓reduceIte]
     have e := store256_fr hF (o := X0 + 32 * j) (by simp only [X0, FRAME]; omega) (s.vy (nxr j))
@@ -127,7 +127,7 @@ theorem sel177 : ∀ k, k < 4 → sel4 177 k < 4 := fun k _ => VG.Proof.Poly1305
 def VOut (s s' : State) : Prop :=
   s'.gpr = s.gpr ∧ s'.kreg = s.kreg ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
     ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (o + n / 8 ≤ X0 ∨ X0 + 96 ≤ o) →
-      sl s'.mem (s'.gpr .rsp) o n = sl s.mem (s.gpr .rsp) o n
+      sl s'.mem (s'.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n
 
 theorem limb_piece (U : UIn) {j : Nat} (hj : j < 7) {s : State} (hF : FrameOk s) (hB : Base U s)
     (hP : Prog U j s)
@@ -144,7 +144,7 @@ theorem limb_piece (U : UIn) {j : Nat} (hj : j < 7) {s : State} (hF : FrameOk s)
   refine (dump_ok hF1 j).mono fun s2 ⟨g2, k2, r2, w2, q2, ma, mb⟩ => ?_
   have gs : s2.gpr = s.gpr := g2.trans hk1.gpr
   have ms : ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (j < 3 → o + n / 8 ≤ X0 + 32 * j ∨ X0 + 32 * j + 32 ≤ o) →
-      sl s2.mem (s2.gpr .rsp) o n = sl s.mem (s.gpr .rsp) o n := fun o n hn hl ho => by
+      sl s2.mem (s2.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n := fun o n hn hl ho => by
     rw [ma o n hn hl ho, hk1.mem, hk1.gpr]
   have key : ∀ k, k < 4 → qv s2 (nxr j) k = U.outW j k ∧ qv s2 CAR k = U.carW (j + 1) k ∧
       qv s2 (oR (j + 1)) k = U.y (j + 1) k ∧

@@ -27,7 +27,7 @@ theorem qv_of_vy {s s' : State} (hv : ∀ r, s'.vy r = s.vy r) (r : VReg) (k : N
   simp only [qv, hv]
 
 theorem Base.of {U : UIn} {s s' : State} (h : Base U s) (hv : ∀ r, s'.vy r = s.vy r) (hk : s'.kreg = s.kreg)
-    (hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s'.mem (s'.gpr .rsp) o 256 = sl s.mem (s.gpr .rsp) o 256) :
+    (hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s'.mem (s'.gpr .rdi) o 256 = sl s.mem (s.gpr .rdi) o 256) :
     Base U s' := by
   intro k hk4
   obtain ⟨bM, bZ, bMi, bD, bB, bk1, bk2, bnd, bnc, bx⟩ := h k hk4
@@ -37,7 +37,7 @@ theorem Base.of {U : UIn} {s s' : State} (h : Base U s) (hv : ∀ r, s'.vy r = s
   rw [hm _ (by simp only [MV]; omega) (by simp only [MV]; omega)]; exact (bx j hj).2
 
 theorem Prog.of {U : UIn} {i : Nat} {s s' : State} (h : Prog U i s) (hv : ∀ r, s'.vy r = s.vy r)
-    (hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s'.mem (s'.gpr .rsp) o 256 = sl s.mem (s.gpr .rsp) o 256) :
+    (hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s'.mem (s'.gpr .rdi) o 256 = sl s.mem (s.gpr .rdi) o 256) :
     Prog U i s' := by
   intro k hk4
   obtain ⟨p1, p2, p3, p4⟩ := h k hk4
@@ -46,7 +46,7 @@ theorem Prog.of {U : UIn} {i : Nat} {s s' : State} (h : Prog U i s) (hv : ∀ r,
   rw [hm _ (by simp only [X0]; omega) (by simp only [X0]; omega)]; exact p4 j hj h3
 
 theorem Sc1.of {f g0 fh gh : BitVec 64} {sp : Addr} {i : Nat} {s s' : State} (h : Sc1 f g0 fh gh sp i s)
-    (hF : FrameOk s') (hsp : s'.gpr .rsp = s.gpr .rsp) (g12 : s'.gpr .r12 = s.gpr .r12)
+    (hF : FrameOk s') (hsp : s'.gpr .rdi = s.gpr .rdi) (g12 : s'.gpr .r12 = s.gpr .r12)
     (g13 : s'.gpr .r13 = s.gpr .r13) (g14 : s'.gpr .r14 = s.gpr .r14) (g15 : s'.gpr .r15 = s.gpr .r15)
     (hm : ∀ o, G0 ≤ o → o ≤ GAM128 → sl s'.mem sp o 64 = sl s.mem sp o 64) : Sc1 f g0 fh gh sp i s' := by
   unfold Sc1 at h ⊢
@@ -138,7 +138,7 @@ def C1 (s0 : State) (w : Regs Word) (a : Nat) (r : Rot) (s : State) : Prop :=
   Chain w a r s ∧ RotIn r ∧ GKeep PRegs s0 s
 
 theorem not7 {x : Reg} (h : x ∈ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8]) :
-    x ≠ .r9 ∧ x ≠ .r10 ∧ x ≠ .r12 ∧ x ≠ .r13 ∧ x ≠ .r14 ∧ x ≠ .r15 ∧ x ≠ .rsp := by
+    x ≠ .r9 ∧ x ≠ .r10 ∧ x ≠ .r12 ∧ x ≠ .r13 ∧ x ≠ .r14 ∧ x ≠ .r15 ∧ x ≠ .rdi := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
@@ -155,10 +155,10 @@ theorem step1_ok (U : UIn) (f g0 fh gh : BitVec 64) (sp : Addr) (m0 : Mem) (s0 :
     rcases List.mem_cons.mp hm with e | e
     · exact h9 e
     · exact hy (hC.2.1 y (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ e)))
-  have gsp := keep .rsp (by decide) (by decide)
+  have gsp := keep .rdi (by decide) (by decide)
   obtain ⟨hSc, hB, hP, hK⟩ := hS
   have hF : FrameOk s' := by unfold FrameOk; rw [wr, gsp]; exact hSc.1
-  have hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s'.mem (s'.gpr .rsp) o 256 = sl s.mem (s.gpr .rsp) o 256 :=
+  have hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s'.mem (s'.gpr .rdi) o 256 = sl s.mem (s.gpr .rdi) o 256 :=
     fun _ _ _ => by rw [me, gsp]
   exact ⟨⟨hSc.of hF gsp (keep _ (by decide) (by decide)) (keep _ (by decide) (by decide))
       (keep _ (by decide) (by decide)) (keep _ (by decide) (by decide)) fun _ _ _ => by rw [me],
@@ -183,16 +183,16 @@ theorem side1_ok (U : UIn) (f g0 fh gh : BitVec 64) (sp : Addr) (m0 : Mem) (s0 :
       rw [e1] at hP
       rw [e2]
       refine (piece_ok U hc.2 hSc.1 hB hP).mono fun s1 ⟨b, p, g, _, _, w1, m⟩ => ⟨?_, b, p, ?_, ?_⟩
-      · have gsp : s1.gpr .rsp = s.gpr .rsp := by rw [g]
-        have hsp : s.gpr .rsp = sp := hSc.2.1
+      · have gsp : s1.gpr .rdi = s.gpr .rdi := by rw [g]
+        have hsp : s.gpr .rdi = sp := hSc.2.1
         refine hSc.of (by unfold FrameOk; rw [w1, gsp]; exact hSc.1) gsp (by rw [g]) (by rw [g]) (by rw [g])
           (by rw [g]) fun o h1 h2 => ?_
         have := m o 64 (by decide) (by simp only [GAM128] at h2; omega)
           (Or.inl (by simp only [GAM128, X0] at h2 ⊢; omega))
         rwa [gsp, hsp] at this
       · intro o n a1 a2 a3 a4
-        have gsp : s1.gpr .rsp = s.gpr .rsp := by rw [g]
-        have hsp : s.gpr .rsp = sp := hSc.2.1
+        have gsp : s1.gpr .rdi = s.gpr .rdi := by rw [g]
+        have hsp : s.gpr .rdi = sp := hSc.2.1
         have := m o n a1 a2 a4
         rw [gsp, hsp] at this
         rw [this]; exact hK o n a1 a2 a3 a4
@@ -207,8 +207,8 @@ theorem side1_ok (U : UIn) (f g0 fh gh : BitVec 64) (sp : Addr) (m0 : Mem) (s0 :
   by_cases hj : j < 8
   · rw [Nat.min_eq_left (Nat.le_of_lt hj)] at hSc1
     refine (sc1_ok hj hSc1).mono fun s2 ⟨sc, hV, hg, hsl⟩ => ?_
-    have gsp : s2.gpr .rsp = s1.gpr .rsp := hg _ (by decide)
-    have hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s2.mem (s2.gpr .rsp) o 256 = sl s1.mem (s1.gpr .rsp) o 256 :=
+    have gsp : s2.gpr .rdi = s1.gpr .rdi := hg _ (by decide)
+    have hm : ∀ o, 160 ≤ o → o < 2 ^ 61 → sl s2.mem (s2.gpr .rdi) o 256 = sl s1.mem (s1.gpr .rdi) o 256 :=
       fun o h1 h2 => by
         rw [gsp]; exact hsl o 256 (by decide) (by omega) (Or.inr (by simp only [GAM128]; omega))
     have hr := hC1.2.1
@@ -216,7 +216,7 @@ theorem side1_ok (U : UIn) (f g0 fh gh : BitVec 64) (sp : Addr) (m0 : Mem) (s0 :
     have nc := not7 (hr _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
     have k : ∀ y, y ≠ .r13 → y ≠ .r14 → y ≠ .r15 → s2.gpr y = s1.gpr y := fun y a b c =>
       hg y (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨a, b, c⟩)
-    have hsp1 : s1.gpr .rsp = sp := hSc1.2.1
+    have hsp1 : s1.gpr .rdi = sp := hSc1.2.1
     refine ⟨⟨by rw [Nat.min_eq_left (by omega : j + 1 ≤ 8)]; exact sc, hB1.of hV.vy hV.2.2.2.1 hm,
       hP1.of hV.vy hm, fun o n a1 a2 a3 a4 => by
         rw [← hsp1, hsl o n a1 (by omega) a3, hsp1]; exact hK1 o n a1 a2 a3 a4⟩, hC1.1.of (k _ (by decide) (by decide) (by decide)) (k _ (by decide) (by decide) (by decide))
@@ -233,11 +233,11 @@ theorem side1_ok (U : UIn) (f g0 fh gh : BitVec 64) (sp : Addr) (m0 : Mem) (s0 :
 
 /-- The first group: 26 steps from `w`, the update from `U`, `f_0⁻¹` and `γ`. -/
 theorem group1_ok (U : UIn) (f g0 fh gh : BitVec 64) (w : Regs Word) {s : State}
-    (hSc : Sc1 f g0 fh gh (s.gpr .rsp) 0 s) (hB : Base U s) (hC : Chain w 0 Rot.init s) :
+    (hSc : Sc1 f g0 fh gh (s.gpr .rdi) 0 s) (hB : Base U s) (hC : Chain w 0 Rot.init s) :
     WP isa (.block (group 26 26 Rot.init side1).1) s fun s' =>
-      Sc1 f g0 fh gh (s.gpr .rsp) 8 s' ∧ Base U s' ∧ Prog U 8 s' ∧
+      Sc1 f g0 fh gh (s.gpr .rdi) 8 s' ∧ Base U s' ∧ Prog U 8 s' ∧
         Chain w 26 (group 26 26 Rot.init side1).2 s' ∧ RotIn (group 26 26 Rot.init side1).2 ∧
-        GKeep PRegs s s' ∧ SlK1 (s.gpr .rsp) s.mem s' := by
+        GKeep PRegs s s' ∧ SlK1 (s.gpr .rdi) s.mem s' := by
   have hP : Prog U 0 s := fun _ _ =>
     ⟨fun h => absurd h (Nat.lt_irrefl 0), fun h => absurd h (Nat.lt_irrefl 0), fun _ h => absurd h (Nat.not_lt_zero _),
       fun _ h => absurd h (Nat.not_lt_zero _)⟩
@@ -245,7 +245,7 @@ theorem group1_ok (U : UIn) (f g0 fh gh : BitVec 64) (w : Regs Word) {s : State}
     intro x hx
     simp only [Rot.init, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
-  have := group_ok side1 (S1 U f g0 fh gh (s.gpr .rsp) s.mem) (C1 s w)
+  have := group_ok side1 (S1 U f g0 fh gh (s.gpr .rdi) s.mem) (C1 s w)
     (fun a r j t hS hC => step1_ok U f g0 fh gh _ _ s w a r j t hS hC)
     (fun j a r t h hS hC => side1_ok U f g0 fh gh _ _ s w j a r t h hS hC)
     26 26 Rot.init 0 0 s (Nat.zero_le _) ⟨hSc, hB, hP, fun _ _ _ _ _ _ => rfl⟩ ⟨hC, hRI, fun _ _ => rfl⟩

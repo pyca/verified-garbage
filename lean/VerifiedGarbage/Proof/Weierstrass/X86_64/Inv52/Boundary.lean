@@ -84,7 +84,7 @@ def NdOk (I : BIn) (sp : Addr) (m : Mem) : Prop :=
 
 /-- Where the boundary is after `i` chunks. -/
 def Bd (I : BIn) (sp : Addr) (i : Nat) (s : State) : Prop :=
-  FrameOk s ∧ s.gpr .rsp = sp ∧ s.gpr .r11 = 60 ∧ s.gpr .r8 = I.c ∧ sl s.mem sp G0B 64 = I.g0b ∧
+  FrameOk s ∧ s.gpr .rdi = sp ∧ s.gpr .r11 = 60 ∧ s.gpr .r8 = I.c ∧ sl s.mem sp G0B 64 = I.g0b ∧
     sl s.mem sp FIB 64 = I.fib ∧ sl s.mem sp U1 64 = I.u1 ∧ sl s.mem sp Q1 64 = I.q1 ∧
     sl s.mem sp V1 64 = I.v1 ∧ sl s.mem sp R1 64 = I.r1 ∧ sl s.mem sp X0 64 = I.x0f ∧
     sl s.mem sp (X0 + 8) 64 = I.x0g ∧ sl s.mem sp X1 64 = I.x1f ∧ sl s.mem sp (X1 + 8) 64 = I.x1g ∧
@@ -133,12 +133,12 @@ def BOut (s s' : State) : Prop :=
   s'.xmm = s.xmm ∧ s'.ymmHi = s.ymmHi ∧ s'.ymmH = s.ymmH ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
     (∀ k, k ≠ .k1 → k ≠ .k2 → s'.kreg k = s.kreg k) ∧ GKeep BRegs s s' ∧
     ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 63 → (o + n / 8 ≤ CSAVE ∨ GH + 8 ≤ o) →
-      (o + n / 8 ≤ ND ∨ NC + 32 ≤ o) → sl s'.mem (s.gpr .rsp) o n = sl s.mem (s.gpr .rsp) o n
+      (o + n / 8 ≤ ND ∨ NC + 32 ≤ o) → sl s'.mem (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n
 
 theorem BOut.trans {s t u : State} (h : BOut s t) (h' : BOut t u) : BOut s u := by
   obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8⟩ := h
   obtain ⟨b1, b2, b3, b4, b5, b6, b7, b8⟩ := h'
-  have sp : t.gpr .rsp = s.gpr .rsp := a7 .rsp (by decide)
+  have sp : t.gpr .rdi = s.gpr .rdi := a7 .rdi (by decide)
   refine ⟨b1.trans a1, b2.trans a2, b3.trans a3, b4.trans a4, b5.trans a5,
     fun k h1 h2 => (b6 k h1 h2).trans (a6 k h1 h2), fun r hr => (b7 r hr).trans (a7 r hr),
     fun o n h1 h2 h3 h4 => ?_⟩

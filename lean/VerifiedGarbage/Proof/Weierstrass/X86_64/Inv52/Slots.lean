@@ -7,8 +7,8 @@ public import VerifiedGarbage.Proof.Framework.X86_64.Avx
 /-!
 # The P-384 IFMA inversion on x86-64: the frame's slots
 
-The frame `[rsp, rsp + FRAME)` is writable (`FrameOk`); a slot `fr o` of it
-is at `rsp + o` (`ea_fr`), loads and stores there do not fault
+The frame `[rdi, rdi + FRAME)` is writable (`FrameOk`); a slot `fr o` of it
+is at `rdi + o` (`ea_fr`), loads and stores there do not fault
 (`load64_fr`, `store64_fr`, …), and a read of one slot after a store to
 another, apart, is the read before it (`sl_write`).
 -/
@@ -19,38 +19,46 @@ namespace VG.Proof.Weierstrass.X86_64.Inv52
 
 open VG VG.X86_64 VG.Impl.Weierstrass.X86_64.Inv52
 
-/-- The frame is writable. -/
-def FrameOk (s : State) : Prop := (⟨s.gpr .rsp, FRAME⟩ : Region) ∈ s.wr
+/-- The frame is writable: in a writable region (of at most `2^64` bytes). -/
+def FrameOk (s : State) : Prop := ∃ r ∈ s.wr, r.Contains (s.gpr .rdi) FRAME ∧ r.len ≤ 2 ^ 64
 
 /-- Slot `o`, `n` bits. -/
 def sl (m : Mem) (sp : Addr) (o n : Nat) : BitVec n := m.readW (sp + BitVec.ofNat 64 o) n
 
-theorem ea_fr (s : State) (o : Nat) : s.ea (fr o) = s.gpr .rsp + BitVec.ofNat 64 o := by
+theorem ea_fr (s : State) (o : Nat) : s.ea (fr o) = s.gpr .rdi + BitVec.ofNat 64 o := by
   simp only [State.ea, fr, BitVec.ofInt_natCast]
 
-theorem fr_wr {s : State} (h : FrameOk s) {o k : Nat} (hk : o + k ≤ FRAME) :
-    InRegions s.wr (s.gpr .rsp + BitVec.ofNat 64 o) k :=
-  ⟨_, h, Offset.contains_base _ hk (by simp only [FRAME] at hk; omega)⟩
+theorem fr_wr {s : State} (h : FrameOk s) {o k : Nat} (hk : o + k ≤ FRAME) (hk0 : 0 < k := by decide) :
+    InRegions s.wr (s.gpr .rdi + BitVec.ofNat 64 o) k := by
+  obtain ⟨r, hr, hc, hl⟩ := h
+  refine ⟨r, hr, ?_⟩
+  unfold Region.Contains at hc ⊢
+  rw [show s.gpr .rdi + BitVec.ofNat 64 o - r.base = (s.gpr .rdi - r.base) + BitVec.ofNat 64 o by
+    rw [BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.add_comm (BitVec.ofNat 64 o),
+      ← BitVec.add_assoc], BitVec.toNat_add, BitVec.toNat_ofNat]
+  simp only [FRAME] at hk hc
+  rw [Nat.mod_eq_of_lt (a := o) (by omega), Nat.mod_eq_of_lt (by omega)]
+  omega
 
-theorem fr_rw {s : State} (h : FrameOk s) {o k : Nat} (hk : o + k ≤ FRAME) :
-    InRegions (s.rd ++ s.wr) (s.gpr .rsp + BitVec.ofNat 64 o) k := by
-  obtain ⟨r, hr, hc⟩ := fr_wr h hk
+theorem fr_rw {s : State} (h : FrameOk s) {o k : Nat} (hk : o + k ≤ FRAME) (hk0 : 0 < k := by decide) :
+    InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 o) k := by
+  obtain ⟨r, hr, hc⟩ := fr_wr h hk hk0
   exact ⟨r, List.mem_append_right _ hr, hc⟩
 
 theorem load64_fr {s : State} (h : FrameOk s) {o : Nat} (hk : o + 8 ≤ FRAME) :
-    s.load64 (s.ea (fr o)) = some (sl s.mem (s.gpr .rsp) o 64) := by
+    s.load64 (s.ea (fr o)) = some (sl s.mem (s.gpr .rdi) o 64) := by
   rw [ea_fr]; simp only [State.load64, fr_rw h hk, ite_true, sl]
 
 theorem load256_fr {s : State} (h : FrameOk s) {o : Nat} (hk : o + 32 ≤ FRAME) :
-    s.load256 (s.ea (fr o)) = some (sl s.mem (s.gpr .rsp) o 256) := by
+    s.load256 (s.ea (fr o)) = some (sl s.mem (s.gpr .rdi) o 256) := by
   rw [ea_fr]; simp only [State.load256, fr_rw h hk, ite_true, sl]
 
 theorem store64_fr {s : State} (h : FrameOk s) {o : Nat} (hk : o + 8 ≤ FRAME) (v : BitVec 64) :
-    s.store64 (s.ea (fr o)) v = some { s with mem := s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 o) v } := by
+    s.store64 (s.ea (fr o)) v = some { s with mem := s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 o) v } := by
   rw [ea_fr]; simp only [State.store64, fr_wr h hk, ite_true]
 
 theorem store256_fr {s : State} (h : FrameOk s) {o : Nat} (hk : o + 32 ≤ FRAME) (v : BitVec 256) :
-    s.store256 (s.ea (fr o)) v = some { s with mem := s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 o) v } := by
+    s.store256 (s.ea (fr o)) v = some { s with mem := s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 o) v } := by
   rw [ea_fr]; simp only [State.store256, fr_wr h hk, ite_true]
 
 /-- A read of a slot after a write to another, apart. -/

@@ -78,8 +78,8 @@ theorem hoA_ok (s : State) :
 theorem hoB_ok {s : State} (hF : FrameOk s) :
     WP isa (.block [.store (fr AOLD) .r9, .store (fr BOLD) .rbp]) s fun s' =>
       GKeep [] s s' ∧ VFr s s' ∧
-        s'.mem = (s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 AOLD) (s.gpr .r9)).writeW
-          (s.gpr .rsp + BitVec.ofNat 64 BOLD) (s.gpr .rbp) := by
+        s'.mem = (s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 AOLD) (s.gpr .r9)).writeW
+          (s.gpr .rdi + BitVec.ofNat 64 BOLD) (s.gpr .rbp) := by
   unfold FrameOk at hF
   have w1 := fr_wr hF (o := AOLD) (k := 8) (by decide)
   have w2 := fr_wr hF (o := BOLD) (k := 8) (by decide)
@@ -89,7 +89,7 @@ theorem hoB_ok {s : State} (hF : FrameOk s) :
 theorem hoC_ok {s : State} (hF : FrameOk s) :
     WP isa (.block [.mov .r15 (.reg .r13), .mov .r12 (.mem (fr GAM64)), .imul .r15 .r12, .alu .add .r15 (.reg .r9),
       .alu32 .and .r15 (.imm 0x7fffffc0)]) s fun s' =>
-      s'.gpr .r15 = a2W (s.gpr .r9) (s.gpr .r13) (sl s.mem (s.gpr .rsp) GAM64 64) ∧ GKeep [.r12, .r15] s s' ∧
+      s'.gpr .r15 = a2W (s.gpr .r9) (s.gpr .r13) (sl s.mem (s.gpr .rdi) GAM64 64) ∧ GKeep [.r12, .r15] s s' ∧
         VFr s s' ∧ s'.mem = s.mem := by
   unfold FrameOk at hF
   have r1 := fr_rw hF (o := GAM64) (k := 8) (by decide)
@@ -99,7 +99,7 @@ theorem hoC_ok {s : State} (hF : FrameOk s) :
 theorem hoD_ok {s : State} (hF : FrameOk s) :
     WP isa (.block [.mov .r12 (.reg .r14), .mov .rcx (.mem (fr GAM128)), .imul .r12 .rcx, .alu .add .r12 (.reg .rbp),
       .alu32 .and .r12 (.imm 0xffffff80)]) s fun s' =>
-      s'.gpr .r12 = b2W (s.gpr .rbp) (s.gpr .r14) (sl s.mem (s.gpr .rsp) GAM128 64) ∧ GKeep [.r12, .rcx] s s' ∧
+      s'.gpr .r12 = b2W (s.gpr .rbp) (s.gpr .r14) (sl s.mem (s.gpr .rdi) GAM128 64) ∧ GKeep [.r12, .rcx] s s' ∧
         VFr s s' ∧ s'.mem = s.mem := by
   unfold FrameOk at hF
   have r1 := fr_rw hF (o := GAM128) (k := 8) (by decide)
@@ -111,7 +111,7 @@ theorem hoE_ok {s : State} (hF : FrameOk s) (h11 : s.gpr .r11 = 60) :
       .shift .shr .r12 7, .store (fr G0B) .r12]) s fun s' =>
       s'.gpr .r9 = s.gpr .r15 ∧ s'.gpr .rcx = s.gpr .r12 ||| (1 : BitVec 64) <<< (60 : Nat) ∧
         s'.gpr .r15 = s.gpr .r15 >>> 6 ∧ s'.gpr .r12 = s.gpr .r12 >>> 7 ∧ GKeep [.r9, .rcx, .r12, .r15] s s' ∧
-        VFr s s' ∧ s'.mem = s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 G0B) (s.gpr .r12 >>> 7) := by
+        VFr s s' ∧ s'.mem = s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 G0B) (s.gpr .r12 >>> 7) := by
   unfold FrameOk at hF
   have w1 := fr_wr hF (o := G0B) (k := 8) (by decide)
   irun [store64_setMem, ea_fr, w1, gpr_setMem, wr_setMem, execBts, h11]
@@ -137,48 +137,48 @@ theorem handover_ok {s : State} (hF : FrameOk s) (h11 : s.gpr .r11 = 60) :
     WP isa (.block (handover rot1).1) s fun s' =>
       let A := s.gpr .r9
       let B := s.gpr .rbp
-      let a2 := a2W A (v1W A) (sl s.mem (s.gpr .rsp) GAM64 64)
-      let b2 := b2W B (r1W B) (sl s.mem (s.gpr .rsp) GAM128 64)
+      let a2 := a2W A (v1W A) (sl s.mem (s.gpr .rdi) GAM64 64)
+      let b2 := b2W B (r1W B) (sl s.mem (s.gpr .rdi) GAM128 64)
       s'.gpr .r13 = v1W A ∧ s'.gpr .r14 = r1W B ∧ s'.gpr .r9 = a2 ∧ s'.gpr .r15 = a2 >>> 6 ∧
         s'.gpr .rcx = b2 ||| (1 : BitVec 64) <<< (60 : Nat) ∧ s'.gpr .r12 = b2 >>> 7 ∧
         GKeep [.r9, .rcx, .r12, .r13, .r14, .r15] s s' ∧ VFr s s' ∧ FrameOk s' ∧
-        sl s'.mem (s.gpr .rsp) AOLD 64 = A ∧ sl s'.mem (s.gpr .rsp) BOLD 64 = B ∧
-        sl s'.mem (s.gpr .rsp) G0B 64 = b2 >>> 7 ∧ SlFr G0B (BOLD + 8) s s' := by
+        sl s'.mem (s.gpr .rdi) AOLD 64 = A ∧ sl s'.mem (s.gpr .rdi) BOLD 64 = B ∧
+        sl s'.mem (s.gpr .rdi) G0B 64 = b2 >>> 7 ∧ SlFr G0B (BOLD + 8) s s' := by
   rw [handover_code, WP.block_append_iff]
   refine (hoA_ok s).mono fun s1 ⟨a13, a14, ak, av, am⟩ => ?_
-  have hF1 : FrameOk s1 := by unfold FrameOk; rw [av.2.2.2.2.2, ak .rsp (by decide)]; exact hF
+  have hF1 : FrameOk s1 := by unfold FrameOk; rw [av.2.2.2.2.2, ak .rdi (by decide)]; exact hF
   rw [WP.block_append_iff]
   refine (hoB_ok hF1).mono fun s2 ⟨bk, bv, bm⟩ => ?_
-  have hF2 : FrameOk s2 := by unfold FrameOk; rw [bv.2.2.2.2.2, bk .rsp (by decide)]; exact hF1
+  have hF2 : FrameOk s2 := by unfold FrameOk; rw [bv.2.2.2.2.2, bk .rdi (by decide)]; exact hF1
   rw [WP.block_append_iff]
   refine (hoC_ok hF2).mono fun s3 ⟨c15, ck, cv, cm⟩ => ?_
-  have hF3 : FrameOk s3 := by unfold FrameOk; rw [cv.2.2.2.2.2, ck .rsp (by decide)]; exact hF2
+  have hF3 : FrameOk s3 := by unfold FrameOk; rw [cv.2.2.2.2.2, ck .rdi (by decide)]; exact hF2
   rw [WP.block_append_iff]
   refine (hoD_ok hF3).mono fun s4 ⟨d12, dk, dv, dm⟩ => ?_
-  have hF4 : FrameOk s4 := by unfold FrameOk; rw [dv.2.2.2.2.2, dk .rsp (by decide)]; exact hF3
+  have hF4 : FrameOk s4 := by unfold FrameOk; rw [dv.2.2.2.2.2, dk .rdi (by decide)]; exact hF3
   have h11' : s4.gpr .r11 = 60 := by
     rw [dk .r11 (by decide), ck .r11 (by decide), bk .r11 (by decide), ak .r11 (by decide)]; exact h11
   refine (hoE_ok hF4 h11').mono fun s5 ⟨e9, ecx, e15, e12, ek, ev, em⟩ => ?_
-  have sp1 : s1.gpr .rsp = s.gpr .rsp := ak .rsp (by decide)
-  have sp2 : s2.gpr .rsp = s.gpr .rsp := (bk .rsp (by decide)).trans sp1
-  have sp3 : s3.gpr .rsp = s.gpr .rsp := (ck .rsp (by decide)).trans sp2
-  have sp4 : s4.gpr .rsp = s.gpr .rsp := (dk .rsp (by decide)).trans sp3
+  have sp1 : s1.gpr .rdi = s.gpr .rdi := ak .rdi (by decide)
+  have sp2 : s2.gpr .rdi = s.gpr .rdi := (bk .rdi (by decide)).trans sp1
+  have sp3 : s3.gpr .rdi = s.gpr .rdi := (ck .rdi (by decide)).trans sp2
+  have sp4 : s4.gpr .rdi = s.gpr .rdi := (dk .rdi (by decide)).trans sp3
   have r9_1 : s1.gpr .r9 = s.gpr .r9 := ak .r9 (by decide)
   have bp1 : s1.gpr .rbp = s.gpr .rbp := ak .rbp (by decide)
   have r9_3 : s3.gpr .r9 = s.gpr .r9 := by rw [ck .r9 (by decide), bk .r9 (by decide), r9_1]
   have bp3 : s3.gpr .rbp = s.gpr .rbp := by rw [ck .rbp (by decide), bk .rbp (by decide), bp1]
   have m2 : ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 63 → (o + n / 8 ≤ AOLD ∨ BOLD + 8 ≤ o) →
-      sl s2.mem (s.gpr .rsp) o n = sl s.mem (s.gpr .rsp) o n := by
+      sl s2.mem (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n := by
     intro o n hn hl ho
     rw [bm, sp1, sl_write _ _ _ hn (by omega) (by decide) (by simp only [AOLD, BOLD] at ho ⊢; omega),
       sl_write _ _ _ hn (by omega) (by decide) (by simp only [AOLD, BOLD] at ho ⊢; omega), am]
-  have g64 : sl s2.mem (s2.gpr .rsp) GAM64 64 = sl s.mem (s.gpr .rsp) GAM64 64 := by
+  have g64 : sl s2.mem (s2.gpr .rdi) GAM64 64 = sl s.mem (s.gpr .rdi) GAM64 64 := by
     rw [sp2]; exact m2 _ _ (by decide) (by decide) (by decide)
-  have g128 : sl s3.mem (s3.gpr .rsp) GAM128 64 = sl s.mem (s.gpr .rsp) GAM128 64 := by
+  have g128 : sl s3.mem (s3.gpr .rdi) GAM128 64 = sl s.mem (s.gpr .rdi) GAM128 64 := by
     rw [sp3, cm]; exact m2 _ _ (by decide) (by decide) (by decide)
-  have va : s3.gpr .r15 = a2W (s.gpr .r9) (v1W (s.gpr .r9)) (sl s.mem (s.gpr .rsp) GAM64 64) := by
+  have va : s3.gpr .r15 = a2W (s.gpr .r9) (v1W (s.gpr .r9)) (sl s.mem (s.gpr .rdi) GAM64 64) := by
     rw [c15, g64, bk .r9 (by decide), bk .r13 (by decide), a13, r9_1]
-  have vb : s4.gpr .r12 = b2W (s.gpr .rbp) (r1W (s.gpr .rbp)) (sl s.mem (s.gpr .rsp) GAM128 64) := by
+  have vb : s4.gpr .r12 = b2W (s.gpr .rbp) (r1W (s.gpr .rbp)) (sl s.mem (s.gpr .rdi) GAM128 64) := by
     rw [d12, g128, bp3, ck .r14 (by decide), bk .r14 (by decide), a14]
   have va4 : s4.gpr .r15 = s3.gpr .r15 := dk .r15 (by decide)
   have k5 : ∀ y, y ∉ [Reg.r9, .rcx, .r12, .r13, .r14, .r15] → s5.gpr y = s.gpr y := by
@@ -187,9 +187,9 @@ theorem handover_ok {s : State} (hF : FrameOk s) (h11 : s.gpr .r11 = 60) :
     obtain ⟨y1, y2, y3, y4, y5, y6⟩ := hy
     rw [ek y (by simp [y1, y2, y3, y6]), dk y (by simp [y2, y3]), ck y (by simp [y3, y6]), bk y (by simp),
       ak y (by simp [y3, y4, y5])]
-  have sp5 : s5.gpr .rsp = s.gpr .rsp := k5 .rsp (by decide)
+  have sp5 : s5.gpr .rdi = s.gpr .rdi := k5 .rdi (by decide)
   have hV : VFr s s5 := av.trans (bv.trans (cv.trans (dv.trans ev)))
-  have hF5 : FrameOk s5 := by unfold FrameOk; rw [ev.2.2.2.2.2, ek .rsp (by decide)]; exact hF4
+  have hF5 : FrameOk s5 := by unfold FrameOk; rw [ev.2.2.2.2.2, ek .rdi (by decide)]; exact hF4
   have m4 : s4.mem = s2.mem := by rw [dm, cm]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, k5, hV, hF5, ?_, ?_, ?_, ?_⟩
   · rw [ek .r13 (by decide), dk .r13 (by decide), ck .r13 (by decide), bk .r13 (by decide), a13]
@@ -242,7 +242,7 @@ theorem se128 : BitVec.signExtend 64 (-128 : BitVec 32) = 0xffffffffffffff80 := 
 
 /-- Where the second group's scalar side work is after `i` items. -/
 def Sc2 (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (i : Nat) (s : State) : Prop :=
-  FrameOk s ∧ s.gpr .rsp = sp ∧ s.gpr .r15 = f ∧ sl s.mem sp G0 64 = g0 ∧ sl s.mem sp FI 64 = fi ∧
+  FrameOk s ∧ s.gpr .rdi = sp ∧ s.gpr .r15 = f ∧ sl s.mem sp G0 64 = g0 ∧ sl s.mem sp FI 64 = fi ∧
     sl s.mem sp AOLD 64 = A ∧ sl s.mem sp BOLD 64 = B ∧
     let pa := pW v1 g0 A 0xffffffffffffffc0 20
     let pb := pW r1 g0 B 0xffffffffffffff80 19
