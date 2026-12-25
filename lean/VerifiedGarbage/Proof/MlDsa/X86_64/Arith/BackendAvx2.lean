@@ -18,7 +18,9 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Counts
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YBits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YHint
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.MasksLanes
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.MasksRegs
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.MasksWide
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.MasksRegs
 public import VerifiedGarbage.Proof.Variants.Keccak.X86_64.Avx512
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.Avx512
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.Avx512
@@ -263,7 +265,8 @@ the polynomial arithmetic need of it (`FnOk`), and requires AVX and AVX2.
 namespace VG.Proof.MlDsa.X86_64
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Arith
-open VG.Impl.MlDsa.X86_64.Sample.Lanes (aheadAvx2 masksFirst4 schedOf)
+open VG.Impl.MlDsa.X86_64.Sample.Lanes (aheadAvx2 schedOf)
+open VG.Impl.MlDsa.X86_64.Sample.Regs (masksRegs)
 open VG.Impl.MlDsa.X86_64.Sample.Wide (masksWide masksSplit)
 
 /-- What the cleanup of signing needs of the functions that sample its masks. -/
@@ -352,10 +355,10 @@ def ArithImpl.avx2 : ArithImpl where
   level := .avx
   sides := avx2_sides
 
-/-- `aheadFn ℓ` with AVX-512: four lanes for ML-DSA-44, eight and then four for ML-DSA-65, and eight and the sponge for
+/-- `aheadFn ℓ` with AVX-512: four states kept in registers for ML-DSA-44, eight and then four for ML-DSA-65, and eight and the sponge for
 ML-DSA-87. -/
 def aheadZ (ℓ : Nat) : Prog isa :=
-  if ℓ = 4 then masksFirst4 true "_avx512" else if ℓ = 5 then masksSplit else masksWide Variants.Keccak.X86_64.Avx512.callee (schedOf ℓ).blocks
+  if ℓ = 4 then masksRegs else if ℓ = 5 then masksSplit else masksWide Variants.Keccak.X86_64.Avx512.callee (schedOf ℓ).blocks
 
 theorem aheadZ_side (ℓ : Nat) : X86_64.Scrub.calleeSide (aheadZ ℓ) Impl.Scrub.X86_64.VecLevel.evex.level 24 = true := by
   unfold aheadZ schedOf
@@ -366,7 +369,7 @@ theorem aheadZ_side (ℓ : Nat) : X86_64.Scrub.calleeSide (aheadZ ℓ) Impl.Scru
 theorem aheadZ_ok (ℓ : Nat) : FnOk (fun _ => Sample.Lanes.aheadKOf ℓ) (aheadZ ℓ) := by
   unfold Sample.Lanes.aheadKOf aheadZ schedOf
   split
-  · exact FnOk.of Sample.Lanes.verified4F (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+  · exact FnOk.of Sample.Regs.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
   split
   · exact FnOk.of Sample.Wide.Split.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
   · exact FnOk.of (Sample.Wide.verified (m := 7) Variants.Keccak.X86_64.Avx512.permutation (.inr rfl) (by decide) (by lit_decide))

@@ -123,10 +123,10 @@ def coreWith (perm : Prog isa) : Prog isa :=
           (.loop (step perm) .ne))))
 
 /-- `vg_mldsa_masks_core`. -/
-def core (fast : Bool) : Prog isa := coreWith (permute4C fast)
+def core : Prog isa := coreWith (permute4C false)
 
 /-- `core` with the permutation inlined, which its proofs are about. -/
-def coreI (fast : Bool) : Prog isa := coreWith (permute4 fast)
+def coreI : Prog isa := coreWith (permute4 false)
 
 /-- The state whose quadwords are at `rdi + o` in steps of `s` to `st`, which moves `r9`. -/
 def result (o s : Nat) : Prog isa :=
@@ -209,9 +209,9 @@ def sched4First : Sched where
 def schedOf (ℓ : Nat) : Sched := if ℓ = 4 then sched4 else if ℓ = 5 then sched5 else sched7
 
 /-- The function of a schedule: `vg_mldsa_masks_ahead5` and `_ahead7`, and most of `_ahead4`. -/
-def masksLanes (fast : Bool) (sfx : String) (c : Sched) : Prog isa :=
+def masksLanes (c : Sched) : Prog isa :=
   .seq (.block [.alu .add .rdx (.imm (BitVec.ofNat 32 (136 * c.first))), .movImm64 .r9 (BitVec.ofNat 64 (planWord c.plan))])
-    (.seq (.call ("vg_mldsa_masks_core" ++ sfx) (core fast))
+    (.seq (.call "vg_mldsa_masks_core_avx2" core)
       (.seq (result c.hashAt c.hashStep)
         (.seq (.block [.alu .sub .r8 (.imm (BitVec.ofNat 32 (136 * (c.first + c.plan.length))))]) (joinAll c.joins))))
 
@@ -225,12 +225,12 @@ def lastSeed (m : Nat) : Prog isa :=
           .movImm64 .rax 0x8000000000000000, .store (at_ .rsi 128) .rax, .mov .rdx (.reg .r10)] : List Instr))))
 
 /-- `vg_mldsa_masks_ahead4`: with fewer permutations if there is no message. -/
-def masksFirst4 (fast : Bool) (sfx : String) : Prog isa :=
+def masksFirst4 : Prog isa :=
   .seq (.block [.alu .test .r9 (.reg .r9)])
-    (.ite .ne (masksLanes fast sfx sched4) (.seq (lastSeed 4) (masksLanes fast sfx sched4First)))
+    (.ite .ne (masksLanes sched4) (.seq (lastSeed 4) (masksLanes sched4First)))
 
 /-- The AVX2 functions, by `ℓ`. -/
 def aheadAvx2 (ℓ : Nat) : Prog isa :=
-  if ℓ = 4 then masksFirst4 false "_avx2" else masksLanes false "_avx2" (schedOf ℓ)
+  if ℓ = 4 then masksFirst4 else masksLanes (schedOf ℓ)
 
 end VG.Impl.MlDsa.X86_64.Sample.Lanes

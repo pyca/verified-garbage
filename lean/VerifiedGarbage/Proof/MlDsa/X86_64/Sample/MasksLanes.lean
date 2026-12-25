@@ -816,15 +816,15 @@ theorem xor_ok (hp : CPre σ H) (hg : Good js H) {n : Nat} (hn : n < js.length) 
 
 /-! ## The permutation and the outputs -/
 
-theorem perm_ok {fast : Bool} (hp : CPre σ H) {S : Nat → Spec.Sha3.State} {s : State} (h : SQ σ O' (at' σ 800) (lns S) D s) :
-    WP isa (permute4 fast) s fun s' => SQ σ O' (at' σ 800) (lns fun p => if p < 4 then keccakF (S p) else S p) D s' ∧ Keep [.rax, .rdx] s s' := by
+theorem perm_ok (hp : CPre σ H) {S : Nat → Spec.Sha3.State} {s : State} (h : SQ σ O' (at' σ 800) (lns S) D s) :
+    WP isa (permute4 false) s fun s' => SQ σ O' (at' σ 800) (lns fun p => if p < 4 then keccakF (S p) else S p) D s' ∧ Keep [.rax, .rdx] s s' := by
   have hw := h.e.keep.2.2
   have hpre : Pre4 s (σ.gpr .r8) (at' σ 800) :=
     ⟨fun i _ => in_scr hp hw (by omega_arith), fun i _ => by rw [at'_add]; exact in_scr hp hw (by omega_arith),
       Offset.base_disjoint _ (by decide) (by decide)⟩
   refine WP.mono (permute4_ok hpre h.e.rdi h.e.rsi (A := S) (fun i hi k hk => by
     have := h.m.lanes k (Nat.lt_of_lt_of_le hk (by decide)) i hi
-    rwa [adr_lt hk] at this) fast)
+    rwa [adr_lt hk] at this) false)
     fun s' ⟨hl, hf, hrd, hwr, hg⟩ => ?_
   have hk : Keep [.rax, .rdx] s s' := ⟨fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr; exact hg r hr.1 hr.2, hrd, hwr⟩
@@ -1033,8 +1033,8 @@ theorem maybe_swap (hp : CPre σ H) (hg : Good js H) {n : Nat} (hn : n < js.leng
     | none => rw [lns, lns, Y, e]; rfl
     | some x => rw [e] at hb; cases hb
 
-theorem step_ok {fast : Bool} (hp : CPre σ H) (hg : Good js H) {n : Nat} (hn : n < js.length) {s : State} (h : IB σ H js n s) :
-    WP isa (step (Impl.Sha3.X86_64.X4.permute4 fast)) s fun s' => IB σ H js (n + 1) s' ∧ s'.zf = some (decide (n + 1 = js.length)) := by
+theorem step_ok (hp : CPre σ H) (hg : Good js H) {n : Nat} (hn : n < js.length) {s : State} (h : IB σ H js n s) :
+    WP isa (step (Impl.Sha3.X86_64.X4.permute4 false)) s fun s' => IB σ H js (n + 1) s' ∧ s'.zf = some (decide (n + 1 = js.length)) := by
   have hn' : n < 11 := Nat.lt_of_lt_of_le hn hg.len
   have hw := Nat.lt_of_le_of_lt (rest_le n (Nat.le_of_lt hn)) hg.word
   rw [rest_succ hn] at hw
@@ -1057,8 +1057,8 @@ theorem step_ok {fast : Bool} (hp : CPre σ H) (hg : Good js H) {n : Nat} (hn : 
   · rw [k₇.gpr (by decide), k₁₆.gpr (by decide), e₁ (hg.nxt n hn ha hl)]
   · rw [z₇]; exact congrArg _ (decide_eq_decide.mpr (rest_one hn))
 
-theorem steps_ok {fast : Bool} (hp : CPre σ H) (hg : Good js H) (h0 : 0 < js.length) {s : State} (h : IB σ H js 0 s) :
-    WP isa (.loop (step (Impl.Sha3.X86_64.X4.permute4 fast)) .ne) s (IB σ H js js.length) := by
+theorem steps_ok (hp : CPre σ H) (hg : Good js H) (h0 : 0 < js.length) {s : State} (h : IB σ H js 0 s) :
+    WP isa (.loop (step (Impl.Sha3.X86_64.X4.permute4 false)) .ne) s (IB σ H js js.length) := by
   refine WP.loop (M := isa) (fun m s => ∃ n, m = js.length - n ∧ n < js.length ∧ IB σ H js n s) ?_ js.length s ⟨0, rfl, h0, h⟩
   rintro m s ⟨n, rfl, hn, h⟩
   refine WP.mono (step_ok hp hg hn h) fun s' ⟨h', z'⟩ => ?_
@@ -1069,8 +1069,8 @@ theorem steps_ok {fast : Bool} (hp : CPre σ H) (hg : Good js H) (h0 : 0 < js.le
   · exact .inr ⟨by rw [z, decide_eq_false e]; rfl, js.length - (n + 1), by omega_using [hn], n + 1, rfl, Nat.lt_of_le_of_ne hn e, h'⟩
 
 /-- The core, whose states and output are those of the plan. -/
-theorem core_ok (fast : Bool) (hp : CPre σ H) (hg : Good js H) (h0 : 0 < js.length) (h9 : σ.gpr .r9 = BitVec.ofNat 64 (planWord js)) :
-    WP isa (coreI fast) σ (IB σ H js js.length) := by
+theorem core_ok (hp : CPre σ H) (hg : Good js H) (h0 : 0 < js.length) (h9 : σ.gpr .r9 = BitVec.ofNat 64 (planWord js)) :
+    WP isa (coreI) σ (IB σ H js js.length) := by
   refine WP.seq (WP.mono (setup_ok (O σ H js)) fun s₀ ⟨h₀, z₀⟩ => WP.seq (WP.mono (zero_ok hp h₀ z₀) fun s₁ ⟨h₁, z₁⟩ =>
     WP.seq (WP.mono (zero8_ok hp h₁ z₁) fun s₂ h₂ => WP.seq ?_)))
   rw [WP.block_append_iff]
@@ -1088,16 +1088,16 @@ theorem core_ok (fast : Bool) (hp : CPre σ H) (hg : Good js H) (h0 : 0 < js.len
   · rw [k₄.gpr (by decide), h₃.2.2.2]; exact (BitVec.add_zero _).symm
   · rw [k₄.gpr (by decide), h₃.2.2.1]; exact (BitVec.add_zero _).symm
 
-theorem core_inlineOk (fast : Bool) : (core fast).InlineOk = true := by cases fast <;> lit_decide
+theorem core_inlineOk : core.InlineOk = true := by lit_decide
 
 /-- `core`, whose final state is that of `coreI` but for the 8 bytes below the stack pointer, where
 its calls store their return address. -/
-theorem core_call (fast : Bool) (hp : CPre σ H) (hg : Good js H) (h0 : 0 < js.length) (h9 : σ.gpr .r9 = BitVec.ofNat 64 (planWord js))
+theorem core_call (hp : CPre σ H) (hg : Good js H) (h0 : 0 < js.length) (h9 : σ.gpr .r9 = BitVec.ofNat 64 (planWord js))
     (hc : Clear (_root_.VG.X86_64.hole (σ.gpr .rsp)) σ) :
-    WP isa (core fast) σ fun t => ∃ b, IB σ H js js.length b ∧ t.gpr = b.gpr ∧ t.rd = b.rd ∧ t.wr = b.wr ∧
+    WP isa core σ fun t => ∃ b, IB σ H js js.length b ∧ t.gpr = b.gpr ∧ t.rd = b.rd ∧ t.wr = b.wr ∧
       Frame [_root_.VG.X86_64.hole (σ.gpr .rsp)] b.mem t.mem :=
-  WP.mono (WP.of_inline (core_inlineOk fast) hc (Q := IB σ H js js.length)
-      (by rw [show (core fast).inline = coreI fast from rfl]; exact core_ok fast hp hg h0 h9))
+  WP.mono (WP.of_inline (core_inlineOk) hc (Q := IB σ H js js.length)
+      (by rw [show core.inline = coreI from rfl]; exact core_ok hp hg h0 h9))
     fun _ ⟨b, hv, u, e, _, hb⟩ => ⟨b, hb, by rw [e]; rfl, by rw [e]; rfl, by rw [e]; rfl, fun x hx => by
       rw [e]; exact State.patch_mem (u := u) (hx _ (List.mem_singleton_self _))⟩
 
@@ -1377,8 +1377,8 @@ theorem left_ok {σc : State} {c : Sched} {ph : Nat} (hc : Ok c ph) (hp : (ahead
   · simp only [ifn e] at h0
     exact absurd rfl h0
 
-theorem masksLanes_ok (fast : Bool) (sfx : String) {c : Sched} {ph : Nat} (hc : Ok c ph) (hp : (aheadW 3968 c.blocks c.masks).pre σ) (hs : Own σ c) :
-    WP isa (masksLanes fast sfx c) σ fun s' => (aheadW 3968 c.blocks c.masks).post σ s' ∧ Keep vol σ s' ∧
+theorem masksLanes_ok {c : Sched} {ph : Nat} (hc : Ok c ph) (hp : (aheadW 3968 c.blocks c.masks).pre σ) (hs : Own σ c) :
+    WP isa (masksLanes c) σ fun s' => (aheadW 3968 c.blocks c.masks).post σ s' ∧ Keep vol σ s' ∧
       Frame [outL σ, stL σ, ⟨σ.gpr .r8, 3968⟩, stkL σ] σ.mem s'.mem := by
   have hpre := hp
   obtain ⟨hrd, hwr, hκ, hd, _, _, hos, hot, hts⟩ := hpre
@@ -1398,7 +1398,7 @@ theorem masksLanes_ok (fast : Bool) (sfx : String) {c : Sched} {ph : Nat} (hc : 
   have ret : s₁.callEntry.mem.readW (σ.gpr .rsp - 8) 64 = s₁.unknowns 0 := by
     rw [State.callEntry_mem, g₁ _ (by decide) (by decide), Mem.readW_writeW_self64]
   have holeS : Region.Sub (_root_.VG.X86_64.hole (s₁.callEntry.gpr .rsp)) (stkL σ) := by rw [rspe]; exact fun x hx => hole_callee hx
-  refine WP.seq (WP.callBody (WP.mono (core_call fast (ec.cpre hp hc.first hc.blocks) hc.good hc.pos
+  refine WP.seq (WP.callBody (WP.mono (core_call (ec.cpre hp hc.first hc.blocks) hc.good hc.pos
     (by rw [State.callEntry_gpr _ (by decide), u₁.gpr]) fun r hr => ?_) fun u ⟨v, hu, gu, rdu, wru, fu⟩ => ?_))
   · rw [ec.rd, ec.wr, hrd, hwr] at hr
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1665,8 +1665,8 @@ theorem wrL_covers : Covers (wrL σ) [⟨σ.gpr .rdx, 6528⟩, ⟨σ.gpr .rcx, 2
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), 0, by simp, by simp⟩
 
 /-- `masksLanes` where its working space is longer. -/
-theorem lanes_wide (fast : Bool) (sfx : String) {c : Sched} {ph : Nat} (hc : Ok c ph) (h0 : c.own = 0) (hp : (aheadL c.blocks c.masks).pre σ) :
-    WP isa (masksLanes fast sfx c) σ (Res c.blocks c.masks σ) := by
+theorem lanes_wide {c : Sched} {ph : Nat} (hc : Ok c ph) (h0 : c.own = 0) (hp : (aheadL c.blocks c.masks).pre σ) :
+    WP isa (masksLanes c) σ (Res c.blocks c.masks σ) := by
   obtain ⟨hrd, hwr, hκ, hd, h1, h2, h3, h4, h5⟩ := hp
   have hpre : (aheadW 3968 c.blocks c.masks).pre (σ.withRegions σ.rd (wrL σ)) := by
     refine ⟨hrd, rfl, hκ, fun r hr => ?_, h1, h2, h3.sub_right (Region.sub_prefix (by decide)), h4, h5.sub_right (Region.sub_prefix (by decide))⟩
@@ -1674,7 +1674,7 @@ theorem lanes_wide (fast : Bool) (sfx : String) {c : Sched} {ph : Nat} (hc : Ok 
     obtain ⟨d1, d2, d3, d4⟩ := hd r' hr'
     exact ⟨d1.sub_right hs, d2.sub_right hs, d3.sub_right hs, d4.sub_right hs⟩
   have hcv : Covers (wrL σ) σ.wr := by rw [hwr]; exact wrL_covers
-  refine wp_wide (masksLanes_ok fast sfx hc hpre fun h => absurd h0 h) (Covers.append_left (Covers.left (Covers.refl _)) (Covers.right hcv)) hcv
+  refine wp_wide (masksLanes_ok hc hpre fun h => absurd h0 h) (Covers.append_left (Covers.left (Covers.refl _)) (Covers.right hcv)) hcv
     fun s₁ ⟨h, k, f⟩ => ⟨h, ⟨k.1, rfl, rfl⟩, f.sub fun r hr => ?_⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
@@ -1683,8 +1683,8 @@ theorem lanes_wide (fast : Bool) (sfx : String) {c : Sched} {ph : Nat} (hc : Ok 
   · exact ⟨⟨σ.gpr .r8, 4648⟩, by simp, Region.sub_prefix (by decide)⟩
   · exact ⟨stkL σ, by simp, fun _ h => h⟩
 
-theorem first_ok (fast : Bool) (sfx : String) {H : Nat} (hp : (aheadL H 4).pre σ) (h9 : σ.gpr .r9 = 0) :
-    WP isa (.seq (lastSeed 4) (masksLanes fast sfx sched4First)) σ (Res H 4 σ) := by
+theorem first_ok {H : Nat} (hp : (aheadL H 4).pre σ) (h9 : σ.gpr .r9 = 0) :
+    WP isa (.seq (lastSeed 4) (masksLanes sched4First)) σ (Res H 4 σ) := by
   obtain ⟨hrd, hwr, hκ, hd, h1, h2, h3, h4, h5⟩ := hp
   have d8 := hd ⟨σ.gpr .r8, 4648⟩ (by simp)
   have sb : Region.Sub ⟨at' σ 3968, 680⟩ ⟨σ.gpr .r8, 4648⟩ := Offset.sub_base _ (by decide)
@@ -1732,7 +1732,7 @@ theorem first_ok (fast : Bool) (sfx : String) {H : Nat} (hp : (aheadL H 4).pre �
     rw [State.withRegions_mem, State.withRegions_gpr, h.rsi, at'_add]
     exact h.val j hj
   have hcw : Covers (wrL s) s.wr := by rw [ewr, h.keep.2.2, hwr]; exact wrL_covers
-  refine wp_wide (masksLanes_ok fast sfx ok4First hpre hown) (Covers.append_left (Covers.of_sub fun r hr => ?_) (Covers.right hcw)) hcw
+  refine wp_wide (masksLanes_ok ok4First hpre hown) (Covers.append_left (Covers.of_sub fun r hr => ?_) (Covers.right hcw)) hcw
     fun s₁ ⟨⟨q, _⟩, k, f⟩ => ⟨⟨fun k hk p hp' => ?_, fun h => absurd h9 h⟩, ⟨fun r hr => ?_, h.keep.2.1, h.keep.2.2⟩, ?_⟩
   · rw [h.keep.2.1, h.keep.2.2, hrd, hwr]
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1753,7 +1753,7 @@ theorem first_ok (fast : Bool) (sfx : String) {H : Nat} (hp : (aheadL H 4).pre �
     · exact ⟨⟨σ.gpr .r8, 4648⟩, by simp, Region.sub_prefix (by decide)⟩
     · exact ⟨stkL σ, by simp, fun _ h => h⟩
 
-theorem masksFirst4_ok (fast : Bool) (sfx : String) (hp : (aheadL 7 4).pre σ) : WP isa (masksFirst4 fast sfx) σ (Res 7 4 σ) := by
+theorem masksFirst4_ok (hp : (aheadL 7 4).pre σ) : WP isa masksFirst4 σ (Res 7 4 σ) := by
   refine WP.seq (WP.mono (Q := fun s : State => s.mem = σ.mem ∧ s.zf = some (σ.gpr .r9 == 0) ∧ s.gpr = σ.gpr ∧ s.rd = σ.rd ∧ s.wr = σ.wr)
     (by xrun [BitVec.and_self]) fun s ⟨hm, hz, hg, hr, hw⟩ => ?_)
   have hp' : (aheadL 7 4).pre s := by
@@ -1764,8 +1764,8 @@ theorem masksFirst4_ok (fast : Bool) (sfx : String) (hp : (aheadL 7 4).pre σ) :
       simp only [aheadW, kapOf, hm, hg] at this ⊢; exact this
     · have := h.frame
       simp only [outL, stL, stkL, hm, hg] at this ⊢; exact this
-  refine WP.ite _ (show s.zf.map (!·) = _ by rw [hz]; rfl) (fun _ => WP.mono (lanes_wide fast sfx ok4 rfl hp') hR)
-    fun hb => WP.mono (first_ok fast sfx hp' ?_) hR
+  refine WP.ite _ (show s.zf.map (!·) = _ by rw [hz]; rfl) (fun _ => WP.mono (lanes_wide ok4 rfl hp') hR)
+    fun hb => WP.mono (first_ok hp' ?_) hR
   rw [hg]; exact eq_of_beq (by simpa only [Bool.not_eq_false'] using hb)
 
 
@@ -1827,17 +1827,14 @@ theorem correct {c : Prog isa} {H m : Nat} (hm : c.allInstrs (fun i => !loadsMxc
   obtain ⟨t, s', he, h⟩ := h σ hp
   exact ⟨t, s', he, abiPreserved_of_exec hm he (h.gpr hp), h.post⟩
 
-theorem verified4 : Verified X86_64.target (masksFirst4 false "_avx2") (aheadL 7 4) :=
-  ⟨correct (by lit_decide) fun _ => masksFirst4_ok _ _, VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inl rfl) _⟩
+theorem verified4 : Verified X86_64.target masksFirst4 (aheadL 7 4) :=
+  ⟨correct (by lit_decide) fun _ => masksFirst4_ok, VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inl rfl) _⟩
 
-theorem verified4F : Verified X86_64.target (masksFirst4 true "_avx512") (aheadL 7 4) :=
-  ⟨correct (by lit_decide) fun _ => masksFirst4_ok _ _, VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inl rfl) _⟩
+theorem verified5 : Verified X86_64.target (masksLanes sched5) (aheadL 7 5) :=
+  ⟨correct (by lit_decide) fun _ => lanes_wide ok5 rfl, VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inl rfl) _⟩
 
-theorem verified5 : Verified X86_64.target (masksLanes false "_avx2" sched5) (aheadL 7 5) :=
-  ⟨correct (by lit_decide) fun _ => lanes_wide _ _ ok5 rfl, VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inl rfl) _⟩
-
-theorem verified7 : Verified X86_64.target (masksLanes false "_avx2" sched7) (aheadL 9 7) :=
-  ⟨correct (by lit_decide) fun _ => lanes_wide _ _ ok7 rfl, VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inr rfl) _⟩
+theorem verified7 : Verified X86_64.target (masksLanes sched7) (aheadL 9 7) :=
+  ⟨correct (by lit_decide) fun _ => lanes_wide ok7 rfl, VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inr rfl) _⟩
 
 
 end VG.Proof.MlDsa.X86_64.Sample.Lanes

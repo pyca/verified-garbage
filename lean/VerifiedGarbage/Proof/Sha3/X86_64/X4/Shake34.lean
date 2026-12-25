@@ -1150,6 +1150,9 @@ theorem TU.trans {ts us : List XReg} {s s₁ s₂ : State} (h : TU ts s s₁) (h
   ⟨h.same.trans h'.same, fun r hr k hk => (h'.other r (fun t ht => hr t (List.mem_append_right _ ht)) k hk).trans
     (h.other r (fun t ht => hr t (List.mem_append_left _ ht)) k hk)⟩
 
+theorem TU.mono {ts us : List XReg} {s s' : State} (h : TU ts s s') (hs : ∀ t ∈ ts, t ∈ us) : TU us s s' :=
+  ⟨h.same, fun r hr => h.other r fun t ht => hr t (hs t ht)⟩
+
 theorem XI.tu {s' : State} (h : XI o u c F s₀ G s) {ts : List XReg} (hts : ∀ t ∈ ts, t ∈ tmps) (hu : TU ts s s') : XI o u c F s₀ G s' :=
   ⟨(h.keep.trans (rs' := []) ⟨fun _ _ => by rw [hu.same.gpr], hu.same.rd, hu.same.wr⟩).mono (by simp),
     fun i hi k hk => (hu.other _ (fun t ht => lreg_tmp i hi t (hts t ht)) k hk).trans (h.regs i hi k hk),

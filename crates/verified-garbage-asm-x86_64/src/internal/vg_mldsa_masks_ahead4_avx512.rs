@@ -11,63 +11,50 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_masks_ahead4_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "TYXJ"
+        r#".base64 "YvL9KFkHYvL9KFlPAWLi/ShZRwJi4v0oWU8DYuL9KFlXBGLi/ShZXwVi4v0oWWcGYvL9KFlXB0iLR0BIBQAAHwBJiUAISIPAAUmJQBBIg8ABSYlAGEiDwAFJiQBi0f4obxhIuAAAAAAAAACASYkAYtL9KFkwYqHVIO/tYvHVKO/tYqHNIO/2YqHFIO//YgG9IO/AYvHdKO/kYgG1IO/JYvHFKO//YgGtIO/SYgGlIO/bYgGdIO/kYgGVIO/tYgGNIO/2YlG9KO/AYlG1KO/JTYXJ"
 jne 20f
-.base64 "SYnSTInGSIHGgA8AAEG7AAAAAEiJ8rhVAAAA"
-22:
-.base64 "TIkaSIPCCEiD6AE="
-jne 22b
-.base64 "SIsHSIkGSItHCEiJRghIi0cQSIlGEEiLRxhIiUYYSItHIEiJRiBIi0coSIlGKEiLRzBIiUYwSItHOEiJRjhIi0dASAUDAB8ASIlGQEi4AAAAAAAAAIBIiYaAAAAATInSSIHCIAIAAEnHwQAAAAI="
-call {vg_mldsa_masks_core_avx512}
-.base64 "SIn6uBkAAAA="
-23:
-.base64 "TIsaTYkZSYPBCEiDwiBIg+gB"
-jne 23b
-.base64 "SYHoyAQAAMTBfm+AIAIAAMTBfn+AoAoAAEyJwrgVAAAA"
-24:
-.base64 "xf5vgigCAADF/n+CqAoAAEiDwiBIg+gB"
-jne 24b
-.base64 "xMF+b4CoEwAAxMF+f4CoAgAATInCuBUAAAA="
-25:
-.base64 "xf5vgrATAADF/n+CsAIAAEiDwiBIg+gB"
-jne 25b
-.base64 "xMF+b4DQDQAAxMF+f4BQBQAATInCuBUAAAA="
-26:
-.base64 "xf5vgtgNAADF/n+CWAUAAEiDwiBIg+gB"
-jne 26b
-.base64 "xfh3"
+.base64 "SYnzSInXSIHHoAoAAEmJ0UmBwagCAABJidJJgcJQBQAASInWSIHG+AcAAA=="
+call {vg_mldsa_masks_permute4_avx512}
+call {vg_mldsa_masks_permute4_avx512}
+call {vg_mldsa_masks_permute4_avx512}
+call {vg_mldsa_masks_permute4_avx512}
+call {vg_mldsa_masks_permute4_avx512}
 jmp 21f
 20:
-.base64 "SIHCIAIAAEm5ABQwwAkAAAA="
-call {vg_mldsa_masks_core_avx512}
-.base64 "SIn6uBkAAAA="
-27:
-.base64 "TIsaTYkZSYPBCEiDwiBIg+gB"
-jne 27b
-.base64 "SYHo2AUAAMTBfm+A0A0AAMTBfn+AUAUAAEyJwrgIAAAA"
-28:
-.base64 "xf5vguANAADF/n+CYAUAAEiDwiBIg+gB"
-jne 28b
-.base64 "xMF+b4AYCgAAxMF+f4BgBgAATInCuAwAAAA="
-29:
-.base64 "xf5vgjAKAADF/n+CeAYAAEiDwiBIg+gB"
-jne 29b
-.base64 "xMF+b4DYFgAAxMF+f4AYCgAATInCuAQAAAA="
-210:
-.base64 "xf5vguAWAADF/n+CIAoAAEiDwiBIg+gB"
-jne 210b
-.base64 "xMF+b4CoEwAAxMF+f4CoAgAATInCuBUAAAA="
-211:
-.base64 "xf5vgrATAADF/n+CsAIAAEiDwiBIg+gB"
-jne 211b
-.base64 "xMF+b4DgDgAAxMF+f4CgCgAATInCuBUAAAA="
-212:
-.base64 "xf5vgugOAADF/n+CqAoAAEiDwiBIg+gB"
-jne 212b
-.base64 "xfh3"
+.base64 "SYnzSInXSIHH8A8AAEmJ0UmBwagCAABJidJJgcJQBQAASInWSIHG+AcAAEyJwEiDwAA="
+call {vg_mldsa_masks_park_avx512}
+.base64 "YlGtKO/SuAEAAADF+JLIYtL9SWTCYtL1SWTKYsL9QWTCYsL1QWTKYsLtQWTSYsLlQWTaYsLdQWTiYtLtSWTSYtLlSWTaYtLNSWTy"
+call {vg_mldsa_masks_absorb4_avx512}
+call {vg_mldsa_masks_permute4_avx512}
+.base64 "TInASAUgAwAA"
+call {vg_mldsa_masks_park_avx512}
+.base64 "uAgAAADF+JLITInASIPAAEiBxiACAAA="
+call {vg_mldsa_masks_pull_avx512}
+call {vg_mldsa_masks_absorb4_avx512}
+call {vg_mldsa_masks_permute4_avx512}
+call {vg_mldsa_masks_absorb4_avx512}
+call {vg_mldsa_masks_permute4_avx512}
+.base64 "TInASIPAAA=="
+call {vg_mldsa_masks_park_avx512}
+.base64 "uAQAAADF+JLITInASAU4AwAASYHCmAEAAA=="
+call {vg_mldsa_masks_pull_avx512}
+call {vg_mldsa_masks_absorb4_avx512}
+call {vg_mldsa_masks_permute4_avx512}
+call {vg_mldsa_masks_absorb4_avx512}
+call {vg_mldsa_masks_permute4_avx512}
+.base64 "uAIAAADF+JLITInASIPAEEmBwZgBAAA="
+call {vg_mldsa_masks_pull_avx512}
+call {vg_mldsa_masks_absorb4_avx512}
+call {vg_mldsa_masks_permute4_avx512}
+call {vg_mldsa_masks_absorb4_avx512}
+call {vg_mldsa_masks_permute4_avx512}
+.base64 "YnH9SG/QxXnWEWJx/Uhv0cV51lEIYjH9SG/QxXnWURBiMf1Ib9HFedZRGGIx/Uhv0sV51lEgYjH9SG/TxXnWUShiMf1Ib9TFedZRMGJx/Uhv0sV51lE4YnH9SG/TxXnWUUBiMf1Ib9XFedZRSGJx/Uhv1cV51lFQYjH9SG/WxXnWUVhiMf1Ib9fFedZRYGIR/Uhv0MV51lFoYnH9SG/UxXnWUXBiEf1Ib9HFedZReGJx/Uhv1sV51pGAAAAAYnH9SG/XxXnWkYgAAABiEf1Ib9LFedaRkAAAAGIR/Uhv08V51pGYAAAAYhH9SG/UxXnWkaAAAABiEf1Ib9XFedaRqAAAAGIR/Uhv1sV51pGwAAAAYlH9SG/QxXnWkbgAAABiUf1Ib9HFedaRwAAAAA=="
 21:
-.base64 "ww=="
+.base64 "xfh3ww=="
 .p2align 6"#,
-        vg_mldsa_masks_core_avx512 = sym crate::mldsa44::vg_mldsa_masks_core_avx512::vg_mldsa_masks_core_avx512,
+        vg_mldsa_masks_permute4_avx512 = sym crate::mldsa44::vg_mldsa_masks_permute4_avx512::vg_mldsa_masks_permute4_avx512,
+        vg_mldsa_masks_park_avx512 = sym crate::mldsa44::vg_mldsa_masks_park_avx512::vg_mldsa_masks_park_avx512,
+        vg_mldsa_masks_absorb4_avx512 = sym crate::mldsa44::vg_mldsa_masks_absorb4_avx512::vg_mldsa_masks_absorb4_avx512,
+        vg_mldsa_masks_pull_avx512 = sym crate::mldsa44::vg_mldsa_masks_pull_avx512::vg_mldsa_masks_pull_avx512,
     )
 }

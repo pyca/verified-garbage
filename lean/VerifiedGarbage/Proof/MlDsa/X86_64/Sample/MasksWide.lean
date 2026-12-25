@@ -619,24 +619,31 @@ theorem wp_out3 (ho : Out3 o s₀) (h : X3 o F s₀ G s) {b k : Nat} (h1 : 1 ≤
     · rw [hm, Mem.readW_writeW_sep (Offset.sep _ (n := 8) (k := 64) (by omega_using [e, hi, hb]) (by omega_using [hk', hi]) (by omega_using [hk, hb])) (by decide)]
       exact h.row k' h1' hk' i hi (hG.resolve_right e)
 
-/-- Eight lanes of three of the states to their outputs. -/
-theorem rows3_ok (hO : Out3 o s₀) (h : X3 o F s₀ G s) {b : Nat} (hb : b + 8 ≤ 17) :
-    WP isa (.block (rows3 680 b)) s (X3 o F s₀ fun k i => G k i ∨ b ≤ i ∧ i < b + 8) := by
-  unfold rows3
-  refine wp_halvesK (by omega_using [hb]) h.regs fun s₁ u₁ v₁ => ?_
-  have h₁ := h.tu (by decide) u₁
-  refine wp_halvesK (by omega_using [hb]) h₁.regs fun s₂ u₂ v₂ => ?_
-  have h₂ := h₁.tu (by decide) u₂
-  refine wp_halvesK (by omega_using [hb]) h₂.regs fun s₃ u₃ v₃ => ?_
-  have h₃ := h₂.tu (by decide) u₃
-  refine wp_halvesK (by omega_using [hb]) h₃.regs fun s₄ u₄ v₄ => ?_
-  have h₄ := h₃.tu (by decide) u₄
+/-- The quadwords of eight lanes of the four states, those of two states in a register. -/
+theorem wp_quads {b : Nat} (hb : b + 8 ≤ 17) (hF : ∀ i < 25, ∀ k < 4, qz s (lreg i) k = F k i)
+    (k : ∀ s', TU tmps s s' → (∀ j < 8, qz s' (.lo .xmm14) j = F (2 * (j / 2 % 2) + false.toNat) (b + 2 * (j / 4) + j % 2)) →
+      (∀ j < 8, qz s' (.lo .xmm15) j = F (2 * (j / 2 % 2) + false.toNat) (b + 4 + 2 * (j / 4) + j % 2)) →
+      (∀ j < 8, qz s' (.lo .xmm10) j = F (2 * (j / 2 % 2) + true.toNat) (b + 2 * (j / 4) + j % 2)) →
+      (∀ j < 8, qz s' (.lo .xmm11) j = F (2 * (j / 2 % 2) + true.toNat) (b + 4 + 2 * (j / 4) + j % 2)) → WP isa (.block is) s' P) :
+    WP isa (.block (halvesK .xmm10 b ++ (halvesK .xmm11 (b + 1) ++ (halvesK .xmm12 (b + 4) ++ (halvesK .xmm13 (b + 5) ++
+      unpK false .xmm14 .xmm10 .xmm11 :: unpK true .xmm10 .xmm10 .xmm11 :: unpK false .xmm15 .xmm12 .xmm13 :: unpK true .xmm11 .xmm12 .xmm13 :: is))))) s P := by
+  have reg : ∀ {ts : List XReg} {t t' : State}, (∀ r ∈ ts, r ∈ tmps) → TU ts t t' → (∀ i < 25, ∀ k < 4, qz t (lreg i) k = F k i) →
+      ∀ i < 25, ∀ k < 4, qz t' (lreg i) k = F k i := fun hts u h i hi k hk =>
+    (u.other _ (fun r hr => lreg_tmp i hi r (hts r hr)) k (Nat.lt_trans hk (by decide))).trans (h i hi k hk)
+  refine wp_halvesK (by omega_using [hb]) hF fun s₁ u₁ v₁ => ?_
+  have h₁ := reg (by decide) u₁ hF
+  refine wp_halvesK (by omega_using [hb]) h₁ fun s₂ u₂ v₂ => ?_
+  have h₂ := reg (by decide) u₂ h₁
+  refine wp_halvesK (by omega_using [hb]) h₂ fun s₃ u₃ v₃ => ?_
+  have h₃ := reg (by decide) u₃ h₂
+  refine wp_halvesK (by omega_using [hb]) h₃ fun s₄ u₄ v₄ => ?_
   replace v₁ : ∀ j < 8, qz s₄ (.lo .xmm10) j = F (j % 4) (b + 2 * (j / 4)) := fun j hj => by
     rw [u₄.other _ (by decide) j hj, u₃.other _ (by decide) j hj, u₂.other _ (by decide) j hj, v₁ j hj]
   replace v₂ : ∀ j < 8, qz s₄ (.lo .xmm11) j = F (j % 4) (b + 1 + 2 * (j / 4)) := fun j hj => by
     rw [u₄.other _ (by decide) j hj, u₃.other _ (by decide) j hj, v₂ j hj]
   replace v₃ : ∀ j < 8, qz s₄ (.lo .xmm12) j = F (j % 4) (b + 4 + 2 * (j / 4)) := fun j hj => by
     rw [u₄.other _ (by decide) j hj, v₃ j hj]
+  have t4 := ((u₁.trans u₂).trans u₃).trans u₄
   clear u₁ u₂ u₃ u₄ h₁ h₂ h₃
   -- Pairs of lanes of two of the states.
   have unp : ∀ {t : State} {a a' : XReg} {c : Nat} (odd : Bool), (∀ j < 8, qz t (.lo a) j = F (j % 4) (c + 2 * (j / 4))) →
@@ -648,15 +655,6 @@ theorem rows3_ok (hO : Out3 o s₀) (h : X3 o F s₀ G s) {b : Nat} (hb : b + 8 
     by_cases e : j % 2 = 0
     · rw [ifp e, x _ hq]; exact F_congr (by omega_using [ho]) (by omega_using [e, ho])
     · rw [ifn e, y _ hq]; exact F_congr (by omega_using [ho]) (by omega_using [e, ho])
-  have shuf : ∀ {t : State} {a a' : XReg} (odd o : Bool), (∀ j < 8, qz t (.lo a) j = F (2 * (j / 2 % 2) + odd.toNat) (b + 2 * (j / 4) + j % 2)) →
-      (∀ j < 8, qz t (.lo a') j = F (2 * (j / 2 % 2) + odd.toNat) (b + 4 + 2 * (j / 4) + j % 2)) → ∀ j < 8,
-      qz t (.lo (if j < 4 then a else a')) (4 * (j / 2 % 2) + 2 * o.toNat + j % 2) = F (2 * o.toNat + odd.toNat) (b + j) := by
-    intro t a a' odd o x y j hj
-    have ho' : o.toNat < 2 := by cases o <;> decide
-    have hq : 4 * (j / 2 % 2) + 2 * o.toNat + j % 2 < 8 := by omega_using [ho']
-    by_cases e : j < 4
-    · rw [ifp e, x _ hq]; exact F_congr (by omega_using [ho']) (by omega_using [e, ho'])
-    · rw [ifn e, y _ hq]; exact F_congr (by omega_using [ho']) (by omega_using [e, hj, ho'])
   refine wp_unpK (odd := false) fun s₅ u₅ => wp_unpK (odd := true) fun s₆ u₆ => wp_unpK (odd := false) fun s₇ u₇ => wp_unpK (odd := true) fun s₈ u₈ => ?_
   have w₅ : ∀ j < 8, qz s₅ (.lo .xmm14) j = _ := fun j hj => (u₅.val j hj).trans (unp false v₁ v₂ j hj)
   have w₆ : ∀ j < 8, qz s₆ (.lo .xmm10) j = _ := fun j hj => (u₆.val j hj).trans (unp true
@@ -667,24 +665,40 @@ theorem rows3_ok (hO : Out3 o s₀) (h : X3 o F s₀ G s) {b : Nat} (hb : b + 8 
   have t7 := t6.trans (.of u₇)
   have w₈ : ∀ j < 8, qz s₈ (.lo .xmm11) j = _ := fun j hj => (u₈.val j hj).trans (unp true
     (fun j hj => (t7.other _ (by decide) j hj).trans (v₃ j hj)) (fun j hj => (t7.other _ (by decide) j hj).trans (v₄ j hj)) j hj)
-  have h₈ := h₄.tu (by decide) (t7.trans (.of u₈))
   have t8 := ((TU.of u₆).trans (.of u₇)).trans (.of u₈)
   have x₁ := fun j hj => (t8.other (.lo .xmm14) (by decide) j hj).trans (w₅ j hj)
   have x₂ := fun j hj => ((TU.of u₈).other (.lo .xmm15) (by decide) j hj).trans (w₇ j hj)
   have x₃ := fun j hj => (((TU.of u₇).trans (.of u₈)).other (.lo .xmm10) (by decide) j hj).trans (w₆ j hj)
-  clear u₅ u₆ u₇ u₈ t6 t7 t8 w₅ w₆ w₇ v₁ v₂ v₃ v₄ h₄
+  exact k s₈ (((t4.trans t7).trans (.of u₈)).mono (by decide)) x₁ x₂ x₃ w₈
+
+/-- Eight lanes of a state, from `wp_quads`. -/
+theorem shuf_val {t : State} {a a' : XReg} {b : Nat} (odd o : Bool) (x : ∀ j < 8, qz t (.lo a) j = F (2 * (j / 2 % 2) + odd.toNat) (b + 2 * (j / 4) + j % 2))
+    (y : ∀ j < 8, qz t (.lo a') j = F (2 * (j / 2 % 2) + odd.toNat) (b + 4 + 2 * (j / 4) + j % 2)) (j : Nat) (hj : j < 8) :
+    qz t (.lo (if j < 4 then a else a')) (4 * (j / 2 % 2) + 2 * o.toNat + j % 2) = F (2 * o.toNat + odd.toNat) (b + j) := by
+  have ho' : o.toNat < 2 := by cases o <;> decide
+  have hq : 4 * (j / 2 % 2) + 2 * o.toNat + j % 2 < 8 := by omega_using [ho']
+  by_cases e : j < 4
+  · rw [ifp e, x _ hq]; exact F_congr (by omega_using [ho']) (by omega_using [e, ho'])
+  · rw [ifn e, y _ hq]; exact F_congr (by omega_using [ho']) (by omega_using [e, hj, ho'])
+
+/-- Eight lanes of three of the states to their outputs. -/
+theorem rows3_ok (hO : Out3 o s₀) (h : X3 o F s₀ G s) {b : Nat} (hb : b + 8 ≤ 17) :
+    WP isa (.block (rows3 680 b)) s (X3 o F s₀ fun k i => G k i ∨ b ≤ i ∧ i < b + 8) := by
+  unfold rows3
+  refine wp_quads hb h.regs fun s₈ t8 x₁ x₂ x₃ w₈ => ?_
+  have h₈ := h.tu (fun _ h => h) t8
   -- The three outputs.
   refine wp_shufK fun t₁ a₁ => wp_out3 hO (h₈.tu (by decide) (.of a₁)) (by decide) (by decide) hb
-    (fun j hj => (a₁.val j hj).trans (shuf false true x₁ x₂ j hj)) fun t₂ h₂ q₂ => ?_
+    (fun j hj => (a₁.val j hj).trans (shuf_val false true x₁ x₂ j hj)) fun t₂ h₂ q₂ => ?_
   have y : ∀ r, r ≠ .xmm12 → ∀ j < 8, qz t₂ (.lo r) j = qz s₈ (.lo r) j := fun r hr j hj =>
     (q₂ _ _).trans (a₁.other _ (fun e => hr (VReg.lo.inj e)) j hj)
   refine wp_shufK fun t₃ a₃ => wp_out3 hO (h₂.tu (by decide) (.of a₃)) (by decide) (by decide) hb
-    (fun j hj => (a₃.val j hj).trans (shuf true false (fun j hj => (y _ (by decide) j hj).trans (x₃ j hj))
+    (fun j hj => (a₃.val j hj).trans (shuf_val true false (fun j hj => (y _ (by decide) j hj).trans (x₃ j hj))
       (fun j hj => (y _ (by decide) j hj).trans (w₈ j hj)) j hj)) fun t₄ h₄ q₄ => ?_
   replace y : ∀ r, r ≠ .xmm12 → ∀ j < 8, qz t₄ (.lo r) j = qz s₈ (.lo r) j := fun r hr j hj =>
     (q₄ _ _).trans ((a₃.other _ (fun e => hr (VReg.lo.inj e)) j hj).trans (y r hr j hj))
   refine wp_shufK fun t₅ a₅ => wp_out3 hO (h₄.tu (by decide) (.of a₅)) (by decide) (by decide) hb
-    (fun j hj => (a₅.val j hj).trans (shuf true true (fun j hj => (y _ (by decide) j hj).trans (x₃ j hj))
+    (fun j hj => (a₅.val j hj).trans (shuf_val true true (fun j hj => (y _ (by decide) j hj).trans (x₃ j hj))
       (fun j hj => (y _ (by decide) j hj).trans (w₈ j hj)) j hj)) fun t₆ h₆ _ => wp_nil ?_
   refine ⟨h₆.keep, h₆.regs, h₆.fr, fun k h1 hk i hi hG => h₆.row k h1 hk i hi ?_⟩
   rcases hG with hG | hG
