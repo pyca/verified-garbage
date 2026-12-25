@@ -2371,3 +2371,2120 @@ SYM(st_I):
 	subs x0, x0, #1
 	b.ne 1b
 	ret
+.p2align 6
+.globl SYM(lat_csel)
+SYM(lat_csel):
+	mov x1, #1
+	mov x2, #3
+	mov x3, #5
+	mov x4, #1
+	mov x5, #2
+	mov x6, #7
+	1:
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	tst x3, #1
+	csel x1, x1, x2, ne
+	subs x0, x0, #1
+	b.ne 1b
+	ret
+.p2align 6
+.globl SYM(lat_tst_csel)
+SYM(lat_tst_csel):
+	mov x1, #1
+	mov x2, #3
+	mov x3, #5
+	mov x4, #1
+	mov x5, #2
+	mov x6, #7
+	1:
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	tst x1, #1
+	csel x1, x2, x1, ne
+	subs x0, x0, #1
+	b.ne 1b
+	ret
+.p2align 6
+.globl SYM(lat_tst_ccmp_csel)
+SYM(lat_tst_ccmp_csel):
+	mov x1, #1
+	mov x2, #3
+	mov x3, #5
+	mov x4, #1
+	mov x5, #2
+	mov x6, #7
+	1:
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	tst x1, #1
+	ccmp x4, #0, #4, ne
+	csel x1, x2, x1, gt
+	subs x0, x0, #1
+	b.ne 1b
+	ret
+.p2align 6
+.globl SYM(lat_ccmpreg_csel)
+SYM(lat_ccmpreg_csel):
+	mov x1, #1
+	mov x2, #3
+	mov x3, #5
+	mov x4, #1
+	mov x5, #2
+	mov x6, #7
+	1:
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	ccmp x1, #0, #4, ne
+	csel x1, x2, x1, gt
+	subs x0, x0, #1
+	b.ne 1b
+	ret
+.p2align 6
+.globl SYM(lat_cmp_csel)
+SYM(lat_cmp_csel):
+	mov x1, #1
+	mov x2, #3
+	mov x3, #5
+	mov x4, #1
+	mov x5, #2
+	mov x6, #7
+	1:
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	cmp x1, #0
+	csel x1, x2, x1, gt
+	subs x0, x0, #1
+	b.ne 1b
+	ret
+.p2align 6
+.globl SYM(lat_add_csel)
+SYM(lat_add_csel):
+	mov x1, #1
+	mov x2, #3
+	mov x3, #5
+	mov x4, #1
+	mov x5, #2
+	mov x6, #7
+	1:
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	add x1, x1, x5
+	csel x1, x2, x1, ne
+	subs x0, x0, #1
+	b.ne 1b
+	ret
+.p2align 6
+.globl SYM(lat_tst_csneg)
+SYM(lat_tst_csneg):
+	mov x1, #1
+	mov x2, #3
+	mov x3, #5
+	mov x4, #1
+	mov x5, #2
+	mov x6, #7
+	1:
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	tst x1, #1
+	csneg x1, x2, x1, ne
+	subs x0, x0, #1
+	b.ne 1b
+	ret
+.p2align 6
+.globl SYM(lat_ccmp_csneg_add)
+SYM(lat_ccmp_csneg_add):
+	mov x1, #1
+	mov x2, #3
+	mov x3, #5
+	mov x4, #1
+	mov x5, #2
+	mov x6, #7
+	1:
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	ccmp x1, #0, #4, ne
+	csneg x1, x1, x1, le
+	add x1, x1, #2
+	subs x0, x0, #1
+	b.ne 1b
+	ret
+.p2align 6
+.globl SYM(lat_ccmp_csneg)
+SYM(lat_ccmp_csneg):
+	mov x1, #1
+	mov x2, #3
+	mov x3, #5
+	mov x4, #1
+	mov x5, #2
+	mov x6, #7
+	1:
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	ccmp x1, #0, #4, ne
+	csneg x1, x6, x1, le
+	subs x0, x0, #1
+	b.ne 1b
+	ret

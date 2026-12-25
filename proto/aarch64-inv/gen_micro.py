@@ -24,4 +24,19 @@ for name, f in dict(A=A, B=B, C=C, D=D, E=E, H=H, I=I).items():
     for j in range(15): st += f(j, gReg(j), gReg(j+1))
     fn("st_" + name, ["mov x1, #1", "mov x8, #0x2f", "mov x9, #0x1234", "1:", "mov x12, #1"] + st +
        ["and x9, x10, #0x7fff", "and x8, x8, #0x7fff", "orr x9, x9, #0x80000000", "subs x0, x0, #1", "b.ne 1b"])
+
+LAT = {
+ "csel":      ["tst x3, #1", "csel x1, x1, x2, ne"],
+ "tst-csel":  ["tst x1, #1", "csel x1, x2, x1, ne"],
+ "tst-ccmp-csel": ["tst x1, #1", "ccmp x4, #0, #4, ne", "csel x1, x2, x1, gt"],
+ "ccmp(reg)-csel": ["ccmp x1, #0, #4, ne", "csel x1, x2, x1, gt"],
+ "cmp-csel":  ["cmp x1, #0", "csel x1, x2, x1, gt"],
+ "add-csel":  ["add x1, x1, x5", "csel x1, x2, x1, ne"],
+ "tst-csneg": ["tst x1, #1", "csneg x1, x2, x1, ne"],
+ "ccmp-csneg-add": ["ccmp x1, #0, #4, ne", "csneg x1, x1, x1, le", "add x1, x1, #2"],
+ "ccmp-csneg": ["ccmp x1, #0, #4, ne", "csneg x1, x6, x1, le"],
+}
+for k, body in LAT.items():
+    fn("lat_" + k.replace("-", "_").replace("(", "").replace(")", ""), ["mov x1, #1", "mov x2, #3", "mov x3, #5", "mov x4, #1", "mov x5, #2", "mov x6, #7", "1:"] + body * 100 + ["subs x0, x0, #1", "b.ne 1b"])
+
 open("micro.S","w").write("\n".join(L)+"\n")
