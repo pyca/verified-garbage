@@ -724,6 +724,67 @@ theorem init_ok (H : Crv C) {hxy : Nat → Nat → Nat × Nat} (hT : ∀ c < 4, 
   · rw [w7' i (by omega), w4 i (by omega)]
     exact k1.w i (by omega)
 
+theorem sl_kp {rs : List Reg} {m m' : M} (k : Kp rs (fun j => 84 ≤ j ∧ j < 90) m m') {n : Nat} (hn : n < 14) :
+    sl m' n = sl m n := by
+  unfold sl; exact VG.Proof.P384.AArch64.wv_congr fun i h1 h2 => k.w i (by revert h2; split <;> omega)
+
+theorem fin_rep (hC : Law C) (h : Fe C) (E : Nat → Fe C) {a b : Fe C} (hW : E 12 ≠ 0) (hX : E 10 = a * (E 12 * E 12))
+    (hY : E 11 = b * (E 12 * E 12 * E 12)) (h14 : E 14 = 1) :
+    Rep C (evs h E finalSteps 0) (evs h E finalSteps 1) (evs h E finalSteps 2) (.affine a b) := by
+  simp only [finalSteps, evs, upd, evS, ↓reduceIte, Nat.reduceEqDiff]
+  refine ⟨hC.mul_ne_zero (hC.mul_ne_zero hW hW) hW, ?_, ?_⟩
+  · rw [hX]; grind
+  · rw [hY, h14]; grind
+
+/-- `[k]G` for the scalar `k` in slot 10: projective coordinates in slots 0 to 2. -/
+theorem mult_ok (H : Crv C) {P : Point C} {hxy : Nat → Nat → Nat × Nat} (hy : Hyp C P hxy) {m : M} (h0 : m.g .x0 = b)
+    (Tt : TT b m.e (m.e.sy "VG_P384_TREE") hxy) : T b mult m (MuT C (sl m 10) m) := by
+  unfold mult
+  refine init_ok H hy.t.lt h0 Tt fun m1 I1 => ?_
+  refine T.seq (T.mono (T.loop (fun k => LS (b := b) C (sl m 10 + c0) hxy m (12 - k)) (fun i m' I => ?_) (fun _ h => h)
+    (n := 10) I1) fun m5 I5 => ?_)
+  · have hi : i ≤ 10 := by have := I.j1.1; omega
+    refine T.mono (body_ok H hy.t.lt Tt (j := 12 - (i + 1)) (by omega) I) fun m' ⟨L, z⟩ => ⟨?_, ?_⟩
+    · rwa [show 12 - (i + 1) + 1 = 12 - i by omega] at L
+    · rw [z]; omega
+  refine T.seq (T.mono (one_ok I5.x0) fun m6 ⟨s14, k6⟩ => ?_)
+  have x06 : m6.g .x0 = b := (k6.g _ (by decide)).trans I5.x0
+  have s6 : ∀ n < 14, sl m6 n = sl m5 n := fun n hn => sl_kp k6 hn
+  refine T.mono (steps_lt H.p (half_ok H) finalSteps (V := [10, 11, 12, 14]) x06 (fun n hn _ => ?_) (by decide))
+    fun m9 ⟨_, e9, l9, k9⟩ => ?_
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+    rcases hn with rfl | rfl | rfl | rfl
+    · rw [s6 _ (by decide)]; exact I5.le 10 (by decide) (by decide)
+    · rw [s6 _ (by decide)]; exact I5.le 11 (by decide) (by decide)
+    · rw [s6 _ (by decide)]; exact I5.le 12 (by decide) (by decide)
+    · rw [s14]; decide
+  refine ⟨?_, fun n hn => l9 n (by revert n; decide), fun h1 h2 => ?_, fun r hr => ?_, fun z hz => ?_, fun i hi => ?_⟩
+  · show (m9.v .v30).extractLsb' _ _ = (m.v .v30).extractLsb' _ _
+    rw [k9.v _ (by decide), k6.v]; exact I5.l1
+  · rw [e9 0 (by decide), e9 1 (by decide), e9 2 (by decide)]
+    have hS := comb_mul hy.half (fun e => H.law.one_ne_zero (by rw [← half_ok H, e]; grind)) (sl m 10 + c0)
+      (fun r _ c hc => ent_pt hy.t _ hc) hy.ordP (by rw [hy.n]; decide) (by rw [hy.n]; exact combOk_p384) h1 h2
+      (by rw [hy.n]; rfl)
+    obtain ⟨hW, a, b', hQ, hX, hY⟩ := hS
+    obtain ⟨r10, r11, r12⟩ := I5.r
+    have q10 : VG.Proof.P384.AArch64.ev C.p m6 10 = (combF (exs C (sl m 10 + c0) hxy) (eys C (sl m 10 + c0) hxy) 11).1 := by
+      unfold VG.Proof.P384.AArch64.ev; rw [s6 _ (by decide)]; exact r10
+    have q11 : VG.Proof.P384.AArch64.ev C.p m6 11 = (combF (exs C (sl m 10 + c0) hxy) (eys C (sl m 10 + c0) hxy) 11).2.1 := by
+      unfold VG.Proof.P384.AArch64.ev; rw [s6 _ (by decide)]; exact r11
+    have q12 : VG.Proof.P384.AArch64.ev C.p m6 12 = (combF (exs C (sl m 10 + c0) hxy) (eys C (sl m 10 + c0) hxy) 11).2.2 := by
+      unfold VG.Proof.P384.AArch64.ev; rw [s6 _ (by decide)]; exact r12
+    have q14 : VG.Proof.P384.AArch64.ev C.p m6 14 = 1 := by
+      unfold VG.Proof.P384.AArch64.ev; rw [s14]; rfl
+    rw [← q12] at hW
+    rw [← q10, ← q12] at hX
+    rw [← q11, ← q12] at hY
+    have R := fin_rep H.law (hf C) (VG.Proof.P384.AArch64.ev C.p m6) hW hX hY q14
+    rw [hQ]
+    exact R
+  · rw [k9.g r hr, k6.g r (sub_not (by decide) hr), I5.fg r hr]
+  · rw [k9.v z (by intro h; simp only [List.mem_singleton] at h; subst h; exact absurd hz (by decide)), k6.v, I5.fv z hz]
+  · rw [k9.w i (fun h => absurd (VG.Proof.P384.AArch64.wrSs_blw (n := 14) (by decide) i h) (by omega)), k6.w i (by omega), I5.fw i hi]
+
 end Mult
 
 end VG.Proof.P384.AArch64.TreeMult
