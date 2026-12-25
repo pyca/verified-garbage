@@ -76,13 +76,23 @@ def privatePrecompute : Prog isa := privatePrecomputeVia "vg_rsa_mont_mul" MontF
 /-- `Spec.Rsa.privatePrecomputeApi`'s function with ADX as emitted. -/
 def privatePrecomputeAdx : Prog isa := privatePrecomputeVia "vg_rsa_mont_mul_adx" MontFn.mulAdx
 
-/-- `Spec.Rsa.crtValuesApi`'s function as emitted. -/
-def crtValues : Prog isa := scrubAll .sse 32 24 KeyCalls.CrtValues.codeCall
+/-- `Spec.Rsa.crtValuesApi`'s function as emitted: a frame record in Go's
+shape, and in it a forwarding call that copies the ten stack arguments to
+the code, `vg_rsa_crt_values_body`, then the cleanup of the whole stack. -/
+def crtValues : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll .sse 32 (24 + 104 + 8) <|
+    ForwardCall.X86_64.forwardG 104 16 10 "vg_rsa_crt_values_body" KeyCalls.CrtValues.codeCall
 
-/-- `Spec.Rsa.recoverPrimesDetApi`'s function as emitted. -/
-def recoverPrimesDet : Prog isa := scrubAll .sse 32 16 KeyCalls.RecoverDet.codeCall
+/-- `Spec.Rsa.recoverPrimesDetApi`'s function as emitted, as `crtValues`
+with its six stack arguments. -/
+def recoverPrimesDet : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll .sse 32 (16 + 72 + 8) <|
+    ForwardCall.X86_64.forwardG 72 16 6 "vg_rsa_recover_primes_det_body" KeyCalls.RecoverDet.codeCall
 
-/-- `Spec.Rsa.checkKeyApi`'s function as emitted. -/
-def checkKey : Prog isa := scrubAll .sse 32 16 KeyCalls.CheckKey.codeCall
+/-- `Spec.Rsa.checkKeyApi`'s function as emitted, as `crtValues` with its
+twelve stack arguments. -/
+def checkKey : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll .sse 32 (16 + 104 + 8) <|
+    ForwardCall.X86_64.forwardG 104 16 12 "vg_rsa_check_key_body" KeyCalls.CheckKey.codeCall
 
 end VG.Impl.Rsa.X86_64.Fn

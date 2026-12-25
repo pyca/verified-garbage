@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+public import VerifiedGarbage.Proof.Framework.X86_64.GoScratch
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTDefs
@@ -536,36 +537,73 @@ theorem privatePrecomputeAdx_spSafe : Fn.privatePrecomputeAdx.all (fun i => !isa
 
 theorem crtValues_codeSp : KeyCalls.CrtValues.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
 
-theorem crtValues_scrubbed :
-    VerifiedScrubbed target Fn.crtValues (Spec.Rsa.crtValuesApi.contract X86_64.abi 24) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.crtValuesApi)
-    { code := KeyCalls.CrtValues.codeCall, stack := 24
-      verified := Proof.Rsa.X86_64.Instances.crtValues_verified, spSafe := crtValues_codeSp }
-    .sse (Proof.Rsa.X86_64.Scrub.crtValuesOut 24)
+/-- `vg_rsa_crt_values`'s contract reads the memory on entry only within its buffers. -/
+theorem crtValues_local :
+    LocalContract X86_64.abi Spec.Rsa.crtValuesSig fun n => Spec.Rsa.crtValuesContract X86_64.abi n := by
+  unfold Spec.Rsa.crtValuesContract
+  entry_local [Spec.Rsa.crtValuesSig, Spec.Rsa.bytesAt, Spec.Rsa.wordsAt, abi]
 
-theorem crtValues_spSafe : Fn.crtValues.all (fun i => !isa.writesSp i) = true := scrubKs_spSafe crtValues_codeSp
+theorem crtValues_sat :
+    ∃ s, (Spec.Rsa.crtValuesContract abi (24 + 104 + 8 + 16)).pre s := by
+  sig_implies_sat [Spec.Rsa.crtValuesContract, Spec.Rsa.crtValuesSig, abi, argRegs, cvContract, stackArgs_ten,
+    List.append_eq] [cvSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using cvSatState
+
+/-- `vg_rsa_crt_values`: its code called through a forwarding call inside a
+frame record in Go's shape, then its cleanup. -/
+theorem crtValues_scrubbed :
+    VerifiedScrubbed target Fn.crtValues (Spec.Rsa.crtValuesApi.contract X86_64.abi (24 + 104 + 8 + 16)) 32 :=
+  goVerifiedScrubbedForwardSideK (stack := 24) (bytes := 104) .sse crtValues_local
+    Proof.Rsa.X86_64.Instances.crtValues_verified (by decide) (by decide) ⟨by decide, by decide, by decide⟩
+    crtValues_codeSp (by lit_decide) crtValues_sat (by lit_decide)
+
+theorem crtValues_spSafe : Fn.crtValues.all (fun i => !isa.writesSp i) = true :=
+  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG crtValues_codeSp))
 
 theorem recoverPrimesDet_codeSp : KeyCalls.RecoverDet.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
 
+theorem recoverPrimesDet_local :
+    LocalContract X86_64.abi Spec.Rsa.recoverPrimesDetSig
+      fun n => Spec.Rsa.recoverPrimesDetContract X86_64.abi n := by
+  unfold Spec.Rsa.recoverPrimesDetContract
+  entry_local [Spec.Rsa.recoverPrimesDetSig, Spec.Rsa.bytesAt, Spec.Rsa.wordsAt, abi]
+
+theorem recoverPrimesDet_sat :
+    ∃ s, (Spec.Rsa.recoverPrimesDetContract abi (16 + 72 + 8 + 16)).pre s := by
+  sig_implies_sat [Spec.Rsa.recoverPrimesDetContract, Spec.Rsa.recoverPrimesDetSig, abi, argRegs, Rd.rdContract,
+    rpPre, Rd.stackArgs_six, List.append_eq] [Rd.rpSatState, stackArg, stackArgAddr, Mem.readW, Mem.read]
+    using Rd.rpSatState
+
+/-- `vg_rsa_recover_primes_det`, as `crtValues_scrubbed`. -/
 theorem recoverPrimesDet_scrubbed :
-    VerifiedScrubbed target Fn.recoverPrimesDet (Spec.Rsa.recoverPrimesDetApi.contract X86_64.abi 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.recoverPrimesDetApi)
-    { code := KeyCalls.RecoverDet.codeCall, stack := 16
-      verified := Proof.Rsa.X86_64.Instances.recoverDet_verified, spSafe := recoverPrimesDet_codeSp }
-    .sse (Proof.Rsa.X86_64.Scrub.recoverPrimesDetOut 16)
+    VerifiedScrubbed target Fn.recoverPrimesDet
+      (Spec.Rsa.recoverPrimesDetApi.contract X86_64.abi (16 + 72 + 8 + 16)) 32 :=
+  goVerifiedScrubbedForwardSideK (stack := 16) (bytes := 72) .sse recoverPrimesDet_local
+    Proof.Rsa.X86_64.Instances.recoverDet_verified (by decide) (by decide) ⟨by decide, by decide, by decide⟩
+    recoverPrimesDet_codeSp (by lit_decide) recoverPrimesDet_sat (by lit_decide)
 
 theorem recoverPrimesDet_spSafe : Fn.recoverPrimesDet.all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe recoverPrimesDet_codeSp
+  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG recoverPrimesDet_codeSp))
 
 theorem checkKey_codeSp : KeyCalls.CheckKey.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
 
-theorem checkKey_scrubbed :
-    VerifiedScrubbed target Fn.checkKey (Spec.Rsa.checkKeyApi.contract X86_64.abi 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.checkKeyApi)
-    { code := KeyCalls.CheckKey.codeCall, stack := 16
-      verified := Proof.Rsa.X86_64.Instances.checkKey_verified, spSafe := checkKey_codeSp }
-    .sse (Proof.Rsa.X86_64.Scrub.checkKeyOut 16)
+theorem checkKey_local :
+    LocalContract X86_64.abi Spec.Rsa.checkKeySig fun n => Spec.Rsa.checkKeyContract X86_64.abi n := by
+  unfold Spec.Rsa.checkKeyContract
+  entry_local [Spec.Rsa.checkKeySig, Spec.Rsa.bytesAt, Spec.Rsa.wordsAt, abi]
 
-theorem checkKey_spSafe : Fn.checkKey.all (fun i => !isa.writesSp i) = true := scrubKs_spSafe checkKey_codeSp
+theorem checkKey_sat :
+    ∃ s, (Spec.Rsa.checkKeyContract abi (16 + 104 + 8 + 16)).pre s := by
+  sig_implies_sat [Spec.Rsa.checkKeyContract, Spec.Rsa.checkKeySig, abi, argRegs, Key.keyContract, VG.Proof.Bignum.X86_64.stackArgs_twelve,
+    List.append_eq] [Key.keySatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using Key.keySatState
+
+/-- `vg_rsa_check_key`, as `crtValues_scrubbed`. -/
+theorem checkKey_scrubbed :
+    VerifiedScrubbed target Fn.checkKey (Spec.Rsa.checkKeyApi.contract X86_64.abi (16 + 104 + 8 + 16)) 32 :=
+  goVerifiedScrubbedForwardSideK (stack := 16) (bytes := 104) .sse checkKey_local
+    Proof.Rsa.X86_64.Instances.checkKey_verified (by decide) (by decide) ⟨by decide, by decide, by decide⟩
+    checkKey_codeSp (by lit_decide) checkKey_sat (by lit_decide)
+
+theorem checkKey_spSafe : Fn.checkKey.all (fun i => !isa.writesSp i) = true :=
+  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG checkKey_codeSp))
 
 end VG.Proof.Rsa.X86_64.Scrubbed
