@@ -64,7 +64,8 @@ end PIn
 
 /-- Where a pass starts. -/
 def PassPre (P : PIn) (s : State) : Prop :=
-  Sc1 P.f P.g0 P.fh P.gh (s.gpr .rdi) 0 s ∧ Base P.U s ∧ Chain P.w 0 Rot.init s ∧ s.gpr .r11 = 60
+  Sc1 P.f P.g0 P.fh P.gh (s.gpr .rdi) 0 s ∧ Base P.U s ∧ Chain P.w 0 Rot.init s ∧
+    sl s.mem (s.gpr .rdi) K60 64 = (1 : BitVec 64) <<< (60 : Nat)
 
 /-- The slots a pass keeps: below `CSAVE`, `BIASC`'s, from `MV` on. -/
 def PSlots (s s' : State) : Prop :=
@@ -111,11 +112,12 @@ theorem pass_ok (P : PIn) {s : State} (h : PassPre P s) :
   refine (group1_ok P.U P.f P.g0 P.fh P.gh P.w hSc hB hC).mono fun s1 ⟨c1, b1, p1, ch1, _, k1, m1⟩ => ?_
   rw [group1_rot] at ch1
   obtain ⟨hF1, sp1, -, g01, -, -, fi1, gm64, gm128⟩ := c1
-  have e1 : (⟨s1.gpr .r9, s1.gpr .rbp, s1.gpr .rdx⟩ : Regs Word) = P.w1 := ch1.2.2
+  have e1 : (⟨s1.gpr .r9, s1.gpr .r11, s1.gpr .rdx⟩ : Regs Word) = P.w1 := ch1.2.2
   have a1 : s1.gpr .r9 = P.w1.a := congrArg Regs.a e1
-  have bp1 : s1.gpr .rbp = P.w1.g := congrArg Regs.g e1
+  have bp1 : s1.gpr .r11 = P.w1.g := congrArg Regs.g e1
   have dx1 : s1.gpr .rdx = P.w1.c := congrArg Regs.c e1
-  have h11' : s1.gpr .r11 = 60 := (k1 .r11 (by decide)).trans h11
+  have h11' : sl s1.mem (s1.gpr .rdi) K60 64 = (1 : BitVec 64) <<< (60 : Nat) := by
+    rw [sp1, m1 _ _ (by decide) (by decide) (by decide) (by decide)]; exact h11
   refine (handover_ok hF1 h11').mono fun s2 hh => ?_
   obtain ⟨h13, h14, h9, h15, hcx, -, hk2, hv2, hF2, ao, bo, g0b, sf2⟩ := hh
   have rsp2 : s2.gpr .rdi = s1.gpr .rdi := hk2 .rdi (by decide)
@@ -146,7 +148,7 @@ theorem pass_ok (P : PIn) {s : State} (h : PassPre P s) :
       sl s3.mem (s3.gpr .rdi) o n = sl s2.mem (s2.gpr .rdi) o n := by
     intro o n a b c; rw [rsp3]; exact sk3 o n a b c
   have bd0 : Bd P.I (s3.gpr .rdi) 0 s3 := by
-    refine ⟨hF3, rfl, by rw [k3 .r11 (by decide), hk2 .r11 (by decide)]; exact h11', congrArg Regs.c e3,
+    refine ⟨hF3, rfl, by rw [sk3' _ _ (by decide) (by decide) (by decide), sl2 _ _ (by decide) (by decide) (by decide)]; exact h11', congrArg Regs.c e3,
       ?_, by rw [rsp3]; exact hfib, by rw [rsp3]; exact hu1, by rw [rsp3]; exact hq1, by rw [rsp3]; exact hv1,
       by rw [rsp3]; exact hr1, dump_quad p3 (j := 0) (k := 0) (by decide) (by decide),
       dump_quad p3 (j := 0) (k := 1) (by decide) (by decide), dump_quad p3 (j := 1) (k := 0) (by decide) (by decide),
@@ -163,7 +165,7 @@ theorem pass_ok (P : PIn) {s : State} (h : PassPre P s) :
       (o + n / 8 ≤ ND ∨ NC + 32 ≤ o) → sl s4.mem (s4.gpr .rdi) o n = sl s3.mem (s3.gpr .rdi) o n := by
     intro o n a b c d; rw [hsp4]; exact bo.2.2.2.2.2.2.2 o n a b c d
   refine ⟨⟨⟨hF4, rfl, n12, by rw [hsp4]; exact ng0, by rw [hsp4]; exact nfh, by rw [hsp4]; exact ngh, trivial⟩,
-    fun k hk => ?_, ⟨rotOkI, n10, ?_⟩, h114⟩, fun y hy => ?_, ?_⟩
+    fun k hk => ?_, ⟨rotOkI, n10, ?_⟩, by rw [hsp4]; exact h114⟩, fun y hy => ?_, ?_⟩
   · obtain ⟨bM, bZ, bMi, bD, bB, -, -, -, -, bx⟩ := b3 k hk
     refine ⟨by rw [qv4]; exact bM, by rw [qv4]; exact bZ, by rw [qv4]; exact bMi, by rw [qv4]; exact bD,
       by rw [qv4]; exact bB, by rw [nk1]; rfl, by rw [nk2]; rfl, ?_, ?_, fun j hj => ⟨by rw [qv4]; exact (bx j hj).1,
@@ -185,7 +187,7 @@ theorem pass_ok (P : PIn) {s : State} (h : PassPre P s) :
     · rw [sl4 _ _ (by decide) (by simp only [MV]; omega) (Or.inr (by simp only [MV, GH]; omega))
         (Or.inr (by simp only [MV, NC]; omega))]
       exact (bx j hj).2
-  · show (⟨s4.gpr .r9, s4.gpr .rbx, s4.gpr .rbp⟩ : Regs Word) = _
+  · show (⟨s4.gpr .r9, s4.gpr .rbx, s4.gpr .r11⟩ : Regs Word) = _
     rw [n9, nbx, nbp]; rfl
   · rw [bo.2.2.2.2.2.2.1 y (notB y hy), k3 y hy, hk2 y (notH y hy), k1 y hy]
   · intro o n a b c
@@ -202,22 +204,22 @@ theorem pass_ok (P : PIn) {s : State} (h : PassPre P s) :
 
 theorem PassPre.ofF {P : PIn} {s s' : State} (h : PassPre P s) (hg : s'.gpr = s.gpr) (hv : ∀ r, s'.vy r = s.vy r)
     (hk : s'.kreg = s.kreg) (hF : FrameOk s')
-    (hm : ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → CSAVE ≤ o →
+    (hm : ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (o + n / 8 ≤ CNT ∨ CSAVE ≤ o) →
       sl s'.mem (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n) : PassPre P s' := by
   obtain ⟨hSc, hB, hC, h11⟩ := h
   have hsp : s.gpr .rdi = s'.gpr .rdi := by rw [hg]
   refine ⟨?_, hB.of hv hk fun o a b => ?_, hC.of (by rw [hg]) (by rw [hg]) (by rw [hg]) (by rw [hg]),
-    by rw [hg]; exact h11⟩
+    by rw [← hsp, hm _ _ (by decide) (by decide) (Or.inl (by decide))]; exact h11⟩
   · rw [← hsp]
     exact hSc.of hF (by rw [hg]) (by rw [hg]) (by rw [hg])
       (by rw [hg]) (by rw [hg]) fun o a b => by
         rw [← hSc.2.1]
-        exact hm o 64 (by decide) (by simp only [GAM128] at b; omega) (by simp only [G0, CSAVE] at a ⊢; omega)
-  · rw [← hsp]; exact hm o 256 (by decide) (by omega) (by simp only [CSAVE]; omega)
+        exact hm o 64 (by decide) (by simp only [GAM128] at b; omega) (Or.inr (by simp only [G0, CSAVE] at a ⊢; omega))
+  · rw [← hsp]; exact hm o 256 (by decide) (by omega) (Or.inr (by simp only [CSAVE]; omega))
 
 theorem PassPre.of {P : PIn} {s s' : State} (h : PassPre P s) (hg : s'.gpr = s.gpr) (hv : ∀ r, s'.vy r = s.vy r)
     (hk : s'.kreg = s.kreg) (hw : s'.wr = s.wr)
-    (hm : ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → CSAVE ≤ o →
+    (hm : ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (o + n / 8 ≤ CNT ∨ CSAVE ≤ o) →
       sl s'.mem (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n) : PassPre P s' :=
   h.ofF hg hv hk (by unfold FrameOk; rw [hw, hg]; exact h.1.1) hm
 
@@ -286,7 +288,7 @@ theorem loop_ok (P0 : PIn) {n0 : Nat} (h1 : 1 ≤ n0) (h2 : n0 < 2 ^ 63) {s : St
   have hP2 : PassPre (PIn.next (Nat.repeat PIn.next (n0 - m) P0)) t2 :=
     hP1.of g2 v2 kr2 w2 fun o n a b c => by
       rw [me2]
-      exact sl_write _ _ _ a (by omega) (by decide) (Or.inr (by simp only [CNT, CSAVE] at c ⊢; omega))
+      exact sl_write _ _ _ a (by omega) (by decide) (by simp only [CNT, CSAVE] at c ⊢; omega)
   have k2 : GKeep PRegs s t2 := fun y hy => by rw [g2, k1 y hy, hk y hy]
   have sp2 : t.gpr .rdi = s.gpr .rdi := hk .rdi pregs_rdi
   have l2 : LSlots s t2 := fun o n a b c => by

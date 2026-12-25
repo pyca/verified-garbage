@@ -84,7 +84,7 @@ def NdOk (I : BIn) (sp : Addr) (m : Mem) : Prop :=
 
 /-- Where the boundary is after `i` chunks. -/
 def Bd (I : BIn) (sp : Addr) (i : Nat) (s : State) : Prop :=
-  FrameOk s ∧ s.gpr .rdi = sp ∧ s.gpr .r11 = 60 ∧ s.gpr .r8 = I.c ∧ sl s.mem sp G0B 64 = I.g0b ∧
+  FrameOk s ∧ s.gpr .rdi = sp ∧ sl s.mem sp K60 64 = (1 : BitVec 64) <<< (60 : Nat) ∧ s.gpr .r8 = I.c ∧ sl s.mem sp G0B 64 = I.g0b ∧
     sl s.mem sp FIB 64 = I.fib ∧ sl s.mem sp U1 64 = I.u1 ∧ sl s.mem sp Q1 64 = I.q1 ∧
     sl s.mem sp V1 64 = I.v1 ∧ sl s.mem sp R1 64 = I.r1 ∧ sl s.mem sp X0 64 = I.x0f ∧
     sl s.mem sp (X0 + 8) 64 = I.x0g ∧ sl s.mem sp X1 64 = I.x1f ∧ sl s.mem sp (X1 + 8) 64 = I.x1g ∧
@@ -119,13 +119,13 @@ def Bd (I : BIn) (sp : Addr) (i : Nat) (s : State) : Prop :=
       sl s.mem sp CSAVE 64 = I.c ∧ NdOk I sp s.mem ∧ s.kreg .k1 = kmovw (smW I.a1 I.a4) ∧
       s.kreg .k2 = kmovw (smW I.a2 I.a3)
     | _ => s.gpr .r9 = (I.fl <<< 38) >>> 32 ∧ s.gpr .r12 = I.fl &&& 0x3ffffff ∧
-      s.gpr .rbx = ((I.gl <<< 38) >>> 31) ||| (1 : BitVec 64) <<< (60 : Nat) ∧ s.gpr .rbp = I.c ∧
+      s.gpr .rbx = ((I.gl <<< 38) >>> 31) ||| (1 : BitVec 64) <<< (60 : Nat) ∧ s.gpr .r11 = I.c ∧
       s.gpr .r10 = 0 ∧ sl s.mem sp FH 64 = I.fl >>> 26 ∧ sl s.mem sp G0 64 = I.gl &&& 0x3ffffff ∧
       sl s.mem sp GH 64 = I.gl >>> 26 ∧ NdOk I sp s.mem ∧ s.kreg .k1 = kmovw (smW I.a1 I.a4) ∧
       s.kreg .k2 = kmovw (smW I.a2 I.a3)
 
 /-- The registers a chunk may write. -/
-def BRegs : List Reg := [.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r9, .r10, .r12, .r13, .r14, .r15]
+def BRegs : List Reg := [.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r9, .r10, .r12, .r13, .r14, .r15]
 
 /-- What a chunk keeps: the vector registers, the masks but `k1` and `k2`, the regions, the
 registers outside `BRegs`, the slots outside `[CSAVE, GH + 8)` and `[ND, NC + 32)`. -/
@@ -216,14 +216,14 @@ def bd12 : List Instr :=
     .alu32 .and .r12 (.imm 0x3ffffff), .shift .shr .r10 26, .store (fr FH) .r10,
     .mov32 .rax (.reg .rbx), .alu32 .and .rax (.imm 0x3ffffff), .store (fr G0) .rax,
     .mov .rax (.reg .rbx), .shift .shr .rax 26, .store (fr GH) .rax,
-    .shift .shl .rbx 38, .shift .shr .rbx 31, .bts .rbx .r11,
-    .mov .rbp (.mem (fr CSAVE)), .alu32 .xor .r10 (.reg .r10)]
+    .shift .shl .rbx 38, .shift .shr .rbx 31, .alu .or .rbx (.mem (fr K60)),
+    .mov .r11 (.mem (fr CSAVE)), .alu32 .xor .r10 (.reg .r10)]
 
 /-- The boundary's chunks. -/
 def bdc : List (List Instr) :=
-  [bd0, bd1, bd2, lin2 .r12 .r9 .r13 .rbp .r10 U1 Q1, lin2 .r15 .r9 .r13 .rbp .r10 V1 R1,
-    lin2 .rcx .rbx .r14 .rbp .r10 U1 Q1, lin2 .rsi .rbx .r14 .rbp .r10 V1 R1, bd7,
-    signMask .k1 .r12 .rsi, signMask .k2 .r15 .rcx, lowWord .r12 .r15 .r10 .rbp, lowWord .rcx .rsi .rbx .rbp,
+  [bd0, bd1, bd2, lin2 .r12 .r9 .r13 .r11 .r10 U1 Q1, lin2 .r15 .r9 .r13 .r11 .r10 V1 R1,
+    lin2 .rcx .rbx .r14 .r11 .r10 U1 Q1, lin2 .rsi .rbx .r14 .r11 .r10 V1 R1, bd7,
+    signMask .k1 .r12 .rsi, signMask .k2 .r15 .rcx, lowWord .r12 .r15 .r10 .r11, lowWord .rcx .rsi .rbx .r11,
     bd12]
 
 theorem boundary_eq : boundary rot3 = bdc.flatten := by kernel_rfl
@@ -260,7 +260,7 @@ theorem bd_ok2 {I : BIn} {sp : Addr} {s : State} (h : Bd I sp 2 s) :
   bd_fin [hF, h11, h8, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, h9, hB, h13, h14, hc, BIn.q2, sxW, pW]
 
 theorem bd_ok3 {I : BIn} {sp : Addr} {s : State} (h : Bd I sp 3 s) :
-    WP isa (.block (lin2 .r12 .r9 .r13 .rbp .r10 U1 Q1)) s fun s' => Bd I sp 4 s' ∧ BOut s s' := by
+    WP isa (.block (lin2 .r12 .r9 .r13 .r11 .r10 U1 Q1)) s fun s' => Bd I sp 4 s' ∧ BOut s s' := by
   obtain ⟨hF, hsp, h11, h8, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, h9, hB, h13, h14, hc⟩ := h
   unfold FrameOk at hF
   subst hsp
@@ -271,7 +271,7 @@ theorem bd_ok3 {I : BIn} {sp : Addr} {s : State} (h : Bd I sp 3 s) :
   bd_fin [hF, h11, h8, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, h9, hB, h13, h14, hc, BIn.a1]
 
 theorem bd_ok4 {I : BIn} {sp : Addr} {s : State} (h : Bd I sp 4 s) :
-    WP isa (.block (lin2 .r15 .r9 .r13 .rbp .r10 V1 R1)) s fun s' => Bd I sp 5 s' ∧ BOut s s' := by
+    WP isa (.block (lin2 .r15 .r9 .r13 .r11 .r10 V1 R1)) s fun s' => Bd I sp 5 s' ∧ BOut s s' := by
   obtain ⟨hF, hsp, h11, h8, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, h9, hB, h13, h14, h12, hc⟩ := h
   unfold FrameOk at hF
   subst hsp
@@ -282,7 +282,7 @@ theorem bd_ok4 {I : BIn} {sp : Addr} {s : State} (h : Bd I sp 4 s) :
   bd_fin [hF, h11, h8, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, h9, hB, h13, h14, h12, hc, BIn.a2]
 
 theorem bd_ok5 {I : BIn} {sp : Addr} {s : State} (h : Bd I sp 5 s) :
-    WP isa (.block (lin2 .rcx .rbx .r14 .rbp .r10 U1 Q1)) s fun s' => Bd I sp 6 s' ∧ BOut s s' := by
+    WP isa (.block (lin2 .rcx .rbx .r14 .r11 .r10 U1 Q1)) s fun s' => Bd I sp 6 s' ∧ BOut s s' := by
   obtain ⟨hF, hsp, h11, h8, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, hB, h14, h12, h15, hc⟩ := h
   unfold FrameOk at hF
   subst hsp
@@ -293,7 +293,7 @@ theorem bd_ok5 {I : BIn} {sp : Addr} {s : State} (h : Bd I sp 5 s) :
   bd_fin [hF, h11, h8, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, hB, h14, h12, h15, hc, BIn.a3]
 
 theorem bd_ok6 {I : BIn} {sp : Addr} {s : State} (h : Bd I sp 6 s) :
-    WP isa (.block (lin2 .rsi .rbx .r14 .rbp .r10 V1 R1)) s fun s' => Bd I sp 7 s' ∧ BOut s s' := by
+    WP isa (.block (lin2 .rsi .rbx .r14 .r11 .r10 V1 R1)) s fun s' => Bd I sp 7 s' ∧ BOut s s' := by
   obtain ⟨hF, hsp, h11, h8, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, hB, h14, h12, h15, hcx, hc⟩ := h
   unfold FrameOk at hF
   subst hsp
@@ -340,7 +340,7 @@ theorem bd_ok9 {I : BIn} {sp : Addr} {s : State} (h : Bd I sp 9 s) :
   bd_fin [hF, h11, h8, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, h12, h15, hcx, hsi, hc, hnd, hk1, smW]
 
 theorem bd_ok10 {I : BIn} {sp : Addr} {s : State} (h : Bd I sp 10 s) :
-    WP isa (.block (lowWord .r12 .r15 .r10 .rbp)) s fun s' => Bd I sp 11 s' ∧ BOut s s' := by
+    WP isa (.block (lowWord .r12 .r15 .r10 .r11)) s fun s' => Bd I sp 11 s' ∧ BOut s s' := by
   obtain ⟨hF, hsp, h11, h8, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, h12, h15, hcx, hsi, hc, hnd, hk1, hk2⟩ := h
   unfold FrameOk at hF
   subst hsp
@@ -356,7 +356,7 @@ theorem bd_ok10 {I : BIn} {sp : Addr} {s : State} (h : Bd I sp 10 s) :
   all_goals rfl
 
 theorem bd_ok11 {I : BIn} {sp : Addr} {s : State} (h : Bd I sp 11 s) :
-    WP isa (.block (lowWord .rcx .rsi .rbx .rbp)) s fun s' => Bd I sp 12 s' ∧ BOut s s' := by
+    WP isa (.block (lowWord .rcx .rsi .rbx .r11)) s fun s' => Bd I sp 12 s' ∧ BOut s s' := by
   obtain ⟨hF, hsp, h11, h8, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, h10, hcx, hsi, hc, hnd, hk1, hk2⟩ := h
   unfold FrameOk at hF
   subst hsp
@@ -381,8 +381,9 @@ theorem bd_ok12 {I : BIn} {sp : Addr} {s : State} (h : Bd I sp 12 s) :
   have w0 := fr_wr hF (o := FH) (k := 8) (by decide)
   have w1 := fr_wr hF (o := G0) (k := 8) (by decide)
   have w2 := fr_wr hF (o := GH) (k := 8) (by decide)
-  irun [State.load64, ea_fr, store64_setMem, ea_fr, gpr_setMem, wr_setMem, execAlu32, readSrc32, State.setReg32, and32_zext', execBts, h11, rd_setMem, mem_setMem, r0, w0, w1, w2]
-  bd_fin [hF, h11, h8, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, h10, hB, hc, n1, n2, n3, n4, n5, n6, n7, n8, hk1, hk2, NdOk, c26, c60, mask26, zx32]
+  have r6 := fr_rw hF (o := K60) (k := 8) (by decide)
+  irun [State.load64, ea_fr, store64_setMem, ea_fr, gpr_setMem, wr_setMem, execAlu32, readSrc32, State.setReg32, and32_zext', rd_setMem, mem_setMem, r0, r6, w0, w1, w2]
+  bd_fin [hF, h11, h8, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, h10, hB, hc, n1, n2, n3, n4, n5, n6, n7, n8, hk1, hk2, NdOk, c26, mask26, zx32]
   all_goals bd_slots
 
 theorem bd_ok {I : BIn} {sp : Addr} {j : Nat} (hj : j < bdc.length) {s : State} (h : Bd I sp j s) :

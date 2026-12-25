@@ -65,7 +65,7 @@ theorem SK.ofRestM {base : Addr} {Z : Nat} {s t : State} (hg : t.gpr = s.gpr) (h
 
 /-- The slots `hdrA` writes. -/
 def wA (o : Nat) : Bool :=
-  decide (o = RBP ∨ o = CNT ∨ o = BIASC ∨ o = SAV ∨ o = SAV + 8 ∨ o = SAV + 16 ∨ o = SAV + 24)
+  decide (o = K60 ∨ o = CNT ∨ o = BIASC ∨ o = SAV ∨ o = SAV + 8 ∨ o = SAV + 16 ∨ o = SAV + 24)
 
 def vV (r : VReg) : Bool := decide (r = MASKV ∨ r = BIASV ∨ r = MINVV ∨ r = ZERO)
 
@@ -161,7 +161,7 @@ the working space's words apart from the working area as they were. -/
 def StartPost (C : Cfg) (base : Addr) (Z : Nat) (s0 t : State) : Prop :=
   WS C t base Z ∧ t.gpr .rsp = s0.gpr .rsp ∧ t.rd = s0.rd ∧ t.wr = s0.wr ∧ PassPre (P0 C s0.mem base) t ∧
     sl t.mem (t.gpr .rdi) CNT 64 = (BitVec.ofNat 32 C.passes).signExtend 64 ∧
-    sl t.mem (t.gpr .rdi) RBP 64 = s0.gpr .rbp ∧ sl t.mem (t.gpr .rdi) SAV 64 = s0.gpr .rbx ∧
+    t.gpr .rbp = s0.gpr .rbp ∧ sl t.mem (t.gpr .rdi) SAV 64 = s0.gpr .rbx ∧
     sl t.mem (t.gpr .rdi) (SAV + 8) 64 = s0.gpr .r12 ∧ sl t.mem (t.gpr .rdi) (SAV + 16) 64 = s0.gpr .r13 ∧
     sl t.mem (t.gpr .rdi) (SAV + 24) 64 = s0.gpr .r15 ∧ sl t.mem (t.gpr .rdi) BIASC 64 = 0x8000000000000 ∧
     (∀ d, d + 8 ≤ Z → (d + 8 ≤ C.fb ∨ C.fb + FRAME ≤ d) → wd t.mem base d = wd s0.mem base d) ∧
@@ -189,7 +189,7 @@ theorem startW_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .
   rw [start_eq, List.append_assoc, WP.block_append_iff]
   refine (adi_ok C hdi hw hn hZ hfb).mono fun t1 ⟨hs1, g1, r1, m1⟩ => ?_
   rw [WP.block_append_iff]
-  refine (hdrA_ok C hs1).mono fun t2 ⟨k2, r2, g2, h15, sRBP, sSAV, sS8, sS16, sS24, sBI, sCNT, kp2⟩ => ?_
+  refine (hdrA_ok C hs1).mono fun t2 ⟨k2, r2, g2, h15, sK60, sSAV, sS8, sS16, sS24, sBI, sCNT, kp2⟩ => ?_
   have FA : Fr base Z [.rax, .r15] wA (fun _ => false) (fun _ => false) t1 t2 :=
     Fr.ofRestM k2 g2 r2 fun o h8 ho hW => by
       simp only [wA, decide_eq_false_iff_not, not_or] at hW
@@ -257,7 +257,7 @@ theorem startW_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .
       fun r k _ _ => kv12 r k, fun _ h => Bool.noConfusion h⟩
   have hs12 : WS C t12 base Z := FC.sk.scr hs11
   refine (lw_ok C hs12 (by omega) (by omega) (dj_of hs12 (by omega) (by omega))).mono fun t13 hl => ?_
-  obtain ⟨g13, d13, w13, kr13, kv13, e9, e12, ebx, ebp, e10, e11, sFH, sG0, sGH, ws13, sl13⟩ := hl
+  obtain ⟨g13, d13, w13, kr13, kv13, e9, e12, ebx, ebp, e10, sFH, sG0, sGH, ws13, sl13⟩ := hl
   have FW : Fr base Z LwRegs wW (fun _ => false) (fun _ => false) t12 t13 :=
     ⟨⟨g13 .rdi (by decide), g13 .rsp (by decide), d13, w13, ws13⟩, g13, fun o h8 ho hW => by
       simp only [wW, decide_eq_false_iff_not, not_or] at hW
@@ -305,7 +305,7 @@ theorem startW_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .
   have e2 : t2.gpr .rdi = t1.gpr .rdi := FA.sk.rdi
   refine ⟨T1.sk.scr hs1, T1.sk.rsp.trans (g1 .rsp (by decide)),
     T1.sk.rd.trans (congrArg (fun x => x.2.2.2.2.2.2.2.1) r1),
-    T1.sk.wr.trans (congrArg (fun x => x.2.2.2.2.2.2.2.2.1) r1), ⟨?_, fun k hk => ?_, ?_, e11⟩, ?_, ?_, ?_, ?_, ?_, ?_,
+    T1.sk.wr.trans (congrArg (fun x => x.2.2.2.2.2.2.2.2.1) r1), ⟨?_, fun k hk => ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, fun d hd h => wsT T1 d hd h, frame_area T1.sk.rdi.symm (m1 ▸ T1.sk.fr)⟩
   · refine ⟨(T1.sk.scr hs1).frame, rfl, ?_, ?_, ?_, ?_, trivial⟩
     · rw [e12, wmo12]; rfl
@@ -350,10 +350,13 @@ theorem startW_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .
       rw [limbV_congr (W6 t4 Q4 C.mo hmo amo)]
       rfl
   · refine ⟨rotOkI, e10, ?_⟩
-    show (⟨t13.gpr .r9, t13.gpr .rbx, t13.gpr .rbp⟩ : Regs Word) = (P0 C s0.mem base).w
-    rw [e9, ebx, ebp, wmo12, wx12]; rfl
+    have k60 : sl t13.mem (t13.gpr .rdi) K60 64 = (1 : BitVec 64) <<< (60 : Nat) := by
+      rw [T2.sk.rdi, T2.ks K60 (by decide) (by decide) (by decide), e2]; exact sK60
+    show (⟨t13.gpr .r9, t13.gpr .rbx, t13.gpr .r11⟩ : Regs Word) = (P0 C s0.mem base).w
+    rw [e9, ebx, ebp, wmo12, wx12, ← FW.ks K60 (by decide) (by decide) (by decide), ← FW.sk.rdi, k60]; rfl
+  · rw [T2.sk.rdi, T2.ks K60 (by decide) (by decide) (by decide), e2]; exact sK60
   · rw [T2.sk.rdi, T2.ks CNT (by decide) (by decide) (by decide), e2]; exact sCNT
-  · rw [T2.sk.rdi, T2.ks RBP (by decide) (by decide) (by decide), e2, sRBP, g1 .rbp (by decide)]
+  · rw [T1.gk .rbp (by decide), g1 .rbp (by decide)]
   · rw [T2.sk.rdi, T2.ks SAV (by decide) (by decide) (by decide), e2, sSAV, g1 .rbx (by decide)]
   · rw [T2.sk.rdi, T2.ks (SAV + 8) (by decide) (by decide) (by decide), e2, sS8, g1 .r12 (by decide)]
   · rw [T2.sk.rdi, T2.ks (SAV + 16) (by decide) (by decide) (by decide), e2, sS16, g1 .r13 (by decide)]

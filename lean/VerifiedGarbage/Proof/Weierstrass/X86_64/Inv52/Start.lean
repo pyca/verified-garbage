@@ -469,24 +469,26 @@ theorem vq_ok (t : State) (d : VReg) :
   · show qv _ r k = _
     rw [qv_setVy, ite_eq_right h]
 
+theorem k60v : (0x1000000000000000 : BitVec 64) = (1 : BitVec 64) <<< (60 : Nat) := by decide
+
 /-- The header's stores of the registers and constants. -/
 def hdrA (C : Cfg) : List Instr :=
-  [.store (fr RBP) .rbp, .store (fr SAV) .rbx, .store (fr (SAV + 8)) .r12, .store (fr (SAV + 16)) .r13,
+  [.store (fr SAV) .rbx, .store (fr (SAV + 8)) .r12, .store (fr (SAV + 16)) .r13,
     .store (fr (SAV + 24)) .r15, .movImm64 .r15 0xfffffffffffff,
-    .movImm64 .rax 0x8000000000000, .store (fr BIASC) .rax,
+    .movImm64 .rax 0x8000000000000, .store (fr BIASC) .rax, .movImm64 .rax 0x1000000000000000, .store (fr K60) .rax,
     .storeImm (fr CNT) (BitVec.ofNat 32 C.passes)]
 
 theorem hdrA_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hs : WS C s0 base Z) :
     WP isa (.block (hdrA C)) s0 fun t =>
       SK base Z s0 t ∧ restM t = restM s0 ∧ GKeep [.rax, .r15] s0 t ∧ t.gpr .r15 = MASK52 ∧
-      sl t.mem (s0.gpr .rdi) RBP 64 = s0.gpr .rbp ∧ sl t.mem (s0.gpr .rdi) SAV 64 = s0.gpr .rbx ∧
+      sl t.mem (s0.gpr .rdi) K60 64 = (1 : BitVec 64) <<< (60 : Nat) ∧ sl t.mem (s0.gpr .rdi) SAV 64 = s0.gpr .rbx ∧
       sl t.mem (s0.gpr .rdi) (SAV + 8) 64 = s0.gpr .r12 ∧ sl t.mem (s0.gpr .rdi) (SAV + 16) 64 = s0.gpr .r13 ∧
       sl t.mem (s0.gpr .rdi) (SAV + 24) 64 = s0.gpr .r15 ∧ sl t.mem (s0.gpr .rdi) BIASC 64 = 0x8000000000000 ∧
       sl t.mem (s0.gpr .rdi) CNT 64 = (BitVec.ofNat 32 C.passes).signExtend 64 ∧
-      ∀ o, o % 8 = 0 → o + 8 ≤ FRAME → o ≠ RBP → o ≠ CNT → o ≠ BIASC → o ≠ SAV → o ≠ SAV + 8 →
+      ∀ o, o % 8 = 0 → o + 8 ≤ FRAME → o ≠ K60 → o ≠ CNT → o ≠ BIASC → o ≠ SAV → o ≠ SAV + 8 →
         o ≠ SAV + 16 → o ≠ SAV + 24 → sl t.mem (s0.gpr .rdi) o 64 = sl s0.mem (s0.gpr .rdi) o 64 := by
   have hF := hs.frame
-  have w0 := fr_wr hF (o := RBP) (k := 8) (by decide)
+  have w0 := fr_wr hF (o := K60) (k := 8) (by decide)
   have w1 := fr_wr hF (o := SAV) (k := 8) (by decide)
   have w2 := fr_wr hF (o := SAV + 8) (k := 8) (by decide)
   have w3 := fr_wr hF (o := SAV + 16) (k := 8) (by decide)
@@ -510,8 +512,8 @@ theorem hdrA_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hs : WS C s0 bas
   · rfl
   all_goals try (set_option linter.unusedSimpArgs false in
     simp (disch := decide) only [sl_wd, sl_write_self, gpr_setMem, RegUpd.gpr_setReg, reduceCtorEq,
-    ↓reduceIte]; done)
-  simp only [RBP, CNT, BIASC, SAV, FRAME] at n0 n1 n2 n3 n4 n5 n6 ho ⊢
+    ↓reduceIte, k60v]; done)
+  simp only [K60, CNT, BIASC, SAV, FRAME] at n0 n1 n2 n3 n4 n5 n6 ho ⊢
   simp (disch := omega) only [sl_wd]
 
 open VG.Proof.Bignum.X86_64.Ifma (qv) in
@@ -788,14 +790,11 @@ def lw (C : Cfg) : List Instr :=
     .mov .rax (.reg .r9), .shift .shr .rax 26, .store (fr FH) .rax, .shift .shl .r9 38, .shift .shr .r9 32,
     .mov .rbx (.mem (wsm C C.x)), .neg .rbx, .mov32 .rax (.reg .rbx), .alu32 .and .rax (.imm 0x3ffffff),
     .store (fr G0) .rax, .mov .rax (.reg .rbx), .shift .shr .rax 26, .store (fr GH) .rax,
-    .mov32 .r11 (.imm 60), .shift .shl .rbx 38, .shift .shr .rbx 31, .bts .rbx .r11,
-    .alu32 .xor .rbp (.reg .rbp), .alu32 .xor .r10 (.reg .r10)]
-
-theorem c60z : BitVec.setWidth 64 (60 : BitVec 32) = 60 := rfl
-theorem c60' : (BitVec.setWidth 64 (60 : BitVec 32)).toNat % 64 = 60 := rfl
+    .shift .shl .rbx 38, .shift .shr .rbx 31, .alu .or .rbx (.mem (fr K60)),
+    .alu32 .xor .r11 (.reg .r11), .alu32 .xor .r10 (.reg .r10)]
 
 /-- The registers `lw` writes. -/
-def LwRegs : List Reg := [.rax, .rbx, .rbp, .r9, .r10, .r11, .r12]
+def LwRegs : List Reg := [.rax, .rbx, .r9, .r10, .r11, .r12]
 
 open VG.Proof.Bignum.X86_64.Ifma (qv) in
 theorem lw_ok (C : Cfg) {base : Addr} {Z : Nat} {s : State} (hs : WS C s base Z)
@@ -805,8 +804,8 @@ theorem lw_ok (C : Cfg) {base : Addr} {Z : Nat} {s : State} (hs : WS C s base Z)
       let gl := 0 - wd s.mem base C.x
       GKeep LwRegs s t ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.kreg = s.kreg ∧ (∀ r k, qv t r k = qv s r k) ∧
       t.gpr .r9 = (fl <<< 38) >>> 32 ∧ t.gpr .r12 = fl &&& 0x3ffffff ∧
-      t.gpr .rbx = ((gl <<< 38) >>> 31) ||| (1 : BitVec 64) <<< (60 : Nat) ∧ t.gpr .rbp = 0 ∧
-      t.gpr .r10 = 0 ∧ t.gpr .r11 = 60 ∧
+      t.gpr .rbx = ((gl <<< 38) >>> 31) ||| sl s.mem (s.gpr .rdi) K60 64 ∧ t.gpr .r11 = 0 ∧
+      t.gpr .r10 = 0 ∧
       sl t.mem (s.gpr .rdi) FH 64 = fl >>> 26 ∧ sl t.mem (s.gpr .rdi) G0 64 = gl &&& 0x3ffffff ∧
       sl t.mem (s.gpr .rdi) GH 64 = gl >>> 26 ∧
       Frame [area s] s.mem t.mem ∧
@@ -819,12 +818,13 @@ theorem lw_ok (C : Cfg) {base : Addr} {Z : Nat} {s : State} (hs : WS C s base Z)
   have w0 := fr_wr hF (o := FH) (k := 8) (by decide)
   have w1 := fr_wr hF (o := G0) (k := 8) (by decide)
   have w2 := fr_wr hF (o := GH) (k := 8) (by decide)
+  have r6 := fr_rw hF (o := K60) (k := 8) (by decide)
   have ex : ∀ v : BitVec 64, wd (s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 FH) v) base C.x =
       wd s.mem base C.x := fun v => wd_writeW s.mem v hDx (by decide)
   unfold lw
   irun [State.load64, ea_wsm, l0, l1, v, store64_setMem, ea_fr, w0, w1, w2, gpr_setMem, wr_setMem, rd_setMem,
-    mem_setMem, ex, execNeg, execAlu32, readSrc32, State.setReg32, and32_zext', execBts]
-  bd_fin [LwRegs, mask26, zx32, c26, c60, c60', c60z]
+    mem_setMem, ex, execNeg, execAlu32, readSrc32, State.setReg32, and32_zext', r6]
+  bd_fin [LwRegs, mask26, zx32, c26, readW_sl]
   refine ⟨fun r k => rfl, fun d hd => ?_, fun o h8 ho n1 n2 n3 => ?_⟩
   · rw [fr_byte hd _ (by decide), fr_byte hd _ (by decide), fr_byte hd _ (by decide)]
   · simp only [FH, G0, GH, FRAME] at n1 n2 n3 ho ⊢

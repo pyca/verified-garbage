@@ -78,7 +78,8 @@ def vr (n : Nat) : VReg :=
 
 /-! ## The working area -/
 
-def RBP : Nat := 0
+/-- `2^60`, the bias of `B`. -/
+def K60 : Nat := 0
 def CNT : Nat := 8
 def CSAVE : Nat := 16
 def G0 : Nat := 24
@@ -179,7 +180,7 @@ structure Rot where
   c : Reg
   F : List Reg
 
-def Rot.init : Rot := ⟨.rbx, .rbp, [.rax, .rcx, .rdx, .rsi, .r8]⟩
+def Rot.init : Rot := ⟨.rbx, .r11, [.rax, .rcx, .rdx, .rsi, .r8]⟩
 
 def stepCode (B c T H z i m : Reg) : List Instr :=
   [.mov T (.reg .r9), .alu .test B (.imm 128), .cmov .e T (.reg .r10), .mov H (.reg B), .shift .sar H 1,
@@ -231,7 +232,7 @@ def handover (r : Rot) : List Instr × Rot :=
       .alu32 .and .r15 (.imm 0x7fffffc0),
       .mov .r12 (.reg .r14), .mov nb (.mem (fr GAM128)), .imul .r12 nb, .alu .add .r12 (.reg B),
       .alu32 .and .r12 (.imm 0xffffff80),
-      .mov .r9 (.reg .r15), .mov nb (.reg .r12), .bts nb .r11, .shift .shr .r15 6, .shift .shr .r12 7,
+      .mov .r9 (.reg .r15), .mov nb (.reg .r12), .alu .or nb (.mem (fr K60)), .shift .shr .r15 6, .shift .shr .r12 7,
       .store (fr G0B) .r12], ⟨nb, r.c, rest ++ [B]⟩)
   | [] => ([], r)
 
@@ -290,13 +291,13 @@ def lowSplit (fl gl : Reg) : List Instr :=
     .mov32 .rax (.reg gl), .alu32 .and .rax (.imm 0x3ffffff), .store (fr G0) .rax,
     .mov .rax (.reg gl), .shift .shr .rax 26, .store (fr GH) .rax] ++
   (if gl = .rbx then [] else [.mov .rbx (.reg gl)]) ++
-  [.shift .shl .rbx 38, .shift .shr .rbx 31, .bts .rbx .r11]
+  [.shift .shl .rbx 38, .shift .shr .rbx 31, .alu .or .rbx (.mem (fr K60))]
 
 /-- The end of a pass: `v2, r2, u2, q2`, the pass's matrix, the signs' masks,
 the next low words, and the registers of the steps back in place. -/
 def boundary (r : Rot) : List Instr :=
   let B := r.B
-  let free := [Reg.rcx, .rsi, .rbp, .r8, .rbx, .rax, .rdx].filter fun x => x ≠ B ∧ x ≠ .rax ∧ x ≠ .rdx
+  let free := [Reg.rcx, .rsi, .r11, .r8, .rbx, .rax, .rdx].filter fun x => x ≠ B ∧ x ≠ .rax ∧ x ≠ .rdx
   let a1 := Reg.r12
   let a2 := Reg.r15
   let a3 := free.getD 0 .rcx
@@ -315,7 +316,7 @@ def boundary (r : Rot) : List Instr :=
     .store (fr NC) a2, .store (fr (NC + 8)) a3, .store (fr (NC + 16)) a2, .store (fr (NC + 24)) a3] ++
   signMask .k1 a1 a4 ++ signMask .k2 a2 a3 ++
   lowWord a1 a2 .r10 t ++ lowWord a3 a4 .rbx t ++ lowSplit .r10 .rbx ++
-  [.mov .rbp (.mem (fr CSAVE)), .alu32 .xor .r10 (.reg .r10)]
+  [.mov .r11 (.mem (fr CSAVE)), .alu32 .xor .r10 (.reg .r10)]
 
 /-- A pass. -/
 def pass : List Instr :=
@@ -344,9 +345,10 @@ def bcast (d : VReg) (v : BitVec 64) : List Instr :=
   [.movImm64 .rax v, .eop (.vmovq d .rax), .eop (.vpbroadcastq d d)]
 
 def start : List Instr :=
-  [.alu .add .rdi (.imm (BitVec.ofNat 32 C.fb)), .store (fr RBP) .rbp, .store (fr SAV) .rbx, .store (fr (SAV + 8)) .r12, .store (fr (SAV + 16)) .r13,
+  [.alu .add .rdi (.imm (BitVec.ofNat 32 C.fb)), .store (fr SAV) .rbx, .store (fr (SAV + 8)) .r12, .store (fr (SAV + 16)) .r13,
     .store (fr (SAV + 24)) .r15, .movImm64 .r15 0xfffffffffffff,
     .movImm64 .rax 0x8000000000000, .store (fr BIASC) .rax,
+    .movImm64 .rax 0x1000000000000000, .store (fr K60) .rax,
     .storeImm (fr CNT) (BitVec.ofNat 32 C.passes)] ++
   bcast MASKV 0xfffffffffffff ++ bcast BIASV 0x8000000000000 ++
   [.mov .rax (.mem (wsm C C.minv)), .alu .and .rax (.reg .r15), .eop (.vmovq MINVV .rax),
@@ -371,8 +373,8 @@ def start : List Instr :=
     .mov .rax (.reg .r9), .shift .shr .rax 26, .store (fr FH) .rax, .shift .shl .r9 38, .shift .shr .r9 32,
     .mov .rbx (.mem (wsm C C.x)), .neg .rbx, .mov32 .rax (.reg .rbx), .alu32 .and .rax (.imm 0x3ffffff),
     .store (fr G0) .rax, .mov .rax (.reg .rbx), .shift .shr .rax 26, .store (fr GH) .rax,
-    .mov32 .r11 (.imm 60), .shift .shl .rbx 38, .shift .shr .rbx 31, .bts .rbx .r11,
-    .alu32 .xor .rbp (.reg .rbp), .alu32 .xor .r10 (.reg .r10)]
+    .shift .shl .rbx 38, .shift .shr .rbx 31, .alu .or .rbx (.mem (fr K60)),
+    .alu32 .xor .r11 (.reg .r11), .alu32 .xor .r10 (.reg .r10)]
 
 /-! ## The end -/
 
@@ -396,14 +398,14 @@ def finish : List Instr :=
   [.mov .rcx (.mem (fr STG)), .shift32 .shr .rcx 1, .alu32 .and .rcx (.imm 1), .mov .rdx (.reg .rcx), .neg .rdx] ++
   (List.range 7).map (fun i => .alu .xor (w i) (.reg .rdx)) ++
   [.alu .add .r8 (.reg .rcx)] ++ (List.range 6).map (fun i => .alu .adc (w (i + 1)) (.imm 0)) ++
-  -- + 32 m
-  [.mov .rax (.mem (wsm C C.mo)), .shift .shl .rax 5] ++
-  ((List.range 5).flatMap fun i =>
-    let r := [Reg.rbx, .rcx, .rdx, .rsi, .rbp].getD i .rbx
-    [.mov r (.mem (wsm C (C.mo + 8 * (i + 1)))), .mov .r15 (.mem (wsm C (C.mo + 8 * i))), .shld r .r15 5]) ++
-  [.mov .r15 (.mem (wsm C (C.mo + 40))), .shift .shr .r15 59, .alu .add .r8 (.reg .rax)] ++
-  ((List.range 6).map fun i =>
-    .alu .adc (w (i + 1)) (.reg ([Reg.rbx, .rcx, .rdx, .rsi, .rbp, .r15].getD i .rbx))) ++
+  -- + 32 m: its words 0 to 5, each register the next one's source, then word 6 (`m₅ >> 59`) into the top
+  [.mov .r15 (.mem (wsm C (C.mo + 40))), .mov .rsi (.mem (wsm C (C.mo + 32))), .shld .r15 .rsi 5,
+    .mov .rdx (.mem (wsm C (C.mo + 24))), .shld .rsi .rdx 5, .mov .rcx (.mem (wsm C (C.mo + 16))), .shld .rdx .rcx 5,
+    .mov .rbx (.mem (wsm C (C.mo + 8))), .shld .rcx .rbx 5, .mov .rax (.mem (wsm C C.mo)), .shld .rbx .rax 5,
+    .shift .shl .rax 5,
+    .alu .add .r8 (.reg .rax), .alu .adc .r9 (.reg .rbx), .alu .adc .r10 (.reg .rcx), .alu .adc .r11 (.reg .rdx),
+    .alu .adc .r12 (.reg .rsi), .alu .adc .r13 (.reg .r15), .alu .adc .r14 (.imm 0),
+    .mov .r15 (.mem (wsm C (C.mo + 40))), .shift .shr .r15 59, .alu .add .r14 (.reg .r15)] ++
   -- reduction by 2^19: `+ q m`, `q = -m⁻¹ w₀ mod 2^19`, then the eight words shifted
   [.mov .rdx (.mem (wsm C C.minv)), .imul .rdx .r8, .alu32 .and .rdx (.imm 0x7ffff), .alu32 .xor .r15 (.reg .r15)] ++
   ((List.range 6).flatMap fun i =>
@@ -411,15 +413,15 @@ def finish : List Instr :=
   [.mov32 .rax (.imm 0), .adcx .r14 (.reg .rax), .adox .r15 (.reg .rax), .adcx .r15 (.reg .rax)] ++
   (List.range 7).map (fun k => .shld (w (7 - k)) (w (6 - k)) 45) ++
   -- the conditional subtraction
-  ((List.range 6).map fun i => .mov ([Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp].getD i .rax) (.reg (w (i + 1)))) ++
+  ((List.range 6).map fun i => .mov ([Reg.rax, .rbx, .rcx, .rdx, .rsi, .r8].getD i .rax) (.reg (w (i + 1)))) ++
   ((List.range 6).map fun i =>
-    .alu (if i = 0 then .sub else .sbb) ([Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp].getD i .rax)
+    .alu (if i = 0 then .sub else .sbb) ([Reg.rax, .rbx, .rcx, .rdx, .rsi, .r8].getD i .rax)
       (.mem (wsm C (C.mo + 8 * i)))) ++
   [.alu .sbb .r15 (.imm 0)] ++
   ((List.range 6).flatMap fun i =>
-    let r := [Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp].getD i .rax
+    let r := [Reg.rax, .rbx, .rcx, .rdx, .rsi, .r8].getD i .rax
     [.cmov .b r (.reg (w (i + 1))), .store (wsm C (C.out + 8 * i)) r]) ++
-  [.mov .rbp (.mem (fr RBP)), .mov .rbx (.mem (fr SAV)), .mov .r12 (.mem (fr (SAV + 8))),
+  [.mov .rbx (.mem (fr SAV)), .mov .r12 (.mem (fr (SAV + 8))),
     .mov .r13 (.mem (fr (SAV + 16))), .mov .r15 (.mem (fr (SAV + 24))),
     .alu .sub .rdi (.imm (BitVec.ofNat 32 C.fb)), .mov32 .rax (.imm 0), .kmovwK .k1 .rax, .kmovwK .k2 .rax,
     .vop .vzeroupper]

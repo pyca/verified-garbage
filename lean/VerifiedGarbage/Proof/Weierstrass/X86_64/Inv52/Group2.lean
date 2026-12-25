@@ -124,7 +124,7 @@ theorem step2_ok (U : UIn) (f g0 fi A B v1 r1 : BitVec 64) (sp : Addr) (m0 : Mem
   simp only [rest, Prod.mk.injEq] at hr
   obtain ⟨xm, yh, -, yH, -, -, kr, me, rd, wr, -, -⟩ := hr
   have hV : VFr s s' := ⟨xm, yh, yH, kr, rd, wr⟩
-  have keep : ∀ y, y ∉ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8] → y ≠ .r9 → s'.gpr y = s.gpr y := by
+  have keep : ∀ y, y ∉ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8] → y ≠ .r9 → s'.gpr y = s.gpr y := by
     intro y hy h9
     refine hg y fun hm => ?_
     rcases List.mem_cons.mp hm with e | e

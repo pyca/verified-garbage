@@ -180,7 +180,7 @@ theorem fin_ok (C : Cfg) {P : PIn} {s : State} {base : Addr} {Z : Nat} (hs : WS 
     (amo : C.mo + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.mo) (ami : C.minv + 8 ≤ C.fb ∨ C.fb + FRAME ≤ C.minv)
     (aout : C.out + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.out) :
     WP isa (.block (finish C)) s fun t =>
-      t.gpr .rbp = sl s.mem (s.gpr .rdi) RBP 64 ∧ t.gpr .rbx = sl s.mem (s.gpr .rdi) SAV 64 ∧
+      t.gpr .rbp = s.gpr .rbp ∧ t.gpr .rbx = sl s.mem (s.gpr .rdi) SAV 64 ∧
       t.gpr .r12 = sl s.mem (s.gpr .rdi) (SAV + 8) 64 ∧ t.gpr .r13 = sl s.mem (s.gpr .rdi) (SAV + 16) 64 ∧
       t.gpr .r15 = sl s.mem (s.gpr .rdi) (SAV + 24) 64 ∧ t.gpr .rdi = s.gpr .rdi - BitVec.ofNat 64 C.fb ∧
       t.gpr .rsp = s.gpr .rsp ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
@@ -255,7 +255,7 @@ theorem fin_ok (C : Cfg) {P : PIn} {s : State} {base : Addr} {Z : Nat} (hs : WS 
   refine (csc_ok C hs5 hmo hout (by rw [m5, eM]; exact hR)).mono fun t6 ⟨v6, o6, g6, r6⟩ => ?_
   rw [m5, eM] at v6
   have hs6 := hs5.of (g6 .rdi (by decide)) (restM_wr r6)
-  refine (endc_ok C hs6.frame hfb).mono fun t ⟨b1, b2, b3, b4, b5, b7, g7, m7, rd7, wr7⟩ => ?_
+  refine (endc_ok C hs6.frame hfb).mono fun t ⟨b2, b3, b4, b5, b7, g7, m7, rd7, wr7⟩ => ?_
   have rr : ∀ {a b : State}, restM a = restM b → a.rd = b.rd := fun h => congrArg (fun x => x.2.2.2.2.2.2.2.1) h
   have di6 : t6.gpr .rdi = s.gpr .rdi := by
     rw [g6 .rdi (by decide), g5 .rdi (by decide), g4 .rdi (by decide), g3 .rdi (by decide), di2]
@@ -271,7 +271,8 @@ theorem fin_ok (C : Cfg) {P : PIn} {s : State} {base : Addr} {Z : Nat} (hs : WS 
     rw [di6, ew, o6.word (d := C.fb + o) (by simp only [FRAME] at aout' ⊢; omega)
       (by simp only [FRAME] at hfZ ⊢; omega), e51, ← ew,
       so1 o 64 (by decide) (by omega) (by simp only [X0]; omega) (by simp only [STG]; omega)]
-  refine ⟨by rw [b1, slk RBP (by decide)], by rw [b2, slk SAV (by decide)], by rw [b3, slk (SAV + 8) (by decide)],
+  refine ⟨by rw [g7 .rbp (by decide), g6 .rbp (by decide), g5 .rbp (by decide), g4 .rbp (by decide),
+      g3 .rbp (by decide), g2 .rbp (by decide), g1], by rw [b2, slk SAV (by decide)], by rw [b3, slk (SAV + 8) (by decide)],
     by rw [b4, slk (SAV + 16) (by decide)], by rw [b5, slk (SAV + 24) (by decide)], by rw [b7, di6], ?_, ?_, ?_,
     fun x hx ho => ?_, ?_, fun h1 => ?_, fun hd => ?_⟩
   · rw [g7 .rsp (by decide), g6 .rsp (by decide), g5 .rsp (by decide), g4 .rsp (by decide), g3 .rsp (by decide),
@@ -330,7 +331,7 @@ theorem code_ws (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .rd
       (x = 0 → VG.Proof.Mont.wordsVal t.mem base C.out 6 = 0) ∧
       (Nat.gcd M x = 1 → (M : Int) ∣ (VG.Proof.Mont.wordsVal t.mem base C.out 6 : Int) * 2 ^ 19 * x - st) := by
   refine WP.seq ((startW_ok C hdi hw hn hZ hfb hmo hx hst hmi8 amo ax ast ami).mono fun t1 hp => ?_)
-  obtain ⟨hs1, sp1, rd1, wr1, hP1, cnt1, sRBP, sSAV, sS8, sS16, sS24, sBI, ws1, fs1⟩ := hp
+  obtain ⟨hs1, sp1, rd1, wr1, hP1, cnt1, bp1, sSAV, sS8, sS16, sS24, sBI, ws1, fs1⟩ := hp
   have hcnt : sl t1.mem (t1.gpr .rdi) CNT 64 = BitVec.ofNat 64 C.passes := by
     rw [cnt1]; exact sx_fb (by omega)
   refine WP.seq ((loop_frame _ (by omega) (by omega) hP1 hcnt).mono fun t2 ⟨hP2, k2, l2, rd2, wr2, fr2⟩ => ?_)
@@ -367,7 +368,7 @@ theorem code_ws (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .rd
   have slt : ∀ o, (o + 8 ≤ CNT ∨ MV ≤ o) → o + 8 < 2 ^ 62 →
       sl t2.mem (t2.gpr .rdi) o 64 = sl t1.mem (t1.gpr .rdi) o 64 := fun o h h' => by
     rw [di21, l2 o 64 (by decide) (by omega) (by rcases h with h | h <;> [exact Or.inl h; exact Or.inr (Or.inr h)])]
-  refine ⟨by rw [b1, slt RBP (by decide) (by decide), sRBP], by rw [b2, slt SAV (by decide) (by decide), sSAV],
+  refine ⟨by rw [b1, k2 .rbp (by decide), bp1], by rw [b2, slt SAV (by decide) (by decide), sSAV],
     by rw [b3, slt (SAV + 8) (by decide) (by decide), sS8], by rw [b4, slt (SAV + 16) (by decide) (by decide), sS16],
     by rw [b5, slt (SAV + 24) (by decide) (by decide), sS24], ?_, by rw [b7, k2 .rsp (by decide), sp1],
     by rw [b8, rd2, rd1], by rw [b9, wr2, wr1], fun y hy => ?_, v1, fun h0 => v3 ?_, fun hg => ?_⟩

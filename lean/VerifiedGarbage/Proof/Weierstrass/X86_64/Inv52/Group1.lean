@@ -59,7 +59,7 @@ theorem Sc1.of {f g0 fh gh : BitVec 64} {sp : Addr} {i : Nat} {s s' : State} (h 
 
 /-- The rotation's registers are among the seven the steps use. -/
 def RotIn (r : Rot) : Prop :=
-  ∀ x, x ∈ r.B :: r.c :: r.F → x ∈ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8]
+  ∀ x, x ∈ r.B :: r.c :: r.F → x ∈ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8]
 
 theorem RotIn.step {r : Rot} (h : RotIn r) (ho : RotOk r) : RotIn r.step.2 := by
   obtain ⟨-, T, H, z, i, m, hF⟩ := RotOk.step ho
@@ -72,7 +72,7 @@ theorem RotIn.step {r : Rot} (h : RotIn r) (ho : RotOk r) : RotIn r.step.2 := by
   rcases hx with h | h | h | h | h | h | h <;> simp [h]
 
 theorem RotIn.not {r : Rot} (h : RotIn r) {x : Reg} (hx : x ∈ r.B :: r.c :: r.F)
-    {y : Reg} (hy : y ∉ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8]) : x ≠ y := by
+    {y : Reg} (hy : y ∉ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8]) : x ≠ y := by
   rintro rfl; exact hy (h x hx)
 
 theorem Chain.of {w : Regs Word} {a : Nat} {r : Rot} {s s' : State} (h : Chain w a r s)
@@ -125,9 +125,9 @@ def S1 (U : UIn) (f g0 fh gh : BitVec 64) (sp : Addr) (m0 : Mem) (j : Nat) (s : 
   Sc1 f g0 fh gh sp (min j 8) s ∧ Base U s ∧ Prog U (vc j) s ∧ SlK1 sp m0 s
 
 /-- The registers a pass writes. -/
-def PRegs : List Reg := [.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8, .r9, .r10, .r12, .r13, .r14, .r15]
+def PRegs : List Reg := [.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8, .r9, .r10, .r12, .r13, .r14, .r15]
 
-theorem notP {y : Reg} (h : y ∉ PRegs) : y ∉ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8] ∧ y ≠ .r9 ∧
+theorem notP {y : Reg} (h : y ∉ PRegs) : y ∉ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8] ∧ y ≠ .r9 ∧
     y ≠ .r10 ∧ y ≠ .r12 ∧ y ≠ .r13 ∧ y ≠ .r14 ∧ y ≠ .r15 := by
   simp only [PRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at h ⊢
   obtain ⟨a, b, c, d, e, f, g, h9, i, j, k, l, m⟩ := h
@@ -137,7 +137,7 @@ theorem notP {y : Reg} (h : y ∉ PRegs) : y ∉ [Reg.rax, .rbx, .rcx, .rdx, .rs
 def C1 (s0 : State) (w : Regs Word) (a : Nat) (r : Rot) (s : State) : Prop :=
   Chain w a r s ∧ RotIn r ∧ GKeep PRegs s0 s
 
-theorem not7 {x : Reg} (h : x ∈ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8]) :
+theorem not7 {x : Reg} (h : x ∈ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8]) :
     x ≠ .r9 ∧ x ≠ .r10 ∧ x ≠ .r12 ∧ x ≠ .r13 ∧ x ≠ .r14 ∧ x ≠ .r15 ∧ x ≠ .rdi := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
@@ -149,7 +149,7 @@ theorem step1_ok (U : UIn) (f g0 fh gh : BitVec 64) (sp : Addr) (m0 : Mem) (s0 :
   simp only [rest, Prod.mk.injEq] at hr
   obtain ⟨xm, yh, -, yH, -, -, kr, me, rd, wr, -, -⟩ := hr
   have hV : VFr s s' := ⟨xm, yh, yH, kr, rd, wr⟩
-  have keep : ∀ y, y ∉ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8] → y ≠ .r9 → s'.gpr y = s.gpr y := by
+  have keep : ∀ y, y ∉ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8] → y ≠ .r9 → s'.gpr y = s.gpr y := by
     intro y hy h9
     refine hg y fun hm => ?_
     rcases List.mem_cons.mp hm with e | e
