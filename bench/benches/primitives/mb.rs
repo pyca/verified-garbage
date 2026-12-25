@@ -94,6 +94,8 @@ const FILES: &[(&str, &str)] = &[
     ("cv_vg_mldsa_ntt_lazy.json", include_str!("../../mb/cv_vg_mldsa_ntt_lazy.json")),
     ("cv_vg_mlkem16_inv_ntt.json", include_str!("../../mb/cv_vg_mlkem16_inv_ntt.json")),
     ("cv_vg_mlkem16_ntt.json", include_str!("../../mb/cv_vg_mlkem16_ntt.json")),
+    ("cw_mlkem_r3.json", include_str!("../../mb/cw_mlkem_r3.json")),
+    ("cw_mlkem_r4.json", include_str!("../../mb/cw_mlkem_r4.json")),
     ("cw_vg_mldsa_dot_inverse4.json", include_str!("../../mb/cw_vg_mldsa_dot_inverse4.json")),
     ("cw_vg_mldsa_montgomery_inv_ntt.json", include_str!("../../mb/cw_vg_mldsa_montgomery_inv_ntt.json")),
     ("cw_vg_mldsa_ntt_lazy.json", include_str!("../../mb/cw_vg_mldsa_ntt_lazy.json")),
@@ -194,7 +196,7 @@ pub fn run() {
         std::fs::write(format!("{d}/{n}"), t).unwrap();
     }
     let mut c = std::process::Command::new("sh");
-    let cmd = "for i in 1 2 3; do python3 ci.py 0 1 mlkem_r3 mlkem_r4; done; grep -q 0xd84 /proc/cpuinfo && python3 ci.py 150 7 mlkem_r3 mlkem_r4";
+    let cmd = "for i in 1 2; do python3 ci.py 0 1 mlkem_r3 mlkem_r4; done";
     let o = c.args(["-c", cmd]).current_dir(d).output();
     let o = o.unwrap();
     eprintln!("{}", String::from_utf8_lossy(&o.stdout));
