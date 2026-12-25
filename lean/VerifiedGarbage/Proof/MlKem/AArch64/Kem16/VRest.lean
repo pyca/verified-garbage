@@ -195,7 +195,7 @@ theorem fusedW_ok {s₀ s : State} (hp : Pre P L s₀) {off : Nat} (ho : PO P of
       PolyIsDot t.mem (sA L s₀ off) (Dot.polySum terms F G) ∧ t.gpr .x24 = s.gpr .x24 := by
   have hw := hp.wf
   have hoff := ho.le
-  refine WP.mono (DotW.rowDot_ok (by decide) (by decide) (by decide) (by decide) (by kom) hf0 hg0 hT hd) fun t ⟨kt,ft,pt⟩ => ?_
+  refine WP.mono (DotW.rowDot_ok (by decide) (by simp [DotW.Bases]) (by decide) (by decide) (by decide) (by kom) hf0 hg0 hT hd) fun t ⟨kt,ft,pt⟩ => ?_
   rw [e28 hk] at ft pt
   obtain ft' : Frame [R (kA s₀) L.sc off 544] s.mem t.mem :=
     ft.sub fun r hr => ⟨_, List.mem_singleton_self _, by rw [List.mem_singleton.mp hr]; exact half_sub _⟩
@@ -204,7 +204,7 @@ theorem fusedW_ok {s₀ s : State} (hp : Pre P L s₀) {off : Nat} (ho : PO P of
 
 /-- `fusedW_ok` with the first factors at a base register `bf`. -/
 theorem fusedWB_ok {s₀ s : State} (hp : Pre P L s₀) {off : Nat} (ho : PO P off)
-    (hk : KB P L s₀ s) {bf : Reg} (hbf : bf ∉ [Reg.x13]) (terms : List (Nat × Nat)) {f0 g0 k sf sg : Nat}
+    (hk : KB P L s₀ s) {bf : Reg} (hbf : bf = .x27 ∨ bf = .x19) (terms : List (Nat × Nat)) {f0 g0 k sf sg : Nat}
     (hf0 : f0 < 65536) (hg0 : g0 < 65536)
     (hT : terms = (DotW.rowTerms k sf sg).map fun fg => (f0 + fg.1, g0 + fg.2)) {F G : (Nat × Nat) → Poly}
     (hd : DotW.LoopDataW s bf .x27 (s.gpr .x27+BitVec.ofNat 64 off) (s.syms "VG_MLKEM_GAMMA") terms
@@ -214,7 +214,8 @@ theorem fusedWB_ok {s₀ s : State} (hp : Pre P L s₀) {off : Nat} (ho : PO P o
       PolyIsDot t.mem (sA L s₀ off) (Dot.polySum terms F G) ∧ t.gpr .x24 = s.gpr .x24 := by
   have hw := hp.wf
   have hoff := ho.le
-  refine WP.mono (DotW.rowDot_ok (by decide) hbf (by decide) (by decide) (by kom) hf0 hg0 hT hd) fun t ⟨kt,ft,pt⟩ => ?_
+  refine WP.mono (DotW.rowDot_ok (by decide) (by rcases hbf with rfl | rfl <;> simp [DotW.Bases])
+    (by rcases hbf with rfl | rfl <;> decide) (by decide) (by decide) (by kom) hf0 hg0 hT hd) fun t ⟨kt,ft,pt⟩ => ?_
   rw [e28 hk] at ft pt
   obtain ft' : Frame [R (kA s₀) L.sc off 544] s.mem t.mem :=
     ft.sub fun r hr => ⟨_, List.mem_singleton_self _, by rw [List.mem_singleton.mp hr]; exact half_sub _⟩

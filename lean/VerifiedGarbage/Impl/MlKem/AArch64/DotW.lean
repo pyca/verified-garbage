@@ -22,9 +22,8 @@ namespace VG.Impl.MlKem.AArch64.DotW
 
 open VG.AArch64 VG.Impl.MlKem.AArch64
 
-/-- The products of the pairs of one term, accumulated. -/
-def termW (bf bg : Reg) (fg : Nat × Nat) : List Instr :=
- ptrTo .x1 bf fg.1 ++ ptrTo .x2 bg fg.2 ++
+/-- The products of the pairs of one term, accumulated: its polynomials are at `x1` and `x2`, but for `x12`. -/
+def termW : List Instr :=
  [.add .x .x1 .x1 .x12,.add .x .x2 .x2 .x12,
  .ldrq .v0 .x1 0,.ldrq .v1 .x1 16,.ldrq .v4 .x2 0,.ldrq .v5 .x2 16,
  .vop (.perm .uzp1 .h8 .v6 .v0 .v1),.vop (.perm .uzp2 .h8 .v7 .v0 .v1),
@@ -45,11 +44,38 @@ def storeW : List Instr :=
  [.vop (.perm .uzp1 .h8 .v0 .v21 .v25),.vop (.perm .uzp1 .h8 .v1 .v23 .v27),
  .vop (.perm .zip1 .h8 .v2 .v0 .v1),.vop (.perm .zip2 .h8 .v3 .v0 .v1),
  .strq .v2 .x0 0,.strq .v3 .x0 16]
+/-- What an iteration does after its terms. -/
+def restW : List Instr :=
+ [.ldrq .v18 .x3 0,.ldrq .v28 .x3 16] ++
+ finishR .v21 .v22 .v23 .v18 .v24 ++ finishR .v25 .v26 .v27 .v28 .v24 ++ storeW
 def bumpW : List Instr :=
  [.addImm .x .x0 .x0 32,.addImm .x .x3 .x3 32,.addImm .x .x12 .x12 32,.subImm .x .x11 .x11 1]
+/-- The pieces of an iteration that `order` puts in another order, in the order of the algorithm: each a single
+instruction, or a whole `ptrTo`, whose length depends on the offset. -/
+def pieces (bf bg : Reg) (terms : List (Nat × Nat)) : List (List Instr) :=
+ clearW.map ([·]) ++
+ terms.flatMap (fun fg => ptrTo .x1 bf fg.1 :: ptrTo .x2 bg fg.2 :: termW.map ([·])) ++
+ restW.map ([·])
+/-- The pieces `ps` in another order: each `k` of `ks` takes the next from the `k`th place of those that remain. -/
+def arrange : List Nat → List (List Instr) → List Instr
+  | [], ps => ps.flatten
+  | k :: ks, ps =>
+    match ps[k]? with
+    | some p => p ++ arrange ks (ps.eraseIdx k)
+    | none => ps.flatten
+/-- The order of the pieces of an iteration over `n` products, found by timing many on Neoverse cores. -/
+def order : Nat → List Nat
+  | 3 =>
+    [5, 2, 3, 4, 3, 3, 5, 1, 1, 58, 1, 3, 2, 5, 4, 13, 14, 1, 11, 11, 2, 4, 4, 11, 10, 23, 1, 7, 3, 6, 2, 0, 1, 1,
+     33, 14, 14, 5, 1, 0, 2, 1, 0, 0, 0, 3, 5, 6, 2, 3, 5, 3, 2, 2, 0, 0, 3, 1, 4, 9, 0, 5, 0, 1, 0, 4, 4, 4, 0, 3,
+     0, 0, 1, 1, 1, 1, 1, 1, 1, 3, 0, 0, 0, 0, 0, 1]
+  | 4 =>
+    [5, 3, 84, 5, 1, 3, 0, 2, 4, 2, 3, 2, 2, 4, 14, 15, 13, 13, 0, 3, 1, 7, 12, 6, 1, 7, 0, 7, 3, 19, 57, 5, 17, 2,
+     1, 2, 5, 0, 0, 11, 0, 6, 0, 10, 4, 8, 0, 6, 7, 19, 6, 18, 1, 2, 3, 2, 0, 3, 1, 0, 1, 9, 0, 8, 9, 5, 3, 6, 3, 3,
+     2, 2, 5, 2, 2, 4, 1, 5, 10, 0, 1, 0, 2, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 1, 2]
+  | _ => []
 def bodyW (bf bg : Reg) (terms : List (Nat × Nat)) : List Instr :=
- clearW ++ terms.flatMap (termW bf bg) ++ [.ldrq .v18 .x3 0,.ldrq .v28 .x3 16] ++
- finishR .v21 .v22 .v23 .v18 .v24 ++ finishR .v25 .v26 .v27 .v28 .v24 ++ storeW ++ bumpW
+ arrange (order terms.length) (pieces bf bg terms) ++ bumpW
 def dotW (bo bf bg : Reg) (out : Nat) (terms : List (Nat × Nat)) : Prog isa :=
  .seq (.block (ptrTo .x0 bo out ++ vconsts ++
  [.adrSym .x3 "VG_MLKEM_GAMMA",.movz .x .x11 16 0,.movz .x .x12 0 0]))

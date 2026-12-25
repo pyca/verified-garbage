@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.Interleave
+import VerifiedGarbage.Proof.Framework.AArch64.Schedule
+import VerifiedGarbage.Proof.Framework.Interleave
 public import VerifiedGarbage.Proof.MlKem.CoeffW
 public import VerifiedGarbage.Proof.MlKem.AArch64.Dot.Table
 public import VerifiedGarbage.Proof.MlKem.KPke
@@ -48,6 +51,7 @@ namespace VG.Proof.MlKem.AArch64.DotW
 
 open VG VG.AArch64 VG.Proof.MlKem VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Impl.MlKem.AArch64
 open VG.Proof.MlKem.AArch64.Dot
+open VG.AArch64.Interleave (Fp fp regFp gbit Indep Indeps Merge run_merge runBlock_append)
 open VG.Proof.MlKem.AArch64.Ntt16 (Rep)
 
 /-! ## Halfwords -/
@@ -174,9 +178,13 @@ theorem pointersW_ok {s : State} {bf bg : Reg} {fg : Nat × Nat} (hbf : bf ∉ c
   · intro s' h
     exact ⟨h.1.1, h.2, h.1.2⟩
 
-theorem termW_partition (bf bg : Reg) (fg : Nat × Nat) :
-    Impl.MlKem.AArch64.DotW.termW bf bg fg = pointersW bf bg fg ++ (loads ++ gatherW ++ accumulateW) := by
-  simp only [Impl.MlKem.AArch64.DotW.termW, pointersW, loads, gatherW, accumulateW,
+/-- A term with its pointers, in the order of the algorithm. -/
+def fullTermW (bf bg : Reg) (fg : Nat × Nat) : List Instr :=
+  Impl.MlKem.AArch64.ptrTo .x1 bf fg.1 ++ Impl.MlKem.AArch64.ptrTo .x2 bg fg.2 ++ Impl.MlKem.AArch64.DotW.termW
+
+theorem fullTermW_partition (bf bg : Reg) (fg : Nat × Nat) :
+    fullTermW bf bg fg = pointersW bf bg fg ++ (loads ++ gatherW ++ accumulateW) := by
+  simp only [fullTermW, Impl.MlKem.AArch64.DotW.termW, pointersW, loads, gatherW, accumulateW,
     List.append_assoc, List.cons_append, List.nil_append]
 
 /-- The sums of pairs `k … k + 3` (`v21`–`v23`) and `k + 4 … k + 7` (`v25`–`v27`) after `n` products of
@@ -278,9 +286,9 @@ theorem TermInputW.keep {s s' : State} {bf bg : Reg} {fg : Nat × Nat} {F G : Po
 theorem fullTermW_ok {s : State} {bf bg : Reg} {fg : Nat × Nat} {P F G : Poly}
     {n k : Nat} (h : TermInputW s bf bg fg F G) (hx : s.gpr .x12 = BitVec.ofNat 64 (2 * (2 * k))) (hk : k + 8 ≤ 128)
     (hc : VConsts s) (ha : AccumW s n P k) (hn : n < 4) :
-    WP isa (.block (Impl.MlKem.AArch64.DotW.termW bf bg fg)) s fun s' =>
+    WP isa (.block (fullTermW bf bg fg)) s fun s' =>
       Only [.x1, .x2] s s' ∧ VConsts s' ∧ AccumW s' (n + 1) (add P (multiplyNTTs F G)) k := by
-  rw [termW_partition, WP.block_append_iff]
+  rw [fullTermW_partition, WP.block_append_iff]
   refine WP.mono (pointersW_ok h.baseF h.baseG h.offF h.offG) fun s₁ ⟨h₁, v₁, e₁, e₂⟩ => ?_
   have hc₁ : VConsts s₁ := ⟨by rw [v₁]; exact hc.q, by rw [v₁]; exact hc.m⟩
   have ha₁ : AccumW s₁ n P k := by simpa only [AccumW, v₁] using ha
@@ -312,7 +320,7 @@ theorem termsW_ok {bf bg : Reg} (terms : List (Nat × Nat)) {F G : (Nat × Nat) 
     {s : State} {P : Poly} {n k : Nat} (hx : s.gpr .x12 = BitVec.ofNat 64 (2 * (2 * k))) (hk : k + 8 ≤ 128)
     (hc : VConsts s) (ha : AccumW s n P k) (hn : n + terms.length ≤ 4)
     (hin : ∀ fg ∈ terms, TermInputW s bf bg fg (F fg) (G fg)) :
-    WP isa (.block (terms.flatMap (Impl.MlKem.AArch64.DotW.termW bf bg))) s fun s' =>
+    WP isa (.block (terms.flatMap (fullTermW bf bg))) s fun s' =>
       Only [.x1, .x2] s s' ∧ VConsts s' ∧ AccumW s' (n + terms.length) (polySum terms F G P) k := by
   induction terms generalizing s P n with
   | nil => exact wp_nil ⟨Only.refl _ _, hc, ha⟩
@@ -397,7 +405,7 @@ def PairsW (x y : BitVec 128) (R : Poly) (k : Nat) : Prop := ∀ e < 4,
   Rep ((vword y e).extractLsb' 0 16) (R[2 * (k + e) + 1]!) (-225) 3553
 
 def computeW (bf bg : Reg) (terms : List (Nat × Nat)) : List Instr :=
-  Impl.MlKem.AArch64.DotW.clearW ++ terms.flatMap (Impl.MlKem.AArch64.DotW.termW bf bg) ++
+  Impl.MlKem.AArch64.DotW.clearW ++ terms.flatMap (fullTermW bf bg) ++
     [.ldrq .v18 .x3 0, .ldrq .v28 .x3 16] ++
     Impl.MlKem.AArch64.DotW.finishR .v21 .v22 .v23 .v18 .v24 ++
     Impl.MlKem.AArch64.DotW.finishR .v25 .v26 .v27 .v28 .v24
@@ -534,10 +542,168 @@ theorem LoopInvW.table {s₀ s : State} {bf bg : Reg} {p t : Addr} {terms : List
       (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd.tableApart.symm) (by decide)]
   exact hd.table i hi
 
-theorem bodyW_partition (bf bg : Reg) (terms : List (Nat × Nat)) :
-    Impl.MlKem.AArch64.DotW.bodyW bf bg terms =
-      computeW bf bg terms ++ Impl.MlKem.AArch64.DotW.storeW ++ Impl.MlKem.AArch64.DotW.bumpW := by
-  simp only [Impl.MlKem.AArch64.DotW.bodyW, computeW, List.append_assoc]
+/-! ## The order of an iteration
+
+`bodyW` runs the pieces of an iteration in the order `order`. A piece that is taken before others touches nothing
+that they do, which is checked on footprints: those of all the instructions that a `ptrTo` may consist of, so that
+the check does not depend on the offsets. -/
+
+/-- `x`'s instructions are among those whose footprints `x` lists. -/
+def Covered (x : List Instr × List Fp) : Prop := ∀ i ∈ x.1, ∃ F ∈ x.2, fp .x0 i = some F
+
+/-- Each piece that `arrange` takes is independent of those it overtakes. -/
+def okP : List Nat → List (List Fp) → Bool
+  | [], _ => true
+  | k :: ks, gs =>
+    match gs[k]? with
+    | some g => (gs.take k).all (fun h => h.all fun a => g.all fun b => a.indep .x0 b) && okP ks (gs.eraseIdx k)
+    | none => true
+
+theorem run_swap {a b : List Instr} (h : Indeps .x0 a b) (s : State) :
+    runBlock isa (b ++ a) s = runBlock isa (a ++ b) s := by
+  have l : ∀ a : List Instr, Merge a a [] := fun a => by
+    induction a with
+    | nil => exact .nil
+    | cons x a ih => exact .left ih
+  have m : ∀ b : List Instr, Merge (b ++ a) a b := fun b => by
+    induction b with
+    | nil => exact l a
+    | cons y b ih => exact .right ih
+  exact run_merge (m b) h s
+
+theorem run_arrange : ∀ (ks : List Nat) {xs : List (List Instr × List Fp)}, (∀ x ∈ xs, Covered x) →
+    okP ks (xs.map (·.2)) = true → ∀ s,
+    runBlock isa (Impl.MlKem.AArch64.DotW.arrange ks (xs.map (·.1))) s = runBlock isa (xs.map (·.1)).flatten s
+  | [], _, _, _, _ => rfl
+  | k :: ks, xs, hc, h, s => by
+    unfold Impl.MlKem.AArch64.DotW.arrange
+    rw [List.getElem?_map]
+    rcases hx : xs[k]? with _ | x
+    · rfl
+    · obtain ⟨hk, ex⟩ := List.getElem?_eq_some_iff.mp hx
+      simp only [okP, List.getElem?_map, hx, Option.map_some, Bool.and_eq_true] at h
+      rw [← Schedule.map_erase] at h
+      simp only [Option.map_some, ← Schedule.map_erase]
+      have ih := run_arrange ks (fun y hy => hc y (List.mem_of_mem_eraseIdx hy)) h.2
+      have ind : Indeps .x0 ((xs.take k).map (·.1)).flatten x.1 := fun i hi j hj => by
+        obtain ⟨p, hp, hip⟩ := List.mem_flatten.mp hi
+        obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hp
+        obtain ⟨F, hF, eF⟩ := hc y (List.mem_of_mem_take hy) i hip
+        obtain ⟨G, hG, eG⟩ := hc x (List.mem_of_getElem? hx) j hj
+        have t := h.1
+        rw [← List.map_take] at t
+        exact ⟨F, G, eF, eG, Indep.of (List.all_eq_true.mp (List.all_eq_true.mp (List.all_eq_true.mp t _
+          (List.mem_map_of_mem hy)) F hF) G hG)⟩
+      have e : (xs.map (·.1)).flatten =
+          ((xs.take k).map (·.1)).flatten ++ x.1 ++ ((xs.drop (k + 1)).map (·.1)).flatten := by
+        conv => lhs; rw [show xs = xs.take k ++ x :: xs.drop (k + 1) by
+          rw [← ex, List.getElem_cons_drop, List.take_append_drop]]
+        simp only [List.map_append, List.map_cons, List.flatten_append, List.flatten_cons, List.append_assoc]
+      have r : runBlock isa (((xs.take k).map (·.1)).flatten ++ x.1 ++ ((xs.drop (k + 1)).map (·.1)).flatten) s =
+          runBlock isa (x.1 ++ (((xs.take k).map (·.1)).flatten ++ ((xs.drop (k + 1)).map (·.1)).flatten)) s := by
+        rw [runBlock_append (_ ++ x.1), ← run_swap ind, ← runBlock_append, List.append_assoc]
+      rw [e, r, runBlock_append, runBlock_append x.1, funext ih, List.eraseIdx_eq_take_drop_succ, List.map_append,
+        List.flatten_append]
+
+/-- An instruction as a piece, with its footprint. -/
+def one (i : Instr) : List Instr × List Fp := ([i], (fp .x0 i).toList)
+
+/-- A `ptrTo` as a piece, with the footprints of its two forms. -/
+def ptr (d b : Reg) (off : Nat) : List Instr × List Fp :=
+  (Impl.MlKem.AArch64.ptrTo d b off, [regFp 0 (gbit d), regFp (gbit b ||| gbit d) (gbit d), regFp (gbit b) (gbit d)])
+
+theorem ptr_covered (d b : Reg) (off : Nat) : Covered (ptr d b off) := fun i hi => by
+  simp only [ptr, Impl.MlKem.AArch64.ptrTo] at hi ⊢
+  split at hi <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+  · subst hi; exact ⟨_, by simp, rfl⟩
+  · rcases hi with rfl | rfl
+    · exact ⟨_, by simp, rfl⟩
+    · exact ⟨_, by simp, rfl⟩
+
+theorem one_covered {l : List Instr} (h : l.all (fun i => (fp .x0 i).isSome) = true) :
+    ∀ x ∈ l.map one, Covered x := fun x hx i hi => by
+  obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hx
+  obtain rfl := List.mem_singleton.mp hi
+  obtain ⟨F, hF⟩ := Option.isSome_iff_exists.mp (List.all_eq_true.mp h _ hj)
+  exact ⟨F, by simp [one, hF], hF⟩
+
+def termX (bf bg : Reg) (fg : Nat × Nat) : List (List Instr × List Fp) :=
+  ptr .x1 bf fg.1 :: ptr .x2 bg fg.2 :: Impl.MlKem.AArch64.DotW.termW.map one
+
+/-- The pieces of an iteration with their footprints. -/
+def piecesX (bf bg : Reg) (terms : List (Nat × Nat)) : List (List Instr × List Fp) :=
+  Impl.MlKem.AArch64.DotW.clearW.map one ++ terms.flatMap (termX bf bg) ++ Impl.MlKem.AArch64.DotW.restW.map one
+
+theorem piecesX_covered (bf bg : Reg) (terms : List (Nat × Nat)) : ∀ x ∈ piecesX bf bg terms, Covered x := by
+  intro x hx
+  simp only [piecesX, List.mem_append, List.mem_flatMap] at hx
+  rcases hx with (hx | ⟨fg, -, hx⟩) | hx
+  · exact one_covered (by decide +kernel) x hx
+  · rcases List.mem_cons.mp hx with rfl | hx
+    · exact ptr_covered _ _ _
+    · rcases List.mem_cons.mp hx with rfl | hx
+      · exact ptr_covered _ _ _
+      · exact one_covered (by decide +kernel) x hx
+  · exact one_covered (by decide +kernel) x hx
+
+theorem one_fst (l : List Instr) : (l.map one).map (·.1) = l.map ([·]) := by
+  rw [List.map_map]; rfl
+
+theorem piecesX_fst (bf bg : Reg) (terms : List (Nat × Nat)) :
+    (piecesX bf bg terms).map (·.1) = Impl.MlKem.AArch64.DotW.pieces bf bg terms := by
+  simp only [piecesX, Impl.MlKem.AArch64.DotW.pieces, List.map_append, List.map_flatMap, termX, List.map_cons, one_fst]
+  rfl
+
+theorem singles_flatten (l : List Instr) : (l.map ([·])).flatten = l := by
+  induction l with
+  | nil => rfl
+  | cons x l ih => rw [List.map_cons, List.flatten_cons, ih]; rfl
+
+theorem pieces_flatten (bf bg : Reg) (terms : List (Nat × Nat)) :
+    (Impl.MlKem.AArch64.DotW.pieces bf bg terms).flatten =
+      computeW bf bg terms ++ Impl.MlKem.AArch64.DotW.storeW := by
+  have t : (terms.flatMap fun fg => Impl.MlKem.AArch64.ptrTo .x1 bf fg.1 :: Impl.MlKem.AArch64.ptrTo .x2 bg fg.2 ::
+      Impl.MlKem.AArch64.DotW.termW.map ([·])).flatten = terms.flatMap (fullTermW bf bg) := by
+    induction terms with
+    | nil => rfl
+    | cons fg terms ih =>
+      rw [List.flatMap_cons, List.flatten_append, ih, List.flatMap_cons, List.flatten_cons, List.flatten_cons,
+        singles_flatten, fullTermW]
+      simp only [List.append_assoc]
+  simp only [Impl.MlKem.AArch64.DotW.pieces, List.flatten_append, singles_flatten, t, computeW,
+    Impl.MlKem.AArch64.DotW.restW, List.append_assoc]
+
+/-- The bases of the factors of the rows. -/
+def Bases (bf bg : Reg) : Prop := (bf, bg) ∈ [(Reg.x27, Reg.x27), (.x19, .x27), (.x13, .x14)]
+
+/-- The footprints depend on the number of terms only. -/
+theorem piecesX_snd (bf bg : Reg) (terms : List (Nat × Nat)) :
+    (piecesX bf bg terms).map (·.2) = (piecesX bf bg (List.replicate terms.length (0, 0))).map (·.2) := by
+  simp only [piecesX, List.map_append]
+  congr 2
+  induction terms with
+  | nil => rfl
+  | cons fg terms ih =>
+    simp only [List.length_cons, List.replicate_succ, List.flatMap_cons, List.map_append, ih]
+    rfl
+
+theorem order_ok {bf bg : Reg} (hb : Bases bf bg) (terms : List (Nat × Nat)) (hn : terms.length ≤ 4) :
+    okP (Impl.MlKem.AArch64.DotW.order terms.length) ((piecesX bf bg terms).map (·.2)) = true := by
+  rw [piecesX_snd]
+  exact (show ∀ b ∈ [(Reg.x27, Reg.x27), (.x19, .x27), (.x13, .x14)], ∀ n < 5,
+    okP (Impl.MlKem.AArch64.DotW.order n) ((piecesX b.1 b.2 (List.replicate n (0, 0))).map (·.2)) = true
+    by decide +kernel) _ hb _ (Nat.lt_succ_of_le hn)
+
+theorem bodyW_ok {s : State} {bf bg : Reg} (hb : Bases bf bg) {terms : List (Nat × Nat)} (hn : terms.length ≤ 4)
+    {Q : State → Prop} (w : WP isa (.block (computeW bf bg terms ++ (Impl.MlKem.AArch64.DotW.storeW ++
+      Impl.MlKem.AArch64.DotW.bumpW))) s Q) :
+    WP isa (.block (Impl.MlKem.AArch64.DotW.bodyW bf bg terms)) s Q := by
+  obtain ⟨t, x, hq⟩ := VG.Interleave.runBlock_of_WP w
+  refine WP.of_runBlock ⟨t, ?_, hq⟩
+  rw [Impl.MlKem.AArch64.DotW.bodyW, runBlock_append, ← piecesX_fst,
+    run_arrange _ (piecesX_covered bf bg terms) (order_ok hb terms hn), piecesX_fst, pieces_flatten, ← runBlock_append,
+    List.append_assoc]
+  exact x
 
 theorem bumpW_ok (s : State) : WP isa (.block Impl.MlKem.AArch64.DotW.bumpW) s fun s' =>
     Only [.x0, .x3, .x12, .x11] s s' ∧ s'.v = s.v ∧
@@ -560,11 +726,13 @@ theorem bumpW_ok (s : State) : WP isa (.block Impl.MlKem.AArch64.DotW.bumpW) s f
   · intro s' h; exact ⟨h.1.1, h.2, h.1.2⟩
 
 theorem stepW_ok {s₀ s : State} {bf bg : Reg} {p t : Addr} {terms : List (Nat × Nat)}
-    {F G : (Nat × Nat) → Poly} {c : Nat} (hd : LoopDataW s₀ bf bg p t terms F G) (hc : c < 16)
+    {F G : (Nat × Nat) → Poly} {c : Nat} (hb : Bases bf bg)
+    (hd : LoopDataW s₀ bf bg p t terms F G) (hc : c < 16)
     (h : LoopInvW s₀ p t (polySum terms F G) c s) :
     WP isa (.block (Impl.MlKem.AArch64.DotW.bodyW bf bg terms)) s fun s' =>
       LoopInvW s₀ p t (polySum terms F G) (c + 1) s' ∧ ((s'.gpr .x11).toNat ≠ 0 ↔ c + 1 ≠ 16) := by
-  rw [bodyW_partition, List.append_assoc, WP.block_append_iff]
+  refine bodyW_ok hb hd.count ?_
+  rw [WP.block_append_iff]
   have e32 : 32 * c = 2 * (2 * (8 * c)) := by omega_using []
   refine WP.mono (computeW_ok terms (F := F) (G := G) (k := 8 * c) (t := t) (by rw [h.x12, e32]) (by omega_using [hc])
     h.constants hd.count (fun _ hf => h.input hd hf) (by rw [h.x3]; congr 2; omega_using [])
@@ -588,10 +756,11 @@ theorem stepW_ok {s₀ s : State} {bf bg : Reg} {p t : Addr} {terms : List (Nat 
   · rw [k₃.mem, show 16 * (c + 1) = 2 * (8 * c) + 8 + 8 by omega_using []]; exact o₂
 
 theorem loopW_ok {s₀ s : State} {bf bg : Reg} {p t : Addr} {terms : List (Nat × Nat)}
-    {F G : (Nat × Nat) → Poly} (hd : LoopDataW s₀ bf bg p t terms F G) (h : LoopInvW s₀ p t (polySum terms F G) 0 s) :
+    {F G : (Nat × Nat) → Poly} (hb : Bases bf bg) (hd : LoopDataW s₀ bf bg p t terms F G)
+    (h : LoopInvW s₀ p t (polySum terms F G) 0 s) :
     WP isa (.loop (.block (Impl.MlKem.AArch64.DotW.bodyW bf bg terms)) (.nonzero .x .x11)) s
       (LoopInvW s₀ p t (polySum terms F G) 16) :=
-  count_loop (by decide) (LoopInvW s₀ p t (polySum terms F G)) (fun _ hc _ hi => stepW_ok hd hc hi) h
+  count_loop (by decide) (LoopInvW s₀ p t (polySum terms F G)) (fun _ hc _ hi => stepW_ok hb hd hc hi) h
 
 def setupW (bo : Reg) (out : Nat) : List Instr := ptrTo .x0 bo out ++ vconsts ++
   [.adrSym .x3 "VG_MLKEM_GAMMA", .movz .x .x11 16 0, .movz .x .x12 0 0]
@@ -630,7 +799,7 @@ theorem dotW_partition (bo bf bg : Reg) (out : Nat) (terms : List (Nat × Nat)) 
         (.loop (.block (Impl.MlKem.AArch64.DotW.bodyW bf bg terms)) (.nonzero .x .x11)) := by
   simp only [Impl.MlKem.AArch64.DotW.dotW, setupW, List.append_assoc]
 
-theorem dotW_ok {s : State} {bo bf bg : Reg} (hbo : bo ≠ .x0) {out : Nat} (ho : out < 65536)
+theorem dotW_ok {s : State} {bo bf bg : Reg} (hbo : bo ≠ .x0) (hb : Bases bf bg) {out : Nat} (ho : out < 65536)
     (terms : List (Nat × Nat)) {F G : (Nat × Nat) → Poly}
     (hd : LoopDataW s bf bg (s.gpr bo + BitVec.ofNat 64 out) (s.syms "VG_MLKEM_GAMMA") terms F G) :
     WP isa (Impl.MlKem.AArch64.DotW.dotW bo bf bg out terms) s fun s' =>
@@ -638,7 +807,7 @@ theorem dotW_ok {s : State} {bo bf bg : Reg} (hbo : bo ≠ .x0) {out : Nat} (ho 
       PolyIsDot s'.mem (s.gpr bo + BitVec.ofNat 64 out) (polySum terms F G) := by
   rw [dotW_partition]
   exact WP.seq (WP.mono (setupW_ok hbo ho (polySum terms F G)) fun s₁ h₁ =>
-    WP.mono (loopW_ok hd h₁) fun s₂ h₂ => ⟨h₂.keep, h₂.frame, h₂.out⟩)
+    WP.mono (loopW_ok hb hd h₁) fun s₂ h₂ => ⟨h₂.keep, h₂.frame, h₂.out⟩)
 
 /-- `TermInputW` in a state that agrees on what it reads, from other bases. -/
 theorem TermInputW.congr {s s' : State} {bf bg bf' bg' : Reg} {fg fg' : Nat × Nat} {F G : Poly}
@@ -704,7 +873,7 @@ theorem rowCall_ok {s : State} {k sf sg : Nat} {F G : (Nat × Nat) → Poly}
       (s.callEntry.syms "VG_MLKEM_GAMMA") (Impl.MlKem.AArch64.DotW.rowTerms k sf sg)
       F G := by
     rw [e15]; exact hd.congr e13 e14 rfl rfl rfl
-  obtain ⟨tr, t, ex, kt, ft, pt⟩ := dotW_ok (s := s.callEntry) (bo := .x15) (by decide) (by decide) _ hd'
+  obtain ⟨tr, t, ex, kt, ft, pt⟩ := dotW_ok (s := s.callEntry) (bo := .x15) (by decide) (by simp [Bases]) (by decide) _ hd'
   have h30 : t.gpr .x30 = s.callEntry.gpr .x30 := kt.gpr .x30 (by decide)
   have ret : isa.ret s.callEntry t = some t := by simp only [isa, VG.AArch64.ret, h30, ↓reduceIte]
   rw [e15] at ft pt
@@ -745,7 +914,7 @@ theorem dotRow_ok {s : State} {bo bf bg : Reg} (hf : bf ∉ [Reg.x13]) (hg : bg 
   · rw [← x15, polySum_map]; exact pt
 
 /-- `rowDot`: `dotW_ok` or `dotRow_ok`, with the registers of both. -/
-theorem rowDot_ok {s : State} {bo bf bg : Reg} (h0 : bo ≠ .x0) (hf : bf ∉ [Reg.x13]) (hg : bg ∉ [Reg.x13, .x14])
+theorem rowDot_ok {s : State} {bo bf bg : Reg} (h0 : bo ≠ .x0) (hB : Bases bf bg) (hf : bf ∉ [Reg.x13]) (hg : bg ∉ [Reg.x13, .x14])
     (hb : bo ∉ [Reg.x13, .x14, .x15]) {out f0 g0 k sf sg : Nat} (ho : out < 65536) (hf0 : f0 < 65536)
     (hg0 : g0 < 65536) {terms : List (Nat × Nat)}
     (hT : terms = (Impl.MlKem.AArch64.DotW.rowTerms k sf sg).map fun fg => (f0 + fg.1, g0 + fg.2))
@@ -757,7 +926,7 @@ theorem rowDot_ok {s : State} {bo bf bg : Reg} (h0 : bo ≠ .x0) (hf : bf ∉ [R
       PolyIsDot t.mem (s.gpr bo + BitVec.ofNat 64 out) (polySum terms F G) := by
   unfold Impl.MlKem.AArch64.DotW.rowDot
   split
-  · exact WP.mono (dotW_ok h0 ho terms hd) fun t ⟨kt, ft, pt⟩ =>
+  · exact WP.mono (dotW_ok h0 hB ho terms hd) fun t ⟨kt, ft, pt⟩ =>
       ⟨kt.mono fun r hr => List.mem_append_right _ (List.mem_append_right _ hr), ft, pt⟩
   · exact dotRow_ok hf hg hb ho hf0 hg0 hT hd
 

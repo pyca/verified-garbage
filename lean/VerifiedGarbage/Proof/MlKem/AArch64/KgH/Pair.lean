@@ -538,7 +538,7 @@ theorem fusedW_tl {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {v : BitVec 64} 
       Frame [R (kA s₀) 3 (TP P) 544] s.mem s'.mem ∧
       PolyIsDot s'.mem (kA s₀ 3 + BitVec.ofNat 64 (TP P)) (Dot.polySum terms F G) := by
   have hw := hp.wf
-  refine WP.mono (DotW.rowDot_ok (by decide) (by decide) (by decide) (by decide) (by lom) hf0 hg0 hT hd)
+  refine WP.mono (DotW.rowDot_ok (by decide) (by simp [DotW.Bases]) (by decide) (by decide) (by decide) (by lom) hf0 hg0 hT hd)
     fun t ⟨hk,hf,hpoly⟩ => ?_
   rw [h.c.kb.x27] at hf hpoly
   have hf' : Frame [R (kA s₀) 3 (TP P) 544] s.mem t.mem :=
