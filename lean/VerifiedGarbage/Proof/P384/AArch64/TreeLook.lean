@@ -898,4 +898,62 @@ theorem mv1_ok {m : M} {c u3 u4 : Nat} {flip : Bool} (hc : c < 4) (h0 : m.g .x0 
     simp only [set_g, ↓reduceIte, reduceCtorEq, set_w, wy, wd, Bool.bne_true, Bool.not_eq_true', decide_eq_false_iff_not,
       show BitVec.setWidth 64 (1 : BitVec 16) = 1#64 from rfl, sgn_flip hd]
 
+/-- Column `j`'s `x` of comb `c`, halved, from the entries looked up. -/
+abbrev mvX (m : M) (j c : Nat) : Nat := wv m.w (178 + 48 * (j % 6) + 12 * c) 6
+
+/-- Column `j`'s `y` of comb `c`, halved. -/
+abbrev mvY (m : M) (j c : Nat) : Nat := wv m.w (178 + 48 * (j % 6) + 12 * c + 6) 6
+
+/-- Its sign: whether `y` is negated. -/
+abbrev mvS (m : M) (flip : Bool) (j c : Nat) : Bool := decide (128 ≤ (m.w (4 * j + 120 + c)).toNat) != flip
+
+/-- After the moves of the first `c` combs. -/
+structure MI (m : M) (j : Nat) (flip : Bool) (c : Nat) (mc : M) : Prop where
+  K : Kp (.x3 :: .x4 :: mvR) (fun i => i < 48) m mc
+  x3 : mc.g .x3 = b + BitVec.ofNat 64 (8 * (178 + 48 * (j % 6)))
+  x4 : mc.g .x4 = b + BitVec.ofNat 64 (8 * (4 * j))
+  sl : ∀ c' < c, wv mc.w (6 * c') 6 = mvX m j c' ∧
+    wv mc.w (6 * (4 + c')) 6 = (if mvS m flip j c' then p - mvY m j c' else mvY m j c')
+
+theorem mvStep {m mc : M} {j c : Nat} {flip : Bool} {is : List Instr} {Q : M → Prop} (hj : j < 13) (hc : c < 4)
+    (h0 : m.g .x0 = b) (hd : ∀ c < 4, (m.w (4 * j + 120 + c)).toNat < 256) (hy : ∀ c < 4, mvY m j c ≤ p)
+    (I : MI (b := b) m j flip c mc) (k : ∀ m', MI (b := b) m j flip (c + 1) m' → T b (.block is) m' Q) :
+    T b (.block (mv1 flip c ++ is)) mc Q := by
+  have wk : ∀ i, 48 ≤ i → mc.w i = m.w i := fun i hi => I.K.w i (by omega)
+  have ey : wv mc.w (178 + 48 * (j % 6) + 12 * c + 6) 6 = mvY m j c := wv_congr fun i h1 _ => wk i (by omega)
+  have ex' : wv mc.w (178 + 48 * (j % 6) + 12 * c) 6 = mvX m j c := wv_congr fun i h1 _ => wk i (by omega)
+  have ed : mc.w (4 * j + 120 + c) = m.w (4 * j + 120 + c) := wk _ (by omega)
+  refine T.app (T.mono (mv1_ok (u3 := 178 + 48 * (j % 6)) (u4 := 4 * j) hc ((I.K.g _ (by decide)).trans h0) I.x3 I.x4
+    (by omega) (by omega) (ed ▸ hd c hc) (ey ▸ hy c hc)) fun m' ⟨a1, a2, K'⟩ => k m' ⟨?_, ?_, ?_, fun c' hc' => ?_⟩)
+  · exact I.K.trans K' (fun r hr => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)) fun i hi => by omega
+  · rw [K'.g _ (by decide)]; exact I.x3
+  · rw [K'.g _ (by decide)]; exact I.x4
+  · by_cases hcc : c' = c
+    · subst hcc
+      rw [a1, a2, ex', ey, ed]
+      exact ⟨rfl, rfl⟩
+    · have hcc' : c' < c := by omega
+      rw [wv_congr (w := mc.w) fun i h1 h2 => K'.w i (by omega), wv_congr (k := 6) (u := 6 * (4 + c')) (w := mc.w)
+        fun i h1 h2 => K'.w i (by omega)]
+      exact I.sl c' hcc'
+
+theorem moveSigned_ok {m : M} {j : Nat} {flip : Bool} (hj : j < 13) (h0 : m.g .x0 = b)
+    (h30 : (m.v .v30).extractLsb' (64 * 0) 64 = BitVec.ofNat 64 j)
+    (hd : ∀ c < 4, (m.w (4 * j + 120 + c)).toNat < 256) (hy : ∀ c < 4, mvY m j c ≤ p) :
+    T b (.block (moveSigned flip)) m fun m' => (∀ c < 4, wv m'.w (6 * c) 6 = mvX m j c ∧
+      wv m'.w (6 * (4 + c)) 6 = (if mvS m flip j c then p - mvY m j c else mvY m j c)) ∧
+      Kp (.x3 :: .x4 :: mvR) (fun i => i < 48) m m' := by
+  rw [moveSigned_eq]
+  simp only [List.append_assoc]
+  refine mvPre_ok hj h0 h30 fun m0 g3 g4 gg gv gw ge gc => ?_
+  have hu3 : 48 ≤ 178 + 48 * (j % 6) ∧ 178 + 48 * (j % 6) + 48 ≤ 512 := by omega
+  have K0 : Kp (.x3 :: .x4 :: mvR) (fun i => i < 48) m m0 :=
+    ⟨fun r hr => gg r (fun h => hr (by subst h; simp)) (fun h => hr (by subst h; simp)) (fun h => hr (by subst h; simp))
+      (fun h => hr (by subst h; simp)), gv, fun i _ => congrFun gw i⟩
+  have I0 : MI (b := b) m j flip 0 m0 := ⟨K0, g3, g4, fun _ h => absurd h (by omega)⟩
+  rw [← List.append_nil (mv1 flip 3)]
+  exact mvStep hj (by decide) h0 hd hy I0 fun _ I1 => mvStep hj (by decide) h0 hd hy I1 fun _ I2 =>
+    mvStep hj (by decide) h0 hd hy I2 fun _ I3 => mvStep hj (by decide) h0 hd hy I3 fun m' I4 =>
+    T.nil ⟨fun c hc => I4.sl c hc, I4.K⟩
+
 end VG.Proof.P384.AArch64.TreeLook
