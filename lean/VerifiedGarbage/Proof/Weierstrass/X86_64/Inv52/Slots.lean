@@ -80,4 +80,26 @@ theorem sl_quad (m : Mem) (sp : Addr) (o : Nat) {k : Nat} (hk : k < 4) :
   rw [show 8 * (8 * k) = 64 * k by omega, show 8 * 8 = 64 by rfl] at this
   rw [this, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
 
+/-- `t` with memory `m`: a store's state, kept as one term. -/
+def setMem (t : State) (m : Mem) : State := { t with mem := m }
+
+theorem store64_setMem (t : State) (a : Addr) (v : BitVec 64) :
+    t.store64 a v = if InRegions t.wr a 8 then some (setMem t (t.mem.writeW a v)) else none := rfl
+theorem store256_setMem (t : State) (a : Addr) (v : BitVec 256) :
+    t.store256 a v = if InRegions t.wr a 32 then some (setMem t (t.mem.writeW a v)) else none := rfl
+
+section
+variable (t : State) (m : Mem)
+theorem gpr_setMem : (setMem t m).gpr = t.gpr := rfl
+theorem mem_setMem : (setMem t m).mem = m := rfl
+theorem rd_setMem : (setMem t m).rd = t.rd := rfl
+theorem wr_setMem : (setMem t m).wr = t.wr := rfl
+theorem xmm_setMem : (setMem t m).xmm = t.xmm := rfl
+theorem ymmHi_setMem : (setMem t m).ymmHi = t.ymmHi := rfl
+theorem ymmH_setMem : (setMem t m).ymmH = t.ymmH := rfl
+theorem kreg_setMem : (setMem t m).kreg = t.kreg := rfl
+theorem cf_setMem : (setMem t m).cf = t.cf := rfl
+theorem zf_setMem : (setMem t m).zf = t.zf := rfl
+end
+
 end VG.Proof.Weierstrass.X86_64.Inv52
