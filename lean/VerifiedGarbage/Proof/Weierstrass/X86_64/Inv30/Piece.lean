@@ -819,30 +819,46 @@ theorem upd_step (U : UIn) {s : State} (hB : Base U s) {p : Nat} (hp : p < 14) (
 
 /-! ## Work between the pieces -/
 
-/-- What the scalar work between the pieces leaves: the vector registers, memory, `rsp` and the regions. -/
+/-- What the scalar work between the pieces leaves: the vector registers, the frame's slots from
+`BIASV` (the update's constants and limbs), `rsp` and the regions. -/
 structure SKeep (s s' : State) : Prop where
   xmm : s'.xmm = s.xmm
   ymmHi : s'.ymmHi = s.ymmHi
-  mem : s'.mem = s.mem
+  slots : ∀ o k, BIASV ≤ o → o < 2 ^ 32 → fq s' o k = fq s o k
   rsp : s'.gpr .rsp = s.gpr .rsp
   wr : s'.wr = s.wr
+
+theorem SKeep.of_mem {s s' : State} (xmm : s'.xmm = s.xmm) (ymmHi : s'.ymmHi = s.ymmHi) (mem : s'.mem = s.mem)
+    (rsp : s'.gpr .rsp = s.gpr .rsp) (wr : s'.wr = s.wr) : SKeep s s' :=
+  ⟨xmm, ymmHi, fun o k _ _ => by simp only [fq, mem, rsp], rsp, wr⟩
+
+theorem SKeep.trans {s t u : State} (h : SKeep s t) (h' : SKeep t u) : SKeep s u :=
+  ⟨h'.xmm.trans h.xmm, h'.ymmHi.trans h.ymmHi, fun o k a b => (h'.slots o k a b).trans (h.slots o k a b),
+    h'.rsp.trans h.rsp, h'.wr.trans h.wr⟩
 
 theorem qw_of_skeep {s s' : State} (h : SKeep s s') (r : XReg) (k : Nat) : qw s' r k = qw s r k := by
   simp only [qw, State.lane, h.xmm, h.ymmHi]
 
-theorem fq_of_skeep {s s' : State} (h : SKeep s s') (o k : Nat) : fq s' o k = fq s o k := by
-  simp only [fq, h.mem, h.rsp]
-
 theorem Base.of_skeep {U : UIn} {s s' : State} (hB : Base U s) (h : SKeep s s') : Base U s' := by
   obtain ⟨⟨r, hr, hc, hl⟩, hl'⟩ := hB
   refine ⟨⟨r, by rw [h.wr]; exact hr, by rw [h.rsp]; exact hc, hl⟩, fun k hk => ?_⟩
-  simp only [qw_of_skeep h, fq_of_skeep h]
-  exact hl' k hk
+  simp only [qw_of_skeep h]
+  obtain ⟨a, b, c, d, e, f, g, i, j, m⟩ := hl' k hk
+  refine ⟨a, b, c, d, e, ?_, ?_, ?_, ?_, fun j' hj' => ?_⟩
+  · rw [h.slots _ _ (by decide) (by decide)]; exact f
+  · rw [h.slots _ _ (by decide) (by decide)]; exact g
+  · rw [h.slots _ _ (by decide) (by decide)]; exact i
+  · rw [h.slots _ _ (by decide) (by decide)]; exact j
+  · rw [h.slots _ _ (by simp only [BIASV, MV]; omega) (by simp only [MV]; omega)]; exact m j' hj'
 
 theorem Prog.of_skeep {U : UIn} {p : Nat} {s s' : State} (hP : Prog U p s) (h : SKeep s s') : Prog U p s' := by
   intro k hk
-  simp only [qw_of_skeep h, fq_of_skeep h]
-  exact hP k hk
+  obtain ⟨a, b, c, d, e, f, g⟩ := hP k hk
+  have hs : ∀ j, j < 13 → fq s' (XV + 32 * j) k = fq s (XV + 32 * j) k := fun j hj =>
+    h.slots _ _ (by simp only [BIASV, XV]; omega) (by simp only [XV]; omega)
+  simp only [qw_of_skeep h]
+  exact ⟨a, b, c, d, fun j h1 h2 => by rw [hs j h2]; exact e j h1 h2,
+    fun j h1 h2 => by rw [hs j (by omega)]; exact f j h1 h2, fun h1 => by rw [hs 12 (by decide)]; exact g h1⟩
 
 /-- An 8-byte slot below the limbs, or above them, is kept by a piece. -/
 theorem VOut.sl64 {s s' : State} (h : VOut s s') {o : Nat} (ho : o + 32 ≤ XV ∨ XV + 32 * 13 ≤ o)

@@ -424,4 +424,34 @@ theorem limb_val (w : Nat → BitVec 64) {j : Nat} (hj : j < 13) :
     simp only [limbOf, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT, Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and]
     rw [tn_mask, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, ex]
 
+/-! ## `f_h` and `g_h` from the limbs -/
+
+/-- Bits `26 … 89` of four limbs of 30 bits, as the side work computes them
+(`Impl.Weierstrass.X86_64.Inv30.side1b`). -/
+def fhW (l0 l1 l2 l3 : BitVec 64) : BitVec 64 :=
+  let lo := (l1 <<< 30 ||| l0) ||| l2 <<< 60
+  let hi := l2 >>> 4 ||| l3 <<< 26
+  hi <<< 38 ||| lo >>> (64 - 38)
+
+private theorem or_add (a b n : Nat) (ha : a < 2 ^ n) : b * 2 ^ n ||| a = b * 2 ^ n + a := by
+  rw [← Nat.shiftLeft_eq, Nat.shiftLeft_add_eq_or_of_lt ha]
+
+private theorem or_add' (a b n : Nat) (ha : a < 2 ^ n) : a ||| b * 2 ^ n = b * 2 ^ n + a := by
+  rw [Nat.or_comm, or_add a b n ha]
+
+theorem fh_val {l0 l1 l2 l3 : BitVec 64} (h0 : l0.toNat < 2 ^ 30) (h1 : l1.toNat < 2 ^ 30)
+    (h2 : l2.toNat < 2 ^ 30) (h3 : l3.toNat < 2 ^ 30) :
+    (fhW l0 l1 l2 l3).toNat =
+      (l0.toNat + l1.toNat * 2 ^ 30 + l2.toNat * 2 ^ 60 + l3.toNat * 2 ^ 90) / 2 ^ 26 % 2 ^ 64 := by
+  unfold fhW
+  simp only [BitVec.toNat_or, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, Nat.shiftLeft_eq,
+    Nat.shiftRight_eq_div_pow, Nat.reduceSub]
+  rw [Nat.mod_eq_of_lt (show l1.toNat * 2 ^ 30 < 2 ^ 64 by omega), or_add _ _ 30 h0,
+    show (2 : Nat) ^ 64 = 2 ^ 4 * 2 ^ 60 by norm_num, Nat.mul_mod_mul_right,
+    or_add' _ _ 60 (by omega), show (2 : Nat) ^ 4 * 2 ^ 60 = 2 ^ 64 by norm_num,
+    Nat.mod_eq_of_lt (show l3.toNat * 2 ^ 26 < 2 ^ 64 by omega), or_add' _ _ 26 (by omega),
+    show (2 : Nat) ^ 64 = 2 ^ 26 * 2 ^ 38 by norm_num, Nat.mul_mod_mul_right,
+    or_add _ _ 38 (by apply Nat.div_lt_of_lt_mul; omega)]
+  omega
+
 end VG.Proof.Weierstrass.X86_64.Inv30
