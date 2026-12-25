@@ -41,9 +41,16 @@ extern "C" fn tick(_: i32, _: *const u8, uc: *const u8) {
         PCS[i].store(unsafe { *(uc.add(PC) as *const usize) }, Ordering::Relaxed);
     }
 }
+/// Their code for this CPU, limited to AVX2 where ours is.
+fn cpu() -> u32 {
+    match std::env::var("VG_CPU_FEATURES") {
+        Ok(v) if cfg!(target_arch = "x86_64") && !v.is_empty() && !v.contains("avx512") => 1,
+        _ => unsafe { fastpq_cpu() },
+    }
+}
 fn time(mut f: impl FnMut()) -> f64 {
     let mut best = f64::MAX;
-    for _ in 0..15 {
+    for _ in 0..40 {
         let t = Instant::now();
         for _ in 0..64 {
             f();
@@ -91,7 +98,7 @@ fn profile(name: &str, mut f: impl FnMut()) {
 }
 macro_rules! dsa {
     ($m:ident, $sk:ident, $vk:ident, $kg:ident, $sg:ident, $vf:ident, $pk:expr, $skl:expr, $sigl:expr) => {{
-        let cpu = unsafe { fastpq_cpu() };
+        let cpu = cpu();
         let seed = [7u8; 32];
         let n = stringify!($m);
         let (mut pk, mut sk, mut sig) = (vec![0u8; $pk], vec![0u8; $skl], vec![0u8; $sigl]);
@@ -158,10 +165,11 @@ pub fn run() {
     for l in std::fs::read_to_string("/proc/cpuinfo").unwrap().lines().filter(|l| l.starts_with("model name") || l.starts_with("CPU part")).take(1) {
         eprintln!("CMP {l}");
     }
+    eprintln!("CMP target {} features {:?}", cpu() & 255, std::env::var("VG_CPU_FEATURES"));
     dsa!(mldsa44, SigningKey44, VerifyingKey44, fastpq_mldsa44_keygen, fastpq_mldsa44_sign, fastpq_mldsa44_verify, 1312, 2560, 2420);
     dsa!(mldsa65, SigningKey65, VerifyingKey65, fastpq_mldsa65_keygen, fastpq_mldsa65_sign, fastpq_mldsa65_verify, 1952, 4032, 3309);
     dsa!(mldsa87, SigningKey87, VerifyingKey87, fastpq_mldsa87_keygen, fastpq_mldsa87_sign, fastpq_mldsa87_verify, 2592, 4896, 4627);
-    let cpu = unsafe { fastpq_cpu() };
+    let cpu = cpu();
     let seed = [9u8; 64];
     let (mut ek, mut dk, mut ct, mut key) = ([0u8; 1184], [0u8; 2400], [0u8; 1088], [0u8; 32]);
     let a = time(|| {
