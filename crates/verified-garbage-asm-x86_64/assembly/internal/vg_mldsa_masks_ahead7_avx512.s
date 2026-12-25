@@ -13,7 +13,6 @@ vg_mldsa_masks_ahead7_avx512:
 	mov r12, rcx
 	mov r13, rsi
 	mov r14, r9
-	mov r9d, 5
 	call {vg_mldsa_masks_ahead8_avx512}
 	test r14, r14
 	jne 20f

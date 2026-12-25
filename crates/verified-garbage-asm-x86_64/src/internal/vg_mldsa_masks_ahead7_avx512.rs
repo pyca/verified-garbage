@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_masks_ahead7_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "SYmYQAkAAE2JoEgJAABNiahQCQAATYmwWAkAAEyJw0mJzEmJ9U2JzkG5BQAAAA=="
+        r#".base64 "SYmYQAkAAE2JoEgJAABNiahQCQAATYmwWAkAAEyJw0mJzEmJ9U2Jzg=="
 call {vg_mldsa_masks_ahead8_avx512}
 .base64 "TYX2"
 jne 20f

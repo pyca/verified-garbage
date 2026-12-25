@@ -15,7 +15,109 @@ pub(crate) unsafe extern "sysv64" fn vg_mldsa_small_table2() {
 20:
 .base64 "D7cHD7ZXAkjB4hBICdBIg8cDSInCSMHiFEgJ0EwhwEiJwkjB4gpICdBMIchIicJIweIFSAnQTCHQTInSSCnCTAHYSIkGSImWAAEAAEiJhgACAABIiZYAAwAASIPGCEiD6QE="
 jne 20b
-.base64 "ww=="
+sub rsi, 256
+mov eax, 50529027
+vpbroadcastd zmm3, eax
+vmovdqu32 zmm0, [rsi+0]
+vmovdqu32 zmm1, [rsi+128]
+vpsubb zmm0, zmm0, zmm3
+vpsubb zmm1, zmm1, zmm3
+vpsllw zmm1, zmm1, 4
+vpaddb zmm0, zmm0, zmm1
+vmovdqu32 [rsi+0], zmm0
+vmovdqu32 zmm0, [rsi+64]
+vmovdqu32 zmm1, [rsi+192]
+vpsubb zmm0, zmm0, zmm3
+vpsubb zmm1, zmm1, zmm3
+vpsllw zmm1, zmm1, 4
+vpaddb zmm0, zmm0, zmm1
+vmovdqu32 [rsi+64], zmm0
+vmovdqu32 zmm0, [rsi+128]
+vmovdqu32 zmm1, [rsi+256]
+vpsubb zmm0, zmm0, zmm3
+vpsubb zmm1, zmm1, zmm3
+vpsllw zmm1, zmm1, 4
+vpaddb zmm0, zmm0, zmm1
+vmovdqu32 [rsi+128], zmm0
+vmovdqu32 zmm0, [rsi+192]
+vmovdqu32 zmm1, [rsi+320]
+vpsubb zmm0, zmm0, zmm3
+vpsubb zmm1, zmm1, zmm3
+vpsllw zmm1, zmm1, 4
+vpaddb zmm0, zmm0, zmm1
+vmovdqu32 [rsi+192], zmm0
+vmovdqu32 zmm0, [rsi+256]
+vmovdqu32 zmm1, [rsi+384]
+vpsubb zmm0, zmm0, zmm3
+vpsubb zmm1, zmm1, zmm3
+vpsllw zmm1, zmm1, 4
+vpaddb zmm0, zmm0, zmm1
+vmovdqu32 [rsi+256], zmm0
+vmovdqu32 zmm0, [rsi+320]
+vmovdqu32 zmm1, [rsi+448]
+vpsubb zmm0, zmm0, zmm3
+vpsubb zmm1, zmm1, zmm3
+vpsllw zmm1, zmm1, 4
+vpaddb zmm0, zmm0, zmm1
+vmovdqu32 [rsi+320], zmm0
+vmovdqu32 zmm0, [rsi+384]
+vmovdqu32 zmm1, [rsi+512]
+vpsubb zmm0, zmm0, zmm3
+vpsubb zmm1, zmm1, zmm3
+vpsllw zmm1, zmm1, 4
+vpaddb zmm0, zmm0, zmm1
+vmovdqu32 [rsi+384], zmm0
+vmovdqu32 zmm0, [rsi+448]
+vmovdqu32 zmm1, [rsi+576]
+vpsubb zmm0, zmm0, zmm3
+vpsubb zmm1, zmm1, zmm3
+vpsllw zmm1, zmm1, 4
+vpaddb zmm0, zmm0, zmm1
+vmovdqu32 [rsi+448], zmm0
+vmovdqu32 zmm0, [rsi+512]
+vmovdqu32 zmm1, [rsi+640]
+vpsubb zmm0, zmm0, zmm3
+vpsubb zmm1, zmm1, zmm3
+vpsllw zmm1, zmm1, 4
+vpaddb zmm0, zmm0, zmm1
+vmovdqu32 [rsi+512], zmm0
+vmovdqu32 zmm0, [rsi+576]
+vmovdqu32 zmm1, [rsi+704]
+vpsubb zmm0, zmm0, zmm3
+vpsubb zmm1, zmm1, zmm3
+vpsllw zmm1, zmm1, 4
+vpaddb zmm0, zmm0, zmm1
+vmovdqu32 [rsi+576], zmm0
+vmovdqu32 zmm0, [rsi+640]
+vmovdqu32 zmm1, [rsi+768]
+vpsubb zmm0, zmm0, zmm3
+vpsubb zmm1, zmm1, zmm3
+vpsllw zmm1, zmm1, 4
+vpaddb zmm0, zmm0, zmm1
+vmovdqu32 [rsi+640], zmm0
+vmovdqu32 zmm0, [rsi+704]
+vmovdqu32 zmm1, [rsi+832]
+vpsubb zmm0, zmm0, zmm3
+vpsubb zmm1, zmm1, zmm3
+vpsllw zmm1, zmm1, 4
+vpaddb zmm0, zmm0, zmm1
+vmovdqu32 [rsi+704], zmm0
+vmovdqu32 zmm0, [rsi+768]
+vmovdqu32 zmm1, [rsi+896]
+vpsubb zmm0, zmm0, zmm3
+vpsubb zmm1, zmm1, zmm3
+vpsllw zmm1, zmm1, 4
+vpaddb zmm0, zmm0, zmm1
+vmovdqu32 [rsi+768], zmm0
+vmovdqu32 zmm0, [rsi+832]
+vmovdqu32 zmm1, [rsi+960]
+vpsubb zmm0, zmm0, zmm3
+vpsubb zmm1, zmm1, zmm3
+vpsllw zmm1, zmm1, 4
+vpaddb zmm0, zmm0, zmm1
+vmovdqu32 [rsi+832], zmm0
+vzeroupper
+ret
 .p2align 6"#,
     )
 }
