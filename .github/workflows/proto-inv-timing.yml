@@ -27,6 +27,6 @@ jobs:
         run: |
           O=/usr
           if [ "$(uname)" = Darwin ]; then O=$(brew --prefix openssl@3); else sudo apt-get update -qq && sudo apt-get install -qqy libssl-dev >/dev/null; fi
-          cc -O2 -I$O/include -o h4 harness4.c inv.c inv3.c divide_neon.S divide3_15.S divide3_20.S tramp.S vg_inv.S scalar_new.S -L$O/lib -lcrypto
-          ./h4 1000
-          ./h4 200
+          cc -O2 -I$O/include -o h5 harness5.c inv3.c divide3_9.S divide3_12.S divide3_15.S divide3_18.S divide3_20.S tramp.S vg_inv.S vg_inv458.S scalar_all.S -L$O/lib -lcrypto
+          ./h5 2000
+          ./h5 200

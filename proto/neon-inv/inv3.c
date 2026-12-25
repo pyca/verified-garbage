@@ -5,6 +5,9 @@
 typedef unsigned __int128 u128;
 typedef __int128 i128;
 void divide3_15(uint64_t (*l)[2], const uint32_t *m, uint64_t inverse, long count);
+void divide3_9(uint64_t (*l)[2], const uint32_t *m, uint64_t inverse, long count);
+void divide3_12(uint64_t (*l)[2], const uint32_t *m, uint64_t inverse, long count);
+void divide3_18(uint64_t (*l)[2], const uint32_t *m, uint64_t inverse, long count);
 void divide3_20(uint64_t (*l)[2], const uint32_t *m, uint64_t inverse, long count);
 #define VEIL 0x5555555555555555ull
 #define W 10 /* words of the two's-complement buffers */
@@ -24,7 +27,7 @@ void proto_inv3(uint64_t *out, const uint64_t *x, const uint64_t *m, int nw, con
     uint64_t keep = br - 1; for (int i = 0; i < W; i++) G[i] ^= (G[i] ^ T[i]) & keep; }
   { uint64_t c = 0; for (int i = 0; i < W; i++) { uint64_t n = E[i] >> 63; E[i] = E[i] << 1 | c; c = n; } }
   memcpy(F, M, sizeof F); /* f = +m */
-  int b = proto_bits3(m, nw), nl = b <= 384 ? 15 : 20, groups = b <= 384 ? 34 : 46;
+  int b = proto_bits3(m, nw), nl = b <= 256 ? 9 : b <= 320 ? 12 : b <= 384 ? 15 : b <= 512 ? 18 : 20, groups = b <= 256 ? 23 : b <= 320 ? 29 : b <= 384 ? 34 : 46;
   uint64_t l[21][2]; uint32_t ml[24] = {0};
   l[0][0] = l[0][1] = VEIL;
   for (int k = 0; k < nl; k++) {
@@ -32,7 +35,7 @@ void proto_inv3(uint64_t *out, const uint64_t *x, const uint64_t *m, int nw, con
     l[k + 1][1] = ((uint64_t)(uint32_t)limb30(E, k, nl) << 32) ^ VEIL;
     ml[k] = (uint32_t)limb30(M, k, nl);
   }
-  (nl == 15 ? divide3_15 : divide3_20)(l, ml, minv, groups + 1);
+  (nl == 9 ? divide3_9 : nl == 12 ? divide3_12 : nl == 15 ? divide3_15 : nl == 18 ? divide3_18 : divide3_20)(l, ml, minv, groups + 1);
   /* D = Σ d_k 2^(30k), top limb signed */
   for (int k = 0; k < nl; k++) {
     int64_t dk = k < nl - 1 ? (int64_t)((l[k + 1][1] ^ VEIL) & 0xffffffff) : (int64_t)(int32_t)(uint32_t)(l[k + 1][1] ^ VEIL);
